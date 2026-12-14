@@ -4816,7 +4816,7 @@ const LEGT={
 };
 const LEGSZ=[1.0,1.5,2.3,3.4,5.0,7.5,11.0],LEGLEN=[.6,.8,1,1.25,1.5],LEGLENL=['とても短い','短い','ふつう','長い','とても長い'];
 const legMode=()=>!!(CFG.legs&&CFG.legs.on);
-function legCfg(){const g=CFG.legs||{};return{t:LEGT[g.t]?g.t:'spider',sz:clamp(g.sz==null?2:g.sz|0,0,6),n:[4,6,8].includes(g.n)?g.n:6,L:Array.isArray(g.L)?g.L.map(v=>clamp(v|0,0,4)):[2,2,2],at:g.at==='under'?'under':'side',P:Array.isArray(g.P)?g.P.filter(p=>p&&isFinite(p.i)&&isFinite(p.j)).map(p=>({i:p.i|0,j:p.j|0,a:clamp(Math.round(+p.a||0),-75,75)})).slice(0,16):null};}
+function legCfg(){const g=CFG.legs||{};return{t:LEGT[g.t]?g.t:'spider',sz:clamp(g.sz==null?2:g.sz|0,0,6),n:[4,6,8].includes(g.n)?g.n:6,L:Array.isArray(g.L)?g.L.map(v=>clamp(v|0,0,4)):[2,2,2],at:g.at==='under'?'under':'side',P:Array.isArray(g.P)?g.P.filter(p=>p&&isFinite(p.i)&&isFinite(p.j)).map(p=>({i:p.i|0,j:p.j|0,a:clamp(Math.round(+p.a||0),-75,75),t:clamp(Math.round(+p.t||0),-40,40)})).slice(0,16):null};}
 function legGeom(){const c=legCfg(),T=LEGT[c.t],f=LEGSZ[c.sz]/2.3,D=Math.PI/180;
   const len=T.len.map((v,i)=>v*f*LEGLEN[c.L[i]]),w=T.w.map(v=>v*f);
   const a0=T.ang[0]*D,a1=a0+T.ang[1]*D,a2=a1+T.ang[2]*D;
@@ -4824,16 +4824,16 @@ function legGeom(){const c=legCfg(),T=LEGT[c.t],f=LEGSZ[c.sz]/2.3,D=Math.PI/180;
   const reach=len[0]*Math.cos(a0)+len[1]*Math.cos(a1)+len[2]*Math.cos(a2);
   const fh=T.foot==='wheel'?0.62*f:T.foot==='pad'?0.22*f:0.14*f;
   // 車体の下に付けるとき：付け根を車体の縁から少し内側に入れ、太ももが車体の底に当たらない分だけ首を下げる
-  const under=c.at==='under',pts=legPts(c,f),ins=under?Math.max(0,...pts.map(q=>q.ins)):0;
-  const drop=under?Math.max(1.0*f,ins*Math.tan(Math.min(a0+22*D,75*D))+w[0]*0.62):0;
+  const under=c.at==='under',pts=legPts(c,f),ins=under?Math.max(0,...pts.map(q=>q.ins)):0,tmax=Math.max(0,...pts.map(q=>q.t||0));
+  const drop=under?Math.max(1.0*f,ins*Math.tan(Math.min(a0+(22+tmax)*D,78*D))+w[0]*0.62):0;
   return{c,T,f,len,w,footY,reach,fh,hip:-footY+fh,out:0.38*f,under,ins,drop,pts};}
 // 脚の付け根の一覧。自由配置（c.P：真上の図で選んだマス）か、本数から決める標準の配置
 // 横：車体のすぐ外のマス（左右どちらかの隣が車体）。下：車体の下のマス。外向きは近い方の横
 function legSideCell(i,j){if(hullAt(i,j))return 0;if(hullAt(i,j+1))return -1;if(hullAt(i,j-1))return 1;return 0;}
 function legPts(c,f){const under=c.at==='under',out=[];
   if(c.P){for(const p of c.P){const x=p.i+0.5-L/2;
-      if(under){if(!hullAt(p.i,p.j))continue;const z=p.j+0.5-W/2,s=z>=0?1:-1;let jj=p.j;while(hullAt(p.i,jj+s))jj+=s;const e=s>0?jj+1-W/2:jj-W/2;out.push({x,z,s,ins:Math.abs(e-z),a:p.a||0,p});}
-      else{const s=legSideCell(p.i,p.j);if(!s)continue;out.push({x,z:s<0?p.j+1-W/2:p.j-W/2,s,ins:0,a:p.a||0,p});}}}
+      if(under){if(!hullAt(p.i,p.j))continue;const z=p.j+0.5-W/2,s=z>=0?1:-1;let jj=p.j;while(hullAt(p.i,jj+s))jj+=s;const e=s>0?jj+1-W/2:jj-W/2;out.push({x,z,s,ins:Math.abs(e-z),a:p.a||0,t:p.t||0,p});}
+      else{const s=legSideCell(p.i,p.j);if(!s)continue;out.push({x,z:s<0?p.j+1-W/2:p.j-W/2,s,ins:0,a:p.a||0,t:p.t||0,p});}}}
   else{const per=c.n/2,ins=under?Math.min(0.35*f,Math.max(0.15,W/2-0.3)):0;
     for(let i=0;i<per;i++)for(const s of[1,-1])out.push({x:per===1?0:-L*.4+L*.8*i/(per-1),z:s*(W/2-ins),s,ins,a:0});}
   for(const s of[1,-1])out.filter(q=>q.s===s).sort((a,b)=>a.x-b.x).forEach((q,k)=>q.r=k);// 歩く順番
@@ -4847,12 +4847,13 @@ function legStdCells(){const c=legCfg(),per=c.n/2,r=[],seen=new Set();
 function legConvert(P,to){const r=[],seen=new Set();for(const p of P){let i=p.i,j=p.j;
     if(to==='under'){const s=legSideCell(i,j);if(!s)continue;j-=s;}
     else{if(!hullAt(i,j))continue;const s=j+0.5-W/2>=0?1:-1;while(hullAt(i,j+s))j+=s;j+=s;}
-    if(!seen.has(i+','+j)){seen.add(i+','+j);r.push({i,j,a:p.a||0});}}return r;}
-let LEGSYM=true,CABFSEL='none',LEGANG=30;
+    if(!seen.has(i+','+j)){seen.add(i+','+j);r.push({i,j,a:p.a||0,t:p.t||0});}}return r;}
+let LEGSYM=true,CABFSEL='none',LEGANG=30,LEGTILT=20;
+const LEGTILTS=[-30,-20,-10,0,10,20,30],legTiltName=t=>t===0?'水平':t>0?`上向き${t}°`:`下向き${-t}°`;
 const LEGANGS=[-60,-45,-30,-15,0,15,30,45,60],legAngName=a=>a===0?'まっすぐ横':a>0?`前へ${a}°`:`後ろへ${-a}°`;
 // カニ・クモの姿勢：前の脚ほど前へ、後ろの脚ほど後ろへ開く（最大 m 度）
 function legPose(m){const c=legCfg();let P=c.P?c.P.slice():legStdCells();if(!P.length)return;const xs=P.map(p=>p.i),x0=Math.min(...xs),x1=Math.max(...xs);
-  P=P.map(p=>({i:p.i,j:p.j,a:x1>x0?Math.round(m*FRONT*(2*(p.i-x0)/(x1-x0)-1)/5)*5:0}));CFG.legs=Object.assign({on:true},c,{P});}
+  P=P.map(p=>({i:p.i,j:p.j,t:p.t||0,a:x1>x0?Math.round(m*FRONT*(2*(p.i-x0)/(x1-x0)-1)/5)*5:0}));CFG.legs=Object.assign({on:true},c,{P});}
 function legEdit(kind,i0,i1,j0,j1){if(!legMode())return false;const c=legCfg(),under=c.at==='under';
   const ok=(i,j)=>under?hullAt(i,j):!!legSideCell(i,j);
   let P=c.P?c.P.slice():legStdCells();const has=new Set(P.map(p=>p.i+','+p.j));
@@ -4862,6 +4863,9 @@ function legEdit(kind,i0,i1,j0,j1){if(!legMode())return false;const c=legCfg(),u
     if(!n){toast(full?'脚は16本までです':bad?(under?'車体の下にあたるマス（黄色い線の内側）をタップしてください':'車体のすぐ外側のマス（黄色い線のすぐ外）をタップしてください'):'そこにはもう脚があります');return false;}
     CFG.legs=Object.assign({on:true},c,{P});toast(`脚を${n}本置きました（全部で${P.length}本）`);return true;}
   const inR=(i,j)=>i>=i0&&i<=i1&&j>=j0&&j<=j1,before=P.length;
+  if(kind==='legtilt'){let n=0;for(const p of P)if(inR(p.i,p.j)||LEGSYM&&inR(p.i,W-1-p.j)){p.t=LEGTILT;n++;}
+    if(!n){toast('囲んだ所（タップした所）に脚がありません');return false;}
+    CFG.legs=Object.assign({on:true},c,{P});toast(`脚${n}本の付け根の傾きを「${legTiltName(LEGTILT)}」にしました`);return true;}
   if(kind==='legang'){let n=0;for(const p of P)if(inR(p.i,p.j)||LEGSYM&&inR(p.i,W-1-p.j)){p.a=LEGANG;n++;}
     if(!n){toast('囲んだ所（タップした所）に脚がありません');return false;}
     CFG.legs=Object.assign({on:true},c,{P});toast(`脚${n}本の向きを「${legAngName(LEGANG)}」にしました`);return true;}
@@ -4946,7 +4950,9 @@ function drawLegs(VM){const G=legGeom(),M=buildLegMeshes(),{T,len,w,f}=G,D=Math.
     sw*=amp*LEGST.dir;lift*=amp;
     const base=M4.mul(VM,M4.mul(M4.tr(x,y,q.z+(G.under?0:s*G.out)),M4.ry(-s*Math.PI/2)));
     drawMesh(M.mount,base);
-    const My=M4.mul(base,M4.ry(s*FRONT*(sw+(q.a||0)*D))),A0=T.ang[0]*D+lift*22*D,A1=T.ang[1]*D-lift*18*D,A2=T.ang[2]*D+lift*10*D;
+    // 付け根の傾き q.t：太ももを上下に傾け、足先が地面に着くよう膝（すね）の角度を自動で合わせる
+    let B0=T.ang[0]*D,B1=T.ang[1]*D,B2=T.ang[2]*D;if(q.t){const a1=B0+B1,a2=a1+B2,n0=B0+q.t*D;const k=clamp((G.footY-len[0]*Math.sin(n0)-len[2]*Math.sin(a2))/len[1],-1,1);let n1=Math.asin(k);if(Math.cos(a1)<0)n1=Math.PI-n1;B0=n0;B1=n1-n0;B2=a2-n1;}
+    const My=M4.mul(base,M4.ry(s*FRONT*(sw+(q.a||0)*D))),A0=B0+lift*22*D,A1=B1-lift*18*D,A2=B2+lift*10*D;
     const Mh=M4.mul(My,M4.rz(A0));drawMesh(M.s0,Mh);
     const Mk=M4.mul(Mh,M4.mul(M4.tr(len[0],0,0),M4.rz(A1)));drawMesh(M.s1,Mk);drawMesh(M.j1,Mk);
     const Ma=M4.mul(Mk,M4.mul(M4.tr(len[1],0,0),M4.rz(A2)));drawMesh(M.s2,Ma);drawMesh(M.j2,Ma);
@@ -5788,7 +5794,7 @@ FLOORS.forEach((f,k)=>{PAINT['floor'+k]={name:f.name,col:f.col,v:k,floor:1};});
 PAINT.hullAdd={name:'車台を足す',col:'#8a8a70',v:1,hull:1,floor:1};PAINT.hullCut={name:'車台を削る',col:'#c44',v:0,hull:1,floor:1};
 PAINT.afPaint={name:'装甲床を塗る',col:'#8a8a70',v:1,floor:1,paintAF:1};
 PAINT.trackAdd={name:'履帯を置く',col:'#4a4640',v:1,floor:1,track:'add'};PAINT.trackDel={name:'履帯を消す',col:'#c44',v:0,floor:1,track:'del'};PAINT.trackUnits={name:'分割を変える',col:'#6a6050',v:1,floor:1,track:'units'};PAINT.trackWidth={name:'幅を変える',col:'#6a6050',v:1,floor:1,track:'width'};
-PAINT.legAdd={name:'脚を置く',col:'#c2541e',v:1,floor:1,track:'legadd'};PAINT.legDel={name:'脚を消す',col:'#c44',v:0,floor:1,track:'legdel'};PAINT.legAng={name:'脚の向き',col:'#60d8ff',v:1,floor:1,track:'legang'};
+PAINT.legAdd={name:'脚を置く',col:'#c2541e',v:1,floor:1,track:'legadd'};PAINT.legDel={name:'脚を消す',col:'#c44',v:0,floor:1,track:'legdel'};PAINT.legAng={name:'脚の向き',col:'#60d8ff',v:1,floor:1,track:'legang'};PAINT.legTilt={name:'付け根の傾き',col:'#60d8ff',v:1,floor:1,track:'legtilt'};
 PAINT.cargoFill={name:'積荷',col:'#c8433a',v:1,floor:1,cargo:1};
 AFKEYS.forEach((st,n)=>{PAINT['afloor_'+st]={name:AFSTYLES[st],col:'#5a5a4c',v:n+1,afloor:1,floor:1};});PAINT.afloorErase={name:'装甲床の撤去',col:'#c44',v:0,afloor:1,floor:1};PAINT.afShape={name:'置き換え',col:'#8a8a70',v:-1,afloor:1,floor:1,shape:1};
 // マスの境に置く壁・扉・窓、外壁に付ける装甲
@@ -5949,6 +5955,8 @@ function buildPalette(){
     pal.querySelectorAll('[data-legt]').forEach(b=>b.onclick=()=>setLeg(g=>g.t=b.dataset.legt,`脚の形を「${LEGT[b.dataset.legt].n}」にしました`));
     pal.querySelectorAll('[data-legsz]').forEach(b=>b.onclick=()=>setLeg(g=>g.sz=+b.dataset.legsz,`脚の大きさを ${+b.dataset.legsz+1} にしました`));
     pal.querySelectorAll('[data-legangv]').forEach(b=>b.onclick=()=>{LEGANG=+b.dataset.legangv;if(tool!=='legAng')pickTool('legAng');buildPalette();toast(`付け根をタップすると、向きを「${legAngName(LEGANG)}」にします`);});
+    pal.querySelectorAll('[data-legtiltv]').forEach(b=>b.onclick=()=>{LEGTILT=+b.dataset.legtiltv;if(tool!=='legTilt')pickTool('legTilt');buildPalette();toast(`付け根をタップすると、傾きを「${legTiltName(LEGTILT)}」にします`);});
+    pal.querySelectorAll('[data-legtiltall]').forEach(b=>b.onclick=()=>setLeg(()=>{const c=legCfg();const P=(c.P||legStdCells()).map(p=>Object.assign({},p,{t:LEGTILT}));CFG.legs=Object.assign({on:true},c,{P});},`全部の脚の付け根の傾きを「${legTiltName(LEGTILT)}」にしました`));
     pal.querySelectorAll('[data-legpose]').forEach(b=>b.onclick=()=>setLeg(()=>legPose(+b.dataset.legpose),+b.dataset.legpose?'カニ・クモの姿勢にしました（前の脚ほど斜め前、後ろの脚ほど斜め後ろ）':'脚を全部まっすぐ横に向けました'));
     pal.querySelectorAll('[data-legsym]').forEach(b=>b.onclick=()=>{LEGSYM=b.dataset.legsym==='1';buildPalette();toast(LEGSYM?'脚を左右対称に置き・消しします':'脚を1本ずつ置き・消しします');});
     pal.querySelectorAll('[data-legstd]').forEach(b=>b.onclick=()=>setLeg(g=>g.P=null,'脚を標準の配置に戻しました（本数で並べます）'));
@@ -6118,7 +6126,7 @@ const EXTTABS={
       h+=SEP('付け根')+B('legat','side',g.at==='side','車体の横','横の面に付ける')+B('legat','under',g.at==='under','車体の下','底から吊り下げる');
       h+=SEP('置き場所')+`<div style="padding:4px 8px;font-size:12px;line-height:1.5;min-width:92px">${g.P?'<b style="color:var(--ac)">自由配置</b>':'標準の配置'}<br>脚 ${legGeom().pts.length}本</div>`
         +'<button class="it" data-tool="legAdd"><div style="font-size:15px;line-height:18px;margin-bottom:2px">＋</div>脚を置く<small>マスをタップ</small></button><button class="it" data-tool="legDel"><div style="font-size:15px;line-height:18px;margin-bottom:2px">✕</div>脚を消す<small>タップ・囲む</small></button>'
-        +B('legsym',LEGSYM?0:1,LEGSYM,'左右対称',LEGSYM?'オン':'オフ')+SEP('脚の向き')+'<button class="it" data-tool="legAng"><div style="font-size:15px;line-height:18px;margin-bottom:2px">↗</div>向きを変える<small>付け根をタップ</small></button>'+LEGANGS.map(a=>B('legangv',a,LEGANG===a,a===0?'横':a>0?'前'+a+'°':'後'+(-a)+'°')).join('')+B('legpose',40,false,'カニ・クモ','前脚を斜め前へ')+B('legpose',0,false,'まっすぐ','全部を横へ')+(g.P?B('legstd',1,false,'標準に戻す','本数で並べる'):'');
+        +B('legsym',LEGSYM?0:1,LEGSYM,'左右対称',LEGSYM?'オン':'オフ')+SEP('脚の向き')+'<button class="it" data-tool="legAng"><div style="font-size:15px;line-height:18px;margin-bottom:2px">↗</div>向きを変える<small>付け根をタップ</small></button>'+LEGANGS.map(a=>B('legangv',a,LEGANG===a,a===0?'横':a>0?'前'+a+'°':'後'+(-a)+'°')).join('')+B('legpose',40,false,'カニ・クモ','前脚を斜め前へ')+B('legpose',0,false,'まっすぐ','全部を横へ')+SEP('付け根の傾き（上下）')+'<button class="it" data-tool="legTilt"><div style="font-size:15px;line-height:18px;margin-bottom:2px">⤴</div>傾きを変える<small>付け根をタップ</small></button>'+LEGTILTS.map(t=>B('legtiltv',t,LEGTILT===t,t===0?'水平':t>0?'上'+t+'°':'下'+(-t)+'°')).join('')+B('legtiltall',1,false,'全部に','選んだ傾きで')+(g.P?B('legstd',1,false,'標準に戻す','本数で並べる'):'');
       ['太もも','すね','足先'].forEach((nm,i)=>{h+=SEP(nm)+LEGLENL.map((l,k)=>B('legl',i+':'+k,g.L[i]===k,l)).join('');});
       return h+'<div style="padding:4px 10px;color:var(--dim);font-size:11.5px;max-width:260px">履帯の代わりに脚で歩きます。「脚を置く」で真上の図のマスをタップすると、好きな所に付け根を置けます（黄色い線が車体の輪郭。横なら線のすぐ外、下なら線の内側）。足先が地面に着くよう、車高は自動で決まります。大きいほど装甲・ボルト・灯火・通路などの細部が増えます。走るときは付け根の玉の関節から脚を振って歩きます。見た目だけの違いで、性能は履帯と同じです</div>';}
     let h=gsel+`<div style="padding:4px 8px;font-size:12px;line-height:1.5;min-width:96px">${customTracks()?'<b style="color:var(--ac)">自由配置</b>':'標準の配置'}<br>履帯 ${TK.rows.length}本</div>`;
@@ -6151,7 +6159,7 @@ function pickTool(k){tool=k;selSet.clear();selRect=null;pending=null;showSel();u
   if(editMode==='ext'&&EDGET[k]&&EDGET[k].ext){const E=EDGET[k];if(E.retune){toast('付けてある装甲をなぞる（囲む）と、種類はそのままで、いま選んでいる高さ・厚さ・傾斜の角度・窓に置き換えます');return;}toast(E.layer==='att'?(E.recolor?'灯りの付いた辺をタップ（なぞる）すると、いま選んでいる色に変わります':E.st?'外壁・装甲・甲板の縁・車台の側面をタップすると付きます。傾いた装甲には面に沿って付き、灯りは水平を向きます':'外す辺をタップします（その辺の上・中・下の全部を外します）'):E.layer==='arm'?'車体の外壁や甲板の縁をタップすると装甲が付きます。なぞると続けて付き、角は自動でつながります':E.layer==='skin'?(E.paint?`外壁や車台の側面をなぞると「${PATTERNS[paintPat]}」で塗ります`:E.reset?'なぞった面を車体の標準の塗装に戻します':`なぞった外壁を「${E.name}」にします`):E.layer==='rail'?'甲板やバルコニーの縁をなぞると、その場所の柵が変わります':'外壁をタップすると窓を置けます');return;}
   if(editMode==='int'&&mode!=='in')setMode('in');
   if(PAINT[k]&&PAINT[k].eng){enterTrackView();toast(PAINT[k].eng==='move'?'エンジンの上から引っ張ると動かせます。タップすると向きが変わります':PAINT[k].eng==='del'?'エンジンをタップするか囲むと外します':'車台の下（履帯の間）をタップすると置きます。エンジンの上をタップすると載せ替えます');buildPalette();}
-  else if(PAINT[k]&&/^leg/.test(PAINT[k].track||'')){enterTrackView();toast(PAINT[k].track==='legadd'?(legCfg().at==='under'?'黄色い線の内側（車体の下）のマスをタップすると、そこに脚の付け根を置きます':'黄色い線のすぐ外側（車体の横）のマスをタップすると、そこに脚の付け根を置きます')+(LEGSYM?'。左右対称に2本ずつ置きます':''):PAINT[k].track==='legang'?`脚の付け根（オレンジの印）をタップするか囲むと、向きを「${legAngName(LEGANG)}」にします`+(LEGSYM?'（左右対称）':''):'脚の付け根（オレンジの印）をタップするか囲むと消します');}
+  else if(PAINT[k]&&/^leg/.test(PAINT[k].track||'')){enterTrackView();toast(PAINT[k].track==='legadd'?(legCfg().at==='under'?'黄色い線の内側（車体の下）のマスをタップすると、そこに脚の付け根を置きます':'黄色い線のすぐ外側（車体の横）のマスをタップすると、そこに脚の付け根を置きます')+(LEGSYM?'。左右対称に2本ずつ置きます':''):PAINT[k].track==='legtilt'?`脚の付け根（オレンジの印）をタップするか囲むと、付け根の傾きを「${legTiltName(LEGTILT)}」にします`+(LEGSYM?'（左右対称）':''):PAINT[k].track==='legang'?`脚の付け根（オレンジの印）をタップするか囲むと、向きを「${legAngName(LEGANG)}」にします`+(LEGSYM?'（左右対称）':''):'脚の付け根（オレンジの印）をタップするか囲むと消します');}
   else if(PAINT[k]&&PAINT[k].track){enterTrackView();toast(PAINT[k].track==='add'?'地面をドラッグして囲むと、そこに履帯を置きます（前後2マス以上）':PAINT[k].track==='del'?'履帯をタップするか囲むと消します':PAINT[k].track==='units'?'履帯をタップすると、前後の分割数が変わります':'履帯をタップすると、幅が変わります');}
   else if(PAINT[k]&&PAINT[k].paintAF)toast('装甲床をドラッグして囲むと、いま選んでいる3色と模様で塗ります（塊ごと）');
   else if(PAINT[k]&&PAINT[k].hull){if(curLv!==0)setLv(0);toast(PAINT[k].v?'地面や車台をドラッグして四角く囲むと、そこを車台にします。車体の外まで囲むと車体が広がります':'車台をドラッグして囲むと、そこを削ります。削った所の1階の部屋や家具は無くなります');}
@@ -6861,7 +6869,7 @@ function pickTrackTile(sx,sy){setupCam();const dx=(sx-CW/2)/focal,dy=-(sy-CH/2)/
   return[clamp(Math.floor(eye[0]+d[0]*t+L/2),-3,L+2),clamp(Math.floor(eye[2]+d[2]*t+W/2),-4,W+3)];}
 function tracksToCustom(){if(customTracks())return;CFG.trackCustom=true;CFG.tracks=TK.rows.map(R=>{const us=R.units;return{x0:Math.min(...us.map(u=>u.idl.x)),x1:Math.max(...us.map(u=>u.spr.x)),z0:R.zc-R.tw/2,z1:R.zc+R.tw/2,u:us.length};});}
 const TRW=[0.6,0.9,1.2,1.6,2.0,2.6,3.2,3.8];
-function trackEdit(kind,i0,i1,j0,j1){setTimeout(()=>{if(palTab.ext==='履帯')buildPalette();},0);if(kind==='legadd'||kind==='legdel'||kind==='legang')return legEdit(kind,i0,i1,j0,j1);const X0=i0-L/2,X1=i1+1-L/2,Z0=j0-W/2,Z1=j1+1-W/2;const hit=T=>Math.min(T.x0,T.x1)<X1&&Math.max(T.x0,T.x1)>X0&&T.z0<Z1&&T.z1>Z0;
+function trackEdit(kind,i0,i1,j0,j1){setTimeout(()=>{if(palTab.ext==='履帯')buildPalette();},0);if(kind==='legadd'||kind==='legdel'||kind==='legang'||kind==='legtilt')return legEdit(kind,i0,i1,j0,j1);const X0=i0-L/2,X1=i1+1-L/2,Z0=j0-W/2,Z1=j1+1-W/2;const hit=T=>Math.min(T.x0,T.x1)<X1&&Math.max(T.x0,T.x1)>X0&&T.z0<Z1&&T.z1>Z0;
   if(kind==='add'){if(i1-i0+1<2){toast('履帯は前後に2マス以上の長さで囲んでください');return false;}tracksToCustom();
     const T={x0:X0,x1:X1,z0:Z0+0.05,z1:Z1-0.05,u:1};if((T.z1-T.z0)>2.6){const c=(T.z0+T.z1)/2;T.z0=c-1.3;T.z1=c+1.3;}
     if(CFG.tracks.some(hit)){toast('ほかの履帯と重なっています。先に「履帯を消す」で消してください');return false;}
