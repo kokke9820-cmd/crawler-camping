@@ -197,6 +197,8 @@ body.titling>*:not(canvas):not(#title){visibility:hidden!important}
   <div id="gList"></div>
   <div class="kg">新しい車両を作る（見本から）</div>
   <div style="display:flex;gap:6px;flex-wrap:wrap"><button data-gnew="S">小型 8×4</button><button data-gnew="M">中型 12×6</button><button data-gnew="L">大型 16×8</button><button data-gnew="X">巨大 32×14</button></div>
+  <div id="gBlankRow"><div class="kg">白紙から作る（車台だけ。部屋・家具・装甲・エンジンなし）</div>
+  <div style="display:flex;gap:6px;flex-wrap:wrap"><button data-gblank="S">8×4</button><button data-gblank="M">12×6</button><button data-gblank="L">16×8</button><button data-gblank="X">32×14</button></div></div>
   <div class="kg">見本の車両（作り込んだ完成品）</div>
   <div id="gSamples" style="display:flex;gap:6px;flex-wrap:wrap"></div>
   <div class="kg">ファイル</div>
@@ -5897,6 +5899,7 @@ function autoDoors(k){
 /* ---- パレット ---- */
 const NOSEIC={slope:'◣',wedge:'◀',upright:'▐',plow:'⊂',bull:'◖',ship:'◁',twin:'⋘',step:'▙'},REARIC={grille:'▦',slope:'◢',flat:'▌',deck:'┳'};Object.assign(NOSEIC,NOSEICX);Object.assign(REARIC,REARICX);
 const ACCS=[['lights','前照灯'],['grille','後部グリル'],['ant','後ろの柱'],['boxes','泥よけの荷物'],['pipes','側面の配管'],['marker','マーカー灯'],['glacis','前面の傾斜装甲']];
+const ERASERS=['paintErase','afloorErase','eErase','eWinErase','aErase','wShapeErase','wArmErase','wPartErase','wHatchErase','wLiftErase','wRackErase','wAccErase','dhErase','trackDel','legDel','engDel','tAttErase'];
 const TABS={ext:['形','前後','履帯','ハッチ','小物','部屋','装甲','後付け','装甲床','窓','塗装','外壁','壁の形','壁の装甲','壁のパーツ','壁のハッチ','昇降部','ケースの棚','付属品','外壁の見本','柵','積荷','クレーン','採掘','武装','装備','支え','型'],int:['最近','床材','装甲床','構造','壁・扉','操縦室','施設','持ち場','寝室','台所・食事','水まわり','居間・仕事','設備','内装','照明','壁掛け','型']};
 // 大分類→小分類
 const PGROUPS={ext:[['🚚 車体',['形','前後','履帯','ハッチ','部屋','支え']],['🛡 装甲・外装',['壁の形','壁の装甲','壁のパーツ','壁のハッチ','昇降部','ケースの棚','付属品','外壁の見本','装甲','後付け','装甲床','窓','外壁','柵','小物','塗装']],['📦 積荷・作業',['積荷','クレーン','採掘']],['🔫 武装',['武装','装備']],['⭐ 型',['型']]],
@@ -5908,7 +5911,7 @@ function buildPalette(){
   const pal=document.getElementById('pal');pal.classList.toggle('hidden',editMode==='view');
   let t=`<button class="it" data-tool="select"><div class="sw" style="background:#ddd"></div>見る<small>選択・移動</small></button>
     <button class="it" data-tool="boxsel"><div class="sw" style="background:transparent;border:2px dashed #ddd"></div>範囲選択<small>まとめて</small></button>
-    <button class="it" data-tool="erase"><div class="sw" style="background:#c44"></div>撤去<small>家具</small></button>`;
+    <button class="it" id="bErase" data-tool="erase"><div class="sw" style="background:#c44"></div>撤去<small>家具</small></button>`;
   if(editMode!=='view')t+=`<button class="it" id="bRot"><div style="font-size:18px;line-height:18px;margin-bottom:2px">${DIRS[rotNext]}</div>向き<small>↻回転</small></button>`;
   t+=`<div style="display:flex;flex-direction:column;gap:4px"><button id="bUndo" style="padding:6px 10px">↶ 戻す</button><button id="bRedo" style="padding:6px 10px">↷ やり直し</button><button id="bCol" style="padding:4px 10px;font-size:11px">${pal.classList.contains('collapsed')?'▲ 開く':'▼ 畳む'}</button></div>`;
   document.getElementById('palTools').innerHTML=t;
@@ -5927,6 +5930,9 @@ function buildPalette(){
   else if(EXTTABS[cur])h+=EXTTABS[cur]();
   else for(const [k,d] of Object.entries(ITEMS))if(d.cat===cur)h+=itemBtn(k,d);
   document.getElementById('items').innerHTML=h;
+  // 撤去は外の「撤去」ボタン1つにまとめる：開いている小分類の撤去の道具があれば、それに切り替わる（タブの中には出さない）
+  {const ex=document.getElementById('items'),hs=ERASERS.map(k=>ex.querySelector(`[data-tool="${k}"]`)).filter(Boolean),ek=hs.length?hs[0].dataset.tool:'erase';hs.forEach(b=>b.remove());
+   const ob=document.getElementById('bErase');if(ob){ob.dataset.tool=ek;const nm=ek==='erase'?'家具・装備':((PAINT[ek]||EDGET[ek]||{}).name||'').replace(/^(.*?)(の撤去|を外す|を消す|撤去|を削る)$/,'$1')||'外す';ob.innerHTML=`<div class="sw" style="background:#c44"></div>撤去<small>${nm}</small>`;}}
   pal.querySelectorAll('[data-tool]').forEach(b=>{b.onclick=()=>pickTool(b.dataset.tool);if(ITEMS[b.dataset.tool])b.addEventListener('pointerdown',e=>paletteDragStart(e,b.dataset.tool));});
   pal.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
   pal.querySelectorAll('[data-grp]').forEach(b=>b.onclick=()=>{const g=(PGROUPS[editMode]||[]).find(x=>x[0]===b.dataset.grp);if(!g)return;const n=PSUB[editMode+g[0]]||g[1][0];if(n===palTab[editMode]){pal.classList.toggle('collapsed');buildPalette();return;}switchTab(n);});
@@ -6990,6 +6996,9 @@ document.getElementById('gClose').onclick=closeGarage;
 document.getElementById('bGarage').onclick=openGarage;
 document.getElementById('gSamples').innerHTML=Object.entries(SAMPLEV).map(([k,v])=>`<button data-gsam="${k}" style="text-align:left;line-height:1.3">${v.n}<br><small style="opacity:.75">${v.sm}</small></button>`).join('');
 document.querySelectorAll('[data-gsam]').forEach(b=>b.onclick=()=>{if(!confirmBtn(b,'今の車両は保存済み？もう一度押す'))return;newSample(b.dataset.gsam);});
+{const r=document.getElementById('gBlankRow');if(r&&!BUILDMODE)r.style.display='none';}
+document.querySelectorAll('[data-gblank]').forEach(b=>b.onclick=()=>{if(!confirmBtn(b,'今の車両は保存済み？もう一度押す'))return;pushHist();setSize(b.dataset.gblank,false);svReset();items=[];newLevels();CFG.engines=[];CFG.cabf=null;CFG.nose='slope';CFG.rear='flat';
+  rebuildOcc();setCurSlot(null);curLv=0;changed(true);setMode(mode);buildPalette();closeGarage();toast(`白紙の車台（${L}×${W}）にしました。外観の「部屋」で部屋を作り、「形」で車台の形を変えられます`);});
 document.querySelectorAll('[data-gnew]').forEach(b=>b.onclick=()=>{if(!confirmBtn(b,'今の車両は保存済み？もう一度押す'))return;pushHist();setSize(b.dataset.gnew,false);preset();setCurSlot(null);curLv=0;changed(true);setMode(mode);buildPalette();closeGarage();toast(`新しい車両（${SIZES[b.dataset.gnew].name}の見本）を作りました`);});
 document.getElementById('gExport').onclick=()=>{const list=garageList();const blob=new Blob([JSON.stringify({kind:'crawlerGarage',v:1,list},null,0)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='移動要塞_車庫.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);};
 document.getElementById('gImport').onclick=()=>document.getElementById('gFile').click();
