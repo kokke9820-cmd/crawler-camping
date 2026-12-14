@@ -1144,7 +1144,7 @@ function setSize(k,keep){
 function resizeHull(nL,nW,di,dj,fillNew){
   const oL=L,oW=W,old={LV,FM,AFD,AFT,AFS,AFR,AFG,EDG,ARM,RAIL,SKIN,ATT,HM:HMASK};const oItems=items;
   if(Array.isArray(CFG.engines))CFG.engines.forEach(e=>{e.i+=di;e.j+=dj;});
-  if(Array.isArray(CFG.tracks))CFG.tracks=CFG.tracks.map(T=>{const dx=oL/2+di-nL/2,dz=oW/2+dj-nW/2;return Object.assign({},T,{x0:T.x0+dx,x1:T.x1+dx,z0:T.z0+dz,z1:T.z1+dz});});
+  if(Array.isArray(CFG.tracks))CFG.tracks=CFG.tracks.map(T=>{const dx=oL/2+di-nL/2,dz=oW/2+dj-nW/2;return Object.assign({},T,{x0:T.x0+dx,x1:T.x1+dx,z0:T.z0+dz,z1:T.z1+dz},Array.isArray(T.cuts)?{cuts:T.cuts.map(c=>c+dx)}:{});});
   L=nL;W=nW;sizeKey='C';SIZES.C={name:'自由',L,W,base:Math.round(L*W*0.17)};const keepAFP=AFP;newLevels();AFP=keepAFP;
   const inN=(i,j)=>i>=0&&j>=0&&i<L&&j<W;
   if(fillNew===0)HMASK.fill(0);
@@ -4993,8 +4993,8 @@ function computeRows(){const tw=CFG.tw;if(!CFG.under){const zc=W/2+0.32+tw/2;ret
   const hw=W/2+0.2,span=2*hw-0.1;const maxN=Math.max(2,Math.floor((span+0.2)/(tw+0.2)));const n=Math.min(clamp(CFG.rows|0,2,8),maxN);
   const rows=[];for(let r=0;r<n;r++){const zc=-span/2+tw/2+r*(span-tw)/(n-1);rows.push({zc,s:zc<0?-1:1,tw});}return rows;}
 const effClear=()=>legMode()?legClear():isUnder()?Math.max(CFG.clear,TK.top+0.1):CFG.clear;
-function buildUnit(xR,xF){
-  const T=trk(),th=TK.th,gh=TK.gh,p0=TK.p,yIn=gh+th,Rw=CFG.wr;
+function buildUnit(xR,xF,Rw0){
+  const T=trk(),th=TK.th,gh=TK.gh,p0=TK.p,yIn=gh+th,Rw=Rw0||CFG.wr;
   const nt=Math.max(T.nt||9,Math.round(2*Math.PI*Rw*1.09/p0)),rp=nt*p0/(2*Math.PI);
   const wy=yIn+Rw;
   const spr={x:xF,y:wy+Rw*(T.sh||1.45),r:rp-th/2,rp,nt};
@@ -5028,7 +5028,7 @@ function buildUnit(xR,xF){
   const Lt=cum[fine.length],M=Math.ceil(Lt/0.01),UX=new Float32Array(M),UY=new Float32Array(M);
   let j=0;for(let m=0;m<M;m++){const sv=m*Lt/M;while(cum[j+1]<sv)j++;const a=fine[j],b=fine[(j+1)%fine.length];const f=(sv-cum[j])/((cum[j+1]-cum[j])||1);UX[m]=a[0]+(b[0]-a[0])*f;UY[m]=a[1]+(b[1]-a[1])*f;}
   const N=Math.round(Lt/p0);
-  return{wheels,spr,idl,rollers,UX,UY,M,Lt,N,pitch:Lt/N,top:Math.max(spr.y+rp,idl.y+idl.r)+th};
+  return{rw:Rw,wheels,spr,idl,rollers,UX,UY,M,Lt,N,pitch:Lt/N,top:Math.max(spr.y+rp,idl.y+idl.r)+th};
 }
 // 履帯は車台を削っても、車体全体の長さで下に付ける
 function rowSpan(R){return[-L/2,L/2];}
@@ -5038,6 +5038,12 @@ function rowSpanMask(R){const tw=CFG.tw;let js;
   const ok=i=>CFG.under?js.every(j=>HMASK[j*L+i]):js.some(j=>HMASK[j*L+i]);
   let best=null,st=-1;for(let i=0;i<=L;i++){if(i<L&&ok(i)){if(st<0)st=i;}else if(st>=0){if(!best||i-st>best[1]-best[0])best=[st,i];st=-1;}}
   return best?[best[0]-L/2,best[1]-L/2]:null;}
+// 履帯1本を前後のユニットに分ける。T.cuts（分割する場所のx）があればそこで、無ければ T.u 等分
+const TRK_MIN=2.6;
+function trackGap(r){const Rw=r||CFG.wr,p=trk().p,nt=Math.max(trk().nt||9,Math.round(2*Math.PI*Rw*1.09/p)),rp=nt*p/(2*Math.PI);return(rp+0.045+TK.th)+(Rw*0.94+TK.th)+0.3;}
+function trackSegs(T,gap){const xR=Math.min(T.x0,T.x1),xF=Math.max(T.x0,T.x1);
+  if(Array.isArray(T.cuts)){const out=[];let a=xR;for(const c of T.cuts.slice().sort((p,q)=>p-q)){if(c-gap/2-a>=TRK_MIN&&xF-(c+gap/2)>=TRK_MIN){out.push([a,c-gap/2]);a=c+gap/2;}}out.push([a,xF]);return out;}
+  let n=clamp(T.u|0||1,1,4);while(n>1&&(xF-xR-gap*(n-1))/n<TRK_MIN)n--;const span=(xF-xR-gap*(n-1))/n;const out=[];for(let u=0;u<n;u++){const a=xR+u*(span+gap);out.push([a,a+span]);}return out;}
 function buildTrack(){
   if(legMode()){TK.rows=[];TK.units=[];TK.top=0.3;TK.anyUnder=true;TK.key='LEG|'+JSON.stringify(legCfg());return;}
   const n0=clamp(CFG.units|0,1,4);TK.p=trk().p;
@@ -5046,11 +5052,11 @@ function buildTrack(){
   const gap=(rp+0.045+TK.th)+(Rw*0.94+TK.th)+0.3;
   const out=[];const cache=new Map();
   if(customTracks()){TK.anyUnder=false;for(const T of CFG.tracks){const zc=(T.z0+T.z1)/2,tw=clamp(T.z1-T.z0,0.4,3.8),xR=Math.min(T.x0,T.x1),xF=Math.max(T.x0,T.x1);if(xF-xR<2)continue;
-      const R={zc,s:zc<0?-1:1,tw,side:Math.abs(zc)-tw/2>W/2-0.1};if(!R.side)TK.anyUnder=true;let n=clamp(T.u|0||1,1,4);while(n>1&&(xF-xR-gap*(n-1))/n<2.6)n--;const span=(xF-xR-gap*(n-1))/n;
-      const ck=xR.toFixed(3)+':'+xF.toFixed(3)+':'+n;if(!cache.has(ck)){const us=[];for(let u=0;u<n;u++){const a=xR+u*(span+gap);us.push(buildUnit(a,a+span));}cache.set(ck,us);}R.units=cache.get(ck);out.push(R);}
+      const R={zc,s:zc<0?-1:1,tw,side:Math.abs(zc)-tw/2>W/2-0.1};if(!R.side)TK.anyUnder=true;const tr=T.r>0?clamp(T.r,0.15,0.75):0,segs=trackSegs(T,tr?trackGap(tr):gap);
+      const ck=xR.toFixed(3)+':'+xF.toFixed(3)+':'+tr+':'+segs.map(g=>g[0].toFixed(2)).join('/');if(!cache.has(ck)){cache.set(ck,segs.map(g=>buildUnit(g[0],g[1],tr)));}R.units=cache.get(ck);out.push(R);}
     if(!out.length){TK.rows=[];TK.units=[];TK.top=CFG.wr*2+0.3;TK.key='C|none';TK.anyUnder=true;return;}
     TK.rows=out;TK.units=out.flatMap(R=>R.units);TK.top=Math.max(...TK.units.map(u=>u.top));
-    TK.key=(CFG.trk||'std')+'C|'+out.map(R=>R.zc.toFixed(2)+'/'+R.tw.toFixed(2)+':'+R.units.map(u=>u.idl.x.toFixed(2)+'/'+u.spr.x.toFixed(2)).join(',')).join('|');return;}
+    TK.key=(CFG.trk||'std')+'C|'+out.map(R=>R.zc.toFixed(2)+'/'+R.tw.toFixed(2)+':'+R.units.map(u=>u.idl.x.toFixed(2)+'/'+u.spr.x.toFixed(2)+'/'+u.rw).join(',')).join('|');return;}
   TK.anyUnder=undefined;const rows=computeRows();
   for(const R of rows){let r=rowSpan(R);if(!r||r[1]-r[0]<2){if(rows.length>2)continue;r=r||[-L/2,L/2];}
     const xR=r[0]-0.62,xF=r[1]+0.62;let n=n0;while(n>1&&(xF-xR-gap*(n-1))/n<2.6)n--;const span=(xF-xR-gap*(n-1))/n;
@@ -5173,7 +5179,7 @@ function buildInner(){
       {const z=zI-s*0.04;const x0=id.x+0.3,x1=id.x+1.3;out.push(capFace([[x0,id.y+0.13,z],[x1,id.y+0.2,z],[x1,id.y+0.3,z],[x0,id.y+0.23,z]],C_SHOCK,s));}
       for(const r of U.rollers)B(r.x-0.05,r.y-0.04,zA,r.x+0.05,r.y+0.04,zIW,C_DISH);
       // 側桁
-      const yb0=U.wheels[0].y+CFG.wr*0.55,yb1=U.top-0.12;
+      const yb0=U.wheels[0].y+(U.rw||CFG.wr)*0.55,yb1=U.top-0.12;
       B(id.x+0.2,yb0,zA,sp.x-0.25,yb1,zB,C_FR);
       for(let x=id.x+0.6;x<sp.x-0.4;x+=0.5)B(x,yb1-0.05,zA,x+0.05,yb1,zA-s*0.005,C_BOLTD);
       // 車体の底までの支柱・筋かい・油圧シリンダー
@@ -5818,7 +5824,7 @@ const PAINT={paintRoom:{name:'部屋',col:'#8a8678',v:1},paintBalc:{name:'バル
 FLOORS.forEach((f,k)=>{PAINT['floor'+k]={name:f.name,col:f.col,v:k,floor:1};});
 PAINT.hullAdd={name:'車台を足す',col:'#8a8a70',v:1,hull:1,floor:1};PAINT.hullCut={name:'車台を削る',col:'#c44',v:0,hull:1,floor:1};
 PAINT.afPaint={name:'装甲床を塗る',col:'#8a8a70',v:1,floor:1,paintAF:1};
-PAINT.trackAdd={name:'履帯を置く',col:'#4a4640',v:1,floor:1,track:'add'};PAINT.trackDel={name:'履帯を消す',col:'#c44',v:0,floor:1,track:'del'};PAINT.trackUnits={name:'分割を変える',col:'#6a6050',v:1,floor:1,track:'units'};PAINT.trackWidth={name:'幅を変える',col:'#6a6050',v:1,floor:1,track:'width'};
+PAINT.trackAdd={name:'履帯を置く',col:'#4a4640',v:1,floor:1,track:'add'};PAINT.trackDel={name:'履帯を消す',col:'#c44',v:0,floor:1,track:'del'};PAINT.trackUnits={name:'等分にする',col:'#6a6050',v:1,floor:1,track:'units'};PAINT.trackSize={name:'大きさを変える',col:'#6a6050',v:1,floor:1,track:'size'};PAINT.trackCut={name:'分割する',col:'#6a6050',v:1,floor:1,track:'cut'};PAINT.trackWidth={name:'幅を変える',col:'#6a6050',v:1,floor:1,track:'width'};
 PAINT.legAdd={name:'脚を置く',col:'#c2541e',v:1,floor:1,track:'legadd'};PAINT.legDel={name:'脚を消す',col:'#c44',v:0,floor:1,track:'legdel'};PAINT.legAng={name:'脚の向き',col:'#60d8ff',v:1,floor:1,track:'legang'};PAINT.legTilt={name:'付け根の傾き',col:'#60d8ff',v:1,floor:1,track:'legtilt'};
 PAINT.cargoFill={name:'積荷',col:'#c8433a',v:1,floor:1,cargo:1};
 AFKEYS.forEach((st,n)=>{PAINT['afloor_'+st]={name:AFSTYLES[st],col:'#5a5a4c',v:n+1,afloor:1,floor:1};});PAINT.afloorErase={name:'装甲床の撤去',col:'#c44',v:0,afloor:1,floor:1};PAINT.afShape={name:'置き換え',col:'#8a8a70',v:-1,afloor:1,floor:1,shape:1};
@@ -6163,10 +6169,12 @@ const EXTTABS={
     h+=SEP('種類')+Object.entries(TRK).map(([k,d])=>`<button class="it${(CFG.trk||'std')===k?' on':''}" data-trk="${k}"><div class="sw" style="background:linear-gradient(180deg,${d.fr||'#56533f'} 0 45%,#2b2825 45%)"></div>${d.n}<small>${d.sm}</small></button>`).join('')+SEP('配置');
     h+=ic('trackAdd','履帯を置く','ドラッグで囲む','<svg width="30" height="20" viewBox="0 0 30 20"><rect x="2" y="6" width="26" height="8" rx="4" fill="#4a4640" stroke="#222"/><rect x="2" y="6" width="26" height="8" rx="4" fill="none" stroke="#7aff8a" stroke-dasharray="2 1"/></svg>');
     h+=ic('trackDel','履帯を消す','タップ・囲む','<svg width="30" height="20" viewBox="0 0 30 20"><rect x="2" y="6" width="26" height="8" rx="4" fill="#c44" stroke="#222"/></svg>');
-    h+=ic('trackUnits','分割を変える','タップで1〜4','<svg width="30" height="20" viewBox="0 0 30 20"><rect x="1" y="6" width="13" height="8" rx="4" fill="#4a4640" stroke="#222"/><rect x="16" y="6" width="13" height="8" rx="4" fill="#4a4640" stroke="#222"/></svg>');
+    h+=ic('trackCut','分割する','分けたい所をタップ','<svg width="30" height="20" viewBox="0 0 30 20"><rect x="1" y="6" width="11" height="8" rx="4" fill="#4a4640" stroke="#222"/><rect x="18" y="6" width="11" height="8" rx="4" fill="#4a4640" stroke="#222"/><path d="M15 1v18" stroke="#ffc040" stroke-width="2" stroke-dasharray="2 2"/></svg>');
+    h+=ic('trackUnits','等分にする','タップで1〜4','<svg width="30" height="20" viewBox="0 0 30 20"><rect x="1" y="6" width="13" height="8" rx="4" fill="#4a4640" stroke="#222"/><rect x="16" y="6" width="13" height="8" rx="4" fill="#4a4640" stroke="#222"/></svg>');
+    h+=ic('trackSize','大きさを変える','転輪の大きさ・タップで切替','<svg width="30" height="20" viewBox="0 0 30 20"><rect x="2" y="4" width="26" height="12" rx="6" fill="#4a4640" stroke="#222"/><circle cx="9" cy="10" r="4" fill="#6a6050"/><circle cx="21" cy="10" r="4" fill="#6a6050"/></svg>');
     h+=ic('trackWidth','幅を変える','タップで切替','<svg width="30" height="20" viewBox="0 0 30 20"><rect x="2" y="3" width="26" height="14" rx="5" fill="#4a4640" stroke="#222"/></svg>');
     h+=`<button class="it" id="bTrackAuto"><div style="font-size:15px;line-height:18px;margin-bottom:2px">↺</div>標準に戻す<small>自動の配置</small></button>`;
-    return h+'<div style="padding:4px 10px;color:var(--dim);font-size:11.5px;max-width:260px">真上の視点になります。車体の下や横の地面をドラッグして四角く囲むと、その長さ・幅の履帯が付きます。車体からはみ出して横に置くこともできます。履帯の位置・幅・本数・転輪の形は「⚙車体」の設定より優先されます</div>';},
+    return h+'<div style="padding:4px 10px;color:var(--dim);font-size:11.5px;max-width:260px">真上の視点になります。車体の下や横の地面をドラッグして四角く囲むと、その長さ・幅の履帯が付きます。車体からはみ出して横に置くこともできます。「分割する」で分けたい所をタップするとそこで前後に分かれ、「大きさを変える」でその履帯だけ転輪の大きさ（高さ）が変わります（低い履帯は支柱で車体につながります）。履帯の位置・幅・本数・転輪の形は「⚙車体」の設定より優先されます</div>';},
   'ハッチ':()=>{let h='';
     h+=Object.keys(DHSTYLES).map(st=>edgeBtn('dh_'+st.slice(3))).join('')+`<button class="it" id="bDW2"><div style="font-size:15px;line-height:18px;margin-bottom:2px">↔</div>幅 ${doorW}マス<small>切替</small></button>`+edgeBtn('dhErase');
     return h+'<div style="padding:4px 10px;color:var(--dim);font-size:11.5px;max-width:250px">1階の車体の端（甲板の縁や、部屋の外壁）をタップして付けます。付けた所の装甲や柵は外れます。「見る」でタップすると開け閉めできます</div>';},
@@ -6190,7 +6198,7 @@ function pickTool(k){tool=k;selSet.clear();selRect=null;pending=null;showSel();u
   if(editMode==='int'&&mode!=='in')setMode('in');
   if(PAINT[k]&&PAINT[k].eng){enterTrackView();toast(PAINT[k].eng==='move'?'エンジンの上から引っ張ると動かせます。タップすると向きが変わります':PAINT[k].eng==='del'?'エンジンをタップするか囲むと外します':'車台の下（履帯の間）をタップすると置きます。エンジンの上をタップすると載せ替えます');buildPalette();}
   else if(PAINT[k]&&/^leg/.test(PAINT[k].track||'')){enterTrackView();toast(PAINT[k].track==='legadd'?(legCfg().at==='under'?'黄色い線の内側（車体の下）のマスをタップすると、そこに脚の付け根を置きます':'黄色い線のすぐ外側（車体の横）のマスをタップすると、そこに脚の付け根を置きます')+(LEGSYM?'。左右対称に2本ずつ置きます':''):PAINT[k].track==='legtilt'?`脚の付け根（オレンジの印）をタップするか囲むと、付け根の傾きを「${legTiltName(LEGTILT)}」にします`+(LEGSYM?'（左右対称）':''):PAINT[k].track==='legang'?`脚の付け根（オレンジの印）をタップするか囲むと、向きを「${legAngName(LEGANG)}」にします`+(LEGSYM?'（左右対称）':''):'脚の付け根（オレンジの印）をタップするか囲むと消します');}
-  else if(PAINT[k]&&PAINT[k].track){enterTrackView();toast(PAINT[k].track==='add'?'地面をドラッグして囲むと、そこに履帯を置きます（前後2マス以上）':PAINT[k].track==='del'?'履帯をタップするか囲むと消します':PAINT[k].track==='units'?'履帯をタップすると、前後の分割数が変わります':'履帯をタップすると、幅が変わります');}
+  else if(PAINT[k]&&PAINT[k].track){enterTrackView();toast(PAINT[k].track==='add'?'地面をドラッグして囲むと、そこに履帯を置きます（前後2マス以上）':PAINT[k].track==='del'?'履帯をタップするか囲むと消します':PAINT[k].track==='units'?'履帯をタップすると、1〜4等分に切り替わります':PAINT[k].track==='size'?'履帯をタップすると、その履帯だけ転輪の大きさ（高さ）が変わります':PAINT[k].track==='cut'?'履帯の分けたい所をタップすると、そこで前後に分かれます。分かれ目をもう一度タップするとつながります':'履帯をタップすると、幅が変わります');}
   else if(PAINT[k]&&PAINT[k].paintAF)toast('装甲床をドラッグして囲むと、いま選んでいる3色と模様で塗ります（塊ごと）');
   else if(PAINT[k]&&PAINT[k].hull){if(curLv!==0)setLv(0);toast(PAINT[k].v?'地面や車台をドラッグして四角く囲むと、そこを車台にします。車体の外まで囲むと車体が広がります':'車台をドラッグして囲むと、そこを削ります。削った所の1階の部屋や家具は無くなります');}
   else if(PAINT[k]&&PAINT[k].cargo)toast(`甲板や屋上をドラッグして囲むと、${ITEMS[cargoSz].name}を最大${cargoMax}段（${CARGOSHAPES[cargoShape]}）で積みます`);
@@ -6992,14 +7000,25 @@ function pickTrackTile(sx,sy){setupCam();const dx=(sx-CW/2)/focal,dy=-(sy-CH/2)/
   return[clamp(Math.floor(eye[0]+d[0]*t+L/2),-3,L+2),clamp(Math.floor(eye[2]+d[2]*t+W/2),-4,W+3)];}
 function tracksToCustom(){if(customTracks())return;CFG.trackCustom=true;CFG.tracks=TK.rows.map(R=>{const us=R.units;return{x0:Math.min(...us.map(u=>u.idl.x)),x1:Math.max(...us.map(u=>u.spr.x)),z0:R.zc-R.tw/2,z1:R.zc+R.tw/2,u:us.length};});}
 const TRW=[0.6,0.9,1.2,1.6,2.0,2.6,3.2,3.8];
+const TRR=[0.2,0.28,0.36,0.45,0.55,0.65,0.75];
 function trackEdit(kind,i0,i1,j0,j1){setTimeout(()=>{if(isTrackTab(palTab.ext))buildPalette();},0);if(kind==='legadd'||kind==='legdel'||kind==='legang'||kind==='legtilt')return legEdit(kind,i0,i1,j0,j1);const X0=i0-L/2,X1=i1+1-L/2,Z0=j0-W/2,Z1=j1+1-W/2;const hit=T=>Math.min(T.x0,T.x1)<X1&&Math.max(T.x0,T.x1)>X0&&T.z0<Z1&&T.z1>Z0;
   if(kind==='add'){if(i1-i0+1<2){toast('履帯は前後に2マス以上の長さで囲んでください');return false;}tracksToCustom();
-    const T={x0:X0,x1:X1,z0:Z0+0.05,z1:Z1-0.05,u:1};if((T.z1-T.z0)>2.6){const c=(T.z0+T.z1)/2;T.z0=c-1.3;T.z1=c+1.3;}
+    const T={x0:X0,x1:X1,z0:Z0+0.05,z1:Z1-0.05,u:1};if((T.z1-T.z0)>3.8){const c=(T.z0+T.z1)/2;T.z0=c-1.9;T.z1=c+1.9;}
     if(CFG.tracks.some(hit)){toast('ほかの履帯と重なっています。先に「履帯を消す」で消してください');return false;}
     CFG.tracks.push(T);toast(`履帯を置きました（長さ${(X1-X0).toFixed(0)}マス・幅${(T.z1-T.z0).toFixed(1)}m）`);return true;}
   tracksToCustom();const hs=CFG.tracks.filter(hit);if(!hs.length){toast('囲んだ所（タップした所）に履帯がありません');return false;}
   if(kind==='del'){CFG.tracks=CFG.tracks.filter(T=>!hit(T));if(!CFG.tracks.length)toast('履帯がすべて無くなりました。「履帯を置く」で置いてください');else toast(`履帯を${hs.length}本消しました`);return true;}
-  if(kind==='units'){for(const T of hs)T.u=(T.u||1)%4+1;toast(`前後の分割を ${hs.map(T=>T.u).join('・')} にしました（長さが足りないときは少なくなります）`);return true;}
+  if(kind==='units'){for(const T of hs){T.u=(T.u||1)%4+1;delete T.cuts;}toast(`前後の分割を ${hs.map(T=>T.u).join('・')} 等分にしました（長さが足りないときは少なくなります）`);return true;}
+  if(kind==='cut'){const xc=(X0+X1)/2;let msg='';
+    for(const T of hs){const gap=trackGap(T.r);const xR=Math.min(T.x0,T.x1),xF=Math.max(T.x0,T.x1);
+      if(!Array.isArray(T.cuts)){const sg=trackSegs(T,gap);T.cuts=[];for(let q=1;q<sg.length;q++)T.cuts.push((sg[q-1][1]+sg[q][0])/2);}
+      const near=T.cuts.findIndex(c=>Math.abs(c-xc)<0.9);
+      if(near>=0){T.cuts.splice(near,1);msg='分割をなくしてつなげました';}
+      else{const cs=T.cuts.concat([xc]).sort((p,q)=>p-q);let a=xR,ok=true;for(const c of cs){if(c-gap/2-a<TRK_MIN){ok=false;break;}a=c+gap/2;}if(xF-a<TRK_MIN)ok=false;
+        if(!ok){msg=`そこで分けると短すぎます（1つ${TRK_MIN}m以上必要）`;continue;}T.cuts=cs;msg='ここで履帯を分割しました';}
+      T.u=T.cuts.length+1;}
+    toast(msg+(hs.length>1?`（${hs.length}本）`:''));return true;}
+  if(kind==='size'){for(const T of hs){const r=T.r>0?T.r:CFG.wr;T.r=TRR.find(v=>v>r+0.01)||TRR[0];}toast(`転輪の大きさ（直径）を ${hs.map(T=>(T.r*2).toFixed(1)+'m').join('・')} にしました。小さい履帯は支柱で車体につながります`);return true;}
   if(kind==='width'){for(const T of hs){const w=T.z1-T.z0,c=(T.z0+T.z1)/2;const n=TRW.find(v=>v>w+0.05)||TRW[0];T.z0=c-n/2;T.z1=c+n/2;}toast(`履帯の幅を ${hs.map(T=>(T.z1-T.z0).toFixed(1)+'m').join('・')} にしました`);return true;}
   return false;}
 /* ================= 保存・見本 ================= */
