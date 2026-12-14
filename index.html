@@ -155,7 +155,7 @@ button.alert.on{background:var(--red);border-color:var(--red);color:#fff}
   <label>履帯の分割（前後）</label><div id="cUnits"><button data-u="1">1</button><button data-u="2">2</button><button data-u="3">3</button><button data-u="4">4</button></div>
   <h3 style="margin-top:12px">外装</h3>
   <label>試作モード（都市の外でも改造できる）</label><div id="cFree" class="seg"><button data-v="0">なし</button><button data-v="1">どこでも改造</button></div>
-  <label>転輪の形</label><div id="cWheel" class="seg"><button data-v="std">標準</button><button data-v="tire">大型タイヤ</button><button data-v="small">小転輪</button><button data-v="holed">穴あき</button></div>
+  <label>転輪の形（履帯の種類が「標準」のとき）</label><div id="cWheel" class="seg"><button data-v="std">標準</button><button data-v="tire">大型タイヤ</button><button data-v="small">小転輪</button><button data-v="holed">穴あき</button></div>
   <label>サイドスカート（履帯の覆い）</label><div id="cSkirt" class="seg"><button data-v="none">なし</button><button data-v="plate">鉄板</button><button data-v="panels">装甲パネル</button><button data-v="rubber">ゴム</button></div>
   <label>車台のマーカー灯</label><div id="cMarker" class="seg"><button data-v="1">あり</button><button data-v="0">なし</button></div>
   <label>車体の色</label><div id="cSw" class="sw8"></div><div style="margin-top:6px">ほかの色：<input type="color" id="cCol"></div>
@@ -3839,6 +3839,17 @@ function openLookEditor(cr,done){const box=document.getElementById('crewBox');do
 /* ================= 履帯・足回り ================= */
 // 履帯は1枚ずつのリンク（履板）。車台の長さを分割数で割ったユニットごとに、起動輪・誘導輪・転輪・上部転輪を持つ
 const TK={th:0.06,gh:0.035,p:0.19,units:[],top:1.3};
+// 履帯の種類（見た目だけの違い。性能は同じ）。実物の写真を手本に Sculta で作った5種類＋今までの標準
+// p:履板の間隔 wf:転輪の大きさ(倍) wg:転輪のすき間 sh/ih:起動輪・誘導輪の高さ rf:上部転輪の数(倍) nt:起動輪の歯の最少数 fr/st:骨組みの色
+const TRK={
+  std:{n:'標準',sm:'今までの履帯',p:0.19},
+  dozer:{n:'ブルドーザー',sm:'高い起動輪・小転輪',p:0.22,wf:0.56,wg:0.05,sh:1.75,ih:0.62,rf:0.6,fr:'#b8902a',st:'#8a6c24'},
+  excavator:{n:'油圧ショベル',sm:'低く平ら・3本爪',p:0.19,wf:0.62,wg:0.09,sh:0.95,ih:0.95,rf:0.6,fr:'#3b3b3d',st:'#2e2e30'},
+  tank:{n:'戦車',sm:'大転輪・ゴムパッド',p:0.17,wf:1.18,wg:0.1,sh:1.15,ih:1.05,rf:1.6,fr:'#4f5238',st:'#43462f'},
+  mining:{n:'鉱山機械',sm:'鋳物の大きな履板',p:0.32,wf:0.5,wg:0.04,sh:1.3,ih:1.0,rf:1,nt:7,fr:'#a39a7e',st:'#8a8269'},
+  rubber:{n:'ゴム履帯',sm:'山形の突起・一本帯',p:0.2,wf:0.74,wg:0.24,sh:1.35,ih:0.95,rf:1,fr:'#4a4a48',st:'#3c3c3a'},
+};
+const trk=()=>TRK[CFG.trk]||TRK.std;
 // 履帯の列（車体の下に複数、または車体の横に左右1本ずつ）
 const customTracks=()=>CFG.trackCustom===true&&Array.isArray(CFG.tracks);
 const isUnder=()=>customTracks()?TK.anyUnder!==false:CFG.under;
@@ -3847,17 +3858,17 @@ function computeRows(){const tw=CFG.tw;if(!CFG.under){const zc=W/2+0.32+tw/2;ret
   const rows=[];for(let r=0;r<n;r++){const zc=-span/2+tw/2+r*(span-tw)/(n-1);rows.push({zc,s:zc<0?-1:1,tw});}return rows;}
 const effClear=()=>isUnder()?Math.max(CFG.clear,TK.top+0.1):CFG.clear;
 function buildUnit(xR,xF){
-  const th=TK.th,gh=TK.gh,p0=TK.p,yIn=gh+th,Rw=CFG.wr;
-  const nt=Math.max(9,Math.round(2*Math.PI*Rw*1.09/p0)),rp=nt*p0/(2*Math.PI);
+  const T=trk(),th=TK.th,gh=TK.gh,p0=TK.p,yIn=gh+th,Rw=CFG.wr;
+  const nt=Math.max(T.nt||9,Math.round(2*Math.PI*Rw*1.09/p0)),rp=nt*p0/(2*Math.PI);
   const wy=yIn+Rw;
-  const spr={x:xF,y:wy+Rw*1.45,r:rp-th/2,rp,nt};
-  const idl={x:xR,y:wy+Rw*0.95,r:Rw*0.94};
-  const wx0=xR+idl.r+Rw+0.18,wx1=xF-rp-Rw*0.9;
-  const sm=CFG.wheel==='small',Rs=sm?Rw*0.6:Rw;
-  const nW=Math.max(2,Math.floor((wx1-wx0)/(2*Rs+(sm?0.06:0.2)))+1);
+  const spr={x:xF,y:wy+Rw*(T.sh||1.45),r:rp-th/2,rp,nt};
+  const idl={x:xR,y:wy+Rw*(T.ih||0.95),r:Rw*0.94};
+  const sm=!T.wf&&CFG.wheel==='small',Rs=T.wf?Rw*T.wf:sm?Rw*0.6:Rw,Rx=T.wf?Rs:Rw;
+  const wx0=xR+idl.r+Rx+0.18,wx1=xF-rp-Rx*0.9;
+  const nW=Math.max(2,Math.floor((wx1-wx0)/(2*Rs+(T.wg!=null?T.wg:sm?0.06:0.2)))+1);
   const wheels=[];for(let k=0;k<nW;k++)wheels.push({x:nW>1?wx0+(wx1-wx0)*k/(nW-1):(wx0+wx1)/2,y:yIn+Rs,r:Rs,ph:k*0.7});
   const rr=Math.max(0.08,Rw*0.3);
-  const yA=idl.y+idl.r,yB=spr.y+spr.r,nR=Math.max(1,Math.round((xF-xR)/3.5)),rollers=[];
+  const yA=idl.y+idl.r,yB=spr.y+spr.r,nR=Math.max(1,Math.round((xF-xR)/3.5*(T.rf||1))),rollers=[];
   for(let k=0;k<nR;k++){const x=idl.x+(spr.x-idl.x)*(k+1)/(nR+1);const yl=yA+(yB-yA)*(x-idl.x)/(spr.x-idl.x);rollers.push({x,y:yl-rr+0.014,r:rr});}
   const pts=[];[...wheels,spr,idl,...rollers].forEach(c=>{const n=c.r>0.2?64:24;for(let i=0;i<n;i++){const a=i/n*Math.PI*2;pts.push([c.x+Math.cos(a)*c.r,c.y+Math.sin(a)*c.r]);}});
   pts.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
@@ -3892,9 +3903,9 @@ function rowSpanMask(R){const tw=CFG.tw;let js;
   let best=null,st=-1;for(let i=0;i<=L;i++){if(i<L&&ok(i)){if(st<0)st=i;}else if(st>=0){if(!best||i-st>best[1]-best[0])best=[st,i];st=-1;}}
   return best?[best[0]-L/2,best[1]-L/2]:null;}
 function buildTrack(){
-  const n0=clamp(CFG.units|0,1,4);
+  const n0=clamp(CFG.units|0,1,4);TK.p=trk().p;
   // 前のユニットの起動輪と後ろのユニットの誘導輪が触れないだけの間隔
-  const Rw=CFG.wr,nt=Math.max(9,Math.round(2*Math.PI*Rw*1.09/TK.p)),rp=nt*TK.p/(2*Math.PI);
+  const Rw=CFG.wr,nt=Math.max(trk().nt||9,Math.round(2*Math.PI*Rw*1.09/TK.p)),rp=nt*TK.p/(2*Math.PI);
   const gap=(rp+0.045+TK.th)+(Rw*0.94+TK.th)+0.3;
   const out=[];const cache=new Map();
   if(customTracks()){TK.anyUnder=false;for(const T of CFG.tracks){const zc=(T.z0+T.z1)/2,tw=clamp(T.z1-T.z0,0.4,2.6),xR=Math.min(T.x0,T.x1),xF=Math.max(T.x0,T.x1);if(xF-xR<2)continue;
@@ -3902,7 +3913,7 @@ function buildTrack(){
       const ck=xR.toFixed(3)+':'+xF.toFixed(3)+':'+n;if(!cache.has(ck)){const us=[];for(let u=0;u<n;u++){const a=xR+u*(span+gap);us.push(buildUnit(a,a+span));}cache.set(ck,us);}R.units=cache.get(ck);out.push(R);}
     if(!out.length){TK.rows=[];TK.units=[];TK.top=CFG.wr*2+0.3;TK.key='C|none';TK.anyUnder=true;return;}
     TK.rows=out;TK.units=out.flatMap(R=>R.units);TK.top=Math.max(...TK.units.map(u=>u.top));
-    TK.key='C|'+out.map(R=>R.zc.toFixed(2)+'/'+R.tw.toFixed(2)+':'+R.units.map(u=>u.idl.x.toFixed(2)+'/'+u.spr.x.toFixed(2)).join(',')).join('|');return;}
+    TK.key=(CFG.trk||'std')+'C|'+out.map(R=>R.zc.toFixed(2)+'/'+R.tw.toFixed(2)+':'+R.units.map(u=>u.idl.x.toFixed(2)+'/'+u.spr.x.toFixed(2)).join(',')).join('|');return;}
   TK.anyUnder=undefined;const rows=computeRows();
   for(const R of rows){let r=rowSpan(R);if(!r||r[1]-r[0]<2){if(rows.length>2)continue;r=r||[-L/2,L/2];}
     const xR=r[0]-0.62,xF=r[1]+0.62;let n=n0;while(n>1&&(xF-xR-gap*(n-1))/n<2.6)n--;const span=(xF-xR-gap*(n-1))/n;
@@ -3910,7 +3921,7 @@ function buildTrack(){
     R.units=cache.get(ck);out.push(R);}
   if(!out.length){const R=rows[0];R.units=[buildUnit(-L/2-0.62,L/2+0.62)];out.push(R);}
   TK.rows=out;TK.units=out.flatMap(R=>R.units);TK.top=Math.max(...TK.units.map(u=>u.top));
-  TK.key=out.map(R=>R.zc.toFixed(2)+'/'+R.tw.toFixed(2)+':'+R.units.map(u=>u.idl.x.toFixed(2)+'/'+u.spr.x.toFixed(2)).join(',')).join('|');
+  TK.key=(CFG.trk||'std')+out.map(R=>R.zc.toFixed(2)+'/'+R.tw.toFixed(2)+':'+R.units.map(u=>u.idl.x.toFixed(2)+'/'+u.spr.x.toFixed(2)).join(',')).join('|');
 }
 function trackAt(U,sv){
   const u=sv/U.Lt*U.M;let i0=Math.floor(u);const f=u-i0;i0=((i0%U.M)+U.M)%U.M;const i1=(i0+1)%U.M,i2=(i0+2)%U.M,im=(i0-1+U.M)%U.M;
@@ -3975,7 +3986,7 @@ function wheelFaces(out,x,y,R,zIn,zOut,s,ang,o){
   for(let k=0;k<6;k++){const t=ang+k/6*TAU+0.3;const bx=x+Math.cos(t)*0.073,by=y+Math.sin(t)*0.073;out.push(capFace(circ(bx,by,0.013,hz+s*0.003,4,t),C_BOLT,s,true));}
 }
 // 起動輪（歯車）
-function sprocketFaces(out,sp,zA,zB,s,ang){
+function sprocketFaces(out,sp,zA,zB,s,ang,col){col=col||C_STEEL;
   const Rr=sp.rp-0.05,Rt=sp.rp+0.045,nt=sp.nt,hw=Math.PI/nt;
   const prof=[];
   for(let k=0;k<nt;k++){const b=ang+k*2*hw;
@@ -3983,13 +3994,13 @@ function sprocketFaces(out,sp,zA,zB,s,ang){
   const P=(z)=>prof.map(([r,t])=>[sp.x+Math.cos(t)*r,sp.y+Math.sin(t)*r,z]);
   const ref=[sp.x,sp.y,(zA+zB)/2];const pa=P(zA),pb=P(zB);
   for(let i=0;i<prof.length;i++){const j=(i+1)%prof.length;
-    const f=polyFace([pa[i],pa[j],pb[j],pb[i]],C_STEEL,ref);
+    const f=polyFace([pa[i],pa[j],pb[j],pb[i]],col,ref);
     // 外向き法線（多角形の辺）
     const ex=pa[j][0]-pa[i][0],ey=pa[j][1]-pa[i][1],el=Math.hypot(ex,ey)||1;f.n=[ey/el,-ex/el,0];f.s=shadeOf(f.n);
     const mx=(pa[i][0]+pa[j][0])/2-sp.x,my=(pa[i][1]+pa[j][1])/2-sp.y;if(mx*f.n[0]+my*f.n[1]<0){f.n=[-f.n[0],-f.n[1],0];f.s=shadeOf(f.n);}
     out.push(f);}
   const outerZ=s>0?Math.max(zA,zB):Math.min(zA,zB);
-  out.push(capFace(P(outerZ),C_STEEL,s));
+  out.push(capFace(P(outerZ),col,s));
   for(let k=0;k<6;k++){const t=ang+k/6*TAU+0.26;out.push(capFace(circ(sp.x+Math.cos(t)*Rr*0.6,sp.y+Math.sin(t)*Rr*0.6,0.055,outerZ+s*0.004,8,t),C_HOLE,s,true));}
 }
 function hash(k){let x=Math.sin(k*127.1+311.7)*43758.5453;return x-Math.floor(x)}
@@ -3998,7 +4009,7 @@ const C_PLATE=hx('#4b4640'),C_RUST=hx('#6e4a34'),C_GROUSER=hx('#8a8477'),C_HORN=
 // 履帯の裏側：骨組み・アーム・緩衝器・支柱（列ごと）と、車体側面の配管
 function buildInner(){
   const out=[];TK.inner={all:out};
-  const C_PIPE=hx('#6b6656'),C_PIPE2=hx('#7a4e36'),C_SHOCK=hx('#3e3c34'),C_ROD=hx('#a8a490'),C_SEAM=hx('#4a4738'),C_BOLTD=hx('#3a382e'),C_ST=hx('#5c5a48'),C_FR=hx('#56533f');
+  const C_PIPE=hx('#6b6656'),C_PIPE2=hx('#7a4e36'),C_SHOCK=hx('#3e3c34'),C_ROD=hx('#a8a490'),C_SEAM=hx('#4a4738'),C_BOLTD=hx('#3a382e'),C_ST=hx(trk().st||'#5c5a48'),C_FR=hx(trk().fr||'#56533f');
   const cl=effClear();let hw=CFG.tw/2;
   const zr=(a,b)=>[Math.min(a,b),Math.max(a,b)];
   const B=(x0,y0,za,x1,y1,zb,c)=>{const [z0,z1]=zr(za,zb);out.push(...boxPart(x0,y0,z0,x1,y1,z1,c).faces);};
@@ -4187,10 +4198,49 @@ function markGL(){GLdirty=true}
 function buildLinkMesh(){
   const pt=TK.p,th=TK.th,gh=TK.gh,hw=CFG.tw/2-0.01;const parts=[];
   const B=(t0,t1,n0,n1,z0,z1,col,kind)=>{const p=boxPart(t0,n0,z0,t1,n1,z1,col);p.faces.push(...boxBottom(t0,n0,z0,t1,n1,z1,col));p.lk=kind;parts.push(p);};
-  B(-0.47*pt,0.47*pt,-th/2,th/2,-hw,hw,C_PLATE,1);
-  B(-0.14*pt,0.14*pt,th/2,th/2+gh,-hw+0.04,hw-0.04,C_GROUSER,2);
-  B(-0.2*pt,0.2*pt,-th/2-0.1,-th/2,-0.055,0.055,C_HORN,0);
-  B(0.39*pt,0.61*pt,-th/2-0.012,th/2+0.006,hw-0.02,hw+0.05,C_PIN,0);
+  const ty=CFG.trk||'std',ni=-th/2;
+  // 2本の内側レール（リンク）と、つなぎのピンの出っ張り
+  // 転輪とぶつからないよう、転輪の外側（履板の両端）に置く
+  const rails=(h,wd,c)=>{for(const z of[-1,1]){const zc=z*(hw-0.01-wd);B(-0.5*pt,0.5*pt,ni-h,ni,zc-wd,zc+wd,c,0);B(0.4*pt,0.6*pt,ni-h*0.75,ni+0.004,zc-wd*0.8,zc+wd*0.8+z*0.02,C_PIN,0);}};
+  if(ty==='dozer'){
+    B(-0.48*pt,0.48*pt,-th/2,th/2,-hw,hw,C_PLATE,1);
+    B(-0.06*pt,0.12*pt,th/2,th/2+gh*1.7,-hw+0.02,hw-0.02,C_GROUSER,2);
+    B(-0.47*pt,-0.38*pt,th/2,th/2+0.012,-hw+0.02,hw-0.02,C_HORN,0);
+    rails(0.085,0.045,C_HORN);
+    for(const z of[-1,1])B(-0.32*pt,-0.2*pt,th/2+0.001,th/2+0.006,z*hw*0.42-0.03,z*hw*0.42+0.03,C_HOLE,0);
+  }else if(ty==='excavator'){
+    B(-0.48*pt,0.48*pt,-th/2,th/2,-hw,hw,C_PLATE,1);
+    for(const t of[-0.31,0,0.31])B((t-0.07)*pt,(t+0.07)*pt,th/2,th/2+gh*0.75,-hw+0.03,hw-0.03,C_GROUSER,2);
+    for(const z of[-1,1])B(-0.2*pt,-0.1*pt,th/2+0.001,th/2+0.004,z*hw*0.42-0.035,z*hw*0.42+0.035,C_HOLE,0);
+    rails(0.075,0.045,C_HORN);
+  }else if(ty==='tank'){
+    const C_PAD=hx('#222120'),C_TB=hx('#3f3d38');
+    B(-0.4*pt,0.4*pt,-th/2,th/2*0.6,-hw+0.04,hw-0.04,C_TB,1);
+    for(const z of[-1,1])B(-0.36*pt,0.36*pt,th/2*0.6,th/2+0.02,z>0?0.06:-hw+0.06,z>0?hw-0.06:-0.06,C_PAD,0);
+    // 2本のピンと両端・中央の連結具
+    for(const t of[-0.5,0.5])B((t-0.09)*pt,(t+0.09)*pt,-th/2*0.7,th/2*0.4,-hw-0.015,hw+0.015,C_PIN,0);
+    for(const zc of[-hw-0.01,hw+0.01,0])B(-0.6*pt,0.6*pt,-th/2*0.9,th/2*0.55,zc-0.028,zc+0.028,C_HORN,0);
+    for(const z of[-1,1])B(-0.22*pt,0.22*pt,ni-0.12,ni,z*0.04-0.014,z*0.04+0.014,C_HORN,0);
+  }else if(ty==='mining'){
+    const C_CAST=hx('#57524a');
+    B(-0.47*pt,0.47*pt,-th/2-0.025,th/2,-hw,hw,C_CAST,1);
+    B(-0.43*pt,0.43*pt,th/2,th/2+0.018,-hw+0.05,hw-0.05,C_CAST,1);
+    for(const t of[-0.24,0.24])B((t-0.06)*pt,(t+0.06)*pt,th/2+0.018,th/2+gh*1.2,-hw+0.08,hw-0.08,C_GROUSER,2);
+    for(const z of[-1,1])B(-0.12*pt,0.12*pt,th/2+0.018,th/2+0.03,z*hw*0.7-0.05,z*hw*0.7+0.05,C_HORN,0);
+    for(const t of[-0.5,0.5])B((t-0.07)*pt,(t+0.07)*pt,-th/2-0.035,th/2*0.5,-hw-0.02,hw+0.02,C_PIN,0);
+    rails(0.1,0.05,C_HORN);
+  }else if(ty==='rubber'){
+    const C_RUB=hx('#262422'),C_LUG=hx('#2f2c29'),C_CORE=hx('#4d4a44');
+    B(-0.5*pt,0.5*pt,-th/2,th/2,-hw,hw,C_RUB,0);
+    // 山形（V字）の突起を、少しずつずらした3段で作る
+    for(const z of[-1,1])for(let q=0;q<3;q++){const z0=0.05+q*(hw-0.07)/3,z1=0.05+(q+1)*(hw-0.07)/3,t0=-0.34+q*0.13;B(t0*pt,(t0+0.3)*pt,th/2,th/2+gh*1.1,z>0?z0:-z1,z>0?z1:-z0,C_LUG,0);}
+    B(-0.2*pt,0.2*pt,ni-0.09,ni,-0.05,0.05,C_CORE,0);
+  }else{
+    B(-0.47*pt,0.47*pt,-th/2,th/2,-hw,hw,C_PLATE,1);
+    B(-0.14*pt,0.14*pt,th/2,th/2+gh,-hw+0.04,hw-0.04,C_GROUSER,2);
+    B(-0.2*pt,0.2*pt,-th/2-0.1,-th/2,-0.055,0.055,C_HORN,0);
+    B(0.39*pt,0.61*pt,-th/2-0.012,th/2+0.006,hw-0.02,hw+0.05,C_PIN,0);
+  }
   const T=[];
   for(const p of parts)for(const f of p.faces){const c=f.c,n=f.n,v=f.v;const P=q=>T.push(q[0],q[1],q[2],n[0],n[1],n[2],c[0]/255,c[1]/255,c[2]/255,p.lk);
     P(v[0]);P(v[1]);P(v[2]);P(v[0]);P(v[2]);P(v[3]);}
@@ -4210,16 +4260,20 @@ function buildRunningGear(){
     const zc=0,zo=s*H;
     const w=U.wheels[0],id=U.idl,r=U.rollers[0],sp={x:0,y:0,rp:U.spr.rp,nt:U.spr.nt};
     const wa=0.07,wb=Math.max(0.12,H-0.11);
-    const ws=CFG.wheel==='tire'?{style:'tire',tire:hx('#1e1c1a')}:CFG.wheel==='holed'?{style:'holed'}:CFG.wheel==='small'?{n:16,holes:5}:{};
+    const ty=CFG.trk||'std';
+    const ws=ty==='dozer'?{steel:1,tire:hx('#56524a'),holes:4,n:16}:ty==='excavator'?{steel:1,tire:hx('#3e3d3b'),holes:3,n:16}:ty==='tank'?{style:'tire',tire:hx('#1e1c1a')}:ty==='mining'?{steel:1,tire:hx('#5b574d'),holes:6,n:14}:ty==='rubber'?{style:'holed',tire:hx('#232120')}:
+      CFG.wheel==='tire'?{style:'tire',tire:hx('#1e1c1a')}:CFG.wheel==='holed'?{style:'holed'}:CFG.wheel==='small'?{n:16,holes:5}:{};
+    const is=ty==='rubber'?{style:'holed',tire:hx('#232120')}:ty==='tank'?{steel:1,tire:C_STEEL,holes:6}:{steel:1,tire:C_STEEL,holes:5};
+    const sc=ty==='rubber'?hx('#3a3835'):ty==='dozer'?hx('#575043'):ty==='mining'?hx('#5e594e'):C_STEEL;
     let f=[];wheelFaces(f,0,0,w.r,zc-s*wb,zc-s*wa,s,0,Object.assign({back:1},ws));wheelFaces(f,0,0,w.r,zc+s*wa,zc+s*wb,s,0,ws);
     GM['wheel'+s]=fillMesh(GM['wheel'+s]||mkMesh(),[partOf(f)],{ink:0.35});
-    f=[];wheelFaces(f,0,0,id.r,zc-s*(wb-0.01),zc-s*wa,s,0,{steel:1,tire:C_STEEL,holes:5,back:1});wheelFaces(f,0,0,id.r,zc+s*wa,zc+s*(wb-0.01),s,0,{steel:1,tire:C_STEEL,holes:5});
+    f=[];wheelFaces(f,0,0,id.r,zc-s*(wb-0.01),zc-s*wa,s,0,Object.assign({back:1},is));wheelFaces(f,0,0,id.r,zc+s*wa,zc+s*(wb-0.01),s,0,is);
     GM['idler'+s]=fillMesh(GM['idler'+s]||mkMesh(),[partOf(f)],{ink:0.35});
     f=[];wheelFaces(f,0,0,r.r,zc-s*(wb-0.05),zc-s*wa,s,0,{lite:1,n:12,tire:C_STEEL,back:1});wheelFaces(f,0,0,r.r,zc+s*wa,zc+s*(wb-0.05),s,0,{lite:1,n:12,tire:C_STEEL});
     GM['roller'+s]=fillMesh(GM['roller'+s]||mkMesh(),[partOf(f)],{ink:0.3});
     f=[];const a=0,r1=H*0.44,r2=H*0.61;
     rimFaces(f,0,0,sp.rp-0.12,Math.min(zc-s*H*0.47,zc+s*H*0.47),Math.max(zc-s*H*0.47,zc+s*H*0.47),14,a,C_DISH);
-    sprocketFaces(f,sp,zc-s*r2,zc-s*r1,-s,a);sprocketFaces(f,sp,zc+s*r1,zc+s*r2,s,a);
+    sprocketFaces(f,sp,zc-s*r2,zc-s*r1,-s,a,sc);sprocketFaces(f,sp,zc+s*r1,zc+s*r2,s,a,sc);
     const z0=zc+s*r2,z1=zo+s*0.07;rimFaces(f,0,0,0.17,Math.min(z0,z1),Math.max(z0,z1),10,a,C_HUB);
     f.push(capFace(circ(0,0,0.17,z1,10,a),C_HUB,s));
     for(let k=0;k<8;k++){const t=a+k/8*TAU;f.push(capFace(circ(Math.cos(t)*0.12,Math.sin(t)*0.12,0.018,z1+s*0.003,6,t),C_BOLT,s,true));}
@@ -4306,7 +4360,7 @@ function glFrame(sky){
   VPm=M4.mul(P,V);MODEL_ID=M4.id();
   // 作り直しが必要なメッシュ
   if(!GM.world)buildWorldMesh();
-  const tk=[L,W,accOn('pipes'),maskFull(),CFG.tw,CFG.wr,CFG.wheel,CFG.units,CFG.clear,FY,isUnder(),TK.key,JSON.stringify(CFG.engines||0)].join(',');if(GLtrackKey!==tk){buildRunningGear();GLtrackKey=tk;}
+  const tk=[L,W,accOn('pipes'),maskFull(),CFG.tw,CFG.wr,CFG.wheel,CFG.trk,CFG.units,CFG.clear,FY,isUnder(),TK.key,JSON.stringify(CFG.engines||0)].join(',');if(GLtrackKey!==tk){buildRunningGear();GLtrackKey=tk;}
   if(GLdirty){GM.base=fillMesh(GM.base||mkMesh(),VS.base,{});
     GM.lv=GM.lv||[];for(let k=0;k<NLV;k++){GM.lv[k]=GM.lv[k]||{nw:mkMesh(),wf:mkMesh(),pf:mkMesh()};fillMesh(GM.lv[k].nw,VS.lv[k].nw,{});fillMesh(GM.lv[k].wf,VS.lv[k].wf,{});fillMesh(GM.lv[k].pf,VS.lv[k].pf,{});}
     freePanels(GM.dpan);panelMeshes(VS.dpan);GM.dpan=VS.dpan;
@@ -4746,6 +4800,7 @@ function buildPalette(){
    cg('bCgSz',()=>{const ks=CARGOSZ;cargoSz=ks[(ks.indexOf(cargoSz)+1)%ks.length];cargoMax=Math.min(cargoMax,ITEMS[cargoSz].cargo.max);});
    cg('bCgN',()=>{cargoMax=cargoMax%ITEMS[cargoSz].cargo.max+1;});cg('bCgSh',()=>{cargoShape=(cargoShape+1)%3;});cg('bCgC',()=>{cargoCC=(cargoCC+1)%CARGOCOL.length;});}
   {const e=document.getElementById('bTrackAuto');if(e)e.onclick=()=>{if(!customTracks()){toast('いまは標準の配置です');return;}pushHist();CFG.tracks=[];CFG.trackCustom=false;changed(true);buildPalette();toast('履帯を標準の配置に戻しました（「⚙車体」の設定に従います）');};}
+  pal.querySelectorAll('[data-trk]').forEach(b=>b.onclick=()=>{if((CFG.trk||'std')===b.dataset.trk)return;pushHist();CFG.trk=b.dataset.trk;changed(true);buildPalette();toast(`履帯を「${TRK[CFG.trk].n}」の形にしました（見た目だけの違いです）`);});
   pal.querySelectorAll('[data-nose]').forEach(b=>b.onclick=()=>{pushHist();CFG.nose=b.dataset.nose;changed(true);buildPalette();toast(`正面を「${NOSES[CFG.nose]}」にしました`);});
   pal.querySelectorAll('[data-rear]').forEach(b=>b.onclick=()=>{pushHist();CFG.rear=b.dataset.rear;changed(true);buildPalette();toast(`後部を「${REARS[CFG.rear]}」にしました`);});
   {const e=document.getElementById('bDW2');if(e)e.onclick=()=>{doorW=doorW%3+1;buildPalette();toast(`降車ハッチの幅を ${doorW}マスにしました`);};}
@@ -4857,6 +4912,7 @@ const EXTTABS={
     return h;},
   '履帯':()=>{const ic=(t,n,sm,svg)=>`<button class="it" data-tool="${t}">${svg}${n}<small>${sm}</small></button>`;
     let h=`<div style="padding:4px 8px;font-size:12px;line-height:1.5;min-width:96px">${customTracks()?'<b style="color:var(--ac)">自由配置</b>':'標準の配置'}<br>履帯 ${TK.rows.length}本</div>`;
+    h+=SEP('種類')+Object.entries(TRK).map(([k,d])=>`<button class="it${(CFG.trk||'std')===k?' on':''}" data-trk="${k}"><div class="sw" style="background:linear-gradient(180deg,${d.fr||'#56533f'} 0 45%,#2b2825 45%)"></div>${d.n}<small>${d.sm}</small></button>`).join('')+SEP('配置');
     h+=ic('trackAdd','履帯を置く','ドラッグで囲む','<svg width="30" height="20" viewBox="0 0 30 20"><rect x="2" y="6" width="26" height="8" rx="4" fill="#4a4640" stroke="#222"/><rect x="2" y="6" width="26" height="8" rx="4" fill="none" stroke="#7aff8a" stroke-dasharray="2 1"/></svg>');
     h+=ic('trackDel','履帯を消す','タップ・囲む','<svg width="30" height="20" viewBox="0 0 30 20"><rect x="2" y="6" width="26" height="8" rx="4" fill="#c44" stroke="#222"/></svg>');
     h+=ic('trackUnits','分割を変える','タップで1〜4','<svg width="30" height="20" viewBox="0 0 30 20"><rect x="1" y="6" width="13" height="8" rx="4" fill="#4a4640" stroke="#222"/><rect x="16" y="6" width="13" height="8" rx="4" fill="#4a4640" stroke="#222"/></svg>');
