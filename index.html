@@ -111,6 +111,16 @@ button.alert.on{background:var(--red);border-color:var(--red);color:#fff}
 #stick{display:none;position:fixed;left:110px;bottom:26px;width:130px;height:130px;border-radius:50%;background:rgba(24,22,20,.45);border:2px solid rgba(255,220,170,.35);z-index:4;touch-action:none}
 #stickKnob{position:absolute;left:39px;top:39px;width:52px;height:52px;border-radius:50%;background:rgba(240,162,74,.85);border:2px solid #fff6;pointer-events:none}
 #minimap{right:10px;bottom:12px;width:180px;height:180px;z-index:4}
+#title{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:9vh;background:linear-gradient(180deg,rgba(20,14,8,.15) 0%,rgba(20,14,8,0) 35%,rgba(20,14,8,.35) 60%,rgba(14,10,6,.88) 100%);transition:opacity .5s}
+body.titling>*:not(canvas):not(#title){visibility:hidden!important}
+#title .tt{font-size:clamp(34px,7vw,64px);font-weight:800;letter-spacing:.12em;color:#f3dfb4;text-shadow:0 3px 0 #5a3a1a,0 6px 18px rgba(0,0,0,.6)}
+#title .ts{font-size:clamp(12px,2vw,16px);color:#d8c49a;margin:4px 0 22px;letter-spacing:.3em}
+#title .tb{display:flex;flex-direction:column;gap:10px;width:min(320px,80vw)}
+#title .tb button{font-size:17px;padding:13px 16px;border-radius:12px;background:rgba(40,32,24,.86);border:1px solid #8a6a40;color:#f3e6c8}
+#title .tb button small{display:block;font-size:11.5px;color:#bba882;margin-top:2px}
+#title .tb button:active{background:#5a4024}
+#title .tv{position:absolute;right:12px;bottom:8px;font-size:11px;color:#a08a66}
+#buildBadge{display:none;position:fixed;left:50%;top:46px;transform:translateX(-50%);z-index:8;background:rgba(70,110,60,.9);color:#eef6e0;font-size:12px;padding:3px 12px;border-radius:10px;pointer-events:none}
 #help{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:9}
 #help .box{position:relative;max-width:440px;max-height:calc(100% - 32px);overflow:auto;-webkit-overflow-scrolling:touch;margin:16px;background:#221e1a;border:1px solid var(--bd);border-radius:14px;padding:18px 20px;font-size:14px;line-height:1.7}
 #help h2{margin:0 0 8px;font-size:18px;color:var(--ac)}
@@ -191,6 +201,10 @@ button.alert.on{background:var(--red);border-color:var(--red);color:#fff}
   <div style="display:flex;gap:6px;flex-wrap:wrap"><button id="gExport">車庫をファイルに書き出す</button><button id="gImport">ファイルから読み込む</button><input type="file" id="gFile" accept=".json,application/json" style="display:none"></div>
   <div style="display:flex;margin-top:10px"><span style="flex:1"></span><button id="gClose" class="on">閉じる</button></div>
 </div></div>
+<div id="title"><div class="tt">荒野キャンパー</div><div class="ts">― 仮タイトル ―</div>
+  <div class="tb"><button id="tPlay">旅を続ける<small>今までのセーブで遊ぶ</small></button>
+  <button id="tBuild">自由に車両を作る<small>お金も場所も気にせず設計できる（旅のセーブとは別）</small></button></div><div class="tv">試作版</div></div>
+<div id="buildBadge">自由に車両を作る画面</div>
 <div id="help"><div class="box">
   <button id="helpX" style="position:sticky;top:0;float:right;padding:4px 10px">✕</button>
   <h2>移動要塞工房の使い方</h2>
@@ -214,6 +228,11 @@ button.alert.on{background:var(--red);border-color:var(--red);color:#fff}
 
 <script>
 'use strict';
+/* ================= 自由に車両を作る画面（旅のセーブとは別に保存する） ================= */
+let BUILDMODE=false;try{BUILDMODE=sessionStorage.getItem('crawlerMode')==='build';}catch(e){}
+{const ISO=new Set(['crawlerFortress_v2','crawlerCrew','crawlerCr','crawlerInv','crawlerWorld','crawlerCurSlot','crawlerSites','crawlerDayLock','crawlerTestMode']);
+  if(BUILDMODE){const P=Storage.prototype,g=P.getItem,st=P.setItem,rm=P.removeItem,m=k=>ISO.has(k)?'crawlerBuild_'+k:k;
+    P.getItem=function(k){return g.call(this,m(k));};P.setItem=function(k,v){return st.call(this,m(k),v);};P.removeItem=function(k){return rm.call(this,m(k));};}}
 /* ================= 基本 ================= */
 const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 let CW=0,CH=0,DPR=1;
@@ -5949,7 +5968,7 @@ function updateConfirm(){placeSelp();
 }
 /* ---- 選択パネル ---- */
 /* 家具の見た目の段階：試験モードは自由。ふだんの旅では、上げるときだけ都市でお金を払う（下げるのはいつでも無料） */
-let TESTMODE=false;try{TESTMODE=localStorage.getItem('crawlerTestMode')==='1';}catch(e){}
+let TESTMODE=false;try{TESTMODE=BUILDMODE||localStorage.getItem('crawlerTestMode')==='1';}catch(e){}
 const TIERPRICE=[0,30,100];// 1マスあたりの値段（ありあわせ→ふつう、ふつう→上等）
 function tierCost(o,from,to){const d=ITEMS[o.t];let c=0;for(let t=from+1;t<=to;t++)c+=TIERPRICE[t]*d.w*d.d;return c;}
 function setTier(o,t){if(!o)return;const cur=tierOf(o);if(t===cur)return;
@@ -7143,7 +7162,8 @@ function renderJobs(body,foot,c){const rp=repOf(c.name);let h=`<div style="margi
   menu.appendChild(document.getElementById('bDay'));const sep=document.createElement('div');sep.style.cssText='height:1px;background:var(--bd);margin:4px 0';menu.appendChild(sep);
   for(const id of['bGarage','bCfg','bStats','bKeys','bHelp']){const b=document.getElementById(id);b.textContent=LB[id];menu.appendChild(b);}
   const tb=document.createElement('button');const tl=()=>{tb.textContent='🧪 試験モード：'+(TESTMODE?'オン（家具の見た目を自由に選べる）':'オフ（見た目を上げるのは都市でお金を払う）');};tl();
-  tb.onclick=()=>{TESTMODE=!TESTMODE;try{localStorage.setItem('crawlerTestMode',TESTMODE?'1':'0');}catch(e){}tl();toast('試験モードを'+(TESTMODE?'オン':'オフ')+'にしました');};menu.appendChild(tb);
+  tb.onclick=()=>{TESTMODE=!TESTMODE;try{localStorage.setItem('crawlerTestMode',TESTMODE?'1':'0');}catch(e){}tl();toast('試験モードを'+(TESTMODE?'オン':'オフ')+'にしました');};if(!BUILDMODE)menu.appendChild(tb);
+  {const tb2=document.createElement('button');tb2.textContent='🏠 タイトル画面へ';tb2.onclick=()=>{save();try{sessionStorage.removeItem('crawlerMode');sessionStorage.removeItem('crawlerNoTitle');}catch(e){}location.reload();};menu.appendChild(tb2);}
   const close=()=>{menu.style.display='none';};
   bm.onclick=e=>{e.stopPropagation();if(menu.style.display==='flex'){close();return;}const r=bm.getBoundingClientRect();menu.style.display='flex';menu.style.top=(r.bottom+6)+'px';menu.style.right=Math.max(8,innerWidth-r.right)+'px';};
   menu.addEventListener('click',e=>{if(e.target.id!=='bDay')setTimeout(close,0);});
@@ -7171,6 +7191,7 @@ function loop(now){
 
 /* ================= 起動 ================= */
 if(!load()){setSize('M',false);preset();}
+if(BUILDMODE){CFG.freeEdit=true;}
 syncCfgUI();
 rebuildOcc();
 crew.forEach((c,k)=>{c.px=clamp(L/2+k*1.2-1.5,0.5,L-0.5);c.pz=W/2-0.5+(k%2);c.wy=0;});
@@ -7180,6 +7201,17 @@ window.__dbg={under:()=>setView('under'),setView,setEditMode,get pending(){retur
   toggleDrive:()=>document.getElementById('bDrive').click(),toggleBattle:()=>document.getElementById('bBattle').click(),
   step:(s)=>{for(let k=0;k<s*30;k++){gameMin+=GAMESPEED()/30;updateWorld(1/30);updateCrew(1/30);}},
   stats:()=>STATS,CFG,changed,setSize:(k)=>{pushHist();setSize(k,false);preset();changed();}};
+/* ================= 仮タイトル画面 ================= */
+(function(){const T=document.getElementById('title');let skip=false;try{skip=sessionStorage.getItem('crawlerNoTitle')==='1';}catch(e){}
+  if(BUILDMODE){document.getElementById('buildBadge').style.display='block';}
+  if(skip){T.remove();return;}
+  document.getElementById('help').style.display='none';
+  let m0='in';const go=m=>{try{sessionStorage.setItem('crawlerNoTitle','1');if(m)sessionStorage.setItem('crawlerMode',m);else sessionStorage.removeItem('crawlerMode');}catch(e){}
+    if((m==='build')!==BUILDMODE){location.reload();return;}document.body.classList.remove('titling');setMode(m0);T.style.opacity='0';T.style.pointerEvents='none';try{if(!localStorage.getItem('crawlerHelpSeen'))document.getElementById('help').style.display='';}catch(e){}setTimeout(()=>T.remove(),520);};
+  document.getElementById('tPlay').onclick=()=>go(null);document.getElementById('tBuild').onclick=()=>go('build');
+  // 背景：車両のまわりをゆっくり回る
+  document.body.classList.add('titling');m0=mode;setMode('out');
+  const c0=Object.assign({},cam);Object.assign(cam,{pitch:0.16,dist:Math.max(16,L*1.5)*(innerHeight>innerWidth?1.7:1)});const spin=()=>{if(!T.isConnected){Object.assign(cam,{yaw:c0.yaw,pitch:c0.pitch,dist:c0.dist});return;}cam.yaw+=0.0025;requestAnimationFrame(spin);};spin();})();
 requestAnimationFrame(loop);
 </script>
 </body>
