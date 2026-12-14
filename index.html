@@ -4996,15 +4996,26 @@ const TIRET={
   desert:{n:'砂漠用バルーン',sm:'幅広・丸い肩',rim:'#8a8678'},
   chain:{n:'チェーン巻き',sm:'横と肩の鎖',rim:'#4a5a6a'},
   steel:{n:'鉄の車輪',sm:'スポーク・爪',rim:'#5a4e40'},
+  paddle:{n:'砂漠のパドル',sm:'砂をかく羽根',rim:'#b8a47a'},
+  slick:{n:'砂漠の溝なし',sm:'低圧・つるり',rim:'#c8b890'},
+  dunedual:{n:'砂丘のダブル',sm:'幅広の2本並び',rim:'#b8a47a'},
+  mud:{n:'泥用',sm:'回り込む肩',rim:'#2a2c28'},
+  honeycomb:{n:'ハニカム',sm:'空気なし・六角',rim:'#8a8e90'},
+  solid:{n:'ソリッドゴム',sm:'詰まったゴム',rim:'#d0a02a'},
+  armored:{n:'装甲カバー付き',sm:'鉄の円盤',rim:'#5a5c3e'},
+  lunar:{n:'金網',sm:'鋼線の網',rim:'#b0b4b8'},
 };
-const TIRED=[1.0,1.4,1.8,2.4,3.0,3.6,4.5],TIREWD=[0.4,0.6,0.8,1.0,1.3,1.6,2.0];
+// 大きさは脚と同じ7段階（直径）。幅は直径に対する割合で7段階。大きいほど細部が増える
+const TIRED=[0.8,1.2,1.8,2.6,4.0,6.0,9.0],TIREDL=['小','','中','','特大','巨大','超巨大'],TIREWR=[0.2,0.28,0.36,0.45,0.55,0.7,0.9],TIREWL=['とても細い','細い','やや細い','ふつう','やや太い','太い','とても太い'];
 let TIRESEL={d:3,w:3},TIRESYM=true;
+const tireSelD=()=>TIRED[TIRESEL.d],tireSelW=()=>+(TIRED[TIRESEL.d]*TIREWR[TIRESEL.w]).toFixed(2);
+const tireLv=d=>{let k=0;for(let i=0;i<TIRED.length;i++)if(d>=TIRED[i]*0.95)k=i;return k;};
 function tireIcon(k){const d=TIRET[k],g=k==='steel';return `<svg width="30" height="30" viewBox="0 0 30 30"><circle cx="15" cy="15" r="13" fill="${g?'#5a5248':'#2b2a28'}"/>${g?'':[...Array(12).keys()].map(i=>{const a=i/12*6.283;return `<rect x="14" y="0.5" width="2.4" height="3" fill="#1d1c1b" transform="rotate(${a*57.3} 15 15)"/>`;}).join('')}<circle cx="15" cy="15" r="${g?10:7}" fill="${g?'none':d.rim}" stroke="${g?'#463f36':'#222'}" stroke-width="${g?2:0.8}"/>${g?[...Array(8).keys()].map(i=>`<line x1="15" y1="15" x2="${15+Math.sin(i*0.785)*10}" y2="${15+Math.cos(i*0.785)*10}" stroke="#463f36" stroke-width="1.3"/>`).join(''):''}<circle cx="15" cy="15" r="2.2" fill="#8a8c86"/></svg>`;}
 const tireMode=()=>!legMode()&&!!(CFG.tires&&CFG.tires.on);
-function tireCfg(){const g=CFG.tires||{};return{t:TIRET[g.t]?g.t:'mining',P:Array.isArray(g.P)?g.P.filter(p=>p&&isFinite(p.i)&&isFinite(p.j)).map(p=>({i:p.i|0,j:p.j|0,d:clamp(+p.d||2.4,0.6,5),w:clamp(+p.w||1,0.3,2.4)})).slice(0,24):null};}
+function tireCfg(){const g=CFG.tires||{};return{t:TIRET[g.t]?g.t:'mining',P:Array.isArray(g.P)?g.P.filter(p=>p&&isFinite(p.i)&&isFinite(p.j)).map(p=>({i:p.i|0,j:p.j|0,d:clamp(+p.d||2.6,0.6,10),w:clamp(+p.w||1,0.15,9)})).slice(0,24):null};}
 function hullCol(i){const js=[];for(let j=0;j<W;j++)if(hullAt(i,j))js.push(j);return js;}
 // 標準の配置：前と後ろ（長い車体は真ん中も）の左右、車体のすぐ外
-function tireStdCells(){const r=[],n=L>=12?3:2,d=TIRED[TIRESEL.d],w=TIREWD[TIRESEL.w];
+function tireStdCells(){const r=[],n=L>=12?3:2,d=tireSelD(),w=tireSelW();
   for(let k=0;k<n;k++){const i=clamp(Math.round(L*(0.15+0.7*k/(n-1))-0.5),0,L-1),js=hullCol(i);if(!js.length)continue;
     r.push({i,j:js[0]-1,d,w});r.push({i,j:js[js.length-1]+1,d,w});}return r;}
 // 1本ずつの位置：x,zc＝車軸の中心、s＝外向き（+1/-1）、under＝車体の下、edge＝つなぐ車体の横の面
@@ -5061,6 +5072,44 @@ function tireParts(t,R,w){const P=[],h=w/2,T2=Math.PI*2,rim=TIRET[t].rim;
       for(const z0 of[-h-0.05,h+0.01])tLug(P,a+T2/nc/2,T2/nc+0.06,R*0.9,R*0.95,z0,z0+0.04,CH);}
     for(let k=0;k<3;k++){const [x,y]=tPol(k/3*T2+0.3,R*0.92);P.push(lgCyl('z',x,y,0,R*0.05,h+0.04,h+0.1,8,'#d0a02a'));}
     tHub(P,R,h,R*0.55,rim,10);}
+  else if(t==='paddle'){tCarcass(P,R*0.95,h,[[0,0.82],[0.05*w,0.92],[0.12*w,0.97],[0.22*w,1]]);const n=14;
+    for(let k=0;k<n;k++){const a=k/n*T2;tLug(P,a,0.07,R*0.93,R*1.1,-h+0.02,h-0.02,TRUB);tLug(P,a-0.06,0.05,R*0.93,R*1.02,-h+0.04,h-0.04,TRUB2);
+      for(const z0 of[-h,h-0.05])tLug(P,a-0.03,0.08,R*0.93,R*1.06,z0,z0+0.05,TRUB);}
+    tHub(P,R,h,R*0.52,rim,8);}
+  else if(t==='slick'){tCarcass(P,R,h,[[0,0.78],[0.04*w,0.88],[0.1*w,0.94],[0.18*w,0.975],[0.28*w,0.993],[0.4*w,1]]);
+    for(let k=0;k<36;k++){const a=k/36*T2;for(const u of[0.25,0.6])tLug(P,a,0.012,R*0.995,R*1.004,-h+w*u,-h+w*(u+0.15),TRUBD);}
+    tHub(P,R,h,R*0.48,rim,6);const [x,y]=tPol(-0.5,R*0.55);P.push(lgCyl('z',x,y,0,R*0.035,h+0.02,h+0.16,8,'#c8a040'));}
+  else if(t==='dunedual'){const w1=(w-0.12)/2;
+    for(const z0 of[-h,-h+w1+0.12]){for(const [d,k] of[[0,0.8],[0.05*w1,0.9],[0.12*w1,0.955],[0.22*w1,0.985]])tCyl(P,R*k,z0+d,z0+w1-d,d>0?TRUB:TRUB2,36);
+      const n=30;for(let k=0;k<n;k++){const a=k/n*T2;for(const s of[0,1]){const u0=z0+(s?w1*0.55:0.1*w1);tLug(P,a+(s?0.06:0),T2/n*0.35,R*0.975,R,u0,u0+w1*0.35,TRUB);}}}
+    tCyl(P,R*0.62,-h+w1-0.02,-h+w1+0.14,'#8a7a5a',30);tHub(P,R,h,R*0.5,rim,10);}
+  else if(t==='mud'){tCarcass(P,R*0.9,h,[[0,0.9],[0.05,0.955],[0.11,0.975]]);const n=18,o=T2/n/2;
+    for(let k=0;k<n;k++){const a=k/n*T2;tLug(P,a,T2/n*0.45,R*0.88,R,-h-0.05,-h+w*0.42,TRUB);tLug(P,a+o,T2/n*0.45,R*0.88,R,-h+w*0.58,h+0.05,TRUB);
+      tLug(P,a+o*0.5,T2/n*0.25,R*0.9,R*0.98,-h+w*0.35,-h+w*0.65,TRUB);tLug(P,a,T2/n*0.35,R*0.8,R*0.92,-h-0.08,-h-0.02,TRUB2);tLug(P,a+o,T2/n*0.35,R*0.8,R*0.92,h+0.02,h+0.08,TRUB2);}
+    tHub(P,R,h,R*0.55,rim,8);}
+  else if(t==='honeycomb'){tRing(P,R*0.86,R*0.95,-h,h,TRUB,40);const n=26;
+    for(let k=0;k<n;k++){const a=k/n*T2;tLug(P,a,T2/n*0.5,R*0.95,R,-h+0.02,-h+w*0.48,TRUB);tLug(P,a+T2/n/2,T2/n*0.5,R*0.95,R,-h+w*0.52,h-0.02,TRUB);}
+    tRing(P,R*0.42,R*0.47,-h,h,'#3a3a38',30);const m=16;
+    for(let k=0;k<m;k++){const t0=k/m*T2,t1=t0+T2/m/2,t2=t0+T2/m;
+      for(const [[ta,ra],[tb,rb]] of[[[t0,0.47],[t1,0.66]],[[t1,0.66],[t2,0.47]],[[t0,0.86],[t1,0.66]],[[t1,0.66],[t2,0.86]]]){const pa=tPol(ta,R*ra),pb=tPol(tb,R*rb),db=pb[0]-pa[0],dy=pb[1]-pa[1],Ln=Math.hypot(db,dy)||1,nb=-dy/Ln*R*0.02,ny=db/Ln*R*0.02;
+        P.push(tzPrism([[pa[0]-nb,pa[1]-ny],[pb[0]-nb,pb[1]-ny],[pb[0]+nb,pb[1]+ny],[pa[0]+nb,pa[1]+ny]],-h+0.03,h-0.03,'#2e2d2b'));}}
+    tCyl(P,R*0.42,-h-0.04,h+0.06,'#6a6e70',30);tHub(P,R,h,R*0.4,rim,8);}
+  else if(t==='solid'){tCyl(P,R*0.98,-h,h,TRUB,40);tCyl(P,R,-h+0.03,h-0.03,TRUB,40);
+    for(let k=0;k<40;k++)tLug(P,k/40*T2,0.03,R*0.985,R*1.005,-h+0.06,h-0.06,TRUBD);
+    for(let k=0;k<12;k++){const [x,y]=tPol(k/12*T2,R*0.76);for(const z of[-h-0.01,h-0.04])P.push(lgCyl('z',x,y,0,R*0.07,z,z+0.05,12,'#111110'));}
+    tHub(P,R,h,R*0.55,rim,10);}
+  else if(t==='armored'){tCarcass(P,R*0.93,h,[[0,0.9],[0.04,0.955],[0.09,0.975]]);const n=28;
+    for(let k=0;k<n;k++)[[0,0.3],[0.35,0.65],[0.7,1]].forEach(([u0,u1],i)=>tLug(P,k/n*T2+(i%2?T2/n/2:0),T2/n*0.55,R*0.92,R,-h+w*u0,-h+w*u1,TRUB));
+    tCyl(P,R*0.86,h+0.02,h+0.1,rim,36);tCyl(P,R*0.6,h+0.1,h+0.14,shadeHex(rim,0.9),32);tBolts(P,h+0.1,R*0.78,18,R*0.025);
+    for(let k=0;k<6;k++){const a=k/6*T2+0.26;P.push(tzPrism([tPol(a,R*0.64),tPol(a+0.3,R*0.64),tPol(a+0.3,R*0.72),tPol(a,R*0.72)],h+0.1,h+0.106,'#1a1a18'));}
+    tCyl(P,R*0.18,h+0.14,h+0.24,shadeHex(rim,0.75),16);tBolts(P,h+0.24,R*0.12,6,R*0.02);P.push(boxPart(-R*0.15,-R*0.45,h+0.12,R*0.15,-R*0.33,h+0.15,'#c8c0a0'));}
+  else if(t==='lunar'){const WI='#b8b8b0',WD='#8a8a84',TI='#c8c4b0';for(const z0 of[-h-0.02,h-0.04])tRing(P,R*0.5,R*0.56,z0,z0+0.06,WD,30);
+    const n=48;for(let k=0;k<n;k++){const a=k/n*T2;for(const sg of[1,-1])for(let s=0;s<6;s++)tLug(P,a+sg*s*0.022,0.012,R*0.97,R*0.985,-h+w*s/6,-h+w*(s+1)/6+0.003,sg>0?WI:WD);}
+    tRing(P,R*0.955,R*0.97,-h+0.02,h-0.02,'#4a4a46',40);
+    for(let k=0;k<18;k++){const a=k/18*T2;for(let s=0;s<4;s++){const u=s/4,z0=w*0.5*u;tLug(P,a+u*0.12,0.05,R*0.985,R*1.02,-h+z0,-h+z0+w*0.125+0.003,TI);tLug(P,a+u*0.12,0.05,R*0.985,R*1.02,h-z0-w*0.125-0.003,h-z0,TI);}}
+    for(let k=0;k<16;k++){const a=k/16*T2,[x0,y0]=tPol(a,R*0.56),[x1,y1]=tPol(a,R*0.95),q=R*0.006,dx=x1-x0,dy=y1-y0,ln=Math.hypot(dx,dy);
+      for(const z of[-h+0.05,h-0.08])P.push(oboxPart(x0,y0,dx/ln,dy/ln,-dy/ln,dx/ln,0,ln,-q,q,z-q,z+q,WD));}
+    tCyl(P,R*0.5,-h-0.02,h+0.04,'#7a7c7e',30);tHub(P,R,h,R*0.45,rim,6);}
   else{const IR='#5a5248',IRD='#463f36',RV='#2e2a24';tRing(P,R*0.86,R*0.95,-h,h,IR,36);tRing(P,R*0.8,R*0.87,-h+w*0.1,h-w*0.1,IRD,36);
     for(const z0 of[-h-0.04,h-0.02])tRing(P,R*0.82,R*0.97,z0,z0+0.06,shadeHex(IR,0.9),36);
     const n=18,sl=6;for(let k=0;k<n;k++){const a=k/n*T2;for(let s=0;s<sl;s++)tLug(P,a+s*0.03,T2/n*0.16,R*0.94,R*1.03,-h+w*s/sl,-h+w*(s+1)/sl+0.004,shadeHex(IR,1.1));
@@ -5068,7 +5117,19 @@ function tireParts(t,R,w){const P=[],h=w/2,T2=Math.PI*2,rim=TIRET[t].rim;
     tBolts(P,h,R*0.91,36,R*0.018,RV);const hr=R*0.22;tCyl(P,hr,-h-0.05,h+0.1,IR,20);tCyl(P,hr*0.7,h+0.1,h+0.2,IRD,16);tBolts(P,h+0.2,hr*0.45,6,R*0.025,RV);
     const ns=12;for(let k=0;k<ns;k++)for(const [z,o] of[[-h+w*0.22,0],[-h+w*0.78,T2/ns/2]]){const a=k/ns*T2+o,[x0,y0]=tPol(a,hr*0.9),[x1,y1]=tPol(a,R*0.86),q=R*0.03,dx=x1-x0,dy=y1-y0,ln=Math.hypot(dx,dy);
       P.push(oboxPart(x0,y0,dx/ln,dy/ln,-dy/ln,dx/ln,0,ln,-q,q,z-q,z+q,IRD));}}
+  tSizeDet(P,R,h,tireLv(R*2),rim);
   return P;}
+// 大きさの段階で増える細部（home_tire.py の size_detail）：2 空気口の金具 3 警告の縞 4 登る取っ手 5 ハブの足場と手すり・灯火 6 灯火の輪・点検ふた・空気圧の箱
+function tSizeDet(P,R,h,lv,col){const B=(x0,y0,z0,x1,y1,z1,c,o)=>P.push(boxPart(x0,y0,z0,x1,y1,z1,c,o)),T2=Math.PI*2,ST='#8a8c86',YL='#d0a02a';
+  if(lv>=2){const [x,y]=tPol(0.3,R*0.47);B(x-R*0.07,y-R*0.06,h+0.04,x+R*0.07,y+R*0.06,h+0.16,shadeHex(col,0.6));}
+  if(lv>=3)for(let k=0;k<20;k++){const a=k/20*T2;P.push(tzPrism([tPol(a,R*0.5),tPol(a+T2/20*0.95,R*0.5),tPol(a+T2/20*0.95,R*0.6),tPol(a,R*0.6)],h+0.02,h+0.04,k%2?YL:'#1a1a18'));}
+  if(lv>=4){for(let k=0;k<6;k++){const y=-R*0.5+k*R*0.085;B(-R*0.12,y-R*0.0125,h+0.11,R*0.12,y+R*0.0125,h+0.135,ST);for(const x of[-R*0.12,R*0.12])P.push(lgCyl('z',x,y,0,R*0.018,h+0.03,h+0.13,6,ST));}tBolts(P,h+0.05,R*0.3,16,R*0.014);}
+  if(lv>=5){B(-R*0.2,-R*0.24,h+0.18,R*0.2,-R*0.2,h+0.42,'#3a3a36');for(let k=0;k<7;k++)B(-R*0.19+k*R*0.056,-R*0.2,h+0.18,-R*0.17+k*R*0.056,-R*0.19,h+0.42,'#1a1a18');
+    for(const x of[-R*0.19,R*0.19])B(x-R*0.01,-R*0.2,h+0.39,x+R*0.01,-R*0.02,h+0.41,YL);B(-R*0.19,-R*0.03,h+0.39,R*0.19,-R*0.01,h+0.41,YL);
+    for(const a of[0,Math.PI*0.5,Math.PI*1.5]){const [x,y]=tPol(a,R*0.2);P.push(lgCyl('z',x,y,0,R*0.035,h+0.17,h+0.24,8,'#ffb040'));P[P.length-1].em=true;}}
+  if(lv>=6){for(let k=0;k<10;k++){const [x,y]=tPol(k/10*T2,R*0.64);P.push(lgCyl('z',x,y,0,R*0.03,h+0.02,h+0.07,8,'#ffd890'));P[P.length-1].em=true;}
+    B(-R*0.14,R*0.25,h+0.04,R*0.14,R*0.44,h+0.09,shadeHex(col,0.8));for(const x of[-R*0.11,R*0.11])P.push(lgCyl('z',x,R*0.41,0,R*0.015,h+0.09,h+0.11,6,'#262624'));
+    B(R*0.22,-R*0.46,h+0.04,R*0.36,-R*0.34,h+0.14,'#2a2c28');B(R*0.27,-R*0.42,h+0.14,R*0.31,-R*0.38,h+0.16,'#6af08a',{em:1});}}
 // 動かない部品（泥よけ）：タイヤと同じ座標
 function tireFenderParts(R,w){const P=[],h=w/2,c=shadeHex('#5e5c42',0.95);
   for(let k=0;k<10;k++){const a=-0.75+1.35*k/10,b=-0.75+1.35*(k+1)/10+0.004;P.push(tzPrism([tPol(a,R*1.08),tPol(b,R*1.08),tPol(b,R*1.12),tPol(a,R*1.12)],-h-0.12,h+0.1,c));
@@ -5113,11 +5174,11 @@ function tireEdit(kind,i0,i1,j0,j1){if(!tireMode())return false;const c=tireCfg(
   const save=msg=>{CFG.tires={on:true,t:c.t,P};toast(msg);return true;};
   if(kind==='tireadd'){let n=0,bad=0,full=false;const has=new Set(P.map(p=>p.i+','+p.j));
     for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const cs=[[i,j]];if(TIRESYM&&W-1-j!==j)cs.push([i,W-1-j]);
-      for(const [a,b] of cs){if(!ok(a,b)){bad++;continue;}if(has.has(a+','+b))continue;if(P.length>=24){full=true;continue;}P.push({i:a,j:b,d:TIRED[TIRESEL.d],w:TIREWD[TIRESEL.w]});has.add(a+','+b);n++;}}
+      for(const [a,b] of cs){if(!ok(a,b)){bad++;continue;}if(has.has(a+','+b))continue;if(P.length>=24){full=true;continue;}P.push({i:a,j:b,d:tireSelD(),w:tireSelW()});has.add(a+','+b);n++;}}
     if(!n){toast(full?'タイヤは24本までです':bad?'車体の下か、車体の横（車体がある列）のマスをタップしてください':'そこにはもうタイヤがあります');return false;}
     return save(`タイヤを${n}本置きました（全部で${P.length}本）`);}
-  if(kind==='tiresize'){let n=0;for(const p of P)if(hit(p)){p.d=TIRED[TIRESEL.d];p.w=TIREWD[TIRESEL.w];n++;}
-    if(!n){toast('囲んだ所（タップした所）にタイヤがありません');return false;}return save(`タイヤ${n}本を直径${TIRED[TIRESEL.d]}m・幅${TIREWD[TIRESEL.w]}mにしました`);}
+  if(kind==='tiresize'){let n=0;for(const p of P)if(hit(p)){p.d=tireSelD();p.w=tireSelW();n++;}
+    if(!n){toast('囲んだ所（タップした所）にタイヤがありません');return false;}return save(`タイヤ${n}本を大きさ${TIRESEL.d+1}（直径${tireSelD()}m）・幅${tireSelW()}mにしました`);}
   const before=P.length;P=P.filter(p=>!hit(p));
   if(P.length===before){toast('囲んだ所（タップした所）にタイヤがありません');return false;}
   return save(P.length?`タイヤを${before-P.length}本外しました（残り${P.length}本）`:'タイヤがすべて無くなりました。「タイヤを置く」で置いてください');}
@@ -6133,8 +6194,8 @@ function buildPalette(){
       setLeg(g=>{g.on=gr==='leg';CFG.tires=Object.assign({},tireCfg(),{on:gr==='tire'});},gr==='leg'?'足回りを脚にしました。走ると脚で歩きます（見た目だけの違いで、性能は履帯と同じです）':gr==='tire'?'足回りを大型タイヤにしました。「タイヤを置く」で1本ずつ置けます（見た目だけの違いで、性能は履帯と同じです）':'足回りを履帯に戻しました');});
     const setTire=(fn,msg)=>{pushHist();CFG.tires=Object.assign({on:true},tireCfg());fn(CFG.tires);changed(true);buildPalette();if(msg)toast(msg);};
     pal.querySelectorAll('[data-tiret]').forEach(b=>b.onclick=()=>setTire(g=>g.t=b.dataset.tiret,`タイヤを「${TIRET[b.dataset.tiret].n}」にしました`));
-    pal.querySelectorAll('[data-tired]').forEach(b=>b.onclick=()=>{TIRESEL.d=+b.dataset.tired;buildPalette();toast(`直径${TIRED[TIRESEL.d]}m：これから置くタイヤと「大きさを合わせる」に使います`);});
-    pal.querySelectorAll('[data-tirew]').forEach(b=>b.onclick=()=>{TIRESEL.w=+b.dataset.tirew;buildPalette();toast(`幅${TIREWD[TIRESEL.w]}m：これから置くタイヤと「大きさを合わせる」に使います`);});
+    pal.querySelectorAll('[data-tired]').forEach(b=>b.onclick=()=>{TIRESEL.d=+b.dataset.tired;buildPalette();toast(`大きさ${TIRESEL.d+1}（直径${tireSelD()}m）：これから置くタイヤと「大きさを合わせる」に使います`);});
+    pal.querySelectorAll('[data-tirew]').forEach(b=>b.onclick=()=>{TIRESEL.w=+b.dataset.tirew;buildPalette();toast(`幅「${TIREWL[TIRESEL.w]}」（${tireSelW()}m）：これから置くタイヤと「大きさを合わせる」に使います`);});
     pal.querySelectorAll('[data-tiresym]').forEach(b=>b.onclick=()=>{TIRESYM=b.dataset.tiresym==='1';buildPalette();toast(TIRESYM?'タイヤを左右対称に置き・外しします':'タイヤを1本ずつ置き・外しします');});
     pal.querySelectorAll('[data-tirestd]').forEach(b=>b.onclick=()=>setTire(g=>g.P=null,'タイヤを標準の配置に戻しました'));
     pal.querySelectorAll('[data-legt]').forEach(b=>b.onclick=()=>setLeg(g=>g.t=b.dataset.legt,`脚の形を「${LEGT[b.dataset.legt].n}」にしました`));
@@ -6309,8 +6370,8 @@ const EXTTABS={
       h+=SEP('タイヤの置き場所')+`<div style="padding:4px 8px;font-size:12px;line-height:1.5;min-width:92px">${c.P?'<b style="color:var(--ac)">自由配置</b>':'標準の配置'}<br>タイヤ ${tirePts().length}本</div>`
         +'<button class="it" data-tool="tireAdd"><div style="font-size:15px;line-height:18px;margin-bottom:2px">＋</div>タイヤを置く<small>マスをタップ</small></button><button class="it" data-tool="tireDel"><div style="font-size:15px;line-height:18px;margin-bottom:2px">✕</div>タイヤを外す<small>タップ・囲む</small></button><button class="it" data-tool="tireSize"><div style="font-size:15px;line-height:18px;margin-bottom:2px">⇔</div>大きさを合わせる<small>タップで選んだ大きさに</small></button>'
         +B('tiresym',TIRESYM?0:1,TIRESYM,'左右対称',TIRESYM?'オン':'オフ')+(c.P?B('tirestd',1,false,'標準に戻す','前後の左右に'):'');
-      h+=SEP('直径')+TIRED.map((v,k)=>B('tired',k,TIRESEL.d===k,v+'m')).join('')+SEP('幅')+TIREWD.map((v,k)=>B('tirew',k,TIRESEL.w===k,v+'m')).join('');
-      return h+'<div style="padding:4px 10px;color:var(--dim);font-size:11.5px;max-width:260px">履帯の代わりに大型タイヤで走ります。「タイヤを置く」で真上の図のマスをタップすると、車軸1本ずつ好きな所に置けます（車体の下のマスなら下に、車体の外のマスなら横に付きます）。直径と幅を選んでから置くか、「大きさを合わせる」で置いたタイヤをタップします。車高はタイヤに合わせて自動で決まります。見た目だけの違いで、性能は履帯と同じです</div>';}
+      h+=SEP('大きさ')+TIRED.map((v,k)=>B('tired',k,TIRESEL.d===k,String(k+1),(TIREDL[k]?TIREDL[k]+'・':'')+'直径'+v+'m')).join('')+SEP('幅')+TIREWR.map((v,k)=>B('tirew',k,TIRESEL.w===k,TIREWL[k],(TIRED[TIRESEL.d]*v).toFixed(1)+'m')).join('');
+      return h+'<div style="padding:4px 10px;color:var(--dim);font-size:11.5px;max-width:260px">履帯の代わりに大型タイヤで走ります。「タイヤを置く」で真上の図のマスをタップすると、車軸1本ずつ好きな所に置けます（車体の下のマスなら下に、車体の外のマスなら横に付きます）。大きさ（1〜7、直径0.8〜9m。大きいほど警告の縞・取っ手・ハブの足場・灯火などの細部が増えます）と幅を選んでから置くか、「大きさを合わせる」で置いたタイヤをタップします。車高はタイヤに合わせて自動で決まります。見た目だけの違いで、性能は履帯と同じです</div>';}
     if(legMode()){const g=legCfg(),B=(a,v,on,n,sm)=>`<button class="it${on?' on':''}" data-${a}="${v}">${n}${sm?`<small>${sm}</small>`:''}</button>`;
       let h=gsel+SEP('脚の形')+Object.entries(LEGT).map(([k,d])=>B('legt',k,g.t===k,d.n,d.sm)).join('');
       h+=SEP('大きさ')+LEGSZ.map((v,k)=>B('legsz',k,g.sz===k,String(k+1),['小','','中','','特大','巨大','超巨大'][k])).join('');
@@ -6751,7 +6812,7 @@ const sepPick=(h,labels,pre)=>sepSplit(h).filter(([n],q)=>q===0?pre:labels.inclu
   // 足回り：履帯か脚かと、その種類（脚なら形と大きさ）
   EXTTABS['履帯']=()=>tireMode()?sepPick(OLD(),['足回り','タイヤの種類']):legMode()?sepPick(OLD(),['足回り','脚の形','大きさ']):sepPick(OLD(),['足回り','種類']);
   EXTTABS['脚の数・長さ']=()=>legMode()?sepPick(OLD(),['本数','付け根','太もも','すね','足先']):'';
-  EXTTABS['置き場所']=()=>{const h=OLD();if(tireMode())return sepPick(h,['タイヤの置き場所','直径','幅']);if(legMode())return sepPick(h,['置き場所','脚の向き','付け根の傾き（上下）']);
+  EXTTABS['置き場所']=()=>{const h=OLD();if(tireMode())return sepPick(h,['タイヤの置き場所','大きさ','幅']);if(legMode())return sepPick(h,['置き場所','脚の向き','付け根の傾き（上下）']);
     const ss=sepSplit(h),f=ss.find(x=>x[0]==='足回り');const st=f?f[1].slice(f[1].lastIndexOf('<div style="padding:4px 8px')):'';return st+sepPick(h,['配置']);};
   EXTTABS['正面操縦席']=()=>sepPick(OLDFB(),['正面操縦席（操縦室ごと）']);
   EXTTABS['バンパー']=()=>sepPick(OLDFB(),['バンパー（車台の正面）']);
