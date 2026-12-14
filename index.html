@@ -3679,6 +3679,36 @@ Object.assign(WARM,{
   x_sign:{name:'看板と標識',cat:'acc',tiers:1,wt:0.03,th:0.06,draw(c){WX_sign(c,1)}},x_sign_0:{base:'x_sign',name:'看板と標識',cat:'acc',hide:1,wt:0.03,th:0.06,draw(c){WX_sign(c,0)}},x_sign_2:{base:'x_sign',name:'看板と標識',cat:'acc',hide:1,wt:0.04,th:0.1,draw(c){WX_sign(c,2)}},
   x_laundry:{name:'洗濯ひも',cat:'acc',tiers:1,wt:0.02,th:0.45,draw(c){WX_laundry(c,1)}},x_laundry_0:{base:'x_laundry',name:'洗濯ひも',cat:'acc',hide:1,wt:0.01,th:0.12,draw(c){WX_laundry(c,0)}},x_laundry_2:{base:'x_laundry',name:'洗濯ひも',cat:'acc',hide:1,wt:0.03,th:0.55,draw(c){WX_laundry(c,2)}},
   x_plant:{name:'鉢植えの棚',cat:'acc',tiers:1,wt:0.06,th:0.35,draw(c){WX_plant(c,1)}},x_plant_0:{base:'x_plant',name:'鉢植えの棚',cat:'acc',hide:1,wt:0.05,th:0.32,draw(c){WX_plant(c,0)}},x_plant_2:{base:'x_plant',name:'鉢植えの棚',cat:'acc',hide:1,wt:0.1,th:0.44,draw(c){WX_plant(c,2)}}});
+// ---- 外壁の見本：見本を選んで外壁をタップすると、その一面（同じ階・同じ向きに並ぶ外壁）に形と装甲がまとめて付く ----
+// 面の種類（前・横・後ろ）に合わせて形を変える。窓・扉・ハッチ・パーツなどはそのまま残し、形と装甲だけ置き換える
+const WPRESETS={
+  p_stream:{name:'流線型',ic:'◠',f(face,k){return face==='front'?{s:['slope_out','flat','slope_in'],l:[2,3,2],sm:1,a:[[],[],[]]}:face==='side'?{s:['slope_out','flat','slope_in'],l:[1,1,1],sm:1,a:[[],[],[]]}:{s:['slope_out','flat','slope_in'],l:[1,2,1],sm:1,a:[[],[],[]]};}},
+  p_wedge:{name:'くさび形',ic:'◣',f(face,k){return face==='front'?{s:['wedge','wedge','wedge'],l:[3,3,3],sm:1,a:[['plates'],['plates'],['plates']]}:face==='side'?{s:['slope_in','flat','slope_out'],l:[1,0,1],sm:1,a:[['skirt'],[],[]]}:{s:['slope_in','slope_in','slope_in'],l:[1,1,1],sm:0,a:[[],[],[]]};}},
+  p_step:{name:'段々の車体',ic:'▙',f(face,k){const lv=k===0?2:k===1?1:0;return face==='side'?{s:['box','box','shelf'],l:[lv,lv,lv+1],sm:0,a:[['plates'],['applique'],[]]}:{s:['box','box','shelf'],l:[lv+1,lv+1,lv+2],sm:0,a:[['plates'],['applique'],['plates']]};}},
+  p_round:{name:'丸い先端',ic:'◖',f(face,k){return face==='front'?{s:['slope_out','round','slope_in'],l:[3,4,3],sm:1,a:[['plates'],[],[]]}:face==='side'?{s:['flat','round','flat'],l:[0,1,0],sm:1,a:[['skirt'],[],[]]}:{s:['flat','flat','flat'],l:[0,0,0],sm:0,a:[[],[],[]]};}},
+  p_heavy:{name:'重装甲',ic:'▦',f(face,k){return face==='front'?{s:['box','box','box'],l:[2,2,2],sm:0,a:[['plates','applique','spaced'],['plates','applique','era'],['plates','spaced']]}:face==='side'?{s:['box','box','box'],l:[1,1,1],sm:0,a:[['plates','skirt'],['plates','applique'],['plates','corner']]}:{s:['box','box','box'],l:[1,1,1],sm:0,a:[['plates'],['plates'],['plates']]};}},
+  p_frame:{name:'骨組みむき出し',ic:'▥',f(face,k){return{s:['frame','frame','frame'],l:[1,1,1],sm:0,a:face==='back'?[[],[],[]]:[['slat'],['slat'],face==='front'?['slat']:[]]};}}};
+let wpAll=false;// true＝タップすると全部の外壁に付ける
+function wpApplyAll(id){let n=0;const seen=new Set();for(let k=0;k<NLV;k++)for(let j=-1;j<=W;j++)for(let i=-1;i<=L;i++)for(const d of[0,1]){const f=wpFace(k,i,j,d);if(!f)continue;const fk=k+','+d+','+(d===0?i:j)+','+f.out;if(seen.has(fk))continue;seen.add(fk);n+=wpApply(id,k,i,j,d);}return n;}
+let WPUSER=[];try{WPUSER=JSON.parse(localStorage.getItem('crawlerWallPresets')||'[]')||[];}catch(e){WPUSER=[];}
+const wpSave=()=>{try{localStorage.setItem('crawlerWallPresets',JSON.stringify(WPUSER));}catch(e){}};
+// 外壁の外向き：+1/-1 と向きの軸。面の種類は前・横・後ろ
+function wpFace(k,i,j,d){const [[a,b],[c,e]]=edgeCells(i,j,d);const r0=surf(k,a,b)===1,r1=surf(k,c,e)===1;if(r0===r1)return null;const out=r0?1:-1;return{out,face:d===1?'side':(out===FRONT?'front':'back')};}
+// その一面の外壁を集める（同じ階・同じ線の上で、同じ向きの外壁が続くところまで。扉は飛ばして続ける）
+function wpFaceEdges(k,i,j,d){const f0=wpFace(k,i,j,d);if(!f0)return[];const r=[[i,j]];for(const s of[-1,1]){let p=d===0?j:i;for(;;){p+=s;const ii=d===0?i:p,jj=d===0?p:j;if(ii<-1||jj<-1||ii>L||jj>W)break;const f=wpFace(k,ii,jj,d);if(!f||f.out!==f0.out)break;r.push([ii,jj]);}}return r;}
+function wpCfg(id,face,k){if(WPRESETS[id])return WPRESETS[id].f(face,k);const u=WPUSER[+id.slice(1)];return u?{s:u.s.slice(),l:u.l.slice(),sm:u.sm,a:u.a.map(b=>b.slice())}:null;}
+function wpApply(id,k,i,j,d){const f0=wpFace(k,i,j,d);if(!f0)return 0;let n=0;
+  for(const [ii,jj] of wpFaceEdges(k,i,j,d)){if(wsWhy(k,ii,jj,d))continue;const cfg=wpCfg(id,f0.face,k);if(!cfg)return 0;const key=ii+','+jj+','+d;const c=Object.assign({},SKIN[k].get(key)||{});const before=JSON.stringify(c);
+    if(cfg.s.some((s,b)=>s&&(s!=='flat'||cfg.l[b])))c.ws={s:cfg.s.map(s=>s||''),l:cfg.l.slice(),sm:cfg.sm?1:0};else delete c.ws;
+    const wa=c.wa?c.wa.map(b=>(b||[]).filter(x=>WARM[x]&&(WARM[x].cat||'arm')!=='arm')):[[],[],[]];for(let b=0;b<3;b++)for(const x of(cfg.a[b]||[]))if(WARM[x]&&wa[b].length<3&&!wa[b].includes(x))wa[b].push(x);
+    if(wa.every(b=>!b.length))delete c.wa;else c.wa=wa;if(Object.keys(c).length)SKIN[k].set(key,c);else SKIN[k].delete(key);if(before!==JSON.stringify(c))n++;}
+  return n;}
+// 今の外壁（タップした区切り）を自作の見本として保存する
+function wpSaveFrom(k,i,j,d){const v=SKIN[k].get(i+','+j+','+d)||{};const ws=v.ws||{s:['','',''],l:[0,0,0],sm:0};const a=[0,1,2].map(b=>((v.wa&&v.wa[b])||[]).filter(x=>WARM[x]&&(WARM[x].cat||'arm')==='arm'));
+  if(!v.ws&&a.every(b=>!b.length)){toast('この外壁には形も装甲も付いていません');return;}
+  let nm=null;try{nm=prompt('見本の名前',`自作の見本${WPUSER.length+1}`);}catch(e){}if(nm===null)return;nm=(nm||'').trim()||`自作の見本${WPUSER.length+1}`;
+  WPUSER.push({n:nm.slice(0,16),s:ws.s.slice(),l:ws.l.slice(),sm:ws.sm?1:0,a});wpSave();wpReg();tool='wPreset_u'+(WPUSER.length-1);buildPalette();toast(`「${nm}」を見本に保存しました。ほかの車両でも使えます`);}
+function wpReg(){for(const k of Object.keys(EDGET))if(k.startsWith('wPreset_u'))delete EDGET[k];WPUSER.forEach((u,q)=>{EDGET['wPreset_u'+q]={name:u.n,layer:'skin',wpreset:'u'+q,tabs:['屋外'],ext:1};});}
 const wsArmMass=(wa,cat)=>{let w=0;if(wa)for(const b of wa)if(b)for(const id of b)if(WARM[id]&&(!cat||(WARM[id].cat||'arm')===cat))w+=WARM[id].wt;return w;};
 /* ================= 後付け装置（装甲や外壁の面に沿う） ================= */
 const ATTS={
@@ -5517,6 +5547,7 @@ EDGET.wHatchErase={name:'小さいハッチを外す',layer:'skin',warm:null,waE
 EDGET.wLiftErase={name:'昇降部を外す',layer:'skin',warm:null,waErase:1,cat:'lift',tabs:['屋外'],ext:1};
 EDGET.wRackErase={name:'棚を外す',layer:'skin',warm:null,waErase:1,cat:'rack',tabs:['屋外'],ext:1};
 EDGET.wAccErase={name:'付属品を外す',layer:'skin',warm:null,waErase:1,cat:'acc',tabs:['屋外'],ext:1};
+for(const [id,P] of Object.entries(WPRESETS))EDGET['wPreset_'+id]={name:P.name,layer:'skin',wpreset:id,tabs:['屋外'],ext:1};EDGET.wPresetSave={name:'今の外壁を見本に保存',layer:'skin',wpsave:1,tabs:['屋外'],ext:1};wpReg();
 Object.entries(DHSTYLES).forEach(([st,n])=>{EDGET['dh_'+st.slice(3)]={name:n,t:'door',st,dh:1,tabs:['屋外'],ext:1};});EDGET.dhErase={name:'ハッチの撤去',t:'door',dhErase:1,tabs:['屋外'],ext:1};
 EDGET.sReset={name:'塗装を戻す',layer:'skin',reset:1,tabs:['屋外'],ext:1};
 Object.entries(RAILSTYLES).forEach(([st,n])=>{EDGET['rRail_'+st]={name:n,layer:'rail',st,tabs:['屋外'],ext:1};});
@@ -5601,9 +5632,9 @@ function autoDoors(k){
 /* ---- パレット ---- */
 const NOSEIC={slope:'◣',wedge:'◀',upright:'▐',plow:'⊂',bull:'◖',ship:'◁',twin:'⋘',step:'▙'},REARIC={grille:'▦',slope:'◢',flat:'▌',deck:'┳'};Object.assign(NOSEIC,NOSEICX);Object.assign(REARIC,REARICX);
 const ACCS=[['lights','前照灯'],['grille','後部グリル'],['ant','後ろの柱'],['boxes','泥よけの荷物'],['pipes','側面の配管'],['marker','マーカー灯'],['glacis','前面の傾斜装甲']];
-const TABS={ext:['形','前後','履帯','ハッチ','小物','部屋','装甲','後付け','装甲床','窓','塗装','外壁','壁の形','壁の装甲','壁のパーツ','壁のハッチ','昇降部','ケースの棚','付属品','柵','積荷','クレーン','採掘','武装','装備','支え','型'],int:['最近','床材','装甲床','構造','壁・扉','操縦室','施設','持ち場','寝室','台所・食事','水まわり','居間・仕事','設備','内装','照明','壁掛け','型']};
+const TABS={ext:['形','前後','履帯','ハッチ','小物','部屋','装甲','後付け','装甲床','窓','塗装','外壁','壁の形','壁の装甲','壁のパーツ','壁のハッチ','昇降部','ケースの棚','付属品','外壁の見本','柵','積荷','クレーン','採掘','武装','装備','支え','型'],int:['最近','床材','装甲床','構造','壁・扉','操縦室','施設','持ち場','寝室','台所・食事','水まわり','居間・仕事','設備','内装','照明','壁掛け','型']};
 // 大分類→小分類
-const PGROUPS={ext:[['🚚 車体',['形','前後','履帯','ハッチ','部屋','支え']],['🛡 装甲・外装',['壁の形','壁の装甲','壁のパーツ','壁のハッチ','昇降部','ケースの棚','付属品','装甲','後付け','装甲床','窓','外壁','柵','小物','塗装']],['📦 積荷・作業',['積荷','クレーン','採掘']],['🔫 武装',['武装','装備']],['⭐ 型',['型']]],
+const PGROUPS={ext:[['🚚 車体',['形','前後','履帯','ハッチ','部屋','支え']],['🛡 装甲・外装',['壁の形','壁の装甲','壁のパーツ','壁のハッチ','昇降部','ケースの棚','付属品','外壁の見本','装甲','後付け','装甲床','窓','外壁','柵','小物','塗装']],['📦 積荷・作業',['積荷','クレーン','採掘']],['🔫 武装',['武装','装備']],['⭐ 型',['型']]],
   int:[['🕘 最近',['最近']],['🧱 間取り',['床材','構造','壁・扉','装甲床']],['🛏 暮らし',['寝室','台所・食事','水まわり','居間・仕事','内装','照明','壁掛け']],['⚙ 設備',['操縦室','設備','施設','持ち場']],['⭐ 型',['型']]]};
 const PSUB={};const grpOf=(m,t)=>(PGROUPS[m]||[]).find(g=>g[1].includes(t));
 function switchTab(n){const was=palTab[editMode];palTab[editMode]=n;const g=grpOf(editMode,n);if(g)PSUB[editMode+g[0]]=n;if(editMode==='ext'){if(isTrackTab(n)&&!isTrackTab(was))enterTrackView();else if(isTrackTab(was)&&!isTrackTab(n))leaveTrackView();if(isTrackTab(was)&&PAINT[tool]&&PAINT[tool].track){tool='select';paint=null;}}document.getElementById('pal').classList.remove('collapsed');buildPalette();}
@@ -5649,6 +5680,8 @@ function buildPalette(){
   pal.querySelectorAll('[data-acc]').forEach(b=>b.onclick=()=>{pushHist();const k=b.dataset.acc;if(k==='glacis')CFG.glacis=CFG.glacis===false;else if(k==='marker')CFG.marker=CFG.marker===false;else{CFG.acc=Object.assign({},CFG.acc);CFG.acc[k]=!accOn(k);}
     syncCfgUI();changed(true);buildPalette();const n=ACCS.find(x=>x[0]===k)[1];const on=k==='glacis'?CFG.glacis!==false:k==='marker'?CFG.marker!==false:accOn(k);toast(`「${n}」を${on?'付けました':'外しました'}`);});
   const rb=(id,f)=>{const e=document.getElementById(id);if(e)e.onclick=()=>{pushHist();f();syncCfgUI();changed(true);buildPalette();};};
+  {const e=document.getElementById('bWpAll');if(e)e.onclick=()=>{wpAll=!wpAll;buildPalette();toast(wpAll?'見本を、全部の外壁にまとめて付けます':'見本を、タップした一面に付けます');};}
+  {const e=document.getElementById('bWpDel');if(e)e.onclick=()=>{const E=EDGET[tool];if(!E||!E.wpreset||WPRESETS[E.wpreset]){toast('消したい自作の見本を先に選んでください');return;}const q=+E.wpreset.slice(1),u=WPUSER[q];if(!u||!confirm(`「${u.n}」を消しますか？`))return;WPUSER.splice(q,1);wpSave();wpReg();tool='select';buildPalette();toast(`「${u.n}」を消しました`);};}
   {const e=document.getElementById('bAccTier');if(e)e.onclick=()=>{accTier=(accTier+1)%3;buildPalette();toast(`付属品の見た目：${FTIERN[accTier]}`);};}
   {const e=document.getElementById('bWsBand');if(e)e.onclick=()=>{const o=['all',0,1,2];wsBand=o[(o.indexOf(wsBand)+1)%4];buildPalette();toast(`「${WSBANDN[wsBand]}」に付けます`);};}
   {const e=document.getElementById('bWsLv');if(e)e.onclick=()=>{wsLevel=(wsLevel+1)%WSLV.length;buildPalette();toast(`出っぱりを ${WSLV[wsLevel]}マスにしました。外壁をなぞると変わります`);};}
@@ -5696,6 +5729,7 @@ function edgeBtns(tab){let h='';
 const SEP=t=>`<div style="flex:none;writing-mode:vertical-rl;font-size:10.5px;color:var(--ac);padding:2px 1px;border-left:1px solid rgba(255,255,255,.15);margin-left:3px">${t}</div>`;
 function edgeBtn(k){const E=EDGET[k];if(E.retune)return`<button class="it" data-tool="${k}"><div class="sw" style="background:#8a8a70;font-size:12px;line-height:14px;text-align:center">⟲</div>置き換え<small>高さ厚さ角度窓</small></button>`;const er=E.layer==='att'?(!E.st&&!E.recolor):E.layer==='arm'?!E.st:E.layer==='skin'?E.reset:E.layer==='rail'?(E.reset||E.st==='none'):(!E.t||E.dhErase);
   if(E.warm!=null||E.waErase){let ic;if(E.waErase)ic='<div class="sw" style="background:#c44"></div>';else{if(!THUMB[k])THUMB[k]=edgeThumb(k);ic=`<img src="${THUMB[k]}">`;}return`<button class="it" data-tool="${k}">${ic}${E.name}<small>${E.waErase?WSBANDN[wsBand]:WARM[E.warm].cat==='part'?'外壁のパーツ':WARM[E.warm].cat==='hatch'?'見た目だけ':WARM[E.warm].cat==='lift'?(WARM[E.warm].climb?'上り下りできる':'見た目だけ'):WARM[E.warm].cat==='rack'?'積載+0.5t':WARM[E.warm].cat==='acc'?(WARM[E.warm].tiers?'見た目3段階':'見た目だけ'):'区切りに3つまで'}</small></button>`;}
+  if(E.wpreset||E.wpsave){const P=WPRESETS[E.wpreset];return`<button class="it" data-tool="${k}"><div style="font-size:20px;line-height:22px;margin-bottom:1px">${E.wpsave?'💾':P?P.ic:'★'}</div>${E.name}<small>${E.wpsave?'タップした外壁を保存':P?'見本':'自作の見本'}</small></button>`;}
   if(E.wshape!=null||E.wErase){const ic=E.wErase?'<div class="sw" style="background:#c44"></div>':`<div style="font-size:20px;line-height:22px;margin-bottom:1px">${E.wlvOnly?'↔':WSICON[E.wshape]}</div>`;return`<button class="it" data-tool="${k}">${ic}${E.name}<small>${E.wErase?WSBANDN[wsBand]:E.wlvOnly?'形はそのまま':'外壁の形'}</small></button>`;}
   let ic;if(E.paint)ic=`<div class="sw" style="${patCss(paintPat,paintCols)}"></div>`;else if(er)ic=`<div class="sw" style="background:${E.st==='none'?'transparent;border:2px dashed #c88':'#c44'}"></div>`;else{if(!THUMB[k])THUMB[k]=edgeThumb(k);ic=`<img src="${THUMB[k]}">`;}
   const sub=E.layer==='att'?(E.recolor?'いまの色に':E.st?'付く高さ:'+ATTBANDS[ATTS[E.st].band]:'その辺の全部'):E.layer==='arm'?(isSlope(E.st)?'1マス傾斜':'外壁・縁'):E.layer==='skin'?(E.paint?(PATTERNS[paintPat]||''):'外壁・車台'):E.layer==='rail'?'甲板の縁':(E.dh||E.dhErase)?'1階の車体端':'外壁';
@@ -5748,6 +5782,9 @@ const EXTTABS={
     for(const k of Object.keys(EDGET))if(EDGET[k].whDoor)h+=edgeBtn(k);h+=edgeBtn('eErase');
     h+=B('bWsBand','☰',WSBANDN[wsBand],'小さい物の段（切替）');for(const k of Object.keys(EDGET)){const E=EDGET[k];if((E.warm!=null&&WARM[E.warm].cat==='hatch')||(E.waErase&&E.cat==='hatch'))h+=edgeBtn(k);}
     return h+'<div style="padding:4px 10px;color:var(--dim);font-size:11.5px;max-width:280px">大きいハッチ（装甲扉・水密扉・積み込み口・シャッター）は、今の扉と同じく出入り口になります。小さいハッチ（丸い・点検口・脱出口・給油口）は見た目だけで、装甲・パーツと合わせて1つの区切りに3つまで</div>';},
+  '外壁の見本':()=>{let h=boxBtn();h+=`<button class="it" id="bWpAll"><div style="font-size:15px;line-height:18px;margin-bottom:2px;font-weight:700">${wpAll?'▣':'▭'}</div>${wpAll?'全部の外壁':'一面ずつ'}<small>付ける範囲（切替）</small></button>`;for(const k of Object.keys(EDGET)){const E=EDGET[k];if(E.wpreset||E.wpsave)h+=edgeBtn(k);}
+    if(WPUSER.length)h+='<button class="it" id="bWpDel"><div class="sw" style="background:#c44"></div>自作の見本を消す<small>選んでいる自作の見本</small></button>';
+    return h+'<div style="padding:4px 10px;color:var(--dim);font-size:11.5px;max-width:320px">見本を選んで部屋の外壁をタップすると、その一面（同じ階で同じ向きに並ぶ外壁）に、形と装甲がまとめて付きます。「付ける範囲」を「全部の外壁」にすると、1回のタップで車両の外壁すべてに付きます。前・横・後ろで形が変わります。窓・扉・ハッチ・パーツなどはそのまま残ります。「今の外壁を見本に保存」でタップした外壁の形と装甲を保存すると、ほかの車両でも使えます。「↶ 戻す」で元に戻せます</div>';},
   '付属品':()=>{const B=(id,ic,n,sm)=>`<button class="it" id="${id}"><div style="font-size:15px;line-height:18px;margin-bottom:2px;font-weight:700">${ic}</div>${n}<small>${sm}</small></button>`;
     let h=boxBtn()+B('bWsBand','☰',WSBANDN[wsBand],'付ける段（切替）')+B('bAccTier','✦','見た目 '+(accTier+1),FTIERN[accTier]+'（旗・看板・洗濯ひも・鉢植え）');for(const k of Object.keys(EDGET)){const E=EDGET[k];if((E.warm!=null&&WARM[E.warm].cat==='acc')||(E.waErase&&E.cat==='acc'))h+=edgeBtn(k);}
     return h+'<div style="padding:4px 10px;color:var(--dim);font-size:11.5px;max-width:300px">外壁をなぞると、選んだ段に付きます。見た目だけで、重さが少し増えます。旗・看板・洗濯ひも・鉢植えは「見た目」で3段階を選べます（上等は都市の中で1つ100Cr。試験モードは無料）。同じ物をなぞり直すと見た目が変わります</div>';},
@@ -6262,6 +6299,7 @@ function edgeTargets(e){const E=EDGET[tool],k=e.k!=null?e.k:curLv;const key=e.i+
   if(E.layer==='arm'){if(!E.st||E.retune)return{ok:ARM[k].has(key)||(!E.retune&&isGlacisEdge(k,e.i,e.j,e.d)),why:'',segs:one};const why=armWhy(k,e.i,e.j,e.d,E.st);return{ok:!why,why,segs:one};}
   if(E.layer==='att'){if(E.recolor){const v=ATT[k].get(key);return{ok:!!v&&Object.values(v).some(a=>a&&ATTS[a.t]&&ATTS[a.t].light),why:'',segs:one};}if(!E.st)return{ok:ATT[k].has(key),why:'',segs:one};const why=attWhy(k,e.i,e.j,e.d);return{ok:!why,why,segs:one};}
   if(E.layer==='rail'){if(E.reset)return{ok:RAIL[k].has(key),why:'',segs:one};const why=railWhy(k,e.i,e.j,e.d);return{ok:!why,why,segs:one};}
+  if(E.layer==='skin'&&(E.wpreset||E.wpsave)){const f=wpFace(k,e.i,e.j,e.d);const why=!f?'見本は、部屋の外壁に付けます':(E.wpsave?wsWhy(k,e.i,e.j,e.d):'');return{ok:!why,why,segs:one};}
   if(E.layer==='skin'&&(E.warm!=null||E.waErase)){const v=SKIN[k].get(key);if(E.waErase)return{ok:!!(v&&v.wa&&v.wa.some(b=>b&&b.some(id=>(WARM[id]&&WARM[id].cat||'arm')===E.cat))),why:'',segs:one};let why=wsWhy(k,e.i,e.j,e.d);if(!why&&v&&v.wa){const bs=wsBand==='all'||WARM[E.warm].full?[0,1,2]:[+wsBand];if((WARM[E.warm].full?bs.some:bs.every).call(bs,b=>v.wa[b]&&v.wa[b].length>=3&&!v.wa[b].some(id=>(WARM[id]&&WARM[id].base||id)===E.warm)))why='1つの区切りに付けられる物は3つまでです（装甲・パーツなどを合わせて）';}return{ok:!why,why,segs:one};}
   if(E.layer==='skin'&&(E.wshape!=null||E.wErase)){if(E.wErase){const v=SKIN[k].get(key);return{ok:!!(v&&v.ws),why:'',segs:one};}const why=wsWhy(k,e.i,e.j,e.d);return{ok:!why,why,segs:one};}
   if(E.layer==='skin'){if(E.reset)return{ok:SKIN[k].has(key),why:'',segs:one};const why=skinWhy(k,e.i,e.j,e.d);return{ok:!why,why,segs:one};}
@@ -6280,6 +6318,7 @@ function edgeApply(e){if(!e||!epaint)return;const key=e.i+','+e.j+','+e.d;const 
   else if(E.layer==='att'){epaint.done.add(dk);if(E.recolor){const v=ATT[k].get(key);if(v){const nv={};let ch=false;for(const [bd,a] of Object.entries(v)){nv[bd]=a&&ATTS[a.t]&&ATTS[a.t].light&&a.lc!==lampCol?(ch=true,Object.assign({},a,{lc:lampCol})):a;}if(ch){ATT[k].set(key,nv);epaint.changed=true;}}}
     else if(!E.st){if(ATT[k].delete(key))epaint.changed=true;}else{if(!T.ok){warn(T.why);return;}const c=Object.assign({},ATT[k].get(key)||{});const A=ATTS[E.st];const nv={t:E.st};if(A.light)nv.lc=lampCol;if(JSON.stringify(c[A.band])!==JSON.stringify(nv)){c[A.band]=nv;ATT[k].set(key,c);epaint.changed=true;}}}
   else if(E.layer==='rail'){epaint.done.add(dk);if(E.reset){if(RAIL[k].delete(key))epaint.changed=true;}else{if(!T.ok){warn(T.why);return;}const c=RAIL[k].get(key);if(!c||c.st!==E.st){RAIL[k].set(key,{st:E.st});epaint.changed=true;}}}
+  else if(E.layer==='skin'&&(E.wpreset||E.wpsave)){epaint.done.add(dk);if(!T.ok){warn(T.why);return;}if(E.wpsave){epaint.done.add('wpsave');if(epaint.saved)return;epaint.saved=1;setTimeout(()=>wpSaveFrom(k,e.i,e.j,e.d),0);return;}const fk='wpf'+k+','+e.d+','+(e.d===0?e.i:e.j)+','+(wpFace(k,e.i,e.j,e.d)||{}).out;if(epaint.done.has(fk))return;epaint.done.add(fk);if(wpAll){if(epaint.done.has('wpall'))return;epaint.done.add('wpall');if(wpApplyAll(E.wpreset))epaint.changed=true;return;}if(wpApply(E.wpreset,k,e.i,e.j,e.d))epaint.changed=true;}
   else if(E.layer==='skin'&&(E.warm!=null||E.waErase)){epaint.done.add(dk);if(!T.ok){if(!E.waErase)warn(T.why);return;}const c=Object.assign({},SKIN[k].get(key)||{});const before=JSON.stringify(c);
     const wa=c.wa?c.wa.map(b=>(b||[]).slice()):[[],[],[]];const bs=wsBand==='all'?[0,1,2]:[+wsBand];
     const wid=E.warm&&WARM[E.warm].tiers&&accTier!==1?E.warm+'_'+accTier:E.warm,bse=id=>WARM[id]&&WARM[id].base||id;let paid=0;
