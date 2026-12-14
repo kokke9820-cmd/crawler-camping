@@ -2596,7 +2596,7 @@ function buildVehicle(){
       else if(s&&!hole){if(s===3&&!fm)G.nw.push(boxPart(x0,y0-SLAB,z0,x0+1,y0,z0+1,CABT,{top:ROOF}));else G.nw.push(floorPart(k,i,j,s,y0-SLAB,y0,CABT));}
       if(s===1){for(const [dx,dz] of DIR4){if(isRoom(k,i+dx,j+dz))continue;const g=edgeGeo(i,j,dx,dz);
           const e=edgeAt(k,i,j,i+dx,j+dz);if(e&&e.t==='door'){if(!e.m)doorDesign(G.wf,spanG(g,e.w||1),y0,e.st,'full',null,DP,k+':'+ekey(i,j,i+dx,j+dz));}
-          else{const sk_=SKIN[k].get(ekey(i,j,i+dx,j+dz));extWall(G.wf,i,j,k,g,R,winAt(k,i,j,i+dx,j+dz),sk_);if(sk_&&sk_.ws)wallShapeAt(G.wf,k,i,j,dx,dz,g,sk_);}}
+          else{const sk_=SKIN[k].get(ekey(i,j,i+dx,j+dz));extWall(G.wf,i,j,k,g,R,winAt(k,i,j,i+dx,j+dz),sk_);if(sk_&&(sk_.ws||sk_.wa))wallShapeAt(G.wf,k,i,j,dx,dz,g,sk_);}}
         for(const [dx,dz] of[[1,0],[0,1]]){if(!isRoom(k,i+dx,j+dz))continue;const e=edgeAt(k,i,j,i+dx,j+dz);if(!e)continue;const g=edgeGeo(i,j,dx,dz);
           if(e.t==='door'){if(!e.m)doorDesign(G.pf,spanG(g,e.w||1),y0,e.st,'full',[-0.07,0.07],DP,k+':'+ekey(i,j,i+dx,j+dz));}else if(e.t==='wall'&&e.st&&WALLSTYLES[e.st])wallStyle(G.pf,g,y0,CABH,e.st);else partWall(G.pf,g,y0,CABH,e.t==='window'?e.st:null);}}
       if((s===2||s===3)&&!hole){for(const [dx,dz] of DIR4){const n=surf(k,i+dx,j+dz);if(n&&!HOLES.has(NID(k,i+dx,j+dz)))continue;
@@ -3443,7 +3443,7 @@ function wsWhy(k,i,j,d){const [[a,b],[c,e]]=edgeCells(i,j,d);if((surf(k,a,b)===1
 const wsDep=(ws,b)=>ws&&(ws.s[b]||ws.l[b])?WSLV[ws.l[b]||0]:0;
 function wsNeighbors(k,i,j,dx,dz){const nb=(ii,jj)=>{if(!isRoom(k,ii,jj)||isRoom(k,ii+dx,jj+dz))return null;const s=SKIN[k]&&SKIN[k].get(ekey(ii,jj,ii+dx,jj+dz));return{ws:s&&s.ws||null};};
   return dx?[nb(i,j-1),nb(i,j+1)]:[nb(i-1,j),nb(i+1,j)];}
-function wsDraw(out,g,y0,ws,nbs,winBand){const [nx,,nz]=g.n;const col=CAB,dk=shadeHex(CAB,0.78),wd=shadeHex(CAB,0.62),st='#4a4c48';
+function wsDraw(out,g,y0,ws,nbs,winBand,wa){ws=ws||{s:['','',''],l:[0,0,0],sm:0};const PF=[null,null,null];let CB=0;const [nx,,nz]=g.n;const col=CAB,dk=shadeHex(CAB,0.78),wd=shadeHex(CAB,0.62),st='#4a4c48';
   const P=(t,o,y)=>[g.a[0]+(g.b[0]-g.a[0])*t+nx*(WSO+o),y,g.a[1]+(g.b[1]-g.a[1])*t+nz*(WSO+o)];
   const Bx=(t0,t1,o0,o1,ya,yb,c,op)=>out.push(edgeSub(g,t0,t1,WSO+o0,WSO+o1,ya,yb,c,op));
   const Pr=(prof,t0,t1,c)=>{const p=[];for(const q of prof){const l=p[p.length-1];if(!l||Math.abs(l[0]-q[0])>1e-4||Math.abs(l[1]-q[1])>1e-4)p.push(q);}
@@ -3452,23 +3452,23 @@ function wsDraw(out,g,y0,ws,nbs,winBand){const [nx,,nz]=g.n;const col=CAB,dk=sha
   const bolts=pts=>{const q=partOf([]);addLines(q,null,[0,0,0],pts.map(([t,o,y])=>{const a=P(t,o+0.004,y);return[a,[a[0],a[1]+0.022,a[2]]];}),'rgba(20,18,12,0.85)',2);const c=P(0.5,0,y0+CABH/2);q.cx=c[0];q.cy=c[1];q.cz=c[2];out.push(q);};
   const seam=(o0,ya,o1,yb)=>{const q=partOf([]);addLines(q,null,[0,0,0],[[P(0.5,o0+0.004,ya),P(0.5,o1+0.004,yb)]],'rgba(20,18,12,0.5)',1);const c=P(0.5,0,(ya+yb)/2);q.cx=c[0];q.cy=c[1];q.cz=c[2];out.push(q);};
   const S={
-    flat(a,b,d){if(d<0.02){Bx(0.004,0.996,0,0.04,a,b,col);d=0.04;}else Pr([[0,a],[d,a],[d,b],[0,b]],0.004,0.996,col);
+    flat(a,b,d){if(d<0.02){Bx(0.004,0.996,0,0.04,a,b,col);d=0.04;}else Pr([[0,a],[d,a],[d,b],[0,b]],0.004,0.996,col);PF[CB]=[[d,a],[d,b]];
       seam(d,a+0.02,d,b-0.02);const p=[];for(const y of[a+0.07,b-0.07])for(let t=0.1;t<1;t+=0.2)p.push([t,d,y]);bolts(p);return d<0.05?0:d;},
-    slope_out(a,b,d){const d1=Math.min(WSMAX,d+WSSTEP);Pr([[0,a],[d,a],[d1,b],[0,b]],0.004,0.996,col);Bx(0,1,d1-0.02,d1+0.01,b-0.03,b,dk);
+    slope_out(a,b,d){const d1=Math.min(WSMAX,d+WSSTEP);PF[CB]=[[d,a],[d1,b]];Pr([[0,a],[d,a],[d1,b],[0,b]],0.004,0.996,col);Bx(0,1,d1-0.02,d1+0.01,b-0.03,b,dk);
       const p=[];for(const s of[0.2,0.55,0.85])for(let t=0.12;t<1;t+=0.25)p.push([t,d+(d1-d)*s,a+(b-a)*s]);bolts(p);return d1;},
-    slope_in(a,b,d){if(d<0.05)d=WSSTEP;const d1=Math.max(0,d-WSSTEP);Pr([[0,a],[d,a],[d1,b],[0,b]],0.004,0.996,col);Bx(0,1,0,d+0.012,a,a+0.04,dk);
+    slope_in(a,b,d){if(d<0.05)d=WSSTEP;const d1=Math.max(0,d-WSSTEP);PF[CB]=[[d,a],[d1,b]];Pr([[0,a],[d,a],[d1,b],[0,b]],0.004,0.996,col);Bx(0,1,0,d+0.012,a,a+0.04,dk);
       const p=[];for(const s of[0.15,0.5,0.82])for(let t=0.12;t<1;t+=0.25)p.push([t,d+(d1-d)*s,a+(b-a)*s]);bolts(p);return d1;},
-    round(a,b,d){const pr=[[0,a]];for(let n=0;n<=8;n++){const an=Math.PI*n/8;pr.push([d+0.32*Math.sin(an),a+(b-a)*(0.5-0.5*Math.cos(an))]);}pr.push([0,b]);Pr(pr,0.004,0.996,col);
+    round(a,b,d){const pr=[[0,a]];for(let n=0;n<=8;n++){const an=Math.PI*n/8;pr.push([d+0.32*Math.sin(an),a+(b-a)*(0.5-0.5*Math.cos(an))]);}pr.push([0,b]);Pr(pr,0.004,0.996,col);PF[CB]=pr.slice(1,-1);
       for(let n=2;n<8;n+=2){const an=Math.PI*n/8;seam(d+0.32*Math.sin(an),a+(b-a)*(0.5-0.5*Math.cos(an)),d+0.32*Math.sin(an),a+(b-a)*(0.5-0.5*Math.cos(an)));}
       const p=[];for(const n of[2,4,6]){const an=Math.PI*n/8;for(let t=0.12;t<1;t+=0.25)p.push([t,d+0.32*Math.sin(an),a+(b-a)*(0.5-0.5*Math.cos(an))+0.03]);}bolts(p);return d;},
-    box(a,b,d){S.flat(a,b,d);const o=Math.max(d,0.04);Bx(0.04,0.96,o,o+0.3,a+0.06,b-0.06,col,{top:shadeHex(col,1.06)});Bx(0.02,0.07,o,o+0.31,a+0.04,b-0.04,dk);Bx(0.93,0.98,o,o+0.31,a+0.04,b-0.04,dk);
+    box(a,b,d){S.flat(a,b,d);const o=Math.max(d,0.04);PF[CB]=[[o+0.31,a],[o+0.31,b]];Bx(0.04,0.96,o,o+0.3,a+0.06,b-0.06,col,{top:shadeHex(col,1.06)});Bx(0.02,0.07,o,o+0.31,a+0.04,b-0.04,dk);Bx(0.93,0.98,o,o+0.31,a+0.04,b-0.04,dk);
       for(let n=0;n<4;n++)Bx(0.58,0.86,o+0.3,o+0.31,a+0.26+n*0.06,a+0.29+n*0.06,wd);Bx(0.2,0.5,o+0.3,o+0.312,a+0.24,a+0.5,shadeHex(col,0.9));
       const p=[];for(const y of[a+0.12,b-0.12])for(let t=0.15;t<0.9;t+=0.17)p.push([t,o+0.3,y]);bolts(p);return d;},
-    wedge(a,b,d){const ym=a+(b-a)*0.45,dm=Math.min(WSMAX+0.2,d+0.42);Pr([[0,a],[d,a],[dm,ym],[d,b],[0,b]],0.004,0.996,col);seam(dm,ym,dm,ym);
+    wedge(a,b,d){const ym=a+(b-a)*0.45,dm=Math.min(WSMAX+0.2,d+0.42);Pr([[0,a],[d,a],[dm,ym],[d,b],[0,b]],0.004,0.996,col);PF[CB]=[[d,a],[dm,ym],[d,b]];seam(dm,ym,dm,ym);
       const p=[];for(const s of[0.4])for(let t=0.12;t<1;t+=0.25){p.push([t,d+(dm-d)*s,a+(ym-a)*s]);p.push([t,dm+(d-dm)*0.6,ym+(b-ym)*0.6]);}bolts(p);return d;},
-    shelf(a,b,d){S.flat(a,b,d);const o=Math.max(d,0.04),yt=b-0.06;Bx(0,1,o,o+0.45,yt,b,shadeHex(col,1.04),{top:shadeHex(col,1.1)});
+    shelf(a,b,d){S.flat(a,b,d);const o=Math.max(d,0.04),yt=b-0.06;PF[CB]=[[o,a],[o,b]];Bx(0,1,o,o+0.45,yt,b,shadeHex(col,1.04),{top:shadeHex(col,1.1)});
       for(const t of[0.08,0.88])Pr([[o,yt-0.32],[o+0.4,yt],[o,yt]],t,t+0.04,dk);for(let t=0.08;t<1;t+=0.17)Bx(t,t+0.02,o+0.42,o+0.44,b,b+0.18,st);Bx(0,1,o+0.42,o+0.44,b+0.16,b+0.18,st);return d;},
-    frame(a,b,d){const o=Math.max(d,0)+0.22,fc='#5a5c4a';Bx(0,0.06,0,o,a,b,fc);Bx(0.94,1,0,o,a,b,fc);Bx(0,1,o-0.06,o,a,a+0.06,fc);Bx(0,1,o-0.06,o,b-0.06,b,fc);
+    frame(a,b,d){const o=Math.max(d,0)+0.22,fc='#5a5c4a';PF[CB]=[[o,a],[o,b]];Bx(0,0.06,0,o,a,b,fc);Bx(0.94,1,0,o,a,b,fc);Bx(0,1,o-0.06,o,a,a+0.06,fc);Bx(0,1,o-0.06,o,b-0.06,b,fc);
       for(let n=0;n<6;n++){const t=0.06+n*0.148;Bx(t,t+0.15,o-0.05,o-0.02,a+0.06+(b-a-0.12)*n/6,a+0.1+(b-a-0.12)*n/6,fc);}
       Bx(0,1,0.02,0.08,a+(b-a)*0.3,a+(b-a)*0.3+0.06,'#8a5a3a');Bx(0,1,0.06,0.1,a+(b-a)*0.62,a+(b-a)*0.62+0.045,'#3a6a8a');Bx(0.4,0.6,0,0.07,a+0.2,a+0.36,'#c8b878');return d;}};
   // なめらか：隣の外壁・上下の段との差をならした曲面
@@ -3477,19 +3477,57 @@ function wsDraw(out,g,y0,ws,nbs,winBand){const [nx,,nz]=g.n;const col=CAB,dk=sha
   const C=[0,1,2,3].map(r=>[cor(r,0),cor(r,1)]);const ss=t=>t*t*(3-2*t);
   const rel=(u,v)=>{const r=Math.min(2,Math.floor(v)),tv=ss(v-r),tu=ss(u);const lo=C[r][0]*(1-tu)+C[r][1]*tu,hi=C[r+1][0]*(1-tu)+C[r+1][1]*tu;return lo*(1-tv)+hi*tv;};
   let carry=0;
-  for(let b=0;b<3;b++){const a=y0+b*WSBAND,bb=y0+(b+1)*WSBAND,s=ws.s[b];
+  for(let b=0;b<3;b++){const a=y0+b*WSBAND,bb=y0+(b+1)*WSBAND,s=ws.s[b];CB=b;PF[b]=[[0,a],[0,bb]];
     if(winBand&&winBand.has(b)){carry=0;continue;}
     if(!s&&!ws.l[b]){carry=0;continue;}
-    if(ws.sm&&(!s||s==='flat')){const N=4;for(let i=0;i<N;i++){const u0=i/N,u1=(i+1)/N,um=(u0+u1)/2;const pr=[[0,a]];for(let q=0;q<=N;q++)pr.push([Math.max(0.04,rel(um,b+q/N)),a+(bb-a)*q/N]);pr.push([0,bb]);Pr(pr,Math.max(0.004,u0-0.01),Math.min(0.996,u1+0.01),col);}
+    if(ws.sm&&(!s||s==='flat')){const N=4;for(let i=0;i<N;i++){const u0=i/N,u1=(i+1)/N,um=(u0+u1)/2;const pr=[[0,a]];for(let q=0;q<=N;q++)pr.push([Math.max(0.04,rel(um,b+q/N)),a+(bb-a)*q/N]);pr.push([0,bb]);Pr(pr,Math.max(0.004,u0-0.01),Math.min(0.996,u1+0.01),col);}{const q=[];for(let n=0;n<=4;n++)q.push([Math.max(0.04,rel(0.5,b+n/4)),a+(bb-a)*n/4]);PF[b]=q;}
       const p=[];for(const [u,v] of[[0.12,0.12],[0.88,0.12],[0.5,0.12],[0.12,0.88],[0.88,0.88],[0.5,0.88]])p.push([u,Math.max(0.04,rel(u,b+v)),a+(bb-a)*v]);bolts(p);seam(Math.max(0.04,rel(0.5,b)),a,Math.max(0.04,rel(0.5,b)),a);carry=rel(0.5,b+1);continue;}
     const d0=Math.max(dep(b),carry);carry=(S[s||'flat'])(a,bb,d0);}
+  if(wa)for(let b=0;b<3;b++){if(!wa[b]||!wa[b].length||(winBand&&winBand.has(b)))continue;let off=0.004;for(const id of wa[b]){const A=WARM[id];if(!A)continue;A.draw(WAC(out,g,PF[b],y0+b*WSBAND,y0+(b+1)*WSBAND,off,b));off+=A.th;}}
 }
 // 1面ぶんの重さ（t）：段ごとに 形があれば0.12＋出っぱり1マスにつき0.2。骨組みは半分
 const wsMass=ws=>{if(!ws)return 0;let w=0;for(let b=0;b<3;b++){if(!ws.s[b]&&!ws.l[b])continue;w+=((ws.s[b]?0.12:0.04)+0.2*WSLV[ws.l[b]||0])*(ws.s[b]==='frame'?0.5:1);}return w;};
 // 外壁1面ぶん：部屋の外壁を描いたあとに呼ぶ
-function wallShapeAt(out,k,i,j,dx,dz,g,sk){if(!sk||!sk.ws)return;const wst=winAt(k,i,j,i+dx,j+dz);let wb=null;
+function wallShapeAt(out,k,i,j,dx,dz,g,sk){if(!sk||!(sk.ws||sk.wa))return;const wst=winAt(k,i,j,i+dx,j+dz);let wb=null;
   if(wst&&wst!=='glacis'){const w=WSHAPE[wst]||{y:[1.0,1.9]};const ya=w.y?w.y[0]:w.yc-w.r,yb=w.y?w.y[1]:w.yc+w.r;wb=new Set();for(let b=0;b<3;b++)if(yb>b*WSBAND+0.05&&ya<(b+1)*WSBAND-0.05)wb.add(b);}
-  withCol(sk.col,()=>wsDraw(out,g,lvY(k),sk.ws,wsNeighbors(k,i,j,dx,dz),wb));}
+  withCol(sk.col,()=>wsDraw(out,g,lvY(k),sk.ws,wsNeighbors(k,i,j,dx,dz),wb,sk.wa));}
+/* ---- 外壁に付ける装甲（区切りごとに3つまで重ねる。壁の面に沿って一緒に傾く）。形は voxel-tools の home_warm.py ---- */
+function WAC(out,g,prof,ya,yb,off,band){const [nx,,nz]=g.n;
+  const dAt=y=>{if(y<=prof[0][1])return prof[0][0];for(let n=1;n<prof.length;n++){const [d0,y0]=prof[n-1],[d1,y1]=prof[n];if(y<=y1)return y1-y0<1e-6?d1:d0+(d1-d0)*(y-y0)/(y1-y0);}return prof[prof.length-1][0];};
+  const P=(t,o,y)=>[g.a[0]+(g.b[0]-g.a[0])*t+nx*(WSO+o),y,g.a[1]+(g.b[1]-g.a[1])*t+nz*(WSO+o)];
+  const c={ya,yb,band,
+    d:y=>dAt(y)+off,
+    slab(t0,t1,y0,y1,o0,o1,col,tilt){tilt=tilt||0;y0=Math.max(ya-0.06,y0);y1=Math.min(yb+0.2,y1);if(y1-y0<1e-3)return;const ys=[y0];for(const [,y] of prof)if(y>y0+1e-3&&y<y1-1e-3)ys.push(y);ys.push(y1);
+      const tl=y=>tilt*(y-y0)/(y1-y0);
+      for(let n=1;n<ys.length;n++){const A=ys[n-1],B=ys[n],da=c.d(A)+tl(A),db=c.d(B)+tl(B);
+        const v=[P(t0,da+o0,A),P(t0,da+o1,A),P(t0,db+o1,B),P(t0,db+o0,B),P(t1,da+o0,A),P(t1,da+o1,A),P(t1,db+o1,B),P(t1,db+o0,B)];
+        const ref=[0,0,0];v.forEach(q=>{ref[0]+=q[0]/8;ref[1]+=q[1]/8;ref[2]+=q[2]/8;});const F=(i,j,k,l)=>polyFace([v[i],v[j],v[k],v[l]],col,ref);
+        out.push(partOf([F(0,1,2,3),F(4,5,6,7),F(1,5,6,2),F(0,4,7,3),F(3,2,6,7),F(0,1,5,4)]));}},
+    bolts(pts,col){const q=partOf([]);addLines(q,null,[0,0,0],pts.map(([t,o,y])=>{const a=P(t,c.d(y)+o+0.004,y);return[a,[a[0],a[1]+0.022,a[2]]];}),col||'rgba(20,18,12,0.85)',2);const m=P(0.5,c.d((ya+yb)/2),(ya+yb)/2);q.cx=m[0];q.cy=m[1];q.cz=m[2];out.push(q);},
+    line(t0,o0,y0,t1,o1,y1,col){const q=partOf([]);addLines(q,null,[0,0,0],[[P(t0,c.d(y0)+o0+0.003,y0),P(t1,c.d(y1)+o1+0.003,y1)]],col||'rgba(20,18,12,0.55)',1);const m=P((t0+t1)/2,c.d((y0+y1)/2),(y0+y1)/2);q.cx=m[0];q.cy=m[1];q.cz=m[2];out.push(q);}};
+  return c;}
+const WA_C='#6e6c4c',WA_D=shadeHex('#6e6c4c',0.75),WA_S='#4a4c48',WA_R='#8a5a3a';
+const WARM={
+  plates:{name:'ボルト留めの分割板',wt:0.18,th:0.07,draw(c){const h=(c.yb-c.ya)/2;for(let i=0;i<2;i++)for(let j=0;j<2;j++){const t0=0.02+i*0.49,t1=0.49+i*0.49,y0=c.ya+0.02+j*h,y1=c.ya+(j+1)*h-0.01;const col=shadeHex(WA_C,0.94+((i*2+j+c.band)%4)*0.03);
+    c.slab(t0,t1,y0,y1,0,0.06,col);const p=[];for(const y of[y0+0.04,y1-0.04])for(let q=0;q<4;q++)p.push([t0+0.03+(t1-t0-0.06)*(q+0.5)/4,0.06,y]);c.bolts(p);}
+    if(c.band%2===0)c.slab(0.3,0.36,c.ya+0.5,c.ya+0.53,0.06,0.063,WA_R);}},
+  applique:{name:'張り出しの増加装甲',wt:0.3,th:0.24,draw(c){const y0=c.ya+0.05,y1=c.yb-0.05;c.slab(0,1,y0,y1,0.12,0.22,WA_C);c.slab(0,1,y1-0.02,y1,0.12,0.23,shadeHex(WA_C,1.1));c.slab(0,1,y0,y0+0.03,0,0.12,WA_D);
+    for(const t of[0.25,0.75])for(const y of[y0+0.16,y1-0.16]){c.slab(t-0.025,t+0.025,y-0.05,y+0.05,0,0.12,WA_S);}
+    const p=[];for(const y of[y0+0.05,y1-0.05])for(let q=0;q<8;q++)p.push([0.04+0.92*(q+0.5)/8,0.22,y]);c.bolts(p);c.line(0.5,0.22,y0,0.5,0.22,y1);c.line(0,0.22,y0,0,0.22,y1);}},
+  slat:{name:'すのこ状の防弾格子',wt:0.12,th:0.36,draw(c){const fr='#55573f';const y0=c.ya+0.03,y1=c.yb-0.03;for(const t of[0.03,0.97]){c.slab(t-0.025,t+0.025,y0,y1,0.26,0.34,fr);for(const y of[y0+0.12,y1-0.12])c.slab(t-0.015,t+0.015,y-0.015,y+0.015,0,0.27,WA_S);}
+    for(let k=0;k<5;k++){const y=y0+0.06+(y1-y0-0.12)*k/4;c.slab(0,1,y-0.018,y+0.018,0.27,0.31,shadeHex(fr,0.9+(k%3)*0.06));}c.slab(0.49,0.51,y0,y1,0.25,0.27,fr);}},
+  corner:{name:'角の補強材',wt:0.08,th:0.12,draw(c){const y0=c.ya+0.02,y1=c.yb-0.02;for(const [t0,t1] of[[0,0.2],[0.8,1]]){c.slab(t0,t1,y0,y1,0.08,0.12,WA_S);c.slab(t0<0.5?0:0.95,t0<0.5?0.05:1,y0,y1,0,0.12,WA_S);c.bolts([[ (t0+t1)/2,0.12,y0+0.12],[(t0+t1)/2,0.12,y1-0.12]]);}
+    c.slab(0.2,0.8,y1-0.1,y1,0,0.08,WA_S);const p=[];for(let q=0;q<6;q++)p.push([0.22+0.56*(q+0.5)/6,0.08,y1-0.05]);c.bolts(p);}},
+  era:{name:'反応装甲のタイル',wt:0.25,th:0.13,draw(c){c.slab(0.02,0.98,c.ya+0.02,c.yb-0.02,0,0.03,WA_D);const h=(c.yb-c.ya-0.06)/2;for(let i=0;i<3;i++)for(let j=0;j<2;j++){const t0=0.04+i*0.32,y0=c.ya+0.03+j*h;const col=shadeHex('#76744e',0.92+((i*3+j+c.band)%4)*0.04);
+    c.slab(t0,t0+0.3,y0,y0+h-0.02,0.03,0.13,col);c.bolts([[t0+0.05,0.13,y0+h-0.07],[t0+0.25,0.13,y0+0.05]]);if((i+j*2+c.band)%5===0)c.slab(t0+0.08,t0+0.22,y0+h/2-0.03,y0+h/2+0.03,0.13,0.133,'#c8b030');}}},
+  skirt:{name:'下の段の垂れ板',wt:0.12,th:0.12,draw(c){c.slab(0,1,c.yb-0.08,c.yb,0,0.1,WA_S);const p=[];for(let q=0;q<6;q++)p.push([(q+0.5)/6,0.1,c.yb-0.04]);c.bolts(p);
+    for(let k=0;k<4;k++){const t0=k*0.25+0.01,rub=k%2===1;c.slab(t0,t0+0.23,c.ya+(rub?-0.04:0),c.yb-0.08,0.07,0.1,rub?'#2e2e2a':shadeHex(WA_C,0.95+(k%3)*0.04));c.slab(t0+0.03,t0+0.2,c.yb-0.16,c.yb-0.12,0.1,0.112,WA_S);}}},
+  spaced:{name:'二重の傾斜板',wt:0.22,th:0.2,draw(c){const y0=c.ya+0.02,y1=c.yb-0.02;c.slab(0.02,0.98,y0,y1,0,0.06,WA_D,0.2);c.slab(0.02,0.98,y0-0.02,y1+0.02,0.12,0.18,shadeHex(WA_C,1.0),0.28);
+    for(const f of[0.25,0.7]){const y=y0+(y1-y0)*f;for(const t of[0.1,0.86])c.slab(t,t+0.04,y-0.02,y+0.02,0.06+0.2*f,0.12+0.28*f,WA_S);const p=[];for(let q=0;q<5;q++)p.push([0.06+0.88*(q+0.5)/5,0.18+0.28*f,y]);c.bolts(p);}}},
+  scrap:{name:'継ぎはぎの鉄板',wt:0.15,th:0.08,draw(c){const h=c.yb-c.ya;const P=[[0.02,0.05,0.45,0.6,'#6a6848'],[0.38,0.3,0.98,0.95,'#5e6248'],[0.08,0.55,0.5,0.97,'#80806a'],[0.6,0.04,0.95,0.4,WA_R],[0.42,0.08,0.7,0.36,'#7a7458']];
+    P.forEach(([t0,a,t1,b,col],k)=>{const th=0.04+(k%3)*0.015,y0=c.ya+a*h,y1=c.ya+b*h;c.slab(t0,t1,y0,y1,0,th,col);for(const [u0,v0,u1,v1] of[[t0,y0,t1,y0],[t0,y1,t1,y1],[t0,y0,t0,y1],[t1,y0,t1,y1]])c.line(u0,th,v0,u1,th,v1,'rgba(60,50,30,0.8)');
+      c.bolts([[t0+0.04,th,y1-0.04],[t1-0.04,th,y1-0.04],[(t0+t1)/2,th,y0+0.04]]);});}}};
+const wsArmMass=wa=>{let w=0;if(wa)for(const b of wa)if(b)for(const id of b)if(WARM[id])w+=WARM[id].wt;return w;};
 /* ================= 後付け装置（装甲や外壁の面に沿う） ================= */
 const ATTS={
   flood:{name:'投光器',band:'top',light:1,lc:'day',wt:0.05},
@@ -5069,7 +5107,7 @@ function glFrame(sky){
     {const gls=[];drawPanels(VS.dpan,VM,fe?P=>lvOfKey(P.key)<=curLv:null,gls);drawGlass(gls);}
     if(fe){drawGrid(VM);drawFloorEdit(VM);}
     // 外観で装甲・窓を付けるときの印
-    if(extTool()){const ws=extBox?boxTargets():[epaint&&epaint.last||hoverWall].filter(Boolean);const hp=[];for(const w of ws){const A=armGeo(w.k,w.i+','+w.j+','+w.d);if(A){const ok=edgeTargets(w).ok;const E=EDGET[tool];const col=ok?(E.st&&E.st!=='none'||E.paint||E.body||E.wshape!=null?'#70e070':'#f0a040'):'#ff3020';const y0=lvY(w.k);
+    if(extTool()){const ws=extBox?boxTargets():[epaint&&epaint.last||hoverWall].filter(Boolean);const hp=[];for(const w of ws){const A=armGeo(w.k,w.i+','+w.j+','+w.d);if(A){const ok=edgeTargets(w).ok;const E=EDGET[tool];const col=ok?(E.st&&E.st!=='none'||E.paint||E.body||E.wshape!=null||E.warm?'#70e070':'#f0a040'):'#ff3020';const y0=lvY(w.k);
       const mk=toolMask();if(A.room&&mk.includes('r'))hp.push(edgeBox(A.g,0.15,0.2,y0,y0+CABH,col,{em:1}));if(A.deck&&mk.includes('d'))hp.push(edgeBox(A.g,0.01,0.06,y0,y0+1.05,col,{em:1}));if(A.hull&&mk.includes('h'))hp.push(edgeBox(A.g,A.hoff+0.01,A.hoff+0.06,effClear(),FY,col,{em:1}));}}
       if(hp.length){gl.depthMask(false);drawMesh(dynMesh('whl',hp),VM,{alpha:0.45,noLines:true});gl.depthMask(true);}}
     for(const c of crew){const [k,i,j]=decN(crewNode(c));
@@ -5191,7 +5229,8 @@ function calcStats(){
   let armW=0;ARM.forEach(m=>m.forEach(v=>{const a=ARMSTYLES[v.st];if(a)armW+=a.wt*armMul(v);}));
   // 外壁の形：中まで詰まった塊なので、出っぱりの量に合わせて重さと防護力が増える
   let wsW=0;SKIN.forEach(m=>m.forEach((v,key)=>{const w=wsMass(v.ws);if(!w)return;const [i,j,d]=parseKey(key);const x=(d===0?i+1:i+0.5)-L/2,z=(d===1?j+1:j+0.5)-W/2;wt+=w;mx+=w*x;mz+=w*z;wsW+=w;}));
-  const defense=Math.round(armW*10+armF*4+wsW*6);
+  let waW=0;SKIN.forEach(m=>m.forEach((v,key)=>{const w=wsArmMass(v.wa);if(!w)return;const [i,j,d]=parseKey(key);const x=(d===0?i+1:i+0.5)-L/2,z=(d===1?j+1:j+0.5)-W/2;wt+=w;mx+=w*x;mz+=w*z;waW+=w;}));
+  const defense=Math.round(armW*10+armF*4+wsW*6+waW*10);
   const cx=mx/wt,cz=mz/wt;const nx=cx/(L/2),nz=cz/(W/2);
   // 行けない階
   const unreach=[];
@@ -5252,7 +5291,7 @@ function renderSide(){
     if(fuelCap()&&(INV.fuel||0)<fuelCap()*0.15)warns.push(`燃料が残り少ない（${(Math.round((INV.fuel||0)*10)/10)}kL）`);}
   if(items.some(o=>ITEMS[o.t].cockpit)&&vis<0.6)warns.push(`前が見えにくく、速度が落ちます（${VIS.why||'操縦窓が小さい'}）。操縦室を外壁に向けて窓を付けるか、センサーマスト・見張り台で補えます`);
   const SEC={'概要':`  <div class="row"><span>重量</span><b>${s.weight.toFixed(1)} t</b></div>
-  <div class="row"><span>防護力（装甲・装甲床・外壁の形）</span><b>${s.defense}</b></div>
+  <div class="row"><span>防護力（装甲・装甲床・外壁）</span><b>${s.defense}</b></div>
   <div class="row"><span>部屋／バルコニー</span><b>${s.rooms}／${s.balc} マス</b></div>
   <div class="row"><span>最高速度の目安</span><b>${spd} km/h</b></div>
   <div class="row"><span>エンジン</span><b>${E.n}基・${E.hp}馬力（引ける重さ${E.tow}t）</b></div>
@@ -5317,6 +5356,8 @@ EDGET.sPaint={name:'塗る',layer:'skin',paint:1,tabs:['屋外'],ext:1};
 Object.entries(WSHAPES).forEach(([w,n])=>{EDGET['wShape_'+w]={name:n,layer:'skin',wshape:w,tabs:['屋外'],ext:1};});
 EDGET.wShapeLv={name:'出っぱりだけ',layer:'skin',wshape:'',wlvOnly:1,tabs:['屋外'],ext:1};
 EDGET.wShapeErase={name:'形を外す',layer:'skin',wshape:null,wErase:1,tabs:['屋外'],ext:1};
+Object.entries(WARM).forEach(([w,a])=>{EDGET['wArm_'+w]={name:a.name,layer:'skin',warm:w,tabs:['屋外'],ext:1};});
+EDGET.wArmErase={name:'装甲を外す',layer:'skin',warm:null,waErase:1,tabs:['屋外'],ext:1};
 Object.entries(DHSTYLES).forEach(([st,n])=>{EDGET['dh_'+st.slice(3)]={name:n,t:'door',st,dh:1,tabs:['屋外'],ext:1};});EDGET.dhErase={name:'ハッチの撤去',t:'door',dhErase:1,tabs:['屋外'],ext:1};
 EDGET.sReset={name:'塗装を戻す',layer:'skin',reset:1,tabs:['屋外'],ext:1};
 Object.entries(RAILSTYLES).forEach(([st,n])=>{EDGET['rRail_'+st]={name:n,layer:'rail',st,tabs:['屋外'],ext:1};});
@@ -5331,6 +5372,7 @@ function edgeThumb(k){const E=EDGET[k];const parts=[];const g={n:[0,0,1],a:[-0.5
   else if(E.t==='door'){const w=doorW;const gw={n:[0,0,1],a:[-w/2,0],b:[w/2,0]};doorDesign(parts,gw,0,E.st,'full');parts.push(edgeBox({n:[0,0,1],a:[-w/2-0.3,0],b:[-w/2,0]},-0.04,0.14,0,CABH,CAB,{top:CABT}));parts.push(edgeBox({n:[0,0,1],a:[w/2,0],b:[w/2+0.3,0]},-0.04,0.14,0,CABH,CAB,{top:CABT}));}
   else if(E.t==='window'){parts.push(edgeBox(g,-0.04,0.14,0,CABH,CAB,{top:CABT},0));winOuter(parts,g,0,E.st);}
   else if(E.layer==='arm'&&E.st){parts.push(edgeBox(g,-0.04,0.14,0,CABH,CAB,{top:CABT},0));armorDesign(parts,g,0.03,CABH-0.04,0.14,E.st,3);}
+  else if(E.layer==='skin'&&E.warm){const g2={n:[0,0,1],a:[-0.5,0],b:[0.5,0]};parts.push(edgeBox(g2,-0.04,0.14,0,CABH,CAB,{top:CABT},0));wsDraw(parts,g2,0,null,null,null,[[E.warm],[E.warm],[E.warm]]);}
   else if(E.layer==='skin'&&E.body){const g2={n:[0,0,1],a:[-0.5,0],b:[0.5,0]};extWall(parts,-9,0,0,g2,rng(1),null,{body:E.body});return thumbFromParts(parts,0,FY+CABH/2,0);}
   else if(E.layer==='rail'&&E.st&&E.st!=='none'){parts.push(boxPart(-0.5,-0.05,-0.6,0.5,0,0,'#6a6a5a'));railing(parts,{n:[0,0,1],a:[-0.5,0],b:[0.5,0]},0,E.st);return thumbFromParts(parts,0,0.5,0);}
   else return null;
@@ -5400,9 +5442,9 @@ function autoDoors(k){
 /* ---- パレット ---- */
 const NOSEIC={slope:'◣',wedge:'◀',upright:'▐',plow:'⊂',bull:'◖',ship:'◁',twin:'⋘',step:'▙'},REARIC={grille:'▦',slope:'◢',flat:'▌',deck:'┳'};Object.assign(NOSEIC,NOSEICX);Object.assign(REARIC,REARICX);
 const ACCS=[['lights','前照灯'],['grille','後部グリル'],['ant','後ろの柱'],['boxes','泥よけの荷物'],['pipes','側面の配管'],['marker','マーカー灯'],['glacis','前面の傾斜装甲']];
-const TABS={ext:['形','前後','履帯','ハッチ','小物','部屋','装甲','後付け','装甲床','窓','塗装','外壁','壁の形','柵','積荷','クレーン','採掘','武装','装備','支え','型'],int:['最近','床材','装甲床','構造','壁・扉','操縦室','施設','持ち場','寝室','台所・食事','水まわり','居間・仕事','設備','内装','照明','壁掛け','型']};
+const TABS={ext:['形','前後','履帯','ハッチ','小物','部屋','装甲','後付け','装甲床','窓','塗装','外壁','壁の形','壁の装甲','柵','積荷','クレーン','採掘','武装','装備','支え','型'],int:['最近','床材','装甲床','構造','壁・扉','操縦室','施設','持ち場','寝室','台所・食事','水まわり','居間・仕事','設備','内装','照明','壁掛け','型']};
 // 大分類→小分類
-const PGROUPS={ext:[['🚚 車体',['形','前後','履帯','ハッチ','部屋','支え']],['🛡 装甲・外装',['壁の形','装甲','後付け','装甲床','窓','外壁','柵','小物','塗装']],['📦 積荷・作業',['積荷','クレーン','採掘']],['🔫 武装',['武装','装備']],['⭐ 型',['型']]],
+const PGROUPS={ext:[['🚚 車体',['形','前後','履帯','ハッチ','部屋','支え']],['🛡 装甲・外装',['壁の形','壁の装甲','装甲','後付け','装甲床','窓','外壁','柵','小物','塗装']],['📦 積荷・作業',['積荷','クレーン','採掘']],['🔫 武装',['武装','装備']],['⭐ 型',['型']]],
   int:[['🕘 最近',['最近']],['🧱 間取り',['床材','構造','壁・扉','装甲床']],['🛏 暮らし',['寝室','台所・食事','水まわり','居間・仕事','内装','照明','壁掛け']],['⚙ 設備',['操縦室','設備','施設','持ち場']],['⭐ 型',['型']]]};
 const PSUB={};const grpOf=(m,t)=>(PGROUPS[m]||[]).find(g=>g[1].includes(t));
 function switchTab(n){const was=palTab[editMode];palTab[editMode]=n;const g=grpOf(editMode,n);if(g)PSUB[editMode+g[0]]=n;if(editMode==='ext'){if(isTrackTab(n)&&!isTrackTab(was))enterTrackView();else if(isTrackTab(was)&&!isTrackTab(n))leaveTrackView();if(isTrackTab(was)&&PAINT[tool]&&PAINT[tool].track){tool='select';paint=null;}}document.getElementById('pal').classList.remove('collapsed');buildPalette();}
@@ -5493,6 +5535,7 @@ function edgeBtns(tab){let h='';
   return h;}
 const SEP=t=>`<div style="flex:none;writing-mode:vertical-rl;font-size:10.5px;color:var(--ac);padding:2px 1px;border-left:1px solid rgba(255,255,255,.15);margin-left:3px">${t}</div>`;
 function edgeBtn(k){const E=EDGET[k];if(E.retune)return`<button class="it" data-tool="${k}"><div class="sw" style="background:#8a8a70;font-size:12px;line-height:14px;text-align:center">⟲</div>置き換え<small>高さ厚さ角度窓</small></button>`;const er=E.layer==='att'?(!E.st&&!E.recolor):E.layer==='arm'?!E.st:E.layer==='skin'?E.reset:E.layer==='rail'?(E.reset||E.st==='none'):(!E.t||E.dhErase);
+  if(E.warm!=null||E.waErase){let ic;if(E.waErase)ic='<div class="sw" style="background:#c44"></div>';else{if(!THUMB[k])THUMB[k]=edgeThumb(k);ic=`<img src="${THUMB[k]}">`;}return`<button class="it" data-tool="${k}">${ic}${E.name}<small>${E.waErase?WSBANDN[wsBand]:'区切りに3つまで'}</small></button>`;}
   if(E.wshape!=null||E.wErase){const ic=E.wErase?'<div class="sw" style="background:#c44"></div>':`<div style="font-size:20px;line-height:22px;margin-bottom:1px">${E.wlvOnly?'↔':WSICON[E.wshape]}</div>`;return`<button class="it" data-tool="${k}">${ic}${E.name}<small>${E.wErase?WSBANDN[wsBand]:E.wlvOnly?'形はそのまま':'外壁の形'}</small></button>`;}
   let ic;if(E.paint)ic=`<div class="sw" style="${patCss(paintPat,paintCols)}"></div>`;else if(er)ic=`<div class="sw" style="background:${E.st==='none'?'transparent;border:2px dashed #c88':'#c44'}"></div>`;else{if(!THUMB[k])THUMB[k]=edgeThumb(k);ic=`<img src="${THUMB[k]}">`;}
   const sub=E.layer==='att'?(E.recolor?'いまの色に':E.st?'付く高さ:'+ATTBANDS[ATTS[E.st].band]:'その辺の全部'):E.layer==='arm'?(isSlope(E.st)?'1マス傾斜':'外壁・縁'):E.layer==='skin'?(E.paint?(PATTERNS[paintPat]||''):'外壁・車台'):E.layer==='rail'?'甲板の縁':(E.dh||E.dhErase)?'1階の車体端':'外壁';
@@ -5540,6 +5583,9 @@ const EXTTABS={
     h+=`<button class="it" id="bPaintLv"><div class="sw" style="${patCss(paintPat)}"></div>${LVNAME(curLv)}だけ塗る<small>この階・装甲も</small></button>`;
     h+=`<button class="it" data-tool="afPaint"><div class="sw" style="${patCss(paintPat)}"></div>装甲床を塗る<small>ドラッグで囲む</small></button>`;
     return h+edgeBtn('sReset');},
+  '壁の装甲':()=>{const B=(id,ic,n,sm)=>`<button class="it" id="${id}"><div style="font-size:15px;line-height:18px;margin-bottom:2px;font-weight:700">${ic}</div>${n}<small>${sm}</small></button>`;
+    let h=boxBtn()+B('bWsBand','☰',WSBANDN[wsBand],'付ける段（切替）');for(const k of Object.keys(EDGET))if(EDGET[k].warm!=null||EDGET[k].waErase)h+=edgeBtn(k);
+    return h+'<div style="padding:4px 10px;color:var(--dim);font-size:11.5px;max-width:260px">部屋の外壁をなぞると、選んだ段に装甲が付きます。1つの区切りに違う装甲を3つまで重ねられ、傾いた壁や丸い壁では面に沿って傾きます。窓のある段には付きません</div>';},
   '壁の形':()=>{const B=(id,ic,n,sm)=>`<button class="it" id="${id}"><div style="font-size:15px;line-height:18px;margin-bottom:2px;font-weight:700">${ic}</div>${n}<small>${sm}</small></button>`;
     let h=boxBtn()+B('bWsBand','☰',WSBANDN[wsBand],'付ける段（切替）')+B('bWsLv','⇥',`出っぱり ${WSLV[wsLevel]}マス`,`${wsLevel+1}/5段階（切替）`)+B('bWsSm',wsSmooth?'◠':'▭',wsSmooth?'なめらか：オン':'なめらか：オフ','隣とならす（切替）');
     for(const k of Object.keys(EDGET))if(EDGET[k].wshape!=null||EDGET[k].wErase)h+=edgeBtn(k);
@@ -6039,6 +6085,7 @@ function edgeTargets(e){const E=EDGET[tool],k=e.k!=null?e.k:curLv;const key=e.i+
   if(E.layer==='arm'){if(!E.st||E.retune)return{ok:ARM[k].has(key)||(!E.retune&&isGlacisEdge(k,e.i,e.j,e.d)),why:'',segs:one};const why=armWhy(k,e.i,e.j,e.d,E.st);return{ok:!why,why,segs:one};}
   if(E.layer==='att'){if(E.recolor){const v=ATT[k].get(key);return{ok:!!v&&Object.values(v).some(a=>a&&ATTS[a.t]&&ATTS[a.t].light),why:'',segs:one};}if(!E.st)return{ok:ATT[k].has(key),why:'',segs:one};const why=attWhy(k,e.i,e.j,e.d);return{ok:!why,why,segs:one};}
   if(E.layer==='rail'){if(E.reset)return{ok:RAIL[k].has(key),why:'',segs:one};const why=railWhy(k,e.i,e.j,e.d);return{ok:!why,why,segs:one};}
+  if(E.layer==='skin'&&(E.warm!=null||E.waErase)){const v=SKIN[k].get(key);if(E.waErase)return{ok:!!(v&&v.wa),why:'',segs:one};let why=wsWhy(k,e.i,e.j,e.d);if(!why&&v&&v.wa){const bs=wsBand==='all'?[0,1,2]:[+wsBand];if(bs.every(b=>v.wa[b]&&v.wa[b].length>=3&&!v.wa[b].includes(E.warm)))why='1つの区切りに付けられる装甲は3つまでです';}return{ok:!why,why,segs:one};}
   if(E.layer==='skin'&&(E.wshape!=null||E.wErase)){if(E.wErase){const v=SKIN[k].get(key);return{ok:!!(v&&v.ws),why:'',segs:one};}const why=wsWhy(k,e.i,e.j,e.d);return{ok:!why,why,segs:one};}
   if(E.layer==='skin'){if(E.reset)return{ok:SKIN[k].has(key),why:'',segs:one};const why=skinWhy(k,e.i,e.j,e.d);return{ok:!why,why,segs:one};}
   if(!E.t){const v=EDG[k].get(key);if(v&&v.t==='door'&&v.w>1){const m=v.m||0;return{ok:true,why:'',segs:doorMembers(e.d===1?e.i-m:e.i,e.d===0?e.j-m:e.j,e.d,v.w)};}return{ok:!!v,why:'',segs:one};}
@@ -6055,6 +6102,10 @@ function edgeApply(e){if(!e||!epaint)return;const key=e.i+','+e.j+','+e.d;const 
   else if(E.layer==='att'){epaint.done.add(dk);if(E.recolor){const v=ATT[k].get(key);if(v){const nv={};let ch=false;for(const [bd,a] of Object.entries(v)){nv[bd]=a&&ATTS[a.t]&&ATTS[a.t].light&&a.lc!==lampCol?(ch=true,Object.assign({},a,{lc:lampCol})):a;}if(ch){ATT[k].set(key,nv);epaint.changed=true;}}}
     else if(!E.st){if(ATT[k].delete(key))epaint.changed=true;}else{if(!T.ok){warn(T.why);return;}const c=Object.assign({},ATT[k].get(key)||{});const A=ATTS[E.st];const nv={t:E.st};if(A.light)nv.lc=lampCol;if(JSON.stringify(c[A.band])!==JSON.stringify(nv)){c[A.band]=nv;ATT[k].set(key,c);epaint.changed=true;}}}
   else if(E.layer==='rail'){epaint.done.add(dk);if(E.reset){if(RAIL[k].delete(key))epaint.changed=true;}else{if(!T.ok){warn(T.why);return;}const c=RAIL[k].get(key);if(!c||c.st!==E.st){RAIL[k].set(key,{st:E.st});epaint.changed=true;}}}
+  else if(E.layer==='skin'&&(E.warm!=null||E.waErase)){epaint.done.add(dk);if(!T.ok){if(!E.waErase)warn(T.why);return;}const c=Object.assign({},SKIN[k].get(key)||{});const before=JSON.stringify(c);
+    const wa=c.wa?c.wa.map(b=>(b||[]).slice()):[[],[],[]];const bs=wsBand==='all'?[0,1,2]:[+wsBand];
+    for(const b of bs){if(E.waErase)wa[b]=[];else if(!wa[b].includes(E.warm)&&wa[b].length<3)wa[b].push(E.warm);}
+    if(wa.every(b=>!b.length))delete c.wa;else c.wa=wa;if(Object.keys(c).length)SKIN[k].set(key,c);else SKIN[k].delete(key);if(before!==JSON.stringify(c))epaint.changed=true;}
   else if(E.layer==='skin'&&(E.wshape!=null||E.wErase)){epaint.done.add(dk);if(!T.ok){if(!E.wErase)warn(T.why);return;}const c=Object.assign({},SKIN[k].get(key)||{});
     const ws=c.ws?{s:c.ws.s.slice(),l:c.ws.l.slice(),sm:c.ws.sm}:{s:['','',''],l:[0,0,0],sm:0};const bs=wsBand==='all'?[0,1,2]:[+wsBand];
     for(const b of bs){if(E.wErase){ws.s[b]='';ws.l[b]=0;}else{if(!E.wlvOnly)ws.s[b]=E.wshape;ws.l[b]=wsLevel;}}if(!E.wErase)ws.sm=wsSmooth;
