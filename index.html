@@ -4986,13 +4986,148 @@ function drawLegs(VM){const G=legGeom(),M=buildLegMeshes(),{T,len,w,f}=G,D=Math.
     lgRam(M,lgPt(My,[0,.9*f,0]),lgPt(Mh,[len[0]*.7,w[0]*.62,0]));
     lgRam(M,lgPt(Mh,[len[0]*.55,w[0]*.55,0]),lgPt(Mk,[len[1]*.45,w[1]*.5,0]));
   }}
+/* ================= 大型タイヤ（足回りの3つ目） ================= */
+// 履帯・脚と並んで選べる足回り。形は voxel-tools の home_tire.py を手本にした6種類。見た目だけの違いで、性能は履帯と同じ
+// CFG.tires={on,t,P:[{i,j,d,w}]}：真上の図のマス（i,j）に1本ずつ（車軸1本）。d＝直径、w＝幅。車体の下のマスなら下に、外のマスなら横に付く
+const TIRET={
+  mining:{n:'鉱山ダンプ',sm:'深いブロック',rim:'#c89a2a'},
+  military:{n:'軍用装甲車',sm:'細かいブロック',rim:'#5a5c3e'},
+  tractor:{n:'トラクター',sm:'V字の山',rim:'#b8402a'},
+  desert:{n:'砂漠用バルーン',sm:'幅広・丸い肩',rim:'#8a8678'},
+  chain:{n:'チェーン巻き',sm:'横と肩の鎖',rim:'#4a5a6a'},
+  steel:{n:'鉄の車輪',sm:'スポーク・爪',rim:'#5a4e40'},
+};
+const TIRED=[1.0,1.4,1.8,2.4,3.0,3.6,4.5],TIREWD=[0.4,0.6,0.8,1.0,1.3,1.6,2.0];
+let TIRESEL={d:3,w:3},TIRESYM=true;
+function tireIcon(k){const d=TIRET[k],g=k==='steel';return `<svg width="30" height="30" viewBox="0 0 30 30"><circle cx="15" cy="15" r="13" fill="${g?'#5a5248':'#2b2a28'}"/>${g?'':[...Array(12).keys()].map(i=>{const a=i/12*6.283;return `<rect x="14" y="0.5" width="2.4" height="3" fill="#1d1c1b" transform="rotate(${a*57.3} 15 15)"/>`;}).join('')}<circle cx="15" cy="15" r="${g?10:7}" fill="${g?'none':d.rim}" stroke="${g?'#463f36':'#222'}" stroke-width="${g?2:0.8}"/>${g?[...Array(8).keys()].map(i=>`<line x1="15" y1="15" x2="${15+Math.sin(i*0.785)*10}" y2="${15+Math.cos(i*0.785)*10}" stroke="#463f36" stroke-width="1.3"/>`).join(''):''}<circle cx="15" cy="15" r="2.2" fill="#8a8c86"/></svg>`;}
+const tireMode=()=>!legMode()&&!!(CFG.tires&&CFG.tires.on);
+function tireCfg(){const g=CFG.tires||{};return{t:TIRET[g.t]?g.t:'mining',P:Array.isArray(g.P)?g.P.filter(p=>p&&isFinite(p.i)&&isFinite(p.j)).map(p=>({i:p.i|0,j:p.j|0,d:clamp(+p.d||2.4,0.6,5),w:clamp(+p.w||1,0.3,2.4)})).slice(0,24):null};}
+function hullCol(i){const js=[];for(let j=0;j<W;j++)if(hullAt(i,j))js.push(j);return js;}
+// 標準の配置：前と後ろ（長い車体は真ん中も）の左右、車体のすぐ外
+function tireStdCells(){const r=[],n=L>=12?3:2,d=TIRED[TIRESEL.d],w=TIREWD[TIRESEL.w];
+  for(let k=0;k<n;k++){const i=clamp(Math.round(L*(0.15+0.7*k/(n-1))-0.5),0,L-1),js=hullCol(i);if(!js.length)continue;
+    r.push({i,j:js[0]-1,d,w});r.push({i,j:js[js.length-1]+1,d,w});}return r;}
+// 1本ずつの位置：x,zc＝車軸の中心、s＝外向き（+1/-1）、under＝車体の下、edge＝つなぐ車体の横の面
+function tirePts(){const c=tireCfg(),P=c.P||tireStdCells(),out=[];
+  for(const p of P){const x=p.i+0.5-L/2,R=p.d/2,w=p.w;
+    if(hullAt(p.i,p.j)){const zc=p.j+0.5-W/2;out.push({x,zc,s:zc>=0?1:-1,R,w,under:true,p});continue;}
+    const js=hullCol(p.i);if(!js.length)continue;
+    if(p.j<js[0]){const e=js[0]-W/2;out.push({x,zc:p.j===js[0]-1?e-0.25-w/2:Math.min(p.j+0.5-W/2,e-0.25-w/2),s:-1,R,w,under:false,edge:e,p});}
+    else if(p.j>js[js.length-1]){const e=js[js.length-1]+1-W/2;out.push({x,zc:p.j===js[js.length-1]+1?e+0.25+w/2:Math.max(p.j+0.5-W/2,e+0.25+w/2),s:1,R,w,under:false,edge:e,p});}}
+  return out;}
+// 車体の底の高さ：下のタイヤは上を通れるだけ、横のタイヤは車軸より少し上
+function tireClear(){let c=0.5;for(const q of tirePts())c=Math.max(c,q.under?q.R*2+0.2:q.R+0.45);return c;}
+function tireHalf(){let ex=L/2+0.3,ez=W/2+0.2;for(const q of tirePts()){ex=Math.max(ex,Math.abs(q.x)+q.R+0.1);ez=Math.max(ez,Math.abs(q.zc)+q.w/2+0.15);}return[ex,ez];}
+/* ---- 形（車軸が z、中心が原点。外側の面が +z） ---- */
+function tzPrism(prof,z0,z1,col){const f=[],n=prof.length,cx=prof.reduce((s,p)=>s+p[0],0)/n,cy=prof.reduce((s,p)=>s+p[1],0)/n,ref=[cx,cy,(z0+z1)/2];
+  for(let i=0;i<n;i++){const a=prof[i],b=prof[(i+1)%n];f.push(polyFace([[a[0],a[1],z0],[b[0],b[1],z0],[b[0],b[1],z1],[a[0],a[1],z1]],col,ref));}
+  f.push(polyFace(prof.map(p=>[p[0],p[1],z0]),col,ref));f.push(polyFace(prof.map(p=>[p[0],p[1],z1]),col,ref));return partOf(f);}
+const tPol=(t,r)=>[Math.sin(t)*r,Math.cos(t)*r];
+function tLug(P,t,dt,r0,r1,z0,z1,col){P.push(tzPrism([tPol(t-dt/2,r0),tPol(t+dt/2,r0),tPol(t+dt/2,r1),tPol(t-dt/2,r1)],z0,z1,col));}
+function tRing(P,r0,r1,z0,z1,col,n){for(let k=0;k<n;k++){const a=k/n*Math.PI*2,b=(k+1)/n*Math.PI*2+0.003;P.push(tzPrism([tPol(a,r0),tPol(b,r0),tPol(b,r1),tPol(a,r1)],z0,z1,col));}}
+const tCyl=(P,r,z0,z1,col,n)=>P.push(lgCyl('z',0,0,0,r,z0,z1,n||28,col));
+function tBolts(P,z,r,n,s,col,out){for(let k=0;k<n;k++){const t=k/n*Math.PI*2,[x,y]=tPol(t,r);P.push(lgCyl('z',x,y,0,s,z,z+(out||s*1.4),6,col||'#262624'));}}
+const TRUB='#2b2a28',TRUB2='#353330',TRUBD='#1d1c1b';
+// 外側のホイール：皿・ボルト・中心の蓋・軽め穴
+function tHub(P,R,h,rimr,col,nb){tCyl(P,rimr,h-0.06,h+0.02,col,32);tCyl(P,rimr*0.92,h+0.02,h+0.05,shadeHex(col,0.85),32);tCyl(P,rimr*0.48,h+0.05,h+0.1,shadeHex(col,1.08),20);
+  tBolts(P,h+0.1,rimr*0.36,nb,rimr*0.045);tCyl(P,rimr*0.22,h+0.1,h+0.17,shadeHex(col,0.7),14);tCyl(P,rimr*0.12,h+0.17,h+0.2,'#8a8c86',10);
+  for(let k=0;k<6;k++){const [x,y]=tPol((k+0.5)/6*Math.PI*2,rimr*0.7);P.push(lgCyl('z',x,y,0,rimr*0.11,h+0.02,h+0.055,10,shadeHex(col,0.45)));}}
+function tCarcass(P,R,h,steps){for(const [d,k] of steps)tCyl(P,R*k,-h+d,h-d,d>0?TRUB:TRUB2,36);
+  for(const z of[-h-0.012,h-0.006])for(let k=0;k<24;k++){if(k%6===5)continue;const t=k/24*Math.PI*2;tLug(P,t,Math.PI*2/24*0.7,R*0.72,R*0.76,z,z+0.018,TRUB2);}}
+function tireParts(t,R,w){const P=[],h=w/2,T2=Math.PI*2,rim=TIRET[t].rim;
+  if(t==='mining'){tCarcass(P,R*0.93,h,[[0,0.9],[0.05,0.955],[0.11,0.975]]);const n=26,o=T2/n/2;
+    for(let k=0;k<n;k++){const a=k/n*T2;tLug(P,a,T2/n*0.62,R*0.9,R,-h,-h+w*0.47,TRUB);tLug(P,a+o,T2/n*0.62,R*0.9,R,-h+w*0.53,h,TRUB);
+      tLug(P,a,T2/n*0.5,R*0.86,R*0.97,-h-0.03,-h+0.02,TRUB2);tLug(P,a+o,T2/n*0.5,R*0.86,R*0.97,h-0.02,h+0.03,TRUB2);}
+    tCyl(P,R*0.955,-w*0.05,w*0.05,TRUB,36);tHub(P,R,h,R*0.55,rim,12);tCyl(P,R*0.6,h-0.07,h-0.03,shadeHex(rim,0.8),36);tBolts(P,h-0.03,R*0.57,20,R*0.018);}
+  else if(t==='military'){tCarcass(P,R*0.93,h,[[0,0.9],[0.04,0.955],[0.09,0.975]]);const n=30,rows=[[0,0.22],[0.26,0.48],[0.52,0.74],[0.78,1]];
+    for(let k=0;k<n;k++)rows.forEach(([u0,u1],i)=>tLug(P,k/n*T2+(i%2?T2/n/2:0),T2/n*0.55,R*0.92,R,-h+w*u0,-h+w*u1,TRUB));
+    const rr=R*0.58;tHub(P,R,h,rr,rim,8);tCyl(P,rr*1.06,h-0.08,h-0.02,shadeHex(rim,0.75),32);tBolts(P,h-0.02,rr*0.98,16,R*0.02);
+    tCyl(P,rr*0.1,h+0.2,h+0.3,'#8a8c86',10);const [bx,by]=tPol(0.9,rr*0.85);
+    P.push(lgCyl('z',bx,by,0,R*0.04,h+0.06,h+0.14,8,'#b8a040'));const L2=Math.hypot(bx,by),k2=Math.max(1,Math.round(L2/0.05));
+    for(let q=0;q<k2;q++){const u=(q+0.5)/k2;P.push(boxPart(bx*u-R*0.02,by*u-R*0.02,h+0.26-0.14*u-R*0.02,bx*u+R*0.02,by*u+R*0.02,h+0.26-0.14*u+R*0.02,'#1a1a18'));}}
+  else if(t==='tractor'){tCarcass(P,R*0.9,h,[[0,0.9],[0.05,0.955],[0.11,0.975]]);const n=20,sl=8;
+    for(let k=0;k<n;k++)for(const sd of[0,1])for(let s=0;s<sl;s++){const u=s/sl,a0=sd===0?w*0.5*u:w-w*0.5*(u+1/sl),a1=a0+w*0.5/sl+0.004;
+      tLug(P,k/n*T2+(1-u)*0.32+(sd?T2/n/2:0),T2/n*0.3,R*0.88,R,-h+a0,-h+a1,TRUB);}
+    tHub(P,R,h,R*0.6,rim,8);for(let k=0;k<3;k++){const [x,y]=tPol(k/3*T2+0.5,R*0.33);P.push(lgCyl('z',x,y,0,R*0.12,h+0.1,h+0.16,14,shadeHex(rim,0.75)));}}
+  else if(t==='desert'){tCarcass(P,R,h,[[0,0.8],[0.05*w,0.9],[0.12*w,0.955],[0.22*w,0.985],[0.35*w,1]]);const n=40;
+    for(let k=0;k<n;k++){const a=k/n*T2;tLug(P,a,T2/n*0.12,R*0.985,R*1.006,-h+w*0.3,-h+w*0.7,TRUBD);
+      tLug(P,a+T2/n/2,T2/n*0.1,R*0.97,R*0.992,-h+w*0.15,-h+w*0.3,TRUBD);tLug(P,a+T2/n/2,T2/n*0.1,R*0.97,R*0.992,-h+w*0.7,-h+w*0.85,TRUBD);}
+    tCyl(P,R*1.004,-w*0.01,w*0.01,TRUBD,40);tHub(P,R,h,R*0.5,rim,8);}
+  else if(t==='chain'){tCarcass(P,R*0.93,h,[[0,0.9],[0.05,0.955],[0.11,0.975]]);const n=24;
+    for(let k=0;k<n;k++){const a=k/n*T2;tLug(P,a,T2/n*0.5,R*0.93,R*0.985,-h+0.03,-h+w*0.48,TRUB);tLug(P,a+T2/n/2,T2/n*0.5,R*0.93,R*0.985,-h+w*0.52,h-0.03,TRUB);}
+    const CH='#8a8478',CHD='#6a6458',nc=12;
+    for(let k=0;k<nc;k++){const a=k/nc*T2;for(let i=0;i<6;i++){const z0=-h-0.02+(w+0.04)*i/6,z1=z0+(w+0.04)/6*0.95;
+        if(i%2===0)tLug(P,a,0.07,R*0.985,R*1.035,z0,z1,CH);else tLug(P,a,0.024,R*0.98,R*1.04,z0,z1,CHD);}
+      for(const z0 of[-h-0.05,h+0.01])tLug(P,a+T2/nc/2,T2/nc+0.06,R*0.9,R*0.95,z0,z0+0.04,CH);}
+    for(let k=0;k<3;k++){const [x,y]=tPol(k/3*T2+0.3,R*0.92);P.push(lgCyl('z',x,y,0,R*0.05,h+0.04,h+0.1,8,'#d0a02a'));}
+    tHub(P,R,h,R*0.55,rim,10);}
+  else{const IR='#5a5248',IRD='#463f36',RV='#2e2a24';tRing(P,R*0.86,R*0.95,-h,h,IR,36);tRing(P,R*0.8,R*0.87,-h+w*0.1,h-w*0.1,IRD,36);
+    for(const z0 of[-h-0.04,h-0.02])tRing(P,R*0.82,R*0.97,z0,z0+0.06,shadeHex(IR,0.9),36);
+    const n=18,sl=6;for(let k=0;k<n;k++){const a=k/n*T2;for(let s=0;s<sl;s++)tLug(P,a+s*0.03,T2/n*0.16,R*0.94,R*1.03,-h+w*s/sl,-h+w*(s+1)/sl+0.004,shadeHex(IR,1.1));
+      for(const s of[1,sl-2]){const [x,y]=tPol(a+s*0.03,R*0.99),z=-h+w*(s+0.5)/sl;P.push(lgCyl('z',x,y,0,R*0.025,z-0.03,z+0.03,6,RV));}}
+    tBolts(P,h,R*0.91,36,R*0.018,RV);const hr=R*0.22;tCyl(P,hr,-h-0.05,h+0.1,IR,20);tCyl(P,hr*0.7,h+0.1,h+0.2,IRD,16);tBolts(P,h+0.2,hr*0.45,6,R*0.025,RV);
+    const ns=12;for(let k=0;k<ns;k++)for(const [z,o] of[[-h+w*0.22,0],[-h+w*0.78,T2/ns/2]]){const a=k/ns*T2+o,[x0,y0]=tPol(a,hr*0.9),[x1,y1]=tPol(a,R*0.86),q=R*0.03,dx=x1-x0,dy=y1-y0,ln=Math.hypot(dx,dy);
+      P.push(oboxPart(x0,y0,dx/ln,dy/ln,-dy/ln,dx/ln,0,ln,-q,q,z-q,z+q,IRD));}}
+  return P;}
+// 動かない部品（泥よけ）：タイヤと同じ座標
+function tireFenderParts(R,w){const P=[],h=w/2,c=shadeHex('#5e5c42',0.95);
+  for(let k=0;k<10;k++){const a=-0.75+1.35*k/10,b=-0.75+1.35*(k+1)/10+0.004;P.push(tzPrism([tPol(a,R*1.08),tPol(b,R*1.08),tPol(b,R*1.12),tPol(a,R*1.12)],-h-0.12,h+0.1,c));
+    P.push(tzPrism([tPol(a,R*1.08),tPol(b,R*1.08),tPol(b,R*1.17),tPol(a,R*1.17)],h+0.06,h+0.1,shadeHex(c,0.85)));}
+  const [x,y]=tPol(-0.75,R*1.1);P.push(tzPrism([[x-0.02,y],[x+0.02,y],[x+0.02,y-R*0.35],[x-0.02,y-R*0.35]],-h-0.1,h+0.08,TRUBD));return P;}
+let TIREM={};
+function tireMesh(t,R,w){const k=t+':'+R.toFixed(2)+':'+w.toFixed(2);if(TIREM[k])return TIREM[k];
+  const mk=P=>fillMesh(mkMesh(),P,{});const M={wheel:mk(tireParts(t,R,w)),fender:t==='steel'?null:mk(tireFenderParts(R,w))};return TIREM[k]=M;}
+let TIREU=null;
+function tireUnit(){if(TIREU)return TIREU;const mk=P=>fillMesh(mkMesh(),P,{});
+  return TIREU={box:mk([boxPart(0,-0.5,-0.5,1,0.5,0.5,'#2a2c28')]),iron:mk([boxPart(0,-0.5,-0.5,1,0.5,0.5,'#46484a')]),hull:mk([boxPart(0,-0.5,-0.5,1,0.5,0.5,'#4c4a36')]),
+    cyl:mk([lgCyl('x',0,0,0,0.5,0,1,14,'#46484a')]),oil:mk([lgCyl('x',0,0,0,0.5,0,1,10,'#34322c')]),rod:mk([lgCyl('x',0,0,0,0.5,0,1,8,'#cfcbbf')]),
+    spring:mk([...Array(7).keys()].map(k=>lgCyl('x',0,0,0,0.5,k/7+0.02,k/7+0.1,12,'#b8902a')))};}
+// a→b の棒（太さ th、縦の太さ tv）
+function tBeam(VM,m,a,b,th,tv){const d=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],Ln=Math.hypot(...d)||1e-3,x=d.map(v=>v/Ln);
+  let u=Math.abs(x[1])<.9?[0,1,0]:[1,0,0];const z=norm([x[1]*u[2]-x[2]*u[1],x[2]*u[0]-x[0]*u[2],x[0]*u[1]-x[1]*u[0]]);u=[z[1]*x[2]-z[2]*x[1],z[2]*x[0]-z[0]*x[2],z[0]*x[1]-z[1]*x[0]];
+  const tvv=tv==null?th:tv;drawMesh(m,M4.mul(VM,new Float32Array([x[0]*Ln,x[1]*Ln,x[2]*Ln,0,u[0]*tvv,u[1]*tvv,u[2]*tvv,0,z[0]*th,z[1]*th,z[2]*th,0,a[0],a[1],a[2],1])));}
+function drawTires(VM){const c=tireCfg(),U=tireUnit(),cl=effClear(),sp=travel*FRONT;
+  for(const q of tirePts()){const {x,zc,s,R,w}=q,M=tireMesh(c.t,R,w);
+    const base=M4.mul(VM,M4.mul(M4.tr(x,R,zc),s<0?M4.ry(Math.PI):M4.id()));
+    drawMesh(M.wheel,M4.mul(base,M4.rz(-s*sp/R)));
+    const zi=zc-s*w/2,ax=R*0.13+0.05;
+    if(q.under){const zs=[zc-w/2-0.12,zc+w/2+0.12];
+      tBeam(VM,U.cyl,[x,R,zs[0]-0.05],[x,R,zs[1]+0.05],ax*2);
+      for(const z of zs){tBeam(VM,U.box,[x,R-ax,z],[x,cl,z],R*0.35,0.12);tBeam(VM,U.iron,[x,R,z],[x,R,z+(z<zc?-0.08:0.08)],R*0.3);}
+      tBeam(VM,U.iron,[x-R*0.35,cl-0.16,zs[0]-0.1],[x+R*0.35,cl-0.16,zs[0]-0.1],0.32,0.16);
+      tBeam(VM,U.iron,[x-0.2,cl-0.12,zs[0]-0.1],[x-0.2,cl-0.12,zs[1]+0.1],0.24,0.12);
+      for(const z of zs){const a=[x+R*0.55,cl-0.05,z],b=[x+R*0.12,R+R*0.25,z],m=[a[0]+(b[0]-a[0])*0.55,a[1]+(b[1]-a[1])*0.55,z];tBeam(VM,U.oil,a,m,R*0.12+0.04);tBeam(VM,U.rod,m,b,R*0.06+0.02);}}
+    else{const e=q.edge;
+      tBeam(VM,U.cyl,[x,R,e-s*0.05],[x,R,zi],ax*2);tBeam(VM,U.box,[x,R,zi-s*0.12],[x,R,zi+s*0.02],ax*3.2);
+      const py=Math.min(R+R*0.45,cl+0.6),pv=[x-R*0.85*FRONT,py,e+s*0.1];
+      tBeam(VM,U.iron,[pv[0],pv[1],e-s*0.05],[pv[0],pv[1],e+s*0.2],R*0.32+0.1);
+      tBeam(VM,U.box,pv,[x,R,e+s*0.1],R*0.22+0.06,R*0.22+0.06);
+      const a=[x+R*0.5*FRONT,Math.max(cl,py)+0.1,e+s*0.12],b=[x+R*0.12*FRONT,R+R*0.12,e+s*0.12],m=[a[0]+(b[0]-a[0])*0.55,a[1]+(b[1]-a[1])*0.55,a[2]];
+      tBeam(VM,U.iron,[a[0]-0.15,a[1],e-s*0.05],[a[0]+0.15,a[1],e+s*0.25],0.18);
+      tBeam(VM,U.oil,a,m,R*0.12+0.05);tBeam(VM,U.rod,m,b,R*0.06+0.03);tBeam(VM,U.spring,a,m,R*0.22+0.08);
+      if(M.fender){drawMesh(M.fender,base);
+        for(const t of[-0.6,0,0.5]){const fx=x+Math.sin(t)*R*1.1*(s<0?-1:1),fy=R+Math.cos(t)*R*1.1;tBeam(VM,U.iron,[fx,fy,zi-s*0.1],[fx*0.9+x*0.1,Math.min(fy+0.3,Math.max(cl+0.3,fy)),e-s*0.02],R*0.06+0.03);}}}}}
+function tireEdit(kind,i0,i1,j0,j1){if(!tireMode())return false;const c=tireCfg();let P=c.P?c.P.slice():tireStdCells();
+  const inR=(i,j)=>i>=i0&&i<=i1&&j>=j0&&j<=j1,hit=p=>inR(p.i,p.j)||TIRESYM&&inR(p.i,W-1-p.j);
+  const ok=(i,j)=>hullAt(i,j)||(hullCol(i).length>0&&i>=0&&i<L);
+  const save=msg=>{CFG.tires={on:true,t:c.t,P};toast(msg);return true;};
+  if(kind==='tireadd'){let n=0,bad=0,full=false;const has=new Set(P.map(p=>p.i+','+p.j));
+    for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const cs=[[i,j]];if(TIRESYM&&W-1-j!==j)cs.push([i,W-1-j]);
+      for(const [a,b] of cs){if(!ok(a,b)){bad++;continue;}if(has.has(a+','+b))continue;if(P.length>=24){full=true;continue;}P.push({i:a,j:b,d:TIRED[TIRESEL.d],w:TIREWD[TIRESEL.w]});has.add(a+','+b);n++;}}
+    if(!n){toast(full?'タイヤは24本までです':bad?'車体の下か、車体の横（車体がある列）のマスをタップしてください':'そこにはもうタイヤがあります');return false;}
+    return save(`タイヤを${n}本置きました（全部で${P.length}本）`);}
+  if(kind==='tiresize'){let n=0;for(const p of P)if(hit(p)){p.d=TIRED[TIRESEL.d];p.w=TIREWD[TIRESEL.w];n++;}
+    if(!n){toast('囲んだ所（タップした所）にタイヤがありません');return false;}return save(`タイヤ${n}本を直径${TIRED[TIRESEL.d]}m・幅${TIREWD[TIRESEL.w]}mにしました`);}
+  const before=P.length;P=P.filter(p=>!hit(p));
+  if(P.length===before){toast('囲んだ所（タップした所）にタイヤがありません');return false;}
+  return save(P.length?`タイヤを${before-P.length}本外しました（残り${P.length}本）`:'タイヤがすべて無くなりました。「タイヤを置く」で置いてください');}
 // 履帯の列（車体の下に複数、または車体の横に左右1本ずつ）
 const customTracks=()=>CFG.trackCustom===true&&Array.isArray(CFG.tracks);
 const isUnder=()=>customTracks()?TK.anyUnder!==false:CFG.under;
 function computeRows(){const tw=CFG.tw;if(!CFG.under){const zc=W/2+0.32+tw/2;return[{zc:-zc,s:-1,tw},{zc,s:1,tw}];}
   const hw=W/2+0.2,span=2*hw-0.1;const maxN=Math.max(2,Math.floor((span+0.2)/(tw+0.2)));const n=Math.min(clamp(CFG.rows|0,2,8),maxN);
   const rows=[];for(let r=0;r<n;r++){const zc=-span/2+tw/2+r*(span-tw)/(n-1);rows.push({zc,s:zc<0?-1:1,tw});}return rows;}
-const effClear=()=>legMode()?legClear():isUnder()?Math.max(CFG.clear,TK.top+0.1):CFG.clear;
+const effClear=()=>legMode()?legClear():tireMode()?tireClear():isUnder()?Math.max(CFG.clear,TK.top+0.1):CFG.clear;
 function buildUnit(xR,xF,Rw0){
   const T=trk(),th=TK.th,gh=TK.gh,p0=TK.p,yIn=gh+th,Rw=Rw0||CFG.wr;
   const nt=Math.max(T.nt||9,Math.round(2*Math.PI*Rw*1.09/p0)),rp=nt*p0/(2*Math.PI);
@@ -5046,6 +5181,7 @@ function trackSegs(T,gap){const xR=Math.min(T.x0,T.x1),xF=Math.max(T.x0,T.x1);
   let n=clamp(T.u|0||1,1,4);while(n>1&&(xF-xR-gap*(n-1))/n<TRK_MIN)n--;const span=(xF-xR-gap*(n-1))/n;const out=[];for(let u=0;u<n;u++){const a=xR+u*(span+gap);out.push([a,a+span]);}return out;}
 function buildTrack(){
   if(legMode()){TK.rows=[];TK.units=[];TK.top=0.3;TK.anyUnder=true;TK.key='LEG|'+JSON.stringify(legCfg());return;}
+  if(tireMode()){TK.rows=[];TK.units=[];TK.top=0.3;TK.anyUnder=true;TK.key='TIRE|'+JSON.stringify(tireCfg())+L+'x'+W;return;}
   const n0=clamp(CFG.units|0,1,4);TK.p=trk().p;
   // 前のユニットの起動輪と後ろのユニットの誘導輪が触れないだけの間隔
   const Rw=CFG.wr,nt=Math.max(trk().nt||9,Math.round(2*Math.PI*Rw*1.09/TK.p)),rp=nt*TK.p/(2*Math.PI);
@@ -5550,6 +5686,7 @@ function glFrame(sky){
   if(DRIVE.on){VT.rx=STATS.roll+VEH.roll;VT.rz=STATS.pitch+VEH.pitch;}else if(mode==='out'&&editMode==='view'){VT.rx=STATS.roll;VT.rz=STATS.pitch;}else{VT.rx=0;VT.rz=0;}
   const VM=vehMatrix();
   if(legMode())drawLegs(VM);
+  if(tireMode())drawTires(VM);
   drawMesh(GM.base,VM);
   const dyn=[];
   // 昇降機のかご
@@ -5616,12 +5753,12 @@ function drawFloorEdit(VM){
     gl.depthMask(false);
     if(editMode==='ext'&&planView&&isTrackTab(palTab.ext))drawPlaceGrid(VM);
     const marks=floorMarkParts();if(marks.length)drawMesh(dynMesh('marks',marks),VM,{alpha:0.35});
-    if(PAINT[tool]&&PAINT[tool].track){const ps=[];TK.rows.forEach((R,n)=>{const us=R.units;const x0=Math.min(...us.map(u=>u.idl.x-u.idl.r)),x1=Math.max(...us.map(u=>u.spr.x+u.spr.rp));
+    if(PAINT[tool]&&PAINT[tool].track||gearView()&&!legMode()&&!tireMode()){const ps=[];TK.rows.forEach((R,n)=>{const us=R.units;const x0=Math.min(...us.map(u=>u.idl.x-u.idl.r)),x1=Math.max(...us.map(u=>u.spr.x+u.spr.rp));
         ps.push(boxPart(x0,FY+0.1,R.zc-R.tw/2,x1,FY+0.14,R.zc+R.tw/2,'#ffc040',{em:1}));for(let u=1;u<us.length;u++){const x=(us[u-1].spr.x+us[u].idl.x)/2;ps.push(boxPart(x-0.04,FY+0.12,R.zc-R.tw/2,x+0.04,FY+0.18,R.zc+R.tw/2,'#202020',{em:1}));}});
       if(ps.length){gl.disable(gl.DEPTH_TEST);drawMesh(dynMesh('trk',ps),VM,{alpha:0.45});gl.enable(gl.DEPTH_TEST);}}
     if(PAINT[tool]&&PAINT[tool].track||palTab.ext==='エンジン'&&editMode==='ext'){const ps=engineOverlay();if(ps.length){gl.disable(gl.DEPTH_TEST);drawMesh(dynMesh('engov',ps),VM,{alpha:0.85});gl.enable(gl.DEPTH_TEST);}}
     if(paint&&PAINT[paint.tool]&&PAINT[paint.tool].track&&!(PAINT[paint.tool].eng&&PAINT[paint.tool].eng!=='del')){const r=paint,i0=Math.min(r.a[0],r.b[0]),i1=Math.max(r.a[0],r.b[0])+1,j0=Math.min(r.a[1],r.b[1]),j1=Math.max(r.a[1],r.b[1])+1;
-      const col=paint.tool==='trackDel'||paint.tool==='legDel'?'#ff4a30':paint.tool==='trackAdd'||paint.tool==='legAdd'?'#5aff6a':'#60d8ff';gl.disable(gl.DEPTH_TEST);drawMesh(dynMesh('trkpv',[boxPart(i0-L/2,FY+0.15,j0-W/2,i1-L/2,FY+0.2,j1-W/2,col,{em:1})]),VM,{alpha:0.45});gl.enable(gl.DEPTH_TEST);}
+      const col=paint.tool==='trackDel'||paint.tool==='legDel'||paint.tool==='tireDel'?'#ff4a30':paint.tool==='trackAdd'||paint.tool==='legAdd'||paint.tool==='tireAdd'?'#5aff6a':'#60d8ff';gl.disable(gl.DEPTH_TEST);drawMesh(dynMesh('trkpv',[boxPart(i0-L/2,FY+0.15,j0-W/2,i1-L/2,FY+0.2,j1-W/2,col,{em:1})]),VM,{alpha:0.45});gl.enable(gl.DEPTH_TEST);}
     if(paint&&PAINT[paint.tool]&&PAINT[paint.tool].hull){const r=paint,i0=Math.min(r.a[0],r.b[0]),i1=Math.max(r.a[0],r.b[0])+1,j0=Math.min(r.a[1],r.b[1]),j1=Math.max(r.a[1],r.b[1])+1;
       const col=paint.tool==='hullCut'?'#ff4a30':'#5aff6a';const p=boxPart(i0-L/2,effClear(),j0-W/2,i1-L/2,FY+0.06,j1-W/2,col,{em:1});drawMesh(dynMesh('hullpv',[p]),VM,{alpha:0.5});}
     {const pv=previewItem();const gp=[];
@@ -5639,6 +5776,10 @@ function drawPlaceGrid(VM){const y=FY+0.09,t=0.022,g=[],o=[],m=[],X=i=>i-L/2,Z=j
   const e=0.06;for(let j=0;j<W;j++)for(let i=0;i<L;i++){if(!hullAt(i,j))continue;
     if(!hullAt(i+1,j))o.push(boxPart(X(i+1)-e,y+0.01,Z(j)-e,X(i+1)+e,y+0.04,Z(j+1)+e,'#ffd040',{em:1}));if(!hullAt(i-1,j))o.push(boxPart(X(i)-e,y+0.01,Z(j)-e,X(i)+e,y+0.04,Z(j+1)+e,'#ffd040',{em:1}));
     if(!hullAt(i,j+1))o.push(boxPart(X(i)-e,y+0.01,Z(j+1)-e,X(i+1)+e,y+0.04,Z(j+1)+e,'#ffd040',{em:1}));if(!hullAt(i,j-1))o.push(boxPart(X(i)-e,y+0.01,Z(j)-e,X(i+1)+e,y+0.04,Z(j)+e,'#ffd040',{em:1}));}
+  if(tireMode()&&isTrackTab(palTab.ext)&&palTab.ext!=='エンジン'){
+    if(tool==='tireAdd')for(let j=j0;j<j1;j++)for(let i=i0;i<i1;i++)if(hullAt(i,j)||i>=0&&i<L&&hullCol(i).length)m.push(boxPart(X(i)+0.08,y,Z(j)+0.08,X(i+1)-0.08,y+0.01,Z(j+1)-0.08,'#5aff6a',{em:1}));
+    for(const q of tirePts()){o.push(boxPart(q.x-q.R,y+0.03,q.zc-q.w/2,q.x+q.R,y+0.06,q.zc+q.w/2,'#ff7a20',{em:1}));o.push(boxPart(q.x-q.R*0.5,y+0.06,q.zc-q.w/2+0.06,q.x+q.R*0.5,y+0.08,q.zc+q.w/2-0.06,'#2a2c28',{em:1}));
+      o.push(boxPart(X(q.p.i)+0.36,y+0.08,Z(q.p.j)+0.36,X(q.p.i+1)-0.36,y+0.1,Z(q.p.j+1)-0.36,'#ffffff',{em:1}));}}
   if(legMode()&&isTrackTab(palTab.ext)&&palTab.ext!=='エンジン'){const c=legCfg(),under=c.at==='under';
     if(tool==='legAdd')for(let j=j0;j<j1;j++)for(let i=i0;i<i1;i++)if(under?hullAt(i,j):legSideCell(i,j))m.push(boxPart(X(i)+0.08,y,Z(j)+0.08,X(i+1)-0.08,y+0.01,Z(j+1)-0.08,'#5aff6a',{em:1}));
     const P=c.P||legStdCells();for(const p of P){const s=under?(p.j+0.5-W/2>=0?1:-1):legSideCell(p.i,p.j)||1,an=(p.a||0)*Math.PI/180,cx=X(p.i)+0.5,cz=Z(p.j)+0.5;
@@ -5762,7 +5903,7 @@ function renderSide(){
   if(s.dem>s.sup)warns.push('電力が足りません。発電機を増やしましょう');
   if(!s.has.kitchen)warns.push('キッチンがありません');
   if(bal>=0.28)warns.push('重心が偏り、車体が傾いています');
-  if(!TK.rows.length&&!legMode())warns.push('履帯がありません（外観の「履帯」タブで置けます）');
+  if(tireMode()&&!tirePts().length)warns.push('タイヤがありません（外観の「足回り」で置けます）');if(!TK.rows.length&&!legMode()&&!tireMode())warns.push('履帯がありません（外観の「履帯」タブで置けます）');
   if(s.cargo.big&&!s.cargo.cranes)warns.push('大型コンテナを積み下ろしするクレーンがありません（大型の荷は積めません）');
   if((s.cargo.drills||s.cargo.arms)&&!s.cargo.bulk)warns.push('掘った鉱石をためる場所がありません（「採掘」の鉱石ホッパーか、「積荷」の鉱石箱を置きましょう）');
   if(s.cargo.drills&&s.cargo.outr<2*s.cargo.drills)warns.push(`アウトリガーが足りず、掘る速さが落ちています（ドリル1基に2基が目安。いま${s.cargo.outr}基）`);
@@ -5825,6 +5966,7 @@ FLOORS.forEach((f,k)=>{PAINT['floor'+k]={name:f.name,col:f.col,v:k,floor:1};});
 PAINT.hullAdd={name:'車台を足す',col:'#8a8a70',v:1,hull:1,floor:1};PAINT.hullCut={name:'車台を削る',col:'#c44',v:0,hull:1,floor:1};
 PAINT.afPaint={name:'装甲床を塗る',col:'#8a8a70',v:1,floor:1,paintAF:1};
 PAINT.trackAdd={name:'履帯を置く',col:'#4a4640',v:1,floor:1,track:'add'};PAINT.trackDel={name:'履帯を消す',col:'#c44',v:0,floor:1,track:'del'};PAINT.trackUnits={name:'等分にする',col:'#6a6050',v:1,floor:1,track:'units'};PAINT.trackSize={name:'大きさを変える',col:'#6a6050',v:1,floor:1,track:'size'};PAINT.trackCut={name:'分割する',col:'#6a6050',v:1,floor:1,track:'cut'};PAINT.trackWidth={name:'幅を変える',col:'#6a6050',v:1,floor:1,track:'width'};
+PAINT.tireAdd={name:'タイヤを置く',col:'#2b2a28',v:1,floor:1,track:'tireadd'};PAINT.tireDel={name:'タイヤを外す',col:'#c44',v:0,floor:1,track:'tiredel'};PAINT.tireSize={name:'大きさを合わせる',col:'#60d8ff',v:1,floor:1,track:'tiresize'};
 PAINT.legAdd={name:'脚を置く',col:'#c2541e',v:1,floor:1,track:'legadd'};PAINT.legDel={name:'脚を消す',col:'#c44',v:0,floor:1,track:'legdel'};PAINT.legAng={name:'脚の向き',col:'#60d8ff',v:1,floor:1,track:'legang'};PAINT.legTilt={name:'付け根の傾き',col:'#60d8ff',v:1,floor:1,track:'legtilt'};
 PAINT.cargoFill={name:'積荷',col:'#c8433a',v:1,floor:1,cargo:1};
 AFKEYS.forEach((st,n)=>{PAINT['afloor_'+st]={name:AFSTYLES[st],col:'#5a5a4c',v:n+1,afloor:1,floor:1};});PAINT.afloorErase={name:'装甲床の撤去',col:'#c44',v:0,afloor:1,floor:1};PAINT.afShape={name:'置き換え',col:'#8a8a70',v:-1,afloor:1,floor:1,shape:1};
@@ -5941,7 +6083,7 @@ function autoDoors(k){
 /* ---- パレット ---- */
 const NOSEIC={slope:'◣',wedge:'◀',upright:'▐',plow:'⊂',bull:'◖',ship:'◁',twin:'⋘',step:'▙'},REARIC={grille:'▦',slope:'◢',flat:'▌',deck:'┳'};Object.assign(NOSEIC,NOSEICX);Object.assign(REARIC,REARICX);
 const ACCS=[['lights','前照灯'],['grille','後部グリル'],['ant','後ろの柱'],['boxes','泥よけの荷物'],['pipes','側面の配管'],['marker','マーカー灯'],['glacis','前面の傾斜装甲']];
-const ERASERS=['paintErase','afloorErase','wHatchErase','eErase','eWinErase','aErase','wShapeErase','wArmErase','wPartErase','wLiftErase','wRackErase','wAccErase','dhErase','trackDel','legDel','engDel','tAttErase'];
+const ERASERS=['paintErase','afloorErase','wHatchErase','eErase','eWinErase','aErase','wShapeErase','wArmErase','wPartErase','wLiftErase','wRackErase','wAccErase','dhErase','trackDel','legDel','tireDel','engDel','tAttErase'];
 const TABS={ext:['形','前後','履帯','ハッチ','小物','部屋','装甲','後付け','装甲床','窓','塗装','外壁','壁の形','壁の装甲','壁のパーツ','壁のハッチ','昇降部','ケースの棚','付属品','外壁の見本','柵','積荷','クレーン','採掘','武装','装備','支え','型'],int:['最近','床材','装甲床','構造','壁・扉','操縦室','施設','持ち場','寝室','台所・食事','水まわり','居間・仕事','設備','内装','照明','壁掛け','型']};
 // 大分類→小分類
 const PGROUPS={ext:[['🚚 車体',['形','前後','履帯','ハッチ','部屋','支え']],['🛡 装甲・外装',['壁の形','壁の装甲','壁のパーツ','壁のハッチ','昇降部','ケースの棚','付属品','外壁の見本','装甲','後付け','装甲床','窓','外壁','柵','小物','塗装']],['📦 積荷・作業',['積荷','クレーン','採掘']],['🔫 武装',['武装','装備']],['⭐ 型',['型']]],
@@ -5987,7 +6129,14 @@ function buildPalette(){
   {const e=document.getElementById('bTrackAuto');if(e)e.onclick=()=>{if(!customTracks()){toast('いまは標準の配置です');return;}pushHist();CFG.tracks=[];CFG.trackCustom=false;changed(true);buildPalette();toast('履帯を標準の配置に戻しました（「⚙車体」の設定に従います）');};}
   pal.querySelectorAll('[data-cksz]').forEach(b=>b.onclick=()=>{CKSZ=+b.dataset.cksz;buildPalette();});
   {const setLeg=(fn,msg)=>{pushHist();const g=legCfg();CFG.legs=Object.assign({on:legMode()},g);fn(CFG.legs);changed(true);buildPalette();if(msg)toast(msg);};
-    pal.querySelectorAll('[data-legon]').forEach(b=>b.onclick=()=>{const on=b.dataset.legon==='1';if(on===legMode())return;setLeg(g=>g.on=on,on?'足回りを脚にしました。走ると脚で歩きます（見た目だけの違いで、性能は履帯と同じです）':'足回りを履帯に戻しました');});
+    pal.querySelectorAll('[data-gear]').forEach(b=>b.onclick=()=>{const gr=b.dataset.gear,cur=legMode()?'leg':tireMode()?'tire':'track';if(gr===cur)return;
+      setLeg(g=>{g.on=gr==='leg';CFG.tires=Object.assign({},tireCfg(),{on:gr==='tire'});},gr==='leg'?'足回りを脚にしました。走ると脚で歩きます（見た目だけの違いで、性能は履帯と同じです）':gr==='tire'?'足回りを大型タイヤにしました。「タイヤを置く」で1本ずつ置けます（見た目だけの違いで、性能は履帯と同じです）':'足回りを履帯に戻しました');});
+    const setTire=(fn,msg)=>{pushHist();CFG.tires=Object.assign({on:true},tireCfg());fn(CFG.tires);changed(true);buildPalette();if(msg)toast(msg);};
+    pal.querySelectorAll('[data-tiret]').forEach(b=>b.onclick=()=>setTire(g=>g.t=b.dataset.tiret,`タイヤを「${TIRET[b.dataset.tiret].n}」にしました`));
+    pal.querySelectorAll('[data-tired]').forEach(b=>b.onclick=()=>{TIRESEL.d=+b.dataset.tired;buildPalette();toast(`直径${TIRED[TIRESEL.d]}m：これから置くタイヤと「大きさを合わせる」に使います`);});
+    pal.querySelectorAll('[data-tirew]').forEach(b=>b.onclick=()=>{TIRESEL.w=+b.dataset.tirew;buildPalette();toast(`幅${TIREWD[TIRESEL.w]}m：これから置くタイヤと「大きさを合わせる」に使います`);});
+    pal.querySelectorAll('[data-tiresym]').forEach(b=>b.onclick=()=>{TIRESYM=b.dataset.tiresym==='1';buildPalette();toast(TIRESYM?'タイヤを左右対称に置き・外しします':'タイヤを1本ずつ置き・外しします');});
+    pal.querySelectorAll('[data-tirestd]').forEach(b=>b.onclick=()=>setTire(g=>g.P=null,'タイヤを標準の配置に戻しました'));
     pal.querySelectorAll('[data-legt]').forEach(b=>b.onclick=()=>setLeg(g=>g.t=b.dataset.legt,`脚の形を「${LEGT[b.dataset.legt].n}」にしました`));
     pal.querySelectorAll('[data-legsz]').forEach(b=>b.onclick=()=>setLeg(g=>g.sz=+b.dataset.legsz,`脚の大きさを ${+b.dataset.legsz+1} にしました`));
     pal.querySelectorAll('[data-legangv]').forEach(b=>b.onclick=()=>{LEGANG=+b.dataset.legangv;if(tool!=='legAng')pickTool('legAng');buildPalette();toast(`付け根をタップすると、向きを「${legAngName(LEGANG)}」にします`);});
@@ -6154,7 +6303,14 @@ const EXTTABS={
     h+=SEP('後部の形')+Object.entries(REARS).map(([k,n])=>`<button class="it" data-rear="${k}"${(CFG.rear||'grille')===k?' style="outline:2px solid var(--ac)"':''}><div style="font-size:15px;line-height:18px;margin-bottom:2px">${REARIC[k]}</div>${n}</button>`).join('');
     return h;},
   '履帯':()=>{const ic=(t,n,sm,svg)=>`<button class="it" data-tool="${t}">${svg}${n}<small>${sm}</small></button>`;
-    const gsel=SEP('足回り')+`<button class="it${legMode()?'':' on'}" data-legon="0"><div style="font-size:15px;line-height:18px;margin-bottom:2px">⛓</div>履帯<small>キャタピラ</small></button><button class="it${legMode()?' on':''}" data-legon="1"><div style="font-size:15px;line-height:18px;margin-bottom:2px">🦀</div>脚<small>多脚戦車</small></button>`;
+    const gsel=SEP('足回り')+`<button class="it${legMode()||tireMode()?'':' on'}" data-gear="track"><div style="font-size:15px;line-height:18px;margin-bottom:2px">⛓</div>履帯<small>キャタピラ</small></button><button class="it${legMode()?' on':''}" data-gear="leg"><div style="font-size:15px;line-height:18px;margin-bottom:2px">🦀</div>脚<small>多脚戦車</small></button><button class="it${tireMode()?' on':''}" data-gear="tire"><div style="font-size:15px;line-height:18px;margin-bottom:2px">⚙</div>大型タイヤ<small>1本ずつ置く</small></button>`;
+    if(tireMode()){const c=tireCfg(),B=(a,v,on,n,sm)=>`<button class="it${on?' on':''}" data-${a}="${v}">${n}${sm?`<small>${sm}</small>`:''}</button>`;
+      let h=gsel+SEP('タイヤの種類')+Object.entries(TIRET).map(([k,d])=>`<button class="it${c.t===k?' on':''}" data-tiret="${k}">${tireIcon(k)}${d.n}<small>${d.sm}</small></button>`).join('');
+      h+=SEP('タイヤの置き場所')+`<div style="padding:4px 8px;font-size:12px;line-height:1.5;min-width:92px">${c.P?'<b style="color:var(--ac)">自由配置</b>':'標準の配置'}<br>タイヤ ${tirePts().length}本</div>`
+        +'<button class="it" data-tool="tireAdd"><div style="font-size:15px;line-height:18px;margin-bottom:2px">＋</div>タイヤを置く<small>マスをタップ</small></button><button class="it" data-tool="tireDel"><div style="font-size:15px;line-height:18px;margin-bottom:2px">✕</div>タイヤを外す<small>タップ・囲む</small></button><button class="it" data-tool="tireSize"><div style="font-size:15px;line-height:18px;margin-bottom:2px">⇔</div>大きさを合わせる<small>タップで選んだ大きさに</small></button>'
+        +B('tiresym',TIRESYM?0:1,TIRESYM,'左右対称',TIRESYM?'オン':'オフ')+(c.P?B('tirestd',1,false,'標準に戻す','前後の左右に'):'');
+      h+=SEP('直径')+TIRED.map((v,k)=>B('tired',k,TIRESEL.d===k,v+'m')).join('')+SEP('幅')+TIREWD.map((v,k)=>B('tirew',k,TIRESEL.w===k,v+'m')).join('');
+      return h+'<div style="padding:4px 10px;color:var(--dim);font-size:11.5px;max-width:260px">履帯の代わりに大型タイヤで走ります。「タイヤを置く」で真上の図のマスをタップすると、車軸1本ずつ好きな所に置けます（車体の下のマスなら下に、車体の外のマスなら横に付きます）。直径と幅を選んでから置くか、「大きさを合わせる」で置いたタイヤをタップします。車高はタイヤに合わせて自動で決まります。見た目だけの違いで、性能は履帯と同じです</div>';}
     if(legMode()){const g=legCfg(),B=(a,v,on,n,sm)=>`<button class="it${on?' on':''}" data-${a}="${v}">${n}${sm?`<small>${sm}</small>`:''}</button>`;
       let h=gsel+SEP('脚の形')+Object.entries(LEGT).map(([k,d])=>B('legt',k,g.t===k,d.n,d.sm)).join('');
       h+=SEP('大きさ')+LEGSZ.map((v,k)=>B('legsz',k,g.sz===k,String(k+1),['小','','中','','特大','巨大','超巨大'][k])).join('');
@@ -6197,6 +6353,7 @@ function pickTool(k){tool=k;selSet.clear();selRect=null;pending=null;showSel();u
   if(editMode==='ext'&&EDGET[k]&&EDGET[k].ext){const E=EDGET[k];if(E.retune){toast('付けてある装甲をなぞる（囲む）と、種類はそのままで、いま選んでいる高さ・厚さ・傾斜の角度・窓に置き換えます');return;}toast(E.layer==='att'?(E.recolor?'灯りの付いた辺をタップ（なぞる）すると、いま選んでいる色に変わります':E.st?'外壁・装甲・甲板の縁・車台の側面をタップすると付きます。傾いた装甲には面に沿って付き、灯りは水平を向きます':'外す辺をタップします（その辺の上・中・下の全部を外します）'):E.layer==='arm'?'車体の外壁や甲板の縁をタップすると装甲が付きます。なぞると続けて付き、角は自動でつながります':E.layer==='skin'?(E.paint?`外壁や車台の側面をなぞると「${PATTERNS[paintPat]}」で塗ります`:E.reset?'なぞった面を車体の標準の塗装に戻します':`なぞった外壁を「${E.name}」にします`):E.layer==='rail'?'甲板やバルコニーの縁をなぞると、その場所の柵が変わります':'外壁をタップすると窓を置けます');return;}
   if(editMode==='int'&&mode!=='in')setMode('in');
   if(PAINT[k]&&PAINT[k].eng){enterTrackView();toast(PAINT[k].eng==='move'?'エンジンの上から引っ張ると動かせます。タップすると向きが変わります':PAINT[k].eng==='del'?'エンジンをタップするか囲むと外します':'車台の下（履帯の間）をタップすると置きます。エンジンの上をタップすると載せ替えます');buildPalette();}
+  else if(PAINT[k]&&/^tire/.test(PAINT[k].track||'')){enterTrackView();toast(PAINT[k].track==='tireadd'?'車体の下か、車体の横のマスをタップすると、選んだ大きさのタイヤを置きます'+(TIRESYM?'（左右対称に2本ずつ）':''):PAINT[k].track==='tiredel'?'タイヤをタップするか囲むと外します':'タイヤをタップすると、選んだ直径と幅に合わせます');}
   else if(PAINT[k]&&/^leg/.test(PAINT[k].track||'')){enterTrackView();toast(PAINT[k].track==='legadd'?(legCfg().at==='under'?'黄色い線の内側（車体の下）のマスをタップすると、そこに脚の付け根を置きます':'黄色い線のすぐ外側（車体の横）のマスをタップすると、そこに脚の付け根を置きます')+(LEGSYM?'。左右対称に2本ずつ置きます':''):PAINT[k].track==='legtilt'?`脚の付け根（オレンジの印）をタップするか囲むと、付け根の傾きを「${legTiltName(LEGTILT)}」にします`+(LEGSYM?'（左右対称）':''):PAINT[k].track==='legang'?`脚の付け根（オレンジの印）をタップするか囲むと、向きを「${legAngName(LEGANG)}」にします`+(LEGSYM?'（左右対称）':''):'脚の付け根（オレンジの印）をタップするか囲むと消します');}
   else if(PAINT[k]&&PAINT[k].track){enterTrackView();toast(PAINT[k].track==='add'?'地面をドラッグして囲むと、そこに履帯を置きます（前後2マス以上）':PAINT[k].track==='del'?'履帯をタップするか囲むと消します':PAINT[k].track==='units'?'履帯をタップすると、1〜4等分に切り替わります':PAINT[k].track==='size'?'履帯をタップすると、その履帯だけ転輪の大きさ（高さ）が変わります':PAINT[k].track==='cut'?'履帯の分けたい所をタップすると、そこで前後に分かれます。分かれ目をもう一度タップするとつながります':'履帯をタップすると、幅が変わります');}
   else if(PAINT[k]&&PAINT[k].paintAF)toast('装甲床をドラッグして囲むと、いま選んでいる3色と模様で塗ります（塊ごと）');
@@ -6315,10 +6472,16 @@ function setMode(m){mode=m;const b=document.getElementById('bView');b.textConten
   cam.dist=m==='in'?L*1.35+3:L*1.7+8;cam.pitch=m==='in'?0.82:0.42;cam.tx=0;cam.tz=0;cam.ty=m==='in'?lvY(curLv):FY+LH;showSel();hoverTile=null;renderLvBar();renderViewBar();}
 function setLv(k){curLv=k;selSet.clear();selRect=null;pending=null;showSel();if(palTab[editMode]==='塗装'||palTab[editMode]==='模様')setTimeout(buildPalette,0);if(mode!=='in'&&editMode!=='ext')setMode('in');cam.ty=lvY(curLv);calcStats();renderSide();renderLvBar();
   if(k===MAXLV&&PAINT[tool]&&!PAINT[tool].floor&&tool!=='paintErase')toast('屋上には部屋を作れません。4Fまでの階を選んでください');}
+// 車体基礎：1Fの下。足回り（履帯・脚・タイヤ・エンジン）を真上の図で編集する
+const baseOn=()=>{try{return editMode==='ext'&&isTrackTab(palTab.ext);}catch(e){return false;}};
+function openBase(){if(editMode!=='ext')setEditMode('ext');if(editMode!=='ext')return;if(!isTrackTab(palTab.ext))switchTab('置き場所');enterTrackView();renderLvBar();
+  toast('車体基礎：足回りを真上から編集します。「見る」で置いた履帯・脚・タイヤをつかんでドラッグすると動かせます');}
 function renderLvBar(){const el=document.getElementById('lvbar');let h='<div class="gl">階</div>';
   for(let k=NLV-1;k>=0;k--){let n=0;for(let x=0;x<L*W;x++)if(LV[k][x])n++;const used=n>0||items.some(o=>o.lv===k);
-    h+=`<button data-lv="${k}" class="${k===curLv&&(mode==='in'||editMode==='ext')?'on':''}" style="opacity:${used||k===0?1:0.6}">${LVNAME(k)}</button>`;}
-  el.innerHTML=h;el.querySelectorAll('[data-lv]').forEach(b=>b.onclick=()=>setLv(+b.dataset.lv));
+    h+=`<button data-lv="${k}" class="${k===curLv&&(mode==='in'||editMode==='ext')&&!baseOn()?'on':''}" style="opacity:${used||k===0?1:0.6}">${LVNAME(k)}</button>`;}
+  h+=`<button data-base="1" class="${baseOn()?'on':''}" style="font-size:11px;line-height:1.15;padding-top:3px;padding-bottom:3px">車体<br>基礎</button>`;
+  el.innerHTML=h;el.querySelectorAll('[data-lv]').forEach(b=>b.onclick=()=>{if(baseOn())switchTab('形');setLv(+b.dataset.lv);});
+  el.querySelectorAll('[data-base]').forEach(b=>b.onclick=openBase);
   placeViewBar();}
 function setView(v){curView=v;planView=v==='plan';
   if(v==='under'){setMode('out');curView='under';cam.tx=FRONT*(L/2-1.9);cam.ty=0.7;cam.tz=W/2+0.7;cam.dist=6.2;cam.pitch=0.14;cam.yaw=0.28;document.getElementById('side').classList.add('hide');if(!driving)toast('「▶走行」を押すと、履帯と転輪が動きます');renderViewBar();return;}
@@ -6586,9 +6749,9 @@ function sepSplit(h){const ps=h.split(SEPHEAD),out=[['',ps[0]]];for(let q=1;q<ps
 const sepPick=(h,labels,pre)=>sepSplit(h).filter(([n],q)=>q===0?pre:labels.includes(n)).map(x=>x[1]).join('');
 {const OLD=EXTTABS['履帯'],OLDFB=EXTTABS['前後'],OLDSZ=EXTTABS['形'];
   // 足回り：履帯か脚かと、その種類（脚なら形と大きさ）
-  EXTTABS['履帯']=()=>legMode()?sepPick(OLD(),['足回り','脚の形','大きさ']):sepPick(OLD(),['足回り','種類']);
+  EXTTABS['履帯']=()=>tireMode()?sepPick(OLD(),['足回り','タイヤの種類']):legMode()?sepPick(OLD(),['足回り','脚の形','大きさ']):sepPick(OLD(),['足回り','種類']);
   EXTTABS['脚の数・長さ']=()=>legMode()?sepPick(OLD(),['本数','付け根','太もも','すね','足先']):'';
-  EXTTABS['置き場所']=()=>{const h=OLD();if(legMode())return sepPick(h,['置き場所','脚の向き','付け根の傾き（上下）']);
+  EXTTABS['置き場所']=()=>{const h=OLD();if(tireMode())return sepPick(h,['タイヤの置き場所','直径','幅']);if(legMode())return sepPick(h,['置き場所','脚の向き','付け根の傾き（上下）']);
     const ss=sepSplit(h),f=ss.find(x=>x[0]==='足回り');const st=f?f[1].slice(f[1].lastIndexOf('<div style="padding:4px 8px')):'';return st+sepPick(h,['配置']);};
   EXTTABS['正面操縦席']=()=>sepPick(OLDFB(),['正面操縦席（操縦室ごと）']);
   EXTTABS['バンパー']=()=>sepPick(OLDFB(),['バンパー（車台の正面）']);
@@ -6607,6 +6770,7 @@ PGROUPS.ext=[['🧱 車台',['形','部屋','支え']],['⛓ 足回り',['履帯
   ['📦 積荷・作業',['積荷','クレーン','採掘']],['🔫 武装',['武装','装備']],['⭐ 型',['型']]];
 const TABL={'簡単な形':'簡単なバンパー','後付け':'後付けの灯り','後付けの装置':'後付けの装置','模様':'模様・塗る','塗装':'色・配色','形':'大きさ・形','履帯':'履帯・脚','置き場所':'置き場所・向き','ハッチ':'降車ハッチ','外壁':'外壁の材質','装甲':'装甲板','壁のパーツ':'パーツ','壁のハッチ':'ハッチ','小物':'車体の小物'};
 const tabShown=n=>n!=='脚の数・長さ'||legMode();
+{const _st=switchTab;switchTab=function(n){_st(n);renderLvBar();};}
 // 古いセーブや前の画面の小分類の名前を、新しい名前に直す
 {const MOVED={'前後':'バンパー'};for(const m of['ext','int'])if(MOVED[palTab[m]])palTab[m]=MOVED[palTab[m]];}
 // 部品の絵（ゲームの部品そのものを描く）
@@ -6633,7 +6797,7 @@ function endsThumb(gk,st){const key='ends_'+gk+st;if(THUMB[key])return THUMB[key
 function palPost(){const pal=document.getElementById('pal'),its=document.getElementById('items'),op=document.getElementById('opts'),hb=document.getElementById('palHelp');if(!its||!op)return;
   // 切り替えのボタンは、上の細い帯へ
   its.querySelectorAll(':scope>button.it[id]').forEach(b=>{if(/^(hz|bPaint|bGarage2)/.test(b.id))return;op.appendChild(b);});
-  its.querySelectorAll(':scope>button[data-legsym],:scope>button[data-legstd]').forEach(b=>op.appendChild(b));
+  its.querySelectorAll(':scope>button[data-legsym],:scope>button[data-legstd],:scope>button[data-tiresym],:scope>button[data-tirestd]').forEach(b=>op.appendChild(b));
   // 説明の文は「？ 使い方」で開く
   const hs=[...its.querySelectorAll(':scope>div')].filter(d=>/max-width/.test(d.getAttribute('style')||'')&&/var\(--dim\)/.test(d.getAttribute('style')||''));
   const txt=hs.map(d=>d.innerHTML).join('<br>');hs.forEach(d=>d.remove());
@@ -6788,6 +6952,29 @@ function edgeApply(e){if(!e||!epaint)return;const key=e.i+','+e.j+','+e.d;const 
 function tapDoor(x,y){const e=pickEdge(x,y);if(!e||e.dist>0.24)return false;const v=EDG[curLv]&&EDG[curLv].get(e.i+','+e.j+','+e.d);if(!v||v.t!=='door')return false;
   const m=v.m||0;const dk=curLv+':'+(e.d===1?e.i-m:e.i)+','+(e.d===0?e.j-m:e.j)+','+e.d;const o=DOPEN.get(dk)||{v:0,hold:false};o.hold=!o.hold;DOPEN.set(dk,o);
   toast(o.hold?'扉を開けておきます（もう一度タップで閉めます）':'扉を閉めます');return true;}
+
+// 車体基礎（足回りの編集）で、置いた履帯・脚・タイヤを「見る」でつかんでドラッグして動かす
+let ggrab=null;
+const gearView=()=>{try{return editMode==='ext'&&isTrackTab(palTab.ext)&&palTab.ext!=='エンジン';}catch(e){return false;}};
+function gearGrabStart(x,y){if(!gearView())return false;const t=pickTrackTile(x,y);if(!t)return false;const [ti,tj]=t,cx=ti+0.5-L/2,cz=tj+0.5-W/2;
+  if(tireMode()){const c=tireCfg();const P=c.P?c.P.map(p=>Object.assign({},p)):tireStdCells();let k=P.findIndex(p=>p.i===ti&&p.j===tj);
+    if(k<0){const q=tirePts().find(q=>Math.abs(cx-q.x)<=q.R+0.1&&Math.abs(cz-q.zc)<=q.w/2+0.2);if(q)k=P.findIndex(p=>p.i===q.p.i&&p.j===q.p.j);}
+    if(k<0)return false;const m=TIRESYM?P.findIndex((p,n)=>n!==k&&p.i===P[k].i&&p.j===W-1-P[k].j):-1;
+    ggrab={kind:'tire',P,k,m,o:P.map(p=>[p.i,p.j]),t0:t,snap:snapshot(),moved:false};return true;}
+  if(legMode()){const c=legCfg();const P=(c.P||legStdCells()).map(p=>Object.assign({},p));const k=P.findIndex(p=>p.i===ti&&p.j===tj);if(k<0)return false;
+    const m=LEGSYM?P.findIndex((p,n)=>n!==k&&p.i===P[k].i&&p.j===W-1-P[k].j):-1;ggrab={kind:'leg',P,k,m,o:P.map(p=>[p.i,p.j]),t0:t,snap:snapshot(),moved:false};return true;}
+  const snap=snapshot();tracksToCustom();const k=CFG.tracks.findIndex(T=>cx>=Math.min(T.x0,T.x1)-0.3&&cx<=Math.max(T.x0,T.x1)+0.3&&cz>=T.z0-0.3&&cz<=T.z1+0.3);
+  if(k<0)return false;ggrab={kind:'track',k,o:Object.assign({},CFG.tracks[k],{cuts:CFG.tracks[k].cuts&&CFG.tracks[k].cuts.slice()}),t0:t,snap,moved:false};return true;}
+function gearGrabMove(x,y){const g=ggrab,t=pickTrackTile(x,y);if(!t)return;const di=t[0]-g.t0[0],dj=t[1]-g.t0[1];if(g.di===di&&g.dj===dj)return;
+  if(g.kind==='track'){const o=g.o,T=Object.assign({},o,{x0:o.x0+di,x1:o.x1+di,z0:o.z0+dj,z1:o.z1+dj});if(Array.isArray(o.cuts))T.cuts=o.cuts.map(c=>c+di);
+    if(CFG.tracks.some((U,n)=>n!==g.k&&Math.min(U.x0,U.x1)<Math.max(T.x0,T.x1)&&Math.max(U.x0,U.x1)>Math.min(T.x0,T.x1)&&U.z0<T.z1&&U.z1>T.z0))return;CFG.tracks[g.k]=T;}
+  else{const ok=g.kind==='tire'?(i,j)=>hullAt(i,j)||(i>=0&&i<L&&hullCol(i).length>0):legCfg().at==='under'?(i,j)=>hullAt(i,j):(i,j)=>!!legSideCell(i,j);
+    const P=g.P.map((p,n)=>Object.assign({},p,{i:g.o[n][0],j:g.o[n][1]})),a=P[g.k];a.i+=di;a.j+=dj;if(g.m>=0){P[g.m].i+=di;P[g.m].j-=dj;}
+    const mv=[g.k,g.m].filter(n=>n>=0);if(mv.some(n=>!ok(P[n].i,P[n].j)))return;
+    const key=new Set();for(const p of P){const q=p.i+','+p.j;if(key.has(q))return;key.add(q);}
+    if(g.kind==='tire')CFG.tires=Object.assign({},tireCfg(),{on:true,P});else CFG.legs=Object.assign({on:true},legCfg(),{P});}
+  g.di=di;g.dj=dj;g.moved=true;changed(true);}
+function gearGrabEnd(){const g=ggrab;ggrab=null;if(!g)return false;if(g.moved){history.push(g.snap);if(history.length>60)history.shift();redoStack=[];changed(true);buildPalette();toast(g.kind==='track'?'履帯を動かしました':g.kind==='tire'?'タイヤを動かしました':'脚を動かしました');}return g.moved;}
 cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(ptrs.size===1){const xw=extTool()?wallPick(e.clientX,e.clientY):null;drag={x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,moved:false,type:e.pointerType,btn:e.button,outside:extTool()?!xw:!pickTile(e.clientX,e.clientY)};
     if(e.button===1||e.button===2)return;
@@ -6799,10 +6986,11 @@ cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptrs.set
     else if(PAINT[tool]&&PAINT[tool].hull){const t=pickHullTile(e.clientX,e.clientY);if(t)paint={lv:0,tool,snap:snapshot(),a:t,b:t};}
     else if(PAINT[tool]){const t=pickTile(e.clientX,e.clientY);if(t)paint={lv:curLv,tool,snap:snapshot(),a:t,b:t};}
     else if(tool==='boxsel'){const t=pickTile(e.clientX,e.clientY);if(t)boxs={a:t,b:t};}
+    else if(tool==='select'&&gearGrabStart(e.clientX,e.clientY)){}
     else if(tool==='select'){const t=pickTile(e.clientX,e.clientY);const it=t&&itemAt(t[0],t[1]);
       if(it){if(!selSet.has(it.id)){selSet=new Set([it.id]);selRect=null;}
         const group=items.filter(o=>selSet.has(o.id));grab={group,orig:group.map(o=>[o.i,o.j]),t0:t,snap:snapshot(),moved:false,bad:null};showSel();}}}
-  else if(ptrs.size===2){grab=null;paint=null;boxs=null;extBox=null;if(epaint&&epaint.changed){restore(JSON.parse(epaint.snap));changed(true);}epaint=null;const [a,b]=[...ptrs.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),mx:(a.x+b.x)/2,my:(a.y+b.y)/2,dist:cam.dist,ang:Math.atan2(b.y-a.y,b.x-a.x)};drag=null;}});
+  else if(ptrs.size===2){if(ggrab){if(ggrab.moved){restore(JSON.parse(ggrab.snap));changed(true);}ggrab=null;}grab=null;paint=null;boxs=null;extBox=null;if(epaint&&epaint.changed){restore(JSON.parse(epaint.snap));changed(true);}epaint=null;const [a,b]=[...ptrs.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),mx:(a.x+b.x)/2,my:(a.y+b.y)/2,dist:cam.dist,ang:Math.atan2(b.y-a.y,b.x-a.x)};drag=null;}});
 cv.addEventListener('pointermove',e=>{
   if(!ptrs.has(e.pointerId)){if(e.pointerType==='mouse')hoverWall=extTool()?wallPick(e.clientX,e.clientY):null;if(e.pointerType==='mouse'&&editable()&&!extTool())hoverEdge=EDGET[tool]?pickEdge(e.clientX,e.clientY):null;if(e.pointerType==='mouse'&&editable())hoverTile=(ITEMS[tool]||tool==='erase'||PAINT[tool]||tool==='template')?pickTile(e.clientX,e.clientY):null;return;}
   ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
@@ -6815,6 +7003,7 @@ cv.addEventListener('pointermove',e=>{
   if(paint&&PAINT[paint.tool].hull){const t=pickHullTile(e.clientX,e.clientY);if(t)paint.b=t;return;}
   if(paint){const g=pickFloor(e.clientX,e.clientY);if(g)paint.b=clampTile(g);return;}
   if(boxs){const g=pickFloor(e.clientX,e.clientY);if(g)boxs.b=clampTile(g);return;}
+  if(ggrab&&drag){if(Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)>6)drag.moved=true;if(drag.moved)gearGrabMove(e.clientX,e.clientY);return;}
   if(grab&&drag){if(Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)>6)drag.moved=true;if(!drag.moved)return;
     const g=pickFloor(e.clientX,e.clientY);if(!g)return;const c=clampTile(g);const di=c[0]-grab.t0[0],dj=c[1]-grab.t0[1];
     const ids=new Set(grab.group.map(o=>o.id));let ok=true,bad=[];
@@ -6840,9 +7029,10 @@ function endPtr(e){const was=drag;ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=
   if(epaint){const ep=epaint;epaint=null;if(ep.changed){history.push(ep.snap);if(history.length>60)history.shift();redoStack=[];changed(true);}if(ptrs.size===0)drag=null;return;}
   if(paint){finishPaint();if(ptrs.size===0)drag=null;return;}
   if(boxs){finishBox();if(ptrs.size===0)drag=null;return;}
+  if(ggrab){const moved=gearGrabEnd();if(ptrs.size===0)drag=null;if(moved||(was&&was.moved))return;}
   if(grab){const moved=grab.moved;finishGrab();if(ptrs.size===0)drag=null;if(moved||(was&&was.moved))return;}
   if(was&&ptrs.size===0&&!was.moved)tap(e.clientX,e.clientY,was.type);if(ptrs.size===0)drag=null;}
-cv.addEventListener('pointerup',endPtr);cv.addEventListener('pointercancel',e=>{ptrs.delete(e.pointerId);grab=null;paint=null;boxs=null;drag=null;pinch=null;});
+cv.addEventListener('pointerup',endPtr);cv.addEventListener('pointercancel',e=>{ptrs.delete(e.pointerId);if(ggrab&&ggrab.moved){restore(JSON.parse(ggrab.snap));changed(true);}ggrab=null;grab=null;paint=null;boxs=null;drag=null;pinch=null;});
 cv.addEventListener('wheel',e=>{e.preventDefault();cam.dist=clamp(cam.dist*Math.exp(e.deltaY*0.0012),4,140);},{passive:false});
 function panBy(dx,dy){const s=cam.dist/focal;
   if(cam.pitch>1.3){cam.tx=clamp(cam.tx-dx*s*Math.cos(cam.yaw)-dy*s*Math.sin(cam.yaw),-L,L);cam.tz=clamp(cam.tz+dx*s*Math.sin(cam.yaw)-dy*s*Math.cos(cam.yaw),-W*1.5,W*1.5);return;}
@@ -7001,7 +7191,7 @@ function pickTrackTile(sx,sy){setupCam();const dx=(sx-CW/2)/focal,dy=-(sy-CH/2)/
 function tracksToCustom(){if(customTracks())return;CFG.trackCustom=true;CFG.tracks=TK.rows.map(R=>{const us=R.units;return{x0:Math.min(...us.map(u=>u.idl.x)),x1:Math.max(...us.map(u=>u.spr.x)),z0:R.zc-R.tw/2,z1:R.zc+R.tw/2,u:us.length};});}
 const TRW=[0.6,0.9,1.2,1.6,2.0,2.6,3.2,3.8];
 const TRR=[0.2,0.28,0.36,0.45,0.55,0.65,0.75];
-function trackEdit(kind,i0,i1,j0,j1){setTimeout(()=>{if(isTrackTab(palTab.ext))buildPalette();},0);if(kind==='legadd'||kind==='legdel'||kind==='legang'||kind==='legtilt')return legEdit(kind,i0,i1,j0,j1);const X0=i0-L/2,X1=i1+1-L/2,Z0=j0-W/2,Z1=j1+1-W/2;const hit=T=>Math.min(T.x0,T.x1)<X1&&Math.max(T.x0,T.x1)>X0&&T.z0<Z1&&T.z1>Z0;
+function trackEdit(kind,i0,i1,j0,j1){setTimeout(()=>{if(isTrackTab(palTab.ext))buildPalette();},0);if(kind==='legadd'||kind==='legdel'||kind==='legang'||kind==='legtilt')return legEdit(kind,i0,i1,j0,j1);if(/^tire/.test(kind))return tireEdit(kind,i0,i1,j0,j1);const X0=i0-L/2,X1=i1+1-L/2,Z0=j0-W/2,Z1=j1+1-W/2;const hit=T=>Math.min(T.x0,T.x1)<X1&&Math.max(T.x0,T.x1)>X0&&T.z0<Z1&&T.z1>Z0;
   if(kind==='add'){if(i1-i0+1<2){toast('履帯は前後に2マス以上の長さで囲んでください');return false;}tracksToCustom();
     const T={x0:X0,x1:X1,z0:Z0+0.05,z1:Z1-0.05,u:1};if((T.z1-T.z0)>3.8){const c=(T.z0+T.z1)/2;T.z0=c-1.9;T.z1=c+1.9;}
     if(CFG.tracks.some(hit)){toast('ほかの履帯と重なっています。先に「履帯を消す」で消してください');return false;}
@@ -7030,7 +7220,7 @@ function rect(k,i0,j0,i1,j1,v){for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++)if(
 function frect(k,i0,j0,i1,j1,m){for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++)if(inB(i,j))FM[k][j*L+i]=m;}
 function add(t,i,j,r,lv){const it={id:nextId++,t,i,j,r:r||0,lv:lv||0};if(fits(it,i,j,it.r)){items.push(it);rebuildOcc();}}
 /* ---- 見本の車両（車庫の「見本の車両」から選ぶ）：大きさの見本を土台に、足回り・外壁・装備を作り込む ---- */
-function svReset(){Object.assign(CFG,{clear:0.5,tw:0.72,wr:0.36,units:1,under:true,rows:2,col:'#77734f',body:'armor',wheel:'std',skirt:'none',marker:true,trk:'std',legs:null,trackCustom:false,tracks:[],engines:undefined});}
+function svReset(){Object.assign(CFG,{clear:0.5,tw:0.72,wr:0.36,units:1,under:true,rows:2,col:'#77734f',body:'armor',wheel:'std',skirt:'none',marker:true,trk:'std',legs:null,tires:null,trackCustom:false,tracks:[],engines:undefined});}
 // 外壁（部屋の外壁）を面ごとに集める
 function svEdges(face){const r=[];for(let k=0;k<NLV;k++)for(let j=-1;j<=W;j++)for(let i=-1;i<=L;i++)for(const d of[0,1]){const f=wpFace(k,i,j,d);if(f&&(!face||face.includes(f.face)))r.push({k,i,j,d,f});}return r;}
 // 外壁に取り付け部品を付ける（every 個おき、bands＝段）
@@ -7177,7 +7367,7 @@ const toWorld=(lx,lz)=>{const c=Math.cos(VEH.h),s=Math.sin(VEH.h);return[VEH.x+c
 function cityAt(x,z){return MAP.cities.find(c=>Math.hypot(x-c.x,z-c.z)<c.r+20)||null;}
 function nearestPlace(){let best=null,bd=1e9;for(const p of MAP.cities.concat(MAP.ruins.filter(u=>siteSt(u).f))){const d=Math.hypot(p.x-VEH.x,p.z-VEH.z);if(d<bd){bd=d;best=p;}}return[best,bd];}
 // 車体の大きさ（岩に当たる範囲）
-function vehHalf(){if(legMode())return[L/2+1.3,W/2+legReach()];let ex=0.3;if(TK.units&&TK.units.length)ex=Math.max(0.3,Math.max(...TK.units.map(u=>Math.max(Math.abs(u.spr.x)+u.spr.rp,Math.abs(u.idl.x)+u.idl.r)))-L/2);
+function vehHalf(){if(legMode())return[L/2+1.3,W/2+legReach()];if(tireMode())return tireHalf();let ex=0.3;if(TK.units&&TK.units.length)ex=Math.max(0.3,Math.max(...TK.units.map(u=>Math.max(Math.abs(u.spr.x)+u.spr.rp,Math.abs(u.idl.x)+u.idl.r)))-L/2);
   let ez=W/2+0.2;for(const R of TK.rows||[])ez=Math.max(ez,Math.abs(R.zc)+(R.tw||CFG.tw)/2);return[L/2+Math.max(1.3,ex),ez];}
 function hitRock(x,z,h){const c=Math.cos(h),s=Math.sin(h);const [hx_,hz_]=vehHalf();
   if(x<10||z<10||x>MAPS-10||z>MAPS-10)return'マップの端';
