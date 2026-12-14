@@ -14,6 +14,7 @@ small{color:#bba882}
 @media (max-width:600px){#ui{width:calc(100% - 40px);font-size:12px;padding:8px 10px}#ui .seg button{padding:6px 1px;font-size:11px;min-width:30px}}
 #ui.closed>*:not(h1){display:none}
 #ui h1{cursor:pointer}
+#sSz button{min-width:24px}
 #hint{position:fixed;right:10px;bottom:8px;color:#4a3a20;font-size:12px}
 </style>
 
@@ -21,6 +22,7 @@ small{color:#bba882}
 <div id="ui"><h1 id="uiT">多脚戦車の歩き方 <span id="uiA">▲ たたむ</span></h1>
 <small>付け根の玉の関節から脚全体が前後に振れ、持ち上げて、また下ろします（昆虫と同じ動き）。</small>
 <div class="row">脚の形</div><div class="seg" id="sType"></div>
+<div class="row">大きさ（7段階：5の2倍以上まで）</div><div class="seg" id="sSz"></div>
 <div class="row">脚の数</div><div class="seg" id="sN"></div>
 <div class="row">歩き方</div><div class="seg" id="sGait"></div>
 <div class="row">速さ</div><div class="seg" id="sSpd"></div>
@@ -69,10 +71,10 @@ let drag = null; const pts = new Map();
 cv.addEventListener('pointerdown', e => {pts.set(e.pointerId, [e.clientX, e.clientY]); cv.setPointerCapture(e.pointerId);});
 cv.addEventListener('pointermove', e => {if(!pts.has(e.pointerId)) return; const [px, py] = pts.get(e.pointerId);
   if(pts.size === 1){cam.yaw -= (e.clientX - px) * .008; cam.pitch = Math.max(.05, Math.min(1.35, cam.pitch + (e.clientY - py) * .006));}
-  else if(pts.size === 2){const o = [...pts.entries()].find(([k]) => k !== e.pointerId)[1]; const d0 = Math.hypot(px - o[0], py - o[1]), d1 = Math.hypot(e.clientX - o[0], e.clientY - o[1]); cam.dist = Math.max(10, Math.min(90, cam.dist * d0 / (d1 || 1)));}
+  else if(pts.size === 2){const o = [...pts.entries()].find(([k]) => k !== e.pointerId)[1]; const d0 = Math.hypot(px - o[0], py - o[1]), d1 = Math.hypot(e.clientX - o[0], e.clientY - o[1]); cam.dist = Math.max(10, Math.min(400, cam.dist * d0 / (d1 || 1)));}
   pts.set(e.pointerId, [e.clientX, e.clientY]);});
 const up = e => pts.delete(e.pointerId); cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
-cv.addEventListener('wheel', e => {cam.dist = Math.max(10, Math.min(90, cam.dist * (1 + e.deltaY * .001))); e.preventDefault();}, {passive:false});
+cv.addEventListener('wheel', e => {cam.dist = Math.max(10, Math.min(400, cam.dist * (1 + e.deltaY * .001))); e.preventDefault();}, {passive:false});
 
 const LIGHT = (() => {const l = [.45, .8, .35]; const n = Math.hypot(...l); return l.map(x => x / n);})();
 function hex2rgb(h){const n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255];}
@@ -91,7 +93,7 @@ function render(root, groundOff){
   const sky = g.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#e9dcc0'); sky.addColorStop(1, '#cdb48c'); g.fillStyle = sky; g.fillRect(0, 0, W, H);
   // 地面の目盛り（進むと流れる）
   g.strokeStyle = 'rgba(90,70,40,.28)'; g.lineWidth = 1;
-  const S = 3, N = 16, off = ((groundOff % S) + S) % S;
+  const S = GRID, N = 16, off = ((groundOff % S) + S) % S;
   for(let k = -N; k <= N; k++){
     for(const [a, b] of [[[k*S - off, 0, -N*S], [k*S - off, 0, N*S]], [[-N*S, 0, k*S], [N*S, 0, k*S]]]){
       const A = proj(a), B = proj(b); if(A[2] > .5 && B[2] > .5){g.beginPath(); g.moveTo(A[0], A[1]); g.lineTo(B[0], B[1]); g.stroke();}}}
@@ -127,6 +129,10 @@ function segment(len, w, col, lv){const n = new Node();
   for(const s of [-1, 1]){box(n, len * .8, w * .7, w * .08, shade(col, .8), len / 2, 0, s * w * .54);
     const nb = 2 + lv; for(let i = 0; i < nb; i++) box(n, w * .07, w * .07, w * .05, C.bolt, len * (.12 + .76 * (i + .5) / nb), w * .22, s * w * .6);}
   if(lv >= 3) box(n, len * .07, w * .2, w * .9, C.yel, len * .86, w * .56, 0);
+  if(lv >= 4){const k2 = 6; for(let i = 0; i < k2; i++) for(const s of [-1, 1]) box(n, w * .04, w * .32, w * .04, C.yel, len * (.1 + .8 * i / (k2 - 1)), w * .84, s * w * .3);
+    for(const s of [-1, 1]) box(n, len * .82, w * .04, w * .04, C.yel, len / 2, w * 1.0, s * w * .3);}
+  if(lv >= 5) for(let i = 0; i < 5; i++) for(const s of [-1, 1]) box(n, len * .08, w * .55, w * .05, shade(col, .72), len * (.2 + i * .14), -w * .05, s * w * .7);
+  if(lv >= 6) for(let i = 0; i < 4; i++) box(n, w * .08, w * .06, w * .08, '#ffb040', len * (.2 + i * .2), w * .62, w * .38);
   return n;}
 function kneeNode(r, w, acc){const n = new Node();
   cyl(n, r, w * 1.1, C.iron, 'z', [0,0,0], 12);
@@ -137,14 +143,17 @@ const TYPES = {spider:{name:'クモ型', ang:[38, -105, -28], len:[2.1, 2.9, 1.1
                insect:{name:'虫型', ang:[28, -95, -20], len:[1.9, 2.2, 1.0], w:[1.0, .85, .7], col:C.arm},
                hydro:{name:'作業機械型', ang:[42, -112, -20], len:[2.4, 2.6, .8], w:[.8, .7, .55], col:C.yel}};
 const LENSTEP = [.6, .8, 1, 1.25, 1.5], LENLAB = ['とても短い', '短い', 'ふつう', '長い', 'とても長い'];
-const ST = {type:'spider', n:6, gait:'tri', spd:1, L:[2, 2, 2], run:true, lv:3};
+const SZ = [1.0, 1.5, 2.3, 3.4, 5.0, 7.5, 11.0], SZLAB = ['1', '2', '3', '4', '5', '6', '7'];
+const ST = {type:'spider', n:6, gait:'tri', spd:1, L:[2, 2, 2], run:true, lv:2, sz:2};
+let GRID = 3;
 let veh = null;
 function build(){
+  const F = SZ[ST.sz] / 2.3; ST.lv = ST.sz; GRID = 3 * Math.max(1, F);
   const T = TYPES[ST.type], lv = ST.lv, len = T.len.map((v, i) => v * LENSTEP[ST.L[i]]);
   const a0 = T.ang[0] * D2R, a1 = a0 + T.ang[1] * D2R, a2 = a1 + T.ang[2] * D2R;
   const footY = len[0] * Math.sin(a0) + len[1] * Math.sin(a1) + len[2] * Math.sin(a2), hipY = -footY + .15;
   const per = ST.n / 2, BL = Math.max(7, per * 2.9), BW = 4.6, BH = 2.2;
-  const root = new Node(), body = root.add(new Node());
+  const root = new Node(), body = root.add(new Node()); root.fixed = [F,0,0,0, 0,F,0,0, 0,0,F,0, 0,0,0,1];
   const hb = boxGeo(BL, BH, BW, C.hull, 0, hipY + BH * .35, 0); hb.shadow = true; body.geo.push(hb);
   box(body, BL * .96, .25, BW * 1.06, shade(C.hull, 1.12), 0, hipY + BH * .55, 0);
   box(body, BL * .6, 1.1, BW * .8, shade(C.hull, .95), -BL * .12, hipY + BH * .85 + .55, 0);
@@ -165,12 +174,12 @@ function build(){
     const an = kn.add(new Node()); an.p = [len[1], 0, 0]; an.add(kneeNode(T.w[1] * .4, T.w[1], false)); an.add(segment(len[2], T.w[2], shade(T.col, .9), Math.max(0, lv - 1)));
     const ft = an.add(new Node()); ft.p = [len[2], 0, 0]; box(ft, .55, .2, .5, C.dark, .15, -.1, 0);
     const ram = root.add(new Node()), rod = root.add(new Node()), ram2 = root.add(new Node()), rod2 = root.add(new Node());
-    cyl(ram, .14, 1, C.oil, 'y'); cyl(rod, .07, 1, C.hyd, 'y'); cyl(ram2, .12, 1, C.oil, 'y'); cyl(rod2, .06, 1, C.hyd, 'y');
+    cyl(ram, .14 * F, 1, C.oil, 'y'); cyl(rod, .07 * F, 1, C.hyd, 'y'); cyl(ram2, .12 * F, 1, C.oil, 'y'); cyl(rod2, .06 * F, 1, C.hyd, 'y');
     legs.push({i, sd, yaw, hip, kn, an, base, ram, rod, ram2, rod2,
       a:[yaw, [0, .9, 0]], b:[hip, [len[0] * .7, T.w[0] * .62, 0]], c:[hip, [len[0] * .55, T.w[0] * .55, 0]], d:[kn, [len[1] * .45, T.w[1] * .5, 0]]});
   }
-  veh = {root, body, legs, T, len, hipY};
-  cam.ty = hipY * .8; cam.dist = Math.max(26, BL * 2.6) * (innerWidth < innerHeight ? 1.5 : 1);
+  veh = {root, body, legs, T, len, hipY, F};
+  cam.ty = hipY * .8 * F; cam.dist = Math.max(26, BL * 2.6) * F * (innerWidth < innerHeight ? 1.5 : 1);
 }
 // 2点をつなぐ油圧シリンダー（太い筒と細い棒）
 function fit(barrel, rod, A, B){
@@ -200,7 +209,7 @@ function animate(dt){
   }
   veh.body.p = [0, ST.run ? Math.sin(t * Math.PI * 4) * .05 : 0, 0];
   veh.body.r = ST.run ? [Math.sin(t * Math.PI * 2 + 1) * .01, 0, Math.sin(t * Math.PI * 2) * .012] : [0, 0, 0];
-  groundOff += dt * f * 2 * SWING * reach * (ST.gait === 'tri' ? 1 : .5 / .75 * 1.5) ;
+  groundOff += dt * f * 2 * SWING * reach * (ST.gait === 'tri' ? 1 : .5 / .75 * 1.5) * veh.F;
 }
 function frame(dt){
   animate(dt);
@@ -213,6 +222,7 @@ function frame(dt){
 function seg(id, opts, get, set){const el = document.getElementById(id);
   const draw = () => {el.innerHTML = ''; for(const [v, lab] of opts){const b = document.createElement('button'); b.textContent = lab; if(get() === v) b.className = 'on'; b.onclick = () => {set(v); draw();}; el.appendChild(b);}}; draw();}
 seg('sType', Object.entries(TYPES).map(([k, v]) => [k, v.name]), () => ST.type, v => {ST.type = v; build();});
+seg('sSz', SZLAB.map((l, k) => [k, l]), () => ST.sz, v => {ST.sz = v; build();});
 seg('sN', [[4, '4本'], [6, '6本'], [8, '8本']], () => ST.n, v => {ST.n = v; build();});
 seg('sGait', [['tri', '3本ずつ交互'], ['wave', '波のように']], () => ST.gait, v => {ST.gait = v;});
 seg('sSpd', [[0, 'ゆっくり'], [1, 'ふつう'], [2, '速い'], [3, 'カサカサ']], () => ST.spd, v => {ST.spd = v;});
