@@ -2201,6 +2201,8 @@ const ARMSTYLES={plate:{name:'増加装甲板',wt:0.45},block:{name:'箱型装�
 // 辺 g の外側（off から外へ）、高さ ya〜yb に取り付ける
 // 装甲板の窓：なし・細スリット・太スリット・二連スリット・一枚窓（センサー・予備履帯・ケース・格子には付かない）
 const ARMWIN=['なし','細スリット','太スリット','二連スリット','一枚窓'];
+// 外壁の部品へ移した物（装甲タブには出さない。今までのセーブの物はそのまま残る）
+const ARM_MOVED=new Set(['caserack','jerry','spare','ladder']);
 const ARMWIN_OK=st=>['plate','block','wedge','slope','slopeDown','slopeBoth'].includes(st);
 const AWSHAPE=[[],[[0.12,0.88,0.035]],[[0.15,0.85,0.08]],[[0.08,0.46,0.05],[0.54,0.92,0.05]],[[0.2,0.8,0.25]]];
 // 面（断面上で (oA,yA)→(oB,yB) の直線、off基準ではなく辺からの距離）に沿って窓を付ける
@@ -2218,6 +2220,10 @@ function armorDesign(out,g,ya,yb,off,st,seed,opt){
   const Q=(t,o,y)=>[g.a[0]+(g.b[0]-g.a[0])*t+nx*(off+o*TT),y,g.a[1]+(g.b[1]-g.a[1])*t+nz*(off+o*TT)];
   const dots=(p,o,pts)=>addLines(p,null,[0,0,0],pts.map(([t,y])=>[Q(t,o,y),Q(t,o,y+0.022)]),'rgba(20,18,12,0.85)',2.2);
   const seam=(p,o,segs)=>addLines(p,null,[0,0,0],segs.map(([t0,y0,t1,y1])=>[Q(t0,o,y0),Q(t1,o,y1)]),'rgba(20,18,12,0.5)',1);
+  if(['plate','block','wedge','slat','grille'].includes(st)){const A={S,Q,dots,seam,R,ya,yb,h,base,out,g,off,TT};ARMX[st](A);
+    if(opt&&opt.wst&&!A.noWin){if(A.tilt){const k=AM_WMAP[opt.wst]||4,[oA,yA,oB,yB]=A.tilt;armWindow(out,g,[off+oA*TT,yA,off+oB*TT,yB],opt.y0+1.4,k);}else armAutoWin(out,g,opt.y0,opt.wst,off+A.face*TT);}
+    else if(opt&&opt.win&&!opt.wst&&!A.noWin){const yc=opt.yc||(ya+yb)/2;if(A.tilt){const [oA,yA,oB,yB]=A.tilt;armWindow(out,g,[off+oA*TT,yA,off+oB*TT,yB],yc,opt.win);}else armWindow(out,g,[off+A.face*TT,ya,off+A.face*TT,yb],yc,opt.win);}
+    return;}
   if(isSlope(st)){opt=opt||{depth:0.86,bot:off};const D=off+opt.depth,bot=opt.bot==null?off:opt.bot;const W2=(o,y)=>[nx?g.a[0]+nx*o:g.a[1]+nz*o,y];
     const r=Math.min(0.45,h*0.25)*Math.min(1,opt.depth/0.8+0.2),ym=(ya+yb)/2;
     // 断面 (o,y)：slope=下が張り出す、slopeDown=上が張り出す、slopeBoth=中ほどが張り出す（上下とも傾斜）
@@ -2232,6 +2238,7 @@ function armorDesign(out,g,ya,yb,off,st,seed,opt){
     addLines(p,null,[0,0,0],sg,'rgba(20,18,12,0.5)',1);addLines(p,null,[0,0,0],pts,'rgba(20,18,12,0.85)',2.2);
     if(st==='slope')out.push(edgeSub(g,0.42,0.58,opt.depth-0.12,opt.depth+0.02,ya-0.02,ya+0.08,'#3a3830'));
     if(st==='slopeBoth')out.push(edgeSub(g,0.05,0.95,opt.depth,opt.depth+0.03,ym-0.03,ym+0.03,'#3a3830'));
+    if(opt.wst)opt.win=AM_WMAP[opt.wst]||4;if(opt.wst&&opt.y0!=null)opt.yc=opt.y0+1.4;
     if(opt.win){const fc=st==='slopeDown'?[pr[0][0],pr[0][1],pr[1][0],pr[1][1]]:[pr[0][0],pr[0][1],pr[1][0],pr[1][1]];armWindow(out,g,fc,opt.yc||ym,opt.win);}
     return;}
   if(ARMX[st])ARMX[st]({S,Q,dots,seam,R,ya,yb,h,base,out,g,off});
@@ -2479,10 +2486,12 @@ function recolorArmor(parts,sk,ori){const DETAIL=new Set(['#3a3830','#2a2a24','#
   const det=new Set([...DETAIL].map(h=>hx(h).join(',')));const pal=new Set(PAL.map(h=>hx(h).join(',')));
   const tmp=parts.filter(p=>!p.win&&!p.glass&&!p.em&&!(p.faces.length&&(det.has(p.faces[0].c.join(','))||pal.has(p.faces[0].c.join(',')))));
   recolorParts(tmp,sk,sk.col||CFG.col,ori,true);}
+// 装甲を付けた外壁に窓があれば、その窓の種類（装甲にも同じ窓を開ける）
+function armWst(k,key){const e=EDG[k]&&EDG[k].get(key);return e&&e.t==='window'?e.st:null;}
 function armorAt0(k,key,v,wf,nw,base,cutNear){const A=armGeo(k,key);if(!A)return;const seed=hashKey(k+':'+key),y0=lvY(k),cl=effClear(),st=v.st;
   if(cutNear){if(A.room)armorDesign(wf,A.g,y0+0.03,y0+LOWW,0.14,'plate',seed);return;}
   if(isSlope(st)){const dep=v.dep||1;
-    if(A.room)armorDesign(wf,A.g,A.hull?cl+0.04:y0+0.02,y0+CABH-0.08,0.14,st,seed,{depth:Math.max(0.08,dep-0.14),bot:A.hull?0.2:0.14,win:v.win,yc:y0+1.55});
+    if(A.room)armorDesign(wf,A.g,A.hull?cl+0.04:y0+0.02,y0+CABH-0.08,0.14,st,seed,{depth:Math.max(0.08,dep-0.14),bot:A.hull?0.2:0.14,win:v.win,yc:y0+1.55,wst:armWst(k,key),y0});
     else if(A.deck)armorDesign(nw,A.g,k===0?cl+0.04:y0-0.25,y0+1.05,0,st,seed,{depth:dep*(k===0?1.0:0.8),bot:k===0?0.2:0,win:v.win,yc:y0+0.7});
     else if(A.hull)armorDesign(base,A.g,cl+0.04,FY-0.02,A.hoff,st,seed,{depth:dep*0.8,bot:A.hoff});
     return;}
@@ -2492,7 +2501,7 @@ function armorAt0(k,key,v,wf,nw,base,cutNear){const A=armGeo(k,key);if(!A)return
     if(A.deck){const dh=DECKH[hl];prowPart(nw,k,key,A,y0+0.02,y0+dh,st,lenF);}
     return;}
   const skp=SKIN[k]&&SKIN[k].get(key);
-  if(A.room){const r=armRange(st,hl);armorDesign(wf,A.g,y0+r[0],y0+r[1],0.14,st,seed,{T,win:v.win,yc:y0+1.55});
+  if(A.room){const r=armRange(st,hl);armorDesign(wf,A.g,y0+r[0],y0+r[1],0.14,st,seed,{T,win:v.win,yc:y0+1.55,wst:armWst(k,key),y0});
     if(BRIDGEWIN.has(k+'|'+key)||isGlacisEdge(k,...parseKey(key))){const ex=0.14+0.5*T+0.04;// 操縦窓を覆ったとき：視察口
       wf.push(edgeSub(A.g,0.12,0.88,0.14,ex,y0+1.46,y0+1.74,'#3a3a32',{top:'#4a4a40'}));wf.push(edgeQuad(A.g,0.17,0.83,ex+0.003,y0+1.53,y0+1.65,'#34505e',{win:true}));wf.push(edgeSub(A.g,0.1,0.9,0.14,ex+0.12,y0+1.74,y0+1.8,'#3a3a32'));}}
   if(A.deck){const dh=DECKH[hl];nw.push(edgeBox(A.g,-0.06,0,y0,y0+dh,shadeHex(CAB,0.82),{top:shadeHex(CAB,0.92)}));armorDesign(nw,A.g,y0+0.02,y0+dh,0,st,seed+3,{T,win:v.win,yc:y0+dh*0.68});}
@@ -3709,6 +3718,36 @@ function wpSaveFrom(k,i,j,d){const v=SKIN[k].get(i+','+j+','+d)||{};const ws=v.w
   let nm=null;try{nm=prompt('見本の名前',`自作の見本${WPUSER.length+1}`);}catch(e){}if(nm===null)return;nm=(nm||'').trim()||`自作の見本${WPUSER.length+1}`;
   WPUSER.push({n:nm.slice(0,16),s:ws.s.slice(),l:ws.l.slice(),sm:ws.sm?1:0,a});wpSave();wpReg();tool='wPreset_u'+(WPUSER.length-1);buildPalette();toast(`「${nm}」を見本に保存しました。ほかの車両でも使えます`);}
 function wpReg(){for(const k of Object.keys(EDGET))if(k.startsWith('wPreset_u'))delete EDGET[k];WPUSER.forEach((u,q)=>{EDGET['wPreset_u'+q]={name:u.n,layer:'skin',wpreset:'u'+q,tabs:['屋外'],ext:1};});}
+// ---- 装甲の全面改修（形は voxel-tools の home_arm2.py）。実物の戦車・装甲車を手本にした装甲板 ----
+const AM_B='#4c4a3e',AM_D='#3a3830',AM_W='#3e3c32';
+const amHex=(S,t,y,o,s)=>{s=s||0.02;S(t-s,t+s,o,o+0.016,y-s,y+s,AM_B);S(t-s*0.55,t+s*0.55,o+0.016,o+0.024,y-s*0.55,y+s*0.55,AM_D);};
+const amEye=(S,t,y,o)=>{S(t-0.045,t+0.045,o,o+0.03,y,y+0.03,AM_B);S(t-0.04,t-0.02,o+0.005,o+0.025,y+0.03,y+0.1,AM_B);S(t+0.02,t+0.04,o+0.005,o+0.025,y+0.03,y+0.1,AM_B);S(t-0.04,t+0.04,o+0.005,o+0.025,y+0.08,y+0.1,AM_B);};
+// 断面 [o,y]（o は off からの距離）を辺に沿って押し出す
+const amPrism=(a,prof,t0,t1,col)=>{const {g,off,out}=a;const TT=a.TT||1;const p=wPrism(g,prof.map(([o,y])=>[off+o*TT,y]),t0,t1,col);out.push(p);return p;};
+Object.assign(ARMX,{
+  plate(a){const {S,ya,yb,h,base}=a;const T=0.1,y0=ya+0.02,y1=yb-0.02;S(0.03,0.97,0,T,y0,y1,base,{top:shadeHex(base,1.1)});
+    for(const t of[0.005,0.97])S(t,t+0.025,0,T-0.03,y0,y1,shadeHex(base,0.88));
+    const n=Math.max(2,Math.round(h/0.6));for(let q=0;q<=n;q++){const y=y0+0.1+(y1-y0-0.2)*q/n;for(const t of[0.1,0.9])amHex(S,t,y,T);}
+    if(h>1.2)S(0.03,0.97,T,T+0.004,ya+h*0.5,ya+h*0.5+0.012,AM_W);amEye(S,0.5,y1-0.16,T);if(h>1)S(0.2,0.38,T,T+0.003,ya+0.5,ya+0.57,'#e8e0c0');a.face=T;},
+  block(a){const {S,ya,yb,h,base}=a;const rows=Math.max(1,Math.round((h-0.04)/0.55)),rh=(h-0.04)/rows;for(const t of[0.02,0.98])S(t-0.015,t+0.015,0,0.06,ya,yb,AM_D);
+    for(let r=0;r<rows;r++){const y0=ya+0.02+r*rh,y1=y0+rh,d=r%2?0.26:0.22,col=shadeHex(base,0.93+(r%3)*0.05);S(0.04,0.96,0,d,y0+0.02,y1-0.02,col,{top:shadeHex(col,1.1)});S(0.04,0.96,d,d+0.004,y1-0.05,y1-0.02,shadeHex(col,0.85));
+      for(const t of[0.12,0.88])for(const y of[y0+0.1,y1-0.12])amHex(S,t,y,d,0.018);S(0.38,0.62,d,d+0.006,(y0+y1)/2-0.03,(y0+y1)/2+0.03,'#2a2a28');}a.face=0.26;},
+  wedge(a){const {S,ya,yb,base}=a;const top=yb-0.02,bot=ya+0.02,D=0.55;
+    for(const t of[0.12,0.5,0.88])amPrism(a,[[0,bot+0.05],[D-0.05,bot+0.05],[0,top-0.2]],t-0.025,t+0.025,AM_D);
+    amPrism(a,[[0,top+0.05],[0.1,top+0.05],[D+0.1,bot],[D,bot]],0.02,0.98,base);S(0.02,0.98,0,0.12,top-0.02,top+0.08,shadeHex(base,1.1));
+    for(const q of[0.15,0.5,0.85]){const y=bot+(top-bot)*q,o=D+0.1-(D)*q;for(const t of[0.1,0.9])amHex(S,t,y,o);}amEye(S,0.5,top+0.08,0.04);
+    a.tilt=[D+0.1,bot,0.1,top+0.05];},
+  slat(a){const {S,ya,yb}=a;const s=0.4,y0=ya+0.25,y1=yb-0.2,ST='#4c4a3e';for(const t of[0.02,0.5,0.98])S(t-0.02,t+0.02,s,s+0.04,y0,y1,ST);
+    for(let y=y0+0.06;y<y1-0.02;y+=0.13)S(0,1,s-0.01,s+0.03,y-0.02,y+0.02,shadeHex(a.base,0.85));S(0,1,s,s+0.05,y0,y0+0.04,ST);S(0,1,s,s+0.05,y1-0.04,y1,ST);
+    for(const y of[y0+0.2,y1-0.25])for(const t of[0.12,0.88]){S(t-0.025,t+0.025,0,s,y-0.05,y+0.05,ST);amHex(S,t,y,s+0.04,0.014);}a.noWin=1;},
+  grille(a){const {S,ya,yb,base,g,off,out}=a;const s=0.22,y0=ya+0.06,y1=yb-0.06;const p=S(0.03,0.97,s,s+0.04,y0,y1,shadeHex(base,0.95),{top:shadeHex(base,1.05)});
+    for(const t of[0.02,0.98])S(t-0.015,t+0.015,s-0.01,s+0.05,y0,y1,AM_D);for(const y of[ya+0.4,(ya+yb)/2,yb-0.4])for(const t of[0.1,0.9]){S(t-0.025,t+0.025,0,s,y-0.05,y+0.05,AM_D);amHex(S,t,y,s+0.04,0.014);}
+    const [nx,,nz]=g.n;const Q=(t,y)=>[g.a[0]+(g.b[0]-g.a[0])*t+nx*(off+s+0.043),y,g.a[1]+(g.b[1]-g.a[1])*t+nz*(off+s+0.043)];const sg=[];let row=0;
+    for(let y=y0+0.07;y<y1-0.05;y+=0.12,row++)for(let t=(row%2?0.13:0.07);t<0.94;t+=0.12)sg.push([Q(t,y-0.025),Q(t,y+0.025)]);addLines(p,null,[0,0,0],sg,'rgba(14,13,10,0.92)',6);a.face=s+0.04;}});
+// 外壁の窓の種類 → 傾いた装甲に開ける窓の形（細・太・二連・一枚）
+const AM_WMAP={slit:1,vision:1,armored:2,shutter:2,armshut:2,twin:3,porthole2:3};
+// 平らな装甲の表に、外壁と同じ種類・同じ位置の窓を付ける（辺を外へずらして、外壁の窓をそのまま描く）
+function armAutoWin(out,g,y0,wst,face){const d=face-0.14+0.004;const [nx,,nz]=g.n;const g2={n:g.n,a:[g.a[0]+nx*d,g.a[1]+nz*d],b:[g.b[0]+nx*d,g.b[1]+nz*d]};winOuter(out,g2,y0,wst);}
 const wsArmMass=(wa,cat)=>{let w=0;if(wa)for(const b of wa)if(b)for(const id of b)if(WARM[id]&&(!cat||(WARM[id].cat||'arm')===cat))w+=WARM[id].wt;return w;};
 /* ================= 後付け装置（装甲や外壁の面に沿う） ================= */
 const ATTS={
@@ -5760,11 +5799,11 @@ function AFTAB(){let h='';
   return h+`<button class="it" data-tool="afloorErase"><div class="sw" style="background:#c44"></div>装甲床の撤去<small>範囲</small></button>`;}
 const boxBtn=()=>`<button class="it${extBoxMode?' on':''}" id="bExtBox"><div style="font-size:16px;line-height:18px;margin-bottom:2px">${extBoxMode?'⬚':'〰'}</div>${extBoxMode?'四角で囲む':'なぞる'}<small>付け方（切替）</small></button>`;
 const EXTTABS={
-  '装甲':()=>{let h=boxBtn();for(const k of Object.keys(EDGET))if(EDGET[k].layer==='arm'&&!EDGET[k].retune)h+=edgeBtn(k);
+  '装甲':()=>{let h=boxBtn();for(const k of Object.keys(EDGET))if(EDGET[k].layer==='arm'&&!EDGET[k].retune&&!ARM_MOVED.has(EDGET[k].st))h+=edgeBtn(k);
     h+=`<button class="it" id="bArmH"><svg width="30" height="20" viewBox="0 0 30 20"><rect x="4" y="${18-[7,12,16][armHl]}" width="8" height="${[7,12,16][armHl]}" fill="#b8b090" stroke="#333"/><rect x="16" y="2" width="10" height="16" fill="none" stroke="#777"/></svg>装甲の高さ<small>${['低','中','高'][armHl]}（切替）</small></button>
       <button class="it" id="bArmT"><svg width="30" height="20" viewBox="0 0 30 20"><rect x="4" y="2" width="${[3,6,10][armTl]}" height="16" fill="#b8b090" stroke="#333"/></svg>装甲の厚さ<small>${['薄','中','厚'][armTl]}（切替）</small></button>`;
     const sd=SLOPEDEPS.find(x=>x[0]===slopeDep)||SLOPEDEPS[2];h+=`<button class="it" id="bSlopeA"><svg width="34" height="20" viewBox="0 0 34 20"><path d="M4 2 L4 18 L${4+28*sd[0]} 18 Z" fill="#b8b090" stroke="#333"/></svg>傾斜の角度<small>${sd[1]}（切替）</small></button>`;
-    h+=`<button class="it" id="bArmW"><svg width="34" height="20" viewBox="0 0 34 20"><rect x="2" y="2" width="30" height="16" fill="#8a8a70" stroke="#333"/>${[[],[[5,9,24,2]],[[6,8,22,4]],[[3,9,12,3],[19,9,12,3]],[[8,5,18,10]]][armWl].map(r=>`<rect x="${r[0]}" y="${r[1]}" width="${r[2]}" height="${r[3]}" fill="#34505e"/>`).join('')}</svg>装甲の窓<small>${ARMWIN[armWl]}（切替）</small></button>`;
+    h+='<div style="padding:4px 10px;color:var(--dim);font-size:11.5px;max-width:260px">窓のある壁に装甲を付けると、装甲にも同じ種類の窓が同じ位置に開きます。荷物棚・予備履帯・はしごは「ケースの棚」「付属品」「昇降部」タブに移りました</div>';
     return h+edgeBtn('aRetune');},
   '窓':()=>{let h=boxBtn();for(const k of Object.keys(EDGET))if(EDGET[k].t==='window'||EDGET[k].winOnly)h+=edgeBtn(k);return h;},
   '塗装':()=>{let h=boxBtn()+edgeBtn('sPaint');
