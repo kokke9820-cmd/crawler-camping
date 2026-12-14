@@ -2707,6 +2707,7 @@ function buildVehicle(){
     }
   }
   CRANES.forEach(c=>{const it=items.find(o=>o.id===c.id);c.lv=it?it.lv:0;});
+  hullPartsAll(base);
   VS={base,lv,cut:[],cutKey:'',dpan:DP,cutPan:[],rot:RT_};
   if(typeof markGL==='function')markGL();
 }
@@ -5417,6 +5418,37 @@ function buildInner(){
     }
   }
 }
+/* ================= 大型の船体パーツ（試作）：高さ3段の位置・数マスの長さ・回転で自由に貼る ================= */
+// CFG.hp=[{t,i,j,lv,b,hb,n,r,d}]：i,j＝付け根（マスの角）、lv＝階、b＝下の段（0〜2）、hb＝高さ（段の数1〜3）、n＝長さ（マス）、r＝向き（度。0＝前へ伸びる、外は右手側）、d＝張り出し（マス）
+// 断面（z＝外向き 0〜1、y＝上 0〜1）を長さの向きに押し出す。tp＝先の細り（先端の断面の大きさ）
+const HPT={
+  slope:{n:'傾斜板',pr:[[0,0],[0,1],[1,0]]},
+  slopeu:{n:'上向きの傾斜',pr:[[0,0],[0,1],[1,1]]},
+  chine:{n:'くさび（チャイン）',pr:[[0,0],[0,1],[1,0.5]]},
+  round:{n:'丸い張り出し',pr:[...Array(9).keys()].map(k=>{const a=-Math.PI/2+k*Math.PI/8;return[Math.cos(a),0.5+Math.sin(a)*0.5];})},
+  box:{n:'箱の張り出し（スポンソン）',pr:[[0,0.1],[0.85,0.1],[1,0.25],[1,0.9],[0,0.9]]},
+  step:{n:'段々の張り出し',sub:[[[0,0],[1,0],[1,0.34],[0,0.34]],[[0,0.34],[0.66,0.34],[0.66,0.67],[0,0.67]],[[0,0.67],[0.33,0.67],[0.33,1],[0,1]]]},
+  nose:{n:'先細りの鼻',pr:[[0,0],[0,1],[1,0.8],[1,0.2]],tp:0.15},
+  pod:{n:'円筒の外付け',pod:1},
+  fin:{n:'ひれ（縦の板）',fin:1},
+};
+function hpPrism(F,pr,len,d,H,tp,col){const c0=pr.reduce((a,q)=>[a[0]+q[0]/pr.length,a[1]+q[1]/pr.length],[0,0]);
+  const A=pr.map(([z,y])=>[0,y*H,z*d]),Bv=pr.map(([z,y])=>[len,(c0[1]+(y-c0[1])*tp)*H,(c0[0]*0+z*tp)*d]);const ref=[len/2,c0[1]*H,c0[0]*d*0.5+0.001];
+  for(let k=0;k<pr.length;k++){const m=(k+1)%pr.length;F.push(polyFace([A[k],A[m],Bv[m],Bv[k]],col,ref));}F.push(polyFace(A.slice(),col,ref),polyFace(Bv.slice(),col,ref));}
+function hullPart(out,h){const T=HPT[h.t];if(!T)return;const len=Math.max(1,h.n||2),d=h.d||1,H=(h.hb||1)*LH/3,BC=h.c||CAB,col=shadeHex(BC,0.95),F=[];
+  if(T.pod){const n=12,R=Math.min(d,H)/2;const ring=(x,r)=>[...Array(n).keys()].map(k=>{const a=k/n*Math.PI*2;return[x,H/2+Math.sin(a)*r,R+Math.cos(a)*r];});
+    const pts=[[0,0.3],[0.4,1],[len-0.4,1],[len,0.3]];for(let q=0;q<3;q++){const A=ring(pts[q][0],R*pts[q][1]),Bv=ring(pts[q+1][0],R*pts[q+1][1]),ref=[(pts[q][0]+pts[q+1][0])/2,H/2,R];for(let k=0;k<n;k++){const m=(k+1)%n;F.push(polyFace([A[k],A[m],Bv[m],Bv[k]],col,ref));}}
+    F.push(polyFace(ring(0,R*0.3),col,[0.2,H/2,R]),polyFace(ring(len,R*0.3),col,[len-0.2,H/2,R]));for(const x of[0.6,len-0.6])F.push(...boxPart(x-0.08,H/2-0.08,0,x+0.08,H/2+0.08,R*0.5,shadeHex(BC,0.7)).faces);}
+  else if(T.fin){const pr=[[0,0],[len,0],[len*0.75,H*1.6],[len*0.35,H*1.6]],th=0.12;const A=pr.map(([x,y])=>[x,y,d*0.5-th]),Bv=pr.map(([x,y])=>[x,y,d*0.5+th]),ref=[len/2,H*0.6,d*0.5];
+    for(let k=0;k<4;k++){const m=(k+1)%4;F.push(polyFace([A[k],A[m],Bv[m],Bv[k]],col,ref));}F.push(polyFace(A,col,ref),polyFace(Bv,col,ref));F.push(...boxPart(0,0,0,len,H*0.25,d*0.5,shadeHex(BC,0.85)).faces);}
+  else if(T.sub)T.sub.forEach((pr,k)=>hpPrism(F,pr,len,d,H,1,shadeHex(BC,0.9+k*0.05)));
+  else hpPrism(F,T.pr,len,d,H,T.tp||1,col);
+  // 置く：付け根（マスの角）へ移し、向き r で回す
+  const r=(h.r||0)*Math.PI/180,c=Math.cos(r),sn=Math.sin(r),x0=h.i-L/2,z0=h.j-W/2,y0=FY+(h.lv||0)*LH+(h.b||0)*LH/3;
+  const tf=p=>[x0+p[0]*c-p[2]*sn,y0+p[1],z0+p[0]*sn+p[2]*c];
+  const G=F.map(f=>{const v=f.v.map(tf),fc=tf(f.fc),n=[f.n[0]*c-f.n[2]*sn,f.n[1],f.n[0]*sn+f.n[2]*c];return{v,n,c:f.c,s:shadeOf(n),fc};});
+  out.push(partOf(G));}
+function hullPartsAll(base){if(!Array.isArray(CFG.hp))return;for(const h of CFG.hp)hullPart(base,h);}
 /* ================= 描画本体（WebGL） ================= */
 let lampCount=0;
 const bgc=document.getElementById('bg'),bctx=bgc.getContext('2d');
