@@ -197,6 +197,8 @@ body.titling>*:not(canvas):not(#title){visibility:hidden!important}
   <div id="gList"></div>
   <div class="kg">新しい車両を作る（見本から）</div>
   <div style="display:flex;gap:6px;flex-wrap:wrap"><button data-gnew="S">小型 8×4</button><button data-gnew="M">中型 12×6</button><button data-gnew="L">大型 16×8</button><button data-gnew="X">巨大 32×14</button></div>
+  <div class="kg">見本の車両（作り込んだ完成品）</div>
+  <div id="gSamples" style="display:flex;gap:6px;flex-wrap:wrap"></div>
   <div class="kg">ファイル</div>
   <div style="display:flex;gap:6px;flex-wrap:wrap"><button id="gExport">車庫をファイルに書き出す</button><button id="gImport">ファイルから読み込む</button><input type="file" id="gFile" accept=".json,application/json" style="display:none"></div>
   <div style="display:flex;margin-top:10px"><span style="flex:1"></span><button id="gClose" class="on">閉じる</button></div>
@@ -6747,6 +6749,34 @@ function load(){try{const s=localStorage.getItem(SAVEKEY);if(!s)return false;con
 function rect(k,i0,j0,i1,j1,v){for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++)if(inB(i,j))LV[k][j*L+i]=v;}
 function frect(k,i0,j0,i1,j1,m){for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++)if(inB(i,j))FM[k][j*L+i]=m;}
 function add(t,i,j,r,lv){const it={id:nextId++,t,i,j,r:r||0,lv:lv||0};if(fits(it,i,j,it.r)){items.push(it);rebuildOcc();}}
+/* ---- 見本の車両（車庫の「見本の車両」から選ぶ）：大きさの見本を土台に、足回り・外壁・装備を作り込む ---- */
+function svReset(){Object.assign(CFG,{clear:0.5,tw:0.72,wr:0.36,units:1,under:true,rows:2,col:'#77734f',body:'armor',wheel:'std',skirt:'none',marker:true,trk:'std',legs:null,trackCustom:false,tracks:[],engines:undefined});}
+// 外壁（部屋の外壁）を面ごとに集める
+function svEdges(face){const r=[];for(let k=0;k<NLV;k++)for(let j=-1;j<=W;j++)for(let i=-1;i<=L;i++)for(const d of[0,1]){const f=wpFace(k,i,j,d);if(f&&(!face||face.includes(f.face)))r.push({k,i,j,d,f});}return r;}
+// 外壁に取り付け部品を付ける（every 個おき、bands＝段）
+function svWall(id,{face,bands,every,lv,off}={}){let n=0;const A=WARM[id];if(!A)return 0;const base=A.base||id;
+  svEdges(face).filter(e=>lv==null||(Array.isArray(lv)?lv.includes(e.k):e.k===lv)).forEach((e,q)=>{if(((q+(off||0))%(every||1))||wsWhy(e.k,e.i,e.j,e.d))return;const key=e.i+','+e.j+','+e.d;
+    const c=Object.assign({},SKIN[e.k].get(key)||{}),wa=c.wa?c.wa.map(b=>(b||[]).slice()):[[],[],[]];let ch=false;
+    for(const b of(A.full?[0,1,2]:(bands||[1])))if(wa[b].length<3&&!wa[b].some(x=>(WARM[x]&&WARM[x].base||x)===base)){wa[b].push(id);ch=true;}
+    if(ch){c.wa=wa;SKIN[e.k].set(key,c);n++;}});return n;}
+// 置ける所を探して置く（候補を順に試す）
+function svAdd(t,cands,lv){for(const [i,j,r] of cands){const n=items.length;add(t,i,j,r||0,lv||0);if(items.length>n)return true;}return false;}
+// 強いエンジンを、置ける所へ n 基まで載せ替える
+function svEngines(t,n){buildTrack();const list=[];CFG.engines=list;for(let i=0;i<L&&list.length<n;i++)for(let j=0;j<W;j++){const e={t,i,j,r:0};if(!engWhy(e)){list.push(e);i+=ENGINES[t].w;break;}}}
+function svClear(lv,i0,j0,i1,j1,keep){items=items.filter(it=>!(it.lv===lv&&it.i>=i0&&it.i<=i1&&it.j>=j0&&it.j<=j1&&!(keep||[]).includes(it.t)));rebuildOcc();}
+const SAMPLEV={
+  hauler:{n:'小型運搬車',sm:'8×4・色とりどりのコンテナ',f(){setSize('S',false);svReset();preset();CFG.trk='excavator';CFG.col='#a8883a';CFG.skirt='plate';
+    wpApplyAll('p_wedge');svWall('r_colorful',{face:['side'],bands:[0],every:2});svWall('p_lights',{face:['front'],bands:[2]});svWall('x_cable',{face:['back'],bands:[0]});
+    items=items.filter(i=>!['crates','container'].includes(i.t));rebuildOcc();svAdd('kcrane',[[0,1,0],[0,0,0]]);svAdd('container',[[2,2,0],[2,0,0]],1);svAdd('container2',[[4,2,0],[4,0,0]],1);svAdd('container',[[2,0,0],[4,0,0]],1);}},
+  spider:{n:'多脚戦車',sm:'12×6・クモ型の脚6本',f(){setSize('M',false);svReset();preset();CFG.legs={on:true,t:'spider',sz:3,n:6,L:[2,2,2]};CFG.col='#5a5a44';
+    wpApplyAll('p_wedge');svWall('era',{face:['front'],bands:[1]});svWall('p_beacon',{face:['side'],bands:[2],every:4});svWall('p_antenna',{face:['back'],bands:[2]});svWall('x_net',{face:['side'],bands:[0],every:3});}},
+  fortress:{n:'重装甲の移動要塞',sm:'32×14・4階建て',f(){setSize('X',false);svReset();preset();CFG.trk='tank';CFG.col='#4f5238';CFG.skirt='panels';CFG.rows=4;CFG.wr=0.55;CFG.tw=1.4;
+    wpApplyAll('p_heavy');svWall('l_cage',{face:['side'],every:9});svWall('p_beacon',{face:['front'],bands:[2],every:4});svWall('r_ammo',{face:['back'],bands:[0],every:2});svWall('x_flag',{face:['front'],bands:[2],lv:3});svEngines('x24',3);}},
+  camper:{n:'段々のキャンピング車',sm:'16×8・暮らしの車',f(){setSize('L',false);svReset();preset();CFG.col='#8a6a4a';CFG.trk='std';CFG.wheel='tire';
+    wpApplyAll('p_step');svWall('x_laundry',{face:['side'],bands:[2],every:4,lv:1});svWall('x_plant',{face:['side'],bands:[1],every:3,lv:[0,2]});svWall('x_flag',{face:['front'],bands:[2],lv:2});
+    svWall('r_crates',{face:['back'],bands:[0]});svWall('x_sign',{face:['front'],bands:[0]});svWall('l_rope',{face:['side'],every:11});}},
+};
+function newSample(id){const S=SAMPLEV[id];if(!S)return;pushHist();S.f();setCurSlot(null);curLv=0;changed(true);setMode(mode);buildPalette();closeGarage();toast(`見本の車両「${S.n}」を作りました。気に入ったら車庫で名前を付けて保存できます`);}
 function preset(){presetInner();rebuildOcc();migrateDoors();presetExtras();rebuildOcc();}
 // 窓・増加装甲・屋外の装備（イラストの要素）
 function presetExtras(){const k=sizeKey;
@@ -6834,6 +6864,8 @@ function confirmBtn(b,msg){if(b.dataset.armed){return true;}b.dataset.armed='1';
 document.getElementById('gSave').onclick=()=>{const i=document.getElementById('gName');saveAsNew(i.value);i.value='';};
 document.getElementById('gClose').onclick=closeGarage;
 document.getElementById('bGarage').onclick=openGarage;
+document.getElementById('gSamples').innerHTML=Object.entries(SAMPLEV).map(([k,v])=>`<button data-gsam="${k}" style="text-align:left;line-height:1.3">${v.n}<br><small style="opacity:.75">${v.sm}</small></button>`).join('');
+document.querySelectorAll('[data-gsam]').forEach(b=>b.onclick=()=>{if(!confirmBtn(b,'今の車両は保存済み？もう一度押す'))return;newSample(b.dataset.gsam);});
 document.querySelectorAll('[data-gnew]').forEach(b=>b.onclick=()=>{if(!confirmBtn(b,'今の車両は保存済み？もう一度押す'))return;pushHist();setSize(b.dataset.gnew,false);preset();setCurSlot(null);curLv=0;changed(true);setMode(mode);buildPalette();closeGarage();toast(`新しい車両（${SIZES[b.dataset.gnew].name}の見本）を作りました`);});
 document.getElementById('gExport').onclick=()=>{const list=garageList();const blob=new Blob([JSON.stringify({kind:'crawlerGarage',v:1,list},null,0)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='移動要塞_車庫.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);};
 document.getElementById('gImport').onclick=()=>document.getElementById('gFile').click();
