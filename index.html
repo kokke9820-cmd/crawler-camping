@@ -3484,6 +3484,8 @@ function wsDraw(out,g,y0,ws,nbs,winBand){const [nx,,nz]=g.n;const col=CAB,dk=sha
       const p=[];for(const [u,v] of[[0.12,0.12],[0.88,0.12],[0.5,0.12],[0.12,0.88],[0.88,0.88],[0.5,0.88]])p.push([u,Math.max(0.04,rel(u,b+v)),a+(bb-a)*v]);bolts(p);seam(Math.max(0.04,rel(0.5,b)),a,Math.max(0.04,rel(0.5,b)),a);carry=rel(0.5,b+1);continue;}
     const d0=Math.max(dep(b),carry);carry=(S[s||'flat'])(a,bb,d0);}
 }
+// 1面ぶんの重さ（t）：段ごとに 形があれば0.12＋出っぱり1マスにつき0.2。骨組みは半分
+const wsMass=ws=>{if(!ws)return 0;let w=0;for(let b=0;b<3;b++){if(!ws.s[b]&&!ws.l[b])continue;w+=((ws.s[b]?0.12:0.04)+0.2*WSLV[ws.l[b]||0])*(ws.s[b]==='frame'?0.5:1);}return w;};
 // 外壁1面ぶん：部屋の外壁を描いたあとに呼ぶ
 function wallShapeAt(out,k,i,j,dx,dz,g,sk){if(!sk||!sk.ws)return;const wst=winAt(k,i,j,i+dx,j+dz);let wb=null;
   if(wst&&wst!=='glacis'){const w=WSHAPE[wst]||{y:[1.0,1.9]};const ya=w.y?w.y[0]:w.yc-w.r,yb=w.y?w.y[1]:w.yc+w.r;wb=new Set();for(let b=0;b<3;b++)if(yb>b*WSBAND+0.05&&ya<(b+1)*WSBAND-0.05)wb.add(b);}
@@ -5187,7 +5189,9 @@ function calcStats(){
   // 装甲床（重いが防護になる）と防護力
   let armF=0;for(let k=0;k<MAXLV;k++)for(let j=0;j<W;j++)for(let i=0;i<L;i++){if(AFD[k][j*L+i]&&surf(k,i,j)){const f=[0.6,1,1.8][AFR[k][j*L+i]]||1;armF+=f;const w=g2w(i+0.5,j+0.5);wt+=0.6*f;mx+=0.6*f*w[0];mz+=0.6*f*w[1];}}
   let armW=0;ARM.forEach(m=>m.forEach(v=>{const a=ARMSTYLES[v.st];if(a)armW+=a.wt*armMul(v);}));
-  const defense=Math.round(armW*10+armF*4);
+  // 外壁の形：中まで詰まった塊なので、出っぱりの量に合わせて重さと防護力が増える
+  let wsW=0;SKIN.forEach(m=>m.forEach((v,key)=>{const w=wsMass(v.ws);if(!w)return;const [i,j,d]=parseKey(key);const x=(d===0?i+1:i+0.5)-L/2,z=(d===1?j+1:j+0.5)-W/2;wt+=w;mx+=w*x;mz+=w*z;wsW+=w;}));
+  const defense=Math.round(armW*10+armF*4+wsW*6);
   const cx=mx/wt,cz=mz/wt;const nx=cx/(L/2),nz=cz/(W/2);
   // 行けない階
   const unreach=[];
@@ -5248,7 +5252,7 @@ function renderSide(){
     if(fuelCap()&&(INV.fuel||0)<fuelCap()*0.15)warns.push(`燃料が残り少ない（${(Math.round((INV.fuel||0)*10)/10)}kL）`);}
   if(items.some(o=>ITEMS[o.t].cockpit)&&vis<0.6)warns.push(`前が見えにくく、速度が落ちます（${VIS.why||'操縦窓が小さい'}）。操縦室を外壁に向けて窓を付けるか、センサーマスト・見張り台で補えます`);
   const SEC={'概要':`  <div class="row"><span>重量</span><b>${s.weight.toFixed(1)} t</b></div>
-  <div class="row"><span>防護力（装甲・装甲床）</span><b>${s.defense}</b></div>
+  <div class="row"><span>防護力（装甲・装甲床・外壁の形）</span><b>${s.defense}</b></div>
   <div class="row"><span>部屋／バルコニー</span><b>${s.rooms}／${s.balc} マス</b></div>
   <div class="row"><span>最高速度の目安</span><b>${spd} km/h</b></div>
   <div class="row"><span>エンジン</span><b>${E.n}基・${E.hp}馬力（引ける重さ${E.tow}t）</b></div>
