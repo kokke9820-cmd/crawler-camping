@@ -5257,7 +5257,7 @@ const ARMK={gatling:{n:'回転機関砲',sm:'重火器'},cannon:{n:'大砲',sm:'
 const ARMSZF=[0,.62,.95,1.4,2.0,2.8],ARMSZN=['','小','中','大','特大','超特大'],ARMLV=[0,1,3,5,6,7];
 // 腕の構え（関節の角度の組み合わせ）：t＝肩の上下、e＝肘の上下、b＝肘の折り返し（前へ）、w＝手首
 const ARMPOSE={crab:{n:'カニ',t:0,e:0,b:45,w:0},raise:{n:'振り上げる',t:30,e:90,b:30,w:20},thrust:{n:'前へ突き出す',t:-20,e:20,b:80,w:0},down:{n:'下へ向ける',t:0,e:-60,b:45,w:-10},high:{n:'高く掲げる',t:40,e:60,b:0,w:30},low:{n:'低く構える',t:-50,e:10,b:60,w:0}};
-let ARMSEL={k:'claw',sz:2,st:'armor',la:'',cs:'mud',l0:2,l1:2,nl:0,la1:'',las:'',o:0,mh:0,fl:2,sl:1},ARMSYM=true,ARMTV=2,ARMEDSYM=true;
+let ARMSEL={k:'claw',sz:2,st:'armor',la:'',cs:'mud',l0:2,l1:2,nl:0,la1:'',las:'',o:0,mh:0,fl:2,sl:1,csz:1},ARMSYM=true,ARMTV=2,ARMEDSYM=true;
 // 節の長さ（上腕・前腕）と付け根の長さ（作者の希望 2026-12-15）
 const ARMLN=['とても短い','短い','ふつう','長い','とても長い'],ARMLM=[.6,.8,1,1.3,1.7],ARMNN=['なし','少し','ふつう','長い','とても長い'],ARMNL=[0,.4,.8,1.4,2.2];   // ARMTV：先端の形の版（2＝作り直した形）
 // 多角形の板を d の向きに押し出す（凸な形）
@@ -5338,7 +5338,7 @@ function lgToe(P,t,q,fh,col,lv){const B=(x0,y0,z0,x1,y1,z1,c,o)=>P.push(boxPart(
   if(c.toe!=='std'){freeMesh(M.foot);const P=[];lgToe(P,c.toe,w[2],G.fh,T.col,lv);M.foot=fillMesh(mkMesh(),P,{});}
   M._lb=1;return M;};}
 // ---- 腕：車体のすぐ外のマスに付ける。カニの腕のように、上腕を上げて前腕を前へ折り返す ----
-function armCfg(){const g=CFG.arms||{};return{P:Array.isArray(g.P)?g.P.filter(p=>p&&isFinite(p.i)&&isFinite(p.j)&&ARMK[p.k]).map(p=>Object.assign({i:p.i|0,j:p.j|0,k:p.k,sz:clamp((p.sz|0)||2,1,5),st:LSEG[p.st]?p.st:'armor',a:clamp(Math.round(+p.a||0),-180,180),t:clamp(Math.round(+p.t||0),-180,180),e:clamp(Math.round(+p.e||0),-180,180),b:clamp(Math.round(p.b==null?45:+p.b),-180,180),w:clamp(Math.round(+p.w||0),-180,180),cp:clamp(Math.round(+p.cp||0),-180,180),cy:clamp(Math.round(+p.cy||0),-180,180),cr:clamp(Math.round(+p.cr||0),-180,180),l0:clamp(p.l0==null?2:p.l0|0,0,4),l1:clamp(p.l1==null?2:p.l1|0,0,4),nl:clamp(p.nl|0,0,4),o:clamp(Math.round((+p.o||0)*4)/4,0,4),mh:clamp(Math.round((+p.mh||0)*4)/4,-4,12),fl:clamp(p.fl==null?2:p.fl|0,0,4),sl:clamp(p.sl==null?1:p.sl|0,0,4)},GEARC.LA[p.la]?{la:p.la}:{},GEARC.LA[p.la1]||p.la1==='none'?{la1:p.la1}:{},GEARC.LA[p.las]||p.las==='same'?{las:p.las}:{},CLAWS[p.cs]?{cs:p.cs}:{},gearKeep({pc:p.pc,ac:p.ac}))).slice(0,16):[]};}
+function armCfg(){const g=CFG.arms||{};return{P:Array.isArray(g.P)?g.P.filter(p=>p&&isFinite(p.i)&&isFinite(p.j)&&ARMK[p.k]).map(p=>Object.assign({i:p.i|0,j:p.j|0,k:p.k,sz:clamp((p.sz|0)||2,1,5),st:LSEG[p.st]?p.st:'armor',a:clamp(Math.round(+p.a||0),-180,180),t:clamp(Math.round(+p.t||0),-180,180),e:clamp(Math.round(+p.e||0),-180,180),b:clamp(Math.round(p.b==null?45:+p.b),-180,180),w:clamp(Math.round(+p.w||0),-180,180),cp:clamp(Math.round(+p.cp||0),-180,180),cy:clamp(Math.round(+p.cy||0),-180,180),cr:clamp(Math.round(+p.cr||0),-180,180),l0:clamp(p.l0==null?2:p.l0|0,0,4),l1:clamp(p.l1==null?2:p.l1|0,0,4),nl:clamp(p.nl|0,0,4),o:clamp(Math.round((+p.o||0)*4)/4,0,4),mh:clamp(Math.round((+p.mh||0)*4)/4,-4,12),fl:clamp(p.fl==null?2:p.fl|0,0,4),sl:clamp(p.sl==null?1:p.sl|0,0,4),csz:clamp(Math.round((+p.csz||1)*20)/20,0.5,2)},GEARC.LA[p.la]?{la:p.la}:{},GEARC.LA[p.la1]||p.la1==='none'?{la1:p.la1}:{},GEARC.LA[p.las]||p.las==='same'?{las:p.las}:{},CLAWS[p.cs]?{cs:p.cs}:{},gearKeep({pc:p.pc,ac:p.ac}))).slice(0,16):[]};}
 // 外向き（腕の付く向き）：車体がどちらの隣にあるか。横を先に見る
 function armDir(i,j){if(hullAt(i,j))return null;if(hullAt(i,j-1))return[0,1];if(hullAt(i,j+1))return[0,-1];if(hullAt(i-1,j))return[1,0];if(hullAt(i+1,j))return[-1,0];return null;}
 function armTool(P,k,F,col,lv,ph){const B=(x0,y0,z0,x1,y1,z1,c,o)=>P.push(boxPart(x0,y0,z0,x1,y1,z1,c,o)),out={},GUN='#3a3a36',STL='#b8bcc0',Y='#d0a02a';
@@ -5465,7 +5465,8 @@ function clawBuild(P,J,cs,col,lv,P0,fl,sl){const D0=CLAWD[cs]||CLAWD.mud,D=Objec
     if(0){const s=at(pre,.75),n=nOf(s),b=add(s.c,mul(n,s.w*.9));tube(P,b,add(b,add(mul(n,.16),mul(s.t,.08))),.035,.004,6,pl);}}
   // 手首側の節がないものは、付け根の太さ（手首と同じ）から手のひらへ太さをつなぐ
   if(!D.pre&&D.sleeve>0){sv=[.16,.16+D.sleeve,.68];}
-  if(!D.pre&&D.sleeve>0){const sv=fromRows([[.16,0,.34,.34],[.16+D.sleeve,0,.34,.34]],pd);loft(P,sv);band(P,sv,.5,DK);}
+  // 袖は手首側の部品に入れ、ハサミはその先で曲がる・大きさを変える（作者の希望 2026-12-16）
+  if(!D.pre&&D.sleeve>0){const Q=P0||P,sv=fromRows([[.16,0,.34,.34],[.16+D.sleeve,0,.34,.34]],pd);loft(Q,sv);band(Q,sv,.5,DK);if(P0)jx=.16+D.sleeve;}
   if(!D.pre){const a=palm[1],sx=D.sleeve||0;loft(P,[{c:[.16+sx,0,0],t:[1,0,0],w:.34,h:.34,col},{c:[.31+sx,0,0],t:[1,0,0],w:.34,h:.34,col},{c:a.c,t:a.t,w:Math.max(a.w*.98,.05),h:Math.max(a.h*.98,.05),col}],true,false);}
   loft(P,palm);
   // 手のひらの横の装甲板（少し浮かせた明るい板）
@@ -5687,9 +5688,9 @@ function drawArms(VM){const c=armCfg();if(!c.P.length)return;const now=performan
     if(M.la){if(M.la[0])dm(M.la[0],Ms,ao);if(M.la[1])dm(M.la[1],Me,ao);}
     const Mw0=M4.mul(Me,M4.mul(M4.tr(M.len[1],0,0),M4.rz((12+p.w)*D+nd)));dm(M.j2,Mw0,po);if(M.base)dm(M.base,Mw0,po);
     // 先端（ハサミ）の根元の関節：上下・左右・ねじり
-    const Mw=M4.mul(Mw0,M4.mul(M4.tr(M.jx,0,0),M4.mul(M4.ry(p.cy*D),M4.mul(M4.rx(p.cr*D),M4.mul(M4.rz(p.cp*D),M4.tr(-M.jx,0,0))))));dm(M.tool,Mw,po);if(M.las)dm(M.las,M4.mul(M.lasPre?Mw0:Mw,M4.tr(M.lasX,0,0)),ao);
+    const Mw=M4.mul(Mw0,M4.mul(M4.tr(M.jx,0,0),M4.mul(M4.ry(p.cy*D),M4.mul(M4.rx(p.cr*D),M4.mul(M4.rz(p.cp*D),M4.tr(-M.jx,0,0))))));const Mc=p.k==='claw'&&(p.csz||1)!==1?M4.mul(Mw,mSc(M.jx,0,0,p.csz)):Mw;dm(M.tool,Mc,po);if(M.las)dm(M.las,M4.mul(M.lasPre?Mw0:Mw,M4.tr(M.lasX,0,0)),ao);
     if(M.rot)dm(M.rot,M4.mul(Mw,M4.rx(p.k==='drill'?now*2.5:now*.4)),po);
-    if(M.jaw)dm(M.jaw,M4.mul(Mw,M4.mul(M4.tr(M.jp[0],M.jp[1],0),M4.rz((Math.sin(now*.9+ph)*.5+.5)*30*D))),po);
+    if(M.jaw)dm(M.jaw,M4.mul(Mc,M4.mul(M4.tr(M.jp[0],M.jp[1],0),M4.rz((Math.sin(now*.9+ph)*.5+.5)*30*D))),po);
     if(M.chain)dm(M.chain[(now*6|0)%2],Mw,po);
     if(M.hook){const tp=lgPt(Mw,[M.tip,-.15*f,0]),sg=Math.sin(now*1.3+ph)*.05;dm(M.hook,M4.mul(M4.tr(tp[0],tp[1],tp[2]),M4.rz(sg)),po);}
     lgRam(M,lgPt(base,[.18*f,.5*f,0]),lgPt(Ms,[M.len[0]*.6,M.w[0]*.62,0]));
@@ -8639,8 +8640,8 @@ function armEdit(kind,i0,i1,j0,j1){const P=armCfg().P;const inR=(i,j)=>i>=i0&&i<
   if(kind==='armadd'){let n=0,bad=0,full=false;
     for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const cs=[[i,j]];if(ARMSYM&&W-1-j!==j)cs.push([i,W-1-j]);
       for(const [a,b] of cs){const d=armDir(a,b);if(!d){bad++;continue;}const e=P.find(p=>p.i===a&&p.j===b);
-        if(e){e.k=ARMSEL.k;e.sz=ARMSEL.sz;e.st=ARMSEL.st;e.l0=ARMSEL.l0;e.l1=ARMSEL.l1;e.nl=ARMSEL.nl;e.o=ARMSEL.o;e.mh=ARMSEL.mh;e.fl=ARMSEL.fl;e.sl=ARMSEL.sl;if(ARMSEL.la1)e.la1=ARMSEL.la1;else delete e.la1;if(ARMSEL.las)e.las=ARMSEL.las;else delete e.las;if(ARMSEL.k==='claw')e.cs=ARMSEL.cs;if(ARMSEL.la)e.la=ARMSEL.la;else delete e.la;n++;continue;}
-        if(P.length>=16){full=true;continue;}P.push(Object.assign({i:a,j:b,k:ARMSEL.k,sz:ARMSEL.sz,st:ARMSEL.st,a:d[1]?30:20,t:0,l0:ARMSEL.l0,l1:ARMSEL.l1,nl:ARMSEL.nl,o:ARMSEL.o,mh:ARMSEL.mh,fl:ARMSEL.fl,sl:ARMSEL.sl},ARMSEL.la?{la:ARMSEL.la}:{},ARMSEL.la1?{la1:ARMSEL.la1}:{},ARMSEL.las?{las:ARMSEL.las}:{},ARMSEL.k==='claw'?{cs:ARMSEL.cs}:{}));n++;}}
+        if(e){e.k=ARMSEL.k;e.sz=ARMSEL.sz;e.st=ARMSEL.st;e.l0=ARMSEL.l0;e.l1=ARMSEL.l1;e.nl=ARMSEL.nl;e.o=ARMSEL.o;e.mh=ARMSEL.mh;e.fl=ARMSEL.fl;e.sl=ARMSEL.sl;e.csz=ARMSEL.csz;if(ARMSEL.la1)e.la1=ARMSEL.la1;else delete e.la1;if(ARMSEL.las)e.las=ARMSEL.las;else delete e.las;if(ARMSEL.k==='claw')e.cs=ARMSEL.cs;if(ARMSEL.la)e.la=ARMSEL.la;else delete e.la;n++;continue;}
+        if(P.length>=16){full=true;continue;}P.push(Object.assign({i:a,j:b,k:ARMSEL.k,sz:ARMSEL.sz,st:ARMSEL.st,a:d[1]?30:20,t:0,l0:ARMSEL.l0,l1:ARMSEL.l1,nl:ARMSEL.nl,o:ARMSEL.o,mh:ARMSEL.mh,csz:ARMSEL.csz,fl:ARMSEL.fl,sl:ARMSEL.sl},ARMSEL.la?{la:ARMSEL.la}:{},ARMSEL.la1?{la1:ARMSEL.la1}:{},ARMSEL.las?{las:ARMSEL.las}:{},ARMSEL.k==='claw'?{cs:ARMSEL.cs}:{}));n++;}}
     if(!n){toast(full?'腕は16本までです':'車体のすぐ外側のマス（黄色い線のすぐ外）をタップしてください');return false;}
     CFG.arms={P};toast(`「${ARMK[ARMSEL.k].n}」の腕を付けました（腕は全部で${P.length}本）`);return true;}
   if(kind==='armdel'){const N=P.filter(p=>!hit(p));if(N.length===P.length){toast('そこに腕がありません');return false;}CFG.arms={P:N};toast(`腕を${P.length-N.length}本外しました`);return true;}
@@ -8671,7 +8672,7 @@ function armEdit(kind,i0,i1,j0,j1){const P=armCfg().P;const inR=(i,j)=>i>=i0&&i<
    if(ARMSEL.k==='claw')h+=SEP('ハサミの形')+Object.entries(CLAWS).map(([k,d])=>K('armcs',k,ARMSEL.cs===k,d.n,d.sm,IMG(armIcon('claw',k)))).join('');
    h+=SEP('付ける')+`<div data-keep="1" style="padding:4px 8px;font-size:12px;line-height:1.5;min-width:92px">腕 ${P.length}本<br>${ARMSZN[ARMSEL.sz]}・${LSEG[ARMSEL.st].n}</div>`+T('armAdd','＋','腕を付ける','マスをタップ')+T('armDel','✕','腕を外す','タップ・囲む');
    h+=SEP('先端')+Object.entries(ARMK).map(([k,d])=>B('armk',k,ARMSEL.k===k,d.n,d.sm)).join('');   // 「⚙ 調整」の小窓でも先端を選べる（作者の希望）
-   if(ARMSEL.k==='claw')h+=SEP('ハサミの形 ')+Object.entries(CLAWS).map(([k,d])=>B('armcs',k,ARMSEL.cs===k,d.n,d.sm)).join('')+SEP('ハサミの長さ')+ARMLN.map((n,k)=>B('armfl',k,ARMSEL.fl===k,n)).join('')+SEP('袖の長さ')+CLAWSN.map((n,k)=>B('armsl',k,ARMSEL.sl===k,n)).join('');
+   if(ARMSEL.k==='claw')h+=SEP('ハサミの形 ')+Object.entries(CLAWS).map(([k,d])=>B('armcs',k,ARMSEL.cs===k,d.n,d.sm)).join('')+SEP('ハサミの大きさ')+`<div class="it" style="min-width:230px;display:flex;flex-direction:column;align-items:stretch;gap:2px"><input type="range" min="0.5" max="2" step="0.05" value="${ARMSEL.csz||1}" data-cszr="pre" style="width:210px"><small data-cszv="pre">×${(+(ARMSEL.csz||1)).toFixed(2)}（0.5〜2倍）</small></div>`+SEP('ハサミの長さ')+ARMLN.map((n,k)=>B('armfl',k,ARMSEL.fl===k,n)).join('')+SEP('袖の長さ')+CLAWSN.map((n,k)=>B('armsl',k,ARMSEL.sl===k,n)).join('');
    h+=SEP('大きさ')+[1,2,3,4,5].map(s=>B('armsz',s,ARMSEL.sz===s,ARMSZN[s],['','腕の長さ2.5m','3.5m','5m','7m','10m'][s])).join('');
    h+=SEP('節の形')+Object.entries(LSEG).map(([k,d])=>B('armst',k,ARMSEL.st===k,d.n,d.sm)).join('');
    h+=SEP('上腕の長さ')+ARMLN.map((n,k)=>B('armln','0:'+k,ARMSEL.l0===k,n)).join('')+SEP('前腕の長さ')+ARMLN.map((n,k)=>B('armln','1:'+k,ARMSEL.l1===k,n)).join('')+SEP('付け根の長さ')+ARMNN.map((n,k)=>B('armnl',k,ARMSEL.nl===k,n)).join('')+SEP('車体からの距離')+[0,.5,1,1.5,2,3,4].map(v=>B('armo',v,ARMSEL.o===v,v?v+'m':'車体に付ける')).join('')+SEP('付け根の高さ')+[-1,0,1,2,3,5,8].map(v=>B('armmh',v,ARMSEL.mh===v,v?(v>0?'+':'')+v+'m':'ふつう')).join('');
@@ -8714,7 +8715,7 @@ function armSelP(){if(!SELG||SELG.kind!=='arm')return null;const P=armCfg().P.ma
   let h='<div class="ahd">1マスずつ動かす</div>'+SB('gm:1,0','⬆','前へ','1マス')+SB('gm:-1,0','⬇','後ろへ','1マス')+SB('gm:0,-1','⬅','左へ','1マス')+SB('gm:0,1','➡','右へ','1マス');
   h+='<div class="ahd">先端</div>'+Object.entries(ARMK).map(([k,d])=>SB('ak:'+k,'',d.n,d.sm,p.k===k)).join('');
   if(p.k==='claw')h+='<div class="ahd">ハサミの形</div>'+Object.entries(CLAWS).map(([k,d])=>SB('acs:'+k,'',d.n,d.sm,(p.cs||'mud')===k)).join('')
-    +'<div class="ahd">ハサミの長さ</div>'+ARMLN.map((n,k)=>SB('cfl:'+k,'',n,null,p.fl===k)).join('')+'<div class="ahd">袖の長さ（手首からハサミまで）</div>'+CLAWSN.map((n,k)=>SB('csl:'+k,'',n,null,p.sl===k)).join('');
+    +'<div class="ahd">ハサミの大きさ</div>'+`<div class="it" style="min-width:230px;display:flex;flex-direction:column;align-items:stretch;gap:2px"><input type="range" min="0.5" max="2" step="0.05" value="${p.csz||1}" data-cszr="sel" style="width:210px"><small data-cszv="sel">×${(+(p.csz||1)).toFixed(2)}（0.5〜2倍）</small></div>`+'<div class="ahd">ハサミの長さ</div>'+ARMLN.map((n,k)=>SB('cfl:'+k,'',n,null,p.fl===k)).join('')+'<div class="ahd">袖の長さ（手首からハサミまで）</div>'+CLAWSN.map((n,k)=>SB('csl:'+k,'',n,null,p.sl===k)).join('');
   h+='<div class="ahd">大きさ</div>'+[1,2,3,4,5].map(s=>SB('as:'+s,'',ARMSZN[s],null,p.sz===s)).join('');
   const sg=v=>(v>0?'+':'')+v+'°';
   h+='<div class="ahd">構え（まとめて）</div>'+Object.entries(ARMPOSE).map(([k,d])=>SB('ap:'+k,'',d.n,null,p.t===d.t&&p.e===d.e&&p.b===d.b&&p.w===d.w)).join('');
@@ -9946,6 +9947,14 @@ TABL['装甲の色']='装甲・灯り・装置';
 {const _bp=buildPalette;buildPalette=function(){_bp();const pal=document.getElementById('pal');if(!pal)return;
   pal.querySelectorAll('[data-apc]').forEach(b=>b.onclick=()=>{APC=b.dataset.apc||null;pickTool('apPaint');buildPalette();});
   pal.querySelectorAll('[data-apall]').forEach(b=>b.onclick=()=>apAll(b.dataset.apall));};}
+
+// ハサミの大きさのスライダー（作者の希望 2026-12-16）：動かすとすぐ反映。'pre'＝これから付ける腕、'sel'＝選んだ腕
+{let cszHist=false;const lab=(w,v)=>document.querySelectorAll('[data-cszv="'+w+'"]').forEach(e=>e.textContent='×'+(+v).toFixed(2)+'（0.5〜2倍）');
+ document.addEventListener('pointerdown',e=>{const t=e.target.closest&&e.target.closest('[data-cszr]');if(t){e.stopPropagation();cszHist=false;}},true);
+ document.addEventListener('input',e=>{const t=e.target;if(!t||!t.dataset||!t.dataset.cszr)return;const v=clamp(+t.value,0.5,2),w=t.dataset.cszr;lab(w,v);
+   if(w==='pre'){ARMSEL.csz=v;return;}
+   const S=selgP();if(!S)return;if(!cszHist){pushHist();cszHist=true;}for(const n of[S.k,S.m])if(n>=0)S.P[n].csz=v;selgSave(SELG.kind,S.P);});
+ document.addEventListener('change',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.cszr){cszHist=false;if(t.dataset.cszr==='sel')changed(true);toast('ハサミの大きさを ×'+(+t.value).toFixed(2)+' にしました');}});}
 </script>
 </body>
 </html>
