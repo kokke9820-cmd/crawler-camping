@@ -5612,7 +5612,8 @@ function bkTap(x,y){if(!editable()){toast('改造は都市の中でだけでき�
   const h=bkPick(x,y);if(!h){toast('ブロックをタップしてください');return;}const B=CFG.bk[h.k];pushHist();
   const mi=BKS.mir?CFG.bk.findIndex((o,k)=>k!==h.k&&bkSame(o,bkMirror(B))):-1;const ks=[h.k].concat(mi>=0?[mi]:[]);
   if(tool==='blkDel'){CFG.bk=CFG.bk.filter((o,k)=>!ks.includes(k));toast('ブロックを外しました');}
-  else if(tool==='blkPaint'){ks.forEach(k=>{if(BKS.c)CFG.bk[k].c=BKS.c;else delete CFG.bk[k].c;if(BKS.k!=='plain')CFG.bk[k].k=BKS.k;else delete CFG.bk[k].k;if(BKS.d.length)CFG.bk[k].d=BKS.d.slice();else delete CFG.bk[k].d;});toast('ブロックの色・見た目・細部を変えました');}
+  else if(tool==='blkColor'){ks.forEach(k=>{if(BKS.c)CFG.bk[k].c=BKS.c;else delete CFG.bk[k].c;});toast('ブロックを塗りました');}
+  else if(tool==='blkPaint'){ks.forEach(k=>{if(BKS.k!=='plain')CFG.bk[k].k=BKS.k;else delete CFG.bk[k].k;if(BKS.d.length)CFG.bk[k].d=BKS.d.slice();else delete CFG.bk[k].d;});toast('ブロックの見た目・細部を変えました');}
   else if(tool==='blkSize'){ks.forEach(k=>Object.assign(CFG.bk[k],{s:BKS.s,a:BKS.a,b:BKS.b,h:BKS.h}));toast('選んでいる形と大きさに変えました');}
   changed(true);}
 /* ================= 描画本体（WebGL） ================= */
@@ -7000,7 +7001,7 @@ EXTTABS['エンジン']=()=>{const S=STATS.eng||{n:0,hp:0,gen:0,wt:0,tow:0};cons
   for(const [k,d] of Object.entries(ENGINES))h+=`<button class="it" data-tool="eng_${k}"><svg width="34" height="20" viewBox="0 0 34 20"><rect x="${17-d.w*3.6}" y="${10-d.d*2.6}" width="${d.w*7.2}" height="${d.d*5.2}" rx="1.5" fill="${d.col}" stroke="#111"/>${d.kind==='reactor'?'<circle cx="13" cy="10" r="4" fill="#9affea"/>':d.kind==='turbine'?'<circle cx="28" cy="10" r="2.4" fill="#222"/>':d.kind==='radial'?'<circle cx="17" cy="10" r="3.4" fill="none" stroke="#222"/>':''}</svg>${d.name}<small>${d.hp?d.hp+'馬力':'発電'+d.gen}・${d.w}×${d.d}</small></button>`;
   h+=`<div style="padding:4px 10px;color:var(--dim);font-size:11.5px;max-width:330px;line-height:1.5">${cur?`<b style="color:var(--tx)">${cur.name}</b>：${cur.desc}<br>出力${cur.hp}馬力・発電${cur.gen}・重さ${cur.wt}t・${cur.price.toLocaleString()}Cr<br>燃料：${FUELN[cur.fuel]}${cur.use?`（1kmで${cur.use}${cur.fuel==='rad'?'t':'kL'}）`:''}${cur.tank?`・内蔵タンク${cur.tank}kL`:''}`:
     '真上の視点になります。種類を選び、車台の下（履帯の間）をタップすると置けます。エンジンの上をタップすると載せ替え、「動かす」で引っ張ると移動、タップで向きが変わります。↻向き で置く向きを選べます'}</div>`;return h;};
-const isTrackTab=n=>n==='履帯'||n==='エンジン'||n==='脚の数・長さ'||n==='置き場所'||n==='足装甲';
+const isTrackTab=n=>n==='履帯'||n==='エンジン'||n==='脚の数・長さ'||n==='置き場所'||n==='足装甲'||n==='足回りの色';
 // 真上の図に重ねて見せる
 function engineOverlay(){const ps=[];const add=(e,c,y)=>{const [fw,fd]=engFp(e);ps.push(boxPart(e.i-L/2+0.06,FY+y,e.j-W/2+0.06,e.i+fw-L/2-0.06,FY+y+0.05,e.j+fd-W/2-0.06,c,{em:1}));
     const xc=e.i+fw/2-L/2,zc=e.j+fd/2-W/2;if(e.r)ps.push(boxPart(xc-0.08,FY+y+0.05,e.j-W/2+0.2,xc+0.08,FY+y+0.08,e.j+fd-W/2-0.2,'#202020',{em:1}));else ps.push(boxPart(e.i-L/2+0.2,FY+y+0.05,zc-0.08,e.i+fw-L/2-0.2,FY+y+0.08,zc+0.08,'#202020',{em:1}));};
@@ -7067,11 +7068,11 @@ const sepPick=(h,labels,pre)=>sepSplit(h).filter(([n],q)=>q===0?pre:labels.inclu
   EXTTABS['後部']=()=>sepPick(OLDFB(),['後部の形']);
   // 大きさ・形：見本の車両と白紙は車庫から
   EXTTABS['形']=()=>OLDSZ().replace(SEPHEAD,`<button class="it" id="bGarage2"><div style="font-size:18px;line-height:20px;margin-bottom:1px">🚚</div>見本の車両・白紙<small>車庫を開く</small></button>`+SEPHEAD);}
-TABS.ext=['形','部屋','支え','履帯','置き場所','脚の数・長さ','足装甲','エンジン','正面操縦席','バンパー','簡単な形','後部','ハッチ','外壁の見本','壁の形','ブロック','外壁','窓','塗装','模様','壁の装甲','装甲','後付け','後付けの装置','装甲床','壁のパーツ','壁のハッチ','昇降部','ケースの棚','付属品','柵','小物','積荷','クレーン','採掘','武装','装備','型'];
+TABS.ext=['形','部屋','支え','履帯','置き場所','脚の数・長さ','足装甲','エンジン','正面操縦席','バンパー','簡単な形','後部','ハッチ','外壁の見本','壁の形','ブロック','外壁','窓','塗装','模様','ブロックの色','足回りの色','壁の装甲','装甲','後付け','後付けの装置','装甲床','壁のパーツ','壁のハッチ','昇降部','ケースの棚','付属品','柵','小物','積荷','クレーン','採掘','武装','装備','型'];
 PGROUPS.ext=[['🧱 車台',['形','部屋','支え']],['⛓ 足回り',['履帯','置き場所','脚の数・長さ','足装甲','エンジン']],['🚚 前後',['正面操縦席','バンパー','簡単な形','後部','ハッチ']],
-  ['🏠 外壁',['ブロック','外壁','窓','塗装','模様']],['🛡 装甲',['壁の装甲','装甲','後付け','後付けの装置','装甲床']],['🔧 取り付け',['壁のパーツ','壁のハッチ','昇降部','ケースの棚','付属品','柵','小物']],
+  ['🏠 外壁',['ブロック','外壁','窓']],['🎨 塗装',['塗装','模様','ブロックの色','足回りの色']],['🛡 装甲',['壁の装甲','装甲','後付け','後付けの装置','装甲床']],['🔧 取り付け',['壁のパーツ','壁のハッチ','昇降部','ケースの棚','付属品','柵','小物']],
   ['📦 積荷・作業',['積荷','クレーン','採掘']],['🔫 武装',['武装','装備']],['⭐ 型',['型']]];
-const TABL={'ブロック':'大型ブロック','足装甲':'塗装・装甲','簡単な形':'簡単なバンパー','後付け':'後付けの灯り','後付けの装置':'後付けの装置','模様':'模様・塗る','塗装':'色・配色','形':'大きさ・形','履帯':'履帯・脚','置き場所':'置き場所・向き','ハッチ':'降車ハッチ','外壁':'外壁の材質','装甲':'装甲板','壁のパーツ':'パーツ','壁のハッチ':'ハッチ','小物':'車体の小物'};
+const TABL={'ブロック':'大型ブロック','足装甲':'装甲','ブロックの色':'大型ブロック','足回りの色':'足回り','簡単な形':'簡単なバンパー','後付け':'後付けの灯り','後付けの装置':'後付けの装置','模様':'模様・塗る','塗装':'車体の色','形':'大きさ・形','履帯':'履帯・脚','置き場所':'置き場所・向き','ハッチ':'降車ハッチ','外壁':'外壁の材質','装甲':'装甲板','壁のパーツ':'パーツ','壁のハッチ':'ハッチ','小物':'車体の小物'};
 /* ---- 足回りの塗装・装甲・車体からの距離（工房の道具） ---- */
 // 工房の道具：塗る・装甲を付ける／外す・車体から離す／近づける。tap した所（囲んだ所）の履帯・タイヤ・脚に
 const GEARCOLS=[['#6a6c48','オリーブ'],['#4a5a3a','深緑'],['#8a7a50','砂'],['#c8b48a','砂漠'],['#5a6470','灰青'],['#3a3c3e','黒鉄'],['#7a4a2a','さび'],['#a03020','赤'],['#c08a20','黄土'],['#d8b030','黄'],['#2a5a8a','青'],['#4a7a6a','青緑'],['#e0ddd0','白']];
@@ -7099,17 +7100,21 @@ function gearEdit(kind,i0,i1,j0,j1){const md=gearKind(),ak=GARMK[md],g=GARMG[md]
   if(!n){toast(kind==='garmdel'?`そこに装甲の付いた${what}がありません`:(kind==='gfar'||kind==='gnear')?(skip?(md==='tire'?'車体の下のタイヤは動かせません。横のタイヤは0〜4mの間で動かせます':'それ以上は動かせません（車体やほかの履帯に当たります）'):`そこに${what}がありません`):`そこに${what}がありません（タップか、囲んでください）`);return false;}
   toast(kind==='gpaint'?`${what}${n}つの${GPT==='ac'?'装甲':'本体'}を${GPC?'「'+(GEARCOLS.find(c=>c[0]===GPC)||[0,'選んだ色'])[1]+'」に塗りました':'元の色に戻しました'}`:kind==='garm'?`${what}${n}つに「${GEARL[g][GSEL[g]]}」を付けました`:kind==='garmdel'?`${what}${n}つの装甲を外しました`:`${what}${n}つを車体から${kind==='gfar'?'離しました':'近づけました'}（0.25mずつ）`);
   return true;}
+EXTTABS['足回りの色']=()=>{const md=gearKind(),what={track:'履帯',tire:'タイヤ',leg:'脚'}[md];
+  const B=(a,v,on,n,sm,ic)=>`<button class="it${on?' on':''}" data-${a}="${v}">${ic||''}${n}${sm?`<small>${sm}</small>`:''}</button>`,T=(t,ic,n,sm)=>`<button class="it" data-tool="${t}"><div style="font-size:15px;line-height:18px;margin-bottom:2px">${ic}</div>${n}<small>${sm}</small></button>`;
+  let h=SEP(what+'を塗る')+T('gearPaint','🖌','塗る','タップ・囲む')+B('gpt','pc',GPT==='pc','本体を塗る',what+'そのもの')+B('gpt','ac',GPT==='ac','装甲を塗る','付けた装甲')
+    +GEARCOLS.map(([c,n])=>`<button class="it${GPC===c?' on':''}" data-gpc="${c}" style="min-width:44px"><div class="sw" style="background:${c}"></div>${n}</button>`).join('')+B('gpc','',!GPC,'元の色','塗装を消す','<div class="sw" style="background:linear-gradient(135deg,#6a6c48 50%,#c89a2a 50%)"></div>')+B('gpall',1,false,'全部に塗る',`全部の${what}`);
+  return h+`<div style="padding:4px 10px;color:var(--dim);font-size:11.5px;max-width:270px">色を選んで「塗る」で${what}をタップ（囲む）と、その${what}だけ塗れます。「本体を塗る／装甲を塗る」で塗る所を切り替えます。左右対称がオンなら反対側も一緒です。どの足回り（履帯・脚・タイヤ）を塗るかは「⛓ 足回り」の「種類」で選んでいる物です</div>`;};
 // 装甲の絵（見本の形を小さく描く）
 function gearIcon(g,k){const ops=g==='TC'?gearOps('TC',k,0):gearOps(g,k);const P=[];
   if(g==='TC')endsDraw(ops,P,(a,y,b)=>[b*1.6,y*0.9,a<0?a*0.6:a],1);else if(g==='FA')endsDraw(ops,P,(a,y,b)=>[b,y,a*0.8],1);else endsDraw(ops,P,(a,y,b)=>[a*1.8,y*0.6,b*0.6],0.6);
   try{return thumbFromParts(P,g==='TC'?0.8:0,g==='FA'?0.7:0.5,0)}catch(e){return null;}}
 EXTTABS['足装甲']=()=>{const md=gearKind(),g=GARMG[md],what={track:'履帯',tire:'タイヤ',leg:'脚'}[md];
   const B=(a,v,on,n,sm,ic)=>`<button class="it${on?' on':''}" data-${a}="${v}">${ic||''}${n}${sm?`<small>${sm}</small>`:''}</button>`,T=(t,ic,n,sm)=>`<button class="it" data-tool="${t}"><div style="font-size:15px;line-height:18px;margin-bottom:2px">${ic}</div>${n}<small>${sm}</small></button>`;
-  let h=SEP('塗る')+T('gearPaint','🖌','塗る','タップ・囲む')+B('gpt','pc',GPT==='pc','本体を塗る',what+'そのもの')+B('gpt','ac',GPT==='ac','装甲を塗る','付けた装甲')
-    +GEARCOLS.map(([c,n])=>`<button class="it${GPC===c?' on':''}" data-gpc="${c}" style="min-width:44px"><div class="sw" style="background:${c}"></div>${n}</button>`).join('')+B('gpc','',!GPC,'元の色','塗装を消す','<div class="sw" style="background:linear-gradient(135deg,#6a6c48 50%,#c89a2a 50%)"></div>')+B('gpall',1,false,'全部に塗る',`全部の${what}`);
+  let h='';
   h+=SEP(md==='track'?'履帯カバー装甲':md==='tire'?'泥よけ装甲':'脚装甲')+Object.keys(GEARC[g]).map(k=>{const u=gearIcon(g,k);return B('garm',k,tool==='gearArm'&&GSEL[g]===k,GEARL[g][k],'',u?`<img src="${u}" style="width:44px;height:30px;object-fit:contain;display:block;margin:0 auto 2px">`:'');}).join('')
     +B('garmall',1,false,'全部に付ける',`「${GEARL[g][GSEL[g]]}」`)+T('gearArmDel','✕','装甲を外す','タップ・囲む');
-  return h+`<div style="padding:4px 10px;color:var(--dim);font-size:11.5px;max-width:270px">色を選んで「塗る」で${what}をタップ（囲む）と、その${what}だけ塗れます。「本体を塗る／装甲を塗る」で塗る所を切り替えます。装甲は種類を選んでから${what}をタップすると付き、「装甲を外す」（左の撤去）で外れます。左右対称がオンなら反対側も一緒です。見た目だけで、性能は変わりません</div>`;};
+  return h+`<div style="padding:4px 10px;color:var(--dim);font-size:11.5px;max-width:270px">色は「🎨 塗装」の「足回り」で塗ります。装甲は種類を選んでから${what}をタップすると付き、「装甲を外す」（左の撤去）で外れます。左右対称がオンなら反対側も一緒です。見た目だけで、性能は変わりません</div>`;};
 {const _bp=buildPalette;buildPalette=function(){_bp();const pal=document.getElementById('pal');if(!pal)return;
   const all=k=>{pushHist();if(gearEdit(k,-30,L+30,-30,W+30))changed(true);buildPalette();};
   pal.querySelectorAll('[data-gpc]').forEach(b=>b.onclick=()=>{GPC=b.dataset.gpc||null;pickTool('gearPaint');buildPalette();});
@@ -7162,7 +7167,7 @@ EXTTABS['足装甲']=()=>{const md=gearKind(),g=GARMG[md],what={track:'履帯',t
    h+=SEP('車体からの距離')+T('gearFar','⇤⇥','離す','タップで0.25m外へ')+T('gearNear','⇥⇤','近づける','タップで0.25m内へ')+B('gdist','gfar',false,'全部を離す','0.25m外へ')+B('gdist','gnear',false,'全部を近づける','0.25m内へ');
    return h+HELP('「履帯を置く」で地面をドラッグして四角く囲むと、その長さ・幅の履帯が付きます。「見る」で置いた履帯をつかんでドラッグすると動かせます。「分割する」は分けたい所をタップ、分かれ目をもう一度タップでつながります。「標準の配置」は車体の大きさに合わせて自動で並べます');};
  // 3 大きさ・車高
- EXTTABS['脚の数・長さ']=()=>EXTSIZE().replace(/<button class="it/g,'<button data-keep="1" class="it');
+ EXTTABS['脚の数・長さ']=()=>EXTSIZE();
  const EXTSIZE=()=>{let h='';
    if(tireMode()){const c=tireCfg();
      h+=SEP('車高')+ST('車高 '+effClear().toFixed(2)+'m',c.lift?'自動＋'+c.lift+'m':'タイヤに合わせて自動')+[0,0.25,0.5,1,1.5,2,3,4].map(v=>B('tlift',v,c.lift===v,v?'＋'+v+'m':'自動',v?'持ち上げる':'いちばん低く')).join('');
@@ -7206,9 +7211,8 @@ EXTTABS['ブロック']=()=>{const B=(a,v,on,n,sm,ic)=>`<button class="it${on?' 
     +B('bkmir',1,BKS.mir,'左右対称',BKS.mir?'反対側にも貼る':'片側だけ');
   h+=SEP('見た目')+Object.keys(BKK).map(k=>B('bkk',k,BKS.k===k,BKK[k],'')).join('');
   h+=SEP('細部（いくつでも）')+Object.keys(BKDT).map(k=>B('bkdt',k,BKS.d.includes(k),BKDT[k],BKS.d.includes(k)?'付ける':'なし')).join('')+B('bkdt','',false,'細部を外す','全部なし');
-  h+=SEP('色')+GEARCOLS.map(([c,n])=>`<button class="it${BKS.c===c?' on':''}" data-bkc="${c}" style="min-width:44px"><div class="sw" style="background:${c}"></div>${n}</button>`).join('')+B('bkc','',!BKS.c,'外壁の色','車体と同じ')
-    +T('blkPaint','🖌','塗り直す','色・見た目・細部')+T('blkSize','⤢','形を合わせる','今の形・大きさに')+T('blkDel','✕','外す','タップ');
-  return h+`<div style="padding:4px 10px;color:var(--dim);font-size:11.5px;max-width:270px">形を選んで、車両の壁・屋根・貼ったブロックの面をタップすると、そこに貼り付きます（面に沿って外へ厚みが出ます）。大きさは横・縦・厚み、向きは面の上で45°ずつ回せます。外すのは左の「撤去」です</div>`;};
+  h+=SEP('貼った物を変える')+T('blkPaint','🖌','塗り直す','見た目・細部')+T('blkSize','⤢','形を合わせる','今の形・大きさに')+T('blkDel','✕','外す','タップ');
+  return h+`<div style="padding:4px 10px;color:var(--dim);font-size:11.5px;max-width:270px">形を選んで、車両の壁・屋根・貼ったブロックの面をタップすると、そこに貼り付きます（面に沿って外へ厚みが出ます）。大きさ・向き・見た目は「⚙ 調整」の小窓で選びます。色は「🎨 塗装」の「大型ブロック」で塗ります。外すのは左の「撤去」です</div>`;};
 {const _bp=buildPalette;buildPalette=function(){_bp();const pal=document.getElementById('pal');if(!pal)return;
   pal.querySelectorAll('[data-bks]').forEach(b=>b.onclick=()=>{BKS.s=b.dataset.bks;pickTool('blkAdd');buildPalette();});
   pal.querySelectorAll('[data-bkz]').forEach(b=>b.onclick=()=>{const [k,d]=b.dataset.bkz.split(',');let i=BKSZ.indexOf(BKS[k]);if(i<0)i=3;BKS[k]=BKSZ[clamp(i+(+d),0,BKSZ.length-1)];if(!['blkSize'].includes(tool))pickTool('blkAdd');buildPalette();});
@@ -7217,6 +7221,15 @@ EXTTABS['ブロック']=()=>{const B=(a,v,on,n,sm,ic)=>`<button class="it${on?' 
   pal.querySelectorAll('[data-bkk]').forEach(b=>b.onclick=()=>{BKS.k=b.dataset.bkk;buildPalette();});
   pal.querySelectorAll('[data-bkdt]').forEach(b=>b.onclick=()=>{const k=b.dataset.bkdt;if(!k)BKS.d=[];else if(BKS.d.includes(k))BKS.d=BKS.d.filter(x=>x!==k);else BKS.d.push(k);buildPalette();});
   pal.querySelectorAll('[data-bkc]').forEach(b=>b.onclick=()=>{BKS.c=b.dataset.bkc||null;buildPalette();});};}
+EXTTABS['ブロックの色']=()=>{const B=(a,v,on,n,sm,ic)=>`<button class="it${on?' on':''}" data-${a}="${v}">${ic||''}${n}${sm?`<small>${sm}</small>`:''}</button>`;
+  return SEP('ブロックの色')+GEARCOLS.map(([c,n])=>`<button class="it${BKS.c===c?' on':''}" data-bkc="${c}" style="min-width:44px"><div class="sw" style="background:${c}"></div>${n}</button>`).join('')+B('bkc','',!BKS.c,'外壁の色','車体と同じ','<div class="sw" style="background:linear-gradient(135deg,#9a9470 50%,#6a6c48 50%)"></div>')
+    +`<button class="it" data-tool="blkColor"><div style="font-size:15px;line-height:18px;margin-bottom:2px">🖌</div>ブロックを塗る<small>タップ</small></button><button class="it" data-bkcall="1">全部に塗る<small>貼った全部のブロック</small></button>`
+    +`<div style="padding:4px 10px;color:var(--dim);font-size:11.5px;max-width:270px">色を選んで「ブロックを塗る」で貼ったブロックをタップすると、その色になります（左右対称がオンなら反対側も）。選んだ色は、これから貼るブロックにも使います。「外壁の色」は車体と同じ色です</div>`;};
+{const _bp=buildPalette;buildPalette=function(){_bp();const pal=document.getElementById('pal');if(!pal||editMode!=='ext'||palTab.ext!=='ブロックの色')return;
+  pal.querySelectorAll('[data-bkc]').forEach(b=>b.onclick=()=>{BKS.c=b.dataset.bkc||null;const ks=BKLAST&&Array.isArray(CFG.bk)?BKLAST.ks.filter(k=>CFG.bk[k]):[];
+    if(ks.length){pushHist();for(const k of ks){if(BKS.c)CFG.bk[k].c=BKS.c;else delete CFG.bk[k].c;}changed(true);}pickTool('blkColor');buildPalette();});
+  pal.querySelectorAll('[data-bkcall]').forEach(b=>b.onclick=()=>{if(!editable()){toast('改造は都市の中でだけできます');return;}if(!Array.isArray(CFG.bk)||!CFG.bk.length){toast('貼ったブロックがありません');return;}
+    pushHist();for(const o of CFG.bk){if(BKS.c)o.c=BKS.c;else delete o.c;}changed(true);toast(`ブロック${CFG.bk.length}個を塗りました`);});};}
 const tabShown=n=>true;
 {const _st=switchTab;switchTab=function(n){_st(n);renderLvBar();};}
 // 古いセーブや前の画面の小分類の名前を、新しい名前に直す
@@ -7256,9 +7269,9 @@ let BKLAST=null;
   BKLAST=h&&n1>n0?{P:h.P,n:h.n,ks:[...Array(n1-n0).keys()].map(k=>n0+k)}:null;};}
 // 見た目・色・細部を選んだとき、貼ったばかりのブロック（向きを決める前）にもすぐ反映する。そうでなければ「塗り直す」を案内する
 {const _bp=buildPalette;buildPalette=function(){_bp();const pal=document.getElementById('pal');if(!pal||editMode!=='ext'||palTab.ext!=='ブロック')return;
-  pal.querySelectorAll('[data-bkk],[data-bkc],[data-bkdt]').forEach(b=>b.addEventListener('click',()=>setTimeout(()=>{
+  pal.querySelectorAll('[data-bkk],[data-bkdt]').forEach(b=>b.addEventListener('click',()=>setTimeout(()=>{
     const ks=BKLAST&&Array.isArray(CFG.bk)?BKLAST.ks.filter(k=>CFG.bk[k]):[];
-    if(ks.length){pushHist();for(const k of ks){const B=CFG.bk[k];B.k=BKS.k;if(BKS.c)B.c=BKS.c;else delete B.c;if(BKS.d&&BKS.d.length)B.d=BKS.d.slice();else delete B.d;}changed(true);toast('貼ったブロックに反映しました');}
+    if(ks.length){pushHist();for(const k of ks){const B=CFG.bk[k];B.k=BKS.k;if(BKS.d&&BKS.d.length)B.d=BKS.d.slice();else delete B.d;}changed(true);toast('貼ったブロックに反映しました');}
     else if(tool!=='blkPaint')toast('これから貼るブロックに使います。貼ってあるブロックを変えるときは「塗り直す」でタップしてください');},0)));};}
 function bkTurn(d){BKS.r=((BKS.r+d)%360+360)%360;if(BKLAST&&CFG.bk&&CFG.bk[BKLAST.ks[0]]){const B=CFG.bk[BKLAST.ks[0]];B.t=bkMake(BKLAST.P,BKLAST.n).t;
     if(BKLAST.ks[1]!=null&&CFG.bk[BKLAST.ks[1]])CFG.bk[BKLAST.ks[1]].t=bkMirror(B).t;changed(true);}
@@ -7288,14 +7301,17 @@ function palPost(){const pal=document.getElementById('pal'),its=document.getElem
   {const KEEP='[data-tool],[data-nose],[data-rear],[data-cabf],[data-trk],[data-legt],[data-tiret],[data-bks],[data-preset],[data-tmpl],[data-garm],[data-gear],[data-acc],[data-keep],#bGarage2';
    const isSep=e=>/vertical-rl/.test(e.getAttribute('style')||''),isHelp=e=>e.tagName==='DIV'&&/max-width/.test(e.getAttribute('style')||'')&&/var\(--dim\)/.test(e.getAttribute('style')||'');
    let sep=null,sepCopied=false;
+   const PAINTT=editMode==='ext'&&['塗装','模様','ブロックの色','足回りの色'].includes(palTab.ext);
    for(const e of [...its.children]){if(isSep(e)){sep=e;sepCopied=false;continue;}if(isHelp(e))continue;
-     if(e.matches(KEEP)&&!(e.dataset.tool==='afShape'))continue;
+     if(PAINTT||e.matches(KEEP)&&!(e.dataset.tool==='afShape'))continue;
      if(sep&&!sepCopied){const h=document.createElement('div');h.className='ahd';h.textContent=sep.textContent;ab.appendChild(h);sepCopied=true;}
      ab.appendChild(e);}
    // 中身がなくなった区切りは消す
    const ch=[...its.children];ch.forEach((e,q)=>{if(!isSep(e))return;let k=q+1;while(k<ch.length&&!isSep(ch[k])&&isHelp(ch[k]))k++;if(k>=ch.length||isSep(ch[k]))e.remove();});
    if(!its.querySelector(':scope>:not(div)')){const m=document.createElement('div');m.className='amsg';m.textContent='このタブは「⚙ 調整」の小窓で設定します';its.prepend(m);}}
   const nAdj=ab.querySelectorAll('button,label,input').length;
+  // 部品がなく調整だけのタブ（大きさ・車高など）に移ったときは、小窓を自動で開く
+  if(nAdj&&PALSCR.key!==editMode+':'+palTab[editMode]&&!its.querySelector(':scope>button:not([data-tool]),:scope>label'))ADJ.open=true;
   if(nAdj){const t=document.createElement('button');t.className='it qa'+(ADJ.open?' on':'');t.innerHTML=`⚙ 調整<small>${ADJ.open?'小窓を閉じる':'小窓を開く'}</small>`;t.onclick=e=>{e.stopPropagation();ADJ.open=!ADJ.open;adjSave();buildPalette();};op.appendChild(t);}
   aw.querySelector('.at').textContent='⚙ 調整：'+((TABL[palTab[editMode]]||palTab[editMode])||'');
   aw.style.display=nAdj&&ADJ.open&&!pal.classList.contains('hidden')?'flex':'none';
@@ -7543,7 +7559,7 @@ function panBy(dx,dy){const s=cam.dist/focal;
   cam.tx=clamp(cam.tx-dx*s*rx+dy*s*fx/Math.max(0.3,Math.sin(cam.pitch)),-L,L);cam.tz=clamp(cam.tz-dx*s*rz+dy*s*fz/Math.max(0.3,Math.sin(cam.pitch)),-W*1.5,W*1.5);}
 function tap(x,y,type){
   if(extTool())return;
-  if(editMode==='ext'&&(tool==='blkAdd'||tool==='blkDel'||tool==='blkPaint'||tool==='blkSize')){bkTap(x,y);return;}
+  if(editMode==='ext'&&(tool==='blkAdd'||tool==='blkDel'||tool==='blkPaint'||tool==='blkSize'||tool==='blkColor')){bkTap(x,y);return;}
   // 正面操縦席：選んだ形をタップした操縦室に付ける
   if(tool==='cabfSet'&&editMode==='ext'){if(!editable()){toast('改造は都市の中でだけできます');return;}const o=pickItemRay(x,y);if(!o||!ITEMS[o.t].cockpit){toast('操縦室をタップしてください');return;}
     pushHist();o.cf=CABFSEL;changed(true);buildPalette();toast(`この操縦室（${LVNAME(o.lv)}）の正面を「${CABFS[CABFSEL]}」にしました`+(CABFSEL!=='none'?'。前が外に面していないときは付きません':''));return;}
