@@ -914,7 +914,16 @@ function homeDraw(o,B,P,C,M,Q){const pal=o.pal,m=v=>v/1000,op=(e,g)=>e?(g!=null?
     else if(k==='C')C(m(n[0]),m(n[1]),m(n[2]),m(n[3]),m(n[4]),m(n[5]),n[6],pal[n[7]]);
     else if(k==='M')M(m(n[0]),m(n[1]),m(n[2]),m(n[3]),m(n[4]),m(n[5]),m(n[6]),pal[n[7]]);
     else if(k==='Q'){const c=n[0],pr=[];for(let q=0;q<c;q++)pr.push([m(n[1+q*2]),m(n[2+q*2])]);const r=1+c*2;Q(pr,m(n[r]),m(n[r+1]),pal[n[r+2]],op(n[r+3],n[r+4]));}}}
-const homeBuild=k=>function(B,P,C,M,Q){const a=HOMEC[k],t=a.length>1?tierOf(CURIT):0,h=k+'#'+t;const o=HOMEP[h]||(HOMEP[h]=homeParse(a[t]));homeDraw(o,B,P,C,M,Q);};
+// 持ち場の回る椅子が操作卓に背を向けていたので、椅子だけを前後に裏返して卓に向ける（作者の指摘 2026-12-15）。[椅子の中心a, 中心b]
+const CHAIRFIX={radarcon:[.5,.6],enginemon:[.5,.6],weather:[.5,.6],cctv:[1,.62],gunner:[.5,.62]};
+function chairFlip(fx,B,P,C,M,Q){const [ca,cb]=fx,inn=(a0,a1,b0,b1)=>Math.min(a0,a1)>=ca-.34&&Math.max(a0,a1)<=ca+.34&&Math.min(b0,b1)>=cb-.296&&Math.max(b0,b1)<=cb+.3,f=b=>2*cb-b;
+  return[(a0,y0,b0,a1,y1,b1,c,o)=>in_(a0,a1,b0,b1)?B(a0,y0,f(b1),a1,y1,f(b0),c,o):B(a0,y0,b0,a1,y1,b1,c,o),
+    (a,b,r,y0,y1,n,c,o)=>in_(a-r,a+r,b-r,b+r)?P(a,f(b),r,y0,y1,n,c,o):P(a,b,r,y0,y1,n,c,o),
+    (a0,b0,a1,b1,y,r,n,c)=>in_(a0,a1,b0,b1)?C(a0,f(b0),a1,f(b1),y,r,n,c):C(a0,b0,a1,b1,y,r,n,c),
+    (a0,y0,b0,a1,y1,b1,w,c)=>in_(a0,a1,b0,b1)?M(a0,y0,f(b0),a1,y1,f(b1),w,c):M(a0,y0,b0,a1,y1,b1,w,c),
+    (pr,a0,a1,c,o)=>{const bs=pr.map(q=>q[0]);return in_(a0,a1,Math.min(...bs),Math.max(...bs))?Q(pr.map(([b,y])=>[f(b),y]),a0,a1,c,o):Q(pr,a0,a1,c,o);}];
+  function in_(a0,a1,b0,b1){return inn(a0,a1,b0,b1);}}
+const homeBuild=k=>function(B,P,C,M,Q){const a=HOMEC[k],t=a.length>1?tierOf(CURIT):0,h=k+'#'+t;const o=HOMEP[h]||(HOMEP[h]=homeParse(a[t]));if(CHAIRFIX[k])[B,P,C,M,Q]=chairFlip(CHAIRFIX[k],B,P,C,M,Q);homeDraw(o,B,P,C,M,Q);};
 for(const [k,d] of Object.entries(HOMENEW))ITEMS[k]=d;
 for(const k of Object.keys(HOMEC)){const d=ITEMS[k];if(!d)continue;d.build=homeBuild(k);d.tiers=HOMEC[k].length>1?1:0;
   if(HOMESLOT[k]&&d.use&&d.use.on)d.use.slots=HOMESLOT[k];}
