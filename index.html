@@ -3426,7 +3426,7 @@ Object.assign(REARICX,{ramp:'◪',stack:'♜',fuel:'⛽',gate:'⊔',gun:'✜',en
 function cabfParts(it,out,W2,base,d){const st=it.cf!=null?it.cf:CFG.cabf;if(!st||st==='none'||!ENDSC.C[st])return;
   for(let a=0;a<d.w;a++){const t=l2g(it,a+0.5,0.5),n=l2g(it,a+0.5,-0.5);if(!isRoom(it.lv||0,Math.floor(t[0]),Math.floor(t[1]))||isRoom(it.lv||0,Math.floor(n[0]),Math.floor(n[1])))return;}
   const n0=out.length;endsDraw(endsOps('C',st,it.cpc||undefined),out,(a,y,b)=>{const w=W2(endsA(a,d.w),b-0.1);return[w[0],base+y,w[1]];},Math.min(1,d.w/4)*0.4+0.6);
-  for(let q=n0;q<out.length;q++)out[q].item=it.id;}
+  for(let q=n0;q<out.length;q++){out[q].item=it.id;out[q].cabf=1;}}
 /* ==== ENDS-END ==== */
 
 /* ---- 装甲の追加の種類 ---- */
@@ -8384,12 +8384,14 @@ function xfPt(p,c,s,d){return[c[0]+(p[0]-c[0])*s+d[0],c[1]+(p[1]-c[1])*s+d[1],c[
 {const _b=buildItemParts;buildItemParts=function(it,out){const n0=out.length,r0=ROTSINK?ROTSINK.length:0,c0=CRANES.length;_b(it,out);
   if(it.pc){const P=out.slice(n0);if(ROTSINK)for(let q=r0;q<ROTSINK.length;q++)if(ROTSINK[q].parts)P.push(...ROTSINK[q].parts);itemTint(P,it.pc);}
   const X=itemXf(it);if(!X.ox&&!X.oy&&!X.oz&&X.sc===1)return;const [fw,fd]=fp(it),c=[it.i+fw/2-L/2,lvY(it.lv||0),it.j+fd/2-W/2],d=[X.ox,X.oy,X.oz],s=X.sc,T=p=>xfPt(p,c,s,d);
-  for(let q=n0;q<out.length;q++){const p=out[q];for(const f of p.faces){f.v=f.v.map(T);if(f.fc)f.fc=T(f.fc);}const m=T([p.cx,p.cy,p.cz]);p.cx=m[0];p.cy=m[1];p.cz=m[2];
+  // 操縦室は、細かい位置・高さ・倍率を正面の外装（正面操縦席）だけにかける。中の座席・画面は動かさない（作者の希望 2026-12-16）
+  const ck=!!(ITEMS[it.t]&&ITEMS[it.t].cockpit);
+  for(let q=n0;q<out.length;q++){const p=out[q];if(ck&&!p.cabf)continue;for(const f of p.faces){f.v=f.v.map(T);if(f.fc)f.fc=T(f.fc);}const m=T([p.cx,p.cy,p.cz]);p.cx=m[0];p.cy=m[1];p.cz=m[2];
     if(p.lines)for(const g of p.lines){g.segs=g.segs.map(([u,v])=>[T(u),T(v)]);if(g.c)g.c=T(g.c);}}
   // 回る砲塔・動く腕など（外の設置物）も、細かい位置と倍率をかける（作者の指示 2026-12-15）
   if(ROTSINK){const XM=M4.mul(M4.tr(c[0]+d[0],c[1]+d[1],c[2]+d[2]),M4.mul(mSc(0,0,0,s),M4.tr(-c[0],-c[1],-c[2])));for(let q=r0;q<ROTSINK.length;q++){const e=ROTSINK[q];e.xf=e.xf?M4.mul(XM,e.xf):XM;}}
   for(let q=c0;q<CRANES.length;q++){const e=CRANES[q];const w=T([e.tipX,e.tipY,e.tipZ]);e.tipX=w[0];e.tipY=w[1];e.tipZ=w[2];if(e.piv)e.piv=T(e.piv);if(e.Lc)e.Lc*=s;}
-  if(X.oy>0.06&&riserOK(it))riserParts(it,c[0]+X.ox,c[1],c[2]+X.oz,X.oy,fw*s,fd*s,out);};}
+  if(!ck&&X.oy>0.06&&riserOK(it))riserParts(it,c[0]+X.ox,c[1],c[2]+X.oz,X.oy,fw*s,fd*s,out);};}
 // 設置物の塗装（作者の希望）：色の付いた部分だけ塗り替える（黒・灰色の金属やゴム、灯り・ガラスはそのまま）
 function itemTint(P,pc){const C={};for(const p of P){if(!p||p.em||p.win||!p.faces)continue;for(const f of p.faces){if(!Array.isArray(f.c))continue;const k=f.c.join();
   if(!(k in C)){const h='#'+f.c.map(v=>Math.round(v).toString(16).padStart(2,'0')).join(''),t=endsTintHex(h,pc);C[k]=t===h?null:hx(t);}if(C[k])f.c=C[k];}}}
@@ -8422,7 +8424,7 @@ function riserParts(it,x,y0,z,h,fw,fd,out){const P=p=>{p.item=it.id;out.push(p);
 // 選ぶときの当たり判定も、動かした位置・倍率に合わせる。いちばん近い物までの距離を残す（ブロックと比べる）
 let PIRT=1e9;
 pickItemRay=function(sx,sy){setupCam();const dx=(sx-CW/2)/focal,dy=-(sy-CH/2)/focal;const d=norm([FW[0]+RT[0]*dx+UP[0]*dy,FW[1]+RT[1]*dx+UP[1]*dy,FW[2]+RT[2]*dx+UP[2]*dy]);
-  let best=null,bt=1e9;for(const o of items){if(mode==='in'&&o.lv>curLv)continue;const [fw,fd]=fp(o),X=itemXf(o);const x0=o.i-L/2,z0=o.j-W/2,y0=lvY(o.lv),c=[x0+fw/2,y0,z0+fd/2],dd=[X.ox,X.oy,X.oz];
+  let best=null,bt=1e9;for(const o of items){if(mode==='in'&&o.lv>curLv)continue;const [fw,fd]=fp(o),X=ITEMS[o.t]&&ITEMS[o.t].cockpit?{ox:0,oy:0,oz:0,sc:1}:itemXf(o);const x0=o.i-L/2,z0=o.j-W/2,y0=lvY(o.lv),c=[x0+fw/2,y0,z0+fd/2],dd=[X.ox,X.oy,X.oz];
     const lo=xfPt([x0,y0,z0],c,X.sc,dd),hi=xfPt([x0+fw,y0+itemHeight(o),z0+fd],c,X.sc,dd);
     let t0=0,t1=1e9,ok=true;for(let a=0;a<3;a++){if(Math.abs(d[a])<1e-9){if(eye[a]<lo[a]||eye[a]>hi[a]){ok=false;break;}continue;}let ta=(lo[a]-eye[a])/d[a],tb=(hi[a]-eye[a])/d[a];if(ta>tb)[ta,tb]=[tb,ta];t0=Math.max(t0,ta);t1=Math.min(t1,tb);if(t0>t1){ok=false;break;}}
     if(ok&&t0<bt){bt=t0;best=o;}}
@@ -8465,8 +8467,9 @@ function selWinHtml(){const B=selbB();let h='';
   h+=`<div class="ahd">${one?ITEMS[one.t].name:its.length+'個を選択中'}</div><div id="selpIn" style="display:flex;flex-wrap:wrap;gap:4px;align-items:center;flex-basis:100%"></div>`;
   h+='<div class="ahd">1マスずつ動かす</div>'+SB('g:1,0','⬆','前へ','1マス')+SB('g:-1,0','⬇','後ろへ','1マス')+SB('g:0,-1','⬅','左へ','1マス')+SB('g:0,1','➡','右へ','1マス')+SB('gu','⤒','上の階へ',null)+SB('gd','⤓','下の階へ',null);
   if(one){const X=itemXf(one);
-    h+=`<div class="ahd">細かく動かす（${SELSTEP}mずつ・見た目だけ）</div>`+SB('f:1,0,0','↑','前へ',fmtm(X.ox*FRONT))+SB('f:-1,0,0','↓','後ろへ',null)+SB('f:0,0,-1','←','左へ',fmtm(-X.oz*FRONT))+SB('f:0,0,1','→','右へ',null)+SB('f0','↺','位置を戻す',null)
-      +'<div class="ahd">高さ（上げると台座の柱が伸びて支える）</div>'+SB('hy:-1','⇊','下げる','1m')+SB('hy:-0.125','↓','下げる','0.125m')+SV('高さ',fmtm(X.oy)||'0m')+SB('hy:0.125','↑','上げる','0.125m')+SB('hy:1','⇈','上げる','1m')+SB('hy0','↺','ふつうの高さ',null);
+    const CK=ITEMS[one.t]&&ITEMS[one.t].cockpit?'・正面の外装だけ動く':'';
+    h+=`<div class="ahd">細かく動かす（${SELSTEP}mずつ・見た目だけ${CK}）</div>`+SB('f:1,0,0','↑','前へ',fmtm(X.ox*FRONT))+SB('f:-1,0,0','↓','後ろへ',null)+SB('f:0,0,-1','←','左へ',fmtm(-X.oz*FRONT))+SB('f:0,0,1','→','右へ',null)+SB('f0','↺','位置を戻す',null)
+      +(CK?'<div class="ahd">高さ（正面の外装だけ動く）</div>':'<div class="ahd">高さ（上げると台座の柱が伸びて支える）</div>')+SB('hy:-1','⇊','下げる','1m')+SB('hy:-0.125','↓','下げる','0.125m')+SV('高さ',fmtm(X.oy)||'0m')+SB('hy:0.125','↑','上げる','0.125m')+SB('hy:1','⇈','上げる','1m')+SB('hy0','↺','ふつうの高さ',null);
     h+='<div class="ahd">倍率（見た目だけ。置いたマスは同じ）</div>'+SB('s-','','−',null)+SV('倍率','×'+X.sc)+SB('s+','','＋',null)+SB('s1','↺','元の大きさ','×1');
     // 向き・大きさ・砲身や腕の先の角度（作者の希望 2026-12-15）
     const od=ITEMS[one.t];
