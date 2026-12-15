@@ -7732,10 +7732,14 @@ function pendTurn(r){if(!pending||pending.kind!=='item'){return;}if(pending.i==n
   pending.i=clamp(Math.floor(cx-fw/2+.25),0,Math.max(0,L-fw));pending.j=clamp(Math.floor(cz-fd/2+.25),0,Math.max(0,W-fd));pending.r=r;pending._c=[cx,cz,pending.i,pending.j,r];}
 // 選んだ物を90°ずつ回す（dir＝1で右回り、−1で左回り。いくつ選んでいても、それぞれの真ん中を軸に回す）
 function rotateSelAll(dir){if(!editable()){toast('改造は都市の中でだけできます');return;}const its=items.filter(o=>selSet.has(o.id));if(!its.length)return;const snap=snapshot();let n=0,ng=0;
-  for(const it of its){if(rotOne(it,dir))n++;else ng++;}
+  let wng=0;for(const it of its){if(rotOne(it,dir))n++;else{ng++;const dd=ITEMS[it.t]||{};if(dd.mount==='wall'||dd.cat==='壁掛け')wng++;}}
+  if(wng&&wng===ng){if(n){history.push(snap);if(history.length>60)history.shift();redoStack=[];changed();}toast('壁付けの物は、背中に壁がある向きにしか回せません。このマスには、ほかに壁のある向きがありません（角のマスなら2方向に回せます）');return;}
   if(n){history.push(snap);if(history.length>60)history.shift();redoStack=[];changed();}
   if(ng)toast(n?`${n}個を回しました。${ng}個は回す場所がありません`:'この向きに回す場所がありません。広い所へ動かしてから回してください');}
-function rotOne(it,dir){const r=(it.r+(dir<0?3:1))&3,[w0,d0]=fp(it),[fw,fd]=fp({t:it.t,r,sz:it.sz}),ci=it.i+w0/2-fw/2,cj=it.j+d0/2-fd/2,C=[];
+function rotOne(it,dir){const dd=ITEMS[it.t]||{};
+  // 壁付けの照明・壁掛けは、同じマスのまま、次に壁がある向きへ回す（近くの別の壁へ飛ばさない）
+  if(dd.mount==='wall'||dd.cat==='壁掛け'){for(let k=1;k<4;k++){const r=(it.r+(dir<0?4-k:k))&3;if(fits(it,it.i,it.j,r,it.id)){it.r=r;return true;}}return false;}
+  const r=(it.r+(dir<0?3:1))&3,[w0,d0]=fp(it),[fw,fd]=fp({t:it.t,r,sz:it.sz}),ci=it.i+w0/2-fw/2,cj=it.j+d0/2-fd/2,C=[];
   for(let di=-3;di<=3;di++)for(let dj=-3;dj<=3;dj++){const ni=clamp(Math.round(ci+di),0,L-fw),nj=clamp(Math.round(cj+dj),0,W-fd);C.push([Math.hypot(ni-ci,nj-cj),ni,nj]);}
   C.sort((a,b)=>a[0]-b[0]);const ids=new Set(items.filter(o=>selSet.has(o.id)).map(o=>o.id));for(const[,ni,nj]of C)if(fits(it,ni,nj,r,it.id)){it.r=r;it.i=ni;it.j=nj;return true;}return false;}
 function rotateSel(){const it=items.find(o=>selSet.has(o.id));if(!it)return;
