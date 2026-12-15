@@ -5546,16 +5546,19 @@ function bkLook(F0,B,col){const K=B.k;if(!K||K==='plain')return[];const out=[],n
   for(const f of F0){if(v3.dot(f.n,n0)<-0.9)continue;const n=f.n;let e1=v3.sub(t0,v3.mul(n,v3.dot(t0,n)));if(Math.hypot(...e1)<0.3){const u=v3.cross(n0,t0);e1=v3.sub(u,v3.mul(n,v3.dot(u,n)));}e1=norm(e1);const e2=norm(v3.cross(n,e1));
     const c=f.fc,P2=f.v.map(p=>{const d=v3.sub(p,c);return[v3.dot(d,e1),v3.dot(d,e2)];});
     let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;P2.forEach(([x,y])=>{x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);});
-    const W_=x1-x0,H_=y1-y0;if(W_<0.3||H_<0.3)continue;
+    const W_=x1-x0,H_=y1-y0;if(W_<0.08||H_<0.08)continue;
+    const mg=(a,b,c2,d,v,k)=>Math.min(v,(b-a)*k,(d-c2)*k);
+    // 台形や三角の面では、区画を中心へ縮めて面の中に収める
+    const fit=(a,b,c2,d)=>{const mx=(a+b)/2,my=(c2+d)/2;for(const k of[1,0.86,0.72,0.58,0.45]){const A=mx-(mx-a)*k,B2=mx+(b-mx)*k,C=my-(my-c2)*k,D=my+(d-my)*k;if(inPoly(P2,A,C)&&inPoly(P2,B2,C)&&inPoly(P2,A,D)&&inPoly(P2,B2,D))return[A,B2,C,D];}return null;};
     const ins=(a,b,c2,d)=>inPoly(P2,a,c2)&&inPoly(P2,b,c2)&&inPoly(P2,a,d)&&inPoly(P2,b,d);
     const grid=(sx,sy,fn)=>{const nx=Math.max(1,Math.round(W_/sx)),ny=Math.max(1,Math.round(H_/sy)),gx=W_/nx,gy=H_/ny;for(let i=0;i<nx;i++)for(let j=0;j<ny;j++){if(cnt>900)return;fn(x0+i*gx,x0+(i+1)*gx,y0+j*gy,y0+(j+1)*gy,i,j);}};
-    if(K==='bolt'){grid(1.2,1.0,(a,b,c2,d)=>{const g=0.03;if(!ins(a+g,b-g,c2+g,d-g))return;cnt++;obox(out,c,e1,e2,n,a+g,b-g,c2+g,d-g,0,0.04,rnd()<0.3?dk:col);
-      for(const [x,y] of[[a+0.09,c2+0.09],[b-0.09,c2+0.09],[a+0.09,d-0.09],[b-0.09,d-0.09],[(a+b)/2,c2+0.09],[(a+b)/2,d-0.09]])obox(out,c,e1,e2,n,x-0.03,x+0.03,y-0.03,y+0.03,0.04,0.07,bolt);});}
-    else if(K==='era'){grid(0.45,0.4,(a,b,c2,d,i,j)=>{const g=0.035;if(!ins(a+g,b-g,c2+g,d-g))return;cnt++;obox(out,c,e1,e2,n,a+g,b-g,c2+g,d-g,0,0.09,(i+j)%3===0?dk:rnd()<0.2?lt:col);obox(out,c,e1,e2,n,(a+b)/2-0.03,(a+b)/2+0.03,(c2+d)/2-0.03,(c2+d)/2+0.03,0.09,0.11,bolt);});}
-    else if(K==='rib'){grid(0.22,H_,(a,b,c2,d)=>{const m=(a+b)/2;if(!ins(m-0.05,m+0.05,c2+0.02,d-0.02))return;cnt++;obox(out,c,e1,e2,n,m-0.05,m+0.05,c2+0.02,d-0.02,0,0.05,dk);});}
-    else if(K==='slat'){const st=0.14;grid(W_,0.24,(a,b,c2,d)=>{const m=(c2+d)/2;let s0=null;const N=Math.max(2,Math.round(W_/0.2));for(let q=0;q<=N;q++){const x=a+q*(b-a)/N,ok=q<N&&inPoly(P2,x+0.1,m)&&inPoly(P2,x+0.1,m+0.04)&&inPoly(P2,x+0.1,m-0.04);
-        if(ok&&s0===null)s0=x;if(!ok&&s0!==null){if(x-s0>0.25){cnt++;obox(out,c,e1,e2,n,s0+0.02,x-0.02,m-0.035,m+0.035,st,st+0.05,dk);}s0=null;}}});
-      grid(1.0,H_,(a,b,c2,d)=>{for(const x of[a+0.08]){if(!inPoly(P2,x,c2+0.1)||!inPoly(P2,x,d-0.1))continue;obox(out,c,e1,e2,n,x-0.03,x+0.03,c2+0.05,d-0.05,0,st,bolt);}});}
+    if(K==='bolt'){grid(1.2,1.0,(a,b,c2,d)=>{const g=mg(a,b,c2,d,0.03,0.08),q=fit(a+g,b-g,c2+g,d-g);if(!q)return;[a,b,c2,d]=[q[0]-g,q[1]+g,q[2]-g,q[3]+g];cnt++;obox(out,c,e1,e2,n,a+g,b-g,c2+g,d-g,0,0.04,rnd()<0.3?dk:col);
+      const m=mg(a,b,c2,d,0.09,0.25),r=Math.min(0.03,m*0.6);for(const [x,y] of[[a+m,c2+m],[b-m,c2+m],[a+m,d-m],[b-m,d-m]].concat(b-a>0.5?[[(a+b)/2,c2+m],[(a+b)/2,d-m]]:[]))if(inPoly(P2,x,y))obox(out,c,e1,e2,n,x-r,x+r,y-r,y+r,0.04,0.07,bolt);});}
+    else if(K==='era'){grid(0.45,0.4,(a,b,c2,d,i,j)=>{const g=mg(a,b,c2,d,0.035,0.1),q=fit(a+g,b-g,c2+g,d-g);if(!q)return;[a,b,c2,d]=[q[0]-g,q[1]+g,q[2]-g,q[3]+g];cnt++;obox(out,c,e1,e2,n,a+g,b-g,c2+g,d-g,0,0.09,(i+j)%3===0?dk:rnd()<0.2?lt:col);obox(out,c,e1,e2,n,(a+b)/2-0.03,(a+b)/2+0.03,(c2+d)/2-0.03,(c2+d)/2+0.03,0.09,0.11,bolt);});}
+    else if(K==='rib'){grid(0.22,H_,(a,b,c2,d)=>{const m=(a+b)/2,w=Math.min(0.05,(b-a)*0.25),g=Math.min(0.02,(d-c2)*0.1);if(!ins(m-w,m+w,c2+g,d-g))return;cnt++;obox(out,c,e1,e2,n,m-w,m+w,c2+g,d-g,0,0.05,dk);});}
+    else if(K==='slat'){const st=0.14;grid(W_,0.24,(a,b,c2,d)=>{const m=(c2+d)/2,hh=Math.min(0.04,(d-c2)*0.3);let s0=null;const N=Math.max(2,Math.round(W_/0.2)),dx=(b-a)/N;for(let q=0;q<=N;q++){const x=a+q*dx,ok=q<N&&inPoly(P2,x+dx/2,m)&&inPoly(P2,x+dx/2,m+hh)&&inPoly(P2,x+dx/2,m-hh);
+        if(ok&&s0===null)s0=x;if(!ok&&s0!==null){if(x-s0>Math.min(0.25,W_*0.5)){cnt++;obox(out,c,e1,e2,n,s0+0.02,x-0.02,m-hh*0.9,m+hh*0.9,st,st+0.05,dk);}s0=null;}}});
+      grid(1.0,H_,(a,b,c2,d)=>{for(const x of[a+Math.min(0.08,(b-a)*0.3)]){if(!inPoly(P2,x,c2+0.1)||!inPoly(P2,x,d-0.1))continue;obox(out,c,e1,e2,n,x-0.03,x+0.03,c2+0.05,d-0.05,0,st,bolt);}});}
     else if(K==='patch'){grid(0.9,0.8,(a,b,c2,d)=>{if(rnd()<0.35)return;const w=(b-a)*(0.5+rnd()*0.5),h=(d-c2)*(0.5+rnd()*0.5),xa=a+rnd()*(b-a-w),ya=c2+rnd()*(d-c2-h);if(!ins(xa,xa+w,ya,ya+h))return;cnt++;
       obox(out,c,e1,e2,n,xa,xa+w,ya,ya+h,0,0.03,[dk,lt,shadeHex(col,0.9),'#7a5a3a'][Math.floor(rnd()*4)]);obox(out,c,e1,e2,n,xa-0.015,xa+w+0.015,ya-0.015,ya+0.012,0,0.04,'#3e3c36');});}
     else if(K==='rivet'){grid(1.5,1.2,(a,b,c2,d)=>{for(const y of[c2,d])if(inPoly(P2,a+0.05,y)&&inPoly(P2,b-0.05,y)){cnt++;obox(out,c,e1,e2,n,a,b,y-0.035,y+0.035,0,0.025,dk);for(let x=a+0.1;x<b-0.05;x+=0.2)obox(out,c,e1,e2,n,x-0.02,x+0.02,y-0.02,y+0.02,0.025,0.045,bolt);}
@@ -7251,6 +7254,12 @@ let BKLAST=null;
 {const _bt=bkTap;bkTap=function(x,y){if(tool!=='blkAdd'){BKLAST=null;return _bt(x,y);}
   const h=editable()?bkHit(x,y):null,n0=Array.isArray(CFG.bk)?CFG.bk.length:0;_bt(x,y);const n1=Array.isArray(CFG.bk)?CFG.bk.length:0;
   BKLAST=h&&n1>n0?{P:h.P,n:h.n,ks:[...Array(n1-n0).keys()].map(k=>n0+k)}:null;};}
+// 見た目・色・細部を選んだとき、貼ったばかりのブロック（向きを決める前）にもすぐ反映する。そうでなければ「塗り直す」を案内する
+{const _bp=buildPalette;buildPalette=function(){_bp();const pal=document.getElementById('pal');if(!pal||editMode!=='ext'||palTab.ext!=='ブロック')return;
+  pal.querySelectorAll('[data-bkk],[data-bkc],[data-bkdt]').forEach(b=>b.addEventListener('click',()=>setTimeout(()=>{
+    const ks=BKLAST&&Array.isArray(CFG.bk)?BKLAST.ks.filter(k=>CFG.bk[k]):[];
+    if(ks.length){pushHist();for(const k of ks){const B=CFG.bk[k];B.k=BKS.k;if(BKS.c)B.c=BKS.c;else delete B.c;if(BKS.d&&BKS.d.length)B.d=BKS.d.slice();else delete B.d;}changed(true);toast('貼ったブロックに反映しました');}
+    else if(tool!=='blkPaint')toast('これから貼るブロックに使います。貼ってあるブロックを変えるときは「塗り直す」でタップしてください');},0)));};}
 function bkTurn(d){BKS.r=((BKS.r+d)%360+360)%360;if(BKLAST&&CFG.bk&&CFG.bk[BKLAST.ks[0]]){const B=CFG.bk[BKLAST.ks[0]];B.t=bkMake(BKLAST.P,BKLAST.n).t;
     if(BKLAST.ks[1]!=null&&CFG.bk[BKLAST.ks[1]])CFG.bk[BKLAST.ks[1]].t=bkMirror(B).t;changed(true);}
   if(palTab.ext==='ブロック')buildPalette();toast(`向き ${BKS.r}°`);}
