@@ -1246,7 +1246,8 @@ let FRONT=1;
 const frontCell=()=>FRONT>0?L-1:0;
 const isFrontEdge=(i,d)=>d===0&&i===(FRONT>0?L-1:-1);
 // 1階の正面（傾斜装甲と操縦窓がある面）
-const isGlacisEdge=(k,i,j,d)=>CFG.glacis!==false&&k===0&&isFrontEdge(i,d)&&isRoom(0,frontCell(),j);
+// 1階前面の自動の傾斜装甲は、最初は付けない（作者の指示 2026-12-16。「小物」の「前面の傾斜装甲」で付けたときだけ）
+const isGlacisEdge=(k,i,j,d)=>CFG.glacis===true&&k===0&&isFrontEdge(i,d)&&isRoom(0,frontCell(),j);
 function edgeWhy(k,i,j,d,t){const [[a,b],[c,e]]=edgeCells(i,j,d);const s1=surf(k,a,b),s2=surf(k,c,e);
   if(t==='wall')return s1===1&&s2===1?'':'仕切り壁は、部屋と部屋の境に置きます';
   if(t==='window'){if(s1!==1&&s2!==1)return'窓は、部屋の壁（外壁か仕切り）に置きます';if(isGlacisEdge(k,i,j,d))return'1階の前面には、操縦用の窓がもとからあります';return'';}
@@ -2800,7 +2801,7 @@ function buildVehicle(){
           if(n===0||HOLES.has(NID(k,i+dx,j+dz))){const rk=ekey(i,j,i+dx,j+dz);if(RAILGAP.has(k+':'+rk))continue;
             {const dv=n===0&&k===0&&EDG[0].get(rk);if(dv&&dv.t==='door'&&String(dv.st).startsWith('dh_')){if(!dv.m)doorDesign(G.nw,spanG(edgeGeo(i,j,dx,dz),dv.w||1),y0,dv.st,'deck',[-0.06,0.02],DP,k+':'+rk);continue;}}if(n===0&&ARM[k].has(rk))continue;const rv=n===0&&RAIL[k].get(rk);railing(G.nw,edgeGeo(i,j,dx,dz),y0,rv?rv.st:null);}}}
       // 1階の前面：傾斜装甲
-      if(k===0&&s===1&&CFG.glacis!==false&&i===frontCell()&&!ARM[0].has(ekey(i,j,i+FRONT,j))&&!(EDG[0].get(ekey(i,j,i+FRONT,j))||{}).t){const gs0=G.wf.length;const ga=[L/2,y0],gb=[L/2+0.8,y0],gc=[L/2,y0+CABH-0.3];G.wf.push(extrude([ga,gb,gc],z0,z0+1,'z',shadeHex(CAB,1.05),{}));
+      if(k===0&&s===1&&CFG.glacis===true&&i===frontCell()&&!ARM[0].has(ekey(i,j,i+FRONT,j))&&!(EDG[0].get(ekey(i,j,i+FRONT,j))||{}).t){const gs0=G.wf.length;const ga=[L/2,y0],gb=[L/2+0.8,y0],gc=[L/2,y0+CABH-0.3];G.wf.push(extrude([ga,gb,gc],z0,z0+1,'z',shadeHex(CAB,1.05),{}));
         const nv=norm([gc[1]-gb[1],gb[0]-gc[0],0]);const at=t=>[gb[0]+(gc[0]-gb[0])*t+nv[0]*0.015,gb[1]+(gc[1]-gb[1])*t+nv[1]*0.015];const a=at(0.72),b=at(0.86);
         G.wf.push(partOf([polyFace([[a[0],a[1],z0+0.12],[a[0],a[1],z0+0.88],[b[0],b[1],z0+0.88],[b[0],b[1],z0+0.12]],'#2c4654',[L/2,y0+1,z0+0.5])],{win:true}));if(FRONT<0)mirrorX(G.wf,gs0);ARMPARTS.set('0:'+ekey(i,j,i+FRONT,j),G.wf.slice(gs0));}
     }
@@ -7448,8 +7449,8 @@ function buildPalette(){
   pal.querySelectorAll('[data-cabfall]').forEach(b=>b.onclick=()=>{const cs=items.filter(o=>ITEMS[o.t]&&ITEMS[o.t].cockpit);pushHist();CFG.cabf=CABFSEL;cs.forEach(o=>delete o.cf);changed(true);buildPalette();toast(`すべての操縦室（${cs.length}室）の正面を「${CABFS[CABFSEL]}」にしました`);});
   pal.querySelectorAll('[data-rear]').forEach(b=>b.onclick=()=>{pushHist();CFG.rear=b.dataset.rear;if(!accOn('grille')){CFG.acc=Object.assign({},CFG.acc);CFG.acc.grille=true;}changed(true);buildPalette();toast(`後部を「${REARS[CFG.rear]}」にしました`);});
   {const e=document.getElementById('bDW2');if(e)e.onclick=()=>{doorW=doorW%3+1;buildPalette();toast(`降車ハッチの幅を ${doorW}マスにしました`);};}
-  pal.querySelectorAll('[data-acc]').forEach(b=>b.onclick=()=>{pushHist();const k=b.dataset.acc;if(k==='glacis')CFG.glacis=CFG.glacis===false;else if(k==='marker')CFG.marker=CFG.marker===false;else{CFG.acc=Object.assign({},CFG.acc);CFG.acc[k]=!accOn(k);}
-    syncCfgUI();changed(true);buildPalette();const n=ACCS.find(x=>x[0]===k)[1];const on=k==='glacis'?CFG.glacis!==false:k==='marker'?CFG.marker!==false:accOn(k);toast(`「${n}」を${on?'付けました':'外しました'}`);});
+  pal.querySelectorAll('[data-acc]').forEach(b=>b.onclick=()=>{pushHist();const k=b.dataset.acc;if(k==='glacis')CFG.glacis=CFG.glacis!==true;else if(k==='marker')CFG.marker=CFG.marker===false;else{CFG.acc=Object.assign({},CFG.acc);CFG.acc[k]=!accOn(k);}
+    syncCfgUI();changed(true);buildPalette();const n=ACCS.find(x=>x[0]===k)[1];const on=k==='glacis'?CFG.glacis===true:k==='marker'?CFG.marker!==false:accOn(k);toast(`「${n}」を${on?'付けました':'外しました'}`);});
   const rb=(id,f)=>{const e=document.getElementById(id);if(e)e.onclick=()=>{pushHist();f();syncCfgUI();changed(true);buildPalette();};};
   {const e=document.getElementById('bWpAll');if(e)e.onclick=()=>{wpAll=!wpAll;buildPalette();toast(wpAll?'見本を、全部の外壁にまとめて付けます':'見本を、タップした一面に付けます');};}
   {const e=document.getElementById('bWpDel');if(e)e.onclick=()=>{const E=EDGET[tool];if(!E||!E.wpreset||WPRESETS[E.wpreset]){toast('消したい自作の見本を先に選んでください');return;}const q=+E.wpreset.slice(1),u=WPUSER[q];if(!u||!confirm(`「${u.n}」を消しますか？`))return;WPUSER.splice(q,1);wpSave();wpReg();tool='select';buildPalette();toast(`「${u.n}」を消しました`);};}
@@ -7644,7 +7645,7 @@ const EXTTABS={
     h+=Object.keys(DHSTYLES).map(st=>edgeBtn('dh_'+st.slice(3))).join('')+`<button class="it" id="bDW2"><div style="font-size:15px;line-height:18px;margin-bottom:2px">↔</div>幅 ${doorW}マス<small>切替</small></button>`+edgeBtn('dhErase');
     return h+'<div style="padding:4px 10px;color:var(--dim);font-size:11.5px;max-width:250px">1階の車体の端（甲板の縁や、部屋の外壁）をタップして付けます。付けた所の装甲や柵は外れます。「見る」でタップすると開け閉めできます</div>';},
   '小物':()=>{let h='';
-    h+=ACCS.map(([k,n])=>{const on=k==='glacis'?CFG.glacis!==false:k==='marker'?CFG.marker!==false:accOn(k);return`<button class="it" data-acc="${k}"${on?'':' style="opacity:.55"'}><div style="font-size:15px;line-height:18px;margin-bottom:2px">${on?'■':'□'}</div>${n}<small>${on?'あり（押すと外す）':'なし（押すと付ける）'}</small></button>`;}).join('');
+    h+=ACCS.map(([k,n])=>{const on=k==='glacis'?CFG.glacis===true:k==='marker'?CFG.marker!==false:accOn(k);return`<button class="it" data-acc="${k}"${on?'':' style="opacity:.55"'}><div style="font-size:15px;line-height:18px;margin-bottom:2px">${on?'■':'□'}</div>${n}<small>${on?'あり（押すと外す）':'なし（押すと付ける）'}</small></button>`;}).join('');
     return h;},
   '支え':()=>{let h='';for(const [k,d] of Object.entries(ITEMS))if(d.cat==='支え')h+=itemBtn(k,d);return h+'<div style="padding:4px 10px;color:var(--dim);font-size:11.5px;max-width:240px">床に置くと、真上の階の床の下まで自動で伸びて、上の部屋を支えます</div>';},
   '積荷':()=>{let h='';for(const [k,d] of Object.entries(ITEMS))if(d.tab==='積荷')h+=itemBtn(k,d);
