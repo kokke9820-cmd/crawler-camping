@@ -8301,9 +8301,10 @@ const tabShown=n=>true;
   }catch(err){console.error(err);}
   return _et(k);};}
 // バンパー・後部・正面操縦席の絵
-function endsThumb(gk,st){const key='ends_'+gk+st;if(THUMB[key])return THUMB[key];const parts=[];
-  try{if(gk==='C'){parts.push(boxPart(-0.1,0,-1,0,CABH,1,CAB));endsDraw(endsOps('C',st),parts,(a,y,b)=>[b,y,endsA(a,2)-1],0.8);}
-    else{const dir=gk==='N'?1:-1;parts.push(boxPart(-dir*1.4,0.3,-1.6,0,1.05,1.6,CAB));endsDraw(endsOps(gk,st),parts,(a,y,b)=>[dir*b,y<0.5?Math.max(0.02,y*0.6/0.5):0.6+(y-0.5),endsA(a,3.2)-1.6],0.9);}
+function endsThumb(gk,st){const key='ends2_'+gk+st;if(THUMB[key])return THUMB[key];const parts=[];
+  // 正面操縦席とバンパーは、外側の面（窓や飾り）が手前に見える向きで描く（作者の指摘 2026-12-16）
+  try{if(gk==='C'){parts.push(boxPart(0,0,-1,0.1,CABH,1,CAB));endsDraw(endsOps('C',st),parts,(a,y,b)=>[-b,y,1-endsA(a,2)],0.8);}
+    else{const N=gk==='N';parts.push(boxPart(1.4,0.3,-1.6,0,1.05,1.6,CAB));endsDraw(endsOps(gk,st),parts,(a,y,b)=>[-b,y<0.5?Math.max(0.02,y*0.6/0.5):0.6+(y-0.5),N?1.6-endsA(a,3.2):endsA(a,3.2)-1.6],0.9);}
     return THUMB[key]=thumbFromParts(parts,0,0.6,0);}catch(err){console.error(err);return null;}}
 {const _bp=buildPalette;buildPalette=function(){if(editMode==='ext'&&!tabShown(palTab.ext))palTab.ext='履帯';
   // 操作のたびにパレットを作り直しても、見ていた位置（部品の段・小窓・小分類の列）がずれないようにする
