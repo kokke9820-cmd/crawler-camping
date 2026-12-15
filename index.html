@@ -194,12 +194,13 @@ body.titling>*:not(canvas):not(#title){visibility:hidden!important}
 <div id="dragIcon"></div>
 <div id="cfgp" class="panel hide">
   <h3>車体の設定</h3>
+  <div style="color:var(--dim);font-size:11.5px;margin:2px 0 6px">車高・履帯の幅・転輪の大きさ・履帯の位置は、外観の「⛓ 足回り」→「大きさ・車高」「置く・動かす」で変えます</div><div style="display:none">
   <label>車高（車台の底の高さ）<b id="cClearV" style="font-size:11px"></b></label><input type="range" id="cClear" min="0.3" max="9" step="0.05">
   <label>履帯の幅<b id="cTwV"></b></label><input type="range" id="cTw" min="0.5" max="3.6" step="0.02">
   <label>転輪の大きさ（直径）<b id="cWrV"></b></label><input type="range" id="cWr" min="0.26" max="1.5" step="0.01">
   <label>履帯の位置</label><div id="cPos" class="seg"><button data-v="under">車体の下</button><button data-v="side">車体の横</button></div>
   <label id="cRowsL">履帯の列数（車体の下）</label><div id="cRows" class="seg"><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button><button data-v="6">6</button></div>
-  <label>履帯の分割（前後）</label><div id="cUnits"><button data-u="1">1</button><button data-u="2">2</button><button data-u="3">3</button><button data-u="4">4</button></div>
+  <label>履帯の分割（前後）</label><div id="cUnits"><button data-u="1">1</button><button data-u="2">2</button><button data-u="3">3</button><button data-u="4">4</button></div></div>
   <h3 style="margin-top:12px">外装</h3>
   <label>試作モード（都市の外でも改造できる）</label><div id="cFree" class="seg"><button data-v="0">なし</button><button data-v="1">どこでも改造</button></div>
   <label>転輪の形（履帯の種類が「標準」のとき）</label><div id="cWheel" class="seg"><button data-v="std">標準</button><button data-v="tire">大型タイヤ</button><button data-v="small">小転輪</button><button data-v="holed">穴あき</button></div>
@@ -5051,7 +5052,7 @@ const tireSelD=()=>TIRED[TIRESEL.d],tireSelW=()=>+(TIRED[TIRESEL.d]*TIREWR[TIRES
 const tireLv=d=>{let k=0;for(let i=0;i<TIRED.length;i++)if(d>=TIRED[i]*0.95)k=i;return k;};
 function tireIcon(k){const d=TIRET[k],g=k==='steel';return `<svg width="30" height="30" viewBox="0 0 30 30"><circle cx="15" cy="15" r="13" fill="${g?'#5a5248':'#2b2a28'}"/>${g?'':[...Array(12).keys()].map(i=>{const a=i/12*6.283;return `<rect x="14" y="0.5" width="2.4" height="3" fill="#1d1c1b" transform="rotate(${a*57.3} 15 15)"/>`;}).join('')}<circle cx="15" cy="15" r="${g?10:7}" fill="${g?'none':d.rim}" stroke="${g?'#463f36':'#222'}" stroke-width="${g?2:0.8}"/>${g?[...Array(8).keys()].map(i=>`<line x1="15" y1="15" x2="${15+Math.sin(i*0.785)*10}" y2="${15+Math.cos(i*0.785)*10}" stroke="#463f36" stroke-width="1.3"/>`).join(''):''}<circle cx="15" cy="15" r="2.2" fill="#8a8c86"/></svg>`;}
 const tireMode=()=>!legMode()&&!!(CFG.tires&&CFG.tires.on);
-function tireCfg(){const g=CFG.tires||{};return{t:TIRET[g.t]?g.t:'mining',P:Array.isArray(g.P)?g.P.filter(p=>p&&isFinite(p.i)&&isFinite(p.j)).map(p=>Object.assign({i:p.i|0,j:p.j|0,d:clamp(+p.d||2.6,0.6,10),w:clamp(+p.w||1,0.15,9)},gearKeep(p))).slice(0,24):null};}
+function tireCfg(){const g=CFG.tires||{};return{t:TIRET[g.t]?g.t:'mining',lift:clamp(+g.lift||0,0,6),P:Array.isArray(g.P)?g.P.filter(p=>p&&isFinite(p.i)&&isFinite(p.j)).map(p=>Object.assign({i:p.i|0,j:p.j|0,d:clamp(+p.d||2.6,0.6,10),w:clamp(+p.w||1,0.15,9)},gearKeep(p))).slice(0,24):null};}
 function hullCol(i){const js=[];for(let j=0;j<W;j++)if(hullAt(i,j))js.push(j);return js;}
 // 標準の配置：前と後ろ（長い車体は真ん中も）の左右、車体のすぐ外
 function tireStdCells(){const r=[],n=L>=12?3:2,d=tireSelD(),w=tireSelW();
@@ -5066,7 +5067,7 @@ function tirePts(){const c=tireCfg(),P=c.P||tireStdCells(),out=[];
     else if(p.j>js[js.length-1]){const e=js[js.length-1]+1-W/2;out.push({x,zc:(p.j===js[js.length-1]+1?e+0.25+w/2:Math.max(p.j+0.5-W/2,e+0.25+w/2))+(p.o||0),s:1,R,w,under:false,edge:e,p});}}
   return out;}
 // 車体の底の高さ：下のタイヤは上を通れるだけ、横のタイヤは車軸より少し上
-function tireClear(){let c=0.5;for(const q of tirePts())c=Math.max(c,q.under?q.R*2+0.2:q.R+0.45);return c;}
+function tireClear(){let c=0.5;for(const q of tirePts())c=Math.max(c,q.under?q.R*2+0.2:q.R+0.45);return c+tireCfg().lift;}
 function tireHalf(){let ex=L/2+0.3,ez=W/2+0.2;for(const q of tirePts()){ex=Math.max(ex,Math.abs(q.x)+q.R+0.1);ez=Math.max(ez,Math.abs(q.zc)+q.w/2+0.15);}return[ex,ez];}
 /* ---- 形（車軸が z、中心が原点。外側の面が +z） ---- */
 function tzPrism(prof,z0,z1,col){const f=[],n=prof.length,cx=prof.reduce((s,p)=>s+p[0],0)/n,cy=prof.reduce((s,p)=>s+p[1],0)/n,ref=[cx,cy,(z0+z1)/2];
@@ -5186,6 +5187,7 @@ function tireUnit(){if(TIREU)return TIREU;const mk=P=>fillMesh(mkMesh(),P,{});
 function tBeam(VM,m,a,b,th,tv){const d=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],Ln=Math.hypot(...d)||1e-3,x=d.map(v=>v/Ln);
   let u=Math.abs(x[1])<.9?[0,1,0]:[1,0,0];const z=norm([x[1]*u[2]-x[2]*u[1],x[2]*u[0]-x[0]*u[2],x[0]*u[1]-x[1]*u[0]]);u=[z[1]*x[2]-z[2]*x[1],z[2]*x[0]-z[0]*x[2],z[0]*x[1]-z[1]*x[0]];
   const tvv=tv==null?th:tv;drawMesh(m,M4.mul(VM,new Float32Array([x[0]*Ln,x[1]*Ln,x[2]*Ln,0,u[0]*tvv,u[1]*tvv,u[2]*tvv,0,z[0]*th,z[1]*th,z[2]*th,0,a[0],a[1],a[2],1])));}
+const tArmX=(x,R)=>x+R*0.5*FRONT;
 function drawTires(VM){const c=tireCfg(),U=tireUnit(),cl=effClear(),sp=travel*FRONT;
   for(const q of tirePts()){const {x,zc,s,R,w}=q,M=tireMesh(c.t,R,w),pp=q.p||{},po={paint:pv(pp.pc)};
     const base=M4.mul(VM,M4.mul(M4.tr(x,R,zc),s<0?M4.ry(Math.PI):M4.id()));
@@ -5201,7 +5203,7 @@ function drawTires(VM){const c=tireCfg(),U=tireUnit(),cl=effClear(),sp=travel*FR
     else{const e=q.edge;
       tBeam(VM,U.cyl,[x,R,e-s*0.05],[x,R,zi],ax*2);tBeam(VM,U.box,[x,R,zi-s*0.12],[x,R,zi+s*0.02],ax*3.2);
       const py=Math.min(R+R*0.45,cl+0.6),pv=[x-R*0.85*FRONT,py,e+s*0.1];
-      tBeam(VM,U.iron,[pv[0],pv[1],e-s*0.05],[pv[0],pv[1],e+s*0.2],R*0.32+0.1);
+      tBeam(VM,U.iron,[pv[0],pv[1],e-s*0.05],[pv[0],pv[1],e+s*0.2],R*0.32+0.1);if(py<cl-0.05){tBeam(VM,U.box,[pv[0],py,e+s*0.08],[pv[0],cl+0.1,e+s*0.08],R*0.3+0.12,0.22);tBeam(VM,U.box,[tArmX(x,R),py,e+s*0.08],[tArmX(x,R),cl+0.1,e+s*0.08],0.18,0.18);}
       tBeam(VM,U.box,pv,[x,R,e+s*0.1],R*0.22+0.06,R*0.22+0.06);
       const a=[x+R*0.5*FRONT,Math.max(cl,py)+0.1,e+s*0.12],b=[x+R*0.12*FRONT,R+R*0.12,e+s*0.12],m=[a[0]+(b[0]-a[0])*0.55,a[1]+(b[1]-a[1])*0.55,a[2]];
       tBeam(VM,U.iron,[a[0]-0.15,a[1],e-s*0.05],[a[0]+0.15,a[1],e+s*0.25],0.18);
@@ -5211,7 +5213,7 @@ function drawTires(VM){const c=tireCfg(),U=tireUnit(),cl=effClear(),sp=travel*FR
 function tireEdit(kind,i0,i1,j0,j1){if(!tireMode())return false;const c=tireCfg();let P=c.P?c.P.slice():tireStdCells();
   const inR=(i,j)=>i>=i0&&i<=i1&&j>=j0&&j<=j1,hit=p=>inR(p.i,p.j)||TIRESYM&&inR(p.i,W-1-p.j);
   const ok=(i,j)=>hullAt(i,j)||(hullCol(i).length>0&&i>=0&&i<L);
-  const save=msg=>{CFG.tires={on:true,t:c.t,P};toast(msg);return true;};
+  const save=msg=>{CFG.tires={on:true,t:c.t,P,lift:c.lift};toast(msg);return true;};
   if(kind==='tireadd'){let n=0,bad=0,full=false;const has=new Set(P.map(p=>p.i+','+p.j));
     for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const cs=[[i,j]];if(TIRESYM&&W-1-j!==j)cs.push([i,W-1-j]);
       for(const [a,b] of cs){if(!ok(a,b)){bad++;continue;}if(has.has(a+','+b))continue;if(P.length>=24){full=true;continue;}P.push({i:a,j:b,d:tireSelD(),w:tireSelW()});has.add(a+','+b);n++;}}
@@ -5421,12 +5423,12 @@ function buildInner(){
       B(id.x+0.2,yb0,zA,sp.x-0.25,yb1,zB,C_FR);
       for(let x=id.x+0.6;x<sp.x-0.4;x+=0.5)B(x,yb1-0.05,zA,x+0.05,yb1,zA-s*0.005,C_BOLTD);
       // 車体の底までの支柱・筋かい・油圧シリンダー
-      if(cl>yb1-0.05){const xs=[id.x+(sp.x-id.x)*0.25,id.x+(sp.x-id.x)*0.75];const zS0=zI-s*0.52,zS1=zB;
+      if(cl>yb1-0.05){const nS=Math.max(2,Math.round((sp.x-id.x)/(cl-yb1>1?2.2:3.2))),xs=[...Array(nS).keys()].map(k=>id.x+(sp.x-id.x)*(k+0.5)/nS);const zS0=zI-s*0.52,zS1=zB;if(cl-yb1>0.5){B(xs[0]-0.3,cl-0.04,zS0,xs[nS-1]+0.3,cl+0.14,zS1,C_SEAM);B(xs[0]-0.3,yb1-0.14,zS0,xs[nS-1]+0.3,yb1+0.02,zS1,C_SEAM);}
         for(const x of xs){B(x-0.24,yb1-0.1,zS0,x+0.24,cl+0.12,zS1,C_ST);B(x-0.3,yb1-0.14,zS0,x+0.3,yb1+0.04,zS1,C_SEAM);B(x-0.3,cl-0.02,zS0,x+0.3,cl+0.14,zS1,C_SEAM);
           const cz=zI-s*0.12;out.push(...prismY(x+0.42,cz,0.1,yb1,yb1+(cl-yb1)*0.55,10,C_SHOCK).faces);out.push(...prismY(x+0.42,cz,0.055,yb1+(cl-yb1)*0.5,cl,8,C_ROD).faces);}
         if(cl-yb1>0.5){const ay=yb1,by=cl;
           const br=(x0,x1,za,zb)=>{const dx=x1-x0,dy=by-ay,l=Math.hypot(dx,dy);out.push(...oboxPart(x0,ay,dx/l,dy/l,-dy/l,dx/l,0,l,-0.07,0.07,...zr(za,zb),C_ST).faces);};
-          br(xs[0]+0.24,xs[1]-0.24,zI-s*0.27,zI-s*0.17);br(xs[1]-0.24,xs[0]+0.24,zI-s*0.44,zI-s*0.34);}}
+          for(let k=0;k+1<xs.length;k++){br(xs[k]+0.24,xs[k+1]-0.24,zI-s*0.27,zI-s*0.17);br(xs[k+1]-0.24,xs[k]+0.24,zI-s*0.44,zI-s*0.34);}}}
     }
   }
 }
@@ -7062,8 +7064,8 @@ const sepPick=(h,labels,pre)=>sepSplit(h).filter(([n],q)=>q===0?pre:labels.inclu
   EXTTABS['後部']=()=>sepPick(OLDFB(),['後部の形']);
   // 大きさ・形：見本の車両と白紙は車庫から
   EXTTABS['形']=()=>OLDSZ().replace(SEPHEAD,`<button class="it" id="bGarage2"><div style="font-size:18px;line-height:20px;margin-bottom:1px">🚚</div>見本の車両・白紙<small>車庫を開く</small></button>`+SEPHEAD);}
-TABS.ext=['形','部屋','支え','履帯','脚の数・長さ','置き場所','足装甲','エンジン','正面操縦席','バンパー','簡単な形','後部','ハッチ','外壁の見本','壁の形','ブロック','外壁','窓','塗装','模様','壁の装甲','装甲','後付け','後付けの装置','装甲床','壁のパーツ','壁のハッチ','昇降部','ケースの棚','付属品','柵','小物','積荷','クレーン','採掘','武装','装備','型'];
-PGROUPS.ext=[['🧱 車台',['形','部屋','支え']],['⛓ 足回り',['履帯','脚の数・長さ','置き場所','足装甲','エンジン']],['🚚 前後',['正面操縦席','バンパー','簡単な形','後部','ハッチ']],
+TABS.ext=['形','部屋','支え','履帯','置き場所','脚の数・長さ','足装甲','エンジン','正面操縦席','バンパー','簡単な形','後部','ハッチ','外壁の見本','壁の形','ブロック','外壁','窓','塗装','模様','壁の装甲','装甲','後付け','後付けの装置','装甲床','壁のパーツ','壁のハッチ','昇降部','ケースの棚','付属品','柵','小物','積荷','クレーン','採掘','武装','装備','型'];
+PGROUPS.ext=[['🧱 車台',['形','部屋','支え']],['⛓ 足回り',['履帯','置き場所','脚の数・長さ','足装甲','エンジン']],['🚚 前後',['正面操縦席','バンパー','簡単な形','後部','ハッチ']],
   ['🏠 外壁',['ブロック','外壁','窓','塗装','模様']],['🛡 装甲',['壁の装甲','装甲','後付け','後付けの装置','装甲床']],['🔧 取り付け',['壁のパーツ','壁のハッチ','昇降部','ケースの棚','付属品','柵','小物']],
   ['📦 積荷・作業',['積荷','クレーン','採掘']],['🔫 武装',['武装','装備']],['⭐ 型',['型']]];
 const TABL={'ブロック':'大型ブロック','足装甲':'塗装・装甲','簡単な形':'簡単なバンパー','後付け':'後付けの灯り','後付けの装置':'後付けの装置','模様':'模様・塗る','塗装':'色・配色','形':'大きさ・形','履帯':'履帯・脚','置き場所':'置き場所・向き','ハッチ':'降車ハッチ','外壁':'外壁の材質','装甲':'装甲板','壁のパーツ':'パーツ','壁のハッチ':'ハッチ','小物':'車体の小物'};
@@ -7086,7 +7088,7 @@ function gearEdit(kind,i0,i1,j0,j1){const md=gearKind(),ak=GARMK[md],g=GARMG[md]
     for(const p of P){if(!hit(p))continue;
       if(kind==='gfar'||kind==='gnear'){if(hullAt(p.i,p.j)){skip++;continue;}const o=clamp((p.o||0)+(kind==='gfar'?0.25:-0.25),0,4);if(o===(p.o||0)){skip++;continue;}if(o)p.o=o;else delete p.o;n++;}
       else if(apply(p))n++;}
-    if(n)CFG.tires={on:true,t:c.t,P};}
+    if(n)CFG.tires={on:true,t:c.t,P,lift:c.lift};}
   else{const c=legCfg(),P=c.P?c.P.slice():legStdCells();const hit=p=>inR(p.i,p.j)||LEGSYM&&inR(p.i,W-1-p.j);
     if(kind==='gfar'||kind==='gnear'){toast('脚は「置き場所・向き」で付け根を置き直してください');return false;}
     for(const p of P)if(hit(p)&&apply(p))n++;if(n)CFG.legs=Object.assign({on:true},c,{P});}
@@ -7125,6 +7127,72 @@ EXTTABS['足装甲']=()=>{const md=gearKind(),g=GARMG[md],what={track:'履帯',t
   pal.querySelectorAll('[data-legwh]').forEach(b=>b.onclick=()=>set(g=>g.wh=+b.dataset.legwh,'歩くときの高さを変えました','walk'));
   pal.querySelectorAll('[data-legfold]').forEach(b=>b.onclick=()=>set(g=>g.fold=b.dataset.legfold==='1',b.dataset.legfold==='1'?'止まると脚をたたんで車体を下げます':'止まっても脚で立ったままにします','land'));
   pal.querySelectorAll('[data-leglh]').forEach(b=>b.onclick=()=>set(g=>g.lh=+b.dataset.leglh,'降着の深さを変えました','land'));};}
+// ---- 足回りの作り直し（作者の希望）：種類／置く・動かす／大きさ・車高／塗装・装甲／エンジン。車高もここで変える ----
+{const B=(a,v,on,n,sm,ic)=>`<button class="it${on?' on':''}" data-${a}="${v}">${ic||''}${n}${sm?`<small>${sm}</small>`:''}</button>`,
+   T=(t,ic,n,sm)=>`<button class="it" data-tool="${t}"><div style="font-size:15px;line-height:18px;margin-bottom:2px">${ic}</div>${n}<small>${sm}</small></button>`,
+   HELP=t=>`<div style="padding:4px 10px;color:var(--dim);font-size:11.5px;max-width:270px">${t}</div>`,
+   DEL=()=>T(tireMode()?'tireDel':legMode()?'legDel':'trackDel','✕',tireMode()?'タイヤを外す':legMode()?'脚を消す':'履帯を消す','タップ・囲む'),
+   ST=(a,b)=>`<div data-keep="1" style="padding:4px 8px;font-size:12px;line-height:1.5;min-width:92px">${a}<br>${b}</div>`,
+   GSEL=()=>SEP('足回り')+B('gear','track',!legMode()&&!tireMode(),'履帯','キャタピラ','<div style="font-size:15px;line-height:18px;margin-bottom:2px">⛓</div>')+B('gear','leg',legMode(),'脚','多脚戦車','<div style="font-size:15px;line-height:18px;margin-bottom:2px">🦀</div>')+B('gear','tire',tireMode(),'大型タイヤ','1本ずつ置く','<div style="font-size:15px;line-height:18px;margin-bottom:2px">⚙</div>');
+ // 1 種類
+ EXTTABS['履帯']=()=>{let h=GSEL();
+   if(tireMode()){const c=tireCfg();h+=SEP('タイヤの種類')+Object.entries(TIRET).map(([k,d])=>`<button class="it${c.t===k?' on':''}" data-tiret="${k}">${tireIcon(k)}${d.n}<small>${d.sm}</small></button>`).join('');}
+   else if(legMode()){const g=legCfg();h+=SEP('脚の形')+Object.entries(LEGT).map(([k,d])=>B('legt',k,g.t===k,d.n,d.sm)).join('');}
+   else h+=SEP('履帯の種類')+Object.entries(TRK).map(([k,d])=>`<button class="it${(CFG.trk||'std')===k?' on':''}" data-trk="${k}"><div class="sw" style="background:#56533f"></div>${d.n}<small>${d.sm}</small></button>`).join('');
+   return h+DEL()+HELP('まず「履帯・脚・大型タイヤ」から足回りを選び、その種類を選びます。置く場所は「置く・動かす」、大きさと車高は「大きさ・車高」、色と装甲は「塗装・装甲」で変えます。見た目だけの違いで、性能は同じです');};
+ // 2 置く・動かす
+ EXTTABS['置き場所']=()=>{let h='';
+   if(tireMode()){const c=tireCfg();
+     h+=SEP('置く')+ST(c.P?'<b style="color:var(--ac)">自由配置</b>':'標準の配置','タイヤ '+tirePts().length+'本')+T('tireAdd','＋','タイヤを置く','マスをタップ')+DEL()+B('tiresym',TIRESYM?0:1,TIRESYM,'左右対称',TIRESYM?'オン':'オフ')+(c.P?B('tirestd',1,false,'標準に戻す','前後の左右に'):'');
+     h+=SEP('車体からの距離')+T('gearFar','⇤⇥','離す','タップで0.25m外へ')+T('gearNear','⇥⇤','近づける','タップで0.25m内へ')+B('gdist','gfar',false,'全部を離す','0.25m外へ')+B('gdist','gnear',false,'全部を近づける','0.25m内へ');
+     return h+HELP('「タイヤを置く」で真上の図のマスをタップすると、車軸1本ずつ置けます（車体の下のマスなら下に、車体の外のマスなら横に付きます）。置く大きさは「大きさ・車高」で選びます。「見る」で置いたタイヤをつかんでドラッグすると動かせます。「離す・近づける」は横のタイヤだけです');}
+   if(legMode()){const g=legCfg();
+     h+=SEP('置く')+ST(g.P?'<b style="color:var(--ac)">自由配置</b>':'標準の配置','脚 '+legGeom().pts.length+'本')+T('legAdd','＋','脚を置く','マスをタップ')+DEL()+B('legsym',LEGSYM?0:1,LEGSYM,'左右対称',LEGSYM?'オン':'オフ')+(g.P?B('legstd',1,false,'標準に戻す','本数で並べる'):'');
+     h+=SEP('標準の配置')+[4,6,8].map(n=>B('legn',n,!g.P&&g.n===n,n+'本','並べ直す')).join('');
+     h+=SEP('付け根')+B('legat','side',g.at==='side','車体の横','横の面に付ける')+B('legat','under',g.at==='under','車体の下','底から吊り下げる');
+     h+=SEP('脚の向き')+T('legAng','↗','向きを変える','付け根をタップ')+LEGANGS.map(a=>B('legangv',a,LEGANG===a,a===0?'横':a>0?'前'+a+'°':'後'+(-a)+'°')).join('')+B('legpose',40,false,'カニ・クモ','前脚を斜め前へ')+B('legpose',0,false,'まっすぐ','全部を横へ');
+     h+=SEP('付け根の傾き（上下）')+T('legTilt','⤴','傾きを変える','付け根をタップ')+LEGTILTS.map(t=>B('legtiltv',t,LEGTILT===t,t===0?'水平':t>0?'上'+t+'°':'下'+(-t)+'°')).join('')+B('legtiltall',1,false,'全部に','選んだ傾きで');
+     return h+HELP('「脚を置く」で真上の図のマスをタップすると、付け根を置けます（横なら黄色い線のすぐ外、下なら線の内側。置けるマスは緑）。「見る」で付け根をつかんでドラッグすると動かせます。向き・傾きは値を選んでから付け根をタップします');}
+   h+=SEP('置く')+ST(customTracks()?'<b style="color:var(--ac)">自由配置</b>':'標準の配置','履帯 '+TK.rows.length+'本')+T('trackAdd','＋','履帯を置く','ドラッグで囲む')+DEL()+T('trackCut','✂','分割する','分けたい所をタップ')+T('trackUnits','≡','等分にする','タップで1〜4');
+   h+=SEP('標準の配置')+`<button class="it" id="bTrackAuto"><div style="font-size:15px;line-height:18px;margin-bottom:2px">↺</div>標準に戻す<small>自動の配置</small></button>`+B('trpos','under',!customTracks()&&CFG.under,'車体の下','標準の配置で')+B('trpos','side',!customTracks()&&!CFG.under,'車体の横','標準の配置で')
+     +(!customTracks()&&CFG.under?[2,3,4,6].map(n=>B('trrows',n,CFG.rows===n,n+'列','車体の下')).join(''):'');
+   h+=SEP('車体からの距離')+T('gearFar','⇤⇥','離す','タップで0.25m外へ')+T('gearNear','⇥⇤','近づける','タップで0.25m内へ')+B('gdist','gfar',false,'全部を離す','0.25m外へ')+B('gdist','gnear',false,'全部を近づける','0.25m内へ');
+   return h+HELP('「履帯を置く」で地面をドラッグして四角く囲むと、その長さ・幅の履帯が付きます。「見る」で置いた履帯をつかんでドラッグすると動かせます。「分割する」は分けたい所をタップ、分かれ目をもう一度タップでつながります。「標準の配置」は車体の大きさに合わせて自動で並べます');};
+ // 3 大きさ・車高
+ EXTTABS['脚の数・長さ']=()=>EXTSIZE().replace(/<button class="it/g,'<button data-keep="1" class="it');
+ const EXTSIZE=()=>{let h='';
+   if(tireMode()){const c=tireCfg();
+     h+=SEP('車高')+ST('車高 '+effClear().toFixed(2)+'m',c.lift?'自動＋'+c.lift+'m':'タイヤに合わせて自動')+[0,0.25,0.5,1,1.5,2,3,4].map(v=>B('tlift',v,c.lift===v,v?'＋'+v+'m':'自動',v?'持ち上げる':'いちばん低く')).join('');
+     h+=SEP('大きさ（直径）')+T('tireSize','⇔','大きさを合わせる','タップで選んだ大きさに')+TIRED.map((v,k)=>B('tired',k,TIRESEL.d===k,String(k+1),'直径'+v+'m')).join('')+B('tireall',1,false,'全部のタイヤに','選んだ大きさ・幅');
+     h+=SEP('幅')+TIREWR.map((v,k)=>B('tirew',k,TIRESEL.w===k,TIREWL[k],(TIRED[TIRESEL.d]*v).toFixed(1)+'m')).join('');
+     return h+DEL()+HELP('車高はタイヤの大きさに合わせて自動で決まり、「＋」で車体をさらに持ち上げられます（下のタイヤの支柱と横のタイヤの腕が伸びます）。大きさと幅を選んでから「大きさを合わせる」で置いたタイヤをタップするか、「全部のタイヤに」でまとめて変えます。これから置くタイヤもこの大きさになります');}
+   if(legMode()){const g=legCfg();
+     h+=SEP('車高')+ST('止まっているとき '+effClear().toFixed(2)+'m','脚の大きさ・長さで決まる')+SEP('歩くときの高さ')+[-2,-1,0,1,2].map(v=>B('legwh',v,g.wh===v,['低い','やや低い','ふつう','やや高い','高い'][v+2],v?(v>0?'+':'')+v*12+'%':'標準')).join('');
+     h+=SEP('止まったとき')+B('legfold',0,!g.fold,'そのまま','脚で立ったまま')+B('legfold',1,g.fold,'降着する','脚をたたんで下げる')+(g.fold?[1,2,3,4,5].map(v=>B('leglh',v,g.lh===v,['少し','やや','半分','深く','腹ばい'][v-1],v*20+'%下げる')).join(''):'');
+     h+=SEP('脚の大きさ')+LEGSZ.map((v,k)=>B('legsz',k,g.sz===k,String(k+1),['小','','中','','特大','巨大','超巨大'][k])).join('');
+     ['太もも','すね','足先'].forEach((nm,i)=>{h+=SEP(nm+'の長さ')+LEGLENL.map((l,k)=>B('legl',i+':'+k,g.L[i]===k,l)).join('');});
+     return h+DEL()+HELP('脚の車高は、脚の大きさ・長さ・付け根の傾きで自動で決まり、「歩くときの高さ」で上げ下げできます。「降着する」にすると、止まっている間は脚をたたんで車体を下げます。ボタンを押すと、その姿勢を数秒見せます');}
+   const ec=effClear(),mn=isUnder()&&TK.top?TK.top+0.1:0.3;
+   h+=SEP('車高')+ST('車高 '+ec.toFixed(2)+'m',isUnder()?'いちばん低く '+mn.toFixed(2)+'m':'横の履帯')+B('clr',-0.5,false,'−0.5m','下げる')+B('clr',-0.1,false,'−0.1m','少し下げる')+B('clr',0.1,false,'＋0.1m','少し上げる')+B('clr',0.5,false,'＋0.5m','上げる')
+     +[0.5,1,1.5,2,3,4].map(v=>B('clrset',v,Math.abs(CFG.clear-v)<0.01,v+'m','車台の底')).join('');
+   h+=SEP('転輪の大きさ（全部の履帯）')+T('trackSize','◎','1本ずつ変える','タップで切替')+[0.2,0.28,0.36,0.45,0.55,0.65,0.75,1,1.5].map(v=>B('trkrall',v,!customTracks()&&Math.abs(CFG.wr-v)<0.01,'直径'+(v*2).toFixed(1)+'m')).join('');
+   h+=SEP('履帯の幅（全部の履帯）')+T('trackWidth','↔','1本ずつ変える','タップで切替')+TRW.concat([]).map(v=>B('trkwall',v,!customTracks()&&Math.abs(CFG.tw-v)<0.01,v+'m')).join('');
+   return h+DEL()+HELP('車高は車台の底の高さです。車体の下の履帯では、履帯より低くはできません。転輪の大きさと履帯の幅は、全部の履帯をまとめて変えるか、「1本ずつ変える」で履帯をタップします（低い履帯は支柱で車体の底につながります）');};
+ TABL['履帯']='種類';TABL['置き場所']='置く・動かす';TABL['脚の数・長さ']='大きさ・車高';
+ const _bp=buildPalette;buildPalette=function(){_bp();const pal=document.getElementById('pal');if(!pal)return;
+   const go=(fn,msg)=>{pushHist();fn();changed(true);buildPalette();if(msg)toast(msg);};
+   pal.querySelectorAll('[data-clr]').forEach(b=>b.onclick=()=>go(()=>{const mn=isUnder()&&TK.top?TK.top+0.1:0.3;CFG.clear=Math.round(clamp(Math.max(CFG.clear,mn)+(+b.dataset.clr),0.3,9)*100)/100;},null));
+   pal.querySelectorAll('[data-clrset]').forEach(b=>b.onclick=()=>go(()=>{CFG.clear=+b.dataset.clrset;},null));
+   pal.querySelectorAll('[data-clr],[data-clrset]').forEach(b=>b.addEventListener('click',()=>setTimeout(()=>{const mn=isUnder()&&TK.top?TK.top+0.1:0.3;toast(`車高を ${effClear().toFixed(2)}m にしました`+(CFG.clear<mn-0.005?'（車体の下の履帯より低くはできません）':''));},60)));
+   pal.querySelectorAll('[data-tlift]').forEach(b=>b.onclick=()=>go(()=>{CFG.tires=Object.assign({},tireCfg(),{on:true,lift:+b.dataset.tlift});},+b.dataset.tlift?`車体をタイヤの上から ${b.dataset.tlift}m 持ち上げました`:'車高をタイヤに合わせた高さに戻しました'));
+   pal.querySelectorAll('[data-tireall]').forEach(b=>b.onclick=()=>go(()=>{const c=tireCfg(),P=(c.P||tireStdCells()).map(p=>Object.assign({},p,{d:tireSelD(),w:tireSelW()}));CFG.tires=Object.assign({},c,{on:true,P});},`全部のタイヤを大きさ${TIRESEL.d+1}（直径${tireSelD()}m）にしました`));
+   pal.querySelectorAll('[data-trpos]').forEach(b=>b.onclick=()=>go(()=>{CFG.trackCustom=false;CFG.tracks=[];CFG.under=b.dataset.trpos==='under';},b.dataset.trpos==='under'?'履帯を標準の配置で車体の下に並べました':'履帯を標準の配置で車体の横に付けました'));
+   pal.querySelectorAll('[data-trrows]').forEach(b=>b.onclick=()=>go(()=>{CFG.rows=+b.dataset.trrows;},`車体の下の履帯を ${b.dataset.trrows}列にしました（幅が足りないときは少なくなります）`));
+   pal.querySelectorAll('[data-trkrall]').forEach(b=>b.onclick=()=>go(()=>{const v=+b.dataset.trkrall;CFG.wr=v;if(customTracks())CFG.tracks.forEach(T=>delete T.r);},`全部の履帯の転輪を 直径${(+b.dataset.trkrall*2).toFixed(1)}m にしました`));
+   pal.querySelectorAll('[data-trkwall]').forEach(b=>b.onclick=()=>{const v=+b.dataset.trkwall;let skip=0;go(()=>{CFG.tw=v;if(customTracks()){for(const T of CFG.tracks){const c=(T.z0+T.z1)/2,side=Math.abs(c)>W/2,o={z0:T.z0,z1:T.z1};
+       if(side){if(c<0){T.z0=T.z1-v;}else{T.z1=T.z0+v;}}else{T.z0=c-v/2;T.z1=c+v/2;}
+       if(CFG.tracks.some(U=>U!==T&&Math.min(U.x0,U.x1)<Math.max(T.x0,T.x1)&&Math.max(U.x0,U.x1)>Math.min(T.x0,T.x1)&&U.z0<T.z1&&U.z1>T.z0)){T.z0=o.z0;T.z1=o.z1;skip++;}}}},null);
+     toast(`全部の履帯の幅を ${v}m にしました`+(skip?`（${skip}本は隣の履帯に当たるのでそのまま）`:''));});};}
 // ---- 大型ブロックのタブ ----
 const BKICON={};function bkIcon(k){if(BKICON[k]!==undefined)return BKICON[k];const IT={qcol:[0,0,1],tcol:[0,0,1],qsph:[0,0,1],ifil:[0,0,1],icol:[0,0,-1],icorner:[0,0,-1]};const cg=BKT[k]&&BKT[k].g==='円・扇・カーブ';const B={s:k,o:[L/2,-FY,W/2],n:[0,1,0],t:cg?[0,0,1]:(IT[k]||[1,0,0]),a:1,b:1,h:cg?0.4:1,f:false};let u=null;
   try{const sv=[FY];u=thumbFromParts([partOf(bkFaces(B,'#9a9470'))],0,cg?0.3:0.5,0);}catch(e){}return BKICON[k]=u;}
@@ -7146,7 +7214,7 @@ EXTTABS['ブロック']=()=>{const B=(a,v,on,n,sm,ic)=>`<button class="it${on?' 
   pal.querySelectorAll('[data-bkk]').forEach(b=>b.onclick=()=>{BKS.k=b.dataset.bkk;buildPalette();});
   pal.querySelectorAll('[data-bkdt]').forEach(b=>b.onclick=()=>{const k=b.dataset.bkdt;if(!k)BKS.d=[];else if(BKS.d.includes(k))BKS.d=BKS.d.filter(x=>x!==k);else BKS.d.push(k);buildPalette();});
   pal.querySelectorAll('[data-bkc]').forEach(b=>b.onclick=()=>{BKS.c=b.dataset.bkc||null;buildPalette();});};}
-const tabShown=n=>n!=='脚の数・長さ'||legMode();
+const tabShown=n=>true;
 {const _st=switchTab;switchTab=function(n){_st(n);renderLvBar();};}
 // 古いセーブや前の画面の小分類の名前を、新しい名前に直す
 {const MOVED={'前後':'バンパー','壁の形':'ブロック','外壁の見本':'ブロック'};for(const m of['ext','int'])if(MOVED[palTab[m]])palTab[m]=MOVED[palTab[m]];}
@@ -7208,7 +7276,7 @@ function adjWinEnsure(){let w=document.getElementById('adjWin');if(w)return w;co
 function palPost(){const pal=document.getElementById('pal'),its=document.getElementById('items'),op=document.getElementById('opts'),hb=document.getElementById('palHelp');if(!its||!op)return;
   // 各種の調整（大きさ・段・色・切り替えなど）は、タブの中ではなく「調整」の小窓へ。部品を選ぶボタンだけがタブに残る
   const aw=adjWinEnsure(),ab=document.getElementById('adjBody');ab.innerHTML='';
-  {const KEEP='[data-tool],[data-nose],[data-rear],[data-cabf],[data-trk],[data-legt],[data-tiret],[data-bks],[data-preset],[data-tmpl],[data-garm],[data-gear],[data-acc],#bGarage2';
+  {const KEEP='[data-tool],[data-nose],[data-rear],[data-cabf],[data-trk],[data-legt],[data-tiret],[data-bks],[data-preset],[data-tmpl],[data-garm],[data-gear],[data-acc],[data-keep],#bGarage2';
    const isSep=e=>/vertical-rl/.test(e.getAttribute('style')||''),isHelp=e=>e.tagName==='DIV'&&/max-width/.test(e.getAttribute('style')||'')&&/var\(--dim\)/.test(e.getAttribute('style')||'');
    let sep=null,sepCopied=false;
    for(const e of [...its.children]){if(isSep(e)){sep=e;sepCopied=false;continue;}if(isHelp(e))continue;
@@ -8204,7 +8272,7 @@ function renderJobs(body,foot,c){const rp=repOf(c.name);let h=`<div style="margi
     foot.querySelector('button').onclick=()=>{CITYUI.page='job';renderCity();};});}
 /* ================= 上のバーの「≡」メニュー ================= */
 (function(){const menu=document.getElementById('topMenu'),bm=document.getElementById('bMenu');
-  const LB={bCfg:'⚙ 車体の設定（車高・履帯など）',bStats:'📊 車両データを表示／隠す',bGarage:'🚚 車庫（保存・読み込み）',bKeys:'⌨ キーボードの設定',bHelp:'？ 使い方'};
+  const LB={bCfg:'⚙ 車体の設定（外装・柵など）',bStats:'📊 車両データを表示／隠す',bGarage:'🚚 車庫（保存・読み込み）',bKeys:'⌨ キーボードの設定',bHelp:'？ 使い方'};
   menu.innerHTML='<div style="font-size:11px;color:var(--dim);padding:2px 4px">昼と夜</div>';
   menu.appendChild(document.getElementById('bDay'));const sep=document.createElement('div');sep.style.cssText='height:1px;background:var(--bd);margin:4px 0';menu.appendChild(sep);
   for(const id of['bGarage','bCfg','bStats','bKeys','bHelp']){const b=document.getElementById(id);b.textContent=LB[id];menu.appendChild(b);}
