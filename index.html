@@ -5067,7 +5067,9 @@ const LEGT={
 const LEGSZ=[1.0,1.5,2.3,3.4,5.0,7.5,11.0],LEGLEN=[.6,.8,1,1.25,1.5],LEGLENL=['とても短い','短い','ふつう','長い','とても長い'];
 const legMode=()=>!!(CFG.legs&&CFG.legs.on);
 // 足回りの部品ごとの塗装（pc＝本体の色、ac＝装甲の色）・装甲の種類（cv 履帯／fa 泥よけ／la 脚）・車体からの距離（o）
-function gearKeep(p){const r={};for(const k of['pc','ac'])if(typeof p[k]==='string'&&/^#[0-9a-f]{6}$/i.test(p[k]))r[k]=p[k];if(GEARC.FA[p.fa])r.fa=p.fa;if(GEARC.LA[p.la])r.la=p.la;if(+p.o>0)r.o=clamp(+p.o,0,4);return r;}
+function gearKeep(p){const r={};for(const k of['pc','ac'])if(typeof p[k]==='string'&&/^#[0-9a-f]{6}$/i.test(p[k]))r[k]=p[k];if(GEARC.FA[p.fa])r.fa=p.fa;if(GEARC.LA[p.la])r.la=p.la;if(+p.o)r.o=clamp(+p.o,-9,4);return r;}
+// 横のタイヤを車体の下へ寄せられる下限（タイヤの外の面が車体の縁にそろうまで）
+const tireOMin=p=>-Math.round((0.25+clamp(+p.w||1,0.15,9))*4)/4;
 function legCfg(){const g=CFG.legs||{};return{t:LEGT[g.t]?g.t:'spider',sz:clamp(g.sz==null?2:g.sz|0,0,6),n:[4,6,8].includes(g.n)?g.n:6,L:Array.isArray(g.L)?g.L.map(v=>clamp(v|0,0,4)):[2,2,2],at:g.at==='under'?'under':'side',wh:clamp(g.wh|0,-2,2),fold:!!g.fold,lh:clamp(g.lh==null?3:g.lh|0,1,5),P:Array.isArray(g.P)?g.P.filter(p=>p&&isFinite(p.i)&&isFinite(p.j)).map(p=>Object.assign({i:p.i|0,j:p.j|0,a:clamp(Math.round(+p.a||0),-75,75),t:clamp(Math.round(+p.t||0),-40,40)},gearKeep(p))).slice(0,16):null};}
 function legGeom(){const c=legCfg(),T=LEGT[c.t],f=LEGSZ[c.sz]/2.3,D=Math.PI/180;
   const len=T.len.map((v,i)=>v*f*LEGLEN[c.L[i]]),w=T.w.map(v=>v*f);
@@ -5733,7 +5735,7 @@ function tirePts(){const c=tireCfg(),P=c.P||tireStdCells(),out=[];
     else if(p.j>js[js.length-1]){const e=js[js.length-1]+1-W/2;out.push({x,zc:(p.j===js[js.length-1]+1?e+0.25+w/2:Math.max(p.j+0.5-W/2,e+0.25+w/2))+(p.o||0),s:1,R,w,under:false,edge:e,p});}}
   return out;}
 // 車体の底の高さ：下のタイヤは上を通れるだけ、横のタイヤは車軸より少し上
-function tireClear(){let c=0.5;for(const q of tirePts())c=Math.max(c,q.under?q.R*2+0.2:q.R+0.45);return c+tireCfg().lift;}
+function tireClear(){let c=0.5;for(const q of tirePts())c=Math.max(c,q.under||q.s*(q.zc-q.s*q.w/2-q.edge)<-0.02?q.R*2+0.2:q.R+0.45);return c+tireCfg().lift;}
 function tireHalf(){let ex=L/2+0.3,ez=W/2+0.2;for(const q of tirePts()){ex=Math.max(ex,Math.abs(q.x)+q.R+0.1);ez=Math.max(ez,Math.abs(q.zc)+q.w/2+0.15);}return[ex,ez];}
 /* ---- 形（車軸が z、中心が原点。外側の面が +z） ---- */
 function tzPrism(prof,z0,z1,col){const f=[],n=prof.length,cx=prof.reduce((s,p)=>s+p[0],0)/n,cy=prof.reduce((s,p)=>s+p[1],0)/n,ref=[cx,cy,(z0+z1)/2];
@@ -7071,17 +7073,21 @@ AFKEYS.forEach((st,n)=>{PAINT['afloor_'+st]={name:AFSTYLES[st],col:'#5a5a4c',v:n
 // データ：CFG.horo=[{k:階,i0,j0,i1,j1,s:形,h:高さの段,t:見た目(0〜2),c:布の色(無ければ見た目ごとの色)}]
 const HOROS={arch:'アーチの幌',tent:'三角のテント',lean:'片流れのひさし',flat:'平らな日よけ',dome:'丸屋根の幌'},HOROK=Object.keys(HOROS);
 const HOROH=[1.4,1.9,2.5,3.2,4.2],HORON=['低い','ふつう','高い','とても高い','いちばん高い'],HOROT=['ありあわせ','ふつう','上等'];
-let HOROSEL={h:1,t:1};
+let HOROSEL={h:1,t:1,hm:1.9,c:null};const HOROMIN=0.2,HOROMAX=6;
+// 幌の高さ（m）。古いデータは段階（h）から
+const horoHm=r=>clamp(r.hm!=null?+r.hm:HOROH[clamp(r.h==null?1:r.h|0,0,HOROH.length-1)],HOROMIN,HOROMAX);
+// 幌の布の色（塗装タブ）
+const HOROCOLS=[['#8f7d58','砂色'],['#6e6c4a','オリーブ'],['#5c6a52','深緑'],['#c9bfa4','生成り'],['#9a5a3a','赤茶'],['#56606a','青灰'],['#3a3834','黒'],['#c87a30','だいだい'],['#8a3030','えんじ'],['#e0dccc','白']];
 function horoList(){return Array.isArray(CFG.horo)?CFG.horo.filter(r=>r&&HOROS[r.s]&&isFinite(r.i0)):[];}
 function horoCanvasCol(r){return r.c||['#8f7d58','#6e6c4a','#5c6a52'][r.t|0];}
 function horoParts(k,out){for(const r of horoList())if((r.k|0)===k)horoBuild(r,out);}
 function horoBuild(r,out){
-  const t=clamp(r.t|0,0,2),H=HOROH[clamp(r.h==null?1:r.h|0,0,HOROH.length-1)],cc=horoCanvasCol(r),R=rng((r.i0*31+r.j0*17+r.k*7+1)|0);
+  const t=clamp(r.t|0,0,2),H=horoHm(r),cc=horoCanvasCol(r),R=rng((r.i0*31+r.j0*17+r.k*7+1)|0);
   const i0=Math.min(r.i0,r.i1),i1=Math.max(r.i0,r.i1)+1,j0=Math.min(r.j0,r.j1),j1=Math.max(r.j0,r.j1)+1,y0=r.k===0?lvY(0)+0.02:lvY(r.k);
   const alongX=(i1-i0)>=(j1-j0),Ls=alongX?i1-i0:j1-j0,Wu=alongX?j1-j0:i1-i0;
   // 長い向き s（0〜Ls）、短い向き u（0〜1）、高さ y（床から）→ 世界の座標
   const Wp=(s,u,y)=>alongX?[i0-L/2+s,y0+y,j0-W/2+u*Wu]:[i0-L/2+u*Wu,y0+y,j0-W/2+s];
-  const He=r.s==='flat'?H:r.s==='lean'?H:Math.max(0.9,H*0.58),bay=Ls/Math.max(1,Math.round(Ls/1.2));
+  const He=r.s==='flat'?H:r.s==='lean'?H:H<1.5?H*0.5:Math.max(0.75,H*0.58),bay=Ls/Math.max(1,Math.round(Ls/1.2));
   const sag=(s,u)=>{const f=(s/bay)%1;return Math.sin(Math.PI*f)*(t===0?0.07:t===1?0.045:0.025);};
   // 布の面の形
   const Y=(s,u)=>{switch(r.s){
@@ -7121,7 +7127,7 @@ function horoBuild(r,out){
   for(const s of[0.01,Ls-0.01])curve(u=>P(s,u,0.01),12,0.04,trim);
   if(t>=1)for(const u of[0,1])for(let s=0.2;s<Ls;s+=0.4)B(P(s,u,0.02),0.022,t===2?'#c8a040':'#8a8a84');
   // アーチ・丸屋根：横の垂れ幕（下は巻き上げて縛る）と、荷台へ結ぶロープ
-  if(r.s==='arch'||r.s==='dome'){const yb=Math.min(He-0.15,t===0?0.55:0.4);
+  if((r.s==='arch'||r.s==='dome')&&He>0.6){const yb=Math.min(He*0.6,t===0?0.55:0.4);
     for(const u of[0,1]){const F=[];const ns=Math.max(2,Math.ceil(Ls/0.25));for(let a=0;a<ns;a++){const sa=Ls*a/ns,sb=Ls*(a+1)/ns,w=(y,s)=>Wp(s,u,y);
         const c0=shadeHex(cc,0.9+((a*7)%3)*0.04),rf=Wp((sa+sb)/2,0.5,yb);tri(F,w(yb,sa),w(yb,sb),w(He-0.01,sb),c0,null,rf);tri(F,w(yb,sa),w(He-0.01,sb),w(He-0.01,sa),c0,null,rf);}out.push(partOf(F));
       const ax=alongX?'x':'z',p=Wp(0,u,yb);out.push(lgCyl(ax,alongX?0:p[0],p[1],alongX?p[2]:0,0.06,alongX?p[0]:p[2],(alongX?p[0]:p[2])+Ls,10,shadeHex(cc,0.82)));
@@ -7150,12 +7156,13 @@ function horoBuild(r,out){
 // 幌を置く・外す・塗る（ドラッグで囲んだ範囲）
 function horoEdit(P,k,i0,i1,j0,j1){let L0=horoList();const hit=r=>(r.k|0)===k&&!(Math.max(r.i0,r.i1)<i0||Math.min(r.i0,r.i1)>i1||Math.max(r.j0,r.j1)<j0||Math.min(r.j0,r.j1)>j1);
   if(P.v==='del'){const n=L0.length;L0=L0.filter(r=>!hit(r));if(L0.length===n){toast('囲んだ所に幌がありません');return false;}CFG.horo=L0;toast(`幌を${n-L0.length}つ外しました`);return true;}
-  if(P.v==='paint'){let n=0;for(const r of L0)if(hit(r)){r.c=paintCols[0];n++;}if(!n){toast('囲んだ所に幌がありません');return false;}CFG.horo=L0;toast(`幌${n}つを塗りました`);return true;}
+  if(P.v==='fit'){let n=0;for(const r of L0)if(hit(r)){r.hm=HOROSEL.hm;delete r.h;r.t=HOROSEL.t;n++;}if(!n){toast('囲んだ所に幌がありません');return false;}CFG.horo=L0;toast(`幌${n}つを高さ${HOROSEL.hm}m・見た目「${HOROT[HOROSEL.t]}」にしました`);return true;}
+  if(P.v==='paint'){let n=0;const pc=HOROSEL.c||paintCols[0];for(const r of L0)if(hit(r)){r.c=pc;n++;}if(!n){toast('囲んだ所に幌がありません');return false;}CFG.horo=L0;toast(`幌${n}つを塗りました`);return true;}
   if(P.v==='reset'){let n=0;for(const r of L0)if(hit(r)&&r.c){delete r.c;n++;}CFG.horo=L0;toast(n?`幌${n}つを元の色に戻しました`:'囲んだ所に塗った幌がありません');return n>0;}
   if(L0.length>=40){toast('幌は40までです');return false;}
-  L0.push({k,i0,j0,i1,j1,s:P.v,h:HOROSEL.h,t:HOROSEL.t});CFG.horo=L0;toast(`「${HOROS[P.v]}」を張りました（${i1-i0+1}×${j1-j0+1}マス・高さ${HOROH[HOROSEL.h]}m）。下に床がなくても張れます`);return true;}
+  L0.push({k,i0,j0,i1,j1,s:P.v,hm:HOROSEL.hm,t:HOROSEL.t});CFG.horo=L0;toast(`「${HOROS[P.v]}」を張りました（${i1-i0+1}×${j1-j0+1}マス・高さ${HOROSEL.hm}m）。下に床がなくても張れます`);return true;}
 HOROK.forEach(s=>{PAINT['horo_'+s]={name:HOROS[s],col:'#6e6c4a',v:s,horo:1,floor:1};});
-PAINT.horoDel={name:'幌の撤去',col:'#c44',v:'del',horo:1,floor:1};PAINT.horoPaint={name:'幌を塗る',col:'#6e6c4a',v:'paint',horo:1,floor:1};PAINT.horoReset={name:'幌を元の色に',col:'#6e6c4a',v:'reset',horo:1,floor:1};
+PAINT.horoDel={name:'幌の撤去',col:'#c44',v:'del',horo:1,floor:1};PAINT.horoPaint={name:'幌を塗る',col:'#6e6c4a',v:'paint',horo:1,floor:1};PAINT.horoReset={name:'幌を元の色に',col:'#6e6c4a',v:'reset',horo:1,floor:1};PAINT.horoFit={name:'張った幌を合わせる',col:'#6e6c4a',v:'fit',horo:1,floor:1};
 // マスの境に置く壁・扉・窓、外壁に付ける装甲
 const EDGET={eWall:{name:'仕切り壁',t:'wall',tabs:['壁・扉']}};
 Object.entries(DOORSTYLES).forEach(([st,n])=>{EDGET['eDoor_'+st]={name:n,t:'door',st,tabs:['壁・扉']};});
@@ -7378,7 +7385,8 @@ function buildPalette(){
   {const e=document.getElementById('bArmH');if(e)e.onclick=()=>{armHl=(armHl+1)%3;buildPalette();toast(`装甲の高さを「${lv3[armHl]}」にしました（これから付ける装甲に使われます）`);};}
   {const e=document.getElementById('bArmT');if(e)e.onclick=()=>{armTl=(armTl+1)%3;buildPalette();toast(`装甲の厚さを「${th3[armTl]}」にしました（これから付ける装甲に使われます）`);};}
   {const e=document.getElementById('bExtBox');if(e)e.onclick=()=>{extBoxMode=!extBoxMode;buildPalette();toast(extBoxMode?'画面をドラッグして四角で囲むと、中の外壁・縁にまとめて付けます':'外壁や縁をなぞって付けます');};}
-  pal.querySelectorAll('[data-horoh]').forEach(b=>b.onclick=()=>{HOROSEL.h=+b.dataset.horoh;buildPalette();toast(`これから張る幌の高さを${HOROH[HOROSEL.h]}mにします`);});
+  pal.querySelectorAll('[data-horohm]').forEach(b=>b.onclick=()=>{const d=b.dataset.horohm;HOROSEL.hm=d==='min'?HOROMIN:clamp(Math.round((HOROSEL.hm+(+d))*10)/10,HOROMIN,HOROMAX);buildPalette();toast(`これから張る幌の高さを${HOROSEL.hm}mにします（張った幌は「張った幌を合わせる」で囲むと変わります）`);});
+  pal.querySelectorAll('[data-horoc]').forEach(b=>b.onclick=()=>{HOROSEL.c=b.dataset.horoc||null;pickTool('horoPaint');buildPalette();toast(`幌の色「${b.textContent}」：塗りたい幌をドラッグで囲みます`);});
   pal.querySelectorAll('[data-horot]').forEach(b=>b.onclick=()=>{HOROSEL.t=+b.dataset.horot;buildPalette();toast(`これから張る幌の見た目を「${HOROT[HOROSEL.t]}」にします`);});
   pal.querySelectorAll('[data-afs]').forEach(b=>b.onclick=()=>{afShape=+b.dataset.afs;if(!PAINT[tool]||!PAINT[tool].afloor||!PAINT[tool].v)pickTool('afShape');buildPalette();toast(`形「${AFSHAPES[afShape]}」：これから敷く装甲床と「形を変える」で囲んだ所に使われます`);});
   {const e=document.getElementById('bAFN');if(e)e.onclick=()=>{afTeeth=(afTeeth+1)%AFTEETH.length;buildPalette();toast(`ギザギザの歯を「${AFTEETH[afTeeth]}」にしました（ギザギザの形で敷く・置き換えるときに使われます）`);};}
@@ -7436,7 +7444,11 @@ function AFTAB(){let h='';
   // 幌（作者の希望 2026-12-16）。形はタブに、高さと見た目は「⚙ 調整」の小窓に
   h+=SEP('幌');for(const s of HOROK)h+=`<button class="it" data-tool="horo_${s}"><img src="${horoThumb(s)}">${HOROS[s]}<small>床がなくても張れる</small></button>`;
   h+=`<button class="it" data-tool="horoDel"><div class="sw" style="background:#c44"></div>幌の撤去<small>範囲</small></button>`;
-  h+=SEP('幌の高さ')+HORON.map((n,q)=>`<button class="it" data-horoh="${q}" style="${HOROSEL.h===q?'outline:2px solid var(--ac)':''}">${n}<small>${HOROH[q]}m</small></button>`).join('');
+  h+=`<button class="it" data-tool="horoFit"><div style="font-size:15px;line-height:18px;margin-bottom:2px">⟲</div>張った幌を合わせる<small>今の高さ・見た目に</small></button>`;
+  h+=SEP('幌の高さ')+[[-1,'⇊','1m'],[-0.1,'↓','0.1m']].map(([d,i,n])=>`<button class="it" data-horohm="${d}"><div style="font-size:15px;line-height:18px">${i}</div>下げる<small>${n}</small></button>`).join('')
+    +`<button class="it" data-keep2 style="min-width:58px;pointer-events:none"><b style="font-size:15px">${HOROSEL.hm}m</b><small>${HOROSEL.hm<=HOROMIN?'床のすぐ上':'床から'}</small></button>`
+    +[[0.1,'↑','0.1m'],[1,'⇈','1m']].map(([d,i,n])=>`<button class="it" data-horohm="${d}"><div style="font-size:15px;line-height:18px">${i}</div>上げる<small>${n}</small></button>`).join('')
+    +`<button class="it" data-horohm="min">いちばん低く<small>${HOROMIN}m</small></button>`;
   h+=SEP('幌の見た目')+HOROT.map((n,q)=>`<button class="it" data-horot="${q}" style="${HOROSEL.t===q?'outline:2px solid var(--ac)':''}">${n}<small>見た目 ${q+1}</small></button>`).join('');
   return h;}
 const boxBtn=()=>`<button class="it${extBoxMode?' on':''}" id="bExtBox"><div style="font-size:16px;line-height:18px;margin-bottom:2px">${extBoxMode?'⬚':'〰'}</div>${extBoxMode?'四角で囲む':'なぞる'}<small>付け方（切替）</small></button>`;
@@ -7458,7 +7470,7 @@ const EXTTABS={
     h+=`<button class="it" id="bPaintAll"><div class="sw" style="${patCss(paintPat)}"></div>全体に塗る<small>全部の階・装甲も</small></button>`;
     h+=`<button class="it" id="bPaintLv"><div class="sw" style="${patCss(paintPat)}"></div>${LVNAME(curLv)}だけ塗る<small>この階・装甲も</small></button>`;
     h+=`<button class="it" data-tool="afPaint"><div class="sw" style="${patCss(paintPat)}"></div>装甲床を塗る<small>ドラッグで囲む</small></button>`;
-    h+=`<button class="it" data-tool="horoPaint"><div class="sw" style="background:${paintCols[0]}"></div>幌を塗る<small>主色・ドラッグで囲む</small></button><button class="it" data-tool="horoReset"><div class="sw" style="background:#6e6c4a"></div>幌を元の色に<small>ドラッグで囲む</small></button>`;
+    h+=SEP('幌の色')+HOROCOLS.map(([c,n])=>`<button class="it" data-horoc="${c}" style="min-width:40px${tool==='horoPaint'&&HOROSEL.c===c?';outline:2px solid var(--ac)':''}"><div class="sw" style="background:${c}"></div>${n}</button>`).join('')+`<button class="it" data-horoc="" style="${tool==='horoPaint'&&!HOROSEL.c?'outline:2px solid var(--ac)':''}"><div class="sw" style="background:${paintCols[0]}"></div>主色で<small>幌を塗る</small></button><button class="it" data-tool="horoReset"><div class="sw" style="background:#6e6c4a"></div>幌を元の色に<small>ドラッグで囲む</small></button>`;
     return h+edgeBtn('sReset');},
   '壁のハッチ':()=>{const B=(id,ic,n,sm)=>`<button class="it" id="${id}"><div style="font-size:15px;line-height:18px;margin-bottom:2px;font-weight:700">${ic}</div>${n}<small>${sm}</small></button>`;
     let h=boxBtn()+`<button class="it" id="bDW"><div style="font-size:15px;line-height:18px;margin-bottom:2px;font-weight:700">${'▮'.repeat(doorW)}</div>大きいハッチの幅<small>${doorW}マス（切替）</small></button>`;
@@ -7982,7 +7994,7 @@ const sepPick=(h,labels,pre)=>sepSplit(h).filter(([n],q)=>q===0?pre:labels.inclu
   EXTTABS['バンパー']=()=>sepPick(OLDFB(),['バンパー（車台の正面）']);
   EXTTABS['簡単な形']=()=>sepPick(OLDFB(),['簡単な形（前からある物）']);
   const OLDPT=EXTTABS['塗装'],OLDAT=EXTTABS['後付け'];
-  EXTTABS['塗装']=()=>sepPick(OLDPT(),['配色'],true);
+  EXTTABS['塗装']=()=>sepPick(OLDPT(),['配色','幌の色'],true);
   EXTTABS['模様']=()=>sepPick(OLDPT(),['模様']);
   EXTTABS['後付け']=()=>sepPick(OLDAT(),['灯り','灯りの色'],true);
   EXTTABS['後付けの装置']=()=>sepPick(OLDAT(),['装置','積み物'],true)+edgeBtn('tAttErase');
@@ -8011,7 +8023,7 @@ function gearEdit(kind,i0,i1,j0,j1){const md=gearKind(),ak=GARMK[md],g=GARMG[md]
       else if(apply(T))n++;}}
   else if(md==='tire'){const c=tireCfg(),P=c.P?c.P.slice():tireStdCells();const hit=p=>inR(p.i,p.j)||TIRESYM&&inR(p.i,W-1-p.j);
     for(const p of P){if(!hit(p))continue;
-      if(kind==='gfar'||kind==='gnear'){if(hullAt(p.i,p.j)){skip++;continue;}const o=clamp((p.o||0)+(kind==='gfar'?0.25:-0.25),0,4);if(o===(p.o||0)){skip++;continue;}if(o)p.o=o;else delete p.o;n++;}
+      if(kind==='gfar'||kind==='gnear'){if(hullAt(p.i,p.j)){skip++;continue;}const o=clamp((p.o||0)+(kind==='gfar'?0.25:-0.25),tireOMin(p),4);if(o===(p.o||0)){skip++;continue;}if(o)p.o=o;else delete p.o;n++;}
       else if(apply(p))n++;}
     if(n)CFG.tires={on:true,t:c.t,P,lift:c.lift};}
   else{const c=legCfg(),P=c.P?c.P.slice():legStdCells();const hit=p=>inR(p.i,p.j)||LEGSYM&&inR(p.i,W-1-p.j);
@@ -8475,7 +8487,7 @@ function selgHtml(){let h='';const mvb='<div class="ahd">1マスずつ動かす<
   const S=selgP();const p=S.P[S.k];
   if(SELG.kind==='tire'){const di=Math.max(0,TIRED.findIndex(v=>Math.abs(v-(p.d||tireSelD()))<0.01)),wr=(p.w||tireSelW())/(p.d||tireSelD());
     h+=mvb+'<div class="ahd">大きさ</div>'+SB('td-','','−',null)+SV('直径',(p.d||tireSelD())+'m')+SB('td+','','＋',null)+SB('tw-','','−',null)+SV('幅',(p.w||tireSelW())+'m')+SB('tw+','','＋',null);
-    if(!hullAt(p.i,p.j))h+='<div class="ahd">車体からの距離</div>'+SB('to-','⇥⇤','近づける','0.25m')+SV('距離',(p.o||0)+'m')+SB('to+','⇤⇥','離す','0.25m');
+    if(!hullAt(p.i,p.j))h+='<div class="ahd">車体からの距離</div>'+SB('tomin','⇥▮','車体の下へ','いちばん奥')+SB('to-','⇥⇤','近づける','0.25m')+SV('距離',(p.o||0)+'m')+SB('to+','⇤⇥','離す','0.25m')+SB('to0','▮⇤','車体の横に','0m');
     h+='<div class="ahd">そのほか</div>'+SB('gdel','✕','このタイヤを外す',S.m>=0?'左右とも':'')+SB('gx','','選ぶのをやめる',null);return h;}
   h+=mvb+'<div class="ahd">向き・傾き</div>'+SB('la-','↶','後ろへ','15°')+SV('向き',legAngName(p.a||0))+SB('la+','↷','前へ','15°')+SB('lt-','⤵','下へ','10°')+SV('傾き',legTiltName(p.t||0))+SB('lt+','⤴','上へ','10°');
   h+='<div class="ahd">そのほか</div>'+SB('gdel','✕','この脚を消す',S.m>=0?'左右とも':'')+SB('gx','','選ぶのをやめる',null);return h;}
@@ -8494,7 +8506,8 @@ function selgBind(box){box.querySelectorAll('[data-sx]').forEach(b=>b.onclick=e=
   if(v==='gdel'){const S=selgP();if(!S)return;selgEdit(()=>{const P=S.P.filter((p,n)=>n!==S.k&&n!==S.m);selgSave(SELG.kind,P);SELG=null;},'外しました');return;}
   if(v==='td+'||v==='td-')selgSet(p=>{const d=p.d||tireSelD(),wr=(p.w||tireSelW())/d;let i=TIRED.findIndex(x=>Math.abs(x-d)<0.01);if(i<0)i=2;const nd=TIRED[clamp(i+(v==='td+'?1:-1),0,TIRED.length-1)];p.d=nd;p.w=+(nd*wr).toFixed(2);},'タイヤの大きさを変えました');
   else if(v==='tw+'||v==='tw-')selgSet(p=>{const d=p.d||tireSelD(),wr=(p.w||tireSelW())/d;let i=TIREWR.findIndex(x=>x>=wr-0.005);if(i<0)i=TIREWR.length-1;p.d=d;p.w=+(d*TIREWR[clamp(i+(v==='tw+'?1:-1),0,TIREWR.length-1)]).toFixed(2);},'タイヤの幅を変えました');
-  else if(v==='to+'||v==='to-')selgSet(p=>{if(hullAt(p.i,p.j))return;const o=clamp((p.o||0)+(v==='to+'?0.25:-0.25),0,4);if(o)p.o=o;else delete p.o;},'車体からの距離を変えました');
+  else if(v==='tomin'||v==='to0')selgSet(p=>{if(hullAt(p.i,p.j))return;const o=v==='to0'?0:tireOMin(p);if(o)p.o=o;else delete p.o;},v==='to0'?'車体の横に戻しました':'車体の下へいちばん奥まで寄せました');
+  else if(v==='to+'||v==='to-')selgSet(p=>{if(hullAt(p.i,p.j))return;const o=clamp((p.o||0)+(v==='to+'?0.25:-0.25),tireOMin(p),4);if(o)p.o=o;else delete p.o;},'車体からの距離を変えました（マイナスは車体の下へ入った分）');
   else if(v==='la+'||v==='la-')selgSet((p,mir)=>{const a=clamp((p.a||0)+(v==='la+'?15:-15),-60,60);if(a)p.a=a;else delete p.a;},'脚の向きを変えました');
   else if(v==='lt+'||v==='lt-')selgSet(p=>{const t=clamp((p.t||0)+(v==='lt+'?10:-10),-30,30);if(t)p.t=t;else delete p.t;},'付け根の傾きを変えました');});}
 // 小窓に出す（ブロック・家具と同じ小窓）
