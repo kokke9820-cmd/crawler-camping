@@ -1549,12 +1549,12 @@ function buildItemParts(it,out){
 }
 function specialParts(it,base,out){
   const [fw,fd]=fp(it);const w0=g2w(it.i,it.j),x0=w0[0],z0=w0[1],x1=x0+fw,z1=z0+fd;
-  if(ITEMS[it.t].cargo){const C=ITEMS[it.t].cargo,n=cargoN(it),H=C.h;
+  if(ITEMS[it.t].cargo){const C=ITEMS[it.t].cargo,n=cargoN(it),H=C.h;CGFLIP=fw===fd?-(it.r&3)*Math.PI/2:(it.r&3)>=2?Math.PI:0; // 回した向きに扉も向ける（正方形は90°ずつ、長い物は180°）
     for(let h=0;h<n;h++){const a=[x0+0.03,base+h*H,z0+0.04,x1-0.03,base+h*H+H-0.02,z1-0.04];
       if(C.kind==='liquid')tankParts(...a,it.cc==null?['#d8d8d0','#c8433a','#3f68b8','#e0b43a','#4f9a4a'][(it.id*3+h)%5]:cargoCol(it,h),out,it.id,it.t==='ltank2');
       else if(C.kind==='rad')shieldParts(...a,it.cc==null?'#6a6e70':cargoCol(it,h),out,it.id);
       else if(C.kind==='bulk')oreParts(C.look||'skip',...a,it.cc==null?ITEMS[it.t].col:cargoCol(it,h),out,it.id,it.id*7+h+1);
-      else cargoParts(C.look||(it.t==='cargo1'?'small':it.t==='cargo3'?'long':it.t==='cargoflat'?'flat':'dry'),...a,(C.look&&it.cc==null)?ITEMS[it.t].col:cargoCol(it,h),out,it.id);}}
+      else cargoParts(C.look||(it.t==='cargo1'?'small':it.t==='cargo3'?'long':it.t==='cargoflat'?'flat':'dry'),...a,(C.look&&it.cc==null)?ITEMS[it.t].col:cargoCol(it,h),out,it.id);}CGFLIP=0;}
   if(it.t==='crane')craneParts((x0+x1)/2,(z0+z1)/2,base,(it.r===2||it.r===3)?-1:1,out,it.id);
   if(ITEMS[it.t].special==='support')supportParts(it,base,out);
   if(it.t==='ladder')ladderParts(it,base,out);
@@ -3108,10 +3108,11 @@ function tankParts(x0,y0,z0,x1,y1,z1,col,out,id,side){const alongX=(x1-x0)>=(z1-
   pz(0,y0+0.24,0.05,-hl+0.05,L0-0.1,8,'#3a3a34');P.push(prismZ(xc,y0+0.24,0.09,zc-hl+0.04,zc-hl+0.06,12,'#c03030'));
   {const f=polyFace([[xc+hw-0.005,yc+0.12,zc+0.18],[xc+hw-0.005,yc,zc+0.06],[xc+hw-0.005,yc-0.12,zc+0.18],[xc+hw-0.005,yc,zc+0.3]],'#e8e4da',[xc,yc,zc+0.18]);const g=polyFace([[xc+hw-0.004,yc+0.08,zc+0.18],[xc+hw-0.004,yc,zc+0.1],[xc+hw-0.004,yc-0.08,zc+0.18],[xc+hw-0.004,yc,zc+0.26]],'#d04a2a',[xc,yc,zc+0.18]);
     const h=partOf([f,g]);P.push(h);const fr2=partOf([polyFace([[xc+hw-0.004,yc+0.1,zc-0.4],[xc+hw-0.004,yc+0.1,zc-0.1],[xc+hw-0.004,yc-0.02,zc-0.1],[xc+hw-0.004,yc-0.02,zc-0.4]],'#f0a020',[xc,yc,zc-0.25])]);P.push(fr2);}
-  if(alongX)rotParts(P,xc,zc,Math.PI/2);for(const p of P){p.item=id;out.push(p);}}
+  if(alongX)rotParts(P,xc,zc,Math.PI/2);if(CGFLIP)rotParts(P,xc,zc,CGFLIP);for(const p of P){p.item=id;out.push(p);}}
 // ---- 積荷の作り直し（実物を手本に Sculta で作った見本をもとにした形） ----
 // どの積荷も「長さの向き＝b、幅の向き＝a、高さ＝u（積荷の底から）」で作り、置いた向きに合わせて回す。扉は +b 側
 const CG_STEEL='#8e8e88',CG_CAST='#2b2927',CG_HOLE='#141311',CG_WHITE='#e8e8e0';
+let CGFLIP=0;
 function cgBuild(x0,y0,z0,x1,y1,z1,out,id,fn){
   const alongX=(x1-x0)>=(z1-z0);const xc=(x0+x1)/2,zc=(z0+z1)/2;const hl=(alongX?x1-x0:z1-z0)/2,hw=(alongX?z1-z0:x1-x0)/2,H=y1-y0;const P=[];
   const add=p=>{P.push(p);return p};const W=(a,u,bb)=>[xc+a,y0+u,zc+bb];
@@ -3124,7 +3125,7 @@ function cgBuild(x0,y0,z0,x1,y1,z1,out,id,fn){
     pf:(polys,c,ref)=>add(partOf(polys.map(v=>polyFace(v.map(q=>W(...q)),c,W(...ref))))),
     ln:(p,n,segs,col,w)=>addLines(p,n,[p.cx,p.cy,p.cz],segs.map(([s,e])=>[W(...s),W(...e)]),col,w)};
   fn(g);
-  if(alongX)rotParts(P,xc,zc,Math.PI/2);for(const p of P){p.item=id;out.push(p);}
+  if(alongX)rotParts(P,xc,zc,Math.PI/2);if(CGFLIP)rotParts(P,xc,zc,CGFLIP);for(const p of P){p.item=id;out.push(p);}
 }
 // 箱型コンテナの共通部分：中身・骨組み・四隅の金具・波板・奥の壁・両開き扉・銘板
 function cgDry(g,col,o){o=o||{};const {hl,hw,H}=g;const fc=o.fc||shadeHex(col,0.84);
@@ -7210,7 +7211,7 @@ function buildPalette(){
   pal.querySelectorAll('[data-grp]').forEach(b=>b.onclick=()=>{const g=(PGROUPS[editMode]||[]).find(x=>x[0]===b.dataset.grp);if(!g)return;const n=PSUB[editMode+g[0]]||g[1][0];if(n===palTab[editMode]){pal.classList.toggle('collapsed');buildPalette();return;}switchTab(n);});
   pal.querySelectorAll('[data-tmpl]').forEach(b=>b.onclick=e=>{if(e.target.dataset.del!=null){const n=+e.target.dataset.del;TEMPLATES.splice(n,1);saveTemplates();buildPalette();return;}
     tool='template';pending={kind:'tmpl',tm:TEMPLATES[+b.dataset.tmpl],i:null,j:null};updPal();toast('床をタップして「'+TEMPLATES[+b.dataset.tmpl].name+'」を置く場所を選びます');});
-  const r=document.getElementById('bRot');if(r)r.onclick=()=>{rotNext=(rotNext+1)&3;if(pending&&pending.kind==='item')pending.r=rotNext;buildPalette();};
+  const r=document.getElementById('bRot');if(r)r.onclick=()=>{rotNext=(rotNext+1)&3;if(pending&&pending.kind==='item')pendTurn(rotNext);buildPalette();};
   {const cg=(id,f)=>{const e=document.getElementById(id);if(e)e.onclick=()=>{f();if(tool!=='cargoFill')pickTool('cargoFill');buildPalette();};};
    cg('bCgSz',()=>{const ks=CARGOSZ;cargoSz=ks[(ks.indexOf(cargoSz)+1)%ks.length];cargoMax=Math.min(cargoMax,ITEMS[cargoSz].cargo.max);});
    cg('bCgN',()=>{cargoMax=cargoMax%ITEMS[cargoSz].cargo.max+1;});cg('bCgSh',()=>{cargoShape=(cargoShape+1)%3;});cg('bCgC',()=>{cargoCC=(cargoCC+1)%CARGOCOL.length;});}
@@ -7493,7 +7494,7 @@ function placePending(){const P=pendingInfo();if(!P||!P.w.ok)return;pushHist();
   if(pending.kind==='item'){P.it.id=nextId++;items.push(P.it);noteRecent(P.it.t);pending=null;selSet=new Set([P.it.id]);selRect=null;changed();}
   else{const skip=applyTemplate(pending.tm,pending.i,pending.j);pending=null;changed(true);if(skip)toast(`置けなかった家具が ${skip}個 ありました`);}}
 document.getElementById('cfOk').onclick=placePending;
-document.getElementById('cfRot').onclick=()=>{if(pending&&pending.kind==='item'){if(ITEMS[pending.t].turn){pending.a=((pending.a||0)+23)%24;rotNextA=pending.a;return;}pending.r=(pending.r+1)&3;rotNext=pending.r;buildPalette();}};
+document.getElementById('cfRot').onclick=()=>{if(pending&&pending.kind==='item'){if(ITEMS[pending.t].turn){pending.a=((pending.a||0)+23)%24;rotNextA=pending.a;return;}pendTurn((pending.r+1)&3);rotNext=pending.r;buildPalette();}};
 document.getElementById('cfRotL').onclick=()=>{if(pending&&pending.kind==='item'&&ITEMS[pending.t].turn){pending.a=((pending.a||0)+1)%24;rotNextA=pending.a;}};
 document.getElementById('cfNo').onclick=()=>{pending=null;if(tool==='template')tool='select';updPal();};
 // 選んだ家具のそばに、操作の窓をくっつける（置いた直後・移動中も）
@@ -7545,10 +7546,16 @@ function showSel(){const p=document.getElementById('selp');const its=items.filte
   document.getElementById('sCopy').onclick=()=>{const tm=captureTemplate('複製');if(!tm)return;tm.cells=tm.cells.map(()=>0);tool='template';pending={kind:'tmpl',tm,i:null,j:null};selSet.clear();selRect=null;showSel();updPal();toast('床をタップして、複製を置く場所を選びます');};
   document.getElementById('sTmpl').onclick=()=>{const tm=captureTemplate('型'+(TEMPLATES.length+1));if(!tm)return;TEMPLATES.push(tm);saveTemplates();toast(`「${tm.name}」として保存しました（「型」のタブ）`);};
 }
+// 置く前の家具を回すときは、真ん中を軸に回す（角を軸にすると横へずれて見えるため）
+function pendTurn(r){if(!pending||pending.kind!=='item'){return;}if(pending.i==null){pending.r=r;return;}const [w0,d0]=fp({t:pending.t,r:pending.r,sz:WEAPSZ}),[fw,fd]=fp({t:pending.t,r,sz:WEAPSZ});
+  const C=pending._c;let cx,cz;if(C&&C[2]===pending.i&&C[3]===pending.j&&C[4]===pending.r){cx=C[0];cz=C[1];}else{cx=pending.i+w0/2;cz=pending.j+d0/2;}
+  pending.i=clamp(Math.floor(cx-fw/2+.25),0,Math.max(0,L-fw));pending.j=clamp(Math.floor(cz-fd/2+.25),0,Math.max(0,W-fd));pending.r=r;pending._c=[cx,cz,pending.i,pending.j,r];}
 function rotateSel(){const it=items.find(o=>selSet.has(o.id));if(!it)return;
-  for(let k=1;k<4;k++){const r=(it.r+k)&3;if(fits(it,it.i,it.j,r,it.id)){pushHist();it.r=r;changed();return}}
-  const [fw,fd]=fp({t:it.t,r:it.r+1,sz:it.sz});for(const[di,dj]of[[0,0],[-1,0],[0,-1],[-1,-1],[1,0],[0,1]]){const r=(it.r+1)&3;const ni=clamp(it.i+di,0,L-fw),nj=clamp(it.j+dj,0,W-fd);if(fits(it,ni,nj,r,it.id)){pushHist();it.r=r;it.i=ni;it.j=nj;changed();return}}
-  toast('ここでは回転できません');}
+  // いつも押した向き（右回りに90°）へ回す。入らないときに反対向きへ飛ばさない（作者の指示）。家具の真ん中を軸に回し、入らなければ近くへずらす
+  const r=(it.r+1)&3,[w0,d0]=fp(it),[fw,fd]=fp({t:it.t,r,sz:it.sz}),ci=it.i+w0/2-fw/2,cj=it.j+d0/2-fd/2,C=[];
+  for(let di=-3;di<=3;di++)for(let dj=-3;dj<=3;dj++){const ni=clamp(Math.round(ci+di),0,L-fw),nj=clamp(Math.round(cj+dj),0,W-fd);C.push([Math.hypot(ni-ci,nj-cj),ni,nj]);}
+  C.sort((a,b)=>a[0]-b[0]);for(const[,ni,nj]of C)if(fits(it,ni,nj,r,it.id)){pushHist();it.r=r;it.i=ni;it.j=nj;changed();return}
+  toast('この向きに回す場所がありません。広い所へ動かしてから回してください');}
 /* ---- 履歴 ---- */
 function snapshot(){return JSON.stringify({items,sizeKey,L,W,LV:LV.map(a=>Array.from(a)),FM:FM.map(a=>Array.from(a)),E:EDG.map(m=>[...m]),A:ARM.map(m=>[...m]),R:RAIL.map(m=>[...m]),S:SKIN.map(m=>[...m]),T:ATT.map(m=>[...m]),AD:AFD.map(a=>Array.from(a)),AT:AFT.map(a=>Array.from(a)),AS:AFS.map(a=>Array.from(a)),AR:AFR.map(a=>Array.from(a)),AG:AFG.map(a=>Array.from(a)),AP:[...AFP],HM:Array.from(HMASK),winV:3,fmV:2,CFG})}
 function pushHist(){history.push(snapshot());if(history.length>60)history.shift();redoStack=[];}
@@ -8844,7 +8851,7 @@ function keyAction(id){
     case'modeExt':setEditMode('ext');break;case'modeInt':setEditMode('int');break;case'modeView':setEditMode('view');break;
     case'lvUp':if(curLv<NLV-1)setLv(curLv+1);break;case'lvDown':if(curLv>0)setLv(curLv-1);break;
     case'toolSel':pickTool('select');break;case'toolBox':pickTool('boxsel');break;case'toolErase':pickTool('erase');break;
-    case'rot':if(pending&&pending.kind==='item'&&ITEMS[pending.t].turn){pending.a=((pending.a||0)+23)%24;rotNextA=pending.a;}else if(sel.length===1&&!ITEMS[sel[0].t].turn)rotateSel();else{rotNext=(rotNext+1)&3;if(pending&&pending.kind==='item')pending.r=rotNext;buildPalette();}break;
+    case'rot':if(pending&&pending.kind==='item'&&ITEMS[pending.t].turn){pending.a=((pending.a||0)+23)%24;rotNextA=pending.a;}else if(sel.length===1&&!ITEMS[sel[0].t].turn)rotateSel();else{rotNext=(rotNext+1)&3;if(pending&&pending.kind==='item')pendTurn(rotNext);buildPalette();}break;
     case'angL':case'angR':{const dA=id==='angL'?1:23;if(pending&&pending.kind==='item'&&ITEMS[pending.t].turn){pending.a=((pending.a||0)+dA)%24;rotNextA=pending.a;}else if(sel.length===1&&ITEMS[sel[0].t].turn){pushHist();sel[0].a=((sel[0].a||0)+dA)%24;changed();}else{rotNextA=(rotNextA+dA)%24;toast(`回る装備を置くときの向き：${rotNextA*15}°`);}break;}
     case'place':if(pending)placePending();break;
     case'cancel':pending=null;tool='select';updPal();selSet.clear();selRect=null;showSel();break;
