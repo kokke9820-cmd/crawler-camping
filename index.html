@@ -6429,7 +6429,7 @@ function captureTemplate(name){
     i0=Math.min(...its.map(o=>o.i));j0=Math.min(...its.map(o=>o.j));i1=Math.max(...its.map(o=>o.i+fp(o)[0]-1));j1=Math.max(...its.map(o=>o.j+fp(o)[1]-1));}
   const w=i1-i0+1,d=j1-j0+1,cells=[],fm=[];
   for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){cells.push(selRect&&lv<MAXLV?LV[lv][j*L+i]:0);fm.push(FM[lv][j*L+i]);}
-  const its=items.filter(o=>o.lv===lv&&(selSet.size?selSet.has(o.id):true)&&o.i>=i0&&o.j>=j0&&o.i+fp(o)[0]-1<=i1&&o.j+fp(o)[1]-1<=j1).map(o=>({t:o.t,i:o.i-i0,j:o.j-j0,r:o.r}));
+  const its=items.filter(o=>o.lv===lv&&(selSet.size?selSet.has(o.id):true)&&o.i>=i0&&o.j>=j0&&o.i+fp(o)[0]-1<=i1&&o.j+fp(o)[1]-1<=j1).map(o=>(Object.assign({t:o.t,i:o.i-i0,j:o.j-j0,r:o.r},o.sz?{sz:o.sz}:{},o.a?{a:o.a}:{})));
   const edges=[];EDG[lv].forEach((v,key)=>{const [i,j,dd]=key.split(',').map(Number);const [[a,b],[c,e]]=edgeCells(i,j,dd);if(a>=i0&&c<=i1&&b>=j0&&e<=j1)edges.push([i-i0,j-j0,dd,v.t,v.st,v.w,v.m]);});
   return{name,w,d,cells,fm,items:its,edges};
 }
@@ -6439,7 +6439,7 @@ function applyTemplate(tm,ai,aj){
     if(c&&!(k>=MAXLV)&&!(k===0&&c===2))LV[k][j*L+i]=c;if(c||surf(k,i,j)===1||surf(k,i,j)===2)FM[k][j*L+i]=tm.fm[y*tm.w+x]||FM[k][j*L+i];}
   (tm.edges||[]).forEach(([x,y,dd,t,st,w,m])=>{const i=ai+x,j=aj+y;if(!edgeWhy(k,i,j,dd,t)){const v={t};if(st)v.st=st;if(w>1){v.w=w;v.m=m||0;}EDG[k].set(i+','+j+','+dd,v);}});
   rebuildOcc();
-  for(const o of tm.items){const it={id:nextId,t:o.t,i:ai+o.i,j:aj+o.j,r:o.r,lv:k};if(fits(it,it.i,it.j,it.r)){nextId++;items.push(it);rebuildOcc();}else skip++;}
+  for(const o of tm.items){const it={id:nextId,t:o.t,i:ai+o.i,j:aj+o.j,r:o.r,lv:k};if(o.sz)it.sz=o.sz;if(o.a)it.a=o.a;if(fits(it,it.i,it.j,it.r)){nextId++;items.push(it);rebuildOcc();}else skip++;}
   autoDoors(k);
   return skip;
 }
@@ -7830,7 +7830,7 @@ function tap(x,y,type){
   if(tool==='erase'){const it=itemAt(i,j);if(!it)return;pushHist();items.splice(items.indexOf(it),1);changed();return}
   if(tool==='template'&&pending){pending.i=clamp(i,0,Math.max(0,L-pending.tm.w));pending.j=clamp(j,0,Math.max(0,W-pending.tm.d));return}
   if(ITEMS[tool]){
-    if(type==='mouse'){const it={id:nextId,t:tool,i,j,r:rotNext,lv:curLv};if(ITEMS[tool].turn&&rotNextA)it.a=rotNextA;const w=fitsWhy(it,i,j,rotNext);
+    if(type==='mouse'){const it={id:nextId,t:tool,i,j,r:rotNext,lv:curLv};if(ITEMS[tool].turn&&rotNextA)it.a=rotNextA;if(ITEMS[tool].wsz&&WEAPSZ>1)it.sz=WEAPSZ;const w=fitsWhy(it,i,j,rotNext);
       const st=stackTarget(it);if(st){if(cargoN(st)<ITEMS[st.t].cargo.max){pushHist();st.n=cargoN(st)+1;selSet=new Set([st.id]);changed();}else toast(ITEMS[st.t].cargo.max+'段までです');return;}
       if(w.ok){pushHist();nextId++;items.push(it);noteRecent(tool);selSet=new Set([it.id]);selRect=null;changed();}else toast(w.why);return;}
     selSet.clear();showSel();const [fw,fd]=fp({t:tool,r:rotNext,sz:WEAPSZ});pending={kind:'item',t:tool,i:clamp(i,0,L-fw),j:clamp(j,0,W-fd),r:rotNext,a:ITEMS[tool].turn?rotNextA:0};
