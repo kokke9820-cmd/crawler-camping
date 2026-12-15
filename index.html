@@ -6490,8 +6490,16 @@ const FS_MAIN=`#version 300 es
 precision highp float;
 in vec3 vCol;in vec3 vWorld;in float vKind;in vec3 vNor;
 uniform vec3 uLight,uFog,uEye,uGlass,uLD;uniform float uFogOn,uNight,uAlpha;uniform vec4 uTint,uPaint;uniform vec2 uFogD;
+uniform float uClip;uniform mat4 uVInv;uniform highp sampler2D uRoom;uniform vec4 uRG;uniform vec2 uRH;
 out vec4 o;
+bool rmAt(int i,int j,int k){return texelFetch(uRoom,ivec2(i+1,k*(int(uRG.y)+2)+j+1),0).r>0.5;}
 void main(){
+  // 脚・腕などは部屋の中に入る部分を描かない（作者の指示 2026-12-16）
+  if(uClip>0.5){vec3 q=(uVInv*vec4(vWorld,1.)).xyz;float fx=q.x+uRG.x*.5,fz=q.z+uRG.y*.5,fy=(q.y-uRG.w)/uRH.x;
+    int i=int(floor(fx)),j=int(floor(fz)),k=int(floor(fy));
+    if(i>=0&&j>=0&&k>=0&&float(i)<uRG.x&&float(j)<uRG.y&&float(k)<uRG.z){float yy=q.y-uRG.w-float(k)*uRH.x;
+      if(yy>0.01&&yy<uRH.y-0.01&&rmAt(i,j,k)){float e=0.085,ax=fx-float(i),az=fz-float(j);
+        if(!((ax<e&&!rmAt(i-1,j,k))||(ax>1.-e&&!rmAt(i+1,j,k))||(az<e&&!rmAt(i,j-1,k))||(az>1.-e&&!rmAt(i,j+1,k))))discard;}}}
   vec3 n=normalize(vNor);float sh=0.56+0.44*max(0.,dot(n,uLD));vec3 c;
   if(vKind>2.5)c=uGlass;
   else if(vKind>1.5)c=uNight>0.3?vec3(1.,.78,.47):vCol*sh*uLight;
@@ -6524,10 +6532,20 @@ void main(){
   vCol=c;vKind=0.;vWorld=w;gl_Position=uVP*vec4(w,1.);
 }`;
 const VS_LINE=`#version 300 es
-in vec3 aPos;in vec4 aCol;uniform mat4 uVP,uModel;uniform float uTravel,uSpan;out vec4 vC;
-void main(){vC=aCol;gl_Position=uVP*uModel*vec4(aPos,1.);}`;
+in vec3 aPos;in vec4 aCol;uniform mat4 uVP,uModel;uniform float uTravel,uSpan;out vec4 vC;out vec3 vWorld;
+void main(){vC=aCol;vec4 w=uModel*vec4(aPos,1.);vWorld=w.xyz;gl_Position=uVP*w;}`;
 const FS_LINE=`#version 300 es
-precision highp float;in vec4 vC;uniform float uAlpha;out vec4 o;void main(){o=vec4(vC.rgb,vC.a*uAlpha);}`;
+precision highp float;in vec4 vC;in vec3 vWorld;uniform float uAlpha;
+uniform float uClip;uniform mat4 uVInv;uniform highp sampler2D uRoom;uniform vec4 uRG;uniform vec2 uRH;
+out vec4 o;
+bool rmAt(int i,int j,int k){return texelFetch(uRoom,ivec2(i+1,k*(int(uRG.y)+2)+j+1),0).r>0.5;}
+void main(){
+  if(uClip>0.5){vec3 q=(uVInv*vec4(vWorld,1.)).xyz;float fx=q.x+uRG.x*.5,fz=q.z+uRG.y*.5,fy=(q.y-uRG.w)/uRH.x;
+    int i=int(floor(fx)),j=int(floor(fz)),k=int(floor(fy));
+    if(i>=0&&j>=0&&k>=0&&float(i)<uRG.x&&float(j)<uRG.y&&float(k)<uRG.z){float yy=q.y-uRG.w-float(k)*uRH.x;
+      if(yy>0.01&&yy<uRH.y-0.01&&rmAt(i,j,k)){float e=0.085,ax=fx-float(i),az=fz-float(j);
+        if(!((ax<e&&!rmAt(i-1,j,k))||(ax>1.-e&&!rmAt(i+1,j,k))||(az<e&&!rmAt(i,j-1,k))||(az>1.-e&&!rmAt(i,j+1,k))))discard;}}}
+  o=vec4(vC.rgb,vC.a*uAlpha);}`;
 const VS_SPR=`#version 300 es
 in vec3 aPos;in vec2 aCorner;in vec4 aCol;in float aSize;uniform mat4 uVP;uniform vec3 uR,uU;out vec4 vC;out vec2 vK;
 void main(){vC=aCol;vK=aCorner;gl_Position=uVP*vec4(aPos+(uR*aCorner.x+uU*aCorner.y)*aSize,1.);}`;
@@ -9958,6 +9976,20 @@ TABL['装甲の色']='装甲・灯り・装置';
    if(w==='pre'){ARMSEL.csz=v;return;}
    const S=selgP();if(!S)return;if(!cszHist){pushHist();cszHist=true;}for(const n of[S.k,S.m])if(n>=0)S.P[n].csz=v;selgSave(SELG.kind,S.P);});
  document.addEventListener('change',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.cszr){cszHist=false;if(t.dataset.cszr==='sel')changed(true);toast('ハサミの大きさを ×'+(+t.value).toFixed(2)+' にしました');}});}
+
+// ---- 脚・腕の根元が部屋の中に描かれないよう、部屋のマスを小さな画像にして描くときに切り取る（作者の指示 2026-12-16） ----
+let ROOMTEX=null;
+function limbClip(VM,on){if(!gl||!PM)return;
+  if(!on){for(const P of[PM,PL])if(P&&P.u.uClip){gl.useProgram(P.p);gl.uniform1f(P.u.uClip,0);}return;}
+  const w=L+2,h=(W+2)*NLV,d=new Uint8Array(w*h);for(let k=0;k<NLV;k++)for(let j=0;j<W;j++)for(let i=0;i<L;i++)if(isRoom(k,i,j))d[(k*(W+2)+j+1)*w+i+1]=255;
+  if(!ROOMTEX)ROOMTEX=gl.createTexture();gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,ROOMTEX);gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,w,h,0,gl.RED,gl.UNSIGNED_BYTE,d);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
+  gl.activeTexture(gl.TEXTURE0);
+  // 車体の行列（回転＋移動）の逆
+  const m=VM,I=M4.id();for(let r=0;r<3;r++)for(let c=0;c<3;c++)I[c*4+r]=m[r*4+c];for(let r=0;r<3;r++)I[12+r]=-(I[r]*m[12]+I[4+r]*m[13]+I[8+r]*m[14]);
+  for(const P of[PM,PL]){const u=P&&P.u;if(!u||!u.uClip)continue;gl.useProgram(P.p);gl.uniform1i(u.uRoom,3);gl.uniformMatrix4fv(u.uVInv,false,I);gl.uniform4fv(u.uRG,[L,W,NLV,FY]);gl.uniform2fv(u.uRH,[LH,CABH]);gl.uniform1f(u.uClip,1);}}
+{const _l=drawLegs;drawLegs=function(VM){limbClip(VM,true);try{return _l(VM);}finally{limbClip(VM,false);}};}
+{const _a=drawArms;drawArms=function(VM){limbClip(VM,true);try{return _a(VM);}finally{limbClip(VM,false);}};}
 </script>
 </body>
 </html>
