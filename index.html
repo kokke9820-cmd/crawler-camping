@@ -8216,6 +8216,8 @@ function itemTint(P,pc){const C={};for(const p of P){if(!p||p.em||p.win||!p.face
   if(!(k in C)){const h='#'+f.c.map(v=>Math.round(v).toString(16).padStart(2,'0')).join(''),t=endsTintHex(h,pc);C[k]=t===h?null:hx(t);}if(C[k])f.c=C[k];}}}
 const IPAINTG={arm:['武装','装備'],crane:['クレーン','採掘'],cargo:['積荷']};
 // 武装・クレーン・建設機械の腕を「高く」すると、足元に台座（かさ上げの基部）を作って、実際に高い所へ載せる（作者の希望）
+// 高さの上限：外の設置物（武装・クレーン・採掘・装置・屋外の物）は12mまで、部屋の中の家具は4mまで
+function oyMax(o){const d=ITEMS[o.t];return d&&(riserOK(o)||d.ext||d.cat==='屋外')?12:4;}
 function riserOK(it){const d=ITEMS[it.t];return!!d&&(d.tab==='武装'||d.tab==='クレーン'||d.tab==='採掘'&&!!d.turn||!!d.wsz);}
 function riserParts(it,x,y0,z,h,fw,fd,out){const P=p=>{p.item=it.id;out.push(p);};const st=mixHex(CAB,'#55523e',0.55),sd=shadeHex(st,0.8),sl=mixHex(st,'#ffffff',0.12),dk='#2a2a26',y1=y0+h;
   const wx=Math.max(0.5,fw-0.18),wz=Math.max(0.5,fd-0.18),cw=Math.min(wx,wz),big=cw>1.6;
@@ -8284,7 +8286,8 @@ function selWinHtml(){const B=selbB();let h='';
   h+=`<div class="ahd">${one?ITEMS[one.t].name:its.length+'個を選択中'}</div><div id="selpIn" style="display:flex;flex-wrap:wrap;gap:4px;align-items:center;flex-basis:100%"></div>`;
   h+='<div class="ahd">1マスずつ動かす</div>'+SB('g:1,0','⬆','前へ','1マス')+SB('g:-1,0','⬇','後ろへ','1マス')+SB('g:0,-1','⬅','左へ','1マス')+SB('g:0,1','➡','右へ','1マス')+SB('gu','⤒','上の階へ',null)+SB('gd','⤓','下の階へ',null);
   if(one){const X=itemXf(one);
-    h+=`<div class="ahd">細かく動かす（${SELSTEP}mずつ・見た目だけ）</div>`+SB('f:1,0,0','↑','前へ',fmtm(X.ox*FRONT))+SB('f:-1,0,0','↓','後ろへ',null)+SB('f:0,0,-1','←','左へ',fmtm(-X.oz*FRONT))+SB('f:0,0,1','→','右へ',null)+SB('f:0,1,0','⤒','高く',fmtm(X.oy))+SB('f:0,-1,0','⤓','低く',null)+SB('f0','↺','位置を戻す',null);
+    h+=`<div class="ahd">細かく動かす（${SELSTEP}mずつ・見た目だけ）</div>`+SB('f:1,0,0','↑','前へ',fmtm(X.ox*FRONT))+SB('f:-1,0,0','↓','後ろへ',null)+SB('f:0,0,-1','←','左へ',fmtm(-X.oz*FRONT))+SB('f:0,0,1','→','右へ',null)+SB('f0','↺','位置を戻す',null)
+      +'<div class="ahd">高さ（上げると台座の柱が伸びて支える）</div>'+SB('hy:-1','⇊','下げる','1m')+SB('hy:-0.125','↓','下げる','0.125m')+SV('高さ',fmtm(X.oy)||'0m')+SB('hy:0.125','↑','上げる','0.125m')+SB('hy:1','⇈','上げる','1m')+SB('hy0','↺','ふつうの高さ',null);
     h+='<div class="ahd">倍率（見た目だけ。置いたマスは同じ）</div>'+SB('s-','','−',null)+SV('倍率','×'+X.sc)+SB('s+','','＋',null)+SB('s1','↺','元の大きさ','×1');
     // 向き・大きさ・砲身や腕の先の角度（作者の希望 2026-12-15）
     const od=ITEMS[one.t];
@@ -8320,8 +8323,9 @@ function selWinBind(ab){const q=s=>ab.querySelectorAll(s);
     if(v.startsWith('el')){if(!editable()){toast('改造は都市の中でだけできます');return;}pushHist();for(const o of its)if(elevOK(o)){const e=v==='el0'?0:clamp((+o.el||0)+ +v.slice(3),-30,60);if(e)o.el=e;else delete o.el;}changed(true);return;}
     if(v.startsWith('g:')){const [a,c]=v.slice(2).split(',').map(Number);const di=a*FRONT,dj=c*FRONT;selMove(di,dj,0);}
     else if(v==='gu')selMove(0,0,1);else if(v==='gd')selMove(0,0,-1);
-    else if(v.startsWith('f:')){const [a,y,c]=v.slice(2).split(',').map(Number);pushHist();for(const o of its){const nx=clamp((o.ox||0)+a*FRONT*SELSTEP,-2,2),ny=clamp((o.oy||0)+y*SELSTEP,-1,4),nz=clamp((o.oz||0)+c*FRONT*SELSTEP,-2,2);
+    else if(v.startsWith('f:')){const [a,y,c]=v.slice(2).split(',').map(Number);pushHist();for(const o of its){const nx=clamp((o.ox||0)+a*FRONT*SELSTEP,-2,2),ny=clamp((o.oy||0)+y*SELSTEP,-1,oyMax(o)),nz=clamp((o.oz||0)+c*FRONT*SELSTEP,-2,2);
         if(nx)o.ox=r3(nx);else delete o.ox;if(ny)o.oy=r3(ny);else delete o.oy;if(nz)o.oz=r3(nz);else delete o.oz;}changed(true);}
+    else if(v.startsWith('hy:')||v==='hy0'){const dy=v==='hy0'?null:+v.slice(3);pushHist();for(const o of its){const ny=dy==null?0:clamp(Math.round(((o.oy||0)+dy)*8)/8,-1,oyMax(o));if(ny)o.oy=ny;else delete o.oy;}changed(true);}
     else if(v==='f0'){pushHist();for(const o of its){delete o.ox;delete o.oy;delete o.oz;}changed(true);}
     else if(v==='s+'||v==='s-'){pushHist();for(const o of its){let i=SELSC.indexOf(o.sc||1);if(i<0)i=4;const s=SELSC[clamp(i+(v==='s+'?1:-1),0,SELSC.length-1)];if(s===1)delete o.sc;else o.sc=s;}changed(true);}
     else if(v==='s1'){pushHist();for(const o of its)delete o.sc;changed(true);}});}
