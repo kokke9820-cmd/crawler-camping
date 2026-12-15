@@ -7534,7 +7534,7 @@ function redo(){const h=redoStack.pop();if(!h){toast('やり直せる操作が�
 function changed(quiet){
   rebuildOcc();migrateDoors();sanitizeEdges();rebuildOcc();const lost=sanitizeItems();if(lost){rebuildOcc();if(!quiet)toast(`床が無くなった家具 ${lost}個を撤去しました`);}
   for(const id of [...selSet])if(!items.some(o=>o.id===id))selSet.delete(id);
-  buildVehicle();rebuildOcc();rescueCrew();calcStats();renderSide();save();redecideAll();showSel();renderLvBar();if(!planView&&curView==='iso')cam.ty=mode==='in'?lvY(curLv):FY;else cam.ty=lvY(curLv);}
+  buildVehicle();rebuildOcc();rescueCrew();calcStats();renderSide();save();redecideAll();showSel();renderLvBar();if(trackViewSave||curView==='under')return; /* 足回りの画面では、変えるたびにカメラの高さを戻さない */if(!planView&&curView==='iso')cam.ty=mode==='in'?lvY(curLv):FY;else cam.ty=lvY(curLv);}
 /* ---- 表示・階・視点 ---- */
 function setMode(m){mode=m;const b=document.getElementById('bView');b.textContent=m==='in'?'車内':'外観';b.classList.toggle('on',m==='out');
   if(m==='out'){planView=false;curView='iso';}
@@ -7543,7 +7543,7 @@ function setLv(k){curLv=k;selSet.clear();selRect=null;pending=null;showSel();if(
   if(k===MAXLV&&PAINT[tool]&&!PAINT[tool].floor&&tool!=='paintErase')toast('屋上には部屋を作れません。4Fまでの階を選んでください');}
 // 車体基礎：1Fの下。足回り（履帯・脚・タイヤ・エンジン）を真上の図で編集する
 const baseOn=()=>{try{return editMode==='ext'&&isTrackTab(palTab.ext);}catch(e){return false;}};
-function openBase(){if(editMode!=='ext')setEditMode('ext');if(editMode!=='ext')return;if(!isTrackTab(palTab.ext))switchTab('置き場所');enterTrackView();renderLvBar();
+function openBase(){if(editMode!=='ext')setEditMode('ext');if(editMode!=='ext')return;if(!isTrackTab(palTab.ext))switchTab('置き場所');enterTrackView(true);renderLvBar();
   toast('車体基礎：車体を半透明にして足回りを編集します。車体の外をドラッグか、左の「回す」で視点が回ります。「見る」で置いた履帯・脚・タイヤをつかんでドラッグすると動かせます');}
 function renderLvBar(){const el=document.getElementById('lvbar');let h='<div class="gl">階</div>';
   for(let k=NLV-1;k>=0;k--){let n=0;for(let x=0;x<L*W;x++)if(LV[k][x])n++;const used=n>0||items.some(o=>o.lv===k);
@@ -7621,7 +7621,8 @@ document.querySelectorAll('#cMarker button').forEach(b=>b.onclick=()=>{pushHist(
 
 // 履帯のページでは真上の視点にし、ページを離れたら元の表示に戻す
 let trackViewSave=null;
-function enterTrackView(){if(!trackViewSave)trackViewSave={view:curView,lv:curLv,cam:{yaw:cam.yaw,pitch:cam.pitch,dist:cam.dist,tx:cam.tx,ty:cam.ty,tz:cam.tz},side:document.getElementById('side').classList.contains('hide')};
+function enterTrackView(force){const first=!trackViewSave;if(!trackViewSave)trackViewSave={view:curView,lv:curLv,cam:{yaw:cam.yaw,pitch:cam.pitch,dist:cam.dist,tx:cam.tx,ty:cam.ty,tz:cam.tz},side:document.getElementById('side').classList.contains('hide')};
+  if(!first&&!force)return; // もう足回りの画面にいるときは、道具を選び直してもカメラを動かさない（作者の指示）
   if(curLv!==0)setLv(0);baseCam(false);}
 function baseCam(top){if(mode!=='out')setMode('out');curView=top?'plan':'iso';planView=false;rotLock=false;camGoal=null;
   Object.assign(cam,{tx:0,tz:0,ty:Math.max(0.5,FY*0.6),dist:Math.max(L*1.15,W*1.8)+5,yaw:top?0:0.55,pitch:top?1.553:0.95});VS.cutKey='';renderViewBar();}
