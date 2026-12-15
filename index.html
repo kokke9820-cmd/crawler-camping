@@ -1175,6 +1175,29 @@ function resizeHull(nL,nW,di,dj,fillNew){
   let lost=0;items=oItems.map(o=>Object.assign({},o,{i:o.i+di,j:o.j+dj})).filter(o=>{const ok=tilesOf(o).every(([a,b])=>inN(a,b));if(!ok)lost++;return ok;});
   crew.forEach(c=>{c.px=clamp(c.px+di,0.5,L-0.5);c.pz=clamp(c.pz+dj,0.5,W-0.5);c.path=[];c.final=null;});
   return lost;}
+// マス目をずらすとき、脚・タイヤ・腕の置き場所と大型ブロックも一緒にずらす
+{const _rh=resizeHull;resizeHull=function(nL,nW,di,dj,f){if(di||dj){for(const g of[CFG.legs,CFG.tires,CFG.arms])if(g&&Array.isArray(g.P))g.P.forEach(p=>{if(p&&isFinite(p.i)){p.i+=di;p.j+=dj;}});
+  if(Array.isArray(CFG.bk))CFG.bk.forEach(b=>{if(b&&Array.isArray(b.o)){b.o[0]+=di;b.o[2]+=dj;}});}return _rh(nL,nW,di,dj,f);};}
+// 車台・部屋・デッキ・家具のある範囲まで、マス目の外周の空いた所を詰める
+function trimGrid(){let c0=L,c1=-1,r0=W,r1=-1;const add=(i,j)=>{c0=Math.min(c0,i);c1=Math.max(c1,i);r0=Math.min(r0,j);r1=Math.max(r1,j);};
+  for(let j=0;j<W;j++)for(let i=0;i<L;i++){const q=j*L+i;if(HMASK[q]||LV.some(a=>a[q]))add(i,j);}for(const o of items)for(const [a,b] of tilesOf(o))add(a,b);
+  if(c1<0)return false;if(c0>0||r0>0||c1<L-1||r1<W-1){resizeHull(c1-c0+1,r1-r0+1,-c0,-r0,0);return true;}return false;}
+// デッキ：囲んだ所に外の床を作る。1階は車台の外に、2階より上は空いている所に。足りなければマス目を外へ広げる
+function deckEdit(k,i0,i1,j0,j1){if(k>=MAXLV){toast('屋上にはデッキを作れません');return false;}
+  const a0=Math.min(0,i0),a1=Math.max(L-1,i1),b0=Math.min(0,j0),b1=Math.max(W-1,j1),nL=a1-a0+1,nW=b1-b0+1;
+  if(nL>40||nW>16){toast('デッキを含めて、全長40×幅16マスまでです');return false;}
+  if(a0<0||b0<0||nL!==L||nW!==W){if(typeof TK!=='undefined'&&TK.rows&&TK.rows.length)tracksToCustom(); /* 標準の履帯はマス目の端に並ぶので、今の位置のまま固定してから広げる */
+    resizeHull(nL,nW,-a0,-b0,0);i0-=a0;i1-=a0;j0-=b0;j1-=b0;}
+  let n=0;for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const q=j*L+i;if(k===0&&HMASK[q])continue;if(LV[k][q]!==0)continue;LV[k][q]=2;n++;}
+  if(!n){trimGrid();toast(k===0?'1階のデッキは車台の外に作ります（車台の上はもう甲板です）':'空いている所にデッキを作ります');return false;}
+  toast(`デッキを${n}マス作りました（全長${L}×幅${W}）`);return true;}
+// 1階のデッキの下の骨組み：外周の梁と、車台へ斜めに渡す支え
+function deckFrame(out,i,j,y0){const x0=i-L/2,z0=j-W/2,yb=y0-SLAB,st='#4a4a40',dk='#3a3a32';
+  for(const [dx,dz] of DIR4){const n=surf(0,i+dx,j+dz);const g=[x0+(dx>0?1:0),z0+(dz>0?1:0)];
+    if(!n){if(dx)out.push(boxPart(g[0]-(dx>0?0.12:0),yb-0.22,z0,g[0]+(dx<0?0.12:0),yb,z0+1,st));else out.push(boxPart(x0,yb-0.22,g[1]-(dz>0?0.12:0),x0+1,yb,g[1]+(dz<0?0.12:0),st));}
+    else if(hullAt(i+dx,j+dz)){const yl=Math.max(effClear()+0.15,yb-1.2);for(const t of[0.25,0.75]){const a=dx?[g[0],yl,z0+t]:[x0+t,yl,g[1]],b=dx?[g[0]-dx*0.85,yb-0.04,z0+t]:[x0+t,yb-0.04,g[1]-dz*0.85];out.push(beamPart(a,b,0.09,dk));
+      out.push(dx?boxPart(g[0]-0.04,yl-0.12,z0+t-0.1,g[0]+0.04,yl+0.12,z0+t+0.1,dk):boxPart(x0+t-0.1,yl-0.12,g[1]-0.04,x0+t+0.1,yl+0.12,g[1]+0.04,dk));}}}
+  out.push(boxPart(x0+0.44,yb-0.16,z0,x0+0.56,yb,z0+1,dk));out.push(boxPart(x0,yb-0.16,z0+0.44,x0+1,yb,z0+0.56,dk));}
 /* ================= 構造と家具の配置 ================= */
 function fp(it){const d=ITEMS[it.t],k=wszOf(it);return it.r%2?[d.d*k,d.w*k]:[d.w*k,d.d*k]}
 function wszOf(it){return(it&&ITEMS[it.t]&&ITEMS[it.t].wsz&&it.sz)||1}
@@ -1191,7 +1214,7 @@ const isRoom=(k,i,j)=>cellT(k,i,j)===1;
 // 床面の種類：1=室内 2=バルコニー 3=甲板（1階は車台の上、2階以上は下の部屋の屋根） 0=なし
 const hullAt=(i,j)=>inB(i,j)&&HMASK[j*L+i]===1;
 const maskFull=()=>HMASK.every(v=>v===1);
-function surf(k,i,j){if(k<0||k>=NLV||!inB(i,j))return 0;if(k===0&&!HMASK[j*L+i])return 0;const c=LV[k][j*L+i];if(c===1)return 1;if(c===2)return 2;if(k===0)return 3;return LV[k-1][j*L+i]===1?3:0;}
+function surf(k,i,j){if(k<0||k>=NLV||!inB(i,j))return 0;if(k===0&&!HMASK[j*L+i])return LV[0][j*L+i]===2?2:0;/* 車台の外の1階はデッキ（LV=2）だけ */const c=LV[k][j*L+i];if(c===1)return 1;if(c===2)return 2;if(k===0)return 3;return LV[k-1][j*L+i]===1?3:0;}
 const isOut=(k,i,j)=>{const s=surf(k,i,j);return s===2||s===3};
 const NID=(k,i,j)=>k*L*W+j*L+i;
 const DIR4=[[1,0],[-1,0],[0,1],[0,-1]];
@@ -2736,7 +2759,8 @@ function buildVehicle(){
     for(let j=0;j<W;j++)for(let i=0;i<L;i++){
       const s=surf(k,i,j),hole=HOLES.has(NID(k,i,j));const x0=i-L/2,z0=j-W/2;
       const fm=FM[k][j*L+i],afd=AFD[k][j*L+i];
-      if(k===0){if(s===1||fm)G.nw.push(floorPart(k,i,j,s,y0,y0+0.02));}
+      if(k===0&&s===2){G.nw.push(floorPart(k,i,j,s,y0-SLAB,y0,CABT));deckFrame(G.nw,i,j,y0);}
+      else if(k===0){if(s===1||fm)G.nw.push(floorPart(k,i,j,s,y0,y0+0.02));}
       else if(s&&!hole){if(s===3&&!fm)G.nw.push(boxPart(x0,y0-SLAB,z0,x0+1,y0,z0+1,CABT,{top:ROOF}));else G.nw.push(floorPart(k,i,j,s,y0-SLAB,y0,CABT));}
       if(s===1){for(const [dx,dz] of DIR4){if(isRoom(k,i+dx,j+dz))continue;const g=edgeGeo(i,j,dx,dz);
           const e=edgeAt(k,i,j,i+dx,j+dz);if(e&&e.t==='door'){if(!e.m)doorDesign(G.wf,spanG(g,e.w||1),y0,e.st,'full',null,DP,k+':'+ekey(i,j,i+dx,j+dz));}
@@ -6742,6 +6766,7 @@ function toast(m){const t=document.getElementById('toast');t.textContent=m;t.sty
 const DIRS=['↓','→','↑','←'];
 const PAINT={paintRoom:{name:'部屋',col:'#8a8678',v:1},paintBalc:{name:'バルコニー',col:'#5d6a7a',v:2},paintErase:{name:'ブロック撤去',col:'#c44',v:0}};
 FLOORS.forEach((f,k)=>{PAINT['floor'+k]={name:f.name,col:f.col,v:k,floor:1};});
+{const e=PAINT.paintErase;delete PAINT.paintErase;PAINT.paintDeck={name:'デッキ',col:'#7a6a4a',v:2,deck:1};PAINT.paintErase=e;}
 PAINT.hullAdd={name:'車台を足す',col:'#8a8a70',v:1,hull:1,floor:1};PAINT.hullCut={name:'車台を削る',col:'#c44',v:0,hull:1,floor:1};
 PAINT.afPaint={name:'装甲床を塗る',col:'#8a8a70',v:1,floor:1,paintAF:1};
 PAINT.trackAdd={name:'履帯を置く',col:'#4a4640',v:1,floor:1,track:'add'};PAINT.trackDel={name:'履帯を消す',col:'#c44',v:0,floor:1,track:'del'};PAINT.trackUnits={name:'等分にする',col:'#6a6050',v:1,floor:1,track:'units'};PAINT.trackSize={name:'大きさを変える',col:'#6a6050',v:1,floor:1,track:'size'};PAINT.trackCut={name:'分割する',col:'#6a6050',v:1,floor:1,track:'cut'};PAINT.trackWidth={name:'幅を変える',col:'#6a6050',v:1,floor:1,track:'width'};
@@ -6886,7 +6911,7 @@ function buildPalette(){
   {const G=PGROUPS[editMode]||[];const cg=grpOf(editMode,cur)||G[0];
     const sb=cg?cg[1].filter(n=>tabShown(n)):[];document.getElementById('tabs').innerHTML=`<div class="tg">${G.map((g,q)=>`<button data-grp="${g[0]}" class="${g===cg?'on':''}">${editMode==='ext'&&q<G.length-1?`<i>${q+1}</i>`:''}${g[0]}</button>`).join('')}</div><div class="tsr">`+(sb.length>1?`<div class="ts">${sb.map(n=>`<button data-tab="${n}" class="${n===cur?'on':''}">${TABL[n]||n}</button>`).join('')}</div>`:'')+'<div id="opts"></div></div>';}
   let h='';
-  if(cur==='部屋'){for(const [k,d] of Object.entries(PAINT))if(!d.floor)h+=`<button class="it" data-tool="${k}"><div class="sw" style="background:${d.col}"></div>${d.name}<small>範囲</small></button>`;
+  if(cur==='部屋'){for(const [k,d] of Object.entries(PAINT))if(!d.floor)h+=`<button class="it" data-tool="${k}"><div class="sw" style="background:${d.col}"></div>${d.name}<small>${d.deck?'外へ広げられる':'範囲'}</small></button>`;
     h+='<div style="padding:4px 10px;color:var(--dim);font-size:11.5px;max-width:260px">左の「階」で編集する階を選び、床をドラッグして囲みます。上の階は半透明になります</div>';}
   else if(cur==='装甲床'){h+=AFTAB();}
   else if(cur==='床材'){for(const [k,d] of Object.entries(PAINT))if(d.floor&&!d.afloor&&!d.cargo&&!d.hull&&!d.paintAF&&!d.track)h+=`<button class="it" data-tool="${k}"><div class="sw" style="background:${d.col}"></div>${d.name}<small>範囲</small></button>`;}
@@ -8182,14 +8207,15 @@ function paintRect(){
     gs.forEach(g=>AFP.set(k+':'+g,{col:sk.col,cols:sk.cols.slice(),pat:sk.pat}));if(!gs.size)toast('囲んだ所に装甲床がありません');else toast(`装甲床 ${gs.size}塊を「${PATTERNS[paintPat]}」で塗りました`);return gs.size>0;}
   if(P.cargo)return cargoFill(k,i0,i1,j0,j1);
   if(P.hull)return hullEdit(i0,i1,j0,j1,P.v);
+  if(P.deck)return deckEdit(k,i0,i1,j0,j1);
   if(P.eng)return engEdit(P,p);
   if(P.track)return trackEdit(P.track,i0,i1,j0,j1);
   if(P.afloor){let n=0;let g=1;AFG.forEach(a=>{for(const v of a)if(v>=g)g=v+1;});for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){if(!surf(k,i,j))continue;const idx=j*L+i;if(P.shape){if(AFD[k][idx]){AFS[k][idx]=afShape;AFT[k][idx]=afTeeth;AFR[k][idx]=afRise;AFG[k][idx]=g;n++;}}else if(P.v===0){if(AFD[k][idx]){AFD[k][idx]=0;AFS[k][idx]=0;n++;}}else{AFD[k][idx]=P.v;AFT[k][idx]=afTeeth;AFS[k][idx]=afShape;AFR[k][idx]=afRise;AFG[k][idx]=g;n++;}}if(!n)toast(P.shape?'囲んだ範囲に装甲床がありません':P.v?'床のある場所に敷けます':'外す装甲床がありません');return n>0;}
   if(P.floor){let n=0;for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const s_=surf(k,i,j);if(s_){FM[k][j*L+i]=P.v;n++;}}if(!n)toast('床のある場所に貼れます');return n>0;}
   if(k>=MAXLV){toast('屋上には部屋を作れません');return false;}
-  if(k===0&&P.v===2){toast('1階の外側は車台の甲板です。バルコニーは2階以上に作れます');return false;}
-  let ch=false;for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const idx=j*L+i;if(LV[k][idx]!==P.v){LV[k][idx]=P.v;ch=true;}}
-  return ch;
+  if(k===0&&P.v===2){toast('1階の外側は車台の甲板です。車台の外へ広げるときは「デッキ」を使います');return false;}
+  let ch=false;for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const idx=j*L+i;if(k===0&&!HMASK[idx]&&P.v===1)continue;if(LV[k][idx]!==P.v){LV[k][idx]=P.v;ch=true;}}
+  if(ch&&P.v===0)trimGrid();return ch;
 }
 const editable=()=>editMode!=='view'&&(mode==='in'||editMode==='ext');
 let hoverEdge=null,epaint=null;
@@ -8314,6 +8340,7 @@ cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptrs.set
     else if(EDGET[tool]){epaint={snap:snapshot(),done:new Set(),changed:false,last:null};edgeApply(pickEdge(e.clientX,e.clientY));}
     else if(PAINT[tool]&&PAINT[tool].track){const t=pickTrackTile(e.clientX,e.clientY);if(t)paint={lv:0,tool,snap:snapshot(),a:t,b:t};}
     else if(PAINT[tool]&&PAINT[tool].hull){const t=pickHullTile(e.clientX,e.clientY);if(t)paint={lv:0,tool,snap:snapshot(),a:t,b:t};}
+    else if(PAINT[tool]&&PAINT[tool].deck){const t=pickDeckTile(e.clientX,e.clientY,curLv);if(t)paint={lv:curLv,tool,snap:snapshot(),a:t,b:t};}
     else if(PAINT[tool]){const t=pickTile(e.clientX,e.clientY);if(t)paint={lv:curLv,tool,snap:snapshot(),a:t,b:t};}
     else if(tool==='boxsel'){const t=pickTile(e.clientX,e.clientY);if(t)boxs={a:t,b:t};}
     else if(tool==='select'&&gearGrabStart(e.clientX,e.clientY)){}
@@ -8331,6 +8358,7 @@ cv.addEventListener('pointermove',e=>{
   if(epaint){edgeApply(extTool()?wallPick(e.clientX,e.clientY):pickEdge(e.clientX,e.clientY));return;}
   if(paint&&PAINT[paint.tool].track){const t=pickTrackTile(e.clientX,e.clientY);if(t)paint.b=t;return;}
   if(paint&&PAINT[paint.tool].hull){const t=pickHullTile(e.clientX,e.clientY);if(t)paint.b=t;return;}
+  if(paint&&PAINT[paint.tool].deck){const t=pickDeckTile(e.clientX,e.clientY,paint.lv);if(t)paint.b=t;return;}
   if(paint){const g=pickFloor(e.clientX,e.clientY);if(g)paint.b=clampTile(g);return;}
   if(boxs){const g=pickFloor(e.clientX,e.clientY);if(g)boxs.b=clampTile(g);return;}
   if(ggrab&&drag){if(Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)>6)drag.moved=true;if(drag.moved)gearGrabMove(e.clientX,e.clientY);return;}
@@ -8418,12 +8446,16 @@ function cargoFill(k,i0,i1,j0,j1){const d=ITEMS[cargoSz];const r=(i1-i0)>=(j1-j0
 function pickHullTile(sx,sy){setupCam();const dx=(sx-CW/2)/focal,dy=-(sy-CH/2)/focal;
   const d=norm([FW[0]+RT[0]*dx+UP[0]*dy,FW[1]+RT[1]*dx+UP[1]*dy,FW[2]+RT[2]*dx+UP[2]*dy]);if(Math.abs(d[1])<1e-4)return null;const t=(FY-eye[1])/d[1];if(t<0)return null;
   const i=Math.floor(eye[0]+d[0]*t+L/2),j=Math.floor(eye[2]+d[2]*t+W/2);return[clamp(i,-(40-L),L-1+(40-L)),clamp(j,-(16-W),W-1+(16-W))];}
+// デッキ：その階の床の高さで、マス目の外も含めて拾う
+function pickDeckTile(sx,sy,k){setupCam();const dx=(sx-CW/2)/focal,dy=-(sy-CH/2)/focal;
+  const d=norm([FW[0]+RT[0]*dx+UP[0]*dy,FW[1]+RT[1]*dx+UP[1]*dy,FW[2]+RT[2]*dx+UP[2]*dy]);if(Math.abs(d[1])<1e-4)return null;const t=(lvY(k)-eye[1])/d[1];if(t<0)return null;
+  const i=Math.floor(eye[0]+d[0]*t+L/2),j=Math.floor(eye[2]+d[2]*t+W/2);return[clamp(i,-(40-L),L-1+(40-L)),clamp(j,-(16-W),W-1+(16-W))];}
 // 囲んだ四角を車台に足す（外へ広げる）／削る（空いた外周は詰める）
 function hullEdit(i0,i1,j0,j1,v){
   if(v){const a0=Math.min(0,i0),a1=Math.max(L-1,i1),b0=Math.min(0,j0),b1=Math.max(W-1,j1);const nL=a1-a0+1,nW=b1-b0+1;
     if(nL>40||nW>16){toast('車体は全長40×幅16マスまでです');return false;}
     if(a0<0||b0<0||nL!==L||nW!==W){resizeHull(nL,nW,-a0,-b0,0);i0-=a0;i1-=a0;j0-=b0;j1-=b0;}
-    let n=0;for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){if(!HMASK[j*L+i]){HMASK[j*L+i]=1;n++;}}
+    let n=0;for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){if(!HMASK[j*L+i]){HMASK[j*L+i]=1;if(LV[0][j*L+i]===2)LV[0][j*L+i]=0;n++;}}
     if(!n){toast('囲んだ所はもう車台です');return false;}toast(`車台を${n}マス足しました（全長${L}×幅${W}）`);return true;}
   i0=Math.max(0,i0);j0=Math.max(0,j0);i1=Math.min(L-1,i1);j1=Math.min(W-1,j1);if(i0>i1||j0>j1){toast('車台の上を囲んでください');return false;}
   const keep=Array.from(HMASK);let n=0;for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++)if(HMASK[j*L+i]){HMASK[j*L+i]=0;n++;}
@@ -8434,6 +8466,7 @@ function hullEdit(i0,i1,j0,j1,v){
   let c0=L,c1=-1,r0=W,r1=-1;for(const q of cells){const i=q%L,j=(q/L)|0;c0=Math.min(c0,i);c1=Math.max(c1,i);r0=Math.min(r0,j);r1=Math.max(r1,j);}
   if(!cells.length||seen.size!==cells.length||c1-c0+1<6||r1-r0+1<4){HMASK.set(keep);toast(!cells.length||c1-c0+1<6||r1-r0+1<4?'車台は全長6×幅4マスより小さくできません':'車台が離れ離れになるので削れません');return false;}
   for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const q=j*L+i;if(HMASK[q])continue;LV[0][q]=0;FM[0][q]=0;AFD[0][q]=0;}
+  for(let q=0;q<L*W;q++)if(LV.some(a=>a[q])){const i=q%L,j=(q/L)|0;c0=Math.min(c0,i);c1=Math.max(c1,i);r0=Math.min(r0,j);r1=Math.max(r1,j);} // デッキは残す
   if(c0>0||r0>0||c1<L-1||r1<W-1)resizeHull(c1-c0+1,r1-r0+1,-c0,-r0,0);
   toast(`車台を${n}マス削りました（全長${L}×幅${W}）`);return true;}
 
