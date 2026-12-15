@@ -6453,7 +6453,7 @@ function buildPalette(){
   pal.querySelectorAll('[data-nose]').forEach(b=>b.onclick=()=>{pushHist();CFG.nose=b.dataset.nose;changed(true);buildPalette();toast(`バンパーを「${NOSES[CFG.nose]}」にしました`);});
   pal.querySelectorAll('[data-cabf]').forEach(b=>b.onclick=()=>{CABFSEL=b.dataset.cabf;pickTool('cabfSet');buildPalette();toast(`「${CABFS[CABFSEL]}」を選びました。付けたい操縦室をタップしてください（操縦室ごとに別の形にできます）`);});
   pal.querySelectorAll('[data-cabfall]').forEach(b=>b.onclick=()=>{const cs=items.filter(o=>ITEMS[o.t]&&ITEMS[o.t].cockpit);pushHist();CFG.cabf=CABFSEL;cs.forEach(o=>delete o.cf);changed(true);buildPalette();toast(`すべての操縦室（${cs.length}室）の正面を「${CABFS[CABFSEL]}」にしました`);});
-  pal.querySelectorAll('[data-rear]').forEach(b=>b.onclick=()=>{pushHist();CFG.rear=b.dataset.rear;changed(true);buildPalette();toast(`後部を「${REARS[CFG.rear]}」にしました`);});
+  pal.querySelectorAll('[data-rear]').forEach(b=>b.onclick=()=>{pushHist();CFG.rear=b.dataset.rear;if(!accOn('grille')){CFG.acc=Object.assign({},CFG.acc);CFG.acc.grille=true;}changed(true);buildPalette();toast(`後部を「${REARS[CFG.rear]}」にしました`);});
   {const e=document.getElementById('bDW2');if(e)e.onclick=()=>{doorW=doorW%3+1;buildPalette();toast(`降車ハッチの幅を ${doorW}マスにしました`);};}
   pal.querySelectorAll('[data-acc]').forEach(b=>b.onclick=()=>{pushHist();const k=b.dataset.acc;if(k==='glacis')CFG.glacis=CFG.glacis===false;else if(k==='marker')CFG.marker=CFG.marker===false;else{CFG.acc=Object.assign({},CFG.acc);CFG.acc[k]=!accOn(k);}
     syncCfgUI();changed(true);buildPalette();const n=ACCS.find(x=>x[0]===k)[1];const on=k==='glacis'?CFG.glacis!==false:k==='marker'?CFG.marker!==false:accOn(k);toast(`「${n}」を${on?'付けました':'外しました'}`);});
