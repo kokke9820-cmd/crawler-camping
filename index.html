@@ -5686,9 +5686,11 @@ function drawArms(VM){const c=armCfg();if(!c.P.length)return;const now=performan
     const Ms=M4.mul(base,M4.mul(M4.tr(.42*f+M.nl,0,0),M4.mul(M4.ry(q.ys*(p.a*D+sw)),M4.rz(A0))));dm(M.s0,Ms,po);dm(M.j1,Ms,po);
     const Me=M4.mul(Ms,M4.mul(M4.tr(M.len[0],0,0),M4.mul(M4.rz(-A0),M4.mul(M4.ry(q.es*p.b*D),M4.rz((p.e-20)*D-nd)))));dm(M.s1,Me,po);dm(M.j1,Me,po);
     if(M.la){if(M.la[0])dm(M.la[0],Ms,ao);if(M.la[1])dm(M.la[1],Me,ao);}
-    const Mw0=M4.mul(Me,M4.mul(M4.tr(M.len[1],0,0),M4.rz((12+p.w)*D+nd)));dm(M.j2,Mw0,po);if(M.base)dm(M.base,Mw0,po);
+    const Mw0=M4.mul(Me,M4.mul(M4.tr(M.len[1],0,0),M4.rz((12+p.w)*D+nd)));dm(M.j2,Mw0,po);
+    // ハサミの大きさ（csz）：袖もいっしょに、手首から大きくする（作者の希望 2026-12-16）
+    const Mws=p.k==='claw'&&(p.csz||1)!==1?M4.mul(Mw0,mSc(0,0,0,p.csz)):Mw0;if(M.base)dm(M.base,Mws,po);
     // 先端（ハサミ）の根元の関節：上下・左右・ねじり
-    const Mw=M4.mul(Mw0,M4.mul(M4.tr(M.jx,0,0),M4.mul(M4.ry(p.cy*D),M4.mul(M4.rx(p.cr*D),M4.mul(M4.rz(p.cp*D),M4.tr(-M.jx,0,0))))));const Mc=p.k==='claw'&&(p.csz||1)!==1?M4.mul(Mw,mSc(M.jx,0,0,p.csz)):Mw;dm(M.tool,Mc,po);if(M.las)dm(M.las,M4.mul(M.lasPre?Mw0:Mw,M4.tr(M.lasX,0,0)),ao);
+    const Mw=M4.mul(Mws,M4.mul(M4.tr(M.jx,0,0),M4.mul(M4.ry(p.cy*D),M4.mul(M4.rx(p.cr*D),M4.mul(M4.rz(p.cp*D),M4.tr(-M.jx,0,0))))));const Mc=Mw;dm(M.tool,Mc,po);if(M.las)dm(M.las,M4.mul(M.lasPre?Mws:Mw,M4.tr(M.lasX,0,0)),ao);
     if(M.rot)dm(M.rot,M4.mul(Mw,M4.rx(p.k==='drill'?now*2.5:now*.4)),po);
     if(M.jaw)dm(M.jaw,M4.mul(Mc,M4.mul(M4.tr(M.jp[0],M.jp[1],0),M4.rz((Math.sin(now*.9+ph)*.5+.5)*30*D))),po);
     if(M.chain)dm(M.chain[(now*6|0)%2],Mw,po);
