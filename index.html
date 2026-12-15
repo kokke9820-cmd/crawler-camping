@@ -8240,7 +8240,9 @@ const BKICON={};function bkIcon(k){if(BKICON[k]!==undefined)return BKICON[k];con
 EXTTABS['ブロック']=()=>{const B=(a,v,on,n,sm,ic)=>`<button class="it${on?' on':''}" data-${a}="${v}">${ic||''}${n}${sm?`<small>${sm}</small>`:''}</button>`,T=(t,ic,n,sm)=>`<button class="it" data-tool="${t}"><div style="font-size:15px;line-height:18px;margin-bottom:2px">${ic}</div>${n}<small>${sm}</small></button>`;
   const Z=(k,n)=>`<button class="it" data-bkz="${k},-1" style="min-width:30px">−</button><button class="it on" style="min-width:52px;pointer-events:none">${n}<small>${BKS[k]}m</small></button><button class="it" data-bkz="${k},1" style="min-width:30px">＋</button>`;
   let h='';for(const g of BKGROUPS)h+=SEP(g)+Object.keys(BKT).filter(k=>BKT[k].g===g).map(k=>{const u=bkIcon(k);return B('bks',k,tool==='blkAdd'&&BKS.s===k,BKT[k].n,'',u?`<img src="${u}" style="width:40px;height:30px;object-fit:contain;display:block;margin:0 auto 2px">`:'');}).join('');
-  h+=SEP('大きさ')+Z('a','横')+Z('b','縦')+Z('h','厚み')+SEP('向き')+`<button class="it" data-bkr="-45">⟲<small>45°</small></button><button class="it on" style="pointer-events:none">向き<small>${BKS.r}°</small></button><button class="it" data-bkr="45">⟳<small>45°</small></button>`
+  h+=SEP('大きさ')+Z('a','横')+Z('b','縦')+Z('h','厚み')+SEP('水平に回す（左右）')+`<button class="it" data-bkyr="-45">⟲<small>45°</small></button><button class="it" data-bkyr="-15">↶<small>15°</small></button><button class="it on" style="pointer-events:none">水平<small>${BKS.yr||0}°</small></button><button class="it" data-bkyr="15">↷<small>15°</small></button><button class="it" data-bkyr="45">⟳<small>45°</small></button>`
+    +SEP('垂直に回す（起こす・倒す）')+`<button class="it" data-bkxr="-45">⇡<small>45°</small></button><button class="it" data-bkxr="-15">↑<small>15°</small></button><button class="it on" style="pointer-events:none">垂直<small>${BKS.xr||0}°</small></button><button class="it" data-bkxr="15">↓<small>15°</small></button><button class="it" data-bkxr="45">⇣<small>45°</small></button>`
+    +SEP('面の上でひねる')+`<button class="it" data-bkr="-45">⟲<small>45°</small></button><button class="it on" style="pointer-events:none">ひねり<small>${BKS.r}°</small></button><button class="it" data-bkr="45">⟳<small>45°</small></button><button class="it" data-bkr0="1">↺<small>回すのを元に</small></button>`
     +B('bkmir',1,BKS.mir,'左右対称',BKS.mir?'反対側にも貼る':'片側だけ');
   h+=SEP('見た目')+Object.keys(BKK).map(k=>B('bkk',k,BKS.k===k,BKK[k],'')).join('');
   h+=SEP('細部（いくつでも）')+Object.keys(BKDT).map(k=>B('bkdt',k,BKS.d.includes(k),BKDT[k],BKS.d.includes(k)?'付ける':'なし')).join('')+B('bkdt','',false,'細部を外す','全部なし');
@@ -8250,6 +8252,10 @@ EXTTABS['ブロック']=()=>{const B=(a,v,on,n,sm,ic)=>`<button class="it${on?' 
   pal.querySelectorAll('[data-bks]').forEach(b=>b.onclick=()=>{BKS.s=b.dataset.bks;pickTool('blkAdd');buildPalette();});
   pal.querySelectorAll('[data-bkz]').forEach(b=>b.onclick=()=>{const [k,d]=b.dataset.bkz.split(',');let i=BKSZ.indexOf(BKS[k]);if(i<0)i=3;BKS[k]=BKSZ[clamp(i+(+d),0,BKSZ.length-1)];if(!['blkSize'].includes(tool))pickTool('blkAdd');buildPalette();});
   pal.querySelectorAll('[data-bkr]').forEach(b=>b.onclick=()=>{BKS.r=((BKS.r+(+b.dataset.bkr))%360+360)%360;pickTool('blkAdd');buildPalette();});
+  const W2=a=>((a+180)%360+360)%360-180;
+  pal.querySelectorAll('[data-bkyr]').forEach(b=>b.onclick=()=>{BKS.yr=W2((BKS.yr||0)+(+b.dataset.bkyr));pickTool('blkAdd');buildPalette();});
+  pal.querySelectorAll('[data-bkxr]').forEach(b=>b.onclick=()=>{BKS.xr=W2((BKS.xr||0)+(+b.dataset.bkxr));pickTool('blkAdd');buildPalette();});
+  pal.querySelectorAll('[data-bkr0]').forEach(b=>b.onclick=()=>{BKS.r=0;BKS.yr=0;BKS.xr=0;pickTool('blkAdd');buildPalette();});
   pal.querySelectorAll('[data-bkmir]').forEach(b=>b.onclick=()=>{BKS.mir=!BKS.mir;buildPalette();});
   pal.querySelectorAll('[data-bkk]').forEach(b=>b.onclick=()=>{BKS.k=b.dataset.bkk;buildPalette();});
   pal.querySelectorAll('[data-bkdt]').forEach(b=>b.onclick=()=>{const k=b.dataset.bkdt;if(!k)BKS.d=[];else if(BKS.d.includes(k))BKS.d=BKS.d.filter(x=>x!==k);else BKS.d.push(k);buildPalette();});
@@ -8473,7 +8479,9 @@ function selWinHtml(){const B=selbB();let h='';
       +SB('flip','⇅','裏返す',B.f?'裏':'表');
     h+='<div class="ahd">大きさ</div>'+['a','b','h'].map(k=>SB('z-'+k,'','−',null)+SV({a:'横',b:'縦',h:'厚み'}[k],B[k]+'m')+SB('z+'+k,'','＋',null)).join('');
     h+='<div class="ahd">倍率（横・縦・厚みをまとめて）</div>'+[0.5,0.8,1.25,1.5,2].map(v=>SB('zx'+v,'','×'+v,v<1?'小さく':'大きく')).join('');
-    h+='<div class="ahd">向き</div>'+SB('r-45','⟲','左へ回す','45°')+SB('r+45','⟳','右へ回す','45°')+SB('r-15','↶','少し','15°')+SB('r+15','↷','少し','15°');
+    h+='<div class="ahd">水平に回す（上から見て左右）</div>'+SB('ry-90','⤺','左へ','90°')+SB('ry-45','⟲','左へ','45°')+SB('ry-15','↶','左へ','15°')+SB('ry15','↷','右へ','15°')+SB('ry45','⟳','右へ','45°')+SB('ry90','⤻','右へ','90°');
+    h+='<div class="ahd">垂直に回す（起こす・倒す）</div>'+SB('rx-90','⤒','起こす','90°')+SB('rx-45','⇡','起こす','45°')+SB('rx-15','↑','起こす','15°')+SB('rx15','↓','倒す','15°')+SB('rx45','⇣','倒す','45°')+SB('rx90','⤓','倒す','90°');
+    h+='<div class="ahd">面の上でひねる</div>'+SB('r-45','⟲','左へ','45°')+SB('r-15','↶','左へ','15°')+SB('r+15','↷','右へ','15°')+SB('r+45','⟳','右へ','45°');
     h+='<div class="ahd">動かす（面に沿って0.25mずつ）</div>'+SB('mt-','←','横へ','−0.25m')+SB('mt+','→','横へ','+0.25m')+SB('mv+','↑','上へ','+0.25m')+SB('mv-','↓','下へ','−0.25m')+SB('mn+','⇱','浮かす','外へ')+SB('mn-','⇲','沈める','内へ');
     h+='<div class="ahd">見た目</div>'+Object.keys(BKK).map(k=>SB('k:'+k,'',BKK[k],null,(B.k||'plain')===k)).join('');
     h+='<div class="ahd">そのほか</div>'+SB('bdup','⧉','複製','横にずらして')+SB('bdel','✕','外す',SELB.m!=null?'左右とも':'')+SB('bx','','選ぶのをやめる',null);
@@ -8509,6 +8517,7 @@ function selWinBind(ab){const q=s=>ab.querySelectorAll(s);
     if(B){if(v==='flip')selbEdit(B=>{B.f=!B.f;});
       else if(v.startsWith('z')&&v[1]!=='x'){const k=v[2];selbEdit(B=>{let i=BKSZ.indexOf(B[k]);if(i<0)i=BKSZ.findIndex(s=>s>=B[k]);if(i<0)i=BKSZ.length-1;B[k]=BKSZ[clamp(i+(v[1]==='+'?1:-1),0,BKSZ.length-1)];});}
       else if(v.startsWith('zx')){const f=+v.slice(2);selbEdit(B=>{for(const k of['a','b','h'])B[k]=Math.round(clamp(B[k]*f,0.25,8)*100)/100;},`大きさを ×${f} にしました`);}
+      else if(v.startsWith('ry')||v.startsWith('rx')){const d=+v.slice(2);selbEdit(B=>bkRot2(B,v[1],d));}
       else if(v[0]==='r'){const a=+v.slice(1)*Math.PI/180;selbEdit(B=>{const n=norm(B.n),t=norm(B.t),c=v3.cross(n,t),cs=Math.cos(a),sn=Math.sin(a);B.t=[0,1,2].map(i=>r3(t[i]*cs+c[i]*sn));});}
       else if(v[0]==='m'){const ax=v[1],sg=v[2]==='+'?0.25:-0.25;selbEdit(B=>{const n=norm(B.n),t=norm(B.t),vv=norm(v3.cross(n,t));const D=ax==='t'?t:ax==='v'?(B.f?vv.map(x=>-x):vv):n;B.o=B.o.map((x,i)=>r3(x+D[i]*sg));});}
       else if(v.startsWith('k:')){const k=v.slice(2);selbEdit(B=>{if(k==='plain')delete B.k;else B.k=k;});}
@@ -9801,6 +9810,21 @@ function preClick(v){const d=ITEMS[pending&&pending.kind==='item'?pending.t:tool
   box.querySelectorAll('[data-sx]').forEach(b=>b.onclick=e=>{e.stopPropagation();preClick(b.dataset.sx);});
   if(op&&!op.querySelector('.qa')){const t=document.createElement('button');t.className='it qa'+(ADJ.open?' on':'');t.innerHTML=`⚙ 調整<small>${ADJ.open?'小窓を閉じる':'置く前の調整'}</small>`;t.onclick=e=>{e.stopPropagation();ADJ.open=!ADJ.open;adjSave();buildPalette();};op.appendChild(t);}
   aw.style.display=ADJ.open&&!pal.classList.contains('hidden')?'flex':'none';};}
+
+/* ---- 大型ブロック：置いたらすぐ選ぶ・水平と垂直の2軸で回す（作者の希望 2026-12-16） ---- */
+BKS.yr=BKS.yr||0;BKS.xr=BKS.xr||0;
+function bkRotV(v,k,a){const c=Math.cos(a),s=Math.sin(a),d=v3.dot(k,v),x=v3.cross(k,v);return[0,1,2].map(i=>v[i]*c+x[i]*s+k[i]*d*(1-c));}
+// 垂直に回す軸：横の面なら面に沿った水平の線、屋根・底の面ならブロックの横の向きを水平にした線
+function bkTiltAx(B){const n=norm(B.n);if(Math.abs(n[1])<0.9)return norm(v3.cross([0,1,0],n));const t=norm(B.t);const h=[t[0],0,t[2]];return Math.hypot(h[0],h[2])>0.1?norm(h):[1,0,0];}
+// ax：'y'＝水平（上から見て左右に回す）、'x'＝垂直（起こす・倒す）。ブロックの真ん中を軸に回す
+function bkRot2(B,ax,deg){const a=deg*Math.PI/180,k=ax==='y'?[0,1,0]:bkTiltAx(B),n=norm(B.n),h=(B.h||0)/2;
+  const c=[0,1,2].map(i=>B.o[i]+n[i]*h);const n2=norm(bkRotV(n,k,a)),t2=norm(bkRotV(norm(B.t),k,a));
+  B.n=n2.map(r3);B.t=t2.map(r3);B.o=[0,1,2].map(i=>r3(c[i]-n2[i]*h));}
+{const _m=bkMake;bkMake=function(P,n){const B=_m(P,n);if(BKS.yr)bkRot2(B,'y',BKS.yr);if(BKS.xr)bkRot2(B,'x',BKS.xr);return B;};}
+// 置いたら、すぐそのブロックを選ぶ（⚙ 調整の小窓がそのまま使える）
+{const _bt=bkTap;bkTap=function(x,y){const add=tool==='blkAdd',n0=Array.isArray(CFG.bk)?CFG.bk.length:0;_bt(x,y);
+  if(add&&Array.isArray(CFG.bk)&&CFG.bk.length>n0){selSet.clear();selRect=null;selbPick(n0);ADJ.open=true;try{adjSave();}catch(e){}showSel();buildPalette();}};}
+{const _uc=updateConfirm;updateConfirm=function(){_uc();const el=document.getElementById('bkConf');if(el&&selbB())el.style.display='none';};}
 </script>
 </body>
 </html>
