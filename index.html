@@ -5438,11 +5438,23 @@ const BKARC=(c0,c1,r,a0,a1,n)=>[...Array(n+1).keys()].map(k=>{const q=a0+(a1-a0)
 const BKSQ=[[0,0],[1,0],[1,1],[0,1]];
 const BKRNG=(n,f)=>[...Array(n+1).keys()].map(k=>f(k/n));
 // 輪をつないだ形：R＝輪の列（各輪は[u,v,w]の列）、c＝各輪の中心（向きをそろえる基準）
-function bkRings(R,C){const F=[];for(let i=0;i+1<R.length;i++){const A=R[i],B2=R[i+1],n=A.length;for(let j=0;j<n;j++){const m=(j+1)%n;const q=[A[j],A[m],B2[m],B2[j]].filter((p,k,arr)=>k===0||Math.hypot(p[0]-arr[k-1][0],p[1]-arr[k-1][1],p[2]-arr[k-1][2])>1e-6);
+function bkRings(R,C,noCap){const F=[];for(let i=0;i+1<R.length;i++){const A=R[i],B2=R[i+1],n=A.length;for(let j=0;j<n;j++){const m=(j+1)%n;const q=[A[j],A[m],B2[m],B2[j]].filter((p,k,arr)=>k===0||Math.hypot(p[0]-arr[k-1][0],p[1]-arr[k-1][1],p[2]-arr[k-1][2])>1e-6);
     if(q.length>2&&Math.hypot(q[0][0]-q[q.length-1][0],q[0][1]-q[q.length-1][1],q[0][2]-q[q.length-1][2])<1e-6)q.pop();if(q.length>=3)F.push({q,r:C[i].map((x,k)=>(x+C[i+1][k])/2)});}}
-  for(const i of[0,R.length-1]){const Q=R[i].filter((p,k,arr)=>k===0||Math.hypot(p[0]-arr[k-1][0],p[1]-arr[k-1][1],p[2]-arr[k-1][2])>1e-6);if(Q.length>=3){const c=C[i],o=C[i===0?1:R.length-2];F.push({q:Q,r:c.map((x,k)=>x*0.8+o[k]*0.2)});}}
+  if(!noCap)for(const i of[0,R.length-1]){const Q=R[i].filter((p,k,arr)=>k===0||Math.hypot(p[0]-arr[k-1][0],p[1]-arr[k-1][1],p[2]-arr[k-1][2])>1e-6);if(Q.length>=3){const c=C[i],o=C[i===0?1:R.length-2];F.push({q:Q,r:c.map((x,k)=>x*0.8+o[k]*0.2)});}}
   return F;}
 const BKSTAD=BKRNG(8,t=>{const q=-Math.PI/2+t*Math.PI;return[0.75+0.25*Math.cos(q),0.5+0.5*Math.sin(q)];}).concat(BKRNG(8,t=>{const q=Math.PI/2+t*Math.PI;return[0.25+0.25*Math.cos(q),0.5+0.5*Math.sin(q)];}));
+// 円・扇・カーブ用：u-v を 0〜1 の箱に広げる
+function bkFit(F){let a=1e9,b=-1e9,c=1e9,d=-1e9;for(const f of F)for(const p of f.q){a=Math.min(a,p[0]);b=Math.max(b,p[0]);c=Math.min(c,p[1]);d=Math.max(d,p[1]);}
+  const m=p=>[(p[0]-a)/((b-a)||1),(p[1]-c)/((d-c)||1),p[2]];return F.map(f=>({q:f.q.map(m),r:m(f.r)}));}
+// 断面（r＝中心からの距離, w）を、角度 a0〜a1 で回して作る
+function bkSweep(prof,a0,a1,N,closed){const R=[],C=[],pc=prof.reduce((s,q)=>[s[0]+q[0]/prof.length,s[1]+q[1]/prof.length],[0,0]);const n=closed?N:N+1;
+  for(let i=0;i<n;i++){const a=(a0+(a1-a0)*i/N)*Math.PI/180,c=Math.cos(a),sn=Math.sin(a);R.push(prof.map(([r,w])=>[r*c,r*sn,w]));C.push([pc[0]*c,pc[0]*sn,pc[1]]);}
+  if(closed){R.push(R[0]);C.push(C[0]);}return bkFit(bkRings(R,C,closed));}
+// 扇の形（底の形）：a0〜a1 の外の弧と、内の弧（rin＝0なら中心）
+function bkSector(a0,a1,rin,N){const P=[];for(let i=0;i<=N;i++){const a=(a0+(a1-a0)*i/N)*Math.PI/180;P.push([Math.cos(a),Math.sin(a)]);}
+  if(rin>0)for(let i=N;i>=0;i--){const a=(a0+(a1-a0)*i/N)*Math.PI/180;P.push([rin*Math.cos(a),rin*Math.sin(a)]);}else P.push([0,0]);
+  let a=1e9,b=-1e9,c=1e9,d=-1e9;P.forEach(([x,y])=>{a=Math.min(a,x);b=Math.max(b,x);c=Math.min(c,y);d=Math.max(d,y);});return P.map(([x,y])=>[(x-a)/(b-a),(y-c)/(d-c)]);}
+const BKFAN=(a0,a1,rin)=>{const P=bkSector(a0,a1,rin,Math.max(4,Math.round((a1-a0)/10)));return[P,P];};
 const BKT={
   // 基本
   box:{g:'基本',n:'直方体',Lo:[BKSQ,BKSQ]},
@@ -5481,6 +5493,25 @@ const BKT={
   icorner:{g:'出隅・入隅',n:'入隅の傾斜',F:()=>{const b=[[0,0,0],[1,0,0],[1,1,0],[0,1,0]],t1=[1,0,1],t2=[1,1,1],t3=[0,1,1],c=[0.65,0.65,0.4];return[[b[0],b[1],b[2],b[3]],[t1,t2,t3],[b[1],b[2],t2,t1],[b[2],b[3],t3,t2],[b[0],t1,t3],[b[0],b[1],t1],[b[0],t3,b[3]]].map(q=>({q,r:c}));}},
   ifil:{g:'出隅・入隅',n:'入隅の丸み',P:[[0,0],[1,0]].concat(BKRNG(8,t=>{const q=-Math.PI/2-t*Math.PI/2;return[1+Math.cos(q),1+Math.sin(q)];}).slice(1))},
   icol:{g:'出隅・入隅',n:'入隅の丸い柱',Lo:[[[0,0],[1,0]].concat(BKRNG(8,t=>{const q=-Math.PI/2-t*Math.PI/2;return[1+Math.cos(q),1+Math.sin(q)];}).slice(1)),[[0,0],[1,0]].concat(BKRNG(8,t=>{const q=-Math.PI/2-t*Math.PI/2;return[1+Math.cos(q),1+Math.sin(q)];}).slice(1))]},
+  // 円・扇・カーブ
+  ring:{g:'円・扇・カーブ',n:'輪（ドーナツの板）',F:()=>bkSweep([[0.6,0],[1,0],[1,1],[0.6,1]],0,360,32,true)},
+  torus:{g:'円・扇・カーブ',n:'丸い輪（浮き輪）',F:()=>bkSweep(BKRNG(12,t=>{const q=t*Math.PI*2;return[0.78+0.22*Math.cos(q),0.5+0.5*Math.sin(q)];}).slice(0,12),0,360,32,true)},
+  halfring:{g:'円・扇・カーブ',n:'半分の輪',Lo:BKFAN(0,180,0.6)},
+  tier:{g:'円・扇・カーブ',n:'円の段々',F:()=>{const F=[];[[1,0,0.34],[0.72,0.34,0.67],[0.44,0.67,1]].forEach(([r,w0,w1])=>{const B=BKC(20).map(([u,v])=>[0.5+(u-0.5)*r,0.5+(v-0.5)*r]);for(let k=0;k<B.length;k++){const m=(k+1)%B.length;F.push({q:[[B[k][0],B[k][1],w0],[B[m][0],B[m][1],w0],[B[m][0],B[m][1],w1],[B[k][0],B[k][1],w1]],r:[0.5,0.5,(w0+w1)/2]});}
+    F.push({q:B.map(([u,v])=>[u,v,w0]),r:[0.5,0.5,w0+0.05]},{q:B.map(([u,v])=>[u,v,w1]),r:[0.5,0.5,w1-0.05]});});return F;}},
+  fan45:{g:'円・扇・カーブ',n:'扇（45°）',Lo:BKFAN(0,45,0)},
+  fan60:{g:'円・扇・カーブ',n:'扇（60°）',Lo:BKFAN(0,60,0)},
+  fan90:{g:'円・扇・カーブ',n:'扇（90°）',Lo:BKFAN(0,90,0)},
+  fan120:{g:'円・扇・カーブ',n:'扇（120°）',Lo:BKFAN(0,120,0)},
+  fan180:{g:'円・扇・カーブ',n:'扇（半円）',Lo:BKFAN(0,180,0)},
+  fanr:{g:'円・扇・カーブ',n:'扇の輪（60°）',Lo:BKFAN(0,60,0.5)},
+  cplate:{g:'円・扇・カーブ',n:'曲がった板（90°）',Lo:BKFAN(0,90,0.85)},
+  cplate45:{g:'円・扇・カーブ',n:'曲がった板（45°）',Lo:BKFAN(0,45,0.85)},
+  cbox:{g:'円・扇・カーブ',n:'曲がった箱（90°）',Lo:BKFAN(0,90,0.5)},
+  cslope:{g:'円・扇・カーブ',n:'曲がった傾斜',F:()=>bkSweep([[0.5,0],[1,0],[0.5,1]],0,90,12)},
+  cquar:{g:'円・扇・カーブ',n:'曲がった丸み',F:()=>bkSweep([[0.5,0]].concat(BKRNG(6,t=>{const q=t*Math.PI/2;return[0.5+0.5*Math.cos(q),Math.sin(q)];})),0,90,12)},
+  chalf:{g:'円・扇・カーブ',n:'曲がった半円柱',F:()=>bkSweep(BKRNG(8,t=>{const q=t*Math.PI;return[0.75+0.25*Math.cos(q),Math.sin(q)];}),0,90,12)},
+  cpipe:{g:'円・扇・カーブ',n:'曲がった管',F:()=>bkSweep(BKRNG(12,t=>{const q=t*Math.PI*2;return[0.75+0.25*Math.cos(q),0.5+0.5*Math.sin(q)];}).slice(0,12),0,90,12)},
 };
 const BKSZ=[0.25,0.5,0.75,1,1.5,2,3,4,6,8];
 let BKS={s:'box',a:2,b:1,h:0.5,r:0,mir:true,c:null,k:'plain',d:[]};
@@ -7095,11 +7126,11 @@ EXTTABS['足装甲']=()=>{const md=gearKind(),g=GARMG[md],what={track:'履帯',t
   pal.querySelectorAll('[data-legfold]').forEach(b=>b.onclick=()=>set(g=>g.fold=b.dataset.legfold==='1',b.dataset.legfold==='1'?'止まると脚をたたんで車体を下げます':'止まっても脚で立ったままにします','land'));
   pal.querySelectorAll('[data-leglh]').forEach(b=>b.onclick=()=>set(g=>g.lh=+b.dataset.leglh,'降着の深さを変えました','land'));};}
 // ---- 大型ブロックのタブ ----
-const BKICON={};function bkIcon(k){if(BKICON[k]!==undefined)return BKICON[k];const IT={qcol:[0,0,1],tcol:[0,0,1],qsph:[0,0,1],ifil:[0,0,1],icol:[0,0,-1],icorner:[0,0,-1]};const B={s:k,o:[L/2,-FY,W/2],n:[0,1,0],t:IT[k]||[1,0,0],a:1,b:1,h:1,f:false};let u=null;
-  try{const sv=[FY];u=thumbFromParts([partOf(bkFaces(B,'#9a9470'))],0,0.5,0);}catch(e){}return BKICON[k]=u;}
+const BKICON={};function bkIcon(k){if(BKICON[k]!==undefined)return BKICON[k];const IT={qcol:[0,0,1],tcol:[0,0,1],qsph:[0,0,1],ifil:[0,0,1],icol:[0,0,-1],icorner:[0,0,-1]};const cg=BKT[k]&&BKT[k].g==='円・扇・カーブ';const B={s:k,o:[L/2,-FY,W/2],n:[0,1,0],t:cg?[0,0,1]:(IT[k]||[1,0,0]),a:1,b:1,h:cg?0.4:1,f:false};let u=null;
+  try{const sv=[FY];u=thumbFromParts([partOf(bkFaces(B,'#9a9470'))],0,cg?0.3:0.5,0);}catch(e){}return BKICON[k]=u;}
 EXTTABS['ブロック']=()=>{const B=(a,v,on,n,sm,ic)=>`<button class="it${on?' on':''}" data-${a}="${v}">${ic||''}${n}${sm?`<small>${sm}</small>`:''}</button>`,T=(t,ic,n,sm)=>`<button class="it" data-tool="${t}"><div style="font-size:15px;line-height:18px;margin-bottom:2px">${ic}</div>${n}<small>${sm}</small></button>`;
   const Z=(k,n)=>`<button class="it" data-bkz="${k},-1" style="min-width:30px">−</button><button class="it on" style="min-width:52px;pointer-events:none">${n}<small>${BKS[k]}m</small></button><button class="it" data-bkz="${k},1" style="min-width:30px">＋</button>`;
-  let h='';for(const g of['基本','傾斜','曲面・流線型','出隅・入隅'])h+=SEP(g)+Object.keys(BKT).filter(k=>BKT[k].g===g).map(k=>{const u=bkIcon(k);return B('bks',k,tool==='blkAdd'&&BKS.s===k,BKT[k].n,'',u?`<img src="${u}" style="width:40px;height:30px;object-fit:contain;display:block;margin:0 auto 2px">`:'');}).join('');
+  let h='';for(const g of['基本','傾斜','曲面・流線型','円・扇・カーブ','出隅・入隅'])h+=SEP(g)+Object.keys(BKT).filter(k=>BKT[k].g===g).map(k=>{const u=bkIcon(k);return B('bks',k,tool==='blkAdd'&&BKS.s===k,BKT[k].n,'',u?`<img src="${u}" style="width:40px;height:30px;object-fit:contain;display:block;margin:0 auto 2px">`:'');}).join('');
   h+=SEP('大きさ')+Z('a','横')+Z('b','縦')+Z('h','厚み')+SEP('向き')+`<button class="it" data-bkr="-45">⟲<small>45°</small></button><button class="it on" style="pointer-events:none">向き<small>${BKS.r}°</small></button><button class="it" data-bkr="45">⟳<small>45°</small></button>`
     +B('bkmir',1,BKS.mir,'左右対称',BKS.mir?'反対側にも貼る':'片側だけ');
   h+=SEP('見た目')+Object.keys(BKK).map(k=>B('bkk',k,BKS.k===k,BKK[k],'')).join('');
