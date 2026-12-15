@@ -7428,9 +7428,9 @@ const EXTTABS={
   '装備':()=>{let h='';for(const [k,d] of Object.entries(ITEMS))if((d.cat==='屋外'&&!d.tab)||d.ext)h+=itemBtn(k,d);return h+'<div style="padding:4px 10px;color:var(--dim);font-size:11.5px;max-width:220px">左の「階」で置く階を選び、甲板やバルコニーをタップします</div>';},
 };
 function pickTool(k){tool=k;selSet.clear();selRect=null;pending=null;showSel();updPal();
-  if(editMode==='ext'&&mode!=='out'){setMode('out');curView='iso';renderViewBar();}
+  if(editMode==='ext'&&mode!=='out'){setMode('out',true);curView='iso';renderViewBar();}
   if(editMode==='ext'&&EDGET[k]&&EDGET[k].ext){const E=EDGET[k];if(E.retune){toast('付けてある装甲をなぞる（囲む）と、種類はそのままで、いま選んでいる高さ・厚さ・傾斜の角度・窓に置き換えます');return;}toast(E.layer==='att'?(E.recolor?'灯りの付いた辺をタップ（なぞる）すると、いま選んでいる色に変わります':E.st?'外壁・装甲・甲板の縁・車台の側面をタップすると付きます。傾いた装甲には面に沿って付き、灯りは水平を向きます':'外す辺をタップします（その辺の上・中・下の全部を外します）'):E.layer==='arm'?'車体の外壁や甲板の縁をタップすると装甲が付きます。なぞると続けて付き、角は自動でつながります':E.layer==='skin'?(E.paint?`外壁や車台の側面をなぞると「${PATTERNS[paintPat]}」で塗ります`:E.reset?'なぞった面を車体の標準の塗装に戻します':`なぞった外壁を「${E.name}」にします`):E.layer==='rail'?'甲板やバルコニーの縁をなぞると、その場所の柵が変わります':'外壁をタップすると窓を置けます');return;}
-  if(editMode==='int'&&mode!=='in')setMode('in');
+  if(editMode==='int'&&mode!=='in')setMode('in',true);
   if(PAINT[k]&&PAINT[k].eng){enterTrackView();toast(PAINT[k].eng==='move'?'エンジンの上から引っ張ると動かせます。タップすると向きが変わります':PAINT[k].eng==='del'?'エンジンをタップするか囲むと外します':'車台の下（履帯の間）をタップすると置きます。エンジンの上をタップすると載せ替えます');buildPalette();}
   else if(PAINT[k]&&/^tire/.test(PAINT[k].track||'')){enterTrackView();toast(PAINT[k].track==='tireadd'?'車体の下か、車体の横のマスをタップすると、選んだ大きさのタイヤを置きます'+(TIRESYM?'（左右対称に2本ずつ）':''):PAINT[k].track==='tiredel'?'タイヤをタップするか囲むと外します':'タイヤをタップすると、選んだ直径と幅に合わせます');}
   else if(PAINT[k]&&/^leg/.test(PAINT[k].track||'')){enterTrackView();toast(PAINT[k].track==='legadd'?(legCfg().at==='under'?'黄色い線の内側（車体の下）のマスをタップすると、そこに脚の付け根を置きます':'黄色い線のすぐ外側（車体の横）のマスをタップすると、そこに脚の付け根を置きます')+(LEGSYM?'。左右対称に2本ずつ置きます':''):PAINT[k].track==='legtilt'?`脚の付け根（オレンジの印）をタップするか囲むと、付け根の傾きを「${legTiltName(LEGTILT)}」にします`+(LEGSYM?'（左右対称）':''):PAINT[k].track==='legang'?`脚の付け根（オレンジの印）をタップするか囲むと、向きを「${legAngName(LEGANG)}」にします`+(LEGSYM?'（左右対称）':''):'脚の付け根（オレンジの印）をタップするか囲むと消します');}
@@ -7448,9 +7448,9 @@ function setEditMode(m){if((m==='ext'||m==='int')&&!CFG.freeEdit&&!cityAt(VEH.x,
   if(m!=='view'&&DRIVE.on)stopDrive();if(m!=='ext')leaveTrackView();editMode=m;document.querySelectorAll('#modeSeg button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));
   document.getElementById('bView').style.display=m==='view'?'':'none';
   if(m==='view'){tool='select';pending=null;selSet.clear();showSel();document.getElementById('side').classList.remove('hide');}
-  else if(m==='ext'){if(mode!=='out'){setMode('out');cam.pitch=0.62;}
+  else if(m==='ext'){if(mode!=='out')setMode('out',true);
     const E=EDGET[tool];if((PAINT[tool]&&PAINT[tool].floor&&!PAINT[tool].afloor&&!PAINT[tool].cargo&&!PAINT[tool].hull&&!PAINT[tool].paintAF&&!PAINT[tool].track)||(ITEMS[tool]&&!['屋外','支え'].includes(ITEMS[tool].cat)&&!ITEMS[tool].ext)||(E&&!E.ext))tool='select';}
-  else{if(mode!=='in')setMode('in');const E=EDGET[tool];if((PAINT[tool]&&!PAINT[tool].floor)||(ITEMS[tool]&&['屋外','支え'].includes(ITEMS[tool].cat))||(E&&!(E.tabs||[]).includes('壁・扉')))tool='select';}
+  else{if(mode!=='in')setMode('in',true);const E=EDGET[tool];if((PAINT[tool]&&!PAINT[tool].floor)||(ITEMS[tool]&&['屋外','支え'].includes(ITEMS[tool].cat))||(E&&!(E.tabs||[]).includes('壁・扉')))tool='select';}
   pending=null;buildPalette();renderLvBar();}
 document.querySelectorAll('#modeSeg button').forEach(b=>b.onclick=()=>setEditMode(b.dataset.m));
 /* ---- パレットから床へ引き出して置く ---- */
@@ -7545,12 +7545,13 @@ function redo(){const h=redoStack.pop();if(!h){toast('やり直せる操作が�
 function changed(quiet){
   rebuildOcc();migrateDoors();sanitizeEdges();rebuildOcc();const lost=sanitizeItems();if(lost){rebuildOcc();if(!quiet)toast(`床が無くなった家具 ${lost}個を撤去しました`);}
   for(const id of [...selSet])if(!items.some(o=>o.id===id))selSet.delete(id);
-  buildVehicle();rebuildOcc();rescueCrew();calcStats();renderSide();save();redecideAll();showSel();renderLvBar();if(trackViewSave||curView==='under')return; /* 足回りの画面では、変えるたびにカメラの高さを戻さない */if(!planView&&curView==='iso')cam.ty=mode==='in'?lvY(curLv):FY;else cam.ty=lvY(curLv);}
+  buildVehicle();rebuildOcc();rescueCrew();calcStats();renderSide();save();redecideAll();showSel();renderLvBar();} /* 変えるたびにカメラを動かさない（作者の指示） */
 /* ---- 表示・階・視点 ---- */
-function setMode(m){mode=m;const b=document.getElementById('bView');b.textContent=m==='in'?'車内':'外観';b.classList.toggle('on',m==='out');
+function setMode(m,keep){mode=m; // keep：カメラはそのまま（道具・タブ・画面の切り替えではカメラを動かさない。作者の指示）
+  const b=document.getElementById('bView');b.textContent=m==='in'?'車内':'外観';b.classList.toggle('on',m==='out');
   if(m==='out'){planView=false;curView='iso';}
-  cam.dist=m==='in'?L*1.35+3:L*1.7+8;cam.pitch=m==='in'?0.82:0.42;cam.tx=0;cam.tz=0;cam.ty=m==='in'?lvY(curLv):FY+LH;showSel();hoverTile=null;renderLvBar();renderViewBar();}
-function setLv(k){curLv=k;selSet.clear();selRect=null;pending=null;showSel();if(palTab[editMode]==='塗装'||palTab[editMode]==='模様')setTimeout(buildPalette,0);if(mode!=='in'&&editMode!=='ext')setMode('in');cam.ty=lvY(curLv);calcStats();renderSide();renderLvBar();
+  if(!keep){cam.dist=m==='in'?L*1.35+3:L*1.7+8;cam.pitch=m==='in'?0.82:0.42;cam.tx=0;cam.tz=0;cam.ty=m==='in'?lvY(curLv):FY+LH;}showSel();hoverTile=null;renderLvBar();renderViewBar();}
+function setLv(k){curLv=k;selSet.clear();selRect=null;pending=null;showSel();if(palTab[editMode]==='塗装'||palTab[editMode]==='模様')setTimeout(buildPalette,0);if(mode!=='in'&&editMode!=='ext')setMode('in',true);cam.ty=lvY(curLv);calcStats();renderSide();renderLvBar();
   if(k===MAXLV&&PAINT[tool]&&!PAINT[tool].floor&&tool!=='paintErase')toast('屋上には部屋を作れません。4Fまでの階を選んでください');}
 // 車体基礎：1Fの下。足回り（履帯・脚・タイヤ・エンジン）を真上の図で編集する
 const baseOn=()=>{try{return editMode==='ext'&&isTrackTab(palTab.ext);}catch(e){return false;}};
@@ -7633,12 +7634,13 @@ document.querySelectorAll('#cMarker button').forEach(b=>b.onclick=()=>{pushHist(
 // 履帯のページでは真上の視点にし、ページを離れたら元の表示に戻す
 let trackViewSave=null;
 function enterTrackView(force){const first=!trackViewSave;if(!trackViewSave)trackViewSave={view:curView,lv:curLv,cam:{yaw:cam.yaw,pitch:cam.pitch,dist:cam.dist,tx:cam.tx,ty:cam.ty,tz:cam.tz},side:document.getElementById('side').classList.contains('hide')};
-  if(!first&&!force)return; // もう足回りの画面にいるときは、道具を選び直してもカメラを動かさない（作者の指示）
-  if(curLv!==0)setLv(0);baseCam(false);}
+  if(!first)return;
+  // 足回りの画面に入っても、カメラは動かさない（作者の指示）。階だけ1階にし、外観にする
+  const ty=cam.ty;if(curLv!==0)setLv(0);if(mode!=='out')setMode('out',true);if(planView){planView=false;curView='iso';rotLock=false;}cam.ty=ty;VS.cutKey='';renderViewBar();}
 function baseCam(top){if(mode!=='out')setMode('out');curView=top?'plan':'iso';planView=false;rotLock=false;camGoal=null;
   Object.assign(cam,{tx:0,tz:0,ty:Math.max(0.5,FY*0.6),dist:Math.max(L*1.15,W*1.8)+5,yaw:top?0:0.55,pitch:top?1.553:0.95});VS.cutKey='';renderViewBar();}
 function leaveTrackView(){const s=trackViewSave;if(!s)return;trackViewSave=null;if(PAINT[tool]&&PAINT[tool].track){tool='select';pending=null;paint=null;}
-  setView(s.view);if(curLv!==s.lv&&s.lv<NLV)setLv(s.lv);Object.assign(cam,s.cam);camGoal=null;updPal();}
+  const ty=cam.ty;if(curLv!==s.lv&&s.lv<NLV)setLv(s.lv);cam.ty=ty;renderViewBar();updPal();} // 足回りの画面を出ても、カメラは動かさない
 
 document.querySelectorAll('#cFree button').forEach(b=>b.onclick=()=>{CFG.freeEdit=b.dataset.v==='1';syncCfgUI();save();toast(CFG.freeEdit?'試作モード：どこでも改造できます':'改造は都市の中でだけできます');});
 /* ================= エンジンブロック（車体の下に、真上の図で置く） ================= */
