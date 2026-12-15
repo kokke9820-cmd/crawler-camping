@@ -6528,7 +6528,8 @@ function drawPanels(list,VM,filter,glass){for(const P of list){if(!P.mesh||(filt
 function drawGlass(glass){if(!glass.length)return;gl.depthMask(false);for(const [m,M] of glass)drawMesh(m,M,{alpha:0.38,noLines:true});gl.depthMask(true);}
 /* ---- 回る設置物の動き ---- */
 let ROT_T=0;
-function rotMat(e){const [px,py,pz]=e.pivot;if(e.mf){const Y=M4.mul(M4.tr(px,py,pz),M4.mul(M4.ry(e.yaw),M4.tr(-px,-py,-pz)));return M4.mul(Y,e.mf((DEP.g[e.grp]||DEP).v,DEP));}return M4.mul(M4.tr(px,py,pz),M4.mul(M4.ry(e.cur),M4.tr(-px,-py,-pz)));}
+function rotMat(e){const R=rotMat0(e);return e.xf?M4.mul(e.xf,R):R;}
+function rotMat0(e){const [px,py,pz]=e.pivot;if(e.mf){const Y=M4.mul(M4.tr(px,py,pz),M4.mul(M4.ry(e.yaw),M4.tr(-px,-py,-pz)));return M4.mul(Y,e.mf((DEP.g[e.grp]||DEP).v,DEP));}return M4.mul(M4.tr(px,py,pz),M4.mul(M4.ry(e.cur),M4.tr(-px,-py,-pz)));}
 function updRot(t){const dt=Math.min(0.1,Math.max(0,t-ROT_T));ROT_T=t;const live=editMode==='view'&&!driving;
   // 採掘装置：止まって少し待つと展開、動く・編集すると格納
   // 採掘装置：「機能」で選んだものだけ、止まっているときに展開する
@@ -8206,8 +8207,9 @@ function xfPt(p,c,s,d){return[c[0]+(p[0]-c[0])*s+d[0],c[1]+(p[1]-c[1])*s+d[1],c[
   const X=itemXf(it);if(!X.ox&&!X.oy&&!X.oz&&X.sc===1)return;const [fw,fd]=fp(it),c=[it.i+fw/2-L/2,lvY(it.lv||0),it.j+fd/2-W/2],d=[X.ox,X.oy,X.oz],s=X.sc,T=p=>xfPt(p,c,s,d);
   for(let q=n0;q<out.length;q++){const p=out[q];for(const f of p.faces){f.v=f.v.map(T);if(f.fc)f.fc=T(f.fc);}const m=T([p.cx,p.cy,p.cz]);p.cx=m[0];p.cy=m[1];p.cz=m[2];
     if(p.lines)for(const g of p.lines){g.segs=g.segs.map(([u,v])=>[T(u),T(v)]);if(g.c)g.c=T(g.c);}}
-  if(ROTSINK)for(let q=r0;q<ROTSINK.length;q++){const e=ROTSINK[q];if(e.pivot)e.pivot=T(e.pivot);}
-  for(let q=c0;q<CRANES.length;q++){const e=CRANES[q];const w=T([e.tipX,e.tipY,e.tipZ]);e.tipX=w[0];e.tipY=w[1];e.tipZ=w[2];if(e.Lc)e.Lc*=s;}
+  // 回る砲塔・動く腕など（外の設置物）も、細かい位置と倍率をかける（作者の指示 2026-12-15）
+  if(ROTSINK){const XM=M4.mul(M4.tr(c[0]+d[0],c[1]+d[1],c[2]+d[2]),M4.mul(mSc(0,0,0,s),M4.tr(-c[0],-c[1],-c[2])));for(let q=r0;q<ROTSINK.length;q++){const e=ROTSINK[q];e.xf=e.xf?M4.mul(XM,e.xf):XM;}}
+  for(let q=c0;q<CRANES.length;q++){const e=CRANES[q];const w=T([e.tipX,e.tipY,e.tipZ]);e.tipX=w[0];e.tipY=w[1];e.tipZ=w[2];if(e.piv)e.piv=T(e.piv);if(e.Lc)e.Lc*=s;}
   if(X.oy>0.06&&riserOK(it))riserParts(it,c[0]+X.ox,c[1],c[2]+X.oz,X.oy,fw*s,fd*s,out);};}
 // 設置物の塗装（作者の希望）：色の付いた部分だけ塗り替える（黒・灰色の金属やゴム、灯り・ガラスはそのまま）
 function itemTint(P,pc){const C={};for(const p of P){if(!p||p.em||p.win||!p.faces)continue;for(const f of p.faces){if(!Array.isArray(f.c))continue;const k=f.c.join();
