@@ -6781,7 +6781,7 @@ function glFrame(sky){
   VPm=M4.mul(P,V);MODEL_ID=M4.id();
   // 作り直しが必要なメッシュ
   if(!GM.world)buildWorldMesh();
-  const tk=[L,W,accOn('pipes'),maskFull(),CFG.tw,CFG.wr,CFG.wheel,CFG.trk,CFG.units,CFG.clear,FY,isUnder(),TK.key,JSON.stringify(CFG.engines||0)].join(',');if(GLtrackKey!==tk){buildRunningGear();GLtrackKey=tk;}
+  const tk=[L,W,accOn('pipes'),maskFull(),CFG.tw,CFG.wr,CFG.wheel,CFG.trk,CFG.units,CFG.clear,FY,isUnder(),TK.key,JSON.stringify(CFG.engines||0),engShow()].join(',');if(GLtrackKey!==tk){buildRunningGear();GLtrackKey=tk;}
   if(GLdirty){GM.base=fillMesh(GM.base||mkMesh(),VS.base,{});
     GM.bk=GM.bk||[];for(let q=0;q<=NLV;q++){GM.bk[q]=fillMesh(GM.bk[q]||mkMesh(),(VS.bk||[]).filter(p=>p.lvk+1===q),{});}
     GM.lv=GM.lv||[];for(let k=0;k<NLV;k++){GM.lv[k]=GM.lv[k]||{nw:mkMesh(),wf:mkMesh(),pf:mkMesh()};fillMesh(GM.lv[k].nw,VS.lv[k].nw,{});fillMesh(GM.lv[k].wf,VS.lv[k].wf,{});fillMesh(GM.lv[k].pf,VS.lv[k].pf,{});}
@@ -7990,7 +7990,9 @@ function engineFaces(out){const cl=effClear();const push=ps=>{for(const p of ps)
     // 履帯へ力を伝える軸
     if(d.hp>0&&TK.rows.length){const ys=yb+hh*0.42;const zs=TK.rows.map(R=>R.zc).filter(z=>Math.abs(z)<=W/2+1.2);if(zs.length){const za=Math.min(...zs),zb=Math.max(...zs);const sx=e.r?xc:xc-len/2-0.2*(1);
         push([prismZ(sx,ys,0.045,za,zb,8,'#8a8a84'),prismZ(sx,ys,0.1,zc-0.12,zc+0.12,10,'#4a4a44')]);}}}}
-{const _bi=buildInner;buildInner=function(){_bi();try{engineFaces(TK.inner.all);}catch(err){console.error(err);}};}
+// エンジンは外観に出さない（作者の希望 2026-12-16）。足回り・エンジンの画面（車体基礎）にいるときだけ描く
+const engShow=()=>{try{return editMode==='ext'&&isTrackTab(palTab.ext);}catch(e){return false;}};
+{const _bi=buildInner;buildInner=function(){_bi();try{if(engShow())engineFaces(TK.inner.all);}catch(err){console.error(err);}};}
 // ---- 編集の道具とタブ ----
 for(const [k,d] of Object.entries(ENGINES))PAINT['eng_'+k]={name:d.name,col:d.col,v:1,floor:1,track:'eng',eng:k};
 PAINT.engMove={name:'動かす',col:'#60d8ff',v:1,floor:1,track:'eng',eng:'move'};PAINT.engDel={name:'外す',col:'#c44',v:0,floor:1,track:'eng',eng:'del'};
