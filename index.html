@@ -7526,7 +7526,6 @@ const EXTTABS={
     h+=SEP('模様')+Object.entries(PATTERNS).map(([p,n])=>`<button class="it" data-ppat="${p}" style="min-width:62px${paintPat===p?';outline:2px solid var(--ac)':''}"><div class="sw" style="width:38px;${patCss(p)}"></div>${n}</button>`).join('');
     h+=`<button class="it" id="bPaintAll"><div class="sw" style="${patCss(paintPat)}"></div>全体に塗る<small>全部の階・装甲も</small></button>`;
     h+=`<button class="it" id="bPaintLv"><div class="sw" style="${patCss(paintPat)}"></div>${LVNAME(curLv)}だけ塗る<small>この階・装甲も</small></button>`;
-    h+=`<button class="it" data-tool="afPaint"><div class="sw" style="${patCss(paintPat)}"></div>装甲床を塗る<small>ドラッグで囲む</small></button>`;
     h+=SEP('幌の色')+HOROCOLS.map(([c,n])=>`<button class="it" data-horoc="${c}" style="min-width:40px${tool==='horoPaint'&&HOROSEL.c===c?';outline:2px solid var(--ac)':''}"><div class="sw" style="background:${c}"></div>${n}</button>`).join('')+`<button class="it" data-horoc="" style="${tool==='horoPaint'&&!HOROSEL.c?'outline:2px solid var(--ac)':''}"><div class="sw" style="background:${paintCols[0]}"></div>主色で<small>幌を塗る</small></button><button class="it" data-tool="horoReset"><div class="sw" style="background:#6e6c4a"></div>幌を元の色に<small>ドラッグで囲む</small></button>`;
     return h+edgeBtn('sReset');},
   '壁のハッチ':()=>{const B=(id,ic,n,sm)=>`<button class="it" id="${id}"><div style="font-size:15px;line-height:18px;margin-bottom:2px;font-weight:700">${ic}</div>${n}<small>${sm}</small></button>`;
@@ -8063,7 +8062,7 @@ const sepPick=(h,labels,pre)=>sepSplit(h).filter(([n],q)=>q===0?pre:labels.inclu
   EXTTABS['バンパー']=()=>sepPick(OLDFB(),['バンパー（車台の正面）']);
   EXTTABS['簡単な形']=()=>sepPick(OLDFB(),['簡単な形（前からある物）']);
   const OLDPT=EXTTABS['塗装'],OLDAT=EXTTABS['後付け'];
-  EXTTABS['塗装']=()=>sepPick(OLDPT(),['配色','幌の色'],true);
+  EXTTABS['塗装']=()=>sepPick(OLDPT(),['配色'],true);
   EXTTABS['模様']=()=>sepPick(OLDPT(),['模様']);
   EXTTABS['後付け']=()=>sepPick(OLDAT(),['灯り','灯りの色'],true);
   EXTTABS['後付けの装置']=()=>sepPick(OLDAT(),['装置','積み物'],true)+edgeBtn('tAttErase');
@@ -8340,7 +8339,7 @@ function palPost(){const pal=document.getElementById('pal'),its=document.getElem
   {const KEEP='[data-tool],[data-nose],[data-rear],[data-cabf],[data-trk],[data-legt],[data-tiret],[data-bks],[data-preset],[data-tmpl],[data-garm],[data-gear],[data-acc],[data-keep],#bGarage2';
    const isSep=e=>/vertical-rl/.test(e.getAttribute('style')||''),isHelp=e=>e.tagName==='DIV'&&/max-width/.test(e.getAttribute('style')||'')&&/var\(--dim\)/.test(e.getAttribute('style')||'');
    let sep=null,sepCopied=false;
-   const PAINTT=editMode==='ext'&&['塗装','模様','ブロックの色','足回りの色','前後の色','設置物の色'].includes(palTab.ext);
+   const PAINTT=editMode==='ext'&&['塗装','模様','ブロックの色','足回りの色','前後の色','設置物の色','床・幌の色'].includes(palTab.ext);
    for(const e of [...its.children]){if(isSep(e)){sep=e;sepCopied=false;continue;}if(isHelp(e))continue;
      if(PAINTT||e.matches(KEEP)&&!(e.dataset.tool==='afShape'))continue;
      if(sep&&!sepCopied){const h=document.createElement('div');h.className='ahd';h.textContent=sep.textContent;ab.appendChild(h);sepCopied=true;}
@@ -9825,6 +9824,36 @@ function bkRot2(B,ax,deg){const a=deg*Math.PI/180,k=ax==='y'?[0,1,0]:bkTiltAx(B)
 {const _bt=bkTap;bkTap=function(x,y){const add=tool==='blkAdd',n0=Array.isArray(CFG.bk)?CFG.bk.length:0;_bt(x,y);
   if(add&&Array.isArray(CFG.bk)&&CFG.bk.length>n0){selSet.clear();selRect=null;selbPick(n0);ADJ.open=true;try{adjSave();}catch(e){}showSel();buildPalette();}};}
 {const _uc=updateConfirm;updateConfirm=function(){_uc();const el=document.getElementById('bkConf');if(el&&selbB())el.style.display='none';};}
+
+/* ---- 塗装：装甲床・幌（作者の希望 2026-12-16）。色を選んでドラッグで囲む ---- */
+const AFC={c:null,pat:'solid'};
+const afMix=(h,f)=>{const n=parseInt(h.slice(1),16),r=n>>16,g=n>>8&255,b=n&255,m=v=>Math.round(clamp(f<0?v*(1+f):v+(255-v)*f,0,255));return'#'+[m(r),m(g),m(b)].map(v=>v.toString(16).padStart(2,'0')).join('');};
+PAINT.afReset={name:'装甲床を元の色に',col:'#8a8a70',v:1,floor:1,paintAF:1,afReset:1};
+{const _pr=paintRect;paintRect=function(){const p=paint;const P=p&&PAINT[p.tool];
+  if(P&&P.paintAF){const k=p.lv,i0=Math.min(p.a[0],p.b[0]),i1=Math.max(p.a[0],p.b[0]),j0=Math.min(p.a[1],p.b[1]),j1=Math.max(p.a[1],p.b[1]);const gs=new Set();
+    for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const q=j*L+i;if(inB(i,j)&&AFD[k][q])gs.add(AFG[k][q]);}
+    if(!gs.size){toast('囲んだ所に装甲床がありません');return false;}
+    if(P.afReset){gs.forEach(g=>AFP.delete(k+':'+g));toast(`装甲床 ${gs.size}塊を元の色に戻しました`);return true;}
+    const c=AFC.c||paintCols[0],cols=AFC.c?[c,afMix(c,-0.35),afMix(c,0.35)]:paintCols.slice();
+    gs.forEach(g=>AFP.set(k+':'+g,{col:c,cols,pat:AFC.pat}));toast(`装甲床 ${gs.size}塊を塗りました（${PATTERNS[AFC.pat]||'単色'}）`);return true;}
+  return _pr();};}
+EXTTABS['床・幌の色']=()=>{const sw=c=>`<div class="sw" style="background:${c}"></div>`;
+  let h=SEP('装甲床の色')+BODYCOLS.map(([c,n])=>`<button class="it${AFC.c===c?' on':''}" data-afc="${c}" style="min-width:40px">${sw(c)}${n}</button>`).join('')
+    +`<button class="it${!AFC.c?' on':''}" data-afc="">${sw(paintCols[0])}車体の色<small>主色・副色・差し色</small></button>`
+    +`<label class="it" style="min-width:46px"><input type="color" id="afcIn" value="${AFC.c||paintCols[0]}" style="width:30px;height:20px;border:0;padding:0;background:none">ほか</label>`;
+  h+=SEP('装甲床の模様')+Object.entries(PATTERNS).map(([p,n])=>`<button class="it${AFC.pat===p?' on':''}" data-afpat="${p}" style="min-width:58px">${n}</button>`).join('');
+  h+=SEP('装甲床を塗る')+`<button class="it${tool==='afPaint'?' on':''}" data-tool="afPaint"><div class="sw" style="background:${AFC.c||paintCols[0]}"></div>装甲床を塗る<small>ドラッグで囲む</small></button>`
+    +`<button class="it${tool==='afReset'?' on':''}" data-tool="afReset"><div class="sw" style="background:#8a8a70"></div>元の色に<small>ドラッグで囲む</small></button>`;
+  h+=SEP('幌の色')+HOROCOLS.map(([c,n])=>`<button class="it${tool==='horoPaint'&&HOROSEL.c===c?' on':''}" data-horoc="${c}" style="min-width:40px">${sw(c)}${n}</button>`).join('')
+    +`<button class="it${tool==='horoPaint'&&!HOROSEL.c?' on':''}" data-horoc="">${sw(paintCols[0])}主色で<small>幌を塗る</small></button>`
+    +`<button class="it${tool==='horoReset'?' on':''}" data-tool="horoReset"><div class="sw" style="background:#6e6c4a"></div>幌を元の色に<small>ドラッグで囲む</small></button>`;
+  return h+`<div style="padding:4px 10px;color:var(--dim);font-size:11.5px;max-width:270px">装甲床は、色と模様を選んでから「装甲床を塗る」で囲むと、つながった塊ごと塗れます。幌は、色を押してから幌をドラッグで囲みます。</div>`;};
+TABL['床・幌の色']='装甲床・幌';
+{const g=PGROUPS.ext.find(x=>x[0]==='🎨 塗装');if(g&&!g[1].includes('床・幌の色'))g[1].push('床・幌の色');if(!TABS.ext.includes('床・幌の色'))TABS.ext.push('床・幌の色');}
+{const _bp=buildPalette;buildPalette=function(){_bp();const pal=document.getElementById('pal');if(!pal)return;
+  pal.querySelectorAll('[data-afc]').forEach(b=>b.onclick=()=>{AFC.c=b.dataset.afc||null;pickTool('afPaint');buildPalette();toast('装甲床をドラッグで囲むと塗ります');});
+  pal.querySelectorAll('[data-afpat]').forEach(b=>b.onclick=()=>{AFC.pat=b.dataset.afpat;pickTool('afPaint');buildPalette();});
+  const ci=document.getElementById('afcIn');if(ci)ci.onchange=()=>{AFC.c=ci.value;pickTool('afPaint');buildPalette();};};}
 </script>
 </body>
 </html>
