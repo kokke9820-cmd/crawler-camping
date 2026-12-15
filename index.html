@@ -1173,6 +1173,7 @@ function setSize(k,keep){
 function resizeHull(nL,nW,di,dj,fillNew){
   const oL=L,oW=W,old={LV,FM,AFD,AFT,AFS,AFR,AFG,EDG,ARM,RAIL,SKIN,ATT,HM:HMASK};const oItems=items;
   if(Array.isArray(CFG.engines))CFG.engines.forEach(e=>{e.i+=di;e.j+=dj;});
+  if(Array.isArray(CFG.bs))CFG.bs.forEach(b=>{if(b.af&&b.P){b.P[0]=r3(b.P[0]+oL/2+di-nL/2);b.P[2]=r3(b.P[2]+oW/2+dj-nW/2);}});
   if(Array.isArray(CFG.tracks))CFG.tracks=CFG.tracks.map(T=>{const dx=oL/2+di-nL/2,dz=oW/2+dj-nW/2;return Object.assign({},T,{x0:T.x0+dx,x1:T.x1+dx,z0:T.z0+dz,z1:T.z1+dz},Array.isArray(T.cuts)?{cuts:T.cuts.map(c=>c+dx)}:{});});
   L=nL;W=nW;sizeKey='C';SIZES.C={name:'自由',L,W,base:Math.round(L*W*0.17)};const keepAFP=AFP;newLevels();AFP=keepAFP;
   const inN=(i,j)=>i>=0&&j>=0&&i<L&&j<W;
@@ -9880,6 +9881,31 @@ function fitCeil(o){if(!ceilOn(o))return false;const h0=itemH0(o);if(h0<=0.05)re
 function vehUiReset(){try{selSet.clear();selRect=null;SELB=null;if(typeof SELG!=='undefined')SELG=null;pending=null;paint=null;hoverTile=null;BKLAST=null;
   Object.assign(PRE,{ox:0,oy:0,oz:0,sc:1,ry:0,el:0,tier:null});rotNext=0;rotNextA=0;WEAPSZ=1;BKS.r=0;BKS.yr=0;BKS.xr=0;tool='select';
   for(const k of Object.keys(H0C))delete H0C[k];if(typeof showSel==='function')showSel();}catch(e){console.error(e);}}
+
+/* ---- 装甲床の面に「装甲・灯り・装置」を付ける（作者の希望 2026-12-16）。CFG.bs に {af:1,k:階,P:[x,y,z],N:[面の向き],e,lc,hl,sz} ---- */
+let AFPARTS=[];
+{const _m=afloorMasses;afloorMasses=function(k,out){if(k===0)AFPARTS=[];const n0=out.length;_m(k,out);for(let q=n0;q<out.length;q++){out[q].af=k;AFPARTS.push(out[q]);}};}
+{const _f=bsFrame;bsFrame=function(N,B){if(B)return _f(N,B);let U=v3.cross([0,1,0],N);U=Math.hypot(...U)<0.2?[1,0,0]:norm(U);return{U,V:norm(v3.cross(N,U))};};}
+function afPick(sx,sy){const [O,D]=bkRay(sx,sy);let best=null;for(const p of AFPARTS){const h=rayHit([p],O,D);if(h&&(!best||h.t<best.t)){best=h;best.k=p.af;}}return best;}
+// 付けた所に装甲床がまだあるか、面をたどり直す（無ければ描かない）
+function afSpot(s){const N=norm(s.N),o=[s.P[0]+N[0]*0.5,s.P[1]+N[1]*0.5,s.P[2]+N[2]*0.5],D=N.map(x=>-x);let best=null;
+  for(const p of AFPARTS){if(p.af!==s.k)continue;const h=rayHit([p],o,D);if(h&&(!best||h.t<best.t))best=h;}return best&&best.t<0.8?{P:best.P,N:norm(best.n)}:null;}
+function afsAll(){if(!Array.isArray(CFG.bs))return;CFG.bs.forEach((s,q)=>{if(!s.af)return;const sp=afSpot(s);if(!sp)return;const ps=bsBuild(s,sp.P,sp.N,null);for(const p of ps){p.lvk=s.k;VS_BK.push(p);}BSW.push({q,P:sp.P});});}
+{const _b=blocksAll;blocksAll=function(base){_b(base);try{if(!Array.isArray(CFG.bk)||!CFG.bk.length)BSW=[];afsAll();}catch(e){console.warn(e);}};}
+function afAddAt(h,E){const s={af:1,k:h.k,P:h.P.map(r3),N:norm(h.n).map(r3),e:tool};if(E.layer==='att'&&ATTS[E.st].light)s.lc=lampCol;if(E.layer==='arm'){s.hl=armHl;if(E.st==='sponson')s.sz=SPSZ;}
+  CFG.bs=Array.isArray(CFG.bs)?CFG.bs:[];if(CFG.bs.length>=400){toast('表面の部品は400までです');return false;}CFG.bs.push(s);return true;}
+function afMirrorHit(h){const O=[h.P[0],h.P[1],-h.P[2]],N=[h.n[0],h.n[1],-h.n[2]],o=v3.add(O,v3.mul(N,0.6)),D=N.map(x=>-x);let best=null;
+  for(const p of AFPARTS){const r=rayHit([p],o,D);if(r&&(!best||r.t<best.t)){best=r;best.k=p.af;}}return best&&best.t<1.2?best:null;}
+// 装甲床をタップ：ブロックより手前なら装甲床に付ける・外す・灯りの色を変える
+{const _t=bsTap;bsTap=function(sx,sy){const E=EDGET[tool],kind=bsKind(E),ek=bsEraseKind(E),rc=E&&E.layer==='att'&&E.recolor;if(!kind&&!ek&&!rc)return null;
+  const a=afPick(sx,sy);if(!a)return _t(sx,sy);const b=bkPick(sx,sy);if(b&&b.t<a.t)return _t(sx,sy);const xw=wallPick(sx,sy);if(xw&&xw.t<a.t-0.05)return null;
+  const snap=snapshot();let ok=false;
+  if(kind){ok=afAddAt(a,E);const sym=BKS&&BKS.mir;if(ok&&sym&&Math.abs(a.P[2])>0.2){const m=afMirrorHit(a);if(m)afAddAt(m,E);}if(ok)toast(`装甲床に「${E.name}」を付けました${sym?'（左右対称）':''}`);}
+  else{const near=[],pts=[a.P];if(BKS&&BKS.mir)pts.push([a.P[0],a.P[1],-a.P[2]]);
+    for(const w of BSW){const s=CFG.bs[w.q];if(!s)continue;const k2=bsKind(EDGET[s.e]);if(rc?k2!=='att'||!(ATTS[EDGET[s.e].st]||{}).light:k2!==ek)continue;if(pts.some(p=>Math.hypot(p[0]-w.P[0],p[1]-w.P[1],p[2]-w.P[2])<0.75))near.push(w.q);}
+    if(!near.length){toast(rc?'その近くに灯りがありません':'その近くに外せる部品がありません');return true;}
+    if(rc){for(const q of near)CFG.bs[q].lc=lampCol;toast(`灯り${near.length}つの色を変えました`);}else{const S=new Set(near);CFG.bs=CFG.bs.filter((s,q)=>!S.has(q));toast(`表面の部品を${near.length}つ外しました`);}ok=true;}
+  if(ok){history.push(snap);if(history.length>60)history.shift();redoStack=[];changed(true);}return true;};}
 </script>
 </body>
 </html>
