@@ -5436,41 +5436,72 @@ function buildInner(){
 const BKC=n=>[...Array(n).keys()].map(k=>{const q=k/n*Math.PI*2;return[0.5+0.5*Math.cos(q),0.5+0.5*Math.sin(q)];});
 const BKARC=(c0,c1,r,a0,a1,n)=>[...Array(n+1).keys()].map(k=>{const q=a0+(a1-a0)*k/n;return[c0+r*Math.cos(q),c1+r*Math.sin(q)];});
 const BKSQ=[[0,0],[1,0],[1,1],[0,1]];
+const BKRNG=(n,f)=>[...Array(n+1).keys()].map(k=>f(k/n));
+// 輪をつないだ形：R＝輪の列（各輪は[u,v,w]の列）、c＝各輪の中心（向きをそろえる基準）
+function bkRings(R,C){const F=[];for(let i=0;i+1<R.length;i++){const A=R[i],B2=R[i+1],n=A.length;for(let j=0;j<n;j++){const m=(j+1)%n;const q=[A[j],A[m],B2[m],B2[j]].filter((p,k,arr)=>k===0||Math.hypot(p[0]-arr[k-1][0],p[1]-arr[k-1][1],p[2]-arr[k-1][2])>1e-6);
+    if(q.length>2&&Math.hypot(q[0][0]-q[q.length-1][0],q[0][1]-q[q.length-1][1],q[0][2]-q[q.length-1][2])<1e-6)q.pop();if(q.length>=3)F.push({q,r:C[i].map((x,k)=>(x+C[i+1][k])/2)});}}
+  for(const i of[0,R.length-1]){const Q=R[i].filter((p,k,arr)=>k===0||Math.hypot(p[0]-arr[k-1][0],p[1]-arr[k-1][1],p[2]-arr[k-1][2])>1e-6);if(Q.length>=3){const c=C[i],o=C[i===0?1:R.length-2];F.push({q:Q,r:c.map((x,k)=>x*0.8+o[k]*0.2)});}}
+  return F;}
+const BKSTAD=BKRNG(8,t=>{const q=-Math.PI/2+t*Math.PI;return[0.75+0.25*Math.cos(q),0.5+0.5*Math.sin(q)];}).concat(BKRNG(8,t=>{const q=Math.PI/2+t*Math.PI;return[0.25+0.25*Math.cos(q),0.5+0.5*Math.sin(q)];}));
 const BKT={
-  box:{n:'直方体',Lo:[BKSQ,BKSQ]},
-  slope:{n:'傾斜',P:[[0,0],[1,0],[0,1]]},
-  slope2:{n:'段付きの傾斜',P:[[0,0],[1,0],[1,0.4],[0,1]]},
-  slope3:{n:'上が平らな傾斜',P:[[0,0],[1,0],[0.5,1],[0,1]]},
-  roof:{n:'三角柱',P:[[0,0],[1,0],[0.5,1]]},
-  cham:{n:'角を落とした箱',P:[[0,0],[1,0],[1,0.55],[0.55,1],[0,1]]},
-  half:{n:'半円柱',P:BKARC(0.5,0,0.5,0,Math.PI,12).map(([u,w])=>[u,w*2])},
-  quar:{n:'四分円',P:[[0,0]].concat(BKARC(0,0,1,0,Math.PI/2,8))},
-  cylx:{n:'横置きの円柱',P:BKC(16)},
-  cyl:{n:'円柱',Lo:[BKC(16),BKC(16)]},
-  hex:{n:'六角柱',Lo:[BKC(6),BKC(6)]},
-  frus:{n:'角すい台',Lo:[BKSQ,BKSQ.map(([u,v])=>[0.2+u*0.6,0.2+v*0.6])]},
-  cone:{n:'円すい台',Lo:[BKC(16),BKC(16).map(([u,v])=>[0.25+u*0.5,0.25+v*0.5])]},
-  pyr:{n:'四角すい',Lo:[BKSQ,[[0.5,0.5]]]},
-  corner:{n:'角の傾斜',Lo:[BKSQ,[[0,0]]]},
+  // 基本
+  box:{g:'基本',n:'直方体',Lo:[BKSQ,BKSQ]},
+  cyl:{g:'基本',n:'円柱',Lo:[BKC(16),BKC(16)]},
+  hex:{g:'基本',n:'六角柱',Lo:[BKC(6),BKC(6)]},
+  oct:{g:'基本',n:'八角柱',Lo:[BKC(8),BKC(8)]},
+  stad:{g:'基本',n:'角の丸い長板',Lo:[BKSTAD,BKSTAD]},
+  cylx:{g:'基本',n:'横置きの円柱',P:BKC(16)},
+  half:{g:'基本',n:'半円柱',P:BKARC(0.5,0,0.5,0,Math.PI,12).map(([u,w])=>[u,w*2])},
+  frus:{g:'基本',n:'角すい台',Lo:[BKSQ,BKSQ.map(([u,v])=>[0.2+u*0.6,0.2+v*0.6])]},
+  cone:{g:'基本',n:'円すい台',Lo:[BKC(16),BKC(16).map(([u,v])=>[0.25+u*0.5,0.25+v*0.5])]},
+  pyr:{g:'基本',n:'四角すい',Lo:[BKSQ,[[0.5,0.5]]]},
+  // 傾斜
+  slope:{g:'傾斜',n:'傾斜',P:[[0,0],[1,0],[0,1]]},
+  slope2:{g:'傾斜',n:'段付きの傾斜',P:[[0,0],[1,0],[1,0.4],[0,1]]},
+  slope3:{g:'傾斜',n:'上が平らな傾斜',P:[[0,0],[1,0],[0.5,1],[0,1]]},
+  roof:{g:'傾斜',n:'三角柱',P:[[0,0],[1,0],[0.5,1]]},
+  trap:{g:'傾斜',n:'台形',P:[[0,0],[1,0],[0.75,1],[0.25,1]]},
+  cham:{g:'傾斜',n:'角を落とした箱',P:[[0,0],[1,0],[1,0.55],[0.55,1],[0,1]]},
+  bev:{g:'傾斜',n:'両角を落とした箱',P:[[0,0],[1,0],[1,0.6],[0.75,1],[0.25,1],[0,0.6]]},
+  // 曲面・流線型
+  quar:{g:'曲面・流線型',n:'四分円',P:[[0,0]].concat(BKARC(0,0,1,0,Math.PI/2,8))},
+  conv:{g:'曲面・流線型',n:'ふくらんだ傾斜',P:[[0,0]].concat(BKRNG(8,t=>{const u=1-t;return[u,1-u*u];}))},
+  conc:{g:'曲面・流線型',n:'へこんだ傾斜',P:[[0,0]].concat(BKRNG(8,t=>{const u=1-t;return[u,(1-u)*(1-u)];}))},
+  ogee:{g:'曲面・流線型',n:'S字の傾斜',P:[[0,0]].concat(BKRNG(10,t=>{const u=1-t;return[u,1-(3*u*u-2*u*u*u)];}))},
+  rbox:{g:'曲面・流線型',n:'角の丸い箱',P:[[0,0],[1,0]].concat(BKARC(0.65,0.65,0.35,0,Math.PI/2,5),BKARC(0.35,0.65,0.35,Math.PI/2,Math.PI,5))},
+  dome:{g:'曲面・流線型',n:'ドーム',F:()=>{const N=10,R=[],C=[];for(let i=0;i<=N;i++){const ph=i/N*Math.PI/2,r=Math.cos(ph),w=Math.sin(ph);R.push(BKC(16).map(([u,v])=>[0.5+(u-0.5)*r,0.5+(v-0.5)*r,w]));C.push([0.5,0.5,w*0.5]);}return bkRings(R,C);}},
+  ogive:{g:'曲面・流線型',n:'砲弾型',F:()=>{const N=10,R=[],C=[];for(let i=0;i<=N;i++){const w=i/N,r=Math.pow(Math.max(0,1-w*w),0.6);R.push(BKC(16).map(([u,v])=>[0.5+(u-0.5)*r,0.5+(v-0.5)*r,w]));C.push([0.5,0.5,Math.min(w,0.6)*0.6]);}return bkRings(R,C);}},
+  nose:{g:'曲面・流線型',n:'流線型の先端',F:()=>{const N=10,R=[],C=[];for(let i=0;i<=N;i++){const v=i/N,sc=Math.pow(Math.max(0,1-v*v),0.55);R.push(BKRNG(10,t=>{const q=t*Math.PI;return[0.5+0.5*sc*Math.cos(q),v,sc*Math.sin(q)];}));C.push([0.5,Math.min(v,0.9),sc*0.4]);}return bkRings(R,C);}},
+  tear:{g:'曲面・流線型',n:'涙型のポッド',F:()=>{const N=12,R=[],C=[];for(let i=0;i<=N;i++){const v=i/N,r=Math.pow(Math.sin(Math.PI*Math.pow(v,0.8)),0.7)*0.5;R.push(BKC(16).map(([u,w])=>[0.5+(u-0.5)*2*r,v,r+(w-0.5)*2*r]));C.push([0.5,v,r]);}return bkRings(R,C);}},
+  // 出隅・入隅（角に当てる形）
+  corner:{g:'出隅・入隅',n:'出隅の傾斜',Lo:[BKSQ,[[0,0]]]},
+  qsph:{g:'出隅・入隅',n:'出隅の丸み（球の角）',F:()=>{const N=8,R=[],C=[];for(let i=0;i<=N;i++){const ph=i/N*Math.PI/2,r=Math.cos(ph),w=Math.sin(ph);R.push([[0,0,w]].concat(BKRNG(8,t=>{const q=t*Math.PI/2;return[r*Math.cos(q),r*Math.sin(q),w];})));C.push([0.25,0.25,w*0.4]);}return bkRings(R,C);}},
+  qcol:{g:'出隅・入隅',n:'出隅の丸い柱',Lo:[[[0,0]].concat(BKARC(0,0,1,0,Math.PI/2,8)),[[0,0]].concat(BKARC(0,0,1,0,Math.PI/2,8))]},
+  tcol:{g:'出隅・入隅',n:'出隅の三角柱',Lo:[[[0,0],[1,0],[0,1]],[[0,0],[1,0],[0,1]]]},
+  icorner:{g:'出隅・入隅',n:'入隅の傾斜',F:()=>{const b=[[0,0,0],[1,0,0],[1,1,0],[0,1,0]],t1=[1,0,1],t2=[1,1,1],t3=[0,1,1],c=[0.65,0.65,0.4];return[[b[0],b[1],b[2],b[3]],[t1,t2,t3],[b[1],b[2],t2,t1],[b[2],b[3],t3,t2],[b[0],t1,t3],[b[0],b[1],t1],[b[0],t3,b[3]]].map(q=>({q,r:c}));}},
+  ifil:{g:'出隅・入隅',n:'入隅の丸み',P:[[0,0],[1,0]].concat(BKRNG(8,t=>{const q=-Math.PI/2-t*Math.PI/2;return[1+Math.cos(q),1+Math.sin(q)];}).slice(1))},
+  icol:{g:'出隅・入隅',n:'入隅の丸い柱',Lo:[[[0,0],[1,0]].concat(BKRNG(8,t=>{const q=-Math.PI/2-t*Math.PI/2;return[1+Math.cos(q),1+Math.sin(q)];}).slice(1)),[[0,0],[1,0]].concat(BKRNG(8,t=>{const q=-Math.PI/2-t*Math.PI/2;return[1+Math.cos(q),1+Math.sin(q)];}).slice(1))]},
 };
 const BKSZ=[0.25,0.5,0.75,1,1.5,2,3,4,6,8];
-let BKS={s:'box',a:2,b:1,h:0.5,r:0,mir:true,c:null,k:'plain'};
+let BKS={s:'box',a:2,b:1,h:0.5,r:0,mir:true,c:null,k:'plain',d:[]};
 // 形の面を 0〜1 の座標で作る
 function bkLocal(s){const T=BKT[s]||BKT.box,F=[];
-  if(T.P){const P=T.P,n=P.length;for(let k=0;k<n;k++){const m=(k+1)%n;F.push([[P[k][0],0,P[k][1]],[P[m][0],0,P[m][1]],[P[m][0],1,P[m][1]],[P[k][0],1,P[k][1]]]);}
-    F.push(P.map(([u,w])=>[u,0,w]),P.map(([u,w])=>[u,1,w]));}
-  else{const B=T.Lo[0],Tp=T.Lo[1].length===1?B.map(()=>T.Lo[1][0]):T.Lo[1],n=B.length;
-    for(let k=0;k<n;k++){const m=(k+1)%n;const q=[[B[k][0],B[k][1],0],[B[m][0],B[m][1],0],[Tp[m][0],Tp[m][1],1],[Tp[k][0],Tp[k][1],1]];
-      if(Tp[k]===Tp[m])q.pop();F.push(q);}
-    F.push(B.map(([u,v])=>[u,v,0]));if(T.Lo[1].length>1)F.push(Tp.map(([u,v])=>[u,v,1]));}
+  const area=P=>{let A=0;for(let k=0;k<P.length;k++){const m=(k+1)%P.length;A+=P[k][0]*P[m][1]-P[m][0]*P[k][1];}return A>0?1:-1;};
+  const out2=(P,k,sg)=>{const m=(k+1)%P.length,du=P[m][0]-P[k][0],dv=P[m][1]-P[k][1],l=Math.hypot(du,dv)||1;return[dv/l*sg,-du/l*sg,(P[k][0]+P[m][0])/2,(P[k][1]+P[m][1])/2];};
+  if(T.F)return T.F();
+  if(T.P){const P=T.P,n=P.length,sg=area(P);for(let k=0;k<n;k++){const m=(k+1)%n;const [nu,nw,cu,cw]=out2(P,k,sg);F.push({q:[[P[k][0],0,P[k][1]],[P[m][0],0,P[m][1]],[P[m][0],1,P[m][1]],[P[k][0],1,P[k][1]]],r:[cu-nu*0.05,0.5,cw-nw*0.05]});}
+    const c=P.reduce((a,q)=>[a[0]+q[0]/n,a[1]+q[1]/n],[0,0]);F.push({q:P.map(([u,w])=>[u,0,w]),r:[c[0],0.3,c[1]]},{q:P.map(([u,w])=>[u,1,w]),r:[c[0],0.7,c[1]]});}
+  else{const B=T.Lo[0],one=T.Lo[1].length===1,Tp=one?B.map(()=>T.Lo[1][0]):T.Lo[1],n=B.length,sg=area(B);
+    for(let k=0;k<n;k++){const m=(k+1)%n;const q=[[B[k][0],B[k][1],0],[B[m][0],B[m][1],0],[Tp[m][0],Tp[m][1],1],[Tp[k][0],Tp[k][1],1]];if(one)q.pop();
+      const [nu,nv]=out2(B,k,sg),c=q.reduce((a,p)=>[a[0]+p[0]/q.length,a[1]+p[1]/q.length,a[2]+p[2]/q.length],[0,0,0]);F.push({q,r:[c[0]-nu*0.05,c[1]-nv*0.05,c[2]*0.9]});}
+    const cb=B.reduce((a,q)=>[a[0]+q[0]/n,a[1]+q[1]/n],[0,0]);F.push({q:B.map(([u,v])=>[u,v,0]),r:[cb[0],cb[1],0.2]});if(!one){const ct=Tp.reduce((a,q)=>[a[0]+q[0]/n,a[1]+q[1]/n],[0,0]);F.push({q:Tp.map(([u,v])=>[u,v,1]),r:[ct[0],ct[1],0.8]});}}
   return F;}
 const BKLOC={};
 function bkFaces(B,col){const n=norm(B.n),t=norm(B.t),v=norm(v3.cross(n,t)),o=[B.o[0]-L/2,B.o[1]+FY,B.o[2]-W/2];
   const P=([u,vv,w])=>{if(B.f)vv=1-vv;const x=(u-0.5)*B.a,y=(vv-0.5)*B.b,z=w*B.h-0.02;return[o[0]+t[0]*x+v[0]*y+n[0]*z,o[1]+t[1]*x+v[1]*y+n[1]*z,o[2]+t[2]*x+v[2]*y+n[2]*z];};
-  const L0=BKLOC[B.s]||(BKLOC[B.s]=bkLocal(B.s)),ref=P([0.5,0.5,0.45]);
-  // 形ごとの中心（断面の重心）で外向きをそろえる
-  const T=BKT[B.s]||BKT.box;let rc=ref;if(T.P){const c=T.P.reduce((a,q)=>[a[0]+q[0]/T.P.length,a[1]+q[1]/T.P.length],[0,0]);rc=P([c[0],0.5,c[1]]);}
-  return L0.map(q=>polyFace(q.map(P),col,rc));}
+  const L0=BKLOC[B.s]||(BKLOC[B.s]=bkLocal(B.s));
+  // 面ごとの内側の点で外向きをそろえる（へこんだ形でも裏返らない）
+  return L0.map(f=>polyFace(f.q.map(P),col,P(f.r)));}
 // ブロックの見た目（装甲の模様）：面ごとに、面の上へ板・タイル・格子を並べる
 const BKK={plain:'無地',bolt:'ボルト留めの装甲板',era:'反応装甲のタイル',slat:'すのこの格子',rib:'波板',patch:'つぎはぎの鉄板',rivet:'リベットの継ぎ目'};
 function obox(F,c,e1,e2,n,x0,x1,y0,y1,z0,z1,col){const P=(x,y,z)=>[c[0]+e1[0]*x+e2[0]*y+n[0]*z,c[1]+e1[1]*x+e2[1]*y+n[1]*z,c[2]+e1[2]*x+e2[2]*y+n[2]*z];
@@ -5497,7 +5528,30 @@ function bkLook(F0,B,col){const K=B.k;if(!K||K==='plain')return[];const out=[],n
     else if(K==='rivet'){grid(1.5,1.2,(a,b,c2,d)=>{for(const y of[c2,d])if(inPoly(P2,a+0.05,y)&&inPoly(P2,b-0.05,y)){cnt++;obox(out,c,e1,e2,n,a,b,y-0.035,y+0.035,0,0.025,dk);for(let x=a+0.1;x<b-0.05;x+=0.2)obox(out,c,e1,e2,n,x-0.02,x+0.02,y-0.02,y+0.02,0.025,0.045,bolt);}
       for(const x of[a,b])if(inPoly(P2,x,c2+0.05)&&inPoly(P2,x,d-0.05)){obox(out,c,e1,e2,n,x-0.035,x+0.035,c2,d,0,0.025,dk);for(let y=c2+0.1;y<d-0.05;y+=0.2)obox(out,c,e1,e2,n,x-0.02,x+0.02,y-0.02,y+0.02,0.025,0.045,bolt);}});}}
   return out;}
-function bkPart(B,k){const col=shadeHex(B.c||CAB,0.97);const F=bkFaces(B,col);const p=partOf(F.concat(bkLook(F,B,col)));p.bk=k;return p;}
+// 細部（いくつでも重ねられる）：面ごとに、縁・筋・ふた・取っ手などを足す
+const BKDT={edge:'縁の補強',weld:'溶接の筋',hatch:'点検ふた',grip:'取っ手',lug:'吊り輪',stripe:'警告の縞',rust:'さびのたれ',vent:'通気口',lamp:'灯火'};
+function bkDet(F0,B,col){const D=B.d;if(!Array.isArray(D)||!D.length)return[];const out=[],n0=norm(B.n),has=k=>D.includes(k);let seed=Math.floor((B.o[0]*31+B.o[1]*17+B.o[2]*7)*100)|0;const rnd=()=>{seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x7fffffff;};
+  const dk=shadeHex(col,0.72),stl='#5a5a54',blk='#2e2e2a',z0=(B.k&&B.k!=='plain')?0.05:0;
+  for(const f of F0){if(v3.dot(f.n,n0)<-0.9)continue;const n=f.n,top=n[1]>0.7;
+    let e2=Math.abs(n[1])<0.6?norm(v3.sub([0,1,0],v3.mul(n,n[1]))):norm(v3.sub(B.t,v3.mul(n,v3.dot(B.t,n))));const e1=norm(v3.cross(e2,n));const c=f.fc;
+    const P2=f.v.map(p=>{const d=v3.sub(p,c);return[v3.dot(d,e1),v3.dot(d,e2)];});let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;P2.forEach(([x,y])=>{x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);});
+    const W_=x1-x0,H_=y1-y0;if(W_<0.35||H_<0.35)continue;const vert=Math.abs(n[1])<0.35&&W_>0.8&&H_>0.55;const IN=(x,y)=>inPoly(P2,x,y),B4=(a,b,c2,d)=>IN(a,c2)&&IN(b,c2)&&IN(a,d)&&IN(b,d);
+    const bx=(a,b,c2,d,h0,h1,cl)=>obox(out,c,e1,e2,n,a,b,c2,d,z0+h0,z0+h1,cl);
+    if(has('edge')){for(let k=0;k<f.v.length;k++){const A=f.v[k],Bq=f.v[(k+1)%f.v.length],dv=v3.sub(Bq,A),len=Math.hypot(...dv);if(len<0.3)continue;const d=v3.mul(dv,1/len);let sd=v3.cross(n,d);if(v3.dot(sd,v3.sub(c,A))<0)sd=v3.mul(sd,-1);
+      const m=v3.add(v3.mul(v3.add(A,Bq),0.5),v3.mul(sd,0.045));obox(out,m,d,sd,n,-len/2,len/2,-0.045,0.045,z0,z0+0.035,dk);}}
+    if(has('weld')){for(let x=x0+1.0;x<x1-0.2;x+=1.0){let s0=null;for(let y=y0;y<=y1+0.001;y+=0.1){const ok=IN(x,y);if(ok&&s0===null)s0=y;if((!ok||y+0.1>y1)&&s0!==null){if(y-s0>0.2)bx(x-0.012,x+0.012,s0,y,0,0.014,'#4a4842');s0=null;}}}
+      for(let y=y0+1.0;y<y1-0.2;y+=1.0){let s0=null;for(let x=x0;x<=x1+0.001;x+=0.1){const ok=IN(x,y);if(ok&&s0===null)s0=x;if((!ok||x+0.1>x1)&&s0!==null){if(x-s0>0.2)bx(s0,x,y-0.012,y+0.012,0,0.014,'#4a4842');s0=null;}}}}
+    if(has('hatch')&&W_>1.1&&H_>0.9){const w=Math.min(0.75,W_*0.4),h=Math.min(0.6,H_*0.4),cx=(x0+x1)/2+(W_>2.5?W_*0.2:0),cy=(y0+y1)/2;if(B4(cx-w/2,cx+w/2,cy-h/2,cy+h/2)){bx(cx-w/2,cx+w/2,cy-h/2,cy+h/2,0,0.03,shadeHex(col,0.9));
+      for(const [x,y] of[[-1,-1],[1,-1],[-1,1],[1,1]])bx(cx+x*(w/2-0.06)-0.025,cx+x*(w/2-0.06)+0.025,cy+y*(h/2-0.06)-0.025,cy+y*(h/2-0.06)+0.025,0.03,0.055,stl);bx(cx-0.12,cx+0.12,cy-0.025,cy+0.025,0.03,0.07,blk);}}
+    if(has('grip')&&vert){const y=y1-0.35;for(const x of[x0+0.35,x1-0.35])if(IN(x,y)&&IN(x,y-0.3)){bx(x-0.02,x+0.02,y-0.3,y,0.09,0.12,stl);bx(x-0.02,x+0.02,y-0.3,y-0.26,0,0.12,stl);bx(x-0.02,x+0.02,y-0.04,y,0,0.12,stl);}}
+    if(has('lug')&&top){for(const x of[x0+0.3,x1-0.3])if(IN(x,(y0+y1)/2)){const y=(y0+y1)/2;bx(x-0.08,x+0.08,y-0.05,y+0.05,0,0.04,stl);bx(x-0.07,x+0.07,y-0.02,y+0.02,0.04,0.2,stl);bx(x-0.07,x-0.03,y-0.02,y+0.02,0.04,0.2,stl);bx(x+0.03,x+0.07,y-0.02,y+0.02,0.04,0.2,stl);}}
+    if(has('stripe')&&vert){const h=0.14,y=y0+0.12;let q=0;for(let x=x0+0.05;x+0.2<x1;x+=0.2,q++)if(B4(x,x+0.2,y,y+h))bx(x,x+0.2,y,y+h,0,0.012,q%2?'#d8b030':'#222220');}
+    if(has('rust')&&vert){for(let q=0;q<Math.min(8,Math.floor(W_*1.4));q++){const x=x0+0.15+rnd()*(W_-0.3),l=0.2+rnd()*Math.min(1.2,H_*0.6),y=y1-0.05;if(IN(x,y)&&IN(x,y-l))bx(x-0.018-rnd()*0.02,x+0.018,y-l,y,0,0.006,['#7a4a2a','#8a5a32','#6a3e22'][q%3]);}}
+    if(has('vent')&&vert&&W_>0.9&&H_>0.7){const w=Math.min(0.9,W_*0.45),h=Math.min(0.5,H_*0.35),cx=(x0+x1)/2-(W_>2.5?W_*0.2:0),cy=(y0+y1)/2+H_*0.1;if(B4(cx-w/2,cx+w/2,cy-h/2,cy+h/2)){bx(cx-w/2,cx+w/2,cy-h/2,cy+h/2,0,0.02,blk);
+      for(let y=cy-h/2+0.06;y<cy+h/2-0.03;y+=0.08)bx(cx-w/2+0.04,cx+w/2-0.04,y-0.012,y+0.012,0.02,0.07,stl);}}
+    if(has('lamp')&&vert){for(const x of[x0+0.18,x1-0.18]){const y=y1-0.15;if(IN(x,y)){bx(x-0.07,x+0.07,y-0.05,y+0.05,0,0.05,blk);bx(x-0.05,x+0.05,y-0.035,y+0.035,0.05,0.075,'#ffb030');}}}}
+  return out;}
+function bkPart(B,k){const col=shadeHex(B.c||CAB,0.97);const F=bkFaces(B,col);const p=partOf(F.concat(bkLook(F,B,col),bkDet(F,B,col)));p.bk=k;return p;}
 function blocksAll(base){VS_BK=[];if(!Array.isArray(CFG.bk))return;CFG.bk.forEach((B,k)=>{if(!BKT[B.s])return;const p=bkPart(B,k);base.push(p);VS_BK.push(p);});}
 let VS_BK=[];
 // 画面の点からの光線
@@ -5511,7 +5565,7 @@ function bkMake(P,n){n=norm(n);
   for(let a=0;a<3;a++)if(Math.abs(n[a])>0.98)n[a]=Math.sign(n[a]);
   let t0=Math.abs(n[1])>0.7?[1,0,0]:norm(v3.cross([0,1,0],n));t0=norm(v3.sub(t0,v3.mul(n,v3.dot(t0,n))));
   const q=BKS.r*Math.PI/180,c=Math.cos(q),sn=Math.sin(q),cr=v3.cross(n,t0);const t=[0,1,2].map(a=>r3(t0[a]*c+cr[a]*sn));
-  return{s:BKS.s,o:g.map(r3),n:n.map(r3),t,a:BKS.a,b:BKS.b,h:BKS.h,f:false,c:BKS.c||undefined,k:BKS.k!=='plain'?BKS.k:undefined};}
+  return{s:BKS.s,o:g.map(r3),n:n.map(r3),t,a:BKS.a,b:BKS.b,h:BKS.h,f:false,c:BKS.c||undefined,k:BKS.k!=='plain'?BKS.k:undefined,d:BKS.d.length?BKS.d.slice():undefined};}
 function bkMirror(B){const M=JSON.parse(JSON.stringify(B));M.o[2]=r3(W-B.o[2]);M.n[2]=-B.n[2];M.t[2]=-B.t[2];M.f=!B.f;return M;}
 function bkSame(A,B){return A.s===B.s&&Math.hypot(A.o[0]-B.o[0],A.o[1]-B.o[1],A.o[2]-B.o[2])<0.05&&Math.hypot(A.n[0]-B.n[0],A.n[1]-B.n[1],A.n[2]-B.n[2])<0.05;}
 function bkTap(x,y){if(!editable()){toast('改造は都市の中でだけできます');return;}
@@ -5522,7 +5576,7 @@ function bkTap(x,y){if(!editable()){toast('改造は都市の中でだけでき�
   const h=bkPick(x,y);if(!h){toast('ブロックをタップしてください');return;}const B=CFG.bk[h.k];pushHist();
   const mi=BKS.mir?CFG.bk.findIndex((o,k)=>k!==h.k&&bkSame(o,bkMirror(B))):-1;const ks=[h.k].concat(mi>=0?[mi]:[]);
   if(tool==='blkDel'){CFG.bk=CFG.bk.filter((o,k)=>!ks.includes(k));toast('ブロックを外しました');}
-  else if(tool==='blkPaint'){ks.forEach(k=>{if(BKS.c)CFG.bk[k].c=BKS.c;else delete CFG.bk[k].c;if(BKS.k!=='plain')CFG.bk[k].k=BKS.k;else delete CFG.bk[k].k;});toast('ブロックの色と見た目を変えました');}
+  else if(tool==='blkPaint'){ks.forEach(k=>{if(BKS.c)CFG.bk[k].c=BKS.c;else delete CFG.bk[k].c;if(BKS.k!=='plain')CFG.bk[k].k=BKS.k;else delete CFG.bk[k].k;if(BKS.d.length)CFG.bk[k].d=BKS.d.slice();else delete CFG.bk[k].d;});toast('ブロックの色・見た目・細部を変えました');}
   else if(tool==='blkSize'){ks.forEach(k=>Object.assign(CFG.bk[k],{s:BKS.s,a:BKS.a,b:BKS.b,h:BKS.h}));toast('選んでいる形と大きさに変えました');}
   changed(true);}
 /* ================= 描画本体（WebGL） ================= */
@@ -7041,16 +7095,17 @@ EXTTABS['足装甲']=()=>{const md=gearKind(),g=GARMG[md],what={track:'履帯',t
   pal.querySelectorAll('[data-legfold]').forEach(b=>b.onclick=()=>set(g=>g.fold=b.dataset.legfold==='1',b.dataset.legfold==='1'?'止まると脚をたたんで車体を下げます':'止まっても脚で立ったままにします','land'));
   pal.querySelectorAll('[data-leglh]').forEach(b=>b.onclick=()=>set(g=>g.lh=+b.dataset.leglh,'降着の深さを変えました','land'));};}
 // ---- 大型ブロックのタブ ----
-const BKICON={};function bkIcon(k){if(BKICON[k]!==undefined)return BKICON[k];const B={s:k,o:[L/2,-FY,W/2],n:[0,1,0],t:[1,0,0],a:1,b:1,h:1,f:false};let u=null;
+const BKICON={};function bkIcon(k){if(BKICON[k]!==undefined)return BKICON[k];const IT={qcol:[0,0,1],tcol:[0,0,1],qsph:[0,0,1],ifil:[0,0,1],icol:[0,0,-1],icorner:[0,0,-1]};const B={s:k,o:[L/2,-FY,W/2],n:[0,1,0],t:IT[k]||[1,0,0],a:1,b:1,h:1,f:false};let u=null;
   try{const sv=[FY];u=thumbFromParts([partOf(bkFaces(B,'#9a9470'))],0,0.5,0);}catch(e){}return BKICON[k]=u;}
 EXTTABS['ブロック']=()=>{const B=(a,v,on,n,sm,ic)=>`<button class="it${on?' on':''}" data-${a}="${v}">${ic||''}${n}${sm?`<small>${sm}</small>`:''}</button>`,T=(t,ic,n,sm)=>`<button class="it" data-tool="${t}"><div style="font-size:15px;line-height:18px;margin-bottom:2px">${ic}</div>${n}<small>${sm}</small></button>`;
   const Z=(k,n)=>`<button class="it" data-bkz="${k},-1" style="min-width:30px">−</button><button class="it on" style="min-width:52px;pointer-events:none">${n}<small>${BKS[k]}m</small></button><button class="it" data-bkz="${k},1" style="min-width:30px">＋</button>`;
-  let h=SEP('形')+Object.keys(BKT).map(k=>{const u=bkIcon(k);return B('bks',k,tool==='blkAdd'&&BKS.s===k,BKT[k].n,'',u?`<img src="${u}" style="width:40px;height:30px;object-fit:contain;display:block;margin:0 auto 2px">`:'');}).join('');
+  let h='';for(const g of['基本','傾斜','曲面・流線型','出隅・入隅'])h+=SEP(g)+Object.keys(BKT).filter(k=>BKT[k].g===g).map(k=>{const u=bkIcon(k);return B('bks',k,tool==='blkAdd'&&BKS.s===k,BKT[k].n,'',u?`<img src="${u}" style="width:40px;height:30px;object-fit:contain;display:block;margin:0 auto 2px">`:'');}).join('');
   h+=SEP('大きさ')+Z('a','横')+Z('b','縦')+Z('h','厚み')+SEP('向き')+`<button class="it" data-bkr="-45">⟲<small>45°</small></button><button class="it on" style="pointer-events:none">向き<small>${BKS.r}°</small></button><button class="it" data-bkr="45">⟳<small>45°</small></button>`
     +B('bkmir',1,BKS.mir,'左右対称',BKS.mir?'反対側にも貼る':'片側だけ');
   h+=SEP('見た目')+Object.keys(BKK).map(k=>B('bkk',k,BKS.k===k,BKK[k],'')).join('');
+  h+=SEP('細部（いくつでも）')+Object.keys(BKDT).map(k=>B('bkdt',k,BKS.d.includes(k),BKDT[k],BKS.d.includes(k)?'付ける':'なし')).join('')+B('bkdt','',false,'細部を外す','全部なし');
   h+=SEP('色')+GEARCOLS.map(([c,n])=>`<button class="it${BKS.c===c?' on':''}" data-bkc="${c}" style="min-width:44px"><div class="sw" style="background:${c}"></div>${n}</button>`).join('')+B('bkc','',!BKS.c,'外壁の色','車体と同じ')
-    +T('blkPaint','🖌','塗る','色と見た目を')+T('blkSize','⤢','形を合わせる','今の形・大きさに')+T('blkDel','✕','外す','タップ');
+    +T('blkPaint','🖌','塗り直す','色・見た目・細部')+T('blkSize','⤢','形を合わせる','今の形・大きさに')+T('blkDel','✕','外す','タップ');
   return h+`<div style="padding:4px 10px;color:var(--dim);font-size:11.5px;max-width:270px">形を選んで、車両の壁・屋根・貼ったブロックの面をタップすると、そこに貼り付きます（面に沿って外へ厚みが出ます）。大きさは横・縦・厚み、向きは面の上で45°ずつ回せます。外すのは左の「撤去」です</div>`;};
 {const _bp=buildPalette;buildPalette=function(){_bp();const pal=document.getElementById('pal');if(!pal)return;
   pal.querySelectorAll('[data-bks]').forEach(b=>b.onclick=()=>{BKS.s=b.dataset.bks;pickTool('blkAdd');buildPalette();});
@@ -7058,6 +7113,7 @@ EXTTABS['ブロック']=()=>{const B=(a,v,on,n,sm,ic)=>`<button class="it${on?' 
   pal.querySelectorAll('[data-bkr]').forEach(b=>b.onclick=()=>{BKS.r=((BKS.r+(+b.dataset.bkr))%360+360)%360;pickTool('blkAdd');buildPalette();});
   pal.querySelectorAll('[data-bkmir]').forEach(b=>b.onclick=()=>{BKS.mir=!BKS.mir;buildPalette();});
   pal.querySelectorAll('[data-bkk]').forEach(b=>b.onclick=()=>{BKS.k=b.dataset.bkk;buildPalette();});
+  pal.querySelectorAll('[data-bkdt]').forEach(b=>b.onclick=()=>{const k=b.dataset.bkdt;if(!k)BKS.d=[];else if(BKS.d.includes(k))BKS.d=BKS.d.filter(x=>x!==k);else BKS.d.push(k);buildPalette();});
   pal.querySelectorAll('[data-bkc]').forEach(b=>b.onclick=()=>{BKS.c=b.dataset.bkc||null;buildPalette();});};}
 const tabShown=n=>n!=='脚の数・長さ'||legMode();
 {const _st=switchTab;switchTab=function(n){_st(n);renderLvBar();};}
