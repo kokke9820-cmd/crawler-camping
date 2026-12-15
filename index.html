@@ -8396,6 +8396,8 @@ function armEdit(kind,i0,i1,j0,j1){const P=armCfg().P;const inR=(i,j)=>i>=i0&&i<
  EXTTABS['腕']=()=>{const P=armCfg().P;let h=SEP('腕の先端')+Object.entries(ARMK).map(([k,d])=>K('armk',k,ARMSEL.k===k,d.n,d.sm,IMG(armIcon('tool',k)))).join('');
    if(ARMSEL.k==='claw')h+=SEP('ハサミの形')+Object.entries(CLAWS).map(([k,d])=>K('armcs',k,ARMSEL.cs===k,d.n,d.sm,IMG(armIcon('claw',k)))).join('');
    h+=SEP('付ける')+`<div data-keep="1" style="padding:4px 8px;font-size:12px;line-height:1.5;min-width:92px">腕 ${P.length}本<br>${ARMSZN[ARMSEL.sz]}・${LSEG[ARMSEL.st].n}</div>`+T('armAdd','＋','腕を付ける','マスをタップ')+T('armDel','✕','腕を外す','タップ・囲む');
+   h+=SEP('先端')+Object.entries(ARMK).map(([k,d])=>B('armk',k,ARMSEL.k===k,d.n,d.sm)).join('');   // 「⚙ 調整」の小窓でも先端を選べる（作者の希望）
+   if(ARMSEL.k==='claw')h+=SEP('ハサミの形 ')+Object.entries(CLAWS).map(([k,d])=>B('armcs',k,ARMSEL.cs===k,d.n,d.sm)).join('');
    h+=SEP('大きさ')+[1,2,3,4,5].map(s=>B('armsz',s,ARMSEL.sz===s,ARMSZN[s],['','腕の長さ2.5m','3.5m','5m','7m','10m'][s])).join('');
    h+=SEP('節の形')+Object.entries(LSEG).map(([k,d])=>B('armst',k,ARMSEL.st===k,d.n,d.sm)).join('');
    h+=SEP('腕の装甲')+B('armla','',!ARMSEL.la,'なし','装甲なし')+Object.keys(GEARC.LA).map(k=>B('armla',k,ARMSEL.la===k,GEARL.LA[k])).join('');
