@@ -1173,6 +1173,7 @@ function setSize(k,keep){
 function resizeHull(nL,nW,di,dj,fillNew){
   const oL=L,oW=W,old={LV,FM,AFD,AFT,AFS,AFR,AFG,EDG,ARM,RAIL,SKIN,ATT,HM:HMASK};const oItems=items;
   if(Array.isArray(CFG.engines))CFG.engines.forEach(e=>{e.i+=di;e.j+=dj;});
+  if(CFG.wpc){const nm={};for(const [kk,c] of Object.entries(CFG.wpc)){const [lv,key]=kk.split('|');const [i,j,d]=key.split(',').map(Number);nm[lv+'|'+(i+di)+','+(j+dj)+','+d]=c;}CFG.wpc=nm;}
   if(Array.isArray(CFG.bs))CFG.bs.forEach(b=>{if(b.af&&b.P){b.P[0]=r3(b.P[0]+oL/2+di-nL/2);b.P[2]=r3(b.P[2]+oW/2+dj-nW/2);}});
   if(Array.isArray(CFG.tracks))CFG.tracks=CFG.tracks.map(T=>{const dx=oL/2+di-nL/2,dz=oW/2+dj-nW/2;return Object.assign({},T,{x0:T.x0+dx,x1:T.x1+dx,z0:T.z0+dz,z1:T.z1+dz},Array.isArray(T.cuts)?{cuts:T.cuts.map(c=>c+dx)}:{});});
   L=nL;W=nW;sizeKey='C';SIZES.C={name:'自由',L,W,base:Math.round(L*W*0.17)};const keepAFP=AFP;newLevels();AFP=keepAFP;
@@ -4114,7 +4115,7 @@ function attBuild(out,ty,S,H,lc){const dark='#2a2a28',mid='#3a3a36',body=shadeHe
   else if(ty==='step'){for(const x of[-0.18,0.18])P(S.box(x-0.02,x+0.02,-0.1,0.02,0,0.18,dark));P(H.sub(0,0,0).box(-0.22,0.22,-0.1,-0.07,0.05,0.2,'#8a8e90'));for(let q=0;q<4;q++)P(H.box(-0.2+q*0.13,-0.18+q*0.13,-0.07,-0.065,0.06,0.19,'#5a5e60'));}
 }
 function attachAll(lv,base){ATT.forEach((m,k)=>m.forEach((v,key)=>{for(const band of['top','mid','low']){const a=v[band];if(!a||!ATTS[a.t])continue;const F=attFrame(k,key,band);if(!F)continue;
-  const out=F.hullOnly?base:F.room?lv[k].wf:lv[k].nw;const n0=out.length;attBuild(out,a.t,F.S,F.H,a.lc);for(let q=n0;q<out.length;q++)out[q].att=1;}}));}
+  const out=F.hullOnly?base:F.room?lv[k].wf:lv[k].nw;const n0=out.length;attBuild(out,a.t,F.S,F.H,a.lc);for(let q=n0;q<out.length;q++)out[q].att=1;const pc=CFG.wpc&&CFG.wpc[k+'|'+key];if(pc)itemTint(out.slice(n0),pc);}}));}
 /* ================= 窓・柵・外の装備の追加 ================= */
 Object.assign(WINSTYLES,{twin:'二連窓',tall:'縦長窓',louver:'鎧戸の窓',grille:'格子窓',porthole2:'二つ丸窓'});
 Object.assign(WSHAPE,{twin:{t:[0.1,0.9],y:[1.12,1.7],mull:1},tall:{t:[0.33,0.67],y:[0.72,2.02]},louver:{t:[0.2,0.8],y:[1.1,1.7]},grille:{t:[0.18,0.82],y:[1.08,1.72]},porthole2:{t:[0.14,0.86],y:[1.25,1.6]}});
@@ -8345,7 +8346,7 @@ function palPost(){const pal=document.getElementById('pal'),its=document.getElem
   {const KEEP='[data-tool],[data-nose],[data-rear],[data-cabf],[data-trk],[data-legt],[data-tiret],[data-bks],[data-preset],[data-tmpl],[data-garm],[data-gear],[data-acc],[data-keep],#bGarage2';
    const isSep=e=>/vertical-rl/.test(e.getAttribute('style')||''),isHelp=e=>e.tagName==='DIV'&&/max-width/.test(e.getAttribute('style')||'')&&/var\(--dim\)/.test(e.getAttribute('style')||'');
    let sep=null,sepCopied=false;
-   const PAINTT=editMode==='ext'&&['塗装','模様','ブロックの色','足回りの色','前後の色','設置物の色','床・幌の色'].includes(palTab.ext);
+   const PAINTT=editMode==='ext'&&['塗装','模様','ブロックの色','足回りの色','前後の色','設置物の色','床・幌の色','装甲の色'].includes(palTab.ext);
    for(const e of [...its.children]){if(isSep(e)){sep=e;sepCopied=false;continue;}if(isHelp(e))continue;
      if(PAINTT||e.matches(KEEP)&&!(e.dataset.tool==='afShape'))continue;
      if(sep&&!sepCopied){const h=document.createElement('div');h.className='ahd';h.textContent=sep.textContent;ab.appendChild(h);sepCopied=true;}
@@ -9906,6 +9907,38 @@ function afMirrorHit(h){const O=[h.P[0],h.P[1],-h.P[2]],N=[h.n[0],h.n[1],-h.n[2]
     if(!near.length){toast(rc?'その近くに灯りがありません':'その近くに外せる部品がありません');return true;}
     if(rc){for(const q of near)CFG.bs[q].lc=lampCol;toast(`灯り${near.length}つの色を変えました`);}else{const S=new Set(near);CFG.bs=CFG.bs.filter((s,q)=>!S.has(q));toast(`表面の部品を${near.length}つ外しました`);}ok=true;}
   if(ok){history.push(snap);if(history.length>60)history.shift();redoStack=[];changed(true);}return true;};}
+
+/* ---- 装甲・灯り・装置の塗装（作者の希望 2026-12-16）：壁に付けた物は CFG.wpc{'階|i,j,d':色}、ブロック・装甲床に付けた物は CFG.bs の pc ---- */
+let APC='#a03020';
+const wpcOf=(k,key)=>CFG.wpc&&CFG.wpc[k+'|'+key];
+const tintNew=(arr,n0,c)=>{if(c&&arr&&arr.length>n0)itemTint(arr.slice(n0),c);};
+{const _a=armorAt;armorAt=function(k,key,v,wf,nw,base,cutNear){const c=wpcOf(k,key),n=[wf.length,nw?nw.length:0,base?base.length:0];_a(k,key,v,wf,nw,base,cutNear);if(c){tintNew(wf,n[0],c);tintNew(nw,n[1],c);tintNew(base,n[2],c);}};}
+{const _w=wallShapeAt;wallShapeAt=function(out,k,i,j,dx,dz,g,sk){const c=sk&&sk.wa&&wpcOf(k,ekey(i,j,i+dx,j+dz)),n0=out.length;_w(out,k,i,j,dx,dz,g,sk);if(c)tintNew(out,n0,c);};}
+{const _b=bsBuild;bsBuild=function(s,P,N,B){const o=_b(s,P,N,B);if(s.pc)itemTint(o,s.pc);return o;};}
+EDGET.apPaint={name:'装甲・灯り・装置を塗る',layer:'apaint',tabs:['屋外'],ext:1};
+const apHas=(k,key)=>!!((ARM[k]&&ARM[k].has(key))||(ATT[k]&&ATT[k].has(key))||(SKIN[k]&&(SKIN[k].get(key)||{}).wa&&SKIN[k].get(key).wa.some(b=>b&&b.length)));
+{const _t=edgeTargets;edgeTargets=function(e){const E=EDGET[tool];if(E&&E.layer==='apaint'){const k=e.k!=null?e.k:curLv;const ok=apHas(k,e.i+','+e.j+','+e.d);return{ok,why:ok?'':'そこには装甲・灯り・装置がありません',segs:[[e.i,e.j,e.d]]};}return _t(e);};}
+{const _ap=edgeApply;edgeApply=function(e){const E=EDGET[tool];if(!(E&&E.layer==='apaint'))return _ap(e);if(!e||!epaint)return;const key=e.i+','+e.j+','+e.d,k=e.k!=null?e.k:curLv,dk=k+'|'+key;if(epaint.done.has(dk))return;epaint.done.add(dk);
+  if(!apHas(k,key))return;CFG.wpc=Object.assign({},CFG.wpc||{});if(APC){if(CFG.wpc[dk]!==APC){CFG.wpc[dk]=APC;epaint.changed=true;}}else if(dk in CFG.wpc){delete CFG.wpc[dk];epaint.changed=true;}};}
+// ブロック・装甲床に付けた物：タップした所の近く（0.75m）を塗る
+{const _t=bsTap;bsTap=function(sx,sy){const E=EDGET[tool];if(!(E&&E.layer==='apaint'))return _t(sx,sy);
+  const a=afPick(sx,sy),b=bkPick(sx,sy);const h=a&&(!b||a.t<b.t)?a:b;if(!h)return null;const xw=wallPick(sx,sy);if(xw&&xw.t<h.t-0.05)return null;
+  const pts=[h.P];if(BKS&&BKS.mir)pts.push([h.P[0],h.P[1],-h.P[2]]);const near=BSW.filter(w=>CFG.bs[w.q]&&pts.some(p=>Math.hypot(p[0]-w.P[0],p[1]-w.P[1],p[2]-w.P[2])<0.75)).map(w=>w.q);
+  if(!near.length){toast('その近くに装甲・灯り・装置がありません');return true;}pushHist();for(const q of near){if(APC)CFG.bs[q].pc=APC;else delete CFG.bs[q].pc;}changed(true);toast(`${near.length}つを${APC?'塗りました':'元の色に戻しました'}`);return true;};}
+function apAll(g){if(!editable()){toast('改造は都市の中でだけできます');return;}pushHist();let n=0;
+  if(g!=='bs'){CFG.wpc=Object.assign({},CFG.wpc||{});for(let k=0;k<NLV;k++){const keys=new Set([...(ARM[k]||new Map()).keys(),...(ATT[k]||new Map()).keys(),...(SKIN[k]||new Map()).keys()]);for(const key of keys){if(!apHas(k,key))continue;if(APC)CFG.wpc[k+'|'+key]=APC;else delete CFG.wpc[k+'|'+key];n++;}}}
+  if(g!=='wall'&&Array.isArray(CFG.bs))for(const s of CFG.bs){if(APC)s.pc=APC;else delete s.pc;n++;}
+  if(!n){toast('装甲・灯り・装置がありません');return;}changed(true);buildPalette();toast(`${n}か所を${APC?'塗りました':'元の色に戻しました'}`);}
+EXTTABS['装甲の色']=()=>{const B=(a,v,on,n,sm,ic)=>`<button class="it${on?' on':''}" data-${a}="${v}">${ic||''}${n}${sm?`<small>${sm}</small>`:''}</button>`,sw=c=>`<div class="sw" style="background:${c||'linear-gradient(135deg,#6a6c48 50%,#8a8e90 50%)'}"></div>`;
+  let h=SEP('色を選ぶ')+GEARCOLS.map(([c,n])=>B('apc',c,APC===c,n,'',sw(c))).join('')+B('apc','',!APC,'元の色','塗装を消す',sw(null));
+  h+=SEP('1つずつ')+`<button class="it${tool==='apPaint'?' on':''}" data-tool="apPaint"><div style="font-size:15px;line-height:18px;margin-bottom:2px">🖌</div>塗る<small>壁はなぞる・ブロックと装甲床はタップ</small></button>`;
+  h+=SEP('まとめて')+B('apall','all',false,'全部','壁・ブロック・装甲床')+B('apall','wall',false,'壁の物','部屋の外壁・車台の縁')+B('apall','bs',false,'ブロック・装甲床の物','面に付けた物');
+  return h+`<div style="padding:4px 10px;color:var(--dim);font-size:11.5px;max-width:270px">「装甲・灯り・装置」タブで付けた物を塗ります。色の付いた部分だけ塗り替わり、黒・灰色の金属や灯りの光はそのままです。</div>`;};
+TABL['装甲の色']='装甲・灯り・装置';
+{const g=PGROUPS.ext.find(x=>x[0]==='🎨 塗装');if(g&&!g[1].includes('装甲の色'))g[1].splice(g[1].indexOf('設置物の色')+1,0,'装甲の色');if(!TABS.ext.includes('装甲の色'))TABS.ext.push('装甲の色');}
+{const _bp=buildPalette;buildPalette=function(){_bp();const pal=document.getElementById('pal');if(!pal)return;
+  pal.querySelectorAll('[data-apc]').forEach(b=>b.onclick=()=>{APC=b.dataset.apc||null;pickTool('apPaint');buildPalette();});
+  pal.querySelectorAll('[data-apall]').forEach(b=>b.onclick=()=>apAll(b.dataset.apall));};}
 </script>
 </body>
 </html>
