@@ -246,7 +246,7 @@ body.titling>*:not(canvas):not(#title){visibility:hidden!important}
   <div class="tb"><button id="tPlay">旅を続ける<small>今までのセーブで遊ぶ</small></button>
   <button id="tBuild">自由に車両を作る<small>お金も場所も気にせず設計できる（旅のセーブとは別）</small></button></div><div class="tv">試作版</div></div>
 <div id="buildBadge">自由に車両を作る画面</div>
-<div id="help"><div class="box">
+<div id="help" style="display:none"><div class="box">
   <button id="helpX" style="position:sticky;top:0;float:right;padding:4px 10px">✕</button>
   <h2>移動要塞工房の使い方</h2>
   <ul>
@@ -8243,7 +8243,7 @@ syncCfgUI();
 rebuildOcc();
 crew.forEach((c,k)=>{c.px=clamp(L/2+k*1.2-1.5,0.5,L-0.5);c.pz=W/2-0.5+(k%2);c.wy=0;});
 loadTemplates();buildVehicle();setMode('in');setEditMode('int');changed(true);renderViewBar();
-try{if(localStorage.getItem('crawlerHelpSeen'))document.getElementById('help').style.display='none'}catch(e){}
+// 操作説明は自動では出さない（「≡」メニューの「？ 使い方」でだけ開く）
 window.__dbg={under:()=>setView('under'),setView,setEditMode,get pending(){return pending},placePending,get selSet(){return selSet},crew,get items(){return items},cam,get mode(){return mode},setMode,setLv,frame:()=>frame(0.016),setTime:h=>{gameMin=h*60},tap,
   toggleDrive:()=>document.getElementById('bDrive').click(),toggleBattle:()=>document.getElementById('bBattle').click(),
   step:(s)=>{for(let k=0;k<s*30;k++){gameMin+=GAMESPEED()/30;updateWorld(1/30);updateCrew(1/30);}},
@@ -8254,7 +8254,7 @@ window.__dbg={under:()=>setView('under'),setView,setEditMode,get pending(){retur
   if(skip){T.remove();return;}
   document.getElementById('help').style.display='none';
   let m0='in';const go=m=>{try{sessionStorage.setItem('crawlerNoTitle','1');if(m)sessionStorage.setItem('crawlerMode',m);else sessionStorage.removeItem('crawlerMode');}catch(e){}
-    if((m==='build')!==BUILDMODE){location.reload();return;}document.body.classList.remove('titling');setMode(m0);T.style.opacity='0';T.style.pointerEvents='none';try{if(!localStorage.getItem('crawlerHelpSeen'))document.getElementById('help').style.display='';}catch(e){}setTimeout(()=>T.remove(),520);};
+    if((m==='build')!==BUILDMODE){location.reload();return;}document.body.classList.remove('titling');setMode(m0);T.style.opacity='0';T.style.pointerEvents='none';setTimeout(()=>T.remove(),520);};
   document.getElementById('tPlay').onclick=()=>go(null);document.getElementById('tBuild').onclick=()=>go('build');
   // 背景：車両のまわりをゆっくり回る
   document.body.classList.add('titling');m0=mode;setMode('out');
