@@ -351,6 +351,9 @@ let FY=1.4;const CABH=2.4,SLAB=0.25,LH=CABH+SLAB,LOWW=0.5,MAXLV=4,NLV=MAXLV+1;
 const lvY=k=>FY+k*LH;
 // 車高・履帯の幅・転輪の半径・履帯の分割数・外装
 const CFG={clear:0.5,tw:0.72,wr:0.36,units:1,under:true,rows:2,col:'#77734f',body:'armor',win:'square',railOn:true,railSt:'pipe',railH:1.0,wheel:'std',skirt:'none',marker:true};
+// 車両を切り替えたら何も引き継がない（作者の指示 2026-12-16）：CFG はいつも初めの値から作り直す
+const CFG_BASE=JSON.parse(JSON.stringify(CFG));
+function cfgClear(){const fe=CFG.freeEdit;for(const k of Object.keys(CFG))delete CFG[k];Object.assign(CFG,JSON.parse(JSON.stringify(CFG_BASE)));if(fe!==undefined)CFG.freeEdit=fe;}
 let sizeKey='M',L=12,W=6;
 const SEAT=(B,a,b,col,h)=>{h=h||0.42;B(a-0.25,0,b-0.08,a+0.25,h-0.08,b+0.3,'#3b4a52');B(a-0.28,h-0.08,b-0.1,a+0.28,h,b+0.32,col);B(a-0.28,h,b+0.24,a+0.28,h+0.62,b+0.34,col);B(a-0.2,h+0.62,b+0.25,a+0.2,h+0.8,b+0.33,col);
   B(a-0.32,h+0.12,b-0.05,a-0.28,h+0.3,b+0.3,'#2a2a2a');B(a+0.28,h+0.12,b-0.05,a+0.32,h+0.3,b+0.3,'#2a2a2a');};
@@ -7752,7 +7755,7 @@ function snapshot(){return JSON.stringify({items,sizeKey,L,W,LV:LV.map(a=>Array.
 function pushHist(){history.push(snapshot());if(history.length>60)history.shift();redoStack=[];}
 function restore(o){sizeKey=o.sizeKey||'C';if(o.L&&o.W){L=o.L;W=o.W;}else{L=SIZES[sizeKey].L;W=SIZES[sizeKey].W;}if(sizeKey==='C'||SIZES[sizeKey].L!==L||SIZES[sizeKey].W!==W){sizeKey='C';SIZES.C={name:'自由',L,W,base:Math.round(L*W*0.17)};}
   newLevels();if(o.LV)o.LV.forEach((a,k)=>{if(k<NLV)LV[k].set(a.slice(0,L*W))});if(o.FM)o.FM.forEach((a,k)=>{if(k<NLV)FM[k].set(a.slice(0,L*W))});if(o.AD)o.AD.forEach((a,k)=>{if(k<NLV)AFD[k].set(a.slice(0,L*W))});if(o.AT)o.AT.forEach((a,k)=>{if(k<NLV)AFT[k].set(a.slice(0,L*W))});if(o.AS)o.AS.forEach((a,k)=>{if(k<NLV)AFS[k].set(a.slice(0,L*W))});if(o.AR)o.AR.forEach((a,k)=>{if(k<NLV)AFR[k].set(a.slice(0,L*W))});if(o.AP)AFP=new Map(o.AP);if(o.HM&&o.HM.length===L*W)HMASK.set(o.HM);if(o.AG)o.AG.forEach((a,k)=>{if(k<NLV)AFG[k].set(a.slice(0,L*W))});else AFS.forEach((a,k)=>{for(let q=0;q<a.length;q++)AFG[k][q]=a[q]+1;});
-  if(!(o.fmV>=2))FM.forEach((a,k)=>{for(let q=0;q<a.length;q++)if(a[q]===5){a[q]=0;AFD[k][q]=1;AFT[k][q]=1;}});if(o.E)o.E.forEach((a,k)=>{if(k<NLV)EDG[k]=new Map(a)});if(o.A)o.A.forEach((a,k)=>{if(k<NLV)ARM[k]=new Map(a)});if(o.R)o.R.forEach((a,k)=>{if(k<NLV)RAIL[k]=new Map(a)});if(o.S)o.S.forEach((a,k)=>{if(k<NLV)SKIN[k]=new Map(a)});if(o.T)o.T.forEach((a,k)=>{if(k<NLV)ATT[k]=new Map(a)});items=o.items;if(o.CFG){Object.assign(CFG,o.CFG);if(!('legs' in o.CFG))CFG.legs=null;if(!('bk' in o.CFG))CFG.bk=null;for(const k of['arms','endc','cabf','paint','lvPaint','nose','rear','glacis','acc','engines'])if(!(k in o.CFG))delete CFG[k];if(!('tires' in o.CFG))CFG.tires=null;if(!('tracks' in o.CFG)){CFG.tracks=[];CFG.trackCustom=false;}}
+  if(!(o.fmV>=2))FM.forEach((a,k)=>{for(let q=0;q<a.length;q++)if(a[q]===5){a[q]=0;AFD[k][q]=1;AFT[k][q]=1;}});if(o.E)o.E.forEach((a,k)=>{if(k<NLV)EDG[k]=new Map(a)});if(o.A)o.A.forEach((a,k)=>{if(k<NLV)ARM[k]=new Map(a)});if(o.R)o.R.forEach((a,k)=>{if(k<NLV)RAIL[k]=new Map(a)});if(o.S)o.S.forEach((a,k)=>{if(k<NLV)SKIN[k]=new Map(a)});if(o.T)o.T.forEach((a,k)=>{if(k<NLV)ATT[k]=new Map(a)});items=o.items;if(o.CFG){cfgClear();Object.assign(CFG,o.CFG);if(!('legs' in o.CFG))CFG.legs=null;if(!('bk' in o.CFG))CFG.bk=null;for(const k of['arms','endc','cabf','paint','lvPaint','nose','rear','glacis','acc','engines'])if(!(k in o.CFG))delete CFG[k];if(!('tires' in o.CFG))CFG.tires=null;if(!('tracks' in o.CFG)){CFG.tracks=[];CFG.trackCustom=false;}}
   if(!(o.winV>=3))EDG.forEach(m=>{for(const [key,v] of [...m])if(v.t==='window')m.delete(key);});nextId=Math.max(0,...items.map(i=>i.id))+1;syncCfgUI();}
 function undo(){const h=history.pop();if(!h){toast('戻せる操作がありません');return}redoStack.push(snapshot());restore(JSON.parse(h));selSet.clear();changed(true);}
 function redo(){const h=redoStack.pop();if(!h){toast('やり直せる操作がありません');return}history.push(snapshot());restore(JSON.parse(h));selSet.clear();changed(true);}
@@ -9157,7 +9160,7 @@ function rect(k,i0,j0,i1,j1,v){for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++)if(
 function frect(k,i0,j0,i1,j1,m){for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++)if(inB(i,j))FM[k][j*L+i]=m;}
 function add(t,i,j,r,lv){const it={id:nextId++,t,i,j,r:r||0,lv:lv||0};if(fits(it,i,j,it.r)){items.push(it);rebuildOcc();}}
 /* ---- 見本の車両（車庫の「見本の車両」から選ぶ）：大きさの見本を土台に、足回り・外壁・装備を作り込む ---- */
-function svReset(){Object.assign(CFG,{clear:0.5,clearLow:false,tw:0.72,wr:0.36,units:1,under:true,rows:2,col:'#77734f',body:'armor',wheel:'std',skirt:'none',marker:true,trk:'std',legs:null,tires:null,trackCustom:false,tracks:[],engines:undefined,bk:null});
+function svReset(){cfgClear();vehUiReset();Object.assign(CFG,{clear:0.5,clearLow:false,tw:0.72,wr:0.36,units:1,under:true,rows:2,col:'#77734f',body:'armor',wheel:'std',skirt:'none',marker:true,trk:'std',legs:null,tires:null,trackCustom:false,tracks:[],engines:undefined,bk:null});
   // 新しい車両は前の車両の部品を引き継がない（作者の指示）：腕・前後の塗装・正面操縦席・塗り分け・バンパー・後部・小物
   for(const k of['arms','endc','cabf','paint','lvPaint','nose','rear','glacis','acc','horo','bs'])delete CFG[k];}
 // 外壁（部屋の外壁）を面ごとに集める
@@ -9254,7 +9257,7 @@ const fmtT=t=>{const d=new Date(t);return`${d.getMonth()+1}/${d.getDate()} ${Str
 function saveAsNew(name){const list=garageList();const id='v'+Date.now();name=(name||'').trim()||('車両'+(list.length+1));list.push({id,name,t:Date.now(),data:snapshot()});if(garageSave(list)){setCurSlot(id);renderGarage();toast(`「${name}」として車庫に保存しました`);}}
 function overwrite(id){const list=garageList();const v=list.find(x=>x.id===id);if(!v)return;v.data=snapshot();v.t=Date.now();if(garageSave(list)){setCurSlot(id);renderGarage();toast(`「${v.name}」に上書き保存しました`);}}
 function quickSave(){const list=garageList();if(curSlot&&list.some(x=>x.id===curSlot))overwrite(curSlot);else{openGarage();toast('名前を付けて保存してください');}}
-function loadSlot(id){const v=garageList().find(x=>x.id===id);if(!v)return;try{const o=JSON.parse(v.data);pushHist();restore(o);items=items.filter(it=>ITEMS[it.t]);selSet.clear();pending=null;setCurSlot(id);
+function loadSlot(id){const v=garageList().find(x=>x.id===id);if(!v)return;try{const o=JSON.parse(v.data);pushHist();vehUiReset();restore(o);items=items.filter(it=>ITEMS[it.t]);selSet.clear();pending=null;setCurSlot(id);
     curLv=0;changed(true);setMode(mode);buildPalette();closeGarage();toast(`「${v.name}」を読み込みました（「戻す」で前の車両に戻せます）`);}catch(e){toast('読み込めませんでした');}}
 function openGarage(){document.getElementById('garage').style.display='flex';renderGarage();}
 function closeGarage(){document.getElementById('garage').style.display='none';}
@@ -9872,6 +9875,11 @@ function fitCeil(o){if(!ceilOn(o))return false;const h0=itemH0(o);if(h0<=0.05)re
   if(oy)o.oy=oy;else delete o.oy;if(Math.abs(s-1)>1e-6)o.sc=s;else delete o.sc;return true;}
 {const _ch=changed;changed=function(q){let n=0;for(const o of items)if(fitCeil(o))n++;const r=_ch(q);if(n&&!q)toast(`天井に当たるので、${n}個の高さ・倍率を天井の下に収まるまで下げました`);return r;};}
 {const _pa=preApply;preApply=function(it){_pa(it);fitCeil(it);return it;};}
+
+// 車両を切り替えたときの画面の状態（選んだ物・置く前の調整・向き・道具・貼ったばかりのブロックなど）も初めに戻す
+function vehUiReset(){try{selSet.clear();selRect=null;SELB=null;if(typeof SELG!=='undefined')SELG=null;pending=null;paint=null;hoverTile=null;BKLAST=null;
+  Object.assign(PRE,{ox:0,oy:0,oz:0,sc:1,ry:0,el:0,tier:null});rotNext=0;rotNextA=0;WEAPSZ=1;BKS.r=0;BKS.yr=0;BKS.xr=0;tool='select';
+  for(const k of Object.keys(H0C))delete H0C[k];if(typeof showSel==='function')showSel();}catch(e){console.error(e);}}
 </script>
 </body>
 </html>
