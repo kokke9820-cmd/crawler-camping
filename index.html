@@ -6941,8 +6941,8 @@ function drawPlaceGrid(VM){const y=FY+0.09,t=0.022,g=[],o=[],m=[],X=i=>i-L/2,Z=j
       o.push(boxPart(X(p.i)+0.14,y+0.03,Z(p.j)+0.14,X(p.i+1)-0.14,y+0.07,Z(p.j+1)-0.14,'#ff7a20',{em:1}));o.push(boxPart(X(p.i)+0.36,y+0.07,Z(p.j)+0.36,X(p.i+1)-0.36,y+0.09,Z(p.j+1)-0.36,'#2a2c28',{em:1}));}}
   gl.disable(gl.DEPTH_TEST);drawMesh(dynMesh('pgrid',g),VM,{alpha:0.5});if(m.length)drawMesh(dynMesh('pgridm',m),VM,{alpha:0.28});drawMesh(dynMesh('pgrido',o),VM,{alpha:0.95});gl.enable(gl.DEPTH_TEST);}
 function previewItem(){
-  if(pending&&pending.kind==='item'&&pending.i!=null)return{t:pending.t,i:pending.i,j:pending.j,r:pending.r,lv:curLv,id:-1,sz:WEAPSZ,a:pending.a};
-  if(!pending&&hoverTile&&ITEMS[tool])return{t:tool,i:hoverTile[0],j:hoverTile[1],r:rotNext,lv:curLv,id:-1,sz:WEAPSZ};
+  if(pending&&pending.kind==='item'&&pending.i!=null)return preApply({t:pending.t,i:pending.i,j:pending.j,r:pending.r,lv:curLv,id:-1,sz:WEAPSZ,a:pending.a,tier:PRE.tier==null?undefined:PRE.tier});
+  if(!pending&&hoverTile&&ITEMS[tool])return preApply({t:tool,i:hoverTile[0],j:hoverTile[1],r:rotNext,lv:curLv,id:-1,sz:WEAPSZ,tier:PRE.tier==null?undefined:PRE.tier});
   return null;}
 function floorMarkParts(){
   const out=[];const fy=lvY(curLv);const q=(i0,j0,i1,j1,col)=>{out.push(boxPart(i0-L/2,fy+0.004,j0-W/2,i1-L/2,fy+0.03,j1-W/2,col,{em:1}));};
@@ -7664,14 +7664,14 @@ addEventListener('pointerup',e=>{if(!pdrag||e.pointerId!==pdrag.id)return;const 
 /* ---- 置く前の確認 ---- */
 function pendingInfo(){
   if(!pending||pending.i==null)return null;
-  if(pending.kind==='item'){const it={id:-1,t:pending.t,i:pending.i,j:pending.j,r:pending.r,lv:curLv};if(pending.a)it.a=pending.a;if(ITEMS[pending.t].wsz&&WEAPSZ>1)it.sz=WEAPSZ;let w=fitsWhy(it,it.i,it.j,it.r);const [fw,fd]=fp(it);
+  if(pending.kind==='item'){const it={id:-1,t:pending.t,i:pending.i,j:pending.j,r:pending.r,lv:curLv};if(pending.a)it.a=pending.a;if(ITEMS[pending.t].wsz&&WEAPSZ>1)it.sz=WEAPSZ;preApply(it);let w=fitsWhy(it,it.i,it.j,it.r);const [fw,fd]=fp(it);
     const st=stackTarget(it);if(st)w=cargoN(st)<ITEMS[st.t].cargo.max?{ok:true,why:'',bad:[],stack:st}:{ok:false,why:`${ITEMS[st.t].cargo.max}段までです`,bad:[]};
     return{it,w,cx:pending.i+fw/2,cz:pending.j+fd/2};}
   const tm=pending.tm;const ok=pending.i+tm.w<=L&&pending.j+tm.d<=W;return{w:{ok,why:ok?'':'車体の外にはみ出します',bad:[]},cx:pending.i+tm.w/2,cz:pending.j+tm.d/2};
 }
 function placePending(){const P=pendingInfo();if(!P||!P.w.ok)return;pushHist();
   if(pending.kind==='item'&&P.w.stack){const st=P.w.stack;st.n=cargoN(st)+1;pending=null;selSet=new Set([st.id]);selRect=null;changed();toast(`${cargoN(st)}段に積みました`);return;}
-  if(pending.kind==='item'){P.it.id=nextId++;items.push(P.it);noteRecent(P.it.t);pending=null;selSet=new Set([P.it.id]);selRect=null;changed();}
+  if(pending.kind==='item'){P.it.id=nextId++;items.push(P.it);noteRecent(P.it.t);pending=null;selSet=new Set([P.it.id]);selRect=null;changed();if(PRE.tier!=null&&ITEMS[P.it.t].tiers&&PRE.tier!==tierOf(P.it))setTier(P.it,PRE.tier);}
   else{const skip=applyTemplate(pending.tm,pending.i,pending.j);pending=null;changed(true);if(skip)toast(`置けなかった家具が ${skip}個 ありました`);}}
 document.getElementById('cfOk').onclick=placePending;
 document.getElementById('cfRot').onclick=()=>{if(pending&&pending.kind==='item'){if(ITEMS[pending.t].turn){pending.a=((pending.a||0)+23)%24;rotNextA=pending.a;return;}pendTurn((pending.r+1)&3);rotNext=pending.r;buildPalette();}};
@@ -8977,7 +8977,7 @@ function tap(x,y,type){
   if(ITEMS[tool]){
     if(type==='mouse'){const it={id:nextId,t:tool,i,j,r:rotNext,lv:curLv};if(ITEMS[tool].turn&&rotNextA)it.a=rotNextA;if(ITEMS[tool].wsz&&WEAPSZ>1)it.sz=WEAPSZ;const w=fitsWhy(it,i,j,rotNext);
       const st=stackTarget(it);if(st){if(cargoN(st)<ITEMS[st.t].cargo.max){pushHist();st.n=cargoN(st)+1;selSet=new Set([st.id]);changed();}else toast(ITEMS[st.t].cargo.max+'段までです');return;}
-      if(w.ok){pushHist();nextId++;items.push(it);noteRecent(tool);selSet=new Set([it.id]);selRect=null;changed();}else toast(w.why);return;}
+      if(w.ok){pushHist();preApply(it);nextId++;items.push(it);noteRecent(tool);selSet=new Set([it.id]);selRect=null;changed();if(PRE.tier!=null&&ITEMS[it.t].tiers&&PRE.tier!==tierOf(it))setTier(it,PRE.tier);}else toast(w.why);return;}
     selSet.clear();showSel();const [fw,fd]=fp({t:tool,r:rotNext,sz:WEAPSZ});pending={kind:'item',t:tool,i:clamp(i,0,L-fw),j:clamp(j,0,W-fd),r:rotNext,a:ITEMS[tool].turn?rotNextA:0};
     const st=stackTarget({t:tool,i,j,r:rotNext,lv:curLv});if(st){pending.i=st.i;pending.j=st.j;pending.r=st.r;}hoverTile=null;}
 }
@@ -9758,6 +9758,45 @@ window.__dbg={under:()=>setView('under'),setView,setEditMode,get pending(){retur
   document.body.classList.add('titling');m0=mode;setMode('out');
   const c0=Object.assign({},cam);Object.assign(cam,{pitch:0.16,dist:Math.max(16,L*1.5)*(innerHeight>innerWidth?1.7:1)});const spin=()=>{if(!T.isConnected){Object.assign(cam,{yaw:c0.yaw,pitch:c0.pitch,dist:c0.dist});return;}cam.yaw+=0.0025;requestAnimationFrame(spin);};spin();})();
 requestAnimationFrame(loop);
+
+/* ---- 置く前の調整（作者の希望 2026-12-16）：家具・設備・外の設置物を選んだら、置く前に「⚙ 調整」の小窓で向き・位置・高さ・倍率・大きさ・角度・見た目を決めておける ---- */
+const PRE={ox:0,oy:0,oz:0,sc:1,ry:0,el:0,tier:null};
+function preApply(it){const d=ITEMS[it.t];if(!d)return it;
+  if(PRE.ox)it.ox=PRE.ox;if(PRE.oz)it.oz=PRE.oz;if(PRE.oy){const y=clamp(PRE.oy,-1,oyMax(it));if(y)it.oy=y;}if(PRE.sc!==1)it.sc=PRE.sc;
+  if(PRE.ry&&!d.turn)it.ry=PRE.ry;if(PRE.el&&elevOK(it))it.el=PRE.el;return it;}
+const preOn=()=>!!(ITEMS[tool]&&editable()&&editMode!=='view'&&!(typeof selActive==='function'&&selActive()));
+function preHtml(){const k=pending&&pending.kind==='item'?pending.t:tool,d=ITEMS[k];if(!d)return'';const r=pending&&pending.kind==='item'?pending.r:rotNext,a=pending&&pending.kind==='item'?pending.a||0:rotNextA||0;
+  let h=`<div class="ahd" style="color:var(--ac)">置く前の調整：${d.name}（これから置く物に使います）</div>`;
+  if(d.turn)h+=`<div class="ahd">向き（いま ${(a*15)%360}°）</div>`+SB('pa:1','⟲','左へ','15°')+SB('pa:23','⟳','右へ','15°')+SB('pa:6','⤺','左へ','90°')+SB('pa:18','⤻','右へ','90°')+SB('pa0','↺','元の向き','0°');
+  else h+=`<div class="ahd">回す（90°ずつ・置くマスも回る）</div>`+SB('pr:-1','⟲','左へ','90°')+SV('向き',['前','右','後ろ','左'][r&3])+SB('pr:1','⟳','右へ','90°')
+    +'<div class="ahd">細かい向き（見た目だけ）</div>'+SB('pry:-45','⤺','左へ','45°')+SB('pry:-15','⟲','左へ','15°')+SV('向き',(PRE.ry>0?'+':'')+PRE.ry+'°')+SB('pry:15','⟳','右へ','15°')+SB('pry:45','⤻','右へ','45°');
+  if(d.wsz&&!document.querySelector('#adjBody [data-wsz]'))h+='<div class="ahd">大きさ</div>'+[1,2,3].map(z=>SB('pwz:'+z,['▫','◻','⬜'][z-1],WSZN[z],null,WEAPSZ===z)).join('');
+  if(elevOK({t:k}))h+=`<div class="ahd">${d.turn&&d.turn.fn?'腕の先の角度':'砲身の角度'}（上げ下げ）</div>`+SB('pel:5','▲','上げる','5°')+SV('角度',(PRE.el>0?'+':'')+PRE.el+'°')+SB('pel:-5','▼','下げる','5°');
+  h+=`<div class="ahd">細かく動かす（${SELSTEP}mずつ・見た目だけ）</div>`+SB('pf:1,0','↑','前へ',fmtm(PRE.ox*FRONT))+SB('pf:-1,0','↓','後ろへ',null)+SB('pf:0,-1','←','左へ',fmtm(-PRE.oz*FRONT))+SB('pf:0,1','→','右へ',null);
+  const ymax=oyMax({t:k});h+=`<div class="ahd">高さ（−1〜＋${ymax}m）</div>`+SB('py:-1','⇊','下げる','1m')+SB('py:-0.125','↓','下げる','0.125m')+SV('高さ',fmtm(PRE.oy)||'0m')+SB('py:0.125','↑','上げる','0.125m')+SB('py:1','⇈','上げる','1m');
+  h+='<div class="ahd">倍率（見た目だけ）</div>'+SB('ps-','','−',null)+SV('倍率','×'+PRE.sc)+SB('ps+','','＋',null);
+  if(d.tiers)h+='<div class="ahd">見た目</div>'+[0,1,2].map(t=>SB('pt:'+t,'',(t+1)+' '+FTIERN[t],null,(PRE.tier==null?1:PRE.tier)===t)).join('');
+  if(d.lc)h+='<div class="ahd">灯りの色</div>'+Object.entries(LCOLS).map(([q,[n]])=>SB('plc:'+q,'',n,null,lampCol===q)).join('');
+  return h+'<div class="ahd">　</div>'+SB('p0','↺','全部を元に','向き・位置・高さ・倍率');}
+function preClick(v){const d=ITEMS[pending&&pending.kind==='item'?pending.t:tool];if(!d)return;
+  if(v.startsWith('pr:')){const n=+v.slice(3);rotNext=(rotNext+(n<0?3:1))&3;if(pending&&pending.kind==='item')pendTurn((pending.r+(n<0?3:1))&3);}
+  else if(v.startsWith('pa')){if(v==='pa0')rotNextA=0;else rotNextA=((rotNextA||0)+ +v.slice(3))%24;if(pending&&pending.kind==='item')pending.a=rotNextA;}
+  else if(v.startsWith('pry:')){let a=PRE.ry+ +v.slice(4);a=((a+180)%360+360)%360-180;PRE.ry=a;}
+  else if(v.startsWith('pwz:')){WEAPSZ=+v.slice(4);if(pending&&pending.kind==='item'){const [fw,fd]=fp({t:pending.t,r:pending.r,sz:WEAPSZ});pending.i=clamp(pending.i,0,Math.max(0,L-fw));pending.j=clamp(pending.j,0,Math.max(0,W-fd));}}
+  else if(v.startsWith('pel:'))PRE.el=clamp(PRE.el+ +v.slice(4),-30,60);
+  else if(v.startsWith('pf:')){const [a,c]=v.slice(3).split(',').map(Number);PRE.ox=r3(clamp(PRE.ox+a*FRONT*SELSTEP,-2,2));PRE.oz=r3(clamp(PRE.oz+c*FRONT*SELSTEP,-2,2));}
+  else if(v.startsWith('py:'))PRE.oy=clamp(Math.round((PRE.oy+ +v.slice(3))*8)/8,-1,12);
+  else if(v==='ps+'||v==='ps-'){let i=SELSC.indexOf(PRE.sc);if(i<0)i=4;PRE.sc=SELSC[clamp(i+(v==='ps+'?1:-1),0,SELSC.length-1)];}
+  else if(v.startsWith('pt:'))PRE.tier=+v.slice(3);
+  else if(v.startsWith('plc:'))lampCol=v.slice(4);
+  else if(v==='p0'){Object.assign(PRE,{ox:0,oy:0,oz:0,sc:1,ry:0,el:0});rotNextA=0;if(pending&&pending.kind==='item')pending.a=0;}
+  buildPalette();}
+// 小窓に「置く前の調整」を足す
+{const _bp=buildPalette;buildPalette=function(){_bp();if(!preOn())return;const pal=document.getElementById('pal'),aw=adjWinEnsure(),ab=document.getElementById('adjBody'),op=document.getElementById('opts');if(!pal||!ab)return;
+  const box=document.createElement('div');box.id='adjPre';box.style.cssText='display:flex;flex-wrap:wrap;gap:4px;align-items:flex-start';box.innerHTML=preHtml();ab.appendChild(box);
+  box.querySelectorAll('[data-sx]').forEach(b=>b.onclick=e=>{e.stopPropagation();preClick(b.dataset.sx);});
+  if(op&&!op.querySelector('.qa')){const t=document.createElement('button');t.className='it qa'+(ADJ.open?' on':'');t.innerHTML=`⚙ 調整<small>${ADJ.open?'小窓を閉じる':'置く前の調整'}</small>`;t.onclick=e=>{e.stopPropagation();ADJ.open=!ADJ.open;adjSave();buildPalette();};op.appendChild(t);}
+  aw.style.display=ADJ.open&&!pal.classList.contains('hidden')?'flex':'none';};}
 </script>
 </body>
 </html>
