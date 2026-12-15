@@ -3288,7 +3288,7 @@ const ENDSL={"N":{"slope":"傾斜（標準）","wedge":"くさび","upright":"�
 const ENDSP={};
 const endsOps=(g,k)=>ENDSP[g+k]||(ENDSP[g+k]=homeParse(ENDSC[g][k]));
 // 見本の幅4を実際の幅 W に合わせる：両端1マスはそのまま、真ん中を伸ばす
-const endsA=(a,W)=>{const e=Math.min(1,W/4);return a<1?a*e:a>3?W-(4-a)*e:e+(a-1)*(W-2*e)/2;};
+const endsA=(a,W,k)=>{const e=Math.min(k||1,W/4);return a<1?a*e:a>3?W-(4-a)*e:e+(a-1)*(W-2*e)/2;};
 // map(a,y,b)→[x,y,z]、rs＝丸い部品の太さの倍率
 function endsDraw(o,out,map,rs){const pal=o.pal,m=v=>v/1000,op=(e,g)=>e?(g!=null?{em:1,glow:g/100}:{em:1}):undefined;
   for(const [k,n] of o.ops){
@@ -3301,11 +3301,14 @@ function endsDraw(o,out,map,rs){const pal=o.pal,m=v=>v/1000,op=(e,g)=>e?(g!=null
       const ring=a=>pr.map(([b,y])=>map(a,y,b));const A=ring(a0),Bv=ring(a1);const ref=[0,0,0];A.concat(Bv).forEach(p=>{ref[0]+=p[0];ref[1]+=p[1];ref[2]+=p[2]});const kk=A.length*2;ref[0]/=kk;ref[1]/=kk;ref[2]/=kk;
       const f=[];for(let i=0;i<A.length;i++){const j=(i+1)%A.length;f.push(polyFace([A[i],A[j],Bv[j],Bv[i]],col,ref));}f.push(polyFace(A,col,ref),polyFace(Bv,col,ref));out.push(partOf(f,op(n[r+3],n[r+4])));}}}
 // 見本の高さ：車台の底 0.5、甲板 1.55
-function endsMap(x,z0,z1,cl,dir){const s=clamp((FY-cl)/1.05,0.5,2),W=z1-z0;
-  return (a,y,b)=>[x-dir*b*s,y<0.5?Math.max(0.02,y*cl/0.5):cl+(y-0.5)*s,z0+endsA(a,W)];}
+// 車体の厚みに合わせて前後・上下・両端の幅を同じ倍率で大きさだけ変える（高さで伸び縮みさせない）。
+// 車台の下の部分も伸ばさず、車台の底から同じ形のまま下げる（地面に届かないときだけ縮める）
+const endsS=cl=>clamp((FY-cl)/1.05,0.7,1.6);
+function endsMap(x,z0,z1,cl,dir){const s=endsS(cl),W=z1-z0,lo=0.5*s,k=cl>=lo+0.02?1:Math.max(0.05,(cl-0.02)/lo);
+  return (a,y,b)=>[x-dir*b*s,y<0.5?cl-(0.5-y)*s*k:cl+(y-0.5)*s,z0+endsA(a,W,s)];}
 const ENDSN=Object.keys(ENDSC.N),ENDSR=Object.keys(ENDSC.R),ENDSCF=Object.keys(ENDSC.C);
-for(const k of ENDSN){NOSES[k]=ENDSL.N[k];NOSEX[k]=c=>{const st=c.wide?k:'slope';endsDraw(endsOps('N',st),c.base,endsMap(c.x,c.z0,c.z1,c.cl,1),Math.min(1,(c.z1-c.z0)/4)*0.4+0.6);};}
-for(const k of ENDSR){REARS[k]=ENDSL.R[k];REARX[k]=c=>{endsDraw(endsOps('R',k),c.base,endsMap(c.x,c.z0,c.z1,c.cl,-1),Math.min(1,(c.z1-c.z0)/4)*0.4+0.6);};}
+for(const k of ENDSN){NOSES[k]=ENDSL.N[k];NOSEX[k]=c=>{const st=c.wide?k:'slope';endsDraw(endsOps('N',st),c.base,endsMap(c.x,c.z0,c.z1,c.cl,1),(Math.min(1,(c.z1-c.z0)/4)*0.4+0.6)*endsS(c.cl));};}
+for(const k of ENDSR){REARS[k]=ENDSL.R[k];REARX[k]=c=>{endsDraw(endsOps('R',k),c.base,endsMap(c.x,c.z0,c.z1,c.cl,-1),(Math.min(1,(c.z1-c.z0)/4)*0.4+0.6)*endsS(c.cl));};}
 const CABFS=Object.assign({none:'なし（壁と窓だけ）'},ENDSL.C);
 const CABFIC={none:'□',visor:'▭',glass:'◖',slit:'▤',overhang:'◤',prow:'◀',tiers:'≋',facet:'⬘',fops:'▦',dump:'⊞',train:'⊟',bridge:'⏢',shutter:'⧈'};
 Object.assign(NOSEICX,{ram:'➤',mine:'▥',bullbar:'⊓',lightbar:'☰',shovel:'⊔',snow:'⋁',tow:'⚓',ifv:'◣',deckfront:'▬',triple:'⋙'});
@@ -5562,53 +5565,106 @@ function obox(F,c,e1,e2,n,x0,x1,y0,y1,z0,z1,col){const P=(x,y,z)=>[c[0]+e1[0]*x+
   const v=[P(x0,y0,z0),P(x1,y0,z0),P(x1,y1,z0),P(x0,y1,z0),P(x0,y0,z1),P(x1,y0,z1),P(x1,y1,z1),P(x0,y1,z1)],ref=P((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);
   for(const q of[[4,5,6,7],[0,1,5,4],[1,2,6,5],[2,3,7,6],[3,0,4,7]])F.push(polyFace(q.map(i=>v[i]),col,ref));}
 function inPoly(P,x,y){let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[i],b=P[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])c=!c;}return c;}
-function bkLook(F0,B,col){const K=B.k;if(!K||K==='plain')return[];const out=[],n0=norm(B.n),t0=norm(B.t);let seed=Math.floor((B.o[0]*73+B.o[1]*37+B.o[2]*19)*100)|0;const rnd=()=>{seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x7fffffff;};
-  const dk=shadeHex(col,0.78),lt=shadeHex(col,1.08),bolt='#4a4a44';let cnt=0;
-  for(const f of F0){if(v3.dot(f.n,n0)<-0.9)continue;const n=f.n;let e1=v3.sub(t0,v3.mul(n,v3.dot(t0,n)));if(Math.hypot(...e1)<0.3){const u=v3.cross(n0,t0);e1=v3.sub(u,v3.mul(n,v3.dot(u,n)));}e1=norm(e1);const e2=norm(v3.cross(n,e1));
-    const c=f.fc,P2=f.v.map(p=>{const d=v3.sub(p,c);return[v3.dot(d,e1),v3.dot(d,e2)];});
-    let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;P2.forEach(([x,y])=>{x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);});
-    const W_=x1-x0,H_=y1-y0;if(W_<0.08||H_<0.08)continue;
-    const mg=(a,b,c2,d,v,k)=>Math.min(v,(b-a)*k,(d-c2)*k);
-    // 台形や三角の面では、区画を中心へ縮めて面の中に収める
-    const fit=(a,b,c2,d)=>{const mx=(a+b)/2,my=(c2+d)/2;for(const k of[1,0.86,0.72,0.58,0.45]){const A=mx-(mx-a)*k,B2=mx+(b-mx)*k,C=my-(my-c2)*k,D=my+(d-my)*k;if(inPoly(P2,A,C)&&inPoly(P2,B2,C)&&inPoly(P2,A,D)&&inPoly(P2,B2,D))return[A,B2,C,D];}return null;};
-    const ins=(a,b,c2,d)=>inPoly(P2,a,c2)&&inPoly(P2,b,c2)&&inPoly(P2,a,d)&&inPoly(P2,b,d);
-    const grid=(sx,sy,fn)=>{const nx=Math.max(1,Math.round(W_/sx)),ny=Math.max(1,Math.round(H_/sy)),gx=W_/nx,gy=H_/ny;for(let i=0;i<nx;i++)for(let j=0;j<ny;j++){if(cnt>900)return;fn(x0+i*gx,x0+(i+1)*gx,y0+j*gy,y0+(j+1)*gy,i,j);}};
-    if(K==='bolt'){grid(1.2,1.0,(a,b,c2,d)=>{const g=mg(a,b,c2,d,0.03,0.08),q=fit(a+g,b-g,c2+g,d-g);if(!q)return;[a,b,c2,d]=[q[0]-g,q[1]+g,q[2]-g,q[3]+g];cnt++;obox(out,c,e1,e2,n,a+g,b-g,c2+g,d-g,0,0.04,rnd()<0.3?dk:col);
-      const m=mg(a,b,c2,d,0.09,0.25),r=Math.min(0.03,m*0.6);for(const [x,y] of[[a+m,c2+m],[b-m,c2+m],[a+m,d-m],[b-m,d-m]].concat(b-a>0.5?[[(a+b)/2,c2+m],[(a+b)/2,d-m]]:[]))if(inPoly(P2,x,y))obox(out,c,e1,e2,n,x-r,x+r,y-r,y+r,0.04,0.07,bolt);});}
-    else if(K==='era'){grid(0.45,0.4,(a,b,c2,d,i,j)=>{const g=mg(a,b,c2,d,0.035,0.1),q=fit(a+g,b-g,c2+g,d-g);if(!q)return;[a,b,c2,d]=[q[0]-g,q[1]+g,q[2]-g,q[3]+g];cnt++;obox(out,c,e1,e2,n,a+g,b-g,c2+g,d-g,0,0.09,(i+j)%3===0?dk:rnd()<0.2?lt:col);obox(out,c,e1,e2,n,(a+b)/2-0.03,(a+b)/2+0.03,(c2+d)/2-0.03,(c2+d)/2+0.03,0.09,0.11,bolt);});}
-    else if(K==='rib'){grid(0.22,H_,(a,b,c2,d)=>{const m=(a+b)/2,w=Math.min(0.05,(b-a)*0.25),g=Math.min(0.02,(d-c2)*0.1);if(!ins(m-w,m+w,c2+g,d-g))return;cnt++;obox(out,c,e1,e2,n,m-w,m+w,c2+g,d-g,0,0.05,dk);});}
-    else if(K==='slat'){const st=0.14;grid(W_,0.24,(a,b,c2,d)=>{const m=(c2+d)/2,hh=Math.min(0.04,(d-c2)*0.3);let s0=null;const N=Math.max(2,Math.round(W_/0.2)),dx=(b-a)/N;for(let q=0;q<=N;q++){const x=a+q*dx,ok=q<N&&inPoly(P2,x+dx/2,m)&&inPoly(P2,x+dx/2,m+hh)&&inPoly(P2,x+dx/2,m-hh);
-        if(ok&&s0===null)s0=x;if(!ok&&s0!==null){if(x-s0>Math.min(0.25,W_*0.5)){cnt++;obox(out,c,e1,e2,n,s0+0.02,x-0.02,m-hh*0.9,m+hh*0.9,st,st+0.05,dk);}s0=null;}}});
-      grid(1.0,H_,(a,b,c2,d)=>{for(const x of[a+Math.min(0.08,(b-a)*0.3)]){if(!inPoly(P2,x,c2+0.1)||!inPoly(P2,x,d-0.1))continue;obox(out,c,e1,e2,n,x-0.03,x+0.03,c2+0.05,d-0.05,0,st,bolt);}});}
-    else if(K==='patch'){grid(0.9,0.8,(a,b,c2,d)=>{if(rnd()<0.35)return;const w=(b-a)*(0.5+rnd()*0.5),h=(d-c2)*(0.5+rnd()*0.5),xa=a+rnd()*(b-a-w),ya=c2+rnd()*(d-c2-h);if(!ins(xa,xa+w,ya,ya+h))return;cnt++;
-      obox(out,c,e1,e2,n,xa,xa+w,ya,ya+h,0,0.03,[dk,lt,shadeHex(col,0.9),'#7a5a3a'][Math.floor(rnd()*4)]);obox(out,c,e1,e2,n,xa-0.015,xa+w+0.015,ya-0.015,ya+0.012,0,0.04,'#3e3c36');});}
-    else if(K==='rivet'){grid(1.5,1.2,(a,b,c2,d)=>{for(const y of[c2,d])if(inPoly(P2,a+0.05,y)&&inPoly(P2,b-0.05,y)){cnt++;obox(out,c,e1,e2,n,a,b,y-0.035,y+0.035,0,0.025,dk);for(let x=a+0.1;x<b-0.05;x+=0.2)obox(out,c,e1,e2,n,x-0.02,x+0.02,y-0.02,y+0.02,0.025,0.045,bolt);}
-      for(const x of[a,b])if(inPoly(P2,x,c2+0.05)&&inPoly(P2,x,d-0.05)){obox(out,c,e1,e2,n,x-0.035,x+0.035,c2,d,0,0.025,dk);for(let y=c2+0.1;y<d-0.05;y+=0.2)obox(out,c,e1,e2,n,x-0.02,x+0.02,y-0.02,y+0.02,0.025,0.045,bolt);}});}}
+// 面のまとまり：となりの面との角度が40°より小さいと、ひと続きの面（曲面）として紙のように平らに開く。
+// 見た目と細部は、開いた平面の上に並べてから面ごとに切り分けて貼るので、傾斜や丸みに沿って曲がる
+function bkGroups(F0,B){const n0=norm(B.n),key=p=>p.map(v=>Math.round(v*400)).join(',');
+  const fs=F0.filter(f=>f.v.length>=3&&v3.dot(f.n,n0)>=-0.9),E=new Map();
+  fs.forEach((f,i)=>{for(let k=0;k<f.v.length;k++){const a=key(f.v[k]),b=key(f.v[(k+1)%f.v.length]);if(a===b)continue;const ek=a<b?a+'|'+b:b+'|'+a;if(!E.has(ek))E.set(ek,[]);E.get(ek).push(i);}});
+  const ar=f=>{let s=[0,0,0];for(let k=1;k+1<f.v.length;k++)s=v3.add(s,v3.cross(v3.sub(f.v[k],f.v[0]),v3.sub(f.v[k+1],f.v[0])));return Math.hypot(...s)/2;};
+  const A_=fs.map(ar),used=fs.map(()=>false),G=[],cs=Math.cos(40*Math.PI/180);
+  const order=fs.map((f,i)=>i).sort((a,b)=>A_[b]-A_[a]);
+  for(const s0 of order){if(used[s0]||A_[s0]<1e-5)continue;const f0=fs[s0],n=f0.n;
+    const e2=Math.abs(n[1])<0.6?norm(v3.sub([0,1,0],v3.mul(n,n[1]))):norm(v3.sub(B.t,v3.mul(n,v3.dot(B.t,n)))),e1=norm(v3.cross(e2,n));
+    const g={faces:[],inner:new Set()};
+    const add=(i,A,d,s,a2,d2,p2)=>{const F=fs[i];used[i]=true;const P2=F.v.map(p=>{const r=v3.sub(p,A),u=v3.dot(r,d),w=v3.dot(r,s);return[a2[0]+d2[0]*u+p2[0]*w,a2[1]+d2[1]*u+p2[1]*w];});
+      const o={f:F,i,P2,A,d,s,a2,d2,p2,ar:A_[i]};let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;P2.forEach(([x,y])=>{x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);});o.bb=[x0,x1,y0,y1];g.faces.push(o);return o;};
+    const Q=[add(s0,f0.fc,e1,e2,[0,0],[1,0],[0,1])];
+    while(Q.length){const cur=Q.shift(),F=cur.f,m=cur.P2.length,c2=cur.P2.reduce((a,p)=>[a[0]+p[0]/m,a[1]+p[1]/m],[0,0]);
+      for(let k=0;k<m;k++){const a=key(F.v[k]),b=key(F.v[(k+1)%m]);const ek=a<b?a+'|'+b:b+'|'+a;
+        for(const j of E.get(ek)||[]){if(j===cur.i)continue;const H=fs[j];if(v3.dot(H.n,F.n)<cs)continue;g.inner.add(cur.i+':'+k);if(used[j])continue;
+          const A=F.v[k],Bv=F.v[(k+1)%m],len=Math.hypot(...v3.sub(Bv,A));if(len<1e-4)continue;const d=norm(v3.sub(Bv,A)),s=norm(v3.cross(H.n,d));
+          const a2=cur.P2[k],b2=cur.P2[(k+1)%m],l2=Math.hypot(b2[0]-a2[0],b2[1]-a2[1])||1,d2=[(b2[0]-a2[0])/l2,(b2[1]-a2[1])/l2];let p2=[-d2[1],d2[0]];
+          const ps=(c2[0]-a2[0])*p2[0]+(c2[1]-a2[1])*p2[1],hs=v3.dot(v3.sub(H.fc,A),s);if((ps>0)===(hs>0))p2=[-p2[0],-p2[1]];
+          Q.push(add(j,A,d,s,a2,d2,p2));}}}
+    let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,tot=0,vA=0,tA=0,ny=0;for(const o of g.faces){x0=Math.min(x0,o.bb[0]);x1=Math.max(x1,o.bb[1]);y0=Math.min(y0,o.bb[2]);y1=Math.max(y1,o.bb[3]);tot+=o.ar;if(Math.abs(o.f.n[1])<0.45)vA+=o.ar;if(o.f.n[1]>0.7)tA+=o.ar;}
+    Object.assign(g,{x0,x1,y0,y1,W:x1-x0,H:y1-y0,tot,vert:vA>tot*0.55,top:tA>tot*0.55,flat:g.faces.every(o=>o.f.n[1]>0.95),curved:g.faces.length>1});G.push(g);}
+  return G;}
+// 開いた平面の多角形を、面ごとに切り分けて厚みを付けて貼る
+function bkClip(P,poly){let out=P;const m=poly.length;let sg=0;for(let k=0;k<m;k++){const a=poly[k],b=poly[(k+1)%m];sg+=a[0]*b[1]-b[0]*a[1];}sg=sg>=0?1:-1;
+  for(let k=0;k<m&&out.length;k++){const a=poly[k],b=poly[(k+1)%m],side=p=>sg*((b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0]));const inp=out;out=[];
+    for(let q=0;q<inp.length;q++){const P1=inp[q],P2=inp[(q+1)%inp.length],s1=side(P1),s2=side(P2);if(s1>=0)out.push(P1);if((s1>=0)!==(s2>=0)){const t=s1/(s1-s2);out.push([P1[0]+(P2[0]-P1[0])*t,P1[1]+(P2[1]-P1[1])*t]);}}}
   return out;}
-// 細部（いくつでも重ねられる）：面ごとに、縁・筋・ふた・取っ手などを足す
-const BKDT={edge:'縁の補強',weld:'溶接の筋',hatch:'点検ふた',grip:'取っ手',lug:'吊り輪',stripe:'警告の縞',rust:'さびのたれ',vent:'通気口',lamp:'灯火'};
-function bkDet(F0,B,col){const D=B.d;if(!Array.isArray(D)||!D.length)return[];const out=[],n0=norm(B.n),has=k=>D.includes(k);let seed=Math.floor((B.o[0]*31+B.o[1]*17+B.o[2]*7)*100)|0;const rnd=()=>{seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x7fffffff;};
-  const dk=shadeHex(col,0.72),stl='#5a5a54',blk='#2e2e2a',z0=(B.k&&B.k!=='plain')?0.05:0;
-  for(const f of F0){if(v3.dot(f.n,n0)<-0.9)continue;const n=f.n,top=n[1]>0.7;
-    let e2=Math.abs(n[1])<0.6?norm(v3.sub([0,1,0],v3.mul(n,n[1]))):norm(v3.sub(B.t,v3.mul(n,v3.dot(B.t,n))));const e1=norm(v3.cross(e2,n));const c=f.fc;
-    const P2=f.v.map(p=>{const d=v3.sub(p,c);return[v3.dot(d,e1),v3.dot(d,e2)];});let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;P2.forEach(([x,y])=>{x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);});
-    const W_=x1-x0,H_=y1-y0;if(W_<0.35||H_<0.35)continue;const vert=Math.abs(n[1])<0.35&&W_>0.8&&H_>0.55;const IN=(x,y)=>inPoly(P2,x,y),B4=(a,b,c2,d)=>IN(a,c2)&&IN(b,c2)&&IN(a,d)&&IN(b,d);
-    const bx=(a,b,c2,d,h0,h1,cl)=>obox(out,c,e1,e2,n,a,b,c2,d,z0+h0,z0+h1,cl);
-    if(has('edge')){for(let k=0;k<f.v.length;k++){const A=f.v[k],Bq=f.v[(k+1)%f.v.length],dv=v3.sub(Bq,A),len=Math.hypot(...dv);if(len<0.3)continue;const d=v3.mul(dv,1/len);let sd=v3.cross(n,d);if(v3.dot(sd,v3.sub(c,A))<0)sd=v3.mul(sd,-1);
-      const m=v3.add(v3.mul(v3.add(A,Bq),0.5),v3.mul(sd,0.045));obox(out,m,d,sd,n,-len/2,len/2,-0.045,0.045,z0,z0+0.035,dk);}}
-    if(has('weld')){for(let x=x0+1.0;x<x1-0.2;x+=1.0){let s0=null;for(let y=y0;y<=y1+0.001;y+=0.1){const ok=IN(x,y);if(ok&&s0===null)s0=y;if((!ok||y+0.1>y1)&&s0!==null){if(y-s0>0.2)bx(x-0.012,x+0.012,s0,y,0,0.014,'#4a4842');s0=null;}}}
-      for(let y=y0+1.0;y<y1-0.2;y+=1.0){let s0=null;for(let x=x0;x<=x1+0.001;x+=0.1){const ok=IN(x,y);if(ok&&s0===null)s0=x;if((!ok||x+0.1>x1)&&s0!==null){if(x-s0>0.2)bx(s0,x,y-0.012,y+0.012,0,0.014,'#4a4842');s0=null;}}}}
-    if(has('hatch')&&W_>1.1&&H_>0.9){const w=Math.min(0.75,W_*0.4),h=Math.min(0.6,H_*0.4),cx=(x0+x1)/2+(W_>2.5?W_*0.2:0),cy=(y0+y1)/2;if(B4(cx-w/2,cx+w/2,cy-h/2,cy+h/2)){bx(cx-w/2,cx+w/2,cy-h/2,cy+h/2,0,0.03,shadeHex(col,0.9));
-      for(const [x,y] of[[-1,-1],[1,-1],[-1,1],[1,1]])bx(cx+x*(w/2-0.06)-0.025,cx+x*(w/2-0.06)+0.025,cy+y*(h/2-0.06)-0.025,cy+y*(h/2-0.06)+0.025,0.03,0.055,stl);bx(cx-0.12,cx+0.12,cy-0.025,cy+0.025,0.03,0.07,blk);}}
+const bkArea=P=>{let A=0;for(let k=0;k<P.length;k++){const a=P[k],b=P[(k+1)%P.length];A+=a[0]*b[1]-b[0]*a[1];}return Math.abs(A)/2;};
+function bkSurf(g,out){
+  const to3=(o,q,z)=>{const r=[q[0]-o.a2[0],q[1]-o.a2[1]],u=r[0]*o.d2[0]+r[1]*o.d2[1],w=r[0]*o.p2[0]+r[1]*o.p2[1],n=o.f.n;return[o.A[0]+o.d[0]*u+o.s[0]*w+n[0]*z,o.A[1]+o.d[1]*u+o.s[1]*w+n[1]*z,o.A[2]+o.d[2]*u+o.s[2]*w+n[2]*z];};
+  const pb=P=>{let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;P.forEach(([x,y])=>{x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);});return[x0,x1,y0,y1];};
+  const hit=(o,b)=>!(b[1]<o.bb[0]-1e-6||b[0]>o.bb[1]+1e-6||b[3]<o.bb[2]-1e-6||b[2]>o.bb[3]+1e-6);
+  // 多角形（開いた平面）を面ごとに切って、z0〜z1 の厚みで貼る
+  const poly=(P,z0,z1,col)=>{const b=pb(P);for(const o of g.faces){if(!hit(o,b))continue;const C=bkClip(o.P2,P);if(C.length<3||bkArea(C)<1e-5)continue;
+      const lo=C.map(q=>to3(o,q,z0)),hi=C.map(q=>to3(o,q,z1)),m=C.reduce((a,q)=>[a[0]+q[0]/C.length,a[1]+q[1]/C.length],[0,0]),ref=to3(o,m,(z0+z1)/2);
+      out.push(polyFace(hi,col,ref));for(let k=0;k<C.length;k++){const j=(k+1)%C.length;out.push(polyFace([lo[k],lo[j],hi[j],hi[k]],col,ref));}}};
+  const R=(x0,x1,y0,y1,z0,z1,col)=>poly([[x0,y0],[x1,y0],[x1,y1],[x0,y1]],z0,z1,col);
+  const cov=(x0,x1,y0,y1)=>{const P=[[x0,y0],[x1,y0],[x1,y1],[x0,y1]],A=(x1-x0)*(y1-y0);if(A<=0)return 0;let s=0;const b=[x0,x1,y0,y1];for(const o of g.faces)if(hit(o,b)){const C=bkClip(o.P2,P);if(C.length>=3)s+=bkArea(C);}return s/A;};
+  const IN=(x,y)=>g.faces.some(o=>x>=o.bb[0]-1e-6&&x<=o.bb[1]+1e-6&&y>=o.bb[2]-1e-6&&y<=o.bb[3]+1e-6&&inPoly(o.P2,x,y));
+  // 外まわりの辺（となりに続きの面がない辺）
+  const rim=[];for(const o of g.faces){const m=o.P2.length,c=o.P2.reduce((a,q)=>[a[0]+q[0]/m,a[1]+q[1]/m],[0,0]);for(let k=0;k<m;k++){if(g.inner.has(o.i+':'+k))continue;const A=o.P2[k],Bq=o.P2[(k+1)%m],l=Math.hypot(Bq[0]-A[0],Bq[1]-A[1]);if(l<0.05)continue;
+    const d=[(Bq[0]-A[0])/l,(Bq[1]-A[1])/l];let s=[-d[1],d[0]];if((c[0]-A[0])*s[0]+(c[1]-A[1])*s[1]<0)s=[-s[0],-s[1]];rim.push({A,B:Bq,l,d,s});}}
+  return{poly,R,cov,IN,rim};}
+// ブロックの見た目（装甲の模様）
+function bkLook(F0,B,col,G){const K=B.k;if(!K||K==='plain')return[];const out=[];let seed=Math.floor((B.o[0]*73+B.o[1]*37+B.o[2]*19)*100)|0;const rnd=()=>{seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x7fffffff;};
+  const dk=shadeHex(col,0.78),lt=shadeHex(col,1.08),bolt='#4a4a44';let cnt=0;
+  for(const g of G||bkGroups(F0,B)){const W_=g.W,H_=g.H,x0=g.x0,y0=g.y0;if(W_<0.08||H_<0.08)continue;const {R,cov,IN,poly,rim}=bkSurf(g,out);
+    const mg=(a,b,c2,d,v,k)=>Math.min(v,(b-a)*k,(d-c2)*k);
+    const fit=(a,b,c2,d)=>cov(a,b,c2,d)>0.4?[a,b,c2,d]:null,ins=(a,b,c2,d)=>cov(a,b,c2,d)>0.75;
+    const grid=(sx,sy,fn)=>{const nx=Math.max(1,Math.round(W_/sx)),ny=Math.max(1,Math.round(H_/sy)),gx=W_/nx,gy=H_/ny;for(let i=0;i<nx;i++)for(let j=0;j<ny;j++){if(cnt>1400)return;fn(x0+i*gx,x0+(i+1)*gx,y0+j*gy,y0+(j+1)*gy,i,j);}};
+    if(K==='bolt'){grid(1.2,1.0,(a,b,c2,d)=>{const g2=mg(a,b,c2,d,0.03,0.08);if(!fit(a+g2,b-g2,c2+g2,d-g2))return;cnt++;R(a+g2,b-g2,c2+g2,d-g2,0,0.04,rnd()<0.3?dk:col);
+      const m=mg(a,b,c2,d,0.09,0.25),r=Math.min(0.03,m*0.6);for(const [x,y] of[[a+m,c2+m],[b-m,c2+m],[a+m,d-m],[b-m,d-m]].concat(b-a>0.5?[[(a+b)/2,c2+m],[(a+b)/2,d-m]]:[]).concat(d-c2>0.6?[[a+m,(c2+d)/2],[b-m,(c2+d)/2]]:[]))if(IN(x,y))R(x-r,x+r,y-r,y+r,0.04,0.07,bolt);
+      if(b-a>0.6&&d-c2>0.5&&rnd()<0.35){const cx=(a+b)/2,cy=(c2+d)/2;R(cx-0.1,cx+0.1,cy-0.03,cy+0.03,0.04,0.06,dk);}});}
+    else if(K==='era'){grid(0.45,0.4,(a,b,c2,d,i,j)=>{const g2=mg(a,b,c2,d,0.035,0.1);if(!fit(a+g2,b-g2,c2+g2,d-g2))return;cnt++;R(a+g2,b-g2,c2+g2,d-g2,0,0.09,(i+j)%3===0?dk:rnd()<0.2?lt:col);
+      R(a+g2+0.02,b-g2-0.02,c2+g2+0.02,d-g2-0.02,0.09,0.1,shadeHex(col,0.9));const cx=(a+b)/2,cy=(c2+d)/2;if(IN(cx,cy))R(cx-0.03,cx+0.03,cy-0.03,cy+0.03,0.1,0.12,bolt);});}
+    else if(K==='rib'){grid(0.22,H_,(a,b,c2,d)=>{const m=(a+b)/2,w=Math.min(0.05,(b-a)*0.25),g2=Math.min(0.02,(d-c2)*0.1);cnt++;R(m-w,m+w,c2+g2,d-g2,0,0.05,dk);R(m-w*0.5,m+w*0.5,c2+g2,d-g2,0.05,0.065,lt);});
+      for(const y of[y0+0.06,y0+H_-0.06])R(x0,x0+W_,y-0.035,y+0.035,0,0.03,shadeHex(col,0.85));}
+    else if(K==='slat'){const st=0.14;grid(W_,0.24,(a,b,c2,d)=>{const m=(c2+d)/2,hh=Math.min(0.04,(d-c2)*0.3);cnt++;R(a+0.02,b-0.02,m-hh*0.9,m+hh*0.9,st,st+0.05,dk);});
+      grid(1.0,H_,(a,b,c2,d)=>{const x=a+Math.min(0.08,(b-a)*0.3);R(x-0.03,x+0.03,c2+0.05,d-0.05,0,st+0.05,bolt);for(let y=c2+0.2;y<d-0.1;y+=0.5)if(IN(x,y))R(x-0.05,x+0.05,y-0.03,y+0.03,st+0.05,st+0.08,bolt);});}
+    else if(K==='patch'){grid(0.9,0.8,(a,b,c2,d)=>{if(rnd()<0.35)return;const w=(b-a)*(0.5+rnd()*0.5),h=(d-c2)*(0.5+rnd()*0.5),xa=a+rnd()*(b-a-w),ya=c2+rnd()*(d-c2-h);if(!ins(xa,xa+w,ya,ya+h))return;cnt++;
+      R(xa,xa+w,ya,ya+h,0,0.03,[dk,lt,shadeHex(col,0.9),'#7a5a3a'][Math.floor(rnd()*4)]);R(xa-0.015,xa+w+0.015,ya-0.015,ya+0.012,0,0.04,'#3e3c36');
+      for(const [x,y] of[[xa+0.05,ya+0.05],[xa+w-0.05,ya+0.05],[xa+0.05,ya+h-0.05],[xa+w-0.05,ya+h-0.05]])if(IN(x,y))R(x-0.02,x+0.02,y-0.02,y+0.02,0.03,0.05,bolt);});}
+    else if(K==='rivet'){grid(1.5,1.2,(a,b,c2,d)=>{for(const y of[c2,d]){cnt++;R(a,b,y-0.035,y+0.035,0,0.025,dk);for(let x=a+0.1;x<b-0.05;x+=0.2)if(IN(x,y))R(x-0.02,x+0.02,y-0.02,y+0.02,0.025,0.045,bolt);}
+      for(const x of[a,b]){R(x-0.035,x+0.035,c2,d,0,0.025,dk);for(let y=c2+0.1;y<d-0.05;y+=0.2)if(IN(x,y))R(x-0.02,x+0.02,y-0.02,y+0.02,0.025,0.045,bolt);}});}}
+  return out;}
+// 細部（いくつでも重ねられる）
+const BKDT={edge:'縁の補強',weld:'溶接の筋',hatch:'点検ふた',grip:'取っ手',lug:'吊り輪',stripe:'警告の縞',rust:'さびのたれ',vent:'通気口',lamp:'灯火',
+  band:'補強の帯',boltrow:'縁のボルト',pipe:'配管',step:'足掛け',rail:'手すり',plate:'番号の札',seam:'パネルの継ぎ目'};
+function bkDet(F0,B,col,G){const D=B.d;if(!Array.isArray(D)||!D.length)return[];const out=[],has=k=>D.includes(k);let seed=Math.floor((B.o[0]*31+B.o[1]*17+B.o[2]*7)*100)|0;const rnd=()=>{seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x7fffffff;};
+  const dk=shadeHex(col,0.72),stl='#5a5a54',blk='#2e2e2a',z0=(B.k&&B.k!=='plain')?(B.k==='era'?0.1:B.k==='slat'?0.04:0.045):0;
+  for(const g of G||bkGroups(F0,B)){const W_=g.W,H_=g.H,x0=g.x0,x1=g.x1,y0=g.y0,y1=g.y1;if(W_<0.3||H_<0.3)continue;const {R,cov,IN,poly,rim}=bkSurf(g,out);
+    const vert=g.vert&&W_>0.8&&H_>0.55,top=g.top,B4=(a,b,c2,d)=>cov(a,b,c2,d)>0.97;
+    const bx=(a,b,c2,d,h0,h1,cl)=>R(a,b,c2,d,z0+h0,z0+h1,cl);
+    // 辺に沿った帯（内側へ w）
+    const strip=(e,o0,w,h0,h1,cl,t0,t1)=>{const a=t0==null?0:t0,b=t1==null?e.l:t1,P=k=>[e.A[0]+e.d[0]*k,e.A[1]+e.d[1]*k];const p=P(a),q=P(b);poly([[p[0]+e.s[0]*o0,p[1]+e.s[1]*o0],[q[0]+e.s[0]*o0,q[1]+e.s[1]*o0],[q[0]+e.s[0]*(o0+w),q[1]+e.s[1]*(o0+w)],[p[0]+e.s[0]*(o0+w),p[1]+e.s[1]*(o0+w)]],z0+h0,z0+h1,cl);};
+    if(has('edge'))for(const e of rim)if(e.l>0.2)strip(e,0,0.09,0,0.035,dk);
+    if(has('boltrow'))for(const e of rim){if(e.l<0.25)continue;const n=Math.max(1,Math.round(e.l/0.22));for(let k=0;k<n;k++){const t=(k+0.5)*e.l/n,x=e.A[0]+e.d[0]*t+e.s[0]*0.06,y=e.A[1]+e.d[1]*t+e.s[1]*0.06;if(IN(x,y))bx(x-0.025,x+0.025,y-0.025,y+0.025,0.035,0.065,stl);}}
+    if(has('weld')){for(let x=x0+1.0;x<x1-0.2;x+=1.0)bx(x-0.012,x+0.012,y0,y1,0,0.014,'#4a4842');for(let y=y0+1.0;y<y1-0.2;y+=1.0)bx(x0,x1,y-0.012,y+0.012,0,0.014,'#4a4842');}
+    if(has('seam')){const sx=W_/Math.max(1,Math.round(W_/0.6)),sy=H_/Math.max(1,Math.round(H_/0.5));for(let x=x0+sx;x<x1-0.05;x+=sx)bx(x-0.008,x+0.008,y0,y1,0,0.006,blk);for(let y=y0+sy;y<y1-0.05;y+=sy)bx(x0,x1,y-0.008,y+0.008,0,0.006,blk);}
+    if(has('band')&&(g.curved||H_>1.2)){const n=Math.max(1,Math.round(H_/1.1));for(let k=1;k<=n;k++){const y=y0+H_*k/(n+1);bx(x0,x1,y-0.06,y+0.06,0,0.045,dk);for(let x=x0+0.12;x<x1-0.05;x+=0.25)if(IN(x,y))bx(x-0.02,x+0.02,y-0.02,y+0.02,0.045,0.07,stl);}}
+    if(has('hatch')&&W_>1.1&&H_>0.9){const w=Math.min(0.75,W_*0.4),h=Math.min(0.6,H_*0.4),cx=(x0+x1)/2+(W_>2.5?W_*0.2:0),cy=(y0+y1)/2;if(B4(cx-w/2,cx+w/2,cy-h/2,cy+h/2)){bx(cx-w/2-0.03,cx+w/2+0.03,cy-h/2-0.03,cy+h/2+0.03,0,0.012,blk);bx(cx-w/2,cx+w/2,cy-h/2,cy+h/2,0,0.03,shadeHex(col,0.9));
+      for(const [x,y] of[[-1,-1],[1,-1],[-1,1],[1,1]])bx(cx+x*(w/2-0.06)-0.025,cx+x*(w/2-0.06)+0.025,cy+y*(h/2-0.06)-0.025,cy+y*(h/2-0.06)+0.025,0.03,0.055,stl);bx(cx-0.12,cx+0.12,cy-0.025,cy+0.025,0.03,0.07,blk);bx(cx-w/2-0.05,cx-w/2,cy-0.1,cy+0.1,0,0.06,stl);}}
     if(has('grip')&&vert){const y=y1-0.35;for(const x of[x0+0.35,x1-0.35])if(IN(x,y)&&IN(x,y-0.3)){bx(x-0.02,x+0.02,y-0.3,y,0.09,0.12,stl);bx(x-0.02,x+0.02,y-0.3,y-0.26,0,0.12,stl);bx(x-0.02,x+0.02,y-0.04,y,0,0.12,stl);}}
-    if(has('lug')&&top){for(const x of[x0+0.3,x1-0.3])if(IN(x,(y0+y1)/2)){const y=(y0+y1)/2;bx(x-0.08,x+0.08,y-0.05,y+0.05,0,0.04,stl);bx(x-0.07,x+0.07,y-0.02,y+0.02,0.04,0.2,stl);bx(x-0.07,x-0.03,y-0.02,y+0.02,0.04,0.2,stl);bx(x+0.03,x+0.07,y-0.02,y+0.02,0.04,0.2,stl);}}
+    if(has('step')&&vert&&H_>0.9){const x=x1-0.55;for(let y=y0+0.3;y<y1-0.2;y+=0.32)if(IN(x-0.15,y)&&IN(x+0.15,y)){bx(x-0.17,x+0.17,y-0.02,y+0.02,0.1,0.14,stl);bx(x-0.17,x-0.13,y-0.02,y+0.02,0,0.14,stl);bx(x+0.13,x+0.17,y-0.02,y+0.02,0,0.14,stl);}}
+    if(has('lug')&&g.flat){for(const x of[x0+0.3,x1-0.3])if(IN(x,(y0+y1)/2)){const y=(y0+y1)/2;bx(x-0.08,x+0.08,y-0.05,y+0.05,0,0.04,stl);bx(x-0.07,x+0.07,y-0.02,y+0.02,0.04,0.2,stl);bx(x-0.07,x-0.03,y-0.02,y+0.02,0.04,0.2,stl);bx(x+0.03,x+0.07,y-0.02,y+0.02,0.04,0.2,stl);}}
+    if(has('rail')&&g.flat&&W_>1&&H_>0.8){const a=x0+0.12,b=x1-0.12,c2=y0+0.12,d=y1-0.12;const post=(x,y)=>{if(IN(x,y))bx(x-0.025,x+0.025,y-0.025,y+0.025,0,0.48,stl);};
+      for(let x=a;x<=b+0.01;x+=(b-a)/Math.max(1,Math.round((b-a)/0.7)))for(const y of[c2,d])post(x,y);for(let y=c2;y<=d+0.01;y+=(d-c2)/Math.max(1,Math.round((d-c2)/0.7)))for(const x of[a,b])post(x,y);
+      for(const y of[c2,d])for(const h of[0.26,0.45])bx(a,b,y-0.018,y+0.018,h,h+0.035,'#c8a030');for(const x of[a,b])for(const h of[0.26,0.45])bx(x-0.018,x+0.018,c2,d,h,h+0.035,'#c8a030');}
+    if(has('pipe')&&W_>1&&H_>0.5){for(const [y,r] of[[y0+H_*0.72,0.05],[y0+H_*0.72-0.14,0.035]]){bx(x0+0.15,x1-0.15,y-r,y+r,0.05,0.05+r*1.6,'#6a6a62');bx(x0+0.15,x1-0.15,y-r*0.4,y+r*0.4,0.05+r*1.6,0.06+r*1.8,'#8a8a80');}
+      for(let x=x0+0.3;x<x1-0.2;x+=0.6){const y=y0+H_*0.72-0.07;if(IN(x,y))bx(x-0.04,x+0.04,y-0.14,y+0.1,0,0.06,stl);}}
     if(has('stripe')&&vert){const h=0.14,y=y0+0.12;let q=0;for(let x=x0+0.05;x+0.2<x1;x+=0.2,q++)if(B4(x,x+0.2,y,y+h))bx(x,x+0.2,y,y+h,0,0.012,q%2?'#d8b030':'#222220');}
+    if(has('plate')&&vert&&W_>1.2){const cx=x0+0.5,cy=y1-0.5,w=0.52,h=0.24;if(B4(cx-w/2,cx+w/2,cy-h/2,cy+h/2)){bx(cx-w/2,cx+w/2,cy-h/2,cy+h/2,0,0.02,'#d8d2b8');for(let k=0;k<4;k++){const x=cx-w/2+0.08+k*0.11;bx(x,x+0.07,cy-0.07,cy+0.07,0.02,0.026,'#2a2a26');}for(const x of[cx-w/2+0.03,cx+w/2-0.03])bx(x-0.012,x+0.012,cy-0.012,cy+0.012,0.02,0.035,stl);}}
     if(has('rust')&&vert){for(let q=0;q<Math.min(8,Math.floor(W_*1.4));q++){const x=x0+0.15+rnd()*(W_-0.3),l=0.2+rnd()*Math.min(1.2,H_*0.6),y=y1-0.05;if(IN(x,y)&&IN(x,y-l))bx(x-0.018-rnd()*0.02,x+0.018,y-l,y,0,0.006,['#7a4a2a','#8a5a32','#6a3e22'][q%3]);}}
     if(has('vent')&&vert&&W_>0.9&&H_>0.7){const w=Math.min(0.9,W_*0.45),h=Math.min(0.5,H_*0.35),cx=(x0+x1)/2-(W_>2.5?W_*0.2:0),cy=(y0+y1)/2+H_*0.1;if(B4(cx-w/2,cx+w/2,cy-h/2,cy+h/2)){bx(cx-w/2,cx+w/2,cy-h/2,cy+h/2,0,0.02,blk);
       for(let y=cy-h/2+0.06;y<cy+h/2-0.03;y+=0.08)bx(cx-w/2+0.04,cx+w/2-0.04,y-0.012,y+0.012,0.02,0.07,stl);}}
     if(has('lamp')&&vert){for(const x of[x0+0.18,x1-0.18]){const y=y1-0.15;if(IN(x,y)){bx(x-0.07,x+0.07,y-0.05,y+0.05,0,0.05,blk);bx(x-0.05,x+0.05,y-0.035,y+0.035,0.05,0.075,'#ffb030');}}}}
   return out;}
-function bkPart(B,k){const col=shadeHex(B.c||CAB,0.97);const F=bkFaces(B,col);const p=partOf(F.concat(bkLook(F,B,col),bkDet(F,B,col)));p.bk=k;return p;}
+function bkPart(B,k){const col=shadeHex(B.c||CAB,0.97);const F=bkFaces(B,col);const G=(B.k&&B.k!=='plain')||(B.d&&B.d.length)?bkGroups(F,B):null;const p=partOf(F.concat(bkLook(F,B,col,G),bkDet(F,B,col,G)));p.bk=k;return p;}
 function blocksAll(base){VS_BK=[];if(!Array.isArray(CFG.bk))return;CFG.bk.forEach((B,k)=>{if(!BKT[B.s])return;const p=bkPart(B,k);base.push(p);VS_BK.push(p);});}
 let VS_BK=[];
 // 画面の点からの光線
