@@ -5075,7 +5075,7 @@ const legMode=()=>!!(CFG.legs&&CFG.legs.on);
 function gearKeep(p){const r={};for(const k of['pc','ac'])if(typeof p[k]==='string'&&/^#[0-9a-f]{6}$/i.test(p[k]))r[k]=p[k];if(GEARC.FA[p.fa])r.fa=p.fa;if(GEARC.LA[p.la])r.la=p.la;if(+p.o)r.o=clamp(+p.o,-9,4);return r;}
 // 横のタイヤを車体の下へ寄せられる下限（タイヤの外の面が車体の縁にそろうまで）
 const tireOMin=p=>-Math.round((0.25+clamp(+p.w||1,0.15,9))*4)/4;
-function legCfg(){const g=CFG.legs||{};return{t:LEGT[g.t]?g.t:'spider',sz:clamp(g.sz==null?2:g.sz|0,0,6),n:[4,6,8].includes(g.n)?g.n:6,L:Array.isArray(g.L)?g.L.map(v=>clamp(v|0,0,4)):[2,2,2],at:g.at==='under'?'under':'side',wh:clamp(g.wh|0,-2,2),fold:!!g.fold,lh:clamp(g.lh==null?3:g.lh|0,1,5),P:Array.isArray(g.P)?g.P.filter(p=>p&&isFinite(p.i)&&isFinite(p.j)).map(p=>Object.assign({i:p.i|0,j:p.j|0,a:clamp(Math.round(+p.a||0),-75,75),t:clamp(Math.round(+p.t||0),-40,40)},gearKeep(p))).slice(0,16):null};}
+function legCfg(){const g=CFG.legs||{};return{t:LEGT[g.t]?g.t:'spider',sz:clamp(g.sz==null?2:g.sz|0,0,6),n:[4,6,8].includes(g.n)?g.n:6,L:Array.isArray(g.L)?g.L.map(v=>clamp(v|0,0,4)):[2,2,2],at:g.at==='under'?'under':'side',wh:clamp(g.wh|0,-2,2),fold:!!g.fold,lh:clamp(g.lh==null?3:g.lh|0,1,5),rh:clamp(Math.round((+g.rh||0)*4)/4,-3,6),rl:clamp(Math.round((+g.rl||0)*4)/4,0,4),ro:clamp(Math.round((+g.ro||0)*4)/4,0,4),P:Array.isArray(g.P)?g.P.filter(p=>p&&isFinite(p.i)&&isFinite(p.j)).map(p=>Object.assign({i:p.i|0,j:p.j|0,a:clamp(Math.round(+p.a||0),-75,75),t:clamp(Math.round(+p.t||0),-40,40)},gearKeep(p))).slice(0,16):null};}
 function legGeom(){const c=legCfg(),T=LEGT[c.t],f=LEGSZ[c.sz]/2.3,D=Math.PI/180;
   const len=T.len.map((v,i)=>v*f*LEGLEN[c.L[i]]),w=T.w.map(v=>v*f);
   const a0=T.ang[0]*D,a1=a0+T.ang[1]*D,a2=a1+T.ang[2]*D;
@@ -5085,7 +5085,8 @@ function legGeom(){const c=legCfg(),T=LEGT[c.t],f=LEGSZ[c.sz]/2.3,D=Math.PI/180;
   // 車体の下に付けるとき：付け根を車体の縁から少し内側に入れ、太ももが車体の底に当たらない分だけ首を下げる
   const under=c.at==='under',pts=legPts(c,f),ins=under?Math.max(0,...pts.map(q=>q.ins)):0,tmax=Math.max(0,...pts.map(q=>q.t||0));
   const drop=under?Math.max(1.0*f,ins*Math.tan(Math.min(a0+(22+tmax)*D,78*D))+w[0]*0.62):0;
-  return{c,T,f,len,w,footY,reach,fh,hip:-footY+fh,out:0.38*f,under,ins,drop,pts};}
+  // 付け根の高さ rh・付け根の長さ rl・胴体との距離 ro（作者の希望 2026-12-16）。付け根を上げたぶん車体は低くなる
+  return{c,T,f,len,w,footY,reach,fh,hip:-footY+fh-c.rh,rh:c.rh,rl:c.rl,ro:c.ro,out:0.38*f,under,ins,drop,pts};}
 // 脚の付け根の一覧。自由配置（c.P：真上の図で選んだマス）か、本数から決める標準の配置
 // 横：車体のすぐ外のマス（左右どちらかの隣が車体）。下：車体の下のマス。外向きは近い方の横
 function legSideCell(i,j){if(hullAt(i,j))return 0;if(hullAt(i,j+1))return -1;if(hullAt(i,j-1))return 1;return 0;}
@@ -5185,7 +5186,11 @@ function buildLegMeshes(){const G=legGeom(),{T,f,len,w}=G,lv=G.c.sz,key=JSON.str
   if(T.foot==='wheel'){const r=G.fh;M.wheel=mk(P=>{P.push(lgCyl('x',0,0,0,r,-w[2]*.5,w[2]*.5,20,'#1e1c1a'));P.push(lgCyl('x',0,0,0,r*.62,-w[2]*.56,w[2]*.56,14,'#6a685a'));
     for(let i=0;i<10;i++){const a=i/10*Math.PI*2;P.push(boxPart(-w[2]*.52,Math.cos(a)*r*.92-r*.07,Math.sin(a)*r*.92-r*.07,w[2]*.52,Math.cos(a)*r*.92+r*.07,Math.sin(a)*r*.92+r*.07,'#2a2826'));}
     P.push(lgCyl('x',0,0,0,r*.2,-w[2]*.62,w[2]*.62,10,LGC.org));});}
-  M.barrel=mk(P=>P.push(lgCyl('x',0,0,0,.14*f,0,1,10,LGC.oil)));M.rod=mk(P=>P.push(lgCyl('x',0,0,0,.07*f,0,1,8,LGC.hyd)));
+  M.barrel=mk(P=>P.push(lgCyl('x',0,0,0,.14*f,0,1,10,LGC.oil)));
+  // 付け根の長さ（首の筒）と、胴体から離したときの箱桁・筋かい
+  M.neck=mk(P=>{P.push(lgCyl('x',0,0,0,.4*f,0,1,18,shadeHex(T.col,.86)));});M.collar=mk(P=>{P.push(lgCyl('x',0,0,0,.5*f,-.08*f,.08*f,18,LGC.iron));for(let i=0;i<8;i++){const a=i/8*Math.PI*2;P.push(boxPart(-.1*f,Math.cos(a)*.44*f-.03*f,Math.sin(a)*.44*f-.03*f,.1*f,Math.cos(a)*.44*f+.03*f,Math.sin(a)*.44*f+.03*f,LGC.bolt));}});
+  M.beam=mk(P=>{P.push(boxPart(0,-.5,-.5,1,.5,.5,shadeHex('#5e5c42',.85)));});M.stripe=mk(P=>{P.push(boxPart(0,-.5,-.5,1,.5,.5,LGC.yel));});
+  M.pad=mk(P=>{P.push(boxPart(-.8*f,-.85*f,-.1*f,.8*f,.85*f,.1*f,shadeHex('#5e5c42',.8)));for(const a of[-.6,.6])for(const b of[-.65,.65])P.push(boxPart(a*f-.05*f,b*f-.05*f,-.16*f,a*f+.05*f,b*f+.05*f,-.1*f,LGC.bolt));});M.rod=mk(P=>P.push(lgCyl('x',0,0,0,.07*f,0,1,8,LGC.hyd)));
   LEGM=M;return M;}
 /* ---- 歩く動き ---- */
 const LEGST={ph:0,amp:0,tr:null,h:null,t:0,dir:1,spin:0};
@@ -5215,12 +5220,13 @@ function drawLegs(VM){const G=legGeom(),M=buildLegMeshes(),{T,len,w,f}=G,D=Math.
     if(u<duty){sw=SW*(1-2*u/duty);lift=0;}else{const k=(u-duty)/(1-duty);sw=SW*(-1+2*k*k*(3-2*k));lift=Math.sin(Math.PI*k);}
     sw*=amp*LEGST.dir;lift*=amp;
     const dm=s<0?(m,X,o)=>drawMesh(m,M4.mul(X,M4.mz()),o):drawMesh; // 左の脚は鏡に映した形にする（装甲や灯りの前後をそろえる）
-    const base=M4.mul(VM,M4.mul(M4.tr(x,y,q.z+(G.under?0:s*G.out)),M4.ry(-s*Math.PI/2)));
-    dm(M.mount,base,po);
+    const base=M4.mul(VM,M4.mul(M4.tr(x,y+G.rh,q.z+s*G.ro+(G.under?0:s*G.out)),M4.ry(-s*Math.PI/2)));
+    dm(M.mount,base,po);if(G.ro>0.01||Math.abs(G.rh)>0.01)legStrut(VM,G,M,x,y,q,s,po);
     // 付け根の傾き q.t：太ももを上下に傾け、足先が地面に着くよう膝（すね）の角度を自動で合わせる
     let B0=T.ang[0]*D,B1=T.ang[1]*D,B2=T.ang[2]*D;const off=LEGST.off||0,tt=(q.t||0)*D+(LEGST.ff||0)*35*D;if(tt||Math.abs(off)>1e-4){const a1=B0+B1,a2=a1+B2,n0=B0+tt;const k=clamp((G.footY-off-len[0]*Math.sin(n0)-len[2]*Math.sin(a2))/len[1],-1,1);let n1=Math.asin(k);if(Math.cos(a1)<0)n1=Math.PI-n1;B0=n0;B1=n1-n0;B2=a2-n1;}
     const My=M4.mul(base,M4.ry(s*FRONT*(sw+(q.a||0)*D))),A0=B0+lift*22*D,A1=B1-lift*18*D,A2=B2+lift*10*D;
-    const Mh=M4.mul(My,M4.rz(A0));dm(M.s0,Mh,po);
+    if(G.rl>0.01){drawMesh(M.neck,M4.mul(My,lgSx(G.rl)),po);for(const t of[0.12,G.rl-0.12])if(t>0)drawMesh(M.collar,M4.mul(My,M4.tr(t,0,0)),po);}
+    const Mh=M4.mul(My,M4.mul(M4.tr(G.rl,0,0),M4.rz(A0)));dm(M.s0,Mh,po);
     const Mk=M4.mul(Mh,M4.mul(M4.tr(len[0],0,0),M4.rz(A1)));dm(M.s1,Mk,po);dm(M.j1,Mk,po);
     const Ma=M4.mul(Mk,M4.mul(M4.tr(len[1],0,0),M4.rz(A2)));dm(M.s2,Ma,po);dm(M.j2,Ma,po);
     if(la){dm(laMesh(la,0,len[0],w[0]),Mh,ao);dm(laMesh(la,1,len[1],w[1]),Mk,ao);}
@@ -8197,7 +8203,9 @@ EXTTABS['足装甲']=()=>{const md=gearKind(),g=GARMG[md],what={track:'履帯',t
   const set=(fn,msg,k)=>{pushHist();const g=legCfg();CFG.legs=Object.assign({on:legMode()},g);fn(CFG.legs);LEGST.pv={k,t:performance.now()/1000+4};changed(true);buildPalette();toast(msg);};
   pal.querySelectorAll('[data-legwh]').forEach(b=>b.onclick=()=>set(g=>g.wh=+b.dataset.legwh,'歩くときの高さを変えました','walk'));
   pal.querySelectorAll('[data-legfold]').forEach(b=>b.onclick=()=>set(g=>g.fold=b.dataset.legfold==='1',b.dataset.legfold==='1'?'止まると脚をたたんで車体を下げます':'止まっても脚で立ったままにします','land'));
-  pal.querySelectorAll('[data-leglh]').forEach(b=>b.onclick=()=>set(g=>g.lh=+b.dataset.leglh,'降着の深さを変えました','land'));};}
+  pal.querySelectorAll('[data-leglh]').forEach(b=>b.onclick=()=>set(g=>g.lh=+b.dataset.leglh,'降着の深さを変えました','land'));
+  pal.querySelectorAll('[data-legroot]').forEach(b=>b.onclick=()=>{const [k,d]=b.dataset.legroot.split(':'),lim={rh:[-3,6],rl:[0,4],ro:[0,4]}[k],nm={rh:'付け根の高さ',rl:'付け根の長さ',ro:'胴体との距離'}[k];
+    set(g=>{g[k]=d==='z'?0:clamp(Math.round(((+g[k]||0)+(+d))*4)/4,lim[0],lim[1]);},nm+'を変えました','walk');});};}
 // ---- 足回りの作り直し（作者の希望）：種類／置く・動かす／大きさ・車高／塗装・装甲／エンジン。車高もここで変える ----
 {const B=(a,v,on,n,sm,ic)=>`<button class="it${on?' on':''}" data-${a}="${v}">${ic||''}${n}${sm?`<small>${sm}</small>`:''}</button>`,
    T=(t,ic,n,sm)=>`<button class="it" data-tool="${t}"><div style="font-size:15px;line-height:18px;margin-bottom:2px">${ic}</div>${n}<small>${sm}</small></button>`,
@@ -8242,6 +8250,10 @@ EXTTABS['足装甲']=()=>{const md=gearKind(),g=GARMG[md],what={track:'履帯',t
      h+=SEP('止まったとき')+B('legfold',0,!g.fold,'そのまま','脚で立ったまま')+B('legfold',1,g.fold,'降着する','脚をたたんで下げる')+(g.fold?[1,2,3,4,5].map(v=>B('leglh',v,g.lh===v,['少し','やや','半分','深く','腹ばい'][v-1],v*20+'%下げる')).join(''):'');
      h+=SEP('脚の大きさ')+LEGSZ.map((v,k)=>B('legsz',k,g.sz===k,String(k+1),['小','','中','','特大','巨大','超巨大'][k])).join('');
      ['太もも','すね','足先'].forEach((nm,i)=>{h+=SEP(nm+'の長さ')+LEGLENL.map((l,k)=>B('legl',i+':'+k,g.L[i]===k,l)).join('');});
+     {const R=(k,lab,v,unit,steps)=>SEP(lab)+ST(v.toFixed(2)+'m',unit)+steps.map(([d,n,sm])=>B('legroot',k+':'+d,false,n,sm)).join('');
+      h+=R('rh','付け根の高さ',g.rh,'ふつう＝0m（上げると車体が低くなる）',[[-1,'−1m','下げる'],[-0.25,'−0.25m','少し下げる'],[0.25,'＋0.25m','少し上げる'],[1,'＋1m','上げる'],['z','ふつう','0m']]);
+      h+=R('rl','付け根の長さ',g.rl,'首の筒（0〜4m）',[[-0.25,'−0.25m','短く'],[0.25,'＋0.25m','長く'],[1,'＋1m','長く'],['z','なし','0m']]);
+      h+=R('ro','胴体との距離',g.ro,'箱桁でつなぐ（0〜4m）',[[-0.25,'−0.25m','近づける'],[0.25,'＋0.25m','離す'],[1,'＋1m','離す'],['z','くっつける','0m']]);}
      return h+DEL()+HELP('脚の車高は、脚の大きさ・長さ・付け根の傾きで自動で決まり、「歩くときの高さ」で上げ下げできます。「降着する」にすると、止まっている間は脚をたたんで車体を下げます。ボタンを押すと、その姿勢を数秒見せます');}
    const ec=effClear(),mn=clrMin();
    h+=SEP('車高')+ST('車高 '+ec.toFixed(2)+'m','いちばん低く '+mn.toFixed(2)+'m')+B('clrset',-1,ec<=mn+0.005,'いちばん低く',mn.toFixed(2)+'m')+B('clr',-0.5,false,'−0.5m','下げる')+B('clr',-0.1,false,'−0.1m','少し下げる')+B('clr',0.1,false,'＋0.1m','少し上げる')+B('clr',0.5,false,'＋0.5m','上げる')
@@ -9990,6 +10002,20 @@ function limbClip(VM,on){if(!gl||!PM)return;
   for(const P of[PM,PL]){const u=P&&P.u;if(!u||!u.uClip)continue;gl.useProgram(P.p);gl.uniform1i(u.uRoom,3);gl.uniformMatrix4fv(u.uVInv,false,I);gl.uniform4fv(u.uRG,[L,W,NLV,FY]);gl.uniform2fv(u.uRH,[LH,CABH]);gl.uniform1f(u.uClip,1);}}
 {const _l=drawLegs;drawLegs=function(VM){limbClip(VM,true);try{return _l(VM);}finally{limbClip(VM,false);}};}
 {const _a=drawArms;drawArms=function(VM){limbClip(VM,true);try{return _a(VM);}finally{limbClip(VM,false);}};}
+
+// ---- 脚の付け根：首の筒の長さ・胴体からの箱桁（作者の希望 2026-12-16） ----
+function lgSx(l){const m=M4.id();m[0]=l;return m;}
+// a→b へ伸ばす角材（太さ th×tw）
+function lgBeamM(a,b,th,tw){const d=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],Ln=Math.hypot(...d)||1e-3,x=d.map(v=>v/Ln);let u=Math.abs(x[1])<.9?[0,1,0]:[1,0,0];
+  const z=norm([x[1]*u[2]-x[2]*u[1],x[2]*u[0]-x[0]*u[2],x[0]*u[1]-x[1]*u[0]]);u=[z[1]*x[2]-z[2]*x[1],z[2]*x[0]-z[0]*x[2],z[0]*x[1]-z[1]*x[0]];
+  return new Float32Array([x[0]*Ln,x[1]*Ln,x[2]*Ln,0,u[0]*th,u[1]*th,u[2]*th,0,z[0]*tw,z[1]*tw,z[2]*tw,0,a[0],a[1],a[2],1]);}
+function legStrut(VM,G,M,x,y,q,s,po){const f=G.f,h=.42*f,y0=G.under?y+G.drop-.05:y,y1=y0+G.rh,z0=q.z,z1=q.z+s*(G.ro+(G.under?0:G.out*.3)),P=p=>lgPt(VM,p);
+  // 胴体に留めた板
+  drawMesh(M.pad,M4.mul(VM,M4.mul(M4.tr(x,y0,z0+s*.02),M4.ry(s>0?0:Math.PI))),po);
+  for(const dx of[-.45*f,.45*f])for(const dy of[-h,h]){drawMesh(M.beam,lgBeamM(P([x+dx,y0+dy,z0]),P([x+dx,y1+dy,z1]),.16*f,.16*f),po);}
+  // 斜めの筋かいと警告の縞
+  drawMesh(M.beam,lgBeamM(P([x,y0-h,z0]),P([x,y1+h,z1]),.12*f,.12*f),po);
+  if(G.ro>0.6)drawMesh(M.stripe,lgBeamM(P([x-.5*f,y0+h+.09*f,z0]),P([x-.5*f,y1+h+.09*f,z1]),.03*f,.06*f),po);}
 </script>
 </body>
 </html>
