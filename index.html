@@ -4319,7 +4319,33 @@ const smooth01=v=>{v=clamp(v,0,1);return v*v*(3-2*v)};
 function roadDist(x,z){let best=1e9;const g=MAP.grid;if(!g)return best;const cx=Math.floor(x/100),cz=Math.floor(z/100);
   for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){const list=g.get((cx+dx)+','+(cz+dz));if(!list)continue;for(const s of list){const [ax,az,bx,bz]=s;const vx=bx-ax,vz=bz-az,t=clamp(((x-ax)*vx+(z-az)*vz)/(vx*vx+vz*vz||1),0,1);const d=Math.hypot(x-ax-vx*t,z-az-vz*t);if(d<best)best=d;}}
   return best;}
-function noiseH(x,z){return fbm(x/260,z/260,3,4)*9+fbm(x/70,z/70,11,3)*2.2+Math.max(0,fbm(x/900,z/900,29,2))*16+fbm(x/3000,z/3000,37,2)*14;}
+function noiseH(x,z){return fbm(x/260,z/260,3,4)*9+fbm(x/70,z/70,11,3)*2.2+Math.max(0,fbm(x/900,z/900,29,2))*16+fbm(x/3000,z/3000,37,2)*14+bioH(x,z);}
+// 荒野の地形の種類（作者が選択 2026-12-16）：砂丘・赤い岩場・ひび割れた荒地・塩の原。数kmの広さでゆっくり入れ替わる
+const BIOT={dune:0.2,rock:0.22,crack:0.2,salt:0.12};
+let BIOC=[NaN,NaN,null,NaN,NaN,null];
+function bioW(x,z){const C=BIOC;if(x===C[0]&&z===C[1])return C[2];if(x===C[3]&&z===C[4])return C[5];const w=bioW0(x,z);C[3]=C[0];C[4]=C[1];C[5]=C[2];C[0]=x;C[1]=z;C[2]=w;return w;}
+function bioW0(x,z){const w={dune:0,rock:0,crack:0,salt:0};if(typeof CRT==='undefined')return w;const r=Math.hypot(x-CRT.cx,z-CRT.cz);if(r<CRT.zone+150||r>CRT.foot+200)return w;
+  const sm=(v,t)=>smooth01((v-t)/0.07),a=Math.atan2(z-CRT.cz,x-CRT.cx);
+  // 塩の原：ケルとセレスのまわり（南東）に広がる
+  w.salt=sm(Math.cos(a-0.87)*0.55+fbm(x/1400,z/1400,211,2)*0.55-Math.abs(r-10500)/8000,BIOT.salt);
+  const o=1-w.salt;w.dune=sm(fbm(x/3800,z/3800,223,2),BIOT.dune)*o;
+  w.rock=sm(fbm(x/3000,z/3000,227,2),BIOT.rock)*o*(1-w.dune);
+  w.crack=sm(fbm(x/2600,z/2600,229,2),BIOT.crack)*o*(1-w.dune)*(1-w.rock);
+  const e=Math.max(0,Math.min(1,(CRT.foot-r)/400));for(const k in w)w[k]*=e;return w;}
+function bioMain(x,z){const w=bioW(x,z);let b='',m=0.5;for(const k in w)if(w[k]>m){m=w[k];b=k;}return b;}
+// 砂丘の尾根（0〜1）。風の向きにそろった、片側がなだらかで片側が急な砂の山
+function duneRidge(x,z){const c=0.8,s=0.6,u=x*c+z*s;let p=u/160+fbm(x/520,z/520,233,2)*2.2;p-=Math.floor(p);const y=p<0.78?Math.pow(p/0.78,1.4):Math.pow((1-p)/0.22,0.9);return smooth01(y)*(0.7+0.3*fbm(x/600,z/600,235,2));}
+function bioH(x,z){const w=bioW(x,z);let h=0;
+  if(w.dune)h+=w.dune*duneRidge(x,z)*16;
+  if(w.rock)h+=w.rock*(Math.abs(fbm(x/160,z/160,239,2))*7+Math.max(0,fbm(x/520,z/520,241,2))*14);
+  if(w.crack)h-=w.crack*(fbm(x/70,z/70,11,3)*2.2+fbm(x/260,z/260,3,4)*6);
+  if(w.salt)h-=w.salt*0.92*(fbm(x/70,z/70,11,3)*2.2+fbm(x/260,z/260,3,4)*9+Math.max(0,fbm(x/900,z/900,29,2))*14);
+  return h;}
+// ひび割れ・塩の模様：大きさ s の多角形の縁からの近さ（0＝縁）
+function cellEdge(x,z,sz){const gx=Math.floor(x/sz),gz=Math.floor(z/sz);let d1=1e9,d2=1e9;
+  for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const cx=gx+i,cz=gz+j;let n=Math.sin(cx*127.1+cz*311.7)*43758.5453;n-=Math.floor(n);let m=Math.sin(cx*269.5+cz*183.3)*43758.5453;m-=Math.floor(m);
+    const d=Math.hypot(x-(cx+0.15+n*0.7)*sz,z-(cz+0.15+m*0.7)*sz);if(d<d1){d2=d1;d1=d;}else if(d<d2)d2=d;}
+  return d2-d1;}
 // クレーターの形の高さ：底は中心へ向かってゆるく下がり、ふもとから外は山稜。切り通しの底は中腹まで上る
 function liftH(x,z){const r=crtR(x,z);if(r<CRT.foot*0.94)return(r/CRT.foot)**2*30;
   const a=Math.atan2(z-CRT.cz,x-CRT.cx),f=ridgeFoot0(a),wall=rr=>{const t=clamp((rr-f)/2600,0,1.6);return 30+Math.pow(t,1.35)*480*(0.8+fbm(x/700,z/700,91,3)*0.35)+t*fbm(x/90,z/90,93,2)*14;};
@@ -4337,6 +4363,7 @@ const SURF=[{name:'固い地面',spd:1.0,col:[176,138,98]},{name:'砂地',spd:0.
   {name:'不可侵地域',spd:0.8,col:[74,58,84]},{name:'山稜の岩肌',spd:0.5,col:[112,88,70]}];
 function cityOf(x,z){for(const c of MAP.cities)if(Math.hypot(x-c.x,z-c.z)<c.r)return c;return null;}
 function surfAt(x,z){if(roadDist(x,z)<5)return 3;if(cityOf(x,z))return 4;const cr=crtR(x,z);if(cr<CRT.zone+(fbm(x/120,z/120,97,2)*40))return 5;if(cr>ridgeFoot(x,z)+60)return 6;const ss=siteSurf(x,z);if(ss>=0)return ss;
+  const bm=bioMain(x,z);if(bm)return SURF_BIO[bm];
   const a=fbm(x/180,z/180,41,3),b=fbm(x/140,z/140,57,3);if(b>0.28)return 2;if(a<-0.18)return 1;return 0;}
 (function buildMap(){const R=rng(2024);
   // 街10か所（中心からの距離km・向き°・種類）。並びは今までの5つが先（番号で呼んでいる所がある）
@@ -4357,18 +4384,50 @@ function surfAt(x,z){if(roadDist(x,z)<5)return 3;if(cityOf(x,z))return 4;const c
 // 岩と崖：250mのマスごとに決まった並びで作る（通れない）
 const RCELL=250;
 function rocksIn(cx,cz){const key=cx+','+cz;let r=MAP.rockCells.get(key);if(r)return r;r=[];
-  if(cx>=0&&cz>=0&&cx*RCELL<MAPS&&cz*RCELL<MAPS){const R=rng((cx*7919+cz*104729)%2147483646+1);const n=Math.floor(R()*4.2+(fbm(cx/6,cz/6,71,2)>0.2?3:0));
-    for(let q=0;q<n;q++){const x=cx*RCELL+R()*RCELL,z=cz*RCELL+R()*RCELL;const big=R()<0.12;const rr=big?18+R()*30:2.5+Math.pow(R(),1.6)*9;
+  if(cx>=0&&cz>=0&&cx*RCELL<MAPS&&cz*RCELL<MAPS){const R=rng((cx*7919+cz*104729)%2147483646+1);
+    // 地形の種類で岩の数と形を変える（赤い岩場は多く、砂丘・塩の原は少ない）
+    const cb=bioMain(cx*RCELL+RCELL/2,cz*RCELL+RCELL/2);const nm={rock:2.2,dune:0.35,salt:0.9,crack:0.6}[cb]||1;
+    const n=Math.floor((R()*4.2+(fbm(cx/6,cz/6,71,2)>0.2?3:0))*nm+(cb==='rock'?2:0));
+    for(let q=0;q<n;q++){const x=cx*RCELL+R()*RCELL,z=cz*RCELL+R()*RCELL;const b=bioMain(x,z);const big=R()<(b==='rock'?0.2:b==='salt'||b==='dune'?0.04:0.12);let rr=big?18+R()*30:2.5+Math.pow(R(),1.6)*9;
+      let st=b==='rock'?(big?'mesa':R()<0.4?'hoodoo':'boulder'):b==='dune'?'buried':b==='salt'?(R()<0.75?'saltm':'boulder'):b==='crack'?(R()<0.6?'slab':'boulder'):'boulder';
+      if(st==='hoodoo')rr=Math.max(3,rr*0.8);
       if(roadDist(x,z)<rr+14)continue;if(MAP.cities.some(c=>Math.hypot(x-c.x,z-c.z)<c.r+rr+60))continue;if(sitesNear(x,z,rr+10).length)continue;
-      if(r.some(o=>Math.hypot(x-o.x,z-o.z)<o.r+rr+6))continue;r.push({x,z,r:rr,h:big?14+R()*26:rr*(0.8+R()*0.9),big,s:R()});}}
+      if(r.some(o=>Math.hypot(x-o.x,z-o.z)<o.r+rr+6))continue;
+      const h=big?14+R()*26:rr*(0.8+R()*0.9);r.push({x,z,r:rr,h:st==='hoodoo'?h*1.9+4:st==='saltm'?h*0.35:st==='slab'?h*0.4:st==='buried'?h*0.55:h,big,s:R(),st,b,rot:R()*6.28});}
+    // 鉱脈の岩肌：鉱脈のまわりに、中身の色の岩が顔を出す
+    for(const v of sitesNear(cx*RCELL+RCELL/2,cz*RCELL+RCELL/2,RCELL)){if(v.kind!=='vein'||Math.floor(v.x/RCELL)!==cx||Math.floor(v.z/RCELL)!==cz)continue;
+      const k=4+Math.floor(R()*4);for(let q=0;q<k;q++){const a=R()*6.28,d=v.r*(1.08+R()*0.35),rr=2+R()*3.5,x=v.x+Math.cos(a)*d,z=v.z+Math.sin(a)*d;
+        if(roadDist(x,z)<rr+14)continue;if(r.some(o=>Math.hypot(x-o.x,z-o.z)<o.r+rr+3))continue;r.push({x,z,r:rr,h:rr*(1.1+R()*0.9),big:false,s:R(),st:'vein',res:v.res,rot:R()*6.28});}}}
   MAP.rockCells.set(key,r);return r;}
 function rocksNear(x,z,rad){const out=[];const a=Math.floor((x-rad)/RCELL),b=Math.floor((x+rad)/RCELL),c=Math.floor((z-rad)/RCELL),d=Math.floor((z+rad)/RCELL);
   for(let i=a;i<=b;i++)for(let j=c;j<=d;j++)for(const o of rocksIn(i,j))if(Math.abs(o.x-x)<rad+o.r&&Math.abs(o.z-z)<rad+o.r)out.push(o);return out;}
 // 岩（車両のまわり）
-function rockParts(x0,z0,rad){const parts=[];for(const o of rocksNear(x0,z0,rad)){const y=groundH(o.x,o.z)-1.5;const col=lerp3(hx('#8a6a4c'),hx('#b08a64'),o.s);const n=o.big?9:6;
-    parts.push(prismY(o.x,o.z,o.r,y,y+o.h,n,rgbHex(col),{top:rgbHex(lerp3(col,[210,180,140],0.25))}));
-    if(o.big)parts.push(prismY(o.x+o.r*0.15,o.z-o.r*0.1,o.r*0.62,y+o.h,y+o.h*1.35,7,rgbHex(lerp3(col,[0,0,0],0.08))));
-    else if(o.r>5)parts.push(prismY(o.x-o.r*0.2,o.z+o.r*0.15,o.r*0.55,y+o.h,y+o.h*1.3,5,rgbHex(col)));}
+// 岩の色（地形の種類ごと）と、鉱脈の色
+const ROCKPAL={'':[[138,106,76],[176,138,100]],rock:[[150,82,56],[196,124,82]],dune:[[168,132,92],[196,160,112]],salt:[[226,222,212],[244,242,236]],crack:[[140,128,112],[172,158,136]],dark:[[82,76,72],[110,100,92]],
+  iron:[[132,62,40],[196,104,62]],copper:[[58,120,104],[112,192,160]],silver:[[150,154,162],[222,228,236]]};
+function rockParts(x0,z0,rad){const parts=[];const H=(c,k)=>rgbHex(lerp3(c,k>0?[255,240,220]:[0,0,0],Math.abs(k)));
+  for(const o of rocksNear(x0,z0,rad)){const y=groundH(o.x,o.z)-1.5;const st=o.st||'boulder';
+    const pal=st==='vein'?ROCKPAL[o.res]||ROCKPAL['']:st==='saltm'?ROCKPAL.salt:(o.b==='salt'?ROCKPAL.dark:ROCKPAL[o.b||'']||ROCKPAL['']);
+    const col=lerp3(pal[0],pal[1],o.s),C=rgbHex(col),r=o.r,h=o.h,ox=Math.cos(o.rot||0),oz=Math.sin(o.rot||0);
+    const P=(dx,dz,rr,a,b,n,c,t)=>parts.push(prismY(o.x+dx*ox-dz*oz,o.z+dx*oz+dz*ox,rr,y+a,y+b,n,c,t?{top:t}:undefined));
+    if(st==='mesa'){ // 地層の帯が見える、上の平らな台地
+      P(0,0,r*1.12,0,h*0.14,9,H(col,-0.06));const bands=[0.14,0.36,0.55,0.78,1];
+      for(let i=0;i<4;i++)P(r*0.02*i,-r*0.015*i,r*(1-0.045*i),h*bands[i],h*bands[i+1],9,H(col,i%2?0.14:-0.08),i===3?H(col,0.22):undefined);}
+    else if(st==='hoodoo'){ // 細い柱の上に硬い岩の帽子
+      P(0,0,r,0,h*0.22,7,H(col,-0.04));P(0,0,r*0.5,h*0.22,h*0.52,6,H(col,0.12));P(r*0.04,0,r*0.44,h*0.52,h*0.84,6,H(col,-0.02));
+      P(r*0.08,r*0.05,r*0.86,h*0.84,h,6,H(col,-0.22),H(col,-0.12));}
+    else if(st==='buried'){ // 砂に半分埋まった丸い岩
+      P(0,0,r,0,h*0.55,8,C,H(col,0.12));P(r*0.1,0,r*0.62,h*0.55,h,6,H(col,0.06));}
+    else if(st==='saltm'){ // 白い塩の盛り上がり
+      P(0,0,r,0,h*0.6,9,C,H(col,0.3));P(-r*0.1,r*0.1,r*0.55,h*0.6,h,7,H(col,0.2));}
+    else if(st==='slab'){ // 割れて傾いた平たい岩
+      P(0,0,r,0,h*0.55,5,C,H(col,0.15));P(r*0.35,r*0.1,r*0.55,h*0.55,h,4,H(col,-0.08),H(col,0.1));}
+    else if(st==='vein'){ // 中身の色が見える岩と、光る結晶
+      P(0,0,r,0,h*0.6,7,C,H(col,0.2));P(r*0.15,0,r*0.62,h*0.6,h,6,H(col,0.1));
+      for(let i=0;i<3;i++){const a=i*2.1+o.s*3;P(Math.cos(a)*r*0.45,Math.sin(a)*r*0.45,r*0.13,h*0.5,h*(1.15+0.2*i),4,H(pal[1],0.25));}}
+    else{ // ふつうの岩：3段の塊
+      const n=o.big?9:7;P(0,0,r,0,h*0.58,n,C,H(col,0.18));P(r*0.12,-r*0.08,r*0.78,h*0.58,h*0.88,n-1,H(col,-0.05));
+      if(o.big||r>4)P(-r*0.08,r*0.1,r*0.46,h*0.88,h*(o.big?1.32:1.12),5,H(col,0.04));}}
   return parts;}
 // 都市：城壁と門、碁盤の目の街路に建物、中央の鉄塔
 function cityParts(c){const parts=[];const R=rng(Math.floor(c.x*3+c.z));const y=c.h;const wallC='#8a7a64';const n=96;
@@ -4393,7 +4452,11 @@ const TER={cx:null,cz:null,STEP:6,RAD:450};
 function buildTerrainArrays(cx,cz){const S=TER.STEP,N=Math.round(TER.RAD*2/S),x0=cx-N*S/2,z0=cz-N*S/2;const H=new Float32Array((N+1)*(N+1)),Ty=new Uint8Array((N+1)*(N+1));
   for(let j=0;j<=N;j++)for(let i=0;i<=N;i++){const x=x0+i*S,z=z0+j*S;H[j*(N+1)+i]=groundH(x,z);Ty[j*(N+1)+i]=surfAt(x,z);}
   const T=new Float32Array(N*N*6*STRIDE);let o=0;
-  const put=(i,j,nx,ny,nz)=>{const q=j*(N+1)+i,x=x0+i*S,z=z0+j*S;const t=Ty[q];const base=SURF[t].col;const v=0.93+vnoise(x*0.31,z*0.31,5)*0.07;const out=(x<0||z<0||x>MAPS||z>MAPS)?0.7:1;
+  const put=(i,j,nx,ny,nz)=>{const q=j*(N+1)+i,x=x0+i*S,z=z0+j*S;const t=Ty[q];let base=SURF[t].col;let v=0.93+vnoise(x*0.31,z*0.31,5)*0.07;
+    if(t===SURF_BIO.crack){const e=cellEdge(x,z,64);v*=e<7?0.66+e/7*0.3:0.96+vnoise(x/40,z/40,301)*0.05;}
+    else if(t===SURF_BIO.salt){const e=cellEdge(x,z,30);v*=e<4?1.04:0.86+vnoise(x/25,z/25,303)*0.04;}
+    else if(t===SURF_BIO.dune)v*=0.86+duneRidge(x,z)*0.2+clamp((nx*0.8+nz*0.6)*2.2,-0.18,0.18);
+    else if(t===SURF_BIO.rock){const bd=Math.sin(H[q]*0.9)*0.5+0.5;v*=0.9+bd*0.16;}const out=(x<0||z<0||x>MAPS||z>MAPS)?0.7:1;
     T[o++]=x;T[o++]=H[q];T[o++]=z;T[o++]=nx;T[o++]=ny;T[o++]=nz;T[o++]=base[0]/255*v*out;T[o++]=base[1]/255*v*out;T[o++]=base[2]/255*v*out;T[o++]=0;T[o++]=0;T[o++]=0;};
   for(let j=0;j<N;j++)for(let i=0;i<N;i++){const h00=H[j*(N+1)+i],h10=H[j*(N+1)+i+1],h01=H[(j+1)*(N+1)+i],h11=H[(j+1)*(N+1)+i+1];
     let n1=[-(h10-h00)/S,1,-(h01-h00)/S],l=Math.hypot(...n1);n1=n1.map(v=>v/l);let n2=[-(h11-h01)/S,1,-(h11-h10)/S];l=Math.hypot(...n2);n2=n2.map(v=>v/l);
@@ -4467,13 +4530,18 @@ function siteH(x,z,h){for(const s of sitesAt(x,z)){const d=Math.hypot(x-s.x,z-s.
 // 地面の色（地面の種類として足す）
 SURF.push({name:'鉄さびの岩くず',spd:0.9,col:[156,86,62]},{name:'青緑の岩くず',spd:0.9,col:[104,138,118]},{name:'銀色に光る岩くず',spd:0.9,col:[170,170,166]},
   {name:'隕鉄のクレーター',spd:0.8,col:[112,96,86]},{name:'金属質のクレーター',spd:0.8,col:[100,106,124]},{name:'紫の結晶のクレーター',spd:0.8,col:[110,88,122]},{name:'汚染されたクレーター',spd:0.8,col:[104,128,112]},
-  {name:'油の染みた地面',spd:0.75,col:[58,48,42]},{name:'湿った地面',spd:0.85,col:[132,112,88]},{name:'廃墟の瓦礫',spd:0.8,col:[136,132,124]},{name:'焦げた地面',spd:0.9,col:[98,86,76]});
-const SURF_RES={iron:5,copper:6,silver:7},SURF_CR={iron:8,alloy:9,rare:10,rad:11};
+  {name:'油の染みた地面',spd:0.75,col:[58,48,42]},{name:'湿った地面',spd:0.85,col:[132,112,88]},{name:'廃墟の瓦礫',spd:0.8,col:[136,132,124]},{name:'焦げた地面',spd:0.9,col:[98,86,76]},
+  {name:'砂丘',spd:0.7,col:[214,174,120]},{name:'赤い岩場',spd:0.6,col:[160,98,66]},{name:'ひび割れた荒地',spd:1.05,col:[188,166,134]},{name:'塩の原',spd:1.1,col:[246,244,238]});
+// 地面の種類は名前で引く（前は番号を直接書いていて、地面の種類を足したときにずれていた）
+const SI=n=>SURF.findIndex(o=>o.name===n);
+const SURF_RES={iron:SI('鉄さびの岩くず'),copper:SI('青緑の岩くず'),silver:SI('銀色に光る岩くず')},SURF_CR={iron:SI('隕鉄のクレーター'),alloy:SI('金属質のクレーター'),rare:SI('紫の結晶のクレーター'),rad:SI('汚染されたクレーター')};
+const SURF_SITE={basin:SI('油の染みた地面'),spring:SI('湿った地面'),ruin:SI('廃墟の瓦礫'),wreck:SI('焦げた地面')};
+const SURF_BIO={dune:SI('砂丘'),rock:SI('赤い岩場'),crack:SI('ひび割れた荒地'),salt:SI('塩の原')};
 function siteSurf(x,z){for(const s of sitesAt(x,z)){const d=Math.hypot(x-s.x,z-s.z);const w=1+0.18*vnoise(x/14,z/14,91);
     if(s.kind==='vein'&&d<s.r*0.95*w)return SURF_RES[s.res];
     if(s.kind==='crater'&&d<s.r*0.92*w)return SURF_CR[s.res];
-    if(s.kind==='basin'&&d<s.r*w)return 12;if(s.kind==='spring'&&d<s.r*1.1*w)return 13;
-    if(s.kind==='ruin'&&d<s.r*w)return 14;if(s.kind==='wreck'&&d<s.r*1.2*w)return 15;}
+    if(s.kind==='basin'&&d<s.r*w)return SURF_SITE.basin;if(s.kind==='spring'&&d<s.r*1.1*w)return SURF_SITE.spring;
+    if(s.kind==='ruin'&&d<s.r*w)return SURF_SITE.ruin;if(s.kind==='wreck'&&d<s.r*1.2*w)return SURF_SITE.wreck;}
   return -1;}
 // ---- 並べ方（見た目と、ぶつかる所を同じにするため一度だけ決める） ----
 function siteLay(s){if(s.lay)return s.lay;const R=rng(s.id*7919+13);const L={obs:[],R};
@@ -10361,9 +10429,9 @@ function tcH(u,v){const k=TC.kind,e=smooth01(Math.min(u,v,TC.LEN-u,TC.WID-v)/TC.
   const inn=u>=0&&v>=0&&u<=TC.LEN&&v<=TC.WID?tcH(u,v):0;return h+(TC.hb+inn-h)*k;};}
 function tcIn(x,z){if(!TC.loc||!BUILDMODE)return false;const u=x-TC.loc.x0,v=z-TC.loc.z0;return u>=0&&v>=0&&u<=TC.LEN&&v<=TC.WID;}
 // 泥地：遅くなり、車体が沈んで脚や履帯が泥に埋まる
-SURF[5]={name:'泥地',spd:0.35,col:[96,72,50]};
+const MUDI=SURF.push({name:'泥地',spd:0.35,col:[96,72,50]})-1;
 function mudSink(){return TC.kind==='mud'&&tcIn(VEH.x,VEH.z)?0.55+0.15*Math.sin(performance.now()/700):0;}
-{const _s=surfAt;surfAt=function(x,z){if(TC.loc&&BUILDMODE){const u=x-TC.loc.x0,v=z-TC.loc.z0;if(u>-TC.M&&v>-TC.M&&u<TC.LEN+TC.M&&v<TC.WID+TC.M)return TC.kind==='mud'&&tcIn(x,z)?5:0;}return _s(x,z);};}
+{const _s=surfAt;surfAt=function(x,z){if(TC.loc&&BUILDMODE){const u=x-TC.loc.x0,v=z-TC.loc.z0;if(u>-TC.M&&v>-TC.M&&u<TC.LEN+TC.M&&v<TC.WID+TC.M)return TC.kind==='mud'&&tcIn(x,z)?MUDI:0;}return _s(x,z);};}
 {const _r=rocksNear;rocksNear=function(x,z,rad){const o=_r(x,z,rad);if(!TC.loc||!BUILDMODE)return o;const L0=TC.loc,m=TC.M+6;return o.filter(r=>!(r.x>L0.x0-m&&r.z>L0.z0-m&&r.x<L0.x0+TC.LEN+m&&r.z<L0.z0+TC.WID+m));};}
 {const _b=buildTerrainArrays;buildTerrainArrays=function(cx,cz){TC.low=!!TC.loc;try{return _b(cx,cz);}finally{TC.low=false;}};}
 // 試験場の細かい地面（0.8m間隔）。外周に黄色と黒の縞、泥地は濡れた茶色
