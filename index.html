@@ -10063,8 +10063,8 @@ function palmArmorMesh(ks,palm){const N=palm.length,seg=[0];for(let i=1;i<N;i++)
   if(SLV[ks])SLV[ks].f(P,Lp,R,SLVC);else endsDraw(gearOps('LA',ks),P,(a,y,b)=>[a*Lp,y*2*R,b*2*R],2*R);
   const at=x=>{const d=clamp(x,0,1)*Lp*0.94+Lp*0.03;let i=0;while(i<N-2&&seg[i+1]<d)i++;const k=clamp((d-seg[i])/((seg[i+1]-seg[i])||1),0,1),a=palm[i],b=palm[i+1],L=(u,v)=>u*(1-k)+v*k;
     const t=norm([L(a.t[0],b.t[0]),L(a.t[1],b.t[1]),0]);return{c:[L(a.c[0],b.c[0]),L(a.c[1],b.c[1]),0],t,n:[-t[1],t[0],0],w:L(a.w,b.w),h:L(a.h,b.h)};};
-  // 筒より外へ出る分は手のひらでは控えめにする（指を隠さない・大きく見えすぎない）
-  const map=v=>{const s=at(v[0]/Lp),rho=Math.hypot(v[1],v[2])/R,q=rho>1?(1+(rho-1)*0.4)/rho:1,fy=s.w*1.04/R*q,fz=s.h*1.04/R*q;return[s.c[0]+s.n[0]*v[1]*fy,s.c[1]+s.n[1]*v[1]*fy,v[2]*fz];};
+  // 手のひらより一回り大きく（1.18倍）付け、筒より外へ出る分は6割にする（作者の指示 2026-12-16：本体より大きく）
+  const map=v=>{const s=at(v[0]/Lp),rho=Math.hypot(v[1],v[2])/R,q=rho>1?(1+(rho-1)*0.6)/rho:1,fy=s.w*1.18/R*q,fz=s.h*1.18/R*q;return[s.c[0]+s.n[0]*v[1]*fy,s.c[1]+s.n[1]*v[1]*fy,v[2]*fz];};
   for(const p of P){p.faces=p.faces.map(f=>{const s=at(f.fc[0]/Lp),v=f.v.map(map);let n=[0,0,0];
       for(let i=0;i<v.length;i++){const a=v[i],b=v[(i+1)%v.length];n[0]+=(a[1]-b[1])*(a[2]+b[2]);n[1]+=(a[2]-b[2])*(a[0]+b[0]);n[2]+=(a[0]-b[0])*(a[1]+b[1]);}n=norm(n);
       const g=[s.t[0]*f.n[0]+s.n[0]*f.n[1],s.t[1]*f.n[0]+s.n[1]*f.n[1],f.n[2]];if(n[0]*g[0]+n[1]*g[1]+n[2]*g[2]<0)n=[-n[0],-n[1],-n[2]];
