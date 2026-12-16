@@ -154,6 +154,8 @@ button.alert.on{background:var(--red);border-color:var(--red);color:#fff}
 #minimap{right:10px;bottom:12px;width:180px;height:180px;z-index:4}
 #hudCam{position:fixed;right:10px;bottom:204px;z-index:4;display:grid;grid-template-columns:auto auto auto;gap:4px;align-items:center;padding:6px 8px;font-size:11px}
 #hudCam button{padding:6px 0;min-width:44px;font-size:15px}#hudCam .gl{color:var(--dim);font-size:11px;white-space:nowrap}#hudCam #camSt{grid-column:1/4;text-align:center;color:var(--ac);font-size:11.5px}#hudCam #bWx{grid-column:1/4;font-size:12px;padding:6px 4px}
+#hudCam #tsRow{grid-column:1/4;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;align-items:center}#hudCam #tsRow .gl{grid-column:1/4;text-align:center}#hudCam #tsRow button{min-width:0;padding:7px 2px;font-size:14px}#hudCam #tsRow button.on{background:var(--ac);color:#2a1a08;font-weight:700}
+#bSpeed.paused{background:#c0503a;color:#fff}
 
 #title{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:9vh;background:linear-gradient(180deg,rgba(20,14,8,.15) 0%,rgba(20,14,8,0) 35%,rgba(20,14,8,.35) 60%,rgba(14,10,6,.88) 100%);transition:opacity .5s}
 body.titling>*:not(canvas):not(#title){visibility:hidden!important}
@@ -225,7 +227,7 @@ body.titling>*:not(canvas):not(#title){visibility:hidden!important}
 <div id="selp" class="panel"></div>
 <div id="drivehud" style="display:none">
   <div id="hudTop" class="panel"><div id="hudTxt"></div><button id="bDriveCam">視点を戻す</button></div>
-  <div id="hudCam" class="panel"><div id="camSt"></div><span class="gl">回す</span><button data-dc="r1">⟲</button><button data-dc="r-1">⟳</button><span class="gl">ズーム</span><button data-dc="z-1">＋</button><button data-dc="z1">－</button><span class="gl">角度</span><button data-dc="t-1">低く</button><button data-dc="t1">高く</button><button id="bWx">天気：晴れ</button></div>
+  <div id="hudCam" class="panel"><div id="camSt"></div><span class="gl">回す</span><button data-dc="r1">⟲</button><button data-dc="r-1">⟳</button><span class="gl">ズーム</span><button data-dc="z-1">＋</button><button data-dc="z1">－</button><span class="gl">角度</span><button data-dc="t-1">低く</button><button data-dc="t1">高く</button><button id="bWx">天気：晴れ</button><div id="tsRow"><span class="gl">時間の速さ</span><button data-ts="0">⏸ 停止</button><button data-ts="1">×1</button><button data-ts="2">×2</button><button data-ts="3">×3</button><button data-ts="5">×5</button><button data-ts="10">×10</button></div></div>
   <div id="hudCards"></div>
   <div id="dpad"><button data-dp="u" style="grid-area:1/2">▲</button><button data-dp="l" style="grid-area:2/1">◀</button><div class="dc" style="grid-area:2/2"></div><button data-dp="r" style="grid-area:2/3">▶</button><button data-dp="d" style="grid-area:3/2">▼</button></div>
   <canvas id="minimap" class="panel" width="180" height="180"></canvas>
@@ -4767,11 +4769,11 @@ function decide(cr){
     release(cr);cr.path=[];cr.final=null;cr.after=null;cr.pose='sleep';cr.py=0.05;cr.headW=null;cr.label='床でごろ寝';cr.timer=toMorning();return;
   }
   // 仕事の持ち場へ（家具があれば）
-  if(cr.job&&Math.random()<0.5){const fs=items.filter(o=>JOBS[cr.job].furn.includes(o.t)&&ITEMS[o.t].use);for(const o of shuffle(fs))if(tryUse(cr,o,JOBS[cr.job].doing,(5+Math.random()*8)/Math.sqrt(timeScale)))return;}
+  if(cr.job&&Math.random()<0.5){const fs=items.filter(o=>JOBS[cr.job].furn.includes(o.t)&&ITEMS[o.t].use);for(const o of shuffle(fs))if(tryUse(cr,o,JOBS[cr.job].doing,(5+Math.random()*8)/Math.sqrt(timeScale||1)))return;}
   const h=hour();const meal=(h>=6.5&&h<8)||(h>=11.5&&h<13)||(h>=17.5&&h<19.5);
   const opts=[['cook',meal?7:0.6,'料理中'],['sit',3,'くつろぎ中'],['look',1.5,'植物の世話'],['work',2,'整備中'],['lookout',1,'見張り中'],['wander',1.2,'散歩中'],['outside',1.6,'外の空気'],['wash',h<9||h>20?2.5:0.6,'身支度'],['nap',h>13&&h<15?1.5:0.2,'昼寝中']];
   let sum=0;opts.forEach(o=>sum+=o[1]);let r=Math.random()*sum,pick=opts[0];for(const o of opts){r-=o[1];if(r<=0){pick=o;break}}
-  const dur=(4+Math.random()*8)/Math.sqrt(timeScale);
+  const dur=(4+Math.random()*8)/Math.sqrt(timeScale||1);
   if(pick[0]==='wander'){wander(cr);return}
   if(pick[0]==='outside'){if(goNode(cr,randomNode(cr,(k,i,j)=>isOut(k,i,j)),'外の空気',dur))return;wander(cr);return}
   const kind=pick[0]==='nap'?'sleep':pick[0];
@@ -7997,7 +7999,12 @@ document.getElementById('bDrive').onclick=e=>{if(DRIVE.on){stopDrive();return;}
 document.getElementById('bBattle').onclick=e=>{battle=!battle;e.target.classList.toggle('on',battle);e.target.textContent=battle?'⚠ 配置解除':'⚠ 戦闘配置';
   redecideAll();if(battle&&!items.some(o=>ITEMS[o.t].station))toast('持ち場の家具がありません');};
 
-document.getElementById('bSpeed').onclick=e=>{timeScale=timeScale===1?4:timeScale===4?15:1;e.target.textContent='時間×'+timeScale;};
+// 時間の速さ（Kenshi のように、一時停止と早送り。作者の希望 2026-12-16）。世界全体（走る・燃料・食料・時刻・乗組員）が同じ速さで進む
+const TSTEPS=[1,2,3,5,10];let tsLast=1;
+function setTS(v){if(v>0)tsLast=v;timeScale=v;const b=document.getElementById('bSpeed');b.textContent=v?'時間×'+v:'⏸ 停止中';b.classList.toggle('paused',!v);
+  document.querySelectorAll('#tsRow [data-ts]').forEach(x=>x.classList.toggle('on',+x.dataset.ts===v));try{if(DRIVE.on)recenterTerrain();}catch(e){}}
+document.getElementById('bSpeed').onclick=()=>{if(!timeScale){setTS(tsLast);return;}const k=TSTEPS.indexOf(timeScale);setTS(TSTEPS[(k+1)%TSTEPS.length]);};
+document.querySelectorAll('#tsRow [data-ts]').forEach(b=>b.onclick=()=>setTS(+b.dataset.ts));setTS(1);
 document.getElementById('bStats').onclick=()=>document.getElementById('side').classList.toggle('hide');
 document.getElementById('bHelp').onclick=()=>document.getElementById('help').style.display='flex';
 function closeHelp(){document.getElementById('help').style.display='none';try{localStorage.setItem('crawlerHelpSeen','1')}catch(e){}}
@@ -9273,7 +9280,7 @@ const KEYACTS=[
   ['panF','画面を奥へ動かす','w','視点',1],['panB','画面を手前へ動かす','s','視点',1],['panL','画面を左へ動かす','a','視点',1],['panR','画面を右へ動かす','d','視点',1],
   ['zoomIn','近づく','=','視点',1],['zoomOut','離れる','-','視点',1],
   ['vPlan','真上の視点','7','視点'],['vIso','斜めの視点','8','視点'],['vFront','正面の視点','9','視点'],['vUnder','足回りの視点','0','視点'],['vInOut','車内／外観の切り替え','Tab','視点'],
-  ['drive','運転を始める・やめる','Space','そのほか'],['battle','戦闘配置','m','そのほか'],['day','昼夜の固定','n','そのほか'],['speed','時間の速さ','t','そのほか'],
+  ['drive','運転を始める・やめる','Space','そのほか'],['battle','戦闘配置','m','そのほか'],['day','昼夜の固定','n','そのほか'],['speed','時間の速さ','t','そのほか'],['pause','一時停止・再開','f','そのほか'],
   ['cfg','車体の設定','o','そのほか'],['stats','車両データ','i','そのほか'],['garage','車庫（保存・読み込み）','g','そのほか'],['qsave','今の車両を上書き保存','Ctrl+s','そのほか'],
   ['keys','キー設定','k','そのほか'],['help','使い方','F1','そのほか']];
 let KEYMAP={};
@@ -9304,7 +9311,7 @@ function keyAction(id){
     case'undo':undo();break;case'redo':redo();break;
     case'pal':clickId('bCol');break;
     case'vPlan':setView('plan');break;case'vIso':setView('iso');break;case'vFront':setView('front');break;case'vUnder':setView('under');break;case'vInOut':clickId('bView');break;
-    case'drive':clickId('bDrive');break;case'battle':clickId('bBattle');break;case'day':clickId('bDay');break;case'speed':clickId('bSpeed');break;
+    case'drive':clickId('bDrive');break;case'battle':clickId('bBattle');break;case'day':clickId('bDay');break;case'speed':clickId('bSpeed');break;case'pause':setTS(timeScale?0:tsLast);break;
     case'cfg':clickId('bCfg');break;case'stats':clickId('bStats');break;case'garage':openGarage();break;case'qsave':quickSave();break;
     case'keys':openKeys();break;case'help':clickId('bHelp');break;}}
 function keyTick(dt){if(!HELD.size)return;if(DRIVE.on){DRIVE.kt=(DRIVE.kt||0)-dt;if(DRIVE.kt>0)return;const has=id=>HELD.has(id);let k=null;
@@ -9554,10 +9561,10 @@ function driveStep(dt,last){const [t0,s0]=driveInput();let t=t0,s=s0;DEP.busy=fa
   const gc=groundH(VEH.x,VEH.z);const ty=Math.max(gc,(f+b+zp+zn)/4)-(typeof mudSink==='function'?mudSink():0);VEH.y+=(ty-VEH.y)*Math.min(1,dt*6);
   const pt=Math.atan((f-b)/L),rl=-Math.atan((zp-zn)/W);VEH.pitch+=(pt-VEH.pitch)*Math.min(1,dt*4);VEH.roll+=(rl-VEH.roll)*Math.min(1,dt*4);
   speedNow=Math.abs(VEH.v);travel+=VEH.v*dt*FRONT;driving=Math.abs(VEH.v)>0.05||Math.abs(t0)>0.05||Math.abs(s0)>0.05;
-  if(last&&((TER.cx==null)||Math.hypot(VEH.x-TER.cx,VEH.z-TER.cz)>(timeScale>=15?220:100)))recenterTerrain();
+  if(last&&((TER.cx==null)||Math.hypot(VEH.x-TER.cx,VEH.z-TER.cz)>(timeScale>=10?220:100)))recenterTerrain();
   DRIVE.saveT=(DRIVE.saveT||0)+dt;if(DRIVE.saveT>3){DRIVE.saveT=0;saveWorld();}
   if(last)updateHud(st);}
-function recenterTerrain(){TER.STEP=timeScale>=15?12:timeScale>=4?8:6;TER.RAD=timeScale>=15?650:450;TER.cx=Math.round(VEH.x/16)*16;TER.cz=Math.round(VEH.z/16)*16;TER.dirty=true;}
+function recenterTerrain(){TER.STEP=timeScale>=10?12:timeScale>=3?8:6;TER.RAD=timeScale>=10?650:450;TER.cx=Math.round(VEH.x/16)*16;TER.cz=Math.round(VEH.z/16)*16;TER.dirty=true;}
 // ワールド座標 → 車両中心の座標（描画用）
 function worldMatrix(){return M4.mul(M4.tr(0,-VEH.y,0),M4.mul(M4.ry(VEH.h),M4.tr(-VEH.x,0,-VEH.z)));}
 function startDrive(){if(DRIVE.on)return;DRIVE.on=true;if(editMode!=='view')setEditMode('view');if(mode!=='out')setMode('out');curView='iso';planView=false;
@@ -10039,7 +10046,7 @@ function loop(now){
   const dt=Math.min(0.05,(now-last)/1000);last=now;
   const wasNight=isNight();
   gameMin+=dt*GAMESPEED();lifeTick(dt*GAMESPEED()/60);burnFuel(0,dt*GAMESPEED()/60);
-  driveUpdate(dt);updateWorld(dt);updateCrew(dt);updateDoors(dt);keyTick(dt);
+  driveUpdate(dt);updateWorld(dt);updateCrew(timeScale?dt:0);updateDoors(dt);keyTick(dt);
   if(camGoal){const k=Math.min(1,dt*8);cam.yaw+=(camGoal.yaw-cam.yaw)*k;cam.pitch+=(camGoal.pitch-cam.pitch)*k;const gd=camGoal.dist!=null;if(gd)cam.dist+=(camGoal.dist-cam.dist)*k;if(Math.abs(camGoal.yaw-cam.yaw)<0.002&&Math.abs(camGoal.pitch-cam.pitch)<0.002&&(!gd||Math.abs(camGoal.dist-cam.dist)<0.02)){cam.yaw=camGoal.yaw;cam.pitch=camGoal.pitch;if(gd)cam.dist=camGoal.dist;camGoal=null;}}
   wxTick(dt);
   perfFrame(()=>frame(dt),now);updateConfirm();
