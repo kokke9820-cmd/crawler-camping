@@ -4284,7 +4284,14 @@ let dust=[];
 
 /* ================= 広い荒野（運転して移動するマップ） ================= */
 // 1枚のマップ（MAPS×MAPS m）。高さ・地面の種類・道・岩や崖・都市と遺跡
-const MAPS=24000,MAPV=2;
+// クレーターの世界（作者が選択 2026-12-16）：直径約50km。まわりは越えられない山稜（谷が5か所）、中心は物語が進むと入れる不可侵地域
+const MAPS=52000,MAPV=3;
+const CRT={cx:26000,cz:26000,foot:22000,rim:25000,zone:5000,vals:[30,105,185,265,340].map(a=>a*Math.PI/180)};
+const crtR=(x,z)=>Math.hypot(x-CRT.cx,z-CRT.cz);
+// 山稜のふもと（谷のある向きでは奥へ入りこむ）
+function ridgeFoot(x,z){const a=Math.atan2(z-CRT.cz,x-CRT.cx);let f=CRT.foot;for(const v of CRT.vals){let d=Math.abs(a-v);if(d>Math.PI)d=Math.PI*2-d;d*=CRT.foot;if(d<420)f+=1800*smooth01(1-d/420);}return f;}
+// 中心の不可侵地域に入れるか（物語の第一部を終えるか、試験モード）
+const zoneOpen=()=>(typeof TESTMODE!=='undefined'&&TESTMODE)||(typeof JOBST!=='undefined'&&typeof STORY!=='undefined'&&JOBST.story.ch>=STORY.length);
 const MAP={cities:[],ruins:[],roads:[],grid:null,rockCells:new Map()};
 function vnoise(x,z,seed){const xi=Math.floor(x),zi=Math.floor(z),xf=x-xi,zf=z-zi;const h=(a,b)=>{let n=Math.sin(a*127.1+b*311.7+seed*74.7)*43758.5453;return n-Math.floor(n)};
   const u=xf*xf*(3-2*xf),v=zf*zf*(3-2*zf);const a=h(xi,zi),b=h(xi+1,zi),c=h(xi,zi+1),d=h(xi+1,zi+1);return(a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v)*2-1;}
@@ -4294,23 +4301,28 @@ const smooth01=v=>{v=clamp(v,0,1);return v*v*(3-2*v)};
 function roadDist(x,z){let best=1e9;const g=MAP.grid;if(!g)return best;const cx=Math.floor(x/100),cz=Math.floor(z/100);
   for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){const list=g.get((cx+dx)+','+(cz+dz));if(!list)continue;for(const s of list){const [ax,az,bx,bz]=s;const vx=bx-ax,vz=bz-az,t=clamp(((x-ax)*vx+(z-az)*vz)/(vx*vx+vz*vz||1),0,1);const d=Math.hypot(x-ax-vx*t,z-az-vz*t);if(d<best)best=d;}}
   return best;}
-function rawH(x,z){return fbm(x/260,z/260,3,4)*9+fbm(x/70,z/70,11,3)*2.2+Math.max(0,fbm(x/900,z/900,29,2))*16+fbm(x/3000,z/3000,37,2)*14;}
+function rawH(x,z){let h=fbm(x/260,z/260,3,4)*9+fbm(x/70,z/70,11,3)*2.2+Math.max(0,fbm(x/900,z/900,29,2))*16+fbm(x/3000,z/3000,37,2)*14;
+  const r=crtR(x,z);if(r<CRT.foot*0.98)return h+(r/CRT.foot)**2*30; // クレーターの底：中心へ向かってゆるく下がる
+  const f=ridgeFoot(x,z),t=clamp((r-f)/2600,0,1.6);return h+30+Math.pow(t,1.35)*480*(0.8+fbm(x/700,z/700,91,3)*0.35)+t*fbm(x/90,z/90,93,2)*14;}
 // 地面の高さ（都市と道の近くはならす）
 function groundH(x,z){let h=rawH(x,z);
   for(const c of MAP.cities){const d=Math.hypot(x-c.x,z-c.z);if(d<c.r+200){const k=smooth01(1-(d-c.r)/200);h+=(c.h-h)*k;}}
   h=siteH(x,z,h);const rd=roadDist(x,z);if(rd<16){const k=smooth01(1-rd/16)*0.3;h+=(rawH(Math.round(x/40)*40,Math.round(z/40)*40)*0.6-h)*k;}
   return h;}
 // 地面の種類：0=固い地面、1=砂地、2=岩場、3=道、4=街路
-const SURF=[{name:'固い地面',spd:1.0,col:[176,138,98]},{name:'砂地',spd:0.7,col:[214,180,128]},{name:'岩場',spd:0.6,col:[138,110,86]},{name:'道',spd:1.35,col:[118,94,72]},{name:'街の中',spd:1.1,col:[150,128,104]}];
+const SURF=[{name:'固い地面',spd:1.0,col:[176,138,98]},{name:'砂地',spd:0.7,col:[214,180,128]},{name:'岩場',spd:0.6,col:[138,110,86]},{name:'道',spd:1.35,col:[118,94,72]},{name:'街の中',spd:1.1,col:[150,128,104]},
+  {name:'不可侵地域',spd:0.8,col:[74,58,84]},{name:'山稜の岩肌',spd:0.5,col:[112,88,70]}];
 function cityOf(x,z){for(const c of MAP.cities)if(Math.hypot(x-c.x,z-c.z)<c.r)return c;return null;}
-function surfAt(x,z){if(roadDist(x,z)<5)return 3;if(cityOf(x,z))return 4;const ss=siteSurf(x,z);if(ss>=0)return ss;
+function surfAt(x,z){if(roadDist(x,z)<5)return 3;if(cityOf(x,z))return 4;const cr=crtR(x,z);if(cr<CRT.zone+(fbm(x/120,z/120,97,2)*40))return 5;if(cr>ridgeFoot(x,z)+60)return 6;const ss=siteSurf(x,z);if(ss>=0)return ss;
   const a=fbm(x/180,z/180,41,3),b=fbm(x/140,z/140,57,3);if(b>0.28)return 2;if(a<-0.18)return 1;return 0;}
 (function buildMap(){const R=rng(2024);
-  const C=[['ハルシャ','起点の町',5200,16500],['ドレン交易所','交易の拠点',13500,19500],['塩湖のケル','塩湖の集落',20000,12500],['鉄塔市ヴァラ','高い鉄塔の街',15000,5000],['南の検問所','街道の関所',6000,7000]];
-  for(const [name,desc,x,z] of C)MAP.cities.push({name,desc,x,z,r:550,h:0});
+  // 街10か所（中心からの距離km・向き°・種類）。並びは今までの5つが先（番号で呼んでいる所がある）
+  const C=[['ハルシャ','起点の町',19,135,'oasis'],['ドレン交易所','交易の拠点',13,175,'trade'],['塩湖のケル','塩湖の集落',12,40,'village'],['鉄塔市ヴァラ','高い鉄塔の街',18,15,'oasis'],['南の検問所','街道の関所',15,90,'trade'],
+    ['泉都ミラジュ','泉のオアシス都市',17,255,'oasis'],['谷口のガルナ','谷口の交易所',19,315,'trade'],['風車のトト','風車の集落',20,200,'village'],['坑道村ベック','坑道の集落',11,290,'village'],['隕石跡のルーメ','隕石跡の集落',10,120,'village']];
+  for(const [name,desc,km,deg,kind] of C){const a=deg*Math.PI/180;MAP.cities.push({name,desc,kind,x:Math.round(CRT.cx+Math.cos(a)*km*1000),z:Math.round(CRT.cz+Math.sin(a)*km*1000),r:kind==='oasis'?650:kind==='trade'?550:400,h:0});}
   for(const c of MAP.cities)c.h=rawH(c.x,c.z);
   // 道：都市どうしをゆるく曲がった線でつなぐ（町の中心から）
-  const links=[[0,1],[1,2],[2,3],[3,4],[4,0],[0,3],[1,3]];
+  const links=[[0,1],[1,7],[0,4],[4,2],[2,3],[3,6],[6,5],[5,7],[5,8],[8,6],[1,9],[9,4],[0,7]];
   for(const [a,b] of links){const A=MAP.cities[a],B=MAP.cities[b];const pts=[[A.x,A.z]];const n=24,dx=B.x-A.x,dz=B.z-A.z,len=Math.hypot(dx,dz),nx=-dz/len,nz=dx/len;
     const bend=(R()-0.5)*len*0.22,w2=(R()-0.5)*len*0.06,w3=(R()-0.5)*len*0.015;for(let k=1;k<n;k++){const t=k/n;const off=Math.sin(t*Math.PI)*bend+Math.sin(t*Math.PI*3)*w2+Math.sin(t*Math.PI*11)*w3;pts.push([A.x+dx*t+nx*off,A.z+dz*t+nz*off]);}pts.push([B.x,B.z]);
     const road=[];for(let k=0;k+1<pts.length;k++){const p=pts[k],q=pts[k+1];const m=Math.ceil(Math.hypot(q[0]-p[0],q[1]-p[1])/30);for(let s=0;s<m;s++){const t0=s/m,t1=(s+1)/m;road.push([p[0]+(q[0]-p[0])*t0,p[1]+(q[1]-p[1])*t0,p[0]+(q[0]-p[0])*t1,p[1]+(q[1]-p[1])*t1]);}}
@@ -4373,47 +4385,52 @@ const RES={
 // 値段（Cr／1tか1kL）と、都市ごとの倍率（null は持ち込み禁止）
 const PRICE={water:4,iron:10,copper:14,oil:25,silver:40,alloy:90,elec:120,rare:300,rad:400};
 const CITYMUL={'ハルシャ':{water:1.2},'ドレン交易所':{all:0.9},'塩湖のケル':{water:0.5,iron:1.3,copper:1.3,silver:1.3,alloy:1.3,rare:1.3,elec:1.3},
-  '鉄塔市ヴァラ':{iron:0.7,copper:0.7,elec:1.4,rare:1.4},'南の検問所':{oil:1.5,rad:null}};
+  '鉄塔市ヴァラ':{iron:0.7,copper:0.7,elec:1.4,rare:1.4},'南の検問所':{oil:1.5,rad:null},
+  '泉都ミラジュ':{water:0.6,iron:1.25,alloy:1.3},'谷口のガルナ':{elec:1.2,alloy:1.15},'風車のトト':{copper:1.35,iron:1.2,water:0.8},'坑道村ベック':{iron:0.65,copper:0.65,water:1.6},'隕石跡のルーメ':{rare:1.35,rad:1.3,alloy:1.2,water:1.3}};
 function priceAt(city,k){const m=CITYMUL[city]||{};if(k in m&&m[k]===null)return null;return Math.round(PRICE[k]*(k in m?m[k]:(m.all||1)));}
 function invValue(city){let v=0;for(const [k,a] of Object.entries(INV)){if(k==='food'||k==='fuel')continue;const p=priceAt(city,k);if(p)v+=p*a;}return Math.round(v);}
 const TIERN=['普通','やや珍しい','珍しい','とても珍しい'];
 const gradeOf=q=>q>=0.9?'S':q>=0.75?'A':q>=0.6?'B':'C';
 // 都市から遠いほど珍しい物が出る（この距離より遠いと、その段階まで出る）
-const TIERD=[0,2500,4500,6500];
-const dCity=(x,z)=>Math.min(...MAP.cities.map(c=>Math.hypot(x-c.x,z-c.z)));
-const tierAt=(x,z)=>{const d=dCity(x,z);return d>TIERD[3]?3:d>TIERD[2]?2:d>TIERD[1]?1:0;};
+// クレーターでは、中心に近いほど珍しい物が出る（中心からこの距離より近いと、その段階まで出る）
+const TIERD=[0,16500,12500,9000];
+const dCity=(x,z)=>Math.min(...MAP.cities.map(c=>Math.hypot(x-c.x,z-c.z)-c.r+550));
+const tierAt=(x,z)=>{const d=crtR(x,z);return d<TIERD[3]?3:d<TIERD[2]?2:d<TIERD[1]?1:0;};
 MAP.sites=[];MAP.sgrid=new Map();const SGC=500;
 function sitesNear(x,z,rad){const out=[];const a=Math.floor((x-rad)/SGC),b=Math.floor((x+rad)/SGC),c=Math.floor((z-rad)/SGC),d=Math.floor((z+rad)/SGC);const seen=new Set();
   for(let i=a;i<=b;i++)for(let j=c;j<=d;j++){const l=MAP.sgrid.get(i*4096+j);if(l)for(const s of l)if(!seen.has(s)){seen.add(s);if(Math.hypot(s.x-x,s.z-z)<rad+s.r+(s.reach||0))out.push(s);}}return out;}
 const NOS=[];function sitesAt(x,z){return MAP.sgrid.get(Math.floor(x/SGC)*4096+Math.floor(z/SGC))||NOS;}
 (function buildSites(){const R=rng(777);const S=MAP.sites;let id=0;
-  const ok=(x,z,r,dc)=>x>r+300&&z>r+300&&x<MAPS-r-300&&z<MAPS-r-300&&roadDist(x,z)>r+40&&dCity(x,z)>550+r+(dc||250)&&!S.some(o=>Math.hypot(o.x-x,o.z-z)<o.r+r+60);
+  const ok=(x,z,r,dc)=>crtR(x,z)<ridgeFoot(x,z)-r-200&&crtR(x,z)>CRT.zone+r+400&&roadDist(x,z)>r+40&&dCity(x,z)>550+r+(dc||250)&&!S.some(o=>Math.hypot(o.x-x,o.z-z)<o.r+r+60);
   const put=s=>{s.id=id++;s.reach=s.kind==='ruin'?260:s.kind==='crater'?s.r*0.4:60;S.push(s);
     const m=s.r+s.reach,a=Math.floor((s.x-m)/SGC),b=Math.floor((s.x+m)/SGC),c=Math.floor((s.z-m)/SGC),d=Math.floor((s.z+m)/SGC);
     for(let i=a;i<=b;i++)for(let j=c;j<=d;j++){const k=i*4096+j;if(!MAP.sgrid.has(k))MAP.sgrid.set(k,[]);MAP.sgrid.get(k).push(s);}};
   const spot=(r,dc,minT,tries,pick)=>{for(let t=0;t<(tries||60);t++){const x=300+R()*(MAPS-600),z=300+R()*(MAPS-600);if(minT!=null&&tierAt(x,z)<minT)continue;if(pick&&!pick(x,z))continue;if(ok(x,z,r,dc))return[x,z];}return null;};
   const amt=(tier,mul)=>Math.round(([[300,600],[150,320],[80,180],[30,80]][tier].reduce((a,b)=>a+(b-a)*R()))*(mul||1));
   // 大きな遺跡：滅びた未来都市と、墜落した巨大な宇宙船（都市から遠い所）
-  for(const [name,sub,r] of[['滅びた未来都市アルコ','city',430],['沈んだ塔の都市セレス','city',380],['墜落した宇宙船〈ヴェガ〉','ship',400],['巨大輸送船の残骸','ship',340]]){
-    const p=spot(r,3600,null,400);if(!p)continue;const s={kind:'ruin',sub,name,x:p[0],z:p[1],r,h:rawH(p[0],p[1]),ang:R()*Math.PI*2,tier:2,q:0.5+R()*0.5,
+  for(const [name,sub,r,km,deg] of[['滅びた未来都市アルコ','city',430,7,330],['沈んだ塔の都市セレス','city',380,8,60],['墜落した宇宙船〈ヴェガ〉','ship',400,7,160],['巨大輸送船の残骸','ship',340,9,230]]){
+    const a=deg*Math.PI/180,p=[CRT.cx+Math.cos(a)*km*1000,CRT.cz+Math.sin(a)*km*1000];const s={kind:'ruin',sub,name,x:p[0],z:p[1],r,h:rawH(p[0],p[1]),ang:R()*Math.PI*2,tier:2,q:0.5+R()*0.5,
       yields:sub==='city'?{elec:0.45,alloy:0.3,copper:0.25}:{elec:0.4,alloy:0.3,rare:0.18,rad:0.12}};s.amt=amt(2,5);put(s);MAP.ruins.push(s);}
   // クレーター：隕石の跡。遠いほど合金素材・レアメタル・放射性物質。近い所は隕鉄
-  for(let n=0;n<44;n++){const r=40+R()*110;const p=spot(r,250,null,80);if(!p)continue;const t=tierAt(p[0],p[1]);
+  for(let n=0;n<100;n++){const r=40+R()*110;const p=spot(r,250,null,80);if(!p)continue;const t=tierAt(p[0],p[1]);
     let res='iron';if(t>=3)res=R()<0.4?'rare':R()<0.5?'rad':'alloy';else if(t>=2)res='alloy';
     put({kind:'crater',res,x:p[0],z:p[1],r,tier:RES[res].tier,q:0.4+R()*0.6,amt:amt(RES[res].tier,1.5),name:(res==='iron'?'隕鉄':RES[res].name)+'のクレーター'});}
   // 色の付いた岩肌（鉱脈の露頭）：鉄・銅、遠い所に銀
-  for(let n=0;n<140;n++){const r=34+R()*22;const p=spot(r,150,null,60);if(!p)continue;const t=tierAt(p[0],p[1]);
+  for(let n=0;n<320;n++){const r=34+R()*22;const p=spot(r,150,null,60);if(!p)continue;const t=tierAt(p[0],p[1]);
     const res=t>=1&&R()<0.22?'silver':R()<0.55?'iron':'copper';put({kind:'vein',res,x:p[0],z:p[1],r,tier:RES[res].tier,q:0.4+R()*0.6,amt:amt(RES[res].tier),name:RES[res].name+'の鉱脈（岩肌）'});}
   // 原油：黒く染みた盆地（やや遠い所）
-  for(let n=0;n<16;n++){const r=50+R()*60;const p=spot(r,250,1,120);if(!p)continue;put({kind:'basin',res:'oil',x:p[0],z:p[1],r,tier:1,q:0.4+R()*0.6,amt:amt(1,1.6),name:'原油のしみ出す盆地'});}
+  for(let n=0;n<36;n++){const r=50+R()*60;const p=spot(r,250,1,120);if(!p)continue;put({kind:'basin',res:'oil',x:p[0],z:p[1],r,tier:1,q:0.4+R()*0.6,amt:amt(1,1.6),name:'原油のしみ出す盆地'});}
   // 地下水：低い土地（いくつか試して一番低い所）。塩湖のケルの近くに多い
   const low=(x0,z0,rad)=>{let best=null,bh=1e9;for(let t=0;t<6;t++){const x=x0+(R()*2-1)*rad,z=z0+(R()*2-1)*rad,h=rawH(x,z);if(h<bh&&ok(x,z,40,150)){bh=h;best=[x,z];}}return best;};
-  for(let n=0;n<26;n++){const r=30+R()*30;const p=low(MAPS/2,MAPS/2,MAPS/2-500);if(!p)continue;put({kind:'spring',res:'water',x:p[0],z:p[1],r,tier:0,q:0.4+R()*0.6,amt:amt(0,1.4),name:'地下水の湧く低地'});}
+  for(let n=0;n<60;n++){const r=30+R()*30;const p=low(CRT.cx,CRT.cz,CRT.foot-500);if(!p)continue;put({kind:'spring',res:'water',x:p[0],z:p[1],r,tier:0,q:0.4+R()*0.6,amt:amt(0,1.4),name:'地下水の湧く低地'});}
   {const k=MAP.cities[2];for(let n=0;n<4;n++){const a=R()*6.28,d=1300+R()*900;const p=low(k.x+Math.cos(a)*d,k.z+Math.sin(a)*d,200);if(p)put({kind:'spring',res:'water',x:p[0],z:p[1],r:45,tier:0,q:0.5+R()*0.5,amt:amt(0,1.6),name:'塩湖のほとりの湧き水'});}}
   // 小さな残骸：荒野じゅうに
   const SUBS=[['pod','脱出ポッドの残骸'],['drone','墜ちた作業ドローン'],['mech','倒れた機械巨人'],['truss','崩れた軌道塔の骨組み'],['dish','傾いたアンテナ皿']];
-  for(let n=0;n<80;n++){const r=16+R()*10;const p=spot(r,700,null,40);if(!p)continue;const [sub,name]=SUBS[(R()*SUBS.length)|0];
+  for(let n=0;n<180;n++){const r=16+R()*10;const p=spot(r,700,null,40);if(!p)continue;const [sub,name]=SUBS[(R()*SUBS.length)|0];
     put({kind:'wreck',sub,name,x:p[0],z:p[1],r,ang:R()*6.28,tier:2,q:0.3+R()*0.6,amt:Math.round(15+R()*30),yields:{elec:0.65,alloy:0.35}});}
+  // 山稜の谷の奥：小さな遺跡（生物の巣は「危険と選択」の段階で足す）
+  CRT.vals.forEach((a,n)=>{const d=CRT.foot+1300,x=CRT.cx+Math.cos(a)*d,z=CRT.cz+Math.sin(a)*d;const [sub,name]=SUBS[n%SUBS.length];
+    put({kind:'wreck',sub,name:'谷の奥の'+name,x,z,r:22,ang:R()*6.28,tier:2,q:0.6+R()*0.4,amt:Math.round(40+R()*30),yields:{elec:0.55,alloy:0.3,rare:0.15}});});
 })();
 // ---- 地形への影響（クレーターのくぼみと縁、盆地、低地、遺跡のならし） ----
 function siteH(x,z,h){for(const s of sitesAt(x,z)){const d=Math.hypot(x-s.x,z-s.z);
@@ -4879,7 +4896,7 @@ function lifeTick(h){if(h<=0||!crew.length)return;const n=crew.length,cookE=jobE
   LIFE.t+=h;if(LIFE.t>2){LIFE.t=0;crewSave();saveInv();}}
 function quitters(){return crew.filter(c=>c.mood<=0.5);}
 function hireCands(city){const day=Math.floor(gameMin/1440);const R=rng((city.name.length*131+day*7919)%2147483646+1);
-  const pref={'ハルシャ':['driver','look','cook'],'ドレン交易所':['acct','crane','scout'],'塩湖のケル':['farm','cook','doc'],'鉄塔市ヴァラ':['mech','miner','crane'],'南の検問所':['gunner','look','driver']}[city.name]||JOBK;
+  const pref={'ハルシャ':['driver','look','cook'],'ドレン交易所':['acct','crane','scout'],'塩湖のケル':['farm','cook','doc'],'鉄塔市ヴァラ':['mech','miner','crane'],'南の検問所':['gunner','look','driver'],'泉都ミラジュ':['cook','farm','doc'],'谷口のガルナ':['acct','scout','crane'],'風車のトト':['farm','mech','look'],'坑道村ベック':['miner','crane','mech'],'隕石跡のルーメ':['scout','miner','gunner']}[city.name]||JOBK;
   const out=[];for(let q=0;q<4;q++){const best=R()<0.7?pref[(R()*pref.length)|0]:JOBK[(R()*JOBK.length)|0];const nm=NAMES[(R()*NAMES.length)|0];
     if(crew.some(c=>c.name===nm)||out.some(o=>o.name===nm))continue;const rare=['doc','acct','scout'].includes(best);out.push({name:nm,best,pay:Math.round(28+R()*18+(rare?12:0)),key:day+':'+q});}return out;}
 function hireCrew(c){const used=new Set(crew.map(x=>x.col));const col=CREWCOL.find(x=>!used.has(x))||CREWCOL[crew.length%CREWCOL.length];
@@ -6875,6 +6892,7 @@ function drawBackground(sky){
   // 運転中は霧の先を描かないので、地平線より下は霧の色で埋める
   if(DRIVE.on){c.fillStyle=rgb(HAZE);c.fillRect(0,Math.max(0,hy),CW,CH-Math.max(0,hy));}
   if(NIGHT>0.2&&!(DRIVE.on&&WX.k>0.3)){c.fillStyle='#fff';for(const s of WORLD.stars){const q=camPt(eye[0]+s[0]*500,eye[1]+s[1]*500,eye[2]+s[2]*500);if(q[2]<1)continue;const p=proj(q);if(p[1]>hy)continue;c.globalAlpha=s[3]*(NIGHT-0.2);c.fillRect(p[0],p[1],1.4,1.4);}c.globalAlpha=1;}
+  if(DRIVE.on&&!(typeof TC!=='undefined'&&TC.on))drawCraterSky(c,sky);
   const g2=c.createLinearGradient(0,hy,0,CH);g2.addColorStop(0,rgb(lerp3(sky.hor,sky.gnd,0.35)));g2.addColorStop(0.25,rgb(sky.gnd));g2.addColorStop(1,rgb(lerp3(sky.gnd,[0,0,0],0.12)));
   if(!DRIVE.on){c.fillStyle=g2;c.fillRect(0,Math.max(0,hy),CW,CH-Math.max(0,hy));}
   const wrap=(x,span)=>{let v=(x-travel)%span;if(v<-span/2)v+=span;if(v>span/2)v-=span;return v};
@@ -6885,6 +6903,23 @@ function drawBackground(sky){
   for(const R of TK.rows){const z0=R.zc-(R.tw||CFG.tw)/2,z1=R.zc+(R.tw||CFG.tw)/2;const F=FRONT;const pts=[[-F*(L/2+1),0.01,z0],[-F*(L/2+60),0.01,z0],[-F*(L/2+60),0.01,z1],[-F*(L/2+1),0.01,z1]].map(p=>camPt(p[0],p[1],p[2]));
     const C=clipNear(pts);if(C.length>2){c.beginPath();C.forEach((q,i)=>{const r=proj(q);i?c.lineTo(r[0],r[1]):c.moveTo(r[0],r[1])});c.fill();}}
 }
+// 運転中の遠景：クレーターを囲む山稜の影と、中心の不可侵地域の霧の柱（霧の先なので背景に描く）
+function drawCraterSky(c,sky){ // 運転中のカメラは車両を原点にした向きなので、世界の位置・向きに直す
+  const [wx,wz]=toWorld(eye[0],eye[2]),ex=wx-CRT.cx,ez=wz-CRT.cz,ey=eye[1]+(VEH.y||0);const fl=Math.hypot(FW[0],FW[2])||1,lx0=FW[0]/fl,lz0=FW[2]/fl,ch=Math.cos(VEH.h),sh=Math.sin(VEH.h);
+  const fx=ch*lx0-sh*lz0,fz=sh*lx0+ch*lz0,rx=-fz,rz=fx;
+  const lt=(sky.light[0]+sky.light[1]+sky.light[2])/3,wk=WX.k||0;const yAt=(H,d)=>CH/2-focal*Math.tan(clamp(cam.pitch+Math.atan2(H-ey,Math.max(1,d)),-1.45,1.45));
+  // 中心の霧の柱
+  {const dx=-ex,dz=-ez,d=Math.hypot(dx,dz);if(d>CRT.zone*0.6){const lx=dx*rx+dz*rz,lz=dx*fx+dz*fz;if(lz>1){const sx=CW/2+focal*lx/lz,half=focal*CRT.zone/lz*0.9;
+    const top=yAt(900,d),bot=yAt(0,d);const op=zoneOpen()?0.16:0.32;const g=c.createLinearGradient(sx-half,0,sx+half,0);g.addColorStop(0,'rgba(150,110,190,0)');g.addColorStop(0.5,`rgba(150,110,190,${op*(1-wk*0.8)})`);g.addColorStop(1,'rgba(150,110,190,0)');
+    c.fillStyle=g;c.fillRect(sx-half,top,half*2,bot-top+2);}}}
+  // 山稜（遠い尾根と手前の尾根の2重）
+  for(const [Rc,Hb,Hn,col,mix] of[[24800,430,200,[104,82,66],0.55],[23300,200,120,[124,96,74],0.32]]){c.fillStyle='';c.beginPath();c.moveTo(-4,CH);let first=true;
+    for(let X=-4;X<=CW+4;X+=4){let dx=fx+rx*(X-CW/2)/focal,dz=fz+rz*(X-CW/2)/focal;const l=Math.hypot(dx,dz);dx/=l;dz/=l;
+      const b=ex*dx+ez*dz,cc=ex*ex+ez*ez-Rc*Rc;const t=-b+Math.sqrt(Math.max(0,b*b-cc));const hx_=ex+dx*t,hz_=ez+dz*t,a=Math.atan2(hz_,hx_);
+      let vdip=0;for(const v of CRT.vals){let q=Math.abs(a-v);if(q>Math.PI)q=Math.PI*2-q;if(q<0.03)vdip=Math.max(vdip,1-q/0.03);}
+      const H=Hb+Hn*(fbm(Math.cos(a)*40,Math.sin(a)*40,95,4)*0.5+0.5)+(fbm(Math.cos(a)*400,Math.sin(a)*400,96,2))*18-vdip*Hb*0.75;
+      const y=yAt(H,t*Math.hypot(1,(X-CW/2)/focal)/Math.hypot(1,(X-CW/2)/focal));c.lineTo(X,y);}
+    c.lineTo(CW+4,CH);c.closePath();const m=clamp(mix+wk*0.6,0,0.95);c.fillStyle=rgb(lerp3(col.map(v=>v*Math.max(0.25,lt)),HAZE,m));c.fill();}}
 function vehLight(){
   const sky=skyAt(visHour());
   if(mode==='out')return sky.light;
@@ -9455,7 +9490,7 @@ function updateWorld(dt){
 
 /* ================= 運転（マップの上を自分で走る） ================= */
 let DRIVE={on:false,cam:'chase'};
-let VEH={x:5245,z:16500,h:0,v:0,y:0,pitch:0,roll:0};
+let VEH={x:MAP.cities[0].x+45,z:MAP.cities[0].z,h:0,v:0,y:0,pitch:0,roll:0};
 const STICK={x:0,y:0,id:null};let bumpT=0;
 try{const s=JSON.parse(localStorage.getItem('crawlerWorld')||'null');if(s&&isFinite(s.x)&&s.v===MAPV)Object.assign(VEH,{x:s.x,z:s.z,h:s.h||0});}catch(e){}
 function saveWorld(){try{localStorage.setItem('crawlerWorld',JSON.stringify({x:VEH.x,z:VEH.z,h:VEH.h,v:MAPV}))}catch(e){}}
@@ -9469,6 +9504,7 @@ function vehHalf(){if(legMode())return[L/2+1.3,W/2+legReach()];if(tireMode())ret
   let ez=W/2+0.2;for(const R of TK.rows||[])ez=Math.max(ez,Math.abs(R.zc)+(R.tw||CFG.tw)/2);return[L/2+Math.max(1.3,ex),ez];}
 function hitRock(x,z,h){const c=Math.cos(h),s=Math.sin(h);const [hx_,hz_]=vehHalf();
   if(x<10||z<10||x>MAPS-10||z>MAPS-10)return'マップの端';
+  {const cr=crtR(x,z),c0=crtR(VEH.x,VEH.z);if(cr>ridgeFoot(x,z)+260&&cr>c0+0.01)return'山稜の急な斜面';if(cr<CRT.zone&&cr<c0-0.01&&!zoneOpen())return'不可侵地域の境界（物語を進めると入れます）';}
   for(const o of rocksNear(x,z,hx_+hz_+60)){const dx=o.x-x,dz=o.z-z;if(Math.abs(dx)>o.r+hx_+hz_||Math.abs(dz)>o.r+hx_+hz_)continue;
     const lx=c*dx+s*dz,lz=-s*dx+c*dz;const qx=clamp(lx,-hx_,hx_),qz=clamp(lz,-hz_,hz_);if(Math.hypot(lx-qx,lz-qz)<o.r*0.92)return o.big?'崖':'岩';}
   for(const o of obstNear(x,z,hx_+hz_+10)){const dx=o.x-x,dz=o.z-z;const lx=c*dx+s*dz,lz=-s*dx+c*dz;const qx=clamp(lx,-hx_,hx_),qz=clamp(lz,-hz_,hz_);if(Math.hypot(lx-qx,lz-qz)<o.r)return o.big?'岩肌':'残骸や岩';}
@@ -9525,7 +9561,9 @@ function updateHud(st){const el=document.getElementById('hudTxt');if(!el)return;
     if(DEP.has&&DEP.v>0.01)cards.push(`<span style="color:#f0c060">${DEP.busy?'⚙ 装置を格納中…（格納すると動けます）':'⚙ '+Object.entries(DEP.g).filter(([k,G])=>G.v>0.01).map(([k,G])=>FUNCN[k]+(G.v>0.99?'：展開':G.on?'：展開中':'：格納中')).join('・')}</span>`);
     const h=cards.map(c=>`<div class="hc">${c.replace(/^<br>/,'')}</div>`).join('');if(hc._h!==h){hc._h=h;hc.innerHTML=h;}}
   drawMinimap();}
-function drawMinimap(){const c=document.getElementById('minimap');if(!c)return;const g=c.getContext('2d'),S=c.width,k=S/MAPS;g.clearRect(0,0,S,S);g.fillStyle='rgba(60,46,34,0.85)';g.fillRect(0,0,S,S);
+function drawMinimap(){const c=document.getElementById('minimap');if(!c)return;const g=c.getContext('2d'),S=c.width,k=S/MAPS;g.clearRect(0,0,S,S);g.fillStyle='rgba(30,24,20,0.85)';g.fillRect(0,0,S,S);
+  g.fillStyle='rgba(74,58,44,0.95)';g.beginPath();g.arc(CRT.cx*k,CRT.cz*k,CRT.rim*k,0,7);g.fill();g.fillStyle='rgba(60,46,34,0.95)';g.beginPath();for(let q=0;q<=180;q++){const a=q/180*Math.PI*2,x=CRT.cx+Math.cos(a)*CRT.foot,z=CRT.cz+Math.sin(a)*CRT.foot,f=ridgeFoot(x,z);const px=(CRT.cx+Math.cos(a)*f)*k,pz=(CRT.cz+Math.sin(a)*f)*k;if(!q)g.moveTo(px,pz);else g.lineTo(px,pz);}g.fill();
+  g.fillStyle=zoneOpen()?'rgba(110,80,140,0.6)':'rgba(70,40,90,0.85)';g.beginPath();g.arc(CRT.cx*k,CRT.cz*k,CRT.zone*k,0,7);g.fill();g.strokeStyle='rgba(200,150,255,0.7)';g.setLineDash([3,3]);g.lineWidth=1;g.stroke();g.setLineDash([]);
   g.strokeStyle='rgba(230,200,150,0.55)';g.lineWidth=1.5;for(const road of MAP.roads){g.beginPath();road.forEach((s,i)=>{if(!i)g.moveTo(s[0]*k,s[1]*k);g.lineTo(s[2]*k,s[3]*k);});g.stroke();}
   for(const s of MAP.sites){const st=SITEST[s.id];if(!st||!st.f)continue;if(s.kind==='ruin'){g.fillStyle='#c8c0b0';g.fillRect(s.x*k-4,s.z*k-4,8,8);g.fillStyle='#3a342c';g.fillRect(s.x*k-2,s.z*k-2,4,4);}
     else{const c=s.kind==='wreck'?'#9aa0a8':RES[s.res].col;g.fillStyle=c;g.beginPath();g.arc(s.x*k,s.z*k,s.kind==='crater'?3:2.2,0,7);g.fill();if(st.rem<1){g.strokeStyle='#000';g.lineWidth=1;g.stroke();}}}
@@ -9663,12 +9701,17 @@ function renderCity(){const c=CITYUI.city,pg=CITYUI.page;document.getElementById
   root.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{const k=b.dataset.b,p=buyPrice(c.name,k),n=+(b.dataset.n||1);if(p==null||CR<p*n||capLeft(k)<n)return;CR-=p*n;INV[k]=(INV[k]||0)+n;saveInv();saveCr();renderCity();});
   root.querySelectorAll('[data-sellall]').forEach(b=>b.onclick=()=>{let got=0;for(const k of Object.keys(INV)){if(k==='food'||k==='water'||k==='fuel')continue;const p=sellPrice(c.name,k);if(p==null)continue;got+=INV[k]*p;delete INV[k];}CR+=got;saveInv();saveCr();toast(`${Math.round(got).toLocaleString()} Cr で売りました`);renderCity();});}
 const CITYDESC={'ハルシャ':'起点の町。日干しれんがの家と給水塔の並ぶ、荒野の入り口','ドレン交易所':'荒野じゅうの荷が集まる交易の拠点。何でも買い取るが、少し安い',
-  '塩湖のケル':'白い塩の湖のほとりに高床の家が並ぶ集落。水は豊かだが金属が足りない','鉄塔市ヴァラ':'鉄塔と煙突の工業都市。鉄は余っているが、電子部品とレアメタルを欲しがる','南の検問所':'街道を押さえる関所の砦。燃料を高く買うが、放射性物質の持ち込みは禁止'};
-const CITYTALK={'ハルシャ':'「遠くへ行くほど珍しい物が眠ってるって話だ。クレーターの紫の光を見たら、レアメタルだと思え」',
+  '塩湖のケル':'白い塩の湖のほとりに高床の家が並ぶ集落。水は豊かだが金属が足りない','鉄塔市ヴァラ':'鉄塔と煙突の工業都市。鉄は余っているが、電子部品とレアメタルを欲しがる','南の検問所':'街道を押さえる関所の砦。燃料を高く買うが、放射性物質の持ち込みは禁止',
+  '泉都ミラジュ':'西のふちの泉に開けたオアシス都市。水と食べ物が豊かで、人が集まる','谷口のガルナ':'北の山稜の谷口にある交易所。谷の奥から掘り出した物が集まる',
+  '風車のトト':'風車の並ぶ小さな集落。乾いた風で水をくみ上げて暮らす','坑道村ベック':'古い坑道の上にできた村。銅と鉄の鉱石があふれている','隕石跡のルーメ':'中心に近い隕石跡に住みついた人々の集落。珍しい鉱石を高く買う'};
+const CITYTALK={'ハルシャ':'「クレーターの真ん中へ近づくほど珍しい物が眠ってるって話だ。クレーターの紫の光を見たら、レアメタルだと思え」',
   'ドレン交易所':'「うちは何でも買うよ。値は少し渋いがね。ケルじゃ金属が、ヴァラじゃ電子部品が高く売れるらしい」',
   '塩湖のケル':'「水なら売るほどある。でも鉄と銅が足りなくてね。持ってきてくれたら色を付けるよ」',
   '鉄塔市ヴァラ':'「鉄はもう要らん。欲しいのは墜ちた船の電子部品と、レアメタルだ」',
-  '南の検問所':'「放射性物質は通さない。原油なら高く買う。燃料はいくらあっても足りないんだ」'};
+  '南の検問所':'「放射性物質は通さない。原油なら高く買う。燃料はいくらあっても足りないんだ」',
+  '泉都ミラジュ':'「水と食べ物ならミラジュが一番さ。ただ、鉄と合金はいつも足りない」','谷口のガルナ':'「山稜の谷の奥には、まだ誰も掘ってない残骸があるらしい。……何かがすみついてるって噂もある」',
+  '風車のトト':'「風車の部品が欲しいんだ。銅でも鉄でもいい。持ってきてくれたら助かるよ」','坑道村ベック':'「鉱石ならいくらでもある。でも水と食べ物は、外から運んでもらうしかない」',
+  '隕石跡のルーメ':'「中心の霧の向こうには、誰も入れない。昔の人が封じたんだそうだ」'};
 /* ---- 一枚絵（都市ごとに手続きで描く） ---- */
 function paintCity(){const cv=document.getElementById('citycv'),c=CITYUI.city;const W=cv.width=cv.clientWidth*Math.min(2,devicePixelRatio||1),H=cv.height=cv.clientHeight*Math.min(2,devicePixelRatio||1);const g=cv.getContext('2d');
   const R=rng(c.name.length*977+c.x|0),hr=hour(),night=hr<5||hr>=19.5,dusk=(hr>=17&&hr<19.5)||(hr>=5&&hr<7);const S=Math.min(W,H)/800;
@@ -9687,7 +9730,7 @@ function paintCity(){const cv=document.getElementById('citycv'),c=CITYUI.city;co
   let gd=g.createLinearGradient(0,hz,0,H);if(c.name==='塩湖のケル'){gd.addColorStop(0,night?'#4a4a58':'#e8e4dc');gd.addColorStop(1,night?'#3a3a44':'#d8d0c0');}else{gd.addColorStop(0,night?'#3a3030':dusk?'#9a6a50':'#d0a878');gd.addColorStop(1,night?'#241e1c':dusk?'#6a4a38':'#a8805a');}
   g.fillStyle=gd;g.fillRect(0,hz,W,H-hz);
   // 都市ごとの絵
-  ({'ハルシャ':pHarsha,'ドレン交易所':pDren,'塩湖のケル':pKel,'鉄塔市ヴァラ':pVala,'南の検問所':pGate}[c.name]||pHarsha)(g,cv.clientWidth>760?W*0.64:W,H,hz,S,R,night,dusk);
+  ({'ハルシャ':pHarsha,'ドレン交易所':pDren,'塩湖のケル':pKel,'鉄塔市ヴァラ':pVala,'南の検問所':pGate}[c.name]||({oasis:pHarsha,trade:pDren,village:pKel})[c.kind]||pHarsha)(g,cv.clientWidth>760?W*0.64:W,H,hz,S,R,night,dusk);
   // 手前に自分の車両の影絵と、地面のもや
   crawlerSil(g,W*0.04,H*0.96,0.9*S,night);
   const hg=g.createLinearGradient(0,hz-40*S,0,hz+60*S);hg.addColorStop(0,'rgba(0,0,0,0)');hg.addColorStop(0.5,tint(0,0.25));hg.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=hg;g.fillRect(0,hz-40*S,W,100*S);
@@ -9775,6 +9818,8 @@ function pGate(g,W,H,hz,S,R,night,dusk){const base=hz+40*S;
 /* ================= 依頼（運送・納品・調査・人を運ぶ）、信用、街の話（物語と噂） ================= */
 let JOBST={rep:{},active:[],taken:{},story:{ch:0,f:{},dig:{}},rum:{}};
 try{const d=JSON.parse(localStorage.getItem('crawlerJobs')||'null');if(d&&d.active)JOBST=Object.assign(JOBST,d);}catch(e){}
+// 地図が新しくなったら、場所に結びついた依頼・発掘の量・噂を消す（車両・乗組員・お金・持ち物はそのまま）
+if(JOBST.mapv!==MAPV){JOBST.active=JOBST.active.filter(j=>j.type!=='survey');JOBST.story.dig={};JOBST.rum={};JOBST.mapv=MAPV;try{localStorage.setItem('crawlerJobs',JSON.stringify(JOBST));}catch(e){}}
 const saveJobs=()=>{try{localStorage.setItem('crawlerJobs',JSON.stringify(JOBST));}catch(e){}};
 const repOf=c=>JOBST.rep[c]||0;
 const REPN=r=>r>=80?'盟友':r>=50?'信頼':r>=20?'顔見知り':'よそ者';
@@ -10202,7 +10247,7 @@ const TCK={flat:'平地',fine:'細かい起伏',slope:'上り坂と下り坂',bi
 const TCM={f:['前進',[1,0]],b:['後退',[-1,0]],l:['左カーブ',[1,-1]],r:['右カーブ',[1,1]],pl:['その場で左',[0,-1]],pr:['その場で右',[0,1]]};
 function tcLoc(){if(TC.loc)return TC.loc;const c0=MAPS/2;let best=null;
   for(let r=0;r<12&&!best;r++)for(let a=0;a<Math.max(1,r*8)&&!best;a++){const t=a/Math.max(1,r*8)*Math.PI*2,x=c0+Math.cos(t)*r*1400,z=c0+Math.sin(t)*r*1400;
-    if(x<600||z<600||x>MAPS-600||z>MAPS-600)continue;if(MAP.cities.some(c=>Math.hypot(x-c.x,z-c.z)<c.r+700))continue;if(sitesNear(x,z,500).length)continue;best={x0:x-TC.LEN/2,z0:z-TC.WID/2};}
+    if(x<600||z<600||x>MAPS-600||z>MAPS-600)continue;if(crtR(x,z)<CRT.zone+1500||crtR(x,z)>CRT.foot-1500)continue;if(MAP.cities.some(c=>Math.hypot(x-c.x,z-c.z)<c.r+700))continue;if(sitesNear(x,z,500).length)continue;best={x0:x-TC.LEN/2,z0:z-TC.WID/2};}
   TC.loc=best||{x0:c0-TC.LEN/2,z0:c0-TC.WID/2};TC.hb=rawH(TC.loc.x0+TC.LEN/2,TC.loc.z0+TC.WID/2);return TC.loc;}
 // 試験場の中の高さ（u,v は試験場の角からの位置 m）
 function tcH(u,v){const k=TC.kind,e=smooth01(Math.min(u,v,TC.LEN-u,TC.WID-v)/TC.E); // 端の12mは平らにして、反対の端へ戻っても段差がない
