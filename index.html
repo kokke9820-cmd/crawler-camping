@@ -176,6 +176,7 @@ body.titling>*:not(canvas):not(#title){visibility:hidden!important}
   <span class="segm" id="modeSeg"><button data-m="ext">外観</button><button data-m="int">内部</button><button data-m="view">見る</button></span>
   <button id="bView">車内</button>
   <button id="bDrive">▶ 運転</button>
+  <button id="bCourse" style="display:none" title="坂や凹凸のある試験場で、自動で歩かせて試します">🏁 歩行試験</button>
   <button id="bBattle" class="alert">⚠ 戦闘配置</button>
   <select id="sSize" style="display:none"><option value="S">小型 8×4</option><option value="M">中型 12×6</option><option value="L">大型 16×8</option><option value="X">巨大 32×14</option></select>
   <span class="sp"></span>
@@ -6831,7 +6832,7 @@ function glFrame(sky){
   // ---- 荒野 ----
   if(DRIVE.on){if(!GM.roadl)GM.roadl=fillMesh(mkMesh(),roadLineParts(),{});GM.city=GM.city||[];GM.ruin=GM.ruin||[];
     if(TER.dirty||!GM.terrain){GM.rocks=fillMesh(GM.rocks||mkMesh(),rockParts(TER.cx,TER.cz,720),{});const T=buildTerrainArrays(TER.cx,TER.cz);GM.terrain=GM.terrain||mkMesh();gl.bindBuffer(gl.ARRAY_BUFFER,GM.terrain.tri.buf);gl.bufferData(gl.ARRAY_BUFFER,T,gl.STATIC_DRAW);GM.terrain.tri.count=T.length/STRIDE;TER.dirty=false;}
-    const WM=worldMatrix();useMain(sky.light,true);gl.uniform1f(PM.u.uTravel,0);drawMesh(GM.terrain,WM);drawMesh(GM.rocks,WM);drawMesh(GM.roadl,WM);
+    const WM=worldMatrix();useMain(sky.light,true);gl.uniform1f(PM.u.uTravel,0);drawMesh(GM.terrain,WM);if(typeof courseDraw==='function')courseDraw(WM);drawMesh(GM.rocks,WM);drawMesh(GM.roadl,WM);
     MAP.cities.forEach((c,n)=>{if(Math.hypot(c.x-VEH.x,c.z-VEH.z)>c.r+1400)return;if(!GM.city[n])GM.city[n]=fillMesh(mkMesh(),cityParts(c),{});drawMesh(GM.city[n],WM);});
     GM.site=GM.site||new Map();if(TER.dirty===false&&GM.siteGC!==TER.cx+','+TER.cz){GM.siteGC=TER.cx+','+TER.cz;for(const [id,m] of GM.site){const s=MAP.sites[id];if(Math.hypot(s.x-VEH.x,s.z-VEH.z)>s.r+2600){freeMesh(m);GM.site.delete(id);}}}
     for(const s of sitesNear(VEH.x,VEH.z,1300)){const d=Math.hypot(s.x-VEH.x,s.z-VEH.z),lim=s.kind==='ruin'?s.r+1200:s.kind==='wreck'?520:s.r+780;if(d>lim)continue;
@@ -9388,7 +9389,7 @@ function driveStep(dt,last){const [t0,s0]=driveInput();let t=t0,s=s0;DEP.busy=fa
   // 地面に合わせた高さと傾き
   const ex=Math.cos(VEH.h),ez=Math.sin(VEH.h),hl=L/2,hw=W/2;
   const f=groundH(VEH.x+ex*hl,VEH.z+ez*hl),b=groundH(VEH.x-ex*hl,VEH.z-ez*hl),zp=groundH(VEH.x-ez*hw,VEH.z+ex*hw),zn=groundH(VEH.x+ez*hw,VEH.z-ex*hw);
-  const gc=groundH(VEH.x,VEH.z);const ty=Math.max(gc,(f+b+zp+zn)/4);VEH.y+=(ty-VEH.y)*Math.min(1,dt*6);
+  const gc=groundH(VEH.x,VEH.z);const ty=Math.max(gc,(f+b+zp+zn)/4)-(typeof mudSink==='function'?mudSink():0);VEH.y+=(ty-VEH.y)*Math.min(1,dt*6);
   const pt=Math.atan((f-b)/L),rl=-Math.atan((zp-zn)/W);VEH.pitch+=(pt-VEH.pitch)*Math.min(1,dt*4);VEH.roll+=(rl-VEH.roll)*Math.min(1,dt*4);
   speedNow=Math.abs(VEH.v);travel+=VEH.v*dt*FRONT;driving=Math.abs(VEH.v)>0.05||Math.abs(t0)>0.05||Math.abs(s0)>0.05;
   if(last&&((TER.cx==null)||Math.hypot(VEH.x-TER.cx,VEH.z-TER.cz)>(timeScale>=15?220:120)))recenterTerrain();
@@ -10077,6 +10078,74 @@ function palmArmorMesh(ks,palm){const N=palm.length,seg=[0];for(let i=1;i<N;i++)
       const fc=[0,0,0];v.forEach(q=>{fc[0]+=q[0]/v.length;fc[1]+=q[1]/v.length;fc[2]+=q[2]/v.length;});return Object.assign({},f,{v,n,fc,s:shadeOf(n)});});
     let cx=0,cy=0,cz=0;p.faces.forEach(f=>{cx+=f.fc[0];cy+=f.fc[1];cz+=f.fc[2];});const k=p.faces.length||1;p.cx=cx/k;p.cy=cy/k;p.cz=cz/k;}
   return fillMesh(mkMesh(),P,{});}
+
+// ==== 歩行の試験場（作者の希望 2026-12-16）：自由に車両を作る画面で、手で運転せず「前進・後退・左カーブ・右カーブ」を選ぶと自動で動く。
+// 試験場は5種類（平地・細かい起伏・上り坂と下り坂・大きな凸凹・脚を取られる泥地）。広さ160m四方で、端まで行くと反対の端へ戻る
+const TC={LEN:160,WID:160,M:14,E:12,loc:null,hb:0,low:false,kind:'flat',mv:null,on:false};
+const TCK={flat:'平地',fine:'細かい起伏',slope:'上り坂と下り坂',big:'大きな凸凹',mud:'泥地'};
+const TCM={f:['前進',[1,0]],b:['後退',[-1,0]],l:['左カーブ',[1,-1]],r:['右カーブ',[1,1]],pl:['その場で左',[0,-1]],pr:['その場で右',[0,1]]};
+function tcLoc(){if(TC.loc)return TC.loc;const c0=MAPS/2;let best=null;
+  for(let r=0;r<12&&!best;r++)for(let a=0;a<Math.max(1,r*8)&&!best;a++){const t=a/Math.max(1,r*8)*Math.PI*2,x=c0+Math.cos(t)*r*1400,z=c0+Math.sin(t)*r*1400;
+    if(x<600||z<600||x>MAPS-600||z>MAPS-600)continue;if(MAP.cities.some(c=>Math.hypot(x-c.x,z-c.z)<c.r+700))continue;if(sitesNear(x,z,500).length)continue;best={x0:x-TC.LEN/2,z0:z-TC.WID/2};}
+  TC.loc=best||{x0:c0-TC.LEN/2,z0:c0-TC.WID/2};TC.hb=rawH(TC.loc.x0+TC.LEN/2,TC.loc.z0+TC.WID/2);return TC.loc;}
+// 試験場の中の高さ（u,v は試験場の角からの位置 m）
+function tcH(u,v){const k=TC.kind,e=smooth01(Math.min(u,v,TC.LEN-u,TC.WID-v)/TC.E); // 端の12mは平らにして、反対の端へ戻っても段差がない
+  if(k==='flat')return 0;
+  if(k==='fine')return e*(fbm(u/2.2,v/2.2,81,2)*0.28+fbm(u/0.9,v/0.9,83,1)*0.1);
+  if(k==='mud')return e*(fbm(u/6,v/6,85,2)*0.25-0.15);
+  if(k==='slope'){ // 横に並ぶ山：10°・20°・30°の上り坂と下り坂（頂上は平ら）
+    const hill=(x,a,deg,top)=>{const run=top/Math.tan(deg*Math.PI/180),fl=6;if(x<a||x>a+run*2+fl)return 0;if(x<a+run)return (x-a)/run*top;if(x<a+run+fl)return top;return top*(1-(x-a-run-fl)/run);};
+    return e*(hill(u,TC.E+4,10,3)+hill(u,TC.E+50,20,4)+hill(u,TC.E+86,30,4.5));}
+  if(k==='big'){let h=0;const R=rng(4242);for(let q=0;q<70;q++){const cx=TC.E+R()*(TC.LEN-TC.E*2),cz=TC.E+R()*(TC.WID-TC.E*2),r=2.5+R()*4.5,hh=(R()<0.25?-1:1)*(0.6+R()*1.9),d=Math.hypot(u-cx,v-cz);
+      if(d<r)h+=hh*(0.5+0.5*Math.cos(d/r*Math.PI));}return e*h;}
+  return 0;}
+{const _g=groundH;groundH=function(x,z){const h=_g(x,z);if(!TC.loc||!BUILDMODE)return h;const L0=TC.loc,u=x-L0.x0,v=z-L0.z0;
+  if(u<-TC.M||v<-TC.M||u>TC.LEN+TC.M||v>TC.WID+TC.M)return h;const d=Math.max(-u,-v,u-TC.LEN,v-TC.WID,0),k=smooth01(1-d/TC.M);
+  if(TC.low&&d<TC.M-1)return TC.hb-0.6; // 粗い地形は試験場の下へ下げる（細かい地形で覆う）
+  const inn=u>=0&&v>=0&&u<=TC.LEN&&v<=TC.WID?tcH(u,v):0;return h+(TC.hb+inn-h)*k;};}
+function tcIn(x,z){if(!TC.loc||!BUILDMODE)return false;const u=x-TC.loc.x0,v=z-TC.loc.z0;return u>=0&&v>=0&&u<=TC.LEN&&v<=TC.WID;}
+// 泥地：遅くなり、車体が沈んで脚や履帯が泥に埋まる
+SURF[5]={name:'泥地',spd:0.35,col:[96,72,50]};
+function mudSink(){return TC.kind==='mud'&&tcIn(VEH.x,VEH.z)?0.55+0.15*Math.sin(performance.now()/700):0;}
+{const _s=surfAt;surfAt=function(x,z){if(TC.loc&&BUILDMODE){const u=x-TC.loc.x0,v=z-TC.loc.z0;if(u>-TC.M&&v>-TC.M&&u<TC.LEN+TC.M&&v<TC.WID+TC.M)return TC.kind==='mud'&&tcIn(x,z)?5:0;}return _s(x,z);};}
+{const _r=rocksNear;rocksNear=function(x,z,rad){const o=_r(x,z,rad);if(!TC.loc||!BUILDMODE)return o;const L0=TC.loc,m=TC.M+6;return o.filter(r=>!(r.x>L0.x0-m&&r.z>L0.z0-m&&r.x<L0.x0+TC.LEN+m&&r.z<L0.z0+TC.WID+m));};}
+{const _b=buildTerrainArrays;buildTerrainArrays=function(cx,cz){TC.low=!!TC.loc;try{return _b(cx,cz);}finally{TC.low=false;}};}
+// 試験場の細かい地面（0.8m間隔）。外周に黄色と黒の縞、泥地は濡れた茶色
+function courseArrays(){const L0=TC.loc,S=0.8,x0=L0.x0-TC.M,z0=L0.z0-TC.M,NX=Math.round((TC.LEN+TC.M*2)/S),NZ=Math.round((TC.WID+TC.M*2)/S);
+  const H=new Float32Array((NX+1)*(NZ+1));for(let j=0;j<=NZ;j++)for(let i=0;i<=NX;i++)H[j*(NX+1)+i]=groundH(x0+i*S,z0+j*S)+0.02;
+  const T=new Float32Array(NX*NZ*6*STRIDE);let o=0;const mud=TC.kind==='mud';
+  const col=(x,z,ny)=>{const u=x-L0.x0,v=z-L0.z0;let c=[176,138,98];
+    if(u>=0&&v>=0&&u<=TC.LEN&&v<=TC.WID){c=mud?[92+vnoise(u*0.4,v*0.4,9)*10,70,48]:[184,148,106];if(!mud&&(Math.round(u)%10===0||Math.round(v)%10===0))c=[168,134,96];
+      if(u<1||v<1||u>TC.LEN-1||v>TC.WID-1)c=Math.floor((u+v)/3)%2?[220,180,40]:[40,38,34];}
+    const sh=0.78+0.22*ny;return c.map(q=>q/255*sh);};
+  const put=(i,j,n)=>{const q=j*(NX+1)+i,x=x0+i*S,z=z0+j*S,c=col(x,z,n[1]);T[o++]=x;T[o++]=H[q];T[o++]=z;T[o++]=n[0];T[o++]=n[1];T[o++]=n[2];T[o++]=c[0];T[o++]=c[1];T[o++]=c[2];T[o++]=0;T[o++]=0;T[o++]=0;};
+  for(let j=0;j<NZ;j++)for(let i=0;i<NX;i++){const h00=H[j*(NX+1)+i],h10=H[j*(NX+1)+i+1],h01=H[(j+1)*(NX+1)+i],h11=H[(j+1)*(NX+1)+i+1];
+    let n1=norm([-(h10-h00)/S,1,-(h01-h00)/S]),n2=norm([-(h11-h01)/S,1,-(h11-h10)/S]);put(i,j,n1);put(i+1,j,n1);put(i+1,j+1,n1);put(i,j,n2);put(i+1,j+1,n2);put(i,j+1,n2);}
+  return T;}
+function courseDraw(WM){if(!BUILDMODE||!TC.loc)return;const L0=TC.loc;if(Math.hypot(VEH.x-(L0.x0+TC.LEN/2),VEH.z-(L0.z0+TC.WID/2))>900)return;
+  if(!GM.course||GM.courseK!==TC.kind){const T=courseArrays();GM.course=GM.course||mkMesh();GM.courseK=TC.kind;gl.bindBuffer(gl.ARRAY_BUFFER,GM.course.tri.buf);gl.bufferData(gl.ARRAY_BUFFER,T,gl.STATIC_DRAW);GM.course.tri.count=T.length/STRIDE;}
+  drawMesh(GM.course,WM);}
+// 自動の動き：選んだ動きを続ける（十字キーの代わり）
+{const _i=driveInput;driveInput=function(){if(TC.on){if(!TC.mv||CITYUI.open)return[0,0];return TCM[TC.mv][1].slice();}return _i();};}
+{const _d=driveStep;driveStep=function(dt,last){_d(dt,last);if(!TC.on||!TC.loc)return;const L0=TC.loc,m=TC.E-3,span=TC.LEN-m*2;
+  let u=VEH.x-L0.x0,v=VEH.z-L0.z0,w=false;if(u<m){u+=span;w=true;}else if(u>TC.LEN-m){u-=span;w=true;}if(v<m){v+=span;w=true;}else if(v>TC.WID-m){v-=span;w=true;}
+  if(w){VEH.x=L0.x0+u;VEH.z=L0.z0+v;}};}
+function tcPanel(){let el=document.getElementById('tcPanel');if(!TC.on){if(el)el.remove();return;}
+  if(!el){el=document.createElement('div');el.id='tcPanel';el.style.cssText='position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:40;background:rgba(28,24,20,0.92);border:1px solid #6a5a40;border-radius:10px;padding:8px 10px;color:#f0e6d2;font-size:13px;max-width:96vw';document.body.appendChild(el);}
+  const B=(a,v,on,n)=>`<button data-${a}="${v}" style="margin:2px;padding:7px 10px;border-radius:7px;border:1px solid #7a6a4a;background:${on?'#e8a23a':'#3a3228'};color:${on?'#201810':'#f0e6d2'};font-size:13px;touch-action:manipulation">${n}</button>`;
+  el.innerHTML=`<div style="margin-bottom:3px">🏁 歩行の試験場　<b>試験場</b></div>`+Object.entries(TCK).map(([k,n])=>B('tck',k,TC.kind===k,n)).join('')
+    +`<div style="margin:5px 0 3px"><b>動き</b>（押すと自動で動き続けます）</div>`+Object.entries(TCM).map(([k,[n]])=>B('tcm',k,TC.mv===k,n)).join('')+B('tcm','',!TC.mv,'■ 止める')+B('tcx',1,false,'✕ 試験を終える');
+  el.querySelectorAll('[data-tck]').forEach(b=>b.onclick=()=>{TC.kind=b.dataset.tck;tcStart();});
+  el.querySelectorAll('[data-tcm]').forEach(b=>b.onclick=()=>{TC.mv=b.dataset.tcm||null;tcPanel();});
+  el.querySelector('[data-tcx]').onclick=()=>tcEnd();}
+function tcStart(){if(!BUILDMODE)return;tcLoc();if(DRIVE.on){TC.on=false;stopDrive();}const L0=TC.loc;
+  VEH.x=L0.x0+(TC.kind==='slope'?TC.E-1:TC.LEN/2);VEH.z=L0.z0+TC.WID/2;VEH.h=FRONT>0?0:Math.PI;VEH.v=0;VEH.pitch=0;VEH.roll=0;TC.mv=null;TER.dirty=true;
+  startDrive();TC.on=true;document.getElementById('dpad').style.display='none';tcPanel();
+  toast(`試験場「${TCK[TC.kind]}」に着きました。下の「動き」を押すと、自動で動き続けます`);}
+function tcEnd(){TC.on=false;TC.mv=null;tcPanel();const d=document.getElementById('dpad');if(d)d.style.display='';if(DRIVE.on)stopDrive();}
+{const _s=stopDrive;stopDrive=function(){const was=TC.on;TC.on=false;TC.mv=null;tcPanel();const d=document.getElementById('dpad');if(d)d.style.display='';_s();if(was)toast('試験を終えました');};}
+if(BUILDMODE){const b=document.getElementById('bCourse');if(b){b.style.display='';b.onclick=()=>{if(TC.on)tcEnd();else tcStart();};}
+  setTimeout(()=>{try{tcLoc();TER.dirty=true;}catch(e){}},0);}
 </script>
 </body>
 </html>
