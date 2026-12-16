@@ -152,6 +152,9 @@ button.alert.on{background:var(--red);border-color:var(--red);color:#fff}
 #stick{display:none;position:fixed;left:110px;bottom:26px;width:130px;height:130px;border-radius:50%;background:rgba(24,22,20,.45);border:2px solid rgba(255,220,170,.35);z-index:4;touch-action:none}
 #stickKnob{position:absolute;left:39px;top:39px;width:52px;height:52px;border-radius:50%;background:rgba(240,162,74,.85);border:2px solid #fff6;pointer-events:none}
 #minimap{right:10px;bottom:12px;width:180px;height:180px;z-index:4}
+#hudCam{position:fixed;right:10px;bottom:204px;z-index:4;display:grid;grid-template-columns:auto auto auto;gap:4px;align-items:center;padding:6px 8px;font-size:11px}
+#hudCam button{padding:6px 0;min-width:44px;font-size:15px}#hudCam .gl{color:var(--dim);font-size:11px;white-space:nowrap}#hudCam #camSt{grid-column:1/4;text-align:center;color:var(--ac);font-size:11.5px}#hudCam #bWx{grid-column:1/4;font-size:12px;padding:6px 4px}
+
 #title{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:9vh;background:linear-gradient(180deg,rgba(20,14,8,.15) 0%,rgba(20,14,8,0) 35%,rgba(20,14,8,.35) 60%,rgba(14,10,6,.88) 100%);transition:opacity .5s}
 body.titling>*:not(canvas):not(#title){visibility:hidden!important}
 #title .tt{font-size:clamp(34px,7vw,64px);font-weight:800;letter-spacing:.12em;color:#f3dfb4;text-shadow:0 3px 0 #5a3a1a,0 6px 18px rgba(0,0,0,.6)}
@@ -221,7 +224,8 @@ body.titling>*:not(canvas):not(#title){visibility:hidden!important}
 <div id="pal" class="panel"><div id="tabs"></div><div id="palB"><div id="palTools"></div><div id="palR"><div id="items"></div></div></div><div id="palHelp"></div></div>
 <div id="selp" class="panel"></div>
 <div id="drivehud" style="display:none">
-  <div id="hudTop" class="panel"><div id="hudTxt"></div><button id="bDriveCam">視点：後ろから</button></div>
+  <div id="hudTop" class="panel"><div id="hudTxt"></div><button id="bDriveCam">視点を戻す</button></div>
+  <div id="hudCam" class="panel"><div id="camSt"></div><span class="gl">回す</span><button data-dc="r1">⟲</button><button data-dc="r-1">⟳</button><span class="gl">ズーム</span><button data-dc="z-1">＋</button><button data-dc="z1">－</button><span class="gl">角度</span><button data-dc="t-1">低く</button><button data-dc="t1">高く</button><button id="bWx">天気：晴れ</button></div>
   <div id="hudCards"></div>
   <div id="dpad"><button data-dp="u" style="grid-area:1/2">▲</button><button data-dp="l" style="grid-area:2/1">◀</button><div class="dc" style="grid-area:2/2"></div><button data-dp="r" style="grid-area:2/3">▶</button><button data-dp="d" style="grid-area:3/2">▼</button></div>
   <canvas id="minimap" class="panel" width="180" height="180"></canvas>
@@ -4553,6 +4557,8 @@ let eye=[0,0,0],FW=[0,0,-1],RT=[1,0,0],UP=[0,1,0],focal=800;
 function setupCam(){
   const cp=Math.cos(cam.pitch),sp=Math.sin(cam.pitch);
   eye=[cam.tx+cam.dist*cp*Math.sin(cam.yaw),cam.ty+cam.dist*sp,cam.tz+cam.dist*cp*Math.cos(cam.yaw)];
+  // 運転中に低い角度のとき、カメラが地面にもぐらないよう持ち上げる
+  if(DRIVE.on){const c=Math.cos(VEH.h),s_=Math.sin(VEH.h),wx=VEH.x+c*eye[0]-s_*eye[2],wz=VEH.z+s_*eye[0]+c*eye[2];const g=groundH(wx,wz)-VEH.y+1.2;if(eye[1]<g)eye[1]=g;}
   FW=norm([cam.tx-eye[0],cam.ty-eye[1],cam.tz-eye[2]]);RT=norm([-FW[2],0,FW[0]]);
   UP=[RT[1]*FW[2]-RT[2]*FW[1],RT[2]*FW[0]-RT[0]*FW[2],RT[0]*FW[1]-RT[1]*FW[0]];
   focal=Math.max(CH,CW*0.62)*1.0;
@@ -6569,7 +6575,8 @@ void main(){
   else if(vKind>0.5)c=vCol;
   else if(vKind>0.1&&uPaint.a>0.5){float l=dot(vCol,vec3(.3,.59,.11));c=uPaint.rgb*clamp(l/0.4,0.35,1.7)*sh*uLight;}
   else c=vCol*sh*uLight;
-  if(uFogOn>0.5){float d=distance(vWorld,uEye);c=mix(c,uFog,clamp((d-uFogD.x)/max(1.,uFogD.y),0.,.88));}
+  if(uFogOn>1.5){float d=distance(vWorld,uEye);float t=clamp((d-uFogD.x)/max(1.,uFogD.y),0.,1.);t=1.-(1.-t)*(1.-t);if(uFogOn>2.99&&t>0.985)discard;c=mix(c,uFog,t*min(1.,uFogOn-2.));}
+  else if(uFogOn>0.5){float d=distance(vWorld,uEye);c=mix(c,uFog,clamp((d-uFogD.x)/max(1.,uFogD.y),0.,.88));}
   c=mix(c,uTint.rgb,uTint.a);
   o=vec4(c,uAlpha);
 }`;
@@ -6599,7 +6606,7 @@ in vec3 aPos;in vec4 aCol;uniform mat4 uVP,uModel;uniform float uTravel,uSpan;ou
 void main(){vC=aCol;vec4 w=uModel*vec4(aPos,1.);vWorld=w.xyz;gl_Position=uVP*w;}`;
 const FS_LINE=`#version 300 es
 precision highp float;in vec4 vC;in vec3 vWorld;uniform float uAlpha;
-uniform float uClip;uniform mat4 uVInv;uniform highp sampler2D uRoom;uniform vec4 uRG;uniform vec2 uRH;
+uniform float uClip;uniform mat4 uVInv;uniform highp sampler2D uRoom;uniform vec4 uRG;uniform vec2 uRH;uniform vec3 uLEye,uLFog;
 out vec4 o;
 bool rmAt(int i,int j,int k){return texelFetch(uRoom,ivec2(i+1,k*(int(uRG.y)+2)+j+1),0).r>0.5;}
 void main(){
@@ -6608,7 +6615,8 @@ void main(){
     if(i>=0&&j>=0&&k>=0&&float(i)<uRG.x&&float(j)<uRG.y&&float(k)<uRG.z){float yy=q.y-uRG.w-float(k)*uRH.x;
       if(yy>0.01&&yy<uRH.y-0.01&&rmAt(i,j,k)){float e=0.085,ax=fx-float(i),az=fz-float(j);
         if(!((ax<e&&!rmAt(i-1,j,k))||(ax>1.-e&&!rmAt(i+1,j,k))||(az<e&&!rmAt(i,j-1,k))||(az>1.-e&&!rmAt(i,j+1,k))))discard;}}}
-  o=vec4(vC.rgb,vC.a*uAlpha);}`;
+  float fa=1.;if(uLFog.z>0.){float t=clamp((distance(vWorld,uLEye)-uLFog.x)/max(1.,uLFog.y),0.,1.);fa=1.-(1.-(1.-t)*(1.-t))*uLFog.z;}
+  o=vec4(vC.rgb,vC.a*uAlpha*fa);}`;
 const VS_SPR=`#version 300 es
 in vec3 aPos;in vec2 aCorner;in vec4 aCol;in float aSize;uniform mat4 uVP;uniform vec3 uR,uU;out vec4 vC;out vec2 vK;
 void main(){vC=aCol;vK=aCorner;gl_Position=uVP*vec4(aPos+(uR*aCorner.x+uU*aCorner.y)*aSize,1.);}`;
@@ -6802,19 +6810,21 @@ function buildWorldMesh(){
 }
 /* ---- 描画の補助 ---- */
 let VPm=null,MODEL_ID=null;
-function useMain(light,fogOn){gl.useProgram(PM.p);const u=PM.u;gl.uniformMatrix4fv(u.uVP,false,VPm);gl.uniform3fv(u.uLight,light);gl.uniform1f(u.uFogOn,fogOn?1:0);}
+function fogAmt(on){return DRIVE.on?(on?3:WX.k>0.01?2+0.45*WX.k:0):(on?1:0);}
+let CURFOG=0;
+function useMain(light,fogOn){gl.useProgram(PM.p);const u=PM.u;gl.uniformMatrix4fv(u.uVP,false,VPm);gl.uniform3fv(u.uLight,light);CURFOG=fogAmt(fogOn);gl.uniform1f(u.uFogOn,CURFOG);}
 function drawMesh(m,model,opt){
   opt=opt||{};model=model||MODEL_ID;
   if(m.tri.count){gl.useProgram(PM.p);gl.uniformMatrix4fv(PM.u.uModel,false,model);gl.uniform1f(PM.u.uAlpha,opt.alpha!=null?opt.alpha:GHOSTA);gl.uniform4fv(PM.u.uTint,opt.tint||[0,0,0,0]);gl.uniform4fv(PM.u.uPaint,opt.paint||[0,0,0,0]);
     gl.bindVertexArray(m.tri.vao);gl.drawArrays(gl.TRIANGLES,0,m.tri.count);}
-  if(m.lin.count&&!opt.noLines){gl.useProgram(PL.p);gl.uniformMatrix4fv(PL.u.uVP,false,VPm);gl.uniformMatrix4fv(PL.u.uModel,false,model);gl.uniform1f(PL.u.uAlpha,opt.alpha!=null?opt.alpha:1);
+  if(m.lin.count&&!opt.noLines){gl.useProgram(PL.p);gl.uniformMatrix4fv(PL.u.uVP,false,VPm);gl.uniformMatrix4fv(PL.u.uModel,false,model);gl.uniform1f(PL.u.uAlpha,opt.alpha!=null?opt.alpha:1);if(PL.u.uLFog){const d=fogD();gl.uniform3fv(PL.u.uLEye,eye);gl.uniform3f(PL.u.uLFog,d[0],d[1],CURFOG>1.5?Math.min(1,CURFOG-2):0);}
     gl.bindVertexArray(m.lin.vao);gl.drawArrays(gl.LINES,0,m.lin.count);}
 }
 function setMainCommon(sky){
   gl.useProgram(PM.p);const u=PM.u;
   gl.uniformMatrix4fv(u.uVP,false,VPm);gl.uniform3fv(u.uEye,eye);gl.uniform3fv(u.uLD,LD);gl.uniform3fv(u.uFog,HAZE.map(v=>v/255));
   gl.uniform1f(u.uNight,NIGHT);gl.uniform3fv(u.uGlass,GLASS.map(v=>v/255));gl.uniform1f(u.uTravel,travel);gl.uniform1f(u.uSpan,140);
-  gl.uniform4fv(u.uTint,[0,0,0,0]);gl.uniform1f(u.uAlpha,1);if(u.uFogD)gl.uniform2fv(u.uFogD,DRIVE.on?[90,520]:[35,170]);
+  gl.uniform4fv(u.uTint,[0,0,0,0]);gl.uniform1f(u.uAlpha,1);if(u.uFogD)gl.uniform2fv(u.uFogD,fogD());
 }
 function vehMatrix(){return M4.mul(M4.tr(0,VT.bob,0),M4.mul(M4.rz(VT.rz),M4.rx(VT.rx)))}
 const GMdyn={};
@@ -6823,25 +6833,50 @@ const PAINTV={};const pv=c=>c?(PAINTV[c]||(PAINTV[c]=[...hx(c).map(v=>v/255),1])
 function dynMesh(name,parts,opt){GMdyn[name]=fillMesh(GMdyn[name]||mkMesh(),parts,Object.assign({dyn:true},opt||{}));return GMdyn[name]}
 let sprVAO=null;
 /* ---- 1コマ ---- */
+/* 天気（作者の希望 2026-12-16：砂嵐を試しに）と空気遠近法の霧 */
+const WX={storm:false,k:0,wa:0.6,P:[],gust:0};
+function fogD(){if(!DRIVE.on)return[35,170];const k=WX.k;return[40+(3-40)*k,300+(62-300)*k];}
+function fogEnd(){const d=fogD();return d[0]+d[1];}
+function wxLabel(){const b=document.getElementById('bWx');if(b)b.textContent=WX.storm?'天気：砂嵐 🌪':'天気：晴れ';}
+function wxTick(dt){const g=WX.storm?1:0;WX.k+=clamp(g-WX.k,-dt/3,dt/3);WX.gust+=dt;}
+function drawStorm(){const k=WX.k;if(!DRIVE.on||k<0.01)return;const c=ctx;
+  const lt=Math.min(1,0.3+(1-NIGHT)*0.8),col=[200,150,98].map(v=>Math.round(v*lt));const cs=`${col[0]},${col[1]},${col[2]}`;
+  c.fillStyle=`rgba(${cs},${0.16*k})`;c.fillRect(0,0,CW,CH);
+  // 風の向き（画面の左右）：世界の風を車体の向きに直し、カメラの右向きに映す
+  const ch=Math.cos(VEH.h),sh=Math.sin(VEH.h),wx=Math.cos(WX.wa),wz=Math.sin(WX.wa),vx=ch*wx+sh*wz,vz=-sh*wx+ch*wz;let sx=vx*RT[0]+vz*RT[2];if(Math.abs(sx)<0.35)sx=sx<0?-0.35:0.35;
+  // 大きなうねり
+  for(let q=0;q<3;q++){const ph=WX.gust*(0.08+q*0.03)*Math.sign(sx)+q*0.37,x=((ph%1)+1)%1*CW*1.6-CW*0.3,y=CH*(0.35+0.2*Math.sin(WX.gust*0.3+q*2));
+    const r=Math.max(CW,CH)*(0.35+q*0.1),g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,`rgba(${cs},${0.22*k})`);g.addColorStop(1,`rgba(${cs},0)`);c.fillStyle=g;c.fillRect(0,0,CW,CH);}
+  // 砂の筋
+  const N=Math.round(170*k),P=WX.P;while(P.length<N)P.push({x:Math.random(),y:Math.random(),l:0.5+Math.random(),v:0.6+Math.random()*0.9,a:0.12+Math.random()*0.3});P.length=Math.min(P.length,N);
+  const dt=1/60,sp=sx*1.1;c.lineWidth=1.4;const lc=col.map(v=>Math.min(255,Math.round(v*1.18+40))).join(','),dc=col.map(v=>Math.round(v*0.62)).join(',');
+  for(const p of P){p.x+=sp*p.v*dt;p.y+=0.12*p.v*dt;if(p.x>1.05)p.x-=1.1;if(p.x<-0.05)p.x+=1.1;if(p.y>1.02)p.y-=1.04;
+    const X=p.x*CW,Y=p.y*CH,len=(18+30*p.l)*Math.sign(sp);c.strokeStyle=`rgba(${p.l>1.25?dc:lc},${p.a*k})`;c.beginPath();c.moveTo(X,Y);c.lineTo(X-len,Y-len*0.11);c.stroke();}
+}
 function frame(dt){
   setupCam();
-  const h=visHour();const sky=skyAt(h);
+  const h=visHour();let sky=skyAt(h);
   NIGHT=clamp(1-(sky.light[0]+sky.light[1])/2*1.4+0.35,0,1);
-  HAZE=lerp3(sky.hor,sky.gnd,0.3);
+  if(DRIVE.on&&WX.k>0.001){const k=WX.k,lt=Math.min(1,0.3+(1-NIGHT)*0.8),sc=[200,150,98].map(v=>v*lt);
+    sky=Object.assign({},sky,{top:lerp3(sky.top,sc.map(v=>v*0.88),k*0.92),hor:lerp3(sky.hor,sc,k),gnd:lerp3(sky.gnd,sc,k*0.75),light:sky.light.map(v=>v*(1-0.3*k))});NIGHT=Math.max(NIGHT,0.18*k);}
+  HAZE=DRIVE.on?lerp3(sky.hor,sky.gnd,0.12):lerp3(sky.hor,sky.gnd,0.3);
   GLASS=lerp3(lerp3(sky.top,sky.hor,0.55),[255,255,255],0.12*(1-NIGHT));
   drawBackground(sky);
   ctx.setTransform(DPR,0,0,DPR,0,0);ctx.clearRect(0,0,CW,CH);
   if(gl)glFrame(sky);
+  drawStorm();
   drawOverlay();
 }
 function drawBackground(sky){
   const c=bctx;c.setTransform(DPR,0,0,DPR,0,0);
   const hy=CH/2-focal*Math.tan(cam.pitch);
-  const g1=c.createLinearGradient(0,hy-CH*0.9,0,hy);g1.addColorStop(0,rgb(sky.top));g1.addColorStop(1,rgb(sky.hor));
+  const g1=c.createLinearGradient(0,hy-CH*0.9,0,hy);g1.addColorStop(0,rgb(sky.top));if(DRIVE.on){g1.addColorStop(0.55,rgb(sky.hor));g1.addColorStop(0.9,rgb(HAZE));g1.addColorStop(1,rgb(HAZE));}else g1.addColorStop(1,rgb(sky.hor));
   c.fillStyle=g1;c.fillRect(0,0,CW,Math.max(0,hy));
-  if(NIGHT>0.2){c.fillStyle='#fff';for(const s of WORLD.stars){const q=camPt(eye[0]+s[0]*500,eye[1]+s[1]*500,eye[2]+s[2]*500);if(q[2]<1)continue;const p=proj(q);if(p[1]>hy)continue;c.globalAlpha=s[3]*(NIGHT-0.2);c.fillRect(p[0],p[1],1.4,1.4);}c.globalAlpha=1;}
+  // 運転中は霧の先を描かないので、地平線より下は霧の色で埋める
+  if(DRIVE.on){c.fillStyle=rgb(HAZE);c.fillRect(0,Math.max(0,hy),CW,CH-Math.max(0,hy));}
+  if(NIGHT>0.2&&!(DRIVE.on&&WX.k>0.3)){c.fillStyle='#fff';for(const s of WORLD.stars){const q=camPt(eye[0]+s[0]*500,eye[1]+s[1]*500,eye[2]+s[2]*500);if(q[2]<1)continue;const p=proj(q);if(p[1]>hy)continue;c.globalAlpha=s[3]*(NIGHT-0.2);c.fillRect(p[0],p[1],1.4,1.4);}c.globalAlpha=1;}
   const g2=c.createLinearGradient(0,hy,0,CH);g2.addColorStop(0,rgb(lerp3(sky.hor,sky.gnd,0.35)));g2.addColorStop(0.25,rgb(sky.gnd));g2.addColorStop(1,rgb(lerp3(sky.gnd,[0,0,0],0.12)));
-  c.fillStyle=g2;c.fillRect(0,Math.max(0,hy),CW,CH-Math.max(0,hy));
+  if(!DRIVE.on){c.fillStyle=g2;c.fillRect(0,Math.max(0,hy),CW,CH-Math.max(0,hy));}
   const wrap=(x,span)=>{let v=(x-travel)%span;if(v<-span/2)v+=span;if(v>span/2)v-=span;return v};
   if(DRIVE.on)return;
   for(const p of WORLD.pebbles){const x=wrap(p.x,p.span);const a=projPt([x-p.s,0,p.z-p.s*0.4]),b=projPt([x+p.s,0,p.z-p.s*0.4]),d=projPt([x+p.s,0,p.z+p.s*0.4]),e=projPt([x-p.s,0,p.z+p.s*0.4]);
@@ -6861,12 +6896,13 @@ function glFrame(sky){
   const t=performance.now()/1000;
   // 寸法の確認
   const wpx=Math.round(CW*DPR),hpx=Math.round(CH*DPR);if(glc.width!==wpx||glc.height!==hpx){glc.width=wpx;glc.height=hpx;}
-  gl.viewport(0,0,wpx,hpx);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  gl.viewport(0,0,wpx,hpx);if(DRIVE.on)gl.clearColor(HAZE[0]/255,HAZE[1]/255,HAZE[2]/255,0);else gl.clearColor(0,0,0,0);// 運転中は縁が霧の色になじむよう、透明な霧の色で消す
+  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.disable(gl.CULL_FACE);
   gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1,1);
   gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
   // 行列
-  const f=2*focal/CH,asp=CW/CH,n=0.1,fa=3000;
+  const f=2*focal/CH,asp=CW/CH,n=0.1,fa=DRIVE.on?fogEnd()+5:3000;
   const P=new Float32Array([f/asp,0,0,0,0,f,0,0,0,0,(fa+n)/(n-fa),-1,0,0,2*fa*n/(n-fa),0]);
   const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
   const V=new Float32Array([RT[0],UP[0],-FW[0],0,RT[1],UP[1],-FW[1],0,RT[2],UP[2],-FW[2],0,-dot(RT,eye),-dot(UP,eye),dot(FW,eye),1]);
@@ -6887,9 +6923,9 @@ function glFrame(sky){
   if(DRIVE.on){if(!GM.roadl)GM.roadl=fillMesh(mkMesh(),roadLineParts(),{});GM.city=GM.city||[];GM.ruin=GM.ruin||[];
     if(TER.dirty||!GM.terrain){GM.rocks=fillMesh(GM.rocks||mkMesh(),rockParts(TER.cx,TER.cz,720),{});const T=buildTerrainArrays(TER.cx,TER.cz);GM.terrain=GM.terrain||mkMesh();gl.bindBuffer(gl.ARRAY_BUFFER,GM.terrain.tri.buf);gl.bufferData(gl.ARRAY_BUFFER,T,gl.STATIC_DRAW);GM.terrain.tri.count=T.length/STRIDE;TER.dirty=false;}
     const WM=worldMatrix();useMain(sky.light,true);gl.uniform1f(PM.u.uTravel,0);drawMesh(GM.terrain,WM);if(typeof courseDraw==='function')courseDraw(WM);drawMesh(GM.rocks,WM);drawMesh(GM.roadl,WM);
-    MAP.cities.forEach((c,n)=>{if(Math.hypot(c.x-VEH.x,c.z-VEH.z)>c.r+1400)return;if(!GM.city[n])GM.city[n]=fillMesh(mkMesh(),cityParts(c),{});drawMesh(GM.city[n],WM);});
+    const FE=fogEnd()+20;MAP.cities.forEach((c,n)=>{if(Math.hypot(c.x-VEH.x,c.z-VEH.z)>c.r+Math.min(1400,FE))return;if(!GM.city[n])GM.city[n]=fillMesh(mkMesh(),cityParts(c),{});drawMesh(GM.city[n],WM);});
     GM.site=GM.site||new Map();if(TER.dirty===false&&GM.siteGC!==TER.cx+','+TER.cz){GM.siteGC=TER.cx+','+TER.cz;for(const [id,m] of GM.site){const s=MAP.sites[id];if(Math.hypot(s.x-VEH.x,s.z-VEH.z)>s.r+2600){freeMesh(m);GM.site.delete(id);}}}
-    for(const s of sitesNear(VEH.x,VEH.z,1300)){const d=Math.hypot(s.x-VEH.x,s.z-VEH.z),lim=s.kind==='ruin'?s.r+1200:s.kind==='wreck'?520:s.r+780;if(d>lim)continue;
+    for(const s of sitesNear(VEH.x,VEH.z,1300)){const d=Math.hypot(s.x-VEH.x,s.z-VEH.z),lim=Math.min(s.kind==='ruin'?s.r+1200:s.kind==='wreck'?520:s.r+780,s.r+FE);if(d>lim)continue;
       let m=GM.site.get(s.id);if(!m){m=fillMesh(mkMesh(),siteParts(s),{});GM.site.set(s.id,m);}drawMesh(m,WM);}gl.uniform1f(PM.u.uTravel,travel);}
   else{useMain(sky.light,true);drawMesh(GM.world);}
   // 重さの試験（作者の希望 2026-12-16）：同じ車両を並べて描く。元の車両はいちばん最後に描く（乗組員の名札などのため）
@@ -6931,7 +6967,7 @@ function drawVehBody(sky,t,main){
         inst[k8++]=q[0];inst[k8++]=q[1];inst[k8++]=q[2];inst[k8++]=q[3];inst[k8++]=zc;inst[k8++]=s*(R.tw||CFG.tw)/CFG.tw;inst[k8++]=hash(k);inst[k8++]=hash(k+7);
         if(sprPhase===null&&q[0]>sp.x+0.05){const dx=q[0]-sp.x,dy=q[1]-sp.y;if(Math.abs(Math.hypot(dx,dy)-sp.rp)<0.03)sprPhase=Math.atan2(dy,dx)+(U.pitch/2)/sp.rp;}}}
     phases.push(sprPhase!==null?sprPhase:ang/sp.rp);}
-  gl.useProgram(PN.p);gl.uniformMatrix4fv(PN.u.uVP,false,VPm);gl.uniform3fv(PN.u.uLight,sky.light);gl.uniform3fv(PN.u.uLD,LD);gl.uniform1f(PN.u.uFogOn,0);gl.uniform1f(PN.u.uAlpha,1);gl.uniform4fv(PN.u.uTint,[0,0,0,0]);
+  gl.useProgram(PN.p);gl.uniformMatrix4fv(PN.u.uVP,false,VPm);gl.uniform3fv(PN.u.uLight,sky.light);gl.uniform3fv(PN.u.uLD,LD);gl.uniform1f(PN.u.uFogOn,fogAmt(false));if(PN.u.uFogD)gl.uniform2fv(PN.u.uFogD,fogD());gl.uniform1f(PN.u.uAlpha,1);gl.uniform4fv(PN.u.uTint,[0,0,0,0]);
   gl.uniform3fv(PN.u.uRust,C_RUST.map(v=>v/255));gl.uniform1f(PN.u.uNight,NIGHT);gl.uniform3fv(PN.u.uGlass,GLASS.map(v=>v/255));gl.uniform3fv(PN.u.uEye,eye);gl.uniform3fv(PN.u.uFog,HAZE.map(v=>v/255));
   gl.bindBuffer(gl.ARRAY_BUFFER,GM.link.ib);gl.bufferData(gl.ARRAY_BUFFER,inst,gl.DYNAMIC_DRAW);
   gl.bindVertexArray(GM.link.vao);gl.drawArraysInstanced(gl.TRIANGLES,0,GM.link.count,NI);
@@ -7892,8 +7928,8 @@ function setView(v){if(trackViewSave&&baseOn()&&(v==='plan'||v==='iso')){baseCam
 function renderViewBar(){const vb=document.getElementById('viewbar');
   vb.innerHTML='<div class="gl">視点</div>'+[['plan','真上'],['iso','斜め'],['front','正面'],['under','足回り']].map(([v,n])=>`<button data-v="${v}" class="${curView===v?'on':''}">${n}</button>`).join('')+`<button id="bLock" class="${rotLock?'on':''}">${rotLock?'🔒 固定':'🔓 回転'}</button>`
     +'<div class="gl" style="margin-top:4px">回す</div><div style="display:flex;gap:4px"><button data-rot="1" style="flex:1">⟲</button><button data-rot="-1" style="flex:1">⟳</button></div><div style="display:flex;gap:4px"><button data-tilt="1" style="flex:1">△</button><button data-tilt="-1" style="flex:1">▽</button></div>';
-  vb.querySelectorAll('[data-rot]').forEach(b=>b.onclick=()=>{const g=camGoal||{yaw:cam.yaw,pitch:cam.pitch};camGoal={yaw:g.yaw+(+b.dataset.rot)*Math.PI/4,pitch:g.pitch};if(curView==='plan'){}});
-  vb.querySelectorAll('[data-tilt]').forEach(b=>b.onclick=()=>{const g=camGoal||{yaw:cam.yaw,pitch:cam.pitch};camGoal={yaw:g.yaw,pitch:clamp(g.pitch+(+b.dataset.tilt)*0.2,0.12,1.553)};if(planView&&camGoal.pitch<1.4){planView=false;curView='iso';VS.cutKey='';renderViewBar();}});
+  vb.querySelectorAll('[data-rot]').forEach(b=>b.onclick=()=>{if(DRIVE.on){dcamStep('r',+b.dataset.rot);return;}const g=camGoal||{yaw:cam.yaw,pitch:cam.pitch};camGoal={yaw:g.yaw+(+b.dataset.rot)*Math.PI/4,pitch:g.pitch};if(curView==='plan'){}});
+  vb.querySelectorAll('[data-tilt]').forEach(b=>b.onclick=()=>{if(DRIVE.on){dcamStep('t',+b.dataset.tilt);return;}const g=camGoal||{yaw:cam.yaw,pitch:cam.pitch};camGoal={yaw:g.yaw,pitch:clamp(g.pitch+(+b.dataset.tilt)*0.2,0.12,1.553)};if(planView&&camGoal.pitch<1.4){planView=false;curView='iso';VS.cutKey='';renderViewBar();}});
   vb.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>setView(b.dataset.v));
   document.getElementById('bLock').onclick=()=>{rotLock=!rotLock;renderViewBar();toast(rotLock?'回転を止めました。どこをドラッグしても画面が動きます':'車体の外をドラッグすると視点が回ります');};
   placeViewBar();}
@@ -9035,6 +9071,7 @@ cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptrs.set
 cv.addEventListener('pointermove',e=>{
   if(!ptrs.has(e.pointerId)){if(e.pointerType==='mouse')hoverWall=extTool()?wallPick(e.clientX,e.clientY):null;if(e.pointerType==='mouse'&&editable()&&!extTool())hoverEdge=EDGET[tool]?pickEdge(e.clientX,e.clientY):null;if(e.pointerType==='mouse'&&editable())hoverTile=(ITEMS[tool]||tool==='erase'||PAINT[tool]||tool==='template')?pickTile(e.clientX,e.clientY):null;return;}
   ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pinch&&ptrs.size>=2&&DRIVE.on){const [a,b]=[...ptrs.values()];const d=Math.hypot(a.x-b.x,a.y-b.y),r=pinch.d/Math.max(20,d);if(r>1.3||r<0.77){dcamStep('z',r>1?1:-1);pinch.d=d;}return;}
   if(pinch&&ptrs.size>=2){const [a,b]=[...ptrs.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);cam.dist=clamp(pinch.dist*pinch.d/Math.max(20,d),4,140);
     const mx=(a.x+b.x)/2,my=(a.y+b.y)/2;panBy(mx-pinch.mx,my-pinch.my);pinch.mx=mx;pinch.my=my;
     const an=Math.atan2(b.y-a.y,b.x-a.x);let da=an-pinch.ang;if(da>Math.PI)da-=2*Math.PI;if(da<-Math.PI)da+=2*Math.PI;cam.yaw-=da;camGoal=null;pinch.ang=an;return;}
@@ -9052,6 +9089,8 @@ cv.addEventListener('pointermove',e=>{
     grab.group.forEach((o,k)=>{const w=fitsWhy(o,grab.orig[k][0]+di,grab.orig[k][1]+dj,o.r,ids);if(!w.ok){ok=false;const [fw,fd]=fp(o);bad.push([grab.orig[k][0]+di,grab.orig[k][1]+dj,fw,fd]);}});
     if(ok){grab.group.forEach((o,k)=>{o.i=grab.orig[k][0]+di;o.j=grab.orig[k][1]+dj;});grab.moved=true;grab.bad=null;rebuildOcc();buildVehicle();rebuildOcc();}
     else grab.bad=bad;return;}
+  if(drag&&DRIVE.on){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;if(Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)>7)drag.moved=true;if(!drag.moved)return;
+    drag.ax=(drag.ax||0)+dx;drag.ay=(drag.ay||0)+dy;if(Math.abs(drag.ax)>70){dcamStep('r',drag.ax<0?1:-1);drag.ax=0;drag.ay=0;}else if(Math.abs(drag.ay)>60){dcamStep('t',drag.ay>0?1:-1);drag.ay=0;drag.ax=0;}return;}
   if(drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)>7)drag.moved=true;
     if(drag.moved){camGoal=null;const rot=!rotLock&&drag.btn!==2&&(drag.outside||drag.btn===1||e.shiftKey);if(!rot)panBy(dx,dy);else{cam.yaw-=dx*0.007;cam.pitch=clamp(cam.pitch+dy*0.005,0.12,1.45);if(curView==='plan'){curView='iso';planView=false;VS.cutKey='';renderViewBar();}}}
     drag.x=e.clientX;drag.y=e.clientY;
@@ -9075,7 +9114,7 @@ function endPtr(e){const was=drag;ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=
   if(grab){const moved=grab.moved;finishGrab();if(ptrs.size===0)drag=null;if(moved||(was&&was.moved))return;}
   if(was&&ptrs.size===0&&!was.moved)tap(e.clientX,e.clientY,was.type);if(ptrs.size===0)drag=null;}
 cv.addEventListener('pointerup',endPtr);cv.addEventListener('pointercancel',e=>{ptrs.delete(e.pointerId);if(ggrab&&ggrab.moved){restore(JSON.parse(ggrab.snap));changed(true);}ggrab=null;grab=null;paint=null;boxs=null;drag=null;pinch=null;});
-cv.addEventListener('wheel',e=>{e.preventDefault();cam.dist=clamp(cam.dist*Math.exp(e.deltaY*0.0012),4,140);},{passive:false});
+cv.addEventListener('wheel',e=>{e.preventDefault();if(DRIVE.on){const n=performance.now();DRIVE.wa=(n-(DRIVE.wt||0)>400?0:DRIVE.wa||0)+e.deltaY;DRIVE.wt=n;if(Math.abs(DRIVE.wa)>=90&&n-(DRIVE.ws||0)>250){dcamStep('z',DRIVE.wa>0?1:-1);DRIVE.wa=0;DRIVE.ws=n;}return;}cam.dist=clamp(cam.dist*Math.exp(e.deltaY*0.0012),4,140);},{passive:false});
 function panBy(dx,dy){const s=cam.dist/focal;
   if(cam.pitch>1.3){cam.tx=clamp(cam.tx-dx*s*Math.cos(cam.yaw)-dy*s*Math.sin(cam.yaw),-L,L);cam.tz=clamp(cam.tz+dx*s*Math.sin(cam.yaw)-dy*s*Math.cos(cam.yaw),-W*1.5,W*1.5);return;}
   const fx=-Math.sin(cam.yaw),fz=-Math.cos(cam.yaw);const rx=Math.cos(cam.yaw),rz=-Math.sin(cam.yaw);
@@ -9211,7 +9250,10 @@ function keyAction(id){
     case'drive':clickId('bDrive');break;case'battle':clickId('bBattle');break;case'day':clickId('bDay');break;case'speed':clickId('bSpeed');break;
     case'cfg':clickId('bCfg');break;case'stats':clickId('bStats');break;case'garage':openGarage();break;case'qsave':quickSave();break;
     case'keys':openKeys();break;case'help':clickId('bHelp');break;}}
-function keyTick(dt){if(!HELD.size)return;camGoal=null;const has=id=>HELD.has(id);
+function keyTick(dt){if(!HELD.size)return;if(DRIVE.on){DRIVE.kt=(DRIVE.kt||0)-dt;if(DRIVE.kt>0)return;const has=id=>HELD.has(id);let k=null;
+    if(has('camL'))k=['r',1];else if(has('camR'))k=['r',-1];else if(has('camUp'))k=['t',1];else if(has('camDn'))k=['t',-1];else if(has('zoomIn'))k=['z',-1];else if(has('zoomOut'))k=['z',1];
+    if(k){dcamStep(k[0],k[1]);DRIVE.kt=0.35;}return;}
+  camGoal=null;const has=id=>HELD.has(id);
   if(has('camL'))cam.yaw+=dt*1.6;if(has('camR'))cam.yaw-=dt*1.6;
   if(has('camUp'))cam.pitch=clamp(cam.pitch+dt*0.9,0.05,1.55);if(has('camDn'))cam.pitch=clamp(cam.pitch-dt*0.9,0.05,1.55);
   const sp=DRIVE.on?0:dt*520;if(has('panF'))panBy(0,sp);if(has('panB'))panBy(0,-sp);if(has('panL'))panBy(sp,0);if(has('panR'))panBy(-sp,0);
@@ -9454,7 +9496,7 @@ function driveStep(dt,last){const [t0,s0]=driveInput();let t=t0,s=s0;DEP.busy=fa
   const gc=groundH(VEH.x,VEH.z);const ty=Math.max(gc,(f+b+zp+zn)/4)-(typeof mudSink==='function'?mudSink():0);VEH.y+=(ty-VEH.y)*Math.min(1,dt*6);
   const pt=Math.atan((f-b)/L),rl=-Math.atan((zp-zn)/W);VEH.pitch+=(pt-VEH.pitch)*Math.min(1,dt*4);VEH.roll+=(rl-VEH.roll)*Math.min(1,dt*4);
   speedNow=Math.abs(VEH.v);travel+=VEH.v*dt*FRONT;driving=Math.abs(VEH.v)>0.05||Math.abs(t0)>0.05||Math.abs(s0)>0.05;
-  if(last&&((TER.cx==null)||Math.hypot(VEH.x-TER.cx,VEH.z-TER.cz)>(timeScale>=15?220:120)))recenterTerrain();
+  if(last&&((TER.cx==null)||Math.hypot(VEH.x-TER.cx,VEH.z-TER.cz)>(timeScale>=15?220:100)))recenterTerrain();
   DRIVE.saveT=(DRIVE.saveT||0)+dt;if(DRIVE.saveT>3){DRIVE.saveT=0;saveWorld();}
   if(last)updateHud(st);}
 function recenterTerrain(){TER.STEP=timeScale>=15?12:timeScale>=4?8:6;TER.RAD=timeScale>=15?650:450;TER.cx=Math.round(VEH.x/16)*16;TER.cz=Math.round(VEH.z/16)*16;TER.dirty=true;}
@@ -9465,7 +9507,15 @@ function startDrive(){if(DRIVE.on)return;DRIVE.on=true;if(editMode!=='view')setE
   const c=cityAt(VEH.x,VEH.z);toast(c?`${c.name}から出発します。左下の十字キー（キーボードは矢印キーかW/A/S/D）で運転します`:'左下の十字キー（キーボードは矢印キーかW/A/S/D）で運転します');renderViewBar();}
 function stopDrive(){if(!DRIVE.on)return;DRIVE.on=false;VEH.v=0;speedNow=0;driving=false;STICK.x=STICK.y=0;DPAD.clear();document.getElementById('drivehud').style.display='none';document.getElementById('bDrive').textContent='▶ 運転';document.getElementById('bDrive').classList.remove('on');saveWorld();
   const c=cityAt(VEH.x,VEH.z);toast(c?`${c.name}に停車しました。ここでは改造できます`:'停車しました（改造は都市の中でだけできます）');}
-function setDriveCam(){const L0=L;cam.tx=0;cam.tz=0;if(DRIVE.cam==='chase'){camGoal={yaw:-Math.PI/2*FRONT,pitch:0.22};cam.dist=L0*1.25+12;cam.ty=FY+2;}else{camGoal={yaw:-Math.PI/2*FRONT+0.9,pitch:0.62};cam.dist=L0*1.9+16;cam.ty=FY;}}
+/* 運転中のカメラ（作者の希望 2026-12-16）：回転・ズーム・角度を段階で切り替える */
+const DCAM={rot:8,zoom:3,tilt:[0.07,0.26,0.62],tiltN:['低め','ふつう','高め'],zoomN3:['近い','ふつう','遠い'],zoomN2:['近い','遠い']};
+function dcamDist(z){const k=DCAM.zoom===2?[0,2][z]:z;return [L*0.95+8,L*1.55+14,L*2.4+26][k];}
+function dcamApply(){const N=DCAM.rot;cam.tx=0;cam.tz=0;cam.ty=FY+(DRIVE.ct===0?1.0:1.6);
+  camGoal={yaw:-Math.PI/2*FRONT+DRIVE.cr*2*Math.PI/N,pitch:DCAM.tilt[DRIVE.ct],dist:dcamDist(DRIVE.cz)};dcamLabel();}
+function dcamLabel(){const el=document.getElementById('camSt');if(!el)return;const N=DCAM.rot,r=((DRIVE.cr%N)+N)%N;const dir=r===0?'後ろから':r*2===N?'前から':'回転'+Math.round(r*360/N)+'°';
+  el.textContent=dir+'・'+(DCAM.zoom===2?DCAM.zoomN2:DCAM.zoomN3)[DRIVE.cz]+'・'+DCAM.tiltN[DRIVE.ct];}
+function dcamStep(k,d){if(!DRIVE.on)return;if(k==='r')DRIVE.cr+=d;else if(k==='z')DRIVE.cz=clamp(DRIVE.cz+d,0,DCAM.zoom-1);else if(k==='t')DRIVE.ct=clamp(DRIVE.ct+d,0,DCAM.tilt.length-1);dcamApply();}
+function setDriveCam(){DRIVE.cr=0;DRIVE.cz=Math.min(1,DCAM.zoom-1);DRIVE.ct=1;dcamApply();}
 // 画面の表示（速度・地面・近くの場所・小地図）
 function updateHud(st){const el=document.getElementById('hudTxt');if(!el)return;DRIVE.hudT=(DRIVE.hudT||0)+1;if(DRIVE.hudT%6)return;cityBtnTick();
   const [p,d]=nearestPlace();const kmh=Math.round(Math.abs(VEH.v)/3/DRIVE_TEST*3.6*10)/10;const [fx,fz]=fwdW();const deg=(Math.atan2(fx,-fz)*180/Math.PI+360)%360;const dir=['北','北東','東','南東','南','南西','西','北西'][Math.round(deg/45)%8];
@@ -9493,7 +9543,9 @@ function drawMinimap(){const c=document.getElementById('minimap');if(!c)return;c
   addEventListener('keydown',e=>{if(!DRIVE.on||!AK[e.key]||typing())return;e.preventDefault();DPAD.add(AK[e.key]);upd();},true);
   addEventListener('keyup',e=>{if(!AK[e.key])return;DPAD.delete(AK[e.key]);upd();},true);
   addEventListener('blur',()=>{DPAD.clear();upd();});})();
-document.getElementById('bDriveCam').onclick=()=>{DRIVE.cam=DRIVE.cam==='chase'?'high':'chase';setDriveCam();document.getElementById('bDriveCam').textContent=DRIVE.cam==='chase'?'視点：後ろから':'視点：斜め上から';};
+document.getElementById('bDriveCam').onclick=()=>setDriveCam();
+document.querySelectorAll('#hudCam [data-dc]').forEach(b=>b.onclick=()=>{const v=b.dataset.dc;dcamStep(v[0],+v.slice(1));});
+document.getElementById('bWx').onclick=()=>{WX.storm=!WX.storm;wxLabel();toast(WX.storm?'砂嵐が来ました（試し）。遠くが見えなくなります':'砂嵐がおさまりました');};
 
 /* ---- 資源の場所：見つける・調べる・掘る ---- */
 let RADAR={t:0,r:0},SITE={cur:null,msg:'',rate:0,saveT:0};
@@ -9859,7 +9911,8 @@ function loop(now){
   const wasNight=isNight();
   gameMin+=dt*GAMESPEED();lifeTick(dt*GAMESPEED()/60);burnFuel(0,dt*GAMESPEED()/60);
   driveUpdate(dt);updateWorld(dt);updateCrew(dt);updateDoors(dt);keyTick(dt);
-  if(camGoal){const k=Math.min(1,dt*8);cam.yaw+=(camGoal.yaw-cam.yaw)*k;cam.pitch+=(camGoal.pitch-cam.pitch)*k;if(Math.abs(camGoal.yaw-cam.yaw)<0.002&&Math.abs(camGoal.pitch-cam.pitch)<0.002){cam.yaw=camGoal.yaw;cam.pitch=camGoal.pitch;camGoal=null;}}
+  if(camGoal){const k=Math.min(1,dt*8);cam.yaw+=(camGoal.yaw-cam.yaw)*k;cam.pitch+=(camGoal.pitch-cam.pitch)*k;const gd=camGoal.dist!=null;if(gd)cam.dist+=(camGoal.dist-cam.dist)*k;if(Math.abs(camGoal.yaw-cam.yaw)<0.002&&Math.abs(camGoal.pitch-cam.pitch)<0.002&&(!gd||Math.abs(camGoal.dist-cam.dist)<0.02)){cam.yaw=camGoal.yaw;cam.pitch=camGoal.pitch;if(gd)cam.dist=camGoal.dist;camGoal=null;}}
+  wxTick(dt);
   perfFrame(()=>frame(dt),now);updateConfirm();
   const m=Math.floor(gameMin)%1440;if(m!==lastMin){lastMin=m;document.getElementById('clock').textContent=String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');}
   listT+=dt;if(listT>0.4){listT=0;renderCrewList();}
