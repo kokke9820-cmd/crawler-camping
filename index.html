@@ -5264,6 +5264,7 @@ const ARMK={gatling:{n:'回転機関砲',sm:'重火器'},cannon:{n:'大砲',sm:'
 const ARMSZF=[0,.62,.95,1.4,2.0,2.8],ARMSZN=['','小','中','大','特大','超特大'],ARMLV=[0,1,3,5,6,7];
 // 腕の構え（関節の角度の組み合わせ）：t＝肩の上下、e＝肘の上下、b＝肘の折り返し（前へ）、w＝手首
 const ARMPOSE={crab:{n:'カニ',t:0,e:0,b:45,w:0},raise:{n:'振り上げる',t:30,e:90,b:30,w:20},thrust:{n:'前へ突き出す',t:-20,e:20,b:80,w:0},down:{n:'下へ向ける',t:0,e:-60,b:45,w:-10},high:{n:'高く掲げる',t:40,e:60,b:0,w:30},low:{n:'低く構える',t:-50,e:10,b:60,w:0}};
+let AGPC='#a03020',AGPT='pc'; // 腕を塗る色と塗る所（脚・履帯・タイヤの GPC・GPT とは別）
 let ARMSEL={k:'claw',sz:2,st:'armor',la:'',cs:'mud',l0:2,l1:2,nl:0,la1:'',las:'',o:0,mh:0,fl:2,sl:1,csz:1},ARMSYM=true,ARMTV=2,ARMEDSYM=true;
 // 節の長さ（上腕・前腕）と付け根の長さ（作者の希望 2026-12-15）
 const ARMLN=['とても短い','短い','ふつう','長い','とても長い'],ARMLM=[.6,.8,1,1.3,1.7],ARMNN=['なし','少し','ふつう','長い','とても長い'],ARMNL=[0,.4,.8,1.4,2.2];   // ARMTV：先端の形の版（2＝作り直した形）
@@ -8680,7 +8681,7 @@ function armEdit(kind,i0,i1,j0,j1){const P=armCfg().P;const inR=(i,j)=>i>=i0&&i<
     if(!n){toast(full?'腕は16本までです':'車体のすぐ外側のマス（黄色い線のすぐ外）をタップしてください');return false;}
     CFG.arms={P};toast(`「${ARMK[ARMSEL.k].n}」の腕を付けました（腕は全部で${P.length}本）`);return true;}
   if(kind==='armdel'){const N=P.filter(p=>!hit(p));if(N.length===P.length){toast('そこに腕がありません');return false;}CFG.arms={P:N};toast(`腕を${P.length-N.length}本外しました`);return true;}
-  if(kind==='armpaint'){let n=0;for(const p of P)if(hit(p)){if(GPC)p[GPT]=GPC;else delete p[GPT];n++;}if(!n){toast('そこに腕がありません');return false;}CFG.arms={P};toast(`腕${n}本の${GPT==='ac'?'装甲':'本体'}を${GPC?'塗りました':'元の色に戻しました'}`);return true;}
+  if(kind==='armpaint'){let n=0;for(const p of P)if(hit(p)){if(AGPC)p[AGPT]=AGPC;else delete p[AGPT];n++;}if(!n){toast('そこに腕がありません');return false;}CFG.arms={P};toast(`腕${n}本の${AGPT==='ac'?'装甲':'本体'}を${AGPC?'塗りました':'元の色に戻しました'}`);return true;}
   return false;}
 {const _te=trackEdit;trackEdit=function(kind,i0,i1,j0,j1){if(/^arm/.test(kind)){setTimeout(()=>{if(isTrackTab(palTab.ext))buildPalette();},0);return armEdit(kind,i0,i1,j0,j1);}return _te(kind,i0,i1,j0,j1);};}
 {const _pt=pickTool;pickTool=function(k){const r=_pt(k);if(PAINT[k]&&/^arm/.test(PAINT[k].track||''))toast(k==='armAdd'?`黄色い線のすぐ外側（車体の横・前・後ろ）のマスをタップすると、「${ARMK[ARMSEL.k].n}」の腕を付けます`+(ARMSYM?'（左右対称に2本ずつ）':''):k==='armDel'?'腕の付け根（紫の印）をタップするか囲むと外します':'腕の付け根（紫の印）をタップするか囲むと塗ります');return r;};}
@@ -8717,7 +8718,9 @@ function armEdit(kind,i0,i1,j0,j1){const P=armCfg().P;const inR=(i,j)=>i>=i0&&i<
    h+=SEP('左右対称')+B('armsym',ARMSYM?0:1,ARMSYM,'左右対称',ARMSYM?'オン':'オフ');
    return h+HELP('先端を選んでから「腕を付ける」で、黄色い線のすぐ外側（車体の横・前・後ろ）のマスをタップします。横の腕はカニのように上腕を上げ、前腕を前へ折り返します。大きさ（小・中・大）・節の形・装甲は「⚙ 調整」で選んでから付けます（大きいほど警告の帯・灯火・装甲・油圧などが増えます）。付けた腕は「見る」でタップすると、先端・大きさ・向きなどを変えられます。色は「🎨 塗装」の「足回り」で塗ります。履帯・脚・タイヤのどれにも付けられます。見た目だけで、性能は変わりません');};
  // 塗装：腕も塗る
- const _c=EXTTABS['足回りの色'];EXTTABS['足回りの色']=()=>_c()+SEP('腕を塗る')+T('armPaint','🖌','腕を塗る','タップ・囲む')+B('apall',1,false,'全部の腕に','選んだ色で');
+ // 腕の塗装は脚と同じ並び（塗る・本体／装甲・色・元の色・全部に塗る）にし、色と塗る所は脚とは別に覚える（作者の指示 2026-12-16）
+ const _c=EXTTABS['足回りの色'];EXTTABS['足回りの色']=()=>_c()+SEP('腕を塗る')+`<button class="it${tool==='armPaint'?' on':''}" data-tool="armPaint"><div style="font-size:15px;line-height:18px;margin-bottom:2px">🖌</div>塗る<small>タップ・囲む</small></button>`+B('agpt','pc',AGPT==='pc','本体を塗る','腕そのもの')+B('agpt','ac',AGPT==='ac','装甲を塗る','腕・袖・ハサミの装甲')
+   +GEARCOLS.map(([c,n])=>`<button class="it${AGPC===c?' on':''}" data-agpc="${c}" style="min-width:44px"><div class="sw" style="background:${c}"></div>${n}</button>`).join('')+B('agpc','',!AGPC,'元の色','塗装を消す','<div class="sw" style="background:linear-gradient(135deg,#6a6c48 50%,#c89a2a 50%)"></div>')+B('arpall',1,false,'全部に塗る','全部の腕');
  const _bp=buildPalette;buildPalette=function(){_bp();const pal=document.getElementById('pal');if(!pal)return;
    const setLeg=(fn,msg)=>{if(!editable()){toast('改造は都市の中でだけできます');return;}pushHist();const g=legCfg();CFG.legs=Object.assign({on:legMode()},g);fn(CFG.legs);changed(true);buildPalette();toast(msg);};
    pal.querySelectorAll('[data-lseg]').forEach(b=>b.onclick=()=>{const [i,k]=b.dataset.lseg.split(':');setLeg(g=>{g.S=(g.S||['armor','armor','armor']).slice();g.S[+i]=k;},`${['太もも','すね','足先'][+i]}を「${LSEG[k].n}」の形にしました`);});
@@ -8736,7 +8739,9 @@ function armEdit(kind,i0,i1,j0,j1){const P=armCfg().P;const inR=(i,j)=>i>=i0&&i<
    pal.querySelectorAll('[data-armlas]').forEach(b=>b.onclick=()=>{ARMSEL.las=b.dataset.armlas;buildPalette();toast('これから付けるハサミの袖の装甲を変えます');});
    pal.querySelectorAll('[data-armla]').forEach(b=>b.onclick=()=>{ARMSEL.la=b.dataset.armla;buildPalette();toast(ARMSEL.la?`これから付ける腕に「${GEARL.LA[ARMSEL.la]}」を付けます`:'これから付ける腕は装甲なしにします');});
    pal.querySelectorAll('[data-armsym]').forEach(b=>b.onclick=()=>{ARMSYM=b.dataset.armsym==='1';buildPalette();toast(ARMSYM?'腕を左右対称に付け外しします':'腕を1本ずつ付け外しします');});
-   pal.querySelectorAll('[data-apall]').forEach(b=>b.onclick=()=>{pushHist();if(armEdit('armpaint',-30,L+30,-30,W+30))changed(true);buildPalette();});};}
+   pal.querySelectorAll('[data-arpall]').forEach(b=>b.onclick=()=>{pushHist();if(armEdit('armpaint',-30,L+30,-30,W+30))changed(true);buildPalette();});
+   pal.querySelectorAll('[data-agpc]').forEach(b=>b.onclick=()=>{AGPC=b.dataset.agpc||null;pickTool('armPaint');buildPalette();});
+   pal.querySelectorAll('[data-agpt]').forEach(b=>b.onclick=()=>{AGPT=b.dataset.agpt;pickTool('armPaint');buildPalette();});};}
 // ---- 「見る」で腕をタップして選び、小窓で変える（ドラッグで動かす） ----
 function armSelP(){if(!SELG||SELG.kind!=='arm')return null;const P=armCfg().P.map(p=>Object.assign({},p)),k=P.findIndex(p=>p.i===SELG.i&&p.j===SELG.j);if(k<0)return null;
   const m=ARMSYM&&ARMEDSYM?P.findIndex((p,n)=>n!==k&&p.i===P[k].i&&p.j===W-1-P[k].j):-1;return{c:{P},P,k,m};}
