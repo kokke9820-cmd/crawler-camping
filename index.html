@@ -6925,8 +6925,9 @@ function glFrame(sky){
   gl.bindVertexArray(null);
 }
 // 大型ブロック：制作画面では左の「ブロック」の滑りで透かせる（作者の希望）。車内の表示では今の階より上の階のブロックは描かない
-let BKALPHA=1;try{const v=parseFloat(localStorage.getItem('crawlerBkAlpha'));if(v>=0.1&&v<=1)BKALPHA=v;}catch(e){}
+let BKALPHA=1;try{const v=parseFloat(localStorage.getItem('crawlerBkAlpha'));if(v>=0&&v<=1)BKALPHA=v;}catch(e){}
 function drawBlocks(VM){if(!GM.bk)return;const ws=!DRIVE.on&&!document.body.classList.contains('titling');let a=ws?BKALPHA:1;if(baseOn()&&mode==='out')a=Math.min(a,0.28);
+  if(a<0.01)return; // 100%透過：ブロックを描かない（作者の希望 2026-12-16）
   const lim=mode==='in'?curLv:NLV-1;if(a<0.99)gl.depthMask(false);
   for(let q=0;q<GM.bk.length;q++){if(q-1>lim||!GM.bk[q])continue;drawMesh(GM.bk[q],VM,{alpha:a,noLines:a<0.99&&a<0.5});}
   if(a<0.99)gl.depthMask(true);}
@@ -7813,8 +7814,8 @@ function renderLvBar(){const el=document.getElementById('lvbar');let h='<div cla
   for(let k=NLV-1;k>=0;k--){let n=0;for(let x=0;x<L*W;x++)if(LV[k][x])n++;const used=n>0||items.some(o=>o.lv===k);
     h+=`<button data-lv="${k}" class="${k===curLv&&(mode==='in'||editMode==='ext')&&!baseOn()?'on':''}" style="opacity:${used||k===0?1:0.6}">${LVNAME(k)}</button>`;}
   h+=`<button data-base="1" class="${baseOn()?'on':''}" style="font-size:11px;line-height:1.15;padding-top:3px;padding-bottom:3px">車体<br>基礎</button>`;
-  h+=`<div class="gl" style="margin-top:4px">ブロック</div><input type="range" id="bkAlphaR" min="0.1" max="1" step="0.05" value="${BKALPHA}" title="大型ブロックの透け具合"><div class="gl" id="bkAlphaV">${BKALPHA>=0.99?'そのまま':Math.round((1-BKALPHA)*100)+'%透過'}</div>`;
-  el.innerHTML=h;{const r=el.querySelector('#bkAlphaR');if(r){r.oninput=()=>{BKALPHA=+r.value;const v=el.querySelector('#bkAlphaV');if(v)v.textContent=BKALPHA>=0.99?'そのまま':Math.round((1-BKALPHA)*100)+'%透過';try{localStorage.setItem('crawlerBkAlpha',String(BKALPHA));}catch(e){}};
+  h+=`<div class="gl" style="margin-top:4px">ブロック</div><input type="range" id="bkAlphaR" min="0" max="1" step="0.05" value="${BKALPHA}" title="大型ブロックの透け具合"><div class="gl" id="bkAlphaV">${BKALPHA>=0.99?'そのまま':BKALPHA<0.01?'100%透過（見えない）':Math.round((1-BKALPHA)*100)+'%透過'}</div>`;
+  el.innerHTML=h;{const r=el.querySelector('#bkAlphaR');if(r){r.oninput=()=>{BKALPHA=+r.value;const v=el.querySelector('#bkAlphaV');if(v)v.textContent=BKALPHA>=0.99?'そのまま':BKALPHA<0.01?'100%透過（見えない）':Math.round((1-BKALPHA)*100)+'%透過';try{localStorage.setItem('crawlerBkAlpha',String(BKALPHA));}catch(e){}};
     for(const ev of['pointerdown','touchstart','mousedown'])r.addEventListener(ev,e=>e.stopPropagation(),{passive:true});}}el.querySelectorAll('[data-lv]').forEach(b=>b.onclick=()=>{if(baseOn())switchTab('形');setLv(+b.dataset.lv);});
   el.querySelectorAll('[data-base]').forEach(b=>b.onclick=openBase);
   placeViewBar();}
