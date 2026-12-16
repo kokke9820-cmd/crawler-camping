@@ -4318,7 +4318,7 @@ function surfAt(x,z){if(roadDist(x,z)<5)return 3;if(cityOf(x,z))return 4;const c
 (function buildMap(){const R=rng(2024);
   // 街10か所（中心からの距離km・向き°・種類）。並びは今までの5つが先（番号で呼んでいる所がある）
   const C=[['ハルシャ','起点の町',19,135,'oasis'],['ドレン交易所','交易の拠点',13,175,'trade'],['塩湖のケル','塩湖の集落',12,40,'village'],['鉄塔市ヴァラ','高い鉄塔の街',18,15,'oasis'],['南の検問所','街道の関所',15,90,'trade'],
-    ['チャルカム','湖のオアシス都市',17,255,'oasis'],['谷口のガルナ','谷口の交易所',19,315,'trade'],['風車のトト','風車の集落',20,200,'village'],['坑道村ベック','坑道の集落',11,290,'village'],['隕石跡のルーメ','隕石跡の集落',10,120,'village']];
+    ['チャルカム','湖のオアシス都市',17,255,'oasis'],['ガルナ','山脈の中腹の交易所',19,315,'trade'],['風車のトト','風車の集落',20,200,'village'],['坑道村ベック','坑道の集落',11,290,'village'],['隕石跡のルーメ','隕石跡の集落',10,120,'village']];
   for(const [name,desc,km,deg,kind] of C){const a=deg*Math.PI/180;MAP.cities.push({name,desc,kind,x:Math.round(CRT.cx+Math.cos(a)*km*1000),z:Math.round(CRT.cz+Math.sin(a)*km*1000),r:kind==='oasis'?650:kind==='trade'?550:400,h:0});}
   for(const c of MAP.cities)c.h=rawH(c.x,c.z);
   // 道：都市どうしをゆるく曲がった線でつなぐ（町の中心から）
@@ -4386,7 +4386,7 @@ const RES={
 const PRICE={water:4,iron:10,copper:14,oil:25,silver:40,alloy:90,elec:120,rare:300,rad:400};
 const CITYMUL={'ハルシャ':{water:1.2},'ドレン交易所':{all:0.9},'塩湖のケル':{water:0.5,iron:1.3,copper:1.3,silver:1.3,alloy:1.3,rare:1.3,elec:1.3},
   '鉄塔市ヴァラ':{iron:0.7,copper:0.7,elec:1.4,rare:1.4},'南の検問所':{oil:1.5,rad:null},
-  'チャルカム':{water:0.6,iron:1.25,alloy:1.3},'谷口のガルナ':{elec:1.2,alloy:1.15},'風車のトト':{copper:1.35,iron:1.2,water:0.8},'坑道村ベック':{iron:0.65,copper:0.65,water:1.6},'隕石跡のルーメ':{rare:1.35,rad:1.3,alloy:1.2,water:1.3}};
+  'チャルカム':{water:0.6,iron:1.25,alloy:1.3},'ガルナ':{elec:1.2,alloy:1.15},'風車のトト':{copper:1.35,iron:1.2,water:0.8},'坑道村ベック':{iron:0.65,copper:0.65,water:1.6},'隕石跡のルーメ':{rare:1.35,rad:1.3,alloy:1.2,water:1.3}};
 function priceAt(city,k){const m=CITYMUL[city]||{};if(k in m&&m[k]===null)return null;return Math.round(PRICE[k]*(k in m?m[k]:(m.all||1)));}
 function invValue(city){let v=0;for(const [k,a] of Object.entries(INV)){if(k==='food'||k==='fuel')continue;const p=priceAt(city,k);if(p)v+=p*a;}return Math.round(v);}
 const TIERN=['普通','やや珍しい','珍しい','とても珍しい'];
@@ -4896,7 +4896,7 @@ function lifeTick(h){if(h<=0||!crew.length)return;const n=crew.length,cookE=jobE
   LIFE.t+=h;if(LIFE.t>2){LIFE.t=0;crewSave();saveInv();}}
 function quitters(){return crew.filter(c=>c.mood<=0.5);}
 function hireCands(city){const day=Math.floor(gameMin/1440);const R=rng((city.name.length*131+day*7919)%2147483646+1);
-  const pref={'ハルシャ':['driver','look','cook'],'ドレン交易所':['acct','crane','scout'],'塩湖のケル':['farm','cook','doc'],'鉄塔市ヴァラ':['mech','miner','crane'],'南の検問所':['gunner','look','driver'],'チャルカム':['cook','farm','doc'],'谷口のガルナ':['acct','scout','crane'],'風車のトト':['farm','mech','look'],'坑道村ベック':['miner','crane','mech'],'隕石跡のルーメ':['scout','miner','gunner']}[city.name]||JOBK;
+  const pref={'ハルシャ':['driver','look','cook'],'ドレン交易所':['acct','crane','scout'],'塩湖のケル':['farm','cook','doc'],'鉄塔市ヴァラ':['mech','miner','crane'],'南の検問所':['gunner','look','driver'],'チャルカム':['cook','farm','doc'],'ガルナ':['acct','scout','crane'],'風車のトト':['farm','mech','look'],'坑道村ベック':['miner','crane','mech'],'隕石跡のルーメ':['scout','miner','gunner']}[city.name]||JOBK;
   const out=[];for(let q=0;q<4;q++){const best=R()<0.7?pref[(R()*pref.length)|0]:JOBK[(R()*JOBK.length)|0];const nm=NAMES[(R()*NAMES.length)|0];
     if(crew.some(c=>c.name===nm)||out.some(o=>o.name===nm))continue;const rare=['doc','acct','scout'].includes(best);out.push({name:nm,best,pay:Math.round(28+R()*18+(rare?12:0)),key:day+':'+q});}return out;}
 function hireCrew(c){const used=new Set(crew.map(x=>x.col));const col=CREWCOL.find(x=>!used.has(x))||CREWCOL[crew.length%CREWCOL.length];
@@ -9702,14 +9702,14 @@ function renderCity(){const c=CITYUI.city,pg=CITYUI.page;document.getElementById
   root.querySelectorAll('[data-sellall]').forEach(b=>b.onclick=()=>{let got=0;for(const k of Object.keys(INV)){if(k==='food'||k==='water'||k==='fuel')continue;const p=sellPrice(c.name,k);if(p==null)continue;got+=INV[k]*p;delete INV[k];}CR+=got;saveInv();saveCr();toast(`${Math.round(got).toLocaleString()} Cr で売りました`);renderCity();});}
 const CITYDESC={'ハルシャ':'起点の町。日干しれんがの家と給水塔の並ぶ、荒野の入り口','ドレン交易所':'荒野じゅうの荷が集まる交易の拠点。何でも買い取るが、少し安い',
   '塩湖のケル':'白い塩の湖のほとりに高床の家が並ぶ集落。水は豊かだが金属が足りない','鉄塔市ヴァラ':'鉄塔と煙突の工業都市。鉄は余っているが、電子部品とレアメタルを欲しがる','南の検問所':'街道を押さえる関所の砦。燃料を高く買うが、放射性物質の持ち込みは禁止',
-  'チャルカム':'大きな湖のまわりに栄えたオアシス都市。人が集まり商売が盛んだが、陰謀と策謀の街でもある','谷口のガルナ':'北の山稜の谷口にある交易所。谷の奥から掘り出した物が集まる',
+  'チャルカム':'大きな湖のまわりに栄えたオアシス都市。人が集まり商売が盛んだが、陰謀と策謀の街でもある','ガルナ':'古代の兵器にえぐられた山脈の中腹に、こびりつくように暮らす人々の交易所。山脈を敬う信仰の土地',
   '風車のトト':'風車の並ぶ小さな集落。乾いた風で水をくみ上げて暮らす','坑道村ベック':'古い坑道の上にできた村。銅と鉄の鉱石があふれている','隕石跡のルーメ':'中心に近い隕石跡に住みついた人々の集落。珍しい鉱石を高く買う'};
 const CITYTALK={'ハルシャ':'「クレーターの真ん中へ近づくほど珍しい物が眠ってるって話だ。クレーターの紫の光を見たら、レアメタルだと思え」',
   'ドレン交易所':'「うちは何でも買うよ。値は少し渋いがね。ケルじゃ金属が、ヴァラじゃ電子部品が高く売れるらしい」',
   '塩湖のケル':'「水なら売るほどある。でも鉄と銅が足りなくてね。持ってきてくれたら色を付けるよ」',
   '鉄塔市ヴァラ':'「鉄はもう要らん。欲しいのは墜ちた船の電子部品と、レアメタルだ」',
   '南の検問所':'「放射性物質は通さない。原油なら高く買う。燃料はいくらあっても足りないんだ」',
-  'チャルカム':'「水の値は組合が決める。……よそじゃ聞けない仕事を探してるなら、ここが一番さ」','谷口のガルナ':'「山稜の谷の奥には、まだ誰も掘ってない残骸があるらしい。……何かがすみついてるって噂もある」',
+  'チャルカム':'「水の値は組合が決める。……よそじゃ聞けない仕事を探してるなら、ここが一番さ」','ガルナ':'「山の奥には、大事な素材も古い記録も眠ってる。……ただし、山は怒らせるもんじゃない」',
   '風車のトト':'「風車の部品が欲しいんだ。銅でも鉄でもいい。持ってきてくれたら助かるよ」','坑道村ベック':'「鉱石ならいくらでもある。でも水と食べ物は、外から運んでもらうしかない」',
   '隕石跡のルーメ':'「中心の霧の向こうには、誰も入れない。昔の人が封じたんだそうだ」'};
 /* ---- 一枚絵（都市ごとに手続きで描く） ---- */
@@ -9819,7 +9819,7 @@ function pGate(g,W,H,hz,S,R,night,dusk){const base=hz+40*S;
 let JOBST={rep:{},active:[],taken:{},story:{ch:0,f:{},dig:{}},rum:{}};
 try{const d=JSON.parse(localStorage.getItem('crawlerJobs')||'null');if(d&&d.active)JOBST=Object.assign(JOBST,d);}catch(e){}
 // 地図が新しくなったら、場所に結びついた依頼・発掘の量・噂を消す（車両・乗組員・お金・持ち物はそのまま）
-{const RN={'泉都ミラジュ':'チャルカム'};let ch=0;for(const j of JOBST.active)for(const f of['to','from'])if(RN[j[f]]){j[f]=RN[j[f]];ch=1;}for(const [o,n] of Object.entries(RN))if(JOBST.rep[o]!=null){JOBST.rep[n]=JOBST.rep[o];delete JOBST.rep[o];ch=1;}if(ch)try{localStorage.setItem('crawlerJobs',JSON.stringify(JOBST));}catch(e){}}
+{const RN={'泉都ミラジュ':'チャルカム','谷口のガルナ':'ガルナ'};let ch=0;for(const j of JOBST.active)for(const f of['to','from'])if(RN[j[f]]){j[f]=RN[j[f]];ch=1;}for(const [o,n] of Object.entries(RN))if(JOBST.rep[o]!=null){JOBST.rep[n]=JOBST.rep[o];delete JOBST.rep[o];ch=1;}if(ch)try{localStorage.setItem('crawlerJobs',JSON.stringify(JOBST));}catch(e){}}
 if(JOBST.mapv!==MAPV){JOBST.active=JOBST.active.filter(j=>j.type!=='survey');JOBST.story.dig={};JOBST.rum={};JOBST.mapv=MAPV;try{localStorage.setItem('crawlerJobs',JSON.stringify(JOBST));}catch(e){}}
 const saveJobs=()=>{try{localStorage.setItem('crawlerJobs',JSON.stringify(JOBST));}catch(e){}};
 const repOf=c=>JOBST.rep[c]||0;
