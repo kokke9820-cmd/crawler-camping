@@ -2739,7 +2739,8 @@ function mirrorX(list,from){for(let q=from;q<list.length;q++){const p=list[q];
   for(const f of p.faces){f.v=f.v.map(v=>[-v[0],v[1],v[2]]);f.n=[-f.n[0],f.n[1],f.n[2]];if(f.fc)f.fc=[-f.fc[0],f.fc[1],f.fc[2]];}
   p.cx=-p.cx;if(p.lines)for(const g of p.lines){g.segs=g.segs.map(([a,b])=>[[-a[0],a[1],a[2]],[-b[0],b[1],b[2]]]);if(g.c)g.c=[-g.c[0],g.c[1],g.c[2]];}}}
 /* ---- 車両全体 ---- */
-function buildVehicle(){
+function buildVehicle(){const _t0=performance.now();try{return buildVehicle0();}finally{PERF.buildMs=performance.now()-_t0;}}
+function buildVehicle0(){
   buildTrack();setPalette();
   FY=isUnder()?effClear()+0.9:Math.max(effClear()+0.9,CFG.clearLow?TK.top*0.5+0.12:TK.top+0.12);
   const R=rng(L*31+W*7);CRANES=[];calcBridgeWin();const DP=[];const RT_=[];
@@ -6485,6 +6486,58 @@ const bgc=document.getElementById('bg'),bctx=bgc.getContext('2d');
 const glc=document.getElementById('gl');
 const gl=glc.getContext('webgl2',{antialias:true,alpha:true,premultipliedAlpha:false});
 if(!gl)setTimeout(()=>toast('この端末ではWebGL2が使えないため、表示できません'),500);
+/* ---- 重さ（処理の負荷）を測る（作者の希望 2026-12-16） ----
+   「≡」→「📊 重さを測る」で小窓を出す。1コマにかかる時間・1秒のコマ数・描く回数・三角形の数を出し、
+   同じ車両を1・5・10台並べて描く試験ができる（並べた車両は見た目だけで、動き・当たりはない）。 */
+var PERF={on:false,n:1,calls:0,tris:0,lines:0,cat:'',main:true,byCat:{},ms:[],fr:[],meshMs:0,buildMs:0,auto:null,res:[],last:null};
+function perfOffsets(){const n=PERF.on?PERF.n:1;if(n<=1)return[null];const sx=L+8,sz=W+8,o=[];
+  // 横に5台ずつ並べ、6台目からは後ろの列。元の車両は1列目の真ん中
+  for(let p=0;p<n;p++){if(p===2)continue;const col=p%5,row=Math.floor(p/5);o.push([row*sx,(col-2)*sz]);}o.push(null);return o;}
+if(gl){const _da=gl.drawArrays.bind(gl),_di=gl.drawArraysInstanced.bind(gl);
+  const cnt=(m,c,k)=>{if(!PERF.on)return;PERF.calls++;if(m===gl.TRIANGLES){const t=c*k/3;PERF.tris+=t;if(PERF.main&&PERF.cat)PERF.byCat[PERF.cat]=(PERF.byCat[PERF.cat]||0)+t;}else PERF.lines+=c*k/2;};
+  gl.drawArrays=function(m,f,c){cnt(m,c,1);return _da(m,f,c);};
+  gl.drawArraysInstanced=function(m,f,c,n){cnt(m,c,n);return _di(m,f,c,n);};}
+const PX1=new Uint8Array(4);
+function perfFrame(fn,now){if(!PERF.on){fn();return;}
+  PERF.calls=0;PERF.tris=0;PERF.lines=0;PERF.byCat={};const t0=performance.now();fn();
+  if(gl)gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,PX1);// 絵を描き終わるまで待って、描く時間も含めて測る
+  const ms=performance.now()-t0;PERF.ms.push(ms);PERF.fr.push(now);if(PERF.ms.length>90){PERF.ms.shift();PERF.fr.shift();}
+  PERF.last={calls:PERF.calls,tris:PERF.tris,lines:PERF.lines,byCat:PERF.byCat};
+  if(PERF.auto)perfAutoStep(now,ms);
+  if(!PERF.uiT||now-PERF.uiT>400){PERF.uiT=now;perfUI();}}
+function perfAvg(){const a=PERF.ms,f=PERF.fr;if(a.length<2)return{ms:0,fps:0};const ms=a.reduce((x,y)=>x+y,0)/a.length;const fps=(f.length-1)/((f[f.length-1]-f[0])/1000);return{ms,fps};}
+const fmtK=v=>v>=1e6?(v/1e6).toFixed(2)+'百万':v>=1e4?(v/1e4).toFixed(1)+'万':Math.round(v)+'';
+function perfAutoStep(now,ms){const A=PERF.auto;
+  if(!A.t0){A.t0=now;A.acc=[];return;}
+  if(now-A.t0<1200)return;// 並べ替えた直後は落ち着くまで待つ
+  A.acc.push([now,ms]);
+  if(now-A.t0>4200){const a=A.acc;const avg=a.reduce((x,y)=>x+y[1],0)/a.length;const fps=(a.length-1)/((a[a.length-1][0]-a[0][0])/1000);
+    const srt=a.map(x=>x[1]).sort((x,y)=>x-y),p95=srt[Math.floor(srt.length*0.95)];
+    PERF.res.push({n:PERF.n,ms:avg,p95,fps,calls:PERF.last.calls,tris:PERF.last.tris});
+    const nx=A.list.shift();if(nx==null){PERF.auto=null;PERF.n=A.n0;perfSave();toast('重さの試験が終わりました');}else{PERF.n=nx;A.t0=0;}}}
+function perfSave(){try{const log=JSON.parse(localStorage.getItem('crawlerPerfLog')||'[]');log.push({at:new Date().toISOString(),dev:navigator.userAgent,px:[glc.width,glc.height],L,W,res:PERF.res});while(log.length>20)log.shift();localStorage.setItem('crawlerPerfLog',JSON.stringify(log));}catch(e){}}
+function perfToggle(){PERF.on=!PERF.on;let box=document.getElementById('perfBox');
+  if(!PERF.on){if(box)box.style.display='none';PERF.n=1;PERF.auto=null;return;}
+  if(!box){box=document.createElement('div');box.id='perfBox';
+    box.style.cssText='position:fixed;top:58px;left:134px;z-index:60;background:rgba(20,18,16,.88);color:#eee;border:1px solid var(--bd,#555);border-radius:10px;padding:8px 10px;font-size:13px;line-height:1.5;max-width:min(360px,92vw);pointer-events:auto';
+    box.innerHTML='<div style="display:flex;align-items:center;gap:6px"><b style="flex:1">📊 重さ（処理の負荷）</b><button data-k="x" style="min-width:36px;min-height:32px">✕</button></div>'+
+      '<div id="perfNow"></div><div style="margin-top:6px">並べる台数：<span id="perfN"></span></div>'+
+      '<div style="margin-top:6px"><button data-k="auto" style="min-height:36px;padding:0 10px">▶ 1・5・10台を順に測る（約15秒）</button></div><div id="perfRes" style="margin-top:6px"></div><div id="perfCat" style="margin-top:6px;opacity:.85"></div>';
+    document.body.appendChild(box);
+    box.addEventListener('pointerdown',e=>e.stopPropagation());
+    box.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k;
+      if(k==='x')perfToggle();else if(k==='auto'){PERF.res=[];PERF.auto={list:[5,10],n0:PERF.n,t0:0};PERF.n=1;perfUI(true);}
+      else if(k.startsWith('n')){PERF.auto=null;PERF.n=+k.slice(1);PERF.ms=[];PERF.fr=[];perfUI(true);}});}
+  box.style.display='block';PERF.ms=[];PERF.fr=[];perfUI(true);}
+function perfUI(full){const box=document.getElementById('perfBox');if(!box||!PERF.on)return;
+  const {ms,fps}=perfAvg(),Lt=PERF.last||{calls:0,tris:0,byCat:{}};
+  const col=ms<12?'#8fe08f':ms<25?'#f0d060':'#ff7a60';
+  box.querySelector('#perfNow').innerHTML='1コマにかかる時間 <b style="color:'+col+'">'+ms.toFixed(1)+' ms</b>（16.7msまでなら1秒60コマ）<br>1秒のコマ数 <b>'+fps.toFixed(0)+'</b>・描く回数 <b>'+Lt.calls+'</b>・三角形 <b>'+fmtK(Lt.tris)+'</b><br>車両の組み立て '+PERF.buildMs.toFixed(0)+' ms・形の送り込み '+PERF.meshMs.toFixed(0)+' ms';
+  if(full||PERF.auto||PERF._n!==PERF.n){PERF._n=PERF.n;box.querySelector('#perfN').innerHTML=[1,5,10].map(n=>'<button data-k="n'+n+'" style="min-width:52px;min-height:36px;margin-right:4px;'+(PERF.n===n?'background:#c9a050;color:#111':'')+'">'+n+'台</button>').join('');}
+  const R=PERF.res;box.querySelector('#perfRes').innerHTML=(PERF.auto?'<div>測っています…（'+PERF.n+'台）</div>':'')+(R.length?'<table style="border-collapse:collapse;font-size:12px"><tr><th>台数</th><th>1コマ</th><th>重い時</th><th>コマ/秒</th><th>描く回数</th><th>三角形</th></tr>'+
+    R.map(r=>'<tr><td>'+r.n+'台</td><td>'+r.ms.toFixed(1)+'ms</td><td>'+r.p95.toFixed(1)+'ms</td><td>'+r.fps.toFixed(0)+'</td><td>'+r.calls+'</td><td>'+fmtK(r.tris)+'</td></tr>').join('')+'</table>':'');
+  const C=Object.entries(Lt.byCat).sort((a,b)=>b[1]-a[1]);const tot=C.reduce((x,y)=>x+y[1],0)||1;
+  box.querySelector('#perfCat').innerHTML='三角形の内訳（元の車両と地面）：<br>'+C.map(([k,v])=>k+' '+fmtK(v)+'（'+Math.round(v/tot*100)+'%）').join('・');}
 /* ---- 行列 ---- */
 const M4={
   id(){return new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1])},
@@ -6821,15 +6874,16 @@ function glFrame(sky){
   // 作り直しが必要なメッシュ
   if(!GM.world)buildWorldMesh();
   const tk=[L,W,accOn('pipes'),maskFull(),CFG.tw,CFG.wr,CFG.wheel,CFG.trk,CFG.units,CFG.clear,FY,isUnder(),TK.key,JSON.stringify(CFG.engines||0),engShow()].join(',');if(GLtrackKey!==tk){buildRunningGear();GLtrackKey=tk;}
-  if(GLdirty){GM.base=fillMesh(GM.base||mkMesh(),VS.base,{});
+  if(GLdirty){const _t0=performance.now();GM.base=fillMesh(GM.base||mkMesh(),VS.base,{});
     GM.bk=GM.bk||[];for(let q=0;q<=NLV;q++){GM.bk[q]=fillMesh(GM.bk[q]||mkMesh(),(VS.bk||[]).filter(p=>p.lvk+1===q),{});}
     GM.lv=GM.lv||[];for(let k=0;k<NLV;k++){GM.lv[k]=GM.lv[k]||{nw:mkMesh(),wf:mkMesh(),pf:mkMesh()};fillMesh(GM.lv[k].nw,VS.lv[k].nw,{});fillMesh(GM.lv[k].wf,VS.lv[k].wf,{});fillMesh(GM.lv[k].pf,VS.lv[k].pf,{});}
     freePanels(GM.dpan);panelMeshes(VS.dpan);GM.dpan=VS.dpan;
     if(GM.rot)for(const e of GM.rot){freeMesh(e.mesh);e.mesh=null;}for(const e of VS.rot||[])e.mesh=fillMesh(mkMesh(),e.parts,{});GM.rot=VS.rot||[];
-    GLdirty=false;GLwallKey='';}
+    GLdirty=false;GLwallKey='';PERF.meshMs=performance.now()-_t0;}
   // 共通の値
   setMainCommon(sky);
   // ---- 荒野 ----
+  PERF.cat='地面・景色';
   if(DRIVE.on){if(!GM.roadl)GM.roadl=fillMesh(mkMesh(),roadLineParts(),{});GM.city=GM.city||[];GM.ruin=GM.ruin||[];
     if(TER.dirty||!GM.terrain){GM.rocks=fillMesh(GM.rocks||mkMesh(),rockParts(TER.cx,TER.cz,720),{});const T=buildTerrainArrays(TER.cx,TER.cz);GM.terrain=GM.terrain||mkMesh();gl.bindBuffer(gl.ARRAY_BUFFER,GM.terrain.tri.buf);gl.bufferData(gl.ARRAY_BUFFER,T,gl.STATIC_DRAW);GM.terrain.tri.count=T.length/STRIDE;TER.dirty=false;}
     const WM=worldMatrix();useMain(sky.light,true);gl.uniform1f(PM.u.uTravel,0);drawMesh(GM.terrain,WM);if(typeof courseDraw==='function')courseDraw(WM);drawMesh(GM.rocks,WM);drawMesh(GM.roadl,WM);
@@ -6838,7 +6892,26 @@ function glFrame(sky){
     for(const s of sitesNear(VEH.x,VEH.z,1300)){const d=Math.hypot(s.x-VEH.x,s.z-VEH.z),lim=s.kind==='ruin'?s.r+1200:s.kind==='wreck'?520:s.r+780;if(d>lim)continue;
       let m=GM.site.get(s.id);if(!m){m=fillMesh(mkMesh(),siteParts(s),{});GM.site.set(s.id,m);}drawMesh(m,WM);}gl.uniform1f(PM.u.uTravel,travel);}
   else{useMain(sky.light,true);drawMesh(GM.world);}
+  // 重さの試験（作者の希望 2026-12-16）：同じ車両を並べて描く。元の車両はいちばん最後に描く（乗組員の名札などのため）
+  {const VP0=VPm,offs=perfOffsets();for(let q=0;q<offs.length;q++){const o=offs[q],main=q===offs.length-1;PERF.main=main;
+    VPm=o?M4.mul(VP0,M4.tr(o[0],0,o[1])):VP0;setMainCommon(sky);drawVehBody(sky,t,main);}
+    VPm=VP0;setMainCommon(sky);PERF.main=true;PERF.cat='その他';}
+  // ---- 粉じん（ビルボード） ----
+  if(dust.length){
+    if(!sprVAO){const vao=gl.createVertexArray();gl.bindVertexArray(vao);const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+      const L_=[['aPos',3,0],['aCorner',2,3],['aCol',4,5],['aSize',1,9]];for(const [nm,sz,off] of L_){const l=PS.a[nm];gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,sz,gl.FLOAT,false,40,off*4);}
+      gl.bindVertexArray(null);sprVAO={vao,buf};}
+    const A=[];const cr=HAZE[0]/255,cg=HAZE[1]/255,cb=HAZE[2]*0.9/255;
+    for(const d of dust){const a=d.a*clamp(d.life,0,1);for(const [u,v] of[[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]])A.push(d.x,d.y,d.z,u,v,cr,cg,cb,a,d.r);}
+    gl.useProgram(PS.p);gl.uniformMatrix4fv(PS.u.uVP,false,VPm);gl.uniform3fv(PS.u.uR,RT);gl.uniform3fv(PS.u.uU,UP);
+    gl.bindBuffer(gl.ARRAY_BUFFER,sprVAO.buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(A),gl.DYNAMIC_DRAW);
+    gl.depthMask(false);gl.bindVertexArray(sprVAO.vao);gl.drawArrays(gl.TRIANGLES,0,A.length/10);gl.depthMask(true);
+  }
+  gl.bindVertexArray(null);
+}
+function drawVehBody(sky,t,main){
   // ---- 足回り ----
+  PERF.cat='足回り';
   useMain(sky.light,false);
   if(!legMode())drawMesh(GM.inner);
   const ang=-travel;
@@ -6873,6 +6946,7 @@ function glFrame(sky){
   if(tireMode())drawTires(VM);
   drawArms(VM);
   GHOSTA=baseOn()&&mode==='out'?0.28:1;
+  PERF.cat='車体・部屋';
   drawMesh(GM.base,VM);
   const dyn=[];
   // 昇降機のかご
@@ -6889,19 +6963,19 @@ function glFrame(sky){
     useMain(vl,false);
     const ck=cutKeyNow();if(VS.cutKey!==ck)buildCutWalls(ck);if(GLwallKey!==VS.cutKey){GM.cut=fillMesh(GM.cut||mkMesh(),VS.cut,{});freePanels(GM.cutPan);panelMeshes(VS.cutPan);GM.cutPan=VS.cutPan;GLwallKey=VS.cutKey;}
     drawMesh(GM.cut,VM);
-    {const gls=[];useMain(sky.light,false);drawRot(VM,e=>e.lv<=curLv);drawPanels(VS.dpan,VM,P=>lvOfKey(P.key)<curLv,gls);useMain(vl,false);drawPanels(VS.cutPan,VM,null,gls);drawGlass(gls);}
-    drawGrid(VM);
+    PERF.cat='設置物・扉・窓';{const gls=[];useMain(sky.light,false);drawRot(VM,e=>e.lv<=curLv);drawPanels(VS.dpan,VM,P=>lvOfKey(P.key)<curLv,gls);useMain(vl,false);drawPanels(VS.cutPan,VM,null,gls);drawGlass(gls);}
+    PERF.cat='乗組員・動く物';if(main)drawGrid(VM);
     const cp=[];crew.forEach(c=>{if(Math.abs(c.wy-curLv*LH)<LH*0.75)crewParts(c,cp);else c._head=null;});cp.push(...dyn);drawMesh(dynMesh('crew',cp),VM);
-    drawFloorEdit(VM);
+    if(main)drawFloorEdit(VM);
   }else{
     // 外観編集で床を使う道具（部屋・装備・選択）のとき：編集中の階より上は半透明にして、マス目を出す
     const fe=editMode==='ext'&&!extTool(),top=fe?curLv:NLV-1;
     for(let k=0;k<=top;k++){drawMesh(GM.lv[k].nw,VM);drawMesh(GM.lv[k].wf,VM);drawMesh(GM.lv[k].pf,VM);}
-    drawRot(VM,fe?e=>e.lv<=curLv:null);
+    PERF.cat='設置物・扉・窓';drawRot(VM,fe?e=>e.lv<=curLv:null);
     {const gls=[];drawPanels(VS.dpan,VM,fe?P=>lvOfKey(P.key)<=curLv:null,gls);drawGlass(gls);}
-    GHOSTA=1;if(fe){drawGrid(VM);drawFloorEdit(VM);}
+    GHOSTA=1;PERF.cat='乗組員・動く物';if(fe&&main){drawGrid(VM);drawFloorEdit(VM);}
     // 外観で装甲・窓を付けるときの印
-    if(extTool()){const ws=extBox?boxTargets():[epaint&&epaint.last||hoverWall].filter(Boolean);const hp=[];for(const w of ws){const A=armGeo(w.k,w.i+','+w.j+','+w.d);if(A){const ok=edgeTargets(w).ok;const E=EDGET[tool];const col=ok?(E.st&&E.st!=='none'||E.paint||E.body||E.wshape!=null||E.warm?'#70e070':'#f0a040'):'#ff3020';const y0=lvY(w.k);
+    if(main&&extTool()){const ws=extBox?boxTargets():[epaint&&epaint.last||hoverWall].filter(Boolean);const hp=[];for(const w of ws){const A=armGeo(w.k,w.i+','+w.j+','+w.d);if(A){const ok=edgeTargets(w).ok;const E=EDGET[tool];const col=ok?(E.st&&E.st!=='none'||E.paint||E.body||E.wshape!=null||E.warm?'#70e070':'#f0a040'):'#ff3020';const y0=lvY(w.k);
       const mk=toolMask();if(A.room&&mk.includes('r'))hp.push(edgeBox(A.g,0.15,0.2,y0,y0+CABH,col,{em:1}));if(A.deck&&mk.includes('d'))hp.push(edgeBox(A.g,0.01,0.06,y0,y0+1.05,col,{em:1}));if(A.hull&&mk.includes('h'))hp.push(edgeBox(A.g,A.hoff+0.01,A.hoff+0.06,effClear(),FY,col,{em:1}));}}
       if(hp.length){gl.depthMask(false);drawMesh(dynMesh('whl',hp),VM,{alpha:0.45,noLines:true});gl.depthMask(true);}}
     for(const c of crew){const [k,i,j]=decN(crewNode(c));
@@ -6911,19 +6985,7 @@ function glFrame(sky){
     drawMesh(dynMesh('extdyn',dyn),VM);
     if(fe&&top<NLV-1){gl.depthMask(false);for(let k=top+1;k<NLV;k++){drawMesh(GM.lv[k].nw,VM,{alpha:0.16,noLines:true});drawMesh(GM.lv[k].wf,VM,{alpha:0.16,noLines:true});}gl.depthMask(true);}
   }
-  drawBlocks(VM);
-  // ---- 粉じん（ビルボード） ----
-  if(dust.length){
-    if(!sprVAO){const vao=gl.createVertexArray();gl.bindVertexArray(vao);const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);
-      const L_=[['aPos',3,0],['aCorner',2,3],['aCol',4,5],['aSize',1,9]];for(const [nm,sz,off] of L_){const l=PS.a[nm];gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,sz,gl.FLOAT,false,40,off*4);}
-      gl.bindVertexArray(null);sprVAO={vao,buf};}
-    const A=[];const cr=HAZE[0]/255,cg=HAZE[1]/255,cb=HAZE[2]*0.9/255;
-    for(const d of dust){const a=d.a*clamp(d.life,0,1);for(const [u,v] of[[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]])A.push(d.x,d.y,d.z,u,v,cr,cg,cb,a,d.r);}
-    gl.useProgram(PS.p);gl.uniformMatrix4fv(PS.u.uVP,false,VPm);gl.uniform3fv(PS.u.uR,RT);gl.uniform3fv(PS.u.uU,UP);
-    gl.bindBuffer(gl.ARRAY_BUFFER,sprVAO.buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(A),gl.DYNAMIC_DRAW);
-    gl.depthMask(false);gl.bindVertexArray(sprVAO.vao);gl.drawArrays(gl.TRIANGLES,0,A.length/10);gl.depthMask(true);
-  }
-  gl.bindVertexArray(null);
+  PERF.cat='大型ブロック';drawBlocks(VM);PERF.cat='';
 }
 // 大型ブロック：制作画面では左の「ブロック」の滑りで透かせる（作者の希望）。車内の表示では今の階より上の階のブロックは描かない
 let BKALPHA=1;try{const v=parseFloat(localStorage.getItem('crawlerBkAlpha'));if(v>=0&&v<=1)BKALPHA=v;}catch(e){}
@@ -9777,6 +9839,7 @@ function renderJobs(body,foot,c){const rp=repOf(c.name);let h=`<div style="margi
   for(const id of['bGarage','bCfg','bStats','bKeys','bHelp']){const b=document.getElementById(id);b.textContent=LB[id];menu.appendChild(b);}
   const tb=document.createElement('button');const tl=()=>{tb.textContent='🧪 試験モード：'+(TESTMODE?'オン（家具の見た目を自由に選べる）':'オフ（見た目を上げるのは都市でお金を払う）');};tl();
   tb.onclick=()=>{TESTMODE=!TESTMODE;try{localStorage.setItem('crawlerTestMode',TESTMODE?'1':'0');}catch(e){}tl();toast('試験モードを'+(TESTMODE?'オン':'オフ')+'にしました');};if(!BUILDMODE)menu.appendChild(tb);
+  {const pb=document.createElement('button');pb.textContent='📊 重さを測る';pb.onclick=()=>perfToggle();menu.appendChild(pb);}
   {const tb2=document.createElement('button');tb2.textContent='🏠 タイトル画面へ';tb2.onclick=()=>{save();try{sessionStorage.removeItem('crawlerMode');sessionStorage.removeItem('crawlerNoTitle');}catch(e){}location.reload();};menu.appendChild(tb2);}
   const close=()=>{menu.style.display='none';};
   bm.onclick=e=>{e.stopPropagation();if(menu.style.display==='flex'){close();return;}const r=bm.getBoundingClientRect();menu.style.display='flex';menu.style.top=(r.bottom+6)+'px';menu.style.right=Math.max(8,innerWidth-r.right)+'px';};
@@ -9797,7 +9860,7 @@ function loop(now){
   gameMin+=dt*GAMESPEED();lifeTick(dt*GAMESPEED()/60);burnFuel(0,dt*GAMESPEED()/60);
   driveUpdate(dt);updateWorld(dt);updateCrew(dt);updateDoors(dt);keyTick(dt);
   if(camGoal){const k=Math.min(1,dt*8);cam.yaw+=(camGoal.yaw-cam.yaw)*k;cam.pitch+=(camGoal.pitch-cam.pitch)*k;if(Math.abs(camGoal.yaw-cam.yaw)<0.002&&Math.abs(camGoal.pitch-cam.pitch)<0.002){cam.yaw=camGoal.yaw;cam.pitch=camGoal.pitch;camGoal=null;}}
-  frame(dt);updateConfirm();
+  perfFrame(()=>frame(dt),now);updateConfirm();
   const m=Math.floor(gameMin)%1440;if(m!==lastMin){lastMin=m;document.getElementById('clock').textContent=String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');}
   listT+=dt;if(listT>0.4){listT=0;renderCrewList();}
   requestAnimationFrame(loop);
