@@ -5345,7 +5345,7 @@ function lgToe(P,t,q,fh,col,lv){const B=(x0,y0,z0,x1,y1,z1,c,o)=>P.push(boxPart(
   if(c.toe!=='std'){freeMesh(M.foot);const P=[];lgToe(P,c.toe,w[2],G.fh,T.col,lv);M.foot=fillMesh(mkMesh(),P,{});}
   M._lb=1;return M;};}
 // ---- 腕：車体のすぐ外のマスに付ける。カニの腕のように、上腕を上げて前腕を前へ折り返す ----
-function armCfg(){const g=CFG.arms||{};return{P:Array.isArray(g.P)?g.P.filter(p=>p&&isFinite(p.i)&&isFinite(p.j)&&ARMK[p.k]).map(p=>Object.assign({i:p.i|0,j:p.j|0,k:p.k,sz:clamp((p.sz|0)||2,1,5),st:LSEG[p.st]?p.st:'armor',a:clamp(Math.round(+p.a||0),-180,180),t:clamp(Math.round(+p.t||0),-180,180),e:clamp(Math.round(+p.e||0),-180,180),b:clamp(Math.round(p.b==null?45:+p.b),-180,180),w:clamp(Math.round(+p.w||0),-180,180),cp:clamp(Math.round(+p.cp||0),-180,180),cy:clamp(Math.round(+p.cy||0),-180,180),cr:clamp(Math.round(+p.cr||0),-180,180),l0:clamp(p.l0==null?2:p.l0|0,0,4),l1:clamp(p.l1==null?2:p.l1|0,0,4),nl:clamp(p.nl|0,0,4),o:clamp(Math.round((+p.o||0)*4)/4,0,4),mh:clamp(Math.round((+p.mh||0)*4)/4,-4,12),fl:clamp(p.fl==null?2:p.fl|0,0,4),sl:clamp(p.sl==null?1:p.sl|0,0,4),csz:clamp(Math.round((+p.csz||1)*20)/20,0.5,2)},GEARC.LA[p.la]?{la:p.la}:{},GEARC.LA[p.la1]||p.la1==='none'?{la1:p.la1}:{},GEARC.LA[p.las]||p.las==='same'?{las:p.las}:{},CLAWS[p.cs]?{cs:p.cs}:{},gearKeep({pc:p.pc,ac:p.ac}))).slice(0,16):[]};}
+function armCfg(){const g=CFG.arms||{};return{P:Array.isArray(g.P)?g.P.filter(p=>p&&isFinite(p.i)&&isFinite(p.j)&&ARMK[p.k]).map(p=>Object.assign({i:p.i|0,j:p.j|0,k:p.k,sz:clamp((p.sz|0)||2,1,5),st:LSEG[p.st]?p.st:'armor',a:clamp(Math.round(+p.a||0),-180,180),t:clamp(Math.round(+p.t||0),-180,180),e:clamp(Math.round(+p.e||0),-180,180),b:clamp(Math.round(p.b==null?45:+p.b),-180,180),w:clamp(Math.round(+p.w||0),-180,180),cp:clamp(Math.round(+p.cp||0),-180,180),cy:clamp(Math.round(+p.cy||0),-180,180),cr:clamp(Math.round(+p.cr||0),-180,180),l0:clamp(p.l0==null?2:p.l0|0,0,4),l1:clamp(p.l1==null?2:p.l1|0,0,4),nl:clamp(p.nl|0,0,4),o:clamp(Math.round((+p.o||0)*4)/4,0,4),mh:clamp(Math.round((+p.mh||0)*4)/4,-4,12),fl:clamp(p.fl==null?2:p.fl|0,0,4),sl:clamp(p.sl==null?1:p.sl|0,0,4),csz:clamp(Math.round((+p.csz||1)*20)/20,0.5,2)},GEARC.LA[p.la]?{la:p.la}:{},GEARC.LA[p.la1]||p.la1==='none'?{la1:p.la1}:{},GEARC.LA[p.las]||(typeof SLV!=='undefined'&&SLV[p.las])||p.las==='same'?{las:p.las}:{},CLAWS[p.cs]?{cs:p.cs}:{},gearKeep({pc:p.pc,ac:p.ac}))).slice(0,16):[]};}
 // 外向き（腕の付く向き）：車体がどちらの隣にあるか。横を先に見る
 function armDir(i,j){if(hullAt(i,j))return null;if(hullAt(i,j-1))return[0,1];if(hullAt(i,j+1))return[0,-1];if(hullAt(i-1,j))return[1,0];if(hullAt(i+1,j))return[-1,0];return null;}
 function armTool(P,k,F,col,lv,ph){const B=(x0,y0,z0,x1,y1,z1,c,o)=>P.push(boxPart(x0,y0,z0,x1,y1,z1,c,o)),out={},GUN='#3a3a36',STL='#b8bcc0',Y='#d0a02a';
@@ -5679,7 +5679,7 @@ function armMeshes(p){const key=[p.k,p.sz,p.st,p.la||'',p.la1||'',p.l0,p.l1,p.nl
     for(const s of[-1,1])P.push(lgCyl('x',0,.3*f,s*.24*f,.045*f,L0,L1,8,LGC.oil));P.push(boxPart(L0,.36*f,-.06*f,L1,.42*f,.06*f,LGC.yel));});
   const P=[],TF=ARMTV>=2?armTool2:armTool,o=TF(P,p.k,f*(p.k==='claw'&&ARMTV<2?1.45:1.2),col,lv,p.cs,p.fl,p.sl);M.tool=fillMesh(mkMesh(),P,{});M.tip=o.tip||f*2;
   // 袖（手首からハサミまでの筒）の装甲（作者の希望 2026-12-16）。'same'＝前腕と同じ
-  {const a1=p.la1==='none'?'':p.la1||p.la||'',ks=p.las==='same'?a1:p.las||'';if(p.k==='claw'&&ks&&GEARC.LA[ks]&&o.sv&&o.sv.x1-o.sv.x0>0.08){M.las=laMesh(ks,1,o.sv.x1-o.sv.x0,o.sv.w);M.lasX=o.sv.x0;M.lasPre=o.sv.pre;}}
+  {const a1=p.la1==='none'?'':p.la1||p.la||'',ks=p.las==='same'?a1:p.las||'';if(p.k==='claw'&&ks&&(GEARC.LA[ks]||SLV[ks])&&o.sv&&o.sv.x1-o.sv.x0>0.08){M.las=SLV[ks]?slvMesh(ks,o.sv.x1-o.sv.x0,o.sv.w):laMesh(ks,1,o.sv.x1-o.sv.x0,o.sv.w);M.lasX=o.sv.x0;M.lasPre=o.sv.pre;}}
   M.jx=o.jx||0;if(o.base)M.base=fillMesh(mkMesh(),o.base,{});if(o.rot)M.rot=fillMesh(mkMesh(),o.rot,{});if(o.jaw){M.jaw=fillMesh(mkMesh(),o.jaw,{});M.jp=o.jp;}if(o.chain)M.chain=o.chain.map(c=>fillMesh(mkMesh(),c,{}));if(o.hook)M.hook=fillMesh(mkMesh(),o.hook,{});
   M.barrel=mk(P=>P.push(lgCyl('x',0,0,0,.11*f,0,1,10,LGC.oil)));M.rod=mk(P=>P.push(lgCyl('x',0,0,0,.055*f,0,1,8,LGC.hyd)));
   return ARMMC[key]=M;}
@@ -8712,7 +8712,7 @@ function armEdit(kind,i0,i1,j0,j1){const P=armCfg().P;const inR=(i,j)=>i>=i0&&i<
    h+=SEP('上腕の長さ')+ARMLN.map((n,k)=>B('armln','0:'+k,ARMSEL.l0===k,n)).join('')+SEP('前腕の長さ')+ARMLN.map((n,k)=>B('armln','1:'+k,ARMSEL.l1===k,n)).join('')+SEP('付け根の長さ')+ARMNN.map((n,k)=>B('armnl',k,ARMSEL.nl===k,n)).join('')+SEP('車体からの距離')+[0,.5,1,1.5,2,3,4].map(v=>B('armo',v,ARMSEL.o===v,v?v+'m':'車体に付ける')).join('')+SEP('付け根の高さ')+[-1,0,1,2,3,5,8].map(v=>B('armmh',v,ARMSEL.mh===v,v?(v>0?'+':'')+v+'m':'ふつう')).join('');
    h+=SEP('上腕の装甲')+B('armla','',!ARMSEL.la,'なし','装甲なし')+Object.keys(GEARC.LA).map(k=>B('armla',k,ARMSEL.la===k,GEARL.LA[k])).join('');
    h+=SEP('前腕の装甲')+B('armla1','',!ARMSEL.la1,'上腕と同じ')+B('armla1','none',ARMSEL.la1==='none','なし','装甲なし')+Object.keys(GEARC.LA).map(k=>B('armla1',k,ARMSEL.la1===k,GEARL.LA[k])).join('');
-   if(ARMSEL.k==='claw')h+=SEP('袖の装甲（手首からハサミまでの筒）')+B('armlas','',!ARMSEL.las,'なし','装甲なし')+B('armlas','same',ARMSEL.las==='same','前腕と同じ')+Object.keys(GEARC.LA).map(k=>B('armlas',k,ARMSEL.las===k,GEARL.LA[k])).join('');
+   if(ARMSEL.k==='claw')h+=SEP('袖の装甲（手首からハサミまでの筒）')+B('armlas','',!ARMSEL.las,'なし','装甲なし')+B('armlas','same',ARMSEL.las==='same','前腕と同じ')+Object.keys(GEARC.LA).map(k=>B('armlas',k,ARMSEL.las===k,GEARL.LA[k])).join('')+SEP('袖だけの装甲')+Object.entries(SLV).map(([k,d])=>B('armlas',k,ARMSEL.las===k,d.n,d.sm)).join('');
    h+=SEP('左右対称')+B('armsym',ARMSYM?0:1,ARMSYM,'左右対称',ARMSYM?'オン':'オフ');
    return h+HELP('先端を選んでから「腕を付ける」で、黄色い線のすぐ外側（車体の横・前・後ろ）のマスをタップします。横の腕はカニのように上腕を上げ、前腕を前へ折り返します。大きさ（小・中・大）・節の形・装甲は「⚙ 調整」で選んでから付けます（大きいほど警告の帯・灯火・装甲・油圧などが増えます）。付けた腕は「見る」でタップすると、先端・大きさ・向きなどを変えられます。色は「🎨 塗装」の「足回り」で塗ります。履帯・脚・タイヤのどれにも付けられます。見た目だけで、性能は変わりません');};
  // 塗装：腕も塗る
@@ -8762,7 +8762,7 @@ function armSelP(){if(!SELG||SELG.kind!=='arm')return null;const P=armCfg().P.ma
     +'<div class="ahd">付け根の高さ</div>'+SB('ah:-1','⇊','下げる','1m')+SB('ah:-0.25','↓','下げる','0.25m')+SV('高さ',((p.mh||0)>0?'+':'')+(p.mh||0)+'m')+SB('ah:0.25','↑','上げる','0.25m')+SB('ah:1','⇈','上げる','1m')+SB('ah:0','⟲','ふつう','');
   h+='<div class="ahd">上腕の装甲</div>'+SB('al:','','なし',null,!p.la)+Object.keys(GEARC.LA).map(k=>SB('al:'+k,'',GEARL.LA[k],null,p.la===k)).join('');
   h+='<div class="ahd">前腕の装甲</div>'+SB('af:','','上腕と同じ',null,!p.la1)+SB('af:none','','なし',null,p.la1==='none')+Object.keys(GEARC.LA).map(k=>SB('af:'+k,'',GEARL.LA[k],null,p.la1===k)).join('');
-  if(p.k==='claw')h+='<div class="ahd">袖の装甲（手首からハサミまでの筒）</div>'+SB('asv:','','なし',null,!p.las)+SB('asv:same','','前腕と同じ',null,p.las==='same')+Object.keys(GEARC.LA).map(k=>SB('asv:'+k,'',GEARL.LA[k],null,p.las===k)).join('');
+  if(p.k==='claw')h+='<div class="ahd">袖の装甲（手首からハサミまでの筒）</div>'+SB('asv:','','なし',null,!p.las)+SB('asv:same','','前腕と同じ',null,p.las==='same')+Object.keys(GEARC.LA).map(k=>SB('asv:'+k,'',GEARL.LA[k],null,p.las===k)).join('')+'<div class="ahd">袖だけの装甲</div>'+Object.entries(SLV).map(([k,d])=>SB('asv:'+k,'',d.n,d.sm,p.las===k)).join('');
   h+='<div class="ahd">そのほか</div>'+SB('gdel','✕','この腕を外す',S.m>=0?'左右とも':'')+SB('gx','','選ぶのをやめる',null);return h;};}
 {const _b=selgBind;selgBind=function(box){if(!SELG||SELG.kind!=='arm')return _b(box);box.querySelectorAll('[data-sx]').forEach(b=>b.onclick=e=>{e.stopPropagation();const v=b.dataset.sx;
   if(v==='gx'){SELG=null;showSel();return;}
@@ -10017,6 +10017,43 @@ function legStrut(VM,G,M,x,y,q,s,po){const f=G.f,h=.42*f,y0=G.under?y+G.drop-.05
   // 斜めの筋かいと警告の縞
   drawMesh(M.beam,lgBeamM(P([x,y0-h,z0]),P([x,y1+h,z1]),.12*f,.12*f),po);
   if(G.ro>0.6)drawMesh(M.stripe,lgBeamM(P([x-.5*f,y0+h+.09*f,z0]),P([x-.5*f,y1+h+.09*f,z1]),.03*f,.06*f),po);}
+
+// ---- 袖だけの装甲（作者の希望 2026-12-16）：ハサミの袖（手首からハサミまでの筒）に合わせて形を作る。x＝袖の長さ方向、r＝筒の半径 ----
+const SLVC={b:'#5a5c3c',d:'#3e402c',l:'#6c6e4a',bolt:'#8a8c86',y:'#d8a020',k:'#262624',chr:'#b8bab4',cl:'#8a7a58',st:'#4a3a28',br:'#a08040'};
+// 筒のまわりに置く板（x0〜x1、半径 ra〜rb は根元・先で変えられる、角度 ang、幅 hw）
+function slvPlate(P,x0,x1,ra0,rb0,ra1,rb1,ang,hw0,hw1,col){const c=Math.cos(ang),s=Math.sin(ang),pt=(x,rad,t)=>[x,rad*c-t*s,rad*s+t*c];
+  const V=[pt(x0,ra0,-hw0),pt(x0,ra0,hw0),pt(x0,rb0,hw0),pt(x0,rb0,-hw0),pt(x1,ra1,-hw1),pt(x1,ra1,hw1),pt(x1,rb1,hw1),pt(x1,rb1,-hw1)];
+  const ref=[(x0+x1)/2,((ra0+rb0+ra1+rb1)/4)*c,((ra0+rb0+ra1+rb1)/4)*s],F=[[0,1,2,3],[4,7,6,5],[0,4,5,1],[3,2,6,7],[1,5,6,2],[0,3,7,4]];
+  P.push(partOf(F.map(q=>polyFace(q.map(i=>V[i]),col,ref))));}
+function slvRing(P,x0,x1,r0,r1,n,col){for(let i=0;i<n;i++){const a=i/n*Math.PI*2,hw=Math.tan(Math.PI/n)*r1*1.02;slvPlate(P,x0,x1,r0,r1,r0,r1,a,hw*r0/r1,hw*r0/r1,col);}}
+const SLV={
+  sv_ring:{n:'節の輪の殻',sm:'カニの脚の節',f(P,L,r,C){const n=Math.max(3,Math.round(L/(r*0.95))),g=L/n;
+    for(let i=0;i<n;i++){const x=i*g;P.push(lgCyl('x',0,0,0,r*1.16,x+g*0.04,x+g*0.8,14,i%2?C.b:C.l));P.push(lgCyl('x',0,0,0,r*1.24,x+g*0.8,x+g*0.94,14,C.d));
+      for(const a of[-0.35,0.35])P.push(boxPart(x+g*0.4-r*0.05,r*1.13*Math.cos(a)-r*0.05,r*1.13*Math.sin(a)-r*0.05,x+g*0.4+r*0.05,r*1.13*Math.cos(a)+r*0.07,r*1.13*Math.sin(a)+r*0.05,C.bolt));}}},
+  sv_scale:{n:'重ねうろこ板',sm:'先へ重なる板',f(P,L,r,C){const n=Math.max(2,Math.round(L/(r*0.8))),g=L/n,m=8;P.push(lgCyl('x',0,0,0,r*1.06,0,L,m*2,C.d));
+    for(let i=0;i<n;i++)for(let k=0;k<m;k++){const a=(k+(i%2)*0.5)/m*Math.PI*2,hw=r*Math.tan(Math.PI/m)*1.25;slvPlate(P,i*g,Math.min(L,i*g+g*1.25),r*1.06,r*1.14,r*1.2,r*1.3,a,hw*0.9,hw*1.1,(i+k)%3?C.b:C.l);}}},
+  sv_fin:{n:'背びれと横板',sm:'背中に並ぶひれ',f(P,L,r,C){P.push(lgCyl('x',0,0,0,r*1.12,0,L,14,C.b));const n=Math.max(2,Math.round(L/(r*0.7))),g=L/n;
+    for(let i=0;i<n;i++){const h=r*(1.75-0.35*i/n);slvPlate(P,i*g+g*0.08,i*g+g*0.92,r*1.08,h,r*1.08,h*0.82,0,r*0.15,r*0.1,i%2?C.l:C.d);
+      P.push(boxPart(i*g+g*0.3,h*0.9-r*0.05,-r*0.13,i*g+g*0.42,h*0.9+r*0.05,r*0.13,C.y));}
+    for(const sg of[-1,1])slvPlate(P,L*0.04,L*0.96,r*1.1,r*1.3,r*1.1,r*1.36,sg*1.9,r*0.6,r*0.66,C.l);}},
+  sv_cage:{n:'格子のガード',sm:'棒と輪の囲い',f(P,L,r,C){P.push(lgCyl('x',0,0,0,r*1.03,0,L,12,C.d));const n=Math.max(2,Math.round(L/(r*1.1)));
+    for(let k=0;k<8;k++)slvPlate(P,0,L,r*1.3,r*1.42,r*1.3,r*1.42,k/8*Math.PI*2,r*0.06,r*0.06,C.k);
+    for(let i=0;i<=n;i++){const x=i/n*L;slvRing(P,Math.max(0,x-r*0.07),Math.min(L,x+r*0.07),r*1.0,r*1.48,16,i%2?C.y:C.b);}}},
+  sv_hex:{n:'六角の筒とナット',sm:'締め付けナット',f(P,L,r,C){P.push(lgCyl('x',0,0,0,r*1.2,0,L,6,C.b));
+    for(const [a,b] of[[0,r*0.4],[L-r*0.4,L],[L*0.5-r*0.15,L*0.5+r*0.15]])P.push(lgCyl('x',0,0,0,r*1.4,Math.max(0,a),Math.min(L,b),6,C.d));
+    for(let k=0;k<6;k++){const a=k/6*Math.PI*2+Math.PI/6;for(const x of[r*0.2,L-r*0.2])P.push(boxPart(x-r*0.07,Math.cos(a)*r*1.34-r*0.07,Math.sin(a)*r*1.34-r*0.07,x+r*0.07,Math.cos(a)*r*1.34+r*0.07,Math.sin(a)*r*1.34+r*0.07,C.bolt));}}},
+  sv_hyd:{n:'半分の覆いと油圧',sm:'上の覆い＋油圧の筒',f(P,L,r,C){for(let k=0;k<6;k++){const a=Math.PI*(-0.38+0.76*k/5);slvPlate(P,0,L,r*1.06,r*1.24,r*1.06,r*1.24,a,r*0.34,r*0.34,k%2?C.b:C.l);}
+    for(const sg of[-1,1]){const z=sg*r*1.15,y=-r*0.55;P.push(lgCyl('x',0,y,z,r*0.2,0,L*0.6,10,C.d));P.push(lgCyl('x',0,y,z,r*0.1,L*0.6,L,8,C.chr));
+      P.push(boxPart(0,y-r*0.26,z-r*0.08,r*0.25,y+r*0.26,z+r*0.08,C.k));P.push(boxPart(L-r*0.25,y-r*0.22,z-r*0.08,L,y+r*0.22,z+r*0.08,C.k));}
+    P.push(lgCyl('x',0,r*0.2,0,r*0.06,0,L,6,'#c03020'));}},
+  sv_cuff:{n:'つば広の手甲',sm:'先が広がる籠手',f(P,L,r,C){const m=10;for(let k=0;k<m;k++){const a=k/m*Math.PI*2,hw=r*Math.tan(Math.PI/m)*1.08;slvPlate(P,0,L*0.82,r*1.08,r*1.2,r*1.3,r*1.44,a,hw,hw*1.25,k%2?C.b:C.l);
+      slvPlate(P,L*0.82,L,r*1.3,r*1.5,r*1.55,r*1.74,a,hw*1.25,hw*1.5,C.d);}
+    slvRing(P,L*0.3,L*0.38,r*1.12,r*1.3,m,C.y);for(let k=0;k<m;k++){const a=k/m*Math.PI*2+Math.PI/m;P.push(boxPart(L*0.9-r*0.05,Math.cos(a)*r*1.66-r*0.05,Math.sin(a)*r*1.66-r*0.05,L*0.9+r*0.05,Math.cos(a)*r*1.66+r*0.05,Math.sin(a)*r*1.66+r*0.05,C.bolt));}}},
+  sv_wrap:{n:'布と革帯の巻き',sm:'砂よけの巻き布',f(P,L,r,C){P.push(lgCyl('x',0,0,0,r*1.14,0,L,14,C.cl));const n=Math.max(2,Math.round(L/(r*0.9)));
+    for(let i=0;i<n;i++){const x=(i+0.5)/n*L;P.push(lgCyl('x',0,0,0,r*1.2,x-r*0.1,x+r*0.1,14,C.st));P.push(boxPart(x-r*0.14,r*1.14,-r*0.12,x+r*0.14,r*1.3,r*0.12,C.br));}
+    for(let i=0;i<n*2;i++){const x=(i+0.25)/(n*2)*L,a=(i*1.7)%6.28;P.push(boxPart(x-r*0.18,Math.cos(a)*r*1.12-r*0.03,Math.sin(a)*r*1.12-r*0.18,x+r*0.18,Math.cos(a)*r*1.12+r*0.06,Math.sin(a)*r*1.12+r*0.18,'#7a6a4a'));}}},
+};
+const SLVM={};function slvMesh(k,len,w){const key=k+len.toFixed(2)+w.toFixed(2);if(SLVM[key])return SLVM[key];const P=[];SLV[k].f(P,len,w/2,SLVC);return SLVM[key]=fillMesh(mkMesh(),P,{});}
 </script>
 </body>
 </html>
