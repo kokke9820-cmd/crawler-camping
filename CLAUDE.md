@@ -20,6 +20,13 @@
 - GitHub：https://github.com/kokke9820-cmd/crawler-camping （公開）
 - 公開ページ：https://kokke9820-cmd.github.io/crawler-camping/ （main の一番上の階層から公開。送ってから1〜2分で反映）
 - セーブは端末のブラウザ内（localStorage、`crawler` で始まる名前）に保存される。
+- 車両の自動保存（製造面の更新リストの2つ目。おすすめの1A・2A・3Aで作った 2026-12-18。作者の返事しだいで直す）：
+  - 今の車両は今までどおり、変えるたびに保存（crawlerFortress_v2）。保存に失敗したら知らせる。
+  - 車庫で名前を付けた車両を編集しているときは、変えてから2秒後にその車両へ自動で上書きする（Ctrl＋Sや「上書き」は残す）。
+  - 控え：車両を切り替える前（見本・白紙・車庫の読み込み・控えに戻す）と、変えている間は10分ごとに、今の車両を控えに残す。旅と自由に車両を作る画面で別々に最近の20個。同じ中身なら残さない。車庫の画面の「自動保存の控え」で「この控えに戻す」（車庫の車両は変えない）・「車庫に入れる」。
+  - 控えは端末のブラウザの大きい保存場所（IndexedDB の crawlerVault、keeps）。あとの「保存画面の刷新」「書き出し保存フォルダ」もここに作る。
+  - 車両を切り替えたあとの「戻す」は、車庫のどの車両を編集していたかも戻す（履歴に __slot）。
+  - 中身は index.html の AS・asKeep・asSlotWrite・asFlush・asOnChange・asBeforeSwitch・asRenderKeeps・pushHistSlot・saveWarn。
 
 ## 開発の進め方（オープンワールドに向けて。作者の方針 2026-12-16）
 
