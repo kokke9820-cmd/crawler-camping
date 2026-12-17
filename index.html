@@ -9682,7 +9682,7 @@ function loadSlot(id){const v=garageList().find(x=>x.id===id);if(!v)return;try{c
 function openGarage(){document.getElementById('garage').style.display='flex';renderGarage();}
 function closeGarage(){document.getElementById('garage').style.display='none';}
 function renderGarage(){const list=garageList().sort((a,b)=>b.t-a.t);const el=document.getElementById('gList');
-  const cur=list.find(x=>x.id===curSlot);document.getElementById('gCur').textContent=cur?`いま編集中：「${cur.name}」（変えると自動でこの車両に上書きされます）`:'いま編集中：（まだ車庫に保存していない車両。名前を付けて保存すると、そのあとは自動で上書きされます）';
+  const cur=list.find(x=>x.id===curSlot);document.getElementById('gCur').textContent=cur?`いま編集中：「${cur.name}」（車庫の車両は「上書き」かCtrl＋Sで更新。変えた途中は自動保存の控えに残ります）`:'いま編集中：（まだ車庫に保存していない車両。変えた途中は自動保存の控えに残ります）';
   el.innerHTML=list.length?list.map(v=>{let s='';try{s=vehSummary(JSON.parse(v.data))}catch(e){}const kb=Math.round(v.data.length/1024);
     return`<div class="gr${v.id===curSlot?' cur':''}"><div class="gn"><b>${v.name.replace(/</g,'&lt;')}</b><small>${s}<br>${fmtT(v.t)} 保存・${kb}KB</small></div>
       <div class="gb"><button data-gl="${v.id}" class="on">読み込む</button><button data-go="${v.id}">上書き</button><button data-gr="${v.id}">名前</button><button data-gx="${v.id}">複製</button><button data-gd="${v.id}" class="alert">削除</button></div></div>`;}).join(''):'<div style="color:var(--dim);padding:10px">まだ保存した車両はありません。上の欄に名前を入れて「今の車両を保存」を押してください</div>';
@@ -9709,7 +9709,7 @@ document.getElementById('gFile').onchange=e=>{const f=e.target.files[0];if(!f)re
     if(o&&o.kind==='crawlerGarage'&&Array.isArray(o.list))add=o.list;else if(o&&o.LV&&o.items)add=[{name:f.name.replace(/\.json$/,''),data:r.result}];
     const list=garageList();for(const v of add)if(v&&v.data)list.push({id:'v'+Date.now()+Math.floor(Math.random()*1e4),name:v.name||'読み込んだ車両',t:v.t||Date.now(),data:typeof v.data==='string'?v.data:JSON.stringify(v.data)});
     if(garageSave(list)){renderGarage();toast(`${add.length}台を車庫に追加しました`);}}catch(err){toast('このファイルは読み込めません');}};r.readAsText(f);e.target.value='';};
-/* ================= 車両の自動保存（作者が選択 2026-12-18：名前の車両へ自動で上書き・切り替える前と10分ごとの控えを20個・控えは端末のブラウザの大きい保存場所 IndexedDB） ================= */
+/* ================= 車両の自動保存（作者が選択 2026-12-18：名前の車両へは自動で上書きしない・切り替える前と10分ごとの控えを20個・控えは端末のブラウザの大きい保存場所 IndexedDB） ================= */
 var AS=null;
 AS={timer:null,slot:null,dirty:false,last:'',lastT:Date.now(),MAX:20,EVERY:10*60*1000,db:null,mode:BUILDMODE?'build':'trip'};
 const ASWHY={sw:'切り替える前',tm:'10分ごと',rs:'控えに戻す前'};
@@ -9733,7 +9733,8 @@ function asSlotWrite(id){if(!id||id!==curSlot)return;const list=garageList();con
   v.data=data;v.t=Date.now();try{localStorage.setItem(GKEY,JSON.stringify(list));}catch(e){saveWarn(`車庫の「${v.name}」に自動で上書きできませんでした（端末の保存容量がいっぱいです。車庫の古い車両を削除してください）`);return;}
   if(document.getElementById('garage').style.display==='flex')renderGarage();}
 function asFlush(){if(AS&&AS.timer){clearTimeout(AS.timer);AS.timer=null;asSlotWrite(AS.slot);}}
-function asOnChange(){if(!AS)return;AS.dirty=true;clearTimeout(AS.timer);AS.timer=null;if(!curSlot)return;const id=curSlot;AS.slot=id;AS.timer=setTimeout(()=>{AS.timer=null;asSlotWrite(id);},2000);}
+// 車庫の車両は自分で上書きしたときだけ変わる（作者が1Bを選択 2026-12-18）。今の車両は変えるたびに保存（save）し、控えに残す
+function asOnChange(){if(!AS)return;AS.dirty=true;}
 // 別の車両に切り替える前：上書きを済ませ、今の車両を控えに残し、「戻す」で車庫の名前ごと戻れるようにする
 function asBeforeSwitch(){asFlush();asKeep('sw');pushHistSlot();}
 setInterval(()=>{if(AS.dirty&&Date.now()-AS.lastT>=AS.EVERY)asKeep('tm');},60000);
