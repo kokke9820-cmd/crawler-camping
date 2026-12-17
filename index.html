@@ -5257,7 +5257,8 @@ const LEGT={
 const LEGSZ=[1.0,1.5,2.3,3.4,5.0,7.5,11.0],LEGLEN=[.6,.8,1,1.25,1.5],LEGLENL=['とても短い','短い','ふつう','長い','とても長い'];
 const legMode=()=>!!(CFG.legs&&CFG.legs.on);
 // 足回りの部品ごとの塗装（pc＝本体の色、ac＝装甲の色）・装甲の種類（cv 履帯／fa 泥よけ／la 脚）・車体からの距離（o）
-function gearKeep(p){const r={};for(const k of['pc','ac'])if(typeof p[k]==='string'&&/^#[0-9a-f]{6}$/i.test(p[k]))r[k]=p[k];if(GEARC.FA[p.fa])r.fa=p.fa;if(GEARC.LA[p.la])r.la=p.la;if(+p.o)r.o=clamp(+p.o,-9,4);return r;}
+const okPaint=v=>typeof v==='string'?/^#[0-9a-f]{6}$/i.test(v):!!(v&&typeof v==='object'&&Array.isArray(v.c)&&v.c.length&&v.c.every(x=>typeof x==='string'&&/^#[0-9a-f]{6}$/i.test(x)));
+function gearKeep(p){const r={};for(const k of['pc','ac'])if(okPaint(p[k]))r[k]=p[k];if(GEARC.FA[p.fa])r.fa=p.fa;if(GEARC.LA[p.la])r.la=p.la;if(+p.o)r.o=clamp(+p.o,-9,4);return r;}
 // 横のタイヤを車体の下へ寄せられる下限（タイヤの外の面が車体の縁にそろうまで）
 const tireOMin=p=>-Math.round((0.25+clamp(+p.w||1,0.15,9))*4)/4;
 function legCfg(){const g=CFG.legs||{};return{t:LEGT[g.t]?g.t:'spider',sz:clamp(g.sz==null?2:g.sz|0,0,6),n:[4,6,8].includes(g.n)?g.n:6,L:Array.isArray(g.L)?g.L.map(v=>clamp(v|0,0,4)):[2,2,2],at:g.at==='under'?'under':'side',wh:clamp(g.wh|0,-2,2),fold:!!g.fold,lh:clamp(g.lh==null?3:g.lh|0,1,5),rh:clamp(Math.round((+g.rh||0)*4)/4,-3,6),rl:clamp(Math.round((+g.rl||0)*4)/4,0,4),ro:clamp(Math.round((+g.ro||0)*4)/4,0,4),P:Array.isArray(g.P)?g.P.filter(p=>p&&isFinite(p.i)&&isFinite(p.j)).map(p=>Object.assign({i:p.i|0,j:p.j|0,a:clamp(Math.round(+p.a||0),-75,75),t:clamp(Math.round(+p.t||0),-40,40)},gearKeep(p))).slice(0,16):null};}
@@ -10363,6 +10364,12 @@ EXTTABS['塗装']=()=>{const B=(attr,v,on,n,sm,ic,st)=>`<button class="it${on?' 
   pal.querySelectorAll('[data-pwhole]').forEach(b=>b.onclick=()=>ptWhole());
   for(const id of['bPaintAll','bPaintLv']){const e=document.getElementById(id);if(e&&e.onclick){const f=e.onclick;e.onclick=()=>{ptSync();f();};}}
   pal.querySelectorAll('[data-epaint],[data-ipall],[data-gpall],[data-apall]').forEach(b=>{const f=b.onclick;if(f)b.onclick=()=>{ptSync();f();};});};}
+// 足回り（履帯・タイヤ・脚）と腕を、本体も装甲も全部塗る（作者の指摘 2026-12-18：手足の装甲が全部で塗れなかった）
+function ptGearAll(v){const set=o=>{for(const k of['pc','ac']){if(v)o[k]=v;else delete o[k];}};
+  if(gearKind()==='track'){tracksToCustom();if(Array.isArray(CFG.tracks))CFG.tracks.forEach(set);}
+  if(tireMode()){const c=tireCfg(),P=c.P?c.P.slice():tireStdCells();P.forEach(set);CFG.tires={on:true,t:c.t,P,lift:c.lift};}
+  if(legMode()){const c=legCfg(),P=c.P?c.P.slice():legStdCells();P.forEach(set);CFG.legs=Object.assign({on:true},c,{P});}
+  if(CFG.arms&&Array.isArray(CFG.arms.P))CFG.arms.P.forEach(set);}
 // 車両の外側を全部（外壁・装甲床・ブロック・付けた物・前後・機械の設置物・腕・いまの足回り）を、いまの塗りで塗る。家具は塗らない
 function ptWhole(){if(!editable()){toast('改造は都市の中でだけできます');return;}if(!confirm('車両の外側を全部、いまの塗りで塗りますか？（「↶ 戻す」で元に戻せます）'))return;ptSync();
   const e=document.getElementById('bPaintAll');const v=ptBrush();if(PB.tgt==='wall'&&e&&e.onclick)e.onclick();else{const t0=PB.tgt;PB.tgt='wall';ptSync();buildPalette();const e2=document.getElementById('bPaintAll');if(e2&&e2.onclick)e2.onclick();PB.tgt=t0;ptSync();}
@@ -10371,7 +10378,7 @@ function ptWhole(){if(!editable()){toast('改造は都市の中でだけでき�
   if(CFG.wpc||ARM){const w={};ARM.forEach((m,k)=>m.forEach((x,key)=>{w[k+'|'+key]=v;}));ATT.forEach((m,k)=>m.forEach((x,key)=>{w[k+'|'+key]=v;}));CFG.wpc=v?w:{};}
   CFG.endc={N:v||null,C:v||null,R:v||null};for(const it of items)if(it.cpc)delete it.cpc;
   for(const it of items){if(!itemMachine(it))continue;if(v)it.pc=v;else delete it.pc;}
-  try{armEdit('armpaint',-30,L+30,-30,W+30);}catch(e){}try{gearEdit('gpaint',-30,L+30,-30,W+30);}catch(e){}
+  ptGearAll(v);
   changed(true);buildPalette();toast('車両の外側を全部塗りました（家具はそのまま）');}
 
 /* ================= 起動 ================= */
