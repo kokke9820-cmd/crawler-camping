@@ -167,6 +167,9 @@ body.titling>*:not(canvas):not(#title){visibility:hidden!important}
 #title .tb button:active{background:#5a4024}
 #title .tv{position:absolute;right:12px;bottom:8px;font-size:11px;color:#a08a66}
 #buildBadge{display:none;position:fixed;left:50%;top:46px;transform:translateX(-50%);z-index:8;background:rgba(70,110,60,.9);color:#eef6e0;font-size:12px;padding:3px 12px;border-radius:10px;pointer-events:none}
+#vehName{position:fixed;left:50%;top:46px;transform:translateX(-50%);z-index:8;background:rgba(30,26,22,.88);border:1px solid var(--bd);color:#f3e6c8;font-size:12.5px;padding:3px 12px;border-radius:10px;max-width:70vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+#vehName small{color:var(--dim);font-size:11px}
+body.build #vehName{top:70px}
 #help{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:9}
 #help .box{position:relative;max-width:440px;max-height:calc(100% - 32px);overflow:auto;-webkit-overflow-scrolling:touch;margin:16px;background:#221e1a;border:1px solid var(--bd);border-radius:14px;padding:18px 20px;font-size:14px;line-height:1.7}
 #help h2{margin:0 0 8px;font-size:18px;color:var(--ac)}
@@ -260,6 +263,7 @@ body.titling>*:not(canvas):not(#title){visibility:hidden!important}
   <div class="tb"><button id="tNew">新しく旅を始める<small>自分のキャラを作り、ハルシャのギルドから始める</small></button><button id="tPlay">旅を続ける<small>今までのセーブで遊ぶ</small></button><button id="tOld" style="display:none">控えの旅に戻す<small>新しく始める前の旅と入れ替える</small></button>
   <button id="tBuild">自由に車両を作る<small>お金も場所も気にせず設計できる（旅のセーブとは別）</small></button></div><div class="tv">試作版</div></div>
 <div id="buildBadge">自由に車両を作る画面</div>
+<div id="vehName" title="押すと車庫を開きます"></div>
 <div id="help" style="display:none"><div class="box">
   <button id="helpX" style="position:sticky;top:0;float:right;padding:4px 10px">✕</button>
   <h2>移動要塞工房の使い方</h2>
@@ -9671,7 +9675,11 @@ const GKEY='crawlerGarage';let curSlot=null;
 function garageList(){try{return JSON.parse(localStorage.getItem(GKEY)||'[]')}catch(e){return[]}}
 function garageSave(list){try{localStorage.setItem(GKEY,JSON.stringify(list));return true}catch(e){toast('保存できませんでした（端末の保存容量がいっぱいです。古い車両を削除してください）');return false}}
 try{curSlot=localStorage.getItem('crawlerCurSlot')}catch(e){}
-function setCurSlot(id){curSlot=id;try{id?localStorage.setItem('crawlerCurSlot',id):localStorage.removeItem('crawlerCurSlot')}catch(e){}}
+function setCurSlot(id){curSlot=id;try{id?localStorage.setItem('crawlerCurSlot',id):localStorage.removeItem('crawlerCurSlot')}catch(e){}vnUpdate();}
+// 今の車両名を制作画面の上に出す（作者の希望 2026-12-18）。押すと車庫を開く。運転中は出さない
+function vnUpdate(){const el=document.getElementById('vehName');if(!el)return;let dr=false;try{dr=DRIVE.on;}catch(e){}if(dr){el.style.display='none';return;}
+  const v=curSlot&&garageList().find(x=>x.id===curSlot);el.style.display='block';
+  el.innerHTML=v?`🚚 ${v.name.replace(/</g,'&lt;')}`:'🚚 名前のない車両 <small>（車庫に未保存）</small>';}
 function vehSummary(o){let lv=0;try{(o.LV||[]).forEach((a,k)=>{if(a.some(v=>v===1||v===2))lv=k+1;});}catch(e){}return`${o.L||'?'}×${o.W||'?'}マス・${Math.max(1,lv)}階・家具${(o.items||[]).length}`;}
 const fmtT=t=>{const d=new Date(t);return`${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;};
 function saveAsNew(name){const list=garageList();const id='v'+Date.now();name=(name||'').trim()||('車両'+(list.length+1));list.push({id,name,t:Date.now(),data:snapshot()});if(garageSave(list)){setCurSlot(id);renderGarage();toast(`「${name}」として車庫に保存しました`);}}
@@ -9681,7 +9689,7 @@ function loadSlot(id){const v=garageList().find(x=>x.id===id);if(!v)return;try{c
     curLv=0;changed(true);setMode(mode);buildPalette();closeGarage();toast(`「${v.name}」を読み込みました（「戻す」で前の車両に戻せます）`);}catch(e){toast('読み込めませんでした');}}
 function openGarage(){document.getElementById('garage').style.display='flex';renderGarage();}
 function closeGarage(){document.getElementById('garage').style.display='none';}
-function renderGarage(){const list=garageList().sort((a,b)=>b.t-a.t);const el=document.getElementById('gList');
+function renderGarage(){vnUpdate();const list=garageList().sort((a,b)=>b.t-a.t);const el=document.getElementById('gList');
   const cur=list.find(x=>x.id===curSlot);document.getElementById('gCur').textContent=cur?`いま編集中：「${cur.name}」（車庫の車両は「上書き」かCtrl＋Sで更新。変えた途中は自動保存の控えに残ります）`:'いま編集中：（まだ車庫に保存していない車両。変えた途中は自動保存の控えに残ります）';
   el.innerHTML=list.length?list.map(v=>{let s='';try{s=vehSummary(JSON.parse(v.data))}catch(e){}const kb=Math.round(v.data.length/1024);
     return`<div class="gr${v.id===curSlot?' cur':''}"><div class="gn"><b>${v.name.replace(/</g,'&lt;')}</b><small>${s}<br>${fmtT(v.t)} 保存・${kb}KB</small></div>
@@ -9697,6 +9705,7 @@ function confirmBtn(b,msg){if(b.dataset.armed){return true;}b.dataset.armed='1';
 document.getElementById('gSave').onclick=()=>{const i=document.getElementById('gName');saveAsNew(i.value);i.value='';};
 document.getElementById('gClose').onclick=closeGarage;
 document.getElementById('bGarage').onclick=openGarage;
+document.getElementById('vehName').onclick=openGarage;vnUpdate();
 document.getElementById('gSamples').innerHTML=Object.entries(SAMPLEV).map(([k,v])=>`<button data-gsam="${k}" style="text-align:left;line-height:1.3">${v.n}<br><small style="opacity:.75">${v.sm}</small></button>`).join('');
 document.querySelectorAll('[data-gsam]').forEach(b=>b.onclick=()=>{if(!confirmBtn(b,'もう一度押す（今の車両は控えに残ります）'))return;newSample(b.dataset.gsam);});
 {const r=document.getElementById('gBlankRow');if(r&&!BUILDMODE)r.style.display='none';}
@@ -9809,9 +9818,9 @@ function recenterTerrain(){TER.STEP=timeScale>=10?12:timeScale>=3?8:6;TER.RAD=ti
 // ワールド座標 → 車両中心の座標（描画用）
 function worldMatrix(){return M4.mul(M4.tr(0,-VEH.y,0),M4.mul(M4.ry(VEH.h),M4.tr(-VEH.x,0,-VEH.z)));}
 function startDrive(){if(DRIVE.on)return;DRIVE.on=true;if(editMode!=='view')setEditMode('view');if(mode!=='out')setMode('out');curView='iso';planView=false;
-  VEH.y=groundH(VEH.x,VEH.z);recenterTerrain();setDriveCam();document.getElementById('side').classList.add('hide');document.getElementById('drivehud').style.display='block';document.getElementById('bDrive').textContent='■ 運転をやめる';document.getElementById('bDrive').classList.add('on');
+  VEH.y=groundH(VEH.x,VEH.z);recenterTerrain();setDriveCam();document.getElementById('side').classList.add('hide');document.getElementById('drivehud').style.display='block';document.getElementById('bDrive').textContent='■ 運転をやめる';vnUpdate();document.getElementById('bDrive').classList.add('on');
   const c=cityAt(VEH.x,VEH.z);toast(c?`${c.name}から出発します。左下の十字キー（キーボードは矢印キーかW/A/S/D）で運転します`:'左下の十字キー（キーボードは矢印キーかW/A/S/D）で運転します');renderViewBar();}
-function stopDrive(){if(!DRIVE.on)return;DRIVE.on=false;VEH.v=0;speedNow=0;driving=false;STICK.x=STICK.y=0;DPAD.clear();document.getElementById('drivehud').style.display='none';document.getElementById('bDrive').textContent='▶ 運転';document.getElementById('bDrive').classList.remove('on');saveWorld();
+function stopDrive(){if(!DRIVE.on)return;DRIVE.on=false;VEH.v=0;speedNow=0;driving=false;STICK.x=STICK.y=0;DPAD.clear();document.getElementById('drivehud').style.display='none';document.getElementById('bDrive').textContent='▶ 運転';vnUpdate();document.getElementById('bDrive').classList.remove('on');saveWorld();
   const c=cityAt(VEH.x,VEH.z);toast(c?`${c.name}に停車しました。ここでは改造できます`:'停車しました（改造は都市の中でだけできます）');}
 /* 運転中のカメラ（作者の希望 2026-12-16）：回転・ズーム・角度を段階で切り替える */
 const DCAM={rot:8,zoom:3,tilt:[0.07,0.26,0.62],tiltN:['低め','ふつう','高め'],zoomN3:['近い','ふつう','遠い'],zoomN2:['近い','遠い']};
@@ -10468,7 +10477,7 @@ window.__dbg={under:()=>setView('under'),setView,setEditMode,get pending(){retur
   stats:()=>STATS,CFG,changed,setSize:(k)=>{pushHist();setSize(k,false);preset();changed();}};
 /* ================= 仮タイトル画面 ================= */
 (function(){const T=document.getElementById('title');let skip=false;try{skip=sessionStorage.getItem('crawlerNoTitle')==='1';}catch(e){}
-  if(BUILDMODE){document.getElementById('buildBadge').style.display='block';}
+  if(BUILDMODE){document.getElementById('buildBadge').style.display='block';document.body.classList.add('build');}
   if(skip){T.remove();return;}
   document.getElementById('help').style.display='none';
   let m0='in';const go=m=>{try{sessionStorage.setItem('crawlerNoTitle','1');if(m)sessionStorage.setItem('crawlerMode',m);else sessionStorage.removeItem('crawlerMode');}catch(e){}
