@@ -149,7 +149,7 @@ button.alert.on{background:var(--red);border-color:var(--red);color:#fff}
 .gc .gi{aspect-ratio:16/10;border-radius:7px;background:#2c2620 center/cover no-repeat;display:flex;align-items:center;justify-content:center;color:var(--dim);font-size:11px;text-align:center;padding:4px}
 .gc .gt{font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gc small{color:var(--dim);font-size:11px;line-height:1.35}
-.gc .gcb{display:flex;gap:4px;flex-wrap:wrap}.gc .gcb button{padding:6px 7px;font-size:12px;flex:1 1 auto}
+.gc .gcb{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}.gc .gcb button{padding:6px 2px;font-size:12px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.gc .gcb button[data-gl],.gc .gcb button[data-go],.gc .gcb button[data-gd]{grid-column:span 2}.gc .gcb.k2{grid-template-columns:repeat(2,minmax(0,1fr))}
 .gc .gtag{display:inline-block;background:var(--ac);color:#1a1510;border-radius:6px;padding:0 5px;font-size:10.5px;margin-left:4px;vertical-align:1px}
 .modal .gr{display:flex;gap:8px;align-items:center;padding:6px;border:1px solid var(--bd);border-radius:10px;margin-bottom:6px}
 .modal .gr.cur{border-color:var(--ac)}.modal .gn{flex:1;min-width:0}.modal .gn small{display:block;color:var(--dim);font-size:11px;line-height:1.4}
@@ -178,9 +178,8 @@ body.titling>*:not(canvas):not(#title){visibility:hidden!important}
 #title .tb button:active{background:#5a4024}
 #title .tv{position:absolute;right:12px;bottom:8px;font-size:11px;color:#a08a66}
 #buildBadge{display:none;position:fixed;left:50%;top:46px;transform:translateX(-50%);z-index:8;background:rgba(70,110,60,.9);color:#eef6e0;font-size:12px;padding:3px 12px;border-radius:10px;pointer-events:none}
-#vehName{position:fixed;left:50%;top:46px;transform:translateX(-50%);z-index:8;background:rgba(30,26,22,.88);border:1px solid var(--bd);color:#f3e6c8;font-size:12.5px;padding:3px 12px;border-radius:10px;max-width:70vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+#vehName{flex:0 1 auto;min-width:0;margin-left:auto;background:rgba(0,0,0,.25);border:1px solid var(--bd);color:#f3e6c8;font-size:12.5px;padding:4px 10px;border-radius:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
 #vehName small{color:var(--dim);font-size:11px}
-body.build #vehName{top:70px}
 #help{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:9}
 #help .box{position:relative;max-width:440px;max-height:calc(100% - 32px);overflow:auto;-webkit-overflow-scrolling:touch;margin:16px;background:#221e1a;border:1px solid var(--bd);border-radius:14px;padding:18px 20px;font-size:14px;line-height:1.7}
 #help h2{margin:0 0 8px;font-size:18px;color:var(--ac)}
@@ -198,7 +197,7 @@ body.build #vehName{top:70px}
   <button id="bCourse" style="display:none" title="坂や凹凸のある試験場で、自動で歩かせて試します">🏁 歩行試験</button>
   <button id="bBattle" class="alert">⚠ 戦闘配置</button>
   <select id="sSize" style="display:none"><option value="S">小型 8×4</option><option value="M">中型 12×6</option><option value="L">大型 16×8</option><option value="X">巨大 32×14</option></select>
-  <span class="sp"></span>
+  <span class="sp"></span><div id="vehName" title="押すと車庫を開きます"></div>
   <span id="clock">09:00</span>
   <button id="bDay">☀︎🌙 自動</button>
   <button id="bSpeed">時間×1</button>
@@ -283,7 +282,6 @@ body.build #vehName{top:70px}
   <div class="tb"><button id="tNew">新しく旅を始める<small>自分のキャラを作り、ハルシャのギルドから始める</small></button><button id="tPlay">旅を続ける<small>今までのセーブで遊ぶ</small></button><button id="tOld" style="display:none">控えの旅に戻す<small>新しく始める前の旅と入れ替える</small></button>
   <button id="tBuild">自由に車両を作る<small>お金も場所も気にせず設計できる（旅のセーブとは別）</small></button></div><div class="tv">試作版</div></div>
 <div id="buildBadge">自由に車両を作る画面</div>
-<div id="vehName" title="押すと車庫を開きます"></div>
 <div id="help" style="display:none"><div class="box">
   <button id="helpX" style="position:sticky;top:0;float:right;padding:4px 10px">✕</button>
   <h2>移動要塞工房の使い方</h2>
@@ -9762,7 +9760,7 @@ function renderGarage(){vnUpdate();const list=garageList().sort((a,b)=>b.t-a.t);
       <div class="gt" data-gnm="${v.id}">${escH(v.name)}${v.id===curSlot?'<span class="gtag">編集中</span>':''}</div><small>${s}<br>${fmtT(v.t)} 保存・${kb}KB</small>
       <div class="gcb"><button data-gl="${v.id}" class="on">読み込む</button><button data-go="${v.id}">上書き</button><button data-gr="${v.id}">名前</button><button data-gx="${v.id}">複製</button><button data-gd="${v.id}" class="alert">削除</button></div></div>`;}).join(''):'<div style="color:var(--dim);padding:10px">まだ保存した車両はありません。上の欄に名前を入れて「今の車両を保存」を押してください。</div>';
   el.querySelectorAll('[data-gl]').forEach(b=>b.onclick=()=>loadSlot(b.dataset.gl));
-  el.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{const v=garageList().find(x=>x.id===b.dataset.go);if(v&&confirmBtn(b,'本当に上書き？'))overwrite(v.id);});
+  el.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{const v=garageList().find(x=>x.id===b.dataset.go);if(v&&confirmBtn(b,'もう一度'))overwrite(v.id);});
   // 名前：カードの名前の所が入力欄になる
   el.querySelectorAll('[data-gr]').forEach(b=>b.onclick=()=>{const id=b.dataset.gr,nm=el.querySelector(`[data-gnm="${id}"]`),v=garageList().find(x=>x.id===id);if(!nm||!v)return;
     nm.innerHTML=`<span style="display:flex;gap:4px"><input value="${escH(v.name)}" style="flex:1;min-width:0;padding:4px 6px;border-radius:6px;border:1px solid var(--bd);background:#151310;color:#eee"><button class="on" style="padding:4px 8px">決める</button></span>`;
@@ -9828,7 +9826,7 @@ addEventListener('pagehide',asFlush);document.addEventListener('visibilitychange
 // 車庫の画面の「自動保存の控え」
 function asRenderKeeps(){const el=document.getElementById('gKeeps');if(!el)return;
   asList().then(list=>{el.innerHTML=list.length?list.map(o=>`<div class="gc"><div class="gi"${gImgCSS(o.img)}>${o.img?'':'絵なし'}</div><div class="gt">${escH(o.name)}</div><small>${o.sum||''}<br>${fmtT(o.t)}・${ASWHY[o.why]||''}・${Math.round(o.data.length/1024)}KB</small>
-      <div class="gcb"><button data-kl="${o.id}" class="on">この控えに戻す</button><button data-ks="${o.id}">車庫に入れる</button></div></div>`).join(''):'<div style="color:var(--dim);padding:6px 10px;font-size:12px">まだ控えはありません。車両を切り替える前と、変えている間は10分ごとに自動で残ります</div>';
+      <div class="gcb k2"><button data-kl="${o.id}" class="on">この控えに戻す</button><button data-ks="${o.id}">車庫に入れる</button></div></div>`).join(''):'<div style="color:var(--dim);padding:6px 10px;font-size:12px">まだ控えはありません。車両を切り替える前と、変えている間は10分ごとに自動で残ります</div>';
     el.querySelectorAll('[data-kl]').forEach(b=>b.onclick=async()=>{const o=await asGet(+b.dataset.kl).catch(()=>null);if(!o)return;let v;try{v=JSON.parse(o.data);}catch(e){toast('この控えは読み込めません');return;}
       asFlush();await asKeep('rs');pushHistSlot();vehUiReset();restore(v);items=items.filter(it=>ITEMS[it.t]);selSet.clear();pending=null;setCurSlot(null);AS.last=o.data;
       curLv=0;changed(true);setMode(mode);buildPalette();closeGarage();toast(`${fmtT(o.t)}の控えに戻しました。車庫の車両は変わりません（残すときは車庫で名前を付けて保存。「戻す」で前の車両に戻せます）`);});
