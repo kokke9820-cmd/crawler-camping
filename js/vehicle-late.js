@@ -1940,7 +1940,31 @@ function bipTrackBody(P,q,fh,col,lv){const B=(x0,y0,z0,x1,y1,z1,c,o)=>P.push(box
   if(lv>=3)B(a*1.0,cy+rr*.5,-q*.2,a*1.08,cy+rr*.8,q*.2,LGC.lamp,{glow:1});}
 function bipPlate(P,q,fh){const {rr}=bipTrkDim(q,fh),pl=rr*.5,th=rr*.12;P.push(boxPart(-pl/2,0,-q*.56,pl/2,th,q*.56,'#2c2e30'));P.push(boxPart(-pl*.14,th,-q*.56,pl*.14,th*1.9,q*.56,'#3c3e40'));
   for(const z of[-q*.3,q*.3])P.push(boxPart(-pl*.45,-th*.6,z-q*.05,pl*.45,0,z+q*.05,'#4a4c4e'));}
-let BIPM=null;const BIPSP={k:.3,d:.16,l:.12,t:.12};
+let BIPM=null;const BIPSP={k:.3,d:.16,l:.12,t:0};
+// 履帯の足：足首の箱
+function bipTrkAnkle(P,q,col,lv){const B=(x0,y0,z0,x1,y1,z1,c)=>P.push(boxPart(x0,y0,z0,x1,y1,z1,c));B(-q*.45,-q*.35,-q*.38,q*.45,q*.1,q*.38,BIPC.gray);B(-q*.5,q*.1,-q*.44,q*.5,q*.3,q*.44,col);
+  P.push(lgCyl('z',0,-q*.1,0,q*.28,-q*.5,q*.5,12,'#5a6470'));}
+// 転輪（半径1。描くときに大きさを合わせる）
+function bipTWheel(P,hw,lv){P.push(lgCyl('z',0,0,0,1,-hw*.85,hw*.85,20,'#3a3e44'));P.push(lgCyl('z',0,0,0,.82,-hw*.9,hw*.9,18,BIPC.gray));P.push(lgCyl('z',0,0,0,.3,-hw*1.0,hw*1.0,10,LGC.org));
+  for(let i=0;i<8;i++){const a=i/8*Math.PI*2;P.push(boxPart(Math.cos(a)*.55-.06,Math.sin(a)*.55-.06,hw*.9,Math.cos(a)*.55+.06,Math.sin(a)*.55+.06,hw*.95,LGC.bolt));}}
+// すねの外の履帯の覆い（すねに沿う）
+function bipTSide(P,len,w1,q,col,lv){const B=(x0,y0,z0,x1,y1,z1,c)=>P.push(boxPart(x0,y0,z0,x1,y1,z1,c)),z0=q*.66,z1=q*.8;
+  B(len*.05,-w1*1.05,z0,len*.92,w1*1.05,z1,col);B(len*.1,-w1*.95,z1,len*.88,w1*.95,z1+q*.05,shadeHex(col,1.08));
+  for(let i=0;i<5+lv;i++){const x=len*.1+len*.78*i/(4+lv);for(const y of[-w1*.85,w1*.85])B(x-q*.04,y-q*.04,z1+q*.05,x+q*.04,y+q*.04,z1+q*.09,LGC.bolt);}
+  B(len*.3,-w1*.3,z1+q*.05,len*.6,w1*.3,z1+q*.06,'#2a2824');if(lv>=2)B(len*.88,-w1*.95,z1,len*.92,w1*.95,z1+q*.08,LGC.yel);}
+// 円をつないだ履帯の通り道（外側の接線と弧）。C=[[x,y,r],...] は通り道の順
+function bipLoop(C){const n=C.length,cx=C.reduce((a,c)=>a+c[0],0)/n,cy=C.reduce((a,c)=>a+c[1],0)/n,seg=[];
+  const nrm=[];for(let i=0;i<n;i++){const A=C[i],B=C[(i+1)%n],dx=B[0]-A[0],dy=B[1]-A[1],L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L,ct=clamp((A[2]-B[2])/L,-1,1),st=Math.sqrt(1-ct*ct);
+    let best=null;for(const sg of[1,-1]){const nx=ux*ct-uy*st*sg,ny=uy*ct+ux*st*sg,mx=(A[0]+B[0])/2+nx-cx,my=(A[1]+B[1])/2+ny-cy;const v=mx*nx+my*ny;if(!best||v>best.v)best={nx,ny,v};}
+    nrm.push(best);}
+  for(let i=0;i<n;i++){const A=C[i],B=C[(i+1)%n],N=nrm[i];seg.push({t:'l',p0:[A[0]+N.nx*A[2],A[1]+N.ny*A[2]],p1:[B[0]+N.nx*B[2],B[1]+N.ny*B[2]]});
+    const N2=nrm[(i+1)%n],a0=Math.atan2(N.ny,N.nx);let a1=Math.atan2(N2.ny,N2.nx),dir=0;
+    // 弧はふくらむ向き（外側）に回る：線の進む向きで決める
+    const lx=seg[seg.length-1].p1[0]-seg[seg.length-1].p0[0],ly=seg[seg.length-1].p1[1]-seg[seg.length-1].p0[1];dir=(N.nx*ly-N.ny*lx)>0?-1:1;
+    let da=a1-a0;while(dir>0&&da<0)da+=Math.PI*2;while(dir<0&&da>0)da-=Math.PI*2;seg.push({t:'a',c:B,a0,da});}
+  let tot=0;for(const g of seg){g.L=g.t==='l'?Math.hypot(g.p1[0]-g.p0[0],g.p1[1]-g.p0[1]):Math.abs(g.da)*g.c[2];g.s0=tot;tot+=g.L;}
+  return{seg,tot,at(t){t=((t%tot)+tot)%tot;for(const g of seg){if(t<=g.s0+g.L){const k=(t-g.s0)/(g.L||1);if(g.t==='l'){const x=g.p0[0]+(g.p1[0]-g.p0[0])*k,y=g.p0[1]+(g.p1[1]-g.p0[1])*k,tx=g.p1[0]-g.p0[0],ty=g.p1[1]-g.p0[1];return[x,y,Math.atan2(ty,tx)];}
+        const a=g.a0+g.da*k;return[g.c[0]+g.c[2]*Math.cos(a),g.c[1]+g.c[2]*Math.sin(a),a+(g.da>0?Math.PI/2:-Math.PI/2)];}}return[0,0,0];}};}
 function bipMeshes(G){const c=G.c,T=G.T,f=G.f,key=JSON.stringify([c.t,c.sz,c.L,f,T.col]);if(BIPM&&BIPM.key===key)return BIPM;
   if(BIPM)for(const k in BIPM)if(BIPM[k]&&BIPM[k].tri)freeMesh(BIPM[k]);
   const M={key},mk=fn=>{const P=[];fn(P);return fillMesh(mkMesh(),P,{});},{len,w}=G,lv=c.sz,col=T.col,b=T.bip,fh=T.fh*f;
@@ -1949,8 +1973,8 @@ function bipMeshes(G){const c=G.c,T=G.T,f=G.f,key=JSON.stringify([c.t,c.sz,c.L,f
   M.s1=mk(P=>bipSeg(P,b==='d'?'hyd':b==='l'?'pod':'box',len[1],w[1],shadeHex(col,.97),lv,1));
   M.s2=mk(P=>bipSeg(P,'ankle',len[2],w[2],shadeHex(col,.94),lv,2));
   M.j1=mk(P=>bipJoint(P,w[0]*.55,w[0]*1.25,lv));M.j2=mk(P=>bipJoint(P,w[1]*.5,w[1]*1.2,lv));
-  M.foot=mk(P=>T.foot==='track'?bipTrackBody(P,w[2],fh,col,lv):T.foot==='pad'?bipPad(P,w[2],fh,col,lv):bipClaw(P,w[2],fh,col,lv,b));
-  if(T.foot==='track')M.plate=mk(P=>bipPlate(P,w[2],fh));
+  M.foot=mk(P=>T.foot==='track'?bipTrkAnkle(P,w[2],col,lv):T.foot==='pad'?bipPad(P,w[2],fh,col,lv):bipClaw(P,w[2],fh,col,lv,b));
+  if(T.foot==='track'){M.plate=mk(P=>bipPlate(P,w[2],fh));M.twh=mk(P=>bipTWheel(P,w[2]*.62,lv));M.tside=mk(P=>bipTSide(P,len[1],w[1],w[2],col,lv));}
   BIPM=M;return M;}
 /* ---- 歩く・描く ---- */
 const v3s=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],v3a=(a,b,k)=>[a[0]+b[0]*k,a[1]+b[1]*k,a[2]+b[2]*k],v3d=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],v3n=a=>{const l=Math.hypot(a[0],a[1],a[2])||1;return[a[0]/l,a[1]/l,a[2]/l];},v3c=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
@@ -1994,11 +2018,14 @@ function drawBiped(VM){const G=legGeom(),BM=bipMeshes(G),M=buildLegMeshes(),{T,l
     // 足：水平に前を向ける
     const MF=new Float32Array([F,0,0,0,0,1,0,0,0,0,s,0,FT[0],FT[1],FT[2],1]);let Wf=M4.mul(VM0,MF);if(ts!==1){const Sc=M4.id();Sc[0]=Sc[5]=Sc[10]=ts;Wf=M4.mul(Wf,Sc);}
     drawMesh(c.toe!=='std'?M.foot:BM.foot,Wf,po);
-    if(trk&&c.toe==='std'&&BM.plate){const fh0=T.fh*f,{a,rr,cy,Pm}=bipTrkDim(w[2],fh0),N=Math.max(12,Math.round(Pm/(rr*.55))),off=((-(LEGST.tsp||0)/ts)%Pm+Pm)%Pm;
-      for(let i=0;i<N;i++){let t=(i*Pm/N+off)%Pm,px,py,an;
-        if(t<2*a){px=a-t;py=cy+rr;an=Math.PI/2;}else if(t<2*a+Math.PI*rr){an=Math.PI/2+(t-2*a)/rr;px=-a+rr*Math.cos(an);py=cy+rr*Math.sin(an);}
-        else if(t<4*a+Math.PI*rr){px=-a+(t-2*a-Math.PI*rr);py=cy-rr;an=-Math.PI/2;}else{an=-Math.PI/2+(t-4*a-Math.PI*rr)/rr;px=a+rr*Math.cos(an);py=cy+rr*Math.sin(an);}
-        drawMesh(BM.plate,M4.mul(Wf,M4.mul(M4.tr(px,py,0),M4.rz(an-Math.PI/2))),po);}}
+    if(trk&&c.toe==='std'&&BM.plate){// 履帯はひざ→すね→足首の後ろ→地面の先へ折れて回る（作者の指示 2026-12-19）
+      const q=w[2]*ts,gy=fy-G.fh,rK=w[1]*.95,r2=q*.62,La=q*1.9,zt=FT[2];
+      const Cs=[[K[0],K[1],rK],[A[0]-F*r2*.6,gy+r2,r2],[A[0]+F*La*.45,gy+r2*.8,r2*.8],[A[0]+F*La,gy+r2,r2]];
+      // 通り道の順：ひざ→後ろ下→前下（前へ向かう）。F が負のときも同じ順で外側を選ぶ
+      const LP=bipLoop([Cs[0],Cs[1],Cs[3]]),N=Math.max(16,Math.round(LP.tot/(q*.34))),off=(-(LEGST.tsp||0)/ts)*(F>0?1:-1);
+      for(let i=0;i<N;i++){const [px,py,ta]=LP.at(i*LP.tot/N+off);drawMesh(BM.plate,M4.mul(VM0,M4.mul(M4.tr(px,py,zt),M4.rz(ta+(F>0?Math.PI:0)))),po);}
+      const spin=(LEGST.tsp||0)/ts;for(const C3 of Cs){const Sw=M4.id();Sw[0]=Sw[5]=C3[2]*.92;drawMesh(BM.twh,M4.mul(VM0,M4.mul(M4.tr(C3[0],C3[1],zt),M4.mul(Sw,M4.rz(-spin/C3[2])))),po);}
+      drawMesh(BM.tside,W1,po);}
     // 油圧の筒：付け根の前から、すねの真ん中へ
     lgRam(M,lgPt(W0,[-w[0]*.2,w[0]*.85,-w[0]*.75]),lgPt(W1,[len[1]*.45,w[1]*.6,-w[1]*.6]));
   }}
