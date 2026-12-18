@@ -777,3 +777,53 @@ function bsLadderLinks(link){const near=(y,k,tol)=>Math.abs(lvY(k)-y)<tol;const 
 {const _b=blocksAll;blocksAll=function(base){_b(base);try{BSLAD=bsLadders();const k=JSON.stringify(BSLAD);if(k!==BSLADK){BSLADK=k;rebuildOcc();}}catch(e){console.warn(e);}};}
 {const _m=makeThumb;makeThumb=function(t){if(t!=='floorhatch')return _m(t);const it={id:-9,t:'ladder',i:0,j:0,r:0,lv:0,lid:LIDFLAT};const parts=[];const sc=CRANES.slice();buildItemParts(it,parts);CRANES.length=0;CRANES.push(...sc);
   const s0=surf;surf=()=>3;try{ladderTop(it,parts);}finally{surf=s0;}const o=g2w(0,0);return thumbFromParts(parts,o[0]+0.5,FY,o[1]+0.5);};}
+/* ==== 丸い大きなライト（パーツと造形の追加の1つ目 2026-12-18。作者が1A・2A・3A・4Aを選択）
+   「装甲・灯り・装置」の灯りに4種類：丸い前照灯・大きな探照灯・丸いフォグランプ・4連の丸いライト。
+   大きさは小・中・大（直径およそ0.4・0.8・1.5m）を「⚙ 調整」で選ぶ。中・大は ATTS の見えない名前（_m・_l）で持つ。光って見えるだけ ==== */
+const RLT={rhead:'丸い前照灯',rsearch:'大きな探照灯',rfog:'丸いフォグランプ',rquad:'4連の丸いライト'},RLSZN={s:'小',m:'中',l:'大'},RLF={s:1,m:2,l:3.75};
+let RLSZ='s';
+for(const [k,n] of Object.entries(RLT)){ATTS[k]={name:n,band:'top',light:1,lc:k==='rfog'?'na':'day',wt:0.06};
+  for(const z of['m','l'])Object.defineProperty(ATTS,k+'_'+z,{value:{name:n+'（'+RLSZN[z]+'）',band:'top',light:1,lc:ATTS[k].lc,wt:0.06*RLF[z]*RLF[z]},enumerable:false,writable:true,configurable:true});
+  EDGET['tAtt_'+k]={name:n,layer:'att',st:k,tabs:['屋外'],ext:1};for(const z of['m','l'])EDGET['tAtt_'+k+'_'+z]={name:n+'（'+RLSZN[z]+'）',layer:'att',st:k+'_'+z,tabs:[],ext:1};}
+const rlParse=ty=>{const m=/^(rhead|rsearch|rfog|rquad)(?:_([ml]))?$/.exec(ty||'');return m?{k:m[1],z:m[2]||'s'}:null;};
+function rlBuild(out,k,f,S,H,col,dark,mid){const lit=mixHex(col,'#ffffff',0.3),chrome='#b8bcc0',P=p=>{out.push(p);return p;};
+  const beam=(p,g)=>{p.beam=H.n;p.gc=hx(col).join(',');p.glow=g;return p;};const hAt=c=>{const q=S.p(0,0,c);return mkFrame(q,H.t,H.u,H.n);};
+  const bolt=(fr,a,b,c)=>P(fr.box(a-0.014,a+0.014,b-0.014,b+0.014,c,c+0.012,'#8a8e90'));
+  const plate=(w,h)=>{P(S.box(-w,w,-h,h,0,0.03,mid));for(const [a,b] of[[-w+0.035,-h+0.035],[w-0.035,-h+0.035],[-w+0.035,h-0.035],[w-0.035,h-0.035]])bolt(S,a,b,0.03);};
+  // 丸い灯具1つ（h の座標で、中心 (x,y)、前は z0〜z1、半径 R）
+  const lamp=(h,x,y,R,z0,z1,body,o)=>{o=o||{};const n=R>0.3?24:16,rt=0.035*Math.max(1,f*0.6);P(h.cyl(x,y,z0,x,y,z1,R,n,body));
+    P(h.cyl(x,y,z1-0.01,x,y,z1+rt,R*1.07,n,chrome));P(beam(h.cyl(x,y,z1+rt,x,y,z1+rt+0.008,R*0.88,n,lit,{em:1}),o.g||1));
+    P(h.cyl(x,y,z1+rt+0.008,x,y,z1+rt+0.014,R*0.28,n,mixHex(lit,'#ffffff',0.6),{em:1}));
+    if(o.hood){const m=13,th=0.025*Math.max(1,f*0.7);for(let q=0;q<m;q++){const a=Math.PI*(0.06+q*0.88/(m-1)),c=Math.cos(a),s=Math.sin(a),w=R*1.12*Math.PI*0.88/(m-1)*1.25,rr=R*1.1;
+      const cx=x+c*rr,cy=y+s*rr,T=[-s,c,0];const fr=mkFrame(h.p(cx,cy,0),[h.t[0]*T[0]+h.u[0]*T[1],h.t[1]*T[0]+h.u[1]*T[1],h.t[2]*T[0]+h.u[2]*T[1]],[h.t[0]*c+h.u[0]*s,h.t[1]*c+h.u[1]*s,h.t[2]*c+h.u[2]*s],h.n);
+      P(fr.box(-w/2,w/2,0,th,z1,z1+R*0.45,dark));}}
+    if(o.guard){const zg=z1+rt+0.025;for(const t of[-0.45,0,0.45])P(h.box(x-R*Math.sqrt(1-t*t),x+R*Math.sqrt(1-t*t),y+t*R-0.012,y+t*R+0.012,zg,zg+0.02,dark));P(h.box(x-0.012,x+0.012,y-R,y+R,zg,zg+0.02,dark));}
+    if(o.fins){for(let q=1;q<=3;q++){const z=z0+(z1-z0)*q*0.22;P(h.cyl(x,y,z,x,y,z+0.025,R*1.12,n,dark));}}};
+  if(k==='rhead'){const R=0.2*f;plate(R*0.7+0.04,R*0.55+0.04);P(S.box(-0.04*f,0.04*f,-0.05*f,0.05*f,0.03,0.1*f+0.03,dark));const h=hAt(0.1*f+0.03);
+    P(h.box(-0.05*f,0.05*f,-R*0.6,R*0.2,-0.04*f,0.06*f,dark));lamp(h,0,R*0.55,R,-0.05*f,0.16*f,shadeHex(CAB,0.75),{hood:1,g:1.0});bolt(h,-0.035*f,0,0.065*f);bolt(h,0.035*f,0,0.065*f);}
+  else if(k==='rsearch'){const R=0.3*f,L0=-0.2*f,L1=0.26*f,yc=R+0.12*f;plate(R*0.6+0.05,R*0.45+0.05);P(S.box(-0.06*f,0.06*f,-0.06*f,0.06*f,0.03,0.08*f+0.03,dark));
+    const h=hAt(0.08*f+0.03);P(h.cyl(0,-0.03*f,-0.04*f,0,0.04*f,-0.04*f,R*0.55,20,dark));P(h.cyl(0,0.04*f,-0.04*f,0,0.07*f,-0.04*f,R*0.45,20,mid));
+    for(const s of[-1,1]){P(h.box(s*(R+0.03*f)-0.03*f,s*(R+0.03*f)+0.03*f,0.05*f,yc+0.04*f,-0.08*f,0.02*f,'#5a5a54'));P(h.cyl(s*(R+0.01*f),yc,-0.03*f,s*(R+0.07*f),yc,-0.03*f,0.06*f,12,dark));}
+    P(h.box(-(R+0.06*f),R+0.06*f,0.05*f,0.09*f,-0.08*f,0.02*f,'#5a5a54'));
+    lamp(h,0,yc,R,L0,L1,'#5a5a54',{fins:1,g:1.2});P(h.cyl(0,yc,L0-0.06*f,0,yc,L0,R*0.7,20,dark));
+    P(h.box(-0.025*f,0.025*f,yc+R,yc+R+0.08*f,L0+0.05*f,L0+0.08*f,dark));P(h.box(-0.12*f,0.12*f,yc+R+0.08*f,yc+R+0.11*f,L0+0.04*f,L0+0.09*f,dark));}
+  else if(k==='rfog'){const R=0.16*f;plate(R+0.05,R*0.7+0.04);const h=hAt(0.03);P(h.box(-R*0.9,R*0.9,-0.03*f,0.03*f,0,0.06*f,dark));
+    lamp(h,0,0,R,0.03*f,0.1*f,'#2e2e2a',{guard:1,g:0.8});}
+  else if(k==='rquad'){const R=0.11*f,sp=R*2.5;plate(sp*1.6,0.08*f+0.02);for(const x of[-sp*1.2,sp*1.2])P(S.box(x-0.025*f,x+0.025*f,-0.04*f,0.04*f,0.03,0.12*f+0.03,dark));
+    const h=hAt(0.12*f+0.03);P(h.box(-sp*2.05,sp*2.05,-0.04*f,0.03*f,-0.04*f,0.04*f,dark));P(h.box(-sp*2.05,sp*2.05,R*2.1,R*2.1+0.03*f,-0.03*f,0.12*f,dark));
+    for(let q=0;q<4;q++){const x=(q-1.5)*sp;P(h.box(x-0.02*f,x+0.02*f,0.03*f,R*0.4,-0.02*f,0.02*f,dark));lamp(h,x,R*1.05,R,-0.04*f,0.08*f,'#2e2e2a',{g:0.9});}}}
+{const _a=attBuild;attBuild=function(out,ty,S,H,lc){const r=rlParse(ty);if(!r)return _a.apply(this,arguments);
+  const col=lcHex(lc||ATTS[ty].lc);rlBuild(out,r.k,RLF[r.z],S,H,col,'#2a2a28','#3a3a36');};}
+// 大きさの選び方（「⚙ 調整」に出る）。丸いライトを選んでいるときは、選んだ大きさの道具に切り替える
+const rlTool=k=>{const r=rlParse((EDGET[k]||{}).st);return r?'tAtt_'+r.k+(RLSZ==='s'?'':'_'+RLSZ):k;};
+const rlRow=()=>SEP('丸いライトの大きさ')+Object.entries(RLSZN).map(([z,n])=>`<button class="it${RLSZ===z?' on':''}" data-rlsz="${z}"><div style="font-size:15px;line-height:18px;margin-bottom:2px">${'●'.repeat({s:1,m:2,l:3}[z])}</div>${n}<small>直径${{s:0.4,m:0.8,l:1.5}[z]}m</small></button>`).join('');
+{const _w=EXTTABS['壁の装甲'];EXTTABS['壁の装甲']=function(){const h=_w.apply(this,arguments);const i=h.lastIndexOf('<div style="padding:4px 10px');return i>0?h.slice(0,i)+rlRow()+h.slice(i):h+rlRow();};}
+{const _p=pickTool;pickTool=function(k){const r=_p.apply(this,arguments);const t2=rlTool(k);if(t2!==k){tool=t2;}return r;};}
+{const _u=updPal;updPal=function(){_u();const r=rlParse((EDGET[tool]||{}).st);if(r)document.querySelectorAll('#pal [data-tool="tAtt_'+r.k+'"]').forEach(b=>b.classList.add('on'));};}
+{const _bp=buildPalette;buildPalette=function(){_bp.apply(this,arguments);document.querySelectorAll('[data-rlsz]').forEach(b=>b.onclick=e=>{e.stopPropagation();RLSZ=b.dataset.rlsz;
+  if(rlParse((EDGET[tool]||{}).st))tool=rlTool(tool);buildPalette();toast('丸いライトの大きさを「'+RLSZN[RLSZ]+'」にしました');});updPal();};}
+// 付けた丸いライトを「見る」で選んだときの小窓に、大きさの行（左右対称の相手も一緒）
+{const _h=bsFineHtml;bsFineHtml=function(s,isW){let h=_h.apply(this,arguments);const r=s&&rlParse((EDGET[s.e]||{}).st);if(!r)return h;
+  return `<div class="ahd">大きさ</div>`+SV('大きさ',RLSZN[r.z])+Object.entries(RLSZN).map(([z,n])=>`<button class="it${r.z===z?' on':''}" data-rlset="${z}">${n}<small>直径${{s:0.4,m:0.8,l:1.5}[z]}m</small></button>`).join('')+`<button class="it" data-rlset="s"><div style="font-size:15px;line-height:18px;margin-bottom:1px">↺</div>最初に</button>`+h;};}
+{const _b=bsFineBind;bsFineBind=function(ab,getQ){_b.apply(this,arguments);ab.querySelectorAll('[data-rlset]').forEach(b=>b.onclick=e=>{e.stopPropagation();const z=b.dataset.rlset;const q=getQ();if(q==null)return;
+  bsFineEdit(q,s=>{const r=rlParse((EDGET[s.e]||{}).st);if(r)s.e='tAtt_'+r.k+(z==='s'?'':'_'+z);},'大きさを「'+RLSZN[z]+'」にしました');});};}
