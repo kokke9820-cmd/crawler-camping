@@ -7445,7 +7445,7 @@ function calcStats(){
      for(let k=0;k<NLV;k++){let has_=false,ok=false;for(let j=0;j<W;j++)for(let i=0;i<L;i++){if(!walkable(k,i,j))continue;if(k>0&&surf(k,i,j)===3&&!items.some(o=>o.lv===k))continue;has_=true;if(seen[NID(k,i,j)])ok=true;}
        if(has_&&!ok)unreach.push(k);}}}
   // 火器管制：火器は火器管制席（部屋の中）からまとめて操作する。1席で2門まで。席が多いほど補正が付く
-  const WEAP=['rws','cannon','turret2','deckgun'];let weapons=items.filter(o=>WEAP.includes(o.t)).length;ARM.forEach(m=>m.forEach(v=>{if(v.st==='sponson')weapons++;}));
+  const WEAP=Object.keys(ITEMS).filter(k=>ITEMS[k].tab==='武装');let weapons=items.filter(o=>WEAP.includes(o.t)).length;ARM.forEach(m=>m.forEach(v=>{if(v.st==='sponson')weapons++;}));if(CFG.arms&&Array.isArray(CFG.arms.P))weapons+=CFG.arms.P.filter(p=>['gatling','cannon','missile'].includes(p.k)).length;
   const seats=items.filter(o=>o.t==='gunner').length,ctrl=Math.min(weapons,seats*2);
   const fire={seats,weapons,ctrl,bonus:seats?Math.min(40,(seats-1)*10)+(weapons&&ctrl>=weapons?5:0)+Math.round(10*jobE('gunner')):0,rate:weapons?ctrl/weapons:0};
   // 積載：コンテナの数が積める量。大型（コンテナ級）はクレーンが無いと積めない
@@ -10969,6 +10969,346 @@ function tcEnd(){TC.on=false;TC.mv=null;tcPanel();const d=document.getElementByI
 {const _s=stopDrive;stopDrive=function(){const was=TC.on;TC.on=false;TC.mv=null;tcPanel();const d=document.getElementById('dpad');if(d)d.style.display='';_s();if(was)toast('試験を終えました');};}
 if(BUILDMODE){const b=document.getElementById('bCourse');if(b){b.style.display='';b.onclick=()=>{if(TC.on)tcEnd();else tcStart();};}
   setTimeout(()=>{try{tcLoc();TER.dirty=true;}catch(e){}},0);}
+/* ==== 火器管制とダメージ（製造面の更新リストの5つ目 2026-12-18。作者が 1A・2C・3C・4C・5は全部 を選択） ====
+   1A 自動で撃つ：火器管制席に人がいなくても、席が1つで2門まで、射程の中の相手を武装が自分で狙って撃つ。こちらは「撃つ／止める」と「狙う所」を選ぶ。
+   2C 傷み方：車両は前・横・後ろ・上・足回りの5か所ごとに耐久を持つ。貫通すると、その場所にある部品（武装・エンジン・操縦室・火器管制席）がときどき巻き込まれて壊れる。
+   3C 装甲：当たった場所の装甲で減らす。傾いた装甲ははじきやすい。武装ごとに貫く力があり、機関銃は厚い装甲で止まり、大砲・レールガンは抜ける。
+   4C 試験場（自由に車両を作る画面の🏁 歩行試験）に、車庫・受け渡しフォルダ・見本の車両を相手として出せる。撃ち返すかどうかも選べる。
+   5  直し方：試験場は「全部直す」。旅では都市の「🛠 修理」でお金を払う。修理台と整備士がいれば、走っている間に予備部品を使って少しずつ直る。
+   傷みは CFG.dmg（{z:{F,S,B,T,G:減った耐久},c:{部品の名前:減った耐久}}）に入るので、別の車両に切り替えると引き継がない。次の「破損の表現」はこの値を見た目に出す。 */
+const WSTAT={ // r＝射程m d＝威力 p＝貫く力（mm） f＝1秒に撃つ数 v＝弾の速さm/s s＝ばらつき k＝弾の種類（数字はすべて仮）
+  rws:{r:300,d:4,p:20,f:8,v:600,s:0.012,k:'mg'},gatling:{r:350,d:6,p:35,f:12,v:700,s:0.015,k:'mg'},w_ciws:{r:250,d:5,p:25,f:15,v:800,s:0.018,k:'mg'},
+  w_twin:{r:450,d:12,p:45,f:4,v:650,s:0.008,k:'ac'},deckgun:{r:500,d:30,p:70,f:0.5,v:500,s:0.006,k:'he'},cannon:{r:650,d:60,p:120,f:0.25,v:600,s:0.004,k:'he'},
+  turret2:{r:600,d:45,p:100,f:0.45,v:600,s:0.005,k:'he'},mortar:{r:700,d:50,p:40,f:0.2,v:80,s:0.025,k:'mortar'},missile:{r:900,d:80,p:150,f:0.1,v:110,s:0,k:'missile'},
+  w_mpod:{r:700,d:35,p:90,f:0.4,v:130,s:0,k:'missile'},railgun:{r:1000,d:70,p:220,f:0.15,v:2500,s:0.002,k:'rail'},w_lcannon:{r:1100,d:90,p:260,f:0.12,v:2800,s:0.002,k:'rail'},
+  w_laser:{r:600,d:10,p:60,f:2,v:0,s:0.003,k:'laser'},sponson:{r:450,d:30,p:70,f:0.4,v:550,s:0.007,k:'he'},
+  arm_gatling:{r:350,d:6,p:35,f:12,v:700,s:0.016,k:'mg'},arm_cannon:{r:500,d:40,p:90,f:0.35,v:550,s:0.006,k:'he'},arm_missile:{r:700,d:35,p:90,f:0.4,v:130,s:0,k:'missile'}};
+const WKN={mg:'機関銃',ac:'機関砲',he:'砲弾',mortar:'迫撃砲弾',missile:'ミサイル',rail:'レール弾',laser:'レーザー'};
+const ZN={F:'前',S:'横',B:'後ろ',T:'上',G:'足回り'},ZK=['F','S','B','T','G'];
+const CB={on:false,opp:null,fire:false,back:true,aim:'auto',shots:[],fx:[],txt:[],log:[],me:null,ver:0,meVer:-1,yaw:{},sky:null,saveT:0,uiT:0,warnT:0,bat0:false};
+const cbRnd=(a,b)=>a+Math.random()*(b-a),cbG=()=>(Math.random()+Math.random()+Math.random()-1.5)/1.5;
+const cbAng=v=>Math.atan2(-v[2],v[0]),cbWrap=a=>{while(a>Math.PI)a-=Math.PI*2;while(a<-Math.PI)a+=Math.PI*2;return a;};
+const cbNorm=v=>{const l=Math.hypot(v[0],v[1],v[2])||1;return[v[0]/l,v[1]/l,v[2]/l];};
+// 車両の中の位置（m）⇔ 世界の位置。S＝{x,y,z,h}
+const cbToW=(S,p)=>{const r=rotVec(p,-S.h);return[S.x+r[0],S.y+r[1],S.z+r[2]];};
+const cbToL=(S,p)=>rotVec([p[0]-S.x,p[1]-S.y,p[2]-S.z],S.h);
+const cbDirL=(S,d)=>rotVec(d,S.h),cbDirW=(S,d)=>rotVec(d,-S.h);
+let _cbVehSpeed=null;
+// ---- 今の車両（大域の値）を調べて、5か所の装甲・耐久と武装・部品の一覧を作る ----
+function cbAnalyze(){
+  let top=0;for(let k=0;k<NLV;k++)if(LV[k].some(v=>v===1||v===2))top=k;
+  const cl=effClear(),H=lvY(top)+LH*0.95;let hw=W/2+0.1;for(const R of (TK.rows||[]))hw=Math.max(hw,Math.abs(R.zc||0)+(R.tw||CFG.tw||0.7)/2);
+  if(tireMode&&tireMode())hw=Math.max(hw,W/2+1.2);if(legMode&&legMode())hw=Math.max(hw,W/2+1.5);
+  const hl=L/2+0.5,Hb=Math.max(1,H-cl),fr=FRONT;
+  const Z={};const area={F:2*hw*Hb,S:4*hl*Hb,B:2*hw*Hb,T:4*hl*hw,G:4*hl*Math.max(0.6,FY)};
+  for(const z of ZK)Z[z]={area:area[z],mass:0,arm:0,slope:0,cov:0,mm:0,base:z==='G'?15:8,hp:0};
+  const zoneOf=(x,y,z)=>{if(y<FY-0.1)return'G';const nx=Math.abs(x)/hl,nz=Math.abs(z)/hw;if(Math.max(nx,nz)<0.55)return'T';return nx>=nz?(Math.sign(x)*fr>0?'F':'B'):'S';};
+  const edgeZ=(i,j,d)=>{const x=(d===0?i+1:i+0.5)-L/2,z=(d===1?j+1:j+0.5)-W/2;return d===0?(Math.sign(x)*fr>0?'F':'B'):'S';};
+  const add=(z,m,a,sl)=>{const Q=Z[z];Q.mass+=m;Q.arm+=a;Q.slope+=m*(sl||0);};
+  const SLOPED=new Set(['wedge','slope','slopeDown','slopeBoth','glacis','prow','prow2']);
+  ARM.forEach((m,k)=>m.forEach((v,key)=>{const a=ARMSTYLES[v.st];if(!a||a.cargo||v.st==='sponson')return;const [i,j,d]=parseKey(key);
+    add(edgeZ(i,j,d),a.wt*armMul(v),LH*Math.min(1,ARMHF[v.h==null?1:v.h]||1),SLOPED.has(v.st)||/傾斜|くの字|裾/.test(a.name)?1:0);}));
+  SKIN.forEach(m=>m.forEach((v,key)=>{const [i,j,d]=parseKey(key);const z=edgeZ(i,j,d);
+    let wa=0;try{wa=wsArmMass(v.wa,'arm')||0;}catch(e){}if(wa){const n=(v.wa||[]).filter(b=>b&&b.length).length||1;add(z,wa,LH*Math.min(1,n/3),(v.wa||[]).some(b=>b&&b.some(id=>/slope|wedge/.test(id)))?0.6:0);}
+    let ws=0;try{ws=wsMass(v.ws)||0;}catch(e){}if(ws)add(z,ws,LH*0.6,0.5);}));
+  for(let k=0;k<MAXLV;k++)for(let j=0;j<W;j++)for(let i=0;i<L;i++)if(AFD[k]&&AFD[k][j*L+i]&&surf(k,i,j)){const f=[0.6,1,1.8][AFR[k][j*L+i]]||1;add('T',0.6*f,1,0);}
+  const BKARM=new Set(['bolt','bolted','era','slat','patch','hex','tile']);
+  if(Array.isArray(CFG.bk))for(const b of CFG.bk){if(!b||!BKARM.has(b.k)||!b.n)continue;const n=b.n,a=Math.abs((b.a||1)*(b.b||1));let z;
+    if(Math.abs(n[1])>0.7)z=n[1]>0?'T':'G';else z=Math.abs(n[0])>=Math.abs(n[2])?(Math.sign(n[0])*fr>0?'F':'B'):'S';add(z,a*0.2,a,0.3);}
+  if(CFG.glacis)add('F',0.8,2*hw*0.8,1);if(CFG.nose&&/wedge|slope|prow|plow|glacis/.test(CFG.nose))Z.F.slope+=Z.F.mass*0.3+0.2;
+  {let n=0,c=0;for(const R of (TK.rows||[]))if(R.T){n++;if(R.T.cv)c++;}const T=(CFG.tracks||[]);T.forEach(t=>{n++;if(t.cv)c++;});
+    const tp=CFG.tires&&CFG.tires.P;if(Array.isArray(tp))tp.forEach(t=>{n++;if(t.fa)c++;});const lp=CFG.legs&&CFG.legs.P;if(Array.isArray(lp))lp.forEach(t=>{n++;if(t.la)c++;});
+    if(n&&c){Z.G.cov=c/n;Z.G.mm=30;Z.G.slope=0;}}
+  for(const z of ZK){const Q=Z[z];if(z!=='G'||!Q.mm){if(Q.arm>0){Q.cov=Math.min(1,Q.arm/Q.area);Q.mm=Q.base+127*Q.mass/Q.arm;Q.slope=Math.min(1,Q.slope/Math.max(0.01,Q.mass));}else{Q.cov=0;Q.mm=Q.base;Q.slope=0;}}
+    Q.hp=Math.round(60+6*Q.area+25*Q.mass);}
+  // 部品：武装・エンジン・操縦室・火器管制席
+  const comps=[],weaps=[];const rot=new Map((VS.rot||[]).map(e=>[e.id,e]));
+  const mk=(key,name,kind,pos,hp,x)=>{const c=Object.assign({key,name,kind,pos,hp,zone:zoneOf(pos[0],pos[1],pos[2])},x||{});comps.push(c);return c;};
+  for(const o of items){const d=ITEMS[o.t];if(!d)continue;
+    if(WSTAT[o.t]){const sk=wszOf(o)||1,e=rot.get(o.id);let pos;
+      if(e)pos=[e.pivot[0],e.pivot[1]+0.45*sk,e.pivot[2]];else{const w0=l2g(o,d.w*sk/2,d.d*sk/2),w=g2w(w0[0],w0[1]);pos=[w[0],lvY(o.lv||0)+0.6,w[1]];}
+      const base=rotVec([1,0,0],yawOf(o));const c=mk('i'+o.id,d.name,'weap',pos,Math.round(40*sk*sk));
+      weaps.push(Object.assign(c,{st:WSTAT[o.t],sk,base,rotId:e?o.id:null,reach:d.w*sk*0.7,arc:Math.PI}));}
+    else if(isStation(o,'運転'))mk('i'+o.id,d.name||'操縦室','cab',(()=>{const w=g2w(o.i+0.5,o.j+0.5);return[w[0],lvY(o.lv||0)+1,w[1]];})(),60);
+    else if(o.t==='gunner')mk('i'+o.id,'火器管制席','seat',(()=>{const w=g2w(o.i+0.5,o.j+0.5);return[w[0],lvY(o.lv||0)+1,w[1]];})(),40);}
+  ARM.forEach((m,k)=>m.forEach((v,key)=>{if(v.st!=='sponson')return;const [i,j,d]=parseKey(key);const x=(d===0?i+1:i+0.5)-L/2,z=(d===1?j+1:j+0.5)-W/2;
+    const sk=v.sz||1,face=d===0?[Math.sign(x)||1,0,0]:[0,0,Math.sign(z)||1];const c=mk('sp'+k+':'+key,'側面の砲','weap',[x+face[0]*0.4,lvY(k)+1.2,z+face[2]*0.4],Math.round(40*sk*sk));
+    weaps.push(Object.assign(c,{st:WSTAT.sponson,sk,base:face,rotId:null,reach:0.6*sk,arc:Math.PI/3}));}));
+  const ap=CFG.arms&&CFG.arms.P;if(Array.isArray(ap))ap.forEach((p,n)=>{const st=WSTAT['arm_'+p.k];if(!st)return;const w=g2w(p.i+0.5,p.j+0.5),sk=1+(p.sz||0)*0.5;
+    const c=mk('a'+n,(ARMK[p.k]||{}).n||'腕の武装','weap',[w[0],FY+1+(p.mh||0),w[1]],Math.round(40*sk*sk));weaps.push(Object.assign(c,{st,sk,base:[fr,0,0],rotId:null,reach:1,arc:Math.PI}));});
+  engList().forEach((e,n)=>mk('e'+n,(ENGINES[e.t]||{}).name||'エンジン','eng',[0,Math.max(0.3,FY-0.4),0],80));
+  for(const c of comps)if(c.kind==='eng')c.zone='G';
+  const seats=comps.filter(c=>c.kind==='seat').length;
+  let spd=0;try{spd=(_cbVehSpeed||vehSpeed)(0)/3.6*3*DRIVE_TEST;}catch(e){}
+  return{L,W,FY,hl,hw,H,cl,front:fr,zones:Z,comps,weaps,seats,spd,maxR:weaps.reduce((a,w)=>Math.max(a,w.st.r),0)};}
+// 武装の数字を大きさで変える（大きいほど強いが、撃つ間隔は少し長い）
+const cbW=w=>{const s=w.sk-1,t=w.st;return{r:t.r*(1+0.2*s),d:t.d*(1+0.8*s),p:t.p*(1+0.4*s),f:t.f*(1-0.1*Math.min(3,s)),v:t.v,s:t.s,k:t.k};};
+// 傷みの状態
+const cbD=D=>{D.z=D.z||{};D.c=D.c||{};return D;};
+const cbZf=(V,D,z)=>Math.max(0,1-((D.z||{})[z]||0)/V.zones[z].hp);
+const cbBroken=(D,c)=>((D.c||{})[c.key]||0)>=c.hp;
+const cbWreck=(V,D)=>['F','S','B','T'].some(z=>cbZf(V,D,z)<=0);
+function cbSpeedMul(V,D){if(!D)return 1;if(cbWreck(V,D))return 0;const g=cbZf(V,D,'G');if(g<=0)return 0;let m=0.25+0.75*g;
+  const E=V.comps.filter(c=>c.kind==='eng');if(E.length){const b=E.filter(c=>cbBroken(D,c)).length;m*=b>=E.length?0.15:1-0.6*b/E.length;}
+  const C=V.comps.filter(c=>c.kind==='cab');if(C.length&&C.every(c=>cbBroken(D,c)))m*=0.5;return m;}
+function cbHasDmg(D){if(!D)return false;return Object.values(D.z||{}).some(v=>v>0.01)||Object.values(D.c||{}).some(v=>v>0.01);}
+// 今の車両の調べた結果（車両を作り直すたびに調べ直す）
+function cbMe(){if(CB.meVer!==CB.ver||!CB.me){try{CB.me=cbAnalyze();}catch(e){CB.me=null;}CB.meVer=CB.ver;}return CB.me;}
+{const _b=buildVehicle;buildVehicle=function(){CB.ver++;return _b.apply(this,arguments);};}
+{_cbVehSpeed=vehSpeed;vehSpeed=function(x){const v=_cbVehSpeed(x);if(!CFG.dmg||CB.building)return v;const V=cbMe();if(!V)return v;return v*cbSpeedMul(V,cbD(CFG.dmg));};}
+// 火器管制：壊れていない火器管制席1つで2門まで。強い武装から受け持つ
+function cbCtrl(V,D,bonusIn){const seats=V.comps.filter(c=>c.kind==='seat'&&!cbBroken(D,c)).length;const ok=V.weaps.filter(w=>!cbBroken(D,w));
+  const srt=ok.slice().sort((a,b)=>cbW(b).d*cbW(b).f-cbW(a).d*cbW(a).f);const n=Math.min(srt.length,seats*2);
+  const bonus=bonusIn!=null?bonusIn:(seats?Math.min(40,(seats-1)*10)+(n>=srt.length&&n?5:0):0);return{seats,list:srt.slice(0,n),all:V.weaps.length,alive:ok.length,bonus};}
+
+// ---- 相手の車両：車庫などの記録から一時的に組み立て、描き方を記録しておく（自分の車両は元に戻す） ----
+let CBREC=null;
+{const _dm=drawMesh;drawMesh=function(m,model,opt){if(CBREC){if(m&&!Object.values(GMdyn).includes(m))CBREC.push({m,M:model?new Float32Array(model):null,o:opt?Object.assign({},opt):null});return;}return _dm(m,model,opt);};}
+{const _dr=drawRot;drawRot=function(VM,filter){if(CBREC){for(const e of GM.rot||[]){if(!e.mesh||(filter&&!filter(e)))continue;CBREC.push({rot:e,VM:new Float32Array(VM),cur:e.cur});}return;}return _dr(VM,filter);};}
+if(gl){const _bd=gl.bufferData.bind(gl),_di2=gl.drawArraysInstanced.bind(gl);let lastI=null;
+  gl.bufferData=function(t,d,u){if(CBREC&&d instanceof Float32Array)lastI=d.slice();return _bd(t,d,u);};
+  gl.drawArraysInstanced=function(m,f,c,n){if(CBREC){CBREC.push({link:GM.link,inst:lastI,n,c});return;}return _di2(m,f,c,n);};}
+function cbFreeOpp(o){if(!o||!o.GM)return;const seen=new Set();const fr=m=>{if(m&&m.tri&&m.lin&&!seen.has(m)){seen.add(m);freeMesh(m);}};
+  const walk=v=>{if(!v||typeof v!=='object')return;if(v.tri&&v.lin){fr(v);return;}if(v instanceof Map){v.forEach(walk);return;}if(Array.isArray(v))v.forEach(walk);else for(const k in v)if(k!=='parts')walk(v[k]);};
+  walk(o.GM);if(o.VS){freePanels(o.VS.dpan);for(const e of o.VS.rot||[])fr(e.mesh);}if(o.LEGM)walk(o.LEGM);o.GM=null;o.ops=[];}
+function cbBuildOpp(src){
+  const pSnap=snapshot(),keep={},pVS=VS,pLEGM=LEGM,pMode=mode,pEdit=editMode,pLv=curLv,pFront=FRONT,pUi=typeof vehUiReset==='function'?vehUiReset:null;
+  for(const k of Object.keys(GM)){keep[k]=GM[k];delete GM[k];}LEGM=null;CB.building=true;let R=null,err=null;
+  try{
+    if(pUi)vehUiReset=()=>{};
+    if(src.sample)SAMPLEV[src.sample].f();else restore(JSON.parse(src.data));
+    rebuildOcc();try{migrateDoors();sanitizeEdges();rebuildOcc();sanitizeItems();rebuildOcc();}catch(e){}
+    buildVehicle();calcStats();
+    buildRunningGear();GM.base=fillMesh(mkMesh(),VS.base,{});GM.bk=[];for(let q=0;q<=NLV;q++)GM.bk[q]=fillMesh(mkMesh(),(VS.bk||[]).filter(p=>p.lvk+1===q),{});
+    GM.lv=[];for(let k=0;k<NLV;k++){GM.lv[k]={nw:fillMesh(mkMesh(),VS.lv[k].nw,{}),wf:fillMesh(mkMesh(),VS.lv[k].wf,{}),pf:fillMesh(mkMesh(),VS.lv[k].pf,{})};}
+    panelMeshes(VS.dpan);GM.dpan=VS.dpan;for(const e of VS.rot||[])e.mesh=fillMesh(mkMesh(),e.parts,{});GM.rot=VS.rot||[];
+    mode='out';editMode='view';
+    R=cbAnalyze();R.name=src.name;R.dmg={z:{},c:{}};
+    const ops=[],pVP=VPm;if(!VPm)VPm=M4.id();if(!MODEL_ID)MODEL_ID=M4.id();CBREC=ops;try{drawVehBody(CB.sky||skyAt(13),performance.now()/1000,false);}finally{CBREC=null;VPm=pVP;}
+    R.ops=ops;R.GM=Object.assign({},GM);R.VS=VS;R.LEGM=LEGM;
+  }catch(e){err=e;console.error(e);}
+  finally{
+    for(const k of Object.keys(GM))delete GM[k];Object.assign(GM,keep);VS=pVS;LEGM=pLEGM;if(pUi)vehUiReset=pUi;
+    restore(JSON.parse(pSnap));rebuildOcc();buildVehicle();calcStats();GLdirty=true;GLtrackKey='';mode=pMode;editMode=pEdit;curLv=pLv;CB.building=false;
+    try{renderSide();}catch(e){}}
+  if(err){if(R)cbFreeOpp(R);toast('相手の車両を組み立てられませんでした');return null;}
+  return R;}
+// 相手を出す：自分の前方60mあたり（試験場の中）に置く
+function cbSetOpp(src){const R=cbBuildOpp(src);if(!R)return;if(CB.opp)cbFreeOpp(CB.opp);CB.opp=R;CB.shots=[];CB.fx=[];CB.txt=[];
+  const L0=TC.loc,[fx,fz]=fwdW();let x=VEH.x+fx*60,z=VEH.z+fz*60;if(L0){x=clamp(x,L0.x0+20,L0.x0+TC.LEN-20);z=clamp(z,L0.z0+20,L0.z0+TC.WID-20);if(Math.hypot(x-VEH.x,z-VEH.z)<35){x=L0.x0+TC.LEN-x+L0.x0;z=L0.z0+TC.WID-z+L0.z0;}}
+  R.x=x;R.z=z;R.y=groundH(x,z);R.v=0;R.h=Math.atan2((VEH.z-z)*R.front,(VEH.x-x)*R.front);R.wst={};R.orbit=Math.random()<0.5?1:-1;
+  cbLog(`相手「${R.name}」を出しました（武装${R.weaps.length}門・火器管制席${R.seats}）`);
+  if(!R.weaps.length)cbLog('相手には武装がないので、撃ち返しません');else if(!R.seats)cbLog('相手には火器管制席がないので、撃ち返せません');
+  cbPanel();}
+function cbClear(){if(CB.opp)cbFreeOpp(CB.opp);CB.opp=null;CB.shots=[];CB.fx=[];CB.txt=[];cbFire(false);}
+function cbLog(s){CB.log.unshift(s);if(CB.log.length>6)CB.log.length=6;CB.uiT=0;}
+
+// ---- 1コマの動き：相手の動き・撃つ・弾 ----
+const cbMeS=()=>({x:VEH.x,y:VEH.y,z:VEH.z,h:VEH.h});
+function cbStep(dt){const O=CB.opp;if(!O||!DRIVE.on)return;const me=cbMe();if(!me)return;const MD=cbD(CFG.dmg||(CFG.dmg={z:{},c:{}}));
+  // 相手の動き：武装の射程の半分ほどの距離を保ち、まわりを回る
+  const OD=O.dmg,om=cbSpeedMul(O,OD),dx=VEH.x-O.x,dz=VEH.z-O.z,dist=Math.hypot(dx,dz)||1;
+  if(om>0&&O.spd>0){const des=clamp(0.5*(O.maxR||200),30,65);let mx,mz;const ux=dx/dist,uz=dz/dist;
+    if(dist>des+8){mx=ux;mz=uz;}else if(dist<des-8){mx=-ux;mz=-uz;}else{mx=-uz*O.orbit;mz=ux*O.orbit;}
+    const L0=TC.loc;if(L0){const cx=L0.x0+TC.LEN/2,cz=L0.z0+TC.WID/2,e=Math.max(Math.abs(O.x-cx),Math.abs(O.z-cz))/(TC.LEN/2);if(e>0.7){mx+=(cx-O.x)/TC.LEN*4*(e-0.7)*3;mz+=(cz-O.z)/TC.LEN*4*(e-0.7)*3;}}
+    const hd=Math.atan2(mz*O.front,mx*O.front),dh=cbWrap(hd-O.h);O.h+=clamp(dh,-0.5*dt,0.5*dt);
+    const tv=Math.min(O.spd,9)*om*(Math.abs(dh)<0.6?1:0.3);O.v+=clamp(tv-O.v,-3*dt,1.5*dt);}else O.v+=clamp(-O.v,-4*dt,4*dt);
+  O.x+=O.front*Math.cos(O.h)*O.v*dt;O.z+=O.front*Math.sin(O.h)*O.v*dt;
+  if(TC.loc){const L0=TC.loc;O.x=clamp(O.x,L0.x0+6,L0.x0+TC.LEN-6);O.z=clamp(O.z,L0.z0+6,L0.z0+TC.WID-6);}
+  {const nd=Math.hypot(VEH.x-O.x,VEH.z-O.z),mn=Math.max(L,W)/2+Math.max(O.L,O.W)/2+2;if(nd<mn){const k=(mn-nd)/(nd||1);O.x-=(VEH.x-O.x)*k;O.z-=(VEH.z-O.z)*k;O.v*=0.5;}}
+  O.y+=(groundH(O.x,O.z)-O.y)*Math.min(1,dt*6);
+  // 撃つ
+  const OS={x:O.x,y:O.y,z:O.z,h:O.h},MS=cbMeS();
+  if(CB.fire)cbShoot(me,MD,MS,CB.yaw,O,OD,OS,dt,true,STATS.fire&&STATS.fire.bonus);
+  else for(const k in CB.yaw)CB.yaw[k]*=Math.max(0,1-dt*1.5);
+  if(CB.back&&!cbWreck(O,OD))cbShoot(O,OD,OS,O.wst,me,MD,MS,dt,false,null);
+  // 弾
+  const nxt=[];for(const s of CB.shots){if(cbShotStep(s,dt))nxt.push(s);}CB.shots=nxt;
+  for(const f of CB.fx){f.life-=dt;f.y+=(f.vy||0)*dt;f.r+=(f.gr||0)*dt;}CB.fx=CB.fx.filter(f=>f.life>0);if(CB.fx.length>500)CB.fx.splice(0,CB.fx.length-500);
+  for(const t of CB.txt)t.life-=dt;CB.txt=CB.txt.filter(t=>t.life>0).slice(-5);
+  const now=performance.now();if(now-CB.uiT>350){CB.uiT=now;cbPanelUpd();}
+  if(now-CB.saveT>4000&&cbHasDmg(CFG.dmg)){CB.saveT=now;try{save();}catch(e){}}}
+function cbShoot(V,D,S,yaw,TV,TD,TS,dt,mine,bonusIn){const C=cbCtrl(V,D,bonusIn);if(cbWreck(V,D))return;
+  if(mine&&!C.seats&&V.weaps.length){const now=performance.now();if(now-CB.warnT>6000){CB.warnT=now;cbLog('火器管制席がないので撃てません（持ち場のタブで置けます）');}}
+  const tc=cbToW(TS,[0,(TV.H+TV.cl)/2,0]),sp=Math.hypot(VEH.v||0,0);
+  for(const w of V.weaps){const k=w.key;if(yaw[k]==null)yaw[k]=0;if(!C.list.includes(w)){continue;}
+    const W_=cbW(w),mw=cbToW(S,w.pos),dW=[tc[0]-mw[0],tc[1]-mw[1],tc[2]-mw[2]],dist=Math.hypot(dW[0],dW[2]);
+    const dl=cbDirL(S,dW);let al=cbWrap(cbAng(dl)-cbAng(w.base));
+    if(w.arc<Math.PI&&Math.abs(al)>w.arc){continue;}
+    if(w.rotId!=null){const dy=cbWrap(al-yaw[k]);yaw[k]+=clamp(dy,-1.6*dt,1.6*dt);}else yaw[k]=al;
+    const st=(w._st=w._st||{cd:Math.random()/W_.f});st.cd-=dt;
+    if(dist>W_.r||Math.abs(cbWrap(al-yaw[k]))>0.12||st.cd>0)continue;
+    st.cd=1/W_.f*(0.85+0.3*Math.random());cbFireShot(w,W_,V,S,yaw[k],TV,TS,mine,C.bonus,dist);}}
+function cbAimPt(TV,TD,mode){const r=()=>Math.random()*2-1;
+  if(mode==='gear')return[r()*TV.hl*0.8,cbRnd(0.3,Math.max(0.4,TV.FY-0.2)),(Math.random()<0.5?-1:1)*TV.hw*0.9];
+  if(mode==='weap'){const a=TV.weaps.filter(w=>!cbBroken(TD,w));if(a.length){const p=a[(Math.random()*a.length)|0].pos;return[p[0]+r()*0.5,p[1]+r()*0.3,p[2]+r()*0.5];}}
+  return[r()*TV.hl*0.7,cbRnd(Math.max(0.4,TV.cl*0.6),TV.H*0.85),r()*TV.hw*0.7];}
+function cbFireShot(w,W_,V,S,yw,TV,TS,mine,bonus,dist){
+  const dir0=rotVec(w.base,yw),muzL=[w.pos[0]+dir0[0]*w.reach,w.pos[1],w.pos[2]+dir0[2]*w.reach],mu=cbToW(S,muzL);
+  const TD=mine?CB.opp.dmg:CFG.dmg;let aim=cbToW(TS,cbAimPt(TV,TD,mine?CB.aim:'auto'));
+  const tvel=mine?[CB.opp.front*Math.cos(CB.opp.h)*CB.opp.v,0,CB.opp.front*Math.sin(CB.opp.h)*CB.opp.v]:(()=>{const f=fwdW();return[f[0]*VEH.v,0,f[1]*VEH.v];})();
+  if(W_.v>0&&W_.k!=='mortar'){const tf=dist/W_.v;aim=[aim[0]+tvel[0]*tf,aim[1],aim[2]+tvel[2]*tf];}
+  let d=cbNorm([aim[0]-mu[0],aim[1]-mu[1],aim[2]-mu[2]]);
+  const moving=Math.abs(mine?VEH.v:(CB.opp.v||0))>0.5?1.6:1,spr=W_.s*(1-(bonus||0)/100)*moving;
+  if(spr>0){const u=cbNorm([-d[2],0,d[0]]);const a=cbG()*spr*2,b=cbG()*spr*2;d=cbNorm([d[0]+u[0]*a,d[1]+b,d[2]+u[2]*a]);}
+  CB.fx.push({x:mu[0],y:mu[1],z:mu[2],r:0.35*Math.sqrt(w.sk),col:W_.k==='laser'?[0.5,0.8,1]:[1,0.8,0.4],a:1,life:0.08,max:0.08,add:1});
+  const s={x:mu[0],y:mu[1],z:mu[2],w,W:W_,mine,from:V,to:TV,life:W_.r/Math.max(1,W_.v||1)*1.4+0.5,sm:0};
+  if(W_.k==='laser'){const hit=cbRay(s,[mu[0]+d[0]*W_.r,mu[1]+d[1]*W_.r,mu[2]+d[2]*W_.r]);const e=hit?hit.p:[mu[0]+d[0]*W_.r,mu[1]+d[1]*W_.r,mu[2]+d[2]*W_.r];
+    CB.fx.push({beam:[mu,e],col:[0.45,0.8,1],a:1,life:0.14,max:0.14,add:1,r:0.12*Math.sqrt(w.sk)});return;}
+  if(W_.k==='mortar'){const g=9.8,tf=1.4+dist/70;s.vx=(aim[0]-mu[0])/tf+cbG()*spr*20;s.vz=(aim[2]-mu[2])/tf+cbG()*spr*20;s.vy=(aim[1]-mu[1]+0.5*g*tf*tf)/tf;s.g=g;s.life=tf+2;}
+  else if(W_.k==='missile'){const up=cbNorm([d[0],d[1]+0.5,d[2]]);s.vx=up[0]*W_.v*0.6;s.vy=up[1]*W_.v*0.6;s.vz=up[2]*W_.v*0.6;s.home=1;}
+  else{s.vx=d[0]*W_.v;s.vy=d[1]*W_.v;s.vz=d[2]*W_.v;}
+  CB.shots.push(s);if(CB.shots.length>400)CB.shots.shift();}
+// 線分と相手の車両の箱：入った面と位置を返す
+function cbRay(s,p1){const T=s.to,TS=T===CB.opp?{x:T.x,y:T.y,z:T.z,h:T.h}:cbMeS();const a=cbToL(TS,[s.x,s.y,s.z]),b=cbToL(TS,p1);
+  const lo=[-T.hl,0.15,-T.hw],hi=[T.hl,T.H,T.hw];let t0=0,t1=1,ax=-1;
+  for(let i=0;i<3;i++){const d=b[i]-a[i];if(Math.abs(d)<1e-9){if(a[i]<lo[i]||a[i]>hi[i])return null;continue;}
+    let u=(lo[i]-a[i])/d,v=(hi[i]-a[i])/d;if(u>v){const q=u;u=v;v=q;}if(u>t0){t0=u;ax=i;}t1=Math.min(t1,v);if(t0>t1)return null;}
+  if(ax<0)ax=1;const pl=[a[0]+(b[0]-a[0])*t0,a[1]+(b[1]-a[1])*t0,a[2]+(b[2]-a[2])*t0];const dl=cbNorm([b[0]-a[0],b[1]-a[1],b[2]-a[2]]);
+  return{pl,ax,dl,p:cbToW(TS,pl),TS};}
+function cbShotStep(s,dt){s.life-=dt;if(s.life<=0)return false;const W_=s.W;
+  if(s.home){const T=s.to,TS=T===CB.opp?{x:T.x,y:T.y,z:T.z,h:T.h}:cbMeS(),c=cbToW(TS,[0,(T.H+T.cl)/2,0]);const v=Math.hypot(s.vx,s.vy,s.vz)||1,want=cbNorm([c[0]-s.x,c[1]-s.y,c[2]-s.z]);
+    const cur=[s.vx/v,s.vy/v,s.vz/v],k=Math.min(1,dt*1.6),nd=cbNorm([cur[0]+(want[0]-cur[0])*k,cur[1]+(want[1]-cur[1])*k,cur[2]+(want[2]-cur[2])*k]),nv=Math.min(W_.v,v+W_.v*dt);
+    s.vx=nd[0]*nv;s.vy=nd[1]*nv;s.vz=nd[2]*nv;s.sm-=dt;if(s.sm<=0){s.sm=0.04;CB.fx.push({x:s.x,y:s.y,z:s.z,r:0.35,gr:1.2,col:[0.72,0.7,0.66],a:0.55,life:1.2,max:1.2,vy:0.4});}}
+  if(s.g)s.vy-=s.g*dt;
+  const p1=[s.x+s.vx*dt,s.y+s.vy*dt,s.z+s.vz*dt];const hit=cbRay(s,p1);
+  if(hit){cbResolve(s,hit);return false;}
+  s.x=p1[0];s.y=p1[1];s.z=p1[2];
+  if(s.y<groundH(s.x,s.z)){const he=/he|mortar|missile/.test(W_.k);CB.fx.push({x:s.x,y:s.y+0.2,z:s.z,r:he?1.2:0.35,gr:he?2.5:0.8,col:[0.7,0.6,0.45],a:0.7,life:he?1.4:0.6,max:he?1.4:0.6,vy:0.6});return false;}
+  return true;}
+// 当たったとき：当たった場所の装甲と傾き、武装の貫く力で結果を決める（3C）
+function cbResolve(s,hit){const T=s.to,TD=T===CB.opp?T.dmg:cbD(CFG.dmg||(CFG.dmg={z:{},c:{}})),W_=s.W;
+  let z;const pl=hit.pl;if(W_.k==='mortar'||hit.ax===1)z=pl[1]<T.FY-0.1?'G':'T';else if(pl[1]<T.FY-0.1)z='G';else if(hit.ax===0)z=Math.sign(pl[0])*T.front>0?'F':'B';else z='S';
+  const Q=T.zones[z],cov=Math.random()<Q.cov,mm=cov?Q.mm:Q.base,sl=cov?Q.slope:0;
+  const cosI=W_.k==='mortar'?1:Math.max(0.05,Math.abs(hit.dl[hit.ax]));const eff=mm/Math.max(0.3,cosI)*(1+0.3*sl);
+  const ang=Math.acos(Math.min(1,cosI))*180/Math.PI;let res,dmg=0,comp=null;
+  if(W_.k!=='laser'&&W_.k!=='mortar'&&ang>70-sl*15&&W_.p<eff*2){res='はじいた';}
+  else if(W_.p>=eff){res='貫通';dmg=W_.d;if(Math.random()<0.45){const cs=T.comps.filter(c=>c.zone===z&&!cbBroken(TD,c));if(cs.length){comp=cs[(Math.random()*cs.length)|0];}}}
+  else if(W_.p>=eff*0.6){res='傷めた';dmg=W_.d*0.35;}
+  else{res=/he|missile/.test(W_.k)?'装甲で止まった（爆風）':'装甲で止まった';dmg=W_.d*(/he|missile/.test(W_.k)?0.12:0.04);}
+  const wasW=cbWreck(T,TD);TD.z[z]=Math.min(Q.hp,(TD.z[z]||0)+dmg);
+  if(comp){const was=cbBroken(TD,comp);TD.c[comp.key]=Math.min(comp.hp,(TD.c[comp.key]||0)+W_.d*0.8);if(!was&&cbBroken(TD,comp))cbLog(`${T===CB.opp?'相手':'自分'}の${comp.name}が壊れた`);}
+  const he=/he|mortar|missile/.test(W_.k),P=hit.p;
+  CB.fx.push({x:P[0],y:P[1],z:P[2],r:res==='はじいた'?0.4:he?1.4:0.6,gr:he?3:1.2,col:res==='はじいた'?[1,0.95,0.7]:[1,0.55,0.2],a:1,life:he?0.5:0.25,max:he?0.5:0.25,add:1});
+  if(he||res==='貫通')CB.fx.push({x:P[0],y:P[1],z:P[2],r:0.8,gr:2,col:[0.3,0.28,0.26],a:0.6,life:2,max:2,vy:1.2});
+  if(W_.d>=10||res!=='はじいた'||Math.random()<0.2)CB.txt.push({p:P,s:res==='貫通'?`${ZN[z]} 貫通 −${Math.round(dmg)}`:res==='傷めた'?`${ZN[z]} −${Math.round(dmg)}`:res,c:res==='貫通'?'#ff7050':res==='はじいた'?'#fff0b0':'#ffc080',life:1.3});
+  if(W_.d>=20||comp)cbLog(`${s.mine?'自分':'相手'}の${s.w.name}→${s.mine?'相手':'自分'}の${ZN[z]}：${res}${dmg>=1?' −'+Math.round(dmg):''}${comp?'（'+comp.name+'に被害）':''}`);
+  if(!wasW&&cbWreck(T,TD)){cbLog(T===CB.opp?'相手は大破しました（動けず、撃てません）':'自分の車両が大破しました（動けず、撃てません）');toast(T===CB.opp?'相手を大破させました':'自分の車両が大破しました。「全部直す」で直せます');}}
+
+// ---- 描く：相手の車両・弾・火花・煙 ----
+function cbDraw(sky){const O=CB.opp;if(!O||!O.ops)return;const WM=worldMatrix();
+  const OM=M4.mul(WM,M4.mul(M4.tr(O.x,O.y,O.z),M4.ry(-O.h)));
+  setMainCommon(sky);useMain(sky.light,true);GHOSTA=1;const gls=[];
+  for(const op of O.ops){
+    if(op.rot){const e=op.rot;if(!e.mesh)continue;const w=O.weaps.find(q=>q.rotId===e.id),yw=w&&O.wst[w.key]!=null?O.wst[w.key]:op.cur;
+      const [px,py,pz]=e.pivot;let R=M4.mul(M4.tr(px,py,pz),M4.mul(M4.ry(yw),M4.tr(-px,-py,-pz)));if(e.mf)R=rotMat(e);else if(e.xf)R=M4.mul(e.xf,R);drawMesh(e.mesh,M4.mul(OM,M4.mul(op.VM,R)));continue;}
+    if(op.link){if(!op.inst||!op.link||!op.link.vao)continue;gl.useProgram(PN.p);gl.uniformMatrix4fv(PN.u.uVP,false,M4.mul(VPm,OM));gl.uniform3fv(PN.u.uLight,sky.light);gl.uniform3fv(PN.u.uLD,LD);gl.uniform1f(PN.u.uFogOn,fogAmt(true));if(PN.u.uFogD)gl.uniform2fv(PN.u.uFogD,fogD());gl.uniform1f(PN.u.uAlpha,1);gl.uniform4fv(PN.u.uTint,[0,0,0,0]);
+      gl.uniform3fv(PN.u.uRust,C_RUST.map(v=>v/255));gl.uniform1f(PN.u.uNight,NIGHT);gl.uniform3fv(PN.u.uGlass,GLASS.map(v=>v/255));gl.uniform3fv(PN.u.uEye,eye);gl.uniform3fv(PN.u.uFog,HAZE.map(v=>v/255));
+      gl.bindBuffer(gl.ARRAY_BUFFER,op.link.ib);gl.bufferData(gl.ARRAY_BUFFER,op.inst,gl.DYNAMIC_DRAW);gl.bindVertexArray(op.link.vao);gl.drawArraysInstanced(gl.TRIANGLES,0,op.c,op.n);useMain(sky.light,true);continue;}
+    if(op.o&&op.o.alpha!=null&&op.o.alpha<1){gls.push(op);continue;}
+    drawMesh(op.m,M4.mul(OM,op.M||MODEL_ID),op.o);}
+  if(gls.length){gl.depthMask(false);for(const op of gls)drawMesh(op.m,M4.mul(OM,op.M||MODEL_ID),op.o);gl.depthMask(true);}
+  // 大破した相手は煙を上げる
+  if(cbWreck(O,O.dmg)&&Math.random()<0.3){const p=cbToW({x:O.x,y:O.y,z:O.z,h:O.h},[cbRnd(-O.hl,O.hl)*0.5,O.H,cbRnd(-O.hw,O.hw)*0.5]);CB.fx.push({x:p[0],y:p[1],z:p[2],r:1,gr:1.5,col:[0.2,0.19,0.18],a:0.5,life:3,max:3,vy:1.6});}
+  cbSprites(WM);}
+let cbSprV=null;
+function cbSprites(WM){const A=[],B=[];const P=p=>{const x=p[0],y=p[1],z=p[2];return[WM[0]*x+WM[4]*y+WM[8]*z+WM[12],WM[1]*x+WM[5]*y+WM[9]*z+WM[13],WM[2]*x+WM[6]*y+WM[10]*z+WM[14]];};
+  const put=(arr,p,col,a,r)=>{const q=P(p);for(const [u,v] of[[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]])arr.push(q[0],q[1],q[2],u,v,col[0],col[1],col[2],a,r);};
+  for(const s of CB.shots){const k=s.W.k,v=Math.hypot(s.vx,s.vy,s.vz)||1,d=[s.vx/v,s.vy/v,s.vz/v];
+    const col=k==='rail'?[0.5,0.8,1]:k==='mg'?[1,0.75,0.3]:k==='mortar'?[0.35,0.33,0.3]:[1,0.9,0.6],len=k==='rail'?6:k==='mg'?2:k==='mortar'?0.1:1.2,n=k==='mortar'?1:4,r=k==='mg'?0.07:k==='mortar'?0.18:0.12;
+    for(let q=0;q<n;q++){const t=q/n*len;put(k==='mortar'?B:A,[s.x-d[0]*t,s.y-d[1]*t,s.z-d[2]*t],col,1-q/n*0.7,r*(1-q/n*0.5));}
+    if(k==='missile')put(A,[s.x,s.y,s.z],[1,0.6,0.2],1,0.3);}
+  for(const f of CB.fx){const a=f.a*clamp(f.life/f.max,0,1);if(f.beam){const [p,q]=f.beam,n=Math.max(2,Math.min(80,Math.round(Math.hypot(q[0]-p[0],q[1]-p[1],q[2]-p[2])/1.2)));
+      for(let i=0;i<=n;i++){const t=i/n;put(A,[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t,p[2]+(q[2]-p[2])*t],f.col,a,f.r);}continue;}
+    put(f.add?A:B,[f.x,f.y,f.z],f.col,a,f.r);}
+  if(!A.length&&!B.length)return;
+  if(!cbSprV){const vao=gl.createVertexArray();gl.bindVertexArray(vao);const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+    for(const [nm,sz,off] of[['aPos',3,0],['aCorner',2,3],['aCol',4,5],['aSize',1,9]]){const l=PS.a[nm];if(l==null||l<0)continue;gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,sz,gl.FLOAT,false,40,off*4);}gl.bindVertexArray(null);cbSprV={vao,buf};}
+  gl.useProgram(PS.p);gl.uniformMatrix4fv(PS.u.uVP,false,VPm);gl.uniform3fv(PS.u.uR,RT);gl.uniform3fv(PS.u.uU,UP);gl.depthMask(false);gl.bindVertexArray(cbSprV.vao);gl.bindBuffer(gl.ARRAY_BUFFER,cbSprV.buf);
+  if(B.length){gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(B),gl.DYNAMIC_DRAW);gl.drawArrays(gl.TRIANGLES,0,B.length/10);}
+  if(A.length){gl.blendFunc(gl.SRC_ALPHA,gl.ONE);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(A),gl.DYNAMIC_DRAW);gl.drawArrays(gl.TRIANGLES,0,A.length/10);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);}
+  gl.depthMask(true);gl.bindVertexArray(null);}
+{const _g=glFrame;glFrame=function(sky){CB.sky=sky;return _g(sky);};}
+{const _v=drawVehBody;drawVehBody=function(sky,t,main){_v(sky,t,main);if(main&&DRIVE.on&&CB.opp&&!CBREC)cbDraw(sky);};}
+// 自分の武装の砲塔を相手へ向ける
+{const _u=updRot;updRot=function(t){_u(t);if(!CB.opp||!DRIVE.on||CB.building)return;const me=cbMe();if(!me)return;for(const e of VS.rot||[]){const w=me.weaps.find(q=>q.rotId===e.id);if(w&&CB.yaw[w.key]!=null)e.cur=CB.yaw[w.key];}};}
+// 当たった所の文字（貫通・はじいた など）
+{const _o=drawOverlay;drawOverlay=function(){_o();if(!CB.opp||!DRIVE.on||!CB.txt.length)return;const WM=worldMatrix();ctx.font='700 13px -apple-system,"Hiragino Sans",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+  for(const t of CB.txt){const p=t.p,q=[WM[0]*p[0]+WM[4]*p[1]+WM[8]*p[2]+WM[12],WM[1]*p[0]+WM[5]*p[1]+WM[9]*p[2]+WM[13]+(1.3-t.life)*1.5,WM[2]*p[0]+WM[6]*p[1]+WM[10]*p[2]+WM[14]];const s=projPt(q);if(!s)continue;
+    ctx.globalAlpha=clamp(t.life/0.4,0,1);ctx.lineWidth=3;ctx.strokeStyle='rgba(20,16,12,0.85)';ctx.strokeText(t.s,s[0],s[1]);ctx.fillStyle=t.c;ctx.fillText(t.s,s[0],s[1]);}ctx.globalAlpha=1;};}
+// 動き：試験場の端で反対側へ戻る代わりに、相手がいる間は端で止まる
+{const _d=driveStep;driveStep=function(dt,last){const ox=VEH.x,oz=VEH.z;_d(dt,last);
+  if(CB.opp&&TC.loc&&(Math.abs(VEH.x-ox)>30||Math.abs(VEH.z-oz)>30)){VEH.x=ox;VEH.z=oz;VEH.v=0;}
+  try{cbStep(dt);}catch(e){console.error(e);}try{cbRepairStep(dt);}catch(e){console.error(e);}};}
+
+// ---- 直す（5）：走りながら（修理台と整備士と予備部品）・都市でお金・試験場のボタン ----
+RES.spare={name:'予備部品',tier:0,unit:'t',parts:1,col:'#c8a060'};PRICE.spare=60;
+const CB_FIXT=['repair','mechbench','workshop','garage'];
+function cbFixPick(V,D){let best=null,bf=2;for(const z of ZK){const f=cbZf(V,D,z);if((D.z[z]||0)>0.01&&f<bf){bf=f;best={z};}}if(best)return best;
+  const c=V.comps.find(c=>(D.c[c.key]||0)>0.01);return c?{c}:null;}
+function cbFixAmt(V,D,hp){let left=hp;for(let n=0;n<40&&left>0.001;n++){const t=cbFixPick(V,D);if(!t)break;const k=t.z?'z':'c',id=t.z||t.c.key,v=D[k][id];const a=Math.min(v,left);D[k][id]=v-a;if(D[k][id]<0.01)delete D[k][id];left-=a;}return hp-left;}
+let cbFixWarn=0;
+function cbRepairStep(dt){if(!cbHasDmg(CFG.dmg)||timeScale<=0)return;const V=cbMe();if(!V)return;const D=cbD(CFG.dmg);
+  if(!items.some(o=>CB_FIXT.includes(o.t)))return;const e=jobE('mech');if(e<=0)return;
+  if((INV.spare||0)<0.01){const now=performance.now();if(now-cbFixWarn>20000){cbFixWarn=now;toast('予備部品が無いので、走りながらの修理ができません（都市の交易で買えます）');}return;}
+  const hp=Math.min(0.6*e*dt,(INV.spare||0)*100);const got=cbFixAmt(V,D,hp);INV.spare=Math.max(0,(INV.spare||0)-got/100);
+  if(!cbHasDmg(D)){toast('走りながらの修理が終わりました');try{save();saveInv();}catch(e){}}}
+function cbLost(V,D){let hp=0,nb=0;for(const z of ZK)hp+=D.z[z]||0;for(const c of V.comps){hp+=Math.min(c.hp,D.c[c.key]||0);if(cbBroken(D,c))nb++;}return{hp,nb,cost:Math.ceil(hp*3+nb*40)};}
+function cbFixAll(){CFG.dmg={z:{},c:{}};if(CB.opp)CB.opp.dmg={z:{},c:{}};try{save();}catch(e){}cbLog('全部直しました');cbPanelUpd();}
+// 都市の「🛠 修理」
+{const _r=renderCity;renderCity=function(){const c=CITYUI.city;if(CITYUI.page!=='fix'){_r();if(CITYUI.page==='top'){const m=document.querySelector('#cyBody .cmenu');if(m&&!m.querySelector('[data-cbfix]')){const b=document.createElement('button');b.dataset.cbfix=1;
+      const V=cbMe(),D=cbD(CFG.dmg||{}),L_=V?cbLost(V,D):{hp:0};b.innerHTML=`🛠 修理<small>${L_.hp>0.5?'傷み '+Math.round(L_.hp)+'・'+L_.cost+'Cr':'傷みはありません'}</small>`;b.onclick=()=>{CITYUI.page='fix';renderCity();};m.appendChild(b);}}return;}
+    const body=document.getElementById('cyBody'),foot=document.getElementById('cyFoot');document.getElementById('cyMoney').innerHTML=`所持金 <b>${Math.floor(CR).toLocaleString()}</b> Cr`;
+    const V=cbMe(),D=cbD(CFG.dmg||(CFG.dmg={z:{},c:{}}));if(!V){body.innerHTML='車両を調べられませんでした';return;}const Ls=cbLost(V,D);
+    body.innerHTML=`<div style="font-size:18px;margin-bottom:8px">🛠 修理</div>${cbBarsHTML(V,D,'自分の車両')}<div class="note" style="margin-top:8px">${Ls.hp>0.5?`直す費用：<b>${Ls.cost} Cr</b>（耐久1につき3Cr、壊れた部品1つにつき40Cr）`:'傷みはありません。'}<br>修理台と整備士がいれば、走っている間に予備部品（交易で買えます）を使って少しずつ直ります。</div>`;
+    foot.innerHTML=`<button data-p="top">◀ 戻る</button><button class="go" data-cbpay="1" ${Ls.hp>0.5&&CR>=Ls.cost?'':'disabled'}>全部直す（${Ls.cost} Cr）</button><button data-cbpart="1" ${Ls.hp>0.5&&CR>=3&&CR<Ls.cost?'':'disabled'}>所持金の分だけ直す</button>`;
+    foot.querySelector('[data-p="top"]').onclick=()=>{CITYUI.page='top';renderCity();};
+    foot.querySelector('[data-cbpay]').onclick=()=>{CR-=Ls.cost;saveCr();CFG.dmg={z:{},c:{}};save();toast(`${c.name}の工房で全部直しました（${Ls.cost} Cr）`);renderCity();};
+    foot.querySelector('[data-cbpart]').onclick=()=>{const hp=Math.floor(CR/3);const got=cbFixAmt(V,D,hp);CR-=Math.ceil(got*3);saveCr();save();toast(`耐久を${Math.round(got)}直しました`);renderCity();};};}
+
+// ---- 試験場の小窓：相手を選ぶ・撃つ／止める・撃ち返す・狙う所・全部直す ----
+function cbBarsHTML(V,D,title){const C=cbCtrl(V,D,V===cbMe()&&STATS.fire?STATS.fire.bonus:null),sm=cbSpeedMul(V,D),wr=cbWreck(V,D);
+  const bar=z=>{const f=cbZf(V,D,z),Q=V.zones[z];const col=f>0.6?'#7ac070':f>0.3?'#e0b040':'#e05a40';
+    return`<div style="display:flex;align-items:center;gap:5px;font-size:11.5px"><span style="width:3.2em">${ZN[z]}</span><span style="flex:1;height:7px;background:#3a332a;border-radius:4px;overflow:hidden"><i style="display:block;height:100%;width:${Math.round(f*100)}%;background:${col}"></i></span><span style="width:8.4em;text-align:right;opacity:.85;white-space:nowrap;font-size:10.5px" title="耐久 ${Math.round(f*Q.hp)}/${Q.hp}・装甲 ${Math.round(Q.mm)}mm（覆う所 ${Math.round(Q.cov*100)}%）">${Math.round(f*100)}%・装甲${Math.round(Q.mm)}mm</span></div>`;};
+  const br=V.comps.filter(c=>cbBroken(D,c)).map(c=>c.name);
+  return`<div style="margin:4px 0 2px"><b>${title}</b>${wr?' <span style="color:#ff7050">大破</span>':sm<=0?' <span style="color:#ff7050">動けない</span>':sm<0.99?` <span style="color:#e0b040">速さ${Math.round(sm*100)}%</span>`:''}</div>${ZK.map(bar).join('')}
+    <div style="font-size:11px;opacity:.85;margin-top:2px">火器管制席 ${C.seats}・撃てる火器 ${C.list.length}/${C.all}門${C.bonus?'・命中の補正+'+C.bonus+'%':''}${br.length?'<br><span style="color:#ff9070">壊れた部品：'+br.join('・')+'</span>':''}</div>`;}
+function cbPanel(){let el=document.getElementById('cbPanel');if(!CB.on||!TC.on){if(el)el.remove();return;}
+  if(!el){el=document.createElement('div');el.id='cbPanel';el.style.cssText='position:fixed;left:8px;top:150px;z-index:41;width:min(320px,48vw);max-height:calc(100vh - 400px);overflow:auto;background:rgba(28,24,20,0.92);border:1px solid #6a5a40;border-radius:10px;padding:7px 9px;color:#f0e6d2;font-size:12.5px;touch-action:manipulation';document.body.appendChild(el);}
+  const B=(k,on,n,x)=>`<button data-cb="${k}" style="margin:2px;padding:6px 8px;border-radius:7px;border:1px solid #7a6a4a;background:${on?'#e8a23a':'#3a3228'};color:${on?'#201810':'#f0e6d2'};font-size:12.5px;touch-action:manipulation" ${x||''}>${n}</button>`;
+  const O=CB.opp;
+  el.innerHTML=`<div style="display:flex;align-items:center"><b style="flex:1">⚔ 射撃の試験</b>${B('min',CB.min,CB.min?'▸ 広げる':'▾ 小さく')}${B('x',false,'✕')}</div>
+    <div>${B('pick',!O,O?'相手を替える':'相手を選ぶ')}${O?B('rm',false,'相手を下げる'):''}</div>
+    <div>${B('fire',CB.fire,CB.fire?'■ 撃つのを止める':'▶ 撃つ',O?'':'disabled')}${B('back',CB.back,CB.back?'撃ち返す：する':'撃ち返す：しない')}</div>
+    <div style="margin-top:2px">狙う所 ${B('aim:auto',CB.aim==='auto','おまかせ')}${B('aim:gear',CB.aim==='gear','足回り')}${B('aim:weap',CB.aim==='weap','武装')}</div>
+    <div>${B('fix',false,'🔧 全部直す')}</div><div id="cbStat" style="${CB.min?'display:none':''}"></div>`;
+  el.querySelectorAll('[data-cb]').forEach(b=>b.onclick=()=>{const k=b.dataset.cb;
+    if(k==='x'){CB.on=false;cbClear();cbPanel();tcPanel();return;}if(k==='min'){CB.min=!CB.min;cbPanel();return;}
+    if(k==='pick'){cbPick();return;}if(k==='rm'){cbClear();cbPanel();return;}
+    if(k==='fire'){cbFire(!CB.fire);cbPanel();return;}if(k==='back'){CB.back=!CB.back;cbPanel();return;}
+    if(k.startsWith('aim:')){CB.aim=k.slice(4);cbPanel();return;}if(k==='fix'){cbFixAll();return;}});
+  cbPanelUpd();}
+function cbPanelUpd(){const el=document.getElementById('cbStat');if(!el)return;const me=cbMe();if(!me){el.innerHTML='';return;}
+  let h=cbBarsHTML(me,cbD(CFG.dmg||(CFG.dmg={z:{},c:{}})),'自分');
+  if(CB.opp){const d=Math.round(Math.hypot(CB.opp.x-VEH.x,CB.opp.z-VEH.z));h+=cbBarsHTML(CB.opp,CB.opp.dmg,`相手「${CB.opp.name.replace(/</g,'&lt;')}」 ${d}m`);}
+  h+=`<div style="margin-top:4px;font-size:11px;line-height:1.45;opacity:.9">${CB.log.map(s=>'・'+s.replace(/</g,'&lt;')).join('<br>')}</div>`;el.innerHTML=h;}
+function cbFire(on){if(on===CB.fire)return;CB.fire=on;if(on){CB.bat0=battle;if(!battle){battle=true;try{redecideAll();}catch(e){}}}else if(!CB.bat0&&battle){battle=false;try{redecideAll();}catch(e){}}
+  const b=document.getElementById('bBattle');if(b){b.classList.toggle('on',battle);b.textContent=battle?'⚠ 配置解除':'⚠ 戦闘配置';}if(document.getElementById('cbPanel'))cbPanel();}
+async function cbPick(){let ov=document.getElementById('cbPick');if(ov)ov.remove();ov=document.createElement('div');ov.id='cbPick';
+  ov.style.cssText='position:fixed;inset:0;z-index:80;background:rgba(10,8,6,0.6);display:flex;align-items:center;justify-content:center';document.body.appendChild(ov);
+  const box=document.createElement('div');box.style.cssText='background:#241e18;border:1px solid #6a5a40;border-radius:12px;padding:10px;color:#f0e6d2;width:min(560px,94vw);max-height:84vh;overflow:auto';ov.appendChild(box);
+  box.innerHTML='<div style="display:flex"><b style="flex:1;font-size:15px">⚔ 相手の車両を選ぶ</b><button data-c="x" style="min-width:40px;min-height:34px">✕</button></div><div class="note" style="opacity:.8;font-size:12px;margin:4px 0">車庫・受け渡しフォルダ・見本の車両から選べます。相手が撃ち返すには、武装と火器管制席が要ります。</div><div id="cbPickL">読み込み中…</div>';
+  box.querySelector('[data-c="x"]').onclick=()=>ov.remove();ov.onclick=e=>{if(e.target===ov)ov.remove();};
+  const L_=[];for(const [k,v] of Object.entries(SAMPLEV))L_.push({g:'見本の車両',name:v.n,sm:v.sm,src:{sample:k,name:v.n}});
+  for(const v of garageList())if(v.data)L_.push({g:'車庫',name:v.name,img:v.img,sm:(()=>{try{return vehSummary(JSON.parse(v.data));}catch(e){return'';}})(),src:{data:v.data,name:v.name}});
+  try{const a=await shAll();const fs=a.filter(x=>x.kind==='f');for(const v of a)if(v.kind==='v'&&v.data){const f=fs.find(x=>x.id===v.folder);L_.push({g:'受け渡し'+(f?'「'+f.name+'」':''),name:v.name,img:v.img,sm:SHFROM[v.from]||'',src:{data:v.data,name:v.name}});}}catch(e){}
+  const el=box.querySelector('#cbPickL');let h='',g0='';L_.forEach((x,n)=>{if(x.g!==g0){g0=x.g;h+=`<div style="margin:8px 0 3px;font-weight:700">${x.g.replace(/</g,'&lt;')}</div>`;}
+    h+=`<button data-n="${n}" style="display:inline-flex;flex-direction:column;align-items:center;width:150px;margin:3px;padding:5px;border-radius:8px;border:1px solid #6a5a40;background:#3a3228;color:#f0e6d2;vertical-align:top">${x.img?`<img src="${x.img}" style="width:136px;height:85px;object-fit:cover;border-radius:5px">`:'<div style="width:136px;height:85px;display:flex;align-items:center;justify-content:center;opacity:.6;font-size:11px">絵なし</div>'}<span style="font-size:12.5px;margin-top:3px">${x.name.replace(/</g,'&lt;')}</span><small style="opacity:.7;font-size:10.5px">${(x.sm||'').replace(/</g,'&lt;')}</small></button>`;});
+  el.innerHTML=h||'車両がありません';el.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{const x=L_[+b.dataset.n];ov.remove();toast('相手の車両を組み立てています…');setTimeout(()=>cbSetOpp(x.src),30);});}
+// 試験場の小窓に「⚔ 射撃の試験」を足す。試験を終えたら相手を下げる
+{const _p=tcPanel;tcPanel=function(){_p();const el=document.getElementById('tcPanel');if(!el||!TC.on){if(!TC.on){CB.on=false;if(CB.opp)cbClear();cbPanel();}return;}
+  const b=document.createElement('button');b.textContent=CB.on?'⚔ 射撃の試験を閉じる':'⚔ 射撃の試験';b.style.cssText=`margin:2px;padding:7px 10px;border-radius:7px;border:1px solid #7a6a4a;background:${CB.on?'#e8a23a':'#3a3228'};color:${CB.on?'#201810':'#f0e6d2'};font-size:13px;touch-action:manipulation`;
+  b.onclick=()=>{CB.on=!CB.on;if(!CB.on)cbClear();cbPanel();tcPanel();if(CB.on&&!CB.opp)cbPick();};el.appendChild(b);};}
 // 塗装の大分類は「塗装」1つだけ（あとから足された小分類も外す）
 {const g=PGROUPS.ext.find(x=>x[0]==='🎨 塗装');if(g)g[1]=['塗装'];}
 </script>
