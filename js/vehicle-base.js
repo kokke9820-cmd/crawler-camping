@@ -1085,7 +1085,7 @@ function edgeWhy(k,i,j,d,t){const [[a,b],[c,e]]=edgeCells(i,j,d);const s1=surf(k
   return'扉は、部屋と部屋の境か、部屋と外（バルコニー・甲板）の境に置きます';}
 const sideClass=(k,i,j,d)=>{const [[a,b],[c,e]]=edgeCells(i,j,d);return(surf(k,a,b)===1?'R':'O')+(surf(k,c,e)===1?'R':'O')};
 function doorMembers(i,j,d,w){const r=[];for(let m=0;m<w;m++)r.push(d===0?[i,j+m,d]:[i+m,j,d]);return r}
-function dhWhy(k,i,j,d,w){if(k!==0)return'降車ハッチは1階の車体の端に置きます';const ms=doorMembers(i,j,d,w);let kind=null;
+function dhWhy(k,i,j,d,w){if(k!==0)return typeof dhWhyUp==='function'?dhWhyUp(k,i,j,d,w):'降車ハッチは1階の車体の端に置きます';const ms=doorMembers(i,j,d,w);let kind=null;
   for(const [a,b,dd] of ms){const [[p,q],[r,t]]=edgeCells(a,b,dd);const h1=hullAt(p,q),h2=hullAt(r,t);
     if(h1===h2)return w>1?`幅${w}マスが車体の端に入りきりません`:'降車ハッチは1階の車体の端（外周の縁）に置きます';
     const [ii,jj]=h1?[p,q]:[r,t];const s_=surf(0,ii,jj);const kd=s_===1?'R':s_?'D':null;if(!kd)return'降車ハッチは1階の車体の端に置きます';
@@ -2126,7 +2126,7 @@ function dhDesign(out,g,y0,st,pan,key,S,WP,P3,jamb,head,Lw,ux,uz,nx,nz,ti,to,mid
   S(out,jw,Lw-jw,ti,to,-0.02,0.02,'#3a382e');
   const push=(parts,kind,o)=>{if(!pan){out.push(...parts);return;}pan.push(Object.assign({pivot:[0,0,0],key,parts,gparts:[],kind,amt:0,a:WP(0,mid),b:WP(Lw,mid),y:y0,manual:true,n:[nx,nz]},o));};
   const pvAt=(o,y)=>{const q=WP(Lw/2,o);return[q[0],y0+y,q[1]];};
-  const steps=()=>{const p=[],Hh=y0,n=Math.max(2,Math.ceil(Hh/0.28)),dy=Hh/n,run=0.27,a=Math.max(0.2,Lw/2-0.55),b=Math.min(Lw-0.2,Lw/2+0.55);
+  const steps=()=>{const p=[],Hh=(typeof DHDROP==='number'?DHDROP:y0),n=Math.max(2,Math.ceil(Hh/0.28)),dy=Hh/n,run=0.27,a=Math.max(0.2,Lw/2-0.55),b=Math.min(Lw-0.2,Lw/2+0.55);
     for(let q=0;q<n;q++){const yy=-(q+1)*dy+0.02,oo=o1+0.04+q*run;S(p,a,b,oo,oo+run+0.03,yy,yy+0.06,'#6a685a');S(p,a,b,oo+run,oo+run+0.03,yy+0.06,yy+0.09,'#e0b020');}
     const end=o1+0.04+n*run;for(const m of[a-0.05,b+0.01])p.push(beamPart(P3(m+0.02,o1+0.04,0),P3(m+0.02,end,-Hh+0.02),0.06,'#3a3830'));
     for(const m of[a-0.05,b+0.01])p.push(beamPart(P3(m+0.02,o1+0.04,0.9),P3(m+0.02,end,-Hh+0.9),0.04,'#4a4840'));
@@ -2134,7 +2134,7 @@ function dhDesign(out,g,y0,st,pan,key,S,WP,P3,jamb,head,Lw,ux,uz,nx,nz,ti,to,mid
   if(st==='dh_ramp'){const p=[];S(p,jw-0.02,Lw-jw+0.02,o0,o1,0.02,hd-0.02,pc2);
     for(let y=0.2;y<hd-0.1;y+=0.22)S(p,jw+0.05,Lw-jw-0.05,o0-0.03,o0,y,y+0.05,'#3a382e');
     S(p,jw+0.12,Lw-jw-0.12,o1,o1+0.02,0.3,hd-0.3,shadeHex(pc2,0.88));for(const m of[jw+0.08,Lw-jw-0.16])S(p,m,m+0.08,o1,o1+0.04,0.0,0.14,'#2a2924');
-    const smax=60*Math.PI/180;let al=Math.asin(Math.min(1,y0/hd)),ext=0;if(al>smax){al=smax;ext=y0/Math.sin(al)-hd+0.12;}
+    const smax=60*Math.PI/180;const Dr=(typeof DHDROP==='number'?DHDROP:y0);let al=Math.asin(Math.min(1,Dr/hd)),ext=0;if(al>smax){al=smax;ext=Dr/Math.sin(al)-hd+0.12;}
     const pv=pvAt((o0+o1)/2,0),ax=[nz,0,-nx],amt=Math.PI/2+al;push(p,'hxs',{pivot:pv,ax,amt,ext:0});
     if(ext>0){const sl=hd-0.35,n=Math.ceil(ext/sl);for(let q=0;q<n;q++){const pe=[];S(pe,jw+0.08,Lw-jw-0.08,o0+0.02,o1-0.02,0.15,0.15+sl,shadeHex(pc2,0.9));
       for(let y=0.3;y<0.15+sl;y+=0.22)S(pe,jw+0.12,Lw-jw-0.12,o0+0.005,o0+0.02,y,y+0.04,'#3a382e');push(pe,'hxs',{pivot:pv,ax,amt,ext:Math.min(ext,(q+1)*sl)});}}}

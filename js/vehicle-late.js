@@ -733,3 +733,47 @@ function endEdit(fn,msg){if(!editable()){toast('改造は都市の中でだけ�
   const P=v3.add(O,v3.mul(D,t)),st=SNSTEP(),G=v=>Math.round(v/st)*st;const o=[G(g.o0[0]+P[0]-g.P0[0]),g.o0[1],G(g.o0[2]+P[2]-g.P0[2])].map(v=>r3(clamp(v,-6,8)));
   CFG.endT=CFG.endT||{};const T=CFG.endT[g.K]=CFG.endT[g.K]||{};if(T.o&&T.o[0]===o[0]&&T.o[2]===o[2])return;T.o=o;g.moved=true;changed(true);};}
 {const _v=vehUiReset;vehUiReset=function(){SELE=null;return _v.apply(this,arguments);};}
+/* ==== 降車ハッチ・昇降部を部屋の境やブロックにも（製造面の更新リストの16個目 2026-12-18。作者が1A・2B・3Bを選択）
+   1A：降車ハッチは2階より上の部屋の外壁（外がバルコニー・甲板・空中）にも付く。ランプと段は、外の下にある屋根・甲板か地面まで伸びる（DHDROP） ==== */
+var DHDROP=null;
+function dhWhyUp(k,i,j,d,w){for(const [a,b,dd] of doorMembers(i,j,d,w)){const [[p,q],[r,t]]=edgeCells(a,b,dd);const s1=surf(k,p,q),s2=surf(k,r,t);
+    if((s1===1)===(s2===1))return w>1?`幅${w}マスが部屋の外壁に入りきりません`:'降車ハッチは部屋の外壁に置きます';
+    const [ri,rj]=s1===1?[p,q]:[r,t];if(AFD[k]&&AFD[k][rj*L+ri])return'装甲床の縁には付けられません';
+    const ex=EDG[k]&&EDG[k].get(a+','+b+','+dd);if(ex&&ex.t==='window')return'窓のある所には付けられません';}
+  return'';}
+function dhDropAt(k,i,j,d){const [[p,q],[r,t]]=edgeCells(i,j,d);const [oi,oj]=surf(k,p,q)===1?[r,t]:[p,q];if(surf(k,oi,oj))return 0;
+  for(let kk=k-1;kk>=0;kk--){const s=surf(kk,oi,oj);if(s===1)return lvY(k)-lvY(kk+1);if(s)return lvY(k)-lvY(kk);}return lvY(k);}
+{const _d=doorDesign;doorDesign=function(out,g,y0,st,mode,T,pan,key){if(!(typeof st==='string'&&st.startsWith('dh_')&&key))return _d.apply(this,arguments);
+  const m=/^(\d+):(-?\d+),(-?\d+),(\d)$/.exec(key);if(!m||+m[1]===0)return _d.apply(this,arguments);
+  DHDROP=Math.max(0.05,dhDropAt(+m[1],+m[2],+m[3],+m[4]));try{return _d.apply(this,arguments);}finally{DHDROP=null;}};}
+/* 3B：床のハッチ。梯子のふたに「床のハッチ（平ら）」を足し、構造の「床のハッチ」で置くと、そのふたの梯子になる。
+   上の階の床（部屋の中でも屋根でも）に、床と平らな閉じたふたを描き、乗組員は梯子で上り下りする（今の梯子と同じ通り道） */
+LIDS.push(['flat','床のハッチ（平ら）']);const LIDFLAT=LIDS.length-1;
+ITEMS.floorhatch=Object.assign({},ITEMS.ladder,{name:'床のハッチ'});
+function fhConv(it){if(it&&it.t==='floorhatch'){it.t='ladder';it.lid=LIDFLAT;}return it;}
+{const _p=preApply;preApply=function(it){fhConv(it);return _p(it);};}
+{const _r=rebuildOcc;rebuildOcc=function(){for(const o of items)fhConv(o);return _r();};}
+{const _l=ladderTop;ladderTop=function(o,out){if((o.lid||0)!==LIDFLAT)return _l(o,out);const k=o.lv+1;if(!surf(k,o.i,o.j))return;const y=lvY(k),P=p=>{p.item=o.id;out.push(p)};
+  const W2=(a,b)=>{const g=l2g(o,a,b);return g2w(g[0],g[1])};const B=(a0,y0,b0,a1,y1,b1,col,opt)=>{const w0=W2(a0,b0),w1=W2(a1,b1);P(boxPart(Math.min(w0[0],w1[0]),y+y0,Math.min(w0[1],w1[1]),Math.max(w0[0],w1[0]),y+y1,Math.max(w0[1],w1[1]),col,opt));};
+  const col='#6e6a4c',dk='#3a382c';
+  for(const [a0,b0,a1,b1] of[[0.08,0.08,0.92,0.13],[0.08,0.87,0.92,0.92],[0.08,0.13,0.13,0.87],[0.87,0.13,0.92,0.87]])B(a0,0,b0,a1,0.03,b1,'#5a5844',{top:'#e0b020'});
+  B(0.13,0.005,0.13,0.87,0.035,0.87,col,{top:mixHex(col,'#ffffff',0.06)});
+  for(let a=0.2;a<0.82;a+=0.12)B(a,0.035,0.2,a+0.06,0.045,0.8,shadeHex(col,0.85));
+  B(0.4,0.035,0.78,0.6,0.06,0.83,dk);for(const a of[0.2,0.72])B(a,0.03,0.13,a+0.08,0.06,0.18,dk);}}
+/* 2B：ブロックの面・装甲床の横・外壁の表面に付けた「上り下りできる」昇降部（はしご類5種類）も、乗組員の通り道にする。
+   はしごの下の端の高さにある床（部屋・甲板・屋根）と、上の端の高さにある床を、はしごの前（外側0.6m）か後ろの近いマスで探してつなぐ */
+let BSLAD=[],BSLADK='';
+function bsLadders(){const out=[];if(!Array.isArray(CFG.bs))return out;CFG.bs.forEach((s,q)=>{const E=EDGET[s.e],W0=E&&E.warm!=null&&WARM[E.warm];if(!W0||!W0.climb)return;
+  const w=BSW.find(x=>x.q===q);if(!w)return;let y0=1e9,y1=-1e9,c=[0,0,0],n=0;for(const p of VS_BK){if(p.bsq!==q)continue;for(const f of p.faces||[])for(const v of f.v||[]){y0=Math.min(y0,v[1]);y1=Math.max(y1,v[1]);c[0]+=v[0];c[2]+=v[2];n++;}}
+  if(!n)return;let N=s.N?norm(s.N):[c[0]/n-w.P[0],0,c[2]/n-w.P[2]];N=[N[0],0,N[2]];const l=Math.hypot(N[0],N[2]);if(l<1e-3)return;N=[N[0]/l,0,N[2]/l];
+  out.push({q,P:w.P.map(r3),N:N.map(r3),y0:r3(y0),y1:r3(y1)});});return out;}
+function bsLadderLinks(link){const near=(y,k,tol)=>Math.abs(lvY(k)-y)<tol;const cell=(P,N,o)=>[Math.floor(P[0]+N[0]*o+L/2),Math.floor(P[2]+N[2]*o+W/2)];
+  for(const d of BSLAD){let a=null,b=null,ka=-1;
+    for(let k=0;k<NLV&&a==null;k++){if(!near(d.y0,k,0.8))continue;for(const o of[0.6,1.1,0.2]){const [i,j]=cell(d.P,d.N,o);if(inB(i,j)&&walkable(k,i,j)){a=NID(k,i,j);ka=k;break;}}}
+    if(a==null)continue;
+    for(let k=NLV-1;k>ka&&b==null;k--){if(!near(d.y1,k,0.9))continue;for(const o of[0.6,-0.6,1.1,-1.1,0.2]){const [i,j]=cell(d.P,d.N,o);if(inB(i,j)&&walkable(k,i,j)){b=NID(k,i,j);break;}}}
+    if(b==null)continue;link(a,b,'climb',[]);link(b,a,'climb',[]);}}
+{const _w=wallLadderLinks;wallLadderLinks=function(link){_w(link);try{bsLadderLinks(link);}catch(e){console.warn(e);}};}
+{const _b=blocksAll;blocksAll=function(base){_b(base);try{BSLAD=bsLadders();const k=JSON.stringify(BSLAD);if(k!==BSLADK){BSLADK=k;rebuildOcc();}}catch(e){console.warn(e);}};}
+{const _m=makeThumb;makeThumb=function(t){if(t!=='floorhatch')return _m(t);const it={id:-9,t:'ladder',i:0,j:0,r:0,lv:0,lid:LIDFLAT};const parts=[];const sc=CRANES.slice();buildItemParts(it,parts);CRANES.length=0;CRANES.push(...sc);
+  const s0=surf;surf=()=>3;try{ladderTop(it,parts);}finally{surf=s0;}const o=g2w(0,0);return thumbFromParts(parts,o[0]+0.5,FY,o[1]+0.5);};}
