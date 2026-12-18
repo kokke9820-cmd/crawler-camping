@@ -140,6 +140,17 @@ button.alert.on{background:var(--red);border-color:var(--red);color:#fff}
 .modal .kg{margin:10px 0 4px;color:var(--ac);font-size:12px;font-weight:700}
 .modal .kr{display:flex;align-items:center;gap:6px;padding:2px 0;border-bottom:1px solid rgba(255,255,255,.05)}
 .modal .kr span{flex:1}.modal .kr button{min-width:92px;padding:4px 8px;font-size:12px}.modal .kr button[data-kd]{min-width:0}
+#garage .box{width:min(940px,calc(100% - 24px));height:min(760px,calc(100% - 40px));padding-top:10px}
+.ghd{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;position:sticky;top:-10px;background:#221e1a;padding:4px 0;z-index:1}.ghd h2{margin:0}
+.gtabs{display:flex;gap:4px;flex:1;flex-wrap:wrap}.gtabs button{padding:7px 10px;font-size:12.5px}
+.gcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
+.gc{border:1px solid var(--bd);border-radius:10px;padding:6px;display:flex;flex-direction:column;gap:4px;background:#1a1714;min-width:0}
+.gc.cur{border-color:var(--ac);box-shadow:0 0 0 1px var(--ac)}
+.gc .gi{aspect-ratio:16/10;border-radius:7px;background:#2c2620 center/cover no-repeat;display:flex;align-items:center;justify-content:center;color:var(--dim);font-size:11px;text-align:center;padding:4px}
+.gc .gt{font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gc small{color:var(--dim);font-size:11px;line-height:1.35}
+.gc .gcb{display:flex;gap:4px;flex-wrap:wrap}.gc .gcb button{padding:6px 7px;font-size:12px;flex:1 1 auto}
+.gc .gtag{display:inline-block;background:var(--ac);color:#1a1510;border-radius:6px;padding:0 5px;font-size:10.5px;margin-left:4px;vertical-align:1px}
 .modal .gr{display:flex;gap:8px;align-items:center;padding:6px;border:1px solid var(--bd);border-radius:10px;margin-bottom:6px}
 .modal .gr.cur{border-color:var(--ac)}.modal .gn{flex:1;min-width:0}.modal .gn small{display:block;color:var(--dim);font-size:11px;line-height:1.4}
 .modal .gb{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;max-width:220px}.modal .gb button{padding:5px 8px;font-size:12px}
@@ -243,21 +254,30 @@ body.build #vehName{top:70px}
   <div style="display:flex;gap:6px;margin-top:10px"><button id="keyReset">初期設定に戻す</button><span style="flex:1"></span><button id="keyClose" class="on">閉じる</button></div>
 </div></div>
 <div id="garage" class="modal"><div class="box">
-  <h2>車庫（車両の保存・読み込み）</h2>
+  <div class="ghd"><h2>車庫</h2><span class="gtabs" id="gTabs"><button data-gt="car">🚚 車庫</button><button data-gt="keep">🕘 自動保存の控え</button><button data-gt="new">＋ 新しく作る</button><button data-gt="file">📁 ファイル</button></span><button id="gClose" class="on">閉じる</button></div>
   <div id="gCur" style="color:var(--dim);font-size:12px;margin-bottom:6px"></div>
-  <div style="display:flex;gap:6px;margin-bottom:8px"><input id="gName" placeholder="車両の名前" style="flex:1;min-width:0;padding:7px 8px;border-radius:8px;border:1px solid var(--bd);background:#151310;color:#eee"><button id="gSave" class="on">今の車両を保存</button></div>
-  <div id="gList"></div>
-  <div class="kg">自動保存の控え（車両を切り替える前と、変えている間は10分ごと。最近の20個）</div>
-  <div id="gKeeps"></div>
-  <div class="kg">新しい車両を作る（見本から）</div>
-  <div style="display:flex;gap:6px;flex-wrap:wrap"><button data-gnew="S">小型 8×4</button><button data-gnew="M">中型 12×6</button><button data-gnew="L">大型 16×8</button><button data-gnew="X">巨大 32×14</button></div>
-  <div id="gBlankRow"><div class="kg">白紙から作る（車台だけ。部屋・家具・装甲・エンジンなし）</div>
-  <div style="display:flex;gap:6px;flex-wrap:wrap"><button data-gblank="S">8×4</button><button data-gblank="M">12×6</button><button data-gblank="L">16×8</button><button data-gblank="X">32×14</button></div></div>
-  <div class="kg">見本の車両（作り込んだ完成品）</div>
-  <div id="gSamples" style="display:flex;gap:6px;flex-wrap:wrap"></div>
-  <div class="kg">ファイル</div>
-  <div style="display:flex;gap:6px;flex-wrap:wrap"><button id="gExport">車庫をファイルに書き出す</button><button id="gImport">ファイルから読み込む</button><input type="file" id="gFile" accept=".json,application/json" style="display:none"></div>
-  <div style="display:flex;margin-top:10px"><span style="flex:1"></span><button id="gClose" class="on">閉じる</button></div>
+  <div data-gp="car">
+    <div style="display:flex;gap:6px;margin-bottom:8px"><input id="gName" placeholder="車両の名前" style="flex:1;min-width:0;padding:7px 8px;border-radius:8px;border:1px solid var(--bd);background:#151310;color:#eee"><button id="gSave" class="on">今の車両を保存</button></div>
+    <div id="gList" class="gcards"></div>
+  </div>
+  <div data-gp="keep">
+    <div style="color:var(--dim);font-size:12px;margin-bottom:6px">車両を切り替える前と、変えている間は10分ごとに自動で残ります（最近の20個）。戻しても車庫の車両は変わりません。</div>
+    <div id="gKeeps" class="gcards"></div>
+  </div>
+  <div data-gp="new">
+    <div class="kg">見本の車両（作り込んだ完成品）</div>
+    <div id="gSamples" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+    <div class="kg">大きさの見本から作る</div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap"><button data-gnew="S">小型 8×4</button><button data-gnew="M">中型 12×6</button><button data-gnew="L">大型 16×8</button><button data-gnew="X">巨大 32×14</button></div>
+    <div id="gBlankRow"><div class="kg">白紙から作る（車台だけ。部屋・家具・装甲・エンジンなし）</div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap"><button data-gblank="S">8×4</button><button data-gblank="M">12×6</button><button data-gblank="L">16×8</button><button data-gblank="X">32×14</button></div></div>
+    <div style="color:var(--dim);font-size:12px;margin-top:8px">どれも2回押すと作ります。今の車両は自動保存の控えに残ります。</div>
+  </div>
+  <div data-gp="file">
+    <div style="color:var(--dim);font-size:12px;margin-bottom:6px">車庫の車両をまとめてファイルにして、別の端末へ移したり、念のため残したりできます。</div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap"><button id="gExport">車庫をファイルに書き出す</button><button id="gImport">ファイルから読み込む</button><input type="file" id="gFile" accept=".json,application/json" style="display:none"></div>
+    <div id="gStore" style="color:var(--dim);font-size:12px;margin-top:8px"></div>
+  </div>
 </div></div>
 <div id="title"><div class="tt">荒野キャンパー</div><div class="ts">― 仮タイトル ―</div>
   <div class="tb"><button id="tNew">新しく旅を始める<small>自分のキャラを作り、ハルシャのギルドから始める</small></button><button id="tPlay">旅を続ける<small>今までのセーブで遊ぶ</small></button><button id="tOld" style="display:none">控えの旅に戻す<small>新しく始める前の旅と入れ替える</small></button>
@@ -7186,7 +7206,7 @@ function glFrame(sky){
     GM.site=GM.site||new Map();if(TER.dirty===false&&GM.siteGC!==TER.cx+','+TER.cz){GM.siteGC=TER.cx+','+TER.cz;for(const [id,m] of GM.site){const s=MAP.sites[id];if(Math.hypot(s.x-VEH.x,s.z-VEH.z)>s.r+2600){freeMesh(m);GM.site.delete(id);}}}
     for(const s of sitesNear(VEH.x,VEH.z,1300)){const d=Math.hypot(s.x-VEH.x,s.z-VEH.z),lim=Math.min(s.kind==='ruin'?s.r+1200:s.kind==='wreck'?520:s.r+780,s.r+FE);if(d>lim)continue;
       let m=GM.site.get(s.id);if(!m){m=fillMesh(mkMesh(),siteParts(s),{});GM.site.set(s.id,m);}drawMesh(m,WM);}gl.useProgram(PM.p);gl.uniform1f(PM.u.uTravel,travel);}
-  else{useMain(sky.light,true);drawMesh(GM.world);}
+  else{useMain(sky.light,true);if(!THUMBING)drawMesh(GM.world);}
   // 重さの試験（作者の希望 2026-12-16）：同じ車両を並べて描く。元の車両はいちばん最後に描く（乗組員の名札などのため）
   {const VP0=VPm,offs=perfOffsets();for(let q=0;q<offs.length;q++){const o=offs[q],main=q===offs.length-1;PERF.main=main;
     VPm=o?M4.mul(VP0,M4.tr(o[0],0,o[1])):VP0;setMainCommon(sky);drawVehBody(sky,t,main);}
@@ -8796,7 +8816,7 @@ function palPost(){const pal=document.getElementById('pal'),its=document.getElem
   // 壁の形と外壁の見本も、記号の代わりに絵にする
   its.querySelectorAll('[data-tool^="wShape_"],[data-tool^="wPreset_"]').forEach(b=>{const k=b.dataset.tool,E=EDGET[k];if(!E||(E.wshape==null&&!WPRESETS[E.wpreset]))return;if(!THUMB[k])THUMB[k]=edgeThumb(k);const ic=b.querySelector('div');if(THUMB[k]&&ic)ic.outerHTML=`<img src="${THUMB[k]}">`;});
   if(editMode==='ext'&&palTab.ext==='ブロック'){const r=document.getElementById('bRot');if(r){r.innerHTML=`<div style="font-size:14px;line-height:14px;margin-bottom:1px">⟳</div>向き<small>${BKS.r}°（45°ずつ）</small>`;r.onclick=()=>bkTurn(45);}}
-  {const g=document.getElementById('bGarage2');if(g)g.onclick=()=>document.getElementById('bGarage').click();}
+  {const g=document.getElementById('bGarage2');if(g)g.onclick=()=>openGarage('new');}
   placeViewBar();}
 function itScrollUpd(){const i=document.getElementById('items'),sc=document.getElementById('itScroll');if(!i||!sc)return;const over=i.scrollHeight>i.clientHeight+4&&!document.getElementById('pal').classList.contains('collapsed');sc.style.display=over?'flex':'none';document.getElementById('palR').classList.toggle('ovf',over);
   if(over){const pg=Math.round(i.scrollTop/74)+1,n=Math.ceil((i.scrollHeight-i.clientHeight)/74)+1;sc.querySelector('span').textContent=Math.min(pg,n)+'/'+n;}}
@@ -9670,10 +9690,28 @@ function presetInner(){
   }
 }
 
-/* ================= 車庫：複数の車両を保存・読み込み ================= */
+/* ================= 車庫：複数の車両を保存・読み込み（作者が選択 2026-12-18：絵のカード・保存したときに自動で撮る・タブ4つ・端末のブラウザの大きい保存場所） ================= */
 const GKEY='crawlerGarage';let curSlot=null;
-function garageList(){try{return JSON.parse(localStorage.getItem(GKEY)||'[]')}catch(e){return[]}}
-function garageSave(list){try{localStorage.setItem(GKEY,JSON.stringify(list));return true}catch(e){toast('保存できませんでした（端末の保存容量がいっぱいです。古い車両を削除してください）');return false}}
+// 車庫は IndexedDB crawlerVault の garage に置き、画面ではこの写しを使う（今までの localStorage の車庫は開いたときに移す）
+const GAR={list:[],ready:false,fallback:false};
+function garageList(){return GAR.list.map(v=>Object.assign({},v));}
+function garageSave(list){const old=new Map(GAR.list.map(v=>[v.id,v]));GAR.list=list.map(v=>Object.assign({},v));
+  if(GAR.fallback){try{localStorage.setItem(GKEY,JSON.stringify(GAR.list));return true}catch(e){toast('保存できませんでした（端末の保存容量がいっぱいです。古い車両を削除してください）');return false}}
+  const put=GAR.list.filter(v=>{const o=old.get(v.id);return !o||o.t!==v.t||o.name!==v.name||o.data!==v.data||o.img!==v.img;});
+  const del=[...old.keys()].filter(id=>!GAR.list.some(v=>v.id===id));if(!put.length&&!del.length)return true;
+  gDB().then(d=>new Promise((res,rej)=>{const tx=d.transaction('garage','readwrite'),st=tx.objectStore('garage');put.forEach(v=>st.put(v));del.forEach(id=>st.delete(id));tx.oncomplete=res;tx.onerror=()=>rej(tx.error);tx.onabort=()=>rej(tx.error);}))
+    .catch(()=>saveWarn('車庫に保存できませんでした（端末の保存場所が使えないか、いっぱいです。車庫の古い車両を削除してください）'));
+  return true;}
+async function garageLoad(){
+  try{const d=await gDB();let a=await asReq(d.transaction('garage','readonly').objectStore('garage').getAll());
+    let old=null;try{old=JSON.parse(localStorage.getItem(GKEY)||'null');}catch(e){}
+    if(Array.isArray(old)&&old.length){const have=new Set(a.map(v=>v.id));const add=old.filter(v=>v&&v.id&&v.data&&!have.has(v.id));
+      if(add.length){await new Promise((res,rej)=>{const tx=d.transaction('garage','readwrite');add.forEach(v=>tx.objectStore('garage').put(v));tx.oncomplete=res;tx.onerror=()=>rej(tx.error);tx.onabort=()=>rej(tx.error);});a=a.concat(add);}
+      try{localStorage.removeItem(GKEY);}catch(e){}toast(`車庫の車両${old.length}台を、端末の大きい保存場所に移しました（絵は次に上書きしたときに付きます）`);}
+    GAR.list=a;GAR.fallback=false;}
+  catch(e){try{GAR.list=JSON.parse(localStorage.getItem(GKEY)||'[]');}catch(_){GAR.list=[];}
+    if(!GAR.fallback)saveWarn('端末の大きい保存場所が使えないので、車庫は今までの保存場所（小さい）を使います');GAR.fallback=true;}
+  GAR.ready=true;vnUpdate();if(document.getElementById('garage').style.display==='flex')renderGarage();}
 try{curSlot=localStorage.getItem('crawlerCurSlot')}catch(e){}
 function setCurSlot(id){curSlot=id;try{id?localStorage.setItem('crawlerCurSlot',id):localStorage.removeItem('crawlerCurSlot')}catch(e){}vnUpdate();}
 // 今の車両名を制作画面の上に出す（作者の希望 2026-12-18）。押すと車庫を開く。運転中は出さない
@@ -9682,30 +9720,63 @@ function vnUpdate(){const el=document.getElementById('vehName');if(!el)return;le
   el.innerHTML=v?`🚚 ${v.name.replace(/</g,'&lt;')}`:'🚚 名前のない車両 <small>（車庫に未保存）</small>';}
 function vehSummary(o){let lv=0;try{(o.LV||[]).forEach((a,k)=>{if(a.some(v=>v===1||v===2))lv=k+1;});}catch(e){}return`${o.L||'?'}×${o.W||'?'}マス・${Math.max(1,lv)}階・家具${(o.items||[]).length}`;}
 const fmtT=t=>{const d=new Date(t);return`${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;};
-function saveAsNew(name){const list=garageList();const id='v'+Date.now();name=(name||'').trim()||('車両'+(list.length+1));list.push({id,name,t:Date.now(),data:snapshot()});if(garageSave(list)){setCurSlot(id);renderGarage();toast(`「${name}」として車庫に保存しました`);}}
-function overwrite(id){const list=garageList();const v=list.find(x=>x.id===id);if(!v)return;v.data=snapshot();v.t=Date.now();if(garageSave(list)){setCurSlot(id);renderGarage();toast(`「${v.name}」に上書き保存しました`);}}
-function quickSave(){const list=garageList();if(curSlot&&list.some(x=>x.id===curSlot))overwrite(curSlot);else{openGarage();toast('名前を付けて保存してください');}}
+// 車両の絵：決まった斜め前の角度から、地面なしで車両だけを撮る（画面のカメラは動かさない。撮ったあとすぐ元に戻す）
+let THUMBING=false;
+function vehThumb(){if(!gl||typeof glFrame!=='function')return null;
+  const sv={cam:Object.assign({},cam),mode,editMode,curLv,BK:BKALPHA,dr:DRIVE.on,N:NIGHT,sel:[...selSet],pn:PERF.on};let url=null;
+  try{THUMBING=true;mode='out';editMode='view';BKALPHA=1;DRIVE.on=false;NIGHT=0;selSet.clear();PERF.on=false;
+    let top=0;LV.forEach((a,k)=>{if(a.some(v=>v===1||v===2))top=k;});const H=lvY(top+1);
+    Object.assign(cam,{yaw:FRONT*0.95,pitch:0.42,dist:Math.max(L,W*1.6,H*2.2)*1.35+8,tx:0,ty:H*0.45,tz:0});setupCam();
+    glFrame(skyAt(13));
+    const w=glc.width,h=glc.height,k=Math.min(1,700/Math.max(w,h)),sw=Math.max(1,Math.round(w*k)),sh=Math.max(1,Math.round(h*k));
+    const t=document.createElement('canvas');t.width=sw;t.height=sh;const tg=t.getContext('2d');tg.drawImage(glc,0,0,sw,sh);
+    const d=tg.getImageData(0,0,sw,sh).data;let x0=sw,y0=sh,x1=-1,y1=-1;
+    for(let y=0;y<sh;y++)for(let x=0;x<sw;x++)if(d[(y*sw+x)*4+3]>20){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}
+    if(x1>=0){const OW=320,OH=200,bw=x1-x0+1,bh=y1-y0+1,s2=Math.min((OW-16)/bw,(OH-14)/bh);
+      const o=document.createElement('canvas');o.width=OW;o.height=OH;const g=o.getContext('2d');
+      const gr=g.createLinearGradient(0,0,0,OH);gr.addColorStop(0,'#6f7f8c');gr.addColorStop(0.62,'#c9b08a');gr.addColorStop(1,'#8a6e4c');g.fillStyle=gr;g.fillRect(0,0,OW,OH);
+      g.imageSmoothingQuality='high';g.drawImage(t,x0,y0,bw,bh,(OW-bw*s2)/2,(OH-bh*s2)/2+3,bw*s2,bh*s2);url=o.toDataURL('image/jpeg',0.82);}
+  }catch(e){url=null;}
+  finally{THUMBING=false;Object.assign(cam,sv.cam);mode=sv.mode;editMode=sv.editMode;curLv=sv.curLv;BKALPHA=sv.BK;DRIVE.on=sv.dr;NIGHT=sv.N;sv.sel.forEach(x=>selSet.add(x));PERF.on=sv.pn;try{frame(0);}catch(e){try{setupCam();}catch(_){}}}
+  return url;}
+function saveAsNew(name){const list=garageList();const id='v'+Date.now();name=(name||'').trim()||('車両'+(list.length+1));list.push({id,name,t:Date.now(),data:snapshot(),img:vehThumb()});if(garageSave(list)){setCurSlot(id);renderGarage();toast(`「${name}」として車庫に保存しました`);}}
+function overwrite(id){const list=garageList();const v=list.find(x=>x.id===id);if(!v)return;v.data=snapshot();v.img=vehThumb()||v.img;v.t=Date.now();if(garageSave(list)){setCurSlot(id);renderGarage();toast(`「${v.name}」に上書き保存しました`);}}
+function quickSave(){const list=garageList();if(curSlot&&list.some(x=>x.id===curSlot))overwrite(curSlot);else{openGarage('car');toast('名前を付けて保存してください');}}
 function loadSlot(id){const v=garageList().find(x=>x.id===id);if(!v)return;try{const o=JSON.parse(v.data);asBeforeSwitch();vehUiReset();restore(o);items=items.filter(it=>ITEMS[it.t]);selSet.clear();pending=null;setCurSlot(id);
     curLv=0;changed(true);setMode(mode);buildPalette();closeGarage();toast(`「${v.name}」を読み込みました（「戻す」で前の車両に戻せます）`);}catch(e){toast('読み込めませんでした');}}
-function openGarage(){document.getElementById('garage').style.display='flex';renderGarage();}
+let gTab='car';
+function gSetTab(t){gTab=t;document.querySelectorAll('#gTabs [data-gt]').forEach(b=>b.classList.toggle('on',b.dataset.gt===t));document.querySelectorAll('#garage [data-gp]').forEach(p=>p.style.display=p.dataset.gp===t?'':'none');
+  if(t==='keep')asRenderKeeps();if(t==='file')gStoreInfo();}
+document.querySelectorAll('#gTabs [data-gt]').forEach(b=>b.onclick=()=>gSetTab(b.dataset.gt));
+function gStoreInfo(){const el=document.getElementById('gStore');if(!el)return;const n=GAR.list.length,kb=Math.round(GAR.list.reduce((a,v)=>a+(v.data||'').length+(v.img||'').length,0)/1024);
+  el.textContent=`車庫：${n}台・約${kb>=1024?(kb/1024).toFixed(1)+'MB':kb+'KB'}（${GAR.fallback?'今までの小さい保存場所':'端末のブラウザの大きい保存場所'}）`;
+  if(navigator.storage&&navigator.storage.estimate)navigator.storage.estimate().then(e=>{if(e&&e.quota)el.textContent+=`。この端末で使える量の目安：${(e.usage/1048576).toFixed(1)}MB／${Math.round(e.quota/1048576)}MB`;}).catch(()=>{});}
+function openGarage(t){document.getElementById('garage').style.display='flex';gSetTab(typeof t==='string'?t:gTab);renderGarage();garageLoad();}
 function closeGarage(){document.getElementById('garage').style.display='none';}
+const escH=x=>String(x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+function gImgCSS(img){return img?` style="background-image:url('${img}')"`:'';}
 function renderGarage(){vnUpdate();const list=garageList().sort((a,b)=>b.t-a.t);const el=document.getElementById('gList');
   const cur=list.find(x=>x.id===curSlot);document.getElementById('gCur').textContent=cur?`いま編集中：「${cur.name}」（車庫の車両は「上書き」かCtrl＋Sで更新。変えた途中は自動保存の控えに残ります）`:'いま編集中：（まだ車庫に保存していない車両。変えた途中は自動保存の控えに残ります）';
-  el.innerHTML=list.length?list.map(v=>{let s='';try{s=vehSummary(JSON.parse(v.data))}catch(e){}const kb=Math.round(v.data.length/1024);
-    return`<div class="gr${v.id===curSlot?' cur':''}"><div class="gn"><b>${v.name.replace(/</g,'&lt;')}</b><small>${s}<br>${fmtT(v.t)} 保存・${kb}KB</small></div>
-      <div class="gb"><button data-gl="${v.id}" class="on">読み込む</button><button data-go="${v.id}">上書き</button><button data-gr="${v.id}">名前</button><button data-gx="${v.id}">複製</button><button data-gd="${v.id}" class="alert">削除</button></div></div>`;}).join(''):'<div style="color:var(--dim);padding:10px">まだ保存した車両はありません。上の欄に名前を入れて「今の車両を保存」を押してください</div>';
-  asRenderKeeps();
+  el.innerHTML=!GAR.ready?'<div style="color:var(--dim);padding:10px">読み込み中…</div>':list.length?list.map(v=>{let s='';try{s=vehSummary(JSON.parse(v.data))}catch(e){}const kb=Math.round(v.data.length/1024);
+    return`<div class="gc${v.id===curSlot?' cur':''}"><div class="gi"${gImgCSS(v.img)}>${v.img?'':'絵なし<br>（上書きすると付きます）'}</div>
+      <div class="gt" data-gnm="${v.id}">${escH(v.name)}${v.id===curSlot?'<span class="gtag">編集中</span>':''}</div><small>${s}<br>${fmtT(v.t)} 保存・${kb}KB</small>
+      <div class="gcb"><button data-gl="${v.id}" class="on">読み込む</button><button data-go="${v.id}">上書き</button><button data-gr="${v.id}">名前</button><button data-gx="${v.id}">複製</button><button data-gd="${v.id}" class="alert">削除</button></div></div>`;}).join(''):'<div style="color:var(--dim);padding:10px">まだ保存した車両はありません。上の欄に名前を入れて「今の車両を保存」を押してください。</div>';
   el.querySelectorAll('[data-gl]').forEach(b=>b.onclick=()=>loadSlot(b.dataset.gl));
   el.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{const v=garageList().find(x=>x.id===b.dataset.go);if(v&&confirmBtn(b,'本当に上書き？'))overwrite(v.id);});
-  el.querySelectorAll('[data-gr]').forEach(b=>b.onclick=()=>{const list=garageList();const v=list.find(x=>x.id===b.dataset.gr);if(!v)return;const inp=document.getElementById('gName');const n=inp.value.trim();if(!n){toast('上の欄に新しい名前を入れてから「名前」を押してください');inp.focus();return;}v.name=n;inp.value='';garageSave(list);renderGarage();toast(`名前を「${n}」に変えました`);});
-  el.querySelectorAll('[data-gx]').forEach(b=>b.onclick=()=>{const list=garageList();const v=list.find(x=>x.id===b.dataset.gx);if(!v)return;list.push({id:'v'+Date.now(),name:v.name+'のコピー',t:Date.now(),data:v.data});garageSave(list);renderGarage();});
-  el.querySelectorAll('[data-gd]').forEach(b=>b.onclick=()=>{if(!confirmBtn(b,'本当に削除？'))return;const list=garageList().filter(x=>x.id!==b.dataset.gd);garageSave(list);if(curSlot===b.dataset.gd)setCurSlot(null);renderGarage();toast('車庫から削除しました');});}
+  // 名前：カードの名前の所が入力欄になる
+  el.querySelectorAll('[data-gr]').forEach(b=>b.onclick=()=>{const id=b.dataset.gr,nm=el.querySelector(`[data-gnm="${id}"]`),v=garageList().find(x=>x.id===id);if(!nm||!v)return;
+    nm.innerHTML=`<span style="display:flex;gap:4px"><input value="${escH(v.name)}" style="flex:1;min-width:0;padding:4px 6px;border-radius:6px;border:1px solid var(--bd);background:#151310;color:#eee"><button class="on" style="padding:4px 8px">決める</button></span>`;
+    const inp=nm.querySelector('input'),ok=()=>{const n=inp.value.trim();if(!n){toast('名前を入れてください');return;}const list=garageList();const w=list.find(x=>x.id===id);if(!w)return;w.name=n;garageSave(list);renderGarage();toast(`名前を「${n}」にしました`);};
+    nm.querySelector('button').onclick=ok;inp.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')ok();};inp.focus();inp.select();});
+  el.querySelectorAll('[data-gx]').forEach(b=>b.onclick=()=>{const list=garageList();const v=list.find(x=>x.id===b.dataset.gx);if(!v)return;list.push({id:'v'+Date.now(),name:v.name+'のコピー',t:Date.now(),data:v.data,img:v.img});garageSave(list);renderGarage();});
+  el.querySelectorAll('[data-gd]').forEach(b=>b.onclick=()=>{if(!confirmBtn(b,'本当に削除？'))return;const list=garageList().filter(x=>x.id!==b.dataset.gd);garageSave(list);if(curSlot===b.dataset.gd)setCurSlot(null);renderGarage();toast('車庫から削除しました');});
+  if(gTab==='keep')asRenderKeeps();if(gTab==='file')gStoreInfo();}
 // ボタンを2回押して確定（1回目は文字が変わる）
 function confirmBtn(b,msg){if(b.dataset.armed){return true;}b.dataset.armed='1';const t=b.textContent;b.textContent=msg;setTimeout(()=>{if(b.isConnected){b.textContent=t;delete b.dataset.armed;}},2500);return false;}
 document.getElementById('gSave').onclick=()=>{const i=document.getElementById('gName');saveAsNew(i.value);i.value='';};
 document.getElementById('gClose').onclick=closeGarage;
-document.getElementById('bGarage').onclick=openGarage;
-document.getElementById('vehName').onclick=openGarage;vnUpdate();
+document.getElementById('bGarage').onclick=()=>openGarage();
+document.getElementById('vehName').onclick=()=>openGarage('car');vnUpdate();
 document.getElementById('gSamples').innerHTML=Object.entries(SAMPLEV).map(([k,v])=>`<button data-gsam="${k}" style="text-align:left;line-height:1.3">${v.n}<br><small style="opacity:.75">${v.sm}</small></button>`).join('');
 document.querySelectorAll('[data-gsam]').forEach(b=>b.onclick=()=>{if(!confirmBtn(b,'もう一度押す（今の車両は控えに残ります）'))return;newSample(b.dataset.gsam);});
 {const r=document.getElementById('gBlankRow');if(r&&!BUILDMODE)r.style.display='none';}
@@ -9716,15 +9787,20 @@ document.getElementById('gExport').onclick=()=>{const list=garageList();const bl
 document.getElementById('gImport').onclick=()=>document.getElementById('gFile').click();
 document.getElementById('gFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const o=JSON.parse(r.result);let add=[];
     if(o&&o.kind==='crawlerGarage'&&Array.isArray(o.list))add=o.list;else if(o&&o.LV&&o.items)add=[{name:f.name.replace(/\.json$/,''),data:r.result}];
-    const list=garageList();for(const v of add)if(v&&v.data)list.push({id:'v'+Date.now()+Math.floor(Math.random()*1e4),name:v.name||'読み込んだ車両',t:v.t||Date.now(),data:typeof v.data==='string'?v.data:JSON.stringify(v.data)});
+    const list=garageList();for(const v of add)if(v&&v.data)list.push({id:'v'+Date.now()+Math.floor(Math.random()*1e4),name:v.name||'読み込んだ車両',t:v.t||Date.now(),data:typeof v.data==='string'?v.data:JSON.stringify(v.data),img:typeof v.img==='string'&&v.img.startsWith('data:image/')?v.img:undefined});
     if(garageSave(list)){renderGarage();toast(`${add.length}台を車庫に追加しました`);}}catch(err){toast('このファイルは読み込めません');}};r.readAsText(f);e.target.value='';};
 /* ================= 車両の自動保存（作者が選択 2026-12-18：名前の車両へは自動で上書きしない・切り替える前と10分ごとの控えを20個・控えは端末のブラウザの大きい保存場所 IndexedDB） ================= */
 var AS=null;
 AS={timer:null,slot:null,dirty:false,last:'',lastT:Date.now(),MAX:20,EVERY:10*60*1000,db:null,mode:BUILDMODE?'build':'trip'};
 const ASWHY={sw:'切り替える前',tm:'10分ごと',rs:'控えに戻す前'};
-function asDB(){if(AS.db)return AS.db;AS.db=new Promise((res,rej)=>{try{const q=indexedDB.open('crawlerVault',1);
+function asDB(){if(AS.db)return AS.db;AS.db=new Promise((res,rej)=>{try{const q=indexedDB.open('crawlerVault');setTimeout(()=>rej(new Error('timeout')),5000);
   q.onupgradeneeded=()=>{const d=q.result;if(!d.objectStoreNames.contains('keeps')){const s=d.createObjectStore('keeps',{keyPath:'id',autoIncrement:true});s.createIndex('mode','mode');}};
-  q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error);q.onblocked=()=>rej(new Error('blocked'));}catch(e){rej(e);}});AS.db.catch(()=>{AS.db=null;});return AS.db;}
+  q.onsuccess=()=>{const d=q.result;d.onversionchange=()=>{d.close();AS.db=null;};res(d);};q.onerror=()=>rej(q.error);q.onblocked=()=>rej(new Error('blocked'));}catch(e){rej(e);}});AS.db.catch(()=>{AS.db=null;});return AS.db;}
+// 車庫の置き場所（端末のブラウザの大きい保存場所。古いページが開いていても版の上げ下げで止まらないよう、控えとは別の入れ物 crawlerGarageDB にする）
+let GDB=null;
+function gDB(){if(GDB)return GDB;GDB=new Promise((res,rej)=>{try{const q=indexedDB.open('crawlerGarageDB');setTimeout(()=>rej(new Error('timeout')),5000);
+  q.onupgradeneeded=()=>{const d=q.result;if(!d.objectStoreNames.contains('garage'))d.createObjectStore('garage',{keyPath:'id'});};
+  q.onsuccess=()=>{const d=q.result;d.onversionchange=()=>{d.close();GDB=null;};res(d);};q.onerror=()=>rej(q.error);q.onblocked=()=>rej(new Error('blocked'));}catch(e){rej(e);}});GDB.catch(()=>{GDB=null;});return GDB;}
 const asReq=r=>new Promise((res,rej)=>{r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});
 async function asList(){const d=await asDB();const st=d.transaction('keeps','readonly').objectStore('keeps');const a=await asReq(st.index('mode').getAll(AS.mode));return a.sort((p,q)=>q.t-p.t);}
 async function asGet(id){const d=await asDB();return asReq(d.transaction('keeps','readonly').objectStore('keeps').get(id));}
@@ -9732,14 +9808,14 @@ async function asDel(id){const d=await asDB();return asReq(d.transaction('keeps'
 // 今の車両を控えに残す（同じ中身なら残さない）
 async function asKeep(why){let data;try{data=snapshot();}catch(e){return;}if(data===AS.last)return;
   const v=curSlot&&garageList().find(x=>x.id===curSlot);let sum='';try{sum=vehSummary({L,W,LV,items});}catch(e){}
-  const rec={mode:AS.mode,t:Date.now(),why,name:v?v.name:'名前のない車両',slot:curSlot||null,sum,data};
+  const rec={mode:AS.mode,t:Date.now(),why,name:v?v.name:'名前のない車両',slot:curSlot||null,sum,data,img:vehThumb()};
   try{const d=await asDB();await asReq(d.transaction('keeps','readwrite').objectStore('keeps').add(rec));AS.last=data;AS.lastT=rec.t;AS.dirty=false;
     const all=await asList();for(const o of all.slice(AS.MAX))await asDel(o.id);
     if(document.getElementById('garage').style.display==='flex')asRenderKeeps();}
   catch(e){saveWarn('自動保存の控えを残せませんでした（端末の保存場所が使えないか、いっぱいです）');}}
 // 名前を付けた車両へ自動で上書き（変えてから2秒後にまとめて）
 function asSlotWrite(id){if(!id||id!==curSlot)return;const list=garageList();const v=list.find(x=>x.id===id);if(!v)return;let data;try{data=snapshot();}catch(e){return;}if(v.data===data)return;
-  v.data=data;v.t=Date.now();try{localStorage.setItem(GKEY,JSON.stringify(list));}catch(e){saveWarn(`車庫の「${v.name}」に自動で上書きできませんでした（端末の保存容量がいっぱいです。車庫の古い車両を削除してください）`);return;}
+  v.data=data;v.t=Date.now();if(!garageSave(list))return;
   if(document.getElementById('garage').style.display==='flex')renderGarage();}
 function asFlush(){if(AS&&AS.timer){clearTimeout(AS.timer);AS.timer=null;asSlotWrite(AS.slot);}}
 // 車庫の車両は自分で上書きしたときだけ変わる（作者が1Bを選択 2026-12-18）。今の車両は変えるたびに保存（save）し、控えに残す
@@ -9747,16 +9823,17 @@ function asOnChange(){if(!AS)return;AS.dirty=true;}
 // 別の車両に切り替える前：上書きを済ませ、今の車両を控えに残し、「戻す」で車庫の名前ごと戻れるようにする
 function asBeforeSwitch(){asFlush();asKeep('sw');pushHistSlot();}
 setInterval(()=>{if(AS.dirty&&Date.now()-AS.lastT>=AS.EVERY)asKeep('tm');},60000);
+garageLoad();
 addEventListener('pagehide',asFlush);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')asFlush();});
 // 車庫の画面の「自動保存の控え」
 function asRenderKeeps(){const el=document.getElementById('gKeeps');if(!el)return;
-  asList().then(list=>{el.innerHTML=list.length?list.map(o=>`<div class="gr"><div class="gn"><b>${String(o.name).replace(/</g,'&lt;')}</b><small>${o.sum||''}<br>${fmtT(o.t)}・${ASWHY[o.why]||''}・${Math.round(o.data.length/1024)}KB</small></div>
-      <div class="gb"><button data-kl="${o.id}" class="on">この控えに戻す</button><button data-ks="${o.id}">車庫に入れる</button></div></div>`).join(''):'<div style="color:var(--dim);padding:6px 10px;font-size:12px">まだ控えはありません。車両を切り替える前と、変えている間は10分ごとに自動で残ります</div>';
+  asList().then(list=>{el.innerHTML=list.length?list.map(o=>`<div class="gc"><div class="gi"${gImgCSS(o.img)}>${o.img?'':'絵なし'}</div><div class="gt">${escH(o.name)}</div><small>${o.sum||''}<br>${fmtT(o.t)}・${ASWHY[o.why]||''}・${Math.round(o.data.length/1024)}KB</small>
+      <div class="gcb"><button data-kl="${o.id}" class="on">この控えに戻す</button><button data-ks="${o.id}">車庫に入れる</button></div></div>`).join(''):'<div style="color:var(--dim);padding:6px 10px;font-size:12px">まだ控えはありません。車両を切り替える前と、変えている間は10分ごとに自動で残ります</div>';
     el.querySelectorAll('[data-kl]').forEach(b=>b.onclick=async()=>{const o=await asGet(+b.dataset.kl).catch(()=>null);if(!o)return;let v;try{v=JSON.parse(o.data);}catch(e){toast('この控えは読み込めません');return;}
       asFlush();await asKeep('rs');pushHistSlot();vehUiReset();restore(v);items=items.filter(it=>ITEMS[it.t]);selSet.clear();pending=null;setCurSlot(null);AS.last=o.data;
       curLv=0;changed(true);setMode(mode);buildPalette();closeGarage();toast(`${fmtT(o.t)}の控えに戻しました。車庫の車両は変わりません（残すときは車庫で名前を付けて保存。「戻す」で前の車両に戻せます）`);});
     el.querySelectorAll('[data-ks]').forEach(b=>b.onclick=async()=>{const o=await asGet(+b.dataset.ks).catch(()=>null);if(!o)return;const list=garageList();const n=`${o.name}（控え ${fmtT(o.t)}）`;
-      list.push({id:'v'+Date.now(),name:n,t:Date.now(),data:o.data});if(garageSave(list)){renderGarage();toast(`「${n}」として車庫に入れました`);}});
+      list.push({id:'v'+Date.now(),name:n,t:Date.now(),data:o.data,img:o.img});if(garageSave(list)){renderGarage();toast(`「${n}」として車庫に入れました`);}});
   }).catch(()=>{el.innerHTML='<div style="color:var(--dim);padding:6px 10px;font-size:12px">この端末では控えの保存場所が使えません</div>';});}
 /* ================= 走行・粉じん ================= */
 function updateWorld(dt){
