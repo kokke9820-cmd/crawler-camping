@@ -9823,7 +9823,7 @@ function sgrabMove(x,y){const g=sgrab;if(!g)return;
   if(g.kind==='bk')return bkGrabMove(x,y);
   if(g.kind==='bs'){const s0=CFG.bs[g.q];if(!s0)return;const bh=bkPick(x,y),ah=afPick(x,y);const h0=bh&&(!ah||bh.t<=ah.t)?bh:ah;if(!h0)return;const h=Object.assign({},h0,{P:snapSurf(h0,h0===bh?CFG.bk[h0.k]:null,g.q)});
     const keep={e:s0.e};for(const f of['lc','hl','sz','pc'])if(s0[f]!=null)keep[f]=s0[f];let ns=null;
-    if(h===bh){const B=CFG.bk[h.k];if(!B)return;bkIds();const A=bkAxes(B),d=v3.sub(h.P,A.o),N=norm(h.n);let yy=v3.dot(d,A.v)/B.b+0.5;if(B.f)yy=1-yy;
+    if(h0===bh){const B=CFG.bk[h.k];if(!B)return;bkIds();const A=bkAxes(B),d=v3.sub(h.P,A.o),N=norm(h.n);let yy=v3.dot(d,A.v)/B.b+0.5;if(B.f)yy=1-yy;
       ns=Object.assign({id:B.id,u:r3(v3.dot(d,A.t)/B.a+0.5),v:r3(yy),w:r3(v3.dot(d,A.n)/B.h),nl:[v3.dot(N,A.t),v3.dot(N,A.v)*(B.f?-1:1),v3.dot(N,A.n)].map(r3)},keep);}
     else ns=Object.assign({af:1,k:h.k,P:h.P.map(r3),N:norm(h.n).map(r3)},keep);
     if(g.last&&Math.hypot(...v3.sub(h.P,g.last))<0.12)return;g.last=h.P.slice();CFG.bs[g.q]=ns;g.moved=true;changed(true);return;}
