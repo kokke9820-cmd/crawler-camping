@@ -1259,3 +1259,22 @@ let TOE_RAW=0;
 {const _bp=buildPalette;buildPalette=function(){_bp.apply(this,arguments);
   document.querySelectorAll('[data-lts]').forEach(e=>e.onclick=ev=>{ev.stopPropagation();if(!editable()){toast('改造は都市の中でだけできます');return;}const d=e.dataset.lts;pushHist();CFG.legs=Object.assign({},CFG.legs||{});
     const v=d==='r'?1:Math.round(clamp(toeSc()+(+d),0.5,2)*100)/100;if(v===1)delete CFG.legs.ts;else CFG.legs.ts=v;changed(true);buildPalette();toast('つま先の大きさを×'+v.toFixed(2)+'にしました');});};}
+// ==== 脚の関節をもう1つ（パーツと造形の追加の5つ目 2026-12-18。作者がおすすめの1A・2Aで進めてと指示。作者の指示「今までの種類とは別に追加して」で、4節の脚を新しい脚の形として足す）====
+// 太ももを2つの節に分けて上へ折り、4節の脚にする。膝の位置は変えないので、足先は今までどおり地面に着く。角度は歩くと少し動く
+Object.assign(LEGT,{spider4:Object.assign({},LEGT.spider,{n:'4節のクモ型',sm:'関節が1つ多い',mj:65}),insect4:Object.assign({},LEGT.insect,{n:'4節の虫型',sm:'関節が1つ多い',mj:60}),
+  bird4:Object.assign({},LEGT.bird,{n:'4節の鳥型',sm:'逆関節＋1つ',mj:50}),hydro4:Object.assign({},LEGT.hydro,{n:'4節の作業機械型',sm:'油圧の関節＋1つ',mj:60})});
+function legMJ(){if(!legMode())return null;const g=CFG.legs||{},T=LEGT[legCfg().t];if(!T||!T.mj)return null;return clamp(g.mj==null?T.mj:+g.mj||0,0,120);}
+{const _o=EXTTABS['履帯'];EXTTABS['履帯']=()=>{let h=_o();const m=legMJ();if(m==null)return h;const d0=LEGT[legCfg().t].mj;
+  return h+SEP('足した関節の角度')+`<div class="svv" style="display:inline-block;border:1px dashed var(--dim);border-radius:6px;padding:4px 8px;margin:2px 4px;min-width:52px;text-align:center">${m}°</div>`+
+    [['-15','大きく伸ばす'],['-5','少し伸ばす'],['5','少し曲げる'],['15','大きく曲げる']].map(([d,n])=>`<button class="it" data-lmja="${d}">${n}<small>${d>0?'+':''}${d}°</small></button>`).join('')+`<button class="it" data-lmja="r">↺ 最初に<small>${d0}°</small></button>`;};}
+{const _bp=buildPalette;buildPalette=function(){_bp.apply(this,arguments);
+  document.querySelectorAll('[data-lmja]').forEach(e=>e.onclick=ev=>{ev.stopPropagation();if(!editable()){toast('改造は都市の中でだけできます');return;}const m=legMJ();if(m==null)return;const d=e.dataset.lmja;pushHist();CFG.legs=Object.assign({},CFG.legs||{});
+    if(d==='r')delete CFG.legs.mj;else CFG.legs.mj=clamp(m+(+d),0,120);changed(true);buildPalette();toast('足した関節の角度を'+legMJ()+'°にしました');});};}
+// 4節の脚の絵（横から見た形）：太ももを2つに分けて描く
+{const _bp=buildPalette;buildPalette=function(){_bp.apply(this,arguments);
+  document.querySelectorAll('[data-legt]').forEach(b=>{const T=LEGT[b.dataset.legt];if(!T||!T.mj||b.dataset.mj4)return;b.dataset.mj4=1;const D=Math.PI/180,bb=T.mj*D,l0=T.len[0]/(2*Math.cos(bb/2));
+    const seg=[[T.ang[0]+T.mj/2,l0,T.w[0]],[-T.mj,l0,T.w[0]],[T.ang[1]+T.mj/2,T.len[1],T.w[1]],[T.ang[2],T.len[2],T.w[2]]];let a=0,x=0,y=0;const pts=[[0,0]];seg.forEach(([d,l])=>{a+=d;x+=Math.cos(a*D)*l;y+=Math.sin(a*D)*l;pts.push([x,y]);});
+    const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),mnx=Math.min(...xs,-0.6),mxx=Math.max(...xs),mny=Math.min(...ys),mxy=Math.max(...ys,0.4),k=Math.min(46/(mxx-mnx),30/(mxy-mny));
+    const P=p=>[(8+(p[0]-mnx)*k).toFixed(1),(5+(mxy-p[1])*k).toFixed(1)];let sv=`<rect x="${P([-0.6,0.4])[0]-6}" y="${P([0,0.4])[1]-2}" width="${0.9*k+6}" height="${0.8*k}" rx="2" fill="#5a5848" stroke="#222"/>`;
+    for(let q=0;q<4;q++){const [x1,y1]=P(pts[q]),[x2,y2]=P(pts[q+1]),w=seg[q][2];sv+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#222" stroke-width="${(w*7+2).toFixed(1)}" stroke-linecap="round"/><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${T.col}" stroke-width="${(w*7).toFixed(1)}" stroke-linecap="round"/><circle cx="${x1}" cy="${y1}" r="${(w*3).toFixed(1)}" fill="${q===1?'#c2541e':'#3a3a32'}"/>`;}
+    const sg=b.querySelector('svg');if(sg)sg.outerHTML=`<svg width="62" height="40" viewBox="0 0 62 40">${sv}</svg>`;});};}
