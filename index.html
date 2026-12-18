@@ -402,6 +402,7 @@ let FY=1.4;const CABH=2.4,SLAB=0.25,LH=CABH+SLAB,LOWW=0.5,MAXLV=4,NLV=MAXLV+1;
 const lvY=k=>FY+k*LH;
 /* ---- 高さの低い部屋（製造面の更新リストの8つ目 2026-12-18。作者が 1A部屋ごと・2B 5段・3Bかがむ／はう・4A入らない家具は置けない・5上にも何でも作れる を選択） ----
    RHT[k] は Map（'i,j,0' → 段 1〜4）。無ければふつう（2.4m）。上の階は今までの高さのまま。上が屋根なら屋根ごと下がる */
+var CEILGAP=0.08,H0C={};
 const RHS=[2.4,2.1,1.8,1.5,1.2],RHN=['ふつう 2.4m','2.1m','1.8m','1.5m','1.2m'];let RHT=[],RHSEL=0;
 function rhI(k,i,j){const m=RHT[k];return m&&m.size?(m.get(i+','+j+',0')||0):0;}
 function roomH(k,i,j){return RHS[rhI(k,i,j)]||CABH;}
@@ -7910,7 +7911,16 @@ function buildPalette(){
    cg('bCgSz',()=>{const ks=CARGOSZ;cargoSz=ks[(ks.indexOf(cargoSz)+1)%ks.length];cargoMax=Math.min(cargoMax,ITEMS[cargoSz].cargo.max);});
    cg('bCgN',()=>{cargoMax=cargoMax%ITEMS[cargoSz].cargo.max+1;});cg('bCgSh',()=>{cargoShape=(cargoShape+1)%3;});cg('bCgC',()=>{cargoCC=(cargoCC+1)%CARGOCOL.length;});}
   {const e=document.getElementById('bTrackAuto');if(e)e.onclick=()=>{if(!customTracks()){toast('いまは標準の配置です');return;}pushHist();CFG.tracks=[];CFG.trackCustom=false;changed(true);buildPalette();toast('履帯を標準の配置に戻しました（「⚙車体」の設定に従います）');};}
-  pal.querySelectorAll('[data-cksz]').forEach(b=>b.onclick=()=>{CKSZ=+b.dataset.cksz;buildPalette();});
+  pal.querySelectorAll('[data-cksz]').forEach(b=>b.onclick=()=>{CKSZ=+b.dataset.cksz;
+    // 大きさを押したら、選んでいる操縦室（これから置く物・置いた物）にもすぐ反映する（作者の指摘 2026-12-18）
+    const ck=k=>ITEMS[k]&&ITEMS[k].cockpit,toK=k=>CKKEY(ck(k).st,CKSZ);let msg='';
+    if(ck(tool))tool=toK(tool);
+    if(pending&&pending.kind==='item'&&ck(pending.t)){pending.t=toK(pending.t);const [fw,fd]=fp({t:pending.t,r:pending.r});pending.i=clamp(pending.i,0,Math.max(0,L-fw));pending.j=clamp(pending.j,0,Math.max(0,W-fd));}
+    const sel=items.filter(o=>selSet.has(o.id)&&ck(o.t)&&o.t!==toK(o.t));
+    if(sel.length){if(!editable()){toast('改造は都市の中でだけできます');buildPalette();return;}let n=0,ng=0;pushHist();
+      for(const o of sel){const t=Object.assign({},o,{t:toK(o.t)});if(fitsWhy(t,o.i,o.j,o.r,o.id,o.lv||0).ok){o.t=t.t;n++;}else ng++;}
+      if(n)changed();else history.pop();msg=ng?`${n?`操縦室${n}個を${CKSZ}人用にしました。`:''}${ng}個は場所が足りず変えられません`:`操縦室を${CKSZ}人用にしました`;}
+    buildPalette();if(msg)toast(msg);});
   pal.querySelectorAll('[data-spsz]').forEach(b=>b.onclick=()=>{SPSZ=+b.dataset.spsz;buildPalette();toast(`これから付ける側面の砲を「${WSZN[SPSZ]}」にします（付けてある砲は、同じ所にもう一度付けると大きさが変わります）`);});
   pal.querySelectorAll('[data-wsz]').forEach(b=>b.onclick=()=>{const s=+b.dataset.wsz;WEAPSZ=s;
     const sel=items.filter(o=>selSet.has(o.id)&&ITEMS[o.t].wsz);let n=0,ng=0;
@@ -9069,6 +9079,7 @@ function selWinHtml(){const B=selbB();let h='';
     // 向き・大きさ・砲身や腕の先の角度（作者の希望 2026-12-15）
     const od=ITEMS[one.t];
     if(od.turn)h+=`<div class="ahd">向き（いま ${((one.a||0)*15)%360}°）</div>`+SB('ya:1','⟲','左へ','15°')+SB('ya:23','⟳','右へ','15°')+SB('ya:6','⤺','左へ','90°')+SB('ya:18','⤻','右へ','90°')+SB('ya0','↺','元の向き','0°');
+    if(od.cockpit)h+='<div class="ahd">操縦室の大きさ</div>'+[1,2,3,4].map(n=>{const c=CKDEF[CKKEY('bridge',n)];return SB('ck:'+n,'●'.repeat(n),n+'人用',c.w+'×'+c.d,od.cockpit.n===n);}).join('');
     if(od.wsz)h+='<div class="ahd">大きさ</div>'+[1,2,3].map(z=>SB('wz:'+z,['▫','◻','⬜'][z-1],WSZN[z],null,(one.sz||1)===z)).join('');
     if(elevOK(one)){const e=+one.el||0;h+=`<div class="ahd">${od.turn.fn?'腕の先の角度':'砲身の角度'}（上げ下げ）</div>`+SB('el:5','▲','上げる','5°')+SV('角度',(e>0?'+':'')+e+'°')+SB('el:-5','▼','下げる','5°')+SB('el0','↺','元の角度','0°');}}
   else h+=`<div class="ahd">細かく動かす（${SELSTEP}mずつ・見た目だけ）</div>`+SB('f:1,0,0','↑','前へ',null)+SB('f:-1,0,0','↓','後ろへ',null)+SB('f:0,0,-1','←','左へ',null)+SB('f:0,0,1','→','右へ',null)+SB('f:0,1,0','⤒','高く',null)+SB('f:0,-1,0','⤓','低く',null)+SB('f0','↺','位置を戻す',null)
@@ -9101,6 +9112,8 @@ function selWinBind(ab){const q=s=>ab.querySelectorAll(s);
     if(v.startsWith('rot:')){rotateSelAll(+v.slice(4));return;}
     if(v.startsWith('ry')){if(!editable()){toast('改造は都市の中でだけできます');return;}pushHist();for(const o of its){if(ITEMS[o.t].turn)continue;let a=v==='ry0'?0:(o.ry||0)+ +v.slice(3);a=((a+180)%360+360)%360-180;if(a)o.ry=a;else delete o.ry;}changed(true);return;}
     if(v.startsWith('ya')){if(!editable()){toast('改造は都市の中でだけできます');return;}pushHist();for(const o of its)if(ITEMS[o.t].turn){if(v==='ya0')delete o.a;else{o.a=((o.a||0)+ +v.slice(3))%24;if(!o.a)delete o.a;}}changed(true);return;}
+    if(v.startsWith('ck:')){if(!editable()){toast('改造は都市の中でだけできます');return;}const n=+v.slice(3);let c=0,ng=0;pushHist();for(const o of its){const d=ITEMS[o.t];if(!d.cockpit||d.cockpit.n===n)continue;const t=Object.assign({},o,{t:CKKEY(d.cockpit.st,n)});if(fitsWhy(t,o.i,o.j,o.r,o.id,o.lv||0).ok){o.t=t.t;c++;}else ng++;}
+      if(c){CKSZ=n;changed(true);}else history.pop();toast(ng?`場所が足りず${n}人用にできません`:`${n}人用にしました`);if(!c)buildPalette();return;}
     if(v.startsWith('wz:')){if(!editable()){toast('改造は都市の中でだけできます');return;}const z=+v.slice(3);let n=0,ng=0;pushHist();for(const o of its){if(!ITEMS[o.t].wsz)continue;const t=Object.assign({},o,{sz:z});if(fitsWhy(t,o.i,o.j,o.r,o.id,o.lv||0).ok){if(z>1)o.sz=z;else delete o.sz;n++;}else ng++;}
       changed(true);toast(ng?`場所が足りず「${WSZN[z]}」にできません`:`「${WSZN[z]}」にしました`);return;}
     if(v.startsWith('el')){if(!editable()){toast('改造は都市の中でだけできます');return;}pushHist();for(const o of its)if(elevOK(o)){const e=v==='el0'?0:clamp((+o.el||0)+ +v.slice(3),-30,60);if(e)o.el=e;else delete o.el;}changed(true);return;}
@@ -10978,7 +10991,7 @@ TABL['床・幌の色']='装甲床・幌';
   const ci=document.getElementById('afcIn');if(ci)ci.onchange=()=>{AFC.c=ci.value;pickTool('afPaint');buildPalette();};};}
 
 /* ---- 部屋の中の物は天井を突き抜けない（作者の希望 2026-12-16）：高さ・倍率を天井の下に収まるまで自動で下げる ---- */
-const CEILGAP=0.08,H0C={};
+
 function itemH0(o){const k=[o.t,o.tier,o.sz,o.el,o.n].join('|');if(H0C[k]!=null)return H0C[k];
   const P=[],sc=CRANES.slice(),rl=ROTSINK?ROTSINK.length:0;let h=0;
   try{buildItemParts({id:-9,t:o.t,i:0,j:0,r:0,lv:0,tier:o.tier,sz:o.sz,el:o.el,n:o.n},P);let my=-1e9;for(const p of P)if(p.faces)for(const f of p.faces)for(const v of f.v)my=Math.max(my,v[1]);h=Math.max(0,my-lvY(0));}catch(e){}
