@@ -1301,7 +1301,7 @@ function wmLathe(x0,y,z,prof,n,col,a0){a0=a0||0;const R=prof.map(([dx,r])=>{cons
   for(let k=0;k<R.length-1;k++)for(let i=0;i<n;i++){const j=(i+1)%n,q=[R[k][i],R[k][j],R[k+1][j],R[k+1][i]];if(prof[k][1]<1e-4&&prof[k+1][1]<1e-4)continue;
     const fc=q.reduce((a,v)=>[a[0]+v[0]/4,a[1]+v[1]/4,a[2]+v[2]/4],[0,0,0]);F.push(polyFace(q,col,[fc[0],y,z]));}
   if(prof[0][1]>1e-4)F.push(polyFace(R[0].slice().reverse(),col,ref));if(prof[prof.length-1][1]>1e-4)F.push(polyFace(R[R.length-1],col,ref));return partOf(F);}
-function wmodHook(it,d,sk,sp,B,U,cx,cz,base){if(!wmodOK(it))return;const mb=WMB[it.mb]?it.mb:null,mg=WMG[it.mg]?it.mg:null,ma=Array.isArray(it.ma)?it.ma.filter(k=>WMA[k]):[];if(!mb&&!mg&&!ma.length||!U.length)return;
+function wmodHook(it,d,sk,sp,B,U,cx,cz,base){if(!wmodOK(it))return;const mb=WMB[it.mb]?it.mb:null,mh=WMH[it.mh]?it.mh:null,ma=Array.isArray(it.ma)?it.ma.filter(k=>WMA[k]):[];let mg=WMG[it.mg]?it.mg:null;if(!mb&&!mg&&!mh&&!ma.length||!U.length)return;
   const W=d.w*sk,D=d.d*sk,u=Math.min(W,D),R=u*0.44,x0=cx-W/2,z0=cz-D/2;
   let bc=null;{let bv=-1;for(const p of U){const b=wmBB(p),v=(b[3]-b[0])*(b[4]-b[1])*(b[5]-b[2]);if(v>bv){bv=v;bc=p.faces[0]&&p.faces[0].c;}}}
   const BODY=bc||hx('#6e6a4c'),DK=hx('#2e2e2a'),MT=hx('#4a4c48'),ST=hx('#8a8c86'),YL=hx('#e0b43a'),RB=hx('#1c1c1a'),dk=Array.isArray(BODY)?BODY.map(v=>v*0.72):BODY;
@@ -1329,10 +1329,16 @@ function wmodHook(it,d,sk,sp,B,U,cx,cz,base){if(!wmodOK(it))return;const mb=WMB[
         beamPart([x,y0+.1*s,z],[x2,y0+.1*s,z2],.035*s,BODY),beamPart([x,y0+.1*s,z],[(x2+cx)/2,yt-.25*s,(z2+cz)/2],.03*s,MT));}}
     const dh=H-sp;B.length=0;B.push(...N);if(dh)wmShift(U,dh);}
   // ---- 体の大きさ（いちばん大きい部品）と元の砲身 ----
-  const bs=U.map(wmBB),vol=b=>(b[3]-b[0])*(b[4]-b[1])*(b[5]-b[2]);let bi=0;bs.forEach((b,i)=>{if(vol(b)>vol(bs[bi]))bi=i;});const Bd=bs[bi],mx=Math.max(...bs.map(b=>b[3]));
-  const bh=Math.max(.12*sk,Bd[4]-Bd[1]),bl=Math.max(.3*sk,Bd[3]-Bd[0]),bw=Math.max(.2*sk,Bd[5]-Bd[2]);let gy=(Bd[1]+Bd[4])/2,gz=(Bd[2]+Bd[5])/2;
-  if(mx-Bd[3]>0.25){const G=[];U.forEach((p,i)=>{const b=bs[i];if((b[0]+b[3])/2>Bd[3]-0.02&&b[3]>Bd[3]+0.12&&Math.max(b[4]-b[1],b[5]-b[2])<bh*.75)G.push(i);});if(G.length){const ys=G.map(i=>(bs[i][1]+bs[i][4])/2).sort((a,b)=>a-b);gy=ys[ys.length>>1];gz=G.reduce((a,i)=>a+(bs[i][2]+bs[i][5])/2,0)/G.length;
-    if(mg){const rm=new Set(G);for(let i=U.length-1;i>=0;i--)if(rm.has(i))U.splice(i,1);}}}
+  const bs=U.map(wmBB),vol=b=>(b[3]-b[0])*(b[4]-b[1])*(b[5]-b[2]);let bi=0;bs.forEach((b,i)=>{if(vol(b)>vol(bs[bi]))bi=i;});let Bd=bs[bi];const mx=Math.max(...bs.map(b=>b[3]));
+  let bh=Math.max(.12*sk,Bd[4]-Bd[1]),bl=Math.max(.3*sk,Bd[3]-Bd[0]),bw=Math.max(.2*sk,Bd[5]-Bd[2]);let gy=(Bd[1]+Bd[4])/2,gz=(Bd[2]+Bd[5])/2;let G=[];
+  if(mx-Bd[3]>0.25){U.forEach((p,i)=>{const b=bs[i];if((b[0]+b[3])/2>Bd[3]-0.02&&b[3]>Bd[3]+0.12&&Math.max(b[4]-b[1],b[5]-b[2])<bh*.75)G.push(i);});if(G.length){const ys=G.map(i=>(bs[i][1]+bs[i][4])/2).sort((a,b)=>a-b);gy=ys[ys.length>>1];gz=G.reduce((a,i)=>a+(bs[i][2]+bs[i][5])/2,0)/G.length;}}
+  // ---- 砲塔の胴体を作り直す（mh）：元の胴体を外し、砲身だけ残して新しい胴体の前へ付け直す ----
+  if(mh){if(!mg&&!G.length)mg='long';const keep=mg?[]:G.map(i=>U[i]);const yb=Bd[1],x0=(Bd[0]+Bd[3])/2-bl/2,zc=(Bd[2]+Bd[5])/2;
+    let fL=bl,fW=bw;if(B.length){const bb=B.map(wmBB);const fx=Math.max(...bb.map(b=>b[3]))-Math.min(...bb.map(b=>b[0])),fz=Math.max(...bb.map(b=>b[5]))-Math.min(...bb.map(b=>b[2]));fL=Math.min(bl,fx*.95);fW=Math.min(bw,fz*.9);}const hx0=(Bd[0]+Bd[3])/2-fL/2;
+    const R=wmHull(mh,hx0,yb,zc,fL,fW,Math.min(bh,Math.max(fL,fW)*.6),BODY,dk,MT,DK,ST,YL,RB,Math.max(.6,Math.min(bh,bw)/.35)*.5);U.length=0;U.push(...R.parts);
+    if(keep.length){const ky=R.gy-gy;for(const p of keep){wmMove(p,R.gx-mx+(mx-Bd[3]),ky);}U.push(...keep);}
+    Bd=[R.bd[0],R.bd[1],R.bd[2],R.gx,R.bd[4],R.bd[5]];gy=R.gy;gz=zc;bw=Math.min(bw,R.bd[5]-R.bd[2]);bh=Math.min(bh,R.bd[4]-R.bd[1]);}
+  else if(mg&&G.length){const rm=new Set(G);for(let i=U.length-1;i>=0;i--)if(rm.has(i))U.splice(i,1);}
   const N=[],r0g=Math.max(.035*sk,Math.min(bh,bw)*.15);
   // ---- 砲身 ----
   if(mg){const X0=Bd[3]-0.04,r0=Math.max(.035*sk,Math.min(bh,bw)*.15);const brake=(xe,r,len)=>{N.push(wmCylX(xe,xe+len*.3,gy,gz,r*1.35,12,DK),wmCylX(xe+len*.3,xe+len*.7,gy,gz,r*1.05,12,RB),wmCylX(xe+len*.7,xe+len,gy,gz,r*1.35,12,DK));for(const sg of[-1,1])N.push(bx(xe+len*.36,gy-r*.9,gz+sg*r*1.05,xe+len*.64,gy+r*.9,gz+sg*r*1.4,DK));};
@@ -1387,24 +1393,93 @@ function wmodHook(it,d,sk,sp,B,U,cx,cz,base){if(!wmodOK(it))return;const mb=WMB[
       N.push(bx(xb+.05*s,y+.03*s,zl+bw*.15,Bk-.05*s,y+.25*s,zl+bw*.45,hx('#7a6a48')),bx(xb+.08*s,y+.03*s,zl+bw*.5,Bk-.08*s,y+.2*s,zr-bw*.15,hx('#5a6438')));}
     else if(k==='antenna'){const x=Bk+bl*.12,z=zr-bw*.15;N.push(prismY(x,z,.04*s,T,T+.06*s,8,DK),beamPart([x,T+.06*s,z],[x-.08*s,T+1.3*s,z],.015*s,RB),bx(x-.12*s,T+1.28*s,z-.015*s,x-.04*s,T+1.32*s,z+.015*s,hx('#c8433a'),{em:1,glow:.4}));}}
   U.push(...N);}
+
+/* ---- 砲塔の胴体10種類（作者の指示 2026-12-19「砲塔の胴体も同じく講評しつつ種類を増やして。十種類追加して」。実物の戦車の砲塔を手本に） ---- */
+const WMH={box:['角ばった溶接の箱','▰'],dome:['丸い鋳造のおわん','◠'],wedge:['くさび形の前面','◣'],slope:['低く長い斜面','◺'],turtle:['平たい亀の甲','⌓'],bustle:['後ろへ張り出す箱','▬'],hex:['六角の箱','⬢'],drum:['円筒形','◯'],egg:['流線形の卵','⬭'],open:['上が開いた箱','⊔']};
+function wmMove(p,dx,dy){for(const f of p.faces){f.v=f.v.map(v=>[v[0]+dx,v[1]+dy,v[2]]);if(f.fc)f.fc=[f.fc[0]+dx,f.fc[1]+dy,f.fc[2]];}p.cx+=dx;p.cy+=dy;}
+// 断面（[y,z] の点の並び。どの断面も同じ点の数）を x の向きに並べてつなぐ
+function wmLoft(secs,col){const n=secs[0].p.length,ref=[0,0,0];let k=0;for(const s of secs)for(const q of s.p){ref[0]+=s.x;ref[1]+=q[0];ref[2]+=q[1];k++;}ref[0]/=k;ref[1]/=k;ref[2]/=k;const F=[];
+  for(let a=0;a<secs.length-1;a++)for(let i=0;i<n;i++){const j=(i+1)%n,A=secs[a],B=secs[a+1],V=[[A.x,A.p[i][0],A.p[i][1]],[A.x,A.p[j][0],A.p[j][1]],[B.x,B.p[j][0],B.p[j][1]],[B.x,B.p[i][0],B.p[i][1]]];
+    if(Math.hypot(V[0][1]-V[1][1],V[0][2]-V[1][2])<1e-5&&Math.hypot(V[2][1]-V[3][1],V[2][2]-V[3][2])<1e-5)continue;F.push(polyFace(V,col,ref));}
+  for(const S of[secs[0],secs[secs.length-1]]){const V=S.p.map(q=>[S.x,q[0],q[1]]);let ar=0;for(let i=0;i<n;i++){const a=S.p[i],b=S.p[(i+1)%n];ar+=a[0]*b[1]-b[0]*a[1];}if(Math.abs(ar)>1e-5)F.push(polyFace(V,col,ref));}
+  return partOf(F);}
+// 8点の断面：下の幅 wb・上の幅 wt・高さ h・上の角の面取り c
+const wmS8=(x,yb,h,wb,wt,c,zc)=>({x,p:[[yb,zc-wb/2],[yb,zc+wb/2],[yb+h*.5,zc+(wb+wt)/4],[yb+h-c,zc+wt/2],[yb+h,zc+wt/2-c],[yb+h,zc-wt/2+c],[yb+h-c,zc-wt/2],[yb+h*.5,zc-(wb+wt)/4]]});
+// 半だ円の断面（下は平ら）
+const wmSD=(x,yb,ry,rz,zc,n)=>{const p=[];for(let i=0;i<=n;i++){const a=i/n*Math.PI;p.push([yb+Math.sin(a)*ry,zc+Math.cos(a)*rz]);}return{x,p};};
+// だ円の断面（まわり全部）
+const wmSE=(x,yc,ry,rz,zc,n)=>{const p=[];for(let i=0;i<n;i++){const a=i/n*6.2832;p.push([yc+Math.sin(a)*ry,zc+Math.cos(a)*rz]);}return{x,p};};
+function wmHull(k,x0,yb,zc,L,W,H,BODY,dk,MT,DK,ST,YL,RB,s){const P=[],bx=boxPart;let gx=x0+L,gy=yb+H*.5,top=yb+H;
+  const hatch=(x,z,r,y)=>{P.push(prismY(x,z,r*1.15,y,y+r*.25,12,DK),prismY(x,z,r,y+r*.25,y+r*.45,12,BODY));for(let q=0;q<6;q++){const a=q/6*6.283;P.push(bx(x+Math.cos(a)*r*1.05-r*.12,y+r*.05,z+Math.sin(a)*r*1.05-r*.12,x+Math.cos(a)*r*1.05+r*.12,y+r*.2,z+Math.sin(a)*r*1.05+r*.12,hx('#5fa8b0'),{em:1,glow:.15}));}};
+  const eyes=(xs,zs,y)=>{for(const x of xs)for(const z of zs)P.push(bx(x-.03*s,y,z-.012*s,x+.03*s,y+.05*s,z+.012*s,ST));};
+  const seam=(x,y0,y1,z0,z1)=>P.push(bx(x-.004*s,y1-.004*s,z0,x+.004*s,y1+.006*s,z1,RB));
+  if(k==='box'){// 角ばった溶接の箱（前は増加装甲の頬）
+    P.push(wmLoft([wmS8(x0,yb,H,W,W*.92,H*.12,zc),wmS8(x0+L*.72,yb,H,W,W*.92,H*.12,zc),wmS8(x0+L,yb,H*.88,W*.9,W*.8,H*.2,zc)],BODY));
+    for(const sg of[-1,1])P.push(bx(x0+L*.55,yb+H*.08,zc+sg*W*.5-.03*s,x0+L*1.02,yb+H*.8,zc+sg*W*.5+.03*s,dk));
+    for(let i=1;i<4;i++)seam(x0+L*i/4.5,yb+H*.1,yb+H,zc-W*.47,zc+W*.47);hatch(x0+L*.3,zc-W*.22,W*.13,top);hatch(x0+L*.38,zc+W*.22,W*.1,top);eyes([x0+L*.15,x0+L*.8],[zc-W*.42,zc+W*.42],top);
+    P.push(bx(x0-.12*s,yb+H*.3,zc-W*.4,x0,yb+H*.85,zc+W*.4,dk));}
+  else if(k==='dome'){// 丸い鋳造のおわん（T-55 のような）
+    const S=[];for(let i=0;i<=10;i++){const t=-1+i/5,f=Math.max(.18,Math.sqrt(Math.max(0,1-t*t*.92)));S.push(wmSD(x0+L/2+t*L*.55,yb,H*1.15*f,W*.58*f,zc,14));}P.push(wmLoft(S,BODY));top=yb+H*1.15;gy=yb+H*.45;gx=x0+L*.98;
+    P.push(prismY(x0+L/2,zc,W*.62,yb-.02,yb+H*.08,24,dk));hatch(x0+L*.4,zc-W*.2,W*.14,yb+H*1.0);hatch(x0+L*.45,zc+W*.22,W*.1,yb+H*.98);eyes([x0+L*.25],[zc-W*.45,zc+W*.45],yb+H*.6);
+    P.push(bx(x0+L*.6,yb+H*.95,zc+W*.05,x0+L*.75,yb+H*1.12,zc+W*.15,DK));}
+  else if(k==='wedge'){// くさび形の前面（上から見て矢じり）
+    P.push(wmLoft([wmS8(x0,yb,H,W,W*.94,H*.1,zc),wmS8(x0+L*.62,yb,H,W,W*.94,H*.1,zc),wmS8(x0+L*1.05,yb+H*.08,H*.72,W*.55,W*.45,H*.12,zc),wmS8(x0+L*1.32,yb+H*.25,H*.38,W*.08,W*.06,H*.08,zc)],BODY));gx=x0+L*.98;gy=yb+H*.5;
+    for(const sg of[-1,1])P.push(bx(x0+L*.62,yb+H*.85,zc+sg*W*.47-.02*s,x0+L*.66,yb+H*.98,zc+sg*W*.47+.02*s,RB));hatch(x0+L*.25,zc-W*.24,W*.12,top);hatch(x0+L*.32,zc+W*.24,W*.1,top);eyes([x0+L*.1,x0+L*.55],[zc-W*.44,zc+W*.44],top);
+    P.push(bx(x0+L*.48,top,zc-W*.42,x0+L*.62,top+.16*s,zc-W*.3,DK),bx(x0+L*.49,top+.06*s,zc-W*.42-.002,x0+L*.61,top+.13*s,zc-W*.42,hx('#5fe0e8'),{em:1,glow:.3}));}
+  else if(k==='slope'){// 低く長い斜面（メルカバのような）
+    const h=H*.78;P.push(wmLoft([wmS8(x0-L*.1,yb,h,W*.95,W*.85,h*.15,zc),wmS8(x0+L*.45,yb,h,W,W*.9,h*.15,zc),wmS8(x0+L*1.35,yb,h*.12,W*.62,W*.5,h*.05,zc)],BODY));top=yb+h;gx=x0+L*.8;gy=yb+h*.55;
+    for(const sg of[-1,1])for(let i=0;i<6;i++){const x=x0+L*(.5+i*.13),y=yb+h*(1-(.5+i*.13-.45)/.9)+.004*s;P.push(bx(x-.02*s,y-.03*s,zc+sg*W*.36-.02*s,x+.02*s,y+.012*s,zc+sg*W*.36+.02*s,ST));}hatch(x0+L*.15,zc-W*.2,W*.12,top);hatch(x0+L*.2,zc+W*.22,W*.1,top);
+    for(let q=0;q<6;q++)P.push(bx(x0-L*.1-.02*s,yb+h*.15,zc-W*.4+q*W*.16,x0-L*.1,yb+h*.95,zc-W*.4+q*W*.16+.03*s,ST));}
+  else if(k==='turtle'){// 平たい亀の甲（IS-3 のような）
+    const S=[];for(let i=0;i<=10;i++){const t=-1+i/5,f=Math.max(.15,Math.pow(Math.max(0,1-Math.abs(t)**2.4),.5));S.push(wmSD(x0+L/2+t*L*.55,yb,H*.95*f,W*.5*f,zc,16));}P.push(wmLoft(S,BODY));top=yb+H*.95;gy=yb+H*.42;gx=x0+L*1.0;
+    P.push(prismY(x0+L/2,zc,W*.53,yb,yb+H*.06,28,dk));for(let q=0;q<14;q++){const a=q/14*6.283;P.push(bx(x0+L/2+Math.cos(a)*W*.5-.02*s,yb+H*.06,zc+Math.sin(a)*W*.5-.02*s,x0+L/2+Math.cos(a)*W*.5+.02*s,yb+H*.1,zc+Math.sin(a)*W*.5+.02*s,ST));}
+    hatch(x0+L*.45,zc-W*.14,W*.11,yb+H*.86);P.push(prismY(x0+L*.5,zc+W*.16,W*.07,yb+H*.82,yb+H*1.0,10,DK));}
+  else if(k==='bustle'){// 後ろへ張り出す箱（エイブラムスのような）
+    P.push(wmLoft([wmS8(x0-L*.45,yb+H*.3,H*.62,W*.86,W*.86,H*.08,zc),wmS8(x0+L*.05,yb+H*.3,H*.62,W*.95,W*.92,H*.08,zc),wmS8(x0+L*.06,yb,H*.92,W,W*.92,H*.08,zc),wmS8(x0+L*.82,yb,H*.92,W,W*.92,H*.1,zc),wmS8(x0+L*1.08,yb+H*.05,H*.6,W*.7,W*.6,H*.1,zc)],BODY));top=yb+H*.92;gx=x0+L*.95;
+    for(let q=0;q<3;q++)P.push(bx(x0-L*.45-.01,yb+H*(.4+q*.15),zc-W*.38,x0-L*.45,yb+H*(.47+q*.15),zc+W*.38,RB));for(const sg of[-1,1])P.push(bx(x0-L*.3,yb+H*.35,zc+sg*W*.43-.01*s,x0+L*.75,yb+H*.85,zc+sg*W*.43+.01*s,dk));
+    hatch(x0+L*.25,zc-W*.2,W*.12,top);hatch(x0+L*.3,zc+W*.2,W*.1,top);eyes([x0-L*.35,x0+L*.7],[zc-W*.4,zc+W*.4],top);P.push(bx(x0+L*.6,top,zc+W*.25,x0+L*.75,top+.18*s,zc+W*.38,DK));}
+  else if(k==='hex'){// 六角の箱（上から見て六角、壁が内へ傾く）
+    const sec=(x,w)=>({x,p:[[yb,zc-w/2],[yb,zc+w/2],[yb+H*.55,zc+w*.52],[yb+H,zc+w*.4],[yb+H,zc-w*.4],[yb+H*.55,zc-w*.52]]});
+    P.push(wmLoft([sec(x0,W*.55),sec(x0+L*.22,W),sec(x0+L*.78,W),sec(x0+L,W*.55)],BODY));gx=x0+L*.98;
+    for(const f of[.22,.78])seam(x0+L*f,yb+H*.2,yb+H,zc-W*.4,zc+W*.4);hatch(x0+L*.4,zc-W*.18,W*.13,top);hatch(x0+L*.45,zc+W*.2,W*.1,top);eyes([x0+L*.25,x0+L*.75],[zc-W*.36,zc+W*.36],top);}
+  else if(k==='drum'){// 円筒形（まっすぐな壁と平らな屋根）
+    const S=[];for(let i=0;i<=12;i++){const t=-1+i/6,w=W*.98*Math.sqrt(Math.max(.01,1-t*t));S.push(wmS8(x0+L/2+t*Math.min(L,W)*.5,yb,H,w,w,H*.04,zc));}P.push(wmLoft(S,BODY));gx=x0+L/2+Math.min(L,W)*.46;
+    for(let q=0;q<3;q++)P.push(prismY(x0+L/2,zc,Math.min(L,W)*.5+.01,yb+H*(.25+q*.3),yb+H*(.25+q*.3)+.03*s,24,dk));
+    P.push(prismY(x0+L*.45,zc,W*.22,top,top+H*.18,14,BODY),prismY(x0+L*.45,zc,W*.18,top+H*.18,top+H*.26,14,dk));top+=H*.26;hatch(x0+L*.45,zc,W*.1,top);}
+  else if(k==='egg'){// 流線形の卵（SF の滑らかな胴）
+    const S=[];for(let i=0;i<=12;i++){const t=i/12,f=Math.sin(Math.PI*Math.pow(t,.8));S.push(wmSE(x0-L*.15+t*L*1.4,yb+H*.55,H*.6*Math.max(.12,f),W*.55*Math.max(.12,f),zc,18));}P.push(wmLoft(S,BODY));top=yb+H*1.15;gx=x0+L*1.0;gy=yb+H*.55;
+    for(const sg of[-1,1])P.push(wmLathe(x0+L*.2,yb+H*.55,zc+sg*W*.5,[[0,.02],[L*.5,.06*s],[L*.6,.02]],8,hx('#5fe0e8')));P[P.length-1].em=true;
+    P.push(bx(x0+L*.55,yb+H*1.0,zc-W*.18,x0+L*.85,yb+H*1.12,zc+W*.18,hx('#3a5a66'),{win:1}));}
+  else if(k==='open'){// 上が開いた箱（自走砲・駆逐戦車のような）
+    const t=.05*s,h=H*1.05;P.push(bx(x0,yb,zc-W/2,x0+L,yb+.06*s,zc+W/2,dk));
+    for(const sg of[-1,1])P.push(wmLoft([{x:x0,p:[[yb,zc+sg*W/2],[yb,zc+sg*(W/2-t)],[yb+h,zc+sg*(W/2-t)],[yb+h,zc+sg*W/2]]},{x:x0+L*.8,p:[[yb,zc+sg*W/2],[yb,zc+sg*(W/2-t)],[yb+h,zc+sg*(W/2-t)],[yb+h,zc+sg*W/2]]},{x:x0+L,p:[[yb,zc+sg*W/2],[yb,zc+sg*(W/2-t)],[yb+h*.6,zc+sg*(W/2-t)],[yb+h*.6,zc+sg*W/2]]}],BODY));
+    P.push(wmLoft([{x:x0+L*.8,p:[[yb+h,zc-W/2],[yb+h,zc+W/2],[yb+h-t,zc+W/2],[yb+h-t,zc-W/2]]},{x:x0+L,p:[[yb+h*.6,zc-W/2],[yb+h*.6,zc+W/2],[yb+h*.6-t,zc+W/2],[yb+h*.6-t,zc-W/2]]}],BODY));
+    P.push(bx(x0,yb,zc-W/2,x0+t,yb+h*.7,zc+W/2,BODY));gx=x0+L*.97;gy=yb+h*.42;top=yb+h;
+    for(let q=0;q<3;q++)for(let r=0;r<4;r++)P.push(prismY(x0+L*.12+r*.1*s,zc-W*.36+q*.09*s,.035*s,yb+.06*s,yb+.06*s+.3*s,8,hx('#a08a40')));
+    P.push(bx(x0+L*.35,yb+.06*s,zc+W*.15,x0+L*.55,yb+.3*s,zc+W*.35,hx('#4a4a44')),bx(x0+L*.35,yb+.3*s,zc+W*.15,x0+L*.4,yb+.55*s,zc+W*.35,hx('#4a4a44')));
+    for(const sg of[-1,1])for(let q=0;q<4;q++)P.push(bx(x0+L*(.1+q*.22),yb+h*.7,zc+sg*(W/2+.01*s),x0+L*(.1+q*.22)+.05*s,yb+h*.76,zc+sg*(W/2+.03*s),ST));}
+  const bd=[1e9,1e9,1e9,-1e9,-1e9,-1e9];for(const p of P){const b=wmBB(p);for(let q=0;q<3;q++){bd[q]=Math.min(bd[q],b[q]);bd[q+3]=Math.max(bd[q+3],b[q+3]);}}bd[4]=top;
+  return{parts:P,gx,gy,bd};}
 // ---- 置く前の調整に「組み替え」 ----
 PRE.mb=PRE.mb||null;PRE.mg=PRE.mg||null;PRE.ma=PRE.ma||[];
 function wmRows(cur,pre){const p=pre?'pwm':'wm',mb=cur.mb||'orig',mg=cur.mg||'orig',ma=cur.ma||[];
   return`<div class="ahd" style="color:var(--ac)">組み替え：台の形</div>`+SB(p+'b:orig','↺','元のまま',null,mb==='orig')+Object.entries(WMB).map(([k,[n,i]])=>SB(p+'b:'+k,i,n,null,mb===k)).join('')
+   +`<div class="ahd" style="color:var(--ac)">組み替え：砲塔の胴体</div>`+SB(p+'h:orig','↺','元のまま',null,(cur.mh||'orig')==='orig')+Object.entries(WMH).map(([k,[n,i]])=>SB(p+'h:'+k,i,n,null,cur.mh===k)).join('')
    +`<div class="ahd" style="color:var(--ac)">組み替え：砲身</div>`+SB(p+'g:orig','↺','元のまま',null,mg==='orig')+Object.entries(WMG).map(([k,[n,i]])=>SB(p+'g:'+k,i,n,null,mg===k)).join('')
    +`<div class="ahd" style="color:var(--ac)">組み替え：付属品（いくつでも）</div>`+Object.entries(WMA).map(([k,[n,i]])=>SB(p+'a:'+k,i,n,null,ma.includes(k))).join('')+SB(p+'a:none','↺','付属品を全部外す',null)
    +`<div class="ahd">　</div>`+SB(p+'0','↺','組み替えを最初に',null);}
-function wmSet(o,v){const [t,k]=[v[0],v.slice(2)];if(v==='0'){delete o.mb;delete o.mg;delete o.ma;return;}
+function wmSet(o,v){const [t,k]=[v[0],v.slice(2)];if(v==='0'){delete o.mb;delete o.mg;delete o.ma;delete o.mh;return;}
+  if(t==='h'){if(k==='orig')delete o.mh;else o.mh=k;return;}
   if(t==='b'){if(k==='orig')delete o.mb;else o.mb=k;}else if(t==='g'){if(k==='orig')delete o.mg;else o.mg=k;}
   else if(t==='a'){if(k==='none'){delete o.ma;return;}const a=Array.isArray(o.ma)?o.ma.slice():[];const i=a.indexOf(k);if(i>=0)a.splice(i,1);else a.push(k);if(a.length)o.ma=a;else delete o.ma;}}
-{const _h=preHtml;preHtml=function(){let h=_h();const k=pending&&pending.kind==='item'?pending.t:tool;if(!wmodOK({t:k}))return h;const at=h.lastIndexOf('<div class="ahd">　</div>');const add=wmRows({mb:PRE.mb,mg:PRE.mg,ma:PRE.ma},true);return at>=0?h.slice(0,at)+add+h.slice(at):h+add;};}
-{const _c=preClick;preClick=function(v){if(v.startsWith('pwm')){const o={mb:PRE.mb,mg:PRE.mg,ma:PRE.ma};wmSet(o,v.slice(3));PRE.mb=o.mb||null;PRE.mg=o.mg||null;PRE.ma=o.ma||[];buildPalette();return;}
-  if(v==='p0'){PRE.mb=null;PRE.mg=null;PRE.ma=[];}return _c(v);};}
-{const _a=preApply;preApply=function(it){it=_a(it);if(wmodOK(it)){if(PRE.mb)it.mb=PRE.mb;if(PRE.mg)it.mg=PRE.mg;if(PRE.ma&&PRE.ma.length)it.ma=PRE.ma.slice();}return it;};}
+{const _h=preHtml;preHtml=function(){let h=_h();const k=pending&&pending.kind==='item'?pending.t:tool;if(!wmodOK({t:k}))return h;const at=h.lastIndexOf('<div class="ahd">　</div>');const add=wmRows({mb:PRE.mb,mg:PRE.mg,ma:PRE.ma,mh:PRE.mh},true);return at>=0?h.slice(0,at)+add+h.slice(at):h+add;};}
+{const _c=preClick;preClick=function(v){if(v.startsWith('pwm')){const o={mb:PRE.mb,mg:PRE.mg,ma:PRE.ma,mh:PRE.mh};wmSet(o,v.slice(3));PRE.mh=o.mh||null;PRE.mb=o.mb||null;PRE.mg=o.mg||null;PRE.ma=o.ma||[];buildPalette();return;}
+  if(v==='p0'){PRE.mh=null;PRE.mb=null;PRE.mg=null;PRE.ma=[];}return _c(v);};}
+{const _a=preApply;preApply=function(it){it=_a(it);if(wmodOK(it)){if(PRE.mb)it.mb=PRE.mb;if(PRE.mh)it.mh=PRE.mh;if(PRE.mg)it.mg=PRE.mg;if(PRE.ma&&PRE.ma.length)it.ma=PRE.ma.slice();}return it;};}
 // ---- 選んだ武装の小窓に「組み替え」 ----
 function wmOne(){if(typeof selbB==='function'&&selbB())return null;if(typeof selwS==='function'&&selwS())return null;if(typeof SELE!=='undefined'&&SELE)return null;if(typeof selsOn==='function'&&selsOn())return null;
   const its=items.filter(o=>selSet.has(o.id));return its.length===1&&wmodOK(its[0])?its[0]:null;}
 {const _h=selWinHtml;selWinHtml=function(){const h=_h();const o=wmOne();if(!o)return h;return h+wmRows(o,false);};}
 {const _b=selWinBind;selWinBind=function(ab){_b(ab);ab.querySelectorAll('[data-sx^="wm"]').forEach(b=>b.onclick=e=>{e.stopPropagation();const o=wmOne();if(!o)return;if(!editable()){toast('改造は都市の中でだけできます');return;}
-  pushHist();const v=b.dataset.sx.slice(2);wmSet(o,v);const mate=typeof itMate==='function'?itMate(o):null;if(mate&&wmodOK(mate)){for(const q of['mb','mg','ma'])if(o[q]!=null)mate[q]=Array.isArray(o[q])?o[q].slice():o[q];else delete mate[q];}
-  changed(true);const t=v[0],k=v.slice(2);toast(v==='0'?'組み替えを最初に戻しました':t==='b'?'台の形を「'+(WMB[k]?WMB[k][0]:'元のまま')+'」にしました':t==='g'?'砲身を「'+(WMG[k]?WMG[k][0]:'元のまま')+'」にしました':k==='none'?'付属品を全部外しました':'付属品「'+WMA[k][0]+'」を'+((o.ma||[]).includes(k)?'付けました':'外しました'));});};}
+  pushHist();const v=b.dataset.sx.slice(2);wmSet(o,v);const mate=typeof itMate==='function'?itMate(o):null;if(mate&&wmodOK(mate)){for(const q of['mb','mg','ma','mh'])if(o[q]!=null)mate[q]=Array.isArray(o[q])?o[q].slice():o[q];else delete mate[q];}
+  changed(true);const t=v[0],k=v.slice(2);toast(v==='0'?'組み替えを最初に戻しました':t==='b'?'台の形を「'+(WMB[k]?WMB[k][0]:'元のまま')+'」にしました':t==='g'?'砲身を「'+(WMG[k]?WMG[k][0]:'元のまま')+'」にしました':t==='h'?'砲塔の胴体を「'+(WMH[k]?WMH[k][0]:'元のまま')+'」にしました':k==='none'?'付属品を全部外しました':'付属品「'+WMA[k][0]+'」を'+((o.ma||[]).includes(k)?'付けました':'外しました'));});};}
