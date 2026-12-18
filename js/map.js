@@ -28,7 +28,7 @@ let dust=[];
 // クレーターの世界（作者が選択 2026-12-16）：直径約50km。まわりは越えられない山稜（谷が5か所）、中心は物語が進むと入れる不可侵地域
 const MAPS=52000,MAPV=5; // 4：ガルナを山脈の中腹へ移し、山稜のふもとの計算を直した。5：すり鉢型の段（2026-12-18）
 var GRN={c:null}; // ガルナの街（下の garInit）
-var LUM={c:null},LMZ={RF:470,RP:620,D:110,LIP:14,DU:250,DR:195,CH:44,DH:78}; // ルーメ（下の lumInit）
+var LUM={c:null},LMZ={RF:470,RP:620,D:110,LIP:110,OUT:950,DU:250,DR:195,CH:44,DH:78}; // ルーメ（下の lumInit）
 var DRN={c:null},DRZ={MD:160,HO:536,CA0:546,CA1:572,RD0:585,RD1:625,RT0:645,RT1:640,RO:705,RH:30}; // ドレン交易所（下の drnInit）
 var KLZ={c:null},KCL=['#f2e6d0','#ead8bc','#f6ecdc','#e2d0b2','#ecd6b8','#f4e0c4','#dcc8aa','#efe0c8','#e6d4bc','#f0d8c0'],KAC=['#3a6a9a','#b84a3a','#d0a040','#5a8a5a']; // クラーゾの大穴と輪の町（下の klzInit）
 var CHL={c:null},CHD={u:-640,v:-250,r:236,h:120,hill:90},CL2=['#f6dccb','#f2e6d6','#fae8da','#eed4c2','#f8f0e4','#e8c6b2','#f4e2ce','#f6d8cc','#ecdcc4','#fbf2ea'],AC2=['#c84a3a','#3a7aa8','#e0a830','#5a9a50']; // チャルカムの街と湖（下の chkFrame・chkInit）
@@ -1854,11 +1854,12 @@ function lumD(dx,dz){return Math.hypot(dx,dz)/lumK(Math.atan2(dz,dx));} // い�
 function lumInit(){const c=MAP.cities.find(q=>q.name==='ルーメ');LUM.c=c;if(!c)return;c.far=2400;c.edge=1;c.fa=4800;
   LUM.e=Math.atan2(CRT.cz-c.z,CRT.cx-c.x); // 中心の向き（丸屋根はこちら側）
   LUM.G=[];for(const rd of MAP.roads)for(const s of rd)for(const o of[0,2])if(Math.hypot(s[o]-c.x,s[o+1]-c.z)<LMZ.RP+400){const a=Math.atan2(s[o+1]-c.z,s[o]-c.x);if(!LUM.G.some(g=>Math.abs(Math.atan2(Math.sin(a-g),Math.cos(a-g)))<0.25))LUM.G.push(a);}}
-function lumNear(x,z){const c=LUM.c;return !!c&&Math.hypot(x-c.x,z-c.z)<LMZ.RP+700;}
-function lumProf(d){const Z=LMZ;if(d<Z.RF)return -Z.D;if(d<Z.RP){const t=(d-Z.RF)/(Z.RP-Z.RF);return -Z.D+(Z.D+Z.LIP)*Math.pow(smooth01(t),0.85);}if(d<Z.RP+320)return Z.LIP*(1-smooth01((d-Z.RP)/320));return 0;}
-function lumGround(x,z,h){const c=LUM.c;if(!c)return h;const dx=x-c.x,dz=z-c.z;if(Math.abs(dx)>LMZ.RP+900||Math.abs(dz)>LMZ.RP+900)return h;const d=lumD(dx,dz);if(d>LMZ.RP+800)return h;
-  const fl=d<LMZ.RP+400?1:1-smooth01((d-LMZ.RP-400)/400);h+=(c.h-h)*fl;let p=lumProf(d);
+function lumNear(x,z){const c=LUM.c;return !!c&&Math.hypot(x-c.x,z-c.z)<LMZ.RP+LMZ.OUT+150;}
+function lumProf(d){const Z=LMZ;if(d<Z.RF)return -Z.D;if(d<Z.RP){const t=(d-Z.RF)/(Z.RP-Z.RF);return -Z.D+(Z.D+Z.LIP)*Math.pow(smooth01(t),0.85);}if(d<Z.RP+Z.OUT){const t=(d-Z.RP)/Z.OUT,cr=d<Z.RP+40?1-0.06*Math.pow(1-(d-Z.RP)/40,2):1;return Z.LIP*Math.pow(1-t,2.4)*(1+1.2*t)*cr;}return 0;} // 外のクレーターの土手（作者の指示 2026-12-18）
+function lumGround(x,z,h){const c=LUM.c;if(!c)return h;const dx=x-c.x,dz=z-c.z;const RX=LMZ.RP+LMZ.OUT+150;if(Math.abs(dx)>RX||Math.abs(dz)>RX)return h;const d=lumD(dx,dz);if(d>RX)return h;
+  const fl=d<LMZ.RP+500?1:1-smooth01((d-LMZ.RP-500)/(LMZ.OUT-350));h+=(c.h-h)*fl;let p=lumProf(d);
   if(d>LMZ.RF-10&&d<LMZ.RP-10){const t=Math.atan2(dz,dx);p+=fbm(t*40,d/30,2201,2)*6*Math.sin(Math.PI*(d-LMZ.RF+10)/(LMZ.RP-LMZ.RF));} // 穴の壁のでこぼこ
+  if(d>LMZ.RP&&d<LMZ.RP+LMZ.OUT){const t=Math.atan2(dz,dx),u=(d-LMZ.RP)/LMZ.OUT;p+=(fbm(t*26,u*3,2207,2)*10+fbm(t*70,u*6,2209,2)*4)*Math.sin(Math.PI*Math.min(1,u*1.3))*(1-u);} // 放射状の土の筋
   return h+p;}
 function lumIn(x,z,m){const c=LUM.c;return !!c&&lumD(x-c.x,z-c.z)<LMZ.RP+(m||0);}
 // 手前の灰色の区画（中心と反対の側）。格子の区画ごとに建物、道の上は空ける
@@ -1961,10 +1962,11 @@ function lumParts(c){const R=rng(3101),Y=c.h,F=[],EMF=[],Z=LMZ,K=lumK;
   // 外の地面のひび（曲がりくねった暗い筋）
   for(let i=0;i<140;i++){let a=R()*6.2832,rr=(Z.RP+40+R()*800),x=Math.cos(a)*rr,z=Math.sin(a)*rr,dir=R()*6.2832;const len=6+Math.floor(R()*14);for(let k=0;k<len;k++){dir+=(R()-0.5)*0.8;const nx=x+Math.cos(dir)*18,nz=z+Math.sin(dir)*18;if(lumD(nx,nz)<Z.RP+30||lumBlk(c.x+nx,c.z+nz))break;const y0_=ghT(x,z)+0.3,y1_=ghT(nx,nz)+0.3,px=-Math.sin(dir)*0.8,pz=Math.cos(dir)*0.8;face([[x-px,y0_,z-pz],[x+px,y0_,z+pz],[nx+px,y1_,nz+pz],[nx-px,y1_,nz-pz]],'#6e5038',[x,y0_-5,z]);x=nx;z=nz;}}
   // ---- 地面（穴の底・壁・ふち。霧の先でも見えるよう街の形として描く） ----
-  {const RS=[0,60,120,180,240,300,360,420,470,485,500,515,530,545,560,575,590,605,620,640,670,710,760,820,900,1000,1120,1260,1420],NA=240,col=(r,a)=>{const n=fbm(Math.cos(a)*r/80,Math.sin(a)*r/80,2211,2);
+  {const RS=[0,60,120,180,240,300,360,420,470,485,500,515,530,545,560,575,590,605,620,640,650,690,740,800,880,980,1100,1240,1400,1560,1720,1900,2150,2450,2800],NA=240,col=(r,a)=>{const n=fbm(Math.cos(a)*r/80,Math.sin(a)*r/80,2211,2);
       if(r<Z.RF)return mix('#c8bea8','#b8ae98',0.5+n);if(r<Z.RP){const t=(r-Z.RF)/(Z.RP-Z.RF),i2=Math.round(a/6.2832*240),st=(i2%3===0?0.7:i2%5===0?0.4:0)+n*0.3;return mix(mix('#5e4432','#9a7452',t),'#3e2c22',st);}if(r<Z.RP+30)return mix('#c8a478','#d8b488',0.5+n);
-      return mix('#b8946a','#a88660',0.5+n*1.3);};
-    for(let j=0;j<RS.length-1;j++){const r0=RS[j],r1=RS[j+1];for(let i=0;i<NA;i++){const a0=i/NA*6.2832,a1=(i+1)/NA*6.2832,P=(a,r)=>{const x=Math.cos(a)*r*K(a),z=Math.sin(a)*r*K(a);return[x,ghT(x,z)-0.8,z];},p=[P(a0,r0),P(a1,r0),P(a1,r1),P(a0,r1)];
+      if(r<Z.RP+Z.OUT){const u=(r-Z.RP)/Z.OUT,i2=Math.round(a/6.2832*240),st=(i2%7===0||i2%11===3)?0.35*(1-u):0;return mix(mix(mix('#c49e72','#b8946a',u),'#a88660',0.5+n*1.3),'#8a6a4c',st);}
+      return mix('#b8946a','#a88660',0.5+n*0.5);};
+    for(let j=0;j<RS.length-1;j++){const r0=RS[j],r1=RS[j+1];for(let i=0;i<NA;i++){const a0=i/NA*6.2832,a1=(i+1)/NA*6.2832,P=(a,r)=>{const x=Math.cos(a)*r*K(a),z=Math.sin(a)*r*K(a);return[x,ghT(x,z)-0.8-Math.max(0,r-Z.RP-20)*0.012,z];},p=[P(a0,r0),P(a1,r0),P(a1,r1),P(a0,r1)];
       if(r0===0){face([p[0],p[2],p[3]],col(r1/2,a0),[p[2][0],p[2][1]-30,p[2][2]]);continue;}face(p,col((r0+r1)/2,(a0+a1)/2),[(p[0][0]+p[2][0])/2,Math.min(p[0][1],p[2][1])-30,(p[0][2]+p[2][2])/2]);}}}
   // ================= 世界の位置へ動かして、形に分ける =================
   const T=f=>{f.v=f.v.map(p=>[p[0]+c.x,p[1]+Y,p[2]+c.z]);f.fc=[f.fc[0]+c.x,f.fc[1]+Y,f.fc[2]+c.z];};
