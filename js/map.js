@@ -120,15 +120,26 @@ function talK(x,z){if(!TAL.on)return[0,0];const c=TAL.c,d=Math.hypot(x-c.x,z-c.z
   if(bl<1e9){const ww=smooth01(1-(bl-TAL.W)/TAL.F);if(ww>w){w=ww;h=bh;}}
   return[w,h];} // いちばん近い山道の所の高さ
 function liftH(x,z){const b=liftH0(x,z);if(!TAL.on)return b;const [w,h]=talK(x,z);return w>0?b+(h-b)*w:b;}
+// ガルナへの道すじ（作者が描いた線 2026-12-18「入り口までの道を線で描いたような有機的なルートに、低い崖を足す」）
+// u＝ガルナからの切り通しの向きの距離（奥が＋）、v＝横。点を滑らかにつないで10mごとの表にする
+const GRDP=[[-2950,0],[-2700,25],[-2450,-30],[-2200,20],[-1950,-35],[-1700,10],[-1450,55],[-1250,85],[-1110,60],[-1050,0],[-1000,-60],[-950,-75],[-880,-50],[-800,-22],[-720,35],[-650,95],[-560,100],[-450,65],[-380,30],[-300,-20],[-200,-40],[-100,-10],[0,0]];
+const GRDT=(()=>{const P=GRDP,T=[];for(let u=-2950;u<=0;u+=10){let i=0;while(i<P.length-2&&P[i+1][0]<u)i++;const p0=P[Math.max(0,i-1)],p1=P[i],p2=P[i+1],p3=P[Math.min(P.length-1,i+2)],t=(u-p1[0])/(p2[0]-p1[0]);
+  T.push(0.5*(2*p1[1]+(-p0[1]+p2[1])*t+(2*p0[1]-5*p1[1]+4*p2[1]-p3[1])*t*t+(-p0[1]+3*p1[1]-3*p2[1]+p3[1])*t*t*t));}return T;})();
+function garRoadV(u){const x=(clamp(u,-2950,0)+2950)/10,i=Math.min(GRDT.length-2,Math.floor(x)),f=x-i;return GRDT[i]*(1-f)+GRDT[i+1]*f;}
+// 道の両側の低い崖：道から30〜55m（うねって変わる）離れると約8〜18m上がり、さらに外にもう1段
+function garBench(x,z){const dx=x-CRT.cx,dz=z-CRT.cz,ca=Math.cos(CRT.gouge),sa=Math.sin(CRT.gouge),u=dx*ca+dz*sa-24100;if(u<-2850||u>-400)return 0;const v=-dx*sa+dz*ca;
+  const fade=smooth01((u+2850)/250)*smooth01((-400-u)/180),d=Math.abs(v-garRoadV(u)),sd=v>garRoadV(u)?1:-1;
+  const D1=34+16*fbm(u/120,sd*3,701,2)+8*Math.sin(u/57+sd),H1=17+8*fbm(u/160,sd*5,703,2),D2=D1+40+20*fbm(u/150,sd*7,707,2),H2=12+7*fbm(u/140,sd*9,709,2);
+  return fade*(H1*smooth01((d-D1)/4)+H2*smooth01((d-D2)/4));}
 function liftH0(x,z){const r=crtR(x,z),a=Math.atan2(z-CRT.cz,x-CRT.cx);if(r<CRT.foot*0.9)return bowlH(x,z,r,a);
   const f=ridgeFoot0(a),P=bowlTop()+BOWL.k*f,wall=rr=>{const t=clamp((rr-f)/2600,0,1.6);return P+Math.pow(t,1.35)*1000*(0.8+fbm(x/700,z/700,91,3)*0.35)+t*fbm(x/90,z/90,93,2)*24;};
   const base=r<f?bowlH(x,z,r,a):wall(r),g=gougeK(a,r);if(g<=0)return base;
   // 切り通しの底：まわりの山の半分ほどの高さで上り、ガルナの所（中腹）で平らになる
-  const floor=P+(wall(Math.min(r,24300))-P)*0.55;return base+(Math.min(base,floor)-base)*g;}
+  const floor=P+(wall(Math.min(r,24300))-P)*0.55+garBench(x,z);return base+(Math.min(base,floor)-base)*g;}
 function rawH(x,z){let n=noiseH(x,z);if(TAL.on){const w=talK(x,z)[0];if(w>0)n*=1-0.8*w;}return n+liftH(x,z);} // タリアリの山道と棚は細かい凸凹を弱める
 // 地面の高さ（都市と道の近くはならす）
 function groundH(x,z){let h=rawH(x,z);
-  for(const c of MAP.cities){const d=Math.hypot(x-c.x,z-c.z),cr=(HSH&&c===HSH.c&&HSH.rE)?HSH.rE(Math.atan2(z-c.z,x-c.x)):c.r;if(d<cr+200){const k=smooth01(1-(d-cr)/200);h+=(c.h-h)*k;}}
+  for(const c of MAP.cities){const d=Math.hypot(x-c.x,z-c.z),cr=(HSH&&c===HSH.c&&HSH.rE)?HSH.rE(Math.atan2(z-c.z,x-c.x)):c.r,bw=c===GRN.c&&d<cr+700?200+500*gougeK(Math.atan2(z-CRT.cz,x-CRT.cx),Math.hypot(x-CRT.cx,z-CRT.cz)):200;if(d<cr+bw){const k=smooth01(1-(d-cr)/bw);h+=(c.h-h)*k;}} // ガルナは切り通しの底だけ、街へゆるく上る（道が急にならないよう）
   h=siteH(x,z,h);const rd=roadDist(x,z);if(rd<16){const k=smooth01(1-rd/16)*0.3;h+=(noiseH(Math.round(x/40)*40,Math.round(z/40)*40)*0.6+liftH(x,z)-h)*k;}
   if(HSH.c)h-=hshDrop(x,z); // ハルシャのまわりの砂は壁のすそで低い
   return h;}
@@ -147,9 +158,8 @@ function surfAt(x,z){if(roadDist(x,z)<5)return 3;if(cityOf(x,z))return 4;const c
   for(const [name,desc,km,deg,kind] of C){const a=deg*Math.PI/180;MAP.cities.push({name,desc,kind,x:Math.round(CRT.cx+Math.cos(a)*km*1000),z:Math.round(CRT.cz+Math.sin(a)*km*1000),r:name==='ガルナ'?380:kind==='oasis'?650:kind==='trade'?550:400,h:0});}
   {const g=MAP.cities[6];g.via=[Math.round(CRT.cx+Math.cos(CRT.gouge)*21200),Math.round(CRT.cz+Math.sin(CRT.gouge)*21200)];} // ガルナへの道は切り通しの入り口を通る
   {const g=MAP.cities[6],A=[Math.cos(CRT.gouge),Math.sin(CRT.gouge)],B=[-Math.sin(CRT.gouge),Math.cos(CRT.gouge)],u0=21200-Math.hypot(g.x-CRT.cx,g.z-CRT.cz),P=[];
-    // 切り通しの中の道は、自然にうねって上る（作者の指示 2026-12-18「たどり着くまでを自然で有機的なランダムな流れの道に」）。幅の狭い所では小さく、街の前では大きくうねる
-    for(let u=u0+50;u<=-30;u+=45){const t=(u-u0)/(-u0),amp=u<-900?72:72+(u+900)/900*90,ph=u/1000;
-      const v=amp*(Math.sin(ph*4.3+0.7)*0.45+Math.sin(ph*9.7+2.1)*0.4+Math.sin(ph*21.3+0.4)*0.15)*Math.min(1,t*6);P.push([Math.round(g.x+u*A[0]+v*B[0]),Math.round(g.z+u*A[1]+v*B[1])]);}
+    // 切り通しの中の道は、作者が描いた線のようにうねって上る（garRoadV。両側は低い崖 garBench）
+    for(let u=u0+30;u<=-20;u+=30){const v=garRoadV(u)*Math.min(1,(u-u0)/200);P.push([Math.round(g.x+u*A[0]+v*B[0]),Math.round(g.z+u*A[1]+v*B[1])]);}
     P.push([g.x,g.z]);g.viaPath=P;}
   {const t=MAP.cities[7],a0=200*Math.PI/180,f0=ridgeFoot0(a0),rT=f0+1500;t.x=Math.round(CRT.cx+Math.cos(a0)*rT);t.z=Math.round(CRT.cz+Math.sin(a0)*rT);t.desc='山の中腹の集落';
     // 山道：ふもとの入り口から斜面を横切り、少しずつ上る（ふもとから離れる量を、山の高さに合わせて増やす）
@@ -1318,12 +1328,13 @@ function garaParts(c){garHouses();const R=rng(4401),Y=c.h,F=[],EMF=[];
   const mix=(a,b,t)=>lerp3(Array.isArray(a)?a:hx(a),Array.isArray(b)?b:hx(b),clamp(t,0,1)),mul=(a,k)=>(Array.isArray(a)?a:hx(a)).map(v=>clamp(v*k,0,255));
   const face=(v,col,ref)=>{F.push(polyFace(v,col,ref));},efc=(v,col,ref)=>{EMF.push(polyFace(v,col,ref));};
   // ================= 谷の地形（今の地形の高さのまま。崖には縦の筋、高い所は雪） =================
-  {const S=20,U0=-1300,V0=-1500,NU=151,NV=151,HG=new Float32Array(NU*NV),P=[];
+  {const S=15,U0=-1300,V0=-1500,NU=201,NV=201,HG=new Float32Array(NU*NV),P=[];
     for(let i=0;i<NU;i++)for(let j=0;j<NV;j++)HG[i*NV+j]=garTH(U0+i*S,V0+j*S)-Y-2.5;
     const hg=(i,j)=>HG[clamp(i,0,NU-1)*NV+clamp(j,0,NV-1)];
     for(let i=0;i<NU;i++)for(let j=0;j<NV;j++){const u=U0+i*S,v=V0+j*S,h=hg(i,j),gu=(hg(i+1,j)-hg(i-1,j))/(2*S),gv=(hg(i,j+1)-hg(i,j-1))/(2*S),sl=Math.hypot(gu,gv);
-      let du=0,dv=0,rb=0;if(sl>0.6){const s=Math.abs(gv)>Math.abs(gu)?u:v,k=Math.min(1,(sl-0.6)/0.6);rb=Math.pow(0.5+0.5*Math.sin(s/19+fbm(s/80,h/120,61,2)*4),2)*k;const amp=rb*18;du=-gu/sl*amp;dv=-gv/sl*amp;}
-      P.push([u+du,h+(R()-0.5)*2,v+dv,sl,rb]);}
+      let du=0,dv=0,rb=0;let rl=0;for(const[a2,b2]of[[3,0],[-3,0],[0,3],[0,-3]])rl=Math.max(rl,Math.abs(hg(i+a2,j+b2)-h)); // 低い崖（道の両側）には縦の筋の張り出しを付けない
+      if(sl>0.6&&rl>45){const s=Math.abs(gv)>Math.abs(gu)?u:v,k=Math.min(1,(sl-0.6)/0.6)*Math.min(1,(rl-45)/40);rb=Math.pow(0.5+0.5*Math.sin(s/19+fbm(s/80,h/120,61,2)*4),2)*k;const amp=rb*18;du=-gu/sl*amp;dv=-gv/sl*amp;}
+      P.push([u+du,h+(R()-0.5)*2-Math.min(8,sl*5),v+dv,sl,rb]);} // 斜面ほど少し下げて、近くの本物の地面から突き出さないように
     const pp=(i,j)=>P[i*NV+j];
     const col=(a,b,cc)=>{const sl=(a[3]+b[3]+cc[3])/3,rb=(a[4]+b[4]+cc[4])/3,y=(a[1]+b[1]+cc[1])/3;
       let k=sl<0.35?mix('#c68c60','#d09868',R()):sl<0.7?mix('#c4825a','#b8744e',R()):mix('#8a4c32','#e8aa7a',rb*0.85+R()*0.15);
