@@ -1449,7 +1449,7 @@ function fitsWhy(it,i,j,r,ignore,lvArg){
   if(d.mount==='wall'){const w_=wallBackWhy(tmp,lv);if(w_)return{ok:false,why:w_,bad:tilesOf(tmp)};}
   if(d.mount==='ceil'){for(const [a,b] of tilesOf(tmp))if(surf(lv,a,b)!==1)bad.push([a,b]);if(bad.length)return{ok:false,why:'天井の灯りは、部屋の中（天井のある所）に付けます',bad};}
   // 低い部屋（作者が4Aを選択）：天井に入らない家具は置けない
-  if(RHT[lv]&&RHT[lv].size&&d.mount!=='ceil'&&(d.cockpit||ceilOn(tmp))){const lim=ceilLim(lv,tilesOf(tmp));if(lim<LH-CEILGAP-1e-6){const hh=itemH0(Object.assign({},it,{sz:it.sz}))*(it.sc||1)+Math.max(0,it.oy||0);
+  if(RHT[lv]&&RHT[lv].size&&d.mount!=='ceil'&&!rhFlex(tmp)&&(d.cockpit||ceilOn(tmp))){const lim=ceilLim(lv,tilesOf(tmp));if(lim<LH-CEILGAP-1e-6){const hh=itemH0(Object.assign({},it,{sz:it.sz}))*(it.sc||1)+Math.max(0,it.oy||0);
     if(hh>lim+1e-6)return{ok:false,why:`天井が低くて入りません（高さ${hh.toFixed(2)}m・天井${(lim+0.05).toFixed(1)}m）`,bad:tilesOf(tmp).filter(([a,b])=>rhI(lv,a,b))};}}
   if(d.place==='door'){if(surf(lv,i,j)!==1||!DIR4.some(([dx,dz])=>isOut(lv,i+dx,j+dz)))return{ok:false,why:'扉は、バルコニーや甲板に面した部屋のマスに置きます',bad:[[i,j]]};}
   if(d.place==='hatch'){if(surf(lv,i,j)!==1||lv+1>=NLV||surf(lv+1,i,j)!==3)return{ok:false,why:'屋上ハッチは、真上が屋根（甲板）の部屋に置きます',bad:[[i,j]]};}
@@ -5272,7 +5272,7 @@ function crewParts(cr,out){const L=lookOf(cr);const [wx,wz]=g2w(cr.px,cr.pz);con
 // 低い部屋の乗組員（作者が3Bを選択）：2.1〜1.5m はかがみ、1.2m ははう。下がった屋根の上では下げて描く
 const CRLOW=[null,{th:16,kl:0.96,sp:0.85},{th:34,kl:0.8,sp:0.7},{th:50,kl:0.62,sp:0.55},{th:74,kl:0.5,sp:0.35}];
 function crewLow(cr){const k=crewLv(cr),i=Math.floor(cr.px),j=Math.floor(cr.pz);const o={th:0,kl:1,dy:0,sp:1};if(!RHT.some(m=>m.size))return o;
-  if(isRoom(k,i,j)){const n=rhI(k,i,j);if(n&&cr.pose!=='sleep'&&cr.pose!=='climb'){const c=CRLOW[n];if(cr.pose==='sit'){o.th=[0,0,0,14,38][n];}else{o.th=c.th;o.kl=c.kl;}o.sp=c.sp;}}
+  if(isRoom(k,i,j)){const n=rhI(k,i,j);if(n&&cr.pose!=='sleep'&&cr.pose!=='climb'){const c=CRLOW[n];if(cr.pose==='sit'){o.th=[0,0,0,14,38][n];o.dy=-(cr.py||0)*(1-Math.min(1,(RHS[n]-0.05)/2.4));}else{o.th=c.th;o.kl=c.kl;}o.sp=c.sp;}}
   else o.dy=-roofDrop(k,i,j);return o;}
 // 腰（0.84m）から上を前へ傾け、脚を縮める（前は +x）
 function crewBend(parts,wx,y0,q){const hip=0.84,a=q.th*Math.PI/180,ca=Math.cos(a),sa=Math.sin(a),kl=q.kl,dy=q.dy||0;
@@ -8958,6 +8958,8 @@ function xfPt(p,c,s,d){return[c[0]+(p[0]-c[0])*s+d[0],c[1]+(p[1]-c[1])*s+d[1],c[
   if(it.pc){const P=out.slice(n0);if(ROTSINK)for(let q=r0;q<ROTSINK.length;q++)if(ROTSINK[q].parts)P.push(...ROTSINK[q].parts);paintApply(P,it.pc,{furn:!itemMachine(it)});}
   // 低い部屋：上の階へ上る階段・梯子は、上りきった所が下がった屋根なら、そのぶん縮める。下がった屋根の上の物・低い天井の灯りは下げる
   if(it.t==='stairs'||it.t==='ladder'||it.t==='elevator'){const td=rhTopDrop(it);if(td>0)ySquash(out,n0,lvY(it.lv||0),LH-td,LH);}
+  if(it.id!==-9&&rhFlex(it)&&RHT[it.lv||0]&&RHT[it.lv||0].size){const lim=ceilLim(it.lv||0,tilesOf(it));if(lim<LH-CEILGAP-1e-6){const h0=itemH0(it)*(it.sc||1)+Math.max(0,it.oy||0),y0=lvY(it.lv||0);
+    if(h0>lim){ySquash(out,n0,y0,lim,h0);if(ROTSINK)for(let q=r0;q<ROTSINK.length;q++){const e=ROTSINK[q];if(e.parts)ySquash(e.parts,0,y0,lim,h0);if(e.pivot)e.pivot=[e.pivot[0],y0+(e.pivot[1]-y0)*lim/h0,e.pivot[2]];}}}}
   const _dr=itemDrop(it);
   const X=itemXf(it);if(!X.ox&&!X.oy&&!X.oz&&X.sc===1&&!X.ry&&!_dr)return;const [fw,fd]=fp(it),c=[it.i+fw/2-L/2,lvY(it.lv||0),it.j+fd/2-W/2],d=[X.ox,X.oy-_dr,X.oz],s=X.sc;
   // 見た目の向き（作者の希望 2026-12-16）：真ん中を軸に ry 度だけ回す（置いたマスは同じ）
@@ -8978,6 +8980,8 @@ function itemDrop(it){if(!it||it.id===-9||!RHT.some(m=>m.size))return 0;const d=
 // 階段・梯子・昇降機の上りきった所が下がった屋根なら、その量
 function rhTopDrop(it){if(!RHT.some(m=>m.size)||it.id===-9)return 0;const k=(it.lv||0)+1;if(k>=NLV)return 0;
   if(it.t==='stairs'){try{const s_=stairInfo(it);return roofDrop(k,s_.xi,s_.xj);}catch(e){return 0;}}return roofDrop(k,it.i,it.j);}
+// 操縦室と持ち場は、低い部屋では天井に合わせて縦に縮めて置ける（作者の希望 2026-12-18）
+function rhFlex(o){const d=ITEMS[o.t];return !!d&&!d.ext&&d.cat!=='屋外'&&!!(d.cockpit||d.station||d.cat==='持ち場');}
 // 天井の高さの上限（床から m）：ふつうは今までどおり、低い部屋は天井の少し下まで
 function ceilLim(k,T){let lim=LH-CEILGAP;for(const [a,b] of T)if(isRoom(k,a,b)&&rhI(k,a,b))lim=Math.min(lim,roomH(k,a,b)-0.05);return lim;}
 // 設置物の塗装（作者の希望）：色の付いた部分だけ塗り替える（黒・灰色の金属やゴム、灯り・ガラスはそのまま）
@@ -9341,7 +9345,7 @@ function pickTile(sx,sy){const g=pickFloor(sx,sy);if(!g)return null;const i=Math
 const clampTile=g=>[clamp(Math.floor(g[0]),0,L-1),clamp(Math.floor(g[1]),0,W-1)];
 // 部屋の高さを変える。天井に入らない家具がある部屋のマスは変えずに知らせる
 function roomHEdit(k,i0,i1,j0,j1,quiet){if(k>=MAXLV){toast('屋上には部屋がありません');return false;}const v=RHSEL,h=RHS[v];let n=0,nr=0;const bad=new Set();
-  for(const o of items){if(o.lv!==k)continue;const d=ITEMS[o.t];if(!d||d.mount==='ceil'||!(d.cockpit||ceilOn(o)))continue;const T=tilesOf(o).filter(([a,b])=>a>=i0&&a<=i1&&b>=j0&&b<=j1&&isRoom(k,a,b));if(!T.length)continue;
+  for(const o of items){if(o.lv!==k)continue;const d=ITEMS[o.t];if(!d||d.mount==='ceil'||rhFlex(o)||!(d.cockpit||ceilOn(o)))continue;const T=tilesOf(o).filter(([a,b])=>a>=i0&&a<=i1&&b>=j0&&b<=j1&&isRoom(k,a,b));if(!T.length)continue;
     const hh=itemH0(o)*(o.sc||1)+Math.max(0,o.oy||0);if(v&&hh>h-0.05+1e-6)bad.add(d.name);if(v&&hh>h-0.05+1e-6)for(const [a,b] of tilesOf(o))RHBLOCK.add(a+','+b);}
   for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){if(!isRoom(k,i,j))continue;nr++;if(RHBLOCK.has(i+','+j))continue;const key=i+','+j+',0',cur=rhI(k,i,j);if(cur===v)continue;if(v)RHT[k].set(key,v);else RHT[k].delete(key);n++;}
   RHBLOCK.clear();
@@ -10981,7 +10985,7 @@ function itemH0(o){const k=[o.t,o.tier,o.sz,o.el,o.n].join('|');if(H0C[k]!=null)
   CRANES.length=0;CRANES.push(...sc);if(ROTSINK)ROTSINK.length=rl;return H0C[k]=h;}
 const ceilOn=o=>{const d=ITEMS[o.t];return !!d&&!d.ext&&d.cat!=='屋外'&&!d.cockpit&&o.t!=='stairs'&&!riserOK(o);};
 // 天井に当たるなら、まず上げた高さを下げ、それでも当たれば倍率を下げる。変えたら true
-function fitCeil(o){if(!ceilOn(o))return false;const h0=itemH0(o);if(h0<=0.05)return false;const lim=ceilLim(o.lv||0,tilesOf(o)),sc=o.sc||1;let oy=o.oy||0;
+function fitCeil(o){if(!ceilOn(o))return false;if(rhFlex(o)&&ceilLim(o.lv||0,tilesOf(o))<LH-CEILGAP-1e-6)return false;const h0=itemH0(o);if(h0<=0.05)return false;const lim=ceilLim(o.lv||0,tilesOf(o)),sc=o.sc||1;let oy=o.oy||0;
   if(oy+h0*sc<=lim+1e-6)return false;
   if(oy>0)oy=Math.max(0,Math.floor((lim-h0*sc)*8)/8);
   let s=sc;if(oy+h0*s>lim+1e-6){const f=(lim-oy)/h0,ok=SELSC.filter(v=>v<=f+1e-6);s=ok.length?ok[ok.length-1]:Math.max(0.25,Math.floor(f*20)/20);}
