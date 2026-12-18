@@ -15,8 +15,27 @@
 
 ## ファイルと公開
 
-- ゲーム本体は `index.html` 1つ（CSS・JSもこの中）。GitHub Pages用に空の `.nojekyll` を置いている。
-- PCの置き場所：D:\Documents\crawler-camping（ブランチは main）。
+- ゲームは `index.html`（画面の部品とCSS）と、`js/` の中の7つのファイル（JavaScript）に分かれている（2026-12-18 に分けた。作者の指示「部品の調整とマップ作りを同時に進めたい」）。GitHub Pages用に空の `.nojekyll` を置いている。
+  - index.html が次の順に読み込む。**順番を変えない・ファイルの間で物を動かさない**（読み込んだときに動く処理の順番が元の1ファイルと同じになるよう、道具で調べて分けた）。
+    1. `js/core.js` 共通の土台（起動の準備・基本の道具・形の道具・afterLoad）
+    2. `js/vehicle-base.js` 車両・部品の土台（車両の状態・家具・設備・クレーン・採掘・外壁・窓・装甲・武装のデータと形。HOME-FURNITURE・ENDS・WEAP の印もここ）
+    3. `js/map.js` マップ・地形（荒野・クレーター・地形・目印・資源と遺跡・霧と空・天気・地図の小窓）
+    4. `js/game.js` 共通（描画・乗組員・運転・都市・依頼・始まり・キー操作・小窓の移動・ループ）
+    5. `js/vehicle.js` 車両・部品（足回り・腕・タイヤ・大型ブロック・工房の画面・入力・塗装・車庫・保存・試験モード）
+    6. `js/start.js` 起動とタイトル画面
+    7. `js/vehicle-late.js` 車両・部品（起動のあとに足した物：置く前の調整・装甲床・基準点・歩行と射撃の試験・破損・面の武装・細かく動かす）
+  - このファイルで「index.html の〇〇」と書いてある中身は、今は js/ のどれかのファイルにある。名前で探す。
+  - 新しく足す物の置き場所：車両・部品は `js/vehicle.js`（関数）か `js/vehicle-late.js` の最後（ほかの関数を包み直す処理）。マップ・地形は `js/map.js`。map.js は game.js より先に読むので、game.js の関数を読み込み時に包み直す処理は map.js に書けない（そのときは関数の中身を直すか、vehicle-late.js のような後のファイルに書く）。
+  - 毎コマの描画（requestAnimationFrame(loop)）や時計で後から動く処理は、全部のファイルを読み終えてから始める（core.js の afterLoad）。読み込みの途中で先に動くと、まだ読んでいないファイルの物が無くて止まるため。新しく setTimeout・setInterval・requestAnimationFrame を読み込み時に始めるときも afterLoad で包む。
+  - voxel-tools の home_to_game.py は js/vehicle-base.js の HOME-FURNITURE の印の間を書き換える。
+- ブランチ（2026-12-18。作者の指示：車両・部品とマップ・地形を別のブランチで同時に進める）：
+  - `main`：公開する版。公開ページは main から作られる。
+  - `vehicle`：車両・部品の作業（主に js/vehicle-base.js・js/vehicle.js・js/vehicle-late.js）。
+  - `map`：マップ・地形の作業（主に js/map.js）。
+  - 進め方：作業の前に、そのブランチに切り替えてから main の最新を取り込む（git merge main）。作業がまとまったらそのブランチでコミットしてGitHubに送り、main に取り込んで（git merge）main を送ると公開ページが変わる。そのあと、もう一方のブランチにも main を取り込んでおく。
+  - 両方のブランチで同じ所（game.js・CLAUDE.md・TODO.md の同じ行）を変えると、取り込むときにぶつかる。共通の game.js を変えるのはなるべく小さく。CLAUDE.md は自分の作業の節だけに書き足す。
+  - 同じフォルダで2つの作業を同時に開くと、切り替えたブランチがお互いに混ざる。同時に進めるときは、ブランチごとに別のフォルダ（git の worktree）で作業する。
+- PCの置き場所：D:\Documents\crawler-camping（公開は main。作業用のブランチは下の「ブランチ」）。
 - GitHub：https://github.com/kokke9820-cmd/crawler-camping （公開）
 - 公開ページ：https://kokke9820-cmd.github.io/crawler-camping/ （main の一番上の階層から公開。送ってから1〜2分で反映）
 - セーブは端末のブラウザ内（localStorage、`crawler` で始まる名前）に保存される。

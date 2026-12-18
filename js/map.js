@@ -1,0 +1,560 @@
+'use strict';
+/* マップ・地形（荒野・クレーター・地形・目印・資源と遺跡・霧と空・天気）
+   このゲームの JavaScript は js/ の中の7つのファイルに分かれていて、index.html が決まった順に読み込む（順番を変えると動かなくなる）。 */
+/* ==== WEAP-END ==== */
+/* ================= 荒野 ================= */
+const WORLD={rocks:[],pebbles:[],mesas:[],stars:[]};
+(function buildWorld(){
+  const R=rng(7);const span=140;
+  for(let k=0;k<70;k++){
+    const side=R()<0.5?-1:1;const z=side*(9+R()*55);const x=-span/2+R()*span;const s=0.3+Math.pow(R(),2.2)*3.2;
+    const col=lerp3(hx('#8a6a4c'),hx('#b08a64'),R());
+    const parts=[boxPart(x-s,0,z-s*0.8,x+s,s*1.1,z+s*0.8,col)];
+    if(s>1)parts.push(boxPart(x-s*0.6,s*1.1,z-s*0.5,x+s*0.5,s*1.6,z+s*0.4,lerp3(col,[200,170,130],0.2)));
+    WORLD.rocks.push({x,parts,span});
+  }
+  for(let k=0;k<110;k++){const x=-span/2+R()*span,z=(R()*2-1)*45;if(Math.abs(z)<W/2+2.5&&R()<0.7)continue;const s=0.4+R()*1.8;
+    WORLD.pebbles.push({x,z,s,c:R()<0.5?'rgba(120,85,55,0.22)':'rgba(240,210,170,0.18)',span});}
+  for(let k=0;k<14;k++){const a=k/14*Math.PI*2+R()*0.3,d=150+R()*60;const x=Math.cos(a)*d,z=Math.sin(a)*d;const w=12+R()*25,h=8+R()*22;
+    WORLD.mesas.push(boxPart(x-w,0,z-w*0.7,x+w,h,z+w*0.7,'#a0705a',{top:'#b88a6a'}));
+    WORLD.mesas.push(boxPart(x-w*0.6,h,z-w*0.4,x+w*0.5,h+h*0.35,z+w*0.4,'#9a6a54',{top:'#b08066'}));}
+  for(let k=0;k<160;k++){const az=R()*Math.PI*2,el=0.05+R()*1.4;WORLD.stars.push([Math.cos(el)*Math.cos(az),Math.sin(el),Math.cos(el)*Math.sin(az),0.4+R()*0.6]);}
+})();
+let dust=[];
+
+
+/* ================= 広い荒野（運転して移動するマップ） ================= */
+// 1枚のマップ（MAPS×MAPS m）。高さ・地面の種類・道・岩や崖・都市と遺跡
+// クレーターの世界（作者が選択 2026-12-16）：直径約50km。まわりは越えられない山稜（谷が5か所）、中心は物語が進むと入れる不可侵地域
+const MAPS=52000,MAPV=4; // 4：ガルナを山脈の中腹へ移し、山稜のふもとの計算を直した
+const CRT={cx:26000,cz:26000,foot:22000,rim:25000,zone:5000,vals:[30,105,185,265,340].map(a=>a*Math.PI/180),gouge:315*Math.PI/180};
+// ガルナへの道：古代の兵器がえぐった切り通し（作者が選択 2026-12-16）。底は山の中腹（高さ約200m）まで上る
+const angD=(a,b)=>{let d=Math.abs(a-b)%(Math.PI*2);return d>Math.PI?Math.PI*2-d:d;}; // 向きの差（0〜180°）
+// 切り通しの幅：入り口からは細い道（底の幅 約240m）、奥のガルナの所で広がる（約800m）
+const gougeK=(a,r)=>{const w=r<23300?120:120+Math.min(1,(r-23300)/600)*280;return smooth01((w+180-angD(a,CRT.gouge)*r)/180);};
+const crtR=(x,z)=>Math.hypot(x-CRT.cx,z-CRT.cz);
+// 山稜のふもと（谷のある向きでは奥へ入りこむ）
+function ridgeFoot0(a){let f=CRT.foot;for(const v of CRT.vals){const d=angD(a,v)*CRT.foot;if(d<420)f+=1800*smooth01(1-d/420);}return f;} // 谷だけ
+function ridgeFoot(x,z){const a=Math.atan2(z-CRT.cz,x-CRT.cx);return ridgeFoot0(a)+2700*gougeK(a,Math.hypot(x-CRT.cx,z-CRT.cz));}
+// 中心の不可侵地域に入れるか（物語の第一部を終えるか、試験モード）
+const zoneOpen=()=>(typeof TESTMODE!=='undefined'&&TESTMODE)||(typeof JOBST!=='undefined'&&typeof STORY!=='undefined'&&JOBST.story.ch>=STORY.length);
+const MAP={cities:[],ruins:[],roads:[],grid:null,rockCells:new Map()};
+function vnoise(x,z,seed){const xi=Math.floor(x),zi=Math.floor(z),xf=x-xi,zf=z-zi;const h=(a,b)=>{let n=Math.sin(a*127.1+b*311.7+seed*74.7)*43758.5453;return n-Math.floor(n)};
+  const u=xf*xf*(3-2*xf),v=zf*zf*(3-2*zf);const a=h(xi,zi),b=h(xi+1,zi),c=h(xi,zi+1),d=h(xi+1,zi+1);return(a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v)*2-1;}
+function fbm(x,z,seed,oct){let s=0,a=1,f=1,n=0;for(let k=0;k<oct;k++){s+=vnoise(x*f,z*f,seed+k*13)*a;n+=a;a*=0.5;f*=2.03;}return s/n;}
+const smooth01=v=>{v=clamp(v,0,1);return v*v*(3-2*v)};
+// 道からの距離（近い道の区間だけ見る）
+function roadDist(x,z){let best=1e9;const g=MAP.grid;if(!g)return best;const cx=Math.floor(x/100),cz=Math.floor(z/100);
+  for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){const list=g.get((cx+dx)+','+(cz+dz));if(!list)continue;for(const s of list){const [ax,az,bx,bz]=s;const vx=bx-ax,vz=bz-az,t=clamp(((x-ax)*vx+(z-az)*vz)/(vx*vx+vz*vz||1),0,1);const d=Math.hypot(x-ax-vx*t,z-az-vz*t);if(d<best)best=d;}}
+  return best;}
+function noiseH(x,z){return fbm(x/260,z/260,3,4)*9+fbm(x/70,z/70,11,3)*2.2+Math.max(0,fbm(x/900,z/900,29,2))*16+fbm(x/3000,z/3000,37,2)*14+bioH(x,z);}
+// 荒野の地形の種類（作者が選択 2026-12-16）：砂丘・赤い岩場・ひび割れた荒地・塩の原。数kmの広さでゆっくり入れ替わる
+const BIOT={dune:0.2,rock:0.22,crack:0.2,salt:0.12};
+let BIOC=[NaN,NaN,null,NaN,NaN,null];
+function bioW(x,z){const C=BIOC;if(x===C[0]&&z===C[1])return C[2];if(x===C[3]&&z===C[4])return C[5];const w=bioW0(x,z);C[3]=C[0];C[4]=C[1];C[5]=C[2];C[0]=x;C[1]=z;C[2]=w;return w;}
+function bioW0(x,z){const w={dune:0,rock:0,crack:0,salt:0};if(typeof CRT==='undefined')return w;const r=Math.hypot(x-CRT.cx,z-CRT.cz);if(r<CRT.zone+150||r>CRT.foot+200)return w;
+  const sm=(v,t)=>smooth01((v-t)/0.07),a=Math.atan2(z-CRT.cz,x-CRT.cx);
+  // 塩の原：ケルとセレスのまわり（南東）に広がる
+  w.salt=sm(Math.cos(a-0.87)*0.55+fbm(x/1400,z/1400,211,2)*0.55-Math.abs(r-10500)/8000,BIOT.salt);
+  const o=1-w.salt;w.dune=sm(fbm(x/3800,z/3800,223,2),BIOT.dune)*o;
+  w.rock=sm(fbm(x/3000,z/3000,227,2),BIOT.rock)*o*(1-w.dune);
+  w.crack=sm(fbm(x/2600,z/2600,229,2),BIOT.crack)*o*(1-w.dune)*(1-w.rock);
+  const e=Math.max(0,Math.min(1,(CRT.foot-r)/400));for(const k in w)w[k]*=e;return w;}
+function bioMain(x,z){const w=bioW(x,z);let b='',m=0.5;for(const k in w)if(w[k]>m){m=w[k];b=k;}return b;}
+// 砂丘の尾根（0〜1）。風の向きにそろった、片側がなだらかで片側が急な砂の山
+function duneRidge(x,z){const c=0.8,s=0.6,u=x*c+z*s;let p=u/160+fbm(x/520,z/520,233,2)*2.2;p-=Math.floor(p);const y=p<0.78?Math.pow(p/0.78,1.4):Math.pow((1-p)/0.22,0.9);return smooth01(y)*(0.7+0.3*fbm(x/600,z/600,235,2));}
+// 大きな地形（作者が選択 2026-12-16）：丘と谷、段々の崖、涸れ川。塩の原とひび割れた荒地では平らにならす
+function riverK(x,z){const v=Math.abs(fbm(x/2400,z/2400,261,3)+fbm(x/260,z/260,263,2)*0.05);return smooth01(1-v/0.028);}
+function reliefH(x,z){let h=fbm(x/760,z/760,251,3)*26;const e=fbm(x/1800,z/1800,253,2)*4+4,f=e-Math.floor(e);h+=(Math.floor(e)+smooth01((f-0.9)/0.1))*9-36;return h;}
+function bioH(x,z){const w=bioW(x,z);if(typeof CRT==='undefined')return 0;const rc=Math.hypot(x-CRT.cx,z-CRT.cz),ek=clamp((CRT.foot-rc)/600,0,1)*clamp((rc-CRT.zone)/400,0,1);
+  let h=ek?ek*(reliefH(x,z)*(1-w.salt*0.9)*(1-w.crack*0.5)-riverK(x,z)*7):0;
+  if(w.dune)h+=w.dune*duneRidge(x,z)*16;
+  if(w.rock)h+=w.rock*(Math.abs(fbm(x/160,z/160,239,2))*7+Math.max(0,fbm(x/520,z/520,241,2))*14);
+  if(w.crack)h-=w.crack*(fbm(x/70,z/70,11,3)*2.2+fbm(x/260,z/260,3,4)*6);
+  if(w.salt)h-=w.salt*0.92*(fbm(x/70,z/70,11,3)*2.2+fbm(x/260,z/260,3,4)*9+Math.max(0,fbm(x/900,z/900,29,2))*14);
+  return h;}
+// ひび割れ・塩の模様：大きさ s の多角形の縁からの近さ（0＝縁）
+function cellEdge(x,z,sz){const gx=Math.floor(x/sz),gz=Math.floor(z/sz);let d1=1e9,d2=1e9;
+  for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const cx=gx+i,cz=gz+j;let n=Math.sin(cx*127.1+cz*311.7)*43758.5453;n-=Math.floor(n);let m=Math.sin(cx*269.5+cz*183.3)*43758.5453;m-=Math.floor(m);
+    const d=Math.hypot(x-(cx+0.15+n*0.7)*sz,z-(cz+0.15+m*0.7)*sz);if(d<d1){d2=d1;d1=d;}else if(d<d2)d2=d;}
+  return d2-d1;}
+// クレーターの形の高さ：底は中心へ向かってゆるく下がり、ふもとから外は山稜。切り通しの底は中腹まで上る
+function liftH(x,z){const r=crtR(x,z);if(r<CRT.foot*0.94)return(r/CRT.foot)**2*30;
+  const a=Math.atan2(z-CRT.cz,x-CRT.cx),f=ridgeFoot0(a),wall=rr=>{const t=clamp((rr-f)/2600,0,1.6);return 30+Math.pow(t,1.35)*480*(0.8+fbm(x/700,z/700,91,3)*0.35)+t*fbm(x/90,z/90,93,2)*14;};
+  const base=r<CRT.foot*0.98?(r/CRT.foot)**2*30:wall(r),g=gougeK(a,r);if(g<=0)return base;
+  // 切り通しの底：まわりの山の半分ほどの高さで上り、ガルナの所（中腹）で平らになる
+  const floor=30+(wall(Math.min(r,24300))-30)*0.55;return base+(Math.min(base,floor)-base)*g;}
+function rawH(x,z){return noiseH(x,z)+liftH(x,z);}
+// 地面の高さ（都市と道の近くはならす）
+function groundH(x,z){let h=rawH(x,z);
+  for(const c of MAP.cities){const d=Math.hypot(x-c.x,z-c.z);if(d<c.r+200){const k=smooth01(1-(d-c.r)/200);h+=(c.h-h)*k;}}
+  h=siteH(x,z,h);const rd=roadDist(x,z);if(rd<16){const k=smooth01(1-rd/16)*0.3;h+=(noiseH(Math.round(x/40)*40,Math.round(z/40)*40)*0.6+liftH(x,z)-h)*k;}
+  return h;}
+// 地面の種類：0=固い地面、1=砂地、2=岩場、3=道、4=街路
+const SURF=[{name:'固い地面',spd:1.0,col:[176,138,98]},{name:'砂地',spd:0.7,col:[214,180,128]},{name:'岩場',spd:0.6,col:[138,110,86]},{name:'道',spd:1.35,col:[118,94,72]},{name:'街の中',spd:1.1,col:[150,128,104]},
+  {name:'不可侵地域',spd:0.8,col:[74,58,84]},{name:'山稜の岩肌',spd:0.5,col:[112,88,70]}];
+function cityOf(x,z){for(const c of MAP.cities)if(Math.hypot(x-c.x,z-c.z)<c.r)return c;return null;}
+function surfAt(x,z){if(roadDist(x,z)<5)return 3;if(cityOf(x,z))return 4;const cr=crtR(x,z);if(cr<CRT.zone+(fbm(x/120,z/120,97,2)*40))return 5;if(cr>ridgeFoot(x,z)+60)return 6;const ss=siteSurf(x,z);if(ss>=0)return ss;
+  if(cr>CRT.zone+400&&cr<CRT.foot-600&&riverK(x,z)>0.55)return SURF_RIVER;
+  const bm=bioMain(x,z);if(bm)return SURF_BIO[bm];
+  const a=fbm(x/180,z/180,41,3),b=fbm(x/140,z/140,57,3);if(b>0.28)return 2;if(a<-0.18)return 1;return 0;}
+(function buildMap(){const R=rng(2024);
+  // 街10か所（中心からの距離km・向き°・種類）。並びは今までの5つが先（番号で呼んでいる所がある）
+  const C=[['ハルシャ','起点の町',19,135,'oasis'],['ドレン交易所','交易の拠点',13,175,'trade'],['塩湖のケル','塩湖の集落',12,40,'village'],['鉄塔市ヴァラ','高い鉄塔の街',18,15,'oasis'],['南の検問所','街道の関所',15,90,'trade'],
+    ['チャルカム','湖のオアシス都市',17,255,'oasis'],['ガルナ','山脈の中腹の交易所',24.1,315,'trade'],['タリアリ','風の高台の集落',20,200,'village'],['クラーゾ','崖の町',11,290,'village'],['ルーメ','中心を見張る集落',10,120,'village']];
+  for(const [name,desc,km,deg,kind] of C){const a=deg*Math.PI/180;MAP.cities.push({name,desc,kind,x:Math.round(CRT.cx+Math.cos(a)*km*1000),z:Math.round(CRT.cz+Math.sin(a)*km*1000),r:name==='ガルナ'?380:kind==='oasis'?650:kind==='trade'?550:400,h:0});}
+  {const g=MAP.cities[6];g.via=[Math.round(CRT.cx+Math.cos(CRT.gouge)*21200),Math.round(CRT.cz+Math.sin(CRT.gouge)*21200)];} // ガルナへの道は切り通しの入り口を通る
+  for(const c of MAP.cities)c.h=rawH(c.x,c.z);
+  // 道：都市どうしをゆるく曲がった線でつなぐ（町の中心から）
+  const links=[[0,1],[1,7],[0,4],[4,2],[2,3],[3,6],[6,5],[5,7],[5,8],[8,6],[1,9],[9,4],[0,7]];
+  for(const [a,b] of links){let A=MAP.cities[a],B=MAP.cities[b];if(A.via)[A,B]=[B,A];const T=B.via||[B.x,B.z];const pts=[[A.x,A.z]];const n=24,dx=T[0]-A.x,dz=T[1]-A.z,len=Math.hypot(dx,dz),nx=-dz/len,nz=dx/len;
+    const bend=(R()-0.5)*len*0.22,w2=(R()-0.5)*len*0.06,w3=(R()-0.5)*len*0.015;for(let k=1;k<n;k++){const t=k/n;const off=Math.sin(t*Math.PI)*bend+Math.sin(t*Math.PI*3)*w2+Math.sin(t*Math.PI*11)*w3;pts.push([A.x+dx*t+nx*off,A.z+dz*t+nz*off]);}pts.push(T);if(B.via)for(let k=1;k<=12;k++){const t=k/12;pts.push([T[0]+(B.x-T[0])*t,T[1]+(B.z-T[1])*t]);}
+    const road=[];for(let k=0;k+1<pts.length;k++){const p=pts[k],q=pts[k+1];const m=Math.ceil(Math.hypot(q[0]-p[0],q[1]-p[1])/30);for(let s=0;s<m;s++){const t0=s/m,t1=(s+1)/m;road.push([p[0]+(q[0]-p[0])*t0,p[1]+(q[1]-p[1])*t0,p[0]+(q[0]-p[0])*t1,p[1]+(q[1]-p[1])*t1]);}}
+    MAP.roads.push(road);}
+  MAP.grid=new Map();for(const road of MAP.roads)for(const s of road){const x0=Math.floor(Math.min(s[0],s[2])/100),x1=Math.floor(Math.max(s[0],s[2])/100),z0=Math.floor(Math.min(s[1],s[3])/100),z1=Math.floor(Math.max(s[1],s[3])/100);
+    for(let gx=x0;gx<=x1;gx++)for(let gz=z0;gz<=z1;gz++){const k=gx+','+gz;if(!MAP.grid.has(k))MAP.grid.set(k,[]);MAP.grid.get(k).push(s);}}
+})();
+// 岩と崖：250mのマスごとに決まった並びで作る（通れない）
+const RCELL=250;
+function rocksIn(cx,cz){const key=cx+','+cz;let r=MAP.rockCells.get(key);if(r)return r;r=[];
+  if(cx>=0&&cz>=0&&cx*RCELL<MAPS&&cz*RCELL<MAPS){const R=rng((cx*7919+cz*104729)%2147483646+1);
+    // 地形の種類で岩の数と形を変える（赤い岩場は多く、砂丘・塩の原は少ない）
+    const cb=bioMain(cx*RCELL+RCELL/2,cz*RCELL+RCELL/2);const nm={rock:2.2,dune:0.35,salt:0.9,crack:0.6}[cb]||1;
+    const n=Math.floor((R()*4.2+(fbm(cx/6,cz/6,71,2)>0.2?3:0))*nm+(cb==='rock'?2:0));
+    for(let q=0;q<n;q++){const x=cx*RCELL+R()*RCELL,z=cz*RCELL+R()*RCELL;const b=bioMain(x,z);const big=R()<(b==='rock'?0.2:b==='salt'||b==='dune'?0.04:0.12);let rr=big?18+R()*30:2.5+Math.pow(R(),1.6)*9;
+      let st=b==='rock'?(big?'mesa':R()<0.4?'hoodoo':'boulder'):b==='dune'?'buried':b==='salt'?(R()<0.75?'saltm':'boulder'):b==='crack'?(R()<0.6?'slab':'boulder'):'boulder';
+      if(st==='hoodoo')rr=Math.max(3,rr*0.8);
+      if(roadDist(x,z)<rr+14)continue;if(MAP.cities.some(c=>Math.hypot(x-c.x,z-c.z)<c.r+rr+60))continue;if(sitesNear(x,z,rr+10).length)continue;
+      if(r.some(o=>Math.hypot(x-o.x,z-o.z)<o.r+rr+6))continue;
+      const h=big?14+R()*26:rr*(0.8+R()*0.9);r.push({x,z,r:rr,h:st==='hoodoo'?h*1.9+4:st==='saltm'?h*0.35:st==='slab'?h*0.4:st==='buried'?h*0.55:h,big,s:R(),st,b,rot:R()*6.28});}
+    // 鉱脈の岩肌：鉱脈のまわりに、中身の色の岩が顔を出す
+    for(const v of sitesNear(cx*RCELL+RCELL/2,cz*RCELL+RCELL/2,RCELL)){if(v.kind!=='vein'||Math.floor(v.x/RCELL)!==cx||Math.floor(v.z/RCELL)!==cz)continue;
+      const k=4+Math.floor(R()*4);for(let q=0;q<k;q++){const a=R()*6.28,d=v.r*(1.08+R()*0.35),rr=2+R()*3.5,x=v.x+Math.cos(a)*d,z=v.z+Math.sin(a)*d;
+        if(roadDist(x,z)<rr+14)continue;if(r.some(o=>Math.hypot(x-o.x,z-o.z)<o.r+rr+3))continue;r.push({x,z,r:rr,h:rr*(1.1+R()*0.9),big:false,s:R(),st:'vein',res:v.res,rot:R()*6.28});}}}
+  MAP.rockCells.set(key,r);return r;}
+function rocksNear(x,z,rad){const out=[];const a=Math.floor((x-rad)/RCELL),b=Math.floor((x+rad)/RCELL),c=Math.floor((z-rad)/RCELL),d=Math.floor((z+rad)/RCELL);
+  for(let i=a;i<=b;i++)for(let j=c;j<=d;j++)for(const o of rocksIn(i,j))if(Math.abs(o.x-x)<rad+o.r&&Math.abs(o.z-z)<rad+o.r)out.push(o);
+  if(MAP.marks||MAP.cities.length)for(const m of marksAll())if(Math.hypot(m.x-x,m.z-z)<rad+m.ext+20)for(const q of m.cols)out.push({x:q[0],z:q[1],r:q[2],big:true,mark:1});
+  return out;}
+// 岩（車両のまわり）
+// 岩の色（地形の種類ごと）と、鉱脈の色
+const ROCKPAL={'':[[138,106,76],[176,138,100]],rock:[[150,82,56],[196,124,82]],dune:[[168,132,92],[196,160,112]],salt:[[226,222,212],[244,242,236]],crack:[[140,128,112],[172,158,136]],dark:[[82,76,72],[110,100,92]],
+  iron:[[132,62,40],[196,104,62]],copper:[[58,120,104],[112,192,160]],silver:[[150,154,162],[222,228,236]]};
+function rockParts(x0,z0,rad){const parts=[];const H=(c,k)=>rgbHex(lerp3(c,k>0?[255,240,220]:[0,0,0],Math.abs(k)));
+  for(const o of rocksNear(x0,z0,rad)){if(o.mark)continue;const y=groundH(o.x,o.z)-1.5;const st=o.st||'boulder';
+    const pal=st==='vein'?ROCKPAL[o.res]||ROCKPAL['']:st==='saltm'?ROCKPAL.salt:(o.b==='salt'?ROCKPAL.dark:ROCKPAL[o.b||'']||ROCKPAL['']);
+    const col=lerp3(pal[0],pal[1],o.s),C=rgbHex(col),r=o.r,h=o.h,ox=Math.cos(o.rot||0),oz=Math.sin(o.rot||0);
+    const P=(dx,dz,rr,a,b,n,c,t)=>parts.push(prismY(o.x+dx*ox-dz*oz,o.z+dx*oz+dz*ox,rr,y+a,y+b,n,c,t?{top:t}:undefined));
+    if(st==='mesa'){ // 地層の帯が見える、上の平らな台地
+      P(0,0,r*1.12,0,h*0.14,9,H(col,-0.06));const bands=[0.14,0.36,0.55,0.78,1];
+      for(let i=0;i<4;i++)P(r*0.02*i,-r*0.015*i,r*(1-0.045*i),h*bands[i],h*bands[i+1],9,H(col,i%2?0.14:-0.08),i===3?H(col,0.22):undefined);}
+    else if(st==='hoodoo'){ // 細い柱の上に硬い岩の帽子
+      P(0,0,r,0,h*0.22,7,H(col,-0.04));P(0,0,r*0.5,h*0.22,h*0.52,6,H(col,0.12));P(r*0.04,0,r*0.44,h*0.52,h*0.84,6,H(col,-0.02));
+      P(r*0.08,r*0.05,r*0.86,h*0.84,h,6,H(col,-0.22),H(col,-0.12));}
+    else if(st==='buried'){ // 砂に半分埋まった丸い岩
+      P(0,0,r,0,h*0.55,8,C,H(col,0.12));P(r*0.1,0,r*0.62,h*0.55,h,6,H(col,0.06));}
+    else if(st==='saltm'){ // 白い塩の盛り上がり
+      P(0,0,r,0,h*0.6,9,C,H(col,0.3));P(-r*0.1,r*0.1,r*0.55,h*0.6,h,7,H(col,0.2));}
+    else if(st==='slab'){ // 割れて傾いた平たい岩
+      P(0,0,r,0,h*0.55,5,C,H(col,0.15));P(r*0.35,r*0.1,r*0.55,h*0.55,h,4,H(col,-0.08),H(col,0.1));}
+    else if(st==='vein'){ // 中身の色が見える岩と、光る結晶
+      P(0,0,r,0,h*0.6,7,C,H(col,0.2));P(r*0.15,0,r*0.62,h*0.6,h,6,H(col,0.1));
+      for(let i=0;i<3;i++){const a=i*2.1+o.s*3;P(Math.cos(a)*r*0.45,Math.sin(a)*r*0.45,r*0.13,h*0.5,h*(1.15+0.2*i),4,H(pal[1],0.25));}}
+    else{ // ふつうの岩：3段の塊
+      const n=o.big?9:7;P(0,0,r,0,h*0.58,n,C,H(col,0.18));P(r*0.12,-r*0.08,r*0.78,h*0.58,h*0.88,n-1,H(col,-0.05));
+      if(o.big||r>4)P(-r*0.08,r*0.1,r*0.46,h*0.88,h*(o.big?1.32:1.12),5,H(col,0.04));}}
+  return parts;}
+// 遠くの目印（作者が選択 2026-12-16）：巨大な台地・岩山の尖塔・塔の遺跡・墜落船・岩のアーチ。霧の先は背景に影で描き、近づくと本物になる
+const MARKFOG=[40,6500];
+function marksAll(){if(MAP.marks)return MAP.marks;const R=rng(4242),M=[];const kinds=['butte','butte','spire','spire','tower','hull','arch'];let tries=0;
+  while(M.length<90&&tries<5000){tries++;const a=R()*6.283,rr=CRT.zone+900+Math.sqrt(R())*(CRT.foot-CRT.zone-2300);const x=CRT.cx+Math.cos(a)*rr,z=CRT.cz+Math.sin(a)*rr;
+    const b=bioMain(x,z);let k=kinds[Math.floor(R()*kinds.length)];if(b==='rock'&&R()<0.5)k=R()<0.5?'butte':'spire';if(b==='salt'&&(k==='butte'||k==='spire'))k=R()<0.5?'tower':'hull';
+    const r=k==='butte'?110+R()*150:k==='spire'?34+R()*30:k==='tower'?16+R()*12:k==='hull'?38+R()*30:55+R()*45,ext=k==='hull'?r*4.6:k==='arch'?r*1.4:r*1.2;
+    if(roadDist(x,z)<ext+110)continue;if(MAP.cities.some(c=>Math.hypot(x-c.x,z-c.z)<c.r+ext+450))continue;if(sitesNear(x,z,ext+150).length)continue;
+    if(M.some(o=>Math.hypot(x-o.x,z-o.z)<o.ext+ext+1500))continue;
+    const h=k==='butte'?120+R()*140:k==='spire'?170+R()*170:k==='tower'?150+R()*120:k==='hull'?r*1.05:100+R()*70;let gy=1e9;
+    for(const [u,v] of[[0,0],[1,0],[-1,0],[0,1],[0,-1]])gy=Math.min(gy,groundH(x+u*ext*0.8,z+v*ext*0.8));
+    M.push({k,x,z,r,h,ext,th:R()*6.283,s:R(),b,gy:gy-3});}
+  for(const o of M){o.cols=[];const c=Math.cos(o.th),sn=Math.sin(o.th);
+    if(o.k==='hull')for(let i=-4;i<=4;i++)o.cols.push([o.x+c*i*o.r*0.95,o.z+sn*i*o.r*0.95,o.r*(0.62-Math.abs(i)*0.04)]);
+    else if(o.k==='arch')for(const g of[-1,1])o.cols.push([o.x+c*g*o.r,o.z+sn*g*o.r,o.r*0.34]);
+    else o.cols.push([o.x,o.z,o.k==='butte'?o.r*1.06:o.k==='tower'?o.r*1.6:o.r*1.05]);}
+  MAP.marks=M;return M;}
+function markCol(o){if(o.k==='tower')return[[92,96,104],[124,108,96]];if(o.k==='hull')return[[98,88,82],[132,118,104]];const p=ROCKPAL[o.b==='salt'?'dark':o.b||'']||ROCKPAL[''];return o.b===''||!o.b?[[164,104,70],[196,134,90]]:p;}
+// 目印の形を、高さの段（半径・下の高さ・上の高さ）の並びにする（丸い物）
+// 段：[下の半径, 下の高さ, 上の高さ, ずれx, ずれz, 上の半径（無ければ下と同じ）]
+function markTiers(o){const r=o.r,h=o.h,T=[],R=rng(Math.floor(o.x*7+o.z));
+  if(o.k==='butte'){T.push([r*1.6,0,h*0.3,0,0,r*1.04]); // 崩れた岩のすそ野
+    const n=5+Math.floor(R()*3);let y=h*0.3,rr=r*1.04;for(let i=0;i<n;i++){const y1=i===n-1?h:y+(h-y)/(n-i)*(0.7+R()*0.6),r1=rr*(0.95+R()*0.05);T.push([rr,y,y1,(R()-0.5)*r*0.06,(R()-0.5)*r*0.06,r1]);y=y1;rr=r1*(0.97+R()*0.03);}
+    if(R()<0.6)T.push([r*(0.25+R()*0.2),h,h*(1.08+R()*0.12),(R()-0.5)*r*0.8,(R()-0.5)*r*0.5,r*0.15]);}
+  else if(o.k==='spire'){T.push([r*2.2,0,h*0.16,0,0,r*1.05]);let y=h*0.16;for(let i=0;i<6;i++){const a=i*1.9+o.s*6,y1=y+(h-y)/(6-i)*(0.8+R()*0.4),r0=r*(1.05-i*0.12),r1=r*(1-i*0.13)*(i===5?0.6:0.95);T.push([r0,y,i===5?h:y1,Math.cos(a)*r*0.08*i/3,Math.sin(a)*r*0.08*i/3,r1]);y=y1;}}
+  else if(o.k==='tower'){T.push([r*1.8,0,7]);for(let i=0;i<5;i++){const y0=h*i/5,y1=h*(i+1)/5*(i===4?0.8:1);T.push([r*(1-0.09*i),y0,y1,i===4?r*0.15:0,0]);if(i<4)T.push([r*(1-0.09*i)*1.2,y1-2.5,y1]);}}
+  return T;}
+function frustY(cx,cz,r0,r1,y0,y1,n,col,opt){const f=[],ref=[cx,(y0+y1)/2,cz],top=[];
+  for(let i=0;i<n;i++){const a0=i/n*Math.PI*2+Math.PI/n,a1=(i+1)/n*Math.PI*2+Math.PI/n,c0=Math.cos(a0),s0=Math.sin(a0),c1=Math.cos(a1),s1=Math.sin(a1);
+    f.push(polyFace([[cx+c0*r0,y0,cz+s0*r0],[cx+c1*r0,y0,cz+s1*r0],[cx+c1*r1,y1,cz+s1*r1],[cx+c0*r1,y1,cz+s0*r1]],col,ref));top.push([cx+c0*r1,y1,cz+s0*r1]);}
+  f.push(polyFace(top,(opt&&opt.top)||col,ref));return partOf(f,opt);}
+function markParts(x0,z0,rad){const parts=[];const H=(c,k)=>rgbHex(lerp3(c,k>0?[255,240,220]:[0,0,0],Math.abs(k)));
+  for(const o of marksAll()){if(Math.hypot(o.x-x0,o.z-z0)>rad+o.ext)continue;const [c0,c1]=markCol(o),col=lerp3(c0,c1,o.s),y=o.gy,c=Math.cos(o.th),sn=Math.sin(o.th);
+    if(o.k==='hull'){ // 墜落した船：先が地面に刺さり、尾が持ち上がる。尾びれと推進器、裂けた所の肋骨
+      for(let i=-4;i<4;i++){const w0=o.r*(1-Math.abs(i)*0.07),w1=o.r*(1-Math.abs(i+1)*0.07),hc=q=>o.r*0.28+(q+4)*o.r*0.07;
+        if(i===1)continue;parts.push(beamPart([o.x+c*i*o.r*0.95,y+hc(i),o.z+sn*i*o.r*0.95],[o.x+c*(i+1)*o.r*0.95,y+hc(i+1),o.z+sn*(i+1)*o.r*0.95],(w0+w1)/2,H(col,i%2?0.06:-0.04)));}
+      for(let k=0;k<4;k++){const q=1+k*0.33,cx=o.x+c*q*o.r*0.95,cz=o.z+sn*q*o.r*0.95,hc=o.r*0.28+(q+4)*o.r*0.07;parts.push(beamPart([cx-sn*o.r*0.45,y,cz+c*o.r*0.45],[cx-sn*o.r*0.3,y+hc+o.r*0.45,cz+c*o.r*0.3],2.2,H(col,-0.3)));parts.push(beamPart([cx+sn*o.r*0.45,y,cz-c*o.r*0.45],[cx+sn*o.r*0.3,y+hc+o.r*0.45,cz-c*o.r*0.3],2.2,H(col,-0.3)));}
+      const tx=o.x-c*4*o.r*0.95,tz=o.z-sn*4*o.r*0.95,ty=y+o.r*0.28;parts.push(beamPart([tx,ty+o.r*0.4,tz],[tx-c*o.r*0.5,ty+o.r*1.5,tz-sn*o.r*0.5],o.r*0.18,H(col,-0.1)));
+      for(const g of[-1,1])parts.push(beamPart([tx-sn*g*o.r*0.25,ty,tz+c*g*o.r*0.25],[tx-sn*g*o.r*0.25-c*o.r*0.5,ty,tz+c*g*o.r*0.25-sn*o.r*0.5],o.r*0.36,H(col,-0.35)));continue;}
+    if(o.k==='arch'){ // 岩のアーチ
+      for(const g of[-1,1]){const px=o.x+c*g*o.r,pz=o.z+sn*g*o.r;parts.push(prismY(px,pz,o.r*0.36,y,y+o.h*0.55,8,H(col,-0.05)));parts.push(prismY(px-c*g*o.r*0.05,pz-sn*g*o.r*0.05,o.r*0.3,y+o.h*0.55,y+o.h,8,H(col,0.08)));}
+      parts.push(beamPart([o.x-c*o.r*1.05,y+o.h*0.9,o.z-sn*o.r*1.05],[o.x+c*o.r*1.05,y+o.h*0.9,o.z+sn*o.r*1.05],o.r*0.3,H(col,0.12)));continue;}
+    const T=markTiers(o);T.forEach((t,i)=>parts.push(frustY(o.x+(t[3]||0),o.z+(t[4]||0),t[0],t[5]==null?t[0]:t[5],y+t[1],y+t[2],o.k==='tower'?8:o.k==='butte'?13:8,o.k==='tower'?H(col,i%2?-0.12:0.04):i===0?H(col,0.05):H(col,i%2?0.13:-0.07),{top:H(col,0.2)})));
+    if(o.k==='tower'){for(let k=0;k<5;k++){const a=k*1.3+o.s*5,yy=y+o.h*(0.3+k*0.13);parts.push(beamPart([o.x,yy,o.z],[o.x+Math.cos(a)*o.r*2.4,yy-o.r*0.4,o.z+Math.sin(a)*o.r*2.4],1.6,H(col,-0.25)));}
+      parts.push(beamPart([o.x+o.r*0.3,y+o.h*0.8,o.z],[o.x+o.r*0.4,y+o.h*1.15,o.z+o.r*0.1],1.1,H(col,-0.3)));}}
+  return parts;}
+// 霧の先の目印を背景に影で描く（形は本物と同じ段の並び）
+function markPolys(o,rx,rz){const P=[],c=Math.cos(o.th),sn=Math.sin(o.th);
+  if(o.k==='hull'){const top=[],bot=[];for(let i=-4;i<=4;i++){const w=o.r*(1-Math.abs(i)*0.07),hc=o.r*0.28+(i+4)*o.r*0.07,x=o.x+c*i*o.r*0.95,z=o.z+sn*i*o.r*0.95;top.push([x,z,hc+w/2]);bot.unshift([x,z,-20]);}
+    const tx=o.x-c*4*o.r*0.95,tz=o.z-sn*4*o.r*0.95;P.push(top.concat(bot));P.push([[tx,tz,o.r*0.5],[tx-c*o.r*0.5,tz-sn*o.r*0.5,o.r*1.85],[tx-c*o.r*0.35,tz-sn*o.r*0.35,o.r*1.85],[tx+c*o.r*0.3,tz+sn*o.r*0.3,o.r*0.5]]);return P;}
+  if(o.k==='arch'){for(const g of[-1,1]){const px=o.x+c*g*o.r,pz=o.z+sn*g*o.r,w=o.r*0.36;P.push([[px-rx*w,pz-rz*w,-20],[px-rx*w,pz-rz*w,o.h],[px+rx*w,pz+rz*w,o.h],[px+rx*w,pz+rz*w,-20]]);}
+    const a=[o.x-c*o.r*1.05,o.z-sn*o.r*1.05],b=[o.x+c*o.r*1.05,o.z+sn*o.r*1.05],t=o.r*0.15;P.push([[a[0],a[1],o.h*0.9-t],[a[0],a[1],o.h*0.9+t],[b[0],b[1],o.h*0.9+t],[b[0],b[1],o.h*0.9-t]]);return P;}
+  const T=markTiers(o),L=[],Rr=[];for(const t of T){const cx=o.x+(t[3]||0),cz=o.z+(t[4]||0),t1=t[5]==null?t[0]:t[5];L.push([cx-rx*t[0],cz-rz*t[0],t[1]],[cx-rx*t1,cz-rz*t1,t[2]]);Rr.unshift([cx+rx*t[0],cz+rz*t[0],t[1]],[cx+rx*t1,cz+rz*t1,t[2]]);}
+  L[0][2]=-20;Rr[Rr.length-1][2]=-20;P.push(L.concat(Rr));
+  // 段ごとの帯（地層）と、日の当たる側の明るい半分
+  T.forEach((t,i)=>{const cx=o.x+(t[3]||0),cz=o.z+(t[4]||0),t1=t[5]==null?t[0]:t[5];const q=[[cx-rx*t[0],cz-rz*t[0],t[1]],[cx-rx*t1,cz-rz*t1,t[2]],[cx+rx*t1,cz+rz*t1,t[2]],[cx+rx*t[0],cz+rz*t[0],t[1]]];q.k=i===0?0.04:i%2?0.1:-0.06;P.push(q);
+    const hq=[[cx-rx*t[0],cz-rz*t[0],t[1]],[cx-rx*t1,cz-rz*t1,t[2]],[cx-rx*t1*0.25,cz-rz*t1*0.25,t[2]],[cx-rx*t[0]*0.25,cz-rz*t[0]*0.25,t[1]]];hq.k=0.1;P.push(hq);});
+  if(o.k==='tower')P.push([[o.x+o.r*0.3,o.z,o.h*0.8],[o.x+o.r*0.4,o.z+o.r*0.1,o.h*1.15],[o.x+o.r*0.5,o.z+o.r*0.1,o.h*1.15],[o.x+o.r*0.45,o.z,o.h*0.8]]);
+  return P;}
+// 都市：城壁と門、碁盤の目の街路に建物、中央の鉄塔
+function cityParts(c){const parts=[];const R=rng(Math.floor(c.x*3+c.z));const y=c.h;const wallC='#8a7a64';const n=96;
+  for(let k=0;k<n;k++){if(k%12===0)continue;const a0=k/n*Math.PI*2,a1=(k+1)/n*Math.PI*2;const r=c.r;const p0=[c.x+Math.cos(a0)*r,c.z+Math.sin(a0)*r],p1=[c.x+Math.cos(a1)*r,c.z+Math.sin(a1)*r];
+    parts.push(beamPart([p0[0],y+4,p0[1]],[p1[0],y+4,p1[1]],8,wallC));}
+  for(let k=0;k<8;k++){const a=k/8*Math.PI*2+0.2;const x=c.x+Math.cos(a)*c.r,z=c.z+Math.sin(a)*c.r;parts.push(boxPart(x-6,y,z-6,x+6,y+22,z+6,'#7a6a56',{top:'#8a7a64'}));parts.push(boxPart(x-1.2,y+22,z-1.2,x+1.2,y+24.5,z+1.2,'#ffcf70',{em:1,glow:1}));}
+  const BL=48,ST=14;const cols=['#a08a6c','#8c7a64','#b49a78','#7a705e','#9a8468','#6e6456'];
+  for(let gx=-c.r;gx<c.r;gx+=BL)for(let gz=-c.r;gz<c.r;gz+=BL){const bx=c.x+gx+ST/2,bz=c.z+gz+ST/2,bw=BL-ST;const d=Math.hypot(gx+BL/2,gz+BL/2);if(d>c.r-30||d<60)continue;
+    if(R()<0.12)continue;const nb=d<c.r*0.45?1:R()<0.5?2:4;const tall=d<c.r*0.45?1.8:1;
+    const lots=nb===1?[[0,0,bw,bw]]:nb===2?[[0,0,bw/2-3,bw],[bw/2+3,0,bw,bw]]:[[0,0,bw/2-3,bw/2-3],[bw/2+3,0,bw,bw/2-3],[0,bw/2+3,bw/2-3,bw],[bw/2+3,bw/2+3,bw,bw]];
+    for(const [a0,b0,a1,b1] of lots){const h=(5+R()*16)*tall*(d<c.r*0.3?1.6:1);const col=cols[Math.floor(R()*cols.length)];const x0=bx+a0,x1=bx+a1,z0=bz+b0,z1=bz+b1;
+      parts.push(boxPart(x0,y,z0,x1,y+h,z1,col,{top:shadeHex(col,1.1)}));
+      if(h>8)for(let f=0;f<Math.min(5,Math.floor(h/4));f++){const yy=y+2+f*4;parts.push(boxPart(x1+0.02,yy,z0+(z1-z0)*0.2,x1+0.08,yy+1.4,z0+(z1-z0)*0.8,'#ffd890',{em:1,glow:0.2}));}}}
+  parts.push(boxPart(c.x-4,y,c.z-4,c.x+4,y+90,c.z+4,'#5a5a50'));parts.push(boxPart(c.x-9,y+90,c.z-9,c.x+9,y+93,c.z+9,'#6a6a5c'));parts.push(boxPart(c.x-1.5,y+93,c.z-1.5,c.x+1.5,y+96,c.z+1.5,'#ff5030',{em:1,glow:1}));
+  return parts;}
+// 道の轍（線）
+function roadLineParts(){const lp=partOf([]);const segs=[];for(const road of MAP.roads)for(const s of road){for(const off of[-2.2,2.2]){const len=Math.hypot(s[2]-s[0],s[3]-s[1])||1,nx=-(s[3]-s[1])/len,nz=(s[2]-s[0])/len;
+      const ax=s[0]+nx*off,az=s[1]+nz*off,bx=s[2]+nx*off,bz=s[3]+nz*off;segs.push([[ax,groundH(ax,az)+0.08,az],[bx,groundH(bx,bz)+0.08,bz]]);}}
+  addLines(lp,null,[0,0,0],segs,'rgba(90,70,50,0.55)',1.4);return[lp];}
+// 地形のメッシュ（車両のまわり）：中心 (cx,cz) から半径 RAD、間隔 STEP
+const TER={cx:null,cz:null,STEP:6,RAD:450};
+function buildTerrainArrays(cx,cz){const S=TER.STEP,N=Math.round(TER.RAD*2/S),x0=cx-N*S/2,z0=cz-N*S/2;const H=new Float32Array((N+1)*(N+1)),Ty=new Uint8Array((N+1)*(N+1));
+  for(let j=0;j<=N;j++)for(let i=0;i<=N;i++){const x=x0+i*S,z=z0+j*S;H[j*(N+1)+i]=groundH(x,z);Ty[j*(N+1)+i]=surfAt(x,z);}
+  const T=new Float32Array(N*N*6*STRIDE);let o=0;
+  const put=(i,j,nx,ny,nz)=>{const q=j*(N+1)+i,x=x0+i*S,z=z0+j*S;const t=Ty[q];let base=SURF[t].col;let v=0.93+vnoise(x*0.31,z*0.31,5)*0.07;
+    if(t===SURF_BIO.crack){const e=cellEdge(x,z,64);v*=e<7?0.66+e/7*0.3:0.96+vnoise(x/40,z/40,301)*0.05;}
+    else if(t===SURF_BIO.salt){const e=cellEdge(x,z,30);v*=e<4?1.04:0.86+vnoise(x/25,z/25,303)*0.04;}
+    else if(t===SURF_BIO.dune)v*=0.86+duneRidge(x,z)*0.2+clamp((nx*0.8+nz*0.6)*2.2,-0.18,0.18);
+    else if(t===SURF_BIO.rock){const bd=Math.sin(H[q]*0.9)*0.5+0.5;v*=0.9+bd*0.16;}
+    else if(t===SURF_RIVER){v*=0.9+vnoise(x/3,z/3,307)*0.08+vnoise(x/30,z/90,309)*0.08;}
+    if(ny<0.86&&t!==SURF_BIO.salt){const k=clamp((0.86-ny)/0.25,0,1);base=lerp3(base,[128,100,78],k*0.6);v*=1-k*0.12;}const out=(x<0||z<0||x>MAPS||z>MAPS)?0.7:1;
+    T[o++]=x;T[o++]=H[q];T[o++]=z;T[o++]=nx;T[o++]=ny;T[o++]=nz;T[o++]=base[0]/255*v*out;T[o++]=base[1]/255*v*out;T[o++]=base[2]/255*v*out;T[o++]=0;T[o++]=0;T[o++]=0;};
+  for(let j=0;j<N;j++)for(let i=0;i<N;i++){const h00=H[j*(N+1)+i],h10=H[j*(N+1)+i+1],h01=H[(j+1)*(N+1)+i],h11=H[(j+1)*(N+1)+i+1];
+    let n1=[-(h10-h00)/S,1,-(h01-h00)/S],l=Math.hypot(...n1);n1=n1.map(v=>v/l);let n2=[-(h11-h01)/S,1,-(h11-h10)/S];l=Math.hypot(...n2);n2=n2.map(v=>v/l);
+    put(i,j,...n1);put(i+1,j,...n1);put(i+1,j+1,...n1);put(i,j,...n2);put(i+1,j+1,...n2);put(i,j+1,...n2);}
+  return T;}
+/* ================= 資源の採れる場所と遺跡 ================= */
+// 資源：珍しさ 0=普通 1=やや珍しい 2=珍しい 3=とても珍しい
+const RES={
+  iron:{name:'鉄',tier:0,unit:'t',col:'#b0563a'},copper:{name:'銅',tier:0,unit:'t',col:'#3fae94'},water:{name:'地下水',tier:0,unit:'kL',liquid:1,col:'#5aa0c8'},
+  silver:{name:'銀',tier:1,unit:'t',col:'#dfe4ea'},oil:{name:'原油',tier:1,unit:'kL',liquid:1,col:'#3a302a'},
+  alloy:{name:'合金素材',tier:2,unit:'t',col:'#7a8cb8'},elec:{name:'電子部品',tier:2,unit:'t',parts:1,col:'#5fe0a0'},
+  rare:{name:'レアメタル',tier:3,unit:'t',col:'#b070ff'},rad:{name:'放射性物質',tier:3,unit:'t',rad:1,col:'#9affea'}};
+// 値段（Cr／1tか1kL）と、都市ごとの倍率（null は持ち込み禁止）
+const PRICE={water:4,iron:10,copper:14,oil:25,silver:40,alloy:90,elec:120,rare:300,rad:400};
+const CITYMUL={'ハルシャ':{water:1.2},'ドレン交易所':{all:0.9},'塩湖のケル':{water:0.5,iron:1.3,copper:1.3,silver:1.3,alloy:1.3,rare:1.3,elec:1.3},
+  '鉄塔市ヴァラ':{iron:0.7,copper:0.7,elec:1.4,rare:1.4},'南の検問所':{oil:1.5,rad:null},
+  'チャルカム':{water:0.6,iron:1.25,alloy:1.3},'ガルナ':{elec:1.2,alloy:1.15},'タリアリ':{copper:1.35,iron:1.2,water:0.8},'クラーゾ':{iron:0.65,copper:0.65,water:1.6},'ルーメ':{rare:1.35,rad:1.3,alloy:1.2,water:1.3}};
+function priceAt(city,k){const m=CITYMUL[city]||{};if(k in m&&m[k]===null)return null;return Math.round(PRICE[k]*(k in m?m[k]:(m.all||1)));}
+function invValue(city){let v=0;for(const [k,a] of Object.entries(INV)){if(k==='food'||k==='fuel')continue;const p=priceAt(city,k);if(p)v+=p*a;}return Math.round(v);}
+const TIERN=['普通','やや珍しい','珍しい','とても珍しい'];
+const gradeOf=q=>q>=0.9?'S':q>=0.75?'A':q>=0.6?'B':'C';
+// 都市から遠いほど珍しい物が出る（この距離より遠いと、その段階まで出る）
+// クレーターでは、中心に近いほど珍しい物が出る（中心からこの距離より近いと、その段階まで出る）
+const TIERD=[0,16500,12500,9000];
+const dCity=(x,z)=>Math.min(...MAP.cities.map(c=>Math.hypot(x-c.x,z-c.z)-c.r+550));
+const tierAt=(x,z)=>{const d=crtR(x,z);return d<TIERD[3]?3:d<TIERD[2]?2:d<TIERD[1]?1:0;};
+MAP.sites=[];MAP.sgrid=new Map();const SGC=500;
+function sitesNear(x,z,rad){const out=[];const a=Math.floor((x-rad)/SGC),b=Math.floor((x+rad)/SGC),c=Math.floor((z-rad)/SGC),d=Math.floor((z+rad)/SGC);const seen=new Set();
+  for(let i=a;i<=b;i++)for(let j=c;j<=d;j++){const l=MAP.sgrid.get(i*4096+j);if(l)for(const s of l)if(!seen.has(s)){seen.add(s);if(Math.hypot(s.x-x,s.z-z)<rad+s.r+(s.reach||0))out.push(s);}}return out;}
+const NOS=[];function sitesAt(x,z){return MAP.sgrid.get(Math.floor(x/SGC)*4096+Math.floor(z/SGC))||NOS;}
+(function buildSites(){const R=rng(777);const S=MAP.sites;let id=0;
+  const ok=(x,z,r,dc)=>crtR(x,z)<ridgeFoot(x,z)-r-200&&crtR(x,z)>CRT.zone+r+400&&roadDist(x,z)>r+40&&dCity(x,z)>550+r+(dc||250)&&!S.some(o=>Math.hypot(o.x-x,o.z-z)<o.r+r+60);
+  const put=s=>{s.id=id++;s.reach=s.kind==='ruin'?260:s.kind==='crater'?s.r*0.4:60;S.push(s);
+    const m=s.r+s.reach,a=Math.floor((s.x-m)/SGC),b=Math.floor((s.x+m)/SGC),c=Math.floor((s.z-m)/SGC),d=Math.floor((s.z+m)/SGC);
+    for(let i=a;i<=b;i++)for(let j=c;j<=d;j++){const k=i*4096+j;if(!MAP.sgrid.has(k))MAP.sgrid.set(k,[]);MAP.sgrid.get(k).push(s);}};
+  const spot=(r,dc,minT,tries,pick)=>{for(let t=0;t<(tries||60);t++){const x=300+R()*(MAPS-600),z=300+R()*(MAPS-600);if(minT!=null&&tierAt(x,z)<minT)continue;if(pick&&!pick(x,z))continue;if(ok(x,z,r,dc))return[x,z];}return null;};
+  const amt=(tier,mul)=>Math.round(([[300,600],[150,320],[80,180],[30,80]][tier].reduce((a,b)=>a+(b-a)*R()))*(mul||1));
+  // 大きな遺跡：滅びた未来都市と、墜落した巨大な宇宙船（都市から遠い所）
+  for(const [name,sub,r,km,deg] of[['滅びた未来都市アルコ','city',430,7,330],['沈んだ塔の都市セレス','city',380,8,60],['墜落した宇宙船〈ヴェガ〉','ship',400,7,160],['巨大輸送船の残骸','ship',340,9,230]]){
+    const a=deg*Math.PI/180,p=[CRT.cx+Math.cos(a)*km*1000,CRT.cz+Math.sin(a)*km*1000];const s={kind:'ruin',sub,name,x:p[0],z:p[1],r,h:rawH(p[0],p[1]),ang:R()*Math.PI*2,tier:2,q:0.5+R()*0.5,
+      yields:sub==='city'?{elec:0.45,alloy:0.3,copper:0.25}:{elec:0.4,alloy:0.3,rare:0.18,rad:0.12}};s.amt=amt(2,5);put(s);MAP.ruins.push(s);}
+  // クレーター：隕石の跡。遠いほど合金素材・レアメタル・放射性物質。近い所は隕鉄
+  for(let n=0;n<100;n++){const r=40+R()*110;const p=spot(r,250,null,80);if(!p)continue;const t=tierAt(p[0],p[1]);
+    let res='iron';if(t>=3)res=R()<0.4?'rare':R()<0.5?'rad':'alloy';else if(t>=2)res='alloy';
+    put({kind:'crater',res,x:p[0],z:p[1],r,tier:RES[res].tier,q:0.4+R()*0.6,amt:amt(RES[res].tier,1.5),name:(res==='iron'?'隕鉄':RES[res].name)+'のクレーター'});}
+  // 色の付いた岩肌（鉱脈の露頭）：鉄・銅、遠い所に銀
+  for(let n=0;n<320;n++){const r=34+R()*22;const p=spot(r,150,null,60);if(!p)continue;const t=tierAt(p[0],p[1]);
+    const res=t>=1&&R()<0.22?'silver':R()<0.55?'iron':'copper';put({kind:'vein',res,x:p[0],z:p[1],r,tier:RES[res].tier,q:0.4+R()*0.6,amt:amt(RES[res].tier),name:RES[res].name+'の鉱脈（岩肌）'});}
+  // 原油：黒く染みた盆地（やや遠い所）
+  for(let n=0;n<36;n++){const r=50+R()*60;const p=spot(r,250,1,120);if(!p)continue;put({kind:'basin',res:'oil',x:p[0],z:p[1],r,tier:1,q:0.4+R()*0.6,amt:amt(1,1.6),name:'原油のしみ出す盆地'});}
+  // 地下水：低い土地（いくつか試して一番低い所）。塩湖のケルの近くに多い
+  const low=(x0,z0,rad)=>{let best=null,bh=1e9;for(let t=0;t<6;t++){const x=x0+(R()*2-1)*rad,z=z0+(R()*2-1)*rad,h=rawH(x,z);if(h<bh&&ok(x,z,40,150)){bh=h;best=[x,z];}}return best;};
+  for(let n=0;n<60;n++){const r=30+R()*30;const p=low(CRT.cx,CRT.cz,CRT.foot-500);if(!p)continue;put({kind:'spring',res:'water',x:p[0],z:p[1],r,tier:0,q:0.4+R()*0.6,amt:amt(0,1.4),name:'地下水の湧く低地'});}
+  {const k=MAP.cities[2];for(let n=0;n<4;n++){const a=R()*6.28,d=1300+R()*900;const p=low(k.x+Math.cos(a)*d,k.z+Math.sin(a)*d,200);if(p)put({kind:'spring',res:'water',x:p[0],z:p[1],r:45,tier:0,q:0.5+R()*0.5,amt:amt(0,1.6),name:'塩湖のほとりの湧き水'});}}
+  // 小さな残骸：荒野じゅうに
+  const SUBS=[['pod','脱出ポッドの残骸'],['drone','墜ちた作業ドローン'],['mech','倒れた機械巨人'],['truss','崩れた軌道塔の骨組み'],['dish','傾いたアンテナ皿']];
+  for(let n=0;n<180;n++){const r=16+R()*10;const p=spot(r,700,null,40);if(!p)continue;const [sub,name]=SUBS[(R()*SUBS.length)|0];
+    put({kind:'wreck',sub,name,x:p[0],z:p[1],r,ang:R()*6.28,tier:2,q:0.3+R()*0.6,amt:Math.round(15+R()*30),yields:{elec:0.65,alloy:0.35}});}
+  // 山稜の谷の奥：小さな遺跡（生物の巣は「危険と選択」の段階で足す）
+  CRT.vals.forEach((a,n)=>{const d=CRT.foot+1300,x=CRT.cx+Math.cos(a)*d,z=CRT.cz+Math.sin(a)*d;const [sub,name]=SUBS[n%SUBS.length];
+    put({kind:'wreck',sub,name:'谷の奥の'+name,x,z,r:22,ang:R()*6.28,tier:2,q:0.6+R()*0.4,amt:Math.round(40+R()*30),yields:{elec:0.55,alloy:0.3,rare:0.15}});});
+})();
+// ---- 地形への影響（クレーターのくぼみと縁、盆地、低地、遺跡のならし） ----
+function siteH(x,z,h){for(const s of sitesAt(x,z)){const d=Math.hypot(x-s.x,z-s.z);
+    if(s.kind==='crater'){const t=d/s.r;if(t<1.7){const D=Math.min(s.r*0.13,15);h+=-D*Math.max(0,1-t*t)+D*0.5*Math.exp(-(((t-1)/0.18)**2))+(t<0.18?D*0.35*(1-t/0.18):0);}}
+    else if(s.kind==='basin'){if(d<s.r*1.3)h-=3.5*smooth01(1-d/(s.r*1.3));}
+    else if(s.kind==='spring'){if(d<s.r*1.4)h-=2.2*smooth01(1-d/(s.r*1.4));}
+    else if(s.kind==='ruin'){if(d<s.r+180)h+=(s.h-h)*smooth01(1-(d-s.r)/180)*0.85;}
+    else if(s.kind==='wreck'){if(d<s.r*1.3)h-=1.4*smooth01(1-d/(s.r*1.3));}}
+  return h;}
+// 地面の色（地面の種類として足す）
+SURF.push({name:'鉄さびの岩くず',spd:0.9,col:[156,86,62]},{name:'青緑の岩くず',spd:0.9,col:[104,138,118]},{name:'銀色に光る岩くず',spd:0.9,col:[170,170,166]},
+  {name:'隕鉄のクレーター',spd:0.8,col:[112,96,86]},{name:'金属質のクレーター',spd:0.8,col:[100,106,124]},{name:'紫の結晶のクレーター',spd:0.8,col:[110,88,122]},{name:'汚染されたクレーター',spd:0.8,col:[104,128,112]},
+  {name:'油の染みた地面',spd:0.75,col:[58,48,42]},{name:'湿った地面',spd:0.85,col:[132,112,88]},{name:'廃墟の瓦礫',spd:0.8,col:[136,132,124]},{name:'焦げた地面',spd:0.9,col:[98,86,76]},
+  {name:'涸れ川',spd:0.9,col:[156,138,114]},{name:'砂丘',spd:0.7,col:[214,174,120]},{name:'赤い岩場',spd:0.6,col:[160,98,66]},{name:'ひび割れた荒地',spd:1.05,col:[188,166,134]},{name:'塩の原',spd:1.1,col:[246,244,238]});
+// 地面の種類は名前で引く（前は番号を直接書いていて、地面の種類を足したときにずれていた）
+const SI=n=>SURF.findIndex(o=>o.name===n);
+const SURF_RES={iron:SI('鉄さびの岩くず'),copper:SI('青緑の岩くず'),silver:SI('銀色に光る岩くず')},SURF_CR={iron:SI('隕鉄のクレーター'),alloy:SI('金属質のクレーター'),rare:SI('紫の結晶のクレーター'),rad:SI('汚染されたクレーター')};
+const SURF_SITE={basin:SI('油の染みた地面'),spring:SI('湿った地面'),ruin:SI('廃墟の瓦礫'),wreck:SI('焦げた地面')};
+const SURF_RIVER=SI('涸れ川');const SURF_BIO={dune:SI('砂丘'),rock:SI('赤い岩場'),crack:SI('ひび割れた荒地'),salt:SI('塩の原')};
+function siteSurf(x,z){for(const s of sitesAt(x,z)){const d=Math.hypot(x-s.x,z-s.z);const w=1+0.18*vnoise(x/14,z/14,91);
+    if(s.kind==='vein'&&d<s.r*0.95*w)return SURF_RES[s.res];
+    if(s.kind==='crater'&&d<s.r*0.92*w)return SURF_CR[s.res];
+    if(s.kind==='basin'&&d<s.r*w)return SURF_SITE.basin;if(s.kind==='spring'&&d<s.r*1.1*w)return SURF_SITE.spring;
+    if(s.kind==='ruin'&&d<s.r*w)return SURF_SITE.ruin;if(s.kind==='wreck'&&d<s.r*1.2*w)return SURF_SITE.wreck;}
+  return -1;}
+// ---- 並べ方（見た目と、ぶつかる所を同じにするため一度だけ決める） ----
+function siteLay(s){if(s.lay)return s.lay;const R=rng(s.id*7919+13);const L={obs:[],R};
+  if(s.kind==='vein'){L.rocks=[];const n=4+((R()*5)|0);for(let q=0;q<n;q++){const a=R()*6.28,d=R()*s.r*0.3,r=4+R()*8;L.rocks.push({x:s.x+Math.cos(a)*d,z:s.z+Math.sin(a)*d,r,h:6+R()*16,n:6+((R()*3)|0)});}
+    L.rocks.sort((a,b)=>b.h-a.h);for(const o of L.rocks)L.obs.push({x:o.x,z:o.z,r:o.r*0.9,big:1});}
+  else if(s.kind==='crater'){L.rim=[];const n=14+((s.r/8)|0);for(let q=0;q<n;q++){const a=q/n*6.28+R()*0.3,d=s.r*(0.95+R()*0.15),r=1.5+R()*(s.r/22);L.rim.push({x:s.x+Math.cos(a)*d,z:s.z+Math.sin(a)*d,r,h:r*(0.8+R())});if(r>4)L.obs.push({x:L.rim[q].x,z:L.rim[q].z,r:r*0.9});}
+    L.core={r:Math.max(5,s.r*0.09),h:Math.max(5,s.r*0.08)};L.obs.push({x:s.x,z:s.z,r:L.core.r,big:1});}
+  else if(s.kind==='basin'){L.jacks=[];const nj=1+((R()*2)|0);for(let q=0;q<nj;q++){const a=R()*6.28,d=s.r*(0.55+R()*0.3);L.jacks.push({x:s.x+Math.cos(a)*d,z:s.z+Math.sin(a)*d,ang:R()*6.28});L.obs.push({x:L.jacks[q].x,z:L.jacks[q].z,r:5});}}
+  else if(s.kind==='wreck'){L.obs.push({x:s.x,z:s.z,r:s.sub==='truss'?6:s.sub==='mech'?8:6});}
+  else if(s.kind==='ruin'&&s.sub==='city'){L.tw=[];const n=46;for(let q=0;q<n*3&&L.tw.length<n;q++){const a=R()*6.28,d=60+Math.sqrt(R())*(s.r-80),x=s.x+Math.cos(a)*d,z=s.z+Math.sin(a)*d,w=14+R()*26;
+      if(L.tw.some(o=>Math.hypot(o.x-x,o.z-z)<(o.w+w)*0.6+8))continue;const hgt=(30+R()*140)*(1-d/s.r*0.5);L.tw.push({x,z,w,d2:w*(0.7+R()*0.5),h:hgt,kind:R()<0.2?'skel':R()<0.25?'lean':'tower',lean:R()*6.28,brk:R()});L.obs.push({x,z,r:w*0.62});}
+    L.rail=[];const nr=22;for(let q=0;q<nr;q++){const a=q/nr*6.28+s.ang;L.rail.push([s.x+Math.cos(a)*s.r*0.82,s.z+Math.sin(a)*s.r*0.82,R()<0.22]);L.obs.push({x:L.rail[q][0],z:L.rail[q][1],r:3});}}
+  else if(s.kind==='ruin'&&s.sub==='ship'){const len=s.r*1.6,wd=s.r*0.2;L.len=len;L.wd=wd;const c=Math.cos(s.ang),sn=Math.sin(s.ang);
+    for(let t=-len/2;t<=len/2;t+=wd*0.5){const f=1-Math.max(0,(t-len*0.2)/(len*0.32));L.obs.push({x:s.x+c*t,z:s.z-sn*t,r:Math.max(6,wd*0.5*f)});}}
+  return s.lay=L;}
+function obstNear(x,z,rad){const out=[];for(const s of sitesNear(x,z,rad))for(const o of siteLay(s).obs)if(Math.abs(o.x-x)<rad+o.r&&Math.abs(o.z-z)<rad+o.r)out.push(o);return out;}
+// ---- 見た目 ----
+function siteParts(s){const P=[],L=siteLay(s),R=rng(s.id*31+5),gy=(x,z)=>groundH(x,z);const C=RES[s.res]?RES[s.res].col:'#888';
+  const B=(x0,y0,z0,x1,y1,z1,col,o)=>{const p=boxPart(x0,y0,z0,x1,y1,z1,col,o);P.push(p);return p;};
+  const PY=(x,z,r,y0,y1,n,col,o)=>{const p=prismY(x,z,r,y0,y1,n,col,o);P.push(p);return p;};
+  const BM=(a,b,w,col)=>{const p=beamPart(a,b,w,col);P.push(p);return p;};
+  const chunk=(x,z,s0,col,top,em)=>{const y=gy(x,z);const p=B(x-s0,y-s0*0.4,z-s0*0.8,x+s0,y+s0*(0.6+R()*0.8),z+s0*0.8,col,{top:top||mixHex(col,'#ffffff',0.12),em:!!em,glow:em||0});rotParts([p],x,z,R()*6.28);return p;};
+  if(s.kind==='vein'){const rk=['#8a6a50','#7a6450','#94785a'];
+    for(const o of L.rocks){const y=gy(o.x,o.z)-1.5,c=rk[(R()*3)|0];PY(o.x,o.z,o.r,y,y+o.h,o.n,c,{top:mixHex(c,'#ffffff',0.1)});PY(o.x+o.r*0.15,o.z-o.r*0.1,o.r*0.62,y+o.h,y+o.h*1.25,o.n,shadeHex(c,0.95));
+      const nb=2+((R()*3)|0);for(let q=0;q<nb;q++){const yb=y+1.5+R()*o.h*0.85,th=0.5+R()*1.4;PY(o.x,o.z,o.r+0.25,yb,Math.min(y+o.h,yb+th),o.n,s.res==='silver'?'#c8ccd0':C,{top:shadeHex(C,1.05)});}
+      if(s.res==='silver')for(let q=0;q<14;q++){const a=R()*6.28,yy=y+1.5+R()*o.h*0.9;const x=o.x+Math.cos(a)*(o.r+0.3),z=o.z+Math.sin(a)*(o.r+0.3);B(x-0.25,yy,z-0.25,x+0.25,yy+0.5,z+0.25,'#f4f8ff',{em:1,glow:0.5});}
+      if(s.res==='copper')for(let q=0;q<5;q++){const a=R()*6.28,yy=y+1+R()*o.h*0.7;PY(o.x+Math.cos(a)*o.r*0.6,o.z+Math.sin(a)*o.r*0.6,o.r*0.5,yy,yy+0.8,o.n,'#5ac0a0');}}
+    for(let q=0;q<36;q++){const a=R()*6.28,d=s.r*(0.3+R()*0.6);const x=s.x+Math.cos(a)*d,z=s.z+Math.sin(a)*d;chunk(x,z,0.4+R()*1.2,R()<0.55?C:'#7a6a58',null,s.res==='silver'&&R()<0.3?0.4:0);}}
+  else if(s.kind==='crater'){const cy=gy(s.x,s.z);
+    for(const o of L.rim){const y=gy(o.x,o.z)-o.r*0.4;PY(o.x,o.z,o.r,y,y+o.h,7,'#7a6656',{top:'#8a7666'});}
+    for(let q=0;q<60;q++){const a=R()*6.28,d=s.r*(1.1+R()*0.9);const x=s.x+Math.cos(a)*d,z=s.z+Math.sin(a)*d;chunk(x,z,0.4+R()*1.4,'#6e5e52');}
+    const K=L.core,sf=s.r/60;const coreC=s.res==='iron'?'#4a3a32':s.res==='alloy'?'#4a5060':'#3a3440';PY(s.x,s.z,K.r,cy-2,cy+K.h,9,coreC,{top:mixHex(coreC,'#ffffff',0.15)});PY(s.x+K.r*0.2,s.z,K.r*0.6,cy+K.h,cy+K.h*1.4,7,shadeHex(coreC,1.1));
+    if(s.res==='iron'||s.res==='alloy'){const mc=s.res==='iron'?'#6a4a3a':'#8a9ab8';for(let q=0;q<55;q++){const a=R()*6.28,d=K.r+R()*s.r*0.6;chunk(s.x+Math.cos(a)*d,s.z+Math.sin(a)*d,(0.6+R()*2.2)*sf,mc,s.res==='alloy'?'#c8d4ec':null);}
+      if(s.res==='alloy')for(let q=0;q<12;q++){const a=R()*6.28;const x=s.x+Math.cos(a)*K.r*1.02,z=s.z+Math.sin(a)*K.r*1.02,y=cy+R()*K.h;B(x-0.3,y,z-0.3,x+0.3,y+0.6,z+0.3,'#dce6ff',{em:1,glow:0.35});}}
+    else{const cc=s.res==='rare'?'#b070ff':'#9affea',gl=s.res==='rad'?1:0.7;const nc=14+((s.r/6)|0);
+      for(let q=0;q<nc;q++){const a=R()*6.28,d=K.r+R()*s.r*0.5;const x=s.x+Math.cos(a)*d,z=s.z+Math.sin(a)*d,y=gy(x,z)-0.5;const n=2+((R()*4)|0);
+        for(let k=0;k<n;k++){const ta=R()*6.28,tl=0.15+R()*0.45,len=(3+R()*9)*sf;const tip=[x+Math.cos(ta)*len*tl,y+len,z+Math.sin(ta)*len*tl];const w=(0.7+R()*1.3)*Math.sqrt(sf);
+          const p=BM([x,y,z],tip,w,cc);p.em=true;p.glow=gl;const t2=BM(tip,[tip[0]+Math.cos(ta)*0.3,tip[1]+w*0.9,tip[2]+Math.sin(ta)*0.3],w*0.45,mixHex(cc,'#ffffff',0.4));t2.em=true;t2.glow=gl;}}
+      if(s.res==='rad')for(let q=0;q<8;q++){const a=q/8*6.28,d=s.r*1.05;const x=s.x+Math.cos(a)*d,z=s.z+Math.sin(a)*d,y=gy(x,z);B(x-0.12,y,z-0.12,x+0.12,y+3,z+0.12,'#3a3a34');B(x-0.6,y+2.3,z-0.05,x+0.6,y+3,z+0.05,'#e8c020');}}}
+  else if(s.kind==='basin'){const np=4+((R()*5)|0);
+    for(let q=0;q<np;q++){const a=R()*6.28,d=R()*s.r*0.55,r=5+R()*14;const x=s.x+Math.cos(a)*d,z=s.z+Math.sin(a)*d,y=gy(x,z);PY(x,z,r*1.25,y-0.3,y+0.06,11,'#2a221e');PY(x,z,r,y-0.3,y+0.12,11,'#141110',{top:'#1c1816'});
+      for(let k=0;k<3;k++){const b=R()*6.28,e=R()*r*0.6;PY(x+Math.cos(b)*e,z+Math.sin(b)*e,0.35+R()*0.4,y+0.1,y+0.35,6,'#2a2420');}}
+    for(const J of L.jacks){const y=gy(J.x,J.z);const p0=P.length;const rus='#7a4a30',dk='#3a2e26';
+      B(J.x-4,y,J.z-1.2,J.x+4,y+0.5,J.z+1.2,dk);for(const sz of[-0.9,0.9]){BM([J.x-1.8,y+0.5,J.z+sz],[J.x,y+6,J.z+sz*0.2],0.35,rus);BM([J.x+1.8,y+0.5,J.z+sz],[J.x,y+6,J.z+sz*0.2],0.35,rus);}
+      BM([J.x-4.5,y+6.4,J.z],[J.x+3.5,y+5.4,J.z],0.6,rus);B(J.x+3.2,y+3.6,J.z-0.5,J.x+4.2,y+6.2,J.z+0.5,rus);B(J.x-5.2,y+5.8,J.z-0.6,J.x-3.8,y+7.2,J.z+0.6,dk);
+      BM([J.x+3.9,y+3.6,J.z],[J.x+3.9,y+0.2,J.z],0.12,'#222');PY(J.x+3.9,J.z,0.5,y,y+0.8,8,dk);B(J.x-3.8,y+0.5,J.z-0.8,J.x-2.2,y+2,J.z+0.8,'#5a3a28');
+      rotParts(P,J.x,J.z,J.ang,p0);}
+    for(let q=0;q<6;q++){const a=R()*6.28,d=s.r*(0.6+R()*0.5);const x=s.x+Math.cos(a)*d,z=s.z+Math.sin(a)*d,y=gy(x,z);BM([x,y,z],[x+R()-0.5,y+3+R()*2,z+R()-0.5],0.25,'#6a6058');BM([x,y+2.5,z],[x+1.5,y+3.8,z+0.5],0.12,'#6a6058');}}
+  else if(s.kind==='spring'){const y=gy(s.x,s.z);PY(s.x,s.z,s.r*0.42,y-0.6,y+0.15,14,'#3e6a74',{top:'#5a8ea0'});PY(s.x,s.z,s.r*0.5,y-0.6,y+0.05,14,'#6a5a44');
+    for(let q=0;q<30;q++){const a=R()*6.28,d=s.r*(0.45+R()*0.4);const x=s.x+Math.cos(a)*d,z=s.z+Math.sin(a)*d,yy=gy(x,z);
+      if(R()<0.6)for(let k=0;k<4;k++){const b=R()*6.28;BM([x,yy,z],[x+Math.cos(b)*0.4,yy+1.2+R()*1.4,z+Math.sin(b)*0.4],0.08,R()<0.5?'#6a8a4a':'#8a9a5a');}
+      else{const c=R()<0.5?'#5a7a40':'#748a4a';PY(x,z,0.6+R()*1.2,yy-0.2,yy+0.6+R()*1.0,7,c,{top:mixHex(c,'#ffffff',0.1)});}}
+    for(let q=0;q<16;q++){const a=q/16*6.28,d=s.r*0.43;chunk(s.x+Math.cos(a)*d,s.z+Math.sin(a)*d,0.4+R()*0.5,'#8a8278');}}
+  else if(s.kind==='wreck')wreckParts(s,P,R,B,PY,BM,chunk,gy);
+  else if(s.kind==='ruin'&&s.sub==='city')cityRuinParts(s,L,P,R,B,PY,BM,chunk,gy);
+  else if(s.kind==='ruin'&&s.sub==='ship')shipParts(s,L,P,R,B,PY,BM,chunk,gy);
+  return P;}
+function wreckParts(s,P,R,B,PY,BM,chunk,gy){const x=s.x,z=s.z,y=gy(x,z);const p0=P.length;const scorch='#3a3430';
+  if(s.sub==='pod'){const p=prismZ(x,y+2.2,2.6,z-5,z+4,12,'#d8d2c4','#a8a294');P.push(p);P.push(prismZ(x,y+2.2,2.0,z+4,z+5.4,12,'#c8642a'),prismZ(x,y+2.2,1.2,z+5.4,z+6.4,10,'#3a3a3a'));
+    P.push(prismZ(x,y+2.2,2.7,z-1,z-0.4,12,'#c8642a'));B(x-1.2,y+3.6,z-3,x+1.2,y+4.9,z+1.5,'#2c4654',{win:true});for(const a of[-1,1])BM([x+a*2.2,y+1.6,z-4.5],[x+a*4.2,y+0.2,z-6.5],0.35,'#8a8a84');
+    for(let q=0;q<6;q++)BM([x-3+q,y+0.1,z+7+q*0.6],[x-2+q*1.2,y+0.1,z+12+q],0.6,'#e8e4da');}
+  else if(s.sub==='drone'){B(x-3,y+0.5,z-2,x+3,y+2.5,z+2,'#5a6068',{top:'#6a7078'});B(x-1.5,y+2.5,z-1,x+1.5,y+3.2,z+1,'#3a3e44');B(x+3,y+1,z-0.6,x+3.4,y+2,z+0.6,'#5fe0e8',{em:1,glow:0.3});
+    for(const [a,b,brk] of[[1,1,0],[-1,1,0],[1,-1,1],[-1,-1,0]]){const tip=[x+a*7,y+(brk?0.3:2.4),z+b*6];BM([x+a*2,y+2,z+b*1.5],tip,0.5,'#4a4e54');if(!brk)PY(tip[0],tip[2],2.4,tip[1]+0.2,tip[1]+0.4,10,'#2a2c30');else PY(tip[0]+2,tip[2]+1,2.4,y+0.1,y+0.3,10,'#2a2c30');}}
+  else if(s.sub==='mech'){const col='#7a7c70';B(x-4,y,z-3,x+4,y+7,z+3,col,{top:'#8a8c80'});B(x-2,y+7,z-2,x+2,y+9.5,z+2,'#5a5c54');B(x+2,y+7.6,z-1.5,x+2.2,y+8.6,z+1.5,'#ff5030',{em:1,glow:0.4});
+    BM([x-3,y+1,z+3],[x-6,y+0.8,z+16],2.2,col);BM([x+3,y+1,z+3],[x+8,y+0.6,z+14],2.2,col);BM([x,y+5,z-3],[x-12,y+1,z-8],1.8,'#6a6c62');B(x-15,y,z-10,x-11,y+2.4,z-6,'#5a5c54');
+    for(let q=0;q<8;q++)BM([x-4+q,y+7,z-3],[x-4+q,y+7,z+3],0.1,'#3a3a34');}
+  else if(s.sub==='truss'){const len=34;for(let t=0;t<len;t+=3){const b=t%6?1:-1;BM([x-len/2+t,y+0.5,z-2],[x-len/2+t,y+4.5,z-2],0.3,'#8a8478');BM([x-len/2+t,y+0.5,z+2],[x-len/2+t,y+4.5,z+2],0.3,'#8a8478');BM([x-len/2+t,y+4.5,z-2],[x-len/2+t+3,y+0.5,z+2*b],0.2,'#7a7468');}
+    for(const [a,b] of[[-2,0.5],[2,0.5],[-2,4.5],[2,4.5]])BM([x-len/2,y+b,z+a],[x+len/2,y+b+(R()*2-1),z+a],0.45,'#9a9488');}
+  else if(s.sub==='dish'){const cy=y+5;for(let q=0;q<16;q++){const a0=q/16*6.28,a1=(q+1)/16*6.28;BM([x+Math.cos(a0)*7,cy+Math.sin(a0)*7*0.5,z+Math.sin(a0)*3],[x+Math.cos(a1)*7,cy+Math.sin(a1)*7*0.5,z+Math.sin(a1)*3],0.5,'#d8d4cc');BM([x,cy-1.5,z],[x+Math.cos(a0)*7,cy+Math.sin(a0)*3.5,z+Math.sin(a0)*3],0.15,'#a8a49c');}
+    BM([x,y,z],[x,cy-1.5,z],1.0,'#6a6a64');BM([x,cy-1.5,z],[x+0.5,cy+2,z+3.5],0.25,'#5a5a54');B(x+0.2,cy+1.8,z+3.2,x+0.8,cy+2.4,z+3.8,'#ff8a20',{em:1,glow:0.5});}
+  rotParts(P,x,z,s.ang,p0);for(let q=0;q<26;q++){const a=R()*6.28,d=s.r*(0.4+R()*0.8);chunk(x+Math.cos(a)*d,z+Math.sin(a)*d,0.3+R()*0.9,R()<0.5?'#6a6e74':scorch);}}
+function cityRuinParts(s,L,P,R,B,PY,BM,chunk,gy){const W=['#c8ccc4','#b0b8b4','#d8dad2','#a8acaa'],G='#3a5462',Cy='#5ff0ff';
+  for(const t of L.tw){const y=gy(t.x,t.z)-1,col=W[(R()*W.length)|0],hw=t.w/2,hd=t.d2/2;
+    if(t.kind==='lean'){const tip=[t.x+Math.cos(t.lean)*t.h*0.35,y+t.h*0.9,t.z+Math.sin(t.lean)*t.h*0.35];BM([t.x,y,t.z],tip,t.w*0.8,col);BM([t.x,y+t.h*0.2,t.z],[tip[0]*0.6+t.x*0.4,tip[1]*0.6+y*0.4,tip[2]*0.6+t.z*0.4],t.w*0.84,G);continue;}
+    if(t.kind==='skel'){const n=Math.max(2,Math.round(t.h/8));for(const [a,b] of[[-hw,-hd],[hw,-hd],[hw,hd],[-hw,hd]])BM([t.x+a,y,t.z+b],[t.x+a,y+t.h*(0.6+R()*0.4),t.z+b],1.4,'#8a8e8c');
+      for(let k=1;k<n;k++){const yy=y+k*8;if(yy>y+t.h*0.7)break;BM([t.x-hw,yy,t.z-hd],[t.x+hw,yy,t.z-hd],1,'#9a9e9c');BM([t.x-hw,yy,t.z+hd],[t.x+hw,yy,t.z+hd],1,'#9a9e9c');if(R()<0.6)B(t.x-hw,yy-0.4,t.z-hd,t.x+hw,yy+0.4,t.z+hd,'#b8bcb8');}continue;}
+    const h1=t.h*(0.55+t.brk*0.35);B(t.x-hw,y,t.z-hd,t.x+hw,y+h1,t.z+hd,col,{top:shadeHex(col,1.05)});
+    for(let yy=y+4;yy<y+h1-2;yy+=6)B(t.x-hw-0.15,yy,t.z-hd-0.15,t.x+hw+0.15,yy+2.4,t.z+hd+0.15,G);
+    if(R()<0.4)for(let yy=y+6;yy<y+h1-2;yy+=12)B(t.x+hw+0.2,yy,t.z-hd*0.6,t.x+hw+0.3,yy+0.5,t.z+hd*0.6,Cy,{em:1,glow:0.8});
+    let yy=y+h1;for(let k=0;k<3;k++){const sx=hw*(0.3+R()*0.6),sz=hd*(0.3+R()*0.6),ox=(R()*2-1)*(hw-sx),oz=(R()*2-1)*(hd-sz),hh=t.h*0.08*(1+R());B(t.x+ox-sx,yy,t.z+oz-sz,t.x+ox+sx,yy+hh,t.z+oz+sz,col);yy+=hh*0.6;}
+    for(let k=0;k<4;k++){const a=R()*6.28,d=hw+2+R()*8;chunk(t.x+Math.cos(a)*d,t.z+Math.sin(a)*d,1+R()*2.5,R()<0.5?col:'#8a8a86');}}
+  // 高架の軌道（途中で落ちている）
+  const yR=s.h+24;for(let q=0;q<L.rail.length;q++){const [x,z,brk]=L.rail[q],[x2,z2]=L.rail[(q+1)%L.rail.length];const y=gy(x,z);BM([x,y,z],[x,yR,z],5,'#b8bcb6');B(x-5,yR,z-5,x+5,yR+2,z+5,'#9a9e9a');
+    if(!brk){BM([x,yR+2.5,z],[x2,yR+2.5,z2],4.5,'#d0d4ce');BM([x,yR+4.6,z],[x2,yR+4.6,z2],1.0,Cy).em=true;}else{const m=[(x+x2)/2,gy((x+x2)/2,(z+z2)/2)+2,(z+z2)/2];BM([x,yR+2.5,z],m,4.5,'#c0c4be');}}
+  // 中央の割れた丸屋根
+  const cy=gy(s.x,s.z);for(let q=0;q<14;q++){if(q%5===3)continue;const a=q/14*6.28;let prev=null;for(let k=0;k<=6;k++){const t=k/6*Math.PI/2,r=58*Math.cos(t),hh=48*Math.sin(t);const p=[s.x+Math.cos(a)*r,cy+hh,s.z+Math.sin(a)*r];if(prev&&!(q%4===1&&k>3))BM(prev,p,2.2,'#d8dcd6');prev=p;}}
+  for(let k=1;k<4;k++){const t=k/4*Math.PI/2,r=58*Math.cos(t),hh=48*Math.sin(t);let prev=null;for(let q=0;q<=14;q++){const a=q/14*6.28;const p=[s.x+Math.cos(a)*r,cy+hh,s.z+Math.sin(a)*r];if(prev&&q%5!==4)BM(prev,p,1.4,'#c8ccc6');prev=p;}}
+  PY(s.x,s.z,10,cy,cy+6,10,'#8a9094');PY(s.x,s.z,5,cy+6,cy+9,10,Cy,{em:1,glow:0.7});
+  for(let q=0;q<90;q++){const a=R()*6.28,d=R()*s.r;chunk(s.x+Math.cos(a)*d,s.z+Math.sin(a)*d,1+R()*3,R()<0.5?'#b0b4ae':'#8a8a86');}}
+function shipParts(s,L,P,R,B,PY,BM,chunk,gy){const x=s.x,z=s.z,y0=gy(x,z)-L.wd*0.3,len=L.len,wd=L.wd,p0=P.length;const HC='#8a9098',HD='#6a7078',OR='#c8642a',Cy='#9affea';
+  // 船体：後ろが太く、前へ細くなる。中央付近で折れて肋骨が見える
+  const seg=wd*0.5;for(let t=-len/2;t<len/2;t+=seg){const f=1-Math.max(0,(t-len*0.15)/(len*0.4));const hw=wd/2*Math.max(0.35,f),hh=wd*0.62*Math.max(0.4,f);const tm=t+seg/2;
+    if(Math.abs(tm-len*0.05)<seg*1.2){for(let k=0;k<3;k++){const xx=x+t+k*seg/3;for(let q=0;q<=8;q++){const a=q/8*Math.PI;BM([xx,y0,z-hw],[xx,y0+Math.sin(a)*hh,z-hw+(1-Math.cos(a))*hw],1.2,'#5a5e64');}BM([xx,y0,z-hw],[xx,y0,z+hw],1.5,'#4a4e54');}continue;}
+    const tilt=t>len*0.05?(t-len*0.05)*0.04:0;B(x+t,y0+tilt,z-hw,x+t+seg+0.3,y0+hh+tilt,z+hw,HC,{top:'#9aa0a8'});
+    B(x+t,y0+hh*0.55+tilt,z-hw-0.3,x+t+seg+0.3,y0+hh*0.62+tilt,z+hw+0.3,OR);
+    for(let k=0;k<3;k++){const yy=y0+hh*(0.2+k*0.25)+tilt;B(x+t+0.5,yy,z-hw-0.15,x+t+seg-0.5,yy+0.4,z-hw,'#5a6068');}
+    if(R()<0.35)B(x+t+2,y0+hh*0.7+tilt,z-hw-0.2,x+t+seg*0.6,y0+hh*0.9+tilt,z-hw,'#3a3430');}
+  // 炉心（青白く光る）
+  {const cx=x+len*0.05;PY(cx,z,wd*0.18,y0,y0+wd*0.4,12,'#3a4248');PY(cx,z,wd*0.12,y0+wd*0.4,y0+wd*0.55,12,Cy,{em:1,glow:1});for(let q=0;q<6;q++){const a=q/6*6.28;BM([cx+Math.cos(a)*wd*0.2,y0,z+Math.sin(a)*wd*0.2],[cx+Math.cos(a)*wd*0.13,y0+wd*0.5,z+Math.sin(a)*wd*0.13],1.2,'#4a5258');}}
+  // 艦橋とアンテナ
+  {const bx=x-len*0.2,hh=wd*0.62;B(bx-wd*0.4,y0+hh,z-wd*0.2,bx+wd*0.3,y0+hh+wd*0.35,z+wd*0.2,HD,{top:HC});B(bx+wd*0.3,y0+hh+wd*0.2,z-wd*0.18,bx+wd*0.32,y0+hh+wd*0.3,z+wd*0.18,'#2c4654',{win:true});
+    BM([bx,y0+hh+wd*0.35,z],[bx-3,y0+hh+wd*0.9,z+4],0.8,'#5a5e64');BM([bx-wd*0.2,y0+hh+wd*0.35,z+3],[bx-wd*0.2,y0+hh+wd*0.7,z+3],0.5,'#5a5e64');B(bx-3.4,y0+hh+wd*0.9,z+3.6,bx-2.6,y0+hh+wd*0.95,z+4.4,'#ff5030',{em:1,glow:0.6});}
+  // 機関部と3つの噴射口
+  {const ex=x-len/2;B(ex-wd*0.25,y0,z-wd*0.55,ex+2,y0+wd*0.7,z+wd*0.55,HD);for(const [dz,dy] of[[-wd*0.28,wd*0.25],[wd*0.28,wd*0.25],[0,wd*0.5]]){const q=P.length;
+      P.push(prismZ(ex-wd*0.25,y0+dy,wd*0.2,z+dz-wd*0.35,z+dz,14,'#4a4e54','#1a1a1c'),prismZ(ex-wd*0.25,y0+dy,wd*0.24,z+dz-wd*0.4,z+dz-wd*0.34,14,'#3a3e44'),prismZ(ex-wd*0.25,y0+dy,wd*0.12,z+dz-wd*0.41,z+dz-wd*0.38,12,'#2a6a7a'));
+      rotParts(P,ex-wd*0.25,z+dz,Math.PI/2,q);}}
+  // 剥がれた外板と、引きずった跡の土
+  for(let q=0;q<26;q++){const t=(R()-0.5)*len*1.3,o=(R()<0.5?-1:1)*(wd*0.6+R()*wd*1.2);const px=x+t,pz=z+o,py=gy(px,pz);const w=3+R()*7;const p=B(px-w,py,pz-w*0.6,px+w,py+0.6,pz+w*0.6,R()<0.7?HC:OR);rotParts([p],px,pz,R()*6.28);}
+  for(let q=0;q<50;q++){const t=len/2+R()*len*0.6,o=(R()*2-1)*wd*0.7;chunk(x+t,z+o,1.5+R()*3,'#8a7058');}
+  rotParts(P,x,z,s.ang,p0);}
+// ---- 見つけた場所・残っている量（保存） ----
+const SITEST={};
+function loadSites(){try{const d=JSON.parse(localStorage.getItem('crawlerSites')||'null');if(d&&d.v===MAPV)Object.assign(SITEST,d.s);}catch(e){}}
+function saveSites(){try{localStorage.setItem('crawlerSites',JSON.stringify({v:MAPV,s:SITEST}));}catch(e){}}
+function siteSt(s){let o=SITEST[s.id];if(!o)o=SITEST[s.id]={rem:s.amt,f:0,k:0,day:0};const day=gameMin/1440;if(o.rem<s.amt&&day>o.day)o.rem=Math.min(s.amt,o.rem+(day-o.day)*0.05*s.amt);o.day=day;return o;}
+loadSites();
+/* ---- 1コマ ---- */
+/* 天気（作者の希望 2026-12-16：砂嵐を試しに）と空気遠近法の霧 */
+const WX={storm:false,k:0,wa:0.6,P:[],gust:0};
+function fogD(){if(!DRIVE.on)return[35,170];const k=WX.k;return[40+(3-40)*k,300+(62-300)*k];}
+function fogEnd(){const d=fogD();return d[0]+d[1];}
+function wxLabel(){const b=document.getElementById('bWx');if(b)b.textContent=WX.storm?'天気：砂嵐 🌪':'天気：晴れ';}
+function wxTick(dt){const g=WX.storm?1:0;WX.k+=clamp(g-WX.k,-dt/3,dt/3);WX.gust+=dt;}
+function drawStorm(){const k=WX.k;if(!DRIVE.on||k<0.01)return;const c=ctx;
+  const lt=Math.min(1,0.3+(1-NIGHT)*0.8),col=[200,150,98].map(v=>Math.round(v*lt));const cs=`${col[0]},${col[1]},${col[2]}`;
+  c.fillStyle=`rgba(${cs},${0.16*k})`;c.fillRect(0,0,CW,CH);
+  // 風の向き（画面の左右）：世界の風を車体の向きに直し、カメラの右向きに映す
+  const ch=Math.cos(VEH.h),sh=Math.sin(VEH.h),wx=Math.cos(WX.wa),wz=Math.sin(WX.wa),vx=ch*wx+sh*wz,vz=-sh*wx+ch*wz;let sx=vx*RT[0]+vz*RT[2];if(Math.abs(sx)<0.35)sx=sx<0?-0.35:0.35;
+  // 大きなうねり
+  for(let q=0;q<3;q++){const ph=WX.gust*(0.08+q*0.03)*Math.sign(sx)+q*0.37,x=((ph%1)+1)%1*CW*1.6-CW*0.3,y=CH*(0.35+0.2*Math.sin(WX.gust*0.3+q*2));
+    const r=Math.max(CW,CH)*(0.35+q*0.1),g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,`rgba(${cs},${0.22*k})`);g.addColorStop(1,`rgba(${cs},0)`);c.fillStyle=g;c.fillRect(0,0,CW,CH);}
+  // 砂の筋
+  const N=Math.round(170*k),P=WX.P;while(P.length<N)P.push({x:Math.random(),y:Math.random(),l:0.5+Math.random(),v:0.6+Math.random()*0.9,a:0.12+Math.random()*0.3});P.length=Math.min(P.length,N);
+  const dt=1/60,sp=sx*1.1;c.lineWidth=1.4;const lc=col.map(v=>Math.min(255,Math.round(v*1.18+40))).join(','),dc=col.map(v=>Math.round(v*0.62)).join(',');
+  for(const p of P){p.x+=sp*p.v*dt;p.y+=0.12*p.v*dt;if(p.x>1.05)p.x-=1.1;if(p.x<-0.05)p.x+=1.1;if(p.y>1.02)p.y-=1.04;
+    const X=p.x*CW,Y=p.y*CH,len=(18+30*p.l)*Math.sign(sp);c.strokeStyle=`rgba(${p.l>1.25?dc:lc},${p.a*k})`;c.beginPath();c.moveTo(X,Y);c.lineTo(X-len,Y-len*0.11);c.stroke();}
+}
+function drawBackground(sky){
+  const c=bctx;c.setTransform(DPR,0,0,DPR,0,0);
+  const hy=CH/2-focal*Math.tan(cam.pitch);
+  const g1=c.createLinearGradient(0,hy-CH*0.9,0,hy);g1.addColorStop(0,rgb(sky.top));if(DRIVE.on){g1.addColorStop(0.55,rgb(sky.hor));g1.addColorStop(0.9,rgb(HAZE));g1.addColorStop(1,rgb(HAZE));}else g1.addColorStop(1,rgb(sky.hor));
+  c.fillStyle=g1;c.fillRect(0,0,CW,Math.max(0,hy));
+  // 運転中は霧の先を描かないので、地平線より下は霧の色で埋める
+  if(DRIVE.on){c.fillStyle=rgb(HAZE);c.fillRect(0,Math.max(0,hy),CW,CH-Math.max(0,hy));}
+  if(NIGHT>0.2&&!(DRIVE.on&&WX.k>0.3)){c.fillStyle='#fff';for(const s of WORLD.stars){const q=camPt(eye[0]+s[0]*500,eye[1]+s[1]*500,eye[2]+s[2]*500);if(q[2]<1)continue;const p=proj(q);if(p[1]>hy)continue;c.globalAlpha=s[3]*(NIGHT-0.2);c.fillRect(p[0],p[1],1.4,1.4);}c.globalAlpha=1;}
+  if(DRIVE.on&&!(typeof TC!=='undefined'&&TC.on))drawCraterSky(c,sky);
+  const g2=c.createLinearGradient(0,hy,0,CH);g2.addColorStop(0,rgb(lerp3(sky.hor,sky.gnd,0.35)));g2.addColorStop(0.25,rgb(sky.gnd));g2.addColorStop(1,rgb(lerp3(sky.gnd,[0,0,0],0.12)));
+  if(!DRIVE.on){c.fillStyle=g2;c.fillRect(0,Math.max(0,hy),CW,CH-Math.max(0,hy));}
+  const wrap=(x,span)=>{let v=(x-travel)%span;if(v<-span/2)v+=span;if(v>span/2)v-=span;return v};
+  if(DRIVE.on)return;
+  for(const p of WORLD.pebbles){const x=wrap(p.x,p.span);const a=projPt([x-p.s,0,p.z-p.s*0.4]),b=projPt([x+p.s,0,p.z-p.s*0.4]),d=projPt([x+p.s,0,p.z+p.s*0.4]),e=projPt([x-p.s,0,p.z+p.s*0.4]);
+    if(!a||!b||!d||!e)continue;c.fillStyle=p.c;c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(b[0],b[1]);c.lineTo(d[0],d[1]);c.lineTo(e[0],e[1]);c.fill();}
+  c.fillStyle='rgba(70,50,35,0.18)';
+  for(const R of TK.rows){const z0=R.zc-(R.tw||CFG.tw)/2,z1=R.zc+(R.tw||CFG.tw)/2;const F=FRONT;const pts=[[-F*(L/2+1),0.01,z0],[-F*(L/2+60),0.01,z0],[-F*(L/2+60),0.01,z1],[-F*(L/2+1),0.01,z1]].map(p=>camPt(p[0],p[1],p[2]));
+    const C=clipNear(pts);if(C.length>2){c.beginPath();C.forEach((q,i)=>{const r=proj(q);i?c.lineTo(r[0],r[1]):c.moveTo(r[0],r[1])});c.fill();}}
+}
+// 運転中の遠景：クレーターを囲む山稜の影と、中心の不可侵地域の霧の柱（霧の先なので背景に描く）
+function drawCraterSky(c,sky){ // 運転中のカメラは車両を原点にした向きなので、世界の位置・向きに直す
+  const [wx,wz]=toWorld(eye[0],eye[2]),ex=wx-CRT.cx,ez=wz-CRT.cz,ey=eye[1]+(VEH.y||0);const fl=Math.hypot(FW[0],FW[2])||1,lx0=FW[0]/fl,lz0=FW[2]/fl,ch=Math.cos(VEH.h),sh=Math.sin(VEH.h);
+  const fx=ch*lx0-sh*lz0,fz=sh*lx0+ch*lz0,rx=-fz,rz=fx;
+  const lt=(sky.light[0]+sky.light[1]+sky.light[2])/3,wk=WX.k||0;const yAt=(H,d)=>CH/2-focal*Math.tan(clamp(cam.pitch+Math.atan2(H-ey,Math.max(1,d)),-1.45,1.45));
+  // 中心の霧の柱
+  {const dx=-ex,dz=-ez,d=Math.hypot(dx,dz);if(d>CRT.zone*0.6){const lx=dx*rx+dz*rz,lz=dx*fx+dz*fz;if(lz>1){const sx=CW/2+focal*lx/lz,half=focal*CRT.zone/lz*0.9;
+    const top=yAt(900,d),bot=yAt(0,d);const op=zoneOpen()?0.16:0.32;const g=c.createLinearGradient(sx-half,0,sx+half,0);g.addColorStop(0,'rgba(150,110,190,0)');g.addColorStop(0.5,`rgba(150,110,190,${op*(1-wk*0.8)})`);g.addColorStop(1,'rgba(150,110,190,0)');
+    c.fillStyle=g;c.fillRect(sx-half,top,half*2,bot-top+2);}}}
+  // 山稜（遠い尾根と手前の尾根の2重）
+  for(const [Rc,Hb,Hn,col,mix] of[[24800,430,200,[104,82,66],0.55],[23300,200,120,[124,96,74],0.32]]){c.fillStyle='';c.beginPath();c.moveTo(-4,CH);let first=true;
+    for(let X=-4;X<=CW+4;X+=4){let dx=fx+rx*(X-CW/2)/focal,dz=fz+rz*(X-CW/2)/focal;const l=Math.hypot(dx,dz);dx/=l;dz/=l;
+      const b=ex*dx+ez*dz,cc=ex*ex+ez*ez-Rc*Rc;const t=-b+Math.sqrt(Math.max(0,b*b-cc));const hx_=ex+dx*t,hz_=ez+dz*t,a=Math.atan2(hz_,hx_);
+      let vdip=0;for(const v of CRT.vals.concat([CRT.gouge])){const q=angD(a,v);if(q<0.03)vdip=Math.max(vdip,1-q/0.03);}
+      const H=Hb+Hn*(fbm(Math.cos(a)*40,Math.sin(a)*40,95,4)*0.5+0.5)+(fbm(Math.cos(a)*400,Math.sin(a)*400,96,2))*18-vdip*Hb*0.75;
+      const y=yAt(H,t*Math.hypot(1,(X-CW/2)/focal)/Math.hypot(1,(X-CW/2)/focal));c.lineTo(X,y);}
+    c.lineTo(CW+4,CH);c.closePath();const m=clamp(mix+wk*0.6,0,0.95);c.fillStyle=rgb(lerp3(col.map(v=>v*Math.max(0.25,lt)),HAZE,m));c.fill();}
+  // 遠くの目印の影（霧の先。遠い物から描く）
+  const fe=fogEnd()-25,MF=MARKFOG[1]*(1-0.9*wk),L=[];
+  for(const o of marksAll()){const dx=o.x-wx,dz=o.z-wz,d=Math.hypot(dx,dz);if(d<800||d>MF)continue;const lz=dx*fx+dz*fz;if(lz<40)continue;L.push([d,o]);}
+  L.sort((a,b)=>b[0]-a[0]);
+  for(const [d,o] of L){const t=Math.min(0.88,clamp((d-150+wk*1400)/(MF*1.35),0,1)*0.88);const [c0,c1]=markCol(o);const base=lerp3(c0,c1,o.s).map(v=>v*Math.max(0.3,lt)*0.72);c.fillStyle=rgb(lerp3(base,HAZE,t));
+    const bc=rgb(lerp3(base,HAZE,t));for(const poly of markPolys(o,rx,rz)){c.fillStyle=poly.k?rgb(lerp3(lerp3(base,poly.k>0?[255,236,210]:[0,0,0],Math.abs(poly.k)),HAZE,t)):bc;c.beginPath();let ok=true;poly.forEach((q,i)=>{const ddx=q[0]-wx,ddz=q[1]-wz,qz=Math.max(20,ddx*fx+ddz*fz),qx=ddx*rx+ddz*rz;const X=CW/2+focal*qx/qz,Y=yAt(o.gy+q[2],qz);if(!isFinite(X)||!isFinite(Y))ok=false;i?c.lineTo(X,Y):c.moveTo(X,Y);});if(ok){c.closePath();c.fill();}}}}
+function cityAt(x,z){return MAP.cities.find(c=>Math.hypot(x-c.x,z-c.z)<c.r+20)||null;}
+function nearestPlace(){let best=null,bd=1e9;for(const p of MAP.cities.concat(MAP.ruins.filter(u=>siteSt(u).f))){const d=Math.hypot(p.x-VEH.x,p.z-VEH.z);if(d<bd){bd=d;best=p;}}return[best,bd];}
+function hitRock(x,z,h){const c=Math.cos(h),s=Math.sin(h);const [hx_,hz_]=vehHalf();
+  if(x<10||z<10||x>MAPS-10||z>MAPS-10)return'マップの端';
+  {const cr=crtR(x,z),c0=crtR(VEH.x,VEH.z);if(cr>ridgeFoot(x,z)+260&&cr>c0+0.01)return'山稜の急な斜面';if(cr<CRT.zone&&cr<c0-0.01&&!zoneOpen())return'不可侵地域の境界（物語を進めると入れます）';}
+  for(const o of rocksNear(x,z,hx_+hz_+60)){const dx=o.x-x,dz=o.z-z;if(Math.abs(dx)>o.r+hx_+hz_||Math.abs(dz)>o.r+hx_+hz_)continue;
+    const lx=c*dx+s*dz,lz=-s*dx+c*dz;const qx=clamp(lx,-hx_,hx_),qz=clamp(lz,-hz_,hz_);if(Math.hypot(lx-qx,lz-qz)<o.r*0.92)return o.big?'崖':'岩';}
+  for(const o of obstNear(x,z,hx_+hz_+10)){const dx=o.x-x,dz=o.z-z;const lx=c*dx+s*dz,lz=-s*dx+c*dz;const qx=clamp(lx,-hx_,hx_),qz=clamp(lz,-hz_,hz_);if(Math.hypot(lx-qx,lz-qz)<o.r)return o.big?'岩肌':'残骸や岩';}
+  return null;}
+function recenterTerrain(){TER.STEP=timeScale>=10?12:timeScale>=3?8:6;TER.RAD=timeScale>=10?650:450;TER.cx=Math.round(VEH.x/16)*16;TER.cz=Math.round(VEH.z/16)*16;TER.dirty=true;}
+function drawMinimap(){const c=document.getElementById('minimap');if(!c)return;const g=c.getContext('2d'),S=c.width,k=S/MAPS;g.clearRect(0,0,S,S);g.fillStyle='rgba(30,24,20,0.85)';g.fillRect(0,0,S,S);
+  g.fillStyle='rgba(74,58,44,0.95)';g.beginPath();g.arc(CRT.cx*k,CRT.cz*k,CRT.rim*k,0,7);g.fill();g.fillStyle='rgba(60,46,34,0.95)';g.beginPath();for(let q=0;q<=180;q++){const a=q/180*Math.PI*2,x=CRT.cx+Math.cos(a)*CRT.foot,z=CRT.cz+Math.sin(a)*CRT.foot,f=ridgeFoot(x,z);const px=(CRT.cx+Math.cos(a)*f)*k,pz=(CRT.cz+Math.sin(a)*f)*k;if(!q)g.moveTo(px,pz);else g.lineTo(px,pz);}g.fill();
+  g.fillStyle=zoneOpen()?'rgba(110,80,140,0.6)':'rgba(70,40,90,0.85)';g.beginPath();g.arc(CRT.cx*k,CRT.cz*k,CRT.zone*k,0,7);g.fill();g.strokeStyle='rgba(200,150,255,0.7)';g.setLineDash([3,3]);g.lineWidth=1;g.stroke();g.setLineDash([]);
+  g.strokeStyle='rgba(230,200,150,0.55)';g.lineWidth=1.5;for(const road of MAP.roads){g.beginPath();road.forEach((s,i)=>{if(!i)g.moveTo(s[0]*k,s[1]*k);g.lineTo(s[2]*k,s[3]*k);});g.stroke();}
+  for(const s of MAP.sites){const st=SITEST[s.id];if(!st||!st.f)continue;if(s.kind==='ruin'){g.fillStyle='#c8c0b0';g.fillRect(s.x*k-4,s.z*k-4,8,8);g.fillStyle='#3a342c';g.fillRect(s.x*k-2,s.z*k-2,4,4);}
+    else{const c=s.kind==='wreck'?'#9aa0a8':RES[s.res].col;g.fillStyle=c;g.beginPath();g.arc(s.x*k,s.z*k,s.kind==='crater'?3:2.2,0,7);g.fill();if(st.rem<1){g.strokeStyle='#000';g.lineWidth=1;g.stroke();}}}
+  g.font='10px sans-serif';for(const p of MAP.cities){g.fillStyle='#f0a24a';g.fillRect(p.x*k-4,p.z*k-4,8,8);g.fillStyle='#f1e6d4';g.fillText(p.name,p.x*k+6,p.z*k+3);}
+  g.setLineDash([3,3]);g.strokeStyle='rgba(255,230,140,.8)';g.lineWidth=1;for(const s of MAP.sites){const st=SITEST[s.id];if(st&&st.rum&&!st.f){const R=rng(s.id+3);g.beginPath();g.arc((s.x+(R()-0.5)*600)*k,(s.z+(R()-0.5)*600)*k,5,0,7);g.stroke();}}g.setLineDash([]);
+  for(const j of JOBST.active){if(j.to){const c=cityByName(j.to);g.strokeStyle='#7aff8a';g.lineWidth=1.5;g.beginPath();g.arc(c.x*k,c.z*k,7,0,7);g.stroke();}if(j.type==='survey'&&!j.done){const s=MAP.sites[j.site];g.strokeStyle='#ffe08a';g.lineWidth=1.5;g.beginPath();g.arc(s.x*k,s.z*k,5,0,7);g.stroke();g.beginPath();g.moveTo(s.x*k-3,s.z*k);g.lineTo(s.x*k+3,s.z*k);g.moveTo(s.x*k,s.z*k-3);g.lineTo(s.x*k,s.z*k+3);g.stroke();}}
+  const [fx,fz]=fwdW();const x=VEH.x*k,z=VEH.z*k;g.fillStyle='#7aff8a';g.beginPath();g.moveTo(x+fx*8,z+fz*8);g.lineTo(x-fx*5-fz*4,z-fz*5+fx*4);g.lineTo(x-fx*5+fz*4,z-fz*5-fx*4);g.fill();}
+function radarRange(){let r=0;for(const o of items){if(o.t==='radar')r=Math.max(r,900);else if(o.t==='mast'||o.t==='shipmast'||o.t==='bridgetower')r=Math.max(r,500);}return r;}
+function siteTick(hours,dt){jobTick();RADAR.t-=dt;if(RADAR.t<=0){RADAR.t=1;RADAR.r=radarRange();const se=jobE('scout');RADAR.r=RADAR.r?RADAR.r*(1+0.35*se):250*se;}
+  let cur=null,cd=1e9;
+  for(const s of sitesNear(VEH.x,VEH.z,1600)){const d=Math.hypot(s.x-VEH.x,s.z-VEH.z);const see=(s.kind==='ruin'?s.r+1500:s.kind==='wreck'?300:s.r+420)*(1+0.3*jobE('look'));
+    if(d<see||d<s.r+RADAR.r){const st=siteSt(s);if(!st.f){st.f=1;toast(`見つけました：${s.name}`);}if(RADAR.r&&d<s.r+RADAR.r)st.k=1;}
+    const inR=s.kind==='wreck'?s.r+12:s.r;if(d<inR&&d<cd){cur=s;cd=d;}}
+  SITE.cur=cur;SITE.msg='';SITE.rate=0;
+  if(cur){const st=siteSt(cur);const dep=cur.kind!=='ruin'&&cur.kind!=='wreck';const S=STATS.cargo;
+    const drillOn=S.drills&&DEP.g.drill.v>0.99,armOn=S.arms&&DEP.arms;
+    if((dep&&!S.drills&&!S.arms)||(!dep&&!S.drills&&!S.cranes&&!S.arms))SITE.msg=dep?'掘るには掘削ドリル塔か建設機械の腕が要ります':'発掘するにはクレーン・ドリル・建設機械の腕のどれかが要ります';
+    else if(dep&&!drillOn&&!armOn)SITE.msg=DEP.g.drill.on?'ドリルを展開中…':S.drills?'「⚙ 機能」でドリルか腕を動かすと掘れます':'「⚙ 機能」で腕を動かすと掘れます';
+    else if(dep&&!drillOn&&RES[cur.res].liquid)SITE.msg=RES[cur.res].name+'は腕では掘れません（掘削ドリル塔が要ります）';
+    else if(!dep&&!DEP.dig&&!(S.drills&&DEP.g.drill.v>0.99))SITE.msg='「⚙ 機能」で発掘を始めると掘り出せます';
+    else if(st.rem<0.05)SITE.msg='掘り尽くしました（毎日少しずつ戻ります）';
+    else{const outF=DEP.g.outrig.v>0.99?Math.min(1,S.outr/(2*Math.max(1,S.drills))):0;const rate=dep?((drillOn?S.drills*6*(0.5+0.5*outF)*(RES[cur.res].liquid?1.5:1):0)+(armOn&&!RES[cur.res].liquid?S.armMine:0))*(1+0.25*jobE('miner')):(S.cranes*1.2+S.drills*0.8+S.armDig)*(1+0.3*jobE('crane'));const ys=dep?{[cur.res]:1}:cur.yields;let got=0,full=false;
+      const JU=jobUse();const cap={rad:S.radCap-invSum(r=>r.rad),solid:S.bulk-invSum(r=>!r.liquid&&!r.parts&&!r.rad&&!r.food&&!r.fuelres),parts:S.small*1.5-JU.small-invSum(r=>r.parts),liquid:S.liquid+waterExtra()-JU.liquid-invSum(r=>r.liquid)};
+      for(const [k,f] of Object.entries(ys)){const r=RES[k],ty=r.liquid?'liquid':r.parts?'parts':r.rad?'rad':'solid';if(ty==='rad'&&S.radCap<=0){if(!dep)continue;SITE.noRad=1;}let a=Math.min(rate*f*hours,st.rem-got,Math.max(0,cap[ty]));if(a<rate*f*hours*0.999)full=full||cap[ty]<=0.001;
+        if(a>0){INV[k]=(INV[k]||0)+a;cap[ty]-=a;got+=a;}}
+      st.rem=Math.max(0,st.rem-got);if(!dep&&got>0)storyDig(cur,got);SITE.rate=rate;SITE.msg=got>0?`採掘中：毎時${Math.round(rate*10)/10}${dep?RES[cur.res].unit:'t'}`:(dep&&cur.res==='rad'&&S.radCap<=0)?'放射性物質は遮蔽コンテナが無いと積めません（「積荷」のタブ）':full?'積む場所がいっぱいです（鉱石箱・ホッパー・液体タンク・小口の荷台を増やしましょう）':'';}}
+  SITE.saveT+=dt;if(SITE.saveT>4){SITE.saveT=0;saveSites();saveInv();}}
+function siteHud(){const s=SITE.cur;if(!s)return'';const st=siteSt(s);const u=RES[s.res]?RES[s.res].unit:'t';const what=s.yields?Object.keys(s.yields).map(k=>RES[k].name).join('・'):RES[s.res].name;
+  return`<br><span style="font-size:11px;color:#9fe0c0">${s.name}（${what}・${TIERN[s.tier]}）${st.k?`　残り${Math.round(st.rem)}${u}`:'　量はレーダーで調べられます'}</span><br><span style="font-size:10.5px;color:var(--dim)">${s.yields?'':'売値の目安 '+PRICE[s.res]+'Cr/'+u}</span>${SITE.msg?`<br><span style="font-size:11px;color:#f0c060">${SITE.msg}</span>`:''}`;}

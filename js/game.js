@@ -1,0 +1,1668 @@
+'use strict';
+/* 共通（描画・乗組員・運転・都市・依頼・始まり・キー操作・ループ）
+   このゲームの JavaScript は js/ の中の7つのファイルに分かれていて、index.html が決まった順に読み込む（順番を変えると動かなくなる）。 */
+// 積荷の中身（資源ごと）
+let INV={};try{INV=JSON.parse(localStorage.getItem('crawlerInv')||'{}')||{};}catch(e){INV={};}
+const saveInv=()=>{try{localStorage.setItem('crawlerInv',JSON.stringify(INV));}catch(e){}};
+/* ================= カメラと描画 ================= */
+let eye=[0,0,0],FW=[0,0,-1],RT=[1,0,0],UP=[0,1,0],focal=800;
+function setupCam(){
+  const cp=Math.cos(cam.pitch),sp=Math.sin(cam.pitch);
+  eye=[cam.tx+cam.dist*cp*Math.sin(cam.yaw),cam.ty+cam.dist*sp,cam.tz+cam.dist*cp*Math.cos(cam.yaw)];
+  // 運転中に低い角度のとき、カメラが地面にもぐらないよう持ち上げる
+  if(DRIVE.on){const c=Math.cos(VEH.h),s_=Math.sin(VEH.h),wx=VEH.x+c*eye[0]-s_*eye[2],wz=VEH.z+s_*eye[0]+c*eye[2];const g=groundH(wx,wz)-VEH.y+1.2;if(eye[1]<g)eye[1]=g;}
+  FW=norm([cam.tx-eye[0],cam.ty-eye[1],cam.tz-eye[2]]);RT=norm([-FW[2],0,FW[0]]);
+  UP=[RT[1]*FW[2]-RT[2]*FW[1],RT[2]*FW[0]-RT[0]*FW[2],RT[0]*FW[1]-RT[1]*FW[0]];
+  focal=Math.max(CH,CW*0.62)*1.0;
+}
+// 車体の傾き・揺れ
+let VT={rx:0,rz:0,bob:0,on:false};
+function vtx(p){
+  if(!VT.on)return p;
+  let x=p[0],y=p[1],z=p[2];
+  const cr=Math.cos(VT.rx),sr=Math.sin(VT.rx);let y1=y*cr-z*sr,z1=y*sr+z*cr;
+  const cz=Math.cos(VT.rz),sz=Math.sin(VT.rz);let x2=x*cz-y1*sz,y2=x*sz+y1*cz;
+  return[x2,y2+VT.bob,z1];
+}
+const NEAR=0.15;
+function camPt(x,y,z){const vx=x-eye[0],vy=y-eye[1],vz=z-eye[2];return[vx*RT[0]+vy*RT[1]+vz*RT[2],vx*UP[0]+vy*UP[1]+vz*UP[2],vx*FW[0]+vy*FW[1]+vz*FW[2]]}
+function clipNear(P){
+  let out=[];for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length];const ain=a[2]>=NEAR,bin=b[2]>=NEAR;
+    if(ain)out.push(a);if(ain!==bin){const t=(NEAR-a[2])/(b[2]-a[2]);out.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,NEAR]);}}
+  return out;
+}
+function proj(c){return[CW/2+c[0]*focal/c[2],CH/2-c[1]*focal/c[2]]}
+function projPt(p){const c=camPt(p[0],p[1],p[2]);if(c[2]<NEAR)return null;return proj(c)}
+
+let LIGHT=[1,1,1],HAZE=[220,190,150],FOGON=false,NIGHT=0;
+function colStr(c,s,em,fogT){
+  let r,g,b;
+  if(em){r=c[0];g=c[1];b=c[2];}else{r=c[0]*s*LIGHT[0];g=c[1]*s*LIGHT[1];b=c[2]*s*LIGHT[2];}
+  if(fogT>0){r=lerp(r,HAZE[0],fogT);g=lerp(g,HAZE[1],fogT);b=lerp(b,HAZE[2],fogT);}
+  return'rgb('+(r>255?255:r|0)+','+(g>255?255:g|0)+','+(b>255?255:b|0)+')';
+}
+function drawPart(p,tx,isVeh,alpha){
+  const bob=isVeh&&VT.on?VT.bob:0;
+  let fogT=0;
+  if(FOGON&&!isVeh){const d=Math.hypot(p.cx+tx-eye[0],p.cy-eye[1],p.cz-eye[2]);fogT=clamp((d-35)/170,0,0.88);}
+  let em=p.em,winCol=null;
+  if(p.win){em=NIGHT>0.3;winCol=em?[255,200,120]:null;}
+  if(p.glass){em=true;winCol=GLASS;}
+  if(alpha!=null)ctx.globalAlpha=alpha;
+  for(const f of p.faces){
+    const fx=f.fc[0]+tx,fy=f.fc[1]+bob,fz=f.fc[2];
+    if((eye[0]-fx)*f.n[0]+(eye[1]-fy)*f.n[1]+(eye[2]-fz)*f.n[2]<=0)continue;
+    let C=[];for(const v of f.v){const w=isVeh?vtx(v):v;C.push(camPt(w[0]+tx,w[1],w[2]));}
+    let need=false;for(const c of C)if(c[2]<NEAR){need=true;break}
+    if(need){C=clipNear(C);if(C.length<3)continue;}
+    ctx.beginPath();for(let i=0;i<C.length;i++){const s=proj(C[i]);i?ctx.lineTo(s[0],s[1]):ctx.moveTo(s[0],s[1]);}ctx.closePath();
+    const cs=colStr(winCol||f.c,f.s,em,fogT);ctx.fillStyle=cs;ctx.strokeStyle=cs;ctx.fill();ctx.stroke();
+  }
+  if(p.lines)drawLines(p,tx,isVeh,bob);
+  if(alpha!=null)ctx.globalAlpha=1;
+}
+function drawLines(p,tx,isVeh,bob){
+  for(const g of p.lines){
+    if(g.n){const c=g.c;if((eye[0]-c[0]-tx)*g.n[0]+(eye[1]-c[1]-bob)*g.n[1]+(eye[2]-c[2])*g.n[2]<=0)continue;}
+    const d=Math.sqrt(dist2(g.c[0]+tx,g.c[1],g.c[2]));ctx.lineWidth=clamp(g.w*focal/Math.max(1,d)/55,0.35,3);ctx.strokeStyle=g.col;ctx.beginPath();
+    for(const [a,b] of g.segs){const A=isVeh?vtx(a):a,B=isVeh?vtx(b):b;let ca=camPt(A[0]+tx,A[1],A[2]),cb=camPt(B[0]+tx,B[1],B[2]);
+      if(ca[2]<NEAR&&cb[2]<NEAR)continue;if(ca[2]<NEAR||cb[2]<NEAR){const t=(NEAR-ca[2])/(cb[2]-ca[2]);const P=[ca[0]+(cb[0]-ca[0])*t,ca[1]+(cb[1]-ca[1])*t,NEAR];if(ca[2]<NEAR)ca=P;else cb=P;}
+      const pa=proj(ca),pb=proj(cb);ctx.moveTo(pa[0],pa[1]);ctx.lineTo(pb[0],pb[1]);}
+    ctx.stroke();}
+}
+let GLASS=[150,180,210];
+const dist2=(x,y,z)=>(x-eye[0])**2+(y-eye[1])**2+(z-eye[2])**2;
+
+/* ================= 時間帯 ================= */
+const SKYK=[ // 時刻, 天頂, 地平, 地面, 光
+  [0,'#0a0e1c','#262438','#2e2630',[0.32,0.36,0.52]],
+  [4.8,'#0a0e1c','#262438','#2e2630',[0.32,0.36,0.52]],
+  [6.2,'#4a4a78','#f0a070','#9a7058',[1.0,0.8,0.66]],
+  [8,'#6f9ac0','#ecd2aa','#c89a6a',[1.0,0.97,0.92]],
+  [16.5,'#6f9ac0','#ecd2aa','#c89a6a',[1.0,0.97,0.92]],
+  [18.2,'#3e3a6a','#f08a58','#9a6a50',[1.0,0.74,0.58]],
+  [19.8,'#0a0e1c','#262438','#2e2630',[0.32,0.36,0.52]],
+  [24,'#0a0e1c','#262438','#2e2630',[0.32,0.36,0.52]]];
+function skyAt(h){
+  for(let k=0;k<SKYK.length-1;k++){const a=SKYK[k],b=SKYK[k+1];if(h>=a[0]&&h<=b[0]){const t=(h-a[0])/(b[0]-a[0]||1);
+    return{top:lerp3(hx(a[1]),hx(b[1]),t),hor:lerp3(hx(a[2]),hx(b[2]),t),gnd:lerp3(hx(a[3]),hx(b[3]),t),light:lerp3(a[4],b[4],t)};}}
+  return null;
+}
+const hour=()=>(gameMin/60)%24;
+// 昼夜の固定（見た目の明るさだけ。乗組員の一日は時計どおり進む）
+const LOCKH=[null,12,18,23],LOCKN=['☀︎🌙 自動','☀︎ 昼で固定','🌇 夕方で固定','🌙 夜で固定'];let dayLock=0;
+try{dayLock=+localStorage.getItem('crawlerDayLock')||0}catch(e){}
+const visHour=()=>LOCKH[dayLock]!=null?LOCKH[dayLock]:hour();
+const rgb=c=>`rgb(${c[0]|0},${c[1]|0},${c[2]|0})`;
+
+/* ================= 乗組員 ================= */
+const crew=[
+  {id:0,name:'ミナ',col:'#e0884a'},{id:1,name:'ゴウ',col:'#4a8ae0'},{id:2,name:'テツ',col:'#7ab04a'},{id:3,name:'ユイ',col:'#c06ab0'}];
+crew.forEach((c,k)=>Object.assign(c,{px:2+k*1.5,pz:1,wy:0,py:0,pose:'stand',path:[],final:null,after:null,timer:0.5+k*0.4,label:'',res:null,stand:null,phase:Math.random()*6,face:[1,0],headW:null,mv:'walk'}));
+const reserved=new Map();
+const ELEVY=new Map(); // 昇降機のかごの高さ
+function release(cr){if(cr.res){reserved.delete(cr.res);cr.res=null}cr.stand=null;}
+const crewLv=cr=>clamp(Math.round(cr.wy/LH),0,NLV-1);
+function crewNode(cr){return NID(crewLv(cr),clamp(Math.floor(cr.px),0,L-1),clamp(Math.floor(cr.pz),0,W-1))}
+const decN=n=>{const LW=L*W;const k=Math.floor(n/LW),r=n%LW;return[k,r%L,Math.floor(r/L)]};
+// 階をまたぐ経路探索。結果は通過点 [x,z,高さ,動き,昇降機id] の列
+function bfs3(start,isGoal){
+  const T=NLV*L*W,prev=new Int32Array(T).fill(-2),how=new Array(T),q=new Int32Array(T);let h=0,t=0;
+  prev[start]=-1;q[t++]=start;if(isGoal(start))return[];
+  while(h<t){const cur=q[h++];const [k,i,j]=decN(cur);
+    const tryN=(n,lk)=>{if(prev[n]!==-2)return false;prev[n]=cur;how[n]=lk;if(isGoal(n)){return true}q[t++]=n;return false};
+    for(const [dx,dz] of DIR4){const ni=i+dx,nj=j+dz;if(!inB(ni,nj))continue;const n=NID(k,ni,nj);if(prev[n]!==-2)continue;
+      const g=isGoal(n);if(!g&&!walkable(k,ni,nj))continue;if(!canStep(k,i,j,ni,nj))continue;
+      if(tryN(n,null))return mkPath(n,prev,how);}
+    const vl=VLINK.get(cur);if(vl)for(const e of vl){if(prev[e.to]!==-2)continue;if(tryN(e.to,e))return mkPath(e.to,prev,how);}
+  }
+  return null;
+}
+function mkPath(n,prev,how){
+  const chain=[];let x=n;while(prev[x]!==-1){chain.unshift([x,how[x]]);x=prev[x];}
+  const wp=[];for(const [nd,lk] of chain){const [k,i,j]=decN(nd);
+    if(lk&&lk.kind==='stairs'){lk.via.forEach(v=>wp.push([v[0],v[1],v[2],'walk']));wp.push([i+0.5,j+0.5,k*LH,'walk']);}
+    else if(lk&&lk.kind==='lift')wp.push([i+0.5,j+0.5,k*LH,'lift',lk.id]);
+    else if(lk&&lk.kind==='climb')wp.push([i+0.5,j+0.5,k*LH,'climb']);
+    else wp.push([i+0.5,j+0.5,k*LH,'walk']);}
+  return wp;
+}
+function standTaken(n,me){for(const c of crew)if(c!==me&&c.stand===n)return true;return false}
+function tryUse(cr,it,label,dur){
+  const d=ITEMS[it.t],u=d.use;if(!u)return false;
+  let si=-1;for(let k=0;k<u.slots.length;k++)if(!reserved.has(it.id+':'+k)){si=k;break}
+  if(si<0)return false;
+  const st=crewNode(cr);let path,final,py=0,pose,head=null,stand=null;
+  if(u.on){
+    const s=u.slots[si];const g=l2g(it,s[0],s[1]);const gs=new Set(tilesOf(it).map(([i,j])=>NID(it.lv,i,j)));
+    path=bfs3(st,n=>gs.has(n));if(!path)return false;final=g;py=s[2];pose=s[3];
+    if(s[4]!=null)head=l2g(it,s[4],s[5]);
+    if(path.length&&path[path.length-1][3]==='walk')path.pop();
+  }else{
+    const set=new Set();tilesOf(it).forEach(([i,j])=>DIR4.forEach(([dx,dz])=>{const a=i+dx,b=j+dz;if(!inB(a,b)||!walkable(it.lv,a,b)||!canStep(it.lv,i,j,a,b))return;const n=NID(it.lv,a,b);if(!standTaken(n,cr))set.add(n)}));
+    if(!set.size)return false;path=bfs3(st,n=>set.has(n));if(!path)return false;
+    const lw=path.length?path[path.length-1]:null;
+    stand=lw?NID(Math.round(lw[2]/LH),Math.floor(lw[0]),Math.floor(lw[1])):st;final=null;pose=u.pose;
+  }
+  release(cr);cr.res=it.id+':'+si;reserved.set(cr.res,cr.id);cr.stand=stand;
+  const ic=l2g(it,d.w/2,d.d/2);
+  cr.path=path;cr.final=final;cr.after={pose,py,label,dur,head,faceTo:ic};cr.label='移動中';
+  return true;
+}
+function randomNode(cr,pred){
+  const R=Math.random,cand=[];const ck=crewLv(cr);
+  for(let tries=0;tries<60&&cand.length<6;tries++){const k=R()<0.6?ck:(R()*NLV)|0;const i=(R()*L)|0,j=(R()*W)|0;if(walkable(k,i,j)&&pred(k,i,j)&&!standTaken(NID(k,i,j),cr))cand.push(NID(k,i,j));}
+  return cand;
+}
+function goNode(cr,cands,label,dur){
+  release(cr);
+  for(const n of cands){const p=bfs3(crewNode(cr),x=>x===n);if(p){cr.path=p;cr.final=null;cr.stand=n;cr.after={pose:'stand',py:0,label,dur};cr.label='移動中';return true;}}
+  return false;
+}
+function wander(cr,label){
+  if(goNode(cr,randomNode(cr,()=>true),label||'休憩中',2+Math.random()*4))return true;
+  cr.after=null;cr.path=[];cr.final=null;cr.pose='stand';cr.py=0;cr.label=label||'休憩中';cr.timer=2+Math.random()*3;return false;
+}
+const byKind=k=>items.filter(o=>{const u=ITEMS[o.t].use;if(!u)return false;
+  if(k==='sleep')return u.kind==='sleep';if(k==='sit')return u.kind==='sit';if(k==='cook')return u.kind==='cook';if(k==='look')return u.kind==='look';
+  if(k==='wash')return u.kind==='wash';if(k==='work')return u.kind==='work'||o.t==='repair';if(k==='lookout')return o.t==='lookout';return false});
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=(Math.random()*(i+1))|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+function nearestFirst(cr,arr){const ck=crewLv(cr);return arr.map(o=>{const t=fp(o);return[o,Math.hypot(o.i+t[0]/2-cr.px,o.j+t[1]/2-cr.pz)+Math.abs(o.lv-ck)*6]}).sort((a,b)=>a[1]-b[1]).map(x=>x[0])}
+const isNight=()=>{const h=hour();return h>=22||h<6};
+const toMorning=()=>{const h=hour();const left=(h>=22?(24-h)+6:6-h);return left*60/GAMESPEED()};
+const GAMESPEED=()=>6*timeScale;
+function decide(cr){
+  if(battle)return;
+  if(driving&&cr.job==='driver'){const dv=items.find(o=>isStation(o,'運転'));if(dv&&tryUse(cr,dv,'運転中',9999))return;}
+  if(isNight()){
+    for(const b of nearestFirst(cr,byKind('sleep')))if(tryUse(cr,b,'睡眠中',toMorning()+Math.random()*3))return;
+    for(const b of nearestFirst(cr,byKind('sit')))if(tryUse(cr,b,'うたた寝',toMorning()))return;
+    release(cr);cr.path=[];cr.final=null;cr.after=null;cr.pose='sleep';cr.py=0.05;cr.headW=null;cr.label='床でごろ寝';cr.timer=toMorning();return;
+  }
+  // 仕事の持ち場へ（家具があれば）
+  if(cr.job&&Math.random()<0.5){const fs=items.filter(o=>JOBS[cr.job].furn.includes(o.t)&&ITEMS[o.t].use);for(const o of shuffle(fs))if(tryUse(cr,o,JOBS[cr.job].doing,(5+Math.random()*8)/Math.sqrt(timeScale||1)))return;}
+  const h=hour();const meal=(h>=6.5&&h<8)||(h>=11.5&&h<13)||(h>=17.5&&h<19.5);
+  const opts=[['cook',meal?7:0.6,'料理中'],['sit',3,'くつろぎ中'],['look',1.5,'植物の世話'],['work',2,'整備中'],['lookout',1,'見張り中'],['wander',1.2,'散歩中'],['outside',1.6,'外の空気'],['wash',h<9||h>20?2.5:0.6,'身支度'],['nap',h>13&&h<15?1.5:0.2,'昼寝中']];
+  let sum=0;opts.forEach(o=>sum+=o[1]);let r=Math.random()*sum,pick=opts[0];for(const o of opts){r-=o[1];if(r<=0){pick=o;break}}
+  const dur=(4+Math.random()*8)/Math.sqrt(timeScale||1);
+  if(pick[0]==='wander'){wander(cr);return}
+  if(pick[0]==='outside'){if(goNode(cr,randomNode(cr,(k,i,j)=>isOut(k,i,j)),'外の空気',dur))return;wander(cr);return}
+  const kind=pick[0]==='nap'?'sleep':pick[0];
+  for(const o of shuffle(byKind(kind)))if(tryUse(cr,o,pick[2],dur))return;
+  wander(cr);
+}
+function redecideAll(){crew.forEach(c=>{release(c);c.timer=0;c.label='…';c.after=null;c.path=[];c.final=null;c.wy=Math.round(c.wy/LH)*LH;if(c.pose==='sleep'||c.pose==='sit'||c.pose==='climb'){c.pose='stand';c.py=0;}});
+  if(battle)assignBattle();else crew.forEach(c=>c.timer=Math.random()*0.6);}
+// 床が無くなった乗組員を近くの床へ
+function rescueCrew(){
+  for(const c of crew){const [k,i,j]=decN(crewNode(c));if(walkable(k,i,j))continue;
+    let best=null,bd=1e9;for(let kk=0;kk<NLV;kk++)for(let jj=0;jj<W;jj++)for(let ii=0;ii<L;ii++){if(!walkable(kk,ii,jj))continue;const d=Math.hypot(ii-i,jj-j)+Math.abs(kk-k)*4;if(d<bd){bd=d;best=[kk,ii,jj];}}
+    if(best){c.wy=best[0]*LH;c.px=best[1]+0.5;c.pz=best[2]+0.5;}}
+}
+function assignBattle(){
+  crew.forEach(release);
+  const st=items.filter(o=>ITEMS[o.t].station);const order=['運転','砲手','修理','見張り'];
+  st.sort((a,b)=>order.indexOf(ITEMS[a.t].station)-order.indexOf(ITEMS[b.t].station));
+  const free=new Set(crew);
+  for(const s of st){if(!free.size)break;
+    const cand=[...free].sort((a,b)=>(Math.hypot(a.px-s.i,a.pz-s.j)+Math.abs(crewLv(a)-s.lv)*6)-(Math.hypot(b.px-s.i,b.pz-s.j)+Math.abs(crewLv(b)-s.lv)*6));
+    for(const c of cand){if(tryUse(c,s,'配置：'+ITEMS[s.t].station,9999)){free.delete(c);break}}}
+  free.forEach(c=>{c.path=[];c.final=null;c.after=null;c.pose='stand';c.py=0;c.label='待機';c.timer=9999;});
+}
+function updateCrew(dt){
+  for(const cr of crew){
+    cr.phase+=dt*(battle?14:8);
+    const wp=cr.path.length?cr.path[0]:(cr.final?[cr.final[0],cr.final[1],cr.wy,'walk']:null);
+    if(wp){
+      const mv=wp[3];cr.headW=null;cr.py=0;
+      if(mv==='lift'||mv==='climb'){
+        cr.pose=mv==='climb'?'climb':'stand';cr.px+=(wp[0]-cr.px)*Math.min(1,dt*6);cr.pz+=(wp[1]-cr.pz)*Math.min(1,dt*6);
+        const vs=(mv==='lift'?1.6:1.0)*(battle?1.8:1)*dt,dy=wp[2]-cr.wy;
+        if(Math.abs(dy)<=vs){cr.wy=wp[2];cr.px=wp[0];cr.pz=wp[1];cr.path.shift();}else cr.wy+=Math.sign(dy)*vs;
+        if(mv==='lift')ELEVY.set(wp[4],cr.wy);
+        continue;}
+      cr.pose='walk';const spd=(battle?3.4:1.5)*dt*crewLow(cr).sp;
+      const dx=wp[0]-cr.px,dz=wp[1]-cr.pz,dy=wp[2]-cr.wy,d=Math.hypot(dx,dz,dy);
+      if(Math.hypot(dx,dz)>0.001)cr.face=[dx/Math.hypot(dx,dz),dz/Math.hypot(dx,dz)];
+      if(d<=spd){cr.px=wp[0];cr.pz=wp[1];cr.wy=wp[2];if(cr.path.length)cr.path.shift();else cr.final=null;}
+      else{cr.px+=dx/d*spd;cr.pz+=dz/d*spd;cr.wy+=dy/d*spd;}
+      continue;
+    }
+    if(cr.after){const a=cr.after;cr.after=null;cr.pose=a.pose;cr.py=a.py;cr.label=a.label;cr.timer=a.dur;cr.headW=a.head;
+      if(a.faceTo){const dx=a.faceTo[0]-cr.px,dz=a.faceTo[1]-cr.pz,d=Math.hypot(dx,dz);if(d>0.01)cr.face=[dx/d,dz/d];}continue;}
+    cr.timer-=dt;
+    if(!battle){
+      const sleeping=/睡眠|うたた寝|ごろ寝/.test(cr.label);
+      if(isNight()&&!sleeping&&!(driving&&cr.job==='driver')&&cr.timer>1.5)cr.timer=Math.min(cr.timer,0.3+Math.random()*1.5);
+      if(!isNight()&&sleeping)cr.timer=Math.min(cr.timer,Math.random()*2);
+    }
+    if(cr.timer<=0)decide(cr);
+  }
+}
+function crewParts(cr,out){
+  const [wx,wz]=g2w(cr.px,cr.pz);const y0=FY+cr.wy+cr.py;const col=hx(cr.col);const pants='#3a3a44',skin='#e8c4a0',hair='#3a2a20';
+  const parts=[];const P=(x0,ya,z0,x1,yb,z1,c)=>parts.push(boxPart(wx+x0,y0+ya,wz+z0,wx+x1,y0+yb,wz+z1,c));
+  const fx=cr.face[0],fz=cr.face[1];
+  if(cr.pose==='sleep'){
+    let hxw,hzw;
+    if(cr.headW){const h=g2w(cr.headW[0],cr.headW[1]);hxw=h[0]-wx;hzw=h[1]-wz;}else{hxw=0.45;hzw=0;}
+    const hl=Math.hypot(hxw,hzw)||1;const ux=hxw/hl,uz=hzw/hl;
+    const bx0=Math.min(-ux*0.55,ux*0.25),bx1=Math.max(-ux*0.55,ux*0.25),bz0=Math.min(-uz*0.55,uz*0.25),bz1=Math.max(-uz*0.55,uz*0.25);
+    P(bx0-0.17*Math.abs(uz),0,bz0-0.17*Math.abs(ux),bx1+0.17*Math.abs(uz),0.2,bz1+0.17*Math.abs(ux),cr.col);
+    const hcx=ux*0.45,hcz=uz*0.45;P(hcx-0.13,0.02,hcz-0.13,hcx+0.13,0.26,hcz+0.13,skin);P(hcx-0.13+ux*0.05,0.06,hcz-0.13+uz*0.05,hcx+0.13+ux*0.05,0.24,hcz+0.13+uz*0.05,hair);
+  }else{
+    const sit=cr.pose==='sit';const walk=cr.pose==='walk'||cr.pose==='climb';const sw=walk?Math.sin(cr.phase)*0.12:0;
+    const work=cr.pose==='work';const bobY=walk?Math.abs(Math.sin(cr.phase))*0.04:(work?Math.abs(Math.sin(cr.phase*0.5))*0.02:0);
+    const legH=sit?0:0.55;
+    if(!sit){
+      const px=-fz*0.08,pz=fx*0.08;
+      P(px-0.06+fx*sw,0,pz-0.06+fz*sw,px+0.06+fx*sw,legH,pz+0.06+fz*sw,pants);
+      P(-px-0.06-fx*sw,0,-pz-0.06-fz*sw,-px+0.06-fx*sw,legH,-pz+0.06-fz*sw,pants);
+    }else{P(fx*0.1-0.15,-0.02,fz*0.1-0.15,fx*0.1+0.15+fx*0.15,0.1,fz*0.1+0.15+fz*0.15,pants);}
+    const tb=legH+bobY;
+    P(-0.17,tb,-0.17,0.17,tb+0.5,0.17,cr.col);
+    const ax=-fz*0.22,az=fx*0.22,reach=work?0.12+Math.sin(cr.phase*0.7)*0.05:0;
+    P(ax-0.05+fx*reach,tb+0.1,az-0.05+fz*reach,ax+0.05+fx*reach,tb+0.46,az+0.05+fz*reach,col.map(v=>v*0.85));
+    P(-ax-0.05+fx*reach,tb+0.1,-az-0.05+fz*reach,-ax+0.05+fx*reach,tb+0.46,-az+0.05+fz*reach,col.map(v=>v*0.85));
+    P(-0.14,tb+0.52,-0.14,0.14,tb+0.8,0.14,skin);
+    P(-0.15-fx*0.03,tb+0.72,-0.15-fz*0.03,0.15-fx*0.03,tb+0.86,0.15-fz*0.03,hair);
+  }
+  out.push(...parts);
+  cr._head=[wx,y0+(cr.pose==='sleep'?0.5:(cr.pose==='sit'?1.05:1.6)),wz];
+}
+/* ================= 人員：仕事の振り分け・腕前・食料と水・給料・体調と気分 ================= */
+// 仕事：furn＝持ち場の家具（あると効き目が大きく、無いと半分）
+const JOBS={
+  driver:{name:'運転手',furn:['driver',...Object.keys(CKDEF)],eff:'速さ',doing:'運転の準備'},
+  gunner:{name:'砲手',furn:['gunner'],eff:'火器の補正',doing:'火器の点検'},
+  look:{name:'見張り',furn:['lookout','periscope'],eff:'見つける距離',doing:'見張り中'},
+  mech:{name:'整備士',furn:['repair','engine','toolchest','workshop'],eff:'故障の修理（壊れる仕組みは今後）',doing:'整備中'},
+  cook:{name:'調理師',furn:['kitchen','stove'],eff:'食事の満足・食料の節約',doing:'料理中'},
+  acct:{name:'経理',furn:['desk','safe'],eff:'売り買いの値段',doing:'帳簿つけ'},
+  miner:{name:'採掘士',furn:['drill','exbucket','exbreaker','excrusher','exdrill','mineseat'],eff:'採掘の量',doing:'採掘の段取り'},
+  crane:{name:'クレーン操作手',furn:['crane','kcrane','tcrane','gcrane','pcrane','dcrane','tower','derrick','aframe','luffer','davit','hoist','craneseat'],eff:'発掘・積み下ろしの速さ',doing:'クレーンの点検'},
+  scout:{name:'探査係',furn:['radar','mast','radio','commroom','commseat'],eff:'レーダーの距離',doing:'探査データの整理'},
+  farm:{name:'栽培係',furn:['rack'],eff:'水耕栽培の収穫',doing:'植物の世話'},
+  doc:{name:'医者',furn:['medbay'],eff:'体調の回復',doing:'診察中'}};
+// 新しい持ち場を仕事に結びつける（あると効き目が大きい）
+for(const [j,ks] of [['scout',['radarcon','weather','cctv']],['mech',['enginemon','mechbench','garage','welder','compressor','partsshelf']],['acct',['tradeterm']],['farm',['greenhouse']],['miner',['orelab']]])for(const k of ks)if(!JOBS[j].furn.includes(k))JOBS[j].furn.push(k);
+const JOBK=Object.keys(JOBS);
+RES.food={name:'保存食',tier:0,unit:'食',food:1,col:'#d8a860'};PRICE.food=3;
+Object.assign(CITYMUL['塩湖のケル'],{food:0.8});Object.assign(CITYMUL['鉄塔市ヴァラ'],{food:1.3});
+const CREWCOL=['#e0884a','#4a8ae0','#7ab04a','#c06ab0','#d0b040','#40b0b0','#b05a5a','#8a7ae0','#5ac080','#e06a8a','#a0a0a0','#c08a50'];
+const NAMES=['アキ','ボルド','カイ','ダリア','エン','フェイ','ガロ','ハナ','イオ','ジン','ケイ','ルカ','マオ','ニナ','オルガ','ピコ','リン','サヤ','トーマ','ウル','ヴェラ','ヨナ','ザック','セン','ミロ','ノア'];
+// 乗組員の初期値と、歩き回るための値
+function crewMotion(c,k){Object.assign(c,{px:clamp(L/2+k*1.2-1.5,0.5,L-0.5),pz:clamp(W/2-0.5+(k%2),0.5,W-0.5),wy:0,py:0,pose:'stand',path:[],final:null,after:null,timer:0.5+k*0.3,label:'',res:null,stand:null,phase:Math.random()*6,face:[1,0],headW:null,mv:'walk'});return c;}
+const START_CREW=[['ミナ','driver',40],['ゴウ','mech',38],['テツ','miner',42],['ユイ','cook',36]];
+const crewSave=()=>{try{localStorage.setItem('crawlerCrew',JSON.stringify({v:1,list:crew.map(c=>({id:c.id,name:c.name,col:c.col,look:c.look,hero:c.hero||undefined,job:c.job,best:c.best,xp:c.xp,pay:c.pay,owed:c.owed,health:c.health,mood:c.mood}))}));}catch(e){}};
+(function initCrew(){let d=null;try{d=JSON.parse(localStorage.getItem('crawlerCrew')||'null');}catch(e){}
+  if(d&&d.v===1&&d.list&&d.list.length){crew.length=0;d.list.forEach((s,k)=>crew.push(crewMotion(Object.assign({},s),k)));}
+  else{crew.forEach((c,k)=>{const s=START_CREW[k]||['?','driver',35];Object.assign(c,{job:s[1],best:s[1],xp:{},pay:s[2],owed:0,health:100,mood:80});});
+    if(BUILDMODE)crew.length=1;}   // 自由に車両を作る画面は1人から（作者の希望）
+  crew.forEach(c=>{c.xp=c.xp||{};if(c.health==null)c.health=100;if(c.mood==null)c.mood=80;if(c.owed==null)c.owed=0;});})();
+// 腕前：得意なら最初から+2。その仕事を3日続けるごとに+1（最大5）
+function skillLv(c,job){const x=(c.xp&&c.xp[job])||0;return Math.min(5,(c.best===job?2:0)+Math.floor(x/72));}
+const stars=n=>'★'.repeat(n)+'☆'.repeat(5-n);
+let hasFurn=job=>items.some(o=>JOBS[job].furn.includes(o.t));
+function workMul(c){return c.health<20?0:c.health<50?0.7:1;}
+function crewEff(c,job){return(0.6+0.2*skillLv(c,job))*(hasFurn(job)?1:0.5)*workMul(c);}
+// 仕事ごとの効き目（担当者の合計。上限2.5）
+function jobE(job){let e=0;for(const c of crew)if(c.job===job)e+=crewEff(c,job);return Math.min(2.5,e);}
+// ---- 食料・水の入れ物 ----
+function foodCap(){let n=30;for(const o of items){if(o.t==='fridge')n+=80;else if(o.t==='shelf')n+=50;else if(o.t==='cargo')n+=100;else if(o.t==='crates')n+=30;else if(o.t==='pantry')n+=60;else if(o.t==='freezer')n+=120;else if(o.t==='cooler')n+=20;}return n;}
+const waterExtra=()=>0.3+items.filter(o=>o.t==='tank').length*2;
+// 1人1日：保存食1食分・水0.03kL。栽培棚1つで1日0.6食分（栽培係がいると増える）
+const LIFE={t:0,foodDays:0,waterDays:0,msg:''};
+function lifeTick(h){if(h<=0||!crew.length)return;const n=crew.length,cookE=jobE('cook'),farmE=jobE('farm'),docE=jobE('doc');
+  const racks=items.filter(o=>o.t==='rack').length;const prod=racks*(farmE>0?0.6*Math.max(0.6,farmE):0.2)*h/24;
+  const cnt=t=>items.filter(o=>o.t===t).length;const coops=cnt('coop'),pur=cnt('purifier'),refs=cnt('refinery');
+  // 精製装置：原油0.25kLから燃料0.2kLを1時間に作る。浄水器：水の使用が4割減る。鶏小屋：1日0.5食分
+  if(refs&&(INV.oil||0)>0.001){const room=Math.max(0,fuelCap()-(INV.fuel||0));const use=Math.min(INV.oil,refs*0.25*h,room/0.8);if(use>0){INV.oil-=use;INV.fuel=(INV.fuel||0)+use*0.8;if(INV.oil<0.001)delete INV.oil;}}
+  INV.food=Math.min(foodCap(),(INV.food||0)+coops*0.5*h/24);
+  const fNeed=n*(1-0.12*Math.min(2,cookE))*h/24,wNeed=n*0.03*(pur?0.6:1)*h/24;
+  INV.food=Math.min(foodCap(),(INV.food||0)+prod);const fOk=(INV.food||0)>=fNeed,wOk=(INV.water||0)>=wNeed;
+  INV.food=Math.max(0,(INV.food||0)-fNeed);INV.water=Math.max(0,(INV.water||0)-wNeed);
+  const med=items.some(o=>o.t==='medbay')?1.3:1;
+  for(const c of crew){let dh=0;if(!fOk)dh-=8;if(!wOk)dh-=15;if(fOk&&wOk)dh+=(4+docE*6)*med;c.health=clamp(c.health+dh*h/24,0,100);
+    let dm=0;if(c.owed>c.pay*3)dm-=10;if(!fOk||!wOk)dm-=6;if(fOk&&wOk)dm+=2+cookE*3+Math.min(4,(STATS.cf||0)/6);c.mood=clamp(c.mood+dm*h/24,0,100);
+    c.owed+=c.pay*h/24;if(c.job&&hasFurn(c.job)&&c.health>=20)c.xp[c.job]=(c.xp[c.job]||0)+h;}
+  // 気分が0になると、次に都市へ寄ったときに辞めていく
+  LIFE.foodDays=(INV.food||0)/Math.max(0.01,n*(1-0.12*Math.min(2,cookE))-racks*0.6*Math.max(0.6,farmE||0.33));LIFE.waterDays=(INV.water||0)/(n*0.03*(pur?0.6:1));
+  LIFE.t+=h;if(LIFE.t>2){LIFE.t=0;crewSave();saveInv();}}
+function quitters(){return crew.filter(c=>c.mood<=0.5&&!c.hero);}
+function hireCands(city){const day=Math.floor(gameMin/1440);const R=rng((city.name.length*131+day*7919)%2147483646+1);
+  const pref={'ハルシャ':['driver','look','cook'],'ドレン交易所':['acct','crane','scout'],'塩湖のケル':['farm','cook','doc'],'鉄塔市ヴァラ':['mech','miner','crane'],'南の検問所':['gunner','look','driver'],'チャルカム':['cook','farm','doc'],'ガルナ':['acct','scout','crane'],'タリアリ':['farm','mech','look'],'クラーゾ':['miner','crane','mech'],'ルーメ':['scout','miner','gunner']}[city.name]||JOBK;
+  const out=[];for(let q=0;q<4;q++){const best=R()<0.7?pref[(R()*pref.length)|0]:JOBK[(R()*JOBK.length)|0];const nm=NAMES[(R()*NAMES.length)|0];
+    if(crew.some(c=>c.name===nm)||out.some(o=>o.name===nm))continue;const rare=['doc','acct','scout'].includes(best);out.push({name:nm,best,pay:Math.round(28+R()*18+(rare?12:0)),key:day+':'+q});}return out;}
+function hireCrew(c){const used=new Set(crew.map(x=>x.col));const col=CREWCOL.find(x=>!used.has(x))||CREWCOL[crew.length%CREWCOL.length];
+  const id=crew.reduce((a,x)=>Math.max(a,x.id),-1)+1;const n=crewMotion({id,name:c.name,col,job:c.best,best:c.best,xp:{},pay:c.pay,owed:0,health:100,mood:75},crew.length);
+  const walk=[];for(let k=0;k<NLV;k++)for(let j=0;j<W;j++)for(let i=0;i<L;i++)if(walkable(k,i,j))walk.push([k,i,j]);if(walk.length){const w=walk[(Math.random()*walk.length)|0];n.wy=w[0]*LH;n.px=w[1]+0.5;n.pz=w[2]+0.5;}
+  crew.push(n);crewSave();}
+function dismissCrew(c){release(c);const k=crew.indexOf(c);if(k>=0)crew.splice(k,1);crewSave();}
+/* ---- 乗組員の画面（どこでも開ける。雇う・解雇・給料・休むは都市の中だけ） ---- */
+(function(){const st=document.createElement('style');st.textContent=`
+#crewp{position:fixed;inset:0;z-index:45;display:none;background:rgba(0,0,0,.45);align-items:center;justify-content:center}
+#crewp .box{width:min(860px,96vw);max-height:92vh;overflow:auto;background:rgba(24,22,20,.97);border:1px solid var(--bd);border-radius:14px;padding:14px;color:var(--tx);font-size:13px}
+#crewp h3{margin:0 0 8px;color:var(--ac);font-size:18px}#crewp table{width:100%;border-collapse:collapse}#crewp td,#crewp th{padding:6px 4px;border-bottom:1px solid rgba(255,220,170,.1);text-align:left;white-space:nowrap}
+#crewp th{font-size:11px;color:var(--dim);font-weight:400}#crewp select{font-size:13px;padding:3px 4px}#crewp .bar{display:inline-block;width:54px;height:7px;border-radius:4px;background:rgba(255,255,255,.12);vertical-align:middle;overflow:hidden}#crewp .bar i{display:block;height:100%}
+#crewp .sum{display:flex;flex-wrap:wrap;gap:6px 16px;margin:4px 0 10px;color:var(--dim)}#crewp .sum b{color:var(--tx)}#crewp .eff{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:4px 12px;margin-top:10px;font-size:12px}
+#crewp .eff div{color:var(--dim)}#crewp .eff b{color:var(--tx)}#crewp .warn2{color:#f08a6a}#crewp .row2{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}#crewp .row2 button{padding:8px 12px}
+#crewp .star{color:#ffd060;letter-spacing:-1px}`;document.head.appendChild(st);
+  const d=document.createElement('div');d.id='crewp';d.innerHTML='<div class="box" id="crewBox"></div>';document.body.appendChild(d);d.addEventListener('click',e=>{if(e.target===d&&!window.__ngLock)closeCrewP();});
+  const b=document.createElement('button');b.id='bCrewP';b.title='乗組員';b.textContent='👥';const k=document.getElementById('bKeys');k.parentNode.insertBefore(b,k);b.onclick=()=>openCrewP(null);})();
+let CREWP={city:null};
+function openCrewP(city){CREWP.city=city;document.getElementById('crewp').style.display='flex';renderCrewP();}
+function closeCrewP(){document.getElementById('crewp').style.display='none';crewSave();if(CITYUI&&CITYUI.open)renderCity();}
+const effText=job=>{const e=jobE(job);if(!e)return'担当なし';const p=v=>'+'+Math.round(v)+'%';
+  return{driver:'速さ '+(Math.round((0.7+0.25*Math.min(1.4,e))*100))+'%',gunner:'火器の補正 '+p(10*e),look:'見つける距離 '+p(30*e),mech:'（今後）',cook:'食料 −'+Math.round(12*Math.min(2,e))+'%・気分↑',acct:'売値 '+p(5*Math.min(2,e))+'・買値 −'+Math.round(4*Math.min(2,e))+'%',
+    miner:'採掘量 '+p(25*e),crane:'発掘 '+p(30*e),scout:'レーダー '+p(35*e),farm:'収穫 ×'+(Math.round(Math.max(0.6,e)*10)/10),doc:'回復 '+p(150*e)}[job];};
+function renderCrewP(){const city=CREWP.city;const box=document.getElementById('crewBox');const S=STATS;const owed=crew.reduce((a,c)=>a+c.owed,0),pay=crew.reduce((a,c)=>a+c.pay,0);
+  const bar=(v,c)=>`<span class="bar"><i style="width:${v}%;background:${c}"></i></span>`;
+  let h=`<h3>👥 乗組員（${crew.length}人）${city?' — '+city.name:''}</h3><div class="sum">
+    <span>寝床 <b>${S.beds}/${crew.length}</b>${S.beds<crew.length?' <span class="warn2">足りない</span>':''}</span><span>保存食 <b>${Math.round(INV.food||0)}食</b>（${LIFE.foodDays>99?'足りている':'あと約'+Math.max(0,Math.floor(LIFE.foodDays))+'日'}・入れ物${foodCap()}）</span>
+    <span>水 <b>${Math.round((INV.water||0)*100)/100}kL</b>（あと約${Math.floor(LIFE.waterDays||0)}日）</span><span>日給の合計 <b>${pay}Cr</b></span><span>未払い <b ${owed>pay*3?'class="warn2"':''}>${Math.round(owed)}Cr</b></span><span>所持金 <b>${Math.floor(CR).toLocaleString()}Cr</b></span></div>
+    <table><tr><th>名前</th><th>得意</th><th>仕事</th><th>腕前</th><th>体調</th><th>気分</th><th>日給</th><th>未払い</th><th></th>${city||BUILDMODE?'<th></th>':''}</tr>`;
+  for(const c of crew){const lv=c.job?skillLv(c,c.job):0;const furn=c.job&&!hasFurn(c.job);
+    h+=`<tr><td><span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:${c.col};margin-right:5px"></span>${c.name}</td><td>${JOBS[c.best].name}</td>
+      <td><select data-job="${c.id}"><option value="">休み</option>${JOBK.map(k=>`<option value="${k}" ${c.job===k?'selected':''}>${JOBS[k].name}${c.best===k?' ★':''}</option>`).join('')}</select>${furn?'<br><span class="warn2" style="font-size:10.5px">持ち場の家具なし（効き目半分）</span>':''}</td>
+      <td class="star">${c.job?stars(lv):''}</td><td>${bar(c.health,c.health<50?'#e05a4a':'#6ac06a')}</td><td>${bar(c.mood,c.mood<30?'#e05a4a':'#e0b040')}</td><td>${c.pay}Cr</td><td>${Math.round(c.owed)}Cr</td><td><button data-look="${c.id}">見た目</button></td>
+      ${city||BUILDMODE?`<td>${c.hero&&!BUILDMODE?'<span class="note">主人公</span>':`<button data-fire="${c.id}">${city?'解雇':'外す'}</button>`}</td>`:''}</tr>`;}
+  h+='</table><div class="eff">'+JOBK.map(k=>`<div>${JOBS[k].name}：<b>${effText(k)}</b></div>`).join('')+'</div>';
+  if(city){h+=`<div class="row2"><button id="cpPay" ${owed<1||CR<1?'disabled':''}>💰 給料を払う（${Math.round(Math.min(owed,CR))}Cr）</button><button id="cpRest" ${CR<crew.length*15?'disabled':''}>🛏 宿で休む（${crew.length*15}Cr・8時間）</button></div>`;
+    const cands=hireCands(city).filter(x=>!(CREWP.hired||new Set()).has(x.key));const free=S.beds-crew.length;
+    h+=`<h3 style="margin-top:14px;font-size:15px">雇える人（寝床の空き ${Math.max(0,free)}）</h3><table><tr><th>名前</th><th>得意</th><th>日給</th><th>契約金</th><th></th></tr>`+
+      cands.map(x=>`<tr><td>${x.name}</td><td>${JOBS[x.best].name}</td><td>${x.pay}Cr</td><td>${x.pay*2}Cr</td><td><button data-hire="${x.key}" ${free<1||CR<x.pay*2?'disabled':''}>雇う</button></td></tr>`).join('')+'</table>'+
+      `<div style="font-size:11.5px;color:var(--dim);margin-top:6px">雇うには空いた寝床（ベッド）が1人に1つ要ります。候補は毎日入れ替わります。</div>`;}
+  else if(BUILDMODE)h+=`<div class="row2"><button id="cpAdd" ${crew.length>=40?'disabled':''}>＋ 1人増やす</button><button id="cpDel" ${crew.length<1?'disabled':''}>− 最後の1人を外す</button></div><div style="font-size:11.5px;color:var(--dim);margin-top:6px">自由に車両を作る画面では、お金や寝床なしで乗組員を自由に増やしたり減らしたりできます（40人まで）。見た目は「見た目」で変えられます。</div>`;
+  else h+='<div style="font-size:11.5px;color:var(--dim);margin-top:8px">仕事はいつでも振り分けられます。雇う・解雇・給料・休むは、都市の画面の「人員」でできます。</div>';
+  h+='<div class="row2"><button id="cpClose">閉じる</button></div>';box.innerHTML=h;
+  box.querySelectorAll('[data-look]').forEach(b=>b.onclick=()=>openLookEditor(crew.find(x=>x.id==b.dataset.look)));
+  box.querySelectorAll('[data-job]').forEach(s=>s.onchange=()=>{const c=crew.find(x=>x.id==s.dataset.job);c.job=s.value||null;crewSave();redecideAll();renderCrewP();});
+  box.querySelectorAll('[data-fire]').forEach(b=>b.onclick=()=>{const c=crew.find(x=>x.id==b.dataset.fire);if(b.dataset.ok!=='1'){b.dataset.ok='1';b.textContent='本当に？';return;}
+    const p=Math.min(CR,c.owed);CR-=p;dismissCrew(c);saveCr();toast(`${c.name}が車両を降りました${p?'（未払い'+Math.round(p)+'Crを精算）':''}`);calcStats();renderSide();renderCrewP();});
+  const q=id=>box.querySelector('#'+id);if(q('cpClose'))q('cpClose').onclick=closeCrewP;
+  if(q('cpAdd'))q('cpAdd').onclick=()=>{const nm=NAMES.find(n=>!crew.some(c=>c.name===n))||('乗組員'+(crew.length+1));const best=JOBK[(Math.random()*JOBK.length)|0];
+    hireCrew({name:nm,best,pay:35});calcStats();renderSide();toast(`${nm}（${JOBS[best].name}）が乗りました`);renderCrewP();};
+  if(q('cpDel'))q('cpDel').onclick=()=>{const c=crew[crew.length-1];if(!c)return;dismissCrew(c);calcStats();renderSide();toast(`${c.name}が降りました`);renderCrewP();};
+  if(q('cpPay'))q('cpPay').onclick=()=>{let m=CR;for(const c of crew){const p=Math.min(m,c.owed);m-=p;c.owed-=p;if(p>0)c.mood=Math.min(100,c.mood+20);}CR=m;saveCr();crewSave();renderCrewP();};
+  if(q('cpRest'))q('cpRest').onclick=()=>{CR-=crew.length*15;gameMin+=8*60;for(const c of crew){c.health=100;c.mood=Math.min(100,c.mood+25);c.owed+=c.pay/3;}saveCr();crewSave();toast('宿で一晩休みました');renderCrewP();};
+  box.querySelectorAll('[data-hire]').forEach(b=>b.onclick=()=>{const x=hireCands(city).find(y=>y.key===b.dataset.hire);if(!x||CR<x.pay*2||STATS.beds<=crew.length)return;CR-=x.pay*2;hireCrew(x);(CREWP.hired=CREWP.hired||new Set()).add(x.key);saveCr();calcStats();renderSide();toast(`${x.name}（${JOBS[x.best].name}）を雇いました`);renderCrewP();});}
+if(INV.food==null)INV.food=20;if(INV.water==null)INV.water=0.6;
+/* ================= 人物の造形（体・服・顔）と、見た目の編集 ================= */
+const LOOKOPT={
+  skin:['#f0d0b0','#e8c4a0','#d8a880','#b88860','#8a6040','#6a4830'],
+  hair:['#2a2018','#3a2a20','#6a4a2a','#a87840','#d8c080','#8a8a88','#e8e4dc','#a03a2a','#3a5a8a'],
+  hairStyle:['短髪','長髪','結び髪','坊主','逆立ち','おかっぱ'],
+  top:['#e0884a','#4a8ae0','#7ab04a','#c06ab0','#d0b040','#40b0b0','#b05a5a','#8a7ae0','#5ac080','#e06a8a','#a0a0a0','#c08a50','#4a5a3a','#3a3a44','#e8e4da'],
+  topStyle:['上着','つなぎ','ベスト','半袖','長コート'],
+  pants:['#3a3a44','#4a4a3a','#5a4a3a','#2a3a5a','#6a6a64','#3a2a20'],
+  hat:['なし','帽子','ヘルメット','ゴーグル','ニット帽'],
+  beard:['なし','あごひげ','口ひげ'],
+  eyes:['ふつう','細目','ぱっちり','めがね'],
+  build:['ふつう','小柄','大柄','細身'],
+  boots:['作業靴','長靴','運動靴'],glove:['素手','手袋'],acc:['なし','スカーフ','背負い袋','工具ベルト','肩当て','無線機']};
+const LOOKN={skin:'肌',hair:'髪の色',hairStyle:'髪型',top:'服の色',topStyle:'服の形',pants:'ズボン',hat:'かぶり物',beard:'ひげ',eyes:'目',build:'体つき',boots:'靴',glove:'手',acc:'持ち物'};
+function randomLook(seed,col){const R=rng(seed*7919+13);const pick=a=>(R()*a.length)|0;const ti=LOOKOPT.top.indexOf(col);
+  return{skin:pick(LOOKOPT.skin),hair:pick(LOOKOPT.hair.slice(0,6)),hairStyle:pick(LOOKOPT.hairStyle),top:ti>=0?ti:pick(LOOKOPT.top),topStyle:pick(LOOKOPT.topStyle),pants:pick(LOOKOPT.pants),hat:R()<0.5?0:1+pick(LOOKOPT.hat.slice(1)),beard:R()<0.7?0:1+((R()*2)|0),eyes:pick(LOOKOPT.eyes),build:R()<0.5?0:pick(LOOKOPT.build),boots:R()<0.6?0:pick(LOOKOPT.boots),glove:R()<0.6?0:1,acc:R()<0.4?0:pick(LOOKOPT.acc)};}
+function lookOf(cr){if(!cr.look)cr.look=randomLook(cr.id+cr.name.length*31,cr.col);return cr.look;}
+function crewParts(cr,out){const L=lookOf(cr);const [wx,wz]=g2w(cr.px,cr.pz);const y0=FY+cr.wy+cr.py;
+  const skin=LOOKOPT.skin[L.skin],skd=shadeHex(skin,0.86),hair=LOOKOPT.hair[L.hair],top=LOOKOPT.top[L.top],td=shadeHex(top,0.8),tl=mixHex(top,'#ffffff',0.18),pants=L.topStyle===1?shadeHex(top,0.92):LOOKOPT.pants[L.pants],pd=shadeHex(pants,0.8),shoe='#2a2622';
+  const bs=[1,0.92,1.07,1][L.build],bw=[1,0.95,1.15,0.86][L.build];
+  const parts=[];const P=(x0,ya,z0,x1,yb,z1,c,o)=>{const p=boxPart(wx+Math.min(x0,x1),y0+ya*bs,wz+Math.min(z0,z1)*bw,wx+Math.max(x0,x1),y0+yb*bs,wz+Math.max(z0,z1)*bw,c,o);parts.push(p);return p;};
+  // 靴（作業靴・長靴・運動靴）：底・つま先・ひも。手袋
+  const bt=L.boots|0,hand=L.glove?'#3a3226':skin;
+  const FOOT=(o,y,s)=>{const sh=bt===2?'#d8d4cc':bt===1?'#2e3a2a':shoe;P(o-0.1,y+0.018,s*0.03,o+0.1,y+0.08,s*0.145,sh);P(o-0.104,y,s*0.028,o+0.106,y+0.02,s*0.147,bt===2?'#f0ece4':'#1a1814');
+    if(bt===0){P(o+0.05,y+0.02,s*0.035,o+0.104,y+0.065,s*0.14,shadeHex(sh,1.3));P(o+0.0,y+0.076,s*0.07,o+0.06,y+0.086,s*0.105,'#7a6a50');}
+    else if(bt===1){P(o-0.075,y+0.07,s*0.032,o+0.065,y+0.32,s*0.143,sh);P(o-0.078,y+0.3,s*0.03,o+0.068,y+0.33,s*0.145,shadeHex(sh,0.75));}
+    else{P(o-0.06,y+0.04,s*0.145,o+0.06,y+0.055,s*0.149,top);P(o+0.0,y+0.076,s*0.07,o+0.06,y+0.084,s*0.105,'#f0ece4');}};
+  const fx=cr.face[0],fz=cr.face[1];let ang=Math.atan2(-fz,fx);
+  const head=(hx0,hy,lying)=>{// 頭（hx0=前後の中心、hy=あごの高さ）
+    if(lying){P(hx0-0.11,hy,-0.1,hx0+0.11,hy+0.2,0.1,skin);P(hx0+0.02,hy,-0.11,hx0+0.13,hy+0.21,0.11,hair);P(hx0-0.06,hy+0.2,-0.07,hx0-0.04,hy+0.205,-0.02,'#2a2018');P(hx0-0.06,hy+0.2,0.02,hx0-0.04,hy+0.205,0.07,'#2a2018');return;}
+    P(hx0-0.05,hy-0.06,-0.045,hx0+0.04,hy+0.02,0.045,skd);P(hx0-0.1,hy,-0.1,hx0+0.1,hy+0.23,0.1,skin);
+    for(const s of[-1,1])P(hx0-0.03,hy+0.08,s*0.1,hx0+0.02,hy+0.15,s*0.115,skd);
+    P(hx0+0.1,hy+0.085,-0.016,hx0+0.125,hy+0.13,0.016,skd);P(hx0+0.1,hy+0.045,-0.035,hx0+0.104,hy+0.058,0.035,'#8a4a40');
+    const ey=hy+0.135,e=L.eyes;for(const s of[-1,1]){const z=s*0.05;if(e===1)P(hx0+0.1,ey+0.004,z-0.022,hx0+0.104,ey+0.012,z+0.022,'#1e1814');else{P(hx0+0.1,ey-0.012,z-0.02,hx0+0.104,ey+(e===2?0.026:0.016),z+0.02,'#f4f0e8');P(hx0+0.104,ey-0.008,z-0.009,hx0+0.107,ey+(e===2?0.02:0.012),z+0.009,'#2a2018');}
+      P(hx0+0.1,ey+0.03,z-0.026,hx0+0.105,ey+0.04,z+0.026,shadeHex(hair,0.8));
+      if(e===3){P(hx0+0.108,ey-0.022,z-0.034,hx0+0.112,ey+0.028,z+0.034,'#8ac8d8',{win:true});P(hx0+0.106,ey+0.026,z-0.036,hx0+0.113,ey+0.032,z+0.036,'#2a2a2a');P(hx0+0.106,ey-0.026,z-0.036,hx0+0.113,ey-0.02,z+0.036,'#2a2a2a');}}
+    if(e===3)P(hx0+0.106,ey,-0.016,hx0+0.112,ey+0.006,0.016,'#2a2a2a');
+    if(L.beard===1){P(hx0+0.02,hy-0.02,-0.085,hx0+0.108,hy+0.05,0.085,shadeHex(hair,0.9));P(hx0+0.1,hy+0.035,-0.03,hx0+0.11,hy+0.06,0.03,'#8a4a40');}else if(L.beard===2)P(hx0+0.1,hy+0.062,-0.045,hx0+0.112,hy+0.08,0.045,shadeHex(hair,0.9));
+    const hs=L.hat===2?3:L.hairStyle,ht=hy+0.23;
+    if(hs!==3){P(hx0-0.11,hy+0.17,-0.108,hx0+0.07,ht+0.03,0.108,hair);P(hx0-0.112,hy+0.06,-0.105,hx0-0.05,hy+0.2,0.105,hair);P(hx0+0.06,ht-0.03,-0.1,hx0+0.108,ht+0.02,0.1,hair);
+      if(hs===1){P(hx0-0.125,hy-0.2,-0.1,hx0-0.06,hy+0.1,0.1,hair);for(const s of[-1,1])P(hx0-0.08,hy-0.1,s*0.095,hx0+0.0,hy+0.16,s*0.115,hair);}
+      if(hs===2){P(hx0-0.19,hy+0.14,-0.045,hx0-0.11,hy+0.23,0.045,hair);P(hx0-0.2,hy-0.02,-0.03,hx0-0.15,hy+0.16,0.03,hair);}
+      if(hs===4)for(let k=0;k<4;k++)P(hx0-0.08+k*0.045,ht+0.03,-0.03,hx0-0.05+k*0.045,ht+0.09-Math.abs(k-1.5)*0.012,0.03,hair);
+      if(hs===5){for(const s of[-1,1])P(hx0-0.1,hy+0.02,s*0.098,hx0+0.07,hy+0.2,s*0.118,hair);P(hx0+0.07,ht-0.06,-0.1,hx0+0.11,ht-0.02,0.1,hair);}}
+    else P(hx0-0.105,hy+0.19,-0.103,hx0+0.06,ht+0.012,0.103,shadeHex(skin,0.92));
+    if(L.hat===1){P(hx0-0.115,ht-0.03,-0.112,hx0+0.108,ht+0.06,0.112,td,{top:top});P(hx0+0.1,ht-0.03,-0.09,hx0+0.22,ht-0.012,0.09,shadeHex(top,0.65));P(hx0+0.105,ht,-0.03,hx0+0.11,ht+0.035,0.03,'#e8e4da');}
+    else if(L.hat===2){P(hx0-0.125,ht-0.04,-0.122,hx0+0.125,ht+0.07,0.122,'#e2b21e',{top:'#f0c838'});P(hx0-0.15,ht-0.045,-0.14,hx0+0.17,ht-0.028,0.14,'#c89a14');P(hx0-0.1,ht+0.07,-0.02,hx0+0.1,ht+0.09,0.02,'#f0c838');P(hx0+0.12,ht-0.01,-0.03,hx0+0.13,ht+0.03,0.03,'#fff2c0',{em:1,glow:0.3});}
+    else if(L.hat===3){P(hx0-0.112,ht-0.075,-0.112,hx0+0.108,ht-0.045,0.112,'#3a2a20');for(const s of[-1,1])P(hx0+0.1,ht-0.085,s*0.05-0.038,hx0+0.125,ht-0.03,s*0.05+0.038,'#e0a030',{win:true});}
+    else if(L.hat===4){P(hx0-0.115,ht-0.05,-0.112,hx0+0.11,ht+0.07,0.112,td);P(hx0-0.12,ht-0.05,-0.117,hx0+0.115,ht-0.015,0.117,tl);P(hx0-0.03,ht+0.07,-0.03,hx0+0.03,ht+0.1,0.03,tl);}};
+  if(cr.pose==='sleep'){let hxw=0.45,hzw=0;if(cr.headW){const h=g2w(cr.headW[0],cr.headW[1]);hxw=h[0]-wx;hzw=h[1]-wz;}ang=Math.atan2(-hzw,hxw);
+    for(const s of[-1,1]){P(-0.85,0.02,s*0.03,-0.42,0.15,s*0.15,pants);P(-0.92,0.02,s*0.04,-0.85,0.2,s*0.14,shoe);P(-0.05,0.02,s*0.19,0.3,0.13,s*0.27,L.topStyle===3?skin:td);}
+    P(-0.44,0.02,-0.16,-0.1,0.17,0.16,pants);P(-0.1,0.02,-0.19,0.36,0.2,0.19,top,{top:tl});P(0.36,0.04,-0.05,0.42,0.14,0.05,skd);head(0.53,0.02,true);
+    P(-0.8,0.03,-0.24,0.2,0.215,0.24,'#8a9ab0',{top:'#9aaac0'});}
+  else{const sit=cr.pose==='sit',walk=cr.pose==='walk'||cr.pose==='climb',work=cr.pose==='work';const sw=walk?Math.sin(cr.phase)*0.14:0;const bob=walk?Math.abs(Math.sin(cr.phase))*0.035:(work?Math.abs(Math.sin(cr.phase*0.5))*0.015:0);
+    let tb;// 胴の下端
+    if(sit){tb=0.02;for(const s of[-1,1]){P(-0.05,0,s*0.03,0.36,0.13,s*0.15,pants);P(0.28,-0.36,s*0.04,0.4,0.02,s*0.14,pd);FOOT(0.36,-0.42,s);P(0.4,-0.08,s*0.05,0.412,0.04,s*0.13,shadeHex(pd,0.85));}}
+    else{tb=0.82+bob;for(const s of[-1,1]){const o=s*sw;P(o*0.5-0.065,0.4,s*0.025,o*0.5+0.075,0.84+bob,s*0.15,pants);P(o-0.055,0.07,s*0.035,o+0.06,0.42,s*0.14,pd);FOOT(o+0.03,0,s);P(o*0.7+0.075,0.4,s*0.05,o*0.7+0.085,0.47,s*0.13,pd);
+        P(o+0.06,0.3,s*0.05,o+0.072,0.4,s*0.125,shadeHex(pd,0.85));P(o*0.5-0.035,0.52,s*0.15,o*0.5+0.055,0.66,s*0.162,pd);P(o*0.5-0.035,0.64,s*0.15,o*0.5+0.055,0.67,s*0.165,shadeHex(pd,0.85));}}
+    const coat=L.topStyle===4,cov=L.topStyle===1,vest=L.topStyle===2,tee=L.topStyle===3;
+    P(-0.1,tb-0.02,-0.165,0.11,tb+0.06,0.165,cov?td:'#3a2a20');if(!cov)P(0.105,tb-0.005,-0.03,0.118,tb+0.045,0.03,'#c8a030');
+    P(-0.1,tb+0.05,-0.17,0.11,tb+0.3,0.17,vest?tl:top);P(-0.11,tb+0.28,-0.19,0.12,tb+0.56,0.19,vest?tl:top,{top:vest?tl:tl});
+    if(coat){P(-0.115,tb-0.3,-0.18,0.0,tb+0.05,0.18,td);for(const s of[-1,1])P(0.0,tb-0.3,s*0.06,0.115,tb+0.05,s*0.18,td);}
+    if(vest){P(-0.118,tb+0.08,-0.178,0.0,tb+0.54,0.178,top);for(const s of[-1,1]){P(0.0,tb+0.08,s*0.06,0.128,tb+0.54,s*0.178,top);P(0.128,tb+0.14,s*0.08,0.14,tb+0.24,s*0.16,td);}}
+    else if(cov){P(0.12,tb+0.3,-0.09,0.128,tb+0.44,0.09,td);for(const s of[-1,1])P(-0.02,tb+0.44,s*0.07,0.125,tb+0.565,s*0.11,td);P(0.11,tb+0.06,-0.012,0.122,tb+0.3,0.012,'#c8c8c0');}
+    else if(!tee){P(0.115,tb+0.06,-0.035,0.124,tb+0.5,0.035,mixHex(top,'#ffffff',0.5));for(const s of[-1,1]){P(0.118,tb+0.34,s*0.07,0.128,tb+0.43,s*0.15,td);P(0.11,tb+0.47,s*0.03,0.126,tb+0.56,s*0.1,td);}P(0.112,tb+0.07,-0.17,0.12,tb+0.1,0.17,td);}
+    else P(0.118,tb+0.36,-0.07,0.123,tb+0.46,0.07,tl);
+    // 腕
+    const reach=work?0.16+Math.sin(cr.phase*0.7)*0.05:sit?0.1:0;const slv=tee?skin:(vest?tl:td);
+    for(const s of[-1,1]){const o=walk?-s*sw*0.8:0;P(o*0.4-0.06,tb+0.28,s*0.19,o*0.4+0.065,tb+0.55,s*0.275,tee?top:slv);
+      if(reach){P(0.0,tb+0.2,s*0.195,0.07+reach,tb+0.31,s*0.27,slv);P(0.07+reach,tb+0.2,s*0.2,0.15+reach,tb+0.3,s*0.265,hand);P(0.1+reach,tb+0.29,s*0.205,0.14+reach,tb+0.32,s*0.235,hand);if(!tee)P(0.055+reach,tb+0.195,s*0.19,0.075+reach,tb+0.315,s*0.275,td);}
+      else{P(o-0.055,tb+0.02,s*0.195,o+0.055,tb+0.3,s*0.27,slv);P(o-0.045,tb-0.07,s*0.2,o+0.05,tb+0.03,s*0.265,hand);P(o+0.02,tb-0.05,s*0.19,o+0.055,tb+0.0,s*0.205,hand);if(!tee)P(o-0.058,tb+0.015,s*0.192,o+0.058,tb+0.045,s*0.273,td);
+        if(L.glove)P(o-0.05,tb+0.0,s*0.197,o+0.055,tb+0.035,s*0.268,'#5a4a36');}
+      P(-0.112,tb+0.535,s*0.17,0.122,tb+0.56,s*0.195,td);}
+    // 襟・反射帯・持ち物（スカーフ・背負い袋・工具ベルト・肩当て・無線機）
+    P(0.04,tb+0.54,-0.1,0.13,tb+0.578,0.1,tee?shadeHex(top,0.85):tl);
+    if(cov)P(-0.106,tb+0.18,-0.176,0.116,tb+0.215,0.176,'#e8e0a0');
+    {const ac=L.acc|0,sc=mixHex(LOOKOPT.top[(L.top+5)%LOOKOPT.top.length],'#b04a3a',0.3);
+     if(ac===1){P(-0.08,tb+0.54,-0.11,0.09,tb+0.61,0.11,sc);P(0.08,tb+0.36,0.03,0.105,tb+0.56,0.085,sc);P(0.085,tb+0.34,0.035,0.1,tb+0.37,0.08,shadeHex(sc,0.8));}
+     else if(ac===2){const bp='#5a5a3a';P(-0.25,tb+0.2,-0.13,-0.11,tb+0.52,0.13,bp);P(-0.262,tb+0.42,-0.12,-0.2,tb+0.53,0.12,shadeHex(bp,0.8));P(-0.27,tb+0.24,-0.08,-0.25,tb+0.36,0.08,shadeHex(bp,1.1));
+       P(-0.235,tb+0.52,-0.15,-0.13,tb+0.6,0.15,'#8a6a4a');for(const s of[-1,1])P(0.12,tb+0.28,s*0.08,0.13,tb+0.565,s*0.115,'#3a3a2a');}
+     else if(ac===3){for(const s of[-1,1]){P(-0.03,tb-0.09,s*0.165,0.08,tb+0.05,s*0.205,'#7a5a3a');P(-0.03,tb+0.02,s*0.163,0.08,tb+0.05,s*0.208,'#5a4028');}
+       P(-0.08,tb-0.22,-0.212,-0.06,tb+0.03,-0.19,'#8a6a4a');P(-0.1,tb-0.01,-0.216,-0.03,tb+0.04,-0.186,'#6a6a6a');P(0.05,tb-0.18,0.205,0.065,tb+0.0,0.22,'#c8c8c0');}
+     else if(ac===4){for(const s of[-1,1]){P(-0.125,tb+0.5,s*0.14,0.135,tb+0.6,s*0.3,'#5a5a4a');P(-0.128,tb+0.47,s*0.2,0.138,tb+0.52,s*0.305,'#4a4a3c');}}
+     else if(ac===5){P(0.12,tb+0.38,-0.16,0.165,tb+0.5,-0.08,'#2a2a2a');P(0.13,tb+0.5,-0.135,0.14,tb+0.72,-0.125,'#1a1a1a');P(0.165,tb+0.46,-0.11,0.168,tb+0.48,-0.095,'#60ff80',{em:1});}}
+    if(cr.job==='mech'||cr.job==='miner'||cr.job==='crane'){P(-0.13,tb-0.06,-0.19,-0.09,tb+0.08,-0.05,'#5a4a3a');P(-0.14,tb-0.1,-0.16,-0.1,tb+0.02,-0.13,'#c8c8c0');}
+    if(cr.job==='doc')P(0.118,tb+0.38,0.06,0.126,tb+0.46,0.14,'#e8e4da');
+    head(0,tb+0.6,false);}
+  {const q=crewLow(cr);if(q.th||q.kl!==1||q.dy)crewBend(parts,wx,y0,q);}
+  rotParts(parts,wx,wz,ang);out.push(...parts);
+  cr._head=[wx,y0+(cr.pose==='sleep'?0.5:(cr.pose==='sit'?1.05:1.7)),wz];}
+// 低い部屋の乗組員（作者が3Bを選択）：2.1〜1.5m はかがみ、1.2m ははう。下がった屋根の上では下げて描く
+const CRLOW=[null,{th:16,kl:0.96,sp:0.85},{th:34,kl:0.8,sp:0.7},{th:50,kl:0.62,sp:0.55},{th:74,kl:0.5,sp:0.35}];
+function crewLow(cr){const k=crewLv(cr),i=Math.floor(cr.px),j=Math.floor(cr.pz);const o={th:0,kl:1,dy:0,sp:1};if(!RHT.some(m=>m.size))return o;
+  if(isRoom(k,i,j)){const n=rhI(k,i,j);if(n&&cr.pose!=='sleep'&&cr.pose!=='climb'){const c=CRLOW[n];if(cr.pose==='sit'){o.th=[0,0,0,14,38][n];o.dy=-(cr.py||0)*(1-Math.min(1,(RHS[n]-0.05)/2.4));}else{o.th=c.th;o.kl=c.kl;}o.sp=c.sp;}}
+  else o.dy=-roofDrop(k,i,j);return o;}
+// 腰（0.84m）から上を前へ傾け、脚を縮める（前は +x）
+function crewBend(parts,wx,y0,q){const hip=0.84,a=q.th*Math.PI/180,ca=Math.cos(a),sa=Math.sin(a),kl=q.kl,dy=q.dy||0;
+  const PT=p=>{const lx=p[0]-wx,ly=p[1]-y0;if(ly<=hip)return[wx+lx,y0+ly*kl+dy,p[2]];const d=ly-hip;return[wx+lx*ca+d*sa,y0+hip*kl+d*ca-lx*sa+dy,p[2]];};
+  for(const p of parts){if(p.faces)for(const f of p.faces){const up=(f.fc?f.fc[1]:p.cy)-y0>hip;f.v=f.v.map(PT);if(f.fc)f.fc=PT(f.fc);if(up&&a&&f.n){const n=f.n;f.n=[n[0]*ca+n[1]*sa,n[1]*ca-n[0]*sa,n[2]];f.s=shadeOf(f.n);}}const c=PT([p.cx,p.cy,p.cz]);p.cx=c[0];p.cy=c[1];p.cz=c[2];}}
+/* ---- 見た目の編集 ---- */
+function lookPortrait(cv,cr){const L=lookOf(cr),g=cv.getContext('2d'),W=cv.width,H=cv.height;g.clearRect(0,0,W,H);g.fillStyle='#3a3530';g.fillRect(0,0,W,H);
+  const skin=LOOKOPT.skin[L.skin],hair=LOOKOPT.hair[L.hair],top=LOOKOPT.top[L.top],pants=L.topStyle===1?top:LOOKOPT.pants[L.pants];const bw=[1,0.95,1.15,0.86][L.build],bs=[1,0.92,1.07,1][L.build];
+  const cx=W/2,u=H/200*bs,by=H-8;const R=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(cx+x*u*bw,by-y*u-h*u,w*u*bw,h*u);};
+  const bt=L.boots|0,bc=bt===2?'#d8d4cc':bt===1?'#2e3a2a':'#2a2622',hc=L.glove?'#3a3226':skin,ac=L.acc|0;
+  R(-16,9,13,76,pants);R(3,9,13,76,pants);R(-17,0,14,9,bc);R(3,0,14,9,bc);R(-18,0,16,2.5,bt===2?'#f0ece4':'#1a1814');R(2,0,16,2.5,bt===2?'#f0ece4':'#1a1814');if(bt===1){R(-16.5,9,14,24,bc);R(2.5,9,14,24,bc);}
+  R(-14,40,9,10,shadeHex(pants,0.85));R(5,40,9,10,shadeHex(pants,0.85));
+  if(L.topStyle===4)R(-19,52,38,40,shadeHex(top,0.8));R(-18,84,36,58,L.topStyle===2?mixHex(top,'#ffffff',0.18):top);
+  if(L.topStyle===2){R(-19,88,14,54,top);R(5,88,14,54,top);}else if(L.topStyle===1){R(-10,116,20,16,shadeHex(top,0.8));R(-1,86,2,30,'#c8c8c0');}else if(L.topStyle===0){R(-3,88,6,52,mixHex(top,'#ffffff',0.5));}
+  const slv=L.topStyle===3?skin:shadeHex(top,0.8);R(-28,86,9,54,slv);R(19,86,9,54,slv);if(L.topStyle===3){R(-28,116,9,24,top);R(19,116,9,24,top);}R(-27,76,8,11,hc);R(19,76,8,11,hc);
+  if(ac===2){R(-14,90,3,52,'#3a3a2a');R(11,90,3,52,'#3a3a2a');}else if(ac===3){R(-23,78,9,13,'#7a5a3a');R(14,78,9,13,'#7a5a3a');R(-26,70,3,20,'#8a6a4a');}
+  else if(ac===4){R(-31,132,17,9,'#5a5a4a');R(14,132,17,9,'#5a5a4a');}else if(ac===5){R(6,110,9,13,'#2a2a2a');R(8,123,2,20,'#1a1a1a');}
+  R(-5,140,10,8,shadeHex(skin,0.86));if(ac===1){const sc=mixHex(LOOKOPT.top[(L.top+5)%LOOKOPT.top.length],'#b04a3a',0.3);R(-12,136,24,8,sc);R(4,112,6,26,sc);}R(-13,146,26,30,skin);R(-15,156,2,9,shadeHex(skin,0.86));R(13,156,2,9,shadeHex(skin,0.86));
+  const e=L.eyes;for(const s of[-1,1]){if(e===1)R(s*6.5-3,164,6,1.5,'#1e1814');else{R(s*6.5-3,162,6,e===2?5:3.6,'#f4f0e8');R(s*6.5-1.3,162.4,2.6,e===2?4:2.8,'#2a2018');}R(s*6.5-3.6,168,7.2,1.4,shadeHex(hair,0.8));if(e===3){g.strokeStyle='#2a2a2a';g.lineWidth=1.5;g.strokeRect(cx+(s*6.5-4.5)*u*bw,by-168*u,9*u*bw,8*u);}}
+  R(-1.5,155,3,6,shadeHex(skin,0.86));R(-4.5,151,9,1.6,'#8a4a40');if(L.beard===1)R(-12,146,24,7,shadeHex(hair,0.9));if(L.beard===2)R(-6,153.5,12,2.4,shadeHex(hair,0.9));
+  const hs=L.hat===2?3:L.hairStyle;if(hs!==3){R(-14,171,28,8,hair);R(-15,160,3,14,hair);R(12,160,3,14,hair);if(hs===1){R(-17,128,5,44,hair);R(12,128,5,44,hair);}if(hs===2)R(-4,178,8,7,hair);if(hs===4)for(let k=0;k<5;k++)R(-11+k*5,179,3.4,6-Math.abs(k-2)*1.2,hair);if(hs===5){R(-16,150,4,24,hair);R(12,150,4,24,hair);R(-13,168,26,4,hair);}}
+  if(L.hat===1){R(-15,171,30,10,shadeHex(top,0.8));R(-17,169,34,3,shadeHex(top,0.65));}else if(L.hat===2){R(-16,170,32,13,'#e2b21e');R(-19,169,38,3,'#c89a14');R(-2,176,4,4,'#fff2c0');}else if(L.hat===3){R(-14.5,170,29,3,'#3a2a20');R(-11,169,9,6,'#e0a030');R(2,169,9,6,'#e0a030');}else if(L.hat===4){R(-15,170,30,12,shadeHex(top,0.8));R(-15.5,170,31,3.5,mixHex(top,'#ffffff',0.18));R(-3,182,6,4,mixHex(top,'#ffffff',0.18));}}
+function openLookEditor(cr,done){const box=document.getElementById('crewBox');document.getElementById('crewp').style.display='flex';const L=lookOf(cr);
+  const draw=()=>{let h=`<h3>🧍 ${cr.name}の見た目</h3><div style="display:flex;gap:14px;flex-wrap:wrap"><canvas id="lookCv" width="180" height="300" style="border-radius:10px;flex:none"></canvas><div style="flex:1;min-width:260px">
+      <div style="margin-bottom:8px">名前 <input id="lookName" value="${cr.name}" maxlength="8" style="font-size:14px;padding:4px 6px;width:9em"></div>`;
+    for(const k of Object.keys(LOOKOPT)){const opts=LOOKOPT[k],isCol=opts[0][0]==='#';h+=`<div style="display:flex;align-items:center;gap:6px;margin:5px 0"><span style="width:5.2em;color:var(--dim)">${LOOKN[k]}</span>`+
+        (isCol?opts.map((c,n)=>`<button data-lk="${k}" data-v="${n}" style="width:24px;height:24px;padding:0;border-radius:6px;background:${c};${L[k]===n?'outline:2px solid var(--ac);outline-offset:1px':''}"></button>`).join(''):
+          opts.map((c,n)=>`<button data-lk="${k}" data-v="${n}" style="padding:4px 8px;font-size:12px;${L[k]===n?'background:var(--ac);color:#2a1a08':''}">${c}</button>`).join(''))+'</div>';}
+    h+=`</div></div><div class="row2"><button id="lookRnd">🎲 おまかせ</button><button id="lookOk" style="background:var(--ac);color:#2a1a08;font-weight:700">決定</button></div>`;box.innerHTML=h;lookPortrait(box.querySelector('#lookCv'),cr);
+    box.querySelectorAll('[data-lk]').forEach(b=>b.onclick=()=>{cr.name=box.querySelector('#lookName').value.trim()||cr.name;L[b.dataset.lk]=+b.dataset.v;if(b.dataset.lk==='top')cr.col=LOOKOPT.top[L.top];draw();});
+    box.querySelector('#lookRnd').onclick=()=>{cr.name=box.querySelector('#lookName').value.trim()||cr.name;Object.assign(L,randomLook((Math.random()*1e6)|0));cr.col=LOOKOPT.top[L.top];draw();};
+    box.querySelector('#lookOk').onclick=()=>{cr.name=box.querySelector('#lookName').value.trim()||cr.name;crewSave();if(done)done();else renderCrewP();};};
+  draw();}
+/* ================= 描画本体（WebGL） ================= */
+let lampCount=0;
+const bgc=document.getElementById('bg'),bctx=bgc.getContext('2d');
+const glc=document.getElementById('gl');
+const gl=glc.getContext('webgl2',{antialias:true,alpha:true,premultipliedAlpha:false});
+if(!gl)setTimeout(()=>toast('この端末ではWebGL2が使えないため、表示できません'),500);
+/* ---- 重さ（処理の負荷）を測る（作者の希望 2026-12-16） ----
+   「≡」→「📊 重さを測る」で小窓を出す。1コマにかかる時間・1秒のコマ数・描く回数・三角形の数を出し、
+   同じ車両を1・5・10台並べて描く試験ができる（並べた車両は見た目だけで、動き・当たりはない）。 */
+var PERF={on:false,n:1,calls:0,tris:0,lines:0,cat:'',main:true,byCat:{},ms:[],fr:[],meshMs:0,buildMs:0,auto:null,res:[],last:null};
+function perfOffsets(){const n=PERF.on?PERF.n:1;if(n<=1)return[null];const sx=L+8,sz=W+8,o=[];
+  // 横に5台ずつ並べ、6台目からは後ろの列。元の車両は1列目の真ん中
+  for(let p=0;p<n;p++){if(p===2)continue;const col=p%5,row=Math.floor(p/5);o.push([row*sx,(col-2)*sz]);}o.push(null);return o;}
+if(gl){const _da=gl.drawArrays.bind(gl),_di=gl.drawArraysInstanced.bind(gl);
+  const cnt=(m,c,k)=>{if(!PERF.on)return;PERF.calls++;if(m===gl.TRIANGLES){const t=c*k/3;PERF.tris+=t;if(PERF.main&&PERF.cat)PERF.byCat[PERF.cat]=(PERF.byCat[PERF.cat]||0)+t;}else PERF.lines+=c*k/2;};
+  gl.drawArrays=function(m,f,c){cnt(m,c,1);return _da(m,f,c);};
+  gl.drawArraysInstanced=function(m,f,c,n){cnt(m,c,n);return _di(m,f,c,n);};}
+const PX1=new Uint8Array(4);
+function perfFrame(fn,now){if(!PERF.on){fn();return;}
+  PERF.calls=0;PERF.tris=0;PERF.lines=0;PERF.byCat={};const t0=performance.now();fn();
+  if(gl)gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,PX1);// 絵を描き終わるまで待って、描く時間も含めて測る
+  const ms=performance.now()-t0;PERF.ms.push(ms);PERF.fr.push(now);if(PERF.ms.length>90){PERF.ms.shift();PERF.fr.shift();}
+  PERF.last={calls:PERF.calls,tris:PERF.tris,lines:PERF.lines,byCat:PERF.byCat};
+  if(PERF.auto)perfAutoStep(now,ms);
+  if(!PERF.uiT||now-PERF.uiT>400){PERF.uiT=now;perfUI();}}
+function perfAvg(){const a=PERF.ms,f=PERF.fr;if(a.length<2)return{ms:0,fps:0};const ms=a.reduce((x,y)=>x+y,0)/a.length;const fps=(f.length-1)/((f[f.length-1]-f[0])/1000);return{ms,fps};}
+const fmtK=v=>v>=1e6?(v/1e6).toFixed(2)+'百万':v>=1e4?(v/1e4).toFixed(1)+'万':Math.round(v)+'';
+function perfAutoStep(now,ms){const A=PERF.auto;
+  if(!A.t0){A.t0=now;A.acc=[];return;}
+  if(now-A.t0<1200)return;// 並べ替えた直後は落ち着くまで待つ
+  A.acc.push([now,ms]);
+  if(now-A.t0>4200){const a=A.acc;const avg=a.reduce((x,y)=>x+y[1],0)/a.length;const fps=(a.length-1)/((a[a.length-1][0]-a[0][0])/1000);
+    const srt=a.map(x=>x[1]).sort((x,y)=>x-y),p95=srt[Math.floor(srt.length*0.95)];
+    PERF.res.push({n:PERF.n,ms:avg,p95,fps,calls:PERF.last.calls,tris:PERF.last.tris});
+    const nx=A.list.shift();if(nx==null){PERF.auto=null;PERF.n=A.n0;perfSave();toast('重さの試験が終わりました');}else{PERF.n=nx;A.t0=0;}}}
+function perfSave(){try{const log=JSON.parse(localStorage.getItem('crawlerPerfLog')||'[]');log.push({at:new Date().toISOString(),dev:navigator.userAgent,px:[glc.width,glc.height],L,W,res:PERF.res});while(log.length>20)log.shift();localStorage.setItem('crawlerPerfLog',JSON.stringify(log));}catch(e){}}
+function perfToggle(){PERF.on=!PERF.on;let box=document.getElementById('perfBox');
+  if(!PERF.on){if(box)box.style.display='none';PERF.n=1;PERF.auto=null;return;}
+  if(!box){box=document.createElement('div');box.id='perfBox';
+    box.style.cssText='position:fixed;top:58px;left:134px;z-index:60;background:rgba(20,18,16,.88);color:#eee;border:1px solid var(--bd,#555);border-radius:10px;padding:8px 10px;font-size:13px;line-height:1.5;max-width:min(360px,92vw);pointer-events:auto';
+    box.innerHTML='<div style="display:flex;align-items:center;gap:6px"><b style="flex:1">📊 重さ（処理の負荷）</b><button data-k="x" style="min-width:36px;min-height:32px">✕</button></div>'+
+      '<div id="perfNow"></div><div style="margin-top:6px">並べる台数：<span id="perfN"></span></div>'+
+      '<div style="margin-top:6px"><button data-k="auto" style="min-height:36px;padding:0 10px">▶ 1・5・10台を順に測る（約15秒）</button></div><div id="perfRes" style="margin-top:6px"></div><div id="perfCat" style="margin-top:6px;opacity:.85"></div>';
+    document.body.appendChild(box);
+    box.addEventListener('pointerdown',e=>e.stopPropagation());
+    box.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k;
+      if(k==='x')perfToggle();else if(k==='auto'){PERF.res=[];PERF.auto={list:[5,10],n0:PERF.n,t0:0};PERF.n=1;perfUI(true);}
+      else if(k.startsWith('n')){PERF.auto=null;PERF.n=+k.slice(1);PERF.ms=[];PERF.fr=[];perfUI(true);}});}
+  box.style.display='block';PERF.ms=[];PERF.fr=[];perfUI(true);}
+function perfUI(full){const box=document.getElementById('perfBox');if(!box||!PERF.on)return;
+  const {ms,fps}=perfAvg(),Lt=PERF.last||{calls:0,tris:0,byCat:{}};
+  const col=ms<12?'#8fe08f':ms<25?'#f0d060':'#ff7a60';
+  box.querySelector('#perfNow').innerHTML='1コマにかかる時間 <b style="color:'+col+'">'+ms.toFixed(1)+' ms</b>（16.7msまでなら1秒60コマ）<br>1秒のコマ数 <b>'+fps.toFixed(0)+'</b>・描く回数 <b>'+Lt.calls+'</b>・三角形 <b>'+fmtK(Lt.tris)+'</b><br>車両の組み立て '+PERF.buildMs.toFixed(0)+' ms・形の送り込み '+PERF.meshMs.toFixed(0)+' ms';
+  if(full||PERF.auto||PERF._n!==PERF.n){PERF._n=PERF.n;box.querySelector('#perfN').innerHTML=[1,5,10].map(n=>'<button data-k="n'+n+'" style="min-width:52px;min-height:36px;margin-right:4px;'+(PERF.n===n?'background:#c9a050;color:#111':'')+'">'+n+'台</button>').join('');}
+  const R=PERF.res;box.querySelector('#perfRes').innerHTML=(PERF.auto?'<div>測っています…（'+PERF.n+'台）</div>':'')+(R.length?'<table style="border-collapse:collapse;font-size:12px"><tr><th>台数</th><th>1コマ</th><th>重い時</th><th>コマ/秒</th><th>描く回数</th><th>三角形</th></tr>'+
+    R.map(r=>'<tr><td>'+r.n+'台</td><td>'+r.ms.toFixed(1)+'ms</td><td>'+r.p95.toFixed(1)+'ms</td><td>'+r.fps.toFixed(0)+'</td><td>'+r.calls+'</td><td>'+fmtK(r.tris)+'</td></tr>').join('')+'</table>':'');
+  const C=Object.entries(Lt.byCat).sort((a,b)=>b[1]-a[1]);const tot=C.reduce((x,y)=>x+y[1],0)||1;
+  box.querySelector('#perfCat').innerHTML='三角形の内訳（元の車両と地面）：<br>'+C.map(([k,v])=>k+' '+fmtK(v)+'（'+Math.round(v/tot*100)+'%）').join('・');}
+/* ---- 行列 ---- */
+const M4={
+  id(){return new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1])},
+  mul(a,b){const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++){let s=0;for(let k=0;k<4;k++)s+=a[k*4+r]*b[c*4+k];o[c*4+r]=s;}return o},
+  tr(x,y,z){const m=M4.id();m[12]=x;m[13]=y;m[14]=z;return m},
+  rz(a){const c=Math.cos(a),s=Math.sin(a),m=M4.id();m[0]=c;m[1]=s;m[4]=-s;m[5]=c;return m},
+  rx(a){const c=Math.cos(a),s=Math.sin(a),m=M4.id();m[5]=c;m[6]=s;m[9]=-s;m[10]=c;return m},
+  ry(a){const c=Math.cos(a),s=Math.sin(a),m=M4.id();m[0]=c;m[2]=-s;m[8]=s;m[10]=c;return m},
+  mz(){const m=M4.id();m[10]=-1;return m}, // 前後そのまま、左右（z）だけ鏡に映す
+};
+/* ---- シェーダー ---- */
+const FS_MAIN=`#version 300 es
+precision highp float;
+in vec3 vCol;in vec3 vWorld;in float vKind;in vec3 vNor;in vec3 vLoc;
+uniform float uDirt,uDirtY,uPat;uniform vec3 uPc2,uPc3;
+uniform vec3 uLight,uFog,uEye,uGlass,uLD;uniform float uFogOn,uNight,uAlpha;uniform vec4 uTint,uPaint;uniform vec2 uFogD;
+uniform float uClip;uniform mat4 uVInv;uniform highp sampler2D uRoom;uniform vec4 uRG;uniform vec2 uRH;
+uniform float uDOn,uDN,uDFr;uniform float uDZ[7];uniform vec4 uDH[48];uniform vec4 uDB;uniform mat4 uDInv;
+out vec4 o;
+bool rmAt(int i,int j,int k){return texelFetch(uRoom,ivec2(i+1,k*(int(uRG.y)+2)+j+1),0).r>0.1;}
+float rmH(int i,int j,int k){return texelFetch(uRoom,ivec2(i+1,k*(int(uRG.y)+2)+j+1),0).r;}
+float h3(vec3 p){p=fract(p*0.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
+  return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
+// 汚れ：下ほど泥と油の黒ずみ、上の面に砂ぼこり、角やはげた所に地の金属。さびだらけは、さびの染みと縦のたれ
+vec3 grime(vec3 a,vec3 n,float dl){vec3 q=vLoc;float y=q.y-uDirtY,s=dl>1.5?1.:0.;
+  float big=vn(q*1.3),mid=vn(q*4.1+7.),fine=vn(q*13.+3.);
+  float low=1.-smoothstep(0.,2.4,y);
+  float g=clamp(low*(0.3+0.55*big)+(mid-0.5)*0.35,0.,1.)*(0.5+0.4*s);
+  a=mix(a,vec3(.25,.21,.16),g*0.6);
+  float up=clamp(n.y,0.,1.);a=mix(a,vec3(.6,.53,.4),up*(0.16+0.16*s)*(0.55+0.45*big));
+  float ch=smoothstep(0.74,0.8,fine*0.6+mid*0.4)*(0.55+0.45*low);a=mix(a,vec3(.44,.43,.41),ch*(0.45+0.35*s));
+  if(s>0.5){float r=smoothstep(0.5,0.72,big*0.55+mid*0.45);a=mix(a,vec3(.46,.24,.11),r*0.7);
+    float vt=1.-abs(n.y),st=vn(vec3(q.x*9.,q.y*0.7+big,q.z*9.));a=mix(a,vec3(.34,.19,.1),smoothstep(0.6,0.8,st)*vt*0.55);}
+  return a;}
+// 模様（足回り・腕・それらの装甲など、色をまとめて塗る部品）：部品の中の位置で、主色・副色・差し色を選ぶ（作者の希望 2026-12-18）
+float patK(vec3 q){int pi=int(uPat+.5);float t=0.;
+  if(pi==1)t=fract(q.y*0.42)<0.45?1.:(fract(q.y*0.42)<0.5?2.:0.);
+  else if(pi==2){float f=fract(q.y*0.5);t=f<0.4?1.:(f<0.46||abs(f-0.7)<0.025?2.:0.);}
+  else if(pi==3){float f=fract(q.y*0.55);t=abs(f-0.5)<0.12?1.:(abs(f-0.5)<0.16?2.:0.);}
+  else if(pi==4){float f=fract((q.x+q.z)*0.35);t=f<0.5?1.:(f<0.54?2.:0.);}
+  else if(pi==5){float f=fract((q.x+q.z)*0.9+q.y*0.9);t=f<0.3?1.:(f<0.4?2.:0.);}
+  else if(pi==6){float f=fract(q.y*0.38);t=f<0.5?1.:(f<0.55?2.:0.);}
+  else if(pi==7){float a=vn(q*1.1+3.),b=vn(q*1.6+11.);t=a>0.56?1.:(b>0.62?2.:0.);}
+  else if(pi==8){float a=vn(q*vec3(0.55,0.9,0.55)+5.);t=a>0.5?1.:0.;if(vn(q*0.8+19.)>0.7)t=2.;}
+  else if(pi==9){vec3 c=floor(q/0.12);float a=h3(floor(c/vec3(4.,3.,4.))+31.)*0.65+h3(c+37.)*0.35;t=a>0.74?2.:(a>0.52?1.:0.);}
+  else if(pi==10){vec3 c=floor(q*vec3(0.8,1.,0.8)),f=fract(q*vec3(0.8,1.,0.8))-0.5;float r=h3(c+41.);vec3 d=vec3(h3(c+1.),h3(c+2.),h3(c+3.))-0.5;t=r<0.3?0.:(dot(f,d)>0.?(r<0.65?1.:2.):0.);}
+  else if(pi==11){float a=vn(vec3(q.x*1.6,q.y*0.4,q.z*1.6)+61.);float w=sin((q.x+q.z)*5.5+q.y*1.2+a*7.);t=w>0.45?(a>0.62?2.:1.):0.;}
+  else if(pi==12){t=fract((q.x+q.y+q.z)*1.25)<0.5?1.:2.;}
+  else if(pi==13){float a=vn(vec3(q.x*6.,q.y*0.6,q.z*6.)+71.);t=a>0.68?1.:(vn(q*3.+81.)>0.8?1.:0.);}
+  return t;}
+// 破損の表現（製造面の更新リストの6つ目 2026-12-18。作者が 1B・2B・3C・4C を選択）：汚れの上に重ねる。直すと消える
+// q＝車両の中の位置、m＝車両の中の面の向き。uDZ＝7か所の傷み（0〜1。前・左・右・後ろ・上・左の足回り・右の足回り）
+float dZone(vec3 q,vec3 m){if(q.y<uDB.z-0.1)return q.z*uDFr>0.?uDZ[6]:uDZ[5];
+  if(m.y>0.7)return uDZ[4];if(abs(m.x)>=abs(m.z))return m.x*uDFr>0.?uDZ[0]:uDZ[3];return m.z*uDFr>0.?uDZ[2]:uDZ[1];}
+// uDH：当たった跡（2つで1組。A＝位置と種類（0はじいた・1傷めた/止まった・2貫通・3壊れた部品の焦げ・4壊れた操縦室）、B＝弾の向きと大きさ）
+vec3 dmgCol(vec3 a,vec3 q,vec3 m,inout float dk){
+  float d=dZone(q,m),ex=1.;
+  if(q.y>uDB.z-0.1&&q.y<uDB.w)ex=max(smoothstep(uDB.x-0.6,uDB.x-0.12,abs(q.x)),smoothstep(uDB.y-0.6,uDB.y-0.12,abs(q.z))); // 車内の壁・床・家具には付けない
+  d*=ex;
+  if(d>0.02){float s1=vn(q*vec3(0.45,0.3,0.45)+13.)*0.55+vn(q*vec3(2.4,1.2,2.4)+5.)*0.3+vn(q*9.+2.)*0.15,th=1.-d*0.62;
+    float soot=smoothstep(th,th+0.16,s1),rim=smoothstep(th-0.14,th,s1)*(1.-soot);
+    a=mix(a,vec3(.3,.2,.12),rim*0.5*min(1.,d*2.));a=mix(a,vec3(.06,.055,.05),soot*0.8);
+    float sc=vn(vec3(q.x*2.+q.z*6.,q.y*24.,q.z*2.+q.x*6.));a=mix(a,vec3(.58,.56,.52),smoothstep(0.84,0.92,sc+d*0.06)*min(1.,d*1.6)*0.55);
+    dk*=1.-d*0.3*smoothstep(0.55,0.8,vn(q*2.3+29.));}
+  int N=int(uDN+.5);
+  for(int i=0;i<24;i++){if(i>=N)break;vec4 A=uDH[i*2],B=uDH[i*2+1];vec3 v=q-A.xyz;float ty=A.w,s=B.w,r;
+    if(ty<2.5){if(ex<0.3)continue;float t=dot(v,B.xyz);if(t<-0.7||t>(A.y<uDB.z?1.4:0.45)||dot(m,B.xyz)>0.3)continue;r=length(v-B.xyz*t);}else r=length(v);
+    if(r>s*2.4+0.3)continue;
+    float rj=r*(0.8+0.45*vn(q*13.+float(i)*3.7));
+    if(ty>2.5){float k=1.-smoothstep(s*0.4,s*1.2,rj);a=mix(a,vec3(.05,.045,.04),k*0.92);a=mix(a,vec3(.3,.24,.34),smoothstep(s*1.6,s*1.1,rj)*(1.-k)*0.35);dk*=1.-k*0.2;continue;}
+    if(ty>1.5){float h=0.04+0.07*s;
+      vec3 lat=v-B.xyz*dot(v,B.xyz);float lw=length(vec2(lat.x,lat.z));if(v.y<-h&&v.y>-s*2.2&&lw<h*0.55+0.03*vn(q*9.+float(i)))a=mix(a,vec3(.05,.04,.03),0.75*(1.+v.y/(s*2.2)));
+      if(rj<h){a=vec3(.015);dk*=0.5;continue;}
+      if(rj<h*1.45){a=mix(vec3(.5,.46,.4),vec3(.45,.26,.12),smoothstep(h,h*1.45,rj));continue;}
+      float k=1.-smoothstep(h,s*0.95,rj);a=mix(a,vec3(.07,.06,.05),pow(k,1.3)*0.9);continue;}
+    if(ty>0.5){float k=1.-smoothstep(0.05,s*0.55,rj);a=mix(a,vec3(.1,.085,.07),k*0.75);if(rj<0.03+0.035*s){a=vec3(.6,.58,.53);dk*=0.8;}continue;}
+    if(rj<0.05+0.05*s){a=mix(a,vec3(.72,.7,.64),0.8);}else if(rj<0.08+0.07*s)a=mix(a,vec3(.12,.1,.08),0.5);}
+  return a;}
+// 窓：壊れた操縦室と貫通の近くの窓にひび
+vec3 dmgGlass(vec3 c,vec3 q){int N=int(uDN+.5);
+  for(int i=0;i<24;i++){if(i>=N)break;vec4 A=uDH[i*2],B=uDH[i*2+1];if(A.w<1.5||(A.w>2.5&&A.w<3.5))continue;float s=B.w*(A.w>3.5?1.6:0.8),r=length(q-A.xyz);if(r>s)continue;
+    float f=1.-r/s,cr=abs(vn(q*6.+float(i)*5.)-0.5)*abs(vn(q*15.+float(i))-0.5);c=mix(c,vec3(.86,.9,.92),smoothstep(0.012,0.,cr)*0.85*f);c*=1.-0.35*f*f;}
+  return c;}
+void main(){
+  // 脚・腕などは部屋の中に入る部分を描かない（作者の指示 2026-12-16）
+  if(uClip>0.5){vec3 q=(uVInv*vec4(vWorld,1.)).xyz;float fx=q.x+uRG.x*.5,fz=q.z+uRG.y*.5,fy=(q.y-uRG.w)/uRH.x;
+    int i=int(floor(fx)),j=int(floor(fz)),k=int(floor(fy));
+    if(i>=0&&j>=0&&k>=0&&float(i)<uRG.x&&float(j)<uRG.y&&float(k)<uRG.z){float yy=q.y-uRG.w-float(k)*uRH.x;
+      if(yy>0.01&&rmAt(i,j,k)&&yy<uRH.y*rmH(i,j,k)-0.01){float e=0.085,ax=fx-float(i),az=fz-float(j);
+        if(!((ax<e&&!rmAt(i-1,j,k))||(ax>1.-e&&!rmAt(i+1,j,k))||(az<e&&!rmAt(i,j-1,k))||(az>1.-e&&!rmAt(i,j+1,k))))discard;}}}
+  vec3 n=normalize(vNor);float sh=0.56+0.44*max(0.,dot(n,uLD));vec3 c;
+  // 汚れ（作者が選択 2026-12-18）：部品の汚れの段階は kind の10の位（1＝使い込み・2＝さびだらけ）。無ければ uDirt
+  float vk=vKind,dl=uDirt;if(vk>9.5){dl=floor(vk/10.+0.001);vk-=dl*10.;}
+  vec3 dq=vec3(0),dm=vec3(0,1,0);if(uDOn>0.5){dq=(uDInv*vec4(vWorld,1.)).xyz;dm=normalize(mat3(uDInv)*n);}
+  if(vk>2.5){c=uGlass;if(uDOn>0.5)c=dmgGlass(c,dq);}
+  else if(vk>1.5)c=uNight>0.3?vec3(1.,.78,.47):vCol*sh*uLight;
+  else if(vk>0.5)c=vCol;
+  else{vec3 a=vCol;if(vk>0.1&&uPaint.a>0.5){float l=dot(vCol,vec3(.3,.59,.11));vec3 pc=uPaint.rgb;if(uPat>0.5){float t=patK(vLoc);pc=t>1.5?uPc3:(t>0.5?uPc2:pc);}a=pc*clamp(l/0.4,0.35,1.7);}
+    if(dl>0.5)a=grime(a,n,dl);float dk=1.;if(uDOn>0.5)a=dmgCol(a,dq,dm,dk);c=a*sh*dk*uLight;}
+  if(uFogOn>1.5){float d=distance(vWorld,uEye);float t=clamp((d-uFogD.x)/max(1.,uFogD.y),0.,1.);t=1.-(1.-t)*(1.-t);if(uFogOn>2.99&&t>0.985)discard;c=mix(c,uFog,t*min(1.,uFogOn-2.));}
+  else if(uFogOn>0.5){float d=distance(vWorld,uEye);c=mix(c,uFog,clamp((d-uFogD.x)/max(1.,uFogD.y),0.,.88));}
+  c=mix(c,uTint.rgb,uTint.a);
+  o=vec4(c,uAlpha);
+}`;
+const VS_MAIN=`#version 300 es
+in vec3 aPos;in vec3 aNor;in vec3 aCol;in float aKind;in vec2 aWrap;
+uniform mat4 uVP,uModel;uniform float uTravel,uSpan;
+out vec3 vCol;out vec3 vWorld;out float vKind;out vec3 vNor;out vec3 vLoc;
+void main(){
+  vec3 p=aPos;vLoc=aPos;
+  if(aWrap.y>0.5){float v=mod(aWrap.x-uTravel+uSpan*0.5,uSpan)-uSpan*0.5;p.x+=v-aWrap.x;}
+  vec4 w=uModel*vec4(p,1.);vWorld=w.xyz;vNor=mat3(uModel)*aNor;vCol=aCol;vKind=aKind;gl_Position=uVP*w;
+}`;
+const VS_LINK=`#version 300 es
+in vec3 aPos;in vec3 aNor;in vec3 aCol;in float aKind;
+in vec4 iA;in vec4 iB;
+uniform mat4 uVP;uniform vec3 uRust;
+out vec3 vCol;out vec3 vWorld;out float vKind;out vec3 vNor;out vec3 vLoc;
+void main(){
+  vec2 t=iA.zw;vec2 nn=vec2(t.y,-t.x);
+  vec3 w=vec3(iA.x+t.x*aPos.x+nn.x*aPos.y,iA.y+t.y*aPos.x+nn.y*aPos.y,iB.x+aPos.z*iB.y);
+  vNor=vec3(t.x*aNor.x+nn.x*aNor.y,t.y*aNor.x+nn.y*aNor.y,aNor.z*iB.y);
+  vec3 c=aCol;if(aKind>0.5&&aKind<1.5)c=mix(c,uRust,iB.z*0.45);else if(aKind>1.5)c=mix(c,uRust,iB.w*0.25);
+  vCol=c;vKind=0.;vWorld=w;vLoc=w;gl_Position=uVP*vec4(w,1.);
+}`;
+const VS_LINE=`#version 300 es
+in vec3 aPos;in vec4 aCol;uniform mat4 uVP,uModel;uniform float uTravel,uSpan;out vec4 vC;out vec3 vWorld;
+void main(){vC=aCol;vec4 w=uModel*vec4(aPos,1.);vWorld=w.xyz;gl_Position=uVP*w;}`;
+const FS_LINE=`#version 300 es
+precision highp float;in vec4 vC;in vec3 vWorld;uniform float uAlpha;
+uniform float uClip;uniform mat4 uVInv;uniform highp sampler2D uRoom;uniform vec4 uRG;uniform vec2 uRH;uniform vec3 uLEye,uLFog;
+out vec4 o;
+bool rmAt(int i,int j,int k){return texelFetch(uRoom,ivec2(i+1,k*(int(uRG.y)+2)+j+1),0).r>0.1;}
+float rmH(int i,int j,int k){return texelFetch(uRoom,ivec2(i+1,k*(int(uRG.y)+2)+j+1),0).r;}
+void main(){
+  if(uClip>0.5){vec3 q=(uVInv*vec4(vWorld,1.)).xyz;float fx=q.x+uRG.x*.5,fz=q.z+uRG.y*.5,fy=(q.y-uRG.w)/uRH.x;
+    int i=int(floor(fx)),j=int(floor(fz)),k=int(floor(fy));
+    if(i>=0&&j>=0&&k>=0&&float(i)<uRG.x&&float(j)<uRG.y&&float(k)<uRG.z){float yy=q.y-uRG.w-float(k)*uRH.x;
+      if(yy>0.01&&rmAt(i,j,k)&&yy<uRH.y*rmH(i,j,k)-0.01){float e=0.085,ax=fx-float(i),az=fz-float(j);
+        if(!((ax<e&&!rmAt(i-1,j,k))||(ax>1.-e&&!rmAt(i+1,j,k))||(az<e&&!rmAt(i,j-1,k))||(az>1.-e&&!rmAt(i,j+1,k))))discard;}}}
+  float fa=1.;if(uLFog.z>0.){float t=clamp((distance(vWorld,uLEye)-uLFog.x)/max(1.,uLFog.y),0.,1.);fa=1.-(1.-(1.-t)*(1.-t))*uLFog.z;}
+  o=vec4(vC.rgb,vC.a*uAlpha*fa);}`;
+const VS_SPR=`#version 300 es
+in vec3 aPos;in vec2 aCorner;in vec4 aCol;in float aSize;uniform mat4 uVP;uniform vec3 uR,uU;out vec4 vC;out vec2 vK;
+void main(){vC=aCol;vK=aCorner;gl_Position=uVP*vec4(aPos+(uR*aCorner.x+uU*aCorner.y)*aSize,1.);}`;
+const FS_SPR=`#version 300 es
+precision highp float;in vec4 vC;in vec2 vK;out vec4 o;void main(){float d=length(vK);if(d>1.)discard;o=vec4(vC.rgb,vC.a*(1.-smoothstep(0.35,1.,d)));}`;
+function mkProg(vs,fs){
+  const sh=(t,src)=>{const s=gl.createShader(t);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));return s};
+  const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,vs));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,fs));gl.linkProgram(p);
+  if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));
+  const u={},a={};const nu=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);for(let i=0;i<nu;i++){const n=gl.getActiveUniform(p,i).name;u[n]=gl.getUniformLocation(p,n);}
+  const na=gl.getProgramParameter(p,gl.ACTIVE_ATTRIBUTES);for(let i=0;i<na;i++){const n=gl.getActiveAttrib(p,i).name;a[n]=gl.getAttribLocation(p,n);}
+  return{p,u,a};
+}
+let PM,PL,PN,PS;
+if(gl){PM=mkProg(VS_MAIN,FS_MAIN);PL=mkProg(VS_LINE,FS_LINE);PN=mkProg(VS_LINK,FS_MAIN);PS=mkProg(VS_SPR,FS_SPR);}
+/* ---- メッシュ作成 ---- */
+const STRIDE=12; // pos3 nor3 col3 kind1 wrap2
+const _colCache={};
+function parseRGBA(s){if(_colCache[s])return _colCache[s];const m=s.match(/[\d.]+/g).map(Number);const r=[m[0]/255,m[1]/255,m[2]/255,m.length>3?m[3]:1];_colCache[s]=r;return r}
+function geomFromParts(parts,opt){
+  opt=opt||{};const T=[],Lv=[];const ink=opt.ink||0;
+  for(const p of parts){
+    const kind0=p.em?1:p.win?2:p.glass?3:0;const wx=p.wrapX!=null?p.wrapX:0,wf=p.wrapX!=null?1:0;
+    for(const f of p.faces){
+      const c=f.c,cr=c[0]/255,cg=c[1]/255,cb=c[2]/255,n=f.n,v=f.v;
+      // 色の付いた面は塗り替えられる印（0.25）。灰色・黒（ゴムや鉄）はそのまま
+      let kind=kind0;if(!kind){const mx=Math.max(cr,cg,cb),mn=Math.min(cr,cg,cb);if(mx>0.16&&(mx-mn)/mx>0.17)kind=0.25;}if(!kind0&&p.dirt)kind+=10*p.dirt;
+      const P=(q)=>T.push(q[0],q[1],q[2],n[0],n[1],n[2],cr,cg,cb,kind,wx,wf);
+      if(v.length===3){P(v[0]);P(v[1]);P(v[2]);}
+      else if(v.length===4){P(v[0]);P(v[1]);P(v[2]);P(v[0]);P(v[2]);P(v[3]);}
+      else{let mx=0,my=0,mz=0;for(const q of v){mx+=q[0];my+=q[1];mz+=q[2];}const m=[mx/v.length,my/v.length,mz/v.length];
+        for(let i=0;i<v.length;i++){P(m);P(v[i]);P(v[(i+1)%v.length]);}}
+      if(ink&&!f.noInk){for(let i=0;i<v.length;i++){const a=v[i],b=v[(i+1)%v.length];Lv.push(a[0],a[1],a[2],cr*0.4,cg*0.4,cb*0.4,ink,b[0],b[1],b[2],cr*0.4,cg*0.4,cb*0.4,ink);}}
+    }
+    if(p.lines)for(const g of p.lines){const c=parseRGBA(g.col);for(const [a,b] of g.segs){Lv.push(a[0],a[1],a[2],c[0],c[1],c[2],c[3],b[0],b[1],b[2],c[0],c[1],c[2],c[3]);}}
+  }
+  return{T,Lv};
+}
+function mkVAO(prog,layout,stride){
+  const vao=gl.createVertexArray();gl.bindVertexArray(vao);const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+  for(const [name,size,off] of layout){const loc=prog.a[name];if(loc==null||loc<0)continue;gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,size,gl.FLOAT,false,stride*4,off*4);}
+  gl.bindVertexArray(null);return{vao,buf,count:0};
+}
+const LAY_MAIN=[['aPos',3,0],['aNor',3,3],['aCol',3,6],['aKind',1,9],['aWrap',2,10]];
+const LAY_LINE=[['aPos',3,0],['aCol',4,3]];
+function mkMesh(){return{tri:mkVAO(PM,LAY_MAIN,STRIDE),lin:mkVAO(PL,LAY_LINE,7)}}
+function fillMesh(m,parts,opt){
+  const g=geomFromParts(parts,opt);
+  gl.bindBuffer(gl.ARRAY_BUFFER,m.tri.buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(g.T),opt&&opt.dyn?gl.DYNAMIC_DRAW:gl.STATIC_DRAW);m.tri.count=g.T.length/STRIDE;
+  gl.bindBuffer(gl.ARRAY_BUFFER,m.lin.buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(g.Lv),opt&&opt.dyn?gl.DYNAMIC_DRAW:gl.STATIC_DRAW);m.lin.count=g.Lv.length/7;
+  return m;
+}
+const GM={};
+function freeMesh(m){if(!m)return;for(const q of[m.tri,m.lin]){gl.deleteBuffer(q.buf);gl.deleteVertexArray(q.vao);}}
+/* ---- 動く扉の板 ---- */
+const DOPEN=new Map(); // 扉ごとの開き具合 {v:0〜1, hold:手で開けたか}
+function panelMeshes(list){for(const P of list){P.mesh=fillMesh(mkMesh(),P.parts,{});P.gmesh=P.gparts.length?fillMesh(mkMesh(),P.gparts,{}):null;}}
+function freePanels(list){if(list)for(const P of list){freeMesh(P.mesh);freeMesh(P.gmesh);P.mesh=P.gmesh=null;}}
+function axisRot(a,th){const [x,y,z]=a,c=Math.cos(th),s=Math.sin(th),t=1-c,m=M4.id();
+  m[0]=t*x*x+c;m[1]=t*x*y+s*z;m[2]=t*x*z-s*y;m[4]=t*x*y-s*z;m[5]=t*y*y+c;m[6]=t*y*z+s*x;m[8]=t*x*z+s*y;m[9]=t*y*z-s*x;m[10]=t*z*z+c;return m;}
+const smooth=v=>{v=clamp(v,0,1);return v*v*(3-2*v)};
+function panelMat(P,v){const e=v*v*(3-2*v);const [px,py,pz]=P.pivot;
+  if(P.kind==='hx'||P.kind==='hxs'){const e1=smooth(P.kind==='hxs'?v*1.6:v);const R=M4.mul(M4.tr(px,py,pz),M4.mul(axisRot(P.ax,P.amt*e1),M4.tr(-px,-py,-pz)));if(!P.ext)return R;return M4.mul(R,M4.tr(0,P.ext*smooth((v-0.55)/0.45),0));}
+  if(P.kind==='grow'){const s=0.02+0.98*smooth((v-0.3)/0.7),[nx,nz]=P.n,m=M4.id();m[5]=s;m[0]=1+(s-1)*nx*nx;m[2]=(s-1)*nx*nz;m[8]=(s-1)*nx*nz;m[10]=1+(s-1)*nz*nz;return M4.mul(M4.tr(px,py,pz),M4.mul(m,M4.tr(-px,-py,-pz)));}
+  if(P.kind==='rot')return M4.mul(M4.tr(px,py,pz),M4.mul(M4.ry(P.amt*e),M4.tr(-px,-py,-pz)));
+  if(P.kind==='slide')return M4.tr(P.amt[0]*e,P.amt[1]*e,P.amt[2]*e);
+  const f=1-0.94*e,m=M4.id();m[5]=f;m[13]=py*(1-f);return m;}
+function drawPanels(list,VM,filter,glass){for(const P of list){if(!P.mesh||(filter&&!filter(P)))continue;const o=DOPEN.get(P.key);const M=M4.mul(VM,panelMat(P,o?o.v:0));drawMesh(P.mesh,M);if(P.gmesh)glass.push([P.gmesh,M]);}}
+function drawGlass(glass){if(!glass.length)return;gl.depthMask(false);for(const [m,M] of glass)drawMesh(m,M,{alpha:0.38,noLines:true});gl.depthMask(true);}
+/* ---- 回る設置物の動き ---- */
+let ROT_T=0;
+function rotMat(e){const R=rotMat0(e);return e.xf?M4.mul(e.xf,R):R;}
+function rotMat0(e){const [px,py,pz]=e.pivot;if(e.mf){const Y=M4.mul(M4.tr(px,py,pz),M4.mul(M4.ry(e.yaw),M4.tr(-px,-py,-pz)));return M4.mul(Y,e.mf((DEP.g[e.grp]||DEP).v,DEP));}return M4.mul(M4.tr(px,py,pz),M4.mul(M4.ry(e.cur),M4.tr(-px,-py,-pz)));}
+function updRot(t){const dt=Math.min(0.1,Math.max(0,t-ROT_T));ROT_T=t;const live=editMode==='view'&&!driving;
+  // 採掘装置：止まって少し待つと展開、動く・編集すると格納
+  // 採掘装置：「機能」で選んだものだけ、止まっているときに展開する
+  DEP.has=(VS.rot||[]).some(e=>e.anim==='dep');const ok=live&&!battle;let mx=0;
+  for(const [k,G] of Object.entries(DEP.g)){if(!items.some(o=>o.t===k))G.on=false;G.v=clamp(G.v+(G.on&&ok?dt/5:-dt/1.6),0,1);mx=Math.max(mx,G.v);}DEP.v=mx;
+  DEP.spin=(DEP.spin+dt*4.5*clamp((DEP.g.drill.v-0.6)/0.3,0,1))%(Math.PI*2);DEP.belt=(DEP.belt+dt*0.6*clamp((DEP.g.hopper.v-0.6)/0.3,0,1))%3;
+  for(const e of VS.rot||[]){const ph=e.ph;if(e.anim==='dep')continue;
+    if(e.anim==='spin'){e.cur=(e.cur+dt*1.4)%(Math.PI*2);continue;}
+    let tg=0;if(live){
+      if(e.anim==='crane')tg=0.7*Math.sin(t*0.11+ph)+0.15*Math.sin(t*0.37+ph*3);
+      else if(e.anim==='rws')tg=1.0*Math.sin(t*0.33+ph)+0.25*Math.sin(t*1.1+ph);
+      else if(e.anim==='light')tg=0.8*Math.sin(t*0.27+ph);
+      else tg=0.55*Math.sin(t*0.19+ph)+0.12*Math.sin(t*0.8+ph*2);}
+    let d=tg-e.cur;e.cur+=d*Math.min(1,dt*(live?1.2:2.2));}}
+function drawRot(VM,filter){for(const e of GM.rot||[]){if(!e.mesh||(filter&&!filter(e)))continue;drawMesh(e.mesh,M4.mul(VM,rotMat(e)));}}
+const lvOfKey=key=>+key.slice(0,key.indexOf(':'));
+let GLdirty=true,GLtrackKey='',GLwallKey=-1;
+function markGL(){GLdirty=true}
+/* ---- 履板（インスタンス描画） ---- */
+function buildLinkMesh(){
+  const pt=TK.p,th=TK.th,gh=TK.gh,hw=CFG.tw/2-0.01;const parts=[];
+  const B=(t0,t1,n0,n1,z0,z1,col,kind)=>{const p=boxPart(t0,n0,z0,t1,n1,z1,col);p.faces.push(...boxBottom(t0,n0,z0,t1,n1,z1,col));p.lk=kind;parts.push(p);};
+  const ty=CFG.trk||'std',ni=-th/2;
+  // 2本の内側レール（リンク）と、つなぎのピンの出っ張り
+  // 転輪とぶつからないよう、転輪の外側（履板の両端）に置く
+  const rails=(h,wd,c)=>{for(const z of[-1,1]){const zc=z*(hw-0.01-wd);B(-0.5*pt,0.5*pt,ni-h,ni,zc-wd,zc+wd,c,0);B(0.4*pt,0.6*pt,ni-h*0.75,ni+0.004,zc-wd*0.8,zc+wd*0.8+z*0.02,C_PIN,0);}};
+  if(ty==='dozer'){
+    B(-0.48*pt,0.48*pt,-th/2,th/2,-hw,hw,C_PLATE,1);
+    B(-0.06*pt,0.12*pt,th/2,th/2+gh*1.7,-hw+0.02,hw-0.02,C_GROUSER,2);
+    B(-0.47*pt,-0.38*pt,th/2,th/2+0.012,-hw+0.02,hw-0.02,C_HORN,0);
+    rails(0.085,0.045,C_HORN);
+    for(const z of[-1,1])B(-0.32*pt,-0.2*pt,th/2+0.001,th/2+0.006,z*hw*0.42-0.03,z*hw*0.42+0.03,C_HOLE,0);
+  }else if(ty==='excavator'){
+    B(-0.48*pt,0.48*pt,-th/2,th/2,-hw,hw,C_PLATE,1);
+    for(const t of[-0.31,0,0.31])B((t-0.07)*pt,(t+0.07)*pt,th/2,th/2+gh*0.75,-hw+0.03,hw-0.03,C_GROUSER,2);
+    for(const z of[-1,1])B(-0.2*pt,-0.1*pt,th/2+0.001,th/2+0.004,z*hw*0.42-0.035,z*hw*0.42+0.035,C_HOLE,0);
+    rails(0.075,0.045,C_HORN);
+  }else if(ty==='tank'){
+    const C_PAD=hx('#222120'),C_TB=hx('#3f3d38');
+    B(-0.4*pt,0.4*pt,-th/2,th/2*0.6,-hw+0.04,hw-0.04,C_TB,1);
+    for(const z of[-1,1])B(-0.36*pt,0.36*pt,th/2*0.6,th/2+0.02,z>0?0.06:-hw+0.06,z>0?hw-0.06:-0.06,C_PAD,0);
+    // 2本のピンと両端・中央の連結具
+    for(const t of[-0.5,0.5])B((t-0.09)*pt,(t+0.09)*pt,-th/2*0.7,th/2*0.4,-hw-0.015,hw+0.015,C_PIN,0);
+    for(const zc of[-hw-0.01,hw+0.01,0])B(-0.6*pt,0.6*pt,-th/2*0.9,th/2*0.55,zc-0.028,zc+0.028,C_HORN,0);
+    for(const z of[-1,1])B(-0.22*pt,0.22*pt,ni-0.12,ni,z*0.04-0.014,z*0.04+0.014,C_HORN,0);
+  }else if(ty==='mining'){
+    const C_CAST=hx('#57524a');
+    B(-0.47*pt,0.47*pt,-th/2-0.025,th/2,-hw,hw,C_CAST,1);
+    B(-0.43*pt,0.43*pt,th/2,th/2+0.018,-hw+0.05,hw-0.05,C_CAST,1);
+    for(const t of[-0.24,0.24])B((t-0.06)*pt,(t+0.06)*pt,th/2+0.018,th/2+gh*1.2,-hw+0.08,hw-0.08,C_GROUSER,2);
+    for(const z of[-1,1])B(-0.12*pt,0.12*pt,th/2+0.018,th/2+0.03,z*hw*0.7-0.05,z*hw*0.7+0.05,C_HORN,0);
+    for(const t of[-0.5,0.5])B((t-0.07)*pt,(t+0.07)*pt,-th/2-0.035,th/2*0.5,-hw-0.02,hw+0.02,C_PIN,0);
+    rails(0.1,0.05,C_HORN);
+  }else if(ty==='rubber'){
+    const C_RUB=hx('#262422'),C_LUG=hx('#2f2c29'),C_CORE=hx('#4d4a44');
+    B(-0.5*pt,0.5*pt,-th/2,th/2,-hw,hw,C_RUB,0);
+    // 山形（V字）の突起を、少しずつずらした3段で作る
+    for(const z of[-1,1])for(let q=0;q<3;q++){const z0=0.05+q*(hw-0.07)/3,z1=0.05+(q+1)*(hw-0.07)/3,t0=-0.34+q*0.13;B(t0*pt,(t0+0.3)*pt,th/2,th/2+gh*1.1,z>0?z0:-z1,z>0?z1:-z0,C_LUG,0);}
+    B(-0.2*pt,0.2*pt,ni-0.09,ni,-0.05,0.05,C_CORE,0);
+  }else{
+    B(-0.47*pt,0.47*pt,-th/2,th/2,-hw,hw,C_PLATE,1);
+    B(-0.14*pt,0.14*pt,th/2,th/2+gh,-hw+0.04,hw-0.04,C_GROUSER,2);
+    B(-0.2*pt,0.2*pt,-th/2-0.1,-th/2,-0.055,0.055,C_HORN,0);
+    B(0.39*pt,0.61*pt,-th/2-0.012,th/2+0.006,hw-0.02,hw+0.05,C_PIN,0);
+  }
+  const T=[];
+  for(const p of parts)for(const f of p.faces){const c=f.c,n=f.n,v=f.v;const P=q=>T.push(q[0],q[1],q[2],n[0],n[1],n[2],c[0]/255,c[1]/255,c[2]/255,p.lk);
+    P(v[0]);P(v[1]);P(v[2]);P(v[0]);P(v[2]);P(v[3]);}
+  if(!GM.link){const vao=gl.createVertexArray();gl.bindVertexArray(vao);const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+    for(const [nm,sz,off] of [['aPos',3,0],['aNor',3,3],['aCol',3,6],['aKind',1,9]]){const l=PN.a[nm];gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,sz,gl.FLOAT,false,40,off*4);}
+    const ib=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,ib);
+    gl.enableVertexAttribArray(PN.a.iA);gl.vertexAttribPointer(PN.a.iA,4,gl.FLOAT,false,32,0);gl.vertexAttribDivisor(PN.a.iA,1);
+    gl.enableVertexAttribArray(PN.a.iB);gl.vertexAttribPointer(PN.a.iB,4,gl.FLOAT,false,32,16);gl.vertexAttribDivisor(PN.a.iB,1);
+    gl.bindVertexArray(null);GM.link={vao,buf,ib,count:0,inst:0};}
+  gl.bindBuffer(gl.ARRAY_BUFFER,GM.link.buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(T),gl.STATIC_DRAW);GM.link.count=T.length/10;
+}
+function boxBottom(x0,y0,z0,x1,y1,z1,col){const c=Array.isArray(col)?col:hx(col);const n=[0,-1,0];return[{v:[[x0,y0,z0],[x0,y0,z1],[x1,y0,z1],[x1,y0,z0]],n,c,s:shadeOf(n),fc:[(x0+x1)/2,y0,(z0+z1)/2]}]}
+/* ---- 足回りの回転部品（原点で作り、行列で回す） ---- */
+function buildRunningGear(){
+  const U=TK.units[0],H=CFG.tw/2;if(!U){buildInner();GM.inner=fillMesh(GM.inner||mkMesh(),[partOf(TK.inner.all)],{ink:0.3});innerRowMeshes();buildLinkMesh();return;}
+  for(const s of[-1,1]){
+    const zc=0,zo=s*H;
+    const w=U.wheels[0],id=U.idl,r=U.rollers[0],sp={x:0,y:0,rp:U.spr.rp,nt:U.spr.nt};
+    const wa=0.07,wb=Math.max(0.12,H-0.11);
+    const ty=CFG.trk||'std';
+    const ws=ty==='dozer'?{steel:1,tire:hx('#56524a'),holes:4,n:16}:ty==='excavator'?{steel:1,tire:hx('#3e3d3b'),holes:3,n:16}:ty==='tank'?{style:'tire',tire:hx('#1e1c1a')}:ty==='mining'?{steel:1,tire:hx('#5b574d'),holes:6,n:14}:ty==='rubber'?{style:'holed',tire:hx('#232120')}:
+      CFG.wheel==='tire'?{style:'tire',tire:hx('#1e1c1a')}:CFG.wheel==='holed'?{style:'holed'}:CFG.wheel==='small'?{n:16,holes:5}:{};
+    const is=ty==='rubber'?{style:'holed',tire:hx('#232120')}:ty==='tank'?{steel:1,tire:C_STEEL,holes:6}:{steel:1,tire:C_STEEL,holes:5};
+    const sc=ty==='rubber'?hx('#3a3835'):ty==='dozer'?hx('#575043'):ty==='mining'?hx('#5e594e'):C_STEEL;
+    let f=[];wheelFaces(f,0,0,w.r,zc-s*wb,zc-s*wa,s,0,Object.assign({back:1},ws));wheelFaces(f,0,0,w.r,zc+s*wa,zc+s*wb,s,0,ws);
+    GM['wheel'+s]=fillMesh(GM['wheel'+s]||mkMesh(),[partOf(f)],{ink:0.35});
+    f=[];wheelFaces(f,0,0,id.r,zc-s*(wb-0.01),zc-s*wa,s,0,Object.assign({back:1},is));wheelFaces(f,0,0,id.r,zc+s*wa,zc+s*(wb-0.01),s,0,is);
+    GM['idler'+s]=fillMesh(GM['idler'+s]||mkMesh(),[partOf(f)],{ink:0.35});
+    f=[];wheelFaces(f,0,0,r.r,zc-s*(wb-0.05),zc-s*wa,s,0,{lite:1,n:12,tire:C_STEEL,back:1});wheelFaces(f,0,0,r.r,zc+s*wa,zc+s*(wb-0.05),s,0,{lite:1,n:12,tire:C_STEEL});
+    GM['roller'+s]=fillMesh(GM['roller'+s]||mkMesh(),[partOf(f)],{ink:0.3});
+    f=[];const a=0,r1=H*0.44,r2=H*0.61;
+    rimFaces(f,0,0,sp.rp-0.12,Math.min(zc-s*H*0.47,zc+s*H*0.47),Math.max(zc-s*H*0.47,zc+s*H*0.47),14,a,C_DISH);
+    sprocketFaces(f,sp,zc-s*r2,zc-s*r1,-s,a,sc);sprocketFaces(f,sp,zc+s*r1,zc+s*r2,s,a,sc);
+    const z0=zc+s*r2,z1=zo+s*0.07;rimFaces(f,0,0,0.17,Math.min(z0,z1),Math.max(z0,z1),10,a,C_HUB);
+    f.push(capFace(circ(0,0,0.17,z1,10,a),C_HUB,s));
+    for(let k=0;k<8;k++){const t=a+k/8*TAU;f.push(capFace(circ(Math.cos(t)*0.12,Math.sin(t)*0.12,0.018,z1+s*0.003,6,t),C_BOLT,s,true));}
+    f.push(capFace(circ(0,0,0.06,z1+s*0.006,6,a),C_DISH,s));
+    GM['spr'+s]=fillMesh(GM['spr'+s]||mkMesh(),[partOf(f)],{ink:0.35});
+  }
+  buildInner();
+  GM.inner=fillMesh(GM.inner||mkMesh(),[partOf(TK.inner.all)],{ink:0.3});
+  innerRowMeshes();
+  buildLinkMesh();
+}
+// 履帯ごとの内側の部品と、履帯カバー装甲
+function innerRowMeshes(){GM.innerR=GM.innerR||[];GM.coverR=GM.coverR||[];
+  TK.rows.forEach((R,k)=>{GM.innerR[k]=fillMesh(GM.innerR[k]||mkMesh(),[partOf(TK.inner.rows[k]||[])],{ink:0.3});
+    const P=[];if(R.T&&GEARC.TC[R.T.cv])tcParts(P,R,R.T.cv);GM.coverR[k]=fillMesh(GM.coverR[k]||mkMesh(),P,{});});}
+/* ---- 荒野 ---- */
+function buildWorldMesh(){
+  const parts=[];WORLD.rocks.forEach(r=>r.parts.forEach(p=>{p.wrapX=r.x;parts.push(p)}));WORLD.mesas.forEach(m=>parts.push(m));
+  GM.world=fillMesh(mkMesh(),parts,{});
+}
+/* ---- 描画の補助 ---- */
+let VPm=null,MODEL_ID=null;
+function fogAmt(on){return DRIVE.on?(on?3:WX.k>0.01?2+0.45*WX.k:0):(on?1:0);}
+let CURFOG=0;
+function useMain(light,fogOn){gl.useProgram(PM.p);const u=PM.u;gl.uniformMatrix4fv(u.uVP,false,VPm);gl.uniform3fv(u.uLight,light);CURFOG=fogAmt(fogOn);gl.uniform1f(u.uFogOn,CURFOG);}
+function drawMesh(m,model,opt){
+  opt=opt||{};model=model||MODEL_ID;
+  if(m.tri.count){gl.useProgram(PM.p);gl.uniformMatrix4fv(PM.u.uModel,false,model);gl.uniform1f(PM.u.uAlpha,opt.alpha!=null?opt.alpha:GHOSTA);gl.uniform4fv(PM.u.uTint,opt.tint||[0,0,0,0]);gl.uniform4fv(PM.u.uPaint,opt.paint||[0,0,0,0]);gl.uniform1f(PM.u.uDirt,(opt.paint&&opt.paint.dirt)||opt.dirt||0);{const pp=opt.paint&&opt.paint.pat;gl.uniform1f(PM.u.uPat,pp||0);if(pp){gl.uniform3fv(PM.u.uPc2,opt.paint.c2);gl.uniform3fv(PM.u.uPc3,opt.paint.c3);}}
+    gl.bindVertexArray(m.tri.vao);gl.drawArrays(gl.TRIANGLES,0,m.tri.count);}
+  if(m.lin.count&&!opt.noLines){gl.useProgram(PL.p);gl.uniformMatrix4fv(PL.u.uVP,false,VPm);gl.uniformMatrix4fv(PL.u.uModel,false,model);gl.uniform1f(PL.u.uAlpha,opt.alpha!=null?opt.alpha:1);if(PL.u.uLFog){const d=fogD();gl.uniform3fv(PL.u.uLEye,eye);gl.uniform3f(PL.u.uLFog,d[0],d[1],CURFOG>1.5?Math.min(1,CURFOG-2):0);}
+    gl.bindVertexArray(m.lin.vao);gl.drawArrays(gl.LINES,0,m.lin.count);}
+}
+function setMainCommon(sky){
+  gl.useProgram(PM.p);const u=PM.u;
+  gl.uniformMatrix4fv(u.uVP,false,VPm);gl.uniform3fv(u.uEye,eye);gl.uniform3fv(u.uLD,LD);gl.uniform3fv(u.uFog,HAZE.map(v=>v/255));
+  gl.uniform1f(u.uNight,NIGHT);gl.uniform3fv(u.uGlass,GLASS.map(v=>v/255));gl.uniform1f(u.uTravel,travel);gl.uniform1f(u.uSpan,140);
+  gl.uniform4fv(u.uTint,[0,0,0,0]);gl.uniform1f(u.uAlpha,1);if(u.uDirtY)gl.uniform1f(u.uDirtY,DIRTY());if(u.uDirt)gl.uniform1f(u.uDirt,0);if(u.uPat)gl.uniform1f(u.uPat,0);if(u.uFogD)gl.uniform2fv(u.uFogD,fogD());
+}
+function vehMatrix(){return M4.mul(M4.tr(0,VT.bob,0),M4.mul(M4.rz(VT.rz),M4.rx(VT.rx)))}
+const GMdyn={};
+let GHOSTA=1;// 車体基礎では車体を半透明にして、足回りを上からも見えるようにする
+const PATID={twotone:1,rv:2,belt:3,front:4,speed:5,level:6,woodland:7,desert:8,digital:9,splinter:10,tiger:11,hazard:12,rust:13};
+const PAINTV={};const pv=c=>{if(!c)return null;if(typeof c==='object'){const h=ptHex(c);if(!h)return null;const pt=PATID[PAT_ALIAS[c.p]||c.p]||0,cs=Array.isArray(c.c)?c.c:[h],k=h+'|'+(c.d|0)+'|'+pt+'|'+cs.join();return PAINTV[k]||(PAINTV[k]=Object.assign([...hx(h).map(v=>v/255),1],{dirt:c.d|0,pat:pt,c2:hx(cs[1]||h).map(v=>v/255),c3:hx(cs[2]||cs[1]||h).map(v=>v/255)}));}return PAINTV[c]||(PAINTV[c]=[...hx(c).map(v=>v/255),1]);};
+function dynMesh(name,parts,opt){GMdyn[name]=fillMesh(GMdyn[name]||mkMesh(),parts,Object.assign({dyn:true},opt||{}));return GMdyn[name]}
+let sprVAO=null;
+function frame(dt){
+  setupCam();
+  const h=visHour();let sky=skyAt(h);
+  NIGHT=clamp(1-(sky.light[0]+sky.light[1])/2*1.4+0.35,0,1);
+  if(DRIVE.on&&WX.k>0.001){const k=WX.k,lt=Math.min(1,0.3+(1-NIGHT)*0.8),sc=[200,150,98].map(v=>v*lt);
+    sky=Object.assign({},sky,{top:lerp3(sky.top,sc.map(v=>v*0.88),k*0.92),hor:lerp3(sky.hor,sc,k),gnd:lerp3(sky.gnd,sc,k*0.75),light:sky.light.map(v=>v*(1-0.3*k))});NIGHT=Math.max(NIGHT,0.18*k);}
+  HAZE=DRIVE.on?lerp3(sky.hor,sky.gnd,0.12):lerp3(sky.hor,sky.gnd,0.3);
+  GLASS=lerp3(lerp3(sky.top,sky.hor,0.55),[255,255,255],0.12*(1-NIGHT));
+  drawBackground(sky);
+  ctx.setTransform(DPR,0,0,DPR,0,0);ctx.clearRect(0,0,CW,CH);
+  if(gl)glFrame(sky);
+  drawStorm();
+  drawOverlay();
+}
+function vehLight(){
+  const sky=skyAt(visHour());
+  if(mode==='out')return sky.light;
+  const k=clamp(0.35+lampCount*0.14,0,1);let lt=[0,0,0],ln=0;for(const o of items){const d=ITEMS[o.t];if(d&&d.lamp&&o.lv===curLv){const c=hx(lcHex(o.lc||d.lc||'inc'));lt[0]+=c[0];lt[1]+=c[1];lt[2]+=c[2];ln++;}}
+  const tint=ln?lt.map(v=>v/ln/255*0.97):[0.98,0.82,0.62];
+  return lerp3(sky.light,lerp3(sky.light,tint,k),NIGHT);
+}
+function glFrame(sky){
+  const t=performance.now()/1000;
+  // 寸法の確認
+  const wpx=Math.round(CW*DPR),hpx=Math.round(CH*DPR);if(glc.width!==wpx||glc.height!==hpx){glc.width=wpx;glc.height=hpx;}
+  gl.viewport(0,0,wpx,hpx);if(DRIVE.on)gl.clearColor(HAZE[0]/255,HAZE[1]/255,HAZE[2]/255,0);else gl.clearColor(0,0,0,0);// 運転中は縁が霧の色になじむよう、透明な霧の色で消す
+  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.disable(gl.CULL_FACE);
+  gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1,1);
+  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+  // 行列
+  const f=2*focal/CH,asp=CW/CH,n=0.1,fa=DRIVE.on?Math.max(fogEnd()+5,1300):3000;
+  const P=new Float32Array([f/asp,0,0,0,0,f,0,0,0,0,(fa+n)/(n-fa),-1,0,0,2*fa*n/(n-fa),0]);
+  const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+  const V=new Float32Array([RT[0],UP[0],-FW[0],0,RT[1],UP[1],-FW[1],0,RT[2],UP[2],-FW[2],0,-dot(RT,eye),-dot(UP,eye),dot(FW,eye),1]);
+  VPm=M4.mul(P,V);MODEL_ID=M4.id();
+  // 作り直しが必要なメッシュ
+  if(!GM.world)buildWorldMesh();
+  const tk=[L,W,accOn('pipes'),maskFull()&&!anyCut(true),CFG.tw,CFG.wr,CFG.wheel,CFG.trk,CFG.units,CFG.clear,FY,isUnder(),TK.key,JSON.stringify(CFG.engines||0),engShow()].join(',');if(GLtrackKey!==tk){buildRunningGear();GLtrackKey=tk;}
+  if(GLdirty){const _t0=performance.now();GM.base=fillMesh(GM.base||mkMesh(),VS.base,{});
+    GM.bk=GM.bk||[];for(let q=0;q<=NLV;q++){GM.bk[q]=fillMesh(GM.bk[q]||mkMesh(),(VS.bk||[]).filter(p=>p.lvk+1===q),{});}
+    GM.lv=GM.lv||[];for(let k=0;k<NLV;k++){GM.lv[k]=GM.lv[k]||{nw:mkMesh(),wf:mkMesh(),pf:mkMesh()};fillMesh(GM.lv[k].nw,VS.lv[k].nw,{});fillMesh(GM.lv[k].wf,VS.lv[k].wf,{});fillMesh(GM.lv[k].pf,VS.lv[k].pf,{});}
+    freePanels(GM.dpan);panelMeshes(VS.dpan);GM.dpan=VS.dpan;
+    if(GM.rot)for(const e of GM.rot){freeMesh(e.mesh);e.mesh=null;}for(const e of VS.rot||[])e.mesh=fillMesh(mkMesh(),e.parts,{});GM.rot=VS.rot||[];
+    GLdirty=false;GLwallKey='';PERF.meshMs=performance.now()-_t0;}
+  // 共通の値
+  setMainCommon(sky);
+  // ---- 荒野 ----
+  PERF.cat='地面・景色';
+  if(DRIVE.on){if(!GM.roadl)GM.roadl=fillMesh(mkMesh(),roadLineParts(),{});GM.city=GM.city||[];GM.ruin=GM.ruin||[];
+    if(TER.dirty||!GM.terrain){GM.rocks=fillMesh(GM.rocks||mkMesh(),rockParts(TER.cx,TER.cz,720),{});GM.marks=fillMesh(GM.marks||mkMesh(),markParts(TER.cx,TER.cz,1150),{});const T=buildTerrainArrays(TER.cx,TER.cz);GM.terrain=GM.terrain||mkMesh();gl.bindBuffer(gl.ARRAY_BUFFER,GM.terrain.tri.buf);gl.bufferData(gl.ARRAY_BUFFER,T,gl.STATIC_DRAW);GM.terrain.tri.count=T.length/STRIDE;TER.dirty=false;}
+    const WM=worldMatrix();useMain(sky.light,true);gl.uniform1f(PM.u.uTravel,0);drawMesh(GM.terrain,WM);if(typeof courseDraw==='function')courseDraw(WM);drawMesh(GM.rocks,WM);if(GM.marks&&PM.u.uFogD){const wk=WX.k||0;gl.useProgram(PM.p);gl.uniform1f(PM.u.uFogOn,1);gl.uniform2fv(PM.u.uFogD,[150-wk*1400,MARKFOG[1]*(1-0.9*wk)*1.35/0.88]);drawMesh(GM.marks,WM);gl.useProgram(PM.p);gl.uniform1f(PM.u.uFogOn,CURFOG);gl.uniform2fv(PM.u.uFogD,fogD());}drawMesh(GM.roadl,WM);
+    const FE=fogEnd()+20;MAP.cities.forEach((c,n)=>{if(Math.hypot(c.x-VEH.x,c.z-VEH.z)>c.r+Math.min(1400,FE))return;if(!GM.city[n])GM.city[n]=fillMesh(mkMesh(),cityParts(c),{});drawMesh(GM.city[n],WM);});
+    GM.site=GM.site||new Map();if(TER.dirty===false&&GM.siteGC!==TER.cx+','+TER.cz){GM.siteGC=TER.cx+','+TER.cz;for(const [id,m] of GM.site){const s=MAP.sites[id];if(Math.hypot(s.x-VEH.x,s.z-VEH.z)>s.r+2600){freeMesh(m);GM.site.delete(id);}}}
+    for(const s of sitesNear(VEH.x,VEH.z,1300)){const d=Math.hypot(s.x-VEH.x,s.z-VEH.z),lim=Math.min(s.kind==='ruin'?s.r+1200:s.kind==='wreck'?520:s.r+780,s.r+FE);if(d>lim)continue;
+      let m=GM.site.get(s.id);if(!m){m=fillMesh(mkMesh(),siteParts(s),{});GM.site.set(s.id,m);}drawMesh(m,WM);}gl.useProgram(PM.p);gl.uniform1f(PM.u.uTravel,travel);}
+  else{useMain(sky.light,true);if(!THUMBING)drawMesh(GM.world);}
+  // 重さの試験（作者の希望 2026-12-16）：同じ車両を並べて描く。元の車両はいちばん最後に描く（乗組員の名札などのため）
+  {const VP0=VPm,offs=perfOffsets();for(let q=0;q<offs.length;q++){const o=offs[q],main=q===offs.length-1;PERF.main=main;
+    VPm=o?M4.mul(VP0,M4.tr(o[0],0,o[1])):VP0;setMainCommon(sky);drawVehBody(sky,t,main);}
+    VPm=VP0;setMainCommon(sky);PERF.main=true;PERF.cat='その他';}
+  // ---- 粉じん（ビルボード） ----
+  if(dust.length){
+    if(!sprVAO){const vao=gl.createVertexArray();gl.bindVertexArray(vao);const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+      const L_=[['aPos',3,0],['aCorner',2,3],['aCol',4,5],['aSize',1,9]];for(const [nm,sz,off] of L_){const l=PS.a[nm];gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,sz,gl.FLOAT,false,40,off*4);}
+      gl.bindVertexArray(null);sprVAO={vao,buf};}
+    const A=[];const cr=HAZE[0]/255,cg=HAZE[1]/255,cb=HAZE[2]*0.9/255;
+    for(const d of dust){const a=d.a*clamp(d.life,0,1);for(const [u,v] of[[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]])A.push(d.x,d.y,d.z,u,v,cr,cg,cb,a,d.r);}
+    gl.useProgram(PS.p);gl.uniformMatrix4fv(PS.u.uVP,false,VPm);gl.uniform3fv(PS.u.uR,RT);gl.uniform3fv(PS.u.uU,UP);
+    gl.bindBuffer(gl.ARRAY_BUFFER,sprVAO.buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(A),gl.DYNAMIC_DRAW);
+    gl.depthMask(false);gl.bindVertexArray(sprVAO.vao);gl.drawArrays(gl.TRIANGLES,0,A.length/10);gl.depthMask(true);
+  }
+  gl.bindVertexArray(null);
+}
+function renderCrewList(){const el=document.getElementById('crewList');if(!el)return;
+  el.innerHTML=crew.map(c=>`<div class="crew"><i style="background:${c.col}"></i>${c.name}<span>${c.job?JOBS[c.job].name:'休み'}・${LVNAME(crewLv(c))}・${c.label||'…'}</span></div>`).join('')+`<button style="margin-top:6px;width:100%" onclick="openCrewP(CITYUI.open?CITYUI.city:null)">👥 仕事を振り分ける</button>`;}
+/* ================= UI ================= */
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.style.opacity=1;clearTimeout(toast._t);toast._t=setTimeout(()=>t.style.opacity=0,2400);}
+const DIRS=['↓','→','↑','←'];
+/* ---- 選択パネル ---- */
+/* 家具の見た目の段階：試験モードは自由。ふだんの旅では、上げるときだけ都市でお金を払う（下げるのはいつでも無料） */
+let TESTMODE=false;try{TESTMODE=BUILDMODE||localStorage.getItem('crawlerTestMode')==='1';}catch(e){}
+
+// 時間の速さ（Kenshi のように、一時停止と早送り。作者の希望 2026-12-16）。世界全体（走る・燃料・食料・時刻・乗組員）が同じ速さで進む
+const TSTEPS=[1,2,3,5,10];
+function setTS(v){if(v>0)tsLast=v;timeScale=v;const b=document.getElementById('bSpeed');b.textContent=v?'時間×'+v:'⏸ 停止中';b.classList.toggle('paused',!v);
+  document.querySelectorAll('#tsRow [data-ts]').forEach(x=>x.classList.toggle('on',+x.dataset.ts===v));try{if(DRIVE.on)recenterTerrain();}catch(e){}}
+
+/* ================= キーボード操作（割り当ては変更できる） ================= */
+// [id, 名前, 初期キー, 分類, 押している間ずっと効くか]
+const KEYACTS=[
+  ['modeExt','外観の編集','1','編集'],['modeInt','内部の編集','2','編集'],['modeView','見る','3','編集'],
+  ['lvUp','上の階へ',']','編集'],['lvDown','下の階へ','[','編集'],
+  ['toolSel','道具：見る（選択・移動）','v','編集'],['toolBox','道具：範囲選択','b','編集'],['toolErase','道具：撤去','x','編集'],
+  ['rot','向きを回す（90度）','r','編集'],['angL','回る装備の向き ⟲15度',',','編集'],['angR','回る装備の向き ⟳15度','.','編集'],
+  ['place','置く（確定）','Enter','編集'],['cancel','取り消し・選択を外す','Escape','編集'],
+  ['del','選んだ物を撤去','Delete','編集'],['dup','選んだ物を複製','c','編集'],
+  ['undo','戻す','Ctrl+z','編集'],['redo','やり直し','Ctrl+y','編集'],['pal','パレットを畳む・開く','p','編集'],
+  ['camL','視点を左へ回す','q','視点',1],['camR','視点を右へ回す','e','視点',1],['camUp','上から見下ろす','y','視点',1],['camDn','横から見る','h','視点',1],
+  ['panF','画面を奥へ動かす','w','視点',1],['panB','画面を手前へ動かす','s','視点',1],['panL','画面を左へ動かす','a','視点',1],['panR','画面を右へ動かす','d','視点',1],
+  ['zoomIn','近づく','=','視点',1],['zoomOut','離れる','-','視点',1],
+  ['vPlan','真上の視点','7','視点'],['vIso','斜めの視点','8','視点'],['vFront','正面の視点','9','視点'],['vUnder','足回りの視点','0','視点'],['vInOut','車内／外観の切り替え','Tab','視点'],
+  ['drive','運転を始める・やめる','Space','そのほか'],['battle','戦闘配置','m','そのほか'],['day','昼夜の固定','n','そのほか'],['speed','時間の速さ','t','そのほか'],['pause','一時停止・再開','f','そのほか'],
+['stats','車両データ','i','そのほか'],['garage','車庫（保存・読み込み）','g','そのほか'],['qsave','今の車両を上書き保存','Ctrl+s','そのほか'],
+  ['keys','キー設定','k','そのほか'],['help','使い方','F1','そのほか']];
+let KEYMAP={};
+function loadKeys(){KEYMAP={};for(const a of KEYACTS)KEYMAP[a[0]]=a[2];try{const s=JSON.parse(localStorage.getItem('crawlerKeys')||'{}');for(const k in s)if(k in KEYMAP)KEYMAP[k]=s[k];}catch(e){}}
+function saveKeys(){try{localStorage.setItem('crawlerKeys',JSON.stringify(KEYMAP))}catch(e){}}
+loadKeys();
+function keyName(e){let n;const c=e.code||'';
+  if(c.startsWith('Key'))n=c.slice(3).toLowerCase();else if(c.startsWith('Digit'))n=c.slice(5);else if(e.key===' '||c==='Space')n='Space';
+  else if(c==='BracketLeft')n='[';else if(c==='BracketRight')n=']';else if(c==='Comma')n=',';else if(c==='Period')n='.';else if(c==='Minus'||c==='NumpadSubtract')n='-';else if(c==='Equal'||c==='NumpadAdd')n='=';else if(c==='Slash')n='/';else if(c==='Semicolon')n=';';
+  else n=e.key&&e.key.length===1?e.key.toLowerCase():e.key;
+  if(['Control','Shift','Alt','Meta'].includes(n))return null;
+  return(e.ctrlKey||e.metaKey?'Ctrl+':'')+(e.altKey?'Alt+':'')+(e.shiftKey&&n.length>1&&n!=='Space'?'Shift+':'')+(e.shiftKey&&n.length===1?'Shift+':'')+n;}
+const keyLabel=k=>!k?'（なし）':k.replace('Space','スペース').replace('Escape','Esc').replace('Delete','Delete').replace('ArrowUp','↑').replace('ArrowDown','↓').replace('ArrowLeft','←').replace('ArrowRight','→');
+const HELD=new Set();let keyBinding=null;
+function clickId(id){const e=document.getElementById(id);if(e)e.click();}
+function keyAction(id){
+  const sel=items.filter(o=>selSet.has(o.id));
+  switch(id){
+    case'modeExt':setEditMode('ext');break;case'modeInt':setEditMode('int');break;case'modeView':setEditMode('view');break;
+    case'lvUp':if(curLv<NLV-1)setLv(curLv+1);break;case'lvDown':if(curLv>0)setLv(curLv-1);break;
+    case'toolSel':pickTool('select');break;case'toolBox':pickTool('boxsel');break;case'toolErase':pickTool('erase');break;
+    case'rot':if(pending&&pending.kind==='item'&&ITEMS[pending.t].turn){pending.a=((pending.a||0)+23)%24;rotNextA=pending.a;}else if(sel.length===1&&!ITEMS[sel[0].t].turn)rotateSel();else{rotNext=(rotNext+1)&3;if(pending&&pending.kind==='item')pendTurn(rotNext);buildPalette();}break;
+    case'angL':case'angR':{const dA=id==='angL'?1:23;if(pending&&pending.kind==='item'&&ITEMS[pending.t].turn){pending.a=((pending.a||0)+dA)%24;rotNextA=pending.a;}else if(sel.length===1&&ITEMS[sel[0].t].turn){pushHist();sel[0].a=((sel[0].a||0)+dA)%24;changed();}else{rotNextA=(rotNextA+dA)%24;toast(`回る装備を置くときの向き：${rotNextA*15}°`);}break;}
+    case'place':if(pending)placePending();break;
+    case'cancel':pending=null;tool='select';updPal();selSet.clear();selRect=null;showSel();break;
+    case'del':if(sel.length){pushHist();items=items.filter(o=>!selSet.has(o.id));selSet.clear();selRect=null;changed();toast(`${sel.length}個を撤去しました`);}break;
+    case'dup':clickId('sCopy');break;
+    case'undo':undo();break;case'redo':redo();break;
+    case'pal':clickId('bCol');break;
+    case'vPlan':setView('plan');break;case'vIso':setView('iso');break;case'vFront':setView('front');break;case'vUnder':setView('under');break;case'vInOut':clickId('bView');break;
+    case'drive':clickId('bDrive');break;case'battle':clickId('bBattle');break;case'day':clickId('bDay');break;case'speed':clickId('bSpeed');break;case'pause':setTS(timeScale?0:tsLast);break;
+    case'cfg':clickId('bCfg');break;case'stats':clickId('bStats');break;case'garage':openGarage();break;case'qsave':quickSave();break;
+    case'keys':openKeys();break;case'help':clickId('bHelp');break;}}
+function keyTick(dt){if(!HELD.size)return;if(DRIVE.on){DRIVE.kt=(DRIVE.kt||0)-dt;if(DRIVE.kt>0)return;const has=id=>HELD.has(id);let k=null;
+    if(has('camL'))k=['r',1];else if(has('camR'))k=['r',-1];else if(has('camUp'))k=['t',1];else if(has('camDn'))k=['t',-1];else if(has('zoomIn'))k=['z',-1];else if(has('zoomOut'))k=['z',1];
+    if(k){dcamStep(k[0],k[1]);DRIVE.kt=0.35;}return;}
+  camGoal=null;const has=id=>HELD.has(id);
+  if(has('camL'))cam.yaw+=dt*1.6;if(has('camR'))cam.yaw-=dt*1.6;
+  if(has('camUp'))cam.pitch=clamp(cam.pitch+dt*0.9,0.05,1.55);if(has('camDn'))cam.pitch=clamp(cam.pitch-dt*0.9,0.05,1.55);
+  const sp=DRIVE.on?0:dt*520;if(has('panF'))panBy(0,sp);if(has('panB'))panBy(0,-sp);if(has('panL'))panBy(sp,0);if(has('panR'))panBy(-sp,0);
+  if(has('zoomIn'))cam.dist=clamp(cam.dist*Math.exp(-dt*1.4),4,140);if(has('zoomOut'))cam.dist=clamp(cam.dist*Math.exp(dt*1.4),4,140);}
+const typing=()=>{const a=document.activeElement;return a&&(['INPUT','TEXTAREA','SELECT'].includes(a.tagName)||a.isContentEditable);};
+addEventListener('keydown',e=>{
+  if(keyBinding){e.preventDefault();const n=keyName(e);if(!n)return;if(n==='Escape'){keyBinding=null;renderKeys();return;}
+    for(const k in KEYMAP)if(KEYMAP[k]===n&&k!==keyBinding)KEYMAP[k]='';KEYMAP[keyBinding]=n;keyBinding=null;saveKeys();renderKeys();return;}
+  if(typing())return;const n=keyName(e);if(!n)return;
+  let id=null;for(const a of KEYACTS)if(KEYMAP[a[0]]===n){id=a[0];break;}
+  if(!id&&n==='Ctrl+Shift+z')id='redo';if(!id&&n==='Backspace'&&KEYMAP.del==='Delete')id='del';
+  if(!id)return;e.preventDefault();const A=KEYACTS.find(a=>a[0]===id);
+  if(A[4]){HELD.add(id);return;}if(e.repeat&&!['lvUp','lvDown','angL','angR','undo','redo'].includes(id))return;keyAction(id);});
+addEventListener('keyup',e=>{const n=keyName(e);const base=n&&n.replace(/^(Ctrl\+|Alt\+|Shift\+)+/,'');for(const a of KEYACTS)if(a[4]&&KEYMAP[a[0]]&&KEYMAP[a[0]].replace(/^(Ctrl\+|Alt\+|Shift\+)+/,'')===base)HELD.delete(a[0]);});
+addEventListener('blur',()=>HELD.clear());
+// キー設定の画面
+function openKeys(){document.getElementById('keyp').style.display='flex';renderKeys();}
+function renderKeys(){const box=document.getElementById('keyList');let h='',g='';
+  for(const [id,n,def,grp] of KEYACTS){if(grp!==g){g=grp;h+=`<div class="kg">${grp}</div>`;}
+    h+=`<div class="kr"><span>${n}</span><button data-kb="${id}" class="${keyBinding===id?'on':''}">${keyBinding===id?'キーを押す…':keyLabel(KEYMAP[id])}</button>${KEYMAP[id]!==def?`<button data-kd="${id}" title="初期に戻す">↺</button>`:''}</div>`;}
+  box.innerHTML=h;box.querySelectorAll('[data-kb]').forEach(b=>b.onclick=()=>{keyBinding=b.dataset.kb;HELD.clear();renderKeys();});
+  box.querySelectorAll('[data-kd]').forEach(b=>b.onclick=()=>{const a=KEYACTS.find(x=>x[0]===b.dataset.kd);for(const k in KEYMAP)if(KEYMAP[k]===a[2])KEYMAP[k]='';KEYMAP[a[0]]=a[2];saveKeys();renderKeys();});}
+document.getElementById('keyReset').onclick=()=>{try{localStorage.removeItem('crawlerKeys')}catch(e){}loadKeys();keyBinding=null;renderKeys();toast('キーの割り当てを初期設定に戻しました');};
+document.getElementById('keyClose').onclick=()=>{keyBinding=null;document.getElementById('keyp').style.display='none';};
+document.getElementById('bKeys').onclick=openKeys;
+
+// 履帯の配置：真上から四角で置く・消す・分割や幅を変える
+function pickTrackTile(sx,sy){setupCam();const dx=(sx-CW/2)/focal,dy=-(sy-CH/2)/focal;
+  const d=norm([FW[0]+RT[0]*dx+UP[0]*dy,FW[1]+RT[1]*dx+UP[1]*dy,FW[2]+RT[2]*dx+UP[2]*dy]);if(Math.abs(d[1])<1e-4)return null;const t=(FY-eye[1])/d[1];if(t<0)return null;
+  return[clamp(Math.floor(eye[0]+d[0]*t+L/2),-3,L+2),clamp(Math.floor(eye[2]+d[2]*t+W/2),-4,W+3)];}
+function tracksToCustom(){if(customTracks())return;CFG.trackCustom=true;CFG.tracks=TK.rows.map(R=>{const us=R.units;return{x0:Math.min(...us.map(u=>u.idl.x)),x1:Math.max(...us.map(u=>u.spr.x)),z0:R.zc-R.tw/2,z1:R.zc+R.tw/2,u:us.length};});}
+const TRW=[0.6,0.9,1.2,1.6,2.0,2.6,3.2,3.8];
+const TRR=[0.2,0.28,0.36,0.45,0.55,0.65,0.75];
+function trackEdit(kind,i0,i1,j0,j1){setTimeout(()=>{if(isTrackTab(palTab.ext))buildPalette();},0);if(/^g(paint|arm|armdel|far|near)$/.test(kind))return gearEdit(kind,i0,i1,j0,j1);if(kind==='legadd'||kind==='legdel'||kind==='legang'||kind==='legtilt')return legEdit(kind,i0,i1,j0,j1);if(/^tire/.test(kind))return tireEdit(kind,i0,i1,j0,j1);const X0=i0-L/2,X1=i1+1-L/2,Z0=j0-W/2,Z1=j1+1-W/2;const hit=T=>Math.min(T.x0,T.x1)<X1&&Math.max(T.x0,T.x1)>X0&&T.z0<Z1&&T.z1>Z0;
+  if(kind==='add'){if(i1-i0+1<2){toast('履帯は前後に2マス以上の長さで囲んでください');return false;}tracksToCustom();
+    const T={x0:X0,x1:X1,z0:Z0+0.05,z1:Z1-0.05,u:1};if((T.z1-T.z0)>3.8){const c=(T.z0+T.z1)/2;T.z0=c-1.9;T.z1=c+1.9;}
+    if(CFG.tracks.some(hit)){toast('ほかの履帯と重なっています。先に「履帯を消す」で消してください');return false;}
+    CFG.tracks.push(T);toast(`履帯を置きました（長さ${(X1-X0).toFixed(0)}マス・幅${(T.z1-T.z0).toFixed(1)}m）`);return true;}
+  tracksToCustom();const hs=CFG.tracks.filter(hit);if(!hs.length){toast('囲んだ所（タップした所）に履帯がありません');return false;}
+  if(kind==='del'){CFG.tracks=CFG.tracks.filter(T=>!hit(T));if(!CFG.tracks.length)toast('履帯がすべて無くなりました。「履帯を置く」で置いてください');else toast(`履帯を${hs.length}本消しました`);return true;}
+  if(kind==='units'){for(const T of hs){T.u=(T.u||1)%4+1;delete T.cuts;}toast(`前後の分割を ${hs.map(T=>T.u).join('・')} 等分にしました（長さが足りないときは少なくなります）`);return true;}
+  if(kind==='cut'){const xc=(X0+X1)/2;let msg='';
+    for(const T of hs){const gap=trackGap(T.r);const xR=Math.min(T.x0,T.x1),xF=Math.max(T.x0,T.x1);
+      if(!Array.isArray(T.cuts)){const sg=trackSegs(T,gap);T.cuts=[];for(let q=1;q<sg.length;q++)T.cuts.push((sg[q-1][1]+sg[q][0])/2);}
+      const near=T.cuts.findIndex(c=>Math.abs(c-xc)<0.9);
+      if(near>=0){T.cuts.splice(near,1);msg='分割をなくしてつなげました';}
+      else{const cs=T.cuts.concat([xc]).sort((p,q)=>p-q);let a=xR,ok=true;for(const c of cs){if(c-gap/2-a<TRK_MIN){ok=false;break;}a=c+gap/2;}if(xF-a<TRK_MIN)ok=false;
+        if(!ok){msg=`そこで分けると短すぎます（1つ${TRK_MIN}m以上必要）`;continue;}T.cuts=cs;msg='ここで履帯を分割しました';}
+      T.u=T.cuts.length+1;}
+    toast(msg+(hs.length>1?`（${hs.length}本）`:''));return true;}
+  if(kind==='size'){for(const T of hs){const r=T.r>0?T.r:CFG.wr;T.r=TRR.find(v=>v>r+0.01)||TRR[0];}toast(`転輪の大きさ（直径）を ${hs.map(T=>(T.r*2).toFixed(1)+'m').join('・')} にしました。小さい履帯は支柱で車体につながります`);return true;}
+  if(kind==='width'){for(const T of hs){const w=T.z1-T.z0,c=(T.z0+T.z1)/2;const n=TRW.find(v=>v>w+0.05)||TRW[0];T.z0=c-n/2;T.z1=c+n/2;}toast(`履帯の幅を ${hs.map(T=>(T.z1-T.z0).toFixed(1)+'m').join('・')} にしました`);return true;}
+  return false;}
+/* ================= 走行・粉じん ================= */
+function updateWorld(dt){
+  if(!DRIVE.on){speedNow+=(0-speedNow)*Math.min(1,dt*0.8);travel+=speedNow*dt*FRONT;}
+  if(speedNow>0.3){for(const R of TK.rows)if(Math.random()<dt*speedNow*2.2*2/TK.rows.length)dust.push({x:-FRONT*(L/2+0.9),y:0.3,z:R.zc+(Math.random()-0.5)*0.5,r:0.3+Math.random()*0.4,a:0.35,life:1.6});
+    const g=items.find(o=>o.t==='generator'&&surf(o.lv+1,o.i,o.j)===3);if(g&&mode==='out'&&Math.random()<dt*4){const w=g2w(g.i+0.5,g.j+0.5);dust.push({x:w[0],y:lvY(g.lv+1)+1.4,z:w[1],r:0.18,a:0.4,life:1.4,smoke:1});}}
+  for(const d of dust){d.life-=dt*0.6;d.x-=(d.smoke?speedNow*0.6:speedNow*0.85)*dt*FRONT;d.y+=dt*(d.smoke?0.9:0.35);d.r+=dt*(d.smoke?0.5:0.9);}
+  dust=dust.filter(d=>d.life>0);if(dust.length>220)dust.splice(0,dust.length-220);
+}
+
+/* ================= 運転（マップの上を自分で走る） ================= */
+let DRIVE={on:false,cam:'chase'};
+let VEH={x:MAP.cities[0].x+45,z:MAP.cities[0].z,h:0,v:0,y:0,pitch:0,roll:0};
+const STICK={x:0,y:0,id:null};let bumpT=0;
+try{const s=JSON.parse(localStorage.getItem('crawlerWorld')||'null');if(s&&isFinite(s.x)&&s.v===MAPV)Object.assign(VEH,{x:s.x,z:s.z,h:s.h||0});}catch(e){}
+function saveWorld(){try{localStorage.setItem('crawlerWorld',JSON.stringify({x:VEH.x,z:VEH.z,h:VEH.h,v:MAPV}))}catch(e){}}
+const fwdW=()=>[FRONT*Math.cos(VEH.h),FRONT*Math.sin(VEH.h)];
+const toLocal=(x,z)=>{const dx=x-VEH.x,dz=z-VEH.z,c=Math.cos(VEH.h),s=Math.sin(VEH.h);return[c*dx+s*dz,-s*dx+c*dz];};
+const toWorld=(lx,lz)=>{const c=Math.cos(VEH.h),s=Math.sin(VEH.h);return[VEH.x+c*lx-s*lz,VEH.z+s*lx+c*lz];};
+// 車体の大きさ（岩に当たる範囲）
+function vehHalf(){if(legMode())return[L/2+1.3,W/2+legReach()];if(tireMode())return tireHalf();let ex=0.3;if(TK.units&&TK.units.length)ex=Math.max(0.3,Math.max(...TK.units.map(u=>Math.max(Math.abs(u.spr.x)+u.spr.rp,Math.abs(u.idl.x)+u.idl.r)))-L/2);
+  let ez=W/2+0.2;for(const R of TK.rows||[])ez=Math.max(ez,Math.abs(R.zc)+(R.tw||CFG.tw)/2);return[L/2+Math.max(1.3,ex),ez];}
+// 十字キー：上下で前進・後退、左右だけならその場で旋回、上下と一緒なら進みながら曲がる
+const DPAD=new Set();
+function driveInput(){let t=0,s=0;if(CITYUI.open)return[0,0];const k=x=>DPAD.has(x);
+  if(k('u')||HELD.has('panF'))t+=1;if(k('d')||HELD.has('panB'))t-=1;if(k('l')||HELD.has('panL'))s-=1;if(k('r')||HELD.has('panR'))s+=1;return[clamp(t,-1,1),clamp(s,-1,1)];}
+// 時間の速さ（×1・×4・×15）に合わせて移動も速くする。速すぎて岩を通り抜けないよう細かく分けて進める
+const DRIVE_TEST=2.2; // 試験用：移動を速めにする倍率
+function driveUpdate(dt){if(!DRIVE.on)return;siteTick(dt*GAMESPEED()/60,dt);const tot=dt*(typeof timeScale!=='undefined'?timeScale:1);const n=Math.max(1,Math.ceil(tot/0.05));for(let q=0;q<n;q++)driveStep(tot/n,q===n-1);}
+function driveStep(dt,last){const [t0,s0]=driveInput();let t=t0,s=s0;DEP.busy=false;if((t0||s0)&&(DEP.v>0.02||DEP.dig||DEP.arms)){for(const G of Object.values(DEP.g))G.on=false;if(DEP.dig||DEP.arms){DEP.dig=false;DEP.arms=false;funcRender();}if(DEP.v>0.02){t=0;s=0;DEP.busy=true;}}
+  const st=SURF[surfAt(VEH.x,VEH.z)];const [fx,fz]=fwdW();
+  const L2=L/2,gF=groundH(VEH.x+fx*L2,VEH.z+fz*L2),gB=groundH(VEH.x-fx*L2,VEH.z-fz*L2);const grade=(gF-gB)/L;
+  const base=vehSpeed(invWeight())/3.6*3*DRIVE_TEST;burnFuel(Math.abs(VEH.v)*dt/1000,0);
+  const MK=MOB[mobKind()];if(last||VEH._rg==null)VEH._rg=mobRough();const rgh=clamp(VEH._rg/1.2,0,1);
+  const vmax=base*(0.7+0.25*Math.min(1.4,jobE('driver')))*st.spd*clamp(1-grade*Math.sign(VEH.v||t)*3,0.35,1.25)*MK.flat*(1-MK.rough*rgh);
+  if(VEH.tip){t=0;s=0;}
+  const tgt=t>=0?t*vmax:t*vmax*0.45;const acc=(1.2+6*60/(STATS.weight+60))*DRIVE_TEST*1.5*dt;VEH.v+=clamp(tgt-VEH.v,-acc*1.6,acc);
+  const pivot=t===0;const om=(0.55/(1+L/24))*(pivot?1.15:(1-0.35*Math.min(1,Math.abs(VEH.v)/Math.max(1,vmax))));const nh=VEH.h+s*om*dt*(VEH.v<-0.2?-1:1);
+  const nx=VEH.x+fx*VEH.v*dt,nz=VEH.z+fz*VEH.v*dt;
+  const mdir=Math.abs(VEH.v)>0.05?Math.sign(VEH.v):Math.sign(t),mb=VEH.tip?null:mobBlock(nx,nz,mdir);
+  let hit=mb?null:hitRock(nx,nz,nh);if(mb){mobStuck(mb,Math.abs(VEH.v),mdir);VEH.h=nh;VEH.v=-mdir*Math.min(0.4,Math.abs(VEH.v)*0.2);}
+  else if(hit){const h2=hitRock(VEH.x,VEH.z,nh);if(!h2)VEH.h=nh;VEH.v*=-0.15;bumpT-=dt;if(bumpT<=0){toast(`${hit}にぶつかりました`);bumpT=2.5;}}
+  else{VEH.x=nx;VEH.z=nz;VEH.h=nh;}
+  // 地面に合わせた高さと傾き
+  const ex=Math.cos(VEH.h),ez=Math.sin(VEH.h),hl=L/2,hw=W/2;
+  const f=groundH(VEH.x+ex*hl,VEH.z+ez*hl),b=groundH(VEH.x-ex*hl,VEH.z-ez*hl),zp=groundH(VEH.x-ez*hw,VEH.z+ex*hw),zn=groundH(VEH.x+ez*hw,VEH.z-ex*hw);
+  const gc=groundH(VEH.x,VEH.z);const ty=Math.max(gc,(f+b+zp+zn)/4)-(typeof mudSink==='function'?mudSink():0)+(VEH.tip?(VEH.tip.ax==='r'?W*0.5*Math.abs(Math.sin(VEH.roll)):L*0.3*Math.abs(Math.sin(VEH.pitch))):0);VEH.y+=(ty-VEH.y)*Math.min(1,dt*6);
+  let pt=Math.atan((f-b)/L),rl=-Math.atan((zp-zn)/W);
+  // 脚は胴体をなるべく水平に保つ。ただし重さ・バランスと、脚が上下に届く量で限られる
+  if(legMode()){const lv=legLevel(),ry=legReachY(),mp=Math.max(0,Math.abs(pt)-Math.atan(ry/hl)),mr=Math.max(0,Math.abs(rl)-Math.atan(ry/hw));
+    pt=Math.sign(pt)*Math.max(Math.abs(pt)*(1-lv),mp);rl=Math.sign(rl)*Math.max(Math.abs(rl)*(1-lv),mr);}
+  if(VEH.tip){if(VEH.tip.ax==='r')rl=VEH.tip.s*1.35;else{pt=Math.sign(pt||1)*0.9;}}
+  const kr=Math.min(1,dt*(VEH.tip?1.6:suspR()));VEH.pitch+=(pt-VEH.pitch)*kr;VEH.roll+=(rl-VEH.roll)*kr;mobTipCheck();
+  speedNow=Math.abs(VEH.v);travel+=VEH.v*dt*FRONT;driving=Math.abs(VEH.v)>0.05||Math.abs(t0)>0.05||Math.abs(s0)>0.05;
+  if(last&&((TER.cx==null)||Math.hypot(VEH.x-TER.cx,VEH.z-TER.cz)>(timeScale>=10?220:100)))recenterTerrain();
+  DRIVE.saveT=(DRIVE.saveT||0)+dt;if(DRIVE.saveT>3){DRIVE.saveT=0;saveWorld();}
+  if(last)updateHud(st);}
+// ワールド座標 → 車両中心の座標（描画用）
+function worldMatrix(){return M4.mul(M4.tr(0,-VEH.y,0),M4.mul(M4.ry(VEH.h),M4.tr(-VEH.x,0,-VEH.z)));}
+function startDrive(){if(DRIVE.on)return;DRIVE.on=true;if(editMode!=='view')setEditMode('view');if(mode!=='out')setMode('out');curView='iso';planView=false;
+  VEH.y=groundH(VEH.x,VEH.z);recenterTerrain();setDriveCam();document.getElementById('side').classList.add('hide');document.getElementById('drivehud').style.display='block';document.getElementById('bDrive').textContent='■ 運転をやめる';vnUpdate();document.getElementById('bDrive').classList.add('on');
+  const c=cityAt(VEH.x,VEH.z);toast(c?`${c.name}から出発します。左下の十字キー（キーボードは矢印キーかW/A/S/D）で運転します`:'左下の十字キー（キーボードは矢印キーかW/A/S/D）で運転します');renderViewBar();}
+function stopDrive(){if(!DRIVE.on)return;DRIVE.on=false;VEH.v=0;speedNow=0;driving=false;STICK.x=STICK.y=0;DPAD.clear();document.getElementById('drivehud').style.display='none';document.getElementById('bDrive').textContent='▶ 運転';vnUpdate();document.getElementById('bDrive').classList.remove('on');saveWorld();
+  const c=cityAt(VEH.x,VEH.z);toast(c?`${c.name}に停車しました。ここでは改造できます`:'停車しました（改造は都市の中でだけできます）');}
+/* 運転中のカメラ（作者の希望 2026-12-16）：回転・ズーム・角度を段階で切り替える */
+const DCAM={rot:8,zoom:3,tilt:[0.07,0.26,0.62],tiltN:['低め','ふつう','高め'],zoomN3:['近い','ふつう','遠い'],zoomN2:['近い','遠い']};
+function dcamDist(z){const k=DCAM.zoom===2?[0,2][z]:z;return [L*0.95+8,L*1.55+14,L*2.4+26][k];}
+function dcamApply(){const N=DCAM.rot;cam.tx=0;cam.tz=0;cam.ty=FY+(DRIVE.ct===0?1.0:1.6);
+  camGoal={yaw:-Math.PI/2*FRONT+DRIVE.cr*2*Math.PI/N,pitch:DCAM.tilt[DRIVE.ct],dist:dcamDist(DRIVE.cz)};dcamLabel();}
+function dcamLabel(){const el=document.getElementById('camSt');if(!el)return;const N=DCAM.rot,r=((DRIVE.cr%N)+N)%N;const dir=r===0?'後ろから':r*2===N?'前から':'回転'+Math.round(r*360/N)+'°';
+  el.textContent=dir+'・'+(DCAM.zoom===2?DCAM.zoomN2:DCAM.zoomN3)[DRIVE.cz]+'・'+DCAM.tiltN[DRIVE.ct];}
+function dcamStep(k,d){if(!DRIVE.on)return;if(k==='r')DRIVE.cr+=d;else if(k==='z')DRIVE.cz=clamp(DRIVE.cz+d,0,DCAM.zoom-1);else if(k==='t')DRIVE.ct=clamp(DRIVE.ct+d,0,DCAM.tilt.length-1);dcamApply();}
+function setDriveCam(){DRIVE.cr=0;DRIVE.cz=Math.min(1,DCAM.zoom-1);DRIVE.ct=1;dcamApply();}
+// 画面の表示（速度・地面・近くの場所・小地図）
+function updateHud(st){const el=document.getElementById('hudTxt');if(!el)return;DRIVE.hudT=(DRIVE.hudT||0)+1;if(DRIVE.hudT%6)return;cityBtnTick();
+  const [p,d]=nearestPlace();const kmh=Math.round(Math.abs(VEH.v)/3/DRIVE_TEST*3.6*10)/10;const [fx,fz]=fwdW();const deg=(Math.atan2(fx,-fz)*180/Math.PI+360)%360;const dir=['北','北東','東','南東','南','南西','西','北西'][Math.round(deg/45)%8];
+  const inCity=cityAt(VEH.x,VEH.z);
+  el.innerHTML=`<div class="hs"><b>${kmh.toFixed(1)}</b><div class="sp2"><span>km/h　${dir}　<span style="color:var(--dim)">${st.name}</span></span><small>${inCity?'🏙 '+inCity.name+'の中':p?p.name+' まで '+(d>=1000?(d/1000).toFixed(1)+' km':Math.round(d)+' m'):''}</small></div></div>`;
+  const hc=document.getElementById('hudCards');if(hc){const cards=[];const sh=siteHud();if(sh)cards.push(sh);const jh=jobHud();if(jh)cards.push(jh);
+    if(DEP.has&&DEP.v>0.01)cards.push(`<span style="color:#f0c060">${DEP.busy?'⚙ 装置を格納中…（格納すると動けます）':'⚙ '+Object.entries(DEP.g).filter(([k,G])=>G.v>0.01).map(([k,G])=>FUNCN[k]+(G.v>0.99?'：展開':G.on?'：展開中':'：格納中')).join('・')}</span>`);
+    {const mh=mobHud();if(mh)cards.unshift(mh);}
+    const h=cards.map(c=>`<div class="hc">${c.replace(/^<br>/,'')}</div>`).join('');if(!hc._mob){hc._mob=1;hc.addEventListener('click',e=>{if(e.target&&e.target.id==='bRight')mobRight();});}if(hc._h!==h){hc._h=h;hc.innerHTML=h;}}
+  drawMinimap();}
+// 十字キー（左下）と矢印キー
+(function(){const pad=document.getElementById('dpad');if(!pad)return;const owner=new Map();
+  const upd=()=>pad.querySelectorAll('[data-dp]').forEach(b=>b.classList.toggle('on',DPAD.has(b.dataset.dp)));
+  pad.querySelectorAll('[data-dp]').forEach(b=>{b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();b.setPointerCapture(e.pointerId);owner.set(e.pointerId,b.dataset.dp);DPAD.add(b.dataset.dp);upd();});
+    const end=e=>{const d=owner.get(e.pointerId);if(d==null)return;owner.delete(e.pointerId);if(![...owner.values()].includes(d))DPAD.delete(d);upd();};
+    b.addEventListener('pointerup',end);b.addEventListener('pointercancel',end);b.addEventListener('lostpointercapture',end);});
+  const AK={ArrowUp:'u',ArrowDown:'d',ArrowLeft:'l',ArrowRight:'r'};
+  addEventListener('keydown',e=>{if(!DRIVE.on||!AK[e.key]||typing())return;e.preventDefault();DPAD.add(AK[e.key]);upd();},true);
+  addEventListener('keyup',e=>{if(!AK[e.key])return;DPAD.delete(AK[e.key]);upd();},true);
+  addEventListener('blur',()=>{DPAD.clear();upd();});})();
+document.getElementById('bDriveCam').onclick=()=>setDriveCam();
+document.querySelectorAll('#hudCam [data-dc]').forEach(b=>b.onclick=()=>{const v=b.dataset.dc;dcamStep(v[0],+v.slice(1));});
+document.getElementById('bWx').onclick=()=>{WX.storm=!WX.storm;wxLabel();toast(WX.storm?'砂嵐が来ました（試し）。遠くが見えなくなります':'砂嵐がおさまりました');};
+
+/* ---- 資源の場所：見つける・調べる・掘る ---- */
+let RADAR={t:0,r:0},SITE={cur:null,msg:'',rate:0,saveT:0};
+const invSum=f=>Object.entries(INV).reduce((a,[k,v])=>a+(f(RES[k])?v:0),0);
+
+// 近くの都市での買い取り値（資源の場所に居るとき）
+function cityPrices(s){const ks=s.yields?Object.keys(s.yields):[s.res];return `<br><span style="font-size:10.5px;color:var(--dim)">売値の目安：${ks.map(k=>RES[k].name+' '+PRICE[k]+'Cr/'+RES[k].unit).join('・')}</span>`;}
+function cityHud(){const c=cityAt(VEH.x,VEH.z);if(!c)return'';const ks=Object.keys(PRICE);
+  return`<br><span style="font-size:10.5px;color:#f0d0a0">${c.name}の買値：${ks.map(k=>{const p=priceAt(c.name,k);return RES[k].name+(p==null?' 禁止':' '+p);}).join('・')}（Cr）${Object.keys(INV).length?`<br>積荷を売ると約 ${invValue(c.name).toLocaleString()} Cr`:''}</span>`;}
+function jobHud(){if(!JOBST.active.length)return'';const urg=JOBST.active.filter(j=>j.due).map(j=>j.due-dayNow()).sort((a,b)=>a-b)[0];
+  return`<br><span style="font-size:10.5px;color:#a0e0ff">依頼 ${JOBST.active.length}件${urg!=null?`・急ぎの期限まで${Math.max(0,Math.round(urg*24))}時間`:''}（地図の緑の輪が届け先）</span>`;}
+
+/* ---- 車両の機能（採掘装置を自分で選んで動かす） ---- */
+const FUNCN={drill:'ドリル',outrig:'アウトリガー',hopper:'コンベア'};
+(function(){const b=document.createElement('button');b.id='bFunc';b.textContent='⚙ 機能';document.getElementById('hudTop').appendChild(b);
+  const p=document.createElement('div');p.id='funcp';p.style.cssText='display:none;position:fixed;top:200px;right:16px;background:rgba(24,22,20,.96);border:1px solid var(--bd);border-radius:10px;padding:8px;min-width:250px;z-index:5;font-size:13px';
+  document.getElementById('drivehud').appendChild(p);document.getElementById('drivehud').style.position=document.getElementById('drivehud').style.position||'';
+  b.onclick=()=>{p.style.display=p.style.display==='none'?'block':'none';p._h='';funcRender();};})();
+function funcRender(){const p=document.getElementById('funcp');if(!p||p.style.display==='none')return;const moving=Math.abs(VEH.v)>0.3;const S=STATS.cargo;
+  const row=(k,label,has,on,state)=>`<div style="display:flex;align-items:center;gap:8px;padding:5px 2px;border-bottom:1px solid rgba(255,220,170,.08)"><span style="flex:1">${label}<br><span style="font-size:11px;color:var(--dim)">${has?state:'積んでいません'}</span></span>
+    <button data-fn="${k}" ${!has||moving?'disabled':''} style="padding:6px 10px;${on?'background:var(--ac);color:#2a1a08':''}">${on?'止める':'動かす'}</button></div>`;
+  const st=G=>G.v>0.99?'展開しています':G.on?'展開中…':G.v>0.01?'格納中…':'格納しています';
+  let h=`<div style="font-weight:700;color:var(--ac);margin-bottom:4px">⚙ 車両の機能</div>`;
+  h+=row('outrig','🦵 アウトリガー（脚を下ろす）',S.outr>0,DEP.g.outrig.on,st(DEP.g.outrig)+'・ドリルとクレーンが安定');
+  h+=row('drill','⛏ 掘削ドリル（資源を掘る）',S.drills>0,DEP.g.drill.on,st(DEP.g.drill)+(S.outr?'':'・脚が無いと速さ半分'));
+  h+=row('hopper','⇗ コンベア（鉱石の積み下ろし）',S.hoppers>0,DEP.g.hopper.on,st(DEP.g.hopper));
+  h+=row('arms','🦾 建設機械の腕（岩を掘る・砕く）',S.arms>0,DEP.arms,DEP.arms?'掘っています（毎時'+S.armMine+'t）':'止めています');
+  h+=row('dig','🏛 発掘（遺跡・残骸から掘り出す）',S.cranes>0||S.drills>0||S.arms>0,DEP.dig,DEP.dig?'発掘しています':'止めています');
+  h+=`<div style="display:flex;gap:6px;margin-top:6px"><button data-fn="all" ${moving?'disabled':''} style="flex:1;padding:6px">すべて格納</button><button data-fn="close" style="flex:1;padding:6px">閉じる</button></div>
+    <div style="font-size:11px;color:var(--dim);margin-top:4px;line-height:1.5">止まっているときだけ動かせます。走り出すと、すべて格納してから動きます。</div>`;
+  if(p._h===h)return;p._h=h;p.innerHTML=h;p.querySelectorAll('[data-fn]').forEach(b=>b.onclick=()=>{const k=b.dataset.fn;
+    if(k==='close'){p.style.display='none';return;}if(k==='all'){for(const G of Object.values(DEP.g))G.on=false;DEP.dig=false;DEP.arms=false;}else if(k==='dig')DEP.dig=!DEP.dig;else if(k==='arms')DEP.arms=!DEP.arms;else DEP.g[k].on=!DEP.g[k].on;funcRender();});}
+afterLoad(()=>setInterval(()=>{if(DRIVE.on)funcRender();},700));
+/* ================= 都市の画面（一枚絵＋メニュー：交易・改造・人員・依頼） ================= */
+let CR=500;try{const v=+localStorage.getItem('crawlerCr');if(isFinite(v)&&localStorage.getItem('crawlerCr')!=null)CR=v;}catch(e){}
+const saveCr=()=>{try{localStorage.setItem('crawlerCr',String(CR));}catch(e){}};
+const CITYUI={open:false,city:null,page:'top'};
+(function(){const st=document.createElement('style');st.textContent=`
+#cityui{position:fixed;inset:0;z-index:40;display:none;background:#000;font-family:inherit;color:var(--tx)}
+#cityui canvas{position:absolute;inset:0;width:100%;height:100%}
+#cityui .cpanel{position:absolute;right:14px;top:14px;bottom:14px;width:min(430px,46vw);background:rgba(22,19,16,.86);border:1px solid var(--bd);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px;backdrop-filter:blur(3px);overflow:hidden}
+#cityui .ctitle{font-size:22px;font-weight:700;color:var(--ac)}#cityui .cdesc{font-size:12px;color:var(--dim);margin-top:-6px}
+#cityui .cmoney{font-size:14px}#cityui .cmoney b{font-size:18px;color:#ffe08a}
+#cityui .cmenu{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#cityui .cmenu button{padding:14px 8px;font-size:15px;border-radius:10px;background:rgba(255,220,170,.08);border:1px solid var(--bd);color:var(--tx);text-align:left;line-height:1.3}
+#cityui .cmenu button small{display:block;font-size:11px;color:var(--dim)}#cityui .cmenu button:active{background:rgba(240,162,74,.3)}
+#cityui .cbody{flex:1;overflow:auto;font-size:13px}
+#cityui table{width:100%;border-collapse:collapse}#cityui td,#cityui th{padding:5px 4px;border-bottom:1px solid rgba(255,220,170,.1);text-align:right;white-space:nowrap}
+#cityui th{font-size:11px;color:var(--dim);font-weight:400}#cityui td:first-child,#cityui th:first-child{text-align:left}
+#cityui td button{padding:4px 7px;font-size:12px;border-radius:6px;margin-left:3px;background:rgba(255,220,170,.1);border:1px solid var(--bd);color:var(--tx)}
+#cityui td button:disabled{opacity:.35}#cityui .cfoot{display:flex;gap:8px}#cityui .cfoot button{flex:1;padding:11px;font-size:14px;border-radius:10px;border:1px solid var(--bd);background:rgba(255,220,170,.08);color:var(--tx)}
+#cityui .cfoot .go{background:var(--ac);color:#2a1a08;font-weight:700}#cityui .note{font-size:11.5px;color:var(--dim);line-height:1.5}
+#cityui .cap{font-size:11.5px;color:var(--dim);margin:4px 0 8px}
+@media (max-width:760px){#cityui .cpanel{left:10px;right:10px;top:auto;height:58%;width:auto}}
+#bCity{background:var(--ac)!important;color:#2a1a08!important;font-weight:700}`;document.head.appendChild(st);
+  const d=document.createElement('div');d.id='cityui';d.innerHTML='<canvas id="citycv"></canvas><div class="cpanel"><div class="ctitle" id="cyTitle"></div><div class="cdesc" id="cyDesc"></div><div class="cmoney" id="cyMoney"></div><div class="cbody" id="cyBody"></div><div class="cfoot" id="cyFoot"></div></div>';document.body.appendChild(d);
+  const b=document.createElement('button');b.id='bCity';b.style.display='none';document.getElementById('hudTop').appendChild(b);b.onclick=()=>{const c=cityAt(VEH.x,VEH.z);if(c&&Math.abs(VEH.v)<0.3)openCity(c);};
+  window.addEventListener('resize',()=>{if(CITYUI.open)paintCity();});})();
+// 都市に止まっているときだけ「入る」ボタンを出す
+function cityBtnTick(){const b=document.getElementById('bCity');if(!b)return;const c=DRIVE.on&&!CITYUI.open?cityAt(VEH.x,VEH.z):null;const show=c&&Math.abs(VEH.v)<0.3;b.style.display=show?'':'none';if(show)b.textContent=`🏙 ${c.name}に入る`;}
+function openCity(c){for(const q of quitters()){dismissCrew(q);toast(`${q.name}は気分が悪く、車両を降りてしまいました`);}CITYUI.open=true;CITYUI.city=c;arriveJobs(c);CITYUI.page='top';DPAD.clear();VEH.v=0;document.getElementById('cityui').style.display='block';document.getElementById('drivehud').style.display='none';saveWorld();paintCity();renderCity();}
+function closeCity(){CITYUI.open=false;document.getElementById('cityui').style.display='none';if(DRIVE.on)document.getElementById('drivehud').style.display='block';saveInv();saveCr();}
+// ---- 積める量の残り（種類ごと） ----
+function capLeft(k){const S=STATS.cargo,r=RES[k];if(r.food)return foodCap()-(INV.food||0);if(r.fuelres)return fuelCap()-(INV.fuel||0);const u=jobUse();if(r.liquid)return S.liquid+waterExtra()-u.liquid-invSum(x=>x.liquid);if(r.parts)return S.small*1.5-u.small-invSum(x=>x.parts);if(r.rad)return S.radCap-invSum(x=>x.rad);return S.bulk-invSum(x=>!x.liquid&&!x.parts&&!x.rad&&!x.food&&!x.fuelres);}
+const capName=k=>{const r=RES[k];return r.food?'冷蔵庫・貯蔵棚':r.liquid?'液体タンク':r.parts?'小口の荷台':r.rad?'遮蔽コンテナ':'鉱石箱・ホッパー';};
+const buyPrice=(city,k)=>{const p=priceAt(city,k);return p==null?null:Math.ceil(p*1.25*(1-0.04*Math.min(2,jobE('acct')))*(1-0.01*Math.floor(repOf(city)/10)));};
+const sellPrice=(city,k)=>{const p=priceAt(city,k);return p==null?null:Math.round(p*(1+0.05*Math.min(2,jobE('acct')))*10)/10;};
+function renderCity(){const c=CITYUI.city,pg=CITYUI.page;document.getElementById('cyTitle').textContent=c.name;document.getElementById('cyDesc').textContent=CITYDESC[c.name]||c.desc;
+  document.getElementById('cyMoney').innerHTML=`所持金 <b>${Math.floor(CR).toLocaleString()}</b> Cr`;const body=document.getElementById('cyBody'),foot=document.getElementById('cyFoot');
+  if(pg==='top'){body.innerHTML=`<div class="cmenu"><button data-p="trade">⚖ 交易<small>資源を売る・買う</small></button><button data-p="mod">🔧 改造<small>工房で車両を作り変える</small></button><button data-p="crew">👥 人員<small>雇う・解雇・休む</small></button><button data-p="job">📜 依頼<small>運送の仕事・街の話</small></button></div>
+      <div class="note" style="margin-top:12px">${CITYTALK[c.name]||''}</div>`;
+    foot.innerHTML='<button class="go" data-p="leave">▶ 出発する</button>';}
+  else if(pg==='trade'){const ks=Object.keys(PRICE).sort((a,b)=>(a==='food'?-2:a==='fuel'?-1:0)-(b==='food'?-2:b==='fuel'?-1:0));let h=`<table><tr><th>資源</th><th>積荷</th><th>買取</th><th>販売</th><th></th></tr>`;
+    for(const k of ks){const r=RES[k],have=INV[k]||0,sp=sellPrice(c.name,k),bp=buyPrice(c.name,k),left=capLeft(k);const u=r.unit;
+      h+=`<tr><td><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${r.col};margin-right:5px"></span>${r.name}</td><td>${have>=0.05?(Math.round(have*10)/10)+u:'—'}</td>
+        <td>${sp==null?'<span style="color:var(--red)">禁止</span>':sp}</td><td>${bp==null?'—':bp}</td>
+        <td><button data-s="${k}" data-n="1" ${sp==null||have<0.05?'disabled':''}>売1</button><button data-s="${k}" data-n="all" ${sp==null||have<0.05?'disabled':''}>全部</button><button data-b="${k}" ${bp==null||CR<bp||left<1?'disabled':''}>買1</button><button data-b="${k}" data-n="10" ${bp==null||CR<bp*10||left<10?'disabled':''}>買10</button></td></tr>`;}
+    h+='</table>';const S=STATS.cargo;
+    h+=`<div class="cap">空き：燃料 ${Math.max(0,Math.round(capLeft('fuel')*10)/10)}kL／保存食 ${Math.max(0,Math.round(capLeft('food')))}食／鉱石 ${Math.max(0,Math.round(capLeft('iron')))}t／液体 ${Math.max(0,Math.round(capLeft('water')))}kL／小口 ${Math.max(0,Math.round(capLeft('elec')*10)/10)}t／遮蔽 ${Math.max(0,Math.round(capLeft('rad')*10)/10)}t</div>`;
+    h+=`<div class="note">買取＝この街が買う値段、販売＝この街で買える値段（Cr／1tか1kL）。積荷を全部売ると <b>${invValue(c.name).toLocaleString()} Cr</b>。<br>買った物は種類ごとの入れ物に入ります（鉱物は鉱石箱・ホッパー、液体は液体タンク、電子部品は小口の荷台、放射性物質は遮蔽コンテナ）。</div>`;
+    body.innerHTML=h;foot.innerHTML=`<button data-p="top">◀ 戻る</button><button data-sellall="1" ${invValue(c.name)?'':'disabled'}>まとめて全部売る</button>`;}
+  else if(pg==='job')renderJobs(body,foot,c);
+  else{const t={crew:['👥 人員','乗組員を雇う・解雇する・休ませる場所です。次に作ります。'],job:['📜 依頼','運送の仕事を受けたり、街の話を聞いたりする場所です。次に作ります。']}[pg];
+    body.innerHTML=`<div style="font-size:18px;margin-bottom:8px">${t[0]}</div><div class="note">${t[1]}</div>`;foot.innerHTML='<button data-p="top">◀ 戻る</button>';}
+  const root=document.getElementById('cityui');
+  root.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const p=b.dataset.p;
+    if(p==='leave'){closeCity();toast(`${c.name}を出発します`);return;}
+    if(p==='crew'){openCrewP(c);return;}
+    if(p==='mod'){closeCity();stopDrive();setEditMode('ext');toast(`${c.name}の工房です。終わったら「▶運転」で出発します`);return;}
+    CITYUI.page=p;renderCity();});
+  root.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const k=b.dataset.s,p=sellPrice(c.name,k);if(p==null)return;const have=INV[k]||0;const n=b.dataset.n==='all'?have:Math.min(1,have);
+    CR+=n*p;INV[k]=have-n;if(INV[k]<0.05)delete INV[k];saveInv();saveCr();renderCity();});
+  root.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{const k=b.dataset.b,p=buyPrice(c.name,k),n=+(b.dataset.n||1);if(p==null||CR<p*n||capLeft(k)<n)return;CR-=p*n;INV[k]=(INV[k]||0)+n;saveInv();saveCr();renderCity();});
+  root.querySelectorAll('[data-sellall]').forEach(b=>b.onclick=()=>{let got=0;for(const k of Object.keys(INV)){if(k==='food'||k==='water'||k==='fuel')continue;const p=sellPrice(c.name,k);if(p==null)continue;got+=INV[k]*p;delete INV[k];}CR+=got;saveInv();saveCr();toast(`${Math.round(got).toLocaleString()} Cr で売りました`);renderCity();});}
+const CITYDESC={'ハルシャ':'墜落した巨大な宇宙船の残骸に根付いた街。バラックと雑多な階層ビルが並び、流れ者ギルドの本部がある','ドレン交易所':'古い塔の遺跡を中心に、荒れ谷に栄えた大きな交易所。遺物と産物、学者と商人が集まる',
+  '塩湖のケル':'白い塩の湖のほとりの村。昔、船に乗らずに残った人々の子孫が、古い言い伝えを守って暮らす','鉄塔市ヴァラ':'巨大な遺跡を蝕むように建つ、黒煙に包まれた鉄塊の街。ピラミッド城の下にスラムが広がる','南の検問所':'昔の防壁の門に住みついた、半分兵隊・半分商人の町。放射性物質の持ち込みは禁止',
+  'チャルカム':'大きな湖のまわりに栄えたオアシス都市。人が集まり商売が盛んだが、陰謀と策謀の街でもある','ガルナ':'古代の兵器にえぐられた山脈の中腹に、こびりつくように暮らす人々の交易所。山脈を敬う信仰の土地',
+  'タリアリ':'風の強い高台にある、見張りと通信の村。荒野の様子がここに集まる','クラーゾ':'大きな古い坑道が崩れてできた崖の町。採掘の熱で、古い住人と新しい住人の揉め事が絶えない','ルーメ':'中心の領域を見張り続ける厳格な街。クレーターの影に地下施設を築き、古代の遺物や珍しい資源を扱う'};
+const CITYTALK={'ハルシャ':'「クレーターの真ん中へ近づくほど珍しい物が眠ってるって話だ。クレーターの紫の光を見たら、レアメタルだと思え」',
+  'ドレン交易所':'「うちは何でも買うよ。値は少し渋いがね。ケルじゃ金属が、ヴァラじゃ電子部品が高く売れるらしい」',
+  '塩湖のケル':'「わしらの先祖は、船に乗らずにここへ残った。……水と塩なら分けてやれる。代わりに鉄と銅を頼むよ」',
+  '鉄塔市ヴァラ':'「鉄はもう要らん。欲しいのは墜ちた船の電子部品と、レアメタルだ」',
+  '南の検問所':'「放射性物質は通さない。原油なら高く買う。燃料はいくらあっても足りないんだ」',
+  'チャルカム':'「水の値は組合が決める。……よそじゃ聞けない仕事を探してるなら、ここが一番さ」','ガルナ':'「山の奥には、大事な素材も古い記録も眠ってる。……ただし、山は怒らせるもんじゃない」',
+  'タリアリ':'「ここからなら荒野がよく見える。……どこで何が動いてるか、調べてくれる人を探してるんだ」','クラーゾ':'「最近、いちばん下で磁石が狂うんだ。……妙な連中も増えた。水と食べ物は外から運んでもらうしかない」',
+  'ルーメ':'「ここでは指導者の決まりがすべてだ。……中心の霧を見張るのが、わしらの務めさ」'};
+/* ---- 一枚絵（都市ごとに手続きで描く） ---- */
+function paintCity(){const cv=document.getElementById('citycv'),c=CITYUI.city;const W=cv.width=cv.clientWidth*Math.min(2,devicePixelRatio||1),H=cv.height=cv.clientHeight*Math.min(2,devicePixelRatio||1);const g=cv.getContext('2d');
+  const R=rng(c.name.length*977+c.x|0),hr=hour(),night=hr<5||hr>=19.5,dusk=(hr>=17&&hr<19.5)||(hr>=5&&hr<7);const S=Math.min(W,H)/800;
+  const hz=H*0.58;// 地平線
+  // 空
+  let sk=g.createLinearGradient(0,0,0,hz);if(night){sk.addColorStop(0,'#0c1020');sk.addColorStop(1,'#34304a');}else if(dusk){sk.addColorStop(0,'#3a3456');sk.addColorStop(0.55,'#c8644a');sk.addColorStop(1,'#f4b070');}else{sk.addColorStop(0,'#8ab0c8');sk.addColorStop(0.6,'#e8c8a0');sk.addColorStop(1,'#f4d8a8');}
+  g.fillStyle=sk;g.fillRect(0,0,W,hz+2);
+  if(night){for(let q=0;q<260;q++){g.fillStyle=`rgba(255,255,240,${0.3+R()*0.7})`;g.fillRect(R()*W,R()*hz*0.9,R()<0.1?2*S:1*S,R()<0.1?2*S:1*S);}g.fillStyle='rgba(230,230,210,.9)';g.beginPath();g.arc(W*0.18,H*0.16,26*S,0,7);g.fill();g.fillStyle='#0c1020';g.beginPath();g.arc(W*0.18+10*S,H*0.16-6*S,24*S,0,7);g.fill();}
+  else{const sx=dusk?W*0.7:W*0.3,sy=dusk?hz*0.92:H*0.18;const sg=g.createRadialGradient(sx,sy,0,sx,sy,200*S);sg.addColorStop(0,'rgba(255,250,220,.95)');sg.addColorStop(0.12,'rgba(255,230,180,.7)');sg.addColorStop(1,'rgba(255,220,160,0)');g.fillStyle=sg;g.fillRect(0,0,W,hz);
+    g.fillStyle='rgba(255,250,235,.95)';g.beginPath();g.arc(sx,sy,(dusk?34:22)*S,0,7);g.fill();g.fillStyle='rgba(180,150,190,.25)';g.beginPath();g.arc(W*0.82,H*0.12,40*S,0,7);g.fill();}
+  const tint=(c0,a)=>night?`rgba(20,22,40,${a})`:dusk?`rgba(120,60,60,${a*0.6})`:`rgba(240,210,170,${a})`;
+  // 遠くの台地（2層）
+  const mesa=(base,hmax,col,seed)=>{const r=rng(seed);g.fillStyle=col;g.beginPath();g.moveTo(0,base);let x=0;while(x<W){const w=(60+r()*200)*S,h=(r()<0.5?r()*hmax*0.3:hmax*(0.5+r()*0.5));g.lineTo(x+w*0.12,base-h);g.lineTo(x+w*0.88,base-h);g.lineTo(x+w,base);x+=w+r()*80*S;g.lineTo(x,base);}g.lineTo(W,base);g.closePath();g.fill();};
+  mesa(hz,110*S,night?'#262436':dusk?'#7a4a4a':'#c8a284',7);mesa(hz+4*S,70*S,night?'#2e2a38':dusk?'#8a5444':'#b48a68',11);
+  // 地面
+  let gd=g.createLinearGradient(0,hz,0,H);if(c.name==='塩湖のケル'){gd.addColorStop(0,night?'#4a4a58':'#e8e4dc');gd.addColorStop(1,night?'#3a3a44':'#d8d0c0');}else{gd.addColorStop(0,night?'#3a3030':dusk?'#9a6a50':'#d0a878');gd.addColorStop(1,night?'#241e1c':dusk?'#6a4a38':'#a8805a');}
+  g.fillStyle=gd;g.fillRect(0,hz,W,H-hz);
+  // 都市ごとの絵
+  ({'ハルシャ':pHarsha,'ドレン交易所':pDren,'塩湖のケル':pKel,'鉄塔市ヴァラ':pVala,'南の検問所':pGate}[c.name]||({oasis:pHarsha,trade:pDren,village:pKel})[c.kind]||pHarsha)(g,cv.clientWidth>760?W*0.64:W,H,hz,S,R,night,dusk);
+  // 手前に自分の車両の影絵と、地面のもや
+  crawlerSil(g,W*0.04,H*0.96,0.9*S,night);
+  const hg=g.createLinearGradient(0,hz-40*S,0,hz+60*S);hg.addColorStop(0,'rgba(0,0,0,0)');hg.addColorStop(0.5,tint(0,0.25));hg.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=hg;g.fillRect(0,hz-40*S,W,100*S);
+  for(let q=0;q<90;q++){g.fillStyle=night?`rgba(200,200,255,${R()*0.08})`:`rgba(255,235,200,${R()*0.12})`;g.beginPath();g.arc(R()*W,hz+R()*(H-hz),(1+R()*3)*S,0,7);g.fill();}
+  const vg=g.createRadialGradient(W*0.45,H*0.5,Math.min(W,H)*0.3,W*0.45,H*0.5,Math.max(W,H)*0.75);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.45)');g.fillStyle=vg;g.fillRect(0,0,W,H);}
+// 道具：窓の灯り付きの建物
+function bld(g,x,y,w,h,col,night,R,S,o){o=o||{};g.fillStyle=col;g.fillRect(x,y-h,w,h);if(o.roof){g.fillStyle=o.roof;g.fillRect(x-2*S,y-h-4*S,w+4*S,4*S);}
+  g.fillStyle='rgba(0,0,0,.18)';g.fillRect(x+w*0.72,y-h,w*0.28,h);
+  const ws=o.win||9*S;for(let yy=y-h+ws;yy<y-ws;yy+=ws*1.7)for(let xx=x+ws*0.6;xx<x+w-ws;xx+=ws*1.5){const lit=night?R()<0.55:R()<0.08;g.fillStyle=lit?(R()<0.8?'rgba(255,210,120,.95)':'rgba(140,230,255,.9)'):'rgba(30,26,24,.55)';g.fillRect(xx,yy,ws*0.7,ws*0.8);}}
+function crawlerSil(g,x,y,s,night){g.save();g.translate(x,y);g.scale(s,s);g.fillStyle=night?'#0e0d10':'#2a2620';
+  g.beginPath();g.moveTo(0,-30);g.lineTo(330,-30);g.quadraticCurveTo(350,-30,350,-15);g.lineTo(340,0);g.lineTo(10,0);g.quadraticCurveTo(-8,-12,0,-30);g.fill();
+  g.fillRect(20,-110,290,82);g.fillRect(60,-170,180,62);g.fillRect(250,-150,40,40);g.fillRect(90,-215,6,48);g.fillRect(200,-200,4,32);
+  g.beginPath();g.moveTo(300,-110);g.lineTo(360,-180);g.lineTo(366,-176);g.lineTo(312,-104);g.fill();
+  g.fillStyle=night?'#1c1a20':'#3a342c';for(let k=0;k<11;k++){g.beginPath();g.arc(30+k*29,-14,12,0,7);g.fill();}
+  if(night){g.fillStyle='rgba(255,210,130,.9)';for(const [a,b] of[[50,-90],[90,-90],[130,-90],[80,-150],[150,-150]])g.fillRect(a,b,14,9);g.fillStyle='rgba(255,240,200,.9)';g.fillRect(330,-60,10,8);}
+  g.restore();}
+function pHarsha(g,W,H,hz,S,R,night,dusk){const base=hz+30*S;
+  // 日干しれんがの家々（丸屋根）
+  for(let q=0;q<26;q++){const x=R()*W*0.9+W*0.02,w=(40+R()*70)*S,h=(30+R()*60)*S,y=base+R()*40*S,col=night?'#4a3a34':dusk?'#b07050':'#d8a878';bld(g,x,y,w,h,col,night,R,S,{win:8*S});
+    if(R()<0.5){g.fillStyle=night?'#5a4840':'#e4b88a';g.beginPath();g.arc(x+w*0.5,y-h,w*0.3,Math.PI,0);g.fill();}}
+  // 給水塔
+  const tx=W*0.36,ty=base-10*S;g.strokeStyle=night?'#2a2420':'#5a4636';g.lineWidth=5*S;for(const d of[-1,1]){g.beginPath();g.moveTo(tx+d*40*S,ty);g.lineTo(tx+d*22*S,ty-190*S);g.stroke();}
+  g.lineWidth=2.5*S;for(let k=0;k<4;k++){g.beginPath();g.moveTo(tx-38*S+k*4*S,ty-k*45*S);g.lineTo(tx+38*S-k*4*S,ty-(k+1)*45*S);g.stroke();}
+  g.fillStyle=night?'#3a4048':'#8a9aa0';g.beginPath();g.ellipse(tx,ty-215*S,52*S,38*S,0,0,7);g.fill();g.fillStyle=night?'#2a3038':'#6a7a80';g.fillRect(tx-52*S,ty-215*S,104*S,4*S);
+  g.fillStyle=night?'#ff5030':'#c03030';g.beginPath();g.arc(tx,ty-256*S,4*S,0,7);g.fill();
+  // 風車
+  for(const [x,h] of[[W*0.62,200],[W*0.7,160],[W*0.55,140]]){const y=base-5*S;g.strokeStyle=night?'#1e1c20':'#6a5a4a';g.lineWidth=4*S;g.beginPath();g.moveTo(x,y);g.lineTo(x,y-h*S);g.stroke();
+    g.lineWidth=3*S;const a0=R()*6;for(let k=0;k<3;k++){const a=a0+k*2.09;g.beginPath();g.moveTo(x,y-h*S);g.lineTo(x+Math.cos(a)*55*S,y-h*S+Math.sin(a)*55*S);g.stroke();}}
+  // 洗濯物の綱
+  g.strokeStyle='rgba(40,30,20,.6)';g.lineWidth=1.2*S;g.beginPath();g.moveTo(W*0.12,base-70*S);g.quadraticCurveTo(W*0.2,base-50*S,W*0.28,base-72*S);g.stroke();
+  for(let k=0;k<7;k++){const x=W*0.13+k*W*0.021;g.fillStyle=['#c8433a','#3f68b8','#e0b43a','#e8e4da'][k%4];g.fillRect(x,base-64*S+Math.sin(k)*3*S,10*S,16*S);}}
+function pDren(g,W,H,hz,S,R,night,dusk){const base=hz+30*S;
+  // 積み上げたコンテナ
+  const CC=['#c8433a','#3f68b8','#4f9a4a','#e0b43a','#e07a2e','#3a9aa8','#8a8a84'];for(let st=0;st<9;st++){const x=W*0.05+st*W*0.075,n=2+((R()*4)|0);for(let k=0;k<n;k++){const c=CC[(R()*CC.length)|0];g.fillStyle=night?shadeHex(c,0.35):c;g.fillRect(x,base-(k+1)*26*S,W*0.07,24*S);
+    g.strokeStyle='rgba(0,0,0,.25)';g.lineWidth=1;for(let l=1;l<10;l++){g.beginPath();g.moveTo(x+l*W*0.007,base-(k+1)*26*S+2*S);g.lineTo(x+l*W*0.007,base-k*26*S-4*S);g.stroke();}}}
+  // 門形クレーン
+  const gx=W*0.2,gw=W*0.28,gh=230*S;g.strokeStyle=night?'#3a2e20':'#d8902c';g.lineWidth=7*S;for(const x of[gx,gx+gw]){g.beginPath();g.moveTo(x,base+10*S);g.lineTo(x,base-gh);g.stroke();}
+  g.beginPath();g.moveTo(gx-30*S,base-gh);g.lineTo(gx+gw+60*S,base-gh);g.stroke();g.lineWidth=2*S;for(let k=0;k<12;k++){const x=gx-30*S+k*(gw+90*S)/12;g.beginPath();g.moveTo(x,base-gh);g.lineTo(x+(gw+90*S)/24,base-gh+14*S);g.lineTo(x+(gw+90*S)/12,base-gh);g.stroke();}
+  g.strokeStyle='rgba(30,30,30,.8)';g.lineWidth=1.5*S;g.beginPath();g.moveTo(gx+gw*0.6,base-gh);g.lineTo(gx+gw*0.6,base-120*S);g.stroke();g.fillStyle=CC[1];g.fillRect(gx+gw*0.6-40*S,base-120*S,80*S,24*S);
+  // 市場の天幕
+  for(let q=0;q<14;q++){const x=W*0.48+R()*W*0.48,y=base+20*S+R()*90*S,w=(50+R()*60)*S,c=['#c8433a','#e0b43a','#3f68b8','#4f9a4a','#b84a8a'][(R()*5)|0];
+    g.fillStyle=night?'#2a2420':'#6a5440';g.fillRect(x+4*S,y-38*S,3*S,38*S);g.fillRect(x+w-7*S,y-38*S,3*S,38*S);
+    g.fillStyle=night?shadeHex(c,0.4):c;g.beginPath();g.moveTo(x-6*S,y-34*S);g.lineTo(x+w/2,y-58*S);g.lineTo(x+w+6*S,y-34*S);g.fill();for(let k=0;k<6;k++){g.fillStyle=k%2?'rgba(255,255,255,.25)':'rgba(0,0,0,0)';g.fillRect(x-6*S+k*(w+12*S)/6,y-34*S,(w+12*S)/6,6*S);}
+    g.fillStyle=night?'#3a3028':'#8a6a48';g.fillRect(x+6*S,y-16*S,w-12*S,16*S);if(night){g.fillStyle='rgba(255,200,110,.9)';g.beginPath();g.arc(x+w/2,y-30*S,3*S,0,7);g.fill();}}
+  // 旗
+  for(let k=0;k<8;k++){const x=W*0.5+k*W*0.06;g.strokeStyle=night?'#1a1a1a':'#4a3a2a';g.lineWidth=2*S;g.beginPath();g.moveTo(x,base);g.lineTo(x,base-120*S);g.stroke();g.fillStyle=CC[k%CC.length];g.beginPath();g.moveTo(x,base-120*S);g.lineTo(x+30*S,base-112*S);g.lineTo(x,base-104*S);g.fill();}}
+function pKel(g,W,H,hz,S,R,night,dusk){const base=hz+40*S;
+  // 塩湖（空を映す）
+  const lg=g.createLinearGradient(0,hz+8*S,0,hz+70*S);lg.addColorStop(0,night?'#3a3a5a':dusk?'#e0906a':'#a8c4d4');lg.addColorStop(1,night?'#2a2a40':dusk?'#c87058':'#c8dce4');g.fillStyle=lg;g.fillRect(0,hz+6*S,W,64*S);
+  g.strokeStyle='rgba(255,255,255,.35)';g.lineWidth=1;for(let k=0;k<26;k++){const y=hz+10*S+R()*58*S,x=R()*W;g.beginPath();g.moveTo(x,y);g.lineTo(x+(30+R()*90)*S,y);g.stroke();}
+  // 塩の山
+  for(let q=0;q<9;q++){const x=W*0.55+R()*W*0.4,y=base+50*S+R()*40*S,w=(40+R()*50)*S;g.fillStyle=night?'#8a8a98':'#f4f2ec';g.beginPath();g.moveTo(x-w,y);g.lineTo(x,y-w*0.7);g.lineTo(x+w,y);g.fill();g.fillStyle='rgba(0,0,0,.08)';g.beginPath();g.moveTo(x,y-w*0.7);g.lineTo(x+w,y);g.lineTo(x+w*0.2,y);g.fill();}
+  // 高床の家
+  for(let q=0;q<11;q++){const x=W*0.04+q*W*0.08+R()*20*S,y=hz+60*S+R()*20*S,w=(46+R()*30)*S,h=(30+R()*26)*S,leg=(28+R()*16)*S;g.strokeStyle=night?'#1e1a18':'#6a5a48';g.lineWidth=3*S;
+    for(const d of[0.15,0.5,0.85]){g.beginPath();g.moveTo(x+w*d,y);g.lineTo(x+w*d,y-leg);g.stroke();}bld(g,x,y-leg,w,h,night?'#5a5868':'#e8e2d4',night,R,S,{win:7*S});
+    g.fillStyle=night?'#3a3848':'#5a8aa0';g.beginPath();g.moveTo(x-6*S,y-leg-h);g.lineTo(x+w/2,y-leg-h-22*S);g.lineTo(x+w+6*S,y-leg-h);g.fill();
+    g.fillStyle='rgba(255,255,255,.12)';g.fillRect(x,y+4*S,w,(leg+h)*0.4);}
+  // 蒸発させる池の枠
+  g.strokeStyle=night?'rgba(150,150,170,.5)':'rgba(120,110,90,.6)';g.lineWidth=2*S;for(let k=0;k<5;k++){const y=base+90*S+k*22*S;g.beginPath();g.moveTo(W*0.05,y);g.lineTo(W*0.5,y+8*S);g.stroke();}}
+function pVala(g,W,H,hz,S,R,night,dusk){const base=hz+30*S;
+  // 工場の棟と煙突
+  for(let q=0;q<16;q++){const x=R()*W*0.95,w=(60+R()*120)*S,h=(50+R()*90)*S;bld(g,x,base+R()*30*S,w,h,night?'#2a2a2e':dusk?'#6a5048':'#7a746a',night,R,S,{win:8*S,roof:night?'#1e1e22':'#5a544a'});}
+  for(let q=0;q<6;q++){const x=W*0.1+q*W*0.15+R()*30*S,h=(180+R()*120)*S,w=18*S;g.fillStyle=night?'#2a2422':'#8a6a58';g.fillRect(x,base-h,w,h);g.fillStyle='#c8433a';g.fillRect(x,base-h+12*S,w,8*S);g.fillRect(x,base-h+30*S,w,6*S);
+    for(let k=0;k<10;k++){g.fillStyle=night?`rgba(80,80,90,${0.25-k*0.02})`:`rgba(200,190,180,${0.45-k*0.04})`;g.beginPath();g.arc(x+w/2+k*14*S,base-h-10*S-k*16*S,(10+k*5)*S,0,7);g.fill();}}
+  // 高い鉄塔（格子）
+  for(const [x,h] of[[W*0.32,360],[W*0.6,420],[W*0.82,300]]){const y=base,top=y-h*S,bw=60*S,tw=8*S;g.strokeStyle=night?'#3a3632':'#3a3a3a';g.lineWidth=3*S;
+    g.beginPath();g.moveTo(x-bw,y);g.lineTo(x-tw,top);g.moveTo(x+bw,y);g.lineTo(x+tw,top);g.stroke();g.lineWidth=1.4*S;const n=14;for(let k=0;k<n;k++){const t0=k/n,t1=(k+1)/n;const l0=x-bw+(bw-tw)*t0,r0=x+bw-(bw-tw)*t0,l1=x-bw+(bw-tw)*t1,r1=x+bw-(bw-tw)*t1,y0=y-(y-top)*t0,y1=y-(y-top)*t1;
+      g.beginPath();g.moveTo(l0,y0);g.lineTo(r1,y1);g.moveTo(r0,y0);g.lineTo(l1,y1);g.moveTo(l1,y1);g.lineTo(r1,y1);g.stroke();}
+    for(const t of[0.45,0.75,1]){g.fillStyle=night?'#ff3020':'#c02020';g.beginPath();g.arc(x,y-(y-top)*t,4*S,0,7);g.fill();if(night){g.fillStyle='rgba(255,60,40,.25)';g.beginPath();g.arc(x,y-(y-top)*t,14*S,0,7);g.fill();}}}
+  // コンベアの橋
+  g.strokeStyle=night?'#2a2622':'#5a5048';g.lineWidth=6*S;g.beginPath();g.moveTo(W*0.12,base-60*S);g.lineTo(W*0.45,base-150*S);g.stroke();g.lineWidth=2*S;for(let k=0;k<10;k++){const t=k/10;g.beginPath();g.moveTo(W*(0.12+0.33*t),base-60*S-90*S*t);g.lineTo(W*(0.12+0.33*t),base);g.stroke();}}
+function pGate(g,W,H,hz,S,R,night,dusk){const base=hz+40*S;
+  // 城壁と大きな門
+  const wc=night?'#2e2a2c':dusk?'#7a5a48':'#9a8468';g.fillStyle=wc;g.fillRect(0,base-110*S,W,110*S);for(let x=0;x<W;x+=30*S)g.fillRect(x,base-126*S,18*S,16*S);
+  g.fillStyle='rgba(0,0,0,.15)';for(let x=0;x<W;x+=60*S)g.fillRect(x,base-110*S,2*S,110*S);
+  const gx=W*0.42,gw=W*0.16;g.fillStyle=night?'#1a1618':'#4a3a2e';g.fillRect(gx,base-95*S,gw,95*S);g.fillStyle=night?'#3a3436':'#6a5a4a';g.fillRect(gx-20*S,base-150*S,gw+40*S,40*S);
+  g.strokeStyle=night?'#4a4040':'#2a2420';g.lineWidth=3*S;for(let k=1;k<8;k++){g.beginPath();g.moveTo(gx+k*gw/8,base-95*S);g.lineTo(gx+k*gw/8,base);g.stroke();}
+  for(const tx of[gx-50*S,gx+gw+20*S]){g.fillStyle=night?'#2a2628':'#7a6852';g.fillRect(tx,base-210*S,30*S,210*S);g.fillRect(tx-8*S,base-225*S,46*S,18*S);
+    if(night){g.fillStyle='rgba(255,250,210,.16)';g.beginPath();g.moveTo(tx+15*S,base-218*S);g.lineTo(tx+15*S+(tx<gx?-260:260)*S,base-40*S);g.lineTo(tx+15*S+(tx<gx?-160:160)*S,base-10*S);g.fill();}
+    g.fillStyle=night?'#fff4c0':'#e8e0c0';g.beginPath();g.arc(tx+15*S,base-218*S,5*S,0,7);g.fill();}
+  // 遮断機・土のう・旗
+  for(const [x,d] of[[gx-10*S,1],[gx+gw+10*S,-1]]){g.fillStyle='#333';g.fillRect(x-4*S,base+20*S,8*S,34*S);for(let k=0;k<8;k++){g.fillStyle=k%2?'#e8e0d0':'#c03030';g.fillRect(x+d*k*18*S-(d<0?18*S:0),base+20*S,18*S,6*S);}}
+  for(let q=0;q<22;q++){const x=W*0.05+R()*W*0.3+(q>11?W*0.6:0),y=base+40*S+R()*30*S;g.fillStyle=night?'#4a4038':'#b8a078';g.beginPath();g.ellipse(x,y,18*S,8*S,0,0,7);g.fill();}
+  g.strokeStyle='#2a2420';g.lineWidth=2*S;g.beginPath();g.moveTo(W*0.5,base-150*S);g.lineTo(W*0.5,base-230*S);g.stroke();g.fillStyle='#3f68b8';g.fillRect(W*0.5,base-230*S,46*S,26*S);g.fillStyle='#e0b43a';g.fillRect(W*0.5,base-220*S,46*S,6*S);}
+/* ================= 依頼（運送・納品・調査・人を運ぶ）、信用、街の話（物語と噂） ================= */
+let JOBST={rep:{},active:[],taken:{},story:{ch:0,f:{},dig:{}},rum:{}};
+try{const d=JSON.parse(localStorage.getItem('crawlerJobs')||'null');if(d&&d.active)JOBST=Object.assign(JOBST,d);}catch(e){}
+// 地図が新しくなったら、場所に結びついた依頼・発掘の量・噂を消す（車両・乗組員・お金・持ち物はそのまま）
+{const RN={'泉都ミラジュ':'チャルカム','谷口のガルナ':'ガルナ','隕石跡のルーメ':'ルーメ','風車のトト':'タリアリ','坑道村ベック':'クラーゾ'};let ch=0;for(const j of JOBST.active)for(const f of['to','from'])if(RN[j[f]]){j[f]=RN[j[f]];ch=1;}for(const [o,n] of Object.entries(RN))if(JOBST.rep[o]!=null){JOBST.rep[n]=JOBST.rep[o];delete JOBST.rep[o];ch=1;}if(ch)try{localStorage.setItem('crawlerJobs',JSON.stringify(JOBST));}catch(e){}}
+if(JOBST.mapv!==MAPV){JOBST.active=JOBST.active.filter(j=>j.type!=='survey');JOBST.story.dig={};JOBST.rum={};JOBST.mapv=MAPV;try{localStorage.setItem('crawlerJobs',JSON.stringify(JOBST));}catch(e){}}
+const saveJobs=()=>{try{localStorage.setItem('crawlerJobs',JSON.stringify(JOBST));}catch(e){}};
+const repOf=c=>JOBST.rep[c]||0;
+const REPN=r=>r>=80?'盟友':r>=50?'信頼':r>=20?'顔見知り':'よそ者';
+function addRep(c,v){JOBST.rep[c]=clamp(repOf(c)+v,0,100);}
+const cityByName=n=>MAP.cities.find(c=>c.name===n);
+const dayNow=()=>gameMin/1440;
+// 依頼で使っている積み場所
+function jobUse(){const u={big:0,small:0,liquid:0,pass:0};for(const j of JOBST.active){if(j.type==='deliver')u[j.size]+=j.amt;if(j.type==='pass')u.pass+=j.amt;}return u;}
+// ---- 掲示板の依頼（都市ごと・日ごとに決まる） ----
+const CARGON={big:['機械部品','建材','医薬品','種もみ','発電機の部品','精錬炉の部品'],small:['郵便','工具','薬','酒','乾燥果実','測量の地図'],liquid:['燃料','浄水','冷却液','薬液']};
+function offers(city){const day=Math.floor(dayNow());const R=rng((city.name.length*7907+day*104729+city.x|0)%2147483646+1);const rp=repOf(city.name),mul=1+rp/200;const others=MAP.cities.filter(c=>c!==city);const out=[];
+  const n=4+(rp>=20?1:0)+(rp>=50?1:0);
+  for(let q=0;q<n;q++){const r=R(),key=city.name+':'+day+':'+q;let o=null;
+    if(r<0.4){const to=others[(R()*others.length)|0],d=Math.hypot(to.x-city.x,to.z-city.z),sr=R(),size=sr<0.35?'big':sr<0.8?'small':'liquid';
+      const amt=size==='big'?1+((R()*(rp>=20?3:2))|0):size==='small'?2+((R()*5)|0):5+((R()*16)|0);const urg=R()<0.35;
+      o={type:'deliver',size,amt,to:to.name,what:CARGON[size][(R()*CARGON[size].length)|0],urg,days:urg?Math.max(1,Math.round(d/6000*2*10)/10):0,reward:Math.round(d/100*(size==='big'?18*amt:size==='small'?2.4*amt:0.9*amt)*mul*(urg?1.6:1))};}
+    else if(r<0.65){const want=Object.entries(CITYMUL[city.name]||{}).filter(([k,v])=>v&&v>1&&k!=='all').map(([k])=>k);let pool=want.length&&R()<0.6?want:['iron','copper','water','silver','oil','alloy','elec'];
+      pool=pool.filter(k=>RES[k].tier<=1+(rp>=20?1:0)+(rp>=50?1:0));if(!pool.length)pool=['iron'];const k=pool[(R()*pool.length)|0];const amt=Math.round((RES[k].tier>=2?4+R()*8:10+R()*30));
+      o={type:'supply',res:k,amt,reward:Math.round(PRICE[k]*amt*1.5*mul)};}
+    else if(r<0.82){const cand=MAP.sites.filter(s=>(s.kind==='ruin'||s.kind==='crater'||(s.kind==='vein'&&s.res==='silver'))&&!(SITEST[s.id]&&SITEST[s.id].f));const near=cand.map(s=>[s,Math.hypot(s.x-city.x,s.z-city.z)]).filter(x=>x[1]<(rp>=20?9000:6000)).sort((a,b)=>a[1]-b[1]);
+      if(!near.length)continue;const [s,d]=near[(R()*Math.min(6,near.length))|0];o={type:'survey',site:s.id,reward:Math.round((80+d/35)*mul)};}
+    else{const to=others[(R()*others.length)|0],d=Math.hypot(to.x-city.x,to.z-city.z),amt=1+((R()*3)|0),urg=R()<0.4;
+      o={type:'pass',amt,to:to.name,who:['行商人','巡礼者','技師','家族連れ','記者','学生'][(R()*6)|0],urg,days:urg?Math.max(1,Math.round(d/6000*2*10)/10):0,reward:Math.round(d/100*12*amt*mul*(urg?1.5:1))};}
+    if(o){o.key=key;o.from=city.name;out.push(o);}}
+  return out.filter(o=>!JOBST.taken[o.key]);}
+function jobTitle(j){if(j.type==='deliver')return`${j.to}へ ${j.what}（${j.size==='big'?'コンテナ'+j.amt+'個':j.size==='small'?j.amt+'t':j.amt+'kL'}）`;
+  if(j.type==='supply')return`${RES[j.res].name}を${j.amt}${RES[j.res].unit}届ける`;if(j.type==='survey'){const s=MAP.sites[j.site];return`「${s.kind==='ruin'?s.name:s.kind==='crater'?'光るクレーター':'銀色の岩肌'}」を調べて報告`;}
+  return`${j.who}${j.amt}人を${j.to}へ`;}
+const JTYPE={deliver:'運送',supply:'納品',survey:'調査',pass:'人を運ぶ'};
+// 受けられるか
+function canTake(o){if(JOBST.tut===1)return'最初の配送を届けてから';if(JOBST.active.length>=3)return'受けられるのは3つまで';const S=STATS.cargo,u=jobUse();
+  if(o.type==='deliver'){if(o.size==='big'){if(!S.cranes)return'クレーンが要ります';if(S.big-u.big<o.amt)return'空いたコンテナが足りません';}
+    if(o.size==='small'&&S.small*1.5-u.small-invSum(r=>r.parts)<o.amt)return'小口の荷台が足りません';if(o.size==='liquid'&&S.liquid+waterExtra()-u.liquid-invSum(r=>r.liquid)<o.amt)return'液体タンクが足りません';}
+  if(o.type==='pass'&&STATS.beds-crew.length-u.pass<o.amt)return'空いた寝床が足りません';return'';}
+function takeJob(o){const j=Object.assign({},o);if(j.urg)j.due=dayNow()+j.days;JOBST.active.push(j);JOBST.taken[o.key]=1;saveJobs();}
+function finishJob(j,ok){JOBST.active=JOBST.active.filter(x=>x!==j);if(ok){CR+=j.reward;addRep(j.from,j.urg?9:6);if(j.to&&j.to!==j.from)addRep(j.to,2);saveCr();}else addRep(j.from,-10);saveJobs();}
+// 期限切れ・調査の到着（運転中に呼ぶ）
+function jobTick(){for(const j of [...JOBST.active]){if(j.due&&dayNow()>j.due){finishJob(j,false);toast(`急ぎの依頼「${jobTitle(j)}」の期限が切れました（${j.from}の信用が下がりました）`);}
+    if(j.type==='survey'&&!j.done){const s=MAP.sites[j.site];if(Math.hypot(s.x-VEH.x,s.z-VEH.z)<s.r+30){j.done=1;siteSt(s).f=1;saveJobs();toast(`調査しました：${s.name}。${j.from}へ報告しましょう`);}}}}
+// 都市に着いたとき：届け物と乗客は自動で完了
+function arriveJobs(city){const msg=[];for(const j of [...JOBST.active]){if((j.type==='deliver'||j.type==='pass')&&j.to===city.name){finishJob(j,true);msg.push(`${jobTitle(j)}：${j.reward}Cr`);}}
+  if(msg.length)toast('依頼を果たしました　'+msg.join('　'));}
+/* ---- 物語：滅んだ未来都市の終わり ---- */
+const ruinBy=n=>MAP.ruins.find(r=>r.name.includes(n))||MAP.ruins[0];
+const STORY=[
+  {at:'ハルシャ',who:'老人ドル',title:'白い塔の昔話',intro:'「わしの婆さんの、そのまた婆さんの頃の話だ。東の果てに、白い塔が雲まで伸びる都市があったそうな。夜でも青い光が消えん都市だ……。若いの、見てきてくれんか」',
+    task:()=>'滅びた未来都市アルコを見つける',need:()=>siteSt(ruinBy('アルコ')).f,
+    done:'「本当にあったのか……。あそこの瓦礫の下には、昔の記録が眠っておるはずだ。掘り出せたなら、ドレン交易所の学者セナを訪ねるといい」'},
+  {at:'ドレン交易所',who:'学者セナ',title:'記録片',intro:'「アルコの記録？ 本物なら、ぜひ読みたい。遺跡を掘れば、金属の板に刻まれた記録片が出てくるはずよ」',
+    task:()=>`アルコを発掘して記録片を見つける（遺跡で5t以上掘る：いま${Math.floor(JOBST.story.dig[ruinBy('アルコ').id]||0)}t）`,need:()=>JOBST.story.f.rec1,
+    done:'記録片の文字：「……第七区画。軌道塔からの補給、三十日途絶。配給を半分に……」\nセナ「補給？ あの都市は、空から何かを受け取って生きていたのね。続きを読むには、読み取り機が要るわ」'},
+  {at:'ドレン交易所',who:'学者セナ',title:'読み取り機',intro:'「記録片を全部読むには、古い型の読み取り機を組まないと。電子部品が10tあれば作れるわ」',
+    task:()=>`電子部品を10t届ける（いま${Math.floor(INV.elec||0)}t）`,need:()=>(INV.elec||0)>=10,use:()=>{INV.elec-=10;if(INV.elec<0.05)delete INV.elec;saveInv();},
+    done:'読み取り機が記録を再生した。「市民の皆さんへ。軌道塔の停止により、都市の維持はできません。セレスへの移動を開始してください……」\nセナ「セレス……もう一つの都市ね。鉄塔市ヴァラの技師が、あの辺りの古い鉄骨に詳しいと聞いたわ」'},
+  {at:'鉄塔市ヴァラ',who:'技師ボルド',rep:10,title:'塔の骨組み',intro:'「セレスだと？ あそこの塔の鉄骨は、うちの鉄塔とまったく同じ造りだ。……何か知ってるなら、記録を持ってきな」',
+    task:()=>`沈んだ塔の都市セレスで記録片を見つける（5t以上掘る：いま${Math.floor(JOBST.story.dig[ruinBy('セレス').id]||0)}t）`,need:()=>JOBST.story.f.rec2,
+    done:'記録片：「……避難は終わらない。最後の船〈ヴェガ〉が墜ちた。もう誰も、空へは上がれない……」\nボルド「ヴァラの塔はな、じいさんたちがセレスから運んだ骨組みで建てたんだ。俺たちは、あの都市の残りで生きてる。……ヴェガの名は、塩湖の長老が知ってるかもしれん」'},
+  {at:'塩湖のケル',who:'ケルの長老',rep:10,title:'最後の船',intro:'「ヴェガの名を、どこで聞いた？……墜ちた船の中に航海記録が残っておれば、すべて話そう」',
+    task:()=>`墜落した宇宙船〈ヴェガ〉で航海記録を見つける（5t以上掘る：いま${Math.floor(JOBST.story.dig[ruinBy('ヴェガ').id]||0)}t）`,need:()=>JOBST.story.f.rec3,
+    done:'航海記録：「本船は、都市を捨てて空へ戻る者を乗せる。残る者には、水と塩の地を託す……」\n長老「我らの祖先は、船に乗らずに残った者たちだ。都市は滅びたのではない。人が、都市を降りたのだ。……あの船の炉は、まだ青く燃えている。いつか誰かが、それをどうするか決めねばならん」'},
+  {at:'ハルシャ',who:'老人ドル',title:'荒野の人々',intro:'「おお、戻ったか。顔を見ればわかる。何か、大きなことを知ったんだな」',task:()=>'ハルシャの老人ドルに話す',need:()=>true,
+    done:'あなたは、白い塔の都市と、墜ちた船と、残った人々の話をした。\nドル「そうか……。わしらは皆、あの都市の子どもだったんだな」\n――第一部 おわり。荒野の物語は、まだ続く。'}];
+function storyNow(){return STORY[JOBST.story.ch]||null;}
+// 遺跡の発掘量を記録（記録片が出る）
+function storyDig(s,amt){const D=JOBST.story.dig;D[s.id]=(D[s.id]||0)+amt;const ch=JOBST.story.ch,f=JOBST.story.f;
+  const chk=(n,key,name)=>{if(!f[key]&&ch>=n&&s===ruinBy(name)&&D[s.id]>=5){f[key]=1;toast(`記録片を見つけました！（${name}）`);saveJobs();}};
+  chk(1,'rec1','アルコ');chk(3,'rec2','セレス');chk(4,'rec3','ヴェガ');}
+/* ---- 噂：資源や遺跡のありかが分かる ---- */
+const DIRN=(dx,dz)=>['東','南東','南','南西','西','北西','北','北東'][((Math.round(Math.atan2(dz,dx)/(Math.PI/4))%8)+8)%8];
+function rumorFor(city){const day=Math.floor(dayNow());const k=city.name+':'+day;if(JOBST.rum[k])return JOBST.rum[k];const R=rng((day*7919+city.name.length*31)%2147483646+1);
+  const cand=MAP.sites.filter(s=>s.kind!=='wreck'&&!(SITEST[s.id]&&SITEST[s.id].f)&&Math.hypot(s.x-city.x,s.z-city.z)<9000);let t;
+  if(cand.length&&R()<0.85){const s=cand[(R()*cand.length)|0],d=Math.hypot(s.x-city.x,s.z-city.z);const what=s.kind==='ruin'?(s.sub==='ship'?'巨大な船の残骸':'白い塔の廃墟'):s.kind==='crater'?{rare:'紫に光るクレーター',rad:'青白く光るクレーター',alloy:'金属の光るクレーター',iron:'黒い隕石のクレーター'}[s.res]:s.kind==='vein'?RES[s.res].name+'の筋の入った岩山':s.kind==='basin'?'黒い油の湧く盆地':'水の湧く低地';
+    t={site:s.id,text:`「ここから${DIRN(s.x-city.x,s.z-city.z)}へ${Math.round(d/100)/10}kmほど行った辺りで、${what}を見たって話だ」`};}
+  else t={text:['「最近、夜に南の空で何かが光ったらしい」','「ヴァラの鉄の値が下がってる。売るなら他の街だな」','「ケルの連中は金属に目がない」','「検問所の兵隊は放射性物質に厳しいぞ」','「荒野の真ん中ほど、珍しい物が眠ってるそうだ」'][(R()*5)|0]};
+  JOBST.rum[k]=t;return t;}
+function hearRumor(city){const t=rumorFor(city);if(t.site!=null){const st=siteSt(MAP.sites[t.site]);st.rum=1;saveSites();}t.heard=1;saveJobs();}
+/* ---- 都市の「依頼」ページ ---- */
+function renderJobs(body,foot,c){const rp=repOf(c.name);let h=guildBox(c)+`<div style="margin-bottom:8px">${c.name}での信用：<b style="color:#ffe08a">${Math.round(rp)}</b>（${REPN(rp)}）<span class="note">　依頼を果たすと上がり、良い仕事と値引きが増えます</span></div>`;
+  // 物語
+  const s=storyNow();if(s&&s.at===c.name&&repOf(c.name)>=(s.rep||0)){const ok=s.need();h+=`<div style="border:1px solid rgba(240,162,74,.5);border-radius:10px;padding:8px 10px;margin-bottom:10px;background:rgba(240,162,74,.08)">
+      <div style="color:var(--ac);font-weight:700">📖 街の話：${s.title}（${s.who}）</div><div class="note" style="color:var(--tx);white-space:pre-wrap;margin:4px 0">${s.intro}</div>
+      <div class="note">目的：${s.task()}</div>${ok?'<button data-story="1" style="margin-top:6px;padding:6px 12px">話す・報告する</button>':''}</div>`;}
+  else if(s&&s.at!==c.name)h+=`<div class="note" style="margin-bottom:8px">📖 物語の続き：${s.at}の${s.who}が待っています（${s.task()}）</div>`;
+  else if(s)h+=`<div class="note" style="margin-bottom:8px">📖 ${s.who}は、もう少し信用してくれたら話してくれそうです（信用${s.rep}以上）</div>`;
+  else h+='<div class="note" style="margin-bottom:8px">📖 第一部はおわりました。物語は、またいつか続きます。</div>';
+  // 噂
+  const ru=rumorFor(c);h+=`<div class="note" style="margin-bottom:10px">👂 噂：${ru.heard?ru.text+(ru.site!=null?'（地図に印を付けました）':''):'<button data-rumor="1" style="padding:4px 10px">噂を聞く</button>'}</div>`;
+  // 受けている依頼
+  h+=`<div style="font-weight:700;margin:6px 0 4px">受けている依頼（${JOBST.active.length}/3）</div>`;
+  if(!JOBST.active.length)h+='<div class="note">なし</div>';
+  for(const j of JOBST.active){const left=j.due?Math.max(0,j.due-dayNow()):null;const sup=j.type==='supply'&&j.from===c.name,rep=j.type==='survey'&&j.done&&j.from===c.name;const have=j.type==='supply'?(INV[j.res]||0):0;
+    h+=`<div style="padding:5px 0;border-bottom:1px solid rgba(255,220,170,.1)">［${JTYPE[j.type]}］${jobTitle(j)}<span class="note">　${j.from}から・報酬${j.reward}Cr${left!=null?`・<span style="color:${left<0.5?'#f08a6a':'inherit'}">期限あと${Math.round(left*24)}時間</span>`:''}${j.type==='supply'?`・いま${Math.floor(have)}${RES[j.res].unit}`:''}${j.type==='survey'?(j.done?'・調査済み':'・未調査'):''}</span>
+      ${sup?`<button data-sup="${JOBST.active.indexOf(j)}" ${have>=j.amt?'':'disabled'} style="padding:3px 8px">納品</button>`:''}${rep?`<button data-rep="${JOBST.active.indexOf(j)}" style="padding:3px 8px">報告</button>`:''}<button data-quit="${JOBST.active.indexOf(j)}" style="padding:3px 8px;opacity:.7">やめる</button></div>`;}
+  // 掲示板
+  h+=`<div style="font-weight:700;margin:12px 0 4px">掲示板</div>`;const of=offers(c);if(!of.length)h+='<div class="note">今日の依頼はもうありません（明日入れ替わります）</div>';
+  for(const o of of){const why=canTake(o);h+=`<div style="padding:5px 0;border-bottom:1px solid rgba(255,220,170,.1)">［${JTYPE[o.type]}${o.urg?'・<span style="color:#f08a6a">急ぎ'+Math.round(o.days*24)+'時間</span>':''}］${jobTitle(o)}<span class="note">　報酬 <b style="color:#ffe08a">${o.reward}Cr</b>${why?'・'+why:''}</span>
+      <button data-take="${o.key}" ${why?'disabled':''} style="padding:3px 8px">受ける</button></div>`;}
+  h+='<div class="note" style="margin-top:8px">運送の荷は大きさで積む所が決まります（コンテナはクレーンが要る・小口は荷台・液体はタンク）。人を運ぶには空いた寝床が要ります。急ぎの依頼の期限が切れると、その都市の信用が下がります。</div>';
+  body.innerHTML=h;foot.innerHTML='<button data-p="top">◀ 戻る</button>';
+  const R=()=>{renderCity();};
+  body.querySelectorAll('[data-take]').forEach(b=>b.onclick=()=>{const o=offers(c).find(x=>x.key===b.dataset.take);if(o&&!canTake(o)){takeJob(o);toast('依頼を受けました：'+jobTitle(o));}R();});
+  body.querySelectorAll('[data-quit]').forEach(b=>b.onclick=()=>{if(b.dataset.ok!=='1'){b.dataset.ok='1';b.textContent='本当に？（信用−3）';return;}const j=JOBST.active[+b.dataset.quit];JOBST.active.splice(+b.dataset.quit,1);addRep(j.from,-3);saveJobs();R();});
+  body.querySelectorAll('[data-sup]').forEach(b=>b.onclick=()=>{const j=JOBST.active[+b.dataset.sup];if((INV[j.res]||0)<j.amt)return;INV[j.res]-=j.amt;if(INV[j.res]<0.05)delete INV[j.res];saveInv();finishJob(j,true);toast(`納品しました：${j.reward}Cr`);R();});
+  body.querySelectorAll('[data-rep]').forEach(b=>b.onclick=()=>{const j=JOBST.active[+b.dataset.rep];finishJob(j,true);toast(`報告しました：${j.reward}Cr`);R();});
+  body.querySelectorAll('[data-rumor]').forEach(b=>b.onclick=()=>{hearRumor(c);R();});
+  body.querySelectorAll('[data-loan]').forEach(b=>b.onclick=()=>{payLoan(b.dataset.loan);R();});
+  body.querySelectorAll('[data-story]').forEach(b=>b.onclick=()=>{const s=storyNow();if(!s||!s.need())return;if(s.use)s.use();JOBST.story.ch++;addRep(c.name,8);saveJobs();
+    body.innerHTML=`<div style="color:var(--ac);font-weight:700;margin-bottom:6px">📖 ${s.title}</div><div style="white-space:pre-wrap;line-height:1.7">${s.done}</div>`;foot.innerHTML='<button data-p="jobpage">続ける</button>';
+    foot.querySelector('button').onclick=()=>{CITYUI.page='job';renderCity();};});}
+/* ================= 始まり：キャラ作成 → ハルシャのギルド → 付き添いの配送（作者が選択 2026-12-16。数字は仮） ================= */
+const GRANK=['見習い','駆け出し','一人前','腕利き','名うて'],GRANKN=[0,1,4,10,20]; // ランク：果たした依頼の数（仮）
+const LOAN0=6000,START_CR=300;                 // 小型運搬車の代金（ギルドへの借金）と、最初の所持金（仮）
+const GUILDC=['ハルシャ','鉄塔市ヴァラ','チャルカム']; // ギルドの本部と支部：借金を返せる街
+const TUTTO='ドレン交易所';
+function guildSt(){if(!JOBST.guild)JOBST.guild={pts:0};return JOBST.guild;}
+function guildRank(){const p=guildSt().pts;let r=0;GRANKN.forEach((n,k)=>{if(p>=n)r=k;});return r;}
+function guildBox(c){const g=guildSt(),r=guildRank(),nx=GRANKN[r+1];
+  let h=`<div style="margin-bottom:8px">🏷 流れ者ギルドのランク：<b style="color:#ffe08a">${GRANK[r]}</b>${nx!=null?`<span class="note">　あと${nx-g.pts}件の依頼で「${GRANK[r+1]}」</span>`:''}</div>`;
+  if(JOBST.loan>0){const here=GUILDC.includes(c.name);h+=`<div style="margin-bottom:8px">💰 ギルドへの借金（小型運搬車の代金）：<b style="color:#f0b08a">${Math.round(JOBST.loan).toLocaleString()}Cr</b>`+
+    (here?` <button data-loan="500" ${CR<1?'disabled':''} style="padding:3px 8px">500Cr返す</button> <button data-loan="all" ${CR<1?'disabled':''} style="padding:3px 8px">返せるだけ返す</button>`:'<span class="note">　ギルドのある街（ハルシャ・鉄塔市ヴァラ・チャルカム）で返せます</span>')+'</div>';}
+  if(JOBST.tut===1)h+=`<div class="note" style="margin-bottom:8px">📻 最初の配送（${TUTTO}への郵便）を届けるまで、掲示板の仕事は受けられません。</div>`;
+  return h;}
+function payLoan(k){const v=Math.min(JOBST.loan||0,Math.floor(CR),k==='all'?1e9:500);if(v<=0)return;CR-=v;JOBST.loan-=v;saveCr();saveJobs();
+  toast(JOBST.loan>0?`借金を${v}Cr返しました（のこり${Math.round(JOBST.loan)}Cr）`:'借金を返し終えました！ 小型運搬車は、これであなたの物です');}
+// 依頼を果たすとランクの点が増える。最初の配送を果たしたら付き添いは終わり
+{const f0=finishJob;finishJob=function(j,ok){const r0=guildRank();f0(j,ok);if(!ok)return;guildSt().pts++;if(j.tut)JOBST.tut=2;saveJobs();
+  const r1=guildRank();if(r1>r0&&!j.tut)setTimeout(()=>toast(`ギルドのランクが「${GRANK[r1]}」に上がりました。受けられる仕事が増えていきます`),1800);};}
+{const o0=openCity;openCity=function(c){o0(c);if(JOBST.tut===2){JOBST.tut=3;saveJobs();CITYUI.page='tutdone';renderCity();}};}
+// ギルドの場面と、最初の配送を果たした場面（街の画面のページ）
+const RITA='受付のリタ';
+function tutJob(){const H=MAP.cities[0],T=cityByName(TUTTO),d=Math.hypot(T.x-H.x,T.z-H.z);
+  return{type:'deliver',size:'small',amt:1,to:TUTTO,from:H.name,what:'郵便',urg:false,days:0,reward:Math.round(d/100*2.4),key:'tut',tut:1};}
+{const rc0=renderCity;renderCity=function(){const pg=CITYUI.page,c=CITYUI.city;if(pg!=='guild'&&pg!=='tutdone')return rc0();
+  document.getElementById('cyTitle').textContent=pg==='guild'?c.name+'　流れ者ギルド本部':c.name;document.getElementById('cyDesc').textContent=CITYDESC[c.name]||c.desc;
+  document.getElementById('cyMoney').innerHTML=`所持金 <b>${Math.floor(CR).toLocaleString()}</b> Cr`;const body=document.getElementById('cyBody'),foot=document.getElementById('cyFoot');
+  const say=t=>`<div style="margin:0 0 10px;line-height:1.75"><span style="color:var(--ac);font-weight:700">${RITA}</span><br>${t}</div>`;
+  if(pg==='tutdone'){body.innerHTML=say(`（無線）「届いたって連絡が来たよ。よくやったね、${crew.find(x=>x.hero)?.name||'あんた'}。これであんたは『駆け出し』だ。<br>今日からは、どの街の掲示板でも仕事を受けられる。仕事は3つまで抱えられるから、行き先の近い仕事をまとめて受けると稼ぎやすいよ。<br>借金はギルドのある街（ハルシャ・鉄塔市ヴァラ・チャルカム）の『依頼』の画面で返せる。……じゃあ、いい旅を」`);
+    foot.innerHTML='<button class="go" id="ngTop">街のメニューへ</button>';foot.querySelector('#ngTop').onclick=()=>{CITYUI.page='top';renderCity();};return;}
+  const hero=crew.find(x=>x.hero)||crew[0],tj=tutJob(),k=CITYUI.gk||0;
+  const L=[`「流れ者ギルド、ハルシャ本部へようこそ。……見ない顔だね。登録に来たのかい？」`,
+    `「名前は${hero.name}、得意な仕事は${JOBS[hero.best].name}、と。……よし、登録した。今日からあんたは『見習い』だ。依頼を果たすほどランクが上がって、受けられる仕事と行ける所が増えていくよ」`,
+    `「車がないんじゃ仕事にならないね。ギルドの小型運搬車を譲ってあげる。代金の${LOAN0.toLocaleString()}Crは、ギルドへの借金にしておくよ。稼いだら、ギルドのある街（ハルシャ・鉄塔市ヴァラ・チャルカム）で、いつでも返せる。利子はなし。まずはそれが目標だね」`,
+    `「最初の仕事は、あたしが無線で付き添う。${TUTTO}まで郵便を1つ届けておくれ。報酬は${tj.reward}Cr。右下の小地図を見ながら道に沿って進んで、着いたら止まって『入る』を押すんだよ」`];
+  body.innerHTML=L.slice(0,k+1).map(say).join('');body.scrollTop=1e9;
+  if(k<L.length-1){foot.innerHTML='<button class="go" id="ngNext">次へ ▶</button>';foot.querySelector('#ngNext').onclick=()=>{CITYUI.gk=k+1;renderCity();};}
+  else{foot.innerHTML='<button class="go" id="ngGo">▶ 出発する</button>';foot.querySelector('#ngGo').onclick=()=>{
+    if(!JOBST.active.some(j=>j.tut)){JOBST.active.push(tutJob());JOBST.taken.tut=1;}JOBST.tut=1;if(JOBST.loan==null)JOBST.loan=LOAN0;saveJobs();
+    try{sessionStorage.removeItem('crawlerNewGame');}catch(e){}NEWGAME=false;closeCity();toast(`${TUTTO}へ出発します`);};}};}
+// 最初の配送のあいだ、受付が無線で行き先を教える
+{const d=document.createElement('div');d.id='tutHint';d.style.cssText='position:fixed;left:50%;top:140px;transform:translateX(-50%);max-width:min(560px,92vw);padding:7px 12px;border-radius:10px;background:rgba(30,22,14,.82);border:1px solid rgba(240,162,74,.6);color:#f3e6cf;font-size:13.5px;line-height:1.5;z-index:40;pointer-events:none;display:none';document.body.appendChild(d);
+  setInterval(()=>{const on=JOBST.tut===1&&DRIVE.on&&!(CITYUI&&CITYUI.open)&&!BUILDMODE;d.style.display=on?'block':'none';if(!on)return;
+    const T=cityByName(TUTTO);if(!T)return;const dx=T.x-VEH.x,dz=T.z-VEH.z,dist=Math.hypot(dx,dz);const dir=['北','北東','東','南東','南','南西','西','北西'][Math.round(((Math.atan2(dx,-dz)*180/Math.PI+360)%360)/45)%8];
+    d.innerHTML=`📻 <b style="color:var(--ac)">${RITA}</b>：`+(dist<T.r?`「着いたね。止まって『入る』を押して、${TUTTO}に入るんだよ」`:`「${TUTTO}は${dir}へ約${(dist/1000).toFixed(1)}km。右下の小地図を見て、道に沿って進むんだよ」`);},500);}
+// キャラ作成：名前・見た目（乗組員の編集）→ 得意な仕事。出自と最初の仲間はなし
+function ngCreate(){window.__ngLock=true;const box=document.getElementById('crewBox');document.getElementById('crewp').style.display='flex';const h=crew[0];
+  box.innerHTML=`<h3>🧭 流れ者の旅立ち</h3><div style="line-height:1.8;margin:6px 0 12px">巨大なクレーターの底に、オアシス都市ハルシャがある。墜落した宇宙船の残骸に根付いたこの街の、流れ者ギルドで、あなたの旅が始まる。<br>まずは、あなたの名前と見た目を決めましょう。</div><div class="row2"><button id="ngLook" style="background:var(--ac);color:#2a1a08;font-weight:700">決める ▶</button></div>`;
+  box.querySelector('#ngLook').onclick=()=>openLookEditor(h,ngJob);}
+function ngJob(){const box=document.getElementById('crewBox'),h=crew[0];
+  box.innerHTML=`<h3>🛠 ${h.name}の得意な仕事</h3><div class="note" style="margin-bottom:10px">得意な仕事は、最初から腕前が★2つ上です（ほかの仕事も、続けると伸びます）。あとから変えることはできません。</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px">${JOBK.map(k=>`<button data-ngj="${k}" style="text-align:left;padding:8px 10px;line-height:1.4"><b>${JOBS[k].name}</b><br><small style="color:var(--dim)">${JOBS[k].eff}</small></button>`).join('')}</div>`;
+  box.querySelectorAll('[data-ngj]').forEach(b=>b.onclick=()=>{const k=b.dataset.ngj;Object.assign(h,{best:k,job:k});crewSave();window.__ngLock=false;document.getElementById('crewp').style.display='none';ngGuild();});}
+function ngGuild(){const H=MAP.cities[0];if(!DRIVE.on)startDrive();openCity(H);CITYUI.page='guild';CITYUI.gk=0;renderCity();}
+// 新しい旅の用意：小型運搬車・主人公1人・少しのお金・借金
+function ngBoot(){if(!NEWGAME)return;
+  SAMPLEV.hauler.f();setCurSlot(null);curLv=0;changed(true);if(typeof buildPalette==='function')buildPalette();if(!DRIVE.on)startDrive();
+  crew.length=1;const h=crew[0];Object.assign(h,{name:'ナガレ',hero:true,job:'driver',best:'driver',xp:{},pay:0,owed:0,health:100,mood:80});h.look=randomLook((Math.random()*1e6)|0);h.col=LOOKOPT.top[h.look.top];crewSave();
+  CR=START_CR;saveCr();JOBST.guild={pts:0};JOBST.loan=LOAN0;JOBST.tut=0;saveJobs();
+  ngCreate();}
+afterLoad(()=>setTimeout(ngBoot,300));
+
+/* ==== 浮いている小窓をすべて引いて動かせる（作者の指示 2026-12-18） ====
+   小窓の上のふちの真ん中にある「つまみ」を引くと動く。つまみを2回続けて押すと元の位置に戻る。「≡」→「小窓の位置を元に戻す」で全部戻る。
+   位置は元の場所からのずれとして端末に覚える（crawlerPanelOff）。小窓の中身を作り直しても、ずれはそのまま。 */
+const PD={off:(()=>{try{return JSON.parse(localStorage.getItem('crawlerPanelOff')||'{}');}catch(e){return{};}})(),css:null};
+const PD_SEL='.panel[id],#tcPanel,#cbPanel,#perfBox,#cbPick',PD_SKIP=new Set(['top','topMenu','adjWin','toast','bkConf','cfgp']);
+function pdApply(){if(!PD.css){PD.css=document.createElement('style');document.head.appendChild(PD.css);}
+  PD.css.textContent=Object.entries(PD.off).map(([id,o])=>`#${id}{translate:${Math.round(o[0])}px ${Math.round(o[1])}px !important}`).join('\n');}
+function pdSave(){try{localStorage.setItem('crawlerPanelOff',JSON.stringify(PD.off));}catch(e){}}
+function pdReset(){PD.off={};pdSave();pdApply();}
+function pdGrip(el){if(!el.id||PD_SKIP.has(el.id)||el.tagName==='CANVAS'||el.querySelector(':scope>.pgrip'))return;const cs=getComputedStyle(el);if(cs.position==='static')return;
+  const g=document.createElement('div');g.className='pgrip';g.title='引いて動かす（2回続けて押すと元の位置）';el.appendChild(g);let dr=null,lastT=0;
+  g.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();const now=performance.now();
+    if(now-lastT<350){delete PD.off[el.id];pdSave();pdApply();lastT=0;return;}lastT=now;
+    const o=PD.off[el.id]||[0,0];dr={x:e.clientX,y:e.clientY,o:o.slice(),id:e.pointerId,r:el.getBoundingClientRect()};g.setPointerCapture(e.pointerId);});
+  g.addEventListener('pointermove',e=>{if(!dr||e.pointerId!==dr.id)return;e.preventDefault();let ddx=e.clientX-dr.x,ddy=e.clientY-dr.y;const r=dr.r;
+    ddx=clamp(ddx,40-r.right,innerWidth-40-r.left);ddy=clamp(ddy,-r.top,innerHeight-30-r.top);PD.off[el.id]=[dr.o[0]+ddx,dr.o[1]+ddy];pdApply();});
+  const up=e=>{if(!dr||e.pointerId!==dr.id)return;dr=null;pdSave();};g.addEventListener('pointerup',up);g.addEventListener('pointercancel',up);
+  for(const ev of['click','mousedown','touchstart'])g.addEventListener(ev,e=>e.stopPropagation(),{passive:true});}
+function pdScan(){try{document.querySelectorAll(PD_SEL).forEach(pdGrip);}catch(e){}}
+{const st=document.createElement('style');st.textContent='.pgrip{position:absolute;top:0;left:50%;width:46px;height:14px;margin-left:-23px;z-index:60;cursor:grab;touch-action:none}'
+  +'.pgrip::before{content:"";position:absolute;left:9px;right:9px;top:4px;height:4px;border-radius:3px;background:rgba(232,162,58,0.75);box-shadow:0 0 0 1px rgba(0,0,0,0.35)}'
+  +'.pgrip:hover::before{background:#ffc060}';document.head.appendChild(st);}
+pdApply();pdScan();afterLoad(()=>setInterval(pdScan,600));
+/* ================= 上のバーの「≡」メニュー ================= */
+(function(){const menu=document.getElementById('topMenu'),bm=document.getElementById('bMenu');
+  const LB={bCfg:'⚙ 車体の設定（外装・柵など）',bStats:'📊 車両データを表示／隠す',bGarage:'🚚 車庫（保存・読み込み）',bKeys:'⌨ キーボードの設定',bHelp:'？ 使い方'};
+  menu.innerHTML='<div style="font-size:11px;color:var(--dim);padding:2px 4px">昼と夜</div>';
+  menu.appendChild(document.getElementById('bDay'));const sep=document.createElement('div');sep.style.cssText='height:1px;background:var(--bd);margin:4px 0';menu.appendChild(sep);
+  for(const id of['bGarage','bStats','bKeys','bHelp']){const b=document.getElementById(id);b.textContent=LB[id];menu.appendChild(b);}
+  const tb=document.createElement('button');const tl=()=>{tb.textContent='🧪 試験モード：'+(TESTMODE?'オン（家具の見た目を自由に選べる）':'オフ（見た目を上げるのは都市でお金を払う）');};tl();
+  tb.onclick=()=>{TESTMODE=!TESTMODE;try{localStorage.setItem('crawlerTestMode',TESTMODE?'1':'0');}catch(e){}tl();toast('試験モードを'+(TESTMODE?'オン':'オフ')+'にしました');};if(!BUILDMODE)menu.appendChild(tb);
+  {const fb=document.createElement('button');const fl=()=>{fb.textContent='🔧 どこでも改造：'+(CFG.freeEdit?'オン（都市の外でも改造できる）':'オフ（改造は都市の中だけ）');};fl();
+    fb.onclick=()=>{CFG.freeEdit=!CFG.freeEdit;fl();save();toast(CFG.freeEdit?'どこでも改造できます':'改造は都市の中でだけできます');};if(!BUILDMODE)menu.appendChild(fb);}
+  {const rb=document.createElement('button');rb.textContent='🪟 小窓の位置を元に戻す';rb.onclick=()=>{try{pdReset();}catch(e){}toast('小窓の位置を元に戻しました');};menu.appendChild(rb);}
+  {const pb=document.createElement('button');pb.textContent='📊 重さを測る';pb.onclick=()=>perfToggle();menu.appendChild(pb);}
+  {const tb2=document.createElement('button');tb2.textContent='🏠 タイトル画面へ';tb2.onclick=()=>{save();try{sessionStorage.removeItem('crawlerMode');sessionStorage.removeItem('crawlerNoTitle');}catch(e){}location.reload();};menu.appendChild(tb2);}
+  const close=()=>{menu.style.display='none';};
+  bm.onclick=e=>{e.stopPropagation();if(menu.style.display==='flex'){close();return;}const r=bm.getBoundingClientRect();menu.style.display='flex';menu.style.top=(r.bottom+6)+'px';menu.style.right=Math.max(8,innerWidth-r.right)+'px';};
+  menu.addEventListener('click',e=>{if(e.target.id!=='bDay')setTimeout(close,0);});
+  document.addEventListener('pointerdown',e=>{if(menu.style.display==='flex'&&!menu.contains(e.target)&&e.target!==bm)close();});})();
+/* ================= ループ ================= */
+// 乗組員が近づくと扉が開く
+function updateDoors(dt){const seen=new Set();
+  for(const P of VS.dpan||[]){if(seen.has(P.key))continue;seen.add(P.key);const k=lvOfKey(P.key);let near=false;
+    const ax=P.a[0],az=P.a[1],vx=P.b[0]-ax,vz=P.b[1]-az,vv=vx*vx+vz*vz||1;
+    for(const c of crew){if(Math.abs(c.wy-k*LH)>1.2)continue;const x=c.px-L/2,z=c.pz-W/2;const t=clamp(((x-ax)*vx+(z-az)*vz)/vv,0,1);if(Math.hypot(x-ax-vx*t,z-az-vz*t)<1.15){near=true;break;}}
+    let o=DOPEN.get(P.key);if(!o){o={v:0,hold:false};DOPEN.set(P.key,o);}
+    const tg=(near&&!P.manual)||o.hold?1:0;o.v=tg>o.v?Math.min(1,o.v+dt*2.2):Math.max(0,o.v-dt*1.6);}}
+let last=performance.now(),listT=0,lastMin=-1;
+function loop(now){
+  const dt=Math.min(0.05,(now-last)/1000);last=now;
+  const wasNight=isNight();
+  gameMin+=dt*GAMESPEED();lifeTick(dt*GAMESPEED()/60);burnFuel(0,dt*GAMESPEED()/60);
+  driveUpdate(dt);updateWorld(dt);updateCrew(timeScale?dt:0);updateDoors(dt);keyTick(dt);
+  if(camGoal){const k=Math.min(1,dt*8);cam.yaw+=(camGoal.yaw-cam.yaw)*k;cam.pitch+=(camGoal.pitch-cam.pitch)*k;const gd=camGoal.dist!=null;if(gd)cam.dist+=(camGoal.dist-cam.dist)*k;if(Math.abs(camGoal.yaw-cam.yaw)<0.002&&Math.abs(camGoal.pitch-cam.pitch)<0.002&&(!gd||Math.abs(camGoal.dist-cam.dist)<0.02)){cam.yaw=camGoal.yaw;cam.pitch=camGoal.pitch;if(gd)cam.dist=camGoal.dist;camGoal=null;}}
+  wxTick(dt);
+  perfFrame(()=>frame(dt),now);updateConfirm();
+  const m=Math.floor(gameMin)%1440;if(m!==lastMin){lastMin=m;document.getElementById('clock').textContent=String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');}
+  listT+=dt;if(listT>0.4){listT=0;renderCrewList();}
+  requestAnimationFrame(loop);
+}

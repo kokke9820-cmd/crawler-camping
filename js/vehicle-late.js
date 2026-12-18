@@ -1,0 +1,424 @@
+'use strict';
+/* 車両・部品（起動のあとに足した物：置く前の調整・装甲床・基準点・射撃の試験・破損・面の武装・細かく動かす）
+   このゲームの JavaScript は js/ の中の7つのファイルに分かれていて、index.html が決まった順に読み込む（順番を変えると動かなくなる）。 */
+/* ---- 置く前の調整（作者の希望 2026-12-16）：家具・設備・外の設置物を選んだら、置く前に「⚙ 調整」の小窓で向き・位置・高さ・倍率・大きさ・角度・見た目を決めておける ---- */
+const PRE={ox:0,oy:0,oz:0,sc:1,ry:0,el:0,tier:null};
+const preOn=()=>!!(ITEMS[tool]&&editable()&&editMode!=='view'&&!(typeof selActive==='function'&&selActive()));
+// 小窓に「置く前の調整」を足す
+{const _bp=buildPalette;buildPalette=function(){_bp();if(!preOn())return;const pal=document.getElementById('pal'),aw=adjWinEnsure(),ab=document.getElementById('adjBody'),op=document.getElementById('opts');if(!pal||!ab)return;
+  const box=document.createElement('div');box.id='adjPre';box.style.cssText='display:flex;flex-wrap:wrap;gap:4px;align-items:flex-start';box.innerHTML=preHtml();ab.appendChild(box);
+  box.querySelectorAll('[data-sx]').forEach(b=>b.onclick=e=>{e.stopPropagation();preClick(b.dataset.sx);});
+  if(op&&!op.querySelector('.qa')){const t=document.createElement('button');t.className='it qa'+(ADJ.open?' on':'');t.innerHTML=`⚙ 調整<small>${ADJ.open?'小窓を閉じる':'置く前の調整'}</small>`;t.onclick=e=>{e.stopPropagation();ADJ.open=!ADJ.open;adjSave();buildPalette();};op.appendChild(t);}
+  aw.style.display=ADJ.open&&!pal.classList.contains('hidden')?'flex':'none';};}
+
+/* ---- 大型ブロック：置いたらすぐ選ぶ・水平と垂直の2軸で回す（作者の希望 2026-12-16） ---- */
+BKS.yr=BKS.yr||0;BKS.xr=BKS.xr||0;
+{const _m=bkMake;bkMake=function(P,n){const B=_m(P,n);if(BKS.yr)bkRot2(B,'y',BKS.yr);if(BKS.xr)bkRot2(B,'x',BKS.xr);bk0(B);return B;};}
+// 置いたら、すぐそのブロックを選ぶ（⚙ 調整の小窓がそのまま使える）
+{const _bt=bkTap;bkTap=function(x,y){const add=tool==='blkAdd',n0=Array.isArray(CFG.bk)?CFG.bk.length:0;_bt(x,y);
+  if(add&&Array.isArray(CFG.bk)&&CFG.bk.length>n0){selSet.clear();selRect=null;selbPick(n0);ADJ.open=true;try{adjSave();}catch(e){}showSel();buildPalette();}};}
+{const _uc=updateConfirm;updateConfirm=function(){_uc();const el=document.getElementById('bkConf');if(el&&selbB())el.style.display='none';};}
+
+/* ---- 塗装：装甲床・幌（作者の希望 2026-12-16）。色を選んでドラッグで囲む ---- */
+const AFC={c:null,pat:'solid'};
+const afMix=(h,f)=>{const n=parseInt(h.slice(1),16),r=n>>16,g=n>>8&255,b=n&255,m=v=>Math.round(clamp(f<0?v*(1+f):v+(255-v)*f,0,255));return'#'+[m(r),m(g),m(b)].map(v=>v.toString(16).padStart(2,'0')).join('');};
+PAINT.afReset={name:'装甲床を元の色に',col:'#8a8a70',v:1,floor:1,paintAF:1,afReset:1};
+{const _pr=paintRect;paintRect=function(){const p=paint;const P=p&&PAINT[p.tool];
+  if(P&&P.paintAF){const k=p.lv,i0=Math.min(p.a[0],p.b[0]),i1=Math.max(p.a[0],p.b[0]),j0=Math.min(p.a[1],p.b[1]),j1=Math.max(p.a[1],p.b[1]);const gs=new Set();
+    for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const q=j*L+i;if(inB(i,j)&&AFD[k][q])gs.add(AFG[k][q]);}
+    if(!gs.size){toast('囲んだ所に装甲床がありません');return false;}
+    if(P.afReset){gs.forEach(g=>AFP.delete(k+':'+g));toast(`装甲床 ${gs.size}塊を元の色に戻しました`);return true;}
+    const c=AFC.c||paintCols[0],cols=AFC.c?[c,afMix(c,-0.35),afMix(c,0.35)]:paintCols.slice();
+    gs.forEach(g=>AFP.set(k+':'+g,Object.assign({col:c,cols,pat:AFC.pat},ptExtra())));toast(`装甲床 ${gs.size}塊を塗りました（${PATTERNS[AFC.pat]||'単色'}）`);return true;}
+  return _pr();};}
+EXTTABS['床・幌の色']=()=>{const sw=c=>`<div class="sw" style="background:${c}"></div>`;
+  let h=SEP('装甲床の色')+BODYCOLS.map(([c,n])=>`<button class="it${AFC.c===c?' on':''}" data-afc="${c}" style="min-width:40px">${sw(c)}${n}</button>`).join('')
+    +`<button class="it${!AFC.c?' on':''}" data-afc="">${sw(paintCols[0])}車体の色<small>主色・副色・差し色</small></button>`
+    +`<label class="it" style="min-width:46px"><input type="color" id="afcIn" value="${AFC.c||paintCols[0]}" style="width:30px;height:20px;border:0;padding:0;background:none">ほか</label>`;
+  h+=SEP('装甲床の模様')+Object.entries(PATTERNS).map(([p,n])=>`<button class="it${AFC.pat===p?' on':''}" data-afpat="${p}" style="min-width:58px">${n}</button>`).join('');
+  h+=SEP('装甲床を塗る')+`<button class="it${tool==='afPaint'?' on':''}" data-tool="afPaint"><div class="sw" style="background:${AFC.c||paintCols[0]}"></div>装甲床を塗る<small>ドラッグで囲む</small></button>`
+    +`<button class="it${tool==='afReset'?' on':''}" data-tool="afReset"><div class="sw" style="background:#8a8a70"></div>元の色に<small>ドラッグで囲む</small></button>`;
+  h+=SEP('幌の色')+HOROCOLS.map(([c,n])=>`<button class="it${tool==='horoPaint'&&HOROSEL.c===c?' on':''}" data-horoc="${c}" style="min-width:40px">${sw(c)}${n}</button>`).join('')
+    +`<button class="it${tool==='horoPaint'&&!HOROSEL.c?' on':''}" data-horoc="">${sw(paintCols[0])}主色で<small>幌を塗る</small></button>`
+    +`<button class="it${tool==='horoReset'?' on':''}" data-tool="horoReset"><div class="sw" style="background:#6e6c4a"></div>幌を元の色に<small>ドラッグで囲む</small></button>`;
+  return h+`<div style="padding:4px 10px;color:var(--dim);font-size:11.5px;max-width:270px">装甲床は、色と模様を選んでから「装甲床を塗る」で囲むと、つながった塊ごと塗れます。幌は、色を押してから幌をドラッグで囲みます。</div>`;};
+TABL['床・幌の色']='装甲床・幌';
+{const g=PGROUPS.ext.find(x=>x[0]==='🎨 塗装');if(g&&!g[1].includes('床・幌の色'))g[1].push('床・幌の色');if(!TABS.ext.includes('床・幌の色'))TABS.ext.push('床・幌の色');}
+{const _bp=buildPalette;buildPalette=function(){_bp();const pal=document.getElementById('pal');if(!pal)return;
+  pal.querySelectorAll('[data-afc]').forEach(b=>b.onclick=()=>{AFC.c=b.dataset.afc||null;pickTool('afPaint');buildPalette();toast('装甲床をドラッグで囲むと塗ります');});
+  pal.querySelectorAll('[data-afpat]').forEach(b=>b.onclick=()=>{AFC.pat=b.dataset.afpat;pickTool('afPaint');buildPalette();});
+  const ci=document.getElementById('afcIn');if(ci)ci.onchange=()=>{AFC.c=ci.value;pickTool('afPaint');buildPalette();};};}
+const ceilOn=o=>{const d=ITEMS[o.t];return !!d&&!d.ext&&d.cat!=='屋外'&&!d.cockpit&&o.t!=='stairs'&&!riserOK(o);};
+{const _ch=changed;changed=function(q){let n=0;for(const o of items)if(fitCeil(o))n++;const r=_ch(q);if(n&&!q)toast(`天井に当たるので、${n}個の高さ・倍率を天井の下に収まるまで下げました`);return r;};}
+{const _pa=preApply;preApply=function(it){_pa(it);fitCeil(it);return it;};}
+
+/* ---- 装甲床の面に「装甲・灯り・装置」を付ける（作者の希望 2026-12-16）。CFG.bs に {af:1,k:階,P:[x,y,z],N:[面の向き],e,lc,hl,sz} ---- */
+let AFPARTS=[];
+{const _m=afloorMasses;afloorMasses=function(k,out){if(k===0)AFPARTS=[];const n0=out.length;_m(k,out);for(let q=n0;q<out.length;q++){out[q].af=k;AFPARTS.push(out[q]);}};}
+{const _f=bsFrame;bsFrame=function(N,B){if(B)return _f(N,B);let U=v3.cross([0,1,0],N);U=Math.hypot(...U)<0.2?[1,0,0]:norm(U);return{U,V:norm(v3.cross(N,U))};};}
+{const _b=blocksAll;blocksAll=function(base){_b(base);try{if(!Array.isArray(CFG.bk)||!CFG.bk.length)BSW=[];afsAll();}catch(e){console.warn(e);}};}
+/* ---- 外壁・屋根・車台の表面にも、押した所にそのまま付ける（作者の指示 2026-12-18「全てを基準に合わせて置かれるように」）
+   データは CFG.bs の {wl:1,P,N,e,...}（P・N は車両の中の位置と面の向き）。外壁の区切り（SKIN の wa・ATT・ARM）に入れていた物も、つかんで動かすとこの形に変わる ---- */
+/* 基準点（作者の指示 2026-12-18「基準になる点に設置されるように」）：車両のマス目に合わせて0.25mごとに並ぶ点。
+   置くときもドラッグのときも、指の下の面の上で一番近い基準点に止まる（表示は出さない）。面に沿った向き（面の向きとほぼ直角の向き）だけをそろえ、そこから面に当て直す */
+const SNST=0.25;
+const bkFaceParts=k=>VS_BK.filter(p=>p.bk===k);
+const afFaceParts=k=>(typeof AFPARTS!=='undefined'?AFPARTS:[]).filter(p=>p.af===k);
+{const _b=blocksAll;blocksAll=function(base){_b(base);try{wlsAll();}catch(e){console.warn(e);}};}
+// 装甲床をタップ：ブロックより手前なら装甲床に付ける・外す・灯りの色を変える
+{const _t=bsTap;bsTap=function(sx,sy){const E=EDGET[tool],kind=bsKind(E),ek=bsEraseKind(E),rc=E&&E.layer==='att'&&E.recolor;if(!kind&&!ek&&!rc)return null;
+  const a=afPick(sx,sy);if(!a)return _t(sx,sy);const b=bkPick(sx,sy);if(b&&b.t<a.t)return _t(sx,sy);const xw=wallPick(sx,sy);if(xw&&xw.t<a.t-0.05)return null;
+  const snap=snapshot();let ok=false;
+  if(kind){ok=afAddAt(a,E);const sym=BKS&&BKS.mir;if(ok&&sym&&Math.abs(a.P[2])>0.2){const m=afMirrorHit(a);if(m)afAddAt(m,E);}if(ok)toast(`装甲床に「${E.name}」を付けました${sym?'（左右対称）':''}`);}
+  else{const near=[],pts=[a.P];if(BKS&&BKS.mir)pts.push([a.P[0],a.P[1],-a.P[2]]);
+    for(const w of BSW){const s=CFG.bs[w.q];if(!s)continue;const k2=bsKindC(EDGET[s.e]);if(rc?k2!=='att'||!(ATTS[EDGET[s.e].st]||{}).light:k2!==ek)continue;if(pts.some(p=>Math.hypot(p[0]-w.P[0],p[1]-w.P[1],p[2]-w.P[2])<0.75))near.push(w.q);}
+    if(!near.length){toast(rc?'その近くに灯りがありません':'その近くに外せる部品がありません');return true;}
+    if(rc){for(const q of near)CFG.bs[q].lc=lampCol;toast(`灯り${near.length}つの色を変えました`);}else{const S=new Set(near);CFG.bs=CFG.bs.filter((s,q)=>!S.has(q));toast(`表面の部品を${near.length}つ外しました`);}ok=true;}
+  if(ok){history.push(snap);if(history.length>60)history.shift();redoStack=[];changed(true);}return true;};}
+
+{const _t=bsTap;bsTap=function(sx,sy){const E=EDGET[tool],kind=bsKind(E),ek=bsEraseKind(E),rc=E&&E.layer==='att'&&E.recolor;if(!kind&&!ek&&!rc)return null;
+  const w=bodyHit(sx,sy);if(!w)return _t(sx,sy);const a=afPick(sx,sy),b=bkPick(sx,sy);if((a&&a.t<w.t-0.02)||(b&&b.t<w.t-0.02))return _t(sx,sy);
+  const snap=snapshot();let ok=false;
+  if(kind){ok=wlAddAt(w,E);const sym=BKS&&BKS.mir;if(ok&&sym&&Math.abs(w.P[2])>0.2){const m=wlMirrorHit(w);if(m)wlAddAt(m,E);}if(ok)toast(`「${E.name}」を付けました${sym?'（左右対称）':''}`);}
+  else{const near=[],pts=[w.P];if(BKS&&BKS.mir)pts.push([w.P[0],w.P[1],-w.P[2]]);
+    for(const q2 of BSW){const s=CFG.bs[q2.q];if(!s)continue;const k2=bsKindC(EDGET[s.e]);if(rc?k2!=='att'||!(ATTS[EDGET[s.e].st]||{}).light:k2!==ek)continue;if(pts.some(p=>Math.hypot(p[0]-q2.P[0],p[1]-q2.P[1],p[2]-q2.P[2])<0.75))near.push(q2.q);}
+    if(!near.length){const xw=wallPick(sx,sy);if(xw)return null;toast(rc?'その近くに灯りがありません':'その近くに外せる部品がありません');return true;}
+    if(rc){for(const q of near)CFG.bs[q].lc=lampCol;toast(`灯り${near.length}つの色を変えました`);}else{const S=new Set(near);CFG.bs=CFG.bs.filter((s,q)=>!S.has(q));toast(`部品を${near.length}つ外しました`);}ok=true;}
+  if(ok){history.push(snap);if(history.length>60)history.shift();redoStack=[];changed(true);}return true;};}
+
+/* ---- 装甲・灯り・装置の塗装（作者の希望 2026-12-16）：壁に付けた物は CFG.wpc{'階|i,j,d':色}、ブロック・装甲床に付けた物は CFG.bs の pc ---- */
+let APC='#a03020';
+const wpcOf=(k,key)=>CFG.wpc&&CFG.wpc[k+'|'+key];
+const tintNew=(arr,n0,c)=>{if(c&&arr&&arr.length>n0)paintApply(arr.slice(n0),c);};
+{const _a=armorAt;armorAt=function(k,key,v,wf,nw,base,cutNear){const c=wpcOf(k,key),n=[wf.length,nw?nw.length:0,base?base.length:0];_a(k,key,v,wf,nw,base,cutNear);if(c){tintNew(wf,n[0],c);tintNew(nw,n[1],c);tintNew(base,n[2],c);}};}
+{const _w=wallShapeAt;wallShapeAt=function(out,k,i,j,dx,dz,g,sk){const c=sk&&sk.wa&&wpcOf(k,ekey(i,j,i+dx,j+dz)),n0=out.length;_w(out,k,i,j,dx,dz,g,sk);if(c)tintNew(out,n0,c);};}
+{const _b=bsBuild;bsBuild=function(s,P,N,B){const o=_b(s,P,N,B);if(s.pc)paintApply(o,s.pc);return o;};}
+EDGET.apPaint={name:'装甲・灯り・装置を塗る',layer:'apaint',tabs:['屋外'],ext:1};
+const apHas=(k,key)=>!!((ARM[k]&&ARM[k].has(key))||(ATT[k]&&ATT[k].has(key))||(SKIN[k]&&(SKIN[k].get(key)||{}).wa&&SKIN[k].get(key).wa.some(b=>b&&b.length)));
+{const _t=edgeTargets;edgeTargets=function(e){const E=EDGET[tool];if(E&&E.layer==='apaint'){const k=e.k!=null?e.k:curLv;const ok=apHas(k,e.i+','+e.j+','+e.d);return{ok,why:ok?'':'そこには装甲・灯り・装置がありません',segs:[[e.i,e.j,e.d]]};}return _t(e);};}
+{const _ap=edgeApply;edgeApply=function(e){const E=EDGET[tool];if(!(E&&E.layer==='apaint'))return _ap(e);if(!e||!epaint)return;const key=e.i+','+e.j+','+e.d,k=e.k!=null?e.k:curLv,dk=k+'|'+key;if(epaint.done.has(dk))return;epaint.done.add(dk);
+  if(!apHas(k,key))return;CFG.wpc=Object.assign({},CFG.wpc||{});if(APC){if(CFG.wpc[dk]!==APC){CFG.wpc[dk]=APC;epaint.changed=true;}}else if(dk in CFG.wpc){delete CFG.wpc[dk];epaint.changed=true;}};}
+// ブロック・装甲床に付けた物：タップした所の近く（0.75m）を塗る
+{const _t=bsTap;bsTap=function(sx,sy){const E=EDGET[tool];if(!(E&&E.layer==='apaint'))return _t(sx,sy);
+  const a=afPick(sx,sy),b=bkPick(sx,sy);const h=a&&(!b||a.t<b.t)?a:b;if(!h)return null;const xw=wallPick(sx,sy);if(xw&&xw.t<h.t-0.05)return null;
+  const pts=[h.P];if(BKS&&BKS.mir)pts.push([h.P[0],h.P[1],-h.P[2]]);const near=BSW.filter(w=>CFG.bs[w.q]&&pts.some(p=>Math.hypot(p[0]-w.P[0],p[1]-w.P[1],p[2]-w.P[2])<0.75)).map(w=>w.q);
+  if(!near.length){toast('その近くに装甲・灯り・装置がありません');return true;}pushHist();for(const q of near){if(APC)CFG.bs[q].pc=APC;else delete CFG.bs[q].pc;}changed(true);toast(`${near.length}つを${APC?'塗りました':'元の色に戻しました'}`);return true;};}
+EXTTABS['装甲の色']=()=>{const B=(a,v,on,n,sm,ic)=>`<button class="it${on?' on':''}" data-${a}="${v}">${ic||''}${n}${sm?`<small>${sm}</small>`:''}</button>`,sw=c=>`<div class="sw" style="background:${c||'linear-gradient(135deg,#6a6c48 50%,#8a8e90 50%)'}"></div>`;
+  let h=SEP('色を選ぶ')+GEARCOLS.map(([c,n])=>B('apc',c,APC===c,n,'',sw(c))).join('')+B('apc','',!APC,'元の色','塗装を消す',sw(null));
+  h+=SEP('1つずつ')+`<button class="it${tool==='apPaint'?' on':''}" data-tool="apPaint"><div style="font-size:15px;line-height:18px;margin-bottom:2px">🖌</div>塗る<small>壁はなぞる・ブロックと装甲床はタップ</small></button>`;
+  h+=SEP('まとめて')+B('apall','all',false,'全部','壁・ブロック・装甲床')+B('apall','wall',false,'壁の物','部屋の外壁・車台の縁')+B('apall','bs',false,'ブロック・装甲床の物','面に付けた物');
+  return h+`<div style="padding:4px 10px;color:var(--dim);font-size:11.5px;max-width:270px">「装甲・灯り・装置」タブで付けた物を塗ります。色の付いた部分だけ塗り替わり、黒・灰色の金属や灯りの光はそのままです。</div>`;};
+TABL['装甲の色']='装甲・灯り・装置';
+{const g=PGROUPS.ext.find(x=>x[0]==='🎨 塗装');if(g&&!g[1].includes('装甲の色'))g[1].splice(g[1].indexOf('設置物の色')+1,0,'装甲の色');if(!TABS.ext.includes('装甲の色'))TABS.ext.push('装甲の色');}
+{const _bp=buildPalette;buildPalette=function(){_bp();const pal=document.getElementById('pal');if(!pal)return;
+  pal.querySelectorAll('[data-apc]').forEach(b=>b.onclick=()=>{APC=b.dataset.apc||null;pickTool('apPaint');buildPalette();});
+  pal.querySelectorAll('[data-apall]').forEach(b=>b.onclick=()=>apAll(b.dataset.apall));};}
+
+// ハサミの大きさのスライダー（作者の希望 2026-12-16）：動かすとすぐ反映。'pre'＝これから付ける腕、'sel'＝選んだ腕
+{let cszHist=false;const lab=(w,v)=>document.querySelectorAll('[data-cszv="'+w+'"]').forEach(e=>e.textContent='×'+(+v).toFixed(2)+'（0.5〜2倍）');
+ document.addEventListener('pointerdown',e=>{const t=e.target.closest&&e.target.closest('[data-cszr]');if(t){e.stopPropagation();cszHist=false;}},true);
+ document.addEventListener('input',e=>{const t=e.target;if(!t||!t.dataset||!t.dataset.cszr)return;const v=clamp(+t.value,0.5,2),w=t.dataset.cszr;lab(w,v);
+   if(w==='pre'){ARMSEL.csz=v;return;}
+   const S=selgP();if(!S)return;if(!cszHist){pushHist();cszHist=true;}for(const n of[S.k,S.m])if(n>=0)S.P[n].csz=v;selgSave(SELG.kind,S.P);});
+ document.addEventListener('change',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.cszr){cszHist=false;if(t.dataset.cszr==='sel')changed(true);toast('ハサミの大きさを ×'+(+t.value).toFixed(2)+' にしました');}});}
+
+// ---- 脚・腕の根元が部屋の中に描かれないよう、部屋のマスを小さな画像にして描くときに切り取る（作者の指示 2026-12-16） ----
+let ROOMTEX=null;
+{const _l=drawLegs;drawLegs=function(VM){limbClip(VM,true);try{return _l(VM);}finally{limbClip(VM,false);}};}
+{const _a=drawArms;drawArms=function(VM){limbClip(VM,true);try{return _a(VM);}finally{limbClip(VM,false);}};}
+
+// ---- 袖だけの装甲（作者の希望 2026-12-16）：ハサミの袖（手首からハサミまでの筒）に合わせて形を作る。x＝袖の長さ方向、r＝筒の半径 ----
+const SLVC={b:'#5a5c3c',d:'#3e402c',l:'#6c6e4a',bolt:'#8a8c86',y:'#d8a020',k:'#262624',chr:'#b8bab4',cl:'#8a7a58',st:'#4a3a28',br:'#a08040'};
+const SLV={
+  sv_ring:{n:'節の輪の殻',sm:'カニの脚の節',f(P,L,r,C){const n=Math.max(3,Math.round(L/(r*0.95))),g=L/n;
+    for(let i=0;i<n;i++){const x=i*g;P.push(lgCyl('x',0,0,0,r*1.16,x+g*0.04,x+g*0.8,14,i%2?C.b:C.l));P.push(lgCyl('x',0,0,0,r*1.24,x+g*0.8,x+g*0.94,14,C.d));
+      for(const a of[-0.35,0.35])P.push(boxPart(x+g*0.4-r*0.05,r*1.13*Math.cos(a)-r*0.05,r*1.13*Math.sin(a)-r*0.05,x+g*0.4+r*0.05,r*1.13*Math.cos(a)+r*0.07,r*1.13*Math.sin(a)+r*0.05,C.bolt));}}},
+  sv_scale:{n:'重ねうろこ板',sm:'先へ重なる板',f(P,L,r,C){const n=Math.max(2,Math.round(L/(r*0.8))),g=L/n,m=8;P.push(lgCyl('x',0,0,0,r*1.06,0,L,m*2,C.d));
+    for(let i=0;i<n;i++)for(let k=0;k<m;k++){const a=(k+(i%2)*0.5)/m*Math.PI*2,hw=r*Math.tan(Math.PI/m)*1.25;slvPlate(P,i*g,Math.min(L,i*g+g*1.25),r*1.06,r*1.14,r*1.2,r*1.3,a,hw*0.9,hw*1.1,(i+k)%3?C.b:C.l);}}},
+  sv_fin:{n:'背びれと横板',sm:'背中に並ぶひれ',f(P,L,r,C){P.push(lgCyl('x',0,0,0,r*1.12,0,L,14,C.b));const n=Math.max(2,Math.round(L/(r*0.7))),g=L/n;
+    for(let i=0;i<n;i++){const h=r*(1.75-0.35*i/n);slvPlate(P,i*g+g*0.08,i*g+g*0.92,r*1.08,h,r*1.08,h*0.82,0,r*0.15,r*0.1,i%2?C.l:C.d);
+      P.push(boxPart(i*g+g*0.3,h*0.9-r*0.05,-r*0.13,i*g+g*0.42,h*0.9+r*0.05,r*0.13,C.y));}
+    for(const sg of[-1,1])slvPlate(P,L*0.04,L*0.96,r*1.1,r*1.3,r*1.1,r*1.36,sg*1.9,r*0.6,r*0.66,C.l);}},
+  sv_cage:{n:'格子のガード',sm:'棒と輪の囲い',f(P,L,r,C){P.push(lgCyl('x',0,0,0,r*1.03,0,L,12,C.d));const n=Math.max(2,Math.round(L/(r*1.1)));
+    for(let k=0;k<8;k++)slvPlate(P,0,L,r*1.3,r*1.42,r*1.3,r*1.42,k/8*Math.PI*2,r*0.06,r*0.06,C.k);
+    for(let i=0;i<=n;i++){const x=i/n*L;slvRing(P,Math.max(0,x-r*0.07),Math.min(L,x+r*0.07),r*1.0,r*1.48,16,i%2?C.y:C.b);}}},
+  sv_hex:{n:'六角の筒とナット',sm:'締め付けナット',f(P,L,r,C){P.push(lgCyl('x',0,0,0,r*1.2,0,L,6,C.b));
+    for(const [a,b] of[[0,r*0.4],[L-r*0.4,L],[L*0.5-r*0.15,L*0.5+r*0.15]])P.push(lgCyl('x',0,0,0,r*1.4,Math.max(0,a),Math.min(L,b),6,C.d));
+    for(let k=0;k<6;k++){const a=k/6*Math.PI*2+Math.PI/6;for(const x of[r*0.2,L-r*0.2])P.push(boxPart(x-r*0.07,Math.cos(a)*r*1.34-r*0.07,Math.sin(a)*r*1.34-r*0.07,x+r*0.07,Math.cos(a)*r*1.34+r*0.07,Math.sin(a)*r*1.34+r*0.07,C.bolt));}}},
+  sv_hyd:{n:'半分の覆いと油圧',sm:'上の覆い＋油圧の筒',f(P,L,r,C){for(let k=0;k<6;k++){const a=Math.PI*(-0.38+0.76*k/5);slvPlate(P,0,L,r*1.06,r*1.24,r*1.06,r*1.24,a,r*0.34,r*0.34,k%2?C.b:C.l);}
+    for(const sg of[-1,1]){const z=sg*r*1.15,y=-r*0.55;P.push(lgCyl('x',0,y,z,r*0.2,0,L*0.6,10,C.d));P.push(lgCyl('x',0,y,z,r*0.1,L*0.6,L,8,C.chr));
+      P.push(boxPart(0,y-r*0.26,z-r*0.08,r*0.25,y+r*0.26,z+r*0.08,C.k));P.push(boxPart(L-r*0.25,y-r*0.22,z-r*0.08,L,y+r*0.22,z+r*0.08,C.k));}
+    P.push(lgCyl('x',0,r*0.2,0,r*0.06,0,L,6,'#c03020'));}},
+  sv_cuff:{n:'つば広の手甲',sm:'先が広がる籠手',f(P,L,r,C){const m=10;for(let k=0;k<m;k++){const a=k/m*Math.PI*2,hw=r*Math.tan(Math.PI/m)*1.08;slvPlate(P,0,L*0.82,r*1.08,r*1.2,r*1.3,r*1.44,a,hw,hw*1.25,k%2?C.b:C.l);
+      slvPlate(P,L*0.82,L,r*1.3,r*1.5,r*1.55,r*1.74,a,hw*1.25,hw*1.5,C.d);}
+    slvRing(P,L*0.3,L*0.38,r*1.12,r*1.3,m,C.y);for(let k=0;k<m;k++){const a=k/m*Math.PI*2+Math.PI/m;P.push(boxPart(L*0.9-r*0.05,Math.cos(a)*r*1.66-r*0.05,Math.sin(a)*r*1.66-r*0.05,L*0.9+r*0.05,Math.cos(a)*r*1.66+r*0.05,Math.sin(a)*r*1.66+r*0.05,C.bolt));}}},
+  sv_wrap:{n:'布と革帯の巻き',sm:'砂よけの巻き布',f(P,L,r,C){P.push(lgCyl('x',0,0,0,r*1.14,0,L,14,C.cl));const n=Math.max(2,Math.round(L/(r*0.9)));
+    for(let i=0;i<n;i++){const x=(i+0.5)/n*L;P.push(lgCyl('x',0,0,0,r*1.2,x-r*0.1,x+r*0.1,14,C.st));P.push(boxPart(x-r*0.14,r*1.14,-r*0.12,x+r*0.14,r*1.3,r*0.12,C.br));}
+    for(let i=0;i<n*2;i++){const x=(i+0.25)/(n*2)*L,a=(i*1.7)%6.28;P.push(boxPart(x-r*0.18,Math.cos(a)*r*1.12-r*0.03,Math.sin(a)*r*1.12-r*0.18,x+r*0.18,Math.cos(a)*r*1.12+r*0.06,Math.sin(a)*r*1.12+r*0.18,'#7a6a4a'));}}},
+};
+const SLVM={};
+
+// ==== 歩行の試験場（作者の希望 2026-12-16）：自由に車両を作る画面で、手で運転せず「前進・後退・左カーブ・右カーブ」を選ぶと自動で動く。
+// 試験場は5種類（平地・細かい起伏・上り坂と下り坂・大きな凸凹・脚を取られる泥地）。広さ160m四方で、端まで行くと反対の端へ戻る
+const TC={LEN:160,WID:160,M:14,E:12,loc:null,hb:0,low:false,kind:'flat',mv:null,on:false};
+const TCK={flat:'平地',fine:'細かい起伏',slope:'上り坂と下り坂',big:'大きな凸凹',mud:'泥地'};
+const TCM={f:['前進',[1,0]],b:['後退',[-1,0]],l:['左カーブ',[1,-1]],r:['右カーブ',[1,1]],pl:['その場で左',[0,-1]],pr:['その場で右',[0,1]]};
+{const _g=groundH;groundH=function(x,z){const h=_g(x,z);if(!TC.loc||!BUILDMODE)return h;const L0=TC.loc,u=x-L0.x0,v=z-L0.z0;
+  if(u<-TC.M||v<-TC.M||u>TC.LEN+TC.M||v>TC.WID+TC.M)return h;const d=Math.max(-u,-v,u-TC.LEN,v-TC.WID,0),k=smooth01(1-d/TC.M);
+  if(TC.low&&d<TC.M-1)return TC.hb-0.6; // 粗い地形は試験場の下へ下げる（細かい地形で覆う）
+  const inn=u>=0&&v>=0&&u<=TC.LEN&&v<=TC.WID?tcH(u,v):0;return h+(TC.hb+inn-h)*k;};}
+// 泥地：遅くなり、車体が沈んで脚や履帯が泥に埋まる
+const MUDI=SURF.push({name:'泥地',spd:0.35,col:[96,72,50]})-1;
+{const _s=surfAt;surfAt=function(x,z){if(TC.loc&&BUILDMODE){const u=x-TC.loc.x0,v=z-TC.loc.z0;if(u>-TC.M&&v>-TC.M&&u<TC.LEN+TC.M&&v<TC.WID+TC.M)return TC.kind==='mud'&&tcIn(x,z)?MUDI:0;}return _s(x,z);};}
+{const _r=rocksNear;rocksNear=function(x,z,rad){const o=_r(x,z,rad);if(!TC.loc||!BUILDMODE)return o;const L0=TC.loc,m=TC.M+6;return o.filter(r=>!(r.x>L0.x0-m&&r.z>L0.z0-m&&r.x<L0.x0+TC.LEN+m&&r.z<L0.z0+TC.WID+m));};}
+{const _b=buildTerrainArrays;buildTerrainArrays=function(cx,cz){TC.low=!!TC.loc;try{return _b(cx,cz);}finally{TC.low=false;}};}
+// 自動の動き：選んだ動きを続ける（十字キーの代わり）
+{const _i=driveInput;driveInput=function(){if(TC.on){if(CITYUI.open)return[0,0];const a=typeof cbDodgeInput==='function'?cbDodgeInput():null;if(a)return a;if(!TC.mv)return[0,0];return TCM[TC.mv][1].slice();}return _i();};}
+{const _d=driveStep;driveStep=function(dt,last){_d(dt,last);if(!TC.on||!TC.loc)return;const L0=TC.loc,m=TC.E-3,span=TC.LEN-m*2;
+  let u=VEH.x-L0.x0,v=VEH.z-L0.z0,w=false;if(u<m){u+=span;w=true;}else if(u>TC.LEN-m){u-=span;w=true;}if(v<m){v+=span;w=true;}else if(v>TC.WID-m){v-=span;w=true;}
+  if(w){VEH.x=L0.x0+u;VEH.z=L0.z0+v;}};}
+{const _s=stopDrive;stopDrive=function(){const was=TC.on;TC.on=false;TC.mv=null;tcPanel();const d=document.getElementById('dpad');if(d)d.style.display='';_s();if(was)toast('試験を終えました');};}
+if(BUILDMODE){const b=document.getElementById('bCourse');if(b){b.style.display='';b.onclick=()=>{if(TC.on)tcEnd();else tcStart();};}
+  setTimeout(()=>{try{tcLoc();TER.dirty=true;}catch(e){}},0);}
+/* ==== 火器管制とダメージ（製造面の更新リストの5つ目 2026-12-18。作者が 1A・2C・3C・4C・5は全部 を選択） ====
+   1A 自動で撃つ：火器管制席に人がいなくても、席が1つで2門まで、射程の中の相手を武装が自分で狙って撃つ。こちらは「撃つ／止める」と「狙う所」を選ぶ。
+   2C 傷み方：車両は前・横・後ろ・上・足回りの5か所ごとに耐久を持つ。貫通すると、その場所にある部品（武装・エンジン・操縦室・火器管制席）がときどき巻き込まれて壊れる。
+   3C 装甲：当たった場所の装甲で減らす。傾いた装甲ははじきやすい。武装ごとに貫く力があり、機関銃は厚い装甲で止まり、大砲・レールガンは抜ける。
+   4C 試験場（自由に車両を作る画面の🏁 歩行試験）に、車庫・受け渡しフォルダ・見本の車両を相手として出せる。撃ち返すかどうかも選べる。
+   5  直し方：試験場は「全部直す」。旅では都市の「🛠 修理」でお金を払う。修理台と整備士がいれば、走っている間に予備部品を使って少しずつ直る。
+   傷みは CFG.dmg（{z:{F,S,B,T,G:減った耐久},c:{部品の名前:減った耐久}}）に入るので、別の車両に切り替えると引き継がない。次の「破損の表現」はこの値を見た目に出す。 */
+const WSTAT={ // r＝射程m d＝威力 p＝貫く力（mm） f＝1秒に撃つ数 v＝弾の速さm/s s＝ばらつき k＝弾の種類（数字はすべて仮）
+  rws:{r:300,d:4,p:20,f:8,v:600,s:0.012,k:'mg'},gatling:{r:350,d:6,p:35,f:12,v:700,s:0.015,k:'mg'},w_ciws:{r:250,d:5,p:25,f:15,v:800,s:0.018,k:'mg'},
+  w_twin:{r:450,d:12,p:45,f:4,v:650,s:0.008,k:'ac'},deckgun:{r:500,d:30,p:70,f:0.5,v:500,s:0.006,k:'he'},cannon:{r:650,d:60,p:120,f:0.25,v:600,s:0.004,k:'he'},
+  turret2:{r:600,d:45,p:100,f:0.45,v:600,s:0.005,k:'he'},mortar:{r:700,d:50,p:40,f:0.2,v:80,s:0.025,k:'mortar'},missile:{r:900,d:80,p:150,f:0.1,v:110,s:0,k:'missile'},
+  w_mpod:{r:700,d:35,p:90,f:0.4,v:130,s:0,k:'missile'},railgun:{r:1000,d:70,p:220,f:0.15,v:2500,s:0.002,k:'rail'},w_lcannon:{r:1100,d:90,p:260,f:0.12,v:2800,s:0.002,k:'rail'},
+  w_laser:{r:600,d:10,p:60,f:2,v:0,s:0.003,k:'laser'},sponson:{r:450,d:30,p:70,f:0.4,v:550,s:0.007,k:'he'},
+  arm_gatling:{r:350,d:6,p:35,f:12,v:700,s:0.016,k:'mg'},arm_cannon:{r:500,d:40,p:90,f:0.35,v:550,s:0.006,k:'he'},arm_missile:{r:700,d:35,p:90,f:0.4,v:130,s:0,k:'missile'}};
+const WKN={mg:'機関銃',ac:'機関砲',he:'砲弾',mortar:'迫撃砲弾',missile:'ミサイル',rail:'レール弾',laser:'レーザー'};
+const ZN={F:'前',L:'左',R:'右',B:'後ろ',T:'上',GL:'左の足回り',GR:'右の足回り'},ZK=['F','L','R','B','T','GL','GR'];
+const cbSide=(z,fr)=>Math.sign(z)*fr>0?'R':'L'; // 前を向いて右が R（横と足回りは左右に分ける。作者の指示 2026-12-18）
+const CB={on:false,opp:null,fire:false,back:true,dodge:true,dg:{side:1,t:0},aim:'auto',shots:[],fx:[],txt:[],log:[],me:null,ver:0,meVer:-1,yaw:{},sky:null,saveT:0,uiT:0,warnT:0,bat0:false};
+const cbRnd=(a,b)=>a+Math.random()*(b-a),cbG=()=>(Math.random()+Math.random()+Math.random()-1.5)/1.5;
+const cbAng=v=>Math.atan2(-v[2],v[0]),cbWrap=a=>{while(a>Math.PI)a-=Math.PI*2;while(a<-Math.PI)a+=Math.PI*2;return a;};
+const cbNorm=v=>{const l=Math.hypot(v[0],v[1],v[2])||1;return[v[0]/l,v[1]/l,v[2]/l];};
+// 車両の中の位置（m）⇔ 世界の位置。S＝{x,y,z,h}
+const cbToW=(S,p)=>{const r=rotVec(p,-S.h);return[S.x+r[0],S.y+r[1],S.z+r[2]];};
+const cbToL=(S,p)=>rotVec([p[0]-S.x,p[1]-S.y,p[2]-S.z],S.h);
+const cbDirL=(S,d)=>rotVec(d,S.h),cbDirW=(S,d)=>rotVec(d,-S.h);
+let _cbVehSpeed=null;
+// 武装の数字を大きさで変える（大きいほど強いが、撃つ間隔は少し長い）
+const cbW=w=>{const s=w.sk-1,t=w.st;return{r:t.r*(1+0.2*s),d:t.d*(1+0.8*s),p:t.p*(1+0.4*s),f:t.f*(1-0.1*Math.min(3,s)),v:t.v,s:t.s,k:t.k};};
+// 傷みの状態
+const cbD=D=>{D.z=D.z||{};D.c=D.c||{};for(const [o,a,b] of[['S','L','R'],['G','GL','GR']])if(D.z[o]){D.z[a]=(D.z[a]||0)+D.z[o]/2;D.z[b]=(D.z[b]||0)+D.z[o]/2;delete D.z[o];}return D;};
+const cbZf0=(V,D,z)=>Math.max(0,1-((D.z||{})[z]||0)/V.zones[z].hp);
+// 上の耐久は、前・左・右・後ろの傷みの平均と連動して下がる（作者の指示 2026-12-18）。上に直接当たった傷みと、どちらか大きい方
+const cbZf=(V,D,z)=>{const f=cbZf0(V,D,z);if(z!=='T')return f;const a=(cbZf0(V,D,'F')+cbZf0(V,D,'L')+cbZf0(V,D,'R')+cbZf0(V,D,'B'))/4;return Math.min(f,a);};
+const cbBroken=(D,c)=>((D.c||{})[c.key]||0)>=c.hp;
+const cbWreck=(V,D)=>['F','L','R','B','T'].some(z=>cbZf(V,D,z)<=0);
+{const _b=buildVehicle;buildVehicle=function(){CB.ver++;return _b.apply(this,arguments);};}
+{_cbVehSpeed=vehSpeed;vehSpeed=function(x){const v=_cbVehSpeed(x);if(!CFG.dmg||CB.building)return v;const V=cbMe();if(!V)return v;return v*cbSpeedMul(V,cbD(CFG.dmg));};}
+
+// ---- 相手の車両：車庫などの記録から一時的に組み立て、描き方を記録しておく（自分の車両は元に戻す） ----
+let CBREC=null;
+{const _dm=drawMesh;drawMesh=function(m,model,opt){if(CBREC){if(m&&!Object.values(GMdyn).includes(m))CBREC.push({m,M:model?new Float32Array(model):null,o:opt?Object.assign({},opt):null});return;}return _dm(m,model,opt);};}
+{const _dr=drawRot;drawRot=function(VM,filter){if(CBREC){for(const e of GM.rot||[]){if(!e.mesh||(filter&&!filter(e)))continue;CBREC.push({rot:e,VM:new Float32Array(VM),cur:e.cur});}return;}return _dr(VM,filter);};}
+if(gl){const _bd=gl.bufferData.bind(gl),_di2=gl.drawArraysInstanced.bind(gl);let lastI=null;
+  gl.bufferData=function(t,d,u){if(CBREC&&d instanceof Float32Array)lastI=d.slice();return _bd(t,d,u);};
+  gl.drawArraysInstanced=function(m,f,c,n){if(CBREC){CBREC.push({link:GM.link,inst:lastI,n,c});return;}return _di2(m,f,c,n);};}
+let CB_STEER=1;
+// ---- 1コマの動き：相手の動き・撃つ・弾 ----
+const cbMeS=()=>({x:VEH.x,y:VEH.y,z:VEH.z,h:VEH.h});
+let cbSprV=null;
+{const _g=glFrame;glFrame=function(sky){CB.sky=sky;return _g(sky);};}
+{const _v=drawVehBody;drawVehBody=function(sky,t,main){_v(sky,t,main);if(main&&DRIVE.on&&CB.opp&&!CBREC)cbDraw(sky);};}
+// 自分の武装の砲塔を相手へ向ける
+{const _u=updRot;updRot=function(t){_u(t);if(!CB.opp||!DRIVE.on||CB.building)return;const me=cbMe();if(!me)return;for(const e of VS.rot||[]){const w=me.weaps.find(q=>q.rotId===e.id);if(w&&CB.yaw[w.key]!=null)e.cur=CB.yaw[w.key];}};}
+// 当たった所の文字（貫通・はじいた など）
+{const _o=drawOverlay;drawOverlay=function(){_o();if(!CB.opp||!DRIVE.on||!CB.txt.length)return;const WM=worldMatrix();ctx.font='700 13px -apple-system,"Hiragino Sans",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+  for(const t of CB.txt){const p=t.p,q=[WM[0]*p[0]+WM[4]*p[1]+WM[8]*p[2]+WM[12],WM[1]*p[0]+WM[5]*p[1]+WM[9]*p[2]+WM[13]+(1.3-t.life)*1.5,WM[2]*p[0]+WM[6]*p[1]+WM[10]*p[2]+WM[14]];const s=projPt(q);if(!s)continue;
+    ctx.globalAlpha=clamp(t.life/0.4,0,1);ctx.lineWidth=3;ctx.strokeStyle='rgba(20,16,12,0.85)';ctx.strokeText(t.s,s[0],s[1]);ctx.fillStyle=t.c;ctx.fillText(t.s,s[0],s[1]);}ctx.globalAlpha=1;};}
+// 動き：試験場の端で反対側へ戻る代わりに、相手がいる間は端で止まる
+{const _d=driveStep;driveStep=function(dt,last){const ox=VEH.x,oz=VEH.z;_d(dt,last);
+  if(CB.opp&&TC.loc&&(Math.abs(VEH.x-ox)>30||Math.abs(VEH.z-oz)>30)){VEH.x=ox;VEH.z=oz;VEH.v=0;}
+  try{cbStep(dt);}catch(e){console.error(e);}try{cbRepairStep(dt);}catch(e){console.error(e);}};}
+
+// ---- 直す（5）：走りながら（修理台と整備士と予備部品）・都市でお金・試験場のボタン ----
+RES.spare={name:'予備部品',tier:0,unit:'t',parts:1,col:'#c8a060'};PRICE.spare=60;
+const CB_FIXT=['repair','mechbench','workshop','garage'];
+let cbFixWarn=0;
+/* ==== 破損の表現（製造面の更新リストの6つ目 2026-12-18。作者が 1B・2B・3C・4C を選択） ====
+   1B 傷んだ場所ほど焦げ・すす・はげた地金・へこみ。弾が当たった所に穴と焦げの跡（貫通は穴と下へたれる黒い筋、傷めた・止まったは黒いへこみ、はじいたは光る削れ）。
+      跡は CFG.dmg.h（[x,y,z,dx,dy,dz,種類,大きさ,場所]。車両の中の位置。24個まで）に残る。描き方（シェーダー）だけで出すので三角形は増えない。
+   2B 壊れた部品は黒く焦げて煙を出す。回る武装は砲身を下げて斜めに止まる。壊れた操縦室は窓にひび。
+   3C 傷みが半分を超えた場所から煙、4分の3で火、大破で火と黒い煙。ときどき火花・小さな爆発、足回りとエンジンからは油がたれる。部品が壊れた瞬間に爆発（粒は400個まで）。
+   4C 運転中と外観では見え、工房では左の「傷み：見る／隠す」で切り替える（端末に覚える：crawlerDmgShow）。車庫の絵には出さない。
+   汚れ（塗装の きれい・使い込み・さび）とは別で、その上に重ねる。直すと消え、汚れは残る。 */
+var DMG={show:(()=>{try{return localStorage.getItem('crawlerDmgShow')!=='0';}catch(e){return true;}})(),fx:[],t:-1,dt:0,
+  H:new Float32Array(192),Z:new Float32Array(7)};
+const DMGT={'はじいた':0,'傷めた':1,'貫通':2};
+// 直したとき：場所の傷みが減った分だけ、古い跡から消す
+{const _f=cbFixAmt;cbFixAmt=function(V,D,hp){const b=Object.assign({},D.z);const r=_f(V,D,hp);if(Array.isArray(D.h)&&D.h.length){
+  ZK.forEach((z,zi)=>{const b0=b[z]||0;if(b0<=0.01)return;const ratio=(D.z[z]||0)/b0;const idx=D.h.map((q,n)=>q[8]===zi?n:-1).filter(n=>n>=0);const keep=Math.ceil(idx.length*ratio);
+    const del=new Set(idx.slice(0,idx.length-keep));if(del.size)D.h=D.h.filter((q,n)=>!del.has(n));});}return r;};}
+// 見えるか
+const dmgVis=()=>!THUMBING&&!CBREC&&!CB.building&&(DRIVE.on||DMG.show);
+const dmgAny=(V,D)=>!!(V&&D&&(cbHasDmg(D)||(D.h&&D.h.length)));
+{const _r=drawRot;drawRot=function(VM,filter){if(!DMG.self||CBREC)return _r(VM,filter);const V=DMG.self.V,D=DMG.self.D;
+  for(const e of GM.rot||[]){if(!e.mesh||(filter&&!filter(e)))continue;drawMesh(e.mesh,M4.mul(VM,dmgTilt(e,rotMat(e),V,D)));}};}
+// ---- 煙・火・火花・油・小さな爆発（3C） ----
+const DFXMAX=400;
+const dfx=f=>{if(DMG.fx.length<DFXMAX)DMG.fx.push(f);};
+const dmgRate=(r,dt)=>{const x=r*dt;return Math.floor(x)+(Math.random()<x%1?1:0);};
+// 自分の車両：描く前に傷みを渡し、描いたあとに煙などを出す
+{const _v=drawVehBody;drawVehBody=function(sky,t,main){
+  if(!main||CBREC){dmgOff();return _v(sky,t,main);}
+  const dt=DMG.t<0?0:clamp(t-DMG.t,0,0.1);DMG.t=t;DMG.dt=(DRIVE.on&&typeof timeScale!=='undefined'&&timeScale<=0)?0:dt;
+  const V=CFG.dmg?cbMe():null,D=CFG.dmg?cbD(CFG.dmg):null;
+  const on=V&&dmgSet(V,D,vehMatrix());DMG.self=on?{V,D}:null;
+  try{_v(sky,t,main);}finally{dmgOff();DMG.self=null;}
+  try{if(on)dmgEmit(V,D,cbMeS(),DMG.dt);dmgFxStep(DMG.dt);}catch(e){console.error(e);}
+  if(DMG.fx.length&&mode!=='in'){try{cbSprites(worldMatrix(),[],DMG.fx);}catch(e){}}};}
+// 都市の「🛠 修理」
+{const _r=renderCity;renderCity=function(){const c=CITYUI.city;if(CITYUI.page!=='fix'){_r();if(CITYUI.page==='top'){const m=document.querySelector('#cyBody .cmenu');if(m&&!m.querySelector('[data-cbfix]')){const b=document.createElement('button');b.dataset.cbfix=1;
+      const V=cbMe(),D=cbD(CFG.dmg||{}),L_=V?cbLost(V,D):{hp:0};b.innerHTML=`🛠 修理<small>${L_.hp>0.5?'傷み '+Math.round(L_.hp)+'・'+L_.cost+'Cr':'傷みはありません'}</small>`;b.onclick=()=>{CITYUI.page='fix';renderCity();};m.appendChild(b);}}return;}
+    const body=document.getElementById('cyBody'),foot=document.getElementById('cyFoot');document.getElementById('cyMoney').innerHTML=`所持金 <b>${Math.floor(CR).toLocaleString()}</b> Cr`;
+    const V=cbMe(),D=cbD(CFG.dmg||(CFG.dmg={z:{},c:{}}));if(!V){body.innerHTML='車両を調べられませんでした';return;}const Ls=cbLost(V,D);
+    body.innerHTML=`<div style="font-size:18px;margin-bottom:8px">🛠 修理</div>${cbBarsHTML(V,D,'自分の車両')}<div class="note" style="margin-top:8px">${Ls.hp>0.5?`直す費用：<b>${Ls.cost} Cr</b>（耐久1につき3Cr、壊れた部品1つにつき40Cr）`:'傷みはありません。'}<br>修理台と整備士がいれば、走っている間に予備部品（交易で買えます）を使って少しずつ直ります。</div>`;
+    foot.innerHTML=`<button data-p="top">◀ 戻る</button><button class="go" data-cbpay="1" ${Ls.hp>0.5&&CR>=Ls.cost?'':'disabled'}>全部直す（${Ls.cost} Cr）</button><button data-cbpart="1" ${Ls.hp>0.5&&CR>=3&&CR<Ls.cost?'':'disabled'}>所持金の分だけ直す</button>`;
+    foot.querySelector('[data-p="top"]').onclick=()=>{CITYUI.page='top';renderCity();};
+    foot.querySelector('[data-cbpay]').onclick=()=>{CR-=Ls.cost;saveCr();CFG.dmg={z:{},c:{}};save();toast(`${c.name}の工房で全部直しました（${Ls.cost} Cr）`);renderCity();};
+    foot.querySelector('[data-cbpart]').onclick=()=>{const hp=Math.floor(CR/3);const got=cbFixAmt(V,D,hp);CR-=Math.ceil(got*3);saveCr();save();toast(`耐久を${Math.round(got)}直しました`);renderCity();};};}
+// 試験場の小窓に「⚔ 射撃の試験」を足す。試験を終えたら相手を下げる
+{const _p=tcPanel;tcPanel=function(){_p();const el=document.getElementById('tcPanel');if(!el||!TC.on){if(!TC.on){CB.on=false;if(CB.opp)cbClear();cbPanel();}return;}
+  const b=document.createElement('button');b.textContent=CB.on?'⚔ 射撃の試験を閉じる':'⚔ 射撃の試験';b.style.cssText=`margin:2px;padding:7px 10px;border-radius:7px;border:1px solid #7a6a4a;background:${CB.on?'#e8a23a':'#3a3228'};color:${CB.on?'#201810':'#f0e6d2'};font-size:13px;touch-action:manipulation`;
+  b.onclick=()=>{CB.on=!CB.on;if(!CB.on)cbClear();cbPanel();tcPanel();if(CB.on&&!CB.opp)cbPick();};el.appendChild(b);};}
+// 塗装の大分類は「塗装」1つだけ（あとから足された小分類も外す）
+{const g=PGROUPS.ext.find(x=>x[0]==='🎨 塗装');if(g)g[1]=['塗装'];}
+/* ==== 武装を側面・ブロック・装甲床にも置く（製造面の更新リストの10個目 2026-12-18。作者が 1A・2A・3B を選択） ====
+   1A：武装タブで武装を選び、側面の壁・ブロック・装甲床をタップすると、その面に付く（屋根・甲板のマスは今までどおり）
+   作者の訂正（2026-12-18）：武装は付けた面の向き・傾きに沿って付く（傾斜装甲なら傾いたまま、横の面なら横向き、下の面なら逆さ）。回る軸は面の向き
+   3B：撃てる向きは面の外側の半分（180°。上向きの面は全周）。さらに自分の車体・ブロックにさえぎられる向きには撃たない（屋根の武装も同じ）
+   データ：CFG.bs の表面の部品と同じ入れ物に e='wpn_<武装>'、sz（1〜3）、a（向き 度。外向きが0）、el（砲身の角度 度）、_0（最初の状態） */
+const WPN_PRE='wpn_',WPNID0=-100000;
+for(const k of Object.keys(ITEMS)){const d=ITEMS[k];if(d.tab==='武装'&&WSTAT[k]&&k!=='sponson')EDGET[WPN_PRE+k]={name:d.name,layer:'wpn',w:k,tabs:[]};}
+let WPNROT=[],WPNINFO=[],SELW=null;
+const m4pt=(M,p)=>[M[0]*p[0]+M[4]*p[1]+M[8]*p[2]+M[12],M[1]*p[0]+M[5]*p[1]+M[9]*p[2]+M[13],M[2]*p[0]+M[6]*p[1]+M[10]*p[2]+M[14]];
+const m4dir=(M,p)=>[M[0]*p[0]+M[4]*p[1]+M[8]*p[2],M[1]*p[0]+M[5]*p[1]+M[9]*p[2],M[2]*p[0]+M[6]*p[1]+M[10]*p[2]];
+{const _b=bsBuild;bsBuild=function(s,P,N,B){if(isWpnS(s)){const q=CFG.bs.indexOf(s);return wpnBuild(s,P,N,q);}return _b(s,P,N,B);};}
+{const _b=buildVehicle;buildVehicle=function(){WPNROT=[];WPNINFO=[];const r=_b.apply(this,arguments);if(VS&&VS.rot&&WPNROT.length)VS.rot.push(...WPNROT);return r;};}
+// 壊れたとき傾ける軸も、面に付けた所へ
+{const _t=dmgTilt;dmgTilt=function(e,R,V,D){if(e.wq==null||!e.xf||!e.pivot)return _t(e,R,V,D);const p0=e.pivot;e.pivot=m4pt(e.xf,p0);try{return _t(e,R,V,D);}finally{e.pivot=p0;}};}
+
+/* ---- 撃てる向き（3B）：武装の高さで水平に10°ごとに線を出し、30m以内で自分の車体・ブロックに当たる向きは撃たない ---- */
+const WBIN=36,cbBin=a=>{let b=Math.floor((a<0?a+Math.PI*2:a)/(Math.PI*2)*WBIN);return((b%WBIN)+WBIN)%WBIN;};
+// 柵・手すりは低く軽いので、その上から撃てる（さえぎる物に数えない）
+{const _r=railing;railing=function(out,g,y0,st){const n=out.length;const r=_r(out,g,y0,st);for(let q=n;q<out.length;q++)if(out[q])out[q].rail=1;return r;};}
+const WLOW=0.6;
+{const _a=cbAnalyze;cbAnalyze=function(){const V=_a();const fr=V.front;
+  const zoneOf=(x,y,z)=>{if(y<FY-0.1)return'G'+cbSide(z,fr);const nx=Math.abs(x)/V.hl,nz=Math.abs(z)/V.hw;if(Math.max(nx,nz)<0.55)return'T';return nx>=nz?(Math.sign(x)*fr>0?'F':'B'):cbSide(z,fr);};
+  for(const w of V.weaps)if(w.key[0]==='i')w.pid=+w.key.slice(1);
+  for(const I of WPNINFO){const s=CFG.bs&&CFG.bs[I.q];if(!isWpnS(s))continue;const d=ITEMS[I.k];
+    const fh=[I.f[0],0,I.f[2]],fl=Math.hypot(fh[0],fh[2]);
+    const c={key:'w'+I.q,name:d.name,kind:'weap',pos:I.pos,hp:Math.round(40*I.sz*I.sz),zone:zoneOf(I.pos[0],I.pos[1],I.pos[2]),st:WSTAT[I.k],sk:I.sz,base:fl>0.2?[fh[0]/fl,0,fh[2]/fl]:[I.N[0],0,I.N[2]].every(v=>Math.abs(v)<0.01)?[fr,0,0]:norm([I.N[0],0,I.N[2]]),
+      rotId:I.hasRot?I.id:null,reach:I.reach,arc:Math.PI,nrm:I.N,fwd:I.f,zax:I.Z,pid:I.id,bq:I.q,surf:1};
+    V.comps.push(c);V.weaps.push(c);V.maxR=Math.max(V.maxR,c.st.r);}
+  try{wpnOcclude(V);}catch(e){console.warn(e);}return V;};}
+const wpnParts=(typ,h)=>typ==='bk'?bkFaceParts(h.k):typ==='af'?afFaceParts(h.k):bodyParts();
+// 塗装（作者の指示 2026-12-18：すべての種類・すべての場所の武装に塗装を反映）
+const isWpnAny=s=>!!s&&(isWpnS(s)||s.e==='sponson');
+// 見るで、面に付けた武装の砲塔をつかんでもドラッグできる
+{const _s=sgrabStart;sgrabStart=function(x,y){if(mode==='out'&&editMode==='ext'&&!gearView()){const h=wpnBoxHit(x,y);if(h){const it=pickItemRay(x,y),itT=it?PIRT:1e9,bk=bkPickB(x,y),sh=sgRay(x,y);
+    if(h.t<=itT+0.02&&(!bk||h.t<=bk.t+0.02)&&(!sh||h.t<=sh.t+0.02||isWpnS(CFG.bs[sh.q]))){sgrab={kind:'bs',q:h.q,mq:bsMate(h.q),snap:snapshot(),moved:false};toast(`「${ITEMS[EDGET[CFG.bs[h.q].e].w].name}」をつかみました。動かしたい所までドラッグします`);return true;}}}
+  return _s(x,y);};}
+{const _t=tap;tap=function(x,y,type){
+  if(mode==='out'&&editMode==='ext'&&!DRIVE.on){
+    if(ITEMS[tool]&&WSTAT[tool]&&tool!=='sponson'&&!gearView()){if(wpnPlace(x,y))return;}
+    if(tool==='erase'||tool==='select'){const h=wpnRay(x,y);if(h){const it=pickItemRay(x,y),bk=bkPickB(x,y);
+        if((!it||h.t<=PIRT+0.02)&&(!bk||h.t<=bk.t+0.02)){if(tool==='erase'){if(!editable()){toast('改造は都市の中でだけできます');return;}wpnErase(h.q);return;}
+          SELW={q:h.q};selSet.clear();selRect=null;SELB=null;showSel();return;}}}}
+  if(SELW){SELW=null;}return _t(x,y,type);};}
+{const _pt=pickTool;pickTool=function(k){if(k!=='select'&&SELW)SELW=null;return _pt(k);};}
+{const _sw=switchTab;switchTab=function(n){if(SELW)SELW=null;return _sw(n);};}
+
+/* ---- 選んだ武装の小窓：大きさ・向き・砲身の角度・撃てる向き・外す。項目ごとに「↺ 最初に戻す」 ---- */
+const selwS=()=>SELW&&Array.isArray(CFG.bs)&&isWpnS(CFG.bs[SELW.q])?CFG.bs[SELW.q]:null;
+{const _a=selActive;selActive=function(){if(selwS()&&mode==='out'&&editMode==='ext')return true;return _a();};}
+{const _h=selWinHtml;selWinHtml=function(){const s=selwS();if(!s)return _h();const d=ITEMS[EDGET[s.e].w],Z=s._0||{sz:1,a:0,el:0};
+  const WB=(id,ic,n,sm)=>`<button class="it" data-wx="${id}">${ic?`<div style="font-size:15px;line-height:18px;margin-bottom:1px">${ic}</div>`:''}${n}${sm!=null?`<small>${sm}</small>`:''}</button>`;
+  const V=cbMe(),w=V&&V.weaps.find(x=>x.key==='w'+SELW.q);let h='';
+  h+=`<div class="ahd">面に付けた武装（${d.name}）</div>`;
+  h+='<div class="ahd">大きさ</div>'+SV('大きさ',['','小','中','大'][s.sz||1])+[1,2,3].map(v=>`<button class="it${(s.sz||1)===v?' on':''}" data-wx="sz${v}">${['','小','中','大'][v]}<small>${v*d.w}×${v*d.d}</small></button>`).join('')+WB('r0sz','↺','最初に',null);
+  h+='<div class="ahd">向き（面の上で回す。0°は車両の前寄り）</div>'+SV('向き',(s.a||0)+'°')+WB('a-90','⤺','左へ','90°')+WB('a-15','↶','左へ','15°')+WB('a15','↷','右へ','15°')+WB('a90','⤻','右へ','90°')+WB('r0a','↺','最初に',null);
+  h+='<div class="ahd">砲身の角度</div>'+SV('角度',(s.el||0)+'°')+WB('el-5','▼','下げる','5°')+WB('el5','▲','上げる','5°')+WB('r0el','↺','最初に',null);
+  h+='<div class="ahd">撃てる向き</div>'+SV('撃てる向き',w?('約'+wpnOpenDeg(w)+'°'):'—')+`<div style="flex-basis:100%;font-size:11px;opacity:.8;margin:2px 0">面の外側の半分（平らな上の面は全周）のうち、自分の車体・ブロックにさえぎられない向きだけ撃ちます。撃つ高さより0.6mまで高い低い壁・柵は越えて撃てます。迫撃砲・ミサイルは山なり・上へ撃つので、さえぎられません。</div>`;
+  h+='<div class="ahd">位置</div>'+`<div style="flex-basis:100%;font-size:11px;opacity:.8;margin:2px 0">「見る」でつかんでドラッグすると、面に沿って動きます（左右対称の相手も）。</div>`+WB('del','🗑','外す',BKS&&BKS.mir?'左右とも':null);
+  return h;};}
+{const _b=selWinBind;selWinBind=function(ab){if(!selwS())return _b(ab);ab.querySelectorAll('[data-wx]').forEach(b=>b.onclick=e=>{e.stopPropagation();const v=b.dataset.wx;
+  if(v==='del'){if(!editable()){toast('改造は都市の中でだけできます');return;}wpnErase(SELW.q);return;}
+  if(v.startsWith('sz')){const n=+v.slice(2);selwEdit(s=>wpnSet(s,'sz',n>1?n:0),`大きさを「${['','小','中','大'][n]}」にしました`);return;}
+  if(v==='r0sz'){selwEdit(s=>wpnSet(s,'sz',(s._0.sz||1)>1?s._0.sz:0),'大きさを最初に戻しました');return;}
+  if(v==='r0a'){selwEdit(s=>wpnSet(s,'a',s._0.a||0),'向きを最初に戻しました');return;}
+  if(v==='r0el'){selwEdit(s=>wpnSet(s,'el',s._0.el||0),'砲身の角度を最初に戻しました');return;}
+  if(v.startsWith('a')){const da=+v.slice(1);selwEdit((s,sg)=>{let a=((s.a||0)+da*sg)%360;if(a>180)a-=360;if(a<=-180)a+=360;wpnSet(s,'a',a);});return;}
+  if(v.startsWith('el')){const de=+v.slice(2);selwEdit(s=>wpnSet(s,'el',clamp((s.el||0)+de,-30,60)));return;}});};}
+{const _r=selWinRender;selWinRender=function(){_r();const s=selwS();if(!s)return;const aw=document.getElementById('adjWin');const t=aw&&aw.querySelector('.at');if(t)t.textContent='⚙ 選んだ物：'+ITEMS[EDGET[s.e].w].name+'（面）';};}
+// 選んだ武装を黄色く光らせる
+{const _f=floorMarkParts;floorMarkParts=function(){const out=_f();const s=selwS();if(!s)return out;const m=BKS&&BKS.mir?wpnMateQ(SELW.q):null;
+  for(const q of[SELW.q,m]){if(q==null)continue;const I=WPNINFO.find(x=>x.q===q);if(!I)continue;const r=I.sz*Math.max(ITEMS[I.k].w,ITEMS[I.k].d)/2+0.08,C=v3.add(I.Q,v3.mul(I.N,0.04));
+    const pt=(u,v)=>v3.add(C,v3.add(v3.mul(I.f,u),v3.mul(I.Z,v)));for(const [u0,v0,u1,v1] of[[-r,-r,r,-r],[r,-r,r,r],[r,r,-r,r],[-r,r,-r,-r]])out.push(beamPart(pt(u0,v0),pt(u1,v1),0.07,'#ffd25a'));out.forEach(p=>{if(p.beam)p.em=1;});}
+  return out;};}
+{const _b=bsBuild;bsBuild=function(s,P,N,B){const r0=WPNROT.length,i0=WPNINFO.length;const o=_b(s,P,N,B);const XM=s&&(s.fo||s.rt)&&o&&o.length?bsFineM(s,P,N):null;if(!XM)return o;
+  for(const p of o)xfPartM(p,XM);for(let q=r0;q<WPNROT.length;q++){const e=WPNROT[q];e.xf=e.xf?M4.mul(XM,e.xf):XM;}
+  for(let q=i0;q<WPNINFO.length;q++){const I=WPNINFO[q];I.Q=m4pt(XM,I.Q);I.pos=m4pt(XM,I.pos);for(const k of['N','f','Z'])I[k]=norm(m4dir(XM,I[k]));}
+  return o;};}
+// ドラッグし直すと、位置のずれは0に戻って基準点ぴったりになる（作者が選択 2026-12-18）。傾き・ひねりは残す
+{const _m=sgrabMove;sgrabMove=function(x,y){const g=sgrab;const keep=g&&g.kind==='bs'?[g.q,g.mq].filter(q=>q!=null).map(q=>[q,null,CFG.bs[q]&&CFG.bs[q].rt]):null;const r=_m(x,y);
+  if(keep)for(const [q,fo,rt] of keep){const s=CFG.bs[q];if(!s)continue;if(fo&&!s.fo)s.fo=fo;if(rt&&!s.rt)s.rt=rt;}if(keep&&keep.some(k=>k[1]||k[2]))changed(true);return r;};}
+
+// 選ぶ：「見る」で面に付けた物（武装以外）をタップ。外壁の区切りに入っている物は、初めて動かすときに表面の部品に変える
+let SELS=null;
+const selsS=()=>SELS&&SELS.q!=null&&Array.isArray(CFG.bs)&&CFG.bs[SELS.q]&&!isWpnS(CFG.bs[SELS.q])?CFG.bs[SELS.q]:null;
+const selsOn=()=>!!(SELS&&(selsS()||SELS.wall));
+{const _a=selActive;selActive=function(){if(selsOn()&&mode==='out'&&editMode==='ext')return true;return _a();};}
+{const _t=tap;tap=function(x,y,type){
+  if(mode==='out'&&editMode==='ext'&&!DRIVE.on&&tool==='select'&&!gearView()){
+    const it=pickItemRay(x,y),itT=it?PIRT:1e9,bk=bkPickB(x,y),wb=wpnBoxHit(x,y),bh=sgRay(x,y);
+    let wl=null;{const wh=pickWall(x,y,'rdh');if(wh){const key=wh.i+','+wh.j+','+wh.d,c=sgWallItem(wh.k,key,sgBand(wh));if(c)wl={t:wh.t,c};}}
+    const tb=bh&&!isWpnS(CFG.bs[bh.q])?bh.t:1e9,tw=wl?wl.t:1e9,t=Math.min(tb,tw),near=v=>v!=null&&v<t-0.05;
+    if(t<1e9&&!near(it?itT:null)&&!near(bk?bk.t:null)&&!near(wb?wb.t:null)){
+      SELW=null;SELB=null;selSet.clear();selRect=null;SELS=tb<=tw?{q:bh.q}:{wall:{x,y,name:sgName(wl.c)}};showSel();return;}}
+  if(SELS)SELS=null;return _t(x,y,type);};}
+{const _pt=pickTool;pickTool=function(k){if(k!=='select'&&SELS)SELS=null;return _pt(k);};}
+{const _sw=switchTab;switchTab=function(n){if(SELS)SELS=null;return _sw(n);};}
+{const w=adjWinEnsure();const ax=w.querySelector('.ax'),f=ax.onclick;ax.onclick=e=>{if(SELS){e.stopPropagation();SELS=null;showSel();return;}f(e);};}
+const MIRS={fo:[1,-1,1],rt:[-1,1,-1]};
+// 面に付けた物の小窓
+{const _h=selWinHtml;selWinHtml=function(){if(!selsOn()||selwS())return _h();const s=selsS(),nm=s?((EDGET[s.e]||{}).name||'部品'):SELS.wall.name;
+  let h=`<div class="ahd">面に付けた物（${nm}）</div>`;if(!s)h+=`<div style="flex-basis:100%;font-size:11px;opacity:.8;margin:2px 0">外壁の区切りに付いている物です。初めて動かすと、表面の部品に変わります。</div>`;
+  h+=bsFineHtml(s,false)+`<div class="ahd">位置</div><div style="flex-basis:100%;font-size:11px;opacity:.8;margin:2px 0">つかんでドラッグすると、指の下の面の基準点へ動きます。細かいずれは0に戻り、傾き・ひねりはそのままです。</div>`;return h;};}
+{const _b=selWinBind;selWinBind=function(ab){if(selsOn()&&!selwS()){bsFineBind(ab,()=>SELS.q);return;}_b(ab);if(selwS())bsFineBind(ab,()=>SELW.q);};}
+{const _r=selWinRender;selWinRender=function(){_r();if(!selsOn()||selwS())return;const aw=document.getElementById('adjWin'),t=aw&&aw.querySelector('.at');const s=selsS();if(t)t.textContent='⚙ 選んだ物：'+(s?((EDGET[s.e]||{}).name||'部品'):SELS.wall.name)+'（面）';};}
+// 武装の小窓にも、細かい移動と傾きを足す
+{const _h=selWinHtml;selWinHtml=function(){const h=_h();const s=selwS();if(!s)return h;const at=h.indexOf('<div class="ahd">撃てる向き');const add=bsFineHtml(s,true);return at>=0?h.slice(0,at)+add+h.slice(at):h+add;};}
+// 選んだ物を黄色い枠で囲む
+{const _f=floorMarkParts;floorMarkParts=function(){const out=_f();const s=selsS();if(!s)return out;const qs=[SELS.q];const m=bsMate(SELS.q);if(m!=null)qs.push(m);
+  for(const q of qs){const b=[1e9,1e9,1e9,-1e9,-1e9,-1e9];let any=false;for(const p of VS_BK){if(p.bsq!==q)continue;for(const f of p.faces||[])for(const v of f.v||[]){any=true;for(let i=0;i<3;i++){b[i]=Math.min(b[i],v[i]);b[i+3]=Math.max(b[i+3],v[i]);}}}
+    if(!any)continue;const e=0.04,[x0,y0,z0,x1,y1,z1]=[b[0]-e,b[1]-e,b[2]-e,b[3]+e,b[4]+e,b[5]+e],C=[[x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1],[x0,y1,z0],[x1,y1,z0],[x1,y1,z1],[x0,y1,z1]];
+    for(const [a,c] of[[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]]){const p=beamPart(C[a],C[c],0.035,'#ffd25a');p.em=1;out.push(p);}}
+  return out;};}
+
+/* ---- 大型ブロックも細かく：0.05mずつ動かす・5°ずつ回す ---- */
+{const _h=selWinHtml;selWinHtml=function(){let h=_h();if(!selbB()||selwS()||selsOn())return h;
+  h=h.replace(/(data-sx="ry-15"[\s\S]*?<\/button>)/,`$1${SB('ry-5','↶','左へ','5°')}${SB('ry5','↷','右へ','5°')}`)
+     .replace(/(data-sx="rx-15"[\s\S]*?<\/button>)/,`$1${SB('rx-5','↑','起こす','5°')}${SB('rx5','↓','倒す','5°')}`)
+     .replace(/(data-sx="r-15"[\s\S]*?<\/button>)/,`$1${SB('r-5','↶','左へ','5°')}${SB('r+5','↷','右へ','5°')}`);
+  const at=h.indexOf('<div class="ahd">動かす（面に沿って0.25mずつ');
+  if(at>=0){const add='<div class="ahd">細かく動かす（面に沿って0.05mずつ）</div>'+SB('mt-:0.05','←','横へ','−0.05m')+SB('mt+:0.05','→','横へ','+0.05m')+SB('mv+:0.05','↑','上へ','+0.05m')+SB('mv-:0.05','↓','下へ','−0.05m')+SB('mn+:0.05','⇱','浮かす','0.05m')+SB('mn-:0.05','⇲','沈める','0.05m')+SB('b0o','↺','最初の位置',null);
+    const end=h.indexOf('<div class="ahd">',at+10);h=end>=0?h.slice(0,end)+add+h.slice(end):h+add;}
+  return h;};}
+const ITMIR={ox:1,oy:1,oz:-1,ry:-1,tf:1,ts:-1,sc:1,el:1};
+{const _b=selWinBind;selWinBind=function(ab){_b(ab);if(selbB()||selwS()||selsOn())return;ab.querySelectorAll('[data-sx]').forEach(b=>{const f=b.onclick;if(!f)return;b.onclick=e=>{
+  const its=items.filter(o=>selSet.has(o.id)),pairs=its.map(o=>[o,itMate(o)]).filter(p=>p[1]&&!selSet.has(p[1].id)),pre=pairs.map(([o])=>Object.assign(Object.fromEntries(Object.keys(ITMIR).map(k=>[k,o[k]||0])),{a:o.a||0}));
+  f(e);let ch=false;pairs.forEach(([o,m],n)=>{for(const k in ITMIR){const d=(o[k]||0)-pre[n][k];if(!d)continue;let v=(m[k]||(k==='sc'?1:0))+d*ITMIR[k];if(k==='sc')v=o.sc||1;v=r3(v);if(v&&!(k==='sc'&&v===1))m[k]=v;else delete m[k];ch=true;}
+    if(ITEMS[o.t].turn){const d=((o.a||0)-(pre[n].a||0)+24)%24;if(d){const v=((m.a||0)-d+48)%24;if(v)m.a=v;else delete m.a;ch=true;}}});
+  if(ch){changed(true);selWinRender();}};});};}

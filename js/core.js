@@ -1,0 +1,87 @@
+'use strict';
+/* 共通の土台（起動の準備・基本の道具・形の道具）
+   このゲームの JavaScript は js/ の中の7つのファイルに分かれていて、index.html が決まった順に読み込む（順番を変えると動かなくなる）。 */
+/* ファイルを分けたので、時計で動く処理（毎コマの描画・あとで動く処理）は、すべてのファイルを読み終えてから始める。
+   （読み込みの途中で先に動くと、まだ読んでいないファイルの物が無くて止まるため） */
+function afterLoad(f){if(document.readyState==='loading')addEventListener('DOMContentLoaded',()=>f(),{once:true});else f();}
+/* ================= 自由に車両を作る画面（旅のセーブとは別に保存する） ================= */
+let BUILDMODE=false;try{BUILDMODE=sessionStorage.getItem('crawlerMode')==='build';}catch(e){}
+{const ISO=new Set(['crawlerFortress_v2','crawlerCrew','crawlerCr','crawlerInv','crawlerWorld','crawlerCurSlot','crawlerSites','crawlerDayLock','crawlerTestMode']);
+  if(BUILDMODE){const P=Storage.prototype,g=P.getItem,st=P.setItem,rm=P.removeItem,m=k=>ISO.has(k)?'crawlerBuild_'+k:k;
+    P.getItem=function(k){return g.call(this,m(k));};P.setItem=function(k,v){return st.call(this,m(k),v);};P.removeItem=function(k){return rm.call(this,m(k));};}}
+/* ================= 新しく旅を始める：前の旅を控えに移して消す／控えと入れ替える（作者が選択 2026-12-16） ================= */
+const TRIPKEYS=['crawlerFortress_v2','crawlerCrew','crawlerCr','crawlerInv','crawlerWorld','crawlerCurSlot','crawlerSites','crawlerDayLock','crawlerJobs'];
+let NEWGAME=false;
+try{const f=sessionStorage.getItem('crawlerNewGame');
+  if(!BUILDMODE&&(f==='wipe'||f==='swap')){const cur={};for(const k of TRIPKEYS){const v=localStorage.getItem(k);if(v!=null)cur[k]=v;}
+    let old=null;try{old=JSON.parse(localStorage.getItem('crawlerOldTrip')||'null');}catch(e){}
+    for(const k of TRIPKEYS)localStorage.removeItem(k);
+    if(f==='swap'&&old&&old.d)for(const [k,v] of Object.entries(old.d))localStorage.setItem(k,v);
+    if(Object.keys(cur).length)localStorage.setItem('crawlerOldTrip',JSON.stringify({t:Date.now(),d:cur}));else if(f==='swap')localStorage.removeItem('crawlerOldTrip');
+    if(f==='wipe')sessionStorage.setItem('crawlerNewGame','start');else sessionStorage.removeItem('crawlerNewGame');}
+  NEWGAME=!BUILDMODE&&sessionStorage.getItem('crawlerNewGame')==='start';}catch(e){}
+/* ================= 基本 ================= */
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+let CW=0,CH=0,DPR=1;
+function resize(){DPR=Math.min(2,window.devicePixelRatio||1);CW=innerWidth;CH=innerHeight;for(const c of [cv,document.getElementById('bg')]){c.width=Math.round(CW*DPR);c.height=Math.round(CH*DPR);c.style.width=CW+'px';c.style.height=CH+'px';}const g=document.getElementById('gl');g.style.width=CW+'px';g.style.height=CH+'px';}
+addEventListener('resize',resize);resize();
+
+const hx=h=>{if(typeof h!=='string')h='#888888';h=h.replace('#','');if(h.length===3)h=h[0]+h[0]+h[1]+h[1]+h[2]+h[2];return[parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)]};
+const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+const lerp=(a,b,t)=>a+(b-a)*t;
+const lerp3=(a,b,t)=>[lerp(a[0],b[0],t),lerp(a[1],b[1],t),lerp(a[2],b[2],t)];
+const norm=v=>{const l=Math.hypot(v[0],v[1],v[2])||1;return[v[0]/l,v[1]/l,v[2]/l]};
+const LD=norm([0.45,0.85,0.3]);
+const shadeOf=n=>0.56+0.44*Math.max(0,n[0]*LD[0]+n[1]*LD[1]+n[2]*LD[2]);
+function rng(seed){let s=seed>>>0;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296}}
+
+/* ================= 形状 ================= */
+function boxPart(x0,y0,z0,x1,y1,z1,col,opt){
+  opt=opt||{};
+  if(x0>x1)[x0,x1]=[x1,x0]; if(y0>y1)[y0,y1]=[y1,y0]; if(z0>z1)[z0,z1]=[z1,z0];
+  const c=Array.isArray(col)?col:hx(col), tc=opt.top?hx(opt.top):c, f=[];
+  const q=(v,n,cc)=>f.push({v,n,c:cc,s:shadeOf(n),fc:[(v[0][0]+v[2][0])/2,(v[0][1]+v[2][1])/2,(v[0][2]+v[2][2])/2]});
+  q([[x0,y1,z0],[x1,y1,z0],[x1,y1,z1],[x0,y1,z1]],[0,1,0],tc);
+  q([[x1,y0,z0],[x1,y1,z0],[x1,y1,z1],[x1,y0,z1]],[1,0,0],c);
+  q([[x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y1,z0]],[-1,0,0],c);
+  q([[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]],[0,0,1],c);
+  q([[x0,y0,z0],[x0,y1,z0],[x1,y1,z0],[x1,y0,z0]],[0,0,-1],c);
+  return{faces:f,cx:(x0+x1)/2,cy:(y0+y1)/2,cz:(z0+z1)/2,em:!!opt.em,glow:opt.glow||0,win:!!opt.win};
+}
+function polyFace(v,col,ref){
+  // Newell法で法線、refから外向きにそろえる
+  let n=[0,0,0];
+  for(let i=0;i<v.length;i++){const a=v[i],b=v[(i+1)%v.length];n[0]+=(a[1]-b[1])*(a[2]+b[2]);n[1]+=(a[2]-b[2])*(a[0]+b[0]);n[2]+=(a[0]-b[0])*(a[1]+b[1]);}
+  n=norm(n);
+  const fc=[0,0,0];v.forEach(p=>{fc[0]+=p[0]/v.length;fc[1]+=p[1]/v.length;fc[2]+=p[2]/v.length});
+  if(ref&&(fc[0]-ref[0])*n[0]+(fc[1]-ref[1])*n[1]+(fc[2]-ref[2])*n[2]<0)n=[-n[0],-n[1],-n[2]];
+  const c=Array.isArray(col)?col:hx(col);
+  return{v,n,c,s:shadeOf(n),fc};
+}
+function partOf(faces,opt){
+  opt=opt||{};let cx=0,cy=0,cz=0;faces.forEach(f=>{cx+=f.fc[0];cy+=f.fc[1];cz+=f.fc[2]});
+  const k=faces.length||1;return{faces,cx:cx/k,cy:cy/k,cz:cz/k,em:!!opt.em,glow:opt.glow||0,win:!!opt.win};
+}
+function prismY(cx,cz,r,y0,y1,n,col,opt){
+  const f=[],ref=[cx,(y0+y1)/2,cz],top=[];
+  for(let i=0;i<n;i++){
+    const a0=i/n*Math.PI*2+Math.PI/n,a1=(i+1)/n*Math.PI*2+Math.PI/n;
+    const p0=[cx+Math.cos(a0)*r,cz+Math.sin(a0)*r],p1=[cx+Math.cos(a1)*r,cz+Math.sin(a1)*r];
+    f.push(polyFace([[p0[0],y0,p0[1]],[p1[0],y0,p1[1]],[p1[0],y1,p1[1]],[p0[0],y1,p0[1]]],col,ref));
+    top.push([p0[0],y1,p0[1]]);
+  }
+  f.push(polyFace(top,(opt&&opt.top)||col,ref));
+  return partOf(f,opt);
+}
+function prismZ(cx,cy,r,z0,z1,n,col,capCol){
+  // z方向の円柱（外側のフタ付き）
+  const f=[],ref=[cx,cy,(z0+z1)/2],cap0=[],cap1=[];
+  for(let i=0;i<n;i++){
+    const a0=i/n*Math.PI*2,a1=(i+1)/n*Math.PI*2;
+    const p0=[cx+Math.cos(a0)*r,cy+Math.sin(a0)*r],p1=[cx+Math.cos(a1)*r,cy+Math.sin(a1)*r];
+    f.push(polyFace([[p0[0],p0[1],z0],[p1[0],p1[1],z0],[p1[0],p1[1],z1],[p0[0],p0[1],z1]],col,ref));
+    cap0.push([p0[0],p0[1],z0]);cap1.push([p0[0],p0[1],z1]);
+  }
+  f.push(polyFace(cap0,capCol||col,ref));f.push(polyFace(cap1,capCol||col,ref));
+  return partOf(f);
+}
