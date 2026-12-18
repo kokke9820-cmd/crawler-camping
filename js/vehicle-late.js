@@ -1974,7 +1974,7 @@ function bipMeshes(G){const c=G.c,T=G.T,f=G.f,key=JSON.stringify([c.t,c.sz,c.L,f
   M.s2=mk(P=>bipSeg(P,'ankle',len[2],w[2],shadeHex(col,.94),lv,2));
   M.j1=mk(P=>bipJoint(P,w[0]*.55,w[0]*1.25,lv));M.j2=mk(P=>bipJoint(P,w[1]*.5,w[1]*1.2,lv));
   M.foot=mk(P=>T.foot==='track'?bipTrkAnkle(P,w[2],col,lv):T.foot==='pad'?bipPad(P,w[2],fh,col,lv):bipClaw(P,w[2],fh,col,lv,b));
-  if(T.foot==='track'){M.plate=mk(P=>bipPlate(P,w[2],fh));M.twh=mk(P=>bipTWheel(P,w[2]*.62,lv));M.tside=mk(P=>bipTSide(P,len[1],w[1],w[2],col,lv));}
+  if(T.foot==='track'){M.plate=mk(P=>bipPlate(P,w[2],fh));M.twh=mk(P=>bipTWheel(P,w[2]*.62,lv));M.tside=mk(P=>bipTSide(P,len[1],w[1],w[2],col,lv));M.ubox=mk(P=>{P.push(boxPart(0,-.5,-.5,1,.5,.5,col));});M.ubox2=mk(P=>{P.push(boxPart(0,-.5,-.5,1,.5,.5,shadeHex(col,.82)));});M.uyel=mk(P=>{P.push(boxPart(0,-.5,-.5,1,.5,.5,LGC.yel));});M.ubolt=mk(P=>{P.push(boxPart(-.5,-.5,-.5,.5,.5,.5,LGC.bolt));});}
   BIPM=M;return M;}
 /* ---- 歩く・描く ---- */
 const v3s=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],v3a=(a,b,k)=>[a[0]+b[0]*k,a[1]+b[1]*k,a[2]+b[2]*k],v3d=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],v3n=a=>{const l=Math.hypot(a[0],a[1],a[2])||1;return[a[0]/l,a[1]/l,a[2]/l];},v3c=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
@@ -2025,6 +2025,20 @@ function drawBiped(VM){const G=legGeom(),BM=bipMeshes(G),M=buildLegMeshes(),{T,l
       const LP=bipLoop([Cs[0],Cs[1],Cs[3]]),N=Math.max(16,Math.round(LP.tot/(q*.34))),off=(-(LEGST.tsp||0)/ts)*(F>0?1:-1);
       for(let i=0;i<N;i++){const [px,py,ta]=LP.at(i*LP.tot/N+off);drawMesh(BM.plate,M4.mul(VM0,M4.mul(M4.tr(px,py,zt),M4.rz(ta+(F>0?Math.PI:0)))),po);}
       const spin=(LEGST.tsp||0)/ts;for(const C3 of Cs){const Sw=M4.id();Sw[0]=Sw[5]=C3[2]*.92;drawMesh(BM.twh,M4.mul(VM0,M4.mul(M4.tr(C3[0],C3[1],zt),M4.mul(Sw,M4.rz(-spin/C3[2])))),po);}
+      // 履帯を覆う装甲（作者の指示 2026-12-19）：外の横の板・上と前後のどろよけ・縁の黄色い帯・ボルト
+      {const cx=(Cs[0][0]+Cs[1][0]+Cs[3][0])/3,cy=(Cs[0][1]+Cs[1][1]+Cs[3][1])/3,zo=zt+s*q*.66,th=q*.12,gap=q*.14,BX=(m,x,y,ang,l,h,z0,z1)=>{const Sc=M4.id();Sc[0]=l;Sc[5]=h;Sc[10]=Math.abs(z1-z0);drawMesh(m,M4.mul(VM0,M4.mul(M4.tr(x,y,(z0+z1)/2),M4.mul(M4.rz(ang),Sc))),po);};
+        for(const g of LP.seg){if(g.t!=='l')continue;const [x0,y0]=g.p0,[x1,y1]=g.p1,L=Math.hypot(x1-x0,y1-y0);if(L<q*.3)continue;const ang=Math.atan2(y1-y0,x1-x0);
+          let nx=-(y1-y0)/L,ny=(x1-x0)/L;const mx=(x0+x1)/2,my=(y0+y1)/2;if((mx-cx)*nx+(my-cy)*ny<0){nx=-nx;ny=-ny;}
+          const ground=Math.abs(ny)>.9&&ny<0;// 地面の下の辺は覆わない
+          // 外の横の板：辺から真ん中へ（三角を埋める）
+          const dIn=Math.hypot(mx-cx,my-cy)+q*.25,ox=x0-nx*(dIn-gap*.5)+0,oy=y0-ny*(dIn-gap*.5);
+          {const Sc=M4.id(),ex=x0+nx*gap,ey=y0+ny*gap;Sc[0]=L;Sc[5]=dIn+gap;Sc[10]=th;drawMesh(BM.ubox2,M4.mul(VM0,M4.mul(M4.tr(ex-nx*(dIn+gap)/2,ey-ny*(dIn+gap)/2,zo),M4.mul(M4.rz(ang),Sc))),po);}
+          if(ground)continue;
+          // どろよけ：履帯の外の辺の上を覆う板（内から外まで）と外の縁の黄色い帯
+          const fx=x0+nx*(gap+th*.5),fy=y0+ny*(gap+th*.5);
+          {const Sc=M4.id();Sc[0]=L+q*.4;Sc[5]=th*1.2;Sc[10]=q*1.5;drawMesh(BM.ubox,M4.mul(VM0,M4.mul(M4.tr(fx-Math.cos(ang)*q*.2,fy-Math.sin(ang)*q*.2,zt+s*q*.06),M4.mul(M4.rz(ang),Sc))),po);}
+          {const Sc=M4.id();Sc[0]=L+q*.4;Sc[5]=th*1.3;Sc[10]=q*.12;drawMesh(BM.uyel,M4.mul(VM0,M4.mul(M4.tr(fx-Math.cos(ang)*q*.2+nx*th*.1,fy-Math.sin(ang)*q*.2+ny*th*.1,zt+s*q*.78),M4.mul(M4.rz(ang),Sc))),po);}
+          const nb=Math.max(2,Math.round(L/(q*.45)));for(let i=0;i<=nb;i++){const t=i/nb,bx=x0+(x1-x0)*t+nx*(gap-q*.12),by=y0+(y1-y0)*t+ny*(gap-q*.12),Sc=M4.id();Sc[0]=Sc[5]=Sc[10]=q*.09;drawMesh(BM.ubolt,M4.mul(VM0,M4.mul(M4.tr(bx,by,zo+s*th*.6),Sc)),po);}}}
       drawMesh(BM.tside,W1,po);}
     // 油圧の筒：付け根の前から、すねの真ん中へ
     lgRam(M,lgPt(W0,[-w[0]*.2,w[0]*.85,-w[0]*.75]),lgPt(W1,[len[1]*.45,w[1]*.6,-w[1]*.6]));
