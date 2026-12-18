@@ -963,7 +963,7 @@ function glFrame(sky){
   gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1,1);
   gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
   // 行列
-  const f=2*focal/CH,asp=CW/CH,n=0.1,fa=DRIVE.on?Math.max(fogEnd()+5,MAP.cities.some(q=>q.far&&Math.hypot(q.x-VEH.x,q.z-VEH.z)<q.r+q.far+100)?3600:1300):3000; // ハルシャの大きな船の近くでは遠くまで描く
+  const f=2*focal/CH,asp=CW/CH,n=0.1,fa=DRIVE.on?Math.max(fogEnd()+5,((q)=>q?(q.fa||3600):1300)(MAP.cities.find(q=>q.far&&Math.hypot(q.x-VEH.x,q.z-VEH.z)<q.r+q.far+100))):3000; // ハルシャの大きな船の近くでは遠くまで描く
   const P=new Float32Array([f/asp,0,0,0,0,f,0,0,0,0,(fa+n)/(n-fa),-1,0,0,2*fa*n/(n-fa),0]);
   const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
   const V=new Float32Array([RT[0],UP[0],-FW[0],0,RT[1],UP[1],-FW[1],0,RT[2],UP[2],-FW[2],0,-dot(RT,eye),-dot(UP,eye),dot(FW,eye),1]);
