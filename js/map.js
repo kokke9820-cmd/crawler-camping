@@ -1589,7 +1589,7 @@ var KLZH=55,KLZW=1100;
 function klzGate(t,d){let m=1e9;for(const g of KLZ.G)m=Math.min(m,Math.abs(Math.atan2(Math.sin(t-g),Math.cos(t-g)))*d);return m;} // いちばん近い門からの横のへだたり（m）
 function klzNear(x,z){const c=KLZ.c;if(!c||!KLZ.RO)return false;const dx=x-c.x,dz=z-c.z;return dx*dx+dz*dz<Math.pow(800+KLZW+120,2);}
 function klzGround(x,z,h){const c=KLZ.c;if(!c||!KLZ.RO)return h;const dx=x-c.x,dz=z-c.z,d2=dx*dx+dz*dz;if(d2>Math.pow(870+KLZW+80,2))return h;const d=Math.sqrt(d2),t=Math.atan2(dz,dx),ro=klzTab(KLZ.RO,t);
-  if(d<ro){let p=c.h+KLZH+klzProf(d,t,dx,dz);if(d>ro-110){const ga=1-smooth01((klzGate(t,d)-92)/30);if(ga>0)p+=(c.h+KLZH-p)*ga*smooth01((d-(ro-110))/30);}return p;} // 門の下の通り道は広場と同じ高さ
+  if(d<ro){let p=c.h+KLZH+klzProf(d,t,dx,dz);if(d>ro-110){const ga=1-smooth01((klzGate(t,d)-70)/24);if(ga>0)p+=(c.h+KLZH-p)*ga*smooth01((d-(ro-110))/30);}return p;} // 門の下の通り道は広場と同じ高さ
   const u=clamp((d-ro)/KLZW,0,1),top=c.h+KLZH+16,surf=h+(top-h)*(1-smooth01(u));
   // 土手のすその砂の尾根（放射状の筋）
   const bh=(30+fbm(Math.cos(t)*6+3,Math.sin(t)*6,1617,3)*16)*(0.45+1.1*Math.max(0,fbm(x/90,z/90,1623,3)+0.35)),bump=d<ro+50?smooth01((d-ro+5)/55):1-smooth01((d-ro-50)/300);
@@ -1604,7 +1604,7 @@ function klzOut(){const c=KLZ.c;if(!c||typeof VEH==='undefined'||!klzIn(VEH.x,VE
 // 家（輪の土手の上にぎっしり、穴のふちと間の土にはまばら）
 function klzHouses(){if(KLZ.HS||!KLZ.c)return;const c=KLZ.c,R=rng(7703),HS=[];
   for(let x=-880;x<880;x+=11)for(let z=-880;z<880;z+=11){const xx=x+(R()-0.5)*5,zz=z+(R()-0.5)*5,r1=R(),r2=R(),r3=R(),d=Math.hypot(xx,zz);if(d<400)continue;
-    const t=Math.atan2(zz,xx),ro=klzTab(KLZ.RO,t),rp=klzTab(KLZ.RP,t),ri=ro-150;if(d>ro-5)continue;if(d>ro-125&&klzGate(t,d)<128)continue; // 門の所
+    const t=Math.atan2(zz,xx),ro=klzTab(KLZ.RO,t),rp=klzTab(KLZ.RP,t),ri=ro-150;if(d>ro-5)continue;if(d>ro-125&&klzGate(t,d)<84)continue; // 門の所
     let p;if(d>=ri)p=fbm(xx/80,zz/80,1621,2)>0.55?0.25:0.95;else if(d<rp+8)continue;else if(d<rp+40)p=0.6;else p=0.15+0.6*smooth01((d-(ri-50))/50);
     if(r1>p)continue;
     const mid=d>=ri?Math.sin(Math.PI*(d-ri)/(ro-ri)):0.2,big=r3<0.05,ww=big?13+r2*7:6+r2*5,dd=big?11+R()*7:6+R()*5,an=t+(R()-0.5)*0.25,st=big?3+Math.floor(R()*3):1+Math.floor(R()*(2+mid*3.5));
@@ -1671,33 +1671,20 @@ function klzParts(c){klzHouses();const R=rng(7801),Y=c.h+KLZH,F=[],EMF=[],D=KLZ.
     if(top){const[ox,oz,td,tw,th]=top,cx=u+ox*ca-oz*sa,cz=v+ox*sa+oz*ca,q2=(a,b)=>[cx+a*ca-b*sa,cz+a*sa+b*ca],t4=[q2(-td/2,-tw/2),q2(td/2,-tw/2),q2(td/2,tw/2),q2(-td/2,tw/2)],tc=mul(KCL[Math.floor(rr*KCL.length)],0.97);
       for(let i=0;i<4;i++){const a=t4[i],b=t4[(i+1)%4];face([[a[0],y1,a[1]],[b[0],y1,b[1]],[b[0],y1+th,b[1]],[a[0],y1+th,a[1]]],i%2?mul(tc,0.93):tc,ref);}face(t4.map(p=>[p[0],y1+th,p[1]]),mul(tc,0.88),ref);}}
 
-  // ================= 門（道の終わる所に、大きなアーチの門と両わきの塔。作者の指示 2026-12-18「入り口は大きなアーチ状の門」） =================
+  // ================= 門（道の終わる所に、門全体がアーチの形。飾りや塔はなし。作者の指示 2026-12-18「門の全体の形がアーチになるように」「飾りや塔を建てない」） =================
   for(const g of KLZ.G){const ca=Math.cos(g),sa=Math.sin(g),d0=klzTab(KLZ.RO,g)-20,P=(s,r,y)=>[ca*(d0-r)-sa*s,y,sa*(d0-r)+ca*s],ref=P(0,-60,20);
-    const ST='#c89a6c',TR='#a87850',DK='#6a4a34';
-    const quad=(a,b,cc,e,f)=>face([a,b,e,f],cc,ref);
-    const box=(s0,s1,r0,r1,y0,y1,col)=>{const A=P(s0,r0,y0),B=P(s1,r0,y0),C=P(s1,r1,y0),Dd=P(s0,r1,y0),E=P(s0,r0,y1),F=P(s1,r0,y1),G=P(s1,r1,y1),H=P(s0,r1,y1);
-      face([A,B,F,E],col,ref);face([B,C,G,F],mul(col,0.88),ref);face([C,Dd,H,G],mul(col,0.8),ref);face([Dd,A,E,H],mul(col,0.88),ref);face([E,F,G,H],mul(col,1.06),ref);};
-    const AW=30,SP=28,TOP=78,TH=13,aY=s=>SP+Math.sqrt(Math.max(0,AW*AW-s*s));
-    box(-56,-AW,-TH,TH,-24,TOP,ST);box(AW,56,-TH,TH,-24,TOP,ST); // 柱
-    const N=18;for(let k=0;k<N;k++){const s0=-AW+2*AW*k/N,s1=-AW+2*AW*(k+1)/N,y0=aY(s0),y1=aY(s1);
-      for(const r of[-TH,TH])face([P(s0,r,y0),P(s1,r,y1),P(s1,r,TOP),P(s0,r,TOP)],r<0?ST:mul(ST,0.8),ref);
-      face([P(s0,-TH,y0),P(s0,TH,y0),P(s1,TH,y1),P(s1,-TH,y1)],mul(ST,0.62),ref);face([P(s0,-TH,TOP),P(s1,-TH,TOP),P(s1,TH,TOP),P(s0,TH,TOP)],mul(ST,1.06),ref);
-      // アーチのふちの石（迫石）
-      const r0=AW+5,a0=Math.acos(clamp(s0/AW,-1,1)),a1=Math.acos(clamp(s1/AW,-1,1)),Q=(a,rr)=>[Math.cos(a)*rr,SP+Math.sin(a)*rr];const p0=Q(a0,AW),p1=Q(a1,AW),p2=Q(a1,r0),p3=Q(a0,r0);
-      face([P(p0[0],-TH-1.2,p0[1]),P(p1[0],-TH-1.2,p1[1]),P(p2[0],-TH-1.2,p2[1]),P(p3[0],-TH-1.2,p3[1])],k%2?TR:mul(TR,1.12),ref);}
-    for(const sg of[-1,1]){const s0=sg<0?-56:AW,s1=sg<0?-AW:56;face([P(s0,-TH-1.2,SP-6),P(s1,-TH-1.2,SP-6),P(s1,-TH-1.2,SP-2),P(s0,-TH-1.2,SP-2)],TR,ref);} // 柱の帯
-    box(-60,60,-TH-3,TH+3,TOP,TOP+6,TR);for(let s=-56;s<=52;s+=9)box(s,s+5,-TH-2,-TH+4,TOP+6,TOP+12,ST); // 上の笠石と胸壁
-    for(const sg of[-1,1]){const a=sg<0?-80:56,b=sg<0?-56:80;box(a,b,-17,17,-24,104,mul(ST,0.96));box(a-2,b+2,-19,19,104,110,TR);for(const q of[0,1,2])box(a+q*8,a+q*8+5,-19,-13,110,117,ST); // 塔
-      for(const yy of[40,64,88])face([P((a+b)/2-2.5,-17.2,yy),P((a+b)/2+2.5,-17.2,yy),P((a+b)/2+2.5,-17.2,yy+7),P((a+b)/2-2.5,-17.2,yy+7)],DK,ref);
-      const bc=KAC[(sg+1)/2|0];face([P((a+b)/2-5,-17.4,52),P((a+b)/2+5,-17.4,52),P((a+b)/2+5,-17.4,96),P((a+b)/2-5,-17.4,96)],bc,ref); // 垂れ幕
-      efc([P((a+b)/2-2,-18,30),P((a+b)/2+2,-18,30),P((a+b)/2+2,-18,34),P((a+b)/2-2,-18,34)],'#ffc870',ref);
-      box(sg<0?-120:80,sg<0?-80:120,-11,11,-24,46,mul(ST,0.92));box(sg<0?-122:80,sg<0?-80:122,-13,13,46,50,TR);} // 両わきの壁（家並みへつなぐ）
-    face([P(-AW,-TH,0.3),P(AW,-TH,0.3),P(AW,TH,0.3),P(-AW,TH,0.3)],'#8a6a50',ref);
-    // 正面の石積みの目地の帯と、上がった鉄の格子戸
-    for(const yy of[8,16,44,52,60,68])for(const[a,b]of[[-56,-AW-1],[AW+1,56]])face([P(a,-TH-0.4,yy),P(b,-TH-0.4,yy),P(b,-TH-0.4,yy+0.8),P(a,-TH-0.4,yy+0.8)],DK,ref);
-    for(const yy of[64,70])face([P(-AW-6,-TH-0.4,yy),P(AW+6,-TH-0.4,yy),P(AW+6,-TH-0.4,yy+0.8),P(-AW-6,-TH-0.4,yy+0.8)],DK,ref);
-    for(let s=-AW+4;s<AW;s+=5){const y0=aY(s)-6;if(y0<SP)continue;face([P(s-0.5,-2,y0),P(s+0.5,-2,y0),P(s+0.5,-2,aY(s)),P(s-0.5,-2,aY(s))],'#3a3430',ref);}
-    for(const sg of[-1,1])for(let q=0;q<4;q++){const ss=sg*(60+q*6);box(ss-1.5,ss+1.5,-19.5,-18.5,0,104,mul(ST,0.85));}} // 門の下の道
+    const ST='#c89a6c',TH=14,SP=30,RI=34,RA=64,B=-24,N=28;
+    // 脚（地面から立ち上がり部分まで）
+    for(const sg of[-1,1]){const a=sg<0?-RA:RI,b=sg<0?-RI:RA;
+      face([P(a,-TH,B),P(b,-TH,B),P(b,-TH,SP),P(a,-TH,SP)],ST,ref);face([P(b,TH,B),P(a,TH,B),P(a,TH,SP),P(b,TH,SP)],mul(ST,0.8),ref);
+      face([P(a,TH,B),P(a,-TH,B),P(a,-TH,SP),P(a,TH,SP)],mul(ST,0.88),ref);face([P(b,-TH,B),P(b,TH,B),P(b,TH,SP),P(b,-TH,SP)],mul(ST,0.88),ref);}
+    // アーチ（内と外の半円の間の帯）
+    for(let k=0;k<N;k++){const a0=Math.PI-k/N*Math.PI,a1=Math.PI-(k+1)/N*Math.PI,I0=[Math.cos(a0)*RI,SP+Math.sin(a0)*RI],I1=[Math.cos(a1)*RI,SP+Math.sin(a1)*RI],O0=[Math.cos(a0)*RA,SP+Math.sin(a0)*RA],O1=[Math.cos(a1)*RA,SP+Math.sin(a1)*RA],cc=ST;
+      face([P(I0[0],-TH,I0[1]),P(O0[0],-TH,O0[1]),P(O1[0],-TH,O1[1]),P(I1[0],-TH,I1[1])],cc,ref);
+      face([P(I1[0],TH,I1[1]),P(O1[0],TH,O1[1]),P(O0[0],TH,O0[1]),P(I0[0],TH,I0[1])],mul(cc,0.8),ref);
+      face([P(O0[0],-TH,O0[1]),P(O0[0],TH,O0[1]),P(O1[0],TH,O1[1]),P(O1[0],-TH,O1[1])],mul(cc,1.04),ref);
+      face([P(I1[0],-TH,I1[1]),P(I1[0],TH,I1[1]),P(I0[0],TH,I0[1]),P(I0[0],-TH,I0[1])],mul(cc,0.62),ref);}
+    face([P(-RI,-TH,0.3),P(RI,-TH,0.3),P(RI,TH,0.3),P(-RI,TH,0.3)],'#8a6a50',ref);} // 門の下の道
   // 家並みの上の細い竿とアンテナ
   for(let i=0;i<60;i++){const h=KLZ.HS[Math.floor(R()*KLZ.HS.length)];if(!h)break;const x=h[0],z=h[1],y=h[6],H=22+R()*50;beam([x,y,z],[x,y+H,z],0.9,0.9,'#6a5a4c');beam([x-3,y+H-4,z],[x+3,y+H-4,z],0.5,0.5,'#6a5a4c');if(R()<0.4)efc([[x-0.8,y+H,z],[x+0.8,y+H,z],[x+0.8,y+H+1.6,z],[x-0.8,y+H+1.6,z]],'#ff6040',[x,y+H-5,z]);}
   // ================= 世界の位置へ動かして、形に分ける =================
