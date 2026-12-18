@@ -34,7 +34,11 @@
   - `map`：マップ・地形の作業（主に js/map.js）。
   - 進め方：作業の前に、そのブランチに切り替えてから main の最新を取り込む（git merge main）。作業がまとまったらそのブランチでコミットしてGitHubに送り、main に取り込んで（git merge）main を送ると公開ページが変わる。そのあと、もう一方のブランチにも main を取り込んでおく。
   - 両方のブランチで同じ所（game.js・CLAUDE.md・TODO.md の同じ行）を変えると、取り込むときにぶつかる。共通の game.js を変えるのはなるべく小さく。CLAUDE.md は自分の作業の節だけに書き足す。
-  - 同じフォルダで2つの作業を同時に開くと、切り替えたブランチがお互いに混ざる。同時に進めるときは、ブランチごとに別のフォルダ（git の worktree）で作業する。
+  - 作業フォルダ（2026-12-18 作成。作者が了承）：ブランチごとに別のフォルダ（git の worktree）で作業する。同じフォルダでブランチを切り替えると、同時に開いた作業が混ざるため。
+    - 車両・部品：D:\Documents\crawler-camping\work\vehicle（いつも vehicle ブランチ）
+    - マップ・地形：D:\Documents\crawler-camping\work\map（いつも map ブランチ）
+    - main：D:\Documents\crawler-camping（公開用。取り込みと公開だけをここでする）
+    - work フォルダは .git/info/exclude で Git に数えない設定にしてある。各フォルダでブランチを切り替えない。
 - PCの置き場所：D:\Documents\crawler-camping（公開は main。作業用のブランチは下の「ブランチ」）。
 - GitHub：https://github.com/kokke9820-cmd/crawler-camping （公開）
 - 公開ページ：https://kokke9820-cmd.github.io/crawler-camping/ （main の一番上の階層から公開。送ってから1〜2分で反映）
