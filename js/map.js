@@ -146,6 +146,11 @@ function surfAt(x,z){if(roadDist(x,z)<5)return 3;if(cityOf(x,z))return 4;const c
     ['チャルカム','湖のオアシス都市',17,255,'oasis'],['ガルナ','山脈の中腹の交易所',24.1,315,'trade'],['タリアリ','風の高台の集落',20,200,'village'],['クラーゾ','崖の町',11,290,'village'],['ルーメ','中心を見張る集落',10,120,'village']];
   for(const [name,desc,km,deg,kind] of C){const a=deg*Math.PI/180;MAP.cities.push({name,desc,kind,x:Math.round(CRT.cx+Math.cos(a)*km*1000),z:Math.round(CRT.cz+Math.sin(a)*km*1000),r:name==='ガルナ'?380:kind==='oasis'?650:kind==='trade'?550:400,h:0});}
   {const g=MAP.cities[6];g.via=[Math.round(CRT.cx+Math.cos(CRT.gouge)*21200),Math.round(CRT.cz+Math.sin(CRT.gouge)*21200)];} // ガルナへの道は切り通しの入り口を通る
+  {const g=MAP.cities[6],A=[Math.cos(CRT.gouge),Math.sin(CRT.gouge)],B=[-Math.sin(CRT.gouge),Math.cos(CRT.gouge)],u0=21200-Math.hypot(g.x-CRT.cx,g.z-CRT.cz),P=[];
+    // 切り通しの中の道は、自然にうねって上る（作者の指示 2026-12-18「たどり着くまでを自然で有機的なランダムな流れの道に」）。幅の狭い所では小さく、街の前では大きくうねる
+    for(let u=u0+50;u<=-30;u+=45){const t=(u-u0)/(-u0),amp=u<-900?72:72+(u+900)/900*90,ph=u/1000;
+      const v=amp*(Math.sin(ph*4.3+0.7)*0.45+Math.sin(ph*9.7+2.1)*0.4+Math.sin(ph*21.3+0.4)*0.15)*Math.min(1,t*6);P.push([Math.round(g.x+u*A[0]+v*B[0]),Math.round(g.z+u*A[1]+v*B[1])]);}
+    P.push([g.x,g.z]);g.viaPath=P;}
   {const t=MAP.cities[7],a0=200*Math.PI/180,f0=ridgeFoot0(a0),rT=f0+1500;t.x=Math.round(CRT.cx+Math.cos(a0)*rT);t.z=Math.round(CRT.cz+Math.sin(a0)*rT);t.desc='山の中腹の集落';
     // 山道：ふもとの入り口から斜面を横切り、少しずつ上る（ふもとから離れる量を、山の高さに合わせて増やす）
     const n=28,ag=a0+0.17;t.path=[];for(let k=0;k<=n;k++){const u=k/n,a=ag+(a0-ag)*u,fr=ridgeFoot0(a);t.path.push([CRT.cx+Math.cos(a)*(fr-250+(rT-fr+250)*Math.pow(u,1.25)),CRT.cz+Math.sin(a)*(fr-250+(rT-fr+250)*Math.pow(u,1.25))]);}
@@ -1270,24 +1275,41 @@ function garW(u,y,v){const c=GRN.c;return[c.x+u*GRN.A[0]+v*GRN.B[0],y,c.z+u*GRN.
 function garGH(u,v){const p=garW(u,0,v);return groundH(p[0],p[2]);}
 function garInit(){const c=MAP.cities.find(q=>q.name==='ガルナ');GRN.c=c;GRN.HS=null;GRN.occ=null;if(!c)return;c.far=2300;c.edge=1;
   GRN.A=[Math.cos(CRT.gouge),Math.sin(CRT.gouge)];GRN.B=[-Math.sin(CRT.gouge),Math.cos(CRT.gouge)];}
+// 街の中の高さの差と家の集まり（作者の指示 2026-12-18「家の集積をまばらな所と密な所で偏りを」「街の中の高さの格差をもっと大きく」）
+// 絵のように、家の塊ごとに土の段の上に乗せる（手前は低く、左の棚・右の岩棚・奥の割れ目ほど高い）。塊の間は家のない土の斜面
+var GBLOB=[[-120,-190,175,200,0,1],[-70,230,150,150,10,0.9],[150,-330,230,175,58,1],[330,40,210,190,30,0.95],[520,385,170,110,100,0.8],[690,-50,180,150,72,1],[960,0,270,135,135,1],[1210,30,150,110,195,0.9],[560,-480,115,90,125,0.7],[250,330,110,90,52,0.6]];
+var GLG={U0:-560,V0:-760,S:10,NU:200,NV:153,L:null,D:null};
+function garLiftInit(){if(GLG.L)return;const g=GLG,L=new Float32Array(g.NU*g.NV),D=new Float32Array(g.NU*g.NV);
+  for(let i=0;i<g.NU;i++)for(let j=0;j<g.NV;j++){const u=g.U0+i*g.S,v=g.V0+j*g.S,w=garW(u,0,v),n1=fbm(u/70,v/70,541,3)*0.16,n2=fbm(u/160,v/160,547,2);let lf=0,dn=0;
+    for(const[bu,bv,ru,rv,h,dd]of GBLOB){const e=Math.hypot((u-bu)/ru,(v-bv)/rv)+n1;if(e<1.15)dn=Math.max(dn,dd*smooth01((1.08-e)/0.35));if(e<1)lf=Math.max(lf,h*(0.5*smooth01((1-e)/0.1)+0.5*smooth01((1-e)/0.7)));}
+    // 奥の割れ目は上るほど高く（u 600 から先）
+    if(u>600&&Math.abs(v)<260)lf=Math.max(lf,(u-600)*0.24*smooth01((260-Math.abs(v))/90));
+    const rd=roadDist(w[0],w[2]);lf*=smooth01((rd-16)/28);L[i*g.NV+j]=lf;D[i*g.NV+j]=Math.max(0.04,dn*(0.9+n2*0.35));}
+  g.L=L;g.D=D;}
+function garGrid(A,u,v){const g=GLG,x=(u-g.U0)/g.S,y=(v-g.V0)/g.S;if(x<0||y<0||x>=g.NU-1||y>=g.NV-1)return A===GLG.D?0.05:0;const i=Math.floor(x),j=Math.floor(y),fx=x-i,fy=y-j,k=i*g.NV+j;
+  return(A[k]*(1-fx)+A[k+g.NV]*fx)*(1-fy)+(A[k+1]*(1-fx)+A[k+g.NV+1]*fx)*fy;}
+function garLift(u,v){garLiftInit();return garGrid(GLG.L,u,v);}
+function garTH(u,v){return garGH(u,v)+garLift(u,v);} // 街の形の高さ（土の段を足した高さ）
 // 家の並び（地面の高さが要るので、初めて要るときに作る）
-function garHouses(){if(GRN.HS||!GRN.c)return;const c=GRN.c;
+function garHouses(){if(GRN.HS||!GRN.c)return;const c=GRN.c;garLiftInit();
   const R=rng(7717),HS=[],occ=new Set(),CL=['#f4d8a6','#eccf9c','#f8e4bc','#e4c48e','#f2d6a2','#fae8c4','#dcba84'],AC=['#c83a2e','#e0a828','#6a9a48','#3a6aa8','#d8742a','#d0607a','#4a8a9a'];
   for(let u=-230;u<1250;u+=8.5)for(let v=-640;v<640;v+=8.5){const uu=u+(R()-0.5)*4,vv=v+(R()-0.5)*4,w=garW(uu,0,vv),r=crtR(w[0],w[2]),gk=gougeK(Math.atan2(w[2]-CRT.cz,w[0]-CRT.cx),r);
     const r1=R(),r2=R();if(gk<0.04)continue;
     if(roadDist(w[0],w[2])<13)continue;
     const h0=groundH(w[0],w[2]),rel=h0-c.h;if(rel>360)continue;
-    const sl=Math.hypot(garGH(uu+5,vv)-garGH(uu-5,vv),garGH(uu,vv+5)-garGH(uu,vv-5))/10;
-    const pk=sl<0.3?0.85:sl<0.7?0.7:sl<1.2&&rel<230?0.5:sl<1.8&&rel<150?0.28:0;const cl=fbm(uu/90,vv/90,211,2);
-    if(r1>pk*(0.55+cl*0.9))continue;
+    const sl=Math.hypot(garTH(uu+5,vv)-garTH(uu-5,vv),garTH(uu,vv+5)-garTH(uu,vv-5))/10;
+    const pk=sl<0.3?0.95:sl<0.7?0.75:sl<1.2&&rel<230?0.45:sl<1.8&&rel<150?0.22:0;const dn=garGrid(GLG.D,uu,vv);
+    if(r1>pk*dn*1.35)continue;
     // 段々（絵：家は土の段の上に積み重なって奥へ上る。段の前のふちは土のまま）
-    const TT=(uu+200+40*Math.sin(vv/90)+25*Math.sin(vv/37))/95,tk=Math.floor(TT),fr=TT-tk;if(sl<0.7&&fr<0.08&&R()<0.85)continue;const lift=sl<0.7?Math.max(0,Math.min(12,tk))*7:0;
-    const ww=4.5+r2*6,dd=4.5+R()*5,an=(R()-0.5)*0.3,mid=Math.max(0,1-Math.hypot(uu-250,vv*1.4)/700),st=1+Math.floor(R()*(1.6+mid*2.2));
+    const lift=0;
+    const big=dn>0.6&&R()<0.06,ww=big?9+r2*7:4.5+r2*6,dd=big?8+R()*6:4.5+R()*5,an=(R()-0.5)*0.3,st=big?3+Math.floor(R()*4):1+Math.floor(R()*(1.4+dn*2.4));
     const ca=Math.cos(an),sa=Math.sin(an),cor=[[-dd/2,-ww/2],[dd/2,-ww/2],[dd/2,ww/2],[-dd/2,ww/2]].map(([a,b])=>[uu+a*ca-b*sa,vv+a*sa+b*ca]);
-    let lo=1e9,hi=-1e9;for(const[a,b]of cor){const g=garGH(a,b);lo=Math.min(lo,g);hi=Math.max(hi,g);}if(hi-lo>42)continue;
+    let lo=1e9,hi=-1e9;for(const[a,b]of cor){const g=garTH(a,b);lo=Math.min(lo,g);hi=Math.max(hi,g);}if(hi-lo>42)continue;
     const y0=lo-1.5-c.h,y1=hi-c.h+lift+st*3.1+0.4;
     HS.push([uu,vv,dd,ww,an,y0,y1,CL[Math.floor(R()*CL.length)],R()<0.2?AC[Math.floor(R()*AC.length)]:null,R()<0.025?8+R()*16:0,R(),lift?lo-c.h+lift:0]);
     for(const[a,b]of cor.concat([[uu,vv]]))occ.add(Math.floor(a/8)+','+Math.floor(b/8));}
+  // 土の段の上も車両では上れない
+  for(let u=GLG.U0;u<GLG.U0+GLG.NU*GLG.S;u+=8)for(let v=GLG.V0;v<GLG.V0+GLG.NV*GLG.S;v+=8)if(garLift(u+4,v+4)>3)occ.add(Math.floor((u+4)/8)+','+Math.floor((v+4)/8));
   GRN.HS=HS;GRN.occ=occ;}
 function garHit(x,z){if(!GRN.c)return false;const l0=garL(x,z);if(l0[0]<-700||l0[0]>1700||Math.abs(l0[1])>900)return false;garHouses();const l=garL(x,z);return GRN.occ.has(Math.floor(l[0]/8)+','+Math.floor(l[1]/8));}
 function garOut(){if(!GRN.c||typeof VEH==='undefined')return false;if(!garHit(VEH.x,VEH.z))return false;
@@ -1297,7 +1319,7 @@ function garaParts(c){garHouses();const R=rng(4401),Y=c.h,F=[],EMF=[];
   const face=(v,col,ref)=>{F.push(polyFace(v,col,ref));},efc=(v,col,ref)=>{EMF.push(polyFace(v,col,ref));};
   // ================= 谷の地形（今の地形の高さのまま。崖には縦の筋、高い所は雪） =================
   {const S=20,U0=-1300,V0=-1500,NU=151,NV=151,HG=new Float32Array(NU*NV),P=[];
-    for(let i=0;i<NU;i++)for(let j=0;j<NV;j++)HG[i*NV+j]=garGH(U0+i*S,V0+j*S)-Y-2.5;
+    for(let i=0;i<NU;i++)for(let j=0;j<NV;j++)HG[i*NV+j]=garTH(U0+i*S,V0+j*S)-Y-2.5;
     const hg=(i,j)=>HG[clamp(i,0,NU-1)*NV+clamp(j,0,NV-1)];
     for(let i=0;i<NU;i++)for(let j=0;j<NV;j++){const u=U0+i*S,v=V0+j*S,h=hg(i,j),gu=(hg(i+1,j)-hg(i-1,j))/(2*S),gv=(hg(i,j+1)-hg(i,j-1))/(2*S),sl=Math.hypot(gu,gv);
       let du=0,dv=0,rb=0;if(sl>0.6){const s=Math.abs(gv)>Math.abs(gu)?u:v,k=Math.min(1,(sl-0.6)/0.6);rb=Math.pow(0.5+0.5*Math.sin(s/19+fbm(s/80,h/120,61,2)*4),2)*k;const amp=rb*18;du=-gu/sl*amp;dv=-gv/sl*amp;}
@@ -1321,7 +1343,7 @@ function garaParts(c){garHouses();const R=rng(4401),Y=c.h,F=[],EMF=[];
     {const a=c4[3],b=c4[0],nx=-ca,nz=-sa,ex=b[0]-a[0],ez=b[1]-a[1],L=Math.hypot(ex,ez),ux=ex/L,uz=ez/L,rows=Math.max(1,Math.min(3,Math.floor((y1-y0-2)/3.1)));
       for(let r=0;r<rows;r++){const n=L>7?2:1;for(let k=0;k<n;k++){if(R()<0.3)continue;const s=(k+0.5)/n*L,yb=y1-2.6-r*3.1,cx=a[0]+ux*s+nx*0.1,cz=a[1]+uz*s+nz*0.1,hw=0.45,hh=1.1;
         const pts=[[cx-ux*hw,yb,cz-uz*hw],[cx+ux*hw,yb,cz+uz*hw],[cx+ux*hw,yb+hh,cz+uz*hw],[cx-ux*hw,yb+hh,cz-uz*hw]];if(R()<0.05)efc(pts,'#ffc870',ref);else face(pts,DARK,ref);}}
-      if(acc){const s=L*(0.25+R()*0.5),cx=a[0]+ux*s+nx*0.12,cz=a[1]+uz*s+nz*0.12,yb=Math.max(y0,garGH(cx,cz)-Y-2.5),hw=0.9+R()*0.9,hh=2.2+R()*1.6;face([[cx-ux*hw,yb,cz-uz*hw],[cx+ux*hw,yb,cz+uz*hw],[cx+ux*hw,yb+hh,cz+uz*hw],[cx-ux*hw,yb+hh,cz-uz*hw]],acc,ref);}}
+      if(acc){const s=L*(0.25+R()*0.5),cx=a[0]+ux*s+nx*0.12,cz=a[1]+uz*s+nz*0.12,yb=Math.max(y0,garTH(cx,cz)-Y-2.5),hw=0.9+R()*0.9,hh=2.2+R()*1.6;face([[cx-ux*hw,yb,cz-uz*hw],[cx+ux*hw,yb,cz+uz*hw],[cx+ux*hw,yb+hh,cz+uz*hw],[cx-ux*hw,yb+hh,cz-uz*hw]],acc,ref);}}
     // 手すり壁（屋根のふち）と屋上の小屋・水がめ
     if(rr<0.45){const e=0.35;for(let i=0;i<4;i++){const a=c4[i],b=c4[(i+1)%4];face([[a[0],y1,a[1]],[b[0],y1,b[1]],[b[0],y1+0.9,b[1]],[a[0],y1+0.9,a[1]]],mul(col,0.98),ref);}}
     else if(rr<0.6){const p=q(d*0.2,w*0.2),s=Math.min(d,w)*0.3;face([[p[0]-s,y1+2.4,p[1]-s],[p[0]+s,y1+2.4,p[1]-s],[p[0]+s,y1+2.4,p[1]+s],[p[0]-s,y1+2.4,p[1]+s]],mul(col,0.88),ref);
