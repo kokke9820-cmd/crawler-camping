@@ -6886,7 +6886,7 @@ let BSW=[];  // 描いた部品の場所（外す・塗るときに使う）
 function bsAll(){BSW=[];if(!Array.isArray(CFG.bs)||!CFG.bs.length||!Array.isArray(CFG.bk))return;const byId=new Map(),pt=new Map();CFG.bk.forEach((B,k)=>{if(B)byId.set(B.id,B);});
   for(const p of VS_BK)if(p.bk!=null&&CFG.bk[p.bk])pt.set(CFG.bk[p.bk].id,p);
   CFG.bs.forEach((s,q)=>{const B=byId.get(s.id);if(!B||!BKT[B.s])return;const {P,N}=bsSpot(s,B,pt.get(s.id));const ps=bsBuild(s,P,N,B);const lvk=clamp(Math.floor((B.o[1]+0.05)/LH),-1,NLV-1);
-    for(const p of ps){p.lvk=lvk;VS_BK.push(p);}BSW.push({q,P});});}
+    for(const p of ps){p.lvk=lvk;p.bsq=q;VS_BK.push(p);}BSW.push({q,P});});}
 {const _b=blocksAll;blocksAll=function(base){bkIds();_b(base);try{bsAll();}catch(e){console.warn(e);}};}
 {const _p=bkPick;bkPick=function(sx,sy){const [O,D]=bkRay(sx,sy);let best=null;for(const p of VS_BK){if(p.bk==null)continue;const h=rayHit([p],O,D);if(h&&(!best||h.t<best.t)){best=h;best.k=p.bk;}}return best;};}
 // ブロックの面をタップした所に付ける（左右対称なら反対側の面にも）
@@ -9677,7 +9677,7 @@ function pickWall(sx,sy,mask){mask=mask||'rdh';setupCam();const ddx=(sx-CW/2)/fo
   const test=(k,i,j,dx,dz,off,ya,yb)=>{const g=edgeGeo(i,j,dx,dz);const [nx,,nz]=g.n;if(d[0]*nx+d[2]*nz>=0)return;
     const t=nx?(g.a[0]+nx*off-e[0])/d[0]:(g.a[1]+nz*off-e[2])/d[2];if(!(t>0)||(best&&t>=best.t))return;
     const py=e[1]+d[1]*t;if(py<ya||py>yb)return;const u=nx?e[2]+d[2]*t:e[0]+d[0]*t,lo=nx?Math.min(g.a[1],g.b[1]):Math.min(g.a[0],g.b[0]);if(u<lo||u>lo+1)return;
-    const [a,b,dd]=parseKey(ekey(i,j,i+dx,j+dz));best={t,k,i:a,j:b,d:dd};};
+    const [a,b,dd]=parseKey(ekey(i,j,i+dx,j+dz));best={t,k,i:a,j:b,d:dd,py,ya,yb};};
   for(let k=0;k<NLV;k++){const y0=lvY(k);for(let j=0;j<W;j++)for(let i=0;i<L;i++){const s_=surf(k,i,j);if(!s_)continue;
     for(const [dx,dz] of DIR4){const ns=surf(k,i+dx,j+dz);
       if(s_===1&&ns!==1){if(mask.includes('r'))test(k,i,j,dx,dz,0.14,y0,y0+CABH);}
@@ -9777,6 +9777,57 @@ function gearGrabMove(x,y){const g=ggrab,t=pickTrackTile(x,y);if(!t)return;const
     const key=new Set();for(const p of P){const q=p.i+','+p.j;if(key.has(q))return;key.add(q);}
     if(g.kind==='tire')CFG.tires=Object.assign({},tireCfg(),{on:true,P});else CFG.legs=Object.assign({on:true},legCfg(),{P});}
   g.di=di;g.dj=dj;g.moved=true;changed(true);}
+/* ---- 外壁・ブロック・装甲床の表面に付けた部品を、「見る」でつかんで1つずつドラッグで動かす（作者の指示 2026-12-18） ----
+   外壁の部品（装甲・パーツ・小さなハッチ・昇降部・ケースの棚・付属品＝SKIN の wa、後付けの灯り・装置＝ATT、装甲板＝ARM）は、ほかの外壁の区切り・段へ移す。
+   ブロック・装甲床の面の部品（CFG.bs）は、指の下の面へ移す（ほかのブロック・装甲床へも）。左右対称の相手は動かさない（1つずつ） */
+let sgrab=null;
+const SBANDN=['low','mid','top'];
+function sgBand(h){if(!h||h.py==null||!(h.yb>h.ya))return 1;return clamp(Math.floor(3*(h.py-h.ya)/(h.yb-h.ya)),0,2);}
+function sgRay(x,y){const [O,D]=bkRay(x,y);let best=null;for(const p of VS_BK){if(p.bsq==null)continue;const h=rayHit([p],O,D);if(h&&(!best||h.t<best.t)){best=h;best.q=p.bsq;}}return best;}
+// 外壁の区切りの、その段にある物（いちばん外側の1つ）
+function sgWallItem(k,key,b){const v=SKIN[k]&&SKIN[k].get(key);
+  const wa=v&&v.wa,inB=bb=>wa&&wa[bb]&&wa[bb].length?wa[bb][wa[bb].length-1]:null;
+  const att=ATT[k]&&ATT[k].get(key);const arm=ARM[k]&&ARM[k].get(key);
+  const tryB=bb=>{const id=inB(bb);if(id){const full=WARM[id]&&WARM[id].full||[0,1,2].every(c=>wa[c]&&wa[c].includes(id));return{kind:'wa',id,b:bb,full:!!full};}
+    if(att&&att[SBANDN[bb]])return{kind:'att',bd:SBANDN[bb],v:att[SBANDN[bb]]};return null;};
+  let r=tryB(b);if(r)return r;if(arm)return{kind:'arm',v:arm};for(const bb of[1,0,2]){r=tryB(bb);if(r)return r;}return null;}
+const sgName=w=>w.kind==='wa'?((WARM[w.id]||{}).name||(WARM[(WARM[w.id]||{}).base]||{}).name||'部品'):w.kind==='att'?((ATTS[w.v.t]||{}).name||'灯り・装置'):'装甲板';
+function sgrabStart(x,y){if(mode!=='out'||editMode!=='ext'||gearView())return false;
+  const it=typeof pickItemRay==='function'?pickItemRay(x,y):null,itT=it?PIRT:1e9;
+  const bh=sgRay(x,y);const wh=pickWall(x,y,'rdh');const bk=bkPick(x,y);
+  let w=null;if(wh){const key=wh.i+','+wh.j+','+wh.d;const c=sgWallItem(wh.k,key,sgBand(wh));if(c)w={h:wh,key,c};}
+  const tb=bh?bh.t:1e9,tw=w?w.h.t:1e9;if(tb>=1e9&&tw>=1e9)return false;
+  if(Math.min(tb,tw)>itT+0.05)return false;
+  if(tb<=tw){if(bk&&bk.t<tb-0.08)return false;const s0=CFG.bs[bh.q];if(!s0)return false;sgrab={kind:'bs',q:bh.q,snap:snapshot(),moved:false};toast(`「${(EDGET[s0.e]||{}).name||'部品'}」をつかみました。動かしたい所までドラッグします`);return true;}
+  if(bk&&bk.t<tw-0.08)return false;
+  sgrab={kind:'wall',k:w.h.k,key:w.key,c:w.c,snap:snapshot(),moved:false};toast(`「${sgName(w.c)}」をつかみました。ほかの外壁までドラッグします`);return true;}
+// 外壁の部品を、ある区切りから別の区切りへ移す（移せないときは理由を返す）
+function sgWallMove(g,k2,key2,b2){const c=g.c,[i2,j2,d2]=parseKey(key2);
+  if(c.kind==='wa'){if(wsWhy(k2,i2,j2,d2))return'外壁の部品は、部屋の外壁にだけ動かせます';
+    const same=k2===g.k&&key2===g.key;
+    const v1=Object.assign({},SKIN[g.k].get(g.key)||{}),wa1=(v1.wa||[[],[],[]]).map(b=>(b||[]).slice());
+    const v2=same?v1:Object.assign({},SKIN[k2].get(key2)||{}),wa2=same?wa1:(v2.wa?v2.wa.map(b=>(b||[]).slice()):[[],[],[]]);const bs=c.full?[0,1,2]:[b2];
+    const base=id=>WARM[id]&&WARM[id].base||id;for(const b of bs){if(wa2[b].length>=3)return'1つの区切りに付けられる物は3つまでです';if(wa2[b].some(id=>base(id)===base(c.id)))return'そこには同じ物が付いています';}
+    for(const b of(c.full?[0,1,2]:[c.b])){const n=wa1[b].lastIndexOf(c.id);if(n>=0)wa1[b].splice(n,1);}
+    if(!same){if(wa1.every(b=>!b.length))delete v1.wa;else v1.wa=wa1;if(Object.keys(v1).length)SKIN[g.k].set(g.key,v1);else SKIN[g.k].delete(g.key);}
+    for(const b of bs)wa2[b].push(c.id);v2.wa=wa2;SKIN[k2].set(key2,v2);c.b=b2;}
+  else if(c.kind==='att'){const why=attWhy(k2,i2,j2,d2);if(why)return why;const bd=SBANDN[b2],same=k2===g.k&&key2===g.key,v1=Object.assign({},ATT[g.k].get(g.key)||{}),v2=same?v1:Object.assign({},ATT[k2].get(key2)||{});if(v2[bd])return'そこの段には、もう灯り・装置があります';
+    delete v1[c.bd];if(!same){if(Object.keys(v1).length)ATT[g.k].set(g.key,v1);else ATT[g.k].delete(g.key);}v2[bd]=c.v;ATT[k2].set(key2,v2);c.bd=bd;}
+  else{const why=armWhy(k2,i2,j2,d2,c.v.st);if(why)return why;if(ARM[k2].has(key2))return'そこには、もう装甲板があります';ARM[g.k].delete(g.key);ARM[k2].set(key2,c.v);}
+  // 塗った色も一緒に移す
+  if(CFG.wpc){const a=g.k+'|'+g.key,b=k2+'|'+key2;if(CFG.wpc[a]&&!CFG.wpc[b]){CFG.wpc[b]=CFG.wpc[a];if(!apHas(g.k,g.key))delete CFG.wpc[a];}}
+  g.k=k2;g.key=key2;return'';}
+function sgrabMove(x,y){const g=sgrab;if(!g)return;
+  if(g.kind==='bs'){const s0=CFG.bs[g.q];if(!s0)return;const bh=bkPick(x,y),ah=afPick(x,y);const h=bh&&(!ah||bh.t<=ah.t)?bh:ah;if(!h)return;
+    const keep={e:s0.e};for(const f of['lc','hl','sz','pc'])if(s0[f]!=null)keep[f]=s0[f];let ns=null;
+    if(h===bh){const B=CFG.bk[h.k];if(!B)return;bkIds();const A=bkAxes(B),d=v3.sub(h.P,A.o),N=norm(h.n);let yy=v3.dot(d,A.v)/B.b+0.5;if(B.f)yy=1-yy;
+      ns=Object.assign({id:B.id,u:r3(v3.dot(d,A.t)/B.a+0.5),v:r3(yy),w:r3(v3.dot(d,A.n)/B.h),nl:[v3.dot(N,A.t),v3.dot(N,A.v)*(B.f?-1:1),v3.dot(N,A.n)].map(r3)},keep);}
+    else ns=Object.assign({af:1,k:h.k,P:h.P.map(r3),N:norm(h.n).map(r3)},keep);
+    if(g.last&&Math.hypot(...v3.sub(h.P,g.last))<0.12)return;g.last=h.P.slice();CFG.bs[g.q]=ns;g.moved=true;changed(true);return;}
+  const wh=pickWall(x,y,'rdh');if(!wh)return;const key=wh.i+','+wh.j+','+wh.d,b=sgBand(wh);
+  const same=wh.k===g.k&&key===g.key;if(same&&(g.c.kind==='arm'||g.c.full||(g.c.kind==='wa'?g.c.b===b:g.c.bd===SBANDN[b])))return;
+  const tag=wh.k+'|'+key+'|'+b;if(g.bad===tag)return;const why=sgWallMove(g,wh.k,key,b);if(why){g.bad=tag;if(g.warn!==why){g.warn=why;toast(why);}return;}g.bad=null;g.moved=true;changed(true);}
+function sgrabEnd(){const g=sgrab;sgrab=null;if(!g)return false;if(g.moved){history.push(g.snap);if(history.length>60)history.shift();redoStack=[];changed(true);toast('動かしました（「↶ 戻す」で元に戻せます）');}return g.moved;}
 function gearGrabEnd(){const g=ggrab;ggrab=null;if(!g)return false;if(g.moved){history.push(g.snap);if(history.length>60)history.shift();redoStack=[];changed(true);buildPalette();toast(g.kind==='track'?'履帯を動かしました':g.kind==='tire'?'タイヤを動かしました':'脚を動かしました');}return g.moved;}
 cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(ptrs.size===1){const xw=extTool()?wallPick(e.clientX,e.clientY):null;drag={x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,moved:false,type:e.pointerType,btn:e.button,outside:extTool()?!xw:!pickTile(e.clientX,e.clientY)};
@@ -9792,10 +9843,11 @@ cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptrs.set
     else if(PAINT[tool]){const t=pickTile(e.clientX,e.clientY);if(t)paint={lv:curLv,tool,snap:snapshot(),a:t,b:t};}
     else if(tool==='boxsel'){const t=pickTile(e.clientX,e.clientY);if(t)boxs={a:t,b:t};}
     else if(tool==='select'&&gearGrabStart(e.clientX,e.clientY)){}
+    else if(tool==='select'&&sgrabStart(e.clientX,e.clientY)){}
     else if(tool==='select'){const t=pickTile(e.clientX,e.clientY);const it=t&&itemAt(t[0],t[1]);
       if(it){if(!selSet.has(it.id)){selSet=new Set([it.id]);selRect=null;}
         const group=items.filter(o=>selSet.has(o.id));grab={group,orig:group.map(o=>[o.i,o.j]),t0:t,snap:snapshot(),moved:false,bad:null};showSel();}}}
-  else if(ptrs.size===2){if(ggrab){if(ggrab.moved){restore(JSON.parse(ggrab.snap));changed(true);}ggrab=null;}grab=null;paint=null;boxs=null;extBox=null;if(epaint&&epaint.changed){restore(JSON.parse(epaint.snap));changed(true);}epaint=null;const [a,b]=[...ptrs.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),mx:(a.x+b.x)/2,my:(a.y+b.y)/2,dist:cam.dist,ang:Math.atan2(b.y-a.y,b.x-a.x)};drag=null;}});
+  else if(ptrs.size===2){if(sgrab){if(sgrab.moved){restore(JSON.parse(sgrab.snap));changed(true);}sgrab=null;}if(ggrab){if(ggrab.moved){restore(JSON.parse(ggrab.snap));changed(true);}ggrab=null;}grab=null;paint=null;boxs=null;extBox=null;if(epaint&&epaint.changed){restore(JSON.parse(epaint.snap));changed(true);}epaint=null;const [a,b]=[...ptrs.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),mx:(a.x+b.x)/2,my:(a.y+b.y)/2,dist:cam.dist,ang:Math.atan2(b.y-a.y,b.x-a.x)};drag=null;}});
 cv.addEventListener('pointermove',e=>{
   if(!ptrs.has(e.pointerId)){if(e.pointerType==='mouse')hoverWall=extTool()?wallPick(e.clientX,e.clientY):null;if(e.pointerType==='mouse'&&editable()&&!extTool())hoverEdge=EDGET[tool]?pickEdge(e.clientX,e.clientY):null;if(e.pointerType==='mouse'&&editable())hoverTile=(ITEMS[tool]||tool==='erase'||PAINT[tool]||tool==='template')?pickTile(e.clientX,e.clientY):null;return;}
   ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
@@ -9811,6 +9863,7 @@ cv.addEventListener('pointermove',e=>{
   if(paint){const g=pickFloor(e.clientX,e.clientY);if(g)paint.b=clampTile(g);return;}
   if(boxs){const g=pickFloor(e.clientX,e.clientY);if(g)boxs.b=clampTile(g);return;}
   if(ggrab&&drag){if(Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)>6)drag.moved=true;if(drag.moved)gearGrabMove(e.clientX,e.clientY);return;}
+  if(sgrab&&drag){if(Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)>6)drag.moved=true;if(drag.moved)sgrabMove(e.clientX,e.clientY);return;}
   if(grab&&drag){if(Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)>6)drag.moved=true;if(!drag.moved)return;
     const g=pickFloor(e.clientX,e.clientY);if(!g)return;const c=clampTile(g);const di=c[0]-grab.t0[0],dj=c[1]-grab.t0[1];
     const ids=new Set(grab.group.map(o=>o.id));let ok=true,bad=[];
@@ -9839,9 +9892,10 @@ function endPtr(e){const was=drag;ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=
   if(paint){finishPaint();if(ptrs.size===0)drag=null;return;}
   if(boxs){finishBox();if(ptrs.size===0)drag=null;return;}
   if(ggrab){const moved=gearGrabEnd();if(ptrs.size===0)drag=null;if(moved||(was&&was.moved))return;}
+  if(sgrab){const moved=sgrabEnd();if(ptrs.size===0)drag=null;if(moved||(was&&was.moved))return;}
   if(grab){const moved=grab.moved;finishGrab();if(ptrs.size===0)drag=null;if(moved||(was&&was.moved))return;}
   if(was&&ptrs.size===0&&!was.moved)tap(e.clientX,e.clientY,was.type);if(ptrs.size===0)drag=null;}
-cv.addEventListener('pointerup',endPtr);cv.addEventListener('pointercancel',e=>{ptrs.delete(e.pointerId);if(ggrab&&ggrab.moved){restore(JSON.parse(ggrab.snap));changed(true);}ggrab=null;grab=null;paint=null;boxs=null;drag=null;pinch=null;});
+cv.addEventListener('pointerup',endPtr);cv.addEventListener('pointercancel',e=>{ptrs.delete(e.pointerId);if(sgrab&&sgrab.moved){restore(JSON.parse(sgrab.snap));changed(true);}sgrab=null;if(ggrab&&ggrab.moved){restore(JSON.parse(ggrab.snap));changed(true);}ggrab=null;grab=null;paint=null;boxs=null;drag=null;pinch=null;});
 cv.addEventListener('wheel',e=>{e.preventDefault();if(DRIVE.on){const n=performance.now();DRIVE.wa=(n-(DRIVE.wt||0)>400?0:DRIVE.wa||0)+e.deltaY;DRIVE.wt=n;if(Math.abs(DRIVE.wa)>=90&&n-(DRIVE.ws||0)>250){dcamStep('z',DRIVE.wa>0?1:-1);DRIVE.wa=0;DRIVE.ws=n;}return;}cam.dist=clamp(cam.dist*Math.exp(e.deltaY*0.0012),4,140);},{passive:false});
 function panBy(dx,dy){const s=cam.dist/focal;
   if(cam.pitch>1.3){cam.tx=clamp(cam.tx-dx*s*Math.cos(cam.yaw)-dy*s*Math.sin(cam.yaw),-L,L);cam.tz=clamp(cam.tz+dx*s*Math.sin(cam.yaw)-dy*s*Math.cos(cam.yaw),-W*1.5,W*1.5);return;}
@@ -11292,7 +11346,7 @@ function afPick(sx,sy){const [O,D]=bkRay(sx,sy);let best=null;for(const p of AFP
 // 付けた所に装甲床がまだあるか、面をたどり直す（無ければ描かない）
 function afSpot(s){const N=norm(s.N),o=[s.P[0]+N[0]*0.5,s.P[1]+N[1]*0.5,s.P[2]+N[2]*0.5],D=N.map(x=>-x);let best=null;
   for(const p of AFPARTS){if(p.af!==s.k)continue;const h=rayHit([p],o,D);if(h&&(!best||h.t<best.t))best=h;}return best&&best.t<0.8?{P:best.P,N:norm(best.n)}:null;}
-function afsAll(){if(!Array.isArray(CFG.bs))return;CFG.bs.forEach((s,q)=>{if(!s.af)return;const sp=afSpot(s);if(!sp)return;const ps=bsBuild(s,sp.P,sp.N,null);for(const p of ps){p.lvk=s.k;VS_BK.push(p);}BSW.push({q,P:sp.P});});}
+function afsAll(){if(!Array.isArray(CFG.bs))return;CFG.bs.forEach((s,q)=>{if(!s.af)return;const sp=afSpot(s);if(!sp)return;const ps=bsBuild(s,sp.P,sp.N,null);for(const p of ps){p.lvk=s.k;p.bsq=q;VS_BK.push(p);}BSW.push({q,P:sp.P});});}
 {const _b=blocksAll;blocksAll=function(base){_b(base);try{if(!Array.isArray(CFG.bk)||!CFG.bk.length)BSW=[];afsAll();}catch(e){console.warn(e);}};}
 function afAddAt(h,E){const s={af:1,k:h.k,P:h.P.map(r3),N:norm(h.n).map(r3),e:tool};if(E.layer==='att'&&ATTS[E.st].light)s.lc=lampCol;if(E.layer==='arm'){s.hl=armHl;if(E.st==='sponson')s.sz=SPSZ;}
   CFG.bs=Array.isArray(CFG.bs)?CFG.bs:[];if(CFG.bs.length>=400){toast('表面の部品は400までです');return false;}CFG.bs.push(s);return true;}
