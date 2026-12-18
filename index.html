@@ -6931,7 +6931,7 @@ function bkPick(sx,sy){const [O,D]=bkRay(sx,sy);let best=null;for(const p of VS_
 const r3=x=>Math.round(x*1000)/1000;
 function bkMake(P,n){n=norm(n);
   // 軸に沿った面なら 0.25 マスにそろえる
-  const g=[P[0]+L/2,P[1]-FY,P[2]+W/2],stp=typeof SNAP!=='undefined'?(SNAP.on?SNAP.step:0):0.25;if(stp)for(let a=0;a<3;a++)if(Math.abs(n[a])<0.2)g[a]=Math.round(g[a]/stp)*stp;
+  const g=[P[0]+L/2,P[1]-FY,P[2]+W/2],stp=0.25;if(stp)for(let a=0;a<3;a++)if(Math.abs(n[a])<0.2)g[a]=Math.round(g[a]/stp)*stp;
   for(let a=0;a<3;a++)if(Math.abs(n[a])>0.98)n[a]=Math.sign(n[a]);
   let t0=Math.abs(n[1])>0.7?[1,0,0]:norm(v3.cross([0,1,0],n));t0=norm(v3.sub(t0,v3.mul(n,v3.dot(t0,n))));
   const q=BKS.r*Math.PI/180,c=Math.cos(q),sn=Math.sin(q),cr=v3.cross(n,t0);const t=[0,1,2].map(a=>r3(t0[a]*c+cr[a]*sn));
@@ -8504,7 +8504,7 @@ function renderLvBar(){const el=document.getElementById('lvbar');let h='<div cla
     h+=`<button data-lv="${k}" class="${k===curLv&&(mode==='in'||editMode==='ext')&&!baseOn()?'on':''}" style="opacity:${used||k===0?1:0.6}">${LVNAME(k)}</button>`;}
   h+=`<button data-base="1" class="${baseOn()?'on':''}" style="font-size:11px;line-height:1.15;padding-top:3px;padding-bottom:3px">車体<br>基礎</button>`;
   h+=`<div class="gl" style="margin-top:4px">ブロック</div><input type="range" id="bkAlphaR" min="0" max="1" step="0.05" value="${BKALPHA}" title="大型ブロックの透け具合"><div class="gl" id="bkAlphaV">${BKALPHA>=0.99?'そのまま':BKALPHA<0.01?'100%透過（見えない）':Math.round((1-BKALPHA)*100)+'%透過'}</div>`;
-  if(editMode==='ext'&&mode==='out'&&!DRIVE.on)h+=`<div class="gl" style="margin-top:4px">そろえる</div><button data-snapt="1" class="${SNAP.on?'on':''}" style="font-size:11px;line-height:1.15;padding-top:3px;padding-bottom:3px" title="目盛りと、近くの物の高さ・位置にそろえる">🧲 ${SNAP.on?SNAP.step+'m':'オフ'}</button>`;
+  if(false)h+=`<div class="gl" style="margin-top:4px">そろえる</div><button data-snapt="1" class="${SNAP.on?'on':''}" style="font-size:11px;line-height:1.15;padding-top:3px;padding-bottom:3px" title="目盛りと、近くの物の高さ・位置にそろえる">🧲 ${SNAP.on?SNAP.step+'m':'オフ'}</button>`;
   if(window.DMG&&CFG.dmg&&(cbHasDmg(CFG.dmg)||(CFG.dmg.h&&CFG.dmg.h.length)))h+=`<div class="gl" style="margin-top:4px">傷み</div><button data-dmgv="1" class="${DMG.show?'on':''}" style="font-size:11px;line-height:1.15;padding-top:3px;padding-bottom:3px" title="傷・焦げ・煙を見せるか隠すか（運転中はいつも見えます）">${DMG.show?'💥 見る':'🚫 隠し中'}</button>`;
   el.innerHTML=h;{const r=el.querySelector('#bkAlphaR');if(r){r.oninput=()=>{BKALPHA=+r.value;const v=el.querySelector('#bkAlphaV');if(v)v.textContent=BKALPHA>=0.99?'そのまま':BKALPHA<0.01?'100%透過（見えない）':Math.round((1-BKALPHA)*100)+'%透過';try{localStorage.setItem('crawlerBkAlpha',String(BKALPHA));}catch(e){}};
     for(const ev of['pointerdown','touchstart','mousedown'])r.addEventListener(ev,e=>e.stopPropagation(),{passive:true});}}el.querySelectorAll('[data-lv]').forEach(b=>b.onclick=()=>{if(baseOn())switchTab('形');setLv(+b.dataset.lv);});
@@ -9299,7 +9299,7 @@ function selWinHtml(){const B=selbB();let h='';
     h+='<div class="ahd">水平に回す（上から見て左右）</div>'+SB('ry-90','⤺','左へ','90°')+SB('ry-45','⟲','左へ','45°')+SB('ry-15','↶','左へ','15°')+SB('ry15','↷','右へ','15°')+SB('ry45','⟳','右へ','45°')+SB('ry90','⤻','右へ','90°')+SB('b0r','↺','最初の向き',null);
     h+='<div class="ahd">垂直に回す（起こす・倒す）</div>'+SB('rx-90','⤒','起こす','90°')+SB('rx-45','⇡','起こす','45°')+SB('rx-15','↑','起こす','15°')+SB('rx15','↓','倒す','15°')+SB('rx45','⇣','倒す','45°')+SB('rx90','⤓','倒す','90°')+SB('b0r','↺','最初の向き',null);
     h+='<div class="ahd">面の上でひねる</div>'+SB('r-45','⟲','左へ','45°')+SB('r-15','↶','左へ','15°')+SB('r+15','↷','右へ','15°')+SB('r+45','⟳','右へ','45°')+SB('b0r','↺','最初の向き',null);
-    h+=SNAPBTNS(true)+'<div class="ahd">動かす（面に沿って0.25mずつ。ブロックをつかんでドラッグでも動く）</div>'+SB('mt-','←','横へ','−0.25m')+SB('mt+','→','横へ','+0.25m')+SB('mv+','↑','上へ','+0.25m')+SB('mv-','↓','下へ','−0.25m')+SB('mn+','⇱','浮かす','外へ')+SB('mn-','⇲','沈める','内へ')+SB('b0o','↺','最初の位置',null);
+    h+=SNAPBTNS(true)+'<div class="ahd">動かす（面に沿って0.25mずつ。ブロックをつかんでドラッグすると面に沿って動く）</div>'+SB('mt-','←','横へ','−0.25m')+SB('mt+','→','横へ','+0.25m')+SB('mv+','↑','上へ','+0.25m')+SB('mv-','↓','下へ','−0.25m')+SB('mn+','⇱','浮かす','外へ')+SB('mn-','⇲','沈める','内へ')+SB('b0o','↺','最初の位置',null);
     h+=bkDeformHtml(B);
     h+='<div class="ahd">見た目</div>'+Object.keys(BKK).map(k=>SB('k:'+k,'',BKK[k],null,(B.k||'plain')===k)).join('')+SB('b0k','↺','最初の見た目',null);
     h+='<div class="ahd">そのほか</div>'+SB('bdup','⧉','複製','横にずらして')+SB('bdel','✕','外す',SELB.m!=null?'左右とも':'')+SB('bx','','選ぶのをやめる',null);
@@ -9834,11 +9834,12 @@ function sgrabEnd(){const g=sgrab;sgrab=null;SGUIDE=[];if(!g)return false;if(g.k
 /* ---- 配置の基準（作者が D・B・B を選択 2026-12-18）：目盛りに吸い付き、近くの物と高さ・位置がそろうとそちらを優先して線を出す ----
    対象は表面のパーツ（ブロック・装甲床の面）と大型ブロック（貼るとき・ドラッグ）。オン・オフは左の階の列、目盛り（0.1・0.25・0.5・1m）は ⚙ 調整。端末に覚える：crawlerSnap */
 const SNAPSTEPS=[0.1,0.25,0.5,1];
-let SNAP={on:true,step:0.25};try{const v=JSON.parse(localStorage.getItem('crawlerSnap')||'null');if(v&&typeof v==='object'){SNAP.on=v.on!==false;if(SNAPSTEPS.includes(+v.step))SNAP.step=+v.step;}}catch(e){}
+// 作者の指示 2026-12-18：「表示の意味が分からない。表面を移動するようにだけして」→ そろえる・線・ボタンは出さない（仕組みは残して止めておく）
+let SNAP={on:false,step:0.25};
 function snapSave(){try{localStorage.setItem('crawlerSnap',JSON.stringify(SNAP));}catch(e){}}
 let SGUIDE=[],SGT=0;
 const SNAPTHR=()=>Math.max(0.08,Math.min(0.2,SNAP.step*0.45));
-function SNAPBTNS(inWin){return (inWin?'<div class="ahd">そろえる（目盛りと近くの物）</div>':SEP('そろえる（目盛りと近くの物）'))+`<button class="it${SNAP.on?' on':''}" data-snapt="1"><div style="font-size:15px;line-height:18px;margin-bottom:1px">🧲</div>${SNAP.on?'そろえる：オン':'そろえる：オフ'}<small>切り替え</small></button>`
+function SNAPBTNS(inWin){return '';return (inWin?'<div class="ahd">そろえる（目盛りと近くの物）</div>':SEP('そろえる（目盛りと近くの物）'))+`<button class="it${SNAP.on?' on':''}" data-snapt="1"><div style="font-size:15px;line-height:18px;margin-bottom:1px">🧲</div>${SNAP.on?'そろえる：オン':'そろえる：オフ'}<small>切り替え</small></button>`
   +SNAPSTEPS.map(v=>`<button class="it${SNAP.step===v?' on':''}" data-snst="${v}">目盛り<small>${v}m</small></button>`).join('');}
 function snapBind(root){root.querySelectorAll('[data-snapt]').forEach(b=>b.onclick=e=>{e.stopPropagation();SNAP.on=!SNAP.on;snapSave();toast(SNAP.on?`そろえる：オン（目盛り ${SNAP.step}m と、近くの物の高さ・位置にそろいます）`:'そろえる：オフ（自由な位置に置けます）');buildPalette();renderLvBar();if(typeof selWinRender==='function'&&selActive())selWinRender();});
   root.querySelectorAll('[data-snst]').forEach(b=>b.onclick=e=>{e.stopPropagation();SNAP.step=+b.dataset.snst;SNAP.on=true;snapSave();toast(`目盛りを ${SNAP.step}m にしました`);buildPalette();renderLvBar();if(typeof selWinRender==='function'&&selActive())selWinRender();});}
