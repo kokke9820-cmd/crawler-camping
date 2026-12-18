@@ -2598,7 +2598,7 @@ function buildVehicle0(){
   if(FRONT<0)mirrorX(base,0); // 逆向き：車台の前後を入れ替える（履帯まわりは入れ替えない）
   cutApplyHull(base,0,cl);   // 車台の角を切る（形状の多様性）
   // ---- フェンダー（履帯ユニットごと） ----
-  for(const R of TK.rows)if(customTracks()?R.side:!CFG.under)R.units.forEach((U,ui)=>{{const sd=R.s;const tz={zi:Math.abs(R.zc)-R.tw/2,zo:Math.abs(R.zc)+R.tw/2};const zl=Math.min(sd*tz.zi,sd*tz.zo)-0.03,zh=Math.max(sd*tz.zi,sd*tz.zo)+0.03,zout=sd>0?zh:zl;
+  for(const R of TK.rows)if((customTracks()?R.side:!CFG.under)&&!(R.T&&R.T.hid))R.units.forEach((U,ui)=>{{const sd=R.s;const tz={zi:Math.abs(R.zc)-R.tw/2,zo:Math.abs(R.zc)+R.tw/2};const zl=Math.min(sd*tz.zi,sd*tz.zo)-0.03,zh=Math.max(sd*tz.zi,sd*tz.zo)+0.03,zout=sd>0?zh:zl;
     const fy=U.top+0.08,x0=U.idl.x-U.idl.r-0.12,x1=U.spr.x+U.spr.rp*0.35;
     const fd=boxPart(x0,fy,zl,x1,fy+0.05,zh,shadeHex(CAB,0.92),{top:shadeHex(CAB,0.98)});
     {const sg=[];for(let x=x0+0.9;x<x1;x+=1.1)sg.push([[x,fy+0.052,zl+0.05],[x,fy+0.052,zh-0.05]]);addLines(fd,[0,1,0],[0,fy+0.05,(zl+zh)/2],sg,'rgba(20,18,12,0.35)',0.8);}
