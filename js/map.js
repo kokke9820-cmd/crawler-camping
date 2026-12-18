@@ -131,9 +131,13 @@ function talLoc(x,z){const c=TAL.c,a=TAL.a0,dx=x-c.x,dz=z-c.z;return[dx*Math.cos
 function talAw(o,d){return smooth01((-o/(d||1)+0.45)/0.6);} // 平地側ほど1（山の側は0）
 function talBasinW(x,z){if(!TAL.on||!TAL.c||!TAL.a0&&TAL.a0!==0)return 0;const c=TAL.c,d=Math.hypot(x-c.x,z-c.z);if(d>TALB.RB+850)return 0;const o=talLoc(x,z)[0];return talAw(o,d)*(d<TALB.RB?1:1-smooth01((d-TALB.RB)/850));}
 function talHillM(d,x,z){const q=d/TALB.RH;if(q>=1)return 0;const c0=1-Math.pow(q,1.35),k=c0*9,n=Math.floor(k),f=k-n;return TALB.HM*(n+smooth01((f-0.5)/0.5))/9+fbm(x/40,z/40,1901,2)*5*c0;} // 段々の丘
+// 橋の終わりの洞窟の入り口（作者の指示 2026-12-18「橋の終わりの街への入り口を奥深い洞窟にする」）。s＝口から外へ（中は負）、l＝横
+var TCV={W:22,SP:17,DEEP:72,F:14};
+function talCave(x,z){const c=TAL.c,B=TAL.B;if(!B)return[1e9,1e9];const dx=B.ax-c.x,dz=B.az-c.z,L=Math.hypot(dx,dz)||1,ux=dx/L,uz=dz/L,mx=c.x+ux*(TALB.RH+TCV.F),mz=c.z+uz*(TALB.RH+TCV.F),px=x-mx,pz=z-mz;return[px*ux+pz*uz,-px*uz+pz*ux];}
 function talGround(x,z,h){const c=TAL.c;if(!TAL.on||!c||!c.h)return h;const d=Math.hypot(x-c.x,z-c.z);if(d>TALB.RB+900)return h;
   const w=talBasinW(x,z);if(w>0){const q=clamp((d-TALB.RH-50)/(TALB.RB-TALB.RH-50),0,1),sn=Math.sin(Math.PI*q),t=c.h-TALB.DV*Math.pow(sn,0.9)+fbm(x/180,z/180,1903,3)*14*sn;h+=(t-h)*w;}
   if(d<TALB.RH)h=Math.max(h,c.h+talHillM(d,x,z));
+  if(TAL.B&&d<TALB.RH+40){const [cs,cl]=talCave(x,z);if(cs<4&&cs>-TCV.DEEP-45&&Math.abs(cl)<TCV.W+(cs>-2?8:45))h=Math.min(h,c.h-1);} // 洞窟の中（地面をくりぬく。上は岩の屋根でふさぐ）
   const [rw,rh]=talRoad(x,z);if(rw>0)h+=(rh-h)*rw;return h;}
 function talRoad(x,z){if(!TAL.on)return[0,0];const c=TAL.c,d=Math.hypot(x-c.x,z-c.z);if(d<TALB.RB-200||d>TAL.len+600)return[0,0];
   const P=TAL.P;let bl=1e9,bh=0;for(let i=1;i<P.length;i++){const ax=P[i-1][0],az=P[i-1][1],vx=P[i][0]-ax,vz=P[i][1]-az,ll=vx*vx+vz*vz||1,t=clamp(((x-ax)*vx+(z-az)*vz)/ll,0,1),lat=Math.hypot(x-ax-vx*t,z-az-vz*t);if(lat>TAL.W+TAL.F)continue;if(Math.hypot(ax+vx*t-c.x,az+vz*t-c.z)<TALB.RB-30)continue;
@@ -1737,7 +1741,7 @@ function talParts(c){const R=rng(9101),Y=c.h,F=[],EMF=[],RH=TALB.RH,HM=TALB.HM;
     face(C.map(([a,b])=>P(a,b,y1)).reverse(),top||mul(col,1.08),ref);return P;};
   const KC=['#f0c690','#f8d8a8','#e8b07c','#fce4bc','#f0b88c','#ffe6c4','#dca070','#f4c49c','#ecd0a8','#fcbc90','#e0c09c','#f6d0a0'];
   // ---- 丘の家（段々の斜面にぎっしり。上ほど小さく密に、外を向いた面に暗い窓） ----
-  let nh=0;for(let x=-RH;x<RH;x+=11)for(let z=-RH;z<RH;z+=11){const xx=x+(R()-0.5)*5,zz=z+(R()-0.5)*5,d=Math.hypot(xx,zz);if(d>RH-6||d<20)continue;if(R()<0.06)continue;{const aw=talAw(talLoc(c.x+xx,c.z+zz)[0],d),rb=RH*(0.8+0.08*Math.sin(Math.atan2(zz,xx)*5)+fbm(xx/50,zz/50,1921,2)*0.12);if(aw>0.4&&d>rb)continue;} // 平地側のすそは赤い岩肌を見せる
+  let nh=0;for(let x=-RH;x<RH;x+=11)for(let z=-RH;z<RH;z+=11){const xx=x+(R()-0.5)*5,zz=z+(R()-0.5)*5,d=Math.hypot(xx,zz);if(d>RH-6||d<20)continue;if(R()<0.06)continue;{const [cs,cl]=talCave(c.x+xx,c.z+zz);if(cs>-150&&Math.abs(cl)<95+cs*0.2)continue;} // 洞窟と岩の張り出しの所{const aw=talAw(talLoc(c.x+xx,c.z+zz)[0],d),rb=RH*(0.8+0.08*Math.sin(Math.atan2(zz,xx)*5)+fbm(xx/50,zz/50,1921,2)*0.12);if(aw>0.4&&d>rb)continue;} // 平地側のすそは赤い岩肌を見せる
     const an=Math.atan2(zz,xx)+(R()-0.5)*0.3,big=R()<0.08,dd=big?15+R()*7:8+R()*5,ww=big?14+R()*8:8+R()*6,ca=Math.cos(an),sa=Math.sin(an);
     let lo=1e9,hi=-1e9;for(const[a,b]of[[-dd/2,-ww/2],[dd/2,-ww/2],[dd/2,ww/2],[-dd/2,ww/2]]){const g=ghT(xx+a*ca-b*sa,zz+a*sa+b*ca);lo=Math.min(lo,g);hi=Math.max(hi,g);}if(hi-lo>22)continue;
     const st=big?2+Math.floor(R()*3):1+Math.floor(R()*2.6),top=hi+st*3.2+0.4,col=KC[Math.floor(R()*KC.length)];
@@ -1781,6 +1785,35 @@ function talParts(c){const R=rng(9101),Y=c.h,F=[],EMF=[],RH=TALB.RH,HM=TALB.HM;
         for(const v of[-HW,HW])face(v<0?[P(sa,v,g),P(sa,v,g),P(sa,v,spr),P(sa,v,spr)]:[P(sa,v,g),P(sa,v,g),P(sa,v,spr),P(sa,v,spr)],ST,P(sa,0,g));}}
     // 橋の両はしの土台
     for(const s of[0,L]){const g=ghT(...[P(s,0,0)].map(p=>[p[0],p[2]])[0]);const C=[[s-8,-HW-3],[s+8,-HW-3],[s+8,HW+3],[s-8,HW+3]];for(let i=0;i<4;i++){const a=C[i],b=C[(i+1)%4];face([P(a[0],a[1],Math.min(g,-1)-4),P(b[0],b[1],Math.min(g,-1)-4),P(b[0],b[1],1.8),P(a[0],a[1],1.8)],i%2?DK:mul(DK,0.88),P(s,0,-20));}face(C.map(([a,b])=>P(a,b,1.8)).reverse(),mul(DK,1.1),P(s,0,-20));}}
+  const TNL=[];
+  // ---- 橋の終わりの洞窟（岩の張り出しに大きなアーチの口。中は奥へ長く続き、奥ほど暗い。壁に灯り） ----
+  {const W=TCV.W,SPR=TCV.SP,DEEP=TCV.DEEP,dx=B.ax-c.x,dz=B.az-c.z,LL=Math.hypot(dx,dz),ux=dx/LL,uz=dz/LL,M=[ux*(RH+TCV.F),uz*(RH+TCV.F)],P=(s_,l,y)=>[M[0]+ux*s_-uz*l,y,M[1]+uz*s_+ux*l];
+    const ROCK=hx('#b06a40'),RK2=hx('#7c4628'),DARK=hx('#020101'),jit=(a,b)=>fbm(a/9,b/9,1931,2)*5;
+    const arch=l=>{const q=Math.abs(l);return q>=W?SPR:SPR+Math.sqrt(W*W-q*q);}; // 口の形（立ち上がり＋半円）
+    const HT=74,HW0=92,S0=6,S1=-140;const hw=s_=>HW0-(S0-s_)*0.25,hbk=talHillM(RH+TCV.F-S1,0,0)+3;
+    // 岩の張り出し：正面（アーチの穴あき）・上・横
+    const NL=44,tp=l=>HT-44*Math.pow(Math.abs(l)/hw(S0),1.7)+fbm(l/16,2,1935,3)*16+fbm(l/5,4,1937,2)*4,fr=l=>S0+9*(1-Math.pow(l/hw(S0),2))+jit(l,7)*1.4;for(let k=0;k<NL;k++){const l0=-hw(S0)+2*hw(S0)*k/NL,l1=-hw(S0)+2*hw(S0)*(k+1)/NL,t0=tp(l0),t1=tp(l1),f0=fr(l0),f1=fr(l1);
+      const b0=Math.abs(l0)<W&&Math.abs(l1)<W?arch(l0):-3,b1=Math.abs(l0)<W&&Math.abs(l1)<W?arch(l1):-3,col=lerp3(ROCK,RK2,clamp(0.5+fbm(l0/14,1,1933,2),0,1));
+      for(let q=0;q<4;q++){const y0a=b0+(t0-b0)*q/4,y1a=b0+(t0-b0)*(q+1)/4,y0b=b1+(t1-b1)*q/4,y1b=b1+(t1-b1)*(q+1)/4,o0=jit(l0,q*3+1)*0.7,o1=jit(l1,q*3+1)*0.7,cq=lerp3(ROCK,RK2,clamp(0.5+fbm(l0/10,q*1.7,1939,2)*1.6,0,1));
+        face([P(f0+o0,l0,y0a),P(f1+o1,l1,y0b),P(f1+o1,l1,y1b),P(f0+o0,l0,y1a)],cq,P(S0-40,(l0+l1)/2,(y0a+y1a)/2));
+        if(q>0&&R()<0.35)face([P(f0+o0+0.3,l0,y0a-0.6),P(f1+o1+0.3,l1,y0b-0.6),P(f1+o1+0.3,l1,y0b+0.6),P(f0+o0+0.3,l0,y0a+0.6)],mul(RK2,0.55),P(S0-40,l0,y0a));}
+      const bk=(t,l)=>Math.max(t,hbk-30*Math.pow(Math.abs(l)/hw(S0),2));face([P(f0,l0,t0),P(f1,l1,t1),P(S1,l1*hw(S1)/hw(S0),bk(t1,l1)),P(S1,l0*hw(S1)/hw(S0),bk(t0,l0))],lerp3(col,hx('#c08060'),0.3),P((S0+S1)/2,(l0+l1)/2,-40));}
+    for(const sg of[-1,1]){const NS=10,ts=a=>Math.max(tp(sg*hw(S0)),0)+(hbk-30-tp(sg*hw(S0)))*Math.max(0,(S0-a)/(S0-S1))+jit(a,sg*9);for(let k=0;k<NS;k++){const a=S0+(S1-S0)*k/NS,b=S0+(S1-S0)*(k+1)/NS,ta=Math.max(4,ts(a)),tb=Math.max(4,ts(b)),la=sg*(hw(a)+jit(a,sg*4)),lb=sg*(hw(b)+jit(b,sg*4));
+      face([P(a,la,-4),P(b,lb,-4),P(b,lb,tb),P(a,la,ta)],k%2?ROCK:RK2,P((a+b)/2,0,30));}}
+    // 口のまわりの岩の縁（ごつごつした出っぱり）
+    for(let k=0;k<14;k++){const a0=Math.PI*k/14,a1=Math.PI*(k+1)/14,r0=W+2,r1=W+7+R()*5;const p0=[Math.cos(a0)*r0,SPR+Math.sin(a0)*r0],p1=[Math.cos(a1)*r0,SPR+Math.sin(a1)*r0],q1=[Math.cos(a1)*r1,SPR+Math.sin(a1)*r1],q0=[Math.cos(a0)*r1,SPR+Math.sin(a0)*r1],o=S0+3+R()*3;
+      face([P(o,p0[0],p0[1]),P(o,p1[0],p1[1]),P(o,q1[0],q1[1]),P(o,q0[0],q0[1])],lerp3(RK2,ROCK,R()),P(S0-30,0,SPR));face([P(S0,p0[0],p0[1]),P(o,p0[0],p0[1]),P(o,p1[0],p1[1]),P(S0,p1[0],p1[1])],mul(RK2,0.7),P(S0,0,SPR));}
+    for(const sg of[-1,1])for(let k=0;k<3;k++){const l=sg*(W+4+k*3),h=SPR*(0.9-k*0.25);face([P(S0+2+k*2,l-3,-1),P(S0+2+k*2,l+3,-1),P(S0+2+k*2,l+3,h),P(S0+2+k*2,l-3,h)],RK2,P(S0-30,l,h/2));}
+    // トンネル（奥へ長く。奥ほど暗い。壁の灯り）
+    const tn0=F.length,NA=10,STP=6,nseg=Math.ceil((DEEP+S0)/STP);
+    for(let k=0;k<nseg;k++){const a=S0-k*STP,b=Math.max(-DEEP,a-STP),dk=Math.pow(clamp(k/(nseg*0.8),0,1),0.6),wall=lerp3(hx('#3a2416'),hx('#000000'),dk),ref=y=>P((a+b)/2,0,y);
+      for(let j=0;j<NA;j++){const a0=Math.PI-j/NA*Math.PI,a1=Math.PI-(j+1)/NA*Math.PI,p0=[Math.cos(a0)*W,SPR+Math.sin(a0)*W],p1=[Math.cos(a1)*W,SPR+Math.sin(a1)*W];const am=(a0+a1)/2;face([P(a,p0[0],p0[1]),P(a,p1[0],p1[1]),P(b,p1[0],p1[1]),P(b,p0[0],p0[1])],j%2?wall:mul(wall,0.92),P((a+b)/2,Math.cos(am)*(W+30),SPR+Math.sin(am)*(W+30)));}
+      for(const sg of[-1,1])face([P(a,sg*W,0),P(b,sg*W,0),P(b,sg*W,SPR),P(a,sg*W,SPR)],mul(wall,0.95),P((a+b)/2,sg*(W+30),SPR/2));
+      face([P(a,-W,0.1),P(a,W,0.1),P(b,W,0.1),P(b,-W,0.1)],lerp3(hx('#3a2a1e'),hx('#020101'),dk),ref(-30));
+      if(k%3===0&&k<nseg-2)for(const sg of[-1,1])efc([P(a-4,sg*(W-0.3),6),P(a-6,sg*(W-0.3),6),P(a-6,sg*(W-0.3),8),P(a-4,sg*(W-0.3),8)],'#ffb060',P(a-5,sg*(W+30),7));
+      if(k%4===1){const ra=W+0.01;for(let j=0;j<NA;j++){const a0=Math.PI-j/NA*Math.PI,a1=Math.PI-(j+1)/NA*Math.PI;face([P(a,Math.cos(a0)*(W-0.4),SPR+Math.sin(a0)*(W-0.4)),P(a,Math.cos(a1)*(W-0.4),SPR+Math.sin(a1)*(W-0.4)),P(a-1.5,Math.cos(a1)*(W-0.4),SPR+Math.sin(a1)*(W-0.4)),P(a-1.5,Math.cos(a0)*(W-0.4),SPR+Math.sin(a0)*(W-0.4))],mul(wall,0.7),P(a+20,0,SPR));}}} // 支えの輪
+    {const E=-DEEP,ro=P(E-30,0,SPR);face([P(E,-W,0),P(E,W,0),P(E,W,SPR),P(E,-W,SPR)],DARK,ro);for(let j=0;j<NA;j++){const a0=Math.PI*j/NA,a1=Math.PI*(j+1)/NA;face([P(E,0,SPR),P(E,Math.cos(a0)*W,SPR+Math.sin(a0)*W),P(E,Math.cos(a1)*W,SPR+Math.sin(a1)*W)],DARK,ro);}} // いちばん奥
+    TNL.push(...F.splice(tn0,F.length-tn0));}
   // ---- 地面（霧の先でも谷と丘が見えるよう、本物の地面より少し下に描く） ----
   {const S=30,RM=2100,NN=Math.ceil(RM/S),G=[];for(let j=-NN;j<=NN;j++){const row=[];for(let i=-NN;i<=NN;i++){const x=i*S,z=j*S;row.push(Math.hypot(x,z)<RM+S*1.5?ghT(x,z)-2.5:null);}G.push(row);}
     const SAND=hx('#d2aa78'),RED=hx('#b86c44'),ROCK=hx('#a08268'),PALE=hx('#e4c8a0');
@@ -1791,7 +1824,7 @@ function talParts(c){const R=rng(9101),Y=c.h,F=[],EMF=[],RH=TALB.RH,HM=TALB.HM;
   // ---- 世界の位置へ ----
   const T=f=>{f.v=f.v.map(p=>[p[0]+c.x,p[1]+Y,p[2]+c.z]);f.fc=[f.fc[0]+c.x,f.fc[1]+Y,f.fc[2]+c.z];};
   F.forEach(T);EMF.forEach(T);TW.forEach(T);const Q=[],chunk=(L,o)=>{let cur=[],n=0;for(const f of L){if(n+f.v.length>60000){Q.push(partOf(cur,o));cur=[];n=0;}cur.push(f);n+=f.v.length;}if(cur.length)Q.push(partOf(cur,o));};
-  chunk(F);chunk(TW,{em:1,glow:0.05});chunk(EMF,{em:1,glow:0.5});TAL.tris=F.concat(EMF,TW).reduce((s,f)=>s+f.v.length-2,0);TAL.nh=nh;return Q;}
+  TNL.forEach(T);chunk(F.concat(TNL));chunk(TW,{em:1,glow:0.05});chunk(EMF,{em:1,glow:0.5});TAL.tris=F.concat(EMF,TW,TNL).reduce((s,f)=>s+f.v.length-2,0);TAL.nh=nh;return Q;}
 // 霧の先の影（丘と白い塔）
 function talSky(c,wx,wz,fx,fz,rx,rz,yAt,lt,wk){if(!TAL.on||!TAL.c)return;const g=TAL.c,dd=Math.hypot(g.x-wx,g.z-wz);if(dd<=g.r+(g.far||1500)-30||dd>30000)return;
   const pr=(x,y,z)=>{const ddx=g.x+x-wx,ddz=g.z+z-wz,qz=ddx*fx+ddz*fz;if(qz<200)return null;return[CW/2+focal*(ddx*rx+ddz*rz)/qz,yAt(g.h+y,qz)];};
