@@ -11083,7 +11083,9 @@ function cbAnalyze(){
 const cbW=w=>{const s=w.sk-1,t=w.st;return{r:t.r*(1+0.2*s),d:t.d*(1+0.8*s),p:t.p*(1+0.4*s),f:t.f*(1-0.1*Math.min(3,s)),v:t.v,s:t.s,k:t.k};};
 // 傷みの状態
 const cbD=D=>{D.z=D.z||{};D.c=D.c||{};for(const [o,a,b] of[['S','L','R'],['G','GL','GR']])if(D.z[o]){D.z[a]=(D.z[a]||0)+D.z[o]/2;D.z[b]=(D.z[b]||0)+D.z[o]/2;delete D.z[o];}return D;};
-const cbZf=(V,D,z)=>Math.max(0,1-((D.z||{})[z]||0)/V.zones[z].hp);
+const cbZf0=(V,D,z)=>Math.max(0,1-((D.z||{})[z]||0)/V.zones[z].hp);
+// 上の耐久は、前・左・右・後ろの傷みの平均と連動して下がる（作者の指示 2026-12-18）。上に直接当たった傷みと、どちらか大きい方
+const cbZf=(V,D,z)=>{const f=cbZf0(V,D,z);if(z!=='T')return f;const a=(cbZf0(V,D,'F')+cbZf0(V,D,'L')+cbZf0(V,D,'R')+cbZf0(V,D,'B'))/4;return Math.min(f,a);};
 const cbBroken=(D,c)=>((D.c||{})[c.key]||0)>=c.hp;
 const cbWreck=(V,D)=>['F','L','R','B','T'].some(z=>cbZf(V,D,z)<=0);
 function cbSpeedMul(V,D){if(!D)return 1;if(cbWreck(V,D))return 0;const g=Math.min(cbZf(V,D,'GL'),cbZf(V,D,'GR'));if(g<=0)return 0;let m=0.25+0.75*g;
@@ -11108,7 +11110,7 @@ if(gl){const _bd=gl.bufferData.bind(gl),_di2=gl.drawArraysInstanced.bind(gl);let
   gl.drawArraysInstanced=function(m,f,c,n){if(CBREC){CBREC.push({link:GM.link,inst:lastI,n,c});return;}return _di2(m,f,c,n);};}
 function cbFreeOpp(o){if(!o||!o.GM)return;const seen=new Set();const fr=m=>{if(m&&m.tri&&m.lin&&!seen.has(m)){seen.add(m);freeMesh(m);}};
   const walk=v=>{if(!v||typeof v!=='object')return;if(v.tri&&v.lin){fr(v);return;}if(v instanceof Map){v.forEach(walk);return;}if(Array.isArray(v))v.forEach(walk);else for(const k in v)if(k!=='parts')walk(v[k]);};
-  walk(o.GM);if(o.VS){freePanels(o.VS.dpan);for(const e of o.VS.rot||[])fr(e.mesh);}if(o.LEGM)walk(o.LEGM);o.GM=null;o.ops=[];}
+  walk(o.GM);if(o.VS){freePanels(o.VS.dpan);for(const e of o.VS.rot||[])fr(e.mesh);}if(o.LEGM)walk(o.LEGM);o.GM=null;o.ops=[];o.frames=null;}
 function cbBuildOpp(src){
   const pSnap=snapshot(),keep={},pVS=VS,pLEGM=LEGM,pMode=mode,pEdit=editMode,pLv=curLv,pFront=FRONT,pUi=typeof vehUiReset==='function'?vehUiReset:null;
   for(const k of Object.keys(GM)){keep[k]=GM[k];delete GM[k];}LEGM=null;CB.building=true;let R=null,err=null;
@@ -11122,8 +11124,17 @@ function cbBuildOpp(src){
     panelMeshes(VS.dpan);GM.dpan=VS.dpan;for(const e of VS.rot||[])e.mesh=fillMesh(mkMesh(),e.parts,{});GM.rot=VS.rot||[];
     mode='out';editMode='view';
     R=cbAnalyze();R.name=src.name;R.dmg={z:{},c:{}};
-    const ops=[],pVP=VPm;if(!VPm)VPm=M4.id();if(!MODEL_ID)MODEL_ID=M4.id();CBREC=ops;try{drawVehBody(CB.sky||skyAt(13),performance.now()/1000,false);}finally{CBREC=null;VPm=pVP;}
-    R.ops=ops;R.GM=Object.assign({},GM);R.VS=VS;R.LEGM=LEGM;
+    // 履帯・タイヤ・脚が動いて見えるよう、動きの途中を何コマか記録しておき、相手が進んだ分だけコマを進めて描く（作者の指示 2026-12-18）
+    const pVP=VPm;if(!VPm)VPm=M4.id();if(!MODEL_ID)MODEL_ID=M4.id();
+    const lg=legMode(),tr=!lg&&tireMode(),N=12,sTr=travel,sLS=Object.assign({},LEGST),sDr=driving;let P=TK.p||0.19,cyc=1;
+    if(tr){let d=9;for(const q of (tireCfg().P||[]))d=Math.min(d,q.d||d);P=Math.PI*Math.min(d,9);}
+    if(lg){try{const G=legGeom();cyc=Math.max(.5,2*(22*Math.PI/180)*Math.max(1,G.reach+W*.25)/.5);}catch(e){}}
+    const frames=[];
+    try{for(let k=0;k<=N;k++){const idle=k===N;travel=idle?0:k*P/N;driving=!idle;
+        if(lg){LEGST.ph=idle?0:k/N;LEGST.amp=idle?0:1;LEGST.tr=travel;LEGST.t=performance.now()/1000;LEGST.ot=LEGST.t;LEGST.off=null;LEGST.h=null;LEGST.dir=1;}
+        const ops=[];CBREC=ops;try{drawVehBody(CB.sky||skyAt(13),performance.now()/1000,false);}finally{CBREC=null;}frames.push(ops);}}
+    finally{VPm=pVP;travel=sTr;driving=sDr;Object.assign(LEGST,sLS);}
+    R.frames=frames;R.ops=frames[lg?N:0];R.N=N;R.P=P;R.cyc=cyc;R.lg=lg;R.trav=0;R.ph=0;R.still=0;R.GM=Object.assign({},GM);R.VS=VS;R.LEGM=LEGM;
   }catch(e){err=e;console.error(e);}
   finally{
     for(const k of Object.keys(GM))delete GM[k];Object.assign(GM,keep);VS=pVS;LEGM=pLEGM;if(pUi)vehUiReset=pUi;
@@ -11152,6 +11163,9 @@ function cbStep(dt){const O=CB.opp;if(!O||!DRIVE.on)return;const me=cbMe();if(!m
     const hd=Math.atan2(mz*O.front,mx*O.front),dh=cbWrap(hd-O.h);O.h+=clamp(dh,-0.5*dt,0.5*dt);
     const tv=Math.min(O.spd,9)*om*(Math.abs(dh)<0.6?1:0.3);O.v+=clamp(tv-O.v,-3*dt,1.5*dt);}else O.v+=clamp(-O.v,-4*dt,4*dt);
   O.x+=O.front*Math.cos(O.h)*O.v*dt;O.z+=O.front*Math.sin(O.h)*O.v*dt;
+  if(O.frames){const dh=O._h0==null?0:cbWrap(O.h-O._h0);O._h0=O.h;const mv=O.v*dt,turn=Math.abs(dh)*O.W*0.5;O.trav+=mv*O.front;
+    if(O.lg){O.ph+=(Math.abs(mv)+turn)/O.cyc*(mv<-1e-4?-1:1);O.still=Math.abs(mv)+turn>1e-3*dt*60?0:O.still+dt;}
+    const k=O.lg?(O.still>0.4?O.N:Math.floor(((O.ph%1)+1)%1*O.N)%O.N):Math.floor((((O.trav/O.P)%1)+1)%1*O.N)%O.N;O.ops=O.frames[k];}
   if(TC.loc){const L0=TC.loc;O.x=clamp(O.x,L0.x0+6,L0.x0+TC.LEN-6);O.z=clamp(O.z,L0.z0+6,L0.z0+TC.WID-6);}
   {const nd=Math.hypot(VEH.x-O.x,VEH.z-O.z),mn=Math.max(L,W)/2+Math.max(O.L,O.W)/2+2;if(nd<mn){const k=(mn-nd)/(nd||1);O.x-=(VEH.x-O.x)*k;O.z-=(VEH.z-O.z)*k;O.v*=0.5;}}
   O.y+=(groundH(O.x,O.z)-O.y)*Math.min(1,dt*6);
