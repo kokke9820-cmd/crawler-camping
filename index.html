@@ -6789,6 +6789,7 @@ in vec3 vCol;in vec3 vWorld;in float vKind;in vec3 vNor;in vec3 vLoc;
 uniform float uDirt,uDirtY,uPat;uniform vec3 uPc2,uPc3;
 uniform vec3 uLight,uFog,uEye,uGlass,uLD;uniform float uFogOn,uNight,uAlpha;uniform vec4 uTint,uPaint;uniform vec2 uFogD;
 uniform float uClip;uniform mat4 uVInv;uniform highp sampler2D uRoom;uniform vec4 uRG;uniform vec2 uRH;
+uniform float uDOn,uDN,uDFr;uniform float uDZ[7];uniform vec4 uDH[48];uniform vec4 uDB;uniform mat4 uDInv;
 out vec4 o;
 bool rmAt(int i,int j,int k){return texelFetch(uRoom,ivec2(i+1,k*(int(uRG.y)+2)+j+1),0).r>0.5;}
 float h3(vec3 p){p=fract(p*0.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
@@ -6821,6 +6822,39 @@ float patK(vec3 q){int pi=int(uPat+.5);float t=0.;
   else if(pi==12){t=fract((q.x+q.y+q.z)*1.25)<0.5?1.:2.;}
   else if(pi==13){float a=vn(vec3(q.x*6.,q.y*0.6,q.z*6.)+71.);t=a>0.68?1.:(vn(q*3.+81.)>0.8?1.:0.);}
   return t;}
+// 破損の表現（製造面の更新リストの6つ目 2026-12-18。作者が 1B・2B・3C・4C を選択）：汚れの上に重ねる。直すと消える
+// q＝車両の中の位置、m＝車両の中の面の向き。uDZ＝7か所の傷み（0〜1。前・左・右・後ろ・上・左の足回り・右の足回り）
+float dZone(vec3 q,vec3 m){if(q.y<uDB.z-0.1)return q.z*uDFr>0.?uDZ[6]:uDZ[5];
+  if(m.y>0.7)return uDZ[4];if(abs(m.x)>=abs(m.z))return m.x*uDFr>0.?uDZ[0]:uDZ[3];return m.z*uDFr>0.?uDZ[2]:uDZ[1];}
+// uDH：当たった跡（2つで1組。A＝位置と種類（0はじいた・1傷めた/止まった・2貫通・3壊れた部品の焦げ・4壊れた操縦室）、B＝弾の向きと大きさ）
+vec3 dmgCol(vec3 a,vec3 q,vec3 m,inout float dk){
+  float d=dZone(q,m),ex=1.;
+  if(q.y>uDB.z-0.1&&q.y<uDB.w)ex=max(smoothstep(uDB.x-0.6,uDB.x-0.12,abs(q.x)),smoothstep(uDB.y-0.6,uDB.y-0.12,abs(q.z))); // 車内の壁・床・家具には付けない
+  d*=ex;
+  if(d>0.02){float s1=vn(q*vec3(0.45,0.3,0.45)+13.)*0.55+vn(q*vec3(2.4,1.2,2.4)+5.)*0.3+vn(q*9.+2.)*0.15,th=1.-d*0.62;
+    float soot=smoothstep(th,th+0.16,s1),rim=smoothstep(th-0.14,th,s1)*(1.-soot);
+    a=mix(a,vec3(.3,.2,.12),rim*0.5*min(1.,d*2.));a=mix(a,vec3(.06,.055,.05),soot*0.8);
+    float sc=vn(vec3(q.x*2.+q.z*6.,q.y*24.,q.z*2.+q.x*6.));a=mix(a,vec3(.58,.56,.52),smoothstep(0.84,0.92,sc+d*0.06)*min(1.,d*1.6)*0.55);
+    dk*=1.-d*0.3*smoothstep(0.55,0.8,vn(q*2.3+29.));}
+  int N=int(uDN+.5);
+  for(int i=0;i<24;i++){if(i>=N)break;vec4 A=uDH[i*2],B=uDH[i*2+1];vec3 v=q-A.xyz;float ty=A.w,s=B.w,r;
+    if(ty<2.5){if(ex<0.3)continue;float t=dot(v,B.xyz);if(t<-0.7||t>(A.y<uDB.z?1.4:0.45)||dot(m,B.xyz)>0.3)continue;r=length(v-B.xyz*t);}else r=length(v);
+    if(r>s*2.4+0.3)continue;
+    float rj=r*(0.8+0.45*vn(q*13.+float(i)*3.7));
+    if(ty>2.5){float k=1.-smoothstep(s*0.4,s*1.2,rj);a=mix(a,vec3(.05,.045,.04),k*0.92);a=mix(a,vec3(.3,.24,.34),smoothstep(s*1.6,s*1.1,rj)*(1.-k)*0.35);dk*=1.-k*0.2;continue;}
+    if(ty>1.5){float h=0.04+0.07*s;
+      vec3 lat=v-B.xyz*dot(v,B.xyz);float lw=length(vec2(lat.x,lat.z));if(v.y<-h&&v.y>-s*2.2&&lw<h*0.55+0.03*vn(q*9.+float(i)))a=mix(a,vec3(.05,.04,.03),0.75*(1.+v.y/(s*2.2)));
+      if(rj<h){a=vec3(.015);dk*=0.5;continue;}
+      if(rj<h*1.45){a=mix(vec3(.5,.46,.4),vec3(.45,.26,.12),smoothstep(h,h*1.45,rj));continue;}
+      float k=1.-smoothstep(h,s*0.95,rj);a=mix(a,vec3(.07,.06,.05),pow(k,1.3)*0.9);continue;}
+    if(ty>0.5){float k=1.-smoothstep(0.05,s*0.55,rj);a=mix(a,vec3(.1,.085,.07),k*0.75);if(rj<0.03+0.035*s){a=vec3(.6,.58,.53);dk*=0.8;}continue;}
+    if(rj<0.05+0.05*s){a=mix(a,vec3(.72,.7,.64),0.8);}else if(rj<0.08+0.07*s)a=mix(a,vec3(.12,.1,.08),0.5);}
+  return a;}
+// 窓：壊れた操縦室と貫通の近くの窓にひび
+vec3 dmgGlass(vec3 c,vec3 q){int N=int(uDN+.5);
+  for(int i=0;i<24;i++){if(i>=N)break;vec4 A=uDH[i*2],B=uDH[i*2+1];if(A.w<1.5||(A.w>2.5&&A.w<3.5))continue;float s=B.w*(A.w>3.5?1.6:0.8),r=length(q-A.xyz);if(r>s)continue;
+    float f=1.-r/s,cr=abs(vn(q*6.+float(i)*5.)-0.5)*abs(vn(q*15.+float(i))-0.5);c=mix(c,vec3(.86,.9,.92),smoothstep(0.012,0.,cr)*0.85*f);c*=1.-0.35*f*f;}
+  return c;}
 void main(){
   // 脚・腕などは部屋の中に入る部分を描かない（作者の指示 2026-12-16）
   if(uClip>0.5){vec3 q=(uVInv*vec4(vWorld,1.)).xyz;float fx=q.x+uRG.x*.5,fz=q.z+uRG.y*.5,fy=(q.y-uRG.w)/uRH.x;
@@ -6831,11 +6865,12 @@ void main(){
   vec3 n=normalize(vNor);float sh=0.56+0.44*max(0.,dot(n,uLD));vec3 c;
   // 汚れ（作者が選択 2026-12-18）：部品の汚れの段階は kind の10の位（1＝使い込み・2＝さびだらけ）。無ければ uDirt
   float vk=vKind,dl=uDirt;if(vk>9.5){dl=floor(vk/10.+0.001);vk-=dl*10.;}
-  if(vk>2.5)c=uGlass;
+  vec3 dq=vec3(0),dm=vec3(0,1,0);if(uDOn>0.5){dq=(uDInv*vec4(vWorld,1.)).xyz;dm=normalize(mat3(uDInv)*n);}
+  if(vk>2.5){c=uGlass;if(uDOn>0.5)c=dmgGlass(c,dq);}
   else if(vk>1.5)c=uNight>0.3?vec3(1.,.78,.47):vCol*sh*uLight;
   else if(vk>0.5)c=vCol;
   else{vec3 a=vCol;if(vk>0.1&&uPaint.a>0.5){float l=dot(vCol,vec3(.3,.59,.11));vec3 pc=uPaint.rgb;if(uPat>0.5){float t=patK(vLoc);pc=t>1.5?uPc3:(t>0.5?uPc2:pc);}a=pc*clamp(l/0.4,0.35,1.7);}
-    if(dl>0.5)a=grime(a,n,dl);c=a*sh*uLight;}
+    if(dl>0.5)a=grime(a,n,dl);float dk=1.;if(uDOn>0.5)a=dmgCol(a,dq,dm,dk);c=a*sh*dk*uLight;}
   if(uFogOn>1.5){float d=distance(vWorld,uEye);float t=clamp((d-uFogD.x)/max(1.,uFogD.y),0.,1.);t=1.-(1.-t)*(1.-t);if(uFogOn>2.99&&t>0.985)discard;c=mix(c,uFog,t*min(1.,uFogOn-2.));}
   else if(uFogOn>0.5){float d=distance(vWorld,uEye);c=mix(c,uFog,clamp((d-uFogD.x)/max(1.,uFogD.y),0.,.88));}
   c=mix(c,uTint.rgb,uTint.a);
@@ -8203,9 +8238,11 @@ function renderLvBar(){const el=document.getElementById('lvbar');let h='<div cla
     h+=`<button data-lv="${k}" class="${k===curLv&&(mode==='in'||editMode==='ext')&&!baseOn()?'on':''}" style="opacity:${used||k===0?1:0.6}">${LVNAME(k)}</button>`;}
   h+=`<button data-base="1" class="${baseOn()?'on':''}" style="font-size:11px;line-height:1.15;padding-top:3px;padding-bottom:3px">車体<br>基礎</button>`;
   h+=`<div class="gl" style="margin-top:4px">ブロック</div><input type="range" id="bkAlphaR" min="0" max="1" step="0.05" value="${BKALPHA}" title="大型ブロックの透け具合"><div class="gl" id="bkAlphaV">${BKALPHA>=0.99?'そのまま':BKALPHA<0.01?'100%透過（見えない）':Math.round((1-BKALPHA)*100)+'%透過'}</div>`;
+  if(window.DMG&&CFG.dmg&&(cbHasDmg(CFG.dmg)||(CFG.dmg.h&&CFG.dmg.h.length)))h+=`<div class="gl" style="margin-top:4px">傷み</div><button data-dmgv="1" class="${DMG.show?'on':''}" style="font-size:11px;line-height:1.15;padding-top:3px;padding-bottom:3px" title="傷・焦げ・煙を見せるか隠すか（運転中はいつも見えます）">${DMG.show?'💥 見る':'🚫 隠し中'}</button>`;
   el.innerHTML=h;{const r=el.querySelector('#bkAlphaR');if(r){r.oninput=()=>{BKALPHA=+r.value;const v=el.querySelector('#bkAlphaV');if(v)v.textContent=BKALPHA>=0.99?'そのまま':BKALPHA<0.01?'100%透過（見えない）':Math.round((1-BKALPHA)*100)+'%透過';try{localStorage.setItem('crawlerBkAlpha',String(BKALPHA));}catch(e){}};
     for(const ev of['pointerdown','touchstart','mousedown'])r.addEventListener(ev,e=>e.stopPropagation(),{passive:true});}}el.querySelectorAll('[data-lv]').forEach(b=>b.onclick=()=>{if(baseOn())switchTab('形');setLv(+b.dataset.lv);});
   el.querySelectorAll('[data-base]').forEach(b=>b.onclick=openBase);
+  el.querySelectorAll('[data-dmgv]').forEach(b=>b.onclick=()=>{DMG.show=!DMG.show;try{localStorage.setItem('crawlerDmgShow',DMG.show?'1':'0');}catch(e){}if(!DMG.show)DMG.fx=[];renderLvBar();toast(DMG.show?'傷みを見せます':'傷みを隠しました（運転中は見えます）');});
   placeViewBar();}
 function setView(v){if(trackViewSave&&baseOn()&&(v==='plan'||v==='iso')){baseCam(v==='plan');return;}curView=v;planView=v==='plan';
   if(v==='under'){setMode('out');curView='under';cam.tx=FRONT*(L/2-1.9);cam.ty=0.7;cam.tz=W/2+0.7;cam.dist=6.2;cam.pitch=0.14;cam.yaw=0.28;document.getElementById('side').classList.add('hide');if(!driving)toast('「▶走行」を押すと、履帯と転輪が動きます');renderViewBar();return;}
@@ -11188,7 +11225,8 @@ function cbResolve(s,hit){const T=s.to,TD=T===CB.opp?T.dmg:cbD(CFG.dmg||(CFG.dmg
   else if(W_.p>=eff*0.6){res='傷めた';dmg=W_.d*0.35;}
   else{res=/he|missile/.test(W_.k)?'装甲で止まった（爆風）':'装甲で止まった';dmg=W_.d*(/he|missile/.test(W_.k)?0.12:0.04);}
   const wasW=cbWreck(T,TD);TD.z[z]=Math.min(Q.hp,(TD.z[z]||0)+dmg);
-  if(comp){const was=cbBroken(TD,comp);TD.c[comp.key]=Math.min(comp.hp,(TD.c[comp.key]||0)+W_.d*0.8);if(!was&&cbBroken(TD,comp))cbLog(`${T===CB.opp?'相手':'自分'}の${comp.name}が壊れた`);}
+  if(comp){const was=cbBroken(TD,comp);TD.c[comp.key]=Math.min(comp.hp,(TD.c[comp.key]||0)+W_.d*0.8);if(!was&&cbBroken(TD,comp)){cbLog(`${T===CB.opp?'相手':'自分'}の${comp.name}が壊れた`);dmgBurst(cbToW(hit.TS,comp.pos),1);}}
+  try{dmgAddHit(TD,hit,W_,res,z,T);}catch(e){}
   const he=/he|mortar|missile/.test(W_.k),P=hit.p;
   CB.fx.push({x:P[0],y:P[1],z:P[2],r:res==='はじいた'?0.4:he?1.4:0.6,gr:he?3:1.2,col:res==='はじいた'?[1,0.95,0.7]:[1,0.55,0.2],a:1,life:he?0.5:0.25,max:he?0.5:0.25,add:1});
   if(he||res==='貫通')CB.fx.push({x:P[0],y:P[1],z:P[2],r:0.8,gr:2,col:[0.3,0.28,0.26],a:0.6,life:2,max:2,vy:1.2});
@@ -11199,27 +11237,28 @@ function cbResolve(s,hit){const T=s.to,TD=T===CB.opp?T.dmg:cbD(CFG.dmg||(CFG.dmg
 // ---- 描く：相手の車両・弾・火花・煙 ----
 function cbDraw(sky){const O=CB.opp;if(!O||!O.ops)return;const WM=worldMatrix();
   const OM=M4.mul(WM,M4.mul(M4.tr(O.x,O.y,O.z),M4.ry(-O.h)));
-  setMainCommon(sky);useMain(sky.light,true);GHOSTA=1;const gls=[];
+  setMainCommon(sky);useMain(sky.light,true);GHOSTA=1;const gls=[];const dOn=dmgSet(O,cbD(O.dmg),OM);
   for(const op of O.ops){
     if(op.rot){const e=op.rot;if(!e.mesh)continue;const w=O.weaps.find(q=>q.rotId===e.id),yw=w&&O.wst[w.key]!=null?O.wst[w.key]:op.cur;
-      const [px,py,pz]=e.pivot;let R=M4.mul(M4.tr(px,py,pz),M4.mul(M4.ry(yw),M4.tr(-px,-py,-pz)));if(e.mf)R=rotMat(e);else if(e.xf)R=M4.mul(e.xf,R);drawMesh(e.mesh,M4.mul(OM,M4.mul(op.VM,R)));continue;}
+      const [px,py,pz]=e.pivot;let R=M4.mul(M4.tr(px,py,pz),M4.mul(M4.ry(yw),M4.tr(-px,-py,-pz)));if(e.mf)R=rotMat(e);else if(e.xf)R=M4.mul(e.xf,R);if(dOn)R=dmgTilt(e,R,O,O.dmg);drawMesh(e.mesh,M4.mul(OM,M4.mul(op.VM,R)));continue;}
     if(op.link){if(!op.inst||!op.link||!op.link.vao)continue;gl.useProgram(PN.p);gl.uniformMatrix4fv(PN.u.uVP,false,M4.mul(VPm,OM));gl.uniform3fv(PN.u.uLight,sky.light);gl.uniform3fv(PN.u.uLD,LD);gl.uniform1f(PN.u.uFogOn,fogAmt(true));if(PN.u.uFogD)gl.uniform2fv(PN.u.uFogD,fogD());gl.uniform1f(PN.u.uAlpha,1);gl.uniform4fv(PN.u.uTint,[0,0,0,0]);
       gl.uniform3fv(PN.u.uRust,C_RUST.map(v=>v/255));gl.uniform1f(PN.u.uNight,NIGHT);gl.uniform3fv(PN.u.uGlass,GLASS.map(v=>v/255));gl.uniform3fv(PN.u.uEye,eye);gl.uniform3fv(PN.u.uFog,HAZE.map(v=>v/255));
       gl.bindBuffer(gl.ARRAY_BUFFER,op.link.ib);gl.bufferData(gl.ARRAY_BUFFER,op.inst,gl.DYNAMIC_DRAW);gl.bindVertexArray(op.link.vao);gl.drawArraysInstanced(gl.TRIANGLES,0,op.c,op.n);useMain(sky.light,true);continue;}
     if(op.o&&op.o.alpha!=null&&op.o.alpha<1){gls.push(op);continue;}
     drawMesh(op.m,M4.mul(OM,op.M||MODEL_ID),op.o);}
   if(gls.length){gl.depthMask(false);for(const op of gls)drawMesh(op.m,M4.mul(OM,op.M||MODEL_ID),op.o);gl.depthMask(true);}
+  dmgOff();if(dOn)try{dmgEmit(O,O.dmg,{x:O.x,y:O.y,z:O.z,h:O.h},DMG.dt);}catch(e){console.error(e);}
   // 大破した相手は煙を上げる
   if(cbWreck(O,O.dmg)&&Math.random()<0.3){const p=cbToW({x:O.x,y:O.y,z:O.z,h:O.h},[cbRnd(-O.hl,O.hl)*0.5,O.H,cbRnd(-O.hw,O.hw)*0.5]);CB.fx.push({x:p[0],y:p[1],z:p[2],r:1,gr:1.5,col:[0.2,0.19,0.18],a:0.5,life:3,max:3,vy:1.6});}
   cbSprites(WM);}
 let cbSprV=null;
-function cbSprites(WM){const A=[],B=[];const P=p=>{const x=p[0],y=p[1],z=p[2];return[WM[0]*x+WM[4]*y+WM[8]*z+WM[12],WM[1]*x+WM[5]*y+WM[9]*z+WM[13],WM[2]*x+WM[6]*y+WM[10]*z+WM[14]];};
+function cbSprites(WM,SH,FX){SH=SH||CB.shots;FX=FX||CB.fx;const A=[],B=[];const P=p=>{const x=p[0],y=p[1],z=p[2];return[WM[0]*x+WM[4]*y+WM[8]*z+WM[12],WM[1]*x+WM[5]*y+WM[9]*z+WM[13],WM[2]*x+WM[6]*y+WM[10]*z+WM[14]];};
   const put=(arr,p,col,a,r)=>{const q=P(p);for(const [u,v] of[[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]])arr.push(q[0],q[1],q[2],u,v,col[0],col[1],col[2],a,r);};
-  for(const s of CB.shots){const k=s.W.k,v=Math.hypot(s.vx,s.vy,s.vz)||1,d=[s.vx/v,s.vy/v,s.vz/v];
+  for(const s of SH){const k=s.W.k,v=Math.hypot(s.vx,s.vy,s.vz)||1,d=[s.vx/v,s.vy/v,s.vz/v];
     const col=k==='rail'?[0.5,0.8,1]:k==='mg'?[1,0.75,0.3]:k==='mortar'?[0.35,0.33,0.3]:[1,0.9,0.6],len=k==='rail'?6:k==='mg'?2:k==='mortar'?0.1:1.2,n=k==='mortar'?1:4,r=k==='mg'?0.07:k==='mortar'?0.18:0.12;
     for(let q=0;q<n;q++){const t=q/n*len;put(k==='mortar'?B:A,[s.x-d[0]*t,s.y-d[1]*t,s.z-d[2]*t],col,1-q/n*0.7,r*(1-q/n*0.5));}
     if(k==='missile')put(A,[s.x,s.y,s.z],[1,0.6,0.2],1,0.3);}
-  for(const f of CB.fx){const a=f.a*clamp(f.life/f.max,0,1);if(f.beam){const [p,q]=f.beam,n=Math.max(2,Math.min(80,Math.round(Math.hypot(q[0]-p[0],q[1]-p[1],q[2]-p[2])/1.2)));
+  for(const f of FX){const a=f.a*clamp(f.life/f.max,0,1);if(f.beam){const [p,q]=f.beam,n=Math.max(2,Math.min(80,Math.round(Math.hypot(q[0]-p[0],q[1]-p[1],q[2]-p[2])/1.2)));
       for(let i=0;i<=n;i++){const t=i/n;put(A,[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t,p[2]+(q[2]-p[2])*t],f.col,a,f.r);}continue;}
     put(f.add?A:B,[f.x,f.y,f.z],f.col,a,f.r);}
   if(!A.length&&!B.length)return;
@@ -11256,6 +11295,92 @@ function cbRepairStep(dt){if(!cbHasDmg(CFG.dmg)||timeScale<=0)return;const V=cbM
   if(!cbHasDmg(D)){toast('走りながらの修理が終わりました');try{save();saveInv();}catch(e){}}}
 function cbLost(V,D){let hp=0,nb=0;for(const z of ZK)hp+=D.z[z]||0;for(const c of V.comps){hp+=Math.min(c.hp,D.c[c.key]||0);if(cbBroken(D,c))nb++;}return{hp,nb,cost:Math.ceil(hp*3+nb*40)};}
 function cbFixAll(){CFG.dmg={z:{},c:{}};if(CB.opp)CB.opp.dmg={z:{},c:{}};try{save();}catch(e){}cbLog('全部直しました');cbPanelUpd();}
+/* ==== 破損の表現（製造面の更新リストの6つ目 2026-12-18。作者が 1B・2B・3C・4C を選択） ====
+   1B 傷んだ場所ほど焦げ・すす・はげた地金・へこみ。弾が当たった所に穴と焦げの跡（貫通は穴と下へたれる黒い筋、傷めた・止まったは黒いへこみ、はじいたは光る削れ）。
+      跡は CFG.dmg.h（[x,y,z,dx,dy,dz,種類,大きさ,場所]。車両の中の位置。24個まで）に残る。描き方（シェーダー）だけで出すので三角形は増えない。
+   2B 壊れた部品は黒く焦げて煙を出す。回る武装は砲身を下げて斜めに止まる。壊れた操縦室は窓にひび。
+   3C 傷みが半分を超えた場所から煙、4分の3で火、大破で火と黒い煙。ときどき火花・小さな爆発、足回りとエンジンからは油がたれる。部品が壊れた瞬間に爆発（粒は400個まで）。
+   4C 運転中と外観では見え、工房では左の「傷み：見る／隠す」で切り替える（端末に覚える：crawlerDmgShow）。車庫の絵には出さない。
+   汚れ（塗装の きれい・使い込み・さび）とは別で、その上に重ねる。直すと消え、汚れは残る。 */
+var DMG={show:(()=>{try{return localStorage.getItem('crawlerDmgShow')!=='0';}catch(e){return true;}})(),fx:[],t:-1,dt:0,
+  H:new Float32Array(192),Z:new Float32Array(7)};
+const DMGT={'はじいた':0,'傷めた':1,'貫通':2};
+function dmgAddHit(D,hit,W_,res,z,T){D.h=D.h||[];const ty=DMGT[res]!=null?DMGT[res]:1,he=/he|mortar|missile/.test(W_.k);
+  const s=clamp(0.22+W_.d/45,0.22,2.4)*(he?1.35:1),d=hit.dl,r2=v=>Math.round(v*100)/100;let p=hit.pl;
+  // 当たった箱は履帯などを含む大きめの箱なので、車体の箱まで弾の向きに進めた所を跡の位置にする（車体に当たらないときはそのまま）
+  if(T&&z[0]!=='G'){const lo=[-T.L/2,T.cl,-T.W/2],hi=[T.L/2,T.H,T.W/2];let t0=0,t1=4,ok=true;
+    for(let i=0;i<3&&ok;i++){if(Math.abs(d[i])<1e-6){if(p[i]<lo[i]||p[i]>hi[i])ok=false;continue;}let u=(lo[i]-p[i])/d[i],v=(hi[i]-p[i])/d[i];if(u>v){const q=u;u=v;v=q;}t0=Math.max(t0,u);t1=Math.min(t1,v);if(t0>t1)ok=false;}
+    if(ok)p=[p[0]+d[0]*t0,p[1]+d[1]*t0,p[2]+d[2]*t0];}
+  for(const q of D.h)if(q[6]===ty&&Math.hypot(q[0]-p[0],q[1]-p[1],q[2]-p[2])<0.12){q[7]=r2(Math.min(2.6,Math.max(q[7],s)+0.03));return;}
+  D.h.push([r2(p[0]),r2(p[1]),r2(p[2]),r2(d[0]),r2(d[1]),r2(d[2]),ty,r2(s),ZK.indexOf(z)]);
+  while(D.h.length>24){const n=D.h.findIndex(q=>q[6]<2);D.h.splice(n>=0?n:0,1);}}
+// 直したとき：場所の傷みが減った分だけ、古い跡から消す
+{const _f=cbFixAmt;cbFixAmt=function(V,D,hp){const b=Object.assign({},D.z);const r=_f(V,D,hp);if(Array.isArray(D.h)&&D.h.length){
+  ZK.forEach((z,zi)=>{const b0=b[z]||0;if(b0<=0.01)return;const ratio=(D.z[z]||0)/b0;const idx=D.h.map((q,n)=>q[8]===zi?n:-1).filter(n=>n>=0);const keep=Math.ceil(idx.length*ratio);
+    const del=new Set(idx.slice(0,idx.length-keep));if(del.size)D.h=D.h.filter((q,n)=>!del.has(n));});}return r;};}
+// 見えるか
+const dmgVis=()=>!THUMBING&&!CBREC&&!CB.building&&(DRIVE.on||DMG.show);
+const dmgAny=(V,D)=>!!(V&&D&&(cbHasDmg(D)||(D.h&&D.h.length)));
+function dmgLoc(P){if(!P._dl){const g=n=>gl.getUniformLocation(P.p,n);P._dl={on:g('uDOn'),n:g('uDN'),fr:g('uDFr'),z:g('uDZ'),h:g('uDH'),b:g('uDB'),inv:g('uDInv')};}return P._dl;}
+function dmgInv(m){const I=M4.id();for(let r=0;r<3;r++)for(let c=0;c<3;c++)I[c*4+r]=m[r*4+c];for(let r=0;r<3;r++)I[12+r]=-(I[r]*m[12]+I[4+r]*m[13]+I[8+r]*m[14]);return I;}
+// シェーダーに傷みを渡す。M＝車両を描く行列（車両の中の位置→描く位置）
+function dmgSet(V,D,M){if(!gl||!PM||!dmgVis()||!dmgAny(V,D)){dmgOff();return false;}D=cbD(D);
+  for(let k=0;k<7;k++)DMG.Z[k]=1-cbZf(V,D,ZK[k]);
+  const H=DMG.H;H.fill(0);let n=0;const put=(x,y,z,ty,dx,dy,dz,s)=>{if(n>=24)return;const o=n*8;H[o]=x;H[o+1]=y;H[o+2]=z;H[o+3]=ty;H[o+4]=dx;H[o+5]=dy;H[o+6]=dz;H[o+7]=s;n++;};
+  for(const c of V.comps)if(cbBroken(D,c)&&c.kind!=='eng')put(c.pos[0],c.pos[1],c.pos[2],c.kind==='cab'?4:3,0,0,0,c.kind==='weap'?1.1*Math.sqrt(c.sk||1):1.2);
+  const hs=D.h||[];for(let i=hs.length-1;i>=0&&n<24;i--){const q=hs[i];put(q[0],q[1],q[2],q[6],q[3],q[4],q[5],q[7]);}
+  const inv=dmgInv(M);
+  for(const P of[PM,PN]){if(!P)continue;const u=dmgLoc(P);if(!u.on)continue;gl.useProgram(P.p);gl.uniform1f(u.on,1);gl.uniform1f(u.n,n);gl.uniform1f(u.fr,V.front||1);
+    gl.uniform1fv(u.z,DMG.Z);gl.uniform4fv(u.h,H);gl.uniform4f(u.b,V.L/2,V.W/2,V.FY,V.H-0.35);gl.uniformMatrix4fv(u.inv,false,P===PN?M4.mul(dmgInv(M),M):inv);}
+  gl.useProgram(PM.p);return true;}
+function dmgOff(){if(!gl)return;for(const P of[PM,PN]){if(!P)continue;const u=dmgLoc(P);if(!u.on)continue;gl.useProgram(P.p);gl.uniform1f(u.on,0);}if(PM)gl.useProgram(PM.p);}
+// 壊れた回る武装：砲身の向きへ下げて斜めに止まる（2B）
+function dmgTilt(e,R,V,D){const w=V.weaps.find(q=>q.rotId===e.id);if(!w||!cbBroken(D,w))return R;
+  const d0=w.base,dx=R[0]*d0[0]+R[8]*d0[2],dz=R[2]*d0[0]+R[10]*d0[2],l=Math.hypot(dx,dz)||1,kx=dz/l,kz=-dx/l;
+  const a=(0.16+0.06*Math.sin(e.id*7.1))*1,c=Math.cos(a),s=Math.sin(a),t=1-c,T=M4.id();
+  T[0]=t*kx*kx+c;T[1]=s*kz;T[2]=t*kx*kz;T[4]=-s*kz;T[5]=c;T[6]=s*kx;T[8]=t*kx*kz;T[9]=-s*kx;T[10]=t*kz*kz+c;
+  const [px,py,pz]=e.pivot;return M4.mul(M4.tr(px,py-0.04,pz),M4.mul(T,M4.mul(M4.ry(0.05*Math.sin(e.id*3.3)),M4.mul(M4.tr(-px,-py,-pz),R))));}
+{const _r=drawRot;drawRot=function(VM,filter){if(!DMG.self||CBREC)return _r(VM,filter);const V=DMG.self.V,D=DMG.self.D;
+  for(const e of GM.rot||[]){if(!e.mesh||(filter&&!filter(e)))continue;drawMesh(e.mesh,M4.mul(VM,dmgTilt(e,rotMat(e),V,D)));}};}
+// ---- 煙・火・火花・油・小さな爆発（3C） ----
+const DFXMAX=400;
+const dfx=f=>{if(DMG.fx.length<DFXMAX)DMG.fx.push(f);};
+function dmgSparks(p,n,sp){for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,u=Math.random()*0.9+0.2,v=(sp||4)*(0.5+Math.random());
+  dfx({x:p[0],y:p[1],z:p[2],vx:Math.cos(a)*v*0.8,vy:u*v,vz:Math.sin(a)*v*0.8,g:9.8,r:0.05+Math.random()*0.04,gr:-0.05,col:[1,0.85,0.4],a:1,life:0.35+Math.random()*0.35,max:0.7,add:1});}}
+function dmgBurst(p,big){const k=big?1.5:1;
+  dfx({x:p[0],y:p[1],z:p[2],r:0.6*k,gr:4*k,col:[1,0.6,0.2],a:1,life:0.28,max:0.28,add:1});
+  dfx({x:p[0],y:p[1]+0.2,z:p[2],r:0.5*k,gr:1.6,col:[0.16,0.15,0.14],a:0.7,life:2.4,max:2.4,vy:1.3});dmgSparks(p,big?16:9,big?6:4);}
+const dmgRate=(r,dt)=>{const x=r*dt;return Math.floor(x)+(Math.random()<x%1?1:0);};
+function dmgZonePt(V,z){const fr=V.front||1,j=()=>(Math.random()-0.5),ex=V.L/2+0.3,ez=V.W/2+0.3,ym=V.FY+(V.H-V.FY)*(0.45+j()*0.4);
+  switch(z){case'F':return[fr*ex,ym,j()*V.W*0.8];case'B':return[-fr*ex,ym,j()*V.W*0.8];
+    case'R':return[j()*V.L*0.8,ym,fr*ez];case'L':return[j()*V.L*0.8,ym,-fr*ez];
+    case'T':return[j()*V.L*0.8,V.H+0.2,j()*V.W*0.8];case'GR':return[j()*V.hl*1.2,V.FY*0.5,fr*V.hw*0.9];default:return[j()*V.hl*1.2,V.FY*0.5,-fr*V.hw*0.9];}}
+function dmgEmit(V,D,S,dt){if(!dt||!V||!D||mode==='in')return;if(!DRIVE.on)dt*=0.5;/* 工房では半分の量 */D=cbD(D);const W_=p=>(cbToW(S,p)),wreck=cbWreck(V,D);
+  const hs=D.h||[];
+  ZK.forEach((z,zi)=>{const d=1-cbZf(V,D,z);if(d<0.3)return;
+    const pens=hs.filter(q=>q[8]===zi&&q[6]===2).slice(-3),fix=(V._dzp=V._dzp||{})[z]||(V._dzp[z]=dmgZonePt(V,z)),pt=()=>{if(pens.length){const q=pens[(Math.random()*pens.length)|0];return[q[0]-q[3]*0.3,q[1]-q[4]*0.3,q[2]-q[5]*0.3];}return fix;};
+    if(d>0.5)for(let i=dmgRate((d-0.45)*5,dt);i-->0;){const p=W_(pt()),g=0.45-d*0.3;dfx({x:p[0],y:p[1],z:p[2],r:0.18,gr:0.45+d*0.35,col:[g,g*0.97,g*0.93],a:0.28+d*0.14,life:2.2,max:2.2,vy:1+d*0.6});}
+    if(d>0.75||wreck&&z[0]!=='G')for(let i=dmgRate(wreck?26:20,dt);i-->0;){const p=W_(pt());dfx({x:p[0]+(Math.random()-0.5)*0.3,y:p[1],z:p[2]+(Math.random()-0.5)*0.3,r:0.3+Math.random()*0.2,gr:-0.3,col:[1,0.45+Math.random()*0.25,0.12],a:0.9,life:0.45,max:0.45,vy:1.8,add:1});}
+    if(Math.random()<dt*0.5*d)dmgSparks(W_(pt()),5,3.5);
+    if(d>0.7&&Math.random()<dt*0.07)dmgBurst(W_(pt()),false);
+    if(z[0]==='G'&&d>0.35)for(let i=dmgRate(1.5*d,dt);i-->0;){const p=W_(dmgZonePt(V,z));dfx({x:p[0],y:p[1],z:p[2],vy:-0.3,g:6,r:0.05,gr:0,col:[0.08,0.06,0.04],a:0.95,life:0.35,max:0.35});}});
+  for(const c of V.comps){if(!cbBroken(D,c))continue;const p=W_(c.kind==='eng'?[c.pos[0]+(Math.random()-0.5)*V.hl,0.4,c.pos[2]+(Math.random()-0.5)*V.hw]:c.pos);
+    if(c.kind==='eng'){for(let i=dmgRate(2,dt);i-->0;)dfx({x:p[0],y:p[1],z:p[2],vy:-0.3,g:6,r:0.06,gr:0,col:[0.07,0.05,0.03],a:0.95,life:0.3,max:0.3});
+      for(let i=dmgRate(1.2,dt);i-->0;)dfx({x:p[0],y:p[1],z:p[2],r:0.3,gr:1.1,col:[0.2,0.19,0.18],a:0.5,life:2,max:2,vy:1.2});continue;}
+    for(let i=dmgRate(2.2,dt);i-->0;)dfx({x:p[0]+(Math.random()-0.5)*0.4,y:p[1]+0.3,z:p[2]+(Math.random()-0.5)*0.4,r:0.16,gr:0.55,col:[0.15,0.14,0.13],a:0.45,life:2.4,max:2.4,vy:1.1});
+    if(c.kind==='weap')for(let i=dmgRate(3,dt);i-->0;)dfx({x:p[0],y:p[1]+0.2,z:p[2],r:0.15,gr:-0.1,col:[1,0.5,0.15],a:0.85,life:0.4,max:0.4,vy:1.5,add:1});}
+  if(wreck)for(let i=dmgRate(2.5,dt);i-->0;){const p=W_([(Math.random()-0.5)*V.hl,V.H,(Math.random()-0.5)*V.hw]);dfx({x:p[0],y:p[1],z:p[2],r:0.4,gr:0.8,col:[0.12,0.115,0.11],a:0.42,life:3.2,max:3.2,vy:2});}}
+function dmgFxStep(dt){if(!dt)return;for(const f of DMG.fx){f.life-=dt;if(f.g)f.vy=(f.vy||0)-f.g*dt;f.x+=(f.vx||0)*dt;f.y+=(f.vy||0)*dt;f.z+=(f.vz||0)*dt;f.r=Math.max(0.01,f.r+(f.gr||0)*dt);}
+  DMG.fx=DMG.fx.filter(f=>f.life>0);}
+// 自分の車両：描く前に傷みを渡し、描いたあとに煙などを出す
+{const _v=drawVehBody;drawVehBody=function(sky,t,main){
+  if(!main||CBREC){dmgOff();return _v(sky,t,main);}
+  const dt=DMG.t<0?0:clamp(t-DMG.t,0,0.1);DMG.t=t;DMG.dt=(DRIVE.on&&typeof timeScale!=='undefined'&&timeScale<=0)?0:dt;
+  const V=CFG.dmg?cbMe():null,D=CFG.dmg?cbD(CFG.dmg):null;
+  const on=V&&dmgSet(V,D,vehMatrix());DMG.self=on?{V,D}:null;
+  try{_v(sky,t,main);}finally{dmgOff();DMG.self=null;}
+  try{if(on)dmgEmit(V,D,cbMeS(),DMG.dt);dmgFxStep(DMG.dt);}catch(e){console.error(e);}
+  if(DMG.fx.length&&mode!=='in'){try{cbSprites(worldMatrix(),[],DMG.fx);}catch(e){}}};}
 // 都市の「🛠 修理」
 {const _r=renderCity;renderCity=function(){const c=CITYUI.city;if(CITYUI.page!=='fix'){_r();if(CITYUI.page==='top'){const m=document.querySelector('#cyBody .cmenu');if(m&&!m.querySelector('[data-cbfix]')){const b=document.createElement('button');b.dataset.cbfix=1;
       const V=cbMe(),D=cbD(CFG.dmg||{}),L_=V?cbLost(V,D):{hp:0};b.innerHTML=`🛠 修理<small>${L_.hp>0.5?'傷み '+Math.round(L_.hp)+'・'+L_.cost+'Cr':'傷みはありません'}</small>`;b.onclick=()=>{CITYUI.page='fix';renderCity();};m.appendChild(b);}}return;}
