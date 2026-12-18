@@ -6931,7 +6931,7 @@ function bkPick(sx,sy){const [O,D]=bkRay(sx,sy);let best=null;for(const p of VS_
 const r3=x=>Math.round(x*1000)/1000;
 function bkMake(P,n){n=norm(n);
   // 軸に沿った面なら 0.25 マスにそろえる
-  const g=[P[0]+L/2,P[1]-FY,P[2]+W/2],stp=0.25;if(stp)for(let a=0;a<3;a++)if(Math.abs(n[a])<0.2)g[a]=Math.round(g[a]/stp)*stp;
+  const g=[P[0]+L/2,P[1]-FY,P[2]+W/2],stp=0;/* 作者の指示 2026-12-18：最初に置くときもドラッグと同じく、指の下の表面のその位置に付ける（0.25m刻みにそろえない） */if(stp)for(let a=0;a<3;a++)if(Math.abs(n[a])<0.2)g[a]=Math.round(g[a]/stp)*stp;if(BKS.mir&&Math.abs(n[2])<0.2&&Math.abs(g[2]-W/2)<0.15)g[2]=W/2;
   for(let a=0;a<3;a++)if(Math.abs(n[a])>0.98)n[a]=Math.sign(n[a]);
   let t0=Math.abs(n[1])>0.7?[1,0,0]:norm(v3.cross([0,1,0],n));t0=norm(v3.sub(t0,v3.mul(n,v3.dot(t0,n))));
   const q=BKS.r*Math.PI/180,c=Math.cos(q),sn=Math.sin(q),cr=v3.cross(n,t0);const t=[0,1,2].map(a=>r3(t0[a]*c+cr[a]*sn));
