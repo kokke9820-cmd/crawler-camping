@@ -9870,10 +9870,16 @@ function bkSnapO(B,o,skip,guides){if(!SNAP.on)return o;const n=norm(B.n),t=norm(
 // 「見る」でブロックをつかんでドラッグ：付いている面と平行に動く（左右対称の相手も一緒）
 function bkGrabStart(h){const B=CFG.bk[h.k];if(!B||!editable())return false;selSet.clear();selRect=null;selbPick(h.k);bk0(B);
   sgrab={kind:'bk',k:h.k,H0:h.P.slice(),o0:B.o.slice(),snap:snapshot(),moved:false};return true;}
-function bkGrabMove(x,y){const g=sgrab,B=CFG.bk[g.k];if(!B)return;const [O,D]=bkRay(x,y),n=norm(B.n),dn=v3.dot(D,n);if(Math.abs(dn)<0.05)return;
-  const t=v3.dot(v3.sub(g.H0,O),n)/dn;if(!(t>0))return;const Hp=v3.add(O,v3.mul(D,t)),dl=v3.sub(Hp,g.H0);let no=v3.add(g.o0,dl);
-  const skip=new Set([g.k]);if(SELB&&SELB.m!=null)skip.add(SELB.m);const gd=[];no=bkSnapO(B,no,skip,gd);SGUIDE=gd;SGT=performance.now();
-  if(B.o.every((v,i)=>Math.abs(v-no[i])<0.001))return;B.o=no.map(r3);if(SELB&&SELB.m!=null&&CFG.bk[SELB.m])CFG.bk[SELB.m]=bkMirror(B);g.moved=true;changed(true);}
+// 指の下の車両の表面（自分と左右対称の相手、面に付けたパーツを除く）に沿って動く。表面が無い所では止まる（作者の報告 2026-12-18「掴んだ後どこかに消える」）
+function bkSurfHit(x,y,skip){const [O,D]=bkRay(x,y);const parts=VS.base.concat(VS_BK.filter(p=>p.bsq==null&&!(p.bk!=null&&skip.has(p.bk))));for(const g of VS.lv)parts.push(...g.nw,...g.wf,...g.pf);return rayHit(parts,O,D);}
+function bkGrabMove(x,y){const g=sgrab,B=CFG.bk[g.k];if(!B)return;const skip=new Set([g.k]);if(SELB&&SELB.m!=null)skip.add(SELB.m);
+  const h=bkSurfHit(x,y,skip);if(!h)return;let n=norm(h.n);const P=[h.P[0]+L/2,h.P[1]-FY,h.P[2]+W/2];
+  for(let a=0;a<3;a++){if(Math.abs(n[a])>0.985){n=[0,0,0];n[a]=Math.sign(h.n[a]);break;}}
+  const n0=norm(B.n),same=v3.dot(n,n0)>0.985;let no,nt=B.t;
+  if(same){if(!g.off){g.off=v3.sub(g.o0,P);g.off=v3.sub(g.off,v3.mul(n0,v3.dot(g.off,n0)));}no=v3.add(P,g.off);}
+  else{let t=norm(B.t);t=v3.sub(t,v3.mul(n,v3.dot(t,n)));if(Math.hypot(...t)<0.2){t=Math.abs(n[1])>0.9?[1,0,0]:[0,1,0];t=v3.sub(t,v3.mul(n,v3.dot(t,n)));}nt=norm(t).map(r3);no=P;g.off=[0,0,0];g.o0=P.slice();}
+  if(B.o.every((v,i)=>Math.abs(v-no[i])<0.002)&&same)return;
+  B.o=no.map(r3);if(!same){B.n=n.map(r3);B.t=nt;}if(SELB&&SELB.m!=null&&CFG.bk[SELB.m])CFG.bk[SELB.m]=bkMirror(B);g.moved=true;changed(true);}
 // 貼ったとき：近くのブロックとそろえる
 {const _m=bkMake;bkMake=function(P,n){const B=_m(P,n);if(SNAP.on&&Array.isArray(CFG.bk)&&CFG.bk.length){const gd=[];B.o=bkSnapO(B,B.o,new Set(),gd);if(gd.length){SGUIDE=gd;SGT=performance.now();setTimeout(()=>{if(!sgrab&&performance.now()-SGT>1400){SGUIDE=[];}},1500);}if(B._0){delete B._0;bk0(B);}}return B;};}
 // そろった線を描く（向きごとの細い棒をつなぐ）
