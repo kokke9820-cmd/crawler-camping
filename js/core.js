@@ -60,7 +60,7 @@ function polyFace(v,col,ref){
 }
 function partOf(faces,opt){
   opt=opt||{};let cx=0,cy=0,cz=0;faces.forEach(f=>{cx+=f.fc[0];cy+=f.fc[1];cz+=f.fc[2]});
-  const k=faces.length||1;return{faces,cx:cx/k,cy:cy/k,cz:cz/k,em:!!opt.em,glow:opt.glow||0,win:!!opt.win};
+  const k=faces.length||1;return{faces,cx:cx/k,cy:cy/k,cz:cz/k,em:!!opt.em,sun:!!opt.sun,glow:opt.glow||0,win:!!opt.win};
 }
 function prismY(cx,cz,r,y0,y1,n,col,opt){
   const f=[],ref=[cx,(y0+y1)/2,cz],top=[];
