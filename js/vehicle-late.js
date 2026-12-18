@@ -441,7 +441,7 @@ function skirtMigrate(){const v=CFG.skirt;if(!v||v==='none'||!TK.rows||!TK.rows.
   CFG.skirt='none';}
 function coverKey(){const f=T=>T?[T.cv||'',T.cs||'',T.cy||0,T.cb||0,T.cf||0,T.cr||0,T.co||0,T.cg||0,T.hid?1:0].join(','):'';
   const ks=TK.rows.map(R=>f(R.T)).join(';');return ks+(/sk_/.test(ks)?'|'+CAB:'')+'|'+FRONT;}
-{const _bt=buildTrack;buildTrack=function(){_bt();if(!TK.rows)return;skirtMigrate();
+{const _bt=buildTrack;buildTrack=function(){if(Array.isArray(CFG.tracks))for(const T of CFG.tracks)if(T.hid)delete T.hid;_bt();if(!TK.rows)return;skirtMigrate();
   if(!customTracks()&&CFG.stdTC){const O=stdOuter();for(const [k,R] of Object.entries(O))if(CFG.stdTC[k])R.T=CFG.stdTC[k];}
   TK.key+='|CV'+coverKey();};}
 {const _tc=tracksToCustom;tracksToCustom=function(){const was=customTracks(),st=CFG.stdTC,O=!was&&st?stdOuter():null;_tc();
@@ -507,14 +507,14 @@ function trkMerge(hs){if(hs.length<2){toast('2本以上の履帯を囲んでく�
   const N={x0:Math.min(...hs.map(T=>Math.min(T.x0,T.x1))),x1:Math.max(...hs.map(T=>Math.max(T.x0,T.x1))),z0:Math.min(...hs.map(T=>T.z0)),z1:Math.max(...hs.map(T=>T.z1)),u:1};
   if(N.z1-N.z0>16){toast('まとめると幅が16mを超えます');return false;}
   if(CFG.tracks.some(U=>!hs.includes(U)&&trkHit(U,N))){toast('まとめた範囲にほかの履帯が入ります。その履帯も一緒に囲んでください');return false;}
-  const keep=['cv','cs','cy','cb','cf','cr','co','cg','pc','ac','hid','r'];for(const k of keep){const T=hs.find(t=>t[k]!=null);if(T)N[k]=T[k];}
+  const keep=['cv','cs','cy','cb','cf','cr','co','cg','pc','ac','r'];for(const k of keep){const T=hs.find(t=>t[k]!=null);if(T)N[k]=T[k];}
   N.mg=hs.flatMap(T=>T.mg?T.mg:[Object.fromEntries(Object.entries(T).filter(([k])=>k!=='mg'&&k!=='_0'))]);
   CFG.tracks=CFG.tracks.filter(T=>!hs.includes(T));CFG.tracks.push(N);return N;}
 function trkUnmerge(T){const back=T.mg.map(o=>JSON.parse(JSON.stringify(o)));const rest=CFG.tracks.filter(U=>U!==T);
   if(back.some(B=>rest.some(U=>trkHit(U,B)))){toast('元の場所にほかの履帯があるので分けられません');return false;}CFG.tracks=rest.concat(back);return true;}
 let CVG=0;const cvNewG=()=>Math.max(0,...(CFG.tracks||[]).map(T=>T.cg||0))+1;
 {const _te=trackEdit;trackEdit=function(kind,i0,i1,j0,j1){
-  if(!/^(merge|unmerge|hide|cgroup|ceach|cnone)$/.test(kind))return _te(kind,i0,i1,j0,j1);
+  if(!/^(merge|unmerge|cgroup|ceach|cnone)$/.test(kind))return _te(kind,i0,i1,j0,j1);
   setTimeout(()=>{if(isTrackTab(palTab.ext))buildPalette();},0);
   const X0=i0-L/2,X1=i1+1-L/2,Z0=j0-W/2,Z1=j1+1-W/2,box={x0:X0,x1:X1,z0:Z0,z1:Z1};tracksToCustom();
   let hs=CFG.tracks.filter(T=>trkHit(T,box));if(!hs.length){toast('囲んだ所（タップした所）に履帯がありません');return false;}
@@ -526,14 +526,12 @@ let CVG=0;const cvNewG=()=>Math.max(0,...(CFG.tracks||[]).map(T=>T.cg||0))+1;
   if(kind==='unmerge'){hs=withMates(hs).filter(T=>T.mg);if(!hs.length){toast('まとめた履帯をタップしてください');return false;}let n=0;for(const T of hs)if(trkUnmerge(T))n++;if(!n)return false;toast(`まとめた履帯を${n>1?'左右とも':''}元の本数に分けました`);return true;}
   if(kind==='cgroup'&&hs.length<2){toast('一つのカバーにする履帯を2本以上囲んでください（左右は別々のカバーになります）');return false;}
   hs=withMates(hs);
-  if(kind==='hide'){const on=!hs.every(T=>T.hid);for(const T of hs){if(on)T.hid=1;else delete T.hid;}toast(on?`履帯${hs.length}本を隠しました（カバーだけ残ります。走る・重さは今までどおり）`:`履帯${hs.length}本を見えるようにしました`);return true;}
   if(kind==='cgroup'){const g=cvNewG();const lk=(hs.find(T=>cvLook(T.cv))||{}).cv||GSEL.TC;
     for(const T of hs){T.cg=g;if(!cvLook(T.cv)){T.cv=lk;cvApply(T);}}toast(`${hs.length}本の履帯を一つのカバーで覆いました（左右は別々）`);return true;}
   if(kind==='cnone'){let n=0;for(const T of hs)if(T.cv||T.cg){for(const k of['cv','cg','cs','cy','cb','cf','cr','co'])delete T[k];n++;}if(!n){toast('そこの履帯にはカバーがありません');return false;}toast(`履帯${n}本をカバーなしにしました`);return true;}
   if(kind==='ceach'){let n=0;for(const T of hs)if(T.cg){delete T.cg;n++;}if(!n){toast('そこはもう履帯ごとのカバーです');return false;}toast(`${n}本を履帯ごとのカバーに戻しました`);return true;}};}
 Object.assign(PAINT,{trackMerge:{name:'履帯をまとめる',col:'#4a4640',v:1,floor:1,track:'merge',hint:'まとめたい履帯を囲むと、全部を覆う1本の履帯になります（左右対称の相手も一緒）'},
   trackUnmerge:{name:'まとめた履帯を分ける',col:'#6a6050',v:1,floor:1,track:'unmerge',hint:'まとめた履帯をタップすると、元の本数に戻ります'},
-  trackHide:{name:'履帯を隠す',col:'#6a6050',v:1,floor:1,track:'hide',hint:'履帯をタップすると、隠す（履帯なし・カバーだけ）／見せるが切り替わります'},
   coverGroup:{name:'一つのカバーで覆う',col:'#6a6c48',v:1,floor:1,track:'cgroup',hint:'一つのカバーで覆いたい履帯を囲みます（左右は別々のカバー）'},
   coverNone:{name:'カバーなし',col:'#c44',v:0,floor:1,track:'cnone',hint:'履帯をタップするか囲むと、カバーを外してカバーなしにします（左右の相手も一緒）'},
   coverEach:{name:'履帯ごとのカバー',col:'#6a6c48',v:1,floor:1,track:'ceach',hint:'履帯をタップすると、その履帯だけのカバーに戻ります'}});
@@ -542,10 +540,10 @@ Object.assign(PAINT,{trackMerge:{name:'履帯をまとめる',col:'#4a4640',v:1,
    BB=(a,v,on,n,sm,ic)=>`<button class="it${on?' on':''}" data-${a}="${v}">${ic||''}${n}${sm?`<small>${sm}</small>`:''}</button>`,
    HP=t=>`<div style="padding:4px 10px;color:var(--dim);font-size:11.5px;max-width:270px">${t}</div>`;
  const _pl=EXTTABS['置き場所'];EXTTABS['置き場所']=()=>{let h=_pl();if(tireMode()||legMode())return h;
-   const n=TK.rows.length,hid=TK.rows.filter(R=>R.T&&R.T.hid).length;
+   const n=TK.rows.length;
    h+=SEP('履帯のまとめ方')+TB('trackMerge','⊞','まとめる','囲んだ履帯を1本に')+BB('trkall','merge',false,'全部を一つに','全部の履帯を1本に')+TB('trackUnmerge','⊟','分ける','まとめた履帯をタップ')
-     +SEP('履帯なし')+TB('trackHide','◌','隠す／見せる','タップ・囲む')+BB('trkall','hide',false,'全部を隠す','カバーだけ残す')+BB('trkall','show',false,'全部を見せる',hid?hid+'本を隠し中':'');
-   return h+HP('「まとめる」で2本以上の履帯を囲むと、全部を覆う1本の履帯になります（左右対称の相手も一緒にまとめます）。「隠す」は履帯を描かずにカバーだけ残します（走る・重さは今までどおり）。今は '+n+'本');};
+;
+   return h+HP('「まとめる」で2本以上の履帯を囲むと、全部を覆う1本の履帯になります（左右対称の相手も一緒にまとめます）。今は '+n+'本');};
  const _ga=EXTTABS['足装甲'];EXTTABS['足装甲']=()=>{let h=_ga();if(gearKind()!=='track')return h;
    const ic=k=>{const u=cvIcon(k);return u?`<img src="${u}" style="width:44px;height:30px;object-fit:contain;display:block;margin:0 auto 2px">`:'';};
    h+=SEP('古いスカート')+Object.keys(SKLOOK).map(k=>BB('garm',k,tool==='gearArm'&&GSEL.TC===k,SKLOOK[k],'',ic(k))).join('');
@@ -557,8 +555,7 @@ Object.assign(PAINT,{trackMerge:{name:'履帯をまとめる',col:'#4a4640',v:1,
  const _bp=buildPalette;buildPalette=function(){_bp();const pal=document.getElementById('pal');if(!pal)return;
    const go=fn=>{if(!editable()){toast('改造は都市の中でだけできます');return;}pushHist();tracksToCustom();if(fn()!==false)changed(true);else history.pop();buildPalette();};
    pal.querySelectorAll('[data-trkall]').forEach(b=>b.onclick=()=>go(()=>{const v=b.dataset.trkall,A=CFG.tracks;if(!A.length){toast('履帯がありません');return false;}
-     if(v==='merge'){if(A.length<2){toast('履帯が1本だけです');return false;}if(!trkMerge(A.slice()))return false;toast('全部の履帯を1本にまとめました。「分ける」で元に戻せます');return;}
-     for(const T of A){if(v==='hide')T.hid=1;else delete T.hid;}toast(v==='hide'?'全部の履帯を隠しました（カバーだけ残ります）':'全部の履帯を見えるようにしました');}));
+     if(v==='merge'){if(A.length<2){toast('履帯が1本だけです');return false;}if(!trkMerge(A.slice()))return false;toast('全部の履帯を1本にまとめました。「分ける」で元に戻せます');return;}}));
    pal.querySelectorAll('[data-cvall]').forEach(b=>b.onclick=()=>go(()=>{const A=CFG.tracks;if(!A.length){toast('履帯がありません');return false;}
      if(b.dataset.cvall==='group'){const g=cvNewG(),lk=(A.find(T=>cvLook(T.cv))||{}).cv||GSEL.TC;for(const T of A){T.cg=g;if(!cvLook(T.cv)){T.cv=lk;cvApply(T);}}toast('全部の履帯を一つのカバーで覆いました（左右は別々）');}
      else if(b.dataset.cvall==='none'){if(!A.some(T=>T.cv||T.cg)){toast('カバーの付いた履帯がありません');return false;}for(const T of A)for(const k of['cv','cg','cs','cy','cb','cf','cr','co'])delete T[k];toast('全部の履帯をカバーなしにしました');}
@@ -570,7 +567,7 @@ Object.assign(PAINT,{trackMerge:{name:'履帯をまとめる',col:'#4a4640',v:1,
 function cvIcon(k){if(!SKLOOK[k])return null;const P=[];const sv=CAB;try{skLook(P,k,0,1.6,0.05,0.9,0,1,-0.6);return thumbFromParts(P,0.8,0.5,0);}catch(e){return null;}}
 // 見るで選んだ履帯の小窓：カバーと履帯なし・まとめた履帯
 {const _h=selgHtml;selgHtml=function(){let h=_h();if(!SELG||SELG.kind!=='track')return h;const T=selgT();if(!T)return h;
-   let x='<div class="ahd">履帯</div>'+SB('cvhid',T.hid?'◉':'◌',T.hid?'履帯を見せる':'履帯を隠す',T.hid?'今は隠し中（カバーだけ）':'カバーだけ残す')+(T.mg?SB('cvunm','⊟','まとめた履帯を分ける',T.mg.length+'本に'):'');
+   let x=(T.mg?'<div class="ahd">履帯</div>'+SB('cvunm','⊟','まとめた履帯を分ける',T.mg.length+'本に'):'');
    if(cvLook(T.cv)){x+='<div class="ahd">カバー（'+(GEARL.TC[T.cv]||'')+'）</div>'+SV('覆い方',T.cg?'ほかの履帯と一つ':'この履帯だけ')+(T.cg?SB('cveach','▭','この履帯だけにする',null):'')+SB('cvnone','∅','カバーなし','外す')
      +SV('外形',CVSH[T.cs||'side'][0])+Object.entries(CVSH).map(([k,d])=>SB('cvsh:'+k,'',d[0],null,(T.cs||'side')===k)).join('')+SB('cvsh:side','↺','最初に',null);
      for(const k in CVLIM){const st=CVLIM[k][2];x+=SV(CVNAME[k],((T[k]||0)>0?'＋':'')+(+(T[k]||0).toFixed(2))+'m')+SB('cva:'+k+':-1','','−',st+'m')+SB('cva:'+k+':1','','＋',st+'m')+SB('cva:'+k+':0','↺','最初に',null);}}
@@ -578,7 +575,6 @@ function cvIcon(k){if(!SKLOOK[k])return null;const P=[];const sv=CAB;try{skLook(
    const i=h.lastIndexOf('<div class="ahd">そのほか</div>');return i>=0?h.slice(0,i)+x+h.slice(i):h+x;};}
 {const _b=selgBind;selgBind=function(box){_b(box);box.querySelectorAll('[data-sx]').forEach(b=>{const v=b.dataset.sx;if(!/^cv/.test(v))return;b.onclick=e=>{e.stopPropagation();const T=selgT();if(!T)return;
    const both=fn=>{const m=trkMate(T);selgEdit(()=>{for(const o of[T,m])if(o)fn(o);});};
-   if(v==='cvhid'){const on=!T.hid;both(o=>{if(on)o.hid=1;else delete o.hid;});toast(on?'履帯を隠しました（カバーだけ）':'履帯を見えるようにしました');return;}
    if(v==='cvunm'){selgEdit(()=>{const m=trkMate(T);const ok=trkUnmerge(T);if(!ok)return false;if(m&&m.mg)trkUnmerge(m);SELG=null;},'まとめた履帯を分けました');return;}
    if(v==='cveach'){both(o=>{delete o.cg;});return;}
    if(v==='cvnone'){both(o=>{for(const k of['cv','cg','cs','cy','cb','cf','cr','co'])delete o[k];});toast('カバーなしにしました');return;}
