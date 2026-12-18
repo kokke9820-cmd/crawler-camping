@@ -1815,8 +1815,8 @@ function talParts(c){const R=rng(9101),Y=c.h,F=[],EMF=[],RH=TALB.RH,HM=TALB.HM;
           for(const v of[-HW,HW])face(v<0?[P(s0,v,y0),P(s1,v,y1),P(s1,v,DB),P(s0,v,DB)]:[P(s1,v,y1),P(s0,v,y0),P(s0,v,DB),P(s1,v,DB)],j%2?ST:mul(ST,0.97),P((s0+s1)/2,-Math.sign(v)*40,-10));
           face([P(s0,-HW,y0),P(s0,HW,y0),P(s1,HW,y1),P(s1,-HW,y1)],mul(ST,0.55),P((s0+s1)/2,0,y0-10));}
         for(const v of[-HW,HW])face(v<0?[P(sa,v,g),P(sa,v,g),P(sa,v,spr),P(sa,v,spr)]:[P(sa,v,g),P(sa,v,g),P(sa,v,spr),P(sa,v,spr)],ST,P(sa,0,g));}}
-    // 橋の両はしの土台
-    for(const s of[0,L]){const g=ghT(...[P(s,0,0)].map(p=>[p[0],p[2]])[0]);const C=[[s-8,-HW-3],[s+8,-HW-3],[s+8,HW+3],[s-8,HW+3]];for(let i=0;i<4;i++){const a=C[i],b=C[(i+1)%4];face([P(a[0],a[1],Math.min(g,-1)-4),P(b[0],b[1],Math.min(g,-1)-4),P(b[0],b[1],1.8),P(a[0],a[1],1.8)],i%2?DK:mul(DK,0.88),P(s,0,-20));}face(C.map(([a,b])=>P(a,b,1.8)).reverse(),mul(DK,1.1),P(s,0,-20));}}
+    // 橋の谷のふち側の土台（街の側は洞窟の前の広場へそのまま続く。作者の指示で四角い台は消した）
+    for(const s of[L]){const g=ghT(...[P(s,0,0)].map(p=>[p[0],p[2]])[0]);const C=[[s-8,-HW-3],[s+8,-HW-3],[s+8,HW+3],[s-8,HW+3]];for(let i=0;i<4;i++){const a=C[i],b=C[(i+1)%4];face([P(a[0],a[1],Math.min(g,-1)-4),P(b[0],b[1],Math.min(g,-1)-4),P(b[0],b[1],1.8),P(a[0],a[1],1.8)],i%2?DK:mul(DK,0.88),P(s,0,-20));}face(C.map(([a,b])=>P(a,b,1.8)).reverse(),mul(DK,1.1),P(s,0,-20));}}
   const TNL=[];
   // ---- 橋の終わりの洞窟（岩の張り出しに大きなアーチの口。中は奥へ長く続き、奥ほど暗い。壁に灯り） ----
   {const W=TCV.W,SPR=TCV.SP,DEEP=TCV.DEEP,dx=B.ax-c.x,dz=B.az-c.z,LL=Math.hypot(dx,dz),ux=dx/LL,uz=dz/LL,M=[ux*(RH+TCV.F),uz*(RH+TCV.F)],P=(s_,l,y)=>[M[0]+ux*s_-uz*l,y,M[1]+uz*s_+ux*l];
