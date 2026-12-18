@@ -1864,7 +1864,7 @@ function lumGround(x,z,h){const c=LUM.c;if(!c)return h;const dx=x-c.x,dz=z-c.z;c
 function lumIn(x,z,m){const c=LUM.c;return !!c&&lumD(x-c.x,z-c.z)<LMZ.RP+(m||0);}
 // 手前の灰色の区画（中心と反対の側）。格子の区画ごとに建物、道の上は空ける
 function lumBlk(x,z){const c=LUM.c;if(!c)return null;const dx=x-c.x,dz=z-c.z,ea=LUM.e+Math.PI,ca=Math.cos(ea),sa=Math.sin(ea),u=dx*ca+dz*sa,v=-dx*sa+dz*ca;
-  const d=lumD(dx,dz);if(d<LMZ.RP+50||u>LMZ.RP*1.05+330+40*Math.sin(v/70))return null;if(Math.abs(v)>440+40*Math.sin(u/90))return null;
+  const d=lumD(dx,dz);if(d<LMZ.RP+50||u>LMZ.RP*1.05+330+40*Math.sin(v/70))return null;if(d<LMZ.RP+240){const t=Math.abs(Math.atan2(Math.sin(Math.atan2(dz,dx)-LUM.e),Math.cos(Math.atan2(dz,dx)-LUM.e)));if(Math.abs(t-2.6)<0.1)return null;} // 土に潜る管の上は空けるif(Math.abs(v)>440+40*Math.sin(u/90))return null;
   const S=26,i=Math.floor(u/S),j=Math.floor(v/S),fu=u-i*S,fv=v-j*S;if(fu<9||fv<9)return null; // 通り
   const hsh=Math.sin(i*127.1+j*311.7)*43758.5453,r=hsh-Math.floor(hsh);if(r<0.12)return null;
   return{i,j,r,u0:i*S+9,v0:j*S+9,w:S-9,ca,sa};}
@@ -1892,7 +1892,13 @@ function lumParts(c){const R=rng(3101),Y=c.h,F=[],EMF=[],Z=LMZ,K=lumK;
   const rp=(a,rr)=>[Math.cos(e+a)*rr*K(e+a),Math.sin(e+a)*rr*K(e+a)];
   for(const sd of[1,-1]){
     // 壁ぞいの大きな輪の管：丸屋根の横から手前へ回り、最後は穴の壁を上って外へ出る
-    const p1=arc(Z.RF-26,sd*0.55,sd*2.55,FL+18,40);{const a=sd*2.55;for(let k=1;k<=10;k++){const t=k/10,rr=(Z.RF-22)+(Z.RP+70-(Z.RF-22))*t,q=rp(a+sd*0.05*t,rr),g=ghT(q[0],q[1]);p1.push([q[0],Math.max(FL+18+(Z.D+Z.LIP)*smooth01(t),g+16),q[1]]);}}
+    const p1=arc(Z.RF-26,sd*0.55,sd*2.55,FL+18,40);{const a=sd*2.55,R1=Z.RP+15,R2=Z.RP+150;for(let k=1;k<=12;k++){const t=k/12,rr=(Z.RF-22)+(R1-(Z.RF-22))*t,q=rp(a+sd*0.04*t,rr),g=ghT(q[0],q[1]);p1.push([q[0],Math.max(FL+18+(Z.D+Z.LIP)*smooth01(t),g+14),q[1]]);}
+      // ふちを越えたら外の斜面に沿って下り、土の中へ潜る（作者の指示 2026-12-18「街の外へ続く配管を土に潜らせる」）
+      for(let k=1;k<=10;k++){const t=k/10,rr=R1+(R2-R1)*t,q=rp(a+sd*(0.04+0.02*t),rr),g=ghT(q[0],q[1]);p1.push([q[0],t<=0.42?g+14-12*Math.pow(t/0.42,1.5):g+2-Math.min(1,(t-0.42)/0.16)*34,q[1]]);}
+      // 潜る所：管を抱えるコンクリートの口と、盛った土
+      {const tE=0.42,rr=R1+(R2-R1)*tE,q=rp(a+sd*(0.04+0.02*tE),rr),g=ghT(q[0],q[1]),q2=rp(a+sd*(0.04+0.02*(tE+0.05)),rr+(R2-R1)*0.05),an=Math.atan2(q2[1]-q[1],q2[0]-q[0]);
+        obox(q[0],q[1],an,8,50,g-2,g+21,'#8e8a82',mul(hx('#8e8a82'),0.85));obox(q[0]-Math.cos(an)*1,q[1]-Math.sin(an)*1,an,10,54,g+21,g+23.5,'#7a766e');obox(q[0]-Math.cos(an)*4.5,q[1]-Math.sin(an)*4.5,an,1.5,40,g+2,g+19,'#6e6a62');
+        for(let k=0;k<16;k++){const dd=6+k*3.6,x=q[0]+Math.cos(an)*dd,z=q[1]+Math.sin(an)*dd,gg=ghT(x,z),hh=Math.max(0.4,19*Math.pow(1-k/16,1.6));obox(x,z,an,4,44-k*1.2,gg-3,gg+hh,mix('#b8946a','#a88660',k/16),mix('#c49e72','#b08c62',k/16));}}}
     tube(p1,17,PC);
     // 内側の管：丸屋根の前から町の中へ曲がって入る
     const p2=arc(Z.RF-80,sd*0.75,sd*1.9,FL+13,24);{const last=p2[p2.length-1];for(let k=1;k<=8;k++){const t=k/8;p2.push([last[0]*(1-t*0.55),FL+13,last[2]*(1-t*0.55)]);}}tube(p2,12,mul(PC,0.95));}
