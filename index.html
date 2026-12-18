@@ -305,7 +305,7 @@ body.titling>*:not(canvas):not(#title){visibility:hidden!important}
     <li>車体の上をドラッグすると画面が動き、車体の外（荒野）をドラッグすると視点が回ります</li>
     <li>2本指で、つまんでズーム・ずらして移動・ひねって回転ができます。左の「回す」の⟲⟳△▽でも回せます（マウスはホイールボタンかShift＋ドラッグで回転、右ボタンのドラッグで移動）</li>
     <li>「▶ 運転」で荒野を走れます。左下の十字キー（キーボードは矢印キーかW/A/S/D）で、上下で前進・後退、左右だけでその場旋回、上下と一緒に押すと進みながら曲がります。、右下の小地図に都市と道が出ます。道は速く、砂地や岩場、上り坂は遅くなります。岩や崖は通れません</li>
-    <li>改造（外観・内部の編集）は都市の中に停まっているときだけできます。「⚙車体」の「試作モード」でどこでも改造できるようにもなります</li>
+    <li>改造（外観・内部の編集）は都市の中に停まっているときだけできます。「≡」メニューの「どこでも改造」でどこでも改造できるようにもなります</li>
     <li>上の「🚚 車庫」で、いくつもの車両に名前を付けて保存・読み込みできます。見本から新しい車両も作れます</li>
     <li>キーボードでも操作できます（「⌨」で割り当てを確認・変更）。例：1/2/3＝外観/内部/見る、[ ]＝階、WASD＝画面移動、Q/E＝回す、R＝向き、Delete＝撤去、Ctrl+Z＝戻す、Ctrl+S＝上書き保存</li>
   </ul>
@@ -8099,7 +8099,7 @@ function pickTool(k){tool=k;selSet.clear();selRect=null;pending=null;showSel();u
   if(EDGET[k]){const E=EDGET[k];toast(E.layer==='arm'?(E.st?'外壁や車台の縁をタップすると付けられます。なぞると続けて付きます':'外す装甲の辺をタップします'):E.t==='window'?'部屋の壁（境）をタップすると窓を置けます。外壁に置くと外からも見えます':E.t==='door'?`マスの境をタップすると幅${doorW}マスの扉を置けます`:E.t?'マスの境をタップすると置けます。境をなぞると続けて置けます':'消したい境をタップします');}}
 function updPal(){document.querySelectorAll('#pal [data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool===tool));}
 function noteRecent(k){RECENT=[k,...RECENT.filter(x=>x!==k)].slice(0,10);try{localStorage.setItem('crawlerRecent',JSON.stringify(RECENT))}catch(e){}}
-function setEditMode(m){if((m==='ext'||m==='int')&&!CFG.freeEdit&&!cityAt(VEH.x,VEH.z)){toast('改造は都市の中でだけできます（「⚙車体」の「試作モード」でどこでも改造できます）');return;}
+function setEditMode(m){if((m==='ext'||m==='int')&&!CFG.freeEdit&&!cityAt(VEH.x,VEH.z)){toast('改造は都市の中でだけできます（「≡」メニューの「どこでも改造」をオンにすると、どこでも改造できます）');return;}
   if(m!=='view'&&DRIVE.on)stopDrive();if(m!=='ext')leaveTrackView();editMode=m;document.querySelectorAll('#modeSeg button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));
   document.getElementById('bView').style.display=m==='view'?'':'none';
   if(m==='view'){tool='select';pending=null;selSet.clear();showSel();document.getElementById('side').classList.remove('hide');}
@@ -8280,7 +8280,8 @@ document.getElementById('help').addEventListener('click',e=>{if(e.target.id==='h
 for(const id of['keyp','garage'])document.getElementById(id).addEventListener('click',e=>{if(e.target.id===id){keyBinding=null;e.target.style.display='none';}});
 addEventListener('keydown',e=>{if(e.key==='Escape'){const h=document.getElementById('help');if(h.style.display!=='none'){closeHelp();}const g=document.getElementById('garage');if(g.style.display==='flex'&&!keyBinding)g.style.display='none';}},true);
 // 車体設定
-document.getElementById('bCfg').onclick=()=>document.getElementById('cfgp').classList.toggle('hide');
+// 古い「⚙ 車体の設定」の小窓はなくした（作者の指示 2026-12-18）。中身は各タブ（足回り・塗装・取り付けの柵など）にある
+document.getElementById('bCfg').style.display='none';document.getElementById('bCfg').onclick=()=>{};
 let cfgTimer=null,cfgSnap=null;
 function syncCfgUI(){const set=(id,v,txt)=>{const e=document.getElementById(id);if(e){e.value=v;document.getElementById(id+'V').textContent=txt;}};
   set('cClear',CFG.clear,(CFG.under&&TK.top&&effClear()>CFG.clear?effClear().toFixed(2)+' m（履帯の高さまで）':CFG.clear.toFixed(2)+' m'));
@@ -9548,7 +9549,7 @@ const KEYACTS=[
   ['zoomIn','近づく','=','視点',1],['zoomOut','離れる','-','視点',1],
   ['vPlan','真上の視点','7','視点'],['vIso','斜めの視点','8','視点'],['vFront','正面の視点','9','視点'],['vUnder','足回りの視点','0','視点'],['vInOut','車内／外観の切り替え','Tab','視点'],
   ['drive','運転を始める・やめる','Space','そのほか'],['battle','戦闘配置','m','そのほか'],['day','昼夜の固定','n','そのほか'],['speed','時間の速さ','t','そのほか'],['pause','一時停止・再開','f','そのほか'],
-  ['cfg','車体の設定','o','そのほか'],['stats','車両データ','i','そのほか'],['garage','車庫（保存・読み込み）','g','そのほか'],['qsave','今の車両を上書き保存','Ctrl+s','そのほか'],
+['stats','車両データ','i','そのほか'],['garage','車庫（保存・読み込み）','g','そのほか'],['qsave','今の車両を上書き保存','Ctrl+s','そのほか'],
   ['keys','キー設定','k','そのほか'],['help','使い方','F1','そのほか']];
 let KEYMAP={};
 function loadKeys(){KEYMAP={};for(const a of KEYACTS)KEYMAP[a[0]]=a[2];try{const s=JSON.parse(localStorage.getItem('crawlerKeys')||'{}');for(const k in s)if(k in KEYMAP)KEYMAP[k]=s[k];}catch(e){}}
@@ -10465,14 +10466,41 @@ function ngBoot(){if(!NEWGAME)return;
   CR=START_CR;saveCr();JOBST.guild={pts:0};JOBST.loan=LOAN0;JOBST.tut=0;saveJobs();
   ngCreate();}
 setTimeout(ngBoot,300);
+
+/* ==== 浮いている小窓をすべて引いて動かせる（作者の指示 2026-12-18） ====
+   小窓の上のふちの真ん中にある「つまみ」を引くと動く。つまみを2回続けて押すと元の位置に戻る。「≡」→「小窓の位置を元に戻す」で全部戻る。
+   位置は元の場所からのずれとして端末に覚える（crawlerPanelOff）。小窓の中身を作り直しても、ずれはそのまま。 */
+const PD={off:(()=>{try{return JSON.parse(localStorage.getItem('crawlerPanelOff')||'{}');}catch(e){return{};}})(),css:null};
+const PD_SEL='.panel[id],#tcPanel,#cbPanel,#perfBox,#cbPick',PD_SKIP=new Set(['top','topMenu','adjWin','toast','bkConf','cfgp']);
+function pdApply(){if(!PD.css){PD.css=document.createElement('style');document.head.appendChild(PD.css);}
+  PD.css.textContent=Object.entries(PD.off).map(([id,o])=>`#${id}{translate:${Math.round(o[0])}px ${Math.round(o[1])}px !important}`).join('\n');}
+function pdSave(){try{localStorage.setItem('crawlerPanelOff',JSON.stringify(PD.off));}catch(e){}}
+function pdReset(){PD.off={};pdSave();pdApply();}
+function pdGrip(el){if(!el.id||PD_SKIP.has(el.id)||el.tagName==='CANVAS'||el.querySelector(':scope>.pgrip'))return;const cs=getComputedStyle(el);if(cs.position==='static')return;
+  const g=document.createElement('div');g.className='pgrip';g.title='引いて動かす（2回続けて押すと元の位置）';el.appendChild(g);let dr=null,lastT=0;
+  g.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();const now=performance.now();
+    if(now-lastT<350){delete PD.off[el.id];pdSave();pdApply();lastT=0;return;}lastT=now;
+    const o=PD.off[el.id]||[0,0];dr={x:e.clientX,y:e.clientY,o:o.slice(),id:e.pointerId,r:el.getBoundingClientRect()};g.setPointerCapture(e.pointerId);});
+  g.addEventListener('pointermove',e=>{if(!dr||e.pointerId!==dr.id)return;e.preventDefault();let ddx=e.clientX-dr.x,ddy=e.clientY-dr.y;const r=dr.r;
+    ddx=clamp(ddx,40-r.right,innerWidth-40-r.left);ddy=clamp(ddy,-r.top,innerHeight-30-r.top);PD.off[el.id]=[dr.o[0]+ddx,dr.o[1]+ddy];pdApply();});
+  const up=e=>{if(!dr||e.pointerId!==dr.id)return;dr=null;pdSave();};g.addEventListener('pointerup',up);g.addEventListener('pointercancel',up);
+  for(const ev of['click','mousedown','touchstart'])g.addEventListener(ev,e=>e.stopPropagation(),{passive:true});}
+function pdScan(){try{document.querySelectorAll(PD_SEL).forEach(pdGrip);}catch(e){}}
+{const st=document.createElement('style');st.textContent='.pgrip{position:absolute;top:0;left:50%;width:46px;height:14px;margin-left:-23px;z-index:60;cursor:grab;touch-action:none}'
+  +'.pgrip::before{content:"";position:absolute;left:9px;right:9px;top:4px;height:4px;border-radius:3px;background:rgba(232,162,58,0.75);box-shadow:0 0 0 1px rgba(0,0,0,0.35)}'
+  +'.pgrip:hover::before{background:#ffc060}';document.head.appendChild(st);}
+pdApply();pdScan();setInterval(pdScan,600);
 /* ================= 上のバーの「≡」メニュー ================= */
 (function(){const menu=document.getElementById('topMenu'),bm=document.getElementById('bMenu');
   const LB={bCfg:'⚙ 車体の設定（外装・柵など）',bStats:'📊 車両データを表示／隠す',bGarage:'🚚 車庫（保存・読み込み）',bKeys:'⌨ キーボードの設定',bHelp:'？ 使い方'};
   menu.innerHTML='<div style="font-size:11px;color:var(--dim);padding:2px 4px">昼と夜</div>';
   menu.appendChild(document.getElementById('bDay'));const sep=document.createElement('div');sep.style.cssText='height:1px;background:var(--bd);margin:4px 0';menu.appendChild(sep);
-  for(const id of['bGarage','bCfg','bStats','bKeys','bHelp']){const b=document.getElementById(id);b.textContent=LB[id];menu.appendChild(b);}
+  for(const id of['bGarage','bStats','bKeys','bHelp']){const b=document.getElementById(id);b.textContent=LB[id];menu.appendChild(b);}
   const tb=document.createElement('button');const tl=()=>{tb.textContent='🧪 試験モード：'+(TESTMODE?'オン（家具の見た目を自由に選べる）':'オフ（見た目を上げるのは都市でお金を払う）');};tl();
   tb.onclick=()=>{TESTMODE=!TESTMODE;try{localStorage.setItem('crawlerTestMode',TESTMODE?'1':'0');}catch(e){}tl();toast('試験モードを'+(TESTMODE?'オン':'オフ')+'にしました');};if(!BUILDMODE)menu.appendChild(tb);
+  {const fb=document.createElement('button');const fl=()=>{fb.textContent='🔧 どこでも改造：'+(CFG.freeEdit?'オン（都市の外でも改造できる）':'オフ（改造は都市の中だけ）');};fl();
+    fb.onclick=()=>{CFG.freeEdit=!CFG.freeEdit;fl();save();toast(CFG.freeEdit?'どこでも改造できます':'改造は都市の中でだけできます');};if(!BUILDMODE)menu.appendChild(fb);}
+  {const rb=document.createElement('button');rb.textContent='🪟 小窓の位置を元に戻す';rb.onclick=()=>{try{pdReset();}catch(e){}toast('小窓の位置を元に戻しました');};menu.appendChild(rb);}
   {const pb=document.createElement('button');pb.textContent='📊 重さを測る';pb.onclick=()=>perfToggle();menu.appendChild(pb);}
   {const tb2=document.createElement('button');tb2.textContent='🏠 タイトル画面へ';tb2.onclick=()=>{save();try{sessionStorage.removeItem('crawlerMode');sessionStorage.removeItem('crawlerNoTitle');}catch(e){}location.reload();};menu.appendChild(tb2);}
   const close=()=>{menu.style.display='none';};
@@ -10986,7 +11014,7 @@ function courseDraw(WM){if(!BUILDMODE||!TC.loc)return;const L0=TC.loc;if(Math.hy
   if(!GM.course||GM.courseK!==TC.kind){const T=courseArrays();GM.course=GM.course||mkMesh();GM.courseK=TC.kind;gl.bindBuffer(gl.ARRAY_BUFFER,GM.course.tri.buf);gl.bufferData(gl.ARRAY_BUFFER,T,gl.STATIC_DRAW);GM.course.tri.count=T.length/STRIDE;}
   drawMesh(GM.course,WM);}
 // 自動の動き：選んだ動きを続ける（十字キーの代わり）
-{const _i=driveInput;driveInput=function(){if(TC.on){if(!TC.mv||CITYUI.open)return[0,0];return TCM[TC.mv][1].slice();}return _i();};}
+{const _i=driveInput;driveInput=function(){if(TC.on){if(CITYUI.open)return[0,0];const a=typeof cbDodgeInput==='function'?cbDodgeInput():null;if(a)return a;if(!TC.mv)return[0,0];return TCM[TC.mv][1].slice();}return _i();};}
 {const _d=driveStep;driveStep=function(dt,last){_d(dt,last);if(!TC.on||!TC.loc)return;const L0=TC.loc,m=TC.E-3,span=TC.LEN-m*2;
   let u=VEH.x-L0.x0,v=VEH.z-L0.z0,w=false;if(u<m){u+=span;w=true;}else if(u>TC.LEN-m){u-=span;w=true;}if(v<m){v+=span;w=true;}else if(v>TC.WID-m){v-=span;w=true;}
   if(w){VEH.x=L0.x0+u;VEH.z=L0.z0+v;}};}
@@ -11023,7 +11051,7 @@ const WSTAT={ // r＝射程m d＝威力 p＝貫く力（mm） f＝1秒に撃つ�
 const WKN={mg:'機関銃',ac:'機関砲',he:'砲弾',mortar:'迫撃砲弾',missile:'ミサイル',rail:'レール弾',laser:'レーザー'};
 const ZN={F:'前',L:'左',R:'右',B:'後ろ',T:'上',GL:'左の足回り',GR:'右の足回り'},ZK=['F','L','R','B','T','GL','GR'];
 const cbSide=(z,fr)=>Math.sign(z)*fr>0?'R':'L'; // 前を向いて右が R（横と足回りは左右に分ける。作者の指示 2026-12-18）
-const CB={on:false,opp:null,fire:false,back:true,aim:'auto',shots:[],fx:[],txt:[],log:[],me:null,ver:0,meVer:-1,yaw:{},sky:null,saveT:0,uiT:0,warnT:0,bat0:false};
+const CB={on:false,opp:null,fire:false,back:true,dodge:true,dg:{side:1,t:0},aim:'auto',shots:[],fx:[],txt:[],log:[],me:null,ver:0,meVer:-1,yaw:{},sky:null,saveT:0,uiT:0,warnT:0,bat0:false};
 const cbRnd=(a,b)=>a+Math.random()*(b-a),cbG=()=>(Math.random()+Math.random()+Math.random()-1.5)/1.5;
 const cbAng=v=>Math.atan2(-v[2],v[0]),cbWrap=a=>{while(a>Math.PI)a-=Math.PI*2;while(a<-Math.PI)a+=Math.PI*2;return a;};
 const cbNorm=v=>{const l=Math.hypot(v[0],v[1],v[2])||1;return[v[0]/l,v[1]/l,v[2]/l];};
@@ -11152,6 +11180,21 @@ function cbSetOpp(src){const R=cbBuildOpp(src);if(!R)return;if(CB.opp)cbFreeOpp(
 function cbClear(){if(CB.opp)cbFreeOpp(CB.opp);CB.opp=null;CB.shots=[];CB.fx=[];CB.txt=[];cbFire(false);}
 function cbLog(s){CB.log.unshift(s);if(CB.log.length>6)CB.log.length=6;CB.uiT=0;}
 
+
+// 自動でかわしながら撃つ（作者の指示 2026-12-18）：相手との距離を武装の射程の半分ほどに保ち、相手のまわりを回る。ときどき回る向きを変え、前後にもゆさぶる。
+// 試験場の端に近づくと真ん中へ戻る。大破や足回りが壊れて動けないときは止まる。戻り値は driveInput と同じ [前後, 左右]
+function cbDodgeInput(){const O=CB.opp;if(!CB.on||!CB.dodge||!O||!DRIVE.on)return null;const me=cbMe();if(!me)return null;
+  const D=cbD(CFG.dmg||(CFG.dmg={z:{},c:{}}));if(cbSpeedMul(me,D)<=0)return[0,0];
+  const now=performance.now()/1000,G=CB.dg;if(now>G.t){G.t=now+3+Math.random()*4;if(Math.random()<0.55)G.side=-G.side;G.surge=Math.random()<0.5?(Math.random()<0.5?-1:1):0;}
+  const dx=O.x-VEH.x,dz=O.z-VEH.z,dist=Math.hypot(dx,dz)||1,ux=dx/dist,uz=dz/dist;
+  const want=clamp(0.5*(me.maxR||200),30,70);let mx=-uz*G.side,mz=ux*G.side;
+  const k=clamp((dist-want)/20,-1,1)+(G.surge||0)*0.35;mx+=ux*k;mz+=uz*k;
+  const L0=TC.loc;if(L0){const cx=L0.x0+TC.LEN/2,cz=L0.z0+TC.WID/2,e=Math.max(Math.abs(VEH.x-cx)/(TC.LEN/2),Math.abs(VEH.z-cz)/(TC.WID/2));if(e>0.7){const w=(e-0.7)*6;mx+=(cx-VEH.x)/(TC.LEN/2)*w;mz+=(cz-VEH.z)/(TC.WID/2)*w;}}
+  const [fx,fz]=fwdW();const ml=Math.hypot(mx,mz)||1;mx/=ml;mz/=ml;
+  // 前へ進むか、後ろ向きのまま下がるか：近い方
+  const dotF=fx*mx+fz*mz,crs=fx*mz-fz*mx;if(G.back){if(dotF>0.3)G.back=false;}else if(dotF<-0.5)G.back=true;const back=!!G.back;const err=back?Math.atan2(-crs,-dotF):Math.atan2(crs,dotF);
+  const st=clamp(err*CB_STEER*1.6,-1,1),th=Math.abs(err)>1.1?0:(back?-1:1);return[th,st];}
+let CB_STEER=1;
 // ---- 1コマの動き：相手の動き・撃つ・弾 ----
 const cbMeS=()=>({x:VEH.x,y:VEH.y,z:VEH.z,h:VEH.h});
 function cbStep(dt){const O=CB.opp;if(!O||!DRIVE.on)return;const me=cbMe();if(!me)return;const MD=cbD(CFG.dmg||(CFG.dmg={z:{},c:{}}));
@@ -11420,12 +11463,13 @@ function cbPanel(){let el=document.getElementById('cbPanel');if(!CB.on||!TC.on){
   el.innerHTML=`<div style="display:flex;align-items:center"><b style="flex:1">⚔ 射撃の試験</b>${B('min',CB.min,CB.min?'▸ 広げる':'▾ 小さく')}${B('x',false,'✕')}</div>
     <div>${B('pick',!O,O?'相手を替える':'相手を選ぶ')}${O?B('rm',false,'相手を下げる'):''}</div>
     <div>${B('fire',CB.fire,CB.fire?'■ 撃つのを止める':'▶ 撃つ',O?'':'disabled')}${B('back',CB.back,CB.back?'撃ち返す：する':'撃ち返す：しない')}</div>
+    <div>${B('dodge',CB.dodge,CB.dodge?'🌀 かわす：自動で動く':'かわす：しない（下の「動き」で動かす）')}</div>
     <div style="margin-top:2px">狙う所 ${B('aim:auto',CB.aim==='auto','おまかせ')}${B('aim:gear',CB.aim==='gear','足回り')}${B('aim:weap',CB.aim==='weap','武装')}</div>
     <div>${B('fix',false,'🔧 全部直す')}</div><div id="cbStat" style="${CB.min?'display:none':''}"></div>`;
   el.querySelectorAll('[data-cb]').forEach(b=>b.onclick=()=>{const k=b.dataset.cb;
     if(k==='x'){CB.on=false;cbClear();cbPanel();tcPanel();return;}if(k==='min'){CB.min=!CB.min;cbPanel();return;}
     if(k==='pick'){cbPick();return;}if(k==='rm'){cbClear();cbPanel();return;}
-    if(k==='fire'){cbFire(!CB.fire);cbPanel();return;}if(k==='back'){CB.back=!CB.back;cbPanel();return;}
+    if(k==='fire'){cbFire(!CB.fire);cbPanel();return;}if(k==='dodge'){CB.dodge=!CB.dodge;cbPanel();return;}if(k==='back'){CB.back=!CB.back;cbPanel();return;}
     if(k.startsWith('aim:')){CB.aim=k.slice(4);cbPanel();return;}if(k==='fix'){cbFixAll();return;}});
   cbPanelUpd();}
 function cbPanelUpd(){const el=document.getElementById('cbStat');if(!el)return;const me=cbMe();if(!me){el.innerHTML='';return;}
