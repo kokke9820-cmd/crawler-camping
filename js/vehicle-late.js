@@ -1016,9 +1016,9 @@ function bonParts(base,x,z0,z1,cl){const b=bonOf();if(!b)return 0;const k=b.k,s=
   const ST=(c,w,yt,r,cr,yb)=>({c,w,yt,r,cr:cr||0,yb:yb==null?FY:yb});
   // 共通：下の骨組み（縦の梁・横の梁・油受け・前の車軸の箱）と、両側の足場
   for(const a of[-bw*0.6,bw*0.6]){B(-0.02,L,FY-0.38,FY-0.04,a-0.08,a+0.08,DK);for(let c=0.3;c<L-0.1;c+=0.45)B(c,c+0.03,FY-0.38,FY-0.04,a-0.09,a+0.09,'#3a3a36');}
-  B(L-0.16,L,FY-0.44,FY-0.04,-bw*0.75,bw*0.75,DK);B(L*0.2,L*0.75,FY-0.62,FY-0.36,-bw*0.38,bw*0.38,'#22221f');const WON=!(b.w===0);if(!WON)B(L*0.45,L*0.6,Math.max(cl,FY-1.0),FY-0.4,-bw*0.9,bw*0.9,'#3a3a36');
+  B(L-0.16,L,FY-0.44,FY-0.04,-bw*0.75,bw*0.75,DK);B(L*0.2,L*0.75,FY-0.62,FY-0.36,-bw*0.38,bw*0.38,'#22221f');const WON=false;if(!WON)B(L*0.45,L*0.6,Math.max(cl,FY-1.0),FY-0.4,-bw*0.9,bw*0.9,'#3a3a36');
   if(!WON)for(const sg of[-1,1])CY(L*0.52,Math.max(cl,FY-1.0)+0.15,sg*bw*0.9,L*0.52,Math.max(cl,FY-1.0)+0.15,sg*(bw*0.9-0.25),0.12,10,'#4a4a44');
-  const SE=bonStepEnd(L,s,k);
+  const SE=L*0.85;
   if(hw-bw>0.15)for(const sg of[-1,1]){const a0=sg*(bw+0.02),a1=sg*hw;B(0,SE,FY-0.08,FY,a0,a1,'#5a5a54');for(let c=0.1;c<SE-0.05;c+=0.12)B(c,c+0.05,FY,FY+0.01,a0,a1,'#6a6a64');
     B(0.05,SE,FY-0.5,FY-0.44,a0,a1,'#5a5a54');for(const c of[0.05,SE-0.05])B(c-0.03,c+0.03,FY-0.5,FY,a1-sg*0.04,a1,DK);}
   if(k==='us'){const a1=bw*0.82;
@@ -1167,32 +1167,10 @@ function bonDetail(base,x,z0,z1,cl){const b=bonOf();if(!b)return;const k=b.k,s=b
     const ts=1;const ta=Math.min(hw,a1+0.5)*0.75+a1*0.25;CY(L*0.25,FY+0.45*s,ta,L*0.25,FY+0.45*s,ta+0.2*s,0.35*s,20,BK);CY(L*0.25,FY+0.45*s,ta+0.2*s,L*0.25,FY+0.45*s,ta+0.21*s,0.2*s,14,'#c8b48a');
     for(const sg of[-1,1])CY(L*0.6,yc+a1*0.85,sg*0.15,L*0.6+0.35*s,yc+a1*0.85,sg*0.15,0.04,8,CH);B(L-0.05,L+0.02,FY+0.05,FY+0.2,-0.25,0.25,'#e0d8a0');B(L+0.02,L+0.025,FY+0.08,FY+0.17,-0.2,0.2,BK);}}
 {const _b=bonParts;bonParts=function(base,x,z0,z1,cl){const L=_b.apply(this,arguments);if(L)try{bonDetail(base,x,z0,z1,cl);}catch(e){console.warn(e);}return L;};}
-// 講評で直した所（2026-12-18）：前輪と泥よけのアーチ（付ける／付けない）・塗装で塗る
-const BONW={us:[1,0.55],eu:[0.85,0.5],mil:[1.05,0.55],mine:[1.3,0.5],fire:[0.95,0.55],old:[0.9,0.5]};
-function bonWheelGeo(L,s,k){return{rw:Math.max(0.25,Math.min(0.55*s*BONW[k][0],(FY+0.04)/2,(L+0.3)*0.55)),get cw(){return Math.max(this.rw*0.5,Math.min(L*BONW[k][1],L+0.1-this.rw*0.4));}};}
-function bonStepEnd(L,s,k){const b=bonOf();if(!b||b.w===0)return L*0.85;const g=bonWheelGeo(L,s,k);return Math.max(0.15,Math.min(L*0.85,g.cw-g.rw-0.12));}
-function bonWheels(base,x,z0,z1,cl){const b=bonOf();if(!b||b.w===0)return;const k=b.k,s=b.s||1,[,,hb,wb]=BONK[k],L=bonLen(),hh=hb*s,zc=(z0+z1)/2,hw=(z1-z0)/2,bw=Math.min(hw-0.04,wb*s);
-  const P=p=>{base.push(p);return p;},CH='#c8ccd0',col=k==='fire'?'#b8201c':k==='mil'?mixHex(shadeHex(CAB,0.95),'#5a6040',0.35):shadeHex(CAB,0.95);
-  const rw=Math.max(0.25,Math.min(0.55*s*BONW[k][0],(FY+0.04)/2,(L+0.3)*0.55)),tw=Math.min(0.55,(0.26+rw*0.18)*(k==='mine'?1.3:1)),cw=Math.max(rw*0.5,Math.min(L*BONW[k][1],L+0.1-rw*0.4)),yw=rw;
-  const rim=k==='mil'?'#4a5040':k==='fire'||k==='old'?'#d8d8d0':k==='mine'?'#c8a020':'#8a8c88';
-  for(const sg of[-1,1]){const a=sg*(bw-tw/2+0.06),ai=a-sg*tw/2,ao=a+sg*tw/2,W=(a0,a1,r,n,cc,o)=>P(wcyl([x+cw,yw,zc+a0],[x+cw,yw,zc+a1],r,n,cc,o));
-    W(ai,ao,rw-0.03,24,'#1c1c1a');const nl=Math.round(16+rw*10);for(let q=0;q<nl;q++){const t=(q+0.5)/nl*2*Math.PI,c=x+cw+Math.cos(t)*(rw-0.035),y=yw+Math.sin(t)*(rw-0.035);
-      P(beamPart([c,y,zc+ai+sg*0.015],[c,y,zc+(q%2?ao-sg*0.015:a+sg*0.03)],0.07*Math.max(0.8,rw),'#262624'));if(q%2===0)P(beamPart([c,y,zc+a-sg*0.03],[c,y,zc+ao-sg*0.015],0.07*Math.max(0.8,rw),'#262624'));}
-    W(ao-sg*0.01,ao+sg*0.012,rw*0.82,24,'#2c2c2a');W(ao,ao+sg*0.03,rw*0.62,20,rim);W(ao+sg*0.03,ao+sg*0.035,rw*0.5,20,shadeHex(rim,0.7));
-    W(ao+sg*0.03,ao+sg*0.1,rw*0.24,14,shadeHex(rim,1.1));W(ao+sg*0.1,ao+sg*0.13,rw*0.12,10,CH);
-    for(let q=0;q<8;q++){const t=q/8*2*Math.PI,rr=rw*0.34;P(wcyl([x+cw+Math.cos(t)*rr,yw+Math.sin(t)*rr,zc+ao],[x+cw+Math.cos(t)*rr,yw+Math.sin(t)*rr,zc+ao+sg*0.06],0.024*Math.max(1,rw*1.5),6,CH));}
-    for(let q=0;q<5;q++){const t=q/5*2*Math.PI+0.3,rr=rw*0.47;P(boxPart(x+cw+Math.cos(t)*rr-0.03,yw+Math.sin(t)*rr-0.03,zc+Math.min(ao,ao+sg*0.04),x+cw+Math.cos(t)*rr+0.03,yw+Math.sin(t)*rr+0.03,zc+Math.max(ao,ao+sg*0.04),'#1a1a18'));}
-    if(sg>0){P(beamPart([x+cw,yw,zc-ai],[x+cw,yw,zc+ai],0.13,'#2a2a28'));P(wcyl([x+cw,yw,zc-0.22],[x+cw,yw,zc+0.22],Math.min(0.3,rw*0.45),14,'#32322e'));P(beamPart([x+cw,yw,zc],[x+cw-0.9,FY-0.45,zc],0.09,'#3a3a36'));}P(beamPart([x+cw-0.3,FY-0.42,zc+sg*bw*0.6],[x+cw,yw+0.1,zc+ai],0.08,'#3a3a36'));
-    if(k==='eu'||k==='fire'||k==='mine'){const R0=rw+0.06,R1=rw+(k==='mine'?0.22:0.15),A0=Math.min(ai,ao)-0.03*sg*0+(-0.03),A1=Math.max(ai,ao)+0.05;
-      for(let q=0;q<12;q++){const t0=q/12*Math.PI,t1=(q+1)/12*Math.PI,pr=[[cw+Math.cos(t0)*R1,yw+Math.sin(t0)*R1],[cw+Math.cos(t1)*R1,yw+Math.sin(t1)*R1],[cw+Math.cos(t1)*R0,yw+Math.sin(t1)*R0],[cw+Math.cos(t0)*R0,yw+Math.sin(t0)*R0]];
-        P(extrude(pr.map(([c,y])=>[x+c,y]),zc+Math.min(sg*Math.abs(A0),sg*Math.abs(A1)),zc+Math.max(sg*Math.abs(A0),sg*Math.abs(A1)),'z',col,{top:shadeHex(col,1.08)}));}
-      P(boxPart(x+cw-R1-0.04,yw*0.25,zc+Math.min(ai,ao),x+cw-R1,yw+0.05,zc+Math.max(ai,ao),'#1a1a18'));}}}
-{const _b=bonParts;bonParts=function(base,x,z0,z1,cl){const n0=base.length;const L=_b.apply(this,arguments);if(L){try{bonWheels(base,x,z0,z1,cl);}catch(e){console.warn(e);}
+// 講評で直した所（2026-12-18）：塗装で塗る（前輪と泥よけは作者の指示で外した）
+{const _b=bonParts;bonParts=function(base,x,z0,z1,cl){const n0=base.length;const L=_b.apply(this,arguments);if(L){
   const v=(CFG.endc||{}).B;if(v)try{paintApply(base.slice(n0),v);}catch(e){console.warn(e);}}return L;};}
-{const _et=EXTTABS['ボンネット'];EXTTABS['ボンネット']=()=>{const b=bonOf(),w=b?b.w!==0:true;return _et().replace('<div style="padding:4px 10px',SEP('前輪と泥よけ')+`<button class="it${w?' on':''}" data-bonw="1">付ける<small>前輪・アーチ</small></button><button class="it${!w?' on':''}" data-bonw="0">付けない<small>前輪なし</small></button>`+'<div style="padding:4px 10px');};}
 {const _bp=buildPalette;buildPalette=function(){_bp.apply(this,arguments);
-  document.querySelectorAll('[data-bonw]').forEach(e=>e.onclick=ev=>{ev.stopPropagation();if(!bonOf()){toast('先にボンネットの形を選んでください');return;}if(!editable()){toast('改造は都市の中でだけできます');return;}pushHist();
-    if(e.dataset.bonw==='1')delete CFG.bon.w;else CFG.bon.w=0;changed(true);buildPalette();toast(e.dataset.bonw==='1'?'前輪を付けました':'前輪を外しました');});
   const n=document.querySelector('#pal [data-epaint="N"],[data-epaint="N"]');if(n&&!document.querySelector('[data-bpaint]')){const c=n.cloneNode(true);delete c.dataset.epaint;c.dataset.bpaint='1';c.innerHTML=c.innerHTML.replace('バンパー','ボンネット').replace(/<small>[^<]*<\/small>/,'<small>前に突き出す箱</small>');
     n.parentNode.insertBefore(c,n.nextSibling);c.onclick=()=>{if(!editable()){toast('改造は都市の中でだけできます');return;}if(typeof ptSync==='function')ptSync();pushHist();CFG.endc=Object.assign({},CFG.endc||{});CFG.endc.B=EPC||null;changed(true);buildPalette();toast(EPC?'ボンネットを塗りました':'ボンネットを元の色に戻しました');};}
   const al=document.querySelector('[data-epaint="all"]');if(al&&!al._bon){al._bon=1;al.addEventListener('click',()=>{CFG.endc=Object.assign({},CFG.endc||{});CFG.endc.B=CFG.endc.N||null;changed(true);});}};}
