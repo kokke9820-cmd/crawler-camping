@@ -1201,7 +1201,7 @@ function setDriveCam(){DRIVE.cr=0;DRIVE.cz=Math.min(1,DCAM.zoom-1);DRIVE.ct=1;dc
 function updateHud(st){const el=document.getElementById('hudTxt');if(!el)return;DRIVE.hudT=(DRIVE.hudT||0)+1;if(DRIVE.hudT%6)return;cityBtnTick();
   const [p,d]=nearestPlace();const kmh=Math.round(Math.abs(VEH.v)/3/DRIVE_TEST*3.6*10)/10;const [fx,fz]=fwdW();const deg=(Math.atan2(fx,-fz)*180/Math.PI+360)%360;const dir=['北','北東','東','南東','南','南西','西','北西'][Math.round(deg/45)%8];
   const inCity=cityAt(VEH.x,VEH.z);
-  el.innerHTML=`<div class="hs"><b>${kmh.toFixed(1)}</b><div class="sp2"><span>km/h　${dir}　<span style="color:var(--dim)">${st.name}</span></span><small>${inCity?'🏙 '+inCity.name+'の中':p?p.name+' まで '+(d>=1000?(d/1000).toFixed(1)+' km':Math.round(d)+' m'):''}</small></div></div>`;
+  el.innerHTML=`<div class="hs"><b>${kmh.toFixed(1)}</b><div class="sp2"><span>km/h　${dir}　<span style="color:var(--dim)">${st.name}</span></span><small>${inCity?'🏙 '+inCity.name+(typeof HSH!=='undefined'&&inCity===HSH.c?'の門の前':'の中'):p?p.name+' まで '+(d>=1000?(d/1000).toFixed(1)+' km':Math.round(d)+' m'):''}</small></div></div>`;
   const hc=document.getElementById('hudCards');if(hc){const cards=[];const sh=siteHud();if(sh)cards.push(sh);const jh=jobHud();if(jh)cards.push(jh);
     if(DEP.has&&DEP.v>0.01)cards.push(`<span style="color:#f0c060">${DEP.busy?'⚙ 装置を格納中…（格納すると動けます）':'⚙ '+Object.entries(DEP.g).filter(([k,G])=>G.v>0.01).map(([k,G])=>FUNCN[k]+(G.v>0.99?'：展開':G.on?'：展開中':'：格納中')).join('・')}</span>`);
     {const mh=mobHud();if(mh)cards.unshift(mh);}
