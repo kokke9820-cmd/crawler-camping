@@ -1579,7 +1579,8 @@ function klzInit(){const c=MAP.cities.find(q=>q.name==='クラーゾ');KLZ.c=c;K
   KLZ.RO=RO;KLZ.RP=RP;KLZ.D=260;
   KLZ.G=[];for(const rd of MAP.roads)for(const s of rd)for(const o of[0,2])if(Math.hypot(s[o]-c.x,s[o+1]-c.z)<960){const a=Math.atan2(s[o+1]-c.z,s[o]-c.x);if(!KLZ.G.some(g=>Math.abs(Math.atan2(Math.sin(a-g),Math.cos(a-g)))<0.12))KLZ.G.push(a);}} // 道が終わる所（門と門の前の広場）
 function klzTab(T,t){const N=720,f=((t/(Math.PI*2))%1+1)%1*N,i=Math.floor(f)%N,k=f-Math.floor(f);return T[i]+(T[(i+1)%N]-T[i])*k;}
-function klzProf(d,t,x,z){const rp=klzTab(KLZ.RP,t),ro=klzTab(KLZ.RO,t),ri=ro-150,RF=rp*0.6,D=KLZ.D;
+function klzProf(d,t,x,z){const p=klzProf0(d,t,x,z),rp=klzTab(KLZ.RP,t);if(d<=rp||!KLZ.G)return p;const ga=1-smooth01((klzGate(t,d)-70)/40);return ga>0?p*(1-ga*smooth01((d-rp)/70)):p;} // 門から穴のふちまでは丘をなくして平らにつなぐ（作者の指示 2026-12-18「道の先の丘をなくして、街と平滑につなげて」）
+function klzProf0(d,t,x,z){const rp=klzTab(KLZ.RP,t),ro=klzTab(KLZ.RO,t),ri=ro-150,RF=rp*0.6,D=KLZ.D;
   if(d<RF)return -D+2*Math.floor(d/45); // 穴の底（浅い輪の段）
   if(d<rp){const s=clamp((d-RF)/(rp-RF)+fbm(t*60,d/25,1611,2)*0.035,0,1),k=s*3,n=Math.min(2,Math.floor(k)),f=k-n,g=(n+smooth01((f-0.22)/0.78))/3;return -D+16+(D-13)*g;} // 崖の壁（3段の棚）
   if(d<ri)return 3+13*smooth01((d-rp)/70)+Math.max(0,fbm(x/60,z/60,1615,3))*14; // 穴と家並みの間の土の起伏
@@ -1589,7 +1590,7 @@ var KLZH=55,KLZW=1100;
 function klzGate(t,d){let m=1e9;for(const g of KLZ.G)m=Math.min(m,Math.abs(Math.atan2(Math.sin(t-g),Math.cos(t-g)))*d);return m;} // いちばん近い門からの横のへだたり（m）
 function klzNear(x,z){const c=KLZ.c;if(!c||!KLZ.RO)return false;const dx=x-c.x,dz=z-c.z;return dx*dx+dz*dz<Math.pow(800+KLZW+120,2);}
 function klzGround(x,z,h){const c=KLZ.c;if(!c||!KLZ.RO)return h;const dx=x-c.x,dz=z-c.z,d2=dx*dx+dz*dz;if(d2>Math.pow(870+KLZW+80,2))return h;const d=Math.sqrt(d2),t=Math.atan2(dz,dx),ro=klzTab(KLZ.RO,t);
-  if(d<ro){let p=c.h+KLZH+klzProf(d,t,dx,dz);if(d>ro-110){const ga=1-smooth01((klzGate(t,d)-70)/24);if(ga>0)p+=(c.h+KLZH-p)*ga*smooth01((d-(ro-110))/30);}return p;} // 門の下の通り道は広場と同じ高さ
+  if(d<ro){let p=c.h+KLZH+klzProf(d,t,dx,dz);return p;} // 門の下の通り道は広場と同じ高さ
   const u=clamp((d-ro)/KLZW,0,1),top=c.h+KLZH+16,surf=h+(top-h)*(1-smooth01(u));
   // 土手のすその砂の尾根（放射状の筋）
   const bh=(30+fbm(Math.cos(t)*6+3,Math.sin(t)*6,1617,3)*16)*(0.45+1.1*Math.max(0,fbm(x/90,z/90,1623,3)+0.35)),bump=d<ro+50?smooth01((d-ro+5)/55):1-smooth01((d-ro-50)/300);
@@ -1604,7 +1605,7 @@ function klzOut(){const c=KLZ.c;if(!c||typeof VEH==='undefined'||!klzIn(VEH.x,VE
 // 家（輪の土手の上にぎっしり、穴のふちと間の土にはまばら）
 function klzHouses(){if(KLZ.HS||!KLZ.c)return;const c=KLZ.c,R=rng(7703),HS=[];
   for(let x=-880;x<880;x+=11)for(let z=-880;z<880;z+=11){const xx=x+(R()-0.5)*5,zz=z+(R()-0.5)*5,r1=R(),r2=R(),r3=R(),d=Math.hypot(xx,zz);if(d<400)continue;
-    const t=Math.atan2(zz,xx),ro=klzTab(KLZ.RO,t),rp=klzTab(KLZ.RP,t),ri=ro-150;if(d>ro-5)continue;if(d>ro-125&&klzGate(t,d)<84)continue; // 門の所
+    const t=Math.atan2(zz,xx),ro=klzTab(KLZ.RO,t),rp=klzTab(KLZ.RP,t),ri=ro-150;if(d>ro-5)continue;if(klzGate(t,d)<84+(d<ro-125?20:0))continue; // 門の所
     let p;if(d>=ri)p=fbm(xx/80,zz/80,1621,2)>0.55?0.25:0.95;else if(d<rp+8)continue;else if(d<rp+40)p=0.6;else p=0.15+0.6*smooth01((d-(ri-50))/50);
     if(r1>p)continue;
     const mid=d>=ri?Math.sin(Math.PI*(d-ri)/(ro-ri)):0.2,big=r3<0.05,ww=big?13+r2*7:6+r2*5,dd=big?11+R()*7:6+R()*5,an=t+(R()-0.5)*0.25,st=big?3+Math.floor(R()*3):1+Math.floor(R()*(2+mid*3.5));
