@@ -1548,3 +1548,131 @@ function wmOne(){if(typeof selbB==='function'&&selbB())return null;if(typeof sel
 {const _b=selWinBind;selWinBind=function(ab){_b(ab);ab.querySelectorAll('[data-sx^="wm"]').forEach(b=>b.onclick=e=>{e.stopPropagation();const o=wmOne();if(!o)return;if(!editable()){toast('改造は都市の中でだけできます');return;}
   pushHist();const v=b.dataset.sx.slice(2);wmSet(o,v);const mate=typeof itMate==='function'?itMate(o):null;if(mate&&wmodOK(mate)){for(const q of['mb','mg','ma','mh'])if(o[q]!=null)mate[q]=Array.isArray(o[q])?o[q].slice():o[q];else delete mate[q];}
   changed(true);const t=v[0],k=v.slice(2);toast(v==='0'?'組み替えを最初に戻しました':t==='b'?'台の形を「'+(WMB[k]?WMB[k][0]:'元のまま')+'」にしました':t==='g'?'砲身を「'+(WMG[k]?WMG[k][0]:'元のまま')+'」にしました':t==='h'?'砲塔の胴体を「'+(WMH[k]?WMH[k][0]:'元のまま')+'」にしました':k==='none'?'付属品を全部外しました':'付属品「'+WMA[k][0]+'」を'+((o.ma||[]).includes(k)?'付けました':'外しました'));});};}
+
+/* ---- ほかの車両を載せる場所（パーツと造形の追加の7つ目 2026-12-19。作者が1B・2C・3Aを選択） ----
+   「積荷・作業」→「積荷」の「ほかの車両を載せる」：床をドラッグで囲んで搭載スペースを作り、見本の車両・車庫・受け渡しフォルダの車両を載せる。
+   甲板・屋根・デッキの上なら「搭載スペース」（外から見える）、部屋の中なら「格納庫」（2C）。載せた車両は見た目どおりに描き、重さを車両の重さに数える（1B）。
+   載せると輪止め・床のレール・固定の鎖と締め付け金具が自動で付く（3A。作者の選択で、この場合だけ自動）。
+   データ：CFG.carry=[{id,k:階,i0,j0,i1,j1,h:格納庫なら1,v:{name,sample|data},d:{x0,x1,z0,z1,top,front,wt},r:90°回すなら1}]。別の車両に切り替えると引き継がない（CFG に入れるので cfgClear で消える）。 */
+const CARRYMAX=6,CARRYC=new Map();
+const carryList=()=>Array.isArray(CFG.carry)?CFG.carry.filter(c=>c&&isFinite(c.i0)):[];
+PAINT.carryAdd={name:'搭載スペース',col:'#e0b030',v:'add',floor:1,cargo:1,carry:1};
+PAINT.carryLoad={name:'車両を載せる',col:'#e0b030',v:'load',floor:1,cargo:1,carry:1};
+PAINT.carryEmpty={name:'車両を降ろす',col:'#c8a050',v:'empty',floor:1,cargo:1,carry:1};
+PAINT.carryDel={name:'搭載スペースの撤去',col:'#c44',v:'del',floor:1,cargo:1,carry:1};
+// 載せた車両の本当の大きさ（部品の形から）と重さ：相手の車両を組み立てる仕組み（cbBuildOpp）の中で測る
+{const _a=cbAnalyze;cbAnalyze=function(){const R=_a.apply(this,arguments);if(CB.building){R.wt=STATS.weight||0;
+    let x0=-R.hl,x1=R.hl,z0=-R.hw,z1=R.hw,top=0;const look=ps=>{for(const p of ps||[])for(const f of p.faces||[])for(const v of f.v){if(v[1]>top)top=v[1];if(v[0]<x0)x0=v[0];if(v[0]>x1)x1=v[0];if(v[2]<z0)z0=v[2];if(v[2]>z1)z1=v[2];}};
+    try{look(VS.base);(VS.lv||[]).forEach(q=>{look(q.nw);look(q.wf);look(q.pf);});look(VS.bk);(VS.rot||[]).forEach(e=>look(e.parts));}catch(e){}
+    R.ext={x0,x1,z0,z1,top:Math.max(top,R.cl+0.5)};}return R;};}
+function carryArea(c){return{cx:(c.i0+c.i1+1)/2-L/2,cz:(c.j0+c.j1+1)/2-W/2,aL:c.i1-c.i0+1,aW:c.j1-c.j0+1,y:lvY(c.k|0)};}
+// 囲んだ所が搭載スペースにできるか：全部が部屋の中（格納庫）か、全部が外の床（甲板・屋根・デッキ）。物が置いてある所・ほかの搭載スペースとは重ねない
+function carryWhy(k,i0,i1,j0,j1){let ins=0,out=0,none=0;for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const s=surf(k,i,j);if(s===1)ins++;else if(s===2||s===3)out++;else none++;}
+  if(none)return{ok:false,msg:'床のない所があります。床（部屋の中・甲板・屋根・デッキ）の上を囲んでください'};if(ins&&out)return{ok:false,msg:'部屋の中と外にまたがっています。格納庫は部屋の中だけ、搭載スペースは外の床だけを囲んでください'};
+  for(const o of items){if((o.lv||0)!==k)continue;if(tilesOf(o).some(([a,b])=>a>=i0&&a<=i1&&b>=j0&&b<=j1))return{ok:false,msg:'囲んだ所に家具・設置物があります（'+((ITEMS[o.t]||{}).name||'')+'）。先に動かしてください'};}
+  for(const c of carryList())if((c.k|0)===k&&!(c.i1<i0||c.i0>i1||c.j1<j0||c.j0>j1))return{ok:false,msg:'ほかの搭載スペースと重なっています'};
+  if(i1-i0<1||j1-j0<1)return{ok:false,msg:'2×2マス以上を囲んでください'};
+  return{ok:true,h:ins>0};}
+function carryHit(k,i0,i1,j0,j1){return carryList().filter(c=>(c.k|0)===k&&!(c.i1<i0||c.i0>i1||c.j1<j0||c.j0>j1));}
+function carryEdit(v,k,i0,i1,j0,j1){
+  if(v==='add'){if(carryList().length>=CARRYMAX){toast(`搭載スペースは${CARRYMAX}つまでです`);return false;}const w=carryWhy(k,i0,i1,j0,j1);if(!w.ok){toast(w.msg);return false;}
+    const c={id:Date.now()%1e9+((Math.random()*1000)|0),k,i0,j0,i1,j1};if(w.h)c.h=1;(CFG.carry=carryList()).push(c);
+    toast(`${w.h?'格納庫':'搭載スペース'}を作りました（${i1-i0+1}×${j1-j0+1}マス）。載せる車両を選んでください`);setTimeout(()=>carryPick(c.id),60);return true;}
+  const hit=carryHit(k,i0,i1,j0,j1);if(!hit.length){toast('囲んだ所に搭載スペースがありません');return false;}
+  if(v==='del'){CFG.carry=carryList().filter(c=>!hit.includes(c));hit.forEach(c=>carryFree(c.id));rebuildOcc();toast(`搭載スペースを${hit.length}つ外しました（載せていた車両も降ろしました）`);return true;}
+  if(v==='empty'){let n=0;for(const c of hit)if(c.v){delete c.v;delete c.d;delete c.r;delete c.hn;carryFree(c.id);n++;}rebuildOcc();toast(n?`${n}台を降ろしました`:'囲んだ搭載スペースには車両が載っていません');return n>0;}
+  if(v==='load'){setTimeout(()=>carryPick(hit[0].id),30);return false;}
+  return false;}
+{const _pr=paintRect;paintRect=function(){const p=paint;const P=p&&PAINT[p.tool];if(P&&P.carry){if(!editable()){toast('改造は都市の中でできます');return false;}
+    const i0=Math.min(p.a[0],p.b[0]),i1=Math.max(p.a[0],p.b[0]),j0=Math.min(p.a[1],p.b[1]),j1=Math.max(p.a[1],p.b[1]);return carryEdit(P.v,p.lv,i0,i1,j0,j1);}return _pr.apply(this,arguments);};}
+{const _rh=resizeHull;resizeHull=function(nL,nW,di,dj,f){if((di||dj)&&Array.isArray(CFG.carry))CFG.carry.forEach(c=>{if(c){c.i0+=di;c.i1+=di;c.j0+=dj;c.j1+=dj;}});return _rh(nL,nW,di,dj,f);};}
+// 載せる車両を選ぶ（見本の車両・車庫・受け渡しフォルダ）
+async function carryPick(id){const c0=carryList().find(c=>c.id===id);if(!c0)return;let ov=document.getElementById('cbPick');if(ov)ov.remove();ov=document.createElement('div');ov.id='cbPick';
+  ov.style.cssText='position:fixed;inset:0;z-index:80;background:rgba(10,8,6,0.6);display:flex;align-items:center;justify-content:center';document.body.appendChild(ov);
+  const box=document.createElement('div');box.style.cssText='background:#241e18;border:1px solid #6a5a40;border-radius:12px;padding:10px;color:#f0e6d2;width:min(560px,94vw);max-height:84vh;overflow:auto';ov.appendChild(box);
+  const A=carryArea(c0);box.innerHTML=`<div style="display:flex"><b style="flex:1;font-size:15px">🚚 ${c0.h?'格納庫':'搭載スペース'}に載せる車両を選ぶ</b><button data-c="x" style="min-width:40px;min-height:34px">✕</button></div><div class="note" style="opacity:.8;font-size:12px;margin:4px 0">広さ ${A.aL}×${A.aW}マス${c0.h?'・天井 '+carryCeil(c0,0).toFixed(1)+'m（上の階も同じ所が部屋なら、吹き抜けにして最大'+carryCeil(c0,carryStack(c0)).toFixed(1)+'m）':''}。入らない車両は載せられません。載せた車両の重さは、この車両の重さに入ります。</div><div id="cbPickL">読み込み中…</div>`;
+  box.querySelector('[data-c="x"]').onclick=()=>ov.remove();ov.onclick=e=>{if(e.target===ov)ov.remove();};
+  const L_=[];for(const [k,v] of Object.entries(SAMPLEV))L_.push({g:'見本の車両',name:v.n,sm:v.sm,src:{sample:k,name:v.n}});
+  for(const v of garageList())if(v.data)L_.push({g:'車庫',name:v.name,img:v.img,sm:(()=>{try{return vehSummary(JSON.parse(v.data));}catch(e){return'';}})(),src:{data:v.data,name:v.name}});
+  try{const a=await shAll();const fs=a.filter(x=>x.kind==='f');for(const v of a)if(v.kind==='v'&&v.data){const f=fs.find(x=>x.id===v.folder);L_.push({g:'受け渡し'+(f?'「'+f.name+'」':''),name:v.name,img:v.img,sm:SHFROM[v.from]||'',src:{data:v.data,name:v.name}});}}catch(e){}
+  const el=box.querySelector('#cbPickL');let h='',g0='';L_.forEach((x,n)=>{if(x.g!==g0){g0=x.g;h+=`<div style="margin:8px 0 3px;font-weight:700">${x.g.replace(/</g,'&lt;')}</div>`;}
+    h+=`<button data-n="${n}" style="display:inline-flex;flex-direction:column;align-items:center;width:150px;margin:3px;padding:5px;border-radius:8px;border:1px solid #6a5a40;background:#3a3228;color:#f0e6d2;vertical-align:top">${x.img?`<img src="${x.img}" style="width:136px;height:85px;object-fit:cover;border-radius:5px">`:'<div style="width:136px;height:85px;display:flex;align-items:center;justify-content:center;opacity:.6;font-size:11px">絵なし</div>'}<span style="font-size:12.5px;margin-top:3px">${x.name.replace(/</g,'&lt;')}</span><small style="opacity:.7;font-size:10.5px">${(x.sm||'').replace(/</g,'&lt;')}</small></button>`;});
+  el.innerHTML=(h||'車両がありません')+'<div style="margin-top:8px"><button data-c="e" style="min-height:34px;padding:0 12px">空のままにする</button></div>';
+  el.querySelector('[data-c="e"]').onclick=()=>ov.remove();
+  el.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{const x=L_[+b.dataset.n];ov.remove();toast('載せる車両を組み立てています…');setTimeout(()=>carryLoad(id,x.src),30);});}
+// 格納庫の天井：上の階も同じ所が全部部屋なら、その階の床を抜いて吹き抜けにできる（載せる車両の高さに要る分だけ）
+function carryStack(c){let n=0;for(let k=(c.k|0)+1;k<MAXLV;k++){let ok=true;for(let j=c.j0;j<=c.j1&&ok;j++)for(let i=c.i0;i<=c.i1;i++)if(surf(k,i,j)!==1||items.some(o=>(o.lv||0)===k&&tilesOf(o).some(([a,b])=>a===i&&b===j))){ok=false;break;}if(!ok)break;n++;}return n;}
+function carryCeil(c,n){const k=(c.k|0)+(n==null?(c.hn||0):n);let h=9;for(let j=c.j0;j<=c.j1;j++)for(let i=c.i0;i<=c.i1;i++)h=Math.min(h,roomH(k,i,j));return lvY(k)-lvY(c.k|0)+h;}
+{const _r=rebuildOcc;rebuildOcc=function(){const r=_r.apply(this,arguments);for(const c of carryList()){if(!c.h||!c.hn)continue;for(let k=(c.k|0)+1;k<=(c.k|0)+c.hn&&k<NLV;k++)for(let j=c.j0;j<=c.j1;j++)for(let i=c.i0;i<=c.i1;i++)if(inB(i,j)){HOLES.add(NID(k,i,j));OCC[k][j*L+i]=-3;}}return r;};}
+// 載せる：載せる車両の中の「載せた車両」は外して入れる（入れ子にはしない）
+function carrySrc(src){if(src.sample)return{sample:src.sample,name:src.name};let d=src.data;try{const o=JSON.parse(d);if(o&&o.CFG&&o.CFG.carry){delete o.CFG.carry;d=JSON.stringify(o);}}catch(e){}return{data:d,name:src.name};}
+function carryLoad(id,src0){if(!carryList().some(q=>q.id===id))return;const src=carrySrc(src0);const R=cbBuildOpp(src);if(!R)return;const c=carryList().find(q=>q.id===id);if(!c){cbFreeOpp(R);return;}
+  const E=R.ext||{x0:-R.hl,x1:R.hl,z0:-R.hw,z1:R.hw,top:R.H},vl=E.x1-E.x0,vw=E.z1-E.z0,A=carryArea(c);let r=0;
+  if(vl<=A.aL+0.01&&vw<=A.aW+0.01)r=0;else if(vl<=A.aW+0.01&&vw<=A.aL+0.01)r=1;
+  else{cbFreeOpp(R);toast(`「${src.name}」（長さ${vl.toFixed(1)}m×幅${vw.toFixed(1)}m）は、このスペース（${A.aL}×${A.aW}マス）に入りません`);return;}
+  let hn=0;if(c.h){const mx=carryStack(c);while(hn<=mx&&carryCeil(c,hn)<E.top+0.05)hn++;if(hn>mx){cbFreeOpp(R);toast(`「${src.name}」は高さ${E.top.toFixed(1)}mで、格納庫の天井（いちばん高くして${carryCeil(c,mx).toFixed(1)}m）に入りません。上の階も同じ所を部屋にすると吹き抜けで高くできます。甲板・屋根の搭載スペースなら載せられます`);return;}}
+  pushHist();carryFree(c.id);c.v=src;c.d={x0:E.x0,x1:E.x1,z0:E.z0,z1:E.z1,top:E.top,front:R.front,wt:Math.round((R.wt||0)*10)/10,hl:R.hl,hw:R.hw,fy:R.FY,cl:R.cl};if(r)c.r=1;else delete c.r;if(hn)c.hn=hn;else delete c.hn;
+  R.frames=null;CARRYC.set(c.id,{R,key:carryKey(c)});rebuildOcc();changed(true);toast(`「${src.name}」を載せました（重さ${c.d.wt}t・輪止めと固定の鎖が付きました${hn?'。上の'+hn+'階の床を抜いて吹き抜けにしました':''}）`);}
+const carryKey=c=>c.v?(c.v.sample||'')+'|'+(c.v.data?c.v.data.length+':'+c.v.data.slice(0,64)+c.v.data.slice(-64):''):'';
+function carryFree(id){const q=CARRYC.get(id);if(q){try{cbFreeOpp(q.R);}catch(e){}CARRYC.delete(id);}}
+// 組み立ての控え：読み込んだあと・戻したあとは、描くときに足りない物を1台ずつ組み立てる
+let CARRYBUSY=false;
+function carryEnsure(){if(CARRYBUSY||CB.building||CBREC)return;const L0=carryList();
+  for(const [id] of [...CARRYC])if(!L0.some(c=>c.id===id&&c.v))carryFree(id);
+  const c=L0.find(c=>c.v&&(!CARRYC.has(c.id)||CARRYC.get(c.id).key!==carryKey(c)));if(!c)return;
+  CARRYBUSY=true;setTimeout(()=>{try{carryFree(c.id);const id=c.id,key=carryKey(c),R=cbBuildOpp(c.v);if(R){R.frames=null;CARRYC.set(id,{R,key});GLdirty=true;}else{CARRYC.set(id,{R:null,key});}}catch(e){console.error(e);}finally{CARRYBUSY=false;}},40);}
+// 置き方：スペースの真ん中、車両の前を自分の車両の前にそろえる（入らないときは90°回す）
+function carryPlace(c){const A=carryArea(c),d=c.d||{x0:-1,x1:1,z0:-1,z1:1},rev=(d.front||1)!==FRONT;const th=(rev?Math.PI:0)+(c.r?Math.PI/2:0);
+  const mx=(d.x0+d.x1)/2,mz=(d.z0+d.z1)/2;return M4.mul(M4.tr(A.cx,A.y,A.cz),M4.mul(M4.ry(th),M4.tr(-mx,0,-mz)));}
+// 載せた車両の車体（クレーンなどを除く）の、自分の車両の中での真ん中と半分の長さ・幅
+function carryBody(c){const A=carryArea(c),d=c.d||{},M=carryPlace(c),p=m4pt(M,[0,0,0]);const hl=d.hl||((d.x1-d.x0)/2),hw=d.hw||((d.z1-d.z0)/2);return c.r?{x:p[0],z:p[2],hl:hw,hw:hl}:{x:p[0],z:p[2],hl,hw};}
+function carryDims(c){const d=c.d||{x0:-1,x1:1,z0:-1,z1:1};const l=d.x1-d.x0,w=d.z1-d.z0;return c.r?{hl:w/2,hw:l/2}:{hl:l/2,hw:w/2};}
+function carryOps(ops,M,sky){for(const op of ops){
+    if(op.rot){const e=op.rot;if(!e.mesh)continue;const [px,py,pz]=e.pivot;let R=M4.mul(M4.tr(px,py,pz),M4.mul(M4.ry(op.cur||0),M4.tr(-px,-py,-pz)));if(e.mf)R=rotMat(e);else if(e.xf)R=M4.mul(e.xf,R);drawMesh(e.mesh,M4.mul(M,M4.mul(op.VM,R)));continue;}
+    if(op.link){if(!op.inst||!op.link.vao)continue;gl.useProgram(PN.p);gl.uniformMatrix4fv(PN.u.uVP,false,M4.mul(VPm,M));gl.uniform3fv(PN.u.uLight,sky.light);gl.uniform3fv(PN.u.uLD,LD);gl.uniform1f(PN.u.uFogOn,fogAmt(false));if(PN.u.uFogD)gl.uniform2fv(PN.u.uFogD,fogD());gl.uniform1f(PN.u.uAlpha,1);gl.uniform4fv(PN.u.uTint,[0,0,0,0]);
+      gl.uniform3fv(PN.u.uRust,C_RUST.map(v=>v/255));gl.uniform1f(PN.u.uNight,NIGHT);gl.uniform3fv(PN.u.uGlass,GLASS.map(v=>v/255));gl.uniform3fv(PN.u.uEye,eye);gl.uniform3fv(PN.u.uFog,HAZE.map(v=>v/255));
+      gl.bindBuffer(gl.ARRAY_BUFFER,op.link.ib);gl.bufferData(gl.ARRAY_BUFFER,op.inst,gl.DYNAMIC_DRAW);gl.bindVertexArray(op.link.vao);gl.drawArraysInstanced(gl.TRIANGLES,0,op.c,op.n);useMain(sky.light,false);continue;}
+    drawMesh(op.m,M4.mul(M,op.M||MODEL_ID),op.o);}}
+{const _v=drawVehBody;drawVehBody=function(sky,t,main){_v(sky,t,main);if(CBREC||CB.building||!carryList().length)return;carryEnsure();
+  const VM=vehMatrix();let on=false;for(const c of carryList()){if(!c.v)continue;const q=CARRYC.get(c.id);if(!q||!q.R||!q.R.ops)continue;if(mode==='in'&&(c.k|0)>curLv)continue;
+    if(!on){setMainCommon(sky);useMain(sky.light,false);on=true;}const pg=GHOSTA;GHOSTA=1;try{carryOps(q.R.ops,M4.mul(VM,carryPlace(c)),sky);}finally{GHOSTA=pg;}}
+  if(on)useMain(sky.light,false);};}
+// 床の印と固定の道具（3A：載せると自動で付く）：黄色と黒の縁、四隅の固定の輪、載せたら床のレール・輪止め・鎖と締め付け金具・荷締めの帯
+function carryParts(c,out){const A=carryArea(c),y=A.y,B=(a,b,cc,d,e,f,col)=>out.push(boxPart(a,b,cc,d,e,f,hx(col))),hl=A.aL/2,hw=A.aW/2,x0=A.cx-hl,x1=A.cx+hl,z0=A.cz-hw,z1=A.cz+hw;
+  // 縁の縞（黄と黒）
+  const st=(ax,az,bx,bz)=>{const len=Math.hypot(bx-ax,bz-az),n=Math.max(2,Math.round(len/0.5));for(let q=0;q<n;q++){const u0=q/n,u1=(q+1)/n,xa=ax+(bx-ax)*u0,xb=ax+(bx-ax)*u1,za=az+(bz-az)*u0,zb=az+(bz-az)*u1,w=0.07;
+      B(Math.min(xa,xb)-(ax===bx?w:0),y,Math.min(za,zb)-(az===bz?w:0),Math.max(xa,xb)+(ax===bx?w:0),y+0.012,Math.max(za,zb)+(az===bz?w:0),q%2?'#1c1c1a':'#e0b030');}};
+  st(x0+0.08,z0+0.08,x1-0.08,z0+0.08);st(x0+0.08,z1-0.08,x1-0.08,z1-0.08);st(x0+0.08,z0+0.08,x0+0.08,z1-0.08);st(x1-0.08,z0+0.08,x1-0.08,z1-0.08);
+  // 固定の輪（四隅と長い辺の真ん中）
+  const eyes=[[x0+0.3,z0+0.3],[x1-0.3,z0+0.3],[x0+0.3,z1-0.3],[x1-0.3,z1-0.3]];if(A.aL>=5){eyes.push([A.cx,z0+0.3],[A.cx,z1-0.3]);}
+  for(const [ex,ez] of eyes){B(ex-0.12,y,ez-0.12,ex+0.12,y+0.03,ez+0.12,'#4a4a44');out.push(beamPart([ex-0.06,y+0.03,ez],[ex-0.06,y+0.11,ez],0.022,hx('#8a8a80')),beamPart([ex+0.06,y+0.03,ez],[ex+0.06,y+0.11,ez],0.022,hx('#8a8a80')),beamPart([ex-0.06,y+0.11,ez],[ex+0.06,y+0.11,ez],0.022,hx('#8a8a80')));}
+  if(!c.v||!c.d)return;
+  const D=carryBody(c),d=c.d,fy=Math.max(0.5,Math.min(3,(d.fy||1.4)*0.75));
+  // 床のレール（長い向きに2本、溝と固定の穴）
+  for(const s of[-1,1]){const z=A.cz+s*Math.min(hw-0.35,Math.max(0.6,D.hw*0.72));B(x0+0.35,y,z-0.11,x1-0.35,y+0.06,z+0.11,'#3e3e38');B(x0+0.35,y+0.06,z-0.025,x1-0.35,y+0.062,z+0.025,'#1a1a16');
+    for(let x=x0+0.6;x<x1-0.5;x+=0.5)B(x-0.04,y+0.06,z-0.07,x+0.04,y+0.065,z+0.07,'#22221d');}
+  // 輪止め（前後の端に左右2つずつ。くさびを段で作り、黄色い縁と取っ手）
+  for(const e of[-1,1])for(const s of[-1,1]){const xc=D.x+e*(D.hl+0.05),zc=D.z+s*D.hw*0.62;if(Math.abs(xc-A.cx)>hl-0.05)continue;
+    for(let q=0;q<4;q++){const l=0.5-q*0.11,y0=y+q*0.09;B(e>0?xc:xc-l,y0,zc-0.22,e>0?xc+l:xc,y0+0.09,zc+0.22,q===3?'#e0b030':'#b89a28');}
+    B(e>0?xc+0.42:xc-0.47,y,zc-0.24,e>0?xc+0.47:xc-0.42,y+0.08,zc+0.24,'#2a2a24');out.push(beamPart([xc+e*0.3,y+0.3,zc-0.12],[xc+e*0.3,y+0.3,zc+0.12],0.03,hx('#1e1e1a')));}
+  // 鎖（四隅の輪から車両の下まわりへ。輪の連なりと黄色い締め付け金具）
+  const ch=(a,b)=>{const n=Math.max(3,Math.round(Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2])/0.14));for(let q=0;q<=n;q++){const u=q/n,p=[a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,a[2]+(b[2]-a[2])*u];if(Math.abs(u-0.5)<0.1)continue;const w=q%2?0.06:0.045;B(p[0]-w,p[1]-0.045,p[2]-w,p[0]+w,p[1]+0.045,p[2]+w,q%2?'#707068':'#5a5a52');}
+    const m=[(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2];B(m[0]-0.12,m[1]-0.08,m[2]-0.08,m[0]+0.12,m[1]+0.08,m[2]+0.08,'#e0b030');out.push(beamPart([m[0],m[1]+0.08,m[2]],[m[0],m[1]+0.3,m[2]],0.035,hx('#c03020')));
+    B(b[0]-0.1,b[1]-0.1,b[2]-0.1,b[0]+0.1,b[1]+0.1,b[2]+0.1,'#4a4a44');};
+  for(const [ex,ez] of eyes.slice(0,4)){const sx=Math.sign(ex-A.cx),sz=Math.sign(ez-A.cz);ch([ex,y+0.11,ez],[D.x+sx*D.hl*0.8,y+fy,D.z+sz*D.hw*1.0]);}
+  // 荷締めの帯（長い辺の真ん中の輪から、車両の横へ）
+  if(A.aL>=5)for(const s of[-1,1]){const ez=A.cz+s*(hw-0.3),a=[A.cx,y+0.11,ez],b=[D.x,y+fy*1.15,D.z+s*D.hw*1.0];out.push(beamPart(a,b,0.06,hx('#e07020')));const m=[(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2];B(m[0]-0.12,m[1]-0.06,m[2]-0.05,m[0]+0.12,m[1]+0.09,m[2]+0.05,'#3a3a36');}}
+{const _h=horoParts;horoParts=function(k,out){_h(k,out);for(const c of carryList())if((c.k|0)===k)try{carryParts(c,out);}catch(e){console.error(e);}};}
+// 重さ：載せた車両の重さを車両の重さに入れる（1B）
+{const _c=calcStats;calcStats=function(){const r=_c.apply(this,arguments);let n=0,wt=0;for(const c of carryList())if(c.v&&c.d){n++;wt+=+c.d.wt||0;}
+  if(STATS){STATS.weight=(STATS.weight||0)+wt;if(STATS.cargo)STATS.cargo.carry={n,wt:Math.round(wt*10)/10,sp:carryList().length};}return r;};}
+{const _r=renderSide;renderSide=function(){const r=_r.apply(this,arguments);try{if(SIDETAB==='積荷'&&carryList().length){const C=STATS.cargo&&STATS.cargo.carry;const s=document.querySelector('#side .stabs');
+    if(s&&C)s.insertAdjacentHTML('afterend',`<div class="row"><span>載せた車両（搭載スペース${C.sp}）</span><b>${C.n}台・${C.wt} t</b></div>`);}}catch(e){}return r;};}
+// 「積荷」タブのボタン
+{const _w=EXTTABS['積荷'];EXTTABS['積荷']=function(){const h=_w.apply(this,arguments);const I=(ic,t)=>`<div style="font-size:15px;line-height:18px;margin-bottom:2px">${ic}</div>`;
+  const r=SEP('ほかの車両を載せる')+`<button class="it" data-tool="carryAdd">${I('▦')}載せる場所<small>床を囲む</small></button>`
+    +`<button class="it" data-tool="carryLoad">${I('🚚')}車両を載せる<small>場所を囲む</small></button>`
+    +`<button class="it" data-tool="carryEmpty">${I('⇲')}車両を降ろす<small>場所を囲む</small></button>`
+    +`<button class="it" data-tool="carryDel"><div class="sw" style="background:#c44"></div>載せる場所の撤去<small>範囲</small></button>`;
+  const i=h.lastIndexOf('<div style="padding:4px 10px');return i>0?h.slice(0,i)+r+h.slice(i):h+r;};}
+{const _p=pickTool;pickTool=function(k){const r=_p.apply(this,arguments);const P=PAINT[k];if(P&&P.carry)toast(P.v==='add'?'床をドラッグで囲むと搭載スペースができます（部屋の中を囲むと格納庫）':P.v==='load'?'車両を載せる搭載スペースをドラッグで囲みます':P.v==='empty'?'車両を降ろす搭載スペースをドラッグで囲みます':'外す搭載スペースをドラッグで囲みます');return r;};}
