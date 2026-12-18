@@ -1893,6 +1893,7 @@ function turnParts(it,base,out){const d=ITEMS[it.t],T=d.turn;const [fw,fd]=fp(it
       const f=[];for(let i=0;i<A.length;i++){const j=(i+1)%A.length;f.push(polyFace([A[i],A[j],Bv[j],Bv[i]],col,ref));}f.push(polyFace(A,col,ref),polyFace(Bv,col,ref));put(partOf(f,opt),Math.max(...prof.map(q=>q[1])));};
     CURIT=it;try{d.build((a0,y0,b0,a1,y1,b1,col,opt)=>put(boxPart(X(a0),base+y0,Z(b0),X(a1),base+y1,Z(b1),col,opt),Math.max(y0,y1)),
             (a,b,r,y0,y1,n,col,opt)=>put(prismY(X(a),Z(b),r,base+y0,base+y1,n,col,opt),Math.max(y0,y1)),C,M,Q);}finally{CURIT=null;}
+    if(typeof wmodHook==='function')wmodHook(it,d,sk,sp,B,U,cx,cz,base);
     if(it.el&&elevOK(it))weapElev(U,clamp(+it.el,-30,60));}
   rotParts(B,cx,cz,th);rotParts(U,cx,cz,th);
   const ce=CRANES.slice(nc);for(const c of ce){const p=rotPt([c.tipX,c.tipY,c.tipZ],cx,cz,th);c.tipX=p[0];c.tipZ=p[2];c.piv=[cx,base,cz];}
