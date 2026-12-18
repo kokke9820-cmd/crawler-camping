@@ -6858,8 +6858,9 @@ let VS_BK=[],ROOMBOX=[];
 let BKID=1;
 function bkIds(){if(!Array.isArray(CFG.bk))return;const seen=new Set();for(const B of CFG.bk)if(B&&isFinite(B.id))BKID=Math.max(BKID,B.id+1);
   for(const B of CFG.bk){if(!B)continue;if(!isFinite(B.id)||seen.has(B.id))B.id=BKID++;seen.add(B.id);}}
-const bsKind=E=>!E?null:(E.warm!=null&&(WARM[E.warm]&&(WARM[E.warm].cat||'arm'))==='arm')?'warm':(E.layer==='arm'&&E.st&&!E.retune)?'arm':(E.layer==='att'&&E.st)?'att':null;
-const bsEraseKind=E=>!E?null:(E.waErase&&E.cat==='arm')?'warm':(E.layer==='arm'&&!E.st&&!E.retune)?'arm':(E.layer==='att'&&!E.st&&!E.recolor)?'att':null;
+const bsKindC=E=>{const k=bsKind(E);return k==='warm'?'warm:'+(WARM[E.warm].cat||'arm'):k;};
+const bsKind=E=>!E?null:(E.warm!=null&&WARM[E.warm])?'warm':(E.layer==='arm'&&E.st&&!E.retune)?'arm':(E.layer==='att'&&E.st)?'att':null;
+const bsEraseKind=E=>!E?null:(E.waErase&&E.cat)?'warm:'+E.cat:(E.layer==='arm'&&!E.st&&!E.retune)?'arm':(E.layer==='att'&&!E.st&&!E.recolor)?'att':null;
 function bkAxes(B){const n=norm(B.n),t=norm(B.t),v=norm(v3.cross(n,t)),o=[B.o[0]-L/2,B.o[1]+FY,B.o[2]-W/2];return{n,t,v,o};}
 // 部品を局所の座標（x＝横、y＝上、z＝面の外）から、面の上へ移す
 function xfPart(p,P,U,V,N,dz){const M=q=>[P[0]+U[0]*q[0]+V[0]*q[1]+N[0]*(q[2]+dz),P[1]+U[1]*q[0]+V[1]*q[1]+N[1]*(q[2]+dz),P[2]+U[2]*q[0]+V[2]*q[1]+N[2]*(q[2]+dz)],
@@ -6876,7 +6877,7 @@ function bsFrame(N,B){const up=[0,1,0];let U=v3.cross(up,N);if(Math.hypot(...U)<
 // 1つの部品を作る
 function bsBuild(s,P,N,B){const E=EDGET[s.e],kind=bsKind(E);if(!kind)return[];const {U,V}=bsFrame(N,B),out=[];
   const g={n:[0,0,1],a:[-0.5,0],b:[0.5,0]};
-  if(kind==='warm'){const ya=-WSBAND/2,yb=WSBAND/2;WARM[E.warm].draw(WAC(out,g,[[0,ya],[0,yb]],ya,yb,0.004,1));out.forEach(p=>xfPart(p,P,U,V,N,-WSO));}
+  if(kind==='warm'){const W0=WARM[E.warm];if(W0.full){for(let b=0;b<3;b++){const ya=(b-1.5)*WSBAND,yb=ya+WSBAND;W0.draw(WAC(out,g,[[0,ya],[0,yb]],ya,yb,0.004,b));}}else{const ya=-WSBAND/2,yb=WSBAND/2;W0.draw(WAC(out,g,[[0,ya],[0,yb]],ya,yb,0.004,1));}out.forEach(p=>xfPart(p,P,U,V,N,-WSO));}
   else if(kind==='arm'){const h=WSBAND*((s.hl==null?1:s.hl)+1);ARMV={st:E.st,sz:s.sz||1};armorDesign(out,g,-h/2,h/2,0.14,E.st,(s.u*977+s.v*131)|0);ARMV=null;out.forEach(p=>xfPart(p,P,U,V,N,-0.14));}
   else{const S=mkFrame([0,0,0],[1,0,0],[0,1,0],[0,0,1]);let H=S;const Nh=[N[0],0,N[2]],l=Math.hypot(Nh[0],Nh[2]);
     if(l>0.3){const nh=[Nh[0]/l,0,Nh[2]/l],L3=q=>[v3.dot(q,U),v3.dot(q,V),v3.dot(q,N)],nL=L3(nh),uL=L3([0,1,0]),tL=norm(v3.cross(uL,nL));H=mkFrame([0,0,0],tL,uL,nL);}
@@ -6890,7 +6891,7 @@ function bsAll(){BSW=[];if(!Array.isArray(CFG.bs)||!CFG.bs.length||!Array.isArra
 {const _b=blocksAll;blocksAll=function(base){bkIds();_b(base);try{bsAll();}catch(e){console.warn(e);}};}
 {const _p=bkPick;bkPick=function(sx,sy){const [O,D]=bkRay(sx,sy);let best=null;for(const p of VS_BK){if(p.bk==null)continue;const h=rayHit([p],O,D);if(h&&(!best||h.t<best.t)){best=h;best.k=p.bk;}}return best;};}
 // ブロックの面をタップした所に付ける（左右対称なら反対側の面にも）
-function bsAddAt(h,E){const B=CFG.bk[h.k];if(!B)return false;bkIds();const A=bkAxes(B),d=v3.sub(h.P,A.o),x=v3.dot(d,A.t),y=v3.dot(d,A.v),z=v3.dot(d,A.n);
+function bsAddAt(h,E){h=snapHit(h,bkFaceParts(h.k));const B=CFG.bk[h.k];if(!B)return false;bkIds();const A=bkAxes(B),d=v3.sub(h.P,A.o),x=v3.dot(d,A.t),y=v3.dot(d,A.v),z=v3.dot(d,A.n);
   const N=norm(h.n),nl=[v3.dot(N,A.t),v3.dot(N,A.v)*(B.f?-1:1),v3.dot(N,A.n)];let yy=y/B.b+0.5;if(B.f)yy=1-yy;
   const s={id:B.id,u:r3(x/B.a+0.5),v:r3(yy),w:r3(z/B.h),nl:nl.map(r3),e:tool};if(E.layer==='att'&&ATTS[E.st].light)s.lc=lampCol;if(E.layer==='arm'){s.hl=armHl;if(E.st==='sponson')s.sz=SPSZ;}
   CFG.bs=Array.isArray(CFG.bs)?CFG.bs:[];if(CFG.bs.length>=400){toast('ブロックの表面の部品は400までです');return false;}CFG.bs.push(s);return true;}
@@ -6901,7 +6902,7 @@ function bsTap(sx,sy){const E=EDGET[tool],kind=bsKind(E),ek=bsEraseKind(E),rc=E&
   const snap=snapshot();let ok=false;
   if(kind){ok=bsAddAt(h,E);const sym=BKS&&BKS.mir;if(ok&&sym&&Math.abs(h.P[2])>0.2){const m=bsMirrorHit(h);if(m)bsAddAt(m,E);}if(ok)toast(`ブロックの面に「${E.name}」を付けました${sym?'（左右対称）':''}`);}
   else{const near=[];const pts=[h.P];if(BKS&&BKS.mir)pts.push([h.P[0],h.P[1],-h.P[2]]);
-    for(const w of BSW){const s=CFG.bs[w.q];if(!s)continue;const k2=bsKind(EDGET[s.e]);if(rc?k2!=='att'||!(ATTS[EDGET[s.e].st]||{}).light:k2!==ek)continue;if(pts.some(p=>Math.hypot(p[0]-w.P[0],p[1]-w.P[1],p[2]-w.P[2])<0.75))near.push(w.q);}
+    for(const w of BSW){const s=CFG.bs[w.q];if(!s)continue;const k2=bsKindC(EDGET[s.e]);if(rc?k2!=='att'||!(ATTS[EDGET[s.e].st]||{}).light:k2!==ek)continue;if(pts.some(p=>Math.hypot(p[0]-w.P[0],p[1]-w.P[1],p[2]-w.P[2])<0.75))near.push(w.q);}
     if(!near.length){toast(rc?'その近くに灯りがありません':'その近くに外せる部品がありません');return true;}
     if(rc){for(const q of near)CFG.bs[q].lc=lampCol;toast(`灯り${near.length}つの色を変えました`);}else{const S=new Set(near);CFG.bs=CFG.bs.filter((s,q)=>!S.has(q));toast(`ブロックの表面の部品を${near.length}つ外しました`);}ok=true;}
   if(ok){history.push(snap);if(history.length>60)history.shift();redoStack=[];changed(true);}return true;}
@@ -6931,7 +6932,7 @@ function bkPick(sx,sy){const [O,D]=bkRay(sx,sy);let best=null;for(const p of VS_
 const r3=x=>Math.round(x*1000)/1000;
 function bkMake(P,n){n=norm(n);
   // 軸に沿った面なら 0.25 マスにそろえる
-  const g=[P[0]+L/2,P[1]-FY,P[2]+W/2],stp=0;/* 作者の指示 2026-12-18：最初に置くときもドラッグと同じく、指の下の表面のその位置に付ける（0.25m刻みにそろえない） */if(stp)for(let a=0;a<3;a++)if(Math.abs(n[a])<0.2)g[a]=Math.round(g[a]/stp)*stp;if(BKS.mir&&Math.abs(n[2])<0.2&&Math.abs(g[2]-W/2)<0.15)g[2]=W/2;
+  const g=[P[0]+L/2,P[1]-FY,P[2]+W/2],stp=0.25;/* 基準点（車両のマス目に合わせた0.25mごとの点）に置く。作者の指示 2026-12-18 */if(stp)for(let a=0;a<3;a++)if(Math.abs(n[a])<0.2)g[a]=Math.round(g[a]/stp)*stp;if(BKS.mir&&Math.abs(n[2])<0.2&&Math.abs(g[2]-W/2)<0.15)g[2]=W/2;
   for(let a=0;a<3;a++)if(Math.abs(n[a])>0.98)n[a]=Math.sign(n[a]);
   let t0=Math.abs(n[1])>0.7?[1,0,0]:norm(v3.cross([0,1,0],n));t0=norm(v3.sub(t0,v3.mul(n,v3.dot(t0,n))));
   const q=BKS.r*Math.PI/180,c=Math.cos(q),sn=Math.sin(q),cr=v3.cross(n,t0);const t=[0,1,2].map(a=>r3(t0[a]*c+cr[a]*sn));
@@ -9802,7 +9803,16 @@ function sgrabStart(x,y){if(mode!=='out'||editMode!=='ext'||gearView())return fa
   if(bk&&bk.t<Math.min(tb,tw)-0.08&&bk.t<itT+0.05)return bkGrabStart(bk);
   if(tb<=tw){if(bk&&bk.t<tb-0.08)return false;const s0=CFG.bs[bh.q];if(!s0)return false;sgrab={kind:'bs',q:bh.q,snap:snapshot(),moved:false};toast(`「${(EDGET[s0.e]||{}).name||'部品'}」をつかみました。動かしたい所までドラッグします`);return true;}
   if(bk&&bk.t<tw-0.08)return false;
+  {const bh2=bodyHit(x,y),ek=sgEdgeKey(w.c);if(bh2&&ek){const snap=snapshot();const k=w.h.k,key=w.key,c=w.c;
+    if(c.kind==='wa'){const v=Object.assign({},SKIN[k].get(key)||{}),wa=(v.wa||[[],[],[]]).map(b=>(b||[]).slice());for(const b of(c.full?[0,1,2]:[c.b])){const n=wa[b].lastIndexOf(c.id);if(n>=0)wa[b].splice(n,1);}if(wa.every(b=>!b.length))delete v.wa;else v.wa=wa;if(Object.keys(v).length)SKIN[k].set(key,v);else SKIN[k].delete(key);}
+    else if(c.kind==='att'){const v=Object.assign({},ATT[k].get(key)||{});delete v[c.bd];if(Object.keys(v).length)ATT[k].set(key,v);else ATT[k].delete(key);}
+    else ARM[k].delete(key);
+    const keep={e:ek};if(c.kind==='att'&&c.v.lc)keep.lc=c.v.lc;if(c.kind==='arm'){keep.hl=c.v.h!=null?c.v.h:armHl;if(c.v.sz)keep.sz=c.v.sz;}const pc=CFG.wpc&&CFG.wpc[k+'|'+key];if(pc){keep.pc=pc;if(!apHas(k,key))delete CFG.wpc[k+'|'+key];}
+    CFG.bs=Array.isArray(CFG.bs)?CFG.bs:[];CFG.bs.push(wlNew(bh2,null,keep));sgrab={kind:'bs',q:CFG.bs.length-1,snap,moved:false,conv:1};changed(true);toast(`「${sgName(c)}」をつかみました。動かしたい所までドラッグします`);return true;}}
   sgrab={kind:'wall',k:w.h.k,key:w.key,c:w.c,snap:snapshot(),moved:false};toast(`「${sgName(w.c)}」をつかみました。ほかの外壁までドラッグします`);return true;}
+function sgEdgeKey(c){const ks=Object.keys(EDGET);if(c.kind==='wa'){const base=(WARM[c.id]||{}).base;return ks.find(k=>EDGET[k].warm===c.id&&!EDGET[k].waErase)||(base&&ks.find(k=>EDGET[k].warm===base))||null;}
+  if(c.kind==='att')return ks.find(k=>EDGET[k].layer==='att'&&EDGET[k].st===c.v.t&&!EDGET[k].recolor)||null;
+  return ks.find(k=>EDGET[k].layer==='arm'&&EDGET[k].st===c.v.st&&!EDGET[k].retune)||null;}
 // 外壁の部品を、ある区切りから別の区切りへ移す（移せないときは理由を返す）
 function sgWallMove(g,k2,key2,b2){const c=g.c,[i2,j2,d2]=parseKey(key2);
   if(c.kind==='wa'){if(wsWhy(k2,i2,j2,d2))return'外壁の部品は、部屋の外壁にだけ動かせます';
@@ -9821,16 +9831,17 @@ function sgWallMove(g,k2,key2,b2){const c=g.c,[i2,j2,d2]=parseKey(key2);
   g.k=k2;g.key=key2;return'';}
 function sgrabMove(x,y){const g=sgrab;if(!g)return;
   if(g.kind==='bk')return bkGrabMove(x,y);
-  if(g.kind==='bs'){const s0=CFG.bs[g.q];if(!s0)return;const bh=bkPick(x,y),ah=afPick(x,y);const h0=bh&&(!ah||bh.t<=ah.t)?bh:ah;if(!h0)return;const h=Object.assign({},h0,{P:snapSurf(h0,h0===bh?CFG.bk[h0.k]:null,g.q)});
+  if(g.kind==='bs'){const s0=CFG.bs[g.q];if(!s0)return;const bh=bkPick(x,y),ah=afPick(x,y),wh0=bodyHit(x,y);let h0=bh&&(!ah||bh.t<=ah.t)?bh:ah;if(wh0&&(!h0||wh0.t<h0.t-0.02))h0=wh0;if(!h0)return;const h=snapHit(h0,h0===bh?bkFaceParts(h0.k):h0===wh0?bodyParts():afFaceParts(h0.k));
     const keep={e:s0.e};for(const f of['lc','hl','sz','pc'])if(s0[f]!=null)keep[f]=s0[f];let ns=null;
     if(h0===bh){const B=CFG.bk[h.k];if(!B)return;bkIds();const A=bkAxes(B),d=v3.sub(h.P,A.o),N=norm(h.n);let yy=v3.dot(d,A.v)/B.b+0.5;if(B.f)yy=1-yy;
       ns=Object.assign({id:B.id,u:r3(v3.dot(d,A.t)/B.a+0.5),v:r3(yy),w:r3(v3.dot(d,A.n)/B.h),nl:[v3.dot(N,A.t),v3.dot(N,A.v)*(B.f?-1:1),v3.dot(N,A.n)].map(r3)},keep);}
+    else if(h0===wh0)ns=wlNew(h,null,keep);
     else ns=Object.assign({af:1,k:h.k,P:h.P.map(r3),N:norm(h.n).map(r3)},keep);
     if(g.last&&Math.hypot(...v3.sub(h.P,g.last))<0.12)return;g.last=h.P.slice();CFG.bs[g.q]=ns;g.moved=true;changed(true);return;}
   const wh=pickWall(x,y,'rdh');if(!wh)return;const key=wh.i+','+wh.j+','+wh.d,b=sgBand(wh);
   const same=wh.k===g.k&&key===g.key;if(same&&(g.c.kind==='arm'||g.c.full||(g.c.kind==='wa'?g.c.b===b:g.c.bd===SBANDN[b])))return;
   const tag=wh.k+'|'+key+'|'+b;if(g.bad===tag)return;const why=sgWallMove(g,wh.k,key,b);if(why){g.bad=tag;if(g.warn!==why){g.warn=why;toast(why);}return;}g.bad=null;g.moved=true;changed(true);}
-function sgrabEnd(){const g=sgrab;sgrab=null;SGUIDE=[];if(!g)return false;if(g.kind==='bk'&&g.moved){history.push(g.snap);if(history.length>60)history.shift();redoStack=[];changed(true);showSel();toast('ブロックを動かしました（「↶ 戻す」で元に戻せます）');return true;}if(g.moved){history.push(g.snap);if(history.length>60)history.shift();redoStack=[];changed(true);toast('動かしました（「↶ 戻す」で元に戻せます）');}return g.moved;}
+function sgrabEnd(){const g=sgrab;sgrab=null;SGUIDE=[];if(!g)return false;if(g.conv&&!g.moved){restore(JSON.parse(g.snap));changed(true);return false;}if(g.kind==='bk'&&g.moved){history.push(g.snap);if(history.length>60)history.shift();redoStack=[];changed(true);showSel();toast('ブロックを動かしました（「↶ 戻す」で元に戻せます）');return true;}if(g.moved){history.push(g.snap);if(history.length>60)history.shift();redoStack=[];changed(true);toast('動かしました（「↶ 戻す」で元に戻せます）');}return g.moved;}
 /* ---- 配置の基準（作者が D・B・B を選択 2026-12-18）：目盛りに吸い付き、近くの物と高さ・位置がそろうとそちらを優先して線を出す ----
    対象は表面のパーツ（ブロック・装甲床の面）と大型ブロック（貼るとき・ドラッグ）。オン・オフは左の階の列、目盛り（0.1・0.25・0.5・1m）は ⚙ 調整。端末に覚える：crawlerSnap */
 const SNAPSTEPS=[0.1,0.25,0.5,1];
@@ -9878,6 +9889,7 @@ function bkGrabMove(x,y){const g=sgrab,B=CFG.bk[g.k];if(!B)return;const skip=new
   const n0=norm(B.n),same=v3.dot(n,n0)>0.985;let no,nt=B.t;
   if(same){if(!g.off){g.off=v3.sub(g.o0,P);g.off=v3.sub(g.off,v3.mul(n0,v3.dot(g.off,n0)));}no=v3.add(P,g.off);}
   else{let t=norm(B.t);t=v3.sub(t,v3.mul(n,v3.dot(t,n)));if(Math.hypot(...t)<0.2){t=Math.abs(n[1])>0.9?[1,0,0]:[0,1,0];t=v3.sub(t,v3.mul(n,v3.dot(t,n)));}nt=norm(t).map(r3);no=P;g.off=[0,0,0];g.o0=P.slice();}
+  for(let a=0;a<3;a++)if(Math.abs(n[a])<0.2)no[a]=Math.round(no[a]/SNST)*SNST;
   if(B.o.every((v,i)=>Math.abs(v-no[i])<0.002)&&same)return;
   B.o=no.map(r3);if(!same){B.n=n.map(r3);B.t=nt;}if(SELB&&SELB.m!=null&&CFG.bk[SELB.m])CFG.bk[SELB.m]=bkMirror(B);g.moved=true;changed(true);}
 // 貼ったとき：近くのブロックとそろえる
@@ -11413,7 +11425,26 @@ function afSpot(s){const N=norm(s.N),o=[s.P[0]+N[0]*0.5,s.P[1]+N[1]*0.5,s.P[2]+N
   for(const p of AFPARTS){if(p.af!==s.k)continue;const h=rayHit([p],o,D);if(h&&(!best||h.t<best.t))best=h;}return best&&best.t<0.8?{P:best.P,N:norm(best.n)}:null;}
 function afsAll(){if(!Array.isArray(CFG.bs))return;CFG.bs.forEach((s,q)=>{if(!s.af)return;const sp=afSpot(s);if(!sp)return;const ps=bsBuild(s,sp.P,sp.N,null);for(const p of ps){p.lvk=s.k;p.bsq=q;VS_BK.push(p);}BSW.push({q,P:sp.P});});}
 {const _b=blocksAll;blocksAll=function(base){_b(base);try{if(!Array.isArray(CFG.bk)||!CFG.bk.length)BSW=[];afsAll();}catch(e){console.warn(e);}};}
-function afAddAt(h,E){const s={af:1,k:h.k,P:h.P.map(r3),N:norm(h.n).map(r3),e:tool};if(E.layer==='att'&&ATTS[E.st].light)s.lc=lampCol;if(E.layer==='arm'){s.hl=armHl;if(E.st==='sponson')s.sz=SPSZ;}
+/* ---- 外壁・屋根・車台の表面にも、押した所にそのまま付ける（作者の指示 2026-12-18「全てを基準に合わせて置かれるように」）
+   データは CFG.bs の {wl:1,P,N,e,...}（P・N は車両の中の位置と面の向き）。外壁の区切り（SKIN の wa・ATT・ARM）に入れていた物も、つかんで動かすとこの形に変わる ---- */
+/* 基準点（作者の指示 2026-12-18「基準になる点に設置されるように」）：車両のマス目に合わせて0.25mごとに並ぶ点。
+   置くときもドラッグのときも、指の下の面の上で一番近い基準点に止まる（表示は出さない）。面に沿った向き（面の向きとほぼ直角の向き）だけをそろえ、そこから面に当て直す */
+const SNST=0.25;
+function snapHit(h,parts){if(!h)return h;const N=norm(h.n),H=[h.P[0]+L/2,h.P[1]-FY,h.P[2]+W/2];let ch=false;
+  for(let a=0;a<3;a++)if(Math.abs(N[a])<0.2){const r=Math.round(H[a]/SNST)*SNST;if(Math.abs(r-H[a])>1e-4){H[a]=r;ch=true;}}
+  if(!ch)return h;const Q=[H[0]-L/2,H[1]+FY,H[2]-W/2],O=v3.add(Q,v3.mul(N,0.3)),r=parts&&parts.length?rayHit(parts,O,N.map(x=>-x)):null;
+  if(r&&r.t<0.6)return Object.assign({},h,{P:r.P,n:r.n});const d=v3.dot(v3.sub(Q,h.P),N);return Object.assign({},h,{P:v3.sub(Q,v3.mul(N,d))});}
+const bkFaceParts=k=>VS_BK.filter(p=>p.bk===k);
+const afFaceParts=k=>(typeof AFPARTS!=='undefined'?AFPARTS:[]).filter(p=>p.af===k);
+function bodyParts(){const ps=VS.base.slice();for(const g of VS.lv)ps.push(...g.nw,...g.wf,...g.pf);return ps;}
+function bodyHit(sx,sy){const [O,D]=bkRay(sx,sy);return rayHit(bodyParts(),O,D);}
+function wlLv(P){return clamp(Math.floor((P[1]-FY+0.05)/LH),-1,NLV-1);}
+function wlNew(h,E,keep){const s=Object.assign({wl:1,P:h.P.map(r3),N:norm(h.n).map(r3),e:keep&&keep.e||tool},keep||{});if(!keep){if(E.layer==='att'&&ATTS[E.st].light)s.lc=lampCol;if(E.layer==='arm'){s.hl=armHl;if(E.st==='sponson')s.sz=SPSZ;}}return s;}
+function wlAddAt(h,E){h=snapHit(h,bodyParts());CFG.bs=Array.isArray(CFG.bs)?CFG.bs:[];if(CFG.bs.length>=400){toast('表面の部品は400までです');return false;}CFG.bs.push(wlNew(h,E));return true;}
+function wlMirrorHit(h){const O=[h.P[0],h.P[1],-h.P[2]],N=[h.n[0],h.n[1],-h.n[2]],o=v3.add(O,v3.mul(N,0.6)),D=N.map(x=>-x);const r=rayHit(bodyParts(),o,D);return r&&r.t<1.2?r:null;}
+function wlsAll(){if(!Array.isArray(CFG.bs))return;CFG.bs.forEach((s,q)=>{if(!s.wl||!s.P||!s.N)return;const ps=bsBuild(s,s.P,norm(s.N),null);const lvk=wlLv(s.P);for(const p of ps){p.lvk=lvk;p.bsq=q;VS_BK.push(p);}BSW.push({q,P:s.P});});}
+{const _b=blocksAll;blocksAll=function(base){_b(base);try{wlsAll();}catch(e){console.warn(e);}};}
+function afAddAt(h,E){h=snapHit(h,afFaceParts(h.k));const s={af:1,k:h.k,P:h.P.map(r3),N:norm(h.n).map(r3),e:tool};if(E.layer==='att'&&ATTS[E.st].light)s.lc=lampCol;if(E.layer==='arm'){s.hl=armHl;if(E.st==='sponson')s.sz=SPSZ;}
   CFG.bs=Array.isArray(CFG.bs)?CFG.bs:[];if(CFG.bs.length>=400){toast('表面の部品は400までです');return false;}CFG.bs.push(s);return true;}
 function afMirrorHit(h){const O=[h.P[0],h.P[1],-h.P[2]],N=[h.n[0],h.n[1],-h.n[2]],o=v3.add(O,v3.mul(N,0.6)),D=N.map(x=>-x);let best=null;
   for(const p of AFPARTS){const r=rayHit([p],o,D);if(r&&(!best||r.t<best.t)){best=r;best.k=p.af;}}return best&&best.t<1.2?best:null;}
@@ -11423,9 +11454,19 @@ function afMirrorHit(h){const O=[h.P[0],h.P[1],-h.P[2]],N=[h.n[0],h.n[1],-h.n[2]
   const snap=snapshot();let ok=false;
   if(kind){ok=afAddAt(a,E);const sym=BKS&&BKS.mir;if(ok&&sym&&Math.abs(a.P[2])>0.2){const m=afMirrorHit(a);if(m)afAddAt(m,E);}if(ok)toast(`装甲床に「${E.name}」を付けました${sym?'（左右対称）':''}`);}
   else{const near=[],pts=[a.P];if(BKS&&BKS.mir)pts.push([a.P[0],a.P[1],-a.P[2]]);
-    for(const w of BSW){const s=CFG.bs[w.q];if(!s)continue;const k2=bsKind(EDGET[s.e]);if(rc?k2!=='att'||!(ATTS[EDGET[s.e].st]||{}).light:k2!==ek)continue;if(pts.some(p=>Math.hypot(p[0]-w.P[0],p[1]-w.P[1],p[2]-w.P[2])<0.75))near.push(w.q);}
+    for(const w of BSW){const s=CFG.bs[w.q];if(!s)continue;const k2=bsKindC(EDGET[s.e]);if(rc?k2!=='att'||!(ATTS[EDGET[s.e].st]||{}).light:k2!==ek)continue;if(pts.some(p=>Math.hypot(p[0]-w.P[0],p[1]-w.P[1],p[2]-w.P[2])<0.75))near.push(w.q);}
     if(!near.length){toast(rc?'その近くに灯りがありません':'その近くに外せる部品がありません');return true;}
     if(rc){for(const q of near)CFG.bs[q].lc=lampCol;toast(`灯り${near.length}つの色を変えました`);}else{const S=new Set(near);CFG.bs=CFG.bs.filter((s,q)=>!S.has(q));toast(`表面の部品を${near.length}つ外しました`);}ok=true;}
+  if(ok){history.push(snap);if(history.length>60)history.shift();redoStack=[];changed(true);}return true;};}
+
+{const _t=bsTap;bsTap=function(sx,sy){const E=EDGET[tool],kind=bsKind(E),ek=bsEraseKind(E),rc=E&&E.layer==='att'&&E.recolor;if(!kind&&!ek&&!rc)return null;
+  const w=bodyHit(sx,sy);if(!w)return _t(sx,sy);const a=afPick(sx,sy),b=bkPick(sx,sy);if((a&&a.t<w.t-0.02)||(b&&b.t<w.t-0.02))return _t(sx,sy);
+  const snap=snapshot();let ok=false;
+  if(kind){ok=wlAddAt(w,E);const sym=BKS&&BKS.mir;if(ok&&sym&&Math.abs(w.P[2])>0.2){const m=wlMirrorHit(w);if(m)wlAddAt(m,E);}if(ok)toast(`「${E.name}」を付けました${sym?'（左右対称）':''}`);}
+  else{const near=[],pts=[w.P];if(BKS&&BKS.mir)pts.push([w.P[0],w.P[1],-w.P[2]]);
+    for(const q2 of BSW){const s=CFG.bs[q2.q];if(!s)continue;const k2=bsKindC(EDGET[s.e]);if(rc?k2!=='att'||!(ATTS[EDGET[s.e].st]||{}).light:k2!==ek)continue;if(pts.some(p=>Math.hypot(p[0]-q2.P[0],p[1]-q2.P[1],p[2]-q2.P[2])<0.75))near.push(q2.q);}
+    if(!near.length){const xw=wallPick(sx,sy);if(xw)return null;toast(rc?'その近くに灯りがありません':'その近くに外せる部品がありません');return true;}
+    if(rc){for(const q of near)CFG.bs[q].lc=lampCol;toast(`灯り${near.length}つの色を変えました`);}else{const S=new Set(near);CFG.bs=CFG.bs.filter((s,q)=>!S.has(q));toast(`部品を${near.length}つ外しました`);}ok=true;}
   if(ok){history.push(snap);if(history.length>60)history.shift();redoStack=[];changed(true);}return true;};}
 
 /* ---- 装甲・灯り・装置の塗装（作者の希望 2026-12-16）：壁に付けた物は CFG.wpc{'階|i,j,d':色}、ブロック・装甲床に付けた物は CFG.bs の pc ---- */
