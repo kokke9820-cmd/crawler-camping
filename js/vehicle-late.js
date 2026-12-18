@@ -1097,3 +1097,45 @@ EXTTABS['ボンネット']=()=>{const b=bonOf(),cur=b?b.k:'';
   document.querySelectorAll('[data-bonl]').forEach(e=>e.onclick=ev=>{ev.stopPropagation();if(!bonOf()){toast('先にボンネットの形を選んでください');return;}ed(()=>CFG.bon.l=+e.dataset.bonl);toast('ボンネットの長さを「'+BONLN[CFG.bon.l]+'」にしました');});
   document.querySelectorAll('[data-bons]').forEach(e=>e.onclick=ev=>{ev.stopPropagation();if(!bonOf()){toast('先にボンネットの形を選んでください');return;}const d=e.dataset.bons;
     ed(()=>{const b=CFG.bon;b.s=d==='r'?1:Math.round(Math.max(0.5,Math.min(2,(b.s||1)+(+d)))*100)/100;});toast('ボンネットの大きさを×'+CFG.bon.s.toFixed(2)+'にしました');});};}
+// 造形をさらに複雑に（作者の指示 2026-12-18）：ボンネットに細部を足す（継ぎ目・鋲の列・ちょうつがい・留め金・鏡・けん引のフック・種類ごとの小物）
+function bonDetail(base,x,z0,z1,cl){const b=bonOf();if(!b)return;const k=b.k,s=b.s||1,[,,hb,wb]=BONK[k],L=bonLen(),hh=hb*s,zc=(z0+z1)/2,hw=(z1-z0)/2,bw=Math.min(hw-0.04,wb*s);
+  const a1=bw*({us:0.82,eu:1,mil:0.78,mine:0.82,fire:0.92,old:1})[k],top=k==='mine'?FY+hh*0.82:k==='old'?FY+hh:FY+hh;
+  const CH='#c8ccd0',DK='#2a2a28',BK='#141412',AM='#f0a020',YE='#e0b020';const P=p=>{base.push(p);return p;};
+  const B=(c0,c1,y0,y1,a0,a1_,cc,o)=>P(boxPart(x+Math.min(c0,c1),Math.min(y0,y1),zc+Math.min(a0,a1_),x+Math.max(c0,c1),Math.max(y0,y1),zc+Math.max(a0,a1_),cc,o));
+  const CY=(c0,y0,a0,c1,y1,a1_,r,n,cc,o)=>P(wcyl([x+c0,y0,zc+a0],[x+c1,y1,zc+a1_],r,n,cc,o));
+  const GL=(c0,c1,y0,y1,a0,a1_,cc,g)=>{const p=B(c0,c1,y0,y1,a0,a1_,cc||'#fff2c0',{em:1});p.glow=g==null?0.5:g;};
+  const RIV=(c0,c1,y,a,n,sg)=>{for(let q=0;q<n;q++){const c=c0+(c1-c0)*(q+0.5)/n;B(c-0.014,c+0.014,y-0.014,y+0.014,a,a+sg*0.012,'#8a8e90');}};
+  const MIR=(sg)=>{const ao=sg*(Math.min(hw,a1+0.35)+0.15),y0=FY+hh*0.55;P(beamPart([x+0.08,y0,zc+sg*a1],[x+0.08,y0+0.1,zc+ao],0.035,CH));CY(0.08,y0+0.05,ao,0.08,top+0.75*s,ao,0.022,8,CH);
+    B(0.02,0.12,top+0.1*s,top+0.62*s,ao-sg*0.02,ao+sg*0.1,DK);B(0.12,0.125,top+0.14*s,top+0.58*s,ao,ao+sg*0.08,'#9ab0c0');B(0.02,0.12,top-0.12*s,top+0.04*s,ao-sg*0.02,ao+sg*0.08,DK);B(0.12,0.125,top-0.1*s,top+0.02*s,ao,ao+sg*0.06,'#9ab0c0');};
+  // 共通：上の継ぎ目と鋲の列・ちょうつがい・横の留め金・けん引のフック・鏡
+  if(k!=='old'){for(const t of[0.33,0.66])B(L*t-0.008,L*t+0.008,top,top+0.006,-a1*0.95,a1*0.95,DK);for(const sg of[-1,1])RIV(0.05,L-0.12,top+0.004,sg*a1*0.93,Math.max(4,Math.round(L*4)),-sg);}
+  for(const sg of[-1,1]){for(const c of[0.12,L*0.5])B(c,c+0.1,top-0.04,top+0.015,sg*(a1-0.02),sg*(a1+0.025),DK);
+    const ya=FY+hh*0.62;B(L*0.55,L*0.55+0.08,ya-0.05,ya+0.05,sg*a1,sg*(a1+0.03),'#5a5a54');B(L*0.55+0.02,L*0.55+0.06,ya-0.1,ya+0.02,sg*(a1+0.03),sg*(a1+0.05),CH);
+    CY(L-0.05,FY-0.3,sg*bw*0.45,L+0.12,FY-0.3,sg*bw*0.45,0.05,8,DK);B(L+0.08,L+0.16,FY-0.38,FY-0.22,sg*bw*0.45-0.03,sg*bw*0.45+0.03,'#c03020');
+    if(k!=='mine')MIR(sg);}
+  if(k==='us'){for(const sg of[-1,1]){B(0.1,L*0.95,FY+hh*0.08,FY+hh*0.11,sg*(bw+0.002),sg*(bw+0.012),CH);B(0.0,0.06,FY-0.55,FY+0.1,sg*(bw*0.75),sg*Math.min(hw,bw+0.1),BK);
+      B(0.06,0.062,FY-0.4,FY-0.1,sg*(bw*0.8),sg*Math.min(hw,bw+0.05),CH);GL(L*0.85,L*0.85+0.05,FY+hh*0.52,FY+hh*0.56,sg*bw*0.92,sg*bw*0.92+0.04,AM,0.6);}
+    B(L-0.1,L+0.02,top+0.01,top+0.13,-a1*0.85,a1*0.85,'#3a3a40',{op:0.7});P(beamPart([x+0.2,top,zc+a1*0.6],[x+0.1,top+1.3*s,zc+a1*0.6],0.012,BK));
+    for(const sg of[-1,1])CY(L*0.2,top+0.05,sg*0.25,L*0.2+0.4*s,top+0.05,sg*0.25,0.035,8,CH);}
+  else if(k==='eu'){B(L+0.02,L+0.06,FY+hh*0.58,FY+hh*0.62,-a1*0.9,a1*0.9,CH);for(let q=0;q<6;q++)B(L*0.35+q*0.06,L*0.35+q*0.06+0.03,FY+hh*0.9,FY+hh*0.95,-a1*0.3,a1*0.3,BK);
+    for(const sg of[-1,1]){for(let q=0;q<2;q++){const y=FY-0.3-q*0.3;for(let r=0;r<4;r++)B(L*0.3+0.04+r*0.08,L*0.3+0.08+r*0.08,y+0.04,y+0.045,sg*(a1-0.02),sg*(a1+0.18),'#3a3a36');}
+      B(L*0.1,L*0.9,FY+0.05,FY+0.1,sg*(a1+0.001),sg*(a1+0.012),'#e0e0d8');}
+    B(L+0.08,L+0.11,FY+0.05,FY+0.17,-0.25,0.25,'#f0f0e8');B(L+0.11,L+0.115,FY+0.08,FY+0.14,-0.2,0.2,BK);}
+  else if(k==='mil'){for(let q=0;q<8;q++){const c=L*0.25+q*0.07;B(c,c+0.035,top,top+0.02,-a1*0.5,a1*0.5,BK);}
+    for(const sg of[-1,1]){CY(0.1,top-0.02,sg*(a1+0.06),0.1,top+1.6*s,sg*(a1+0.06),0.012,6,BK);P(prismY(x+0.1,zc+sg*(a1+0.06),0.05,top-0.1,top,8,DK));
+      for(const c of[0.3,L-0.3])CY(c,FY+hh*0.4,sg*(a1+0.02),c,FY+hh*0.4,sg*(a1+0.06),0.04,8,'#5a5a54');
+      B(L+0.08,L+0.1,FY+hh*0.15,FY+hh*0.3,sg*a1*0.45-0.2,sg*a1*0.45+0.2,'#3a4a2a');B(L+0.1,L+0.105,FY+hh*0.18,FY+hh*0.27,sg*a1*0.45-0.15,sg*a1*0.45+0.15,'#e0e0d8');}
+    for(let q=0;q<3;q++)B(L*0.3+q*0.25,L*0.3+q*0.25+0.12,top+0.006,top+0.012,-0.08,0.08,'#e0e0d8');}
+  else if(k==='mine'){const ya=FY+hh+0.07;for(const sg of[-1,1]){for(let q=0;q<3;q++)B(0.2+q*(L-0.6)/3,0.2+(q+0.85)*(L-0.6)/3,ya,ya+0.02,sg*0.05,sg*Math.min(hw,a1+0.3)*0.8,'#6a6a64');
+      P(prismY(x+L*0.12,zc+sg*bw*0.85,0.08,ya,ya+0.45,10,'#c02020'));P(prismY(x+L*0.12,zc+sg*bw*0.85,0.03,ya+0.45,ya+0.52,8,DK));
+      const pa=sg*(Math.min(hw,a1+0.3)-0.03);P(prismY(x+L*0.6,zc+pa,0.06,ya+1.0,ya+1.15,10,AM,{em:1}));P(prismY(x+L*0.6,zc+pa,0.07,ya+1.15,ya+1.18,10,DK));
+      for(let q=0;q<3;q++){const c=L*0.2+q*0.35;CY(c,FY+hh*0.3,sg*(a1*0.82+0.03),c,FY+hh*0.6,sg*(a1*0.82+0.03),0.03,8,'#1a1a18');}}
+    B(L-0.5,L-0.1,FY+hh+0.0,FY+hh+0.012,-a1*0.3,a1*0.3,'#f0f0e8');}
+  else if(k==='fire'){for(const sg of[-1,1]){CY(0.15,FY+hh*0.75,sg*(a1+0.05),L-0.25,FY+hh*0.75,sg*(a1+0.05),0.02,8,CH);for(const c of[0.15,L-0.25])CY(c,FY+hh*0.75,sg*a1,c,FY+hh*0.75,sg*(a1+0.05),0.015,6,CH);
+      for(let q=0;q<3;q++)GL(0.3+q*(L-0.6)/2,0.36+q*(L-0.6)/2,FY+hh*0.08,FY+hh*0.12,sg*(a1+0.001),sg*(a1+0.012),'#ff4020',0.4);}
+    CY(L-0.3,top,0,L-0.15,top+0.08,0,0.03,8,CH);B(L-0.2,L-0.1,top+0.06,top+0.12,-0.015,0.015,CH);}
+  else if(k==='old'){const yc=FY+hh-a1*0.75;for(const sg of[-1,1]){B(0.05,L-0.1,yc+a1*0.3,yc+a1*0.33,sg*a1*0.93,sg*a1*0.96,CH);
+      for(const c of[0.15,L-0.3])B(c,c+0.12,yc-0.05,yc+0.05,sg*(a1+0.001),sg*(a1+0.03),CH);}
+    const ts=1;const ta=Math.min(hw,a1+0.5)*0.75+a1*0.25;CY(L*0.25,FY+0.45*s,ta,L*0.25,FY+0.45*s,ta+0.2*s,0.35*s,20,BK);CY(L*0.25,FY+0.45*s,ta+0.2*s,L*0.25,FY+0.45*s,ta+0.21*s,0.2*s,14,'#c8b48a');
+    for(const sg of[-1,1])CY(L*0.6,yc+a1*0.85,sg*0.15,L*0.6+0.35*s,yc+a1*0.85,sg*0.15,0.04,8,CH);B(L-0.05,L+0.02,FY+0.05,FY+0.2,-0.25,0.25,'#e0d8a0');B(L+0.02,L+0.025,FY+0.08,FY+0.17,-0.2,0.2,BK);}}
+{const _b=bonParts;bonParts=function(base,x,z0,z1,cl){const L=_b.apply(this,arguments);if(L)try{bonDetail(base,x,z0,z1,cl);}catch(e){console.warn(e);}return L;};}
