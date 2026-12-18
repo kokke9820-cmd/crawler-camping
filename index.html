@@ -9889,7 +9889,8 @@ function bkGrabMove(x,y){const g=sgrab,B=CFG.bk[g.k];if(!B)return;const skip=new
   const n0=norm(B.n),same=v3.dot(n,n0)>0.985;let no,nt=B.t;
   if(same){if(!g.off){g.off=v3.sub(g.o0,P);g.off=v3.sub(g.off,v3.mul(n0,v3.dot(g.off,n0)));}no=v3.add(P,g.off);}
   else{let t=norm(B.t);t=v3.sub(t,v3.mul(n,v3.dot(t,n)));if(Math.hypot(...t)<0.2){t=Math.abs(n[1])>0.9?[1,0,0]:[0,1,0];t=v3.sub(t,v3.mul(n,v3.dot(t,n)));}nt=norm(t).map(r3);no=P;g.off=[0,0,0];g.o0=P.slice();}
-  for(let a=0;a<3;a++)if(Math.abs(n[a])<0.2)no[a]=Math.round(no[a]/SNST)*SNST;
+  {const G=v=>Math.round(v/SNST)*SNST,p0=no.slice();let dir;if(Math.abs(n[1])<0.7){const l=Math.hypot(n[0],n[2]);dir=[n[0]/l,0,n[2]/l];no[1]=G(no[1]);const a=Math.abs(dir[0])<Math.abs(dir[2])?0:2;no[a]=G(no[a]);}else{no[0]=G(no[0]);no[2]=G(no[2]);dir=[0,Math.sign(n[1]),0];}
+    const dn=v3.dot(dir,n);if(Math.abs(dn)>0.2){const t=v3.dot(v3.sub(p0,no),n)/dn;no=v3.add(no,v3.mul(dir,t));}}
   if(B.o.every((v,i)=>Math.abs(v-no[i])<0.002)&&same)return;
   B.o=no.map(r3);if(!same){B.n=n.map(r3);B.t=nt;}if(SELB&&SELB.m!=null&&CFG.bk[SELB.m])CFG.bk[SELB.m]=bkMirror(B);g.moved=true;changed(true);}
 // 貼ったとき：近くのブロックとそろえる
@@ -11430,10 +11431,14 @@ function afsAll(){if(!Array.isArray(CFG.bs))return;CFG.bs.forEach((s,q)=>{if(!s.
 /* 基準点（作者の指示 2026-12-18「基準になる点に設置されるように」）：車両のマス目に合わせて0.25mごとに並ぶ点。
    置くときもドラッグのときも、指の下の面の上で一番近い基準点に止まる（表示は出さない）。面に沿った向き（面の向きとほぼ直角の向き）だけをそろえ、そこから面に当て直す */
 const SNST=0.25;
-function snapHit(h,parts){if(!h)return h;const N=norm(h.n),H=[h.P[0]+L/2,h.P[1]-FY,h.P[2]+W/2];let ch=false;
-  for(let a=0;a<3;a++)if(Math.abs(N[a])<0.2){const r=Math.round(H[a]/SNST)*SNST;if(Math.abs(r-H[a])>1e-4){H[a]=r;ch=true;}}
-  if(!ch)return h;const Q=[H[0]-L/2,H[1]+FY,H[2]-W/2],O=v3.add(Q,v3.mul(N,0.3)),r=parts&&parts.length?rayHit(parts,O,N.map(x=>-x)):null;
-  if(r&&r.t<0.6)return Object.assign({},h,{P:r.P,n:r.n});const d=v3.dot(v3.sub(Q,h.P),N);return Object.assign({},h,{P:v3.sub(Q,v3.mul(N,d))});}
+function snapHit(h,parts){if(!h)return h;const N=norm(h.n),H=[h.P[0]+L/2,h.P[1]-FY,h.P[2]+W/2],G=v=>Math.round(v/SNST)*SNST;let dir;
+  // 壁のように立った面（斜めの面も）：高さを必ず基準点にそろえ、横はより面に沿った向きをそろえて、水平に面へ当て直す
+  if(Math.abs(N[1])<0.7){const l=Math.hypot(N[0],N[2]),Nh=[N[0]/l,0,N[2]/l];H[1]=G(H[1]);const a=Math.abs(Nh[0])<Math.abs(Nh[2])?0:2;H[a]=G(H[a]);dir=Nh;}
+  // 屋根や上の面のように寝た面：前後・左右をそろえて、上下に面へ当て直す
+  else{H[0]=G(H[0]);H[2]=G(H[2]);dir=[0,Math.sign(N[1]),0];}
+  const Q=[H[0]-L/2,H[1]+FY,H[2]-W/2],O=v3.add(Q,v3.mul(dir,0.5)),r=parts&&parts.length?rayHit(parts,O,dir.map(x=>-x)):null;
+  if(r&&r.t<1.0)return Object.assign({},h,{P:r.P,n:r.n});
+  const dn=v3.dot(dir,N);if(Math.abs(dn)<0.2)return h;const t=v3.dot(v3.sub(h.P,Q),N)/dn;return Object.assign({},h,{P:v3.add(Q,v3.mul(dir,t))});}
 const bkFaceParts=k=>VS_BK.filter(p=>p.bk===k);
 const afFaceParts=k=>(typeof AFPARTS!=='undefined'?AFPARTS:[]).filter(p=>p.af===k);
 function bodyParts(){const ps=VS.base.slice();for(const g of VS.lv)ps.push(...g.nw,...g.wf,...g.pf);return ps;}
