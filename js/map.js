@@ -83,8 +83,8 @@ function cellEdge(x,z,sz){const gx=Math.floor(x/sz),gz=Math.floor(z/sz);let d1=1
 const BOWL={k:280/22000,b0:-420,S:[{R:8500,D:230,seed:401},{R:12500,D:250,seed:411},{R:16500,D:280,seed:421}],N:720,W:140,RAMP:2400,ready:false};
 const bowlG=r=>BOWL.b0+BOWL.k*r; // 段を除いたゆるい上り（中心ほど低い）
 function bowlInit(){const N=BOWL.N,R=rng(1218);
-  // 街と大きな遺跡の上には崖を通さない（ドレン交易所だけは、崖のふちから下の段を見下ろす）
-  const keep=MAP.cities.filter(c=>c.name!=='ガルナ').map(c=>({x:c.x,z:c.z,m:c.name==='ドレン交易所'?c.r+200:c.r+650,edge:c.name==='ドレン交易所'?1:-1}));
+  // 街と大きな遺跡の上には崖を通さない（街のまわりは平地。作者の指示 2026-12-18：ハルシャ・ドレンは平地）
+  const keep=MAP.cities.filter(c=>c.name!=='ガルナ').map(c=>({x:c.x,z:c.z,m:c.r+1200,edge:-1}));
   for(const [km,deg,r] of[[7,330,430],[8,60,380],[7,160,400],[9,230,340]]){const a=deg*Math.PI/180;keep.push({x:CRT.cx+Math.cos(a)*km*1000,z:CRT.cz+Math.sin(a)*km*1000,m:r+550,edge:-1});}
   BOWL.S.forEach((s,si)=>{s.r=new Float32Array(N);
     for(let i=0;i<N;i++){const a=i/N*Math.PI*2;s.r[i]=s.R+fbm(Math.cos(a)*2.2,Math.sin(a)*2.2,s.seed,3)*1300+fbm(Math.cos(a)*14,Math.sin(a)*14,s.seed+5,2)*220;}
