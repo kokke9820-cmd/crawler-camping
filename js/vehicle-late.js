@@ -580,3 +580,33 @@ function cvIcon(k){if(!SKLOOK[k])return null;const P=[];const sv=CAB;try{skLook(
    if(v==='cvnone'){both(o=>{for(const k of['cv','cg','cs','cy','cb','cf','cr','co'])delete o[k];});toast('カバーなしにしました');return;}
    if(v.startsWith('cvsh:')){const k=v.slice(5);both(o=>{if(k!=='side')o.cs=k;else delete o.cs;});return;}
    if(v.startsWith('cva:')){const [,k,d]=v.split(':'),[a,c,st]=CVLIM[k];both(o=>{const n=+d?r3(clamp((o[k]||0)+(+d)*st,a,c)):0;if(n)o[k]=n;else delete o[k];});}};});};}
+/* ==== 基準点と面・辺にそろえるのオン・オフ（製造面の更新リストの12個目 2026-12-18。作者が1C・2B・3Bを選択）
+   基準点：オン＝0.25mごと、オフ＝0.05mごとの細かい点。面・辺：ほかのブロックと車体の端・面・真ん中、ほかの表面の部品の位置に、近ければぴったりそろえる。
+   どちらも表面に付ける物すべて（大型ブロック・装甲・パーツ・灯り・装置・面の武装など）に効く。表示は出さない。設定は端末に覚える（crawlerSnapC） ==== */
+const SNP=(()=>{try{return Object.assign({grid:true,edge:true},JSON.parse(localStorage.getItem('crawlerSnapC')||'{}'));}catch(e){return{grid:true,edge:true};}})();
+function SNSTEP(){return SNP.grid?0.25:0.05;}
+const SNEDGE=()=>SNP.grid?0.15:0.08;
+function snpSave(){try{localStorage.setItem('crawlerSnapC',JSON.stringify(SNP));}catch(e){}}
+// 車体の端と真ん中（B.o と同じ座標：前後0〜L・左右0〜W）
+const hullSpan=()=>[[0,L/2,L],null,[0,W/2,W]];
+// ブロック：面に沿った2つの向きで、ほかのブロック・車体の端・面・真ん中にそろえる
+function bkEdgeO(B,o,skip){if(!SNP.edge||!BKT[B.s])return o;const n=norm(B.n),t=norm(B.t),v=norm(v3.cross(n,t));let Q=o.slice();const thr=SNEDGE();
+  for(const A of[t,v]){let c=0;for(let q=1;q<3;q++)if(Math.abs(A[q])>Math.abs(A[c]))c=q;if(Math.abs(A[c])<0.7)continue;
+    const me=bkSpan(B,Q)[c];let best=null;const tryY=y=>{for(const m of me){const d=y-m;if(Math.abs(d)<thr&&(!best||Math.abs(d)<Math.abs(best)))best=d;}};
+    (CFG.bk||[]).forEach((O,k)=>{if(!O||O===B||skip&&skip.has(k)||!BKT[O.s])return;for(const y of bkSpan(O,O.o)[c])tryY(y);});
+    const hs=hullSpan()[c];if(hs)hs.forEach(tryY);
+    if(best!=null)Q=v3.add(Q,v3.mul(A,best/A[c]));}
+  return Q.map(r3);}
+{const _m=bkMake;bkMake=function(P,n){const B=_m(P,n);if(SNP.edge){B.o=bkEdgeO(B,B.o,null);if(B._0){delete B._0;bk0(B);}}return B;};}
+// 表面の部品：面に沿った世界の向きで、ブロックの端・真ん中・車体の端・ほかの部品の位置にそろえる（そろえた後に面へ当て直す）
+{const _s=snapHit;snapHit=function(h,parts){const r=_s(h,parts);if(!r||!SNP.edge)return r;const N=norm(r.n),P0=r.P.slice();let P=r.P.slice();const thr=SNEDGE();
+  const cand=[[],[],[]];for(const O of CFG.bk||[]){if(!O||!BKT[O.s])continue;const sp=bkSpan(O,O.o);for(let c=0;c<3;c++)for(const y of sp[c])cand[c].push(c===0?y-L/2:c===1?y+FY:y-W/2);}
+  cand[0].push(-L/2,0,L/2);cand[2].push(-W/2,0,W/2);for(const w of (typeof BSW!=='undefined'?BSW:[]))if(w&&w.P)for(let c=0;c<3;c++)cand[c].push(w.P[c]);
+  for(let c=0;c<3;c++){if(Math.abs(N[c])>0.3)continue;let best=null;for(const y of cand[c]){const d=y-P[c];if(Math.abs(d)>1e-4&&Math.abs(d)<thr&&(best==null||Math.abs(d)<Math.abs(best)))best=d;}if(best!=null)P[c]+=best;}
+  const dn=v3.dot(v3.sub(P,P0),N);P=v3.sub(P,v3.mul(N,dn));return Object.assign({},r,{P});};}
+// 切り替えのボタン：外観の工房の右の細い帯（⚙ 調整の横）
+{const _bp=buildPalette;buildPalette=function(){_bp();if(editMode!=='ext')return;const op=document.getElementById('opts');if(!op)return;
+  const mk=(k,on,n,sm)=>{const b=document.createElement('button');b.className='it snp'+(on?' on':'');b.dataset.snp=k;b.innerHTML=`${n}<small>${sm}</small>`;
+    b.onclick=e=>{e.stopPropagation();SNP[k]=!SNP[k];snpSave();toast(k==='grid'?(SNP.grid?'基準点：0.25mごと（オン）':'基準点：0.05mごとの細かい点（オフ）'):(SNP.edge?'面・辺にそろえる：オン':'面・辺にそろえる：オフ'));buildPalette();};return b;};
+  const q=op.querySelector('.qa');const a=mk('grid',SNP.grid,'基準点 '+(SNP.grid?'0.25m':'0.05m'),SNP.grid?'オン':'オフ（細かく）'),b=mk('edge',SNP.edge,'面・辺にそろえる',SNP.edge?'オン':'オフ');
+  if(q){op.insertBefore(a,q);op.insertBefore(b,q);}else{op.appendChild(a);op.appendChild(b);}};}

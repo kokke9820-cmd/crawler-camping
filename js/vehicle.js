@@ -1469,7 +1469,7 @@ function bkPick(sx,sy){const [O,D]=bkRay(sx,sy);let best=null;for(const p of VS_
 const r3=x=>Math.round(x*1000)/1000;
 function bkMake(P,n){n=norm(n);
   // 軸に沿った面なら 0.25 マスにそろえる
-  const g=[P[0]+L/2,P[1]-FY,P[2]+W/2],stp=0.25;/* 基準点（車両のマス目に合わせた0.25mごとの点）に置く。作者の指示 2026-12-18 */if(stp)for(let a=0;a<3;a++)if(Math.abs(n[a])<0.2)g[a]=Math.round(g[a]/stp)*stp;if(BKS.mir&&Math.abs(n[2])<0.2&&Math.abs(g[2]-W/2)<0.15)g[2]=W/2;
+  const g=[P[0]+L/2,P[1]-FY,P[2]+W/2],stp=SNSTEP();/* 基準点（車両のマス目に合わせた0.25mごとの点）に置く。作者の指示 2026-12-18 */if(stp)for(let a=0;a<3;a++)if(Math.abs(n[a])<0.2)g[a]=Math.round(g[a]/stp)*stp;if(BKS.mir&&Math.abs(n[2])<0.2&&Math.abs(g[2]-W/2)<0.15)g[2]=W/2;
   for(let a=0;a<3;a++)if(Math.abs(n[a])>0.98)n[a]=Math.sign(n[a]);
   let t0=Math.abs(n[1])>0.7?[1,0,0]:norm(v3.cross([0,1,0],n));t0=norm(v3.sub(t0,v3.mul(n,v3.dot(t0,n))));
   const q=BKS.r*Math.PI/180,c=Math.cos(q),sn=Math.sin(q),cr=v3.cross(n,t0);const t=[0,1,2].map(a=>r3(t0[a]*c+cr[a]*sn));
@@ -3890,8 +3890,9 @@ function bkGrabMove(x,y){const g=sgrab,B=CFG.bk[g.k];if(!B)return;const skip=new
   const n0=norm(B.n),same=v3.dot(n,n0)>0.985;let no,nt=B.t;
   if(same){if(!g.off){g.off=v3.sub(g.o0,P);g.off=v3.sub(g.off,v3.mul(n0,v3.dot(g.off,n0)));}no=v3.add(P,g.off);}
   else{let t=norm(B.t);t=v3.sub(t,v3.mul(n,v3.dot(t,n)));if(Math.hypot(...t)<0.2){t=Math.abs(n[1])>0.9?[1,0,0]:[0,1,0];t=v3.sub(t,v3.mul(n,v3.dot(t,n)));}nt=norm(t).map(r3);no=P;g.off=[0,0,0];g.o0=P.slice();}
-  {const G=v=>Math.round(v/SNST)*SNST,p0=no.slice();let dir;if(Math.abs(n[1])<0.7){const l=Math.hypot(n[0],n[2]);dir=[n[0]/l,0,n[2]/l];no[1]=G(no[1]);const a=Math.abs(dir[0])<Math.abs(dir[2])?0:2;no[a]=G(no[a]);}else{no[0]=G(no[0]);no[2]=G(no[2]);dir=[0,Math.sign(n[1]),0];}
+  {const G=v=>Math.round(v/SNSTEP())*SNSTEP(),p0=no.slice();let dir;if(Math.abs(n[1])<0.7){const l=Math.hypot(n[0],n[2]);dir=[n[0]/l,0,n[2]/l];no[1]=G(no[1]);const a=Math.abs(dir[0])<Math.abs(dir[2])?0:2;no[a]=G(no[a]);}else{no[0]=G(no[0]);no[2]=G(no[2]);dir=[0,Math.sign(n[1]),0];}
     const dn=v3.dot(dir,n);if(Math.abs(dn)>0.2){const t=v3.dot(v3.sub(p0,no),n)/dn;no=v3.add(no,v3.mul(dir,t));}}
+  if(typeof bkEdgeO==='function')no=bkEdgeO(Object.assign({},B,{n,t:nt}),no,skip);
   if(B.o.every((v,i)=>Math.abs(v-no[i])<0.002)&&same)return;
   B.o=no.map(r3);if(!same){B.n=n.map(r3);B.t=nt;}if(g.m!=null&&CFG.bk[g.m]){const id=CFG.bk[g.m].id;CFG.bk[g.m]=bkMirror(B);CFG.bk[g.m].id=id;}g.moved=true;changed(true);}
 // 貼ったとき：近くのブロックとそろえる
@@ -4656,7 +4657,7 @@ function afPick(sx,sy){const [O,D]=bkRay(sx,sy);let best=null;for(const p of AFP
 function afSpot(s){const N=norm(s.N),o=[s.P[0]+N[0]*0.5,s.P[1]+N[1]*0.5,s.P[2]+N[2]*0.5],D=N.map(x=>-x);let best=null;
   for(const p of AFPARTS){if(p.af!==s.k)continue;const h=rayHit([p],o,D);if(h&&(!best||h.t<best.t))best=h;}return best&&best.t<0.8?{P:best.P,N:norm(best.n)}:null;}
 function afsAll(){if(!Array.isArray(CFG.bs))return;CFG.bs.forEach((s,q)=>{if(!s.af)return;const sp=afSpot(s);if(!sp)return;const ps=bsBuild(s,sp.P,sp.N,null);for(const p of ps){p.lvk=s.k;p.bsq=q;VS_BK.push(p);}BSW.push({q,P:sp.P});});}
-function snapHit(h,parts){if(!h)return h;const N=norm(h.n),H=[h.P[0]+L/2,h.P[1]-FY,h.P[2]+W/2],G=v=>Math.round(v/SNST)*SNST;let dir;
+function snapHit(h,parts){if(!h)return h;const N=norm(h.n),H=[h.P[0]+L/2,h.P[1]-FY,h.P[2]+W/2],G=v=>Math.round(v/SNSTEP())*SNSTEP();let dir;
   // 壁のように立った面（斜めの面も）：高さを必ず基準点にそろえ、横はより面に沿った向きをそろえて、水平に面へ当て直す
   if(Math.abs(N[1])<0.7){const l=Math.hypot(N[0],N[2]),Nh=[N[0]/l,0,N[2]/l];H[1]=G(H[1]);const a=Math.abs(Nh[0])<Math.abs(Nh[2])?0:2;H[a]=G(H[a]);dir=Nh;}
   // 屋根や上の面のように寝た面：前後・左右をそろえて、上下に面へ当て直す
