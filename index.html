@@ -10984,8 +10984,8 @@ const WSTAT={ // r＝射程m d＝威力 p＝貫く力（mm） f＝1秒に撃つ�
   w_laser:{r:600,d:10,p:60,f:2,v:0,s:0.003,k:'laser'},sponson:{r:450,d:30,p:70,f:0.4,v:550,s:0.007,k:'he'},
   arm_gatling:{r:350,d:6,p:35,f:12,v:700,s:0.016,k:'mg'},arm_cannon:{r:500,d:40,p:90,f:0.35,v:550,s:0.006,k:'he'},arm_missile:{r:700,d:35,p:90,f:0.4,v:130,s:0,k:'missile'}};
 const WKN={mg:'機関銃',ac:'機関砲',he:'砲弾',mortar:'迫撃砲弾',missile:'ミサイル',rail:'レール弾',laser:'レーザー'};
-const ZN={F:'前',L:'左',R:'右',B:'後ろ',T:'上',G:'足回り'},ZK=['F','L','R','B','T','G'];
-const cbSide=(z,fr)=>Math.sign(z)*fr>0?'R':'L'; // 前を向いて右が R（横は左右に分ける。作者の指示 2026-12-18）
+const ZN={F:'前',L:'左',R:'右',B:'後ろ',T:'上',GL:'左の足回り',GR:'右の足回り'},ZK=['F','L','R','B','T','GL','GR'];
+const cbSide=(z,fr)=>Math.sign(z)*fr>0?'R':'L'; // 前を向いて右が R（横と足回りは左右に分ける。作者の指示 2026-12-18）
 const CB={on:false,opp:null,fire:false,back:true,aim:'auto',shots:[],fx:[],txt:[],log:[],me:null,ver:0,meVer:-1,yaw:{},sky:null,saveT:0,uiT:0,warnT:0,bat0:false};
 const cbRnd=(a,b)=>a+Math.random()*(b-a),cbG=()=>(Math.random()+Math.random()+Math.random()-1.5)/1.5;
 const cbAng=v=>Math.atan2(-v[2],v[0]),cbWrap=a=>{while(a>Math.PI)a-=Math.PI*2;while(a<-Math.PI)a+=Math.PI*2;return a;};
@@ -11001,9 +11001,9 @@ function cbAnalyze(){
   const cl=effClear(),H=lvY(top)+LH*0.95;let hw=W/2+0.1;for(const R of (TK.rows||[]))hw=Math.max(hw,Math.abs(R.zc||0)+(R.tw||CFG.tw||0.7)/2);
   if(tireMode&&tireMode())hw=Math.max(hw,W/2+1.2);if(legMode&&legMode())hw=Math.max(hw,W/2+1.5);
   const hl=L/2+0.5,Hb=Math.max(1,H-cl),fr=FRONT;
-  const Z={};const area={F:2*hw*Hb,L:2*hl*Hb,R:2*hl*Hb,B:2*hw*Hb,T:4*hl*hw,G:4*hl*Math.max(0.6,FY)};
-  for(const z of ZK)Z[z]={area:area[z],mass:0,arm:0,slope:0,cov:0,mm:0,base:z==='G'?15:8,hp:0};
-  const zoneOf=(x,y,z)=>{if(y<FY-0.1)return'G';const nx=Math.abs(x)/hl,nz=Math.abs(z)/hw;if(Math.max(nx,nz)<0.55)return'T';return nx>=nz?(Math.sign(x)*fr>0?'F':'B'):cbSide(z,fr);};
+  const Z={};const area={F:2*hw*Hb,L:2*hl*Hb,R:2*hl*Hb,B:2*hw*Hb,T:4*hl*hw,GL:2*hl*Math.max(0.6,FY),GR:2*hl*Math.max(0.6,FY)};
+  for(const z of ZK)Z[z]={area:area[z],mass:0,arm:0,slope:0,cov:0,mm:0,base:z[0]==='G'?15:8,hp:0};
+  const zoneOf=(x,y,z)=>{if(y<FY-0.1)return'G'+cbSide(z,fr);const nx=Math.abs(x)/hl,nz=Math.abs(z)/hw;if(Math.max(nx,nz)<0.55)return'T';return nx>=nz?(Math.sign(x)*fr>0?'F':'B'):cbSide(z,fr);};
   const edgeZ=(i,j,d)=>{const x=(d===0?i+1:i+0.5)-L/2,z=(d===1?j+1:j+0.5)-W/2;return d===0?(Math.sign(x)*fr>0?'F':'B'):cbSide(z,fr);};
   const add=(z,m,a,sl)=>{const Q=Z[z];Q.mass+=m;Q.arm+=a;Q.slope+=m*(sl||0);};
   const SLOPED=new Set(['wedge','slope','slopeDown','slopeBoth','glacis','prow','prow2']);
@@ -11015,12 +11015,12 @@ function cbAnalyze(){
   for(let k=0;k<MAXLV;k++)for(let j=0;j<W;j++)for(let i=0;i<L;i++)if(AFD[k]&&AFD[k][j*L+i]&&surf(k,i,j)){const f=[0.6,1,1.8][AFR[k][j*L+i]]||1;add('T',0.6*f,1,0);}
   const BKARM=new Set(['bolt','bolted','era','slat','patch','hex','tile']);
   if(Array.isArray(CFG.bk))for(const b of CFG.bk){if(!b||!BKARM.has(b.k)||!b.n)continue;const n=b.n,a=Math.abs((b.a||1)*(b.b||1));let z;
-    if(Math.abs(n[1])>0.7)z=n[1]>0?'T':'G';else z=Math.abs(n[0])>=Math.abs(n[2])?(Math.sign(n[0])*fr>0?'F':'B'):cbSide(n[2],fr);add(z,a*0.2,a,0.3);}
+    if(Math.abs(n[1])>0.7)z=n[1]>0?'T':'G'+cbSide(n[2],fr);else z=Math.abs(n[0])>=Math.abs(n[2])?(Math.sign(n[0])*fr>0?'F':'B'):cbSide(n[2],fr);add(z,a*0.2,a,0.3);}
   if(CFG.glacis)add('F',0.8,2*hw*0.8,1);if(CFG.nose&&/wedge|slope|prow|plow|glacis/.test(CFG.nose))Z.F.slope+=Z.F.mass*0.3+0.2;
   {let n=0,c=0;for(const R of (TK.rows||[]))if(R.T){n++;if(R.T.cv)c++;}const T=(CFG.tracks||[]);T.forEach(t=>{n++;if(t.cv)c++;});
     const tp=CFG.tires&&CFG.tires.P;if(Array.isArray(tp))tp.forEach(t=>{n++;if(t.fa)c++;});const lp=CFG.legs&&CFG.legs.P;if(Array.isArray(lp))lp.forEach(t=>{n++;if(t.la)c++;});
-    if(n&&c){Z.G.cov=c/n;Z.G.mm=30;Z.G.slope=0;}}
-  for(const z of ZK){const Q=Z[z];if(z!=='G'||!Q.mm){if(Q.arm>0){Q.cov=Math.min(1,Q.arm/Q.area);Q.mm=Q.base+127*Q.mass/Q.arm;Q.slope=Math.min(1,Q.slope/Math.max(0.01,Q.mass));}else{Q.cov=0;Q.mm=Q.base;Q.slope=0;}}
+    if(n&&c)for(const g of['GL','GR']){Z[g].cov=c/n;Z[g].mm=30;Z[g].slope=0;}}
+  for(const z of ZK){const Q=Z[z];if(z[0]!=='G'||!Q.mm){if(Q.arm>0){Q.cov=Math.min(1,Q.arm/Q.area);Q.mm=Q.base+127*Q.mass/Q.arm;Q.slope=Math.min(1,Q.slope/Math.max(0.01,Q.mass));}else{Q.cov=0;Q.mm=Q.base;Q.slope=0;}}
     Q.hp=Math.round(60+6*Q.area+25*Q.mass);}
   // 部品：武装・エンジン・操縦室・火器管制席
   const comps=[],weaps=[];const rot=new Map((VS.rot||[]).map(e=>[e.id,e]));
@@ -11038,18 +11038,18 @@ function cbAnalyze(){
   const ap=CFG.arms&&CFG.arms.P;if(Array.isArray(ap))ap.forEach((p,n)=>{const st=WSTAT['arm_'+p.k];if(!st)return;const w=g2w(p.i+0.5,p.j+0.5),sk=1+(p.sz||0)*0.5;
     const c=mk('a'+n,(ARMK[p.k]||{}).n||'腕の武装','weap',[w[0],FY+1+(p.mh||0),w[1]],Math.round(40*sk*sk));weaps.push(Object.assign(c,{st,sk,base:[fr,0,0],rotId:null,reach:1,arc:Math.PI}));});
   engList().forEach((e,n)=>mk('e'+n,(ENGINES[e.t]||{}).name||'エンジン','eng',[0,Math.max(0.3,FY-0.4),0],80));
-  for(const c of comps)if(c.kind==='eng')c.zone='G';
+  for(const c of comps)if(c.kind==='eng')c.zone='G'; // エンジンは左右どちらの足回りに当たっても巻き込まれる
   const seats=comps.filter(c=>c.kind==='seat').length;
   let spd=0;try{spd=(_cbVehSpeed||vehSpeed)(0)/3.6*3*DRIVE_TEST;}catch(e){}
   return{L,W,FY,hl,hw,H,cl,front:fr,zones:Z,comps,weaps,seats,spd,maxR:weaps.reduce((a,w)=>Math.max(a,w.st.r),0)};}
 // 武装の数字を大きさで変える（大きいほど強いが、撃つ間隔は少し長い）
 const cbW=w=>{const s=w.sk-1,t=w.st;return{r:t.r*(1+0.2*s),d:t.d*(1+0.8*s),p:t.p*(1+0.4*s),f:t.f*(1-0.1*Math.min(3,s)),v:t.v,s:t.s,k:t.k};};
 // 傷みの状態
-const cbD=D=>{D.z=D.z||{};D.c=D.c||{};if(D.z.S){D.z.L=(D.z.L||0)+D.z.S/2;D.z.R=(D.z.R||0)+D.z.S/2;delete D.z.S;}return D;};
+const cbD=D=>{D.z=D.z||{};D.c=D.c||{};for(const [o,a,b] of[['S','L','R'],['G','GL','GR']])if(D.z[o]){D.z[a]=(D.z[a]||0)+D.z[o]/2;D.z[b]=(D.z[b]||0)+D.z[o]/2;delete D.z[o];}return D;};
 const cbZf=(V,D,z)=>Math.max(0,1-((D.z||{})[z]||0)/V.zones[z].hp);
 const cbBroken=(D,c)=>((D.c||{})[c.key]||0)>=c.hp;
 const cbWreck=(V,D)=>['F','L','R','B','T'].some(z=>cbZf(V,D,z)<=0);
-function cbSpeedMul(V,D){if(!D)return 1;if(cbWreck(V,D))return 0;const g=cbZf(V,D,'G');if(g<=0)return 0;let m=0.25+0.75*g;
+function cbSpeedMul(V,D){if(!D)return 1;if(cbWreck(V,D))return 0;const g=Math.min(cbZf(V,D,'GL'),cbZf(V,D,'GR'));if(g<=0)return 0;let m=0.25+0.75*g;
   const E=V.comps.filter(c=>c.kind==='eng');if(E.length){const b=E.filter(c=>cbBroken(D,c)).length;m*=b>=E.length?0.15:1-0.6*b/E.length;}
   const C=V.comps.filter(c=>c.kind==='cab');if(C.length&&C.every(c=>cbBroken(D,c)))m*=0.5;return m;}
 function cbHasDmg(D){if(!D)return false;return Object.values(D.z||{}).some(v=>v>0.01)||Object.values(D.c||{}).some(v=>v>0.01);}
@@ -11179,12 +11179,12 @@ function cbShotStep(s,dt){s.life-=dt;if(s.life<=0)return false;const W_=s.W;
   return true;}
 // 当たったとき：当たった場所の装甲と傾き、武装の貫く力で結果を決める（3C）
 function cbResolve(s,hit){const T=s.to,TD=T===CB.opp?T.dmg:cbD(CFG.dmg||(CFG.dmg={z:{},c:{}})),W_=s.W;
-  let z;const pl=hit.pl;if(W_.k==='mortar'||hit.ax===1)z=pl[1]<T.FY-0.1?'G':'T';else if(pl[1]<T.FY-0.1)z='G';else if(hit.ax===0)z=Math.sign(pl[0])*T.front>0?'F':'B';else z=cbSide(pl[2],T.front);
+  let z;const pl=hit.pl;const gs='G'+cbSide(pl[2],T.front);if(W_.k==='mortar'||hit.ax===1)z=pl[1]<T.FY-0.1?gs:'T';else if(pl[1]<T.FY-0.1)z=gs;else if(hit.ax===0)z=Math.sign(pl[0])*T.front>0?'F':'B';else z=cbSide(pl[2],T.front);
   const Q=T.zones[z],cov=Math.random()<Q.cov,mm=cov?Q.mm:Q.base,sl=cov?Q.slope:0;
   const cosI=W_.k==='mortar'?1:Math.max(0.05,Math.abs(hit.dl[hit.ax]));const eff=mm/Math.max(0.3,cosI)*(1+0.3*sl);
   const ang=Math.acos(Math.min(1,cosI))*180/Math.PI;let res,dmg=0,comp=null;
   if(W_.k!=='laser'&&W_.k!=='mortar'&&ang>70-sl*15&&W_.p<eff*2){res='はじいた';}
-  else if(W_.p>=eff){res='貫通';dmg=W_.d;if(Math.random()<0.45){const cs=T.comps.filter(c=>c.zone===z&&!cbBroken(TD,c));if(cs.length){comp=cs[(Math.random()*cs.length)|0];}}}
+  else if(W_.p>=eff){res='貫通';dmg=W_.d;if(Math.random()<0.45){const cs=T.comps.filter(c=>(c.zone===z||(c.zone==='G'&&z[0]==='G'))&&!cbBroken(TD,c));if(cs.length){comp=cs[(Math.random()*cs.length)|0];}}}
   else if(W_.p>=eff*0.6){res='傷めた';dmg=W_.d*0.35;}
   else{res=/he|missile/.test(W_.k)?'装甲で止まった（爆風）':'装甲で止まった';dmg=W_.d*(/he|missile/.test(W_.k)?0.12:0.04);}
   const wasW=cbWreck(T,TD);TD.z[z]=Math.min(Q.hp,(TD.z[z]||0)+dmg);
@@ -11270,7 +11270,7 @@ function cbFixAll(){CFG.dmg={z:{},c:{}};if(CB.opp)CB.opp.dmg={z:{},c:{}};try{sav
 // ---- 試験場の小窓：相手を選ぶ・撃つ／止める・撃ち返す・狙う所・全部直す ----
 function cbBarsHTML(V,D,title){const C=cbCtrl(V,D,V===cbMe()&&STATS.fire?STATS.fire.bonus:null),sm=cbSpeedMul(V,D),wr=cbWreck(V,D);
   const bar=z=>{const f=cbZf(V,D,z),Q=V.zones[z];const col=f>0.6?'#7ac070':f>0.3?'#e0b040':'#e05a40';
-    return`<div style="display:flex;align-items:center;gap:5px;font-size:11.5px"><span style="width:3.2em">${ZN[z]}</span><span style="flex:1;height:7px;background:#3a332a;border-radius:4px;overflow:hidden"><i style="display:block;height:100%;width:${Math.round(f*100)}%;background:${col}"></i></span><span style="width:8.4em;text-align:right;opacity:.85;white-space:nowrap;font-size:10.5px" title="耐久 ${Math.round(f*Q.hp)}/${Q.hp}・装甲 ${Math.round(Q.mm)}mm（覆う所 ${Math.round(Q.cov*100)}%）">${Math.round(f*100)}%・装甲${Math.round(Q.mm)}mm</span></div>`;};
+    return`<div style="display:flex;align-items:center;gap:5px;font-size:11.5px"><span style="width:4.6em;white-space:nowrap">${ZN[z]}</span><span style="flex:1;height:7px;background:#3a332a;border-radius:4px;overflow:hidden"><i style="display:block;height:100%;width:${Math.round(f*100)}%;background:${col}"></i></span><span style="width:8.4em;text-align:right;opacity:.85;white-space:nowrap;font-size:10.5px" title="耐久 ${Math.round(f*Q.hp)}/${Q.hp}・装甲 ${Math.round(Q.mm)}mm（覆う所 ${Math.round(Q.cov*100)}%）">${Math.round(f*100)}%・装甲${Math.round(Q.mm)}mm</span></div>`;};
   const br=V.comps.filter(c=>cbBroken(D,c)).map(c=>c.name);
   return`<div style="margin:4px 0 2px"><b>${title}</b>${wr?' <span style="color:#ff7050">大破</span>':sm<=0?' <span style="color:#ff7050">動けない</span>':sm<0.99?` <span style="color:#e0b040">速さ${Math.round(sm*100)}%</span>`:''}</div>${ZK.map(bar).join('')}
     <div style="font-size:11px;opacity:.85;margin-top:2px">火器管制席 ${C.seats}・撃てる火器 ${C.list.length}/${C.all}門${C.bonus?'・命中の補正+'+C.bonus+'%':''}${br.length?'<br><span style="color:#ff9070">壊れた部品：'+br.join('・')+'</span>':''}</div>`;}
