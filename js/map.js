@@ -93,7 +93,7 @@ function bowlInit(){const N=BOWL.N,R=rng(1218);
       for(let i=0;i<N;i++){const a=i/N*Math.PI*2,da=angD(a,ac)*rc,wg=smooth01(1-da/(c.m+1800));if(wg<=0)continue;const cur=s.r[i];
         s.r[i]=cur+((E?tgt:side<0?Math.min(cur,tgt):Math.max(cur,tgt))-cur)*wg;}}
     s.pass=[];const np=5+Math.floor(R()*3);for(let q=0;q<np;q++)s.pass.push((q+R()*0.7)/np*Math.PI*2);}); // 崩れた斜面（自然の坂）
-  BOWL.ready=true;}
+  BOWL.ready=true;mesaInit();}
 function bowlR(s,a){const N=BOWL.N,f=((a/(Math.PI*2))%1+1)%1*N,i=Math.floor(f)%N,t=f-Math.floor(f);return s.r[i]+(s.r[(i+1)%N]-s.r[i])*t;}
 // 段の崖の強さ（0〜1。坂の所は0に近い）
 function bowlStep(x,z,r,a,s){const d=r-bowlR(s,a);if(d>1600)return[1,0,d];if(d<-1600)return[0,0,d];
@@ -103,15 +103,31 @@ function bowlStep(x,z,r,a,s){const d=r-bowlR(s,a);if(d>1600)return[1,0,d];if(d<-
   return[smooth01((dj+w/2)/w),ramp,d];}
 function bowlH(x,z,r,a){let h=bowlG(r);if(!BOWL.ready)return h;for(const s of BOWL.S){const t=bowlStep(x,z,r,a,s)[0];h+=s.D*t;}return h;}
 // 崖のそば（m 以内）か。坂の所は崖に数えない
-function bowlCliff(x,z,m){if(!BOWL.ready)return false;const r=crtR(x,z),a=Math.atan2(z-CRT.cz,x-CRT.cx);for(const s of BOWL.S){const d=r-bowlR(s,a);if(Math.abs(d)<m+120&&bowlStep(x,z,r,a,s)[1]<0.5)return true;}return false;}
+function bowlCliff(x,z,m){if(!BOWL.ready)return false;if(mesaCliff(x,z,m))return true;const r=crtR(x,z),a=Math.atan2(z-CRT.cz,x-CRT.cx);for(const s of BOWL.S){const d=r-bowlR(s,a);if(Math.abs(d)<m+120&&bowlStep(x,z,r,a,s)[1]<0.5)return true;}return false;}
 const bowlTop=()=>bowlG(0)+BOWL.S.reduce((v,s)=>v+s.D,0); // 外側の高原（段をすべて上った後）の高さの土台
 // クレーターの形の高さ：底はすり鉢型、ふもとから外は山稜（約1500m）。切り通しの底は中腹まで上る
-function liftH(x,z){const r=crtR(x,z),a=Math.atan2(z-CRT.cz,x-CRT.cx);if(r<CRT.foot*0.9)return bowlH(x,z,r,a);
+// タリアリの高い台地（作者の指示 2026-12-18「タリアリは他よりはるかに高い高度」）：まわりの台地より約650m高い。上るのは道に沿った長い坂だけ
+const MESA={H:650,R:1500,W:150,L:5200,on:false,c:null,segs:[]};
+function mesaInit(){const t=MAP.cities.find(c=>c.name==='タリアリ');MESA.on=false;MESA.segs=[];if(!t)return;MESA.c=t;
+  for(const road of MAP.roads){const f=road[0],l=road[road.length-1];let rd=null;
+    if(Math.hypot(f[0]-t.x,f[1]-t.z)<t.r+400)rd=road;else if(Math.hypot(l[2]-t.x,l[3]-t.z)<t.r+400)rd=road.slice().reverse().map(q=>[q[2],q[3],q[0],q[1]]);
+    if(!rd)continue;let cum=0;for(const q of rd){const len=Math.hypot(q[2]-q[0],q[3]-q[1])||1;MESA.segs.push([q[0],q[1],q[2],q[3],cum,len]);cum+=len;if(cum>MESA.R+MESA.L+400)break;}}
+  MESA.on=true;}
+// 坂道の強さ（0〜1）。道の中心から40mは平らで、外は120mで落ちる
+function mesaRampFW(x,z){let bw=0,bf=0;for(const q of MESA.segs){const vx=q[2]-q[0],vz=q[3]-q[1],t=clamp(((x-q[0])*vx+(z-q[1])*vz)/(q[5]*q[5]),0,1),lat=Math.hypot(x-q[0]-vx*t,z-q[1]-vz*t);if(lat>170)continue;
+  const f=clamp(1-(q[4]+t*q[5]-MESA.R+500)/MESA.L,0,1),w=smooth01(1-(lat-40)/120);if(w>bw||(w===bw&&f>bf)){bw=w;bf=f;}}return[bf,bw];}
+function mesaRamp(x,z){const [f,w]=mesaRampFW(x,z);return f*w;}
+function mesaK(x,z){if(!MESA.on)return 0;const c=MESA.c,d=Math.hypot(x-c.x,z-c.z);if(d>MESA.R+MESA.L+600)return 0;
+  const a=Math.atan2(z-c.z,x-c.x),rj=MESA.R+fbm(Math.cos(a)*3,Math.sin(a)*3,451,3)*260+fbm(x/90,z/90,453,2)*40; // 崖のふちはぎざぎざ
+  let k=smooth01((rj-d)/MESA.W+0.5);if(d>MESA.R-800){const [f,w]=mesaRampFW(x,z);if(w>0)k=k*(1-w)+f*w;}return k;} // 坂の上では崖のふちを使わず、坂の高さに沿わせる
+function mesaCliff(x,z,m){if(!MESA.on)return false;const d=Math.hypot(x-MESA.c.x,z-MESA.c.z);return Math.abs(d-MESA.R)<m+450&&mesaRamp(x,z)<0.3;}
+function liftH(x,z){return liftH0(x,z)+(MESA.on?MESA.H*mesaK(x,z):0);}
+function liftH0(x,z){const r=crtR(x,z),a=Math.atan2(z-CRT.cz,x-CRT.cx);if(r<CRT.foot*0.9)return bowlH(x,z,r,a);
   const f=ridgeFoot0(a),P=bowlTop()+BOWL.k*f,wall=rr=>{const t=clamp((rr-f)/2600,0,1.6);return P+Math.pow(t,1.35)*1000*(0.8+fbm(x/700,z/700,91,3)*0.35)+t*fbm(x/90,z/90,93,2)*24;};
   const base=r<f?bowlH(x,z,r,a):wall(r),g=gougeK(a,r);if(g<=0)return base;
   // 切り通しの底：まわりの山の半分ほどの高さで上り、ガルナの所（中腹）で平らになる
   const floor=P+(wall(Math.min(r,24300))-P)*0.55;return base+(Math.min(base,floor)-base)*g;}
-function rawH(x,z){return noiseH(x,z)+liftH(x,z);}
+function rawH(x,z){let n=noiseH(x,z);if(MESA.on&&Math.hypot(x-MESA.c.x,z-MESA.c.z)<MESA.R+MESA.L+600)n*=1-0.8*mesaRamp(x,z);return n+liftH(x,z);} // タリアリへの坂道は細かい凸凹を弱める
 // 地面の高さ（都市と道の近くはならす）
 function groundH(x,z){let h=rawH(x,z);
   for(const c of MAP.cities){const d=Math.hypot(x-c.x,z-c.z);if(d<c.r+200){const k=smooth01(1-(d-c.r)/200);h+=(c.h-h)*k;}}
@@ -548,6 +564,14 @@ function drawCraterSky(c,sky){ // 運転中のカメラは車両を原点にし�
         else{P.forEach((p,i)=>{const y=yAt(p[2]-st.D*(f0+0.04*Math.sin(p[3]*90)),p[1]);i?c.lineTo(p[0],y):c.moveTo(p[0],y);});for(let i=P.length-1;i>=0;i--)c.lineTo(P[i][0],yAt(P[i][2]-st.D*(f1+0.04*Math.sin(P[i][3]*90)),P[i][1]));}
         c.closePath();c.fillStyle=rgb(lerp3(col.map(v=>v*L),HAZE,m));c.fill();};
       fill([146,108,80],0);fill([166,122,88],0.0,0.12);fill([120,90,70],0.3,0.4);fill([132,98,74],0.55,0.63);fill([112,86,68],0.78,0.86);}}
+  // タリアリの高い台地の影（霧の先でも見える。側面に地層の帯）
+  if(MESA.on){const mc=MESA.c,dd=Math.hypot(mc.x-wx,mc.z-wz);if(dd>MESA.R+250&&dd<40000&&(mc.x-wx)*fx+(mc.z-wz)*fz>-MESA.R){
+    const top=mc.h,bot=top-MESA.H-40,RIM=[];for(let i=0;i<48;i++){const a=i/48*Math.PI*2,rj=MESA.R+fbm(Math.cos(a)*3,Math.sin(a)*3,451,3)*260;RIM.push([mc.x+Math.cos(a)*rj,mc.z+Math.sin(a)*rj]);}
+    const pr=(x,z,h)=>{const ddx=x-wx,ddz=z-wz,qz=Math.max(20,ddx*fx+ddz*fz);return[CW/2+focal*(ddx*rx+ddz*rz)/qz,yAt(h,qz)];};
+    const m=clamp(0.15+(dd-MESA.R)/16000+wk*0.6,0,0.92),L=Math.max(0.25,lt),band=(col,f0,f1)=>{c.fillStyle=rgb(lerp3(col.map(v=>v*L),HAZE,m));
+      for(let i=0;i<48;i++){const A=RIM[i],B=RIM[(i+1)%48],h0=bot+(top-bot)*f0,h1=bot+(top-bot)*f1,p=[pr(A[0],A[1],h0),pr(B[0],B[1],h0),pr(B[0],B[1],h1),pr(A[0],A[1],h1)];c.beginPath();p.forEach((q,j)=>j?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]));c.closePath();c.fill();}};
+    band([150,110,82],0,1);band([170,126,90],0.9,1);band([122,92,72],0.62,0.7);band([132,98,74],0.38,0.45);band([114,88,70],0.15,0.2);
+    c.fillStyle=rgb(lerp3([176,136,100].map(v=>v*L),HAZE,m));c.beginPath();RIM.forEach((A,j)=>{const q=pr(A[0],A[1],top);j?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]);});c.closePath();c.fill();}}
   // 遠くの目印の影（霧の先。遠い物から描く）
   const fe=fogEnd()-25,MF=MARKFOG[1]*(1-0.9*wk),L=[];
   for(const o of marksAll()){const dx=o.x-wx,dz=o.z-wz,d=Math.hypot(dx,dz);if(d<800||d>MF)continue;const lz=dx*fx+dz*fz;if(lz<40)continue;L.push([d,o]);}
