@@ -1408,7 +1408,7 @@ function wmodHook(it,d,sk,sp,B,U,cx,cz,base){if(!wmodOK(it))return;const mb=WMB[
   U.push(...N);}
 
 /* ---- 砲塔の胴体10種類（作者の指示 2026-12-19「砲塔の胴体も同じく講評しつつ種類を増やして。十種類追加して」。実物の戦車の砲塔を手本に） ---- */
-const WMH={box:['角ばった溶接の箱','▰'],dome:['丸い鋳造のおわん','◠'],wedge:['くさび形の前面','◣'],slope:['低く長い斜面','◺'],turtle:['平たい亀の甲','⌓'],bustle:['後ろへ張り出す箱','▬'],hex:['六角の箱','⬢'],drum:['円筒形','◯'],egg:['流線形の卵','⬭'],open:['上が開いた箱','⊔']};
+const WMH={box:['角ばった溶接の箱','▰'],dome:['丸い鋳造のおわん','◠'],wedge:['くさび形の前面','◣'],slope:['低く長い斜面','◺'],turtle:['平たい亀の甲','⌓'],bustle:['後ろへ張り出す箱','▬'],hex:['六角の箱','⬢'],drum:['円筒形','◯'],egg:['前が厚い鋳物（今の戦車）','⬬'],open:['上が開いた箱','⊔']};
 function wmMove(p,dx,dy){for(const f of p.faces){f.v=f.v.map(v=>[v[0]+dx,v[1]+dy,v[2]]);if(f.fc)f.fc=[f.fc[0]+dx,f.fc[1]+dy,f.fc[2]];}p.cx+=dx;p.cy+=dy;}
 // 断面（[y,z] の点の並び。どの断面も同じ点の数）を x の向きに並べてつなぐ
 function wmLoft(secs,col){const n=secs[0].p.length,ref=[0,0,0];let k=0;for(const s of secs)for(const q of s.p){ref[0]+=s.x;ref[1]+=q[0];ref[2]+=q[1];k++;}ref[0]/=k;ref[1]/=k;ref[2]/=k;const F=[];
@@ -1459,10 +1459,18 @@ function wmHull(k,x0,yb,zc,L,W,H,BODY,dk,MT,DK,ST,YL,RB,s){const P=[],bx=boxPart
     const S=[];for(let i=0;i<=12;i++){const t=-1+i/6,w=W*.98*Math.sqrt(Math.max(.01,1-t*t));S.push(wmS8(x0+L/2+t*Math.min(L,W)*.5,yb,H,w,w,H*.04,zc));}P.push(wmLoft(S,BODY));gx=x0+L/2+Math.min(L,W)*.46;
     for(let q=0;q<3;q++)P.push(prismY(x0+L/2,zc,Math.min(L,W)*.5+.01,yb+H*(.25+q*.3),yb+H*(.25+q*.3)+.03*s,24,dk));
     P.push(prismY(x0+L*.45,zc,W*.22,top,top+H*.18,14,BODY),prismY(x0+L*.45,zc,W*.18,top+H*.18,top+H*.26,14,dk));top+=H*.26;hatch(x0+L*.45,zc,W*.1,top);}
-  else if(k==='egg'){// 流線形の卵（SF の滑らかな胴）
-    const S=[];for(let i=0;i<=12;i++){const t=i/12,f=Math.sin(Math.PI*Math.pow(t,.8));S.push(wmSE(x0-L*.15+t*L*1.4,yb+H*.55,H*.6*Math.max(.12,f),W*.55*Math.max(.12,f),zc,18));}P.push(wmLoft(S,BODY));top=yb+H*1.15;gx=x0+L*1.0;gy=yb+H*.55;
-    for(const sg of[-1,1])P.push(wmLathe(x0+L*.2,yb+H*.55,zc+sg*W*.5,[[0,.02],[L*.5,.06*s],[L*.6,.02]],8,hx('#5fe0e8')));P[P.length-1].em=true;
-    P.push(bx(x0+L*.55,yb+H*1.0,zc-W*.18,x0+L*.85,yb+H*1.12,zc+W*.18,hx('#3a5a66'),{win:1}));}
+  else if(k==='egg'){// 前が厚く低い鋳物の砲塔（作者の指示 2026-12-19「流線型のもののデザインが非現実的なので実際の戦車砲塔に近づける」。T-72・T-80 のような形）
+    const sec=(x,w,h)=>{const p=[];const n=16;for(let i=0;i<=n;i++){const a=i/n*Math.PI,c=Math.cos(a),si=Math.sin(a);p.push([yb+h*Math.pow(si,1/2.4),zc+c*w/2*Math.pow(Math.abs(c),-.4+1/2.4*0+.0)*1]);}
+      // 下は平ら、横はゆるく内へ傾き、上の肩は丸い
+      return{x,p:p.map(([y,z],i)=>{const c=Math.cos(i/n*Math.PI);return[y,zc+Math.sign(c)*Math.pow(Math.abs(c),.55)*w/2*(1-.12*(y-yb)/h)];})};};
+    const S=[];const N=14;for(let i=0;i<=N;i++){const t=i/N,x=x0-L*.12+t*L*1.17;let w=t<.62?W*(.6+.4*Math.sin(t/.62*Math.PI/2)):W*Math.max(.42,Math.sqrt(Math.max(0,1-Math.pow((t-.62)/.42,2))));
+      const h=H*(t<.4?.72+.28*Math.sin(t/.4*Math.PI/2):1-.32*Math.pow((t-.4)/.6,1.6));S.push(sec(x,w,Math.max(h*.8,H*.28)));}
+    P.push(wmLoft(S,BODY));top=yb+H*.8;gx=x0+L*1.0;gy=yb+H*.4;
+    const sh=P[0],ty=(x,z)=>wmTopAt(sh,x,z)??(yb+H);
+    {const x=x0+L*.32,z=zc+W*.2;hatch(x,z,W*.13,ty(x,z)-.01);}{const x=x0+L*.38,z=zc-W*.2;hatch(x,z,W*.11,ty(x,z)-.01);}
+    {const x=x0+L*.66,z=zc-W*.3,y=ty(x,z);P.push(bx(x-.14*s,y-.02*s,z-.08*s,x+.12*s,y+.16*s,z+.08*s,BODY),bx(x+.12*s,y+.03*s,z-.06*s,x+.125*s,y+.12*s,z+.06*s,hx('#3a6a78'),{win:1}),bx(x+.1*s,y+.16*s,z-.09*s,x+.2*s,y+.175*s,z+.09*s,dk));}// 砲手の照準の箱（左前）
+    for(let i=0;i<4;i++){const x=x0+L*(.2+i*.16),z=zc+W*.47*(1-.1*i);P.push(bx(x-.015*s,yb+H*.35,z-.01*s,x+.015*s,yb+H*.55,z+.015*s,dk));}// 鋳物のばり（横の筋）
+    P.push(prismY(x0+L*.45,zc,W*.55,yb-.01,yb+H*.07,28,dk));}// 旋回輪の覆い
   else if(k==='open'){// 上が開いた箱（自走砲・駆逐戦車のような）
     const t=.05*s,h=H*1.05;P.push(bx(x0,yb,zc-W/2,x0+L,yb+.06*s,zc+W/2,dk));
     for(const sg of[-1,1])P.push(wmLoft([{x:x0,p:[[yb,zc+sg*W/2],[yb,zc+sg*(W/2-t)],[yb+h,zc+sg*(W/2-t)],[yb+h,zc+sg*W/2]]},{x:x0+L*.8,p:[[yb,zc+sg*W/2],[yb,zc+sg*(W/2-t)],[yb+h,zc+sg*(W/2-t)],[yb+h,zc+sg*W/2]]},{x:x0+L,p:[[yb,zc+sg*W/2],[yb,zc+sg*(W/2-t)],[yb+h*.6,zc+sg*(W/2-t)],[yb+h*.6,zc+sg*W/2]]}],BODY));
