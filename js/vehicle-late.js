@@ -1002,14 +1002,28 @@ function bonParts(base,x,z0,z1,cl){const b=bonOf();if(!b)return 0;const k=b.k,s=
   const GRILLE=(c,y0,y1,a0,a1,vert,step,frame)=>{B(c-0.02,c+0.05,y0,y1,a0,a1,frame||CH);B(c+0.03,c+0.055,y0+0.05,y1-0.05,a0+0.05,a1-0.05,BK);
     if(vert)for(let a=a0+0.09;a<a1-0.06;a+=step)B(c+0.05,c+0.07,y0+0.05,y1-0.05,a-0.012,a+0.012,frame||CH);
     else for(let y=y0+0.09;y<y1-0.06;y+=step)B(c+0.05,c+0.07,y-0.012,y+0.012,a0+0.05,a1-0.05,frame||CH);};
+  // 丸みとふくらみのある箱（前後の位置ごとの断面をつなぐ）：{c,w,yb,yt,r,cr}
+  const LOFT=(st,cc,ct)=>{const nA=5,nT=8;const ring=S=>{const w=S.w,yb=S.yb,yt=S.yt,r=Math.max(0.006,Math.min(S.r||0,w*0.98,(yt-yb)*0.95)),cr=S.cr||0,pts=[[-w,yb],[w,yb]];
+      for(let q=0;q<=nA;q++){const t=q/nA*Math.PI/2;pts.push([w-r+r*Math.cos(t),yt-r+r*Math.sin(t)]);}
+      for(let q=1;q<nT;q++)pts.push([(w-r)*(1-2*q/nT),yt]);
+      for(let q=0;q<=nA;q++){const t=Math.PI/2+q/nA*Math.PI/2;pts.push([-(w-r)+r*Math.cos(t),yt-r+r*Math.sin(t)]);}
+      return pts.map(([a,y])=>[x+S.c,y+cr*Math.max(0,1-(a/w)*(a/w))*Math.pow((y-yb)/(yt-yb),4),zc+a]);};
+    const R=st.map(ring),n=R[0].length,F=[];
+    for(let i=0;i<R.length-1;i++){const A=st[i],Bs=st[i+1],ref=[x+(A.c+Bs.c)/2,(A.yb+A.yt+Bs.yb+Bs.yt)/4,zc];
+      for(let j=0;j<n;j++){const f=polyFace([R[i][j],R[i][(j+1)%n],R[i+1][(j+1)%n],R[i+1][j]],cc,ref);if(ct&&f.n[1]>0.6)f.c=hx(ct),f.s=shadeOf(f.n);F.push(f);}}
+    const e0=st[0],e1=st[st.length-1];F.push(polyFace(R[0],cc,[x+e0.c+0.2,(e0.yb+e0.yt)/2,zc]));F.push(polyFace(R[R.length-1],cc,[x+e1.c-0.2,(e1.yb+e1.yt)/2,zc]));
+    return P(partOf(F));};
+  const ST=(c,w,yt,r,cr,yb)=>({c,w,yt,r,cr:cr||0,yb:yb==null?FY:yb});
   // 共通：下の骨組み（縦の梁・横の梁・油受け・前の車軸の箱）と、両側の足場
   for(const a of[-bw*0.6,bw*0.6]){B(-0.02,L,FY-0.38,FY-0.04,a-0.08,a+0.08,DK);for(let c=0.3;c<L-0.1;c+=0.45)B(c,c+0.03,FY-0.38,FY-0.04,a-0.09,a+0.09,'#3a3a36');}
-  B(L-0.16,L,FY-0.44,FY-0.04,-bw*0.75,bw*0.75,DK);B(L*0.2,L*0.75,FY-0.62,FY-0.36,-bw*0.38,bw*0.38,'#22221f');B(L*0.45,L*0.6,Math.max(cl,FY-1.0),FY-0.4,-bw*0.9,bw*0.9,'#3a3a36');
-  for(const sg of[-1,1])CY(L*0.52,Math.max(cl,FY-1.0)+0.15,sg*bw*0.9,L*0.52,Math.max(cl,FY-1.0)+0.15,sg*(bw*0.9-0.25),0.12,10,'#4a4a44');
-  if(hw-bw>0.15)for(const sg of[-1,1]){const a0=sg*(bw+0.02),a1=sg*hw;B(0,L*0.85,FY-0.08,FY,a0,a1,'#5a5a54');for(let c=0.1;c<L*0.85-0.05;c+=0.12)B(c,c+0.05,FY,FY+0.01,a0,a1,'#6a6a64');
-    B(0.05,L*0.85,FY-0.5,FY-0.44,a0,a1,'#5a5a54');for(const c of[0.05,L*0.85-0.05])B(c-0.03,c+0.03,FY-0.5,FY,a1-sg*0.04,a1,DK);}
+  B(L-0.16,L,FY-0.44,FY-0.04,-bw*0.75,bw*0.75,DK);B(L*0.2,L*0.75,FY-0.62,FY-0.36,-bw*0.38,bw*0.38,'#22221f');const WON=!(b.w===0);if(!WON)B(L*0.45,L*0.6,Math.max(cl,FY-1.0),FY-0.4,-bw*0.9,bw*0.9,'#3a3a36');
+  if(!WON)for(const sg of[-1,1])CY(L*0.52,Math.max(cl,FY-1.0)+0.15,sg*bw*0.9,L*0.52,Math.max(cl,FY-1.0)+0.15,sg*(bw*0.9-0.25),0.12,10,'#4a4a44');
+  const SE=bonStepEnd(L,s,k);
+  if(hw-bw>0.15)for(const sg of[-1,1]){const a0=sg*(bw+0.02),a1=sg*hw;B(0,SE,FY-0.08,FY,a0,a1,'#5a5a54');for(let c=0.1;c<SE-0.05;c+=0.12)B(c,c+0.05,FY,FY+0.01,a0,a1,'#6a6a64');
+    B(0.05,SE,FY-0.5,FY-0.44,a0,a1,'#5a5a54');for(const c of[0.05,SE-0.05])B(c-0.03,c+0.03,FY-0.5,FY,a1-sg*0.04,a1,DK);}
   if(k==='us'){const a1=bw*0.82;
-    EX([[0,FY],[L,FY],[L,FY+hh*0.9],[L-0.1,FY+hh],[0,FY+hh*1.03]],-a1,a1,col,{top:tc});
+    LOFT([ST(0,a1+0.05,FY+hh*1.1,0.12,0.03),ST(0.24,a1+0.05,FY+hh*1.1,0.12,0.03),ST(0.24,a1,FY+hh*1.02,0.2,0.06),ST(L*0.55,a1,FY+hh*1.0,0.22,0.06),ST(L-0.14,a1*0.97,FY+hh*0.96,0.2,0.05),ST(L,a1*0.93,FY+hh*0.9,0.16,0.03)],col,tc);
+    for(let q=0;q<9;q++)B(0.04+q*0.02,0.05+q*0.02,FY+hh*1.1+0.02,FY+hh*1.1+0.035,-a1*0.6,a1*0.6,BK);
     for(const sg of[-1,1])EX([[0.15,FY],[L+0.02,FY],[L+0.02,FY+hh*0.32],[L*0.82,FY+hh*0.52],[L*0.45,FY+hh*0.5],[0.15,FY+hh*0.42]],sg>0?a1:-bw,sg>0?bw:-a1,shadeHex(col,0.92),{top:tc});
     GRILLE(L,FY+0.06,FY+hh*0.93,-a1*0.85,a1*0.85,true,0.07);B(L+0.05,L+0.09,FY+hh*0.93,FY+hh*0.99,-a1*0.85,a1*0.85,CH);B(L-0.4,L-0.02,FY+hh*1.0,FY+hh*1.02,-0.06,0.06,CH);
     B(L+0.06,L+0.1,FY+hh*0.6,FY+hh*0.72,-0.12,0.12,'#e0b020');CY(L-0.15,FY+hh*1.0,0,L-0.02,FY+hh*1.06,0,0.03,8,CH);
@@ -1022,7 +1036,7 @@ function bonParts(base,x,z0,z1,cl){const b=bonOf();if(!b)return 0;const k=b.k,s=
       B(0.04,0.12,FY+hh+1.5*s,FY+hh+1.52*s,ex-0.09,ex+0.09,'#9a9ea0');}
     for(let q=0;q<5;q++){const a=(q-2)*a1*0.3;GL(L-0.12,L-0.06,FY+hh*1.01,FY+hh*1.05,a-0.03,a+0.03,AM,0.7);}}
   else if(k==='eu'){const a1=bw;
-    EX([[0,FY],[L,FY],[L+0.04,FY+hh*0.25],[L,FY+hh*0.58],[L*0.35,FY+hh],[0,FY+hh]],-a1,a1,col,{top:tc});
+    LOFT([ST(0,a1,FY+hh,0.26,0.04),ST(L*0.35,a1,FY+hh,0.26,0.04),ST(L*0.72,a1*0.99,FY+hh*0.74,0.22,0.03),ST(L,a1*0.97,FY+hh*0.58,0.16,0.02)],col,tc);B(L-0.02,L+0.04,FY,FY+hh*0.25,-a1*0.97,a1*0.97,col);
     B(L-0.02,L+0.1,FY,FY+0.18,-a1,a1,DK);for(let q=0;q<Math.round(a1*6);q++){const a=-a1+0.1+q/3;B(L+0.1,L+0.11,FY+0.04,FY+0.14,a,a+0.12,BK);}
     GRILLE(L+0.01,FY+hh*0.26,FY+hh*0.56,-a1*0.62,a1*0.62,false,0.06,DK);B(L+0.07,L+0.09,FY+hh*0.4,FY+hh*0.46,-a1*0.62,a1*0.62,CH);B(L+0.08,L+0.11,FY+hh*0.38,FY+hh*0.48,-0.2,0.2,'#c8ccd0');
     for(const sg of[-1,1]){const ac=sg*(a1-0.32);B(L-0.02,L+0.06,FY+hh*0.22,FY+hh*0.4,ac-0.26,ac+0.26,DK);GL(L+0.05,L+0.07,FY+hh*0.26,FY+hh*0.37,ac-0.22,ac+0.02,'#fff2c0',0.6);
@@ -1031,7 +1045,8 @@ function bonParts(base,x,z0,z1,cl){const b=bonOf();if(!b)return 0;const k=b.k,s=
       B(L*0.62,L*0.92,FY+hh*0.7,FY+hh*0.73,sg*(a1-0.01),sg*(a1+0.005),'#e0e0d8');}
     B(0,0.18,FY+hh,FY+hh+0.04,-a1,a1,DK);for(const a of[-a1*0.5,0,a1*0.5])GL(0.06,0.12,FY+hh+0.04,FY+hh+0.09,a-0.05,a+0.05,AM,0.7);}
   else if(k==='mil'){const a1=bw;
-    EX([[0,FY],[L,FY],[L,FY+hh*0.86],[L-0.16,FY+hh],[0,FY+hh]],-a1*0.78,a1*0.78,col,{top:tc});B(0,L-0.16,FY+hh,FY+hh+0.012,-0.03,0.03,DK);
+    LOFT([ST(0,a1*0.78+0.05,FY+hh*1.08,0.04),ST(0.2,a1*0.78+0.05,FY+hh*1.08,0.04),ST(0.2,a1*0.78,FY+hh,0.05,0.015),ST(L-0.18,a1*0.78,FY+hh,0.05,0.015),ST(L,a1*0.78,FY+hh*0.86,0.04)],col,tc);
+    for(let q=0;q<5;q++)B(0.03+q*0.03,0.045+q*0.03,FY+hh*1.08,FY+hh*1.08+0.012,-a1*0.5,a1*0.5,BK);B(0,L-0.16,FY+hh,FY+hh+0.012,-0.03,0.03,DK);
     for(let q=0;q<4;q++)B(L*0.15+q*L*0.22,L*0.15+q*L*0.22+0.06,FY+hh-0.03,FY+hh+0.02,-a1*0.78-0.02,-a1*0.78+0.06,DK);
     GRILLE(L,FY+0.08,FY+hh*0.82,-a1*0.6,a1*0.6,true,0.09,DK);
     for(let y=FY+0.15;y<FY+hh*0.8;y+=0.09)B(L+0.07,L+0.075,y-0.006,y+0.006,-a1*0.55,a1*0.55,'#3a3a36');
@@ -1047,7 +1062,7 @@ function bonParts(base,x,z0,z1,cl){const b=bonOf();if(!b)return 0;const k=b.k,s=
   else if(k==='mine'){const a1=bw,rd=Math.min(0.55*s,L*0.4);
     B(L-rd,L,FY,FY+hh,-a1,a1,col,{top:tc});GRILLE(L,FY+0.1,FY+hh-0.1,-a1+0.1,a1-0.1,false,0.12,DK);
     for(let a=-a1+0.25;a<a1-0.15;a+=0.2)B(L+0.05,L+0.07,FY+0.12,FY+hh-0.12,a-0.012,a+0.012,DK);for(const sg of[-1,1])BOLTS(L+0.02,FY+0.1,FY+hh-0.1,sg*(a1-0.05),6);
-    B(0,L-rd,FY,FY+hh*0.82,-a1*0.82,a1*0.82,shadeHex(col,0.95),{top:tc});for(const sg of[-1,1])for(let q=0;q<3;q++){const c=0.15+q*(L-rd-0.2)/3;B(c,c+(L-rd-0.2)/3-0.06,FY+hh*0.2,FY+hh*0.7,sg*a1*0.82,sg*(a1*0.82+0.02),shadeHex(col,0.88));
+    LOFT([ST(0,a1*0.82,FY+hh*0.82,0.09,0.02),ST(L-rd,a1*0.82,FY+hh*0.82,0.09,0.02)],shadeHex(col,0.95),tc);for(const sg of[-1,1])for(let q=0;q<3;q++){const c=0.15+q*(L-rd-0.2)/3;B(c,c+(L-rd-0.2)/3-0.06,FY+hh*0.2,FY+hh*0.7,sg*a1*0.82,sg*(a1*0.82+0.02),shadeHex(col,0.88));
       for(let y=FY+hh*0.3;y<FY+hh*0.62;y+=0.07)B(c+0.05,c+(L-rd-0.2)/3-0.11,y,y+0.03,sg*(a1*0.82+0.02),sg*(a1*0.82+0.025),BK);B(c+0.03,c+0.08,FY+hh*0.45,FY+hh*0.5,sg*(a1*0.82+0.02),sg*(a1*0.82+0.05),'#8a8e90');}
     const yd=FY+hh+0.02,aw=Math.max(a1,Math.min(hw,a1+0.3));B(-0.05,L+0.1,yd,yd+0.05,-aw,aw,'#5a5a54');for(let c=0;c<L+0.1;c+=0.1)B(c,c+0.02,yd+0.05,yd+0.055,-aw,aw,'#3a3a36');
     for(let a=-aw;a<aw;a+=0.1)B(-0.05,L+0.1,yd+0.05,yd+0.055,a,a+0.015,'#3a3a36');B(-0.05,L+0.1,yd-0.12,yd,-aw-0.02,-aw+0.02,'#e0b020');B(-0.05,L+0.1,yd-0.12,yd,aw-0.02,aw+0.02,'#e0b020');
@@ -1055,22 +1070,27 @@ function bonParts(base,x,z0,z1,cl){const b=bonOf();if(!b)return 0;const k=b.k,s=
     for(let a=-aw+0.03;a<=aw;a+=Math.max(0.5,aw*0.66))B(L+0.06,L+0.1,yd,yd+rh,a-0.025,a+0.025,RY);for(const y of[rh*0.5,rh-0.04])B(L+0.06,L+0.1,yd+y,yd+y+0.04,-aw+0.03,aw-0.03,RY);
     for(const sg of[-1,1]){for(let q=0;q<2;q++){const a=sg*(aw*0.35+q*0.3);B(L-0.02,L+0.12,yd+rh+0.05,yd+rh+0.3,a-0.14,a+0.14,DK);GL(L+0.12,L+0.13,yd+rh+0.08,yd+rh+0.27,a-0.11,a+0.11,'#fff8e0',0.8);B(L+0.02,L+0.06,yd+rh,yd+rh+0.05,a-0.03,a+0.03,DK);}
       const ac=sg*aw*0.6;P(prismY(x+L*0.35,zc+ac,0.22*s,yd+0.05,yd+0.75*s,16,'#7a7c78'));P(prismY(x+L*0.35,zc+ac,0.26*s,yd+0.75*s,yd+0.85*s,16,DK));for(let q=0;q<4;q++)P(prismY(x+L*0.35,zc+ac,0.225*s,yd+0.15+q*0.15*s,yd+0.17+q*0.15*s,16,'#5a5c58'));}
-    {const sg=hw>a1+0.15?1:1,a=sg*(aw-0.25),n=Math.max(4,Math.round((yd-cl)/0.28));for(let q=0;q<n;q++){const t=q/n,c=L+0.15+(1-t)*Math.min(1.2,(yd-cl)*0.6),y=cl+0.1+(yd-cl-0.1)*t;B(c-0.12,c+0.12,y,y+0.04,a-0.22,a+0.22,'#6a6a64');}
-      for(const d of[-0.24,0.24])P(beamPart([x+L+0.15+Math.min(1.2,(yd-cl)*0.6),cl+0.1,zc+a+d],[x+L+0.15,yd,zc+a+d],0.05,RY));}
+    {const aS=-(aw-0.3),aE=aw-0.55,y0=FY+0.06,n=Math.max(4,Math.round((yd-y0)/0.24)),c0=L+0.1,c1=L+0.44;
+      for(let q=0;q<n;q++){const t=(q+0.5)/n,a=aS+(aE-aS)*t,y=y0+(yd-y0)*t;B(c0,c1,y-0.035,y,a-0.17,a+0.17,'#6a6a64');for(let r=0;r<4;r++)B(c0+0.03+r*0.08,c0+0.06+r*0.08,y,y+0.006,a-0.16,a+0.16,'#3a3a36');B(c1-0.02,c1,y-0.035,y,a-0.17,a+0.17,RY);}
+      for(const c of[c0,c1])P(beamPart([x+c,y0-0.06,zc+aS-0.18],[x+c,yd-0.04,zc+aE+0.18],0.06,'#4a4a44'));
+      P(beamPart([x+c1+0.03,y0+0.9,zc+aS-0.1],[x+c1+0.03,yd+0.9,zc+aE+0.1],0.045,RY));P(beamPart([x+c1+0.03,y0+0.5,zc+aS-0.1],[x+c1+0.03,yd+0.5,zc+aE+0.1],0.035,RY));
+      for(let q=0;q<=n;q+=2){const t=q/n,a=aS-0.1+(aE-aS+0.2)*t,y=y0+(yd-y0)*t;B(c1,c1+0.05,y-0.04,y+0.92,a-0.022,a+0.022,RY);}
+      B(c0,c1,y0-0.1,y0-0.06,aS-0.3,aS+0.05,'#5a5a54');}
     for(let q=0;q<Math.round(a1*5);q++){const a=-a1+q*0.2;B(L+0.07,L+0.08,FY+0.02,FY+0.1,a,a+0.1,q%2?'#e0b020':BK);}}
   else if(k==='fire'){const a1=bw*0.92;
-    EX([[0,FY],[L,FY],[L+0.02,FY+hh*0.68],[L-0.12,FY+hh*0.93],[L-0.32,FY+hh],[0,FY+hh]],-a1,a1,col,{top:tc});
+    LOFT([ST(0,a1+0.05,FY+hh*1.06,0.28,0.02),ST(0.36,a1+0.05,FY+hh*1.06,0.28,0.02),ST(0.36,a1,FY+hh,0.3,0.04),ST(L-0.34,a1,FY+hh,0.3,0.04),ST(L-0.12,a1*0.99,FY+hh*0.92,0.28,0.03),ST(L+0.02,a1*0.97,FY+hh*0.68,0.2,0.01)],col,tc);
     GRILLE(L,FY+0.1,FY+hh*0.66,-a1*0.6,a1*0.6,false,0.05);B(L+0.05,L+0.1,FY+hh*0.3,FY+hh*0.4,-0.12,0.12,'#e0b020');
     B(L-0.05,L+0.06,FY+0.02,FY+0.1,-a1,a1,CH);for(const sg of[-1,1]){RL(L+0.02,FY+hh*0.5,sg*(a1*0.78),0.07);RL(L+0.02,FY+hh*0.28,sg*(a1*0.78),0.07);GL(L,L+0.04,FY+hh*0.62,FY+hh*0.66,sg*(a1*0.72)-0.08,sg*(a1*0.72)+0.08,AM,0.6);
       B(0.05,L,FY+hh*0.42,FY+hh*0.5,sg*a1,sg*(a1+0.006),'#f0f0e8');for(let q=0;q<4;q++){const c=0.15+q*0.3;B(c,c+0.12,FY+hh*0.12,FY+hh*0.32,sg*(a1+0.006),sg*(a1+0.01),q%2?'#f0e020':'#c81818');}
       CY(L*0.45,FY+hh*0.2,sg*a1,L*0.45,FY+hh*0.2,sg*(a1+0.12),0.12,14,CH);CY(L*0.45,FY+hh*0.2,sg*(a1+0.12),L*0.45,FY+hh*0.2,sg*(a1+0.14),0.14,14,'#9a9ea0');
       CY(L*0.6,FY+hh+0.06,sg*0.2,L*0.6+0.5*s,FY+hh+0.06,sg*0.2,0.03,8,CH);CY(L*0.6+0.5*s,FY+hh+0.06,sg*0.2,L*0.6+0.56*s,FY+hh+0.06,sg*0.2,0.07,10,CH);B(L*0.6,L*0.6+0.06,FY+hh,FY+hh+0.06,sg*0.2-0.03,sg*0.2+0.03,DK);}
-    const yl=FY+hh;B(0.02,0.32,yl,yl+0.06,-a1,a1,DK);const nl=Math.max(4,Math.round(a1*4));for(let q=0;q<nl;q++){const a=-a1+0.05+q*(2*a1-0.1)/nl,w=(2*a1-0.1)/nl-0.03;GL(0.04,0.3,yl+0.06,yl+0.2,a,a+w,q%2?'#ffffff':'#ff2020',0.8);}
+    const yl=FY+hh*1.06+0.01;B(0.02,0.32,yl,yl+0.06,-a1,a1,DK);const nl=Math.max(4,Math.round(a1*4));for(let q=0;q<nl;q++){const a=-a1+0.05+q*(2*a1-0.1)/nl,w=(2*a1-0.1)/nl-0.03;GL(0.04,0.3,yl+0.06,yl+0.2,a,a+w,q%2?'#ffffff':'#ff2020',0.8);}
     B(0.02,0.32,yl+0.2,yl+0.22,-a1,a1,DK);for(const sg of[-1,1])B(0.02,0.32,yl+0.04,yl+0.22,sg*a1-0.04,sg*a1+0.04,CH);
     B(L-0.05,L+0.08,FY+hh*0.72,FY+hh*0.9,-0.18,0.18,DK);for(let q=0;q<4;q++)B(L+0.08,L+0.085,FY+hh*0.74+q*0.04,FY+hh*0.74+q*0.04+0.02,-0.15,0.15,'#5a5a54');}
   else if(k==='old'){const a1=bw,yc=FY+hh-a1*0.75;
-    B(0,L-0.06,FY,yc,-a1,a1,col,{top:tc});CY(0,yc,0,L-0.06,yc,0,a1,24,col);B(0,L-0.06,yc,yc+a1*0.76,-0.035,0.035,CH);
-    GRILLE(L-0.06,FY+0.12,yc+a1*0.6,-a1*0.6,a1*0.6,true,0.05);CY(L-0.04,yc+a1*0.55,0,L+0.03,yc+a1*0.55,0,a1*0.3,14,CH);B(L-0.1,L-0.04,yc+a1*0.72,yc+a1*0.85,-0.03,0.03,CH);
+    LOFT([ST(0,a1+0.04,FY+hh*1.05,a1*0.78),ST(0.18,a1+0.04,FY+hh*1.05,a1*0.78),ST(0.18,a1,FY+hh,a1*0.75),ST(L*0.6,a1,FY+hh,a1*0.75),ST(L-0.28,a1*0.95,FY+hh*0.97,a1*0.72),ST(L-0.1,a1*0.84,FY+hh*0.9,a1*0.64),ST(L,a1*0.7,FY+hh*0.8,a1*0.55)],col,tc);
+    B(0.2,L*0.85,FY+hh-0.03,FY+hh+0.012,-0.03,0.03,CH);
+    GRILLE(L-0.03,FY+0.12,FY+hh*0.72,-a1*0.45,a1*0.45,true,0.05);CY(L*0.85,FY+hh*0.93,0,L*0.85,FY+hh*0.93+0.09,0,0.022,8,CH);B(L*0.85-0.08,L*0.85+0.04,FY+hh*0.93+0.07,FY+hh*0.93+0.1,-0.012,0.012,CH);
     for(const sg of[-1,1]){for(let q=0;q<8;q++){const c=L*0.2+q*L*0.07;B(c,c+0.035,yc-0.2,yc+0.12,sg*a1,sg*(a1+0.01),BK);B(c,c+0.035,yc-0.2,yc-0.18,sg*a1,sg*(a1+0.02),CH);}
       const fo=Math.min(hw,a1+0.5),fm=(a1+fo)/2*sg;const pr=[];for(let q=0;q<=10;q++){const t=q/10*Math.PI;pr.push([L*0.15+(L*0.85+0.15)*(1-Math.cos(t))/2,FY+0.02+Math.sin(t)*0.55*s*(0.6+0.4*(1-Math.cos(t))/2)]);}
       pr.push([L*0.15,FY]);EX(pr,Math.min(sg*a1,sg*fo),Math.max(sg*a1,sg*fo),shadeHex(col,0.85),{top:col});
@@ -1104,15 +1124,23 @@ function bonDetail(base,x,z0,z1,cl){const b=bonOf();if(!b)return;const k=b.k,s=b
   const B=(c0,c1,y0,y1,a0,a1_,cc,o)=>P(boxPart(x+Math.min(c0,c1),Math.min(y0,y1),zc+Math.min(a0,a1_),x+Math.max(c0,c1),Math.max(y0,y1),zc+Math.max(a0,a1_),cc,o));
   const CY=(c0,y0,a0,c1,y1,a1_,r,n,cc,o)=>P(wcyl([x+c0,y0,zc+a0],[x+c1,y1,zc+a1_],r,n,cc,o));
   const GL=(c0,c1,y0,y1,a0,a1_,cc,g)=>{const p=B(c0,c1,y0,y1,a0,a1_,cc||'#fff2c0',{em:1});p.glow=g==null?0.5:g;};
-  const RIV=(c0,c1,y,a,n,sg)=>{for(let q=0;q<n;q++){const c=c0+(c1-c0)*(q+0.5)/n;B(c-0.014,c+0.014,y-0.014,y+0.014,a,a+sg*0.012,'#8a8e90');}};
-  const MIR=(sg)=>{const ao=sg*(Math.min(hw,a1+0.35)+0.15),y0=FY+hh*0.55;P(beamPart([x+0.08,y0,zc+sg*a1],[x+0.08,y0+0.1,zc+ao],0.035,CH));CY(0.08,y0+0.05,ao,0.08,top+0.75*s,ao,0.022,8,CH);
-    B(0.02,0.12,top+0.1*s,top+0.62*s,ao-sg*0.02,ao+sg*0.1,DK);B(0.12,0.125,top+0.14*s,top+0.58*s,ao,ao+sg*0.08,'#9ab0c0');B(0.02,0.12,top-0.12*s,top+0.04*s,ao-sg*0.02,ao+sg*0.08,DK);B(0.12,0.125,top-0.1*s,top+0.02*s,ao,ao+sg*0.06,'#9ab0c0');};
+  const RIV=(c0,c1,y,a,n,sg)=>{for(let q=0;q<n;q++){const c=c0+(c1-c0)*(q+0.5)/n;B(c-0.024,c+0.024,y-0.022,y+0.022,a,a+sg*0.02,'#9a9ea0');}};
+  const MIR=(sg)=>{const ao=sg*(Math.min(hw,a1+0.35)+0.15),y0=FY+hh*0.55;P(beamPart([x+0.08,y0,zc+sg*a1],[x+0.08,y0+0.12,zc+ao],0.055,CH));P(beamPart([x+0.08,y0+0.3,zc+sg*a1],[x+0.08,y0+0.2,zc+ao],0.035,CH));CY(0.08,y0+0.05,ao,0.08,top+0.8*s,ao,0.035,8,CH);
+    B(0.0,0.14,top+0.08*s,top+0.7*s,ao-sg*0.03,ao+sg*0.16,DK);B(0.14,0.15,top+0.12*s,top+0.66*s,ao,ao+sg*0.13,'#9ab8cc',{em:1});B(0.0,0.14,top-0.18*s,top+0.04*s,ao-sg*0.03,ao+sg*0.13,DK);B(0.14,0.15,top-0.15*s,top+0.01*s,ao,ao+sg*0.1,'#9ab8cc',{em:1});
+    for(const y of[top+0.08*s,top+0.7*s,top-0.18*s])B(0.03,0.11,y-0.02,y+0.02,sg*(a1+0.01),ao,CH);};
   // 共通：上の継ぎ目と鋲の列・ちょうつがい・横の留め金・けん引のフック・鏡
   if(k!=='old'){for(const t of[0.33,0.66])B(L*t-0.008,L*t+0.008,top,top+0.006,-a1*0.95,a1*0.95,DK);for(const sg of[-1,1])RIV(0.05,L-0.12,top+0.004,sg*a1*0.93,Math.max(4,Math.round(L*4)),-sg);}
   for(const sg of[-1,1]){for(const c of[0.12,L*0.5])B(c,c+0.1,top-0.04,top+0.015,sg*(a1-0.02),sg*(a1+0.025),DK);
     const ya=FY+hh*0.62;B(L*0.55,L*0.55+0.08,ya-0.05,ya+0.05,sg*a1,sg*(a1+0.03),'#5a5a54');B(L*0.55+0.02,L*0.55+0.06,ya-0.1,ya+0.02,sg*(a1+0.03),sg*(a1+0.05),CH);
     CY(L-0.05,FY-0.3,sg*bw*0.45,L+0.12,FY-0.3,sg*bw*0.45,0.05,8,DK);B(L+0.08,L+0.16,FY-0.38,FY-0.22,sg*bw*0.45-0.03,sg*bw*0.45+0.03,'#c03020');
     if(k!=='mine')MIR(sg);}
+  {const HY={us:[0.58,0.9,0.12,0.5],eu:[0.62,0.88,0.06,0.33],mil:[0.47,0.84,0.12,0.5],fire:[0.53,0.72,0.12,0.5]}[k];
+    if(HY)for(const sg of[-1,1]){const [ya,yb,ca,cb]=HY,y0=FY+hh*ya,y1=FY+hh*yb,c0=L*ca,c1=L*cb,o=sg*a1,pc=shadeHex(k==='fire'?'#b8201c':CAB,0.9);
+      B(c0,c1,y0,y1,o,o+sg*0.014,pc);B(c0,c1,y0-0.012,y0+0.004,o,o+sg*0.024,BK);B(c0,c1,y1-0.004,y1+0.012,o,o+sg*0.024,BK);B(c0-0.012,c0+0.004,y0,y1,o,o+sg*0.024,BK);B(c1-0.004,c1+0.012,y0,y1,o,o+sg*0.024,BK);
+      B(c1-0.12,c1-0.05,(y0+y1)/2-0.02,(y0+y1)/2+0.02,o+sg*0.014,o+sg*0.05,CH);for(const y of[y0+0.05,y1-0.09])B(c0+0.02,c0+0.07,y,y+0.04,o,o+sg*0.035,'#5a5a54');
+      for(const y of[y0+0.03,y1-0.03])for(const c of[c0+0.03,c1-0.03])B(c-0.018,c+0.018,y-0.018,y+0.018,o+sg*0.014,o+sg*0.03,'#9a9ea0');
+      if(k!=='us'){const v0=Math.max(c1+0.06,L*0.6),v1=Math.min(L-0.12,v0+0.5);for(let c=v0;c<v1-0.04;c+=0.07){B(c,c+0.04,y0+0.02,y1-0.02,o,o+sg*0.008,BK);B(c+0.04,c+0.06,y0+0.02,y1-0.02,o,o+sg*0.03,shadeHex(pc,1.1));}}}}
+  if(k==='us')for(const sg of[-1,1])for(let q=0;q<2;q++){const a=sg*(bw*0.62+q*0.17+0.07);B(L-0.05,L+0.08,FY+hh*0.15,FY+hh*0.33,a-0.09,a+0.09,CH);B(L+0.08,L+0.09,FY+hh*0.16,FY+hh*0.32,a-0.075,a+0.075,'#fff8d8',{em:1});}
   if(k==='us'){for(const sg of[-1,1]){B(0.1,L*0.95,FY+hh*0.08,FY+hh*0.11,sg*(bw+0.002),sg*(bw+0.012),CH);B(0.0,0.06,FY-0.55,FY+0.1,sg*(bw*0.75),sg*Math.min(hw,bw+0.1),BK);
       B(0.06,0.062,FY-0.4,FY-0.1,sg*(bw*0.8),sg*Math.min(hw,bw+0.05),CH);GL(L*0.85,L*0.85+0.05,FY+hh*0.52,FY+hh*0.56,sg*bw*0.92,sg*bw*0.92+0.04,AM,0.6);}
     B(L-0.1,L+0.02,top+0.01,top+0.13,-a1*0.85,a1*0.85,'#3a3a40',{op:0.7});P(beamPart([x+0.2,top,zc+a1*0.6],[x+0.1,top+1.3*s,zc+a1*0.6],0.012,BK));
@@ -1139,3 +1167,38 @@ function bonDetail(base,x,z0,z1,cl){const b=bonOf();if(!b)return;const k=b.k,s=b
     const ts=1;const ta=Math.min(hw,a1+0.5)*0.75+a1*0.25;CY(L*0.25,FY+0.45*s,ta,L*0.25,FY+0.45*s,ta+0.2*s,0.35*s,20,BK);CY(L*0.25,FY+0.45*s,ta+0.2*s,L*0.25,FY+0.45*s,ta+0.21*s,0.2*s,14,'#c8b48a');
     for(const sg of[-1,1])CY(L*0.6,yc+a1*0.85,sg*0.15,L*0.6+0.35*s,yc+a1*0.85,sg*0.15,0.04,8,CH);B(L-0.05,L+0.02,FY+0.05,FY+0.2,-0.25,0.25,'#e0d8a0');B(L+0.02,L+0.025,FY+0.08,FY+0.17,-0.2,0.2,BK);}}
 {const _b=bonParts;bonParts=function(base,x,z0,z1,cl){const L=_b.apply(this,arguments);if(L)try{bonDetail(base,x,z0,z1,cl);}catch(e){console.warn(e);}return L;};}
+// 講評で直した所（2026-12-18）：前輪と泥よけのアーチ（付ける／付けない）・塗装で塗る
+const BONW={us:[1,0.55],eu:[0.85,0.5],mil:[1.05,0.55],mine:[1.3,0.5],fire:[0.95,0.55],old:[0.9,0.5]};
+function bonWheelGeo(L,s,k){return{rw:Math.max(0.25,Math.min(0.55*s*BONW[k][0],(FY+0.04)/2,(L+0.3)*0.55)),get cw(){return Math.max(this.rw*0.5,Math.min(L*BONW[k][1],L+0.1-this.rw*0.4));}};}
+function bonStepEnd(L,s,k){const b=bonOf();if(!b||b.w===0)return L*0.85;const g=bonWheelGeo(L,s,k);return Math.max(0.15,Math.min(L*0.85,g.cw-g.rw-0.12));}
+function bonWheels(base,x,z0,z1,cl){const b=bonOf();if(!b||b.w===0)return;const k=b.k,s=b.s||1,[,,hb,wb]=BONK[k],L=bonLen(),hh=hb*s,zc=(z0+z1)/2,hw=(z1-z0)/2,bw=Math.min(hw-0.04,wb*s);
+  const P=p=>{base.push(p);return p;},CH='#c8ccd0',col=k==='fire'?'#b8201c':k==='mil'?mixHex(shadeHex(CAB,0.95),'#5a6040',0.35):shadeHex(CAB,0.95);
+  const rw=Math.max(0.25,Math.min(0.55*s*BONW[k][0],(FY+0.04)/2,(L+0.3)*0.55)),tw=Math.min(0.55,(0.26+rw*0.18)*(k==='mine'?1.3:1)),cw=Math.max(rw*0.5,Math.min(L*BONW[k][1],L+0.1-rw*0.4)),yw=rw;
+  const rim=k==='mil'?'#4a5040':k==='fire'||k==='old'?'#d8d8d0':k==='mine'?'#c8a020':'#8a8c88';
+  for(const sg of[-1,1]){const a=sg*(bw-tw/2+0.06),ai=a-sg*tw/2,ao=a+sg*tw/2,W=(a0,a1,r,n,cc,o)=>P(wcyl([x+cw,yw,zc+a0],[x+cw,yw,zc+a1],r,n,cc,o));
+    W(ai,ao,rw-0.03,24,'#1c1c1a');const nl=Math.round(16+rw*10);for(let q=0;q<nl;q++){const t=(q+0.5)/nl*2*Math.PI,c=x+cw+Math.cos(t)*(rw-0.035),y=yw+Math.sin(t)*(rw-0.035);
+      P(beamPart([c,y,zc+ai+sg*0.015],[c,y,zc+(q%2?ao-sg*0.015:a+sg*0.03)],0.07*Math.max(0.8,rw),'#262624'));if(q%2===0)P(beamPart([c,y,zc+a-sg*0.03],[c,y,zc+ao-sg*0.015],0.07*Math.max(0.8,rw),'#262624'));}
+    W(ao-sg*0.01,ao+sg*0.012,rw*0.82,24,'#2c2c2a');W(ao,ao+sg*0.03,rw*0.62,20,rim);W(ao+sg*0.03,ao+sg*0.035,rw*0.5,20,shadeHex(rim,0.7));
+    W(ao+sg*0.03,ao+sg*0.1,rw*0.24,14,shadeHex(rim,1.1));W(ao+sg*0.1,ao+sg*0.13,rw*0.12,10,CH);
+    for(let q=0;q<8;q++){const t=q/8*2*Math.PI,rr=rw*0.34;P(wcyl([x+cw+Math.cos(t)*rr,yw+Math.sin(t)*rr,zc+ao],[x+cw+Math.cos(t)*rr,yw+Math.sin(t)*rr,zc+ao+sg*0.06],0.024*Math.max(1,rw*1.5),6,CH));}
+    for(let q=0;q<5;q++){const t=q/5*2*Math.PI+0.3,rr=rw*0.47;P(boxPart(x+cw+Math.cos(t)*rr-0.03,yw+Math.sin(t)*rr-0.03,zc+Math.min(ao,ao+sg*0.04),x+cw+Math.cos(t)*rr+0.03,yw+Math.sin(t)*rr+0.03,zc+Math.max(ao,ao+sg*0.04),'#1a1a18'));}
+    if(sg>0){P(beamPart([x+cw,yw,zc-ai],[x+cw,yw,zc+ai],0.13,'#2a2a28'));P(wcyl([x+cw,yw,zc-0.22],[x+cw,yw,zc+0.22],Math.min(0.3,rw*0.45),14,'#32322e'));P(beamPart([x+cw,yw,zc],[x+cw-0.9,FY-0.45,zc],0.09,'#3a3a36'));}P(beamPart([x+cw-0.3,FY-0.42,zc+sg*bw*0.6],[x+cw,yw+0.1,zc+ai],0.08,'#3a3a36'));
+    if(k==='eu'||k==='fire'||k==='mine'){const R0=rw+0.06,R1=rw+(k==='mine'?0.22:0.15),A0=Math.min(ai,ao)-0.03*sg*0+(-0.03),A1=Math.max(ai,ao)+0.05;
+      for(let q=0;q<12;q++){const t0=q/12*Math.PI,t1=(q+1)/12*Math.PI,pr=[[cw+Math.cos(t0)*R1,yw+Math.sin(t0)*R1],[cw+Math.cos(t1)*R1,yw+Math.sin(t1)*R1],[cw+Math.cos(t1)*R0,yw+Math.sin(t1)*R0],[cw+Math.cos(t0)*R0,yw+Math.sin(t0)*R0]];
+        P(extrude(pr.map(([c,y])=>[x+c,y]),zc+Math.min(sg*Math.abs(A0),sg*Math.abs(A1)),zc+Math.max(sg*Math.abs(A0),sg*Math.abs(A1)),'z',col,{top:shadeHex(col,1.08)}));}
+      P(boxPart(x+cw-R1-0.04,yw*0.25,zc+Math.min(ai,ao),x+cw-R1,yw+0.05,zc+Math.max(ai,ao),'#1a1a18'));}}}
+{const _b=bonParts;bonParts=function(base,x,z0,z1,cl){const n0=base.length;const L=_b.apply(this,arguments);if(L){try{bonWheels(base,x,z0,z1,cl);}catch(e){console.warn(e);}
+  const v=(CFG.endc||{}).B;if(v)try{paintApply(base.slice(n0),v);}catch(e){console.warn(e);}}return L;};}
+{const _et=EXTTABS['ボンネット'];EXTTABS['ボンネット']=()=>{const b=bonOf(),w=b?b.w!==0:true;return _et().replace('<div style="padding:4px 10px',SEP('前輪と泥よけ')+`<button class="it${w?' on':''}" data-bonw="1">付ける<small>前輪・アーチ</small></button><button class="it${!w?' on':''}" data-bonw="0">付けない<small>前輪なし</small></button>`+'<div style="padding:4px 10px');};}
+{const _bp=buildPalette;buildPalette=function(){_bp.apply(this,arguments);
+  document.querySelectorAll('[data-bonw]').forEach(e=>e.onclick=ev=>{ev.stopPropagation();if(!bonOf()){toast('先にボンネットの形を選んでください');return;}if(!editable()){toast('改造は都市の中でだけできます');return;}pushHist();
+    if(e.dataset.bonw==='1')delete CFG.bon.w;else CFG.bon.w=0;changed(true);buildPalette();toast(e.dataset.bonw==='1'?'前輪を付けました':'前輪を外しました');});
+  const n=document.querySelector('#pal [data-epaint="N"],[data-epaint="N"]');if(n&&!document.querySelector('[data-bpaint]')){const c=n.cloneNode(true);delete c.dataset.epaint;c.dataset.bpaint='1';c.innerHTML=c.innerHTML.replace('バンパー','ボンネット').replace(/<small>[^<]*<\/small>/,'<small>前に突き出す箱</small>');
+    n.parentNode.insertBefore(c,n.nextSibling);c.onclick=()=>{if(!editable()){toast('改造は都市の中でだけできます');return;}if(typeof ptSync==='function')ptSync();pushHist();CFG.endc=Object.assign({},CFG.endc||{});CFG.endc.B=EPC||null;changed(true);buildPalette();toast(EPC?'ボンネットを塗りました':'ボンネットを元の色に戻しました');};}
+  const al=document.querySelector('[data-epaint="all"]');if(al&&!al._bon){al._bon=1;al.addEventListener('click',()=>{CFG.endc=Object.assign({},CFG.endc||{});CFG.endc.B=CFG.endc.N||null;changed(true);});}};}
+{const _pw=ptWhole;ptWhole=function(){const r=_pw.apply(this,arguments);if(CFG.endc&&'N'in CFG.endc&&CFG.endc.B!==CFG.endc.N){CFG.endc.B=CFG.endc.N;changed(true);}return r;};}
+// ボンネットの部品の絵：ゲームの形をそのまま小さく描く（講評で直した 2026-12-18）
+function bonThumb(k){const key='bon3_'+k;if(THUMB[key])return THUMB[key];const sv=CFG.bon,se=CFG.endc;try{CFG.bon={k,l:1,s:1};CFG.endc=null;const parts=[boxPart(-0.45,0.35,-1.2,0,FY+1.0,1.2,shadeHex(CAB,0.8))];
+  bonParts(parts,0,-1.2,1.2,0.35);return THUMB[key]=thumbFromParts(parts,0.8,FY*0.6,0);}catch(e){console.warn(e);return null;}finally{CFG.bon=sv;CFG.endc=se;}}
+{const _bp=buildPalette;buildPalette=function(){_bp.apply(this,arguments);
+  document.querySelectorAll('[data-bon]').forEach(b=>{const k=b.dataset.bon;if(!k||b.querySelector('img'))return;const u=bonThumb(k),ic=b.querySelector('div');if(u&&ic)ic.outerHTML=`<img src="${u}">`;});};}
