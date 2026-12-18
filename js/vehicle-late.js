@@ -982,3 +982,118 @@ function bcDetail(kind,x0,y0,z0,x1,y1,z1,col,out,id){cgBuild(x0,y0,z0,x1,y1,z1,o
 {const _s=specialParts;specialParts=function(it,base,out){_s.apply(this,arguments);const d=bcOf(it.t);if(!d||!['tank','hopper','module','canvas'].includes(d.bc))return;
   const [fw,fd]=fp(it);const w0=g2w(it.i,it.j),x0=w0[0],z0=w0[1],x1=x0+fw,z1=z0+fd;let b=base;if(it.on!=null){}CGFLIP=fw===fd?-(it.r&3)*Math.PI/2:(it.r&3)>=2?Math.PI:0;
   try{bcDetail(d.bc,x0+0.05,b,z0+0.05,x1-0.05,b+d.cargo.h-0.02,z1-0.05,d.col,out,it.id);}finally{CGFLIP=0;}};}
+/* ==== トラックの鼻先＝ボンネット（パーツと造形の追加の3つ目 2026-12-18。作者が1C・2Aを選択、3は「長さと大きさで変える」） ====
+   車台の前に突き出すエンジンの箱。バンパーはボンネットの先へ移る。「前後」→「ボンネット」で6種類か「なし」を選び、
+   「⚙ 調整」で長さ（短い・ふつう・長い）と大きさ（×0.5〜×2）を選ぶ。データは CFG.bon＝{k,l,s}（見た目だけ。別の車両には引き継がない） */
+const BONK={us:['アメリカ型の長いボンネット',2.6,1.2,0.95],eu:['ヨーロッパ型の短い鼻',0.9,0.95,9],mil:['軍用トラック',1.8,0.95,0.9],
+  mine:['鉱山ダンプ',1.7,1.5,1.3],fire:['消防車',1.4,1.1,1.0],old:['古いトラックの丸い鼻',2.1,1.05,0.75]};
+const BONLN=['短い','ふつう','長い'],BONLM=[0.7,1,1.4];
+const bonOf=()=>{const b=CFG.bon;return b&&BONK[b.k]?b:null;};
+const bonLen=()=>{const b=bonOf();if(!b)return 0;return BONK[b.k][1]*BONLM[b.l==null?1:b.l]*(b.s||1);};
+function bonParts(base,x,z0,z1,cl){const b=bonOf();if(!b)return 0;const k=b.k,s=b.s||1,[,,hb,wb]=BONK[k],L=bonLen(),hh=hb*s,zc=(z0+z1)/2,hw=(z1-z0)/2,bw=Math.min(hw-0.04,wb*s);
+  const CH='#c8ccd0',DK='#2a2a28',BK='#141412',AM='#f0a020';const col=k==='fire'?'#b8201c':k==='mil'?mixHex(shadeHex(CAB,0.95),'#5a6040',0.35):shadeHex(CAB,0.95),tc=k==='fire'?'#c8281f':shadeHex(col,1.08);
+  const P=p=>{base.push(p);return p;};
+  const B=(c0,c1,y0,y1,a0,a1,cc,o)=>P(boxPart(x+Math.min(c0,c1),Math.min(y0,y1),zc+Math.min(a0,a1),x+Math.max(c0,c1),Math.max(y0,y1),zc+Math.max(a0,a1),cc,o));
+  const EX=(pr,a0,a1,cc,o)=>P(extrude(pr.map(([c,y])=>[x+c,y]),zc+a0,zc+a1,'z',cc,o));
+  const CY=(c0,y0,a0,c1,y1,a1,r,n,cc,o)=>P(wcyl([x+c0,y0,zc+a0],[x+c1,y1,zc+a1],r,n,cc,o));
+  const GL=(c0,c1,y0,y1,a0,a1,cc,g)=>{const p=B(c0,c1,y0,y1,a0,a1,cc||'#fff2c0',{em:1});p.glow=g==null?0.5:g;return p;};
+  const RL=(c,y,a,r,cc)=>{CY(c-0.08*s,y,a,c,y,a,r*1.15,16,CH);CY(c-0.04,y,a,c+0.012,y,a,r,16,DK);const p=CY(c,y,a,c+0.02,y,a,r*0.85,16,cc||'#fff2c0',{em:1});p.glow=0.6;CY(c+0.02,y,a,c+0.03,y,a,r*0.2,8,'#ffffff',{em:1});};
+  const BOLTS=(c,y0,y1,a,n)=>{for(let q=0;q<n;q++){const y=y0+(y1-y0)*(q+0.5)/n;B(c-0.01,c+0.012,y-0.018,y+0.018,a-0.018,a+0.018,'#8a8e90');}};
+  const GRILLE=(c,y0,y1,a0,a1,vert,step,frame)=>{B(c-0.02,c+0.05,y0,y1,a0,a1,frame||CH);B(c+0.03,c+0.055,y0+0.05,y1-0.05,a0+0.05,a1-0.05,BK);
+    if(vert)for(let a=a0+0.09;a<a1-0.06;a+=step)B(c+0.05,c+0.07,y0+0.05,y1-0.05,a-0.012,a+0.012,frame||CH);
+    else for(let y=y0+0.09;y<y1-0.06;y+=step)B(c+0.05,c+0.07,y-0.012,y+0.012,a0+0.05,a1-0.05,frame||CH);};
+  // 共通：下の骨組み（縦の梁・横の梁・油受け・前の車軸の箱）と、両側の足場
+  for(const a of[-bw*0.6,bw*0.6]){B(-0.02,L,FY-0.38,FY-0.04,a-0.08,a+0.08,DK);for(let c=0.3;c<L-0.1;c+=0.45)B(c,c+0.03,FY-0.38,FY-0.04,a-0.09,a+0.09,'#3a3a36');}
+  B(L-0.16,L,FY-0.44,FY-0.04,-bw*0.75,bw*0.75,DK);B(L*0.2,L*0.75,FY-0.62,FY-0.36,-bw*0.38,bw*0.38,'#22221f');B(L*0.45,L*0.6,Math.max(cl,FY-1.0),FY-0.4,-bw*0.9,bw*0.9,'#3a3a36');
+  for(const sg of[-1,1])CY(L*0.52,Math.max(cl,FY-1.0)+0.15,sg*bw*0.9,L*0.52,Math.max(cl,FY-1.0)+0.15,sg*(bw*0.9-0.25),0.12,10,'#4a4a44');
+  if(hw-bw>0.15)for(const sg of[-1,1]){const a0=sg*(bw+0.02),a1=sg*hw;B(0,L*0.85,FY-0.08,FY,a0,a1,'#5a5a54');for(let c=0.1;c<L*0.85-0.05;c+=0.12)B(c,c+0.05,FY,FY+0.01,a0,a1,'#6a6a64');
+    B(0.05,L*0.85,FY-0.5,FY-0.44,a0,a1,'#5a5a54');for(const c of[0.05,L*0.85-0.05])B(c-0.03,c+0.03,FY-0.5,FY,a1-sg*0.04,a1,DK);}
+  if(k==='us'){const a1=bw*0.82;
+    EX([[0,FY],[L,FY],[L,FY+hh*0.9],[L-0.1,FY+hh],[0,FY+hh*1.03]],-a1,a1,col,{top:tc});
+    for(const sg of[-1,1])EX([[0.15,FY],[L+0.02,FY],[L+0.02,FY+hh*0.32],[L*0.82,FY+hh*0.52],[L*0.45,FY+hh*0.5],[0.15,FY+hh*0.42]],sg>0?a1:-bw,sg>0?bw:-a1,shadeHex(col,0.92),{top:tc});
+    GRILLE(L,FY+0.06,FY+hh*0.93,-a1*0.85,a1*0.85,true,0.07);B(L+0.05,L+0.09,FY+hh*0.93,FY+hh*0.99,-a1*0.85,a1*0.85,CH);B(L-0.4,L-0.02,FY+hh*1.0,FY+hh*1.02,-0.06,0.06,CH);
+    B(L+0.06,L+0.1,FY+hh*0.6,FY+hh*0.72,-0.12,0.12,'#e0b020');CY(L-0.15,FY+hh*1.0,0,L-0.02,FY+hh*1.06,0,0.03,8,CH);
+    for(const sg of[-1,1]){for(let q=0;q<7;q++){const c=0.3+q*0.12;B(c,c+0.06,FY+hh*0.55,FY+hh*0.85,sg*a1,sg*(a1+0.012),BK);}
+      for(let q=0;q<2;q++)GL(L-0.04,L+0.06,FY+hh*0.18,FY+hh*0.3,sg*(bw*0.62+q*0.17),sg*(bw*0.62+q*0.17+0.14));
+      GL(L*0.7,L*0.7+0.06,FY+hh*0.5,FY+hh*0.55,sg*bw*0.95-0.05,sg*bw*0.95+0.05,AM,0.6);
+      const ae=sg*(bw+0.17);P(prismY(x+0.35,zc+ae,0.17*s,FY,FY+hh*1.05,16,CH));for(const t of[0.3,0.6,0.9])P(prismY(x+0.35,zc+ae,0.18*s,FY+hh*t,FY+hh*t+0.03,16,'#8a8e90'));
+      P(prismY(x+0.35,zc+ae,0.12*s,FY+hh*1.05,FY+hh*1.1,12,DK));const ex=sg*(bw+0.12);P(prismY(x+0.08,zc+ex,0.07*s,FY+hh*0.6,FY+hh+1.5*s,12,CH));
+      P(prismY(x+0.08,zc+ex,0.1*s,FY+hh*0.9,FY+hh*1.4,12,'#9a9ea0'));for(let y=FY+hh*0.95;y<FY+hh*1.38;y+=0.06)P(prismY(x+0.08,zc+ex,0.105*s,y,y+0.025,12,BK));
+      B(0.04,0.12,FY+hh+1.5*s,FY+hh+1.52*s,ex-0.09,ex+0.09,'#9a9ea0');}
+    for(let q=0;q<5;q++){const a=(q-2)*a1*0.3;GL(L-0.12,L-0.06,FY+hh*1.01,FY+hh*1.05,a-0.03,a+0.03,AM,0.7);}}
+  else if(k==='eu'){const a1=bw;
+    EX([[0,FY],[L,FY],[L+0.04,FY+hh*0.25],[L,FY+hh*0.58],[L*0.35,FY+hh],[0,FY+hh]],-a1,a1,col,{top:tc});
+    B(L-0.02,L+0.1,FY,FY+0.18,-a1,a1,DK);for(let q=0;q<Math.round(a1*6);q++){const a=-a1+0.1+q/3;B(L+0.1,L+0.11,FY+0.04,FY+0.14,a,a+0.12,BK);}
+    GRILLE(L+0.01,FY+hh*0.26,FY+hh*0.56,-a1*0.62,a1*0.62,false,0.06,DK);B(L+0.07,L+0.09,FY+hh*0.4,FY+hh*0.46,-a1*0.62,a1*0.62,CH);B(L+0.08,L+0.11,FY+hh*0.38,FY+hh*0.48,-0.2,0.2,'#c8ccd0');
+    for(const sg of[-1,1]){const ac=sg*(a1-0.32);B(L-0.02,L+0.06,FY+hh*0.22,FY+hh*0.4,ac-0.26,ac+0.26,DK);GL(L+0.05,L+0.07,FY+hh*0.26,FY+hh*0.37,ac-0.22,ac+0.02,'#fff2c0',0.6);
+      GL(L+0.05,L+0.07,FY+hh*0.26,FY+hh*0.37,ac+0.04,ac+0.12,'#ffffff',0.5);GL(L+0.05,L+0.07,FY+hh*0.26,FY+hh*0.37,ac+0.14,ac+0.22,AM,0.6);RL(L+0.1,FY+0.09,ac,0.05);
+      for(let q=0;q<2;q++){const y=FY-0.3-q*0.3;B(L*0.3,L*0.3+0.35,y,y+0.04,sg*(a1-0.02),sg*(a1+0.18),'#6a6a64');}
+      B(L*0.62,L*0.92,FY+hh*0.7,FY+hh*0.73,sg*(a1-0.01),sg*(a1+0.005),'#e0e0d8');}
+    B(0,0.18,FY+hh,FY+hh+0.04,-a1,a1,DK);for(const a of[-a1*0.5,0,a1*0.5])GL(0.06,0.12,FY+hh+0.04,FY+hh+0.09,a-0.05,a+0.05,AM,0.7);}
+  else if(k==='mil'){const a1=bw;
+    EX([[0,FY],[L,FY],[L,FY+hh*0.86],[L-0.16,FY+hh],[0,FY+hh]],-a1*0.78,a1*0.78,col,{top:tc});B(0,L-0.16,FY+hh,FY+hh+0.012,-0.03,0.03,DK);
+    for(let q=0;q<4;q++)B(L*0.15+q*L*0.22,L*0.15+q*L*0.22+0.06,FY+hh-0.03,FY+hh+0.02,-a1*0.78-0.02,-a1*0.78+0.06,DK);
+    GRILLE(L,FY+0.08,FY+hh*0.82,-a1*0.6,a1*0.6,true,0.09,DK);
+    for(let y=FY+0.15;y<FY+hh*0.8;y+=0.09)B(L+0.07,L+0.075,y-0.006,y+0.006,-a1*0.55,a1*0.55,'#3a3a36');
+    const ao=Math.min(hw,a1+0.45);for(const sg of[-1,1]){B(0.05,L+0.08,FY+hh*0.38,FY+hh*0.43,sg*a1*0.78,sg*ao,shadeHex(col,0.9));B(L+0.04,L+0.08,FY+hh*0.1,FY+hh*0.43,sg*a1*0.8,sg*ao,shadeHex(col,0.85));
+      P(beamPart([x+L*0.55,FY+0.02,zc+sg*a1*0.8],[x+L*0.85,FY+hh*0.38,zc+sg*(ao-0.05)],0.05,DK));
+      RL(L+0.04,FY+hh*0.55,sg*(a1*0.78+0.2),0.1);for(const t of[-1,0,1])B(L+0.08,L+0.1,FY+hh*0.55-0.12,FY+hh*0.55+0.12,sg*(a1*0.78+0.2)+t*0.07-0.008,sg*(a1*0.78+0.2)+t*0.07+0.008,DK);
+      GL(L+0.04,L+0.08,FY+hh*0.44,FY+hh*0.48,sg*(ao-0.14),sg*(ao-0.04),'#ff6020',0.4);
+      B(L*0.2,L*0.2+0.5,FY+hh*0.43,FY+hh*0.43+0.45,sg*(ao-0.2),sg*(ao-0.02),'#4a5a3a');for(const t of[0.15,0.3])B(L*0.2+0.04,L*0.2+0.46,FY+hh*0.43+t,FY+hh*0.43+t+0.02,sg*(ao-0.2)-0.004,sg*(ao-0.02)+0.004,'#3a4a2a');
+      B(L*0.45,L*0.45+0.04,FY+hh*0.6,FY+hh*0.78,sg*a1*0.78,sg*(a1*0.78+0.006),'#e0e0d8');B(L*0.5,L*0.75,FY+hh*0.66,FY+hh*0.72,sg*a1*0.78,sg*(a1*0.78+0.006),'#e0e0d8');
+      P(beamPart([x+0.3,FY+hh*0.62,zc+sg*(a1*0.78+0.02)],[x+L*0.85,FY+hh*0.62,zc+sg*(a1*0.78+0.02)],0.03,'#6a4a2a'));B(L*0.8,L*0.86,FY+hh*0.55,FY+hh*0.7,sg*(a1*0.78+0.015),sg*(a1*0.78+0.03),'#8a8e90');}
+    const gr=0.04;for(const a of[-a1*0.65,-a1*0.2,a1*0.2,a1*0.65])CY(L+0.3,FY-0.1,a,L+0.3,FY+hh*0.9,a,gr,8,DK);for(const y of[FY+hh*0.3,FY+hh*0.88])CY(L+0.3,y,-a1*0.7,L+0.3,y,a1*0.7,gr,8,DK);
+    for(const a of[-a1*0.65,a1*0.65])CY(L+0.05,FY+hh*0.88,a,L+0.3,FY+hh*0.88,a,gr,8,DK);for(const sg of[-1,1])CY(L+0.02,FY-0.2,sg*a1*0.5,L+0.12,FY-0.2,sg*a1*0.5,0.06,8,DK);}
+  else if(k==='mine'){const a1=bw,rd=Math.min(0.55*s,L*0.4);
+    B(L-rd,L,FY,FY+hh,-a1,a1,col,{top:tc});GRILLE(L,FY+0.1,FY+hh-0.1,-a1+0.1,a1-0.1,false,0.12,DK);
+    for(let a=-a1+0.25;a<a1-0.15;a+=0.2)B(L+0.05,L+0.07,FY+0.12,FY+hh-0.12,a-0.012,a+0.012,DK);for(const sg of[-1,1])BOLTS(L+0.02,FY+0.1,FY+hh-0.1,sg*(a1-0.05),6);
+    B(0,L-rd,FY,FY+hh*0.82,-a1*0.82,a1*0.82,shadeHex(col,0.95),{top:tc});for(const sg of[-1,1])for(let q=0;q<3;q++){const c=0.15+q*(L-rd-0.2)/3;B(c,c+(L-rd-0.2)/3-0.06,FY+hh*0.2,FY+hh*0.7,sg*a1*0.82,sg*(a1*0.82+0.02),shadeHex(col,0.88));
+      for(let y=FY+hh*0.3;y<FY+hh*0.62;y+=0.07)B(c+0.05,c+(L-rd-0.2)/3-0.11,y,y+0.03,sg*(a1*0.82+0.02),sg*(a1*0.82+0.025),BK);B(c+0.03,c+0.08,FY+hh*0.45,FY+hh*0.5,sg*(a1*0.82+0.02),sg*(a1*0.82+0.05),'#8a8e90');}
+    const yd=FY+hh+0.02,aw=Math.max(a1,Math.min(hw,a1+0.3));B(-0.05,L+0.1,yd,yd+0.05,-aw,aw,'#5a5a54');for(let c=0;c<L+0.1;c+=0.1)B(c,c+0.02,yd+0.05,yd+0.055,-aw,aw,'#3a3a36');
+    for(let a=-aw;a<aw;a+=0.1)B(-0.05,L+0.1,yd+0.05,yd+0.055,a,a+0.015,'#3a3a36');B(-0.05,L+0.1,yd-0.12,yd,-aw-0.02,-aw+0.02,'#e0b020');B(-0.05,L+0.1,yd-0.12,yd,aw-0.02,aw+0.02,'#e0b020');
+    const RY='#e0b020',rh=1.0;for(const a of[-aw+0.03,aw-0.03]){for(let c=0.2;c<=L+0.08;c+=Math.max(0.5,(L-0.1)/3))B(c-0.025,c+0.025,yd,yd+rh,a-0.025,a+0.025,RY);for(const y of[rh*0.5,rh-0.04])B(0.2,L+0.08,yd+y,yd+y+0.04,a-0.022,a+0.022,RY);}
+    for(let a=-aw+0.03;a<=aw;a+=Math.max(0.5,aw*0.66))B(L+0.06,L+0.1,yd,yd+rh,a-0.025,a+0.025,RY);for(const y of[rh*0.5,rh-0.04])B(L+0.06,L+0.1,yd+y,yd+y+0.04,-aw+0.03,aw-0.03,RY);
+    for(const sg of[-1,1]){for(let q=0;q<2;q++){const a=sg*(aw*0.35+q*0.3);B(L-0.02,L+0.12,yd+rh+0.05,yd+rh+0.3,a-0.14,a+0.14,DK);GL(L+0.12,L+0.13,yd+rh+0.08,yd+rh+0.27,a-0.11,a+0.11,'#fff8e0',0.8);B(L+0.02,L+0.06,yd+rh,yd+rh+0.05,a-0.03,a+0.03,DK);}
+      const ac=sg*aw*0.6;P(prismY(x+L*0.35,zc+ac,0.22*s,yd+0.05,yd+0.75*s,16,'#7a7c78'));P(prismY(x+L*0.35,zc+ac,0.26*s,yd+0.75*s,yd+0.85*s,16,DK));for(let q=0;q<4;q++)P(prismY(x+L*0.35,zc+ac,0.225*s,yd+0.15+q*0.15*s,yd+0.17+q*0.15*s,16,'#5a5c58'));}
+    {const sg=hw>a1+0.15?1:1,a=sg*(aw-0.25),n=Math.max(4,Math.round((yd-cl)/0.28));for(let q=0;q<n;q++){const t=q/n,c=L+0.15+(1-t)*Math.min(1.2,(yd-cl)*0.6),y=cl+0.1+(yd-cl-0.1)*t;B(c-0.12,c+0.12,y,y+0.04,a-0.22,a+0.22,'#6a6a64');}
+      for(const d of[-0.24,0.24])P(beamPart([x+L+0.15+Math.min(1.2,(yd-cl)*0.6),cl+0.1,zc+a+d],[x+L+0.15,yd,zc+a+d],0.05,RY));}
+    for(let q=0;q<Math.round(a1*5);q++){const a=-a1+q*0.2;B(L+0.07,L+0.08,FY+0.02,FY+0.1,a,a+0.1,q%2?'#e0b020':BK);}}
+  else if(k==='fire'){const a1=bw*0.92;
+    EX([[0,FY],[L,FY],[L+0.02,FY+hh*0.68],[L-0.12,FY+hh*0.93],[L-0.32,FY+hh],[0,FY+hh]],-a1,a1,col,{top:tc});
+    GRILLE(L,FY+0.1,FY+hh*0.66,-a1*0.6,a1*0.6,false,0.05);B(L+0.05,L+0.1,FY+hh*0.3,FY+hh*0.4,-0.12,0.12,'#e0b020');
+    B(L-0.05,L+0.06,FY+0.02,FY+0.1,-a1,a1,CH);for(const sg of[-1,1]){RL(L+0.02,FY+hh*0.5,sg*(a1*0.78),0.07);RL(L+0.02,FY+hh*0.28,sg*(a1*0.78),0.07);GL(L,L+0.04,FY+hh*0.62,FY+hh*0.66,sg*(a1*0.72)-0.08,sg*(a1*0.72)+0.08,AM,0.6);
+      B(0.05,L,FY+hh*0.42,FY+hh*0.5,sg*a1,sg*(a1+0.006),'#f0f0e8');for(let q=0;q<4;q++){const c=0.15+q*0.3;B(c,c+0.12,FY+hh*0.12,FY+hh*0.32,sg*(a1+0.006),sg*(a1+0.01),q%2?'#f0e020':'#c81818');}
+      CY(L*0.45,FY+hh*0.2,sg*a1,L*0.45,FY+hh*0.2,sg*(a1+0.12),0.12,14,CH);CY(L*0.45,FY+hh*0.2,sg*(a1+0.12),L*0.45,FY+hh*0.2,sg*(a1+0.14),0.14,14,'#9a9ea0');
+      CY(L*0.6,FY+hh+0.06,sg*0.2,L*0.6+0.5*s,FY+hh+0.06,sg*0.2,0.03,8,CH);CY(L*0.6+0.5*s,FY+hh+0.06,sg*0.2,L*0.6+0.56*s,FY+hh+0.06,sg*0.2,0.07,10,CH);B(L*0.6,L*0.6+0.06,FY+hh,FY+hh+0.06,sg*0.2-0.03,sg*0.2+0.03,DK);}
+    const yl=FY+hh;B(0.02,0.32,yl,yl+0.06,-a1,a1,DK);const nl=Math.max(4,Math.round(a1*4));for(let q=0;q<nl;q++){const a=-a1+0.05+q*(2*a1-0.1)/nl,w=(2*a1-0.1)/nl-0.03;GL(0.04,0.3,yl+0.06,yl+0.2,a,a+w,q%2?'#ffffff':'#ff2020',0.8);}
+    B(0.02,0.32,yl+0.2,yl+0.22,-a1,a1,DK);for(const sg of[-1,1])B(0.02,0.32,yl+0.04,yl+0.22,sg*a1-0.04,sg*a1+0.04,CH);
+    B(L-0.05,L+0.08,FY+hh*0.72,FY+hh*0.9,-0.18,0.18,DK);for(let q=0;q<4;q++)B(L+0.08,L+0.085,FY+hh*0.74+q*0.04,FY+hh*0.74+q*0.04+0.02,-0.15,0.15,'#5a5a54');}
+  else if(k==='old'){const a1=bw,yc=FY+hh-a1*0.75;
+    B(0,L-0.06,FY,yc,-a1,a1,col,{top:tc});CY(0,yc,0,L-0.06,yc,0,a1,24,col);B(0,L-0.06,yc,yc+a1*0.76,-0.035,0.035,CH);
+    GRILLE(L-0.06,FY+0.12,yc+a1*0.6,-a1*0.6,a1*0.6,true,0.05);CY(L-0.04,yc+a1*0.55,0,L+0.03,yc+a1*0.55,0,a1*0.3,14,CH);B(L-0.1,L-0.04,yc+a1*0.72,yc+a1*0.85,-0.03,0.03,CH);
+    for(const sg of[-1,1]){for(let q=0;q<8;q++){const c=L*0.2+q*L*0.07;B(c,c+0.035,yc-0.2,yc+0.12,sg*a1,sg*(a1+0.01),BK);B(c,c+0.035,yc-0.2,yc-0.18,sg*a1,sg*(a1+0.02),CH);}
+      const fo=Math.min(hw,a1+0.5),fm=(a1+fo)/2*sg;const pr=[];for(let q=0;q<=10;q++){const t=q/10*Math.PI;pr.push([L*0.15+(L*0.85+0.15)*(1-Math.cos(t))/2,FY+0.02+Math.sin(t)*0.55*s*(0.6+0.4*(1-Math.cos(t))/2)]);}
+      pr.push([L*0.15,FY]);EX(pr,Math.min(sg*a1,sg*fo),Math.max(sg*a1,sg*fo),shadeHex(col,0.85),{top:col});
+      RL(L+0.05,FY+0.62*s,fm,0.13);CY(L-0.1,FY+0.62*s,fm,L+0.05,FY+0.62*s,fm,0.15,16,CH);CY(L-0.25,FY+0.5*s,fm,L-0.1,FY+0.62*s,fm,0.03,8,CH);
+      B(L*0.15-0.6,L*0.15,FY-0.06,FY,sg*a1,sg*fo,'#4a4a44');for(let c=L*0.15-0.55;c<L*0.15;c+=0.1)B(c,c+0.05,FY,FY+0.008,sg*a1,sg*fo,'#2a2a28');}
+    CY(L-0.06,FY+0.25,0,L+0.08,FY+0.25,0,0.03,8,DK);}
+  return L;}
+{const _n=noseParts;noseParts=function(base,x,z0,z1,cl){let Lb=0;try{Lb=bonParts(base,x,z0,z1,cl)||0;}catch(e){console.warn(e);}return _n.call(this,base,x+Lb,z0,z1,cl);};}
+// 工房：「前後」に「ボンネット」の小分類
+{const i=TABS.ext.indexOf('バンパー');if(i>=0&&!TABS.ext.includes('ボンネット'))TABS.ext.splice(i,0,'ボンネット');
+  const g=PGROUPS.ext.find(x=>x[1].includes('バンパー'));if(g&&!g[1].includes('ボンネット'))g[1].splice(g[1].indexOf('バンパー'),0,'ボンネット');}
+const BONSN={us:'アメリカ型<small>長いボンネット</small>',eu:'ヨーロッパ型<small>短い鼻</small>',mil:'軍用トラック<small>角ばった鼻</small>',mine:'鉱山ダンプ<small>足場と階段</small>',fire:'消防車<small>回転灯とサイレン</small>',old:'古いトラック<small>丸い鼻</small>'};
+const BONSVG={us:'M2 26h44v-8l-2-3H20l-2-6h-4v6H2z',eu:'M2 26h44v-12l-14-6H2z',mil:'M2 26h44v-10l-4-3H2z',mine:'M2 26h44V8H32v6H2z',fire:'M2 26h44v-9l-3-4l-5-1H2z',old:'M2 26h44c0-8-4-14-12-14H2z'};
+EXTTABS['ボンネット']=()=>{const b=bonOf(),cur=b?b.k:'';
+  const btn=(k,n,sv)=>`<button class="it" data-keep data-bon="${k}"${cur===k?' style="outline:2px solid var(--ac)"':''}><div style="line-height:0;margin-bottom:2px"><svg width="48" height="30" viewBox="0 0 48 30"><rect x="0" y="0" width="12" height="26" fill="#5a5848" stroke="#222"/>${sv?`<path d="${sv}" transform="translate(10,0) scale(0.78,1)" fill="#a08a50" stroke="#222"/>`:''}</svg></div>${n}</button>`;
+  let h=btn('','なし','')+SEP('ボンネットの形')+Object.entries(BONK).map(([k,v])=>btn(k,BONSN[k],BONSVG[k])).join('');
+  h+=SEP('ボンネットの長さ')+BONLN.map((n,q)=>`<button class="it${(b?b.l==null?1:b.l:1)===q?' on':''}" data-bonl="${q}">${n}<small>×${BONLM[q]}</small></button>`).join('');
+  const sv=b?b.s||1:1;h+=SEP('ボンネットの大きさ')+`<div class="svv" style="display:inline-block;border:1px dashed var(--dim);border-radius:6px;padding:4px 8px;margin:2px 4px;min-width:52px;text-align:center">×${sv.toFixed(2)}</div>`+
+    [['-0.25','小さく'],['-0.05','少し小さく'],['0.05','少し大きく'],['0.25','大きく']].map(([d,n])=>`<button class="it" data-bons="${d}">${n}<small>${d>0?'+':''}${d}</small></button>`).join('')+`<button class="it" data-bons="r">↺ 最初に<small>×1</small></button>`;
+  return h+'<div style="padding:4px 10px;color:var(--dim);font-size:11.5px;max-width:280px">ボンネットは車台の前に突き出すエンジンの箱です。付けるとバンパーはボンネットの先へ移ります。長さと大きさは「⚙ 調整」で選びます（見た目だけ）。</div>';};
+{const _bp=buildPalette;buildPalette=function(){_bp.apply(this,arguments);
+  const ed=fn=>{if(!editable()){toast('改造は都市の中でだけできます');return;}pushHist();fn();changed(true);buildPalette();};
+  document.querySelectorAll('[data-bon]').forEach(e=>e.onclick=ev=>{ev.stopPropagation();const k=e.dataset.bon;ed(()=>{if(!k)delete CFG.bon;else CFG.bon=Object.assign({l:1,s:1},CFG.bon||{},{k});});toast(k?'ボンネットを「'+BONK[k][0]+'」にしました':'ボンネットを外しました');});
+  document.querySelectorAll('[data-bonl]').forEach(e=>e.onclick=ev=>{ev.stopPropagation();if(!bonOf()){toast('先にボンネットの形を選んでください');return;}ed(()=>CFG.bon.l=+e.dataset.bonl);toast('ボンネットの長さを「'+BONLN[CFG.bon.l]+'」にしました');});
+  document.querySelectorAll('[data-bons]').forEach(e=>e.onclick=ev=>{ev.stopPropagation();if(!bonOf()){toast('先にボンネットの形を選んでください');return;}const d=e.dataset.bons;
+    ed(()=>{const b=CFG.bon;b.s=d==='r'?1:Math.round(Math.max(0.5,Math.min(2,(b.s||1)+(+d)))*100)/100;});toast('ボンネットの大きさを×'+CFG.bon.s.toFixed(2)+'にしました');});};}
