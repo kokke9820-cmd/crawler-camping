@@ -1453,6 +1453,16 @@ function chkHouses(){if(CHL.HS||!CHL.c)return;const c=CHL.c,R=rng(9091),HS=[],oc
     const L=40+R()*60,Wd=28+R()*40;if(FD.some(f=>Math.abs(f[0]-u)<(f[2]+L)/2+6&&Math.abs(f[1]-v)<(f[3]+Wd)/2+6))continue;FD.push([u,v,L,Wd,R()]);}
   // 岸の木（オアシスの緑）
   for(let k=0;k<2600;k++){const t=R()*Math.PI*2,r=chkRad(t)+30+Math.pow(R(),1.6)*260,u=CHL.LU+Math.cos(t)*r,v=CHL.LV+Math.sin(t)*r;if(chkE(u,v)<1.02)continue;const w=chkW(u,0,v);if(roadDist(w[0],w[2])<10)continue;TR.push([u,v,3+R()*5,R()]);}
+  // 湖のまわりの田畑（岸に沿って向きをそろえた区画が帯になって並ぶ）と森（塊になった木立）
+  const low=(u,v)=>{const w=chkW(u,0,v);const h=groundH(w[0],w[2]),hx=groundH(w[0]+8,w[2]),hz=groundH(w[0],w[2]+8);return h-CHL.W<110&&Math.hypot(hx-h,hz-h)<3&&roadDist(w[0],w[2])>16;},FD2=[];
+  for(let k=0;k<26000&&FD2.length<900;k++){const t=R()*Math.PI*2,d=70+Math.pow(R(),1.3)*820,r=chkRad(t)+d,u=CHL.LU+Math.cos(t)*r,v=CHL.LV+Math.sin(t)*r;
+    if(chkE(u,v)<1.08||chkSD(u,v)<55)continue;if(fbm(u/260,v/260,907,2)>0.12)continue;if(!low(u,v))continue;if(CHL.MD.some(q=>Math.hypot(q[0]-u,q[1]-v)<q[3]+20))continue;
+    const a=t+Math.PI/2+(R()-0.5)*0.25,L=45+R()*70,Wd=24+R()*36,ca=Math.cos(a),sa=Math.sin(a);
+    if(FD2.some(f=>Math.hypot(f[0]-u,f[1]-v)<(Math.max(f[2],f[3])+Math.max(L,Wd))*0.5+4))continue;FD2.push([u,v,L,Wd,R(),a]);}
+  CHL.FD2=FD2;
+  const FC=[];for(let k=0;k<6000&&FC.length<70;k++){const t=R()*Math.PI*2,r=chkRad(t)+60+Math.pow(R(),1.1)*950,u=CHL.LU+Math.cos(t)*r,v=CHL.LV+Math.sin(t)*r;if(fbm(u/260,v/260,907,2)<0.18)continue;if(chkE(u,v)<1.1||!low(u,v))continue;if(FC.some(q=>Math.hypot(q[0]-u,q[1]-v)<170))continue;FC.push([u,v,70+R()*110]);}
+  for(let k=0;k<60000&&TR.length<11000;k++){const f=FC[Math.floor(R()*FC.length)];if(!f)break;const a=R()*Math.PI*2,rr=f[2]*Math.sqrt(R())*(1+0.3*Math.sin(a*3+f[0])),u=f[0]+Math.cos(a)*rr,v=f[1]+Math.sin(a)*rr;
+    if(TR.length%4&&Math.abs(rr)>f[2]*0.9)continue;if(chkE(u,v)<1.05||chkSD(u,v)<28)continue;if(!low(u,v))continue;if(FD2.some(f=>Math.hypot(f[0]-u,f[1]-v)<Math.max(f[2],f[3])*0.55))continue;TR.push([u,v,5+R()*7,R()*0.6]);}
   CHL.HS=HS;CHL.occ=occ;CHL.PI=PI;CHL.FD=FD;CHL.TR=TR;}
 function chkHit(x,z){if(!CHL.c)return false;const l=chkL(x,z);if(Math.abs(l[0])>1300||Math.abs(l[1])>1600)return false;chkHouses();return CHL.occ.has(Math.floor(l[0]/8)+','+Math.floor(l[1]/8));}
 function chkWater(x,z){return chkSDw(x,z)<-6;}
@@ -1491,6 +1501,11 @@ function chalParts(c){chkHouses();const R=rng(5501),Y=c.h,W=CHL.W-Y,F=[],EMF=[];
   // ================= 畑と岸の木 =================
   for(const[u,v,L,Wd,rr]of CHL.FD){const y=gh(u,v)+0.25,g=mix('#5e9a3e','#8ab84e',rr),ref=[u,y-20,v];face([[u-L/2,y,v-Wd/2],[u+L/2,y,v-Wd/2],[u+L/2,y,v+Wd/2],[u-L/2,y,v+Wd/2]],g,ref);
     const n=Math.floor(Wd/7);for(let k=0;k<n;k++){const vv=v-Wd/2+(k+0.5)*Wd/n;face([[u-L/2+1,y+0.15,vv-1],[u+L/2-1,y+0.15,vv-1],[u+L/2-1,y+0.15,vv+1],[u-L/2+1,y+0.15,vv+1]],mul(g,0.78),ref);}}
+  for(const[u,v,L,Wd,rr,a]of CHL.FD2){const ca=Math.cos(a),sa=Math.sin(a),y=Math.max(gh(u,v),gh(u+ca*L/2-sa*Wd/2,v+sa*L/2+ca*Wd/2),gh(u-ca*L/2+sa*Wd/2,v-sa*L/2-ca*Wd/2),gh(u+ca*L/2+sa*Wd/2,v+sa*L/2-ca*Wd/2),gh(u-ca*L/2-sa*Wd/2,v-sa*L/2+ca*Wd/2))+0.3,P=(x,z,dy)=>[u+ca*x-sa*z,y+(dy||0),v+sa*x+ca*z],ref=[u,y-20,v];
+    const g=rr<0.55?mix('#5e9a3e','#86b64c',rr/0.55):rr<0.8?mix('#a8b850','#c8b45a',(rr-0.55)/0.25):mix('#7a6a48','#8c7a52',(rr-0.8)/0.2);
+    face([P(-L/2,-Wd/2),P(L/2,-Wd/2),P(L/2,Wd/2),P(-L/2,Wd/2)],g,ref);
+    if(rr<0.8){const n=Math.floor(Wd/6);for(let k=0;k<n;k++){const z=-Wd/2+(k+0.5)*Wd/n;face([P(-L/2+1,z-0.9,0.15),P(L/2-1,z-0.9,0.15),P(L/2-1,z+0.9,0.15),P(-L/2+1,z+0.9,0.15)],mul(g,0.78),ref);}}
+    if(rr>0.3&&rr<0.5)face([P(-L/2,-Wd/2-1.2,0.5),P(L/2,-Wd/2-1.2,0.5),P(L/2,-Wd/2+0.2,0.5),P(-L/2,-Wd/2+0.2,0.5)],'#6e8a3a',ref);}
   for(const[u,v,s,rr]of CHL.TR){const y=gh(u,v)+2.4,g=mix('#4e7e3a','#6e9a46',rr),ref=[u,y,v];const P=[[u+s,y+s*0.5,v],[u,y+s*0.5,v+s],[u-s,y+s*0.5,v],[u,y+s*0.5,v-s]],T=[u,y+s*1.6,v],B=[u,y-2,v];
     for(let k=0;k<4;k++){face([P[k],P[(k+1)%4],T],k%2?g:mul(g,0.85),ref);face([P[(k+1)%4],P[k],B],mul(g,0.7),ref);}}
   // ================= 岸の外の土の盛り上がり（洞穴の口が湖を向く） =================
