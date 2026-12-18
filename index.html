@@ -10984,7 +10984,8 @@ const WSTAT={ // r＝射程m d＝威力 p＝貫く力（mm） f＝1秒に撃つ�
   w_laser:{r:600,d:10,p:60,f:2,v:0,s:0.003,k:'laser'},sponson:{r:450,d:30,p:70,f:0.4,v:550,s:0.007,k:'he'},
   arm_gatling:{r:350,d:6,p:35,f:12,v:700,s:0.016,k:'mg'},arm_cannon:{r:500,d:40,p:90,f:0.35,v:550,s:0.006,k:'he'},arm_missile:{r:700,d:35,p:90,f:0.4,v:130,s:0,k:'missile'}};
 const WKN={mg:'機関銃',ac:'機関砲',he:'砲弾',mortar:'迫撃砲弾',missile:'ミサイル',rail:'レール弾',laser:'レーザー'};
-const ZN={F:'前',S:'横',B:'後ろ',T:'上',G:'足回り'},ZK=['F','S','B','T','G'];
+const ZN={F:'前',L:'左',R:'右',B:'後ろ',T:'上',G:'足回り'},ZK=['F','L','R','B','T','G'];
+const cbSide=(z,fr)=>Math.sign(z)*fr>0?'R':'L'; // 前を向いて右が R（横は左右に分ける。作者の指示 2026-12-18）
 const CB={on:false,opp:null,fire:false,back:true,aim:'auto',shots:[],fx:[],txt:[],log:[],me:null,ver:0,meVer:-1,yaw:{},sky:null,saveT:0,uiT:0,warnT:0,bat0:false};
 const cbRnd=(a,b)=>a+Math.random()*(b-a),cbG=()=>(Math.random()+Math.random()+Math.random()-1.5)/1.5;
 const cbAng=v=>Math.atan2(-v[2],v[0]),cbWrap=a=>{while(a>Math.PI)a-=Math.PI*2;while(a<-Math.PI)a+=Math.PI*2;return a;};
@@ -11000,10 +11001,10 @@ function cbAnalyze(){
   const cl=effClear(),H=lvY(top)+LH*0.95;let hw=W/2+0.1;for(const R of (TK.rows||[]))hw=Math.max(hw,Math.abs(R.zc||0)+(R.tw||CFG.tw||0.7)/2);
   if(tireMode&&tireMode())hw=Math.max(hw,W/2+1.2);if(legMode&&legMode())hw=Math.max(hw,W/2+1.5);
   const hl=L/2+0.5,Hb=Math.max(1,H-cl),fr=FRONT;
-  const Z={};const area={F:2*hw*Hb,S:4*hl*Hb,B:2*hw*Hb,T:4*hl*hw,G:4*hl*Math.max(0.6,FY)};
+  const Z={};const area={F:2*hw*Hb,L:2*hl*Hb,R:2*hl*Hb,B:2*hw*Hb,T:4*hl*hw,G:4*hl*Math.max(0.6,FY)};
   for(const z of ZK)Z[z]={area:area[z],mass:0,arm:0,slope:0,cov:0,mm:0,base:z==='G'?15:8,hp:0};
-  const zoneOf=(x,y,z)=>{if(y<FY-0.1)return'G';const nx=Math.abs(x)/hl,nz=Math.abs(z)/hw;if(Math.max(nx,nz)<0.55)return'T';return nx>=nz?(Math.sign(x)*fr>0?'F':'B'):'S';};
-  const edgeZ=(i,j,d)=>{const x=(d===0?i+1:i+0.5)-L/2,z=(d===1?j+1:j+0.5)-W/2;return d===0?(Math.sign(x)*fr>0?'F':'B'):'S';};
+  const zoneOf=(x,y,z)=>{if(y<FY-0.1)return'G';const nx=Math.abs(x)/hl,nz=Math.abs(z)/hw;if(Math.max(nx,nz)<0.55)return'T';return nx>=nz?(Math.sign(x)*fr>0?'F':'B'):cbSide(z,fr);};
+  const edgeZ=(i,j,d)=>{const x=(d===0?i+1:i+0.5)-L/2,z=(d===1?j+1:j+0.5)-W/2;return d===0?(Math.sign(x)*fr>0?'F':'B'):cbSide(z,fr);};
   const add=(z,m,a,sl)=>{const Q=Z[z];Q.mass+=m;Q.arm+=a;Q.slope+=m*(sl||0);};
   const SLOPED=new Set(['wedge','slope','slopeDown','slopeBoth','glacis','prow','prow2']);
   ARM.forEach((m,k)=>m.forEach((v,key)=>{const a=ARMSTYLES[v.st];if(!a||a.cargo||v.st==='sponson')return;const [i,j,d]=parseKey(key);
@@ -11014,7 +11015,7 @@ function cbAnalyze(){
   for(let k=0;k<MAXLV;k++)for(let j=0;j<W;j++)for(let i=0;i<L;i++)if(AFD[k]&&AFD[k][j*L+i]&&surf(k,i,j)){const f=[0.6,1,1.8][AFR[k][j*L+i]]||1;add('T',0.6*f,1,0);}
   const BKARM=new Set(['bolt','bolted','era','slat','patch','hex','tile']);
   if(Array.isArray(CFG.bk))for(const b of CFG.bk){if(!b||!BKARM.has(b.k)||!b.n)continue;const n=b.n,a=Math.abs((b.a||1)*(b.b||1));let z;
-    if(Math.abs(n[1])>0.7)z=n[1]>0?'T':'G';else z=Math.abs(n[0])>=Math.abs(n[2])?(Math.sign(n[0])*fr>0?'F':'B'):'S';add(z,a*0.2,a,0.3);}
+    if(Math.abs(n[1])>0.7)z=n[1]>0?'T':'G';else z=Math.abs(n[0])>=Math.abs(n[2])?(Math.sign(n[0])*fr>0?'F':'B'):cbSide(n[2],fr);add(z,a*0.2,a,0.3);}
   if(CFG.glacis)add('F',0.8,2*hw*0.8,1);if(CFG.nose&&/wedge|slope|prow|plow|glacis/.test(CFG.nose))Z.F.slope+=Z.F.mass*0.3+0.2;
   {let n=0,c=0;for(const R of (TK.rows||[]))if(R.T){n++;if(R.T.cv)c++;}const T=(CFG.tracks||[]);T.forEach(t=>{n++;if(t.cv)c++;});
     const tp=CFG.tires&&CFG.tires.P;if(Array.isArray(tp))tp.forEach(t=>{n++;if(t.fa)c++;});const lp=CFG.legs&&CFG.legs.P;if(Array.isArray(lp))lp.forEach(t=>{n++;if(t.la)c++;});
@@ -11044,10 +11045,10 @@ function cbAnalyze(){
 // 武装の数字を大きさで変える（大きいほど強いが、撃つ間隔は少し長い）
 const cbW=w=>{const s=w.sk-1,t=w.st;return{r:t.r*(1+0.2*s),d:t.d*(1+0.8*s),p:t.p*(1+0.4*s),f:t.f*(1-0.1*Math.min(3,s)),v:t.v,s:t.s,k:t.k};};
 // 傷みの状態
-const cbD=D=>{D.z=D.z||{};D.c=D.c||{};return D;};
+const cbD=D=>{D.z=D.z||{};D.c=D.c||{};if(D.z.S){D.z.L=(D.z.L||0)+D.z.S/2;D.z.R=(D.z.R||0)+D.z.S/2;delete D.z.S;}return D;};
 const cbZf=(V,D,z)=>Math.max(0,1-((D.z||{})[z]||0)/V.zones[z].hp);
 const cbBroken=(D,c)=>((D.c||{})[c.key]||0)>=c.hp;
-const cbWreck=(V,D)=>['F','S','B','T'].some(z=>cbZf(V,D,z)<=0);
+const cbWreck=(V,D)=>['F','L','R','B','T'].some(z=>cbZf(V,D,z)<=0);
 function cbSpeedMul(V,D){if(!D)return 1;if(cbWreck(V,D))return 0;const g=cbZf(V,D,'G');if(g<=0)return 0;let m=0.25+0.75*g;
   const E=V.comps.filter(c=>c.kind==='eng');if(E.length){const b=E.filter(c=>cbBroken(D,c)).length;m*=b>=E.length?0.15:1-0.6*b/E.length;}
   const C=V.comps.filter(c=>c.kind==='cab');if(C.length&&C.every(c=>cbBroken(D,c)))m*=0.5;return m;}
@@ -11178,7 +11179,7 @@ function cbShotStep(s,dt){s.life-=dt;if(s.life<=0)return false;const W_=s.W;
   return true;}
 // 当たったとき：当たった場所の装甲と傾き、武装の貫く力で結果を決める（3C）
 function cbResolve(s,hit){const T=s.to,TD=T===CB.opp?T.dmg:cbD(CFG.dmg||(CFG.dmg={z:{},c:{}})),W_=s.W;
-  let z;const pl=hit.pl;if(W_.k==='mortar'||hit.ax===1)z=pl[1]<T.FY-0.1?'G':'T';else if(pl[1]<T.FY-0.1)z='G';else if(hit.ax===0)z=Math.sign(pl[0])*T.front>0?'F':'B';else z='S';
+  let z;const pl=hit.pl;if(W_.k==='mortar'||hit.ax===1)z=pl[1]<T.FY-0.1?'G':'T';else if(pl[1]<T.FY-0.1)z='G';else if(hit.ax===0)z=Math.sign(pl[0])*T.front>0?'F':'B';else z=cbSide(pl[2],T.front);
   const Q=T.zones[z],cov=Math.random()<Q.cov,mm=cov?Q.mm:Q.base,sl=cov?Q.slope:0;
   const cosI=W_.k==='mortar'?1:Math.max(0.05,Math.abs(hit.dl[hit.ax]));const eff=mm/Math.max(0.3,cosI)*(1+0.3*sl);
   const ang=Math.acos(Math.min(1,cosI))*180/Math.PI;let res,dmg=0,comp=null;
