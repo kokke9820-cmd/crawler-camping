@@ -962,7 +962,7 @@ function buildTrack(){
   const Rw=CFG.wr,nt=Math.max(trk().nt||9,Math.round(2*Math.PI*Rw*1.09/TK.p)),rp=nt*TK.p/(2*Math.PI);
   const gap=(rp+0.045+TK.th)+(Rw*0.94+TK.th)+0.3;
   const out=[];const cache=new Map();
-  if(customTracks()){TK.anyUnder=false;for(const T of CFG.tracks){const zc=(T.z0+T.z1)/2,tw=clamp(T.z1-T.z0,0.4,3.8),xR=Math.min(T.x0,T.x1),xF=Math.max(T.x0,T.x1);if(xF-xR<2)continue;
+  if(customTracks()){TK.anyUnder=false;for(const T of CFG.tracks){const zc=(T.z0+T.z1)/2,tw=clamp(T.z1-T.z0,0.4,T.mg?16:3.8),xR=Math.min(T.x0,T.x1),xF=Math.max(T.x0,T.x1);if(xF-xR<2)continue;
       const R={zc,s:zc<0?-1:1,tw,side:Math.abs(zc)-tw/2>W/2-0.1,T};if(!R.side)TK.anyUnder=true;const tr=T.r>0?clamp(T.r,0.15,0.75):0,segs=trackSegs(T,tr?trackGap(tr):gap);
       const ck=xR.toFixed(3)+':'+xF.toFixed(3)+':'+tr+':'+segs.map(g=>g[0].toFixed(2)).join('/');if(!cache.has(ck)){cache.set(ck,segs.map(g=>buildUnit(g[0],g[1],tr)));}R.units=cache.get(ck);out.push(R);}
     if(!out.length){TK.rows=[];TK.units=[];TK.top=CFG.wr*2+0.3;TK.key='C|none';TK.anyUnder=true;return;}
@@ -1469,7 +1469,7 @@ function bkPick(sx,sy){const [O,D]=bkRay(sx,sy);let best=null;for(const p of VS_
 const r3=x=>Math.round(x*1000)/1000;
 function bkMake(P,n){n=norm(n);
   // 軸に沿った面なら 0.25 マスにそろえる
-  const g=[P[0]+L/2,P[1]-FY,P[2]+W/2],stp=0.25;/* 基準点（車両のマス目に合わせた0.25mごとの点）に置く。作者の指示 2026-12-18 */if(stp)for(let a=0;a<3;a++)if(Math.abs(n[a])<0.2)g[a]=Math.round(g[a]/stp)*stp;if(BKS.mir&&Math.abs(n[2])<0.2&&Math.abs(g[2]-W/2)<0.15)g[2]=W/2;
+  const g=[P[0]+L/2,P[1]-FY,P[2]+W/2],stp=SNSTEP();/* 基準点（車両のマス目に合わせた0.25mごとの点）に置く。作者の指示 2026-12-18 */if(stp)for(let a=0;a<3;a++)if(Math.abs(n[a])<0.2)g[a]=Math.round(g[a]/stp)*stp;if(BKS.mir&&Math.abs(n[2])<0.2&&Math.abs(g[2]-W/2)<0.15)g[2]=W/2;
   for(let a=0;a<3;a++)if(Math.abs(n[a])>0.98)n[a]=Math.sign(n[a]);
   let t0=Math.abs(n[1])>0.7?[1,0,0]:norm(v3.cross([0,1,0],n));t0=norm(v3.sub(t0,v3.mul(n,v3.dot(t0,n))));
   const q=BKS.r*Math.PI/180,c=Math.cos(q),sn=Math.sin(q),cr=v3.cross(n,t0);const t=[0,1,2].map(a=>r3(t0[a]*c+cr[a]*sn));
@@ -1499,8 +1499,8 @@ function drawVehBody(sky,t,main){
   if(!legMode())drawMesh(GM.inner,GT);
   const ang=-travel;
   const SZ=k=>{const m=M4.id();m[10]=k;return m};
-  TK.rows.forEach((R,k)=>{const T=R.T||{};if(GM.innerR&&GM.innerR[k])drawMesh(GM.innerR[k],GT,{paint:pv(T.pc)});if(GM.coverR&&GM.coverR[k])drawMesh(GM.coverR[k],GT,{paint:pv(T.ac)});});
-  for(const R of TK.rows)for(const U of R.units){const s=R.s,z=R.zc,zs=SZ((R.tw||CFG.tw)/CFG.tw),po={paint:pv(R.T&&R.T.pc)};
+  TK.rows.forEach((R,k)=>{const T=R.T||{};if(GM.innerR&&GM.innerR[k]&&!T.hid)drawMesh(GM.innerR[k],GT,{paint:pv(T.pc)});if(GM.coverR&&GM.coverR[k])drawMesh(GM.coverR[k],GT,{paint:pv(T.ac)});});
+  for(const R of TK.rows)if(!(R.T&&R.T.hid))for(const U of R.units){const s=R.s,z=R.zc,zs=SZ((R.tw||CFG.tw)/CFG.tw),po={paint:pv(R.T&&R.T.pc)};
     for(const r of U.rollers)drawMesh(GM['roller'+s],GTm(M4.mul(M4.tr(r.x,r.y,z),M4.mul(zs,M4.rz(ang/r.r)))),po);
     // 左右の履帯で同じ転輪の組を使い回しているので、上下の量は履帯ごとに持つ
     const WO=R._wo||(R._wo=new Map()),wo=trkWheelOff(U,z,R.tw||CFG.tw,0,WO.get(U));WO.set(U,wo);
@@ -1508,9 +1508,9 @@ function drawVehBody(sky,t,main){
     const id=U.idl;drawMesh(GM['idler'+s],GTm(M4.mul(M4.tr(id.x,id.y,z),M4.mul(zs,M4.rz(ang/id.r)))),po);
   }
   // 履板
-  let NI=0;for(const R of TK.rows)for(const U of R.units)NI+=U.N;
+  const TKV=TK.rows.filter(R=>!(R.T&&R.T.hid));let NI=0;for(const R of TKV)for(const U of R.units)NI+=U.N;
   const inst=new Float32Array(NI*8);let k8=0;const phases=[];
-  for(const R of TK.rows)for(const U of R.units){const sp=U.spr;let sprPhase=null;
+  for(const R of TKV)for(const U of R.units){const sp=U.spr;let sprPhase=null;
     {const zc=R.zc,s=R.s,wo=GGF&&R._wo?R._wo.get(U):null;
       for(let k=0;k<U.N;k++){let sv=(k*U.pitch-travel)%U.Lt;if(sv<0)sv+=U.Lt;const q=trackAt(U,sv);if(wo)trkBend(U,q,wo);
         inst[k8++]=q[0];inst[k8++]=q[1];inst[k8++]=q[2];inst[k8++]=q[3];inst[k8++]=zc;inst[k8++]=s*(R.tw||CFG.tw)/CFG.tw;inst[k8++]=hash(k);inst[k8++]=hash(k+7);
@@ -1520,9 +1520,9 @@ function drawVehBody(sky,t,main){
   gl.uniform3fv(PN.u.uRust,C_RUST.map(v=>v/255));gl.uniform1f(PN.u.uNight,NIGHT);gl.uniform3fv(PN.u.uGlass,GLASS.map(v=>v/255));gl.uniform3fv(PN.u.uEye,eye);gl.uniform3fv(PN.u.uFog,HAZE.map(v=>v/255));
   gl.bindBuffer(gl.ARRAY_BUFFER,GM.link.ib);gl.bufferData(gl.ARRAY_BUFFER,inst,gl.DYNAMIC_DRAW);
   gl.bindVertexArray(GM.link.vao);gl.drawArraysInstanced(gl.TRIANGLES,0,GM.link.count,NI);
-  if(CBREC&&CBREC.length&&CBREC[CBREC.length-1].link)CBREC[CBREC.length-1].tk=TK.rows.flatMap(R=>R.units.map(U=>({R,U,z:R.zc,tw:R.tw||CFG.tw})));
+  if(CBREC&&CBREC.length&&CBREC[CBREC.length-1].link)CBREC[CBREC.length-1].tk=TKV.flatMap(R=>R.units.map(U=>({R,U,z:R.zc,tw:R.tw||CFG.tw})));
   useMain(sky.light,false);
-  {let ui=0;for(const R of TK.rows)for(const U of R.units){const sp=U.spr;drawMesh(GM['spr'+R.s],GTm(M4.mul(M4.tr(sp.x,sp.y,R.zc),M4.mul(SZ((R.tw||CFG.tw)/CFG.tw),M4.rz(phases[ui++])))),{paint:pv(R.T&&R.T.pc)});}}
+  {let ui=0;for(const R of TKV)for(const U of R.units){const sp=U.spr;drawMesh(GM['spr'+R.s],GTm(M4.mul(M4.tr(sp.x,sp.y,R.zc),M4.mul(SZ((R.tw||CFG.tw)/CFG.tw),M4.rz(phases[ui++])))),{paint:pv(R.T&&R.T.pc)});}}
   // ---- 車体 ----
   VT.on=true;VT.bob=driving?Math.sin(t*9)*0.025+Math.sin(t*3.1)*0.02:0;if(legMode())VT.bob+=legOffUpdate();
   if(DRIVE.on){VT.rx=STATS.roll+VEH.roll;VT.rz=STATS.pitch+VEH.pitch;}else if(mode==='out'&&editMode==='view'){VT.rx=STATS.roll;VT.rz=STATS.pitch;}else{VT.rx=0;VT.rz=0;}
@@ -2334,7 +2334,7 @@ function pickTool(k){tool=k;selSet.clear();selRect=null;pending=null;showSel();u
   if(PAINT[k]&&PAINT[k].eng){enterTrackView();toast(PAINT[k].eng==='move'?'エンジンの上から引っ張ると動かせます。タップすると向きが変わります':PAINT[k].eng==='del'?'エンジンをタップするか囲むと外します':'車台の下（履帯の間）をタップすると置きます。エンジンの上をタップすると載せ替えます');buildPalette();}
   else if(PAINT[k]&&/^tire/.test(PAINT[k].track||'')){enterTrackView();toast(PAINT[k].track==='tireadd'?'車体の下か、車体の横のマスをタップすると、選んだ大きさのタイヤを置きます'+(TIRESYM?'（左右対称に2本ずつ）':''):PAINT[k].track==='tiredel'?'タイヤをタップするか囲むと外します':'タイヤをタップすると、選んだ直径と幅に合わせます');}
   else if(PAINT[k]&&/^leg/.test(PAINT[k].track||'')){enterTrackView();toast(PAINT[k].track==='legadd'?(legCfg().at==='under'?'黄色い線の内側（車体の下）のマスをタップすると、そこに脚の付け根を置きます':'黄色い線のすぐ外側（車体の横）のマスをタップすると、そこに脚の付け根を置きます')+(LEGSYM?'。左右対称に2本ずつ置きます':''):PAINT[k].track==='legtilt'?`脚の付け根（オレンジの印）をタップするか囲むと、付け根の傾きを「${legTiltName(LEGTILT)}」にします`+(LEGSYM?'（左右対称）':''):PAINT[k].track==='legang'?`脚の付け根（オレンジの印）をタップするか囲むと、向きを「${legAngName(LEGANG)}」にします`+(LEGSYM?'（左右対称）':''):'脚の付け根（オレンジの印）をタップするか囲むと消します');}
-  else if(PAINT[k]&&PAINT[k].track){enterTrackView();toast(PAINT[k].track==='add'?'地面をドラッグして囲むと、そこに履帯を置きます（前後2マス以上）':PAINT[k].track==='del'?'履帯をタップするか囲むと消します':PAINT[k].track==='units'?'履帯をタップすると、1〜4等分に切り替わります':PAINT[k].track==='size'?'履帯をタップすると、その履帯だけ転輪の大きさ（高さ）が変わります':PAINT[k].track==='cut'?'履帯の分けたい所をタップすると、そこで前後に分かれます。分かれ目をもう一度タップするとつながります':'履帯をタップすると、幅が変わります');}
+  else if(PAINT[k]&&PAINT[k].track){enterTrackView();toast(PAINT[k].hint?PAINT[k].hint:PAINT[k].track==='add'?'地面をドラッグして囲むと、そこに履帯を置きます（前後2マス以上）':PAINT[k].track==='del'?'履帯をタップするか囲むと消します':PAINT[k].track==='units'?'履帯をタップすると、1〜4等分に切り替わります':PAINT[k].track==='size'?'履帯をタップすると、その履帯だけ転輪の大きさ（高さ）が変わります':PAINT[k].track==='cut'?'履帯の分けたい所をタップすると、そこで前後に分かれます。分かれ目をもう一度タップするとつながります':'履帯をタップすると、幅が変わります');}
   else if(PAINT[k]&&PAINT[k].paintAF)toast('装甲床をドラッグして囲むと、いま選んでいる3色と模様で塗ります（塊ごと）');
   else if(PAINT[k]&&PAINT[k].hull){if(curLv!==0)setLv(0);toast(PAINT[k].v?'地面や車台をドラッグして四角く囲むと、そこを車台にします。車体の外まで囲むと車体が広がります':'車台をドラッグして囲むと、そこを削ります。削った所の1階の部屋や家具は無くなります');}
   else if(PAINT[k]&&PAINT[k].cargo)toast(`甲板や屋上をドラッグして囲むと、${ITEMS[cargoSz].name}を最大${cargoMax}段（${CARGOSHAPES[cargoShape]}）で積みます`);
@@ -2801,7 +2801,7 @@ let GPC='#a03020',GPT='pc',GSEL={TC:'plate',FA:'facet',LA:'lamellar'};
 const gearKind=()=>tireMode()?'tire':legMode()?'leg':'track',GARMG={tire:'FA',leg:'LA',track:'TC'},GARMK={tire:'fa',leg:'la',track:'cv'};
 function gearEdit(kind,i0,i1,j0,j1){const md=gearKind(),ak=GARMK[md],g=GARMG[md];let n=0,skip=0;
   const inR=(i,j)=>i>=i0&&i<=i1&&j>=j0&&j<=j1;
-  const apply=o=>{if(kind==='gpaint'){if(GPC)o[GPT]=GPC;else delete o[GPT];}else if(kind==='garm')o[ak]=GSEL[g];else if(kind==='garmdel'){if(!o[ak])return false;delete o[ak];}return true;};
+  const apply=o=>{if(kind==='gpaint'){if(GPC)o[GPT]=GPC;else delete o[GPT];}else if(kind==='garm'){o[ak]=GSEL[g];if(md==='track'&&typeof cvApply==='function')cvApply(o);}else if(kind==='garmdel'){if(!o[ak])return false;delete o[ak];}return true;};
   if(md==='track'){tracksToCustom();const X0=i0-L/2,X1=i1+1-L/2,Z0=j0-W/2,Z1=j1+1-W/2;const hit=T=>Math.min(T.x0,T.x1)<X1&&Math.max(T.x0,T.x1)>X0&&T.z0<Z1&&T.z1>Z0;
     for(const T of CFG.tracks){if(!hit(T))continue;
       if(kind==='gfar'||kind==='gnear'){const s=(T.z0+T.z1)/2>=0?1:-1,d=(kind==='gfar'?0.25:-0.25)*s,N={z0:T.z0+d,z1:T.z1+d};
@@ -3890,8 +3890,9 @@ function bkGrabMove(x,y){const g=sgrab,B=CFG.bk[g.k];if(!B)return;const skip=new
   const n0=norm(B.n),same=v3.dot(n,n0)>0.985;let no,nt=B.t;
   if(same){if(!g.off){g.off=v3.sub(g.o0,P);g.off=v3.sub(g.off,v3.mul(n0,v3.dot(g.off,n0)));}no=v3.add(P,g.off);}
   else{let t=norm(B.t);t=v3.sub(t,v3.mul(n,v3.dot(t,n)));if(Math.hypot(...t)<0.2){t=Math.abs(n[1])>0.9?[1,0,0]:[0,1,0];t=v3.sub(t,v3.mul(n,v3.dot(t,n)));}nt=norm(t).map(r3);no=P;g.off=[0,0,0];g.o0=P.slice();}
-  {const G=v=>Math.round(v/SNST)*SNST,p0=no.slice();let dir;if(Math.abs(n[1])<0.7){const l=Math.hypot(n[0],n[2]);dir=[n[0]/l,0,n[2]/l];no[1]=G(no[1]);const a=Math.abs(dir[0])<Math.abs(dir[2])?0:2;no[a]=G(no[a]);}else{no[0]=G(no[0]);no[2]=G(no[2]);dir=[0,Math.sign(n[1]),0];}
+  {const G=v=>Math.round(v/SNSTEP())*SNSTEP(),p0=no.slice();let dir;if(Math.abs(n[1])<0.7){const l=Math.hypot(n[0],n[2]);dir=[n[0]/l,0,n[2]/l];no[1]=G(no[1]);const a=Math.abs(dir[0])<Math.abs(dir[2])?0:2;no[a]=G(no[a]);}else{no[0]=G(no[0]);no[2]=G(no[2]);dir=[0,Math.sign(n[1]),0];}
     const dn=v3.dot(dir,n);if(Math.abs(dn)>0.2){const t=v3.dot(v3.sub(p0,no),n)/dn;no=v3.add(no,v3.mul(dir,t));}}
+  if(typeof bkEdgeO==='function')no=bkEdgeO(Object.assign({},B,{n,t:nt}),no,skip);
   if(B.o.every((v,i)=>Math.abs(v-no[i])<0.002)&&same)return;
   B.o=no.map(r3);if(!same){B.n=n.map(r3);B.t=nt;}if(g.m!=null&&CFG.bk[g.m]){const id=CFG.bk[g.m].id;CFG.bk[g.m]=bkMirror(B);CFG.bk[g.m].id=id;}g.moved=true;changed(true);}
 // 貼ったとき：近くのブロックとそろえる
@@ -4656,7 +4657,7 @@ function afPick(sx,sy){const [O,D]=bkRay(sx,sy);let best=null;for(const p of AFP
 function afSpot(s){const N=norm(s.N),o=[s.P[0]+N[0]*0.5,s.P[1]+N[1]*0.5,s.P[2]+N[2]*0.5],D=N.map(x=>-x);let best=null;
   for(const p of AFPARTS){if(p.af!==s.k)continue;const h=rayHit([p],o,D);if(h&&(!best||h.t<best.t))best=h;}return best&&best.t<0.8?{P:best.P,N:norm(best.n)}:null;}
 function afsAll(){if(!Array.isArray(CFG.bs))return;CFG.bs.forEach((s,q)=>{if(!s.af)return;const sp=afSpot(s);if(!sp)return;const ps=bsBuild(s,sp.P,sp.N,null);for(const p of ps){p.lvk=s.k;p.bsq=q;VS_BK.push(p);}BSW.push({q,P:sp.P});});}
-function snapHit(h,parts){if(!h)return h;const N=norm(h.n),H=[h.P[0]+L/2,h.P[1]-FY,h.P[2]+W/2],G=v=>Math.round(v/SNST)*SNST;let dir;
+function snapHit(h,parts){if(!h)return h;const N=norm(h.n),H=[h.P[0]+L/2,h.P[1]-FY,h.P[2]+W/2],G=v=>Math.round(v/SNSTEP())*SNSTEP();let dir;
   // 壁のように立った面（斜めの面も）：高さを必ず基準点にそろえ、横はより面に沿った向きをそろえて、水平に面へ当て直す
   if(Math.abs(N[1])<0.7){const l=Math.hypot(N[0],N[2]),Nh=[N[0]/l,0,N[2]/l];H[1]=G(H[1]);const a=Math.abs(Nh[0])<Math.abs(Nh[2])?0:2;H[a]=G(H[a]);dir=Nh;}
   // 屋根や上の面のように寝た面：前後・左右をそろえて、上下に面へ当て直す
