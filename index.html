@@ -11878,7 +11878,7 @@ function cbShoot(V,D,S,yaw,TV,TD,TS,dt,mine,bonusIn){const C=cbCtrl(V,D,bonusIn)
   const tc=cbToW(TS,[0,(TV.H+TV.cl)/2,0]),sp=Math.hypot(VEH.v||0,0);
   for(const w of V.weaps){const k=w.key;if(yaw[k]==null)yaw[k]=0;if(!C.list.includes(w)){continue;}
     const W_=cbW(w),mw=cbToW(S,w.pos),dW=[tc[0]-mw[0],tc[1]-mw[1],tc[2]-mw[2]],dist=Math.hypot(dW[0],dW[2]);
-    const dl=cbDirL(S,dW);let al=cbWrap(cbAng(dl)-cbAng(w.base));
+    const dl=cbDirL(S,dW);let al=cbWrap(cbAng(dl)-cbAng(w.base));if(w.nrm){const n_=cbNorm(dl);if(Math.abs(w.nrm[1])<0.97&&v3.dot(n_,w.nrm)<-0.05)continue;al=Math.atan2(-v3.dot(n_,w.zax),v3.dot(n_,w.fwd));}
     if(w.arc<Math.PI&&Math.abs(al)>w.arc){continue;}if(w.blk&&w.blk[cbBin(cbAng(dl))]){continue;}
     if(w.rotId!=null){const dy=cbWrap(al-yaw[k]);yaw[k]+=clamp(dy,-1.6*dt,1.6*dt);}else yaw[k]=al;
     const st=(w._st=w._st||{cd:Math.random()/W_.f});st.cd-=dt;
@@ -11889,7 +11889,7 @@ function cbAimPt(TV,TD,mode){const r=()=>Math.random()*2-1;
   if(mode==='weap'){const a=TV.weaps.filter(w=>!cbBroken(TD,w));if(a.length){const p=a[(Math.random()*a.length)|0].pos;return[p[0]+r()*0.5,p[1]+r()*0.3,p[2]+r()*0.5];}}
   return[r()*TV.hl*0.7,cbRnd(Math.max(0.4,TV.cl*0.6),TV.H*0.85),r()*TV.hw*0.7];}
 function cbFireShot(w,W_,V,S,yw,TV,TS,mine,bonus,dist){
-  const dir0=rotVec(w.base,yw),muzL=[w.pos[0]+dir0[0]*w.reach,w.pos[1],w.pos[2]+dir0[2]*w.reach],mu=cbToW(S,muzL);
+  const dir0=w.nrm?[w.fwd[0]*Math.cos(yw)-w.zax[0]*Math.sin(yw),w.fwd[1]*Math.cos(yw)-w.zax[1]*Math.sin(yw),w.fwd[2]*Math.cos(yw)-w.zax[2]*Math.sin(yw)]:rotVec(w.base,yw),muzL=[w.pos[0]+dir0[0]*w.reach,w.pos[1]+(w.nrm?dir0[1]*w.reach:0),w.pos[2]+dir0[2]*w.reach],mu=cbToW(S,muzL);
   const TD=mine?CB.opp.dmg:CFG.dmg;let aim=cbToW(TS,cbAimPt(TV,TD,mine?CB.aim:'auto'));
   const tvel=mine?[CB.opp.front*Math.cos(CB.opp.h)*CB.opp.v,0,CB.opp.front*Math.sin(CB.opp.h)*CB.opp.v]:(()=>{const f=fwdW();return[f[0]*VEH.v,0,f[1]*VEH.v];})();
   if(W_.v>0&&W_.k!=='mortar'){const tf=dist/W_.v;aim=[aim[0]+tvel[0]*tf,aim[1],aim[2]+tvel[2]*tf];}
@@ -12153,7 +12153,7 @@ async function cbPick(){let ov=document.getElementById('cbPick');if(ov)ov.remove
 {const g=PGROUPS.ext.find(x=>x[0]==='🎨 塗装');if(g)g[1]=['塗装'];}
 /* ==== 武装を側面・ブロック・装甲床にも置く（製造面の更新リストの10個目 2026-12-18。作者が 1A・2A・3B を選択） ====
    1A：武装タブで武装を選び、側面の壁・ブロック・装甲床をタップすると、その面に付く（屋根・甲板のマスは今までどおり）
-   2A：武装はいつも立てて置き、横の面では張り出しの台と斜めの支えで支える。下向きの面には付けない
+   作者の訂正（2026-12-18）：武装は付けた面の向き・傾きに沿って付く（傾斜装甲なら傾いたまま、横の面なら横向き、下の面なら逆さ）。回る軸は面の向き
    3B：撃てる向きは面の外側の半分（180°。上向きの面は全周）。さらに自分の車体・ブロックにさえぎられる向きには撃たない（屋根の武装も同じ）
    データ：CFG.bs の表面の部品と同じ入れ物に e='wpn_<武装>'、sz（1〜3）、a（向き 度。外向きが0）、el（砲身の角度 度）、_0（最初の状態） */
 const WPN_PRE='wpn_',WPNID0=-100000;
@@ -12165,29 +12165,21 @@ const m4dir=(M,p)=>[M[0]*p[0]+M[4]*p[1]+M[8]*p[2],M[1]*p[0]+M[5]*p[1]+M[9]*p[2],
 function xfPartM(p,M){for(const f of p.faces||[]){f.v=f.v.map(q=>m4pt(M,q));if(f.fc)f.fc=m4pt(M,f.fc);if(f.n){f.n=m4dir(M,f.n);f.s=shadeOf(f.n);}}
   if(p.cx!=null){const m=m4pt(M,[p.cx,p.cy,p.cz]);p.cx=m[0];p.cy=m[1];p.cz=m[2];}
   if(p.lines)for(const g of p.lines){g.segs=g.segs.map(([u,v])=>[m4pt(M,u),m4pt(M,v)]);if(g.c)g.c=m4pt(M,g.c);if(g.n)g.n=m4dir(M,g.n);}if(p.beam)p.beam=m4dir(M,p.beam);}
-// 面に対する置き方：上向きの面はその上に、横の面は外へ張り出した台の上に。下向きの面は付けない
+// 面に対する置き方：武装の「上」を面の向きにそろえる。前（砲身の向き）は車両の前を面に写した向き（前後の面では面に沿った上向き）。a で面の上で回す
 function wpnFrame(P,N,s){const d=ITEMS[EDGET[s.e].w],sz=clamp(s.sz||1,1,3),fw=d.w*sz,fd=d.d*sz,r=Math.max(fw,fd)/2;N=norm(N);
-  if(N[1]<-0.5)return null;const top=N[1]>0.7;let Nh=[N[0],0,N[2]];const l=Math.hypot(Nh[0],Nh[2]);if(!top&&l<0.15)return null;Nh=top?[FRONT>0?1:-1,0,0]:[Nh[0]/l,0,Nh[2]/l];
-  const th0=Math.atan2(-Nh[2],Nh[0]),th=th0+(s.a||0)*Math.PI/180,out=r+0.08;
-  const Q=top?P.slice():[P[0]+Nh[0]*out,P[1],P[2]+Nh[2]*out];return{top,Nh,th,Q,r,fw,fd,sz};}
-// 横の面の張り出し台（壁の板・台・斜めの支え2本・ボルト）。武装を支える構造なので付属品ではない
-function wpnMount(F,P){const out=[],col='#4e4b3c',dk='#34322a',r=F.r,dep=2*r+0.16,hg=Math.min(1.3,0.55+r*0.6);
-  out.push(boxPart(-r*0.95,-hg,0,r*0.95,0,0.07,col));                     // 壁に留める板
-  out.push(boxPart(-r,-0.15,0,r,0,dep,col));                               // 台
-  out.push(boxPart(-r,-0.15,dep-0.05,r,-0.02,dep,dk));                     // 台の縁
-  for(const s of[-1,1]){out.push(beamPart([s*r*0.7,-hg+0.08,0.06],[s*r*0.7,-0.15,dep-0.08],0.09,dk));
-    for(const y of[-hg+0.12,-0.3])out.push(boxPart(s*r*0.7-0.04,y-0.04,0.07,s*r*0.7+0.04,y+0.04,0.1,'#6a665a'));}
-  const U=norm(v3.cross([0,1,0],F.Nh));for(const p of out){xfPart(p,P,U,[0,1,0],F.Nh,0);p.wmount=1;}return out;}
+  const prj=v=>{const k=v3.dot(v,N);return[v[0]-N[0]*k,v[1]-N[1]*k,v[2]-N[2]*k];};let f=prj([FRONT>0?1:-1,0,0]);if(Math.hypot(...f)<0.3)f=prj([0,1,0]);if(Math.hypot(...f)<0.3)f=prj([0,0,1]);f=norm(f);
+  const a=(s.a||0)*Math.PI/180,Z0=norm(v3.cross(f,N));f=norm([f[0]*Math.cos(a)-Z0[0]*Math.sin(a),f[1]*Math.cos(a)-Z0[1]*Math.sin(a),f[2]*Math.cos(a)-Z0[2]*Math.sin(a)]);const Z=norm(v3.cross(f,N));
+  const top=N[1]>0.97;return{top,N,f,Z,Q:P.slice(),r,fw,fd,sz};}
 // 1つの武装を作る（静かな部品は out、回る部分は WPNROT へ）
 function wpnBuild(s,P,N,q){const E=EDGET[s.e],k=E&&E.w,d=ITEMS[k];if(!d)return[];const F=wpnFrame(P,N,s);if(!F)return[];
   const it={id:WPNID0-q,t:k,i:-60,j:-60,lv:0,r:0};if(F.sz>1)it.sz=F.sz;if(s.el)it.el=s.el;if(s.pc)it.pc=s.pc;
   const out=[],RS=[],old=ROTSINK;ROTSINK=RS;try{buildItemParts(it,out);}finally{ROTSINK=old;}
-  const c=[it.i+F.fw/2-L/2,lvY(0),it.j+F.fd/2-W/2],XM=M4.mul(M4.tr(F.Q[0],F.Q[1],F.Q[2]),M4.mul(M4.ry(F.th),M4.tr(-c[0],-c[1],-c[2])));
+  const c=[it.i+F.fw/2-L/2,lvY(0),it.j+F.fd/2-W/2],RF=M4.id();RF[0]=F.f[0];RF[1]=F.f[1];RF[2]=F.f[2];RF[4]=F.N[0];RF[5]=F.N[1];RF[6]=F.N[2];RF[8]=F.Z[0];RF[9]=F.Z[1];RF[10]=F.Z[2];
+  const XM=M4.mul(M4.tr(F.Q[0],F.Q[1],F.Q[2]),M4.mul(RF,M4.tr(-c[0],-c[1],-c[2])));
   for(const p of out)xfPartM(p,XM);const lvk=Math.max(0,wlLv(F.Q));
-  let piv=[F.Q[0],F.Q[1],F.Q[2]];
-  for(const e of RS){e.xf=e.xf?M4.mul(XM,e.xf):XM;e.lv=lvk;e.wq=q;if(e.pivot)piv=m4pt(e.xf,e.pivot);WPNROT.push(e);}
-  if(!F.top)out.push(...wpnMount(F,P));
-  WPNINFO.push({q,k,id:it.id,sz:F.sz,top:F.top,th:F.th,pos:[piv[0],piv[1]+0.45*F.sz,piv[2]],reach:d.w*F.sz*0.7,hasRot:RS.length>0,Q:F.Q});
+  let ht=0.5*F.sz;for(const e of RS){let y=-1e9;for(const p of e.parts||[])for(const f of p.faces||[])for(const v of f.v||[])if(v[1]>y)y=v[1];if(y>-1e8)ht=Math.max(ht,y-c[1]);e.xf=e.xf?M4.mul(XM,e.xf):XM;e.lv=lvk;e.wq=q;WPNROT.push(e);}
+  const mh=0.8*ht,pos=[F.Q[0]+F.N[0]*mh,F.Q[1]+F.N[1]*mh,F.Q[2]+F.N[2]*mh];
+  WPNINFO.push({q,k,id:it.id,sz:F.sz,top:F.top,N:F.N,f:F.f,Z:F.Z,ht,pos,reach:d.w*F.sz*0.7,hasRot:RS.length>0,Q:F.Q});
   for(const p of out)p.item=it.id;return out;}
 {const _b=bsBuild;bsBuild=function(s,P,N,B){if(isWpnS(s)){const q=CFG.bs.indexOf(s);return wpnBuild(s,P,N,q);}return _b(s,P,N,B);};}
 {const _b=buildVehicle;buildVehicle=function(){WPNROT=[];WPNINFO=[];const r=_b.apply(this,arguments);if(VS&&VS.rot&&WPNROT.length)VS.rot.push(...WPNROT);return r;};}
@@ -12198,7 +12190,7 @@ function wpnBuild(s,P,N,q){const E=EDGET[s.e],k=E&&E.w,d=ITEMS[k];if(!d)return[]
 const WBIN=36,cbBin=a=>{let b=Math.floor((a<0?a+Math.PI*2:a)/(Math.PI*2)*WBIN);return((b%WBIN)+WBIN)%WBIN;};
 function wpnBB(p){if(p._bb)return p._bb;const b=[1e9,1e9,1e9,-1e9,-1e9,-1e9];for(const f of p.faces||[])for(const v of f.v||[])for(let i=0;i<3;i++){if(v[i]<b[i])b[i]=v[i];if(v[i]>b[i+3])b[i+3]=v[i];}return p._bb=b;}
 // 撃つ高さ：回る部分のいちばん上と付け根の間（8割の高さ）。低い柵の上から撃てる
-function wpnMuzzleY(w){const e=w.rotId!=null&&(VS.rot||[]).find(x=>x.id===w.rotId);if(!e||!e.pivot)return w.pos[1]+0.05;let y=-1e9;for(const p of e.parts||[])for(const f of p.faces||[])for(const v of f.v||[])if(v[1]>y)y=v[1];
+function wpnMuzzleY(w){if(w.surf)return w.pos[1];const e=w.rotId!=null&&(VS.rot||[]).find(x=>x.id===w.rotId);if(!e||!e.pivot)return w.pos[1]+0.05;let y=-1e9;for(const p of e.parts||[])for(const f of p.faces||[])for(const v of f.v||[])if(v[1]>y)y=v[1];
   const M=e.xf||M4.id(),b=m4pt(M,e.pivot)[1],t=m4pt(M,[e.pivot[0],y,e.pivot[2]])[1];return t>b?b+0.8*(t-b):w.pos[1]+0.05;}
 // 柵・手すりは低く軽いので、その上から撃てる（さえぎる物に数えない）
 {const _r=railing;railing=function(out,g,y0,st){const n=out.length;const r=_r(out,g,y0,st);for(let q=n;q<out.length;q++)if(out[q])out[q].rail=1;return r;};}
@@ -12213,13 +12205,14 @@ function wpnOcclude(V){const parts=(VS.base||[]).slice();for(const g of VS.lv||[
         if(t0>t1)continue;const h=rayHit([p],O,D);if(h&&h.t>0.15&&h.t<30){blk[n]=true;break;}}}
     w.blk=blk;}}
 // 撃てる向きの広さ（度）：面の外側の範囲で、さえぎられていない所
-function wpnOpenDeg(w){let n=0;for(let b=0;b<WBIN;b++){const a=(b+0.5)/WBIN*Math.PI*2;const al=cbWrap(a-cbAng(w.base));if(w.arc<Math.PI&&Math.abs(al)>w.arc)continue;if(w.blk&&w.blk[b])continue;n++;}return Math.round(n*360/WBIN);}
+function wpnOpenDeg(w){let n=0;for(let b=0;b<WBIN;b++){const a=(b+0.5)/WBIN*Math.PI*2;const al=cbWrap(a-cbAng(w.base));if(w.nrm){if(Math.cos(a)*w.nrm[0]-Math.sin(a)*w.nrm[2]<-0.05&&Math.abs(w.nrm[1])<0.97)continue;}else if(w.arc<Math.PI&&Math.abs(al)>w.arc)continue;if(w.blk&&w.blk[b])continue;n++;}return Math.round(n*360/WBIN);}
 {const _a=cbAnalyze;cbAnalyze=function(){const V=_a();const fr=V.front;
   const zoneOf=(x,y,z)=>{if(y<FY-0.1)return'G'+cbSide(z,fr);const nx=Math.abs(x)/V.hl,nz=Math.abs(z)/V.hw;if(Math.max(nx,nz)<0.55)return'T';return nx>=nz?(Math.sign(x)*fr>0?'F':'B'):cbSide(z,fr);};
   for(const w of V.weaps)if(w.key[0]==='i')w.pid=+w.key.slice(1);
   for(const I of WPNINFO){const s=CFG.bs&&CFG.bs[I.q];if(!isWpnS(s))continue;const d=ITEMS[I.k];
-    const c={key:'w'+I.q,name:d.name,kind:'weap',pos:I.pos,hp:Math.round(40*I.sz*I.sz),zone:zoneOf(I.pos[0],I.pos[1],I.pos[2]),st:WSTAT[I.k],sk:I.sz,base:rotVec([1,0,0],I.th),
-      rotId:I.hasRot?I.id:null,reach:I.reach,arc:I.top?Math.PI:Math.PI/2,pid:I.id,bq:I.q,surf:1};
+    const fh=[I.f[0],0,I.f[2]],fl=Math.hypot(fh[0],fh[2]);
+    const c={key:'w'+I.q,name:d.name,kind:'weap',pos:I.pos,hp:Math.round(40*I.sz*I.sz),zone:zoneOf(I.pos[0],I.pos[1],I.pos[2]),st:WSTAT[I.k],sk:I.sz,base:fl>0.2?[fh[0]/fl,0,fh[2]/fl]:[I.N[0],0,I.N[2]].every(v=>Math.abs(v)<0.01)?[fr,0,0]:norm([I.N[0],0,I.N[2]]),
+      rotId:I.hasRot?I.id:null,reach:I.reach,arc:Math.PI,nrm:I.N,fwd:I.f,zax:I.Z,pid:I.id,bq:I.q,surf:1};
     V.comps.push(c);V.weaps.push(c);V.maxR=Math.max(V.maxR,c.st.r);}
   try{wpnOcclude(V);}catch(e){console.warn(e);}return V;};}
 
@@ -12231,8 +12224,7 @@ const wpnParts=(typ,h)=>typ==='bk'?bkFaceParts(h.k):typ==='af'?afFaceParts(h.k):
 function wpnMirror(typ,h){const m=typ==='bk'?bsMirrorHit(h):typ==='af'?afMirrorHit(h):wlMirrorHit(h);if(m)return{typ,h:m};
   for(const [t,f] of[['bk',bsMirrorHit],['af',afMirrorHit],['wl',wlMirrorHit]]){const r=f(h);if(r)return{typ:t,h:r};}return null;}
 function wpnPlace(x,y){const S=wpnSurfHit(x,y);if(!S)return false;const it=pickItemRay(x,y);if(it&&PIRT<S.h.t-0.05)return false;
-  const N=norm(S.h.n);if(S.typ==='wl'&&N[1]>0.7)return false;   // 屋根・甲板はマスに置く（今までどおり）
-  if(N[1]<-0.5){toast('下向きの面には武装を付けられません');return true;}
+  const N=norm(S.h.n);if(S.typ==='wl'&&N[1]>0.97)return false;   // 平らな屋根・甲板はマスに置く（今までどおり）。傾いた面・横・下の面は面に沿って付ける
   if(!editable()){toast('改造は都市の中でだけできます');return true;}
   CFG.bs=Array.isArray(CFG.bs)?CFG.bs:[];if(CFG.bs.length>=399){toast('表面の部品は400までです');return true;}
   const keep={e:WPN_PRE+tool};if(ITEMS[tool].wsz&&WEAPSZ>1)keep.sz=WEAPSZ;if(PRE&&PRE.el)keep.el=PRE.el;
@@ -12246,7 +12238,7 @@ function wpnPlace(x,y){const S=wpnSurfHit(x,y);if(!S)return false;const it=pickI
   toast(`「${ITEMS[tool].name}」を${S.typ==='bk'?'ブロックの面':S.typ==='af'?'装甲床':'側面'}に付けました${sym?'（左右対称）':''}`);return true;}
 // 面に付けた武装をタップで探す
 function wpnBoxHit(x,y){const [O,D]=bkRay(x,y);let best=null;
-  for(const I of WPNINFO){if(!isWpnS(CFG.bs&&CFG.bs[I.q]))continue;const r=I.sz*Math.max(ITEMS[I.k].w,ITEMS[I.k].d)/2,hh=Math.max(0.6,(I.pos[1]-I.Q[1])*2+0.2),lo=[I.Q[0]-r,I.Q[1]-0.2,I.Q[2]-r],hi=[I.Q[0]+r,I.Q[1]+hh,I.Q[2]+r];
+  for(const I of WPNINFO){if(!isWpnS(CFG.bs&&CFG.bs[I.q]))continue;const r0=I.sz*Math.max(ITEMS[I.k].w,ITEMS[I.k].d)/2,R=Math.max(r0,I.ht/2+0.1),C=[I.Q[0]+I.N[0]*I.ht/2,I.Q[1]+I.N[1]*I.ht/2,I.Q[2]+I.N[2]*I.ht/2],lo=C.map(v=>v-R),hi=C.map(v=>v+R);
     let t0=0,t1=1e9,ok=true;for(let a=0;a<3;a++){if(Math.abs(D[a])<1e-9){if(O[a]<lo[a]||O[a]>hi[a]){ok=false;break;}continue;}let ta=(lo[a]-O[a])/D[a],tb=(hi[a]-O[a])/D[a];if(ta>tb)[ta,tb]=[tb,ta];t0=Math.max(t0,ta);t1=Math.min(t1,tb);if(t0>t1){ok=false;break;}}
     if(ok&&(!best||t0<best.t))best={t:t0,q:I.q};}return best;}
 function wpnRay(x,y){let h=sgRay(x,y);if(h&&!isWpnS(CFG.bs[h.q]))h=null;const b=wpnBoxHit(x,y);if(b&&(!h||b.t<h.t))h=b;return h;}
@@ -12277,9 +12269,9 @@ function wpnSet(s,f,v){if(v)s[f]=v;else delete s[f];}
   const V=cbMe(),w=V&&V.weaps.find(x=>x.key==='w'+SELW.q);let h='';
   h+=`<div class="ahd">面に付けた武装（${d.name}）</div>`;
   h+='<div class="ahd">大きさ</div>'+SV('大きさ',['','小','中','大'][s.sz||1])+[1,2,3].map(v=>`<button class="it${(s.sz||1)===v?' on':''}" data-wx="sz${v}">${['','小','中','大'][v]}<small>${v*d.w}×${v*d.d}</small></button>`).join('')+WB('r0sz','↺','最初に',null);
-  h+='<div class="ahd">向き（外向きが0°）</div>'+SV('向き',(s.a||0)+'°')+WB('a-90','⤺','左へ','90°')+WB('a-15','↶','左へ','15°')+WB('a15','↷','右へ','15°')+WB('a90','⤻','右へ','90°')+WB('r0a','↺','最初に',null);
+  h+='<div class="ahd">向き（面の上で回す。0°は車両の前寄り）</div>'+SV('向き',(s.a||0)+'°')+WB('a-90','⤺','左へ','90°')+WB('a-15','↶','左へ','15°')+WB('a15','↷','右へ','15°')+WB('a90','⤻','右へ','90°')+WB('r0a','↺','最初に',null);
   h+='<div class="ahd">砲身の角度</div>'+SV('角度',(s.el||0)+'°')+WB('el-5','▼','下げる','5°')+WB('el5','▲','上げる','5°')+WB('r0el','↺','最初に',null);
-  h+='<div class="ahd">撃てる向き</div>'+SV('撃てる向き',w?('約'+wpnOpenDeg(w)+'°'):'—')+`<div style="flex-basis:100%;font-size:11px;opacity:.8;margin:2px 0">面の外側の半分（上向きの面は全周）のうち、自分の車体・ブロックにさえぎられない向きだけ撃ちます。撃つ高さより0.6mまで高い低い壁・柵は越えて撃てます。迫撃砲・ミサイルは山なり・上へ撃つので、さえぎられません。</div>`;
+  h+='<div class="ahd">撃てる向き</div>'+SV('撃てる向き',w?('約'+wpnOpenDeg(w)+'°'):'—')+`<div style="flex-basis:100%;font-size:11px;opacity:.8;margin:2px 0">面の外側の半分（平らな上の面は全周）のうち、自分の車体・ブロックにさえぎられない向きだけ撃ちます。撃つ高さより0.6mまで高い低い壁・柵は越えて撃てます。迫撃砲・ミサイルは山なり・上へ撃つので、さえぎられません。</div>`;
   h+='<div class="ahd">位置</div>'+`<div style="flex-basis:100%;font-size:11px;opacity:.8;margin:2px 0">「見る」でつかんでドラッグすると、面に沿って動きます（左右対称の相手も）。</div>`+WB('del','🗑','外す',BKS&&BKS.mir?'左右とも':null);
   return h;};}
 {const _b=selWinBind;selWinBind=function(ab){if(!selwS())return _b(ab);ab.querySelectorAll('[data-wx]').forEach(b=>b.onclick=e=>{e.stopPropagation();const v=b.dataset.wx;
@@ -12293,8 +12285,8 @@ function wpnSet(s,f,v){if(v)s[f]=v;else delete s[f];}
 {const _r=selWinRender;selWinRender=function(){_r();const s=selwS();if(!s)return;const aw=document.getElementById('adjWin');const t=aw&&aw.querySelector('.at');if(t)t.textContent='⚙ 選んだ物：'+ITEMS[EDGET[s.e].w].name+'（面）';};}
 // 選んだ武装を黄色く光らせる
 {const _f=floorMarkParts;floorMarkParts=function(){const out=_f();const s=selwS();if(!s)return out;const m=BKS&&BKS.mir?wpnMateQ(SELW.q):null;
-  for(const q of[SELW.q,m]){if(q==null)continue;const I=WPNINFO.find(x=>x.q===q);if(!I)continue;const r=I.sz*Math.max(ITEMS[I.k].w,ITEMS[I.k].d)/2+0.08,y=I.Q[1];
-    for(const [a,b,c,dd] of[[-r,-r,r,-r+0.06],[-r,r-0.06,r,r],[-r,-r,-r+0.06,r],[r-0.06,-r,r,r]])out.push(boxPart(I.Q[0]+a,y+0.01,I.Q[2]+b,I.Q[0]+c,y+0.07,I.Q[2]+dd,'#ffd25a',{em:1}));}
+  for(const q of[SELW.q,m]){if(q==null)continue;const I=WPNINFO.find(x=>x.q===q);if(!I)continue;const r=I.sz*Math.max(ITEMS[I.k].w,ITEMS[I.k].d)/2+0.08,C=v3.add(I.Q,v3.mul(I.N,0.04));
+    const pt=(u,v)=>v3.add(C,v3.add(v3.mul(I.f,u),v3.mul(I.Z,v)));for(const [u0,v0,u1,v1] of[[-r,-r,r,-r],[r,-r,r,r],[r,r,-r,r],[-r,r,-r,-r]])out.push(beamPart(pt(u0,v0),pt(u1,v1),0.07,'#ffd25a'));out.forEach(p=>{if(p.beam)p.em=1;});}
   return out;};}
 </script>
 </body>
