@@ -610,3 +610,126 @@ function bkEdgeO(B,o,skip){if(!SNP.edge||!BKT[B.s])return o;const n=norm(B.n),t=
     b.onclick=e=>{e.stopPropagation();SNP[k]=!SNP[k];snpSave();toast(k==='grid'?(SNP.grid?'基準点：0.25mごと（オン）':'基準点：0.05mごとの細かい点（オフ）'):(SNP.edge?'面・辺にそろえる：オン':'面・辺にそろえる：オフ'));buildPalette();};return b;};
   const q=op.querySelector('.qa');const a=mk('grid',SNP.grid,'基準点 '+(SNP.grid?'0.25m':'0.05m'),SNP.grid?'オン':'オフ（細かく）'),b=mk('edge',SNP.edge,'面・辺にそろえる',SNP.edge?'オン':'オフ');
   if(q){op.insertBefore(a,q);op.insertBefore(b,q);}else{op.appendChild(a);op.appendChild(b);}};}
+/* ==== 面ごとのテクスチャ（製造面の更新リストの13個目 2026-12-18。作者が1B・2B・3Aを選択）
+   塗装の「何に塗る：面ごと」で、ブロックは面ごと（ひと続きの曲面は1つの面）、部屋の外壁はマスの段（下・中・上）ごとに、塗り（色・模様・材質・汚れ）を塗る。
+   データ：ブロックは CFG.bk の fp＝[{d:ブロックの中での面の向き,v:塗り}]、外壁は SKIN の値の fb＝[下,中,上の塗り]。
+   ブロック全体・外壁1枚全体を塗ると、その面ごとの塗りは消える ==== */
+PTGT.face=['面ごと','ブロックの面・外壁の段'];
+{const _t=ptTool;ptTool=function(){return PB.tgt==='face'?'facePaint':_t();};}
+// 世界の向き → ブロックの中の向き（裏返し・左右対称の相手でも同じ値になる）
+function bkLocalDir(B,w){const A=bkAxes(B);return[v3.dot(w,A.t),v3.dot(w,A.v)*(B.f?-1:1),v3.dot(w,A.n)].map(r3);}
+function bkFaceSet(B){const col=shadeHex(B.c||CAB,0.97),F=bkFaces(B,col);let G=[];try{G=bkGroups(F,B);}catch(e){}return{col,F,G};}
+// 向き d に一番近い面を含むまとまり（面）の番号
+function bkFpGroup(B,S,d){const A=bkAxes(B),w=norm(v3.add(v3.add(v3.mul(A.t,d[0]),v3.mul(A.v,d[1]*(B.f?-1:1))),v3.mul(A.n,d[2])));let best=-1,bd=-2;
+  S.G.forEach((g,gi)=>{for(const o of g.faces){const c=v3.dot(o.f.n,w);if(c>bd){bd=c;best=gi;}}});return bd>0.5?best:-1;}
+{const _b=bkPart;bkPart=function(B,k){if(!Array.isArray(B.fp)||!B.fp.length)return _b(B,k);
+  const S=bkFaceSet(B),{col,F,G}=S,ov=new Map();for(const e of B.fp){const gi=bkFpGroup(B,S,e.d);if(gi>=0&&e.v)ov.set(gi,e.v);}
+  if(!ov.size)return _b(B,k);
+  const inOv=new Set();const subs=[];
+  ov.forEach((v,gi)=>{const g=G[gi],h=ptHex(v)||CAB,c2=shadeHex(h,0.97),fs=g.faces.map(o=>o.f);for(const f of fs){f.c=hx(c2);inOv.add(f);}
+    const m=typeof v==='object'&&v.m&&v.m!=='plain'?v.m:null;const lk=m?bkLook(F,Object.assign({},B,{k:m}),c2,[g]):[];
+    const sp={faces:fs.concat(lk)};if(typeof v==='object'&&v.p&&v.p!=='solid'){relMark(sp.faces,c2);patOver([sp],{c:v.c,p:v.p});}
+    sp.dt=typeof v==='object'&&v.d?v.d:0;subs.push(sp);});
+  const Gb=G.filter((g,gi)=>!ov.has(gi));const base={faces:F.filter(f=>!inOv.has(f)).concat(B.k&&B.k!=='plain'?bkLook(F,B,col,Gb):[])};
+  if(B.pp&&B.pp.p&&B.pp.p!=='solid'&&B.pp.c){relMark(base.faces,col);patOver([base],B.pp);}base.dt=B.dd||0;
+  const det=(B.d&&B.d.length)?bkDet(F,B,col,G):[];
+  for(const sp of[base].concat(subs))for(const f of sp.faces)f.dt=sp.dt;for(const f of det)f.dt=B.dd||0;
+  const p=partOf(base.faces.concat(...subs.map(s=>s.faces),det));p.bk=k;return p;};}
+// ブロック全体を塗ると、面ごとの塗りは消える
+{const _s=bkSetPaint;bkSetPaint=function(B,v){_s(B,v);if(B)delete B.fp;};}
+// 外壁1枚を塗る・元に戻すと、段ごとの塗りは消える
+{const _w=ptWallSet;ptWallSet=function(c){const r=_w(c);if(c)delete c.fb;return r;};}
+// 外壁の段に重ねる板（窓の所はあける）
+const FBASE='#82643c';
+function wsWinRect(wst){if(!wst||wst==='glacis')return null;const ws=WSHAPE[wst];if(!ws)return{t:[0.1,0.9],y:[0.8,2.0]};if(ws.t&&ws.y)return{t:ws.t,y:ws.y};if(ws.r)return{t:[0.5-ws.r,0.5+ws.r],y:[ws.yc-ws.r,ws.yc+ws.r]};return{t:[0.1,0.9],y:[0.8,2.0]};}
+{const _e=extWall;extWall=function(out,i,j,k,g,R,wst,sk){const n0=out.length;const r=_e(out,i,j,k,g,R,wst,sk);
+  if(sk&&Array.isArray(sk.fb)&&sk.fb.some(Boolean)){const y0=lvY(k),wr=wsWinRect(wst),mg=0.06;
+    for(let b=0;b<3;b++){const v=sk.fb[b];if(!v)continue;const ya=y0+CABH*b/3+(b?0.004:0.01),yb=y0+CABH*(b+1)/3-(b<2?0.004:0.01);const P=[];
+      const rect=(t0,t1,a,c)=>{if(t1-t0>0.02&&c-a>0.02)P.push(edgeSub(g,t0,t1,0.141,0.152,a,c,FBASE));};
+      if(wr&&yb>y0+wr.y[0]-mg&&ya<y0+wr.y[1]+mg){const wa=y0+wr.y[0]-mg,wb=y0+wr.y[1]+mg,t0=Math.max(0,wr.t[0]-mg),t1=Math.min(1,wr.t[1]+mg);
+        rect(0,t0,ya,yb);rect(t1,1,ya,yb);rect(t0,t1,ya,Math.min(yb,wa));rect(t0,t1,Math.max(ya,wb),yb);}
+      else rect(0,1,ya,yb);
+      if(!P.length)continue;paintApply(P,v);for(const p of P)out.push(p);}}
+  return r;};}
+// 塗る：ブロックはタップした面、外壁はタップした段。左右対称がオンなら反対側も
+function facePaintTap(x,y){if(!editable()){toast('改造は都市の中でだけできます');return;}const v=ptBrush();
+  const bh=bkPick(x,y),wh=pickWall(x,y,'r');
+  if(bh&&(!wh||bh.t<=wh.t+0.02)){const B=CFG.bk[bh.k];if(!B)return;pushHist();const ks=[bh.k];if(BKS.mir){const mi=CFG.bk.findIndex((o,k)=>k!==bh.k&&o&&bkSame(o,bkMirror(B)));if(mi>=0)ks.push(mi);}
+    const d=bkLocalDir(B,norm(bh.n));let n=0;
+    for(const kk of ks){const O=CFG.bk[kk],S=bkFaceSet(O),gi=bkFpGroup(O,S,d);if(gi<0)continue;const fp=(Array.isArray(O.fp)?O.fp:[]).filter(e=>bkFpGroup(O,S,e.d)!==gi);if(v)fp.push({d,v});if(fp.length)O.fp=fp;else delete O.fp;n++;}
+    changed(true);toast(n?(v?'ブロックの面を塗りました':'ブロックの面を元に戻しました'):'その面は塗れません');return;}
+  if(wh){const b=clamp(Math.floor((wh.py-lvY(wh.k))/(CABH/3)),0,2),key=wh.i+','+wh.j+','+wh.d;pushHist();
+    const keys=[key];if(BKS.mir){const mk=wh.d===0?wh.i+','+(W-1-wh.j)+',0':wh.i+','+(W-2-wh.j)+',1';if(mk!==key)keys.push(mk);}
+    for(const kk of keys){if(!isRoomEdgeKey(wh.k,kk))continue;const c=Object.assign({},SKIN[wh.k].get(kk)||{});const fb=Array.isArray(c.fb)?c.fb.slice():[null,null,null];fb[b]=v||null;if(fb.some(Boolean))c.fb=fb;else delete c.fb;
+      if(Object.keys(c).length)SKIN[wh.k].set(kk,c);else SKIN[wh.k].delete(kk);}
+    changed(true);toast(`外壁の${['下','中','上'][b]}の段を${v?'塗りました':'元に戻しました'}`);return;}
+  toast('大型ブロックの面か、部屋の外壁をタップしてください');}
+function isRoomEdgeKey(k,key){const [i,j,d]=parseKey(key);const [[a,b],[c,e]]=edgeCells(i,j,d);const s1=surf(k,a,b),s2=surf(k,c,e);return(s1===1)!==(s2===1);}
+{const _t=tap;tap=function(x,y,type){if(editMode==='ext'&&tool==='facePaint'){facePaintTap(x,y);return;}return _t(x,y,type);};}
+// ③ 塗る の中身
+{const _x=EXTTABS['塗装'];EXTTABS['塗装']=()=>{let h=_x();if(PB.tgt!=='face')return h;
+  const T=`<button class="it${tool==='facePaint'?' on':''}" data-ptdo="1"><div style="font-size:15px;line-height:18px;margin-bottom:2px">🖌</div>${PB.erase?'面を元に戻す':'面を塗る'}<small>ブロックの面・外壁の段をタップ</small></button>`
+    +`<button class="it${PB.erase?' on':''}" data-perase="1"><div class="sw" style="background:linear-gradient(135deg,#6a6c48 50%,#c89a2a 50%)"></div>元の色<small>塗りを消す</small></button>`;
+  const a=h.indexOf(SEP('③ 塗る')),j=h.indexOf(SEP('まとめて'));if(a<0||j<0)return h+T;return h.slice(0,a+SEP('③ 塗る').length)+T+h.slice(j);};}
+/* ==== バンパー・後部を自由に動かす（製造面の更新リストの14個目 2026-12-18。作者が1A・2B・3Aを選択）
+   「見る」でバンパー（前）・後部（後ろ）をタップすると選べ、つかんでドラッグすると水平に動く（基準点に吸い付く）。
+   選んだときの小窓で、前後・左右・高さ（刻みと1m）、水平の向き・前後に傾ける・左右に傾ける、大きさ（×0.5〜×3）。項目ごとに「↺ 最初に」。
+   前と後ろに1つずつのまま（3A）。データは CFG.endT＝{N:{o:[x,y,z],r:[向き,前後の傾き,左右の傾き],s},R:{...}}（見た目だけ。別の車両には引き継がない） ==== */
+const endT=K=>CFG.endT&&CFG.endT[K]||null;
+function endM(K,piv){const T=endT(K);if(!T)return null;const o=T.o||[0,0,0],r=T.r||[0,0,0],s=T.s||1,D=Math.PI/180;
+  if(!o.some(v=>v)&&!r.some(v=>v)&&s===1)return null;
+  let M=M4.ry(r[0]*D);if(r[1])M=M4.mul(M4.rz(-FRONT*r[1]*D),M);if(r[2])M=M4.mul(M4.rx(FRONT*r[2]*D),M);
+  if(s!==1){const S=M4.id();S[0]=S[5]=S[10]=s;M=M4.mul(M,S);}
+  return M4.mul(M4.tr(piv[0]+o[0],piv[1]+o[1],piv[2]+o[2]),M4.mul(M,M4.tr(-piv[0],-piv[1],-piv[2])));}
+function endWrap(K,fn){return function(base,x,z0,z1,cl){const n0=base.length;const r=fn.apply(this,arguments);const P=base.slice(n0);
+  for(const p of P)p.endK=K;const M=endM(K,[x,(cl+FY)/2,(z0+z1)/2]);if(M)xfParts(P,M);return r;};}
+noseParts=endWrap('N',noseParts);rearParts=endWrap('R',rearParts);
+const ENDN={N:'バンパー',R:'後部'};
+function endHit(x,y){const [O,D]=bkRay(x,y);const ps=(VS&&VS.base||[]).filter(p=>p.endK);let best=null;for(const p of ps){const h=rayHit([p],O,D);if(h&&(!best||h.t<best.t)){best=h;best.K=p.endK;}}return best;}
+let SELE=null;
+function endEdit(fn,msg){if(!editable()){toast('改造は都市の中でだけできます');return;}if(!SELE)return;pushHist();CFG.endT=CFG.endT||{};const T=CFG.endT[SELE.K]=CFG.endT[SELE.K]||{};
+  fn(T);if(T.o&&!T.o.some(v=>v))delete T.o;if(T.r&&!T.r.some(v=>v))delete T.r;if(T.s===1)delete T.s;if(!Object.keys(T).length)delete CFG.endT[SELE.K];
+  changed(true);if(msg)toast(msg);selWinRender();}
+{const _a=selActive;selActive=function(){if(SELE&&mode==='out'&&editMode==='ext')return true;return _a();};}
+{const _t=tap;tap=function(x,y,type){
+  if(mode==='out'&&editMode==='ext'&&!DRIVE.on&&tool==='select'&&!gearView()){const e=endHit(x,y);
+    if(e){const it=pickItemRay(x,y),itT=it?PIRT:1e9,bk=bkPickB(x,y),bh=sgRay(x,y),wb=wpnBoxHit(x,y),near=v=>v!=null&&v<e.t-0.05;
+      if(!near(it?itT:null)&&!near(bk?bk.t:null)&&!near(bh?bh.t:null)&&!near(wb?wb.t:null)){SELS=null;SELW=null;SELB=null;selSet.clear();selRect=null;SELE={K:e.K};showSel();return;}}}
+  if(SELE)SELE=null;return _t(x,y,type);};}
+{const _pt=pickTool;pickTool=function(k){if(k!=='select'&&SELE)SELE=null;return _pt(k);};}
+{const _sw=switchTab;switchTab=function(n){if(SELE)SELE=null;return _sw(n);};}
+{const w=adjWinEnsure();const ax=w.querySelector('.ax'),f=ax.onclick;ax.onclick=e=>{if(SELE){e.stopPropagation();SELE=null;showSel();return;}f(e);};}
+{const _h=selWinHtml;selWinHtml=function(){if(!SELE)return _h();const T=endT(SELE.K)||{},o=T.o||[0,0,0],r=T.r||[0,0,0],s=T.s||1,st=SELSTEP,dg=v=>(v>0?'+':'')+v+'°';
+  let h=`<div class="ahd">${ENDN[SELE.K]}（見た目だけ）</div>`+STEPROW();
+  h+='<div class="ahd">動かす</div>'+SV('前後',fmtm(o[0]*FRONT)||'0m')+SB('ef:0,1','↑','前へ',st+'m')+SB('ef:0,-1','↓','後ろへ',st+'m')+SB('e0:o0','↺','最初に')
+    +SV('左右',fmtm(o[2]*FRONT)||'0m')+SB('ef:2,-1','←','左へ',st+'m')+SB('ef:2,1','→','右へ',st+'m')+SB('e0:o2','↺','最初に')
+    +SV('高さ',fmtm(o[1])||'0m')+SB('eh:-1','⇊','下げる','1m')+SB('ef:1,-1','↓','下げる',st+'m')+SB('ef:1,1','↑','上げる',st+'m')+SB('eh:1','⇈','上げる','1m')+SB('e0:o1','↺','最初に');
+  h+='<div class="ahd">回す・傾ける</div>'+SV('水平の向き',dg(r[0]))+[-45,-15,-5,5,15,45].map(a=>SB('er:0,'+a,a<0?'⟲':'⟳',(a<0?'左へ':'右へ'),Math.abs(a)+'°')).join('')+SB('e0:r0','↺','最初に')
+    +SV('前後に傾ける',dg(r[1]))+[-15,-5,5,15].map(a=>SB('er:1,'+a,a<0?'⤵':'⤴',a<0?'下へ':'上へ',Math.abs(a)+'°')).join('')+SB('e0:r1','↺','最初に')
+    +SV('左右に傾ける',dg(r[2]))+[-15,-5,5,15].map(a=>SB('er:2,'+a,a<0?'↙':'↘',a<0?'左へ':'右へ',Math.abs(a)+'°')).join('')+SB('e0:r2','↺','最初に');
+  h+='<div class="ahd">大きさ</div>'+SV('倍率','×'+s)+SB('es:-1','−','小さく')+SB('es:1','＋','大きく')+SB('e0:s','↺','最初に');
+  h+='<div class="ahd">まとめて</div>'+SB('e0:all','↺','全部を最初に')+`<div style="flex-basis:100%;font-size:11px;opacity:.8;margin:2px 0">つかんでドラッグすると水平に動きます（基準点に吸い付きます）。形は「🚚 前後」のタブで選びます。</div>`;
+  return h;};}
+{const _b=selWinBind;selWinBind=function(ab){if(!SELE)return _b(ab);ab.querySelectorAll('[data-sx]').forEach(b=>b.onclick=e=>{e.stopPropagation();const v=b.dataset.sx;
+  if(v.startsWith('st:')){SELSTEP=+v.slice(3);selWinRender();return;}
+  if(v.startsWith('ef:')){const [a,d]=v.slice(3).split(',').map(Number);endEdit(T=>{const o=(T.o||[0,0,0]).slice();o[a]=r3(clamp(o[a]+d*(a===1?1:FRONT)*SELSTEP,-6,a===1?8:6));T.o=o;});return;}
+  if(v.startsWith('eh:')){const d=+v.slice(3);endEdit(T=>{const o=(T.o||[0,0,0]).slice();o[1]=r3(clamp(o[1]+d,-6,8));T.o=o;});return;}
+  if(v.startsWith('er:')){const [a,d]=v.slice(3).split(',').map(Number);endEdit(T=>{const r=(T.r||[0,0,0]).slice();r[a]=a===0?((r[a]+d+540)%360)-180:clamp(r[a]+d,-90,90);T.r=r;});return;}
+  if(v.startsWith('es:')){const d=+v.slice(3);endEdit(T=>{let i=SELSC.indexOf(T.s||1);if(i<0)i=4;T.s=SELSC[clamp(i+d,0,SELSC.length-1)];});return;}
+  if(v.startsWith('e0:')){const w=v.slice(3);endEdit(T=>{if(w==='all'){delete T.o;delete T.r;delete T.s;return;}if(w==='s'){delete T.s;return;}const a=+w[1];const A=(w[0]==='o'?T.o:T.r);if(A){const B=A.slice();B[a]=0;if(w[0]==='o')T.o=B;else T.r=B;}},'最初に戻しました');return;}});};}
+{const _r=selWinRender;selWinRender=function(){_r();if(!SELE)return;const aw=document.getElementById('adjWin'),t=aw&&aw.querySelector('.at');if(t)t.textContent='⚙ 選んだ物：'+ENDN[SELE.K];};}
+// 選んだ物を黄色い枠で囲む
+{const _f=floorMarkParts;floorMarkParts=function(){const out=_f();if(!SELE)return out;const b=[1e9,1e9,1e9,-1e9,-1e9,-1e9];let any=false;
+  for(const p of (VS&&VS.base||[]))if(p.endK===SELE.K)for(const f of p.faces||[])for(const v of f.v||[]){any=true;for(let i=0;i<3;i++){b[i]=Math.min(b[i],v[i]);b[i+3]=Math.max(b[i+3],v[i]);}}
+  if(any){const c='#ffd84a',w=0.04,[x0,y0,z0,x1,y1,z1]=b;for(const [ya] of[[y0],[y1]]){out.push(boxPart(x0,ya-w,z0-w,x1,ya+w,z0+w,c,{em:1}));out.push(boxPart(x0,ya-w,z1-w,x1,ya+w,z1+w,c,{em:1}));out.push(boxPart(x0-w,ya-w,z0,x0+w,ya+w,z1,c,{em:1}));out.push(boxPart(x1-w,ya-w,z0,x1+w,ya+w,z1,c,{em:1}));}
+    for(const x of[x0,x1])for(const z of[z0,z1])out.push(boxPart(x-w,y0,z-w,x+w,y1,z+w,c,{em:1}));}
+  return out;};}
+// つかんでドラッグ：つかんだ高さの水平な面で動かし、基準点に吸い付く
+{const _s=sgrabStart;sgrabStart=function(x,y){if(mode!=='out'||editMode!=='ext'||gearView()||!editable())return _s(x,y);const e=endHit(x,y);if(!e)return _s(x,y);
+  const it=pickItemRay(x,y),itT=it?PIRT:1e9,bk=bkPickB(x,y),bh=sgRay(x,y);if(itT<e.t-0.05||(bk&&bk.t<e.t-0.05)||(bh&&bh.t<e.t-0.05))return _s(x,y);
+  const T=endT(e.K)||{};sgrab={kind:'end',K:e.K,y:e.P[1],P0:e.P.slice(),o0:(T.o||[0,0,0]).slice(),snap:snapshot(),moved:false};SELE={K:e.K};SELS=null;SELW=null;SELB=null;selSet.clear();showSel();
+  toast(`「${ENDN[e.K]}」をつかみました。ドラッグで動かします`);return true;};}
+{const _m=sgrabMove;sgrabMove=function(x,y){const g=sgrab;if(!g||g.kind!=='end')return _m(x,y);const [O,D]=bkRay(x,y);if(Math.abs(D[1])<1e-4)return;const t=(g.y-O[1])/D[1];if(!(t>0))return;
+  const P=v3.add(O,v3.mul(D,t)),st=SNSTEP(),G=v=>Math.round(v/st)*st;const o=[G(g.o0[0]+P[0]-g.P0[0]),g.o0[1],G(g.o0[2]+P[2]-g.P0[2])].map(v=>r3(clamp(v,-6,8)));
+  CFG.endT=CFG.endT||{};const T=CFG.endT[g.K]=CFG.endT[g.K]||{};if(T.o&&T.o[0]===o[0]&&T.o[2]===o[2])return;T.o=o;g.moved=true;changed(true);};}
+{const _v=vehUiReset;vehUiReset=function(){SELE=null;return _v.apply(this,arguments);};}
