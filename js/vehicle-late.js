@@ -367,7 +367,7 @@ const selwS=()=>SELW&&Array.isArray(CFG.bs)&&isWpnS(CFG.bs[SELW.q])?CFG.bs[SELW.
   for(const q of[SELW.q,m]){if(q==null)continue;const I=WPNINFO.find(x=>x.q===q);if(!I)continue;const r=I.sz*Math.max(ITEMS[I.k].w,ITEMS[I.k].d)/2+0.08,C=v3.add(I.Q,v3.mul(I.N,0.04));
     const pt=(u,v)=>v3.add(C,v3.add(v3.mul(I.f,u),v3.mul(I.Z,v)));for(const [u0,v0,u1,v1] of[[-r,-r,r,-r],[r,-r,r,r],[r,r,-r,r],[-r,r,-r,-r]])out.push(beamPart(pt(u0,v0),pt(u1,v1),0.07,'#ffd25a'));out.forEach(p=>{if(p.beam)p.em=1;});}
   return out;};}
-{const _b=bsBuild;bsBuild=function(s,P,N,B){const r0=WPNROT.length,i0=WPNINFO.length;const o=_b(s,P,N,B);const XM=s&&(s.fo||s.rt||(s.sc&&s.sc!==1))&&o&&o.length?bsFineM(s,P,N):null;if(!XM)return o;
+{const _b=bsBuild;bsBuild=function(s,P,N,B){const r0=WPNROT.length,i0=WPNINFO.length;const o=_b(s,P,N,B);const XM=s&&(s.fo||s.rt)&&o&&o.length?bsFineM(s,P,N):null;if(!XM)return o;
   for(const p of o)xfPartM(p,XM);for(let q=r0;q<WPNROT.length;q++){const e=WPNROT[q];e.xf=e.xf?M4.mul(XM,e.xf):XM;}
   for(let q=i0;q<WPNINFO.length;q++){const I=WPNINFO[q];I.Q=m4pt(XM,I.Q);I.pos=m4pt(XM,I.pos);for(const k of['N','f','Z'])I[k]=norm(m4dir(XM,I[k]));}
   return o;};}
@@ -733,20 +733,3 @@ function endEdit(fn,msg){if(!editable()){toast('改造は都市の中でだけ�
   const P=v3.add(O,v3.mul(D,t)),st=SNSTEP(),G=v=>Math.round(v/st)*st;const o=[G(g.o0[0]+P[0]-g.P0[0]),g.o0[1],G(g.o0[2]+P[2]-g.P0[2])].map(v=>r3(clamp(v,-6,8)));
   CFG.endT=CFG.endT||{};const T=CFG.endT[g.K]=CFG.endT[g.K]||{};if(T.o&&T.o[0]===o[0]&&T.o[2]===o[2])return;T.o=o;g.moved=true;changed(true);};}
 {const _v=vehUiReset;vehUiReset=function(){SELE=null;return _v.apply(this,arguments);};}
-
-/* ==== 置いた物すべてに倍率・左右対称（製造面の更新リストの15個目 2026-12-18）
-   表面に付けた部品（装甲・パーツ・灯り・装置・面の武装）にも倍率 ×0.5〜×3（CFG.bs の sc。付けた所を中心に大きくする。見た目だけ） ==== */
-{const _f=bsFineM;bsFineM=function(s,P,N){const M0=_f(s,P,N),k=s&&s.sc&&s.sc!==1?s.sc:1;if(k===1)return M0;const S=M4.id();S[0]=S[5]=S[10]=k;
-  const MS=M4.mul(M4.tr(P[0],P[1],P[2]),M4.mul(S,M4.tr(-P[0],-P[1],-P[2])));return M0?M4.mul(M0,MS):MS;};}
-{const _h=bsFineHtml;bsFineHtml=function(s,isW){const k=(s&&s.sc)||1,B=(id,ic,n,sm)=>`<button class="it" data-fx="${id}">${ic?`<div style="font-size:15px;line-height:18px;margin-bottom:1px">${ic}</div>`:''}${n}${sm!=null?`<small>${sm}</small>`:''}</button>`;
-  return _h(s,isW)+'<div class="ahd">大きさ（見た目だけ）</div>'+SV('倍率','×'+k)+B('sc:-','−','小さく',null)+B('sc:+','＋','大きく',null)+B('sc:r','↺','最初に',null);};}
-{const _b=bsFineBind;bsFineBind=function(ab,getQ){_b(ab,getQ);ab.querySelectorAll('[data-fx^="sc:"]').forEach(b=>b.onclick=e=>{e.stopPropagation();const a=b.dataset.fx.slice(3);const q=getQ();if(q==null&&!(SELS&&SELS.wall))return;
-  bsFineEdit(q,t=>{let i=SELSC.indexOf(t.sc||1);if(i<0)i=4;const v=a==='r'?1:SELSC[clamp(i+(a==='+'?1:-1),0,SELSC.length-1)];if(v===1)delete t.sc;else t.sc=v;},a==='r'?'大きさを最初に戻しました':null);selWinRender();});};}
-// 左右対称は1つにまとめる（ブロック・表面の物・タイヤ・脚・腕）。右の帯のボタンでも、今までのタブのボタンでも、全部が一緒に変わる
-let SYMG=!!BKS.mir;
-function symSet(v){SYMG=!!v;BKS.mir=SYMG;TIRESYM=SYMG;LEGSYM=SYMG;ARMSYM=SYMG;}
-symSet(SYMG);
-{const _bp=buildPalette;buildPalette=function(){const ch=[BKS.mir,TIRESYM,LEGSYM,ARMSYM].find(v=>!!v!==SYMG);if(ch!==undefined)symSet(ch);_bp();if(editMode!=='ext')return;const op=document.getElementById('opts');if(!op)return;
-  const b=document.createElement('button');b.className='it snp'+(SYMG?' on':'');b.innerHTML=`左右対称<small>${SYMG?'オン':'オフ'}</small>`;b.title='ブロック・表面の物・タイヤ・脚・腕に効きます';
-  b.onclick=e=>{e.stopPropagation();symSet(!SYMG);toast(SYMG?'左右対称：オン（ブロック・表面の物・タイヤ・脚・腕）':'左右対称：オフ（1つずつ）');buildPalette();};
-  const f=op.querySelector('[data-snp]');if(f)op.insertBefore(b,f);else{const q=op.querySelector('.qa');if(q)op.insertBefore(b,q);else op.appendChild(b);}};}
