@@ -620,3 +620,74 @@ function siteTick(hours,dt){jobTick();RADAR.t-=dt;if(RADAR.t<=0){RADAR.t=1;RADAR
   SITE.saveT+=dt;if(SITE.saveT>4){SITE.saveT=0;saveSites();saveInv();}}
 function siteHud(){const s=SITE.cur;if(!s)return'';const st=siteSt(s);const u=RES[s.res]?RES[s.res].unit:'t';const what=s.yields?Object.keys(s.yields).map(k=>RES[k].name).join('・'):RES[s.res].name;
   return`<br><span style="font-size:11px;color:#9fe0c0">${s.name}（${what}・${TIERN[s.tier]}）${st.k?`　残り${Math.round(st.rem)}${u}`:'　量はレーダーで調べられます'}</span><br><span style="font-size:10.5px;color:var(--dim)">${s.yields?'':'売値の目安 '+PRICE[s.res]+'Cr/'+u}</span>${SITE.msg?`<br><span style="font-size:11px;color:#f0c060">${SITE.msg}</span>`:''}`;}
+// 大きな地図（作者の希望 2026-12-18「高度が見えるマップ・通行可能ルート」「マップのオンオフ」「ファストトラベルがオンの時はクリックで飛べる」）
+// 小さな地図の上の「🗺 地図」か小さな地図を押すと開く。高さの色・等高線・通れない所・道と自然の坂・見つけた場所を表示／非表示で選べる
+const BIGMAP={G:256,H:null,B:null,img:null,busy:false,o:{col:1,cont:1,block:1,road:1,site:1},ft:false,open:false};
+try{const s=JSON.parse(localStorage.getItem('crawlerBigMap')||'{}');if(s.o)Object.assign(BIGMAP.o,s.o);BIGMAP.ft=!!s.ft;}catch(e){}
+function bmSave(){try{localStorage.setItem('crawlerBigMap',JSON.stringify({o:BIGMAP.o,ft:BIGMAP.ft}));}catch(e){}}
+// 通れない所：1＝山稜の急な斜面・2＝崖・3＝不可侵地域（閉じているとき）
+function bmBlock(x,z){const r=crtR(x,z);if(r>ridgeFoot(x,z)+260)return 1;if(bowlCliff(x,z,0))return 2;
+  if(MESA.on){const k=mesaK(x,z);if(k>0.03&&k<0.97&&mesaRamp(x,z)<0.3)return 2;}if(r<CRT.zone&&!zoneOpen())return 3;return 0;}
+const BMCOL=[[-450,[70,60,140]],[-200,[90,130,170]],[0,[110,170,120]],[250,[190,200,110]],[550,[225,190,110]],[800,[200,140,80]],[1100,[160,100,70]],[1350,[190,170,160]],[1600,[250,250,250]]];
+function bmCol(v){for(let i=1;i<BMCOL.length;i++){const [a,ca]=BMCOL[i-1],[b,cb]=BMCOL[i];if(v<=b){const t=clamp((v-a)/(b-a),0,1);return ca.map((c,k)=>c+(cb[k]-c)*t);}}return BMCOL[BMCOL.length-1][1];}
+// 高さを少しずつ調べる（重いので、開いたときに1回だけ。iPadでも止まらないよう小分けにする）
+function bmBuild(done){if(BIGMAP.H){done();return;}if(BIGMAP.busy)return;BIGMAP.busy=true;const G=BIGMAP.G,c=MAPS/G,H=new Float32Array(G*G),B=new Uint8Array(G*G);let j=0;
+  const step=()=>{const t0=performance.now();while(j<G&&performance.now()-t0<30){for(let i=0;i<G;i++){const x=(i+0.5)*c,z=(j+0.5)*c,r=crtR(x,z);H[j*G+i]=r<25600?rawH(x,z):1600;B[j*G+i]=r<25600?bmBlock(x,z):1;}j++;}
+    const p=document.getElementById('bmMsg');if(p)p.textContent=`地図を作っています… ${Math.round(j/G*100)}%`;
+    if(j<G)setTimeout(step,0);else{BIGMAP.H=H;BIGMAP.B=B;BIGMAP.busy=false;BIGMAP.img=null;done();}};step();}
+// 地面の絵（高さの色と陰・等高線・通れない所）を作っておく
+function bmImage(){const o=BIGMAP.o,key=[o.col,o.cont,o.block,zoneOpen()?1:0].join();if(BIGMAP.img&&BIGMAP.img.key===key)return BIGMAP.img;
+  const G=BIGMAP.G,S=2,cv=document.createElement('canvas');cv.width=cv.height=G*S;const g=cv.getContext('2d'),im=g.createImageData(G*S,G*S),D=im.data,H=BIGMAP.H,B=BIGMAP.B,c=MAPS/G;
+  const h=(i,j)=>H[clamp(j,0,G-1)*G+clamp(i,0,G-1)];
+  for(let j=0;j<G;j++)for(let i=0;i<G;i++){const v=h(i,j),r=Math.hypot((i+0.5)*c-CRT.cx,(j+0.5)*c-CRT.cz);let col;
+    if(r>25600)col=[60,54,50];else{const dx=(h(i+1,j)-h(i-1,j))/(2*c),dz=(h(i,j+1)-h(i,j-1))/(2*c),nx=-dx*2.5,nz=-dz*2.5,l=Math.hypot(nx,1,nz),sh=clamp((nx*-0.6+0.7+nz*-0.4)/l/0.7,0.45,1.2);
+      col=(o.col?bmCol(v):[200,186,160]).map(q=>Math.min(255,q*sh));}
+    const b=B[j*G+i];
+    for(let a=0;a<S;a++)for(let q=0;q<S;q++){const X=i*S+a,Y=j*S+q,p=(Y*G*S+X)*4;let cc=col;
+      if(o.block&&r<=25600){if(b===2)cc=((X+Y)%4<2)?[160,30,30]:[95,20,20];else if(b===1)cc=((X-Y)%6===0)?[40,36,34]:col.map(q=>q*0.55+31);else if(b===3)cc=((X+Y)%6===0)?[200,150,255]:col;}
+      D[p]=cc[0];D[p+1]=cc[1];D[p+2]=cc[2];D[p+3]=255;}}
+  g.putImageData(im,0,0);
+  if(o.cont){for(let j=0;j<G-1;j++)for(let i=0;i<G-1;i++){const v=h(i,j);if(Math.hypot((i+0.5)*c-CRT.cx,(j+0.5)*c-CRT.cz)>25300)continue;for(const [ni,nj] of[[i+1,j],[i,j+1]]){const w=h(ni,nj),a=Math.min(v,w),b2=Math.max(v,w);
+    for(let L=(Math.floor(a/100)+1)*100;L<=b2;L+=100){const big=L%500===0;g.fillStyle=big?'rgba(40,30,24,.9)':'rgba(70,56,46,.55)';const x=i*S+S/2+(ni!==i?S/2:0),y=j*S+S/2+(nj!==j?S/2:0);g.fillRect(x-(big?1:0.5),y-(big?1:0.5),big?2:1,big?2:1);}}}}
+  cv.key=key;BIGMAP.img=cv;return cv;}
+function bmDraw(){const cv=document.getElementById('bmCanvas');if(!cv||!BIGMAP.H)return;const g=cv.getContext('2d'),S=cv.width,k=S/MAPS,o=BIGMAP.o;g.clearRect(0,0,S,S);
+  g.imageSmoothingEnabled=true;g.drawImage(bmImage(),0,0,S,S);
+  if(o.road){g.lineCap='round';g.lineJoin='round';for(const [w,cl] of[[6,'#1e1814'],[2.6,'#fffae6']]){g.strokeStyle=cl;g.lineWidth=w;for(const road of MAP.roads){g.beginPath();road.forEach((s,i)=>{if(!i)g.moveTo(s[0]*k,s[1]*k);g.lineTo(s[2]*k,s[3]*k);});g.stroke();}}
+    for(const s of BOWL.S)for(const p of s.pass){const R=bowlR(s,p),x=(CRT.cx+Math.cos(p)*R)*k,z=(CRT.cz+Math.sin(p)*R)*k,ux=Math.cos(p)*S*0.016,uz=Math.sin(p)*S*0.016;
+      for(const [w,cl] of[[6,'#145a1e'],[2.6,'#78f078']]){g.strokeStyle=cl;g.lineWidth=w;g.beginPath();g.moveTo(x-ux,z-uz);g.lineTo(x+ux,z+uz);g.stroke();}}}
+  if(o.site){for(const s of MAP.sites){const st=SITEST[s.id];if(!st||!st.f)continue;if(s.kind==='ruin'){g.fillStyle='#96e6dc';g.strokeStyle='#28203a';g.lineWidth=2;g.fillRect(s.x*k-5,s.z*k-5,10,10);g.strokeRect(s.x*k-5,s.z*k-5,10,10);}
+    else{g.fillStyle=s.kind==='wreck'?'#9aa0a8':RES[s.res].col;g.beginPath();g.arc(s.x*k,s.z*k,3,0,7);g.fill();}}
+    for(const j of JOBST.active){if(j.to){const c=cityByName(j.to);g.strokeStyle='#7aff8a';g.lineWidth=2.5;g.beginPath();g.arc(c.x*k,c.z*k,12,0,7);g.stroke();}}}
+  const fs=Math.max(11,Math.round(S/62));g.font=`bold ${fs}px sans-serif`;g.lineJoin='round';
+  for(const p of MAP.cities){const x=p.x*k,z=p.z*k;g.fillStyle='#f07828';g.strokeStyle='#1e140a';g.lineWidth=2;g.beginPath();g.arc(x,z,fs*0.45,0,7);g.fill();g.stroke();
+    const t=`${p.name} ${Math.round(p.h)}m`;g.lineWidth=4;g.strokeStyle='rgba(250,245,235,.95)';g.strokeText(t,x+fs*0.7,z+fs*0.35);g.fillStyle='#1e140c';g.fillText(t,x+fs*0.7,z+fs*0.35);}
+  const [fx,fz]=fwdW(),x=VEH.x*k,z=VEH.z*k,a=fs*0.9;g.fillStyle='#7aff8a';g.strokeStyle='#0a280e';g.lineWidth=2;g.beginPath();g.moveTo(x+fx*a,z+fz*a);g.lineTo(x-fx*a*0.6-fz*a*0.5,z-fz*a*0.6+fx*a*0.5);g.lineTo(x-fx*a*0.6+fz*a*0.5,z-fz*a*0.6-fx*a*0.5);g.closePath();g.fill();g.stroke();
+  if(BIGMAP.pick){const [px,pz]=BIGMAP.pick;g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.arc(px*k,pz*k,8,0,7);g.stroke();}}
+function bmUi(){const ft=BIGMAP.ft,o=BIGMAP.o,b=(k,n)=>`<button data-o="${k}" class="${o[k]?'on':''}">${o[k]?'☑':'☐'} ${n}</button>`;
+  document.getElementById('bmBar').innerHTML=`<b>🗺 地図</b>${b('col','高さの色')}${b('cont','等高線')}${b('block','通れない所')}${b('road','道と坂')}${b('site','見つけた場所')}
+    <button id="bmFt" class="${ft?'on':''}">✈ ファストトラベル：${ft?'オン':'オフ'}</button><button id="bmClose">✕ 閉じる</button>`;}
+function bmInfo(x,z){const b=bmBlock(x,z),h=Math.round(rawH(x,z)),c=cityAt(x,z);return `${c?c.name+'　':''}高さ ${h}m　${['通れる','山稜の急な斜面（通れない）','崖（通れない）','不可侵地域（物語を進めると入れる）'][b]}`;}
+function bmOpen(){let w=document.getElementById('bigMap');
+  if(!w){w=document.createElement('div');w.id='bigMap';w.innerHTML=`<div id="bmBar"></div><div id="bmWrap"><canvas id="bmCanvas"></canvas><div id="bmMsg"></div></div>
+      <div id="bmLeg"><span><i style="background:linear-gradient(90deg,${BMCOL.map(q=>`rgb(${q[1].join()})`).join()})"></i>−400m〜1500m</span><span><i class="rd"></i>道（崖を横切る所はゆるい坂）</span><span><i class="ps"></i>自然の坂</span><span><i class="cl"></i>崖（通れない）</span><span><i class="rg"></i>山稜の急な斜面（通れない）</span></div><div id="bmInfo"></div>`;
+    document.body.appendChild(w);const st=document.createElement('style');st.textContent=`#bigMap{position:fixed;inset:0;z-index:60;background:rgba(20,16,12,.88);display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px;box-sizing:border-box;color:#f1e6d4;font-size:13px}
+#bmBar{display:flex;flex-wrap:wrap;gap:5px;align-items:center;justify-content:center}#bmBar b{margin-right:6px}#bmBar button{background:#3a2e24;color:#f1e6d4;border:1px solid #6a5440;border-radius:7px;padding:6px 9px;font-size:13px}#bmBar button.on{background:#f0a24a;color:#201810;border-color:#f0a24a}
+#bmWrap{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;width:100%}#bmCanvas{touch-action:none;border-radius:8px;max-width:100%;max-height:100%}#bmMsg{position:absolute;font-size:16px}
+#bmLeg{display:flex;flex-wrap:wrap;gap:4px 14px;justify-content:center;font-size:12px}#bmLeg i{display:inline-block;width:34px;height:10px;margin-right:5px;vertical-align:middle;border-radius:2px}#bmLeg i.rd{background:#fffae6;outline:2px solid #1e1814}#bmLeg i.ps{background:#78f078;outline:2px solid #145a1e}#bmLeg i.cl{background:repeating-linear-gradient(45deg,#a01e1e 0 3px,#5f1414 3px 6px)}#bmLeg i.rg{background:repeating-linear-gradient(-45deg,#28241f 0 1px,#6e665e 1px 6px)}
+#bmInfo{min-height:18px;font-size:13px;color:#ffe0a0}#bmMapBtn{position:fixed;right:10px;bottom:196px;z-index:5;background:#3a2e24;color:#f1e6d4;border:1px solid #6a5440;border-radius:7px;padding:5px 10px;font-size:13px}`;document.head.appendChild(st);
+    w.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;if(t.id==='bmClose'){bmClose();return;}
+      if(t.id==='bmFt'){BIGMAP.ft=!BIGMAP.ft;bmSave();bmUi();toast(BIGMAP.ft?'ファストトラベル：オン（地図を押すと、そこへ飛びます）':'ファストトラベル：オフ');return;}
+      if(t.dataset.o){BIGMAP.o[t.dataset.o]^=1;bmSave();bmUi();bmDraw();}});
+    const cv=w.querySelector('#bmCanvas');cv.addEventListener('pointerdown',e=>{if(!BIGMAP.H)return;const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*MAPS,z=(e.clientY-r.top)/r.height*MAPS;BIGMAP.pick=[x,z];
+      const inf=document.getElementById('bmInfo');if(BIGMAP.ft)bmTravel(x,z,inf);else{inf.textContent=bmInfo(x,z);bmDraw();}});}
+  w.style.display='flex';BIGMAP.open=true;BIGMAP.pick=null;bmUi();document.getElementById('bmInfo').textContent=BIGMAP.ft?'地図を押すと、そこへ飛びます':'地図を押すと、その場所の高さと通れるかが出ます';
+  const cv=document.getElementById('bmCanvas'),wr=document.getElementById('bmWrap').getBoundingClientRect(),S=Math.max(240,Math.floor(Math.min(wr.width,wr.height)));const dpr=Math.min(2,window.devicePixelRatio||1);
+  cv.width=cv.height=Math.round(S*dpr);cv.style.width=cv.style.height=S+'px';
+  bmBuild(()=>{const m=document.getElementById('bmMsg');if(m)m.textContent='';bmDraw();});}
+function bmClose(){const w=document.getElementById('bigMap');if(w)w.style.display='none';BIGMAP.open=false;}
+// 押した所へ飛ぶ（通れない所には飛ばない）。お金・燃料・時間は使わない
+function bmTravel(x,z,inf){const b=bmBlock(x,z);if(b||x<20||z<20||x>MAPS-20||z>MAPS-20){inf.textContent='そこへは飛べません：'+bmInfo(x,z);BIGMAP.pick=[x,z];bmDraw();return;}
+  VEH.x=x;VEH.z=z;VEH.v=0;VEH.y=groundH(x,z);recenterTerrain();const c=cityAt(x,z);toast(`${c?c.name:'高さ '+Math.round(VEH.y)+'m の所'}へ飛びました`);bmClose();}
+afterLoad(()=>{const mm=document.getElementById('minimap');if(!mm)return;const b=document.createElement('button');b.id='bmMapBtn';b.textContent='🗺 地図';b.style.cssText='position:fixed;right:10px;bottom:196px;z-index:5;background:#3a2e24;color:#f1e6d4;border:1px solid #6a5440;border-radius:7px;padding:5px 10px;font-size:13px';b.onclick=bmOpen;mm.parentNode.appendChild(b);
+  mm.style.cursor='pointer';mm.addEventListener('click',bmOpen);
+  setInterval(()=>{const mr=mm.getBoundingClientRect();b.style.display=getComputedStyle(mm).display==='none'||mr.width<10?'none':'';if(mr.width>=10){b.style.right=Math.max(4,innerWidth-mr.right)+'px';b.style.bottom=(innerHeight-mr.top+4)+'px';}if(BIGMAP.open&&BIGMAP.H)bmDraw();},500);});
