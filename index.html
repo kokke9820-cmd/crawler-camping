@@ -9154,8 +9154,10 @@ addEventListener('resize',()=>setTimeout(placeViewBar,50));
 document.addEventListener('pointerdown',e=>{const hb=document.getElementById('palHelp');if(hb&&hb.classList.contains('show')&&!hb.contains(e.target)&&!(e.target.closest&&e.target.closest('.qh')))hb.classList.remove('show');},true);
 /* ---- 「見る」で選んだ物を小窓で調整する（作者の指示。家具・装備・武装・積荷・大型ブロック・足回り）：1マスずつ・細かく動かす、回す、倍率、形 ---- */
 // 家具・装備の細かい位置と倍率（見た目だけ。置いたマスはそのまま）：o.ox・o.oz（前後・左右 m）、o.oy（高さ m）、o.sc（倍率）
-const SELSC=[0.5,0.6,0.75,0.9,1,1.1,1.25,1.5,1.75,2,2.5,3],SELSTEP=0.125;
-function itemXf(o){return{ox:o.ox||0,oy:o.oy||0,oz:o.oz||0,sc:o.sc||1,ry:o.ry||0};}
+const SELSC=[0.5,0.6,0.75,0.9,1,1.1,1.25,1.5,1.75,2,2.5,3],SELSTEP0=0.125;let SELSTEP=0.05;   // 細かく動かす刻み（作者の指示 2026-12-18：細かく。0.05m・0.25m を選べる）
+function itemXf(o){return{ox:o.ox||0,oy:o.oy||0,oz:o.oz||0,sc:o.sc||1,ry:o.ry||0,tf:o.tf||0,ts:o.ts||0};}
+// 見た目の回転：水平の向き ry・前後に傾ける tf（前へ＋）・左右に傾ける ts（右へ＋）。床の真ん中を軸に回す
+function itemRotM(X){if(!X.ry&&!X.tf&&!X.ts)return null;const D=Math.PI/180;let M=X.ry?M4.ry(X.ry*D):M4.id();if(X.tf)M=M4.mul(M4.rz(-FRONT*X.tf*D),M);if(X.ts)M=M4.mul(M4.rx(FRONT*X.ts*D),M);return M;}
 function xfPt(p,c,s,d){return[c[0]+(p[0]-c[0])*s+d[0],c[1]+(p[1]-c[1])*s+d[1],c[2]+(p[2]-c[2])*s+d[2]];}
 {const _b=buildItemParts;buildItemParts=function(it,out){const n0=out.length,r0=ROTSINK?ROTSINK.length:0,c0=CRANES.length;_b(it,out);
   if(it.pc){const P=out.slice(n0);if(ROTSINK)for(let q=r0;q<ROTSINK.length;q++)if(ROTSINK[q].parts)P.push(...ROTSINK[q].parts);paintApply(P,it.pc,{furn:!itemMachine(it)});}
@@ -9164,9 +9166,9 @@ function xfPt(p,c,s,d){return[c[0]+(p[0]-c[0])*s+d[0],c[1]+(p[1]-c[1])*s+d[1],c[
   if(it.id!==-9&&rhFlex(it)&&RHT[it.lv||0]&&RHT[it.lv||0].size){const lim=ceilLim(it.lv||0,tilesOf(it));if(lim<LH-CEILGAP-1e-6){const h0=itemH0(it)*(it.sc||1)+Math.max(0,it.oy||0),y0=lvY(it.lv||0);
     if(h0>lim){ySquash(out,n0,y0,lim,h0);if(ROTSINK)for(let q=r0;q<ROTSINK.length;q++){const e=ROTSINK[q];if(e.parts)ySquash(e.parts,0,y0,lim,h0);if(e.pivot)e.pivot=[e.pivot[0],y0+(e.pivot[1]-y0)*lim/h0,e.pivot[2]];}}}}
   const _dr=itemDrop(it);
-  const X=itemXf(it);if(!X.ox&&!X.oy&&!X.oz&&X.sc===1&&!X.ry&&!_dr)return;const [fw,fd]=fp(it),c=[it.i+fw/2-L/2,lvY(it.lv||0),it.j+fd/2-W/2],d=[X.ox,X.oy-_dr,X.oz],s=X.sc;
+  const X=itemXf(it);if(!X.ox&&!X.oy&&!X.oz&&X.sc===1&&!X.ry&&!X.tf&&!X.ts&&!_dr)return;const [fw,fd]=fp(it),c=[it.i+fw/2-L/2,lvY(it.lv||0),it.j+fd/2-W/2],d=[X.ox,X.oy-_dr,X.oz],s=X.sc;
   // 見た目の向き（作者の希望 2026-12-16）：真ん中を軸に ry 度だけ回す（置いたマスは同じ）
-  const RY=X.ry?M4.ry(X.ry*Math.PI/180):null,rv=q=>RY?[RY[0]*q[0]+RY[4]*q[1]+RY[8]*q[2],RY[1]*q[0]+RY[5]*q[1]+RY[9]*q[2],RY[2]*q[0]+RY[6]*q[1]+RY[10]*q[2]]:q;
+  const RY=itemRotM(X),rv=q=>RY?[RY[0]*q[0]+RY[4]*q[1]+RY[8]*q[2],RY[1]*q[0]+RY[5]*q[1]+RY[9]*q[2],RY[2]*q[0]+RY[6]*q[1]+RY[10]*q[2]]:q;
   const T=p=>{if(!RY)return xfPt(p,c,s,d);const q=rv([p[0]-c[0],p[1]-c[1],p[2]-c[2]]);return xfPt([q[0]+c[0],q[1]+c[1],q[2]+c[2]],c,s,d);};
   // 操縦室は、細かい位置・高さ・倍率を正面の外装（正面操縦席）だけにかける。中の座席・画面は動かさない（作者の希望 2026-12-16）
   const ck=!!(ITEMS[it.t]&&ITEMS[it.t].cockpit);
@@ -9317,8 +9319,10 @@ function selWinHtml(){const B=selbB();let h='';
   h+='<div class="ahd">1マスずつ動かす</div>'+SB('g:1,0','⬆','前へ','1マス')+SB('g:-1,0','⬇','後ろへ','1マス')+SB('g:0,-1','⬅','左へ','1マス')+SB('g:0,1','➡','右へ','1マス')+SB('gu','⤒','上の階へ',null)+SB('gd','⤓','下の階へ',null)+SB('g0','↺','最初の場所',null);
   if(one){const X=itemXf(one);
     const CK=ITEMS[one.t]&&ITEMS[one.t].cockpit?'・正面の外装だけ動く':'';
-    h+=`<div class="ahd">細かく動かす（${SELSTEP}mずつ・見た目だけ${CK}）</div>`+SB('f:1,0,0','↑','前へ',fmtm(X.ox*FRONT))+SB('f:-1,0,0','↓','後ろへ',null)+SB('f:0,0,-1','←','左へ',fmtm(-X.oz*FRONT))+SB('f:0,0,1','→','右へ',null)+SB('f0','↺','位置を戻す',null)
-      +(CK?'<div class="ahd">高さ（正面の外装だけ動く）</div>':'<div class="ahd">高さ（上げると台座の柱が伸びて支える）</div>')+SV('高さ',fmtm(X.oy)||'0m')+SB('hy:-1','⇊','下げる','1m')+SB('hy:-0.125','↓','下げる','0.125m')+SB('hy:0.125','↑','上げる','0.125m')+SB('hy:1','⇈','上げる','1m')+SB('hy0','↺','ふつうの高さ',null);
+    h+=STEPROW()+`<div class="ahd">細かく動かす（${SELSTEP}mずつ・見た目だけ${CK}）</div>`+SV('前後',fmtm(X.ox*FRONT)||'0m')+SB('f:1,0,0','↑','前へ',null)+SB('f:-1,0,0','↓','後ろへ',null)+SB('fx0','↺','最初に',null)
+      +SV('左右',fmtm(X.oz*FRONT)||'0m')+SB('f:0,0,-1','←','左へ',null)+SB('f:0,0,1','→','右へ',null)+SB('fz0','↺','最初に',null)
+      +(CK?'<div class="ahd">高さ（正面の外装だけ動く）</div>':'<div class="ahd">高さ（上げると台座の柱が伸びて支える）</div>')+SV('高さ',fmtm(X.oy)||'0m')+SB('hy:-1','⇊','下げる','1m')+SB('hy:-'+SELSTEP,'↓','下げる',SELSTEP+'m')+SB('hy:'+SELSTEP,'↑','上げる',SELSTEP+'m')+SB('hy:1','⇈','上げる','1m')+SB('hy0','↺','最初に',null)
+      +TILTROWS(X);
     h+='<div class="ahd">倍率（見た目だけ。置いたマスは同じ）</div>'+SV('倍率','×'+X.sc)+SB('s-','','−',null)+SB('s+','','＋',null)+SB('s1','↺','元の大きさ','×1');
     if(!ITEMS[one.t].turn)h+=ROTROWS(X.ry);
     // 向き・大きさ・砲身や腕の先の角度（作者の希望 2026-12-15）
@@ -9332,7 +9336,12 @@ function selWinHtml(){const B=selbB();let h='';
   return h;}
 // 回す（作者の希望 2026-12-16）：90°ずつ置き直す回転と、見た目だけの細かい向き（15°ずつ）
 function ROTROWS(ry){return'<div class="ahd">回す（90°ずつ・置くマスも回る）</div>'+SB('rot:-1','⟲','左へ','90°')+SB('rot:1','⟳','右へ','90°')+SB('rot0','↺','最初の向き',null)
-  +'<div class="ahd">細かい向き（見た目だけ）</div>'+(ry!=null?SV('向き',(ry>0?'+':'')+ry+'°'):'')+SB('ry:-45','⤺','左へ','45°')+SB('ry:-15','⟲','左へ','15°')+SB('ry:15','⟳','右へ','15°')+SB('ry:45','⤻','右へ','45°')+SB('ry0','↺','元の向き','0°');}
+  +'<div class="ahd">細かい向き（水平に回す・見た目だけ）</div>'+(ry!=null?SV('向き',(ry>0?'+':'')+ry+'°'):'')+SB('ry:-45','⤺','左へ','45°')+SB('ry:-15','⟲','左へ','15°')+SB('ry:-5','↶','左へ','5°')+SB('ry:5','↷','右へ','5°')+SB('ry:15','⟳','右へ','15°')+SB('ry:45','⤻','右へ','45°')+SB('ry0','↺','最初に',null);}
+// 細かく動かす刻み（0.05m・0.25m）
+function STEPROW(){return'<div class="ahd">動かす刻み</div>'+[0.05,0.25].map(v=>SB('st:'+v,'',v+'m',v===0.05?'細かく':'大きく',SELSTEP===v)).join('');}
+// 傾ける（見た目だけ。作者の指示 2026-12-18：全角度で）。前後に傾ける tf・左右に傾ける ts
+function TILTROWS(X){const r=(f,n,a,b)=>`<div class="ahd">${n}（見た目だけ）</div>`+SV('角度',((X[f]>0?'+':'')+(X[f]||0))+'°')+[-45,-15,-5].map(d=>SB(f+':'+d,'',a,(-d)+'°')).join('')+[5,15,45].map(d=>SB(f+':'+d,'',b,d+'°')).join('')+SB(f+'0','↺','最初に',null);
+  return r('tf','前後に傾ける','後ろへ','前へ')+r('ts','左右に傾ける','左へ','右へ');}
 // 家具・設備の最初の場所と向き（初めて1マス動かす・回す前の i・j・階・向きを _0 に残す。作者の指示 2026-12-18）
 function it0(its){for(const o of its)if(!o._0)o._0={i:o.i,j:o.j,lv:o.lv||0,r:o.r||0};}
 function itReset0(its,rot){if(!editable()){toast('改造は都市の中でだけできます');return;}const ids=new Set(its.map(o=>o.id));const snap=snapshot();let n=0,ng=0;
@@ -9357,7 +9366,7 @@ function selWinBind(ab){const q=s=>ab.querySelectorAll(s);
       else if(v.startsWith('zx')){const f=+v.slice(2);selbEdit(B=>{for(const k of['a','b','h'])B[k]=Math.round(clamp(B[k]*f,0.25,8)*100)/100;},`大きさを ×${f} にしました`);}
       else if(v.startsWith('ry')||v.startsWith('rx')){const d=+v.slice(2);selbEdit(B=>bkRot2(B,v[1],d));}
       else if(v[0]==='r'){const a=+v.slice(1)*Math.PI/180;selbEdit(B=>{const n=norm(B.n),t=norm(B.t),c=v3.cross(n,t),cs=Math.cos(a),sn=Math.sin(a);B.t=[0,1,2].map(i=>r3(t[i]*cs+c[i]*sn));});}
-      else if(v[0]==='m'){const ax=v[1],sg=v[2]==='+'?0.25:-0.25;selbEdit(B=>{const n=norm(B.n),t=norm(B.t),vv=norm(v3.cross(n,t));const D=ax==='t'?t:ax==='v'?(B.f?vv.map(x=>-x):vv):n;B.o=B.o.map((x,i)=>r3(x+D[i]*sg));});}
+      else if(v[0]==='m'){const ax=v[1],am=v.includes(':')?+v.split(':')[1]:0.25,sg=v[2]==='+'?am:-am;selbEdit(B=>{const n=norm(B.n),t=norm(B.t),vv=norm(v3.cross(n,t));const D=ax==='t'?t:ax==='v'?(B.f?vv.map(x=>-x):vv):n;B.o=B.o.map((x,i)=>r3(x+D[i]*sg));});}
       else if(v.startsWith('k:')){const k=v.slice(2);selbEdit(B=>{if(k==='plain')delete B.k;else B.k=k;});}
       else if(v==='bdup'){if(!editable()){toast('改造は都市の中でだけできます');return;}pushHist();const t=norm(B.t),C=JSON.parse(JSON.stringify(B));delete C._0;C.o=C.o.map((x,i)=>r3(x+t[i]*B.a));CFG.bk.push(C);let m=null;
         if(SELB.m!=null){CFG.bk.push(bkMirror(C));m=CFG.bk.length-1;}SELB={k:CFG.bk.indexOf(C),m};changed(true);toast('複製しました（横にずらして置きました）');}
@@ -9378,8 +9387,11 @@ function selWinBind(ab){const q=s=>ab.querySelectorAll(s);
     else if(v==='gu')selMove(0,0,1);else if(v==='gd')selMove(0,0,-1);
     else if(v.startsWith('f:')){const [a,y,c]=v.slice(2).split(',').map(Number);pushHist();for(const o of its){const nx=clamp((o.ox||0)+a*FRONT*SELSTEP,-2,2),ny=clamp((o.oy||0)+y*SELSTEP,-1,oyMax(o)),nz=clamp((o.oz||0)+c*FRONT*SELSTEP,-2,2);
         if(nx)o.ox=r3(nx);else delete o.ox;if(ny)o.oy=r3(ny);else delete o.oy;if(nz)o.oz=r3(nz);else delete o.oz;}changed(true);}
-    else if(v.startsWith('hy:')||v==='hy0'){const dy=v==='hy0'?null:+v.slice(3);pushHist();for(const o of its){const ny=dy==null?0:clamp(Math.round(((o.oy||0)+dy)*8)/8,-1,oyMax(o));if(ny)o.oy=ny;else delete o.oy;}changed(true);}
+    else if(v.startsWith('hy:')||v==='hy0'){const dy=v==='hy0'?null:+v.slice(3);pushHist();for(const o of its){const ny=dy==null?0:clamp(r3((o.oy||0)+dy),-1,oyMax(o));if(ny)o.oy=ny;else delete o.oy;}changed(true);}
     else if(v==='f0'){pushHist();for(const o of its){delete o.ox;delete o.oy;delete o.oz;}changed(true);}
+    else if(v==='fx0'||v==='fz0'){pushHist();for(const o of its)delete o[v==='fx0'?'ox':'oz'];changed(true);}
+    else if(v.startsWith('tf')||v.startsWith('ts')){if(!editable()){toast('改造は都市の中でだけできます');return;}const f=v.slice(0,2);pushHist();for(const o of its){let a=v.endsWith('0')&&v.length===3?0:(o[f]||0)+ +v.slice(3);a=clamp(a,-180,180);if(a)o[f]=a;else delete o[f];}changed(true);}
+    else if(v.startsWith('st:')){SELSTEP=+v.slice(3);selWinRender();}
     else if(v==='s+'||v==='s-'){pushHist();for(const o of its){let i=SELSC.indexOf(o.sc||1);if(i<0)i=4;const s=SELSC[clamp(i+(v==='s+'?1:-1),0,SELSC.length-1)];if(s===1)delete o.sc;else o.sc=s;}changed(true);}
     else if(v==='s1'){pushHist();for(const o of its)delete o.sc;changed(true);}});}
 // 選んだ物があるときは、小窓に選んだ物の調整だけを出す（下の帯の吹き出しの中身も小窓へ移す）
@@ -12278,7 +12290,7 @@ function wpnErase(q){const m=BKS&&BKS.mir?wpnMateQ(q):null;const S=new Set([q]);
 /* ---- 選んだ武装の小窓：大きさ・向き・砲身の角度・撃てる向き・外す。項目ごとに「↺ 最初に戻す」 ---- */
 const selwS=()=>SELW&&Array.isArray(CFG.bs)&&isWpnS(CFG.bs[SELW.q])?CFG.bs[SELW.q]:null;
 {const _a=selActive;selActive=function(){if(selwS()&&mode==='out'&&editMode==='ext')return true;return _a();};}
-function selwEdit(fn,msg){if(!editable()){toast('改造は都市の中でだけできます');return;}const s=selwS();if(!s)return;const m=BKS&&BKS.mir?wpnMateQ(SELW.q):null;pushHist();
+function selwEdit(fn,msg){if(!editable()){toast('改造は都市の中でだけできます');return;}const s=selwS();if(!s)return;const m=wpnMateQ(SELW.q);pushHist();
   if(!s._0)s._0={sz:s.sz||1,a:s.a||0,el:s.el||0};fn(s,1);if(m!=null&&isWpnS(CFG.bs[m])){const t=CFG.bs[m];if(!t._0)t._0=Object.assign({},s._0,{a:-(s._0.a||0)});fn(t,-1);}changed(true);if(msg)toast(msg);}
 function wpnSet(s,f,v){if(v)s[f]=v;else delete s[f];}
 {const _h=selWinHtml;selWinHtml=function(){const s=selwS();if(!s)return _h();const d=ITEMS[EDGET[s.e].w],Z=s._0||{sz:1,a:0,el:0};
@@ -12305,6 +12317,102 @@ function wpnSet(s,f,v){if(v)s[f]=v;else delete s[f];}
   for(const q of[SELW.q,m]){if(q==null)continue;const I=WPNINFO.find(x=>x.q===q);if(!I)continue;const r=I.sz*Math.max(ITEMS[I.k].w,ITEMS[I.k].d)/2+0.08,C=v3.add(I.Q,v3.mul(I.N,0.04));
     const pt=(u,v)=>v3.add(C,v3.add(v3.mul(I.f,u),v3.mul(I.Z,v)));for(const [u0,v0,u1,v1] of[[-r,-r,r,-r],[r,-r,r,r],[r,r,-r,r],[-r,r,-r,-r]])out.push(beamPart(pt(u0,v0),pt(u1,v1),0.07,'#ffd25a'));out.forEach(p=>{if(p.beam)p.em=1;});}
   return out;};}
+
+/* ---- 面に付けた物（武装・装甲・パーツ・灯り・装置など）を細かく・全角度で動かす（作者の指示 2026-12-18）----
+   置くときとドラッグは今までどおり0.25mの基準点に吸い付き、小窓で動かした分は「基準点からのずれ」として別に覚える。ドラッグし直すとずれは0に戻る（作者が選択）。
+   データ：CFG.bs の fo=[面の縦,面の横,浮かす]（m）、rt=[ひねる,縦に傾ける,横に傾ける]（度。武装のひねりは今までの a）。見た目だけで、重さ・当たりは変わらない */
+function bsAxes(N){N=norm(N);const a1=Math.abs(N[1])<0.97?norm(v3.sub([0,1,0],v3.mul(N,N[1]))):norm(v3.sub([FRONT,0,0],v3.mul(N,N[0]*FRONT)));return{N,a1,a2:norm(v3.cross(N,a1))};}
+function m4ax(k,t){const [x,y,z]=norm(k),c=Math.cos(t),s=Math.sin(t),C=1-c,m=M4.id();
+  m[0]=c+x*x*C;m[1]=y*x*C+z*s;m[2]=z*x*C-y*s;m[4]=x*y*C-z*s;m[5]=c+y*y*C;m[6]=z*y*C+x*s;m[8]=x*z*C+y*s;m[9]=y*z*C-x*s;m[10]=c+z*z*C;return m;}
+function bsFineM(s,P,N){const fo=s.fo||[0,0,0],rt=s.rt||[0,0,0];if(!fo.some(v=>v)&&!rt.some(v=>v))return null;const A=bsAxes(N),D=Math.PI/180;
+  let R=M4.id();if(rt[0]&&!isWpnS(s))R=m4ax(A.N,rt[0]*D);if(rt[2])R=M4.mul(m4ax(A.a1,rt[2]*D),R);if(rt[1])R=M4.mul(m4ax(A.a2,rt[1]*D),R);
+  const o=v3.add(v3.add(v3.mul(A.a1,fo[0]),v3.mul(A.a2,fo[1])),v3.mul(A.N,fo[2]));
+  return M4.mul(M4.tr(P[0]+o[0],P[1]+o[1],P[2]+o[2]),M4.mul(R,M4.tr(-P[0],-P[1],-P[2])));}
+{const _b=bsBuild;bsBuild=function(s,P,N,B){const r0=WPNROT.length,i0=WPNINFO.length;const o=_b(s,P,N,B);const XM=s&&(s.fo||s.rt)&&o&&o.length?bsFineM(s,P,N):null;if(!XM)return o;
+  for(const p of o)xfPartM(p,XM);for(let q=r0;q<WPNROT.length;q++){const e=WPNROT[q];e.xf=e.xf?M4.mul(XM,e.xf):XM;}
+  for(let q=i0;q<WPNINFO.length;q++){const I=WPNINFO[q];I.Q=m4pt(XM,I.Q);I.pos=m4pt(XM,I.pos);for(const k of['N','f','Z'])I[k]=norm(m4dir(XM,I[k]));}
+  return o;};}
+// ドラッグし直すと、位置のずれは0に戻って基準点ぴったりになる（作者が選択 2026-12-18）。傾き・ひねりは残す
+{const _m=sgrabMove;sgrabMove=function(x,y){const g=sgrab;const keep=g&&g.kind==='bs'?[g.q,g.mq].filter(q=>q!=null).map(q=>[q,null,CFG.bs[q]&&CFG.bs[q].rt]):null;const r=_m(x,y);
+  if(keep)for(const [q,fo,rt] of keep){const s=CFG.bs[q];if(!s)continue;if(fo&&!s.fo)s.fo=fo;if(rt&&!s.rt)s.rt=rt;}if(keep&&keep.some(k=>k[1]||k[2]))changed(true);return r;};}
+
+// 選ぶ：「見る」で面に付けた物（武装以外）をタップ。外壁の区切りに入っている物は、初めて動かすときに表面の部品に変える
+let SELS=null;
+const selsS=()=>SELS&&SELS.q!=null&&Array.isArray(CFG.bs)&&CFG.bs[SELS.q]&&!isWpnS(CFG.bs[SELS.q])?CFG.bs[SELS.q]:null;
+const selsOn=()=>!!(SELS&&(selsS()||SELS.wall));
+{const _a=selActive;selActive=function(){if(selsOn()&&mode==='out'&&editMode==='ext')return true;return _a();};}
+{const _t=tap;tap=function(x,y,type){
+  if(mode==='out'&&editMode==='ext'&&!DRIVE.on&&tool==='select'&&!gearView()){
+    const it=pickItemRay(x,y),itT=it?PIRT:1e9,bk=bkPickB(x,y),wb=wpnBoxHit(x,y),bh=sgRay(x,y);
+    let wl=null;{const wh=pickWall(x,y,'rdh');if(wh){const key=wh.i+','+wh.j+','+wh.d,c=sgWallItem(wh.k,key,sgBand(wh));if(c)wl={t:wh.t,c};}}
+    const tb=bh&&!isWpnS(CFG.bs[bh.q])?bh.t:1e9,tw=wl?wl.t:1e9,t=Math.min(tb,tw),near=v=>v!=null&&v<t-0.05;
+    if(t<1e9&&!near(it?itT:null)&&!near(bk?bk.t:null)&&!near(wb?wb.t:null)){
+      SELW=null;SELB=null;selSet.clear();selRect=null;SELS=tb<=tw?{q:bh.q}:{wall:{x,y,name:sgName(wl.c)}};showSel();return;}}
+  if(SELS)SELS=null;return _t(x,y,type);};}
+{const _pt=pickTool;pickTool=function(k){if(k!=='select'&&SELS)SELS=null;return _pt(k);};}
+{const _sw=switchTab;switchTab=function(n){if(SELS)SELS=null;return _sw(n);};}
+{const w=adjWinEnsure();const ax=w.querySelector('.ax'),f=ax.onclick;ax.onclick=e=>{if(SELS){e.stopPropagation();SELS=null;showSel();return;}f(e);};}
+// 外壁の区切りの物を、表面の部品に変える（つかんで動かすときと同じ作り方）
+function selsConvert(){if(!SELS||!SELS.wall)return true;const {x,y}=SELS.wall;sgrab=null;let ok=false;try{ok=sgrabStart(x,y);}catch(e){ok=false;}const g=sgrab;sgrab=null;
+  if(!ok||!g||g.kind!=='bs'){if(g&&g.snap&&g.conv){restore(JSON.parse(g.snap));changed(true);}toast('この物は、つかんでドラッグで動かしてください');return false;}
+  history.push(g.snap);if(history.length>60)history.shift();redoStack=[];SELS={q:g.q,mq0:g.mq};return true;}
+// 左右対称の相手：ずれの「横」・ひねる・横に傾けるは向きが逆になる
+function bsFineEdit(q,fn,msg){if(!editable()){toast('改造は都市の中でだけできます');return;}if(SELS&&SELS.wall){if(!selsConvert())return;q=SELS.q;}else pushHist();
+  const s=CFG.bs[q];if(!s)return;let m=bsMate(q);if(m==null&&SELS&&SELS.mq0!=null)m=SELS.mq0;if(SELS)delete SELS.mq0;fn(s,1);if(m!=null&&CFG.bs[m])fn(CFG.bs[m],-1);
+  for(const t of[s,m!=null&&CFG.bs[m]])if(t){if(t.fo&&!t.fo.some(v=>v))delete t.fo;if(t.rt&&!t.rt.some(v=>v))delete t.rt;}changed(true);if(msg)toast(msg);}
+const MIRS={fo:[1,-1,1],rt:[-1,1,-1]};
+function bsFineSet(s,sg,f,i,dv,abs){const a=(s[f]||[0,0,0]).slice(),k=sg<0?MIRS[f][i]:1;a[i]=abs?0:r3(a[i]+dv*k);if(f==='rt'){a[i]=((a[i]+180)%360+360)%360-180;}else a[i]=clamp(a[i],i===2?-1:-3,i===2?2:3);s[f]=a;}
+// 小窓の行（値を先頭、動かすボタンを右にまとめ、項目ごとに「↺ 最初に」）
+function bsFineHtml(s,isW){const fo=(s&&s.fo)||[0,0,0],rt=(s&&s.rt)||[0,0,0],B=(id,ic,n,sm)=>`<button class="it" data-fx="${id}">${ic?`<div style="font-size:15px;line-height:18px;margin-bottom:1px">${ic}</div>`:''}${n}${sm!=null?`<small>${sm}</small>`:''}</button>`;
+  const w=SELS&&SELS.q!=null?BSW.find(x=>x.q===SELS.q):SELW?BSW.find(x=>x.q===SELW.q):null;let N=w&&w.N;if(!N&&s&&s.N)N=s.N;if(!N)N=[0,0,1];const A=bsAxes(N),wall=Math.abs(A.N[1])<0.97;
+  const dirN=v=>Math.abs(v[0])>=Math.abs(v[2])?(v[0]*FRONT>0?'前へ':'後ろへ'):(v[2]*FRONT>0?'右へ':'左へ'),opp={'前へ':'後ろへ','後ろへ':'前へ','右へ':'左へ','左へ':'右へ'};
+  const u1=wall?'上へ':dirN(A.a1),d1=wall?'下へ':opp[u1],u2=dirN(A.a2),d2=opp[u2],st=SELSTEP,fm=v=>(v>0?'+':'')+r3(v)+'m',dg=v=>(v>0?'+':'')+v+'°';
+  let h=STEPROW().replace(/data-sx="st:/g,'data-fx="st:');
+  h+=`<div class="ahd">細かく動かす（基準点からのずれ・${st}mずつ）</div>`;
+  h+=SV(wall?'上下':'前後',fm(fo[0]))+B('fo0:-','',d1,st+'m')+B('fo0:+','',u1,st+'m')+B('fo0:r','↺','最初に',null);
+  h+=SV(wall?'面の横':'左右',fm(fo[1]))+B('fo1:-','',d2,st+'m')+B('fo1:+','',u2,st+'m')+B('fo1:r','↺','最初に',null);
+  h+=SV('浮かす',fm(fo[2]))+B('fo2:-','',  '沈める',st+'m')+B('fo2:+','','浮かす',st+'m')+B('fo2:r','↺','最初に',null);
+  const row=(i,n,a,b)=>`<div class="ahd">${n}（見た目だけ）</div>`+SV('角度',dg(rt[i]))+[-45,-15,-5].map(d=>B('rt'+i+':'+d,'',a,(-d)+'°')).join('')+[5,15,45].map(d=>B('rt'+i+':'+d,'',b,d+'°')).join('')+B('rt'+i+':r','↺','最初に',null);
+  if(!isW)h+=row(0,'面の上でひねる','左へ','右へ');
+  h+=row(1,wall?'上下に傾ける（上を外へ・内へ）':'前後に傾ける','内へ','外へ')+row(2,wall?'横に傾ける':'左右に傾ける','左へ','右へ');
+  return h;}
+function bsFineBind(ab,getQ){ab.querySelectorAll('[data-fx]').forEach(b=>b.onclick=e=>{e.stopPropagation();const v=b.dataset.fx;
+  if(v.startsWith('st:')){SELSTEP=+v.slice(3);selWinRender();return;}
+  const [k,a]=v.split(':'),f=k.slice(0,2),i=+k[2];const q=getQ();if(q==null&&!(SELS&&SELS.wall))return;
+  bsFineEdit(q,(s,sg)=>bsFineSet(s,sg,f,i,a==='+'?SELSTEP:a==='-'?-SELSTEP:+a,a==='r'),a==='r'?'最初に戻しました':null);});}
+// 面に付けた物の小窓
+{const _h=selWinHtml;selWinHtml=function(){if(!selsOn()||selwS())return _h();const s=selsS(),nm=s?((EDGET[s.e]||{}).name||'部品'):SELS.wall.name;
+  let h=`<div class="ahd">面に付けた物（${nm}）</div>`;if(!s)h+=`<div style="flex-basis:100%;font-size:11px;opacity:.8;margin:2px 0">外壁の区切りに付いている物です。初めて動かすと、表面の部品に変わります。</div>`;
+  h+=bsFineHtml(s,false)+`<div class="ahd">位置</div><div style="flex-basis:100%;font-size:11px;opacity:.8;margin:2px 0">つかんでドラッグすると、指の下の面の基準点へ動きます。細かいずれは0に戻り、傾き・ひねりはそのままです。</div>`;return h;};}
+{const _b=selWinBind;selWinBind=function(ab){if(selsOn()&&!selwS()){bsFineBind(ab,()=>SELS.q);return;}_b(ab);if(selwS())bsFineBind(ab,()=>SELW.q);};}
+{const _r=selWinRender;selWinRender=function(){_r();if(!selsOn()||selwS())return;const aw=document.getElementById('adjWin'),t=aw&&aw.querySelector('.at');const s=selsS();if(t)t.textContent='⚙ 選んだ物：'+(s?((EDGET[s.e]||{}).name||'部品'):SELS.wall.name)+'（面）';};}
+// 武装の小窓にも、細かい移動と傾きを足す
+{const _h=selWinHtml;selWinHtml=function(){const h=_h();const s=selwS();if(!s)return h;const at=h.indexOf('<div class="ahd">撃てる向き');const add=bsFineHtml(s,true);return at>=0?h.slice(0,at)+add+h.slice(at):h+add;};}
+// 選んだ物を黄色い枠で囲む
+{const _f=floorMarkParts;floorMarkParts=function(){const out=_f();const s=selsS();if(!s)return out;const qs=[SELS.q];const m=bsMate(SELS.q);if(m!=null)qs.push(m);
+  for(const q of qs){const b=[1e9,1e9,1e9,-1e9,-1e9,-1e9];let any=false;for(const p of VS_BK){if(p.bsq!==q)continue;for(const f of p.faces||[])for(const v of f.v||[]){any=true;for(let i=0;i<3;i++){b[i]=Math.min(b[i],v[i]);b[i+3]=Math.max(b[i+3],v[i]);}}}
+    if(!any)continue;const e=0.04,[x0,y0,z0,x1,y1,z1]=[b[0]-e,b[1]-e,b[2]-e,b[3]+e,b[4]+e,b[5]+e],C=[[x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1],[x0,y1,z0],[x1,y1,z0],[x1,y1,z1],[x0,y1,z1]];
+    for(const [a,c] of[[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]]){const p=beamPart(C[a],C[c],0.035,'#ffd25a');p.em=1;out.push(p);}}
+  return out;};}
+
+/* ---- 大型ブロックも細かく：0.05mずつ動かす・5°ずつ回す ---- */
+{const _h=selWinHtml;selWinHtml=function(){let h=_h();if(!selbB()||selwS()||selsOn())return h;
+  h=h.replace(/(data-sx="ry-15"[\s\S]*?<\/button>)/,`$1${SB('ry-5','↶','左へ','5°')}${SB('ry5','↷','右へ','5°')}`)
+     .replace(/(data-sx="rx-15"[\s\S]*?<\/button>)/,`$1${SB('rx-5','↑','起こす','5°')}${SB('rx5','↓','倒す','5°')}`)
+     .replace(/(data-sx="r-15"[\s\S]*?<\/button>)/,`$1${SB('r-5','↶','左へ','5°')}${SB('r+5','↷','右へ','5°')}`);
+  const at=h.indexOf('<div class="ahd">動かす（面に沿って0.25mずつ');
+  if(at>=0){const add='<div class="ahd">細かく動かす（面に沿って0.05mずつ）</div>'+SB('mt-:0.05','←','横へ','−0.05m')+SB('mt+:0.05','→','横へ','+0.05m')+SB('mv+:0.05','↑','上へ','+0.05m')+SB('mv-:0.05','↓','下へ','−0.05m')+SB('mn+:0.05','⇱','浮かす','0.05m')+SB('mn-:0.05','⇲','沈める','0.05m')+SB('b0o','↺','最初の位置',null);
+    const end=h.indexOf('<div class="ahd">',at+10);h=end>=0?h.slice(0,end)+add+h.slice(end):h+add;}
+  return h;};}
+
+/* ---- 左右対称に置いた家具・設備・武装は、細かい移動・回転も反対側が鏡写しで一緒に動く（作者の指示 2026-12-18） ---- */
+function itMate(o){const [fw,fd]=fp(o),j2=W-o.j-fd;if(j2===o.j)return null;return items.find(x=>x!==o&&x.t===o.t&&(x.lv||0)===(o.lv||0)&&x.i===o.i&&x.j===j2&&fp(x)[0]===fw)||null;}
+const ITMIR={ox:1,oy:1,oz:-1,ry:-1,tf:1,ts:-1,sc:1,el:1};
+{const _b=selWinBind;selWinBind=function(ab){_b(ab);if(selbB()||selwS()||selsOn())return;ab.querySelectorAll('[data-sx]').forEach(b=>{const f=b.onclick;if(!f)return;b.onclick=e=>{
+  const its=items.filter(o=>selSet.has(o.id)),pairs=its.map(o=>[o,itMate(o)]).filter(p=>p[1]&&!selSet.has(p[1].id)),pre=pairs.map(([o])=>Object.assign(Object.fromEntries(Object.keys(ITMIR).map(k=>[k,o[k]||0])),{a:o.a||0}));
+  f(e);let ch=false;pairs.forEach(([o,m],n)=>{for(const k in ITMIR){const d=(o[k]||0)-pre[n][k];if(!d)continue;let v=(m[k]||(k==='sc'?1:0))+d*ITMIR[k];if(k==='sc')v=o.sc||1;v=r3(v);if(v&&!(k==='sc'&&v===1))m[k]=v;else delete m[k];ch=true;}
+    if(ITEMS[o.t].turn){const d=((o.a||0)-(pre[n].a||0)+24)%24;if(d){const v=((m.a||0)-d+48)%24;if(v)m.a=v;else delete m.a;ch=true;}}});
+  if(ch){changed(true);selWinRender();}};});};}
 </script>
 </body>
 </html>
