@@ -596,6 +596,7 @@ function hitRock(x,z,h){const c=Math.cos(h),s=Math.sin(h);const [hx_,hz_]=vehHal
   {const cr=crtR(x,z),c0=crtR(VEH.x,VEH.z);if(cr>ridgeFoot(x,z)+260&&cr>c0+0.01&&talK(x,z)[0]<0.5)return'山稜の急な斜面';if(cr<CRT.zone&&cr<c0-0.01&&!zoneOpen())return'不可侵地域の境界（物語を進めると入れます）';}
   if(hshHit(x,z,Math.max(hx_,hz_))&&!hshHit(VEH.x,VEH.z,0))return'宇宙船の残骸';if(hshWall(x,z)&&!hshWall(VEH.x,VEH.z))return hshGate(x,z+0)!==null||hshGateAt(x,z)?'ハルシャの門（止まって「入る」を押すと街に入れます）':'街の壁';
   if(valIn(x,z,-30)&&!valIn(VEH.x,VEH.z,-30))return'ヴァラの街のすそ（止まって「入る」を押すと街に入れます）';
+  if(valSlumHit(x,z)&&!valSlumHit(VEH.x,VEH.z))return'ヴァラのスラム（家が建てこんでいて通れません。道を通ってください）';
   for(const o of rocksNear(x,z,hx_+hz_+60)){const dx=o.x-x,dz=o.z-z;if(Math.abs(dx)>o.r+hx_+hz_||Math.abs(dz)>o.r+hx_+hz_)continue;
     const lx=c*dx+s*dz,lz=-s*dx+c*dz;const qx=clamp(lx,-hx_,hx_),qz=clamp(lz,-hz_,hz_);if(Math.hypot(lx-qx,lz-qz)<o.r*0.92)return o.big?'崖':'岩';}
   for(const o of obstNear(x,z,hx_+hz_+10)){const dx=o.x-x,dz=o.z-z;const lx=c*dx+s*dz,lz=-s*dx+c*dz;const qx=clamp(lx,-hx_,hx_),qz=clamp(lz,-hz_,hz_);if(Math.hypot(lx-qx,lz-qz)<o.r)return o.big?'岩肌':'残骸や岩';}
@@ -1066,8 +1067,15 @@ function valW(x,y,z){const c=VAL.c;return[c.x+x*VAL.A[0]+z*VAL.B[0],y,c.z+x*VAL.
 function valFP(t){t=((t%(2*Math.PI))+2*Math.PI)%(2*Math.PI);const f=t/(2*Math.PI)*720,i=Math.min(719,Math.floor(f)),u=f-i;return VAL.FP[i]*(1-u)+VAL.FP[i+1]*u;}
 function valIn(x,z,m){if(typeof VAL==='undefined'||!VAL||!VAL.c||!VAL.FP)return false;const l=valL(x,z);return Math.hypot(l[0],l[1])<valFP(Math.atan2(l[1],l[0]))-(m||0);}
 function valNear(x,z){return valIn(x,z,-260);} // 「入る」が出る所（街のすその外 約260mまで）
+// ふもとのスラム（作者の指示 2026-12-18「街の周囲全体に街の二倍ほどの大きさで広げる。道には置かない」）：街のすそから外へ、街の広さと同じだけ（中心から街の約2倍まで）。道のまわり VSLR m はあける
+var VSLR=30;
+function valSlumOut(t){return valFP(t)*(1.95+0.1*Math.sin(t*5+1.3)+0.06*Math.sin(t*11+0.4));}
+function valSlumIn(x,z){if(typeof VAL==='undefined'||!VAL||!VAL.c||!VAL.FP)return false;const l=valL(x,z),d=Math.hypot(l[0],l[1]),t=Math.atan2(l[1],l[0]);return d>=valFP(t)-5&&d<valSlumOut(t);}
+function valSlumHit(x,z){return valSlumIn(x,z)&&roadDist(x,z)>=VSLR;}
 // 車両が街の中にいたら（前のセーブ・地図で飛んだとき）、すその外へ出す
-function valOut(){if(typeof VAL==='undefined'||!VAL||!VAL.c||!VAL.FP||typeof VEH==='undefined')return false;if(!valIn(VEH.x,VEH.z,0))return false;
+function valOut(){if(typeof VAL==='undefined'||!VAL||!VAL.c||!VAL.FP||typeof VEH==='undefined')return false;if(!valIn(VEH.x,VEH.z,0)&&!valSlumHit(VEH.x,VEH.z))return false;
+  {let best=null,bd=1e9;for(let i=0;i<720;i++){const t=i/720*6.2832;for(const k of[1.15,1.4,1.7,2.1]){const r=valFP(t)*k,w=valW(Math.cos(t)*r,0,Math.sin(t)*r);if(valIn(w[0],w[2],-40))continue;const rd=roadDist(w[0],w[2]);const dv=Math.hypot(w[0]-VEH.x,w[2]-VEH.z);if(rd<VSLR*0.5&&dv<bd){bd=dv;best=w;}}}
+    if(best){VEH.x=best[0];VEH.z=best[2];VEH.h=Math.atan2(VAL.c.z-VEH.z,VAL.c.x-VEH.x);VEH.v=0;VEH.y=groundH(VEH.x,VEH.z);if(typeof recenterTerrain==='function')try{recenterTerrain();}catch(e){}return true;}}
   const l=valL(VEH.x,VEH.z);let t=Math.atan2(l[1],l[0]);if(Math.hypot(l[0],l[1])<5)t=Math.PI/2;const r=valFP(t)+110,w=valW(Math.cos(t)*r,0,Math.sin(t)*r);
   VEH.x=w[0];VEH.z=w[2];VEH.h=Math.atan2(VAL.c.z-VEH.z,VAL.c.x-VEH.x);VEH.v=0;VEH.y=groundH(VEH.x,VEH.z);if(typeof recenterTerrain==='function')try{recenterTerrain();}catch(e){}return true;}
 // 何段目の上か（-1＝段の外。すそのスラム）
@@ -1194,6 +1202,23 @@ function valaParts(c){const R=rng(9901),Y=c.h,F=[],EMF=[];
     else if(R()<0.3){const tx=x+(R()-0.5)*w*0.4,tz=z+(R()-0.5)*dd*0.4;cyl(tx,tz,1.1,1.1,y0+hh,y0+hh+2.2,6,'#8a7e70','#7a6e62');}
     if(R()<0.08){const tx=x+(R()-0.5)*w*0.5,tz=z+(R()-0.5)*dd*0.5;box(tx-0.15,y0+hh,tz-0.15,tx+0.15,y0+hh+5+R()*6,tz+0.15,'#4a3a30');}}
   // ================= 白い塔（縦の筋とラッパのように開いた先） =================
+  // ================= ふもとのスラム（街のまわり全体に、街の約2倍の広さまで。道はあける） =================
+  {const GH=(x,z)=>{const w=valW(x,0,z);return groundH(w[0],w[2])-3.5-Y;},CL=['#c89a86','#b88874','#d4a892','#a87a68','#c08e7a','#9c8070','#b49484','#8e7464'],RF=['#8c867a','#7a6e62','#a0907c','#6e665c','#b08a74','#94582e','#5e6670'];
+    let nh=0;for(let gx=-1750;gx<1750;gx+=13)for(let gz=-1650;gz<1650;gz+=13){const x=gx+(R()-0.5)*7,z=gz+(R()-0.5)*7,d=Math.hypot(x,z),t=Math.atan2(z,x),fp=valFP(t),so=valSlumOut(t);if(d<fp+8||d>so)continue;
+      const u=(d-fp)/(so-fp),w0=valW(x,0,z),cl=fbm(w0[0]/160,w0[2]/160,77,2);if(R()>0.95*(1-Math.pow(u,3))*(0.7+cl*0.6))continue;
+      const rd=roadDist(w0[0],w0[2]);if(rd<VSLR)continue;
+      const y0=GH(x,z),an=t+(R()-0.5)*0.8+(R()<0.5?Math.PI/2:0),w=4+R()*6,dd=4+R()*5,hh=2.4+R()*(u<0.35?5:3);nh++;
+      const q=R();
+      if(q<0.13){const ca=Math.cos(an),sa=Math.sin(an),Pq=(a,b)=>[x+a*ca-b*sa,y0,z+a*sa+b*ca],ap=[x,y0+hh+1.2,z],cc=mul(['#c8b494','#a89070','#d0bc9a','#8a7a64','#b8a080'][Math.floor(R()*5)],0.9+R()*0.15),c4=[Pq(-w/2,-dd/2),Pq(w/2,-dd/2),Pq(w/2,dd/2),Pq(-w/2,dd/2)];for(let i=0;i<4;i++)face([c4[i],c4[(i+1)%4],ap],mul(cc,i%2?0.92:1),[x,y0-1,z]);continue;}
+      const col=mul(CL[Math.floor(R()*CL.length)],0.9+R()*0.16),c4=obox(x,z,w,dd,an,y0-0.5,y0+hh,col,mul(RF[Math.floor(R()*RF.length)],0.9+R()*0.2));
+      if(u<0.3&&R()<0.5)wins(c4,y0,y0+hh,x,z,0.3,true);else if(R()<0.5){const a=c4[0],b=c4[1],mx=(a[0]+b[0])/2,mz=(a[1]+b[1])/2;let nx=mx-x,nz=mz-z;const nl=Math.hypot(nx,nz)||1;nx/=nl;nz/=nl;const ux=(b[0]-a[0])/Math.hypot(b[0]-a[0],b[1]-a[1]),uz=(b[1]-a[1])/Math.hypot(b[0]-a[0],b[1]-a[1]);face([[mx+nx*0.1-ux*0.7,y0,mz+nz*0.1-uz*0.7],[mx+nx*0.1+ux*0.7,y0,mz+nz*0.1+uz*0.7],[mx+nx*0.1+ux*0.7,y0+2.1,mz+nz*0.1+uz*0.7],[mx+nx*0.1-ux*0.7,y0+2.1,mz+nz*0.1-uz*0.7]],'#24160f',[x,y0,z]);}
+      const r2=R();
+      if(r2<0.12){const c5=obox(x+(R()-0.5)*2,z+(R()-0.5)*2,w*0.6,dd*0.6,an,y0+hh,y0+hh+2.6,mul(col,1.05),mul(RF[0],1.05));if(u<0.3)wins(c5,y0+hh,y0+hh+2.6,x,z,0.35,false);}
+      else if(r2<0.2)cyl(x+(R()-0.5)*w*0.4,z+(R()-0.5)*dd*0.4,1,1,y0+hh,y0+hh+1.8,6,'#6e6a64','#5a5650');
+      else if(r2<0.26){const ca=Math.cos(an),sa=Math.sin(an),ex=x+(w/2+1.6)*ca,ez=z+(w/2+1.6)*sa;obox(ex,ez,3,dd,an,y0+hh*0.55,y0+hh*0.6,mul('#7a6a58',0.9+R()*0.2));box(ex+1.3*ca-0.1,y0,ez+1.3*sa-0.1,ex+1.3*ca+0.1,y0+hh*0.55,ez+1.3*sa+0.1,'#4a3a2c');}
+      else if(r2<0.31&&u>0.15){const ca=Math.cos(an+0.3),sa=Math.sin(an+0.3),L2=8+R()*14,ex=x+(dd/2+3)*-sa,ez=z+(dd/2+3)*ca;obox(ex,ez,L2,0.5,an+0.3,y0-0.3,y0+1.6,mul('#9a8068',0.9+R()*0.15),mul('#a88a70',1));}
+      if(R()<0.025)ball(x+(R()-0.5)*w,y0,z+(R()-0.5)*dd,1.6+R()*1.8,'#6f8a4a',true);}
+    VAL.slum=nh;}
   const TWF0=F.length;{const H=TW.H,NS=24,prof=y=>{const t=y/H;return t<0.78?38-7*t:32.5+13*Math.pow((t-0.78)/0.22,1.6);},YS=[];for(let y=0;y<0.78*H;y+=30)YS.push(y);for(let y=0.78*H;y<=H+0.1;y+=H*0.022)YS.push(y);
     for(let j=0;j+1<YS.length;j++){const ya=YS[j],yb=YS[j+1],ra=prof(ya),rb=prof(yb);for(let i=0;i<NS;i++){const a0=i/NS*6.2832,a1=(i+1)/NS*6.2832,fa=i%2?0.94:1,fb=(i+1)%2?0.94:1;
       face([[TW.x+Math.cos(a0)*ra*fa,ya,TW.z+Math.sin(a0)*ra*fa],[TW.x+Math.cos(a1)*ra*fb,ya,TW.z+Math.sin(a1)*ra*fb],[TW.x+Math.cos(a1)*rb*fb,yb,TW.z+Math.sin(a1)*rb*fb],[TW.x+Math.cos(a0)*rb*fa,yb,TW.z+Math.sin(a0)*rb*fa]],i%2?'#d8d0c4':'#f2ede4',[TW.x,(ya+yb)/2,TW.z]);}}
