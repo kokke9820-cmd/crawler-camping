@@ -7270,14 +7270,16 @@ function drawVehBody(sky,t,main){
   // ---- 足回り ----
   PERF.cat='足回り';
   useMain(sky.light,false);
-  if(!legMode())drawMesh(GM.inner);
+  // 運転中は、履帯も車体と一緒に地面の傾きに合わせる（凹凸の追従 2026-12-18）
+  const GT=DRIVE.on&&!CBREC?M4.mul(M4.rz(VEH.pitch),M4.rx(VEH.roll)):MODEL_ID;const GTm=m=>GT===MODEL_ID?m:M4.mul(GT,m);
+  if(!legMode())drawMesh(GM.inner,GT);
   const ang=-travel;
   const SZ=k=>{const m=M4.id();m[10]=k;return m};
-  TK.rows.forEach((R,k)=>{const T=R.T||{};if(GM.innerR&&GM.innerR[k])drawMesh(GM.innerR[k],null,{paint:pv(T.pc)});if(GM.coverR&&GM.coverR[k])drawMesh(GM.coverR[k],null,{paint:pv(T.ac)});});
+  TK.rows.forEach((R,k)=>{const T=R.T||{};if(GM.innerR&&GM.innerR[k])drawMesh(GM.innerR[k],GT,{paint:pv(T.pc)});if(GM.coverR&&GM.coverR[k])drawMesh(GM.coverR[k],GT,{paint:pv(T.ac)});});
   for(const R of TK.rows)for(const U of R.units){const s=R.s,z=R.zc,zs=SZ((R.tw||CFG.tw)/CFG.tw),po={paint:pv(R.T&&R.T.pc)};
-    for(const r of U.rollers)drawMesh(GM['roller'+s],M4.mul(M4.tr(r.x,r.y,z),M4.mul(zs,M4.rz(ang/r.r))),po);
-    for(const w of U.wheels)drawMesh(GM['wheel'+s],M4.mul(M4.tr(w.x,w.y,z),M4.mul(zs,M4.rz(ang/w.r+w.ph))),po);
-    const id=U.idl;drawMesh(GM['idler'+s],M4.mul(M4.tr(id.x,id.y,z),M4.mul(zs,M4.rz(ang/id.r))),po);
+    for(const r of U.rollers)drawMesh(GM['roller'+s],GTm(M4.mul(M4.tr(r.x,r.y,z),M4.mul(zs,M4.rz(ang/r.r)))),po);
+    for(const w of U.wheels)drawMesh(GM['wheel'+s],GTm(M4.mul(M4.tr(w.x,w.y,z),M4.mul(zs,M4.rz(ang/w.r+w.ph)))),po);
+    const id=U.idl;drawMesh(GM['idler'+s],GTm(M4.mul(M4.tr(id.x,id.y,z),M4.mul(zs,M4.rz(ang/id.r)))),po);
   }
   // 履板
   let NI=0;for(const R of TK.rows)for(const U of R.units)NI+=U.N;
@@ -7288,12 +7290,12 @@ function drawVehBody(sky,t,main){
         inst[k8++]=q[0];inst[k8++]=q[1];inst[k8++]=q[2];inst[k8++]=q[3];inst[k8++]=zc;inst[k8++]=s*(R.tw||CFG.tw)/CFG.tw;inst[k8++]=hash(k);inst[k8++]=hash(k+7);
         if(sprPhase===null&&q[0]>sp.x+0.05){const dx=q[0]-sp.x,dy=q[1]-sp.y;if(Math.abs(Math.hypot(dx,dy)-sp.rp)<0.03)sprPhase=Math.atan2(dy,dx)+(U.pitch/2)/sp.rp;}}}
     phases.push(sprPhase!==null?sprPhase:ang/sp.rp);}
-  gl.useProgram(PN.p);gl.uniformMatrix4fv(PN.u.uVP,false,VPm);gl.uniform3fv(PN.u.uLight,sky.light);gl.uniform3fv(PN.u.uLD,LD);gl.uniform1f(PN.u.uFogOn,fogAmt(false));if(PN.u.uFogD)gl.uniform2fv(PN.u.uFogD,fogD());gl.uniform1f(PN.u.uAlpha,1);gl.uniform4fv(PN.u.uTint,[0,0,0,0]);
+  gl.useProgram(PN.p);gl.uniformMatrix4fv(PN.u.uVP,false,GT===MODEL_ID?VPm:M4.mul(VPm,GT));gl.uniform3fv(PN.u.uLight,sky.light);gl.uniform3fv(PN.u.uLD,LD);gl.uniform1f(PN.u.uFogOn,fogAmt(false));if(PN.u.uFogD)gl.uniform2fv(PN.u.uFogD,fogD());gl.uniform1f(PN.u.uAlpha,1);gl.uniform4fv(PN.u.uTint,[0,0,0,0]);
   gl.uniform3fv(PN.u.uRust,C_RUST.map(v=>v/255));gl.uniform1f(PN.u.uNight,NIGHT);gl.uniform3fv(PN.u.uGlass,GLASS.map(v=>v/255));gl.uniform3fv(PN.u.uEye,eye);gl.uniform3fv(PN.u.uFog,HAZE.map(v=>v/255));
   gl.bindBuffer(gl.ARRAY_BUFFER,GM.link.ib);gl.bufferData(gl.ARRAY_BUFFER,inst,gl.DYNAMIC_DRAW);
   gl.bindVertexArray(GM.link.vao);gl.drawArraysInstanced(gl.TRIANGLES,0,GM.link.count,NI);
   useMain(sky.light,false);
-  {let ui=0;for(const R of TK.rows)for(const U of R.units){const sp=U.spr;drawMesh(GM['spr'+R.s],M4.mul(M4.tr(sp.x,sp.y,R.zc),M4.mul(SZ((R.tw||CFG.tw)/CFG.tw),M4.rz(phases[ui++]))),{paint:pv(R.T&&R.T.pc)});}}
+  {let ui=0;for(const R of TK.rows)for(const U of R.units){const sp=U.spr;drawMesh(GM['spr'+R.s],GTm(M4.mul(M4.tr(sp.x,sp.y,R.zc),M4.mul(SZ((R.tw||CFG.tw)/CFG.tw),M4.rz(phases[ui++])))),{paint:pv(R.T&&R.T.pc)});}}
   // ---- 車体 ----
   VT.on=true;VT.bob=driving?Math.sin(t*9)*0.025+Math.sin(t*3.1)*0.02:0;if(legMode())VT.bob+=legOffUpdate();
   if(DRIVE.on){VT.rx=STATS.roll+VEH.roll;VT.rz=STATS.pitch+VEH.pitch;}else if(mode==='out'&&editMode==='view'){VT.rx=STATS.roll;VT.rz=STATS.pitch;}else{VT.rx=0;VT.rz=0;}
@@ -11212,6 +11214,8 @@ function cbStep(dt){const O=CB.opp;if(!O||!DRIVE.on)return;const me=cbMe();if(!m
   if(TC.loc){const L0=TC.loc;O.x=clamp(O.x,L0.x0+6,L0.x0+TC.LEN-6);O.z=clamp(O.z,L0.z0+6,L0.z0+TC.WID-6);}
   {const nd=Math.hypot(VEH.x-O.x,VEH.z-O.z),mn=Math.max(L,W)/2+Math.max(O.L,O.W)/2+2;if(nd<mn){const k=(mn-nd)/(nd||1);O.x-=(VEH.x-O.x)*k;O.z-=(VEH.z-O.z)*k;O.v*=0.5;}}
   O.y+=(groundH(O.x,O.z)-O.y)*Math.min(1,dt*6);
+  {const ex=Math.cos(O.h),ez=Math.sin(O.h),hl=O.hl||2,hw=O.hw||1,f=groundH(O.x+ex*hl,O.z+ez*hl),b=groundH(O.x-ex*hl,O.z-ez*hl),zp=groundH(O.x-ez*hw,O.z+ex*hw),zn=groundH(O.x+ez*hw,O.z-ex*hw);
+    const k=Math.min(1,dt*4);O.pt=(O.pt||0)+(Math.atan((f-b)/(2*hl))-(O.pt||0))*k;O.rl=(O.rl||0)+(-Math.atan((zp-zn)/(2*hw))-(O.rl||0))*k;}
   // 撃つ
   const OS={x:O.x,y:O.y,z:O.z,h:O.h},MS=cbMeS();
   if(CB.fire)cbShoot(me,MD,MS,CB.yaw,O,OD,OS,dt,true,STATS.fire&&STATS.fire.bonus);
@@ -11293,7 +11297,7 @@ function cbResolve(s,hit){const T=s.to,TD=T===CB.opp?T.dmg:cbD(CFG.dmg||(CFG.dmg
 
 // ---- 描く：相手の車両・弾・火花・煙 ----
 function cbDraw(sky){const O=CB.opp;if(!O||!O.ops)return;const WM=worldMatrix();
-  const OM=M4.mul(WM,M4.mul(M4.tr(O.x,O.y,O.z),M4.ry(-O.h)));
+  const OM=M4.mul(WM,M4.mul(M4.tr(O.x,O.y,O.z),M4.mul(M4.ry(-O.h),M4.mul(M4.rz(O.pt||0),M4.rx(O.rl||0)))));
   setMainCommon(sky);useMain(sky.light,true);GHOSTA=1;const gls=[];const dOn=dmgSet(O,cbD(O.dmg),OM);
   for(const op of O.ops){
     if(op.rot){const e=op.rot;if(!e.mesh)continue;const w=O.weaps.find(q=>q.rotId===e.id),yw=w&&O.wst[w.key]!=null?O.wst[w.key]:op.cur;
