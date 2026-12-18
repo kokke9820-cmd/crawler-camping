@@ -9801,15 +9801,28 @@ function sgrabStart(x,y){if(mode!=='out'||editMode!=='ext'||gearView())return fa
   const tb=bh?bh.t:1e9,tw=w?w.h.t:1e9;if(tb>=1e9&&tw>=1e9)return bk&&bk.t<itT+0.05?bkGrabStart(bk):false;
   if(Math.min(tb,tw)>itT+0.05)return false;
   if(bk&&bk.t<Math.min(tb,tw)-0.08&&bk.t<itT+0.05)return bkGrabStart(bk);
-  if(tb<=tw){if(bk&&bk.t<tb-0.08)return false;const s0=CFG.bs[bh.q];if(!s0)return false;sgrab={kind:'bs',q:bh.q,snap:snapshot(),moved:false};toast(`「${(EDGET[s0.e]||{}).name||'部品'}」をつかみました。動かしたい所までドラッグします`);return true;}
+  if(tb<=tw){if(bk&&bk.t<tb-0.08)return false;const s0=CFG.bs[bh.q];if(!s0)return false;sgrab={kind:'bs',q:bh.q,mq:bsMate(bh.q),snap:snapshot(),moved:false};toast(`「${(EDGET[s0.e]||{}).name||'部品'}」をつかみました。動かしたい所までドラッグします`);return true;}
   if(bk&&bk.t<tw-0.08)return false;
   {const bh2=bodyHit(x,y),ek=sgEdgeKey(w.c);if(bh2&&ek){const snap=snapshot();const k=w.h.k,key=w.key,c=w.c;
     if(c.kind==='wa'){const v=Object.assign({},SKIN[k].get(key)||{}),wa=(v.wa||[[],[],[]]).map(b=>(b||[]).slice());for(const b of(c.full?[0,1,2]:[c.b])){const n=wa[b].lastIndexOf(c.id);if(n>=0)wa[b].splice(n,1);}if(wa.every(b=>!b.length))delete v.wa;else v.wa=wa;if(Object.keys(v).length)SKIN[k].set(key,v);else SKIN[k].delete(key);}
     else if(c.kind==='att'){const v=Object.assign({},ATT[k].get(key)||{});delete v[c.bd];if(Object.keys(v).length)ATT[k].set(key,v);else ATT[k].delete(key);}
     else ARM[k].delete(key);
     const keep={e:ek};if(c.kind==='att'&&c.v.lc)keep.lc=c.v.lc;if(c.kind==='arm'){keep.hl=c.v.h!=null?c.v.h:armHl;if(c.v.sz)keep.sz=c.v.sz;}const pc=CFG.wpc&&CFG.wpc[k+'|'+key];if(pc){keep.pc=pc;if(!apHas(k,key))delete CFG.wpc[k+'|'+key];}
-    CFG.bs=Array.isArray(CFG.bs)?CFG.bs:[];CFG.bs.push(wlNew(bh2,null,keep));sgrab={kind:'bs',q:CFG.bs.length-1,snap,moved:false,conv:1};changed(true);toast(`「${sgName(c)}」をつかみました。動かしたい所までドラッグします`);return true;}}
+    CFG.bs=Array.isArray(CFG.bs)?CFG.bs:[];CFG.bs.push(wlNew(bh2,null,keep));let mq=null;
+    {const mk=mirKey(key),c2=mk!==key&&SKIN[k]?sgWallItem(k,mk,c.kind==='wa'?c.b:SBANDN.indexOf(c.bd)):null;
+      const same2=c2&&c2.kind===c.kind&&(c.kind==='wa'?c2.id===c.id&&c2.b===c.b:c.kind==='att'?c2.bd===c.bd&&c2.v.t===c.v.t:c2.v.st===c.v.st);const mh=same2&&wlMirrorHit(bh2);
+      if(mh){if(c.kind==='wa'){const v=Object.assign({},SKIN[k].get(mk)||{}),wa=(v.wa||[[],[],[]]).map(b=>(b||[]).slice());for(const b of(c2.full?[0,1,2]:[c2.b])){const n=wa[b].lastIndexOf(c2.id);if(n>=0)wa[b].splice(n,1);}if(wa.every(b=>!b.length))delete v.wa;else v.wa=wa;if(Object.keys(v).length)SKIN[k].set(mk,v);else SKIN[k].delete(mk);}
+        else if(c.kind==='att'){const v=Object.assign({},ATT[k].get(mk)||{});delete v[c2.bd];if(Object.keys(v).length)ATT[k].set(mk,v);else ATT[k].delete(mk);}else ARM[k].delete(mk);
+        const k2=Object.assign({},keep);delete k2.pc;const pc2=CFG.wpc&&CFG.wpc[k+'|'+mk];if(pc2){k2.pc=pc2;if(!apHas(k,mk))delete CFG.wpc[k+'|'+mk];}CFG.bs.push(wlNew(mh,null,k2));mq=CFG.bs.length-1;}}
+    sgrab={kind:'bs',q:CFG.bs.length-1-(mq!=null?1:0),mq,snap,moved:false,conv:1};changed(true);toast(`「${sgName(c)}」をつかみました。動かしたい所までドラッグします`);return true;}}
   sgrab={kind:'wall',k:w.h.k,key:w.key,c:w.c,snap:snapshot(),moved:false};toast(`「${sgName(w.c)}」をつかみました。ほかの外壁までドラッグします`);return true;}
+function bsEntry(typ,h,keep){if(typ==='bk'){const B=CFG.bk[h.k];if(!B)return null;bkIds();const A=bkAxes(B),d=v3.sub(h.P,A.o),N=norm(h.n);let yy=v3.dot(d,A.v)/B.b+0.5;if(B.f)yy=1-yy;
+    return Object.assign({id:B.id,u:r3(v3.dot(d,A.t)/B.a+0.5),v:r3(yy),w:r3(v3.dot(d,A.n)/B.h),nl:[v3.dot(N,A.t),v3.dot(N,A.v)*(B.f?-1:1),v3.dot(N,A.n)].map(r3)},keep);}
+  if(typ==='wl')return wlNew(h,null,keep);return Object.assign({af:1,k:h.k,P:h.P.map(r3),N:norm(h.n).map(r3)},keep);}
+// 左右対称の相手（反対側の同じ所にある同じ部品）
+function bsMate(q){const w=BSW.find(x=>x.q===q),s0=CFG.bs[q];if(!w||!s0||Math.abs(w.P[2])<0.12)return null;let best=null,bd=0.2;
+  for(const x of BSW){if(x.q===q)continue;const s1=CFG.bs[x.q];if(!s1||s1.e!==s0.e)continue;const d=Math.hypot(x.P[0]-w.P[0],x.P[1]-w.P[1],x.P[2]+w.P[2]);if(d<bd){bd=d;best=x.q;}}return best;}
+const mirKey=key=>{const [i,j,d]=parseKey(key);return d===0?i+','+(W-1-j)+',0':i+','+(W-2-j)+',1';};
 function sgEdgeKey(c){const ks=Object.keys(EDGET);if(c.kind==='wa'){const base=(WARM[c.id]||{}).base;return ks.find(k=>EDGET[k].warm===c.id&&!EDGET[k].waErase)||(base&&ks.find(k=>EDGET[k].warm===base))||null;}
   if(c.kind==='att')return ks.find(k=>EDGET[k].layer==='att'&&EDGET[k].st===c.v.t&&!EDGET[k].recolor)||null;
   return ks.find(k=>EDGET[k].layer==='arm'&&EDGET[k].st===c.v.st&&!EDGET[k].retune)||null;}
@@ -9833,11 +9846,14 @@ function sgrabMove(x,y){const g=sgrab;if(!g)return;
   if(g.kind==='bk')return bkGrabMove(x,y);
   if(g.kind==='bs'){const s0=CFG.bs[g.q];if(!s0)return;const bh=bkPick(x,y),ah=afPick(x,y),wh0=bodyHit(x,y);let h0=bh&&(!ah||bh.t<=ah.t)?bh:ah;if(wh0&&(!h0||wh0.t<h0.t-0.02))h0=wh0;if(!h0)return;const h=snapHit(h0,h0===bh?bkFaceParts(h0.k):h0===wh0?bodyParts():afFaceParts(h0.k));
     const keep={e:s0.e};for(const f of['lc','hl','sz','pc'])if(s0[f]!=null)keep[f]=s0[f];let ns=null;
-    if(h0===bh){const B=CFG.bk[h.k];if(!B)return;bkIds();const A=bkAxes(B),d=v3.sub(h.P,A.o),N=norm(h.n);let yy=v3.dot(d,A.v)/B.b+0.5;if(B.f)yy=1-yy;
-      ns=Object.assign({id:B.id,u:r3(v3.dot(d,A.t)/B.a+0.5),v:r3(yy),w:r3(v3.dot(d,A.n)/B.h),nl:[v3.dot(N,A.t),v3.dot(N,A.v)*(B.f?-1:1),v3.dot(N,A.n)].map(r3)},keep);}
-    else if(h0===wh0)ns=wlNew(h,null,keep);
-    else ns=Object.assign({af:1,k:h.k,P:h.P.map(r3),N:norm(h.n).map(r3)},keep);
-    if(g.last&&Math.hypot(...v3.sub(h.P,g.last))<0.12)return;g.last=h.P.slice();CFG.bs[g.q]=ns;g.moved=true;changed(true);return;}
+    const typ=h0===bh?'bk':h0===wh0?'wl':'af';ns=bsEntry(typ,h,keep);if(!ns)return;
+    if(g.last&&Math.hypot(...v3.sub(h.P,g.last))<0.12)return;g.last=h.P.slice();CFG.bs[g.q]=ns;
+    // 左右対称の相手も、反対側の同じ所へ（作者の指示 2026-12-18）
+    if(g.mq!=null&&CFG.bs[g.mq]&&Math.abs(h.P[2])>0.12){const s1=CFG.bs[g.mq],k1={e:s1.e};for(const f of['lc','hl','sz','pc'])if(s1[f]!=null)k1[f]=s1[f];
+      const cand=[['bk',bsMirrorHit(h)],['af',afMirrorHit(h)],['wl',wlMirrorHit(h)]].filter(c=>c[1]);cand.sort((a,b)=>(a[0]===typ?-1:0)-(b[0]===typ?-1:0)||a[1].t-b[1].t);
+      if(cand.length){const m=cand[0][1];const mh={P:[h.P[0],h.P[1],-h.P[2]],n:m.n,k:m.k,t:m.t};const e2=bsEntry(cand[0][0],cand[0][0]==='wl'?Object.assign({},mh,{n:[h.n[0],h.n[1],-h.n[2]]}):mh,k1);if(e2)CFG.bs[g.mq]=e2;}
+      else CFG.bs[g.mq]=wlNew({P:[h.P[0],h.P[1],-h.P[2]],n:[h.n[0],h.n[1],-h.n[2]]},null,k1);}
+    g.moved=true;changed(true);return;}
   const wh=pickWall(x,y,'rdh');if(!wh)return;const key=wh.i+','+wh.j+','+wh.d,b=sgBand(wh);
   const same=wh.k===g.k&&key===g.key;if(same&&(g.c.kind==='arm'||g.c.full||(g.c.kind==='wa'?g.c.b===b:g.c.bd===SBANDN[b])))return;
   const tag=wh.k+'|'+key+'|'+b;if(g.bad===tag)return;const why=sgWallMove(g,wh.k,key,b);if(why){g.bad=tag;if(g.warn!==why){g.warn=why;toast(why);}return;}g.bad=null;g.moved=true;changed(true);}
@@ -9880,10 +9896,11 @@ function bkSnapO(B,o,skip,guides){if(!SNAP.on)return o;const n=norm(B.n),t=norm(
   return Q.map(r3);}
 // 「見る」でブロックをつかんでドラッグ：付いている面と平行に動く（左右対称の相手も一緒）
 function bkGrabStart(h){const B=CFG.bk[h.k];if(!B||!editable())return false;selSet.clear();selRect=null;selbPick(h.k);bk0(B);
-  sgrab={kind:'bk',k:h.k,H0:h.P.slice(),o0:B.o.slice(),snap:snapshot(),moved:false};return true;}
+  const mm=bkMirror(B),m=CFG.bk.findIndex((o,k)=>k!==h.k&&o&&bkSame(o,mm));
+  sgrab={kind:'bk',k:h.k,m:m>=0?m:null,H0:h.P.slice(),o0:B.o.slice(),snap:snapshot(),moved:false};return true;}
 // 指の下の車両の表面（自分と左右対称の相手、面に付けたパーツを除く）に沿って動く。表面が無い所では止まる（作者の報告 2026-12-18「掴んだ後どこかに消える」）
 function bkSurfHit(x,y,skip){const [O,D]=bkRay(x,y);const parts=VS.base.concat(VS_BK.filter(p=>p.bsq==null&&!(p.bk!=null&&skip.has(p.bk))));for(const g of VS.lv)parts.push(...g.nw,...g.wf,...g.pf);return rayHit(parts,O,D);}
-function bkGrabMove(x,y){const g=sgrab,B=CFG.bk[g.k];if(!B)return;const skip=new Set([g.k]);if(SELB&&SELB.m!=null)skip.add(SELB.m);
+function bkGrabMove(x,y){const g=sgrab,B=CFG.bk[g.k];if(!B)return;const skip=new Set([g.k]);if(g.m!=null)skip.add(g.m);
   const h=bkSurfHit(x,y,skip);if(!h)return;let n=norm(h.n);const P=[h.P[0]+L/2,h.P[1]-FY,h.P[2]+W/2];
   for(let a=0;a<3;a++){if(Math.abs(n[a])>0.985){n=[0,0,0];n[a]=Math.sign(h.n[a]);break;}}
   const n0=norm(B.n),same=v3.dot(n,n0)>0.985;let no,nt=B.t;
@@ -9892,7 +9909,7 @@ function bkGrabMove(x,y){const g=sgrab,B=CFG.bk[g.k];if(!B)return;const skip=new
   {const G=v=>Math.round(v/SNST)*SNST,p0=no.slice();let dir;if(Math.abs(n[1])<0.7){const l=Math.hypot(n[0],n[2]);dir=[n[0]/l,0,n[2]/l];no[1]=G(no[1]);const a=Math.abs(dir[0])<Math.abs(dir[2])?0:2;no[a]=G(no[a]);}else{no[0]=G(no[0]);no[2]=G(no[2]);dir=[0,Math.sign(n[1]),0];}
     const dn=v3.dot(dir,n);if(Math.abs(dn)>0.2){const t=v3.dot(v3.sub(p0,no),n)/dn;no=v3.add(no,v3.mul(dir,t));}}
   if(B.o.every((v,i)=>Math.abs(v-no[i])<0.002)&&same)return;
-  B.o=no.map(r3);if(!same){B.n=n.map(r3);B.t=nt;}if(SELB&&SELB.m!=null&&CFG.bk[SELB.m])CFG.bk[SELB.m]=bkMirror(B);g.moved=true;changed(true);}
+  B.o=no.map(r3);if(!same){B.n=n.map(r3);B.t=nt;}if(g.m!=null&&CFG.bk[g.m]){const id=CFG.bk[g.m].id;CFG.bk[g.m]=bkMirror(B);CFG.bk[g.m].id=id;}g.moved=true;changed(true);}
 // 貼ったとき：近くのブロックとそろえる
 {const _m=bkMake;bkMake=function(P,n){const B=_m(P,n);if(SNAP.on&&Array.isArray(CFG.bk)&&CFG.bk.length){const gd=[];B.o=bkSnapO(B,B.o,new Set(),gd);if(gd.length){SGUIDE=gd;SGT=performance.now();setTimeout(()=>{if(!sgrab&&performance.now()-SGT>1400){SGUIDE=[];}},1500);}if(B._0){delete B._0;bk0(B);}}return B;};}
 // そろった線を描く（向きごとの細い棒をつなぐ）
