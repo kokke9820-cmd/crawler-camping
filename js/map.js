@@ -751,7 +751,7 @@ function harshaParts(c){const P=[],R=rng(7711),y=c.h,PL=HSH.PL;
     const fl=[];for(let i=0;i<72;i++){const a=i/72*Math.PI*2;fl.push([c.x+Math.cos(a)*(c.r-2),y-0.3,c.z+Math.sin(a)*(c.r-2)]);}P.push(partOf([polyFace(fl,'#b49a76',[c.x,y-500,c.z])]));}
   // ================= 船（ローカル：x＝船の軸、角度 a は真上が0、横が±90°） =================
   const L=HSH.L,RR=HSH.R,N=40;
-  const PROF=[[0,0.2],[3,0.34],[7,0.45],[13,0.54],[21,0.61],[31,0.66],[44,0.7],[60,0.72],[150,0.73],[196,0.74],[206,0.8],[272,0.9],[290,0.97],[310,1],[470,1],[476,1.045],[492,1.045],[498,1],[680,1],[686,1.045],[702,1.045],[708,1],[L-250,1],[L-244,1.06],[L-222,1.06],[L-214,0.98],[L-150,0.98],[L-140,0.93],[L-112,0.93],[L-104,0.88],[L-70,0.82],[L-44,0.7],[L-22,0.5],[L-8,0.26],[L,0]];
+  const PROF=[[-240,0.88],[150,0.88],[196,0.88],[206,0.9],[272,0.94],[290,0.97],[310,1],[470,1],[476,1.045],[492,1.045],[498,1],[680,1],[686,1.045],[702,1.045],[708,1],[L-250,1],[L-244,1.06],[L-222,1.06],[L-214,0.98],[L-150,0.98],[L-140,0.93],[L-112,0.93],[L-104,0.88],[L-70,0.82],[L-44,0.7],[L-22,0.5],[L-8,0.26],[L,0]];
   const prof=x=>{for(let i=0;i+1<PROF.length;i++)if(x<=PROF[i+1][0]){const t=(x-PROF[i][0])/(PROF[i+1][0]-PROF[i][0]);return PROF[i][1]+(PROF[i+1][1]-PROF[i][1])*t;}return 0;};
   const rad=x=>RR*prof(x);
   const S=(x,a,off)=>{const r=rad(x)+(off||0);return hshW(x,Math.cos(a)*r,Math.sin(a)*r);};
@@ -759,7 +759,7 @@ function harshaParts(c){const P=[],R=rng(7711),y=c.h,PL=HSH.PL;
   const gradC=(x,a)=>{const t=x/L;let col=mix('#86686c','#9a5048',smooth01(t*2.4));col=mix(col,'#b8382a',smooth01((t-0.38)*2.2));const sh=0.74+0.34*(0.5+0.5*Math.cos(a-0.35));return mul(col,sh);};
   // 胴の板（帯ごと・角度ごとに色むら。壊れた所は板をはがして骨組みを見せる）
   const xs=[];for(let i=0;i<PROF.length;i++){xs.push(PROF[i][0]);}
-  {let x=100;while(x<L-240){x+=22+R()*26;xs.push(Math.min(x,L-235));}}
+  {let x=-230;while(x<L-240){x+=22+R()*26;xs.push(Math.min(x,L-235));}}
   xs.sort((p,q)=>p-q);const XS=xs.filter((v,i)=>i===0||v-xs[i-1]>1);
   const xw=(c.r*0+150)/Math.cos(HSH.T),BR0=xw+30,BR1=xw+96; // 壁の上あたりの壊れた所
   const brk=(x,a)=>x>BR0&&x<BR1&&ad(a,-0.55)<0.75+0.25*Math.sin(x*0.13);
@@ -801,7 +801,7 @@ function harshaParts(c){const P=[],R=rng(7711),y=c.h,PL=HSH.PL;
       for(const [cx,cv,t0] of cs)for(let i=0;i<=3;i++){const t=t0+i/3*Math.PI/2;pts.push([cx+Math.cos(t)*cr,cv+Math.sin(t)*cr,Math.cos(t),Math.sin(t)]);}
       for(let i=0;i<pts.length;i++){const p=pts[i],q=pts[(i+1)%pts.length];f.push(polyFace([S(p[0],p[1]/r,off),S(q[0],q[1]/r,off),S(q[0]-q[2]*w,(q[1]-q[3]*w)/r,off),S(p[0]-p[2]*w,(p[1]-p[3]*w)/r,off)],col,AX(p[0])));}};
     const lite=(x,a)=>mix(gradC(x,a),'#f6e8d8',0.72);
-    for(let k=0;k<120;k++){const x0=70+R()*(L-330),w=28+R()*70,a0=(R()-0.5)*Math.PI*1.7,da=(20+R()*48)/RR;if(brk(x0,a0)||brk(x0+w,a0+da)||brk(x0+w/2,a0+da/2))continue;
+    for(let k=0;k<120;k++){const x0=-60+R()*(L-200),w=28+R()*70,a0=(R()-0.5)*Math.PI*1.7,da=(20+R()*48)/RR;if(brk(x0,a0)||brk(x0+w,a0+da)||brk(x0+w/2,a0+da/2))continue;
       outline(x0,x0+w,a0,a0+da,5+R()*9,1.25,1.8,lite(x0,a0+da/2));if(R()<0.3)outline(x0+3,x0+w-3,a0+3/RR,a0+da-3/RR,2,1.3,0.6,mul(gradC(x0,a0),0.55));}
     P.push(partOf(f));}
   // 丸い大きなハッチ（十字の印）
@@ -829,7 +829,7 @@ function harshaParts(c){const P=[],R=rng(7711),y=c.h,PL=HSH.PL;
   {const e3=HSH.e3,sk=[],Q=(x,t,sg)=>{const r=rad(x);return hshW(x,r*Math.cos(t),sg*r*Math.sin(t));},gf=p=>groundH(p[0],p[2]);
     const sand=(p,k)=>{const sc=SURF[surfAt(p[0],p[2])]||SURF[1];return sc.col.map(v=>clamp(v*k*1.18,0,255));};
     for(const sg of[-1,1]){let prev=null;
-      for(let x=-4;x<=420;x+=4){const ft=t=>{const q=Q(x,t,sg);return q[1]-gf(q);};if(!(ft(0)>0.5&&ft(Math.PI)<0)){prev=null;continue;}
+      for(let x=-120;x<=420;x+=4){const ft=t=>{const q=Q(x,t,sg);return q[1]-gf(q);};if(!(ft(0)>0.5&&ft(Math.PI)<0)){prev=null;continue;}
         let a=0,b=Math.PI;for(let i=0;i<18;i++){const m=(a+b)/2;if(ft(m)>0)a=m;else b=m;}
         const tc=(a+b)/2,r=rad(x),up=Math.min(0.6,13/Math.max(r,1)),nz=clamp(0.5+0.35*Math.sin(x*0.07+sg*1.7)*Math.cos(x*0.023)+0.18*Math.sin(x*0.11+sg),0,1),
           H=Q(x,Math.max(0.05,tc-up*(0.6+0.8*nz)),sg),C=Q(x,tc,sg),o=[sg*e3[0],0,sg*e3[2]],w=22+26*nz,
