@@ -1671,20 +1671,22 @@ function klzParts(c){klzHouses();const R=rng(7801),Y=c.h+KLZH,F=[],EMF=[],D=KLZ.
     if(top){const[ox,oz,td,tw,th]=top,cx=u+ox*ca-oz*sa,cz=v+ox*sa+oz*ca,q2=(a,b)=>[cx+a*ca-b*sa,cz+a*sa+b*ca],t4=[q2(-td/2,-tw/2),q2(td/2,-tw/2),q2(td/2,tw/2),q2(-td/2,tw/2)],tc=mul(KCL[Math.floor(rr*KCL.length)],0.97);
       for(let i=0;i<4;i++){const a=t4[i],b=t4[(i+1)%4];face([[a[0],y1,a[1]],[b[0],y1,b[1]],[b[0],y1+th,b[1]],[a[0],y1+th,a[1]]],i%2?mul(tc,0.93):tc,ref);}face(t4.map(p=>[p[0],y1+th,p[1]]),mul(tc,0.88),ref);}}
 
-  // ================= 門（道の終わる所に、門全体がアーチの形。飾りや塔はなし。作者の指示 2026-12-18「門の全体の形がアーチになるように」「飾りや塔を建てない」） =================
-  for(const g of KLZ.G){const ca=Math.cos(g),sa=Math.sin(g),d0=klzTab(KLZ.RO,g)-20,P=(s,r,y)=>[ca*(d0-r)-sa*s,y,sa*(d0-r)+ca*s],ref=P(0,-60,20);
-    const ST='#c89a6c',TH=14,SP=30,RI=34,RA=64,B=-24,N=28;
-    // 脚（地面から立ち上がり部分まで）
-    for(const sg of[-1,1]){const a=sg<0?-RA:RI,b=sg<0?-RI:RA;
-      face([P(a,-TH,B),P(b,-TH,B),P(b,-TH,SP),P(a,-TH,SP)],ST,ref);face([P(b,TH,B),P(a,TH,B),P(a,TH,SP),P(b,TH,SP)],mul(ST,0.8),ref);
-      face([P(a,TH,B),P(a,-TH,B),P(a,-TH,SP),P(a,TH,SP)],mul(ST,0.88),ref);face([P(b,-TH,B),P(b,TH,B),P(b,TH,SP),P(b,-TH,SP)],mul(ST,0.88),ref);}
-    // アーチ（内と外の半円の間の帯）
-    for(let k=0;k<N;k++){const a0=Math.PI-k/N*Math.PI,a1=Math.PI-(k+1)/N*Math.PI,I0=[Math.cos(a0)*RI,SP+Math.sin(a0)*RI],I1=[Math.cos(a1)*RI,SP+Math.sin(a1)*RI],O0=[Math.cos(a0)*RA,SP+Math.sin(a0)*RA],O1=[Math.cos(a1)*RA,SP+Math.sin(a1)*RA],cc=ST;
-      face([P(I0[0],-TH,I0[1]),P(O0[0],-TH,O0[1]),P(O1[0],-TH,O1[1]),P(I1[0],-TH,I1[1])],cc,ref);
-      face([P(I1[0],TH,I1[1]),P(O1[0],TH,O1[1]),P(O0[0],TH,O0[1]),P(I0[0],TH,I0[1])],mul(cc,0.8),ref);
-      face([P(O0[0],-TH,O0[1]),P(O0[0],TH,O0[1]),P(O1[0],TH,O1[1]),P(O1[0],-TH,O1[1])],mul(cc,1.04),ref);
-      face([P(I1[0],-TH,I1[1]),P(I1[0],TH,I1[1]),P(I0[0],TH,I0[1]),P(I0[0],-TH,I0[1])],mul(cc,0.62),ref);}
-    face([P(-RI,-TH,0.3),P(RI,-TH,0.3),P(RI,TH,0.3),P(-RI,TH,0.3)],'#8a6a50',ref);} // 門の下の道
+  // ================= 門（谷の両側の地面から地面へ低く広く渡るアーチ。鉄のパイプを組んだ骨組み。作者の指示 2026-12-18「こんな感じのカーブにして、鉄のパイプや金属の構造で作って」。飾りや塔はなし） =================
+  {const pipe=(A,B,r,col,n)=>{n=n||6;const dx=B[0]-A[0],dy=B[1]-A[1],dz=B[2]-A[2],L=Math.hypot(dx,dy,dz)||1,u=[dx/L,dy/L,dz/L],h=Math.abs(u[1])<0.9?[0,1,0]:[1,0,0];
+      let a=[u[1]*h[2]-u[2]*h[1],u[2]*h[0]-u[0]*h[2],u[0]*h[1]-u[1]*h[0]];const al=Math.hypot(...a);a=a.map(v=>v/al);const b=[u[1]*a[2]-u[2]*a[1],u[2]*a[0]-u[0]*a[2],u[0]*a[1]-u[1]*a[0]];
+      const ref=[(A[0]+B[0])/2,(A[1]+B[1])/2-8,(A[2]+B[2])/2];for(let i=0;i<n;i++){const t0=i/n*6.2832,t1=(i+1)/n*6.2832,o=t=>[a[0]*Math.cos(t)*r+b[0]*Math.sin(t)*r,a[1]*Math.cos(t)*r+b[1]*Math.sin(t)*r,a[2]*Math.cos(t)*r+b[2]*Math.sin(t)*r],o0=o(t0),o1=o(t1);
+        face([[A[0]+o0[0],A[1]+o0[1],A[2]+o0[2]],[A[0]+o1[0],A[1]+o1[1],A[2]+o1[2]],[B[0]+o1[0],B[1]+o1[1],B[2]+o1[2]],[B[0]+o0[0],B[1]+o0[1],B[2]+o0[2]]],i%2?col:mul(col,0.86),ref);}};
+    for(const g of KLZ.G){const ca=Math.cos(g),sa=Math.sin(g),d0=klzTab(KLZ.RO,g)+10,P=(s,r,y)=>[ca*(d0-r)-sa*s,y,sa*(d0-r)+ca*s];
+      const S=112,PK=60,pL=P(-S,0,0),pR=P(S,0,0),gL=gh(pL[0],pL[2]),gR=gh(pR[0],pR[2]),H=PK-(gL+gR)/2;
+      const Y=sv=>H*(1-(sv/S)*(sv/S))+gL+(gR-gL)*(sv+S)/(2*S)-3,N=40,DP=8,HW=5,RU='#6e5444',RD='#5a4436';
+      const node=(k)=>{const sv=-S+2*S*k/N,e=0.5,dy=(Y(sv+e)-Y(sv-e))/(2*e),nl=Math.hypot(dy,1),ns=-dy/nl,ny=1/nl;return[[-HW,0],[HW,0],[-HW,-DP],[HW,-DP]].map(([r,o])=>P(sv+ns*o,r,Y(sv)+ny*o));};
+      const ND=[];for(let k=0;k<=N;k++)ND.push(node(k));
+      for(let k=0;k<N;k++){const A=ND[k],B=ND[k+1];for(let q=0;q<4;q++)pipe(A[q],B[q],q<2?1.3:1.0,q<2?RU:RD,8); // 4本の弦
+        pipe(A[0],A[1],0.55,RD);pipe(A[2],A[3],0.55,RD);pipe(A[0],A[2],0.55,RD);pipe(A[1],A[3],0.55,RD); // 輪
+        const z=k%2;pipe(A[z?0:2],B[z?2:0],0.5,RU);pipe(A[z?1:3],B[z?3:1],0.5,RU);pipe(A[z?0:1],B[z?1:0],0.45,RD);pipe(A[z?2:3],B[z?3:2],0.45,RD);} // 斜めの筋かい
+      for(const k of[0,N]){const A=ND[k],cx=(A[0][0]+A[3][0])/2,cz=(A[0][2]+A[3][2])/2,cy=Math.min(A[0][1],A[2][1]),sv=k?S:-S,fy=gh(cx,cz);
+        const q=[P(sv-9,-9,0),P(sv+9,-9,0),P(sv+9,9,0),P(sv-9,9,0)];for(let i=0;i<4;i++){const a=q[i],b=q[(i+1)%4];face([[a[0],fy-6,a[2]],[b[0],fy-6,b[2]],[b[0],fy+3,b[2]],[a[0],fy+3,a[2]]],'#8a7a6a',[cx,fy-10,cz]);}face(q.map(p=>[p[0],fy+3,p[2]]),'#9a8a78',[cx,fy-10,cz]); // 足もとの土台
+        for(let qq=0;qq<4;qq++)pipe([A[qq][0],fy+2,A[qq][2]],A[qq],1.2,RD,8);}}}
   // 家並みの上の細い竿とアンテナ
   for(let i=0;i<60;i++){const h=KLZ.HS[Math.floor(R()*KLZ.HS.length)];if(!h)break;const x=h[0],z=h[1],y=h[6],H=22+R()*50;beam([x,y,z],[x,y+H,z],0.9,0.9,'#6a5a4c');beam([x-3,y+H-4,z],[x+3,y+H-4,z],0.5,0.5,'#6a5a4c');if(R()<0.4)efc([[x-0.8,y+H,z],[x+0.8,y+H,z],[x+0.8,y+H+1.6,z],[x-0.8,y+H+1.6,z]],'#ff6040',[x,y+H-5,z]);}
   // ================= 世界の位置へ動かして、形に分ける =================
