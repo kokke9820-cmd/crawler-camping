@@ -583,7 +583,7 @@ function drawCraterSky(c,sky){ // 運転中のカメラは車両を原点にし�
     const bc=rgb(lerp3(base,HAZE,t));for(const poly of markPolys(o,rx,rz)){c.fillStyle=poly.k?rgb(lerp3(lerp3(base,poly.k>0?[255,236,210]:[0,0,0],Math.abs(poly.k)),HAZE,t)):bc;c.beginPath();let ok=true;poly.forEach((q,i)=>{const ddx=q[0]-wx,ddz=q[1]-wz,qz=Math.max(20,ddx*fx+ddz*fz),qx=ddx*rx+ddz*rz;const X=CW/2+focal*qx/qz,Y=yAt(o.gy+q[2],qz);if(!isFinite(X)||!isFinite(Y))ok=false;i?c.lineTo(X,Y):c.moveTo(X,Y);});if(ok){c.closePath();c.fill();}}}}
 function cityAt(x,z){const h=HSH&&HSH.c;if(h&&HSH.gates&&hshGate(x,z))return h;return MAP.cities.find(c=>Math.hypot(x-c.x,z-c.z)<c.r+20)||null;}
 // ハルシャの門の前（車両は街の中へ入らない。門の前で止まって「入る」を押すと街の画面になる。作者の指示 2026-12-18）
-function hshGate(x,z){const c=HSH.c;const dx=x-c.x,dz=z-c.z,d=Math.hypot(dx,dz);if(d<c.r+20||d>c.r+170)return null;const a=Math.atan2(dz,dx);for(const g of HSH.gates)if(Math.cos(a-g)>0&&Math.abs(Math.sin(a-g))*d<55)return g;return null;}
+function hshGate(x,z){const c=HSH.c;const dx=x-c.x,dz=z-c.z,d=Math.hypot(dx,dz);if(d<c.r+20||d>c.r+220)return null;const a=Math.atan2(dz,dx);for(const g of HSH.gates)if(Math.cos(a-g)>0&&Math.abs(Math.sin(a-g))*d<70)return g;return null;}
 // 車両が街の中（壁の内側）にいたら、門の前へ出す（前のセーブ・地図で飛んだとき）
 function hshOut(){const c=HSH&&HSH.c;if(!c||!HSH.gates||!HSH.gates.length||typeof VEH==='undefined')return false;const d=Math.hypot(VEH.x-c.x,VEH.z-c.z);if(d>=c.r+40)return false;
   let g=HSH.gates[0],bd=9;for(const q of HSH.gates){const a=Math.atan2(VEH.z-c.z,VEH.x-c.x),e=Math.abs(Math.atan2(Math.sin(a-q),Math.cos(a-q)));if(e<bd){bd=e;g=q;}}
@@ -704,8 +704,8 @@ afterLoad(()=>{const mm=document.getElementById('minimap');if(!mm)return;const b
   setInterval(()=>{const mr=mm.getBoundingClientRect();b.style.display=getComputedStyle(mm).display==='none'||mr.width<10?'none':'';if(mr.width>=10){b.style.right=(innerWidth-mr.left+6)+'px';b.style.bottom=(innerHeight-mr.top-32)+'px';}if(BIGMAP.open&&BIGMAP.H)bmDraw();},500);});
 // ===== ハルシャ（作者の絵 2026-12-18「平地にある大地を壁で覆って、内部に密な街。巨大な宇宙船の残骸が街に残され、それを囲む。高い建物は少ないが、見晴らしの塔や宇宙船の残骸に造られた足場が周囲を警戒する」）
 // 街は壁で囲んだ一段高い大地の上（まわりの砂は壁のすそで約16m低い。門は坂で上る）。斜めに横たわる赤さびの宇宙船は、低い端が壁の外の砂に埋まり、壁を押しつぶして街の上へ伸びる
-var HSH=HSH||{L:1150,R:125,T:31*Math.PI/180,PL:48,c:null}; // buildMap が先に作る（hshInit）
-function hshInit(){if(!HSH)HSH={L:1150,R:125,T:31*Math.PI/180,PL:48,c:null};const c=MAP.cities.find(q=>q.name==='ハルシャ');if(!c)return;c.far=1500;
+var HSH=HSH||{L:1150,R:125,T:31*Math.PI/180,PL:96,c:null}; // buildMap が先に作る（hshInit）
+function hshInit(){if(!HSH)HSH={L:1150,R:125,T:31*Math.PI/180,PL:96,c:null};HSH.PL=96;/* 街の土台は外の砂より約96m高い（作者の指示：壁を2倍、土台もその分高く） */const c=MAP.cities.find(q=>q.name==='ハルシャ');if(!c)return;c.far=1500;
   // 道が街を出る向き（門と、船を置かない向き）
   const ga=[];for(const road of MAP.roads)for(const s of road){const d0=Math.hypot(s[0]-c.x,s[1]-c.z),d1=Math.hypot(s[2]-c.x,s[3]-c.z);if((d0-c.r)*(d1-c.r)<=0){ga.push(Math.atan2((s[1]+s[3])/2-c.z,(s[0]+s[2])/2-c.x));}}
   {const m=[];for(const g of ga){const k=m.find(q=>Math.abs(Math.atan2(Math.sin(q.a-g),Math.cos(q.a-g)))<0.25);if(k){k.s+=g-k.a>Math.PI?g-2*Math.PI:g-k.a<-Math.PI?g+2*Math.PI:g;k.n++;k.a=k.s/k.n;}else m.push({a:g,s:g,n:1});}ga.length=0;for(const q of m)ga.push(q.a);} // 近い門は1つにまとめる
@@ -724,7 +724,7 @@ function hshOver(x,z,m,yy){const dx=x-HSH.O[0],dz=z-HSH.O[2],s=dx*HSH.u[0]+dz*HS
 // 船に当たるか（下の面が地面から6m以内の所）
 function hshHit(x,z,m){if(!HSH.c)return false;return hshOver(x,z,m,groundH(x,z)+6);}
 // 壁のまわりの砂を下げる（街は一段高い大地の上。門の前は坂）
-function hshDrop(x,z){const c=HSH.c;if(!c||!HSH.gates)return 0;const dx=x-c.x,dz=z-c.z,d=Math.hypot(dx,dz);if(d<c.r||d>c.r+580)return 0;const t=d-c.r,fade=1-smooth01((t-40)/520);let D=HSH.PL*smooth01(t/8)*fade;
+function hshDrop(x,z){const c=HSH.c;if(!c||!HSH.gates)return 0;const dx=x-c.x,dz=z-c.z,d=Math.hypot(dx,dz);if(d<c.r||d>c.r+940)return 0;const t=d-c.r,fade=1-smooth01((t-50)/880);let D=HSH.PL*smooth01(t/8)*fade;
   const a=Math.atan2(dz,dx);
   {const D0=D,dr=0.5+0.5*Math.sin(a*37+Math.sin(a*11)*2.2);D-=HSH.PL*0.22*dr*(1-smooth01(t/60))*smooth01(t/10);D=Math.max(D,Math.min(D0,3));} // 壁のすその吹きだまり
   if(HSH.O){const ox=x-HSH.O[0],oz=z-HSH.O[2],sx=ox*HSH.u[0]+oz*HSH.u[1],lat=Math.abs(-ox*HSH.u[1]+oz*HSH.u[0]),Rr=HSH.R;
@@ -732,7 +732,7 @@ function hshDrop(x,z){const c=HSH.c;if(!c||!HSH.gates)return 0;const dx=x-c.x,dz
   return D;}
 // 壁に当たるか（門と、船が壁を押しつぶした所は通れる）
 function hshWall(x,z){const c=HSH.c;if(!c)return false;const d=Math.hypot(x-c.x,z-c.z);return d<c.r+40;} // 壁の内側へは入れない（門は閉じている）
-function hshGateAt(x,z){const c=HSH.c;if(!c||!HSH.gates)return false;const a=Math.atan2(z-c.z,x-c.x);return HSH.gates.some(g=>Math.abs(Math.atan2(Math.sin(a-g),Math.cos(a-g)))*c.r<58);}
+function hshGateAt(x,z){const c=HSH.c;if(!c||!HSH.gates)return false;const a=Math.atan2(z-c.z,x-c.x);return HSH.gates.some(g=>Math.abs(Math.atan2(Math.sin(a-g),Math.cos(a-g)))*c.r<72);}
 function harshaParts(c){const P=[],R=rng(7711),y=c.h,PL=HSH.PL;
   const F=(v,col,ref,o)=>{P.push(partOf([polyFace(v,col,ref)],o));};
   const B=(x0,y0,z0,x1,y1,z1,col,o)=>{const p=boxPart(x0,y0,z0,x1,y1,z1,col,o);P.push(p);return p;};
@@ -740,7 +740,7 @@ function harshaParts(c){const P=[],R=rng(7711),y=c.h,PL=HSH.PL;
   const mix=(a,b,t)=>lerp3(Array.isArray(a)?a:hx(a),Array.isArray(b)?b:hx(b),clamp(t,0,1)),mul=(a,k)=>(Array.isArray(a)?a:hx(a)).map(v=>clamp(v*k,0,255));
   const ad=(a,b)=>Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)));
   // ================= 遠くの地面（地面は車両の近くしか描かないので、街のまわりの砂と街の床を街の形として描く。本物の地面より少し下） =================
-  {const f=[],CS=25,R0=c.r+10,R1=c.r+850,GC=new Map(),gh=(a,b)=>{const k=a*100003+b;let v=GC.get(k);if(v===undefined){v=groundH(c.x+a,c.z+b)-3.5;GC.set(k,v);}return v;};
+  {const f=[],CS=25,R0=c.r+10,R1=c.r+960,GC=new Map(),gh=(a,b)=>{const k=a*100003+b;let v=GC.get(k);if(v===undefined){v=groundH(c.x+a,c.z+b)-3.5;GC.set(k,v);}return v;};
     const nearShip=(a,b)=>{if(!HSH.O)return false;const ox=c.x+a-HSH.O[0],oz=c.z+b-HSH.O[2],sx=ox*HSH.u[0]+oz*HSH.u[1],lat=Math.abs(-ox*HSH.u[1]+oz*HSH.u[0]);return sx>-260&&sx<480&&lat<HSH.R+170;};
     const cells=[];for(let gx=-R1;gx<R1;gx+=CS)for(let gz=-R1;gz<R1;gz+=CS){const dm=Math.hypot(gx+CS/2,gz+CS/2);if(dm<R0||dm>R1)continue;
       if(nearShip(gx+CS/2,gz+CS/2)){const h=CS/3;for(let a2=0;a2<3;a2++)for(let b2=0;b2<3;b2++)cells.push([gx+a2*h,gz+b2*h,h]);}else cells.push([gx,gz,CS]);} // 船のそばは細かく（砂に埋まった所をなめらかに）
@@ -863,11 +863,11 @@ function harshaParts(c){const P=[],R=rng(7711),y=c.h,PL=HSH.PL;
         if(((h-gy)/10)%3===0)F([[cs[0][0],h,cs[0][1]],[cs[1][0],h,cs[1][1]],[cs[2][0],h,cs[2][1]],[cs[3][0],h,cs[3][1]]],'#8a7a62',[bx,h-1,bz]);}
       B(bx-1.5,top,bz-1.5,bx+1.5,top+2.5,bz+1.5,'#ffcf70',{em:1,glow:0.6});}}
   // ================= 土を固めた厚い壁（外は砂より約16m高い。アーチのくぼみと付け柱） =================
-  const WN=Math.round(c.r*2*Math.PI/40),WT=y+30,WB=y-PL-3,ri=c.r-8; // 外の砂から約80m（作者の指示：壁を高く）
+  const WN=Math.round(c.r*2*Math.PI/40),WT=y+14,WB=y-PL-3,ri=c.r-8; // 外の砂から約110m（作者の指示：前の約2倍）
   const rOut=h=>c.r+34-30*Math.pow((h-WB)/(WT-WB),0.8); // 外の面はすそが大きく広がる
   const WP=(a,h,dr)=>[c.x+Math.cos(a)*(rOut(h)+(dr||0)),h,c.z+Math.sin(a)*(rOut(h)+(dr||0))];
   const WC=['#c9ab7c','#c19f72','#cfb286','#bd9b6c'],ctr=[c.x,y-PL,c.z];
-  const gapAt=a=>HSH.gap.some(g=>ad(g,a)<0.012),gateAt=a=>HSH.gates.some(g=>ad(a,g)*c.r<50);
+  const gapAt=a=>HSH.gap.some(g=>ad(g,a)<0.012),gateAt=a=>HSH.gates.some(g=>ad(a,g)*c.r<64);
   for(let k=0;k<WN;k++){const a0=k/WN*Math.PI*2,a1=(k+1)/WN*Math.PI*2,am=(a0+a1)/2;if(gateAt(am))continue;const col=WC[k%4],f=[];const dA=(a1-a0);
     const pw=5/c.r; // 付け柱の幅
     f.push(polyFace([WP(a0,WT),WP(a1,WT),WP(a1,WB),WP(a0,WB)],col,ctr)); // 外の面
@@ -892,21 +892,21 @@ function harshaParts(c){const P=[],R=rng(7711),y=c.h,PL=HSH.PL;
     if(k%9===0){const p=WP(am,WT+2.2,-0.6);B(p[0]-0.7,p[1],p[2]-0.7,p[0]+0.7,p[1]+2.4,p[2]+0.7,'#ffcf70',{em:1,glow:0.5});}}
   // 船の所も壁は途切れず、船の腹へそのままつながる（作者の指示「壁を高くして、船体と直接繋がるように」）
   // 門（砂の高さの大きな扉。閉じていて、車両は入らない。両側の塔）
-  for(const g of HSH.gates){const hw=48/c.r,gb=Math.max(WB,groundH(c.x+Math.cos(g)*(c.r+60),c.z+Math.sin(g)*(c.r+60))-1),gt=WT+4,ro=c.r+16,GP=(a,h,dr)=>[c.x+Math.cos(a)*(ro+(dr||0)),h,c.z+Math.sin(a)*(ro+(dr||0))],gc='#c4a476',f=[];
+  for(const g of HSH.gates){const hw=62/c.r,gb=Math.max(WB,groundH(c.x+Math.cos(g)*(c.r+60),c.z+Math.sin(g)*(c.r+60))-1),gt=WT+4,ro=c.r+16,GP=(a,h,dr)=>[c.x+Math.cos(a)*(ro+(dr||0)),h,c.z+Math.sin(a)*(ro+(dr||0))],gc='#c4a476',f=[];
     f.push(polyFace([GP(g-hw,gt),GP(g+hw,gt),GP(g+hw,gb),GP(g-hw,gb)],gc,ctr)); // 門の建物の前
     f.push(polyFace([[c.x+Math.cos(g-hw)*ri,gt,c.z+Math.sin(g-hw)*ri],[c.x+Math.cos(g+hw)*ri,gt,c.z+Math.sin(g+hw)*ri],GP(g+hw,gt),GP(g-hw,gt)],'#d8be92',[c.x,gt-20,c.z]));
     for(const e of[g-hw,g+hw])f.push(polyFace([GP(e,gt),[c.x+Math.cos(e)*ri,gt,c.z+Math.sin(e)*ri],[c.x+Math.cos(e)*ri,gb,c.z+Math.sin(e)*ri],GP(e,gb)],shadeHex(gc,0.8),[c.x+Math.cos(g)*ro,gb,c.z+Math.sin(g)*ro]));
-    const dw=18/c.r,dh=gb+3+52,arch=[];arch.push([g-dw,gb+3],[g+dw,gb+3]);for(let q=0;q<=8;q++){const t=q/8*Math.PI;arch.push([g+Math.cos(t)*dw,gb+3+40+Math.sin(t)*12]);}
+    const dw=26/c.r,dh=gb+3+80,arch=[];arch.push([g-dw,gb+3],[g+dw,gb+3]);for(let q=0;q<=8;q++){const t=q/8*Math.PI;arch.push([g+Math.cos(t)*dw,gb+3+62+Math.sin(t)*18]);}
     f.push(polyFace(arch.map(([a,h])=>GP(g+(a-g)*1.25,h<gb+4?h-0.3:gb+3+(h-gb-3)*1.12,0.3)),shadeHex(gc,1.15),ctr)); // 明るいふち
     f.push(polyFace(arch.map(([a,h])=>GP(a,h,0.6)),'#3e2c20',ctr)); // 扉
     for(let q=1;q<6;q++){const a=g-dw+2*dw*q/6;f.push(polyFace([GP(a-0.25/c.r,gb+3,0.9),GP(a+0.25/c.r,gb+3,0.9),GP(a+0.25/c.r,dh-6,0.9),GP(a-0.25/c.r,dh-6,0.9)],'#2a1e16',ctr));}
-    for(const hh of[gb+10,gb+22,gb+34])f.push(polyFace([GP(g-dw,hh,0.95),GP(g+dw,hh,0.95),GP(g+dw,hh+1.4,0.95),GP(g-dw,hh+1.4,0.95)],'#5a5048',ctr));
+    for(const hh of[gb+12,gb+28,gb+44,gb+60])f.push(polyFace([GP(g-dw,hh,0.95),GP(g+dw,hh,0.95),GP(g+dw,hh+1.4,0.95),GP(g-dw,hh+1.4,0.95)],'#5a5048',ctr));
     for(let q=0;q<5;q++){const a=g-hw*0.8+q*hw*0.4;f.push(polyFace([GP(a-1.2/c.r,gt-8,0.4),GP(a+1.2/c.r,gt-8,0.4),GP(a+1.2/c.r,gt-5,0.4),GP(a-1.2/c.r,gt-5,0.4)],'#2a1e18',ctr));}
     P.push(partOf(f));
-    for(const sd of[-1,1]){const a=g+sd*(hw+11/c.r),x=c.x+Math.cos(a)*(ro+2),z=c.z+Math.sin(a)*(ro+2);
-      P.push(prismY(x,z,21,gb,gt+16,8,'#bf9e70',{top:'#d6ba8c'}));P.push(prismY(x,z,23,gt+16,gt+20,8,'#8a6a4a'));P.push(prismY(x,z,11,gt+20,gt+31,8,'#c8a878',{top:'#7a5a40'}));
-      for(let h=gb+10;h<gt+14;h+=13)P.push(prismY(x,z,21.4,h,h+1.8,8,'#9a7c58'));
-      B(x-1.4,gt+31,z-1.4,x+1.4,gt+40,z+1.4,'#4a4440');B(x-1.9,gt+40,z-1.9,x+1.9,gt+42.5,z+1.9,'#ff5030',{em:1,glow:1});}
+    for(const sd of[-1,1]){const a=g+sd*(hw+14/c.r),x=c.x+Math.cos(a)*(ro+2),z=c.z+Math.sin(a)*(ro+2);
+      P.push(prismY(x,z,27,gb,gt+20,8,'#bf9e70',{top:'#d6ba8c'}));P.push(prismY(x,z,29.5,gt+20,gt+25,8,'#8a6a4a'));P.push(prismY(x,z,14,gt+25,gt+39,8,'#c8a878',{top:'#7a5a40'}));
+      for(let h=gb+12;h<gt+18;h+=15)P.push(prismY(x,z,27.5,h,h+2.2,8,'#9a7c58'));
+      B(x-1.6,gt+39,z-1.6,x+1.6,gt+49,z+1.6,'#4a4440');B(x-2.2,gt+49,z-2.2,x+2.2,gt+52,z+2.2,'#ff5030',{em:1,glow:1});}
     const lp=GP(g,dh+3,1.2);B(lp[0]-2.4,lp[1],lp[2]-2.4,lp[0]+2.4,lp[1]+4,lp[2]+2.4,'#ffd890',{em:1,glow:0.9});}
   // ================= 見張りの塔（骨組み） =================
   const TW=[];for(let k=0;k<8;k++){const a=HSH.th+0.5+k/8*Math.PI*1.75+(R()-0.5)*0.2,d=c.r*(0.5+R()*0.35);TW.push([c.x+Math.cos(a)*d,c.z+Math.sin(a)*d,45+R()*40]);}
