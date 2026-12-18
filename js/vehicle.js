@@ -67,8 +67,8 @@ function legConvert(P,to){const r=[],seen=new Set();for(const p of P){let i=p.i,
     else{if(!hullAt(i,j))continue;const s=j+0.5-W/2>=0?1:-1;while(hullAt(i,j+s))j+=s;j+=s;}
     if(!seen.has(i+','+j)){seen.add(i+','+j);r.push(Object.assign({i,j,a:p.a||0,t:p.t||0},gearKeep(p)));}}return r;}
 let LEGSYM=true,CABFSEL='none',LEGANG=30,LEGTILT=20;
-const LEGTILTS=[-30,-20,-10,0,10,20,30],legTiltName=t=>t===0?'水平':t>0?`上向き${t}°`:`下向き${-t}°`;
-const LEGANGS=[-60,-45,-30,-15,0,15,30,45,60],legAngName=a=>a===0?'まっすぐ横':a>0?`前へ${a}°`:`後ろへ${-a}°`;
+const LEGTILTS=[-30,-20,-10,0,10,20,30],legTiltName=t=>bipT()?(t===0?'最初の角度':t>0?`太ももを前へ${t}°`:`太ももを後ろへ${-t}°`):t===0?'水平':t>0?`上向き${t}°`:`下向き${-t}°`;
+const LEGANGS=[-60,-45,-30,-15,0,15,30,45,60],legAngName=a=>bipT()?(a===0?'まっすぐ前':a>0?`外へ${a}°`:`内へ${-a}°`):a===0?'まっすぐ横':a>0?`前へ${a}°`:`後ろへ${-a}°`;
 // カニ・クモの姿勢：前の脚ほど前へ、後ろの脚ほど後ろへ開く（最大 m 度）
 function legPose(m){const c=legCfg();let P=c.P?c.P.slice():legStdCells();if(!P.length)return;const xs=P.map(p=>p.i),x0=Math.min(...xs),x1=Math.max(...xs);
   P=P.map(p=>Object.assign(gearKeep(p),{i:p.i,j:p.j,t:p.t||0,a:x1>x0?Math.round(m*FRONT*(2*(p.i-x0)/(x1-x0)-1)/5)*5:0}));CFG.legs=Object.assign({on:true},c,{P});}
@@ -1625,7 +1625,7 @@ function drawPlaceGrid(VM){const y=FY+0.09,t=0.022,g=[],o=[],m=[],X=i=>i-L/2,Z=j
       o.push(boxPart(X(q.p.i)+0.36,y+0.08,Z(q.p.j)+0.36,X(q.p.i+1)-0.36,y+0.1,Z(q.p.j+1)-0.36,'#ffffff',{em:1}));}}
   if(legMode()&&isTrackTab(palTab.ext)&&palTab.ext!=='エンジン'){const c=legCfg(),under=c.at==='under';
     if(tool==='legAdd')for(let j=j0;j<j1;j++)for(let i=i0;i<i1;i++)if(under?hullAt(i,j):legSideCell(i,j))m.push(boxPart(X(i)+0.08,y,Z(j)+0.08,X(i+1)-0.08,y+0.01,Z(j+1)-0.08,'#5aff6a',{em:1}));
-    const P=c.P||legStdCells();for(const p of P){const s=under?(p.j+0.5-W/2>=0?1:-1):legSideCell(p.i,p.j)||1,an=(p.a||0)*Math.PI/180,cx=X(p.i)+0.5,cz=Z(p.j)+0.5;
+    const P=c.P||legStdCells();for(const p of P){const s=under?(p.j+0.5-W/2>=0?1:-1):legSideCell(p.i,p.j)||1,an=(bipT()?90-(p.a||0):(p.a||0))*Math.PI/180,cx=X(p.i)+0.5,cz=Z(p.j)+0.5;
       for(let k=1;k<=6;k++){const d=0.16+k*0.17,px=cx+FRONT*Math.sin(an)*d,pz=cz+s*Math.cos(an)*d;o.push(boxPart(px-0.07,y+0.05,pz-0.07,px+0.07,y+0.08,pz+0.07,k===6?'#ffffff':'#ffb060',{em:1}));}
       o.push(boxPart(X(p.i)+0.14,y+0.03,Z(p.j)+0.14,X(p.i+1)-0.14,y+0.07,Z(p.j+1)-0.14,'#ff7a20',{em:1}));o.push(boxPart(X(p.i)+0.36,y+0.07,Z(p.j)+0.36,X(p.i+1)-0.36,y+0.09,Z(p.j+1)-0.36,'#2a2c28',{em:1}));}}
   gl.disable(gl.DEPTH_TEST);drawMesh(dynMesh('pgrid',g),VM,{alpha:0.5});if(m.length)drawMesh(dynMesh('pgridm',m),VM,{alpha:0.28});drawMesh(dynMesh('pgrido',o),VM,{alpha:0.95});gl.enable(gl.DEPTH_TEST);}
@@ -2905,8 +2905,8 @@ EXTTABS['足装甲']=()=>{const md=gearKind(),g=GARMG[md],what={track:'履帯',t
      h+=SEP('置く')+ST(g.P?'<b style="color:var(--ac)">自由配置</b>':'標準の配置','脚 '+legGeom().pts.length+'本')+T('legAdd','＋','脚を置く','マスをタップ')+DEL()+B('legsym',LEGSYM?0:1,LEGSYM,'左右対称',LEGSYM?'オン':'オフ')+(g.P?B('legstd',1,false,'標準に戻す','本数で並べる'):'');
      h+=SEP('標準の配置')+[4,6,8].map(n=>B('legn',n,!g.P&&g.n===n,n+'本','並べ直す')).join('');
      h+=SEP('付け根')+B('legat','side',g.at==='side','車体の横','横の面に付ける')+B('legat','under',g.at==='under','車体の下','底から吊り下げる');
-     h+=SEP('脚の向き')+T('legAng','↗','向きを変える','付け根をタップ')+LEGANGS.map(a=>B('legangv',a,LEGANG===a,a===0?'横':a>0?'前'+a+'°':'後'+(-a)+'°')).join('')+B('legpose',40,false,'カニ・クモ','前脚を斜め前へ')+B('legpose',0,false,'まっすぐ','全部を横へ');
-     h+=SEP('付け根の傾き（上下）')+T('legTilt','⤴','傾きを変える','付け根をタップ')+LEGTILTS.map(t=>B('legtiltv',t,LEGTILT===t,t===0?'水平':t>0?'上'+t+'°':'下'+(-t)+'°')).join('')+B('legtiltall',1,false,'全部に','選んだ傾きで');
+     h+=SEP('脚の向き')+T('legAng','↗','向きを変える','付け根をタップ')+LEGANGS.map(a=>B('legangv',a,LEGANG===a,bipT()?(a===0?'前':a>0?'外'+a+'°':'内'+(-a)+'°'):a===0?'横':a>0?'前'+a+'°':'後'+(-a)+'°')).join('')+(bipT()?'':B('legpose',40,false,'カニ・クモ','前脚を斜め前へ')+B('legpose',0,false,'まっすぐ','全部を横へ'));
+     h+=SEP(bipT()?'付け根の傾き（太ももの前後）':'付け根の傾き（上下）')+T('legTilt','⤴','傾きを変える','付け根をタップ')+LEGTILTS.map(t=>B('legtiltv',t,LEGTILT===t,bipT()?(t===0?'最初':t>0?'前'+t+'°':'後'+(-t)+'°'):t===0?'水平':t>0?'上'+t+'°':'下'+(-t)+'°')).join('')+B('legtiltall',1,false,'全部に','選んだ傾きで');
      return h+HELP('「脚を置く」で真上の図のマスをタップすると、付け根を置けます（横なら黄色い線のすぐ外、下なら線の内側。置けるマスは緑）。「見る」で付け根をつかんでドラッグすると動かせます。向き・傾きは値を選んでから付け根をタップします');}
    h+=SEP('置く')+ST(customTracks()?'<b style="color:var(--ac)">自由配置</b>':'標準の配置','履帯 '+TK.rows.length+'本')+T('trackAdd','＋','履帯を置く','ドラッグで囲む')+DEL()+T('trackCut','✂','分割する','分けたい所をタップ')+T('trackUnits','≡','等分にする','タップで1〜4');
    h+=SEP('標準の配置')+`<button class="it" id="bTrackAuto"><div style="font-size:15px;line-height:18px;margin-bottom:2px">↺</div>標準に戻す<small>自動の配置</small></button>`+B('trpos','under',!customTracks()&&CFG.under,'車体の下','標準の配置で')+B('trpos','side',!customTracks()&&!CFG.under,'車体の横','標準の配置で')
@@ -3407,7 +3407,7 @@ function selgHtml(){let h='';const mvb='<div class="ahd">1マスずつ動かす<
     h+=mvb+'<div class="ahd">大きさ</div>'+SV('直径',(p.d||tireSelD())+'m')+SB('td-','','−',null)+SB('td+','','＋',null)+SB('g0d','↺','最初に',null)+SV('幅',(p.w||tireSelW())+'m')+SB('tw-','','−',null)+SB('tw+','','＋',null)+SB('g0w','↺','最初に',null);
     if(!hullAt(p.i,p.j))h+='<div class="ahd">車体からの距離</div>'+SV('距離',(p.o||0)+'m')+SB('tomin','⇥▮','車体の下へ','いちばん奥')+SB('to-','⇥⇤','近づける','0.25m')+SB('to+','⇤⇥','離す','0.25m')+SB('to0','▮⇤','車体の横に','0m')+SB('g0o','↺','最初に',null);
     h+='<div class="ahd">そのほか</div>'+SB('gdel','✕','このタイヤを外す',S.m>=0?'左右とも':'')+SB('gx','','選ぶのをやめる',null);return h;}
-  h+=mvb+'<div class="ahd">向き・傾き</div>'+SV('向き',legAngName(p.a||0))+SB('la-','↶','後ろへ','15°')+SB('la+','↷','前へ','15°')+SB('g0a','↺','最初に',null)+SV('傾き',legTiltName(p.t||0))+SB('lt-','⤵','下へ','10°')+SB('lt+','⤴','上へ','10°')+SB('g0t','↺','最初に',null);
+  h+=mvb+'<div class="ahd">向き・傾き</div>'+SV('向き',legAngName(p.a||0))+SB('la-','↶',bipT()?'内へ':'後ろへ','15°')+SB('la+','↷',bipT()?'外へ':'前へ','15°')+SB('g0a','↺','最初に',null)+SV('傾き',legTiltName(p.t||0))+SB('lt-','⤵',bipT()?'後ろへ':'下へ','10°')+SB('lt+','⤴',bipT()?'前へ':'上へ','10°')+SB('g0t','↺','最初に',null);
   h+='<div class="ahd">そのほか</div>'+SB('gdel','✕','この脚を消す',S.m>=0?'左右とも':'')+SB('gx','','選ぶのをやめる',null);return h;}
 // 足回りの最初の状態（初めて変える前の値を _0 に残す。作者の指示 2026-12-18）
 function selg0(){if(SELG.kind==='track'){const T=selgT();if(T&&!T._0)T._0={x0:T.x0,x1:T.x1,z0:T.z0,z1:T.z1,r:T.r||0,cuts:Array.isArray(T.cuts)?T.cuts.slice():null};return;}
