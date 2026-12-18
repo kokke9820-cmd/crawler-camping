@@ -1335,11 +1335,17 @@ function wmodHook(it,d,sk,sp,B,U,cx,cz,base){if(!wmodOK(it))return;const mb=WMB[
   let bh=Math.max(.12*sk,Bd[4]-Bd[1]),bl=Math.max(.3*sk,Bd[3]-Bd[0]),bw=Math.max(.2*sk,Bd[5]-Bd[2]);let gy=(Bd[1]+Bd[4])/2,gz=(Bd[2]+Bd[5])/2;let G=[];
   if(mx-Bd[3]>0.25){U.forEach((p,i)=>{const b=bs[i];if((b[0]+b[3])/2>Bd[3]-0.02&&b[3]>Bd[3]+0.12&&Math.max(b[4]-b[1],b[5]-b[2])<bh*.75)G.push(i);});if(G.length){const ys=G.map(i=>(bs[i][1]+bs[i][4])/2).sort((a,b)=>a-b);gy=ys[ys.length>>1];gz=G.reduce((a,i)=>a+(bs[i][2]+bs[i][5])/2,0)/G.length;}}
   // ---- 砲塔の胴体を作り直す（mh）：元の胴体を外し、砲身だけ残して新しい胴体の前へ付け直す ----
-  if(mh){if(!mg&&!G.length)mg='long';const keep=mg?[]:G.map(i=>U[i]);const yb=Bd[1],x0=(Bd[0]+Bd[3])/2-bl/2,zc=(Bd[2]+Bd[5])/2;
-    let fL=bl,fW=bw;if(B.length){const bb=B.map(wmBB);const fx=Math.max(...bb.map(b=>b[3]))-Math.min(...bb.map(b=>b[0])),fz=Math.max(...bb.map(b=>b[5]))-Math.min(...bb.map(b=>b[2]));fL=Math.min(bl,fx*.95);fW=Math.min(bw,fz*.9);}const hx0=(Bd[0]+Bd[3])/2-fL/2;
+  if(mh){if(!mg&&!G.length)mg='long';const keep=mg?[]:G.map(i=>U[i]);const yb=Bd[1],x0=(Bd[0]+Bd[3])/2-bl/2,zc=cz;
+    let fL=bl,fW=bw;if(B.length){const bb=B.map(wmBB);const fx=Math.max(...bb.map(b=>b[3]))-Math.min(...bb.map(b=>b[0])),fz=Math.max(...bb.map(b=>b[5]))-Math.min(...bb.map(b=>b[2]));fL=Math.min(bl,fx*.95);fW=Math.min(bw,fz*.9);}const hx0=cx-fL*.55;
     const R=wmHull(mh,hx0,yb,zc,fL,fW,Math.min(bh,Math.max(fL,fW)*.6),BODY,dk,MT,DK,ST,YL,RB,Math.max(.6,Math.min(bh,bw)/.35)*.5);U.length=0;U.push(...R.parts);
-    if(keep.length){const ky=R.gy-gy;for(const p of keep){wmMove(p,R.gx-mx+(mx-Bd[3]),ky);}U.push(...keep);}
-    Bd=[R.bd[0],R.bd[1],R.bd[2],R.gx,R.bd[4],R.bd[5]];gy=R.gy;gz=zc;bw=Math.min(bw,R.bd[5]-R.bd[2]);bh=Math.min(bh,R.bd[4]-R.bd[1]);}
+    // 砲身の付く高さで、胴体の前の面がどこにあるかを調べる（作者の指示 2026-12-19「全ての種類について、砲身と砲塔を接続する」）
+    const fx0=wmFrontAt(R.parts[0],R.gy,zc),fx=fx0===null?R.gx:Math.min(R.gx,fx0);
+    if(keep.length){const ky=R.gy-gy;for(const p of keep){wmMove(p,fx-Bd[3]+.02,ky);}U.push(...keep);}
+    Bd=[R.bd[0],R.bd[1],R.bd[2],fx,R.bd[4],R.bd[5]];gy=R.gy;gz=zc;bw=Math.min(bw,R.bd[5]-R.bd[2]);bh=Math.min(bh,R.bd[4]-R.bd[1]);
+    // 根元の首：前の面が斜め・丸くても、砲身の根元のまわりにすき間ができないよう、面の奥まで太い首を伸ばす
+    {const kb=keep.length?keep.map(wmBB):null,r0c=Math.max(.035*sk,Math.min(bh,bw)*.15),my=kb?Math.max(...kb.map(b=>Math.max(gy-b[1],b[4]-gy)))*.9:r0c*2.3,mz=kb?Math.max(...kb.map(b=>Math.max(gz-b[2],b[5]-gz)))*.9:r0c*2.5;
+      let back=fx;for(const [dy,dz] of[[-1,-1],[-1,1],[1,-1],[1,1],[0,-1],[0,1],[-1,0],[1,0]]){const f=wmFrontAt(R.parts[0],gy+dy*my*.95,gz+dz*mz*.95);back=Math.min(back,f===null?fx-.3*sk:f);}
+      const x1=back-.03*sk;if(fx-x1>.005)U.push(boxPart(x1,gy-my,gz-mz,fx+.01,gy+my,gz+mz,dk),boxPart(x1+(fx-x1)*.5,gy-my*1.06,gz-mz*1.06,x1+(fx-x1)*.5+.025*sk,gy+my*1.06,gz+mz*1.06,MT));}}
   else if(mg&&G.length){const rm=new Set(G);for(let i=U.length-1;i>=0;i--)if(rm.has(i))U.splice(i,1);}
   const N=[],r0g=Math.max(.035*sk,Math.min(bh,bw)*.15);
   // ---- 砲身 ----
@@ -1486,6 +1492,9 @@ function wmHull(k,x0,yb,zc,L,W,H,BODY,dk,MT,DK,ST,YL,RB,s){const P=[],bx=boxPart
     P.push(bx(x0+.06*s,yb+.06*s,zc-W*.42,x0+L*.25,yb+.2*s,zc-W*.2,hx('#5a5a3a')),bx(x0+.06*s,yb+.2*s,zc-W*.42,x0+L*.12,yb+.36*s,zc-W*.3,hx('#4a4a3a')));}
   const bd=[1e9,1e9,1e9,-1e9,-1e9,-1e9];for(const p of P){const b=wmBB(p);for(let q=0;q<3;q++){bd[q]=Math.min(bd[q],b[q]);bd[q+3]=Math.max(bd[q+3],b[q+3]);}}bd[4]=top;
   return{parts:P,gx,gy,bd};}
+// 胴体の前の面（y,z の所でいちばん前の x）。見つからなければ null
+function wmFrontAt(part,y,z){let best=null;for(const f of part.faces){const v=f.v;for(let i=1;i<v.length-1;i++){const a=v[0],b=v[i],c=v[i+1],d=(b[2]-c[2])*(a[1]-c[1])+(c[1]-b[1])*(a[2]-c[2]);if(Math.abs(d)<1e-9)continue;
+  const l1=((b[2]-c[2])*(y-c[1])+(c[1]-b[1])*(z-c[2]))/d,l2=((c[2]-a[2])*(y-c[1])+(a[1]-c[1])*(z-c[2]))/d,l3=1-l1-l2;if(l1<-1e-6||l2<-1e-6||l3<-1e-6)continue;const x=l1*a[0]+l2*b[0]+l3*c[0];if(best===null||x>best)best=x;}}return best;}
 // 胴体の表面の高さ（いちばん上の面）。見つからなければ null
 function wmTopAt(part,x,z){let best=null;for(const f of part.faces){const v=f.v;for(let i=1;i<v.length-1;i++){const a=v[0],b=v[i],c=v[i+1],d=(b[2]-c[2])*(a[0]-c[0])+(c[0]-b[0])*(a[2]-c[2]);if(Math.abs(d)<1e-9)continue;
   const l1=((b[2]-c[2])*(x-c[0])+(c[0]-b[0])*(z-c[2]))/d,l2=((c[2]-a[2])*(x-c[0])+(a[0]-c[0])*(z-c[2]))/d,l3=1-l1-l2;if(l1<-1e-6||l2<-1e-6||l3<-1e-6)continue;const y=l1*a[1]+l2*b[1]+l3*c[1];if(best===null||y>best)best=y;}}return best;}
