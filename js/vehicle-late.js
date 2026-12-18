@@ -1676,3 +1676,135 @@ function carryParts(c,out){const A=carryArea(c),y=A.y,B=(a,b,cc,d,e,f,col)=>out.
     +`<button class="it" data-tool="carryDel"><div class="sw" style="background:#c44"></div>載せる場所の撤去<small>範囲</small></button>`;
   const i=h.lastIndexOf('<div style="padding:4px 10px');return i>0?h.slice(0,i)+r+h.slice(i):h+r;};}
 {const _p=pickTool;pickTool=function(k){const r=_p.apply(this,arguments);const P=PAINT[k];if(P&&P.carry)toast(P.v==='add'?'床をドラッグで囲むと搭載スペースができます（部屋の中を囲むと格納庫）':P.v==='load'?'車両を載せる搭載スペースをドラッグで囲みます':P.v==='empty'?'車両を降ろす搭載スペースをドラッグで囲みます':'外す搭載スペースをドラッグで囲みます');return r;};}
+/* ==== 配管パイプの多種（パーツと造形の追加の8つ目 2026-12-19。作者が1B・2A・3Aを選択、「様々な角度と曲がりを用意する」） ====
+   面に1つずつ付ける部品（装甲・灯り・装置と同じ仕組み。道具の名前 tAtt_pp_種類_形_太さ_長さ）。見た目だけ（重さは少し）。
+   種類6：管・束ねた管・蛇腹のホース・保温材の管・角のダクト・電線の束。形10：直管・30°・45°・60°・90°・120°・U字・S字・T字・壁に入る。
+   継ぎ手（つば・ボルト）・バルブ（ハンドル）・支え金具（面に留める）は自動で付く。 */
+const PPK={pipe:'管',bundle:'束ねた管',hose:'蛇腹のホース',lag:'保温材の管',duct:'角のダクト',cable:'電線の束'};
+const PPS={st:'直管',b30:'30°の曲がり',b45:'45°の曲がり',b60:'60°の曲がり',b90:'90°の曲がり',b120:'120°の曲がり',u:'U字',s:'S字（段違い）',t:'T字の分かれ',in:'壁に入る曲がり'};
+const PPZ={s:'細い',m:'ふつう',l:'太い'},PPR={s:0.045,m:0.09,l:0.18},PPL=[0.5,1,2,4];
+let PPSEL={sh:'b90',z:'m',l:1};
+const ppName=(k,sh,z,l)=>'pp_'+k+'_'+sh+'_'+z+'_'+l;
+const ppParse=ty=>{const m=/^pp_(pipe|bundle|hose|lag|duct|cable)(?:_(st|b30|b45|b60|b90|b120|u|s|t|in)_([sml])_([0-3]))?$/.exec(ty||'');return m?{k:m[1],sh:m[2]||'b90',z:m[3]||'m',l:m[4]!=null?+m[4]:1}:null;};
+{const hid=(o,k,v)=>Object.defineProperty(o,k,{value:v,enumerable:false,writable:true,configurable:true});
+  for(const [k,n] of Object.entries(PPK)){hid(ATTS,'pp_'+k,{name:n,band:'mid',wt:0.05});hid(EDGET,'tAtt_pp_'+k,{name:n,layer:'att',st:'pp_'+k,tabs:[],ext:1});
+    for(const sh of Object.keys(PPS))for(const z of Object.keys(PPZ))for(let l=0;l<4;l++){const st=ppName(k,sh,z,l),f=(PPR[z]/0.09)**2*PPL[l]*(k==='bundle'?3:k==='lag'?1.6:1);
+      hid(ATTS,st,{name:n+'（'+PPS[sh]+'・'+PPZ[z]+'・'+PPL[l]+'m）',band:'mid',wt:Math.round(0.03*f*100)/100});hid(EDGET,'tAtt_'+st,{name:ATTS[st].name,layer:'att',st,tabs:[],ext:1});}}}
+// 中心の線（部品の中の座標：x＝面の横、y＝面の縦、z＝面から外）。返す物：線の一覧（点と向き）
+function ppPath(sh,L,Rb,cz){const lines=[];const run=(segs,p0,h0)=>{let p=p0.slice(),h=h0.slice();const P=[p.slice()];
+    for(const s of segs){if(s.L){p=[p[0]+h[0]*s.L,p[1]+h[1]*s.L,p[2]+h[2]*s.L];P.push(p.slice());}
+      else{const ax=s.ax,n=Math.max(2,Math.ceil(Math.abs(s.a)/10)),da=s.a/n*Math.PI/180,ch=2*s.R*Math.sin(Math.abs(da)/2);
+        for(let q=0;q<n;q++){const rot=v=>{const c=Math.cos(da/2),sn=Math.sin(da/2),d=v3.dot(ax,v),cr=v3.cross(ax,v);return[v[0]*c+cr[0]*sn+ax[0]*d*(1-c),v[1]*c+cr[1]*sn+ax[1]*d*(1-c),v[2]*c+cr[2]*sn+ax[2]*d*(1-c)];};
+          h=norm(rot(h));p=[p[0]+h[0]*ch,p[1]+h[1]*ch,p[2]+h[2]*ch];h=norm(rot(h));P.push(p.slice());}}}
+    lines.push(P);return P;};
+  const Z=[0,0,1],X=[1,0,0],Y=[0,1,0],b=a=>[{L:L/2},{a,R:Rb,ax:Z},{L:L/2}];
+  if(sh==='st')run([{L}],[0,0,cz],X);
+  else if(sh[0]==='b')run(b(+sh.slice(1)),[0,0,cz],X);
+  else if(sh==='u')run([{L:L/2},{a:180,R:Math.max(Rb,L*0.12),ax:Z},{L:L/2}],[0,0,cz],X);
+  else if(sh==='s')run([{L:L/3},{a:45,R:Rb,ax:Z},{L:Math.max(L/4,Rb)},{a:-45,R:Rb,ax:Z},{L:L/3}],[0,0,cz],X);
+  else if(sh==='t'){run([{L}],[0,0,cz],X);run([{L:L/2}],[L/2,0,cz],Y);}
+  else if(sh==='in'){run([{L},{a:90,R:cz,ax:[0,-1,0]}],[0,0,cz],X);}
+  // 真ん中に寄せる（面の上の広がりの中心を原点に）
+  let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const P of lines)for(const p of P){x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1]);}
+  const cx=(x0+x1)/2,cy=(y0+y1)/2;return lines.map(P=>P.map(p=>[p[0]-cx,p[1]-cy,p[2]]));}
+// 線の長さに沿って、まっすぐな所の点を返す（支え金具・バルブの場所）
+function ppStraight(P){const R=[];for(let i=0;i+1<P.length;i++){const a=P[i],b=P[i+1],d=v3.sub(b,a),l=Math.hypot(...d);if(l>0.12&&Math.abs(d[2])<l*0.2)R.push({a,b,l,d:v3.mul(d,1/l)});}return R;}
+function ppBuild(out,r){const k=r.k,R0=PPR[r.z],L=PPL[r.l],P0=p=>{out.push(p);return p;};
+  const Ro=k==='lag'?R0*1.5:k==='bundle'?R0*0.62:k==='duct'?R0*1.25:k==='cable'?R0*0.9:R0,cz=Ro+0.05+R0*0.3,Rb=Math.max(Ro*2.2,0.14);
+  const lines=ppPath(r.sh,L,Rb,cz),F0=mkFrame([0,0,0],[1,0,0],[0,1,0],[0,0,1]);
+  const steel='#7a7e80',dark='#2a2a28',bolt='#8a8e90',rust='#8a5a3a';
+  const fr=(p,t)=>{const nz=[0,0,1];let u=v3.cross(nz,t);if(Math.hypot(...u)<0.3)u=[0,1,0];u=norm(u);const n=norm(v3.cross(t,u));return mkFrame(p,t,u,n);};
+  // 曲がりのつなぎ目がすき間にならないよう、前後の向きの差だけ少し伸ばした筒
+  const tube=(P,rad,col,nn,opt)=>{for(let i=0;i+1<P.length;i++){const a=P[i],b=P[i+1],d=norm(v3.sub(b,a));let ea=0,eb=0;
+      if(i>0){const d0=norm(v3.sub(a,P[i-1]));ea=rad*Math.tan(Math.acos(Math.max(-1,Math.min(1,v3.dot(d0,d))))/2)+0.002;}
+      if(i+2<P.length){const d1=norm(v3.sub(P[i+2],b));eb=rad*Math.tan(Math.acos(Math.max(-1,Math.min(1,v3.dot(d,d1))))/2)+0.002;}
+      const A=v3.sub(a,v3.mul(d,ea)),B=v3.add(b,v3.mul(d,eb));P0(F0.cyl(A[0],A[1],A[2],B[0],B[1],B[2],rad,nn||14,col,opt));}};
+  // 線に沿って一定の間隔の点と向き
+  const along=(P,step,cb,skip)=>{let acc=skip==null?step/2:skip;for(let i=0;i+1<P.length;i++){const a=P[i],b=P[i+1],d=v3.sub(b,a),l=Math.hypot(...d);if(l<1e-6)continue;const t=v3.mul(d,1/l);
+      let s=0;while(acc<=l-s){s+=acc;cb([a[0]+t[0]*s,a[1]+t[1]*s,a[2]+t[2]*s],t);acc=step;}acc-=l-s;}};
+  const flange=(p,t,rad,col)=>{const f=fr(p,t),w=Math.max(0.018,rad*0.25);P0(f.cyl(-w/2,0,0,w/2,0,0,rad*1.55,16,col||steel));const nb=rad>0.12?8:6;
+    for(let q=0;q<nb;q++){const a=q/nb*Math.PI*2,y=Math.cos(a)*rad*1.3,z=Math.sin(a)*rad*1.3;P0(f.cyl(-w/2-0.01,y,z,w/2+0.01,y,z,Math.max(0.008,rad*0.09),6,bolt));}};
+  // 支え金具：面の板・2本の脚・上の帯（管を抱える）
+  const bracket=(p,t,half,top)=>{const fq=fr([p[0],p[1],0],[t[0],t[1],0]),w=Math.max(0.03,half*0.25),hh=half+0.03;if(Math.abs(t[2])>0.3)return;
+    P0(fq.box(-w*1.4,w*1.4,-hh-0.04,hh+0.04,0,0.018,'#4a4c48'));for(const s of[-1,1]){P0(fq.box(-w/2,w/2,s*hh-0.012,s*hh+0.012,0.018,top,'#5a5c58'));
+      P0(fq.cyl(-w/2-0.005,s*(hh+0.025),0.018,w/2+0.005,s*(hh+0.025),0.018,0.011,6,bolt));}
+    P0(fq.box(-w/2,w/2,-hh-0.012,hh+0.012,top,top+0.016,'#5a5c58'));};
+  const valve=(p,t,rad)=>{const f=fr(p,t),b=rad*1.18;P0(f.cyl(-b*1.5,0,0,b*1.5,0,0,rad*1.28,14,'#3a4a5a'));for(const s of[-1,1])P0(f.cyl(s*b*1.5-0.012,0,0,s*b*1.5+0.012,0,0,rad*1.5,14,'#2e3a46'));P0(f.box(-b*0.7,b*0.7,-b*0.7,b*0.7,0,b*1.2,'#3a4a5a'));
+    const sz=b*1.2+rad*1.1;P0(f.cyl(0,0,b,0,0,sz,Math.max(0.012,rad*0.18),8,steel));P0(f.box(-b*0.6,b*0.6,-b*0.6,b*0.6,b,b+rad*0.4,'#3a4a5a'));
+    const wr=Math.max(0.05,rad*1.05),m=14;for(let q=0;q<m;q++){const a0=q/m*Math.PI*2,a1=(q+1)/m*Math.PI*2;P0(f.cyl(Math.cos(a0)*wr,Math.sin(a0)*wr,sz,Math.cos(a1)*wr,Math.sin(a1)*wr,sz,Math.max(0.01,rad*0.16),6,'#b03020'));}
+    for(let q=0;q<3;q++){const a=q/3*Math.PI*2;P0(f.cyl(0,0,sz,Math.cos(a)*wr,Math.sin(a)*wr,sz,Math.max(0.008,rad*0.1),6,'#b03020'));}};
+  const ends=P=>[[P[0],norm(v3.sub(P[0],P[1]))],[P[P.length-1],norm(v3.sub(P[P.length-1],P[P.length-2]))]];
+  const onStraight=(P,step,cb)=>{for(const S of ppStraight(P)){if(S.l<0.3)continue;const n=Math.max(1,Math.round(S.l/step));for(let q=0;q<n;q++){const u=(q+0.5)/n;cb([S.a[0]+(S.b[0]-S.a[0])*u,S.a[1]+(S.b[1]-S.a[1])*u,S.a[2]+(S.b[2]-S.a[2])*u],S.d);}}};
+  const brk=(P,half)=>onStraight(P,0.9,(p,t)=>bracket(p,t,half,cz+half));
+  const isIn=r.sh==='in';
+  // 壁に入る所の飾り板（面に付く丸い座金）
+  const wallSeat=(P,rad)=>{if(!isIn)return;const e=P[P.length-1];P0(F0.cyl(e[0],e[1],0,e[0],e[1],0.03,rad*1.9,18,'#5a5c58'));for(let q=0;q<6;q++){const a=q/6*Math.PI*2;P0(F0.cyl(e[0]+Math.cos(a)*rad*1.55,e[1]+Math.sin(a)*rad*1.55,0.03,e[0]+Math.cos(a)*rad*1.55,e[1]+Math.sin(a)*rad*1.55,0.042,0.012,6,bolt));}};
+  if(k==='pipe'||k==='lag'){const col=k==='pipe'?'#8a5a3a':'#c8cac4';
+    for(const P of lines){tube(P,Ro,col,k==='lag'?16:14);
+      if(k==='lag'){along(P,0.4,(p,t)=>{const f=fr(p,t);P0(f.cyl(-0.014,0,0,0.014,0,0,Ro*1.05,16,'#6e7270'));});
+        for(const [e,t] of ends(P)){if(isIn&&e===P[P.length-1])continue;const f=fr(e,t);P0(f.cyl(0,0,0,0.06,0,0,R0,12,'#8a5a3a'));flange(f.p(0.07,0,0),t,R0,steel);}}
+      else for(const [e,t] of ends(P)){if(isIn&&e===P[P.length-1])continue;flange(e,t,R0);}
+      // 曲がりの前後の継ぎ手（向きが変わる所）
+      if(k==='pipe')for(let i=1;i+1<P.length;i++){const d0=norm(v3.sub(P[i],P[i-1])),d1=norm(v3.sub(P[i+1],P[i]));const st0=Math.hypot(...v3.sub(P[i],P[i-1]))>0.12,st1=Math.hypot(...v3.sub(P[i+1],P[i]))>0.12;if(st0!==st1&&v3.dot(d0,d1)>0.97)flange(P[i],st0?d0:d1,R0);}
+      wallSeat(P,Ro);brk(P,Ro);}
+    // バルブ：いちばん長いまっすぐな所の真ん中（管・保温材の管、太さに合わせて）
+    const S=ppStraight(lines[0]).sort((a,b)=>b.l-a.l)[0];if(S&&S.l>=0.45){const m=v3.mul(v3.add(S.a,S.b),0.5);valve(m,S.d,R0);}
+    if(r.sh==='t'){const p=lines[1][0];const f=fr(p,[1,0,0]);P0(f.box(-Ro*1.3,Ro*1.3,-Ro*1.3,Ro*1.3,-Ro*1.3,Ro*1.3,k==='pipe'?'#7a4a2a':'#b8bab4'));}}
+  else if(k==='hose'){for(const P of lines){tube(P,Ro*0.86,'#262624',12);along(P,Math.max(0.035,Ro*0.45),(p,t)=>{const f=fr(p,t);P0(f.cyl(-Ro*0.12,0,0,Ro*0.12,0,0,Ro,12,'#34342f'));},0.02);
+      for(const [e,t] of ends(P)){if(isIn&&e===P[P.length-1])continue;const f=fr(e,t);P0(f.cyl(-0.002,0,0,Ro*0.9,0,0,Ro*1.15,6,'#9a8a50'));P0(f.cyl(Ro*0.9,0,0,Ro*1.3,0,0,Ro*1.25,6,'#b8a060'));
+        P0(f.cyl(-Ro*0.6,0,0,-0.002,0,0,Ro*1.08,12,steel));}wallSeat(P,Ro);brk(P,Ro);}
+    if(r.sh==='t'){const p=lines[1][0];const f=fr(p,[1,0,0]);P0(f.box(-Ro*1.3,Ro*1.3,-Ro*1.2,Ro*1.2,-Ro*1.2,Ro*1.2,'#9a8a50'));}}
+  else if(k==='bundle'){const cols=['#b89a30','#2f5f8f','#8a8e90'],off=Ro*2.3;
+    for(const P of lines){const prp=[];let last=[0,1,0];for(let i=0;i<P.length;i++){const t=norm(v3.sub(P[Math.min(i+1,P.length-1)],P[Math.max(i-1,0)]));let u=v3.cross([0,0,1],t);u=Math.hypot(...u)<0.3?last:norm(u);prp.push(u);last=u;}
+      for(let q=-1;q<=1;q++){const Q=P.map((p,i)=>v3.add(p,v3.mul(prp[i],q*off)));tube(Q,Ro,cols[q+1],12);for(const [e,t] of ends(Q)){if(isIn&&e===Q[Q.length-1])continue;flange(e,t,Ro,steel);}if(isIn)wallSeat(Q,Ro);}
+      onStraight(P,0.9,(p,t)=>{if(Math.abs(t[2])>0.3)return;const fq=fr([p[0],p[1],0],[t[0],t[1],0]),hh=off+Ro+0.03,w=0.04;P0(fq.box(-w*1.4,w*1.4,-hh-0.04,hh+0.04,0,0.018,'#4a4c48'));
+        for(const s of[-1,1])P0(fq.box(-w/2,w/2,s*hh-0.012,s*hh+0.012,0.018,cz+Ro,'#5a5c58'));P0(fq.box(-w/2,w/2,-hh,hh,cz+Ro,cz+Ro+0.016,'#5a5c58'));
+        for(let q=-1;q<=1;q++)P0(fq.box(-w/2-0.004,w/2+0.004,q*off-0.006,q*off+0.006,cz+Ro-0.004,cz+Ro+0.02,dark));});
+      // 色の帯（流れる物の印）
+      along(P,0.9,(p,t)=>{for(let q=-1;q<=1;q++){const f=fr(p,t);P0(f.cyl(-0.03,q*off,0,0.03,q*off,0,Ro*1.05,12,['#e0c040','#4a8ac0','#c03020'][q+1]));}},0.45);}}
+  else if(k==='duct'){const w=Ro,col='#9aa0a0';
+    for(const P of lines){for(let i=0;i+1<P.length;i++){const a=P[i],b=P[i+1],d=v3.sub(b,a),l=Math.hypot(...d);if(l<1e-6)continue;const t=v3.mul(d,1/l),f=fr(v3.mul(v3.add(a,b),0.5),t),ex=Math.min(w*0.35,0.04);
+        P0(f.box(-l/2-ex,l/2+ex,-w,w,-w,w,col));}
+      along(P,0.6,(p,t)=>{const f=fr(p,t);P0(f.box(-0.015,0.015,-w*1.12,w*1.12,-w*1.12,w*1.12,'#7a8080'));});
+      for(const [e,t] of ends(P)){if(isIn&&e===P[P.length-1])continue;const f=fr(e,t);P0(f.box(-0.01,0.03,-w*1.25,w*1.25,-w*1.25,w*1.25,'#6a7070'));
+        for(const [y,z] of[[-1,-1],[-1,1],[1,-1],[1,1]])P0(f.box(0.03,0.04,y*w*1.12-0.01,y*w*1.12+0.01,z*w*1.12-0.01,z*w*1.12+0.01,bolt));
+        // 口の格子（外へ開いた端）
+        for(let q=-2;q<=2;q++)P0(f.box(0.0,0.02,q*w*0.4-0.006,q*w*0.4+0.006,-w,w,'#3a3e3e'));}
+      if(isIn){const e=P[P.length-1];P0(F0.box(e[0]-w*1.5,e[0]+w*1.5,e[1]-w*1.5,e[1]+w*1.5,0,0.03,'#5a5c58'));}
+      onStraight(P,0.9,(p,t)=>{if(Math.abs(t[2])>0.3)return;const fq=fr([p[0],p[1],0],[t[0],t[1],0]);P0(fq.box(-0.02,0.02,-w-0.02,w+0.02,0,cz-w,'#5a5c58'));P0(fq.box(-0.05,0.05,-w-0.06,w+0.06,0,0.018,'#4a4c48'));});}}
+  else if(k==='cable'){const cr=Ro*0.36,cols=['#1e1e1c','#2a2a28','#a02820','#c8a020','#3a3a36'],O=[[0,0],[1,0],[-1,0],[0.5,0.86],[-0.5,0.86]];
+    for(const P of lines){const prp=[];let last=[0,1,0];for(let i=0;i<P.length;i++){const t=norm(v3.sub(P[Math.min(i+1,P.length-1)],P[Math.max(i-1,0)]));let u=v3.cross([0,0,1],t);u=Math.hypot(...u)<0.3?last:norm(u);prp.push(u);last=u;}
+      O.forEach(([a,b],q)=>{const Q=P.map((p,i)=>{const t=norm(v3.sub(P[Math.min(i+1,P.length-1)],P[Math.max(i-1,0)])),n=norm(v3.cross(t,prp[i]));return v3.add(v3.add(p,v3.mul(prp[i],a*cr*2.05)),v3.mul(n,(b-0.4)*cr*2.05));});tube(Q,cr,cols[q],8);});
+      along(P,0.3,(p,t)=>{const f=fr(p,t);P0(f.cyl(-0.012,0,0,0.012,0,0,cr*3.2,10,'#141412'));});
+      // 両はしの電線箱（面に付く箱とふた・つなぎ口）
+      for(const [e,t] of ends(P)){if(isIn&&e===P[P.length-1])continue;const b=Math.max(0.1,cr*5),ex=e[0]+t[0]*b*0.8,ey=e[1]+t[1]*b*0.8;
+        P0(F0.box(ex-b,ex+b,ey-b,ey+b*0.9,0,cz+cr*2.5,'#6a6c60'));P0(F0.box(ex-b*0.85,ex+b*0.85,ey-b*0.85,ey+b*0.75,cz+cr*2.5,cz+cr*2.5+0.012,'#7a7c70'));
+        P0(F0.box(ex-b*0.3,ex+b*0.3,ey-b*0.2,ey+b*0.2,cz+cr*2.5+0.012,cz+cr*2.5+0.018,'#d8b030'));for(const [x,y] of[[-1,-1],[1,-1],[-1,0.85],[1,0.85]])P0(F0.cyl(ex+x*b*0.85,ey+y*b*0.9,cz+cr*2.5,ex+x*b*0.85,ey+y*b*0.9,cz+cr*2.5+0.02,0.01,6,bolt));}
+      if(isIn){const e=P[P.length-1];P0(F0.cyl(e[0],e[1],0,e[0],e[1],0.04,cr*4,14,'#3a3a36'));}
+      onStraight(P,0.6,(p,t)=>{if(Math.abs(t[2])>0.3)return;const fq=fr([p[0],p[1],0],[t[0],t[1],0]);P0(fq.box(-0.03,0.03,-cr*3,cr*3,0,0.015,'#4a4c48'));P0(fq.box(-0.012,0.012,-cr*0.6,cr*0.6,0.015,cz-cr*2,'#5a5c58'));});}}
+}
+{const _a=attBuild;attBuild=function(out,ty,S,H,lc){const r=ppParse(ty);if(!r)return _a.apply(this,arguments);const n0=out.length;ppBuild(out,r);
+  // 部品の中の座標 → S の座標（S は面の座標）
+  if(S&&(S.o[0]||S.o[1]||S.o[2]||S.t[0]!==1||S.u[1]!==1||S.n[2]!==1)){const tmp=out.splice(n0);for(const p of tmp){xfPart(p,S.o,S.t,S.u,S.n,0);out.push(p);}}};}
+// 道具：今の形・太さ・長さの名前に切り替える
+const ppTool=k=>{const r=ppParse((EDGET[k]||{}).st);return r?'tAtt_'+ppName(r.k,PPSEL.sh,PPSEL.z,PPSEL.l):k;};
+const ppRow=()=>SEP('配管')+Object.keys(PPK).map(k=>edgeBtn('tAtt_pp_'+k).replace(/<small>[^<]*<\/small>/,'<small>面に付ける</small>')).join('');
+const ppAdj=()=>SEP('配管の形')+Object.entries(PPS).map(([s,n])=>`<button class="it${PPSEL.sh===s?' on':''}" data-ppsh="${s}">${n}</button>`).join('')
+  +SEP('配管の太さ')+Object.entries(PPZ).map(([z,n])=>`<button class="it${PPSEL.z===z?' on':''}" data-ppz="${z}">${n}<small>直径${Math.round(PPR[z]*200)/100}m</small></button>`).join('')
+  +SEP('配管の長さ')+PPL.map((l,q)=>`<button class="it${PPSEL.l===q?' on':''}" data-ppl="${q}">${l}m</button>`).join('');
+{const _w=EXTTABS['壁の装甲'];EXTTABS['壁の装甲']=function(){const h=_w.apply(this,arguments);const i=h.lastIndexOf('<div style="padding:4px 10px');const add=ppRow()+ppAdj();return i>0?h.slice(0,i)+add+h.slice(i):h+add;};}
+{const _p=pickTool;pickTool=function(k){const r=_p.apply(this,arguments);const t2=ppTool(k);if(t2!==k)tool=t2;return r;};}
+{const _u=updPal;updPal=function(){_u();const r=ppParse((EDGET[tool]||{}).st);if(r)document.querySelectorAll('#pal [data-tool="tAtt_pp_'+r.k+'"]').forEach(b=>b.classList.add('on'));};}
+{const _bp=buildPalette;buildPalette=function(){_bp.apply(this,arguments);const set=(f,msg)=>e=>{e.stopPropagation();f(e.currentTarget.dataset);if(ppParse((EDGET[tool]||{}).st))tool=ppTool(tool);buildPalette();toast(msg());};
+  document.querySelectorAll('[data-ppsh]').forEach(b=>b.onclick=set(d=>PPSEL.sh=d.ppsh,()=>'配管の形を「'+PPS[PPSEL.sh]+'」にしました'));
+  document.querySelectorAll('[data-ppz]').forEach(b=>b.onclick=set(d=>PPSEL.z=d.ppz,()=>'配管の太さを「'+PPZ[PPSEL.z]+'」にしました'));
+  document.querySelectorAll('[data-ppl]').forEach(b=>b.onclick=set(d=>PPSEL.l=+d.ppl,()=>'配管の長さを'+PPL[PPSEL.l]+'mにしました'));updPal();};}
+// 付けた配管を「見る」で選んだときの小窓：形・太さ・長さ（左右対称の相手も一緒）と「↺ 最初に」
+{const _h=bsFineHtml;bsFineHtml=function(s,isW){let h=_h.apply(this,arguments);const r=s&&ppParse((EDGET[s.e]||{}).st);if(!r)return h;
+  if(!s.pp0)s.pp0=s.e;const R=a=>`<button class="it" data-ppset="r:${a}"><div style="font-size:15px;line-height:18px;margin-bottom:1px">↺</div>最初に</button>`;
+  return `<div class="ahd">配管：${PPK[r.k]}</div>`+SV('形',PPS[r.sh])+Object.entries(PPS).map(([x,n])=>`<button class="it${r.sh===x?' on':''}" data-ppset="sh:${x}">${n}</button>`).join('')+R('sh')
+    +SV('太さ',PPZ[r.z])+Object.entries(PPZ).map(([x,n])=>`<button class="it${r.z===x?' on':''}" data-ppset="z:${x}">${n}</button>`).join('')+R('z')
+    +SV('長さ',PPL[r.l]+'m')+PPL.map((l,q)=>`<button class="it${r.l===q?' on':''}" data-ppset="l:${q}">${l}m</button>`).join('')+R('l')+h;};}
+{const _b=bsFineBind;bsFineBind=function(ab,getQ){_b.apply(this,arguments);ab.querySelectorAll('[data-ppset]').forEach(b=>b.onclick=e=>{e.stopPropagation();const v=b.dataset.ppset,q=getQ();if(q==null)return;
+  const [a,x]=v.split(':');bsFineEdit(q,s=>{const r=ppParse((EDGET[s.e]||{}).st);if(!r)return;if(a==='r'){const r0=ppParse((EDGET[s.pp0||s.e]||{}).st)||r;r[x]=r0[x];}else r[a]=a==='l'?+x:x;s.e='tAtt_'+ppName(r.k,r.sh,r.z,r.l);},a==='r'?'最初に戻しました':'配管を変えました');});};}
+{const _v=vehUiReset;vehUiReset=function(){PPSEL={sh:'b90',z:'m',l:1};return _v.apply(this,arguments);};}
