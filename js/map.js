@@ -379,7 +379,7 @@ function buildTerrainArrays(cx,cz){const S=TER.STEP,N=Math.round(TER.RAD*2/S),x0
   TERDRAW=true;for(let j=0;j<=N;j++)for(let i=0;i<=N;i++){const x=x0+i*S,z=z0+j*S;H[j*(N+1)+i]=groundH(x,z);Ty[j*(N+1)+i]=surfAt(x,z);}TERDRAW=false;
   const T=new Float32Array(N*N*6*STRIDE);let o=0;
   const AC=new Map(),ARN=SURF_BIO&&ARC.s?ARHOLE-4:999;
-  const put=(i,j,nx,ny,nz)=>{const q=j*(N+1)+i,x=x0+i*S,z=z0+j*S;const t=Ty[q];let base=SURF[t].col;if(t>=ARN&&t<=ARHOLE){base=AC.get(q);if(!base){const l=arcL(x,z);base=arcCol(l[0],l[1]);AC.set(q,base);}}else if(TRS.s&&(t===TRSURF||t===TRSURF+1)){base=AC.get(q);if(!base){const l=trsL(x,z);base=trsCol(l[0],l[1]);AC.set(q,base);}}let v=0.93+vnoise(x*0.31,z*0.31,5)*0.07;
+  const put=(i,j,nx,ny,nz)=>{const q=j*(N+1)+i,x=x0+i*S,z=z0+j*S;const t=Ty[q];let base=SURF[t].col;if(t>=ARN&&t<=ARHOLE){base=AC.get(q);if(!base){const l=arcL(x,z);base=arcCol(l[0],l[1]);AC.set(q,base);}}else if(TRS.s&&(t===TRSURF||t===TRSURF+1)){base=AC.get(q);if(!base){const l=trsL(x,z);base=trsCol(l[0],l[1]);AC.set(q,base);}}else if(TAL.c&&t!==3){const tk=1-smooth01((Math.hypot(x-TAL.c.x,z-TAL.c.z)-1900)/700);if(tk>0)base=lerp3(base,[206,152,100],tk*0.9);}let v=0.93+vnoise(x*0.31,z*0.31,5)*0.07;
     if(t===SURF_BIO.crack){const e=cellEdge(x,z,64);v*=e<7?0.66+e/7*0.3:0.96+vnoise(x/40,z/40,301)*0.05;}
     else if(t===SURF_BIO.salt){const e=cellEdge(x,z,30);v*=e<4?1.04:0.86+vnoise(x/25,z/25,303)*0.04;}
     else if(t===SURF_BIO.dune)v*=0.86+duneRidge(x,z)*0.2+clamp((nx*0.8+nz*0.6)*2.2,-0.18,0.18);
@@ -590,12 +590,87 @@ function siteSt(s){let o=SITEST[s.id];if(!o)o=SITEST[s.id]={rem:s.amt,f:0,k:0,da
 loadSites();
 /* ---- 1コマ ---- */
 /* 天気（作者の希望 2026-12-16：砂嵐を試しに）と空気遠近法の霧 */
-const WX={storm:false,k:0,wa:0.6,P:[],gust:0};
-function fogD(){if(!DRIVE.on)return[35,170];const k=WX.k;return[40+(3-40)*k,300+(62-300)*k];}
+const WX={mode:0,storm:false,k:0,fk:0,tk:0,tf:0,wa:0.6,M:{},P:[],gust:0,wm:0,wd:0,ash:0,fl:0,nt:0,B:[],A:[],next:0}; // mode：0＝自動（場所と時刻）、1＝晴れ、2＝砂嵐。k＝砂の色と筋、fk＝霧の濃さ、wm＝山側、wd＝中心の暗さ、ash＝灰の嵐、fl＝雷の光
+function fogD(){if(!DRIVE.on)return[35,170];const k=WX.fk;return[40+(3-40)*k,300+(62-300)*k];}
 function fogEnd(){const d=fogD();return d[0]+d[1];}
-function wxLabel(){const b=document.getElementById('bWx');if(b)b.textContent=WX.storm?'天気：砂嵐 🌪':'天気：晴れ';}
-function wxTick(dt){const g=WX.storm?1:0;WX.k+=clamp(g-WX.k,-dt/3,dt/3);WX.gust+=dt;}
-function drawStorm(){const k=WX.k;if(!DRIVE.on||k<0.01)return;const c=ctx;
+function wxName(){return WX.ash>0.35?'灰の嵐と雷':WX.wd>0.3?'黒い空と雷':WX.wm>0.5?'赤い空':WX.k>0.3?'砂嵐':'青空';}
+function wxLabel(){const b=document.getElementById('bWx');if(!b)return;const s=WX.mode===2?'天気：砂嵐 🌪':WX.mode===1?'天気：晴れ':`天気：自動（${wxName()}）`;if(b.textContent!==s)b.textContent=s;}
+// 場所と時刻で変わる天候（作者の指示 2026-12-19）：山側の端は赤い空で落ち着き、中原は砂嵐でときどき青空、中心は黒い空と雷と灰の嵐
+function wxZone(x,z){const d=crtR(x,z);return{wm:smooth01((d-16800)/3600),wd:1-smooth01((d-7700)/3500),ash:1-smooth01((d-4600)/3600)};}
+// 中原の砂嵐の強さ（0＝青空、1＝強い砂嵐）。ゲームの時刻で決まる
+function wxSand(h){const n=fbm(h/4.2,11.5,3001,2);return{s:smooth01((n+0.2)/0.22),g:smooth01((n-0.2)/0.16)};}
+function wxOff(){return !DRIVE.on||(typeof TC!=='undefined'&&TC.on);}
+function wxTick(dt){const off=wxOff(),Z=off?{wm:0,wd:0,ash:0}:wxZone(VEH.x,VEH.z);const go=(k,g,s)=>{WX[k]+=clamp(g-WX[k],-dt/s,dt/s);};
+  WX.wm=Z.wm;WX.wd=Z.wd;const m=WX.mode;go('ash',m===0?Z.ash:0,3);
+  const w=(1-Z.wm)*(1-Z.wd),S=m===0&&!off?wxSand(gameMin/60):{s:0,g:0};
+  go('k',m===2?1:w*(S.s*0.62+S.g*0.38),3);go('fk',m===2?1:Math.max(w*(S.s*0.3+S.g*0.32),WX.ash*0.42),3);WX.gust+=dt;wxWork(5);if(DRIVE.on)wxLabel();}
+// 場所の空の色（昼の値と夜の値を、今の明るさで混ぜる）
+function wxSky(sky){WX.nt=NIGHT;if(wxOff()){WX.fl=0;return wxDust(sky);}
+  const n=1-NIGHT,dq=smooth01((sky.light[2]-0.62)/0.26),{wm,wd}=WX,mx=(a,b)=>lerp3(a,b,n),mid=(1-wm)*(1-wd);let o=Object.assign({},sky);
+  const to=(k,T,H,G)=>{if(k<=0)return;o.top=lerp3(o.top,T,k);o.hor=lerp3(o.hor,H,k);o.gnd=lerp3(o.gnd,G,k);};
+  to(0.92*mid*dq,[34,98,186],[136,180,216],[196,164,124]);
+  to(0.9*wm,mx([24,6,12],[104,20,22]),mx([62,18,24],[208,80,52]),mx([48,22,24],[168,92,66]));o.light=o.light.map((v,i)=>v*(1-wm*[0,0.12,0.2][i]));
+  if(mid*dq>0.01){o.hz=[208,186,158];o.hzk=0.85*mid*dq*(1-WX.k);}
+  if(wm>0.01){const h=mx([44,22,22],[196,118,80]);o.hz=o.hz?lerp3(o.hz,h,wm):h;o.hzk=Math.max(o.hzk||0,0.85*wm);} // 地面の遠くは土ぼこりの色
+  o=wxDust(o);
+  to(wd,mx([3,3,5],[5,5,7]),mx([11,10,13],[38,33,32]),mx([13,12,14],[54,47,42]));o.light=o.light.map((v,i)=>v*(1-wd*[0.6,0.56,0.46][i]*(0.3+0.7*n)));
+  wxBolts();const f=WX.fl*(0.25+0.75*wd);if(f>0.01){o.hor=o.hor.map((v,i)=>Math.min(255,v+f*[34,40,50][i]));o.top=o.top.map((v,i)=>Math.min(255,v+f*[16,19,26][i]));o.light=o.light.map(v=>v+f*0.2);}
+  NIGHT=Math.max(NIGHT,0.5*wd);return o;}
+function wxDust(sky){if(!(DRIVE.on&&WX.k>0.001))return sky;const k=WX.k,lt=Math.min(1,0.3+(1-NIGHT)*0.8),sc=[200,150,98].map(v=>v*lt);
+  const o=Object.assign({},sky,{top:lerp3(sky.top,sc.map(v=>v*0.88),k*0.92),hor:lerp3(sky.hor,sc,k),gnd:lerp3(sky.gnd,sc,k*0.75),light:sky.light.map(v=>v*(1-0.3*k))});NIGHT=Math.max(NIGHT,0.18*k);return o;}
+// ---- 雷：世界の場所に落ちる。まぶしすぎないよう、光る間は1.5秒より短くしない ----
+function wxBolts(){const now=performance.now()/1000;WX.B=WX.B.filter(b=>now-b.t<b.len);
+  if(WX.mode===0&&now>WX.next&&!document.hidden){const R=Math.random,d=crtR(VEH.x,VEH.z),n=R()<0.35?2:1;for(let q=0;q<n;q++){const a=R()*6.283;let x,z;
+      if(R()<WX.wd){const e=1500+R()*6500;x=VEH.x+Math.cos(a)*e;z=VEH.z+Math.sin(a)*e;}else{const e=Math.sqrt(R())*6800;x=CRT.cx+Math.cos(a)*e;z=CRT.cz+Math.sin(a)*e;}
+      // 折れ線（[横,高さの割合]）と枝
+      const H=2600+R()*2600,W=700+R()*1500,L=[],mk=(x0,y0,y1,s,w,dp)=>{const P=[[x0,y0]],m=Math.max(4,Math.round((y0-y1)*34));let X=x0,v=s;for(let i=1;i<=m;i++){v=s+(R()-0.5)*2.8+(R()<0.16?(R()-0.5)*6:0);s=s*0.9+(R()-0.5)*0.35;X+=v*(y0-y1)/m;const y=y0+(y1-y0)*i/m;P.push([X,y]);if(dp<2&&R()<(dp?0.1:0.17))mk(X,y,Math.max(0.02,y-(0.08+R()*0.3)),s+(R()<0.5?-1:1)*(0.6+R()*1.3),w*0.5,dp+1);}L.push({P,w});};
+      mk(0,1,0,(R()-0.5)*0.4,1,0);WX.B.push({x,z,H,W,L,t:now+q*0.12,len:0.55+R()*0.45,s:R()*9});}
+    WX.next=now+1.6+R()*(WX.wd>0.5?3.2:4.5);}
+  let f=0;for(const b of WX.B){b.k=wxFl(b,now);const e=Math.hypot(b.x-VEH.x,b.z-VEH.z);f=Math.max(f,b.k*clamp(1.15-e/16000,0.1,1));}WX.fl=f;}
+function wxFl(b,now){const q=(now-b.t)/b.len;if(q<0||q>1)return 0;return Math.pow(1-q,1.4)*(0.72+0.28*Math.cos(q*15+b.s))*smooth01(q/0.06);}
+// ---- 中心の嵐の雲：ぐるり一周の絵を一度だけ作り、方角ごとに細い帯で貼る ----
+// 雲の絵は、画面が止まらないよう毎コマ少しずつ作る（できるまでは描かず、できたら約2秒でうっすら現れる）
+function wxMake(key,W,H,row){let o=WX.M[key];if(!o){const cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');o=WX.M[key]={cv,c,im:c.createImageData(W,H),W,H,row,y:0,t:0};}return o.y>=H?o:null;}
+function wxWork(ms){const a=performance.now();for(const f of[wxDome,wxCloud,wxStreak]){if(f())continue;const o=WX.M[f===wxDome?'D':f===wxCloud?'C':'S'];while(o.y<o.H){o.row(o.im.data,o.W,o.H,o.y++);if(performance.now()-a>ms)break;}if(o.y>=o.H){o.c.putImageData(o.im,0,0);o.im=null;o.t=performance.now();}return;}}
+function wxCloud(){return wxMake('C',1024,256,(D,W,H,y)=>{const e=1-y/H,R=1.15/(e*1.25+0.2);for(let x=0;x<W;x++){const a=x/W*6.28318,cx=Math.cos(a)*R,cz=Math.sin(a)*R,bx=Math.cos(a)*3.4,bz=Math.sin(a)*3.4; // e：0＝地平線、1＝上。雲の天井（遠いほど平たく見える）と、立ちのぼるかたまりを混ぜる
+    const w1=fbm(cx*0.9,cz*0.9+7,3011,3),n1=fbm(cx*1.5+w1*1.6,cz*1.5+w1*1.2,3013,5),n3=fbm(bx+w1,bz+e*4.5,3017,4),n2=fbm(cx*6+n1*2,cz*6+n3*2,3015,3),n=n1*0.6+n3*0.6;
+    const lit=clamp(0.42+n*1.7+n2*0.5,0,1),gl=(Math.exp(-e*9)*(0.5+n*1.1)+Math.max(0,n-0.16)*Math.exp(-e*3.4)*0.8)*0.85;let k=lerp3([5,5,8],[50,46,50],lit*lit*(1-e*0.6));k=lerp3(k,[150,110,66],clamp(gl,0,0.6));
+    const al=clamp(1.1-Math.max(0,e-0.5+n*0.45)/0.42,0,1)*(0.4+0.6*smooth01(e/0.05)),i=(y*W+x)*4;D[i]=k[0];D[i+1]=k[1];D[i+2]=k[2];D[i+3]=al*255;}});}
+function wxDome(){return wxMake('D',768,384,(D,W,H,y)=>{const e=1-y/H;for(let x=0;x<W;x++){const s=(x/W*2-1)*1.05,bx=s*4.2,w1=fbm(bx*0.7,e*2.2,3041,3),b1=fbm(bx+w1*0.9,e*4.6+w1*0.6,3043,5),pf=1-Math.abs(fbm(bx*2+b1,e*9,3045,3))*2.1,n=b1*0.75+(pf-0.6)*0.2;
+    // 上は横へ広がる（かなとこ雲）。下はすぼまり、地平線で広がる
+    const sp=0.8+0.16*smooth01((e-0.45)/0.3)-0.05*Math.sin(e*7),rr=Math.pow(Math.pow(Math.abs(s)/sp,2.6)+Math.pow(e/0.86,3.4),1/2.8)+n*0.26+fbm(bx*5,e*20,3047,2)*0.04,al=(1-smooth01((rr-0.86)/0.13))*(0.55+0.45*smooth01(e/0.04));if(al<=0){D[(y*W+x)*4+3]=0;continue;}
+    const rim=smooth01((rr-0.55)/0.4),lit=clamp(0.36+b1*1.5+(pf-0.6)*0.35+rim*0.22,0,1),st=fbm(s*2.4,e*26,3049,3);let k=lerp3([6,6,9],[74,70,76],lit*lit*(0.45+0.65*rim));const gl=Math.exp(-e*13)*clamp(0.55+st*1.6,0,1);k=lerp3(k,[150,112,74],gl*0.62);
+    const i=(y*W+x)*4;D[i]=k[0];D[i+1]=k[1];D[i+2]=k[2];D[i+3]=al*250;}});}
+function wxStreak(){return wxMake('S',1024,256,(D,W,H,y)=>{for(let x=0;x<W;x++){const a=x/W*6.28318,e=1-y/H,R=1/(e*1.6+0.16),cx=Math.cos(a),cz=Math.sin(a),s=fbm(cx*2.2+R*0.7,cz*2.2+R*3.1,3031,4)+fbm(cx*5,cz*5+R*7,3033,3)*0.45,k=smooth01((s-0.02)/0.4),i=(y*W+x)*4,q=lerp3([255,176,112],[120,30,34],clamp(e*1.6+s*0.4,0,1));D[i]=q[0];D[i+1]=q[1];D[i+2]=q[2];D[i+3]=255*k*0.75*smooth01(e/0.06)*(1-smooth01((e-0.72)/0.28));}});} // 山側の空の、静かな筋雲
+function wxBand(c,fx,fz,rx,rz,hy,E,al,tex,dir){if(!tex)return;al*=clamp((performance.now()-tex.t)/2000,0,1);const C=tex.cv,S=5,K=8,top=CH/2-focal*Math.tan(clamp(cam.pitch+E,-1.4,1.4)),yb=hy+2;if(yb-top<2||yb<0||al<0.01)return;
+  const TW=C.width,TH=C.height,y0=Math.max(0,top),y1=Math.min(CH,yb),bw=Math.ceil(CW/S),bh=Math.max(1,Math.ceil((y1-y0)/S)),MH=Math.ceil(CH/S)+2,B=WX.cv||(WX.cv=document.createElement('canvas'));if(B.width!==bw)B.width=bw;if(B.height!==MH)B.height=MH;const b=B.getContext('2d');b.globalCompositeOperation='source-over';b.globalAlpha=1;b.clearRect(0,0,bw,bh);
+  const v0=(y0-top)/(yb-top)*TH,vh=Math.max(1,(y1-y0)/(yb-top)*TH),drift=performance.now()/1000*1.1/2048,U=X=>{const q=(X*S-CW/2)/focal,a=Math.atan2(fz+rz*q,fx+rx*q);return dir?0.5+Math.atan2(Math.sin(a-dir[0]),Math.cos(a-dir[0]))/dir[1]*0.5:a/6.28318+drift;};
+  // 8点ずつの短冊で貼る（端の位置がつながるので、継ぎ目は出ない）
+  let any=false,u0=U(0);for(let X=0;X<bw;X+=K){const u1=U(X+K);let a=u0,w=u1-u0;u0=u1;if(dir){if(w<=0||w>0.5||a<0||a+w>1)continue;}else{w-=Math.floor(w);a-=Math.floor(a);}any=true;
+    if(a+w<=1)b.drawImage(C,a*TW,v0,w*TW,vh,X,0,K,bh);else{const k=Math.round((1-a)/w*K);if(k>0)b.drawImage(C,a*TW,v0,(1-a)*TW,vh,X,0,k,bh);if(k<K)b.drawImage(C,0,v0,(a+w-1)*TW,vh,X+k,0,K-k,bh);}}
+  if(!any)return;if(WX.nt>0.05){b.globalAlpha=0.55*WX.nt;b.globalCompositeOperation='source-atop';b.fillStyle='#05050a';b.fillRect(0,0,bw,bh);}
+  c.globalAlpha=Math.min(1,al);c.drawImage(B,0,0,bw,bh,0,y0,bw*S,y1-y0);c.globalAlpha=1;}
+function wxStorm(c,pass,o){const{ex,ez,fx,fz,rx,rz,yAt,hy}=o,d=Math.hypot(ex,ez),wd=WX.wd,ac=Math.atan2(-ez,-ex),hw=Math.atan(8200/Math.max(500,d)),E0=Math.atan(7600/Math.max(500,d)),E=E0+(0.95-E0)*smooth01(wd),dst=WX.k*0.55;
+  if(pass===0&&WX.wm>0.02)wxBand(c,fx,fz,rx,rz,hy,0.9,WX.wm*0.9,wxStreak()); // 山側の筋雲
+  // 遠くからは、ひとかたまりの嵐の雲。近づくと空いちめんの黒い雲に変わる
+  if(pass===0){const vis=(1-dst)*(1-smooth01((wd-0.45)/0.5));if(wd>0.01)wxBand(c,fx,fz,rx,rz,hy,E,smooth01(wd/0.6),wxCloud());if(vis>0.01)wxBand(c,fx,fz,rx,rz,hy,E,vis,wxDome(),[ac,Math.min(2.6,hw*1.5)]);}
+  if(pass===0)return;
+  // 雷
+  for(const b of WX.B){if(!(b.k>0.02))continue;const dx=b.x-o.wx,dz=b.z-o.wz,lz=dx*fx+dz*fz,lx=dx*rx+dz*rz;if(lz<300)continue;const e=Math.hypot(dx,dz),gy=crtR(b.x,b.z)<9000?-330:groundH(b.x,b.z),al=b.k*(1-dst)*clamp(1.2-e/34000,0.35,1),px=(q,w)=>[CW/2+focal*(lx+q*b.W)/lz,yAt(gy+w*b.H,lz)];
+    const s=px(0,1),R=focal*2600/lz;if(s[0]<-R||s[0]>CW+R)continue;
+    c.save();c.globalCompositeOperation='lighter';{const g=c.createRadialGradient(s[0],s[1],0,s[0],s[1],R);g.addColorStop(0,`rgba(190,182,170,${0.5*al})`);g.addColorStop(0.4,`rgba(120,108,104,${0.2*al})`);g.addColorStop(1,'rgba(80,70,80,0)');c.fillStyle=g;c.fillRect(s[0]-R,s[1]-R,R*2,R*2);}
+    c.lineJoin='round';c.lineCap='round';const th=clamp(focal*17/lz,0.9,2.8);for(const[wf,col]of[[5.5,`rgba(150,130,170,${0.16*al})`],[2.4,`rgba(230,205,160,${0.4*al})`],[1,`rgba(255,250,236,${al})`]])for(const l of b.L){{const y1=px(0,1)[1],y2=px(0,0.62)[1],g=c.createLinearGradient(0,y1,0,y2);g.addColorStop(0,col.replace(/[\d.]+\)$/,'0)'));g.addColorStop(1,col);c.strokeStyle=g;}c.lineWidth=th*wf*l.w;c.beginPath();l.P.forEach((q,i)=>{const p=px(q[0],q[1]);i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]);});c.stroke();}
+    c.restore();}}
+// ---- 灰の嵐：灰色の幕と、風に飛ぶ灰 ----
+function drawAsh(){const k=WX.ash;if(!DRIVE.on||k<0.02)return;const c=ctx,lt=0.45+0.55*(1-WX.nt),b=(v,a)=>`rgba(${Math.round(v*lt)},${Math.round(v*0.96*lt)},${Math.round(v*0.95*lt)},${a})`;c.fillStyle=b(66,0.24*k);c.fillRect(0,0,CW,CH);
+  const ch=Math.cos(VEH.h),sh=Math.sin(VEH.h),wx=Math.cos(WX.wa+1.2),wz=Math.sin(WX.wa+1.2),vx=ch*wx+sh*wz,vz=-sh*wx+ch*wz;let sx=vx*RT[0]+vz*RT[2];if(Math.abs(sx)<0.3)sx=sx<0?-0.3:0.3;
+  const G=WX.G||(WX.G=[46,118].map(v=>{const cv=document.createElement('canvas');cv.width=cv.height=96;const x=cv.getContext('2d'),g=x.createRadialGradient(48,48,0,48,48,48);g.addColorStop(0,`rgba(${v},${v},${v},1)`);g.addColorStop(0.5,`rgba(${v},${v},${v},0.45)`);g.addColorStop(1,`rgba(${v},${v},${v},0)`);x.fillStyle=g;x.fillRect(0,0,96,96);return cv;}));
+  for(let q=0;q<3;q++){const ph=WX.gust*(0.06+q*0.025)*Math.sign(sx)+q*0.41,x=((ph%1)+1)%1*CW*1.7-CW*0.35,y=CH*(0.3+0.22*q+0.1*Math.sin(WX.gust*0.25+q*2)),R=Math.max(CW,CH)*(0.3+q*0.1);c.globalAlpha=0.3*k*(q%2?1:lt);c.drawImage(G[q%2?0:1],x-R,y-R,R*2,R*2);}c.globalAlpha=1;
+  const N=Math.round(380*k),P=WX.A;while(P.length<N)P.push({x:Math.random(),y:Math.random(),r:0.6+Math.random()*Math.random()*3,v:0.35+Math.random()*0.9,p:Math.random()*6.3,d:Math.random()<0.35});P.length=Math.min(P.length,N);
+  // 灰は4種類にまとめて一度に描く
+  const L=[[],[],[],[]];for(const p of P){p.p+=0.07*p.v;p.x+=(sx*0.5*p.v+Math.sin(p.p)*0.05)/60;p.y+=(0.16*p.v+Math.cos(p.p*0.8)*0.07)/60;if(p.x>1.03)p.x-=1.06;if(p.x<-0.03)p.x+=1.06;if(p.y>1.03)p.y-=1.06;L[(p.d?2:0)+(p.r>1.5?1:0)].push(p);}
+  c.lineCap='butt';L.forEach((l,i)=>{if(!l.length)return;c.strokeStyle=i>1?`rgba(22,20,22,${0.6*k})`:b(196,0.5*k);c.lineWidth=i%2?2.8:1.6;c.beginPath();for(const p of l){const X=p.x*CW,Y=p.y*CH,w=p.r*(1.2+p.v)*(0.35+0.65*Math.abs(Math.cos(p.p)));c.moveTo(X-Math.cos(p.p*0.5)*w,Y-Math.sin(p.p*0.5)*w);c.lineTo(X+Math.cos(p.p*0.5)*w,Y+Math.sin(p.p*0.5)*w);}c.stroke();});}
+function drawStorm(){drawAsh();const k=WX.k;if(!DRIVE.on||k<0.01)return;const c=ctx;
   const lt=Math.min(1,0.3+(1-NIGHT)*0.8),col=[200,150,98].map(v=>Math.round(v*lt));const cs=`${col[0]},${col[1]},${col[2]}`;
   c.fillStyle=`rgba(${cs},${0.16*k})`;c.fillRect(0,0,CW,CH);
   // 風の向き（画面の左右）：世界の風を車体の向きに直し、カメラの右向きに映す
@@ -616,7 +691,7 @@ function drawBackground(sky){
   c.fillStyle=g1;c.fillRect(0,0,CW,Math.max(0,hy));
   // 運転中は霧の先を描かないので、地平線より下は霧の色で埋める
   if(DRIVE.on){c.fillStyle=rgb(HAZE);c.fillRect(0,Math.max(0,hy),CW,CH-Math.max(0,hy));}
-  if(NIGHT>0.2&&!(DRIVE.on&&WX.k>0.3)){c.fillStyle='#fff';for(const s of WORLD.stars){const q=camPt(eye[0]+s[0]*500,eye[1]+s[1]*500,eye[2]+s[2]*500);if(q[2]<1)continue;const p=proj(q);if(p[1]>hy)continue;c.globalAlpha=s[3]*(NIGHT-0.2);c.fillRect(p[0],p[1],1.4,1.4);}c.globalAlpha=1;}
+  if(NIGHT>0.2&&!(DRIVE.on&&(WX.k>0.3||WX.wd>0.3||WX.nt<=0.2))){c.fillStyle='#fff';for(const s of WORLD.stars){const q=camPt(eye[0]+s[0]*500,eye[1]+s[1]*500,eye[2]+s[2]*500);if(q[2]<1)continue;const p=proj(q);if(p[1]>hy)continue;c.globalAlpha=s[3]*(NIGHT-0.2);c.fillRect(p[0],p[1],1.4,1.4);}c.globalAlpha=1;}
   if(DRIVE.on&&!(typeof TC!=='undefined'&&TC.on))drawCraterSky(c,sky);
   const g2=c.createLinearGradient(0,hy,0,CH);g2.addColorStop(0,rgb(lerp3(sky.hor,sky.gnd,0.35)));g2.addColorStop(0.25,rgb(sky.gnd));g2.addColorStop(1,rgb(lerp3(sky.gnd,[0,0,0],0.12)));
   if(!DRIVE.on){c.fillStyle=g2;c.fillRect(0,Math.max(0,hy),CW,CH-Math.max(0,hy));}
@@ -632,11 +707,8 @@ function drawBackground(sky){
 function drawCraterSky(c,sky){ // 運転中のカメラは車両を原点にした向きなので、世界の位置・向きに直す
   const [wx,wz]=toWorld(eye[0],eye[2]),ex=wx-CRT.cx,ez=wz-CRT.cz,ey=eye[1]+(VEH.y||0);const fl=Math.hypot(FW[0],FW[2])||1,lx0=FW[0]/fl,lz0=FW[2]/fl,ch=Math.cos(VEH.h),sh=Math.sin(VEH.h);
   const fx=ch*lx0-sh*lz0,fz=sh*lx0+ch*lz0,rx=-fz,rz=fx;
-  const lt=(sky.light[0]+sky.light[1]+sky.light[2])/3,wk=WX.k||0;const yAt=(H,d)=>CH/2-focal*Math.tan(clamp(cam.pitch+Math.atan2(H-ey,Math.max(1,d)),-1.45,1.45));
-  // 中心の霧の柱
-  {const dx=-ex,dz=-ez,d=Math.hypot(dx,dz);if(d>CRT.zone*0.6){const lx=dx*rx+dz*rz,lz=dx*fx+dz*fz;if(lz>1){const sx=CW/2+focal*lx/lz,half=focal*CRT.zone/lz*0.9;
-    const top=yAt(900,d),bot=yAt(0,d);const op=zoneOpen()?0.16:0.32;const g=c.createLinearGradient(sx-half,0,sx+half,0);g.addColorStop(0,'rgba(150,110,190,0)');g.addColorStop(0.5,`rgba(150,110,190,${op*(1-wk*0.8)})`);g.addColorStop(1,'rgba(150,110,190,0)');
-    c.fillStyle=g;c.fillRect(sx-half,top,half*2,bot-top+2);}}}
+  const lt=(sky.light[0]+sky.light[1]+sky.light[2])/3,wk=WX.fk||0;const yAt=(H,d)=>CH/2-focal*Math.tan(clamp(cam.pitch+Math.atan2(H-ey,Math.max(1,d)),-1.45,1.45));
+  const WXO={ex,ez,wx,wz,fx,fz,rx,rz,yAt,hy:CH/2-focal*Math.tan(cam.pitch)};wxStorm(c,0,WXO); // 中心の黒い空
   garPeaks(c,wx,wz,fx,fz,rx,rz,yAt,lt,wk);
   // 山稜（遠い尾根と手前の尾根の2重）
   const BT=bowlTop()+BOWL.k*CRT.foot;for(const [Rc,Hb,Hn,col,mix] of[[24800,BT+950,320,[104,82,66],0.55],[23300,BT+380,160,[124,96,74],0.32]]){c.fillStyle='';c.beginPath();c.moveTo(-4,CH);let first=true;
@@ -671,6 +743,7 @@ function drawCraterSky(c,sky){ // 運転中のカメラは車両を原点にし�
   const fe=fogEnd()-25,MF=MARKFOG[1]*(1-0.9*wk),L=[];
   for(const o of marksAll()){const dx=o.x-wx,dz=o.z-wz,d=Math.hypot(dx,dz);if(d<800||d>MF)continue;const lz=dx*fx+dz*fz;if(lz<40)continue;L.push([d,o]);}
   L.sort((a,b)=>b[0]-a[0]);
+  wxStorm(c,1,WXO); // 中心の嵐の幕と雷
   for(const [d,o] of L){const t=Math.min(0.88,clamp((d-150+wk*1400)/(MF*1.35),0,1)*0.88);const [c0,c1]=markCol(o);const base=lerp3(c0,c1,o.s).map(v=>v*Math.max(0.3,lt)*0.72);c.fillStyle=rgb(lerp3(base,HAZE,t));
     const bc=rgb(lerp3(base,HAZE,t));for(const poly of markPolys(o,rx,rz)){c.fillStyle=poly.k?rgb(lerp3(lerp3(base,poly.k>0?[255,236,210]:[0,0,0],Math.abs(poly.k)),HAZE,t)):bc;c.beginPath();let ok=true;poly.forEach((q,i)=>{const ddx=q[0]-wx,ddz=q[1]-wz,qz=Math.max(20,ddx*fx+ddz*fz),qx=ddx*rx+ddz*rz;const X=CW/2+focal*qx/qz,Y=yAt(o.gy+q[2],qz);if(!isFinite(X)||!isFinite(Y))ok=false;i?c.lineTo(X,Y):c.moveTo(X,Y);});if(ok){c.closePath();c.fill();}}}}
 function cityAt(x,z){const h=HSH&&HSH.c;if(typeof DRN!=='undefined'&&DRN.c&&drnIn(x,z,60))return DRN.c;if(h&&HSH.gates&&hshGate(x,z))return h;if(typeof VAL!=='undefined'&&VAL&&VAL.c&&valNear(x,z))return VAL.c;return MAP.cities.find(c=>Math.hypot(x-c.x,z-c.z)<c.r+20)||null;}
