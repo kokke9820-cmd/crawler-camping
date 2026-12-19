@@ -4440,7 +4440,9 @@ function btHip(P,b,w,col,lv){const G=qdG(P),C=dsC(col),c=b==='Q'?BTM.or:C.c;btJo
 {const _o=EXTTABS['履帯'];EXTTABS['履帯']=function(){let h=_o.apply(this,arguments);if(legMode())h=h.replace(/<button class="it[^"]*" data-legt="bt_pod"/,m=>SEP('二足（歩く戦車の絵その2）')+m);return h;};}
 
 /* ---- その4 13〜16 腕の先端4種類（「足回り」→「腕」。ARMK の名前。大きさ・向き・塗装は今までの先端と同じ） ---- */
-Object.assign(ARMK,{hookarm:{n:'曲がった腕の鉤の手',sm:'弓なりの殻・つかむ'},hand5:{n:'五本指の手',sm:'緑の機械の手'},fist:{n:'籠手の拳',sm:'厚い甲・なぐる'},tubes:{n:'三連の筒',sm:'重火器・緑の枠'}});
+Object.assign(ARMK,{hookarm:{n:'曲がった腕の鉤の手',sm:'近接・つかむ'},hand5:{n:'五本指の手',sm:'近接・つかむ'},fist:{n:'籠手の拳',sm:'近接・なぐる'},tubes:{n:'三連の筒',sm:'重火器'}});
+// 並び：ハサミや武器・道具と同じ「腕の先端」の中で、武器は武器の隣、手はハサミの隣（作者の指示 2026-12-19）
+{const o=Object.assign({},ARMK),ks=['gatling','cannon','missile','tubes','claw','hookarm','hand5','fist'];for(const k in o)delete ARMK[k];for(const k of ks.concat(Object.keys(o).filter(k=>!ks.includes(k))))ARMK[k]=o[k];}
 ARMWK.add('tubes');WSTAT.arm_tubes=WSTAT.arm_missile;
 // 1本の指：節を順に曲げてつなぐ。o＝根元[x,y,z]、a0＝最初の向き、bend＝節ごとの曲がり（度）、L＝節の長さ、r＝太さ
 function txFinger(G,o,a0,bend,L,r,c1,c2,tipc){const {DK,GY}=W4;let x=o[0],y=o[1],a=a0*Math.PI/180;const z=o[2];for(let i=0;i<L.length;i++){const ca=Math.cos(a),sa=Math.sin(a),k=1-i*0.1,R=r*k,l=L[i],M=(u,v,w)=>G.M(x+ca*u-sa*v,y+sa*u+ca*v,z+w),last=i===L.length-1;
