@@ -161,7 +161,7 @@ const SLVM={};
 // ==== 歩行の試験場（作者の希望 2026-12-16）：自由に車両を作る画面で、手で運転せず「前進・後退・左カーブ・右カーブ」を選ぶと自動で動く。
 // 試験場は5種類（平地・細かい起伏・上り坂と下り坂・大きな凸凹・脚を取られる泥地）。広さ160m四方で、端まで行くと反対の端へ戻る
 const TC={LEN:160,WID:160,M:14,E:12,loc:null,hb:0,low:false,kind:'flat',mv:null,on:false};
-const TCK={flat:'平地',fine:'細かい起伏',slope:'上り坂と下り坂',big:'大きな凸凹',mud:'泥地'};
+const TCK={flat:'平地',fine:'細かい起伏',slope:'上り坂と下り坂',steep:'急な坂',big:'大きな凸凹',rock:'岩場',sand:'砂地',mud:'泥地'};
 const TCM={f:['前進',[1,0]],b:['後退',[-1,0]],l:['左カーブ',[1,-1]],r:['右カーブ',[1,1]],pl:['その場で左',[0,-1]],pr:['その場で右',[0,1]]};
 {const _g=groundH;groundH=function(x,z){const h=_g(x,z);if(!TC.loc||!BUILDMODE)return h;const L0=TC.loc,u=x-L0.x0,v=z-L0.z0;
   if(u<-TC.M||v<-TC.M||u>TC.LEN+TC.M||v>TC.WID+TC.M)return h;const d=Math.max(-u,-v,u-TC.LEN,v-TC.WID,0),k=smooth01(1-d/TC.M);
@@ -169,7 +169,7 @@ const TCM={f:['前進',[1,0]],b:['後退',[-1,0]],l:['左カーブ',[1,-1]],r:['
   const inn=u>=0&&v>=0&&u<=TC.LEN&&v<=TC.WID?tcH(u,v):0;return h+(TC.hb+inn-h)*k;};}
 // 泥地：遅くなり、車体が沈んで脚や履帯が泥に埋まる
 const MUDI=SURF.push({name:'泥地',spd:0.35,col:[96,72,50]})-1;
-{const _s=surfAt;surfAt=function(x,z){if(TC.loc&&BUILDMODE){const u=x-TC.loc.x0,v=z-TC.loc.z0;if(u>-TC.M&&v>-TC.M&&u<TC.LEN+TC.M&&v<TC.WID+TC.M)return TC.kind==='mud'&&tcIn(x,z)?MUDI:0;}return _s(x,z);};}
+{const _s=surfAt;surfAt=function(x,z){if(TC.loc&&BUILDMODE){const u=x-TC.loc.x0,v=z-TC.loc.z0;if(u>-TC.M&&v>-TC.M&&u<TC.LEN+TC.M&&v<TC.WID+TC.M)return !tcIn(x,z)?0:TC.kind==='mud'?MUDI:TC.kind==='sand'?1:TC.kind==='rock'?2:0;}return _s(x,z);};}
 {const _r=rocksNear;rocksNear=function(x,z,rad){const o=_r(x,z,rad);if(!TC.loc||!BUILDMODE)return o;const L0=TC.loc,m=TC.M+6;return o.filter(r=>!(r.x>L0.x0-m&&r.z>L0.z0-m&&r.x<L0.x0+TC.LEN+m&&r.z<L0.z0+TC.WID+m));};}
 {const _b=buildTerrainArrays;buildTerrainArrays=function(cx,cz){TC.low=!!TC.loc;try{return _b(cx,cz);}finally{TC.low=false;}};}
 // 自動の動き：選んだ動きを続ける（十字キーの代わり）

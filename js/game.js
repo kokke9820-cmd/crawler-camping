@@ -1167,12 +1167,10 @@ function driveUpdate(dt){if(!DRIVE.on)return;siteTick(dt*GAMESPEED()/60,dt);cons
 function driveStep(dt,last){const [t0,s0]=driveInput();let t=t0,s=s0;DEP.busy=false;if((t0||s0)&&(DEP.v>0.02||DEP.dig||DEP.arms)){for(const G of Object.values(DEP.g))G.on=false;if(DEP.dig||DEP.arms){DEP.dig=false;DEP.arms=false;funcRender();}if(DEP.v>0.02){t=0;s=0;DEP.busy=true;}}
   const st=SURF[surfAt(VEH.x,VEH.z)];const [fx,fz]=fwdW();
   const L2=L/2,gF=groundH(VEH.x+fx*L2,VEH.z+fz*L2),gB=groundH(VEH.x-fx*L2,VEH.z-fz*L2);const grade=(gF-gB)/L;
-  const base=vehSpeed(invWeight())/3.6*3*DRIVE_TEST;burnFuel(Math.abs(VEH.v)*dt/1000,0);
-  const MK=MOB[mobKind()];if(last||VEH._rg==null)VEH._rg=mobRough();const rgh=clamp(VEH._rg/1.2,0,1);
-  const vmax=base*(0.7+0.25*Math.min(1.4,jobE('driver')))*st.spd*clamp(1-grade*Math.sign(VEH.v||t)*3,0.35,1.25)*MK.flat*(1-MK.rough*rgh);
+  if(last||VEH._rg==null)VEH._rg=mvRough(VEH.x,VEH.z);const mv=mvDrive(t,grade,VEH._rg,surfAt(VEH.x,VEH.z)),vmax=mv.vmax;burnFuel(Math.abs(VEH.v)*dt/1000*mv.fuel,0); // 走りの仕組み（js/drive.js）
   if(VEH.tip){t=0;s=0;}
-  const tgt=t>=0?t*vmax:t*vmax*0.45;const acc=(1.2+6*60/(STATS.weight+60))*DRIVE_TEST*1.5*dt;VEH.v+=clamp(tgt-VEH.v,-acc*1.6,acc);
-  const pivot=t===0;const om=(0.55/(1+L/24))*(pivot?1.15:(1-0.35*Math.min(1,Math.abs(VEH.v)/Math.max(1,vmax))));const nh=VEH.h+s*om*dt*(VEH.v<-0.2?-1:1);
+  const tgt=t>=0?t*vmax:t*vmax*0.45;{const spdUp=Math.abs(tgt)>Math.abs(VEH.v)&&tgt*VEH.v>=0,a=(spdUp?mv.acc:mv.dec)*dt;VEH.v+=clamp(tgt-VEH.v,-a,a);}
+  const pivot=t===0;const om=pivot?mv.pivot:mv.turn*(1-0.35*Math.min(1,Math.abs(VEH.v)/Math.max(1,vmax)));const nh=VEH.h+s*om*dt*(VEH.v<-0.2?-1:1);
   const nx=VEH.x+fx*VEH.v*dt,nz=VEH.z+fz*VEH.v*dt;
   const mdir=Math.abs(VEH.v)>0.05?Math.sign(VEH.v):Math.sign(t),mb=VEH.tip?null:mobBlock(nx,nz,mdir);
   let hit=mb?null:hitRock(nx,nz,nh);if(mb){mobStuck(mb,Math.abs(VEH.v),mdir);VEH.h=nh;VEH.v=-mdir*Math.min(0.4,Math.abs(VEH.v)*0.2);}
