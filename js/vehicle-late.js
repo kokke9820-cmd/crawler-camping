@@ -5251,3 +5251,86 @@ afterLoad(()=>{
     const q=document.getElementById('toast'),m=q&&q.innerText!==w.m?q.innerText:'';   // 付けられなかった訳は残して知らせる
     pickTool('select');tap(w.x,w.y,e.pointerType);if(selActive()||selSet.size||cenKind()){buildPalette();showSel();toast((m?m+'。':'')+'付いている物を選びました');}else pickTool(w.k);});
 });
+
+/* ==== マス目の中央に置く（作者の指示 2026-12-19「旧パーツも含め、マス目の中央にも置けるようにする」） ====
+   右の細い帯の「マスの中央 オン／オフ」（SNP.cell。最初はオフ。端末に覚える）：オンの間は、置く物・つかんで動かす物の真ん中が、いちばん近いマスの中央に止まる。
+     面に付ける物とブロックは、前後・左右はマスの真ん中、高さは各階の段（下・中・上）の真ん中。マスに置く物は、2マス・4マス幅でも、押したマスの真ん中に物の真ん中が来る（半マスの分は見た目のずれ ox・oz）。
+   選んだ物の小窓の「マスの中央へ」：もう置いてある物（前のセーブの物・外壁の区切りに付いた物も）を、いちばん近いマスの中央へ動かす。反対側の相手も鏡写しで動く。
+   新しい種類の物を選べるようにしたら cellDo に足す ==== */
+afterLoad(()=>{
+  if(SNP.cell==null)SNP.cell=false;
+  const near=v=>Math.floor(v+1e-6)+.5;
+  // 高さ（床の下からの m）→ その階の段の真ん中。床より下（車台の横）は null
+  const cellY=y=>{if(y<0)return null;const k=clamp(Math.floor((y+.05)/LH),0,NLV-1),u=y-k*LH,b=clamp(Math.floor(u/(CABH/3)),0,2);return k*LH+(b+.5)*CABH/3;};
+  // 面の点を、マスの中央へ寄せて面に当て直す。そこに面がなければ null
+  function cellHit(h,parts){if(!h||!h.n)return null;const N=norm(h.n),H=[h.P[0]+L/2,h.P[1]-FY,h.P[2]+W/2];let dir;
+    if(Math.abs(N[1])<.7){const l=Math.hypot(N[0],N[2]),Nh=[N[0]/l,0,N[2]/l],a=Math.abs(Nh[0])<Math.abs(Nh[2])?0:2,y=cellY(H[1]);H[a]=near(H[a]);H[1]=y==null?Math.round(H[1]*4)/4:y;dir=Nh;}
+    else{H[0]=near(H[0]);H[2]=near(H[2]);dir=[0,Math.sign(N[1]),0];}
+    const r=rayHit(parts,v3.add([H[0]-L/2,H[1]+FY,H[2]-W/2],v3.mul(dir,.5)),dir.map(x=>-x));return r&&r.t<1&&v3.dot(norm(r.n),N)>.5?Object.assign({},h,{P:r.P,n:r.n}):null;}
+  {const _s=snapHit;snapHit=function(h,parts){return SNP.cell&&parts&&parts.length&&cellHit(h,parts)||_s.apply(this,arguments);};}
+  // ボタンで細かく動かす間・区切りの物を表面の部品に変える間は、中央へ寄せない
+  const noCell=f=>function(){const c=SNP.cell;SNP.cell=false;try{return f.apply(this,arguments);}finally{SNP.cell=c;}};
+  bsWalk=noCell(bsWalk);sgConv=noCell(sgConv);
+  // 大型ブロック
+  {const _m=bkMake;bkMake=function(P,n){const B=_m.apply(this,arguments);if(!SNP.cell)return B;const N=norm(B.n),h=cellHit({P:[P[0],P[1],P[2]],n:N},bodyParts().concat(VS_BK.filter(p=>p.bk!=null)));if(!h)return B;
+    B.o=[h.P[0]+L/2,h.P[1]-FY,h.P[2]+W/2].map(r3);if(B._0){delete B._0;bk0(B);}return B;};}
+
+  /* ---- マスに置く物 ---- */
+  const free=o=>{const d=ITEMS[o];return !!d&&!d.cockpit&&!d.place&&d.mount!=='wall'&&d.cat!=='支え';};
+  // 真ん中を (cx,cz) にしたとき、かかるマス全部に置けるか。置けるときは {i,j,ox,oz}
+  function cellFit(o,cx,cz,ign){const [fw,fd]=fp(o),x=cx-fw/2,z=cz-fd/2,e=1e-4,I=[...new Set([Math.floor(x+e),Math.ceil(x-e)])],J=[...new Set([Math.floor(z+e),Math.ceil(z-e)])];
+    for(const i of I)for(const j of J){const w=fitsWhy(o,i,j,o.r||0,ign,o.lv!=null?o.lv:curLv);if(!w.ok)return{why:w.why};}
+    const pk=(A,v)=>A.includes(v)?v:A[0],i=pk(I,o.i),j=pk(J,o.j);return{i,j,ox:r3(x-i),oz:r3(z-j)};}
+  let CWHY='';
+  {const _p=pickTile;pickTile=function(x,y){if(!SNP.cell||!ITEMS[tool]||!free(tool))return _p.apply(this,arguments);const e=SNP.edge;SNP.edge=true;let t;try{t=_p.apply(this,arguments);}finally{SNP.edge=e;}CWHY='';
+    if(!t||itemAt(t[0],t[1]))return t;const o={id:-1,t:tool,r:rotNext,lv:curLv};if(WEAPSZ>1&&ITEMS[tool].wsz)o.sz=WEAPSZ;const c=cellFit(o,t[0]+.5,t[1]+.5);if(c.why!=null){CWHY=c.why;return t;}
+    AIM={t:tool,i:c.i,j:c.j,ox:c.ox,oz:c.oz,c:[t[0]+.5,t[1]+.5]};return[c.i,c.j];};}
+  {const _a=preApply;preApply=function(it){const r=_a.apply(this,arguments);if(!it||!SNP.cell||!free(it.t))return r;const A=pending&&pending.kind==='item'?pending.aim:AIM;if(!A||!A.c||A.t!==it.t)return r;
+    const [fw,fd]=fp(it),x=A.c[0]-fw/2-it.i,z=A.c[1]-fd/2-it.j;if(Math.abs(x)>1||Math.abs(z)>1)return r;
+    const s0=!SNP.edge&&A.i===it.i&&A.j===it.j?[A.ox,A.oz]:[0,0];for(const [k,v] of[['ox',(it.ox||0)-s0[0]+x],['oz',(it.oz||0)-s0[1]+z]])if(Math.abs(v)>.0005)it[k]=r3(v);else delete it[k];return r;};}
+  {const _t=tap;tap=function(){const n=items.length,r=_t.apply(this,arguments);if(SNP.cell&&CWHY&&items.length>n)toast(`マスの中央には置けないので、マスの線に合わせて置きました：${CWHY}`);CWHY='';return r;};}
+
+  /* ---- もう置いてある物を、いちばん近いマスの中央へ。動いたら true、動かなければ訳の文 ---- */
+  const DONE='もうマスの中央です';
+  function cellItems(drag){const its=items.filter(o=>selSet.has(o.id)),seen=new Set();let n=0,why='';if(!drag)it0(its.concat(its.map(itMate).filter(Boolean)));
+    for(const o of its){if(seen.has(o.id))continue;seen.add(o.id);if(!free(o.t)){why='この物は、もともとマスに合わせて置くので動きません';continue;}const m0=itMate(o),m=m0&&(BKS.mir||symOn()||selSet.has(m0.id))?m0:null;if(m)seen.add(m.id);
+      const [fw,fd]=fp(o),c=[o.i+fw/2+(o.ox||0),o.j+fd/2+(o.oz||0)],two=v=>{const a=near(v),b=v>a?a+1:a-1;return[a,b].filter(q=>Math.abs(q-v)<.501);};if([0,1].every(a=>Math.abs(c[a]-near(c[a]))<.001))continue;
+      const ign=new Set([o.id]);if(m)ign.add(m.id);const C=[];for(const x of two(c[0]))for(const z of two(c[1]))C.push([x,z,Math.hypot(x-c[0],z-c[1])]);C.sort((a,b)=>a[2]-b[2]);let g=null;
+      for(const [x,z] of C){if(m&&Math.abs(z-W/2)<fd/2-.001){why=why||'反対側の同じ物に重なります';continue;}const f=cellFit(o,x,z,ign);if(f.why==null){g=f;break;}why=why||f.why;}
+      if(!g)continue;const put=(q,i,j,ox,oz)=>{q.i=i;q.j=j;if(ox)q.ox=ox;else delete q.ox;if(oz)q.oz=oz;else delete q.oz;};put(o,g.i,g.j,g.ox,g.oz);if(m)put(m,g.i,W-g.j-fd,g.ox,r3(-g.oz));n++;}
+    if(n)rebuildOcc();return n?true:why?'マスの中央へは動かせません：'+why:DONE;}
+  // 面の部品：いまの所から、面に当て直す
+  function cellBs(){if(SELS&&SELS.wall){if(!selsConvert())return'この部品は動かせません';history.pop();changed(true);}const mq0=SELS&&SELS.mq0,q=selwS()?SELW.q:SELS.q,s=CFG.bs[q],w=BSW.find(x=>x.q===q);if(!s||!w)return'この部品は動かせません';
+    const N=norm(w.N||s.N),A=bsAxes(N),fo=s.fo||[0,0,0],P=v3.add(w.P,v3.add(v3.mul(A.a1,fo[0]),v3.mul(A.a2,fo[1])));let mq=bsMate(q);if(mq==null&&mq0!=null)mq=mq0;
+    const H=cellHit({P,n:N},bodyParts().concat(VS_BK.filter(p=>p.bsq==null),AFPARTS));if(!H)return'近くのマスの中央には、付けられる面がありません';
+    const b0=Math.hypot(...v3.sub(H.P,P));if(b0<.004)return DONE;sgrab={kind:'bs',q,mq,snap:'',moved:false};RAYX=[v3.add(H.P,v3.mul(N,.3)),v3.mul(N,-1)];const c=SNP.cell;SNP.cell=true;try{sgrabMove(0,0);}finally{RAYX=null;SNP.cell=c;sgrab=null;}
+    if(SELS)SELS={q};return true;}
+  function cellBlk(){const B=selbB(),b=fpBox([partOf(bkFaces(B,'#ffffff'))]);if(!b)return'このブロックは動かせません';const n=norm(B.n),d=[0,0,0];for(const a of[0,1,2]){if(Math.abs(n[a])>.3)continue;const c=(b[a]+b[a+3])/2,v=a===0?c+L/2:a===1?c-FY:c+W/2,g=a===1?cellY(v):near(v);if(g!=null)d[a]=g-v;}
+    if(Math.hypot(...d)<.001)return DONE;bk0(B);B.o=B.o.map((v,a)=>r3(v+d[a]));if(SELB.m!=null&&CFG.bk[SELB.m]){const id=CFG.bk[SELB.m].id;CFG.bk[SELB.m]=bkMirror(B);CFG.bk[SELB.m].id=id;}return true;}
+  // 自由に動かす物（バンパー・荷台・柵・幌・エンジンなど）と足回り
+  function cellFx(){const K=SELE.K,S=K[0]==='f'&&FRUN?fenceRun(K):[K],B=S.map(cenBox).filter(Boolean);if(!B.length)return'この物は動かせません';const c=[0,2].map(a=>(Math.min(...B.map(b=>b[a]))+Math.max(...B.map(b=>b[a+3])))/2),d=[near(c[0]+L/2)-c[0]-L/2,near(c[1]+W/2)-c[1]-W/2];
+    if(Math.hypot(...d)<.001)return DONE;const did=new Set(S);const mv=(k,sg)=>{const T=Object.assign({},fpT(k)||{}),o=(T.o||[0,0,0]).slice();o[0]=r3(clamp(o[0]+d[0],-24,24));o[2]=r3(clamp(o[2]+d[1]*sg,-24,24));T.o=o;fpSet(k,T);};
+    const M=S.map(fpMate).filter(m=>m&&!did.has(m));for(const k of S)mv(k,1);for(const k of new Set(M))mv(k,-1);return true;}
+  function cellGear(){const tr=SELG.kind==='track',S=tr?null:SELG.kind==='arm'?armSelP():selgP();if(!tr&&!S)return'この足回りは動かせません';const p=tr?selgT():S.P[S.k],m=tr?trkMate(p):S.P.find((q,n)=>n!==S.k&&q.i===p.i&&q.j===W-1-p.j),o=((p.fx||{}).o||[0,0,0]).slice();
+    const c=tr?[(p.x0+p.x1)/2+L/2,(p.z0+p.z1)/2+W/2]:[p.i+.5,p.j+.5],d=[near(c[0]+o[0])-c[0]-o[0],near(c[1]+o[2])-c[1]-o[2]];if(Math.hypot(...d)<.001)return DONE;
+    const mv=(q,sg)=>{const T=Object.assign({},q.fx||{}),u=(T.o||[0,0,0]).slice();u[0]=r3(u[0]+d[0]);u[2]=r3(u[2]+d[1]*sg);T.o=u;const f=fpClean(T);if(f)q.fx=f;else delete q.fx;};mv(p,1);if(m)mv(m,-1);if(!tr)selgSave(SELG.kind,S.P);return true;}
+  // 窓・扉・ハッチ
+  function cellEdge(){const v=seldV(),[,,d]=parseKey(SELD.key),A=d===0?2:0,w=seldW(v),mk=seldMate(SELD.k,SELD.key),win=v.t==='window',f0=((v.fx||{}).o||[0,0,0])[A],cur=w/2+(win?v.ox||0:0)+f0,D=near(cur)-cur;if(Math.abs(D)<.001)return DONE;
+    for(const [q,sg] of[[SELD.key,1],[mk,A===2?-1:1]])if(q){const n=Object.assign({},EDG[SELD.k].get(q)),T=JSON.parse(JSON.stringify(n.fx||{})),o=(T.o||[0,0,0]).slice();if(win)delete n.ox;o[A]=win?0:r3(o[A]+D*sg);T.o=o;const f=fpClean(T);if(f)n.fx=f;else delete n.fx;EDG[SELD.k].set(q,n);}return true;}
+  const CELLF={item:cellItems,bs:cellBs,bk:cellBlk,fx:cellFx,gear:cellGear,edge:cellEdge};
+  window.cellDo=function(){if(!editable()){toast('改造は都市の中でだけできます');return;}const f=CELLF[cenKind()];if(!f)return;const snap=snapshot(),S0=SELS&&Object.assign({},SELS),r=f();
+    if(r!==true){if(snapshot()!==snap){restore(JSON.parse(snap));changed(true);if(S0)SELS=S0;showSel();}toast(r);return;}
+    history.push(snap);if(history.length>60)history.shift();redoStack=[];changed(true);showSel();toast('いちばん近いマスの中央へ動かしました');};
+  {const _h=cenHtml;cenHtml=function(){const h=_h.apply(this,arguments);return h&&h+'<button class="it" data-cell="1"><div style="font-size:15px;line-height:18px;margin-bottom:1px">⊡</div>マスの中央へ<small>近いマス</small></button>';};}
+  document.getElementById('adjWin').addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-cell]');if(b){e.stopPropagation();cellDo();}},true);
+  // つかんで動かし終えたとき（オンの間だけ）
+  const after=f=>{if(SNP.cell&&editable()&&f()===true){changed(true);showSel();}};
+  {const _f=finishGrab;finishGrab=function(){const m=grab&&grab.moved,r=_f.apply(this,arguments);if(m&&cenKind()==='item')after(()=>cellItems(true));return r;};}
+  {const _e=sgrabEnd;sgrabEnd=function(){const g=sgrab,r=_e.apply(this,arguments);if(r&&g&&g.moved){if(g.kind==='end'&&SELE)after(cellFx);else if(g.kind==='bk'&&selbB())after(cellBlk);}return r;};}
+  // ボタン
+  {const _b=buildPalette;buildPalette=function(){const r=_b.apply(this,arguments),op=document.getElementById('opts'),g=grpOf(editMode,palTab[editMode]);if(!op||!g||!symTabOk()||/車台|足回り|塗装|型/.test(g[0]))return r;op.querySelectorAll('[data-snp="cell"]').forEach(b=>b.remove());
+    const b=document.createElement('button');b.className='it snp'+(SNP.cell?' on':'');b.dataset.snp='cell';b.innerHTML=`マスの中央<small>${SNP.cell?'オン（中央に置く）':'オフ'}</small>`;
+    b.onclick=e=>{e.stopPropagation();SNP.cell=!SNP.cell;snpSave();toast(SNP.cell?'マスの中央：オン。置く物・動かす物の真ん中が、いちばん近いマスの中央に止まります':'マスの中央：オフ');buildPalette();};
+    const m=op.querySelector('[data-snp="mir"]');if(m)m.after(b);else op.prepend(b);if(SNP.cell)for(const k of['grid','edge']){const q=op.querySelector(`[data-snp="${k}"]`);if(q){q.style.opacity=.5;}}return r;};}
+  buildPalette();
+});
