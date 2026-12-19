@@ -834,6 +834,13 @@ function buildLinkMesh(){
     for(const t of[-0.5,0.5])B((t-0.09)*pt,(t+0.09)*pt,-th/2*0.7,th/2*0.4,-hw-0.015,hw+0.015,C_PIN,0);
     for(const zc of[-hw-0.01,hw+0.01,0])B(-0.6*pt,0.6*pt,-th/2*0.9,th/2*0.55,zc-0.028,zc+0.028,C_HORN,0);
     for(const z of[-1,1])B(-0.22*pt,0.22*pt,ni-0.12,ni,z*0.04-0.014,z*0.04+0.014,C_HORN,0);
+  }else if(ty==='cone'){ // とがった軸の転輪の履帯（絵 1300）：丸いこぶの並ぶ太い履板、はしの継ぎ手、赤さびのピン
+    const C_A=hx('#5c5f68'),C_B=hx('#70747e'),C_R=hx('#8a5040');
+    B(-0.44*pt,0.44*pt,-th/2,th/2,-hw,hw,C_A,1);
+    for(const z of[-0.66,-0.22,0.22,0.66]){B(-0.3*pt,0.3*pt,th/2,th/2+gh*0.9,(z-0.17)*hw,(z+0.17)*hw,C_B,0);B(-0.1*pt,0.1*pt,th/2+gh*0.9,th/2+gh*1.2,(z-0.12)*hw,(z+0.12)*hw,C_A,0);}
+    B(0.42*pt,0.6*pt,-th*0.3,th*0.5,-hw*0.9,hw*0.9,C_R,0);
+    for(const z of[-1,1])B(-0.5*pt,0.5*pt,-th/2*0.8,th/2+gh*0.5,z*hw-0.05,z*hw+0.05,C_B,0);
+    rails(0.07,0.04,C_HORN);
   }else if(ty==='mining'){
     const C_CAST=hx('#57524a');
     B(-0.47*pt,0.47*pt,-th/2-0.025,th/2,-hw,hw,C_CAST,1);
