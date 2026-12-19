@@ -1274,11 +1274,11 @@ function legMJ(){if(!legMode())return null;const g=CFG.legs||{},T=LEGT[legCfg().
     if(d==='r')delete CFG.legs.mj;else CFG.legs.mj=clamp(m+(+d),0,120);changed(true);buildPalette();toast('足した関節の角度を'+legMJ()+'°にしました');});};}
 // 4節の脚の絵（横から見た形）：太ももを2つに分けて描く
 {const _bp=buildPalette;buildPalette=function(){_bp.apply(this,arguments);
-  document.querySelectorAll('[data-legt]').forEach(b=>{const T=LEGT[b.dataset.legt];if(!T||!T.mj||b.dataset.mj4)return;b.dataset.mj4=1;const D=Math.PI/180,bb=T.mj*D,l0=T.len[0]/(2*Math.cos(bb/2));
-    const seg=[[T.ang[0]+T.mj/2,l0,T.w[0]],[-T.mj,l0,T.w[0]],[T.ang[1]+T.mj/2,T.len[1],T.w[1]],[T.ang[2],T.len[2],T.w[2]]];let a=0,x=0,y=0;const pts=[[0,0]];seg.forEach(([d,l])=>{a+=d;x+=Math.cos(a*D)*l;y+=Math.sin(a*D)*l;pts.push([x,y]);});
+  document.querySelectorAll('[data-legt]').forEach(b=>{const T=LEGT[b.dataset.legt];if(!T||!T.mj&&!T.mid||b.dataset.mj4)return;b.dataset.mj4=1;const D=Math.PI/180,bb=(T.mj||0)*D,l0=T.len[0]/(2*Math.cos(bb/2));
+    const seg=T.mid?[[T.ang[0],T.len[0],T.w[0]],[T.ang[1],T.mid.l,T.w[1]*0.7],[T.mid.b,T.len[1],T.w[1]],[T.ang[2],T.len[2],T.w[2]]]:[[T.ang[0]+T.mj/2,l0,T.w[0]],[-T.mj,l0,T.w[0]],[T.ang[1]+T.mj/2,T.len[1],T.w[1]],[T.ang[2],T.len[2],T.w[2]]];let a=0,x=0,y=0;const pts=[[0,0]];seg.forEach(([d,l])=>{a+=d;x+=Math.cos(a*D)*l;y+=Math.sin(a*D)*l;pts.push([x,y]);});
     const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),mnx=Math.min(...xs,-0.6),mxx=Math.max(...xs),mny=Math.min(...ys),mxy=Math.max(...ys,0.4),k=Math.min(46/(mxx-mnx),30/(mxy-mny));
     const P=p=>[(8+(p[0]-mnx)*k).toFixed(1),(5+(mxy-p[1])*k).toFixed(1)];let sv=`<rect x="${P([-0.6,0.4])[0]-6}" y="${P([0,0.4])[1]-2}" width="${0.9*k+6}" height="${0.8*k}" rx="2" fill="#5a5848" stroke="#222"/>`;
-    for(let q=0;q<4;q++){const [x1,y1]=P(pts[q]),[x2,y2]=P(pts[q+1]),w=seg[q][2];sv+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#222" stroke-width="${(w*7+2).toFixed(1)}" stroke-linecap="round"/><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${T.col}" stroke-width="${(w*7).toFixed(1)}" stroke-linecap="round"/><circle cx="${x1}" cy="${y1}" r="${(w*3).toFixed(1)}" fill="${q===1?'#c2541e':'#3a3a32'}"/>`;}
+    for(let q=0;q<4;q++){const [x1,y1]=P(pts[q]),[x2,y2]=P(pts[q+1]),w=seg[q][2];sv+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#222" stroke-width="${(w*7+2).toFixed(1)}" stroke-linecap="round"/><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${T.col}" stroke-width="${(w*7).toFixed(1)}" stroke-linecap="round"/><circle cx="${x1}" cy="${y1}" r="${(w*3).toFixed(1)}" fill="${q===1||T.mid&&q===2?'#c2541e':'#3a3a32'}"/>`;}
     const sg=b.querySelector('svg');if(sg)sg.outerHTML=`<svg width="62" height="40" viewBox="0 0 62 40">${sv}</svg>`;});};}
 /* ==== 砲塔・武器の形の多様性（パーツと造形の追加の6つ目 2026-12-18。作者が1A・2A・3Aを選択）====
    今の武装（砲塔の形の物）を組み替える：台の形6種類・砲身6種類・付属品9種類（いくつでも）。見た目だけで、強さは今の武装のまま。
@@ -1828,7 +1828,20 @@ const BIPSP={k:.3,d:.16,l:.12,t:0};
 const bipKbLim=T=>{const b=Math.abs(T.ang[1]);return[Math.ceil((8-b)/5)*5,Math.floor((115-b)/5)*5];};
 const bipKb=()=>{const T=bipT(),[a,b]=bipKbLim(T);return clamp(+(CFG.legs||{}).kb||0,a,b);};
 const bipSw=()=>{const T=bipT(),v=(CFG.legs||{}).sw;return v==null?Math.round(BIPSP[T.bip]*100):clamp(+v||0,0,60);};
-function bipPose(G){const T=G.T,D=Math.PI/180,[l0,l1,l2]=G.len,a0=T.ang[0]*D,b0=T.ang[1]*D,a2=a0+b0+T.ang[2]*D;
+/* もう1つの関節（作者の指示 2026-12-19「関節を増やす」「二足すべてに関節を増やしてイラストを再現する」）：LEGT の mid＝{l:真ん中の節の長さ,b:2つ目の関節の曲がり}。
+   太ももは前へ、真ん中の節は後ろへ、すねは前へ折れる。2つ目の関節の曲がりは CFG.legs.hb（度。深く曲げるのが正） */
+const bipHbLim=T=>[Math.ceil((8-T.mid.b)/5)*5,Math.floor((130-T.mid.b)/5)*5];
+const bipHb=()=>{const T=bipT();if(!T||!T.mid)return 0;const [a,b]=bipHbLim(T);return clamp(+(CFG.legs||{}).hb||0,a,b);};
+// 太ももを x 軸に置いたときの、ひざ・2つ目の関節・足首（b＝ひざの曲がり、h＝2つ目の曲がり。ラジアン）
+const bipChain=(l0,lm,l1,b,h)=>{const x=l0+lm*Math.cos(b),y=lm*Math.sin(b);return[[l0,0],[x,y],[x+l1*Math.cos(b+h),y+l1*Math.sin(b+h)]];};
+function bipPoseMid(G){const T=G.T,D=Math.PI/180,[l0,l1,l2]=G.len,lm=G.lm=T.mid.l*G.f*LEGLEN[G.c.L[1]],a0=T.ang[0]*D,b0=T.ang[1]*D,h0=T.mid.b*D;
+  const kl=bipKbLim(T),hl=bipHbLim(T),b1=b0-clamp(+(CFG.legs||{}).kb||0,kl[0],kl[1])*D,h1=h0+clamp(+(CFG.legs||{}).hb||0,hl[0],hl[1])*D;
+  const dir=(b,h)=>{const p=bipChain(l0,lm,l1,b,h)[2];return Math.atan2(p[1],p[0]);},n0=a0+dir(b0,h0)-dir(b1,h1),nm=n0+b1,n1=nm+h1,a2=a0+b0+h0+T.ang[2]*D,aB=a0+b0+T.ang[2]*D;
+  const tm=G.pts.length?G.pts.reduce((r,q)=>r+(q.t||0),0)/G.pts.length*D:0;
+  G.bang=[n0,n1,a2,nm];G.bend=[b1,h1];const V0=-(l0*Math.sin(a0)+l1*Math.sin(a0+b0)+l2*Math.sin(aB))+l2*Math.sin(a2),X=l0*Math.cos(n0+tm)+lm*Math.cos(nm)+l1*Math.cos(n1);let V=-(l0*Math.sin(n0+tm)+lm*Math.sin(nm)+l1*Math.sin(n1));
+  const R=.985*(l0+lm+l1),sp=(G.c.sw==null?BIPSP[T.bip]:clamp(+G.c.sw||0,0,60)/100)*(l0+lm+l1);G.spr=Math.min(sp,Math.sqrt(Math.max(0,R*R-X*X-(.3*R)**2)));
+  V=Math.min(V,Math.sqrt(Math.max(0,R*R-X*X-G.spr*G.spr)));G.hip+=V-V0;G.footY-=V-V0;G.offMax=Math.max(0,Math.sqrt(Math.max(0,R*R-X*X-G.spr*G.spr))-V);G.reach=X+l2*Math.cos(a2);}
+function bipPose(G){if(G.T.mid)return bipPoseMid(G);G.lm=0;const T=G.T,D=Math.PI/180,[l0,l1,l2]=G.len,a0=T.ang[0]*D,b0=T.ang[1]*D,a2=a0+b0+T.ang[2]*D;
   // ひざ：付け根から足首への向きは変えずに、曲がりだけを変える
   const kl=bipKbLim(T),kb=clamp(+(CFG.legs||{}).kb||0,kl[0],kl[1]),sg=Math.sign(b0),b1=b0+sg*kb*D;
   const dir=b=>Math.atan2(l1*Math.sin(b),l0+l1*Math.cos(b)),n0=a0+dir(b0)-dir(b1),n1=n0+b1;
@@ -1840,10 +1853,10 @@ function bipPose(G){const T=G.T,D=Math.PI/180,[l0,l1,l2]=G.len,a0=T.ang[0]*D,b0=
   G.hip+=V-V0;G.footY-=V-V0;G.offMax=Math.max(0,Math.sqrt(Math.max(0,(.995*(l0+l1))**2-X*X-G.spr*G.spr))-V);// 脚が届く高さまで
   G.reach=X+l2*Math.cos(a2);}
 // 足回りのほかの設定を変えても、つま先の大きさ・足した関節の角度・ひざの曲がり・足を開く幅が消えないようにする
-{const _lc=legCfg;legCfg=function(){const r=_lc(),g=CFG.legs||{};for(const k of['ts','mj','kb','sw'])if(g[k]!=null)r[k]=g[k];return r;};}
+{const _lc=legCfg;legCfg=function(){const r=_lc(),g=CFG.legs||{};for(const k of['ts','mj','kb','sw','hb'])if(g[k]!=null)r[k]=g[k];return r;};}
 // 歩くときの上下（両足が着いたときに少し沈む）
 {const _o=legOffUpdate;legOffUpdate=function(){let r=_o();if(bipT()){const mx=legGeom().offMax;if(r>mx)r=LEGST.off=mx;}if(!bipWalk()){LEGST.dip=0;return r;}const G=legGeom(),a=LEGST.amp||0;
-  LEGST.dip=a*0.035*(G.len[0]+G.len[1])*(0.5-0.5*Math.cos(4*Math.PI*(LEGST.ph||0)));return r-LEGST.dip;};}
+  LEGST.dip=a*0.035*(G.len[0]+G.len[1]+G.lm)*(0.5-0.5*Math.cos(4*Math.PI*(LEGST.ph||0)));return r-LEGST.dip;};}
 // 胴体の左右の揺れ（踏んでいる足の側へ傾く）。地面の真ん中を軸に回す
 function bipSway(){if(typeof CBREC!=='undefined'&&CBREC||!bipWalk())return null;const a=LEGST.amp||0;if(a<.02)return null;
   const r=a*2.6*Math.PI/180*Math.sin(2*Math.PI*(LEGST.ph||0)),py=-(VT.bob||0);
@@ -2009,7 +2022,7 @@ function drawBiped(VM){const G=legGeom(),BM=bipMeshes(G),M=buildLegMeshes(),{T,l
   const dTr=LEGST.tr==null?0:travel-LEGST.tr;LEGST.tr=travel;
   const hh=DRIVE.on?VEH.h:0,dH=LEGST.h==null?0:Math.atan2(Math.sin(hh-LEGST.h),Math.cos(hh-LEGST.h));LEGST.h=hh;
   const mv=Math.abs(dTr)+Math.abs(dH)*W*.4;if(Math.abs(dTr)>1e-5)LEGST.dir=Math.sign(dTr)*FRONT;
-  const trk=T.foot==='track',S=0.3*(len[0]+len[1]),duty=.6;LEGST.ph+=trk?0:mv/(2*S/duty);LEGST.tsp=(LEGST.tsp||0)+dTr*FRONT;
+  const trk=T.foot==='track',lm=G.lm||0,S=(lm?0.24:0.3)*(len[0]+len[1]+lm),duty=.6;LEGST.ph+=trk?0:mv/(2*S/duty);LEGST.tsp=(LEGST.tsp||0)+dTr*FRONT;
   LEGST.amp+=((mv/Math.max(dt,1e-3)>.05?1:0)-LEGST.amp)*Math.min(1,dt*5);const amp=trk?0:LEGST.amp;
   const [a0,a1,a2]=G.bang,kd=T.ang[1]<0?1:-1,ts=G.toeS||1,VMS=VM0;
   const ex=len[2]*Math.cos(a2),ey=len[2]*Math.sin(a2);
@@ -2019,26 +2032,32 @@ function drawBiped(VM){const G=legGeom(),BM=bipMeshes(G),M=buildLegMeshes(),{T,l
     const zb=q.z+s*(G.ro+(G.under?0:G.out)),base=M4.mul(VM,M4.mul(M4.tr(q.x,y+G.rh,zb),M4.ry(-s*Math.PI/2)));
     dm(M.mount,base,po);dm(BM.house,base,po);if(G.ro>0.01||Math.abs(G.rh)>0.01)legStrut(VM,G,M,q.x,y,q,s,po);
     if(G.rl>0.01)drawMesh(M.neck,M4.mul(base,lgSx(G.rl)),po);
-    const A0x=len[0]*Math.cos(a0+(q.t||0)*D)+len[1]*Math.cos(a1);
+    const A0x=len[0]*Math.cos(a0+(q.t||0)*D)+len[1]*Math.cos(a1)+(lm?lm*Math.cos(G.bang[3]):0);
     // 脚の向き：付け根の縦の軸で脚全体を回す（つま先が外へ向くのが正）。踏み出しは車両の前後のまま
     const ps=s*F*(q.a||0)*D,cp=Math.cos(ps),sp=Math.sin(ps),Hl=[q.x,y+G.rh,zb+s*G.rl];let H=sw0?lgPt(sw0.S,Hl):Hl;
     const VM0=ps?M4.mul(VMS,M4.mul(M4.tr(Hl[0],0,Hl[2]),M4.mul(M4.ry(-ps),M4.tr(-Hl[0],0,-Hl[2])))):VMS;
     if(ps&&sw0){const hx0=H[0]-Hl[0],hz0=H[2]-Hl[2];H=[Hl[0]+hx0*cp+hz0*sp,H[1],Hl[2]-hx0*sp+hz0*cp];}
     // 交互に踏み出す：踏んでいる間は足が後ろへ、上げている間は前へ戻す
     const u=((LEGST.ph+((q.r+(s>0?0:1))%2)*.5)%1+1)%1;let dx,lift;
-    if(u<duty){dx=S*(1-2*u/duty);lift=0;}else{const k=(u-duty)/(1-duty);dx=S*(-1+2*k*k*(3-2*k));lift=Math.sin(Math.PI*k)*0.22*(len[0]+len[1]);}
+    if(u<duty){dx=S*(1-2*u/duty);lift=0;}else{const k=(u-duty)/(1-duty);dx=S*(-1+2*k*k*(3-2*k));lift=Math.sin(Math.PI*k)*(lm?0.16:0.22)*(len[0]+len[1]+lm);}
     dx*=amp*LEGST.dir*F;lift*=amp;
     const fx=Hl[0]+F*(A0x+ex)+dx*cp,fz=Hl[2]+s*G.spr-dx*sp;
     let gd=0;if(GGF){const lx=fx-Hl[0],lz=fz-Hl[2];gd=clamp(GGF(Hl[0]+lx*cp-lz*sp,Hl[2]+lx*sp+lz*cp),-ry,ry);LEGST.gd=LEGST.gd||{};const kk='b'+q.x+','+q.z;gd=LEGST.gd[kk]=(LEGST.gd[kk]==null?gd:LEGST.gd[kk]+(gd-LEGST.gd[kk])*0.35);}
     const fy=gd-(VT.bob||0)+G.fh+lift,Ft=[fx,fy,fz],At=[fx-F*ex,fy-ey,fz];
     // 2つの節で付け根から足首へ届かせる（ひざは前、逆関節は後ろ）
-    let d=v3s(At,H),Dd=Math.hypot(...d);const u3=v3n(d),Dm=clamp(Dd,Math.abs(len[0]-len[1])*1.02+.01,(len[0]+len[1])*.999);
+    let d=v3s(At,H),Dd=Math.hypot(...d);const u3=v3n(d),Dm=lm?0:clamp(Dd,Math.abs(len[0]-len[1])*1.02+.01,(len[0]+len[1])*.999);
     const aa=(len[0]*len[0]-len[1]*len[1]+Dm*Dm)/(2*Dm),hk=Math.sqrt(Math.max(0,len[0]*len[0]-aa*aa));
     let pv3=v3s([F*kd,0,0],u3.map(v=>v*u3[0]*F*kd));if(Math.hypot(...pv3)<1e-3)pv3=[F*kd,0,0];pv3=v3n(pv3);
-    const K=v3a(v3a(H,u3,aa),pv3,hk),A=v3a(H,u3,Dm),FT=[A[0]+F*ex,A[1]+ey,A[2]];
-    const x0=v3n(v3s(K,H)),x1=v3n(v3s(A,K)),x2=v3n(v3s(FT,A)),M0=bipFrame(H,x0,sF),M1=bipFrame(K,x1,sF),M2=bipFrame(A,x2,sF);
+    let K,N,A;
+    if(lm){// 関節が2つ：両方の曲がりを同じ割合で変えて、足首までの遠さに合わせる
+      const [b,h]=G.bend,far=k=>Math.hypot(...bipChain(len[0],lm,len[1],b*k,h*k)[2]);let lo=0,hi=2.6/Math.max(Math.abs(b),h);for(let i=0;i<18;i++){const m=(lo+hi)/2;if(far(m)>Dd)lo=m;else hi=m;}
+      const C=bipChain(len[0],lm,len[1],b*lo,h*lo),e=Math.atan2(C[2][1],C[2][0]),ce=Math.cos(e),se=Math.sin(e),at=p=>v3a(v3a(H,u3,p[0]*ce+p[1]*se),pv3,p[1]*ce-p[0]*se);K=at(C[0]);N=at(C[1]);A=at(C[2]);}
+    else{K=v3a(v3a(H,u3,aa),pv3,hk);A=v3a(H,u3,Dm);N=K;}
+    const FT=[A[0]+F*ex,A[1]+ey,A[2]];
+    const x0=v3n(v3s(K,H)),x1=v3n(v3s(A,N)),x2=v3n(v3s(FT,A)),M0=bipFrame(H,x0,sF),M1=bipFrame(N,x1,sF),M2=bipFrame(A,x2,sF);
     const W0=M4.mul(VM0,M0),W1=M4.mul(VM0,M1),W2=M4.mul(VM0,M2);
     drawMesh(BM.hip,W0,po);drawMesh(c.S[0]!=='armor'?M.s0:BM.s0,W0,po);drawMesh(BM.j1,W1,po);drawMesh(c.S[1]!=='armor'?M.s1:BM.s1,W1,po);drawMesh(BM.j2,W2,po);drawMesh(c.S[2]!=='armor'?M.s2:BM.s2,W2,po);
+    const Wm=lm?M4.mul(VM0,bipFrame(K,v3n(v3s(N,K)),sF)):null;if(lm){drawMesh(BM.jk,Wm,po);drawMesh(BM.sm,Wm,po);}
     if(la){drawMesh(laMesh(la,0,len[0],w[0]),W0,ao);drawMesh(laMesh(la,1,len[1],w[1]),W1,ao);}
     // 足：水平に前を向ける
     const MF=new Float32Array([F,0,0,0,0,1,0,0,0,0,s,0,FT[0],FT[1],FT[2],1]);let Wf=M4.mul(VM0,MF);if(ts!==1){const Sc=M4.id();Sc[0]=Sc[5]=Sc[10]=ts;Wf=M4.mul(Wf,Sc);}
@@ -2067,7 +2086,8 @@ function drawBiped(VM){const G=legGeom(),BM=bipMeshes(G),M=buildLegMeshes(),{T,l
           const nb=Math.max(2,Math.round(L/(q*.45)));for(let i=0;i<=nb;i++){const t=i/nb,bx=x0+(x1-x0)*t+nx*(gap-q*.12),by=y0+(y1-y0)*t+ny*(gap-q*.12),Sc=M4.id();Sc[0]=Sc[5]=Sc[10]=q*.09;drawMesh(BM.ubolt,M4.mul(VMT,M4.mul(M4.tr(bx,by,zo+s*th*.6),Sc)),po);}}}
       drawMesh(BM.tside,W1,po);}
     // 油圧の筒：付け根の前から、すねの真ん中へ
-    lgRam(M,lgPt(W0,[-w[0]*.2,w[0]*.85,-w[0]*.75]),lgPt(W1,[len[1]*.45,w[1]*.6,-w[1]*.6]));
+    if(lm){lgRam(M,lgPt(W0,[len[0]*.42,-w[0]*.62,-w[0]*.3]),lgPt(Wm,[lm*.72,-w[1]*.46,-w[1]*.3]));lgRam(M,lgPt(Wm,[lm*.2,w[1]*.4,-w[1]*.36]),lgPt(W1,[len[1]*.3,w[1]*.5,-w[1]*.56]));}
+    else lgRam(M,lgPt(W0,[-w[0]*.2,w[0]*.85,-w[0]*.75]),lgPt(W1,[len[1]*.45,w[1]*.6,-w[1]*.6]));
   }}
 {const _d=drawLegs;drawLegs=function(VM){if(bipT())return drawBiped(VM);return _d(VM);};}
 // 脚の形の並びに「二足」の見出し、本数に「2本」
@@ -2079,16 +2099,17 @@ function bipRows(){const c=legCfg(),P=c.P||legStdCells(),T=bipT();const all=(k,n
   return SEP('脚の向き（つま先）')+SV('向き',all('a',legAngName))+B('a',-15,'内へ','15°')+B('a',-5,'少し内へ','5°')+B('a',5,'少し外へ','5°')+B('a',15,'外へ','15°')+R('a','まっすぐ前')
     +SEP('付け根の傾き（太もも）')+SV('傾き',all('t',legTiltName))+B('t',-10,'後ろへ','10°')+B('t',-5,'少し後ろへ','5°')+B('t',5,'少し前へ','5°')+B('t',10,'前へ','10°')+R('t','0°')
     +SEP('ひざの曲がり')+SV('曲がり',Math.round(Math.abs(T.ang[1])+kb)+'°')+B('kb',-15,'伸ばす','−15°')+B('kb',-5,'少し伸ばす','−5°')+B('kb',5,'少し曲げる','＋5°')+B('kb',15,'深く曲げる','＋15°')+R('kb',Math.abs(T.ang[1])+'°')
+    +(T.mid?SEP('もう1つの関節の曲がり')+SV('曲がり',Math.round(T.mid.b+bipHb())+'°')+B('hb',-15,'伸ばす','−15°')+B('hb',-5,'少し伸ばす','−5°')+B('hb',5,'少し曲げる','＋5°')+B('hb',15,'深く曲げる','＋15°')+R('hb',T.mid.b+'°'):'')
     +SEP('足を開く幅')+SV('幅','脚の長さの'+sw+'%')+B('sw',-10,'閉じる','−10%')+B('sw',-5,'少し閉じる','−5%')+B('sw',5,'少し開く','＋5%')+B('sw',10,'開く','＋10%')+R('sw',Math.round(BIPSP[T.bip]*100)+'%');}
 {const _o=EXTTABS['脚の数・長さ'];EXTTABS['脚の数・長さ']=function(){const h=_o.apply(this,arguments);if(!bipT())return h;const i=h.indexOf(SEP('脚の大きさ'));return i<0?h+bipRows():h.slice(0,i)+bipRows()+h.slice(i);};}
 {const _bp=buildPalette;buildPalette=function(){_bp.apply(this,arguments);
   document.querySelectorAll('[data-bipj]').forEach(e=>e.onclick=ev=>{ev.stopPropagation();if(!editable()){toast('改造は都市の中でだけできます');return;}const T=bipT();if(!T)return;const [k,d]=e.dataset.bipj.split(':'),c=legCfg();let msg;
     if(k==='a'||k==='t'){const m=k==='a'?60:30,P=(c.P||legStdCells()).map(p=>{const q=Object.assign({},p),v=d==='r'?0:clamp((p[k]||0)+(+d),-m,m);if(v)q[k]=v;else delete q[k];return q;});
       pushHist();CFG.legs=Object.assign({on:true},c,{P});msg=k==='a'?'脚の向きを変えました':'付け根の傾きを変えました';}
-    else{const L2=k==='kb'?bipKbLim(T):[0,60],v=d==='r'?null:clamp((k==='kb'?bipKb():bipSw())+(+d),L2[0],L2[1]);pushHist();CFG.legs=Object.assign({on:true},c);if(v==null)delete CFG.legs[k];else CFG.legs[k]=v;msg=k==='kb'?'ひざの曲がりを変えました':'足を開く幅を変えました';}
+    else{const L2=k==='kb'?bipKbLim(T):k==='hb'?bipHbLim(T):[0,60],v=d==='r'?null:clamp((k==='kb'?bipKb():k==='hb'?bipHb():bipSw())+(+d),L2[0],L2[1]);pushHist();CFG.legs=Object.assign({on:true},c);if(v==null)delete CFG.legs[k];else CFG.legs[k]=v;msg=k==='kb'?'ひざの曲がりを変えました':k==='hb'?'もう1つの関節の曲がりを変えました':'足を開く幅を変えました';}
     changed(true);buildPalette();toast(msg);});
   // 脚の形を変えたら、形ごとに決まる角度（足した関節・ひざ・足を開く幅）は最初に戻す
-  document.querySelectorAll('[data-legt]').forEach(b=>{const f=b.onclick;if(!f||b.dataset.bipw)return;b.dataset.bipw=1;b.onclick=function(ev){const t0=legCfg().t;f.call(this,ev);const g=CFG.legs;if(g&&legCfg().t!==t0&&['mj','kb','sw'].some(k=>g[k]!=null)){for(const k of['mj','kb','sw'])delete g[k];changed(true);buildPalette();}};});};}
+  document.querySelectorAll('[data-legt]').forEach(b=>{const f=b.onclick;if(!f||b.dataset.bipw)return;b.dataset.bipw=1;b.onclick=function(ev){const t0=legCfg().t;f.call(this,ev);const g=CFG.legs;if(g&&legCfg().t!==t0&&['mj','kb','sw','hb'].some(k=>g[k]!=null)){for(const k of['mj','kb','sw','hb'])delete g[k];changed(true);buildPalette();}};});};}
 /* ==== 画像からパーツ 1〜5（パーツと造形の追加の10個目 2026-12-19。作者の絵8枚 IMG_1291〜1298。作者が1A・2Aを選択、「まずおすすめでお願いします。講評を繰り返して再現する」） ====
    2 四輪駆動車のボンネット4種類（CFG.bon の k＝w4_mesh・w4_ring・w4_slat・w4_twin）／1 運転席の前面4種類（正面操縦席の cf＝w4_visor・w4_lamps・w4_rivet・w4_roll）／
    3 一体フェンダー4種類（タイヤの fa＝fd_one・fd_ang・fd_riv・fd_lip。となりのタイヤとつながる）／4 乗り降りのドア4種類（大きいハッチの仲間 wh_cab・wh_round・wh_twin・wh_bolt）／
@@ -4092,3 +4113,425 @@ afterLoad(()=>{
   // ドラッグで動かし終えた面の部品・武装は、そのまま選んで小窓を出す（すぐ撤去や細かい調整ができるように）
   {const _e=sgrabEnd;sgrabEnd=function(){const g=sgrab,r=_e();if(r&&g&&g.kind==='bs'&&CFG.bs[g.q]){const w=isWpnS(CFG.bs[g.q]);rmClear();if(w)SELW={q:g.q};else SELS={q:g.q};showSel();}return r;};}
 });
+
+/* ==== 画像からパーツ その4（作者の歩く戦車の絵5枚 IMG_1349〜1353。2026-12-19） ====
+   1〜4 砲塔4種類（仕組みは「その2」の砲塔と同じ） */
+const T10N={w_txflat:['平たい多面の砲塔','txflat',{r:550,d:20,p:75,f:2,v:820,s:0.006,k:'ac'},6],w_txhead:['一つ目の箱頭','txhead',{r:800,d:15,p:85,f:1.5,v:0,s:0.002,k:'laser'},4],
+  w_txrust:['赤茶の小銃塔','txrust',{r:500,d:17,p:60,f:1.8,v:800,s:0.006,k:'ac'},3.5],w_txpost:['黄色い小銃座','txpost',{r:520,d:16,p:62,f:1.7,v:850,s:0.005,k:'ac'},2.5]};
+for(const [k,[n,fn,st,wt]] of Object.entries(T10N)){T8N[k]=T10N[k];ITEMS[k]={tab:'武装',name:n,cat:'屋外',w:2,d:2,col:'#b89a5a',wt,pw:1,cf:0,wsz:1,t8:1,turn:{fn,anim:'turret'}};WSTAT[k]=st;ELEVOK.add(fn);EDGET[WPN_PRE+k]=Object.assign({},EDGET[WPN_PRE+'cannon'],{name:n,w:k});if(JOBS.gunner&&!JOBS.gunner.furn.includes(k))JOBS.gunner.furn.push(k);}
+// 太い機関銃：c1＝本体の色、c2＝濃い色。s＝大きさ、l＝長さ
+function txGun(G,x,y,z,s,l,c1,c2,n){const {DK,GY}=W4;G.hu([[x-0.34*s,0.07*s,y-0.06*s,y+0.07*s],[x-0.3*s,0.1*s,y-0.1*s,y+0.1*s],[x+0.12*s,0.1*s,y-0.1*s,y+0.1*s],[x+0.16*s,0.07*s,y-0.06*s,y+0.07*s]],0.03*s,0.03*s,c1,z);
+  for(const q of[-0.2,-0.08,0.04])G.hu([[x+(q-0.018)*s,0.112*s,y-0.11*s,y+0.115*s],[x+(q+0.018)*s,0.112*s,y-0.11*s,y+0.115*s]],0.03*s,0.03*s,c2,z);
+  for(const e of[-1,1]){G.hu([[x-0.16*s,0.03*s,y-0.06*s,y+0.03*s],[x+0.02*s,0.03*s,y-0.06*s,y+0.03*s]],0.01,0.01,c2,z+e*0.12*s);G.cy([x+0.07*s,y,z+e*0.1*s],[x+0.07*s,y,z+e*0.135*s],0.03*s,GY,10);}
+  const m=n||1;for(let i=0;i<m;i++){const u=z+(m>1?(i/(m-1)-0.5)*0.1*s:0),a=m>1?0.8:1;G.la([[x+0.14*s,0.065*s*a],[x+0.36*s,0.06*s*a],[x+0.4*s,0.045*s*a]],y,u,c1,14);for(let q=0;q<5;q++)G.la([[x+(0.18+q*0.045)*s,0.072*s*a],[x+(0.196+q*0.045)*s,0.072*s*a]],y,u,c2,12);
+    G.la([[x+0.38*s,0.034*s*a],[x+l*s,0.028*s*a]],y,u,c1,10);G.la([[x+(l-0.14)*s,0.044*s*a],[x+(l-0.1)*s,0.05*s*a],[x+(l+0.02)*s,0.05*s*a],[x+(l+0.05)*s,0.042*s*a]],y,u,c2,14);G.la([[x+(l+0.05)*s,0.026*s*a],[x+(l+0.054)*s,0.026*s*a]],y,u,W4.BK,10);}
+  G.tb([[x-0.3*s,y+0.05*s,z-0.06*s],[x-0.42*s,y+0.04*s,z-0.06*s],[x-0.42*s,y-0.1*s,z-0.06*s]],0.018*s,0.03,DK,6);}
+// 枠の付いた角い灯り：太い縁・ひさし・奥の青いレンズ（F＝前向きの面の道具）
+function txWin(F,u,v,w,h,d,rim,gl){const t=Math.min(w,h)*0.16;F.frame(u-w/2,u+w/2,v-h/2,v+h/2,t*1.5,t,-0.02,d,rim);F.pan(u-w/2+t*0.7,u+w/2-t*0.7,v-h/2+t*0.7,v+h/2-t*0.7,t,-0.02,0.004,W4.BK);const r=Math.min(w,h)*0.29;F.ring(F.ci(u,v,r*1.16,18),F.ci(u,v,r*0.88,18),0,d*0.6,'#4c5460');F.poly(F.ci(u,v,r*0.92,18),0.002,d*0.35,gl,{em:1,glow:0.32},0.9);F.poly(F.ci(u-r*0.3,v+r*0.3,r*0.24,8),d*0.35,d*0.35+0.004,'#e4f0ff',{em:1,glow:0.5});for(const a of[-1,1])for(const b of[-1,1])F.bolt(u+a*(w/2-t*0.55),v+b*(h/2-t*0.55),d,t*0.28);}
+// 1 平たい多面の砲塔（絵 1349）：横に広く低い胴、青い二丁の機関銃、白い帯の太い筒、横の緑のレンズの箱
+TURNFN.txflat=function(cx,cz,top,B,U,it){const {R,E,C}=t8Begin(cx,cz,top,B,U,it,0.1,0.98),{BK,DK,GY,RD}=W4,bl='#6076b4',b2='#3e4e86';
+  R.cy([0,0.11,0],[0,0.26,0],0.6,DK,26);t8Foot(R,0.62,0.12,0.26,C);
+  const Q=[[1.06,[[0.62,0.36],[0.7,0.42],[0.66,0.6],[0.56,0.68]]],[0.86,[[0.76,0.24],[0.92,0.4],[0.82,0.66],[0.62,0.78]]],[0.2,[[0.86,0.2],[1.08,0.38],[0.92,0.72],[0.66,0.86]]],[-0.5,[[0.84,0.2],[1.08,0.38],[0.92,0.72],[0.64,0.86]]],[-0.96,[[0.66,0.26],[0.86,0.4],[0.74,0.64],[0.54,0.76]]]];
+  R.fa(Q,C.c);t8Skin(R,Q,[0.56,0.12,-0.3,-0.7],[[0.8,-0.85,1,0.1,12],[0.8,-0.85,1,0.9,12],[0.8,-0.8,2,0.85,9]]);t8Gr2(R,Q,1,0.8,-0.85,11,5,C);t8Gr2(R,Q,2,0.75,-0.8,7,17,C);t8Gr2(R,Q,0,0.7,-0.8,6,23,C);
+  // 上の面の板の継ぎ目と小さなふた
+  {const K=t9Deck(R,Q,0.2,-0.5);for(const z of[-0.42,-0.16,0.16,0.42])R.seam([[0.84,0.785,z*0.95],[0.2,0.864,z],[-0.5,0.864,z],[-0.94,0.766,z*0.85]]);}
+  {const K=R.tp(0.86);for(const [u,v,w,h] of[[0.02,-0.3,0.2,0.16],[-0.36,0.02,0.22,0.2],[0.02,0.3,0.16,0.16],[-0.4,-0.42,0.16,0.14]])R.lid(K,u,v,w,h,C.hi,1);}
+  // 前の面：灯りの集まり・赤い枠のレンズ・垂れた箱カメラ・口の並んだ小箱
+  {const F=R.fr(1.04);F.frame(-0.18,0.08,0.4,0.62,0.04,0.03,-0.04,0.05,C.hi);F.pan(-0.16,0.06,0.42,0.6,0.03,-0.04,0.02,DK);for(const u of[-0.11,0.01]){F.ring(F.ci(u,0.51,0.05,14),F.ci(u,0.51,0.036,14),0.01,0.07,GY);F.poly(F.ci(u,0.51,0.037,14),0.01,0.04,'#c03828',{em:1,glow:0.25});}
+   F.pan(0.2,0.44,0.4,0.6,0.03,-0.04,0.05,'#b8402c');F.frame(0.19,0.45,0.39,0.61,0.04,0.025,0.02,0.075,'#cc5a3c');F.ring(F.ci(0.28,0.5,0.065,16),F.ci(0.28,0.5,0.045,16),0.05,0.12,'#d8dad6');F.poly(F.ci(0.28,0.5,0.046,16),0.05,0.09,'#2a3440');F.poly(F.ci(0.39,0.54,0.026,12),0.05,0.1,GY);F.poly(F.ci(0.39,0.46,0.026,12),0.05,0.1,GY);
+   for(let q=0;q<4;q++){const u=-0.56+q*0.095;F.pan(u-0.04,u+0.04,0.42,0.6,0.02,-0.04,0.07,q%2?C.lo:C.hi);F.poly(F.ci(u,0.55,0.026,12),0.07,0.1,GY);F.poly(F.ci(u,0.55,0.016,10),0.1,0.103,q===1?'#d04030':BK);F.poly(F.ci(u,0.46,0.018,10),0.07,0.09,DK);}F.bolts(-0.5,0.65,0.5,0.65,-0.02,10,0.014);}
+  for(const s of[-1,1]){const a=t8At(Q,0.86,1),b=t8At(Q,1.06,1),c=t8At(Q,0.86,2),K=R.fc([0.86,a[1],s*a[0]],[0.2,b[1]-a[1],s*(b[0]-a[0])],[0,c[1]-a[1],s*(c[0]-a[0])],[1,0.2,s]);K.pan(0.03,0.2,0.05,0.2,0.03,-0.01,0.03,C.hi,null,0.94);K.bolts(0.055,0.075,0.175,0.075,0.03,2,0.012);K.bolts(0.055,0.175,0.175,0.175,0.03,2,0.012);}
+  {const a=t8At(Q,0.86,2),b=t8At(Q,0.86,3),K=R.fc([0.86,a[1],0],[0,0,1],[-0.0,b[1]-a[1],0],[1,0.5,0]),T=R.fc([1.06,0.68,0],[0,0,1],[-0.2,0.1,0],[0.5,1,0]);t9Bits(R,T,-0.52,0.52,0.03,0.19,9,31,C,0.8);T.bolts(-0.5,0.02,0.5,0.02,0,12,0.013);const U=R.fc([0.86,0.78,0],[0,0,1],[-0.66,0.08,0],[0.1,1,0]);t9Bits(R,U,-0.5,0.5,0.06,0.5,9,77,C,0.9);}
+  R.cam(1.1,0.2,0.1,0.18,0.16,0.18,C.c,'#4a7ad0');R.tb([[1.0,0.36,0.04],[1.06,0.3,0.04],[1.0,0.25,0.04]],0.02,0.03,DK);R.hoop([1.06,0.4,-0.14],[1.06,0.4,-0.36],0.1,[1,-0.5,0],0.02);
+  // 前の角に突き出した灯りの箱
+  for(const s of[-1,1]){t9Bx(R,0.98,0.6,0.12,0.34,0.6,s*0.82,C.hi,C.lo,2,0.04);const F=R.fr(0.985);F.ring(F.ci(s*0.82,0.48,0.08,16),F.ci(s*0.82,0.48,0.058,16),0,0.05,GY);F.poly(F.ci(s*0.82,0.48,0.06,16),0,0.02,s<0?'#c84030':'#d8e4f0',{em:1,glow:0.25});R.tb([[0.96,0.38,s*0.92],[1.04,0.36,s*0.98],[0.9,0.3,s*1.04],[0.62,0.32,s*1.06]],0.024,0.05,C.hi);}
+  // 横の二重の装甲板と、緑のレンズの大きな箱（右だけ）
+  for(const s of[-1,1]){const K=t8Face(R,Q,s,-0.1,-0.7,1);K.pan(0.0,0.4,0.02,0.32,0.05,-0.01,0.05,C.hi,null,0.95);K.bolts(0.06,0.06,0.34,0.06,0.05,4,0.014);K.bolts(0.06,0.28,0.34,0.28,0.05,4,0.014);K.poly(K.ci(0.2,0.17,0.05,14),0.05,0.075,C.lo);}
+  {const z=1.16;t9Bx(R,0.42,-0.34,0.2,0.28,0.66,z,C.c,C.lo,2,0.05);const F=R.fr(0.425);F.frame(z-0.16,z+0.16,0.32,0.62,0.05,0.04,-0.01,0.06,C.hi);F.pan(z-0.14,z+0.14,0.34,0.6,0.04,-0.01,0.006,BK);F.ring(F.ci(z,0.47,0.1,20),F.ci(z,0.47,0.076,20),0,0.06,GY);F.poly(F.ci(z,0.47,0.078,18),0,0.035,'#3aa888',{em:1,glow:0.35});F.poly(F.ci(z-0.03,0.5,0.02,8),0.035,0.04,'#d8fff0',{em:1,glow:0.5});
+   R.cy([0.06,0.47,z+0.18],[0.06,0.47,z+0.28],0.13,C.hi,18);R.cy([0.06,0.47,z+0.28],[0.06,0.47,z+0.31],0.07,GY,14);R.tb([[0.4,0.3,z+0.1],[0.5,0.24,z+0.1],[0.2,0.2,z+0.14],[-0.3,0.26,z+0.1]],0.026,0.06,C.hi);R.tb([[-0.3,0.6,z],[-0.5,0.62,z-0.06],[-0.6,0.5,z-0.14]],0.03,0.06,DK);R.lid(R.sd(1,z+0.2),-0.2,0.47,0.14,0.2,C.hi,1);}
+  // 青い二丁の機関銃：首の台と丸い盾
+  for(const [x,z] of[[0.28,-0.42],[0.12,0.16]]){R.cy([x-0.16,0.84,z],[x-0.16,0.92,z],0.14,C.lo,18);R.cy([x-0.16,0.9,z],[x-0.16,1.02,z],0.07,DK,12);R.hu([[x-0.24,0.06,0.94,1.12],[x-0.08,0.06,0.94,1.12]],0.03,0.02,C.c,z);txGun(E,x+0.06,1.16,z,0.95,0.95,bl,b2);
+    E.cy([x-0.3,1.17,z-0.02],[x-0.24,1.17,z-0.02],0.17,C.hi,20);E.cy([x-0.24,1.17,z-0.02],[x-0.225,1.17,z-0.02],0.13,C.c,18);E.cy([x-0.34,1.17,z-0.02],[x-0.3,1.17,z-0.02],0.07,GY,12);for(let q=0;q<6;q++){const t=q/6*6.283;E.cy([x-0.24,1.17+Math.cos(t)*0.145,z-0.02+Math.sin(t)*0.145],[x-0.215,1.17+Math.cos(t)*0.145,z-0.02+Math.sin(t)*0.145],0.015,C.lo,6);}}
+  // 太い筒（白い帯）と小さな窓の箱、アンテナ
+  R.cy([-0.36,0.85,0.3],[-0.36,0.92,0.3],0.15,C.lo,18);for(let q=0;q<6;q++){const t=q/6*6.283;R.cy([-0.36+Math.cos(t)*0.12,0.92,0.3+Math.sin(t)*0.12],[-0.36+Math.cos(t)*0.12,0.95,0.3+Math.sin(t)*0.12],0.02,GY,6);}R.cy([-0.36,0.9,0.3],[-0.36,1.06,0.3],0.105,C.c,18);R.cy([-0.36,1.06,0.3],[-0.36,1.1,0.3],0.12,C.lo,18);R.cy([-0.36,1.1,0.3],[-0.36,1.4,0.3],0.092,C.hi,18);R.cy([-0.36,1.4,0.3],[-0.36,1.5,0.3],0.096,'#e8e6dc',18);R.cy([-0.36,1.5,0.3],[-0.36,1.58,0.3],0.092,C.hi,18);R.cy([-0.36,1.58,0.3],[-0.36,1.61,0.3],0.07,C.c,16);
+  R.cam(-0.2,0.86,0.62,0.18,0.2,0.16,C.hi,'#4a78d8');R.ant(-0.62,0.84,-0.2,1.1,0.06);R.ant(-0.6,0.82,0.52,1.0,0.1);
+  // 後ろの荷かごと管
+  for(const y of[0.4,0.62])R.tb([[-0.92,y,-0.6],[-1.18,y,-0.56],[-1.18,y,0.56],[-0.92,y,0.6]],0.022,0.06,C.hi);for(const z of[-0.5,-0.17,0.17,0.5])R.tb([[-1.18,0.4,z],[-1.18,0.62,z]],0.018,0,C.lo);t9Bx(R,-0.94,-1.14,0.2,0.4,0.64,-0.28,'#8a7c58','#6c6044',2,0.05);R.cy([-1.04,0.48,0.02],[-1.04,0.48,0.5],0.09,'#9a8a62',14);};
+// 2 一つ目の箱頭（絵 1352）：あごの大きな箱、片側に寄った大きなレンズ、後ろの青灰の輪と短い筒
+TURNFN.txhead=function(cx,cz,top,B,U,it){const {R,E,C}=t8Begin(cx,cz,top,B,U,it,-0.1,0.6),{BK,DK,GY}=W4,g='#70808e',lb='#b8c4cc';
+  R.cy([0,0.11,0],[0,0.2,0],0.5,C.lo,24);R.cy([0,0.2,0],[0,0.34,0],0.36,DK,20);for(let q=0;q<8;q++){const t=q/8*6.283;R.cy([Math.cos(t)*0.38,0.18,Math.sin(t)*0.38],[Math.cos(t)*0.34,0.34,Math.sin(t)*0.34],0.03,q%2?GY:g,8);}t8Foot(R,0.52,0.1,0.24,C);
+  // あごの箱
+  const Q=[[0.98,[[0.34,0.46],[0.42,0.54],[0.44,0.78],[0.4,0.84]]],[0.84,[[0.4,0.34],[0.54,0.48],[0.56,0.82],[0.5,0.88]]],[0.1,[[0.42,0.28],[0.6,0.44],[0.6,0.84],[0.52,0.9]]],[-0.62,[[0.36,0.36],[0.5,0.48],[0.5,0.84],[0.44,0.88]]]];
+  E.fa(Q,C.c);t8Skin(E,Q,[0.62,0.16,-0.3],[[0.8,-0.55,1,0.08,10],[0.8,-0.55,1,0.92,10]]);t8Gr2(E,Q,1,0.8,-0.5,7,5,C);t8Gr2(E,Q,0,0.7,-0.5,5,9,C);
+  {const F=E.fr(0.98);F.pan(-0.36,0.36,0.56,0.76,0.05,-0.02,0.012,C.hi,null,0.97);F.bolts(-0.3,0.6,0.3,0.6,0.012,5,0.016);F.bolts(-0.3,0.73,0.3,0.73,0.012,5,0.016);F.pan(-0.05,0.07,0.625,0.7,0.02,0.01,0.03,'#e8e6dc');
+   const L=E.fc([0.84,0.34,0],[0,0,1],[0.14,0.12,0],[1,-1,0]);t9Bits(E,L,-0.36,0.36,0.02,0.16,6,41,C,0.8);for(const s of[-1,1]){const a=t8At(Q,0.84,1),b=t8At(Q,0.98,1),c=t8At(Q,0.84,2),K=E.fc([0.84,a[1],s*a[0]],[0.14,b[1]-a[1],s*(b[0]-a[0])],[0,c[1]-a[1],s*(c[0]-a[0])],[1,0,s]);K.pan(0.02,0.16,0.04,0.3,0.03,-0.01,0.025,C.lo,null,0.94);K.bolts(0.05,0.07,0.05,0.27,0.025,3,0.013);}const J=E.sd(1,0.5);}
+  // 三角と縦の切れ込み（横）
+  for(const s of[-1,1]){const K=t8Face(E,Q,s,0.3,-0.3,1);K.poly([[0,0.3],[0.12,0.3],[0.06,0.17]],-0.004,0.008,BK);K.pan(-0.16,-0.11,0.14,0.3,0.02,-0.004,0.008,BK);K.frame(-0.18,-0.09,0.12,0.32,0.03,0.02,-0.004,0.02,C.hi);}
+  // 上：片側に大きなレンズの箱、隣に段のふた
+  E.cam(1.06,0.74,-0.24,0.42,0.42,0.7,C.c,'#3a68d8');{const F=E.fr(1.09);F.frame(-0.47,-0.01,0.72,1.18,0.11,0.06,-0.04,0.05,C.hi);F.ring(F.ci(-0.24,0.96,0.15,22),F.ci(-0.24,0.96,0.115,22),-0.03,0.07,g);F.poly(F.ci(-0.24,0.96,0.12,22),-0.02,0.03,'#2858d8',{em:1,glow:0.4});F.poly(F.ci(-0.29,1.0,0.034,10),0.03,0.034,'#eef6ff',{em:1,glow:0.7});for(let q=0;q<5;q++)F.box(-0.36+q*0.05,-0.33+q*0.05,0.78,0.83,-0.03,0.02,GY);}
+  const T=[[0.82,[[0.2,0.84],[0.24,0.86],[0.2,1.04],[0.14,1.08]]],[0.5,[[0.26,0.84],[0.28,0.86],[0.25,1.12],[0.17,1.18]]],[0.0,[[0.26,0.84],[0.28,0.86],[0.25,1.12],[0.17,1.18]]],[-0.24,[[0.22,0.84],[0.24,0.86],[0.2,1.04],[0.14,1.1]]]];E.fa(T,C.hi,0.22);{const F=E.fr(0.83);F.pan(0.1,0.34,0.89,1.0,0.03,-0.01,0.03,C.lo);F.bolts(0.14,0.945,0.3,0.945,0.03,3,0.016);}
+  E.hu([[0.34,0.2,1.1,1.24],[-0.3,0.2,1.1,1.22]],0.06,0.03,C.c,-0.2);for(const x of[0.2,0.0,-0.2])E.cy([x,1.2,-0.2],[x,1.255,-0.2],0.07,x?C.lo:GY,14);for(const [x,z] of[[0.42,0.22],[0.1,0.2]])E.cy([x,1.16,z],[x,1.22,z],0.06,C.lo,14);
+  // 後ろ：明るい青灰の輪・丸い胴・短い筒
+  E.la([[-0.5,0.4],[-0.46,0.44],[-0.3,0.44],[-0.26,0.4]],0.74,0,lb,24);E.la([[-0.94,0.28],[-0.86,0.36],[-0.5,0.38]],0.72,0,C.c,24);for(const x of[-0.6,-0.76])E.la([[x-0.014,0.385-(x<-0.7?0.012:0)],[x+0.014,0.385]],0.72,0,C.lo,24);E.la([[-1.0,0.2],[-0.92,0.22]],0.72,0,g,18);
+  for(const s of[-1,1]){E.la([[-1.16,0.07],[-1.1,0.1],[-0.8,0.1]],0.64,s*0.34,C.lo,14);E.la([[-1.2,0.085],[-1.15,0.085]],0.64,s*0.34,g,14);E.la([[-1.206,0.05],[-1.2,0.05]],0.64,s*0.34,BK,10);E.cy([-0.36,0.66,s*0.42],[-0.36,0.66,s*0.56],0.12,C.lo,16);E.cy([-0.36,0.66,s*0.56],[-0.36,0.66,s*0.6],0.06,GY,10);E.tb([[-0.44,0.82,s*0.4],[-0.66,0.94,s*0.34],[-0.86,0.84,s*0.26]],0.026,0.06,DK);E.hoop([0.5,0.86,s*0.54],[0.26,0.86,s*0.57],0.07,[0,0.4,s],0.018);}
+  // 上の短い三本の棒
+  for(const [x,z,h] of[[-0.16,0.16,0.2],[-0.04,0.24,0.3],[-0.16,0.32,0.24]]){E.cy([x,1.1,z],[x,1.18,z],0.04,C.lo,10);E.cy([x,1.18,z],[x,1.18+h,z],0.018,'#d8dad6',8);E.cy([x,1.18+h,z],[x,1.21+h,z],0.026,GY,8);}R.ant(-0.4,0.9,-0.36,1.3,0.05);};
+// 3 赤茶の小銃塔（絵 1351）：丸い赤茶の胴に青灰の銃、クリーム色の曲がった管と後ろの筒
+TURNFN.txrust=function(cx,cz,top,B,U,it){const {R,E,C}=t8Begin(cx,cz,top,B,U,it,0.2,0.84),{BK,DK,GY}=W4,rs='#bd805a',r2='#945c40',rh='#d89c74',g='#8a98b0',g2='#5c6880',cr='#d8d09c',C2={c:rs,hi:rh,lo:r2,dk:'#6c3a28'};
+  R.cy([0,0.11,0],[0,0.2,0],0.6,C.lo,24);R.cy([0,0.2,0],[0,0.36,0],0.4,r2,22);for(let q=0;q<10;q++){const t=q/10*6.283;R.cy([Math.cos(t)*0.5,0.2,Math.sin(t)*0.5],[Math.cos(t)*0.5,0.235,Math.sin(t)*0.5],0.035,q%2?rh:GY,8);}
+  // 骨組みの三角と蛇のような管
+  for(const s of[-1,1]){R.tb([[0.5,0.22,s*0.3],[0.3,0.46,s*0.3],[0.0,0.24,s*0.34],[-0.3,0.46,s*0.34],[-0.5,0.22,s*0.3]],0.026,0,g);R.tb([[0.4,0.5,s*0.24],[0.66,0.34,s*0.36],[0.2,0.34,s*0.56],[-0.3,0.3,s*0.56],[-0.6,0.36,s*0.46],[-0.4,0.5,s*0.2]],0.045,0.16,rs);for(const x of[0.36,0.04,-0.26])R.cy([x-0.03,0.32,s*0.53],[x+0.03,0.32,s*0.53],0.062,r2,12);}
+  const Q=[[0.66,[[0.2,0.56],[0.3,0.64],[0.28,0.86],[0.18,0.94]]],[0.48,[[0.3,0.42],[0.42,0.56],[0.4,0.94],[0.26,1.04]]],[0.0,[[0.34,0.36],[0.48,0.5],[0.45,0.96],[0.3,1.08]]],[-0.4,[[0.28,0.42],[0.38,0.54],[0.36,0.88],[0.24,0.98]]]];
+  R.fa(Q,rs);t8Skin(R,Q,[0.3,-0.12],[[0.45,-0.35,1,0.1,6],[0.45,-0.35,1,0.92,6]]);t8Gr2(R,Q,1,0.46,-0.36,5,21,C2);t8Gr2(R,Q,2,0.4,-0.3,4,12,C2);
+  // 前の面の小箱と、横の青いレンズ
+  {const F=R.fr(0.66);F.pan(-0.2,0.2,0.62,0.86,0.05,-0.02,0.05,rh,null,0.94);F.pan(-0.15,-0.01,0.68,0.8,0.02,0.05,0.07,BK);F.frame(-0.17,0.01,0.66,0.82,0.03,0.02,0.04,0.085,cr);F.poly(F.ci(0.1,0.74,0.05,14),0.05,0.1,GY);F.poly(F.ci(0.1,0.74,0.034,12),0.1,0.105,'#3a68d0',{em:1,glow:0.35});F.bolts(-0.16,0.59,0.16,0.59,0,4,0.016);}
+  for(const s of[-1,1]){const K=t8Face(R,Q,s,0.62,0.5,1);t9Bits(R,K,0,0.14,0.04,0.24,3,s+9,C2,0.8);const J=t8Face(R,Q,s,-0.02,-0.36,1);J.pan(0.05,0.3,0.06,0.36,0.05,-0.01,0.035,rh,null,0.94);J.bolts(0.09,0.1,0.26,0.1,0.035,3,0.013);J.bolts(0.09,0.32,0.26,0.32,0.035,3,0.013);}
+  {const K=R.fc([0.48,1.0,0],[0,0,1],[-0.48,0.06,0],[0.2,1,0]);t9Bits(R,K,-0.2,0.2,0.04,0.4,6,14,C2,0.8);}
+  for(const s of[-1,1]){const K=R.sd(s,0.45);K.ring(K.ci(0.12,0.72,0.14,22),K.ci(0.12,0.72,0.1,22),-0.04,0.09,r2);K.ring(K.ci(0.12,0.72,0.105,22),K.ci(0.12,0.72,0.08,22),0,0.07,g);K.poly(K.ci(0.12,0.72,0.085,20),0,0.04,'#3468d8',{em:1,glow:0.38});K.poly(K.ci(0.15,0.75,0.022,8),0.04,0.045,'#eaf4ff',{em:1,glow:0.6});for(let q=0;q<8;q++){const t=q/8*6.283;K.bolt(0.12+Math.cos(t)*0.12,0.72+Math.sin(t)*0.12,0.09,0.014);}
+    R.cy([-0.22,0.74,s*0.36],[-0.22,0.74,s*0.54],0.1,r2,16);R.cy([-0.22,0.74,s*0.54],[-0.22,0.74,s*0.58],0.055,GY,10);}
+  // 上の銃：青灰、受けの箱と輪
+  E.hu([[0.1,0.12,0.98,1.12],[-0.26,0.12,0.98,1.12]],0.03,0.02,r2,-0.06);E.cy([0.0,1.12,-0.22],[0.0,1.12,0.1],0.075,g2,14);E.cy([-0.1,1.22,-0.2],[-0.1,1.22,0.08],0.05,g,12);txGun(E,0.18,1.18,-0.06,1.0,1.1,g,g2);{const F=E.fr(0.36);F.ring(F.ci(0.13,1.16,0.07,16),F.ci(0.13,1.16,0.05,16),-0.12,0.04,g2);F.poly(F.ci(0.13,1.16,0.052,14),-0.12,0.01,'#3a68d0',{em:1,glow:0.35});}E.cy([0.2,1.16,0.13],[0.26,1.16,0.13],0.065,g,14);
+  // 後ろへのびる筒と、上のクリーム色の曲がった管
+  R.la([[-0.98,0.12],[-0.9,0.16],[-0.34,0.16]],0.78,0.12,rs,20);for(const x of[-0.46,-0.64,-0.82])R.la([[x-0.02,0.175],[x+0.02,0.175]],0.78,0.12,r2,20);R.la([[-1.0,0.09],[-0.97,0.09]],0.78,0.12,GY,14);t9Bx(R,-0.36,-0.86,0.14,0.5,0.78,-0.2,rh,r2,3,0.05);
+  R.tb([[-0.2,1.02,0.26],[-0.3,1.2,0.28],[-0.9,1.16,0.28],[-1.04,1.0,0.22],[-0.96,0.84,0.18]],0.05,0.1,cr);R.tb([[-0.3,0.98,-0.28],[-0.4,1.1,-0.28],[-0.86,1.06,-0.28],[-0.94,0.84,-0.28]],0.04,0.09,cr);for(const x of[-0.5,-0.74])R.cy([x-0.02,1.185,0.28],[x+0.02,1.185,0.28],0.064,C.lo,14);
+  R.ant(-0.32,0.98,0.02,1.2,0.04);R.hoop([0.62,0.5,0.3],[0.3,0.46,0.5],0.1,[0.4,0,1],0.024);};
+// 4 黄色い小銃座（絵 1353）：丸い殻の台から立つ柱に、箱の銃と丸い筒の照準
+TURNFN.txpost=function(cx,cz,top,B,U,it){const {R,E,C}=t8Begin(cx,cz,top,B,U,it,0.0,1.02),{BK,DK,GY,RD}=W4,wh='#d8dce0',bg='#7888a0',b2='#4c5870';
+  // 低い丸い殻の台
+  skin(R.out,R.M,[[0.18,0.78],[0.3,0.72],[0.4,0.56],[0.46,0.34],[0.475,0.12]].map(([y,r])=>[...Array(28)].map((_,q)=>{const t=q/28*6.28318;return[Math.cos(t)*r*1.08,y-0.06,Math.sin(t)*r];})),C.c);R.cy([0,0.1,0],[0,0.15,0],0.8,C.lo,28);
+  for(let q=0;q<6;q++){const t=q/6*6.283+0.4,c=Math.cos(t),s=Math.sin(t);R.seam([[c*0.84,0.13,s*0.78],[c*0.78,0.245,s*0.72],[c*0.6,0.345,s*0.56],[c*0.36,0.405,s*0.34]]);R.cy([c*0.7,0.24,s*0.66],[c*0.74,0.3,s*0.69],0.045,q%3===1?RD:C.lo,12);R.cy([c*0.74,0.3,s*0.69],[c*0.745,0.315,s*0.695],0.025,GY,8);}
+  for(const s of[-1,1])R.tb([[0.5,0.3,s*0.46],[0.4,0.46,s*0.52],[-0.3,0.46,s*0.54],[-0.46,0.28,s*0.5]],0.032,0.1,C.hi);t8Foot(R,0.82,0.08,0.16,C);
+  // 首：輪・青灰の留め具・柱
+  R.cy([0,0.38,0],[0,0.46,0],0.28,DK,20);R.cy([0,0.46,0],[0,0.54,0],0.22,C.hi,20);for(let q=0;q<6;q++){const t=q/6*6.283;R.hu([[Math.cos(t)*0.24-0.035,0.035,0.42,0.54],[Math.cos(t)*0.24+0.035,0.035,0.42,0.54]],0.01,0.01,q%2?bg:C.lo,Math.sin(t)*0.24);}R.cy([0,0.52,0],[0,0.76,0],0.1,bg,14);R.cy([0,0.6,0],[0,0.66,0],0.13,b2,16);R.tb([[0.08,0.52,0.1],[0.16,0.64,0.12],[0.08,0.78,0.1]],0.02,0.05,DK);R.tb([[-0.1,0.52,-0.08],[-0.18,0.66,-0.1],[-0.1,0.8,-0.08]],0.02,0.05,RD);
+  // U字の受け
+  R.hu([[-0.14,0.34,0.74,0.82],[0.14,0.34,0.74,0.82]],0.03,0.03,C.lo);for(const s of[-1,1]){R.hu([[-0.12,0.04,0.78,1.12],[0.12,0.04,0.78,1.12]],0.05,0.02,C.hi,s*0.31);R.cy([0,1.02,s*0.34],[0,1.02,s*0.4],0.08,bg,14);R.cy([0,1.02,s*0.4],[0,1.02,s*0.42],0.04,GY,8);}
+  // 箱の銃：前の段・白い砲身
+  const Q=[[0.36,[[0.12,0.88],[0.16,0.92],[0.16,1.12],[0.12,1.16]]],[0.24,[[0.2,0.82],[0.25,0.88],[0.25,1.2],[0.19,1.26]]],[-0.3,[[0.2,0.82],[0.25,0.88],[0.25,1.2],[0.19,1.26]]],[-0.44,[[0.14,0.88],[0.18,0.94],[0.18,1.14],[0.12,1.2]]]];E.fa(Q,C.c);t8Skin(E,Q,[0.08,-0.16],[[0.22,-0.28,1,0.12,5],[0.22,-0.28,1,0.88,5]]);t8Gr2(E,Q,1,0.2,-0.28,4,3,C);
+  E.la([[0.34,0.1],[0.44,0.1],[0.48,0.07]],1.02,0,bg,16);E.la([[0.46,0.06],[0.78,0.052]],1.02,0,wh,14);for(const x of[0.54,0.62,0.7])E.la([[x-0.012,0.068],[x+0.012,0.068]],1.02,0,b2,14);E.la([[0.76,0.036],[1.3,0.032]],1.02,0,wh,12);E.la([[1.26,0.05],[1.3,0.058],[1.42,0.058],[1.45,0.05]],1.02,0,wh,14);E.la([[1.45,0.03],[1.455,0.03]],1.02,0,BK,10);
+  for(const s of[-1,1]){const K=E.sd(s,0.25);K.pan(-0.1,0.08,0.96,1.1,0.03,0,0.03,bg);K.bolts(-0.06,1.03,0.04,1.03,0.03,2,0.016);}
+  // 横の丸い筒の照準（黒い口）と、反対の弾の箱、上の赤と白の頭
+  E.la([[-0.26,0.12],[-0.2,0.17],[0.16,0.17],[0.2,0.18],[0.26,0.18]],1.0,0.52,C.hi,22);{const F=E.fr(0.262);F.ring(F.ci(0.52,1.0,0.172,22),F.ci(0.52,1.0,0.13,22),-0.02,0.03,C.lo);F.poly(F.ci(0.52,1.0,0.135,22),-0.02,0.0,BK);F.poly(F.ci(0.52,1.0,0.07,18),0,0.03,b2);F.poly(F.ci(0.52,1.0,0.045,14),0.03,0.034,'#6a98c8',{em:1,glow:0.3});}for(const x of[-0.12,0.06])E.la([[x-0.014,0.18],[x+0.014,0.18]],1.0,0.52,C.lo,22);
+  t9Bx(E,0.16,-0.2,0.1,0.86,1.12,-0.48,bg,b2,3,0.03);E.tb([[0.04,1.12,-0.48],[0.06,1.2,-0.4],[0.06,1.18,-0.26]],0.035,0.05,DK);
+  E.cy([-0.12,1.25,0.02],[-0.12,1.32,0.02],0.09,bg,14);E.hu([[-0.24,0.09,1.31,1.45],[-0.02,0.09,1.31,1.45]],0.03,0.03,C.hi,0.02);{const F=E.fr(-0.02);F.pan(-0.05,0.09,1.335,1.425,0.02,0,0.015,BK);F.poly(F.ci(0.02,1.38,0.03,12),0.015,0.02,'#d03828',{em:1,glow:0.35});}E.cy([-0.14,1.45,0.02],[-0.14,1.5,0.02],0.05,wh,12);
+  for(const s of[-1,1])E.cy([-0.36,1.18,s*0.1],[-0.36,1.38,s*0.1],0.025,bg,8);R.ant(-0.34,0.36,0.3,1.35,0.7);};
+
+/* ---- その4 5〜9 車体の前の形（「前後」→「ボンネット」。CFG.bon の k＝tb_*。車台の幅いっぱい。付けるとバンパーは描かない） ---- */
+Object.assign(BONK,{tb_flat:['角灯りの平たい前面（歩く戦車の絵）',1.9,1.25,9],tb_twin:['双頭の丸い鼻（歩く戦車の絵）',4.2,1.45,10],tb_eye:['大きな一つ目の丸胴（歩く戦車の絵）',2.1,1.75,10],tb_chest:['段のある胸当て（歩く戦車の絵）',2.2,1.95,10],tb_beak:['くちばし形の殻（歩く戦車の絵）',3.1,1.6,10]});
+Object.assign(BONSN,{tb_flat:'角灯りの平たい前面<small>バンパーなし</small>',tb_twin:'双頭の丸い鼻<small>バンパーなし</small>',tb_eye:'大きな一つ目<small>バンパーなし</small>',tb_chest:'段のある胸当て<small>バンパーなし</small>',tb_beak:'くちばし形の殻<small>バンパーなし</small>'});
+const isTB=k=>typeof k==='string'&&k.startsWith('tb_')&&!!BONK[k];
+// 前後に長い丸い塊：S＝[x, 半幅, 中心の高さ, 半分の高さ, 中心の横] の並び。at(x, 角度) でその面の上に描く道具
+function tbPod(G,S,col,pw,n){n=n||30;pw=pw||0.75;const at0=x=>{let i=0;while(i<S.length-2&&(S[i+1][0]-x)*(S[0][0]-S[S.length-1][0])>0)i++;const a=S[i],b=S[i+1],t=clamp((x-a[0])/(b[0]-a[0]||1),0,1);return a.map((v,q)=>(v||0)+((b[q]||0)-(v||0))*t);},
+   P=(x,a)=>{const [,w,cy,h,cz]=at0(x),c=Math.cos(a),s=Math.sin(a);return[x,cy+Math.sign(s)*h*Math.pow(Math.abs(s),pw),(cz||0)+Math.sign(c)*w*Math.pow(Math.abs(c),pw)];};
+  skin(G.out,G.M,S.map(s=>[...Array(n)].map((_,q)=>P(s[0],(q+0.5)/n*6.28318))),col);
+  return{P,at:(x,a,l)=>{const p=P(x,a),u=v3.sub(P(x,a-0.06),P(x,a+0.06)),f=v3.sub(P(x+0.05,a),P(x-0.05,a));let N=v3.cross(u,f);const c=at0(x),r=[0,p[1]-c[2],p[2]-(c[4]||0)];if(v3.dot(N,r)<0)N=v3.mul(N,-1);N=norm(N);return G.fc(v3.add(p,v3.mul(N,l||0)),u,v3.mul(f,-1),N);},seam:(x,a0,a1,c)=>G.seam([...Array(17)].map((_,q)=>{const p=P(x,a0+(a1-a0)*q/16),m=at0(x),d=norm([0,p[1]-m[2],p[2]-(m[4]||0)]);return v3.add(p,v3.mul(d,0.011));}),c),
+   line:(a,x0,x1,c)=>G.seam([...Array(9)].map((_,q)=>{const x=x0+(x1-x0)*q/8,p=P(x,a),m=at0(x),d=norm([0,p[1]-m[2],p[2]-(m[4]||0)]);return v3.add(p,v3.mul(d,0.011));}),c)};}
+// 丸い塊の面に、板・ふた・栓・鋲・刻みをちりばめる
+function tbBits(E,x0,x1,a0,a1,n,seed,q,C,av){const r=t9Rn(seed);for(let i=0;i<n;i++){const x=x0+(x1-x0)*r(),an=a0+(a1-a0)*r(),t=r(),a=(0.06+r()*0.09)*q;if(av&&av(x,an))continue;const K=E.at(x,an);if(t<0.22){K.pan(-a,a,-a*0.6,a*0.6,0.03*q,-0.03,0.026*q,[C.hi,C.lo][r()*2|0],null,0.93);for(const e of[-1,1])K.bolt(e*a*0.7,0,0.026*q,0.013*q);}else if(t<0.38)K.bolts(-a*1.4,0,a*1.4,0,0,4,0.016*q);else if(t<0.52){K.ring(K.ci(0,0,a*0.48,14),K.ci(0,0,a*0.3,14),-0.03,0.035*q,C.hi);K.poly(K.ci(0,0,a*0.3,12),-0.03,0.014,C.dk);}else if(t<0.74)K.box(-a*0.5,a*0.5,-0.008*q,0.008*q,-0.01,0.004,C.dk);else taKnob(K,0,0,0.75*q,C,r());}}
+// 黒い穴：縁の輪と奥の黒
+const tbHole=(K,u,v,r,c,gl)=>{K.ring(K.ci(u,v,r*1.25,16),K.ci(u,v,r*0.95,16),-0.03,0.03,c);K.poly(K.ci(u,v,r,16),-0.03,0.004,W4.BK);if(gl)K.poly(K.ci(u,v,r*0.62,14),0.004,0.012,gl,{em:1,glow:0.32});};
+// 下まわりのむき出しの機械：暗い箱・横の管・筒・たれた線（y0〜y1 の間、半幅 w、前の端 x1）
+function tbGuts(G,x1,w,y0,y1,seed,C,q){const r=t9Rn(seed),{DK,GY}=W4,h=y1-y0,g=['#5c6470','#4a505a','#7a828c','#6a5a48'];G.hu([[x1-0.06,w*0.94,y0+h*0.1,y1],[0,w,y0,y1]],0.05,0.05,'#2a2c2e');
+  for(let i=0;i<3;i++){const y=y0+h*(0.2+i*0.28),o=r()*0.06;G.cy([x1+o-0.02,y,-w*0.92],[x1+o-0.02,y,w*0.92],(0.04+r()*0.03)*q,g[i%4],12);for(let k=0;k<5;k++){const z=w*(-0.8+k*0.4+(r()-0.5)*0.12);G.cy([x1+o-0.02,y,z-0.03],[x1+o-0.02,y,z+0.03],0.085*q,k%2?C.lo:DK,12);}}
+  const n=Math.max(3,Math.round(w*3.2));for(let i=0;i<n;i++){const z=w*(-0.86+1.72*(i+0.5)/n),a=0.07*q+r()*0.05,y=y0+h*(0.2+r()*0.3),b=h*(0.2+r()*0.22);G.hu([[x1-0.1,a,y,y+b],[x1+0.07+r()*0.06,a*0.92,y+0.01,y+b-0.01]],0.02,0.02,[C.c,g[0],C.lo,g[2]][i%4],z);if(i%2)G.tb([[x1+0.06,y1-0.02,z-a],[x1+0.16,y+b*0.5,z-a*1.5],[x1+0.04,y0+0.02,z-a*0.6]],0.018*q,0.08,r()<0.4?'#8a4a34':DK,6);}
+  for(const e of[-1,1]){const K=G.sd(e,w);for(let k=0;k<4;k++){const u=x1*(0.12+k*0.22);K.pan(u,u+x1*0.16,y0+h*0.15,y0+h*(0.45+r()*0.3),0.03,-0.02,0.06,[g[0],C.lo,g[1],C.c][k]);K.bolts(u+0.04,y0+h*0.22,u+x1*0.16-0.04,y0+h*0.22,0.06,2,0.014);}G.tb([[0.05,y1-0.1,e*(w+0.03)],[x1*0.5,y1-0.16,e*(w+0.07)],[x1*0.95,y1-0.08,e*(w+0.02)]],0.04*q,0.1,g[2],9);}}
+// 丸くふくらんだ通気の口（斜めの羽）
+const tbVent=(K,u,v,r,C)=>{K.ring(K.ci(u,v,r*1.2,20),K.ci(u,v,r*0.92,20),-0.03,0.07,C.lo);K.poly(K.ci(u,v,r*0.95,20),-0.03,0.01,W4.BK);for(let q=-2;q<=2;q++){const a=q*r*0.36,l=Math.sqrt(Math.max(0,r*r*0.8-a*a));K.box(u+a-r*0.07,u+a+r*0.07,v-l,v+l,0.01,0.05,C.hi);}};
+function tbHull(out,x,z0,z1,cl){const bb=bonOf(),k=bb.k,s=bb.s||1,L=bonLen(),W=(z1-z0)/2,zc=(z0+z1)/2,G=T8K(x,zc,0,out,1,0,0,0),C=T8C(),{BK,DK,GY,RD}=W4,yb=Math.max(cl+0.05,FY-0.95),H=BONK[k][2]*s,q0=clamp(W/1.9,0.8,1.6),PI=Math.PI;
+  if(k==='tb_flat'){ // 絵 1349 の下の胴：低く平たい多面。四角い青い灯り2つ、丸い通気の口、曲げ管、わきの二段の板
+    const S=[[L,[[W*0.58,FY-0.56],[W*0.68,FY-0.4],[W*0.66,FY+H*0.12],[W*0.6,FY+H*0.24]]],[L*0.74,[[W*0.8,FY-0.66],[W*1.02,FY-0.44],[W*1.0,FY+H*0.14],[W*0.84,FY+H*0.42]]],[L*0.3,[[W*0.8,yb+0.12],[W*1.1,FY-0.36],[W*1.08,FY+H*0.14],[W*0.86,FY+H*0.6]]],[-0.02,[[W*0.8,yb+0.12],[W*1.1,FY-0.36],[W*1.08,FY+H*0.14],[W*0.86,FY+H*0.66]]]];
+    G.fa(S,C.c);t8Skin(G,S,[L*0.6,L*0.24],[[L*0.72,0.05,1,0.1,10],[L*0.72,0.05,1,0.9,10],[L*0.7,0.05,2,0.82,8]]);t8Gr2(G,S,1,L*0.7,0.1,9,5,C);t8Gr2(G,S,2,L*0.7,0.1,8,15,C);t8Gr2(G,S,0,L*0.7,0.1,6,25,C);
+    // 前の面：真ん中の張り出した板、左右の角い灯り
+    const F=G.fr(L),ym=FY-0.08,hh=0.62*Math.min(1.2,s);G.hu([[L-0.2,W*0.24,FY-0.4,FY+H*0.26],[L+0.06,W*0.23,FY-0.38,FY+H*0.2],[L+0.1,W*0.2,FY-0.34,FY+H*0.12]],0.06,0.06,C.hi);{const K=G.fr(L+0.1);K.bolts(-W*0.16,FY-0.28,W*0.16,FY-0.28,0,3,0.02);K.bolts(-W*0.16,FY+H*0.06,W*0.16,FY+H*0.06,0,3,0.02);K.box(-W*0.05,W*0.05,FY-0.14,FY-0.125,0,0.006,C.dk);}
+    for(const e of[-1,1]){const u=e*W*0.42,w=Math.min(0.6*q0,W*0.34);G.hu([[L-0.2,w*0.56,ym-hh*0.5,ym+hh*0.5],[L+0.05,w*0.56,ym-hh*0.48,ym+hh*0.48]],0.08,0.08,C.c,u);txWin(G.fr(L+0.05),u,ym,w,hh*0.84,0.1,C.hi,'#3a6ae0');
+      for(const b of[-0.6,0,0.6])G.hu([[L-0.02,0.035,FY+H*0.2,FY+H*0.32],[L+0.12,0.035,FY+H*0.16,FY+H*0.26]],0.015,0.015,C.lo,u+b*w*0.5);
+      // 斜めの角の面：丸い通気の口と、ふたとこぶ
+      const a=t8At(S,L*0.74,1),b=t8At(S,L,1),c=t8At(S,L*0.74,2),K=G.fc([L*0.74,a[1],e*a[0]],[L*0.26,b[1]-a[1],e*(b[0]-a[0])],[0,c[1]-a[1],e*(c[0]-a[0])],[1,0,e]),wd=Math.hypot(L*0.26,a[0]-b[0]),ht=c[1]-a[1];tbVent(K,wd*0.52,ht*0.5,Math.min(wd,ht)*0.3,C);K.bolts(wd*0.1,ht*0.1,wd*0.9,ht*0.1,0,4,0.018);K.bolts(wd*0.1,ht*0.92,wd*0.9,ht*0.92,0,4,0.018);
+      // 下の曲げ管の輪
+      G.tb([[L*0.98,FY-0.36,e*W*0.36],[L+0.16,FY-0.62,e*W*0.4],[L*0.86+0.1,FY-0.66,e*W*0.86],[L*0.72,FY-0.4,e*W*0.96]],0.042*q0,0.12,C.hi,10);G.tb([[L+0.1,FY-0.62,e*W*0.46],[L+0.06,FY-0.38,e*W*0.5]],0.032*q0,0.04,C.lo,8);
+      // わきの二段の張り出した板と、丸い口
+      G.fa([[L*0.5,[[0.02,FY-0.2],[0.1,FY-0.14],[0.1,FY+0.08],[0.03,FY+0.14]]],[L*0.42,[[0.04,FY-0.26],[0.16,FY-0.18],[0.16,FY+0.1],[0.06,FY+0.18]]],[0,[[0.04,FY-0.26],[0.16,FY-0.18],[0.16,FY+0.1],[0.06,FY+0.18]]]],C.hi,e*W*1.06);const D=G.sd(e,W*1.06+0.16);D.bolts(0.08,FY-0.1,L*0.4,FY-0.1,0,5,0.018);D.bolts(0.08,FY+0.04,L*0.4,FY+0.04,0,5,0.018);G.cy([L*0.56,FY-0.04,e*W*1.02],[L*0.56,FY-0.04,e*(W*1.02+0.16)],0.1*q0,C.lo,18);G.cy([L*0.56,FY-0.04,e*(W*1.02+0.16)],[L*0.56,FY-0.04,e*(W*1.02+0.164)],0.07*q0,BK,14);G.tb([[L*0.66,FY-0.14,e*W*1.03],[L*0.62,FY-0.22,e*(W*1.03+0.14)],[L*0.36,FY-0.3,e*(W*1.03+0.14)],[L*0.24,FY-0.28,e*W*1.06]],0.026*q0,0.06,GY);}
+    // 上の面：板の継ぎ目・ふた・吊り輪、後ろの段
+    const T=t9Deck(G,S,L*0.72,L*0.3);t9Scat(G,T,W*0.7,0.06,L*0.4,Math.round(W*5),19,q0);for(const z of[-0.3,0.3])G.seam([[L*0.74,FY+H*0.422,z*W],[L*0.3,FY+H*0.603,z*W],[0,FY+H*0.663,z*W]]);G.hu([[L*0.3,W*0.72,FY+H*0.5,FY+H*0.72],[0,W*0.78,FY+H*0.5,FY+H*0.86]],0.06,0.04,C.lo);{const K=G.tp(FY+H*0.8);for(const z of[-0.5,-0.1,0.4])G.hoop([L*0.2,FY+H*0.72,z*W-0.12],[L*0.2,FY+H*0.72,z*W+0.12],0.1,[0.3,1,0]);}
+    tbGuts(G,L*0.62,W*0.6,yb-0.1,FY-0.6,7,C,q0*0.8);}
+  else if(k==='tb_twin'){ // 絵 1350：左右に離れた2本の頭が、胴から長く前へ突き出す（作者の指示 2026-12-19「双頭の部分は左右に分離して前に突き出す」「穴の構成を上下逆にして横のスリットを消す。縦長の双頭にする」）
+    const y=FY+H*0.34,hz=W*0.6,r=Math.min(W*0.245,H*0.58),hh=Math.max(H*0.86,r*1.55),B=tbPod(G,[[L*0.4,W*0.74,y+0.02,H*0.4],[L*0.36,W*0.94,y+0.05,H*0.54],[L*0.24,W*1.07,y+0.08,H*0.64],[L*0.1,W*1.1,y+0.08,H*0.67],[-0.02,W*1.1,y+0.08,H*0.67]],C.c,0.72,36);
+    for(const a of[0.3,0.5,0.7])B.line(PI*a,L*0.01,L*0.34);B.seam(L*0.2,0.05,PI-0.05);B.seam(L*0.05,0.05,PI-0.05);
+    for(const e of[-1,1]){const z=e*hz,an=a=>e>0?a:PI-a,E=tbPod(G,[[L,r*0.5,y-H*0.07,hh*0.46,z],[L*0.988,r*0.64,y-H*0.065,hh*0.6,z],[L*0.95,r*0.74,y-H*0.05,hh*0.7,z],[L*0.86,r*0.84,y-H*0.03,hh*0.82,z],[L*0.68,r*0.95,y+H*0.01,hh*0.95,z],[L*0.44,r*1.06,y+H*0.05,hh*1.06,z],[L*0.16,r*1.04,y+H*0.06,hh*1.06,z]],C.c,0.58,36);
+      // 鼻先：上に1つ、下に2つの穴
+      const F=G.fr(L),v0=y-H*0.07,h3=hh*0.46,q=r*0.14;tbHole(F,z+r*0.03,v0+h3*0.5,q*1.05,C.lo);tbHole(F,z-r*0.21,v0-h3*0.26,q,C.lo);tbHole(F,z+r*0.21,v0-h3*0.2,q*1.1,C.lo);
+      for(const x of[0.9,0.76,0.6])E.seam(L*x,0,PI*2);for(const a of[0.26,0.74])E.line(PI*a,L*0.44,L*0.92);E.line(PI*1.5,L*0.44,L*0.9);
+      {const K=E.at(L*0.69,PI*0.5);K.pan(-r*0.36,r*0.36,-0.2,0.18,0.07,-0.04,0.05,C.hi,null,0.92);K.bolts(-r*0.28,0.12,r*0.28,0.12,0.05,4,0.018);K.grip(-r*0.12,-0.06,r*0.12,-0.06,0.05,0.06,0.016,C.lo);}
+      for(const [x,a] of[[0.82,0.3],[0.84,0.7],[0.72,0.12],[0.64,-0.1],[0.8,1.08],[0.56,0.94]])tbHole(E.at(L*x,an(PI*a)),0,0,0.05*q0,C.hi);
+      // 外の横の口：濃い枠・橙の灯り・白い箱・太い白い曲げ管
+      {const K=E.at(L*0.5,an(0.0),-0.05);K.frame(-0.34*q0,0.34*q0,-0.28*q0,0.28*q0,0.1,0.07,-0.1,0.09,C.hi);K.pan(-0.29*q0,0.29*q0,-0.23*q0,0.23*q0,0.07,-0.1,0.055,BK);K.pan(-0.25*q0,-0.1*q0,-0.17*q0,0.17*q0,0.03,0.055,0.09,'#c8642c');for(const v of[-0.09,0.08])K.poly(K.ci(-0.175*q0,v*q0,0.04*q0,12),0.09,0.105,'#ff7a30',{em:1,glow:0.45});for(let i=0;i<4;i++)K.pan(-0.06*q0,0.15*q0,(-0.18+i*0.095)*q0,(-0.11+i*0.095)*q0,0.015,0.055,0.12-0.008*i,i%2?'#8a94a4':'#c4ccd4');K.tube([[0.2*q0,-0.26*q0,0.05],[0.22*q0,-0.2*q0,0.18],[0.23*q0,0.14*q0,0.2],[0.14*q0,0.25*q0,0.16],[0.0,0.28*q0,0.06]],0.042*q0,10,'#d8d4c4');}
+      // 内がわの面：ふたと細い管。胴とのつなぎ目は太い輪と鋲
+      {const K=E.at(L*0.62,an(PI));K.pan(-0.24*q0,0.24*q0,-0.2*q0,0.2*q0,0.05,-0.04,0.04,C.hi,null,0.94);K.bolts(-0.18*q0,0.14*q0,0.18*q0,0.14*q0,0.04,3,0.02);}
+      for(let i=0;i<14;i++)E.at(L*0.46,(i+0.5)/14*PI*2).bolt(0,0,0,0.026);
+      const inV=(x,a)=>L*0.38<x&&x<L*0.62&&Math.abs(Math.atan2(Math.sin(a-an(0)),Math.cos(a-an(0))))<0.5;tbBits(E,L*0.44,L*0.95,-0.3,PI+0.3,Math.round(W*16),41+e*3,q0*0.9,C,inV);tbBits(E,L*0.44,L*0.93,PI+0.3,PI*2-0.3,Math.round(W*8),61+e*3,q0*0.9,C,inV);
+      G.tb([[L*0.3,y-H*0.5,e*W*0.66],[L*0.2,yb+0.1,e*W*0.95],[0.05,yb+0.06,e*W*0.9]],0.07*q0,0.16,'#7a8698',10);
+      // 胴の横の口
+      {const J=B.at(L*0.08,an(0),-0.04);J.frame(-0.22*q0,0.22*q0,-0.2*q0,0.2*q0,0.06,0.05,-0.1,0.07,C.lo);J.pan(-0.18*q0,0.18*q0,-0.16*q0,0.16*q0,0.04,-0.1,0.05,DK);J.pan(-0.12*q0,0.1*q0,-0.1*q0,0.1*q0,0.03,0.05,0.065,'#3a68d0',{em:1,glow:0.3});}}
+    // 二つの頭の間：奥のむき出しの機械と、左右をつなぐ太い軸
+    const gw=Math.max(0.12,hz-r*1.02),xg=L*0.42;G.hu([[xg-0.2,gw,y-H*0.42,y+H*0.34],[xg+0.06,gw*0.96,y-H*0.38,y+H*0.3]],0.05,0.04,'#2a2c2e');{const K=G.fr(xg+0.06);for(let i=0;i<5;i++){const v=y-H*0.32+i*H*0.12;K.pan(-gw*0.8,gw*0.8,v,v+H*0.07,0.015,-0.01,0.05,i%2?BTM.b1:BTM.b3);}t9Eye(G,xg+0.14,y+H*0.1,0,Math.min(gw*0.34,0.13*q0),'#4a80e0',C);}
+    for(const [x,v,rr] of[[0.52,-0.2,0.1],[0.6,-0.3,0.07]]){G.cy([L*x,y+H*v,-hz+r*0.5],[L*x,y+H*v,hz-r*0.5],rr*q0,BTM.b1,16);for(const u of[-0.6,0,0.6])G.cy([L*x,y+H*v,u*gw-0.04],[L*x,y+H*v,u*gw+0.04],rr*1.35*q0,u?DK:BTM.b3,16);}for(const e of[-1,1])G.tb([[xg,y+H*0.2,e*gw*0.5],[L*0.54,y+H*0.1,e*gw*0.3],[L*0.6,y-H*0.06,e*gw*1.1]],0.035*q0,0.12,e>0?'#8a4a34':DK,7);
+    // 上：二つ目の箱（頭の上）、窓の並ぶ塔、丸い赤い灯りのふくらみ、アンテナ
+    {const yy=y+H*0.66,yh=y+H*0.02+hh*0.98;G.cam(L*0.6,yh-0.03,-hz+r*0.2,0.32*q0,0.2*q0,0.26,C.hi,'#4070c8',2);G.hu([[L*0.28,0.34*q0,yy-0.04,yy+0.2],[0.06,0.38*q0,yy-0.04,yy+0.24]],0.06,0.04,C.lo,W*0.06);for(const u of[-0.2,0.0,0.2])G.cam(L*0.28+0.1,yy+0.1,W*0.06+u*q0,0.17*q0,0.17*q0,0.2,C.hi,'#3a68d8');for(const u of[-0.1,0.1])t9Eye(G,L*0.25,yy+0.36,W*0.06+u*q0,0.055*q0,'#4a80e0',C);G.hu([[L*0.24,0.2*q0,yy+0.2,yy+0.44],[0.08,0.2*q0,yy+0.2,yy+0.42]],0.05,0.04,C.c,W*0.06);txGun(G,L*0.3,yy+0.32,-W*0.26,0.62*q0,0.95,'#7c7078','#4c444c');G.cy([L*0.3,yy-0.06,-W*0.26],[L*0.3,yy+0.3,-W*0.26],0.04,DK,10);
+     const yr=y+H*0.06+hh*1.06;
+     G.la([[L*0.2,0.05],[L*0.17,0.14*q0],[0.02,0.2*q0]],yr,W*0.62,C.c,18);{const F=G.fr(L*0.2);F.ring(F.ci(W*0.62,yr,0.1*q0,16),F.ci(W*0.62,yr,0.07*q0,16),-0.06,0.02,C.hi);F.poly(F.ci(W*0.62,yr,0.072*q0,16),-0.06,0.01,'#d83828',{em:1,glow:0.4});}G.tb([[L*0.22,yr-0.02,W*0.47],[L*0.2,yr+0.24,W*0.5],[0.04,yr+0.24,W*0.62]],0.03,0.08,C.hi);for(const [c,z,h] of[[0.07,-0.12,1.5],[0.03,0.3,1.8],[0.09,0.42,1.2]])G.ant(L*c,yy-0.02,z*W,h,0.03);}
+    tbBits(B,L*0.03,L*0.34,0.1,PI-0.1,Math.round(W*14),23,q0,C,(x,a)=>Math.sin(a)<0.4);tbGuts(G,L*0.38,W*0.66,yb-0.02,y-H*0.46,17,C,q0*0.9);}
+  else if(k==='tb_eye'){ // 絵 1351：ごつごつした丸い胴。片側に大きな青い一つ目、橙の肩のふくらみ、並んだ穴の帯、緑の板
+    const cr=shadeHex(mixHex(CAB,'#d8d8a0',0.45),1.04),Cc={c:cr,hi:shadeHex(cr,1.1),lo:shadeHex(cr,0.82),dk:shadeHex(cr,0.55)},or='#c88a5c',o2='#a8683e',gn='#a0ac78',g='#8a98b0',g2='#56627a',C2={c:or,hi:'#dca078',lo:o2,dk:'#6c3c24'},y=FY+H*0.32;
+    const B=tbPod(G,[[L*0.93,W*0.34,y-0.04,H*0.24],[L*0.88,W*0.56,y-0.02,H*0.36],[L*0.74,W*0.84,y,H*0.5],[L*0.5,W*1.02,y+0.04,H*0.6],[L*0.2,W*1.08,y+0.06,H*0.64],[-0.02,W*1.08,y+0.06,H*0.64]],cr,0.82,36);
+    B.seam(L*0.4,0.05,PI-0.05,'#6c6a3c');B.line(PI*0.36,L*0.04,L*0.86,'#6c6a3c');B.line(PI*0.62,L*0.04,L*0.86,'#6c6a3c');
+    // 大きな一つ目：橙の受け・金属の輪と爪・青い球
+    {const z=-W*0.26,yy=y-H*0.03,R0=Math.min(W*0.42,H*0.35);G.la([[L*0.62,R0*1.55],[L*0.84,R0*1.5],[L*0.92,R0*1.2]],yy,z,or,26);G.la([[L*0.9,R0*1.16],[L*0.94,R0*1.22],[L*1.02,R0*1.18],[L*1.04,R0*1.06]],yy,z,'#b0b8c8',28);const F=G.fr(L*1.04);F.ring(F.ci(z,yy,R0*1.07,28),F.ci(z,yy,R0*0.86,28),-0.08,0.02,g);F.ring(F.ci(z,yy,R0*0.87,28),F.ci(z,yy,R0*0.66,28),-0.08,-0.02,'#cfd6e0');F.poly(F.ci(z,yy,R0*0.7,26),-0.08,-0.03,'#1c2a40');
+      skin(G.out,G.M,[[0,0.6],[0.04,0.56],[0.075,0.44],[0.1,0.26],[0.108,0.06]].map(([d,r])=>[...Array(22)].map((_,q)=>{const t=(q+0.5)/22*6.28318;return[L*1.04-0.03+d,yy+Math.cos(t)*r*R0,z+Math.sin(t)*r*R0];})),'#2f7ee0',null,{em:1,glow:0.4});F.poly(F.ci(z-R0*0.18,yy+R0*0.22,R0*0.13,10),0.08,0.094,'#e8f4ff',{em:1,glow:0.7});
+      for(let q=0;q<8;q++){const t=(q+0.5)/8*6.283,c=Math.cos(t),n=Math.sin(t);G.hu([[L*0.93,0.05*q0,yy+c*R0*1.2-0.045,yy+c*R0*1.2+0.045],[L*1.05,0.045*q0,yy+c*R0*1.12-0.04,yy+c*R0*1.12+0.04]],0.015,0.015,q%2?g:g2,z+n*R0*1.2);F.bolt(z+n*R0*0.97,yy+c*R0*0.97,0.02,0.02);}
+      for(let q=0;q<9;q++){const t=q/9*6.283;const K=G.fc([L*0.8,yy+Math.cos(t)*R0*1.52,z+Math.sin(t)*R0*1.52],[-1,0,0],[0,-Math.sin(t),Math.cos(t)],[0,Math.cos(t),Math.sin(t)]);K.bolt(0,0,0,0.026);}}
+    // 橙の肩のふくらみと青い小さな目
+    {const z=-W*0.82,yy=y+H*0.22,r=W*0.3;const E=tbPod(G,[[L*0.8,r*0.3,yy,r*0.3,z],[L*0.75,r*0.75,yy,r*0.75,z],[L*0.64,r,yy,r,z],[L*0.44,r*1.02,yy,r*1.02,z],[L*0.3,r*0.8,yy,r*0.8,z]],or,1,26);t9Eye(G,L*0.8,yy,z,r*0.34,'#4a8ae0',C2);tbBits(E,L*0.44,L*0.74,0,PI*2,14,9,q0*0.8,C2);E.seam(L*0.6,0,PI*2,'#6c3c24');}
+    // 反対側：並んだ穴の帯と、枠の中の緑の板・青い目
+    {const K=B.at(L*0.62,PI*0.2,0);K.pan(-0.5*q0,0.42*q0,0.18*q0,0.36*q0,0.08,-0.06,0.06,or,null,0.95);for(let q=0;q<5;q++)tbHole(G.fc?{ring:(a,b,c,d,e)=>K.ring(a,b,0.05,0.085,e),poly:(a,c,d,e,f)=>K.poly(a,0.05,0.064,e,f),ci:K.ci}:K,(-0.38+q*0.17)*q0,0.27*q0,0.042*q0,o2,q===1?'#4a8ae0':null);
+      K.frame(-0.5*q0,0.5*q0,-0.28*q0,0.14*q0,0.1,0.07,-0.06,0.12,or);K.pan(-0.44*q0,0.44*q0,-0.22*q0,0.08*q0,0.06,-0.06,0.02,'#3a2a20');K.pan(-0.36*q0,0.06*q0,-0.15*q0,0.03*q0,0.04,0.02,0.09,gn,null,0.95);K.box(-0.3*q0,0.0,-0.07*q0,-0.055*q0,0.09,0.095,'#56603c');K.bolts(-0.32*q0,0,0.02*q0,0,0.09,4,0.014);K.ring(K.ci(0.24*q0,-0.06*q0,0.12*q0,20),K.ci(0.24*q0,-0.06*q0,0.085*q0,20),0.02,0.14,g2);K.poly(K.ci(0.24*q0,-0.06*q0,0.088*q0,18),0.02,0.08,'#3a78dc',{em:1,glow:0.38});K.poly(K.ci(0.21*q0,-0.03*q0,0.02*q0,8),0.08,0.084,'#eaf4ff',{em:1,glow:0.6});
+      const J=B.at(L*0.2,PI*0.1,0);J.ring(J.ci(0,0,0.3*q0,24),J.ci(0,0,0.2*q0,24),-0.1,0.12,g2);for(let q=0;q<10;q++){const t=q/10*6.283;J.bolt(Math.cos(t)*0.25*q0,Math.sin(t)*0.25*q0,0.12,0.026);}J.poly(J.ci(0,0,0.2*q0,22),-0.1,0.05,or);}
+    // 前の面：橙の継ぎ当て板・ふた・並んだ小さな目
+    {const F=G.fr(L*0.93),z=W*0.2;F.pan(z-W*0.12,z+W*0.1,y-H*0.14,y+H*0.1,0.05,-0.08,0.035,or,null,0.95);F.bolts(z-W*0.09,y+H*0.06,z+W*0.07,y+H*0.06,0.035,4,0.018);F.pan(z-W*0.07,z+W*0.05,y-H*0.1,y+H*0.0,0.03,0.035,0.06,gn);F.bar([z-W*0.04,y-H*0.05,0.06],[z+W*0.02,y-H*0.05,0.06],0.03,'#56603c');}
+    for(const [x,a,w,h,c] of[[0.8,0.3,0.2,0.13,or],[0.7,0.42,0.16,0.12,gn],[0.86,0.5,0.15,0.1,g2],[0.76,-0.12,0.18,0.12,or],[0.84,0.12,0.13,0.11,g],[0.8,-0.3,0.2,0.1,o2],[0.82,-0.5,0.22,0.1,or]]){const K=B.at(L*x,PI*a);K.pan(-w*q0,w*q0,-h*q0,h*q0,0.04,-0.05,0.04,c,null,0.92);for(const u of[-1,1])for(const v of[-1,1])K.bolt(u*w*0.78*q0,v*h*0.68*q0,0.04,0.017);if(w>0.17)K.grip(-w*0.4*q0,0,w*0.4*q0,0,0.04,0.06,0.016,W4.GY);}
+    for(const a of[0.06,0.22,-0.04])tbHole(B.at(L*0.87,PI*a),0,0,0.05*q0,o2,'#3a78dc');
+    // 上：窓の箱・筒・クリーム色の手すり管
+    {const yy=y+H*0.58;G.cam(L*0.6,yy-0.06,-W*0.02,0.34*q0,0.3*q0,0.3,cr,'#3a78dc');G.cam(L*0.58,yy-0.08,-W*0.02-0.36*q0,0.28*q0,0.16*q0,0.3,or,'#3a78dc',2);G.cy([L*0.4,yy+0.1,-W*0.9],[L*0.4,yy+0.1,-W*0.35],0.15*q0,or,20);for(const u of[-0.82,-0.62,-0.42])G.cy([L*0.4,yy+0.1,W*u-0.025],[L*0.4,yy+0.1,W*u+0.025],0.168*q0,o2,20);G.cy([L*0.3,yy+0.06,W*0.3],[L*0.3,yy+0.06,W*0.86],0.16*q0,or,20);for(const u of[0.38,0.58,0.78])G.cy([L*0.3,yy+0.06,W*u-0.025],[L*0.3,yy+0.06,W*u+0.025],0.178*q0,o2,20);for(const [a,b] of[[-0.94,-0.2],[0.2,0.92]])G.tb([[L*0.5,yy-0.1,W*a],[L*0.46,yy+0.36,W*a],[L*0.4,yy+0.42,W*(a+b)/2],[L*0.4,yy+0.36,W*b],[L*0.4,yy-0.06,W*b]],0.04*q0,0.1,'#d0d090',10);}
+    tbBits(B,L*0.06,L*0.84,0.1,PI-0.1,Math.round(W*34),51,q0,Cc,(x,a)=>(Math.sin(a)<0.75&&Math.cos(a)>0&&x<L*0.78)||(x>L*0.55&&Math.cos(a)<-0.2));tbBits(B,L*0.1,L*0.8,PI+0.3,PI*2-0.3,Math.round(W*12),57,q0,C2);
+    tbGuts(G,L*0.6,W*0.62,yb-0.02,y-H*0.44,27,C2,q0*0.9);}
+  else if(k==='tb_chest'){ // 絵 1352 の胴：斜めの広い面が重なる胸当て。腰の帯で上下に分かれ、青灰の留め具と細い切れ込みの列
+    const yw=FY+H*0.12,g='#6e7f90',S=[[L*0.97,[[W*0.66,yw+0.02],[W*0.76,yw+0.06],[W*0.72,yw+H*0.14],[W*0.62,yw+H*0.2]]],[L*0.84,[[W*0.84,yw],[W*0.98,yw+0.06],[W*0.9,yw+H*0.24],[W*0.7,yw+H*0.4]]],[L*0.46,[[W*0.94,yw-0.02],[W*1.08,yw+0.06],[W*0.96,yw+H*0.5],[W*0.7,yw+H*0.78]]],[L*0.2,[[W*0.96,yw-0.02],[W*1.1,yw+0.06],[W*0.98,yw+H*0.56],[W*0.7,yw+H*0.86]]],[-0.02,[[W*0.96,yw-0.02],[W*1.1,yw+0.06],[W*0.98,yw+H*0.56],[W*0.7,yw+H*0.86]]]];
+    G.fa(taDense(S,0.2),C.c);t8Skin(G,S,[L*0.46,L*0.16],[[L*0.8,0.06,1,0.08,9],[L*0.8,0.06,1,0.94,9],[L*0.78,0.06,2,0.9,7]]);t8Gr2(G,S,1,L*0.78,0.08,9,3,C);t8Gr2(G,S,2,L*0.7,0.08,7,13,C);
+    // 下のあご：前へ張り出す厚い帯
+    const J=[[L,[[W*0.6,FY-0.46],[W*0.74,FY-0.36],[W*0.78,yw-0.08],[W*0.72,yw-0.02]]],[L*0.86,[[W*0.8,FY-0.6],[W*0.98,FY-0.4],[W*1.02,yw-0.08],[W*0.92,yw-0.02]]],[-0.02,[[W*0.9,FY-0.6],[W*1.08,FY-0.4],[W*1.12,yw-0.08],[W*1.02,yw-0.02]]]];G.fa(J,C.c);t8Skin(G,J,[L*0.5],[[L*0.84,0.06,1,0.14,8],[L*0.84,0.06,1,0.86,8]]);t8Gr2(G,J,1,L*0.84,0.06,8,43,C);G.hu([[L*0.95,W*0.74,yw-0.06,yw+0.05],[0,W*1.0,yw-0.06,yw+0.05]],0.02,0.02,DK);
+    {const F=G.fr(L);F.pan(-W*0.6,W*0.6,FY-0.34,yw-0.12,0.06,-0.02,0.04,C.hi,null,0.97);const n=Math.round(W*5);for(let q=0;q<n;q++){const u=W*(-0.52+1.04*q/(n-1));F.pan(u-0.035,u+0.035,FY-0.2,FY-0.1,0.015,0.03,0.055,q%3===1?'#e0dcc8':C.lo);F.bolt(u,yw-0.18,0.04,0.018);}for(const e of[-1,1]){G.cy([L*0.93,yw-0.1,e*W*0.76],[L*0.93,yw-0.1,e*(W*0.76+0.2)],0.1*q0,g,14);G.cy([L*0.93,yw-0.1,e*(W*0.76+0.2)],[L*0.93,yw-0.1,e*(W*0.76+0.24)],0.07*q0,DK,12);}for(const u of[-0.4,0,0.4])G.hu([[L*0.9,0.1*q0,yw-0.04,yw+0.08],[L*1.02,0.1*q0,yw-0.02,yw+0.06]],0.03,0.03,u?C.lo:g,u*W);}
+    // 前の斜面：縦に並ぶ切れ込み、留め具、ふた
+    {const P=[L*0.84,yw+H*0.4],Q=[L*0.46,yw+H*0.78],l=Math.hypot(Q[0]-P[0],Q[1]-P[1]),K=G.fc([P[0],P[1],0],[0,0,1],[Q[0]-P[0],Q[1]-P[1],0],[1,1,0]);
+     K.pan(-W*0.64,-W*0.1,l*0.08,l*0.92,0.07,-0.02,0.045,C.hi,null,0.97);for(const v of[0.26,0.66])for(let q=0;q<4;q++){const u=-W*(0.56-q*0.12);K.frame(u-W*0.042,u+W*0.042,l*(v-0.12),l*(v+0.14),0.03,0.016,0.04,0.07,C.lo);K.pan(u-W*0.03,u+W*0.03,l*(v-0.1),l*(v+0.12),0.02,0.04,0.05,DK);}
+     K.pan(-W*0.04,W*0.62,l*0.06,l*0.94,0.07,-0.02,0.035,C.c,null,0.97);K.box(W*0.36,W*0.37,l*0.1,l*0.9,0.035,0.04,C.dk);for(let q=0;q<3;q++)K.pan(W*(0.42+q*0.06),W*(0.45+q*0.06),l*0.3,l*0.76,0.015,0.035,0.05,DK);
+     const u=W*0.16,v=l*0.52;K.pan(u-0.17*q0,u+0.17*q0,v-0.2*q0,v+0.2*q0,0.05,0.03,0.09,'#46525e');for(const e of[-1,1]){K.pan(u+e*0.09*q0-0.065*q0,u+e*0.09*q0+0.065*q0,v-0.02*q0,v+0.25*q0,0.03,0.09,0.17,g);K.poly(K.ci(u+e*0.09*q0,v+0.19*q0,0.04*q0,12),0.17,0.19,e<0?'#e0a030':DK);K.tube([[u+e*0.09*q0,v-0.02*q0,0.13],[u+e*0.1*q0,v-0.16*q0,0.15],[u+e*0.2*q0,v-0.24*q0,0.06]],0.032*q0,8,'#8a98a8');}K.grip(u-0.14*q0,v-0.1*q0,u+0.14*q0,v-0.1*q0,0.09,0.08,0.018,GY);
+     const T=G.fc([L*0.97,yw+H*0.2,0],[0,0,1],[-L*0.13,H*0.2,0],[1,1,0]);T.pan(-W*0.56,W*0.56,0.05,Math.hypot(L*0.13,H*0.2)-0.04,0.05,-0.02,0.03,C.lo,null,0.97);T.bolts(-W*0.5,0.1,W*0.5,0.1,0.03,Math.round(W*4),0.018);for(const e of[-0.3,0.3])T.grip(e*W-0.14,0.2,e*W+0.14,0.2,0.03,0.07,0.018,C.hi);}
+    // わき：長円の羽の口と、赤い輪の印の箱
+    for(const e of[-1,1]){const K=t8Face(G,S,e,L*0.8,L*0.5,1);K.frame(0.02,L*0.42,H*0.06,H*0.06+0.22*q0,0.1,0.035,-0.03,0.09,C.hi);K.pan(0.04,L*0.4,H*0.06+0.02,H*0.06+0.2*q0,0.08,-0.03,0.015,BK);const n=Math.round(L*6);for(let q=0;q<n;q++){const u=0.09+(L*0.42-0.14)*q/(n-1);K.box(u-0.014,u+0.014,H*0.06+0.035,H*0.06+0.19*q0,0.015,0.06,C.lo);}
+      G.hu([[L*0.34,0.14*q0,yw+H*0.08,yw+H*0.66],[0.02,0.16*q0,yw+H*0.06,yw+H*0.7]],0.08,0.07,C.hi,e*W*1.0);const D=G.sd(e,W*1.0+0.15*q0),u=L*0.17,v=yw+H*0.38,r=Math.min(L*0.11,H*0.13);D.ring(D.ci(u,v,r,22).map(([a,b])=>[u+(a-u)*0.72,b]),D.ci(u,v,r*0.8,22).map(([a,b])=>[u+(a-u)*0.66,b]),0.005,0.016,'#b83a30');D.bar([u-r*0.3,v-r*0.5,0.016],[u+r*0.3,v+r*0.5,0.016],0.03,'#4a5040');D.bolts(L*0.06,yw+H*0.14,L*0.28,yw+H*0.14,0,3,0.02);D.bolts(L*0.06,yw+H*0.62,L*0.28,yw+H*0.62,0,3,0.02);}
+    {const yy=yw+H*0.86;for(const z of[-0.4,-0.14,0.2,0.46]){G.cy([L*0.12,yy-0.03,z*W],[L*0.12,yy+0.05,z*W],0.1*q0,z>0?g:C.lo,16);G.cy([L*0.12,yy+0.05,z*W],[L*0.12,yy+0.07,z*W],0.06*q0,DK,12);}const T=t9Deck(G,S,L*0.44,L*0.2);t9Scat(G,T,W*0.6,0.04,L*0.2,Math.round(W*4),91,q0*0.9);}
+    tbGuts(G,L*0.66,W*0.64,yb-0.04,FY-0.56,37,C,q0*0.8);}
+  else{ // 絵 1353：なめらかなくちばし形の殻。前が低くとがり、わきに殻が重なり、下は管と機械がむき出し
+    const y=FY+H*0.3,rd='#c8503c',B=tbPod(G,[[L,W*0.14,y-H*0.14,H*0.09],[L*0.985,W*0.26,y-H*0.13,H*0.15],[L*0.93,W*0.42,y-H*0.1,H*0.23],[L*0.82,W*0.6,y-H*0.04,H*0.33],[L*0.66,W*0.78,y+H*0.03,H*0.43],[L*0.46,W*0.92,y+H*0.1,H*0.52],[L*0.24,W*1.0,y+H*0.14,H*0.57],[-0.02,W*1.02,y+H*0.14,H*0.58]],C.hi,0.86,38);
+    B.line(PI*0.5,L*0.05,L*0.95);B.seam(L*0.62,0.1,PI-0.1);B.seam(L*0.28,0.1,PI-0.1);
+    // 先の丸い鼻輪と小さな口
+    {const F=G.fr(L);F.ring(F.ci(0,y-H*0.14,H*0.085,18),F.ci(0,y-H*0.14,H*0.055,18),-0.05,0.04,C.lo);F.poly(F.ci(0,y-H*0.14,H*0.057,16),-0.05,0.01,DK);for(const e of[-1,1]){const K=B.at(L*0.93,PI*(0.5-e*0.3));tbHole(K,0,0,0.045*q0,C.lo);}}
+    for(const e of[-1,1]){ // わきに重なる大きな殻。前の縁は白く、後ろに口と赤い印
+      const z=e*W*0.62,E=tbPod(G,[[L*0.74,W*0.1,y-H*0.06,H*0.12,e*W*0.56],[L*0.71,W*0.22,y-H*0.04,H*0.2,e*W*0.58],[L*0.6,W*0.34,y,H*0.3,e*W*0.62],[L*0.44,W*0.42,y+H*0.05,H*0.39,e*W*0.66],[L*0.28,W*0.43,y+H*0.07,H*0.42,e*W*0.68],[L*0.2,W*0.4,y+H*0.07,H*0.39,e*W*0.68]],C.c,0.84,30),an=a=>e>0?a:PI-a;
+      G.tb([[L*0.2,y+H*0.42,e*W*0.62],[L*0.2,y+H*0.2,e*W*1.06],[L*0.2,y-H*0.16,e*W*1.06],[L*0.22,y-H*0.32,e*W*0.7]],0.04*q0,0.18,C.hi,9);E.seam(L*0.46,e>0?-0.8:PI*0.5,e>0?PI*0.5:PI+0.8);
+      {const K=E.at(L*0.4,an(0.34));K.ring(K.ci(0,0,0.15*q0,22),K.ci(0,0,0.1*q0,22),-0.05,0.05,'#d8c87a');K.poly(K.ci(0,0,0.1*q0,20),-0.05,0.03,'#8898ac');K.poly(K.ci(0,0,0.05*q0,14),0.03,0.06,'#3c4858');}
+      {const K=E.at(L*0.56,an(0.5));K.frame(-0.17*q0,0.17*q0,-0.12*q0,0.12*q0,0.04,0.03,-0.03,0.035,rd);K.box(-0.1*q0,0.1*q0,-0.02*q0,0.02*q0,-0.02,0.02,rd);}{const K=E.at(L*0.3,an(0.02));K.pan(-0.1*q0,0.1*q0,-0.16*q0,0.16*q0,0.05,-0.04,0.06,'#5a6878');K.grip(-0.05*q0,0,0.05*q0,0,0.06,0.06,0.016,'#c4ccd4');for(const v of[-0.3,0.3])K.box(-0.07*q0,0.07*q0,v*q0-0.02,v*q0+0.02,-0.02,0.015,rd);}
+      {const K=E.at(L*0.64,an(0.1));tbHole(K,0,0,0.055*q0,C.lo);K.ring(K.ci(0,0,0.1*q0,18),K.ci(0,0,0.085*q0,18),-0.03,0.015,C.dk);}
+      tbBits(E,L*0.24,L*0.68,e>0?-0.7:PI-1.3,e>0?1.3:PI+0.7,Math.round(W*12),71+e*5,q0*0.85,C);
+      // 殻のすき間の機械：青灰の筒・曲がった管
+      for(const [v,c] of[[-0.22,'#5c6a7c'],[-0.36,'#8a7a50'],[-0.48,'#4a545e']]){G.cy([L*0.12,y+H*v,e*W*0.9],[L*0.7,y+H*v-0.03,e*W*0.72],0.06*q0,c,12);for(let q=0;q<5;q++){const t=0.1+q*0.2;G.cy([L*(0.12+0.58*t)-0.03,y+H*v-0.03*t,e*W*(0.9-0.18*t)],[L*(0.12+0.58*t)+0.03,y+H*v-0.03*t,e*W*(0.9-0.18*t)],0.08*q0,q%2?C.hi:DK,12);}}
+      G.tb([[L*0.72,y-H*0.4,e*W*0.4],[L*0.8,y-H*0.5,e*W*0.6],[L*0.6,y-H*0.56,e*W*0.95],[L*0.1,y-H*0.5,e*W*1.06],[0.02,y-H*0.3,e*W*1.04]],0.045*q0,0.14,C.hi,10);G.tb([[L*0.78,y-H*0.3,e*W*0.3],[L*0.88,y-H*0.46,e*W*0.44],[L*0.74,y-H*0.56,e*W*0.6]],0.035*q0,0.1,C.lo,9);}
+    // あごの箱・横の管・上の留め金具
+    G.hu([[L*0.78,W*0.4,y-H*0.56,y-H*0.26],[L*0.2,W*0.6,y-H*0.62,y-H*0.26]],0.06,0.06,'#383a3c');t9Bx(G,L*0.84,L*0.5,W*0.26,y-H*0.54,y-H*0.32,-W*0.04,'#5c6470','#3c444e',3,0.04);G.cy([L*0.8,y-H*0.4,W*0.24],[L*0.8,y-H*0.4,W*0.46],0.08*q0,'#8a929c',14);
+    for(const [c,a] of[[0.5,0.42],[0.44,0.56],[0.16,0.5]]){const K=B.at(L*c,PI*a);K.pan(-0.13*q0,0.13*q0,-0.05*q0,0.05*q0,0.02,-0.02,0.05,'#4c5a72');for(const u of[-0.08,0.08])K.tube([[u*q0,0,0.05],[u*q0,0.05*q0,0.11],[u*q0,0.14*q0,0.04]],0.02*q0,7,'#8090a8');}
+    for(const [x,a] of[[0.74,0.3],[0.72,0.72]]){const K=B.at(L*x,PI*a);K.ring(K.ci(0,0,0.12*q0,20),K.ci(0,0,0.085*q0,20),-0.04,0.04,C.lo);K.poly(K.ci(0,0,0.09*q0,18),-0.04,0.012,'#4a5668');K.poly(K.ci(0,0,0.04*q0,12),0.012,0.04,C.hi);}
+    {const K=B.at(L*0.1,PI*0.36);K.grip(-0.16*q0,0,0.16*q0,0,0,0.12,0.03,C.hi);}G.ant(L*0.06,y+H*0.7,W*0.1,1.5,0.6);
+    tbBits(B,L*0.06,L*0.94,0.3,PI-0.3,Math.round(W*26),83,q0*0.9,C);tbGuts(G,L*0.56,W*0.6,yb-0.02,y-H*0.5,47,C,q0*0.9);}
+  return L;}
+{const _b=bonParts;bonParts=function(base,x,z0,z1,cl){const b=bonOf();if(!b||!isTB(b.k))return _b.apply(this,arguments);const n0=base.length,r=tbHull(base,x,z0,z1,cl),v=(CFG.endc||{}).B;for(const p of base.slice(n0))p.fpK='B';if(v)try{paintApply(base.slice(n0),v);}catch(e){console.warn(e);}return r;};}
+{const _n=noseParts;noseParts=function(base,x,z0,z1,cl){const b=bonOf();if(b&&isTB(b.k)){try{bonParts(base,x,z0,z1,cl);}catch(e){console.error(e);}return;}return _n.apply(this,arguments);};}
+
+/* ---- その4 10〜12 二足の脚3種類（「足回り」→「種類」の脚の形。CFG.legs.t＝bt_*。仕組み・調整は今までの二足と同じ） ---- */
+Object.assign(LEGT,{
+  bt_pod:{n:'長丸の殻の二足',sm:'二つ穴のひざ・四角い足',ang:[-70,-74,-22],mid:{l:1.25,b:84},len:[2.2,2.15,.5],w:[1.2,1.0,.85],col:'#cf9c62',foot:'claw',bip:'P',btx:1,fh:.55},
+  bt_patch:{n:'継ぎ当て緑の二足',sm:'緑のひざとすね・茶の当て板',ang:[-74,-70,-26],mid:{l:1.3,b:86},len:[2.1,2.5,.5],w:[1.1,1.05,.8],col:'#d2cf9c',foot:'claw',bip:'Q',btx:1,fh:.7},
+  bt_cara:{n:'丸い甲殻の二足',sm:'なめらかな殻・石の指',ang:[-76,-60,-16],mid:{l:1.2,b:68},len:[2.3,2.1,.5],w:[1.25,1.05,.9],col:'#dcbc7c',foot:'claw',bip:'R',btx:1,fh:.6}});
+BIPSP.P=.14;BIPSP.Q=.12;BIPSP.R=.12;
+const BTM={b1:'#5a6a7e',b2:'#3c4654',b3:'#7c8c9e',gn:'#9cae78',g2:'#788a58',or:'#cf8a5c',o2:'#a8663e',pu:'#a884a0',bu:'#7890b0'};
+// 裏と関節のむき出しの機械：筒・線・小箱
+function btMech(G,x0,x1,y,hz,w,seed,q){const r=t9Rn(seed),L=x1-x0,{DK,GY}=W4;G.hu([[x0,hz,y-w*0.2,y+w*0.16],[x1,hz*0.86,y-w*0.16,y+w*0.16]],w*0.06,w*0.05,BTM.b2);
+  for(const e of[-1,1]){G.cy([x0+L*0.06,y-w*0.16,e*hz*0.5],[x0+L*0.6,y-w*0.18,e*hz*0.5],w*0.1,BTM.b1,12);G.cy([x0+L*0.55,y-w*0.18,e*hz*0.5],[x0+L*0.96,y-w*0.16,e*hz*0.5],w*0.06,GY,10);G.tb([[x0+L*0.1,y-w*0.1,e*hz],[x0+L*0.5,y-w*0.34,e*(hz+w*0.06)],[x0+L*0.95,y-w*0.08,e*hz*0.9]],w*0.035,w*0.16,e>0?'#8a4a34':DK,7);
+    const K=G.sd(e,hz);for(let i=0;i<q;i++){const u=x0+L*(i+0.5)/q,a=L/q*0.36;K.pan(u-a,u+a,y-w*(0.12+r()*0.06),y+w*(0.04+r()*0.08),w*0.03,-0.02,w*(0.05+r()*0.05),[BTM.b1,BTM.b3,DK][r()*3|0]);K.bolt(u,y-w*0.04,w*0.08,w*0.025);}}}
+// 丸い軸とつばの関節
+function btJoint(G,r,hz,c1,c2,n){const {DK,GY}=W4;G.cy([0,0,-hz],[0,0,hz],r,BTM.b2,22);for(const q of[-0.5,0,0.5])G.cy([0,0,hz*(q-0.1)],[0,0,hz*(q+0.1)],r*1.1,q?BTM.b1:c2,22);for(const e of[-1,1]){G.cy([0,0,e*hz],[0,0,e*(hz+r*0.2)],r*0.92,c1,22);const K=G.sd(e,hz+r*0.2);K.ring(K.ci(0,0,r*0.62,20),K.ci(0,0,r*0.42,20),0,r*0.14,c2);K.poly(K.ci(0,0,r*0.42,18),0,r*0.06,DK);K.poly(K.ci(0,0,r*0.2,12),r*0.06,r*0.18,GY);for(let q=0;q<(n||8);q++)K.bolt(Math.cos(q*6.283/(n||8))*r*0.77,Math.sin(q*6.283/(n||8))*r*0.77,0,r*0.06);}}
+function btThigh(P,b,l,w,col,lv){const G=qdG(P),C=dsC(col),{DK,GY,RD}=W4,PI=Math.PI,n=8+lv*2;
+  if(b==='P'){ // 絵 1350：上から下まで太さの変わらない長丸の筒。下のはしは斜めに落ち、ひざの所に二つの穴と鉄の輪
+    const cy=w*0.2,E=tbPod(G,[[-w*0.62,w*0.34,cy,w*0.36],[-w*0.54,w*0.52,cy,w*0.54],[-w*0.34,w*0.6,cy,w*0.64],[l*0.72,w*0.6,cy,w*0.64],[l*0.98,w*0.58,cy+w*0.05,w*0.58],[l+w*0.3,w*0.5,cy+w*0.16,w*0.45],[l+w*0.48,w*0.36,cy+w*0.24,w*0.26]],C.c,0.6,32);
+    for(const x of[l*0.12,l*0.42,l*0.76])E.seam(x,0,PI*2,'#4e3820');for(const a of[0.02,0.98])E.line(PI*a,-w*0.3,l*0.86,'#4e3820');
+    const F=E.at(l*0.02,PI/2);for(let q=0;q<7;q++)F.poly([[w*(-0.42+q*0.12),w*0.1],[w*(-0.3+q*0.12),w*0.1],[w*(-0.36+q*0.12),-w*0.02]],-0.02,w*0.035,q%2?C.lo:C.hi); // 上のぎざぎざ
+    {const K=E.at(l*0.98,PI/2);for(const e of[-1,1])tbHole({ring:(a,c,d,f,h)=>K.ring(a,c,d,w*0.05,h),poly:K.poly,ci:K.ci},e*w*0.24,0,w*0.1,C.lo);K.bar([-w*0.1,w*0.28,0.01],[w*0.1,w*0.28,0.01],w*0.03,C.dk);}
+    {const K=E.at(l*0.36,PI/2);K.pan(-w*0.34,w*0.34,-w*0.4,w*0.34,w*0.08,-0.03,w*0.04,C.hi,null,0.95);for(const u of[-1,1])for(const v of[-0.32,0,0.27])K.bolt(u*w*0.27,v*w,w*0.04,w*0.028);K.box(-w*0.12,w*0.1,-w*0.05,-w*0.035,w*0.04,w*0.046,C.dk);K.box(w*0.08,w*0.095,-w*0.05,w*0.14,w*0.04,w*0.046,C.dk);}
+    G.tb([[l*1.02,cy+w*0.3,-w*0.4],[l+w*0.66,cy+w*0.42,-w*0.34],[l+w*0.76,cy+w*0.44,0],[l+w*0.66,cy+w*0.42,w*0.34],[l*1.02,cy+w*0.3,w*0.4]],w*0.05,w*0.2,'#d8d4cc',9);
+    tbBits(E,-w*0.3,l*0.8,0.3,PI-0.3,n,11,w,C,(x,a)=>x>l*0.16&&x<l*0.56&&Math.sin(a)>0.7);for(const a of[0,PI]){tbBits(E,-w*0.3,l*0.84,a-0.6,a+0.6,n,13+a,w,C);const K=E.at(l*0.6,a);K.ring(K.ci(0,0,w*0.2,18),K.ci(0,0,w*0.13,18),-0.03,w*0.06,C.hi);K.poly(K.ci(0,0,w*0.13,16),-0.03,w*0.02,BTM.b1);}
+    btMech(G,l*0.1,l*0.9,-w*0.5,w*0.34,w,5,4);}
+  else if(b==='Q'){ // 絵 1351：上は生成り色の四角い筒、大きな鍵穴の口、下に張り出す緑の多面のひざ当て
+    const gn=BTM.gn,g2=BTM.g2,Cg=dsC(gn);dsExt(G,[[-w*0.5,-w*0.1],[-w*0.46,w*0.5],[-w*0.2,w*0.66],[l*0.5,w*0.5],[l*0.58,w*0.3],[l*0.56,-w*0.3],[l*0.2,-w*0.44],[-w*0.3,-w*0.4]],w*0.48,w*0.13,C.c);
+    const K=G.fc([l*0.2,w*0.585,0],[0,0,1],[-l*0.36,w*0.06,0],[0.1,1,0]);K.frame(-w*0.22,w*0.22,-w*0.36,w*0.2,w*0.08,w*0.06,-0.02,w*0.06,C.lo);K.pan(-w*0.17,w*0.17,-w*0.31,w*0.15,w*0.05,-0.02,w*0.01,W4.BK);K.poly(K.ci(0,-w*0.16,w*0.11,14),w*0.01,w*0.03,'#5a4a3a');K.pan(-w*0.3,w*0.3,w*0.28,w*0.42,w*0.04,-0.02,w*0.05,C.hi);for(const e of[-1,1]){K.bolt(e*w*0.34,w*0.1,0,w*0.03);K.bolt(e*w*0.34,-w*0.3,0,w*0.03);}
+    // 緑のひざ当て
+    dsExt(G,[[l*0.5,w*0.28],[l*0.54,w*0.66],[l*0.66,w*0.86],[l*0.98,w*0.8],[l+w*0.36,w*0.44],[l+w*0.3,w*0.06],[l*0.9,-w*0.14],[l*0.6,-w*0.02]],w*0.58,w*0.17,gn);{const F=G.fc([l*0.82,w*0.83,0],[0,0,1],[-l*0.32,w*0.06,0],[0.2,1,0]);F.pan(-w*0.3,w*0.3,-l*0.1,l*0.1,w*0.06,-0.02,w*0.05,Cg.hi,null,0.95);F.bolts(-w*0.24,l*0.07,w*0.24,l*0.07,w*0.05,3,w*0.026);F.box(-w*0.2,w*0.2,-l*0.02,-l*0.01,w*0.05,w*0.056,Cg.dk);for(const e of[-1,1]){const D=G.sd(e,w*0.58);dsBits(D,l*0.62,l*1.02,w*0.12,w*0.62,6+lv,21+e,w,Cg);D.ring(D.ci(l*0.82,w*0.36,w*0.16,18),D.ci(l*0.82,w*0.36,w*0.1,18),-0.01,w*0.06,g2);D.poly(D.ci(l*0.82,w*0.36,w*0.1,16),-0.01,w*0.02,DK);}}
+    for(const e of[-1,1]){const D=G.sd(e,w*0.48);dsBits(D,-w*0.3,l*0.46,-w*0.2,w*0.36,8+lv,31+e,w,C);D.pan(l*0.06,l*0.26,-w*0.1,w*0.16,w*0.04,-0.02,w*0.05,e>0?BTM.or:C.hi,null,0.93);D.bolts(l*0.09,w*0.1,l*0.23,w*0.1,w*0.05,2,w*0.028);}
+    btMech(G,l*0.16,l*0.96,-w*0.42,w*0.34,w,15,4);}
+  else{ // 絵 1353：継ぎ目のない、ゆるく前へ反った丸い甲殻。赤い印、外に灰色の器具と管
+    const E=tbPod(G,[[-w*0.6,w*0.3,w*0.08,w*0.3],[-w*0.5,w*0.5,w*0.12,w*0.5],[-w*0.2,w*0.62,w*0.2,w*0.64],[l*0.3,w*0.64,w*0.32,w*0.64],[l*0.6,w*0.62,w*0.34,w*0.58],[l*0.86,w*0.56,w*0.26,w*0.52],[l+w*0.16,w*0.44,w*0.16,w*0.42],[l+w*0.36,w*0.24,w*0.12,w*0.22]],C.c,0.9,32);
+    E.line(PI*0.28,-w*0.3,l*0.9,'#6a5430');E.line(PI*0.78,-w*0.2,l*0.5,'#6a5430');E.seam(l*0.66,0,PI,'#6a5430');
+    {const K=E.at(l*0.62,PI*0.5);K.pan(-w*0.26,w*0.26,-w*0.06,w*0.06,w*0.02,-0.02,w*0.02,'#c44a3a');}{const K=E.at(l*0.78,PI*0.44);K.frame(-w*0.12,w*0.12,-w*0.1,w*0.1,w*0.03,w*0.03,-0.02,w*0.03,'#c44a3a');}{const K=E.at(l*0.1,PI*0.5);for(const u of[-0.2,0,0.2])tbHole(K,u*w,0,w*0.045,C.lo);K.grip(-w*0.2,w*0.24,w*0.2,w*0.24,0,w*0.12,w*0.03,C.lo);}
+    for(const a of[0,PI]){const K=E.at(l*0.22,a);K.pan(-w*0.22,w*0.22,-w*0.34,w*0.34,w*0.08,-0.04,w*0.06,BTM.b3,null,0.92);K.pan(-w*0.14,w*0.14,-w*0.1,w*0.24,w*0.04,w*0.06,w*0.14,BTM.b1);K.tube([[w*0.1,-w*0.3,w*0.06],[w*0.14,-w*0.5,w*0.12],[w*0.0,-w*0.9,w*0.04]],w*0.045,8,'#c44a3a');for(const v of[-0.28,0.29])K.bolt(-w*0.14,v*w,w*0.06,w*0.03);}
+    tbBits(E,-w*0.3,l*0.95,0.2,PI-0.2,n,41,w*0.9,C,(x,a)=>x>l*0.5&&x<l*0.86&&Math.sin(a)>0.8);btMech(G,0,l*0.95,-w*0.42,w*0.36,w,25,4);}}
+function btKnee(P,b,w,col,lv){const G=qdG(P),C=dsC(col),{GY,DK}=W4;
+  if(b==='P'){btJoint(G,w*0.4,w*0.46,BTM.b1,BTM.b3,8);dsExt(G,[[-w*0.36,-w*0.2],[-w*0.42,-w*0.6],[-w*0.1,-w*0.82],[w*0.42,-w*0.72],[w*0.5,-w*0.3],[w*0.2,-w*0.1]],w*0.36,w*0.1,C.c);for(const e of[-1,1]){const K=G.sd(e,w*0.36);K.bolts(-w*0.2,-w*0.6,w*0.3,-w*0.6,0,3,w*0.03);tbHole(K,w*0.1,-w*0.38,w*0.08,C.lo);}}// 後ろへ張り出すかかとのような塊
+  else if(b==='Q'){btJoint(G,w*0.4,w*0.44,BTM.b2,BTM.b3,10);}
+  else{btJoint(G,w*0.4,w*0.44,BTM.b3,C.c,8);const E=tbPod(G,[[-w*0.34,w*0.2,-w*0.44,w*0.16],[-w*0.2,w*0.34,-w*0.46,w*0.3],[w*0.2,w*0.36,-w*0.46,w*0.32],[w*0.46,w*0.22,-w*0.4,w*0.2]],C.c,0.9,24);tbBits(E,-w*0.1,w*0.3,Math.PI,Math.PI*2,6,3,w*0.8,C);}}
+function btShin(P,b,l,w,col,lv){const G=qdG(P),C=dsC(col),{DK,GY}=W4,PI=Math.PI;
+  if(b==='P'){ // 角の丸い平たいすね。上は青灰の枠、下はしに二つの穴
+    G.hu([[l*0.02,w*0.4,-w*0.4,w*0.42],[l*0.3,w*0.42,-w*0.36,w*0.46]],w*0.1,w*0.08,BTM.b1);{const F=G.tp(w*0.45);F.frame(l*0.06,l*0.24,-w*0.26,w*0.26,w*0.05,w*0.06,-0.02,w*0.06,BTM.b3);F.pan(l*0.1,l*0.2,-w*0.18,w*0.18,w*0.03,-0.02,w*0.02,DK);}
+    dsExt(G,[[l*0.2,w*0.3],[l*0.26,w*0.6],[l*0.4,w*0.66],[l*0.94,w*0.5],[l*1.02,w*0.28],[l*1.0,-w*0.16],[l*0.86,-w*0.4],[l*0.34,-w*0.62],[l*0.22,-w*0.4]],w*0.5,w*0.15,C.c);
+    const F=G.fc([l*0.4,w*0.662,0],[0,0,1],[-l*0.54,w*0.16,0],[0.1,1,0]);F.bolts(-w*0.34,-l*0.02,w*0.34,-l*0.02,0,4,w*0.03);F.box(-w*0.36,w*0.36,-l*0.06,-l*0.054,0,0.005,C.dk);F.box(-w*0.36,w*0.36,-l*0.4,-l*0.394,0,0.005,C.dk);dsBits(F,-w*0.3,w*0.3,-l*0.36,-l*0.1,8+lv,61,w,C);for(const e of[-1,1])tbHole(F,e*w*0.2,-l*0.47,w*0.085,C.lo);
+    for(const e of[-1,1]){const K=G.sd(e,w*0.5);K.pan(l*0.36,l*0.66,-w*0.26,w*0.36,w*0.1,-0.02,w*0.05,C.hi,null,0.95);dsBits(K,l*0.4,l*0.62,-w*0.2,w*0.3,5+lv,71+e,w,C);K.ring(K.ci(l*0.84,w*0.04,w*0.17,18),K.ci(l*0.84,w*0.04,w*0.11,18),-0.01,w*0.07,C.lo);K.poly(K.ci(l*0.84,w*0.04,w*0.11,16),-0.01,w*0.03,BTM.b1);for(const u of[0.7,0.74])K.box(l*u,l*u+0.012,-w*0.2,w*0.3,0,0.005,C.dk);}
+    btMech(G,l*0.26,l*0.86,-w*0.6,w*0.3,w,35,3);}
+  else if(b==='Q'){ // 緑の先細りの長い箱。上が広く、横の継ぎ目と小さな灰の留め具、裏に茶色の当て板2枚
+    const gn=BTM.gn,Cg=dsC(gn);dsExt(G,[[l*0.06,w*0.3],[l*0.1,w*0.6],[l*0.2,w*0.66],[l*0.92,w*0.4],[l*1.0,w*0.2],[l*0.98,-w*0.18],[l*0.3,-w*0.4],[l*0.1,-w*0.3]],w*0.46,w*0.12,gn);
+    const F=G.fc([l*0.2,w*0.662,0],[0,0,1],[-l*0.72,w*0.26,0],[0.1,1,0]);for(let q=0;q<8;q++)F.box(-w*0.38,w*0.38,-l*(0.05+q*0.085),-l*(0.05+q*0.085)+0.008,0,0.005,Cg.dk);for(let q=0;q<4;q++)for(const e of[-1,1])F.bolt(e*w*0.34,-l*(0.09+q*0.17),0,w*0.026);F.pan(-w*0.16,w*0.16,-l*0.2,-l*0.07,w*0.04,-0.01,w*0.04,Cg.hi,null,0.93);F.pan(-w*0.14,w*0.14,l*0.0,l*0.06,w*0.03,-0.01,w*0.06,BTM.or);
+    for(const e of[-1,1]){const K=G.sd(e,w*0.46);for(const [u,v] of[[0.36,0.18],[0.54,0.12]]){K.pan(l*u-w*0.1,l*u+w*0.1,w*v-w*0.13,w*v+w*0.13,w*0.03,-0.01,w*0.07,BTM.b3);K.pan(l*u-w*0.06,l*u+w*0.06,w*v-w*0.09,w*v+w*0.09,w*0.02,w*0.07,w*0.1,'#d4dce0');}dsBits(K,l*0.14,l*0.9,-w*0.1,w*0.3,8+lv,81+e,w,Cg);K.frame(l*0.78,l*0.94,-w*0.12,w*0.16,w*0.05,w*0.05,-0.01,w*0.06,BTM.or);K.pan(l*0.8,l*0.92,-w*0.07,w*0.11,w*0.02,-0.01,w*0.02,DK);
+      G.cy([l*0.36,-w*0.5,e*w*0.2],[l*0.94,-w*0.2,e*w*0.2],w*0.07,'#c8d0d8',10);G.cy([l*0.3,-w*0.54,e*w*0.2],[l*0.56,-w*0.4,e*w*0.2],w*0.1,BTM.b1,12);}
+    // 裏の当て板：丸い長い板が2段
+    for(const [a,y,c] of[[-0.12,-0.62,BTM.o2],[0.06,-0.92,BTM.or]]){const D=dsC(c);G.hu([[l*a,w*0.3,w*(y-0.1),w*(y+0.1)],[l*a+w*0.08,w*0.4,w*(y-0.15),w*(y+0.15)],[l*(a+0.3),w*0.4,w*(y-0.15)+w*0.12,w*(y+0.15)+w*0.12],[l*(a+0.36),w*0.3,w*(y-0.08)+w*0.14,w*(y+0.1)+w*0.14]],w*0.12,w*0.1,c);for(const e of[-1,1]){const K=G.sd(e,w*0.4);K.bolts(l*(a+0.06),w*y+w*0.02,l*(a+0.28),w*y+w*0.1,0,4,w*0.035);}}
+    G.hu([[l*0.02,w*0.2,-w*0.84,-w*0.2],[l*0.2,w*0.2,-w*0.84,-w*0.2]],w*0.06,w*0.05,BTM.b2);}
+  else{ // 丸い塊を二つ重ねた太いすね。間に灰色の機械、裏へふくらむ
+    const A=tbPod(G,[[l*0.06,w*0.26,w*0.2,w*0.2],[l*0.1,w*0.42,w*0.18,w*0.36],[l*0.24,w*0.5,w*0.14,w*0.46],[l*0.38,w*0.46,w*0.1,w*0.4],[l*0.46,w*0.3,w*0.08,w*0.26]],BTM.b3,0.85,26),B=tbPod(G,[[l*0.42,w*0.3,w*0.08,w*0.3],[l*0.46,w*0.48,w*0.06,w*0.5],[l*0.58,w*0.58,w*0.0,w*0.64],[l*0.76,w*0.58,-w*0.04,w*0.62],[l*0.92,w*0.48,w*0.0,w*0.48],[l*1.0,w*0.3,w*0.04,w*0.3]],C.c,0.82,30);
+    const Cb=dsC(BTM.b3);tbBits(A,l*0.12,l*0.4,0,PI,6+lv,91,w*0.8,Cb);B.seam(l*0.68,0,PI*2,'#6a5430');for(const a of[0.2,0.8])B.line(PI*a,l*0.5,l*0.94,'#6a5430');tbBits(B,l*0.5,l*0.94,0,PI*2,14+lv*2,93,w*0.9,C);{const K=B.at(l*0.6,PI/2);K.frame(-w*0.2,w*0.2,-w*0.16,w*0.16,w*0.05,w*0.06,-0.02,w*0.07,C.hi);K.pan(-w*0.15,w*0.15,-w*0.11,w*0.11,w*0.03,-0.02,w*0.02,DK);K.pan(-w*0.06,w*0.06,-w*0.07,w*0.07,w*0.02,w*0.02,w*0.06,BTM.b3);const J=B.at(l*0.84,PI/2);J.pan(-w*0.1,w*0.1,-w*0.03,w*0.03,w*0.01,-0.02,w*0.02,'#c44a3a');}
+    for(const e of[-1,1]){G.cy([l*0.36,w*0.0,e*w*0.3],[l*0.36,w*0.0,e*w*0.54],w*0.18,C.hi,18);G.cy([l*0.36,w*0.0,e*w*0.54],[l*0.36,w*0.0,e*w*0.6],w*0.1,BTM.b2,14);G.tb([[l*0.04,-w*0.2,e*w*0.34],[l*0.3,-w*0.66,e*w*0.36],[l*0.6,-w*0.66,e*w*0.4]],w*0.07,w*0.2,BTM.b1,9);G.tb([[l*0.06,w*0.3,e*w*0.36],[l*0.24,w*0.3,e*w*0.6],[l*0.5,w*0.3,e*w*0.5]],w*0.035,w*0.14,'#c44a3a',7);}
+    btMech(G,l*0.04,l*0.5,-w*0.16,w*0.28,w,45,3);}}
+// 真ん中の節（ひざの後ろへ折れる短い節）：むき出しの機械の芯に、形ごとの当て板
+function btMid(P,b,l,w,col,lv){const G=qdG(P),C=dsC(col),{DK,GY}=W4,c1=b==='R'?BTM.b3:BTM.b1;
+  G.hu([[-w*0.1,w*0.3,-w*0.3,w*0.3],[l*0.3,w*0.34,-w*0.36,w*0.36],[l*0.7,w*0.34,-w*0.36,w*0.36],[l+w*0.1,w*0.3,-w*0.3,w*0.3]],w*0.12,w*0.1,BTM.b2);
+  for(const e of[-1,1]){G.cy([l*0.02,-w*0.36,e*w*0.2],[l*0.6,-w*0.42,e*w*0.2],w*0.11,c1,12);G.cy([l*0.55,-w*0.42,e*w*0.2],[l*0.98,-w*0.36,e*w*0.2],w*0.065,GY,10);
+    const K=G.sd(e,w*0.34);K.pan(l*0.16,l*0.84,-w*0.22,w*0.24,w*0.08,-0.02,w*0.08,c1,null,0.93);for(const u of[0.24,0.76])for(const v of[-0.14,0.16])K.bolt(l*u,w*v,w*0.08,w*0.032);K.pan(l*0.36,l*0.64,-w*0.1,w*0.13,w*0.03,w*0.08,w*0.13,b==='Q'?BTM.or:BTM.b3);
+    G.tb([[-w*0.06,w*0.16,e*w*0.42],[l*0.4,w*0.44,e*w*0.5],[l*0.96,w*0.2,e*w*0.46]],w*0.04,w*0.2,e>0?(b==='R'?'#c44a3a':'#8a4a34'):DK,8);}
+  if(b==='P'){ // 絵 1350：青灰の塊に黒い四角い窓、ひざの下から出る白い輪
+    dsExt(G,[[l*0.1,w*0.2],[l*0.16,w*0.5],[l*0.62,w*0.54],[l*0.8,w*0.3],[l*0.7,w*0.1]],w*0.3,w*0.08,BTM.b1);const F=G.tp(w*0.53);F.frame(l*0.22,l*0.56,-w*0.2,w*0.2,w*0.04,w*0.05,-0.03,w*0.05,BTM.b3);F.pan(l*0.26,l*0.52,-w*0.15,w*0.15,w*0.02,-0.03,w*0.01,DK);}
+  else if(b==='Q'){ // 絵 1351：ひざの下の茶色い板と、細い筒が何本も並ぶ機械
+    dsExt(G,[[-w*0.02,w*0.34],[w*0.02,w*0.56],[l*0.34,w*0.6],[l*0.44,w*0.4],[l*0.36,w*0.28]],w*0.48,w*0.08,BTM.o2);const F=G.tp(w*0.59);F.bolts(l*0.16,-w*0.36,l*0.16,w*0.36,0,4,w*0.035);
+    for(const z of[-0.3,-0.1,0.1,0.3]){G.cy([l*0.4,w*0.34,z*w],[l*0.92,w*0.34,z*w],w*0.075,z*z>0.05?BTM.b3:GY,10);G.cy([l*0.6,w*0.34,z*w],[l*0.68,w*0.34,z*w],w*0.1,BTM.b1,10);}}
+  else{ // 絵 1353：丸い黄土の殻と、はみ出す灰色の筒、赤い印
+    const E=tbPod(G,[[-w*0.04,w*0.3,w*0.18,w*0.2],[l*0.08,w*0.48,w*0.16,w*0.36],[l*0.36,w*0.54,w*0.14,w*0.44],[l*0.64,w*0.46,w*0.12,w*0.36],[l*0.74,w*0.28,w*0.1,w*0.22]],C.c,0.85,26);tbBits(E,l*0.06,l*0.66,0.1,Math.PI-0.1,6+lv,55,w*0.8,C);
+    for(const e of[-1,1]){const K=E.at(l*0.34,e>0?0.12:Math.PI-0.12);K.ring(K.ci(0,0,w*0.16,18),K.ci(0,0,w*0.1,18),-0.03,w*0.1,BTM.b3);K.poly(K.ci(0,0,w*0.1,16),-0.03,w*0.04,BTM.b2);}{const K=E.at(l*0.4,Math.PI/2);K.pan(-w*0.16,w*0.16,-w*0.03,w*0.03,w*0.01,-0.02,w*0.02,'#c44a3a');}}}
+function btFoot(P,b,q,fh,col,lv){const G=qdG(P),C=dsC(col),{DK,GY}=W4;
+  if(b==='P'){ // 前後に割れた四角い塊の足：前に2つ、後ろに2つ
+    G.hu([[-q*0.5,q*0.42,-fh*0.5,fh*0.1],[q*0.5,q*0.42,-fh*0.5,fh*0.1]],q*0.1,q*0.08,BTM.b1);for(const e of[-1,1])btFC(G,e,q,fh);
+    for(const [x0,x1,z,hz,h] of[[0.35,1.35,0.46,0.4,0.96],[0.35,1.35,-0.46,0.4,0.96],[-1.15,-0.35,0.42,0.38,0.86],[-1.15,-0.35,-0.42,0.38,0.86]]){const s=x0>0?1:-1,a=s>0?x0:x1,c=s>0?x1:x0,y1=-fh+fh*h;dsExt(G,[[q*a,-fh],[q*a,y1+fh*0.12],[q*(a+(c-a)*0.5),y1+fh*0.1],[q*(c-s*0.14),y1-fh*0.2],[q*c,y1-fh*0.46],[q*c,-fh]],q*hz,q*0.07,C.c,q*z);const K=G.fc([q*c,-fh*0.72,q*z],[0,0,s],[0,1,0],[s,0,0]);K.pan(-q*0.24,q*0.24,-fh*0.14,fh*0.12,q*0.03,-0.02,q*0.05,C.hi);K.bolts(-q*0.16,0,q*0.16,0,q*0.05,2,q*0.04);const e=Math.sign(z),D=G.sd(e,q*(Math.abs(z)+hz));const m=q*(a+c)/2;D.pan(m-q*0.22,m+q*0.22,-fh*0.82,-fh*0.34,q*0.04,-0.01,q*0.05,C.hi,null,0.93);D.bolts(m-q*0.14,-fh*0.58,m+q*0.14,-fh*0.58,q*0.05,2,q*0.04);const T=G.tp(y1+fh*0.1);T.pan(q*a+s*q*0.04,q*a+s*q*0.36,q*z-q*0.2,q*z+q*0.2,q*0.04,-fh*0.06,fh*0.04,BTM.b3);}
+    G.cy([0,-fh*0.5,-q*0.8],[0,-fh*0.5,q*0.8],q*0.16,BTM.b3,14);}
+  else if(b==='Q'){ // 桃紫の角ばった甲、青灰の丸窓のつま先、裏へ張る細い骨のかかと
+    const pu=dsC(BTM.pu),bu=dsC(BTM.bu);dsExt(G,[[-q*0.6,-fh*0.94],[-q*0.56,fh*0.0],[-q*0.2,fh*0.2],[q*0.5,fh*0.1],[q*0.86,-fh*0.3],[q*0.9,-fh*0.94]],q*0.62,q*0.12,pu.c);dsExt(G,[[q*0.7,-fh],[q*0.72,-fh*0.4],[q*0.96,-fh*0.36],[q*1.3,-fh*0.56],[q*1.4,-fh]],q*0.66,q*0.09,bu.c);G.hu([[-q*0.7,q*0.66,-fh,-fh*0.84],[q*0.8,q*0.7,-fh,-fh*0.84]],q*0.04,q*0.04,bu.lo);
+    const F=G.fc([q*1.35,-fh*0.78,0],[0,0,1],[-0.1*q,fh*0.44,0],[1,0.2,0]);F.ring(F.ci(0,0,q*0.2,18),F.ci(0,0,q*0.13,18),-0.04,q*0.07,bu.hi);F.poly(F.ci(0,0,q*0.13,16),-0.04,q*0.02,'#26303c');for(const e of[-1,1])F.bolt(e*q*0.44,0,0,q*0.045);
+    for(const e of[-1,1]){const K=G.sd(e,q*0.62);K.pan(-q*0.36,q*0.1,-fh*0.66,-fh*0.1,q*0.05,-0.02,q*0.06,BTM.or,null,0.94);K.bolts(-q*0.28,-fh*0.2,q*0.02,-fh*0.2,q*0.06,2,q*0.035);tbHole(K,q*0.4,-fh*0.4,q*0.1,pu.lo);K.bolts(-q*0.5,-fh*0.78,q*0.6,-fh*0.78,0,5,q*0.035);G.tb([[-q*0.3,-fh*0.1,e*q*0.4],[-q*1.1,-fh*0.4,e*q*0.5],[-q*1.4,-fh*0.94,e*q*0.56]],q*0.08,q*0.2,BTM.b3,9);G.hu([[-q*1.62,q*0.14,-fh,-fh*0.82],[-q*1.2,q*0.16,-fh,-fh*0.82]],q*0.04,q*0.04,BTM.b1,e*q*0.56);}
+    G.cy([-q*1.1,-fh*0.4,-q*0.56],[-q*1.1,-fh*0.4,q*0.56],q*0.09,BTM.b1,12);{const T=G.tp(fh*0.14);T.pan(-q*0.1,q*0.4,-q*0.34,q*0.34,q*0.06,-0.06,q*0.04,pu.hi);}}
+  else{ // 灰色の石のような指3本と、甲の丸い殻・後ろの指
+    const g1='#a8a49c',g2='#8c8a88',toe=(a,d,wd,ln,h,c)=>{const ca=Math.cos(a),sa=Math.sin(a),M=(x,y,z)=>[ca*(d+x)-sa*z,y,sa*(d+x)+ca*z],pts=[[-ln*0.5,wd*0.74,h*0.8],[-ln*0.3,wd,h],[ln*0.14,wd*1.02,h*0.92],[ln*0.4,wd*0.84,h*0.6],[ln*0.5,wd*0.5,h*0.3]];skin(G.out,M,pts.map(([x,ww,hh])=>rsec(x,-ww,ww,-fh,-fh+hh,ww*0.5,ww*0.16).map(([p,r,s])=>[p,s,r])),c);const K=pkit((u,v,o)=>M(u,-fh+h*0.95+o,v),G.out);K.box(-ln*0.06,-ln*0.04,-wd*0.8,wd*0.8,-0.03,0.012,'#5a5856');for(const v of[-0.4,0.4])K.bolt(-ln*0.22,v*wd,0,q*0.04);K.pan(ln*0.0,ln*0.14,-wd*0.1,wd*0.1,0.01,-0.03,0.014,'#c44a3a');};
+    for(const [a,d,wd,ln,h] of[[0,0.95,0.3,1.15,0.86],[0.62,0.95,0.27,1.0,0.78],[-0.62,0.95,0.27,1.0,0.78],[2.6,0.8,0.25,0.9,0.7],[-2.6,0.8,0.25,0.9,0.7]])toe(a,d*q,wd*q,ln*q,h*fh,Math.abs(a)>2||!a?g1:g2);
+    const E=tbPod(G,[[-q*0.66,q*0.3,-fh*0.36,fh*0.3],[-q*0.5,q*0.5,-fh*0.3,fh*0.5],[q*0.1,q*0.6,-fh*0.26,fh*0.56],[q*0.6,q*0.46,-fh*0.34,fh*0.4],[q*0.8,q*0.24,-fh*0.4,fh*0.2]],C.c,0.85,26);tbBits(E,-q*0.4,q*0.6,0.2,2.9,8+lv,17,q*0.9,C);for(const e of[-1,1]){G.cy([0,-fh*0.1,e*q*0.4],[0,-fh*0.1,e*q*0.7],q*0.2,BTM.b3,16);G.cy([0,-fh*0.1,e*q*0.7],[0,-fh*0.1,e*q*0.75],q*0.1,BTM.b2,12);}}}
+function btFC(G,e,q,fh){const K=G.sd(e,q*0.42);K.pan(-q*0.24,q*0.24,-fh*0.4,0,q*0.04,-0.01,q*0.06,BTM.b3);K.bolts(-q*0.16,-fh*0.2,q*0.16,-fh*0.2,q*0.06,2,q*0.04);}
+function btHip(P,b,w,col,lv){const G=qdG(P),C=dsC(col),c=b==='Q'?BTM.or:C.c;btJoint(G,w*0.42,w*0.6,c,b==='P'?BTM.b1:C.hi,10);for(const q of[-0.36,-0.12,0.12,0.36])G.cy([0,0,w*(q-0.05)],[0,0,w*(q+0.05)],w*0.5,q*q<0.1?BTM.b1:BTM.b3,22);G.tb([[-w*0.2,-w*0.4,-w*0.5],[-w*0.5,-w*0.5,-w*0.7],[-w*0.3,w*0.1,-w*0.9]],w*0.05,w*0.2,W4.DK,7);}
+{const _b=bipMeshes;bipMeshes=function(G){const M=_b(G),T=G.T;if(!T.btx||M.b9)return M;M.b9=1;const {len,w}=G,b=T.bip,col=T.col,lv=G.c.sz,set=(k,fn)=>{const P=[];fn(P);if(M[k]&&M[k].tri)freeMesh(M[k]);M[k]=fillMesh(mkMesh(),P,{});};
+  set('s0',P=>btThigh(P,b,len[0],w[0],col,lv));set('j1',P=>btKnee(P,b,w[1]*1.05,col,lv));set('jk',P=>btJoint(qdG(P),w[1]*0.44,w[0]*(b==='Q'?0.5:0.6),b==='R'?BTM.b3:b==='Q'?BTM.or:BTM.b1,b==='R'?dsC(col).c:BTM.b3,10));set('sm',P=>btMid(P,b,G.lm,w[1],col,lv));set('s1',P=>btShin(P,b,len[1],w[1],col,lv));set('foot',P=>btFoot(P,b,w[2],T.fh*G.f,col,lv));set('hip',P=>btHip(P,b,w[0],col,lv));
+  set('j2',P=>btJoint(qdG(P),w[1]*0.3,w[1]*0.4,b==='Q'?BTM.or:b==='P'?BTM.b1:BTM.b3,b==='R'?dsC(col).c:BTM.b3,8));
+  set('s2',P=>{const g=qdG(P),q=w[2],l=len[2],c=b==='Q'?BTM.o2:BTM.b1;g.hu([[-q*0.1,q*0.34,-q*0.36,q*0.36],[l,q*0.36,-q*0.4,q*0.4]],q*0.1,q*0.1,c);for(const e of[-1,1]){g.cy([0,q*0.2,e*q*0.42],[l,q*0.26,e*q*0.42],q*0.1,W4.GY,10);g.sd(e,q*0.35).bolts(l*0.5,-q*0.26,l*0.5,q*0.1,0,2,q*0.04);}const F=g.tp(q*0.37);F.pan(l*0.06,l*0.8,-q*0.22,q*0.22,q*0.05,-0.02,q*0.07,dsC(col).c);});return M;};}
+{const _o=EXTTABS['履帯'];EXTTABS['履帯']=function(){let h=_o.apply(this,arguments);if(legMode())h=h.replace(/<button class="it[^"]*" data-legt="bt_pod"/,m=>SEP('二足（歩く戦車の絵その2）')+m);return h;};}
+
+/* ---- その4 13〜16 腕の先端4種類（「足回り」→「腕」。ARMK の名前。大きさ・向き・塗装は今までの先端と同じ） ---- */
+Object.assign(ARMK,{hookarm:{n:'曲がった腕の鉤の手',sm:'近接・つかむ'},hand5:{n:'五本指の手',sm:'近接・つかむ'},fist:{n:'籠手の拳',sm:'近接・なぐる'},tubes:{n:'三連の筒',sm:'重火器'}});
+// 並び：ハサミや武器・道具と同じ「腕の先端」の中で、武器は武器の隣、手はハサミの隣（作者の指示 2026-12-19）
+{const o=Object.assign({},ARMK),ks=['gatling','cannon','missile','tubes','claw','hookarm','hand5','fist'];for(const k in o)delete ARMK[k];for(const k of ks.concat(Object.keys(o).filter(k=>!ks.includes(k))))ARMK[k]=o[k];}
+ARMWK.add('tubes');WSTAT.arm_tubes=WSTAT.arm_missile;
+// 1本の指：節を順に曲げてつなぐ。o＝根元[x,y,z]、a0＝最初の向き、bend＝節ごとの曲がり（度）、L＝節の長さ、r＝太さ
+function txFinger(G,o,a0,bend,L,r,c1,c2,tipc){const {DK,GY}=W4;let x=o[0],y=o[1],a=a0*Math.PI/180;const z=o[2];for(let i=0;i<L.length;i++){const ca=Math.cos(a),sa=Math.sin(a),k=1-i*0.1,R=r*k,l=L[i],M=(u,v,w)=>G.M(x+ca*u-sa*v,y+sa*u+ca*v,z+w),last=i===L.length-1;
+    G.cy([x,y,z-R*1.02],[x,y,z+R*1.02],R*0.74,c2,14);for(const e of[-1,1])G.cy([x,y,z+e*R*1.02],[x,y,z+e*R*1.14],R*0.34,GY,8);
+    skin(G.out,M,[[R*0.3,0.72],[R*0.55,1],[l-R*0.75,last?0.86:0.96],[l-R*0.4,last?0.5:0.66]].map(([u,s])=>rsec(u,-R*0.86*s,R*0.86*s,-R*0.8*s,R*0.94*s,R*0.4*s,R*0.12)),last?tipc:c1);
+    const K=pkit((u,v,d)=>M(u,R*0.94+d,v),G.out);if(!last){K.pan(R*0.8,l-R*1.0,-R*0.5,R*0.5,R*0.1,-R*0.1,R*0.16,shadeHex(c1,1.12));K.bolt(R*0.75,0,R*0.02,R*0.14);}else K.box(R*0.8,R*0.9,-R*0.6,R*0.6,-R*0.05,R*0.03,DK);
+    G.tb([[0,0.9],[0.5,1.2],[1.1,0.9]].map(([t])=>{const u=R*0.2+(l-R*0.6)*t*0.9;return[x+ca*u+sa*R*0.9,y+sa*u-ca*R*0.9,z+R*0.5];}),R*0.11,0,DK,6);
+    x+=ca*l;y+=sa*l;if(i<bend.length)a+=bend[i]*Math.PI/180;}return[x,y];}
+function txWrist(G,c1,c2,r){G.cy([0,0,0],[0.14,0,0],r,c2,20);G.cy([0.14,0,0],[0.22,0,0],r*1.12,c1,20);for(let q=0;q<8;q++)G.cy([0.22,Math.cos(q*0.785)*r*0.9,Math.sin(q*0.785)*r*0.9],[0.25,Math.cos(q*0.785)*r*0.9,Math.sin(q*0.785)*r*0.9],r*0.09,W4.GY,6);G.cy([0.22,0,0],[0.36,0,0],r*0.8,W4.DK,16);}
+function txTool(P,k,F,col,lv){const O=[],J=[],G=qdG(O),H=qdG(J),{DK,GY,BK,RD,AM}=W4,out={};let tip=2.4;
+  if(k==='hookarm'){ // 絵 1350：外へ弓なりに曲がった橙の殻、内側に青灰の機械と白い管、先に鉤の指
+    const or='#cf9c62',C=dsC(or),n=14,A=[],cyv=t=>0.5*Math.sin(Math.PI*t)-0.05;txWrist(G,or,BTM.b1,0.32);for(let q=0;q<=n;q++){const t=q/n,e=q===0||q===n?0.72:q===1||q===n-1?0.95:1;A.push([0.2+1.75*t,0.32*e,cyv(t)+0.02+0.1*(1-e),cyv(t)+0.36*e]);}G.hu(A,0.12,0.1,or);
+    for(const t of[0.28,0.66]){const x=0.2+1.75*t;G.hu([-0.006,0.006].map(d=>[x+d,0.324,cyv(t)+0.016,cyv(t)+0.364]),0.12,0.1,'#4e3820');}
+    for(const t of[0.14,0.46,0.82]){const x=0.2+1.75*t,s=(cyv(t+0.02)-cyv(t-0.02))/0.07,K=G.fc([x,cyv(t)+0.352,0],[1,s,0],[0,0,1],[-s,1,0]);dsBits(K,-0.11,0.11,-0.2,0.2,5+lv,Math.round(t*90),0.62,C);for(const v of[-0.24,0.24])K.bolts(-0.1,v,0.1,v,-0.006,3,0.022);for(const e of[-1,1]){const D=G.fc([x,cyv(t)+0.19,e*0.32],[1,s,0],[0,1,0],[0,0,e]);dsBits(D,-0.13,0.13,-0.08,0.1,3+lv,Math.round(t*70)+e,0.62,C);}}
+    for(let q=0;q<7;q++){const t=0.1+q*0.13,x=0.2+1.75*t,y=cyv(t)-0.08;G.hu([[x-0.08,0.2,y-0.12,y+0.12],[x+0.08,0.2,y-0.12,y+0.12]],0.04,0.03,q%2?BTM.b1:BTM.b2);for(const e of[-1,1])G.sd(e,0.2).pan(x-0.04,x+0.04,y-0.07,y+0.05,0.02,0,0.04,q%2?DK:BTM.b3);}
+    for(const e of[-1,1])G.tb([0,0.2,0.4,0.6,0.8,1].map(t=>[0.25+1.65*t,cyv(t)-0.19-0.02*Math.sin(t*9),e*0.12]),0.045,0.08,e>0?'#d4d4cc':BTM.b3,9);
+    // 手：青灰の受けと、3本の鉤の指（上2本は動く）
+    G.hu([[1.9,0.22,-0.22,0.2],[2.04,0.3,-0.26,0.24],[2.26,0.28,-0.22,0.2]],0.08,0.07,BTM.b1);G.sd(1,0.3).bolts(2.02,-0.1,2.2,-0.1,0,2,0.03);G.sd(-1,0.3).bolts(2.02,-0.1,2.2,-0.1,0,2,0.03);G.tp(0.23).pan(2.0,2.22,-0.16,0.16,0.04,-0.02,0.05,or);
+    txFinger(G,[2.16,-0.2,0],-42,[40,38],[0.32,0.28,0.26],0.11,BTM.b3,BTM.b2,'#c8ccd0');for(const z of[-0.17,0.17])txFinger(H,[0,0,z],24,[-42,-46],[0.36,0.3,0.26],0.1,BTM.b3,BTM.b2,'#c8ccd0');out.jp=[2.24,0.08];tip=2.9;}
+  else if(k==='hand5'){ // 絵 1351：緑の角ばった手。手の甲の板、節ごとに分かれた四本指と親指
+    const gn=BTM.gn,g2=BTM.g2,C=dsC(gn);txWrist(G,BTM.or,BTM.b1,0.3);dsExt(G,[[0.3,-0.2],[0.32,0.2],[0.5,0.32],[0.96,0.3],[1.12,0.16],[1.1,-0.16],[0.9,-0.24],[0.5,-0.26]],0.42,0.09,gn);
+    {const K=G.tp(0.315);K.pan(0.5,0.9,-0.28,0.28,0.06,-0.04,0.04,C.hi,null,0.94);K.bolts(0.56,-0.2,0.84,-0.2,0.04,3,0.024);K.bolts(0.56,0.2,0.84,0.2,0.04,3,0.024);K.box(0.6,0.8,-0.008,0.008,0.04,0.046,C.dk);K.pan(0.62,0.78,0.04,0.14,0.02,0.04,0.07,BTM.or);}
+    for(const e of[-1,1]){const K=G.sd(e,0.42);K.pan(0.46,0.86,-0.14,0.18,0.05,-0.02,0.04,g2,null,0.93);dsBits(K,0.5,0.84,-0.1,0.14,4+lv,15+e,1,C);}
+    G.hu([[0.4,0.3,-0.36,-0.2],[1.0,0.3,-0.36,-0.2]],0.06,0.05,DK);for(const z of[-0.2,0,0.2])G.tb([[0.3,-0.22,z],[0.6,-0.4,z],[1.0,-0.3,z]],0.035,0.1,BTM.b3,7);
+    G.cy([1.12,0.04,-0.42],[1.12,0.04,0.42],0.1,BTM.b1,14);// 指の付け根の軸
+    [[-0.315,0.94],[-0.105,1.06],[0.105,1.04],[0.315,0.86]].forEach(([z,s])=>txFinger(H,[0,0,z],6,[-34,-40],[0.36*s,0.28*s,0.24*s],0.095,gn,BTM.b2,g2));out.jp=[1.12,0.04];
+    txFinger(G,[0.56,-0.24,0.4],-38,[30,24],[0.32,0.28,0.24],0.11,gn,BTM.b2,g2);G.cy([0.52,-0.2,0.28],[0.52,-0.2,0.5],0.13,BTM.b1,14);tip=2.0;}
+  else if(k==='fist'){ // 絵 1353：太い籠手の腕と、握ったままの四角い指。灰色がかった黄色
+    const c=shadeHex('#cdb684',0.98),C=dsC(c),g='#8c8e88',g2='#a8a690';txWrist(G,C.lo,BTM.b1,0.32);const E=tbPod(G,[[0.24,0.28,0,0.28],[0.34,0.4,0.02,0.42],[0.7,0.46,0.04,0.5],[1.0,0.42,0.03,0.46],[1.14,0.34,0.0,0.38]],C.c,0.8,28);E.seam(0.78,0,6.283,'#5e5234');tbBits(E,0.36,1.06,0.2,2.9,10+lv*2,7,0.9,C);tbBits(E,0.4,1.0,3.3,6.1,6,9,0.9,C);
+    {const K=E.at(0.62,1.57);K.pan(-0.22,0.22,-0.16,0.16,0.06,-0.04,0.06,C.hi,null,0.92);K.bolts(-0.15,0.1,0.15,0.1,0.06,3,0.026);K.pan(-0.08,0.08,-0.08,0.02,0.02,0.06,0.1,BTM.b1);}
+    for(const e of[-1,1]){const K=E.at(0.58,e>0?0.0:3.1416);K.ring(K.ci(0,0,0.17,20),K.ci(0,0,0.11,20),-0.04,0.06,g);K.poly(K.ci(0,0,0.11,18),-0.04,0.03,DK);G.tb([[0.3,-0.2,e*0.36],[0.7,-0.4,e*0.4],[1.2,-0.3,e*0.3]],0.04,0.14,e>0?'#c44a3a':BTM.b1,8);}
+    G.hu([[1.08,0.34,-0.34,0.3],[1.2,0.42,-0.38,0.36],[1.46,0.42,-0.38,0.36],[1.56,0.38,-0.34,0.28]],0.1,0.08,g2);G.tp(0.365).pan(1.2,1.46,-0.32,0.32,0.05,-0.02,0.05,C.c,null,0.94);G.tp(0.415).bolts(1.33,-0.24,1.33,0.24,0,4,0.03);
+    for(let q=0;q<4;q++){const z=-0.315+q*0.21,o=[0,0.04,0.03,-0.03][q];dsExt(G,[[1.46,0.3],[1.6,0.34],[1.82+o,0.22],[1.86+o,0.02],[1.78+o,-0.06],[1.46,-0.04]],0.095,0.03,q%2?C.c:C.hi,z);dsExt(G,[[1.5,-0.07],[1.82+o,-0.07],[1.84+o,-0.28],[1.74+o,-0.38],[1.46,-0.36]],0.09,0.028,g2,z);dsExt(G,[[1.3,-0.36],[1.66,-0.4],[1.64,-0.5],[1.3,-0.48]],0.08,0.025,g,z);const K=G.fc([1.855+o,0.12,z],[0,0,1],[0,1,0],[1,0,0]);K.bolt(0,0.0,-0.02,0.032);const T=G.fc([1.72,0.285,z],[0,0,1],[0.22,-0.12,0],[0.4,1,0]);T.pan(-0.06,0.06,-0.08,0.06,0.02,-0.02,0.03,g);}
+    dsExt(G,[[1.22,0.02],[1.3,0.14],[1.6,0.04],[1.8,-0.12],[1.74,-0.24],[1.5,-0.2],[1.24,-0.14]],0.1,0.03,C.c,0.5);G.sd(1,0.6).bolt(1.36,-0.02,0,0.04);G.sd(1,0.6).bolt(1.62,-0.1,0,0.03);tip=1.9;}
+  else{ // tubes 絵 1351 の左腕：青灰の長い筒3本を、緑の枠と帯でたばねる
+    const gn=BTM.gn,C=dsC(gn),tb='#94a0b4',t2='#6c7890';txWrist(G,BTM.or,BTM.b1,0.32);G.hu([[0.3,0.3,-0.36,0.3],[0.46,0.4,-0.44,0.42],[0.66,0.4,-0.44,0.42]],0.1,0.08,gn);for(const e of[-1,1]){const K=G.sd(e,0.4);K.pan(0.46,0.64,-0.26,0.26,0.04,-0.02,0.05,C.hi);K.bolts(0.55,-0.2,0.55,0.2,0.05,3,0.028);}
+    for(const [y,z,x1] of[[0.22,0,2.5],[-0.16,0.22,2.34],[-0.16,-0.22,2.34]]){const r=0.2;G.cy([0.6,y,z],[x1-0.1,y,z],r,tb,22);G.cy([x1-0.1,y,z],[x1,y,z],r*1.1,t2,22);const K=G.fr(x1);K.poly(K.ci(z,y,r*0.86,20),-0.02,0.006,BK);K.ring(K.ci(z,y,r*0.6,18),K.ci(z,y,r*0.48,18),-0.02,0.012,t2);K.poly(K.ci(z,y,r*0.36,14),-0.02,0.016,'#c86a3a');for(const x of[0.78,1.42,x1-0.3])G.cy([x-0.02,y,z],[x+0.02,y,z],r*1.05,t2,22);for(const x of[0.98,1.2,1.62,1.84]){const N=norm([0,y,z*1.4+1e-3]),Q=G.fc([x,y+N[1]*r,z+N[2]*r],[1,0,0],v3.cross(N,[1,0,0]),N);Q.pan(-0.06,0.06,-0.04,0.04,0.015,-0.02,0.02,x<1.5?t2:'#c4ccd4');Q.bolt(0,0,0.02,0.02);}}
+    // 緑の帯3つと、つなぐ縦の棒
+    for(const x of[0.9,1.52,2.06]){const R=0.5;for(let q=0;q<6;q++){const a=q*1.0472+0.5236,b=a+1.0472,p=[Math.cos(a)*R,Math.sin(a)*R],u=[Math.cos(b)*R,Math.sin(b)*R],m=[(p[0]+u[0])/2,(p[1]+u[1])/2];skin(G.out,G.M,[[p,0],[u,0]].map(([w])=>{const k=0.86;return[[x-0.06,w[1],w[0]],[x+0.06,w[1],w[0]],[x+0.06,w[1]*k,w[0]*k],[x-0.06,w[1]*k,w[0]*k]];}),q%2?C.hi:gn);const N=norm([0,m[1],m[0]]),K=G.fc([x,m[1],m[0]],[1,0,0],v3.cross(N,[1,0,0]),N);K.bolt(0,0,0,0.026);}}
+    for(const a of[0.5236,2.618,4.712]){const y=Math.sin(a)*0.46,z=Math.cos(a)*0.46;G.tb([[0.6,y,z],[2.12,y,z]],0.045,0,C.lo,9);}
+    G.cam(1.5,0.44,0.0,0.16,0.14,0.3,BTM.or,'#3a78dc');for(const e of[-1,1])G.tb([[0.4,0.3,e*0.2],[0.7,0.52,e*0.3],[1.0,0.44,e*0.34]],0.035,0.1,e>0?'#8a4a34':DK,7);tip=2.5;}
+  P.push(...clawScale(O,F));if(J.length){out.jaw=clawScale(J,F);out.jp=out.jp.map(v=>v*F);}out.tip=tip*F;return out;}
+{const _a=armTool2,TX=new Set(['hookarm','hand5','fist','tubes']);armTool2=function(P,k,F,col,lv){return TX.has(k)?txTool(P,k,F,col,lv):_a.apply(this,arguments);};}
+
+/* ---- その4 17〜22 面に付ける物6種類（仕組みは SPG・SPB と同じ。大きさは小・中・大） ---- */
+Object.assign(SPG,{
+  dc:{tab:'付属品',n:'丸い円盤の列',z:[[0.5,1.3,0.2],[0.8,2.1,0.3],[1.3,3.2,0.44]],k:{dc_three:'三つの円盤の列'}},
+  gr:{tab:'壁の装甲',n:'十連の擲弾箱',z:[[0.5,1.1,0.2],[0.86,1.9,0.32],[1.4,3.0,0.48]],k:{gr_ten:'十連の擲弾箱'}},
+  bp:{tab:'ケースの棚',n:'大きな板荷',z:[[0.7,1.2,0.26],[1.1,2.0,0.4],[1.8,3.1,0.6]],k:{bp_slab:'取っ手付きの板荷'}},
+  cn:{tab:'付属品',n:'丸い缶と手すり管',z:[[1.2,0.6,0.34],[2.1,1.0,0.54],[3.4,1.5,0.8]],k:{cn_rail:'丸い缶と手すり管'}},
+  th:{tab:'壁のパーツ',n:'太い推進筒',z:[[1.0,0.9,0.4],[1.8,1.5,0.64],[2.9,2.3,0.96]],k:{th_duct:'折れた太い推進筒'}},
+  rm:{tab:'壁のパーツ',n:'赤い二つ目の機械箱',z:[[0.9,0.6,0.28],[1.6,1.05,0.44],[2.6,1.6,0.66]],k:{rm_eyes:'赤い二つ目の機械箱'}}});
+{const hid=(o,k,v)=>Object.defineProperty(o,k,{value:v,enumerable:false,writable:true,configurable:true}),WT={dc:0.12,gr:0.3,bp:0.3,cn:0.2,th:0.35,rm:0.25};for(const g in WT){SPSEL[g]='m';for(const [k,n] of Object.entries(SPG[g].k)){SPN[k]=n;SPOF[k]=g;hid(ATTS,'sp_'+k,{name:n,band:'mid',wt:WT[g]});hid(EDGET,'tAtt_sp_'+k,{name:n,layer:'att',st:'sp_'+k,tabs:[],ext:1});for(const z in SPZN){hid(ATTS,'sp_'+k+'_'+z,{name:n+'（'+SPZN[z]+'）',band:'mid',wt:Math.round(WT[g]*[0.4,1,2.2][SPI[z]]*100)/100});hid(EDGET,'tAtt_sp_'+k+'_'+z,{name:n+'（'+SPZN[z]+'）',layer:'att',st:'sp_'+k+'_'+z,tabs:[],ext:1});}}}}
+// 17（絵 1349 のすね）：面取りの細長い受け板に、形の少しずつちがう灰色の円盤が3つ
+SPB.dc=c=>{const {d,lv,W,H,body,lo,hi}=c,{GY,DK}=W4,S=spFace(c),{X,hu,tb}=S,q=[0.62,1,1.6][lv],g=['#767c84','#8a8f96','#5c6168'];
+  hu([[0,W*0.62,-H,H],[d*0.24,W*0.62,-H,H],[d*0.34,W*0.5,-H+W*0.14,H-W*0.14]],W*0.2,W*0.16,body);for(const e of[-1,1]){X.bolts(e*W*0.42,-H*0.92,e*W*0.42,H*0.92,d*0.33,5+lv*2,0.022*q);hu([[d*0.08,W*0.1,-H*0.7,H*0.7,e*W*0.72],[d*0.26,W*0.08,-H*0.66,H*0.66,e*W*0.72]],W*0.05,W*0.04,lo);}
+  [[0.64,0.86],[0,1],[-0.64,0.82]].forEach(([v,k],i)=>{const r=Math.min(W*0.86,H*0.3)*k,y=v*H;const P=(a,b,o0,o1,cc)=>X.ring(X.ci(0,y,r*a,28),X.ci(0,y,r*b,28),o0,o1,cc);X.poly(X.ci(0,y,r,28),d*0.2,d*0.74,g[0],null,0.96);P(0.97,0.8,d*0.7,d*0.9,g[1]);X.poly(X.ci(0,y,r*0.8,26),d*0.7,d*0.78,g[2]);
+    if(i===1){for(let z=0;z<6;z++){const a=z*1.047;X.bar([Math.cos(a)*r*0.3,y+Math.sin(a)*r*0.3,d*0.82],[Math.cos(a)*r*0.74,y+Math.sin(a)*r*0.74,d*0.82],r*0.13,g[1]);}}else{P(0.62,0.5,d*0.76,d*0.9,g[1]);for(let z=0;z<3;z++)X.box(-r*0.34,r*0.34,y+r*(-0.26+z*0.2),y+r*(-0.16+z*0.2),d*0.78,d*0.86,g[1]);}
+    X.poly(X.ci(0,y,r*0.26,16),d*0.76,d*1.02,i===1?body:g[0],null,0.8);for(let z=0;z<10;z++){const a=z*0.628;X.bolt(Math.cos(a)*r*0.885,y+Math.sin(a)*r*0.885,d*0.9,0.018*q);}});
+  for(const v of[-0.32,0.32]){X.pan(-W*0.3,W*0.3,v*H-0.05*q,v*H+0.05*q,0.02*q,d*0.3,d*0.5,hi);X.bolt(0,v*H,d*0.5,0.022*q);}tb([[W*0.5,-H*0.8,d*0.3],[W*0.96,-H*0.5,d*0.36],[W*0.96,H*0.4,d*0.36],[W*0.5,H*0.8,d*0.3]],0.026*q,0.1*q,DK,7);};
+// 18（絵 1349 のすね）：黒い四角い箱が2列5段。橙の縁の丸い口、外の枠と支え
+SPB.gr=c=>{const {d,lv,W,H,body,lo,hi}=c,{GY,DK,BK}=W4,S=spFace(c),{X,hu,tb}=S,q=[0.58,1,1.6][lv],or='#d08a3c',bx='#4a4c50',b2='#36383c';hu([[0,W*0.9,-H*0.94,H*0.94],[d*0.3,W*0.9,-H*0.94,H*0.94],[d*0.4,W*0.82,-H*0.88,H*0.88]],0.06*q,0.04*q,body);
+  const a=W*0.96,h=H*2/5;for(let i=0;i<5;i++)for(const e of[-1,1]){const u=e*a*0.5,v=-H+h*(i+0.5),w=a*0.46,t=h*0.45,o=d*(0.94+0.05*((i+(e>0?1:0))%2));hu([[d*0.34,w,v-t,v+t,u],[o*0.92,w,v-t,v+t,u],[o,w*0.9,v-t*0.9,v+t*0.9,u]],0.035*q,0.03*q,(i+(e>0?1:0))%3?bx:b2);const r=Math.min(w,t)*0.62;X.ring(X.ci(u,v,r,20),X.ci(u,v,r*0.76,20),o-0.02,o+0.03*q,or);X.poly(X.ci(u,v,r*0.78,18),o-0.02,o+0.006,BK);X.poly(X.ci(u,v,r*0.42,14),o,o+0.026*q,or,null,0.8);X.poly(X.ci(u,v,r*0.16,8),o+0.02*q,o+0.034*q,DK);for(const p of[-1,1])for(const s of[-1,1])X.bolt(u+p*w*0.74,v+s*t*0.74,o,0.016*q);}
+  for(const e of[-1,1]){X.pan(e*W-0.03*q,e*W+0.03*q,-H*0.98,H*0.98,0.02*q,0,d*0.7,hi);for(const v of[-0.6,0,0.6]){X.pan(e*W*1.0-0.06*q,e*W*1.0+0.06*q,v*H-0.07*q,v*H+0.07*q,0.02*q,d*0.2,d*0.8,lo);X.bolt(e*W,v*H,d*0.8,0.024*q);}tb([[e*W*0.5,H*0.94,d*0.3],[e*W*0.6,H*1.06,d*0.4],[e*W*0.2,H*1.08,d*0.4],[e*W*0.1,H*0.94,d*0.3]],0.018*q,0.05*q,DK,6);}X.grip(-W*0.3,-H*0.98,W*0.3,-H*0.98,d*0.4,0.1*q,0.018*q,GY);};
+// 19（絵 1353 の背中）：縁の丸い大きな一枚の荷。両わきと上に取っ手、面はへこみと継ぎ目と鋲
+SPB.bp=c=>{const {d,lv,W,H,body,roof}=c,{GY,DK}=W4,S=spFace(c),{X,hu,tb}=S,q=[0.6,1,1.6][lv],b='#b4ac92',C=dsC(b),m=dsC(body);for(const e of[-1,1]){hu([[0,0.07*q,-H*0.7,H*0.7,e*W*0.5],[d*0.4,0.07*q,-H*0.7,H*0.7,e*W*0.5]],0.02*q,0.02*q,'#5a5e62');X.pan(e*W*0.5-0.12*q,e*W*0.5+0.12*q,-H*0.78,-H*0.6,0.03*q,0,0.05*q,DK);}
+  hu([[d*0.28,W*0.82,-H*0.94,H*0.92],[d*0.4,W*0.95,-H,H],[d*0.8,W*0.95,-H,H],[d*0.96,W*0.82,-H*0.9,H*0.9],[d,W*0.7,-H*0.82,H*0.82]],W*0.22,W*0.16,b);const o=d;X.pan(-W*0.56,W*0.56,-H*0.62,H*0.66,0.1*q,o-0.03,o+0.03*q,C.hi,null,0.97);X.box(-W*0.5,W*0.5,H*0.1,H*0.1+0.014*q,o+0.03*q,o+0.034*q,C.dk);X.box(-W*0.16,-W*0.15,-H*0.5,H*0.08,o+0.03*q,o+0.034*q,C.dk);for(const u of[-1,1])for(const v of[-0.54,-0.2,0.2,0.58])X.bolt(u*W*0.48,v*H,o+0.03*q,0.026*q);dsBits(X.fcx||{...X,pan:(a,b2,c2,d2,r,p,s,cc,op,k)=>X.pan(a,b2,c2,d2,r,o+0.03*q+p,o+0.03*q+s,cc,op,k),box:(a,b2,c2,d2,p,s,cc)=>X.box(a,b2,c2,d2,o+0.03*q+p,o+0.03*q+s,cc),ring:(a,b2,p,s,cc)=>X.ring(a,b2,o+0.03*q+p,o+0.03*q+s,cc),poly:(a,p,s,cc)=>X.poly(a,o+0.03*q+p,o+0.03*q+s,cc),bolt:(u,v,p,s)=>X.bolt(u,v,o+0.03*q+p,s),bolts:(a,b2,c2,d2,p,n,s)=>X.bolts(a,b2,c2,d2,o+0.03*q+p,n,s)},-W*0.4,W*0.4,-H*0.5,H*0.5,7+lv*4,33,q*0.8,C);
+  X.pan(W*0.1,W*0.34,H*0.4,H*0.48,0.015*q,o,o+0.045*q,'#c44a3a');
+  for(const e of[-1,1]){for(const v of[-0.6,-0.1,0.4])tb([[e*W*0.9,(v-0.1)*H,d*0.6],[e*(W*0.95+0.16*q),(v-0.1)*H,d*0.6],[e*(W*0.95+0.16*q),(v+0.16)*H,d*0.6],[e*W*0.9,(v+0.16)*H,d*0.6]],0.032*q,0.06*q,m.hi,9);for(const v of[-0.36,0.14,0.66]){X.pan(e*W*0.97-0.04*q,e*W*0.97+0.04*q,v*H-0.07*q,v*H+0.07*q,0.02*q,d*0.44,d*0.76,C.lo);}}
+  tb([[-W*0.4,H*0.94,d*0.6],[-W*0.4,H+0.16*q,d*0.6],[W*0.4,H+0.16*q,d*0.6],[W*0.4,H*0.94,d*0.6]],0.034*q,0.07*q,m.hi,9);for(const e of[-1,1])tb([[e*W*0.3,-H*0.96,d*0.5],[e*W*0.4,-H*1.1,d*0.4],[e*W*0.2,-H*1.12,d*0.2],[e*W*0.2,-H*0.9,0.02]],0.024*q,0.08*q,DK,7);};
+// 20（絵 1351 の上）：帯の巻いた丸い缶を横に並べ、前と上を生成り色の太い手すり管が囲む
+SPB.cn=c=>{const {d,lv,W,H,body,lo,hi}=c,{GY,DK}=W4,S=spFace(c),{X,hu,tb,cy}=S,q=[0.58,1,1.6][lv],or=BTM.or,o2=BTM.o2,cr='#cfd09a',r=Math.min(d*0.42,H*0.56),oc=d*0.48;X.pan(-W*0.96,W*0.96,-H*0.92,-H*0.6,0.04*q,0,0.06*q,DK);
+  const n=2+(lv>0?1:0),st=W*1.84/n;for(let i=0;i<n;i++){const u=-W*0.92+st*(i+0.5),a=st*0.43,y=-H*0.2+(i%2)*H*0.08;cy([u-a,y,oc],[u+a,y,oc],r,i%2?o2:or,24);for(const t of[-0.72,-0.24,0.24,0.72])cy([u+t*a-0.022*q,y,oc],[u+t*a+0.022*q,y,oc],r*1.07,i%2?or:o2,24);for(const e of[-1,1]){cy([u+e*a,y,oc],[u+e*(a+0.035*q),y,oc],r*0.8,GY,20);cy([u+e*(a+0.03*q),y,oc],[u+e*(a+0.06*q),y,oc],r*0.3,DK,12);}
+    X.pan(u-a*0.36,u+a*0.36,y-r*0.3,y+r*0.34,0.02*q,oc+r*0.9,oc+r*1.06,i%2?'#788a58':BTM.gn,null,0.93);X.bolts(u-a*0.26,y+r*0.2,u+a*0.26,y+r*0.2,oc+r*1.06,2,0.018*q);hu([[0,a*0.5,y-r*1.1,y-r*0.5,u],[oc,a*0.5,y-r*1.12,y-r*0.6,u]],0.03*q,0.03*q,'#5a5e62');}
+  for(const [y,o] of[[H*0.62,d*0.95],[H*0.92,d*0.4]])tb([[-W,-H*0.5,0.02],[-W,-H*0.3,o],[-W,y,o],[W,y,o],[W,-H*0.3,o],[W,-H*0.5,0.02]],0.045*q,0.14*q,cr,11);for(const u of[-0.5,0.06,0.55]){tb([[u*W,H*0.62,d*0.95],[u*W,H*0.92,d*0.4],[u*W,H*0.7,0.02]],0.032*q,0.08*q,shadeHex(cr,0.86),9);for(const [y,o] of[[H*0.62,d*0.95],[H*0.92,d*0.4]])cy([u*W-0.05*q,y,o],[u*W+0.05*q,y,o],0.062*q,body,12);}for(const e of[-1,1])for(const y of[-0.1,0.4])cy([e*W,y*H-0.03*q,d*0.95],[e*W,y*H+0.03*q,d*0.95],0.062*q,body,12);};
+// 21（絵 1352 の後ろ）：帯の付いた太い筒が横へのび、はしで下へ折れて口を開く
+SPB.th=c=>{const {d,lv,W,H,body,lo,hi}=c,{GY,DK,BK}=W4,S=spFace(c),{X,hu,tb,cy}=S,q=[0.56,1,1.6][lv],g=BTM.b3,g1=BTM.b1,r=Math.min(d*0.46,H*0.4),oc=d*0.52,y=H*0.42,ue=-W*0.58;X.pan(-W*0.5,W*0.96,y-r*0.8,y+r*0.8,0.06*q,0,d*0.14,DK);
+  cy([W*0.94,y,oc],[W*0.3,y,oc],r*0.98,body,26);cy([W*0.3,y,oc],[ue,y,oc],r*0.86,g,26);for(const [u,k,cc] of[[0.94,1.06,lo],[0.62,1.05,hi],[0.3,1.06,lo],[0.12,0.95,g1],[-0.06,0.95,g1],[-0.24,0.95,g1]])cy([u*W-0.035*q,y,oc],[u*W+0.035*q,y,oc],r*k,cc,26);cy([W*0.97,y,oc],[W*1.02,y,oc],r*0.7,GY,20);cy([W*1.02,y,oc],[W*1.05,y,oc],r*0.3,DK,12);
+  // 折れ：だんだん向きの変わる輪
+  const R=r*1.05,n=7,P=[];for(let i=0;i<=n;i++){const a=i/n*1.35;P.push([ue-Math.sin(a)*R,y-R+Math.cos(a)*R,oc,a]);}for(let i=0;i<n;i++)cy(P[i].slice(0,3),P[i+1].slice(0,3).map((v,k)=>v+(v-P[i][k])*0.12),r*(0.86+0.015*i),i%2?g1:g,26);
+  const E=P[n],dx=-Math.cos(E[3]),dy=-Math.sin(E[3]),at=t=>[E[0]+dx*t,E[1]+dy*t,oc],l=H*0.62;cy(at(0),at(l*0.5),r*0.98,g,26);cy(at(l*0.46),at(l*0.56),r*1.08,body,26);cy(at(l*0.56),at(l*0.94),r*1.02,g1,26);cy(at(l*0.94),at(l),r*1.12,hi,26);cy(at(l),at(l+0.01*q),r*0.86,BK,24);cy(at(l+0.005*q),at(l+0.03*q),r*0.4,g,16);for(let i=0;i<8;i++){const a=i*0.785,u=[-dy*Math.cos(a)*r*0.99,dx*Math.cos(a)*r*0.99,Math.sin(a)*r*0.99],p=at(l),s=at(l+0.03*q);cy(p.map((v,k)=>v+u[k]),s.map((v,k)=>v+u[k]),0.026*q,GY,6);}
+  // 支え・細い筒・線
+  for(const u of[0.46,-0.1]){hu([[0,0.08*q,y-r*1.3,y+r*1.2,u*W],[oc,0.08*q,y-r*1.1,y+r*1.08,u*W]],0.03*q,0.03*q,DK);X.bolt(u*W,y+r*0.6,oc+r*0.95,0.03*q);}tb([[W*0.8,y-r*0.9,oc],[W*0.5,y-r*1.5,oc*0.9],[-W*0.3,y-r*1.4,oc*0.9],[ue-R*0.3,y-R*1.6,oc]],0.05*q,0.16*q,'#8a929c',9);tb([[W*0.7,y+r*1.0,oc*0.7],[W*0.2,y+r*1.3,oc*0.7],[-W*0.2,y+r*0.9,oc*0.7]],0.03*q,0.12*q,DK,7);
+  X.pan(W*0.5,W*0.76,y-r*0.36,y+r*0.36,0.03*q,oc+r*0.86,oc+r*1.08,hi,null,0.93);X.bolts(W*0.55,y+r*0.22,W*0.71,y+r*0.22,oc+r*1.08,2,0.02*q);X.box(W*0.56,W*0.7,y-r*0.12,y-r*0.08,oc+r*1.08,oc+r*1.09,DK);};
+// 22（絵 1350 の腰）：青灰の角ばった機械の塊。左右に赤い目、間に羽と筒、下に丸い口と線
+SPB.rm=c=>{const {d,lv,W,H,body,lo,hi}=c,{GY,DK,BK}=W4,S=spFace(c),{X,hu,tb,cy}=S,q=[0.56,1,1.6][lv],g=BTM.b3,g1=BTM.b1,g2=BTM.b2;hu([[0,W*0.96,-H*0.6,H*0.86],[d*0.5,W*0.96,-H*0.6,H*0.86],[d*0.62,W*0.86,-H*0.52,H*0.74]],0.08*q,0.06*q,g1);
+  hu([[d*0.3,W*0.98,H*0.6,H*0.98],[d*0.74,W*0.94,H*0.58,H*0.96],[d*0.82,W*0.86,H*0.62,H*0.86]],0.05*q,0.04*q,g);X.bolts(-W*0.78,H*0.74,W*0.78,H*0.74,d*0.82,7,0.022*q);for(let i=0;i<3;i++)X.pan(W*(-0.5+i*0.5)-0.1*q,W*(-0.5+i*0.5)+0.1*q,H*0.9,H*1.06,0.02*q,d*0.3,d*0.6,i===1?body:g2);
+  for(const e of[-1,1]){const u=e*W*0.64,r=Math.min(W*0.24,H*0.36);hu([[d*0.5,r*1.15,-r*1.1,r*1.15,u],[d*0.86,r*1.1,-r*1.05,r*1.1,u],[d*0.92,r*0.98,-r*0.95,r*1.0,u]],0.06*q,0.04*q,g);X.ring(X.ci(u,0,r*0.82,22),X.ci(u,0,r*0.58,22),d*0.88,d*1.06,g2);X.poly(X.ci(u,0,r*0.6,20),d*0.88,d*0.94,BK);X.poly(X.ci(u,0,r*0.42,18),d*0.94,d*1.02,'#e03a2a',{em:1,glow:0.45},0.8);X.poly(X.ci(u-r*0.12,r*0.12,r*0.08,8),d*1.015,d*1.03,'#ffd0c8',{em:1,glow:0.7});for(const a of[-1,1])for(const b of[-1,1])X.bolt(u+a*r*0.86,b*r*0.84,d*0.92,0.02*q);
+    cy([e*W*0.94,-H*0.1,d*0.4],[e*W*1.06,-H*0.1,d*0.4],H*0.2,g2,18);cy([e*W*1.06,-H*0.1,d*0.4],[e*W*1.1,-H*0.1,d*0.4],H*0.12,GY,14);tb([[e*W*0.9,H*0.4,d*0.5],[e*W*1.08,H*0.3,d*0.6],[e*W*1.04,-H*0.5,d*0.5],[e*W*0.8,-H*0.6,d*0.4]],0.03*q,0.1*q,e>0?'#8a4a34':DK,7);cy([u,-H*0.5,d*0.5],[u,-H*0.96,d*0.5],r*0.42,g,18);for(const t of[0.62,0.8])cy([u,-H*t,d*0.5],[u,-H*(t+0.06),d*0.5],r*0.5,g2,18);cy([u,-H*0.96,d*0.5],[u,-H,d*0.5],r*0.5,DK,18);}
+  X.frame(-W*0.32,W*0.32,-H*0.4,H*0.46,0.05*q,0.05*q,d*0.56,d*0.84,g);X.pan(-W*0.29,W*0.29,-H*0.36,H*0.42,0.03*q,d*0.56,d*0.64,BK);for(let i=0;i<6;i++){const v=-H*0.28+i*H*0.125;X.pan(-W*0.25,W*0.25,v-H*0.035,v+H*0.035,0.01*q,d*0.64,d*0.78,i%2?g:g2);}X.pan(-W*0.06,W*0.06,-H*0.34,H*0.4,0.02*q,d*0.7,d*0.88,body);X.bolts(0,-H*0.24,0,H*0.3,d*0.88,3,0.022*q);
+  for(const u of[-0.2,0,0.2]){cy([u*W,-H*0.44,d*0.6],[u*W,-H*0.86,d*0.46],0.06*q,u?GY:g,12);cy([u*W,-H*0.86,d*0.46],[u*W,-H*0.92,d*0.44],0.085*q,DK,12);}tb([[-W*0.4,-H*0.5,d*0.6],[-W*0.2,-H*0.74,d*0.8],[W*0.2,-H*0.74,d*0.8],[W*0.4,-H*0.5,d*0.6]],0.035*q,0.12*q,DK,8);};
