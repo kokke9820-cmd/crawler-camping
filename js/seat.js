@@ -16,7 +16,7 @@ function gsScan(F,gnd,o){o=o||{};const c=o.c||0.6,tol=o.tol==null?0.15:o.tol,N=F
   for(let i=0;i<N;i++){const f=F[i];if(f.gd||f.air||(pg[pc[i]]&&!box(f,k=>C8.has(k))))continue;near[i]=1;gsWalk(f.v,c,()=>{area++;});}
   const H=gsHash(Math.min(area*2+64,1<<25)),H2=gsHash(Math.min(area*2+64,1<<25));for(let i=0;i<N;i++)if(near[i]){const id=pc[i];gsWalk(F[i].v,c*0.5,(x,y,z)=>{const a=x/c,b=y/c,d=z/c;let e=H.at(Math.floor(a),Math.floor(b),Math.floor(d),id);if(e>=0&&e!==id)un(e,id);e=H2.at(Math.floor(a+.5),Math.floor(b+.5),Math.floor(d+.5),id);if(e>=0&&e!==id)un(e,id);});}
   const ok=new Uint8Array(N);for(let i=0;i<N;i++)if(!F[i].gd&&!F[i].air&&pg[pc[i]])ok[fd(i)]=1;const M=new Map(),FT=new Map();
-  for(let i=0;i<N;i++){const f=F[i];if(f.gd||f.air)continue;const r=fd(i);if(ok[r]){/* 片側だけ地面から浮いた、すその角 */const p=pc[i];if(pg[p])for(const q of f.v)if(q[1]<lo[p]+0.2){const d=q[1]-g(q[0],q[2]);if(d>(o.foot||0.4)&&d<=GSF&&q[1]-gnd(q[0],q[2])>(o.foot||0.4)){let e=FT.get(p);if(!e)FT.set(p,e={p,d:0,y:lo[p]+0.2});e.d=Math.max(e.d,d);}}continue;}
+  for(let i=0;i<N;i++){const f=F[i];if(f.gd||f.air)continue;const r=fd(i);if(ok[r]){/* 片側だけ地面から浮いた、すその角 */const p=pc[i];if(pg[p]&&!gsWater(f))for(const q of f.v)if(q[1]<lo[p]+0.2){const d=q[1]-g(q[0],q[2]);if(d>(o.foot||0.4)&&d<=GSF&&q[1]-gnd(q[0],q[2])>(o.foot||0.4)){let e=FT.get(p);if(!e)FT.set(p,e={p,d:0,y:lo[p]+0.2});e.d=Math.max(e.d,d);}}continue;}
     let b=M.get(r);if(!b)M.set(r,b={f:[],gap:1e9,n:0});b.f.push(i);for(const q of f.v)b.gap=Math.min(b.gap,q[1]-g(q[0],q[2]));}
   return{fl:[...M.values()],ft:[...FT.values()],pc,near,g};}
 // 浮いた部品ごとに、いちばん近い物か地面まで寄せる。mx より遠い物は far に残す（人が見て直す）。近い範囲→広い範囲の2回に分けて探す
@@ -43,10 +43,12 @@ function gsApply(F,t,gnd,nm){if(!t)return F;if(t[0]!==F.length){GSW.push(nm);con
   const mvF=(f,d)=>{f.v=f.v.map(q=>[q[0]+d[0],q[1]+d[1],q[2]+d[2]]);f.fc=f.fc.map((v,e)=>v+d[e]);};const A=t[2];for(let k=0;k<A.length;k+=5){const d=[A[k+2]/20,A[k+3]/20,A[k+4]/20];for(let i=A[k];i<A[k]+A[k+1];i++)mvF(F[i],d);}
   const Q=t[3];if(Q.length){const L=[];for(let k=0;k<Q.length;k+=2)for(let i=Q[k];i<Q[k]+Q[k+1];i++)L.push(F[i]);gsFoot(L,gnd,0,0,GSF);}return F;}
 // 部品のすその角を、その場の地面の少し下まで伸ばす
+// 湖の水面は「すそ」ではない（湖の底まで曲げてしまうと、岸の近くの水が消えて見える）
+const gsWater=f=>{const y=f.v[0][1];let ok=false;for(const W of[typeof CHL!=='undefined'?CHL.W:null,typeof SKL!=='undefined'?SKL.W:null])if(W!=null&&Math.abs(y-W)<0.09)ok=true;if(ok)for(const q of f.v)if(Math.abs(q[1]-y)>0.03)return false;return ok;};
 const GSF=9; // これより高く地面から離れた角は、穴や谷をまたぐ梁や橋なので伸ばさない（伸ばすと巨大な壁になる）
 function gsFoot(L,gnd,sl,tc,mx){sl=sl||0.2; // sl＝すそと見なす高さの幅、tc＝どこかが地面からこの高さより下にある部品だけ
   const N=L.length,par=Array.from({length:N},(_,i)=>i),fd=i=>{while(par[i]!==i)i=par[i]=par[par[i]];return i;},H=gsHash(N*12+16),lo=new Map();L.forEach((f,i)=>{for(const q of f.v){const e=H.at(Math.round(q[0]*GSQ),Math.round(q[1]*GSQ),Math.round(q[2]*GSQ),i);if(e>=0){const a=fd(e),b=fd(i);if(a!==b)par[b]=a;}}});L.forEach((f,i)=>{const r=fd(i);for(const q of f.v)lo.set(r,Math.min(lo.has(r)?lo.get(r):1e9,q[1]));});const on=new Set();if(tc)L.forEach((f,i)=>{const r=fd(i);if(!on.has(r))for(const q of f.v)if(q[1]<gnd(q[0],q[2])+tc){on.add(r);break;}});
-  L.forEach((f,i)=>{const r=fd(i),y=lo.get(r)+sl;if(tc&&!on.has(r))return;f.v=f.v.map(q=>{if(q[1]>=y)return q;const g=gnd(q[0],q[2]);return mx&&q[1]-g>mx?q:[q[0],Math.min(q[1],g-0.3),q[2]];});});}
+  L.forEach((f,i)=>{const r=fd(i),y=lo.get(r)+sl;if(tc&&!on.has(r)||gsWater(f))return;f.v=f.v.map(q=>{if(q[1]>=y)return q;const g=gnd(q[0],q[2]);return mx&&q[1]-g>mx?q:[q[0],Math.min(q[1],g-0.3),q[2]];});});}
 // 貼り付けた板（角でつながった面が全部ほぼ同じ向きの、薄い1枚）を、うしろの面にぴったり付ける。重なりの順は f.dc（元のすき間）で、描くときに決める
 const GSD=2.3;
 function* gsDecalG(F,o){const N=F.length,S=4;let nv=0;for(const f of F)nv+=f.v.length;const H=gsHash(nv*2+16),vi=new Int32Array(nv),v0=new Int32Array(N+1);let u=0,q0=0;const own=new Int32Array(nv),par=new Int32Array(N),fd=i=>{while(par[i]!==i)i=par[i]=par[par[i]];return i;};for(let i=0;i<N;i++)par[i]=i;
