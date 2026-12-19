@@ -15,14 +15,17 @@ function ldAlloc(g){const N=g.N=Math.round(g.R*2/g.S),M=g.M=N+1+LDM*2,n=M*M;Obje
 const ldIx=(g,i,j)=>{const M=g.M;let a=i%M,b=j%M;if(a<0)a+=M;if(b<0)b+=M;return b*M+a;};
 function ldSample(g,i,j,q){const x=i*g.S,z=j*g.S;const tc=LAND.tc&&typeof TC!=='undefined';if(tc)TC.low=!!TC.loc;TERDRAW=true;let h=groundH(x,z),t=surfAt(x,z);TERDRAW=false;if(tc)TC.low=false;if(g.i&&lakeSDw(x,z)<-4){const c=chkSDw(x,z)<-4;h=c?CHL.W:SKL.W;t=255;}g.H[q]=h;g.T[q]=t;g.KX[q]=i;g.KZ[q]=j;g.st[q]=2;
   const w=bioW(x,z),b=q*6,bio=t===SURF_RIVER||t===SURF_BIO.dune||t===SURF_BIO.rock||t===SURF_BIO.crack||t===SURF_BIO.salt;let s=t===1?0.8:w.dune,r=t===2?0.9:t===6?1:w.rock,c=w.crack,a=w.salt;
-  if(t>6&&!bio){s*=0.5;a*=0.3;c*=0.4;}if(t===0&&!s)s=0.25;if(t===SURF_RIVER)s=Math.max(s,0.6);
-  g.B[b]=s;g.B[b+1]=r;g.B[b+2]=c;g.B[b+3]=a;const d=Math.min(40,roadDist(x,z));g.B[b+4]=d*RDS;g.B[b+5]=d;}
+  if(t>6&&!bio){s*=0.5;a*=0.3;c*=0.4;}if(t===0&&!s)s=0.25;if(t===SURF_RIVER)s=Math.max(s,0.6);if(c>0.02)for(const e of MAP.cities){const r=Math.hypot(x-e.x,z-e.z);if(r<e.r*1.5){c*=0.22+0.78*smooth01((r-e.r*1.05)/(e.r*0.45));break;}}
+  if(c>0.05&&CHL.c&&chkField(x,z))c*=0.15;g.B[b]=s;g.B[b+1]=r;g.B[b+2]=c;g.B[b+3]=a;const d=Math.min(40,roadDist(x,z));g.B[b+4]=d*RDS;g.B[b+5]=d;}
 // 地面の色（場所の種類・遺跡の土・急な斜面の岩）
 function ldCol(x,z,t,h,ny){if(t===255){const d=clamp(-lakeSDw(x,z)/500,0,1);return lerp3([0.40,0.60,0.58],[0.13,0.33,0.42],d);}let base=SURF[t].col;const own=ARC.s&&t>=ARHOLE-4&&t<=ARHOLE,trs=TRS.s&&(t===TRSURF||t===TRSURF+1);
   if(own){const l=arcL(x,z);base=arcCol(l[0],l[1]);}
   else if(trs){const l=trsL(x,z);base=trsCol(l[0],l[1]);}
   else{if(t===3)base=SURF[0].col;if(t===0||t===3)base=lerp3(base,[214,172,112],0.35);if(t===SURF_BIO.dune||t===1)base=[226,184,118];
     if(TAL.c){const tk=1-smooth01((Math.hypot(x-TAL.c.x,z-TAL.c.z)-1900)/700);if(tk>0)base=lerp3(base,[206,152,100],tk*0.9);}}
+  // チャルカムの湖のまわり：岸に近いほど草の緑が混ざる
+  if(CHL.c&&Math.hypot(x-CHL.c.x,z-CHL.c.z)<6200){const sd=lakeSDw(x,z);if(sd>0&&sd<900){const k=(1-sd/900)*clamp(0.55+fbm(x/90,z/90,913,3)*1.5,0,1);base=lerp3(base,[134,146,78],k*0.75);}}
+  {const f=chkField(x,z)||gpAt(x,z);if(f)return lerp3(base,f[0],Math.min(1,f[1])).map(c=>c/255);}
   if(MAP.mkg){const sl=rkSoil(x,z);if(sl)base=lerp3(base,sl[0],sl[1]);}
   let v=1+fbm(x/420,z/420,331,2)*0.09;
   if(!own&&!trs&&t!==SURF_BIO.dune&&ny<0.9&&(t!==SURF_BIO.salt||ny<0.75)){const k=clamp((0.9-ny)/0.24,0,1);base=lerp3(base,[158,112,78],k*0.75);}
@@ -134,7 +137,7 @@ function debInit(){DEB.P=mkProg(VS_DEB,FS_MAIN);gl.useProgram(DEB.P.p);for(const
 function debFill(){const g=LAND.G[0],Q=DEB.Q,k=Math.round(VEH.x/Q)+','+Math.round(VEH.z/Q)+','+g.live.join()+(g.prov?1:0);if(k===DEB.k)return;DEB.k=k;const C=DEB.C,R=DEB.R+Q*0.75,out=DEB.S.map(()=>[]),cx=Math.round(VEH.x/Q)*Q,cz=Math.round(VEH.z/Q)*Q;
   for(let j=Math.floor((cz-R)/C);j<=(cz+R)/C;j++)for(let i=Math.floor((cx-R)/C);i<=(cx+R)/C;i++){let n=Math.sin(i*127.1+j*311.7)*43758.5453;const r1=n-Math.floor(n);n=Math.sin(i*269.5+j*183.3)*43758.5453;const r2=n-Math.floor(n);n=Math.sin(i*419.2+j*71.9)*43758.5453;const r3=n-Math.floor(n),x=(i+r1)*C,z=(j+r2)*C;if(Math.hypot(x-cx,z-cz)>R)continue;
     const q=ldIx(g,Math.round(x/g.S),Math.round(z/g.S));if(!g.st[q]||g.KX[q]!==Math.round(x/g.S)||g.KZ[q]!==Math.round(z/g.S)||g.T[q]===4||g.B[q*6+5]<7.5)continue;const b=q*6,du=g.B[b],ro=g.B[b+1],cr=g.B[b+2],sa=g.B[b+3],cl=vnoise(x/26,z/26,8131)*0.5+0.5;
-    const pr=clamp(0.34+ro*0.35+cr*0.1-du*0.42-sa*0.28,0.03,0.8)*(0.25+1.5*cl*cl);if(r3>pr)continue;const s=r3/pr,h=terAt(TER.H,x,z);if(!(h>-1e6))continue;const hx=terAt(TER.H,x+1,z),hz=terAt(TER.H,x,z+1),sl=hx>-1e6&&hz>-1e6?Math.hypot(hx-h,hz-h):0;const o=q*LVS,V=g.V,gc=[V[o+6],V[o+7],V[o+8]],dry=1-ro-sa-du*0.6;
+    const pr=clamp(0.34+ro*0.35+cr*0.1-du*0.42-sa*0.28,0.03,0.8)*(0.25+1.5*cl*cl);if(r3>pr)continue;{const w=gpAt(x,z);if(w&&w[3]>0.9&&w[1]>0.45)continue;}/* 水・油の中には石を置かない */const s=r3/pr,h=terAt(TER.H,x,z);if(!(h>-1e6))continue;const hx=terAt(TER.H,x+1,z),hz=terAt(TER.H,x,z+1),sl=hx>-1e6&&hz>-1e6?Math.hypot(hx-h,hz-h):0;const o=q*LVS,V=g.V,gc=[V[o+6],V[o+7],V[o+8]],dry=1-ro-sa-du*0.6;
     const gr=s>0.8&&dry>0.3&&cl>0.45,t=gr?5+(r1*2|0):(s*97|0)%5,sz=gr?0.7+r2*0.9:0.14+Math.pow((s*31.7)%1,6)*1.25+r1*0.16,m=gr?[0.62,0.52,0.30].map(v=>v*(0.8+r1*0.4)):gc.map((v,e)=>lerp(v,[0.66,0.54,0.44][e],0.35)*(0.86+r2*0.4));out[t].push(x,h-(gr?0.03+Math.min(0.12,sl*0.1):sz*(0.2+Math.min(0.6,sl*0.8))),z,sz,m[0],m[1],m[2],r1*6.28);}
   out.forEach((a,i)=>{const o=DEB.S[i];o.c=a.length/8;gl.bindBuffer(gl.ARRAY_BUFFER,o.ib);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(a),gl.DYNAMIC_DRAW);});}
 function debDraw(sky,WM){if(DEB.bad||landTC()||(WX.fk||0)>0.9)return;if(!DEB.P)try{debInit();}catch(e){console.warn('deb',e);DEB.bad=true;return;}debFill();const P=DEB.P,u=P.u;ldUni(P,1);gl.uniformMatrix4fv(u.uVP,false,VPm);gl.uniformMatrix4fv(u.uModel,false,WM);gl.uniform3fv(u.uLight,sky.light);gl.uniform3fv(u.uEye,eye);gl.uniform3fv(u.uFog,HAZE.map(v=>v/255));gl.uniform1f(u.uAlpha,1);gl.uniform4fv(u.uTint,[0,0,0,0]);const e=eyeWorld();gl.uniform2f(u.uCen,e[0]*0.4+VEH.x*0.6,e[1]*0.4+VEH.z*0.6);

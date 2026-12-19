@@ -80,3 +80,14 @@ function gsSmall(F,gnd){const s=gsSolve(F,gnd||(gnd=()=>0),gnd.length?{c:1,mx:3.
 const GST={};
 function gsTab(nm,F,gnd){if(GST[nm]&&!GST.off)gsApply(F,GST[nm],gnd,nm);return F;}
 function gsFlat(parts){const F=[];for(const p of parts)for(const f of p.faces)F.push(f);return F;}
+// ---- 曲面をなめらかに：となりの面との角度が小さい所だけ向きをならす（家の角・段のふちは、くっきりのまま） ----
+// cs＝ならす角度の限界（cos）。k＝1なら完全になめらか。形の面 F にそのまま書きこむ（f.vn）
+function*gsAutoG(F,cs,k,u){const ok=f=>!f.gd&&!f.vn&&!f.dc&&!f.air&&f.v.length<=4&&f.v.length>2,G=[];let n=0;for(const f of F)if(ok(f))G.push(f);if(!G.length)return;
+  const o=G[0].v[0],U=u||12,key=q=>(Math.round((q[0]-o[0])*U)+131072)*17179869184+(Math.round((q[2]-o[2])*U)+131072)*65536+(Math.round((q[1]-o[1])*U)+32768),M=new Map(),NX=[],FI=[],AR=[],S0=f=>{const v=f.v,q=v[2];let a=0;for(let i=1;i+1<v.length;i++){const x1=v[i][0]-v[0][0],y1=v[i][1]-v[0][1],z1=v[i][2]-v[0][2],x2=v[i+1][0]-v[0][0],y2=v[i+1][1]-v[0][1],z2=v[i+1][2]-v[0][2];a+=Math.hypot(y1*z2-z1*y2,z1*x2-x1*z2,x1*y2-y1*x2);}return a;};
+  for(let i=0;i<G.length;i++){const f=G[i],a=S0(f);AR.push(a);for(const q of f.v){const K=key(q),h=M.get(K);NX.push(h===undefined?-1:h);FI.push(i);M.set(K,NX.length-1);}if(++n%4000===0)yield;}
+  for(let i=0;i<G.length;i++){const f=G[i],N=f.n;let ch=false;const vn=f.v.map(q=>{let a=0,b=0,c=0,r=0,g=0,bl=0,w=0,e=M.get(key(q)),t=0;while(e>=0&&t++<40){const h=G[FI[e]],m=h.n,d=m[0]*N[0]+m[1]*N[1]+m[2]*N[2],A=AR[FI[e]];if(d>cs){a+=m[0]*A;b+=m[1]*A;c+=m[2]*A;r+=h.c[0]*A;g+=h.c[1]*A;bl+=h.c[2]*A;w+=A;if(d<0.9995)ch=true;}e=NX[e];}
+      const l=Math.hypot(a,b,c)||1,x=N[0]+(a/l-N[0])*k,y=N[1]+(b/l-N[1])*k,z=N[2]+(c/l-N[2])*k,L=Math.hypot(x,y,z)||1,ck=w?0.4:0;return[x/L,y/L,z/L,(f.c[0]+((w?r/w:0)-f.c[0])*ck)/255,(f.c[1]+((w?g/w:0)-f.c[1])*ck)/255,(f.c[2]+((w?bl/w:0)-f.c[2])*ck)/255];});
+    if(ch)f.vn=vn;if(++n%2500===0)yield;}}
+function gsAuto(F,cs,k,u){for(const _ of gsAutoG(F,cs,k,u));return F;}
+// 街：貼った板を付けてから、なめらかにする（光る面・自分で陰影を付けた面は、そのまま）
+function*gsCityG(P){yield*gsDecalG(gsFlat(P));for(const p of P)if(!p.em&&!p.sun)yield*gsAutoG(p.faces,0.76,1);}
