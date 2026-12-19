@@ -377,6 +377,8 @@ const selwS=()=>SELW&&Array.isArray(CFG.bs)&&isWpnS(CFG.bs[SELW.q])?CFG.bs[SELW.
 
 // 選ぶ：「見る」で面に付けた物（武装以外）をタップ。外壁の区切りに入っている物は、初めて動かすときに表面の部品に変える
 let SELS=null;
+// 押した所の外壁の面。見つからないときは、その区切りの壁の面そのもの
+function wallFace(x,y,wl){const h=bodyHit(x,y);if(h&&Math.abs(h.t-wl.t)<1.5)return h;const [O,D]=bkRay(x,y),d=parseKey(wl.key)[2],n=d===0?[-Math.sign(D[0])||1,0,0]:[0,0,-Math.sign(D[2])||1];return{P:v3.add(O,v3.mul(D,wl.t)),n,t:wl.t};}
 const selsS=()=>SELS&&SELS.q!=null&&Array.isArray(CFG.bs)&&CFG.bs[SELS.q]&&!isWpnS(CFG.bs[SELS.q])?CFG.bs[SELS.q]:null;
 const selsOn=()=>!!(SELS&&(selsS()||SELS.wall));
 {const _a=selActive;selActive=function(){if(selsOn()&&mode==='out'&&editMode==='ext')return true;return _a();};}
@@ -386,7 +388,7 @@ const selsOn=()=>!!(SELS&&(selsS()||SELS.wall));
     let wl=null;{const wh=pickWall(x,y,'rdh');if(wh){const key=wh.i+','+wh.j+','+wh.d,c=sgWallItem(wh.k,key,sgBand(wh));if(c)wl={t:wh.t,c,k:wh.k,key};}}
     const tb=bh&&!isWpnS(CFG.bs[bh.q])?bh.t:1e9,tw=wl?wl.t:1e9,t=Math.min(tb,tw),near=v=>v!=null&&v<t-0.05;
     if(t<1e9&&!near(it?itT:null)&&!near(bk?bk.t:null)&&!near(wb?wb.t:null)){
-      SELW=null;SELB=null;selSet.clear();selRect=null;SELS=tb<=tw?{q:bh.q}:{wall:{x,y,name:sgName(wl.c),k:wl.k,key:wl.key,c:wl.c}};showSel();return;}}
+      SELW=null;SELB=null;selSet.clear();selRect=null;SELS=tb<=tw?{q:bh.q}:{wall:{x,y,name:sgName(wl.c),k:wl.k,key:wl.key,c:wl.c,h:wallFace(x,y,wl)}};showSel();return;}}
   if(SELS)SELS=null;return _t(x,y,type);};}
 {const _pt=pickTool;pickTool=function(k){if(k!=='select'&&SELS)SELS=null;return _pt(k);};}
 {const _sw=switchTab;switchTab=function(n){if(SELS)SELS=null;return _sw(n);};}
@@ -1351,7 +1353,7 @@ function wmodHook(it,d,sk,sp,B,U,cx,cz,base){if(!wmodOK(it))return;const mb=WMB[
   else if(mg&&G.length){const rm=new Set(G);for(let i=U.length-1;i>=0;i--)if(rm.has(i))U.splice(i,1);}
   const N=[],r0g=Math.max(.035*sk,Math.min(bh,bw)*.15);
   // ---- 砲身 ----
-  const nB0=N.length;if(mg){const X0=Bd[3]-0.04,r0=Math.max(.035*sk,Math.min(bh,bw)*.15);const brake=(xe,r,len)=>{N.push(wmCylX(xe,xe+len*.3,gy,gz,r*1.35,12,DK),wmCylX(xe+len*.3,xe+len*.7,gy,gz,r*1.05,12,RB),wmCylX(xe+len*.7,xe+len,gy,gz,r*1.35,12,DK));for(const sg of[-1,1])N.push(bx(xe+len*.36,gy-r*.9,gz+sg*r*1.05,xe+len*.64,gy+r*.9,gz+sg*r*1.4,DK));};
+  const nU0=U.length;const nB0=N.length;if(mg){const X0=Bd[3]-0.04,r0=Math.max(.035*sk,Math.min(bh,bw)*.15);const brake=(xe,r,len)=>{N.push(wmCylX(xe,xe+len*.3,gy,gz,r*1.35,12,DK),wmCylX(xe+len*.3,xe+len*.7,gy,gz,r*1.05,12,RB),wmCylX(xe+len*.7,xe+len,gy,gz,r*1.35,12,DK));for(const sg of[-1,1])N.push(bx(xe+len*.36,gy-r*.9,gz+sg*r*1.05,xe+len*.64,gy+r*.9,gz+sg*r*1.4,DK));};
     const mm=WMGM[mg];let xs=X0+r0*2.2;
     if(mm==='round'){const rm=r0*(mg==='howitz'?3.4:2.7);N.push(wmLathe(X0-rm*.25,gy,gz,[[0,rm*.98],[rm*.35,rm],[rm*.7,rm*.9],[rm*.95,rm*.68],[rm*1.12,rm*.4],[rm*1.2,r0*1.3]],20,dk));xs=X0-rm*.25+rm*1.2;}
     else if(mm==='box'){const h=r0*3,w=r0*3.4,d=r0*3.2;N.push(wmLathe(X0,gy,gz,[[0,w*1.3],[d*.55,w*1.3],[d,w*.95],[d*1.05,r0*1.4]],4,dk,Math.PI/4));
@@ -1394,7 +1396,8 @@ function wmodHook(it,d,sk,sp,B,U,cx,cz,base){if(!wmodOK(it))return;const mb=WMB[
     for(const f of[.25,.6])N.push(bx(X0b+r0b*2.6+Lb*f-r0b*.15,gy+rb*.95,gz+r0b*.3,X0b+r0b*2.6+Lb*f+r0b*.15,gy+rb*1.15,gz+r0b*.6,ST));}
   // ---- 付属品 ----
   const T=Bd[4],F=Bd[3],Bk=Bd[0],zl=Bd[2],zr=Bd[5],s=Math.max(.6,Math.min(bh,bw)/.35)*.5;
-  for(const k of ma){
+  const SB=wmSeatBody(U,gz,[Bk,F,zl,zr,Bd[1],T],s,dk,MT);
+  for(const k of ma){const nA=N.length;
     if(k==='sight'){const x=F-bl*.25,z=zl+bw*.25;N.push(bx(x-.1*s,T,z-.07*s,x+.12*s,T+.16*s,z+.07*s,DK),bx(x+.12*s,T+.04*s,z-.05*s,x+.13*s,T+.12*s,z+.05*s,hx('#5fe0e8'),{em:1,glow:.4}),bx(x-.12*s,T+.16*s,z-.08*s,x+.14*s,T+.18*s,z+.08*s,MT));}
     else if(k==='shield'){const y0s=Bd[1]+bh*.05,y1s=Bd[4]+bh*.12,zg=Math.max(r0g*2.6,.12*s),th=.05*s;
       for(const sg of[-1,1]){const zi=gz+sg*zg,zo=sg<0?zl-.06*s:zr+.06*s,xi=F+.24*s,xo=F+.04*s,dx=xo-xi,dz=zo-zi,L=Math.hypot(dx,dz),tx=dx/L,tz=dz/L;
@@ -1412,8 +1415,9 @@ function wmodHook(it,d,sk,sp,B,U,cx,cz,base){if(!wmodOK(it))return;const mb=WMB[
         N.push(wmCylX(xb+.04*s,xb+.4*s,yc+.09*s,zc0(zl,zr)+bw*.05,.09*s,10,TP),wmCylX(xb+.12*s,xb+.15*s,yc+.09*s,zc0(zl,zr)+bw*.05,.095*s,10,hx('#3c3a30')),wmCylX(xb+.3*s,xb+.33*s,yc+.09*s,zc0(zl,zr)+bw*.05,.095*s,10,hx('#3c3a30')));// 巻いた布と帯
         N.push(bx(xb+.04*s,yc,zr-bw*.3,xb+.3*s,yc+.16*s,zr-bw*.12,hx('#4a5236')),bx(xb+.04*s,yc+.16*s,zr-bw*.3,xb+.3*s,yc+.18*s,zr-bw*.12,MT));}// 弾薬の箱
       N.push(bx(xb+.05*s,y+.03*s,zl+bw*.15,Bk-.05*s,y+.25*s,zl+bw*.45,hx('#7a6a48')),bx(xb+.08*s,y+.03*s,zl+bw*.5,Bk-.08*s,y+.2*s,zr-bw*.15,hx('#5a6438')));}
-    else if(k==='antenna'){const x=Bk+bl*.12,z=zr-bw*.15;N.push(prismY(x,z,.04*s,T,T+.06*s,8,DK),beamPart([x,T+.06*s,z],[x-.08*s,T+1.3*s,z],.015*s,RB),bx(x-.12*s,T+1.28*s,z-.015*s,x-.04*s,T+1.32*s,z+.015*s,hx('#c8433a'),{em:1,glow:.4}));}}
-  U.push(...N);}
+    else if(k==='antenna'){const x=Bk+bl*.12,z=zr-bw*.15;N.push(prismY(x,z,.04*s,T,T+.06*s,8,DK),beamPart([x,T+.06*s,z],[x-.08*s,T+1.3*s,z],.015*s,RB),bx(x-.12*s,T+1.28*s,z-.015*s,x-.04*s,T+1.32*s,z+.015*s,hx('#c8433a'),{em:1,glow:.4}));}
+    SB.fit(k,N,nA,{r0g,gy});}
+  U.push(...N);wmSettle(it,B,U,nU0,N.length,mg&&!mh?F:null,sk,cx,base,cz,dk,MT);}
 
 /* ---- 砲塔の胴体10種類（作者の指示 2026-12-19「砲塔の胴体も同じく講評しつつ種類を増やして。十種類追加して」。実物の戦車の砲塔を手本に） ---- */
 const WMH={box:['角ばった溶接の箱','▰'],dome:['丸い鋳造のおわん','◠'],wedge:['くさび形の前面','◣'],slope:['低く長い斜面','◺'],turtle:['平たい亀の甲','⌓'],bustle:['後ろへ張り出す箱','▬'],hex:['六角の箱','⬢'],drum:['円筒形','◯'],egg:['前が厚い鋳物（今の戦車）','⬬'],open:['上が開いた箱','⊔']};
@@ -2058,7 +2062,7 @@ function drawBiped(VM){const G=legGeom(),BM=bipMeshes(G),M=buildLegMeshes(),{T,l
     const W0=M4.mul(VM0,M0),W1=M4.mul(VM0,M1),W2=M4.mul(VM0,M2);
     drawMesh(BM.hip,W0,po);drawMesh(c.S[0]!=='armor'?M.s0:BM.s0,W0,po);drawMesh(BM.j1,W1,po);drawMesh(c.S[1]!=='armor'?M.s1:BM.s1,W1,po);drawMesh(BM.j2,W2,po);drawMesh(c.S[2]!=='armor'?M.s2:BM.s2,W2,po);
     const Wm=lm?M4.mul(VM0,bipFrame(K,v3n(v3s(N,K)),sF)):null;if(lm){drawMesh(BM.jk,Wm,po);drawMesh(BM.sm,Wm,po);}
-    if(la){drawMesh(laMesh(la,0,len[0],w[0]),W0,ao);drawMesh(laMesh(la,1,len[1],w[1]),W1,ao);}
+    if(la){drawMesh(laFit(c.S[0]!=='armor'?M.s0:BM.s0,la,0,len[0],w[0]),W0,ao);drawMesh(laFit(c.S[1]!=='armor'?M.s1:BM.s1,la,1,len[1],w[1]),W1,ao);}
     // 足：水平に前を向ける
     const MF=new Float32Array([F,0,0,0,0,1,0,0,0,0,s,0,FT[0],FT[1],FT[2],1]);let Wf=M4.mul(VM0,MF);if(ts!==1){const Sc=M4.id();Sc[0]=Sc[5]=Sc[10]=ts;Wf=M4.mul(Wf,Sc);}
     drawMesh(c.toe!=='std'?M.foot:BM.foot,Wf,po);
@@ -4535,3 +4539,116 @@ SPB.rm=c=>{const {d,lv,W,H,body,lo,hi}=c,{GY,DK,BK}=W4,S=spFace(c),{X,hu,tb,cy}=
     cy([e*W*0.94,-H*0.1,d*0.4],[e*W*1.06,-H*0.1,d*0.4],H*0.2,g2,18);cy([e*W*1.06,-H*0.1,d*0.4],[e*W*1.1,-H*0.1,d*0.4],H*0.12,GY,14);tb([[e*W*0.9,H*0.4,d*0.5],[e*W*1.08,H*0.3,d*0.6],[e*W*1.04,-H*0.5,d*0.5],[e*W*0.8,-H*0.6,d*0.4]],0.03*q,0.1*q,e>0?'#8a4a34':DK,7);cy([u,-H*0.5,d*0.5],[u,-H*0.96,d*0.5],r*0.42,g,18);for(const t of[0.62,0.8])cy([u,-H*t,d*0.5],[u,-H*(t+0.06),d*0.5],r*0.5,g2,18);cy([u,-H*0.96,d*0.5],[u,-H,d*0.5],r*0.5,DK,18);}
   X.frame(-W*0.32,W*0.32,-H*0.4,H*0.46,0.05*q,0.05*q,d*0.56,d*0.84,g);X.pan(-W*0.29,W*0.29,-H*0.36,H*0.42,0.03*q,d*0.56,d*0.64,BK);for(let i=0;i<6;i++){const v=-H*0.28+i*H*0.125;X.pan(-W*0.25,W*0.25,v-H*0.035,v+H*0.035,0.01*q,d*0.64,d*0.78,i%2?g:g2);}X.pan(-W*0.06,W*0.06,-H*0.34,H*0.4,0.02*q,d*0.7,d*0.88,body);X.bolts(0,-H*0.24,0,H*0.3,d*0.88,3,0.022*q);
   for(const u of[-0.2,0,0.2]){cy([u*W,-H*0.44,d*0.6],[u*W,-H*0.86,d*0.46],0.06*q,u?GY:g,12);cy([u*W,-H*0.86,d*0.46],[u*W,-H*0.92,d*0.44],0.085*q,DK,12);}tb([[-W*0.4,-H*0.5,d*0.6],[-W*0.2,-H*0.74,d*0.8],[W*0.2,-H*0.74,d*0.8],[W*0.4,-H*0.5,d*0.6]],0.035*q,0.12*q,DK,8);};
+
+/* ==== 浮いた部品をなくす（作者の指示 2026-12-19「一部のパーツで、追加パーツや装甲を選んだ時にパーツが浮いてしまうのを修正する」）====
+   部品どうしがつながっているかを細かい点で調べ（seatScan）、離れている塊を、近い所へ寄せるか、支えの棒でつなぐ（seatFix）。
+   一度調べた直し方は名前ごとに覚えて使い回す（SEATC）。新しい装甲・付属品を足すときも、ここを通せば浮かない。 */
+const SEATC=new Map();
+const seatShift=(p,v)=>xfPart(p,v,[1,0,0],[0,1,0],[0,0,1],0);
+// 面の上の点を g の間隔で拾う
+// 箱（boxPart）は底の面が省いてあるので、底も足して調べる
+const seatBot=p=>{const F=p.faces;return F&&F.length===5&&F.every(f=>f.v.length===4)?[F[2].v[0],F[2].v[1],F[1].v[3],F[1].v[0]]:null;};
+function seatPts(p,g,put){const poly=v=>{for(let t=1;t<v.length-1;t++){const a=v[0],b=v[t],c=v[t+1],l=Math.max(Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]),Math.hypot(c[0]-a[0],c[1]-a[1],c[2]-a[2]),Math.hypot(c[0]-b[0],c[1]-b[1],c[2]-b[2])),m=Math.min(90,Math.max(1,Math.ceil(l/g)));
+  for(let x=0;x<=m;x++)for(let y=0;y<=m-x;y++){const u=x/m,w=y/m;put(a[0]+(b[0]-a[0])*u+(c[0]-a[0])*w,a[1]+(b[1]-a[1])*u+(c[1]-a[1])*w,a[2]+(b[2]-a[2])*u+(c[2]-a[2])*w);}}};
+  for(const fc of p.faces||[])poly(fc.v);const b=seatBot(p);if(b)poly(b);}
+// つながった塊に分ける。ground(i) が真の部品とつながる塊は on
+function seatScan(parts,ground,g){const n=parts.length,par=[],cell=new Map();for(let i=0;i<=n;i++)par.push(i);const f=a=>{while(par[a]!==a)a=par[a]=par[par[a]];return a;},first=parts.find(p=>p.faces&&p.faces.length);if(!first)return[];const o=first.faces[0].v[0].slice();
+  parts.forEach((p,i)=>{if(ground(i))par[f(i)]=f(n);seatPts(p,g,(x,y,z)=>{const k=((Math.round((x-o[0])/g)+512&1023)<<20)|((Math.round((y-o[1])/g)+512&1023)<<10)|(Math.round((z-o[2])/g)+512&1023),q=cell.get(k);if(q===undefined)cell.set(k,i);else if(q!==i)par[f(i)]=f(q);});});
+  const NB=[];for(let a=0;a<2;a++)for(let b=-1;b<2;b++)for(let c=-1;c<2;c++)if(a||b>0||!b&&c>0)NB.push(a*1048576+b*1024+c);
+  for(const [k,i] of cell)for(const d of NB){const q=cell.get(k+d);if(q!==undefined&&q!==i&&par[q]!==par[i])par[f(i)]=f(q);}
+  const M=new Map(),got=i=>{const r=f(i);let c=M.get(r);if(!c)M.set(r,c={ix:[],pts:[],on:r===f(n)});return c;};parts.forEach((p,i)=>{if(p.faces&&p.faces.length)got(i).ix.push(i);});
+  for(const [k,i] of cell)got(i).pts.push([((k>>20&1023)-512)*g+o[0],((k>>10&1023)-512)*g+o[1],((k&1023)-512)*g+o[2],i]);
+  return[...M.values()].filter(c=>c.pts.length);}
+const seatThin=(a,n)=>{if(a.length<=n)return a;const o=[],k=a.length/n;for(let i=0;i<n;i++)o.push(a[Math.floor(i*k)]);return o;};
+function seatNear(A,R){let d=1e9,x=null,y=null;for(const a of A)for(const r of R){const e=(a[0]-r[0])**2+(a[1]-r[1])**2+(a[2]-r[2])**2;if(e<d){d=e;x=a;y=r;}}return x&&{d:Math.sqrt(d),a:x,b:y};}
+// 大まかに探してから、その近くを細かく調べ直す
+function seatNear2(A,R,g){const n=seatNear(seatThin(A,80),seatThin(R,2000));if(!n||n.d<g*.5)return n;const r2=Math.max(g*6,n.d*.6)**2,q=(L,c)=>seatThin(L.filter(p=>(p[0]-c[0])**2+(p[1]-c[1])**2+(p[2]-c[2])**2<r2),300);return seatNear(q(A,n.a),q(R,n.b))||n;}
+function seatBox(P){const m=[1e9,1e9,1e9,-1e9,-1e9,-1e9];for(const q of P)for(let i=0;i<3;i++){if(q[i]<m[i])m[i]=q[i];if(q[i]>m[i+3])m[i+3]=q[i];}return m;}
+// rule(塊,{gap,size,b,near,body}) → 'move'（寄せる）・'bar'（支えでつなぐ）・'del'（外す）。戻り値は直し方（動かす量・外す部品・支え）
+function seatFix(parts,ground,g,rule,w,col){const ops={mv:[],del:[],bar:[]},gone=new Set();
+  for(let rd=0;rd<3;rd++){const C=seatScan(parts,i=>!gone.has(i)&&ground(i),g).filter(c=>!gone.has(c.ix[0])),L=C.filter(c=>!c.on);if(!L.length)break;let R=[];for(const c of C)if(c.on)R=R.concat(c.pts);if(!R.length)break;
+    for(const c of L)c.nr=seatNear2(c.pts,R,g);L.sort((a,b)=>a.nr.d-b.nr.d);
+    for(const c of L){c.nr=seatNear2(c.pts,R,g);const b=seatBox(c.pts),size=[b[3]-b[0],b[4]-b[1],b[5]-b[2]],act=rule(c,{gap:c.nr.d,size,b,body:ground(c.nr.b[3]),rd});
+      if(act==='del'){for(const i of c.ix){ops.del.push(i);gone.add(i);parts[i].faces=[];parts[i].lines=null;}continue;}
+      let mv=[0,0,0];if(act==='move'){const e=c.nr.d>1e-6?(c.nr.d+g*.35)/c.nr.d:1;mv=[0,1,2].map(q=>(c.nr.b[q]-c.nr.a[q])*e);for(const i of c.ix){seatShift(parts[i],mv);ops.mv.push([i,mv]);}}
+      else if(act==='bar'){const ax=size.indexOf(Math.max(...size)),N=size[ax]>w*8?3:size[ax]>w*3?2:1;for(let q=0;q<N;q++){const lo=b[ax]+size[ax]*q/N-g,hi=b[ax]+size[ax]*(q+1)/N+g,A=c.pts.filter(p=>p[ax]>=lo&&p[ax]<=hi);if(!A.length)continue;
+          const r=seatNear2(A,R,g);if(!r||r.d>c.nr.d*2.4+w)continue;const u=r.d>1e-6?[0,1,2].map(t=>(r.b[t]-r.a[t])/r.d):[0,0,0],p0=[0,1,2].map(t=>r.a[t]-u[t]*g*.5),p1=[0,1,2].map(t=>r.b[t]+u[t]*g*.8),B=[p0,p1,w];ops.bar.push(B);parts.push(beamPart(p0,p1,w,col));}}
+      for(const p of seatThin(c.pts,4000))R.push([p[0]+mv[0],p[1]+mv[1],p[2]+mv[2],p[3]]);}}
+  return ops;}
+const seatWipe=p=>{p.faces=[];p.lines=null;};
+
+/* ---- 砲塔の付属品：決まった大きさの箱ではなく、胴体の本当の面に当てる ---- */
+function wmSeatBody(U,gz,Z,s,dk,MT){const [Bk,F,zl,zr,yb,T]=Z,cx=(Bk+F)/2,cz=(zl+zr)/2,bb=U.map(wmBB),vol=b=>Math.max(1e-4,b[3]-b[0])*Math.max(1e-4,b[4]-b[1])*Math.max(1e-4,b[5]-b[2]),mv=Math.max(0,...bb.map(vol)),
+    solid=U.filter((p,i)=>vol(bb[i])>mv*.04&&bb[i][3]-bb[i][0]<(F-Bk)*1.6);
+  const ray=(O,D)=>{const h=solid.length?rayHit(solid,O,D):null;return h&&h.P;},top=(x,z)=>{const h=ray([x,T+9,z],[0,-1,0]);return h&&h[1]>yb-.01?h[1]:null;},side=(g,x,y)=>{const h=ray([x,y,cz+g*30],[0,0,-g]);return h&&g*(h[2]-cz)>0?h[2]*g:null;},
+    back=(y,z)=>{const h=ray([Bk-30,y,z],[1,0,0]);return h&&h[0]<cx?h[0]:null;},front=(y,z)=>{const h=ray([F+30,y,z],[-1,0,0]);return h&&h[0];};
+  const rng=(a,b,n)=>Array.from({length:n},(_,i)=>a+(b-a)*(.08+.84*i/(n-1))),grp=(N,n0,fn)=>{const o=[];for(let i=n0;i<N.length;i++)if(!fn||fn(N[i]))o.push(N[i]);return o;},
+    box=L=>{const m=[1e9,1e9,1e9,-1e9,-1e9,-1e9];for(const p of L){const b=wmBB(p);for(let q=0;q<3;q++){m[q]=Math.min(m[q],b[q]);m[q+3]=Math.max(m[q+3],b[q+3]);}}return m;};
+  // 上に載せる物：真下の面の高さまで下ろし、傾いた所では低い側に台を足す。面がない所なら胴体の真ん中へ寄せる
+  const onTop=(N,L,foot)=>{const mx=(foot[0]+foot[1])/2,mz=(foot[2]+foot[3])/2;let pick=null;for(let t=0;t<=1.001;t+=.125){const ox=(cx-mx)*t,oz=(cz-mz)*t,H=[];for(const x of rng(foot[0],foot[1],4))for(const z of rng(foot[2],foot[3],4)){const h=top(x+ox,z+oz);if(h!==null)H.push(h);}
+      if(!H.length)continue;const a=Math.min(...H),b=Math.max(...H);if(!pick||H.length>pick.n||H.length===pick.n&&b-a<pick.b-pick.a-.04*s)pick={ox,oz,a,b,n:H.length};if(H.length===16&&b-a<.16*s)break;}
+    if(!pick)return;for(const p of L)seatShift(p,[pick.ox,pick.b-T-.004,pick.oz]);if(pick.b-pick.a>.012*s)N.push(boxPart(foot[0]+pick.ox,pick.a-.02*s,foot[2]+pick.oz,foot[1]+pick.ox,pick.b+.01*s,foot[3]+pick.oz,dk));};
+  // 横に付ける物：内側の面 zin（外向きが正）を、胴体のいちばん出た所へ当て、へこんだ側は台で埋める
+  const onSide=(N,L,g,zin,r)=>{let pick=null;for(let t=0;t<=1.001;t+=.125){const ox=(cx-(r[0]+r[1])/2)*t,oy=((yb+T)/2-(r[2]+r[3])/2)*t,H=[];for(const x of rng(r[0],r[1],4))for(const y of rng(r[2],r[3],3)){const h=side(g,x+ox,y+oy);if(h!==null)H.push(h);}
+      if(!H.length)continue;const a=Math.min(...H),b=Math.max(...H);if(!pick||H.length>pick.n)pick={ox,oy,a,b,n:H.length};if(H.length===12)break;}
+    if(!pick)return null;const dz=pick.b-zin;for(const p of L)seatShift(p,[pick.ox,pick.oy,g*dz]);return Object.assign(pick,{dz});};
+  const fill=(N,g,q,r)=>{if(q&&q.b-q.a>.012*s){const ix=(r[1]-r[0])*.12,iy=(r[3]-r[2])*.15,z0=g*(q.a-.02*s),z1=g*(q.b+.01*s);N.push(boxPart(r[0]+ix+q.ox,r[2]+iy+q.oy,Math.min(z0,z1),r[1]-ix+q.ox,r[3]-iy+q.oy,Math.max(z0,z1),dk));}};
+  return{fit(k,N,n0,o){if(!solid.length)return;const L=grp(N,n0);if(!L.length)return;const b=box(L);
+    if(k==='sight')onTop(N,L,[b[0]+.02*s,b[3]-.04*s,b[2]+.01*s,b[5]-.01*s]);
+    else if(k==='light')onTop(N,L,[(b[0]+b[3])/2-.06*s,(b[0]+b[3])/2+.06*s,(b[2]+b[5])/2-.06*s,(b[2]+b[5])/2+.06*s]);
+    else if(k==='mg'||k==='antenna'){const q=wmBB(L[0]);onTop(N,L,[q[0],q[3],q[2],q[5]]);}
+    else if(k==='ammo'){const r=[b[0],b[3],wmBB(L[0])[1],wmBB(L[0])[4]];fill(N,-1,onSide(N,L,-1,-wmBB(L[0])[5],r),r);}
+    else if(k==='smoke')for(const g of[-1,1]){const P=L.filter(p=>g*(p.cz-cz)>0);if(!P.length)continue;const m=wmBB(P[0]),r=[m[0],m[3],m[1],m[4]];fill(N,g,onSide(N,P,g,g<0?-m[5]:m[2],r),r);}
+    else if(k==='skirt')for(const g of[-1,1]){const P=L.filter(p=>g*(p.cz-cz)>0);if(!P.length)continue;const m=wmBB(P[0]),r=[m[0],m[3],m[1],m[4]],q=onSide(N,[P[0]],g,(g<0?-m[5]:m[2])-.06*s,r);for(const p of P.slice(1))seatWipe(p);if(!q)continue;
+        const zi=(g<0?-m[5]:m[2])+q.dz;for(const x of rng(r[0],r[1],4))for(const y of rng(r[2],r[3],2)){const h=side(g,x+q.ox,y+q.oy);if(h!==null)N.push(boxPart(x+q.ox-.025*s,y+q.oy-.03*s,g<0?-zi-.01*s:h-.02*s,x+q.ox+.025*s,y+q.oy+.03*s,g<0?-h+.02*s:zi+.01*s,MT));}}
+    else if(k==='shield'){for(const p of L.slice(0)){const m=wmBB(p);if(p.faces.length<6||m[4]-m[1]<(T-yb)*.5)continue;const zc=(m[2]+m[5])/2;for(const y of[m[1]+(m[4]-m[1])*.25,m[1]+(m[4]-m[1])*.7]){let h=front(y,zc),z=zc;if(h===null){z=cz+(zc-cz)*.6;h=front(y,z);}if(h!==null)N.push(beamPart([h-.03*s,y,z],[(m[0]+m[3])/2,y,zc],.05*s,MT));}}}
+    else if(k==='basket'){const ys=[b[1]+.02*s,b[4]-.02*s],zs=[b[2]+.02*s,b[5]-.02*s],H=[];for(const y of ys)for(const z of zs){let h=null,zz=z;for(let t=0;t<=1&&h===null;t+=.2){zz=z+(cz-z)*t;h=back(y,zz);}if(h!==null)H.push([y,z,zz,h]);}
+      if(!H.length)return;const dx=Math.min(...H.map(h=>h[3]))-Bk;for(const p of L)seatShift(p,[dx,0,0]);for(const [y,z,zz,h] of H)if(h-Bk-dx>.01*s||Math.abs(z-zz)>.01)N.push(beamPart([Bk+dx-.02*s,y,z],[h+.04*s,y,zz],.035*s,MT));}}};}
+// 組み替えた武装の仕上げ：砲塔を台の上へ下ろし、台とのすき間を首でつなぎ、まだ離れている小さい物を寄せる
+function wmSettle(it,B,U,n0,nN,F,sk,cx,base,cz,dk,MT){if(!B.length||!U.length)return;const key=['wm',it.t,sk,it.mb||'',it.mh||'',it.mg||'',(Array.isArray(it.ma)?it.ma:[]).join(','),B.length,U.length].join('|'),O=[cx,base,cz],ad=v=>[v[0]+O[0],v[1]+O[1],v[2]+O[2]],sb=v=>[v[0]-O[0],v[1]-O[1],v[2]-O[2]];
+  let e=SEATC.get(key);const nB=B.length,run=(drop,neck)=>{if(drop)for(const p of U)seatShift(p,[0,-drop,0]);if(neck)B.push(prismY(cx,cz,neck[0],base+neck[1],base+neck[2],20,dk),prismY(cx,cz,neck[0]*1.12,base+neck[1],base+neck[1]+Math.min(.05*sk,(neck[2]-neck[1])*.4),20,MT));};
+  if(!e){const n=n0,body=U.slice(0,n),bb=body.map(wmBB),m=bb.reduce((a,b)=>[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.min(a[2],b[2]),Math.max(a[3],b[3]),Math.max(a[4],b[4]),Math.max(a[5],b[5])],[1e9,1e9,1e9,-1e9,-1e9,-1e9]);
+    // 砲塔の底と台の上の間のすき間（同じ場所どうしで比べて、いちばん狭い所）
+    const bt=(x,z)=>{let y=1e9;for(const p of body)for(const v of p.faces.map(f=>f.v).concat(seatBot(p)?[seatBot(p)]:[])){for(let t=1;t<v.length-1;t++){const a=v[0],b=v[t],c=v[t+1],d=(b[2]-c[2])*(a[0]-c[0])+(c[0]-b[0])*(a[2]-c[2]);if(Math.abs(d)<1e-9)continue;const l1=((b[2]-c[2])*(x-c[0])+(c[0]-b[0])*(z-c[2]))/d,l2=((c[2]-a[2])*(x-c[0])+(a[0]-c[0])*(z-c[2]))/d,l3=1-l1-l2;if(l1<-1e-6||l2<-1e-6||l3<-1e-6)continue;y=Math.min(y,l1*a[1]+l2*b[1]+l3*c[1]);}}return y<1e8?y:null;},
+      tp=(x,z,y)=>{let r=null;for(const p of B){const h=wmTopAt(p,x,z);if(h!==null&&h<=y+.03*sk&&(r===null||h>r))r=h;}return r;};
+    const R=Math.min(m[3]-m[0],m[5]-m[2])*.5;let gap=1e9;for(let i=0;i<7;i++)for(let j=0;j<7;j++){const x=cx+(i/3-1)*R*.95,z=cz+(j/3-1)*R*.95,b=bt(x,z);if(b===null)continue;const t=tp(x,z,b);if(t!==null)gap=Math.min(gap,b-t);}
+    const drop=gap<1e8&&gap>.012*sk?gap-.004*sk:0;let neck=null;{const b=bt(cx+.01,cz+.01),t=b===null?null:tp(cx+.01,cz+.01,b);if(t!==null&&b-drop-t>.012*sk){const bx=B.map(wmBB),rb=Math.min(Math.max(...bx.map(q=>q[3]))-Math.min(...bx.map(q=>q[0])),Math.max(...bx.map(q=>q[5]))-Math.min(...bx.map(q=>q[2])))*.3;neck=[Math.min(R*.8,rb),t-.02*sk-base,b-drop+.02*sk-base];}}
+    run(drop,neck);const all=B.concat(U),nb=B.length,g=Math.min(.028*sk,.05);
+    const ops=seatFix(all,i=>i<nb,g,(c,i)=>{const old=c.ix.every(q=>q>=nb&&q<nb+n);if(old&&F!==null&&i.b[0]>F+.12*sk&&i.gap>.1*sk)return'del';return'move';},.06*sk,MT);
+    e={drop,neck,nb,ops:{mv:ops.mv.map(([i,v])=>[i,v]),del:ops.del,bar:ops.bar.map(([a,b,w])=>[sb(a),sb(b),w])}};if(SEATC.size>600)SEATC.clear();SEATC.set(key,e);U.push(...all.slice(nb+U.length));return;}
+  run(e.drop,e.neck);const at=i=>i<e.nb?B[i]:U[i-e.nb];for(const [i,v] of e.ops.mv)if(at(i))seatShift(at(i),v);for(const i of e.ops.del)if(at(i))seatWipe(at(i));for(const [a,b,w] of e.ops.bar)U.push(beamPart(ad(a),ad(b),w,MT));}
+
+/* ---- 脚・腕・袖・手のひらの装甲：細い節でも届くように、装甲をすぼめて、残ったすき間は留め金の棒でつなぐ ---- */
+let SEATKEEP=0;
+{const _f=fillMesh;fillMesh=function(m,parts,o){const r=_f.apply(this,arguments);if(SEATKEEP&&r)r.sp=parts;return r;};}
+function seatGear(key,P,body,w){let e=SEATC.get(key);const g=.06*w,col=LGC.iron;
+  const sc=k=>{for(const p of P){for(const f of p.faces){f.v=f.v.map(v=>[v[0],e.c[0]+(v[1]-e.c[0])*k,e.c[1]+(v[2]-e.c[1])*k]);f.fc=[f.fc[0],e.c[0]+(f.fc[1]-e.c[0])*k,e.c[1]+(f.fc[2]-e.c[1])*k];}if(p.lines)for(const l of p.lines){l.segs=l.segs.map(s=>s.map(v=>[v[0],e.c[0]+(v[1]-e.c[0])*k,e.c[1]+(v[2]-e.c[1])*k]));if(l.c)l.c=[l.c[0],e.c[0]+(l.c[1]-e.c[0])*k,e.c[1]+(l.c[2]-e.c[1])*k];}p.cy=e.c[0]+(p.cy-e.c[0])*k;p.cz=e.c[1]+(p.cz-e.c[1])*k;}};
+  if(!e){e={k:1,c:[0,0]};const nP=P.length,all=P.concat(body),C=seatScan(all,i=>i>=nP,g).filter(c=>c.ix.some(i=>i<nP));
+    // いちばん大きい塊が離れているときだけ、節の芯へ向けてすぼめる
+    const L=C.filter(c=>!c.on).sort((a,b)=>b.pts.length-a.pts.length)[0],n=P.reduce((a,p)=>a+p.faces.length,0);if(L&&L.ix.reduce((a,i)=>a+all[i].faces.length,0)>n*.3){let R=[];for(const p of body)seatPts(p,g*1.5,(x,y,z)=>R.push([x,y,z]));const r=seatNear(seatThin(L.pts,150),seatThin(R,2500));if(r&&r.d>g){e.k=clamp(1-(r.d-g*.5)/(w*.62),.66,1);sc(e.k);}}
+    const a2=P.concat(body);e.ops=seatFix(a2,i=>i>=nP&&i<nP+body.length,g,(c,i)=>!i.body||Math.max(...i.size)<w*.45?'move':'bar',w*.1,col);e.ops.mv=e.ops.mv.filter(([i])=>i<nP);for(const b of e.ops.bar)P.push(beamPart(b[0],b[1],b[2],col));if(SEATC.size>600)SEATC.clear();SEATC.set(key,e);return P;}
+  if(e.k!==1)sc(e.k);for(const [i,v] of e.ops.mv)seatShift(P[i],v);for(const b of e.ops.bar)P.push(beamPart(b[0],b[1],b[2],col));return P;}
+// 節の形（body）に合わせた装甲の形。節ごとに覚える
+function laFit(seg,k,i,len,w){if(!seg||!seg.sp)return laMesh(k,i,len,w);const S=seg.laf||(seg.laf={});if(S[k])return S[k];const P=[];endsDraw(gearOps('LA',k),P,(a,y,b)=>[a*len,y*w,b*w],w);
+  try{seatGear('la'+k+i+len.toFixed(2)+w.toFixed(2)+'|'+(seg.sk||(seg.sk=seatSig(seg.sp))),P,seg.sp,w);}catch(e){console.warn(e);}return S[k]=fillMesh(mkMesh(),P,{});}
+// 形の見分け（同じ形なら同じ文字）
+const seatSig=P=>{let h=P.length,q=0;for(const p of P)for(const f of p.faces)for(const v of f.v){h=(h*31+Math.round(v[0]*97)+Math.round(v[1]*89)*7+Math.round(v[2]*83)*13)%1000000007;q++;}return h+'_'+q;};
+{const keep=(M,ks)=>{if(!M||M.sk0)return M;M.sk0=1;for(const k in M)if(M[k]&&M[k].sp&&!ks.includes(k))M[k].sp=null;return M;};
+ {const _b=buildLegMeshes;buildLegMeshes=function(){SEATKEEP++;try{return keep(_b.apply(this,arguments),['s0','s1']);}finally{SEATKEEP--;}};}
+ {const _b=bipMeshes;bipMeshes=function(){SEATKEEP++;try{return keep(_b.apply(this,arguments),['s0','s1']);}finally{SEATKEEP--;}};}
+ {const _a=armMeshes;armMeshes=function(p){SEATKEEP++;let M;try{M=_a.apply(this,arguments);}finally{SEATKEEP--;}if(M.sk0)return M;
+   const a0=p.la||'',a1=p.la1==='none'?'':p.la1||a0;if(M.la)M.la=[a0?laFit(M.s0,a0,0,M.len[0],M.w[0]):null,a1?laFit(M.s1,a1,1,M.len[1],M.w[1]):null];
+   // 袖・手のひら
+   const tool=(M.tool&&M.tool.sp||[]).concat(M.base&&M.base.sp||[]);
+   for(const [q,dx] of[['las',M.lasX||0],['lap',0]]){const m=M[q];if(!m||!m.sp||!tool.length)continue;const P=m.sp.map(x=>({...x,faces:x.faces.map(f=>({...f,v:f.v.map(v=>v.slice()),fc:f.fc&&f.fc.slice()}))})),body=dx?tool.map(x=>({...x,lines:null,faces:x.faces.map(f=>({...f,v:f.v.map(v=>[v[0]-dx,v[1],v[2]]),fc:f.fc&&[f.fc[0]-dx,f.fc[1],f.fc[2]]}))})):tool;
+     try{seatGear('arm'+q+[p.k,p.sz,p.cs,p.fl,p.sl,p.las,p.la,p.la1].join('|'),P,body,M.w[1]);M[q]=fillMesh(mkMesh(),P,{});}catch(e){console.warn(e);}}
+   return keep(M,[]);};}}
+
+/* ---- 面に付ける部品のうち、つなぎ目が離れている物 ---- */
+const SEATBS=/cl_pair|cl_cage|rsearch|rquad|p_antenna|l_cage|toolrack/;
+{const _b=bsBuild;bsBuild=function(s,P,N,B){const o=_b.apply(this,arguments);if(!o||!o.length||!SEATBS.test(s.e))return o;try{
+  const F=bsFrame(N,B),XM=(s.fo||s.rt)?bsFineM(s,P,N):null,pt=q=>XM?lgPt(XM,q):q,o0=pt(P),ax=v=>{const q=pt([P[0]+v[0],P[1]+v[1],P[2]+v[2]]);return[q[0]-o0[0],q[1]-o0[1],q[2]-o0[2]];},U=ax(F.U),V=ax(F.V),W=ax(N),loc=q=>{const d=v3.sub(q,o0);return[v3.dot(d,U),v3.dot(d,V),v3.dot(d,W)];},vec=q=>[0,1,2].map(i=>U[i]*q[0]+V[i]*q[1]+W[i]*q[2]);
+  const key='bs'+[s.e,s.sz||1,s.mx?1:0,Math.round(N[1]*20),U[0]>0?1:0,o.length].join('|');let e=SEATC.get(key);
+  if(!e){const L=o.map(p=>({faces:p.faces.map(f=>({v:f.v.map(loc),n:[0,0,1],fc:loc(f.fc)})),cx:0,cy:0,cz:0})),n=L.length;L.push(boxPart(-3,-3,-.1,3,3,.01,'#888888'));const b=seatBox(L.slice(0,n).flatMap(p=>p.faces.flatMap(f=>f.v))),sz=Math.max(b[3]-b[0],b[4]-b[1]);
+    e=seatFix(L,i=>i===n,.03,(c,i)=>i.body&&Math.max(...i.size)>.3?'bar':'move',Math.max(.03,Math.min(.07,sz*.08)),'#4a4c48');SEATC.set(key,e);}
+  for(const [i,v] of e.mv)if(o[i])seatShift(o[i],vec(v));for(const [a,b,w] of e.bar){const q=beamPart(v3.add(o0,vec(a)),v3.add(o0,vec(b)),w,'#4a4c48');q.bs=1;o.push(q);}}catch(x){console.warn(x);}return o;};}
