@@ -16,7 +16,7 @@ function gsScan(F,gnd,o){o=o||{};const c=o.c||0.6,tol=o.tol==null?0.15:o.tol,N=F
   for(let i=0;i<N;i++){const f=F[i];if(f.gd||f.air||(pg[pc[i]]&&!box(f,k=>C8.has(k))))continue;near[i]=1;gsWalk(f.v,c,()=>{area++;});}
   const H=gsHash(Math.min(area*2+64,1<<25)),H2=gsHash(Math.min(area*2+64,1<<25));for(let i=0;i<N;i++)if(near[i]){const id=pc[i];gsWalk(F[i].v,c*0.5,(x,y,z)=>{const a=x/c,b=y/c,d=z/c;let e=H.at(Math.floor(a),Math.floor(b),Math.floor(d),id);if(e>=0&&e!==id)un(e,id);e=H2.at(Math.floor(a+.5),Math.floor(b+.5),Math.floor(d+.5),id);if(e>=0&&e!==id)un(e,id);});}
   const ok=new Uint8Array(N);for(let i=0;i<N;i++)if(!F[i].gd&&!F[i].air&&pg[pc[i]])ok[fd(i)]=1;const M=new Map(),FT=new Map();
-  for(let i=0;i<N;i++){const f=F[i];if(f.gd||f.air)continue;const r=fd(i);if(ok[r]){/* 片側だけ地面から浮いた、すその角 */const p=pc[i];if(pg[p])for(const q of f.v)if(q[1]<lo[p]+0.2){const d=q[1]-g(q[0],q[2]);if(d>(o.foot||0.4)){let e=FT.get(p);if(!e)FT.set(p,e={p,d:0,y:lo[p]+0.2});e.d=Math.max(e.d,d);}}continue;}
+  for(let i=0;i<N;i++){const f=F[i];if(f.gd||f.air)continue;const r=fd(i);if(ok[r]){/* 片側だけ地面から浮いた、すその角 */const p=pc[i];if(pg[p])for(const q of f.v)if(q[1]<lo[p]+0.2){const d=q[1]-g(q[0],q[2]);if(d>(o.foot||0.4)&&q[1]-gnd(q[0],q[2])>(o.foot||0.4)){let e=FT.get(p);if(!e)FT.set(p,e={p,d:0,y:lo[p]+0.2});e.d=Math.max(e.d,d);}}continue;}
     let b=M.get(r);if(!b)M.set(r,b={f:[],gap:1e9,n:0});b.f.push(i);for(const q of f.v)b.gap=Math.min(b.gap,q[1]-g(q[0],q[2]));}
   return{fl:[...M.values()],ft:[...FT.values()],pc,near,g};}
 // 浮いた部品ごとに、いちばん近い物か地面まで寄せる。mx より遠い物は far に残す（人が見て直す）。近い範囲→広い範囲の2回に分けて探す
@@ -66,7 +66,7 @@ function* gsDecalG(F,o){const N=F.length,S=4;let nv=0;for(const f of F)nv+=f.v.l
   // 板ごとに、いちばん近い所（mn）で面に付ける。はしが下の面からはみ出していても、板を奥へ折り曲げない（mn＋0.35m まで）
   const D=new Float32Array(u).fill(-1),AX=new Float32Array(u*3),mn=new Float32Array(N).fill(1e9),lim=o&&o.lim||0.06;let n=0;
   for(const i of OR){if(!(i&255))yield;const p=P[i];if(!pn[p])continue;const f=F[i],m=f.fc;if(mid[i]&&mid[i]<mn[p])mn[p]=mid[i];for(let e=0;e<f.v.length;e++){const q=f.v[e],k=vi[v0[i]+e];if(D[k]>=0)continue;const l=Math.hypot(VN[k*3],VN[k*3+1],VN[k*3+2])||1,a=AX[k*3]=VN[k*3]/l,b=AX[k*3+1]=VN[k*3+1]/l,c=AX[k*3+2]=VN[k*3+2]/l,h=hit(q[0]+(m[0]-q[0])*0.04,q[1]+(m[1]-q[1])*0.04,q[2]+(m[2]-q[2])*0.04,a,b,c,p);if(h&&h<mn[p])mn[p]=h;D[k]=h||mid[i]||ph[p]/pn[p];}}
-  for(const i of OR){if(!(i&255))yield;const p=P[i];if(!pn[p])continue;if(o&&o.dry){if(mn[p]>lim)n++;continue;}const f=F[i],av=ph[p]/pn[p],q1=f.v.map((q,e)=>{const k=vi[v0[i]+e],d=Math.min(D[k],mn[p]+0.35),t=d-(0.015+0.02*Math.min(1,d));return t>0?[q[0]-AX[k*3]*t,q[1]-AX[k*3+1]*t,q[2]-AX[k*3+2]*t]:q;});f.v=q1;{const c=[0,0,0];for(const q of q1)for(let e=0;e<3;e++)c[e]+=q[e]/q1.length;f.fc=c;}f.dc=Math.max(f.dc||0,Math.min(1,0.02+av/GSD));n++;}return n;}
+  for(const i of OR){if(!(i&255))yield;const p=P[i];if(!pn[p])continue;if(o&&o.dry){if(mn[p]>lim){n++;if(o.list)o.list.push([i,mn[p]]);}continue;}const f=F[i],av=ph[p]/pn[p],q1=f.v.map((q,e)=>{const k=vi[v0[i]+e],d=Math.min(D[k],mn[p]+0.35),t=d-(0.015+0.02*Math.min(1,d));return t>0?[q[0]-AX[k*3]*t,q[1]-AX[k*3+1]*t,q[2]-AX[k*3+2]*t]:q;});f.v=q1;{const c=[0,0,0];for(const q of q1)for(let e=0;e<3;e++)c[e]+=q[e]/q1.length;f.fc=c;}f.dc=Math.max(f.dc||0,Math.min(1,0.02+av/GSD));n++;}return n;}
 // 一度に全部／少しずつ（ms ミリ秒まで。終わったら true）
 function gsRun(g,ms){const t=performance.now();for(;;){if(g.next().done)return true;if(performance.now()-t>ms)return false;}}
 function gsDecal(F,o){const g=gsDecalG(F,o);let r;do r=g.next();while(!r.done);return r.value;}
@@ -75,7 +75,7 @@ function gsSit(F,h,k){const M=new Map(),d=h*k,g=(x,z)=>{const q=Math.round(x*4)*
 // 岩の高さ：まわり8方向のいちばん低い地面に合わせて沈める（斜面で下側が浮かない）。遠い岩は粗い地面にも合わせる
 function gsRockY(o,lod){const g0=groundH(o.x,o.z);let y=g0;const r=o.r*(o.big?1.2:0.95);for(let i=0;i<8;i++)y=Math.min(y,groundH(o.x+Math.cos(i*0.785)*r,o.z+Math.sin(i*0.785)*r));if(!lod){const S=24,i=Math.floor(o.x/S),j=Math.floor(o.z/S),u=o.x/S-i,v=o.z/S-j,q=(a,b)=>groundH((i+a)*S,(j+b)*S);y=Math.min(y,(q(0,0)*(1-u)+q(1,0)*u)*(1-v)+(q(0,1)*(1-u)+q(1,1)*u)*v);}return Math.max(y,g0-(o.h||o.r)*0.6)-(o.big?2:1.2);}
 // 小さな形（小さな残骸・かけら）は作るときにその場で直す
-function gsSmall(F,gnd){const s=gsSolve(F,gnd||(gnd=()=>0),gnd.length?{c:1,mx:3.5}:{c:0.6});gsApply(F,gsTable(F,s),gnd,'small');gsDecal(F);return F;}
+function gsSmall(F,gnd){const s=gsSolve(F,gnd||(gnd=()=>0),{c:0.6});gsApply(F,gsTable(F,s),gnd,'small');gsDecal(F);return F;}
 // 街・遺跡・残骸：表を当てる（板を付けるのは時間がかかるので、gsDecalG を gsRun で少しずつ進める）
 const GST={};
 function gsTab(nm,F,gnd){if(GST[nm]&&!GST.off)gsApply(F,GST[nm],gnd,nm);return F;}
