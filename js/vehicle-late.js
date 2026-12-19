@@ -5233,3 +5233,21 @@ afterLoad(()=>{
   {const _v=vehUiReset;vehUiReset=function(){ATCONT=false;return _v.apply(this,arguments);};}
   buildPalette();
 });
+/* ==== 付いている物は、どの道具を持っていても押せば選べる（作者の指示 2026-12-19「絶対にこういうことを起こすな」） ====
+   部品のボタンを押して「これから付ける」状態のまま、車両に付いている物を押すと、前は何も起きなかった。
+   1) 押した所の一番手前が、この分類の面の部品なら、すぐ「見る」に替える（そのまま引いて動かすこともできる）
+   2) ほかの物は、押しても何も付かなかったときに「見る」に替えて、そこにある物を選ぶ。何もなければ道具は持ったまま */
+afterLoad(()=>{
+  const placing=()=>{if(DRIVE.on||gearView()||!catMode()||['select','erase','boxsel','template'].includes(tool)||!editable())return false;const E=EDGET[tool]||{};
+    if(E.recolor||E.retune||E.waErase||/Erase|Del|Fit|Flip|Reset|Retune|Color|Paint|Size|Shape|none$/.test(tool))return false;return !!(EDGET[tool]||PAINT[tool]||ITEMS[tool]);};
+  // 窓・扉・ハッチは、壁から張り出した所やふちを押して外れたときも、近く（18ドットまで）の物を選ぶ
+  {const _t=tap;tap=function(x,y,type){const r=_t.apply(this,arguments);if(tool!=='select'||mode!=='out'||editMode!=='ext'||DRIVE.on||gearView()||SELD||cenKind()||selSet.size)return r;
+    const pick=(a,b)=>{CATG.on++;try{return seldPick(a,b);}finally{CATG.on--;}};for(const d of[6,12,18])for(let n=0;n<8;n++){const a=x+Math.cos(n*.785)*d,b=y+Math.sin(n*.785)*d;if(pick(a,b)){_t.call(this,a,b,type);if(SELD)return r;}}return r;};}
+  let W=null;
+  cv.addEventListener('pointerdown',e=>{W=null;if(e.button||!e.isPrimary||ptrs.size||!placing())return;const x=e.clientX,y=e.clientY;
+    if(mode==='out'&&editMode==='ext'&&Array.isArray(CFG.bs)&&CFG.bs.length){let s=null;CATG.on++;try{s=sgRay(x,y);}finally{CATG.on--;}if(s){const b=bodyHit(x,y);if(!b||b.t>s.t-0.03){pickTool('select');return;}}}
+    const q=document.getElementById('toast');W={k:tool,x,y,s:snapshot(),m:q?q.innerText:''};},true);
+  cv.addEventListener('pointerup',e=>{const w=W;W=null;if(!w||tool!==w.k||pending||Math.hypot(e.clientX-w.x,e.clientY-w.y)>6||snapshot()!==w.s)return;
+    const q=document.getElementById('toast'),m=q&&q.innerText!==w.m?q.innerText:'';   // 付けられなかった訳は残して知らせる
+    pickTool('select');tap(w.x,w.y,e.pointerType);if(selActive()||selSet.size||cenKind()){buildPalette();showSel();toast((m?m+'。':'')+'付いている物を選びました');}else pickTool(w.k);});
+});
