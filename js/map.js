@@ -86,8 +86,8 @@ function bioW0(x,z){const w={dune:0,rock:0,crack:0,salt:0};if(typeof CRT==='unde
   const e=Math.max(0,Math.min(1,(CRT.foot-r)/400));for(const k in w)w[k]*=e;return w;}
 function bioMain(x,z){const w=bioW(x,z);let b='',m=0.5;for(const k in w)if(w[k]>m){m=w[k];b=k;}return b;}
 // 砂丘の尾根（0〜1）。風の向きにそろった、片側がなだらかで片側が急な砂の山
-function duneRidge(x,z){const c=0.8,s=0.6,u=x*c+z*s;let p=u/160+fbm(x/520,z/520,233,2)*2.2;p-=Math.floor(p);const y=p<0.78?Math.pow(p/0.78,1.4):Math.pow((1-p)/0.22,0.9);let q=u/41+fbm(x/170,z/170,243,2)*1.5;q-=Math.floor(q);q=q<0.74?q/0.74:(1-q)/0.26; // 尾根はとがらせ、間に小さな砂丘を重ねる（2026-12-19）
-  return y*(0.74+0.36*fbm(x/600,z/600,235,2))+q*0.085*(1-y*0.6);}
+function duneRidge(x,z){const c=0.8,s=0.6,u=x*c+z*s;let p=u/160+fbm(x/520,z/520,233,2)*2.2;p-=Math.floor(p);let y=p<0.78?Math.pow(p/0.78,1.4):Math.pow((1-p)/0.22,0.9);let q=u/41+fbm(x/170,z/170,243,2)*1.5;q-=Math.floor(q);q=q<0.74?q/0.74:(1-q)/0.26; // 尾根はとがらせ、間に小さな砂丘を重ねる（2026-12-19）
+  y=1.015-Math.sqrt((1-y)*(1-y)+0.0025);return y*(0.74+0.36*fbm(x/600,z/600,235,2))+q*0.085*(1-y*0.6);}
 // 大きな地形（作者が選択 2026-12-16）：丘と谷、段々の崖、涸れ川。塩の原とひび割れた荒地では平らにならす
 function riverK(x,z){const v=Math.abs(fbm(x/2400,z/2400,261,3)+fbm(x/260,z/260,263,2)*0.05);return smooth01(1-v/0.028);}
 function reliefH(x,z){let h=fbm(x/760,z/760,251,3)*26;const e=fbm(x/1800,z/1800,253,2)*4+4,f=e-Math.floor(e);h+=(Math.floor(e)+smooth01((f-0.9)/0.1))*9-36;return h;}
@@ -594,7 +594,7 @@ function wxTick(dt){const off=wxOff(),Z=off?{wm:0,wd:0,ash:0}:wxZone(VEH.x,VEH.z
   go('k',m===2?1:w*(S.s*0.62+S.g*0.38),3);go('fk',m===2?1:Math.max(w*(S.s*0.3+S.g*0.32),WX.ash*0.42),3);WX.gust+=dt;wxWork(5);if(DRIVE.on)wxLabel();}
 // 場所の空の色（昼の値と夜の値を、今の明るさで混ぜる）
 function wxSky(sky){WX.nt=NIGHT;if(wxOff()){WX.fl=0;return wxDust(sky);}
-  const n=1-NIGHT,dq=smooth01((sky.light[2]-0.62)/0.26),{wm,wd}=WX,mx=(a,b)=>lerp3(a,b,n),mid=(1-wm)*(1-wd);let o=Object.assign({},sky);
+  const n=1-NIGHT,dq=WX.dq=smooth01((sky.light[2]-0.62)/0.26),{wm,wd}=WX,mx=(a,b)=>lerp3(a,b,n),mid=(1-wm)*(1-wd);let o=Object.assign({},sky);
   const to=(k,T,H,G)=>{if(k<=0)return;o.top=lerp3(o.top,T,k);o.hor=lerp3(o.hor,H,k);o.gnd=lerp3(o.gnd,G,k);};
   to(0.92*mid*dq,[34,98,186],[136,180,216],[196,164,124]);
   to(0.9*wm,mx([24,6,12],[104,20,22]),mx([62,18,24],[208,80,52]),mx([48,22,24],[168,92,66]));o.light=o.light.map((v,i)=>v*(1-wm*[0,0.12,0.2][i]));
@@ -605,7 +605,7 @@ function wxSky(sky){WX.nt=NIGHT;if(wxOff()){WX.fl=0;return wxDust(sky);}
   {const fl=Math.hypot(FW[0],FW[2])||1,ch=Math.cos(VEH.h),sh=Math.sin(VEH.h),ex=CRT.cx-VEH.x,ez=CRT.cz-VEH.z,d=Math.hypot(ex,ez)||1,co=((ch*FW[0]-sh*FW[2])*ex+(sh*FW[0]+ch*FW[2])*ez)/fl/d;
     const lk=smooth01((co-0.15)/0.75)*(1-wd)*(0.5+0.5*(1-smooth01((d-13000)/12000)))*(1-0.45*WX.k);if(lk>0.01){const q=lerp3(mx([14,13,20],[74,67,72]),mx([20,12,16],[96,58,54]),wm);const b=o.hz?lerp3(lerp3(o.hor,o.gnd,0.12),o.hz,o.hzk):lerp3(o.hor,o.gnd,0.12);o.hz=lerp3(b,q,lk*0.8);o.hzk=1;o.light=o.light.map((v,i)=>v*(1-lk*[0.2,0.17,0.13][i]));}}
   wxBolts();const f=WX.fl*(0.25+0.75*wd);if(f>0.01){o.hor=o.hor.map((v,i)=>Math.min(255,v+f*[34,40,50][i]));o.top=o.top.map((v,i)=>Math.min(255,v+f*[16,19,26][i]));o.light=o.light.map(v=>v+f*0.2);}
-  NIGHT=Math.max(NIGHT,0.5*wd);return o;}
+  NIGHT=Math.max(NIGHT,0.5*wd);WX.hor=o.hor;return o;}
 function wxDust(sky){if(!(DRIVE.on&&WX.k>0.001))return sky;const k=WX.k,lt=Math.min(1,0.3+(1-NIGHT)*0.8),sc=[200,150,98].map(v=>v*lt);
   const o=Object.assign({},sky,{top:lerp3(sky.top,sc.map(v=>v*0.88),k*0.92),hor:lerp3(sky.hor,sc,k),gnd:lerp3(sky.gnd,sc,k*0.75),light:sky.light.map(v=>v*(1-0.3*k))});NIGHT=Math.max(NIGHT,0.18*k);return o;}
 // ---- 雷：世界の場所に落ちる。まぶしすぎないよう、光る間は1.5秒より短くしない ----
@@ -704,20 +704,20 @@ function vsDraw(c,o){if(!STG.gl||STG.cur<0||STG.x<0)return;const g=STG.gl,k=Math
   g.drawArrays(g.TRIANGLES,0,3);c.save();c.beginPath();c.rect(0,0,CW,hb);c.clip();c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(cv,0,0,w,h,0,0,CW,CH);c.restore();}
 // 雲の絵は、画面が止まらないよう毎コマ少しずつ作る（できるまでは描かず、できたら約2秒でうっすら現れる）
 function wxMake(key,W,H,row){let o=WX.M[key];if(!o){const cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');o=WX.M[key]={cv,c,im:c.createImageData(W,H),W,H,row,y:0,t:0};}return o.y>=H?o:null;}
-function wxWork(ms){const a=performance.now(),o0=wxStreak();if(!o0){const o=WX.M.S;while(o.y<o.H){o.row(o.im.data,o.W,o.H,o.y++);if(performance.now()-a>ms)break;}if(o.y>=o.H){o.c.putImageData(o.im,0,0);o.im=null;o.t=performance.now();}}else if(!wxOff())vsStep(1);}
+function wxWork(ms){const a=performance.now(),w=!wxStreak()?'S':!wxCirrus()?'C':null;if(w){const o=WX.M[w];while(o.y<o.H){o.row(o.im.data,o.W,o.H,o.y++);if(performance.now()-a>ms)break;}if(o.y>=o.H){o.c.putImageData(o.im,0,0);o.im=null;o.t=performance.now();}}else if(!wxOff())vsStep(1);}
 function wxStreak(){return wxMake('S',1024,256,(D,W,H,y)=>{for(let x=0;x<W;x++){const a=x/W*6.28318,e=1-y/H,R=1/(e*1.6+0.16),cx=Math.cos(a),cz=Math.sin(a),s=fbm(cx*2.2+R*0.7,cz*2.2+R*3.1,3031,4)+fbm(cx*5,cz*5+R*7,3033,3)*0.45,k=smooth01((s-0.02)/0.4),i=(y*W+x)*4,q=lerp3([255,176,112],[120,30,34],clamp(e*1.6+s*0.4,0,1));D[i]=q[0];D[i+1]=q[1];D[i+2]=q[2];D[i+3]=255*k*0.75*smooth01(e/0.06)*(1-smooth01((e-0.72)/0.28));}});} // 山側の空の、静かな筋雲
 function wxCirrus(){return wxMake('C',1536,320,(D,W,H,y)=>{for(let x=0;x<W;x++){const a=x/W*6.28318,e=1-y/H,R=1/(e*1.5+0.14),cx=Math.cos(a)*R,cz=Math.sin(a)*R,w=fbm(cx*0.8,cz*0.8,3061,3),s=fbm(cx*1.1+cz*0.5+w,cz*2.6-cx*0.9+w,3063,5)+w*0.55,f=fbm(cx*7+cz*3,cz*16-cx*5,3067,3),k=smooth01((s-0.06+f*0.16)/0.42),i=(y*W+x)*4,q=lerp3([238,226,208],[250,251,255],clamp(e*2.2+s*0.5,0,1));D[i]=q[0];D[i+1]=q[1];D[i+2]=q[2];D[i+3]=255*k*0.82*smooth01(e/0.1)*(1-smooth01((e-0.75)/0.25));}});}
-function wxBand(c,fx,fz,rx,rz,hy,E,al,tex,dir){if(!tex)return;al*=clamp((performance.now()-tex.t)/2000,0,1);const C=tex.cv,S=5,K=8,top=CH/2-focal*Math.tan(clamp(cam.pitch+E,-1.4,1.4)),yb=hy+2;if(yb-top<2||yb<0||al<0.01)return;
+function wxBand(c,fx,fz,rx,rz,hy,E,al,tex,dir,tint){if(!tex)return;al*=clamp((performance.now()-tex.t)/2000,0,1);const C=tex.cv,S=5,K=8,top=CH/2-focal*Math.tan(clamp(cam.pitch+E,-1.4,1.4)),yb=hy+2;if(yb-top<2||yb<0||al<0.01)return;
   const TW=C.width,TH=C.height,y0=Math.max(0,top),y1=Math.min(CH,yb),bw=Math.ceil(CW/S),bh=Math.max(1,Math.ceil((y1-y0)/S)),MH=Math.ceil(CH/S)+2,B=WX.cv||(WX.cv=document.createElement('canvas'));if(B.width!==bw)B.width=bw;if(B.height!==MH)B.height=MH;const b=B.getContext('2d');b.globalCompositeOperation='source-over';b.globalAlpha=1;b.clearRect(0,0,bw,bh);
   const v0=(y0-top)/(yb-top)*TH,vh=Math.max(1,(y1-y0)/(yb-top)*TH),drift=performance.now()/1000*1.1/2048,U=X=>{const q=(X*S-CW/2)/focal,a=Math.atan2(fz+rz*q,fx+rx*q);return dir?0.5+Math.atan2(Math.sin(a-dir[0]),Math.cos(a-dir[0]))/dir[1]*0.5:a/6.28318+drift;};
   // 8点ずつの短冊で貼る（端の位置がつながるので、継ぎ目は出ない）
   let any=false,u0=U(0);for(let X=0;X<bw;X+=K){const u1=U(X+K);let a=u0,w=u1-u0;u0=u1;if(dir){if(w<=0||w>0.5||a<0||a+w>1)continue;}else{w-=Math.floor(w);a-=Math.floor(a);}any=true;
     if(a+w<=1)b.drawImage(C,a*TW,v0,w*TW,vh,X,0,K,bh);else{const k=Math.round((1-a)/w*K);if(k>0)b.drawImage(C,a*TW,v0,(1-a)*TW,vh,X,0,k,bh);if(k<K)b.drawImage(C,0,v0,(a+w-1)*TW,vh,X+k,0,K-k,bh);}}
-  if(!any)return;if(WX.nt>0.05){b.globalAlpha=0.55*WX.nt;b.globalCompositeOperation='source-atop';b.fillStyle='#05050a';b.fillRect(0,0,bw,bh);}
+  if(!any)return;if(tint&&(1-WX.dq)>0.02){b.globalAlpha=0.75*(1-WX.dq);b.globalCompositeOperation='source-atop';b.fillStyle=rgb(tint);b.fillRect(0,0,bw,bh);}if(WX.nt>0.05){b.globalAlpha=0.55*WX.nt;b.globalCompositeOperation='source-atop';b.fillStyle='#05050a';b.fillRect(0,0,bw,bh);}
   c.globalAlpha=Math.min(1,al);c.drawImage(B,0,0,bw,bh,0,y0,bw*S,y1-y0);c.globalAlpha=1;}
 function wxStorm(c,pass,o){const{fx,fz,rx,rz,yAt,hy}=o,dst=WX.k*0.55;
   if(pass===0&&WX.wm>0.02)wxBand(c,fx,fz,rx,rz,hy,0.9,WX.wm*0.9,wxStreak()); // 山側の筋雲
-  if(pass===0){const k=(1-WX.wm)*(1-WX.wd)*(1-WX.k);if(k>0.02)wxBand(c,fx,fz,rx,rz,hy,0.95,k*(1-0.75*WX.nt),wxCirrus());} // 中原の青空の、白い筋雲
+  if(pass===0){const k=(1-WX.wm)*(1-WX.wd)*(1-WX.k);if(k>0.02)wxBand(c,fx,fz,rx,rz,hy,0.95,k*(1-0.9*WX.nt),wxCirrus(),null,lerp3(WX.hor||HAZE,[255,236,214],0.4));} // 中原の青空の、白い筋雲
   if(pass===0)vsDraw(c,o);
   if(pass===0)return;
   // 雷
@@ -3208,7 +3208,7 @@ let LDC=LD; // 今の日の向き（車両を原点にした向き）
 const GL_LAND=`
 uniform highp sampler2DShadow uS0,uS1,uS2;uniform highp sampler2D uTop;uniform sampler2D uN1,uN2,uN3;
 uniform mat4 uM0,uM1,uM2,uMT;uniform vec4 uShK,uAir,uTopK;uniform vec3 uSun,uAmb,uSC;uniform vec2 uVB;
-float pcf(highp sampler2DShadow s,vec3 c,float t){vec2 j=vec2(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453),fract(sin(dot(gl_FragCoord.xy,vec2(39.346,11.135)))*24634.6345))-.5;
+float pcf(highp sampler2DShadow s,vec3 c,float t){vec2 j=vec2(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453),fract(sin(dot(gl_FragCoord.xy,vec2(39.346,11.135)))*24634.6345))-.5;j*=.8;
   return .25*(texture(s,c+vec3((vec2(-.7,-.3)+j)*t,0.))+texture(s,c+vec3((vec2(.3,-.7)+j)*t,0.))+texture(s,c+vec3((vec2(.7,.3)+j)*t,0.))+texture(s,c+vec3((vec2(-.3,.7)+j)*t,0.)));}
 bool inb(vec3 c){return c.x>.004&&c.y>.004&&c.x<.996&&c.y<.996&&c.z<1.&&c.z>0.;}
 // 影：p＝車両を原点にした位置、n＝面の向き。近く・遠く・車両の3枚の絵から
@@ -3219,13 +3219,13 @@ float landSh(vec3 p,vec3 n){if(uShK.x<.01)return 1.;float s=1.;
   vec3 v=(uM2*vec4(p+n*.12,1.)).xyz;if(inb(v))s=min(s,pcf(uS2,v,1.5/1024.));
   return mix(1.,s,uShK.x);}
 // 上から見た高さの絵で、まわりより低い所（壁のきわ・岩の間）を暗くする
-float landAO(vec3 p,vec3 n,float d){if(uTopK.x<.5||d>240.)return 1.;vec3 q=(uMT*vec4(p+n*.4,1.)).xyz;if(q.x<.03||q.y<.03||q.x>.97||q.y>.97)return 1.;
+float landAO(vec3 p,vec3 n,float d){if(uQ<1.5||uTopK.x<.5||d>240.)return 1.;vec3 q=(uMT*vec4(p+n*.4,1.)).xyz;if(q.x<.03||q.y<.03||q.x>.97||q.y>.97)return 1.;
   float o=0.,r0=fract(sin(dot(gl_FragCoord.xy,vec2(26.65,91.17)))*9631.23)*6.283;
   for(int i=0;i<10;i++){float f=float(i),r=i<5?2.2+f*.35:6.5+(f-5.)*1.6,t=r0+f*2.4;float h=(q.z-textureLod(uTop,q.xy+vec2(cos(t),sin(t))*r*uTopK.y,0.).r)*uTopK.z;o+=clamp(h/r*.85-.12,0.,1.)*(i<5?1.:.8);}
   return mix(1.,1.-clamp(o/9.,0.,1.)*.82,1.-smoothstep(170.,240.,d));}
 // 明るすぎる所を、白飛びさせずに淡くなじませる
 vec3 tone(vec3 c){float l=dot(c,vec3(.3,.59,.11)),k=l<.5?l:.5+(1.-exp(-(l-.5)/.42))*.42;c*=k/max(l,1e-4);return mix(vec3(k),c,mix(.94,.74,smoothstep(.45,.9,k)));}
-float airT(float d,float y){float t=1.-exp(-pow(d/uAir.x,uAir.y));return clamp(t*mix(1.,.72,clamp(y/700.,0.,1.)),0.,1.);}
+float airT(float d,float y){float t=1.-exp(-pow(d/uAir.x,uAir.y));return clamp(t*mix(1.,1.-uAir.z,clamp(y/700.,0.,1.)),0.,1.);}
 // 地面の模様：p＝世界の水平位置、y＝高さ、N＝世界の向き（書きかえる）、a＝色、m＝砂・岩・ひび・塩、rd＝道の真ん中からの横のずれと距離
 vec3 landGround(vec2 p,float y,inout vec3 N,vec3 a,vec4 m,vec2 rd,float d){
   const vec2 w=vec2(.8,.6);vec2 q=vec2(dot(p,w),dot(p,vec2(-w.y,w.x)));
@@ -3234,12 +3234,12 @@ vec3 landGround(vec2 p,float y,inout vec3 N,vec3 a,vec4 m,vec2 rd,float d){
   a*=.80+.40*mac;a=mix(a,a*vec3(1.08,.97,.84),smoothstep(.35,.75,B.r)*.7);
   // 砂の風紋（大中小）
   float rm=m.x*(.35+.65*smoothstep(.3,.62,B.a))*(1.-smoothstep(.10,.30,st));
-  vec2 rg=(texture(uN3,q/6.4).rg*2.-1.)*.34*f0+(texture(uN3,q/25.6+.31).rg*2.-1.)*.30*f1+(texture(uN3,q/204.8+.13).rg*2.-1.)*.30*f2;g+=(w*rg.x+vec2(-w.y,w.x)*rg.y)*rm;
-  a*=1.+rm*((texture(uN2,q/6.4).b-.35)*.16*f0+(texture(uN2,q/25.6+.31).b-.35)*.20*f1+(texture(uN2,q/204.8+.13).b-.35)*.22);
+  vec2 rg=(texture(uN3,q/25.6+.31).rg*2.-1.)*.30*f1;if(uQ>.5){rg+=(texture(uN3,q/6.4).rg*2.-1.)*.34*f0+(texture(uN3,q/204.8+.13).rg*2.-1.)*.30*f2;a*=1.+rm*((texture(uN2,q/6.4).b-.35)*.16*f0+(texture(uN2,q/204.8+.13).b-.35)*.22);}
+  g+=(w*rg.x+vec2(-w.y,w.x)*rg.y)*rm;a*=1.+rm*(texture(uN2,q/25.6+.31).b-.35)*.20*f1;
   // 小石とざらつき
   float pm=hard*(.45+.55*smoothstep(.4,.7,B.b+A.g*.3))+m.x*.10,s0=texture(uN2,p/8.).g,s1=texture(uN2,p/32.+.4).g;
   g+=(texture(uN3,p/8.).ba*2.-1.)*1.25*f0*pm+(texture(uN3,p/32.+.4).ba*2.-1.)*1.5*f1*pm;float k0=smoothstep(.16,.3,s0)*f0*pm,k1=smoothstep(.2,.36,s1)*f1*pm;
-  vec3 sc=mix(vec3(.47,.36,.27),vec3(.72,.60,.46),C.r);a=mix(a,mix(a,sc,.6)*(.72+.5*C.g),max(k0,k1)*.85);
+  vec3 sc=mix(vec3(.44,.35,.28),vec3(.70,.60,.49),C.r);a=mix(a,mix(a,sc,.72)*(.74+.5*C.g),max(k0,k1)*.85);
   a*=1.-.10*pm*(1.-k1)*smoothstep(.55,.8,C.b)*f1;a*=.94+.12*C.b;
   // ひび割れ（約3mと約20mの多角形）
   float ck=max(m.z,hard*.22*smoothstep(.5,.66,A.a));if(ck>.02){float c0=texture(uN2,p/32.).r,c1=texture(uN2,p/256.+.17).r;vec2 e=vec2(1./512.,0.);
