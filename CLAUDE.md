@@ -283,6 +283,10 @@
   - 重さ：筋雲の絵は開いたときに毎コマ少しずつ作って使い回し、中心の嵐は上の「描き方」のとおり（どちらも、できるまでの数秒は雲が出ない）。iPadでの重さはまだ測っていない。
   - あわせて、タリアリの近くでは手前の地面の霞を薄くし、色を谷の地面に合わせた。
   - 中身は js/map.js の WX・wxZone・wxSand・wxTick・wxSky・wxDust・wxBolts・wxMake・wxWork・wxStreak・wxBand・wxStorm・drawAsh・drawStorm と fogD（WX.k＝砂の色と筋、WX.fk＝霧の濃さ）、js/game.js の frame・vgN。画像 D:\Documents\voxel-tools\game_shots\2026-12-19\sky\ の sky1_bridge_red.jpg・sky1_bridge_night.jpg・sky1_tariari.jpg・sky1_plain_sand.jpg・sky1_plain_blue.jpg・sky1_center.jpg。
+- ペン画の風景（試作。作者の希望 2026-12-19「この画像のような効果をゲーム中も風景に」）：「≡」→「🖋 ペン画の風景：オン／オフ」（最初はオフ。端末に覚える：crawlerPen）。オンにすると、運転中の風景（地面・岩・目印・街・遺跡・空）に、手で引いたような輪郭線・影の斜線・水彩のにじみと塗りの段・紙のざらつき・地面の短いペンの線が付く。見た目だけ。車両は今までの見た目のまま。運転していないとき・車庫の絵には付かない。
+  - 描き方：風景だけを別の絵に描き、奥行きの変わり目から線を出して重ね、奥行きごと画面へ移してから車両を描く（丘の向こうの車両は正しく隠れる）。にじみ・斜線・地面の線は世界の位置に貼り付け、遠さに合わせて大きさを変えるので、走っても画面の上を流れない。紙のざらつきは画面に固定。霧の先の影（山稜・段の崖・目印）は細い線でふちどる。灯りのともる窓は明るいまま。
+  - 重さ：作者のPC（GTX 1050）で1コマあたり約1〜4ミリ秒増える。三角形は増えない。iPadの実機ではまだ試していない。使えない端末では知らせてオフのまま。
+  - 中身は js/map.js の最後の PEN・PEN_FS・penBegin・penEnd・penEdge・penToggle と、js/game.js の glFrame の2か所・「≡」のボタン。見比べる道具は D:\Documents\voxel-tools\city_art\pen9.js。画像 D:\Documents\voxel-tools\game_shots\2026-12-19\pen\ の pen_compare_a.jpg・pen_compare_b.jpg（左が今まで、右がペン画）。
 
 ## 車両の設計
 
