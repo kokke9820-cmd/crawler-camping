@@ -5231,6 +5231,8 @@ function bsFineM(s,P,N){const fo=s.fo||[0,0,0],rt=s.rt||[0,0,0];if(!fo.some(v=>v
 // 選んだときの面の位置（SELS.wall.h）を使うので、選んだあとにカメラを動かしても変えられる（作者の指示 2026-12-19「ドラッグでだけ動かせるものはないようにする」）
 function selsConvert(){if(!SELS||!SELS.wall)return true;const w=SELS.wall;sgrab=null;try{if(w.h)sgConv({h:{k:w.k},key:w.key,c:w.c},w.h);}catch(e){console.warn(e);}const g=sgrab;sgrab=null;
   if(!g||g.kind!=='bs'){toast('この物は、もうここにありません。選び直してください');return false;}
+  if(w.cf){const {C,n,flat}=w.cf;let P=v3.add(C,v3.mul(n,WSO)),N=n;{const B=bodyParts(),D=v3.mul(n,-1),cast=dy=>{const h=rayHit(B,v3.add(v3.add(C,[0,dy,0]),v3.mul(n,2.5)),D);return h&&h.t<3&&v3.dot(h.n,n)>.4?h:null;},h=cast(0);if(h&&!flat){P=h.P;N=norm(h.n);}else for(const dy of[-.36,-.2,0,.2,.36]){const g=cast(dy);if(g)P=v3.add(C,v3.mul(n,Math.max(v3.dot(v3.sub(P,C),n),2.5-g.t)));}}   // 付いていた場所のまま（手前へ飛び出さない）
+    const s=CFG.bs[g.q],m=g.mq!=null&&CFG.bs[g.mq];s.P=P.map(r3);s.N=N.map(r3);if(m){m.P=[s.P[0],s.P[1],-s.P[2]];m.N=[s.N[0],s.N[1],-s.N[2]];}changed(true);}
   history.push(g.snap);if(history.length>60)history.shift();redoStack=[];SELS={q:g.q,mq0:g.mq};return true;}
 // 左右対称の相手：ずれの「横」・ひねる・横に傾けるは向きが逆になる
 function bsFineEdit(q,fn,msg){if(!editable()){toast('改造は都市の中でだけできます');return;}if(SELS&&SELS.wall){if(!selsConvert())return;q=SELS.q;}else pushHist();
@@ -5828,15 +5830,16 @@ afterLoad(()=>{
   {const _r=bkRay;bkRay=function(){return RAYX||_r.apply(this,arguments);};}
   const selQ=()=>selwS()?SELW.q:selsOn()?SELS.q:null;
   window.bsWalk=function(a,sg,st){if(!editable()){toast('改造は都市の中でだけできます');return false;}
-    const snap=snapshot();let mq0;if(SELS&&SELS.wall){if(!selsConvert())return false;mq0=SELS.mq0;history.pop();changed(true);}
+    const snap=snapshot(),sel0=SELS&&Object.assign({},SELS);let mq0;if(SELS&&SELS.wall){if(!selsConvert())return false;mq0=SELS.mq0;history.pop();changed(true);}
     const q=selQ(),s=CFG.bs[q],w=BSW.find(x=>x.q===q);if(!s||!w)return false;const N=norm(w.N||s.N||[0,0,1]),A=bsAxes(N),d=v3.mul(a===0?A.a1:A.a2,sg),fo=s.fo||[0,0,0],P=v3.add(w.P,v3.add(v3.mul(A.a1,fo[0]),v3.mul(A.a2,fo[1])));
     let mq=bsMate(q);if(mq==null&&mq0!=null)mq=mq0;sgrab={kind:'bs',q,mq,snap,moved:false};const key=()=>JSON.stringify(CFG.bs[q]),k0=key();
     const hit=(O,D)=>{let b=null;RAYX=[O,D];try{for(const h of[bkPick(0,0),afPick(0,0),bodyHit(0,0)])if(h&&(!b||h.t<b.t))b=h;}finally{RAYX=null;}return b;},go=(O,D)=>{RAYX=[O,D];try{sgrabMove(0,0);}finally{RAYX=null;}return key()!==k0;};
+    const near=h=>Math.hypot(...v3.sub(h.P,P))<st+.9;   // 離れた面へ飛ばない
     const D1=v3.mul(N,-1),dt=(h,v)=>h?v3.dot(norm(h.n),v):-1,side=v3.cross(N,d);let ok=false;
     const wall=hit(v3.add(P,v3.mul(N,.4)),d);if(wall&&wall.t<st+.02&&dt(wall,d)<-.5)ok=go(v3.add(P,v3.mul(N,.4)),d);            // 行く手に高さ0.4m以上の立った面があれば、その面へ（ボルトや枠は越える）
-    for(const up of[.3,1,2.4])for(const e of[0,.06,.12,-.06]){if(ok)break;const O=v3.add(v3.add(P,v3.mul(d,st+e)),v3.mul(N,up)),h=hit(O,D1);if(h&&h.t<up+.5&&dt(h,N)>.6)ok=go(O,D1);} // 同じ向きの面
-    for(const dn of[.3,.6,1,.15])for(const e of[0,.1,-.1]){if(ok)break;const O=v3.add(v3.add(v3.add(P,v3.mul(d,3)),v3.mul(N,-dn)),v3.mul(side,e)),D2=v3.mul(d,-1),h=hit(O,D2);if(h&&h.t<3.3&&dt(h,d)>.6)ok=go(O,D2);} // 端では、角を回って隣の面へ
-    if(!ok){sgrab=null;if(snapshot()!==snap){restore(JSON.parse(snap));changed(true);if(mq0!==undefined)SELS=null;}toast('その向きには、付けられる面がありません');showSel();return false;}
+    for(const up of[.3,1,2.4])for(const e of[0,.06,.12,-.06]){if(ok)break;const O=v3.add(v3.add(P,v3.mul(d,st+e)),v3.mul(N,up)),h=hit(O,D1);if(h&&h.t<up+.5&&near(h)&&dt(h,N)>.6)ok=go(O,D1);} // 同じ向きの面
+    for(const dn of[.3,.6,1,.15])for(const e of[0,.1,-.1]){if(ok)break;const O=v3.add(v3.add(v3.add(P,v3.mul(d,3)),v3.mul(N,-dn)),v3.mul(side,e)),D2=v3.mul(d,-1),h=hit(O,D2);if(h&&h.t<3.3&&near(h)&&dt(h,d)>.6)ok=go(O,D2);} // 端では、角を回って隣の面へ
+    if(!ok){sgrab=null;if(snapshot()!==snap){restore(JSON.parse(snap));changed(true);if(mq0!==undefined)SELS=sel0;}toast('この先には、付けられる面がありません（5cmずつなら、面から外れても動かせます）');showSel();return false;}
     if(SELS)SELS={q};sgrabEnd();showSel();return true;};
   {const _h=selWinHtml;selWinHtml=function(){const h=_h();if(!selwS()&&!selsOn())return h;const q=selQ(),s=q!=null&&CFG.bs[q],w=s&&BSW.find(x=>x.q===q);
     let N=s&&s.N||w&&w.N;if(!N&&SELS&&SELS.wall&&SELS.wall.h)N=SELS.wall.h.n;if(!N)N=[0,0,1];const A=bsAxes(N),wl=Math.abs(A.N[1])<.97,nm=v=>Math.abs(v[0])>=Math.abs(v[2])?(v[0]*FRONT>0?'前へ':'後ろへ'):(v[2]*FRONT>0?'右へ':'左へ'),neg=v=>v.map(x=>-x);
