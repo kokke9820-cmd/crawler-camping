@@ -88,7 +88,7 @@ function mvWarns(){const r=[],M=mvState();if(M.hp<=0)return r;
 function mvSide(){const M=mvState(),f=STATS.cargo?STATS.cargo.fullWt:0,F=M.load,N=mvState(f),vis=mvVis(),kmh=v=>Math.round(v*vis*10)/10,row=(a,b)=>`<div class="row"><span>${a}</span><b>${b}</b></div>`,g=STATS.gear;MVC=null;
   const td='style="text-align:right;padding:3px 4px"';
   return row('移動装置',M.G.n)+row('総重量（積んだ荷）',`${Math.round(M.w)} t（${Math.round(F*10)/10} t）`)+row('うち足回り',g.wt.toFixed(1)+' t')
-    +row('足回りの重さの余裕',`${Math.round(M.over*100)}% 使用`)+`<div class="bar"><i style="width:${Math.min(100,M.over*100)}%;background:${M.over>1?'#e05a4a':M.over>.85?'#f0a24a':'#6ac07a'}"></i></div>`
+    +row('支えられる重さのうち',`${Math.round(M.over*100)}% 使用`)+`<div class="bar"><i style="width:${Math.min(100,M.over*100)}%;background:${M.over>1?'#e05a4a':M.over>.85?'#f0a24a':'#6ac07a'}"></i></div>`
     +row('地面にかかる重さ',M.pr.toFixed(1)+' t/㎡')+row('越えられる凹凸',M.step.toFixed(1)+' mまで')
     +row('最高の速さまで',M.acc.toFixed(1)+' 秒')+row('止まるまで',(M.acc*M.G.stop).toFixed(1)+' 秒')+row('その場で1回転',Math.round(6.283/Math.max(.01,M.turn(true)))+' 秒')
     +`<table style="width:100%;font-size:12px;margin-top:6px;border-collapse:collapse"><tr style="color:var(--dim)"><td>地面</td><td ${td}>今の荷</td><td ${td}>満載</td><td ${td}>坂</td></tr>${MVSF.map((n,c)=>`<tr><td>${n}</td><td ${td}>${kmh(M.v(c))}</td><td ${td}>${kmh(N.v(c))}</td><td ${td}>${Math.round(M.climb(c))}°</td></tr>`).join('')}</table><div style="color:var(--dim);font-size:11px;margin-top:4px">速さはkm/h、坂は登れる限界。満載は荷${f}t</div>`;}
