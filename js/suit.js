@@ -7,7 +7,7 @@ const PSJ={hipY:1.0,hipZ:.18,th:.48,sh:.7};
 // 1着ずつの体のバランス：tz・tx＝胴の幅・厚み、shY・shZ＝肩の高さ・開き、ua＝上腕の長さ、uS・fS・tS・sS＝上腕・前腕・太もも・すねの大きさ、lean＝前かがみ、hd＝頭[前, 高さ, 大きさ, うつむき]、sp＝脚の開き
 const PSB0={tz:.94,tx:1,shY:1.65,shZ:.4,ua:.36,uS:1,fS:1.08,tS:1,sS:1,lean:0,sp:.17};
 const PSBD={ps_gold:{tz:.84,shZ:.385,uS:1.04,hd:[.02,1.72,.96,-.02,-1.0]},ps_steel:{al:1.05,gS:1.12,shY:1.64,hd:[.02,1.67,.92,.02,.3]},ps_olive:{al:1.05,shY:1.64,uS:1.04,hd:[0,1.67,1.1,.1,.1]},ps_rock:{tz:1.02,shY:1.53,shZ:.385,uS:.98,tS:1.1,sS:1.1,hd:[.03,1.62,1.26,.04,.25]},
- ps_sand:{shY:1.62,hd:[.07,1.67,.98,.16,.3]},ps_psi:{gS:1.2,uS:1.02,fS:1.12,hd:[.1,1.66,1.0,.1,.35]},ps_mono:{gS:1.18,tz:.84,shZ:.365,uS:.96,fS:1.04,hd:[.05,1.71,1.04,.06,.4]},ps_scar:{al:1.03,tz:1.04,shZ:.45,uS:1,fS:1.14,hd:[.08,1.6,1.02,.06,.1]},ps_hunch:{al:1.02,gS:1.26,lean:.2,uS:1.12,hd:[.15,1.56,1.16,.1,.3]}};
+ ps_sand:{shY:1.62,hd:[.07,1.67,.98,.16,.3]},ps_psi:{gS:1.2,uS:1.02,fS:1.12,hd:[.1,1.66,1.0,.1,.35]},ps_mono:{gS:1.18,tz:.84,shZ:.365,uS:.96,fS:1.04,hd:[.05,1.71,1.04,.06,.4]},ps_scar:{al:1.03,tz:1.04,shZ:.45,uS:1,fS:1.14,hd:[.1,1.515,1.1,.1,.25]},ps_hunch:{al:1.02,gS:1.26,lean:.2,uS:1.12,hd:[.13,1.635,1.16,.1,.3]}};
 for(const k in PSBD)PSBD[k]=Object.assign({},PSB0,PSBD[k]);
 const PSK={bk:'#121212',gy:'#6a7078',dk:'#34383e',lt:'#a8aeb2',gd:'#c89a2c',gd2:'#8a6418'};
 // 断面の表面：rows＝[y, 前, 後ろ, 横, 中心x, 中心z, 角ばり]。y の順はどちらでもよい
@@ -16,8 +16,8 @@ function psS(rows){const up=rows[rows.length-1][0]>rows[0][0],R=up?rows:rows.sli
   const P=(y,a,o)=>{const [,xf,xb,rz,cx,cz,p]=at(y),c=Math.cos(a),s=Math.sin(a),rx=c>0?xf:xb,e=v=>Math.sign(v)*Math.pow(Math.abs(v),p);o=o||0;const n=Math.hypot(c*rz,s*rx)||1;return[cx+rx*e(c)+o*c*rz/n,y,cz+rz*e(s)+o*s*rx/n];};
   return{at,P,y0:R[0][0],y1:R[R.length-1][0]};}
 // 布の体：しわの寄った筒
-function psCloth(G,rows,col,wr,n,m){const S=psS(rows);n=n||16;m=m||14;wr=wr==null?.008:wr;const L=S.y1-S.y0;
-  skin(G.out,G.M,[...Array(n+1)].map((_,i)=>[...Array(m)].map((_,q)=>{const t=i/n,a=q/m*6.2832,y=S.y0+L*t;return S.P(y,a,wr*(Math.sin(i*2.5+Math.sin(a*2+i)*1.3)+.6*Math.sin(a*3+i*1.7)));})),i=>shadeHex(col,i%2?.9:1.06));G.out[G.out.length-1].mt=1;return S;}
+function psCloth(G,rows,col,wr,n,m){const S=psS(rows);n=Math.round((n||16)*1.4);m=Math.round((m||14)*1.35);wr=wr==null?.008:wr;const L=S.y1-S.y0;
+  skin(G.out,G.M,[...Array(n+1)].map((_,i)=>[...Array(m)].map((_,q)=>{const t=i/n,a=q/m*6.2832,y=S.y0+L*t;return S.P(y,a,wr*1.7*(.75-1.6*Math.abs(Math.sin(i*.95+Math.sin(a*2+i*.31)*1.5+.7*Math.sin(a*3-i*.22)))+.35*Math.sin(a*4+i*1.7)));})),i=>shadeHex(col,[1,.96,1.04,.98][i%4]));G.out[G.out.length-1].mt=1;return S;}
 /* 装甲の殻：表面 S の上に、高さ y0〜y1（横の位置 u＝-1〜1 で変えられる）・向き a（度）±w（度）の板。ふちは丸い縁。
    o＝面からの浮き、bulge＝ふくらみ、fl＝[上, 下]のふちの反り、cr＝角の丸み、rim＝縁の太さ（0＝なし）、deep＝縁の厚み */
 function psShell(G,S,o,col){const D=Math.PI/180,nx=o.nx||14,ny=o.ny||8,f=(v,u)=>typeof v==='function'?v(u):v,cr=o.cr==null?.16:o.cr,a0=(o.a||0)*D,w0=o.w*D,fl=o.fl||[0,0],full=o.w>=179,r=t9Rn(Math.round(Math.abs(o.seed||17))+1),jit=o.j==null?.0018:o.j*.4;
@@ -39,7 +39,7 @@ function psShell(G,S,o,col){const D=Math.PI/180,nx=o.nx||14,ny=o.ny||8,f=(v,u)=>
   sh.row=(v,n,s,ty,c,u0,u1)=>{u0=u0==null?-.86:u0;u1=u1==null?.86:u1;return sh.st([...Array(n)].map((_,i)=>[n>1?u0+(u1-u0)*i/(n-1):(u0+u1)/2,v,s]),ty,c);};
   sh.cl=(u,n,s,ty,c,v0,v1)=>{v0=v0==null?.1:v0;v1=v1==null?.9:v1;return sh.st([...Array(n)].map((_,i)=>[u,n>1?v0+(v1-v0)*i/(n-1):.5,s]),ty,c);};
   // ペンで引いたような短い傷
-  sh.scr=(n,sd,s)=>{const q=t9Rn(Math.round(Math.abs(sd||5))+2);for(let i=0;i<n*2.6;i++){const K=k(-.9+1.8*q(),.05+.9*q()),t=q()*3,l=(.004+.0085*q())*(s||1),C=Math.cos(t)*l,Z=Math.sin(t)*l;K.poly([[-C-.0012,-Z],[C-.0012,Z],[C+.0012,Z+.001],[-C+.0012,-Z+.001]],-.004,.0025,shadeHex(col,.42));}return sh;};
+  sh.scr=(n,sd,s)=>{const q=t9Rn(Math.round(Math.abs(sd||5))+2);for(let i=0;i<n*3.6;i++){const K=k(-.9+1.8*q(),.05+.9*q()),t=q()*3,l=(.004+.0085*q())*(s||1),C=Math.cos(t)*l,Z=Math.sin(t)*l;K.poly([[-C-.0012,-Z],[C-.0012,Z],[C+.0012,Z+.001],[-C+.0012,-Z+.001]],-.004,.0025,shadeHex(col,.42));}return sh;};
   // 縦長の黒いすき間の列
   sh.slot=(n,u0,u1,v,h,w,tl)=>{for(let i=0;i<n;i++){const K=k(n>1?u0+(u1-u0)*i/(n-1):u0,v),sk=L=>L.map(([a,b])=>[a+b*(tl||0),b]),P=sk(K.rr(-w,w,-h,h,w*.9,3));K.ring(sk(K.rr(-w*1.5,w*1.5,-h-w*.5,h+w*.5,w*1.2,3)),P,-.01,.007,shadeHex(col,1.16));K.poly(P,-.012,.0035,PSK.bk);}return sh;};
   sh.port=(u,v,r,c2,gl)=>{const K=k(u,v);K.ring(K.ci(0,0,r*1.3,16),K.ci(0,0,r*.82,16),-.02,r*.55,c2||shadeHex(col,1.1));K.ring(K.ci(0,0,r*1.05,16),K.ci(0,0,r*.8,16),r*.5,r*.7,shadeHex(c2||col,.8));K.poly(K.ci(0,0,r*.84,14),-.02,r*.12,PSK.bk);if(gl)K.poly(K.ci(0,0,r*.45,10),r*.12,r*.2,gl,{em:1,glow:.35});return sh;};
@@ -243,7 +243,7 @@ PST.ps_scar=(G,T,{S,C,c,back,pack,belt,at,box})=>{
   back(1.22,1.68,78).row(.84,4,.022,'dome',C).row(.16,4,.022,'dome',C);pack(.2,.4,.2,1.3,1.66,c);for(const e of[-1,1]){G.cy([-.34,1.24,e*.25],[-.34,1.58,e*.25],.07,'#56643a',18);G.cy([-.34,1.58,e*.25],[-.34,1.62,e*.25],.04,'#8a9078',12);for(const y of[1.32,1.48])G.cy([-.34,y-.01,e*.25],[-.34,y+.01,e*.25],.075,'#3c4628',18);}for(const [y,z] of[[1.38,-.1],[1.38,.1],[1.58,-.1],[1.58,.1]])psStud(psFr(G,-.4,y,z,-1),'dome',.022,C);};
 PST.ps_hunch=(G,T,{S,C,c,cod,hip,back,box})=>{
   // 前に張った箱の胸当て
-  const Q=psS([[1.2,.21,.1,.36,.06,0,.62],[1.6,.23,.1,.38,.06,0,.62]]),bx=(z0,z1,y0,y1,o,cc)=>psShell(G,Q,{y0,y1,a:(z0+z1)/2,w:(z1-z0)/2,o,nx:8,ny:5,cr:.06,rim:.011,seed:140+Math.abs(z0)},cc||c).scr(6,9+Math.abs(z0));
+  const Q=psS([[1.2,.23,.1,.31,.06,0,.62],[1.6,.25,.1,.33,.06,0,.62]]),bx=(z0,z1,y0,y1,o,cc)=>psShell(G,Q,{y0,y1,a:(z0+z1)/2,w:(z1-z0)/2,o,nx:8,ny:5,cr:.06,rim:.011,seed:140+Math.abs(z0)},cc||c).scr(6,9+Math.abs(z0));
   bx(-66,66,1.21,1.56,.002,shadeHex(c,.4));bx(-19,19,1.2,1.5,.05);bx(22.5,62,1.31,1.5,.056);bx(-62,-22.5,1.31,1.5,.056);for(const e of[-1,1])bx(Math.min(e*22,e*60),Math.max(e*22,e*60),1.2,1.285,.046).st([[0,.5,.02]],'dome',C);
   const s=psShell(G,S,{y0:u=>1.56+.06*Math.abs(u)-.05*Math.cos(u*3),y1:u=>1.76-.02*u*u,a:0,w:120,o:.09,fl:[-.03,.02],nx:26,ny:6,cr:.06,rim:.016,seed:144},c);s.row(.3,7,.024,'dome',C,-.8,.8).row(.74,6,.02,'dome',C,-.7,.7).scr(18,4);{const K=s.k(-.16,.5);K.poly(K.rr(-.03,.03,-.012,.012,.011,3),-.02,.004,PSK.bk);}
   for(const e of[-1,1]){const F=box(1.585,e*43,.05);F.cy([-.06,0,0],[.05,0,0],.034,T.mt,14);F.cy([.05,0,0],[.058,0,0],.02,PSK.bk,10);}
