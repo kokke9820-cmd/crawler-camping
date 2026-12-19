@@ -5242,8 +5242,10 @@ function bsFineM(s,P,N){const fo=s.fo||[0,0,0],rt=s.rt||[0,0,0];if(!fo.some(v=>v
   return M4.mul(M4.tr(P[0]+o[0],P[1]+o[1],P[2]+o[2]),M4.mul(R,M4.tr(-P[0],-P[1],-P[2])));}
 // 外壁の区切りの物を、表面の部品に変える（つかんで動かすときと同じ作り方）
 // 選んだときの面の位置（SELS.wall.h）を使うので、選んだあとにカメラを動かしても変えられる（作者の指示 2026-12-19「ドラッグでだけ動かせるものはないようにする」）
-function selsConvert(){if(!SELS||!SELS.wall)return true;const w=SELS.wall;sgrab=null;try{if(w.h)sgConv({h:{k:w.k},key:w.key,c:w.c},w.h);}catch(e){console.warn(e);}const g=sgrab;sgrab=null;
-  if(!g||g.kind!=='bs'){toast('この物は、もうここにありません。選び直してください');return false;}
+// 「もうここにありません」のような知らせは出さない（作者の指摘 2026-12-19）。もう無い物を選んだままなら、選ぶのを静かにやめる。面の位置が分からないときは、付いている区切りから求める
+function segFace(k,key,c){const [i,j,d]=parseKey(key),[[a,b],[e,f]]=edgeCells(i,j,d),r=(x,y)=>surf(k,x,y),s=r(a,b)===1&&r(e,f)!==1||(r(e,f)!==1&&r(a,b)&&!r(e,f))?1:-1,bd=!c||c.full?1:c.kind==='wa'?c.b:c.kind==='att'?SBANDN.indexOf(c.bd):1,y=lvY(k)+CABH*(bd+.5)/3;return d===0?{P:[i+1-L/2+s*0.14,y,j+.5-W/2],n:[s,0,0],t:0}:{P:[i+.5-L/2,y,j+1-W/2+s*0.14],n:[0,0,s],t:0};}
+function selsConvert(){if(!SELS||!SELS.wall)return true;const w=SELS.wall,snap0=snapshot();sgrab=null;if(w.c&&rmSegHas(w.k,w.key,w.c)){if(!w.h||!w.h.P||!w.h.n)w.h=segFace(w.k,w.key,w.c);try{sgConv({h:{k:w.k},key:w.key,c:w.c},w.h);}catch(e){console.warn(e);}}const g=sgrab;sgrab=null;
+  if(!g||g.kind!=='bs'){if(snapshot()!==snap0){restore(JSON.parse(snap0));changed(true);}SELS=null;showSel();return false;}
   if(w.cf){const {C,n,flat}=w.cf;let P=v3.add(C,v3.mul(n,WSO)),N=n;{const B=bodyParts(),D=v3.mul(n,-1),cast=dy=>{const h=rayHit(B,v3.add(v3.add(C,[0,dy,0]),v3.mul(n,2.5)),D);return h&&h.t<3&&v3.dot(h.n,n)>.4?h:null;},h=cast(0);if(h&&!flat){P=h.P;N=norm(h.n);}else for(const dy of[-.36,-.2,0,.2,.36]){const g=cast(dy);if(g)P=v3.add(C,v3.mul(n,Math.max(v3.dot(v3.sub(P,C),n),2.5-g.t)));}}   // 付いていた場所のまま（手前へ飛び出さない）
     const s=CFG.bs[g.q],m=g.mq!=null&&CFG.bs[g.mq];s.P=P.map(r3);s.N=N.map(r3);if(m){m.P=[s.P[0],s.P[1],-s.P[2]];m.N=[s.N[0],s.N[1],-s.N[2]];}changed(true);}
   history.push(g.snap);if(history.length>60)history.shift();redoStack=[];SELS={q:g.q,mq0:g.mq};return true;}
@@ -5787,10 +5789,10 @@ afterLoad(()=>{
   bkPick=only(bkPick,catBlk);bkPickB=only(bkPickB,catBlk);wpnBoxHit=only(wpnBoxHit,()=>catIn({ext:['武装']}));
   {const _s=sgRay;sgRay=function(){if(!CATG.on||!Array.isArray(CFG.bs))return _s.apply(this,arguments);const all=VS_BK,ok=new Map();VS_BK=all.filter(p=>{if(p.bsq==null)return false;let v=ok.get(p.bsq);if(v===undefined)ok.set(p.bsq,v=catBs(CFG.bs[p.bsq]));return v;});try{return _s.apply(this,arguments);}finally{VS_BK=all;}};}
   // 外壁の区切り：重なった物のうち、この分類の物だけから選ぶ
-  {const _s=sgWallItem;sgWallItem=function(k,key,b){if(!CATG.on)return _s.apply(this,arguments);const M=SKIN[k],v=M&&M.get(key),A=ATT[k],a=A&&A.get(key);
-    if(v&&v.wa)M.set(key,Object.assign({},v,{wa:v.wa.map(q=>(q||[]).filter(id=>catIn(catWarmT(id))))}));
+  {const _s=sgWallItem,known=c=>c&&sgEdgeKey(c)?c:null;/* 今はない種類（見えない）は選ばない */sgWallItem=function(k,key,b){if(!CATG.on)return known(_s.apply(this,arguments));const M=SKIN[k],v=M&&M.get(key),A=ATT[k],a=A&&A.get(key);
+    if(v&&v.wa)M.set(key,Object.assign({},v,{wa:v.wa.map(q=>(q||[]).filter(id=>WARM[id]&&catIn(catWarmT(id))))}));
     if(a){const n={};for(const q in a)if(!SBANDN.includes(q)||a[q]&&catIn(catAttT(a[q].t)))n[q]=a[q];A.set(key,n);}
-    try{const r=_s.apply(this,arguments);return r&&r.kind==='arm'&&!catIn(catWallT(r))?null:r;}finally{if(v&&v.wa)M.set(key,v);if(a)A.set(key,a);}};}
+    try{const r=_s.apply(this,arguments);return r&&r.kind==='arm'&&!catIn(catWallT(r))?null:known(r);}finally{if(v&&v.wa)M.set(key,v);if(a)A.set(key,a);}};}
   sgrabStart=gated(sgrabStart);
   // 別の分類の物は、押しても選ばず、知らせも出さない（作者の指示 2026-12-19）
   tap=gated(tap);
