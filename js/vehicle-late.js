@@ -4064,7 +4064,7 @@ function rmInfo(){
   if(SELE){const K=SELE.K,M=fpMate(K),n=fpName(K).replace(/（[右左]）$/,''),c=K[0];
     if(c==='h'||c==='e'){const f=c==='h'?'horo':'engines';return Object.assign({n},cut(()=>CFG[f],v=>{CFG[f]=v;},+K.slice(1),M?+M.slice(1):null));}
     if(c==='c'){const f=k=>()=>{for(const q of k){const o=fpHold(q);if(!o)continue;delete o.v;delete o.d;delete o.r;delete o.hn;delete o.fx;carryFree(o.id);}rebuildOcc();};return{n,one:f([K]),both:M?f([K,M]):null};}
-    if(c==='r'){const f=k=>()=>{for(const q of k){const [l,i,j]=q.slice(1).split(',');RHT[+l].delete(i+','+j+',5');}};return{n,one:f([K]),both:M?f([K,M]):null};}
+    if(c==='r'){const f=k=>()=>{for(const q of k){const [l,i,j]=q.slice(1).split(',');const m=RHT[+l],q0=m.get(i+','+j+',5');if(!q0)continue;for(const [key,v] of [...m])if(key.split(',')[2]==='5'&&v.g===q0.g)m.delete(key);}};return{n,one:f([K]),both:M?f([K,M]):null};}
     if(/^[XMP]$/.test(c)){const all=()=>{if(c==='M')CFG.marker=false;else{CFG.acc=Object.assign({},CFG.acc);CFG.acc[c==='X'?'boxes':'pipes']=false;}for(const q of[c+'+',c+'-'])if(CFG.endT)delete CFG.endT[q];};
       const gone=!M||(fpT(M)||{}).off;return{n,one:()=>{if(gone)all();else fpSet(K,{off:1});},both:gone?null:all};}
     return{n,both:null,one:()=>{if(c==='B')delete CFG.bon;else if(c==='S')delete CFG.hsh;else if(c==='G')CFG.glacis=false;else if(c==='R'){CFG.acc=Object.assign({},CFG.acc);CFG.acc.grille=false;}if(c==='N')fpSet('N',{off:1});else if(CFG.endT)delete CFG.endT[K];}};}
