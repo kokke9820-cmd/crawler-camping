@@ -1686,17 +1686,27 @@ afterLoad(()=>{const soon=()=>requestAnimationFrame(()=>winFitAll());for(const e
    ふちの内側（ボタンなどの無い所）と、すぐ外側の少しの幅。マウスを乗せるとふちが光る。「⚙ 調整」もふちで動く。スクロールの棒の上では動かさない。 */
 const EDGEW=WINS.filter(i=>i!=='topMenu'&&i!=='palHelp');
 function edgeWin(t,x,y,touch){if(!t||!t.closest||document.body.classList.contains('titling'))return null;
-  if(t===cv){const o=touch?10:5;for(const id of EDGEW){const el=document.getElementById(id);if(!el||el.style.display==='none')continue;const r=el.getBoundingClientRect();
+  if(t===cv){const o=touch?16:8;for(const id of EDGEW){const el=document.getElementById(id);if(!el||el.style.display==='none')continue;const r=el.getBoundingClientRect();
       if(r.width>2&&r.height>2&&x>=r.left-o&&x<=r.right+o&&y>=r.top-o&&y<=r.bottom+o&&getComputedStyle(el).visibility!=='hidden')return el;}return null;}
   if(t.closest('button,input,select,textarea,label,a,.it,.pgrip,.ah'))return null;
   let el=t;while(el&&!EDGEW.includes(el.id))el=el.parentElement;if(!el)return null;
   for(let p=t;p;p=p.parentElement){if(p.scrollHeight>p.clientHeight+1&&p.offsetWidth-p.clientWidth>4){const q=p.getBoundingClientRect();if(x>q.left+p.clientLeft+p.clientWidth&&x<q.right-p.clientLeft)return null;}if(p===el)break;}
-  const r=el.getBoundingClientRect(),n=touch?14:9;return x-r.left<n||r.right-x<n||y-r.top<n||r.bottom-y<n?el:null;}
-{let hot=null,eat=null;const setHot=el=>{if(hot===el)return;if(hot)hot.classList.remove('wedge');hot=el;if(el)el.classList.add('wedge');document.documentElement.classList.toggle('wedgec',!!el);};
-  addEventListener('pointerdown',e=>{eat=null;if(e.button||PDR||!e.isPrimary)return;const el=edgeWin(e.target,e.clientX,e.clientY,e.pointerType!=='mouse');if(!el)return;
+  const r=el.getBoundingClientRect(),n=touch?22:18;return x-r.left<n||r.right-x<n||y-r.top<n+12||r.bottom-y<n?el:null;}
+// ふちの近くのボタンは、押せばボタン、押したまま引けば小窓が動く（小窓の中はほとんどボタンで、ふちだけでは細くてつかめないため。作者の指摘 2026-12-19）
+// 床へ引いて運ぶ部品と、指で送る（スクロールする）所のボタンは除く
+function edgeWinBtn(t,x,y,touch){const b=t&&t.closest&&t.closest('button,.it');if(!b||document.body.classList.contains('titling')||b.closest('.pgrip,.ax')||t.closest('input,select,textarea'))return null;
+  if(b.dataset.tool&&ITEMS[b.dataset.tool])return null;let el=b;
+  while(el&&!EDGEW.includes(el.id)){if(touch&&el.scrollHeight>el.clientHeight+1&&/auto|scroll/.test(getComputedStyle(el).overflowY))return null;el=el.parentElement;}if(!el)return null;
+  if(touch&&el.scrollHeight>el.clientHeight+1&&/auto|scroll/.test(getComputedStyle(el).overflowY))return null;
+  const r=el.getBoundingClientRect(),n=touch?34:26;return x-r.left<n||r.right-x<n||y-r.top<n+12||r.bottom-y<n?el:null;}
+{let hot=null,eat=null,wait=null;const setHot=el=>{if(hot===el)return;if(hot)hot.classList.remove('wedge');hot=el;if(el)el.classList.add('wedge');document.documentElement.classList.toggle('wedgec',!!el);};
+  addEventListener('pointerdown',e=>{eat=null;wait=null;if(e.button||PDR||!e.isPrimary)return;const tc=e.pointerType!=='mouse',el=edgeWin(e.target,e.clientX,e.clientY,tc);
+    if(!el){const q=edgeWinBtn(e.target,e.clientX,e.clientY,tc);if(q)wait={el:q,e,id:e.pointerId};return;}
     e.preventDefault();e.stopPropagation();setHot(el);eat=e.pointerId;if(el.id==='adjWin')el._grab(e);else pdDragStart(el,e);},true);
-  addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&!e.buttons)setHot(edgeWin(e.target,e.clientX,e.clientY,false));},true);
-  for(const ev of['pointerup','pointercancel'])addEventListener(ev,e=>{if(e.pointerId===eat)setHot(null);},true);
+  addEventListener('pointermove',e=>{const w=wait;if(w&&e.pointerId===w.id&&Math.hypot(e.clientX-w.e.clientX,e.clientY-w.e.clientY)>7){wait=null;eat=w.id;setHot(w.el);if(w.el.id==='adjWin')w.el._grab(w.e);else pdDragStart(w.el,w.e);}
+    if(e.pointerType==='mouse'&&!e.buttons)setHot(edgeWin(e.target,e.clientX,e.clientY,false));},true);
+  for(const ev of['pointerup','pointercancel'])addEventListener(ev,e=>{wait=null;if(e.pointerId===eat)setHot(null);},true);
+  addEventListener('touchmove',e=>{if((wait||eat!=null)&&e.touches.length===1&&e.cancelable)e.preventDefault();},{capture:true,passive:false});// 引いている間は画面を送らない
   addEventListener('click',e=>{if(eat!=null){eat=null;e.stopPropagation();e.preventDefault();}},true);// 動かしたあとに、下の物を押したことにしない
   addEventListener('touchstart',e=>{const t=e.touches[0];if(e.touches.length===1&&edgeWin(e.target,t.clientX,t.clientY,true)&&e.cancelable)e.preventDefault();},{capture:true,passive:false});
   for(const k of['garage','keyp','help']){const b=document.querySelector('#'+k+'>.box');if(b)b.id=k+'Box';}
