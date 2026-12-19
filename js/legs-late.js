@@ -13,10 +13,10 @@ const lzMid=()=>{const T=LEGT[legCfg().t]||{};return!!T.mid;},lzBelt=c=>{const T
 function lzList(one){const c=legCfg(),T=LEGT[c.t]||{},mid=!!T.mid,two=mid||legMJ()!=null,r=['hip','thigh'];if(two)r.push('knee2','thigh2');r.push('knee','shin','ankle','end');if(!(one&&lzBelt(c)))r.push('toe');r.push('la','ram');if(c.ro>.01||Math.abs(c.rh)>.01)r.push('strut');return r;}
 const lzName=k=>lzMid()?{knee:'ひざの関節',knee2:'もう1つの関節',thigh2:'中の節'}[k]||LZN[k]:LZN[k];
 // 大きさ：q＝描いている脚、n＝パーツ
-function lzK(q,n){const p=q&&q.p&&q.p.pz,g=(CFG.legs||{}).pz;return p&&p[n]!=null?lzV(p[n]):n==='toe'?toeSc():g&&g[n]!=null?lzV(g[n]):1;}
-const lzTs=(G,q)=>q.p&&q.p.pz&&q.p.pz.toe!=null&&!lzBelt(G.c)?lzV(q.p.pz.toe):G.toeS||1;
+lzK=function(q,n){const p=q&&q.p&&q.p.pz,g=(CFG.legs||{}).pz;return p&&p[n]!=null?lzV(p[n]):n==='toe'?toeSc():g&&g[n]!=null?lzV(g[n]):1;};
+lzTs=(G,q)=>q.p&&q.p.pz&&q.p.pz.toe!=null&&!lzBelt(G.c)?lzV(q.p.pz.toe):G.toeS||1;
 // その脚だけつま先の大きさが違うときの、足首の高さの差
-const lzDts=(G,q)=>{const s=G.toeS||1;return(lzTs(G,q)-s)*(G.fh+(G.sink||0))/s;};
+lzDts=(G,q)=>{const s=G.toeS||1;return(lzTs(G,q)-s)*(G.fh+(G.sink||0))/s;};
 {const _lc=legCfg;legCfg=function(){const r=_lc(),g=CFG.legs||{};if(g.pz&&typeof g.pz==='object')r.pz=g.pz;return r;};}
 
 /* ---- 足の裏を地面に合わせる ---- */
@@ -27,11 +27,11 @@ function lzSink(G){const c=G.c,T=G.T,f=G.f,ts=G.toeS||1;if(c.toe==='std'){if(T.f
   return v*ts;}
 {const _g=legGeom;legGeom=function(){const G=_g.apply(this,arguments);G.sink=lzSink(G);G.hip+=G.sink;return G;};}
 // 車台がこれより下げられないときなど、自動の高さとの差。足をそのぶん下へ届かせる
-const lzLift=(G,q,y)=>y-G.hip-lzDts(G,q);
+lzLift=(G,q,y)=>y-G.hip-lzDts(G,q);
 // 太ももの角度 n0 のままで届かないときは、太ももも傾けて、足先を地面に届かせる
-function lzKnee(G,n0,a2,off,neg){const [a,b,c]=G.len,R=G.footY-off-c*Math.sin(a2),lim=b*.998;let s=R-a*Math.sin(n0);
+lzKnee=function(G,n0,a2,off,neg){const [a,b,c]=G.len,R=G.footY-off-c*Math.sin(a2),lim=b*.998;let s=R-a*Math.sin(n0);
   if(Math.abs(s)>lim){const m=Math.asin(clamp((R-Math.sign(s)*lim)/a,-1,1));n0=Math.cos(n0)<0?Math.PI-m:m;s=R-a*Math.sin(n0);}
-  const k=Math.asin(clamp(s/b,-1,1));return[n0,neg?Math.PI-k:k];}
+  const k=Math.asin(clamp(s/b,-1,1));return[n0,neg?Math.PI-k:k];};
 // 前後に曲がる脚（二足など）：いちばん深くたたんでも足が地面にめりこまない高さまで
 {const _o=legOffUpdate;legOffUpdate=function(){const r=_o.apply(this,arguments);if(!bipT())return r;const G=legGeom(),[l0,l1,l2]=G.len,lm=G.lm||0,n=G.bang;let dm;
   if(lm){const [b,h]=G.bend,k=2.6/Math.max(Math.abs(b),h),p=bipChain(l0,lm,l1,b*k,h*k)[2];dm=Math.hypot(p[0],p[1]);}else dm=Math.abs(l0-l1)*1.02+.01;

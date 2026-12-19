@@ -153,6 +153,8 @@ function buildLegMeshes(){const G=legGeom(),{T,f,len,w}=G,lv=G.c.sz,key=JSON.str
 /* ---- 歩く動き ---- */
 const LEGST={ph:0,amp:0,tr:null,h:null,t:0,dir:1,spin:0};
 let LQ=null,LQ2=0;// いま描いている脚と、足した関節より先か（パーツごとの大きさ。js/legs-late.js）
+// js/legs-late.js を読み込まないときの値（大きさの調整なし。読み込むと入れ替わる）
+let lzK=()=>1,lzTs=G=>G.toeS||1,lzDts=()=>0,lzLift=()=>0,lzKnee=(G,n0,a2,off,neg)=>{const k=Math.asin(clamp((G.footY-off-G.len[0]*Math.sin(n0)-G.len[2]*Math.sin(a2))/G.len[1],-1,1));return[n0,neg?Math.PI-k:k];};
 function lgPt(M,p){return[M[0]*p[0]+M[4]*p[1]+M[8]*p[2]+M[12],M[1]*p[0]+M[5]*p[1]+M[9]*p[2]+M[13],M[2]*p[0]+M[6]*p[1]+M[10]*p[2]+M[14]];}
 function lgRam(M,a,b){const d=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],Ln=Math.hypot(...d)||1e-3,x=d.map(v=>v/Ln);
   let u=Math.abs(x[1])<.9?[0,1,0]:[1,0,0];const z=norm([x[1]*u[2]-x[2]*u[1],x[2]*u[0]-x[0]*u[2],x[0]*u[1]-x[1]*u[0]]);u=[z[1]*x[2]-z[2]*x[1],z[2]*x[0]-z[0]*x[2],z[0]*x[1]-z[1]*x[0]];
