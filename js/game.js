@@ -783,7 +783,7 @@ function panelMat(P,v){const e=v*v*(3-2*v);const [px,py,pz]=P.pivot;
   if(P.kind==='rot')return M4.mul(M4.tr(px,py,pz),M4.mul(M4.ry(P.amt*e),M4.tr(-px,-py,-pz)));
   if(P.kind==='slide')return M4.tr(P.amt[0]*e,P.amt[1]*e,P.amt[2]*e);
   const f=1-0.94*e,m=M4.id();m[5]=f;m[13]=py*(1-f);return m;}
-function drawPanels(list,VM,filter,glass){for(const P of list){if(!P.mesh||(filter&&!filter(P)))continue;const o=DOPEN.get(P.key);const M=M4.mul(VM,panelMat(P,o?o.v:0));drawMesh(P.mesh,M);if(P.gmesh)glass.push([P.gmesh,M]);}}
+function drawPanels(list,VM,filter,glass){for(const P of list){if(!P.mesh||(filter&&!filter(P)))continue;const o=DOPEN.get(P.key),M0=panelMat(P,o?o.v:0);const M=M4.mul(VM,P.xf?M4.mul(P.xf,M0):M0);drawMesh(P.mesh,M);if(P.gmesh)glass.push([P.gmesh,M]);}}
 function drawGlass(glass){if(!glass.length)return;gl.depthMask(false);for(const [m,M] of glass)drawMesh(m,M,{alpha:0.38,noLines:true});gl.depthMask(true);}
 /* ---- 回る設置物の動き ---- */
 let ROT_T=0;
