@@ -3054,8 +3054,8 @@ function adjWinEnsure(){let w=document.getElementById('adjWin');if(w)return w;co
   w.querySelector('.ax').onclick=e=>{e.stopPropagation();ADJ.open=false;adjSave();buildPalette();};
   const pos=()=>{w.style.transform=`translate(${ADJ.dx}px,${ADJ.dy}px)`;};pos();
   let dr=null;const hd=w.querySelector('.ah');
-  hd.addEventListener('pointerdown',e=>{if(e.target.closest('.ax'))return;dr={x:e.clientX,y:e.clientY,dx:ADJ.dx,dy:ADJ.dy,id:e.pointerId};hd.setPointerCapture(e.pointerId);e.preventDefault();});
-  hd.addEventListener('pointermove',e=>{if(!dr||e.pointerId!==dr.id)return;const r=pal.getBoundingClientRect();ADJ.dx=clamp(dr.dx+e.clientX-dr.x,-(innerWidth-w.offsetWidth-16),0);ADJ.dy=clamp(dr.dy+e.clientY-dr.y,-(r.top-70-w.offsetHeight),0);pos();});
+  hd.addEventListener('pointerdown',e=>{if(e.target.closest('.ax'))return;const f=PD.fix.adjWin;if(f){ADJ.dx+=f[0];ADJ.dy+=f[1];delete PD.fix.adjWin;pdApply();pos();}dr={x:e.clientX,y:e.clientY,dx:ADJ.dx,dy:ADJ.dy,id:e.pointerId,r:w.getBoundingClientRect()};hd.setPointerCapture(e.pointerId);e.preventDefault();});
+  hd.addEventListener('pointermove',e=>{if(!dr||e.pointerId!==dr.id)return;const p=pal.getBoundingClientRect(),r=dr.r,up=r.bottom<=p.top+2;/* 画面の中で、パレットに重ならない所まで */ADJ.dx=dr.dx+clamp(e.clientX-dr.x,Math.min(0,WM_-r.left),Math.max(0,innerWidth-WM_-r.right));ADJ.dy=dr.dy+clamp(e.clientY-dr.y,Math.min(0,(up?WM_:p.bottom+8)-r.top),Math.max(0,(up?p.top-8:innerHeight-WM_)-r.bottom));pos();});
   const end=e=>{if(dr&&e.pointerId===dr.id){dr=null;adjSave();}};hd.addEventListener('pointerup',end);hd.addEventListener('pointercancel',end);
   return w;}
 function palPost(){const pal=document.getElementById('pal'),its=document.getElementById('items'),op=document.getElementById('opts'),hb=document.getElementById('palHelp');if(!its||!op)return;
@@ -3925,7 +3925,7 @@ cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptrs.set
     else if(tool==='boxsel'){const t=pickTile(e.clientX,e.clientY);if(t)boxs={a:t,b:t};}
     else if(tool==='select'&&gearGrabStart(e.clientX,e.clientY)){}
     else if(tool==='select'&&sgrabStart(e.clientX,e.clientY)){}
-    else if(tool==='select'){const t=pickTile(e.clientX,e.clientY);const it=t&&itemAt(t[0],t[1]);
+    else if(tool==='select'){const t=pickTile(e.clientX,e.clientY);const it=t&&ftItem(itemAt(t[0],t[1]));
       if(it){if(!selSet.has(it.id)){selSet=new Set([it.id]);selRect=null;}
         const group=items.filter(o=>selSet.has(o.id));grab={group,orig:group.map(o=>[o.i,o.j]),t0:t,snap:snapshot(),moved:false,bad:null};showSel();}}}
   else if(ptrs.size===2){if(sgrab){if(sgrab.moved){restore(JSON.parse(sgrab.snap));changed(true);}sgrab=null;}if(ggrab){if(ggrab.moved){restore(JSON.parse(ggrab.snap));changed(true);}ggrab=null;}grab=null;paint=null;boxs=null;extBox=null;if(epaint&&epaint.changed){restore(JSON.parse(epaint.snap));changed(true);}epaint=null;const [a,b]=[...ptrs.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),mx:(a.x+b.x)/2,my:(a.y+b.y)/2,dist:cam.dist,ang:Math.atan2(b.y-a.y,b.x-a.x)};drag=null;}});
@@ -3961,7 +3961,7 @@ cv.addEventListener('pointermove',e=>{
 function finishGrab(){const g=grab;grab=null;if(!g)return;if(g.moved){history.push(g.snap);if(history.length>60)history.shift();redoStack=[];changed();}}
 function finishPaint(){const p=paint;if(!p)return;const ch=paintRect();paint=null;if(ch){history.push(p.snap);if(history.length>60)history.shift();redoStack=[];if(!PAINT[p.tool].floor){rebuildOcc();autoDoors(p.lv);}changed();}}
 function finishBox(){const b=boxs;boxs=null;if(!b)return;const i0=Math.min(b.a[0],b.b[0]),i1=Math.max(b.a[0],b.b[0]),j0=Math.min(b.a[1],b.b[1]),j1=Math.max(b.a[1],b.b[1]);
-  selSet=new Set(items.filter(o=>o.lv===curLv&&o.i>=i0&&o.j>=j0&&o.i+fp(o)[0]-1<=i1&&o.j+fp(o)[1]-1<=j1).map(o=>o.id));selRect={i0,j0,i1,j1};
+  selSet=new Set(items.filter(o=>ftItem(o)&&o.lv===curLv&&o.i>=i0&&o.j>=j0&&o.i+fp(o)[0]-1<=i1&&o.j+fp(o)[1]-1<=j1).map(o=>o.id));selRect={i0,j0,i1,j1};
   if(!selSet.size){toast('範囲の中に家具がありません。「型に保存」は部屋の形だけでも保存できます');}
   showSelRect();}
 function showSelRect(){showSel();if(!selSet.size&&selRect){const p=document.getElementById('selp');p.style.display='flex';const pl=document.getElementById('pal');p.style.bottom=(pl.offsetHeight+16)+'px';p.style.top='auto';p.style.transform='translateX(-50%)';p.innerHTML=`<span>範囲 ${selRect.i1-selRect.i0+1}×${selRect.j1-selRect.j0+1}</span><button id="sTmpl2">型に保存</button><button id="sX2">✕</button>`;
@@ -4008,8 +4008,8 @@ function tap(x,y,type){
   if(editMode==='view'){return}
   if(!t){selSet.clear();selRect=null;showSel();return}
   const [i,j]=t;
-  if(tool==='select'){const it=itemAt(i,j);selSet=it?new Set([it.id]):new Set();selRect=null;showSel();return}
-  if(tool==='erase'){const it=itemAt(i,j);if(!it)return;pushHist();items.splice(items.indexOf(it),1);changed();return}
+  if(tool==='select'){const it=ftItem(itemAt(i,j));selSet=it?new Set([it.id]):new Set();selRect=null;showSel();return}
+  if(tool==='erase'){const it=ftItem(itemAt(i,j));if(!it)return;pushHist();items.splice(items.indexOf(it),1);changed();return}
   if(tool==='template'&&pending){pending.i=clamp(i,0,Math.max(0,L-pending.tm.w));pending.j=clamp(j,0,Math.max(0,W-pending.tm.d));return}
   if(ITEMS[tool]){
     if(type==='mouse'){const it={id:nextId,t:tool,i,j,r:rotNext,lv:curLv};if(ITEMS[tool].turn&&rotNextA)it.a=rotNextA;if(ITEMS[tool].wsz&&WEAPSZ>1)it.sz=WEAPSZ;const w=fitsWhy(it,i,j,rotNext);
@@ -5240,3 +5240,23 @@ function bsFineBind(ab,getQ){ab.querySelectorAll('[data-fx]').forEach(b=>b.oncli
 
 /* ---- 左右対称に置いた家具・設備・武装は、細かい移動・回転も反対側が鏡写しで一緒に動く（作者の指示 2026-12-18） ---- */
 function itMate(o){const [fw,fd]=fp(o),j2=W-o.j-fd;if(j2===o.j)return null;return items.find(x=>x!==o&&x.t===o.t&&(x.lv||0)===(o.lv||0)&&x.i===o.i&&x.j===j2&&fp(x)[0]===fw)||null;}
+
+/* ---- 「前後」のタブでは、正面操縦席（操縦室）・ボンネット・バンパー・後部・降車ハッチだけを触れるようにする（作者の指示 2026-12-19） ----
+   ほかの家具・設備・武装・大型ブロック・面の部品・外壁の部品・ふつうの扉は、タップしてもつかんでも反応しない。ほかのタブに移れば元どおり。
+   物を探す関数を、このタブのときだけ何も見つけないようにしている（包むのは全部のファイルを読み終えてから） */
+function frontTab(){if(editMode!=='ext'||DRIVE.on)return false;const g=grpOf('ext',palTab.ext);return !!g&&g[1].includes('バンパー');}
+function ftItem(o){return o&&frontTab()&&!(ITEMS[o.t]&&ITEMS[o.t].cockpit)?null:o;}
+function bonHit(x,y){const [O,D]=bkRay(x,y);let t=1e9;for(const p of VS&&VS.base||[])if(p.bonK){const h=rayHit([p],O,D);if(h&&h.t<t)t=h.t;}return t;}
+afterLoad(()=>{
+  {const _p=pickItemRay;pickItemRay=function(){if(!frontTab())return _p.apply(this,arguments);const all=items;items=all.filter(o=>ftItem(o));try{return _p.apply(this,arguments);}finally{items=all;}};}
+  const off=f=>function(){return frontTab()?null:f.apply(this,arguments);};
+  bkPick=off(bkPick);bkPickB=off(bkPickB);sgRay=off(sgRay);wpnBoxHit=off(wpnBoxHit);sgWallItem=off(sgWallItem);
+  {const _d=tapDoor;tapDoor=function(x,y){if(frontTab()){const e=pickEdge(x,y),v=e&&EDG[curLv]&&EDG[curLv].get(e.i+','+e.j+','+e.d);if(!v||!String(v.st||'').startsWith('dh'))return false;}return _d(x,y);};}
+  // ボンネットは、タップすると「ボンネット」の小分類と「⚙ 調整」（長さ・大きさ）を開く
+  {const _b=bonParts;bonParts=function(base){const n0=base.length,r=_b.apply(this,arguments);for(let q=n0;q<base.length;q++)base[q].bonK=1;return r;};}
+  {const _t=tap;tap=function(x,y,type){if(frontTab()&&tool==='select'&&mode==='out'&&CFG.bon){const t=bonHit(x,y);if(t<1e9){const e=endHit(x,y),it=pickItemRay(x,y);if(!(e&&e.t<t-0.05)&&!(it&&PIRT<t-0.05)){
+      selSet.clear();selRect=null;SELE=null;showSel();ADJ.open=true;adjSave();if(palTab.ext!=='ボンネット')switchTab('ボンネット');else buildPalette();return;}}}return _t(x,y,type);};}
+  // このタブに入ったとき、選んでいた関係のない物は選ぶのをやめる
+  {const _s=switchTab;switchTab=function(){const r=_s.apply(this,arguments);if(frontTab()){const n=selSet.size;for(const o of items)if(selSet.has(o.id)&&!ftItem(o))selSet.delete(o.id);if(SELB||n!==selSet.size){SELB=null;selRect=null;showSel();buildPalette();}}return r;};}
+  if(CFG.bon)buildVehicle();
+});
