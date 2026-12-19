@@ -1393,7 +1393,9 @@ function valaParts(c){const R=rng(9901),Y=c.h,F=[],EMF=[];
     for(let i=0;i<M;i++){if(R()<0.12)continue;const t=(i+0.5)/M*6.2832,p0=rp(v,t-0.5/M*6.2832,3.5),p1=rp(v,t+0.5/M*6.2832,3.5),L=Math.hypot(p1[0]-p0[0],p1[1]-p0[1]),an=Math.atan2(p1[1]-p0[1],p1[0]-p0[0]);
       const w=Math.min(L*(0.55+R()*0.4),26),d=6+R()*7,m=rp(v,t,3.5+d/2-1),nn=Math.atan2(m[1]-v.cz,m[0]-v.cx);const x=m[0]+Math.cos(nn)*(R()*3),z=m[1]+Math.sin(nn)*(R()*3);
       if(inPy(x,z,y0)||occ(x,z,w/2)||valLv(x,z)!==k-1)continue;const hh=hW*(0.45+R()*0.7),col=mul(PAL2[Math.floor(R()*PAL2.length)],0.9+R()*0.15);
-      vh(x,z,nn,d,w,hh,y0,col,R());}}}
+      vh(x,z,nn,d,w,hh,y0,col,R());}}
+    // 段の上をすき間なく埋める家：壁ぎわの列と、段のふちの列（高さをばらばらにして、段の線を見せない）
+    for(let k=0;k<NL;k++){const v=LV[k],y0=k?LV[k-1].y:0,hW=v.y-y0,n=Math.max(14,Math.round(v.R*6.4/12.5));for(const[o,pr]of[[8.5,0.93],[16.5,0.6]])for(let i=0;i<n;i++){if(R()>pr)continue;const t=(i+(o>9?0.5:0)+(R()-0.5)*0.3)/n*6.2832,j=R()*1.6,w=8+R()*6;let d=8+R()*4,m=rp(v,t,o+j);if(valLv(m[0],m[1])!==k-1&&o<9){m=rp(v,t,4.6);d=6.5;if(valLv(m[0],m[1])!==k-1){m=rp(v,t,2.6);d=5.5;}}/* 段の幅がせまい裏側では、壁に寄せて浅い家にする */const x=m[0],z=m[1];if(inPy(x,z,y0)||occ(x,z,w/2)||(valLv(x,z)!==k-1&&o>9))continue;const u=R(),hh=o>9?3.4+R()*5.5:hW*(u<0.2?1.25+R()*0.35:0.5+R()*0.6);vh(x,z,Math.atan2(z-v.cz,x-v.cx)+(R()-0.5)*0.25,d,w,hh,y0,mul(PAL2[Math.floor(R()*PAL2.length)],0.84+R()*0.22),R());}}}
   // ================= ピラミッド（段々。赤い大きな遺跡には長い階段と洞穴） =================
   const pyr=(P)=>{const ca=Math.cos(P.rot),sa=Math.sin(P.rot),y00=P.y0||0,Wp=(u,y,v)=>[P.x+u*ca-v*sa,y00+y,P.z+u*sa+v*ca],n=P.n,top=Math.floor(n*P.tr),dh=P.h/n;
     const base={red:['#b8968e','#c4a098','#ec3430','#c8988e'],pale:['#e4c8a4','#dcbc98','#f0d8b6','#f4e0c2'],peak:['#c07868','#cc8474','#dc9482','#d08a78'],top:['#b45c50','#c06a5c','#cc6e5e','#c46858']}[P.kind];
@@ -2765,7 +2767,9 @@ function vgaParts(){const R=rng(7707),Y=VGA.W,Z=VGZ,GR=[],F=[],EM=[];let LS=GR;
   for(const[ds,h]of[[0.955,62],[0.94,46],[0.968,34]]){const p=vgaP(ds,1.6,0.95),q=add(p,norm([0,0.9,0.42]),h);bar(p,q,1.8,1.8,'#4a3834');for(let k=1;k<4;k++){const m=lp(p,q,k/4+0.1);bar(add(m,[0,0,-5]),add(m,[0,2,5]),0.9,0.9,k===2?'#a33a34':'#4a3834');}}
   // ================= 左に突き立った折れた塔 =================
   {const p=[228,-14,-268],q=[238,262,-352],D=norm(sub(q,p)),Sv=norm(crs([1,0,0],D)),Su=[1,0,0],L=Math.hypot(...sub(q,p));const c=t=>lp(p,q,t),wv=t=>31-13*t,wu=t=>20-8*t;
-    for(let k=0;k<40;k++){const t=(k+0.5)/40;box(c(t),Su,D,Sv,wu(t)*(k%2?0.9:1),L/80,wv(t)*(k%2?0.9:1),mix(k%2?'#4a2f28':'#93593f','#6a4034',R()*0.6));}
+    for(let k=0;k<80;k++){const t=(k+0.5)/80,e=k%2?0.84:k%10===0?1.07:1-R()*0.05,o=k%2?0:(R()-0.5)*1.4;box(add(c(t),Sv,o),Su,D,Sv,wu(t)*e,L/160*(k%2?1.1:0.8),wv(t)*e,mix(k%2?'#3a2520':k%10===0?'#a56a4b':'#8a5540','#5e3a30',R()*0.7));
+      if(k%2)for(let z=0;z<9;z++){if(R()<0.2)continue;const l=(z-4)/4.4*wv(t)*0.84,lit=R()<0.06;box(add(add(c(t),Sv,l),Su,-wu(t)*0.9),Su,D,Sv,wu(t)*0.08,L/160*0.9,0.7+R()*0.5,lit?'#c9a06c':'#7a4c3a');}} // 階ごとの床の張り出しと、間の柱
+    for(const sv of[-1,1])for(const su of[-1,1])bar(add(add(p,Sv,sv*wv(0)*0.96),Su,su*wu(0)*0.96),add(add(q,Sv,sv*wv(1)*0.96),Su,su*wu(1)*0.96),3,3,'#6e4636'); // 四すみの太い柱
     for(const sv of[-1,0,1])bar(add(add(p,Sv,sv*wv(0)*0.8),Su,-wu(0)*1.04),add(add(q,Sv,sv*wv(1)*0.8),Su,-wu(1)*1.04),3.2,4,'#a5694a');
     for(let k=0;k<110;k++){const t=R(),s=R()*2-1;box(add(add(c(t),Su,-wu(t)-1),Sv,s*wv(t)*0.85),Sv,D,Su,2+R()*5,1.5+R()*4,1.5,pick(['#2c1d1a','#b57a54','#3c2722','#c08a5e']));}
     for(let k=0;k<16;k++){const t=0.1+R()*0.88,s=R()<0.5?-1:1,m=add(c(t),Sv,s*wv(t));bar(m,add(add(m,Sv,s*(8+R()*18)),[0,1,0],R()*8),1.1,1.1,'#3a2a28');}
@@ -2864,10 +2868,15 @@ function arcParts(){const R=rng(8103),Y=ARC.W,Z=ARZ,GR=[],F=[];let LS=GR;
   const DK=()=>mix('#47454a','#242327',R()),CAP=()=>R()<0.16?mix('#7fa99c','#9aa5a2',R()):mix('#cfcecb','#8d8c90',R());
   for(const T of arcTowers()){const[u,v,dp,wd,h,an,tl]=T,g=gh(u,v)-3,L=Math.hypot(u,v)||1,up=norm([-u/L*tl,1,-v/L*tl]),X=norm(crs(up,[-Math.sin(an),0,Math.cos(an)])),Zz=crs(X,up),cX=X[0]*Math.cos(an)+X[2]*Math.sin(an)<0?-1:1;
     const base=[u,g,v],at=(a,y,b)=>add(add(add(base,X,a*cX),up,y),Zz,b),n=Math.max(1,Math.min(6,Math.round(wd/11)));
-    for(let k=0;k<n;k++){const w=wd/n,b=((k+0.5)/n-0.5)*wd,hh=h*(n>1?0.86+R()*0.16:0.94+R()*0.08),e=dp*(0.8+R()*0.35),c=DK();box(at(0,hh/2,b),X,up,Zz,e/2,hh/2+1.5,w*0.49,c,CAP());
-      {const J=wd<20?2+Math.floor(R()*2):1+Math.floor(R()*2);for(let z=0;z<J;z++){const jw=w*(wd<20?0.12+R()*0.2:0.2+R()*0.24),jh=1.5+R()*R()*Math.min(16,h*0.3);box(at((R()-0.5)*e*0.7,hh+jh/2,b+(R()-0.5)*(w-jw*2)),X,up,Zz,e*(0.12+R()*0.22),jh/2+0.8,jw,DK(),CAP());}}
+    for(let k=0;k<n;k++){const w=wd/n,b=((k+0.5)/n-0.5)*wd,hh=h*(n>1?0.86+R()*0.16:0.94+R()*0.08),e=dp*(0.8+R()*0.35),c=DK();const Hs=h>16?hh*(0.72+R()*0.2):hh;box(at(0,Hs/2,b),X,up,Zz,e/2,Hs/2+1.5,w*0.49,c,CAP());
+      // 上の階は壁がはがれ、床板と柱と鉄筋だけが残る
+      if(Hs<hh){const fl=h>110?6.5:4.2;let ex=e/2,ez=w*0.47,ox=0,oz=0;for(let y=Hs+fl;y<hh+fl*1.5;y+=fl){const q=R()*0.16;ex*=1-q;ox+=(R()<0.5?-1:1)*q*ex*0.7;const q2=R()*0.2;ez*=1-q2;oz+=(R()<0.5?-1:1)*q2*ez*0.7;box(at(ox,y,b+oz),X,up,Zz,ex,0.3,ez,mix('#5c5a5e','#3a393d',R()),R()<0.4?CAP():'#77757a');for(const[sx,sz]of[[-1,-1],[1,-1],[1,1],[-1,1],[0,-1],[0,1]])if(R()<0.8)box(at(ox+sx*ex*0.86,y-fl/2,b+oz+sz*ez*0.86),X,up,Zz,0.45,fl/2,0.45,DK());if(R()<0.35)box(at(ox+(R()<0.5?-1:1)*ex*0.94,y-fl/2,b+oz+(R()-0.5)*ez),X,up,Zz,0.3,fl/2,ez*(0.2+R()*0.3),DK(),CAP());}
+        for(let z=0;z<4;z++)box(at(ox+(R()-0.5)*ex*1.6,hh+1+R()*2,b+oz+(R()-0.5)*ez*1.6),X,norm(add(up,[(R()-0.5)*0.5,0,(R()-0.5)*0.5])),Zz,0.14,2+R()*3,0.14,'#5e3a2c');}
+      // 窓の帯：階ごとに暗い口が並ぶ。ところどころ壁が残り、外の板がはがれて明るい
+      if(h>12){const fl=h>110?6.5:4.2,hf=fl*0.3;for(let y=fl*0.7;y<Hs-fl*0.4;y+=fl)for(const[s,ax]of[[1,0],[-1,0],[1,1],[-1,1]]){if(R()<0.1||(ax&&n>1&&!(s>0?k===n-1:k===0)))continue;const L=ax?e/2:w*0.49,D_=ax?w*0.49:e/2,np=L>7?2:1;for(let z=0;z<np;z++){const l0=-L+(z+0.06+R()*0.16)/np*2*L,l1=-L+(z+0.94-R()*R()*0.6)/np*2*L,o=s*(D_+0.06),P=(l,yy)=>ax?at(l,yy,b+o):at(o,yy,b+l),u=R();face([P(l0,y-hf),P(l1,y-hf),P(l1,y+hf),P(l0,y+hf)],u<0.82?'#0e0d10':u<0.94?'#8a8a8c':'#5f8378',at(0,y,b));if(u<0.5){const lm=l0+(l1-l0)*(0.3+R()*0.4);face([P(lm-0.35,y-hf),P(lm+0.35,y-hf),P(lm+0.35,y+hf),P(lm-0.35,y+hf)],c,at(0,y,b));}}}}
+      if(Hs>=hh){const J=wd<20?2+Math.floor(R()*2):1+Math.floor(R()*2);for(let z=0;z<J;z++){const jw=w*(wd<20?0.12+R()*0.2:0.2+R()*0.24),jh=1.5+R()*R()*Math.min(16,h*0.3);box(at((R()-0.5)*e*0.7,hh+jh/2,b+(R()-0.5)*(w-jw*2)),X,up,Zz,e*(0.12+R()*0.22),jh/2+0.8,jw,DK(),CAP());}}
       if(wd<20){box(at((R()-0.5)*2,hh*(0.2+R()*0.35),b+(R()<0.5?-1:1)*w*0.45),X,up,Zz,e*0.36,hh*(0.18+R()*0.2),w*0.2,DK(),CAP());for(let y=4+R()*4;y<hh-3;y+=5+R()*6)if(R()<0.6)box(at(0,y,b),X,up,Zz,e/2+0.35,0.35,w*0.49+0.35,R()<0.5?'#1a191c':'#67656a');}
-      if(h>24&&R()<0.6)box(at((R()-0.5)*e*0.4,hh+2+R()*2,b+(R()-0.5)*w*0.3),X,up,Zz,e*0.22,2.5+R()*4,w*0.24,DK(),CAP());}
+      if(Hs>=hh&&h>24&&R()<0.6)box(at((R()-0.5)*e*0.4,hh+2+R()*2,b+(R()-0.5)*w*0.3),X,up,Zz,e*0.22,2.5+R()*4,w*0.24,DK(),CAP());}
     // 肌の縦筋・横の欠け
     const m=Math.round(clamp(h*wd/(wd<20?95:300),4,52));for(let k=0;k<m;k++){const sd=R()<0.5?-1:1,y=R()*h*0.92,lh=Math.min(h-y,4+R()*h*0.28),b=(R()-0.5)*wd*0.92;box(at(sd*dp*0.53,y+lh/2,b),X,up,Zz,0.8+R()*1.2,lh/2,0.5+R()*(R()<0.3?2.6:1),pick(['#151417','#1c1b1f','#5d5b60','#6f6d70','#38363b']));}
     if(h>90)for(let y=h*0.12;y<h*0.95;y+=7+R()*5)for(const sd of[-1,1])if(R()<0.8){const w=wd*(0.2+R()*0.6);box(at(sd*dp*0.54,y,(R()-0.5)*(wd-w)),X,up,Zz,0.9,0.55,w/2,R()<0.5?'#19181b':'#605e62');}
