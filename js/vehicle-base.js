@@ -1046,8 +1046,13 @@ function deckFrame(out,i,j,y0){const x0=i-L/2,z0=j-W/2,yb=y0-SLAB,st='#4a4a40',d
 /* ================= 構造と家具の配置 ================= */
 function fp(it){const d=ITEMS[it.t],k=wszOf(it);return it.r%2?[d.d*k,d.w*k]:[d.w*k,d.d*k]}
 function wszOf(it){return(it&&ITEMS[it.t]&&ITEMS[it.t].wsz&&it.sz)||1}
+// 左右対称（作者の指示 2026-12-19）：物の mx:1 は形を左右に裏返す印。武装・クレーン・積荷などは出来た形をまとめて裏返し、ほかは座標を裏返す（座る所なども一緒）
+// 前が車両の前後を向く物（MIRX と mirWhole）は反対側で向きが −r、前が左右を向く物（家具など）は 2−r
+const MIRX={medbay:1,engine:1,generator:1,tank:1,lamp:1,mast:1,shipmast:1,bridgetower:1,brace:1,dryrack:1,lowtable:1,cactus:1,pool:1,greenhouse:1,ammo:1,lf_arc:1,lf_lantern:1,lc_tube:1,lc_chand:1,drumrack:1,tarp:1,d_dronepad:1,d_jammer:1,d_dish:1};
+const mirWhole=(d,t)=>!!(d.turn||d.cargo||t==='crane'||t==='kcrane');
+const mirR=(t,r)=>{const d=ITEMS[t]||{};return((mirWhole(d,t)||MIRX[t]?4:2)-(r||0)+4)&3;};
 function rotLocal(it,a,b){
-  const d=ITEMS[it.t],k=wszOf(it),w=d.w*k,dd=d.d*k;
+  const d=ITEMS[it.t],k=wszOf(it),w=d.w*k,dd=d.d*k;if(it.mx&&!mirWhole(d,it.t)){if(MIRX[it.t])b=dd-b;else a=w-a;}   // 左右対称の左側は、形を裏返す
   switch(it.r&3){case 0:return[a,b];case 1:return[dd-b,a];case 2:return[w-a,dd-b];default:return[b,w-a];}
 }
 function l2g(it,a,b){const r=rotLocal(it,a,b);return[it.i+r[0],it.j+r[1]]}   // グリッド座標

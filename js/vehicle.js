@@ -5340,12 +5340,14 @@ afterLoad(()=>{
   const tag=(P,K)=>{for(const p of P)p.fpK=K;};
   {const _b=bonParts;bonParts=function(base){const n0=base.length,r=_b.apply(this,arguments);if(FPX.build)tag(base.slice(n0),'B');return r;};}
   {const _b=hshBuild;hshBuild=function(out){const n0=out.length,r=_b.apply(this,arguments);if(FPX.build)tag(out.slice(n0),'S');return r;};}
+  // 左右対称の左側（mx）は、自分の場所の真ん中で左右に裏返す
+  {const _b=horoBuild;horoBuild=function(o,out){const n0=out.length,r=_b.apply(this,arguments);if(o&&o.mx)mirParts(out.slice(n0),(o.j0+o.j1+1)/2-W/2);return r;};}
   {const _b=horoBuild;horoBuild=function(o,out){const n0=out.length,r=_b.apply(this,arguments);if(FPX.build){const k=Array.isArray(CFG.horo)?CFG.horo.indexOf(o):-1;if(k>=0)tag(out.slice(n0),'h'+k);}return r;};}
   // バンパー・後部：車台を作るときは前を＋xに向けて作り、逆向きの車両ではあとで前後を裏返すので、その分を直す
   endM=function(K,piv){const T=fpT(K);if(!T)return null;if(FRONT>0)return fpM(T,piv);const M=fpM(T,[-piv[0],piv[1],piv[2]]);if(!M)return null;const X=M4.id();X[0]=-1;return M4.mul(X,M4.mul(M,X));};
   // エンジン：1台ずつ作って動かす。1階の床より上には出さない
   {const _e=engineFaces;engineFaces=function(out){const E=engList();FPX.eng=[];const keep=CFG.engines;
-    try{E.forEach((e,n)=>{CFG.engines=[e];const f=[];_e(f);const P=[partOf(f)],b=fpBox(P),M=b&&fpM(e.fx,fpMid(b));if(M){xfParts(P,M);const t=fpBox(P)[4]-(FY-0.02);if(t>0)xfParts(P,M4.tr(0,-t,0));}FPX.eng[n]=P;for(const q of f)out.push(q);});}finally{CFG.engines=keep;}};}
+    try{E.forEach((e,n)=>{CFG.engines=[e];const f=[];_e(f);const P=[partOf(f)];if(e.mx)mirParts(P,e.j+engFp(e)[1]/2-W/2);const b=fpBox(P),M=b&&fpM(e.fx,fpMid(b));if(M){xfParts(P,M);const t=fpBox(P)[4]-(FY-0.02);if(t>0)xfParts(P,M4.tr(0,-t,0));}FPX.eng[n]=P;for(const q of f)out.push(q);});}finally{CFG.engines=keep;}};}
   // 載せた車両
   {const _c=carryPlace;carryPlace=function(c){const M=_c(c);if(!c.fx)return M;const A=carryArea(c),X=fpM(c.fx,[A.cx,A.y+((c.d&&c.d.top)||2)/2,A.cz]);return X?M4.mul(X,M):M;};}
   const carBox=c=>{const d=c.d;if(!d)return[];const p=boxPart(d.x0,0.05,d.z0,d.x1,d.top||2,d.z1,'#888888');xfParts([p],carryPlace(c));return[p];};
@@ -5446,7 +5448,7 @@ afterLoad(()=>{
     if(Math.abs(bj-aj)<tm.d){setTimeout(()=>toast('真ん中にかかるので、型は1つだけ置きました'),0);return s;}
     const flip=a=>{const r=[];for(let y=tm.d-1;y>=0;y--)for(let x=0;x<tm.w;x++)r.push(a[y*tm.w+x]);return r;};
     return s+_a(Object.assign({},tm,{cells:flip(tm.cells),fm:flip(tm.fm),edges:(tm.edges||[]).map(([x,y,d,t,st,w,m])=>[x,d===0?tm.d-1-y:tm.d-2-y,d,t,st,w,w>1&&d===0?w-1-(m||0):m]),
-      items:tm.items.map(o=>Object.assign({},o,{j:tm.d-o.j-fp(o)[1],r:(4-(o.r||0))&3},o.a?{a:(24-o.a)%24}:{}))}),ai,bj);};}
+      items:tm.items.map(o=>Object.assign({},o,{j:tm.d-o.j-fp(o)[1],r:mirR(o.t,o.r),mx:o.mx?0:1},o.a?{a:(24-o.a)%24}:{}))}),ai,bj);};}
   // 壁・窓・扉・ハッチ・柵・外壁の材質と塗装・装甲
   {const _e=edgeApply;edgeApply=function(e){if(!e||!epaint||!symOn())return _e(e);const E=EDGET[tool]||{},ep=epaint,k=e.k!=null?e.k:curLv,id=q=>k+'|'+q.i+','+q.j+','+q.d,was=ep.done.has(id(e)),ok=!was&&edgeTargets(e).ok;
     _e(e);if(was||!ok||E.wpsave)return;const m=symEdge(e);if(m.j===e.j||ep.done.has(id(m)))return;
@@ -5719,10 +5721,27 @@ rotateSel=function(){if(selSet.size)rotateSelAll(1);};
 // 面の部品：t を s の鏡写しの角度・ずれにする
 function bsMir(s,t){for(const f of['fo','rt'])if(Array.isArray(s[f]))t[f]=s[f].map((v,i)=>v?v*MIRS[f][i]:0);else delete t[f];if(isWpnS(s)){if(s.a)t.a=s.a===180?180:-s.a;else delete t.a;if(s.el)t.el=s.el;else delete t.el;}}
 const BSNOMX=/sign/;
-const bsMx=s=>!isWpnS(s)&&!BSNOMX.test(String(s.e));
+const bsMx=s=>!BSNOMX.test(String(s.e));
 // 部品を左右に裏返す（z の向き）
-function mirParts(A){const V=p=>[p[0],p[1],-p[2]];for(const p of A){for(const f of p.faces||[]){f.v=f.v.map(V).reverse();f.n=V(f.n);if(f.fc)f.fc=V(f.fc);f.s=shadeOf(f.n);}
-  for(const l of p.lines||[]){l.segs=l.segs.map(q=>q.map(V));if(l.n)l.n=V(l.n);if(l.c)l.c=V(l.c);}if(Array.isArray(p.beam))p.beam=V(p.beam);if(isFinite(p.cz))p.cz=-p.cz;}return A;}
+function mirParts(A,zc=0){const V=p=>[p[0],p[1],-p[2]],Q=zc?p=>[p[0],p[1],2*zc-p[2]]:V;for(const p of A){for(const f of p.faces||[]){f.v=f.v.map(Q).reverse();f.n=V(f.n);if(f.fc)f.fc=Q(f.fc);f.s=shadeOf(f.n);}
+  for(const l of p.lines||[]){l.segs=l.segs.map(q=>q.map(Q));if(l.n)l.n=V(l.n);if(l.c)l.c=Q(l.c);}if(Array.isArray(p.beam))p.beam=V(p.beam);if(isFinite(p.cz))p.cz=2*zc-p.cz;}return A;}
+/* ---- 設置物の形の裏返し（作者の指示 2026-12-19「パイプなど方向性があるものは左右で反転させて、移動や回転などはすべて左右で線対称で動く」） ----
+   左右の組の片方に mx:1 を付ける（置いたとき symOf、前からある組は buildVehicle のときに itMxFix）。mx の武装・クレーン・積荷は、向きを逆にして作ってから、その物の真ん中で左右に裏返す */
+const itMirOK=o=>!!ITEMS[o.t];
+{const _b=buildItemParts;buildItemParts=function(it,out){const d=ITEMS[it.t];if(!it.mx||!d||!mirWhole(d,it.t))return _b.apply(this,arguments);
+  const n0=out.length,r0=ROTSINK?ROTSINK.length:0,c0=CRANES.length,q=Object.assign({},it,{r:mirR(it.t,it.r)});delete q.mx;if(it.a)q.a=(24-it.a)%24;for(const k of['oz','ry','ts'])if(it[k])q[k]=-it[k];
+  const r=_b.call(this,q,out),zc=it.j+fp(it)[1]/2-W/2,S=M4.mul(M4.tr(0,0,2*zc),M4.mz()),sw=M=>M4.mul(S,M4.mul(M,S));
+  mirParts(out.slice(n0),zc);for(let i=c0;i<CRANES.length;i++){const c=CRANES[i];c.tipZ=2*zc-c.tipZ;if(c.piv)c.piv=[c.piv[0],c.piv[1],2*zc-c.piv[2]];}
+  if(ROTSINK)for(let i=r0;i<ROTSINK.length;i++){const e=ROTSINK[i];mirParts(e.parts||[],zc);if(e.pivot)e.pivot=[e.pivot[0],e.pivot[1],2*zc-e.pivot[2]];if(e.xf)e.xf=sw(e.xf);if(e.yaw)e.yaw=-e.yaw;if(e.mf){const f=e.mf;e.mf=function(){return sw(f.apply(this,arguments));};}}
+  return r;};}
+// 前からある左右の組（向きも鏡写しの物）の左側に mx を付ける
+function itMxFix(){const by=new Map();for(const o of items){const d=ITEMS[o.t];if(!d||!itMirOK(o))continue;const k=o.t+'|'+(o.lv||0)+'|'+o.i+'|'+o.j;by.set(k,o);}
+  for(const o of items){const d=ITEMS[o.t];if(!d||!itMirOK(o))continue;const fd=fp(o)[1],j=W-o.j-fd;if(j<=o.j)continue;const m=by.get(o.t+'|'+(o.lv||0)+'|'+o.i+'|'+j);if(!m||m===o||!!m.mx!==!!o.mx||(m.r&3)!==mirR(o.t,o.r)||(m.a||0)!==(24-(o.a||0))%24||fp(m)[1]!==fd)continue;
+    if(o.mx)delete o.mx;else o.mx=1;}
+  // 幌・屋根の荷台など、エンジン
+  const two=(A,eq,mid)=>{for(const o of A)if(o&&mid(o)<-.01){const m=A.find(q=>q&&q!==o&&eq(o,q));if(m&&!m.mx===!o.mx){if(m.mx)delete m.mx;else o.mx=1;}}};
+  if(Array.isArray(CFG.horo))two(CFG.horo,(o,q)=>(o.k|0)===(q.k|0)&&o.s===q.s&&o.i0===q.i0&&o.i1===q.i1&&q.j0===W-1-o.j1&&q.j1===W-1-o.j0,o=>(o.j0+o.j1+1)/2-W/2);
+  if(Array.isArray(CFG.engines))two(CFG.engines,(o,q)=>o.t===q.t&&o.i===q.i&&(o.r|0)===(q.r|0)&&q.j===W-o.j-engFp(o)[1],o=>o.j+engFp(o)[1]/2-W/2);}
 // 左右の組の、左側（z が負の方）に mx を付ける。変わったら true
 function bsMxFix(){if(!Array.isArray(CFG.bs)||!CFG.bs.length)return false;const by=new Map();let ch=false;for(const w of BSW){const s=CFG.bs[w.q];if(!s||!bsMx(s)||Math.abs(w.P[2])<0.12)continue;let g=by.get(s.e);if(!g)by.set(s.e,g=[[],[]]);g[w.P[2]<0?0:1].push([w,s]);}
   for(const [A,B] of by.values())for(const [w,s] of A){let best=null,bd=0.2;for(const [x,t] of B){const d=Math.hypot(x.P[0]-w.P[0],x.P[1]-w.P[1],x.P[2]+w.P[2]);if(d<bd){bd=d;best=t;}}
@@ -5760,9 +5779,15 @@ afterLoad(()=>{
   {const _s=setEditMode;setEditMode=function(){const r=_s.apply(this,arguments);sweep();return r;};}
 
   /* ---- 左右対称 ---- */
-  {const _b=bsBuild;bsBuild=function(s,P,N,B){if(!s||!s.mx||!bsMx(s))return _b.apply(this,arguments);const q=Object.assign({},s);bsMir(s,q);delete q.mx;
-    return mirParts(_b.call(this,q,[P[0],P[1],-P[2]],[N[0],N[1],-N[2]],B?bkMirror(B):B));};}
-  {const _b=buildVehicle;buildVehicle=function(){const r=_b.apply(this,arguments);if(VS&&bsMxFix())return _b.apply(this,arguments);return r;};}
+  {const _b=bsBuild;bsBuild=function(s,P,N,B){if(!s||!s.mx||!bsMx(s))return _b.apply(this,arguments);const q=Object.assign({},s);bsMir(s,q);delete q.mx;const wp=isWpnS(s),r0=WPNROT.length,i0=WPNINFO.length;if(wp)q._q=CFG.bs.indexOf(s);
+    const o=_b.call(this,q,[P[0],P[1],-P[2]],[N[0],N[1],-N[2]],B?bkMirror(B):B);
+    // 面に付けた武装：回る部分と、狙いの向きも裏返す
+    if(wp){const S=M4.mz(),V=v=>[v[0],v[1],-v[2]],U=[];for(let i=r0;i<WPNROT.length;i++){const e=WPNROT[i];mirParts((e.parts||[]).filter(p=>!U.includes(p)&&U.push(p)));if(e.pivot)e.pivot=V(e.pivot);if(e.xf)e.xf=M4.mul(S,M4.mul(e.xf,S));}
+      for(let i=i0;i<WPNINFO.length;i++){const I=WPNINFO[i];for(const k of['Q','pos','N','f'])if(I[k])I[k]=V(I[k]);if(I.Z)I.Z=V(I.Z).map(v=>-v);}}
+    return mirParts(o);};}
+  // 大型ブロック：裏返し（f）の物は、見た目（つぎはぎ・配管・木目など）と細部も鏡写しにする
+  {const _b=bkPart;bkPart=function(B,k){return B&&B.f?mirParts([_b(bkMirror(B),k)])[0]:_b.apply(this,arguments);};}
+  {const _b=buildVehicle;buildVehicle=function(){itMxFix();const r=_b.apply(this,arguments);if(VS&&bsMxFix())return _b.apply(this,arguments);return r;};}
   // ドラッグ：鏡写しの形の印を残し、相手の角度を鏡写しにそろえる
   {const _m=sgrabMove;sgrabMove=function(){const g=sgrab,K=g&&g.kind==='bs'?[g.q,g.mq].filter(q=>q!=null&&CFG.bs[q]).map(q=>[q,CFG.bs[q].mx,CFG.bs[q]]):[];const r=_m.apply(this,arguments);let ch=false;
     for(const [q,mx,s0] of K){const s=CFG.bs[q];if(!s||s===s0)continue;if(mx&&!s.mx){s.mx=1;ch=true;}}
@@ -5807,4 +5832,17 @@ afterLoad(()=>{
     const add='<div class="ahd">面に沿って動かす（端では隣の面へ回ります）</div>'+row(0,wl?'上へ':nm(A.a1),wl?'下へ':nm(neg(A.a1)))+row(1,nm(A.a2),nm(neg(A.a2)));
     const i=h.indexOf('<div class="ahd">動かす刻み</div>');return i<0?h+add:h.slice(0,i)+add+h.slice(i);};}
   {const _b=selWinBind;selWinBind=function(ab){const r=_b.apply(this,arguments);ab.querySelectorAll('[data-bw]').forEach(b=>b.onclick=e=>{e.stopPropagation();const [a,g,t]=b.dataset.bw.split(',').map(Number);bsWalk(a,g,t);});return r;};}
+});
+
+/* ---- 大きさ・種類・見た目の段階・灯りの色なども、左右の組を一緒に変える（作者の指示 2026-12-19「移動や回転などはすべて左右で線対称で動く」） ----
+   変える前（pushHist）に選んだ物と反対側の同じ物を覚え、変えたあと（changed）で違いを反対側へ写す。置けないときは両方とも元に戻す */
+let SYMPRE=null;
+afterLoad(()=>{const KS=['t','sz','lc','cc','tier'],val=o=>KS.map(k=>o[k]);let busy=false;
+  {const _p=pushHist;pushHist=function(){const r=_p.apply(this,arguments);if(!busy){SYMPRE=null;if(selSet.size&&symOn()){const A=[];for(const o of items)if(selSet.has(o.id)){const m=itMate(o);if(m&&!selSet.has(m.id))A.push([o,m,val(o)]);}if(A.length)SYMPRE=A;}}return r;};}
+  {const _c=changed;changed=function(){const P=SYMPRE;SYMPRE=null;if(P&&!busy){busy=true;try{let bad='';const D=P.filter(([o,m,v])=>items.includes(o)&&items.includes(m)&&val(o).some((x,n)=>x!==v[n]));
+      for(const [o,m] of D){const q=symOf(o);if(!q){bad='反対側とぶつかります';break;}if(o.t!==m.t||o.sz!==m.sz){rebuildOcc();const w=fitsWhy(Object.assign({},m,{t:o.t,sz:o.sz}),o.i,q.j,m.r,m.id,m.lv||0);if(!w.ok){bad=w.why||'場所がありません';break;}m.t=o.t;m.i=o.i;m.j=q.j;}
+        for(const k of['sz','lc','cc'])if(o[k]!=null)m[k]=o[k];else delete m[k];
+        if(o.tier!==m.tier){const h=history.length;if(o.tier>1&&!TESTMODE)setTier(m,o.tier);else if(o.tier!=null)m.tier=o.tier;else delete m.tier;while(history.length>h)history.pop();}}
+      if(bad){const keep=new Set(selSet);restore(JSON.parse(history.pop()));selSet=keep;_c.call(this,true);showSel();setTimeout(()=>toast('反対側の同じ物を変えられないので、変えませんでした：'+bad+'（片方だけ変えるときは「左右対称」をオフに）'),0);return;}}catch(e){console.warn(e);}finally{busy=false;}}
+    return _c.apply(this,arguments);};}
 });
