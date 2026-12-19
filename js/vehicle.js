@@ -843,12 +843,12 @@ function tBeam(VM,m,a,b,th,tv){const d=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],Ln=Math.h
   const tvv=tv==null?th:tv;drawMesh(m,M4.mul(VM,new Float32Array([x[0]*Ln,x[1]*Ln,x[2]*Ln,0,u[0]*tvv,u[1]*tvv,u[2]*tvv,0,z[0]*th,z[1]*th,z[2]*th,0,a[0],a[1],a[2],1])));}
 const tArmX=(x,R)=>x+R*0.5*FRONT;
 function drawTires(VM){const c=tireCfg(),U=tireUnit(),cl=effClear(),sp=travel*FRONT;
-  for(const q of tirePts()){const {x,zc,s,w}=q,R=q.R,M=tireMesh(c.t,R,w),pp=q.p||{},po={paint:pv(pp.pc)};
+  const TPS=tirePts();for(const q of TPS){const {x,zc,s,w}=q,R=q.R,M=tireMesh(c.t,R,w),pp=q.p||{},po={paint:pv(pp.pc)};
     // 凹凸の追従：タイヤ1本ずつ、地面に合わせて上下する（上へ半径の0.4倍・下へ0.35倍まで。ばねのかたさで変わる）
     const dy=GGF?clamp(Math.max(GGF(x,zc-w*0.3),GGF(x,zc+w*0.3))-VT.bob,-R*0.35*suspK(),R*0.4*suspK()):0,Y=R+dy;
     const base=M4.mul(VM,M4.mul(M4.tr(x,Y,zc),s<0?M4.mz():M4.id())); // 左側は鏡に映して描く（半回転だと灯りや模様が後ろを向く）
     drawMesh(M.wheel,M4.mul(base,M4.rz(-sp/R)),po);if(CBREC&&CBREC.length)CBREC[CBREC.length-1].gt={x,z:zc,w,R,k:suspK()};
-    const fa=GEARC.FA[pp.fa]?pp.fa:null;if(fa){drawMesh(faMesh(fa,R,w,q.under?0.3:Math.abs(zc-s*w/2-q.edge)),base,{paint:pv(pp.ac)});if(CBREC&&CBREC.length)CBREC[CBREC.length-1].gt={x,z:zc,w,R,k:suspK()};}
+    const fa=GEARC.FA[pp.fa]?pp.fa:null;if(fa&&fdOn(fa))fdDraw(VM,q,TPS,pv(pp.ac),dy);else if(fa){drawMesh(faMesh(fa,R,w,q.under?0.3:Math.abs(zc-s*w/2-q.edge)),base,{paint:pv(pp.ac)});if(CBREC&&CBREC.length)CBREC[CBREC.length-1].gt={x,z:zc,w,R,k:suspK()};}
     const zi=zc-s*w/2,ax=R*0.13+0.05;
     if(q.under){const zs=[zc-w/2-0.12,zc+w/2+0.12];
       tBeam(VM,U.cyl,[x,Y,zs[0]-0.05],[x,Y,zs[1]+0.05],ax*2);
