@@ -3133,7 +3133,7 @@ addEventListener('resize',()=>setTimeout(placeViewBar,50));
 document.addEventListener('pointerdown',e=>{const hb=document.getElementById('palHelp');if(hb&&hb.classList.contains('show')&&!hb.contains(e.target)&&!(e.target.closest&&e.target.closest('.qh')))hb.classList.remove('show');},true);
 /* ---- 「見る」で選んだ物を小窓で調整する（作者の指示。家具・装備・武装・積荷・大型ブロック・足回り）：1マスずつ・細かく動かす、回す、倍率、形 ---- */
 // 家具・装備の細かい位置と倍率（見た目だけ。置いたマスはそのまま）：o.ox・o.oz（前後・左右 m）、o.oy（高さ m）、o.sc（倍率）
-const SELSC=[0.5,0.6,0.75,0.9,1,1.1,1.25,1.5,1.75,2,2.5,3],SELSTEP0=0.125;let SELSTEP=0.05;   // 細かく動かす刻み（作者の指示 2026-12-18：細かく。0.05m・0.25m を選べる）
+const SELSC=[0.5,0.6,0.75,0.9,1,1.1,1.25,1.5,1.75,2,2.5,3],SELSTEP0=0.125;let SELSTEP=0.25;   // 細かく動かす刻み（作者の指示 2026-12-18：細かく。0.05m・0.25m を選べる）
 function itemXf(o){return{ox:o.ox||0,oy:o.oy||0,oz:o.oz||0,sc:o.sc||1,ry:o.ry||0,tf:o.tf||0,ts:o.ts||0};}
 // 見た目の回転：水平の向き ry・前後に傾ける tf（前へ＋）・左右に傾ける ts（右へ＋）。床の真ん中を軸に回す
 function itemRotM(X){if(!X.ry&&!X.tf&&!X.ts)return null;const D=Math.PI/180;let M=X.ry?M4.ry(X.ry*D):M4.id();if(X.tf)M=M4.mul(M4.rz(-FRONT*X.tf*D),M);if(X.ts)M=M4.mul(M4.rx(FRONT*X.ts*D),M);return M;}
@@ -3973,7 +3973,7 @@ cv.addEventListener('pointermove',e=>{
   if(boxs){const g=pickFloor(e.clientX,e.clientY);if(g)boxs.b=clampTile(g);return;}
   if(ggrab&&drag){if(Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)>6)drag.moved=true;if(drag.moved)gearGrabMove(e.clientX,e.clientY);return;}
   if(sgrab&&drag){if(Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)>6)drag.moved=true;if(drag.moved)sgrabMove(e.clientX,e.clientY);return;}
-  if(grab&&drag){if(Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)>6)drag.moved=true;if(!drag.moved)return;
+  if(grab&&drag){if(Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)>6)drag.moved=true;if(!drag.moved)return;if(window.grabHalf&&grabHalf(e.clientX,e.clientY))return;
     const g=pickFloor(e.clientX,e.clientY);if(!g)return;const c=clampTile(g);const di=c[0]-grab.t0[0],dj=c[1]-grab.t0[1];
     const ids=new Set(grab.group.map(o=>o.id));let ok=true,bad=[];
     grab.group.forEach((o,k)=>{const sj=k<grab.n0?dj:-dj,w=fitsWhy(o,grab.orig[k][0]+di,grab.orig[k][1]+sj,o.r,ids);if(!w.ok){ok=false;const [fw,fd]=fp(o);bad.push([grab.orig[k][0]+di,grab.orig[k][1]+sj,fw,fd]);}});
