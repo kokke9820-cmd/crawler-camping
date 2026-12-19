@@ -585,7 +585,7 @@ function cvIcon(k){if(!SKLOOK[k])return null;const P=[];const sv=CAB;try{skLook(
    基準点：オン＝0.25mごと、オフ＝0.05mごとの細かい点。面・辺：ほかのブロックと車体の端・面・真ん中、ほかの表面の部品の位置に、近ければぴったりそろえる。
    どちらも表面に付ける物すべて（大型ブロック・装甲・パーツ・灯り・装置・面の武装など）に効く。表示は出さない。設定は端末に覚える（crawlerSnapC） ==== */
 const SNP=(()=>{try{return Object.assign({grid:true,edge:true},JSON.parse(localStorage.getItem('crawlerSnapC')||'{}'));}catch(e){return{grid:true,edge:true};}})();
-function SNSTEP(){return SNP.grid?0.25:0.05;}
+function SNSTEP(){return !SNP.edge?0.001:SNP.grid?0.25:0.05;} // 「面・辺にそろえる」がオフのときは、押した所にそのまま付ける（作者の指示 2026-12-19）
 const SNEDGE=()=>SNP.grid?0.15:0.08;
 function snpSave(){try{localStorage.setItem('crawlerSnapC',JSON.stringify(SNP));}catch(e){}}
 // 車体の端と真ん中（B.o と同じ座標：前後0〜L・左右0〜W）
@@ -608,8 +608,8 @@ function bkEdgeO(B,o,skip){if(!SNP.edge||!BKT[B.s])return o;const n=norm(B.n),t=
 // 切り替えのボタン：外観の工房の右の細い帯（⚙ 調整の横）
 {const _bp=buildPalette;buildPalette=function(){_bp();if(editMode!=='ext')return;const op=document.getElementById('opts');if(!op)return;
   const mk=(k,on,n,sm)=>{const b=document.createElement('button');b.className='it snp'+(on?' on':'');b.dataset.snp=k;b.innerHTML=`${n}<small>${sm}</small>`;
-    b.onclick=e=>{e.stopPropagation();SNP[k]=!SNP[k];snpSave();toast(k==='grid'?(SNP.grid?'基準点：0.25mごと（オン）':'基準点：0.05mごとの細かい点（オフ）'):(SNP.edge?'面・辺にそろえる：オン':'面・辺にそろえる：オフ'));buildPalette();};return b;};
-  const q=op.querySelector('.qa');const a=mk('grid',SNP.grid,'基準点 '+(SNP.grid?'0.25m':'0.05m'),SNP.grid?'オン':'オフ（細かく）'),b=mk('edge',SNP.edge,'面・辺にそろえる',SNP.edge?'オン':'オフ');
+    b.onclick=e=>{e.stopPropagation();SNP[k]=!SNP[k];snpSave();toast(k==='grid'?(SNP.grid?'基準点：0.25mごと（オン）':'基準点：0.05mごとの細かい点（オフ）'):(SNP.edge?'面・辺にそろえる：オン':'面・辺にそろえる：オフ。外壁や床の、押した所にそのまま付きます'));buildPalette();};return b;};
+  const q=op.querySelector('.qa');const a=mk('grid',SNP.grid&&SNP.edge,'基準点 '+(SNP.grid?'0.25m':'0.05m'),!SNP.edge?'使わない':SNP.grid?'オン':'オフ（細かく）'),b=mk('edge',SNP.edge,'面・辺にそろえる',SNP.edge?'オン':'オフ（直接付く）');
   if(q){op.insertBefore(a,q);op.insertBefore(b,q);}else{op.appendChild(a);op.appendChild(b);}};}
 /* ==== 面ごとのテクスチャ（製造面の更新リストの13個目 2026-12-18。作者が1B・2B・3Aを選択）
    塗装の「何に塗る：面ごと」で、ブロックは面ごと（ひと続きの曲面は1つの面）、部屋の外壁はマスの段（下・中・上）ごとに、塗り（色・模様・材質・汚れ）を塗る。
@@ -3999,3 +3999,48 @@ SPB.fg=c=>{const {w,h,d,lv,W,H,body,lo,hi,T,K}=c,{CH,GY,DK,BK}=W4,q=[0.65,1,1.5]
   for(const [u,v] of[[X(0.02),0.08],[X(0.98),0.2],[X(0.6),0.94],[X(0.72),0.94],[X(0.95),0.94],[X(0.1),-0.92],[X(0.3),-0.92]])K.poly(K.ci(u,v*H,rr*2,12),o-rr,o+rr*1.35,body,null,0.85);for(const u of[-W*0.94,xs,W*0.94])for(const v of[-0.8,0.8]){T.cyl([u,v*H,0.02],[u,v*H,o],rr*0.85,GY,9);K.pan(u-0.07*q,u+0.07*q,v*H-0.07*q,v*H+0.07*q,0.015,0.02,0.05*q,DK);for(const a of[-0.045,0.045])K.bolt(u+a*q,v*H+0.045*q,0.05*q,0.014*q);}for(const v of[-0.5,0.5])T.cyl([xs-rr*0.3,v*H-0.07*q,o],[xs-rr*0.3,v*H+0.07*q,o],rr*1.9,GY,12);};
 // 明るい部分も塗装に反応するよう、明るさを抑える
 for(const g of['aw','rd','bh','fg']){const f=SPB[g];SPB[g]=c=>f({...c,hi:shadeHex(c.body,1.05)});}
+
+/* ==== 外壁や床に直接付ける・左右対称で置くかを選ぶ（作者の指示 2026-12-19「面・辺にそろえるをオフにすると外壁や床に直接つくようにする。左右対称で設置するか置くときに選ぶ」） ====
+   オフのとき：表面に付ける物は、基準点にも寄せず、押した所の面に付ける（SNSTEP が0.001）。ボルトや細い枠を押したときは、まわりの広い面に付ける（dirHit）。
+     マスに置く外の設置物（武装・クレーン・積荷など）は、押した所が真ん中になるように、いちばん近いマスに置いてずらす（見た目のずれ ox・oz。AIM）。
+   左右対称：右の細い帯のボタン1つ（BKS.mir と同じ。端末に覚える SNP.mir）。表面の物・ブロックに加えて、マスに置く外の設置物も反対側に一緒に置く（symAdd） ==== */
+if(SNP.mir!=null)BKS.mir=!!SNP.mir;
+const dirParts=ps=>ps.filter(p=>p.item==null&&p.bsq==null);
+// 押した所のまわり8か所で面の深さを調べ、半分より多くが奥にあれば、出っぱりではなく奥の面に付ける
+function dirHit(h,parts){if(!h||!h.n)return h;const N=norm(h.n),ok=parts.filter(p=>{const b=wpnBB(p);return [0,1,2].every(c=>b[c]<h.P[c]+0.6&&b[c+3]>h.P[c]-0.6);});if(!ok.length)return h;
+  const ax=[0,1,2].find(c=>Math.abs(N[c])>0.72),A=ax!=null?[0,1,2].map(c=>c===ax?Math.sign(N[c]):0):N,U=norm(Math.abs(A[1])>0.7?v3.cross(A,[1,0,0]):v3.cross([0,1,0],A)),V=v3.cross(A,U),R=[];
+  for(let q=0;q<8;q++){const a=q*Math.PI/4,o=v3.add(v3.add(h.P,v3.mul(A,0.3)),v3.add(v3.mul(U,Math.cos(a)*0.14),v3.mul(V,Math.sin(a)*0.14))),r=rayHit(ok,o,A.map(x=>-x));if(r&&r.t<0.5&&v3.dot(norm(r.n),A)>0.9)R.push({d:r.t-0.3,n:r.n});}
+  if(R.length<5)return h;R.sort((a,b)=>a.d-b.d);const m=R[R.length>>1];if(m.d<0.004||m.d>0.18)return h;
+  return Object.assign({},h,{P:v3.sub(h.P,v3.mul(A,m.d)),n:m.n});}
+{const _s=snapHit;snapHit=function(h,parts){return SNP.edge?_s(h,parts):dirHit(h,dirParts(parts||[]));};}
+{const _b=bodyHit;bodyHit=function(x,y){if(SNP.edge)return _b(x,y);const [O,D]=bkRay(x,y);return rayHit(dirParts(bodyParts()),O,D);};}
+{const _b=bkHit;bkHit=function(x,y){if(SNP.edge)return _b(x,y);const [O,D]=bkRay(x,y),ps=dirParts(bodyParts().concat(VS_BK));return dirHit(rayHit(ps,O,D),ps);};}
+// マスに置く外の設置物
+const outItem=k=>{const d=ITEMS[k];return !!d&&editMode==='ext'&&!d.cockpit&&(d.cat==='屋外'||d.cat==='支え'||!!d.ext);};
+let AIM=null;
+{const _p=pickTile;pickTile=function(x,y){const t=_p(x,y);if(pending&&pending.kind==='item'&&!pending.aim)pending.aim=AIM||{};AIM=null;
+  if(!t||SNP.edge||!outItem(tool)||ITEMS[tool].cat==='支え'||itemAt(t[0],t[1]))return t;
+  const g=pickFloor(x,y),[fw,fd]=fp({t:tool,r:rotNext,sz:WEAPSZ}),C=[];
+  for(const di of[-1,0,1])for(const dj of[-1,0,1]){const i=Math.round(g[0]-fw/2)+di,j=Math.round(g[1]-fd/2)+dj,ox=g[0]-i-fw/2,oz=g[1]-j-fd/2;if(i<0||j<0||i+fw>L||j+fd>W||Math.abs(ox)>1||Math.abs(oz)>1)continue;C.push({i,j,ox,oz,e:Math.hypot(ox,oz)});}
+  C.sort((a,b)=>a.e-b.e);const c=C.find(q=>{const it={id:-1,t:tool,r:rotNext,lv:curLv};if(WEAPSZ>1&&ITEMS[tool].wsz)it.sz=WEAPSZ;return fitsWhy(it,q.i,q.j,rotNext).ok;});
+  if(!c)return t;AIM={t:tool,i:c.i,j:c.j,ox:r3(c.ox),oz:r3(c.oz)};return[c.i,c.j];};}
+{const _a=preApply;preApply=function(it){const r=_a(it);if(pending&&pending.kind==='item'&&!pending.aim)pending.aim=AIM||{};const A=pending&&pending.kind==='item'?pending.aim:AIM;
+  if(A&&A.t===it.t&&A.i===it.i&&A.j===it.j&&!SNP.edge){const x=r3((it.ox||0)+A.ox),z=r3((it.oz||0)+A.oz);if(x)it.ox=x;else delete it.ox;if(z)it.oz=z;else delete it.oz;}return r;};}
+// 反対側にも置く（もう置いた物 o の鏡写し）
+function symOf(o){const [fw,fd]=fp(o),j=W-o.j-fd;if(Math.abs(j-o.j)<fd)return null;const m=JSON.parse(JSON.stringify(o));delete m.id;delete m._0;m.j=j;m.r=(4-(o.r||0))&3;if(o.a)m.a=(24-o.a)%24;for(const k of['oz','ry','ts'])if(o[k])m[k]=-o[k];return m;}
+function symAdd(o){if(!BKS.mir||!outItem(o.t))return;const nm=ITEMS[o.t].name,m=symOf(o);if(!m){toast(`「${nm}」を置きました（真ん中なので1つだけ）`);return;}
+  m.id=-1;const st=stackTarget(m),w=st?{ok:false,why:'ほかの積荷があります'}:fitsWhy(m,m.i,m.j,m.r);if(!w.ok){toast(`「${nm}」を片側だけ置きました。反対側は置けません：${w.why}`);return;}
+  m.id=nextId++;items.push(m);changed();toast(`「${nm}」を左右対称に2つ置きました`);}
+const symPlace=f=>function(){const ids=new Set(items.map(o=>o.id)),r=f.apply(this,arguments);if(editMode==='ext'){const n=items.filter(o=>!ids.has(o.id));if(n.length===1&&n[0].t!=null)symAdd(n[0]);}return r;};
+{const _t=tap;tap=function(x,y,type){return ITEMS[tool]&&!pending?symPlace(_t).apply(this,arguments):_t.apply(this,arguments);};}
+{const _p=placePending;placePending=function(){return pending&&pending.kind==='item'?symPlace(_p)():_p();};document.getElementById('cfOk').onclick=()=>placePending();}
+// 置く前の緑の印を反対側にも出す
+{const _f=floorMarkParts;floorMarkParts=function(){const out=_f();if(!BKS.mir||editMode!=='ext')return out;const pv=previewItem();if(!pv||!outItem(pv.t))return out;const m=symOf(Object.assign({},pv));if(!m)return out;
+  const ok=fitsWhy(m,m.i,m.j,m.r).ok,[fw,fd]=fp(m),y=lvY(curLv);out.push(boxPart(m.i-L/2,y+0.004,m.j-W/2,m.i+fw-L/2,y+0.03,m.j+fd-W/2,ok?'#70e070':'#f0a040',{em:1}));return out;};}
+// 左右対称のボタン。足回りと腕は、それぞれの「⚙ 調整」に専用の切り替えがある
+const symTab=()=>{const g=grpOf('ext',palTab.ext);return editMode==='ext'&&!!g&&!/車台|足回り|前後|型/.test(g[0])&&!['窓','外壁の材質'].includes(palTab.ext);};
+{const _bp=buildPalette;buildPalette=function(){_bp();if(SNP.mir!==BKS.mir){SNP.mir=BKS.mir;snpSave();}if(!symTab())return;const op=document.getElementById('opts');if(!op)return;
+  const b=document.createElement('button');b.className='it snp'+(BKS.mir?' on':'');b.dataset.snp='mir';b.innerHTML=`左右対称<small>${BKS.mir?'オン（両側に）':'オフ（片側だけ）'}</small>`;
+  b.onclick=e=>{e.stopPropagation();BKS.mir=!BKS.mir;toast(BKS.mir?'左右対称：オン。反対側にも一緒に置きます':'左右対称：オフ。押した側だけに置きます');buildPalette();};
+  const f=op.querySelector('[data-snp]');if(f)op.insertBefore(b,f);else op.appendChild(b);};}
+buildPalette();
