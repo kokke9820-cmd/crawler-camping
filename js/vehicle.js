@@ -3136,6 +3136,8 @@ addEventListener('resize',()=>setTimeout(placeViewBar,50));
 document.addEventListener('pointerdown',e=>{const hb=document.getElementById('palHelp');if(hb&&hb.classList.contains('show')&&!hb.contains(e.target)&&!(e.target.closest&&e.target.closest('.qh')))hb.classList.remove('show');},true);
 /* ---- 「見る」で選んだ物を小窓で調整する（作者の指示。家具・装備・武装・積荷・大型ブロック・足回り）：1マスずつ・細かく動かす、回す、倍率、形 ---- */
 // 家具・装備の細かい位置と倍率（見た目だけ。置いたマスはそのまま）：o.ox・o.oz（前後・左右 m）、o.oy（高さ m）、o.sc（倍率）
+// 倍率の行（0.1〜5倍。1%・5%・25%ずつ。作者の指示 2026-12-20）。id：'zs' 面の部品とブロック・'sc' 家具と設備・'fs' 自由に動かす物・'psc' 置く前
+function SCROW(id,s){return'<div class="ahd">大きさ（倍率）</div>'+SV('倍率','×'+r3(s||1))+[-.25,-.05,-.01,.01,.05,.25].map(d=>SB(id+':'+d,d<0?'－':'＋',d<0?'小さく':'大きく',Math.round(Math.abs(d)*100)+'%')).join('')+SB(id==='fs'?'f0:s':id+':r','↺','元の大きさ','×1');}
 const SELSC=[0.5,0.6,0.75,0.9,1,1.1,1.25,1.5,1.75,2,2.5,3],SELSTEP0=0.125;let SELSTEP=0.25;   // 細かく動かす刻み（作者の指示 2026-12-18：細かく。0.05m・0.25m を選べる）
 function itemXf(o){return{ox:o.ox||0,oy:o.oy||0,oz:o.oz||0,sc:o.sc||1,ry:o.ry||0,tf:o.tf||0,ts:o.ts||0};}
 // 見た目の回転：水平の向き ry・前後に傾ける tf（前へ＋）・左右に傾ける ts（右へ＋）。床の真ん中を軸に回す
@@ -3315,7 +3317,7 @@ function selWinHtml(){const B=selbB();let h='';
       +SV('左右',fmtm(X.oz*FRONT)||'0m')+SB('f:0,0,-1','←','左へ',null)+SB('f:0,0,1','→','右へ',null)+SB('fz0','↺','最初に',null)
       +(CK?'<div class="ahd">高さ（正面の外装だけ動く）</div>':'<div class="ahd">高さ（上げると台座の柱が伸びて支える）</div>')+SV('高さ',fmtm(X.oy)||'0m')+SB('hy:-1','⇊','下げる','1m')+SB('hy:-'+SELSTEP,'↓','下げる',SELSTEP+'m')+SB('hy:'+SELSTEP,'↑','上げる',SELSTEP+'m')+SB('hy:1','⇈','上げる','1m')+SB('hy0','↺','最初に',null)
       +TILTROWS(X);
-    h+='<div class="ahd">倍率（見た目だけ。置いたマスは同じ）</div>'+SV('倍率','×'+X.sc)+SB('s-','','−',null)+SB('s+','','＋',null)+SB('s1','↺','元の大きさ','×1');
+    h+=SCROW('sc',X.sc);
     if(!ITEMS[one.t].turn)h+=ROTROWS(X.ry);
     // 向き・大きさ・砲身や腕の先の角度（作者の希望 2026-12-15）
     const od=ITEMS[one.t];
@@ -3324,15 +3326,15 @@ function selWinHtml(){const B=selbB();let h='';
     if(od.wsz)h+='<div class="ahd">大きさ</div>'+[1,2,3].map(z=>SB('wz:'+z,['▫','◻','⬜'][z-1],WSZN[z],null,(one.sz||1)===z)).join('');
     if(elevOK(one)){const e=+one.el||0;h+=`<div class="ahd">${od.turn.fn?'腕の先の角度':'砲身の角度'}（上げ下げ）</div>`+SV('角度',(e>0?'+':'')+e+'°')+SB('el:5','▲','上げる','5°')+SB('el:-5','▼','下げる','5°')+SB('el0','↺','元の角度','0°');}}
   else h+=STEPROW()+`<div class="ahd">細かく動かす（${SELSTEP}mずつ・見た目だけ）</div>`+SB('f:1,0,0','↑','前へ',null)+SB('f:-1,0,0','↓','後ろへ',null)+SB('f:0,0,-1','←','左へ',null)+SB('f:0,0,1','→','右へ',null)+SB('f:0,1,0','⤒','高く',null)+SB('f:0,-1,0','⤓','低く',null)+SB('f0','↺','位置を戻す',null)
-    +'<div class="ahd">倍率</div>'+SB('s-','','小さく',null)+SB('s+','','大きく',null)+SB('s1','↺','元の大きさ','×1')+ROTROWS(null);
+    +SCROW('sc',its[0].sc)+ROTROWS(null);
   return h;}
 // 回す（作者の希望 2026-12-16）：90°ずつ置き直す回転と、見た目だけの細かい向き（15°ずつ）
 function ROTROWS(ry){return'<div class="ahd">回す（90°ずつ・置くマスも回る）</div>'+SB('rot:-1','⟲','左へ','90°')+SB('rot:1','⟳','右へ','90°')+SB('rot0','↺','最初の向き',null)
-  +'<div class="ahd">細かい向き（水平に回す・見た目だけ）</div>'+(ry!=null?SV('向き',(ry<0?'+':'')+(-ry||0)+'°'):'')+SB('ry:45','⤺','左へ','45°')+SB('ry:15','⟲','左へ','15°')+SB('ry:5','↶','左へ','5°')+SB('ry:-5','↷','右へ','5°')+SB('ry:-15','⟳','右へ','15°')+SB('ry:-45','⤻','右へ','45°')+SB('ry0','↺','最初に',null);}
+  +'<div class="ahd">細かい向き（水平に回す・見た目だけ）</div>'+(ry!=null?SV('向き',(ry<0?'+':'')+(-ry||0)+'°'):'')+SB('ry:45','⤺','左へ','45°')+SB('ry:15','⟲','左へ','15°')+SB('ry:5','↶','左へ','5°')+SB('ry:1','↶','左へ','1°')+SB('ry:-1','↷','右へ','1°')+SB('ry:-5','↷','右へ','5°')+SB('ry:-15','⟳','右へ','15°')+SB('ry:-45','⤻','右へ','45°')+SB('ry0','↺','最初に',null);}
 // 細かく動かす刻み（0.05m・0.25m）
-function STEPROW(){return'<div class="ahd">動かす刻み</div>'+[0.05,0.25,1].map(v=>SB('st:'+v,'',v+'m',v===0.05?'細かく':v===1?'とても大きく':'大きく',SELSTEP===v)).join('');}
+function STEPROW(){return'<div class="ahd">動かす刻み</div>'+[0.01,0.05,0.25,1].map(v=>SB('st:'+v,'',v+'m',v===0.01?'とても細かく':v===0.05?'細かく':v===1?'とても大きく':'大きく',SELSTEP===v)).join('');}
 // 傾ける（見た目だけ。作者の指示 2026-12-18：全角度で）。前後に傾ける tf・左右に傾ける ts
-function TILTROWS(X){const r=(f,n,a,b)=>`<div class="ahd">${n}（見た目だけ）</div>`+SV('角度',((X[f]>0?'+':'')+(X[f]||0))+'°')+[-45,-15,-5].map(d=>SB(f+':'+d,'',a,(-d)+'°')).join('')+[5,15,45].map(d=>SB(f+':'+d,'',b,d+'°')).join('')+SB(f+'0','↺','最初に',null);
+function TILTROWS(X){const r=(f,n,a,b)=>`<div class="ahd">${n}（見た目だけ）</div>`+SV('角度',((X[f]>0?'+':'')+(X[f]||0))+'°')+[-45,-15,-5,-1].map(d=>SB(f+':'+d,'',a,(-d)+'°')).join('')+[1,5,15,45].map(d=>SB(f+':'+d,'',b,d+'°')).join('')+SB(f+'0','↺','最初に',null);
   return r('tf','前後に傾ける','後ろへ','前へ')+r('ts','左右に傾ける','左へ','右へ');}
 // 家具・設備の最初の場所と向き（初めて1マス動かす・回す前の i・j・階・向きを _0 に残す。作者の指示 2026-12-18）
 function it0(its){for(const o of its)if(!o._0)o._0={i:o.i,j:o.j,lv:o.lv||0,r:o.r||0};}
@@ -3386,6 +3388,7 @@ function selWinBind(ab){const q=s=>ab.querySelectorAll(s);
     else if(v.startsWith('tf')||v.startsWith('ts')){if(!editable()){toast('改造は都市の中でだけできます');return;}const f=v.slice(0,2);pushHist();for(const o of its){let a=v.endsWith('0')&&v.length===3?0:(o[f]||0)+ +v.slice(3);a=clamp(a,-180,180);if(a)o[f]=a;else delete o[f];}changed(true);}
     else if(v.startsWith('st:')){SELSTEP=+v.slice(3);selWinRender();}
     else if(v==='s+'||v==='s-'){pushHist();for(const o of its){let i=SELSC.indexOf(o.sc||1);if(i<0)i=4;const s=SELSC[clamp(i+(v==='s+'?1:-1),0,SELSC.length-1)];if(s===1)delete o.sc;else o.sc=s;}changed(true);}
+    else if(v.startsWith('sc:')){if(!editable()){toast('改造は都市の中でだけできます');return;}const d=v==='sc:r'?null:+v.slice(3);pushHist();for(const o of its){const s=d==null?1:r3(clamp((o.sc||1)+d,.1,5));if(s===1)delete o.sc;else o.sc=s;}changed(true);}
     else if(v==='s1'){pushHist();for(const o of its)delete o.sc;changed(true);}});}
 // 選んだ物があるときは、小窓に選んだ物の調整だけを出す（下の帯の吹き出しの中身も小窓へ移す）
 function selWinRender(){const pal=document.getElementById('pal');if(!pal)return;const aw=adjWinEnsure(),ab=document.getElementById('adjBody');if(!ab)return;
@@ -4641,7 +4644,7 @@ function preHtml(){const k=pending&&pending.kind==='item'?pending.t:tool,d=ITEMS
   if(elevOK({t:k}))h+=`<div class="ahd">${d.turn&&d.turn.fn?'腕の先の角度':'砲身の角度'}（上げ下げ）</div>`+SV('角度',(PRE.el>0?'+':'')+PRE.el+'°')+SB('pel:5','▲','上げる','5°')+SB('pel:-5','▼','下げる','5°')+SB('pel0','↺','最初に','0°');
   h+=`<div class="ahd">細かく動かす（${SELSTEP}mずつ・見た目だけ）</div>`+SB('pf:1,0','↑','前へ',fmtm(PRE.ox*FRONT))+SB('pf:-1,0','↓','後ろへ',null)+SB('pf:0,-1','←','左へ',fmtm(-PRE.oz*FRONT))+SB('pf:0,1','→','右へ',null)+SB('pf0','↺','最初に',null);
   const ymax=oyMax({t:k});h+=`<div class="ahd">高さ（−1〜＋${ymax}m）</div>`+SV('高さ',fmtm(PRE.oy)||'0m')+SB('py:-1','⇊','下げる','1m')+SB('py:-0.125','↓','下げる','0.125m')+SB('py:0.125','↑','上げる','0.125m')+SB('py:1','⇈','上げる','1m')+SB('py0','↺','最初に','0m');
-  h+='<div class="ahd">倍率（見た目だけ）</div>'+SV('倍率','×'+PRE.sc)+SB('ps-','','−',null)+SB('ps+','','＋',null)+SB('ps1','↺','最初に','×1');
+  h+=SCROW('psc',PRE.sc);
   if(d.tiers)h+='<div class="ahd">見た目</div>'+[0,1,2].map(t=>SB('pt:'+t,'',(t+1)+' '+FTIERN[t],null,(PRE.tier==null?1:PRE.tier)===t)).join('');
   if(d.lc)h+='<div class="ahd">灯りの色</div>'+Object.entries(LCOLS).map(([q,[n]])=>SB('plc:'+q,'',n,null,lampCol===q)).join('');
   return h+'<div class="ahd">　</div>'+SB('p0','↺','全部を元に','向き・位置・高さ・倍率');}
@@ -4655,6 +4658,7 @@ function preClick(v){const d=ITEMS[pending&&pending.kind==='item'?pending.t:tool
   else if(v.startsWith('pel:'))PRE.el=clamp(PRE.el+ +v.slice(4),-30,60);
   else if(v.startsWith('pf:')){const [a,c]=v.slice(3).split(',').map(Number);PRE.ox=r3(clamp(PRE.ox+a*FRONT*SELSTEP,-2,2));PRE.oz=r3(clamp(PRE.oz+c*FRONT*SELSTEP,-2,2));}
   else if(v.startsWith('py:'))PRE.oy=clamp(Math.round((PRE.oy+ +v.slice(3))*8)/8,-1,12);
+  else if(v.startsWith('psc:'))PRE.sc=v==='psc:r'?1:r3(clamp((PRE.sc||1)+ +v.slice(4),.1,5));
   else if(v==='ps+'||v==='ps-'){let i=SELSC.indexOf(PRE.sc);if(i<0)i=4;PRE.sc=SELSC[clamp(i+(v==='ps+'?1:-1),0,SELSC.length-1)];}
   else if(v.startsWith('pt:'))PRE.tier=+v.slice(3);
   else if(v.startsWith('plc:'))lampCol=v.slice(4);
@@ -5162,7 +5166,7 @@ async function cbPick(){let ov=document.getElementById('cbPick');if(ov)ov.remove
     h+=`<button data-n="${n}" style="display:inline-flex;flex-direction:column;align-items:center;width:150px;margin:3px;padding:5px;border-radius:8px;border:1px solid #6a5a40;background:#3a3228;color:#f0e6d2;vertical-align:top">${x.img?`<img src="${x.img}" style="width:136px;height:85px;object-fit:cover;border-radius:5px">`:'<div style="width:136px;height:85px;display:flex;align-items:center;justify-content:center;opacity:.6;font-size:11px">絵なし</div>'}<span style="font-size:12.5px;margin-top:3px">${x.name.replace(/</g,'&lt;')}</span><small style="opacity:.7;font-size:10.5px">${(x.sm||'').replace(/</g,'&lt;')}</small></button>`;});
   el.innerHTML=h||'車両がありません';el.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{const x=L_[+b.dataset.n];ov.remove();toast('相手の車両を組み立てています…');setTimeout(()=>cbSetOpp(x.src),30);});}
 function isWpnS(s){return !!(s&&typeof s.e==='string'&&s.e.startsWith('wpn_')&&EDGET[s.e]);}
-function xfPartM(p,M){for(const f of p.faces||[]){f.v=f.v.map(q=>m4pt(M,q));if(f.fc)f.fc=m4pt(M,f.fc);if(f.n){f.n=m4dir(M,f.n);f.s=shadeOf(f.n);}}
+function xfPartM(p,M){for(const f of p.faces||[]){f.v=f.v.map(q=>m4pt(M,q));if(f.fc)f.fc=m4pt(M,f.fc);if(f.n){f.n=norm(m4dir(M,f.n));f.s=shadeOf(f.n);}}
   if(p.cx!=null){const m=m4pt(M,[p.cx,p.cy,p.cz]);p.cx=m[0];p.cy=m[1];p.cz=m[2];}
   if(p.lines)for(const g of p.lines){g.segs=g.segs.map(([u,v])=>[m4pt(M,u),m4pt(M,v)]);if(g.c)g.c=m4pt(M,g.c);if(g.n)g.n=m4dir(M,g.n);}if(p.beam)p.beam=m4dir(M,p.beam);}
 // 面に対する置き方：武装の「上」を面の向きにそろえる。前（砲身の向き）は車両の前を面に写した向き（前後の面では面に沿った上向き）。a で面の上で回す
@@ -5239,8 +5243,8 @@ function wpnSet(s,f,v){if(v)s[f]=v;else delete s[f];}
 function bsAxes(N){N=norm(N);const a1=Math.abs(N[1])<0.97?norm(v3.sub([0,1,0],v3.mul(N,N[1]))):norm(v3.sub([FRONT,0,0],v3.mul(N,N[0]*FRONT)));return{N,a1,a2:norm(v3.cross(N,a1))};}
 function m4ax(k,t){const [x,y,z]=norm(k),c=Math.cos(t),s=Math.sin(t),C=1-c,m=M4.id();
   m[0]=c+x*x*C;m[1]=y*x*C+z*s;m[2]=z*x*C-y*s;m[4]=x*y*C-z*s;m[5]=c+y*y*C;m[6]=z*y*C+x*s;m[8]=x*z*C+y*s;m[9]=y*z*C-x*s;m[10]=c+z*z*C;return m;}
-function bsFineM(s,P,N){const fo=s.fo||[0,0,0],rt=s.rt||[0,0,0];if(!fo.some(v=>v)&&!rt.some(v=>v))return null;const A=bsAxes(N),D=Math.PI/180;
-  let R=M4.id();if(rt[0]&&!isWpnS(s))R=m4ax(A.N,rt[0]*D);if(rt[2])R=M4.mul(m4ax(A.a1,rt[2]*D),R);if(rt[1])R=M4.mul(m4ax(A.a2,rt[1]*D),R);
+function bsFineM(s,P,N){const fo=s.fo||[0,0,0],rt=s.rt||[0,0,0];const sc=s.sc||1;if(!fo.some(v=>v)&&!rt.some(v=>v)&&sc===1)return null;const A=bsAxes(N),D=Math.PI/180;
+  let R=M4.id();if(rt[0]&&!isWpnS(s))R=m4ax(A.N,rt[0]*D);if(rt[2])R=M4.mul(m4ax(A.a1,rt[2]*D),R);if(rt[1])R=M4.mul(m4ax(A.a2,rt[1]*D),R);if(sc!==1){const Z=M4.id();Z[0]=Z[5]=Z[10]=sc;R=M4.mul(R,Z);}
   const o=v3.add(v3.add(v3.mul(A.a1,fo[0]),v3.mul(A.a2,fo[1])),v3.mul(A.N,fo[2]));
   return M4.mul(M4.tr(P[0]+o[0],P[1]+o[1],P[2]+o[2]),M4.mul(R,M4.tr(-P[0],-P[1],-P[2])));}
 // 外壁の区切りの物を、表面の部品に変える（つかんで動かすときと同じ作り方）
@@ -5348,17 +5352,17 @@ function fpTrackM(R){const T=R.T&&R.T.fx;if(!T||CBREC)return null;const U=R.unit
 function fpWithTrack(base,n0,R){if(CB.building)return;const M=fpTrackM(R);if(M)xfParts(base.slice(n0),M);}
 /* ---- 小窓の行（選んだ物・足回りで同じ） ---- */
 function fpRows(T,size){T=T||{};const o=T.o||[0,0,0],r=T.r||[0,0,0],s=T.s||1,st=SELSTEP,dg=v=>(v>0?'+':'')+v+'°',mv=(a,n,sg,A,B,C,D)=>SV(n,fmtm(o[a]*sg)||'0m')+SB('ff:'+a+',-1,1',C,A,'1m')+SB('ff:'+a+',-1',C,A,st+'m')+SB('ff:'+a+',1',D,B,st+'m')+SB('ff:'+a+',1,1',D,B,'1m')+SB('f0:o'+a,'↺','最初に'),
-    rt=(a,n,v,A,B,C,D)=>SV(n,dg(v))+[-45,-15,-5,5,15,45].map(d=>SB('fr:'+a+','+d,d<0?C:D,d<0?A:B,Math.abs(d)+'°')).join('')+SB('f0:r'+a,'↺','最初に');
+    rt=(a,n,v,A,B,C,D)=>SV(n,dg(v))+[-45,-15,-5,-1,1,5,15,45].map(d=>SB('fr:'+a+','+d,d<0?C:D,d<0?A:B,Math.abs(d)+'°')).join('')+SB('f0:r'+a,'↺','最初に');
   return STEPROW()+'<div class="ahd">動かす</div>'+mv(0,'前後',FRONT,'後ろへ','前へ','↓','↑')+mv(2,'左右',FRONT,'左へ','右へ','←','→')+mv(1,'高さ',1,'下げる','上げる','⇊','⇈')
     +'<div class="ahd">回す・傾ける（どの向きにも1周できます）</div>'+rt(0,'水平の向き',-r[0]||0,'左へ','右へ','⟲','⟳')+rt(1,'前後に傾ける',r[1],'後ろへ','前へ','⤴','⤵')+rt(2,'左右に傾ける',r[2],'左へ','右へ','↙','↘')
-    +(size?'<div class="ahd">大きさ</div>'+SV('倍率','×'+s)+SB('fs:-1','−','小さく')+SB('fs:1','＋','大きく')+SB('f0:s','↺','最初に'):'')
+    +(size?SCROW('fs',s):'')
     +'<div class="ahd">まとめて</div>'+SB('f0:all','↺','全部を最初に');}
 const fpWrap=a=>{a=((a+180)%360+360)%360-180;return a===-180?180:a;};
 // ボタンの内容を fx に反映する（mir＝左右対称の相手。左右・水平の向き・左右の傾きが鏡写し）
 function fpCode(v,T,mir){const O=()=>(T.o||[0,0,0]).slice(),Rr=()=>(T.r||[0,0,0]).slice(),q=v.slice(3);
   if(v.startsWith('ff:')){const [a,d,one]=q.split(',').map(Number),o=O();o[a]=r3(clamp(o[a]+d*(one?1:SELSTEP)*(a===1?1:FRONT)*(a===2&&mir?-1:1),-12,12));T.o=o;}
   else if(v.startsWith('fr:')){const [a,d]=q.split(',').map(Number),r=Rr();r[a]=fpWrap(r[a]+d*(a===0?-1:1)*(a!==1&&mir?-1:1));T.r=r;}
-  else if(v.startsWith('fs:')){let i=SELSC.indexOf(T.s||1);if(i<0)i=4;T.s=SELSC[clamp(i+ +q,0,SELSC.length-1)];}
+  else if(v.startsWith('fs:'))T.s=r3(clamp((T.s||1)+ +q,.1,5));
   else if(v.startsWith('f0:')){if(q==='all'){delete T.o;delete T.r;delete T.s;}else if(q==='s')delete T.s;else{const A=q[0]==='o'?O():Rr();A[+q[1]]=0;if(q[0]==='o')T.o=A;else T.r=A;}}
   return T;}
 const fpIs=v=>/^(ff|fr|fs|f0):/.test(v);
@@ -5758,7 +5762,7 @@ rotateSelAll=function(dir){if(!editable()){toast('改造は都市の中でだけ
   changed(true);if(R.m)toast(R.m);};}
 rotateSel=function(){if(selSet.size)rotateSelAll(1);};
 // 面の部品：t を s の鏡写しの角度・ずれにする
-function bsMir(s,t){for(const f of['fo','rt'])if(Array.isArray(s[f]))t[f]=s[f].map((v,i)=>v?v*MIRS[f][i]:0);else delete t[f];if(isWpnS(s)){if(s.a)t.a=s.a===180?180:-s.a;else delete t.a;if(s.el)t.el=s.el;else delete t.el;}}
+function bsMir(s,t){for(const f of['fo','rt'])if(Array.isArray(s[f]))t[f]=s[f].map((v,i)=>v?v*MIRS[f][i]:0);else delete t[f];if(s.sc)t.sc=s.sc;else delete t.sc;if(isWpnS(s)){if(s.a)t.a=s.a===180?180:-s.a;else delete t.a;if(s.el)t.el=s.el;else delete t.el;}}
 const BSNOMX=/sign/;
 const bsMx=s=>!BSNOMX.test(String(s.e));
 // 部品を左右に裏返す（z の向き）
