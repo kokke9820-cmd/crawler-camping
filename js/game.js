@@ -1019,7 +1019,7 @@ function glFrame(sky){
     const FE=fogEnd()+20;(MAP.draws||MAP.cities).forEach((c,n)=>{if(c.fd?c.fd(VEH.x,VEH.z)>c.far:Math.hypot(c.x-VEH.x,c.z-VEH.z)>c.r+(c.far||Math.min(1400,FE)))return;if(!GM.city[n]){const P=cityGround(c);ldTownMask(n,c,P);GM.city[n]=fillMesh(mkMesh(),P,{});}if(c.far){gl.useProgram(PM.p);gl.uniform2fv(PM.u.uFogD,[(c.f0||420)-(WX.fk||0)*((c.f0||420)+1250),(c.f1||c.far*2.4)*(1-0.93*(WX.fk||0))]);}drawMesh(GM.city[n],WM);if(c.far){gl.useProgram(PM.p);gl.uniform2fv(PM.u.uFogD,fogD());}});
     GM.site=GM.site||new Map();if(TER.dirty===false&&GM.siteGC!==TER.cx+','+TER.cz){GM.siteGC=TER.cx+','+TER.cz;for(const [id,m] of GM.site){const s=MAP.sites[id];if(Math.hypot(s.x-VEH.x,s.z-VEH.z)>s.r+2600){freeMesh(m);GM.site.delete(id);}}}
     for(const s of sitesNear(VEH.x,VEH.z,1300)){const d=Math.hypot(s.x-VEH.x,s.z-VEH.z),lim=Math.min(s.kind==='ruin'?s.r+1200:s.kind==='wreck'?520:s.r+780,s.r+FE);if(d>lim)continue;
-      let m=GM.site.get(s.id);if(!m){m=fillMesh(mkMesh(),siteParts(s),{});GM.site.set(s.id,m);}drawMesh(m,WM);}if(LN){bilDraw(sky);ldUni(PM,2);}gl.useProgram(PM.p);gl.uniform1f(PM.u.uTravel,travel);}
+      let m=GM.site.get(s.id);if(!m){m=fillMesh(mkMesh(),siteParts(s),{});GM.site.set(s.id,m);}drawMesh(m,WM);}if(LN){if(!landTC())bilDraw(sky);ldUni(PM,2);}gl.useProgram(PM.p);gl.uniform1f(PM.u.uTravel,travel);}
   else{useMain(sky.light,true);if(!THUMBING)drawMesh(GM.world);}
   penEnd(sky);// ペン画の風景（map.js）
   // 重さの試験（作者の希望 2026-12-16）：同じ車両を並べて描く。元の車両はいちばん最後に描く（乗組員の名札などのため）

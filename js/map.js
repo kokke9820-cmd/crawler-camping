@@ -86,8 +86,8 @@ function bioW0(x,z){const w={dune:0,rock:0,crack:0,salt:0};if(typeof CRT==='unde
   const e=Math.max(0,Math.min(1,(CRT.foot-r)/400));for(const k in w)w[k]*=e;return w;}
 function bioMain(x,z){const w=bioW(x,z);let b='',m=0.5;for(const k in w)if(w[k]>m){m=w[k];b=k;}return b;}
 // 砂丘の尾根（0〜1）。風の向きにそろった、片側がなだらかで片側が急な砂の山
-function duneRidge(x,z){const c=0.8,s=0.6,u=x*c+z*s;let p=u/160+fbm(x/520,z/520,233,2)*2.2;p-=Math.floor(p);let y=p<0.78?Math.pow(p/0.78,1.4):Math.pow((1-p)/0.22,0.9);let q=u/41+fbm(x/170,z/170,243,2)*1.5;q-=Math.floor(q);q=q<0.74?q/0.74:(1-q)/0.26; // 尾根はとがらせ、間に小さな砂丘を重ねる（2026-12-19）
-  y=1.015-Math.sqrt((1-y)*(1-y)+0.0025);return y*(0.74+0.36*fbm(x/600,z/600,235,2))+q*0.085*(1-y*0.6);}
+function duneRidge(x,z){const c=0.8,s=0.6,u=x*c+z*s;let p=u/160+fbm(x/520,z/520,233,2)*2.2;p-=Math.floor(p);const Y=p=>{p-=Math.floor(p);return p<0.78?Math.pow(p/0.78,1.4):Math.pow((1-p)/0.22,0.9);},y=Y(p-0.028)*0.25+Y(p)*0.5+Y(p+0.028)*0.25;let q=u/41+fbm(x/170,z/170,243,2)*1.5;q-=Math.floor(q);q=q<0.74?q/0.74:(1-q)/0.26; // 尾根はとがらせ、間に小さな砂丘を重ねる（2026-12-19）
+  return y*(0.74+0.36*fbm(x/600,z/600,235,2))+q*0.085*(1-y*0.6);}
 // 大きな地形（作者が選択 2026-12-16）：丘と谷、段々の崖、涸れ川。塩の原とひび割れた荒地では平らにならす
 function riverK(x,z){const v=Math.abs(fbm(x/2400,z/2400,261,3)+fbm(x/260,z/260,263,2)*0.05);return smooth01(1-v/0.028);}
 function reliefH(x,z){let h=fbm(x/760,z/760,251,3)*26;const e=fbm(x/1800,z/1800,253,2)*4+4,f=e-Math.floor(e);h+=(Math.floor(e)+smooth01((f-0.9)/0.1))*9-36;return h;}
@@ -803,6 +803,7 @@ function drawCraterSky(c,sky){ // 運転中のカメラは車両を原点にし�
   if(!far3d)for(const o of marksAll()){const dx=o.x-wx,dz=o.z-wz,d=Math.hypot(dx,dz);if(d<800||d>MF)continue;const lz=dx*fx+dz*fz;if(lz<40)continue;L.push([d,o]);}
   L.sort((a,b)=>b[0]-a[0]);
   wxStorm(c,1,WXO); // 中心の嵐の幕と雷
+  if(far3d){const h=WXO.hy,b=focal*0.11,g=c.createLinearGradient(0,h-b,0,h),q=HAZE.map(v=>Math.round(v)).join();g.addColorStop(0,`rgba(${q},0)`);g.addColorStop(0.55,`rgba(${q},0.45)`);g.addColorStop(1,`rgba(${q},1)`);c.fillStyle=g;c.fillRect(0,h-b,CW,b+1);} // 嵐の下は、地平線の近くで霞になじませる
   for(const [d,o] of L)markSky(c,o,d,wx,wz,fx,fz,rx,rz,yAt,lt,wk);}
 function markSky(c,o,d,wx,wz,fx,fz,rx,rz,yAt,lt,wk){const MF=MARKFOG[1]*(1-0.9*wk);const t=Math.min(0.88,clamp((d-150+wk*1400)/(MF*1.35),0,1)*0.88);const [c0,c1]=markCol(o);const base=lerp3(c0,c1,o.s).map(v=>v*Math.max(0.3,lt)*0.72);c.fillStyle=rgb(lerp3(base,HAZE,t));
     const bc=rgb(lerp3(base,HAZE,t));for(const poly of markPolys(o,rx,rz)){c.fillStyle=poly.k?rgb(lerp3(lerp3(base,poly.k>0?[255,236,210]:[0,0,0],Math.abs(poly.k)),HAZE,t)):bc;c.beginPath();let ok=true;poly.forEach((q,i)=>{const ddx=q[0]-wx,ddz=q[1]-wz,qz=Math.max(20,ddx*fx+ddz*fz),qx=ddx*rx+ddz*rz;const X=CW/2+focal*qx/qz,Y=yAt(o.gy+q[2],qz);if(!isFinite(X)||!isFinite(Y))ok=false;i?c.lineTo(X,Y):c.moveTo(X,Y);});if(ok){c.closePath();c.fill();penEdge(c,(1-t)*(poly.k?.5:1));}}}
