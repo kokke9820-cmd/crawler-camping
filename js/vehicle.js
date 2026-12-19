@@ -5505,7 +5505,8 @@ function cenRegion(k,i,j){const s=surf(k,i,j);if(!s)return null;const rm=s===1,S
 function cenKind(){if(SELE&&fpAlive(SELE.K))return'fx';if(selgOn())return'gear';if(selwS()||selsOn())return'bs';if(selbB())return'bk';if(seldV())return'edge';return selSet.size&&items.some(o=>selSet.has(o.id))?'item':'';}
 function cenHtml(){const k=cenKind();if(!k)return'';const b=(id,ic,n,sm)=>`<button class="it" data-cen="${id}"><div style="font-size:15px;line-height:18px;margin-bottom:1px">${ic}</div>${n}<small>${sm}</small></button>`;let rm='';
   if(k==='item'){const o=items.find(q=>selSet.has(q.id));rm=surf(o.lv||0,o.i,o.j)===1?'この部屋の':'この床の';}else if(k==='edge')rm='この部屋の';
-  return'<div class="ahd">中央にそろえる</div>'+b('z','⇔','左右の中央','車両の')+b('x','⇕','前後の中央','車両の')+(rm?b('rz','⇔','左右の中央',rm)+b('rx','⇕','前後の中央',rm):'');}
+  const d=k==='edge'?parseKey(SELD.key)[2]:-1,z=d!==1,x=d!==0;   // 窓・扉は、壁に沿った向きだけ
+  return'<div class="ahd">中央にそろえる</div>'+(z?b('z','⇔','左右の中央','車両の'):'')+(x?b('x','⇕','前後の中央','車両の'):'')+(rm&&z?b('rz','⇔','左右の中央',rm):'')+(rm&&x?b('rx','⇕','前後の中央',rm):'');}
 // 目標のずれ D（マス）を、置くマスの動き（整数）と残りの細かいずれに分ける。近い順
 const cenSplit=D=>{const f=Math.floor(D+1e-6),C=Math.abs(D-Math.round(D))<1e-6?[Math.round(D)]:[f,f+1];for(const d of[Math.round(D)-1,Math.round(D)+1])if(!C.includes(d)&&Math.abs(D-d)<=1.001)C.push(d);return C.sort((a,b)=>Math.abs(D-a)-Math.abs(D-b));};
 function cenCommit(snap,msg){history.push(snap);if(history.length>60)history.shift();redoStack=[];changed(true);toast(msg);}
@@ -5581,17 +5582,21 @@ function seldShift(di,dj,dk,mate){const k=SELD.k,k2=k+dk;if(k2<0||k2>=NLV)return
       const [[p,r],[s,t]]=edgeCells(x,y,z);if(items.some(o=>(o.lv||0)===k2&&tilesOf(o).some(c=>c[0]===p&&c[1]===r)&&tilesOf(o).some(c=>c[0]===s&&c[1]===t)))return back('家具がまたいでいます');}
     doorMembers(a,b,d,w).forEach((q,x)=>add.push([q.join(','),got[n][x]&&got[n][x][1]||v0]));if(!n)SELD={k:k2,key:a+','+b+','+d};}
   for(const [q,v] of add)EDG[k2].set(q,v);return'';}
-function seldDo(fn,msg){if(!editable()){toast('改造は都市の中でだけできます');return;}const snap=snapshot(),S0=Object.assign({},SELD),why=fn();if(why){SELD=S0;toast(why);return;}history.push(snap);if(history.length>60)history.shift();redoStack=[];rebuildOcc();changed(true);if(msg)toast(msg);}
+function seldDo(fn,msg){if(!editable()){toast('改造は都市の中でだけできます');return;}const snap=snapshot(),S0=Object.assign({},SELD),why=fn();if(why){const mv=SELD.k!==S0.k||SELD.key!==S0.key;if(mv){restore(JSON.parse(snap));changed(true);}SELD=S0;if(mv)showSel();toast(why);return;}history.push(snap);if(history.length>60)history.shift();redoStack=[];rebuildOcc();changed(true);if(msg)toast(msg);}
+// ずらした窓が隣のマスにかかるとき、隣も空いた壁かどうか
+function seldRoom(k,key,ox){const v=EDG[k].get(key),R=v&&v.t==='window'&&wsWinRect(v.st);if(!R||!ox)return'';const s=R.t[1]+ox>1.001?1:R.t[0]+ox<-0.001?-1:0;if(!s)return'';const [i,j,d]=parseKey(key),a=i+(d===1?s:0),b=j+(d===0?s:0);
+  return edgeWhy(k,a,b,d,'window')||EDG[k].has(a+','+b+','+d)?'隣のマスの扉・窓・壁の端にかかります':'';}
 const seldOy=v=>{const R=wsWinRect(v.st)||{y:[0.8,2]};return[0.06-R.y[0],CABH-0.06-R.y[1]].map(r3);};
 function seldFine(f,dv){const v=seldV(),d=parseKey(SELD.key)[2];seldDo(()=>{const mk=seldMate(SELD.k,SELD.key),set=(q,val)=>{const o=Object.assign({},EDG[SELD.k].get(q));if(val)o[f]=r3(val);else delete o[f];EDG[SELD.k].set(q,o);};let a=dv==null?0:r3((v[f]||0)+dv);
     if(f==='oy'){const [lo,hi]=seldOy(v);a=clamp(a,lo,hi);}
-    else if(Math.abs(a)>0.5){const s=Math.sign(a),w=seldShift(d===1?s:0,d===0?s:0,0,!!mk);if(w)a=s*0.5;else{a=r3(a-s);const q2=mk&&seldMate(SELD.k,SELD.key);set(SELD.key,a);if(q2)set(q2,d===0?-a:a);return'';}}
+    else if(Math.abs(a)>0.5){const s=Math.sign(a),w=seldShift(d===1?s:0,d===0?s:0,0,!!mk);if(w)a=s*0.5;else{a=r3(a-s);const r=seldRoom(SELD.k,SELD.key,a);if(r)a=0;const q2=mk&&seldMate(SELD.k,SELD.key);set(SELD.key,a);if(q2)set(q2,d===0?-a:a);return'';}}
+    if(f==='ox'&&Math.abs(a)>Math.abs(v.ox||0)){const r=seldRoom(SELD.k,SELD.key,a);if(r)return r;}
     set(SELD.key,a);if(mk)set(mk,f==='ox'&&d===0?-a:a);return'';},dv==null?'最初に戻しました':'');}
 function cenEdge(ax,room){const v=seldV(),[i,j,d]=parseKey(SELD.key),w=seldW(v),z=ax==='z';if((d===0)!==z){toast(`この壁の向きでは、${CENN(ax)}の中央へは動かせません（${CENN(z?'x':'z')}の中央ならできます）`);return;}
   let T=z?W/2:cenHullX();if(room){const C=edgeCells(i,j,d).find(([a,b])=>surf(SELD.k,a,b)===1),r=C&&cenRegion(SELD.k,C[0],C[1]);if(!r)return;T=z?(r[2]+r[3]+1)/2:(r[0]+r[1]+1)/2;}
   const D=T-((z?j:i)+w/2),win=v.t==='window',where=(room?'部屋の':'')+CENN(ax)+'の中央';if(Math.abs(D-(v.ox||0))<0.001){toast(`もう${where}です`);return;}
   seldDo(()=>{let why='';for(const c of cenSplit(D)){if(Math.abs(D-c)>0.501)continue;const r=c?seldShift(z?0:c,z?c:0,0,!z&&!!seldMate(SELD.k,SELD.key)):'';if(r){why=why||r;continue;}
-      if(win){const o=r3(D-c);for(const q of[SELD.key,z?null:seldMate(SELD.k,SELD.key)])if(q){const n=Object.assign({},EDG[SELD.k].get(q));if(o)n.ox=o;else delete n.ox;EDG[SELD.k].set(q,n);}}return'';}
+      if(win){const o=r3(D-c),r2=seldRoom(SELD.k,SELD.key,o);if(r2)return`${where}には置けません：${r2}`;for(const q of[SELD.key,z?null:seldMate(SELD.k,SELD.key)])if(q){const n=Object.assign({},EDG[SELD.k].get(q));if(o)n.ox=o;else delete n.ox;EDG[SELD.k].set(q,n);}}return'';}
     return`${where}には置けません：${why}`;},`「${seldName(v)}」を${where}にそろえました${!win&&Math.abs(D-Math.round(D))>0.01?'（マスの都合で0.5mずれています）':''}`);}
 function seldHtml(){const v=seldV(),d=parseKey(SELD.key)[2],M=seldMate(SELD.k,SELD.key),st=SELSTEP;let h=`<div class="ahd">${seldName(v)}${M?'（左右いっしょに動きます）':''}</div>`;
   h+='<div class="ahd">1マスずつ動かす</div>'+SB('d:1,0','⬆','前へ','1マス')+SB('d:-1,0','⬇','後ろへ','1マス')+SB('d:0,-1','⬅','左へ','1マス')+SB('d:0,1','➡','右へ','1マス')+SB('du','⤒','上の階へ',null)+SB('dd','⤓','下の階へ',null);
