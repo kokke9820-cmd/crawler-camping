@@ -1615,21 +1615,45 @@ afterLoad(()=>setTimeout(ngBoot,300));
 /* ==== 浮いている小窓をすべて引いて動かせる（作者の指示 2026-12-18） ====
    小窓の上のふちの真ん中にある「つまみ」を引くと動く。つまみを2回続けて押すと元の位置に戻る。「≡」→「小窓の位置を元に戻す」で全部戻る。
    位置は元の場所からのずれとして端末に覚える（crawlerPanelOff）。小窓の中身を作り直しても、ずれはそのまま。 */
-const PD={off:(()=>{try{return JSON.parse(localStorage.getItem('crawlerPanelOff')||'{}');}catch(e){return{};}})(),css:null};
+const PD={off:(()=>{try{return JSON.parse(localStorage.getItem('crawlerPanelOff')||'{}');}catch(e){return{};}})(),fix:{},css:null};
 const PD_SEL='.panel[id],#tcPanel,#cbPanel,#perfBox,#cbPick',PD_SKIP=new Set(['top','topMenu','adjWin','toast','bkConf','cfgp']);
 function pdApply(){if(!PD.css){PD.css=document.createElement('style');document.head.appendChild(PD.css);}
-  PD.css.textContent=Object.entries(PD.off).map(([id,o])=>`#${id}{translate:${Math.round(o[0])}px ${Math.round(o[1])}px !important}`).join('\n');}
+  const ids=new Set([...Object.keys(PD.off),...Object.keys(PD.fix)]);
+  PD.css.textContent=[...ids].map(id=>{const o=PD.off[id]||[0,0],f=PD.fix[id]||[0,0];return`#${id}{translate:${Math.round(o[0]+f[0])}px ${Math.round(o[1]+f[1])}px !important}`;}).join('\n');}
 function pdSave(){try{localStorage.setItem('crawlerPanelOff',JSON.stringify(PD.off));}catch(e){}}
 function pdReset(){PD.off={};pdSave();pdApply();}
 function pdGrip(el){if(!el.id||PD_SKIP.has(el.id)||el.tagName==='CANVAS'||el.querySelector(':scope>.pgrip'))return;const cs=getComputedStyle(el);if(cs.position==='static')return;
   const g=document.createElement('div');g.className='pgrip';g.title='引いて動かす（2回続けて押すと元の位置）';el.appendChild(g);let dr=null,lastT=0;
   g.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();const now=performance.now();
     if(now-lastT<350){delete PD.off[el.id];pdSave();pdApply();lastT=0;return;}lastT=now;
-    const o=PD.off[el.id]||[0,0];dr={x:e.clientX,y:e.clientY,o:o.slice(),id:e.pointerId,r:el.getBoundingClientRect()};g.setPointerCapture(e.pointerId);});
+    const f0=PD.fix[el.id]||[0,0],o1=PD.off[el.id]||[0,0],o=[o1[0]+f0[0],o1[1]+f0[1]];if(f0[0]||f0[1]){PD.off[el.id]=o.slice();delete PD.fix[el.id];pdApply();}dr={x:e.clientX,y:e.clientY,o:o.slice(),id:e.pointerId,r:el.getBoundingClientRect()};g.setPointerCapture(e.pointerId);});
   g.addEventListener('pointermove',e=>{if(!dr||e.pointerId!==dr.id)return;e.preventDefault();let ddx=e.clientX-dr.x,ddy=e.clientY-dr.y;const r=dr.r;
-    ddx=clamp(ddx,40-r.right,innerWidth-40-r.left);ddy=clamp(ddy,-r.top,innerHeight-30-r.top);PD.off[el.id]=[dr.o[0]+ddx,dr.o[1]+ddy];pdApply();});
+    ddx=clamp(ddx,Math.min(0,WM_-r.left),Math.max(0,innerWidth-WM_-r.right));ddy=clamp(ddy,Math.min(0,WM_-r.top),Math.max(0,innerHeight-WM_-r.bottom));PD.off[el.id]=[dr.o[0]+ddx,dr.o[1]+ddy];pdApply();});
   const up=e=>{if(!dr||e.pointerId!==dr.id)return;dr=null;pdSave();};g.addEventListener('pointerup',up);g.addEventListener('pointercancel',up);
   for(const ev of['click','mousedown','touchstart'])g.addEventListener(ev,e=>e.stopPropagation(),{passive:true});}
+/* ---- 出てきた小窓をいつも画面の中に収める（作者の指示 2026-12-19） ----
+   はみ出した分だけ画面の中へ戻す（PD.fix。覚えている場所 PD.off は変えない）。画面より大きい小窓は、縮めて中をスクロールできるようにする。
+   「⚙ 調整」の小窓は、パレットの上と下の広い方へ出す。新しく小窓を作るときは WINS に id を足す。 */
+const WM_=6,WINS=['side','lvbar','viewbar','confirm','bkConf','selp','hudTop','hudCam','topMenu','funcp','perfBox','tcPanel','cbPanel','pal','palHelp','adjWin'];
+const winTall=(el,h)=>{const k=h?Math.floor(h)+'px':'';if((el.dataset.fitH||'')===k)return;el.dataset.fitH=k;el.style.maxHeight=k||el.dataset.mh0||'';if(el.id!=='adjWin')el.style.overflowY=k?'auto':el.dataset.oy0||'';};
+function winFit(id){const el=document.getElementById(id);if(!el||!el.offsetParent&&getComputedStyle(el).display==='none')return false;const r0=el.getBoundingClientRect();if(r0.width<2||r0.height<2)return false;
+  if(el.dataset.mh0==null){el.dataset.mh0=el.style.maxHeight;el.dataset.oy0=el.style.overflowY;}
+  const W_=innerWidth,H_=innerHeight,f=PD.fix[id]||[0,0];let lo=WM_,hi=H_-WM_,r=r0;
+  if(id==='adjWin'){const p=document.getElementById('pal').getBoundingClientRect(),a=p.top-8-WM_,b=H_-p.bottom-8-WM_;
+    if(a>=160||a>=b)hi=p.top-8;else lo=p.bottom+8;
+    {const t=document.getElementById('top').getBoundingClientRect().bottom+4;if(t>lo&&hi-t>=160)lo=t;}// 上のバーの「≡」を隠さない
+    const room=Math.max(120,hi-lo),cap=Math.min(H_*0.44,330);winTall(el,room<cap?room:0);}
+  else if(id!=='pal'){if(el.dataset.fitH){if(el.scrollHeight<=H_-WM_*2-2)winTall(el,0);else winTall(el,H_-WM_*2);}else if(r0.height>H_-WM_*2+1)winTall(el,H_-WM_*2);}
+  r=el.getBoundingClientRect();
+  const x0=r.left-f[0],x1=r.right-f[0],y0=r.top-f[1],y1=r.bottom-f[1];let x=0,y=0;
+  if(x1>W_-WM_)x=W_-WM_-x1;if(x0+x<WM_)x=WM_-x0;if(y1>hi)y=hi-y1;if(y0+y<lo)y=lo-y0;
+  x=Math.abs(x)<0.6?0:Math.round(x);y=Math.abs(y)<0.6?0:Math.round(y);if(x===f[0]&&y===f[1])return false;
+  if(x||y)PD.fix[id]=[x,y];else delete PD.fix[id];return true;}
+// 小窓の場所は、開いた直後・画面の大きさが変わったとき・動かしたときに合わせる。3Dの物に付いて動く小窓は毎コマ
+function winFitAll(list){for(let n=0;n<3;n++){let ch=false;for(const id of list||WINS){try{if(winFit(id))ch=true;}catch(e){}}if(!ch)return;pdApply();}}
+afterLoad(()=>{const soon=()=>requestAnimationFrame(()=>winFitAll());for(const ev of['click','pointerup','keyup'])addEventListener(ev,soon,true);addEventListener('resize',()=>{soon();setTimeout(winFitAll,120);});
+  if(window.visualViewport)visualViewport.addEventListener('resize',soon);setInterval(()=>winFitAll(),250);
+  const FOL=['confirm','bkConf','selp'],tick=()=>{const l=FOL.filter(id=>{const e=document.getElementById(id);return e&&e.style.display==='flex';});if(l.length)winFitAll(l);requestAnimationFrame(tick);};tick();});
 function pdScan(){try{document.querySelectorAll(PD_SEL).forEach(pdGrip);}catch(e){}}
 {const st=document.createElement('style');st.textContent='.pgrip{position:absolute;top:0;left:50%;width:46px;height:14px;margin-left:-23px;z-index:60;cursor:grab;touch-action:none}'
   +'.pgrip::before{content:"";position:absolute;left:9px;right:9px;top:4px;height:4px;border-radius:3px;background:rgba(232,162,58,0.75);box-shadow:0 0 0 1px rgba(0,0,0,0.35)}'
