@@ -3298,7 +3298,7 @@ function selWinHtml(){const B=selbB();let h='';
     if(od.cockpit)h+='<div class="ahd">操縦室の大きさ</div>'+[1,2,3,4].map(n=>{const c=CKDEF[CKKEY('bridge',n)];return SB('ck:'+n,'●'.repeat(n),n+'人用',c.w+'×'+c.d,od.cockpit.n===n);}).join('');
     if(od.wsz)h+='<div class="ahd">大きさ</div>'+[1,2,3].map(z=>SB('wz:'+z,['▫','◻','⬜'][z-1],WSZN[z],null,(one.sz||1)===z)).join('');
     if(elevOK(one)){const e=+one.el||0;h+=`<div class="ahd">${od.turn.fn?'腕の先の角度':'砲身の角度'}（上げ下げ）</div>`+SV('角度',(e>0?'+':'')+e+'°')+SB('el:5','▲','上げる','5°')+SB('el:-5','▼','下げる','5°')+SB('el0','↺','元の角度','0°');}}
-  else h+=`<div class="ahd">細かく動かす（${SELSTEP}mずつ・見た目だけ）</div>`+SB('f:1,0,0','↑','前へ',null)+SB('f:-1,0,0','↓','後ろへ',null)+SB('f:0,0,-1','←','左へ',null)+SB('f:0,0,1','→','右へ',null)+SB('f:0,1,0','⤒','高く',null)+SB('f:0,-1,0','⤓','低く',null)+SB('f0','↺','位置を戻す',null)
+  else h+=STEPROW()+`<div class="ahd">細かく動かす（${SELSTEP}mずつ・見た目だけ）</div>`+SB('f:1,0,0','↑','前へ',null)+SB('f:-1,0,0','↓','後ろへ',null)+SB('f:0,0,-1','←','左へ',null)+SB('f:0,0,1','→','右へ',null)+SB('f:0,1,0','⤒','高く',null)+SB('f:0,-1,0','⤓','低く',null)+SB('f0','↺','位置を戻す',null)
     +'<div class="ahd">倍率</div>'+SB('s-','','小さく',null)+SB('s+','','大きく',null)+SB('s1','↺','元の大きさ','×1')+ROTROWS(null);
   return h;}
 // 回す（作者の希望 2026-12-16）：90°ずつ置き直す回転と、見た目だけの細かい向き（15°ずつ）
@@ -5485,3 +5485,169 @@ afterLoad(()=>{
     const f=op.querySelector('[data-snp]');if(f)op.insertBefore(b,f);else op.prepend(b);};}
   buildPalette();
 });
+
+/* ==== ボタンでの細かい移動と、中央にそろえるボタン（作者の指示 2026-12-19「全てのものを掴んで動かす以外に細かく移動できるように。設置物を左右前後それぞれの中央に揃えられるように」） ====
+   中央にそろえる：「見る」で選んだ物の小窓に「左右の中央」「前後の中央」。基準は車両（左右はマス目の真ん中、前後は車台の真ん中）。家具・設備と窓・扉は、部屋（外なら続いた床）の中央にもそろえられる。
+     左右の中央は、選んだ1つだけが動く（反対側の相手は残る）。前後の中央は、反対側の相手も一緒に動く。
+     新しい種類の物を選べるようにしたら cenKind と cenDo に足す（fpK を付けた物・家具・面の部品・大型ブロックなら何もしなくてよい）。
+   窓・扉・大きいハッチ・降車ハッチ・仕切り壁も「見る」でタップすると選べる（SELD＝{k:階,key:左端のマスの境}）。1マスずつ動かせ、窓は0.05m・0.25mずつもずらせる（EDG の値の ox＝壁に沿って・oy＝高さ。見た目だけ） */
+let SELD=null;
+const CEN={box:null};
+const cenHullX=()=>{let a=1e9,b=-1;for(let i=0;i<L;i++)if(hullCol(i).length){a=Math.min(a,i);b=Math.max(b,i);}return b<0?L/2:(a+b+1)/2;};
+// 車両の中央（世界の座標）
+const cenW=ax=>ax==='z'?0:cenHullX()-L/2;
+const CENN=ax=>ax==='z'?'左右':'前後';
+// 部屋（仕切り・外壁で囲まれた所）か、続いた外の床の範囲 [i0,i1,j0,j1]
+function cenRegion(k,i,j){const s=surf(k,i,j);if(!s)return null;const rm=s===1,S=new Set([i+','+j]),Q=[[i,j]],b=[i,i,j,j];
+  while(Q.length){const [a,c]=Q.pop();b[0]=Math.min(b[0],a);b[1]=Math.max(b[1],a);b[2]=Math.min(b[2],c);b[3]=Math.max(b[3],c);
+    for(const [dx,dz] of DIR4){const x=a+dx,z=c+dz,q=x+','+z,t=surf(k,x,z);if(!t||S.has(q)||(t===1)!==rm||rm&&edgeAt(k,a,c,x,z))continue;S.add(q);Q.push([x,z]);}}
+  return b;}
+function cenKind(){if(SELE&&fpAlive(SELE.K))return'fx';if(selgOn())return'gear';if(selwS()||selsOn())return'bs';if(selbB())return'bk';if(seldV())return'edge';return selSet.size&&items.some(o=>selSet.has(o.id))?'item':'';}
+function cenHtml(){const k=cenKind();if(!k)return'';const b=(id,ic,n,sm)=>`<button class="it" data-cen="${id}"><div style="font-size:15px;line-height:18px;margin-bottom:1px">${ic}</div>${n}<small>${sm}</small></button>`;let rm='';
+  if(k==='item'){const o=items.find(q=>selSet.has(q.id));rm=surf(o.lv||0,o.i,o.j)===1?'この部屋の':'この床の';}else if(k==='edge')rm='この部屋の';
+  return'<div class="ahd">中央にそろえる</div>'+b('z','⇔','左右の中央','車両の')+b('x','⇕','前後の中央','車両の')+(rm?b('rz','⇔','左右の中央',rm)+b('rx','⇕','前後の中央',rm):'');}
+// 目標のずれ D（マス）を、置くマスの動き（整数）と残りの細かいずれに分ける。近い順
+const cenSplit=D=>{const f=Math.floor(D+1e-6),C=Math.abs(D-Math.round(D))<1e-6?[Math.round(D)]:[f,f+1];for(const d of[Math.round(D)-1,Math.round(D)+1])if(!C.includes(d)&&Math.abs(D-d)<=1.001)C.push(d);return C.sort((a,b)=>Math.abs(D-a)-Math.abs(D-b));};
+function cenCommit(snap,msg){history.push(snap);if(history.length>60)history.shift();redoStack=[];changed(true);toast(msg);}
+function cenItems(ax,room){const its=items.filter(o=>selSet.has(o.id)),z=ax==='z',f=z?'oz':'ox';if(!its.length)return;
+  let T;if(room){const r=cenRegion(its[0].lv||0,its[0].i,its[0].j);if(!r){toast('ここは床がないので、中央を決められません');return;}T=z?(r[2]+r[3]+1)/2:(r[0]+r[1]+1)/2;}else T=z?W/2:cenHullX();
+  let a=1e9,b=-1e9;for(const o of its){const q=fp(o)[z?1:0],p=z?o.j:o.i;a=Math.min(a,p);b=Math.max(b,p+q);}
+  const mean=its.reduce((s,o)=>s+(o[f]||0),0)/its.length,D=T-(a+b)/2,ms=z?[]:its.map(itMate).filter(m=>m&&!selSet.has(m.id)),all=its.concat(ms),ids=new Set(all.map(o=>o.id));
+  // 人が通る物・操縦室・壁掛け（壁に直角の向き）は、半端なずれを付けない
+  const hard=its.some(o=>{const d=ITEMS[o.t];return d.cockpit||d.place||d.mount==='wall'&&((o.r||0)%2===0)===z;});
+  let best=null,why='';for(const d of cenSplit(D)){let ok=true;for(const o of all){const w=fitsWhy(o,o.i+(z?0:d),o.j+(z?d:0),o.r,ids,o.lv||0);if(!w.ok){ok=false;why=why||w.why;break;}}if(ok){best=d;break;}}
+  const nm=its.length===1?`「${ITEMS[its[0].t].name}」`:its.length+'個',where=(room?(surf(its[0].lv||0,its[0].i,its[0].j)===1?'部屋の':'床の'):'')+CENN(ax)+'の中央';
+  if(best==null){toast(`${where}には置けません：${why||'場所がありません'}`);return;}
+  const rest=hard?0:D-best;if(!best&&Math.abs(rest-(hard?0:mean))<0.001){toast(hard&&Math.abs(D)>0.01?`いま${where}にいちばん近い所です`:`もう${where}です`);return;}
+  const snap=snapshot();it0(all);for(const o of all){if(z)o.j+=best;else o.i+=best;if(!hard){const v=r3((o[f]||0)+rest-mean);if(Math.abs(v)>0.0005)o[f]=v;else delete o[f];}}
+  cenCommit(snap,`${nm}を${where}にそろえました${hard&&Math.abs(D-best)>0.01?'（マスの都合で0.5mずれています）':''}${z&&!room&&its.length===1&&CEN.mate?'（この1つだけ）':''}`);}
+// 表面に付けた物：付いている面に沿って動かし、面へ当て直す
+function cenBs(ax){if(SELS&&SELS.wall&&!selsConvert())return;const isW=!!selwS(),q=isW?SELW.q:SELS.q,A=ax==='z'?2:0,m=ax==='z'?null:bsMate(q),out=[];const conv=SELS&&SELS.mq0!==undefined;
+  for(const n of[q,m])if(n!=null&&CFG.bs[n]){const s=CFG.bs[n],w=BSW.find(x=>x.q===n);if(!w)return;let N=cenBsN(n);
+    if(Math.abs(N[A])>0.9){toast(ax==='z'?'横の面に付いているので、左右の中央へは動かせません（前後の中央ならできます）':'前後を向いた面に付いているので、前後の中央へは動かせません（左右の中央ならできます）');return;}
+    const X=bsAxes(N),fo=s.fo||[0,0,0],off=X.a1[A]*fo[0]+X.a2[A]*fo[1]+N[A]*fo[2],P=w.P.slice();P[A]=cenW(ax)-off;const D=N.slice();D[A]=0;const dir=norm(D).map(v=>-v);let hit=null;
+    for(const st of[0.6,3]){const O=v3.add(P,v3.mul(dir,-st)),C=[];let h=rayHit(bodyParts(),O,dir);if(h)C.push(['wl',h]);for(const p of VS_BK)if(p.bk!=null&&(h=rayHit([p],O,dir))){h.k=p.bk;C.push(['bk',h]);}for(const p of AFPARTS)if(h=rayHit([p],O,dir)){h.k=p.af;C.push(['af',h]);}
+      const G=C.filter(c=>c[1].t<st*2+0.6).sort((a,b)=>Math.abs(a[1].t-b[1].t)>0.02?a[1].t-b[1].t:(a[0]==='wl')-(b[0]==='wl'));if(G.length){hit=G[0];break;}}
+    if(!hit){toast(`${CENN(ax)}の中央には、付けられる面がありません`);return;}
+    const keep=JSON.parse(JSON.stringify(s));for(const k of['id','u','v','w','nl','af','k','P','N','wl'])delete keep[k];const n0=norm(hit[1].n),h=Object.assign({},hit[1],{n:v3.dot(n0,N)>0.97||v3.dot(n0,N)<0.3?N:n0});const e=bsEntry(hit[0],h,keep);if(!e)return;out.push([n,e]);}
+  if(!conv)pushHist();for(const [n,e] of out)CFG.bs[n]=e;if(SELS)delete SELS.mq0;changed(true);toast(`${CENN(ax)}の中央にそろえました`);}
+// 面の部品の、いまの面の向き
+function cenBsN(q){const s=CFG.bs[q];if(s.wl)return norm(s.N);if(s.af){const sp=afSpot(s);return norm(sp?sp.N:s.N);}const k=CFG.bk.findIndex(B=>B&&B.id===s.id),B=CFG.bk[k],sp=B&&bsSpot(s,B,VS_BK.find(p=>p.bk===k));return norm(sp?sp.N:[0,1,0]);}
+function cenBlk(ax){const A=ax==='z'?2:0,b=fpBox([partOf(bkFaces(selbB(),'#ffffff'))]);if(!b)return;const d=cenW(ax)-(b[A]+b[A+3])/2;if(Math.abs(d)<0.001){toast(`もう${CENN(ax)}の中央です`);return;}
+  const snap=snapshot(),two=SELB.m!=null;if(ax==='z')SELB.m=null;const k=SELB.k;selbEdit(B=>{B.o=B.o.slice();B.o[A]=r3(B.o[A]+d);});
+  const p=VS_BK.find(q=>q.bk===k);if(!p||!p.faces.length){history.pop();restore(JSON.parse(snap));changed(true);selbPick(k);showSel();toast(`${CENN(ax)}の中央は部屋の中なので、ブロックが隠れてしまいます。動かしませんでした`);return;}
+  toast(`ブロックを${CENN(ax)}の中央にそろえました${ax==='z'&&two?'（この1つだけ）':''}`);}
+// 幌・荷台・ボンネット・バンパー・載せた車両・エンジンなど（fx で動かす物）の、いまの箱
+function cenBox(K){const c=K[0];if(c==='e')return fpBox(FPX.eng&&FPX.eng[+K.slice(1)]||[]);if(c==='P')return fpBox(FPX.pipes[K]||[]);
+  if(c==='c'){const o=fpHold(K),d=o&&o.d;if(!d)return null;const p=boxPart(d.x0,0.05,d.z0,d.x1,d.top||2,d.z1,'#888888');xfParts([p],carryPlace(o));return fpBox([p]);}return fpBox(bodyParts().filter(p=>p.endK===K));}
+function cenFx(ax){const K=SELE.K,A=ax==='z'?2:0,b=cenBox(K),m=ax==='z'?null:fpMate(K);if(!b)return;const d=cenW(ax)-(b[A]+b[A+3])/2;if(Math.abs(d)<0.001){toast(`もう${CENN(ax)}の中央です`);return;}
+  pushHist();for(const k of[K,m])if(k){const T=Object.assign({},fpT(k)||{}),o=(T.o||[0,0,0]).slice();o[A]=r3(clamp(o[A]+d,-12,12));T.o=o;fpSet(k,T);}changed(true);toast(`「${fpName(K)}」を${CENN(ax)}の中央にそろえました`);}
+// 足回り：置くマスを動かし、残りの半端は「自由に動かす」のずれで合わせる
+function cenGear(ax){const A=ax==='z'?2:0,T0=cenW(ax),done=`${CENN(ax)}の中央にそろえました`;
+  const setO=(p,v)=>{const T=Object.assign({},p.fx||{}),o=(T.o||[0,0,0]).slice();o[A]=r3(v);T.o=o;const c=fpClean(T);if(c)p.fx=c;else delete p.fx;};
+  if(SELG.kind==='track'){const T=selgT(),m=ax==='z'?null:trkMate(T);selgEdit(()=>{const mv=[T,m].filter(Boolean),old=mv.map(t=>Object.assign({},t));
+      for(const t of mv){const d=ax==='z'?-(t.z0+t.z1)/2:T0-(t.x0+t.x1)/2;if(ax==='z'){t.z0=r3(t.z0+d);t.z1=r3(t.z1+d);}else{t.x0=r3(t.x0+d);t.x1=r3(t.x1+d);if(Array.isArray(t.cuts))t.cuts=t.cuts.map(c=>r3(c+d));}}
+      const hit=mv.some(t=>CFG.tracks.some(U=>!mv.includes(U)&&Math.min(U.x0,U.x1)<Math.max(t.x0,t.x1)-0.001&&Math.max(U.x0,U.x1)>Math.min(t.x0,t.x1)+0.001&&U.z0<t.z1-0.001&&U.z1>t.z0+0.001));
+      if(hit){mv.forEach((t,n)=>{for(const k of['x0','x1','z0','z1','cuts'])if(old[n][k]!==undefined)t[k]=old[n][k];});toast('ほかの履帯に当たるので、中央にそろえられません');return false;}for(const t of mv)setO(t,0);},done);return;}
+  const S=SELG.kind==='arm'?armSelP():selgP();if(!S)return;const {P,k}=S,kd=SELG.kind,m=ax==='z'?-1:P.findIndex((q,n)=>n!==k&&q.i===P[k].i&&q.j===W-1-P[k].j);
+  const ok=kd==='tire'?(i,j)=>hullAt(i,j)||(i>=0&&i<L&&hullCol(i).length>0):kd==='arm'?(i,j)=>!!armDir(i,j):legCfg().at==='under'?(i,j)=>hullAt(i,j):(i,j)=>!!legSideCell(i,j);
+  const D=ax==='z'?W/2-(P[k].j+0.5):cenHullX()-(P[k].i+0.5),mv=[k,m].filter(n=>n>=0);let c=null;
+  for(const d of cenSplit(D))if(mv.every(n=>{const i=P[n].i+(A?0:d),j=P[n].j+(A?d:0);return ok(i,j)&&!P.some((q,x)=>!mv.includes(x)&&q.i===i&&q.j===j);})){c=d;break;}
+  if(c==null){toast(`${CENN(ax)}の中央には、この${{tire:'タイヤ',leg:'脚',arm:'腕'}[kd]}を付けられる所がありません`);return;}
+  selgEdit(()=>{for(const n of mv){if(A)P[n].j+=c;else P[n].i+=c;setO(P[n],D-c);}selgSave(kd,P);SELG.i=P[k].i;SELG.j=P[k].j;},done);}
+
+/* ---- 窓・扉・ハッチ・仕切り壁を選ぶ ---- */
+const seldV=()=>SELD&&EDG[SELD.k]?EDG[SELD.k].get(SELD.key)||null:null;
+const seldW=v=>v&&v.t==='door'&&v.w>1?v.w:1;
+const seldName=v=>{const E=Object.values(EDGET).find(q=>q.t===v.t&&q.st===v.st&&q.st!=null);return E?String(E.name).replace(/<.*$/,''):{window:'窓',door:'扉',wall:'仕切り壁'}[v.t];};
+// 左右対称の相手（反対側の同じ窓・扉）
+function seldMate(k,key){const v=EDG[k].get(key);if(!v)return null;const [i,j,d]=parseKey(key),w=seldW(v),j2=d===0?W-j-w:W-2-j;if(j2===j)return null;const q=i+','+j2+','+d,m=EDG[k].get(q);return m&&m.t===v.t&&m.st===v.st&&seldW(m)===w&&!m.m?q:null;}
+// 画面の点にある窓・扉・仕切り壁
+function seldPick(x,y){const [O,D]=bkRay(x,y);let best=null;
+  EDG.forEach((M,k)=>{if(mode==='in'&&k!==curLv)return;const y0=lvY(k);for(const [key,v] of M){if(!v||!/^(window|door|wall)$/.test(v.t))continue;const [i,j,d]=parseKey(key),c=d===0?0:2,pl=d===0?i+1-L/2:j+1-W/2;if(Math.abs(D[c])<1e-6)continue;
+    const [[a,b],[e,f]]=edgeCells(i,j,d),r1=surf(k,a,b)===1,r2=surf(k,e,f)===1,ow=r1!==r2?(r1?1:-1):0;if(mode==='out'&&!ow)continue;const off=ow*0.14,t=(pl+off-O[c])/D[c];if(!(t>0)||best&&t>=best.t)continue;const front=ow&&D[c]*ow<0;if(mode==='out'&&!front)continue;
+    const py=O[1]+D[1]*t-y0,u=O[2-c]+D[2-c]*t-(d===0?j-W/2:i-L/2);let hi=CABH;if(mode==='in'&&(planView||front))hi=LOWW;if(py<0||py>hi)continue;
+    if(v.t==='window'&&mode==='out'){const R=wsWinRect(v.st);if(!R)continue;const U=u-(v.ox||0),Y=py-(v.oy||0);if(U<R.t[0]-0.12||U>R.t[1]+0.12||Y<R.y[0]-0.12||Y>R.y[1]+0.12)continue;}
+    else if(u<0||u>1)continue;
+    const m=v.m||0;best={t,k,key:v.t==='door'?(d===1?i-m:i)+','+(d===0?j-m:j)+','+d:key};}});
+  return best;}
+// di・dj・dk だけ動かす（相手も一緒に）。動かせないときは訳を返す
+function seldShift(di,dj,dk,mate){const k=SELD.k,k2=k+dk;if(k2<0||k2>=NLV)return dk>0?'それより上の階はありません':'それより下の階はありません';const mv=[[SELD.key,1]];if(mate){const m=seldMate(k,SELD.key);if(m)mv.push([m,-1]);}
+  const E=EDG[k],got=[];for(const [key] of mv){const v=E.get(key),[i,j,d]=parseKey(key);got.push(doorMembers(i,j,d,seldW(v)).map(q=>q.join(',')).map(q=>[q,E.get(q)]));}
+  for(const g of got)for(const [q] of g)E.delete(q);const back=w=>{for(const g of got)for(const [q,v] of g)if(v)E.set(q,v);return w;};const add=[];
+  for(let n=0;n<mv.length;n++){const sg=mv[n][1],v0=got[n][0][1],[i,j,d]=parseKey(mv[n][0]),w=seldW(v0),a=i+di,b=j+dj*sg,st=String(v0.st||'');
+    const why=v0.t!=='door'?edgeWhy(k2,a,b,d,v0.t):st.startsWith('dh_')?dhWhy(k2,a,b,d,w):st.startsWith('wh_')?whWhy(k2,a,b,d,w):doorWhy(k2,a,b,d,w);if(why)return back(why);
+    for(const [x,y,z] of doorMembers(a,b,d,w)){const q=x+','+y+','+z;if(EDG[k2].get(q)||add.some(r=>r[0]===q))return back('そこにはもう、ほかの窓・扉・壁があります');if(v0.t==='door'&&ARM[k2].has(q))return back('そこには装甲があります');
+      const [[p,r],[s,t]]=edgeCells(x,y,z);if(items.some(o=>(o.lv||0)===k2&&tilesOf(o).some(c=>c[0]===p&&c[1]===r)&&tilesOf(o).some(c=>c[0]===s&&c[1]===t)))return back('家具がまたいでいます');}
+    doorMembers(a,b,d,w).forEach((q,x)=>add.push([q.join(','),got[n][x]&&got[n][x][1]||v0]));if(!n)SELD={k:k2,key:a+','+b+','+d};}
+  for(const [q,v] of add)EDG[k2].set(q,v);return'';}
+function seldDo(fn,msg){if(!editable()){toast('改造は都市の中でだけできます');return;}const snap=snapshot(),S0=Object.assign({},SELD),why=fn();if(why){SELD=S0;toast(why);return;}history.push(snap);if(history.length>60)history.shift();redoStack=[];rebuildOcc();changed(true);if(msg)toast(msg);}
+const seldOy=v=>{const R=wsWinRect(v.st)||{y:[0.8,2]};return[0.06-R.y[0],CABH-0.06-R.y[1]].map(r3);};
+function seldFine(f,dv){const v=seldV(),d=parseKey(SELD.key)[2];seldDo(()=>{const mk=seldMate(SELD.k,SELD.key),set=(q,val)=>{const o=Object.assign({},EDG[SELD.k].get(q));if(val)o[f]=r3(val);else delete o[f];EDG[SELD.k].set(q,o);};let a=dv==null?0:r3((v[f]||0)+dv);
+    if(f==='oy'){const [lo,hi]=seldOy(v);a=clamp(a,lo,hi);}
+    else if(Math.abs(a)>0.5){const s=Math.sign(a),w=seldShift(d===1?s:0,d===0?s:0,0,!!mk);if(w)a=s*0.5;else{a=r3(a-s);const q2=mk&&seldMate(SELD.k,SELD.key);set(SELD.key,a);if(q2)set(q2,d===0?-a:a);return'';}}
+    set(SELD.key,a);if(mk)set(mk,f==='ox'&&d===0?-a:a);return'';},dv==null?'最初に戻しました':'');}
+function cenEdge(ax,room){const v=seldV(),[i,j,d]=parseKey(SELD.key),w=seldW(v),z=ax==='z';if((d===0)!==z){toast(`この壁の向きでは、${CENN(ax)}の中央へは動かせません（${CENN(z?'x':'z')}の中央ならできます）`);return;}
+  let T=z?W/2:cenHullX();if(room){const C=edgeCells(i,j,d).find(([a,b])=>surf(SELD.k,a,b)===1),r=C&&cenRegion(SELD.k,C[0],C[1]);if(!r)return;T=z?(r[2]+r[3]+1)/2:(r[0]+r[1]+1)/2;}
+  const D=T-((z?j:i)+w/2),win=v.t==='window',where=(room?'部屋の':'')+CENN(ax)+'の中央';if(Math.abs(D-(v.ox||0))<0.001){toast(`もう${where}です`);return;}
+  seldDo(()=>{let why='';for(const c of cenSplit(D)){if(Math.abs(D-c)>0.501)continue;const r=c?seldShift(z?0:c,z?c:0,0,!z&&!!seldMate(SELD.k,SELD.key)):'';if(r){why=why||r;continue;}
+      if(win){const o=r3(D-c);for(const q of[SELD.key,z?null:seldMate(SELD.k,SELD.key)])if(q){const n=Object.assign({},EDG[SELD.k].get(q));if(o)n.ox=o;else delete n.ox;EDG[SELD.k].set(q,n);}}return'';}
+    return`${where}には置けません：${why}`;},`「${seldName(v)}」を${where}にそろえました${!win&&Math.abs(D-Math.round(D))>0.01?'（マスの都合で0.5mずれています）':''}`);}
+function seldHtml(){const v=seldV(),d=parseKey(SELD.key)[2],M=seldMate(SELD.k,SELD.key),st=SELSTEP;let h=`<div class="ahd">${seldName(v)}${M?'（左右いっしょに動きます）':''}</div>`;
+  h+='<div class="ahd">1マスずつ動かす</div>'+SB('d:1,0','⬆','前へ','1マス')+SB('d:-1,0','⬇','後ろへ','1マス')+SB('d:0,-1','⬅','左へ','1マス')+SB('d:0,1','➡','右へ','1マス')+SB('du','⤒','上の階へ',null)+SB('dd','⤓','下の階へ',null);
+  if(v.t==='window'){const n=d===0?['左右','左へ','右へ','←','→']:['前後','後ろへ','前へ','↓','↑'];h+=STEPROW()+'<div class="ahd">細かく動かす（見た目だけ）</div>'+SV(n[0],fmtm((v.ox||0)*FRONT)||'0m')+SB('do:-1',n[3],n[1],st+'m')+SB('do:1',n[4],n[2],st+'m')+SB('do0','↺','最初に')
+      +SV('高さ',fmtm(v.oy||0)||'0m')+SB('dy:-1','↓','下げる',st+'m')+SB('dy:1','↑','上げる',st+'m')+SB('dy0','↺','最初に');}
+  else h+='<div style="flex-basis:100%;font-size:11px;opacity:.8;margin:2px 0">扉・ハッチ・仕切り壁は人の通り道になるので、1マスずつ動きます。</div>';
+  if(v.t==='door')h+='<div class="ahd">そのほか</div>'+SB('dopen','🚪','開ける・閉める',null);return h;}
+afterLoad(()=>{
+  /* ---- ずらした窓を描く ---- */
+  const winV=(g,y0)=>{if(!CEN.win)return null;let k=-1;for(let q=0;q<NLV;q++)if(Math.abs(lvY(q)-y0)<0.01)k=q;if(k<0)return null;const d=g.n[0]?0:1,mx=(g.a[0]+g.b[0])/2,mz=(g.a[1]+g.b[1])/2;
+    for(const o of[0,0.45]){const key=d===0?Math.round(mx-g.n[0]*o+L/2-1)+','+Math.floor(mz+W/2)+',0':Math.floor(mx+L/2)+','+Math.round(mz-g.n[2]*o+W/2-1)+',1',v=EDG[k]&&EDG[k].get(key);if(v&&v.t==='window')return v.ox||v.oy?v:null;}return null;};
+  const shG=(g,v)=>{const a=g.n[0]?1:0,q=p=>{const r=p.slice();r[a]+=v.ox||0;return r;};return Object.assign({},g,{a:q(g.a),b:q(g.b)});};
+  const orig={};const wrap=f=>function(out,g,y0,st){const v=winV(g,y0);if(!v)return f.apply(this,arguments);const A=[...arguments],cur=WSHAPE[st];A[1]=shG(g,v);A[2]=y0+(v.oy||0);if(orig[st])WSHAPE[st]=orig[st];try{return f.apply(this,A);}finally{WSHAPE[st]=cur;}};
+  winOuter=wrap(winOuter);winInner=wrap(winInner);
+  // 外壁の飾り・塗りの段は、ずらした窓の所をよける
+  {const _e=extWall;extWall=function(out,i,j,k,g,R,wst,sk){const v=wst&&wst!=='glacis'&&WSHAPE[wst]&&k>=0?winV(g,lvY(k)):null;if(!v)return _e.apply(this,arguments);const w=WSHAPE[wst],r=wsWinRect(wst);orig[wst]=w;
+    WSHAPE[wst]=Object.assign({},w,{t:r.t.map(x=>x+(v.ox||0)),y:r.y.map(x=>x+(v.oy||0))});try{return _e.apply(this,arguments);}finally{WSHAPE[wst]=w;delete orig[wst];}};}
+  {const _b=buildVehicle0;buildVehicle0=function(){CEN.win=EDG.some(M=>{for(const v of M.values())if(v&&(v.ox||v.oy))return true;return false;});return _b.apply(this,arguments);};}
+  /* ---- 選ぶ ---- */
+  const off=()=>{if(SELD){SELD=null;return true;}return false;};
+  {const _t=tap;tap=function(x,y,type){off();
+    if(tool!=='select'||DRIVE.on||editMode==='view'||!(mode==='in'||mode==='out'&&editMode==='ext')||gearView()||frontTab()||pending)return _t.apply(this,arguments);
+    let e=seldPick(x,y);if(mode==='in'&&!e){const q=pickEdge(x,y),v=q&&q.dist<=0.24&&EDG[curLv]&&EDG[curLv].get(q.i+','+q.j+','+q.d);if(v&&v.t==='door'){const m=v.m||0;e={t:1e8,k:curLv,key:(q.d===1?q.i-m:q.i)+','+(q.d===0?q.j-m:q.j)+','+q.d,fl:1};}}
+    if(!e)return _t.apply(this,arguments);
+    const it=pickItemRay(x,y),near=t=>t!=null&&t<e.t-0.05;if(!e.fl&&it&&near(PIRT))return _t.apply(this,arguments);
+    if(mode==='out'){const w=pickWall(x,y,'rd'),a=bkPickB(x,y),b=sgRay(x,y),c=wpnBoxHit(x,y),f=endHit(x,y);if([w,a,b,c].some(q=>q&&near(q.t))||f&&f.t<e.t+0.02)return _t.apply(this,arguments);}
+    else if(e.fl||EDG[e.k].get(e.key).t==='door')tapDoor(x,y);
+    SELE=null;SELS=null;SELW=null;SELB=null;selSet.clear();selRect=null;SELD={k:e.k,key:e.key};showSel();};}
+  {const _p=pickTool;pickTool=function(k){if(k!=='select')off();return _p.apply(this,arguments);};}
+  {const _s=switchTab;switchTab=function(){off();return _s.apply(this,arguments);};}
+  {const _s=setEditMode;setEditMode=function(){off();return _s.apply(this,arguments);};}
+  {const _s=setLv;setLv=function(){off();return _s.apply(this,arguments);};}
+  {const _g=sgrabStart;sgrabStart=function(){const r=_g.apply(this,arguments);if(r&&off())showSel();return r;};}
+  {const ax=adjWinEnsure().querySelector('.ax'),f=ax.onclick;ax.onclick=e=>{if(seldV()){e.stopPropagation();off();showSel();return;}f(e);};}
+  {const _a=selActive;selActive=function(){if(SELD&&!seldV())SELD=null;return !!(SELD&&editMode!=='view'&&(mode==='in'||editMode==='ext'))||_a();};}
+  {const _i=rmInfo;rmInfo=function(){const v=seldV();if(!v)return _i();const k=SELD.k,key=SELD.key,m=seldMate(k,key);return{n:seldName(v),one:()=>removeEdgeGroup(k,key),both:m?()=>{removeEdgeGroup(k,key);removeEdgeGroup(k,m);}:null};};}
+  {const _c=rmClear;rmClear=function(){off();_c();};}
+  {const _r=selWinRender;selWinRender=function(){_r();const v=seldV(),t=v&&document.querySelector('#adjWin .at');if(t)t.textContent='⚙ 選んだ物：'+seldName(v);};}
+  // 黄色い枠
+  {const _f=floorMarkParts;floorMarkParts=function(){const out=_f(),v=seldV();if(!v||DRIVE.on)return out;const y0=lvY(SELD.k),low=mode==='in'&&planView;
+    for(const q of[SELD.key,seldMate(SELD.k,SELD.key)])if(q){const o=EDG[SELD.k].get(q),[i,j,d]=parseKey(q),R=o.t==='window'?wsWinRect(o.st):null,ox=o.ox||0,oy=o.oy||0,u0=R?R.t[0]-0.08+ox:0,u1=R?R.t[1]+0.08+ox:seldW(o),a=y0+(R&&!low?R.y[0]-0.08+oy:0.02),b=y0+(low?LOWW:R?R.y[1]+0.08+oy:CABH-0.04),e=0.2,w=0.03,c='#ffd25a';
+      const B=(p0,y1,p1,y2)=>{for(const s of[-1,1]){const n0=s*e-w,n1=s*e+w;if(d===0)out.push(boxPart(i+1-L/2+n0,y1,j-W/2+p0,i+1-L/2+n1,y2,j-W/2+p1,c,{em:1}));else out.push(boxPart(i-L/2+p0,y1,j+1-W/2+n0,i-L/2+p1,y2,j+1-W/2+n1,c,{em:1}));}};
+      B(u0,a,u1,a+w*2);B(u0,b-w*2,u1,b);B(u0,a,u0+w*2,b);B(u1-w*2,a,u1,b);}
+    return out;};}
+  /* ---- 小窓 ---- */
+  {const _h=selWinHtml;selWinHtml=function(){return cenHtml()+(seldV()&&cenKind()==='edge'?seldHtml():_h());};}
+  {const _b=selWinBind;selWinBind=function(ab){const ed=cenKind()==='edge';if(!ed)_b(ab);
+    ab.querySelectorAll('[data-cen]').forEach(b=>b.onclick=e=>{e.stopPropagation();cenDo(b.dataset.cen);});
+    if(ed)ab.querySelectorAll('[data-sx]').forEach(b=>b.onclick=e=>{e.stopPropagation();const v=b.dataset.sx;if(v.startsWith('st:')){SELSTEP=+v.slice(3);selWinRender();return;}
+      if(v.startsWith('d:')){const [a,c]=v.slice(2).split(',').map(Number);seldDo(()=>seldShift(a*FRONT,c*FRONT,0,true));}
+      else if(v==='du'||v==='dd')seldDo(()=>seldShift(0,0,v==='du'?1:-1,true));
+      else if(v.startsWith('do:'))seldFine('ox',+v.slice(3)*FRONT*SELSTEP);else if(v==='do0')seldFine('ox',null);
+      else if(v.startsWith('dy:'))seldFine('oy',+v.slice(3)*SELSTEP);else if(v==='dy0')seldFine('oy',null);
+      else if(v==='dopen'){const dk=SELD.k+':'+SELD.key,o=DOPEN.get(dk)||{v:0,hold:false};o.hold=!o.hold;DOPEN.set(dk,o);toast(o.hold?'扉を開けておきます':'扉を閉めます');}});};}
+  buildVehicle();
+});
+function cenDo(id){if(!editable()){toast('改造は都市の中でだけできます');return;}const room=id[0]==='r',ax=room?id[1]:id,k=cenKind();
+  if(k==='item'){const its=items.filter(o=>selSet.has(o.id));CEN.mate=its.some(o=>{const m=itMate(o);return m&&!selSet.has(m.id);});cenItems(ax,room);}
+  else if(k==='fx')cenFx(ax);else if(k==='gear')cenGear(ax);else if(k==='bs')cenBs(ax);else if(k==='bk')cenBlk(ax);else if(k==='edge')cenEdge(ax,room);}
