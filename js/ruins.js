@@ -404,12 +404,12 @@ function rkLand(o){const out=o.land||(o.land=[]),N=44;/* 1コマに輪を1つず
 function rkNear(){let b=null,bd=1e9;for(const o of marksAll())if(o.t){const d=Math.hypot(o.x-VEH.x,o.z-VEH.z)-o.ext;if(d<bd){bd=d;b=o;}}return b&&[b,bd];}
 // 近くでは地面の霧も薄くする（遺跡の中を見わたせるように）
 function rkFog(){if(typeof BUILDMODE!=='undefined'&&typeof TC!=='undefined'&&TC.on)return null;const q=rkNear();if(!q||q[1]>230)return null;const k=smooth01(1-Math.max(0,q[1])/230)*(1-(WX.fk||0)),f=fogD();return k>0.01?[lerp(f[0],200,k),lerp(f[1],1150,k)]:null;}
-function rkDraw(WM){if(typeof TC!=='undefined'&&TC.on)return;const L=[];for(const o of marksAll())if(o.t){const d=Math.hypot(o.x-VEH.x,o.z-VEH.z);if(d<2600)L.push([d,o]);}L.sort((a,b)=>a[0]-b[0]);const wk=WX.fk||0,use=new Set();let bud=1;
+function rkDraw(WM){if(typeof TC!=='undefined'&&TC.on)return;const L=[];for(const o of marksAll())if(o.t){const d=Math.hypot(o.x-VEH.x,o.z-VEH.z);if(d<(LAND.M?3500:2600))L.push([d,o]);}L.sort((a,b)=>a[0]-b[0]);const wk=WX.fk||0,use=new Set();let bud=1;
   gl.useProgram(PM.p);gl.uniform1f(PM.u.uFogOn,1);gl.uniform2fv(PM.u.uFogD,[170-wk*1400,3600*(1-0.92*wk)]);
-  for(const[d,o]of L){use.add(o.k);let m=RKM.get(o.k);if((!m||m.st!==3)&&bud){bud=0;m=rkStep(o.k,d<1100+o.ext?16:5);}if(d>1150+o.ext*0.5)continue;
-    if(!o.land||o.land.length<RKLS.length)rkLand(o);for(const[g,al]of o.land)drawMesh(g,WM,{alpha:al});
+  for(const[d,o]of L){use.add(o.k);let m=RKM.get(o.k);if((!m||m.st!==3)&&bud){bud=0;m=rkStep(o.k,d<1100+o.ext?16:5);}if(d>(LAND.M?RKR:1150+o.ext*0.5))continue;
+    if(!LAND.M){if(!o.land||o.land.length<RKLS.length)rkLand(o);for(const[g,al]of o.land)drawMesh(g,WM,{alpha:al});}
     if(!m||m.st!==3)continue;const S=M4.id();S[0]=S[5]=S[10]=o.sc;const X=M4.mul(M4.mul(M4.mul(WM,M4.tr(o.x,o.gy,o.z)),M4.ry(-o.th)),S);for(const g of m.ms)drawMesh(g,X);}
-  if(RKM.size>4)for(const[k,m]of RKM)if(!use.has(k)&&RKM.size>4){m.ms.forEach(freeMesh);RKM.delete(k);}
+  if(RKM.size>5)for(const[k,m]of RKM)if(!use.has(k)&&RKM.size>5){m.ms.forEach(freeMesh);RKM.delete(k);}
   for(const o of MAP.marks)if(o.land&&Math.hypot(o.x-VEH.x,o.z-VEH.z)>2800){o.land.forEach(q=>freeMesh(q[0]));o.land=null;}
   gl.useProgram(PM.p);gl.uniform1f(PM.u.uFogOn,CURFOG);gl.uniform2fv(PM.u.uFogD,fogD());}
 // 霧の先の影：見ている向きに近い横顔を使う
