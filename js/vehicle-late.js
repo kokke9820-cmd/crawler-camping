@@ -1274,11 +1274,11 @@ function legMJ(){if(!legMode())return null;const g=CFG.legs||{},T=LEGT[legCfg().
     if(d==='r')delete CFG.legs.mj;else CFG.legs.mj=clamp(m+(+d),0,120);changed(true);buildPalette();toast('足した関節の角度を'+legMJ()+'°にしました');});};}
 // 4節の脚の絵（横から見た形）：太ももを2つに分けて描く
 {const _bp=buildPalette;buildPalette=function(){_bp.apply(this,arguments);
-  document.querySelectorAll('[data-legt]').forEach(b=>{const T=LEGT[b.dataset.legt];if(!T||!T.mj||b.dataset.mj4)return;b.dataset.mj4=1;const D=Math.PI/180,bb=T.mj*D,l0=T.len[0]/(2*Math.cos(bb/2));
-    const seg=[[T.ang[0]+T.mj/2,l0,T.w[0]],[-T.mj,l0,T.w[0]],[T.ang[1]+T.mj/2,T.len[1],T.w[1]],[T.ang[2],T.len[2],T.w[2]]];let a=0,x=0,y=0;const pts=[[0,0]];seg.forEach(([d,l])=>{a+=d;x+=Math.cos(a*D)*l;y+=Math.sin(a*D)*l;pts.push([x,y]);});
+  document.querySelectorAll('[data-legt]').forEach(b=>{const T=LEGT[b.dataset.legt];if(!T||!T.mj&&!T.mid||b.dataset.mj4)return;b.dataset.mj4=1;const D=Math.PI/180,bb=(T.mj||0)*D,l0=T.len[0]/(2*Math.cos(bb/2));
+    const seg=T.mid?[[T.ang[0],T.len[0],T.w[0]],[T.ang[1],T.mid.l,T.w[1]*0.7],[T.mid.b,T.len[1],T.w[1]],[T.ang[2],T.len[2],T.w[2]]]:[[T.ang[0]+T.mj/2,l0,T.w[0]],[-T.mj,l0,T.w[0]],[T.ang[1]+T.mj/2,T.len[1],T.w[1]],[T.ang[2],T.len[2],T.w[2]]];let a=0,x=0,y=0;const pts=[[0,0]];seg.forEach(([d,l])=>{a+=d;x+=Math.cos(a*D)*l;y+=Math.sin(a*D)*l;pts.push([x,y]);});
     const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),mnx=Math.min(...xs,-0.6),mxx=Math.max(...xs),mny=Math.min(...ys),mxy=Math.max(...ys,0.4),k=Math.min(46/(mxx-mnx),30/(mxy-mny));
     const P=p=>[(8+(p[0]-mnx)*k).toFixed(1),(5+(mxy-p[1])*k).toFixed(1)];let sv=`<rect x="${P([-0.6,0.4])[0]-6}" y="${P([0,0.4])[1]-2}" width="${0.9*k+6}" height="${0.8*k}" rx="2" fill="#5a5848" stroke="#222"/>`;
-    for(let q=0;q<4;q++){const [x1,y1]=P(pts[q]),[x2,y2]=P(pts[q+1]),w=seg[q][2];sv+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#222" stroke-width="${(w*7+2).toFixed(1)}" stroke-linecap="round"/><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${T.col}" stroke-width="${(w*7).toFixed(1)}" stroke-linecap="round"/><circle cx="${x1}" cy="${y1}" r="${(w*3).toFixed(1)}" fill="${q===1?'#c2541e':'#3a3a32'}"/>`;}
+    for(let q=0;q<4;q++){const [x1,y1]=P(pts[q]),[x2,y2]=P(pts[q+1]),w=seg[q][2];sv+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#222" stroke-width="${(w*7+2).toFixed(1)}" stroke-linecap="round"/><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${T.col}" stroke-width="${(w*7).toFixed(1)}" stroke-linecap="round"/><circle cx="${x1}" cy="${y1}" r="${(w*3).toFixed(1)}" fill="${q===1||T.mid&&q===2?'#c2541e':'#3a3a32'}"/>`;}
     const sg=b.querySelector('svg');if(sg)sg.outerHTML=`<svg width="62" height="40" viewBox="0 0 62 40">${sv}</svg>`;});};}
 /* ==== 砲塔・武器の形の多様性（パーツと造形の追加の6つ目 2026-12-18。作者が1A・2A・3Aを選択）====
    今の武装（砲塔の形の物）を組み替える：台の形6種類・砲身6種類・付属品9種類（いくつでも）。見た目だけで、強さは今の武装のまま。
@@ -1828,7 +1828,20 @@ const BIPSP={k:.3,d:.16,l:.12,t:0};
 const bipKbLim=T=>{const b=Math.abs(T.ang[1]);return[Math.ceil((8-b)/5)*5,Math.floor((115-b)/5)*5];};
 const bipKb=()=>{const T=bipT(),[a,b]=bipKbLim(T);return clamp(+(CFG.legs||{}).kb||0,a,b);};
 const bipSw=()=>{const T=bipT(),v=(CFG.legs||{}).sw;return v==null?Math.round(BIPSP[T.bip]*100):clamp(+v||0,0,60);};
-function bipPose(G){const T=G.T,D=Math.PI/180,[l0,l1,l2]=G.len,a0=T.ang[0]*D,b0=T.ang[1]*D,a2=a0+b0+T.ang[2]*D;
+/* もう1つの関節（作者の指示 2026-12-19「関節を増やす」「二足すべてに関節を増やしてイラストを再現する」）：LEGT の mid＝{l:真ん中の節の長さ,b:2つ目の関節の曲がり}。
+   太ももは前へ、真ん中の節は後ろへ、すねは前へ折れる。2つ目の関節の曲がりは CFG.legs.hb（度。深く曲げるのが正） */
+const bipHbLim=T=>[Math.ceil((8-T.mid.b)/5)*5,Math.floor((130-T.mid.b)/5)*5];
+const bipHb=()=>{const T=bipT();if(!T||!T.mid)return 0;const [a,b]=bipHbLim(T);return clamp(+(CFG.legs||{}).hb||0,a,b);};
+// 太ももを x 軸に置いたときの、ひざ・2つ目の関節・足首（b＝ひざの曲がり、h＝2つ目の曲がり。ラジアン）
+const bipChain=(l0,lm,l1,b,h)=>{const x=l0+lm*Math.cos(b),y=lm*Math.sin(b);return[[l0,0],[x,y],[x+l1*Math.cos(b+h),y+l1*Math.sin(b+h)]];};
+function bipPoseMid(G){const T=G.T,D=Math.PI/180,[l0,l1,l2]=G.len,lm=G.lm=T.mid.l*G.f*LEGLEN[G.c.L[1]],a0=T.ang[0]*D,b0=T.ang[1]*D,h0=T.mid.b*D;
+  const kl=bipKbLim(T),hl=bipHbLim(T),b1=b0-clamp(+(CFG.legs||{}).kb||0,kl[0],kl[1])*D,h1=h0+clamp(+(CFG.legs||{}).hb||0,hl[0],hl[1])*D;
+  const dir=(b,h)=>{const p=bipChain(l0,lm,l1,b,h)[2];return Math.atan2(p[1],p[0]);},n0=a0+dir(b0,h0)-dir(b1,h1),nm=n0+b1,n1=nm+h1,a2=a0+b0+h0+T.ang[2]*D,aB=a0+b0+T.ang[2]*D;
+  const tm=G.pts.length?G.pts.reduce((r,q)=>r+(q.t||0),0)/G.pts.length*D:0;
+  G.bang=[n0,n1,a2,nm];G.bend=[b1,h1];const V0=-(l0*Math.sin(a0)+l1*Math.sin(a0+b0)+l2*Math.sin(aB))+l2*Math.sin(a2),X=l0*Math.cos(n0+tm)+lm*Math.cos(nm)+l1*Math.cos(n1);let V=-(l0*Math.sin(n0+tm)+lm*Math.sin(nm)+l1*Math.sin(n1));
+  const R=.985*(l0+lm+l1),sp=(G.c.sw==null?BIPSP[T.bip]:clamp(+G.c.sw||0,0,60)/100)*(l0+lm+l1);G.spr=Math.min(sp,Math.sqrt(Math.max(0,R*R-X*X-(.3*R)**2)));
+  V=Math.min(V,Math.sqrt(Math.max(0,R*R-X*X-G.spr*G.spr)));G.hip+=V-V0;G.footY-=V-V0;G.offMax=Math.max(0,Math.sqrt(Math.max(0,R*R-X*X-G.spr*G.spr))-V);G.reach=X+l2*Math.cos(a2);}
+function bipPose(G){if(G.T.mid)return bipPoseMid(G);G.lm=0;const T=G.T,D=Math.PI/180,[l0,l1,l2]=G.len,a0=T.ang[0]*D,b0=T.ang[1]*D,a2=a0+b0+T.ang[2]*D;
   // ひざ：付け根から足首への向きは変えずに、曲がりだけを変える
   const kl=bipKbLim(T),kb=clamp(+(CFG.legs||{}).kb||0,kl[0],kl[1]),sg=Math.sign(b0),b1=b0+sg*kb*D;
   const dir=b=>Math.atan2(l1*Math.sin(b),l0+l1*Math.cos(b)),n0=a0+dir(b0)-dir(b1),n1=n0+b1;
@@ -1840,10 +1853,10 @@ function bipPose(G){const T=G.T,D=Math.PI/180,[l0,l1,l2]=G.len,a0=T.ang[0]*D,b0=
   G.hip+=V-V0;G.footY-=V-V0;G.offMax=Math.max(0,Math.sqrt(Math.max(0,(.995*(l0+l1))**2-X*X-G.spr*G.spr))-V);// 脚が届く高さまで
   G.reach=X+l2*Math.cos(a2);}
 // 足回りのほかの設定を変えても、つま先の大きさ・足した関節の角度・ひざの曲がり・足を開く幅が消えないようにする
-{const _lc=legCfg;legCfg=function(){const r=_lc(),g=CFG.legs||{};for(const k of['ts','mj','kb','sw'])if(g[k]!=null)r[k]=g[k];return r;};}
+{const _lc=legCfg;legCfg=function(){const r=_lc(),g=CFG.legs||{};for(const k of['ts','mj','kb','sw','hb'])if(g[k]!=null)r[k]=g[k];return r;};}
 // 歩くときの上下（両足が着いたときに少し沈む）
 {const _o=legOffUpdate;legOffUpdate=function(){let r=_o();if(bipT()){const mx=legGeom().offMax;if(r>mx)r=LEGST.off=mx;}if(!bipWalk()){LEGST.dip=0;return r;}const G=legGeom(),a=LEGST.amp||0;
-  LEGST.dip=a*0.035*(G.len[0]+G.len[1])*(0.5-0.5*Math.cos(4*Math.PI*(LEGST.ph||0)));return r-LEGST.dip;};}
+  LEGST.dip=a*0.035*(G.len[0]+G.len[1]+G.lm)*(0.5-0.5*Math.cos(4*Math.PI*(LEGST.ph||0)));return r-LEGST.dip;};}
 // 胴体の左右の揺れ（踏んでいる足の側へ傾く）。地面の真ん中を軸に回す
 function bipSway(){if(typeof CBREC!=='undefined'&&CBREC||!bipWalk())return null;const a=LEGST.amp||0;if(a<.02)return null;
   const r=a*2.6*Math.PI/180*Math.sin(2*Math.PI*(LEGST.ph||0)),py=-(VT.bob||0);
@@ -2009,7 +2022,7 @@ function drawBiped(VM){const G=legGeom(),BM=bipMeshes(G),M=buildLegMeshes(),{T,l
   const dTr=LEGST.tr==null?0:travel-LEGST.tr;LEGST.tr=travel;
   const hh=DRIVE.on?VEH.h:0,dH=LEGST.h==null?0:Math.atan2(Math.sin(hh-LEGST.h),Math.cos(hh-LEGST.h));LEGST.h=hh;
   const mv=Math.abs(dTr)+Math.abs(dH)*W*.4;if(Math.abs(dTr)>1e-5)LEGST.dir=Math.sign(dTr)*FRONT;
-  const trk=T.foot==='track',S=0.3*(len[0]+len[1]),duty=.6;LEGST.ph+=trk?0:mv/(2*S/duty);LEGST.tsp=(LEGST.tsp||0)+dTr*FRONT;
+  const trk=T.foot==='track',lm=G.lm||0,S=(lm?0.24:0.3)*(len[0]+len[1]+lm),duty=.6;LEGST.ph+=trk?0:mv/(2*S/duty);LEGST.tsp=(LEGST.tsp||0)+dTr*FRONT;
   LEGST.amp+=((mv/Math.max(dt,1e-3)>.05?1:0)-LEGST.amp)*Math.min(1,dt*5);const amp=trk?0:LEGST.amp;
   const [a0,a1,a2]=G.bang,kd=T.ang[1]<0?1:-1,ts=G.toeS||1,VMS=VM0;
   const ex=len[2]*Math.cos(a2),ey=len[2]*Math.sin(a2);
@@ -2019,26 +2032,32 @@ function drawBiped(VM){const G=legGeom(),BM=bipMeshes(G),M=buildLegMeshes(),{T,l
     const zb=q.z+s*(G.ro+(G.under?0:G.out)),base=M4.mul(VM,M4.mul(M4.tr(q.x,y+G.rh,zb),M4.ry(-s*Math.PI/2)));
     dm(M.mount,base,po);dm(BM.house,base,po);if(G.ro>0.01||Math.abs(G.rh)>0.01)legStrut(VM,G,M,q.x,y,q,s,po);
     if(G.rl>0.01)drawMesh(M.neck,M4.mul(base,lgSx(G.rl)),po);
-    const A0x=len[0]*Math.cos(a0+(q.t||0)*D)+len[1]*Math.cos(a1);
+    const A0x=len[0]*Math.cos(a0+(q.t||0)*D)+len[1]*Math.cos(a1)+(lm?lm*Math.cos(G.bang[3]):0);
     // 脚の向き：付け根の縦の軸で脚全体を回す（つま先が外へ向くのが正）。踏み出しは車両の前後のまま
     const ps=s*F*(q.a||0)*D,cp=Math.cos(ps),sp=Math.sin(ps),Hl=[q.x,y+G.rh,zb+s*G.rl];let H=sw0?lgPt(sw0.S,Hl):Hl;
     const VM0=ps?M4.mul(VMS,M4.mul(M4.tr(Hl[0],0,Hl[2]),M4.mul(M4.ry(-ps),M4.tr(-Hl[0],0,-Hl[2])))):VMS;
     if(ps&&sw0){const hx0=H[0]-Hl[0],hz0=H[2]-Hl[2];H=[Hl[0]+hx0*cp+hz0*sp,H[1],Hl[2]-hx0*sp+hz0*cp];}
     // 交互に踏み出す：踏んでいる間は足が後ろへ、上げている間は前へ戻す
     const u=((LEGST.ph+((q.r+(s>0?0:1))%2)*.5)%1+1)%1;let dx,lift;
-    if(u<duty){dx=S*(1-2*u/duty);lift=0;}else{const k=(u-duty)/(1-duty);dx=S*(-1+2*k*k*(3-2*k));lift=Math.sin(Math.PI*k)*0.22*(len[0]+len[1]);}
+    if(u<duty){dx=S*(1-2*u/duty);lift=0;}else{const k=(u-duty)/(1-duty);dx=S*(-1+2*k*k*(3-2*k));lift=Math.sin(Math.PI*k)*(lm?0.16:0.22)*(len[0]+len[1]+lm);}
     dx*=amp*LEGST.dir*F;lift*=amp;
     const fx=Hl[0]+F*(A0x+ex)+dx*cp,fz=Hl[2]+s*G.spr-dx*sp;
     let gd=0;if(GGF){const lx=fx-Hl[0],lz=fz-Hl[2];gd=clamp(GGF(Hl[0]+lx*cp-lz*sp,Hl[2]+lx*sp+lz*cp),-ry,ry);LEGST.gd=LEGST.gd||{};const kk='b'+q.x+','+q.z;gd=LEGST.gd[kk]=(LEGST.gd[kk]==null?gd:LEGST.gd[kk]+(gd-LEGST.gd[kk])*0.35);}
     const fy=gd-(VT.bob||0)+G.fh+lift,Ft=[fx,fy,fz],At=[fx-F*ex,fy-ey,fz];
     // 2つの節で付け根から足首へ届かせる（ひざは前、逆関節は後ろ）
-    let d=v3s(At,H),Dd=Math.hypot(...d);const u3=v3n(d),Dm=clamp(Dd,Math.abs(len[0]-len[1])*1.02+.01,(len[0]+len[1])*.999);
+    let d=v3s(At,H),Dd=Math.hypot(...d);const u3=v3n(d),Dm=lm?0:clamp(Dd,Math.abs(len[0]-len[1])*1.02+.01,(len[0]+len[1])*.999);
     const aa=(len[0]*len[0]-len[1]*len[1]+Dm*Dm)/(2*Dm),hk=Math.sqrt(Math.max(0,len[0]*len[0]-aa*aa));
     let pv3=v3s([F*kd,0,0],u3.map(v=>v*u3[0]*F*kd));if(Math.hypot(...pv3)<1e-3)pv3=[F*kd,0,0];pv3=v3n(pv3);
-    const K=v3a(v3a(H,u3,aa),pv3,hk),A=v3a(H,u3,Dm),FT=[A[0]+F*ex,A[1]+ey,A[2]];
-    const x0=v3n(v3s(K,H)),x1=v3n(v3s(A,K)),x2=v3n(v3s(FT,A)),M0=bipFrame(H,x0,sF),M1=bipFrame(K,x1,sF),M2=bipFrame(A,x2,sF);
+    let K,N,A;
+    if(lm){// 関節が2つ：両方の曲がりを同じ割合で変えて、足首までの遠さに合わせる
+      const [b,h]=G.bend,far=k=>Math.hypot(...bipChain(len[0],lm,len[1],b*k,h*k)[2]);let lo=0,hi=2.6/Math.max(Math.abs(b),h);for(let i=0;i<18;i++){const m=(lo+hi)/2;if(far(m)>Dd)lo=m;else hi=m;}
+      const C=bipChain(len[0],lm,len[1],b*lo,h*lo),e=Math.atan2(C[2][1],C[2][0]),ce=Math.cos(e),se=Math.sin(e),at=p=>v3a(v3a(H,u3,p[0]*ce+p[1]*se),pv3,p[1]*ce-p[0]*se);K=at(C[0]);N=at(C[1]);A=at(C[2]);}
+    else{K=v3a(v3a(H,u3,aa),pv3,hk);A=v3a(H,u3,Dm);N=K;}
+    const FT=[A[0]+F*ex,A[1]+ey,A[2]];
+    const x0=v3n(v3s(K,H)),x1=v3n(v3s(A,N)),x2=v3n(v3s(FT,A)),M0=bipFrame(H,x0,sF),M1=bipFrame(N,x1,sF),M2=bipFrame(A,x2,sF);
     const W0=M4.mul(VM0,M0),W1=M4.mul(VM0,M1),W2=M4.mul(VM0,M2);
     drawMesh(BM.hip,W0,po);drawMesh(c.S[0]!=='armor'?M.s0:BM.s0,W0,po);drawMesh(BM.j1,W1,po);drawMesh(c.S[1]!=='armor'?M.s1:BM.s1,W1,po);drawMesh(BM.j2,W2,po);drawMesh(c.S[2]!=='armor'?M.s2:BM.s2,W2,po);
+    const Wm=lm?M4.mul(VM0,bipFrame(K,v3n(v3s(N,K)),sF)):null;if(lm){drawMesh(BM.jk,Wm,po);drawMesh(BM.sm,Wm,po);}
     if(la){drawMesh(laMesh(la,0,len[0],w[0]),W0,ao);drawMesh(laMesh(la,1,len[1],w[1]),W1,ao);}
     // 足：水平に前を向ける
     const MF=new Float32Array([F,0,0,0,0,1,0,0,0,0,s,0,FT[0],FT[1],FT[2],1]);let Wf=M4.mul(VM0,MF);if(ts!==1){const Sc=M4.id();Sc[0]=Sc[5]=Sc[10]=ts;Wf=M4.mul(Wf,Sc);}
@@ -2067,7 +2086,8 @@ function drawBiped(VM){const G=legGeom(),BM=bipMeshes(G),M=buildLegMeshes(),{T,l
           const nb=Math.max(2,Math.round(L/(q*.45)));for(let i=0;i<=nb;i++){const t=i/nb,bx=x0+(x1-x0)*t+nx*(gap-q*.12),by=y0+(y1-y0)*t+ny*(gap-q*.12),Sc=M4.id();Sc[0]=Sc[5]=Sc[10]=q*.09;drawMesh(BM.ubolt,M4.mul(VMT,M4.mul(M4.tr(bx,by,zo+s*th*.6),Sc)),po);}}}
       drawMesh(BM.tside,W1,po);}
     // 油圧の筒：付け根の前から、すねの真ん中へ
-    lgRam(M,lgPt(W0,[-w[0]*.2,w[0]*.85,-w[0]*.75]),lgPt(W1,[len[1]*.45,w[1]*.6,-w[1]*.6]));
+    if(lm){lgRam(M,lgPt(W0,[len[0]*.42,-w[0]*.62,-w[0]*.3]),lgPt(Wm,[lm*.72,-w[1]*.46,-w[1]*.3]));lgRam(M,lgPt(Wm,[lm*.2,w[1]*.4,-w[1]*.36]),lgPt(W1,[len[1]*.3,w[1]*.5,-w[1]*.56]));}
+    else lgRam(M,lgPt(W0,[-w[0]*.2,w[0]*.85,-w[0]*.75]),lgPt(W1,[len[1]*.45,w[1]*.6,-w[1]*.6]));
   }}
 {const _d=drawLegs;drawLegs=function(VM){if(bipT())return drawBiped(VM);return _d(VM);};}
 // 脚の形の並びに「二足」の見出し、本数に「2本」
@@ -2079,16 +2099,17 @@ function bipRows(){const c=legCfg(),P=c.P||legStdCells(),T=bipT();const all=(k,n
   return SEP('脚の向き（つま先）')+SV('向き',all('a',legAngName))+B('a',-15,'内へ','15°')+B('a',-5,'少し内へ','5°')+B('a',5,'少し外へ','5°')+B('a',15,'外へ','15°')+R('a','まっすぐ前')
     +SEP('付け根の傾き（太もも）')+SV('傾き',all('t',legTiltName))+B('t',-10,'後ろへ','10°')+B('t',-5,'少し後ろへ','5°')+B('t',5,'少し前へ','5°')+B('t',10,'前へ','10°')+R('t','0°')
     +SEP('ひざの曲がり')+SV('曲がり',Math.round(Math.abs(T.ang[1])+kb)+'°')+B('kb',-15,'伸ばす','−15°')+B('kb',-5,'少し伸ばす','−5°')+B('kb',5,'少し曲げる','＋5°')+B('kb',15,'深く曲げる','＋15°')+R('kb',Math.abs(T.ang[1])+'°')
+    +(T.mid?SEP('もう1つの関節の曲がり')+SV('曲がり',Math.round(T.mid.b+bipHb())+'°')+B('hb',-15,'伸ばす','−15°')+B('hb',-5,'少し伸ばす','−5°')+B('hb',5,'少し曲げる','＋5°')+B('hb',15,'深く曲げる','＋15°')+R('hb',T.mid.b+'°'):'')
     +SEP('足を開く幅')+SV('幅','脚の長さの'+sw+'%')+B('sw',-10,'閉じる','−10%')+B('sw',-5,'少し閉じる','−5%')+B('sw',5,'少し開く','＋5%')+B('sw',10,'開く','＋10%')+R('sw',Math.round(BIPSP[T.bip]*100)+'%');}
 {const _o=EXTTABS['脚の数・長さ'];EXTTABS['脚の数・長さ']=function(){const h=_o.apply(this,arguments);if(!bipT())return h;const i=h.indexOf(SEP('脚の大きさ'));return i<0?h+bipRows():h.slice(0,i)+bipRows()+h.slice(i);};}
 {const _bp=buildPalette;buildPalette=function(){_bp.apply(this,arguments);
   document.querySelectorAll('[data-bipj]').forEach(e=>e.onclick=ev=>{ev.stopPropagation();if(!editable()){toast('改造は都市の中でだけできます');return;}const T=bipT();if(!T)return;const [k,d]=e.dataset.bipj.split(':'),c=legCfg();let msg;
     if(k==='a'||k==='t'){const m=k==='a'?60:30,P=(c.P||legStdCells()).map(p=>{const q=Object.assign({},p),v=d==='r'?0:clamp((p[k]||0)+(+d),-m,m);if(v)q[k]=v;else delete q[k];return q;});
       pushHist();CFG.legs=Object.assign({on:true},c,{P});msg=k==='a'?'脚の向きを変えました':'付け根の傾きを変えました';}
-    else{const L2=k==='kb'?bipKbLim(T):[0,60],v=d==='r'?null:clamp((k==='kb'?bipKb():bipSw())+(+d),L2[0],L2[1]);pushHist();CFG.legs=Object.assign({on:true},c);if(v==null)delete CFG.legs[k];else CFG.legs[k]=v;msg=k==='kb'?'ひざの曲がりを変えました':'足を開く幅を変えました';}
+    else{const L2=k==='kb'?bipKbLim(T):k==='hb'?bipHbLim(T):[0,60],v=d==='r'?null:clamp((k==='kb'?bipKb():k==='hb'?bipHb():bipSw())+(+d),L2[0],L2[1]);pushHist();CFG.legs=Object.assign({on:true},c);if(v==null)delete CFG.legs[k];else CFG.legs[k]=v;msg=k==='kb'?'ひざの曲がりを変えました':k==='hb'?'もう1つの関節の曲がりを変えました':'足を開く幅を変えました';}
     changed(true);buildPalette();toast(msg);});
   // 脚の形を変えたら、形ごとに決まる角度（足した関節・ひざ・足を開く幅）は最初に戻す
-  document.querySelectorAll('[data-legt]').forEach(b=>{const f=b.onclick;if(!f||b.dataset.bipw)return;b.dataset.bipw=1;b.onclick=function(ev){const t0=legCfg().t;f.call(this,ev);const g=CFG.legs;if(g&&legCfg().t!==t0&&['mj','kb','sw'].some(k=>g[k]!=null)){for(const k of['mj','kb','sw'])delete g[k];changed(true);buildPalette();}};});};}
+  document.querySelectorAll('[data-legt]').forEach(b=>{const f=b.onclick;if(!f||b.dataset.bipw)return;b.dataset.bipw=1;b.onclick=function(ev){const t0=legCfg().t;f.call(this,ev);const g=CFG.legs;if(g&&legCfg().t!==t0&&['mj','kb','sw','hb'].some(k=>g[k]!=null)){for(const k of['mj','kb','sw','hb'])delete g[k];changed(true);buildPalette();}};});};}
 /* ==== 画像からパーツ 1〜5（パーツと造形の追加の10個目 2026-12-19。作者の絵8枚 IMG_1291〜1298。作者が1A・2Aを選択、「まずおすすめでお願いします。講評を繰り返して再現する」） ====
    2 四輪駆動車のボンネット4種類（CFG.bon の k＝w4_mesh・w4_ring・w4_slat・w4_twin）／1 運転席の前面4種類（正面操縦席の cf＝w4_visor・w4_lamps・w4_rivet・w4_roll）／
    3 一体フェンダー4種類（タイヤの fa＝fd_one・fd_ang・fd_riv・fd_lip。となりのタイヤとつながる）／4 乗り降りのドア4種類（大きいハッチの仲間 wh_cab・wh_round・wh_twin・wh_bolt）／
@@ -4324,9 +4345,9 @@ function tbHull(out,x,z0,z1,cl){const bb=bonOf(),k=bb.k,s=bb.s||1,L=bonLen(),W=(
 
 /* ---- その4 10〜12 二足の脚3種類（「足回り」→「種類」の脚の形。CFG.legs.t＝bt_*。仕組み・調整は今までの二足と同じ） ---- */
 Object.assign(LEGT,{
-  bt_pod:{n:'長丸の殻の二足',sm:'二つ穴のひざ・四角い足',ang:[-104,48,-34],len:[2.2,2.5,.5],w:[1.2,1.0,.85],col:'#cf9c62',foot:'claw',bip:'P',btx:1,fh:.55},
-  bt_patch:{n:'継ぎ当て緑の二足',sm:'緑のひざとすね・茶の当て板',ang:[-102,44,-32],len:[2.1,2.7,.5],w:[1.1,1.05,.8],col:'#d2cf9c',foot:'claw',bip:'Q',btx:1,fh:.7},
-  bt_cara:{n:'丸い甲殻の二足',sm:'なめらかな殻・石の指',ang:[-100,40,-30],len:[2.3,2.4,.5],w:[1.25,1.05,.9],col:'#dcbc7c',foot:'claw',bip:'R',btx:1,fh:.6}});
+  bt_pod:{n:'長丸の殻の二足',sm:'二つ穴のひざ・四角い足',ang:[-70,-74,-22],mid:{l:1.25,b:84},len:[2.2,2.15,.5],w:[1.2,1.0,.85],col:'#cf9c62',foot:'claw',bip:'P',btx:1,fh:.55},
+  bt_patch:{n:'継ぎ当て緑の二足',sm:'緑のひざとすね・茶の当て板',ang:[-74,-70,-26],mid:{l:1.3,b:86},len:[2.1,2.5,.5],w:[1.1,1.05,.8],col:'#d2cf9c',foot:'claw',bip:'Q',btx:1,fh:.7},
+  bt_cara:{n:'丸い甲殻の二足',sm:'なめらかな殻・石の指',ang:[-76,-60,-16],mid:{l:1.2,b:68},len:[2.3,2.1,.5],w:[1.25,1.05,.9],col:'#dcbc7c',foot:'claw',bip:'R',btx:1,fh:.6}});
 BIPSP.P=.14;BIPSP.Q=.12;BIPSP.R=.12;
 const BTM={b1:'#5a6a7e',b2:'#3c4654',b3:'#7c8c9e',gn:'#9cae78',g2:'#788a58',or:'#cf8a5c',o2:'#a8663e',pu:'#a884a0',bu:'#7890b0'};
 // 裏と関節のむき出しの機械：筒・線・小箱
@@ -4382,6 +4403,20 @@ function btShin(P,b,l,w,col,lv){const G=qdG(P),C=dsC(col),{DK,GY}=W4,PI=Math.PI;
     const Cb=dsC(BTM.b3);tbBits(A,l*0.12,l*0.4,0,PI,6+lv,91,w*0.8,Cb);B.seam(l*0.68,0,PI*2,'#6a5430');for(const a of[0.2,0.8])B.line(PI*a,l*0.5,l*0.94,'#6a5430');tbBits(B,l*0.5,l*0.94,0,PI*2,14+lv*2,93,w*0.9,C);{const K=B.at(l*0.6,PI/2);K.frame(-w*0.2,w*0.2,-w*0.16,w*0.16,w*0.05,w*0.06,-0.02,w*0.07,C.hi);K.pan(-w*0.15,w*0.15,-w*0.11,w*0.11,w*0.03,-0.02,w*0.02,DK);K.pan(-w*0.06,w*0.06,-w*0.07,w*0.07,w*0.02,w*0.02,w*0.06,BTM.b3);const J=B.at(l*0.84,PI/2);J.pan(-w*0.1,w*0.1,-w*0.03,w*0.03,w*0.01,-0.02,w*0.02,'#c44a3a');}
     for(const e of[-1,1]){G.cy([l*0.36,w*0.0,e*w*0.3],[l*0.36,w*0.0,e*w*0.54],w*0.18,C.hi,18);G.cy([l*0.36,w*0.0,e*w*0.54],[l*0.36,w*0.0,e*w*0.6],w*0.1,BTM.b2,14);G.tb([[l*0.04,-w*0.2,e*w*0.34],[l*0.3,-w*0.66,e*w*0.36],[l*0.6,-w*0.66,e*w*0.4]],w*0.07,w*0.2,BTM.b1,9);G.tb([[l*0.06,w*0.3,e*w*0.36],[l*0.24,w*0.3,e*w*0.6],[l*0.5,w*0.3,e*w*0.5]],w*0.035,w*0.14,'#c44a3a',7);}
     btMech(G,l*0.04,l*0.5,-w*0.16,w*0.28,w,45,3);}}
+// 真ん中の節（ひざの後ろへ折れる短い節）：むき出しの機械の芯に、形ごとの当て板
+function btMid(P,b,l,w,col,lv){const G=qdG(P),C=dsC(col),{DK,GY}=W4,c1=b==='R'?BTM.b3:BTM.b1;
+  G.hu([[-w*0.1,w*0.3,-w*0.3,w*0.3],[l*0.3,w*0.34,-w*0.36,w*0.36],[l*0.7,w*0.34,-w*0.36,w*0.36],[l+w*0.1,w*0.3,-w*0.3,w*0.3]],w*0.12,w*0.1,BTM.b2);
+  for(const e of[-1,1]){G.cy([l*0.02,-w*0.36,e*w*0.2],[l*0.6,-w*0.42,e*w*0.2],w*0.11,c1,12);G.cy([l*0.55,-w*0.42,e*w*0.2],[l*0.98,-w*0.36,e*w*0.2],w*0.065,GY,10);
+    const K=G.sd(e,w*0.34);K.pan(l*0.16,l*0.84,-w*0.22,w*0.24,w*0.08,-0.02,w*0.08,c1,null,0.93);for(const u of[0.24,0.76])for(const v of[-0.14,0.16])K.bolt(l*u,w*v,w*0.08,w*0.032);K.pan(l*0.36,l*0.64,-w*0.1,w*0.13,w*0.03,w*0.08,w*0.13,b==='Q'?BTM.or:BTM.b3);
+    G.tb([[-w*0.06,w*0.16,e*w*0.42],[l*0.4,w*0.44,e*w*0.5],[l*0.96,w*0.2,e*w*0.46]],w*0.04,w*0.2,e>0?(b==='R'?'#c44a3a':'#8a4a34'):DK,8);}
+  if(b==='P'){ // 絵 1350：青灰の塊に黒い四角い窓、ひざの下から出る白い輪
+    dsExt(G,[[l*0.1,w*0.2],[l*0.16,w*0.5],[l*0.62,w*0.54],[l*0.8,w*0.3],[l*0.7,w*0.1]],w*0.3,w*0.08,BTM.b1);const F=G.tp(w*0.53);F.frame(l*0.22,l*0.56,-w*0.2,w*0.2,w*0.04,w*0.05,-0.03,w*0.05,BTM.b3);F.pan(l*0.26,l*0.52,-w*0.15,w*0.15,w*0.02,-0.03,w*0.01,DK);}
+  else if(b==='Q'){ // 絵 1351：ひざの下の茶色い板と、細い筒が何本も並ぶ機械
+    dsExt(G,[[-w*0.02,w*0.34],[w*0.02,w*0.56],[l*0.34,w*0.6],[l*0.44,w*0.4],[l*0.36,w*0.28]],w*0.48,w*0.08,BTM.o2);const F=G.tp(w*0.59);F.bolts(l*0.16,-w*0.36,l*0.16,w*0.36,0,4,w*0.035);
+    for(const z of[-0.3,-0.1,0.1,0.3]){G.cy([l*0.4,w*0.34,z*w],[l*0.92,w*0.34,z*w],w*0.075,z*z>0.05?BTM.b3:GY,10);G.cy([l*0.6,w*0.34,z*w],[l*0.68,w*0.34,z*w],w*0.1,BTM.b1,10);}}
+  else{ // 絵 1353：丸い黄土の殻と、はみ出す灰色の筒、赤い印
+    const E=tbPod(G,[[-w*0.04,w*0.3,w*0.18,w*0.2],[l*0.08,w*0.48,w*0.16,w*0.36],[l*0.36,w*0.54,w*0.14,w*0.44],[l*0.64,w*0.46,w*0.12,w*0.36],[l*0.74,w*0.28,w*0.1,w*0.22]],C.c,0.85,26);tbBits(E,l*0.06,l*0.66,0.1,Math.PI-0.1,6+lv,55,w*0.8,C);
+    for(const e of[-1,1]){const K=E.at(l*0.34,e>0?0.12:Math.PI-0.12);K.ring(K.ci(0,0,w*0.16,18),K.ci(0,0,w*0.1,18),-0.03,w*0.1,BTM.b3);K.poly(K.ci(0,0,w*0.1,16),-0.03,w*0.04,BTM.b2);}{const K=E.at(l*0.4,Math.PI/2);K.pan(-w*0.16,w*0.16,-w*0.03,w*0.03,w*0.01,-0.02,w*0.02,'#c44a3a');}}}
 function btFoot(P,b,q,fh,col,lv){const G=qdG(P),C=dsC(col),{DK,GY}=W4;
   if(b==='P'){ // 前後に割れた四角い塊の足：前に2つ、後ろに2つ
     G.hu([[-q*0.5,q*0.42,-fh*0.5,fh*0.1],[q*0.5,q*0.42,-fh*0.5,fh*0.1]],q*0.1,q*0.08,BTM.b1);for(const e of[-1,1])btFC(G,e,q,fh);
@@ -4399,7 +4434,7 @@ function btFoot(P,b,q,fh,col,lv){const G=qdG(P),C=dsC(col),{DK,GY}=W4;
 function btFC(G,e,q,fh){const K=G.sd(e,q*0.42);K.pan(-q*0.24,q*0.24,-fh*0.4,0,q*0.04,-0.01,q*0.06,BTM.b3);K.bolts(-q*0.16,-fh*0.2,q*0.16,-fh*0.2,q*0.06,2,q*0.04);}
 function btHip(P,b,w,col,lv){const G=qdG(P),C=dsC(col),c=b==='Q'?BTM.or:C.c;btJoint(G,w*0.42,w*0.6,c,b==='P'?BTM.b1:C.hi,10);for(const q of[-0.36,-0.12,0.12,0.36])G.cy([0,0,w*(q-0.05)],[0,0,w*(q+0.05)],w*0.5,q*q<0.1?BTM.b1:BTM.b3,22);G.tb([[-w*0.2,-w*0.4,-w*0.5],[-w*0.5,-w*0.5,-w*0.7],[-w*0.3,w*0.1,-w*0.9]],w*0.05,w*0.2,W4.DK,7);}
 {const _b=bipMeshes;bipMeshes=function(G){const M=_b(G),T=G.T;if(!T.btx||M.b9)return M;M.b9=1;const {len,w}=G,b=T.bip,col=T.col,lv=G.c.sz,set=(k,fn)=>{const P=[];fn(P);if(M[k]&&M[k].tri)freeMesh(M[k]);M[k]=fillMesh(mkMesh(),P,{});};
-  set('s0',P=>btThigh(P,b,len[0],w[0],col,lv));set('j1',P=>btKnee(P,b,w[1]*1.05,col,lv));set('s1',P=>btShin(P,b,len[1],w[1],col,lv));set('foot',P=>btFoot(P,b,w[2],T.fh*G.f,col,lv));set('hip',P=>btHip(P,b,w[0],col,lv));
+  set('s0',P=>btThigh(P,b,len[0],w[0],col,lv));set('j1',P=>btKnee(P,b,w[1]*1.05,col,lv));set('jk',P=>btJoint(qdG(P),w[1]*0.44,w[0]*(b==='Q'?0.5:0.6),b==='R'?BTM.b3:b==='Q'?BTM.or:BTM.b1,b==='R'?dsC(col).c:BTM.b3,10));set('sm',P=>btMid(P,b,G.lm,w[1],col,lv));set('s1',P=>btShin(P,b,len[1],w[1],col,lv));set('foot',P=>btFoot(P,b,w[2],T.fh*G.f,col,lv));set('hip',P=>btHip(P,b,w[0],col,lv));
   set('j2',P=>btJoint(qdG(P),w[1]*0.3,w[1]*0.4,b==='Q'?BTM.or:b==='P'?BTM.b1:BTM.b3,b==='R'?dsC(col).c:BTM.b3,8));
   set('s2',P=>{const g=qdG(P),q=w[2],l=len[2],c=b==='Q'?BTM.o2:BTM.b1;g.hu([[-q*0.1,q*0.34,-q*0.36,q*0.36],[l,q*0.36,-q*0.4,q*0.4]],q*0.1,q*0.1,c);for(const e of[-1,1]){g.cy([0,q*0.2,e*q*0.42],[l,q*0.26,e*q*0.42],q*0.1,W4.GY,10);g.sd(e,q*0.35).bolts(l*0.5,-q*0.26,l*0.5,q*0.1,0,2,q*0.04);}const F=g.tp(q*0.37);F.pan(l*0.06,l*0.8,-q*0.22,q*0.22,q*0.05,-0.02,q*0.07,dsC(col).c);});return M;};}
 {const _o=EXTTABS['履帯'];EXTTABS['履帯']=function(){let h=_o.apply(this,arguments);if(legMode())h=h.replace(/<button class="it[^"]*" data-legt="bt_pod"/,m=>SEP('二足（歩く戦車の絵その2）')+m);return h;};}
