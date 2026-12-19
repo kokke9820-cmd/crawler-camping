@@ -2497,9 +2497,16 @@ function setView(v){if(trackViewSave&&baseOn()&&(v==='plan'||v==='iso')){baseCam
   if(v==='iso'){cam.pitch=mode==='in'?0.82:0.42;cam.yaw=0.75;cam.dist=mode==='in'?L*1.35+3:L*1.7+8;cam.tx=0;cam.tz=0;rotLock=false;}
   if(v==='front'){cam.pitch=0.25;cam.yaw=FRONT*Math.PI/2;cam.dist=mode==='in'?L*0.9+4:L*1.2+8;cam.tx=0;cam.tz=0;rotLock=false;}
   VS.cutKey='';renderViewBar();}
+// 視点の小窓の下のボタン：回す／動かす（ドラッグしなくても画面を動かせる。作者の指示 2026-12-19）
+var VBPAN=false;
 function renderViewBar(){const vb=document.getElementById('viewbar');
   vb.innerHTML='<div class="gl">視点</div>'+[['plan','真上'],['iso','斜め'],['front','正面'],['under','足回り']].map(([v,n])=>`<button data-v="${v}" class="${curView===v?'on':''}">${n}</button>`).join('')+`<button id="bLock" class="${rotLock?'on':''}">${rotLock?'🔒 固定':'🔓 回転'}</button>`
-    +'<div class="gl" style="margin-top:4px">回す</div><div style="display:flex;gap:4px"><button data-rot="1" style="flex:1">⟲</button><button data-rot="-1" style="flex:1">⟳</button></div><div style="display:flex;gap:4px"><button data-tilt="1" style="flex:1">△</button><button data-tilt="-1" style="flex:1">▽</button></div>';
+    +`<div style="display:flex;gap:4px;margin-top:4px"><button data-vm="0" class="${VBPAN?'':'on'}" style="flex:1;padding:6px 0;font-size:11px">回す</button><button data-vm="1" class="${VBPAN?'on':''}" style="flex:1;padding:6px 0;font-size:11px">動かす</button></div>`
+    +(VBPAN?'<div style="display:flex;gap:4px"><button data-pan="-1,0" style="flex:1">←</button><button data-pan="1,0" style="flex:1">→</button></div><div style="display:flex;gap:4px"><button data-pan="0,-1" style="flex:1">↑</button><button data-pan="0,1" style="flex:1">↓</button></div>':'<div style="display:flex;gap:4px"><button data-rot="1" style="flex:1">⟲</button><button data-rot="-1" style="flex:1">⟳</button></div><div style="display:flex;gap:4px"><button data-tilt="1" style="flex:1">△</button><button data-tilt="-1" style="flex:1">▽</button></div>')
+    +'<div style="display:flex;gap:4px"><button data-vz="-1" style="flex:1;padding:6px 0">寄る</button><button data-vz="1" style="flex:1;padding:6px 0">引く</button></div>';
+  vb.querySelectorAll('[data-vm]').forEach(b=>b.onclick=()=>{VBPAN=b.dataset.vm==='1';renderViewBar();});
+  vb.querySelectorAll('[data-pan]').forEach(b=>b.onclick=()=>{if(DRIVE.on)return;const [x,y]=b.dataset.pan.split(',').map(Number),s=Math.min(CW,CH)*0.12;panBy(-x*s,-y*s);});
+  vb.querySelectorAll('[data-vz]').forEach(b=>b.onclick=()=>{if(DRIVE.on){dcamStep('z',+b.dataset.vz);return;}cam.dist=clamp(cam.dist*(b.dataset.vz==='1'?1.2:1/1.2),4,140);});
   vb.querySelectorAll('[data-rot]').forEach(b=>b.onclick=()=>{if(DRIVE.on){dcamStep('r',+b.dataset.rot);return;}const g=camGoal||{yaw:cam.yaw,pitch:cam.pitch};camGoal={yaw:g.yaw+(+b.dataset.rot)*Math.PI/4,pitch:g.pitch};if(curView==='plan'){}});
   vb.querySelectorAll('[data-tilt]').forEach(b=>b.onclick=()=>{if(DRIVE.on){dcamStep('t',+b.dataset.tilt);return;}const g=camGoal||{yaw:cam.yaw,pitch:cam.pitch};camGoal={yaw:g.yaw,pitch:clamp(g.pitch+(+b.dataset.tilt)*0.2,0.12,1.553)};if(planView&&camGoal.pitch<1.4){planView=false;curView='iso';VS.cutKey='';renderViewBar();}});
   vb.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>setView(b.dataset.v));
