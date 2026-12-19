@@ -1046,8 +1046,13 @@ function deckFrame(out,i,j,y0){const x0=i-L/2,z0=j-W/2,yb=y0-SLAB,st='#4a4a40',d
 /* ================= 構造と家具の配置 ================= */
 function fp(it){const d=ITEMS[it.t],k=wszOf(it);return it.r%2?[d.d*k,d.w*k]:[d.w*k,d.d*k]}
 function wszOf(it){return(it&&ITEMS[it.t]&&ITEMS[it.t].wsz&&it.sz)||1}
+// 左右対称（作者の指示 2026-12-19）：物の mx:1 は形を左右に裏返す印。武装・クレーン・積荷などは出来た形をまとめて裏返し、ほかは座標を裏返す（座る所なども一緒）
+// 前が車両の前後を向く物（MIRX と mirWhole）は反対側で向きが −r、前が左右を向く物（家具など）は 2−r
+const MIRX={medbay:1,engine:1,generator:1,tank:1,lamp:1,mast:1,shipmast:1,bridgetower:1,brace:1,dryrack:1,lowtable:1,cactus:1,pool:1,greenhouse:1,ammo:1,lf_arc:1,lf_lantern:1,lc_tube:1,lc_chand:1,drumrack:1,tarp:1,d_dronepad:1,d_jammer:1,d_dish:1};
+const mirWhole=(d,t)=>!!(d.turn||d.cargo||t==='crane'||t==='kcrane');
+const mirR=(t,r)=>{const d=ITEMS[t]||{};return((mirWhole(d,t)||MIRX[t]?4:2)-(r||0)+4)&3;};
 function rotLocal(it,a,b){
-  const d=ITEMS[it.t],k=wszOf(it),w=d.w*k,dd=d.d*k;
+  const d=ITEMS[it.t],k=wszOf(it),w=d.w*k,dd=d.d*k;if(it.mx&&!mirWhole(d,it.t)){if(MIRX[it.t])b=dd-b;else a=w-a;}   // 左右対称の左側は、形を裏返す
   switch(it.r&3){case 0:return[a,b];case 1:return[dd-b,a];case 2:return[w-a,dd-b];default:return[b,w-a];}
 }
 function l2g(it,a,b){const r=rotLocal(it,a,b);return[it.i+r[0],it.j+r[1]]}   // グリッド座標
@@ -1317,7 +1322,7 @@ function afloorMasses(k,out){const seen=new Uint8Array(L*W);const y0=k===0?lvY(0
       if(surf(k,i,j)===1)cap=Math.min(cap,CABH-0.06);else if(k+1<NLV&&LV[k+1][j*L+i])cap=Math.min(cap,LH-SLAB-0.06-(k===0?0.02:0));}
     const lvl=clamp(Math.round(rs/comp.length),0,2),Hp=Math.max(AF_BASE+0.05,Math.min(AFLV[lvl],cap)),lx=ib-ia,lz=jb-ja,sh2=Math.min(lx,lz);
     // 平板：形の高さまでの厚い塊（デザインはマスごと）
-    if(sh===0){const fl=[];for(const [i,j] of comp){const q=j*L+i;afloorPart(fl,k,i,j,y0,AFD[k][q],1,Hp);}paintMass(fl.filter(p=>!(p.faces[0]&&p.faces[0].c.join(',')===hx('#e0b020').join(','))),k,gr,0);out.push(...fl);continue;}
+    if(sh===0){const fl=[];for(const [i,j] of comp){const q=j*L+i;afloorPart(fl,k,i,j,y0,AFD[k][q],1,Hp);}for(const p of fl)p.fpK='a'+k+','+gr;paintMass(fl.filter(p=>!(p.faces[0]&&p.faces[0].c.join(',')===hx('#e0b020').join(','))),k,gr,0);out.push(...fl);continue;}
     // 盛り上がりの割合 f（0＝土台の高さ、1＝形の高さ）
     // ギザギザ：AFT にマスあたりの歯の数（0＝2マスで1段、1＝1マス1段、2＝1マス2段、3＝1マス3段）
     const tn=clamp(AFT[k][i0+j0*L]|0,0,3),per=[2,1,1/2,1/3][tn],m=(sh===5||sh===6)&&tn>=2?tn:1;
@@ -1354,7 +1359,7 @@ function afloorMasses(k,out){const seen=new Uint8Array(L*W);const y0=k===0?lvY(0
         else if(st==='sandbag'){for(const bb of[0.33,0.66])run(S.xa,j+bb,S.xb,j+bb,2);for(const [bb,off] of[[0.16,0.3],[0.5,0.65],[0.83,0.3]]){const a=S.xa+(S.xb-S.xa)*off;run(a,j+bb-0.15,a,j+bb+0.15,1);}}
         else{const r=hrand(i,j,s2+5);run(S.xa,j+0.2+r*0.5,S.xb,j+0.5+r*0.3,3);if(s2===m-1)run(S.xb,j,S.xb,j+1,2);}}}
     const p=partOf(f);addLines(p,null,[0,0,0],lines,'rgba(20,18,12,0.45)',1);addLines(p,null,[0,0,0],bolts.map(q=>[q,[q[0]+0.03,q[1],q[2]]]),'rgba(15,14,10,0.8)',2);
-    paintMass([p],k,gr,AFD[k][i0+j0*L]);out.push(p);}}
+    paintMass([p],k,gr,AFD[k][i0+j0*L]);p.fpK='a'+k+','+gr;out.push(p);}}
 // 装甲床の塊の塗装（塊ごと）。帯の模様は高さで、迷彩は上から見た平面で塗る
 let AFP=new Map();
 // 階ごと・車体全体の塗装（増加装甲や装甲床で、個別に塗っていない所に使う）
@@ -2641,12 +2646,13 @@ function buildVehicle0(){
         ySquash(G.wf,_w0,y0,_h);dpSquash(DP,_d0,y0,_h);
         for(const [dx,dz] of[[1,0],[0,1]]){if(!isRoom(k,i+dx,j+dz))continue;const e=edgeAt(k,i,j,i+dx,j+dz);const g=edgeGeo(i,j,dx,dz);const _nh=roomH(k,i+dx,j+dz),_hm=Math.min(_h,_nh),_p0=G.pf.length,_d1=DP.length;
           if(e){if(e.t==='door'){if(!e.m)doorDesign(G.pf,spanG(g,e.w||1),y0,e.st,'full',[-0.07,0.07],DP,k+':'+ekey(i,j,i+dx,j+dz));}else if(e.t==='wall'&&e.st&&WALLSTYLES[e.st])wallStyle(G.pf,g,y0,CABH,e.st);else partWall(G.pf,g,y0,CABH,e.t==='window'?e.st:null);}
+          if(e&&e.fx&&e.t==='wall')edgeFx(G.pf,_p0,g,y0,e.fx);
           ySquash(G.pf,_p0,y0,_hm);dpSquash(DP,_d1,y0,_hm);
           // 高さの違う部屋の境：低い天井から高い天井までの段の壁
           if(Math.abs(_nh-_h)>1e-6)G.pf.push(edgeBox(g,-0.07,0.07,y0+_hm,y0+Math.max(_h,_nh),CAB,{top:CABT},0.07));}}
       if((s===2||s===3)&&!hole){for(const [dx,dz] of DIR4){const n=surf(k,i+dx,j+dz);if(n&&!HOLES.has(NID(k,i+dx,j+dz)))continue;
           if(n===0||HOLES.has(NID(k,i+dx,j+dz))){const rk=ekey(i,j,i+dx,j+dz);if(RAILGAP.has(k+':'+rk))continue;
-            {const dv=n===0&&k===0&&EDG[0].get(rk);if(dv&&dv.t==='door'&&String(dv.st).startsWith('dh_')){if(!dv.m)doorDesign(G.nw,spanG(edgeGeo(i,j,dx,dz),dv.w||1),y0,dv.st,'deck',[-0.06,0.02],DP,k+':'+rk);continue;}}if(n===0&&ARM[k].has(rk))continue;const rv=n===0&&RAIL[k].get(rk);railing(G.nw,edgeGeo(i,j,dx,dz),y0,rv?rv.st:null);}}}
+            {const dv=n===0&&k===0&&EDG[0].get(rk);if(dv&&dv.t==='door'&&String(dv.st).startsWith('dh_')){if(!dv.m)doorDesign(G.nw,spanG(edgeGeo(i,j,dx,dz),dv.w||1),y0,dv.st,'deck',[-0.06,0.02],DP,k+':'+rk);continue;}}if(n===0&&ARM[k].has(rk))continue;const rv=n===0&&RAIL[k].get(rk),_r0=G.nw.length;railing(G.nw,edgeGeo(i,j,dx,dz),y0,rv?rv.st:null);if(n===0)for(let q=_r0;q<G.nw.length;q++)G.nw[q].fpK='f'+k+','+rk;}}}
       if(_gap>0&&s===3)yShift(G.nw,_n0,-_gap);   // 低い部屋の屋根は、屋根ごと下げる（手すりも）
       // 1階の前面：傾斜装甲
       if(k===0&&s===1&&CFG.glacis===true&&i===frontCell()&&!ARM[0].has(ekey(i,j,i+FRONT,j))&&!(EDG[0].get(ekey(i,j,i+FRONT,j))||{}).t){const gs0=G.wf.length;const ga=[L/2,y0],gb=[L/2+0.8,y0],gc=[L/2,y0+CABH-0.3];G.wf.push(extrude([ga,gb,gc],z0,z0+1,'z',shadeHex(CAB,1.05),{}));
@@ -2722,6 +2728,7 @@ function buildCutWalls(key){
           out.push(edgeSub(g,0,1,sd>0?0.07:-0.1,sd>0?0.1:-0.07,y0+2.05,y0+2.13,'#6a6a62'));addLines(out[out.length-1],null,P(0.5,y0+1),[[P(0,y0+0.12),P(1,y0+0.12)]],'rgba(20,18,12,0.35)',1);}
           if(e.t==='window'){winInner(out,g,y0,e.st,-1,0.07);winInner(out,g,y0,e.st,1,0.07);}}
         else if(e.t==='window')out.push(edgeSub(g,0.2,0.8,-0.075,0.075,y0+LOWW,y0+LOWW+0.004,'#88aacc',{glass:true}));}while(0);
+        if(e.fx&&e.t==='wall')edgeFx(out,_q0,g,y0,e.fx);
         ySquash(out,_q0,y0,_hm);dpSquash(CP,_q1,y0,_hm);}}
   }
   if(k<MAXLV&&anyCut(false))cutApplyLv(k,out,null);
@@ -2733,6 +2740,8 @@ function cutKeyNow(){return (planView?'P':'')+curLv+':'+clamp(Math.floor(eye[0]+
 const DEP={v:0,stop:0,spin:0,belt:0,has:false,busy:false,dig:false,arms:false,g:{drill:{v:0,on:false},outrig:{v:0,on:false},hopper:{v:0,on:false}}};
 const sm01=v=>{v=clamp(v,0,1);return v*v*(3-2*v)};
 // 部品の頂点を行列で動かす（動かない絵＝アイコンなどで使う）
+// 扉・ハッチ・仕切り壁の細かいずれ（fx）：out の n0 番目から後ろを、その区切りの真ん中を軸に動かす
+function edgeFx(out,n0,g,y0,fx){const M=fpM(fx,[(g.a[0]+g.b[0])/2,y0+CABH/2,(g.a[1]+g.b[1])/2]);if(M)xfParts(out.slice(n0),M);return M;}
 function xfParts(parts,M){const P=p=>[M[0]*p[0]+M[4]*p[1]+M[8]*p[2]+M[12],M[1]*p[0]+M[5]*p[1]+M[9]*p[2]+M[13],M[2]*p[0]+M[6]*p[1]+M[10]*p[2]+M[14]];
   const N=n=>{const v=[M[0]*n[0]+M[4]*n[1]+M[8]*n[2],M[1]*n[0]+M[5]*n[1]+M[9]*n[2],M[2]*n[0]+M[6]*n[1]+M[10]*n[2]];const l=Math.hypot(...v)||1;return v.map(x=>x/l)};
   for(const p of parts){for(const f of p.faces){f.v=f.v.map(P);f.n=N(f.n);if(f.fc)f.fc=P(f.fc);}const c=P([p.cx,p.cy,p.cz]);p.cx=c[0];p.cy=c[1];p.cz=c[2];
