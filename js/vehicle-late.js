@@ -304,7 +304,7 @@ for(const k of Object.keys(ITEMS)){const d=ITEMS[k];if(d.tab==='武装'&&WSTAT[k
 let WPNROT=[],WPNINFO=[],SELW=null;
 const m4pt=(M,p)=>[M[0]*p[0]+M[4]*p[1]+M[8]*p[2]+M[12],M[1]*p[0]+M[5]*p[1]+M[9]*p[2]+M[13],M[2]*p[0]+M[6]*p[1]+M[10]*p[2]+M[14]];
 const m4dir=(M,p)=>[M[0]*p[0]+M[4]*p[1]+M[8]*p[2],M[1]*p[0]+M[5]*p[1]+M[9]*p[2],M[2]*p[0]+M[6]*p[1]+M[10]*p[2]];
-{const _b=bsBuild;bsBuild=function(s,P,N,B){if(isWpnS(s)){const q=CFG.bs.indexOf(s);return wpnBuild(s,P,N,q);}return _b(s,P,N,B);};}
+{const _b=bsBuild;bsBuild=function(s,P,N,B){if(isWpnS(s)){const q=s._q!=null?s._q:CFG.bs.indexOf(s);return wpnBuild(s,P,N,q);}return _b(s,P,N,B);};}
 {const _b=buildVehicle;buildVehicle=function(){WPNROT=[];WPNINFO=[];const r=_b.apply(this,arguments);if(VS&&VS.rot&&WPNROT.length)VS.rot.push(...WPNROT);return r;};}
 // 壊れたとき傾ける軸も、面に付けた所へ
 {const _t=dmgTilt;dmgTilt=function(e,R,V,D){if(e.wq==null||!e.xf||!e.pivot)return _t(e,R,V,D);const p0=e.pivot;e.pivot=m4pt(e.xf,p0);try{return _t(e,R,V,D);}finally{e.pivot=p0;}};}
@@ -4054,7 +4054,7 @@ let AIM=null;
 {const _a=preApply;preApply=function(it){const r=_a(it);if(pending&&pending.kind==='item'&&!pending.aim)pending.aim=AIM||{};const A=pending&&pending.kind==='item'?pending.aim:AIM;
   if(A&&A.t===it.t&&A.i===it.i&&A.j===it.j&&!SNP.edge){const x=r3((it.ox||0)+A.ox),z=r3((it.oz||0)+A.oz);if(x)it.ox=x;else delete it.ox;if(z)it.oz=z;else delete it.oz;}return r;};}
 // 反対側にも置く（もう置いた物 o の鏡写し）
-function symOf(o){const [fw,fd]=fp(o),j=W-o.j-fd;if(Math.abs(j-o.j)<fd)return null;const m=JSON.parse(JSON.stringify(o));delete m.id;delete m._0;m.j=j;m.r=(4-(o.r||0))&3;if(o.a)m.a=(24-o.a)%24;for(const k of['oz','ry','ts'])if(o[k])m[k]=-o[k];return m;}
+function symOf(o){const [fw,fd]=fp(o),j=W-o.j-fd;if(Math.abs(j-o.j)<fd)return null;const m=JSON.parse(JSON.stringify(o));delete m.id;delete m._0;m.j=j;m.r=mirR(o.t,o.r);if(o.a)m.a=(24-o.a)%24;for(const k of['oz','ry','ts'])if(o[k])m[k]=-o[k];if(o.mx)delete m.mx;else if(itMirOK(o))m.mx=1;return m;}
 function symAdd(o){if(!BKS.mir||!outItem(o.t))return;const nm=ITEMS[o.t].name,m=symOf(o);if(!m){toast(`「${nm}」を置きました（真ん中なので1つだけ）`);return;}
   m.id=-1;const st=stackTarget(m),w=st?{ok:false,why:'ほかの積荷があります'}:fitsWhy(m,m.i,m.j,m.r);if(!w.ok){toast(`「${nm}」を片側だけ置きました。反対側は置けません：${w.why}`);return;}
   m.id=nextId++;items.push(m);changed();toast(`「${nm}」を左右対称に2つ置きました`);}
