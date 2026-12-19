@@ -730,7 +730,7 @@ function tzPrism(prof,z0,z1,col){const f=[],n=prof.length,cx=prof.reduce((s,p)=>
 const tPol=(t,r)=>[Math.sin(t)*r,Math.cos(t)*r];
 function tLug(P,t,dt,r0,r1,z0,z1,col){P.push(tzPrism([tPol(t-dt/2,r0),tPol(t+dt/2,r0),tPol(t+dt/2,r1),tPol(t-dt/2,r1)],z0,z1,col));}
 function tRing(P,r0,r1,z0,z1,col,n){for(let k=0;k<n;k++){const a=k/n*Math.PI*2,b=(k+1)/n*Math.PI*2+0.003;P.push(tzPrism([tPol(a,r0),tPol(b,r0),tPol(b,r1),tPol(a,r1)],z0,z1,col));}}
-const tCyl=(P,r,z0,z1,col,n)=>P.push(lgCyl('z',0,0,0,r,z0,z1,n||28,col));
+let tCyl=(P,r,z0,z1,col,n)=>P.push(lgCyl('z',0,0,0,r,z0,z1,n||28,col));
 function tBolts(P,z,r,n,s,col,out){for(let k=0;k<n;k++){const t=k/n*Math.PI*2,[x,y]=tPol(t,r);P.push(lgCyl('z',x,y,0,s,z,z+(out||s*1.4),6,col||'#262624'));}}
 const TRUB='#2b2a28',TRUB2='#353330',TRUBD='#1d1c1b';
 // 外側のホイール：皿・ボルト・中心の蓋・軽め穴
@@ -869,7 +869,7 @@ function drawTires(VM){const c=tireCfg(),U=tireUnit(),cl=effClear(),sp=travel*FR
 function tireEdit(kind,i0,i1,j0,j1){if(!tireMode())return false;const c=tireCfg();let P=c.P?c.P.slice():tireStdCells();
   const inR=(i,j)=>i>=i0&&i<=i1&&j>=j0&&j<=j1,hit=p=>inR(p.i,p.j)||TIRESYM&&inR(p.i,W-1-p.j);
   const ok=(i,j)=>hullAt(i,j)||(hullCol(i).length>0&&i>=0&&i<L);
-  const save=msg=>{CFG.tires={on:true,t:c.t,P,lift:c.lift};toast(msg);return true;};
+  const save=msg=>{CFG.tires={on:true,t:c.t,P,lift:c.lift,hb:c.hb};toast(msg);return true;};
   if(kind==='tireadd'){let n=0,bad=0,full=false;const has=new Set(P.map(p=>p.i+','+p.j));
     for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const cs=[[i,j]];if(TIRESYM&&W-1-j!==j)cs.push([i,W-1-j]);
       for(const [a,b] of cs){if(!ok(a,b)){bad++;continue;}if(has.has(a+','+b))continue;if(P.length>=24){full=true;continue;}P.push({i:a,j:b,d:tireSelD(),w:tireSelW()});has.add(a+','+b);n++;}}
@@ -2814,7 +2814,7 @@ function gearEdit(kind,i0,i1,j0,j1){const md=gearKind(),ak=GARMK[md],g=GARMG[md]
     for(const p of P){if(!hit(p))continue;
       if(kind==='gfar'||kind==='gnear'){if(hullAt(p.i,p.j)){skip++;continue;}const o=clamp((p.o||0)+(kind==='gfar'?0.25:-0.25),tireOMin(p),4);if(o===(p.o||0)){skip++;continue;}if(o)p.o=o;else delete p.o;n++;}
       else if(apply(p))n++;}
-    if(n)CFG.tires={on:true,t:c.t,P,lift:c.lift};}
+    if(n)CFG.tires={on:true,t:c.t,P,lift:c.lift,hb:c.hb};}
   else{const c=legCfg(),P=c.P?c.P.slice():legStdCells();const hit=p=>inR(p.i,p.j)||LEGSYM&&inR(p.i,W-1-p.j);
     if(kind==='gfar'||kind==='gnear'){toast('脚は「置き場所・向き」で付け根を置き直してください');return false;}
     for(const p of P)if(hit(p)&&apply(p))n++;if(n)CFG.legs=Object.assign({on:true},c,{P});}
@@ -4583,7 +4583,7 @@ EXTTABS['塗装']=()=>{const B=(attr,v,on,n,sm,ic,st)=>`<button class="it${on?' 
 // 足回り（履帯・タイヤ・脚）と腕を、本体も装甲も全部塗る（作者の指摘 2026-12-18：手足の装甲が全部で塗れなかった）
 function ptGearAll(v){const set=o=>{for(const k of['pc','ac']){if(v)o[k]=v;else delete o[k];}};
   if(gearKind()==='track'){tracksToCustom();if(Array.isArray(CFG.tracks))CFG.tracks.forEach(set);}
-  if(tireMode()){const c=tireCfg(),P=c.P?c.P.slice():tireStdCells();P.forEach(set);CFG.tires={on:true,t:c.t,P,lift:c.lift};}
+  if(tireMode()){const c=tireCfg(),P=c.P?c.P.slice():tireStdCells();P.forEach(set);CFG.tires={on:true,t:c.t,P,lift:c.lift,hb:c.hb};}
   if(legMode()){const c=legCfg(),P=c.P?c.P.slice():legStdCells();P.forEach(set);CFG.legs=Object.assign({on:true},c,{P});}
   if(CFG.arms&&Array.isArray(CFG.arms.P))CFG.arms.P.forEach(set);}
 // 車両の外側を全部（外壁・装甲床・ブロック・付けた物・前後・機械の設置物・腕・いまの足回り）を、いまの塗りで塗る。家具は塗らない
