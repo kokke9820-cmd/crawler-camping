@@ -22,7 +22,7 @@ lzDts=(G,q)=>{const s=G.toeS||1;return(lzTs(G,q)-s)*(G.fh+(G.sink||0))/s;};
 /* ---- 足の裏を地面に合わせる ---- */
 // つま先・履帯の底が、足の高さ（fh）より下へ出ている深さ。形ごとに1回だけ調べる
 const LZSINK=new Map();
-function lzSink(G){const c=G.c,T=G.T,f=G.f,ts=G.toeS||1;if(c.toe==='std'){if(T.foot==='track'&&T.bip)return.22*f*ts;if(lzBelt(c))return(c.t==='ua_wide'?.37:.27)*f;return T.bip?({k:.11,d:.1}[T.bip]||0)*f*ts:0;}
+function lzSink(G){const c=G.c,T=G.T,f=G.f,ts=G.toeS||1;if(c.toe==='std'){if(T.foot==='track'&&T.bip)return.22*f*ts;if(lzBelt(c))return(c.t==='ua_wide'?.37+Math.max(0,lzK(null,'shin')-1)*.14:.27)*f;return T.bip?({k:.11,d:.1}[T.bip]||0)*f*ts:0;}
   const key=c.toe+c.t+c.sz+(c.nk||0);let v=LZSINK.get(key);if(v==null){v=0;try{const P=[],fh=LTOE[c.toe].fh*f;lgToe(P,c.toe,G.w[2],fh,T.col,c.sz);let m=0;for(const p of P)for(const fc of p.faces||[])for(const a of fc.v)if(a[1]<m)m=a[1];v=Math.max(0,-m-fh);}catch(e){console.warn(e);}LZSINK.set(key,v);}
   return v*ts;}
 {const _g=legGeom;legGeom=function(){const G=_g.apply(this,arguments);G.sink=lzSink(G);G.hip+=G.sink;return G;};}
@@ -33,7 +33,10 @@ lzKnee=function(G,n0,a2,off,neg){const [a,b,c]=G.len,R=G.footY-off-c*Math.sin(a2
   if(Math.abs(s)>lim){const m=Math.asin(clamp((R-Math.sign(s)*lim)/a,-1,1));n0=Math.cos(n0)<0?Math.PI-m:m;s=R-a*Math.sin(n0);}
   const k=Math.asin(clamp(s/b,-1,1));return[n0,neg?Math.PI-k:k];};
 // 前後に曲がる脚（二足など）：いちばん深くたたんでも足が地面にめりこまない高さまで
-{const _o=legOffUpdate;legOffUpdate=function(){const r=_o.apply(this,arguments);if(!bipT())return r;const G=legGeom(),[l0,l1,l2]=G.len,lm=G.lm||0,n=G.bang;let dm;
+{const _o=legOffUpdate;legOffUpdate=function(){const r=_o.apply(this,arguments),G=legGeom(),[l0,l1,l2]=G.len;
+  // 横へ張り出す脚：太ももとすねを真下へ伸ばしても届かない高さへは上げない
+  if(!bipT()){const D=Math.PI/180,A=G.T.ang,mx=G.footY-l2*Math.sin((A[0]+A[1]+A[2])*D)+(l0+l1*.998)*.97-(legClear()-(G.under?G.drop:-.5*G.f)-G.hip);if(r>mx&&mx>0){LEGST.off=Math.min(LEGST.off||0,mx);return mx;}return r;}
+  const lm=G.lm||0,n=G.bang;let dm;
   if(lm){const [b,h]=G.bend,k=2.6/Math.max(Math.abs(b),h),p=bipChain(l0,lm,l1,b*k,h*k)[2];dm=Math.hypot(p[0],p[1]);}else dm=Math.abs(l0-l1)*1.02+.01;
   const X=l0*Math.cos(n[0])+(lm?lm*Math.cos(n[3]):0)+l1*Math.cos(n[1]),V=l2*Math.sin(n[2])-G.footY,y=legClear()-(G.under?G.drop:-.5*G.f),mn=Math.sqrt(Math.max(0,dm*dm*1.02-X*X-G.spr*G.spr))-V-(y-G.hip);
   if(r<mn){LEGST.off=Math.max(LEGST.off||0,mn);return mn;}return r;};}
@@ -65,12 +68,12 @@ let LZG=null;
 // 大きさ・節の形・つま先を変えた脚を、止まった姿で1回だけ調べ、離れた塊を近い所へ棒でつなぐ。棒はその部品と一緒に動く
 const LZBC=new Map();
 const lzInv=M=>{const a=M[0],b=M[4],c=M[8],d=M[1],e=M[5],f=M[9],g=M[2],h=M[6],i=M[10],A=e*i-f*h,B=f*g-d*i,C=d*h-e*g,D=a*A+b*B+c*C||1e-9;return v=>{const x=v[0]-M[12],y=v[1]-M[13],z=v[2]-M[14];return[(A*x+(c*h-b*i)*y+(b*f-c*e)*z)/D,(B*x+(a*i-c*g)*y+(c*d-a*f)*z)/D,(C*x+(b*g-a*h)*y+(a*e-b*d)*z)/D];};};
-function lzNeed(c,q){const p=q.p||{},on=z=>z&&Object.keys(z).some(k=>lzV(z[k])!==1);return on(c.pz)||on(p.pz)||toeSc()!==1&&lzBelt(c)||Array.isArray(c.S)&&c.S.some(s=>s!=='armor');}
+function lzNeed(c,q){const p=q.p||{},on=z=>z&&Object.keys(z).some(k=>lzV(z[k])!==1);return !!p.t||lzBelt(c)&&c.wh<0||on(c.pz)||on(p.pz)||toeSc()!==1&&lzBelt(c)||Array.isArray(c.S)&&c.S.some(s=>s!=='armor');}
 function lzBars(G,q,run){const c=G.c,p=q.p||{};if(!lzNeed(c,q))return null;
-  const key=JSON.stringify([c.t,c.sz,c.L,c.S,c.toe,c.ts,c.mj,c.kb,c.hb,c.sw,c.nk,c.pz,G.under?G.drop:0,c.rl,p.pz,p.ls||p.la,p.t||0,q.s]);let B=LZBC.get(key);if(B!==undefined)return B;B=null;
-  const st=Object.assign({},LEGST),g0=GGF,bob=VT.bob,rec=LZREC=[];try{Object.assign(LEGST,{amp:0,off:0,ff:0,gd:{}});GGF=null;VT.bob=0;run();}catch(e){console.warn(e);}finally{LZREC=null;Object.assign(LEGST,st);GGF=g0;VT.bob=bob;}
+  const key=JSON.stringify([c.t,c.sz,c.L,c.S,c.toe,c.ts,c.mj,c.kb,c.hb,c.sw,c.nk,c.pz,G.under?G.drop:0,c.rl,p.pz,p.ls||p.la,p.t||0,Math.min(0,c.wh||0)]);let B=LZBC.get(key);if(B!==undefined)return B;B=null;
+  const st=Object.assign({},LEGST),g0=GGF,bob=VT.bob,rec=LZREC=[];try{Object.assign(LEGST,{amp:0,off:Math.min(0,(c.wh||0)*.12*legClear()),ff:0,gd:{}});GGF=null;VT.bob=LEGST.off;run();}catch(e){console.warn(e);}finally{LZREC=null;Object.assign(LEGST,st);GGF=g0;VT.bob=bob;}
   try{const P=[],O=[];for(const r of rec){const ps=LZP.get(r.m);if(!ps)continue;const Y=r.Y;for(const a of ps){P.push({faces:(a.faces||[]).map(f=>({v:f.v.map(v=>lgPt(Y,v))}))});O.push(r);}}
-    const g=.07*G.f,C=seatScan(P,i=>/^(mount|house|pad)/.test(O[i].id),g),off=C.filter(x=>!x.on&&x.pts.length>3).sort((a,b)=>b.pts.length-a.pts.length).slice(0,80);let on=[];for(const x of C)if(x.on)on=on.concat(x.pts);
+    const g=(G.T.foot==='track'&&G.T.bip&&c.toe==='std'?.06:.035)*G.f,C=seatScan(P,i=>/^(mount|house|pad)/.test(O[i].id),g),off=C.filter(x=>!x.on&&x.pts.length>3).sort((a,b)=>b.pts.length-a.pts.length).slice(0,80);let on=[];for(const x of C)if(x.on)on=on.concat(x.pts);
     const bars={};if(on.length)for(const x of off){const n=seatNear2(x.pts,on,g);if(!n)continue;on=on.concat(x.pts);const r=O[n.a[3]];if(!r||!r.id)continue;const iv=lzInv(r.X),d=n.d||1,e=.05*G.f/d,ex=(a,b)=>[0,1,2].map(i=>a[i]+(a[i]-b[i])*e),u=iv(ex(n.a,n.b)),v=iv(ex(n.b,n.a));(bars[r.id]||(bars[r.id]=[])).push(beamPart(u,v,.13*G.f,LGC.iron));}
     const ks=Object.keys(bars);if(ks.length){B=new Map();for(const k of ks)B.set(k,fillMesh(mkMesh(),bars[k],{}));}}catch(e){console.warn(e);}
   if(LZBC.size>60){for(const b of LZBC.values())if(b)for(const m of b.values())freeMesh(m);LZBC.clear();}LZBC.set(key,B);return B;}

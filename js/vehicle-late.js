@@ -2072,7 +2072,7 @@ function drawBiped(VM){const G=legGeom(),BM=bipMeshes(G),M=buildLegMeshes(),{T,l
     drawMesh(c.toe!=='std'?M.foot:BM.foot,Wf,po);
     if(trk&&c.toe==='std'&&BM.plate){// 履帯はひざ→すね→足首の後ろ→地面の先へ折れて回る（作者の指示 2026-12-19）
       // 足を開いたときは、履帯ごとひざの方へ斜めに倒す
-      const VMT=(()=>{const g0=fy-G.fh,k=(K[2]-FT[2])/Math.max(.1,K[1]-g0);if(Math.abs(k)<1e-4)return VM0;const Z=M4.id();Z[6]=k;Z[14]=-k*g0;return M4.mul(VM0,Z);})();const q=w[2]*ts,gy=fy-G.fh-dts,rK=w[1]*.95,r2=q*.62,La=q*1.9,zt=FT[2];
+      const VMT=(()=>{const g0=fy-G.fh,k=(K[2]-FT[2])/Math.max(.1,K[1]-g0);if(Math.abs(k)<1e-4)return VM0;const Z=M4.id();Z[6]=k;Z[14]=-k*g0;return M4.mul(VM0,Z);})();const q=w[2]*ts,gy=fy-G.fh*ts/(G.toeS||1),rK=w[1]*.95,r2=q*.62,La=q*1.9,zt=FT[2];
       const Cs=[[K[0],K[1],rK],[A[0]-F*r2*.6,gy+r2,r2],[A[0]+F*La*.45,gy+r2*.8,r2*.8],[A[0]+F*La,gy+r2,r2]];
       // 通り道の順：ひざ→後ろ下→前下（前へ向かう）。F が負のときも同じ順で外側を選ぶ
       const LP=bipLoop([Cs[0],Cs[1],Cs[3]]),N=Math.max(16,Math.round(LP.tot/(q*.34))),off=(-(LEGST.tsp||0)/ts)*(F>0?1:-1);
