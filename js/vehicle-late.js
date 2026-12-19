@@ -4095,7 +4095,7 @@ function rmInfo(){
     if(c==='h'||c==='e'){const f=c==='h'?'horo':'engines';return Object.assign({n},cut(()=>CFG[f],v=>{CFG[f]=v;},+K.slice(1),M?+M.slice(1):null));}
     if(c==='c'){const f=k=>()=>{for(const q of k){const o=fpHold(q);if(!o)continue;delete o.v;delete o.d;delete o.r;delete o.hn;delete o.fx;carryFree(o.id);}rebuildOcc();};return{n,one:f([K]),both:M?f([K,M]):null};}
     if(c==='r'){const f=k=>()=>{for(const q of k){const [l,i,j]=q.slice(1).split(',');const m=RHT[+l],q0=m.get(i+','+j+',5');if(!q0)continue;for(const [key,v] of [...m])if(key.split(',')[2]==='5'&&v.g===q0.g)m.delete(key);}};return{n,one:f([K]),both:M?f([K,M]):null};}
-    if(/^[XMP]$/.test(c)){const all=()=>{if(c==='M')CFG.marker=false;else{CFG.acc=Object.assign({},CFG.acc);CFG.acc[c==='X'?'boxes':'pipes']=false;}for(const q of[c+'+',c+'-'])if(CFG.endT)delete CFG.endT[q];};
+    if(/^[XMPLA]$/.test(c)){const all=()=>{if(c==='M')CFG.marker=false;else{CFG.acc=Object.assign({},CFG.acc);CFG.acc[{X:'boxes',P:'pipes',L:'lights',A:'ant'}[c]]=false;}for(const q of[c+'+',c+'-'])if(CFG.endT)delete CFG.endT[q];};
       const gone=!M||(fpT(M)||{}).off;return{n,one:()=>{if(gone)all();else fpSet(K,{off:1});},both:gone?null:all};}
     return{n,both:null,one:()=>{if(c==='B')delete CFG.bon;else if(c==='S')delete CFG.hsh;else if(c==='G')CFG.glacis=false;else if(c==='R'){CFG.acc=Object.assign({},CFG.acc);CFG.acc.grille=false;}if(c==='N')fpSet('N',{off:1});else if(CFG.endT)delete CFG.endT[K];}};}
   if(selgOn()){const kd=SELG.kind;
@@ -5225,6 +5225,11 @@ afterLoad(()=>{
   {const _f=finishPaint;finishPaint=function(){const r=_f.apply(this,arguments);if((atTab()||palTab.ext==='装甲床')&&SELE&&/^h/.test(SELE.K))setTimeout(rest,0);return r;};}
   // 別の小分類へ移ったら、前の小分類の部品を持ったままにしない
   {const _s=switchTab;switchTab=function(n){if(atTab()&&n!==palTab.ext&&tool!=='select')pickTool('select');return _s.apply(this,arguments);};}
+  // 車体の小物：付けるとすぐ選ばれる。付いている物は、ボタンを押すと選ぶ（外すのは小窓の「外す」）
+  {const _b=buildPalette;buildPalette=function(){const r=_b.apply(this,arguments);document.querySelectorAll('#pal [data-acc]').forEach(b=>{const f=b.onclick,k=b.dataset.acc,K={lights:'L+',ant:'A+',boxes:'X+',pipes:'P+',marker:'M+',grille:'R',glacis:'G'}[k];
+    const isOn=()=>k==='glacis'?CFG.glacis===true:k==='marker'?CFG.marker!==false:accOn(k),seen=()=>k==='pipes'?maskFull()&&!anyCut(true):!!(cenBox(K)||cenBox(K[0]+'-')),sel=()=>{if(k==='pipes'&&!seen())return false;let q=K;if(k==='pipes'){if((fpT(q)||{}).off)q='P-';rmClear();SELD=null;SELE={K:q};showSel();return true;}if(!cenBox(q)&&q[1]==='+')q=K[0]+'-';if(!cenBox(q))return false;rmClear();SELD=null;SELE={K:q};showSel();return true;};
+    if(isOn()&&!seen()){b.style.opacity='.45';const s=b.querySelector('small');if(s)s.textContent=k==='lights'?'今のバンパーにはない':'今の車体にはない';b.onclick=()=>toast(k==='lights'?'今のバンパーには、別に付く前照灯がありません。前の灯りは「装甲」の「丸い前照灯」などで付けられます':'今の車体の形には、この部品が付く所がありません');return;}
+    b.onclick=e=>{if(isOn()&&sel())return;f.call(b,e);if(isOn()&&!sel())toast('今の車体やバンパーの形では、「'+(ACCS.find(x=>x[0]===k)||[])[1]+'」は見えません');};});return r;};}
   {const _v=vehUiReset;vehUiReset=function(){ATCONT=false;return _v.apply(this,arguments);};}
   buildPalette();
 });
