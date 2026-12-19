@@ -1616,25 +1616,28 @@ afterLoad(()=>setTimeout(ngBoot,300));
    小窓の上のふちの真ん中にある「つまみ」を引くと動く。つまみを2回続けて押すと元の位置に戻る。「≡」→「小窓の位置を元に戻す」で全部戻る。
    位置は元の場所からのずれとして端末に覚える（crawlerPanelOff）。小窓の中身を作り直しても、ずれはそのまま。 */
 const PD={off:(()=>{try{return JSON.parse(localStorage.getItem('crawlerPanelOff')||'{}');}catch(e){return{};}})(),fix:{},css:null};
-const PD_SEL='.panel[id],#tcPanel,#cbPanel,#perfBox,#cbPick',PD_SKIP=new Set(['top','topMenu','adjWin','toast','bkConf','cfgp']);
+const PD_SEL='.panel[id],#tcPanel,#cbPanel,#perfBox,#funcp,#garageBox,#keypBox,#helpBox,#crewBox,#cbPickBox',PD_SKIP=new Set(['top','topMenu','adjWin','toast','bkConf','cfgp']);
 function pdApply(){if(!PD.css){PD.css=document.createElement('style');document.head.appendChild(PD.css);}
   const ids=new Set([...Object.keys(PD.off),...Object.keys(PD.fix)]);
   PD.css.textContent=[...ids].map(id=>{const o=PD.off[id]||[0,0],f=PD.fix[id]||[0,0];return`#${id}{translate:${Math.round(o[0]+f[0])}px ${Math.round(o[1]+f[1])}px !important}`;}).join('\n');}
 function pdSave(){try{localStorage.setItem('crawlerPanelOff',JSON.stringify(PD.off));}catch(e){}}
 function pdReset(){PD.off={};pdSave();pdApply();}
+// つまみでも端でも、つかんでからの動かし方は同じ（小窓の中身が作り直されても途切れないよう、window で受ける）
+let PDR=null;
+function pdDragStart(el,e){const f=PD.fix[el.id]||[0,0],q=PD.off[el.id]||[0,0],o=[q[0]+f[0],q[1]+f[1]];if(f[0]||f[1]){PD.off[el.id]=o.slice();delete PD.fix[el.id];pdApply();}
+  PDR={el,x:e.clientX,y:e.clientY,o,id:e.pointerId,r:el.getBoundingClientRect()};}
+addEventListener('pointermove',e=>{const d=PDR;if(!d||e.pointerId!==d.id)return;e.preventDefault();e.stopPropagation();const r=d.r;
+  const dx=clamp(e.clientX-d.x,Math.min(0,WM_-r.left),Math.max(0,innerWidth-WM_-r.right)),dy=clamp(e.clientY-d.y,Math.min(0,WM_-r.top),Math.max(0,innerHeight-WM_-r.bottom));PD.off[d.el.id]=[d.o[0]+dx,d.o[1]+dy];pdApply();},true);
+for(const ev of['pointerup','pointercancel'])addEventListener(ev,e=>{if(PDR&&e.pointerId===PDR.id){PDR=null;pdSave();}},true);
 function pdGrip(el){if(!el.id||PD_SKIP.has(el.id)||el.tagName==='CANVAS'||el.querySelector(':scope>.pgrip'))return;const cs=getComputedStyle(el);if(cs.position==='static')return;
-  const g=document.createElement('div');g.className='pgrip';g.title='引いて動かす（2回続けて押すと元の位置）';el.appendChild(g);let dr=null,lastT=0;
+  const g=document.createElement('div');g.className='pgrip';g.title='引いて動かす（2回続けて押すと元の位置）';el.appendChild(g);let lastT=0;
   g.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();const now=performance.now();
-    if(now-lastT<350){delete PD.off[el.id];pdSave();pdApply();lastT=0;return;}lastT=now;
-    const f0=PD.fix[el.id]||[0,0],o1=PD.off[el.id]||[0,0],o=[o1[0]+f0[0],o1[1]+f0[1]];if(f0[0]||f0[1]){PD.off[el.id]=o.slice();delete PD.fix[el.id];pdApply();}dr={x:e.clientX,y:e.clientY,o:o.slice(),id:e.pointerId,r:el.getBoundingClientRect()};g.setPointerCapture(e.pointerId);});
-  g.addEventListener('pointermove',e=>{if(!dr||e.pointerId!==dr.id)return;e.preventDefault();let ddx=e.clientX-dr.x,ddy=e.clientY-dr.y;const r=dr.r;
-    ddx=clamp(ddx,Math.min(0,WM_-r.left),Math.max(0,innerWidth-WM_-r.right));ddy=clamp(ddy,Math.min(0,WM_-r.top),Math.max(0,innerHeight-WM_-r.bottom));PD.off[el.id]=[dr.o[0]+ddx,dr.o[1]+ddy];pdApply();});
-  const up=e=>{if(!dr||e.pointerId!==dr.id)return;dr=null;pdSave();};g.addEventListener('pointerup',up);g.addEventListener('pointercancel',up);
+    if(now-lastT<350){delete PD.off[el.id];pdSave();pdApply();lastT=0;return;}lastT=now;pdDragStart(el,e);});
   for(const ev of['click','mousedown','touchstart'])g.addEventListener(ev,e=>e.stopPropagation(),{passive:true});}
 /* ---- 出てきた小窓をいつも画面の中に収める（作者の指示 2026-12-19） ----
    はみ出した分だけ画面の中へ戻す（PD.fix。覚えている場所 PD.off は変えない）。画面より大きい小窓は、縮めて中をスクロールできるようにする。
    「⚙ 調整」の小窓は、パレットの上と下の広い方へ出す。新しく小窓を作るときは WINS に id を足す。 */
-const WM_=6,WINS=['side','lvbar','viewbar','confirm','bkConf','selp','hudTop','hudCam','topMenu','funcp','perfBox','tcPanel','cbPanel','pal','palHelp','adjWin'];
+const WM_=6,WINS=['side','lvbar','viewbar','confirm','bkConf','selp','hudTop','hudCam','topMenu','funcp','perfBox','tcPanel','cbPanel','pal','palHelp','adjWin','garageBox','keypBox','helpBox','crewBox','cbPickBox'];
 const winTall=(el,h)=>{const k=h?Math.floor(h)+'px':'';if((el.dataset.fitH||'')===k)return;el.dataset.fitH=k;el.style.maxHeight=k||el.dataset.mh0||'';if(el.id!=='adjWin')el.style.overflowY=k?'auto':el.dataset.oy0||'';};
 function winFit(id){const el=document.getElementById(id);if(!el||!el.offsetParent&&getComputedStyle(el).display==='none')return false;const r0=el.getBoundingClientRect();if(r0.width<2||r0.height<2)return false;
   if(el.dataset.mh0==null){el.dataset.mh0=el.style.maxHeight;el.dataset.oy0=el.style.overflowY;}
@@ -1654,7 +1657,26 @@ function winFitAll(list){for(let n=0;n<3;n++){let ch=false;for(const id of list|
 afterLoad(()=>{const soon=()=>requestAnimationFrame(()=>winFitAll());for(const ev of['click','pointerup','keyup'])addEventListener(ev,soon,true);addEventListener('resize',()=>{soon();setTimeout(winFitAll,120);});
   if(window.visualViewport)visualViewport.addEventListener('resize',soon);setInterval(()=>winFitAll(),250);
   const FOL=['confirm','bkConf','selp'],tick=()=>{const l=FOL.filter(id=>{const e=document.getElementById(id);return e&&e.style.display==='flex';});if(l.length)winFitAll(l);requestAnimationFrame(tick);};tick();});
-function pdScan(){try{document.querySelectorAll(PD_SEL).forEach(pdGrip);}catch(e){}}
+/* ---- 小窓の端（四方のふち）をつかんでも動かせる（作者の指示 2026-12-19） ----
+   ふちの内側（ボタンなどの無い所）と、すぐ外側の少しの幅。マウスを乗せるとふちが光る。「⚙ 調整」もふちで動く。スクロールの棒の上では動かさない。 */
+const EDGEW=WINS.filter(i=>i!=='topMenu'&&i!=='palHelp');
+function edgeWin(t,x,y,touch){if(!t||!t.closest||document.body.classList.contains('titling'))return null;
+  if(t===cv){const o=touch?10:5;for(const id of EDGEW){const el=document.getElementById(id);if(!el||el.style.display==='none')continue;const r=el.getBoundingClientRect();
+      if(r.width>2&&r.height>2&&x>=r.left-o&&x<=r.right+o&&y>=r.top-o&&y<=r.bottom+o&&getComputedStyle(el).visibility!=='hidden')return el;}return null;}
+  if(t.closest('button,input,select,textarea,label,a,.it,.pgrip,.ah'))return null;
+  let el=t;while(el&&!EDGEW.includes(el.id))el=el.parentElement;if(!el)return null;
+  for(let p=t;p;p=p.parentElement){if(p.scrollHeight>p.clientHeight+1&&p.offsetWidth-p.clientWidth>4){const q=p.getBoundingClientRect();if(x>q.left+p.clientLeft+p.clientWidth&&x<q.right-p.clientLeft)return null;}if(p===el)break;}
+  const r=el.getBoundingClientRect(),n=touch?14:9;return x-r.left<n||r.right-x<n||y-r.top<n||r.bottom-y<n?el:null;}
+{let hot=null,eat=null;const setHot=el=>{if(hot===el)return;if(hot)hot.classList.remove('wedge');hot=el;if(el)el.classList.add('wedge');document.documentElement.classList.toggle('wedgec',!!el);};
+  addEventListener('pointerdown',e=>{eat=null;if(e.button||PDR||!e.isPrimary)return;const el=edgeWin(e.target,e.clientX,e.clientY,e.pointerType!=='mouse');if(!el)return;
+    e.preventDefault();e.stopPropagation();setHot(el);eat=e.pointerId;if(el.id==='adjWin')el._grab(e);else pdDragStart(el,e);},true);
+  addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&!e.buttons)setHot(edgeWin(e.target,e.clientX,e.clientY,false));},true);
+  for(const ev of['pointerup','pointercancel'])addEventListener(ev,e=>{if(e.pointerId===eat)setHot(null);},true);
+  addEventListener('click',e=>{if(eat!=null){eat=null;e.stopPropagation();e.preventDefault();}},true);// 動かしたあとに、下の物を押したことにしない
+  addEventListener('touchstart',e=>{const t=e.touches[0];if(e.touches.length===1&&edgeWin(e.target,t.clientX,t.clientY,true)&&e.cancelable)e.preventDefault();},{capture:true,passive:false});
+  for(const k of['garage','keyp','help']){const b=document.querySelector('#'+k+'>.box');if(b)b.id=k+'Box';}
+  const st=document.createElement('style');st.textContent='.wedge{outline:2px solid #ffc060;outline-offset:-1px}.wedgec,.wedgec *{cursor:move!important}.modal>.box,#crewBox,#cbPickBox{position:relative}';document.head.appendChild(st);}
+function pdScan(){try{const q=document.querySelector('#cbPick>div');if(q&&!q.id)q.id='cbPickBox';document.querySelectorAll(PD_SEL).forEach(pdGrip);}catch(e){}}
 {const st=document.createElement('style');st.textContent='.pgrip{position:absolute;top:0;left:50%;width:46px;height:14px;margin-left:-23px;z-index:60;cursor:grab;touch-action:none}'
   +'.pgrip::before{content:"";position:absolute;left:9px;right:9px;top:4px;height:4px;border-radius:3px;background:rgba(232,162,58,0.75);box-shadow:0 0 0 1px rgba(0,0,0,0.35)}'
   +'.pgrip:hover::before{background:#ffc060}';document.head.appendChild(st);}
