@@ -1286,7 +1286,7 @@ const CITYUI={open:false,city:null,page:'top'};
   const b=document.createElement('button');b.id='bCity';b.style.display='none';document.getElementById('hudTop').appendChild(b);b.onclick=()=>{const c=cityAt(VEH.x,VEH.z);if(c&&Math.abs(VEH.v)<0.3)openCity(c);};
   window.addEventListener('resize',()=>{if(CITYUI.open)paintCity();});})();
 // 都市に止まっているときだけ「入る」ボタンを出す
-function cityBtnTick(){const b=document.getElementById('bCity');if(!b)return;const c=DRIVE.on&&!CITYUI.open?cityAt(VEH.x,VEH.z):null;const show=c&&Math.abs(VEH.v)<0.3;b.style.display=show?'':'none';if(show)b.textContent=`🏙 ${c.name}に入る`;}
+function cityBtnTick(){const b=document.getElementById('bCity');if(!b)return;const c=DRIVE.on&&!CITYUI.open?cityAt(VEH.x,VEH.z):null;const show=c&&Math.abs(VEH.v)<0.3;b.style.display=show?'':'none';if(show){b.textContent=`🏙 ${c.name}に入る`;cartLoad(c.name);}}
 function openCity(c){for(const q of quitters()){dismissCrew(q);toast(`${q.name}は気分が悪く、車両を降りてしまいました`);}CITYUI.open=true;CITYUI.city=c;arriveJobs(c);CITYUI.page='top';DPAD.clear();VEH.v=0;document.getElementById('cityui').style.display='block';document.getElementById('drivehud').style.display='none';saveWorld();paintCity();renderCity();}
 function closeCity(){CITYUI.open=false;document.getElementById('cityui').style.display='none';if(DRIVE.on)document.getElementById('drivehud').style.display='block';saveInv();saveCr();}
 // ---- 積める量の残り（種類ごと） ----
@@ -1334,7 +1334,32 @@ const CITYTALK={'ハルシャ':'「クレーターの真ん中へ近づくほど
   'タリアリ':'「ここからなら荒野がよく見える。……どこで何が動いてるか、調べてくれる人を探してるんだ」','クラーゾ':'「最近、いちばん下で磁石が狂うんだ。……妙な連中も増えた。水と食べ物は外から運んでもらうしかない」',
   'ルーメ':'「ここでは指導者の決まりがすべてだ。……中心の霧を見張るのが、わしらの務めさ」'};
 /* ---- 一枚絵（都市ごとに手続きで描く） ---- */
-function paintCity(){const cv=document.getElementById('citycv'),c=CITYUI.city;const W=cv.width=cv.clientWidth*Math.min(2,devicePixelRatio||1),H=cv.height=cv.clientHeight*Math.min(2,devicePixelRatio||1);const g=cv.getContext('2d');
+// 作者のイラストの題材と色を元に描き起こした絵（img/city。昼の絵と、夜に重ねる灯りの絵。道具は voxel-tools/city_art/paint9.js）。[ファイル名, 上に足した広さ, 見せたい所の横の位置0〜1, 夜の暗さ]
+const CARTK={'ハルシャ':['harsha',300,0.46],'鉄塔市ヴァラ':['vala',300,0.55],'ガルナ':['garna',300,0.5],'チャルカム':['chalkam',300,0.4],'クラーゾ':['klazo',300,0.5],'タリアリ':['tariari',300,0.52],'ドレン交易所':['dren',300,0.5],'ルーメ':['lume',300,0.5,0.7],'塩湖のケル':['kel',300,0.42],'南の検問所':['kenmon',300,0.55]},CART={};
+function cartLoad(name){const k=CARTK[name];if(!k)return null;let o=CART[name];if(o)return o;o=CART[name]={k,n:0,bad:false};const one=s=>{const im=new Image();im.onload=()=>{if(++o.n===2&&CITYUI.open&&CITYUI.city.name===name)paintCity();};im.onerror=()=>{o.bad=true;if(CITYUI.open&&CITYUI.city.name===name)paintCity();};im.src='img/city/'+k[0]+s+'.webp';return im;};o.a=one('');o.l=one('_n');return o;}
+function paintCity(){const c=CITYUI.city,o=cartLoad(c.name);if(!o||o.bad)return paintCityOld();const cv=document.getElementById('citycv'),pr=Math.min(2,devicePixelRatio||1),w=cv.clientWidth,h=cv.clientHeight,g=cv.getContext('2d');cv.width=w*pr;cv.height=h*pr;g.scale(pr,pr);
+  if(o.n<2){g.fillStyle='#1c1815';g.fillRect(0,0,w,h);return;}
+  // 右の（細い画面では下の）メニューに隠れない所へ、街が収まるように置く
+  const tall=w<=760,vw=tall?w:w-Math.min(430,w*0.46)-14,vh=tall?h*0.42:h,[,T,fx,dk]=o.k,IW=1216,IH=o.a.height;let s=Math.min(vw*1.1/IW,vh*1.04/832);s=Math.max(s,tall?vh/832:Math.min(h/IH,vw/(0.64*IW)));
+  const iw=IW*s,x0=iw<=vw?0:clamp(vw/2-fx*iw,vw-iw,0),y0=IH*s<h&&!tall?(h-IH*s)*0.2:clamp(vh*0.5-(T+416)*s,Math.min(0,vh-IH*s),0);
+  // 絵が届かない右側（メニューの後ろ）は、折り返した絵を大きくぼかしてなじませる。同じ街が2つ並んで見えないように
+  const mk=(a,b)=>{const q=document.createElement('canvas');q.width=Math.max(2,Math.ceil(a));q.height=Math.max(2,Math.ceil(b));return q;};
+  const hq=G=>{G.imageSmoothingEnabled=true;G.imageSmoothingQuality='high';return G;},ih=IH*s;
+  const put=im=>{const xe=x0+iw,ye=y0+ih;if(xe>w-1&&y0<=0.5&&ye>h-1){g.drawImage(im,x0,y0,iw,ih);return;}
+    // 下にしく、折り返してぼかした絵
+    let q=mk(w/3,h/3);{const G=hq(q.getContext('2d'));for(let a=0;x0+a*iw<w;a++)for(let b=-1;b<2;b++){const X=x0+a*iw,Y=y0+b*ih;if(Y>h||Y+ih<0)continue;G.setTransform(1/3,0,0,1/3,0,0);G.translate(a&1?X+iw:X,b&1?Y+ih:Y);G.scale(a&1?-1:1,b&1?-1:1);G.drawImage(im,-0.8,-0.8,iw+1.6,ih+1.6);}}
+    for(const z of[8,24,48]){const n=mk(w/z,h/z);hq(n.getContext('2d')).drawImage(q,0,0,n.width,n.height);q=n;}
+    const F=mk(w*pr,h*pr),G=hq(F.getContext('2d'));G.scale(pr,pr);G.drawImage(im,x0,y0,iw,ih);G.globalCompositeOperation='destination-in';
+    const fade=(a,b,c,d)=>{const r=G.createLinearGradient(a,b,c,d);r.addColorStop(0,'#000');r.addColorStop(1,'rgba(0,0,0,0)');G.fillStyle=r;G.fillRect(0,0,w,h);};
+    if(xe<w)fade(xe-iw*0.09,0,xe-1,0);if(y0>0)fade(0,y0+ih*0.1,0,y0+1);if(ye<h)fade(0,ye-ih*0.1,0,ye-1);
+    G.globalCompositeOperation='destination-over';G.drawImage(q,0,0,w,h);g.drawImage(F,0,0,w,h);};
+  const hr=hour(),n=Math.max(smooth01((hr-18.3)/1.4),1-smooth01((hr-4.6)/1.5)),d=Math.max(0,Math.min(smooth01((hr-16.3)/1.6),1-smooth01((hr-18.6)/1.2)),Math.min(smooth01((hr-4.8)/1),1-smooth01((hr-5.9)/1.6)));
+  put(o.a);const mul=(a,b,k)=>{if(k<0.01)return;g.save();g.globalCompositeOperation='multiply';const G=g.createLinearGradient(0,0,0,h);const f=q=>`rgb(${q.map(v=>Math.round(255+(v-255)*k)).join(',')})`;G.addColorStop(0,f(a));G.addColorStop(0.75,f(b));g.fillStyle=G;g.fillRect(0,0,w,h);g.restore();};
+  mul([190,146,172],[255,198,146],d*(dk?0.4:1));mul([46,54,98],[66,70,112],n*(dk||1));
+  const li=Math.max(n,d*0.5);if(li>0.01){g.save();g.globalCompositeOperation='lighter';g.globalAlpha=li;put(o.l);g.restore();}
+  const vg=g.createRadialGradient(vw*0.5,vh*0.5,Math.min(vw,vh)*0.45,vw*0.5,vh*0.5,Math.max(vw,vh)*0.95);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.38)');g.fillStyle=vg;g.fillRect(0,0,w,h);}
+// 絵のファイルが読めないときだけ使う、前の絵
+function paintCityOld(){const cv=document.getElementById('citycv'),c=CITYUI.city;const W=cv.width=cv.clientWidth*Math.min(2,devicePixelRatio||1),H=cv.height=cv.clientHeight*Math.min(2,devicePixelRatio||1);const g=cv.getContext('2d');
   const R=rng(c.name.length*977+c.x|0),hr=hour(),night=hr<5||hr>=19.5,dusk=(hr>=17&&hr<19.5)||(hr>=5&&hr<7);const S=Math.min(W,H)/800;
   const hz=H*0.58;// 地平線
   // 空
