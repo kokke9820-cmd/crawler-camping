@@ -273,11 +273,16 @@
   - 中原（中心から約11〜17km）：ゲームの時刻で砂嵐と青空が入れ替わる（40日分で数えて、青空が約3割・ふつうの砂嵐が約5割半・強い砂嵐が約1割半）。砂嵐では霧が近づくが、今までの「砂嵐」ほどは迫らない。
   - 中心（約11.2kmから暗くなり始め、7.7kmより内は昼でも黒い空）：一面の黒い雲と、地平線の近くの茶色い明かり、雷。8.2kmから灰が舞い始め、4.6kmより内は灰の嵐。星は出ない。
   - 中心の方を見ると、どこからでも黒い嵐の雲のかたまりと稲妻が見える（中心から遠いほど小さい。砂嵐の間はかすむ）。前にあった中心の紫の霧の柱はなくした。
+  - 広大な嵐（作者の指示 2026-12-19「嵐をさらに広大にし、空の色を自然に黒にフェードして。写真をモデルにして。繰り返し講評して自然な変化と壮大な光景を両立して」。写真3枚と比べて見て直すを8回。前の黒いかたまりの絵と入れ替えた）：中心に、直径約45km・高さ約13kmの渦巻く嵐の雲を立体として置いた。中心では雲の底が低く（約1km）暗く、外へ行くほど雲の底が上がって薄い屋根になり、すき間から空が見える。どこから見ても本当の位置と大きさなので、近づくほど頭の上まで覆われる。雲は中心を軸にゆっくり回る。
+    - 色のなじみ：中心の方角ほど空がだんだん暗くなる薄い幕を重ね、青・砂色・赤から黒へ境目なく変わる。昼は青みの灰色、夜は青と紫、山側では雲に赤い光がうつる。地平線の近くには、ところどころ暖かい明かりと雨の幕のすじ。中心を向くほど地面の霞も暗くなる。
+    - 稲妻：地面へ落ちる物と、雲の中だけで光る物が半分ずつ。雲の薄い所ほど明るく透けて、内側から照らされて見える。
+    - 描き方：車両の絵とは別の描く場所（WebGL2）で、ぐるり一周の雲の絵を細い帯ごとに少しずつ計算し、200m動くか24秒たつと作り直して、前の絵から溶けるように入れ替える。帯の幅は端末の速さに合わせて自動で変わる。WebGL2 が使えない端末では雲は出ず、空の色だけが変わる。作者のPCで、計算と描くのが1コマあたりそれぞれ約1ミリ秒。iPadでの重さはまだ測っていない。
+    - 中身は js/map.js の STG・STG_N（雲のもこもこの元）・STG_P（立体の雲の計算）・STG_C（色と稲妻の光）・vsInit・vsReady・vsStep・vsDraw と、wxSky（霞を暗くする）・wxBolts・wxStorm・wxWork。画像 D:\Documents\voxel-tools\game_shots\2026-12-19\sky\ の sky2_kel_lake.jpg・sky2_plain_to_center.jpg・sky2_blue_to_black.jpg・sky2_sandstorm.jpg・sky2_center.jpg・sky2_bridge_red.jpg・sky2_bridge_night.jpg（稲妻は撮るために光った瞬間で止めた）。
   - 雷：1.6〜6秒ごとに1〜2本。実際の場所に落ちるので、近いほど大きく、空と地面も少し明るくなる。まぶしすぎないよう、光はゆっくり消え、強くしすぎない。音はない。
   - 運転中の小窓の「天気」のボタンは「自動（今の空の名前）→ 晴れ → 砂嵐 → 自動」。最初は自動。晴れ・砂嵐にすると雷・灰・中原の入れ替わりは止まるが、場所ごとの空の色は残る。砂嵐は今までと同じ強さ（霧が約65mまで迫る）。歩行試験・射撃の試験の試験場では、場所の空は出ない。
-  - 重さ：雲は3枚の絵（中心の雲・遠くの嵐・筋雲）を、開いたときに毎コマ少しずつ作ってから使い回す（できるまでの数秒〜十数秒は雲が出ない）。iPadでの重さはまだ測っていない。
+  - 重さ：筋雲の絵は開いたときに毎コマ少しずつ作って使い回し、中心の嵐は上の「描き方」のとおり（どちらも、できるまでの数秒は雲が出ない）。iPadでの重さはまだ測っていない。
   - あわせて、タリアリの近くでは手前の地面の霞を薄くし、色を谷の地面に合わせた。
-  - 中身は js/map.js の WX・wxZone・wxSand・wxTick・wxSky・wxDust・wxBolts・wxMake・wxWork・wxCloud・wxDome・wxStreak・wxBand・wxStorm・drawAsh・drawStorm と fogD（WX.k＝砂の色と筋、WX.fk＝霧の濃さ）、js/game.js の frame・vgN。画像 D:\Documents\voxel-tools\game_shots\2026-12-19\sky\ の sky1_bridge_red.jpg・sky1_bridge_night.jpg・sky1_tariari.jpg・sky1_plain_sand.jpg・sky1_plain_blue.jpg・sky1_center.jpg。
+  - 中身は js/map.js の WX・wxZone・wxSand・wxTick・wxSky・wxDust・wxBolts・wxMake・wxWork・wxStreak・wxBand・wxStorm・drawAsh・drawStorm と fogD（WX.k＝砂の色と筋、WX.fk＝霧の濃さ）、js/game.js の frame・vgN。画像 D:\Documents\voxel-tools\game_shots\2026-12-19\sky\ の sky1_bridge_red.jpg・sky1_bridge_night.jpg・sky1_tariari.jpg・sky1_plain_sand.jpg・sky1_plain_blue.jpg・sky1_center.jpg。
 
 ## 車両の設計
 
