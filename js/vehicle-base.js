@@ -2581,6 +2581,8 @@ function mirrorX(list,from){for(let q=from;q<list.length;q++){const p=list[q];
 /* ---- 車両全体 ---- */
 function buildVehicle(){const _t0=performance.now();try{return buildVehicle0();}finally{PERF.buildMs=performance.now()-_t0;}}
 // 自由に動かせる物の印。左右にある物は、右が「+」・左が「-」。動かす仕組みは js/vehicle.js の「すべてのパーツを自由に動かす」（fpApply）
+// 設置物ごとの、描いた部品（押した所に本当に見えている物を選ぶため。pickItemRay が使う）
+let ITG=new Map();
 // sz＝-1 なら＋側（z が大きい方）、1 なら−側
 function fpTagZ(p,K,sz){p.fpK=K+(sz<0?'+':'-');return p;}
 function fpTag(p,K){p.fpK=K+(p.cz>0?'+':'-');return p;}
@@ -2673,7 +2675,7 @@ function buildVehicle0(){
     base.push(edgeBox(A.g,o-0.02,o+0.004,cl+0.01,FY-0.01,c,{top:HULLT}));if(v.body==='rivet'||v.body==='armor'){const q=partOf([]);const [nx,,nz]=A.g.n;const sg=[];for(let t=0.08;t<1;t+=0.14){const a=[A.g.a[0]+(A.g.b[0]-A.g.a[0])*t+nx*(o+0.006),FY-0.12,A.g.a[1]+(A.g.b[1]-A.g.a[1])*t+nz*(o+0.006)];sg.push([a,[a[0],a[1]+0.02,a[2]]]);}addLines(q,null,[0,0,0],sg,'rgba(20,18,12,0.8)',2);q.cx=a0x(A);q.cy=FY;q.cz=0;base.push(q);}
     wallPattern(base,A.g,cl+0.02,FY-0.02,o+0.006,v);});});
   // 家具
-  ROTSINK=RT_;try{for(const it of items)buildItemParts(it,lv[it.lv].nw);}finally{ROTSINK=null;}
+  ROTSINK=RT_;try{ITG=new Map();for(const it of items){const A=lv[it.lv].nw,n0=A.length;buildItemParts(it,A);ITG.set(it.id,{a:A.slice(n0)});}}finally{ROTSINK=null;}
   // 階段の穴の手すり・昇降機の枠・ハッチの蓋・屋根の装備
   for(const o of items){const d=ITEMS[o.t];const c=l2g(o,d.w/2,d.d/2),wp=g2w(c[0],c[1]);
     if(o.t==='stairs'&&o.lv+1<NLV){const s=stairInfo(o);const k=o.lv+1;
