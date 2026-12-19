@@ -673,7 +673,8 @@ void main(){
   else if(vk>1.5)c=uNight>0.3?vec3(1.,.78,.47):vCol*sh*uLight;
   else if(vk>0.5)c=vk<0.8?vCol*min(uLight,vec3(1.)):vCol; // 0.7＝影をつけず、昼夜の明るさだけに合わせる（遠くの白い物）
   else{vec3 a=vCol;if(vk>0.1&&uPaint.a>0.5){float l=dot(vCol,vec3(.3,.59,.11));vec3 pc=uPaint.rgb;if(uPat>0.5){float t=patK(vLoc);pc=t>1.5?uPc3:(t>0.5?uPc2:pc);}a=pc*clamp(l/0.4,0.35,1.7);}
-    if(dl>0.5)a=grime(a,n,dl);float dk=1.;if(uDOn>0.5)a=dmgCol(a,dq,dm,dk);c=a*sh*dk*uLight;}
+    if(dl>0.5)a=grime(a,n,dl);float dk=1.;if(uDOn>0.5)a=dmgCol(a,dq,dm,dk);c=a*sh*dk*uLight;
+    if((vk>.05&&vk<.1)||(vk>.35&&vk<.5)){vec3 hv=normalize(normalize(uEye-vWorld)+uLD);float hs=max(0.,dot(n,hv));c+=(pow(hs,40.)*.34+pow(hs,9.)*.03)*uLight*dk;}} // つや（部品の gl）
   if(uFogOn>1.5){float d=distance(vWorld,uEye)*(1.-0.8*clamp((vWorld.y-uEye.y+5.)/170.,0.,1.));float t=clamp((d-uFogD.x)/max(1.,uFogD.y),0.,1.);t=1.-(1.-t)*(1.-t);if(uFogOn>2.99&&t>0.985)discard;c=mix(c,uFog,t*min(1.,uFogOn-2.));}
   else if(uFogOn>0.5){float d=distance(vWorld,uEye);c=mix(c,uFog,clamp((d-uFogD.x)/max(1.,uFogD.y),0.,.88));}
   c=mix(c,uTint.rgb,uTint.a);
@@ -738,14 +739,20 @@ if(gl){PM=mkProg(VS_MAIN,FS_MAIN);PL=mkProg(VS_LINE,FS_LINE);PN=mkProg(VS_LINK,F
 const STRIDE=12; // pos3 nor3 col3 kind1 wrap2
 const _colCache={};
 function parseRGBA(s){if(_colCache[s])return _colCache[s];const m=s.match(/[\d.]+/g).map(Number);const r=[m[0]/255,m[1]/255,m[2]/255,m.length>3?m[3]:1];_colCache[s]=r;return r}
+// なめらかな面（部品の sm）：同じ点に集まる面の向きをならす。角（約46°より折れた所）はそのまま残す
+function smoothN(F){const M=new Map(),K=q=>Math.round(q[0]*2e3)*73856093^Math.round(q[1]*2e3)*19349663^Math.round(q[2]*2e3)*83492791;
+  const ks=F.map(f=>f.v.map(q=>{const k=K(q);let a=M.get(k);if(!a)M.set(k,a=[]);a.push(f.n);return k;}));
+  return F.map((f,i)=>ks[i].map(k=>{const n=f.n;let x=0,y=0,z=0;for(const m of M.get(k))if(m[0]*n[0]+m[1]*n[1]+m[2]*n[2]>0.69){x+=m[0];y+=m[1];z+=m[2];}const l=Math.hypot(x,y,z)||1;return[x/l,y/l,z/l];}));}
 function geomFromParts(parts,opt){
   opt=opt||{};const T=[],Lv=[];const ink=opt.ink||0;
   for(const p of parts){
+    const SN=p.sm?smoothN(p.faces):null;let fi=0;
     const kind0=p.em?1:p.sun?0.7:p.win?2:p.glass?3:0;const wx=p.wrapX!=null?p.wrapX:0,wf=p.wrapX!=null?1:0;
     for(const f of p.faces){
       const c=f.c,cr=c[0]/255,cg=c[1]/255,cb=c[2]/255,n=f.n,v=f.v;
       // 色の付いた面は塗り替えられる印（0.25）。灰色・黒（ゴムや鉄）はそのまま
-      let kind=kind0;if(!kind){const mx=Math.max(cr,cg,cb),mn=Math.min(cr,cg,cb);if(mx>0.16&&(mx-mn)/mx>0.17)kind=0.25;}{const dd=f.dt!=null?f.dt:p.dirt;if(!kind0&&dd)kind+=10*dd;}if(f.gd)kind=-1-kind0; // 街の粗い地面の印（近くでは描かない）
+      let kind=kind0;if(!kind){const mx=Math.max(cr,cg,cb),mn=Math.min(cr,cg,cb);if(mx>0.16&&(mx-mn)/mx>0.17)kind=p.gl?0.4:0.25;else if(p.gl)kind=0.07;}{const dd=f.dt!=null?f.dt:p.dirt;if(!kind0&&dd)kind+=10*dd;}if(f.gd)kind=-1-kind0; // 街の粗い地面の印（近くでは描かない）
+      if(SN){const m=SN[fi++],Q=i=>{const q=v[i],k=m[i];T.push(q[0],q[1],q[2],k[0],k[1],k[2],cr,cg,cb,kind,wx,wf);};for(let i=1;i+1<v.length;i++){Q(0);Q(i);Q(i+1);}continue;}
       const P=(q)=>T.push(q[0],q[1],q[2],n[0],n[1],n[2],cr,cg,cb,kind,wx,wf);
       if(v.length===3){P(v[0]);P(v[1]);P(v[2]);}
       else if(v.length===4){P(v[0]);P(v[1]);P(v[2]);P(v[0]);P(v[2]);P(v[3]);}
