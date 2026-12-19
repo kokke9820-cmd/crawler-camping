@@ -5393,3 +5393,95 @@ afterLoad(()=>{
   {const _d=drawArms;drawArms=function(VM){return split(_d,VM,()=>armCfg().P,pfx,p=>{const q=armPose(p);return q?[q.mx,effClear()+(FY-effClear())*.78+(p.mh||0),q.mz]:[0,0,0];});};}
   buildVehicle();
 });
+
+/* ==== 左右対称に置くか置かないかを、すべての物で選べるようにする（作者の指示 2026-12-19「左右対称に置くか置かないか選べる機能をすべてに付ける」） ====
+   右の細い帯の「左右対称」ボタン1つ。覚える値は3つ（端末に覚える SNP）：
+     外側の物（足回り・腕・外壁・窓・塗装・装甲・取り付け・積荷・武装）＝BKS.mir（最初はオン。LEGSYM・TIRESYM・ARMSYM もこれに合わせる）
+     部屋・車台・支え・外観の型＝SNP.mirB（最初はオフ） ／ 車内の物＝SNP.mirI（最初はオフ）
+   symOn()＝今開いているタブでオンか。新しい置き方を足すときは、囲む物は paintRect、外壁・境の物は edgeApply、マスに置く物は items に入れれば、ここで反対側にも付く。 ==== */
+const symKey=()=>{if(editMode==='int')return'mirI';if(editMode!=='ext')return null;const g=grpOf('ext',palTab.ext);return g&&/車台|型/.test(g[0])?'mirB':'mir';};
+const symOn=()=>{const k=symKey();return k==='mir'?!!BKS.mir:k?!!SNP[k]:false;};
+// 1つしか付かない物（バンパー・後部など）のタブには出さない
+const symTabOk=()=>{const k=symKey();return!!k&&!(k!=='mirI'&&['バンパー','簡単な形','後部','ボンネット','小物'].includes(palTab.ext));};
+function symSet(v){const k=symKey();if(k==='mir')BKS.mir=v;else if(k)SNP[k]=v;snpSave();toast(v?'左右対称：オン。反対側にも一緒に置きます':'左右対称：オフ。押した側だけに置きます');buildPalette();}
+// f を動かし、その間に出た知らせを集める
+function symHush(f){const t=toast,m=[];toast=s=>{m.push(String(s));};toast._t=t._t;let r;try{r=f();}finally{toast=t;}return{r,m:m[m.length-1]||''};}
+// マス目を外へ広げると場所がずれるので、ずれた量を足しておく
+const SYMSH={i:0,j:0};
+// 境（壁・扉・外壁）の反対側。扉は幅の分だけずらす
+function symEdge(e){const E=EDGET[tool]||{},w=E.t==='door'&&E.st?doorW:1,j=e.d===0?W-e.j-w:W-2-e.j;return Object.assign({},e,{j});}
+// 囲む道具の分け方：own＝自分で左右に付ける／obj＝1つの物ができる（真ん中にかかるときは1つだけ）／cell＝マスごと（真ん中にかかるときは範囲を左右にそろえる）
+function symKind(P){const t=P.track;if(P.eng)return'eng';if(P.carry)return P.v==='add'?'obj':P.v==='load'?'own':'cell';if(P.cargo)return'cargo';
+  if(t){if(/^(leg|tire|arm)/.test(t)||/^(merge|unmerge|cgroup|ceach|cnone)$/.test(t)||/^g/.test(t)&&gearKind()!=='track')return'own';return t==='add'?'obj':'trk';}
+  if(P.horo)return/^(del|fit|paint|reset)$/.test(P.v)?'cell':'obj';if(P.roof)return'obj';return'cell';}
+const symRect=p=>({j0:Math.min(p.a[1],p.b[1]),j1:Math.max(p.a[1],p.b[1])});
+// 反対側にも置く（置いた物 o の鏡写し）。戻り値：2＝両側、1＝真ん中、文字＝置けない訳
+function symPut(o){const m=symOf(o);if(!m)return 1;if(o.on!=null){const b=items.find(x=>x.id===o.on),bm=b&&itMate(b);if(bm)m.on=bm.id;else delete m.on;}
+  const tr=m.tier;delete m.tier;m.id=-1;const st=stackTarget(m);if(st)return'ほかの積荷があります';const w=fitsWhy(m,m.i,m.j,m.r);if(!w.ok)return w.why||'場所がありません';
+  m.id=nextId++;items.push(m);rebuildOcc();if(tr!=null&&tr!==1){if(tr>1&&!TESTMODE){const n=history[history.length-1];setTier(m,tr);if(history[history.length-1]!==n)history.pop();}else m.tier=tr;}return 2;}
+afterLoad(()=>{
+  {const _r=resizeHull;resizeHull=function(nL,nW,di,dj,f){SYMSH.i+=di||0;SYMSH.j+=dj||0;return _r(nL,nW,di,dj,f);};}
+  // マスに置く物（車内の家具・設備、外の設置物、積荷の段）
+  symAdd=function(o){if(!symOn())return;const nm=ITEMS[o.t].name,r=symPut(o);if(r===2)changed();toast(r===2?`「${nm}」を左右対称に2つ置きました`:r===1?`「${nm}」を置きました（真ん中なので1つだけ）`:`「${nm}」を片側だけ置きました。反対側は置けません：${r}`);};
+  const put=(f,ext)=>function(){if(!symOn())return f.apply(this,arguments);const B=new Map(items.map(o=>[o.id,o.n]));const r=f.apply(this,arguments);const n=items.filter(o=>!B.has(o.id));
+    if(n.length===1&&!ext())symAdd(n[0]);
+    else if(!n.length){const s=items.find(o=>B.get(o.id)!==o.n&&ITEMS[o.t]&&ITEMS[o.t].cargo),m=s&&itMate(s);if(m&&cargoN(m)<cargoN(s)){m.n=cargoN(m)+1;changed();toast(`左右対称に${cargoN(s)}段目を積みました`);}}return r;};
+  {const _t=tap,it=put(_t,()=>editMode==='ext');tap=function(x,y,type){
+    if(ITEMS[tool]&&!pending)return it.apply(this,arguments);if(!symOn())return _t.apply(this,arguments);
+    // 撤去：反対側の同じ物も一緒に
+    if(tool==='erase'){const B=items.slice(),r=_t.apply(this,arguments);const g=B.filter(o=>!items.includes(o));if(g.length===1){const m=itMate(g[0]);if(m){items=items.filter(o=>o!==m);changed();toast(`「${ITEMS[m.t].name}」を左右とも撤去しました`);}}return r;}
+    // 操縦室の前・設置物の色
+    const K={cabfSet:['cf'],cabPaint:['cpc'],itemPaint:['pc']}[tool];if(K){const o=pickItemRay(x,y),h=history[history.length-1],r=_t.apply(this,arguments);const m=o&&history[history.length-1]!==h&&itMate(o);if(m&&K.some(k=>m[k]!==o[k])){for(const k of K)if(o[k]!=null)m[k]=JSON.parse(JSON.stringify(o[k]));else delete m[k];changed(true);}return r;}
+    return _t.apply(this,arguments);};}
+  {const _p=placePending,it=put(_p,()=>editMode==='ext');placePending=function(){return pending&&pending.kind==='item'?it():_p();};document.getElementById('cfOk').onclick=()=>placePending();}
+  // 型：部屋・家具・扉をまとめて鏡写しに
+  {const _a=applyTemplate;applyTemplate=function(tm,ai,aj){const s=_a(tm,ai,aj);if(!pending||pending.kind!=='tmpl'||!symOn())return s;const bj=W-aj-tm.d;if(bj===aj)return s;
+    if(Math.abs(bj-aj)<tm.d){setTimeout(()=>toast('真ん中にかかるので、型は1つだけ置きました'),0);return s;}
+    const flip=a=>{const r=[];for(let y=tm.d-1;y>=0;y--)for(let x=0;x<tm.w;x++)r.push(a[y*tm.w+x]);return r;};
+    return s+_a(Object.assign({},tm,{cells:flip(tm.cells),fm:flip(tm.fm),edges:(tm.edges||[]).map(([x,y,d,t,st,w,m])=>[x,d===0?tm.d-1-y:tm.d-2-y,d,t,st,w,w>1&&d===0?w-1-(m||0):m]),
+      items:tm.items.map(o=>Object.assign({},o,{j:tm.d-o.j-fp(o)[1],r:(4-(o.r||0))&3},o.a?{a:(24-o.a)%24}:{}))}),ai,bj);};}
+  // 壁・窓・扉・ハッチ・柵・外壁の材質と塗装・装甲
+  {const _e=edgeApply;edgeApply=function(e){if(!e||!epaint||!symOn())return _e(e);const E=EDGET[tool]||{},ep=epaint,k=e.k!=null?e.k:curLv,id=q=>k+'|'+q.i+','+q.j+','+q.d,was=ep.done.has(id(e)),ok=!was&&edgeTargets(e).ok;
+    _e(e);if(was||!ok||E.wpsave)return;const m=symEdge(e);if(m.j===e.j||ep.done.has(id(m)))return;
+    const w=E.t==='door'&&E.st?doorW:1;if(e.d===0&&Math.abs(m.j-e.j)<w)return;
+    const T=edgeTargets(m);if(!T.ok){ep.done.add(id(m));if(T.why&&!ep.warned){toast('片側だけ付けました。反対側は付けられません：'+T.why);ep.warned=1;}return;}
+    _e(m);ep.last=e;};}
+  // 囲んで置く物
+  {const _p=paintRect;paintRect=function(){const p=paint,P=p&&PAINT[p.tool];if(!P||!symOn())return _p();const kd=symKind(P),W0=W;if(kd==='own')return _p();
+    const r=symRect(p),mj=j=>W0-1-j,same=r.j0===mj(r.j1),cross=!same&&r.j0<=mj(r.j0)&&r.j1>=mj(r.j1);
+    if(same&&kd!=='cargo'&&kd!=='eng')return _p();
+    const run=(a,b)=>{const q=paint;paint=Object.assign({},q,{a,b});try{return symHush(_p);}finally{paint=q;}};
+    // 1つ目と2つ目の結果をまとめて知らせる
+    const tell=(A,B)=>{if(A.r&&B.r){const t=P.deck||P.hull?B.m:A.m;toast(t?t+'。反対側も同じにしました':'左右対称に、反対側も同じにしました');}else if(A.r)toast((A.m||'片側だけ変えました')+(B.m?'。反対側はそのままです：'+B.m:''));else if(B.m||A.m)toast(B.r?B.m:A.m||B.m);return!!(A.r||B.r);};
+    if(kd==='cargo'){const B=new Set(items.map(o=>o.id)),A=symHush(_p),N=items.filter(o=>!B.has(o.id));if(!A.r||!N.length){if(A.m)toast(A.m);return A.r;}let n=0,ng='';rebuildOcc();for(const o of N){if(itMate(o))continue;const s=symPut(o);if(s===2)n++;else if(s!==1)ng=s;}
+      toast(A.m+(n?`。反対側にも${n}個積みました`:ng?'。反対側は積めません：'+ng:''));return true;}
+    if(kd==='eng'){const [a,b]=[p.a,p.b],e0=engAt(a[0],a[1]),m0=engAt(a[0],mj(a[1]));
+      if(P.eng==='move'){const A=symHush(_p);if(!A.r||!m0||m0===e0||m0.t!==e0.t){if(A.m)toast(A.m);return A.r;}return tell(A,run([a[0],mj(a[1])],[b[0],mj(b[1])]));}
+      if(P.eng==='del'){const A=symHush(_p),B=run([a[0],mj(a[1])],[b[0],mj(b[1])]);return tell(A,B.r?B:{r:false,m:''});}
+      const n0=CFG.engines?CFG.engines.slice():[],A=symHush(_p);if(!A.r){toast(A.m);return false;}const N=CFG.engines.find(e=>!n0.includes(e)),fd=engFp(N)[1],j=W-N.j-fd;if(j===N.j){toast(A.m);return true;}
+      if(Math.abs(j-N.j)<fd){toast(A.m+'（真ん中にかかるので1つだけ）');return true;}const M=Object.assign({},N,{j}),old=CFG.engines.find(e=>e!==N&&e.i===M.i&&e.j===M.j),w=engWhy(M,old);if(w)return tell(A,{r:false,m:w});
+      if(old)CFG.engines.splice(CFG.engines.indexOf(old),1);CFG.engines.push(M);return tell(A,{r:true});}
+    if(cross&&kd==='obj'){const A=symHush(_p);toast(A.m+(A.r?'（真ん中にかかるので1つだけ）':''));return A.r;}
+    if(cross&&kd==='cell'){const j0=Math.min(r.j0,mj(r.j1)),j1=W0-1-j0,A=run([p.a[0],j0],[p.b[0],j1]);if(A.m)toast(A.m);return A.r;}
+    if(kd==='trk'){tracksToCustom();const hit=(j0,j1)=>{const x0=Math.min(p.a[0],p.b[0])-L/2,x1=Math.max(p.a[0],p.b[0])+1-L/2;return CFG.tracks.filter(T=>Math.min(T.x0,T.x1)<x1&&Math.max(T.x0,T.x1)>x0&&T.z0<j1+1-W/2&&T.z1>j0-W/2);};const h=hit(r.j0,r.j1),m=hit(mj(r.j1),mj(r.j0));if(!m.length||m.some(T=>h.includes(T)))return _p();}
+    SYMSH.i=SYMSH.j=0;const A=symHush(_p);if(!A.r&&kd!=='cell'){toast(A.m);return false;}
+    const si=SYMSH.i,sj=SYMSH.j,d0=RFDSEL;if(P.roof&&RFSEL===1&&d0>1)RFDSEL=5-d0;rebuildOcc();
+    let B;try{B=run([p.a[0]+si,mj(r.j1)+sj],[p.b[0]+si,mj(r.j0)+sj]);}finally{RFDSEL=d0;}return tell(A,B);};}
+  // 載せる車両：反対側の同じ広さの場所が空いていれば、同じ車両を載せる
+  {const _c=carryLoad;carryLoad=function(id,src){_c(id,src);const c=carryList().find(q=>q.id===id);if(!c||!c.v||!symOn())return;const m=carryList().find(q=>q!==c&&(q.k|0)===(c.k|0)&&q.i0===c.i0&&q.i1===c.i1&&q.j0===W-1-c.j1);if(!m||m.v)return;
+    const n=history[history.length-1],q=symHush(()=>_c(m.id,src));if(history[history.length-1]!==n)history.pop();if((carryList().find(x=>x.id===m.id)||{}).v)toast(`「${src.name}」を左右対称に2台載せました`);else if(q.m)toast('片側だけ載せました。反対側：'+q.m);};}
+  // 置く前の印を反対側にも
+  {const _f=floorMarkParts;floorMarkParts=function(){const on=symOn(),s=BKS.mir;if(editMode==='ext')BKS.mir=on;let out;try{out=_f();}finally{BKS.mir=s;}if(!on)return out;const y=lvY(curLv);
+    const bx=(i0,j0,i1,j1,yy,c)=>out.push(boxPart(i0-L/2,yy+0.004,j0-W/2,i1-L/2,yy+0.03,j1-W/2,c,{em:1}));
+    if(editMode==='int'){const pv=previewItem(),m=pv&&symOf(pv);if(m){const [fw,fd]=fp(m);bx(m.i,m.j,m.i+fw,m.j+fd,y,fitsWhy(m,m.i,m.j,m.r).ok?'#70e070':'#f0a040');}}
+    if(pending&&pending.kind==='tmpl'&&pending.i!=null){const j=W-pending.j-pending.tm.d;if(Math.abs(j-pending.j)>=pending.tm.d)bx(pending.i,j,pending.i+pending.tm.w,j+pending.tm.d,y,'#70c0f0');}
+    const e=epaint?epaint.last:hoverEdge;if(e&&EDGET[tool]&&!extTool()){const m=symEdge(e);if(m.j!==e.j){const pv=edgePreview(m),c=pv.ok?(EDGET[tool].t||EDGET[tool].st?'#70e070':'#f05040'):'#ff3020';for(const [i,j,d] of pv.segs)if(d===0)bx(i+0.9,j+0.02,i+1.1,j+0.98,y,c);else bx(i+0.02,j+0.9,i+0.98,j+1.1,y,c);}}
+    if(paint&&PAINT[paint.tool]){const P=PAINT[paint.tool];if(P.carry&&P.v==='load'||P.eng)return out;const r=symRect(paint),j0=W-1-r.j1,j1=W-1-r.j0;if(j0!==r.j0&&!(symKind(P)==='obj'&&r.j0<=j1&&r.j1>=j0))bx(Math.min(paint.a[0],paint.b[0]),j0,Math.max(paint.a[0],paint.b[0])+1,j1+1,P.track?FY+0.15:y,P.v===0||P.v==='del'?'#f05040':'#70c0f0');}
+    return out;};}
+  // ボタン
+  {const _b=buildPalette;buildPalette=function(){LEGSYM=TIRESYM=ARMSYM=!!BKS.mir;_b();const op=document.getElementById('opts');if(!op)return;op.querySelectorAll('[data-snp="mir"]').forEach(b=>b.remove());
+    document.querySelectorAll('[data-legsym],[data-tiresym],[data-armsym],[data-bkmir]').forEach(b=>b.onclick=()=>symSet(!symOn()));
+    if(!symTabOk())return;const on=symOn(),b=document.createElement('button');b.className='it snp'+(on?' on':'');b.dataset.snp='mir';b.innerHTML=`左右対称<small>${on?'オン（両側に）':'オフ（片側だけ）'}</small>`;b.onclick=e=>{e.stopPropagation();symSet(!symOn());};
+    const f=op.querySelector('[data-snp]');if(f)op.insertBefore(b,f);else op.prepend(b);};}
+  buildPalette();
+});
