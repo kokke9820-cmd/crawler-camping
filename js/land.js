@@ -13,19 +13,23 @@ function ldRing(i){const c=LDR[i],g={i,S:c.S,R:c.R,Q:c.Q};ldAlloc(g);return g;}
 function ldAlloc(g){const N=g.N=Math.round(g.R*2/g.S),M=g.M=N+1+LDM*2,n=M*M;Object.assign(g,{KX:new Int32Array(n).fill(-1e9),KZ:new Int32Array(n).fill(-1e9),st:new Uint8Array(n),H:new Float32Array(n),T:new Uint8Array(n),B:new Float32Array(n*6),V:new Float32Array(n*LVS),pend:null,cx:null,cz:null,live:null});
   if(g.ibo){gl.deleteBuffer(g.ibo);g.ibo=null;}g.I=null;g.n=0;}
 const ldIx=(g,i,j)=>{const M=g.M;let a=i%M,b=j%M;if(a<0)a+=M;if(b<0)b+=M;return b*M+a;};
-function ldSample(g,i,j,q){const x=i*g.S,z=j*g.S;const tc=LAND.tc&&typeof TC!=='undefined';if(tc)TC.low=!!TC.loc;TERDRAW=true;let h=groundH(x,z),t=surfAt(x,z);TERDRAW=false;if(tc)TC.low=false;if(g.i&&lakeSDw(x,z)<-4){const c=chkSDw(x,z)<-4;h=c?CHL.W:SKL.W;t=255;}g.H[q]=h;g.T[q]=t;g.KX[q]=i;g.KZ[q]=j;g.st[q]=2;
+function ldSample(g,i,j,q){const x=i*g.S,z=j*g.S;const tc=LAND.tc&&typeof TC!=='undefined';if(tc)TC.low=!!TC.loc;TERDRAW=true;let h=groundH(x,z),t=surfAt(x,z);TERDRAW=false;if(tc)TC.low=false;if(g.i){const ls=lakeSDw(x,z);if(ls<-4){const W=chkSDw(x,z)<-4?CHL.W:SKL.W;h=ls<-14?W-9:Math.max(h,W-9);t=255;}} /* 湖の面（街の形）より必ず下に敷く。同じ高さだと、ふちがぎざぎざに入り乱れる */g.H[q]=h;g.T[q]=t;g.KX[q]=i;g.KZ[q]=j;g.st[q]=2;
   const w=bioW(x,z),b=q*6,bio=t===SURF_RIVER||t===SURF_BIO.dune||t===SURF_BIO.rock||t===SURF_BIO.crack||t===SURF_BIO.salt;let s=t===1?0.8:w.dune,r=t===2?0.9:t===6?1:w.rock,c=w.crack,a=w.salt;
   if(t>6&&!bio){s*=0.5;a*=0.3;c*=0.4;}if(t===0&&!s)s=0.25;if(t===SURF_RIVER)s=Math.max(s,0.6);if(c>0.02)for(const e of MAP.cities){const r=Math.hypot(x-e.x,z-e.z);if(r<e.r*1.5){c*=0.22+0.78*smooth01((r-e.r*1.05)/(e.r*0.45));break;}}
   if(c>0.05&&CHL.c&&chkField(x,z))c*=0.15;g.B[b]=s;g.B[b+1]=r;g.B[b+2]=c;g.B[b+3]=a;const d=Math.min(40,roadDist(x,z));g.B[b+4]=d*RDS;g.B[b+5]=d;}
 // 地面の色（場所の種類・遺跡の土・急な斜面の岩）
-function ldCol(x,z,t,h,ny){if(t===255){const d=clamp(-lakeSDw(x,z)/500,0,1);return lerp3([0.40,0.60,0.58],[0.13,0.33,0.42],d);}let base=SURF[t].col;const own=ARC.s&&t>=ARHOLE-4&&t<=ARHOLE,trs=TRS.s&&(t===TRSURF||t===TRSURF+1);
+function ldCol(x,z,t,h,ny,S){if(t===255){const d=clamp(-lakeSDw(x,z)/500,0,1);return lerp3([0.40,0.60,0.58],[0.13,0.33,0.42],d);}let base=SURF[t].col;const own=ARC.s&&t>=ARHOLE-4&&t<=ARHOLE,trs=TRS.s&&(t===TRSURF||t===TRSURF+1);
   if(own){const l=arcL(x,z);base=arcCol(l[0],l[1]);}
   else if(trs){const l=trsL(x,z);base=trsCol(l[0],l[1]);}
   else{if(t===3)base=SURF[0].col;if(t===0||t===3)base=lerp3(base,[214,172,112],0.35);if(t===SURF_BIO.dune||t===1)base=[226,184,118];
+    // 街の中の土の色は、ふちへ向かってまわりの砂へなじませる（丸い境目を見せない）
+    if(t===4){const q=cityOf(x,z);if(q)base=lerp3([191,150,102],base,smooth01((q.r-Math.hypot(x-q.x,z-q.z))/(q.r*0.45)+fbm(x/130,z/130,917,3)*0.7));}
+    // 検問所：防壁のまわりの赤い土と、街の砂を、まっすぐな境目なしに混ぜる
+    if(SKP.c&&SKP.W!=null&&t!==3){const l=skpL(x,z),u=l[0],v=l[1];if(Math.abs(u)<1400&&v>-2000&&v<1700){const n=fbm(x/150,z/150,919,3),dw=skpWallD(u,v),H=SKZ.H,dh=Math.hypot(u-H[0],v-H[1]),k=Math.max(1-smooth01((dw-190+n*190)/330),1-smooth01((dh-H[2]*0.75+n*60)/130)),e=Math.min(1400-Math.abs(u),v+2000,1700-v),q=lerp3(lerp3([199,158,108],[214,180,128],smooth01((-u-180+n*260)/420)),[186,116,80],k*0.8);base=lerp3(base,q,smooth01(e/260));}}
     if(TAL.c){const tk=1-smooth01((Math.hypot(x-TAL.c.x,z-TAL.c.z)-1900)/700);if(tk>0)base=lerp3(base,[206,152,100],tk*0.9);}}
   // チャルカムの湖のまわり：岸に近いほど草の緑が混ざる
   if(CHL.c&&Math.hypot(x-CHL.c.x,z-CHL.c.z)<6200){const sd=lakeSDw(x,z);if(sd>0&&sd<900){const k=(1-sd/900)*clamp(0.55+fbm(x/90,z/90,913,3)*1.5,0,1);base=lerp3(base,[134,146,78],k*0.75);}}
-  {const f=chkField(x,z)||gpAt(x,z);if(f)return lerp3(base,f[0],Math.min(1,f[1])).map(c=>c/255);}
+  {const f=chkField(x,z)||(S>24?null:gpAt(x,z)); /* 泉や広場の色は、粗い輪（96m以上）では使わない（1点が大きな帯に広がるため） */if(f)return lerp3(base,f[0],Math.min(1,f[1])).map(c=>c/255);}
   if(MAP.mkg){const sl=rkSoil(x,z);if(sl)base=lerp3(base,sl[0],sl[1]);}
   let v=1+fbm(x/420,z/420,331,2)*0.09;
   if(!own&&!trs&&t!==SURF_BIO.dune&&ny<0.9&&(t!==SURF_BIO.salt||ny<0.75)){const k=clamp((0.9-ny)/0.24,0,1);base=lerp3(base,[158,112,78],k*0.75);}
@@ -34,7 +38,7 @@ const LDC8=[[LDM,0],[-LDM,0],[0,LDM],[0,-LDM],[2,2],[-2,2],[2,-2],[-2,-2]];
 function ldFinal(g,i,j,q){const S=g.S,h=g.H[q],x=i*S,z=j*S,o=q*LVS,V=g.V,at=(a,b)=>{const p=ldIx(g,a,b);return g.st[p]>=1&&g.KX[p]===a&&g.KZ[p]===b?g.H[p]:h;};
   let nx=-(at(i+1,j)-at(i-1,j))/(2*S),nz=-(at(i,j+1)-at(i,j-1))/(2*S);const l=Math.hypot(nx,1,nz);nx/=l;nz/=l;const ny=1/l;
   let cv=0;for(const e of LDC8)cv+=at(i+e[0],j+e[1])-h;cv/=8*S*LDM; // ＋は谷、−は尾根
-  const C=ldCol(x,z,g.T[q],h,ny),k=clamp(1-cv*(g.i?1.5:1.9),0.62,1.2);
+  const C=ldCol(x,z,g.T[q],h,ny,S),k=clamp(1-cv*(g.i?1.5:1.9),0.62,1.2);
   V[o]=x;V[o+1]=h;V[o+2]=z;V[o+3]=nx;V[o+4]=ny;V[o+5]=nz;V[o+6]=C[0]*k;V[o+7]=C[1]*k;V[o+8]=C[2]*k;for(let e=0;e<6;e++)V[o+9+e]=g.B[q*6+e];V[o+15]=ldTown(x,z);}
 // 街や遺跡の形に入っている地面の所では、遠い地面を下へ沈める（街ごとの番号＋1。0＝なし）
 const LTM=new Map();

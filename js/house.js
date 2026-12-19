@@ -250,6 +250,9 @@ function hsVao(m,P,key,ib){let v=m.V.get(key);if(v)return v;v=gl.createVertexArr
 // 見える所だけ集める。V＝見える範囲を決める関数、lod(距離)＝細かさ（-1＝描かない）
 function hsGather(H,slot,vis,lod){const L=H[slot]||(H[slot]={});const out=new Map();for(const q of H.C.values()){const z=vis(q);if(z<0)continue;const e=lod(z);if(e<0)continue;for(const[ai,l]of q.L){const a=H.A[ai];if(a.sty==='tree'&&z>HSTF[a.i%8])continue;const k=ai*4+e;let o=out.get(k);if(!o)out.set(k,o=[]);o.push(l);}}
   L.D=[];for(const[k,ls]of out){let n=0;for(const l of ls)n+=l.length;const a=new Float32Array(n);n=0;for(const l of ls){a.set(l,n);n+=l.length;}let B=(L.B=L.B||new Map()).get(k);if(!B)L.B.set(k,B=gl.createBuffer());gl.bindBuffer(gl.ARRAY_BUFFER,B);gl.bufferData(gl.ARRAY_BUFFER,a,gl.DYNAMIC_DRAW);L.D.push([H.A[(k/4)|0],k%4,B,n/HSI]);}return L.D;}
+// 家の多い街（ヴァラなど）では、細かい形で描く距離を縮めて、三角形の数を決めた量に収める
+function hsBudget(H,vis,N,F,max){const L=[];for(const q of H.C.values()){const z=vis(q);if(z<0)continue;let n=0;for(const[ai,l]of q.L)if(H.A[ai].sty!=='tree')n+=l.length/HSI;if(n)L.push([z,n]);}
+  for(const g of[1,0.85,0.72,0.6,0.5,0.42]){let t=0;for(const[z,n]of L)t+=n*(z<N*g?2300:z<F*g?490:z<F*2.4?143:26);if(t<max)return g;}return 0.35;}
 function hsEach(f){for(const c of(MAP.draws||MAP.cities)){if(c.HI&&c.HI.ok&&GM.city&&GM.city[(MAP.draws||MAP.cities).indexOf(c)])f(c);}}
 const HSTF=[2600,2600,2200,2600,900,1300,260,520]; // 木・草を描く距離
 let HSB=0;// 1コマに新しく作る形の数の上限
@@ -259,11 +262,11 @@ function hsDraw(sky,WM){if(HSD.bad||(typeof landTC==='function'&&landTC()))retur
   const M=M4.mul(VPm,WM);
   hsEach(c=>{const dd=Math.hypot(c.x-VEH.x,c.z-VEH.z);if(dd>c.r+(c.far||1500)+300)return;if(u.uFogD)gl.uniform2fv(u.uFogD,fogD());
     const vis=p=>{const y=(p.y0+p.y1)/2,h=(p.y1-p.y0)/2,r=Math.hypot(66,h)+6,x=p.x,z=p.z,cx=M[0]*x+M[4]*y+M[8]*z+M[12],cy=M[1]*x+M[5]*y+M[9]*z+M[13],cw=M[3]*x+M[7]*y+M[11]*z+M[15];if(cw<-r)return -1;const kx=Math.hypot(M[0],M[4],M[8])+1,ky=Math.hypot(M[1],M[5],M[9])+1;if(Math.abs(cx)>Math.max(0,cw)+r*kx||Math.abs(cy)>Math.max(0,cw)+r*ky)return -1;return Math.max(0,Math.hypot(x-ew[0],z-ew[1])-45);};
-    const k=[VPm[0],VPm[2],VPm[4],VPm[6],VPm[8],VPm[10],VPm[12],VPm[14]].map(v=>v.toFixed(3)).join()+Math.round(VEH.x/3)+','+Math.round(VEH.z/3)+','+(VEH.h||0).toFixed(2)+q;const H=c.HI;if(k!==H.k){H.k=k;hsGather(H,'v',vis,d=>d<N?0:d<F?1:d<F*2.4?2:3);}gl.useProgram(P.p);hsRun(H.v.D,P,'m');});
+    const k=[VPm[0],VPm[2],VPm[4],VPm[6],VPm[8],VPm[10],VPm[12],VPm[14]].map(v=>v.toFixed(3)).join()+Math.round(VEH.x/3)+','+Math.round(VEH.z/3)+','+(VEH.h||0).toFixed(2)+q;const H=c.HI;if(k!==H.k){H.k=k;const g=hsBudget(H,vis,N,F,[6e5,9e5,1e9][q]||1e9);hsGather(H,'v',vis,d=>d<N*g?0:d<F*g?1:d<F*2.4?2:3);}gl.useProgram(P.p);hsRun(H.v.D,P,'m');});
   gl.useProgram(PM.p);}
 // 影を落とす（land.js の ldCast から）
 function hsShadow(v,cas,R){if(HSD.bad||!HSD.PS||landTC())return;const P=HSD.PS,u=P.u;gl.useProgram(P.p);gl.uniformMatrix4fv(u.uVP,false,new Float32Array(v.m));gl.uniformMatrix4fv(u.uModel,false,MODEL_ID);gl.uniform1f(u.uSh,1);gl.uniform3fv(u.uC,v.C);if(u.uNight)gl.uniform1f(u.uNight,0);if(u.uEye)gl.uniform3f(u.uEye,0,0,0);
-  hsEach(c=>{if(Math.hypot(c.x-VEH.x,c.z-VEH.z)>c.r*2.2+R)return;const s='s'+cas,D=hsGather(c.HI,s,p=>{const d=Math.hypot(p.x-VEH.x,p.z-VEH.z);return d>R+70?-1:d;},d=>cas===1||cas==='top'?2:d<160?1:2);HSB=2;hsRun(D,P,'s');});}
+  hsEach(c=>{if(Math.hypot(c.x-VEH.x,c.z-VEH.z)>c.r*2.2+R)return;const s='s'+cas,D=hsGather(c.HI,s,p=>{const d=Math.hypot(p.x-VEH.x,p.z-VEH.z);return d>R+70?-1:d;},d=>cas===1?3:cas==='top'?2:d<160?1:2);HSB=2;hsRun(D,P,'s');});}
 // 地面に座らせて置く：四すみの地面の高さを調べ、床は高いすみに、土台は低いすみの下まで伸ばす（坂でも浮かない）
 const HSTEP={tal:1,talt:1,klz:1,chal:1,gar:1,kel:1};
 const hsSink=(lo,hi,h)=>hi-clamp(hi-lo-1.2,0,h*0.5);
