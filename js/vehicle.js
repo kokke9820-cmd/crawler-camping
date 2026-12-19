@@ -2108,12 +2108,12 @@ function buildPalette(){
     pal.querySelectorAll('[data-legn]').forEach(b=>b.onclick=()=>setLeg(g=>{g.n=+b.dataset.legn;g.P=null;},`脚を ${b.dataset.legn}本にしました`));
     pal.querySelectorAll('[data-legl]').forEach(b=>b.onclick=()=>{const [i,k]=b.dataset.legl.split(':').map(Number);setLeg(g=>{g.L=g.L.slice();g.L[i]=k;},`${['太もも','すね','足先'][i]}を「${LEGLENL[k]}」にしました`);});}
   pal.querySelectorAll('[data-trk]').forEach(b=>b.onclick=()=>{if((CFG.trk||'std')===b.dataset.trk)return;pushHist();CFG.trk=b.dataset.trk;changed(true);buildPalette();toast(`履帯を「${TRK[CFG.trk].n}」の形にしました（見た目だけの違いです）`);});
-  pal.querySelectorAll('[data-nose]').forEach(b=>b.onclick=()=>{pushHist();CFG.nose=b.dataset.nose;changed(true);buildPalette();toast(`バンパーを「${NOSES[CFG.nose]}」にしました`);});
+  pal.querySelectorAll('[data-nose]').forEach(b=>b.onclick=()=>{pushHist();offClear('N');CFG.nose=b.dataset.nose;changed(true);buildPalette();toast(`バンパーを「${NOSES[CFG.nose]}」にしました`);});
   pal.querySelectorAll('[data-cabf]').forEach(b=>b.onclick=()=>{CABFSEL=b.dataset.cabf;pickTool('cabfSet');buildPalette();toast(`「${CABFS[CABFSEL]}」を選びました。付けたい操縦室をタップしてください（操縦室ごとに別の形にできます）`);});
   pal.querySelectorAll('[data-cabfall]').forEach(b=>b.onclick=()=>{const cs=items.filter(o=>ITEMS[o.t]&&ITEMS[o.t].cockpit);pushHist();CFG.cabf=CABFSEL;cs.forEach(o=>delete o.cf);changed(true);buildPalette();toast(`すべての操縦室（${cs.length}室）の正面を「${CABFS[CABFSEL]}」にしました`);});
   pal.querySelectorAll('[data-rear]').forEach(b=>b.onclick=()=>{pushHist();CFG.rear=b.dataset.rear;if(!accOn('grille')){CFG.acc=Object.assign({},CFG.acc);CFG.acc.grille=true;}changed(true);buildPalette();toast(`後部を「${REARS[CFG.rear]}」にしました`);});
   {const e=document.getElementById('bDW2');if(e)e.onclick=()=>{doorW=doorW%3+1;buildPalette();toast(`降車ハッチの幅を ${doorW}マスにしました`);};}
-  pal.querySelectorAll('[data-acc]').forEach(b=>b.onclick=()=>{pushHist();const k=b.dataset.acc;if(k==='glacis')CFG.glacis=CFG.glacis!==true;else if(k==='marker')CFG.marker=CFG.marker===false;else{CFG.acc=Object.assign({},CFG.acc);CFG.acc[k]=!accOn(k);}
+  pal.querySelectorAll('[data-acc]').forEach(b=>b.onclick=()=>{pushHist();const k=b.dataset.acc;offClear({boxes:'X',pipes:'P',marker:'M'}[k]);if(k==='glacis')CFG.glacis=CFG.glacis!==true;else if(k==='marker')CFG.marker=CFG.marker===false;else{CFG.acc=Object.assign({},CFG.acc);CFG.acc[k]=!accOn(k);}
     syncCfgUI();changed(true);buildPalette();const n=ACCS.find(x=>x[0]===k)[1];const on=k==='glacis'?CFG.glacis===true:k==='marker'?CFG.marker!==false:accOn(k);toast(`「${n}」を${on?'付けました':'外しました'}`);});
   const rb=(id,f)=>{const e=document.getElementById(id);if(e)e.onclick=()=>{pushHist();f();syncCfgUI();changed(true);buildPalette();};};
   {const e=document.getElementById('bWpAll');if(e)e.onclick=()=>{wpAll=!wpAll;buildPalette();toast(wpAll?'見本を、全部の外壁にまとめて付けます':'見本を、タップした一面に付けます');};}
@@ -5277,6 +5277,8 @@ function fpHold(K){const c=K[0],n=K.slice(1);
 const fpOwn=K=>/^[hecr]/.test(K);
 function fpAlive(K){if(fpOwn(K))return !!fpHold(K);return K==='B'?!!CFG.bon:K==='S'?!!CFG.hsh:K==='G'?CFG.glacis===true:K[0]==='M'?!!CFG.marker:K[0]==='X'?accOn('boxes'):K[0]==='P'?accOn('pipes'):true;}
 function fpT(K){if(fpOwn(K)){const o=fpHold(K);return o&&o.fx||null;}return CFG.endT&&CFG.endT[K]||null;}
+// 片側だけ撤去した印（endT の off）を消す。もう一度付けたときに両側とも出るように
+function offClear(c){if(!c||!CFG.endT)return;for(const K of Object.keys(CFG.endT))if(K[0]===c&&CFG.endT[K]&&CFG.endT[K].off)delete CFG.endT[K];}
 function fpClean(T){if(T.o&&!T.o.some(v=>v))delete T.o;if(T.r&&!T.r.some(v=>v))delete T.r;if(T.s===1)delete T.s;return Object.keys(T).length?T:null;}
 function fpSet(K,T0){const T=fpClean(T0);if(fpOwn(K)){const o=fpHold(K);if(!o)return;if(T)o.fx=T;else delete o.fx;return;}
   CFG.endT=CFG.endT||{};if(T)CFG.endT[K]=T;else delete CFG.endT[K];}
@@ -5300,9 +5302,9 @@ const fpMid=b=>[(b[0]+b[3])/2,(b[1]+b[4])/2,(b[2]+b[5])/2];
 // 車両を組み立てた最後に、印（fpK）の付いた部品をまとめて動かす
 function fpApply(base,lv){const G=new Map();const scan=A=>{for(const p of A)if(p.fpK){let g=G.get(p.fpK);if(!g)G.set(p.fpK,g=[]);if(!g.includes(p))g.push(p);p.endK=p.fpK;}};
   scan(base);for(const l of lv){scan(l.nw);scan(l.wf);scan(l.pf);}
-  for(const [K,P] of G){const T=fpT(K);if(!T)continue;const b=fpBox(P);if(!b)continue;const M=fpM(T,fpMid(b));if(M)xfParts(P,M);}}
+  for(const [K,P] of G){const T=fpT(K);if(!T)continue;if(T.off){const S=new Set(P);const cut=A=>{for(let n=A.length-1;n>=0;n--)if(S.has(A[n]))A.splice(n,1);};cut(base);for(const l of lv){cut(l.nw);cut(l.wf);cut(l.pf);}continue;}const b=fpBox(P);if(!b)continue;const M=fpM(T,fpMid(b));if(M)xfParts(P,M);}}
 // 車体の側面の配管（足回りの形に入っている）
-function fpPipes(out,n0,s){const K=s>0?'P+':'P-',F=out.slice(n0),P=[partOf(F)];const b=fpBox(P),M=b&&fpM(fpT(K),fpMid(b));if(M)xfParts(P,M);FPX.pipes[K]=P;}
+function fpPipes(out,n0,s){const K=s>0?'P+':'P-';if((fpT(K)||{}).off){out.length=n0;FPX.pipes[K]=[];return;}const F=out.slice(n0),P=[partOf(F)];const b=fpBox(P),M=b&&fpM(fpT(K),fpMid(b));if(M)xfParts(P,M);FPX.pipes[K]=P;}
 // 履帯1本の動かし方（撮った絵で動く相手・載せた車両では使わない）
 function fpTrackM(R){const T=R.T&&R.T.fx;if(!T||CBREC)return null;const U=R.units,x0=Math.min(...U.map(u=>u.idl.x)),x1=Math.max(...U.map(u=>u.spr.x));return fpM(T,[(x0+x1)/2,Math.max(...U.map(u=>u.top))/2,R.zc]);}
 function fpWithTrack(base,n0,R){if(CB.building)return;const M=fpTrackM(R);if(M)xfParts(base.slice(n0),M);}

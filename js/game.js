@@ -1067,7 +1067,7 @@ function keyAction(id){
     case'angL':case'angR':{const dA=id==='angL'?1:23;if(pending&&pending.kind==='item'&&ITEMS[pending.t].turn){pending.a=((pending.a||0)+dA)%24;rotNextA=pending.a;}else if(sel.length===1&&ITEMS[sel[0].t].turn){pushHist();sel[0].a=((sel[0].a||0)+dA)%24;changed();}else{rotNextA=(rotNextA+dA)%24;toast(`回る装備を置くときの向き：${rotNextA*15}°`);}break;}
     case'place':if(pending)placePending();break;
     case'cancel':pending=null;tool='select';updPal();selSet.clear();selRect=null;showSel();break;
-    case'del':if(sel.length){pushHist();items=items.filter(o=>!selSet.has(o.id));selSet.clear();selRect=null;changed();toast(`${sel.length}個を撤去しました`);}break;
+    case'del':if(!sel.length&&typeof rmDo==='function'&&mode==='out'&&rmDo(false))break;if(sel.length){pushHist();items=items.filter(o=>!selSet.has(o.id));selSet.clear();selRect=null;changed();toast(`${sel.length}個を撤去しました`);}break;
     case'dup':clickId('sCopy');break;
     case'undo':undo();break;case'redo':redo();break;
     case'pal':clickId('bCol');break;
