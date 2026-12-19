@@ -2035,7 +2035,7 @@ function drawBiped(VM){const G=legGeom(),BM=bipMeshes(G),M=buildLegMeshes(),{T,l
   const [a0,a1,a2]=G.bang,kd=T.ang[1]<0?1:-1,ts=G.toeS||1,VMS=VM0;
   const ex=len[2]*Math.cos(a2),ey=len[2]*Math.sin(a2);
   const y=G.under?legClear()-G.drop:legClear()+.5*f,ry=legReachY();
-  for(const q of G.pts){const s=q.s,pp=q.p||{},po={paint:pv(pp.pc)},ao={paint:pv(pp.ac)},sF=s*F;
+  for(const q of G.pts){const s=q.s,pp=q.p||{},po={paint:pv(pp.pc)},ao={paint:pv(pp.ac)},sF=s*F,kz=n=>lzK(q,n),ts=lzTs(G,q),dts=lzDts(G,q);LQ=q;LQ2=0;
     const dm=s<0?(m,X,o)=>drawMesh(m,M4.mul(X,M4.mz()),o):drawMesh;
     const zb=q.z+s*(G.ro+(G.under?0:G.out)),base=M4.mul(VM,M4.mul(M4.tr(q.x,y+G.rh,zb),M4.ry(-s*Math.PI/2)));
     dm(M.mount,base,po);dm(BM.house,base,po);if(G.ro>0.01||Math.abs(G.rh)>0.01)legStrut(VM,G,M,q.x,y,q,s,po);
@@ -2051,7 +2051,7 @@ function drawBiped(VM){const G=legGeom(),BM=bipMeshes(G),M=buildLegMeshes(),{T,l
     dx*=amp*LEGST.dir*F;lift*=amp;
     const fx=Hl[0]+F*(A0x+ex)+dx*cp,fz=Hl[2]+s*G.spr-dx*sp;
     let gd=0;if(GGF){const lx=fx-Hl[0],lz=fz-Hl[2];gd=clamp(GGF(Hl[0]+lx*cp-lz*sp,Hl[2]+lx*sp+lz*cp),-ry,ry);LEGST.gd=LEGST.gd||{};const kk='b'+q.x+','+q.z;gd=LEGST.gd[kk]=(LEGST.gd[kk]==null?gd:LEGST.gd[kk]+(gd-LEGST.gd[kk])*0.35);}
-    const fy=gd-(VT.bob||0)+G.fh+lift,Ft=[fx,fy,fz],At=[fx-F*ex,fy-ey,fz];
+    const fy=gd-(VT.bob||0)+G.fh+(G.sink||0)+dts+lift,Ft=[fx,fy,fz],At=[fx-F*ex,fy-ey,fz];
     // 2つの節で付け根から足首へ届かせる（ひざは前、逆関節は後ろ）
     let d=v3s(At,H),Dd=Math.hypot(...d);const u3=v3n(d),Dm=lm?0:clamp(Dd,Math.abs(len[0]-len[1])*1.02+.01,(len[0]+len[1])*.999);
     const aa=(len[0]*len[0]-len[1]*len[1]+Dm*Dm)/(2*Dm),hk=Math.sqrt(Math.max(0,len[0]*len[0]-aa*aa));
@@ -2072,11 +2072,11 @@ function drawBiped(VM){const G=legGeom(),BM=bipMeshes(G),M=buildLegMeshes(),{T,l
     drawMesh(c.toe!=='std'?M.foot:BM.foot,Wf,po);
     if(trk&&c.toe==='std'&&BM.plate){// 履帯はひざ→すね→足首の後ろ→地面の先へ折れて回る（作者の指示 2026-12-19）
       // 足を開いたときは、履帯ごとひざの方へ斜めに倒す
-      const VMT=(()=>{const g0=fy-G.fh,k=(K[2]-FT[2])/Math.max(.1,K[1]-g0);if(Math.abs(k)<1e-4)return VM0;const Z=M4.id();Z[6]=k;Z[14]=-k*g0;return M4.mul(VM0,Z);})();const q=w[2]*ts,gy=fy-G.fh,rK=w[1]*.95,r2=q*.62,La=q*1.9,zt=FT[2];
+      const VMT=(()=>{const g0=fy-G.fh,k=(K[2]-FT[2])/Math.max(.1,K[1]-g0);if(Math.abs(k)<1e-4)return VM0;const Z=M4.id();Z[6]=k;Z[14]=-k*g0;return M4.mul(VM0,Z);})();const q=w[2]*ts,gy=fy-G.fh-dts,rK=w[1]*.95,r2=q*.62,La=q*1.9,zt=FT[2];
       const Cs=[[K[0],K[1],rK],[A[0]-F*r2*.6,gy+r2,r2],[A[0]+F*La*.45,gy+r2*.8,r2*.8],[A[0]+F*La,gy+r2,r2]];
       // 通り道の順：ひざ→後ろ下→前下（前へ向かう）。F が負のときも同じ順で外側を選ぶ
       const LP=bipLoop([Cs[0],Cs[1],Cs[3]]),N=Math.max(16,Math.round(LP.tot/(q*.34))),off=(-(LEGST.tsp||0)/ts)*(F>0?1:-1);
-      for(let i=0;i<N;i++){const [px,py,ta]=LP.at(i*LP.tot/N+off);drawMesh(BM.plate,M4.mul(VMT,M4.mul(M4.tr(px,py,zt),M4.rz(ta+(F>0?Math.PI:0)))),po);}
+      for(let i=0;i<N;i++){const [px,py,ta]=LP.at(i*LP.tot/N+off);const Sp=M4.id();Sp[0]=Sp[5]=Sp[10]=ts;drawMesh(BM.plate,M4.mul(VMT,M4.mul(M4.tr(px,py,zt),M4.mul(M4.rz(ta+(F>0?Math.PI:0)),Sp))),po);}
       const spin=(LEGST.tsp||0)/ts;for(const C3 of Cs){const Sw=M4.id();Sw[0]=Sw[5]=C3[2]*.92;drawMesh(BM.twh,M4.mul(VMT,M4.mul(M4.tr(C3[0],C3[1],zt),M4.mul(Sw,M4.rz(-spin/C3[2])))),po);}
       // 履帯を覆う装甲（作者の指示 2026-12-19）：外の横の板・上と前後のどろよけ・縁の黄色い帯・ボルト
       {const cx=(Cs[0][0]+Cs[1][0]+Cs[3][0])/3,cy=(Cs[0][1]+Cs[1][1]+Cs[3][1])/3,zo=zt+s*q*.66,th=q*.12,gap=q*.14,BX=(m,x,y,ang,l,h,z0,z1)=>{const Sc=M4.id();Sc[0]=l;Sc[5]=h;Sc[10]=Math.abs(z1-z0);drawMesh(m,M4.mul(VMT,M4.mul(M4.tr(x,y,(z0+z1)/2),M4.mul(M4.rz(ang),Sc))),po);};
@@ -2094,8 +2094,8 @@ function drawBiped(VM){const G=legGeom(),BM=bipMeshes(G),M=buildLegMeshes(),{T,l
           const nb=Math.max(2,Math.round(L/(q*.45)));for(let i=0;i<=nb;i++){const t=i/nb,bx=x0+(x1-x0)*t+nx*(gap-q*.12),by=y0+(y1-y0)*t+ny*(gap-q*.12),Sc=M4.id();Sc[0]=Sc[5]=Sc[10]=q*.09;drawMesh(BM.ubolt,M4.mul(VMT,M4.mul(M4.tr(bx,by,zo+s*th*.6),Sc)),po);}}}
       drawMesh(BM.tside,W1,po);}
     // 油圧の筒：付け根の前から、すねの真ん中へ
-    if(lm){lgRam(M,lgPt(W0,[len[0]*.42,-w[0]*.62,-w[0]*.3]),lgPt(Wm,[lm*.72,-w[1]*.46,-w[1]*.3]));lgRam(M,lgPt(Wm,[lm*.2,w[1]*.4,-w[1]*.36]),lgPt(W1,[len[1]*.3,w[1]*.5,-w[1]*.56]));}
-    else lgRam(M,lgPt(W0,[-w[0]*.2,w[0]*.85,-w[0]*.75]),lgPt(W1,[len[1]*.45,w[1]*.6,-w[1]*.6]));
+    if(lm){const a=w[0]*kz('thigh'),b=w[1]*kz('thigh2'),e=w[1]*kz('shin');lgRam(M,lgPt(W0,[len[0]*.42,-a*.62,-a*.3]),lgPt(Wm,[lm*.72,-b*.46,-b*.3]));lgRam(M,lgPt(Wm,[lm*.2,b*.4,-b*.36]),lgPt(W1,[len[1]*.3,e*.5,-e*.56]));}
+    else{const a=w[0]*kz('thigh'),e=w[1]*kz('shin');lgRam(M,lgPt(W0,[-w[0]*.2,a*.85,-a*.75]),lgPt(W1,[len[1]*.45,e*.6,-e*.6]));}
   }}
 {const _d=drawLegs;drawLegs=function(VM){if(bipT())return drawBiped(VM);return _d(VM);};}
 // 脚の形の並びに「二足」の見出し、本数に「2本」
@@ -5305,10 +5305,10 @@ afterLoad(()=>{
     // 左右の相手と重ならないか
     for(let a=0;a<G.n0;a++)for(let b=G.n0;b<G.group.length;b++){if((G.group[a].lv||0)!==(G.group[b].lv||0))continue;const A=fp(G.group[a]),B=fp(G.group[b]),p=ctr(a),q=ctr(b);if(Math.abs(p[0]-q[0])<(A[0]+B[0])/2-.01&&Math.abs(p[1]+dz-q[1]+dz)<(A[1]+B[1])/2-.01)return true;}
     G.group.forEach((o,k)=>{const r=R[k];o.i=r.i;o.j=r.j;if(r.ox)o.ox=r.ox;else delete o.ox;if(r.oz)o.oz=r.oz;else delete o.oz;});G.moved=true;G.bad=null;rebuildOcc();buildVehicle();rebuildOcc();return true;};
-  function cellBlk(){const B=selbB(),b=fpBox([partOf(bkFaces(B,'#ffffff'))]);if(!b)returnfalse;const n=norm(B.n),d=[0,0,0];for(const a of[0,1,2]){if(Math.abs(n[a])>.3)continue;const c=(b[a]+b[a+3])/2,v=a===0?c+L/2:a===1?c-FY:c+W/2,g=a===1?cellY(v):near(v);if(g!=null)d[a]=g-v;}
+  function cellBlk(){const B=selbB(),b=fpBox([partOf(bkFaces(B,'#ffffff'))]);if(!b)return false;const n=norm(B.n),d=[0,0,0];for(const a of[0,1,2]){if(Math.abs(n[a])>.3)continue;const c=(b[a]+b[a+3])/2,v=a===0?c+L/2:a===1?c-FY:c+W/2,g=a===1?cellY(v):near(v);if(g!=null)d[a]=g-v;}
     if(Math.hypot(...d)<.001)return false;bk0(B);B.o=B.o.map((v,a)=>r3(v+d[a]));if(SELB.m!=null&&CFG.bk[SELB.m]){const id=CFG.bk[SELB.m].id;CFG.bk[SELB.m]=bkMirror(B);CFG.bk[SELB.m].id=id;}return true;}
   // 自由に動かす物（バンパー・荷台・柵・幌・エンジンなど）と足回り
-  function cellFx(){const K=SELE.K,S=K[0]==='f'&&FRUN?fenceRun(K):[K],B=S.map(cenBox).filter(Boolean);if(!B.length)returnfalse;const c=[0,2].map(a=>(Math.min(...B.map(b=>b[a]))+Math.max(...B.map(b=>b[a+3])))/2),d=[near(c[0]+L/2)-c[0]-L/2,near(c[1]+W/2)-c[1]-W/2];
+  function cellFx(){const K=SELE.K,S=runOn(K)?fenceRun(K):[K],B=S.map(cenBox).filter(Boolean);if(!B.length)return false;const c=[0,2].map(a=>(Math.min(...B.map(b=>b[a]))+Math.max(...B.map(b=>b[a+3])))/2),d=[near(c[0]+L/2)-c[0]-L/2,near(c[1]+W/2)-c[1]-W/2];
     if(Math.hypot(...d)<.001)return false;const did=new Set(S);const mv=(k,sg)=>{const T=Object.assign({},fpT(k)||{}),o=(T.o||[0,0,0]).slice();o[0]=r3(clamp(o[0]+d[0],-24,24));o[2]=r3(clamp(o[2]+d[1]*sg,-24,24));T.o=o;fpSet(k,T);};
     const M=S.map(fpMate).filter(m=>m&&!did.has(m));for(const k of S)mv(k,1);for(const k of new Set(M))mv(k,-1);return true;}
   // つかんで動かし終えたとき
@@ -5329,7 +5329,9 @@ afterLoad(()=>{
   // 選んでいる物の、描いている形
   const ownParts=()=>{if(selwS()||selsS()){const q=selwS()?SELW.q:SELS.q;return VS_BK.filter(p=>p.bsq===q);}if(SELE&&fpAlive(SELE.K)){const b=cenBox(SELE.K),P=bodyParts().filter(p=>p.endK===SELE.K);return P.length?P:b?[boxPart(...b,'#888888')]:[];}return[];};
   const isSel=g=>!!g&&(g.kind==='bs'?selwS()?g.q===SELW.q:!!selsS()&&g.q===SELS.q:g.kind==='end'&&!!SELE&&g.K===SELE.K);
-  const RING=[];for(const d of[6,12,18])for(let n=0;n<8;n++)RING.push([Math.cos(n*.785)*d,Math.sin(n*.785)*d]);
+  const RING=[];for(const d of[8,17])for(let n=0;n<6;n++)RING.push([Math.cos(n*1.047+d)*d,Math.sin(n*1.047+d)*d]);
+  // そこに選べる物があるか（近くを順に調べるとき、ある所だけ押したことにする。毎回押し直すと遅い）
+  const any=(u,v)=>{if(sgRay(u,v)||endHit(u,v)||sgWallItem(u,v)||catBlk()&&bkPick(u,v))return true;const o=pickItemRay(u,v);return !!(o&&ftItem(o));};
   {const _s=sgrabStart;sgrabStart=function(x,y){const el0=SELE&&SELE.K;if(_s.apply(this,arguments)){const g=sgrab;if(g&&g.kind==='bs'){const w=BSW.find(b=>b.q===g.q),c=w&&projPt(vtx(w.P));if(c&&Math.hypot(c[0]-x,c[1]-y)<160)g.off=[c[0]-x,c[1]-y];}return true;}
     if(!inView()||!editable())return false;
     // 1 選んでいる物のまわり
@@ -5339,13 +5341,33 @@ afterLoad(()=>{
       if(selwS()||selsS()){const q=selwS()?SELW.q:SELS.q,w=BSW.find(a=>a.q===q),c=w&&projPt(vtx(w.P));if(c){sgrab={kind:'bs',q,mq:bsMate(q),snap:snapshot(),moved:false,off:[c[0]-x,c[1]-y]};return true;}}
       else{const B=cenBox(K),P=B&&[0,1,2].map(c=>(B[c]+B[c+3])/2),c=P&&projPt(vtx(P));if(c){sgrab={kind:'end',K,m:fpMate(K),y:P[1],P0:P,o0:((fpT(K)||{}).o||[0,0,0]).slice(),snap:snapshot(),moved:false,off:[c[0]-x,c[1]-y]};return true;}}}
     // 2 近くの物
-    for(const [a,d] of RING)if(_s.call(this,x+a,y+d)){if(sgrab)sgrab.off=[a,d];return true;}
+    for(const [a,d] of RING)if(any(x+a,y+d)&&_s.call(this,x+a,y+d)){if(sgrab)sgrab.off=[a,d];return true;}
     return false;};}
   {const _m=sgrabMove;sgrabMove=function(x,y){const o=sgrab&&!RAYX&&sgrab.off;return o?_m.call(this,x+o[0],y+o[1]):_m.apply(this,arguments);};}
   // 押しただけのときも、近くの物を選ぶ
-  {const _t=tap;tap=function(x,y,type){const r=_t.apply(this,arguments);if(!inView()||cenKind()||selSet.size||SELD)return r;for(const [a,d] of RING){_t.call(this,x+a,y+d,type);if(cenKind())break;}return r;};}
+  {const _t=tap;tap=function(x,y,type){const r=_t.apply(this,arguments);if(!inView()||cenKind()||selSet.size||SELD)return r;    for(const [a,d] of RING)if(any(x+a,y+d)){_t.call(this,x+a,y+d,type);if(cenKind())break;}return r;};}
   // 面の端で、先に面がないとき：その分だけ動かす
   {const _a=atMove;atMove=function(a,g){if(SELSTEP<.2)return _a.apply(this,arguments);const T=toast;let m='';toast=s=>{m=s;};let r;try{r=_a.apply(this,arguments);}finally{toast=T;}
     if(r===false&&/付けられる面がありません/.test(m)&&(selsOn()||selwS())){bsFineEdit(selwS()?SELW.q:SELS.q!=null?SELS.q:null,(s,sg)=>bsFineSet(s,sg,'fo',a,g*SELSTEP));showSel();return true;}
     if(m)toast(m);return r;};}
+});
+
+/* ==== 「撤去」は、見えている物を押せば消える（作者の指摘 2026-12-19「ひさしパーツが動かせないし消せない」） ====
+   前は、面の部品は付け根の近く（0.75m）を押したときだけ消え、張り出した所を押しても消えなかった。
+   「見る」で選べる物は、同じ所を「撤去」で押せば必ず消える。左右対称がオンなら反対側も。1つも消えなかったときだけ、今までの知らせが出る ==== */
+afterLoad(()=>{
+  const on=()=>mode==='out'&&editMode==='ext'&&!DRIVE.on&&!gearView()&&editable()&&(tool==='erase'||ERASERS.includes(tool))&&tool!=='paintErase';let E=null;
+  cv.addEventListener('pointerdown',e=>{E=null;if(e.button||!e.isPrimary||ptrs.size||!on())return;const x=e.clientX,y=e.clientY;E={tool,x,y,s:snapshot(),hit:false};
+    // 面の部品を押したときは、その奥の壁の物を先に消さない
+    const s=sgRay(x,y);if(s){const b=bodyHit(x,y);if(!b||b.t>s.t-.03)E.hit=true;}
+    if(!E.hit&&tool!=='erase'&&/^w/.test((endHit(x,y)||{}).K||''))E.hit=true;if(E.hit)e.stopImmediatePropagation();},true);
+  // 押した所を調べるのを速くする：線が箱をかすめない部品は、面を1つずつ調べない（箱は、組み立て直すまで覚える）
+  let FAST=false,VB=null,BB=null;const box=p=>{let b=BB.get(p);if(!b){b=fpBox([p])||0;BB.set(p,b);}return b;};
+  const cross=(b,O,D)=>{let t0=0,t1=1e9;for(let a=0;a<3;a++){const lo=b[a]-.002,hi=b[a+3]+.002;if(Math.abs(D[a])<1e-9){if(O[a]<lo||O[a]>hi)return false;continue;}let u=(lo-O[a])/D[a],v=(hi-O[a])/D[a];if(u>v)[u,v]=[v,u];if(u>t0)t0=u;if(v<t1)t1=v;if(t0>t1)return false;}return true;};
+  {const _r=rayHit;rayHit=function(P,O,D){return _r(FAST?P.filter(p=>{const b=box(p);return b&&cross(b,O,D);}):P,O,D);};}
+  const fast=f=>function(){if(FAST)return f.apply(this,arguments);if(VB!==VS){VB=VS;BB=new WeakMap();}FAST=true;try{return f.apply(this,arguments);}finally{FAST=false;}};
+  {const _b=buildVehicle;buildVehicle=function(){const r=_b.apply(this,arguments);VB=null;return r;};}
+  endHit=fast(endHit);sgRay=fast(sgRay);bodyHit=fast(bodyHit);bkPick=fast(bkPick);
+  cv.addEventListener('pointerup',e=>{const q=E;E=null;if(!q||tool!==q.tool||Math.hypot(e.clientX-q.x,e.clientY-q.y)>8||snapshot()!==q.s)return;
+    const T=toast;let m='';toast=s=>{m=s;};let ok=false;try{pickTool('select');tap(q.x,q.y,e.pointerType);if(cenKind()&&rmInfo()){m='';ok=rmDo(BKS.mir);}const keep=m;pickTool(q.tool);m=keep;}finally{toast=T;}if(ok&&m)toast(m);});
 });

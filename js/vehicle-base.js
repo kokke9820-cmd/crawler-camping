@@ -3557,6 +3557,8 @@ function wsWhy(k,i,j,d){const [[a,b],[c,e]]=edgeCells(i,j,d);if((surf(k,a,b)===1
 const wsDep=(ws,b)=>ws&&(ws.s[b]||ws.l[b])?WSLV[ws.l[b]||0]:0;
 function wsNeighbors(k,i,j,dx,dz){const nb=(ii,jj)=>{if(!isRoom(k,ii,jj)||isRoom(k,ii+dx,jj+dz))return null;const s=SKIN[k]&&SKIN[k].get(ekey(ii,jj,ii+dx,jj+dz));return{ws:s&&s.ws||null};};
   return dx?[nb(i,j-1),nb(i,j+1)]:[nb(i-1,j),nb(i+1,j)];}
+// 壁の形の段ごとに、選んで動かせる印（fpK＝'w階,i,j,向き,段'）を付ける（作者の指摘 2026-12-19「ひさしパーツが動かせないし消せない」）
+let WSKEY=null;
 function wsDraw(out,g,y0,ws,nbs,winBand,wa){ws=ws||{s:['','',''],l:[0,0,0],sm:0};const PF=[null,null,null];let CB=0;const [nx,,nz]=g.n;const col=CAB,dk=shadeHex(CAB,0.78),wd=shadeHex(CAB,0.62),st='#4a4c48';
   const P=(t,o,y)=>[g.a[0]+(g.b[0]-g.a[0])*t+nx*(WSO+o),y,g.a[1]+(g.b[1]-g.a[1])*t+nz*(WSO+o)];
   const Bx=(t0,t1,o0,o1,ya,yb,c,op)=>out.push(edgeSub(g,t0,t1,WSO+o0,WSO+o1,ya,yb,c,op));
@@ -3590,13 +3592,14 @@ function wsDraw(out,g,y0,ws,nbs,winBand,wa){ws=ws||{s:['','',''],l:[0,0,0],sm:0}
   const cor=(r,c)=>{const v=[];for(const b of[r-1,r]){if(b<0||b>2)continue;v.push(dep(b));const n=nd(nbs&&nbs[c],b);if(n!=null)v.push(n);}return v.reduce((x,y)=>x+y,0)/v.length;};
   const C=[0,1,2,3].map(r=>[cor(r,0),cor(r,1)]);const ss=t=>t*t*(3-2*t);
   const rel=(u,v)=>{const r=Math.min(2,Math.floor(v)),tv=ss(v-r),tu=ss(u);const lo=C[r][0]*(1-tu)+C[r][1]*tu,hi=C[r+1][0]*(1-tu)+C[r+1][1]*tu;return lo*(1-tv)+hi*tv;};
-  let carry=0;
-  for(let b=0;b<3;b++){const a=y0+b*WSBAND,bb=y0+(b+1)*WSBAND,s=ws.s[b];CB=b;PF[b]=[[0,a],[0,bb]];
+  let carry=0,wsn=out.length;const wsTag=b=>{if(WSKEY&&b>=0&&(ws.s[b]||ws.l[b]))for(let q=wsn;q<out.length;q++)out[q].fpK='w'+WSKEY+','+b;wsn=out.length;};
+  for(let b=0;b<3;b++){wsTag(b-1);const a=y0+b*WSBAND,bb=y0+(b+1)*WSBAND,s=ws.s[b];CB=b;PF[b]=[[0,a],[0,bb]];
     if(winBand&&winBand.has(b)){carry=0;continue;}
     if(!s&&!ws.l[b]){carry=0;continue;}
     if(ws.sm&&(!s||s==='flat')){const N=4;for(let i=0;i<N;i++){const u0=i/N,u1=(i+1)/N,um=(u0+u1)/2;const pr=[[0,a]];for(let q=0;q<=N;q++)pr.push([Math.max(0.04,rel(um,b+q/N)),a+(bb-a)*q/N]);pr.push([0,bb]);Pr(pr,Math.max(0.004,u0-0.01),Math.min(0.996,u1+0.01),col);}{const q=[];for(let n=0;n<=4;n++)q.push([Math.max(0.04,rel(0.5,b+n/4)),a+(bb-a)*n/4]);PF[b]=q;}
       const p=[];for(const [u,v] of[[0.12,0.12],[0.88,0.12],[0.5,0.12],[0.12,0.88],[0.88,0.88],[0.5,0.88]])p.push([u,Math.max(0.04,rel(u,b+v)),a+(bb-a)*v]);bolts(p);seam(Math.max(0.04,rel(0.5,b)),a,Math.max(0.04,rel(0.5,b)),a);carry=rel(0.5,b+1);continue;}
     const d0=Math.max(dep(b),carry);carry=(S[s||'flat'])(a,bb,d0);}
+  wsTag(2);
   if(wa)for(let b=0;b<3;b++){if(!wa[b]||!wa[b].length||(winBand&&winBand.has(b)))continue;let off=0.004;for(const id of wa[b]){const A=WARM[id];if(!A)continue;A.draw(WAC(out,g,PF[b],y0+b*WSBAND,y0+(b+1)*WSBAND,off,b));off+=A.th;}}
 }
 // 1面ぶんの重さ（t）：段ごとに 形があれば0.12＋出っぱり1マスにつき0.2。骨組みは半分
@@ -3604,7 +3607,7 @@ const wsMass=ws=>{if(!ws)return 0;let w=0;for(let b=0;b<3;b++){if(!ws.s[b]&&!ws.
 // 外壁1面ぶん：部屋の外壁を描いたあとに呼ぶ
 function wallShapeAt(out,k,i,j,dx,dz,g,sk){if(!sk||!(sk.ws||sk.wa))return;const wst=winAt(k,i,j,i+dx,j+dz);let wb=null;
   if(wst&&wst!=='glacis'){const w=WSHAPE[wst]||{y:[1.0,1.9]};const ya=w.y?w.y[0]:w.yc-w.r,yb=w.y?w.y[1]:w.yc+w.r;wb=new Set();for(let b=0;b<3;b++)if(yb>b*WSBAND+0.05&&ya<(b+1)*WSBAND-0.05)wb.add(b);}
-  withCol(sk.col,()=>wsDraw(out,g,lvY(k),sk.ws,wsNeighbors(k,i,j,dx,dz),wb,sk.wa));}
+  WSKEY=k+','+ekey(i,j,i+dx,j+dz);try{withCol(sk.col,()=>wsDraw(out,g,lvY(k),sk.ws,wsNeighbors(k,i,j,dx,dz),wb,sk.wa));}finally{WSKEY=null;}}
 /* ---- 外壁に付ける装甲（区切りごとに3つまで重ねる。壁の面に沿って一緒に傾く）。形は voxel-tools の home_warm.py ---- */
 function WAC(out,g,prof,ya,yb,off,band){const [nx,,nz]=g.n;
   const dAt=y=>{if(y<=prof[0][1])return prof[0][0];for(let n=1;n<prof.length;n++){const [d0,y0]=prof[n-1],[d1,y1]=prof[n];if(y<=y1)return y1-y0<1e-6?d1:d0+(d1-d0)*(y-y0)/(y1-y0);}return prof[prof.length-1][0];};
