@@ -1289,7 +1289,7 @@ function valInit(){if(!VAL)VAL={c:null};const c=MAP.cities.find(q=>q.name==='鉄
   VAL.FP=new Float32Array(721);for(let i=0;i<=720;i++){const t=i/720*Math.PI*2;let r=1/Math.hypot(Math.cos(t)/820,Math.sin(t)/720);for(const[p,am,f]of H)r*=1+am*Math.sin(t*f+p);VAL.FP[i]=r;}
   // 段々の街の段（下から。上の段ほど奥へずれる）
   // 段々の山（絵：家が急な山のように積み重なる。段は低く細かく、家が段の壁を隠す）
-  VAL.LV=[];{let yy=0;const NL=30,SH=[];for(let q=0;q<4;q++)SH.push([R()*6.283,0.015+R()*0.025,2+q*1.7+R()]);for(let k=0;k<NL;k++){yy+=k===0?18:16+R()*4;const hh=SH.map(h=>[h[0]+(R()-0.5)*0.3,h[1],h[2]]);for(let q=0;q<2;q++)hh.push([R()*6.283,0.006+R()*0.008,5+q*3+R()*2]);VAL.LV.push({y:yy,cx:-40-k*2.5,cz:-k*7,R:690*(1-k/(NL+2.2)),H:hh});}}
+  VAL.LV=[];{let yy=0;const NL=30,SH=[];for(let q=0;q<4;q++)SH.push([R()*6.283,0.015+R()*0.025,Math.round(2+q*1.7+R())]);/* 波の数は整数（一周してつながり、valLv の計算と描く形が合うように） */for(let k=0;k<NL;k++){yy+=k===0?18:16+R()*4;const hh=SH.map(h=>[h[0]+(R()-0.5)*0.3,h[1],h[2]]);for(let q=0;q<2;q++)hh.push([R()*6.283,0.006+R()*0.008,Math.round(5+q*3+R()*2)]);VAL.LV.push({y:yy,cx:-40-k*2.5,cz:-k*7,R:690*(1-k/(NL+2.2)),H:hh});}}
   const top=VAL.LV[VAL.LV.length-1];
   // ピラミッド：右の赤い遺跡（上が平らで煙突が立つ。赤いのは正面だけ）・左の白っぽい台・奥の段々・街のてっぺんの小さな段々
   VAL.PY=[{x:380,z:90,s:360,h:560,rot:0.0,n:80,tr:0.8,kind:'red'},{x:-560,z:240,s:300,h:300,rot:-0.1,n:70,tr:0.84,kind:'pale'},{x:-300,z:-260,s:165,h:470,rot:0.22,n:40,tr:0.86,kind:'peak'},
@@ -1387,7 +1387,7 @@ function valaParts(c){const R=rng(9901),Y=c.h,F=[],EMF=[];
       const rad=rr(v,tc)*1.0,dt=run/rad,mid=rp(v,tc+dir*dt*ns/2,8);KO.push([mid[0],mid[1],ns*run/2+6]);
       for(let j=0;j<ns;j++){const t=tc+dir*dt*j,p=rp(v,t,6.2),p2=rp(v,t+dir*dt,6.2),an=Math.atan2(p2[1]-p[1],p2[0]-p[0]);
         obox(p[0],p[1],run+0.1,4.6,an,y0,y0+(j+1)*rise,'#b88070','#d8aa94');const po=rp(v,t,9);obox(po[0],po[1],run+0.1,0.6,an,y0,y0+(j+1)*rise+1.1,'#a87262');}}}}
-  hsBegin(c);const VY=Math.atan2(VAL.A[1],VAL.A[0]),VAC=['#5a3a30','#7a4a38','#3f4a50','#8a5a3a','#4a3a34'],vh=(x,z,an,d,w,h,y0,col,sd)=>{const p=valW(x,0,z);hsAdd(c,'vala',p[0],Y+y0,p[2],an+VY,d,w,h,Y+y0-5,col,VAC[Math.floor(sd*VAC.length)],sd);};
+  hsBegin(c);const VY=Math.atan2(VAL.A[1],VAL.A[0]),VAC=['#5a3a30','#7a4a38','#3f4a50','#8a5a3a','#4a3a34'],vh=(x,z,an,d,w,h,y0,col,sd)=>{/* 段のふちからはみ出す家は、奥行きを縮めて内へ寄せ、それでも出る家は下の段から建てる */const C=Math.cos(an),S=Math.sin(an),sf=(u,v)=>valSurf(x+u*C-v*S,z+u*S+v*C);for(let q=0;q<6&&d>5&&Math.min(sf(d/2,-w*0.4),sf(d/2,w*0.4))<y0-1;q++){const e=d*0.14;d-=e;x-=C*e/2;z-=S*e/2;}let lo=y0;for(const a of[-1,1])for(const b of[-1,1])lo=Math.min(lo,sf(a*d/2,b*w/2));if(lo<y0-2){h=Math.min(h+y0-lo,34);y0=lo;}lo=y0;for(const a of[-0.72,0.72])for(const b of[-0.72,0.72])lo=Math.min(lo,sf(a*d,b*w));const p=valW(x,0,z);hsAdd(c,'vala',p[0],Y+y0,p[2],an+VY,d,w,h,Y+lo-(lo<y0-1?1.5:5),col,VAC[Math.floor(sd*VAC.length)],sd);};
   // 段の壁に張りついた家（壁を隠して、家が積み重なって見えるように）
   {const PAL2=['#f0a28e','#e48e7a','#f6b6a2','#d4806c','#eea08a','#de8c78','#f8c4b0','#f2ae98'];for(let k=0;k<NL;k++){const v=LV[k],y0=k?LV[k-1].y:0,hW=v.y-y0,M=k<8?80:k<18?56:34;
     for(let i=0;i<M;i++){if(R()<0.12)continue;const t=(i+0.5)/M*6.2832,p0=rp(v,t-0.5/M*6.2832,3.5),p1=rp(v,t+0.5/M*6.2832,3.5),L=Math.hypot(p1[0]-p0[0],p1[1]-p0[1]),an=Math.atan2(p1[1]-p0[1],p1[0]-p0[0]);
