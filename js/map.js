@@ -376,7 +376,7 @@ function roadLineParts(){const lp=partOf([]);const segs=[];for(const road of MAP
 // 地形のメッシュ（車両のまわり）：中心 (cx,cz) から半径 RAD、間隔 STEP
 const TER={cx:null,cz:null,STEP:6,RAD:450};
 function buildTerrainArrays(cx,cz){const S=TER.STEP,N=Math.round(TER.RAD*2/S),x0=cx-N*S/2,z0=cz-N*S/2;const H=new Float32Array((N+1)*(N+1)),Ty=new Uint8Array((N+1)*(N+1));
-  TERDRAW=true;for(let j=0;j<=N;j++)for(let i=0;i<=N;i++){const x=x0+i*S,z=z0+j*S;H[j*(N+1)+i]=groundH(x,z);Ty[j*(N+1)+i]=surfAt(x,z);}TERDRAW=false;
+  TERDRAW=true;for(let j=0;j<=N;j++)for(let i=0;i<=N;i++){const x=x0+i*S,z=z0+j*S;H[j*(N+1)+i]=groundH(x,z);Ty[j*(N+1)+i]=surfAt(x,z);}TERDRAW=false;TER.H={H,x0,z0,S,N};
   const T=new Float32Array(N*N*6*STRIDE);let o=0;
   const AC=new Map(),ARN=SURF_BIO&&ARC.s?ARHOLE-4:999;
   const put=(i,j,nx,ny,nz)=>{const q=j*(N+1)+i,x=x0+i*S,z=z0+j*S;const t=Ty[q];let base=SURF[t].col;if(t>=ARN&&t<=ARHOLE){base=AC.get(q);if(!base){const l=arcL(x,z);base=arcCol(l[0],l[1]);AC.set(q,base);}}else if(TRS.s&&(t===TRSURF||t===TRSURF+1)){base=AC.get(q);if(!base){const l=trsL(x,z);base=trsCol(l[0],l[1]);AC.set(q,base);}}else if(TAL.c&&t!==3){const tk=1-smooth01((Math.hypot(x-TAL.c.x,z-TAL.c.z)-1900)/700);if(tk>0)base=lerp3(base,[206,152,100],tk*0.9);}let v=0.93+vnoise(x*0.31,z*0.31,5)*0.07;
@@ -388,9 +388,36 @@ function buildTerrainArrays(cx,cz){const S=TER.STEP,N=Math.round(TER.RAD*2/S),x0
     if(!(t>=ARN&&t<=ARHOLE)&&t!==TRSURF&&ny<0.86&&(t!==SURF_BIO.salt||ny<0.7)){const k=clamp((0.86-ny)/0.25,0,1);base=lerp3(base,[128,100,78],k*0.6);v*=1-k*0.12;}if(!(t>=ARN&&t<=ARHOLE)&&t!==TRSURF&&ny<0.6){const bd=Math.sin(H[q]*0.32+vnoise(x/50,z/50,311)*2.4)*0.5+0.5,k2=clamp((0.6-ny)/0.3,0,1);base=lerp3(base,bd>0.6?[150,96,70]:[112,84,66],k2*0.7);v*=0.82+bd*0.26;}/* 段の崖の地層の帯 */const out=(x<0||z<0||x>MAPS||z>MAPS)?0.7:1;
     T[o++]=x;T[o++]=H[q];T[o++]=z;T[o++]=nx;T[o++]=ny;T[o++]=nz;T[o++]=base[0]/255*v*out;T[o++]=base[1]/255*v*out;T[o++]=base[2]/255*v*out;T[o++]=0;T[o++]=0;T[o++]=0;};
   for(let j=0;j<N;j++)for(let i=0;i<N;i++){const h00=H[j*(N+1)+i],h10=H[j*(N+1)+i+1],h01=H[(j+1)*(N+1)+i],h11=H[(j+1)*(N+1)+i+1];
-    let n1=[-(h10-h00)/S,1,-(h01-h00)/S],l=Math.hypot(...n1);n1=n1.map(v=>v/l);let n2=[-(h11-h01)/S,1,-(h11-h10)/S];l=Math.hypot(...n2);n2=n2.map(v=>v/l);
+    let n1=[-(h10-h00)/S,1,-(h11-h10)/S],l=Math.hypot(...n1);n1=n1.map(v=>v/l);let n2=[-(h11-h01)/S,1,-(h01-h00)/S];l=Math.hypot(...n2);n2=n2.map(v=>v/l);
     put(i,j,...n1);put(i+1,j,...n1);put(i+1,j+1,...n1);put(i,j,...n2);put(i+1,j+1,...n2);put(i,j+1,...n2);}
   return T;}
+/* ================= 地形の裏側を見せない（作者の指示 2026-12-19） ================= */
+// 街の粗い地面（本当の地面のすぐ下に敷いた大きな面）に印を付ける。印の付いた面は、細かい地面を描いている近くでは描かない（js/game.js の VS_MAIN の uHole）
+// 街の形を作る間は地面の高さを覚えておく（同じ所を2度調べないので、待ち時間が延びない）
+function cityGround(c){const g0=groundH,M=new Map();groundH=(x,z)=>{const k=(TERDRAW?35184372088832:0)+Math.round(x*64)*4194304+Math.round(z*64);let v=M.get(k);if(v===undefined){v=g0(x,z);M.set(k,v);}return v;};
+  try{return markGround(cityParts(c));}finally{groundH=g0;}}
+function markGround(P){const G=(x,z)=>groundH(x,z);const o=TERDRAW;TERDRAW=true;for(const p of P)if(!p.em)for(const f of p.faces){const v=f.v;let A=0;for(let i=1;i+1<v.length;i++)A+=(v[i][0]-v[0][0])*(v[i+1][2]-v[0][2])-(v[i][2]-v[0][2])*(v[i+1][0]-v[0][0]);if(Math.abs(A)<30)continue; /* 家や壁は小さいので調べない */let ok=true;for(const q of v){const d=G(q[0],q[2])-q[1];if(!(d>0.3&&d<9)){ok=false;break;}}if(ok)f.gd=1;}TERDRAW=o;return P;}
+function eyeWorld(){const c=Math.cos(VEH.h),s=Math.sin(VEH.h);return[VEH.x+c*eye[0]-s*eye[2],VEH.z+s*eye[0]+c*eye[2]];}
+// カメラがもぐってはいけない高さ（ガルナの街の土の段と、チャルカムの丸屋根の山も入れる）
+function terAt(t,x,z){const a=(x-t.x0)/t.S,b=(z-t.z0)/t.S,i=Math.floor(a),j=Math.floor(b);if(!(i>=0&&j>=0&&i<t.N&&j<t.N))return groundH(x,z);const q=j*(t.N+1)+i,u=a-i,v=b-j;return(t.H[q]*(1-u)+t.H[q+1]*u)*(1-v)+(t.H[q+t.N+1]*(1-u)+t.H[q+t.N+2]*u)*v;}
+function terTop(x,z){const t=TER.H;if(t&&!(typeof TC!=='undefined'&&TC.on))return Math.max(terAt(t,x,z),terAt(t,x+2,z)-1,terAt(t,x-2,z)-1,terAt(t,x,z+2)-1,terAt(t,x,z-2)-1);return groundH(x,z);} // 描いている細かい地面の高さ（まわり2mの高い所に合わせ、急な崖には少し離れる）
+// 家並みの中では屋根より上
+function camHouse(x,z){if(GRN.c&&garHit(x,z))return 20;if(chkHit(x,z)||kelHit(x,z)||lumBlkHit(x,z)||valSlumHit(x,z)||drnIn(x,z,-3)||klzIn(x,z,-5)||skpHit(x,z)===1)return 13;return 0;}
+function camGround(x,z){let g=terTop(x,z);if(TAL.on){const d=talDeck(x,z);if(d>-1e8&&VEH.y>d-4)g=Math.max(g,d);}if(GRN.c){const l=garL(x,z);if(Math.abs(l[0])<1500&&Math.abs(l[1])<900)g=Math.max(g,garTH(l[0],l[1]));}
+  if(CHL.c){const l=chkL(x,z),e=Math.hypot((l[0]-CHD.u)/0.82,(l[1]-CHD.v)/1.5)/CHD.r;if(e<1.84){const w=chkW(CHD.u,0,CHD.v),y=groundH(w[0],w[2])+27;g=Math.max(g,e<1?y+CHD.h:y+(g-y)*Math.pow(clamp((e-1.05)/0.79,0,1),0.7));}}
+  return g+camHouse(x,z);}
+// 車両とカメラの間に地面があるときは、見えるようになるまでカメラを上げる。上げきれない急な崖では手前へ寄せる
+let CAMUP=0,CAMK=1,CAMF=0;
+function camClear(){const c=Math.cos(VEH.h),s=Math.sin(VEH.h),N=8,tx=cam.tx,ty=cam.ty,tz=cam.tz,ex=eye[0],ez=eye[2],ey=eye[1],D=Math.hypot(ex-tx,ez-tz);
+  const g=[];for(let i=1;i<=N;i++){const t=i/N,x=tx+(ex-tx)*t,z=tz+(ez-tz)*t;g.push(camGround(VEH.x+c*x-s*z,VEH.z+s*x+c*z)-VEH.y+1.5);}
+  let need=ey;for(let i=1;i<N;i++)if(i/N*D>L*0.6)need=Math.max(need,ty+(g[i]-ty)*N/(i+1));need=Math.max(need,g[N-1]);
+  const top=ty+Math.max(ey-ty,D*1.4);let k=1;if(need>top)for(let i=N;i>=3;i--){k=i/N;let ok=true;for(let j=1;j<=i;j++)if(j/N*D>L*0.6&&ty+(top-ty)*j/i<g[j-1]){ok=false;break;}if(ok&&top>=g[i-1])break;}
+  const up=Math.max(Math.min(need,top)-ey,CAMF),now=THUMBING;CAMUP+=now?up-CAMUP:clamp((up-CAMUP)*(up>CAMUP?0.15:0.06),-1.5,1.5);CAMK+=(k-CAMK)*(now?1:k<CAMK?0.25:0.06);
+  // カメラの所が崖や家の中になるときは、上へ飛ばさず、外に出るまで手前へ寄せる（戻るときはゆっくり）
+  const at=t=>{const x=tx+(ex-tx)*t,z=tz+(ez-tz)*t;return camGround(VEH.x+c*x-s*z,VEH.z+s*x+c*z)-VEH.y+1.2;},y=ey+Math.max(0,CAMUP);
+  CAMF=0;if(at(CAMK)>y+1.5){CAMF=at(CAMK)-ey;for(let t=CAMK-0.02;t>0.3;t-=0.02)if(at(t)<=y+1.5){CAMK=t;CAMF=0;break;}}
+  if(CAMK<0.999){eye[0]=tx+(ex-tx)*CAMK;eye[2]=tz+(ez-tz)*CAMK;}
+  eye[1]=Math.max(y,Math.min(at(CAMK),y+1.5));}
 /* ================= 資源の採れる場所と遺跡 ================= */
 // 資源：珍しさ 0=普通 1=やや珍しい 2=珍しい 3=とても珍しい
 const RES={
@@ -1665,8 +1692,8 @@ function chkHouses(){if(CHL.HS||!CHL.c)return;const c=CHL.c,R=rng(9091),HS=[],oc
     let lo=1e9,hi=-1e9;for(const[a,b]of cor){const q=chkW(a,0,b),g=groundH(q[0],q[2]);lo=Math.min(lo,g);hi=Math.max(hi,g);}if(hi-lo>14)continue;
     HS.push([uu,vv,dd,ww,an,lo-1.5-c.h,hi-c.h+st*3.2+0.3,CL[Math.floor(R()*CL.length)],R()<0.16?AC[Math.floor(R()*AC.length)]:null,R(),R()<0.12,sd<420]);
     for(const[a,b]of cor.concat([[uu,vv]]))occ.add(Math.floor(a/8)+','+Math.floor(b/8));}
-  // 丸屋根の丘も車両では上れない
-  for(let u=CHD.u-300;u<CHD.u+300;u+=8)for(let v=CHD.v-480;v<CHD.v+480;v+=8)if(Math.hypot((u-CHD.u)/0.82,(v-CHD.v)/1.5)<CHD.r*1.15)occ.add(Math.floor(u/8)+','+Math.floor(v/8));
+  // 丸屋根の丘も車両では上れない（土の山のすそまで。前は山の中へもぐれた）
+  for(let u=CHD.u-400;u<CHD.u+400;u+=8)for(let v=CHD.v-728;v<CHD.v+728;v+=8)if(Math.hypot((u-CHD.u)/0.82,(v-CHD.v)/1.5)<CHD.r*1.8)occ.add(Math.floor(u/8)+','+Math.floor(v/8));
   // 岸の桟橋（街の岸にびっしり。岸の向きに直角）
   {const grad=(u,v)=>[(chkSD(u+2,v)-chkSD(u-2,v))/4,(chkSD(u,v+2)-chkSD(u,v-2))/4];
     for(let k=0;k<9000&&PI.length<460;k++){let u=-1100+R()*2700,v=-1600+R()*3200;if(chkE(u,v)>1.1)continue;let sd=chkSD(u,v);if(Math.abs(sd)>240)continue;
@@ -1755,11 +1782,11 @@ function chalParts(c){chkHouses();const R=rng(5501),Y=c.h,W=CHL.W-Y,F=[],EMF=[];
     const ref=[cu,yb-60,cv],E=(t,f)=>[cu+Math.cos(t)*RU*f,cv+Math.sin(t)*RV*f];
     // 土の山（丸屋根のすそから山へ溶け込む）と、すそに食い込む家
     for(let a=0;a<NA;a++){const t0=a/NA*6.2832,t1=(a+1)/NA*6.2832;
-      const FS=[1.0,1.05,1.18,1.4,1.7,2.05],YS=(t,f,q)=>{if(q===0)return yb+16;if(q===1)return yb+5;const p=E(t,f),g=gh(p[0],p[1])-1.5,k=(q-1)/(FS.length-2);return yb+5+(g-yb-5)*Math.pow(k,0.7);};
+      const FS=[1.0,1.05,1.16,1.34,1.58,1.84],YS=(t,f,q)=>{if(q===0)return yb+16;if(q===1)return yb+5;const p=E(t,f),g=gh(p[0],p[1])-1.5,k=(q-1)/(FS.length-2);return yb+5+(g-yb-5)*Math.pow(k,0.7);};
       for(let q=0;q<FS.length-1;q++){const f0=FS[q],f1=FS[q+1],A=E(t0,f0),B=E(t1,f0),C=E(t1,f1),D=E(t0,f1);
         face([[D[0],YS(t0,f1,q+1),D[1]],[C[0],YS(t1,f1,q+1),C[1]],[B[0],YS(t1,f0,q),B[1]],[A[0],YS(t0,f0,q),A[1]]],q===0?'#5a5046':mul(mix('#d2a878','#b88c60',((a*7+q*3)%5)/5),0.82+0.06*q),ref);}
-      for(let n=0;n<7;n++){const f=1.1+R()*0.9,t=t0+R()*0.098,p=E(t,f),g0=gh(p[0],p[1])-1.5,y=yb+5+(g0-yb-5)*Math.pow(clamp((f-1.05)/1.0,0,1),0.7)-0.5,w=5+R()*7,d=5+R()*7,hh=4+R()*9,c=CL2[Math.floor(R()*CL2.length)];
-        const q=[[p[0]-d/2,p[1]-w/2],[p[0]+d/2,p[1]-w/2],[p[0]+d/2,p[1]+w/2],[p[0]-d/2,p[1]+w/2]];for(let i=0;i<4;i++){const A=q[i],B=q[(i+1)%4];face([[A[0],y-8,A[1]],[B[0],y-8,B[1]],[B[0],y+hh,B[1]],[A[0],y+hh,A[1]]],mul(c,i%2?0.92:1),[p[0],y,p[1]]);}
+      for(let n=0;n<7;n++){const f=1.1+R()*0.7,t=t0+R()*0.098,p=E(t,f),g0=gh(p[0],p[1])-1.5,y=yb+5+(g0-yb-5)*Math.pow(clamp((f-1.05)/0.79,0,1),0.7)-0.5,w=5+R()*7,d=5+R()*7,hh=4+R()*9,c=CL2[Math.floor(R()*CL2.length)];
+        const q=[[p[0]-d/2,p[1]-w/2],[p[0]+d/2,p[1]-w/2],[p[0]+d/2,p[1]+w/2],[p[0]-d/2,p[1]+w/2]];for(let i=0;i<4;i++){const A=q[i],B=q[(i+1)%4];face([[A[0],y-16,A[1]],[B[0],y-16,B[1]],[B[0],y+hh,B[1]],[A[0],y+hh,A[1]]],mul(c,i%2?0.92:1),[p[0],y,p[1]]);}
         face(q.map(z=>[z[0],y+hh,z[1]]),mul(c,0.9),[p[0],y,p[1]]);}}
     for(let a=0;a<NA;a++)for(let b=0;b<NB;b++){const A=P(a,b),B=P(a+1,b),C=P(a+1,b+1),D=P(a,b+1),band=b%3===1,seam=a%8===0;
       let k=mix('#7a96a6','#a4bcc8',R()*0.5+b/NB*0.5);if(band)k=mul(k,0.76);if(seam)k=mul(k,0.82);if(R()<0.06)k=mul(k,0.68);
@@ -1777,6 +1804,8 @@ function chalParts(c){chkHouses();const R=rng(5501),Y=c.h,W=CHL.W-Y,F=[],EMF=[];
     const spire=(bu,bv,H2,R0,col)=>{const NR=26,NS=14,pts=[];for(let i=0;i<=NR;i++){const s=i/NR,r=R0*Math.pow(1-s,3.2)+3.2*(1-s*0.5);pts.push([bu,yb-30+H2*s,bv,r]);}
       for(let i=0;i<NR;i++){const a=pts[i],b=pts[i+1];for(let k=0;k<NS;k++){const t0=k/NS*6.2832,t1=(k+1)/NS*6.2832;let cc=mix(col,'#e8d8bc',i/NR*0.7);if(k%4===0)cc=mul(cc,0.84);
         face([[a[0]+Math.cos(t0)*a[3],a[1],a[2]+Math.sin(t0)*a[3]],[a[0]+Math.cos(t1)*a[3],a[1],a[2]+Math.sin(t1)*a[3]],[b[0]+Math.cos(t1)*b[3],b[1],b[2]+Math.sin(t1)*b[3]],[b[0]+Math.cos(t0)*b[3],b[1],b[2]+Math.sin(t0)*b[3]]],cc,[a[0],a[1],a[2]]);}}
+      {const a=pts[0],E=t=>{let q=1.3;for(const f of[1.1,1.3,1.6,2]){q=f;if(gh(bu+Math.cos(t)*a[3]*f,bv+Math.sin(t)*a[3]*f)>a[1]-(f-1)*a[3]*0.9)break;}const x=bu+Math.cos(t)*a[3]*q,z=bv+Math.sin(t)*a[3]*q;return[x,gh(x,z)-4,z];};
+        for(let k=0;k<NS;k++){const t0=k/NS*6.2832,t1=(k+1)/NS*6.2832;face([E(t0),E(t1),[bu+Math.cos(t1)*a[3],a[1],bv+Math.sin(t1)*a[3]],[bu+Math.cos(t0)*a[3],a[1],bv+Math.sin(t0)*a[3]]],mul(mix(col,'#e8d8bc',0),k%4===0?0.84:1),[bu,a[1]-60,bv]);}} // すそを地面までつなぐ（浮いて見えないように）
       const tp=pts[NR];tube(tp[0],tp[2],tp[1]-6,tp[1]+55,2.6,1.4,'#dfe6ea',null);tube(tp[0],tp[2],tp[1]-40,tp[1]-30,5,4.5,'#8a8278',null);};
     spire(cu+30,cv-RV-55,430,170,'#cfae86');spire(cu+20,cv+RV+40,230,120,'#c8a67e');}
   // ================= 世界の向きに回して、形に分ける =================
