@@ -5701,8 +5701,6 @@ function catFxT(K){const c=K[0];if(/[NRBS]/.test(c))return{ext:['バンパー']}
   const o=fpHold(K);return{ext:[o&&String(o.s).includes('_')?'付属品':'装甲床']};}
 const catItem=o=>{if(!catMode())return true;if(palTab[editMode]==='最近')return RECENT.includes(o.t);return catIn(catItemT(o));};
 const catBs=s=>!!s&&catIn(catBsT(s)),catEdge=v=>catIn(catEdgeT(v)),catFx=K=>catIn(catFxT(K)),catBlk=()=>catIn({ext:['ブロック']});
-// 「外観」の「🔫 武装」のような呼び名
-const catName=T=>{const m=T[editMode]&&T[editMode].length?editMode:T.ext&&T.ext.length?'ext':'int',g=T[m]&&T[m].length&&grpOf(m,T[m][0]);return g?(m===editMode?'':m==='ext'?'「外観」の':'「内部」の')+`「${g[0]}」`:'';};
 
 /* ==== 左右対称に動かすときのねじれをなくす（作者の指示 2026-12-19「左右対称に動かすときは角度や回転を反転して、ねじれないように」） ====
    家具・設備・武装：1マスずつ・ドラッグ・90°回す・最初の場所／向きも、「左右対称」がオンなら反対側の同じ物が鏡写しで動く。両方を選んで回すときは、片方を逆向きに回す。
@@ -5763,7 +5761,6 @@ function bsMxFix(){if(!Array.isArray(CFG.bs)||!CFG.bs.length)return false;const 
 afterLoad(()=>{
   /* ---- 分類ごと ---- */
   const gated=f=>function(){const on=(tool==='select'||tool==='erase'||tool==='boxsel')&&catMode();if(on)CATG.on++;try{return f.apply(this,arguments);}finally{if(on)CATG.on--;}};
-  const free=f=>{const n=CATG.on;CATG.on=0;try{return f();}finally{CATG.on=n;}};
   {const _p=pickItemRay;pickItemRay=function(){if(!CATG.on)return _p.apply(this,arguments);const all=items;items=all.filter(catItem);try{return _p.apply(this,arguments);}finally{items=all;}};}
   const only=(f,ok)=>function(){return CATG.on&&!ok()?null:f.apply(this,arguments);};
   bkPick=only(bkPick,catBlk);bkPickB=only(bkPickB,catBlk);wpnBoxHit=only(wpnBoxHit,()=>catIn({ext:['武装']}));
@@ -5774,17 +5771,8 @@ afterLoad(()=>{
     if(a){const n={};for(const q in a)if(!SBANDN.includes(q)||a[q]&&catIn(catAttT(a[q].t)))n[q]=a[q];A.set(key,n);}
     try{const r=_s.apply(this,arguments);return r&&r.kind==='arm'&&!catIn(catWallT(r))?null:r;}finally{if(v&&v.wa)M.set(key,v);if(a)A.set(key,a);}};}
   sgrabStart=gated(sgrabStart);
-  // 別の分類の物をタップしたときは、どこを開けば動かせるかを知らせる
-  function hint(x,y){if(gearView()||!(mode==='in'||mode==='out'&&editMode==='ext'))return;const C=[];const add=(t,n,T,ok)=>{if(t!=null&&t<1e8&&!ok)C.push({t,n,T});};
-    free(()=>{const o=pickItemRay(x,y);if(o)add(PIRT,ITEMS[o.t].name,catItemT(o),catItem(o));if(mode!=='out')return;
-      const a=bkPickB(x,y);if(a)add(a.t,'大型ブロック',{ext:['ブロック']},catBlk());const b=sgRay(x,y),w=wpnBoxHit(x,y);for(const h of[b,w])if(h&&CFG.bs[h.q]){const s=CFG.bs[h.q];add(h.t,(EDGET[s.e]||{}).name||'部品',catBsT(s),catBs(s));}
-      const e=endHit(x,y);if(e)add(e.t-0.05,fpName(e.K),catFxT(e.K),catFx(e.K));const d=seldPick(x,y);if(d){const v=EDG[d.k].get(d.key);add(d.t,seldName(v),catEdgeT(v),catEdge(v));}
-      const q=pickWall(x,y,'rdh'),c=q&&sgWallItem(q.k,q.i+','+q.j+','+q.d,sgBand(q));if(c)add(q.t-0.03,sgName(c),catWallT(c),catIn(catWallT(c)));});
-    if(!C.length)return;C.sort((p,q)=>p.t-q.t);const c=C[0];if(mode==='out'){const h=bodyHit(x,y);if(h&&h.t<c.t-0.35)return;}
-    const g=catName(c.T);if(g)toast(`「${String(c.n).replace(/<.*$/,'')}」は、${g}を開くと動かせます`);}
-  {const _t=gated(tap);tap=function(x,y,type){if(tool!=='select'||!catMode()||pending)return _t.apply(this,arguments);
-    const t0=toast;let said=false;toast=function(m){said=true;return t0(m);};toast._t=t0._t;let r;try{r=_t.apply(this,arguments);}finally{t0._t=toast._t;toast=t0;}
-    if(!said&&!selActive())hint(x,y);return r;};}
+  // 別の分類の物は、押しても選ばず、知らせも出さない（作者の指示 2026-12-19）
+  tap=gated(tap);
   // 分類を切り替えたら、関係のない物を選ぶのをやめる
   const sweep=()=>{if(!catMode())return;const n=selSet.size;for(const o of items)if(selSet.has(o.id)&&!catItem(o))selSet.delete(o.id);
     const s=selwS()||selsS(),v=seldV();let ch=n!==selSet.size;if(SELB&&!catBlk()||s&&!catBs(s)||SELS&&SELS.wall&&SELS.wall.c&&!catIn(catWallT(SELS.wall.c))||SELE&&!catFx(SELE.K)||v&&!catEdge(v)){const keep=new Set(selSet);rmClear();selSet=keep;ch=true;}
