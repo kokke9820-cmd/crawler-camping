@@ -2031,7 +2031,7 @@ function drawBiped(VM){const G=legGeom(),BM=bipMeshes(G),M=buildLegMeshes(),{T,l
   const [a0,a1,a2]=G.bang,kd=T.ang[1]<0?1:-1,ts=G.toeS||1,VMS=VM0;
   const ex=len[2]*Math.cos(a2),ey=len[2]*Math.sin(a2);
   const y=G.under?legClear()-G.drop:legClear()+.5*f,ry=legReachY();
-  for(const q of G.pts){const s=q.s,pp=q.p||{},po={paint:pv(pp.pc)},la=GEARC.LA[pp.la]?pp.la:null,ao={paint:pv(pp.ac)},sF=s*F;
+  for(const q of G.pts){const s=q.s,pp=q.p||{},po={paint:pv(pp.pc)},ao={paint:pv(pp.ac)},sF=s*F;
     const dm=s<0?(m,X,o)=>drawMesh(m,M4.mul(X,M4.mz()),o):drawMesh;
     const zb=q.z+s*(G.ro+(G.under?0:G.out)),base=M4.mul(VM,M4.mul(M4.tr(q.x,y+G.rh,zb),M4.ry(-s*Math.PI/2)));
     dm(M.mount,base,po);dm(BM.house,base,po);if(G.ro>0.01||Math.abs(G.rh)>0.01)legStrut(VM,G,M,q.x,y,q,s,po);
@@ -2062,7 +2062,7 @@ function drawBiped(VM){const G=legGeom(),BM=bipMeshes(G),M=buildLegMeshes(),{T,l
     const W0=M4.mul(VM0,M0),W1=M4.mul(VM0,M1),W2=M4.mul(VM0,M2);
     drawMesh(BM.hip,W0,po);drawMesh(c.S[0]!=='armor'?M.s0:BM.s0,W0,po);drawMesh(BM.j1,W1,po);drawMesh(c.S[1]!=='armor'?M.s1:BM.s1,W1,po);drawMesh(BM.j2,W2,po);drawMesh(c.S[2]!=='armor'?M.s2:BM.s2,W2,po);
     const Wm=lm?M4.mul(VM0,bipFrame(K,v3n(v3s(N,K)),sF)):null;if(lm){drawMesh(BM.jk,Wm,po);drawMesh(BM.sm,Wm,po);}
-    if(la){drawMesh(laFit(c.S[0]!=='armor'?M.s0:BM.s0,la,0,len[0],w[0]),W0,ao);drawMesh(laFit(c.S[1]!=='armor'?M.s1:BM.s1,la,1,len[1],w[1]),W1,ao);}
+    {const k0=laSeg(pp,0),k1=laSeg(pp,1),k2=laSeg(pp,2),k3=lm?laSeg(pp,3):null;if(k0)drawMesh(laFit(c.S[0]!=='armor'?M.s0:BM.s0,k0,0,len[0],w[0]),W0,ao);if(k3)drawMesh(laFit(BM.sm,k3,3,lm,w[1]),Wm,ao);if(k1)drawMesh(laFit(c.S[1]!=='armor'?M.s1:BM.s1,k1,1,len[1],w[1]),W1,ao);if(k2)drawMesh(laFit(c.S[2]!=='armor'?M.s2:BM.s2,k2,2,len[2],w[2]),W2,ao);}
     // 足：水平に前を向ける
     const MF=new Float32Array([F,0,0,0,0,1,0,0,0,0,s,0,FT[0],FT[1],FT[2],1]);let Wf=M4.mul(VM0,MF);if(ts!==1){const Sc=M4.id();Sc[0]=Sc[5]=Sc[10]=ts;Wf=M4.mul(Wf,Sc);}
     drawMesh(c.toe!=='std'?M.foot:BM.foot,Wf,po);
@@ -4635,8 +4635,8 @@ function laFit(seg,k,i,len,w){if(!seg||!seg.sp)return laMesh(k,i,len,w);const S=
 // 形の見分け（同じ形なら同じ文字）
 const seatSig=P=>{let h=P.length,q=0;for(const p of P)for(const f of p.faces)for(const v of f.v){h=(h*31+Math.round(v[0]*97)+Math.round(v[1]*89)*7+Math.round(v[2]*83)*13)%1000000007;q++;}return h+'_'+q;};
 {const keep=(M,ks)=>{if(!M||M.sk0)return M;M.sk0=1;for(const k in M)if(M[k]&&M[k].sp&&!ks.includes(k))M[k].sp=null;return M;};
- {const _b=buildLegMeshes;buildLegMeshes=function(){SEATKEEP++;try{return keep(_b.apply(this,arguments),['s0','s1']);}finally{SEATKEEP--;}};}
- {const _b=bipMeshes;bipMeshes=function(){SEATKEEP++;try{return keep(_b.apply(this,arguments),['s0','s1']);}finally{SEATKEEP--;}};}
+ {const _b=buildLegMeshes;buildLegMeshes=function(){SEATKEEP++;try{return keep(_b.apply(this,arguments),['s0','s1','s2','sm']);}finally{SEATKEEP--;}};}
+ {const _b=bipMeshes;bipMeshes=function(){SEATKEEP++;try{return keep(_b.apply(this,arguments),['s0','s1','s2','sm']);}finally{SEATKEEP--;}};}
  {const _a=armMeshes;armMeshes=function(p){SEATKEEP++;let M;try{M=_a.apply(this,arguments);}finally{SEATKEEP--;}if(M.sk0)return M;
    const a0=p.la||'',a1=p.la1==='none'?'':p.la1||a0;if(M.la)M.la=[a0?laFit(M.s0,a0,0,M.len[0],M.w[0]):null,a1?laFit(M.s1,a1,1,M.len[1],M.w[1]):null];
    // 袖・手のひら
@@ -4931,7 +4931,7 @@ function uaFoot(P,b,q,fh,col){const G=qdG(P),{DK,GY,BK}=W4,bl=UAC.bl,b2=UAC.b2;
 function uaWheel(P,r,hw,col){const G=qdG(P),C=dsC(col),tc='#3a3a3e',r2=t9Rn(4),N=20;G.la([[-hw,r*0.72],[-hw*0.86,r*0.9],[-hw*0.5,r*0.95],[hw*0.5,r*0.95],[hw*0.86,r*0.9],[hw,r*0.72]],0,0,tc,26);
   for(let i=0;i<N;i++){const a=i/N*6.283,K=G.fc([0,Math.cos(a)*r*0.94,Math.sin(a)*r*0.94],[1,0,0],[0,-Math.sin(a),Math.cos(a)],[0,Math.cos(a),Math.sin(a)]);for(let j=0;j<4;j++){const u=hw*(-0.72+j*0.48+(i%2?0.12:-0.12)),s=r*(0.09+r2()*0.03);K.pan(u-s,u+s,-s*0.9,s*0.9,s*0.3,-0.03,r*0.07,['#4c4c50','#585650','#444448'][r2()*3|0],null,0.8);}if(i%2)for(const e of[-1,1])uaSpk(G.fc([e*hw*0.86,Math.cos(a)*r*0.86,Math.sin(a)*r*0.86],[0,-Math.sin(a),Math.cos(a)],[0,Math.cos(a),Math.sin(a)],[e,Math.cos(a)*0.5,Math.sin(a)*0.5]),0,0,r*0.12,r*0.04,UAC.b4);}
   for(const e of[-1,1]){const K=G.fc([e*hw,0,0],[0,1,0],[0,0,1],[e,0,0]);K.ring(K.ci(0,0,r*0.72,28),K.ci(0,0,r*0.58,28),-0.04,r*0.05,'#2a2a2e');K.ring(K.ci(0,0,r*0.6,26),K.ci(0,0,r*0.52,26),-0.04,r*0.1,C.lo);K.poly(K.ci(0,0,r*0.53,26),-0.04,r*0.07,C.c,null,0.95);for(let i=0;i<8;i++)K.poly(K.ci(Math.cos(i*0.785)*r*0.65,Math.sin(i*0.785)*r*0.65,r*0.035,8),r*0.04,r*0.07,'#8a8a90');dsBits(uaOff(K,r*0.07),-r*0.3,r*0.3,-r*0.3,r*0.3,9,e+5,r*0.8,C,UAC.rs);for(const a of[0.6,2.7,4.8]){K.ring(K.ci(Math.cos(a)*r*0.3,Math.sin(a)*r*0.3,r*0.07,12),K.ci(Math.cos(a)*r*0.3,Math.sin(a)*r*0.3,r*0.04,12),r*0.06,r*0.1,C.hi);}}}
-{const _b=buildLegMeshes;buildLegMeshes=function(){const M=_b();if(M._ua)return M;const c=legCfg(),T=LEGT[c.t];if(!T||!T.ua)return M;M._ua=1;const G=legGeom(),{len,w,f}=G,b=T.ua,lv=c.sz,fh=G.fh/(G.toeS||1),st=i=>!Array.isArray(c.S)||c.S[i]==='armor',mk=(fn,keep)=>{const P=[];fn(P);const m=fillMesh(mkMesh(),P,{});if(keep)m.sp=P;return m;},set=(k,fn)=>{if(M[k]&&M[k].tri)freeMesh(M[k]);M[k]=mk(fn,k==='s0'||k==='s1');};
+{const _b=buildLegMeshes;buildLegMeshes=function(){const M=_b();if(M._ua)return M;const c=legCfg(),T=LEGT[c.t];if(!T||!T.ua)return M;M._ua=1;const G=legGeom(),{len,w,f}=G,b=T.ua,lv=c.sz,fh=G.fh/(G.toeS||1),st=i=>!Array.isArray(c.S)||c.S[i]==='armor',mk=(fn,keep)=>{const P=[];fn(P);const m=fillMesh(mkMesh(),P,{});if(keep)m.sp=P;return m;},set=(k,fn)=>{if(M[k]&&M[k].tri)freeMesh(M[k]);M[k]=mk(fn,k==='s0'||k==='s1'||k==='s2');};
   if(st(0))set('s0',P=>uaS0(P,b,len[0],w[0],T.col,lv));if(st(1)){const d=len[2]+G.fh;set('s1',P=>uaS1(P,b,len[1],w[1],T.col,lv,T,d));if(T.belt&&c.toe==='std'){const LP=uaLoop(T,len[1],w[1],d);const F=[...Array(UAF)].map((_,q)=>mk(P=>uaBelt(P,T,LP,w[1],q)));F.forEach((m,q)=>{M['belt'+q]=m;});M.s1.uaB={F,p:LP.tot/Math.round(LP.tot/(w[1]*(b==='wide'?0.25:0.22)))};}}if(st(2))set('s2',P=>uaS2(P,b,len[2],w[2],T.col));
   if(!G.under)set('mount',P=>{const o=-G.out,K=T8K(0,0,0,P,1,0,0,0),C=dsC(T.col),D=K.fc([0,0,o+0.2*f],[1,0,0],[0,1,0],[0,0,1]),bl=b==='spike'?UAC.pu:UAC.bl;D.poly(D.ci(0,0,0.84*f,12),-0.26*f,0.02*f,C.lo,null,0.95);D.ring(D.ci(0,0,0.76*f,28),D.ci(0,0,0.52*f,28),0.02*f,0.14*f,C.c);D.poly(D.ci(0,0,0.54*f,24),0.02*f,0.36*f,bl,null,0.9);for(let q=0;q<12;q++)D.bolt(Math.cos(q*0.5236)*0.64*f,Math.sin(q*0.5236)*0.64*f,0.14*f,0.04*f);for(const e of[-1,1])K.tb([[e*0.4*f,0.5*f,o+0.2*f],[e*0.66*f,0.3*f,o+0.6*f],[e*0.4*f,-0.1*f,-0.1*f]],0.07*f,0.2*f,W4.DK,8);K.cy([0,0,-0.4*f],[0,0,0.36*f],0.44*f,UAC.b2,20);});
   set('j1',P=>uaJ1(P,b,w[0],w[1],T.col,lv));set('j2',P=>uaJ2(P,b,w[2]*1.05,T.col));if(c.toe==='std'){set('foot',P=>uaFoot(P,b,w[2],fh,T.col));if(b==='spike'){const m=mk(P=>uaWheel(P,fh*0.95,w[1]*0.42,T.col));M.uaW=m;M.foot.uaW={m,r:fh*0.95};set('wheel',P=>{P.push(boxPart(-.01,-.01,-.01,.01,.01,.01,'#222'));});}}return M;};}
@@ -5076,3 +5076,34 @@ for(const tab of['壁の装甲','壁のパーツ']){const _o=EXTTABS[tab];EXTTAB
   if(at==='leg'){if(!editable()){toast('改造は都市の中でだけできます');return;}pushHist();CFG.legs=Object.assign({on:true},legCfg());spkSet(CFG.legs,v);changed(true);buildPalette();toast('脚を'+n+'にしました');return;}
   spkSet(PRE,v);if(pending&&pending.kind==='item'&&SPKW.has(pending.t))spkSet(pending,v);buildPalette();toast('これから付ける物を'+n+'にしました');});return r;};}
 {const _c=preClick;preClick=function(v){if(v==='p0'){delete PRE.nk;if(pending&&pending.kind==='item')delete pending.nk;}return _c.apply(this,arguments);};}
+
+/* ---- 脚の装甲を全体・節ごとに選ぶ（作者の指示 2026-12-19「脚の装甲パーツを全体、節ごとに選べるようにする。無しも選べるようにする」） ----
+   付ける所（LASEG）：'all'＝全体、0 太もも・3 もう1つの節・1 すね・2 足先。「なし」は GSEL.LA='none'。
+   データ：脚ごとの ls＝[太もも,すね,足先,もう1つの節]（'' ＝なし）。前の la（太ももとすねに同じ物）は、そのまま読めて、変えたときに ls に直す */
+let LASEG='all';GEARL.LA.none='なし';
+const laTwo=()=>legMode()&&legMJ()!=null&&!LEGT[legCfg().t].mid,laParts=()=>{const T=LEGT[legCfg().t]||{};return[['all','全体'],[0,'太もも'],...(T.mid?[[3,'中の節']]:laTwo()?[[3,'太ももの先']]:[]),[1,'すね'],[2,'足先']];},
+  laSegN=()=>(laParts().find(q=>q[0]===LASEG)||laParts()[0])[1],laSegNow=()=>laParts().some(q=>q[0]===LASEG)?LASEG:'all';
+const laFull=p=>[0,1,2,3].map(i=>laSeg(p,i,laTwo())||''),laShow=(p,g)=>{const a=laFull(p),v=g==='all'?laParts().slice(1).map(q=>a[q[0]]):[a[g]];return v.every(x=>x===v[0])?(v[0]?GEARL.LA[v[0]]:'なし'):'節ごとに違う';};
+const laStore=(p,a)=>{delete p.la;if(a.some(v=>v))p.ls=a;else delete p.ls;},laPut=(p,g,k)=>{const a=laFull(p);k=GEARC.LA[k]?k:'';if(g==='all')a.fill(k);else a[g]=k;laStore(p,a);};
+{const _g=gearEdit;gearEdit=function(kind,i0,i1,j0,j1){if(gearKind()!=='leg'||kind!=='garm'&&kind!=='garmdel')return _g.apply(this,arguments);
+  const c=legCfg(),P=(c.P||legStdCells()).map(p=>Object.assign({},p)),inR=(i,j)=>i>=i0&&i<=i1&&j>=j0&&j<=j1,g=laSegNow(),k=kind==='garmdel'?'none':GSEL.LA;let n=0;
+  for(const p of P)if(inR(p.i,p.j)||LEGSYM&&inR(p.i,W-1-p.j)){laPut(p,g,k);n++;}
+  if(!n){toast('そこに脚がありません（タップか、囲んでください）');return false;}CFG.legs=Object.assign({on:true},c,{P});
+  const w=g==='all'?'':'の'+laSegN();toast(k==='none'?`脚${n}本${w}の装甲をなしにしました`:`脚${n}本${w}に「${GEARL.LA[k]}」を付けました`);return true;};}
+{const _o=EXTTABS['足装甲'];EXTTABS['足装甲']=function(){if(gearKind()!=='leg')return _o.apply(this,arguments);const g=laSegNow(),P=legCfg().P||legStdCells();
+  const B=(a,v,on,n,sm,ic)=>`<button class="it${on?' on':''}" data-${a}="${v}">${ic||''}${n}${sm?`<small>${sm}</small>`:''}</button>`,big=x=>`<div style="font-size:15px;line-height:18px;margin-bottom:2px">${x}</div>`,now=q=>{const v=[...new Set(P.map(p=>laShow(p,q)))];return v.length===1?v[0]:'脚ごとに違う';};
+  let h=SEP('付ける所')+laParts().map(([q,n])=>`<button class="it${g===q?' on':''}" data-keep="1" data-laseg="${q}">${n}<small>今：${now(q)}</small></button>`).join('');
+  h+=SEP('脚装甲（'+laSegN()+'）')+B('garm','none',tool==='gearArm'&&GSEL.LA==='none','なし','装甲を外す',big('∅'))+Object.keys(GEARC.LA).map(k=>{const u=gearIcon('LA',k);return B('garm',k,tool==='gearArm'&&GSEL.LA===k,GEARL.LA[k],'',u?`<img src="${u}" style="width:44px;height:30px;object-fit:contain;display:block;margin:0 auto 2px">`:'');}).join('')
+    +B('garmall',1,false,GSEL.LA==='none'?'全部の脚から外す':'全部の脚に付ける',`${laSegN()}に「${GEARL.LA[GSEL.LA]}」`)+`<button class="it" data-tool="gearArmDel">${big('✕')}装甲を外す<small>${laSegN()}</small></button>`;
+  return h+`<div style="padding:4px 10px;color:var(--dim);font-size:11.5px;max-width:270px">「付ける所」で脚の全体か、太もも・すね・足先などの節を選び、装甲の種類（「なし」も）を選んでから、脚をタップ（囲む）するか「全部の脚に付ける」を押します。1本ずつは「見る」で脚を選んだ小窓でも変えられます。左右対称がオンなら反対側も一緒です。色は「🎨 塗装」で塗ります。見た目だけで、性能は変わりません</div>`;};}
+{const _bp=buildPalette;buildPalette=function(){const r=_bp.apply(this,arguments);document.querySelectorAll('#pal [data-laseg]').forEach(b=>b.onclick=e=>{e.stopPropagation();const v=b.dataset.laseg;LASEG=v==='all'?v:+v;buildPalette();toast(`脚の装甲を付ける所：${laSegN()}`);});return r;};}
+// 「見る」で選んだ脚の小窓
+{const _h=selgHtml;selgHtml=function(){const h=_h.apply(this,arguments);if(!SELG||SELG.kind!=='leg')return h;const S=selgP();if(!S)return h;const p=S.P[S.k],g=laSegNow(),a=laFull(p),cur=laShow(p,g),
+   add='<div class="ahd">脚の装甲：付ける所</div>'+laParts().map(([q,n])=>SB('lg:'+q,'',n,laShow(p,q),g===q)).join('')+`<div class="ahd">${laSegN()}の装甲</div>`+SB('lv:none','∅','なし',null,cur==='なし')+Object.keys(GEARC.LA).map(k=>SB('lv:'+k,'',GEARL.LA[k],null,cur===GEARL.LA[k])).join('')+SB('lv:r','↺','最初に',null);
+   const i=h.indexOf('<div class="ahd">そのほか</div>');return i<0?h+add:h.slice(0,i)+add+h.slice(i);};}
+{const _b=selgBind;selgBind=function(box){const r=_b.apply(this,arguments);if(!SELG||SELG.kind!=='leg')return r;
+  box.querySelectorAll('[data-sx^="lg:"]').forEach(b=>b.onclick=e=>{e.stopPropagation();const v=b.dataset.sx.slice(3);LASEG=v==='all'?v:+v;showSel();buildPalette();});
+  box.querySelectorAll('[data-sx^="lv:"]').forEach(b=>b.onclick=e=>{e.stopPropagation();selg0();const v=b.dataset.sx.slice(3),g=laSegNow();
+    selgSet(p=>{if(v!=='r'){laPut(p,g,v);return;}const a=laFull(p),z=(p._0&&p._0.ls)||['','','',''];if(g==='all')laStore(p,z.slice());else{a[g]=z[g];laStore(p,a);}},v==='r'?laSegN()+'の装甲を最初に戻しました':v==='none'?laSegN()+'の装甲をなしにしました':`${laSegN()}に「${GEARL.LA[v]}」を付けました`);});return r;};}
+{const _s=selg0;selg0=function(){_s.apply(this,arguments);if(!SELG||SELG.kind!=='leg')return;const S=selgP();if(!S)return;let nw=false;for(const n of[S.k,S.m])if(n>=0&&S.P[n]._0&&!S.P[n]._0.ls){S.P[n]._0=Object.assign({},S.P[n]._0,{ls:laFull(S.P[n])});nw=true;}if(nw)selgSave(SELG.kind,S.P);};}
+{const _v=vehUiReset;vehUiReset=function(){LASEG='all';if(GSEL.LA==='none')GSEL.LA='lamellar';return _v.apply(this,arguments);};}
