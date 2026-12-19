@@ -4660,7 +4660,7 @@ const T11N={w_uatile:['タイル張りの箱砲塔','uatile',{r:650,d:38,p:105,f
 for(const [k,[n,fn,st,wt]] of Object.entries(T11N)){T8N[k]=T11N[k];ITEMS[k]={tab:'武装',name:n,cat:'屋外',w:2,d:2,col:'#b89a5a',wt,pw:1,cf:0,wsz:1,t8:1,turn:{fn,anim:'turret'}};WSTAT[k]=st;ELEVOK.add(fn);EDGET[WPN_PRE+k]=Object.assign({},EDGET[WPN_PRE+'cannon'],{name:n,w:k});if(JOBS.gunner&&!JOBS.gunner.furn.includes(k))JOBS.gunner.furn.push(k);}
 const UAC={bl:'#5c6c94',b2:'#44526f',b3:'#8a9cb8',pu:'#6c6c80',p2:'#525264',bn:'#d6c096',b4:'#a8845c',rs:'#9c5a38',wt:'#c4c0b0'};
 // とげ：面の道具 K の上に立つ、根元に土手のある細い円すい。tu・tv＝傾ける向き
-function uaSpk(K,u,v,h,r,col,tu,tv){tu=tu||0;tv=tv||0;K.poly(K.ci(u,v,r*1.4,8),-0.02,h*0.07,shadeHex(col,0.62),null,0.8);skin(K.out,K.M,[[0,1],[0.4,0.66],[0.8,0.26],[1,0.03]].map(([t,k])=>[...Array(7)].map((_,q)=>{const a=q*0.8976;return[u+tu*h*t*t+Math.cos(a)*r*k,v+tv*h*t*t+Math.sin(a)*r*k,h*t];})),(i)=>i===0?shadeHex(col,0.86):i===1?col:shadeHex(col,1.12));}
+const UASP={off:false};function uaSpk(K,u,v,h,r,col,tu,tv){if(UASP.off)return;tu=tu||0;tv=tv||0;K.poly(K.ci(u,v,r*1.4,8),-0.02,h*0.07,shadeHex(col,0.62),null,0.8);skin(K.out,K.M,[[0,1],[0.4,0.66],[0.8,0.26],[1,0.03]].map(([t,k])=>[...Array(7)].map((_,q)=>{const a=q*0.8976;return[u+tu*h*t*t+Math.cos(a)*r*k,v+tv*h*t*t+Math.sin(a)*r*k,h*t];})),(i)=>i===0?shadeHex(col,0.86):i===1?col:shadeHex(col,1.12));}
 // 縦に積む丸い胴：S＝[高さ, 前後の半径, 左右の半径, 前へのずれ]。pw が小さいほど四角い。t＝0〜1（下から上）、u＝0〜1（前から左右へ一周）
 function uaDrum(G,S,col,pw,n){n=n||40;pw=pw||1;const sg=(a,f)=>Math.sign(f(a))*Math.pow(Math.abs(f(a)),pw),mid=S[S.length>>1],T=[];let L=0,p0=null;for(let q=0;q<=240;q++){const a=q/240*6.28318,p=[sg(a,Math.cos)*mid[1],sg(a,Math.sin)*mid[2]];if(p0)L+=Math.hypot(p[0]-p0[0],p[1]-p0[1]);T[q]=[L,p[0]/mid[1],p[1]/mid[2]];p0=p;}
   const an=u=>{u=((u%1)+1)%1*L;let i=0;while(i<T.length-2&&T[i+1][0]<u)i++;const a=T[i],b=T[i+1];const f=(u-a[0])/(b[0]-a[0]||1);return[a[1]+(b[1]-a[1])*f,a[2]+(b[2]-a[2])*f];},m=S.length-1,
@@ -5037,3 +5037,42 @@ SPB.uc=c=>{const {d,lv,W,H,body,lo,hi,out}=c,{GY,DK,BK}=W4,S=spFace(c),{X,hu,tb,
 SPB.uw=c=>{const {k,d,lv,W,H,K,body,lo,hi}=c,{BK,GY}=W4,q=[0.58,1,1.7][lv],two=k==='uw_two',h=two?H*0.56:H;K.pan(-W,W,-h,h,0.1*q,0,d*0.3,lo,null,0.97);K.pan(-W*0.92,W*0.92,-h+W*0.08,h-W*0.08,0.09*q,d*0.3,d*0.5,body,null,0.95);for(const u of[-0.44,0.44])for(const v of two?[0]:[-0.44,0.44]){const r=W*0.34,x=u*W,y=v*H;K.ring(K.ci(x,y,r*1.12,20),K.ci(x,y,r*0.8,20),d*0.4,d,hi);K.ring(K.ci(x,y,r*0.82,18),K.ci(x,y,r*0.6,18),d*0.4,d*0.78,GY);K.poly(K.ci(x,y,r*0.62,16),d*0.4,d*0.54,BK);K.poly(K.ci(x-r*0.16,y+r*0.2,r*0.14,8),d*0.54,d*0.56,'#3a78c8',{em:1,glow:0.3});for(let i=0;i<6;i++)K.bolt(x+Math.cos(i*1.047)*r*0.96,y+Math.sin(i*1.047)*r*0.96,d,0.016*q);}for(const a of[-1,1])for(const b of[-1,1])K.bolt(a*W*0.84,b*(h-W*0.16),d*0.5,0.028*q);K.poly([[-W*0.06,-h*0.2],[W*0.06,-h*0.2],[W*0.02,-h*0.8],[-W*0.02,-h*0.7]],d*0.49,d*0.512,UAC.rs);};
 // 20 赤い帯の太い樽（絵 1193）：横に寝かせ、受けの台と締め付けの帯で留める
 SPB.uz=c=>{const {d,lv,W,H,body,lo,hi,out,roof}=c,{GY,DK}=W4,S=spFace(c),{X,hu,tb}=S,q=[0.58,1,1.6][lv],r=H*0.86,oc=d*0.1+r*1.02,G=T8KM((x,y,z)=>S.F(x,y,z),out,1);uaKeg(G,-W,W,0,oc,r,dsC(body));for(const e of[-1,1]){hu([[0,0.07*q,-H,H*0.8,e*W*0.5],[oc,0.07*q,-H,-r*0.7,e*W*0.5]],0.02*q,0.02*q,lo);X.pan(e*W*0.5-0.12*q,e*W*0.5+0.12*q,-H,H*0.86,0.03*q,0,0.05*q,DK);tb([...Array(11)].map((_,i)=>{const a=-2.6+i*0.46;return[e*W*0.5,Math.sin(a+0.3)*r*1.09,oc+Math.cos(a+0.3)*r*1.09];}),0.03*q,0,'#2e3236',6);X.bolt(e*W*0.5,H*0.7,0.05*q,0.03*q);}tb([[-W*0.94,-r*0.2,oc],[-W*1.06,-r*0.3,oc],[-W*1.06,-r*0.9,oc*0.6],[-W*0.7,-r*0.95,0.06]],0.035*q,0.08*q,'#8a5a34',8);};
+
+/* ---- とげあり・とげなし（作者の指示 2026-12-19「トゲ付きパーツの棘なしとトゲありを選べるようにして」） ----
+   その5のとげ（uaSpk で描く物）を、砲塔・脚・面に付ける物ごとに付け外しする。最初はとげあり。
+   データ：とげなしのときだけ nk:1（家具・CFG.bs の各物・CFG.legs）。これから置く物は PRE.nk。
+   新しいとげ付きのパーツを足すときは、とげを uaSpk で描き、SPKW（武装）・SPKP（面の部品）・SPKL（脚）に名前を足す */
+const SPKW=new Set(['w_uatwin','w_ualong','w_uacigar','w_uarod']),SPKP=new Set(['uk_plate','uc_cab']),SPKL=new Set(['ua_spike','ua_bone','ua_track','ua_stone','ua_wide']);
+const spkWith=(off,fn)=>{const o=UASP.off;UASP.off=o||!!off;try{return fn();}finally{UASP.off=o;}};
+for(const k of SPKW){const f=ITEMS[k].turn.fn,_t=TURNFN[f];TURNFN[f]=function(cx,cz,top,B,U,it){return spkWith(it&&it.nk,()=>_t.apply(this,arguments));};}
+{const _b=bsBuild;bsBuild=function(s){return spkWith(s&&s.nk,()=>_b.apply(this,arguments));};}
+{const _l=legCfg;legCfg=function(){const r=_l();if(CFG.legs&&CFG.legs.nk)r.nk=1;return r;};}
+{const _b=buildLegMeshes;buildLegMeshes=function(){return spkWith(CFG.legs&&CFG.legs.nk,()=>_b.apply(this,arguments));};}
+// その物にとげの切り替えがあるか：武装の名前・面の部品
+const spkBs=s=>{if(!s)return false;const E=EDGET[s.e]||{};if(isWpnS(s))return SPKW.has(E.w);const r=spParse(E.st);return!!r&&SPKP.has(r.k);};
+const spkSet=(o,v)=>{if(v==='off')o.nk=1;else delete o.nk;};
+const spkRow=(at,nk)=>`<div class="ahd">とげ</div><button class="it${nk?'':' on'}" data-spk="${at}:on">とげあり</button><button class="it${nk?' on':''}" data-spk="${at}:off">とげなし</button><button class="it" data-spk="${at}:r"><div style="font-size:15px;line-height:18px;margin-bottom:1px">↺</div>最初に<small>とげあり</small></button>`;
+// これから置く物に付ける
+const spkStamp=s=>{if(s&&PRE.nk&&spkBs(s))s.nk=1;return s;};
+{const f=_a=>function(){const n=Array.isArray(CFG.bs)?CFG.bs.length:0,r=_a.apply(this,arguments);if(Array.isArray(CFG.bs))for(let i=n;i<CFG.bs.length;i++)spkStamp(CFG.bs[i]);return r;};
+ wlAddAt=f(wlAddAt);bsAddAt=f(bsAddAt);afAddAt=f(afAddAt);}
+let SPKPUT=false;
+{const _w=wpnPlace;wpnPlace=function(){SPKPUT=true;try{return _w.apply(this,arguments);}finally{SPKPUT=false;}};}
+{const _e=bsEntry;bsEntry=function(){const s=_e.apply(this,arguments);return SPKPUT?spkStamp(s):s;};}
+{const _n=wlNew;wlNew=function(){const s=_n.apply(this,arguments);return SPKPUT?spkStamp(s):s;};}
+{const _a=preApply;preApply=function(it){const r=_a.apply(this,arguments);if(PRE.nk&&r&&SPKW.has(r.t))r.nk=1;return r;};}
+{const _v=vehUiReset;vehUiReset=function(){delete PRE.nk;return _v.apply(this,arguments);};}
+// 小窓の行：置く前・選んだ武装・選んだ面の物・脚・面の部品のタブ
+{const _h=preHtml;preHtml=function(){const h=_h.apply(this,arguments),k=pending&&pending.kind==='item'?pending.t:tool;if(!SPKW.has(k))return h;const nk=pending&&pending.kind==='item'&&pending.nk!=null?pending.nk:PRE.nk;return h+spkRow('pre',nk);};}
+const spkItem=()=>{if(selbB()||selwS()||SELE||selsOn())return null;const its=items.filter(o=>selSet.has(o.id));return its.length&&its.every(o=>SPKW.has(o.t))?its:null;};
+{const _h=selWinHtml;selWinHtml=function(){const h=_h.apply(this,arguments),its=spkItem();return its?h+spkRow('it',its[0].nk):h;};}
+{const _h=bsFineHtml;bsFineHtml=function(s){const h=_h.apply(this,arguments);return spkBs(s)?spkRow('bs',s.nk)+h:h;};}
+{const _b=bsFineBind;bsFineBind=function(ab,getQ){const r=_b.apply(this,arguments);ab.querySelectorAll('[data-spk^="bs:"]').forEach(b=>b.onclick=e=>{e.stopPropagation();const q=getQ();if(q==null)return;const v=b.dataset.spk.slice(3);bsFineEdit(q,s=>spkSet(s,v),v==='off'?'とげなしにしました':'とげありにしました');});return r;};}
+{const _b=selWinBind;selWinBind=function(ab){const r=_b.apply(this,arguments);ab.querySelectorAll('[data-spk^="it:"]').forEach(b=>b.onclick=e=>{e.stopPropagation();const its=spkItem();if(!its)return;if(!editable()){toast('改造は都市の中でだけできます');return;}
+  pushHist();const v=b.dataset.spk.slice(3);for(const o of its){spkSet(o,v);const m=itMate(o);if(m&&m.t===o.t)spkSet(m,v);}changed(true);showSel();toast(v==='off'?'とげなしにしました':'とげありにしました');});return r;};}
+{const _o=EXTTABS['履帯'];EXTTABS['履帯']=function(){const h=_o.apply(this,arguments);return legMode()&&SPKL.has(legCfg().t)?h+SEP('脚のとげ')+spkRow('leg',legCfg().nk).replace('<div class="ahd">とげ</div>',''):h;};}
+for(const tab of['壁の装甲','壁のパーツ']){const _o=EXTTABS[tab];EXTTABS[tab]=function(){const h=_o.apply(this,arguments),add=SEP(tab==='壁の装甲'?'とげの生えた板のとげ':'箱小屋のとげ')+spkRow('tab',PRE.nk).replace('<div class="ahd">とげ</div>',''),i=h.lastIndexOf('<div style="padding:4px 10px');return i>0?h.slice(0,i)+add+h.slice(i):h+add;};}
+{const _bp=buildPalette;buildPalette=function(){const r=_bp.apply(this,arguments);document.querySelectorAll('[data-spk^="leg:"],[data-spk^="tab:"],[data-spk^="pre:"]').forEach(b=>b.onclick=e=>{e.stopPropagation();const [at,v]=b.dataset.spk.split(':'),n=v==='off'?'とげなし':'とげあり';
+  if(at==='leg'){if(!editable()){toast('改造は都市の中でだけできます');return;}pushHist();CFG.legs=Object.assign({on:true},legCfg());spkSet(CFG.legs,v);changed(true);buildPalette();toast('脚を'+n+'にしました');return;}
+  spkSet(PRE,v);if(pending&&pending.kind==='item'&&SPKW.has(pending.t))spkSet(pending,v);buildPalette();toast('これから付ける物を'+n+'にしました');});return r;};}
+{const _c=preClick;preClick=function(v){if(v==='p0'){delete PRE.nk;if(pending&&pending.kind==='item')delete pending.nk;}return _c.apply(this,arguments);};}
