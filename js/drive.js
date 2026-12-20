@@ -19,7 +19,7 @@ const mvKind=()=>mvTri()?'tri':mobKind();
 // 足回りの重さ(t)・地面に着く広さ(㎡)・支えられる重さ(t)
 function mvGear(){let wt=0,area=0,cap=0;try{const k=mvKind();
   if(k==='track'){for(const R of TK.rows||[])for(const u of R.units){const A=Math.abs(u.spr.x-u.idl.x)*R.tw;area+=A;wt+=A*.6*(u.rw||CFG.wr||.36)/.36;cap+=A*25;}}
-  else if(k==='tire'||k==='tri'){const t=k==='tri';for(const q of tirePts()){const d=q.R*2,w=q.w;wt+=d*d*w*(t?.5:.35);area+=d*w*(t?.7:.25);cap+=d*d*w*(t?6:3.5);}}
+  else if(k==='tire'||k==='tri'){const t=k==='tri';for(const q of tirePts()){const d=q.R*2,w=q.w;wt+=d*d*w*(t?.5:.35);area+=d*w*(t?.7:.25);cap+=d*d*w*(t?6:7);}}
   else{const G=legGeom(),n=G.pts.length,f=G.f;wt=3*Math.pow(f,2.2)*n;area=f*f*(k==='bipedT'?2.5:1)*n;cap=30*f*f*(k==='leg'?1:1.3)*n;}}catch(e){}
   return{wt,area:Math.max(.1,area),cap:Math.max(.1,cap)};}
 {const _c=calcStats;calcStats=function(){const r=_c.apply(this,arguments);if(STATS){const g=mvGear();STATS.gear=g;STATS.weight=(STATS.weight||0)+g.wt;}return r;};}
@@ -80,7 +80,7 @@ mobBlock=function(nx,nz,dir){if(!dir)return null;const ex=Math.cos(VEH.h)*dir,ez
 // 道の上では、地面の継ぎ目の段のせいで転倒しない
 {const _t=mobTipCheck;mobTipCheck=function(){if(mvSurf(surfAt(VEH.x,VEH.z)).c===0&&!(TC.on))return;return _t.apply(this,arguments);};}
 const _mvStuck=mobStuck;
-mobStuck=function(b,spd,dir){if(b.k!=='slope'&&b.k!=='over'&&b.k!=='bump')return _mvStuck(b,spd,dir);const now=performance.now();VEH.stuck={k:b.k,t:now};if(now-(MOBT.msg||0)<3000)return;MOBT.msg=now;const n=mvState().G.n;
+mobStuck=function(b,spd,dir){if(b.k!=='slope'&&b.k!=='over'&&b.k!=='bump')return _mvStuck(b,Math.min(spd,18),dir);/* 速くなった分、段差に1回ぶつかっただけで大破しないよう、傷みは時速約10kmでぶつかった分まで */const now=performance.now();VEH.stuck={k:b.k,t:now};if(now-(MOBT.msg||0)<3000)return;MOBT.msg=now;const n=mvState().G.n;
   toast(b.k==='bump'?`凹凸が大きすぎて車体の下がつかえます（${n}で越えられるのは約${mvState().step.toFixed(1)}mまで）。後ろへ下がって回り道してください`:b.k==='over'?'重すぎて足回りが支えられず、動けません。荷を減らすか、足回りを大きくしてください':b.pw?`馬力が足りず登れません（約${Math.round(b.grade)}°。今の重さで登れるのは約${Math.round(b.lim)}°まで）`:`坂が急すぎて登れません（約${Math.round(b.grade)}°。${n}が${MVSF[b.s]}で登れるのは約${Math.round(b.lim)}°まで）`);};
 {const _h=mobHud;mobHud=function(){if(!VEH.tip&&VEH.stuck&&(VEH.stuck.k==='over'||VEH.stuck.k==='bump')&&performance.now()-VEH.stuck.t<1500)return`<span style="color:#f0c060">⚠ ${VEH.stuck.k==='over'?'重すぎて動けません':'スタック：凹凸が大きすぎる'}</span>`;return _h();};}
 // ---- 画面：右の車両データの「走り」と、注意 ----
