@@ -599,6 +599,8 @@ uniform float uDOn,uDN,uDFr;uniform float uDZ[7];uniform vec4 uDH[48];uniform ve
 uniform float uLand,uQ;uniform mat4 uModel;uniform vec2 uOrg;
 ${GL_LAND}
 out vec4 o;
+float vn(vec3 x);
+${GL_HUMAN}
 bool rmAt(int i,int j,int k){return texelFetch(uRoom,ivec2(i+1,k*(int(uRG.y)+2)+j+1),0).r>0.1;}
 float rmH(int i,int j,int k){return texelFetch(uRoom,ivec2(i+1,k*(int(uRG.y)+2)+j+1),0).r;}
 float h3(vec3 p){p=fract(p*0.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
@@ -699,24 +701,24 @@ void main(){
   if(vk>2.5){c=uGlass;if(uDOn>0.5)c=dmgGlass(c,dq);}
   else if(vk>1.5)c=uNight>0.3?uTn[8].rgb:vCol*sh*uLight;
   else if(vk>0.5)c=vk<0.8?vCol*min(uLight,vec3(1.)):vCol; // 0.7＝影をつけず、昼夜の明るさだけに合わせる（遠くの白い物）
-  else{vec3 a=vCol;if(vk>0.1&&uPaint.a>0.5){float l=dot(vCol,vec3(.3,.59,.11));vec3 pc=uPaint.rgb;if(uPat>0.5){float t=patK(vLoc);pc=t>1.5?uPc3:(t>0.5?uPc2:pc);}a=pc*(uPRef>0.?clamp(pow(l/uPRef,.4),.72,1.22):clamp(l/0.4,0.35,1.7));}
+  else{vec3 a=vCol;float hg=0.;if(uHu>.5){float pl;vec3 hn=n;vec3 ha=humA(hn,hg,pl);if(pl<.5){a=ha;n=hn;sh=.56+.44*max(0.,dot(n,uLD));}else hg=.05;}if(vk>0.1&&uPaint.a>0.5){float l=dot(vCol,vec3(.3,.59,.11));vec3 pc=uPaint.rgb;if(uPat>0.5){float t=patK(vLoc);pc=t>1.5?uPc3:(t>0.5?uPc2:pc);}a=pc*(uPRef>0.?clamp(pow(l/uPRef,.4),.72,1.22):clamp(l/0.4,0.35,1.7));}
     // スーツ：絵の色を貼る（js/suit.js の psTex）。塗ったときは、線と陰を残して色だけ変える（0.25＝色の付いた所だけ・0.3＝全部）
     if(vTx.y<-.5){float ly=floor((-vTx.y-1.)*.5+.001);a=textureGrad(uSuit,vec3(vTx.x,-vTx.y-1.-2.*ly,ly),tdx,tdy).rgb;sh=mix(sh,1.,.5);
       if(vk>.1){float l=dot(a,vec3(.3,.59,.11)),mx=max(a.r,max(a.g,a.b)),mn=min(a.r,min(a.g,a.b));a=mix(a,vCol*min(l/.4,1.7),vk>.28?1.:smoothstep(.12,.24,(mx-mn)/max(mx,.01)));}}
     if(dl>0.5)a=max(vec3(0.),mix(a,grime(a,n,dl),uTn[8].w));float dk=1.;if(uDOn>0.5)a=dmgCol(a,dq,dm,dk);c=uLand>1.5?vehLit(a*dk,n):a*sh*dk*uLight;
-    if((vk>.05&&vk<.1)||(vk>.35&&vk<.5)){vec3 hv=normalize(normalize(uEye-vWorld)+uLD);float hs=max(0.,dot(n,hv));c+=(pow(hs,40.)*.34+pow(hs,9.)*.03)*uTn[7].w*uLight*dk;}} // つや（部品の gl）
+    if((vk>.05&&vk<.1)||(vk>.35&&vk<.5)){vec3 hv=normalize(normalize(uEye-vWorld)+uLD);float hs=max(0.,dot(n,hv));c+=(pow(hs,40.)*.34+pow(hs,9.)*.03)*uTn[7].w*uLight*dk;}if(hg>0.){vec3 hv=normalize(normalize(uEye-vWorld)+uLD);c+=pow(max(0.,dot(n,hv)),26.)*hg*uLight;}} // つや（部品の gl）
   if(uFogOn>1.5){float d=distance(vWorld,uEye)*(1.-0.8*clamp((vWorld.y-uEye.y+5.)/170.,0.,1.));float t=clamp((d-uFogD.x)/max(1.,uFogD.y),0.,1.);t=1.-(1.-t)*(1.-t);if(uFogOn>2.99&&t>0.985)discard;c=mix(c,uFog,t*min(1.,uFogOn-2.));}
   else if(uFogOn>0.5){float d=distance(vWorld,uEye);c=mix(c,uFog,clamp((d-uFogD.x)/max(1.,uFogD.y),0.,.88));}
   c=mix(c,uTint.rgb,uTint.a);
   o=vec4(c,uAlpha);
 }`;
 const VS_MAIN=`#version 300 es
-in vec3 aPos;in vec3 aNor;in vec3 aCol;in float aKind;in vec2 aWrap;
+in vec3 aPos;in vec3 aNor;in vec3 aCol;in float aKind;in vec2 aWrap;in vec4 aHum;out vec4 vHum;
 uniform mat4 uVP,uModel;uniform float uTravel,uSpan;
 uniform vec4 uHole;uniform vec2 uHoleE;uniform vec3 uEye;out float vHole;out vec2 vTx;
 out vec3 vCol;out vec3 vWorld;out float vKind;out vec3 vNor;out vec3 vLoc;
 void main(){
-  vec3 p=aPos;vLoc=aPos;vHole=0.;vTx=aWrap.y<-.5?aWrap:vec2(0.);
+  vec3 p=aPos;vLoc=aPos;vHole=0.;vHum=aHum;vTx=aWrap.y<-.5?aWrap:vec2(0.);
   if(aKind<-.5){vec2 hd=abs(p.xz-uHole.xy);vHole=min(uHole.z-max(hd.x,hd.y),uHole.w-distance(p.xz,uHoleE));p.y-=30.*smoothstep(0.,60.,vHole);} // 街の粗い地面：細かい地面のある近くでは下へ沈める
   if(aWrap.y>0.5){float v=mod(aWrap.x-uTravel+uSpan*0.5,uSpan)-uSpan*0.5;p.x+=v-aWrap.x;}
   vec4 w=uModel*vec4(p,1.);vWorld=w.xyz;vNor=mat3(uModel)*aNor;vCol=aCol;vKind=aKind;gl_Position=uVP*w;
@@ -726,8 +728,8 @@ const VS_LINK=`#version 300 es
 in vec3 aPos;in vec3 aNor;in vec3 aCol;in float aKind;
 in vec4 iA;in vec4 iB;
 uniform mat4 uVP;uniform vec3 uRust;
-out vec3 vCol;out vec3 vWorld;out float vKind;out vec3 vNor;out vec3 vLoc;out float vHole;out vec2 vTx;
-void main(){vHole=0.;vTx=vec2(0.);
+out vec3 vCol;out vec3 vWorld;out float vKind;out vec3 vNor;out vec3 vLoc;out float vHole;out vec2 vTx;out vec4 vHum;
+void main(){vHole=0.;vTx=vec2(0.);vHum=vec4(0.,0.,0.,-9.);
   vec2 t=iA.zw;vec2 nn=vec2(t.y,-t.x);
   vec3 w=vec3(iA.x+t.x*aPos.x+nn.x*aPos.y,iA.y+t.y*aPos.x+nn.y*aPos.y,iB.x+aPos.z*iB.y);
   vNor=vec3(t.x*aNor.x+nn.x*aNor.y,t.y*aNor.x+nn.y*aNor.y,aNor.z*iB.y);
