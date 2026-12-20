@@ -13,7 +13,7 @@ function setupCam(){
   if(DRIVE.on)camClear();
   FW=norm([cam.tx-eye[0],cam.ty-eye[1],cam.tz-eye[2]]);RT=norm([-FW[2],0,FW[0]]);
   UP=[RT[1]*FW[2]-RT[2]*FW[1],RT[2]*FW[0]-RT[0]*FW[2],RT[0]*FW[1]-RT[1]*FW[0]];
-  focal=Math.max(CH,CW*0.62)*1.0;
+  focal=Math.max(CH,CW*0.62)*(DRIVE.on?TN.camZ:1);
   SCX=UIL.on&&!DRIVE.on&&!(typeof THUMBING!=='undefined'&&THUMBING)&&!document.body.classList.contains('titling')?Math.round(UIL.w/2):0;
 }
 // 車体の傾き・揺れ
@@ -605,7 +605,7 @@ vec3 grime(vec3 a,vec3 n,float dl){vec3 q=vLoc;float y=q.y-uDirtY,s=dl>1.5?1.:0.
   float big=vn(q*1.3),mid=vn(q*4.1+7.),fine=vn(q*13.+3.);
   float low=1.-smoothstep(0.,2.4,y);
   float g=clamp(low*(0.3+0.55*big)+(mid-0.5)*0.35,0.,1.)*(0.5+0.4*s);
-  a=mix(a,vec3(.25,.21,.16),g*0.6);
+  a=mix(a,uTn[9].rgb,g*0.6);
   float up=clamp(n.y,0.,1.);a=mix(a,vec3(.6,.53,.4),up*(0.16+0.16*s)*(0.55+0.45*big));
   float ch=smoothstep(0.74,0.8,fine*0.6+mid*0.4)*(0.55+0.45*low);a=mix(a,vec3(.44,.43,.41),ch*(0.45+0.35*s));
   if(s>0.5){float r=smoothstep(0.5,0.72,big*0.55+mid*0.45);a=mix(a,vec3(.46,.24,.11),r*0.7);
@@ -663,7 +663,7 @@ vec3 dmgGlass(vec3 c,vec3 q){int N=int(uDN+.5);
 uniform float uHs; // 使い回しの家（js/house.js）は、しみと筋を弱くして壁の色を見せる
 // 風景の物（岩・街・残骸・近くの街の粗い地面）：石や壁の汚れを足し、日の光と影で照らし、遠いほど霞ませる
 vec3 landCol(vec3 n,float vk){float d=distance(vWorld,uEye);vec3 c;vec3 nl=normalize(transpose(mat3(uModel))*n);
-  if(vk>2.5)c=uGlass;else if(vk>1.5)c=uNight>.3?vec3(1.,.78,.47):landLit(vCol,n,n,vWorld,d,1.);
+  if(vk>2.5)c=uGlass;else if(vk>1.5)c=uNight>.3?uTn[8].rgb:landLit(vCol,n,n,vWorld,d,1.);
   else if(vk>.5){c=vCol;if(vk<.8){float nl=dot(n,uSun);c*=min(uLight,vec3(1.))*mix(1.,mix(.76,1.03,nl>.001?landSh(vWorld,n)*smoothstep(0.,.25,nl):0.),uShK.x)*mix(1.,.9+.2*texture(uN1,vLoc.xz/40.+vLoc.y/31.).g,.8);}}
   else{vec3 a=vCol;float ao=mix(1.,landAO(vWorld,n,d),smoothstep(.3,.8,n.y));
     if(vKind<-.5){if(nl.y<0.)nl=-nl;vec3 N=nl;a=landGround(vLoc.xz-uOrg,vLoc.y,N,a,vec4(.3,.2,0.,0.),vec2(40.),d);c=landLit(a,n,normalize(mat3(uModel)*N),vWorld,d,ao);}
@@ -671,13 +671,13 @@ vec3 landCol(vec3 n,float vk){float d=distance(vWorld,uEye);vec3 c;vec3 nl=norma
       vec4 x1=texture(uN1,vLoc.zy/26.),y1=texture(uN1,vLoc.xz/26.),z1=texture(uN1,vLoc.xy/26.),M=x1*w.x+y1*w.y+z1*w.z;
       vec4 x0=texture(uN1,vLoc.zy/5.),y0=texture(uN1,vLoc.xz/5.),z0=texture(uN1,vLoc.xy/5.),F=x0*w.x+y0*w.y+z0*w.z;
       float sk=mix(texture(uN2,vec2(vLoc.x/30.,vLoc.y/90.)).a,texture(uN2,vec2(vLoc.z/30.,vLoc.y/90.)).a,step(w.z,w.x)),wall=1.-smoothstep(.5,.8,nl.y);
-      a*=1.+((M.g-.5)*.46+(M.a-.5)*.24)*k1*(1.-.62*uHs)+(F.b-.5)*.34*k0*(1.-.35*uHs);a*=mix(1.,.74+.5*sk,wall*(.35+.65*k1)*(.8-.42*uHs));
+      a*=1.+(((M.g-.5)*.46+(M.a-.5)*.24)*k1*(1.-.62*uHs)+(F.b-.5)*.34*k0*(1.-.35*uHs))*uTn[3].w;a*=mix(1.,.74+.5*sk,wall*(.35+.65*k1)*(.8-.42*uHs));
       a=mix(a,vec3(.74,.60,.44)*(.8+.4*M.r),smoothstep(.65,.95,nl.y)*smoothstep(.45,.7,M.a)*.38*k1*(1.-smoothstep(.98,1.12,a.b/max(a.r,.01))));
       vec3 q=normalize(n+mat3(uModel)*(vec3(M.r-.5,M.g-.5,M.a-.5)*.5*k1+vec3(F.b-.5,F.r-.5,F.g-.5)*.5*k0)*.6/max(.3,length(uModel[0].xyz)));
       c=landLit(a,n,q,vWorld,d,ao);}}
-  return mix(c,uFog,airT(d,vWorld.y-uEye.y));}
+  return mix(grade(c),uFog,airT(d,vWorld.y-uEye.y));}
 // 運転中の車両：風景と同じ日の向き・影で照らす
-vec3 vehLit(vec3 a,vec3 n){float nl=max(0.,dot(n,uSun)),s=nl>.001?landSh(vWorld,n):0.;return a*uLight*(uAmb*(.98+.34*n.y)+vec3(.10)+uSC*.78*nl*s);}
+vec3 vehLit(vec3 a,vec3 n){float nl=max(0.,dot(n,uSun)),s=nl>.001?landSh(vWorld,n):0.;return a*uLight*(uAmb*(.98+.34*n.y)+vec3(uTn[7].z)+uSC*.78*nl*s)*uTn[7].y;}
 void main(){
   vec2 tdx=dFdx(vTx),tdy=dFdy(vTx);
   // 脚・腕などは部屋の中に入る部分を描かない（作者の指示 2026-12-16）
@@ -693,14 +693,14 @@ void main(){
   vec3 dq=vec3(0),dm=vec3(0,1,0);if(uDOn>0.5){dq=(uDInv*vec4(vWorld,1.)).xyz;dm=normalize(mat3(uDInv)*n);}
   if(uLand>.5&&uLand<1.5){c=landCol(n,vk);o=vec4(mix(c,uTint.rgb,uTint.a),uAlpha);return;} // 運転中の風景（js/land.js）
   if(vk>2.5){c=uGlass;if(uDOn>0.5)c=dmgGlass(c,dq);}
-  else if(vk>1.5)c=uNight>0.3?vec3(1.,.78,.47):vCol*sh*uLight;
+  else if(vk>1.5)c=uNight>0.3?uTn[8].rgb:vCol*sh*uLight;
   else if(vk>0.5)c=vk<0.8?vCol*min(uLight,vec3(1.)):vCol; // 0.7＝影をつけず、昼夜の明るさだけに合わせる（遠くの白い物）
   else{vec3 a=vCol;if(vk>0.1&&uPaint.a>0.5){float l=dot(vCol,vec3(.3,.59,.11));vec3 pc=uPaint.rgb;if(uPat>0.5){float t=patK(vLoc);pc=t>1.5?uPc3:(t>0.5?uPc2:pc);}a=pc*clamp(l/0.4,0.35,1.7);}
     // スーツ：絵の色を貼る（js/suit.js の psTex）。塗ったときは、線と陰を残して色だけ変える（0.25＝色の付いた所だけ・0.3＝全部）
     if(vTx.y<-.5){float ly=floor((-vTx.y-1.)*.5+.001);a=textureGrad(uSuit,vec3(vTx.x,-vTx.y-1.-2.*ly,ly),tdx,tdy).rgb;sh=mix(sh,1.,.5);
       if(vk>.1){float l=dot(a,vec3(.3,.59,.11)),mx=max(a.r,max(a.g,a.b)),mn=min(a.r,min(a.g,a.b));a=mix(a,vCol*min(l/.4,1.7),vk>.28?1.:smoothstep(.12,.24,(mx-mn)/max(mx,.01)));}}
-    if(dl>0.5)a=grime(a,n,dl);float dk=1.;if(uDOn>0.5)a=dmgCol(a,dq,dm,dk);c=uLand>1.5?vehLit(a*dk,n):a*sh*dk*uLight;
-    if((vk>.05&&vk<.1)||(vk>.35&&vk<.5)){vec3 hv=normalize(normalize(uEye-vWorld)+uLD);float hs=max(0.,dot(n,hv));c+=(pow(hs,40.)*.34+pow(hs,9.)*.03)*uLight*dk;}} // つや（部品の gl）
+    if(dl>0.5)a=max(vec3(0.),mix(a,grime(a,n,dl),uTn[8].w));float dk=1.;if(uDOn>0.5)a=dmgCol(a,dq,dm,dk);c=uLand>1.5?vehLit(a*dk,n):a*sh*dk*uLight;
+    if((vk>.05&&vk<.1)||(vk>.35&&vk<.5)){vec3 hv=normalize(normalize(uEye-vWorld)+uLD);float hs=max(0.,dot(n,hv));c+=(pow(hs,40.)*.34+pow(hs,9.)*.03)*uTn[7].w*uLight*dk;}} // つや（部品の gl）
   if(uFogOn>1.5){float d=distance(vWorld,uEye)*(1.-0.8*clamp((vWorld.y-uEye.y+5.)/170.,0.,1.));float t=clamp((d-uFogD.x)/max(1.,uFogD.y),0.,1.);t=1.-(1.-t)*(1.-t);if(uFogOn>2.99&&t>0.985)discard;c=mix(c,uFog,t*min(1.,uFogOn-2.));}
   else if(uFogOn>0.5){float d=distance(vWorld,uEye);c=mix(c,uFog,clamp((d-uFogD.x)/max(1.,uFogD.y),0.,.88));}
   c=mix(c,uTint.rgb,uTint.a);
@@ -758,7 +758,7 @@ function mkProg(vs,fs){
   if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));
   const u={},a={};const nu=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);for(let i=0;i<nu;i++){const n=gl.getActiveUniform(p,i).name;u[n]=gl.getUniformLocation(p,n);}
   const na=gl.getProgramParameter(p,gl.ACTIVE_ATTRIBUTES);for(let i=0;i<na;i++){const n=gl.getActiveAttrib(p,i).name;a[n]=gl.getAttribLocation(p,n);}
-  return{p,u,a};
+  tnReg(p,u);return{p,u,a};
 }
 let PM,PL,PN,PS;
 if(gl){PM=mkProg(VS_MAIN,FS_MAIN);PL=mkProg(VS_LINE,FS_LINE);PN=mkProg(VS_LINK,FS_MAIN);PS=mkProg(VS_SPR,FS_SPR);for(const q of[PM,PN])if(q.u.uSuit){gl.useProgram(q.p);gl.uniform1i(q.u.uSuit,7);}}
@@ -985,6 +985,7 @@ function frame(dt){
   sky=wxSky(sky); // 場所と天候の空（map.js）
   HAZE=DRIVE.on?lerp3(sky.hor,sky.gnd,0.12):lerp3(sky.hor,sky.gnd,0.3);
   if(sky.hz)HAZE=lerp3(HAZE,sky.hz,sky.hzk);
+  if(DRIVE.on&&TN.hazK){const k=(sky.light[0]+sky.light[1]+sky.light[2])/3;HAZE=lerp3(HAZE,tnC('hazC').map(v=>Math.min(255,v*k)),TN.hazK);}
   GLASS=lerp3(lerp3(sky.top,sky.hor,0.55),[255,255,255],0.12*(1-NIGHT));
   drawBackground(sky);
   ctx.setTransform(DPR,0,0,DPR,0,0);ctx.clearRect(0,0,CW,CH);
@@ -1057,7 +1058,7 @@ function glFrame(sky){
 function renderCrewList(){const el=document.getElementById('crewList');if(!el)return;
   el.innerHTML=crew.map(c=>`<div class="crew"><i style="background:${c.col}"></i>${c.name}<span>${c.job?JOBS[c.job].name:'休み'}・${LVNAME(crewLv(c))}・${c.label||'…'}</span></div>`).join('')+`<button style="margin-top:6px;width:100%" onclick="openCrewP(CITYUI.open?CITYUI.city:null)">👥 仕事を振り分ける</button>`;}
 /* ================= UI ================= */
-function toast(m){const t=document.getElementById('toast');t.textContent=m;t.style.opacity=1;clearTimeout(toast._t);toast._t=setTimeout(()=>t.style.opacity=0,2400);}
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.style.opacity=1;clearTimeout(toast._t);toast._t=setTimeout(()=>t.style.opacity=0,TN.uiT*1000);}
 const DIRS=['↓','→','↑','←'];
 /* ---- 選択パネル ---- */
 /* 家具の見た目の段階：試験モードは自由。ふだんの旅では、上げるときだけ都市でお金を払う（下げるのはいつでも無料） */
@@ -1177,7 +1178,7 @@ function trackEdit(kind,i0,i1,j0,j1){setTimeout(()=>{if(isTrackTab(palTab.ext))b
 /* ================= 走行・粉じん ================= */
 function updateWorld(dt){
   if(!DRIVE.on){speedNow+=(0-speedNow)*Math.min(1,dt*0.8);travel+=speedNow*dt*FRONT;}
-  if(speedNow>0.3){for(const R of TK.rows)if(Math.random()<dt*speedNow*2.2*2/TK.rows.length)dust.push({x:-FRONT*(L/2+0.9),y:0.3,z:R.zc+(Math.random()-0.5)*0.5,r:0.3+Math.random()*0.4,a:0.35,life:1.6});
+  if(speedNow>0.3&&TN.dstK>0){for(const R of TK.rows)if(Math.random()<dt*speedNow*2.2*2/TK.rows.length*TN.dstK)dust.push({x:-FRONT*(L/2+0.9),y:0.3,z:R.zc+(Math.random()-0.5)*0.5,r:(0.3+Math.random()*0.4)*TN.dstR,a:TN.dstA,life:1.6});
     const g=items.find(o=>o.t==='generator'&&surf(o.lv+1,o.i,o.j)===3);if(g&&mode==='out'&&Math.random()<dt*4){const w=g2w(g.i+0.5,g.j+0.5);dust.push({x:w[0],y:lvY(g.lv+1)+1.4,z:w[1],r:0.18,a:0.4,life:1.4,smoke:1});}}
   for(const d of dust){d.life-=dt*0.6;d.x-=(d.smoke?speedNow*0.6:speedNow*0.85)*dt*FRONT;d.y+=dt*(d.smoke?0.9:0.35);d.r+=dt*(d.smoke?0.5:0.9);}
   dust=dust.filter(d=>d.life>0);if(dust.length>220)dust.splice(0,dust.length-220);
@@ -1205,10 +1206,10 @@ function driveUpdate(dt){if(!DRIVE.on)return;siteTick(dt*GAMESPEED()/60,timeScal
 function driveStep(dt,last){const [t0,s0]=driveInput();let t=t0,s=s0;DEP.busy=false;if((t0||s0)&&(DEP.v>0.02||DEP.dig||DEP.arms)){for(const G of Object.values(DEP.g))G.on=false;if(DEP.dig||DEP.arms){DEP.dig=false;DEP.arms=false;funcRender();}if(DEP.v>0.02){t=0;s=0;DEP.busy=true;}}
   const st=SURF[surfAt(VEH.x,VEH.z)];const [fx,fz]=fwdW();
   const L2=L/2,gF=groundH(VEH.x+fx*L2,VEH.z+fz*L2),gB=groundH(VEH.x-fx*L2,VEH.z-fz*L2);const grade=(gF-gB)/L;
-  if(last||VEH._rg==null)VEH._rg=mvRough(VEH.x,VEH.z);const mv=mvDrive(t,grade,VEH._rg,surfAt(VEH.x,VEH.z)),vmax=mv.vmax;burnFuel(Math.abs(VEH.v)*dt/1000*mv.fuel,0); // 走りの仕組み（js/drive.js）
+  if(last||VEH._rg==null)VEH._rg=mvRough(VEH.x,VEH.z);const mv=mvDrive(t,grade,VEH._rg,surfAt(VEH.x,VEH.z)),vmax=mv.vmax*TN.drvV;burnFuel(Math.abs(VEH.v)*dt/1000*mv.fuel,0); // 走りの仕組み（js/drive.js）
   if(VEH.tip){t=0;s=0;}
-  const tgt=t>=0?t*vmax:t*vmax*0.45;{const spdUp=Math.abs(tgt)>Math.abs(VEH.v)&&tgt*VEH.v>=0,a=(spdUp?mv.acc:mv.dec)*dt;VEH.v+=clamp(tgt-VEH.v,-a,a);}
-  const pivot=t===0;const om=pivot?mv.pivot:mv.turn*(1-0.35*Math.min(1,Math.abs(VEH.v)/Math.max(1,vmax)));const nh=VEH.h+s*om*dt*(VEH.v<-0.2?-1:1);
+  const tgt=t>=0?t*vmax:t*vmax*0.45;{const spdUp=Math.abs(tgt)>Math.abs(VEH.v)&&tgt*VEH.v>=0,a=(spdUp?mv.acc*TN.drvA:mv.dec*TN.drvB)*dt;VEH.v+=clamp(tgt-VEH.v,-a,a);}
+  const pivot=t===0;const om=pivot?mv.pivot:mv.turn*(1-0.35*Math.min(1,Math.abs(VEH.v)/Math.max(1,vmax)));const nh=VEH.h+s*om*TN.drvT*dt*(VEH.v<-0.2?-1:1);
   const nx=VEH.x+fx*VEH.v*dt,nz=VEH.z+fz*VEH.v*dt;
   const mdir=Math.abs(VEH.v)>0.05?Math.sign(VEH.v):Math.sign(t),mb=VEH.tip?null:mobBlock(nx,nz,mdir);
   let hit=mb?null:hitRock(nx,nz,nh);if(mb){mobStuck(mb,Math.abs(VEH.v),mdir);VEH.h=nh;VEH.v=-mdir*Math.min(0.4,Math.abs(VEH.v)*0.2);}
@@ -1223,7 +1224,7 @@ function driveStep(dt,last){const [t0,s0]=driveInput();let t=t0,s=s0;DEP.busy=fa
   if(legMode()){const lv=legLevel(),ry=legReachY(),mp=Math.max(0,Math.abs(pt)-Math.atan(ry/hl)),mr=Math.max(0,Math.abs(rl)-Math.atan(ry/hw));
     pt=Math.sign(pt)*Math.max(Math.abs(pt)*(1-lv),mp);rl=Math.sign(rl)*Math.max(Math.abs(rl)*(1-lv),mr);}
   if(VEH.tip){if(VEH.tip.ax==='r')rl=VEH.tip.s*1.35;else{pt=Math.sign(pt||1)*0.9;}}
-  const kr=Math.min(1,dt*(VEH.tip?1.6:suspR()));VEH.pitch+=(pt-VEH.pitch)*kr;VEH.roll+=(rl-VEH.roll)*kr;mobTipCheck();
+  const kr=Math.min(1,dt*(VEH.tip?1.6:suspR()*TN.drvS));VEH.pitch+=(pt-VEH.pitch)*kr;VEH.roll+=(rl-VEH.roll)*kr;mobTipCheck();
   speedNow=Math.abs(VEH.v);travel+=VEH.v*dt*FRONT;driving=Math.abs(VEH.v)>0.05||Math.abs(t0)>0.05||Math.abs(s0)>0.05;
   if(last&&((TER.cx==null)||Math.hypot(VEH.x-TER.cx,VEH.z-TER.cz)>(timeScale>=20?360:timeScale>=10?220:100)))recenterTerrain();
   DRIVE.saveT=(DRIVE.saveT||0)+dt;if(DRIVE.saveT>3){DRIVE.saveT=0;saveWorld();}
@@ -1237,9 +1238,9 @@ function stopDrive(){if(!DRIVE.on)return;DRIVE.on=false;VEH.v=0;speedNow=0;drivi
   const c=cityAt(VEH.x,VEH.z);toast(c?`${c.name}に停車しました。ここでは改造できます`:'停車しました（改造は都市の中でだけできます）');}
 /* 運転中のカメラ（作者の希望 2026-12-16）：回転・ズーム・角度を段階で切り替える */
 const DCAM={rot:8,zoom:3,tilt:[0.07,0.26,0.62],tiltN:['低め','ふつう','高め'],zoomN3:['近い','ふつう','遠い'],zoomN2:['近い','遠い']};
-function dcamDist(z){const k=DCAM.zoom===2?[0,2][z]:z;return [L*0.95+8,L*1.55+14,L*2.4+26][k];}
-function dcamApply(){const N=DCAM.rot;cam.tx=0;cam.tz=0;cam.ty=FY+(DRIVE.ct===0?1.0:1.6);
-  camGoal={yaw:-Math.PI/2*FRONT+DRIVE.cr*2*Math.PI/N,pitch:DCAM.tilt[DRIVE.ct],dist:dcamDist(DRIVE.cz)};dcamLabel();}
+function dcamDist(z){const k=DCAM.zoom===2?[0,2][z]:z;return [L*0.95+8,L*1.55+14,L*2.4+26][k]*TN.camD;}
+function dcamApply(){const N=DCAM.rot;cam.tx=0;cam.tz=0;cam.ty=FY+(DRIVE.ct===0?1.0:1.6)+TN.camH;
+  camGoal={yaw:-Math.PI/2*FRONT+DRIVE.cr*2*Math.PI/N,pitch:[TN.camP0,TN.camP1,TN.camP2][DRIVE.ct],dist:dcamDist(DRIVE.cz)};dcamLabel();}
 function dcamLabel(){const el=document.getElementById('camSt');if(!el)return;const N=DCAM.rot,r=((DRIVE.cr%N)+N)%N;const dir=r===0?'後ろから':r*2===N?'前から':'回転'+Math.round(r*360/N)+'°';
   el.textContent=dir+'・'+(DCAM.zoom===2?DCAM.zoomN2:DCAM.zoomN3)[DRIVE.cz]+'・'+DCAM.tiltN[DRIVE.ct];}
 function dcamStep(k,d){if(!DRIVE.on)return;if(k==='r')DRIVE.cr+=d;else if(k==='z')DRIVE.cz=clamp(DRIVE.cz+d,0,DCAM.zoom-1);else if(k==='t')DRIVE.ct=clamp(DRIVE.ct+d,0,DCAM.tilt.length-1);dcamApply();}
@@ -1812,7 +1813,7 @@ function loop(now){
   const wasNight=isNight(),ad=timeScale?dt:0;ANIMT+=ad; // ad＝見た目の動きに使う時間（停止中は0）
   gameMin+=dt*GAMESPEED();lifeTick(dt*GAMESPEED()/60);burnFuel(0,dt*GAMESPEED()/60);
   driveUpdate(dt);updateWorld(ad);updateCrew(ad);updateDoors(ad);keyTick(dt);
-  if(camGoal){const k=Math.min(1,dt*8);cam.yaw+=(camGoal.yaw-cam.yaw)*k;cam.pitch+=(camGoal.pitch-cam.pitch)*k;const gd=camGoal.dist!=null;if(gd)cam.dist+=(camGoal.dist-cam.dist)*k;if(Math.abs(camGoal.yaw-cam.yaw)<0.002&&Math.abs(camGoal.pitch-cam.pitch)<0.002&&(!gd||Math.abs(camGoal.dist-cam.dist)<0.02)){cam.yaw=camGoal.yaw;cam.pitch=camGoal.pitch;if(gd)cam.dist=camGoal.dist;camGoal=null;}}
+  if(camGoal){const k=Math.min(1,dt*TN.camS);cam.yaw+=(camGoal.yaw-cam.yaw)*k;cam.pitch+=(camGoal.pitch-cam.pitch)*k;const gd=camGoal.dist!=null;if(gd)cam.dist+=(camGoal.dist-cam.dist)*k;if(Math.abs(camGoal.yaw-cam.yaw)<0.002&&Math.abs(camGoal.pitch-cam.pitch)<0.002&&(!gd||Math.abs(camGoal.dist-cam.dist)<0.02)){cam.yaw=camGoal.yaw;cam.pitch=camGoal.pitch;if(gd)cam.dist=camGoal.dist;camGoal=null;}}
   wxTick(ad);
   perfFrame(()=>frame(dt),now);landAuto(dt);updateConfirm();
   const m=Math.floor(gameMin)%1440;if(m!==lastMin){lastMin=m;document.getElementById('clock').textContent=String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');}

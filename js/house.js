@@ -235,12 +235,12 @@ function hsEnd(c){const H=c.HI;if(!H)return;for(const q of H.C.values())for(cons
 function hsPut(c,sty,W,A,B){return(u,v,an,d,w,gy,h,lo,wall,acc,seed,fix)=>{const p=W(u,v),ca=Math.cos(an),sa=Math.sin(an);hsAdd(c,sty,p[0],gy,p[1],Math.atan2(ca*A[1]+sa*B[1],ca*A[0]+sa*B[0]),d,w,h,lo,wall,acc,seed,fix);};}
 // ---- 描く ----
 const VS_HS=`#version 300 es
-in vec3 aPos;in vec3 aNor;in vec3 aCol;in vec2 aKM;in vec4 iA;in vec4 iB;in vec3 iC;uniform mat4 uVP,uModel;uniform float uNight;uniform vec3 uEye;uniform vec3 uC;uniform float uSh;
+in vec3 aPos;in vec3 aNor;in vec3 aCol;in vec2 aKM;in vec4 iA;in vec4 iB;in vec3 iC;uniform mat4 uVP,uModel;uniform float uNight;uniform vec3 uEye;uniform vec3 uC;uniform float uSh;uniform vec4 uTn[10];
 out vec3 vCol;out vec3 vWorld;out float vKind;out vec3 vNor;out vec3 vLoc;out float vHole;out vec2 vTx;
 vec3 up(float v){return vec3(mod(v,256.),mod(floor(v/256.),256.),floor(v/65536.))/255.;}
 void main(){vTx=vec2(0.);float c=cos(iA.w),s=sin(iA.w);vec3 q=aPos;q.y=q.y<0.?q.y*iB.w:q.y*iB.y;q.xz*=iB.xz;if(iC.y<0.){float v=-iC.y;q.y+=(floor(v/4096.)-2048.)/1024.*q.x+(mod(v,4096.)-2048.)/1024.*q.z;}vec3 p=iA.xyz+vec3(c*q.x+s*q.z,q.y,-s*q.x+c*q.z),n=aNor/vec3(iB.x,iB.y,iB.z);
   vHole=0.;vLoc=p;vNor=mat3(uModel)*normalize(vec3(c*n.x+s*n.z,n.y,-s*n.x+c*n.z));vec4 w=uModel*vec4(p,1.);vWorld=w.xyz;float m=aKM.y,d=0.;if(m>9.5){m-=10.;d=1.;}vKind=aKM.x;vec3 k=aCol;
-  if(m>2.5){float r=fract(sin(aCol.x*831.7+iC.z*413.1)*43758.5453);if(r<(uNight>.3?.5:.025)){k=vec3(1.,.77,.46)*(.82+.3*fract(r*37.));vKind=1.;}else k=mix(vec3(.17,.125,.10),vec3(.16,.22,.27),aCol.z)*(.75+.5*fract(r*19.))*aCol.y;}
+  if(m>2.5){float r=fract(sin(aCol.x*831.7+iC.z*413.1)*43758.5453);if(r<(uNight>.3?.5:.025)){k=uTn[8].rgb*vec3(1.,.987,.979)*(.82+.3*fract(r*37.));vKind=1.;}else k=mix(vec3(.17,.125,.10),vec3(.16,.22,.27),aCol.z)*(.75+.5*fract(r*19.))*aCol.y;}
   else if(m>1.5)k*=up(max(iC.y,0.));else if(m>.5)k*=up(iC.x);vCol=k;gl_Position=uVP*vec4(w.xyz-uC*uSh,1.);
   if(d>.5&&uSh<.5){vec3 e=uEye-w.xyz;float L=length(e);vec4 z=uVP*vec4(w.xyz+e/L*min(L*.4,.06+.0016*L),1.);gl_Position.z=z.z/z.w*gl_Position.w;}}`;
 const HSD={P:null,PS:null,bad:false,NM:['aPos','aNor','aCol','aKM','iA','iB','iC']};
@@ -258,11 +258,11 @@ const HSTF=[2600,2600,2200,2600,900,1300,260,520]; // 木・草を描く距離
 let HSB=0;// 1コマに新しく作る形の数の上限
 function hsRun(D,P,key){for(const[a,q,ib,n]of D){let m=a.m[q];if(!m){if(HSB<=0){m=a.m[3]||a.m[2]||a.m[1]||a.m[0];if(!m)m=hsMesh(a,3);}else{HSB--;m=hsMesh(a,q);}}const l=hsVao(m,P,key+(ib._i||(ib._i=++HSD.id||(HSD.id=1))),ib);gl.bindVertexArray(l);gl.drawArraysInstanced(gl.TRIANGLES,0,m.n,n);}gl.bindVertexArray(null);}
 function hsDraw(sky,WM){if(HSD.bad||(typeof landTC==='function'&&landTC()))return;let any=0;hsEach(()=>any++);if(!any)return;if(!HSD.P)try{hsInit();}catch(e){console.warn('hs',e);HSD.bad=true;return;}HSB=3;
-  const P=HSD.P,u=P.u,ew=eyeWorld(),on=landOn()&&!!LAND.M,q=(LAND.q!=null?LAND.q:2),N=[70,105,150][q]||150,F=[260,400,560][q]||560;ldUni(P,on?1:0);gl.uniformMatrix4fv(u.uVP,false,VPm);gl.uniformMatrix4fv(u.uModel,false,WM);gl.uniform3fv(u.uLight,sky.light);gl.uniform3fv(u.uEye,eye);gl.uniform3fv(u.uFog,HAZE.map(v=>v/255));gl.uniform1f(u.uAlpha,1);gl.uniform4fv(u.uTint,[0,0,0,0]);gl.uniform1f(u.uNight,NIGHT);if(u.uFogOn)gl.uniform1f(u.uFogOn,CURFOG);if(u.uLD)gl.uniform3fv(u.uLD,LD);if(u.uHs)gl.uniform1f(u.uHs,1);if(u.uSh)gl.uniform1f(u.uSh,0);if(u.uC)gl.uniform3f(u.uC,0,0,0);
+  const P=HSD.P,u=P.u,ew=eyeWorld(),on=landOn()&&!!LAND.M,q=(LAND.q!=null?LAND.q:2),N=([70,105,150][q]||150)*TN.hsD,F=([260,400,560][q]||560)*TN.hsD;ldUni(P,on?1:0);gl.uniformMatrix4fv(u.uVP,false,VPm);gl.uniformMatrix4fv(u.uModel,false,WM);gl.uniform3fv(u.uLight,sky.light);gl.uniform3fv(u.uEye,eye);gl.uniform3fv(u.uFog,HAZE.map(v=>v/255));gl.uniform1f(u.uAlpha,1);gl.uniform4fv(u.uTint,[0,0,0,0]);gl.uniform1f(u.uNight,NIGHT);if(u.uFogOn)gl.uniform1f(u.uFogOn,CURFOG);if(u.uLD)gl.uniform3fv(u.uLD,LD);if(u.uHs)gl.uniform1f(u.uHs,1);if(u.uSh)gl.uniform1f(u.uSh,0);if(u.uC)gl.uniform3f(u.uC,0,0,0);
   const M=M4.mul(VPm,WM);
   hsEach(c=>{const dd=Math.hypot(c.x-VEH.x,c.z-VEH.z);if(dd>c.r+(c.far||1500)+300)return;if(u.uFogD)gl.uniform2fv(u.uFogD,fogD());
     const vis=p=>{const y=(p.y0+p.y1)/2,h=(p.y1-p.y0)/2,r=Math.hypot(66,h)+6,x=p.x,z=p.z,cx=M[0]*x+M[4]*y+M[8]*z+M[12],cy=M[1]*x+M[5]*y+M[9]*z+M[13],cw=M[3]*x+M[7]*y+M[11]*z+M[15];if(cw<-r)return -1;const kx=Math.hypot(M[0],M[4],M[8])+1,ky=Math.hypot(M[1],M[5],M[9])+1;if(Math.abs(cx)>Math.max(0,cw)+r*kx||Math.abs(cy)>Math.max(0,cw)+r*ky)return -1;return Math.max(0,Math.hypot(x-ew[0],z-ew[1])-45);};
-    const k=[VPm[0],VPm[2],VPm[4],VPm[6],VPm[8],VPm[10],VPm[12],VPm[14]].map(v=>v.toFixed(3)).join()+Math.round(VEH.x/3)+','+Math.round(VEH.z/3)+','+(VEH.h||0).toFixed(2)+q;const H=c.HI;if(k!==H.k){H.k=k;const g=hsBudget(H,vis,N,F,[6e5,9e5,1e9][q]||1e9);hsGather(H,'v',vis,d=>d<N*g?0:d<F*g?1:d<F*2.4?2:3);}gl.useProgram(P.p);hsRun(H.v.D,P,'m');});
+    const k=[VPm[0],VPm[2],VPm[4],VPm[6],VPm[8],VPm[10],VPm[12],VPm[14]].map(v=>v.toFixed(3)).join()+Math.round(VEH.x/3)+','+Math.round(VEH.z/3)+','+(VEH.h||0).toFixed(2)+q+TN.hsD;const H=c.HI;if(k!==H.k){H.k=k;const g=hsBudget(H,vis,N,F,[6e5,9e5,1e9][q]||1e9);hsGather(H,'v',vis,d=>d<N*g?0:d<F*g?1:d<F*2.4?2:3);}gl.useProgram(P.p);hsRun(H.v.D,P,'m');});
   gl.useProgram(PM.p);}
 // 影を落とす（land.js の ldCast から）
 function hsShadow(v,cas,R){if(HSD.bad||!HSD.PS||landTC())return;const P=HSD.PS,u=P.u;gl.useProgram(P.p);gl.uniformMatrix4fv(u.uVP,false,new Float32Array(v.m));gl.uniformMatrix4fv(u.uModel,false,MODEL_ID);gl.uniform1f(u.uSh,1);gl.uniform3fv(u.uC,v.C);if(u.uNight)gl.uniform1f(u.uNight,0);if(u.uEye)gl.uniform3f(u.uEye,0,0,0);
