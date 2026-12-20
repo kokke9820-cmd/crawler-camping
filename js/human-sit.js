@@ -44,10 +44,14 @@ function hmSitPose(o,p,s){const b=HM.b,P=o.P,J=k=>b.J(P,k),Z=hmSitSize(o),hip=J(
  const mv=[0,hy-hip[1],hz-hip[2]],at=(F,k)=>hmPt(F,b.bi[k],J(k)),F=b.fk(P,r,mv),seatY=0;
  for(const e of['L','R']){const m=e==='L'?1:-1,A=s&&s.ok?(m>0?s.al:s.ar):null,S=at(F,'upperarm01.'+e),H=at(F,'upperleg01.'+e),K=at(F,'lowerleg01.'+e),j0=J('upperarm01.'+e),j1=J('lowerarm01.'+e),j2=J('wrist.'+e),U=Math.hypot(...j0.map((v,i)=>v-j1[i])),Fo=Math.hypot(...j1.map((v,i)=>v-j2[i])),ax=hvN(K.map((v,i)=>v-H[i]));let up=hvN([0-ax[0]*ax[1],1-ax[1]*ax[1],-ax[2]*ax[1]]),G,hd,pn,pole=[.45*m,-.55,-.7];
   const thigh=t=>{const q=t*5-1,i=Math.max(0,Math.min(3,Math.floor(q))),f=Math.max(0,Math.min(1,q-i)),R=Z.R[i]*(1-f)+Z.R[i+1]*f;return H.map((v,c)=>v+(K[c]-v)*t+up[c]*(R+.030));};
-  if(A&&A.f>.05&&Math.abs(A.s-Math.abs(S[0]))<.22){G=[m*A.s,A.h+.034,Math.min(A.f-.07,S[2]+Math.sqrt(Math.max(.01,(U+Fo)**2*.9-(S[1]-A.h)**2)))];hd=hvN([-.10*m,-.06,1]);pn=[0,-1,0];up=[0,1,0];pole=[.35*m,-.8,-.5];}
+  const Rd=s&&s.ok&&s.ride;if(Rd){// またがる席（js/cycle.js）：足を左右に開いて足掛けへ、手は握りへ
+   const f=Rd.foot[m>0?0:1],a0=[m*f[0],f[1]+.10,f[2]-.06],dv=a0.map((v,i)=>v-H[i]),dl=Math.min(Math.hypot(...dv),(T+Sn)*.985),dn=hvN(dv),a=(T*T-Sn*Sn+dl*dl)/(2*dl),h=Math.sqrt(Math.max(0,T*T-a*a)),po=[.42*m,.45,1],k=hvD(po,dn),pl=hvN(po.map((v,i)=>v-dn[i]*k)),E=dn.map((v,i)=>v*a+pl[i]*h);
+   r['upperleg01.'+e]={to:E,at:'lowerleg01.'+e,tw:0};r['lowerleg01.'+e]={to:dn.map((v,i)=>v*dl-E[i]),at:'foot.'+e,tw:0};r['foot.'+e]={abs:[0,0,0]};for(let i=0;i<3;i++){K[i]=H[i]+E[i];}const ax2=hvN(E);for(let i=0;i<3;i++)ax[i]=ax2[i];up=hvN([0-ax[0]*ax[1],1-ax[1]*ax[1],-ax[2]*ax[1]]);}
+  if(Rd&&Rd.grip){const g=Rd.grip[m>0?0:1];G=[m*g[0],g[1]+.035,g[2]-.075];hd=hvN([.12*m,-.10,1]);pn=[0,-1,0];up=[0,1,0];pole=[.7*m,-.7,-.4];}
+  else if(A&&A.f>.05&&Math.abs(A.s-Math.abs(S[0]))<.22){G=[m*A.s,A.h+.034,Math.min(A.f-.07,S[2]+Math.sqrt(Math.max(.01,(U+Fo)**2*.9-(S[1]-A.h)**2)))];hd=hvN([-.10*m,-.06,1]);pn=[0,-1,0];up=[0,1,0];pole=[.35*m,-.8,-.5];}
   else{G=thigh(.62);G[0]+=.012*m;hd=hvN([ax[0]-.22*m,ax[1]-.10,ax[2]]);pn=up.map(v=>-v);}
   // 肩から手首まで届く所に
-  let d=G.map((v,i)=>v-S[i]),l=Math.hypot(...d),mx=(U+Fo)*.985;if(l>mx){if(!(A&&A.f>.05)){for(let t=.6;t>.2&&l>mx;t-=.03){G=thigh(t);G[0]+=.012*m;d=G.map((v,i)=>v-S[i]);l=Math.hypot(...d);}}if(l>mx){d=d.map(v=>v*mx/l);l=mx;}}
+  let d=G.map((v,i)=>v-S[i]),l=Math.hypot(...d),mx=(U+Fo)*.985;if(l>mx){if(!(A&&A.f>.05)&&!(Rd&&Rd.grip)){for(let t=.6;t>.2&&l>mx;t-=.03){G=thigh(t);G[0]+=.012*m;d=G.map((v,i)=>v-S[i]);l=Math.hypot(...d);}}if(l>mx){d=d.map(v=>v*mx/l);l=mx;}}
   const a=(U*U-Fo*Fo+l*l)/(2*l),h=Math.sqrt(Math.max(0,U*U-a*a)),dn=d.map(v=>v/l),k=hvD(pole,dn),pl=hvN(pole.map((v,i)=>v-dn[i]*k)),E=dn.map((v,i)=>v*a+pl[i]*h);
   r['clavicle.'+e]=[0,0,-2*m];r['upperarm01.'+e]={to:E,at:'lowerarm01.'+e,tw:0};r['lowerarm01.'+e]={to:d.map((v,i)=>v-E[i]),at:'wrist.'+e,tw:0};
   // 手のひらを下へ向ける。ひねりの半分は前腕で受ける
@@ -56,3 +60,4 @@ function hmSitPose(o,p,s){const b=HM.b,P=o.P,J=k=>b.J(P,k),Z=hmSitSize(o),hip=J(
   {const C=Math.cos(tw),Q=Math.sin(tw),I=1-C,[x,y,zz]=fa,X=[C+x*x*I,x*y*I-zz*Q,x*zz*I+y*Q,y*x*I+zz*Q,C+y*y*I,y*zz*I-x*Q,zz*x*I-y*Q,zz*y*I+x*Q,C+zz*zz*I],o2=[];for(let i=0;i<3;i++)for(let j=0;j<3;j++)o2.push(X[i*3]*R[j]+X[i*3+1]*R[3+j]+X[i*3+2]*R[6+j]);r['lowerarm02.'+e]={mat:o2};}
   for(let i=1;i<=5;i++)for(let j=1;j<=3;j++)if(i>1||j>1)r[`finger${i}-${j}.${e}`]={i,j,sp:.45,curl:A&&A.f>.05?[0,10,18,14][j]*(i===1?.4:1):[0,6,14,10][j]*(i===1?.4:1),m,thumb:i===1};}
  b.fk(P,r,mv,o.B);}
+{const _h=hmSeat;hmSeat=function(cr){return cyRideAt(cr,_h(cr));};} // またがる席の、手と足の場所

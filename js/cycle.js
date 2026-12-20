@@ -126,15 +126,15 @@ function cyEngine(e,P){const d=ENGINES[e.t],fr=cyFrame(),cl=effClear(),yt=fr?FY+
 
 /* ---- 走り：傾きと倒れ方（作者が1Aを選択：ふだんは自動で釣り合い、限界を超えると倒れる） ---- */
 // 地面ごとの、曲がるときに倒れずにいられる傾き（度）：道・固い地面・岩場・砂・泥
-const CYG=[46,40,30,24,18],CYSIDE=[34,32,28,24,20];
+const CYG=[48,43,32,24,17],CYSIDE=[34,32,28,24,20];
 {const _l=mobLimits;mobLimits=function(){const r=_l();if(cyKind()==='two')r.tip=CYSIDE[1];return r;};}
 // 1コマの傾き。side＝横の坂（rad）。返す値＝車体の傾き（曲がる内側へ）
-function cyLean(side){const c=mvSurf(surfAt(VEH.x,VEH.z)).c,v=VEH.v*FRONT/MVW/3.6*2.2,a=Math.atan(v*(VEH.om||0)/9.8*TN.cyL),lim=(TN.cyG*CYG[c])*Math.PI/180;VEH.cy={side,a,lim,c};return clamp(a,-lim*1.08,lim*1.08)+side*.12;}
+function cyLean(side){const c=mvSurf(surfAt(VEH.x,VEH.z)).c,v=VEH.v*FRONT/MVW/3.6*1.1,a=Math.atan(v*(VEH.om||0)/9.8*TN.cyL),lim=(TN.cyG*CYG[c])*Math.PI/180;VEH.cy={side,a,lim,c};return clamp(a,-lim*1.08,lim*1.08)+side*.12;}
 function cyFall(s,why){VEH.tip={s:s||1,ax:'r'};VEH.v=0;mobHurt(s>0?'L':'R',12);toast(`二輪が倒れました（${why}）。「起こす」で起こせます`);}
 {const _t=mobTipCheck;mobTipCheck=function(){if(cyKind()!=='two')return _t();const q=VEH.cy,now=performance.now();if(VEH.tip||!DRIVE.on||!q||now<(MOBT.grace||0)){CYOV=0;return;}const D=180/Math.PI,sd=Math.abs(q.side)*D,sl=CYSIDE[q.c];
   if(Math.abs(VEH.pitch)*D>MOB.tire.slope+26){cyFall(1,'前後の坂が急すぎました');return;}if(sd>sl){cyFall(Math.sign(q.side),'横向きの坂が急すぎました');return;}
   const ov=Math.abs(q.a)/q.lim;CYOV=clamp(CYOV+(ov>1?(ov-1)*3+.6:-2)*.016*Math.max(1,timeScale||1),0,1);if(CYOV>=.5){CYOV=0;cyFall(Math.sign(q.a),'この地面では、曲がり方が急すぎました');return;}
-  if((ov>1||sd>sl*.8)&&now-(MOBT.warn||0)>3000){MOBT.warn=now;toast(ov>1?'すべりそうです。速さを落とすか、曲がるのをゆるめてください':'横向きの坂が急です。倒れる危険があります');}};}
+  if((ov>.93||sd>sl*.8)&&now-(MOBT.warn||0)>3000){MOBT.warn=now;toast(ov>.93?'すべりそうです。速さを落とすか、曲がるのをゆるめてください':'横向きの坂が急です。倒れる危険があります');}};}
 let CYOV=0;
 // 速いまま段差にぶつかると倒れる
 {const _s=mobStuck;mobStuck=function(b,spd,dir){_s.apply(this,arguments);if(b.k==='step'&&cyKind()==='two'&&!VEH.tip&&spd>MVW*18)cyFall(VEH.om<0?-1:1,'速いまま段差にぶつかりました');};}
@@ -153,3 +153,25 @@ function cyFrm(on){if(on)CFG.frm=1;else delete CFG.frm;return on?'車台を骨�
   document.querySelectorAll('[data-cym]').forEach(b=>b.onclick=()=>go(()=>cySet(b.dataset.cym)));document.querySelectorAll('[data-cyf]').forEach(b=>b.onclick=()=>go(()=>cyFrm(b.dataset.cyf==='1')));};}
 // 車体の長さ・幅を変えたら、前後の端と真ん中に付け直す
 {const _r=resizeHull;resizeHull=function(nL,nW,di,dj,f){const P=CFG.tires&&Array.isArray(CFG.tires.P)?CFG.tires.P.filter(p=>p&&p.m):[],S=P.map(p=>[p.i>=L?1:p.i<0?-1:0,p.j===Math.ceil(W/2)-1]),r=_r.apply(this,arguments);P.forEach((p,n)=>{const [e,m]=S[n];if(e>0)p.i=L;else if(e<0)p.i=-1;else p.i=clamp(p.i,0,L-1);if(m){p.j=Math.ceil(W/2)-1;if(W%2===0)p.c=1;else delete p.c;}else p.j=clamp(p.j,0,W-1);});return r;};}
+
+/* ---- 乗る人（作者が3Aを選択：席の数だけ出発し、残りは街で待つ） ---- */
+// むき出しの車両：またがる席があり、部屋も操縦室もない
+const cySeats=()=>{const r=[];for(const o of items){const d=ITEMS[o.t];if(d&&d.ride)d.use.slots.forEach((s,n)=>r.push([o,n]));}for(const o of items){const u=ITEMS[o.t]&&ITEMS[o.t].use;if(u&&u.kind==='sit'&&u.on)u.slots.forEach((s,n)=>r.push([o,n]));}return r;};
+const cyOpen=()=>items.some(o=>ITEMS[o.t]&&ITEMS[o.t].ride)&&!items.some(o=>ITEMS[o.t]&&ITEMS[o.t].cockpit)&&!LV.some(a=>a.some(v=>v===1));
+const cyCity=()=>{const c=cityAt(VEH.x,VEH.z);return c?c.name:'';};
+// 待っている人を戻す：同じ街に着いて停まったとき（自由に作る画面では、運転をやめたとき）
+function cyBack(){const S=JOBST.stay;if(!S||!S.length||DRIVE.on)return;const at=cyCity(),B=S.filter(q=>BUILDMODE||q.at===''||q.at===at);if(!B.length)return;JOBST.stay=S.filter(q=>!B.includes(q));for(const q of B)if(!crew.some(c=>c.id===q.c.id))crew.push(crewMotion(Object.assign({},q.c),crew.length));crewSave();saveJobs();rescueCrew();redecideAll();calcStats();renderSide();if(!BUILDMODE)toast(`${B.map(q=>q.c.name).join('・')}が合流しました`);}
+function cyLeave(){if(!cyOpen())return;const n=cySeats().length;if(crew.length<=n)return;const at=BUILDMODE?'':cyCity(),o=crew.slice().sort((a,b)=>(b.hero?2:0)+(b.job==='driver'?1:0)-(a.hero?2:0)-(a.job==='driver'?1:0)),out=o.slice(Math.max(1,n));if(!BUILDMODE&&!at)return;
+  // 先に「待っている人」へ入れて保存してから、車両の乗組員から外す（途中で画面が閉じても、いなくならないように）
+  JOBST.stay=(JOBST.stay||[]).concat(out.map(c=>({at,c:{id:c.id,name:c.name,col:c.col,look:c.look,hero:c.hero||undefined,job:c.job,best:c.best,xp:c.xp,pay:c.pay,owed:c.owed,health:c.health,mood:c.mood}})));saveJobs();for(const c of out){release(c);crew.splice(crew.indexOf(c),1);}crewSave();calcStats();renderSide();toast(BUILDMODE?`席は${n}人分なので、${out.length}人は降りて待っています`:`席は${n}人分です。${out.map(c=>c.name).join('・')}は${at}で待っています（戻ると合流します）`);}
+{const _s=startDrive;startDrive=function(){if(!DRIVE.on)cyLeave();const r=_s.apply(this,arguments);if(cyOpen()&&DRIVE.on)cySit();return r;};const _e=stopDrive;stopDrive=function(){const on=DRIVE.on,r=_e.apply(this,arguments);if(on){if(cyOpen())redecideAll();cyBack();}return r;};}
+afterLoad(()=>{try{cyBack();}catch(e){console.error(e);}});
+// 走っている間は、全員が席に座ったまま
+function cySit(){const S=cySeats();crew.forEach((c,k)=>{const q=S[k];if(!q)return;const [o,n]=q,u=ITEMS[o.t].use.slots[n],id=o.id+':'+n;if(c.res!==id){release(c);c.res=id;reserved.set(id,c.id);}c.path=[];c.final=null;c.after=null;c.headW=null;[c.px,c.pz]=l2g(o,u[0],u[1]);c.wy=(o.lv||0)*LH;c.py=u[2];c.pose='sit';c.label=k?'乗車中':'運転中';c.timer=.5;const a=l2g(o,.5,.5),b=l2g(o,.5,.4),l=Math.hypot(b[0]-a[0],b[1]-a[1])||1;c.face=[(b[0]-a[0])/l,(b[1]-a[1])/l];});}
+{const _u=updateCrew;updateCrew=function(dt){if(DRIVE.on&&cyOpen()){cySit();return;}return _u.apply(this,arguments);};}
+// 手と足の場所（座る所から見た、横・高さ・前）。js/human-sit.js の hmSeat から呼ぶ
+function cyRideAt(cr,s){if(!s||!s.ok)return s;const [id,n]=cr.res.split(':').map(Number),o=items.find(q=>q.id===id);if(!o||!ITEMS[o.t].ride)return s;const [x0,z0]=g2w(cr.px,cr.pz),sx=x0+s.ox,sz=z0+s.oz,y0=FY+cr.wy+s.h0,{dx,dz}=s,loc=(x,y,z,m)=>[((x-sx)*dz-(z-sz)*dx)*m,y-y0,(x-sx)*dx+(z-sz)*dz];
+  const fr=cyFrame(),fy=fr?effClear()+.13:FY,w=fr?.36:.3,ahead=n?.28:fr?.23:.3;s.ride={foot:[1,-1].map(()=>[w,fy-y0,ahead])};
+  if(!n){const q=cyBarsHere(o)?cyFork():null;s.ride.grip=[1,-1].map(m=>{if(q){const D=q.D,[hx,hy]=cyHead(q),a=cySteer(),gx=-D*.28,gz=-.42*m*Math.sign(dx||1),c=Math.cos(a),S=Math.sin(a);return loc(hx+gx*c-gz*S,hy+.315,q.zc+gx*S+gz*c,m);}
+    const p=g2w(...l2g(o,.5+m*.415,.31));return loc(p[0],FY+cr.wy+.81,p[1],m);});for(const g of s.ride.grip)g[0]=Math.abs(g[0]);}
+  return s;}

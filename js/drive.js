@@ -5,11 +5,12 @@
    数字はすべて仮。全部のファイルのいちばん最後に読む（ほかの関数を置き換えるため） */
 // eff=力の伝わり cap=最高の速さ R=地面ごとの進みにくさ(%) T=加速 stop=止まる pv=その場旋回 tn=走って曲がる sp=坂の重さ cs=地面ごとの登れる坂(°) slip=限界の坂でのすべり bl=限界の凹凸で失う速さ
 const MVSF=['道','固い地面','岩場','砂・砂丘','泥'],MVSPD=[1.35,1,0.6,0.7,0.35];
+// cp＝軽い車両でも、荒れた地面では出せない速さの割合（道・固い地面・岩場・砂・泥）
 const MVG={
   tire:{n:'タイヤ',eff:.80,cap:50,R:[2.5,4,12,14,35],T:.8,stop:.6,pv:.4,tn:1.1,sp:.75,cs:[24,24,20,13,8],slip:.6,bl:.85},
   // 二輪・トライク（作者が2Aを選択 2026-12-21：二輪70・トライク60km/hまで。荷は少なく、砂と泥に弱い）
-  two:{n:'二輪',eff:.85,cap:70,R:[2.2,4,13,19,44],T:.6,stop:.55,pv:.35,tn:1.25,sp:.75,cs:[26,25,19,11,6],slip:.6,bl:.9},
-  three:{n:'トライク',eff:.82,cap:60,R:[2.4,4,12.5,16,39],T:.7,stop:.55,pv:.35,tn:1.15,sp:.75,cs:[25,24,20,12,7],slip:.6,bl:.88},
+  two:{n:'二輪',eff:.85,cap:70,R:[2.2,4,13,19,44],T:.6,stop:.55,pv:.35,tn:1.25,sp:.75,cp:[1,.9,.55,.4,.2],cs:[26,25,19,11,6],slip:.6,bl:.9},
+  three:{n:'トライク',eff:.82,cap:60,R:[2.4,4,12.5,16,39],T:.7,stop:.55,pv:.35,tn:1.15,sp:.75,cp:[1,.9,.6,.45,.25],cs:[25,24,20,12,7],slip:.6,bl:.88},
   track:{n:'履帯',eff:.70,cap:38,R:[4.5,6,9,9,14],T:1,stop:.5,pv:1,tn:.8,sp:.6,cs:[32,32,30,24,18],slip:.4,bl:.7},
   tri:{n:'三角の履帯',eff:.65,cap:36,R:[5,6.5,8,8,12],T:1,stop:.5,pv:.8,tn:.9,sp:.6,cs:[32,32,31,26,20],slip:.4,bl:.6},
   leg:{n:'脚',eff:.60,cap:28,R:[5,5,6,7,10],T:.7,stop:.35,pv:1.2,tn:1,sp:.3,cs:[48,48,46,34,28],slip:.15,bl:.3},
@@ -27,7 +28,7 @@ function mvGear(){let wt=0,area=0,cap=0;try{const k=mvKind();
   return{wt,area:Math.max(.1,area),cap:Math.max(.1,cap)};}
 {const _c=calcStats;calcStats=function(){const r=_c.apply(this,arguments);if(STATS){const g=mvGear();STATS.gear=g;STATS.weight=(STATS.weight||0)+g.wt;}return r;};}
 // 乗り越えられる凹凸（段差）の高さ(m)
-{const _s=mobStepCap;mobStepCap=function(){if(mvTri()){let r=.4;for(const q of tirePts())r=Math.max(r,q.R);return r*.7;}return _s();};}
+{const _s=mobStepCap;mobStepCap=function(){if(mvTri()){let r=.4;for(const q of tirePts())r=Math.max(r,q.R);return r*.7;}if(cyKind()){let r=9;for(const q of tirePts())r=Math.min(r,q.R);return r*1.15;}return _s();};}
 // 依頼で預かっている荷の重さ(t)
 function mvJobWt(){try{const u=jobUse();return u.big*14+u.small*1.5+u.liquid*.9+(u.rad||0);}catch(e){return 0;}}
 // 地面の種類を5つに分ける。k は同じ分類の中での走りにくさの差
@@ -47,7 +48,7 @@ function mvState(load){if(load==null)load=invWeight()+mvJobWt();const hp=engineP
   M.climb=(c,m)=>Math.min(G.cs[c]*TN.drvC,M.pow(c,m));
   M.bump=h=>h<=0?1:1-G.bl*Math.pow(Math.min(1,h/step),.8);
   M.v=(c,d,h,m)=>{if(!engList().length)return 0;if(M.crawl)return 3*om;d=d||0;const up_=Math.max(0,d),P=.274*hpt*(1+(low-1)*Math.min(1,up_/10))*G.eff,r=M.R(c,m),x=Math.max(r*.7,r+G.sp*Math.sin(d*Math.PI/180));
-    return Math.max(om>0?1:0,Math.min(G.cap*(d<0?1.1:1),P/x)*(1-G.slip*Math.min(1,up_/G.cs[c])**2)*M.bump(h||0)*om);};
+    return Math.max(om>0?1:0,Math.min(G.cap*(G.cp?G.cp[c]:1)*(d<0?1.1:1),P/x)*(1-G.slip*Math.min(1,up_/G.cs[c])**2)*M.bump(h||0)*om);};
   M.acc=(2+.25*Math.sqrt(w))*G.T*clamp(Math.sqrt(6/Math.max(.1,hpt*low)),.7,1.8)/up;
   M.turn=p=>.55/(1+L/24)*(p?G.pv:G.tn)*clamp(Math.sqrt(hpt/6),.5,1.2);
   M.fuel=(c,d,h,m)=>clamp((M.R(c,m)+G.sp*Math.sin((d||0)*Math.PI/180))/(G.R[1]/100)*w/W0*(1+.6*G.bl*Math.min(1,(h||0)/step)),.6,3);
@@ -93,7 +94,7 @@ function mvWarns(){const r=[],M=mvState();if(M.hp<=0)return r;
   if(M.climb(1)<15)r.push(`馬力が足りません（固い地面で登れる坂は約${Math.round(M.climb(1))}°まで）。エンジンを足すか、軽くしましょう`);return r;}
 function mvSide(){const M=mvState(),f=STATS.cargo?STATS.cargo.fullWt:0,F=M.load,N=mvState(f),vis=mvVis(),kmh=v=>Math.round(v*vis*10)/10,row=(a,b)=>`<div class="row"><span>${a}</span><b>${b}</b></div>`,g=STATS.gear;MVC=null;
   const td='style="text-align:right;padding:3px 4px"';
-  return row('移動装置',M.G.n)+row('総重量（積んだ荷）',`${Math.round(M.w)} t（${Math.round(F*10)/10} t）`)+row('うち足回り',g.wt.toFixed(1)+' t')
+  return row('移動装置',M.G.n)+row('総重量（積んだ荷）',`${M.w<10?M.w.toFixed(1):Math.round(M.w)} t（${Math.round(F*10)/10} t）`)+row('うち足回り',g.wt.toFixed(1)+' t')
     +row('支えられる重さのうち',`${Math.round(M.over*100)}% 使用`)+`<div class="bar"><i style="width:${Math.min(100,M.over*100)}%;background:${M.over>1?'#e05a4a':M.over>.85?'#f0a24a':'#6ac07a'}"></i></div>`
     +row('地面にかかる重さ',M.pr.toFixed(1)+' t/㎡')+row('越えられる凹凸',M.step.toFixed(1)+' mまで')
     +row('最高の速さまで',M.acc.toFixed(1)+' 秒')+row('止まるまで',(M.acc*M.G.stop).toFixed(1)+' 秒')+row('その場で1回転',Math.round(6.283/Math.max(.01,M.turn(true)))+' 秒')

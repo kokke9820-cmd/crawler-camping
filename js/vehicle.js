@@ -1708,9 +1708,9 @@ function drawLabels(){
 const armMul=v=>ARMHF[v.h==null?1:v.h]*ARMTH[v.t==null?1:v.t]*(v.sz?v.sz*v.sz:1);
 let STATS={weight:0,pitch:0,roll:0};
 function calcStats(){
-  let wt=(SIZES[sizeKey]&&sizeKey!=='C'?SIZES[sizeKey].base:Math.round(L*W*0.17)),mx=0,mz=0,sup=2,dem=0,cf=0,beds=0,rooms=0,balc=0,floors=0;lampCount=0;
+  let wt=(SIZES[sizeKey]&&sizeKey!=='C'?SIZES[sizeKey].base:cyFrame()?L*W*0.04:Math.round(L*W*0.17)),mx=0,mz=0,sup=2,dem=0,cf=0,beds=0,rooms=0,balc=0,floors=0;lampCount=0;
   const has={};
-  for(let k=0;k<MAXLV;k++){let any=false;for(let j=0;j<W;j++)for(let i=0;i<L;i++){const c=LV[k][j*L+i];if(!c)continue;const w=g2w(i+0.5,j+0.5);const m=c===1?0.8:0.3;wt+=m;mx+=m*w[0];mz+=m*w[1];if(c===1){rooms++;any=true;}else balc++;}if(any)floors++;}
+  for(let k=0;k<MAXLV;k++){let any=false;for(let j=0;j<W;j++)for(let i=0;i<L;i++){const c=LV[k][j*L+i];if(!c)continue;const w=g2w(i+0.5,j+0.5);const m=c===1?0.8:cyFrame()&&k===0?0.04:0.3;wt+=m;mx+=m*w[0];mz+=m*w[1];if(c===1){rooms++;any=true;}else balc++;}if(any)floors++;}
   for(const o of items){const d=ITEMS[o.t];const zk=wszOf(o),c=l2g(o,d.w*zk/2,d.d*zk/2),w=g2w(c[0],c[1]);const iw=d.wt*cargoN(o)*zk*zk;wt+=iw;mx+=iw*w[0];mz+=iw*w[1];
     if(d.pw<0)sup+=-d.pw;else dem+=d.pw;cf+=d.cf;if(d.lamp&&o.lv===curLv)lampCount++;if(d.use&&d.use.kind==='sleep')beds+=d.use.slots.length;has[o.t]=(has[o.t]||0)+1;}
   ARM.forEach(m=>m.forEach((v,key)=>{const a=ARMSTYLES[v.st];if(!a)return;const [i,j,d]=parseKey(key);const x=(d===0?i+1:i+0.5)-L/2,z=(d===1?j+1:j+0.5)-W/2;const aw=a.wt*armMul(v);wt+=aw;mx+=aw*x;mz+=aw*z;}));
@@ -2757,7 +2757,7 @@ function engineOverlay(){const ps=[];const add=(e,c,y)=>{y=Math.min(y,0.1);const
     else if(ENGINES[P.eng]){const d=ENGINES[P.eng],r=rotNext&1,fw=r?d.d:d.w,fd=r?d.w:d.d;const old=engAt(p.b[0],p.b[1]);const n=old?{t:P.eng,i:old.i,j:old.j,r:old.r}:{t:P.eng,i:p.b[0]-Math.floor(fw/2),j:p.b[1]-Math.floor(fd/2),r};add(n,engWhy(n,old)?'#ff4a30':'#5aff6a',0.32);}}
   return ps;}
 // 積んでいる荷の重さ（t）
-function invWeight(){let w=0;for(const [k,v] of Object.entries(INV)){const r=RES[k];if(!r||r.food)continue;w+=v*(r.liquid||r.fuelres?0.9:1);}return w;}
+function invWeight(){let w=0;for(const [k,v] of Object.entries(INV)){const r=RES[k];if(!r||r.food)continue;w+=(cyKind()?r.fuelres?Math.min(v,fuelCap()):k==='water'?Math.min(v,.06):v:v)*(r.liquid||r.fuelres?0.9:1);}return w;}
 /* ================= 照明・壁掛け・後付け装置の画面 ================= */
 Object.entries(ATTS).forEach(([st,a])=>{EDGET['tAtt_'+st]={name:a.name,layer:'att',st,tabs:['屋外'],ext:1};});
 EDGET.tAttColor={name:'灯りの色を変える',layer:'att',st:null,recolor:1,tabs:['屋外'],ext:1};
