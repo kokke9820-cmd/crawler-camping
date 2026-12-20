@@ -161,14 +161,14 @@ function lgRam(M,a,b){const d=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],Ln=Math.hypot(...d
   const m=(f0,f1)=>new Float32Array([x[0]*Ln*(f1-f0),x[1]*Ln*(f1-f0),x[2]*Ln*(f1-f0),0,u[0],u[1],u[2],0,z[0],z[1],z[2],0,a[0]+x[0]*Ln*f0,a[1]+x[1]*Ln*f0,a[2]+x[2]*Ln*f0,1]);
   drawMesh(M.barrel,m(0,.58));drawMesh(M.rod,m(.5,1));}
 // 歩くときの高さと、止まったときの降着（折りたたんで車体を下げる）。off＝車体の上下（上がプラス）、ff＝たたみ具合 0〜1
-function legOffUpdate(){const c=legCfg(),base=legClear(),now=performance.now()/1000,dt=Math.min(.1,LEGST.ot?now-LEGST.ot:0);LEGST.ot=now;
+function legOffUpdate(){const c=legCfg(),base=legClear(),now=performance.now()/1000,dt=!timeScale&&!(LEGST.pv&&now<LEGST.pv.t)?0:Math.min(.1,LEGST.ot?now-LEGST.ot:0);LEGST.ot=now; // 停止中は、姿勢を見せる数秒だけ動かす
   const fl=legFloor(base),raise=c.wh*0.12*base,land=c.fold?-(c.lh/5)*Math.max(0,base-fl):raise,pvw=LEGST.pv&&now<LEGST.pv.t?LEGST.pv.k:null;
   const moving=LEGST.amp>0.05||(DRIVE.on&&Math.abs(speedNow||0)>0.05);const tg=pvw==='walk'||moving||baseOn()?raise:pvw==='land'?land:land;
   LEGST.off=LEGST.off==null?tg:LEGST.off+(tg-LEGST.off)*Math.min(1,dt*1.6);LEGST.ff=c.fold&&base>0.2?clamp(-LEGST.off/Math.max(0.2,base-0.15),0,1):0;return LEGST.off;}
 // 降着でいちばん下げたときの車台の底の高さ：車体の下のエンジンが地面にめりこまない所まで（エンジンも車体と一緒に下がる）
 function legFloor(base){let h=0;try{for(const e of engList()){const d=ENGINES[e.t];if(d)h=Math.max(h,Math.min(d.h,base-0.2));}}catch(err){}return Math.max(0.15,h>0?h+0.22:0);}
 function drawLegs(VM){const G=legGeom(),M=buildLegMeshes(),{T,len,w,f}=G,D=Math.PI/180,c=G.c;
-  const now=performance.now()/1000,dt=Math.min(.1,LEGST.t?now-LEGST.t:0);LEGST.t=now;
+  const now=ANIMT,dt=Math.min(.1,LEGST.t?now-LEGST.t:0);LEGST.t=now;
   const dTr=LEGST.tr==null?0:travel-LEGST.tr;LEGST.tr=travel;
   const h=DRIVE.on?VEH.h:0,dH=LEGST.h==null?0:Math.atan2(Math.sin(h-LEGST.h),Math.cos(h-LEGST.h));LEGST.h=h;
   const mv=Math.abs(dTr)+Math.abs(dH)*W*.5;if(Math.abs(dTr)>1e-5)LEGST.dir=Math.sign(dTr)*FRONT;
@@ -186,7 +186,7 @@ function drawLegs(VM){const G=legGeom(),M=buildLegMeshes(),{T,len,w,f}=G,D=Math.
     // 付け根の傾き q.t：太ももを上下に傾け、足先が地面に着くよう膝（すね）の角度を自動で合わせる
     let B0=T.ang[0]*D,B1=T.ang[1]*D,B2=T.ang[2]*D;
     // 凹凸の追従：足先の下の地面の高さだけ、足先を上げ下げする（脚が届く量まで）
-    let gd=0;if(GGF){const ra=(q.a||0)*D+sw*s*FRONT,rr=G.rl+G.reach,fx=x+Math.sin(ra)*rr*FRONT,fz=q.z+s*(G.ro+(G.under?0:G.out)+Math.cos(ra)*rr),ry=legReachY();gd=clamp(GGF(fx,fz)-VT.bob,-ry,ry);LEGST.gd=LEGST.gd||{};const kk=q.x+','+q.z;gd=LEGST.gd[kk]=(LEGST.gd[kk]==null?gd:LEGST.gd[kk]+(gd-LEGST.gd[kk])*0.35);}
+    let gd=0;if(GGF){const ra=(q.a||0)*D+sw*s*FRONT,rr=G.rl+G.reach,fx=x+Math.sin(ra)*rr*FRONT,fz=q.z+s*(G.ro+(G.under?0:G.out)+Math.cos(ra)*rr),ry=legReachY();gd=clamp(GGF(fx,fz)-VT.bob,-ry,ry);LEGST.gd=LEGST.gd||{};const kk=q.x+','+q.z;gd=LEGST.gd[kk]=(LEGST.gd[kk]==null?gd:LEGST.gd[kk]+(gd-LEGST.gd[kk])*(timeScale?0.35:0));}
     const off=(LEGST.off||0)-gd+lzLift(G,q,y),tt=(q.t||0)*D+(LEGST.ff||0)*35*D;if(tt||Math.abs(off)>1e-4){const a1=B0+B1,a2=a1+B2,n0=B0+tt;const [m0,n1]=lzKnee(G,n0,a2,off,Math.cos(a1)<0);B0=m0;B1=n1-m0;B2=a2-n1;}
     const My=M4.mul(base,M4.ry(s*FRONT*(sw+(q.a||0)*D))),A0=B0+lift*22*D,A1=B1-lift*18*D,A2=B2+lift*10*D;
     if(G.rl>0.01){drawMesh(M.neck,M4.mul(My,lgSx(G.rl)),po);for(const t of[0.12,G.rl-0.12])if(t>0)drawMesh(M.collar,M4.mul(My,M4.tr(t,0,0)),po);}
@@ -659,7 +659,7 @@ function armMeshes(p){const key=[p.k,p.sz,p.st,p.la||'',p.la1||'',p.l0,p.l1,p.nl
   return ARMMC[key]=M;}
 function armPose(p){const d=armDir(p.i,p.j);if(!d)return null;const mx=d[0]>0?p.i-L/2:d[0]<0?p.i+1-L/2:p.i+.5-L/2,mz=d[1]>0?p.j-W/2:d[1]<0?p.j+1-W/2:p.j+.5-W/2;
   const th=Math.atan2(-d[1],d[0]),Zw=[Math.sin(th),0,Math.cos(th)],side=d[1]!==0,Tv=side?[FRONT,0,0]:[0,0,mz>=0?1:-1],ys=(Tv[0]*Zw[0]+Tv[2]*Zw[2])>0?-1:1;return{d,mx,mz,th,ys,es:side?ys:-ys};}
-function drawArms(VM){const c=armCfg();if(!c.P.length)return;const now=performance.now()/1000,D=Math.PI/180,y=effClear()+(FY-effClear())*.78;
+function drawArms(VM){const c=armCfg();if(!c.P.length)return;const now=ANIMT,D=Math.PI/180,y=effClear()+(FY-effClear())*.78;
   for(const p of c.P){const q=armPose(p);if(!q)continue;const Zw=[Math.sin(q.th),0,Math.cos(q.th)],mr=q.d[1]!==0?Zw[0]*FRONT>0:Zw[2]*(q.mz>=0?1:-1)>0,dm=mr?(m,X,o)=>drawMesh(m,M4.mul(X,M4.mz()),o):drawMesh; // 反対側の腕は鏡に映した形にする
     const M=armMeshes(p),f=M.f,po={paint:pv(p.pc)},ao={paint:pv(p.ac)};
     const base=M4.mul(VM,M4.mul(M4.tr(q.mx,Math.max(.4,y+(p.mh||0)),q.mz),M4.mul(M4.ry(q.th),M4.tr(p.o||0,0,0))));dm(M.mount,base,po);if(M.strut)dm(M.strut,base,po);if(M.neck)dm(M.neck,base,po);
@@ -1470,7 +1470,7 @@ function bkClipPart(p){if(!ROOMBOX.length)return;const F=[];let cut=false;
     for(const P of ps){const fc=[0,0,0];P.forEach(v=>{fc[0]+=v[0]/P.length;fc[1]+=v[1]/P.length;fc[2]+=v[2]/P.length;});F.push(Object.assign({},f,{v:P,fc}));}}
   if(cut){p.faces=F;}}
 // 画面の点からの光線
-function bkRay(sx,sy){setupCam();const dx=(sx-CW/2)/focal,dy=-(sy-CH/2)/focal;return[eye.slice(),norm([FW[0]+RT[0]*dx+UP[0]*dy,FW[1]+RT[1]*dx+UP[1]*dy,FW[2]+RT[2]*dx+UP[2]*dy])];}
+function bkRay(sx,sy){setupCam();const dx=(sx-CW/2+SCX)/focal,dy=-(sy-CH/2)/focal;return[eye.slice(),norm([FW[0]+RT[0]*dx+UP[0]*dy,FW[1]+RT[1]*dx+UP[1]*dy,FW[2]+RT[2]*dx+UP[2]*dy])];}
 function bkHit(sx,sy){const [O,D]=bkRay(sx,sy);const parts=VS.base.concat(VS_BK);for(const g of VS.lv)parts.push(...g.nw,...g.wf,...g.pf);return rayHit(parts,O,D);}
 function bkPick(sx,sy){const [O,D]=bkRay(sx,sy);let best=null;for(const p of VS_BK){const h=rayHit([p],O,D);if(h&&(!best||h.t<best.t)){best=h;best.k=p.bk;}}return best;}
 const r3=x=>Math.round(x*1000)/1000;
@@ -1680,7 +1680,7 @@ function drawOverlay(){
   }
   VT.on=false;
   if(extBox){const b=extBox;ctx.fillStyle='rgba(240,170,70,0.12)';ctx.strokeStyle='rgba(240,170,70,0.9)';ctx.lineWidth=1.5;ctx.setLineDash([6,4]);const x=Math.min(b.x0,b.x1),y=Math.min(b.y0,b.y1),w=Math.abs(b.x1-b.x0),h=Math.abs(b.y1-b.y0);ctx.fillRect(x,y,w,h);ctx.strokeRect(x,y,w,h);ctx.setLineDash([]);}
-  if(battle){ctx.fillStyle=`rgba(220,30,20,${0.06+0.05*Math.sin(performance.now()/250)})`;ctx.fillRect(0,0,CW,CH);}
+  if(battle){ctx.fillStyle=`rgba(220,30,20,${0.06+0.05*Math.sin(ANIMT*4)})`;ctx.fillRect(0,0,CW,CH);}
 }
 function drawLabels(){
   ctx.font='600 11px -apple-system,"Hiragino Sans",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
@@ -2047,7 +2047,7 @@ function buildPalette(){
   document.getElementById('palTools').innerHTML=t;
   const tabs=TABS[editMode]||[];const cur=palTab[editMode];
   {const G=PGROUPS[editMode]||[];const cg=grpOf(editMode,cur)||G[0];
-    const sb=cg?cg[1].filter(n=>tabShown(n)):[];document.getElementById('tabs').innerHTML=`<div class="tg">${G.map((g,q)=>`<button data-grp="${g[0]}" class="${g===cg?'on':''}">${editMode==='ext'&&q<G.length-1?`<i>${q+1}</i>`:''}${g[0]}</button>`).join('')}</div><div class="tsr">`+(sb.length>1?`<div class="ts">${sb.map(n=>`<button data-tab="${n}" class="${n===cur?'on':''}">${TABL[n]||n}</button>`).join('')}</div>`:'')+'<div id="opts"></div></div>';}
+    const sb=cg?cg[1].filter(n=>tabShown(n)):[];document.getElementById('tabs').innerHTML=`<div class="tg">${G.map((g,q)=>`<button data-grp="${g[0]}" class="${g===cg?'on':''}">${editMode==='ext'&&q<G.length-1?`<i>${q+1}</i>`:''}${g[0].replace(/^(\S+) /,'<em>$1</em> ')}</button>`).join('')}</div><div class="tsr">`+(sb.length>1?`<div class="ts">${sb.map(n=>`<button data-tab="${n}" class="${n===cur?'on':''}">${TABL[n]||n}</button>`).join('')}</div>`:'')+'<div id="opts"></div></div>';}
   let h='';
   if(cur==='部屋'){for(const [k,d] of Object.entries(PAINT))if(!d.floor)h+=`<button class="it" data-tool="${k}"><div class="sw" style="background:${d.col}"></div>${d.name}<small>${d.deck?'外へ広げられる':(d.rh||k==='paintRoom')?RHN[RHSEL]:d.cut?CUTN[CUTSEL]:d.roof?RFN[RFSEL]+(RFSEL?'・'+RFTN[RFTSEL]:''):d.rfit?'囲んだ屋根を今の設定に':'範囲'}</small></button>`;
     h+=SEP('角の切り方')+CUTBTNS()+SEP('屋根の形')+RFN.map((n,q)=>`<button class="it${RFSEL===q?' on':''}" data-rfs="${q}">${RFIC(q)}${n}</button>`).join('')
@@ -2055,13 +2055,13 @@ function buildPalette(){
       +SEP('屋根の向き')+(RFSEL===1?RFDN:RFDN2).map((n,q)=>`<button class="it${RFDSEL===q?' on':''}" data-rfd="${q}">${n}</button>`).join('');
     h+=SEP('屋根の付属品（いくつでも）')+Object.entries(RFX).map(([k,n])=>`<button class="it${RFXSEL.includes(k)?' on':''}" data-rfx="${k}">${n}<small>${RFXSEL.includes(k)?'付ける':'付けない'}</small></button>`).join('');
     h+=SEP('部屋の高さ')+RHS.map((v,n)=>`<button class="it${RHSEL===n?' on':''}" data-rh="${n}"><div class="sw" style="background:#b09050;height:${Math.round(8+v*8)}px"></div>${n?v.toFixed(1)+'m':'ふつう'}<small>${['2.4m','少し低い','かがむ','かがむ','はう'][n]}</small></button>`).join('');
-    h+='<div style="padding:4px 10px;color:var(--dim);font-size:11.5px;max-width:260px">左の「階」で編集する階を選び、床をドラッグして囲みます。上の階は半透明になります。<br>「角を切る」は、外に出っぱった角のある部屋のマスを囲むと、⚙ 調整で選んだ形（斜め45°・丸み）に切ります（「元に戻す」で戻ります）。「屋根の形」は、真上が屋根の部屋を囲むと、その範囲に屋根（平ら・片流れ・切妻・かまぼこ・寄せ棟）を張ります。付属品（ひさし・雨どいなど）は自動では付かず、⚙で選びます。張った屋根は「屋根を合わせる」で囲むと、今の形・傾き・向き・付属品に変わります。<br>「⚙ 調整」で高さ（ふつう2.4・2.1・1.8・1.5・1.2m）を選んでから「部屋」で囲むと、その高さの部屋が一度にできます。今ある部屋の高さを変えるときは「部屋の高さ」で囲みます。上が屋根なら屋根ごと下がり、上に部屋があれば上の階はそのままで、すき間は車体で埋まります。乗組員は低いほどかがんで（1.2mははって）ゆっくり進みます。天井に入らない家具は置けません</div>';}
+    h+='<div style="padding:4px 10px;color:var(--dim);font-size:12px;max-width:260px">左の「階」で編集する階を選び、床をドラッグして囲みます。上の階は半透明になります。<br>「角を切る」は、外に出っぱった角のある部屋のマスを囲むと、⚙ 調整で選んだ形（斜め45°・丸み）に切ります（「元に戻す」で戻ります）。「屋根の形」は、真上が屋根の部屋を囲むと、その範囲に屋根（平ら・片流れ・切妻・かまぼこ・寄せ棟）を張ります。付属品（ひさし・雨どいなど）は自動では付かず、⚙で選びます。張った屋根は「屋根を合わせる」で囲むと、今の形・傾き・向き・付属品に変わります。<br>「⚙ 調整」で高さ（ふつう2.4・2.1・1.8・1.5・1.2m）を選んでから「部屋」で囲むと、その高さの部屋が一度にできます。今ある部屋の高さを変えるときは「部屋の高さ」で囲みます。上が屋根なら屋根ごと下がり、上に部屋があれば上の階はそのままで、すき間は車体で埋まります。乗組員は低いほどかがんで（1.2mははって）ゆっくり進みます。天井に入らない家具は置けません</div>';}
   else if(cur==='装甲床'){h+=AFTAB();}
   else if(cur==='床材'){for(const [k,d] of Object.entries(PAINT))if(d.floor&&!d.afloor&&!d.horo&&!d.cargo&&!d.hull&&!d.paintAF&&!d.track)h+=`<button class="it" data-tool="${k}"><div class="sw" style="background:${d.col}"></div>${d.name}<small>範囲</small></button>`;}
   else if(cur==='構造'){for(const [k,d] of Object.entries(ITEMS))if(d.cat==='構造')h+=itemBtn(k,d);}
   else if(cur==='壁・扉')h+=edgeBtns(cur);
-  else if(cur==='型'){h+=TEMPLATES.map((tm,n)=>`<button class="it tm" data-tmpl="${n}"><div class="sw" style="background:#8a7a5a"></div>${tm.name}<small>${tm.w}×${tm.d}</small><span class="del" data-del="${n}">✕</span></button>`).join('')||'<div style="padding:10px;color:var(--dim);font-size:12px">「範囲選択」で選んでから「型に保存」を押すと、ここに並びます</div>';}
-  else if(cur==='最近'){h+=RECENT.filter(k=>!['屋外','支え'].includes(ITEMS[k].cat)).map(k=>itemBtn(k,ITEMS[k])).join('')||'<div style="padding:10px;color:var(--dim);font-size:12px">使った家具がここに並びます</div>';}
+  else if(cur==='型'){h+=TEMPLATES.map((tm,n)=>`<button class="it tm" data-tmpl="${n}"><div class="sw" style="background:#8a7a5a"></div>${tm.name}<small>${tm.w}×${tm.d}</small><span class="del" data-del="${n}">✕</span></button>`).join('')||'<div style="padding:10px;color:var(--dim);font-size:13px">「範囲選択」で選んでから「型に保存」を押すと、ここに並びます</div>';}
+  else if(cur==='最近'){h+=RECENT.filter(k=>!['屋外','支え'].includes(ITEMS[k].cat)).map(k=>itemBtn(k,ITEMS[k])).join('')||'<div style="padding:10px;color:var(--dim);font-size:13px">使った家具がここに並びます</div>';}
   else if(EXTTABS[cur])h+=EXTTABS[cur]();
   else for(const [k,d] of Object.entries(ITEMS))if(d.cat===cur)h+=itemBtn(k,d);
   document.getElementById('items').innerHTML=h;
@@ -2178,8 +2178,8 @@ function edgeBtns(tab){let h='';
   return h;}
 const CUTBTNS=()=>CUTN.map((n,q)=>`<button class="it${CUTSEL===q?' on':''}" data-cutt="${q}"><svg width="26" height="20" viewBox="0 0 26 20"><path d="${['M3 3H23V17H3Z','M9 3H23V17H3V9Z','M11 3H23V17H3V11A8 8 0 0 1 11 3Z'][q]}" fill="#8a8a70" stroke="#333"/></svg>${n}</button>`).join('');
 const RFIC=q=>`<svg width="30" height="20" viewBox="0 0 30 20"><rect x="5" y="12" width="20" height="7" fill="#8a8a70" stroke="#333"/><path d="${['M3 12H27','M3 12L27 4','M3 12L15 3L27 12','M3 12A12 9 0 0 1 27 12','M3 12L10 5H20L27 12'][q]}" fill="${q?'#a08a60':'none'}" stroke="#333" stroke-width="1.5"/></svg>`;
-const SEP=t=>`<div style="flex:none;writing-mode:vertical-rl;font-size:10.5px;color:var(--ac);padding:2px 1px;border-left:1px solid rgba(255,255,255,.15);margin-left:3px">${t}</div>`;
-function edgeBtn(k){const E=EDGET[k];if(E.retune)return`<button class="it" data-tool="${k}"><div class="sw" style="background:#8a8a70;font-size:12px;line-height:14px;text-align:center">⟲</div>置き換え<small>高さ厚さ角度窓</small></button>`;const er=E.layer==='att'?(!E.st&&!E.recolor):E.layer==='arm'?!E.st:E.layer==='skin'?E.reset:E.layer==='rail'?(E.reset||E.st==='none'):(!E.t||E.dhErase);
+const SEP=t=>`<div style="flex:none;writing-mode:vertical-rl;font-size:12px;color:var(--ac);padding:2px 1px;border-left:1px solid rgba(255,255,255,.15);margin-left:3px">${t}</div>`;
+function edgeBtn(k){const E=EDGET[k];if(E.retune)return`<button class="it" data-tool="${k}"><div class="sw" style="background:#8a8a70;font-size:13px;line-height:14px;text-align:center">⟲</div>置き換え<small>高さ厚さ角度窓</small></button>`;const er=E.layer==='att'?(!E.st&&!E.recolor):E.layer==='arm'?!E.st:E.layer==='skin'?E.reset:E.layer==='rail'?(E.reset||E.st==='none'):(!E.t||E.dhErase);
   if(E.warm!=null||E.waErase){let ic;if(E.waErase)ic='<div class="sw" style="background:#c44"></div>';else{if(!THUMB[k])THUMB[k]=edgeThumb(k);ic=`<img src="${THUMB[k]}">`;}return`<button class="it" data-tool="${k}">${ic}${E.name}<small>${E.waErase?WSBANDN[wsBand]:WARM[E.warm].cat==='part'?'外壁のパーツ':WARM[E.warm].cat==='hatch'?'見た目だけ':WARM[E.warm].cat==='lift'?(WARM[E.warm].climb?'上り下りできる':'見た目だけ'):WARM[E.warm].cat==='rack'?'積載+0.5t':WARM[E.warm].cat==='acc'?(WARM[E.warm].tiers?'見た目3段階':'見た目だけ'):'区切りに3つまで'}</small></button>`;}
   if(E.wpreset||E.wpsave){const P=WPRESETS[E.wpreset];return`<button class="it" data-tool="${k}"><div style="font-size:20px;line-height:22px;margin-bottom:1px">${E.wpsave?'💾':P?P.ic:'★'}</div>${E.name}<small>${E.wpsave?'タップした外壁を保存':P?'見本':'自作の見本'}</small></button>`;}
   if(E.wshape!=null||E.wErase){const ic=E.wErase?'<div class="sw" style="background:#c44"></div>':`<div style="font-size:20px;line-height:22px;margin-bottom:1px">${E.wlvOnly?'↔':WSICON[E.wshape]}</div>`;return`<button class="it" data-tool="${k}">${ic}${E.name}<small>${E.wErase?WSBANDN[wsBand]:E.wlvOnly?'形はそのまま':'外壁の形'}</small></button>`;}
@@ -2208,7 +2208,7 @@ function AFTAB(){let h='';
   {const tp=[[0,14],[1,7],[2,5],[3,3.5]][afTeeth];let d='M2 18 ';for(let x=2;x<32;x+=tp[1]){d+=`L${Math.min(32,x+tp[1])} 6 L${Math.min(32,x+tp[1])} 18 `;}
    h+=`<button class="it" id="bAFN"><svg width="34" height="20" viewBox="0 0 34 20"><path d="${d}Z" fill="#8a8a70" stroke="#333"/></svg>歯の細かさ<small>${AFTEETH[afTeeth]}</small></button>`;}
   h+=`<button class="it" id="bAFR"><svg width="30" height="20" viewBox="0 0 30 20"><path d="M3 18 L15 ${18-[5,10,16][afRise]} L27 18Z" fill="#8a8a70" stroke="#333"/></svg>形の高さ<small>${['低','中','高'][afRise]} ${AFLV[afRise]}m（切替）</small></button>`;
-  h+=`<button class="it" data-tool="afShape"><div class="sw" style="background:#8a8a70;font-size:12px;line-height:14px;text-align:center">⟲</div>置き換え<small>形・高さ・歯</small></button>`;
+  h+=`<button class="it" data-tool="afShape"><div class="sw" style="background:#8a8a70;font-size:13px;line-height:14px;text-align:center">⟲</div>置き換え<small>形・高さ・歯</small></button>`;
   for(const st of AFKEYS)h+=`<button class="it" data-tool="afloor_${st}"><img src="${afThumb(st)}">${AFSTYLES[st]}<small>歩けない</small></button>`;
   h+=`<button class="it" data-tool="afloorErase"><div class="sw" style="background:#c44"></div>装甲床の撤去<small>範囲</small></button>`;
   // 幌（作者の希望 2026-12-16）。形はタブに、高さと見た目は「⚙ 調整」の小窓に
@@ -2228,7 +2228,7 @@ const EXTTABS={
       <button class="it" id="bArmT"><svg width="30" height="20" viewBox="0 0 30 20"><rect x="4" y="2" width="${[3,6,10][armTl]}" height="16" fill="#b8b090" stroke="#333"/></svg>装甲の厚さ<small>${['薄','中','厚'][armTl]}（切替）</small></button>`;
     h+=SEP('側面の砲の大きさ')+[1,2,3].map(z=>`<button class="it${SPSZ===z?' on':''}" data-spsz="${z}"><div style="font-size:15px;line-height:18px;margin-bottom:2px">${['▫','◻','⬜'][z-1]}</div>${WSZN[z]}<small>${['ふつう','大きく張り出す','もっと大きい'][z-1]}</small></button>`).join('');
     const sd=SLOPEDEPS.find(x=>x[0]===slopeDep)||SLOPEDEPS[2];h+=`<button class="it" id="bSlopeA"><svg width="34" height="20" viewBox="0 0 34 20"><path d="M4 2 L4 18 L${4+28*sd[0]} 18 Z" fill="#b8b090" stroke="#333"/></svg>傾斜の角度<small>${sd[1]}（切替）</small></button>`;
-    h+='<div style="padding:4px 10px;color:var(--dim);font-size:11.5px;max-width:260px">窓のある壁に装甲を付けると、装甲にも同じ種類の窓が同じ位置に開きます。荷物棚・予備履帯・はしごは「ケースの棚」「付属品」「昇降部」タブに移りました</div>';
+    h+='<div style="padding:4px 10px;color:var(--dim);font-size:12px;max-width:260px">窓のある壁に装甲を付けると、装甲にも同じ種類の窓が同じ位置に開きます。荷物棚・予備履帯・はしごは「ケースの棚」「付属品」「昇降部」タブに移りました</div>';
     return h+edgeBtn('aRetune');},
   '窓':()=>{let h=boxBtn();for(const k of Object.keys(EDGET))if(EDGET[k].t==='window'||EDGET[k].winOnly)h+=edgeBtn(k);return h;},
   '塗装':()=>{let h=boxBtn()+edgeBtn('sPaint');
@@ -2245,45 +2245,45 @@ const EXTTABS={
     let h=boxBtn()+`<button class="it" id="bDW"><div style="font-size:15px;line-height:18px;margin-bottom:2px;font-weight:700">${'▮'.repeat(doorW)}</div>大きいハッチの幅<small>${doorW}マス（切替）</small></button>`;
     for(const k of Object.keys(EDGET))if(EDGET[k].whDoor)h+=edgeBtn(k);h+=edgeBtn('eErase');
     h+=B('bWsBand','☰',WSBANDN[wsBand],'小さい物の段（切替）');for(const k of Object.keys(EDGET)){const E=EDGET[k];if((E.warm!=null&&WARM[E.warm].cat==='hatch')||(E.waErase&&E.cat==='hatch'))h+=edgeBtn(k);}
-    return h+'<div style="padding:4px 10px;color:var(--dim);font-size:11.5px;max-width:280px">大きいハッチ（装甲扉・水密扉・積み込み口・シャッター）は、今の扉と同じく出入り口になります。小さいハッチ（丸い・点検口・脱出口・給油口）は見た目だけで、装甲・パーツと合わせて1つの区切りに3つまで</div>';},
+    return h+'<div style="padding:4px 10px;color:var(--dim);font-size:12px;max-width:280px">大きいハッチ（装甲扉・水密扉・積み込み口・シャッター）は、今の扉と同じく出入り口になります。小さいハッチ（丸い・点検口・脱出口・給油口）は見た目だけで、装甲・パーツと合わせて1つの区切りに3つまで</div>';},
   '外壁の見本':()=>{let h=boxBtn();h+=`<button class="it" id="bWpAll"><div style="font-size:15px;line-height:18px;margin-bottom:2px;font-weight:700">${wpAll?'▣':'▭'}</div>${wpAll?'全部の外壁':'一面ずつ'}<small>付ける範囲（切替）</small></button>`;for(const k of Object.keys(EDGET)){const E=EDGET[k];if(E.wpreset||E.wpsave)h+=edgeBtn(k);}
     if(WPUSER.length)h+='<button class="it" id="bWpDel"><div class="sw" style="background:#c44"></div>自作の見本を消す<small>選んでいる自作の見本</small></button>';
-    return h+'<div style="padding:4px 10px;color:var(--dim);font-size:11.5px;max-width:320px">見本を選んで部屋の外壁をタップすると、その一面（同じ階で同じ向きに並ぶ外壁）に、形と装甲がまとめて付きます。「付ける範囲」を「全部の外壁」にすると、1回のタップで車両の外壁すべてに付きます。前・横・後ろで形が変わります。窓・扉・ハッチ・パーツなどはそのまま残ります。「今の外壁を見本に保存」でタップした外壁の形と装甲を保存すると、ほかの車両でも使えます。「↶ 戻す」で元に戻せます</div>';},
+    return h+'<div style="padding:4px 10px;color:var(--dim);font-size:12px;max-width:320px">見本を選んで部屋の外壁をタップすると、その一面（同じ階で同じ向きに並ぶ外壁）に、形と装甲がまとめて付きます。「付ける範囲」を「全部の外壁」にすると、1回のタップで車両の外壁すべてに付きます。前・横・後ろで形が変わります。窓・扉・ハッチ・パーツなどはそのまま残ります。「今の外壁を見本に保存」でタップした外壁の形と装甲を保存すると、ほかの車両でも使えます。「↶ 戻す」で元に戻せます</div>';},
   '付属品':()=>{const B=(id,ic,n,sm)=>`<button class="it" id="${id}"><div style="font-size:15px;line-height:18px;margin-bottom:2px;font-weight:700">${ic}</div>${n}<small>${sm}</small></button>`;
     let h=boxBtn()+B('bWsBand','☰',WSBANDN[wsBand],'付ける段（切替）')+B('bAccTier','✦','見た目 '+(accTier+1),FTIERN[accTier]+'（旗・看板・洗濯ひも・鉢植え）');for(const k of Object.keys(EDGET)){const E=EDGET[k];if((E.warm!=null&&WARM[E.warm].cat==='acc')||(E.waErase&&E.cat==='acc'))h+=edgeBtn(k);}
-    return h+'<div style="padding:4px 10px;color:var(--dim);font-size:11.5px;max-width:300px">外壁をなぞると、選んだ段に付きます。見た目だけで、重さが少し増えます。旗・看板・洗濯ひも・鉢植えは「見た目」で3段階を選べます（上等は都市の中で1つ100Cr。試験モードは無料）。同じ物をなぞり直すと見た目が変わります</div>';},
+    return h+'<div style="padding:4px 10px;color:var(--dim);font-size:12px;max-width:300px">外壁をなぞると、選んだ段に付きます。見た目だけで、重さが少し増えます。旗・看板・洗濯ひも・鉢植えは「見た目」で3段階を選べます（上等は都市の中で1つ100Cr。試験モードは無料）。同じ物をなぞり直すと見た目が変わります</div>';},
   'ケースの棚':()=>{const B=(id,ic,n,sm)=>`<button class="it" id="${id}"><div style="font-size:15px;line-height:18px;margin-bottom:2px;font-weight:700">${ic}</div>${n}<small>${sm}</small></button>`;
     let h=boxBtn()+B('bWsBand','☰',WSBANDN[wsBand],'付ける段（切替）');for(const k of Object.keys(EDGET)){const E=EDGET[k];if((E.warm!=null&&WARM[E.warm].cat==='rack')||(E.waErase&&E.cat==='rack'))h+=edgeBtn(k);}
-    return h+'<div style="padding:4px 10px;color:var(--dim);font-size:11.5px;max-width:300px">外壁をなぞると、選んだ段に棚が付きます。棚1つで、小さな積荷の積載量が0.5t増えます（重さも増えます）。装甲・パーツなどと合わせて区切りに3つまで</div>';},
+    return h+'<div style="padding:4px 10px;color:var(--dim);font-size:12px;max-width:300px">外壁をなぞると、選んだ段に棚が付きます。棚1つで、小さな積荷の積載量が0.5t増えます（重さも増えます）。装甲・パーツなどと合わせて区切りに3つまで</div>';},
   '昇降部':()=>{const B=(id,ic,n,sm)=>`<button class="it" id="${id}"><div style="font-size:15px;line-height:18px;margin-bottom:2px;font-weight:700">${ic}</div>${n}<small>${sm}</small></button>`;
     let h=boxBtn()+B('bWsBand','☰',WSBANDN[wsBand],'通路の段（切替）');for(const k of Object.keys(EDGET)){const E=EDGET[k];if((E.warm!=null&&WARM[E.warm].cat==='lift')||(E.waErase&&E.cat==='lift'))h+=edgeBtn(k);}
-    return h+'<div style="padding:4px 10px;color:var(--dim);font-size:11.5px;max-width:300px">外壁をなぞると、床から屋根まで付きます（通路だけは選んだ段）。はしご類（縦はしご・足掛けの段・縄ばしご・階段ばしご・伸縮ばしご）は、外が甲板やバルコニーのとき、乗組員がその上の階へ上り下りできます</div>';},
+    return h+'<div style="padding:4px 10px;color:var(--dim);font-size:12px;max-width:300px">外壁をなぞると、床から屋根まで付きます（通路だけは選んだ段）。はしご類（縦はしご・足掛けの段・縄ばしご・階段ばしご・伸縮ばしご）は、外が甲板やバルコニーのとき、乗組員がその上の階へ上り下りできます</div>';},
   '壁のパーツ':()=>{const B=(id,ic,n,sm)=>`<button class="it" id="${id}"><div style="font-size:15px;line-height:18px;margin-bottom:2px;font-weight:700">${ic}</div>${n}<small>${sm}</small></button>`;
     let h=boxBtn()+B('bWsBand','☰',WSBANDN[wsBand],'付ける段（切替）');for(const k of Object.keys(EDGET)){const E=EDGET[k];if((E.warm!=null&&WARM[E.warm].cat==='part')||(E.waErase&&E.cat==='part'))h+=edgeBtn(k);}
-    return h+'<div style="padding:4px 10px;color:var(--dim);font-size:11.5px;max-width:260px">部屋の外壁をなぞると、選んだ段にパーツが付きます。装甲と合わせて1つの区切りに3つまで。傾いた壁では面に沿います。排気管は上の段に付けると屋根より上まで伸びます</div>';},
+    return h+'<div style="padding:4px 10px;color:var(--dim);font-size:12px;max-width:260px">部屋の外壁をなぞると、選んだ段にパーツが付きます。装甲と合わせて1つの区切りに3つまで。傾いた壁では面に沿います。排気管は上の段に付けると屋根より上まで伸びます</div>';},
   '壁の装甲':()=>{const B=(id,ic,n,sm)=>`<button class="it" id="${id}"><div style="font-size:15px;line-height:18px;margin-bottom:2px;font-weight:700">${ic}</div>${n}<small>${sm}</small></button>`;
     let h=boxBtn()+B('bWsBand','☰',WSBANDN[wsBand],'付ける段（切替）');for(const k of Object.keys(EDGET)){const E=EDGET[k];if((E.warm!=null&&(WARM[E.warm].cat||'arm')==='arm')||(E.waErase&&E.cat==='arm'))h+=edgeBtn(k);}
-    return h+'<div style="padding:4px 10px;color:var(--dim);font-size:11.5px;max-width:260px">部屋の外壁をなぞると、選んだ段に装甲が付きます。1つの区切りに違う装甲を3つまで重ねられ、傾いた壁や丸い壁では面に沿って傾きます。窓のある段には付きません</div>';},
+    return h+'<div style="padding:4px 10px;color:var(--dim);font-size:12px;max-width:260px">部屋の外壁をなぞると、選んだ段に装甲が付きます。1つの区切りに違う装甲を3つまで重ねられ、傾いた壁や丸い壁では面に沿って傾きます。窓のある段には付きません</div>';},
   '壁の形':()=>{const B=(id,ic,n,sm)=>`<button class="it" id="${id}"><div style="font-size:15px;line-height:18px;margin-bottom:2px;font-weight:700">${ic}</div>${n}<small>${sm}</small></button>`;
     let h=boxBtn()+B('bWsBand','☰',WSBANDN[wsBand],'付ける段（切替）')+B('bWsLv','⇥',`出っぱり ${WSLV[wsLevel]}マス`,`${wsLevel+1}/5段階（切替）`)+B('bWsSm',wsSmooth?'◠':'▭',wsSmooth?'なめらか：オン':'なめらか：オフ','隣とならす（切替）');
     for(const k of Object.keys(EDGET))if(EDGET[k].wshape!=null||EDGET[k].wErase)h+=edgeBtn(k);
-    return h+'<div style="padding:4px 10px;color:var(--dim);font-size:11.5px;max-width:260px">部屋の外壁をなぞると、選んだ段に形が付きます。出っぱりは外へはみ出し、中の広さは変わりません。窓のある段には形が付きません</div>';},
+    return h+'<div style="padding:4px 10px;color:var(--dim);font-size:12px;max-width:260px">部屋の外壁をなぞると、選んだ段に形が付きます。出っぱりは外へはみ出し、中の広さは変わりません。窓のある段には形が付きません</div>';},
   '外壁':()=>{let h=boxBtn();for(const k of Object.keys(EDGET))if(EDGET[k].layer==='skin'&&EDGET[k].body)h+=edgeBtn(k);return h;},
   '柵':()=>{let h=boxBtn();for(const k of Object.keys(EDGET))if(EDGET[k].layer==='rail')h+=edgeBtn(k);
     return h+`<button class="it" id="bRailOn"><div style="font-size:15px;line-height:18px;margin-bottom:2px">${CFG.railOn?'▥':'□'}</div>標準の柵<small>${CFG.railOn?RAILSTYLES[CFG.railSt]:'なし'}（切替）</small></button>
       <button class="it" id="bRailH"><div style="font-size:15px;line-height:18px;margin-bottom:2px">↕</div>${CFG.railH.toFixed(1)} m<small>柵の高さ</small></button>`;},
   '形':()=>{const B=(id,ic,n,sm)=>`<button class="it" id="${id}"><div style="font-size:16px;line-height:18px;margin-bottom:2px">${ic}</div>${n}<small>${sm}</small></button>`;
-    let h=`<div style="padding:4px 8px;font-size:12px;line-height:1.5;min-width:92px">全長 <b style="color:var(--ac)">${L}</b> マス<br>幅 <b style="color:var(--ac)">${W}</b> マス</div>`;
+    let h=`<div style="padding:4px 8px;font-size:13px;line-height:1.5;min-width:92px">全長 <b style="color:var(--ac)">${L}</b> マス<br>幅 <b style="color:var(--ac)">${W}</b> マス</div>`;
     h+=`<button class="it" data-tool="hullAdd"><svg width="30" height="20" viewBox="0 0 30 20"><rect x="3" y="5" width="16" height="12" fill="#8a8a70" stroke="#333"/><rect x="13" y="2" width="14" height="9" fill="#b8e0a0" stroke="#333" stroke-dasharray="2 1"/></svg>四角で足す<small>ドラッグで囲む</small></button>
       <button class="it" data-tool="hullCut"><svg width="30" height="20" viewBox="0 0 30 20"><rect x="3" y="3" width="24" height="14" fill="#8a8a70" stroke="#333"/><rect x="16" y="3" width="11" height="7" fill="#e07060" stroke="#333" stroke-dasharray="2 1"/></svg>四角で削る<small>ドラッグで囲む</small></button>
       <button class="it" data-tool="hullCorn"><svg width="30" height="20" viewBox="0 0 30 20"><path d="M3 3H21L27 9V17H3Z" fill="#8a8a70" stroke="#333"/><path d="M21 3L27 9" stroke="#ffd25a" stroke-width="2"/></svg>角を切る<small>${CUTN[CUTSEL]}</small></button>`;
     h+=B('hzFp','⇥','前を伸ばす','＋1マス')+B('hzFm','⇤','前を縮める','－1マス')+B('hzBp','⇤','後ろを伸ばす','＋1マス')+B('hzBm','⇥','後ろを縮める','－1マス')+B('hzWp','⇕','幅を広げる','両側＋1')+B('hzWm','⇳','幅を狭める','両側－1')+SEP('車台の角の切り方')+CUTBTNS();
     h+=SEP('見本')+Object.entries(SIZES).filter(([k])=>k!=='C').map(([k,v])=>`<button class="it" data-preset="${k}"><div class="sw" style="background:#8a7a5a"></div>${v.name}<small>${v.L}×${v.W}</small></button>`).join('');
-    return h+'<div style="padding:4px 10px;color:var(--dim);font-size:11.5px;max-width:240px">「四角で足す・削る」は地面や車台をドラッグして囲みます。伸ばすと車台の甲板が増え、縮めてはみ出した部屋や家具は消えます（「戻す」で元に戻せます）</div>';},
+    return h+'<div style="padding:4px 10px;color:var(--dim);font-size:12px;max-width:240px">「四角で足す・削る」は地面や車台をドラッグして囲みます。伸ばすと車台の甲板が増え、縮めてはみ出した部屋や家具は消えます（「戻す」で元に戻せます）</div>';},
   '前後':()=>{let h='';
     const NB=(k,n)=>`<button class="it" data-nose="${k}"${(CFG.nose||'slope')===k?' style="outline:2px solid var(--ac)"':''}><div style="font-size:15px;line-height:18px;margin-bottom:2px">${NOSEIC[k]||'◣'}</div>${n}</button>`;
     {const cs=items.filter(o=>ITEMS[o.t]&&ITEMS[o.t].cockpit),sel=tool==='cabfSet'?CABFSEL:null;
-     h+=SEP('正面操縦席（操縦室ごと）')+`<div style="padding:4px 8px;font-size:12px;line-height:1.5;max-width:150px">形を選んで、操縦室をタップ<br>操縦室 ${cs.length}室${cs.length?'：'+[...new Set(cs.map(o=>CABFS[o.cf!=null?o.cf:(CFG.cabf||'none')]||'なし'))].join('・'):''}</div>`+(sel?`<button class="it" data-cabfall="1"><div style="font-size:15px;line-height:18px;margin-bottom:2px">⇶</div>全部の操縦室に<small>「${CABFS[sel]}」</small></button>`:'');}
+     h+=SEP('正面操縦席（操縦室ごと）')+`<div style="padding:4px 8px;font-size:13px;line-height:1.5;max-width:150px">形を選んで、操縦室をタップ<br>操縦室 ${cs.length}室${cs.length?'：'+[...new Set(cs.map(o=>CABFS[o.cf!=null?o.cf:(CFG.cabf||'none')]||'なし'))].join('・'):''}</div>`+(sel?`<button class="it" data-cabfall="1"><div style="font-size:15px;line-height:18px;margin-bottom:2px">⇶</div>全部の操縦室に<small>「${CABFS[sel]}」</small></button>`:'');}
     h+=Object.entries(CABFS).map(([k,n])=>`<button class="it${(tool==='cabfSet'&&CABFSEL===k)?' on':''}" data-cabf="${k}"><div style="font-size:15px;line-height:18px;margin-bottom:2px">${CABFIC[k]}</div>${n}</button>`).join('');
     h+=SEP('バンパー（車台の正面）')+ENDSN.map(k=>NB(k,NOSES[k])).join('');
     h+=SEP('簡単な形（前からある物）')+Object.entries(NOSES).filter(([k])=>!ENDSC.N[k]).map(([k,n])=>NB(k,n)).join('');
@@ -2294,22 +2294,22 @@ const EXTTABS={
     const gsel=SEP('足回り')+`<button class="it${legMode()||tireMode()?'':' on'}" data-gear="track"><div style="font-size:15px;line-height:18px;margin-bottom:2px">⛓</div>履帯<small>キャタピラ</small></button><button class="it${legMode()?' on':''}" data-gear="leg"><div style="font-size:15px;line-height:18px;margin-bottom:2px">🦀</div>脚<small>多脚戦車</small></button><button class="it${tireMode()?' on':''}" data-gear="tire"><div style="font-size:15px;line-height:18px;margin-bottom:2px">⚙</div>大型タイヤ<small>1本ずつ置く</small></button>`;
     if(tireMode()){const c=tireCfg(),B=(a,v,on,n,sm)=>`<button class="it${on?' on':''}" data-${a}="${v}">${n}${sm?`<small>${sm}</small>`:''}</button>`;
       let h=gsel+SEP('タイヤの種類')+Object.entries(TIRET).map(([k,d])=>`<button class="it${c.t===k?' on':''}" data-tiret="${k}">${tireIcon(k)}${d.n}<small>${d.sm}</small></button>`).join('');
-      h+=SEP('タイヤの置き場所')+`<div style="padding:4px 8px;font-size:12px;line-height:1.5;min-width:92px">${c.P?'<b style="color:var(--ac)">自由配置</b>':'標準の配置'}<br>タイヤ ${tirePts().length}本</div>`
+      h+=SEP('タイヤの置き場所')+`<div style="padding:4px 8px;font-size:13px;line-height:1.5;min-width:92px">${c.P?'<b style="color:var(--ac)">自由配置</b>':'標準の配置'}<br>タイヤ ${tirePts().length}本</div>`
         +'<button class="it" data-tool="tireAdd"><div style="font-size:15px;line-height:18px;margin-bottom:2px">＋</div>タイヤを置く<small>マスをタップ</small></button><button class="it" data-tool="tireDel"><div style="font-size:15px;line-height:18px;margin-bottom:2px">✕</div>タイヤを外す<small>タップ・囲む</small></button><button class="it" data-tool="tireSize"><div style="font-size:15px;line-height:18px;margin-bottom:2px">⇔</div>大きさを合わせる<small>タップで選んだ大きさに</small></button>'
         +B('tiresym',TIRESYM?0:1,TIRESYM,'左右対称',TIRESYM?'オン':'オフ')+(c.P?B('tirestd',1,false,'標準に戻す','前後の左右に'):'');
       h+=SEP('大きさ')+TIRED.map((v,k)=>B('tired',k,TIRESEL.d===k,String(k+1),(TIREDL[k]?TIREDL[k]+'・':'')+'直径'+v+'m')).join('')+SEP('幅')+TIREWR.map((v,k)=>B('tirew',k,TIRESEL.w===k,TIREWL[k],(TIRED[TIRESEL.d]*v).toFixed(1)+'m')).join('');
-      return h+'<div style="padding:4px 10px;color:var(--dim);font-size:11.5px;max-width:260px">履帯の代わりに大型タイヤで走ります。「タイヤを置く」で真上の図のマスをタップすると、車軸1本ずつ好きな所に置けます（車体の下のマスなら下に、車体の外のマスなら横に付きます）。大きさ（1〜7、直径0.8〜9m。大きいほど警告の縞・取っ手・ハブの足場・灯火などの細部が増えます）と幅を選んでから置くか、「大きさを合わせる」で置いたタイヤをタップします。車高はタイヤに合わせて自動で決まります。見た目だけの違いで、性能は履帯と同じです</div>';}
+      return h+'<div style="padding:4px 10px;color:var(--dim);font-size:12px;max-width:260px">履帯の代わりに大型タイヤで走ります。「タイヤを置く」で真上の図のマスをタップすると、車軸1本ずつ好きな所に置けます（車体の下のマスなら下に、車体の外のマスなら横に付きます）。大きさ（1〜7、直径0.8〜9m。大きいほど警告の縞・取っ手・ハブの足場・灯火などの細部が増えます）と幅を選んでから置くか、「大きさを合わせる」で置いたタイヤをタップします。車高はタイヤに合わせて自動で決まります。見た目だけの違いで、性能は履帯と同じです</div>';}
     if(legMode()){const g=legCfg(),B=(a,v,on,n,sm)=>`<button class="it${on?' on':''}" data-${a}="${v}">${n}${sm?`<small>${sm}</small>`:''}</button>`;
       let h=gsel+SEP('脚の形')+Object.entries(LEGT).map(([k,d])=>B('legt',k,g.t===k,d.n,d.sm)).join('');
       h+=SEP('大きさ')+LEGSZ.map((v,k)=>B('legsz',k,g.sz===k,String(k+1),['小','','中','','特大','巨大','超巨大'][k])).join('');
       h+=SEP('本数')+[4,6,8].map(n=>B('legn',n,!g.P&&g.n===n,n+'本')).join('');
       h+=SEP('付け根')+B('legat','side',g.at==='side','車体の横','横の面に付ける')+B('legat','under',g.at==='under','車体の下','底から吊り下げる');
-      h+=SEP('置き場所')+`<div style="padding:4px 8px;font-size:12px;line-height:1.5;min-width:92px">${g.P?'<b style="color:var(--ac)">自由配置</b>':'標準の配置'}<br>脚 ${legGeom().pts.length}本</div>`
+      h+=SEP('置き場所')+`<div style="padding:4px 8px;font-size:13px;line-height:1.5;min-width:92px">${g.P?'<b style="color:var(--ac)">自由配置</b>':'標準の配置'}<br>脚 ${legGeom().pts.length}本</div>`
         +'<button class="it" data-tool="legAdd"><div style="font-size:15px;line-height:18px;margin-bottom:2px">＋</div>脚を置く<small>マスをタップ</small></button><button class="it" data-tool="legDel"><div style="font-size:15px;line-height:18px;margin-bottom:2px">✕</div>脚を消す<small>タップ・囲む</small></button>'
         +B('legsym',LEGSYM?0:1,LEGSYM,'左右対称',LEGSYM?'オン':'オフ')+SEP('脚の向き')+'<button class="it" data-tool="legAng"><div style="font-size:15px;line-height:18px;margin-bottom:2px">↗</div>向きを変える<small>付け根をタップ</small></button>'+LEGANGS.map(a=>B('legangv',a,LEGANG===a,a===0?'横':a>0?'前'+a+'°':'後'+(-a)+'°')).join('')+B('legpose',40,false,'カニ・クモ','前脚を斜め前へ')+B('legpose',0,false,'まっすぐ','全部を横へ')+SEP('付け根の傾き（上下）')+'<button class="it" data-tool="legTilt"><div style="font-size:15px;line-height:18px;margin-bottom:2px">⤴</div>傾きを変える<small>付け根をタップ</small></button>'+LEGTILTS.map(t=>B('legtiltv',t,LEGTILT===t,t===0?'水平':t>0?'上'+t+'°':'下'+(-t)+'°')).join('')+B('legtiltall',1,false,'全部に','選んだ傾きで')+(g.P?B('legstd',1,false,'標準に戻す','本数で並べる'):'');
       ['太もも','すね','足先'].forEach((nm,i)=>{h+=SEP(nm)+LEGLENL.map((l,k)=>B('legl',i+':'+k,g.L[i]===k,l)).join('');});
-      return h+'<div style="padding:4px 10px;color:var(--dim);font-size:11.5px;max-width:260px">履帯の代わりに脚で歩きます。「脚を置く」で真上の図のマスをタップすると、好きな所に付け根を置けます（黄色い線が車体の輪郭。横なら線のすぐ外、下なら線の内側）。足先が地面に着くよう、車高は自動で決まります。大きいほど装甲・ボルト・灯火・通路などの細部が増えます。走るときは付け根の玉の関節から脚を振って歩きます。見た目だけの違いで、性能は履帯と同じです</div>';}
-    let h=gsel+`<div style="padding:4px 8px;font-size:12px;line-height:1.5;min-width:96px">${customTracks()?'<b style="color:var(--ac)">自由配置</b>':'標準の配置'}<br>履帯 ${TK.rows.length}本</div>`;
+      return h+'<div style="padding:4px 10px;color:var(--dim);font-size:12px;max-width:260px">履帯の代わりに脚で歩きます。「脚を置く」で真上の図のマスをタップすると、好きな所に付け根を置けます（黄色い線が車体の輪郭。横なら線のすぐ外、下なら線の内側）。足先が地面に着くよう、車高は自動で決まります。大きいほど装甲・ボルト・灯火・通路などの細部が増えます。走るときは付け根の玉の関節から脚を振って歩きます。見た目だけの違いで、性能は履帯と同じです</div>';}
+    let h=gsel+`<div style="padding:4px 8px;font-size:13px;line-height:1.5;min-width:96px">${customTracks()?'<b style="color:var(--ac)">自由配置</b>':'標準の配置'}<br>履帯 ${TK.rows.length}本</div>`;
     h+=SEP('種類')+Object.entries(TRK).map(([k,d])=>`<button class="it${(CFG.trk||'std')===k?' on':''}" data-trk="${k}"><div class="sw" style="background:linear-gradient(180deg,${d.fr||'#56533f'} 0 45%,#2b2825 45%)"></div>${d.n}<small>${d.sm}</small></button>`).join('')+SEP('配置');
     h+=ic('trackAdd','履帯を置く','ドラッグで囲む','<svg width="30" height="20" viewBox="0 0 30 20"><rect x="2" y="6" width="26" height="8" rx="4" fill="#4a4640" stroke="#222"/><rect x="2" y="6" width="26" height="8" rx="4" fill="none" stroke="#7aff8a" stroke-dasharray="2 1"/></svg>');
     h+=ic('trackDel','履帯を消す','タップ・囲む','<svg width="30" height="20" viewBox="0 0 30 20"><rect x="2" y="6" width="26" height="8" rx="4" fill="#c44" stroke="#222"/></svg>');
@@ -2318,23 +2318,23 @@ const EXTTABS={
     h+=ic('trackSize','大きさを変える','転輪の大きさ・タップで切替','<svg width="30" height="20" viewBox="0 0 30 20"><rect x="2" y="4" width="26" height="12" rx="6" fill="#4a4640" stroke="#222"/><circle cx="9" cy="10" r="4" fill="#6a6050"/><circle cx="21" cy="10" r="4" fill="#6a6050"/></svg>');
     h+=ic('trackWidth','幅を変える','タップで切替','<svg width="30" height="20" viewBox="0 0 30 20"><rect x="2" y="3" width="26" height="14" rx="5" fill="#4a4640" stroke="#222"/></svg>');
     h+=`<button class="it" id="bTrackAuto"><div style="font-size:15px;line-height:18px;margin-bottom:2px">↺</div>標準に戻す<small>自動の配置</small></button>`;
-    return h+'<div style="padding:4px 10px;color:var(--dim);font-size:11.5px;max-width:260px">真上の視点になります。車体の下や横の地面をドラッグして四角く囲むと、その長さ・幅の履帯が付きます。車体からはみ出して横に置くこともできます。「分割する」で分けたい所をタップするとそこで前後に分かれ、「大きさを変える」でその履帯だけ転輪の大きさ（高さ）が変わります（低い履帯は支柱で車体につながります）。履帯の位置・幅・本数・転輪の形は「⚙車体」の設定より優先されます</div>';},
+    return h+'<div style="padding:4px 10px;color:var(--dim);font-size:12px;max-width:260px">真上の視点になります。車体の下や横の地面をドラッグして四角く囲むと、その長さ・幅の履帯が付きます。車体からはみ出して横に置くこともできます。「分割する」で分けたい所をタップするとそこで前後に分かれ、「大きさを変える」でその履帯だけ転輪の大きさ（高さ）が変わります（低い履帯は支柱で車体につながります）。履帯の位置・幅・本数・転輪の形は「⚙車体」の設定より優先されます</div>';},
   'ハッチ':()=>{let h='';
     h+=Object.keys(DHSTYLES).map(st=>edgeBtn('dh_'+st.slice(3))).join('')+`<button class="it" id="bDW2"><div style="font-size:15px;line-height:18px;margin-bottom:2px">↔</div>幅 ${doorW}マス<small>切替</small></button>`+edgeBtn('dhErase');
-    return h+'<div style="padding:4px 10px;color:var(--dim);font-size:11.5px;max-width:250px">1階の車体の端（甲板の縁や、部屋の外壁）をタップして付けます。付けた所の装甲や柵は外れます。「見る」でタップすると開け閉めできます</div>';},
+    return h+'<div style="padding:4px 10px;color:var(--dim);font-size:12px;max-width:250px">1階の車体の端（甲板の縁や、部屋の外壁）をタップして付けます。付けた所の装甲や柵は外れます。「見る」でタップすると開け閉めできます</div>';},
   '小物':()=>{let h='';
     h+=ACCS.map(([k,n])=>{const on=k==='glacis'?CFG.glacis===true:k==='marker'?CFG.marker!==false:accOn(k);return`<button class="it" data-acc="${k}"${on?'':' style="opacity:.55"'}><div style="font-size:15px;line-height:18px;margin-bottom:2px">${on?'■':'□'}</div>${n}<small>${on?'あり（押すと選ぶ）':'なし（押すと付ける）'}</small></button>`;}).join('');
     return h;},
-  '支え':()=>{let h='';for(const [k,d] of Object.entries(ITEMS))if(d.cat==='支え')h+=itemBtn(k,d);return h+'<div style="padding:4px 10px;color:var(--dim);font-size:11.5px;max-width:240px">床に置くと、真上の階の床の下まで自動で伸びて、上の部屋を支えます</div>';},
+  '支え':()=>{let h='';for(const [k,d] of Object.entries(ITEMS))if(d.cat==='支え')h+=itemBtn(k,d);return h+'<div style="padding:4px 10px;color:var(--dim);font-size:12px;max-width:240px">床に置くと、真上の階の床の下まで自動で伸びて、上の部屋を支えます</div>';},
   '積荷':()=>{let h='';for(const [k,d] of Object.entries(ITEMS))if(d.tab==='積荷')h+=itemBtn(k,d);
     h+=SEP('範囲に積む')+`<button class="it" data-tool="cargoFill"><div class="sw" style="background:linear-gradient(90deg,#c8433a 0 33%,#3f68b8 33% 66%,#4f9a4a 66%)"></div>範囲に積む<small>ドラッグで囲む</small></button>`;
     const B=(id,ic,n,sm)=>`<button class="it" id="${id}"><div style="font-size:15px;line-height:18px;margin-bottom:2px">${ic}</div>${n}<small>${sm}</small></button>`;
     h+=B('bCgSz','▭','積む箱',ITEMS[cargoSz].name)+B('bCgN','≡','最大の段数',cargoMax+'段')+B('bCgSh',['▬','◢◣','▲'][cargoShape],'積み方',CARGOSHAPES[cargoShape])+B('bCgC','◆','色',CARGOCOL[cargoCC][1]);
-    return h+'<div style="padding:4px 10px;color:var(--dim);font-size:11.5px;max-width:240px">1個ずつ置くときは、同じ箱の上にもう一度置くと上に積めます。外壁に付ける荷物棚は「装甲」のタブにあります</div>';},
-  'クレーン':()=>{let h='';for(const [k,d] of Object.entries(ITEMS))if(d.tab==='クレーン')h+=itemBtn(k,d);h+=WSZBTN();return h+'<div style="padding:4px 10px;color:var(--dim);font-size:11.5px;max-width:240px">置いたあと、選んだときの窓で向き（15度刻み）と色を変えられます。「見る」で停車中はその向きを中心にゆっくり動きます</div>';},
-  '採掘':()=>{let h='';for(const [k,d] of Object.entries(ITEMS))if(d.tab==='採掘')h+=itemBtn(k,d);h+=WSZBTN();return h+'<div style="padding:4px 10px;color:var(--dim);font-size:11.5px;max-width:260px">甲板や屋上に置き、選んだ窓の⟲⟳で外へ向けます。運転中、止まっているときに上の「⚙ 機能」から動かします（ドリルは柱を立てて掘り下げ、アウトリガーは脚を下ろし、コンベアは倒れて伸びます）。走り出すと先に格納します。液体タンクと鉱石箱は「積荷」のタブにあります</div>';},
-  '武装':()=>{let h='';for(const [k,d] of Object.entries(ITEMS))if(d.tab==='武装')h+=itemBtn(k,d);h+=SEP('大きさ')+[1,2,3].map(s=>`<button class="it${WEAPSZ===s?' on':''}" data-wsz="${s}"><div style="font-size:15px;line-height:18px;margin-bottom:2px">${['▫','◻','⬜'][s-1]}</div>${WSZN[s]}<small>${s}×${s}／${2*s}×${2*s}マス</small></button>`).join('');return h+'<div style="padding:4px 10px;color:var(--dim);font-size:11.5px;max-width:240px">大きさ（小・中・大）は「⚙ 調整」で選んでから置きます。小・中・大で、1マスの武装は1×1・2×2・3×3、2マスの武装は2×2・4×4・6×6の広さになります。置いた武装を「見る」で選んでから大きさを押すと、その武装の大きさが変わります。大きいほど形が変わり、装甲や部品が増えます。</div>'+'<div style="padding:4px 10px;color:var(--dim);font-size:11.5px;max-width:240px">砲塔と銃座は、置いた向き（15度刻み）を中心に周りを見回します。側面の砲は「装甲」のタブにあります</div>';},
-  '装備':()=>{let h='';for(const [k,d] of Object.entries(ITEMS))if((d.cat==='屋外'&&!d.tab)||d.ext)h+=itemBtn(k,d);return h+'<div style="padding:4px 10px;color:var(--dim);font-size:11.5px;max-width:220px">左の「階」で置く階を選び、甲板やバルコニーをタップします</div>';},
+    return h+'<div style="padding:4px 10px;color:var(--dim);font-size:12px;max-width:240px">1個ずつ置くときは、同じ箱の上にもう一度置くと上に積めます。外壁に付ける荷物棚は「装甲」のタブにあります</div>';},
+  'クレーン':()=>{let h='';for(const [k,d] of Object.entries(ITEMS))if(d.tab==='クレーン')h+=itemBtn(k,d);h+=WSZBTN();return h+'<div style="padding:4px 10px;color:var(--dim);font-size:12px;max-width:240px">置いたあと、選んだときの窓で向き（15度刻み）と色を変えられます。「見る」で停車中はその向きを中心にゆっくり動きます</div>';},
+  '採掘':()=>{let h='';for(const [k,d] of Object.entries(ITEMS))if(d.tab==='採掘')h+=itemBtn(k,d);h+=WSZBTN();return h+'<div style="padding:4px 10px;color:var(--dim);font-size:12px;max-width:260px">甲板や屋上に置き、選んだ窓の⟲⟳で外へ向けます。運転中、止まっているときに上の「⚙ 機能」から動かします（ドリルは柱を立てて掘り下げ、アウトリガーは脚を下ろし、コンベアは倒れて伸びます）。走り出すと先に格納します。液体タンクと鉱石箱は「積荷」のタブにあります</div>';},
+  '武装':()=>{let h='';for(const [k,d] of Object.entries(ITEMS))if(d.tab==='武装')h+=itemBtn(k,d);h+=SEP('大きさ')+[1,2,3].map(s=>`<button class="it${WEAPSZ===s?' on':''}" data-wsz="${s}"><div style="font-size:15px;line-height:18px;margin-bottom:2px">${['▫','◻','⬜'][s-1]}</div>${WSZN[s]}<small>${s}×${s}／${2*s}×${2*s}マス</small></button>`).join('');return h+'<div style="padding:4px 10px;color:var(--dim);font-size:12px;max-width:240px">大きさ（小・中・大）は「⚙ 調整」で選んでから置きます。小・中・大で、1マスの武装は1×1・2×2・3×3、2マスの武装は2×2・4×4・6×6の広さになります。置いた武装を「見る」で選んでから大きさを押すと、その武装の大きさが変わります。大きいほど形が変わり、装甲や部品が増えます。</div>'+'<div style="padding:4px 10px;color:var(--dim);font-size:12px;max-width:240px">砲塔と銃座は、置いた向き（15度刻み）を中心に周りを見回します。側面の砲は「装甲」のタブにあります</div>';},
+  '装備':()=>{let h='';for(const [k,d] of Object.entries(ITEMS))if((d.cat==='屋外'&&!d.tab)||d.ext)h+=itemBtn(k,d);return h+'<div style="padding:4px 10px;color:var(--dim);font-size:12px;max-width:220px">左の「階」で置く階を選び、甲板やバルコニーをタップします</div>';},
 };
 function pickTool(k){tool=k;selSet.clear();selRect=null;pending=null;showSel();updPal();
   if(editMode==='ext'&&mode!=='out'){setMode('out',true);curView='iso';renderViewBar();}
@@ -2367,7 +2367,7 @@ document.querySelectorAll('#modeSeg button').forEach(b=>b.onclick=()=>setEditMod
 let pdrag=null;
 function paletteDragStart(e,k){if(editMode==='view')return;pdrag={k,x:e.clientX,y:e.clientY,on:false,id:e.pointerId};}
 addEventListener('pointermove',e=>{if(!pdrag||e.pointerId!==pdrag.id)return;const dy=e.clientY-pdrag.y,dx=e.clientX-pdrag.x;
-  if(!pdrag.on){if(dy<-14&&Math.abs(dy)>Math.abs(dx)){pdrag.on=true;tool=pdrag.k;updPal();const di=document.getElementById('dragIcon');di.innerHTML=`<img src="${THUMB[pdrag.k]}">${ITEMS[pdrag.k].name}`;di.style.display='block';}else if(Math.abs(dx)>14)pdrag=null;return;}
+  if(!pdrag.on){if(UIL.on?dx<-14&&Math.abs(dx)>Math.abs(dy):dy<-14&&Math.abs(dy)>Math.abs(dx)){pdrag.on=true;tool=pdrag.k;updPal();const di=document.getElementById('dragIcon');di.innerHTML=`<img src="${THUMB[pdrag.k]}">${ITEMS[pdrag.k].name}`;di.style.display='block';}else if(Math.abs(UIL.on?dy:dx)>14)pdrag=null;return;}
   const di=document.getElementById('dragIcon');di.style.left=e.clientX+'px';di.style.top=e.clientY+'px';hoverTile=pickTile(e.clientX,e.clientY);});
 addEventListener('pointerup',e=>{if(!pdrag||e.pointerId!==pdrag.id)return;const p=pdrag;pdrag=null;document.getElementById('dragIcon').style.display='none';
   if(!p.on)return;const t=pickTile(e.clientX,e.clientY);hoverTile=null;if(!t)return;
@@ -2399,7 +2399,7 @@ function updateConfirm(){placeSelp();
   const el=document.getElementById('confirm');const P=pendingInfo();
   if(!P||(mode!=='in'&&editMode!=='ext')){el.style.display='none';return;}
   const s=projPt(vtx([P.cx-L/2,lvY(curLv)+1.2,P.cz-W/2]));if(!s){el.style.display='none';return;}
-  el.style.display='flex';el.style.left=clamp(s[0],130,CW-130)+'px';el.style.top=clamp(s[1],120,CH-90)+'px';
+  el.style.display='flex';el.style.left=clamp(s[0],130,CW-130-(SCX?UIL.w:0))+'px';el.style.top=clamp(s[1],120,CH-90)+'px';
   document.getElementById('cfWhy').textContent=P.w.ok?'':P.w.why;document.getElementById('cfOk').disabled=!P.w.ok;
   const tn=pending.kind==='item'&&ITEMS[pending.t].turn;document.getElementById('cfRot').style.display=pending.kind==='item'?'':'none';document.getElementById('cfRot').textContent=tn?'⟳15°':'↻';document.getElementById('cfRotL').style.display=tn?'':'none';
 }
@@ -2421,7 +2421,7 @@ function showSel(){const p=document.getElementById('selp');const its=items.filte
   if(one&&(od.crane||od.tint))ex+=`<button id="sCol"><span style="display:inline-block;width:10px;height:10px;background:${colOf(one,od.col)};border:1px solid #222;margin-right:3px"></span>色</button>`;
   if(one&&od.lc)ex+=`<button id="sLC"><span style="display:inline-block;width:10px;height:10px;background:${lcHex(one.lc||od.lc)};border:1px solid #222;margin-right:3px"></span>灯り:${LCOLS[one.lc||od.lc][0]}</button>`;
   if(one&&od.cargo)ex+=`<button id="sNm">−</button><span>${cargoN(one)}段</span><button id="sNp">＋</button><button id="sCC">色:${CARGOCOL[one.cc||0][1]}</button>`;
-  if(one&&od.tiers){const tc=tierOf(one);ex+=`<span style="font-size:11px;color:var(--dim);white-space:nowrap">見た目</span>`+[0,1,2].map(t=>`<button id="sT${t}" class="${t===tc?'on':''}" title="${FTIERN[t]}">${t+1}</button>`).join('')+`<span style="min-width:52px;white-space:nowrap">${FTIERN[tc]}</span>`;}
+  if(one&&od.tiers){const tc=tierOf(one);ex+=`<span style="font-size:12px;color:var(--dim);white-space:nowrap">見た目</span>`+[0,1,2].map(t=>`<button id="sT${t}" class="${t===tc?'on':''}" title="${FTIERN[t]}">${t+1}</button>`).join('')+`<span style="min-width:52px;white-space:nowrap">${FTIERN[tc]}</span>`;}
   p.innerHTML=`<span style="white-space:nowrap">${name}</span>${ex}<button id="sCopy">複製</button><button id="sTmpl">型に保存</button><button id="sDel">撤去</button><button id="sX">✕</button>`;
   const r=document.getElementById('sRot');if(r)r.onclick=rotateSel;
   const sb=(id,f)=>{const e=document.getElementById(id);if(e)e.onclick=()=>{pushHist();f(one);changed();};};
@@ -2488,10 +2488,10 @@ function openBase(){if(editMode!=='ext')setEditMode('ext');if(editMode!=='ext')r
 function renderLvBar(){const el=document.getElementById('lvbar');let h='<div class="gl">階</div>';
   for(let k=NLV-1;k>=0;k--){let n=0;for(let x=0;x<L*W;x++)if(LV[k][x])n++;const used=n>0||items.some(o=>o.lv===k);
     h+=`<button data-lv="${k}" class="${k===curLv&&(mode==='in'||editMode==='ext')&&!baseOn()?'on':''}" style="opacity:${used||k===0?1:0.6}">${LVNAME(k)}</button>`;}
-  h+=`<button data-base="1" class="${baseOn()?'on':''}" style="font-size:11px;line-height:1.15;padding-top:3px;padding-bottom:3px">車体<br>基礎</button>`;
+  h+=`<button data-base="1" class="${baseOn()?'on':''}" style="font-size:12px;line-height:1.15;padding-top:3px;padding-bottom:3px">車体<br>基礎</button>`;
   h+=`<div class="gl" style="margin-top:4px">ブロック</div><input type="range" id="bkAlphaR" min="0" max="1" step="0.05" value="${BKALPHA}" title="大型ブロックの透け具合"><div class="gl" id="bkAlphaV">${BKALPHA>=0.99?'そのまま':BKALPHA<0.01?'100%透過（見えない）':Math.round((1-BKALPHA)*100)+'%透過'}</div>`;
-  if(false)h+=`<div class="gl" style="margin-top:4px">そろえる</div><button data-snapt="1" class="${SNAP.on?'on':''}" style="font-size:11px;line-height:1.15;padding-top:3px;padding-bottom:3px" title="目盛りと、近くの物の高さ・位置にそろえる">🧲 ${SNAP.on?SNAP.step+'m':'オフ'}</button>`;
-  if(window.DMG&&CFG.dmg&&(cbHasDmg(CFG.dmg)||(CFG.dmg.h&&CFG.dmg.h.length)))h+=`<div class="gl" style="margin-top:4px">傷み</div><button data-dmgv="1" class="${DMG.show?'on':''}" style="font-size:11px;line-height:1.15;padding-top:3px;padding-bottom:3px" title="傷・焦げ・煙を見せるか隠すか（運転中はいつも見えます）">${DMG.show?'💥 見る':'🚫 隠し中'}</button>`;
+  if(false)h+=`<div class="gl" style="margin-top:4px">そろえる</div><button data-snapt="1" class="${SNAP.on?'on':''}" style="font-size:12px;line-height:1.15;padding-top:3px;padding-bottom:3px" title="目盛りと、近くの物の高さ・位置にそろえる">🧲 ${SNAP.on?SNAP.step+'m':'オフ'}</button>`;
+  if(window.DMG&&CFG.dmg&&(cbHasDmg(CFG.dmg)||(CFG.dmg.h&&CFG.dmg.h.length)))h+=`<div class="gl" style="margin-top:4px">傷み</div><button data-dmgv="1" class="${DMG.show?'on':''}" style="font-size:12px;line-height:1.15;padding-top:3px;padding-bottom:3px" title="傷・焦げ・煙を見せるか隠すか（運転中はいつも見えます）">${DMG.show?'💥 見る':'🚫 隠し中'}</button>`;
   el.innerHTML=h;{const r=el.querySelector('#bkAlphaR');if(r){r.oninput=()=>{BKALPHA=+r.value;const v=el.querySelector('#bkAlphaV');if(v)v.textContent=BKALPHA>=0.99?'そのまま':BKALPHA<0.01?'100%透過（見えない）':Math.round((1-BKALPHA)*100)+'%透過';try{localStorage.setItem('crawlerBkAlpha',String(BKALPHA));}catch(e){}};
     for(const ev of['pointerdown','touchstart','mousedown'])r.addEventListener(ev,e=>e.stopPropagation(),{passive:true});}}el.querySelectorAll('[data-lv]').forEach(b=>b.onclick=()=>{if(baseOn())switchTab('形');setLv(+b.dataset.lv);});
   el.querySelectorAll('[data-base]').forEach(b=>b.onclick=openBase);if(typeof snapBind==='function')snapBind(el);
@@ -2508,7 +2508,7 @@ function setView(v){if(trackViewSave&&baseOn()&&(v==='plan'||v==='iso')){baseCam
 var VBPAN=false;
 function renderViewBar(){const vb=document.getElementById('viewbar');
   vb.innerHTML='<div class="gl">視点</div>'+[['plan','真上'],['iso','斜め'],['front','正面'],['under','足回り']].map(([v,n])=>`<button data-v="${v}" class="${curView===v?'on':''}">${n}</button>`).join('')+`<button id="bLock" class="${rotLock?'on':''}">${rotLock?'🔒 固定':'🔓 回転'}</button>`
-    +`<div style="display:flex;gap:4px;margin-top:4px"><button data-vm="0" class="${VBPAN?'':'on'}" style="flex:1;padding:6px 0;font-size:11px">回す</button><button data-vm="1" class="${VBPAN?'on':''}" style="flex:1;padding:6px 0;font-size:11px">動かす</button></div>`
+    +`<div style="display:flex;gap:4px;margin-top:4px"><button data-vm="0" class="${VBPAN?'':'on'}" style="flex:1;padding:6px 0;font-size:12px">回す</button><button data-vm="1" class="${VBPAN?'on':''}" style="flex:1;padding:6px 0;font-size:12px">動かす</button></div>`
     +(VBPAN?'<div style="display:flex;gap:4px"><button data-pan="-1,0" style="flex:1">←</button><button data-pan="1,0" style="flex:1">→</button></div><div style="display:flex;gap:4px"><button data-pan="0,-1" style="flex:1">↑</button><button data-pan="0,1" style="flex:1">↓</button></div>':'<div style="display:flex;gap:4px"><button data-rot="1" style="flex:1">⟲</button><button data-rot="-1" style="flex:1">⟳</button></div><div style="display:flex;gap:4px"><button data-tilt="1" style="flex:1">△</button><button data-tilt="-1" style="flex:1">▽</button></div>')
     +'<div style="display:flex;gap:4px"><button data-vz="-1" style="flex:1;padding:6px 0">寄る</button><button data-vz="1" style="flex:1;padding:6px 0">引く</button></div>';
   vb.querySelectorAll('[data-vm]').forEach(b=>b.onclick=()=>{VBPAN=b.dataset.vm==='1';renderViewBar();});
@@ -2526,7 +2526,7 @@ document.getElementById('bDrive').onclick=e=>{if(DRIVE.on){stopDrive();return;}
 document.getElementById('bBattle').onclick=e=>{battle=!battle;e.target.classList.toggle('on',battle);e.target.textContent=battle?'⚠ 配置解除':'⚠ 戦闘配置';
   redecideAll();if(battle&&!items.some(o=>ITEMS[o.t].station))toast('持ち場の家具がありません');};let tsLast=1;
 document.getElementById('bSpeed').onclick=()=>{if(!timeScale){setTS(tsLast);return;}const k=TSTEPS.indexOf(timeScale);setTS(TSTEPS[(k+1)%TSTEPS.length]);};
-document.querySelectorAll('#tsRow [data-ts]').forEach(b=>b.onclick=()=>setTS(+b.dataset.ts));setTS(1);
+document.querySelectorAll('#tsRow [data-ts]').forEach(b=>b.onclick=()=>setTS(+b.dataset.ts));document.getElementById('bStop').onclick=()=>setTS(timeScale?0:tsLast||1);setTS(1);
 document.getElementById('bStats').onclick=()=>document.getElementById('side').classList.toggle('hide');
 document.getElementById('bHelp').onclick=()=>document.getElementById('help').style.display='flex';
 function closeHelp(){document.getElementById('help').style.display='none';try{localStorage.setItem('crawlerHelpSeen','1')}catch(e){}}
@@ -2725,10 +2725,10 @@ PAINT.engMove={name:'動かす',col:'#60d8ff',v:1,floor:1,track:'eng',eng:'move'
 PGROUPS.ext[0][1].splice(3,0,'エンジン');TABS.ext.splice(3,0,'エンジン');
 const FUELN={fuel:'燃料',oil:'原油',rad:'放射性物質',none:'不要'};
 EXTTABS['エンジン']=()=>{const S=STATS.eng||{n:0,hp:0,gen:0,wt:0,tow:0};const cur=PAINT[tool]&&ENGINES[PAINT[tool].eng]?ENGINES[PAINT[tool].eng]:null;
-  let h=`<div style="padding:4px 8px;font-size:12px;line-height:1.55;min-width:120px">エンジン <b style="color:var(--ac)">${S.n}基</b><br>出力 ${S.hp}馬力<br>発電 ${S.gen}・重さ ${Math.round(S.wt*10)/10}t</div>`;
+  let h=`<div style="padding:4px 8px;font-size:13px;line-height:1.55;min-width:120px">エンジン <b style="color:var(--ac)">${S.n}基</b><br>出力 ${S.hp}馬力<br>発電 ${S.gen}・重さ ${Math.round(S.wt*10)/10}t</div>`;
   h+=`<button class="it" data-tool="engMove"><div style="font-size:15px;line-height:18px;margin-bottom:2px">✥</div>動かす<small>引く／タップで向き</small></button><button class="it" data-tool="engDel"><div class="sw" style="background:#c44"></div>外す<small>タップ・囲む</small></button>`;
   for(const [k,d] of Object.entries(ENGINES))h+=`<button class="it" data-tool="eng_${k}"><svg width="34" height="20" viewBox="0 0 34 20"><rect x="${17-d.w*3.6}" y="${10-d.d*2.6}" width="${d.w*7.2}" height="${d.d*5.2}" rx="1.5" fill="${d.col}" stroke="#111"/>${d.kind==='reactor'?'<circle cx="13" cy="10" r="4" fill="#9affea"/>':d.kind==='turbine'?'<circle cx="28" cy="10" r="2.4" fill="#222"/>':d.kind==='radial'?'<circle cx="17" cy="10" r="3.4" fill="none" stroke="#222"/>':''}</svg>${d.name}<small>${d.hp?d.hp+'馬力':'発電'+d.gen}・${d.w}×${d.d}</small></button>`;
-  h+=`<div style="padding:4px 10px;color:var(--dim);font-size:11.5px;max-width:330px;line-height:1.5">${cur?`<b style="color:var(--tx)">${cur.name}</b>：${cur.desc}<br>出力${cur.hp}馬力${cur.hp?`（粘り×${cur.low}・吹け上がり×${cur.up}）`:''}・発電${cur.gen}・重さ${cur.wt}t・${cur.price.toLocaleString()}Cr<br>燃料：${FUELN[cur.fuel]}${cur.use?`（1kmで${cur.use}${cur.fuel==='rad'?'t':'kL'}）`:''}${cur.tank?`・内蔵タンク${cur.tank}kL`:''}`:
+  h+=`<div style="padding:4px 10px;color:var(--dim);font-size:12px;max-width:330px;line-height:1.5">${cur?`<b style="color:var(--tx)">${cur.name}</b>：${cur.desc}<br>出力${cur.hp}馬力${cur.hp?`（粘り×${cur.low}・吹け上がり×${cur.up}）`:''}・発電${cur.gen}・重さ${cur.wt}t・${cur.price.toLocaleString()}Cr<br>燃料：${FUELN[cur.fuel]}${cur.use?`（1kmで${cur.use}${cur.fuel==='rad'?'t':'kL'}）`:''}${cur.tank?`・内蔵タンク${cur.tank}kL`:''}`:
     '真上の視点になります。種類を選び、車台の下（履帯の間）をタップすると置けます。エンジンの上をタップすると載せ替え、「動かす」で引っ張ると移動、タップで向きが変わります。↻向き で置く向きを選べます'}</div>`;return h;};
 const isTrackTab=n=>n==='腕'||n==='履帯'||n==='エンジン'||n==='脚の数・長さ'||n==='置き場所'||n==='足装甲'||n==='足回りの色';
 // 真上の図に重ねて見せる
@@ -2757,16 +2757,16 @@ EXTTABS['後付け']=()=>{let h=boxBtn();
   const grp=[['灯り',k=>ATTS[k].light],['装置',k=>!ATTS[k].light&&['camera','antenna','smoke','horn','mirror','handle','step'].includes(k)],['積み物',k=>!ATTS[k].light&&!['camera','antenna','smoke','horn','mirror','handle','step'].includes(k)]];
   for(const [n,f] of grp){h+=SEP(n);for(const k of Object.keys(ATTS))if(f(k))h+=edgeBtn('tAtt_'+k);}
   h+=lcRow()+edgeBtn('tAttColor')+edgeBtn('tAttErase');
-  return h+'<div style="padding:4px 10px;color:var(--dim);font-size:11.5px;max-width:260px">装甲の形とは別に、上・中・下の3か所へ1つずつ付けられます。傾斜装甲には面に沿って付き、灯りは水平に前を照らします</div>';};
+  return h+'<div style="padding:4px 10px;color:var(--dim);font-size:12px;max-width:260px">装甲の形とは別に、上・中・下の3か所へ1つずつ付けられます。傾斜装甲には面に沿って付き、灯りは水平に前を照らします</div>';};
 EXTTABS['照明']=()=>{let h='';
   for(const [n,m] of[['床置き','floor'],['壁付け','wall'],['天井','ceil']]){h+=SEP(n);for(const [k,d] of Object.entries(ITEMS))if(d.cat==='照明'&&(d.mount||'floor')===m)h+=itemBtn(k,d);}
   h+=lcRow();
-  return h+'<div style="padding:4px 10px;color:var(--dim);font-size:11.5px;max-width:260px">色を選んでから置きます。置いた灯りは、選んだときの「灯り」ボタンで色を変えられます。壁付けは奥側が壁に向くように置きます</div>';};
+  return h+'<div style="padding:4px 10px;color:var(--dim);font-size:12px;max-width:260px">色を選んでから置きます。置いた灯りは、選んだときの「灯り」ボタンで色を変えられます。壁付けは奥側が壁に向くように置きます</div>';};
 EXTTABS['操縦室']=()=>{let h=SEP('大きさ');for(const n of[1,2,3,4]){const c=CKDEF[CKKEY('bridge',n)];h+=`<button class="it${CKSZ===n?' on':''}" data-cksz="${n}"><div style="font-size:15px;line-height:18px;margin-bottom:2px">${'●'.repeat(n)}</div>${n}人用<small>${c.w}×${c.d}マス</small></button>`;}
   h+=SEP('種類');for(const st of Object.keys(CKSTY)){const k=CKKEY(st,CKSZ);h+=itemBtn(k,ITEMS[k]).replace(`${ITEMS[k].name}<small>`,`${CKSTY[st]}<small>`);}
-  return h+'<div style="padding:4px 10px;color:var(--dim);font-size:11.5px;max-width:250px">先に「大きさ」を選び、次に「種類」を選んで床に置きます。操作盤のある側を窓のある外壁に向けると、前がよく見えます。種類の違いは見た目だけです</div>';};
+  return h+'<div style="padding:4px 10px;color:var(--dim);font-size:12px;max-width:250px">先に「大きさ」を選び、次に「種類」を選んで床に置きます。操作盤のある側を窓のある外壁に向けると、前がよく見えます。種類の違いは見た目だけです</div>';};
 EXTTABS['壁掛け']=()=>{let h='';for(const [k,d] of Object.entries(ITEMS))if(d.cat==='壁掛け')h+=itemBtn(k,d);
-  return h+'<div style="padding:4px 10px;color:var(--dim);font-size:11.5px;max-width:240px">壁の前のマスに付けます。下の床は空いたままなので、机やベッドと重ねて置けます。↻で付ける壁を選びます</div>';};
+  return h+'<div style="padding:4px 10px;color:var(--dim);font-size:12px;max-width:240px">壁の前のマスに付けます。下の床は空いたままなので、机やベッドと重ねて置けます。↻で付ける壁を選びます</div>';};
 {const _bp=buildPalette;buildPalette=function(){_bp();document.querySelectorAll('#pal [data-lc]').forEach(b=>b.onclick=()=>{lampCol=b.dataset.lc;
   const one=items.filter(o=>selSet.has(o.id));if(one.length===1&&ITEMS[one[0].t].lc&&one[0].lc!==lampCol){pushHist();one[0].lc=lampCol;changed();}
   buildPalette();toast(`灯りの色を「${LCOLS[lampCol][0]}」にしました`);});};}
@@ -2802,7 +2802,7 @@ const sepPick=(h,labels,pre)=>sepSplit(h).filter(([n],q)=>q===0?pre:labels.inclu
     const at=sepSplit(OLDAT()).filter(([n],q)=>q>0&&n!=='灯りの色').map(x=>x[1]).join('').replace(/<div style="padding:4px 10px;color:var\(--dim\)[^]*?<\/div>/g,'');h+=at+edgeBtn('tAttColor')+edgeBtn('tAttErase');
     const ar=EXTTABS['装甲']();const i0=ar.indexOf('<button class="it" id="bArmH"');const i1=ar.indexOf('<div style="padding:4px 10px');h+=SEP('装甲板の高さ・厚さ')+ar.slice(i0,i1>0?i1:undefined);
     h+=lcRow();
-    return h+'<div style="padding:4px 10px;color:var(--dim);font-size:11.5px;max-width:280px">部屋の外壁・車台の縁か、大型ブロックの面をタップして付けます（ブロックでは面に沿って付き、ブロックを動かすと付いていきます）。壁の装甲・灯り・装置は「付ける段」（下・中・上）を選ぶと、段が重ならなければ同じ壁に同時に付けられます。「全部の段」では灯り・装置はそれぞれ決まった段に付きます</div>';};}
+    return h+'<div style="padding:4px 10px;color:var(--dim);font-size:12px;max-width:280px">部屋の外壁・車台の縁か、大型ブロックの面をタップして付けます（ブロックでは面に沿って付き、ブロックを動かすと付いていきます）。壁の装甲・灯り・装置は「付ける段」（下・中・上）を選ぶと、段が重ならなければ同じ壁に同時に付けられます。「全部の段」では灯り・装置はそれぞれ決まった段に付きます</div>';};}
   EXTTABS['後部']=()=>sepPick(OLDFB(),['後部の形']);
   // 大きさ・形：見本の車両と白紙は車庫から
   EXTTABS['形']=()=>OLDSZ().replace(SEPHEAD,`<button class="it" id="bGarage2"><div style="font-size:18px;line-height:20px;margin-bottom:1px">🚚</div>見本の車両・白紙<small>車庫を開く</small></button>`+SEPHEAD);}
@@ -2842,20 +2842,20 @@ EXTTABS['足回りの色']=()=>{const md=gearKind(),what={track:'履帯',tire:'�
   const B=(a,v,on,n,sm,ic)=>`<button class="it${on?' on':''}" data-${a}="${v}">${ic||''}${n}${sm?`<small>${sm}</small>`:''}</button>`,T=(t,ic,n,sm)=>`<button class="it" data-tool="${t}"><div style="font-size:15px;line-height:18px;margin-bottom:2px">${ic}</div>${n}<small>${sm}</small></button>`;
   let h=SEP(what+'を塗る')+T('gearPaint','🖌','塗る','タップ・囲む')+B('gpt','pc',GPT==='pc','本体を塗る',what+'そのもの')+B('gpt','ac',GPT==='ac','装甲を塗る','付けた装甲')
     +GEARCOLS.map(([c,n])=>`<button class="it${GPC===c?' on':''}" data-gpc="${c}" style="min-width:44px"><div class="sw" style="background:${c}"></div>${n}</button>`).join('')+B('gpc','',!GPC,'元の色','塗装を消す','<div class="sw" style="background:linear-gradient(135deg,#6a6c48 50%,#c89a2a 50%)"></div>')+B('gpall',1,false,'全部に塗る',`全部の${what}`);
-  return h+`<div style="padding:4px 10px;color:var(--dim);font-size:11.5px;max-width:270px">色を選んで「塗る」で${what}をタップ（囲む）と、その${what}だけ塗れます。「本体を塗る／装甲を塗る」で塗る所を切り替えます。左右対称がオンなら反対側も一緒です。どの足回り（履帯・脚・タイヤ）を塗るかは「⛓ 足回り」の「種類」で選んでいる物です</div>`;};
+  return h+`<div style="padding:4px 10px;color:var(--dim);font-size:12px;max-width:270px">色を選んで「塗る」で${what}をタップ（囲む）と、その${what}だけ塗れます。「本体を塗る／装甲を塗る」で塗る所を切り替えます。左右対称がオンなら反対側も一緒です。どの足回り（履帯・脚・タイヤ）を塗るかは「⛓ 足回り」の「種類」で選んでいる物です</div>`;};
 EXTTABS['前後の色']=()=>{const B=(a,v,on,n,sm,ic)=>`<button class="it${on?' on':''}" data-${a}="${v}">${ic||''}${n}${sm?`<small>${sm}</small>`:''}</button>`;
   const e=CFG.endc||{},cur=EPC,sw=c=>`<div class="sw" style="background:${c||'linear-gradient(135deg,#6a6c48 50%,#c89a2a 50%)'}"></div>`;
   let h=SEP('色を選ぶ')+GEARCOLS.map(([c,n])=>`<button class="it${cur===c?' on':''}" data-epc="${c}" style="min-width:44px">${sw(c)}${n}</button>`).join('')+B('epc','',!cur,'元の色','塗装を消す',sw(null));
   h+=SEP('塗る所')+B('epaint','N',false,'バンパー',e.N?'塗装済み':'元の色',sw(e.N))+B('epaint','C',false,'正面操縦席','全部の操縦室',sw(e.C))+B('epaint','R',false,'後部',e.R?'塗装済み':'元の色',sw(e.R))+B('epaint','all',false,'全部に塗る','前と後ろ')
     +`<button class="it${tool==='cabPaint'?' on':''}" data-tool="cabPaint"><div style="font-size:15px;line-height:18px;margin-bottom:2px">🖌</div>操縦席を1つ<small>タップで塗る</small></button>`;
-  return h+`<div style="padding:4px 10px;color:var(--dim);font-size:11.5px;max-width:270px">色を選んでから「バンパー」「正面操縦席」「後部」を押すと、その部品の色の付いた部分が塗り替わります（黒い金属やゴムはそのまま）。「操縦席を1つ」では、タップした操縦室の正面操縦席だけを塗れます。「元の色」を選んで押すと塗装が消えます</div>`;};
+  return h+`<div style="padding:4px 10px;color:var(--dim);font-size:12px;max-width:270px">色を選んでから「バンパー」「正面操縦席」「後部」を押すと、その部品の色の付いた部分が塗り替わります（黒い金属やゴムはそのまま）。「操縦席を1つ」では、タップした操縦室の正面操縦席だけを塗れます。「元の色」を選んで押すと塗装が消えます</div>`;};
 let EPC='#a03020';
 EXTTABS['設置物の色']=()=>{const B=(a,v,on,n,sm,ic)=>`<button class="it${on?' on':''}" data-${a}="${v}">${ic||''}${n}${sm?`<small>${sm}</small>`:''}</button>`;
   const cur=EPC,sw=c=>`<div class="sw" style="background:${c||'linear-gradient(135deg,#6a6c48 50%,#c89a2a 50%)'}"></div>`;
   let h=SEP('色を選ぶ')+GEARCOLS.map(([c,n])=>`<button class="it${cur===c?' on':''}" data-epc="${c}" style="min-width:44px">${sw(c)}${n}</button>`).join('')+B('epc','',!cur,'元の色','塗装を消す',sw(null));
   h+=SEP('1つずつ')+`<button class="it${tool==='itemPaint'?' on':''}" data-tool="itemPaint"><div style="font-size:15px;line-height:18px;margin-bottom:2px">🖌</div>塗る<small>タップした物</small></button>`;
   h+=SEP('まとめて')+B('ipall','arm',false,'武装','砲塔・銃座・装置')+B('ipall','crane',false,'クレーン・採掘','クレーン・腕・ドリル')+B('ipall','cargo',false,'積荷','コンテナなど')+B('ipall','all',false,'全部の設置物','家具も含む');
-  return h+`<div style="padding:4px 10px;color:var(--dim);font-size:11.5px;max-width:270px">色を選んでから「塗る」で設置物（砲塔・クレーン・家具など）をタップすると、その1つだけ塗れます。「まとめて」のボタンは、その種類の設置物を全部同じ色にします。色の付いた部分だけが塗り替わり、黒い金属やゴム、灯りはそのまま。「元の色」で塗装を消します。車体そのものの色は「車体の色」で塗ります</div>`;};
+  return h+`<div style="padding:4px 10px;color:var(--dim);font-size:12px;max-width:270px">色を選んでから「塗る」で設置物（砲塔・クレーン・家具など）をタップすると、その1つだけ塗れます。「まとめて」のボタンは、その種類の設置物を全部同じ色にします。色の付いた部分だけが塗り替わり、黒い金属やゴム、灯りはそのまま。「元の色」で塗装を消します。車体そのものの色は「車体の色」で塗ります</div>`;};
 {const _bp=buildPalette;buildPalette=function(){_bp();const pal=document.getElementById('pal');if(!pal)return;
   pal.querySelectorAll('[data-epc]').forEach(b=>b.onclick=()=>{EPC=b.dataset.epc||null;buildPalette();});
   pal.querySelectorAll('[data-ipall]').forEach(b=>b.onclick=()=>{if(!editable()){toast('改造は都市の中でだけできます');return;}const g=b.dataset.ipall,G=IPAINTG[g];let n=0;pushHist();
@@ -2875,7 +2875,7 @@ EXTTABS['足装甲']=()=>{const md=gearKind(),g=GARMG[md],what={track:'履帯',t
   let h='';
   h+=SEP(md==='track'?'履帯カバー装甲':md==='tire'?'泥よけ装甲':'脚装甲')+Object.keys(GEARC[g]).map(k=>{const u=gearIcon(g,k);return B('garm',k,tool==='gearArm'&&GSEL[g]===k,GEARL[g][k],'',u?`<img src="${u}" style="width:44px;height:30px;object-fit:contain;display:block;margin:0 auto 2px">`:'');}).join('')
     +B('garmall',1,false,'全部に付ける',`「${GEARL[g][GSEL[g]]}」`)+T('gearArmDel','✕','装甲を外す','タップ・囲む');
-  return h+`<div style="padding:4px 10px;color:var(--dim);font-size:11.5px;max-width:270px">色は「🎨 塗装」の「足回り」で塗ります。装甲は種類を選んでから${what}をタップすると付き、「装甲を外す」（左の撤去）で外れます。左右対称がオンなら反対側も一緒です。見た目だけで、性能は変わりません</div>`;};
+  return h+`<div style="padding:4px 10px;color:var(--dim);font-size:12px;max-width:270px">色は「🎨 塗装」の「足回り」で塗ります。装甲は種類を選んでから${what}をタップすると付き、「装甲を外す」（左の撤去）で外れます。左右対称がオンなら反対側も一緒です。見た目だけで、性能は変わりません</div>`;};
 {const _bp=buildPalette;buildPalette=function(){_bp();const pal=document.getElementById('pal');if(!pal)return;
   const all=k=>{pushHist();if(gearEdit(k,-30,L+30,-30,W+30))changed(true);buildPalette();};
   pal.querySelectorAll('[data-gpc]').forEach(b=>b.onclick=()=>{GPC=b.dataset.gpc||null;pickTool('gearPaint');buildPalette();});
@@ -2890,7 +2890,7 @@ EXTTABS['足装甲']=()=>{const md=gearKind(),g=GARMG[md],what={track:'履帯',t
 {const _o=EXTTABS['脚の数・長さ'];EXTTABS['脚の数・長さ']=()=>{if(!legMode())return '';const g=legCfg(),B=(a,v,on,n,sm)=>`<button class="it${on?' on':''}" data-${a}="${v}">${n}${sm?`<small>${sm}</small>`:''}</button>`;
   return _o()+SEP('歩くときの高さ')+[-2,-1,0,1,2].map(v=>B('legwh',v,g.wh===v,['低い','やや低い','ふつう','やや高い','高い'][v+2],v?(v>0?'+':'')+v*12+'%':'標準')).join('')
     +SEP('止まったとき')+B('legfold',0,!g.fold,'そのまま','脚で立ったまま')+B('legfold',1,g.fold,'降着する','脚をたたんで下げる')+(g.fold?[1,2,3,4,5].map(v=>B('leglh',v,g.lh===v,['少し','やや','半分','深く','腹ばい'][v-1],v*20+'%下げる')).join(''):'')
-    +'<div style="padding:4px 10px;color:var(--dim);font-size:11.5px;max-width:250px">「降着する」にすると、止まっている間は脚を折りたたんで車体を下げ、走り出すと立ち上がります。「歩くときの高さ」は走るときの車高です。ボタンを押すと、その姿勢を数秒見せます</div>';};}
+    +'<div style="padding:4px 10px;color:var(--dim);font-size:12px;max-width:250px">「降着する」にすると、止まっている間は脚を折りたたんで車体を下げ、走り出すと立ち上がります。「歩くときの高さ」は走るときの車高です。ボタンを押すと、その姿勢を数秒見せます</div>';};}
 {const _bp=buildPalette;buildPalette=function(){_bp();const pal=document.getElementById('pal');if(!pal)return;
   const set=(fn,msg,k)=>{pushHist();const g=legCfg();CFG.legs=Object.assign({on:legMode()},g);fn(CFG.legs);LEGST.pv={k,t:performance.now()/1000+4};changed(true);buildPalette();toast(msg);};
   pal.querySelectorAll('[data-legwh]').forEach(b=>b.onclick=()=>set(g=>g.wh=+b.dataset.legwh,'歩くときの高さを変えました','walk'));
@@ -2901,9 +2901,9 @@ EXTTABS['足装甲']=()=>{const md=gearKind(),g=GARMG[md],what={track:'履帯',t
 // ---- 足回りの作り直し（作者の希望）：種類／置く・動かす／大きさ・車高／塗装・装甲／エンジン。車高もここで変える ----
 {const B=(a,v,on,n,sm,ic)=>`<button class="it${on?' on':''}" data-${a}="${v}">${ic||''}${n}${sm?`<small>${sm}</small>`:''}</button>`,
    T=(t,ic,n,sm)=>`<button class="it" data-tool="${t}"><div style="font-size:15px;line-height:18px;margin-bottom:2px">${ic}</div>${n}<small>${sm}</small></button>`,
-   HELP=t=>`<div style="padding:4px 10px;color:var(--dim);font-size:11.5px;max-width:270px">${t}</div>`,
+   HELP=t=>`<div style="padding:4px 10px;color:var(--dim);font-size:12px;max-width:270px">${t}</div>`,
    DEL=()=>T(tireMode()?'tireDel':legMode()?'legDel':'trackDel','✕',tireMode()?'タイヤを外す':legMode()?'脚を消す':'履帯を消す','タップ・囲む'),
-   ST=(a,b)=>`<div data-keep="1" style="padding:4px 8px;font-size:12px;line-height:1.5;min-width:92px">${a}<br>${b}</div>`,
+   ST=(a,b)=>`<div data-keep="1" style="padding:4px 8px;font-size:13px;line-height:1.5;min-width:92px">${a}<br>${b}</div>`,
    GSEL=()=>SEP('足回り')+B('gear','track',!legMode()&&!tireMode(),'履帯','キャタピラ','<div style="font-size:15px;line-height:18px;margin-bottom:2px">⛓</div>')+B('gear','leg',legMode(),'脚','多脚戦車','<div style="font-size:15px;line-height:18px;margin-bottom:2px">🦀</div>')+B('gear','tire',tireMode(),'大型タイヤ','1本ずつ置く','<div style="font-size:15px;line-height:18px;margin-bottom:2px">⚙</div>');
  // 1 種類
  EXTTABS['履帯']=()=>{let h=GSEL();
@@ -2977,16 +2977,16 @@ EXTTABS['足装甲']=()=>{const md=gearKind(),g=GARMG[md],what={track:'履帯',t
 const BKICON={};function bkIcon(k){if(BKICON[k]!==undefined)return BKICON[k];const IT={qcol:[0,0,1],tcol:[0,0,1],qsph:[0,0,1],ifil:[0,0,1],icol:[0,0,-1],icorner:[0,0,-1]};const cg=BKT[k]&&BKT[k].g==='円・扇・カーブ';const B={s:k,o:[L/2,-FY,W/2],n:[0,1,0],t:cg?[0,0,1]:(IT[k.replace(/_r$/,'').replace(/_h$/,'')]||[1,0,0]),a:1,b:1,h:cg?0.4:1,f:false};let u=null;
   try{const sv=[FY];u=thumbFromParts([partOf(bkFaces(B,'#9a9470'))],0,cg?0.3:0.5,0);}catch(e){}return BKICON[k]=u;}
 EXTTABS['ブロック']=()=>{const B=(a,v,on,n,sm,ic)=>`<button class="it${on?' on':''}" data-${a}="${v}">${ic||''}${n}${sm?`<small>${sm}</small>`:''}</button>`,T=(t,ic,n,sm)=>`<button class="it" data-tool="${t}"><div style="font-size:15px;line-height:18px;margin-bottom:2px">${ic}</div>${n}<small>${sm}</small></button>`;
-  const Z=(k,n)=>`<button class="it" data-bkz="${k},-1" style="min-width:30px">−</button><button class="it on" style="min-width:52px;pointer-events:none">${n}<small>${BKS[k]}m</small></button><button class="it" data-bkz="${k},1" style="min-width:30px">＋</button>`;
+  const Z=(k,n)=>SV(n,BKS[k]+'m')+`<button class="it" data-bkz="${k},-1">−<small>小さく</small></button><button class="it" data-bkz="${k},1">＋<small>大きく</small></button>`;
   let h='';for(const g of BKGROUPS)h+=SEP(g)+Object.keys(BKT).filter(k=>BKT[k].g===g).map(k=>{const u=bkIcon(k);return B('bks',k,tool==='blkAdd'&&BKS.s===k,BKT[k].n,'',u?`<img src="${u}" style="width:40px;height:30px;object-fit:contain;display:block;margin:0 auto 2px">`:'');}).join('');
-  h+=SEP('大きさ')+Z('a','横')+Z('b','縦')+Z('h','厚み')+SEP('水平に回す（左右）')+`<button class="it" data-bkyr="-45">⟲<small>45°</small></button><button class="it" data-bkyr="-15">↶<small>15°</small></button><button class="it on" style="pointer-events:none">水平<small>${BKS.yr||0}°</small></button><button class="it" data-bkyr="15">↷<small>15°</small></button><button class="it" data-bkyr="45">⟳<small>45°</small></button>`
-    +SEP('垂直に回す（起こす・倒す）')+`<button class="it" data-bkxr="-45">⇡<small>45°</small></button><button class="it" data-bkxr="-15">↑<small>15°</small></button><button class="it on" style="pointer-events:none">垂直<small>${BKS.xr||0}°</small></button><button class="it" data-bkxr="15">↓<small>15°</small></button><button class="it" data-bkxr="45">⇣<small>45°</small></button>`
-    +SEP('面の上でひねる')+`<button class="it" data-bkr="-45">⟲<small>45°</small></button><button class="it on" style="pointer-events:none">ひねり<small>${BKS.r}°</small></button><button class="it" data-bkr="45">⟳<small>45°</small></button><button class="it" data-bkr0="1">↺<small>回すのを元に</small></button>`
+  h+=SEP('大きさ')+Z('a','横')+Z('b','縦')+Z('h','厚み')+SEP('水平に回す（左右）')+SV('水平',(BKS.yr||0)+'°')+`<button class="it" data-bkyr="-45">⟲<small>45°</small></button><button class="it" data-bkyr="-15">↶<small>15°</small></button><button class="it" data-bkyr="15">↷<small>15°</small></button><button class="it" data-bkyr="45">⟳<small>45°</small></button>`
+    +SEP('垂直に回す（起こす・倒す）')+SV('垂直',(BKS.xr||0)+'°')+`<button class="it" data-bkxr="-45">⇡<small>45°</small></button><button class="it" data-bkxr="-15">↑<small>15°</small></button><button class="it" data-bkxr="15">↓<small>15°</small></button><button class="it" data-bkxr="45">⇣<small>45°</small></button>`
+    +SEP('面の上でひねる')+SV('ひねり',BKS.r+'°')+`<button class="it" data-bkr="-45">⟲<small>45°</small></button><button class="it" data-bkr="45">⟳<small>45°</small></button><button class="it" data-bkr0="1">↺<small>回すのを元に</small></button>`
     +B('bkmir',1,BKS.mir,'左右対称',BKS.mir?'反対側にも貼る':'片側だけ')+SNAPBTNS();
   h+=SEP('見た目')+Object.keys(BKK).map(k=>B('bkk',k,BKS.k===k,BKK[k],'')).join('');
   h+=SEP('細部（いくつでも）')+Object.keys(BKDT).map(k=>B('bkdt',k,BKS.d.includes(k),BKDT[k],BKS.d.includes(k)?'付ける':'なし')).join('')+B('bkdt','',false,'細部を外す','全部なし');
   h+=SEP('貼った物を変える')+T('blkPaint','🖌','塗り直す','見た目・細部')+T('blkSize','⤢','形を合わせる','今の形・大きさに')+T('blkDel','✕','外す','タップ');
-  return h+`<div style="padding:4px 10px;color:var(--dim);font-size:11.5px;max-width:270px">形を選んで、車両の壁・屋根・貼ったブロックの面をタップすると、そこに貼り付きます（面に沿って外へ厚みが出ます）。大きさ・向き・見た目は「⚙ 調整」の小窓で選びます。色は「🎨 塗装」の「大型ブロック」で塗ります。外すのは左の「撤去」です</div>`;};
+  return h+`<div style="padding:4px 10px;color:var(--dim);font-size:12px;max-width:270px">形を選んで、車両の壁・屋根・貼ったブロックの面をタップすると、そこに貼り付きます（面に沿って外へ厚みが出ます）。大きさ・向き・見た目は「⚙ 調整」の小窓で選びます。色は「🎨 塗装」の「大型ブロック」で塗ります。外すのは「撤去」です</div>`;};
 {const _bp=buildPalette;buildPalette=function(){_bp();const pal=document.getElementById('pal');if(!pal)return;
   pal.querySelectorAll('[data-bks]').forEach(b=>b.onclick=()=>{BKS.s=b.dataset.bks;pickTool('blkAdd');buildPalette();});
   pal.querySelectorAll('[data-bkz]').forEach(b=>b.onclick=()=>{const [k,d]=b.dataset.bkz.split(',');let i=BKSZ.indexOf(BKS[k]);if(i<0)i=3;BKS[k]=BKSZ[clamp(i+(+d),0,BKSZ.length-1)];if(!['blkSize'].includes(tool))pickTool('blkAdd');buildPalette();});
@@ -3002,7 +3002,7 @@ EXTTABS['ブロック']=()=>{const B=(a,v,on,n,sm,ic)=>`<button class="it${on?' 
 EXTTABS['ブロックの色']=()=>{const B=(a,v,on,n,sm,ic)=>`<button class="it${on?' on':''}" data-${a}="${v}">${ic||''}${n}${sm?`<small>${sm}</small>`:''}</button>`;
   return SEP('ブロックの色')+GEARCOLS.map(([c,n])=>`<button class="it${BKS.c===c?' on':''}" data-bkc="${c}" style="min-width:44px"><div class="sw" style="background:${c}"></div>${n}</button>`).join('')+B('bkc','',!BKS.c,'外壁の色','車体と同じ','<div class="sw" style="background:linear-gradient(135deg,#9a9470 50%,#6a6c48 50%)"></div>')
     +`<button class="it" data-tool="blkColor"><div style="font-size:15px;line-height:18px;margin-bottom:2px">🖌</div>ブロックを塗る<small>タップ</small></button><button class="it" data-bkcall="1">全部に塗る<small>貼った全部のブロック</small></button>`
-    +`<div style="padding:4px 10px;color:var(--dim);font-size:11.5px;max-width:270px">色を選んで「ブロックを塗る」で貼ったブロックをタップすると、その色になります（左右対称がオンなら反対側も）。選んだ色は、これから貼るブロックにも使います。「外壁の色」は車体と同じ色です</div>`;};
+    +`<div style="padding:4px 10px;color:var(--dim);font-size:12px;max-width:270px">色を選んで「ブロックを塗る」で貼ったブロックをタップすると、その色になります（左右対称がオンなら反対側も）。選んだ色は、これから貼るブロックにも使います。「外壁の色」は車体と同じ色です</div>`;};
 {const _bp=buildPalette;buildPalette=function(){_bp();const pal=document.getElementById('pal');if(!pal||editMode!=='ext'||palTab.ext!=='ブロックの色')return;
   pal.querySelectorAll('[data-bkc]').forEach(b=>b.onclick=()=>{BKS.c=b.dataset.bkc||null;const ks=BKLAST&&Array.isArray(CFG.bk)?BKLAST.ks.filter(k=>CFG.bk[k]):[];
     if(ks.length){pushHist();for(const k of ks){if(BKS.c)CFG.bk[k].c=BKS.c;else delete CFG.bk[k].c;}changed(true);}pickTool('blkColor');buildPalette();});
@@ -3061,18 +3061,18 @@ function bkTurn(d){BKS.r=((BKS.r+d)%360+360)%360;if(BKLAST&&CFG.bk&&CFG.bk[BKLAS
 {const _uc=updateConfirm;updateConfirm=function(){_uc();const el=document.getElementById('bkConf');if(!el)return;
   if(!BKLAST||tool!=='blkAdd'||editMode!=='ext'||!CFG.bk||!CFG.bk[BKLAST.ks[0]]){el.style.display='none';return;}
   const o=CFG.bk[BKLAST.ks[0]].o,sp=projPt(vtx([o[0]-L/2,o[1]+FY+0.8,o[2]-W/2]));if(!sp){el.style.display='none';return;}
-  el.style.display='flex';el.style.left=clamp(sp[0],130,CW-130)+'px';el.style.top=clamp(sp[1],120,CH-90)+'px';};}
+  el.style.display='flex';el.style.left=clamp(sp[0],130,CW-130-(SCX?UIL.w:0))+'px';el.style.top=clamp(sp[1],120,CH-90)+'px';};}
 // 調整の小窓：パレットの上に浮かぶ。見出しを引くと動かせる。開け閉めと場所は覚えておく
-const ADJ={open:true,dx:0,dy:0};try{Object.assign(ADJ,JSON.parse(localStorage.getItem('crawlerAdjWin')||'{}'));}catch(e){}
-function adjSave(){try{localStorage.setItem('crawlerAdjWin',JSON.stringify(ADJ));}catch(e){}}
+const ADJ={open:true,dx:0,dy:0};try{Object.assign(ADJ,JSON.parse(localStorage.getItem(UIL.on?'crawlerAdjWinL':'crawlerAdjWin')||'{}'));}catch(e){}
+function adjSave(){try{localStorage.setItem(UIL.on?'crawlerAdjWinL':'crawlerAdjWin',JSON.stringify(ADJ));}catch(e){}}
 function adjWinEnsure(){let w=document.getElementById('adjWin');if(w)return w;const pal=document.getElementById('pal');
   w=document.createElement('div');w.id='adjWin';w.innerHTML='<div class="ah"><span class="ag">⠿</span><b class="at">⚙ 調整</b><button class="ax">✕</button></div><div id="adjBody"></div>';pal.appendChild(w);
   w.querySelector('.ax').onclick=e=>{e.stopPropagation();ADJ.open=false;adjSave();buildPalette();};
   const pos=()=>{w.style.transform=`translate(${ADJ.dx}px,${ADJ.dy}px)`;};pos();
   let dr=null;const hd=w.querySelector('.ah');
   hd.addEventListener('pointerdown',w._grab=e=>{if(e.target.closest('.ax'))return;const f=PD.fix.adjWin;if(f){ADJ.dx+=f[0];ADJ.dy+=f[1];delete PD.fix.adjWin;pdApply();pos();}dr={x:e.clientX,y:e.clientY,dx:ADJ.dx,dy:ADJ.dy,id:e.pointerId,r:w.getBoundingClientRect()};hd.setPointerCapture(e.pointerId);e.preventDefault();});
-  hd.addEventListener('pointermove',e=>{if(!dr||e.pointerId!==dr.id)return;const p=pal.getBoundingClientRect(),r=dr.r,up=r.bottom<=p.top+2;/* 画面の中で、パレットに重ならない所まで */ADJ.dx=dr.dx+clamp(e.clientX-dr.x,Math.min(0,WM_-r.left),Math.max(0,innerWidth-WM_-r.right));ADJ.dy=dr.dy+clamp(e.clientY-dr.y,Math.min(0,(up?WM_:p.bottom+8)-r.top),Math.max(0,(up?p.top-8:innerHeight-WM_)-r.bottom));pos();});
-  const end=e=>{if(dr&&e.pointerId===dr.id){dr=null;adjSave();}};hd.addEventListener('pointerup',end);hd.addEventListener('pointercancel',end);
+  hd.addEventListener('pointermove',e=>{if(!dr||e.pointerId!==dr.id)return;const p=UIL.on?{top:innerHeight+2,bottom:0}:pal.getBoundingClientRect(),r=dr.r,up=UIL.on||r.bottom<=p.top+2;/* 画面の中で、パレットに重ならない所まで */ADJ.dx=dr.dx+clamp(e.clientX-dr.x,Math.min(0,WM_-r.left),Math.max(0,innerWidth-WM_-r.right));ADJ.dy=dr.dy+clamp(e.clientY-dr.y,Math.min(0,(up?WM_:p.bottom+8)-r.top),Math.max(0,(up?p.top-8:innerHeight-WM_)-r.bottom));pos();});
+  const end=e=>{if(dr&&e.pointerId===dr.id){dr=null;if(UIL.on&&Math.abs(ADJ.dx)<30&&Math.abs(ADJ.dy)<30){ADJ.dx=ADJ.dy=0;pos();}adjSave();}};hd.addEventListener('pointerup',end);hd.addEventListener('pointercancel',end);
   return w;}
 function palPost(){const pal=document.getElementById('pal'),its=document.getElementById('items'),op=document.getElementById('opts'),hb=document.getElementById('palHelp');if(!its||!op)return;
   // 各種の調整（大きさ・段・色・切り替えなど）は、タブの中ではなく「調整」の小窓へ。部品を選ぶボタンだけがタブに残る
@@ -3117,20 +3117,22 @@ function palPost(){const pal=document.getElementById('pal'),its=document.getElem
     const sw=b.querySelector('.sw');if(sw)sw.outerHTML=`<svg width="62" height="40" viewBox="0 0 62 40">${sv}</svg>`;});
   // 部品が2段に収まらないときは、右に「▲▼」を出して1段ずつ送る（指で上へ引くと家具を床へ運べるので、上下のスクロールは指では行わない）
   {let sc=document.getElementById('itScroll');if(!sc){sc=document.createElement('div');sc.id='itScroll';sc.innerHTML='<button data-sd="-1">▲</button><span></span><button data-sd="1">▼</button>';document.getElementById('palR').appendChild(sc);
-     sc.querySelectorAll('[data-sd]').forEach(b=>b.onclick=()=>{const i=document.getElementById('items');i.scrollBy({top:(+b.dataset.sd)*74,behavior:'smooth'});setTimeout(itScrollUpd,350);});
+     sc.querySelectorAll('[data-sd]').forEach(b=>b.onclick=()=>{const i=document.getElementById('items');const R=itRows(i),d=+b.dataset.sd,t=d>0?R.find(y=>y>i.scrollTop+6):[...R].reverse().find(y=>y<i.scrollTop-6);i.scrollTo({top:t==null?(d>0?i.scrollHeight:0):t,behavior:'smooth'});setTimeout(itScrollUpd,350);});
      its.addEventListener('scroll',()=>itScrollUpd(),{passive:true});}
    itScrollUpd();}
   // 壁の形と外壁の見本も、記号の代わりに絵にする
   its.querySelectorAll('[data-tool^="wShape_"],[data-tool^="wPreset_"]').forEach(b=>{const k=b.dataset.tool,E=EDGET[k];if(!E||(E.wshape==null&&!WPRESETS[E.wpreset]))return;if(!THUMB[k])THUMB[k]=edgeThumb(k);const ic=b.querySelector('div');if(THUMB[k]&&ic)ic.outerHTML=`<img src="${THUMB[k]}">`;});
-  if(editMode==='ext'&&palTab.ext==='ブロック'){const r=document.getElementById('bRot');if(r){r.innerHTML=`<div style="font-size:14px;line-height:14px;margin-bottom:1px">⟳</div>向き<small>${BKS.r}°（45°ずつ）</small>`;r.onclick=()=>bkTurn(45);}}
+  if(editMode==='ext'&&palTab.ext==='ブロック'){const r=document.getElementById('bRot');if(r){r.innerHTML=`<div style="font-size:14px;line-height:14px;margin-bottom:1px">⟳</div>向き<small>${BKS.r}°</small>`;r.onclick=()=>bkTurn(45);}}
   {const g=document.getElementById('bGarage2');if(g)g.onclick=()=>openGarage('new');}
   placeViewBar();}
+// 部品の列の、段ごとの上の位置（段の高さは部品の名前の長さで変わる）
+function itRows(i){const y0=i.firstElementChild?i.firstElementChild.offsetTop:0,S=new Set();for(const e of i.children)if(e.tagName!=='DIV')S.add(e.offsetTop-y0);return[...S].sort((a,b)=>a-b);}
 function itScrollUpd(){const i=document.getElementById('items'),sc=document.getElementById('itScroll');if(!i||!sc)return;const over=i.scrollHeight>i.clientHeight+4&&!document.getElementById('pal').classList.contains('collapsed');sc.style.display=over?'flex':'none';document.getElementById('palR').classList.toggle('ovf',over);
-  if(over){const pg=Math.round(i.scrollTop/74)+1,n=Math.ceil((i.scrollHeight-i.clientHeight)/74)+1;sc.querySelector('span').textContent=Math.min(pg,n)+'/'+n;}}
+  if(over){const R=itRows(i),mx=i.scrollHeight-i.clientHeight,n=R.filter(y=>y<mx-6).length+1,pg=i.scrollTop>mx-6?n:R.filter(y=>y<=i.scrollTop+6).length||1;sc.querySelector('span').textContent=Math.min(pg,n)+'/'+n;}}
 // 階と視点のボタンが、下のパレットに重なるときは横に並べる
 function placeViewBar(){const el=document.getElementById('lvbar'),vb=document.getElementById('viewbar'),pal=document.getElementById('pal');if(!el||!vb)return;
   vb.style.left='';vb.style.top=(el.offsetTop+el.offsetHeight+6)+'px';
-  const pt=pal&&!pal.classList.contains('hidden')&&getComputedStyle(pal).display!=='none'&&getComputedStyle(pal).visibility!=='hidden'?pal.getBoundingClientRect().top:innerHeight;
+  const pt=!UIL.on&&pal&&!pal.classList.contains('hidden')&&getComputedStyle(pal).display!=='none'&&getComputedStyle(pal).visibility!=='hidden'?pal.getBoundingClientRect().top:innerHeight;
   if(vb.getBoundingClientRect().bottom>pt-6){vb.style.top=el.offsetTop+'px';vb.style.left=(el.offsetLeft+el.offsetWidth+6)+'px';}}
 addEventListener('resize',()=>setTimeout(placeViewBar,50));
 document.addEventListener('pointerdown',e=>{const hb=document.getElementById('palHelp');if(hb&&hb.classList.contains('show')&&!hb.contains(e.target)&&!(e.target.closest&&e.target.closest('.qh')))hb.classList.remove('show');},true);
@@ -3209,7 +3211,7 @@ const rayBox=(b,O,D)=>{let t0=0,t1=1e9;for(let a=0;a<3;a++){if(Math.abs(D[a])<1e
 // 動く部分の行列の逆へ、線を移す（長さの比はそのままなので、距離はそのまま比べられる）
 function rayInv(M,O,D){const a=M[0],b=M[4],c=M[8],d=M[1],e=M[5],f=M[9],g=M[2],h=M[6],i=M[10],A=e*i-f*h,B=f*g-d*i,C=d*h-e*g,k=1/(a*A+b*B+c*C),I=[A,c*h-b*i,b*f-c*e,B,a*i-c*g,c*d-a*f,C,b*g-a*h,a*e-b*d],m=v=>[0,3,6].map(q=>(I[q]*v[0]+I[q+1]*v[1]+I[q+2]*v[2])*k);return[m([O[0]-M[12],O[1]-M[13],O[2]-M[14]]),m(D)];}
 function itemGeoT(o,O,D){const G=ITG.get(o.id);let bt=1e9;const hit=(A,H,O,D)=>{if(!H.b)H.b=fpBox(A)||[0,0,0,0,0,0];if(!rayBox(H.b,O,D))return;const h=rayHit(A,O,D);if(h&&h.t<bt)bt=h.t;};if(G&&G.a.length)hit(G.a,G,O,D);return bt;}
-pickItemRay=function(sx,sy){setupCam();const dx=(sx-CW/2)/focal,dy=-(sy-CH/2)/focal;const d=norm([FW[0]+RT[0]*dx+UP[0]*dy,FW[1]+RT[1]*dx+UP[1]*dy,FW[2]+RT[2]*dx+UP[2]*dy]);
+pickItemRay=function(sx,sy){setupCam();const dx=(sx-CW/2+SCX)/focal,dy=-(sy-CH/2)/focal;const d=norm([FW[0]+RT[0]*dx+UP[0]*dy,FW[1]+RT[1]*dx+UP[1]*dy,FW[2]+RT[2]*dx+UP[2]*dy]);
   let best=null,bt=1e9,far=1e9;for(const o of items){if(mode==='in'&&o.lv>curLv)continue;const [fw,fd]=fp(o),X=ITEMS[o.t]&&ITEMS[o.t].cockpit?{ox:0,oy:0,oz:0,sc:1}:itemXf(o);const x0=o.i-L/2,z0=o.j-W/2,y0=lvY(o.lv),c=[x0+fw/2,y0,z0+fd/2],dd=[X.ox,X.oy,X.oz];
     const lo=xfPt([x0,y0,z0],c,X.sc,dd),hi=xfPt([x0+fw,y0+itemHeight(o),z0+fd],c,X.sc,dd);
     let t0=0,t1=1e9,ok=true;for(let a=0;a<3;a++){if(Math.abs(d[a])<1e-9){if(eye[a]<lo[a]||eye[a]>hi[a]){ok=false;break;}continue;}let ta=(lo[a]-eye[a])/d[a],tb=(hi[a]-eye[a])/d[a];if(ta>tb)[ta,tb]=[tb,ta];t0=Math.max(t0,ta);t1=Math.min(t1,tb);if(t0>t1){ok=false;break;}}
@@ -3290,7 +3292,7 @@ function bkDeformHtml(B){const pc=B.pc||[0,0,0,0],P=(id,n,sm)=>SB('df:'+id,'',n,
   h+=P('reset:+','↺ 変形を全部戻す',null);return h;}
 const SB=(id,ic,n,sm,on)=>`<button class="it${on?' on':''}" data-sx="${id}">${ic?`<div style="font-size:15px;line-height:18px;margin-bottom:1px">${ic}</div>`:''}${n}${sm!=null?`<small>${sm}</small>`:''}</button>`;
 // 値の表示。行の頭に置き、動かすボタンはその右に並べる（作者の指示 2026-12-18）
-const SV=(n,v)=>`<div style="flex-basis:100%;height:0"></div><button class="it on sv" style="min-width:62px;pointer-events:none">${n}<small>${v}</small></button>`;
+const SV=(n,v)=>`<div style="flex-basis:100%;height:0"></div><button class="it on sv" style="min-width:62px;pointer-events:none">${n}<small>${String(v).replace(/\d+\.\d\d+(?=°)/g,x=>Math.round(x*10)/10)}</small></button>`;
 const fmtm=v=>(v>0?'+':'')+(Math.round(v*1000)/1000)+'m';
 function selActive(){return !!selbB()||(selSet.size>0&&(mode==='in'||editMode==='ext')&&editMode!=='view');}
 function selWinHtml(){const B=selbB();let h='';
@@ -3517,7 +3519,7 @@ function armEdit(kind,i0,i1,j0,j1){const P=armCfg().P;const inR=(i,j)=>i>=i0&&i<
    K=(a,v,on,n,sm,ic)=>`<button class="it${on?' on':''}" data-${a}="${v}" data-keep="1">${ic||''}${n}${sm?`<small>${sm}</small>`:''}</button>`,
    T=(t,ic,n,sm)=>`<button class="it${tool===t?' on':''}" data-tool="${t}"><div style="font-size:15px;line-height:18px;margin-bottom:2px">${ic}</div>${n}<small>${sm}</small></button>`,
    IMG=u=>u?`<img src="${u}" style="width:44px;height:30px;object-fit:contain;display:block;margin:0 auto 2px">`:'<div style="font-size:15px;line-height:18px;margin-bottom:2px">◆</div>',
-   HELP=t=>`<div style="padding:4px 10px;color:var(--dim);font-size:11.5px;max-width:270px">${t}</div>`;
+   HELP=t=>`<div style="padding:4px 10px;color:var(--dim);font-size:12px;max-width:270px">${t}</div>`;
  // 種類（脚のとき）：節ごとの形とつま先
  const _o=EXTTABS['履帯'];EXTTABS['履帯']=()=>{let h=_o();if(!legMode())return h;const g=legCfg();
    ['太ももの形','すねの形','足先の形'].forEach((nm,i)=>{h+=SEP(nm)+Object.entries(LSEG).map(([k,d])=>K('lseg',i+':'+k,g.S[i]===k,d.n,k==='armor'?'今までの節':d.sm,IMG(armIcon('seg',k)))).join('');});
@@ -3526,7 +3528,7 @@ function armEdit(kind,i0,i1,j0,j1){const P=armCfg().P;const inR=(i,j)=>i>=i0&&i<
  // 腕
  EXTTABS['腕']=()=>{const P=armCfg().P;let h=SEP('腕の先端')+Object.entries(ARMK).map(([k,d])=>K('armk',k,ARMSEL.k===k,d.n,d.sm,IMG(armIcon('tool',k)))).join('');
    if(ARMSEL.k==='claw')h+=SEP('ハサミの形')+Object.entries(CLAWS).map(([k,d])=>K('armcs',k,ARMSEL.cs===k,d.n,d.sm,IMG(armIcon('claw',k)))).join('');
-   h+=SEP('付ける')+`<div data-keep="1" style="padding:4px 8px;font-size:12px;line-height:1.5;min-width:92px">腕 ${P.length}本<br>${ARMSZN[ARMSEL.sz]}・${LSEG[ARMSEL.st].n}</div>`+T('armAdd','＋','腕を付ける','マスをタップ')+T('armDel','✕','腕を外す','タップ・囲む');
+   h+=SEP('付ける')+`<div data-keep="1" style="padding:4px 8px;font-size:13px;line-height:1.5;min-width:92px">腕 ${P.length}本<br>${ARMSZN[ARMSEL.sz]}・${LSEG[ARMSEL.st].n}</div>`+T('armAdd','＋','腕を付ける','マスをタップ')+T('armDel','✕','腕を外す','タップ・囲む');
    h+=SEP('先端')+Object.entries(ARMK).map(([k,d])=>B('armk',k,ARMSEL.k===k,d.n,d.sm)).join('');   // 「⚙ 調整」の小窓でも先端を選べる（作者の希望）
    if(ARMSEL.k==='claw')h+=SEP('ハサミの形 ')+Object.entries(CLAWS).map(([k,d])=>B('armcs',k,ARMSEL.cs===k,d.n,d.sm)).join('')+SEP('ハサミの大きさ')+`<div class="it" style="min-width:230px;display:flex;flex-direction:column;align-items:stretch;gap:2px"><input type="range" min="0.5" max="2" step="0.05" value="${ARMSEL.csz||1}" data-cszr="pre" style="width:210px"><small data-cszv="pre">×${(+(ARMSEL.csz||1)).toFixed(2)}（0.5〜2倍）</small></div>`+SEP('ハサミの長さ')+ARMLN.map((n,k)=>B('armfl',k,ARMSEL.fl===k,n)).join('')+SEP('袖の長さ')+CLAWSN.map((n,k)=>B('armsl',k,ARMSEL.sl===k,n)).join('');
    h+=SEP('大きさ')+[1,2,3,4,5].map(s=>B('armsz',s,ARMSEL.sz===s,ARMSZN[s],['','腕の長さ2.5m','3.5m','5m','7m','10m'][s])).join('');
@@ -3634,7 +3636,7 @@ function armSelP(){if(!SELG||SELG.kind!=='arm')return null;const P=armCfg().P.ma
 /* ================= 入力 ================= */
 const ptrs=new Map();let drag=null,pinch=null,grab=null,paint=null,boxs=null;
 function pickFloor(sx,sy){
-  setupCam();const dx=(sx-CW/2)/focal,dy=-(sy-CH/2)/focal;
+  setupCam();const dx=(sx-CW/2+SCX)/focal,dy=-(sy-CH/2)/focal;
   const d=norm([FW[0]+RT[0]*dx+UP[0]*dy,FW[1]+RT[1]*dx+UP[1]*dy,FW[2]+RT[2]*dx+UP[2]*dy]);
   if(Math.abs(d[1])<1e-4)return null;const t=(lvY(curLv)-eye[1])/d[1];if(t<0)return null;return[eye[0]+d[0]*t+L/2,eye[2]+d[2]*t+W/2];
 }
@@ -3689,7 +3691,7 @@ function pickEdge(sx,sy){const g=pickFloor(sx,sy);if(!g)return null;const rx=Mat
 let rotNextA=0,cargoSz='container',cargoMax=2,cargoShape=0,cargoCC=0;const CARGOSZ=['container','cargo1','cargo3','cargoflat','ltank','ltank2','shieldbox'],CARGOSHAPES=['平らに','ひな壇','ピラミッド'];
 let armWl=0,afThick=1,afTeeth=1,afShape=0,afRise=1,doorW=1,hoverWall=null,slopeDep=1,armHl=1,armTl=1,extBoxMode=false,extBox=null;const SLOPEDEPS=[[0.2,'急'],[0.55,'中'],[1,'緩']];
 // 外観の視点：視線が当たった外壁（装甲・窓を付ける辺）を探す
-function pickWall(sx,sy,mask){mask=mask||'rdh';setupCam();const ddx=(sx-CW/2)/focal,ddy=-(sy-CH/2)/focal;
+function pickWall(sx,sy,mask){mask=mask||'rdh';setupCam();const ddx=(sx-CW/2+SCX)/focal,ddy=-(sy-CH/2)/focal;
   const d=norm([FW[0]+RT[0]*ddx+UP[0]*ddy,FW[1]+RT[1]*ddx+UP[1]*ddy,FW[2]+RT[2]*ddx+UP[2]*ddy]);const e=[eye[0],eye[1]-(VT.bob||0),eye[2]];let best=null;const cl=effClear();
   const test=(k,i,j,dx,dz,off,ya,yb)=>{const g=edgeGeo(i,j,dx,dz);const [nx,,nz]=g.n;if(d[0]*nx+d[2]*nz>=0)return;
     const t=nx?(g.a[0]+nx*off-e[0])/d[0]:(g.a[1]+nz*off-e[2])/d[2];if(!(t>0)||(best&&t>=best.t))return;
@@ -3770,7 +3772,7 @@ function edgeApply(e){if(!e||!epaint)return;const key=e.i+','+e.j+','+e.d;const 
   if(epaint.changed){rebuildOcc();buildVehicle();rebuildOcc();}}
 // 扉をタップして開け閉め
 function tapDoor(x,y){const e=pickEdge(x,y);if(!e||e.dist>0.24)return false;const v=EDG[curLv]&&EDG[curLv].get(e.i+','+e.j+','+e.d);if(!v||v.t!=='door')return false;
-  const m=v.m||0;const dk=curLv+':'+(e.d===1?e.i-m:e.i)+','+(e.d===0?e.j-m:e.j)+','+e.d;const o=DOPEN.get(dk)||{v:0,hold:false};o.hold=!o.hold;DOPEN.set(dk,o);
+  const m=v.m||0;const dk=curLv+':'+(e.d===1?e.i-m:e.i)+','+(e.d===0?e.j-m:e.j)+','+e.d;const o=DOPEN.get(dk)||{v:0,hold:false};o.hold=!o.hold;if(!timeScale)o.v=o.hold?1:0;DOPEN.set(dk,o);
   toast(o.hold?'扉を開けておきます（もう一度タップで閉めます）':'扉を閉めます');return true;}
 
 // 車体基礎（足回りの編集）で、置いた履帯・脚・タイヤを「見る」でつかんでドラッグして動かす
@@ -4068,11 +4070,11 @@ function cargoFill(k,i0,i1,j0,j1){const d=ITEMS[cargoSz];const r=(i1-i0)>=(j1-j0
   if(!n)toast('甲板や屋上の空いている所に積めます');else toast(`${d.name}を${n}個積みました`);return n>0;}
 
 // 車台の形：1階の床の高さで、車体の外も含めてマスを拾う（広げられる範囲まで）
-function pickHullTile(sx,sy){setupCam();const dx=(sx-CW/2)/focal,dy=-(sy-CH/2)/focal;
+function pickHullTile(sx,sy){setupCam();const dx=(sx-CW/2+SCX)/focal,dy=-(sy-CH/2)/focal;
   const d=norm([FW[0]+RT[0]*dx+UP[0]*dy,FW[1]+RT[1]*dx+UP[1]*dy,FW[2]+RT[2]*dx+UP[2]*dy]);if(Math.abs(d[1])<1e-4)return null;const t=(FY-eye[1])/d[1];if(t<0)return null;
   const i=Math.floor(eye[0]+d[0]*t+L/2),j=Math.floor(eye[2]+d[2]*t+W/2);return[clamp(i,-(40-L),L-1+(40-L)),clamp(j,-(16-W),W-1+(16-W))];}
 // デッキ：その階の床の高さで、マス目の外も含めて拾う
-function pickDeckTile(sx,sy,k){setupCam();const dx=(sx-CW/2)/focal,dy=-(sy-CH/2)/focal;
+function pickDeckTile(sx,sy,k){setupCam();const dx=(sx-CW/2+SCX)/focal,dy=-(sy-CH/2)/focal;
   const d=norm([FW[0]+RT[0]*dx+UP[0]*dy,FW[1]+RT[1]*dx+UP[1]*dy,FW[2]+RT[2]*dx+UP[2]*dy]);if(Math.abs(d[1])<1e-4)return null;const t=(lvY(k)-eye[1])/d[1];if(t<0)return null;
   const i=Math.floor(eye[0]+d[0]*t+L/2),j=Math.floor(eye[2]+d[2]*t+W/2);return[clamp(i,-(40-L),L-1+(40-L)),clamp(j,-(16-W),W-1+(16-W))];}
 // 囲んだ四角を車台に足す（外へ広げる）／削る（空いた外周は詰める）
@@ -4098,7 +4100,7 @@ function hullEdit(i0,i1,j0,j1,v){
 // 画面のタップから、見えている家具・装備を探す（すべての階）
 function itemHeight(o){const d=ITEMS[o.t];if(d.cargo)return cargoN(o)*d.cargo.h;if(d.special==='support')return Math.max(0.5,supportTop(o)-lvY(o.lv));
   if(d.crane||o.t==='pcrane')return 2.6;if(['shipmast','mast'].includes(o.t))return 3.5;if(o.t==='bridgetower')return 2.3;if(o.t==='radar')return 2.0;return d.h||1.3;}
-function pickItemRay(sx,sy){setupCam();const dx=(sx-CW/2)/focal,dy=-(sy-CH/2)/focal;const d=norm([FW[0]+RT[0]*dx+UP[0]*dy,FW[1]+RT[1]*dx+UP[1]*dy,FW[2]+RT[2]*dx+UP[2]*dy]);
+function pickItemRay(sx,sy){setupCam();const dx=(sx-CW/2+SCX)/focal,dy=-(sy-CH/2)/focal;const d=norm([FW[0]+RT[0]*dx+UP[0]*dy,FW[1]+RT[1]*dx+UP[1]*dy,FW[2]+RT[2]*dx+UP[2]*dy]);
   let best=null,bt=1e9;for(const o of items){if(mode==='in'&&o.lv>curLv)continue;const [fw,fd]=fp(o);const x0=o.i-L/2,z0=o.j-W/2,y0=lvY(o.lv),lo=[x0,y0,z0],hi=[x0+fw,y0+itemHeight(o),z0+fd];
     let t0=0,t1=1e9,ok=true;for(let a=0;a<3;a++){if(Math.abs(d[a])<1e-9){if(eye[a]<lo[a]||eye[a]>hi[a]){ok=false;break;}continue;}let ta=(lo[a]-eye[a])/d[a],tb=(hi[a]-eye[a])/d[a];if(ta>tb)[ta,tb]=[tb,ta];t0=Math.max(t0,ta);t1=Math.min(t1,tb);if(t0>t1){ok=false;break;}}
     if(ok&&t0<bt){bt=t0;best=o;}}
@@ -4355,7 +4357,7 @@ async function shRender(){const fe=document.getElementById('shFolders'),bar=docu
     return`<div class="gc"><div class="gi"${gImgCSS(v.img)}>${v.img?'':'絵なし'}</div><div class="gt" data-snm="${v.id}">${escH(v.name)}${v.bp||toBp?'<span class="gtag bp">📐 設計図</span>':''}</div>
       <small>${s}<br>${fmtT(v.t)}・${SHFROM[v.from]||''}・${Math.round(v.data.length/1024)}KB${toBp?'<br>車庫に入れると設計図になります':''}</small>
       <div class="gcb"><button data-sg="${v.id}" class="on">車庫に入れる</button><button data-sd="${v.id}" class="alert">削除</button><button data-sr="${v.id}">名前</button><button data-sm="${v.id}">移す</button><button data-sx="${v.id}">複製</button></div></div>`;}).join('')
-    :`<div style="color:var(--dim);padding:10px;font-size:12px">このフォルダはまだ空です。上の「今の車両をこのフォルダへ」か、車庫のカードの「書き出す」で入れられます。</div>`;
+    :`<div style="color:var(--dim);padding:10px;font-size:13px">このフォルダはまだ空です。上の「今の車両をこのフォルダへ」か、車庫のカードの「書き出す」で入れられます。</div>`;
   const byId=id=>SH.list.find(x=>x.id===id);
   el.querySelectorAll('[data-sg]').forEach(b=>b.onclick=()=>{const v=byId(b.dataset.sg);if(!v)return;const list=garageList();const bp=bpMark(v.from,v.data,v.bp);
     list.push({id:'v'+Date.now(),name:v.name,t:Date.now(),data:v.data,img:v.img,bp});if(garageSave(list)){renderGarage();toast(`「${v.name}」を車庫に入れました${bp?'（📐 設計図）':''}。車庫のタブで「読み込む」と使えます`);}});
@@ -4412,13 +4414,13 @@ addEventListener('pagehide',asFlush);document.addEventListener('visibilitychange
 // 車庫の画面の「自動保存の控え」
 function asRenderKeeps(){const el=document.getElementById('gKeeps');if(!el)return;
   asList().then(list=>{el.innerHTML=list.length?list.map(o=>`<div class="gc"><div class="gi"${gImgCSS(o.img)}>${o.img?'':'絵なし'}</div><div class="gt">${escH(o.name)}</div><small>${o.sum||''}<br>${fmtT(o.t)}・${ASWHY[o.why]||''}・${Math.round(o.data.length/1024)}KB</small>
-      <div class="gcb k2"><button data-kl="${o.id}" class="on">この控えに戻す</button><button data-ks="${o.id}">車庫に入れる</button></div></div>`).join(''):'<div style="color:var(--dim);padding:6px 10px;font-size:12px">まだ控えはありません。車両を切り替える前と、変えている間は10分ごとに自動で残ります</div>';
+      <div class="gcb k2"><button data-kl="${o.id}" class="on">この控えに戻す</button><button data-ks="${o.id}">車庫に入れる</button></div></div>`).join(''):'<div style="color:var(--dim);padding:6px 10px;font-size:13px">まだ控えはありません。車両を切り替える前と、変えている間は10分ごとに自動で残ります</div>';
     el.querySelectorAll('[data-kl]').forEach(b=>b.onclick=async()=>{const o=await asGet(+b.dataset.kl).catch(()=>null);if(!o)return;let v;try{v=JSON.parse(o.data);}catch(e){toast('この控えは読み込めません');return;}
       asFlush();await asKeep('rs');pushHistSlot();vehUiReset();restore(v);items=items.filter(it=>ITEMS[it.t]);selSet.clear();pending=null;setCurSlot(null);AS.last=o.data;
       curLv=0;changed(true);setMode(mode);buildPalette();closeGarage();toast(`${fmtT(o.t)}の控えに戻しました。車庫の車両は変わりません（残すときは車庫で名前を付けて保存。「戻す」で前の車両に戻せます）`);});
     el.querySelectorAll('[data-ks]').forEach(b=>b.onclick=async()=>{const o=await asGet(+b.dataset.ks).catch(()=>null);if(!o)return;const list=garageList();const n=`${o.name}（控え ${fmtT(o.t)}）`;
       list.push({id:'v'+Date.now(),name:n,t:Date.now(),data:o.data,img:o.img});if(garageSave(list)){renderGarage();toast(`「${n}」として車庫に入れました`);}});
-  }).catch(()=>{el.innerHTML='<div style="color:var(--dim);padding:6px 10px;font-size:12px">この端末では控えの保存場所が使えません</div>';});}
+  }).catch(()=>{el.innerHTML='<div style="color:var(--dim);padding:6px 10px;font-size:13px">この端末では控えの保存場所が使えません</div>';});}
 // ---- 凹凸の追従（製造面の更新リストの7つ目 2026-12-18。作者が1B・2B・3Bを選択）----
 // GGF(x,z)：足回りの面（車体と一緒に傾いた地面の面）から見た、車両の中の位置 x,z の地面の高さ。運転中でなければ null
 let GGF=null;
@@ -4592,7 +4594,7 @@ EXTTABS['塗装']=()=>{const B=(attr,v,on,n,sm,ic,st)=>`<button class="it${on?' 
   else h+=T(PB.erase?'装甲床を元に':'装甲床を塗る','ドラッグで囲む')+`<button class="it${tool==='horoPaint'?' on':''}" data-phoro="1"><div class="sw" style="${patCss('solid')}"></div>${PB.erase?'幌を元に':'幌を塗る'}<small>ドラッグで囲む</small></button>`+ER;
   h+=SEP('まとめて')+`<button class="it" data-pwhole="1"><div style="font-size:15px;line-height:18px;margin-bottom:2px">🚚</div>車両の外側を全部<small>家具は塗らない</small></button>`;
   const note=furn?'家具は色と汚れだけ塗れます（材質と模様は、武装・クレーン・採掘・積荷だけ）。':gearish?'足回りと腕は、色・模様・汚れを塗れます（材質は腕の武装（回転機関砲・大砲・ミサイルポッド）の先だけに付きます）。':(PB.tgt==='af'?'幌は布なので、材質と模様は付かず、主色と汚れになります。':'');
-  return h+`<div style="padding:4px 10px;color:var(--dim);font-size:11.5px;max-width:300px">①で色・模様・材質・汚れを選び、②で塗る物を選んで、③で塗ります。${note}黒・灰色の金属やゴム、ガラス、灯りは塗りません。</div>`;};
+  return h+`<div style="padding:4px 10px;color:var(--dim);font-size:12px;max-width:300px">①で色・模様・材質・汚れを選び、②で塗る物を選んで、③で塗ります。${note}黒・灰色の金属やゴム、ガラス、灯りは塗りません。</div>`;};
 {const _bp=buildPalette;buildPalette=function(){_bp();const pal=document.getElementById('pal');if(!pal||!PTAB())return;
   const re=(fn)=>{fn();PB.erase=false;ptSync();const tl=ptTool();if(tool!==tl&&!['horoPaint','horoReset'].includes(tool))pickTool(tl);buildPalette();};
   pal.querySelectorAll('[data-pcol]').forEach(b=>b.onclick=()=>re(()=>{paintCols[paintSlot]=b.dataset.pcol;paintSlot=(paintSlot+1)%3;}));
@@ -4779,7 +4781,7 @@ function tcH(u,v){const k=TC.kind,e=smooth01(Math.min(u,v,TC.LEN-u,TC.WID-v)/TC.
       if(d<r)h+=hh*(0.5+0.5*Math.cos(d/r*Math.PI));}return e*h;}
   return 0;}
 function tcIn(x,z){if(!TC.loc||!BUILDMODE)return false;const u=x-TC.loc.x0,v=z-TC.loc.z0;return u>=0&&v>=0&&u<=TC.LEN&&v<=TC.WID;}
-function mudSink(){return TC.kind==='mud'&&tcIn(VEH.x,VEH.z)?0.55+0.15*Math.sin(performance.now()/700):0;}
+function mudSink(){return TC.kind==='mud'&&tcIn(VEH.x,VEH.z)?0.55+0.15*Math.sin(ANIMT/0.7):0;}
 // 試験場の細かい地面（0.8m間隔）。外周に黄色と黒の縞、泥地は濡れた茶色
 function courseArrays(){const L0=TC.loc,S=0.8,x0=L0.x0-TC.M,z0=L0.z0-TC.M,NX=Math.round((TC.LEN+TC.M*2)/S),NZ=Math.round((TC.WID+TC.M*2)/S);
   const H=new Float32Array((NX+1)*(NZ+1));for(let j=0;j<=NZ;j++)for(let i=0;i<=NX;i++)H[j*(NX+1)+i]=groundH(x0+i*S,z0+j*S)+0.02;
@@ -4796,8 +4798,8 @@ function courseDraw(WM){if(!BUILDMODE||!TC.loc)return;const L0=TC.loc;if(Math.hy
   if(!GM.course||GM.courseK!==TC.kind){const T=courseArrays();GM.course=GM.course||mkMesh();GM.courseK=TC.kind;gl.bindBuffer(gl.ARRAY_BUFFER,GM.course.tri.buf);gl.bufferData(gl.ARRAY_BUFFER,T,gl.STATIC_DRAW);GM.course.tri.count=T.length/STRIDE;}
   drawMesh(GM.course,WM);}
 function tcPanel(){let el=document.getElementById('tcPanel');if(!TC.on){if(el)el.remove();return;}
-  if(!el){el=document.createElement('div');el.id='tcPanel';el.style.cssText='position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:40;background:rgba(28,24,20,0.92);border:1px solid #6a5a40;border-radius:10px;padding:8px 10px;color:#f0e6d2;font-size:13px;max-width:96vw';document.body.appendChild(el);}
-  const B=(a,v,on,n)=>`<button data-${a}="${v}" style="margin:2px;padding:7px 10px;border-radius:7px;border:1px solid #7a6a4a;background:${on?'#e8a23a':'#3a3228'};color:${on?'#201810':'#f0e6d2'};font-size:13px;touch-action:manipulation">${n}</button>`;
+  if(!el){el=document.createElement('div');el.id='tcPanel';el.style.cssText='position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:40;background:rgba(28,24,20,0.92);border:1px solid #6a5a40;border-radius:10px;padding:8px 10px;color:#f0e6d2;font-size:14px;max-width:96vw';document.body.appendChild(el);}
+  const B=(a,v,on,n)=>`<button data-${a}="${v}" style="margin:2px;padding:7px 10px;border-radius:7px;border:1px solid #7a6a4a;background:${on?'#e8a23a':'#3a3228'};color:${on?'#201810':'#f0e6d2'};font-size:14px;touch-action:manipulation">${n}</button>`;
   el.innerHTML=`<div style="margin-bottom:3px">🏁 歩行の試験場　<b>試験場</b></div>`+Object.entries(TCK).map(([k,n])=>B('tck',k,TC.kind===k,n)).join('')
     +`<div style="margin:5px 0 3px"><b>動き</b>（押すと自動で動き続けます）</div>`+Object.entries(TCM).map(([k,[n]])=>B('tcm',k,TC.mv===k,n)).join('')+B('tcm','',!TC.mv,'■ 止める')+B('tcx',1,false,'✕ 試験を終える');
   el.querySelectorAll('[data-tck]').forEach(b=>b.onclick=()=>{TC.kind=b.dataset.tck;tcStart();});
@@ -4888,8 +4890,8 @@ function cbBuildOpp(src){
     if(lg){try{const G=legGeom();cyc=Math.max(.5,2*(22*Math.PI/180)*Math.max(1,G.reach+W*.25)/.5);}catch(e){}}
     const frames=[];
     try{for(let k=0;k<=N;k++){const idle=k===N;travel=idle?0:k*P/N;driving=!idle;
-        if(lg){LEGST.ph=idle?0:k/N;LEGST.amp=idle?0:1;LEGST.tr=travel;LEGST.t=performance.now()/1000;LEGST.ot=LEGST.t;LEGST.off=null;LEGST.h=null;LEGST.dir=1;}
-        const ops=[];CBREC=ops;try{drawVehBody(CB.sky||skyAt(13),performance.now()/1000,false);}finally{CBREC=null;}frames.push(ops);}}
+        if(lg){LEGST.ph=idle?0:k/N;LEGST.amp=idle?0:1;LEGST.tr=travel;LEGST.t=ANIMT;LEGST.ot=performance.now()/1000;LEGST.off=null;LEGST.h=null;LEGST.dir=1;}
+        const ops=[];CBREC=ops;try{drawVehBody(CB.sky||skyAt(13),ANIMT,false);}finally{CBREC=null;}frames.push(ops);}}
     finally{VPm=pVP;travel=sTr;driving=sDr;Object.assign(LEGST,sLS);}
     R.frames=frames;R.ops=frames[lg?N:0];R.lev=legLevel();R.ry=legReachY();R.sr=suspR();R.sk=suspK();R.N=N;R.P=P;R.cyc=cyc;R.lg=lg;R.trav=0;R.ph=0;R.still=0;R.GM=Object.assign({},GM);R.VS=VS;R.LEGM=LEGM;
   }catch(e){err=e;console.error(e);}
@@ -4914,7 +4916,7 @@ function cbLog(s){CB.log.unshift(s);if(CB.log.length>6)CB.log.length=6;CB.uiT=0;
 // 試験場の端に近づくと真ん中へ戻る。大破や足回りが壊れて動けないときは止まる。戻り値は driveInput と同じ [前後, 左右]
 function cbDodgeInput(){const O=CB.opp;if(!CB.on||!CB.dodge||!O||!DRIVE.on)return null;const me=cbMe();if(!me)return null;
   const D=cbD(CFG.dmg||(CFG.dmg={z:{},c:{}}));if(cbSpeedMul(me,D)<=0)return[0,0];
-  const now=performance.now()/1000,G=CB.dg;if(now>G.t){G.t=now+3+Math.random()*4;if(Math.random()<0.55)G.side=-G.side;G.surge=Math.random()<0.5?(Math.random()<0.5?-1:1):0;}
+  const now=ANIMT,G=CB.dg;if(now>G.t){G.t=now+3+Math.random()*4;if(Math.random()<0.55)G.side=-G.side;G.surge=Math.random()<0.5?(Math.random()<0.5?-1:1):0;}
   const dx=O.x-VEH.x,dz=O.z-VEH.z,dist=Math.hypot(dx,dz)||1,ux=dx/dist,uz=dz/dist;
   const want=clamp(0.5*(me.maxR||200),30,70);let mx=-uz*G.side,mz=ux*G.side;
   const k=clamp((dist-want)/20,-1,1)+(G.surge||0)*0.35;mx+=ux*k;mz+=uz*k;
@@ -5042,7 +5044,7 @@ function cbDraw(sky){const O=CB.opp;if(!O||!O.ops)return;const WM=worldMatrix();
   if(gls.length){gl.depthMask(false);for(const op of gls)drawMesh(op.m,M4.mul(OM,op.M||MODEL_ID),op.o);gl.depthMask(true);}
   dmgOff();if(dOn)try{dmgEmit(O,O.dmg,{x:O.x,y:O.y,z:O.z,h:O.h},DMG.dt);}catch(e){console.error(e);}
   // 大破した相手は煙を上げる
-  if(cbWreck(O,O.dmg)&&Math.random()<0.3){const p=cbToW({x:O.x,y:O.y,z:O.z,h:O.h},[cbRnd(-O.hl,O.hl)*0.5,O.H,cbRnd(-O.hw,O.hw)*0.5]);CB.fx.push({x:p[0],y:p[1],z:p[2],r:1,gr:1.5,col:[0.2,0.19,0.18],a:0.5,life:3,max:3,vy:1.6});}
+  if(timeScale&&cbWreck(O,O.dmg)&&Math.random()<0.3){const p=cbToW({x:O.x,y:O.y,z:O.z,h:O.h},[cbRnd(-O.hl,O.hl)*0.5,O.H,cbRnd(-O.hw,O.hw)*0.5]);CB.fx.push({x:p[0],y:p[1],z:p[2],r:1,gr:1.5,col:[0.2,0.19,0.18],a:0.5,life:3,max:3,vy:1.6});}
   cbSprites(WM);}
 function cbSprites(WM,SH,FX){SH=SH||CB.shots;FX=FX||CB.fx;const A=[],B=[];const P=p=>{const x=p[0],y=p[1],z=p[2];return[WM[0]*x+WM[4]*y+WM[8]*z+WM[12],WM[1]*x+WM[5]*y+WM[9]*z+WM[13],WM[2]*x+WM[6]*y+WM[10]*z+WM[14]];};
   const put=(arr,p,col,a,r)=>{const q=P(p);for(const [u,v] of[[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]])arr.push(q[0],q[1],q[2],u,v,col[0],col[1],col[2],a,r);};
@@ -5128,13 +5130,13 @@ function dmgFxStep(dt){if(!dt)return;for(const f of DMG.fx){f.life-=dt;if(f.g)f.
 // ---- 試験場の小窓：相手を選ぶ・撃つ／止める・撃ち返す・狙う所・全部直す ----
 function cbBarsHTML(V,D,title){const C=cbCtrl(V,D,V===cbMe()&&STATS.fire?STATS.fire.bonus:null),sm=cbSpeedMul(V,D),wr=cbWreck(V,D);
   const bar=z=>{const f=cbZf(V,D,z),Q=V.zones[z];const col=f>0.6?'#7ac070':f>0.3?'#e0b040':'#e05a40';
-    return`<div style="display:flex;align-items:center;gap:5px;font-size:11.5px"><span style="width:4.6em;white-space:nowrap">${ZN[z]}</span><span style="flex:1;height:7px;background:#3a332a;border-radius:4px;overflow:hidden"><i style="display:block;height:100%;width:${Math.round(f*100)}%;background:${col}"></i></span><span style="width:8.4em;text-align:right;opacity:.85;white-space:nowrap;font-size:10.5px" title="耐久 ${Math.round(f*Q.hp)}/${Q.hp}・装甲 ${Math.round(Q.mm)}mm（覆う所 ${Math.round(Q.cov*100)}%）">${Math.round(f*100)}%・装甲${Math.round(Q.mm)}mm</span></div>`;};
+    return`<div style="display:flex;align-items:center;gap:5px;font-size:12px"><span style="width:4.6em;white-space:nowrap">${ZN[z]}</span><span style="flex:1;height:7px;background:#3a332a;border-radius:4px;overflow:hidden"><i style="display:block;height:100%;width:${Math.round(f*100)}%;background:${col}"></i></span><span style="width:8.4em;text-align:right;opacity:.85;white-space:nowrap;font-size:12px" title="耐久 ${Math.round(f*Q.hp)}/${Q.hp}・装甲 ${Math.round(Q.mm)}mm（覆う所 ${Math.round(Q.cov*100)}%）">${Math.round(f*100)}%・装甲${Math.round(Q.mm)}mm</span></div>`;};
   const br=V.comps.filter(c=>cbBroken(D,c)).map(c=>c.name);
   return`<div style="margin:4px 0 2px"><b>${title}</b>${wr?' <span style="color:#ff7050">大破</span>':sm<=0?' <span style="color:#ff7050">動けない</span>':sm<0.99?` <span style="color:#e0b040">速さ${Math.round(sm*100)}%</span>`:''}</div>${ZK.map(bar).join('')}
-    <div style="font-size:11px;opacity:.85;margin-top:2px">火器管制席 ${C.seats}・撃てる火器 ${C.list.length}/${C.all}門${C.bonus?'・命中の補正+'+C.bonus+'%':''}${br.length?'<br><span style="color:#ff9070">壊れた部品：'+br.join('・')+'</span>':''}</div>`;}
+    <div style="font-size:12px;opacity:.85;margin-top:2px">火器管制席 ${C.seats}・撃てる火器 ${C.list.length}/${C.all}門${C.bonus?'・命中の補正+'+C.bonus+'%':''}${br.length?'<br><span style="color:#ff9070">壊れた部品：'+br.join('・')+'</span>':''}</div>`;}
 function cbPanel(){let el=document.getElementById('cbPanel');if(!CB.on||!TC.on){if(el)el.remove();return;}
-  if(!el){el=document.createElement('div');el.id='cbPanel';el.style.cssText='position:fixed;left:8px;top:150px;z-index:41;width:min(320px,48vw);max-height:calc(100vh - 400px);overflow:auto;background:rgba(28,24,20,0.92);border:1px solid #6a5a40;border-radius:10px;padding:7px 9px;color:#f0e6d2;font-size:12.5px;touch-action:manipulation';document.body.appendChild(el);}
-  const B=(k,on,n,x)=>`<button data-cb="${k}" style="margin:2px;padding:6px 8px;border-radius:7px;border:1px solid #7a6a4a;background:${on?'#e8a23a':'#3a3228'};color:${on?'#201810':'#f0e6d2'};font-size:12.5px;touch-action:manipulation" ${x||''}>${n}</button>`;
+  if(!el){el=document.createElement('div');el.id='cbPanel';el.style.cssText='position:fixed;left:8px;top:150px;z-index:41;width:min(320px,48vw);max-height:calc(100vh - 400px);overflow:auto;background:rgba(28,24,20,0.92);border:1px solid #6a5a40;border-radius:10px;padding:7px 9px;color:#f0e6d2;font-size:13px;touch-action:manipulation';document.body.appendChild(el);}
+  const B=(k,on,n,x)=>`<button data-cb="${k}" style="margin:2px;padding:6px 8px;border-radius:7px;border:1px solid #7a6a4a;background:${on?'#e8a23a':'#3a3228'};color:${on?'#201810':'#f0e6d2'};font-size:13px;touch-action:manipulation" ${x||''}>${n}</button>`;
   const O=CB.opp;
   el.innerHTML=`<div style="display:flex;align-items:center"><b style="flex:1">⚔ 射撃の試験</b>${B('min',CB.min,CB.min?'▸ 広げる':'▾ 小さく')}${B('x',false,'✕')}</div>
     <div>${B('pick',!O,O?'相手を替える':'相手を選ぶ')}${O?B('rm',false,'相手を下げる'):''}</div>
@@ -5151,19 +5153,19 @@ function cbPanel(){let el=document.getElementById('cbPanel');if(!CB.on||!TC.on){
 function cbPanelUpd(){const el=document.getElementById('cbStat');if(!el)return;const me=cbMe();if(!me){el.innerHTML='';return;}
   let h=cbBarsHTML(me,cbD(CFG.dmg||(CFG.dmg={z:{},c:{}})),'自分');
   if(CB.opp){const d=Math.round(Math.hypot(CB.opp.x-VEH.x,CB.opp.z-VEH.z));h+=cbBarsHTML(CB.opp,CB.opp.dmg,`相手「${CB.opp.name.replace(/</g,'&lt;')}」 ${d}m`);}
-  h+=`<div style="margin-top:4px;font-size:11px;line-height:1.45;opacity:.9">${CB.log.map(s=>'・'+s.replace(/</g,'&lt;')).join('<br>')}</div>`;el.innerHTML=h;}
+  h+=`<div style="margin-top:4px;font-size:12px;line-height:1.45;opacity:.9">${CB.log.map(s=>'・'+s.replace(/</g,'&lt;')).join('<br>')}</div>`;el.innerHTML=h;}
 function cbFire(on){if(on===CB.fire)return;CB.fire=on;if(on){CB.bat0=battle;if(!battle){battle=true;try{redecideAll();}catch(e){}}}else if(!CB.bat0&&battle){battle=false;try{redecideAll();}catch(e){}}
   const b=document.getElementById('bBattle');if(b){b.classList.toggle('on',battle);b.textContent=battle?'⚠ 配置解除':'⚠ 戦闘配置';}if(document.getElementById('cbPanel'))cbPanel();}
 async function cbPick(){let ov=document.getElementById('cbPick');if(ov)ov.remove();ov=document.createElement('div');ov.id='cbPick';
   ov.style.cssText='position:fixed;inset:0;z-index:80;background:rgba(10,8,6,0.6);display:flex;align-items:center;justify-content:center';document.body.appendChild(ov);
   const box=document.createElement('div');box.style.cssText='background:#241e18;border:1px solid #6a5a40;border-radius:12px;padding:10px;color:#f0e6d2;width:min(560px,94vw);max-height:84vh;overflow:auto';ov.appendChild(box);
-  box.innerHTML='<div style="display:flex"><b style="flex:1;font-size:15px">⚔ 相手の車両を選ぶ</b><button data-c="x" style="min-width:40px;min-height:34px">✕</button></div><div class="note" style="opacity:.8;font-size:12px;margin:4px 0">車庫・受け渡しフォルダ・見本の車両から選べます。相手が撃ち返すには、武装と火器管制席が要ります。</div><div id="cbPickL">読み込み中…</div>';
+  box.innerHTML='<div style="display:flex"><b style="flex:1;font-size:15px">⚔ 相手の車両を選ぶ</b><button data-c="x" style="min-width:40px;min-height:34px">✕</button></div><div class="note" style="opacity:.8;font-size:13px;margin:4px 0">車庫・受け渡しフォルダ・見本の車両から選べます。相手が撃ち返すには、武装と火器管制席が要ります。</div><div id="cbPickL">読み込み中…</div>';
   box.querySelector('[data-c="x"]').onclick=()=>ov.remove();ov.onclick=e=>{if(e.target===ov)ov.remove();};
   const L_=[];for(const [k,v] of Object.entries(SAMPLEV))L_.push({g:'見本の車両',name:v.n,sm:v.sm,src:{sample:k,name:v.n}});
   for(const v of garageList())if(v.data)L_.push({g:'車庫',name:v.name,img:v.img,sm:(()=>{try{return vehSummary(JSON.parse(v.data));}catch(e){return'';}})(),src:{data:v.data,name:v.name}});
   try{const a=await shAll();const fs=a.filter(x=>x.kind==='f');for(const v of a)if(v.kind==='v'&&v.data){const f=fs.find(x=>x.id===v.folder);L_.push({g:'受け渡し'+(f?'「'+f.name+'」':''),name:v.name,img:v.img,sm:SHFROM[v.from]||'',src:{data:v.data,name:v.name}});}}catch(e){}
   const el=box.querySelector('#cbPickL');let h='',g0='';L_.forEach((x,n)=>{if(x.g!==g0){g0=x.g;h+=`<div style="margin:8px 0 3px;font-weight:700">${x.g.replace(/</g,'&lt;')}</div>`;}
-    h+=`<button data-n="${n}" style="display:inline-flex;flex-direction:column;align-items:center;width:150px;margin:3px;padding:5px;border-radius:8px;border:1px solid #6a5a40;background:#3a3228;color:#f0e6d2;vertical-align:top">${x.img?`<img src="${x.img}" style="width:136px;height:85px;object-fit:cover;border-radius:5px">`:'<div style="width:136px;height:85px;display:flex;align-items:center;justify-content:center;opacity:.6;font-size:11px">絵なし</div>'}<span style="font-size:12.5px;margin-top:3px">${x.name.replace(/</g,'&lt;')}</span><small style="opacity:.7;font-size:10.5px">${(x.sm||'').replace(/</g,'&lt;')}</small></button>`;});
+    h+=`<button data-n="${n}" style="display:inline-flex;flex-direction:column;align-items:center;width:156px;margin:3px;padding:5px;white-space:normal;border-radius:8px;border:1px solid #6a5a40;background:#3a3228;color:#f0e6d2;vertical-align:top">${x.img?`<img src="${x.img}" style="width:136px;height:85px;object-fit:cover;border-radius:5px">`:'<div style="width:136px;height:85px;display:flex;align-items:center;justify-content:center;opacity:.6;font-size:12px">絵なし</div>'}<span style="font-size:13px;margin-top:3px">${x.name.replace(/</g,'&lt;')}</span><small style="opacity:.7;font-size:12px">${(x.sm||'').replace(/</g,'&lt;')}</small></button>`;});
   el.innerHTML=h||'車両がありません';el.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{const x=L_[+b.dataset.n];ov.remove();toast('相手の車両を組み立てています…');setTimeout(()=>cbSetOpp(x.src),30);});}
 function isWpnS(s){return !!(s&&typeof s.e==='string'&&s.e.startsWith('wpn_')&&EDGET[s.e]);}
 function xfPartM(p,M){for(const f of p.faces||[]){f.v=f.v.map(q=>m4pt(M,q));if(f.fc)f.fc=m4pt(M,f.fc);if(f.n){f.n=norm(m4dir(M,f.n));f.s=shadeOf(f.n);}}
@@ -5265,7 +5267,7 @@ function bsFineSet(s,sg,f,i,dv,abs){const a=(s[f]||[0,0,0]).slice(),k=sg<0?MIRS[
 function bsFineHtml(s,isW){const fo=(s&&s.fo)||[0,0,0],rt=(s&&s.rt)||[0,0,0],B=(id,ic,n,sm)=>`<button class="it" data-fx="${id}">${ic?`<div style="font-size:15px;line-height:18px;margin-bottom:1px">${ic}</div>`:''}${n}${sm!=null?`<small>${sm}</small>`:''}</button>`;
   const w=SELS&&SELS.q!=null?BSW.find(x=>x.q===SELS.q):SELW?BSW.find(x=>x.q===SELW.q):null;let N=w&&w.N;if(!N&&s&&s.N)N=s.N;if(!N)N=[0,0,1];const A=bsAxes(N),wall=Math.abs(A.N[1])<0.97;
   const dirN=v=>Math.abs(v[0])>=Math.abs(v[2])?(v[0]*FRONT>0?'前へ':'後ろへ'):(v[2]*FRONT>0?'右へ':'左へ'),opp={'前へ':'後ろへ','後ろへ':'前へ','右へ':'左へ','左へ':'右へ'};
-  const u1=wall?'上へ':dirN(A.a1),d1=wall?'下へ':opp[u1],u2=dirN(A.a2),d2=opp[u2],st=SELSTEP,fm=v=>(v>0?'+':'')+r3(v)+'m',dg=v=>(v>0?'+':'')+v+'°';
+  const u1=wall?'上へ':dirN(A.a1),d1=wall?'下へ':opp[u1],u2=dirN(A.a2),d2=opp[u2],st=SELSTEP,fm=v=>(v>0?'+':'')+r3(v)+'m',dg=v=>(v>0?'+':'')+Math.round(v*10)/10+'°';
   let h=STEPROW().replace(/data-sx="st:/g,'data-fx="st:');
   h+=`<div class="ahd">細かく動かす（基準点からのずれ・${st}mずつ）</div>`;
   h+=SV(wall?'上下':'前後',fm(fo[0]))+B('fo0:-','',d1,st+'m')+B('fo0:+','',u1,st+'m')+B('fo0:r','↺','最初に',null);
@@ -5351,7 +5353,7 @@ function fpPipes(out,n0,s){const K=s>0?'P+':'P-';if((fpT(K)||{}).off){out.length
 function fpTrackM(R){const T=R.T&&R.T.fx;if(!T||CBREC)return null;const U=R.units,x0=Math.min(...U.map(u=>u.idl.x)),x1=Math.max(...U.map(u=>u.spr.x));return fpM(T,[(x0+x1)/2,Math.max(...U.map(u=>u.top))/2,R.zc]);}
 function fpWithTrack(base,n0,R){if(CB.building)return;const M=fpTrackM(R);if(M)xfParts(base.slice(n0),M);}
 /* ---- 小窓の行（選んだ物・足回りで同じ） ---- */
-function fpRows(T,size){T=T||{};const o=T.o||[0,0,0],r=T.r||[0,0,0],s=T.s||1,st=SELSTEP,dg=v=>(v>0?'+':'')+v+'°',mv=(a,n,sg,A,B,C,D)=>SV(n,fmtm(o[a]*sg)||'0m')+SB('ff:'+a+',-1,1',C,A,'1m')+SB('ff:'+a+',-1',C,A,st+'m')+SB('ff:'+a+',1',D,B,st+'m')+SB('ff:'+a+',1,1',D,B,'1m')+SB('f0:o'+a,'↺','最初に'),
+function fpRows(T,size){T=T||{};const o=T.o||[0,0,0],r=T.r||[0,0,0],s=T.s||1,st=SELSTEP,dg=v=>(v>0?'+':'')+Math.round(v*10)/10+'°',mv=(a,n,sg,A,B,C,D)=>SV(n,fmtm(o[a]*sg)||'0m')+SB('ff:'+a+',-1,1',C,A,'1m')+SB('ff:'+a+',-1',C,A,st+'m')+SB('ff:'+a+',1',D,B,st+'m')+SB('ff:'+a+',1,1',D,B,'1m')+SB('f0:o'+a,'↺','最初に'),
     rt=(a,n,v,A,B,C,D)=>SV(n,dg(v))+[-45,-15,-5,-1,1,5,15,45].map(d=>SB('fr:'+a+','+d,d<0?C:D,d<0?A:B,Math.abs(d)+'°')).join('')+SB('f0:r'+a,'↺','最初に');
   return STEPROW()+'<div class="ahd">動かす</div>'+mv(0,'前後',FRONT,'後ろへ','前へ','↓','↑')+mv(2,'左右',FRONT,'左へ','右へ','←','→')+mv(1,'高さ',1,'下げる','上げる','⇊','⇈')
     +'<div class="ahd">回す・傾ける（どの向きにも1周できます）</div>'+rt(0,'水平の向き',-r[0]||0,'左へ','右へ','⟲','⟳')+rt(1,'前後に傾ける',r[1],'後ろへ','前へ','⤴','⤵')+rt(2,'左右に傾ける',r[2],'左へ','右へ','↙','↘')
@@ -5365,7 +5367,7 @@ function fpCode(v,T,mir){const O=()=>(T.o||[0,0,0]).slice(),Rr=()=>(T.r||[0,0,0]
   else if(v.startsWith('fs:'))T.s=r3(clamp((T.s||1)+ +q,.1,5));
   else if(v.startsWith('f0:')){if(q==='all'){delete T.o;delete T.r;delete T.s;}else if(q==='s')delete T.s;else{const A=q[0]==='o'?O():Rr();A[+q[1]]=0;if(q[0]==='o')T.o=A;else T.r=A;}}
   return T;}
-const fpIs=v=>/^(ff|fr|fs|f0):/.test(v);
+const fpIs=v=>/^(ff|fr|fs|f0|fa):/.test(v);
 function fpEdit(v){if(!SELE)return;if(!editable()){toast('改造は都市の中でだけできます');return;}const K=SELE.K,m=fpMate(K);pushHist();
   for(const k of[K,m])if(k)fpSet(k,fpCode(v,JSON.parse(JSON.stringify(fpT(k)||{})),k===m));
   changed(true);if(v.startsWith('f0:'))toast('最初に戻しました');selWinRender();}
@@ -5408,7 +5410,7 @@ afterLoad(()=>{
   {const _a=selActive;selActive=function(){if(SELE&&!fpAlive(SELE.K))SELE=null;return _a();};}
   {const _h=selWinHtml;selWinHtml=function(){if(!SELE)return _h();ENDN[SELE.K]=fpName(SELE.K);const K=SELE.K,tb=K==='B'||K==='S'?'ボンネット':'';
     return `<div class="ahd">${fpName(K)}（見た目だけ${fpMate(K)?'・左右いっしょに動きます':''}）</div>`+fpRows(fpT(K),true)+(tb?SB('fk:'+tb,'⚙','形と長さを選ぶ'):'')
-      +'<div style="flex-basis:100%;font-size:11px;opacity:.8;margin:2px 0">つかんでドラッグすると水平に動きます（基準点に吸い付きます）。</div>';};}
+      +'<div style="flex-basis:100%;font-size:12px;opacity:.8;margin:2px 0">つかんでドラッグすると水平に動きます（基準点に吸い付きます）。</div>';};}
   {const _b=selWinBind;selWinBind=function(ab){if(!SELE)return _b(ab);ab.querySelectorAll('[data-sx]').forEach(b=>b.onclick=e=>{e.stopPropagation();const v=b.dataset.sx;
     if(v.startsWith('st:')){SELSTEP=+v.slice(3);selWinRender();return;}
     if(v.startsWith('fk:')){const t=v.slice(3);SELE=null;showSel();ADJ.open=true;adjSave();if(palTab.ext!==t)switchTab(t);else buildPalette();return;}
@@ -5703,7 +5705,7 @@ afterLoad(()=>{
       else if(v==='du'||v==='dd')seldDo(()=>seldShift(0,0,v==='du'?1:-1,true));
       else if(v.startsWith('do:'))seldFine('ox',+v.slice(3)*FRONT*SELSTEP);else if(v==='do0')seldFine('ox',null);
       else if(v.startsWith('dy:'))seldFine('oy',+v.slice(3)*SELSTEP);else if(v==='dy0')seldFine('oy',null);else if(v.startsWith('dn:'))seldFine('on',+v.slice(3)*SELSTEP);else if(v==='dn0')seldFine('on',null);else if(fpIs(v))seldFx(v);
-      else if(v==='dopen'){const dk=SELD.k+':'+SELD.key,o=DOPEN.get(dk)||{v:0,hold:false};o.hold=!o.hold;DOPEN.set(dk,o);toast(o.hold?'扉を開けておきます':'扉を閉めます');}});};}
+      else if(v==='dopen'){const dk=SELD.k+':'+SELD.key,o=DOPEN.get(dk)||{v:0,hold:false};o.hold=!o.hold;if(!timeScale)o.v=o.hold?1:0;DOPEN.set(dk,o);toast(o.hold?'扉を開けておきます':'扉を閉めます');}});};}
   buildVehicle();
 });
 function cenDo(id){if(!editable()){toast('改造は都市の中でだけできます');return;}const room=id[0]==='r',ax=room?id[1]:id,k=cenKind();
