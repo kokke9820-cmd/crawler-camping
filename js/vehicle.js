@@ -1559,7 +1559,7 @@ function drawVehBody(sky,t,main){
   updRot(t);
   for(const c of CRANES){if(mode==='in'&&c.lv>curLv)continue;let tipX=c.tipX,tipZ=c.tipZ;if(c.rot&&c.piv){const q=rotPt([c.tipX,0,c.tipZ],c.piv[0],c.piv[2],c.rot.cur);tipX=q[0];tipZ=q[2];}
     if(mode==='out'&&editMode==='ext'&&!extTool()&&c.lv>curLv)continue;const sw=Math.sin(t*1.7+c.id)*(0.04+speedNow*0.012)+Math.sin(t*0.6)*0.02,Lc=c.Lc||2.1;const hxp=tipX+Math.sin(sw)*Lc,hyp=c.tipY-Math.cos(sw)*Lc,z=tipZ;
-    hookParts(hxp,hyp,z,c.hs||1,[tipX-0.03,c.tipY,z],dyn);}
+    const hn=dyn.length;hookParts(hxp,hyp,z,c.hs||1,[tipX-0.03,c.tipY,z],dyn);const hi=items.find(o=>o.id===c.id);if(hi&&hi.pc)ptTint(dyn.slice(hn),typeof hi.pc==='string'?hi.pc:hi.pc.c[0]);}
   if(mode==='in'){
     const vl=vehLight();
     for(let k=0;k<NLV;k++){if(k>curLv)break;useMain(k===curLv?vl:sky.light,false);drawMesh(GM.lv[k].nw,VM);if(k<curLv){drawMesh(GM.lv[k].wf,VM);drawMesh(GM.lv[k].pf,VM);}}
@@ -3092,7 +3092,7 @@ function palPost(){const pal=document.getElementById('pal'),its=document.getElem
   {const KEEP='[data-tool],[data-nose],[data-rear],[data-cabf],[data-trk],[data-legt],[data-tiret],[data-bks],[data-preset],[data-tmpl],[data-garm],[data-gear],[data-acc],[data-keep],#bGarage2';
    const isSep=e=>/vertical-rl/.test(e.getAttribute('style')||''),isHelp=e=>e.tagName==='DIV'&&/max-width/.test(e.getAttribute('style')||'')&&/var\(--dim\)/.test(e.getAttribute('style')||'');
    let sep=null,sepCopied=false;
-   const PAINTT=editMode==='ext'&&['塗装','模様','ブロックの色','足回りの色','前後の色','設置物の色','床・幌の色','装甲の色'].includes(palTab.ext);
+   const PAINTT=editMode==='int'&&palTab.int==='塗装'||editMode==='ext'&&['塗装','模様','ブロックの色','足回りの色','前後の色','設置物の色','床・幌の色','装甲の色'].includes(palTab.ext);
    for(const e of [...its.children]){if(isSep(e)){sep=e;sepCopied=false;continue;}if(isHelp(e))continue;
      if(PAINTT||e.matches(KEEP)&&!(e.dataset.tool==='afShape'))continue;
      if(sep&&!sepCopied){const h=document.createElement('div');h.className='ahd';h.textContent=sep.textContent;ab.appendChild(h);sepCopied=true;}
@@ -3833,13 +3833,13 @@ function sgConv(w,bh2){
     if(c.kind==='wa'){const v=Object.assign({},SKIN[k].get(key)||{}),wa=(v.wa||[[],[],[]]).map(b=>(b||[]).slice());for(const b of(c.full?[0,1,2]:[c.b])){const n=wa[b].lastIndexOf(c.id);if(n>=0)wa[b].splice(n,1);}if(wa.every(b=>!b.length))delete v.wa;else v.wa=wa;if(Object.keys(v).length)SKIN[k].set(key,v);else SKIN[k].delete(key);}
     else if(c.kind==='att'){const v=Object.assign({},ATT[k].get(key)||{});delete v[c.bd];if(Object.keys(v).length)ATT[k].set(key,v);else ATT[k].delete(key);}
     else ARM[k].delete(key);
-    const keep={e:ek};if(c.kind==='att'&&c.v.lc)keep.lc=c.v.lc;if(c.kind==='arm'){keep.hl=c.v.h!=null?c.v.h:armHl;if(c.v.sz)keep.sz=c.v.sz;}const pc=CFG.wpc&&CFG.wpc[k+'|'+key];if(pc){keep.pc=pc;if(!apHas(k,key))delete CFG.wpc[k+'|'+key];}
+    const keep={e:ek};if(c.kind==='att'&&c.v.lc)keep.lc=c.v.lc;if(c.kind==='arm'){keep.hl=c.v.h!=null?c.v.h:armHl;if(c.v.sz)keep.sz=c.v.sz;}const pc=wpcFor(k,key,wcIsArm(c));if(pc){keep.pc=pc;if(!apHas(k,key))delete CFG.wpc[k+'|'+key];}
     CFG.bs=Array.isArray(CFG.bs)?CFG.bs:[];CFG.bs.push(wlNew(bh2,null,keep));let mq=null;
     {const mk=mirKey(key),c2=mk!==key&&SKIN[k]?sgWallItem(k,mk,c.kind==='wa'?c.b:SBANDN.indexOf(c.bd)):null;
       const same2=c2&&c2.kind===c.kind&&(c.kind==='wa'?c2.id===c.id&&c2.b===c.b:c.kind==='att'?c2.bd===c.bd&&c2.v.t===c.v.t:c2.v.st===c.v.st);const mh=same2&&wlMirrorHit(bh2);
       if(mh){if(c.kind==='wa'){const v=Object.assign({},SKIN[k].get(mk)||{}),wa=(v.wa||[[],[],[]]).map(b=>(b||[]).slice());for(const b of(c2.full?[0,1,2]:[c2.b])){const n=wa[b].lastIndexOf(c2.id);if(n>=0)wa[b].splice(n,1);}if(wa.every(b=>!b.length))delete v.wa;else v.wa=wa;if(Object.keys(v).length)SKIN[k].set(mk,v);else SKIN[k].delete(mk);}
         else if(c.kind==='att'){const v=Object.assign({},ATT[k].get(mk)||{});delete v[c2.bd];if(Object.keys(v).length)ATT[k].set(mk,v);else ATT[k].delete(mk);}else ARM[k].delete(mk);
-        const k2=Object.assign({},keep);delete k2.pc;const pc2=CFG.wpc&&CFG.wpc[k+'|'+mk];if(pc2){k2.pc=pc2;if(!apHas(k,mk))delete CFG.wpc[k+'|'+mk];}CFG.bs.push(wlNew(mh,null,k2));mq=CFG.bs.length-1;}}
+        const k2=Object.assign({},keep);delete k2.pc;const pc2=wpcFor(k,mk,wcIsArm(c));if(pc2){k2.pc=pc2;if(!apHas(k,mk))delete CFG.wpc[k+'|'+mk];}CFG.bs.push(wlNew(mh,null,k2));mq=CFG.bs.length-1;}}
     sgrab={kind:'bs',q:CFG.bs.length-1-(mq!=null?1:0),mq,snap,moved:false,conv:1};changed(true);toast(`「${sgName(c)}」をつかみました。動かしたい所までドラッグします`);return true;}}
   return false;}
 function sgrabStart(x,y){if(mode!=='out'||editMode!=='ext'||gearView())return false;
@@ -3878,6 +3878,7 @@ function sgWallMove(g,k2,key2,b2){const c=g.c,[i2,j2,d2]=parseKey(key2);
   else{const why=armWhy(k2,i2,j2,d2,c.v.st);if(why)return why;if(ARM[k2].has(key2))return'そこには、もう装甲板があります';ARM[g.k].delete(g.key);ARM[k2].set(key2,c.v);}
   // 塗った色も一緒に移す
   if(CFG.wpc){const a=g.k+'|'+g.key,b=k2+'|'+key2;if(CFG.wpc[a]&&!CFG.wpc[b]){CFG.wpc[b]=CFG.wpc[a];if(!apHas(g.k,g.key))delete CFG.wpc[a];}}
+  if(CFG.wpt){const a=g.k+'|'+g.key,b=k2+'|'+key2;if(a in CFG.wpt&&!(b in CFG.wpt)){CFG.wpt[b]=CFG.wpt[a];if(!apHas(g.k,g.key))delete CFG.wpt[a];}}
   g.k=k2;g.key=key2;return'';}
 function sgrabMove(x,y){const g=sgrab;if(!g)return;
   if(g.kind==='bk')return bkGrabMove(x,y);
@@ -4547,7 +4548,7 @@ function patOver(P,v){const pat=PAT_ALIAS[v.p]||v.p;if(!pat||pat==='solid'||!v.c
 function paintApply(P,v,opt){if(!v||!P)return;opt=opt||{};const h=ptHex(v);if(!h)return;ptTint(P,h);if(typeof v!=='object')return;
   if(!opt.furn){if(v.m&&v.m!=='plain')for(const p of P)matOnPart(p,v.m,h);if(v.p&&v.p!=='solid')patOver(P,v);}
   if(v.d)for(const p of P)if(p&&!p.em&&!p.win&&!p.glass)p.dirt=v.d;}
-function endsPost(g,out,n0,v){if(v===undefined)v=endsPc(g);if(v&&typeof v==='object'&&out.length>n0)paintApply(out.slice(n0),v);}
+function endsPost(g,out,n0,v){if(v===undefined)v=endsPc(g);if(v&&out.length>n0)paintApply(out.slice(n0),v);}
 // 外壁：元から無い材質は、壁の外の面に重ねる。汚れは壁と、その壁の装甲に付ける
 function wallMatAt(out,k,g,s){const m=s.m;if(!m||!MATS[m]||WALLNAT[m])return;const y0=lvY(k),[nx,,nz]=g.n,o=0.142;const P=(t,y)=>[g.a[0]+(g.b[0]-g.a[0])*t+nx*o,y,g.a[1]+(g.b[1]-g.a[1])*t+nz*o];
   const col=(s.cols&&s.cols[0])||s.col||CFG.col,c=P(0.5,y0+CABH/2),F=[polyFace([P(0,y0),P(1,y0),P(1,y0+CABH),P(0,y0+CABH)],col,[c[0]-nx,c[1],c[2]-nz])];

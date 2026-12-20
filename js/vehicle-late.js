@@ -89,9 +89,14 @@ const afFaceParts=k=>(typeof AFPARTS!=='undefined'?AFPARTS:[]).filter(p=>p.af===
 /* ---- 装甲・灯り・装置の塗装（作者の希望 2026-12-16）：壁に付けた物は CFG.wpc{'階|i,j,d':色}、ブロック・装甲床に付けた物は CFG.bs の pc ---- */
 let APC='#a03020';
 const wpcOf=(k,key)=>CFG.wpc&&CFG.wpc[k+'|'+key];
+// 壁の区切りの色は、装甲・灯り・装置が CFG.wpc、取り付けの部品が CFG.wpt（無ければ wpc と同じ＝今までのセーブ。null は元の色）
+function wpcFor(k,key,arm){const q=k+'|'+key;return!arm&&CFG.wpt&&q in CFG.wpt?CFG.wpt[q]:CFG.wpc&&CFG.wpc[q];}
+function warmIsArm(id){const w=WARM[id]||{};return(w.cat||(WARM[w.base]||{}).cat||'arm')==='arm';}
+function attIsArm(st){try{return catAttT(st).ext[0]==='壁の装甲';}catch(e){return true;}}
+function wcIsArm(c){return c.kind==='wa'?warmIsArm(c.id):c.kind==='att'?attIsArm(c.v.t):true;}
 const tintNew=(arr,n0,c)=>{if(c&&arr&&arr.length>n0)paintApply(arr.slice(n0),c);};
 {const _a=armorAt;armorAt=function(k,key,v,wf,nw,base,cutNear){const c=wpcOf(k,key),n=[wf.length,nw?nw.length:0,base?base.length:0];_a(k,key,v,wf,nw,base,cutNear);if(c){tintNew(wf,n[0],c);tintNew(nw,n[1],c);tintNew(base,n[2],c);}};}
-{const _w=wallShapeAt;wallShapeAt=function(out,k,i,j,dx,dz,g,sk){const c=sk&&sk.wa&&wpcOf(k,ekey(i,j,i+dx,j+dz)),n0=out.length;_w(out,k,i,j,dx,dz,g,sk);if(c)tintNew(out,n0,c);};}
+{const _w=wallShapeAt;wallShapeAt=function(out,k,i,j,dx,dz,g,sk){const wk=ekey(i,j,i+dx,j+dz),n0=out.length;_w(out,k,i,j,dx,dz,g,sk);if(sk&&sk.wa)for(const am of[true,false]){const c=wpcFor(k,wk,am);if(c)paintApply(out.slice(n0).filter(p=>p.wid&&warmIsArm(p.wid)===am),c);}};}
 {const _b=bsBuild;bsBuild=function(s,P,N,B){const o=_b(s,P,N,B);if(s.pc)paintApply(o,s.pc);return o;};}
 EDGET.apPaint={name:'装甲・灯り・装置を塗る',layer:'apaint',tabs:['屋外'],ext:1};
 const apHas=(k,key)=>!!((ARM[k]&&ARM[k].has(key))||(ATT[k]&&ATT[k].has(key))||(SKIN[k]&&(SKIN[k].get(key)||{}).wa&&SKIN[k].get(key).wa.some(b=>b&&b.length)));

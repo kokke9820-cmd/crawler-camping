@@ -1013,7 +1013,7 @@ function clear0(){for(const o of items)delete o._0;for(const A of[CFG.bk,CFG.tra
 function resizeHull(nL,nW,di,dj,fillNew){if(di||dj||nL!==L||nW!==W)clear0();
   const oL=L,oW=W,old={LV,FM,AFD,AFT,AFS,AFR,AFG,EDG,ARM,RAIL,SKIN,ATT,RHT,HM:HMASK};const oItems=items;
   if(Array.isArray(CFG.engines))CFG.engines.forEach(e=>{e.i+=di;e.j+=dj;});
-  if(CFG.wpc){const nm={};for(const [kk,c] of Object.entries(CFG.wpc)){const [lv,key]=kk.split('|');const [i,j,d]=key.split(',').map(Number);nm[lv+'|'+(i+di)+','+(j+dj)+','+d]=c;}CFG.wpc=nm;}
+  for(const wq of['wpc','wpt'])if(CFG[wq]){const nm={};for(const [kk,c] of Object.entries(CFG[wq])){const [lv,key]=kk.split('|');const [i,j,d]=key.split(',').map(Number);nm[lv+'|'+(i+di)+','+(j+dj)+','+d]=c;}CFG[wq]=nm;}
   if(Array.isArray(CFG.bs))CFG.bs.forEach(b=>{if(b.af&&b.P){b.P[0]=r3(b.P[0]+oL/2+di-nL/2);b.P[2]=r3(b.P[2]+oW/2+dj-nW/2);}});
   if(Array.isArray(CFG.tracks))CFG.tracks=CFG.tracks.map(T=>{const dx=oL/2+di-nL/2,dz=oW/2+dj-nW/2;return Object.assign({},T,{x0:T.x0+dx,x1:T.x1+dx,z0:T.z0+dz,z1:T.z1+dz},Array.isArray(T.cuts)?{cuts:T.cuts.map(c=>c+dx)}:{});});
   L=nL;W=nW;sizeKey='C';SIZES.C={name:'自由',L,W,base:Math.round(L*W*0.17)};const keepAFP=AFP;newLevels();AFP=keepAFP;
@@ -1380,7 +1380,7 @@ function paintMass(parts,k,gr,d){const sk=AFP.get(k+':'+gr)||basePaint(k);if(!sk
 const FLOORS=[{name:'標準',col:'#6f6a5e'},{name:'縞鋼板',col:'#7c7c76'},{name:'木の床',col:'#8a6440'},{name:'タイル',col:'#c8c0b0'},{name:'カーペット',col:'#7a3a3a'},{name:'滑り止め甲板',col:'#7e8a94'},{name:'通路ライン',col:'#5e5e56'}];
 function floorPart(k,i,j,s,y0,y1,side){
   const m=FM[k][j*L+i],x0=i-L/2,z0=j-W/2;
-  const top=(s===2&&!m)?BALC:FLOORS[m].col;
+  const top=s!==1&&CFG.paint&&CFG.paint.dk?shadeHex(CFG.col,0.8):(s===2&&!m)?BALC:FLOORS[m].col;
   const p=boxPart(x0,y0,z0,x0+1,y1,z0+1,side||top,{top});const y=y1+0.002,sg=[];
   if(s===2&&!m)for(let t=0.12;t<1;t+=0.12)sg.push([[x0+t,y,z0+0.02],[x0+t,y,z0+0.98]]);
   else if(m===1){for(let a=0.125;a<1;a+=0.25)for(let b=0.125;b<1;b+=0.25){const d=((a+b)*4)%2<1?1:-1;sg.push([[x0+a-0.05,y,z0+b-0.05*d],[x0+a+0.05,y,z0+b+0.05*d]]);}}
@@ -1389,7 +1389,7 @@ function floorPart(k,i,j,s,y0,y1,side){
   else if(m===4){const e=0.08;sg.push([[x0+e,y,z0+e],[x0+1-e,y,z0+e]],[[x0+1-e,y,z0+e],[x0+1-e,y,z0+1-e]],[[x0+1-e,y,z0+1-e],[x0+e,y,z0+1-e]],[[x0+e,y,z0+1-e],[x0+e,y,z0+e]]);}
   else if(m===5){for(let a=0.1;a<1;a+=0.2)for(let b=0.1;b<1;b+=0.2)sg.push([[x0+a,y,z0+b],[x0+a+0.025,y,z0+b]]);}
   else if(m===6){for(const b of[0.08,0.92])sg.push([[x0,y,z0+b],[x0+1,y,z0+b]]);p.faces.push(polyFace([[x0,y,z0+0.4],[x0+1,y,z0+0.4],[x0+1,y,z0+0.6],[x0,y,z0+0.6]],'#d8b030',[x0+0.5,y-1,z0+0.5]));}
-  if(sg.length)addLines(p,[0,1,0],[x0+0.5,y,z0+0.5],sg,m===5?'rgba(30,34,40,0.55)':m===6?'rgba(230,200,60,0.7)':m===3?'rgba(90,80,70,0.55)':m===4?'rgba(230,200,120,0.5)':'rgba(20,16,10,0.4)',1);
+  if(sg.length)addLines(p,[0,1,0],[x0+0.5,y,z0+0.5],sg,s!==1&&CFG.paint&&CFG.paint.dk?'rgba('+hx(shadeHex(CFG.col,0.5)).map(Math.round).join()+',0.22)':m===5?'rgba(30,34,40,0.55)':m===6?'rgba(230,200,60,0.7)':m===3?'rgba(90,80,70,0.55)':m===4?'rgba(230,200,120,0.5)':'rgba(20,16,10,0.4)',1);
   return p;}
 const PAL=['#c8433a','#3f68b8','#e0b43a','#4f9a4a','#e07a2e','#3a9aa8'];
 let VS={base:[],lv:[],walls:[]};
@@ -2689,7 +2689,7 @@ function buildVehicle0(){
   // 家具
   ROTSINK=RT_;try{ITG=new Map();for(const it of items){const A=lv[it.lv].nw,n0=A.length;buildItemParts(it,A);ITG.set(it.id,{a:A.slice(n0)});}}finally{ROTSINK=null;}
   // 階段の穴の手すり・昇降機の枠・ハッチの蓋・屋根の装備
-  for(const o of items){const d=ITEMS[o.t];const c=l2g(o,d.w/2,d.d/2),wp=g2w(c[0],c[1]);
+  for(const o of items){const d=ITEMS[o.t];const c=l2g(o,d.w/2,d.d/2),wp=g2w(c[0],c[1]),_pn=o.pc?lv.map(l=>l.nw.length):null;
     if(o.t==='stairs'&&o.lv+1<NLV){const s=stairInfo(o);const k=o.lv+1;
       for(const [i,j] of tilesOf(o))for(const [dx,dz] of DIR4){const ni=i+dx,nj=j+dz;if(HOLES.has(NID(k,ni,nj)))continue;if(ni===s.xi&&nj===s.xj)continue;if(!surf(k,i,j))continue;
         if(surf(k,ni,nj))railing(lv[k].nw,edgeGeo(ni,nj,-dx,-dz),lvY(k));}}
@@ -2713,6 +2713,7 @@ function buildVehicle0(){
       if(o.t==='generator'){G.push(prismY(wp[0],wp[1],0.14,top,top+1.3,8,'#3e3c34'));G.push(prismY(wp[0],wp[1],0.18,top+1.15,top+1.3,8,'#2e2c26'));}
       if(o.t==='tank'){G.push(prismY(wp[0],wp[1],0.38,top,top+0.55,10,'#4a7a9a',{top:'#5a8aaa'}));}
     }
+    if(_pn)paintApply(lv.flatMap((l,q)=>l.nw.slice(_pn[q]).filter(p=>!p.rail)),o.pc); // 昇降機の枠・ハッチの蓋・屋根に出る物も、本体と同じ色に
     if(_up)yShift(_up,_u0,-roofDrop(o.lv+1,o.i,o.j));   // 低い部屋の屋根に出る物は、屋根と一緒に下げる
   }
   CRANES.forEach(c=>{const it=items.find(o=>o.id===c.id);c.lv=it?it.lv:0;});
@@ -3282,7 +3283,8 @@ const endsOps0=(g,k)=>ENDSP[g+k]||(ENDSP[g+k]=homeParse(ENDSC[g][k]));
 function endsTintHex(h,pc){const c=hx(h).map(v=>v/255),mx=Math.max(...c),mn=Math.min(...c);if(!(mx>0.16&&(mx-mn)/mx>0.17))return h;
   const l=c[0]*0.3+c[1]*0.59+c[2]*0.11;if(l>0.72)return h;const f=clamp(l/0.4,0.35,1.7),p=hx(pc);return '#'+p.map(v=>Math.round(clamp(v*f,0,255)).toString(16).padStart(2,'0')).join('');}
 const endsPc=g=>{const e=CFG.endc;return e&&e[g]?e[g]:null;};
-const endsOps=(g,k,pc)=>{if(pc===undefined)pc=endsPc(g);if(pc&&typeof pc==='object')pc=null;if(!pc)return endsOps0(g,k);const n=g+k+pc;if(ENDSP[n])return ENDSP[n];const o=endsOps0(g,k);
+const endsOps=(g,k,pc)=>{pc=null; // 色は endsPost（paintApply）で付ける。どの部品も同じ決まりで塗るため（2026-12-20）
+  if(!pc)return endsOps0(g,k);const n=g+k+pc;if(ENDSP[n])return ENDSP[n];const o=endsOps0(g,k);
   return ENDSP[n]=Object.assign({},o,{pal:o.pal.map(h=>/^#[0-9a-f]{6}$/i.test(h)?endsTintHex(h,pc):h)});};
 // 見本の幅4を実際の幅 W に合わせる：両端1マスはそのまま、真ん中を伸ばす
 const endsA=(a,W,k)=>{const e=Math.min(k||1,W/4);return a<1?a*e:a>3?W-(4-a)*e:e+(a-1)*(W-2*e)/2;};
@@ -3612,7 +3614,7 @@ function wsDraw(out,g,y0,ws,nbs,winBand,wa){ws=ws||{s:['','',''],l:[0,0,0],sm:0}
       const p=[];for(const [u,v] of[[0.12,0.12],[0.88,0.12],[0.5,0.12],[0.12,0.88],[0.88,0.88],[0.5,0.88]])p.push([u,Math.max(0.04,rel(u,b+v)),a+(bb-a)*v]);bolts(p);seam(Math.max(0.04,rel(0.5,b)),a,Math.max(0.04,rel(0.5,b)),a);carry=rel(0.5,b+1);continue;}
     const d0=Math.max(dep(b),carry);carry=(S[s||'flat'])(a,bb,d0);}
   wsTag(2);
-  if(wa)for(let b=0;b<3;b++){if(!wa[b]||!wa[b].length||(winBand&&winBand.has(b)))continue;let off=0.004;for(const id of wa[b]){const A=WARM[id];if(!A)continue;A.draw(WAC(out,g,PF[b],y0+b*WSBAND,y0+(b+1)*WSBAND,off,b));off+=A.th;}}
+  if(wa)for(let b=0;b<3;b++){if(!wa[b]||!wa[b].length||(winBand&&winBand.has(b)))continue;let off=0.004,n1=out.length;for(const id of wa[b]){const A=WARM[id];if(!A)continue;A.draw(WAC(out,g,PF[b],y0+b*WSBAND,y0+(b+1)*WSBAND,off,b));for(;n1<out.length;n1++)out[n1].wid=id;off+=A.th;}}
 }
 // 1面ぶんの重さ（t）：段ごとに 形があれば0.12＋出っぱり1マスにつき0.2。骨組みは半分
 const wsMass=ws=>{if(!ws)return 0;let w=0;for(let b=0;b<3;b++){if(!ws.s[b]&&!ws.l[b])continue;w+=((ws.s[b]?0.12:0.04)+0.2*WSLV[ws.l[b]||0])*(ws.s[b]==='frame'?0.5:1);}return w;};
@@ -4001,7 +4003,7 @@ function attBuild(out,ty,S,H,lc){const dark='#2a2a28',mid='#3a3a36',body=shadeHe
   else if(ty==='step'){for(const x of[-0.18,0.18])P(S.box(x-0.02,x+0.02,-0.1,0.02,0,0.18,dark));P(H.sub(0,0,0).box(-0.22,0.22,-0.1,-0.07,0.05,0.2,'#8a8e90'));for(let q=0;q<4;q++)P(H.box(-0.2+q*0.13,-0.18+q*0.13,-0.07,-0.065,0.06,0.19,'#5a5e60'));}
 }
 function attachAll(lv,base){ATT.forEach((m,k)=>m.forEach((v,key)=>{for(const band of['top','mid','low']){const a=v[band];if(!a||!ATTS[a.t])continue;const F=attFrame(k,key,band);if(!F)continue;
-  const out=F.hullOnly?base:F.room?lv[k].wf:lv[k].nw;const n0=out.length;attBuild(out,a.t,F.S,F.H,a.lc);if(F.room){const eh=edgeRH(k,key);if(eh<CABH)ySquash(out,n0,lvY(k),eh);}for(let q=n0;q<out.length;q++)out[q].att=1;const pc=CFG.wpc&&CFG.wpc[k+'|'+key];if(pc)paintApply(out.slice(n0),pc);}}));}
+  const out=F.hullOnly?base:F.room?lv[k].wf:lv[k].nw;const n0=out.length;attBuild(out,a.t,F.S,F.H,a.lc);if(F.room){const eh=edgeRH(k,key);if(eh<CABH)ySquash(out,n0,lvY(k),eh);}for(let q=n0;q<out.length;q++)out[q].att=1;const pc=wpcFor(k,key,attIsArm(a.t));if(pc)paintApply(out.slice(n0),pc);}}));}
 /* ================= 窓・柵・外の装備の追加 ================= */
 Object.assign(WINSTYLES,{twin:'二連窓',tall:'縦長窓',louver:'鎧戸の窓',grille:'格子窓',porthole2:'二つ丸窓'});
 Object.assign(WSHAPE,{twin:{t:[0.1,0.9],y:[1.12,1.7],mull:1},tall:{t:[0.33,0.67],y:[0.72,2.02]},louver:{t:[0.2,0.8],y:[1.1,1.7]},grille:{t:[0.18,0.82],y:[1.08,1.72]},porthole2:{t:[0.14,0.86],y:[1.25,1.6]}});
