@@ -7,6 +7,9 @@
 const MVSF=['道','固い地面','岩場','砂・砂丘','泥'],MVSPD=[1.35,1,0.6,0.7,0.35];
 const MVG={
   tire:{n:'タイヤ',eff:.80,cap:50,R:[2.5,4,12,14,35],T:.8,stop:.6,pv:.4,tn:1.1,sp:.75,cs:[24,24,20,13,8],slip:.6,bl:.85},
+  // 二輪・トライク（作者が2Aを選択 2026-12-21：二輪70・トライク60km/hまで。荷は少なく、砂と泥に弱い）
+  two:{n:'二輪',eff:.85,cap:70,R:[2.2,4,13,19,44],T:.6,stop:.55,pv:.35,tn:1.25,sp:.75,cs:[26,25,19,11,6],slip:.6,bl:.9},
+  three:{n:'トライク',eff:.82,cap:60,R:[2.4,4,12.5,16,39],T:.7,stop:.55,pv:.35,tn:1.15,sp:.75,cs:[25,24,20,12,7],slip:.6,bl:.88},
   track:{n:'履帯',eff:.70,cap:38,R:[4.5,6,9,9,14],T:1,stop:.5,pv:1,tn:.8,sp:.6,cs:[32,32,30,24,18],slip:.4,bl:.7},
   tri:{n:'三角の履帯',eff:.65,cap:36,R:[5,6.5,8,8,12],T:1,stop:.5,pv:.8,tn:.9,sp:.6,cs:[32,32,31,26,20],slip:.4,bl:.6},
   leg:{n:'脚',eff:.60,cap:28,R:[5,5,6,7,10],T:.7,stop:.35,pv:1.2,tn:1,sp:.3,cs:[48,48,46,34,28],slip:.15,bl:.3},
@@ -15,11 +18,11 @@ const MVG={
 // 1tあたりの馬力をゆるめる。重い・非力な車両ほど大きく底上げするが、馬力を足す・軽くするほど速い関係は残る
 const MVP0=14,mvHpt=p=>p<=0?0:p>=MVP0?p:MVP0*Math.pow(p/MVP0,TN.drvW);
 const mvTri=()=>tireMode()&&tireCfg().t==='tritrk';
-const mvKind=()=>mvTri()?'tri':mobKind();
+const mvKind=()=>mvTri()?'tri':cyKind()||mobKind(),mvWheel=k=>k==='tire'||k==='tri'||k==='two'||k==='three';
 // 足回りの重さ(t)・地面に着く広さ(㎡)・支えられる重さ(t)
 function mvGear(){let wt=0,area=0,cap=0;try{const k=mvKind();
   if(k==='track'){for(const R of TK.rows||[])for(const u of R.units){const A=Math.abs(u.spr.x-u.idl.x)*R.tw;area+=A;wt+=A*.6*(u.rw||CFG.wr||.36)/.36;cap+=A*25;}}
-  else if(k==='tire'||k==='tri'){const t=k==='tri';for(const q of tirePts()){const d=q.R*2,w=q.w;wt+=d*d*w*(t?.5:.35);area+=d*w*(t?.7:.25);cap+=d*d*w*(t?6:7);}}
+  else if(mvWheel(k)){const t=k==='tri';for(const q of tirePts()){const d=q.R*2,w=q.w;wt+=d*d*w*(t?.5:.35);area+=d*w*(t?.7:.25);cap+=d*d*w*(t?6:7);}}
   else{const G=legGeom(),n=G.pts.length,f=G.f;wt=3*Math.pow(f,2.2)*n;area=f*f*(k==='bipedT'?2.5:1)*n;cap=30*f*f*(k==='leg'?1:1.3)*n;}}catch(e){}
   return{wt,area:Math.max(.1,area),cap:Math.max(.1,cap)};}
 {const _c=calcStats;calcStats=function(){const r=_c.apply(this,arguments);if(STATS){const g=mvGear();STATS.gear=g;STATS.weight=(STATS.weight||0)+g.wt;}return r;};}

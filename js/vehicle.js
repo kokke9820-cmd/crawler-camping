@@ -30,7 +30,7 @@ const LEGSZ=[1.0,1.5,2.3,3.4,5.0,7.5,11.0],LEGLEN=[.6,.8,1,1.25,1.5],LEGLENL=['�
 const legMode=()=>!!(CFG.legs&&CFG.legs.on);
 // 足回りの部品ごとの塗装（pc＝本体の色、ac＝装甲の色）・装甲の種類（cv 履帯／fa 泥よけ／la 脚）・車体からの距離（o）
 const okPaint=v=>typeof v==='string'?/^#[0-9a-f]{6}$/i.test(v):!!(v&&typeof v==='object'&&Array.isArray(v.c)&&v.c.length&&v.c.every(x=>typeof x==='string'&&/^#[0-9a-f]{6}$/i.test(x)));
-function gearKeep(p){const r={};for(const k of['pc','ac'])if(okPaint(p[k]))r[k]=p[k];if(GEARC.FA[p.fa])r.fa=p.fa;if(GEARC.LA[p.la])r.la=p.la;if(Array.isArray(p.ls)){const a=[0,1,2,3].map(i=>GEARC.LA[p.ls[i]]?p.ls[i]:'');if(a.some(v=>v)){r.ls=a;delete r.la;}}if(+p.o)r.o=clamp(+p.o,-9,4);if(p._0&&typeof p._0==='object')r._0=p._0;if(p.fx&&typeof p.fx==='object')r.fx=p.fx;if(p.pz&&typeof p.pz==='object')r.pz=p.pz;return r;}
+function gearKeep(p){const r={};for(const k of['pc','ac'])if(okPaint(p[k]))r[k]=p[k];if(GEARC.FA[p.fa])r.fa=p.fa;if(GEARC.LA[p.la])r.la=p.la;if(Array.isArray(p.ls)){const a=[0,1,2,3].map(i=>GEARC.LA[p.ls[i]]?p.ls[i]:'');if(a.some(v=>v)){r.ls=a;delete r.la;}}if(+p.o)r.o=clamp(+p.o,-9,4);if(p.m==='fork'||p.m==='arm'){r.m=p.m;if(p.c)r.c=1;}if(p._0&&typeof p._0==='object')r._0=p._0;if(p.fx&&typeof p.fx==='object')r.fx=p.fx;if(p.pz&&typeof p.pz==='object')r.pz=p.pz;return r;}
 // 横のタイヤを車体の下へ寄せられる下限（タイヤの外の面が車体の縁にそろうまで）
 const tireOMin=p=>-Math.round((0.25+clamp(+p.w||1,0.15,9))*4)/4;
 function legCfg(){const g=CFG.legs||{};return{t:LEGT[g.t]?g.t:'spider',sz:clamp(g.sz==null?2:g.sz|0,0,6),n:[4,6,8].includes(g.n)?g.n:6,L:Array.isArray(g.L)?g.L.map(v=>clamp(v|0,0,4)):[2,2,2],at:g.at==='under'?'under':'side',wh:clamp(g.wh|0,-2,2),fold:!!g.fold,lh:clamp(g.lh==null?3:g.lh|0,1,5),rh:clamp(Math.round((+g.rh||0)*4)/4,-3,6),rl:clamp(Math.round((+g.rl||0)*4)/4,0,4),ro:clamp(Math.round((+g.ro||0)*4)/4,0,4),P:Array.isArray(g.P)?g.P.filter(p=>p&&isFinite(p.i)&&isFinite(p.j)).map(p=>Object.assign({i:p.i|0,j:p.j|0,a:clamp(Math.round(+p.a||0),-75,75),t:clamp(Math.round(+p.t||0),-40,40)},gearKeep(p))).slice(0,16):null};}
@@ -727,14 +727,14 @@ function tireStdCells(){const r=[],n=L>=12?3:2,d=W>2?tireSelD():Math.min(tireSel
     r.push({i,j:js[0]-1,d,w});r.push({i,j:js[js.length-1]+1,d,w});}return r;}
 // 1本ずつの位置：x,zc＝車軸の中心、s＝外向き（+1/-1）、under＝車体の下、edge＝つなぐ車体の横の面
 function tirePts(){const c=tireCfg(),P=c.P||tireStdCells(),out=[];
-  for(const p of P){const x=p.i+0.5-L/2,R=p.d/2,w=p.w;
+  for(const p of P){if(p.m){out.push(cyPt(p));continue;}const x=p.i+0.5-L/2,R=p.d/2,w=p.w;
     if(hullAt(p.i,p.j)){const zc=p.j+0.5-W/2;out.push({x,zc,s:zc>=0?1:-1,R,w,under:true,p});continue;}
     const js=hullCol(p.i);if(!js.length)continue;
     if(p.j<js[0]){const e=js[0]-W/2;out.push({x,zc:(p.j===js[0]-1?e-0.25-w/2:Math.min(p.j+0.5-W/2,e-0.25-w/2))-(p.o||0),s:-1,R,w,under:false,edge:e,p});}
     else if(p.j>js[js.length-1]){const e=js[js.length-1]+1-W/2;out.push({x,zc:(p.j===js[js.length-1]+1?e+0.25+w/2:Math.max(p.j+0.5-W/2,e+0.25+w/2))+(p.o||0),s:1,R,w,under:false,edge:e,p});}}
   return out;}
 // 車体の底の高さ：下のタイヤは上を通れるだけ、横のタイヤは車軸より少し上
-function tireClear(){let c=0.5;for(const q of tirePts())c=Math.max(c,q.under||q.s*(q.zc-q.s*q.w/2-q.edge)<-0.02?q.R*2+0.2:q.R+0.45);return Math.max(0.15,c+tireCfg().lift);}
+function tireClear(){let c=cyFrame()?0.25:0.5;for(const q of tirePts())c=Math.max(c,q.mnt?cyClr(q):cyFrame()&&!q.under?q.R*0.75:q.under||q.s*(q.zc-q.s*q.w/2-q.edge)<-0.02?q.R*2+0.2:q.R+0.45);return Math.max(0.15,c+tireCfg().lift);}
 function tireHalf(){let ex=L/2+0.3,ez=W/2+0.2;for(const q of tirePts()){ex=Math.max(ex,Math.abs(q.x)+q.R+0.1);ez=Math.max(ez,Math.abs(q.zc)+q.w/2+0.15);}return[ex,ez];}
 /* ---- 形（車軸が z、中心が原点。外側の面が +z） ---- */
 function tzPrism(prof,z0,z1,col){const f=[],n=prof.length,cx=prof.reduce((s,p)=>s+p[0],0)/n,cy=prof.reduce((s,p)=>s+p[1],0)/n,ref=[cx,cy,(z0+z1)/2];
@@ -856,13 +856,14 @@ function tBeam(VM,m,a,b,th,tv){const d=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],Ln=Math.h
   const tvv=tv==null?th:tv;drawMesh(m,M4.mul(VM,new Float32Array([x[0]*Ln,x[1]*Ln,x[2]*Ln,0,u[0]*tvv,u[1]*tvv,u[2]*tvv,0,z[0]*th,z[1]*th,z[2]*th,0,a[0],a[1],a[2],1])));}
 const tArmX=(x,R)=>x+R*0.5*FRONT;
 function drawTires(VM){const c=tireCfg(),U=tireUnit(),cl=effClear(),sp=travel*FRONT;
-  const TPS=tirePts();for(const q of TPS){const {x,zc,s,w}=q,R=q.R,M=tireMesh(c.t,R,w),pp=q.p||{},po={paint:pv(pp.pc)};
+  const TPS=tirePts();cyStand(VM,U);for(const q of TPS){const {x,zc,s,w}=q,R=q.R,M=tireMesh(c.t,R,w),pp=q.p||{},po={paint:pv(pp.pc)};
     // 凹凸の追従：タイヤ1本ずつ、地面に合わせて上下する（上へ半径の0.4倍・下へ0.35倍まで。ばねのかたさで変わる）
     const dy=GGF?clamp(Math.max(GGF(x,zc-w*0.3),GGF(x,zc+w*0.3))-VT.bob,-R*0.35*suspK(),R*0.4*suspK()):0,Y=R+dy;
-    const base=M4.mul(VM,M4.mul(M4.tr(x,Y,zc),s<0?M4.mz():M4.id())); // 左側は鏡に映して描く（半回転だと灯りや模様が後ろを向く）
+    const SM=q.mnt?cyMat(VM,q):VM,base=M4.mul(SM,M4.mul(M4.tr(x,Y,zc),s<0?M4.mz():M4.id())); // 左側は鏡に映して描く（半回転だと灯りや模様が後ろを向く）
     if(M.tri)triDraw(VM,base,po,sp,R,w,{x,z:zc,w,R,k:suspK()});else drawMesh(M.wheel,M4.mul(base,M4.rz(-sp/R)),po);if(CBREC&&CBREC.length)CBREC[CBREC.length-1].gt={x,z:zc,w,R,k:suspK()};
     const fa=GEARC.FA[pp.fa]?pp.fa:null;if(fa&&fdOn(fa))fdDraw(VM,q,TPS,pv(pp.ac),dy);else if(fa){drawMesh(faMesh(fa,R,w,q.under?0.3:Math.abs(zc-s*w/2-q.edge)),base,{paint:pv(pp.ac)});if(CBREC&&CBREC.length)CBREC[CBREC.length-1].gt={x,z:zc,w,R,k:suspK()};}
     const zi=zc-s*w/2,ax=R*0.13+0.05;
+    if(q.mnt){cyMount(VM,SM,U,q,Y);continue;}
     if(q.under){const zs=[zc-w/2-0.12,zc+w/2+0.12];
       tBeam(VM,U.cyl,[x,Y,zs[0]-0.05],[x,Y,zs[1]+0.05],ax*2);
       for(const z of zs){tBeam(VM,U.box,[x,Y-ax,z],[x,cl,z],R*0.35,0.12);tBeam(VM,U.iron,[x,Y,z],[x,Y,z+(z<zc?-0.08:0.08)],R*0.3);}
@@ -2660,7 +2661,7 @@ function engEdit(P,p){setTimeout(()=>{if(palTab.ext==='エンジン')buildPalett
 // ---- 形 ----
 function engineFaces(out){const cl=effClear();const push=ps=>{for(const p of ps)out.push(...p.faces);};
   for(const e of engList()){const d=ENGINES[e.t];const [fw,fd]=engFp(e);const xc=e.i+fw/2-L/2,zc=e.j+fd/2-W/2;const len=d.w-0.16,wid=d.d-0.2;
-    const yt=cl+0.06,yb=Math.max(0.2,cl-d.h),hh=yt-yb;const P=[];const col=d.col,cd=shadeHex(col,0.7),cl2=mixHex(col,'#ffffff',0.18),dk='#2a2a26',st='#6a6a64',al='#a8a8a0';
+    const yt=cyFrame()?FY-0.03:cl+0.06,yb=cyFrame()?Math.max(0.16,yt-d.h):Math.max(0.2,cl-d.h),hh=yt-yb;const P=[];const col=d.col,cd=shadeHex(col,0.7),cl2=mixHex(col,'#ffffff',0.18),dk='#2a2a26',st='#6a6a64',al='#a8a8a0';
     const X0=xc-len/2,X1=xc+len/2;
     const b=(x0,y0,z0,x1,y1,z1,c,o)=>{const p=boxPart(x0,yb+y0*hh,zc+z0,x1,yb+y1*hh,zc+z1,c,o);P.push(p);return p;};
     const cx=(x0,x1,y,z,r,n,c,cap)=>{const xm=(x0+x1)/2;const p=prismZ(xm,yb+y*hh,r,zc+z-(x1-x0)/2,zc+z+(x1-x0)/2,n,c,cap);rotParts([p],xm,zc+z,Math.PI/2);P.push(p);return p;};
@@ -2726,14 +2727,14 @@ function engineFaces(out){const cl=effClear();const push=ps=>{for(const p of ps)
       for(let q=0;q<10;q++){const z=-wid/2+0.03+q*(wid-0.06)/10;b(X0+0.03,0.05,z,X0+0.05,0.2,z+(wid-0.06)/10,q%2?'#24231f':'#e2b21e');b(X1-0.05,0.05,z,X1-0.03,0.2,z+(wid-0.06)/10,q%2?'#e2b21e':'#24231f');}}
     if(e.r)rotParts(P,xc,zc,Math.PI/2);
     // エンジンは車台の底より上（1階の側）へ出さない（作者の指示）：はみ出した分だけ下げる
-    {let my=-1e9;for(const p of P)for(const f of p.faces)for(const v of f.v)my=Math.max(my,v[1]);const dy=my-(cl-0.01);
+    {let my=-1e9;for(const p of P)for(const f of p.faces)for(const v of f.v)my=Math.max(my,v[1]);const dy=my-(cyFrame()?FY-0.03:cl-0.01);
       if(dy>0)for(const p of P){for(const f of p.faces){f.v=f.v.map(v=>[v[0],v[1]-dy,v[2]]);if(f.fc)f.fc=[f.fc[0],f.fc[1]-dy,f.fc[2]];}p.cy-=dy;}}
     push(P);
     // 履帯へ力を伝える軸
     if(d.hp>0&&TK.rows.length){const ys=yb+hh*0.42;const zs=TK.rows.map(R=>R.zc).filter(z=>Math.abs(z)<=W/2+1.2);if(zs.length){const za=Math.min(...zs),zb=Math.max(...zs);const sx=e.r?xc:xc-len/2-0.2*(1);
         push([prismZ(sx,ys,0.045,za,zb,8,'#8a8a84'),prismZ(sx,ys,0.1,zc-0.12,zc+0.12,10,'#4a4a44')]);}}}}
 // エンジンは外観に出さない（作者の希望 2026-12-16）。足回り・エンジンの画面（車体基礎）にいるときだけ描く
-const engShow=()=>{try{return editMode==='ext'&&isTrackTab(palTab.ext);}catch(e){return false;}};
+const engShow=()=>{try{return cyFrame()||editMode==='ext'&&isTrackTab(palTab.ext);}catch(e){return false;}};
 {const _bi=buildInner;buildInner=function(){_bi();try{if(engShow())engineFaces(TK.inner.all);}catch(err){console.error(err);}};}
 // ---- 編集の道具とタブ ----
 for(const [k,d] of Object.entries(ENGINES))PAINT['eng_'+k]={name:d.name,col:d.col,v:1,floor:1,track:'eng',eng:k};
@@ -3444,7 +3445,7 @@ function selgMove(di,dj){if(SELG.kind==='track'){const T=selgT();if(!T)return;se
       if(CFG.tracks.some((U,n)=>n!==SELG.k&&Math.min(U.x0,U.x1)<Math.max(N.x0,N.x1)&&Math.max(U.x0,U.x1)>Math.min(N.x0,N.x1)&&U.z0<N.z1&&U.z1>N.z0)){toast('ほかの履帯に当たるので動かせません');return false;}
       if(Math.abs((N.z0+N.z1)/2)>W/2+6||Math.max(N.x0,N.x1)>L/2+6||Math.min(N.x0,N.x1)<-L/2-6){toast('それ以上は動かせません');return false;}CFG.tracks[SELG.k]=N;});return;}
   const S=selgP();if(!S)return;const {P,k,m}=S;const ok=SELG.kind==='tire'?(i,j)=>hullAt(i,j)||(i>=0&&i<L&&hullCol(i).length>0):legCfg().at==='under'?(i,j)=>hullAt(i,j):(i,j)=>!!legSideCell(i,j);
-  selgEdit(()=>{P[k].i+=di;P[k].j+=dj;if(m>=0){P[m].i+=di;P[m].j-=dj;}if([k,m].filter(n=>n>=0).some(n=>!ok(P[n].i,P[n].j))){toast(SELG.kind==='tire'?'車体の下か、車体の横（車体がある列）にだけ置けます':'そこには脚を付けられません');return false;}
+  selgEdit(()=>{P[k].i+=di;P[k].j+=dj;if(m>=0){P[m].i+=di;P[m].j-=dj;}if([k,m].filter(n=>n>=0).some(n=>!cyOk(P[n])&&!ok(P[n].i,P[n].j))){toast(SELG.kind==='tire'?'車体の下か、車体の横（車体がある列）にだけ置けます':'そこには脚を付けられません');return false;}
     const key=new Set();for(const p of P){const q=p.i+','+p.j;if(key.has(q)){toast('そこにはもう置いてあります');return false;}key.add(q);}selgSave(SELG.kind,P);SELG.i=P[k].i;SELG.j=P[k].j;});}
 function selgSet(fn,msg){const S=selgP();if(!S)return;selgEdit(()=>{for(const n of[S.k,S.m])if(n>=0)if(fn(S.P[n],n===S.m)===false)return false;selgSave(SELG.kind,S.P);},msg);}
 const TRRS=()=>[...TRR,1,1.5];
@@ -3814,7 +3815,7 @@ function gearGrabMove(x,y){const g=ggrab,t=pickTrackTile(x,y);if(!t)return;const
     if(CFG.tracks.some((U,n)=>n!==g.k&&Math.min(U.x0,U.x1)<Math.max(T.x0,T.x1)&&Math.max(U.x0,U.x1)>Math.min(T.x0,T.x1)&&U.z0<T.z1&&U.z1>T.z0))return;CFG.tracks[g.k]=T;}
   else{const ok=g.kind==='tire'?(i,j)=>hullAt(i,j)||(i>=0&&i<L&&hullCol(i).length>0):legCfg().at==='under'?(i,j)=>hullAt(i,j):(i,j)=>!!legSideCell(i,j);
     const P=g.P.map((p,n)=>Object.assign({},p,{i:g.o[n][0],j:g.o[n][1]})),a=P[g.k];a.i+=di;a.j+=dj;if(g.m>=0){P[g.m].i+=di;P[g.m].j-=dj;}
-    const mv=[g.k,g.m].filter(n=>n>=0);if(mv.some(n=>!ok(P[n].i,P[n].j)))return;
+    const mv=[g.k,g.m].filter(n=>n>=0);if(mv.some(n=>!cyOk(P[n])&&!ok(P[n].i,P[n].j)))return;
     const key=new Set();for(const p of P){const q=p.i+','+p.j;if(key.has(q))return;key.add(q);}
     if(g.kind==='tire')CFG.tires=Object.assign({},tireCfg(),{on:true,P});else CFG.legs=Object.assign({on:true},legCfg(),{P});}
   g.di=di;g.dj=dj;g.moved=true;changed(true);}

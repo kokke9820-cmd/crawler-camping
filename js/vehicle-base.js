@@ -2605,11 +2605,11 @@ function hshRV(){return!!(CFG.hsh&&(CFG.hsh.t==='rv'||CFG.hsh.t==='tk'||CFG.hsh.
 function hshIn(){return W<3?0.12:CFG.hsh&&CFG.hsh.t==='slim'?0.5:CFG.hsh&&CFG.hsh.t==='tk'?Math.max(0.46,W/2-0.42):0.46;}
 function buildVehicle0(){
   buildTrack();setPalette();
-  FY=isUnder()?effClear()+0.9:Math.max(effClear()+0.9,CFG.clearLow?TK.top*0.5+0.12:TK.top+0.12);
+  FY=cyFrame()?effClear()+0.35:isUnder()?effClear()+0.9:Math.max(effClear()+0.9,CFG.clearLow?TK.top*0.5+0.12:TK.top+0.12);
   const R=rng(L*31+W*7);CRANES=[];calcBridgeWin();const DP=[];const RT_=[];
   {let top=0;for(let k=0;k<MAXLV;k++)if(LV[k].some(v=>v===1))top=k;PAINTCTX={yBot:effClear(),yTop:lvY(top)+CABH,FY};}
-  const base=[];const hl=L/2+0.25,hw=W/2+0.2,cl=effClear(),rvS=hshRV();
-  if(maskFull()&&!anyCut(true)){
+  const base=[];const hl=L/2+0.25,hw=W/2+0.2,cl=effClear(),rvS=hshRV(),frm=cyFrame();if(frm)cyFrameParts(base,cl);
+  if(!frm&&maskFull()&&!anyCut(true)){
   // ---- 車台 ----
   // 箱形RVの裾（js/rv-parts.js）で包むときは、タイヤを抜いた所から見えないよう、車台の箱を内へ引く
   const rv=rvS,hh=rv?Math.max(0.4,W/2-hshIn()):hw;
@@ -2617,9 +2617,9 @@ function buildVehicle0(){
   if(!rv)for(const sz of[-1,1]){const z=sz*(hw+0.003);const sg=[];for(let x=-hl+1.4;x<hl;x+=1.5)sg.push([[x,cl+0.02,z],[x,FY-0.02,z]]);sg.push([[-hl,FY-0.07,z],[hl,FY-0.07,z]]);addLines(hull,[0,0,sz],[0,FY-0.4,z],sg,'rgba(15,14,10,0.5)',1);}
   {const sg=[];for(let x=-hl+1;x<hl;x+=2)sg.push([[x,FY+0.003,-hw],[x,FY+0.003,hw]]);addLines(hull,[0,1,0],[0,FY,0],sg,'rgba(20,18,12,0.25)',1);}
   base.push(hull);
-  noseParts(base,hl,-hw,hw,cl);rearParts(base,-hl,-hw,hw,cl,true);
+  {const M=tirePts().filter(q=>q.mnt);if(!M.some(q=>q.D===FRONT))noseParts(base,hl,-hw,hw,cl);if(!M.some(q=>q.D!==FRONT))rearParts(base,-hl,-hw,hw,cl,true);} // 前フォーク・後ろの腕の付く端には、バンパーと後部を付けない
   }
-  if(maskFull()&&!anyCut(true)){
+  if(frm);else if(maskFull()&&!anyCut(true)){
   // 車体の下に履帯があるとき：車台の縁の泥よけと装備
   if(isUnder()&&!customTracks()&&!rvS){for(const sd of[-1,1]){const z=sd*hw;base.push(boxPart(-hl+0.2,cl-0.18,Math.min(z,z-sd*0.06),hl-0.1,cl,Math.max(z,z-sd*0.06),shadeHex(CAB,0.75)));
       if(accOn('boxes'))for(let k=0;k<3;k++){const x=-hl+0.4+k*0.3;base.push(fpTag(boxPart(x,cl-0.5,sd>0?z:z-0.22,x+0.24,cl-0.06,sd>0?z+0.22:z,k===1?'#3f68b8':'#5f6a40'),'X'));}
