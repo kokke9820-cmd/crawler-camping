@@ -35,7 +35,7 @@
     - （2026-12-20 に足した）`js/bus-room.js` バスの座席・荷物棚・カーテン・4マス2座席の操縦室・つながった大窓。truck-room.js のすぐ後に読む（起動の組み立てで使うため）。`js/body-blocks.js` 大型ブロックの分類「車の外装」。vehicle.js のすぐ後に読む。`js/bus-late.js` 操縦室のタブと「車台だけ細く」。rv-truck.js のすぐ後に読む。
     - （2026-12-20 に足した）`js/truck-room.js` 居住トラックの車内の家具13種類と窓。vehicle-base.js のすぐ後に読む（起動の組み立てで使うため）。`js/rv-truck.js` 居住トラックの前面・車体・昇降台。rv-parts.js のすぐ後に読む。
     - （2026-12-19 に足した）`js/drive.js` 走りの仕組み。vehicle-late.js のあと、いちばん最後に読む。
-    - （2026-12-20 に足した）`js/human-gl.js` 人の体の塗り方（game.js のすぐ前に読む）と、`js/human.js` 人の体・服・姿勢（suit.js のすぐ後に読む）、`js/human-hair.js` 髪・まゆ・まつ毛・ひげ（human.js のすぐ後に読む）。形は img/human/body.bin、肌のむら・しわ・赤みの絵は img/human/skin.jpg（どちらも道具で作る）。
+    - （2026-12-20 に足した）`js/human-gl.js` 人の体の塗り方（game.js のすぐ前に読む）と、`js/human.js` 人の体・服・姿勢（suit.js のすぐ後に読む）、`js/human-hair.js` 髪・まゆ・まつ毛・ひげ（human.js のすぐ後に読む）、`js/human-chara.js` 絵のキャラクター（human-hair.js のすぐ後に読む）。形は img/human/body.bin、肌のむら・しわ・赤みの絵は img/human/skin.jpg（どちらも道具で作る）。
   - このファイルで「index.html の〇〇」と書いてある中身は、今は js/ のどれかのファイルにある。名前で探す。
   - 新しく足す物の置き場所：車両・部品は `js/vehicle.js`（関数）か `js/vehicle-late.js` の最後（ほかの関数を包み直す処理）。マップ・地形は `js/map.js`。map.js は game.js より先に読むので、game.js の関数を読み込み時に包み直す処理は map.js に書けない（そのときは関数の中身を直すか、vehicle-late.js のような後のファイルに書く）。
   - 決まり（2026-12-20。公開ページが開いた直後に止まり、作者が動かせなくなった）：start.js は起動のときに車両を1度組み立てる。このとき vehicle-late.js から後のファイルはまだ読まれていない。vehicle-base.js・vehicle.js の組み立ての中から呼ぶ関数は、必ず start.js より前のファイルに置く。公開の前に、壁の取り付け部品・塗装・面の部品の付いた車両を保存した状態で、ページを読み込み直して開けるか確かめる（まっさらな状態だけで確かめない）。起動の組み立てで間違いが起きても続けて組み立て直し、開けない車両は crawlerStuck_ の名前で残す（start.js の bootTry）。保存データを読むだけで救い出すページは rescue.html。
@@ -975,6 +975,10 @@
   - 顔と髪の作り直し（作者の指示 2026-12-20「クオリティが低い…　徹底的に講評して作り直して」。見て直すを10回）：頭を細かい形にし、髪6種類・まゆ・まつ毛・ひげを細い毛の束で生やした。瞳・唇・肌（毛穴・そりあと・しわ・赤み）も作り直した。肌の絵は MakeHuman の公開の部品集（CC0。作者の了承でダウンロード）の顔の所だけから作った。
     - スライダーを動かす間は軽い形を見せ、止めると細かい形に替わる（作者のPCで、動かしてから変わるまで平均約0.4秒）。細かい形は顔の編集の絵だけで、車内の人は軽い形。
     - 決まり：髪やひげを変えたら、6種類を斜め前・横・後ろから見て、はげ・割れ目・顔へのかぶりがないか確かめる。画像 human\ の face_before_after.png。中身は js/human-hair.js の hmHair・hmFaceHair と js/human.js の hmSkinTex・hmShot。
+  - 絵のキャラクター「赤い髪の流れ者」（作者の指示 2026-12-20「キャラクターのイラストから、再現してください。」。名前は仮）：見た目の編集のいちばん上の「姿」で「自分で作る／赤い髪の流れ者」を選ぶ。体・顔・髪・服・靴がまるごと替わり、身長だけ変えられる。効かない欄はうすくなる。「おまかせ」では出ない。スーツを着ると今までのスーツの姿。見た目だけ。
+    - 絵と同じ立ち姿で重ねて形を合わせ、絵と同じ平らな塗りと黒い輪郭線で描く。真横と斜めは絵にないので想像で補った。歩く・座る・働く・はしご・眠る姿は、ほかの乗組員と同じ骨で動く。
+    - 重さ：約8.2万三角形（見た目の編集の絵）、車内は約2.7万の軽い形。形と絵は img/human の ch_night.bin・ch_night_l.bin・ch_night.webp（約3.2MB。使うときに初めて読む）。iPadの実機では確かめていない。
+    - データは look の chara（0＝自分で作る・1＝赤い髪の流れ者）。新しいキャラクターは js/human-chara.js の CHRS・CHNAME・CHFILE に足し、形を変えたら CHVER を新しくする。作る道具は D:\Documents\voxel-tools\chara（all.sh で書き出し、zz.sh・h3.sh で絵と並べる）。画像 D:\Documents\voxel-tools\game_shots\2026-12-21\chara\chara_result.png。
   - データは乗組員の look の sex（0＝男性・1＝女性）・ht（cm）・wt（−100〜100）。体を作る道具は D:\Documents\voxel-tools\human。中身は js/human.js の HmBody・hmPose・hmMake・hmExtra・hmQuilt・hmShot・hmRows と、js/human-gl.js の humA、js/game.js の uHu。画像 D:\Documents\voxel-tools\game_shots\2026-12-20\human\。
 - 座り方（作者の指示 2026-12-20「直してください。」。横向きに浅く座り、手が宙に浮いていた）：座っているいすの本当の形を調べ、前の向き・座面・背もたれ・机やひじ掛けに、おしり・背中・手を合わせる。いすを動かしても付いていく。座れる家具55種類と、背の高さ・太さのちがう人で確かめた。長い髪は車内でも束を細く多くした。
   - 決まり：座れる家具を足したら、人を座らせて向きと手を絵で確かめる。卓が手前側にある持ち場は自動で前を向く。向きが合わない家具は hmSeatFind の fz に名前を足す。中身は js/human-sit.js（human.js のすぐ後に読む）の hmSeat・hmSeatFind・hmSitPose。画像 D:\Documents\voxel-tools\game_shots\2026-12-20\human\crew_inside2.png。

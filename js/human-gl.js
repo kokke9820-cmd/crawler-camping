@@ -10,6 +10,9 @@ float hE(float d){float a=fwidth(d)+1e-5;return smoothstep(-a,a,d);}
 float hL(float d,float w){float a=fwidth(d)+1e-5;return (1.-smoothstep(w,w+a,abs(d)))*clamp(w*2.2/a,.25,1.);}
 float hBox(vec2 p,vec2 b){vec2 q=abs(p)-b;return max(q.x,q.y);}
 vec3 humA(inout vec3 n,inout float gl,out float plain){vec4 h=vHum;plain=step(h.w,-5.);
+  if(h.w<-9.5){// 絵のキャラクター（js/human-chara.js）：−10＝絵の色と線・−11＝輪郭の線（ふくらませた形の裏側だけ描く）
+    plain=0.;gl=0.;float nl=max(-.25,dot(n,uLand>1.5?uSun:uLD)),sb=.56+.44*max(0.,dot(n,uLD));if(h.w<-10.5){if(gl_FrontFacing)discard;return vec3(.045,.045,.12)/sb;}
+    vec2 tu=vec2(vTx.x,(vTx.y-.02)*2.5);vec3 c=vTx.x>.0002?textureGrad(uSkin,tu,dFdx(tu)*.6,dFdy(tu)*.6).rgb:vCol;return uLand>.5?c:c*(gl_FrontFacing?.80+.26*nl:.62)/sb;}
   if(h.w<-5.5&&h.w>-8.5){// 髪（-6）・まゆとひげ（-7）・まつ毛（-8）：帯を数本の毛に分け、毛の向きに沿ったつやを付ける
     plain=0.;gl=0.;float id=floor(h.x*.5),s=h.x-id*2.;vec3 hc=uHA[1].rgb;if(h.w<-7.5)return hc*.16+.012;
     float Ln=h.w<-6.5?1.:5.,fw=fwidth(h.x)*Ln,ln=floor(s*Ln),lf=abs(fract(s*Ln)-.5)*2.,r=fract(sin(id*12.9898+ln*78.233)*43758.5453),r2=fract(sin(id*39.346+ln*11.135)*24634.6345);
