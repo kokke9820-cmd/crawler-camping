@@ -1972,7 +1972,7 @@ function chassisMasked(base,cl){
   for(let j=0;j<W;j++){let i=0;while(i<L){if(!hm(i,j)){i++;continue;}
       const m0=hm(i,j-1)?0:MZ,m1=hm(i,j+1)?0:MZ;let e=i;while(!hc(i,j)&&e+1<L&&hm(e+1,j)&&!hc(e+1,j)&&(hm(e+1,j-1)?0:MZ)===m0&&(hm(e+1,j+1)?0:MZ)===m1)e++;
       const x0=i-L/2-(hm(i-1,j)?0:MX),x1=e+1-L/2+(hm(e+1,j)?0:MX),z0=j-W/2-m0,z1=j+1-W/2+m1;
-      const rv=CFG.hsh&&CFG.hsh.t==='rv',p=boxPart(x0,cl,rv&&m0?z0+MZ+0.46:z0,x1,FY,rv&&m1?z1-MZ-0.46:z1,HULL,{top:HULLT}); // 箱形RVの裾で包むときは内へ引く
+      const rv=hshRV(),ri=rv?hshIn():0,p=boxPart(x0,cl,rv&&m0?z0+MZ+ri:z0,x1,FY,rv&&m1?z1-MZ-ri:z1,HULL,{top:HULLT}); // 箱形RVの裾で包むときは内へ引く
       for(const [m,z,sz] of[[m0,z0,-1],[m1,z1,1]]){if(!m||rv)continue;const zz=z+sz*0.003,sg=[];
         for(let x=x0+1.4;x<x1;x+=1.5)sg.push([[x,cl+0.02,zz],[x,FY-0.02,zz]]);sg.push([[x0,FY-0.07,zz],[x1,FY-0.07,zz]]);addLines(p,[0,0,sz],[(x0+x1)/2,FY-0.4,zz],sg,'rgba(15,14,10,0.5)',1);
         if(isUnder())base.push(boxPart(x0+0.15,cl-0.18,Math.min(z,z-sz*0.06),x1-0.1,cl,Math.max(z,z-sz*0.06),sideC));
@@ -2466,7 +2466,7 @@ function extWall(out,i,j,k,g,R,wst,sk){sk=sk||{};return withCol(sk.col,()=>{cons
   if(hasWin)winOuter(out,g,y0,wst);
   else if(body==='armor'&&k===0&&g.n[0]===0){const c=lerp3(hx(CAB),hx(R()<0.5?'#6a6646':'#858160'),0.5+R()*0.3);const bl=edgeSub(g,0.04,0.96,0.14,0.22,y0+0.1,y0+0.92,c);
     const Q=(t,y)=>[g.a[0]+(g.b[0]-g.a[0])*t+nx*0.222,y,g.a[1]+(g.b[1]-g.a[1])*t+nz*0.222];addLines(bl,g.n,Q(0.5,y0+0.5),[[Q(0.1,y0+0.2),Q(0.1,y0+0.22)],[Q(0.9,y0+0.2),Q(0.9,y0+0.22)],[Q(0.1,y0+0.8),Q(0.1,y0+0.82)],[Q(0.9,y0+0.8),Q(0.9,y0+0.82)]],'rgba(20,18,12,0.85)',2.2);out.push(bl);}
-  if((i+j*3+k)%5===0&&!(CFG.hsh&&CFG.hsh.t==='rv'))out.push(edgeSub(g,0.45,0.55,0.14,0.18,y0+CABH-0.2,y0+CABH-0.1,'#5fe0e8',{em:1,glow:0.3}));
+  if((i+j*3+k)%5===0&&!hshRV())out.push(edgeSub(g,0.45,0.55,0.14,0.18,y0+CABH-0.2,y0+CABH-0.1,'#5fe0e8',{em:1,glow:0.3}));
 });}
 function cutWall(out,i,j,k,g,far,wst){const y0=lvY(k);
   if(!far){out.push(edgeBox(g,-0.04,0.14,y0,y0+LOWW,INWALL,{top:'#9a9484'},0.14));return;}
@@ -2600,17 +2600,20 @@ let ITG=new Map();
 // sz＝-1 なら＋側（z が大きい方）、1 なら−側
 function fpTagZ(p,K,sz){p.fpK=K+(sz<0?'+':'-');return p;}
 function fpTag(p,K){p.fpK=K+(p.cz>0?'+':'-');return p;}
+// 車体の下を包む殻（rv＝箱形RVの裾、tk＝トラックの車体）。車台の箱を、その分だけ内へ引く
+function hshRV(){return!!(CFG.hsh&&(CFG.hsh.t==='rv'||CFG.hsh.t==='tk'));}
+function hshIn(){return CFG.hsh&&CFG.hsh.t==='tk'?Math.max(0.46,W/2-0.42):0.46;}
 function buildVehicle0(){
   buildTrack();setPalette();
   FY=isUnder()?effClear()+0.9:Math.max(effClear()+0.9,CFG.clearLow?TK.top*0.5+0.12:TK.top+0.12);
   const R=rng(L*31+W*7);CRANES=[];calcBridgeWin();const DP=[];const RT_=[];
   {let top=0;for(let k=0;k<MAXLV;k++)if(LV[k].some(v=>v===1))top=k;PAINTCTX={yBot:effClear(),yTop:lvY(top)+CABH,FY};}
-  const base=[];const hl=L/2+0.25,hw=W/2+0.2,cl=effClear(),rvS=!!(CFG.hsh&&CFG.hsh.t==='rv');
+  const base=[];const hl=L/2+0.25,hw=W/2+0.2,cl=effClear(),rvS=hshRV();
   if(maskFull()&&!anyCut(true)){
   // ---- 車台 ----
   // 箱形RVの裾（js/rv-parts.js）で包むときは、タイヤを抜いた所から見えないよう、車台の箱を内へ引く
-  const rv=rvS,hh=rv?Math.max(0.6,W/2-0.46):hw;
-  const hull=boxPart(-hl,cl,-hh,hl,FY,hh,HULL,{top:HULLT});
+  const rv=rvS,hh=rv?Math.max(0.4,W/2-hshIn()):hw;
+  const hull=boxPart(-hl,cl,-hh,hl,FY,hh,CFG.hsh&&CFG.hsh.t==='tk'?'#22252a':HULL,{top:HULLT});
   if(!rv)for(const sz of[-1,1]){const z=sz*(hw+0.003);const sg=[];for(let x=-hl+1.4;x<hl;x+=1.5)sg.push([[x,cl+0.02,z],[x,FY-0.02,z]]);sg.push([[-hl,FY-0.07,z],[hl,FY-0.07,z]]);addLines(hull,[0,0,sz],[0,FY-0.4,z],sg,'rgba(15,14,10,0.5)',1);}
   {const sg=[];for(let x=-hl+1;x<hl;x+=2)sg.push([[x,FY+0.003,-hw],[x,FY+0.003,hw]]);addLines(hull,[0,1,0],[0,FY,0],sg,'rgba(20,18,12,0.25)',1);}
   base.push(hull);
@@ -2690,7 +2693,7 @@ function buildVehicle0(){
   attachAll(lv,base);
   // 車台の側面の塗装・デザイン
   SKIN[0].forEach((v,key)=>{const A=armGeo(0,key);if(!A||!A.hull)return;withCol(v.col,()=>{const c=v.body==='camo'?shadeHex(HULL,0.85):HULL;const o=A.hoff;
-    if(CFG.hsh&&CFG.hsh.t==='rv'&&A.g.n[0]===0)return;
+    if(hshRV()&&(CFG.hsh.t==='tk'||A.g.n[0]===0))return;
     base.push(edgeBox(A.g,o-0.02,o+0.004,cl+0.01,FY-0.01,c,{top:HULLT}));if(v.body==='rivet'||v.body==='armor'){const q=partOf([]);const [nx,,nz]=A.g.n;const sg=[];for(let t=0.08;t<1;t+=0.14){const a=[A.g.a[0]+(A.g.b[0]-A.g.a[0])*t+nx*(o+0.006),FY-0.12,A.g.a[1]+(A.g.b[1]-A.g.a[1])*t+nz*(o+0.006)];sg.push([a,[a[0],a[1]+0.02,a[2]]]);}addLines(q,null,[0,0,0],sg,'rgba(20,18,12,0.8)',2);q.cx=a0x(A);q.cy=FY;q.cz=0;base.push(q);}
     wallPattern(base,A.g,cl+0.02,FY-0.02,o+0.006,v);});});
   // 家具
