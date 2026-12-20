@@ -868,6 +868,7 @@ function drawTires(VM){const c=tireCfg(),U=tireUnit(),cl=effClear(),sp=travel*FR
       tBeam(VM,U.iron,[x-R*0.35,cl-0.16,zs[0]-0.1],[x+R*0.35,cl-0.16,zs[0]-0.1],0.32,0.16);
       tBeam(VM,U.iron,[x-0.2,cl-0.12,zs[0]-0.1],[x-0.2,cl-0.12,zs[1]+0.1],0.24,0.12);
       for(const z of zs){const a=[x+R*0.55,cl-0.05,z],b=[x+R*0.12,Y+R*0.25,z],m=[a[0]+(b[0]-a[0])*0.55,a[1]+(b[1]-a[1])*0.55,z];tBeam(VM,U.oil,a,m,R*0.12+0.04);tBeam(VM,U.rod,m,b,R*0.06+0.02);}}
+    else if(CFG.hsh&&CFG.hsh.t==='rv'){tBeam(VM,U.cyl,[x,Y,0],[x,Y,zi],ax*2);tBeam(VM,U.box,[x,Y,zi-s*0.12],[x,Y,zi+s*0.02],ax*3.2);} // 箱形RVの裾の中：車軸だけ（腕とばねは裾の裏）
     else{const e=q.edge;
       tBeam(VM,U.cyl,[x,Y,e-s*0.05],[x,Y,zi],ax*2);tBeam(VM,U.box,[x,Y,zi-s*0.12],[x,Y,zi+s*0.02],ax*3.2);
       const py=Math.min(R+R*0.45,cl+0.6),pv=[x-R*0.85*FRONT,py,e+s*0.1];
@@ -4150,6 +4151,7 @@ function svEngines(t,n){buildTrack();const list=[];CFG.engines=list;for(let i=0;
 function svClear(lv,i0,j0,i1,j1,keep){items=items.filter(it=>!(it.lv===lv&&it.i>=i0&&it.i<=i1&&it.j>=j0&&it.j<=j1&&!(keep||[]).includes(it.t)));rebuildOcc();}
 const SAMPLEV={
   minirv:{n:'ミニRV',sm:'8×4・6輪の白いキャンピングカー',f(){setSize('S',false);svReset();restore(JSON.parse(MINIRV));rebuildOcc();}},
+  rv6wd:{n:'6輪オフロードRV',sm:'11×4・箱形の灰色のRV',f(){setSize('S',false);svReset();restore(JSON.parse(RV6WD));rebuildOcc();}},
   hauler:{n:'小型運搬車',sm:'8×4・色とりどりのコンテナ',f(){setSize('S',false);svReset();preset();CFG.trk='excavator';CFG.col='#a8883a';CFG.skirt='plate';
     wpApplyAll('p_wedge');svWall('r_colorful',{face:['side'],bands:[0],every:2});svWall('p_lights',{face:['front'],bands:[2]});svWall('x_cable',{face:['back'],bands:[0]});
     items=items.filter(i=>!['crates','container'].includes(i.t));rebuildOcc();svAdd('kcrane',[[0,1,0],[0,0,0]]);svAdd('container',[[2,2,0],[2,0,0]],1);svAdd('container2',[[4,2,0],[4,0,0]],1);svAdd('container',[[2,0,0],[4,0,0]],1);}},

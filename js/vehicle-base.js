@@ -1972,8 +1972,8 @@ function chassisMasked(base,cl){
   for(let j=0;j<W;j++){let i=0;while(i<L){if(!hm(i,j)){i++;continue;}
       const m0=hm(i,j-1)?0:MZ,m1=hm(i,j+1)?0:MZ;let e=i;while(!hc(i,j)&&e+1<L&&hm(e+1,j)&&!hc(e+1,j)&&(hm(e+1,j-1)?0:MZ)===m0&&(hm(e+1,j+1)?0:MZ)===m1)e++;
       const x0=i-L/2-(hm(i-1,j)?0:MX),x1=e+1-L/2+(hm(e+1,j)?0:MX),z0=j-W/2-m0,z1=j+1-W/2+m1;
-      const p=boxPart(x0,cl,z0,x1,FY,z1,HULL,{top:HULLT});
-      for(const [m,z,sz] of[[m0,z0,-1],[m1,z1,1]]){if(!m)continue;const zz=z+sz*0.003,sg=[];
+      const rv=CFG.hsh&&CFG.hsh.t==='rv',p=boxPart(x0,cl,rv&&m0?z0+MZ+0.46:z0,x1,FY,rv&&m1?z1-MZ-0.46:z1,HULL,{top:HULLT}); // 箱形RVの裾で包むときは内へ引く
+      for(const [m,z,sz] of[[m0,z0,-1],[m1,z1,1]]){if(!m||rv)continue;const zz=z+sz*0.003,sg=[];
         for(let x=x0+1.4;x<x1;x+=1.5)sg.push([[x,cl+0.02,zz],[x,FY-0.02,zz]]);sg.push([[x0,FY-0.07,zz],[x1,FY-0.07,zz]]);addLines(p,[0,0,sz],[(x0+x1)/2,FY-0.4,zz],sg,'rgba(15,14,10,0.5)',1);
         if(isUnder())base.push(boxPart(x0+0.15,cl-0.18,Math.min(z,z-sz*0.06),x1-0.1,cl,Math.max(z,z-sz*0.06),sideC));
         if(CFG.marker)for(let x=x0+0.8;x<x1-0.4;x+=2.2)base.push(fpTag(boxPart(x,FY-0.16,z-0.03,x+0.12,FY-0.08,z+0.03,'#ffa040',{em:1,glow:0.25}),'M'));}
@@ -2466,7 +2466,7 @@ function extWall(out,i,j,k,g,R,wst,sk){sk=sk||{};return withCol(sk.col,()=>{cons
   if(hasWin)winOuter(out,g,y0,wst);
   else if(body==='armor'&&k===0&&g.n[0]===0){const c=lerp3(hx(CAB),hx(R()<0.5?'#6a6646':'#858160'),0.5+R()*0.3);const bl=edgeSub(g,0.04,0.96,0.14,0.22,y0+0.1,y0+0.92,c);
     const Q=(t,y)=>[g.a[0]+(g.b[0]-g.a[0])*t+nx*0.222,y,g.a[1]+(g.b[1]-g.a[1])*t+nz*0.222];addLines(bl,g.n,Q(0.5,y0+0.5),[[Q(0.1,y0+0.2),Q(0.1,y0+0.22)],[Q(0.9,y0+0.2),Q(0.9,y0+0.22)],[Q(0.1,y0+0.8),Q(0.1,y0+0.82)],[Q(0.9,y0+0.8),Q(0.9,y0+0.82)]],'rgba(20,18,12,0.85)',2.2);out.push(bl);}
-  if((i+j*3+k)%5===0)out.push(edgeSub(g,0.45,0.55,0.14,0.18,y0+CABH-0.2,y0+CABH-0.1,'#5fe0e8',{em:1,glow:0.3}));
+  if((i+j*3+k)%5===0&&!(CFG.hsh&&CFG.hsh.t==='rv'))out.push(edgeSub(g,0.45,0.55,0.14,0.18,y0+CABH-0.2,y0+CABH-0.1,'#5fe0e8',{em:1,glow:0.3}));
 });}
 function cutWall(out,i,j,k,g,far,wst){const y0=lvY(k);
   if(!far){out.push(edgeBox(g,-0.04,0.14,y0,y0+LOWW,INWALL,{top:'#9a9484'},0.14));return;}
@@ -2605,18 +2605,20 @@ function buildVehicle0(){
   FY=isUnder()?effClear()+0.9:Math.max(effClear()+0.9,CFG.clearLow?TK.top*0.5+0.12:TK.top+0.12);
   const R=rng(L*31+W*7);CRANES=[];calcBridgeWin();const DP=[];const RT_=[];
   {let top=0;for(let k=0;k<MAXLV;k++)if(LV[k].some(v=>v===1))top=k;PAINTCTX={yBot:effClear(),yTop:lvY(top)+CABH,FY};}
-  const base=[];const hl=L/2+0.25,hw=W/2+0.2,cl=effClear();
+  const base=[];const hl=L/2+0.25,hw=W/2+0.2,cl=effClear(),rvS=!!(CFG.hsh&&CFG.hsh.t==='rv');
   if(maskFull()&&!anyCut(true)){
   // ---- 車台 ----
-  const hull=boxPart(-hl,cl,-hw,hl,FY,hw,HULL,{top:HULLT});
-  for(const sz of[-1,1]){const z=sz*(hw+0.003);const sg=[];for(let x=-hl+1.4;x<hl;x+=1.5)sg.push([[x,cl+0.02,z],[x,FY-0.02,z]]);sg.push([[-hl,FY-0.07,z],[hl,FY-0.07,z]]);addLines(hull,[0,0,sz],[0,FY-0.4,z],sg,'rgba(15,14,10,0.5)',1);}
+  // 箱形RVの裾（js/rv-parts.js）で包むときは、タイヤを抜いた所から見えないよう、車台の箱を内へ引く
+  const rv=rvS,hh=rv?Math.max(0.6,W/2-0.46):hw;
+  const hull=boxPart(-hl,cl,-hh,hl,FY,hh,HULL,{top:HULLT});
+  if(!rv)for(const sz of[-1,1]){const z=sz*(hw+0.003);const sg=[];for(let x=-hl+1.4;x<hl;x+=1.5)sg.push([[x,cl+0.02,z],[x,FY-0.02,z]]);sg.push([[-hl,FY-0.07,z],[hl,FY-0.07,z]]);addLines(hull,[0,0,sz],[0,FY-0.4,z],sg,'rgba(15,14,10,0.5)',1);}
   {const sg=[];for(let x=-hl+1;x<hl;x+=2)sg.push([[x,FY+0.003,-hw],[x,FY+0.003,hw]]);addLines(hull,[0,1,0],[0,FY,0],sg,'rgba(20,18,12,0.25)',1);}
   base.push(hull);
   noseParts(base,hl,-hw,hw,cl);rearParts(base,-hl,-hw,hw,cl,true);
   }
   if(maskFull()&&!anyCut(true)){
   // 車体の下に履帯があるとき：車台の縁の泥よけと装備
-  if(isUnder()&&!customTracks()){for(const sd of[-1,1]){const z=sd*hw;base.push(boxPart(-hl+0.2,cl-0.18,Math.min(z,z-sd*0.06),hl-0.1,cl,Math.max(z,z-sd*0.06),shadeHex(CAB,0.75)));
+  if(isUnder()&&!customTracks()&&!rvS){for(const sd of[-1,1]){const z=sd*hw;base.push(boxPart(-hl+0.2,cl-0.18,Math.min(z,z-sd*0.06),hl-0.1,cl,Math.max(z,z-sd*0.06),shadeHex(CAB,0.75)));
       if(accOn('boxes'))for(let k=0;k<3;k++){const x=-hl+0.4+k*0.3;base.push(fpTag(boxPart(x,cl-0.5,sd>0?z:z-0.22,x+0.24,cl-0.06,sd>0?z+0.22:z,k===1?'#3f68b8':'#5f6a40'),'X'));}
       base.push(boxPart(hl-0.3,cl-0.14,sd>0?z:z-0.08,hl-0.2,cl-0.04,sd>0?z+0.08:z,'#ffa040',{em:1,glow:0.25}));base.push(boxPart(-hl+0.1,cl-0.14,sd>0?z:z-0.08,-hl+0.2,cl-0.04,sd>0?z+0.08:z,'#ff5030',{em:1,glow:0.2}));}}
   {const _m0=base.length;markerParts(base,hl);for(let q=_m0;q<base.length;q++)fpTag(base[q],'M');}}
@@ -2688,6 +2690,7 @@ function buildVehicle0(){
   attachAll(lv,base);
   // 車台の側面の塗装・デザイン
   SKIN[0].forEach((v,key)=>{const A=armGeo(0,key);if(!A||!A.hull)return;withCol(v.col,()=>{const c=v.body==='camo'?shadeHex(HULL,0.85):HULL;const o=A.hoff;
+    if(CFG.hsh&&CFG.hsh.t==='rv'&&A.g.n[0]===0)return;
     base.push(edgeBox(A.g,o-0.02,o+0.004,cl+0.01,FY-0.01,c,{top:HULLT}));if(v.body==='rivet'||v.body==='armor'){const q=partOf([]);const [nx,,nz]=A.g.n;const sg=[];for(let t=0.08;t<1;t+=0.14){const a=[A.g.a[0]+(A.g.b[0]-A.g.a[0])*t+nx*(o+0.006),FY-0.12,A.g.a[1]+(A.g.b[1]-A.g.a[1])*t+nz*(o+0.006)];sg.push([a,[a[0],a[1]+0.02,a[2]]]);}addLines(q,null,[0,0,0],sg,'rgba(20,18,12,0.8)',2);q.cx=a0x(A);q.cy=FY;q.cz=0;base.push(q);}
     wallPattern(base,A.g,cl+0.02,FY-0.02,o+0.006,v);});});
   // 家具
@@ -4042,6 +4045,13 @@ const WINDEF={
   bay:{o(S,D,Q){S(0.1,0.9,0.14,0.54,0.94,1.02,shadeHex(CAB,0.72));Q([[0.14,1.88],[0.6,1.72],[0.6,1.7],[0.14,1.7]],0.08,0.92,shadeHex(CAB,0.82));S(0.1,0.14,0.14,0.54,1.02,1.7,shadeHex(CAB,0.72));S(0.86,0.9,0.14,0.54,1.02,1.7,shadeHex(CAB,0.72));S(0.14,0.18,0.5,0.54,1.02,1.7,shadeHex(CAB,0.72));S(0.82,0.86,0.5,0.54,1.02,1.7,shadeHex(CAB,0.72));S(0.48,0.52,0.5,0.54,1.02,1.7,shadeHex(CAB,0.72));S(0.18,0.82,0.505,0.525,1.04,1.68,'#34505e',{win:true});S(0.11,0.13,0.2,0.48,1.06,1.66,'#34505e',{win:true});S(0.87,0.89,0.2,0.48,1.06,1.66,'#34505e',{win:true});S(0.14,0.86,0.48,0.5,1.02,1.7,'#88aacc',{glass:true});Q([[0.14,0.67],[0.16,0.67],[0.48,0.94],[0.4,0.94]],0.19,0.23,shadeHex(CAB,0.72));Q([[0.14,0.67],[0.16,0.67],[0.48,0.94],[0.4,0.94]],0.77,0.81,shadeHex(CAB,0.72));},i(S,D,Q){S(0.14,0.86,-0.02,0,1.02,1.7,'#88aacc',{glass:true});S(0.09,0.91,0,0.05,1.7,1.75,'#5a574a');S(0.09,0.91,0,0.05,0.97,1.02,'#5a574a');S(0.09,0.14,0,0.05,1.02,1.7,'#5a574a');S(0.86,0.91,0,0.05,1.02,1.7,'#5a574a');S(0.08,0.92,0,0.22,0.94,0.98,'#8a6a4a');S(0.22,0.34,0.04,0.16,0.98,1.1,'#c87a5a');S(0.24,0.32,0.06,0.14,1.1,1.22,'#4a8a4a');}},
   skylight:{o(S,D,Q){Q([[0.14,0.99],[0.18,0.99],[0.59,2.04],[0.14,2.04]],0.12,0.16,shadeHex(CAB,0.72));Q([[0.14,0.99],[0.18,0.99],[0.59,2.04],[0.14,2.04]],0.84,0.88,shadeHex(CAB,0.72));Q([[0.13,0.99],[0.2,0.99],[0.2,1.05],[0.13,1.05]],0.12,0.88,shadeHex(CAB,0.72));Q([[0.14,2.04],[0.61,2.04],[0.61,2.08],[0.14,2.08]],0.1,0.9,shadeHex(CAB,0.82));Q([[0.16,1.05],[0.18,1.05],[0.57,2],[0.55,2]],0.16,0.84,'#34505e',{win:true});Q([[0.18,1.05],[0.2,1.05],[0.59,2],[0.57,2]],0.365,0.395,shadeHex(CAB,0.72));Q([[0.18,1.05],[0.2,1.05],[0.59,2],[0.57,2]],0.605,0.635,shadeHex(CAB,0.72));Q([[0.12,0.95],[0.24,0.95],[0.24,0.99],[0.12,0.99]],0.1,0.9,'#5a5a54');Q([[0.14,1.05],[0.16,1.05],[0.55,2],[0.14,2]],0.156,0.164,'#34505e',{win:true});Q([[0.14,1.05],[0.16,1.05],[0.55,2],[0.14,2]],0.836,0.844,'#34505e',{win:true});},i(S,D,Q){S(0.16,0.84,-0.02,0,1.05,2,'#88aacc',{glass:true});S(0.11,0.89,0,0.05,2,2.05,'#5a574a');S(0.11,0.89,0,0.05,1,1.05,'#5a574a');S(0.11,0.16,0,0.05,1.05,2,'#5a574a');S(0.84,0.89,0,0.05,1.05,2,'#5a574a');S(0.09,0.91,0,0.12,0.97,1,'#5a574a');}},
 };
+// 箱形RVの窓（2026-12-20）：壁とほぼ同じ面の、黒い帯のガラス。隣のマスと並べると1本の帯につながる
+Object.assign(WINSTYLES,{band:'帯の大窓（横につながる）',flap:'跳ね上げの小窓'});Object.assign(WSHAPE,{band:{t:[0.01,0.99],y:[0.98,1.94]},flap:{t:[0.14,0.86],y:[1.22,1.84]}});
+Object.assign(WINDEF,{
+  band:{o(S){S(0,1,0.13,0.155,0.95,1.97,'#15181a');S(0.02,0.49,0.15,0.162,1.0,1.92,'#2b414b',{win:true});S(0.51,0.98,0.15,0.162,1.0,1.92,'#2b414b',{win:true});S(0.49,0.51,0.15,0.17,0.98,1.94,'#0f1112');S(0,1,0.15,0.172,0.95,0.975,'#24282a');S(0,1,0.15,0.172,1.945,1.97,'#24282a');S(0.45,0.475,0.16,0.178,1.36,1.5,'#4a5054');},
+    i(S){S(0.02,0.98,-0.02,0,1.0,1.92,'#88aacc',{glass:true});S(0,1,0,0.04,1.92,1.98,'#3a3e40');S(0,1,0,0.05,0.94,1.0,'#3a3e40');S(0,0.02,0,0.03,1.0,1.92,'#3a3e40');S(0.98,1,0,0.03,1.0,1.92,'#3a3e40');}},
+  flap:{o(S){S(0.1,0.9,0.14,0.2,1.18,1.88,'#15181a');S(0.16,0.84,0.19,0.212,1.25,1.81,'#2b414b',{win:true});S(0.1,0.9,0.14,0.24,1.86,1.91,'#24282a');for(const t of[0.2,0.76])S(t,t+0.04,0.2,0.225,1.2,1.26,'#5a6064');for(const t of[0.22,0.72])S(t,t+0.06,0.2,0.26,1.84,1.9,'#3a3e40');},
+    i(S){S(0.16,0.84,-0.02,0,1.25,1.81,'#88aacc',{glass:true});S(0.1,0.9,0,0.04,1.81,1.88,'#3a3e40');S(0.1,0.9,0,0.04,1.18,1.25,'#3a3e40');S(0.1,0.16,0,0.04,1.25,1.81,'#3a3e40');S(0.84,0.9,0,0.04,1.25,1.81,'#3a3e40');}}});
 const ARMWDEF={
   1:X=>{X(0.07,0.93,-0.085,0.085,0,0.035,'#2a2a24');X(0.1,0.9,-0.055,0.055,0,0.045,shadeHex(CAB,0.62));X(0.12,0.88,-0.035,0.035,0,0.05,'#34505e',1);X(0.075,0.095,-0.08,-0.06,0.035,0.045,'#2a2a24');X(0.075,0.095,0.06,0.08,0.035,0.045,'#2a2a24');X(0.905,0.925,-0.08,-0.06,0.035,0.045,'#2a2a24');X(0.905,0.925,0.06,0.08,0.035,0.045,'#2a2a24');X(0.05,0.95,0.085,0.115,0,0.12,shadeHex(CAB,0.8));X(0.05,0.08,-0.065,0.115,0,0.1,shadeHex(CAB,0.76));X(0.92,0.95,-0.065,0.115,0,0.1,shadeHex(CAB,0.76));},
   2:X=>{X(0.1,0.9,-0.13,0.13,0,0.035,'#2a2a24');X(0.13,0.87,-0.1,0.1,0,0.045,shadeHex(CAB,0.62));X(0.15,0.85,-0.08,0.08,0,0.05,'#34505e',1);X(0.105,0.125,-0.125,-0.105,0.035,0.045,'#2a2a24');X(0.105,0.125,0.105,0.125,0.035,0.045,'#2a2a24');X(0.875,0.895,-0.125,-0.105,0.035,0.045,'#2a2a24');X(0.875,0.895,0.105,0.125,0.035,0.045,'#2a2a24');X(0.08,0.92,0.13,0.16,0,0.12,shadeHex(CAB,0.8));X(0.08,0.11,-0.11,0.16,0,0.1,shadeHex(CAB,0.76));X(0.89,0.92,-0.11,0.16,0,0.1,shadeHex(CAB,0.76));X(0.49,0.51,-0.08,0.08,0.04,0.06,'#2a2a24');},
