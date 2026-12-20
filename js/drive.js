@@ -38,7 +38,7 @@ function mvState(load){if(load==null)load=invWeight()+mvJobWt();const hp=engineP
   M.R=(c,m)=>G.R[c]/100*(m||1)*(c>=3?clamp(Math.sqrt(pr/10),.7,2):1);
   // 登れる坂(°)：装置と地面の限界と、馬力で時速1kmを保てる坂の低い方。燃料切れのときは、のろのろと登れる（動けなくならないように）
   M.pow=(c,m)=>{if(M.crawl)return 90;const x=(.274*hp*low*G.eff/w-M.R(c,m))/G.sp;return x>=1?90:x<=0?0:Math.asin(x)*180/Math.PI;};
-  M.climb=(c,m)=>Math.min(G.cs[c],M.pow(c,m));
+  M.climb=(c,m)=>Math.min(G.cs[c]*TN.drvC,M.pow(c,m));
   M.bump=h=>h<=0?1:1-G.bl*Math.pow(Math.min(1,h/step),.8);
   M.v=(c,d,h,m)=>{if(!engList().length)return 0;if(M.crawl)return 3*om;d=d||0;const up_=Math.max(0,d),P=.274*hp*(1+(low-1)*Math.min(1,up_/10))*G.eff/w,r=M.R(c,m),x=Math.max(r*.7,r+G.sp*Math.sin(d*Math.PI/180));
     return Math.max(om>0?1:0,Math.min(G.cap*(d<0?1.1:1),P/x)*(1-G.slip*Math.min(1,up_/G.cs[c])**2)*M.bump(h||0)*om);};
@@ -69,7 +69,7 @@ mobBlock=function(nx,nz,dir){if(!dir)return null;const ex=Math.cos(VEH.h)*dir,ez
   if(road){const g=hl+16;grade=Math.min(grade,Math.atan((groundH(nx+ex*g,nz+ez*g)-groundH(nx-ex*g,nz-ez*g))/(2*g))*180/Math.PI);}
   // 車体の高さ・長さ・荷の偏りでの増減は今までどおり（mobLimits の坂÷装置の値）
   // 脚は胴体を水平に保てるので、増減は3割5分だけ
-  let bal=mobLimits().slope/MOB[mobKind()].slope;if(M.k==='leg'||M.k==='biped')bal=1-(1-bal)*.35;const lim=M.G.cs[s.c]*bal,pw=M.pow(s.c,s.k);
+  let bal=mobLimits().slope/MOB[mobKind()].slope;if(M.k==='leg'||M.k==='biped')bal=1-(1-bal)*.35;const lim=M.G.cs[s.c]*TN.drvC*bal,pw=M.pow(s.c,s.k);
   if(grade>Math.min(lim,pw))return{k:'slope',grade,lim:Math.min(lim,pw),pw:pw<lim,s:s.c};
   // 大きな凹凸：乗り越えられる高さを超える所へは進めない（道の上では遅くなるだけ。抜け出す向きへは動ける）
   if(!road){const h=mvRough(nx,nz,dir);if(h>M.step&&h>mvRough(VEH.x,VEH.z,dir)+.002)return{k:'bump',h};}

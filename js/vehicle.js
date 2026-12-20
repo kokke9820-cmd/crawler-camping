@@ -1532,7 +1532,7 @@ function drawVehBody(sky,t,main){
   useMain(sky.light,false);
   {let ui=0;for(const R of TKV)for(const U of R.units){const GX=GTR(R),GTm=m=>GX===MODEL_ID?m:M4.mul(GX,m),sp=U.spr;drawMesh(GM['spr'+R.s],GTm(M4.mul(M4.tr(sp.x,sp.y,R.zc),M4.mul(SZ((R.tw||CFG.tw)/CFG.tw),M4.rz(phases[ui++])))),{paint:pv(R.T&&R.T.pc)});}}
   // ---- 車体 ----
-  VT.on=true;VT.bob=driving?Math.sin(t*9)*0.025+Math.sin(t*3.1)*0.02:0;if(legMode())VT.bob+=legOffUpdate();
+  VT.on=true;VT.bob=driving?(Math.sin(t*9)*0.025+Math.sin(t*3.1)*0.02)*TN.drvH:0;if(legMode())VT.bob+=legOffUpdate();
   if(DRIVE.on){VT.rx=STATS.roll+VEH.roll;VT.rz=STATS.pitch+VEH.pitch;}else if(mode==='out'&&editMode==='view'){VT.rx=STATS.roll;VT.rz=STATS.pitch;}else{VT.rx=0;VT.rz=0;}
   const VM=vehMatrix();
   // 降着（作者の希望）：脚のときはエンジンなど車体の下の物も車体と一緒に上下させる
@@ -1665,17 +1665,17 @@ function drawOverlay(){
   if(mode==='in'){
     if(NIGHT>0.15){ctx.globalCompositeOperation='lighter';
       for(const p of VS.lv[curLv].nw.concat(VS.cut)){if(!p.glow)continue;const s=projPt(vtx([p.cx,p.cy,p.cz]));if(!s)continue;const c=camPt(p.cx,p.cy,p.cz);const r=(p.glow*2.6)*focal/Math.max(1,c[2]);
-        const g=ctx.createRadialGradient(s[0],s[1],0,s[0],s[1],r);const gc=p.gc||'255,190,110';g.addColorStop(0,`rgba(${gc},${0.3*NIGHT*p.glow})`);g.addColorStop(1,`rgba(${gc},0)`);ctx.fillStyle=g;ctx.fillRect(s[0]-r,s[1]-r,r*2,r*2);}
+        const g=ctx.createRadialGradient(s[0],s[1],0,s[0],s[1],r);const gc=p.gc||'255,190,110';g.addColorStop(0,`rgba(${gc},${Math.min(1,0.3*TN.glwK*NIGHT*p.glow)})`);g.addColorStop(1,`rgba(${gc},0)`);ctx.fillStyle=g;ctx.fillRect(s[0]-r,s[1]-r,r*2,r*2);}
       ctx.globalCompositeOperation='source-over';}
     drawLabels();
   }else if(NIGHT>0.25){
     ctx.globalCompositeOperation='lighter';
     for(const s of[-1,1]){const a=projPt(vtx([FRONT*(L/2+1.4),effClear()+0.6,s*(W/2-0.2)]));if(!a)continue;const b=projPt([FRONT*(L/2+9),0,s*(W/2+1.2)]);if(!b)continue;const R=Math.hypot(b[0]-a[0],b[1]-a[1])*0.9;
-      const g=ctx.createRadialGradient(b[0],b[1],0,b[0],b[1],R);g.addColorStop(0,`rgba(255,230,170,${0.22*NIGHT})`);g.addColorStop(1,'rgba(255,230,170,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(b[0],b[1],R,0,7);ctx.fill();}
+      const g=ctx.createRadialGradient(b[0],b[1],0,b[0],b[1],R);g.addColorStop(0,`rgba(255,230,170,${0.22*TN.glwK*NIGHT})`);g.addColorStop(1,'rgba(255,230,170,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(b[0],b[1],R,0,7);ctx.fill();}
     for(const p of VS.lv.flatMap(g=>g.wf.concat(g.nw)).concat(VS.base)){if(!p.win&&!p.glow)continue;const s=projPt(vtx([p.cx,p.cy,p.cz]));if(!s)continue;const c=camPt(p.cx,p.cy,p.cz);const r=(p.win?1.4:2.0)*focal/Math.max(1,c[2]);
-      const g=ctx.createRadialGradient(s[0],s[1],0,s[0],s[1],r);const gc=p.gc||'255,190,110';g.addColorStop(0,`rgba(${gc},${(p.att?0.2:0.18)*NIGHT})`);g.addColorStop(1,`rgba(${gc},0)`);ctx.fillStyle=g;ctx.fillRect(s[0]-r,s[1]-r,r*2,r*2);}
+      const g=ctx.createRadialGradient(s[0],s[1],0,s[0],s[1],r);const gc=p.gc||'255,190,110';g.addColorStop(0,`rgba(${gc},${(p.att?0.2:0.18)*TN.glwK*NIGHT})`);g.addColorStop(1,`rgba(${gc},0)`);ctx.fillStyle=g;ctx.fillRect(s[0]-r,s[1]-r,r*2,r*2);}
     for(const p of VS.lv.flatMap(g=>g.wf.concat(g.nw)).concat(VS.base)){if(!p.beam)continue;const a=projPt(vtx([p.cx,p.cy,p.cz]));if(!a)continue;const hb=Math.hypot(p.beam[0],p.beam[2])||1;const gx=p.cx+p.beam[0]/hb*7,gz=p.cz+p.beam[2]/hb*7;
-      const b=projPt(vtx([gx,0,gz]));if(!b)continue;const R=Math.max(8,Math.hypot(b[0]-a[0],b[1]-a[1])*0.75);const gc=p.gc||'255,230,170';const g=ctx.createRadialGradient(b[0],b[1],0,b[0],b[1],R);g.addColorStop(0,`rgba(${gc},${0.11*NIGHT})`);g.addColorStop(1,`rgba(${gc},0)`);ctx.fillStyle=g;ctx.beginPath();ctx.arc(b[0],b[1],R,0,7);ctx.fill();}
+      const b=projPt(vtx([gx,0,gz]));if(!b)continue;const R=Math.max(8,Math.hypot(b[0]-a[0],b[1]-a[1])*0.75);const gc=p.gc||'255,230,170';const g=ctx.createRadialGradient(b[0],b[1],0,b[0],b[1],R);g.addColorStop(0,`rgba(${gc},${0.11*TN.glwK*NIGHT})`);g.addColorStop(1,`rgba(${gc},0)`);ctx.fillStyle=g;ctx.beginPath();ctx.arc(b[0],b[1],R,0,7);ctx.fill();}
     ctx.globalCompositeOperation='source-over';
   }
   VT.on=false;
@@ -3987,7 +3987,7 @@ cv.addEventListener('pointermove',e=>{
     if(ok){grab.group.forEach((o,k)=>{o.i=grab.orig[k][0]+di;o.j=grab.orig[k][1]+(k<grab.n0?dj:-dj);});grab.moved=true;grab.bad=null;rebuildOcc();buildVehicle();rebuildOcc();}
     else grab.bad=bad;return;}
   if(drag&&DRIVE.on){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;if(Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)>7)drag.moved=true;if(!drag.moved)return;
-    drag.ax=(drag.ax||0)+dx;drag.ay=(drag.ay||0)+dy;if(Math.abs(drag.ax)>70){dcamStep('r',drag.ax<0?1:-1);drag.ax=0;drag.ay=0;}else if(Math.abs(drag.ay)>60){dcamStep('t',drag.ay>0?1:-1);drag.ay=0;drag.ax=0;}return;}
+    drag.ax=(drag.ax||0)+dx;drag.ay=(drag.ay||0)+dy;if(Math.abs(drag.ax)>TN.inX){dcamStep('r',drag.ax<0?1:-1);drag.ax=0;drag.ay=0;}else if(Math.abs(drag.ay)>TN.inY){dcamStep('t',drag.ay>0?1:-1);drag.ay=0;drag.ax=0;}return;}
   if(drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)>7)drag.moved=true;
     if(drag.moved){camGoal=null;const rot=!rotLock&&drag.btn!==2&&(drag.outside||drag.btn===1||e.shiftKey);if(!rot)panBy(dx,dy);else{cam.yaw-=dx*0.007;cam.pitch=clamp(cam.pitch+dy*0.005,0.12,1.45);if(curView==='plan'){curView='iso';planView=false;VS.cutKey='';renderViewBar();}}}
     drag.x=e.clientX;drag.y=e.clientY;
