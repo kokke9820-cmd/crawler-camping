@@ -586,7 +586,7 @@ const M4={
 /* ---- シェーダー ---- */
 const FS_MAIN=`#version 300 es
 precision highp float;
-in vec3 vCol;in vec3 vWorld;in float vKind;in vec3 vNor;in vec3 vLoc;in float vHole;
+in vec3 vCol;in vec3 vWorld;in float vKind;in vec3 vNor;in vec3 vLoc;in float vHole;in vec2 vTx;uniform highp sampler2DArray uSuit;
 uniform float uDirt,uDirtY,uPat;uniform vec3 uPc2,uPc3;
 uniform vec3 uLight,uFog,uEye,uGlass,uLD;uniform float uFogOn,uNight,uAlpha;uniform vec4 uTint,uPaint;uniform vec2 uFogD;
 uniform float uClip;uniform mat4 uVInv;uniform highp sampler2D uRoom;uniform vec4 uRG;uniform vec2 uRH;
@@ -678,6 +678,7 @@ vec3 landCol(vec3 n,float vk){float d=distance(vWorld,uEye);vec3 c;vec3 nl=norma
 // 運転中の車両：風景と同じ日の向き・影で照らす
 vec3 vehLit(vec3 a,vec3 n){float nl=max(0.,dot(n,uSun)),s=nl>.001?landSh(vWorld,n):0.;return a*uLight*(uAmb*(.98+.34*n.y)+vec3(.10)+uSC*.78*nl*s);}
 void main(){
+  vec2 tdx=dFdx(vTx),tdy=dFdy(vTx);
   // 脚・腕などは部屋の中に入る部分を描かない（作者の指示 2026-12-16）
   if(uClip>0.5){vec3 q=(uVInv*vec4(vWorld,1.)).xyz;float fx=q.x+uRG.x*.5,fz=q.z+uRG.y*.5,fy=(q.y-uRG.w)/uRH.x;
     int i=int(floor(fx)),j=int(floor(fz)),k=int(floor(fy));
@@ -694,6 +695,9 @@ void main(){
   else if(vk>1.5)c=uNight>0.3?vec3(1.,.78,.47):vCol*sh*uLight;
   else if(vk>0.5)c=vk<0.8?vCol*min(uLight,vec3(1.)):vCol; // 0.7＝影をつけず、昼夜の明るさだけに合わせる（遠くの白い物）
   else{vec3 a=vCol;if(vk>0.1&&uPaint.a>0.5){float l=dot(vCol,vec3(.3,.59,.11));vec3 pc=uPaint.rgb;if(uPat>0.5){float t=patK(vLoc);pc=t>1.5?uPc3:(t>0.5?uPc2:pc);}a=pc*clamp(l/0.4,0.35,1.7);}
+    // スーツ：絵の色を貼る（js/suit.js の psTex）。塗ったときは、線と陰を残して色だけ変える（0.25＝色の付いた所だけ・0.3＝全部）
+    if(vTx.y<-.5){float ly=floor((-vTx.y-1.)*.5+.001);a=textureGrad(uSuit,vec3(vTx.x,-vTx.y-1.-2.*ly,ly),tdx,tdy).rgb;sh=mix(sh,1.,.5);
+      if(vk>.1){float l=dot(a,vec3(.3,.59,.11)),mx=max(a.r,max(a.g,a.b)),mn=min(a.r,min(a.g,a.b));a=mix(a,vCol*min(l/.4,1.7),vk>.28?1.:smoothstep(.12,.24,(mx-mn)/max(mx,.01)));}}
     if(dl>0.5)a=grime(a,n,dl);float dk=1.;if(uDOn>0.5)a=dmgCol(a,dq,dm,dk);c=uLand>1.5?vehLit(a*dk,n):a*sh*dk*uLight;
     if((vk>.05&&vk<.1)||(vk>.35&&vk<.5)){vec3 hv=normalize(normalize(uEye-vWorld)+uLD);float hs=max(0.,dot(n,hv));c+=(pow(hs,40.)*.34+pow(hs,9.)*.03)*uLight*dk;}} // つや（部品の gl）
   if(uFogOn>1.5){float d=distance(vWorld,uEye)*(1.-0.8*clamp((vWorld.y-uEye.y+5.)/170.,0.,1.));float t=clamp((d-uFogD.x)/max(1.,uFogD.y),0.,1.);t=1.-(1.-t)*(1.-t);if(uFogOn>2.99&&t>0.985)discard;c=mix(c,uFog,t*min(1.,uFogOn-2.));}
@@ -704,21 +708,21 @@ void main(){
 const VS_MAIN=`#version 300 es
 in vec3 aPos;in vec3 aNor;in vec3 aCol;in float aKind;in vec2 aWrap;
 uniform mat4 uVP,uModel;uniform float uTravel,uSpan;
-uniform vec4 uHole;uniform vec2 uHoleE;uniform vec3 uEye;out float vHole;
+uniform vec4 uHole;uniform vec2 uHoleE;uniform vec3 uEye;out float vHole;out vec2 vTx;
 out vec3 vCol;out vec3 vWorld;out float vKind;out vec3 vNor;out vec3 vLoc;
 void main(){
-  vec3 p=aPos;vLoc=aPos;vHole=0.;
+  vec3 p=aPos;vLoc=aPos;vHole=0.;vTx=aWrap.y<-.5?aWrap:vec2(0.);
   if(aKind<-.5){vec2 hd=abs(p.xz-uHole.xy);vHole=min(uHole.z-max(hd.x,hd.y),uHole.w-distance(p.xz,uHoleE));p.y-=30.*smoothstep(0.,60.,vHole);} // 街の粗い地面：細かい地面のある近くでは下へ沈める
   if(aWrap.y>0.5){float v=mod(aWrap.x-uTravel+uSpan*0.5,uSpan)-uSpan*0.5;p.x+=v-aWrap.x;}
   vec4 w=uModel*vec4(p,1.);vWorld=w.xyz;vNor=mat3(uModel)*aNor;vCol=aCol;vKind=aKind;gl_Position=uVP*w;
-  if(aWrap.y<-.5){vec3 e=uEye-w.xyz;float L=length(e);vec4 q=uVP*vec4(w.xyz+e/L*min(L*.4,(.12+.0012*L)*(1.+1.5*aWrap.x)),1.);gl_Position.z=q.z/q.w*gl_Position.w;} // 面に貼った板：奥行きだけ手前に（js/seat.js）
+  if(aWrap.y<-.1&&aWrap.y>-.5){vec3 e=uEye-w.xyz;float L=length(e);vec4 q=uVP*vec4(w.xyz+e/L*min(L*.4,(.12+.0012*L)*(1.+1.5*aWrap.x)),1.);gl_Position.z=q.z/q.w*gl_Position.w;} // 面に貼った板：奥行きだけ手前に（js/seat.js）
 }`;
 const VS_LINK=`#version 300 es
 in vec3 aPos;in vec3 aNor;in vec3 aCol;in float aKind;
 in vec4 iA;in vec4 iB;
 uniform mat4 uVP;uniform vec3 uRust;
-out vec3 vCol;out vec3 vWorld;out float vKind;out vec3 vNor;out vec3 vLoc;out float vHole;
-void main(){vHole=0.;
+out vec3 vCol;out vec3 vWorld;out float vKind;out vec3 vNor;out vec3 vLoc;out float vHole;out vec2 vTx;
+void main(){vHole=0.;vTx=vec2(0.);
   vec2 t=iA.zw;vec2 nn=vec2(t.y,-t.x);
   vec3 w=vec3(iA.x+t.x*aPos.x+nn.x*aPos.y,iA.y+t.y*aPos.x+nn.y*aPos.y,iB.x+aPos.z*iB.y);
   vNor=vec3(t.x*aNor.x+nn.x*aNor.y,t.y*aNor.x+nn.y*aNor.y,aNor.z*iB.y);
@@ -756,7 +760,7 @@ function mkProg(vs,fs){
   return{p,u,a};
 }
 let PM,PL,PN,PS;
-if(gl){PM=mkProg(VS_MAIN,FS_MAIN);PL=mkProg(VS_LINE,FS_LINE);PN=mkProg(VS_LINK,FS_MAIN);PS=mkProg(VS_SPR,FS_SPR);}
+if(gl){PM=mkProg(VS_MAIN,FS_MAIN);PL=mkProg(VS_LINE,FS_LINE);PN=mkProg(VS_LINK,FS_MAIN);PS=mkProg(VS_SPR,FS_SPR);for(const q of[PM,PN])if(q.u.uSuit){gl.useProgram(q.p);gl.uniform1i(q.u.uSuit,7);}}
 /* ---- メッシュ作成 ---- */
 const STRIDE=12; // pos3 nor3 col3 kind1 wrap2
 const _colCache={};
@@ -771,11 +775,11 @@ function geomFromParts(parts,opt){
     const SN=p.sm?smoothN(p.faces):null;let fi=0;
     const kind0=p.em?1:p.sun?0.7:p.win?2:p.glass?3:0;const wx0=p.wrapX!=null?p.wrapX:0,wf0=p.wrapX!=null?1:0;
     for(const f of p.faces){
-      const c=f.c,cr=c[0]/255,cg=c[1]/255,cb=c[2]/255,n=f.n,v=f.v;
+      const c=f.tp||f.c,cr=c[0]/255,cg=c[1]/255,cb=c[2]/255,n=f.n,v=f.v;
       // 色の付いた面は塗り替えられる印（0.25）。灰色・黒（ゴムや鉄）はそのまま
-      let kind=kind0;if(!kind){const mx=Math.max(cr,cg,cb),mn=Math.min(cr,cg,cb);if(mx>0.16&&(mx-mn)/mx>0.17)kind=p.gl?0.4:0.25;else if(p.gl)kind=0.07;}{const dd=f.dt!=null?f.dt:p.dirt;if(!kind0&&dd)kind+=10*dd;}if(f.gd)kind=-1-kind0; // 街の粗い地面の印（近くでは描かない）
-      const wx=f.dc?f.dc:wx0,wf=f.dc?-1:wf0;
-      if(SN){const m=SN[fi++],Q=i=>{const q=v[i],k=m[i];T.push(q[0],q[1],q[2],k[0],k[1],k[2],cr,cg,cb,kind,wx,wf);};for(let i=1;i+1<v.length;i++){Q(0);Q(i);Q(i+1);}continue;}
+      let kind=kind0;if(!kind){const mx=Math.max(cr,cg,cb),mn=Math.min(cr,cg,cb);if(mx>0.16&&(mx-mn)/mx>0.17)kind=p.gl?0.4:0.25;else if(p.gl)kind=0.07;}{const dd=f.dt!=null?f.dt:p.dirt;if(!kind0&&dd)kind+=10*dd;}if(f.uv){const dd=p.dirt||0;kind=(f.tp?(p.ga?0.3:0.25):0)+10*dd;}if(f.gd)kind=-1-kind0; // 街の粗い地面の印（近くでは描かない）
+      const wx=f.dc?f.dc:wx0,wf=f.dc?-0.25:wf0; // −0.25＝面に貼った板（−1以下はスーツの絵）
+      if(SN){const m=SN[fi++],Q=i=>{const q=v[i],k=m[i];T.push(q[0],q[1],q[2],k[0],k[1],k[2],cr,cg,cb,kind,f.uv?f.uv[i*2]:wx,f.uv?-1-2*p.tex-f.uv[i*2+1]:wf);};for(let i=1;i+1<v.length;i++){Q(0);Q(i);Q(i+1);}continue;}
       const P=(q)=>T.push(q[0],q[1],q[2],n[0],n[1],n[2],cr,cg,cb,kind,wx,wf);
       if(f.vn){/* なめらかな地面：頂点ごとの向きと色（js/land.js の ldTownMask） */for(let i=1;i+1<v.length;i++)for(const k of[0,i,i+1]){const q=v[k],a=f.vn[k];T.push(q[0],q[1],q[2],a[0],a[1],a[2],a[3],a[4],a[5],kind,wx,wf);}}
       else if(v.length===3){P(v[0]);P(v[1]);P(v[2]);}

@@ -127,8 +127,8 @@ void main(){vec2 h=abs(vG+uOrg-uHoleR.xy);if(max(h.x,h.y)<uHoleR.z)discard;
 // 足元の石・小岩・枯れ草（車両のまわり約150m。形は8つを使い回し、場所は世界に固定）
 const VS_DEB=`#version 300 es
 in vec3 aPos;in vec3 aNor;in float aT;in vec4 iA;in vec4 iB;uniform mat4 uVP,uModel;uniform vec2 uCen;uniform vec4 uFl;
-out vec3 vCol;out vec3 vWorld;out float vKind;out vec3 vNor;out vec3 vLoc;out float vHole;
-void main(){float c=cos(iB.w),s=sin(iB.w);vec3 q=vec3(c*aPos.x+s*aPos.z,aPos.y,-s*aPos.x+c*aPos.z)*iA.w*(1.-smoothstep(.8,1.,distance(iA.xz,uCen)/150.));vec3 p=iA.xyz+q;if(uFl.w>.5)p=vec3(p.x-uFl.x*max(0.,q.y),iA.y+.05+iA.w*.05,p.z-uFl.z*max(0.,q.y));
+out vec3 vCol;out vec3 vWorld;out float vKind;out vec3 vNor;out vec3 vLoc;out float vHole;out vec2 vTx;
+void main(){vTx=vec2(0.);float c=cos(iB.w),s=sin(iB.w);vec3 q=vec3(c*aPos.x+s*aPos.z,aPos.y,-s*aPos.x+c*aPos.z)*iA.w*(1.-smoothstep(.8,1.,distance(iA.xz,uCen)/150.));vec3 p=iA.xyz+q;if(uFl.w>.5)p=vec3(p.x-uFl.x*max(0.,q.y),iA.y+.05+iA.w*.05,p.z-uFl.z*max(0.,q.y));
   vLoc=p;vHole=0.;vKind=0.;vCol=iB.rgb*aT;vNor=mat3(uModel)*vec3(c*aNor.x+s*aNor.z,aNor.y,-s*aNor.x+c*aNor.z);vec4 w=uModel*vec4(p,1.);vWorld=w.xyz;gl_Position=uVP*w;}`;
 const DEB={R:150,C:5,Q:40,S:[],k:''};
 function debInit(){DEB.P=mkProg(VS_DEB,FS_MAIN);gl.useProgram(DEB.P.p);for(const k in LDU)if(DEB.P.u[k])gl.uniform1i(DEB.P.u[k],LDU[k]);const R=rng(8123),a=DEB.P.a;
@@ -158,7 +158,7 @@ const FS_BIL=`#version 300 es
 precision mediump float;in vec2 vU;uniform sampler2D uT;out vec4 o;void main(){vec4 c=texture(uT,vU);if(c.a<.01)discard;o=vec4(c.rgb/c.a,c.a);}`;
 function ldProg(vs,fs,loc){const mk=(t,s)=>{const q=gl.createShader(t);gl.shaderSource(q,s);gl.compileShader(q);if(!gl.getShaderParameter(q,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(q));return q;},p=gl.createProgram();gl.attachShader(p,mk(gl.VERTEX_SHADER,vs));gl.attachShader(p,mk(gl.FRAGMENT_SHADER,fs));for(const k in loc||{})gl.bindAttribLocation(p,loc[k],k);gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));
   const u={},a={};for(let i=0,n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i<n;i++){const k=gl.getActiveUniform(p,i).name.replace('[0]','');u[k]=gl.getUniformLocation(p,k);}for(let i=0,n=gl.getProgramParameter(p,gl.ACTIVE_ATTRIBUTES);i<n;i++){const k=gl.getActiveAttrib(p,i).name;a[k]=gl.getAttribLocation(p,k);}return{p,u,a};}
-const LDU={uN1:8,uN2:9,uN3:10,uS0:11,uS1:12,uS2:13,uTop:14};
+const LDU={uSuit:7,uN1:8,uN2:9,uN3:10,uS0:11,uS1:12,uS2:13,uTop:14};
 function ldDepth(N,cmp){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.DEPTH_COMPONENT24,N,N,0,gl.DEPTH_COMPONENT,gl.UNSIGNED_INT,null);const f=cmp?gl.LINEAR:gl.NEAREST;gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,f);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,f);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
   if(cmp){gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_COMPARE_FUNC,gl.LEQUAL);}
   const b=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,b);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,t,0);gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);const ok=gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE;gl.clearDepth(1);gl.clear(gl.DEPTH_BUFFER_BIT);gl.bindFramebuffer(gl.FRAMEBUFFER,null);if(!ok)throw new Error('depth fb');return{t,b,N};}

@@ -236,9 +236,9 @@ function hsPut(c,sty,W,A,B){return(u,v,an,d,w,gy,h,lo,wall,acc,seed,fix)=>{const
 // ---- 描く ----
 const VS_HS=`#version 300 es
 in vec3 aPos;in vec3 aNor;in vec3 aCol;in vec2 aKM;in vec4 iA;in vec4 iB;in vec3 iC;uniform mat4 uVP,uModel;uniform float uNight;uniform vec3 uEye;uniform vec3 uC;uniform float uSh;
-out vec3 vCol;out vec3 vWorld;out float vKind;out vec3 vNor;out vec3 vLoc;out float vHole;
+out vec3 vCol;out vec3 vWorld;out float vKind;out vec3 vNor;out vec3 vLoc;out float vHole;out vec2 vTx;
 vec3 up(float v){return vec3(mod(v,256.),mod(floor(v/256.),256.),floor(v/65536.))/255.;}
-void main(){float c=cos(iA.w),s=sin(iA.w);vec3 q=aPos;q.y=q.y<0.?q.y*iB.w:q.y*iB.y;q.xz*=iB.xz;if(iC.y<0.){float v=-iC.y;q.y+=(floor(v/4096.)-2048.)/1024.*q.x+(mod(v,4096.)-2048.)/1024.*q.z;}vec3 p=iA.xyz+vec3(c*q.x+s*q.z,q.y,-s*q.x+c*q.z),n=aNor/vec3(iB.x,iB.y,iB.z);
+void main(){vTx=vec2(0.);float c=cos(iA.w),s=sin(iA.w);vec3 q=aPos;q.y=q.y<0.?q.y*iB.w:q.y*iB.y;q.xz*=iB.xz;if(iC.y<0.){float v=-iC.y;q.y+=(floor(v/4096.)-2048.)/1024.*q.x+(mod(v,4096.)-2048.)/1024.*q.z;}vec3 p=iA.xyz+vec3(c*q.x+s*q.z,q.y,-s*q.x+c*q.z),n=aNor/vec3(iB.x,iB.y,iB.z);
   vHole=0.;vLoc=p;vNor=mat3(uModel)*normalize(vec3(c*n.x+s*n.z,n.y,-s*n.x+c*n.z));vec4 w=uModel*vec4(p,1.);vWorld=w.xyz;float m=aKM.y,d=0.;if(m>9.5){m-=10.;d=1.;}vKind=aKM.x;vec3 k=aCol;
   if(m>2.5){float r=fract(sin(aCol.x*831.7+iC.z*413.1)*43758.5453);if(r<(uNight>.3?.5:.025)){k=vec3(1.,.77,.46)*(.82+.3*fract(r*37.));vKind=1.;}else k=mix(vec3(.17,.125,.10),vec3(.16,.22,.27),aCol.z)*(.75+.5*fract(r*19.))*aCol.y;}
   else if(m>1.5)k*=up(max(iC.y,0.));else if(m>.5)k*=up(iC.x);vCol=k;gl_Position=uVP*vec4(w.xyz-uC*uSh,1.);
