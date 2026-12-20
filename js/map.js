@@ -923,7 +923,7 @@ function siteTick(hours,dt){jobTick();RADAR.t-=dt;if(RADAR.t<=0){RADAR.t=1;RADAR
     else if(!dep&&!DEP.dig&&!(S.drills&&DEP.g.drill.v>0.99))SITE.msg='「⚙ 機能」で発掘を始めると掘り出せます';
     else if(st.rem<0.05)SITE.msg='掘り尽くしました（毎日少しずつ戻ります）';
     else{const outF=DEP.g.outrig.v>0.99?Math.min(1,S.outr/(2*Math.max(1,S.drills))):0;const rate=dep?((drillOn?S.drills*6*(0.5+0.5*outF)*(RES[cur.res].liquid?1.5:1):0)+(armOn&&!RES[cur.res].liquid?S.armMine:0))*(1+0.25*jobE('miner')):(S.cranes*1.2+S.drills*0.8+S.armDig)*(1+0.3*jobE('crane'));const ys=dep?{[cur.res]:1}:cur.yields;let got=0,full=false;
-      const JU=jobUse();const cap={rad:S.radCap-invSum(r=>r.rad),solid:S.bulk-invSum(r=>!r.liquid&&!r.parts&&!r.rad&&!r.food&&!r.fuelres),parts:S.small*1.5-JU.small-invSum(r=>r.parts),liquid:S.liquid+waterExtra()-JU.liquid-invSum(r=>r.liquid)};
+      const JU=jobUse();const cap={rad:S.radCap-JU.rad-invSum(r=>r.rad),solid:S.bulk-invSum(r=>!r.liquid&&!r.parts&&!r.rad&&!r.food&&!r.fuelres),parts:S.small*1.5-JU.small-invSum(r=>r.parts),liquid:S.liquid+waterExtra()-JU.liquid-invSum(r=>r.liquid)};
       for(const [k,f] of Object.entries(ys)){const r=RES[k],ty=r.liquid?'liquid':r.parts?'parts':r.rad?'rad':'solid';if(ty==='rad'&&S.radCap<=0){if(!dep)continue;SITE.noRad=1;}let a=Math.min(rate*f*hours,st.rem-got,Math.max(0,cap[ty]));if(a<rate*f*hours*0.999)full=full||cap[ty]<=0.001;
         if(a>0){INV[k]=(INV[k]||0)+a;cap[ty]-=a;got+=a;}}
       st.rem=Math.max(0,st.rem-got);if(!dep&&got>0)storyDig(cur,got);SITE.rate=rate;SITE.msg=got>0?`採掘中：毎時${Math.round(rate*10)/10}${dep?RES[cur.res].unit:'t'}`:(dep&&cur.res==='rad'&&S.radCap<=0)?'放射性物質は遮蔽コンテナが無いと積めません（「積荷」のタブ）':full?'積む場所がいっぱいです（鉱石箱・ホッパー・液体タンク・小口の荷台を増やしましょう）':'';}}

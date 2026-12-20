@@ -4281,7 +4281,7 @@ function saveAsNew(name){const list=garageList();const id='v'+Date.now();name=(n
 function overwrite(id){const list=garageList();const v=list.find(x=>x.id===id);if(!v)return;v.data=snapshot();v.img=vehThumb()||v.img;v.t=Date.now();if(garageSave(list)){setCurSlot(id);renderGarage();toast(`「${v.name}」に上書き保存しました`);}}
 function quickSave(){const list=garageList();if(curSlot&&list.some(x=>x.id===curSlot))overwrite(curSlot);else{openGarage('car');toast('名前を付けて保存してください');}}
 function loadSlot(id){const v=garageList().find(x=>x.id===id);if(!v)return;try{const o=JSON.parse(v.data);asBeforeSwitch();vehUiReset();restore(o);items=items.filter(it=>ITEMS[it.t]);selSet.clear();pending=null;setCurSlot(id);
-    curLv=0;changed(true);setMode(mode);buildPalette();closeGarage();toast(`「${v.name}」を読み込みました${v.bp?`（📐 設計図。組み立て 約${v.bp.cost.toLocaleString()}Crは仮で、今は払わずに使えます）`:'（「戻す」で前の車両に戻せます）'}`);}catch(e){toast('読み込めませんでした');}}
+    curLv=0;changed(true);setMode(mode);buildPalette();closeGarage();toast(`「${v.name}」を読み込みました${v.bp?`（📐 設計図。組み立て 約${v.bp.cost.toLocaleString()}Cr。出発するときに、今までの車両を下取りに出して払います）`:'（「戻す」で前の車両に戻せます）'}`);}catch(e){toast('読み込めませんでした');}}
 let gTab='car';
 function gSetTab(t){gTab=t;document.querySelectorAll('#gTabs [data-gt]').forEach(b=>b.classList.toggle('on',b.dataset.gt===t));document.querySelectorAll('#garage [data-gp]').forEach(p=>p.style.display=p.dataset.gp===t?'':'none');
   if(t==='keep')asRenderKeeps();if(t==='file')gStoreInfo();if(t==='share')shRender();}
@@ -4297,7 +4297,7 @@ function renderGarage(){vnUpdate();const list=garageList().sort((a,b)=>b.t-a.t);
   const cur=list.find(x=>x.id===curSlot);document.getElementById('gCur').textContent=cur?`いま編集中：「${cur.name}」（車庫の車両は「上書き」かCtrl＋Sで更新。変えた途中は自動保存の控えに残ります）`:'いま編集中：（まだ車庫に保存していない車両。変えた途中は自動保存の控えに残ります）';
   el.innerHTML=!GAR.ready?'<div style="color:var(--dim);padding:10px">読み込み中…</div>':list.length?list.map(v=>{let s='';try{s=vehSummary(JSON.parse(v.data))}catch(e){}const kb=Math.round(v.data.length/1024);
     return`<div class="gc${v.id===curSlot?' cur':''}"><div class="gi"${gImgCSS(v.img)}>${v.img?'':'絵なし<br>（上書きすると付きます）'}</div>
-      <div class="gt" data-gnm="${v.id}">${escH(v.name)}${v.id===curSlot?'<span class="gtag">編集中</span>':''}${v.bp?'<span class="gtag bp">📐 設計図</span>':''}</div><small>${s}<br>${fmtT(v.t)} 保存・${kb}KB${v.bp?`<br>組み立て 約${v.bp.cost.toLocaleString()}Cr（仮。今は払わずに使えます）`:''}</small>
+      <div class="gt" data-gnm="${v.id}">${escH(v.name)}${v.id===curSlot?'<span class="gtag">編集中</span>':''}${v.bp?'<span class="gtag bp">📐 設計図</span>':''}</div><small>${s}<br>${fmtT(v.t)} 保存・${kb}KB${v.bp?`<br>組み立て 約${v.bp.cost.toLocaleString()}Cr`:''}</small>
       <div class="gcb"><button data-gl="${v.id}" class="on">読み込む</button><button data-go="${v.id}">上書き</button><button data-gd="${v.id}" class="alert">削除</button><button data-gr="${v.id}">名前</button><button data-gx="${v.id}">複製</button><button data-ge="${v.id}">書き出す</button></div></div>`;}).join(''):'<div style="color:var(--dim);padding:10px">まだ保存した車両はありません。上の欄に名前を入れて「今の車両を保存」を押してください。</div>';
   el.querySelectorAll('[data-gl]').forEach(b=>b.onclick=()=>loadSlot(b.dataset.gl));
   el.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{const v=garageList().find(x=>x.id===b.dataset.go);if(v&&confirmBtn(b,'もう一度'))overwrite(v.id);});
