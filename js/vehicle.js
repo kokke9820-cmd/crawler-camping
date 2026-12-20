@@ -1074,11 +1074,11 @@ function buildInner(){
   const cl=effClear();let hw=CFG.tw/2;
   const zr=(a,b)=>[Math.min(a,b),Math.max(a,b)];
   const B=(x0,y0,za,x1,y1,zb,c)=>{const [z0,z1]=zr(za,zb);out.push(...boxPart(x0,y0,z0,x1,y1,z1,c).faces);};
-  if(maskFull()&&!anyCut(true)&&accOn('pipes'))for(const s of[-1,1]){const hullZ=s*(W/2+0.2);
-    for(let x=-L/2+0.5;x<L/2;x+=1.5)B(x,cl+0.02,hullZ,x+0.05,FY-0.04,hullZ+s*0.012,C_SEAM);
-    for(let x=-L/2+0.2;x<L/2;x+=0.32)B(x,FY-0.06,hullZ,x+0.04,FY-0.02,hullZ+s*0.018,C_BOLTD);
+  if(maskFull()&&accOn('pipes'))for(const s of[-1,1]){const hullZ=s*(W/2+0.2),[ca,cb]=cutEnds(s),xa=-L/2+ca,xb=L/2-cb;   // 切った角の手前で止める
+    for(let x=xa+0.5;x<xb;x+=1.5)B(x,cl+0.02,hullZ,x+0.05,FY-0.04,hullZ+s*0.012,C_SEAM);
+    for(let x=xa+0.2;x<xb;x+=0.32)B(x,FY-0.06,hullZ,x+0.04,FY-0.02,hullZ+s*0.018,C_BOLTD);
     const py1=Math.min(FY-0.2,cl+0.3);
-    const _p0=out.length;B(-L/2+0.1,py1-0.05,hullZ,L/2+0.2,py1,hullZ+s*0.045,C_PIPE);B(-L/2+0.6,py1+0.03,hullZ,L/2-0.4,py1+0.07,hullZ+s*0.04,C_PIPE2);fpPipes(out,_p0,s);}
+    const _p0=out.length;B(xa+0.1,py1-0.05,hullZ,xb+(cb?-0.05:0.2),py1,hullZ+s*0.045,C_PIPE);B(xa+0.6-ca*0.4,py1+0.03,hullZ,xb-0.4+cb*0.2,py1+0.07,hullZ+s*0.04,C_PIPE2);fpPipes(out,_p0,s);}
   const out0=out;TK.inner.rows=[];
   for(const R of TK.rows){const out=[];TK.inner.rows.push(out);const B=(x0,y0,za,x1,y1,zb,c)=>{const [z0,z1]=zr(za,zb);out.push(...boxPart(x0,y0,z0,x1,y1,z1,c).faces);};hw=(R.tw||CFG.tw)/2;const s=R.s,zI=R.zc-s*hw,zIW=R.zc-s*hw*0.69,zA=zI-s*0.12,zB=zI+s*0.01;
     for(const U of R.units){const sp=U.spr,id=U.idl;
@@ -2051,13 +2051,13 @@ function buildPalette(){
   {const G=PGROUPS[editMode]||[];const cg=grpOf(editMode,cur)||G[0];
     const sb=cg?cg[1].filter(n=>tabShown(n)):[];document.getElementById('tabs').innerHTML=`<div class="tg">${G.map((g,q)=>`<button data-grp="${g[0]}" class="${g===cg?'on':''}">${editMode==='ext'&&q<G.length-1?`<i>${q+1}</i>`:''}${g[0].replace(/^(\S+) /,'<em>$1</em> ')}</button>`).join('')}</div><div class="tsr">`+(sb.length>1?`<div class="ts">${sb.map(n=>`<button data-tab="${n}" class="${n===cur?'on':''}">${TABL[n]||n}</button>`).join('')}</div>`:'')+'<div id="opts"></div></div>';}
   let h='';
-  if(cur==='部屋'){for(const [k,d] of Object.entries(PAINT))if(!d.floor)h+=`<button class="it" data-tool="${k}"><div class="sw" style="background:${d.col}"></div>${d.name}<small>${d.deck?'外へ広げられる':(d.rh||k==='paintRoom')?RHN[RHSEL]:d.cut?CUTN[CUTSEL]:d.roof?RFN[RFSEL]+(RFSEL?'・'+RFTN[RFTSEL]:''):d.rfit?'囲んだ屋根を今の設定に':'範囲'}</small></button>`;
-    h+=SEP('角の切り方')+CUTBTNS()+SEP('屋根の形')+RFN.map((n,q)=>`<button class="it${RFSEL===q?' on':''}" data-rfs="${q}">${RFIC(q)}${n}</button>`).join('')
+  if(cur==='部屋'){for(const [k,d] of Object.entries(PAINT))if(!d.floor)h+=d.cut?CUTBTNS(k):`<button class="it" data-tool="${k}"><div class="sw" style="background:${d.col}"></div>${d.name}<small>${d.deck?'外へ広げられる':(d.rh||k==='paintRoom')?RHN[RHSEL]:d.cut?CUTN[CUTSEL]:d.roof?RFN[RFSEL]+(RFSEL?'・'+RFTN[RFTSEL]:''):d.rfit?'囲んだ屋根を今の設定に':'範囲'}</small></button>`;
+    h+=SEP('屋根の形')+RFN.map((n,q)=>`<button class="it${RFSEL===q?' on':''}" data-rfs="${q}">${RFIC(q)}${n}</button>`).join('')
       +SEP('屋根の傾き')+RFTN.map((n,q)=>`<button class="it${RFTSEL===q?' on':''}" data-rft="${q}">${n}<small>${['約17°','約30°','約45°'][q]}</small></button>`).join('')
       +SEP('屋根の向き')+(RFSEL===1?RFDN:RFDN2).map((n,q)=>`<button class="it${RFDSEL===q?' on':''}" data-rfd="${q}">${n}</button>`).join('');
     h+=SEP('屋根の付属品（いくつでも）')+Object.entries(RFX).map(([k,n])=>`<button class="it${RFXSEL.includes(k)?' on':''}" data-rfx="${k}">${n}<small>${RFXSEL.includes(k)?'付ける':'付けない'}</small></button>`).join('');
     h+=SEP('部屋の高さ')+RHS.map((v,n)=>`<button class="it${RHSEL===n?' on':''}" data-rh="${n}"><div class="sw" style="background:#b09050;height:${Math.round(8+v*8)}px"></div>${n?v.toFixed(1)+'m':'ふつう'}<small>${['2.4m','少し低い','かがむ','かがむ','はう'][n]}</small></button>`).join('');
-    h+='<div style="padding:4px 10px;color:var(--dim);font-size:12px;max-width:260px">左の「階」で編集する階を選び、床をドラッグして囲みます。上の階は半透明になります。<br>「角を切る」は、外に出っぱった角のある部屋のマスを囲むと、⚙ 調整で選んだ形（斜め45°・丸み）に切ります（「元に戻す」で戻ります）。「屋根の形」は、真上が屋根の部屋を囲むと、その範囲に屋根（平ら・片流れ・切妻・かまぼこ・寄せ棟）を張ります。付属品（ひさし・雨どいなど）は自動では付かず、⚙で選びます。張った屋根は「屋根を合わせる」で囲むと、今の形・傾き・向き・付属品に変わります。<br>「⚙ 調整」で高さ（ふつう2.4・2.1・1.8・1.5・1.2m）を選んでから「部屋」で囲むと、その高さの部屋が一度にできます。今ある部屋の高さを変えるときは「部屋の高さ」で囲みます。上が屋根なら屋根ごと下がり、上に部屋があれば上の階はそのままで、すき間は車体で埋まります。乗組員は低いほどかがんで（1.2mははって）ゆっくり進みます。天井に入らない家具は置けません</div>';}
+    h+='<div style="padding:4px 10px;color:var(--dim);font-size:12px;max-width:260px">左の「階」で編集する階を選び、床をドラッグして囲みます。上の階は半透明になります。<br>「角を斜めに切る」「角を丸める」は、外に出っぱった角のある部屋のマスを囲むと切れます（「角を元に戻す」で戻ります。「全部の角」でまとめて）。「屋根の形」は、真上が屋根の部屋を囲むと、その範囲に屋根（平ら・片流れ・切妻・かまぼこ・寄せ棟）を張ります。付属品（ひさし・雨どいなど）は自動では付かず、⚙で選びます。張った屋根は「屋根を合わせる」で囲むと、今の形・傾き・向き・付属品に変わります。<br>「⚙ 調整」で高さ（ふつう2.4・2.1・1.8・1.5・1.2m）を選んでから「部屋」で囲むと、その高さの部屋が一度にできます。今ある部屋の高さを変えるときは「部屋の高さ」で囲みます。上が屋根なら屋根ごと下がり、上に部屋があれば上の階はそのままで、すき間は車体で埋まります。乗組員は低いほどかがんで（1.2mははって）ゆっくり進みます。天井に入らない家具は置けません</div>';}
   else if(cur==='装甲床'){h+=AFTAB();}
   else if(cur==='床材'){for(const [k,d] of Object.entries(PAINT))if(d.floor&&!d.afloor&&!d.horo&&!d.cargo&&!d.hull&&!d.paintAF&&!d.track)h+=`<button class="it" data-tool="${k}"><div class="sw" style="background:${d.col}"></div>${d.name}<small>範囲</small></button>`;}
   else if(cur==='構造'){for(const [k,d] of Object.entries(ITEMS))if(d.cat==='構造')h+=itemBtn(k,d);}
@@ -2154,7 +2154,8 @@ function buildPalette(){
   pal.querySelectorAll('[data-horohm]').forEach(b=>b.onclick=()=>{const d=b.dataset.horohm;HOROSEL.hm=d==='min'?HOROMIN:clamp(Math.round((HOROSEL.hm+(+d))*10)/10,HOROMIN,HOROMAX);buildPalette();toast(`これから張る幌の高さを${HOROSEL.hm}mにします（張った幌は「張った幌を合わせる」で囲むと変わります）`);});
   pal.querySelectorAll('[data-horoc]').forEach(b=>b.onclick=()=>{HOROSEL.c=b.dataset.horoc||null;pickTool('horoPaint');buildPalette();toast(`幌の色「${b.textContent}」：塗りたい幌をドラッグで囲みます`);});
   pal.querySelectorAll('[data-horot]').forEach(b=>b.onclick=()=>{HOROSEL.t=+b.dataset.horot;buildPalette();toast(`これから張る幌の見た目を「${HOROT[HOROSEL.t]}」にします`);});
-  pal.querySelectorAll('[data-cutt]').forEach(b=>b.onclick=()=>{CUTSEL=+b.dataset.cutt;const ht=palTab[editMode]==='形';if(tool!=='roomCut'&&tool!=='hullCorn')pickTool(ht?'hullCorn':'roomCut');buildPalette();toast(CUTSEL?`角を「${CUTN[CUTSEL]}」に切ります：${ht?'車台':'部屋'}の角のマスを囲んでください`:`切った角を元に戻します：${ht?'車台':'部屋'}の角のマスを囲んでください`);});
+  pal.querySelectorAll('[data-cutall]').forEach(b=>b.onclick=()=>{if(!editable()){toast('改造は都市の中でだけできます');return;}const hull=b.dataset.cutall==='hullCorn',s0=snapshot();if(cutEdit(hull?0:curLv,0,L-1,0,W-1,hull)){history.push(s0);if(history.length>60)history.shift();redoStack=[];changed(true);}buildPalette();});
+  pal.querySelectorAll('[data-cutt]').forEach(b=>b.onclick=()=>{CUTSEL=+b.dataset.cutt;const ht=palTab[editMode]==='形';pickTool(ht?'hullCorn':'roomCut');buildPalette();toast(CUTSEL?`角を「${CUTN[CUTSEL]}」に切ります：${ht?'車台':'部屋'}の角をドラッグで囲んでください（「全部の角」ならまとめて切れます）`:`切った角を元に戻します：${ht?'車台':'部屋'}の角のマスを囲んでください`);});
   pal.querySelectorAll('[data-rfx]').forEach(b=>b.onclick=()=>{const k=b.dataset.rfx;RFXSEL=RFXSEL.includes(k)?RFXSEL.filter(x=>x!==k):RFXSEL.concat(k);if(tool!=='roofSh'&&tool!=='roofFit')pickTool('roofFit');buildPalette();toast(`屋根の付属品：${RFXSEL.length?RFXSEL.map(k=>RFX[k]).join('・'):'なし'}。「屋根を合わせる」で張った屋根を囲むと付け直します`);});
   pal.querySelectorAll('[data-rfs],[data-rft],[data-rfd]').forEach(b=>b.onclick=()=>{if(b.dataset.rfs!=null){RFSEL=+b.dataset.rfs;if(RFDSEL>(RFSEL===1?3:1))RFDSEL=0;}if(b.dataset.rft!=null)RFTSEL=+b.dataset.rft;if(b.dataset.rfd!=null)RFDSEL=+b.dataset.rfd;if(tool!=='roofSh'&&tool!=='roofFit')pickTool('roofSh');buildPalette();toast(RFSEL?`屋根「${RFN[RFSEL]}・${RFTN[RFTSEL]}・${(RFSEL===1?RFDN:RFDN2)[RFDSEL]}」：部屋の階を選んで、部屋を囲んでください`:'屋根を平らに戻します：部屋を囲んでください');});
   pal.querySelectorAll('[data-rh]').forEach(b=>b.onclick=()=>{RHSEL=+b.dataset.rh;if(tool!=='roomHt'&&tool!=='paintRoom')pickTool('paintRoom');buildPalette();toast(tool==='roomHt'?`部屋の高さ「${RHN[RHSEL]}」：部屋をドラッグして囲むと、その高さになります`:`「部屋」で囲むと、${RHN[RHSEL]}の部屋ができます`);});
@@ -2178,7 +2179,9 @@ function edgeBtns(tab){let h='';
     const sub=E.t==='door'?(doorW>1?`扉・${doorW}マス`:'扉'):E.t==='wall'?'境に置く':E.t==='window'?'壁に置く':E.layer==='arm'?(er?'外壁':'外壁・車台'):'境';
     return`<button class="it" data-tool="${k}">${!er?`<img src="${THUMB[tk]}">`:'<div class="sw" style="background:#c44"></div>'}${E.name}<small>${sub}</small></button>`;}).join('');
   return h;}
-const CUTBTNS=()=>CUTN.map((n,q)=>`<button class="it${CUTSEL===q?' on':''}" data-cutt="${q}"><svg width="26" height="20" viewBox="0 0 26 20"><path d="${['M3 3H23V17H3Z','M9 3H23V17H3V9Z','M11 3H23V17H3V11A8 8 0 0 1 11 3Z'][q]}" fill="#8a8a70" stroke="#333"/></svg>${n}</button>`).join('');
+// 角を切る・丸める・元に戻す：車台（hullCorn）と部屋（roomCut）で同じ並び。囲んで選ぶか、「全部の角」でまとめて（作者の指示 2026-12-20）
+const CUTBTNS=tl=>[1,2,0].map(q=>`<button class="it${tool===tl&&CUTSEL===q?' on':''}" data-tool="${tl}" data-cutt="${q}"><svg width="26" height="20" viewBox="0 0 26 20"><path d="${['M3 3H23V17H3Z','M9 3H23V17H3V9Z','M11 3H23V17H3V11A8 8 0 0 1 11 3Z'][q]}" fill="#8a8a70" stroke="#333"/></svg>${['角を元に戻す','角を斜めに切る','角を丸める'][q]}<small>角を囲む</small></button>`).join('')
+  +`<button class="it" data-keep="1" data-cutall="${tl}"><svg width="26" height="20" viewBox="0 0 26 20"><path d="${['M3 3H23V17H3Z','M8 3H18L23 8V12L18 17H8L3 12V8Z','M8 3H18A5 5 0 0 1 23 8V12A5 5 0 0 1 18 17H8A5 5 0 0 1 3 12V8A5 5 0 0 1 8 3Z'][CUTSEL]}" fill="#8a8a70" stroke="#ffd25a"/></svg>全部の角<small>${['元に戻す','斜めに切る','丸める'][CUTSEL]}</small></button>`;
 const RFIC=q=>`<svg width="30" height="20" viewBox="0 0 30 20"><rect x="5" y="12" width="20" height="7" fill="#8a8a70" stroke="#333"/><path d="${['M3 12H27','M3 12L27 4','M3 12L15 3L27 12','M3 12A12 9 0 0 1 27 12','M3 12L10 5H20L27 12'][q]}" fill="${q?'#a08a60':'none'}" stroke="#333" stroke-width="1.5"/></svg>`;
 const SEP=t=>`<div style="flex:none;writing-mode:vertical-rl;font-size:12px;color:var(--ac);padding:2px 1px;border-left:1px solid rgba(255,255,255,.15);margin-left:3px">${t}</div>`;
 function edgeBtn(k){const E=EDGET[k];if(E.retune)return`<button class="it" data-tool="${k}"><div class="sw" style="background:#8a8a70;font-size:13px;line-height:14px;text-align:center">⟲</div>置き換え<small>高さ厚さ角度窓</small></button>`;const er=E.layer==='att'?(!E.st&&!E.recolor):E.layer==='arm'?!E.st:E.layer==='skin'?E.reset:E.layer==='rail'?(E.reset||E.st==='none'):(!E.t||E.dhErase);
@@ -2278,8 +2281,8 @@ const EXTTABS={
     let h=`<div style="padding:4px 8px;font-size:13px;line-height:1.5;min-width:92px">全長 <b style="color:var(--ac)">${L}</b> マス<br>幅 <b style="color:var(--ac)">${W}</b> マス</div>`;
     h+=`<button class="it" data-tool="hullAdd"><svg width="30" height="20" viewBox="0 0 30 20"><rect x="3" y="5" width="16" height="12" fill="#8a8a70" stroke="#333"/><rect x="13" y="2" width="14" height="9" fill="#b8e0a0" stroke="#333" stroke-dasharray="2 1"/></svg>四角で足す<small>ドラッグで囲む</small></button>
       <button class="it" data-tool="hullCut"><svg width="30" height="20" viewBox="0 0 30 20"><rect x="3" y="3" width="24" height="14" fill="#8a8a70" stroke="#333"/><rect x="16" y="3" width="11" height="7" fill="#e07060" stroke="#333" stroke-dasharray="2 1"/></svg>四角で削る<small>ドラッグで囲む</small></button>
-      <button class="it" data-tool="hullCorn"><svg width="30" height="20" viewBox="0 0 30 20"><path d="M3 3H21L27 9V17H3Z" fill="#8a8a70" stroke="#333"/><path d="M21 3L27 9" stroke="#ffd25a" stroke-width="2"/></svg>角を切る<small>${CUTN[CUTSEL]}</small></button>`;
-    h+=B('hzFp','⇥','前を伸ばす','＋1マス')+B('hzFm','⇤','前を縮める','－1マス')+B('hzBp','⇤','後ろを伸ばす','＋1マス')+B('hzBm','⇥','後ろを縮める','－1マス')+B('hzWp','⇕','幅を広げる','両側＋1')+B('hzWm','⇳','幅を狭める','両側－1')+SEP('車台の角の切り方')+CUTBTNS();
+`+CUTBTNS('hullCorn');
+    h+=B('hzFp','⇥','前を伸ばす','＋1マス')+B('hzFm','⇤','前を縮める','－1マス')+B('hzBp','⇤','後ろを伸ばす','＋1マス')+B('hzBm','⇥','後ろを縮める','－1マス')+B('hzWp','⇕','幅を広げる','両側＋1')+B('hzWm','⇳','幅を狭める','両側－1');
     h+=SEP('見本')+Object.entries(SIZES).filter(([k])=>k!=='C').map(([k,v])=>`<button class="it" data-preset="${k}"><div class="sw" style="background:#8a7a5a"></div>${v.name}<small>${v.L}×${v.W}</small></button>`).join('');
     return h+'<div style="padding:4px 10px;color:var(--dim);font-size:12px;max-width:240px">「四角で足す・削る」は地面や車台をドラッグして囲みます。伸ばすと車台の甲板が増え、縮めてはみ出した部屋や家具は消えます（「戻す」で元に戻せます）</div>';},
   '前後':()=>{let h='';
@@ -2354,7 +2357,7 @@ function pickTool(k){tool=k;selSet.clear();selRect=null;pending=null;showSel();u
   else if(PAINT[k])toast(PAINT[k].afloor?(PAINT[k].v?`床をドラッグして囲むと「${PAINT[k].name}」の装甲床を敷きます（歩けなくなります）`:'床をドラッグして囲んだ装甲床を外します'):'床をドラッグして範囲を選ぶと、'+PAINT[k].name+(PAINT[k].floor?'の床を貼ります':'を置きます'));
   if(k==='boxsel')toast('床をドラッグして囲んだ家具をまとめて選びます');
   if(EDGET[k]){const E=EDGET[k];toast(E.layer==='arm'?(E.st?'外壁や車台の縁をタップすると付けられます。なぞると続けて付きます':'外す装甲の辺をタップします'):E.t==='window'?'部屋の壁（境）をタップすると窓を置けます。外壁に置くと外からも見えます':E.t==='door'?`マスの境をタップすると幅${doorW}マスの扉を置けます`:E.t?'マスの境をタップすると置けます。境をなぞると続けて置けます':'消したい境をタップします');}}
-function updPal(){document.querySelectorAll('#pal [data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool===tool));}
+function updPal(){document.querySelectorAll('#pal [data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool===tool&&(b.dataset.cutt==null||+b.dataset.cutt===CUTSEL)));}
 function noteRecent(k){RECENT=[k,...RECENT.filter(x=>x!==k)].slice(0,10);try{localStorage.setItem('crawlerRecent',JSON.stringify(RECENT))}catch(e){}}
 function setEditMode(m){if((m==='ext'||m==='int')&&!CFG.freeEdit&&!cityAt(VEH.x,VEH.z)){toast('改造は都市の中でだけできます（「≡」メニューの「どこでも改造」をオンにすると、どこでも改造できます）');return;}
   if(m!=='view'&&DRIVE.on)stopDrive();if(m!=='ext')leaveTrackView();editMode=m;document.querySelectorAll('#modeSeg button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));
