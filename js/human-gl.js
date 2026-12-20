@@ -18,20 +18,24 @@ vec3 humA(inout vec3 n,inout float gl,out float plain){vec4 h=vHum;plain=step(h.
     float m=.80+.40*mix(.5,r,clamp(1.6-fw,0.,1.));float sh=h.z;vec3 V=normalize(uEye-vWorld),Lg=uLand>1.5?uSun:uLD;
     vec3 nf=n;float nl=clamp(dot(nf,Lg)*.6+.4,0.,1.);vec3 c=hc*mix(1.25,1.,smoothstep(0.,.5,dot(hc,vec3(.33))))*m*vCol.r*sh;
     vec3 H=normalize(V+normalize(Lg+vec3(0.,.5,0.)));float th=dot(normalize(T+nf*(r2-.5)*.22+nf*-.06),H),s1=pow(max(0.,1.-th*th),48.);float t2=dot(normalize(T+nf*(r-.5)*.8+nf*.16),H),s2=pow(max(0.,1.-t2*t2),14.);float fc=clamp(dot(nf,Lg)*1.4+.35,0.,1.);
-    if(h.w<-6.5){return c*.80;}
+    if(h.w<-6.5){return c*1.1;}
     vec3 lt=c*(.42+.80*nl)+(vec3(.10,.095,.09)*s1*(.5+r)+hc*.34*s2*(.4+r2))*fc*sh;
     if(uLand<.5)lt/=.56+.44*max(0.,dot(n,uLD));return lt;}
   float yn=clamp(h.y,0.,7.999);int yi=int(yn);float K=uHA[8].x;vec3 p=vec3(h.x*K,mix(uHY[yi],uHY[yi+1],yn-float(yi)),h.z*K);if(h.y>=8.)p.y=uHY[8]+(h.y-8.)*(uHY[8]-uHY[7]);
   float fem=uHA[0].w,x=abs(p.x),s=h.w,arm=step(.03,s);vec3 skin=uHA[0].rgb,hair=uHA[1].rgb,top=uHA[2].rgb,pan=uHA[3].rgb,boot=uHA[4].rgb,glv=uHA[5].rgb;
   int ts=int(uHA[2].w+.5),hst=int(uHA[1].w+.5),hat=int(uHA[9].x+.5),brd=int(uHA[9].y+.5),eyk=int(uHA[9].z+.5),acc=int(uHA[9].w+.5);
-  vec3 c=skin;float lipG=0.;gl=.05;float hh=0.,f1=vn(p*60.),f2=vn(p*21.+4.);c*=.95+.09*(f1*.6+f2*.4);
+  vec3 c=skin;float lipG=0.,po3=vn(p*900.);gl=.05;float hh=0.,f1=vn(p*60.),f2=vn(p*21.+4.);c*=.95+.09*(f1*.6+f2*.4);
   // ---- 肌 ----
+  // 毛穴ときめ：軸に沿った格子が見えないよう、斜めに回した向きで重ねる。遠くでは消す
+  {vec3 pr=mat3(.36,.48,-.80,-.80,.60,0.,.48,.64,.60)*p,ps2=mat3(.60,0.,-.80,.64,.60,.48,.48,-.80,.36)*p;float px=length(dFdx(p))+length(dFdy(p)),fa=hS(.0012,.0003,px);float po=.5*(vn(pr*1700.)+vn(ps2*1300.+5.)),po2=.5*(vn(pr*640.+7.)+vn(ps2*480.+2.)),am=fem>.5?.62:1.;
+    c*=1.+fa*am*(.10*(po-.5)+.09*(po2-.5));hh-=fa*am*(hS(.50,.80,po)*.00008+hS(.48,.75,po2)*.00009);c=mix(c,c*vec3(1.04,.94,.915),hS(.45,.80,.5*(vn(pr*95.+3.)+vn(ps2*60.)))*.30*am);}
   float yh=uHY[7],ey=uHA[6].y,hd=hS(uHY[6]+.02,uHY[6]+.05,p.y)*(1.-arm);
   c=mix(c,c*vec3(1.05,.86,.80),hS(2.1,2.9,s)*.6);
-  if(p.y>uHY[6]+.03&&s<.03){vec4 E=p.x>0.?uHA[6]:uHA[7];
+  if(p.y>uHY[6]+.005&&s<.03){vec4 E=p.x>0.?uHA[6]:uHA[7];
+    if(fem<.5&&brd==0){float sb=hS(ey-.030,ey-.058,p.y-x*.12)*hS(uHY[6]+.025,uHY[6]+.055,p.y)*hS(-.01,.03,p.z);c=mix(c,c*mix(vec3(.80,.82,.86),vec3(.62),hS(.60,.78,vn(mat3(.36,.48,-.80,-.80,.60,0.,.48,.64,.60)*p*2100.))),sb*.55);}
     float red=hS(.032,.0,length(p.xy-vec2(sign(p.x)*.042,ey-.038)))*.3+hS(.018,.0,length(p.xy-vec2(0.,ey-.045)))*.35;red*=step(.05,p.z)*(1.+uHA[12].x*(uHA[12].x>0.?2.2:1.));c=mix(c,c*vec3(1.08,.82,.76),red);
     if(p.z>.06){vec2 tu=vec2(vTx.x,(vTx.y-.02)*2.5);float lt=abs(tu.y-.4832)/.0188,l3=lt*lt*lt,lu=.8937+.0011*exp(-lt*lt*60.)+.0150*l3,ll=.9241-.0128*l3,lw=.0009+.0006*vn(p*900.),lip=hS(lu-lw,lu+lw,tu.x)*hS(ll+lw*1.4,ll-lw*1.4,tu.x)*step(.45,tu.y)*step(tu.y,.516)*hS(1.06,.97,lt),inn=lip*hS(.0046,.0026,abs(tu.x-.9097));
-      c=mix(c,mix(skin*(fem>.5?vec3(.90,.62,.60):vec3(.88,.70,.66)),uHA[14].rgb*(.55+.45*skin),uHA[12].z),lip*.85);c*=1.-lip*.09*vn(vec3(tu.y*2600.,tu.x*260.,1.));c=mix(c,skin*vec3(.30,.11,.10),inn*.85);lipG=lip*(1.-inn);hh+=lip*(vn(vec3(tu.y*4200.,tu.x*400.,3.))-.5)*.00012;
+      c=mix(c,mix(skin*(fem>.5?vec3(.90,.62,.60):vec3(.90,.765,.725)),uHA[14].rgb*(.55+.45*skin),uHA[12].z),lip*.85);c*=1.-lip*.09*vn(vec3(tu.y*2600.,tu.x*260.,1.));c=mix(c,skin*vec3(.30,.11,.10),inn*.85);lipG=lip*(1.-inn);hh+=lip*(vn(vec3(tu.y*4200.,tu.x*400.,3.))-.5)*.00012;
       vec2 q=vec2((p.x-E.x)*sign(p.x),p.y-E.y);q.x-=uHA[12].y*.0045;float t=(q.x+.020)/.046,by=.0152+uHA[13].w*(uHA[13].w>0.?.0062:.0030)+uHA[15].x*(t-.42)*.0105+.0062*sin(clamp(t,0.,1.)*2.35)-.0020*t,bw=(fem>.5?.0026:.0042)*(1.+uHA[14].w*(uHA[14].w>0.?.95:.6))*(1.-.75*hS(.45,1.,t))*hS(-.02,.12,t);
       float br=hS(bw+.0012,bw-.0008,abs(q.y-by))*hS(-.03,.12,t)*step(t,1.04)*(.75+.4*vn(vec3(q.x*900.+q.y*900.,q.y*260.,1.)));c=mix(c,mix(hair*.55,skin*.42,.35),0.);
       float ld=length(q/vec2(.0165,.0066*(eyk==1?.6:eyk==2?1.25:1.)));c*=1.-.20*hS(1.5,1.0,ld)*hS(-.2,.4,q.y/.0066);
@@ -45,11 +49,10 @@ vec3 humA(inout vec3 n,inout float gl,out float plain){vec4 h=vHum;plain=step(h.
       float fk=uHA[15].z;if(fk>.01){float ar=max(hS(.030,.010,length((u-vec2(.040,-.030))*vec2(.8,1.)))*.9,hS(.016,.005,abs(u.y+.018))*hS(.016,.006,u.x)*.8);float sp=0.;for(int i=0;i<2;i++){float aa=atan(p.x,p.z-.02)*.105;vec2 g=mat2(.82,.57,-.57,.82)*vec2(aa,p.y)*(i==0?270.:410.)+float(i)*7.3,ci=floor(g),r2=fract(sin(vec2(dot(ci,vec2(127.1,311.7)),dot(ci,vec2(269.5,183.3))))*43758.5),cp=.22+.56*r2;float rr=.14+.20*fract(r2.x*7.7+r2.y);sp=max(sp,hS(rr+.10,rr-.08,length(g-ci-cp))*step(.5,fract(r2.x*3.3+r2.y*5.1))*(.5+.5*r2.y));}c=mix(c,c*vec3(.72,.54,.43),sp*ar*fk*.85);}
       int sc=int(uHA[15].w+.5);if(sc>0){vec2 a=sc==1?vec2(.030,-.026):sc==2?vec2(-.040,.034):vec2(-.016,-.092),b2=sc==1?vec2(.058,-.066):sc==2?vec2(-.030,.010):vec2(-.004,-.112),v=vec2(p.x,u.y),ba=b2-a;float tt=clamp(dot(v-a,ba)/dot(ba,ba),0.,1.),dd=length(v-a-ba*tt)+(vn(p*160.)-.5)*.0012,wd=.0017*(1.-abs(tt-.5)*1.5);float s1=hS(wd+.0009,wd-.0003,dd);c=mix(c,skin*vec3(1.02,.80,.78),s1*.7);c*=1.-.12*hS(.0012,.0,abs(dd-wd-.0009))*step(dd,.005);hh-=s1*.0005;}}
     // ひげ
-    if(brd>0&&p.z>-.01){float jaw=hS(ey-.052,ey-.066,p.y)*hS(uHY[6]+.052,uHY[6]+.066,p.y+p.z*.25)*hS(-.01,.02,p.z);float side=hS(.045,.058,x)*hS(ey-.012,ey-.05,p.y)*hS(.0,.02,p.z)*step(x,.075);float mu=hS(.0,.003,p.y-(ey-.070))*hS(.0,.004,(ey-.052)-p.y-x*.10)*hS(.036,.030,x)*step(.07,p.z);float lipf=1.-hS(1.15,.95,length(vec2(x/.028,(p.y-(ey-.0735))/.0115)));
-      float b=brd==1?max(max(jaw*lipf,side),mu):mu;b=clamp(b*(.8+.35*vn(p*vec3(500.,140.,300.))),0.,1.);c=mix(c,mix(skin*.75,hair*.7,.65),b*.60);}
+    if(brd>0){float u=p.y-ey,mu=hS(-.0715,-.067,u+x*.16)*hS(-.049,-.054,u+x*.10)*hS(.035,.027,x)*step(.06,p.z),tl=-.014-.042*hS(.060,.104,p.z),bl=-.084-.50*(p.z-.045),jaw=hS(tl+.006,tl-.016,u)*hS(bl-.010,bl+.016,u)*hS(.046,.064,p.z)*hS(.98,1.14,length(vec2(x/.0285,(u+.0735)/.0118)));float b=brd==1?max(jaw,mu):mu;c=mix(c,mix(skin*.72,hair*.6,.6)*(.85+.3*f1),b*.62);}
     // 髪：生えぎわから上
     {float front=mix(uHY[8]-.052,uHY[8]-.050,fem);float hl=p.y-mix(yh+.005,front,hS(.030,.098,p.z))-.030*hS(.050,.072,x)*hS(.040,.052,p.z)*(1.-hS(.058,.072,p.z));
-      float lf=vn(vec3(p.x*520.,p.y*40.,p.z*90.)),hs=hS(-.003,.006,hl+(vn(p*280.)-.5)*.007)*step(yh-.02,p.y);hs*=mix(1.,hS(.92,1.12,length(vec2((p.z-.046)/.026,(p.y-ey+.018)/.033))),step(.0605,x));
+      float lf=vn(vec3(p.x*520.,p.y*40.,p.z*90.)),hs=hS(-.007,.012,hl+(vn(p*700.)-.5)*.010)*step(yh-.02,p.y);hs*=mix(1.,hS(.92,1.12,length(vec2((p.z-.046)/.026,(p.y-ey+.018)/.033))),step(.0605,x));
       if(hst==3&&hat!=2){c=mix(c,mix(c,hair,.55)*(.8+.3*vn(p*600.)),hs*.75);}
       else{float h2=hS(-.006,.016,hl+(vn(p*850.)-.5)*.012)*step(yh-.02,p.y);c=mix(c,mix(skin*.7,hair*.55,.82)*(.8+.4*lf),h2*mix(1.,hS(.92,1.12,length(vec2((p.z-.046)/.026,(p.y-ey+.018)/.033))),step(.0605,x))*.95);gl*=1.-hs;}
       // 帽子・ニット帽（形は human.js でふくらませる）
@@ -107,8 +110,8 @@ vec3 humA(inout vec3 n,inout float gl,out float plain){vec4 h=vHum;plain=step(h.
     vec3 cn=normalize(n+(ax*(q.x-ic.x)+ay*(q.y-ic.y))*.35*hS(.5,.3,d0)),H1=normalize(V+normalize(uLD+vec3(0.,.35,0.))),H2=normalize(V+normalize(vec3(-uLD.z,.35,uLD.x)));
     float s1=pow(max(0.,dot(cn,H1)),420.)*1.3+pow(max(0.,dot(cn,H2)),160.)*.10;c+=s1*hS(.45,.25,q.y);gl=0.;return c*1.06;}
   if(h.w>-1.5&&uLand<.5&&k<.5){// 肌の光：やわらかく回りこみ、陰のふちは赤みを帯びる。ふちは少し明るい
-    float nl=dot(n,uLD),s0=.56+.44*max(0.,nl);vec3 wr=clamp((vec3(nl)+vec3(.40,.30,.26))/vec3(1.40,1.30,1.26),0.,1.);vec3 li=vec3(.40,.365,.35)+vec3(.66,.655,.65)*wr*wr*(1.5-.5*wr)+.07*n.y;
+    float nl=dot(n,uLD),s0=.56+.44*max(0.,nl);vec3 wr=clamp((vec3(nl)+vec3(.40,.30,.26))/vec3(1.40,1.30,1.26),0.,1.);vec3 li=vec3(.40,.365,.35)+vec3(.57,.585,.60)*wr*wr*(1.5-.5*wr)+.07*n.y;
     float fr=pow(1.-max(0.,dot(n,V)),3.5);li+=vec3(.16,.13,.11)*fr*(.35+.65*wr.x);
-    float cv=vTx.y>.001?vCol.r:.5;li*=mix(vec3(1.),vec3(.40,.27,.24),hS(.47,.12,cv));vec3 H=normalize(V+uLD);float nh=max(0.,dot(n,H));c*=li/s0;c+=lipG*pow(nh,34.)*.16/s0;c+=vec3(.95,1.,1.06)*(pow(nh,16.)*.045+pow(nh,60.)*.05)*(.6+.8*f1)/s0;gl*=.6;}
+    float cv=vTx.y>.001?vCol.r:.5;li*=mix(vec3(1.),vec3(.40,.27,.24),hS(.47,.12,cv));vec3 H=normalize(V+uLD);float nh=max(0.,dot(n,H));c*=li/s0;c+=lipG*pow(nh,34.)*.16/s0;c+=vec3(.95,1.,1.06)*(pow(nh,14.)*.035+pow(nh,46.)*.045)*(.5+.6*f1+.4*po3)/s0;gl*=.6;}
   return c;}
 `;
