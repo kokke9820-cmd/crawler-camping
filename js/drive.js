@@ -1,6 +1,7 @@
 /* ==== 走りの仕組み（作者の指示 2026-12-19）：重さ・馬力・移動装置・地面・坂・凹凸・積んだ荷で、走りが変わる ====
    数字の元：D:\Documents\voxel-tools\game_shots\2026-12-19\drive\model.js（確認ページ「走りの数字の叩き台」と同じ式）
    速さ(km/h)＝0.274×馬力×力の伝わり÷(総重量×(進みにくさ＋坂の重さ×坂の急さ))。装置ごとの最高の速さで頭打ち。坂でのすべりと凹凸の分を引く
+   馬力÷総重量は、そのままでなくゆるめて使う（作者の指示 2026-12-20）：1tあたり MVP0 馬力より少ないときは、足りない分を底上げする（mvHpt。TN.drvW＝1 で、ゆるめる前の厳しさ）
    数字はすべて仮。全部のファイルのいちばん最後に読む（ほかの関数を置き換えるため） */
 // eff=力の伝わり cap=最高の速さ R=地面ごとの進みにくさ(%) T=加速 stop=止まる pv=その場旋回 tn=走って曲がる sp=坂の重さ cs=地面ごとの登れる坂(°) slip=限界の坂でのすべり bl=限界の凹凸で失う速さ
 const MVSF=['道','固い地面','岩場','砂・砂丘','泥'],MVSPD=[1.35,1,0.6,0.7,0.35];
@@ -11,6 +12,8 @@ const MVG={
   leg:{n:'脚',eff:.60,cap:28,R:[5,5,6,7,10],T:.7,stop:.35,pv:1.2,tn:1,sp:.3,cs:[48,48,46,34,28],slip:.15,bl:.3},
   biped:{n:'二足',eff:.55,cap:32,R:[6,6,7.5,9,13],T:.8,stop:.45,pv:1.5,tn:1.1,sp:.38,cs:[40,40,38,27,20],slip:.2,bl:.4},
   bipedT:{n:'履帯の足の二足',eff:.60,cap:32,R:[5,6.5,9,9,14],T:.9,stop:.5,pv:1.2,tn:1,sp:.5,cs:[34,34,31,26,20],slip:.35,bl:.55}};
+// 1tあたりの馬力をゆるめる。重い・非力な車両ほど大きく底上げするが、馬力を足す・軽くするほど速い関係は残る
+const MVP0=14,mvHpt=p=>p<=0?0:p>=MVP0?p:MVP0*Math.pow(p/MVP0,TN.drvW);
 const mvTri=()=>tireMode()&&tireCfg().t==='tritrk';
 const mvKind=()=>mvTri()?'tri':mobKind();
 // 足回りの重さ(t)・地面に着く広さ(㎡)・支えられる重さ(t)
@@ -29,18 +32,18 @@ const mvSand=/砂/,mvRock=/岩|瓦礫/;
 function mvSurf(i){const s=SURF[i]||SURF[0];if(s._mv)return s._mv;const c=s.name==='道'?0:s.name==='泥地'?4:mvSand.test(s.name)?3:mvRock.test(s.name)?2:1;return s._mv={c,k:clamp(MVSPD[c]/s.spd,.7,2.5)};}
 // 今の車両の走りの値。load＝荷の重さ(t)。同じ1コマの中では使い回す
 let MVC=null;
-function mvState(load){if(load==null)load=invWeight()+mvJobWt();const hp=enginePower(),W0=STATS.weight||1,key=load.toFixed(2)+'|'+hp+'|'+W0+'|'+mvKind()+'|'+L;if(MVC&&MVC.key===key&&MVC.st===STATS)return MVC;
+function mvState(load){if(load==null)load=invWeight()+mvJobWt();const hp=enginePower(),W0=STATS.weight||1,key=load.toFixed(2)+'|'+hp+'|'+W0+'|'+mvKind()+'|'+L+'|'+TN.drvW;if(MVC&&MVC.key===key&&MVC.st===STATS)return MVC;
   // 重すぎると遅くなり、1.5倍で動けない。旅では、荒野で動けなくなって困らないよう、のろのろとは進める
   const k=mvKind(),G=MVG[k]||MVG.track,q=STATS.gear||mvGear(),w=W0+load;let low=1,up=1;
   if(hp>0){low=up=0;for(const e of engList()){const d=ENGINES[e.t];if(!engFueled(e)||!d.hp)continue;low+=(d.low||1)*d.hp/hp;up+=(d.up||1)*d.hp/hp;}}
-  const hpt=hp/w,pr=w/q.area,over=w/q.cap,om=over<=1?1:Math.max(BUILDMODE?0:.15,1-(over-1)*2),step=Math.max(.1,mobStepCap());
+  const hpt=mvHpt(hp/w),pr=w/q.area,over=w/q.cap,om=over<=1?1:Math.max(BUILDMODE?0:.15,1-(over-1)*2),step=Math.max(.1,mobStepCap());
   const M={key,st:STATS,k,G,w,W0,load,hp,hpt,pr,over,om,low,up,step,crawl:hp<=0};
   M.R=(c,m)=>G.R[c]/100*(m||1)*(c>=3?clamp(Math.sqrt(pr/10),.7,2):1);
   // 登れる坂(°)：装置と地面の限界と、馬力で時速1kmを保てる坂の低い方。燃料切れのときは、のろのろと登れる（動けなくならないように）
-  M.pow=(c,m)=>{if(M.crawl)return 90;const x=(.274*hp*low*G.eff/w-M.R(c,m))/G.sp;return x>=1?90:x<=0?0:Math.asin(x)*180/Math.PI;};
+  M.pow=(c,m)=>{if(M.crawl)return 90;const x=(.274*hpt*low*G.eff-M.R(c,m))/G.sp;return x>=1?90:x<=0?0:Math.asin(x)*180/Math.PI;};
   M.climb=(c,m)=>Math.min(G.cs[c]*TN.drvC,M.pow(c,m));
   M.bump=h=>h<=0?1:1-G.bl*Math.pow(Math.min(1,h/step),.8);
-  M.v=(c,d,h,m)=>{if(!engList().length)return 0;if(M.crawl)return 3*om;d=d||0;const up_=Math.max(0,d),P=.274*hp*(1+(low-1)*Math.min(1,up_/10))*G.eff/w,r=M.R(c,m),x=Math.max(r*.7,r+G.sp*Math.sin(d*Math.PI/180));
+  M.v=(c,d,h,m)=>{if(!engList().length)return 0;if(M.crawl)return 3*om;d=d||0;const up_=Math.max(0,d),P=.274*hpt*(1+(low-1)*Math.min(1,up_/10))*G.eff,r=M.R(c,m),x=Math.max(r*.7,r+G.sp*Math.sin(d*Math.PI/180));
     return Math.max(om>0?1:0,Math.min(G.cap*(d<0?1.1:1),P/x)*(1-G.slip*Math.min(1,up_/G.cs[c])**2)*M.bump(h||0)*om);};
   M.acc=(2+.25*Math.sqrt(w))*G.T*clamp(Math.sqrt(6/Math.max(.1,hpt*low)),.7,1.8)/up;
   M.turn=p=>.55/(1+L/24)*(p?G.pv:G.tn)*clamp(Math.sqrt(hpt/6),.5,1.2);
