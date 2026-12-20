@@ -171,24 +171,27 @@ function drawLegs(VM){const G=legGeom(),M=buildLegMeshes(),{T,len,w,f}=G,D=Math.
   const now=ANIMT,dt=Math.min(.1,LEGST.t?now-LEGST.t:0);LEGST.t=now;
   const dTr=LEGST.tr==null?0:travel-LEGST.tr;LEGST.tr=travel;
   const h=DRIVE.on?VEH.h:0,dH=LEGST.h==null?0:Math.atan2(Math.sin(h-LEGST.h),Math.cos(h-LEGST.h));LEGST.h=h;
-  const mv=Math.abs(dTr)+Math.abs(dH)*W*.5;if(Math.abs(dTr)>1e-5)LEGST.dir=Math.sign(dTr)*FRONT;
-  const SW=22*D,duty=.5,cyc=Math.max(.5,2*SW*Math.max(1,G.reach+W*.25)/duty);
+  const mv=Math.hypot(Math.abs(dTr)+Math.abs(dH)*W*.5,lwGait(dTr,dH,dt));if(Math.abs(dTr)>1e-5)LEGST.dir=Math.sign(dTr)*FRONT;
+  const kf=LEGST.kf==null?1:LEGST.kf,kl=LEGST.kl||0,SW=22*D,SA=Math.min(SW*Math.max(1,G.reach+W*.25),Math.max(.2,G.reach*.3)),duty=.5,cyc=Math.max(.5,2*(SW*Math.max(1,G.reach+W*.25)*(1-Math.abs(kl))+SA*Math.abs(kl))/duty);
   const wheel=T.foot==='wheel'&&c.toe==='std';LEGST.ph+=mv/cyc;LEGST.spin+=dTr*FRONT/(G.fh||1);
   LEGST.amp+=((mv/Math.max(dt,1e-3)>.05?1:0)-LEGST.amp)*Math.min(1,dt*5);
-  const amp=wheel?0:LEGST.amp,y=G.under?legClear()-G.drop:legClear()+.5*f;
+  const amp=wheel?LEGST.amp*Math.abs(kl):LEGST.amp,y=G.under?legClear()-G.drop:legClear()+.5*f;
   for(const q of G.pts){const s=q.s,x=q.x,pp=q.p||{},po={paint:pv(pp.pc)},ao={paint:pv(pp.ac)},kz=n=>lzK(q,n);LQ=q;LQ2=0;
     const u=((LEGST.ph+((q.r+(s>0?0:1))%2)*.5)%1+1)%1;let sw,lift;
     if(u<duty){sw=SW*(1-2*u/duty);lift=0;}else{const k=(u-duty)/(1-duty);sw=SW*(-1+2*k*k*(3-2*k));lift=Math.sin(Math.PI*k);}
-    sw*=amp*LEGST.dir;lift*=amp;
+    const dzf=sw/SW*SA*amp*kl;sw*=(wheel?0:amp)*LEGST.dir*kf;lift*=amp; // dzf＝横歩きで足を出す量（車両の中の z）
     const dm=s<0?(m,X,o)=>drawMesh(m,M4.mul(X,M4.mz()),o):drawMesh; // 左の脚は鏡に映した形にする（装甲や灯りの前後をそろえる）
     const base=M4.mul(VM,M4.mul(M4.tr(x,y+G.rh,q.z+s*G.ro+(G.under?0:s*G.out)),M4.ry(-s*Math.PI/2)));
     dm(M.mount,base,po);if(G.ro>0.01||Math.abs(G.rh)>0.01)legStrut(VM,G,M,x,y,q,s,po);
     // 付け根の傾き q.t：太ももを上下に傾け、足先が地面に着くよう膝（すね）の角度を自動で合わせる
     let B0=T.ang[0]*D,B1=T.ang[1]*D,B2=T.ang[2]*D;
     // 凹凸の追従：足先の下の地面の高さだけ、足先を上げ下げする（脚が届く量まで）
-    let gd=0;if(GGF){const ra=(q.a||0)*D+sw*s*FRONT,rr=G.rl+G.reach,fx=x+Math.sin(ra)*rr*FRONT,fz=q.z+s*(G.ro+(G.under?0:G.out)+Math.cos(ra)*rr),ry=legReachY();gd=clamp(GGF(fx,fz)-VT.bob,-ry,ry);LEGST.gd=LEGST.gd||{};const kk=q.x+','+q.z;gd=LEGST.gd[kk]=(LEGST.gd[kk]==null?gd:LEGST.gd[kk]+(gd-LEGST.gd[kk])*(timeScale?0.35:0));}
-    const off=(LEGST.off||0)-gd+lzLift(G,q,y),tt=(q.t||0)*D+(LEGST.ff||0)*35*D;if(tt||Math.abs(off)>1e-4){const a1=B0+B1,a2=a1+B2,n0=B0+tt;const [m0,n1]=lzKnee(G,n0,a2,off,Math.cos(a1)<0);B0=m0;B1=n1-m0;B2=a2-n1;}
-    const My=M4.mul(base,M4.ry(s*FRONT*(sw+(q.a||0)*D))),A0=B0+lift*22*D,A1=B1-lift*18*D,A2=B2+lift*10*D;
+    // 足先の場所：横歩きのときは、外へ・内へ（dx）と付け根の向き（ya）で、横へまっすぐ運ぶ
+    let gd=0,dx=0,ya=0;const ra=(q.a||0)*D+sw,r0=G.rl+G.reach;if(dzf){const X=r0*Math.sin(ra),Z=r0*Math.cos(ra)+dzf*s;dx=Math.hypot(X,Z)-r0;ya=Math.atan2(X,Z)-ra;}
+    if(GGF){const a=ra+ya,rr=r0+dx,fx=x+Math.sin(a)*rr*FRONT,fz=q.z+s*(G.ro+(G.under?0:G.out)+Math.cos(a)*rr),R=lwRange();gd=clamp(GGF(fx,fz)-VT.bob+(LEGST.off||0),-R.dnD,R.upD);LEGST.gd=LEGST.gd||{};const kk=q.x+','+q.z;gd=LEGST.gd[kk]=(LEGST.gd[kk]==null?gd:LEGST.gd[kk]+(gd-LEGST.gd[kk])*(timeScale?Math.min(1,dt*35):0));}
+    const off=(LEGST.off||0)+lzLift(G,q,y),tt=(q.t||0)*D+(LEGST.ff||0)*35*D;if(tt||Math.abs(off)>1e-4||gd||dx){const a1=B0+B1,a2=a1+B2,n0=B0+tt;let [m0,n1]=lzKnee(G,n0,a2,off,Math.cos(a1)<0);
+      if(gd||dx){const X=len[0]*Math.cos(m0)+len[1]*Math.cos(n1),V=len[0]*Math.sin(m0)+len[1]*Math.sin(n1);[m0,n1]=lwIK(G,X+dx,V+gd,Math.sin(n1-m0)>0?-1:1);}B0=m0;B1=n1-m0;B2=a2-n1;}
+    const My=M4.mul(base,M4.ry(s*FRONT*(sw+ya+(q.a||0)*D))),A0=B0+lift*22*D,A1=B1-lift*18*D,A2=B2+lift*10*D;
     if(G.rl>0.01){drawMesh(M.neck,M4.mul(My,lgSx(G.rl)),po);for(const t of[0.12,G.rl-0.12])if(t>0)drawMesh(M.collar,M4.mul(My,M4.tr(t,0,0)),po);}
     const Mh=M4.mul(My,M4.mul(M4.tr(G.rl,0,0),M4.rz(A0)));// 関節をもう1つ（CFG.legs.mj＝曲げる角度）：太ももを2つの節に分け、膝の位置は同じまま上へ折る
     const mjA=legMJ();let Mh1=null,Mh2=null,mjS=null;if(mjA!=null){const bb=(mjA+lift*20)*D,l=len[0]/(2*Math.cos(bb/2));mjS=lgSx(l/len[0]);Mh1=M4.mul(Mh,M4.rz(bb/2));Mh2=M4.mul(Mh1,M4.mul(M4.tr(l,0,0),M4.rz(-bb)));dm(M.s0,M4.mul(Mh1,mjS),po);LQ2=1;dm(M.s0,M4.mul(Mh2,mjS),po);dm(M.j1,Mh2,po);LQ2=0;lgRam(M,lgPt(Mh1,[l*.45,w[0]*.6*kz('thigh'),0]),lgPt(Mh2,[l*.55,w[0]*.6*kz('thigh2'),0]));}else dm(M.s0,Mh,po);
@@ -1535,7 +1538,8 @@ function drawVehBody(sky,t,main){
   {let ui=0;for(const R of TKV)for(const U of R.units){const GX=GTR(R),GTm=m=>GX===MODEL_ID?m:M4.mul(GX,m),sp=U.spr;drawMesh(GM['spr'+R.s],GTm(M4.mul(M4.tr(sp.x,sp.y,R.zc),M4.mul(SZ((R.tw||CFG.tw)/CFG.tw),M4.rz(phases[ui++])))),{paint:pv(R.T&&R.T.pc)});}}
   // ---- 車体 ----
   VT.on=true;VT.bob=driving?(Math.sin(t*9)*0.025+Math.sin(t*3.1)*0.02)*TN.drvH:0;if(legMode())VT.bob+=legOffUpdate();
-  if(DRIVE.on){VT.rx=STATS.roll+VEH.roll;VT.rz=STATS.pitch+VEH.pitch;}else if(mode==='out'&&editMode==='view'){VT.rx=STATS.roll;VT.rz=STATS.pitch;}else{VT.rx=0;VT.rz=0;}
+  if(DRIVE.on){VT.rx=STATS.roll+VEH.roll;VT.rz=STATS.pitch+VEH.pitch;}else if(mode==='out'&&editMode==='view'&&!legMode()){VT.rx=STATS.roll;VT.rz=STATS.pitch;}else{VT.rx=0;VT.rz=0;}
+  if(legMode()&&GGF)GGF=ggMake(VEH,VT.rz,VT.rx,typeof mudSink==='function'?mudSink():0); // 荷の偏りの傾きも入れた面から測る
   const VM=vehMatrix();
   // 降着（作者の希望）：脚のときはエンジンなど車体の下の物も車体と一緒に上下させる
   if(legMode()){drawMesh(GM.inner,VM);drawLegs(VM);}
@@ -2937,7 +2941,7 @@ EXTTABS['足装甲']=()=>{const md=gearKind(),g=GARMG[md],what={track:'履帯',t
  // 凹凸の追従のばね（作者が2Bを選択 2026-12-18）：自動の上で、柔らかい・ふつう・固いを選ぶ
  const SUSPH=(B,SEP,ST)=>{const cur=SUSP[CFG.susp]?CFG.susp:'std';let h=SEP('ばね（凹凸での伸び縮み）')+ST(SUSP[cur].n,'大きさに合わせて自動＋かたさ')
      +Object.keys(SUSP).map(k=>B('susp',k,cur===k,SUSP[k].n,k==='soft'?'よく沈む・ゆれる':k==='hard'?'あまり動かない':'標準')).join('');
-   if(legMode())h+=ST('胴体を水平に保つ '+Math.round(legLevel()*100)+'%','重さ・バランスで変わる');return h;};
+   if(legMode()){const v=lwSlope();h+=ST('水平でいられる坂','前後 約'+v[0]+'°・左右 約'+v[1]+'°（重いほど、荷が偏るほど小さい）');}return h;};
  // 3 大きさ・車高
  EXTTABS['脚の数・長さ']=()=>EXTSIZE();
  const EXTSIZE=()=>{let h='';
