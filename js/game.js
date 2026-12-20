@@ -1017,7 +1017,7 @@ function glFrame(sky){
   VPm=M4.mul(P,V);MODEL_ID=M4.id();
   // 作り直しが必要なメッシュ
   if(!GM.world)buildWorldMesh();
-  const tk=[L,W,accOn('pipes'),maskFull()&&!anyCut(true),CFG.tw,CFG.wr,CFG.wheel,CFG.trk,CFG.units,CFG.clear,FY,isUnder(),TK.key,JSON.stringify(CFG.engines||0),engShow()].join(',');if(GLtrackKey!==tk){buildRunningGear();GLtrackKey=tk;}
+  const tk=[L,W,accOn('pipes'),maskFull(),cutEnds(-1)+'|'+cutEnds(1),CFG.tw,CFG.wr,CFG.wheel,CFG.trk,CFG.units,CFG.clear,FY,isUnder(),TK.key,JSON.stringify(CFG.engines||0),engShow()].join(',');if(GLtrackKey!==tk){buildRunningGear();GLtrackKey=tk;}
   if(GLdirty){const _t0=performance.now();GM.base=fillMesh(GM.base||mkMesh(),VS.base,{});
     GM.bk=GM.bk||[];for(let q=0;q<=NLV;q++){GM.bk[q]=fillMesh(GM.bk[q]||mkMesh(),(VS.bk||[]).filter(p=>p.lvk+1===q),{});}
     GM.lv=GM.lv||[];for(let k=0;k<NLV;k++){GM.lv[k]=GM.lv[k]||{nw:mkMesh(),wf:mkMesh(),pf:mkMesh()};fillMesh(GM.lv[k].nw,VS.lv[k].nw,{});fillMesh(GM.lv[k].wf,VS.lv[k].wf,{});fillMesh(GM.lv[k].pf,VS.lv[k].pf,{});}

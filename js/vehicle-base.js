@@ -30,7 +30,7 @@ function roofAt(k,i,j){const m=RHT[k];return k>=0&&m&&m.size?m.get(i+','+j+',5')
 // 家具・人が使えないマス：角を切った部屋のマス、その屋根、形のある屋根の上
 function shapeBlocked(k,i,j){if(!RHT.some(m=>m&&m.size))return '';if(k<MAXLV&&cutsOf(k,i,j))return '角を切ったマスには置けません';
   if(k>0&&surf(k,i,j)===3){if(cutsOf(k-1,i,j))return '角を切った部屋の屋根には置けません';const r=roofAt(k-1,i,j);if(r&&r.s)return '形のある屋根の上には置けません';}
-  if(k===0&&!LV[0][j*L+i]&&cutsOf(0,i,j,true))return '角を切った車台のマスには置けません';return '';}
+  if(k===0&&!LV[0][j*L+i]&&(cutsOf(0,i,j,true)||[]).some(([c])=>hcutValid(i,j,c)))return '角を切った車台のマスには置けません';return '';}
 const cutOpenR=(k,a,b)=>!inB(a,b)||(LV[k][b*L+a]!==1&&LV[k][b*L+a]!==2);
 function cutValid(k,i,j,c){const [sx,sz]=CORN[c];return isRoom(k,i,j)&&cutOpenR(k,i+sx,j)&&cutOpenR(k,i,j+sz)&&cutOpenR(k,i+sx,j+sz);}
 function hcutValid(i,j,c){const [sx,sz]=CORN[c];return hullAt(i,j)&&!hullAt(i+sx,j)&&!hullAt(i,j+sz)&&!hullAt(i+sx,j+sz);}
@@ -43,15 +43,15 @@ function cutEdit(k,i0,i1,j0,j1,hull){if(!hull&&k>=MAXLV){toast('屋上には部�
       if(!t){if(m.has(key)){m.delete(key);n++;}continue;}
       if(hull?!hcutValid(i,j,c):!cutValid(k,i,j,c))continue;
       if(m.get(key)===t)continue;
-      if(hull){const v=LV[0][j*L+i];if((v===1||v===2)&&!(v===1&&RHT[0].get(i+','+j+','+(c+1))===t)){why='上に部屋のある車台の角は、先にその部屋の角を同じ形で切ってください';continue;}
+      if(hull){const v=LV[0][j*L+i];   // 上に部屋があっても切れる（作者の指示 2026-12-20）
         if(!v&&onCell(0,i,j)){why='設置物がある所は切れません（先にどけてください）';continue;}}
       else{if(k+1<NLV&&(LV[k+1][j*L+i]===1||LV[k+1][j*L+i]===2)){why='真上に部屋やバルコニーがある角は切れません';continue;}
         if(onCell(k,i,j)||onCell(k+1,i,j)){why='家具や設置物がある角は切れません（先にどけてください）';continue;}
         if(roofAt(k,i,j)){why='形のある屋根の部屋は角を切れません（先に屋根を平らに）';continue;}
         const [sx,sz]=CORN[c];if([[i+sx,j],[i,j+sz]].some(([a,b])=>{const e=edgeAt(k,i,j,a,b);return e&&e.t==='door';})){why='扉のある角は切れません';continue;}}
       m.set(key,t);n++;}}
-  if(!n)toast(why||(t?'切れる角がありません（外に面した出っぱった角だけ切れます）':'切った角がありません'));
-  else toast(t?`${n}か所の角を「${CUTN[t]}」に切りました`:`${n}か所の角を元に戻しました`);return n>0;}
+  if(n&&why)why='。切れなかった角：'+why;if(!n)toast(why||(t?'切れる角がありません（外に面した出っぱった角だけ切れます）':'切った角がありません'));
+  else toast(t?`${n}か所の角を「${CUTN[t]}」に切りました${why}`:`${n}か所の角を元に戻しました`);return n>0;}
 // 屋根の形：部屋の階を選んで、屋根のある部屋を囲む
 function roofEdit(k,i0,i1,j0,j1){if(k>=MAXLV){toast('屋上には部屋がありません。部屋のある階を選んでください');return false;}
   const m=RHT[k];const del=new Set();
@@ -101,7 +101,16 @@ function cutWarp(parts,ox,oz,sx,sz,t,yLo,yHi){
 const cutO=(i,j,c)=>{const [sx,sz]=CORN[c];return[i-L/2+(sx>0?1:0),j-W/2+(sz>0?1:0),sx,sz];};
 // 車台の角（車台を作った直後に。逆向きの左右反転のあと）
 function cutApplyHull(base,from,cl){if(!anyCut(true))return;const ps=base.slice(from);for(const [key,t] of RHT[0]){const [i,j,d]=key.split(',').map(Number);if(d<6)continue;const c=d-6;if(!hcutValid(i,j,c))continue;
-  const [ox,oz,sx,sz]=cutO(i,j,c);cutWarp(ps,ox,oz,sx,sz,t,cl-1.5,FY+0.03);}}
+  const [ox,oz,sx,sz]=cutO(i,j,c);cutWarp(ps,ox,oz,sx,sz,t,cl-1.5,FY+0.03);
+  const v=LV[0][j*L+i],rt=v===1?RHT[0].get(i+','+j+','+(c+1)):0;if((v===1||v===2)&&!(rt&&(rt===1||rt===t)))base.push(cutLid(ox,oz,sx,sz,t,rt));}}
+// 横の面（s＝−1・1）の両はしが、切った角で何マス短いか [x の小さい方, 大きい方]
+function cutEnds(s){const j=s<0?0:W-1,f=i=>(cutsOf(0,i,j,true)||[]).some(([c])=>hcutValid(i,j,c))?1:0;return[f(0),f(L-1)];}
+// 切った車台の角の上に部屋やデッキが残るとき：張り出した床の裏をふさぐ板（下から見ても床の裏が抜けて見えない）
+function cutLid(ox,oz,sx,sz,t,rt){const e=0.13,A=[];if(t===1)A.push([1,0],[0,1]);else for(let q=0;q<=8;q++){const a=q/8*Math.PI/2;A.push([1-Math.sin(a),1-Math.cos(a)]);}
+  const R=[[1,-e],...A,[-e,1],[-e,-e]],P=([u,v],y)=>[ox-sx*u,y,oz-sz*v],y0=FY-0.07,y1=FY-0.004,c=[ox-sx*0.1,(y0+y1)/2,oz-sz*0.1],F=[],col=shadeHex(HULL,0.9),K=[-e,-e];
+  for(let q=0;q<R.length-1;q++)if(Math.abs((R[q][0]+e)*(R[q+1][1]+e)-(R[q][1]+e)*(R[q+1][0]+e))>1e-6)F.push(polyFace([P(K,y0),P(R[q],y0),P(R[q+1],y0)],col,c));
+  for(const [a,b] of[[[1,-e],K],[K,[-e,1]]])F.push(polyFace([P(a,y0),P(b,y0),P(b,y1),P(a,y1)],col,c));
+  const p=partOf(F);if(rt)cutWarp([p],ox,oz,sx,sz,rt,y0-1,y1+1);return p;}
 // 部屋の角（その階の壁・床・装甲と、真上の屋根・手すり）
 function cutApplyLv(k,parts,roofParts){const m=RHT[k];if(!m||!m.size)return;const y0=lvY(k);
   for(const [key,t] of m){const [i,j,d]=key.split(',').map(Number);if(d<1||d>4)continue;const c=d-1;if(!cutValid(k,i,j,c))continue;const [ox,oz,sx,sz]=cutO(i,j,c);
@@ -2607,7 +2616,9 @@ function buildVehicle0(){
       if(accOn('boxes'))for(let k=0;k<3;k++){const x=-hl+0.4+k*0.3;base.push(fpTag(boxPart(x,cl-0.5,sd>0?z:z-0.22,x+0.24,cl-0.06,sd>0?z+0.22:z,k===1?'#3f68b8':'#5f6a40'),'X'));}
       base.push(boxPart(hl-0.3,cl-0.14,sd>0?z:z-0.08,hl-0.2,cl-0.04,sd>0?z+0.08:z,'#ffa040',{em:1,glow:0.25}));base.push(boxPart(-hl+0.1,cl-0.14,sd>0?z:z-0.08,-hl+0.2,cl-0.04,sd>0?z+0.08:z,'#ff5030',{em:1,glow:0.2}));}}
   {const _m0=base.length;markerParts(base,hl);for(let q=_m0;q<base.length;q++)fpTag(base[q],'M');}}
-  else chassisMasked(base,cl);
+  else{chassisMasked(base,cl);
+    // 角を切っただけの車台にも、横の箱を付ける（切った角のぶん前へずらす）
+    if(maskFull()&&isUnder()&&!customTracks()&&accOn('boxes'))for(const sd of[-1,1]){const z=sd*hw,o=cutEnds(sd)[FRONT<0?1:0];for(let k=0;k<3;k++){const x=-hl+0.4+o+k*0.3;base.push(fpTag(boxPart(x,cl-0.5,sd>0?z:z-0.22,x+0.24,cl-0.06,sd>0?z+0.22:z,k===1?'#3f68b8':'#5f6a40'),'X'));}}}
   if(FRONT<0)mirrorX(base,0); // 逆向き：車台の前後を入れ替える（履帯まわりは入れ替えない）
   cutApplyHull(base,0,cl);   // 車台の角を切る（形状の多様性）
   // ---- フェンダー（履帯ユニットごと） ----
