@@ -102,7 +102,7 @@ vec3 humA(inout vec3 n,inout float gl,out float plain){vec4 h=vHum;plain=step(h.
     vec3 ax=normalize(cross(dFdy(vWorld),n)),ay;{vec3 dx2=dFdx(vWorld),dy2=dFdy(vWorld);vec3 qx=dFdx(q),qy=dFdy(q);float D=qx.x*qy.y-qx.y*qy.x;if(abs(D)>1e-12){ax=(dx2*qy.y-dy2*qx.y)/D;ay=(dy2*qx.x-dx2*qy.x)/D;ax=normalize(ax);ay=normalize(ay);}else ay=cross(n,ax);}
     float d0=length(q.xy-ic);vec2 vo=vec2(dot(V,ax),dot(V,ay));vec2 iq=q.xy-ic-vo*.13*hS(.46,.2,d0);float d=length(iq),an=atan(iq.y,iq.x);
     float fb=vn(vec3(an*9.,d*3.,2.))*.5+vn(vec3(an*23.,d*5.,7.))*.35+vn(vec3(an*50.,d*9.,1.))*.15;
-    vec3 ic0=uHA[13].rgb;vec3 ir=ic0*mix(.55,1.65,fb)*mix(.75,1.25,hS(.2,.36,d));ir=mix(ir,ic0*vec3(1.5,1.15,.7),hS(.30,.20,d)*.45);ir*=1.-.75*hS(.35,.45,d);ir*=.75+.55*hS(.3,-.35,iq.y); // 下側は光が抜けて明るい
+    vec3 ic0=uHA[13].rgb;ic0*=mix(1.,.55,hS(.35,.75,dot(ic0,vec3(.33))));vec3 ir=ic0*mix(.55,1.65,fb)*mix(.75,1.25,hS(.2,.36,d));ir=mix(ir,ic0*vec3(1.5,1.15,.7),hS(.30,.20,d)*.45);ir*=1.-.75*hS(.35,.45,d);ir*=.75+.55*hS(.3,-.35,iq.y); // 下側は光が抜けて明るい
     ir=mix(vec3(.012),ir,hS(.150,.185,d));
     float vein=hS(.62,.72,vn(vec3(q.x*9.,q.y*26.+q.x*6.,3.)))*hS(.5,.95,abs(q.x));vec3 sc=vec3(.80,.765,.735);sc=mix(sc,vec3(.74,.56,.50),hS(.50,1.02,abs(q.x))*.55+vein*.22);sc=mix(sc,vec3(.80,.50,.44),hS(-.55,-1.,q.x*sd)*.8);
     c=mix(ir,sc,hS(.42,.475,d0));

@@ -33,7 +33,7 @@
     - （2026-12-20 に足した）`js/econ.js` 仕事・報酬・機材の値段・腕前。js/paint-cat.js のあと、いちばん最後に読む。
     - （2026-12-20 に足した）`js/rv-parts.js` 箱形RVの前面と裾。vehicle-late.js のあと、drive.js のすぐ前に読む。
     - （2026-12-19 に足した）`js/drive.js` 走りの仕組み。vehicle-late.js のあと、いちばん最後に読む。
-    - （2026-12-20 に足した）`js/human-gl.js` 人の体の塗り方（game.js のすぐ前に読む）と、`js/human.js` 人の体・髪・服・姿勢（suit.js のすぐ後に読む）。形は img/human/body.bin（道具で作る）。
+    - （2026-12-20 に足した）`js/human-gl.js` 人の体の塗り方（game.js のすぐ前に読む）と、`js/human.js` 人の体・服・姿勢（suit.js のすぐ後に読む）、`js/human-hair.js` 髪・まゆ・まつ毛・ひげ（human.js のすぐ後に読む）。形は img/human/body.bin、肌のむら・しわ・赤みの絵は img/human/skin.jpg（どちらも道具で作る）。
   - このファイルで「index.html の〇〇」と書いてある中身は、今は js/ のどれかのファイルにある。名前で探す。
   - 新しく足す物の置き場所：車両・部品は `js/vehicle.js`（関数）か `js/vehicle-late.js` の最後（ほかの関数を包み直す処理）。マップ・地形は `js/map.js`。map.js は game.js より先に読むので、game.js の関数を読み込み時に包み直す処理は map.js に書けない（そのときは関数の中身を直すか、vehicle-late.js のような後のファイルに書く）。
   - 決まり（2026-12-20。公開ページが開いた直後に止まり、作者が動かせなくなった）：start.js は起動のときに車両を1度組み立てる。このとき vehicle-late.js から後のファイルはまだ読まれていない。vehicle-base.js・vehicle.js の組み立ての中から呼ぶ関数は、必ず start.js より前のファイルに置く。公開の前に、壁の取り付け部品・塗装・面の部品の付いた車両を保存した状態で、ページを読み込み直して開けるか確かめる（まっさらな状態だけで確かめない）。起動の組み立てで間違いが起きても続けて組み立て直し、開けない車両は crawlerStuck_ の名前で残す（start.js の bootTry）。保存データを読むだけで救い出すページは rescue.html。
@@ -960,6 +960,9 @@
     - 今までの乗組員と新しく雇う人は、1人ずつ違う顔が自動で付く。パワードスーツを着ていても、顔の欄では脱いだ顔が見える。
     - 決まり：項目を足したら、両端にした顔を正面・斜め・横から見て、ほかの所がつぶれないか確かめる。390×844 の縦の画面では絵を上いっぱいの帯にして、項目に重ねない。
     - データは look の face（{項目:−100〜100}。無ければ0。目の色 ec・口の色 lc・傷 sc は番号、しわ wr・そばかす fk は0〜100）。中身は js/human.js の HMF・hmFaceD（形）・hmFU（色と線）・hmFaceR（おまかせ）・hmFaceUi と、js/human-gl.js の uHA[12〜15]。画像 human\ の face_variety.jpg・face_sliders.jpg・face_editor.jpg。
+  - 顔と髪の作り直し（作者の指示 2026-12-20「クオリティが低い…　徹底的に講評して作り直して」。見て直すを10回）：頭を細かい形にし、髪6種類・まゆ・まつ毛・ひげを細い毛の束で生やした。瞳・唇・肌（毛穴・そりあと・しわ・赤み）も作り直した。肌の絵は MakeHuman の公開の部品集（CC0。作者の了承でダウンロード）の顔の所だけから作った。
+    - スライダーを動かす間は軽い形を見せ、止めると細かい形に替わる（作者のPCで、動かしてから変わるまで平均約0.4秒）。細かい形は顔の編集の絵だけで、車内の人は軽い形。
+    - 決まり：髪やひげを変えたら、6種類を斜め前・横・後ろから見て、はげ・割れ目・顔へのかぶりがないか確かめる。画像 human\ の face_before_after.png。中身は js/human-hair.js の hmHair・hmFaceHair と js/human.js の hmSkinTex・hmShot。
   - データは乗組員の look の sex（0＝男性・1＝女性）・ht（cm）・wt（−100〜100）。体を作る道具は D:\Documents\voxel-tools\human。中身は js/human.js の HmBody・hmPose・hmMake・hmExtra・hmQuilt・hmShot・hmRows と、js/human-gl.js の humA、js/game.js の uHu。画像 D:\Documents\voxel-tools\game_shots\2026-12-20\human\。
 - 自由に車両を作る画面では、乗組員は最初1人。「人員」で「＋ 1人増やす」（40人まで）・「− 最後の1人を外す」・各人の「外す」で自由に増減できる。
 
