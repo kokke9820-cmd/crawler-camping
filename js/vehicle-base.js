@@ -2589,6 +2589,10 @@ function mirrorX(list,from){for(let q=from;q<list.length;q++){const p=list[q];
   for(const f of p.faces){f.v=f.v.map(v=>[-v[0],v[1],v[2]]);f.n=[-f.n[0],f.n[1],f.n[2]];if(f.fc)f.fc=[-f.fc[0],f.fc[1],f.fc[2]];}
   p.cx=-p.cx;if(p.lines)for(const g of p.lines){g.segs=g.segs.map(([a,b])=>[[-a[0],a[1],a[2]],[-b[0],b[1],b[2]]]);if(g.c)g.c=[-g.c[0],g.c[1],g.c[2]];}}}
 /* ---- 車両全体 ---- */
+// 壁の区切りの色は、装甲・灯り・装置が CFG.wpc、取り付けの部品が CFG.wpt（無ければ wpc と同じ＝今までのセーブ。null は元の色）
+// この2つは起動のときの組み立て（start.js）で使うので、vehicle-late.js ではなくここに置く（後のファイルに置くと、壁に部品の付いた車両で起動が止まる）
+function wpcFor(k,key,arm){const q=k+'|'+key;return!arm&&CFG.wpt&&q in CFG.wpt?CFG.wpt[q]:CFG.wpc&&CFG.wpc[q];}
+function attIsArm(st){try{return catAttT(st).ext[0]==='壁の装甲';}catch(e){return true;}}
 function buildVehicle(){const _t0=performance.now();try{return buildVehicle0();}finally{PERF.buildMs=performance.now()-_t0;}}
 // 自由に動かせる物の印。左右にある物は、右が「+」・左が「-」。動かす仕組みは js/vehicle.js の「すべてのパーツを自由に動かす」（fpApply）
 // 設置物ごとの、描いた部品（押した所に本当に見えている物を選ぶため。pickItemRay が使う）
