@@ -694,7 +694,8 @@ void main(){
   else if(vk>1.5)c=uNight>0.3?vec3(1.,.78,.47):vCol*sh*uLight;
   else if(vk>0.5)c=vk<0.8?vCol*min(uLight,vec3(1.)):vCol; // 0.7＝影をつけず、昼夜の明るさだけに合わせる（遠くの白い物）
   else{vec3 a=vCol;if(vk>0.1&&uPaint.a>0.5){float l=dot(vCol,vec3(.3,.59,.11));vec3 pc=uPaint.rgb;if(uPat>0.5){float t=patK(vLoc);pc=t>1.5?uPc3:(t>0.5?uPc2:pc);}a=pc*clamp(l/0.4,0.35,1.7);}
-    if(dl>0.5)a=grime(a,n,dl);float dk=1.;if(uDOn>0.5)a=dmgCol(a,dq,dm,dk);c=uLand>1.5?vehLit(a*dk,n):a*sh*dk*uLight;}
+    if(dl>0.5)a=grime(a,n,dl);float dk=1.;if(uDOn>0.5)a=dmgCol(a,dq,dm,dk);c=uLand>1.5?vehLit(a*dk,n):a*sh*dk*uLight;
+    if((vk>.05&&vk<.1)||(vk>.35&&vk<.5)){vec3 hv=normalize(normalize(uEye-vWorld)+uLD);float hs=max(0.,dot(n,hv));c+=(pow(hs,40.)*.34+pow(hs,9.)*.03)*uLight*dk;}} // つや（部品の gl）
   if(uFogOn>1.5){float d=distance(vWorld,uEye)*(1.-0.8*clamp((vWorld.y-uEye.y+5.)/170.,0.,1.));float t=clamp((d-uFogD.x)/max(1.,uFogD.y),0.,1.);t=1.-(1.-t)*(1.-t);if(uFogOn>2.99&&t>0.985)discard;c=mix(c,uFog,t*min(1.,uFogOn-2.));}
   else if(uFogOn>0.5){float d=distance(vWorld,uEye);c=mix(c,uFog,clamp((d-uFogD.x)/max(1.,uFogD.y),0.,.88));}
   c=mix(c,uTint.rgb,uTint.a);
@@ -760,15 +761,22 @@ if(gl){PM=mkProg(VS_MAIN,FS_MAIN);PL=mkProg(VS_LINE,FS_LINE);PN=mkProg(VS_LINK,F
 const STRIDE=12; // pos3 nor3 col3 kind1 wrap2
 const _colCache={};
 function parseRGBA(s){if(_colCache[s])return _colCache[s];const m=s.match(/[\d.]+/g).map(Number);const r=[m[0]/255,m[1]/255,m[2]/255,m.length>3?m[3]:1];_colCache[s]=r;return r}
+// なめらかな面（部品の sm）：同じ点に集まる面の向きをならす。角（約46°より折れた所）はそのまま残す
+function smoothN(F){const M=new Map(),K=q=>Math.round(q[0]*2e3)*73856093^Math.round(q[1]*2e3)*19349663^Math.round(q[2]*2e3)*83492791;
+  const ks=F.map(f=>f.v.map(q=>{const k=K(q);let a=M.get(k);if(!a)M.set(k,a=[]);a.push(f.n);return k;}));
+  return F.map((f,i)=>ks[i].map(k=>{const n=f.n;let x=0,y=0,z=0;for(const m of M.get(k))if(m[0]*n[0]+m[1]*n[1]+m[2]*n[2]>0.69){x+=m[0];y+=m[1];z+=m[2];}const l=Math.hypot(x,y,z)||1;return[x/l,y/l,z/l];}));}
 function geomFromParts(parts,opt){
   opt=opt||{};const T=[],Lv=[];const ink=opt.ink||0;
   for(const p of parts){
+    const SN=p.sm?smoothN(p.faces):null;let fi=0;
     const kind0=p.em?1:p.sun?0.7:p.win?2:p.glass?3:0;const wx0=p.wrapX!=null?p.wrapX:0,wf0=p.wrapX!=null?1:0;
     for(const f of p.faces){
       const c=f.c,cr=c[0]/255,cg=c[1]/255,cb=c[2]/255,n=f.n,v=f.v;
       // 色の付いた面は塗り替えられる印（0.25）。灰色・黒（ゴムや鉄）はそのまま
-      let kind=kind0;if(!kind){const mx=Math.max(cr,cg,cb),mn=Math.min(cr,cg,cb);if(mx>0.16&&(mx-mn)/mx>0.17)kind=0.25;}{const dd=f.dt!=null?f.dt:p.dirt;if(!kind0&&dd)kind+=10*dd;}if(f.gd)kind=-1-kind0; // 街の粗い地面の印（近くでは描かない）
-      const wx=f.dc?f.dc:wx0,wf=f.dc?-1:wf0,P=(q)=>T.push(q[0],q[1],q[2],n[0],n[1],n[2],cr,cg,cb,kind,wx,wf);
+      let kind=kind0;if(!kind){const mx=Math.max(cr,cg,cb),mn=Math.min(cr,cg,cb);if(mx>0.16&&(mx-mn)/mx>0.17)kind=p.gl?0.4:0.25;else if(p.gl)kind=0.07;}{const dd=f.dt!=null?f.dt:p.dirt;if(!kind0&&dd)kind+=10*dd;}if(f.gd)kind=-1-kind0; // 街の粗い地面の印（近くでは描かない）
+      const wx=f.dc?f.dc:wx0,wf=f.dc?-1:wf0;
+      if(SN){const m=SN[fi++],Q=i=>{const q=v[i],k=m[i];T.push(q[0],q[1],q[2],k[0],k[1],k[2],cr,cg,cb,kind,wx,wf);};for(let i=1;i+1<v.length;i++){Q(0);Q(i);Q(i+1);}continue;}
+      const P=(q)=>T.push(q[0],q[1],q[2],n[0],n[1],n[2],cr,cg,cb,kind,wx,wf);
       if(f.vn){/* なめらかな地面：頂点ごとの向きと色（js/land.js の ldTownMask） */for(let i=1;i+1<v.length;i++)for(const k of[0,i,i+1]){const q=v[k],a=f.vn[k];T.push(q[0],q[1],q[2],a[0],a[1],a[2],a[3],a[4],a[5],kind,wx,wf);}}
       else if(v.length===3){P(v[0]);P(v[1]);P(v[2]);}
       else if(v.length===4){P(v[0]);P(v[1]);P(v[2]);P(v[0]);P(v[2]);P(v[3]);}
@@ -1191,12 +1199,10 @@ function driveUpdate(dt){if(!DRIVE.on)return;siteTick(dt*GAMESPEED()/60,dt);cons
 function driveStep(dt,last){const [t0,s0]=driveInput();let t=t0,s=s0;DEP.busy=false;if((t0||s0)&&(DEP.v>0.02||DEP.dig||DEP.arms)){for(const G of Object.values(DEP.g))G.on=false;if(DEP.dig||DEP.arms){DEP.dig=false;DEP.arms=false;funcRender();}if(DEP.v>0.02){t=0;s=0;DEP.busy=true;}}
   const st=SURF[surfAt(VEH.x,VEH.z)];const [fx,fz]=fwdW();
   const L2=L/2,gF=groundH(VEH.x+fx*L2,VEH.z+fz*L2),gB=groundH(VEH.x-fx*L2,VEH.z-fz*L2);const grade=(gF-gB)/L;
-  const base=vehSpeed(invWeight())/3.6*3*DRIVE_TEST;burnFuel(Math.abs(VEH.v)*dt/1000,0);
-  const MK=MOB[mobKind()];if(last||VEH._rg==null)VEH._rg=mobRough();const rgh=clamp(VEH._rg/1.2,0,1);
-  const vmax=base*(0.7+0.25*Math.min(1.4,jobE('driver')))*st.spd*clamp(1-grade*Math.sign(VEH.v||t)*3,0.35,1.25)*MK.flat*(1-MK.rough*rgh);
+  if(last||VEH._rg==null)VEH._rg=mvRough(VEH.x,VEH.z);const mv=mvDrive(t,grade,VEH._rg,surfAt(VEH.x,VEH.z)),vmax=mv.vmax;burnFuel(Math.abs(VEH.v)*dt/1000*mv.fuel,0); // 走りの仕組み（js/drive.js）
   if(VEH.tip){t=0;s=0;}
-  const tgt=t>=0?t*vmax:t*vmax*0.45;const acc=(1.2+6*60/(STATS.weight+60))*DRIVE_TEST*1.5*dt;VEH.v+=clamp(tgt-VEH.v,-acc*1.6,acc);
-  const pivot=t===0;const om=(0.55/(1+L/24))*(pivot?1.15:(1-0.35*Math.min(1,Math.abs(VEH.v)/Math.max(1,vmax))));const nh=VEH.h+s*om*dt*(VEH.v<-0.2?-1:1);
+  const tgt=t>=0?t*vmax:t*vmax*0.45;{const spdUp=Math.abs(tgt)>Math.abs(VEH.v)&&tgt*VEH.v>=0,a=(spdUp?mv.acc:mv.dec)*dt;VEH.v+=clamp(tgt-VEH.v,-a,a);}
+  const pivot=t===0;const om=pivot?mv.pivot:mv.turn*(1-0.35*Math.min(1,Math.abs(VEH.v)/Math.max(1,vmax)));const nh=VEH.h+s*om*dt*(VEH.v<-0.2?-1:1);
   const nx=VEH.x+fx*VEH.v*dt,nz=VEH.z+fz*VEH.v*dt;
   const mdir=Math.abs(VEH.v)>0.05?Math.sign(VEH.v):Math.sign(t),mb=VEH.tip?null:mobBlock(nx,nz,mdir);
   let hit=mb?null:hitRock(nx,nz,nh);if(mb){mobStuck(mb,Math.abs(VEH.v),mdir);VEH.h=nh;VEH.v=-mdir*Math.min(0.4,Math.abs(VEH.v)*0.2);}

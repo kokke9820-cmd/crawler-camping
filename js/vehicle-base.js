@@ -1979,8 +1979,8 @@ const NOSES={slope:'傾斜（標準）',wedge:'くさび',upright:'垂直＋バ�
 const REARS={grille:'グリル',slope:'傾斜',flat:'平ら',deck:'荷台張り出し'};
 function noseParts(base,x,z0,z1,cl){const st=CFG.nose||'slope',H=FY-cl,ny=Math.min(cl+0.5,FY-0.4),col=shadeHex(CAB,0.85),tc=shadeHex(CAB,0.92),zc=(z0+z1)/2,wide=z1-z0>=1.4;
   const lines=(p,A,B)=>{const sg=[];for(let k=1;k<6;k++){const t=k/6;sg.push([[A[0]+(B[0]-A[0])*t+0.01,A[1]+(B[1]-A[1])*t,z0+0.3],[A[0]+(B[0]-A[0])*t+0.01,A[1]+(B[1]-A[1])*t,z1-0.3]]);}addLines(p,null,[(A[0]+B[0])/2,(A[1]+B[1])/2,zc],sg,'rgba(15,14,10,0.7)',1.6);};
-  const lights=(lx,ly,inset)=>{if(!wide||!accOn('lights'))return;for(const [zz,sz] of[[z0,1],[z1,-1]])for(let k=0;k<3;k++){const z=zz+sz*((inset||0.4)+k*0.22);base.push(boxPart(lx,ly,z-0.08,lx+0.14,ly+0.14,z+0.08,k===2?'#5fe0e8':'#fff2c0',{em:1,glow:k===0?0.5:0}));}};
-  const tow=(tx,ty)=>{if(!wide||!accOn('lights'))return;for(const [zz,sz] of[[z0,1],[z1,-1]])base.push(boxPart(tx,ty,zz+sz*0.5-0.08,tx+0.22,ty+0.12,zz+sz*0.5+0.08,'#3c3a30'));};
+  const lights=(lx,ly,inset)=>{if(!wide||!accOn('lights'))return;for(const [zz,sz] of[[z0,1],[z1,-1]])for(let k=0;k<3;k++){const z=zz+sz*((inset||0.4)+k*0.22);base.push(fpTagZ(boxPart(lx,ly,z-0.08,lx+0.14,ly+0.14,z+0.08,k===2?'#5fe0e8':'#fff2c0',{em:1,glow:k===0?0.5:0}),'L',sz));}};
+  const tow=(tx,ty)=>{if(!wide||!accOn('lights'))return;for(const [zz,sz] of[[z0,1],[z1,-1]])base.push(fpTagZ(boxPart(tx,ty,zz+sz*0.5-0.08,tx+0.22,ty+0.12,zz+sz*0.5+0.08,'#3c3a30'),'L',sz));};
   const poly=(pts,a,b)=>{const p=extrude(pts,a,b,'z',col,{top:tc});base.push(p);return p;};
   const wedgeZ=(za,zb,len,tipY)=>{const c=(za+zb)/2,T=[x+len,tipY+0.12,c],Bt=[x+len*0.8,cl+H*0.3,c],ref=[x-0.5,(cl+FY)/2,c];
     const f=[polyFace([[x,FY,za],[x,FY,zb],T],tc,ref),polyFace([[x,cl,za],[x,cl,zb],Bt],col,[x-0.5,FY+2,c]),polyFace([[x,cl,za],Bt,T,[x,FY,za]],col,[ref[0],ref[1],c+2]),polyFace([[x,cl,zb],Bt,T,[x,FY,zb]],col,[ref[0],ref[1],c-2])];
@@ -2021,7 +2021,7 @@ function rearParts(base,x,z0,z1,cl,full){const st=CFG.rear||'grille',zc=(z0+z1)/
     else if(st==='deck'){base.push(boxPart(x-1.0,FY-0.14,z0+0.1,x,FY,z1-0.1,shadeHex(CAB,0.82),{top:'#6a685a'}));for(const z of[z0+0.25,z1-0.25])base.push(beamPart([x-0.05,cl+0.15,z],[x-0.95,FY-0.14,z],0.08,'#3a3830'));
       if(wide){for(const z of[z0+0.2,z1-0.2])base.push(boxPart(x-0.98,FY,z-0.03,x-0.92,FY+0.8,z+0.03,'#3a3830'));base.push(boxPart(x-0.98,FY+0.74,z0+0.2,x-0.92,FY+0.8,z1-0.2,'#3a3830'));
         for(const z of[z0+0.4,z1-0.4])base.push(boxPart(x-1.0,FY-0.3,z-0.1,x-0.96,FY-0.16,z+0.1,'#ff5030',{em:1,glow:0.25}));}}}
-  if(wide&&accOn('ant'))for(const [zz,sz] of[[z0,1],[z1,-1]])base.push(boxPart(x+0.2,FY,zz+sz*0.2-0.03,x+0.26,FY+2.6,zz+sz*0.2+0.03,'#2e2c26'));}
+  if(wide&&accOn('ant'))for(const [zz,sz] of[[z0,1],[z1,-1]])base.push(fpTagZ(boxPart(x+0.2,FY,zz+sz*0.2-0.03,x+0.26,FY+2.6,zz+sz*0.2+0.03,'#2e2c26'),'A',sz));}
 // サイドスカート（履帯の覆い）と車台のマーカー灯
 function markerParts(base,hl){
   if(CFG.marker){const hw=W/2+0.2;for(const sz of[-1,1]){for(let x=-hl+0.8;x<hl-0.4;x+=2.2)base.push(boxPart(x,FY-0.16,sz*hw-0.03,x+0.12,FY-0.08,sz*hw+0.03,'#ffa040',{em:1,glow:0.25}));
@@ -2581,6 +2581,10 @@ function mirrorX(list,from){for(let q=from;q<list.length;q++){const p=list[q];
 /* ---- 車両全体 ---- */
 function buildVehicle(){const _t0=performance.now();try{return buildVehicle0();}finally{PERF.buildMs=performance.now()-_t0;}}
 // 自由に動かせる物の印。左右にある物は、右が「+」・左が「-」。動かす仕組みは js/vehicle.js の「すべてのパーツを自由に動かす」（fpApply）
+// 設置物ごとの、描いた部品（押した所に本当に見えている物を選ぶため。pickItemRay が使う）
+let ITG=new Map();
+// sz＝-1 なら＋側（z が大きい方）、1 なら−側
+function fpTagZ(p,K,sz){p.fpK=K+(sz<0?'+':'-');return p;}
 function fpTag(p,K){p.fpK=K+(p.cz>0?'+':'-');return p;}
 function buildVehicle0(){
   buildTrack();setPalette();
@@ -2671,7 +2675,7 @@ function buildVehicle0(){
     base.push(edgeBox(A.g,o-0.02,o+0.004,cl+0.01,FY-0.01,c,{top:HULLT}));if(v.body==='rivet'||v.body==='armor'){const q=partOf([]);const [nx,,nz]=A.g.n;const sg=[];for(let t=0.08;t<1;t+=0.14){const a=[A.g.a[0]+(A.g.b[0]-A.g.a[0])*t+nx*(o+0.006),FY-0.12,A.g.a[1]+(A.g.b[1]-A.g.a[1])*t+nz*(o+0.006)];sg.push([a,[a[0],a[1]+0.02,a[2]]]);}addLines(q,null,[0,0,0],sg,'rgba(20,18,12,0.8)',2);q.cx=a0x(A);q.cy=FY;q.cz=0;base.push(q);}
     wallPattern(base,A.g,cl+0.02,FY-0.02,o+0.006,v);});});
   // 家具
-  ROTSINK=RT_;try{for(const it of items)buildItemParts(it,lv[it.lv].nw);}finally{ROTSINK=null;}
+  ROTSINK=RT_;try{ITG=new Map();for(const it of items){const A=lv[it.lv].nw,n0=A.length;buildItemParts(it,A);ITG.set(it.id,{a:A.slice(n0)});}}finally{ROTSINK=null;}
   // 階段の穴の手すり・昇降機の枠・ハッチの蓋・屋根の装備
   for(const o of items){const d=ITEMS[o.t];const c=l2g(o,d.w/2,d.d/2),wp=g2w(c[0],c[1]);
     if(o.t==='stairs'&&o.lv+1<NLV){const s=stairInfo(o);const k=o.lv+1;
@@ -3199,9 +3203,9 @@ const NOSEX={
       for(let z=zc-gw+0.2;z<zc+gw;z+=0.3)sg.push([[x+0.842,cl+0.38,z],[x+0.842,FY-0.33,z]]);addLines(g,null,[x+0.84,cl+0.6,zc],sg,'rgba(150,150,140,0.8)',1.3);base.push(g);
       base.push(boxPart(x+0.84,FY-0.42,zc-0.18,x+0.86,FY-0.34,zc+0.18,'#c8c8c0'));}
     base.push(boxPart(x+0.78,cl-0.02,z0-0.08,x+1.06,cl+0.26,z1+0.08,'#3a3830',{top:'#4a4840'}));for(let k=0,z=z0-0.08;z<z1+0.08-0.01;z+=(z1-z0+0.16)/12,k++)base.push(boxPart(x+1.06,cl+0.02,z,x+1.07,cl+0.22,z+(z1-z0+0.16)/12,k%2?'#24231f':'#e2b21e'));
-    if(wide&&accOn('lights'))for(const s of[-1,1]){const z=s>0?z1-0.42:z0+0.42;base.push(boxPart(x+0.8,cl+0.5,z-0.2,x+0.86,cl+0.82,z+0.2,'#3a3830'));for(const dz of[-0.09,0.09])base.push(prismY(x+0.87,z+dz,0.07,cl+0.58,cl+0.74,10,'#fff2c0',{em:1,glow:0.5}));
+    if(wide&&accOn('lights'))for(const s of[-1,1]){const z=s>0?z1-0.42:z0+0.42;const n0=base.length;base.push(boxPart(x+0.8,cl+0.5,z-0.2,x+0.86,cl+0.82,z+0.2,'#3a3830'));for(const dz of[-0.09,0.09])base.push(prismY(x+0.87,z+dz,0.07,cl+0.58,cl+0.74,10,'#fff2c0',{em:1,glow:0.5}));
         base.push(boxPart(x+0.8,cl+0.86,z-0.12,x+0.85,cl+0.94,z+0.12,'#ffb040',{em:1,glow:0.2}));
-        base.push(beamPart([x+1.0,cl+0.26,z+s*0.1],[x+1.0,FY-0.1,z+s*0.1],0.07,'#2a2a26'));}
+        for(let q=n0;q<base.length;q++)fpTagZ(base[q],'L',-s);base.push(beamPart([x+1.0,cl+0.26,z+s*0.1],[x+1.0,FY-0.1,z+s*0.1],0.07,'#2a2a26'));}
     if(wide){for(const y of[cl+0.6,FY-0.12])base.push(beamPart([x+1.0,y,z0+0.3],[x+1.0,y,z1-0.3],0.06,'#2a2a26'));base.push(prismZ(x+0.95,cl+0.12,0.11,zc-0.35,zc+0.35,10,'#5a5850','#3a3830'));base.push(prismZ(x+0.95,cl+0.12,0.115,zc-0.2,zc+0.2,10,'#8a8a84'));}},
   sled(o){const {base,x,z0,z1,cl,H,poly,lights,tow}=o;const pts=[[x,FY],[x,cl]];for(let a=0;a<=90;a+=15){const r=a*Math.PI/180;pts.push([x+1.9*Math.sin(r),cl+H*0.88*(1-Math.cos(r))]);}pts.push([x+1.95,FY-0.04],[x+1.86,FY]);
     const p=poly(pts,z0,z1);const sg=[];for(let a=15;a<=75;a+=15){const r=a*Math.PI/180;sg.push([[x+1.9*Math.sin(r)+0.01,cl+H*0.88*(1-Math.cos(r))-0.008,z0+0.2],[x+1.9*Math.sin(r)+0.01,cl+H*0.88*(1-Math.cos(r))-0.008,z1-0.2]]);}_ln(p,sg);
@@ -3212,7 +3216,7 @@ const NOSEX={
     const sw=Math.min(0.7,(z1-z0)/2-0.6);if(sw>0.2){base.push(boxPart(x+0.8,FY-0.08,zc-sw,x+1.7,FY+0.05,zc+sw,shadeHex(CAB,0.8),{top:shadeHex(CAB,0.9)}));base.push(boxPart(x+1.7,FY-0.06,zc-sw+0.04,x+1.72,FY+0.03,zc+sw-0.04,'#1e1e1a'));}
     const gw=(z1-z0)/2-0.5;const g=boxPart(x+2.32,cl+0.3,zc-gw,x+2.36,FY-0.42,zc+gw,'#24231f');const sg=[];for(let z=zc-gw+0.08;z<zc+gw;z+=0.1)sg.push([[x+2.362,cl+0.34,z],[x+2.362,FY-0.46,z]]);addLines(g,null,[x+2.36,cl+0.6,zc],sg,'rgba(170,170,160,0.85)',1.4);base.push(g);
     for(const s of[-1,1]){const zf=s>0?z1-0.25:z0+0.25;const f=extrude([[x+0.2,cl+0.1],[x+0.5,FY-0.3],[x+1.0,FY-0.16],[x+1.8,FY-0.22],[x+2.25,cl+0.45],[x+2.25,cl+0.1]],Math.min(zf,zf+s*0.3),Math.max(zf,zf+s*0.3),'z',shadeHex(CAB,0.88),{top:shadeHex(CAB,0.96)});base.push(f);
-      if(accOn('lights')){base.push(prismY(x+2.27,zf+s*0.15,0.1,cl+0.5,cl+0.7,10,'#fff2c0',{em:1,glow:0.5}));base.push(boxPart(x+2.25,cl+0.75,zf+s*0.05,x+2.28,cl+0.82,zf+s*0.25,'#ffb040',{em:1,glow:0.2}));}}
+      if(accOn('lights')){base.push(prismY(x+2.27,zf+s*0.15,0.1,cl+0.5,cl+0.7,10,'#fff2c0',{em:1,glow:0.5}));base.push(boxPart(x+2.25,cl+0.75,zf+s*0.05,x+2.28,cl+0.82,zf+s*0.25,'#ffb040',{em:1,glow:0.2}));for(const q of base.slice(-2))fpTagZ(q,'L',-s);}}
     base.push(boxPart(x+2.3,cl-0.02,z0+0.1,x+2.5,cl+0.2,z1-0.1,'#3a3830',{top:'#4a4840'}));},
   needle(o){const {base,x,z0,z1,cl,H,zc,wedgeZ,lights}=o;const len=clamp((z1-z0)*0.85,2.2,5.5);const T=wedgeZ(z0,z1,len,FY-H*0.35);
     base.push(extrude([[x+0.2,FY],[x+len*0.55,FY-H*0.18],[x+len*0.3,FY+0.5],[x+0.2,FY+0.55]],zc-0.04,zc+0.04,'z',shadeHex(CAB,0.8)));
@@ -3553,6 +3557,8 @@ function wsWhy(k,i,j,d){const [[a,b],[c,e]]=edgeCells(i,j,d);if((surf(k,a,b)===1
 const wsDep=(ws,b)=>ws&&(ws.s[b]||ws.l[b])?WSLV[ws.l[b]||0]:0;
 function wsNeighbors(k,i,j,dx,dz){const nb=(ii,jj)=>{if(!isRoom(k,ii,jj)||isRoom(k,ii+dx,jj+dz))return null;const s=SKIN[k]&&SKIN[k].get(ekey(ii,jj,ii+dx,jj+dz));return{ws:s&&s.ws||null};};
   return dx?[nb(i,j-1),nb(i,j+1)]:[nb(i-1,j),nb(i+1,j)];}
+// 壁の形の段ごとに、選んで動かせる印（fpK＝'w階,i,j,向き,段'）を付ける（作者の指摘 2026-12-19「ひさしパーツが動かせないし消せない」）
+let WSKEY=null;
 function wsDraw(out,g,y0,ws,nbs,winBand,wa){ws=ws||{s:['','',''],l:[0,0,0],sm:0};const PF=[null,null,null];let CB=0;const [nx,,nz]=g.n;const col=CAB,dk=shadeHex(CAB,0.78),wd=shadeHex(CAB,0.62),st='#4a4c48';
   const P=(t,o,y)=>[g.a[0]+(g.b[0]-g.a[0])*t+nx*(WSO+o),y,g.a[1]+(g.b[1]-g.a[1])*t+nz*(WSO+o)];
   const Bx=(t0,t1,o0,o1,ya,yb,c,op)=>out.push(edgeSub(g,t0,t1,WSO+o0,WSO+o1,ya,yb,c,op));
@@ -3586,13 +3592,14 @@ function wsDraw(out,g,y0,ws,nbs,winBand,wa){ws=ws||{s:['','',''],l:[0,0,0],sm:0}
   const cor=(r,c)=>{const v=[];for(const b of[r-1,r]){if(b<0||b>2)continue;v.push(dep(b));const n=nd(nbs&&nbs[c],b);if(n!=null)v.push(n);}return v.reduce((x,y)=>x+y,0)/v.length;};
   const C=[0,1,2,3].map(r=>[cor(r,0),cor(r,1)]);const ss=t=>t*t*(3-2*t);
   const rel=(u,v)=>{const r=Math.min(2,Math.floor(v)),tv=ss(v-r),tu=ss(u);const lo=C[r][0]*(1-tu)+C[r][1]*tu,hi=C[r+1][0]*(1-tu)+C[r+1][1]*tu;return lo*(1-tv)+hi*tv;};
-  let carry=0;
-  for(let b=0;b<3;b++){const a=y0+b*WSBAND,bb=y0+(b+1)*WSBAND,s=ws.s[b];CB=b;PF[b]=[[0,a],[0,bb]];
+  let carry=0,wsn=out.length;const wsTag=b=>{if(WSKEY&&b>=0&&(ws.s[b]||ws.l[b]))for(let q=wsn;q<out.length;q++)out[q].fpK='w'+WSKEY+','+b;wsn=out.length;};
+  for(let b=0;b<3;b++){wsTag(b-1);const a=y0+b*WSBAND,bb=y0+(b+1)*WSBAND,s=ws.s[b];CB=b;PF[b]=[[0,a],[0,bb]];
     if(winBand&&winBand.has(b)){carry=0;continue;}
     if(!s&&!ws.l[b]){carry=0;continue;}
     if(ws.sm&&(!s||s==='flat')){const N=4;for(let i=0;i<N;i++){const u0=i/N,u1=(i+1)/N,um=(u0+u1)/2;const pr=[[0,a]];for(let q=0;q<=N;q++)pr.push([Math.max(0.04,rel(um,b+q/N)),a+(bb-a)*q/N]);pr.push([0,bb]);Pr(pr,Math.max(0.004,u0-0.01),Math.min(0.996,u1+0.01),col);}{const q=[];for(let n=0;n<=4;n++)q.push([Math.max(0.04,rel(0.5,b+n/4)),a+(bb-a)*n/4]);PF[b]=q;}
       const p=[];for(const [u,v] of[[0.12,0.12],[0.88,0.12],[0.5,0.12],[0.12,0.88],[0.88,0.88],[0.5,0.88]])p.push([u,Math.max(0.04,rel(u,b+v)),a+(bb-a)*v]);bolts(p);seam(Math.max(0.04,rel(0.5,b)),a,Math.max(0.04,rel(0.5,b)),a);carry=rel(0.5,b+1);continue;}
     const d0=Math.max(dep(b),carry);carry=(S[s||'flat'])(a,bb,d0);}
+  wsTag(2);
   if(wa)for(let b=0;b<3;b++){if(!wa[b]||!wa[b].length||(winBand&&winBand.has(b)))continue;let off=0.004;for(const id of wa[b]){const A=WARM[id];if(!A)continue;A.draw(WAC(out,g,PF[b],y0+b*WSBAND,y0+(b+1)*WSBAND,off,b));off+=A.th;}}
 }
 // 1面ぶんの重さ（t）：段ごとに 形があれば0.12＋出っぱり1マスにつき0.2。骨組みは半分
@@ -3600,7 +3607,7 @@ const wsMass=ws=>{if(!ws)return 0;let w=0;for(let b=0;b<3;b++){if(!ws.s[b]&&!ws.
 // 外壁1面ぶん：部屋の外壁を描いたあとに呼ぶ
 function wallShapeAt(out,k,i,j,dx,dz,g,sk){if(!sk||!(sk.ws||sk.wa))return;const wst=winAt(k,i,j,i+dx,j+dz);let wb=null;
   if(wst&&wst!=='glacis'){const w=WSHAPE[wst]||{y:[1.0,1.9]};const ya=w.y?w.y[0]:w.yc-w.r,yb=w.y?w.y[1]:w.yc+w.r;wb=new Set();for(let b=0;b<3;b++)if(yb>b*WSBAND+0.05&&ya<(b+1)*WSBAND-0.05)wb.add(b);}
-  withCol(sk.col,()=>wsDraw(out,g,lvY(k),sk.ws,wsNeighbors(k,i,j,dx,dz),wb,sk.wa));}
+  WSKEY=k+','+ekey(i,j,i+dx,j+dz);try{withCol(sk.col,()=>wsDraw(out,g,lvY(k),sk.ws,wsNeighbors(k,i,j,dx,dz),wb,sk.wa));}finally{WSKEY=null;}}
 /* ---- 外壁に付ける装甲（区切りごとに3つまで重ねる。壁の面に沿って一緒に傾く）。形は voxel-tools の home_warm.py ---- */
 function WAC(out,g,prof,ya,yb,off,band){const [nx,,nz]=g.n;
   const dAt=y=>{if(y<=prof[0][1])return prof[0][0];for(let n=1;n<prof.length;n++){const [d0,y0]=prof[n-1],[d1,y1]=prof[n];if(y<=y1)return y1-y0<1e-6?d1:d0+(d1-d0)*(y-y0)/(y1-y0);}return prof[prof.length-1][0];};
