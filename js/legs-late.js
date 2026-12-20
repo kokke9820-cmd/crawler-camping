@@ -95,7 +95,7 @@ const lzAll=k=>{const P=legCfg().P||[],g=lzK(null,k);return P.some(p=>p.pz&&p.pz
 const LZD=[[-.25,'小さく'],[-.05,'少し小さく'],[.05,'少し大きく'],[.25,'大きく']];
 function lzRows(){const k=lzNow(),v=lzAll(k);return SEP('パーツごとの大きさ（全部の脚）')+lzList().map(n=>{const a=lzAll(n);return`<button class="it${n===k?' on':''}" data-lzs="${n}">${lzName(n)}<small>${a==null?'脚ごとに違う':lzTxt(a)}</small></button>`;}).join('')
   +SV(lzName(k)+'の大きさ',v==null?'脚ごとに違う':lzTxt(v))+LZD.map(([d,n])=>`<button class="it" data-lzd="${d}">${n}<small>${d>0?'+':'−'}${Math.abs(d)}</small></button>`).join('')+`<button class="it" data-lzd="r">↺ 最初に<small>${lzName(k)}だけ</small></button><button class="it" data-lzd="R">↺ 全部のパーツ<small>最初に</small></button>`
-  +`<div style="padding:4px 10px;color:var(--dim);font-size:11.5px;max-width:270px">${lzName(k)}：${lzHow(k)}。1本ずつ変えるときは「見る」で脚を押します</div>`;}
+  +`<div style="padding:4px 10px;color:var(--dim);font-size:12px;max-width:270px">${lzName(k)}：${lzHow(k)}。1本ずつ変えるときは「見る」で脚を押します</div>`;}
 {const _o=EXTTABS['脚の数・長さ'];EXTTABS['脚の数・長さ']=function(){const h=_o.apply(this,arguments);if(!legMode())return h;const i=h.indexOf(SEP('脚の大きさ'));return i<0?h+lzRows():h.slice(0,i)+lzRows()+h.slice(i);};}
 const lzPut=(o,k,v)=>{const z=Object.assign({},o.pz||{});if(v==null)delete z[k];else z[k]=v;if(Object.keys(z).length)o.pz=z;else delete o.pz;};
 const lzStep=(v,d)=>Math.round(clamp(v+d,.5,2)*100)/100;
