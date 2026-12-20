@@ -85,20 +85,22 @@ function wrAt(x,z,h,px,pz){const r=hitRock(x,z,h);if(r){if(/「入る」|の門�
   const ry=()=>{let a=1e9,b=-1e9;for(let q=0;q<=45;q+=9){const g=groundH(x+Math.cos(h)*q,z+Math.sin(h)*q)-g0;a=Math.min(a,g);b=Math.max(b,g);}return bowlCliff(x,z,0)?(-a>b?-1:1):-a>22&&-a>b?-1:b>24?1:0;};
   if(dr<-Math.min(lm.slope+12,42))return[ry()<0||g0-g1>14?'崖（落ちます）':'急な下り坂',0];
   const h0=VEH.h;VEH.h=h;let b;try{b=mobBlock(x,z,1);}finally{VEH.h=h0;}if(!b||b.k==='over')return null;const c=ry();return c?[c<0?'崖（落ちます）':'崖',0]:b.k==='slope'?['急な坂',0]:['大きな段差',1];}
-function wrStart(dir,v){const hd=dir>0?VEH.h:VEH.h+Math.PI,R=clamp(v*Math.max(TN.wrnT,2.4*(timeScale||1)),55,900);return{ph:0,x:VEH.x,z:VEH.z,h:hd,k:Math.abs(WRN.k)>.0012?WRN.k*dir:0,turn:0,s:0,R,dir,v,x0:VEH.x,z0:VEH.z,on:0,hl:Math.max(L,W)/2};}
+// 動く向き：1＝前、-1＝後ろ、2＝右へ横歩き、-2＝左へ横歩き
+const wrDir=d=>VEH.h+(d===1?0:d===-1?Math.PI:Math.PI/2*Math.sign(d)*FRONT);
+function wrStart(dir,v){const hd=wrDir(dir),R=clamp(v*Math.max(TN.wrnT,2.4*(timeScale||1)),55,900);return{ph:0,x:VEH.x,z:VEH.z,h:hd,k:Math.abs(dir)<2&&Math.abs(WRN.k)>.0012?WRN.k*dir:0,turn:0,s:0,R,dir,v,x0:VEH.x,z0:VEH.z,on:0,hl:Math.abs(dir)>1?W/2:Math.max(L,W)/2};}
 function wrStep(S){if(S.ph===0){const px=S.x,pz=S.z,q=clamp(7+(S.s-60)/14,7,S.on?9:18);/* 近くは細かく、遠くは粗く（時間を速めても手前の崖をとばさない） */S.x+=Math.cos(S.h)*q;S.z+=Math.sin(S.h)*q;S.s+=q;const rd=wrRoad(S);if(rd){S.on=1;S.k=0;}else if(S.k&&Math.abs(S.turn)<1.5){S.h+=S.k*q;S.turn+=S.k*q;}
     const b=wrAt(S.x,S.z,S.h,px,pz);if(b){const d=Math.max(0,S.s-S.hl);if(!b[0]||b[1]&&d>S.v*2.6+12)return b[0]?(S.s>=S.R?{w:null}:null):{w:null};if(S.on&&d>S.v*3.2+20)return S.s>=S.R?{w:null}:null;S.hit={n:b[0],d,small:b[1]};S.ph=1;S.pi=0;S.ok=[];/* 前にあいていた側から先に調べる */S.A=[.38,-.38,.75,-.75,1.15,-1.15,1.57,-1.57];if(WRN.w&&WRN.w.side)S.A.sort((a,b)=>(a*WRN.w.side<0)-(b*WRN.w.side<0)||Math.abs(a)-Math.abs(b));return null;}return S.s>=S.R?{w:null}:null;}
   // あいている側：今の所から、向きを変えて同じくらい先まで行けるか
-  const A=S.A;if(!S.p){if(S.pi>=A.length||S.ok.length)return{w:S.hit,side:S.ok[0]};S.p={h:S.h0==null?(S.dir>0?VEH.h:VEH.h+Math.PI)+A[S.pi]:0,x:VEH.x,z:VEH.z,s:0};S.p.sd=A[S.pi];}
+  const A=S.A;if(!S.p){if(S.pi>=A.length||S.ok.length)return{w:S.hit,side:S.ok[0]};S.p={h:wrDir(S.dir)+A[S.pi],x:VEH.x,z:VEH.z,s:0};S.p.sd=A[S.pi];}
   const p=S.p,q=Math.max(9,(S.hit.d+50)/12),px=p.x,pz=p.z;p.x+=Math.cos(p.h)*q;p.z+=Math.sin(p.h)*q;p.s+=q;const b=wrAt(p.x,p.z,p.h,px,pz);if(b){S.p=null;S.pi++;}else if(p.s>S.hit.d+50){S.ok.push(p.sd);S.p=null;}return null;}
 function warnTick(){if(!TN.wrnOn||TC.on||(typeof landTC==='function'&&landTC())||VEH.tip){WRN.html='';WRN.st=WRN.w=null;return;}
-  const[t,s]=driveInput(),v=Math.abs(VEH.v);// 曲がり具合（進んだ長さあたりの向きの変わり）
+  const[t,s]=driveInput(),vs=VEH.vs||0,sw=Math.abs(vs)>Math.abs(VEH.v),v=sw?Math.abs(vs):Math.abs(VEH.v);// 曲がり具合（進んだ長さあたりの向きの変わり）
   if(WRN.h0!=null){const ds=Math.hypot(VEH.x-WRN.px,VEH.z-WRN.pz),dh=Math.atan2(Math.sin(VEH.h-WRN.h0),Math.cos(VEH.h-WRN.h0));if(ds>.05)WRN.k+=((s?clamp(dh/ds,-.03,.03):0)-WRN.k)*.15;}WRN.h0=VEH.h;WRN.px=VEH.x;WRN.pz=VEH.z;
-  if(v<.6&&!t){WRN.st=null;if(WRN.w&&performance.now()-WRN.t>1800)WRN.w=null;wrHtml();return;}
-  const dir=v>.6?Math.sign(VEH.v):Math.sign(t);if(WRN.st&&WRN.st.dir!==dir)WRN.st=null;const t0=performance.now();
-  for(let i=0;i<8;i++){if(!WRN.st)WRN.st=wrStart(dir,Math.max(v,4));const r=wrStep(WRN.st);if(r){const S=WRN.st;WRN.st=null;if(r.w){const gone=Math.hypot(VEH.x-S.x0,VEH.z-S.z0);const o=WRN.w,d=r.w.d-gone,od=o?o.d-Math.hypot(VEH.x-o.x,VEH.z-o.z):1e9,same=o&&Math.abs(od-d)<60;WRN.w={n:same&&/^(崖|急な|大きな)/.test(o.n)&&/^(急な|大きな)/.test(r.w.n)?o.n:r.w.n,d,side:r.side==null&&same&&o.side&&t0-(o.st||0)<2500?o.side:r.side,st:r.side==null&&same?o.st:t0,x:VEH.x,z:VEH.z,v:S.v,back:dir<0};WRN.miss=0;WRN.t=t0;}else if(++WRN.miss>2)WRN.w=null;break;}if(performance.now()-t0>1.6)break;}
+  if(v<(sw?.15:.6)&&!t){WRN.st=null;if(WRN.w&&performance.now()-WRN.t>1800)WRN.w=null;wrHtml();return;}
+  const dir=sw?Math.sign(vs)*2:v>.6?Math.sign(VEH.v):Math.sign(t);if(WRN.st&&WRN.st.dir!==dir)WRN.st=null;const t0=performance.now();
+  for(let i=0;i<8;i++){if(!WRN.st)WRN.st=wrStart(dir,Math.max(v,4));const r=wrStep(WRN.st);if(r){const S=WRN.st;WRN.st=null;if(r.w){const gone=Math.hypot(VEH.x-S.x0,VEH.z-S.z0);const o=WRN.w,d=r.w.d-gone,od=o?o.d-Math.hypot(VEH.x-o.x,VEH.z-o.z):1e9,same=o&&Math.abs(od-d)<60;WRN.w={n:same&&/^(崖|急な|大きな)/.test(o.n)&&/^(急な|大きな)/.test(r.w.n)?o.n:r.w.n,d,side:r.side==null&&same&&o.side&&t0-(o.st||0)<2500?o.side:r.side,st:r.side==null&&same?o.st:t0,x:VEH.x,z:VEH.z,v:S.v,back:dir===-1,sw};WRN.miss=0;WRN.t=t0;}else if(++WRN.miss>2)WRN.w=null;break;}if(performance.now()-t0>1.6)break;}
   wrHtml();}
 function wrHtml(){const w=WRN.w;if(!w){WRN.html='';return;}const d=Math.max(0,w.d-Math.hypot(VEH.x-w.x,VEH.z-w.z)),red=d<Math.max(45,w.v*2.4);
   // 右・左は、画面で見た向き（後ろへ下がっているときは出さない）
-  const sd=w.back?'後ろを見て止まってください':w.side==null?'この先は通れません。引き返してください':`${w.side>0?'右':'左'}があいています`;
-  WRN.html=`<div class="hc wr${red?' red':''}"><b>⚠ ${w.back?'後ろに':'この先'} ${w.n}</b>　約${d<15?'10':Math.round(d/10)*10}m<br><span>${sd}</span></div>`;}
+  const sd=w.sw?'横へ動く先です。止まってください':w.back?'後ろを見て止まってください':w.side==null?'この先は通れません。引き返してください':`${w.side>0?'右':'左'}があいています`;
+  WRN.html=`<div class="hc wr${red?' red':''}"><b>⚠ ${w.sw?'横に':w.back?'後ろに':'この先'} ${w.n}</b>　約${d<15?'10':Math.round(d/10)*10}m<br><span>${sd}</span></div>`;}

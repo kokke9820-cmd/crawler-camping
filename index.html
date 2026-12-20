@@ -164,6 +164,7 @@ button.alert.on{background:var(--red);border-color:var(--red);color:#fff}
 #dpad{position:fixed;left:100px;bottom:20px;display:grid;grid-template-columns:repeat(3,58px);grid-template-rows:repeat(3,58px);gap:4px;z-index:4;touch-action:none;user-select:none;-webkit-user-select:none}
 #dpad button{font-size:22px;padding:0;border-radius:12px;background:rgba(24,22,20,.7);border:2px solid rgba(255,220,170,.35);color:#f1e6d4;touch-action:none}
 #dpad button.on{background:rgba(240,162,74,.9);color:#222}
+#dpad small{display:block;font-size:12px;line-height:1.1}
 #dpad .dc{border-radius:50%;background:rgba(24,22,20,.35);margin:10px}
 #stick{display:none;position:fixed;left:110px;bottom:26px;width:130px;height:130px;border-radius:50%;background:rgba(24,22,20,.45);border:2px solid rgba(255,220,170,.35);z-index:4;touch-action:none}
 #stickKnob{position:absolute;left:39px;top:39px;width:52px;height:52px;border-radius:50%;background:rgba(240,162,74,.85);border:2px solid #fff6;pointer-events:none}
@@ -330,7 +331,7 @@ body:not(.land) #lvbar,body:not(.land) #viewbar{max-height:var(--bh,none);overfl
   <div id="hudTop" class="panel"><div id="hudTxt"></div><button id="bDriveCam">視点を戻す</button></div>
   <div id="hudCam" class="panel"><div id="camSt"></div><span class="gl">回す</span><button data-dc="r1">⟲</button><button data-dc="r-1">⟳</button><span class="gl">ズーム</span><button data-dc="z-1">＋</button><button data-dc="z1">－</button><span class="gl">角度</span><button data-dc="t-1">低く</button><button data-dc="t1">高く</button><button id="bWx">天気：晴れ</button><div id="tsRow"><span class="gl">時間の速さ</span><button data-ts="0">⏸ 停止</button><button data-ts="1">×1</button><button data-ts="2">×2</button><button data-ts="3">×3</button><button data-ts="5">×5</button><button data-ts="10">×10</button><button data-ts="20">×20</button><button data-ts="30">×30</button></div></div>
   <div id="hudCards"></div>
-  <div id="dpad"><button data-dp="u" style="grid-area:1/2">▲</button><button data-dp="l" style="grid-area:2/1">◀</button><div class="dc" style="grid-area:2/2"></div><button data-dp="r" style="grid-area:2/3">▶</button><button data-dp="d" style="grid-area:3/2">▼</button></div>
+  <div id="dpad"><button data-dp="u" style="grid-area:1/2">▲</button><button data-dp="l" style="grid-area:2/1">◀</button><div class="dc" style="grid-area:2/2"></div><button data-dp="r" style="grid-area:2/3">▶</button><button data-dp="d" style="grid-area:3/2">▼</button><button data-dp="sl" style="grid-area:3/1;display:none" aria-label="左へ平行移動">⇤<small>横へ</small></button><button data-dp="sr" style="grid-area:3/3;display:none" aria-label="右へ平行移動">⇥<small>横へ</small></button></div>
   <canvas id="minimap" class="panel" width="180" height="180"></canvas>
 </div>
 <div id="toast"></div>
@@ -416,6 +417,7 @@ body:not(.land) #lvbar,body:not(.land) #viewbar{max-height:var(--bh,none);overfl
 <script src="js/start.js?v=20261220y"></script>
 <script src="js/vehicle-late.js?v=20261220y"></script>
 <script src="js/drive.js?v=20261220y"></script>
+<script src="js/legwalk.js?v=20261220y"></script>
 <script src="js/suit.js?v=20261220y"></script>
 <script src="js/legs-late.js?v=20261220y"></script>
 <script src="js/ui.js?v=20261220y"></script>

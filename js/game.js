@@ -1204,7 +1204,7 @@ function driveInput(){let t=0,s=0;if(CITYUI.open)return[0,0];const k=x=>DPAD.has
 // 時間の速さ（×1・×4・×15）に合わせて移動も速くする。速すぎて岩を通り抜けないよう細かく分けて進める
 const DRIVE_TEST=2.2; // 試験用：移動を速めにする倍率
 function driveUpdate(dt){if(!DRIVE.on)return;siteTick(dt*GAMESPEED()/60,timeScale?dt:0);const tot=dt*(typeof timeScale!=='undefined'?timeScale:1);const n=Math.max(1,Math.ceil(tot/0.05));for(let q=0;q<n;q++)driveStep(tot/n,q===n-1);}
-function driveStep(dt,last){const [t0,s0]=driveInput();let t=t0,s=s0;DEP.busy=false;if((t0||s0)&&(DEP.v>0.02||DEP.dig||DEP.arms)){for(const G of Object.values(DEP.g))G.on=false;if(DEP.dig||DEP.arms){DEP.dig=false;DEP.arms=false;funcRender();}if(DEP.v>0.02){t=0;s=0;DEP.busy=true;}}
+function driveStep(dt,last){const [t0,s0]=driveInput();let t=t0,s=s0,q0=lwInput();DEP.busy=false;if((t0||s0||q0)&&(DEP.v>0.02||DEP.dig||DEP.arms)){for(const G of Object.values(DEP.g))G.on=false;if(DEP.dig||DEP.arms){DEP.dig=false;DEP.arms=false;funcRender();}if(DEP.v>0.02){t=0;s=0;q0=0;DEP.busy=true;}}
   const st=SURF[surfAt(VEH.x,VEH.z)];const [fx,fz]=fwdW();
   const L2=L/2,gF=groundH(VEH.x+fx*L2,VEH.z+fz*L2),gB=groundH(VEH.x-fx*L2,VEH.z-fz*L2);const grade=(gF-gB)/L;
   if(last||VEH._rg==null)VEH._rg=mvRough(VEH.x,VEH.z);const mv=mvDrive(t,grade,VEH._rg,surfAt(VEH.x,VEH.z)),vmax=mv.vmax*TN.drvV;burnFuel(Math.abs(VEH.v)*dt/1000*mv.fuel,0); // 走りの仕組み（js/drive.js）
@@ -1216,17 +1216,17 @@ function driveStep(dt,last){const [t0,s0]=driveInput();let t=t0,s=s0;DEP.busy=fa
   let hit=mb?null:hitRock(nx,nz,nh);if(mb){mobStuck(mb,Math.abs(VEH.v),mdir);VEH.h=nh;VEH.v=-mdir*Math.min(0.4,Math.abs(VEH.v)*0.2);}
   else if(hit){const h2=hitRock(VEH.x,VEH.z,nh);if(!h2)VEH.h=nh;VEH.v*=-0.15;bumpT-=dt;if(bumpT<=0){toast(`${hit}にぶつかりました`);bumpT=2.5;}}
   else{VEH.x=nx;VEH.z=nz;VEH.h=nh;}
+  lwStrafe(dt,q0); // 4本以上の脚の平行移動（js/legwalk.js）
   // 地面に合わせた高さと傾き
   const ex=Math.cos(VEH.h),ez=Math.sin(VEH.h),hl=L/2,hw=W/2;
   const f=groundH(VEH.x+ex*hl,VEH.z+ez*hl),b=groundH(VEH.x-ex*hl,VEH.z-ez*hl),zp=groundH(VEH.x-ez*hw,VEH.z+ex*hw),zn=groundH(VEH.x+ez*hw,VEH.z-ex*hw);
-  const gc=groundH(VEH.x,VEH.z);const ty=Math.max(gc,(f+b+zp+zn)/4)-(typeof mudSink==='function'?mudSink():0)+(VEH.tip?(VEH.tip.ax==='r'?W*0.5*Math.abs(Math.sin(VEH.roll)):L*0.3*Math.abs(Math.sin(VEH.pitch))):0);VEH.y+=(ty-VEH.y)*Math.min(1,dt*6);
+  const gc=groundH(VEH.x,VEH.z);const lw=legMode()&&!VEH.tip?lwPose():null;const ty=lw?lw.y:Math.max(gc,(f+b+zp+zn)/4)-(typeof mudSink==='function'?mudSink():0)+(VEH.tip?(VEH.tip.ax==='r'?W*0.5*Math.abs(Math.sin(VEH.roll)):L*0.3*Math.abs(Math.sin(VEH.pitch))):0);VEH.y+=(ty-VEH.y)*Math.min(1,dt*6);
   let pt=Math.atan((f-b)/L),rl=-Math.atan((zp-zn)/W);
-  // 脚は胴体をなるべく水平に保つ。ただし重さ・バランスと、脚が上下に届く量で限られる
-  if(legMode()){const lv=legLevel(),ry=legReachY(),mp=Math.max(0,Math.abs(pt)-Math.atan(ry/hl)),mr=Math.max(0,Math.abs(rl)-Math.atan(ry/hw));
-    pt=Math.sign(pt)*Math.max(Math.abs(pt)*(1-lv),mp);rl=Math.sign(rl)*Math.max(Math.abs(rl)*(1-lv),mr);}
+  // 脚は、曲げ伸ばしが届く間は車体を水平に保つ（荷の偏りの傾きも打ち消す。js/legwalk.js）
+  if(lw){pt=lw.pt-(STATS.pitch||0);rl=lw.rl-(STATS.roll||0);}
   if(VEH.tip){if(VEH.tip.ax==='r')rl=VEH.tip.s*1.35;else{pt=Math.sign(pt||1)*0.9;}}
   const kr=Math.min(1,dt*(VEH.tip?1.6:suspR()*TN.drvS));VEH.pitch+=(pt-VEH.pitch)*kr;VEH.roll+=(rl-VEH.roll)*kr;mobTipCheck();
-  speedNow=Math.abs(VEH.v);travel+=VEH.v*dt*FRONT;driving=Math.abs(VEH.v)>0.05||Math.abs(t0)>0.05||Math.abs(s0)>0.05;
+  speedNow=Math.hypot(VEH.v,VEH.vs||0);travel+=VEH.v*dt*FRONT;driving=speedNow>0.05||q0!==0||Math.abs(t0)>0.05||Math.abs(s0)>0.05;
   if(last&&((TER.cx==null)||Math.hypot(VEH.x-TER.cx,VEH.z-TER.cz)>(timeScale>=20?360:timeScale>=10?220:100)))recenterTerrain();
   DRIVE.saveT=(DRIVE.saveT||0)+dt;if(DRIVE.saveT>3){DRIVE.saveT=0;saveWorld();}
   if(last)updateHud(st);}
@@ -1248,7 +1248,7 @@ function dcamStep(k,d){if(!DRIVE.on)return;if(k==='r')DRIVE.cr+=d;else if(k==='z
 function setDriveCam(){DRIVE.cr=0;DRIVE.cz=Math.min(1,DCAM.zoom-1);DRIVE.ct=1;dcamApply();}
 // 画面の表示（速度・地面・近くの場所・小地図）
 function updateHud(st){const el=document.getElementById('hudTxt');if(!el)return;warnTick();DRIVE.hudT=(DRIVE.hudT||0)+1;if(DRIVE.hudT%6)return;cityBtnTick();
-  const [p,d]=nearestPlace();const kmh=Math.round(Math.abs(VEH.v)/3/DRIVE_TEST*3.6*10)/10;const [fx,fz]=fwdW();const deg=(Math.atan2(fx,-fz)*180/Math.PI+360)%360;const dir=['北','北東','東','南東','南','南西','西','北西'][Math.round(deg/45)%8];
+  const [p,d]=nearestPlace();const kmh=Math.round(Math.hypot(VEH.v,VEH.vs||0)/3/DRIVE_TEST*3.6*10)/10;const [fx,fz]=fwdW();const deg=(Math.atan2(fx,-fz)*180/Math.PI+360)%360;const dir=['北','北東','東','南東','南','南西','西','北西'][Math.round(deg/45)%8];
   const inCity=cityAt(VEH.x,VEH.z);
   el.innerHTML=`<div class="hs"><b>${kmh.toFixed(1)}</b><div class="sp2"><span>km/h　${dir}　<span style="color:var(--dim)">${st.name}</span></span><small>${inCity?'🏙 '+inCity.name+(typeof HSH!=='undefined'&&inCity===HSH.c?'の門の前':inCity.edge?'の前':'の中'):p?p.name+' まで '+(d>=1000?(d/1000).toFixed(1)+' km':Math.round(d)+' m'):''}</small></div></div>`;
   const hc=document.getElementById('hudCards');if(hc){const cards=[];const sh=siteHud();if(sh)cards.push(sh);const jh=jobHud();if(jh)cards.push(jh);
