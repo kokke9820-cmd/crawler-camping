@@ -5445,3 +5445,55 @@ afterLoad(()=>{
     const f=op.querySelector('[data-snp]');if(f)op.insertBefore(b,f);else op.prepend(b);return r;};}
   buildVehicle();buildPalette();
 });
+/* ==== 地面に垂直・平行にそろえるボタン（作者の指示 2026-12-20「左右の中央、前後の中央に加え、地面に垂直で上下、地面に並行で左右に揃えるボタンを追加」） ====
+   「見る」で選んだ物の小窓の、中央にそろえるの次に「地面に垂直（上下）」「地面に平行（左右）」。地面＝車両が平らな所にいるときの水平。
+     細長い面の部品・ブロック（いちばん長い辺が次の1.8倍以上。配管など）：長い辺を、垂直＝まっすぐ縦に、平行＝まっすぐ横にする。
+     それ以外：垂直＝傾きをなくして、まっすぐ立てる。平行＝左右の辺を水平にする（付いている面の傾きは残す）。
+   屋根などの上を向いた面では、縦にした物が下へもぐらないよう、底の高さを保つ。左右対称の相手も鏡写しでそろう。
+   中身：alR（回す量）・alB（面の部品）・alK（ブロック）・alT（家具と fx の物の角度3つ）。fx・足回り・扉は fpCode の fa:v・fa:h を通る ==== */
+const AL_LONG=1.8;
+function alTurn(u,w){const c=v3.cross(u,w),s=Math.hypot(...c),d=v3.dot(u,w);return s<5e-4?null:m4ax(c,Math.atan2(s,d));}
+// X＝物の3つの軸の、いまの向き（X[0]＝付いている面の向き・物の上）、ext＝その向きの長さ。回す行列を返す（もうそろっていれば null）
+function alR(id,X,ext){const Y=[0,1,0],o=[0,1,2].sort((a,b)=>ext[b]-ext[a]),long=ext[o[0]]>=ext[o[1]]*AL_LONG;let R=null;const flat=(u,f)=>{const l=Math.hypot(u[0],u[2]);return l>.05?[u[0]/l,0,u[2]/l]:f;};
+  if(id==='v'){const u=X[long?o[0]:[0,1,2].sort((a,b)=>Math.abs(X[b][1])-Math.abs(X[a][1]))[0]];R=alTurn(u,v3.mul(Y,u[1]<-1e-6?-1:1));}
+  else if(long){const u=X[o[0]],N=X[0],side=v3.cross(N,Y);R=alTurn(u,flat(u,Math.hypot(...side)>.2&&Math.abs(v3.dot(N,u))<.5?norm(side):[0,0,1]));}
+  else if(Math.abs(X[0][1])<.7){const N=X[0],c=Math.abs(X[1][1])<Math.abs(X[2][1])?X[1]:X[2],h=norm(v3.cross(N,Y));R=alTurn(c,v3.mul(h,v3.dot(h,c)<0?-1:1));}
+  else{const c=Math.abs(X[1][2])>Math.abs(X[2][2])?X[1]:X[2];R=alTurn(c,flat(c,[0,0,1]));}
+  return{R,long};}
+const alDeg=v=>{v=r3(v*180/Math.PI);if(v<=-180)v+=360;return Math.abs(v)<.002?0:v;};
+// 家具・fx の角度 [水平,前後,左右]：M＝左右(x軸)×前後(z軸)×水平(y軸)
+function alT(id,r){const D=Math.PI/180,F=FRONT;if(id==='v')return[r[0],0,0];const M=M4.mul(M4.rx(F*r[2]*D),M4.mul(M4.rz(-F*r[1]*D),M4.ry(r[0]*D))),X=[m4dir(M,[0,1,0]),m4dir(M,[1,0,0]),m4dir(M,[0,0,1])],R=alR('h',X,[1,1,1]).R;if(!R)return r.slice();
+  const Q=M4.mul(R,M),x=m4dir(Q,[1,0,0]),y=m4dir(Q,[0,1,0]),z=m4dir(Q,[0,0,1]),b=Math.asin(clamp(-y[0],-1,1)),g=Math.atan2(z[0],x[0]),a=Math.atan2(y[2],y[1]);return Math.abs(y[0])>.9999?r.slice():[alDeg(g),alDeg(-F*b),alDeg(F*a)];}
+{const _c=fpCode;fpCode=function(v,T,mir){if(!v.startsWith('fa:'))return _c.apply(this,arguments);T.r=alT(v.slice(3),(T.r||[0,0,0]).slice());return T;};}
+// 面の部品・面の武装
+function alB(id){if(SELS&&SELS.wall){if(!selsConvert())return null;history.pop();changed(true);}const q=selwS()?SELW.q:SELS.q,s=CFG.bs[q],w=BSW.find(x=>x.q===q);if(!s||!w)return null;
+  const D=Math.PI/180,A=bsAxes(w.N),W_=isWpnS(s),rt=(s.rt||[0,0,0]).slice();if(W_)rt[0]=s.a||0;
+  const C=M4.mul(m4ax(A.a2,rt[1]*D),M4.mul(m4ax(A.a1,rt[2]*D),m4ax(A.N,rt[0]*D))),pts=[],box=()=>fpBox(VS_BK.filter(p=>p.bsq===q));
+  for(const p of VS_BK)if(p.bsq===q)for(const f of p.faces)for(const v of f.v)pts.push(v);
+  // 部品の形の向き：面の向きのほか、取り付け金具がまっすぐ立つ物・向きを覚えている物もある。いちばんぴったりの箱になる向きを使う
+  const FR=[[A.N,A.a1,A.a2]],add=U=>{const u=v3.sub(U,v3.mul(A.N,v3.dot(U,A.N)));if(Math.hypot(...u)>.2)FR.push([A.N,norm(u),norm(v3.cross(A.N,norm(u)))]);};
+  if(s.ut)add(s.ut);if(s.id!=null){const B=CFG.bk.find(b=>b&&b.id===s.id);if(B)add(norm(B.t));}{const l=Math.hypot(A.N[0],A.N[2]);if(!W_&&l>.3&&l<.999){const n=[A.N[0]/l,0,A.N[2]/l];FR.push([n,[0,1,0],norm(v3.cross(n,[0,1,0]))]);}}
+  let best=null;for(const F0 of FR){const X=F0.map(v=>m4dir(C,v)),e=X.map(x=>{let a=1e9,b=-1e9;for(const p of pts){const d=v3.dot(p,x);if(d<a)a=d;if(d>b)b=d;}return Math.max(b-a,.001);}),vol=e[0]*e[1]*e[2];if(!best||vol<best.vol*.98)best={X,e,vol};}
+  const r=alR(id,best.X,W_?[1,1,1]:best.e);if(!r.R)return{long:r.long,same:true};
+  const Q=M4.mul(r.R,C),E=[A.N,A.a1,A.a2],m=(i,j)=>v3.dot(E[i],m4dir(Q,E[j])),b=Math.asin(clamp(-m(2,0),-1,1)),gl=Math.abs(m(2,0))>.99999,a=gl?0:Math.atan2(m(2,1),m(2,2)),c=gl?Math.atan2(-m(0,1),m(1,1)):Math.atan2(m(1,0),m(0,0));
+  const nr=[alDeg(a),alDeg(c),alDeg(b)],b0=box();
+  bsFineEdit(q,(t,sg)=>{if(sg<0)return;if(W_){if(nr[0])t.a=nr[0];else delete t.a;nr[0]=0;}t.rt=nr.slice();});
+  // 上を向いた面：底の高さを保つ
+  if(r.long&&w.N[1]>.7){const b1=box(),d=b0&&b1?b0[1]-b1[1]:0;if(Math.abs(d)>.002){const t=CFG.bs[q],k=bsMate(q),fo=(t.fo||[0,0,0]).slice();fo[0]=r3(fo[0]+d*A.a1[1]);fo[1]=r3(fo[1]+d*A.a2[1]);fo[2]=r3(fo[2]+d*A.N[1]);t.fo=fo;if(k!=null)bsMir(t,CFG.bs[k]);changed(true);}}
+  return{long:r.long};}
+function alK(id){const B=selbB(),n=norm(B.n),t=norm(B.t),v=norm(v3.cross(n,t)),r=alR(id,[n,t,v],[B.h,B.a,B.b]);if(!r.R)return{long:r.long,same:true};
+  const low=(n,t,v)=>-(Math.abs(n[1])*B.h+Math.abs(t[1])*B.a+Math.abs(v[1])*B.b)/2,n1=norm(m4dir(r.R,n)),t1=norm(m4dir(r.R,t)),v1=norm(v3.cross(n1,t1)),rd=u=>u.map(x=>Math.abs(x)<1e-6?0:Math.round(x*1e6)/1e6),stand=r.long&&n[1]>.7;
+  selbEdit(B=>{const c=v3.add(B.o,v3.mul(n,B.h/2));if(stand)c[1]+=low(n,t,v)-low(n1,t1,v1);B.n=rd(n1);B.t=rd(t1);B.o=v3.sub(c,v3.mul(n1,B.h/2)).map(r3);});return{long:r.long};}
+function alI(id){const its=items.filter(o=>selSet.has(o.id)),all=its.concat(its.map(itMate).filter(m=>m&&!selSet.has(m.id))),N=all.map(o=>alT(id,[o.ry||0,o.tf||0,o.ts||0]));
+  if(all.every((o,k)=>['ry','tf','ts'].every((f,i)=>Math.abs((o[f]||0)-N[k][i])<.01)))return{same:true};pushHist();all.forEach((o,k)=>['ry','tf','ts'].forEach((f,i)=>{if(N[k][i])o[f]=N[k][i];else delete o[f];}));changed(true);return{};}
+// 押したあと、角度の行の長さが変わっても、押したボタンを指の下から動かさない
+function alStay(id,fn){const G=()=>document.querySelector(`#adjWin [data-al="${id}"],#adjWin [data-sx="fa:${id}"]`),a=G(),y=a&&a.getBoundingClientRect().top;fn();const b=G();if(!a||!b)return;let e=b.parentElement;while(e&&e.scrollHeight<=e.clientHeight+1)e=e.parentElement;if(e)e.scrollTop+=b.getBoundingClientRect().top-y;}
+const alMsg=(id,r)=>{const t=id==='v'?r.long?'地面に垂直に、まっすぐ縦に':'地面に垂直に、まっすぐ':r.long?'地面に平行に、まっすぐ横に':'地面に平行に、左右を水平に';toast(r.same?`もう地面に${id==='v'?'垂直':'平行'}です`:t+'そろえました');};
+afterLoad(()=>{
+  {const _h=cenHtml;cenHtml=function(){const h=_h.apply(this,arguments),k=cenKind();if(!k)return h;if(k==='edge'&&!/data-sx="fr:/.test(seldHtml()))return h;   // 窓は壁の穴なので回せない
+    const at=['bs','bk','item'].includes(k)?'data-al="':'data-sx="fa:',b=(id,ic,n,sm)=>`<button class="it" ${at}${id}"><div style="font-size:15px;line-height:18px;margin-bottom:1px">${ic}</div>${n}<small>${sm}</small></button>`;
+    return h+'<div class="ahd">地面にそろえる</div>'+b('v','┃','地面に垂直','上下にまっすぐ')+b('h','━','地面に平行','左右にまっすぐ');};}
+  {const _b=selWinBind;selWinBind=function(ab){const r=_b.apply(this,arguments);
+    ab.querySelectorAll('[data-al]').forEach(b=>b.onclick=e=>{e.stopPropagation();if(!editable()){toast('改造は都市の中でだけできます');return;}const id=b.dataset.al,k=cenKind();alStay(id,()=>{const q=k==='bs'?alB(id):k==='bk'?alK(id):k==='item'?alI(id):null;if(q){showSel();alMsg(id,q);}});});
+    ab.querySelectorAll('[data-sx^="fa:"]').forEach(b=>{const f=b.onclick;if(f)b.onclick=e=>{if(!editable())return f.call(b,e);const id=b.dataset.sx.slice(3),s=snapshot();alStay(id,()=>f.call(b,e));const same=snapshot()===s;if(same)history.pop();alMsg(id,{same});};});return r;};}
+});

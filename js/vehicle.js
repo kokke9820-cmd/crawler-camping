@@ -3292,7 +3292,7 @@ function bkDeformHtml(B){const pc=B.pc||[0,0,0,0],P=(id,n,sm)=>SB('df:'+id,'',n,
   h+=P('reset:+','↺ 変形を全部戻す',null);return h;}
 const SB=(id,ic,n,sm,on)=>`<button class="it${on?' on':''}" data-sx="${id}">${ic?`<div style="font-size:15px;line-height:18px;margin-bottom:1px">${ic}</div>`:''}${n}${sm!=null?`<small>${sm}</small>`:''}</button>`;
 // 値の表示。行の頭に置き、動かすボタンはその右に並べる（作者の指示 2026-12-18）
-const SV=(n,v)=>`<div style="flex-basis:100%;height:0"></div><button class="it on sv" style="min-width:62px;pointer-events:none">${n}<small>${v}</small></button>`;
+const SV=(n,v)=>`<div style="flex-basis:100%;height:0"></div><button class="it on sv" style="min-width:62px;pointer-events:none">${n}<small>${String(v).replace(/\d+\.\d\d+(?=°)/g,x=>Math.round(x*10)/10)}</small></button>`;
 const fmtm=v=>(v>0?'+':'')+(Math.round(v*1000)/1000)+'m';
 function selActive(){return !!selbB()||(selSet.size>0&&(mode==='in'||editMode==='ext')&&editMode!=='view');}
 function selWinHtml(){const B=selbB();let h='';
@@ -5267,7 +5267,7 @@ function bsFineSet(s,sg,f,i,dv,abs){const a=(s[f]||[0,0,0]).slice(),k=sg<0?MIRS[
 function bsFineHtml(s,isW){const fo=(s&&s.fo)||[0,0,0],rt=(s&&s.rt)||[0,0,0],B=(id,ic,n,sm)=>`<button class="it" data-fx="${id}">${ic?`<div style="font-size:15px;line-height:18px;margin-bottom:1px">${ic}</div>`:''}${n}${sm!=null?`<small>${sm}</small>`:''}</button>`;
   const w=SELS&&SELS.q!=null?BSW.find(x=>x.q===SELS.q):SELW?BSW.find(x=>x.q===SELW.q):null;let N=w&&w.N;if(!N&&s&&s.N)N=s.N;if(!N)N=[0,0,1];const A=bsAxes(N),wall=Math.abs(A.N[1])<0.97;
   const dirN=v=>Math.abs(v[0])>=Math.abs(v[2])?(v[0]*FRONT>0?'前へ':'後ろへ'):(v[2]*FRONT>0?'右へ':'左へ'),opp={'前へ':'後ろへ','後ろへ':'前へ','右へ':'左へ','左へ':'右へ'};
-  const u1=wall?'上へ':dirN(A.a1),d1=wall?'下へ':opp[u1],u2=dirN(A.a2),d2=opp[u2],st=SELSTEP,fm=v=>(v>0?'+':'')+r3(v)+'m',dg=v=>(v>0?'+':'')+v+'°';
+  const u1=wall?'上へ':dirN(A.a1),d1=wall?'下へ':opp[u1],u2=dirN(A.a2),d2=opp[u2],st=SELSTEP,fm=v=>(v>0?'+':'')+r3(v)+'m',dg=v=>(v>0?'+':'')+Math.round(v*10)/10+'°';
   let h=STEPROW().replace(/data-sx="st:/g,'data-fx="st:');
   h+=`<div class="ahd">細かく動かす（基準点からのずれ・${st}mずつ）</div>`;
   h+=SV(wall?'上下':'前後',fm(fo[0]))+B('fo0:-','',d1,st+'m')+B('fo0:+','',u1,st+'m')+B('fo0:r','↺','最初に',null);
@@ -5353,7 +5353,7 @@ function fpPipes(out,n0,s){const K=s>0?'P+':'P-';if((fpT(K)||{}).off){out.length
 function fpTrackM(R){const T=R.T&&R.T.fx;if(!T||CBREC)return null;const U=R.units,x0=Math.min(...U.map(u=>u.idl.x)),x1=Math.max(...U.map(u=>u.spr.x));return fpM(T,[(x0+x1)/2,Math.max(...U.map(u=>u.top))/2,R.zc]);}
 function fpWithTrack(base,n0,R){if(CB.building)return;const M=fpTrackM(R);if(M)xfParts(base.slice(n0),M);}
 /* ---- 小窓の行（選んだ物・足回りで同じ） ---- */
-function fpRows(T,size){T=T||{};const o=T.o||[0,0,0],r=T.r||[0,0,0],s=T.s||1,st=SELSTEP,dg=v=>(v>0?'+':'')+v+'°',mv=(a,n,sg,A,B,C,D)=>SV(n,fmtm(o[a]*sg)||'0m')+SB('ff:'+a+',-1,1',C,A,'1m')+SB('ff:'+a+',-1',C,A,st+'m')+SB('ff:'+a+',1',D,B,st+'m')+SB('ff:'+a+',1,1',D,B,'1m')+SB('f0:o'+a,'↺','最初に'),
+function fpRows(T,size){T=T||{};const o=T.o||[0,0,0],r=T.r||[0,0,0],s=T.s||1,st=SELSTEP,dg=v=>(v>0?'+':'')+Math.round(v*10)/10+'°',mv=(a,n,sg,A,B,C,D)=>SV(n,fmtm(o[a]*sg)||'0m')+SB('ff:'+a+',-1,1',C,A,'1m')+SB('ff:'+a+',-1',C,A,st+'m')+SB('ff:'+a+',1',D,B,st+'m')+SB('ff:'+a+',1,1',D,B,'1m')+SB('f0:o'+a,'↺','最初に'),
     rt=(a,n,v,A,B,C,D)=>SV(n,dg(v))+[-45,-15,-5,-1,1,5,15,45].map(d=>SB('fr:'+a+','+d,d<0?C:D,d<0?A:B,Math.abs(d)+'°')).join('')+SB('f0:r'+a,'↺','最初に');
   return STEPROW()+'<div class="ahd">動かす</div>'+mv(0,'前後',FRONT,'後ろへ','前へ','↓','↑')+mv(2,'左右',FRONT,'左へ','右へ','←','→')+mv(1,'高さ',1,'下げる','上げる','⇊','⇈')
     +'<div class="ahd">回す・傾ける（どの向きにも1周できます）</div>'+rt(0,'水平の向き',-r[0]||0,'左へ','右へ','⟲','⟳')+rt(1,'前後に傾ける',r[1],'後ろへ','前へ','⤴','⤵')+rt(2,'左右に傾ける',r[2],'左へ','右へ','↙','↘')
@@ -5367,7 +5367,7 @@ function fpCode(v,T,mir){const O=()=>(T.o||[0,0,0]).slice(),Rr=()=>(T.r||[0,0,0]
   else if(v.startsWith('fs:'))T.s=r3(clamp((T.s||1)+ +q,.1,5));
   else if(v.startsWith('f0:')){if(q==='all'){delete T.o;delete T.r;delete T.s;}else if(q==='s')delete T.s;else{const A=q[0]==='o'?O():Rr();A[+q[1]]=0;if(q[0]==='o')T.o=A;else T.r=A;}}
   return T;}
-const fpIs=v=>/^(ff|fr|fs|f0):/.test(v);
+const fpIs=v=>/^(ff|fr|fs|f0|fa):/.test(v);
 function fpEdit(v){if(!SELE)return;if(!editable()){toast('改造は都市の中でだけできます');return;}const K=SELE.K,m=fpMate(K);pushHist();
   for(const k of[K,m])if(k)fpSet(k,fpCode(v,JSON.parse(JSON.stringify(fpT(k)||{})),k===m));
   changed(true);if(v.startsWith('f0:'))toast('最初に戻しました');selWinRender();}
