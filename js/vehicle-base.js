@@ -2602,7 +2602,7 @@ function fpTagZ(p,K,sz){p.fpK=K+(sz<0?'+':'-');return p;}
 function fpTag(p,K){p.fpK=K+(p.cz>0?'+':'-');return p;}
 // 車体の下を包む殻（rv＝箱形RVの裾、tk＝トラックの車体）。車台の箱を、その分だけ内へ引く
 function hshRV(){return!!(CFG.hsh&&(CFG.hsh.t==='rv'||CFG.hsh.t==='tk'||CFG.hsh.t==='slim'));}
-function hshIn(){return CFG.hsh&&CFG.hsh.t==='slim'?0.5:CFG.hsh&&CFG.hsh.t==='tk'?Math.max(0.46,W/2-0.42):0.46;}
+function hshIn(){return W<3?0.12:CFG.hsh&&CFG.hsh.t==='slim'?0.5:CFG.hsh&&CFG.hsh.t==='tk'?Math.max(0.46,W/2-0.42):0.46;}
 function buildVehicle0(){
   buildTrack();setPalette();
   FY=isUnder()?effClear()+0.9:Math.max(effClear()+0.9,CFG.clearLow?TK.top*0.5+0.12:TK.top+0.12);

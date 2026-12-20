@@ -1584,7 +1584,7 @@ function carryWhy(k,i0,i1,j0,j1){let ins=0,out=0,none=0;for(let j=j0;j<=j1;j++)f
   if(none)return{ok:false,msg:'床のない所があります。床（部屋の中・甲板・屋根・デッキ）の上を囲んでください'};if(ins&&out)return{ok:false,msg:'部屋の中と外にまたがっています。格納庫は部屋の中だけ、搭載スペースは外の床だけを囲んでください'};
   for(const o of items){if((o.lv||0)!==k)continue;if(tilesOf(o).some(([a,b])=>a>=i0&&a<=i1&&b>=j0&&b<=j1))return{ok:false,msg:'囲んだ所に家具・設置物があります（'+((ITEMS[o.t]||{}).name||'')+'）。先に動かしてください'};}
   for(const c of carryList())if((c.k|0)===k&&!(c.i1<i0||c.i0>i1||c.j1<j0||c.j0>j1))return{ok:false,msg:'ほかの搭載スペースと重なっています'};
-  if(i1-i0<1||j1-j0<1)return{ok:false,msg:'2×2マス以上を囲んでください'};
+  if(i1-i0<1&&j1-j0<1)return{ok:false,msg:'2×1マス以上を囲んでください'};
   return{ok:true,h:ins>0};}
 function carryHit(k,i0,i1,j0,j1){return carryList().filter(c=>(c.k|0)===k&&!(c.i1<i0||c.i0>i1||c.j1<j0||c.j0>j1));}
 function carryEdit(v,k,i0,i1,j0,j1){
@@ -2410,7 +2410,7 @@ function rkBuild(r,out){const {GY,DK,CH}=W4,i0=Math.min(r.i0,r.i1),i1=Math.max(r
   if(!P.rack){if(P.v!=='del'&&P.v!=='fit')return _e.apply(this,arguments);const rk=horoList().filter(isRk);CFG.horo=horoList().filter(r=>!isRk(r));const ok=_e.apply(this,arguments);CFG.horo=horoList().concat(rk);return ok;}
   const L0=horoList();if(P.v==='del'){const R=L0.filter(r=>!(isRk(r)&&hit(r)));if(R.length===L0.length){toast('囲んだ所に屋根の荷台がありません');return false;}CFG.horo=R;toast(`屋根の荷台を${L0.length-R.length}つ外しました`);return true;}
   if(P.v==='fit'){let n=0;for(const r of L0)if(isRk(r)&&hit(r)){r.hm=RKSEL.hm;n++;}if(!n){toast('囲んだ所に屋根の荷台がありません');return false;}CFG.horo=L0;toast(`屋根の荷台${n}つを高さ${RKSEL.hm}mにしました`);return true;}
-  if(L0.length>=40){toast('屋根の荷台と幌は、合わせて40までです');return false;}if(i1-i0<1||j1-j0<1){toast('2×2マス以上を囲んでください');return false;}
+  if(L0.length>=40){toast('屋根の荷台と幌は、合わせて40までです');return false;}if(i1-i0<1||j1-j0<1&&W>2){toast('2×2マス以上を囲んでください');return false;}
   L0.push({k,i0,j0,i1,j1,s:P.v,hm:RKSEL.hm,t:1});CFG.horo=L0;toast(`「${RKN[P.v]}」を付けました（${i1-i0+1}×${j1-j0+1}マス・高さ${RKSEL.hm}m）。中に積荷も置けます`);return true;};}
 {const th=k=>{const key='rack_'+k;if(THUMB[key])return THUMB[key];try{const P=[];rkBuild({k:0,i0:0,j0:0,i1:2,j1:1,s:k,hm:0.8},P);let a=[0,0,0],n=0;for(const p of P)for(const f of p.faces)for(const v of f.v){a[0]+=v[0];a[1]+=v[1];a[2]+=v[2];n++;}return THUMB[key]=thumbFromParts(P,a[0]/n,a[1]/n,a[2]/n);}catch(e){console.error(e);return'';}};
  const _w=EXTTABS['付属品'];EXTTABS['付属品']=function(){const h=_w.apply(this,arguments),B=(d,ic,n,sm)=>`<button class="it" ${d}>${ic?`<div style="font-size:15px;line-height:18px;margin-bottom:2px">${ic}</div>`:''}${n}${sm?`<small>${sm}</small>`:''}</button>`;
@@ -2549,7 +2549,7 @@ function rlBuild8(r,out,P,A,B,H){const {GY,DK,CH}=W4,mc=r.c||'#a4acb4',dk=shadeH
   const L0=horoList(),g=P.fg,G=FGK[g],mine=r=>isFg(r)&&FGOF[r.s]===g&&hit(r),hm=FGSEL[g];
   if(P.v==='del'){const R=L0.filter(r=>!mine(r));if(R.length===L0.length){toast('囲んだ所に'+G.n+'がありません');return false;}CFG.horo=R;toast(`${G.n}を${L0.length-R.length}つ外しました`);return true;}
   if(P.v==='fit'){let n=0;for(const r of L0)if(mine(r)){r.hm=hm;n++;}if(!n){toast('囲んだ所に'+G.n+'がありません');return false;}CFG.horo=L0;toast(`${G.n}${n}つを高さ${hm}mにしました`);return true;}
-  if(L0.length>=40){toast('囲んで付ける物（幌・荷台・箱・荷物・ロールバー）は、合わせて40までです');return false;}if(g!=='bag'&&(i1-i0<1||j1-j0<1)){toast('2×2マス以上を囲んでください');return false;}
+  if(L0.length>=40){toast('囲んで付ける物（幌・荷台・箱・荷物・ロールバー）は、合わせて40までです');return false;}if(g!=='bag'&&(i1-i0<1||j1-j0<1&&W>2)){toast('2×2マス以上を囲んでください');return false;}
   L0.push({k,i0,j0,i1,j1,s:P.v,hm,t:1});CFG.horo=L0;toast(`「${FGN[P.v]}」を付けました（${i1-i0+1}×${j1-j0+1}マス・高さ${hm}m）`);return true;};}
 {const th=k=>{const key='fg_'+k;if(THUMB[key])return THUMB[key];try{const P=[];fgBuild({k:0,i0:0,j0:0,i1:2,j1:1,s:k,hm:FGK[FGOF[k]].d},P);let a=[0,0,0],n=0;for(const p of P)for(const f of p.faces)for(const v of f.v){a[0]+=v[0];a[1]+=v[1];a[2]+=v[2];n++;}return THUMB[key]=thumbFromParts(P,a[0]/n,a[1]/n,a[2]/n);}catch(e){console.error(e);return'';}};
  const _w=EXTTABS['付属品'];EXTTABS['付属品']=function(){const h=_w.apply(this,arguments),B=(d,ic,n,sm)=>`<button class="it" ${d}>${ic?`<div style="font-size:15px;line-height:18px;margin-bottom:2px">${ic}</div>`:''}${n}${sm?`<small>${sm}</small>`:''}</button>`;let add='';

@@ -721,7 +721,8 @@ const tireMode=()=>!legMode()&&!!(CFG.tires&&CFG.tires.on);
 function tireCfg(){const g=CFG.tires||{};return{t:TIRET[g.t]?g.t:'mining',lift:clamp(+g.lift||0,-4,6),P:Array.isArray(g.P)?g.P.filter(p=>p&&isFinite(p.i)&&isFinite(p.j)).map(p=>Object.assign({i:p.i|0,j:p.j|0,d:clamp(+p.d||2.6,0.6,10),w:clamp(+p.w||1,0.15,9)},gearKeep(p))).slice(0,24):null};}
 function hullCol(i){const js=[];for(let j=0;j<W;j++)if(hullAt(i,j))js.push(j);return js;}
 // 標準の配置：前と後ろ（長い車体は真ん中も）の左右、車体のすぐ外
-function tireStdCells(){const r=[],n=L>=12?3:2,d=tireSelD(),w=tireSelW();
+// 幅1〜2マスの細い車体では、最初のタイヤを小さくする
+function tireStdCells(){const r=[],n=L>=12?3:2,d=W>2?tireSelD():Math.min(tireSelD(),+Math.min(1.2,L*0.45).toFixed(2)),w=W>2?tireSelW():+(d*TIREWR[TIRESEL.w]).toFixed(2);
   for(let k=0;k<n;k++){const i=clamp(Math.round(L*(0.15+0.7*k/(n-1))-0.5),0,L-1),js=hullCol(i);if(!js.length)continue;
     r.push({i,j:js[0]-1,d,w});r.push({i,j:js[js.length-1]+1,d,w});}return r;}
 // 1本ずつの位置：x,zc＝車軸の中心、s＝外向き（+1/-1）、under＝車体の下、edge＝つなぐ車体の横の面
@@ -897,7 +898,8 @@ function tireEdit(kind,i0,i1,j0,j1){if(!tireMode())return false;const c=tireCfg(
 const customTracks=()=>CFG.trackCustom===true&&Array.isArray(CFG.tracks);
 const isUnder=()=>customTracks()?TK.anyUnder!==false:CFG.under;
 function computeRows(){const tw=CFG.tw;if(!CFG.under){const zc=W/2+0.32+tw/2;return[{zc:-zc,s:-1,tw},{zc,s:1,tw}];}
-  const hw=W/2+0.2,span=2*hw-0.1;const maxN=Math.max(2,Math.floor((span+0.2)/(tw+0.2)));const n=Math.min(clamp(CFG.rows|0,2,8),maxN);
+  const hw=W/2+0.2,span=2*hw-0.1;const maxN=Math.max(W>2?2:1,Math.floor((span+0.2)/(tw+0.2)));const n=W<2?1:Math.min(clamp(CFG.rows|0,2,8),maxN);
+  if(n<2)return[{zc:0,s:1,tw:Math.max(tw,0.9)}]; // 細い車体：真ん中に太い1本
   const rows=[];for(let r=0;r<n;r++){const zc=-span/2+tw/2+r*(span-tw)/(n-1);rows.push({zc,s:zc<0?-1:1,tw});}return rows;}
 // 車高のいちばん低い所（作者の希望 2026-12-16 でさらに下げた）：横の履帯は地面から0.1m、車体の下の履帯は履帯の上の6割ほどが車体に隠れるまで
 // 今までの車両は今までの高さのまま。下げるボタンで今までの下限より下げたときだけ CFG.clearLow が付く
@@ -2172,9 +2174,9 @@ function buildPalette(){
   {const e=document.getElementById('bAFN');if(e)e.onclick=()=>{afTeeth=(afTeeth+1)%AFTEETH.length;buildPalette();toast(`ギザギザの歯を「${AFTEETH[afTeeth]}」にしました（ギザギザの形で敷く・置き換えるときに使われます）`);};}
   {const e=document.getElementById('bAFR');if(e)e.onclick=()=>{afRise=(afRise+1)%3;buildPalette();toast(`装甲床の高さを「${['低','中','高'][afRise]}（いちばん高い所が床から${AFLV[afRise]}m）」にしました。天井より高くはなりません`);};}
   {const e=document.getElementById('bAFT');if(e)e.onclick=()=>{afThick=(afThick+1)%3;buildPalette();toast(`装甲床の厚さを「${['薄','中','厚'][afThick]}」にしました（これから敷く装甲床に使われます）`);};}
-  const rz=(id,f)=>{const e=document.getElementById(id);if(e)e.onclick=()=>{const r=f();if(!r)return;const [nL,nW,di,dj]=r;if(nL<6||nL>40||nW<4||nW>16){toast(nL<6||nW<4?'これ以上は小さくできません':'これ以上は大きくできません');return;}
+  const rz=(id,f)=>{const e=document.getElementById(id);if(e)e.onclick=()=>{const r=f();if(!r)return;const [nL,nW,di,dj]=r;if(nL<2||nL>40||nW<1||nW>16){toast(nL<2||nW<1?'これ以上は小さくできません':'これ以上は大きくできません');return;}
       pushHist();const lost=resizeHull(nL,nW,di,dj);changed(true);buildPalette();toast(`全長${L}×幅${W}マスにしました`+(lost?`（はみ出した家具 ${lost}個を撤去）`:''));};};
-  rz('hzFp',()=>[L+1,W,FRONT>0?0:1,0]);rz('hzFm',()=>[L-1,W,FRONT>0?0:-1,0]);rz('hzBp',()=>[L+1,W,FRONT>0?1:0,0]);rz('hzBm',()=>[L-1,W,FRONT>0?-1:0,0]);rz('hzWp',()=>[L,W+2,0,1]);rz('hzWm',()=>[L,W-2,0,-1]);
+  rz('hzFp',()=>[L+1,W,FRONT>0?0:1,0]);rz('hzFm',()=>[L-1,W,FRONT>0?0:-1,0]);rz('hzBp',()=>[L+1,W,FRONT>0?1:0,0]);rz('hzBm',()=>[L-1,W,FRONT>0?-1:0,0]);rz('hzWp',()=>[L,W+2,0,1]);rz('hzWm',()=>[L,W-2,0,-1]);rz('hzW1p',()=>[L,W+1,0,0]);rz('hzW1m',()=>[L,W-1,0,0]);
   pal.querySelectorAll('[data-preset]').forEach(b=>b.onclick=()=>{pushHist();setSize(b.dataset.preset,false);svReset();preset();changed(true);buildPalette();toast(`見本「${SIZES[b.dataset.preset].name}」を読み込みました（「戻す」で元に戻せます）`);});
   const dw=document.getElementById('bDW');if(dw)dw.onclick=()=>{doorW=doorW%3+1;buildPalette();toast(`扉の幅を ${doorW}マスにしました`);};
   document.getElementById('bUndo').onclick=undo;document.getElementById('bRedo').onclick=redo;
@@ -2291,7 +2293,7 @@ const EXTTABS={
     h+=`<button class="it" data-tool="hullAdd"><svg width="30" height="20" viewBox="0 0 30 20"><rect x="3" y="5" width="16" height="12" fill="#8a8a70" stroke="#333"/><rect x="13" y="2" width="14" height="9" fill="#b8e0a0" stroke="#333" stroke-dasharray="2 1"/></svg>四角で足す<small>ドラッグで囲む</small></button>
       <button class="it" data-tool="hullCut"><svg width="30" height="20" viewBox="0 0 30 20"><rect x="3" y="3" width="24" height="14" fill="#8a8a70" stroke="#333"/><rect x="16" y="3" width="11" height="7" fill="#e07060" stroke="#333" stroke-dasharray="2 1"/></svg>四角で削る<small>ドラッグで囲む</small></button>
 `+CUTBTNS('hullCorn');
-    h+=B('hzFp','⇥','前を伸ばす','＋1マス')+B('hzFm','⇤','前を縮める','－1マス')+B('hzBp','⇤','後ろを伸ばす','＋1マス')+B('hzBm','⇥','後ろを縮める','－1マス')+B('hzWp','⇕','幅を広げる','両側＋1')+B('hzWm','⇳','幅を狭める','両側－1');
+    h+=B('hzFp','⇥','前を伸ばす','＋1マス')+B('hzFm','⇤','前を縮める','－1マス')+B('hzBp','⇤','後ろを伸ばす','＋1マス')+B('hzBm','⇥','後ろを縮める','－1マス')+B('hzWp','⇕','幅を広げる','両側＋1')+B('hzWm','⇳','幅を狭める','両側－1')+B('hzW1p','⇓','幅を1マス足す','片側＋1')+B('hzW1m','⇑','幅を1マス減らす','片側－1');
     h+=SEP('見本')+Object.entries(SIZES).filter(([k])=>k!=='C').map(([k,v])=>`<button class="it" data-preset="${k}"><div class="sw" style="background:#8a7a5a"></div>${v.name}<small>${v.L}×${v.W}</small></button>`).join('');
     return h+'<div style="padding:4px 10px;color:var(--dim);font-size:12px;max-width:240px">「四角で足す・削る」は地面や車台をドラッグして囲みます。伸ばすと車台の甲板が増え、縮めてはみ出した部屋や家具は消えます（「戻す」で元に戻せます）</div>';},
   '前後':()=>{let h='';
@@ -4112,7 +4114,7 @@ function hullEdit(i0,i1,j0,j1,v){
   const cells=[];for(let q=0;q<L*W;q++)if(HMASK[q])cells.push(q);
   const seen=new Set();if(cells.length){const st=[cells[0]];seen.add(cells[0]);while(st.length){const q=st.pop(),i=q%L,j=(q/L)|0;for(const [dx,dz] of DIR4){const a=i+dx,b=j+dz;if(a<0||b<0||a>=L||b>=W)continue;const r=b*L+a;if(HMASK[r]&&!seen.has(r)){seen.add(r);st.push(r);}}}}
   let c0=L,c1=-1,r0=W,r1=-1;for(const q of cells){const i=q%L,j=(q/L)|0;c0=Math.min(c0,i);c1=Math.max(c1,i);r0=Math.min(r0,j);r1=Math.max(r1,j);}
-  if(!cells.length||seen.size!==cells.length||c1-c0+1<6||r1-r0+1<4){HMASK.set(keep);toast(!cells.length||c1-c0+1<6||r1-r0+1<4?'車台は全長6×幅4マスより小さくできません':'車台が離れ離れになるので削れません');return false;}
+  if(!cells.length||seen.size!==cells.length||c1-c0+1<2){HMASK.set(keep);toast(!cells.length||c1-c0+1<2?'車台は全長2×幅1マスより小さくできません':'車台が離れ離れになるので削れません');return false;}
   for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const q=j*L+i;if(HMASK[q])continue;LV[0][q]=0;FM[0][q]=0;AFD[0][q]=0;}
   for(let q=0;q<L*W;q++)if(LV.some(a=>a[q])){const i=q%L,j=(q/L)|0;c0=Math.min(c0,i);c1=Math.max(c1,i);r0=Math.min(r0,j);r1=Math.max(r1,j);} // デッキは残す
   if(c0>0||r0>0||c1<L-1||r1<W-1)resizeHull(c1-c0+1,r1-r0+1,-c0,-r0,0);
@@ -4330,7 +4332,7 @@ document.getElementById('vehName').onclick=()=>openGarage('car');vnUpdate();
 document.getElementById('gSamples').innerHTML=Object.entries(SAMPLEV).map(([k,v])=>`<button data-gsam="${k}" style="text-align:left;line-height:1.3">${v.n}<br><small style="opacity:.75">${v.sm}</small></button>`).join('');
 document.querySelectorAll('[data-gsam]').forEach(b=>b.onclick=()=>{if(!confirmBtn(b,'もう一度押す（今の車両は控えに残ります）'))return;newSample(b.dataset.gsam);});
 {const r=document.getElementById('gBlankRow');if(r&&!BUILDMODE)r.style.display='none';}
-document.querySelectorAll('[data-gblank]').forEach(b=>b.onclick=()=>{if(!confirmBtn(b,'もう一度押す（今の車両は控えに残ります）'))return;asBeforeSwitch();setSize(b.dataset.gblank,false);svReset();items=[];newLevels();CFG.engines=[];CFG.cabf=null;CFG.nose='slope';CFG.rear='flat';CFG.railOn=false;CFG.marker=false;CFG.acc={ant:false,boxes:false,grille:false,lights:false,pipes:false};
+document.querySelectorAll('[data-gblank]').forEach(b=>b.onclick=()=>{if(!confirmBtn(b,'もう一度押す（今の車両は控えに残ります）'))return;asBeforeSwitch();{const m=/^(\d+)x(\d+)$/.exec(b.dataset.gblank);if(m)SIZES.C={name:'自由',L:+m[1],W:+m[2],base:Math.round(m[1]*m[2]*0.17)};setSize(m?'C':b.dataset.gblank,false);}svReset();items=[];newLevels();CFG.engines=[];CFG.cabf=null;CFG.nose='slope';CFG.rear='flat';CFG.railOn=false;CFG.marker=false;CFG.acc={ant:false,boxes:false,grille:false,lights:false,pipes:false};
   rebuildOcc();setCurSlot(null);curLv=0;changed(true);setMode(mode);buildPalette();closeGarage();toast(`白紙の車台（${L}×${W}）にしました。外観の「部屋」で部屋を作り、「形」で車台の形を変えられます`);});
 document.querySelectorAll('[data-gnew]').forEach(b=>b.onclick=()=>{if(!confirmBtn(b,'もう一度押す（今の車両は控えに残ります）'))return;asBeforeSwitch();setSize(b.dataset.gnew,false);svReset();preset();setCurSlot(null);curLv=0;changed(true);setMode(mode);buildPalette();closeGarage();toast(`新しい車両（${SIZES[b.dataset.gnew].name}の見本）を作りました`);});
 function gSaveFile(name,o){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(o)],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);}
@@ -4530,9 +4532,22 @@ function mobKind(){return legMode()?'leg':tireMode()?'tire':'track';}
 function mobStepCap(){const k=mobKind();if(k==='leg')return legReachY()*0.9+0.2;
   if(k==='tire'){let r=0.4;for(const q of tirePts())r=Math.max(r,q.R);return r*0.5;}
   let r=CFG.wr||0.4;try{for(const R of TK.rows)for(const U of R.units)r=Math.max(r,U.rw||r);}catch(e){}return r*1.3+0.1+Math.min(0.6,L*0.02);}
+// 倒れやすさに使う幅の半分（m）。車体の幅と、足回りが実際に着いている幅の広い方（2026-12-21。前からの車両が今より倒れやすくなることはない）
+// 着いている所を囲んだ形の、重心から横のふちまでの近い方。前後どちらかが1輪のトライクでは、1輪の側へ重さが寄るほど小さい
+function mobFeet(){const P=[];try{if(legMode()){const G=legGeom();for(const q of G.pts)P.push([q.x,q.z+(bipT()?0.3*q.s:q.s*G.reach)]);}
+  else if(tireMode())for(const q of tirePts())P.push([q.x,q.zc-q.w/2],[q.x,q.zc+q.w/2]);
+  else for(const R of TK.rows)for(const u of R.units)for(const x of[u.idl.x,u.spr.x])P.push([x,R.zc-R.tw/2],[x,R.zc+R.tw/2]);}catch(e){}return P;}
+function feetHalf(P,cx,cz){let lo=Infinity,hi=-Infinity;if(P.length<3)return 0;const x0=Math.min(...P.map(p=>p[0])),x1=Math.max(...P.map(p=>p[0]));cx=clamp(cx,x0,x1);
+  for(const a of P)for(const b of P){if(a[0]>cx||b[0]<cx)continue;const t=b[0]-a[0]<1e-6?0:(cx-a[0])/(b[0]-a[0]),z=a[1]+(b[1]-a[1])*t;lo=Math.min(lo,z);hi=Math.max(hi,z);}
+  return Math.max(0.05,Math.min(hi-cz,cz-lo));}
+// 幅1〜2マスの小さい車両の重心の高さ：足回り・エンジン・車台・部屋・載せた物の重さから
+function smallCG(){const cl=effClear();let w=0,m=0;const add=(t,y)=>{w+=t;m+=t*y;};const g=STATS.gear;if(g)add(g.wt,legMode()?cl*0.8:tireMode()?Math.max(0.2,...tirePts().map(q=>q.R)):TK.top*0.5);
+  for(const e of engList())add(ENGINES[e.t].wt,cl);add(L*W*0.35,(cl+FY)/2);for(let k=0;k<MAXLV;k++)for(const v of LV[k])if(v)add(v===1?0.8:0.3,lvY(k)+(v===1?1:0));
+  for(const o of items)add(ITEMS[o.t].wt*cargoN(o)*wszOf(o)**2+(/^saddle/.test(o.t)?0.1:0),lvY(o.lv)+(o.oy||0)+0.5);return w>0?m/w:1;}
+let MHC=null;function mobHalf(){if(MHC&&MHC.st===STATS&&MHC.W===W)return MHC.v;const f=feetHalf(mobFeet(),STATS.cx||0,STATS.cz||0),v=typeof cyKind==='function'&&cyKind()==='three'?f:Math.max(W*0.5,f);MHC={st:STATS,W,v};return v;}
 // 重心の高さと幅・長さから、どこまで傾いても倒れないか（度）と、登れる坂（度）
-function mobLimits(){const M=MOB[mobKind()];let hc=FY+LH*0.6;try{const me=cbMe();if(me)hc=(me.FY+me.H)/2*0.85;}catch(e){}
-  const D=180/Math.PI,stab=Math.atan(W*0.5/Math.max(0.5,hc))*D,lean=Math.abs(STATS.roll||0)*D,leanP=Math.abs(STATS.pitch||0)*D;
+function mobLimits(){const M=MOB[mobKind()];let hc=FY+LH*0.6;try{const me=W<3?null:cbMe();hc=me?(me.FY+me.H)/2*0.85:W<3?smallCG():hc;}catch(e){}
+  const D=180/Math.PI,stab=Math.atan(mobHalf()/Math.max(0.5,hc))*D,lean=Math.abs(STATS.roll||0)*D,leanP=Math.abs(STATS.pitch||0)*D;
   const tip=M.tip*clamp(stab/45,0.6,1.3)-lean,slope=M.slope*clamp(Math.atan(L*0.5/Math.max(0.5,hc))*D/60,0.7,1.15)-leanP*0.5;return{tip:Math.max(8,tip),slope:Math.max(6,slope),M};}
 // 荒れ具合：車体の下の地面が、平らな面からどれだけ外れているか（m）
 function mobRough(){const ex=Math.cos(VEH.h),ez=Math.sin(VEH.h),hl=L/2,hw=W/2;let mx=0;const g0=groundH(VEH.x,VEH.z);
