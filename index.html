@@ -169,8 +169,8 @@ button.alert.on{background:var(--red);border-color:var(--red);color:#fff}
 #minimap{right:10px;bottom:12px;width:180px;height:180px;z-index:4}
 #hudCam{position:fixed;right:10px;bottom:204px;z-index:4;display:grid;grid-template-columns:auto auto auto;gap:4px;align-items:center;padding:6px 8px;font-size:11px}
 #hudCam button{padding:6px 0;min-width:44px;font-size:15px}#hudCam .gl{color:var(--dim);font-size:11px;white-space:nowrap}#hudCam #camSt{grid-column:1/4;text-align:center;color:var(--ac);font-size:11.5px}#hudCam #bWx{grid-column:1/4;font-size:12px;padding:6px 4px}
-#hudCam #tsRow{grid-column:1/4;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;align-items:center}#hudCam #tsRow .gl{grid-column:1/4;text-align:center}#hudCam #tsRow button{min-width:0;padding:7px 2px;font-size:14px}#hudCam #tsRow button.on{background:var(--ac);color:#2a1a08;font-weight:700}
-#bSpeed.paused{background:#c0503a;color:#fff}
+#hudCam #tsRow{grid-column:1/4;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;align-items:center}#hudCam #tsRow .gl{grid-column:1/5;text-align:center}#hudCam #tsRow button{min-width:0;padding:7px 2px;font-size:14px}#hudCam #tsRow button.on{background:var(--ac);color:#2a1a08;font-weight:700}
+#bSpeed.paused,#bStop.paused{background:#c0503a;color:#fff}
 
 #title{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:9vh;background:linear-gradient(180deg,rgba(20,14,8,.15) 0%,rgba(20,14,8,0) 35%,rgba(20,14,8,.35) 60%,rgba(14,10,6,.88) 100%);transition:opacity .5s}
 body.titling>*:not(canvas):not(#title){visibility:hidden!important}
@@ -204,6 +204,7 @@ body.titling>*:not(canvas):not(#title){visibility:hidden!important}
   <span class="sp"></span><div id="vehName" title="押すと車庫を開きます"></div>
   <span id="clock">09:00</span>
   <button id="bDay">☀︎🌙 自動</button>
+  <button id="bStop" title="ゲーム中の動きを全部止める・動かす">⏸</button>
   <button id="bSpeed">時間×1</button>
   <button id="bCfg">⚙ 車体</button>
   <button id="bStats">📊</button>
@@ -244,7 +245,7 @@ body.titling>*:not(canvas):not(#title){visibility:hidden!important}
 <div id="selp" class="panel"></div>
 <div id="drivehud" style="display:none">
   <div id="hudTop" class="panel"><div id="hudTxt"></div><button id="bDriveCam">視点を戻す</button></div>
-  <div id="hudCam" class="panel"><div id="camSt"></div><span class="gl">回す</span><button data-dc="r1">⟲</button><button data-dc="r-1">⟳</button><span class="gl">ズーム</span><button data-dc="z-1">＋</button><button data-dc="z1">－</button><span class="gl">角度</span><button data-dc="t-1">低く</button><button data-dc="t1">高く</button><button id="bWx">天気：晴れ</button><div id="tsRow"><span class="gl">時間の速さ</span><button data-ts="0">⏸ 停止</button><button data-ts="1">×1</button><button data-ts="2">×2</button><button data-ts="3">×3</button><button data-ts="5">×5</button><button data-ts="10">×10</button></div></div>
+  <div id="hudCam" class="panel"><div id="camSt"></div><span class="gl">回す</span><button data-dc="r1">⟲</button><button data-dc="r-1">⟳</button><span class="gl">ズーム</span><button data-dc="z-1">＋</button><button data-dc="z1">－</button><span class="gl">角度</span><button data-dc="t-1">低く</button><button data-dc="t1">高く</button><button id="bWx">天気：晴れ</button><div id="tsRow"><span class="gl">時間の速さ</span><button data-ts="0">⏸ 停止</button><button data-ts="1">×1</button><button data-ts="2">×2</button><button data-ts="3">×3</button><button data-ts="5">×5</button><button data-ts="10">×10</button><button data-ts="20">×20</button><button data-ts="30">×30</button></div></div>
   <div id="hudCards"></div>
   <div id="dpad"><button data-dp="u" style="grid-area:1/2">▲</button><button data-dp="l" style="grid-area:2/1">◀</button><div class="dc" style="grid-area:2/2"></div><button data-dp="r" style="grid-area:2/3">▶</button><button data-dp="d" style="grid-area:3/2">▼</button></div>
   <canvas id="minimap" class="panel" width="180" height="180"></canvas>
@@ -314,16 +315,16 @@ body.titling>*:not(canvas):not(#title){visibility:hidden!important}
   <button id="helpOk" class="on" style="width:100%">はじめる</button>
 </div></div>
 
-<script src="js/core.js?v=20261220k"></script>
-<script src="js/vehicle-base.js?v=20261220k"></script>
-<script src="js/ruins.js?v=20261220k"></script>
-<script src="js/map.js?v=20261220k"></script>
-<script src="js/game.js?v=20261220k"></script>
-<script src="js/vehicle.js?v=20261220k"></script>
-<script src="js/start.js?v=20261220k"></script>
-<script src="js/vehicle-late.js?v=20261220k"></script>
-<script src="js/drive.js?v=20261220k"></script>
-<script src="js/suit.js?v=20261220k"></script>
-<script src="js/legs-late.js?v=20261220k"></script>
+<script src="js/core.js?v=20261220m"></script>
+<script src="js/vehicle-base.js?v=20261220m"></script>
+<script src="js/ruins.js?v=20261220m"></script>
+<script src="js/map.js?v=20261220m"></script>
+<script src="js/game.js?v=20261220m"></script>
+<script src="js/vehicle.js?v=20261220m"></script>
+<script src="js/start.js?v=20261220m"></script>
+<script src="js/vehicle-late.js?v=20261220m"></script>
+<script src="js/drive.js?v=20261220m"></script>
+<script src="js/suit.js?v=20261220m"></script>
+<script src="js/legs-late.js?v=20261220m"></script>
 </body>
 </html>

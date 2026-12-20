@@ -975,7 +975,7 @@ function vehLight(){
   return lerp3(sky.light,lerp3(sky.light,tint,k),NIGHT);
 }
 function glFrame(sky){
-  const t=performance.now()/1000;
+  const t=ANIMT;
   // 寸法の確認
   const wpx=Math.round(CW*DPR),hpx=Math.round(CH*DPR);if(glc.width!==wpx||glc.height!==hpx){glc.width=wpx;glc.height=hpx;}
   gl.viewport(0,0,wpx,hpx);if(DRIVE.on)gl.clearColor(HAZE[0]/255,HAZE[1]/255,HAZE[2]/255,0);else gl.clearColor(0,0,0,0);// 運転中は縁が霧の色になじむよう、透明な霧の色で消す
@@ -1038,8 +1038,9 @@ const DIRS=['↓','→','↑','←'];
 let TESTMODE=false;try{TESTMODE=BUILDMODE||localStorage.getItem('crawlerTestMode')==='1';}catch(e){}
 
 // 時間の速さ（Kenshi のように、一時停止と早送り。作者の希望 2026-12-16）。世界全体（走る・燃料・食料・時刻・乗組員）が同じ速さで進む
-const TSTEPS=[1,2,3,5,10];
+const TSTEPS=[1,2,3,5,10,20,30];
 function setTS(v){if(v>0)tsLast=v;timeScale=v;const b=document.getElementById('bSpeed');b.textContent=v?'時間×'+v:'⏸ 停止中';b.classList.toggle('paused',!v);
+  {const s=document.getElementById('bStop');if(s){s.innerHTML=v?'⏸<span class="gl"> 停止</span>':'▶<span class="gl"> 動かす</span>';s.classList.toggle('paused',!v);}}
   document.querySelectorAll('#tsRow [data-ts]').forEach(x=>x.classList.toggle('on',+x.dataset.ts===v));try{if(DRIVE.on)recenterTerrain();}catch(e){}}
 
 /* ================= キーボード操作（割り当ては変更できる） ================= */
@@ -1174,7 +1175,7 @@ function driveInput(){let t=0,s=0;if(CITYUI.open)return[0,0];const k=x=>DPAD.has
   if(k('u')||HELD.has('panF'))t+=1;if(k('d')||HELD.has('panB'))t-=1;if(k('l')||HELD.has('panL'))s-=1;if(k('r')||HELD.has('panR'))s+=1;return[clamp(t,-1,1),clamp(s,-1,1)];}
 // 時間の速さ（×1・×4・×15）に合わせて移動も速くする。速すぎて岩を通り抜けないよう細かく分けて進める
 const DRIVE_TEST=2.2; // 試験用：移動を速めにする倍率
-function driveUpdate(dt){if(!DRIVE.on)return;siteTick(dt*GAMESPEED()/60,dt);const tot=dt*(typeof timeScale!=='undefined'?timeScale:1);const n=Math.max(1,Math.ceil(tot/0.05));for(let q=0;q<n;q++)driveStep(tot/n,q===n-1);}
+function driveUpdate(dt){if(!DRIVE.on)return;siteTick(dt*GAMESPEED()/60,timeScale?dt:0);const tot=dt*(typeof timeScale!=='undefined'?timeScale:1);const n=Math.max(1,Math.ceil(tot/0.05));for(let q=0;q<n;q++)driveStep(tot/n,q===n-1);}
 function driveStep(dt,last){const [t0,s0]=driveInput();let t=t0,s=s0;DEP.busy=false;if((t0||s0)&&(DEP.v>0.02||DEP.dig||DEP.arms)){for(const G of Object.values(DEP.g))G.on=false;if(DEP.dig||DEP.arms){DEP.dig=false;DEP.arms=false;funcRender();}if(DEP.v>0.02){t=0;s=0;DEP.busy=true;}}
   const st=SURF[surfAt(VEH.x,VEH.z)];const [fx,fz]=fwdW();
   const L2=L/2,gF=groundH(VEH.x+fx*L2,VEH.z+fz*L2),gB=groundH(VEH.x-fx*L2,VEH.z-fz*L2);const grade=(gF-gB)/L;
@@ -1198,7 +1199,7 @@ function driveStep(dt,last){const [t0,s0]=driveInput();let t=t0,s=s0;DEP.busy=fa
   if(VEH.tip){if(VEH.tip.ax==='r')rl=VEH.tip.s*1.35;else{pt=Math.sign(pt||1)*0.9;}}
   const kr=Math.min(1,dt*(VEH.tip?1.6:suspR()));VEH.pitch+=(pt-VEH.pitch)*kr;VEH.roll+=(rl-VEH.roll)*kr;mobTipCheck();
   speedNow=Math.abs(VEH.v);travel+=VEH.v*dt*FRONT;driving=Math.abs(VEH.v)>0.05||Math.abs(t0)>0.05||Math.abs(s0)>0.05;
-  if(last&&((TER.cx==null)||Math.hypot(VEH.x-TER.cx,VEH.z-TER.cz)>(timeScale>=10?220:100)))recenterTerrain();
+  if(last&&((TER.cx==null)||Math.hypot(VEH.x-TER.cx,VEH.z-TER.cz)>(timeScale>=30?560:timeScale>=20?450:timeScale>=10?220:100)))recenterTerrain();
   DRIVE.saveT=(DRIVE.saveT||0)+dt;if(DRIVE.saveT>3){DRIVE.saveT=0;saveWorld();}
   if(last)updateHud(st);}
 // ワールド座標 → 車両中心の座標（描画用）
@@ -1239,7 +1240,7 @@ function updateHud(st){const el=document.getElementById('hudTxt');if(!el)return;
   addEventListener('blur',()=>{DPAD.clear();upd();});})();
 document.getElementById('bDriveCam').onclick=()=>setDriveCam();
 document.querySelectorAll('#hudCam [data-dc]').forEach(b=>b.onclick=()=>{const v=b.dataset.dc;dcamStep(v[0],+v.slice(1));});
-document.getElementById('bWx').onclick=()=>{WX.mode=(WX.mode+1)%3;WX.storm=WX.mode===2;wxLabel();toast(['天気を自動にしました（場所と時刻で変わります）','晴れにしました','砂嵐が来ました。遠くが見えなくなります'][WX.mode]);};
+document.getElementById('bWx').onclick=()=>{WX.mode=(WX.mode+1)%3;WX.storm=WX.mode===2;wxLabel();if(!timeScale)wxTick(9);toast(['天気を自動にしました（場所と時刻で変わります）','晴れにしました','砂嵐が来ました。遠くが見えなくなります'][WX.mode]);};
 
 /* ---- 資源の場所：見つける・調べる・掘る ---- */
 let RADAR={t:0,r:0},SITE={cur:null,msg:'',rate:0,saveT:0};
@@ -1781,11 +1782,11 @@ function updateDoors(dt){const seen=new Set();
 let last=performance.now(),listT=0,lastMin=-1;
 function loop(now){
   const dt=Math.min(0.05,(now-last)/1000);last=now;
-  const wasNight=isNight();
+  const wasNight=isNight(),ad=timeScale?dt:0;ANIMT+=ad; // ad＝見た目の動きに使う時間（停止中は0）
   gameMin+=dt*GAMESPEED();lifeTick(dt*GAMESPEED()/60);burnFuel(0,dt*GAMESPEED()/60);
-  driveUpdate(dt);updateWorld(dt);updateCrew(timeScale?dt:0);updateDoors(dt);keyTick(dt);
+  driveUpdate(dt);updateWorld(ad);updateCrew(ad);updateDoors(ad);keyTick(dt);
   if(camGoal){const k=Math.min(1,dt*8);cam.yaw+=(camGoal.yaw-cam.yaw)*k;cam.pitch+=(camGoal.pitch-cam.pitch)*k;const gd=camGoal.dist!=null;if(gd)cam.dist+=(camGoal.dist-cam.dist)*k;if(Math.abs(camGoal.yaw-cam.yaw)<0.002&&Math.abs(camGoal.pitch-cam.pitch)<0.002&&(!gd||Math.abs(camGoal.dist-cam.dist)<0.02)){cam.yaw=camGoal.yaw;cam.pitch=camGoal.pitch;if(gd)cam.dist=camGoal.dist;camGoal=null;}}
-  wxTick(dt);
+  wxTick(ad);
   perfFrame(()=>frame(dt),now);updateConfirm();
   const m=Math.floor(gameMin)%1440;if(m!==lastMin){lastMin=m;document.getElementById('clock').textContent=String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');}
   listT+=dt;if(listT>0.4){listT=0;renderCrewList();}

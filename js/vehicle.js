@@ -161,14 +161,14 @@ function lgRam(M,a,b){const d=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],Ln=Math.hypot(...d
   const m=(f0,f1)=>new Float32Array([x[0]*Ln*(f1-f0),x[1]*Ln*(f1-f0),x[2]*Ln*(f1-f0),0,u[0],u[1],u[2],0,z[0],z[1],z[2],0,a[0]+x[0]*Ln*f0,a[1]+x[1]*Ln*f0,a[2]+x[2]*Ln*f0,1]);
   drawMesh(M.barrel,m(0,.58));drawMesh(M.rod,m(.5,1));}
 // 歩くときの高さと、止まったときの降着（折りたたんで車体を下げる）。off＝車体の上下（上がプラス）、ff＝たたみ具合 0〜1
-function legOffUpdate(){const c=legCfg(),base=legClear(),now=performance.now()/1000,dt=Math.min(.1,LEGST.ot?now-LEGST.ot:0);LEGST.ot=now;
+function legOffUpdate(){const c=legCfg(),base=legClear(),now=performance.now()/1000,dt=!timeScale&&!(LEGST.pv&&now<LEGST.pv.t)?0:Math.min(.1,LEGST.ot?now-LEGST.ot:0);LEGST.ot=now; // 停止中は、姿勢を見せる数秒だけ動かす
   const fl=legFloor(base),raise=c.wh*0.12*base,land=c.fold?-(c.lh/5)*Math.max(0,base-fl):raise,pvw=LEGST.pv&&now<LEGST.pv.t?LEGST.pv.k:null;
   const moving=LEGST.amp>0.05||(DRIVE.on&&Math.abs(speedNow||0)>0.05);const tg=pvw==='walk'||moving||baseOn()?raise:pvw==='land'?land:land;
   LEGST.off=LEGST.off==null?tg:LEGST.off+(tg-LEGST.off)*Math.min(1,dt*1.6);LEGST.ff=c.fold&&base>0.2?clamp(-LEGST.off/Math.max(0.2,base-0.15),0,1):0;return LEGST.off;}
 // 降着でいちばん下げたときの車台の底の高さ：車体の下のエンジンが地面にめりこまない所まで（エンジンも車体と一緒に下がる）
 function legFloor(base){let h=0;try{for(const e of engList()){const d=ENGINES[e.t];if(d)h=Math.max(h,Math.min(d.h,base-0.2));}}catch(err){}return Math.max(0.15,h>0?h+0.22:0);}
 function drawLegs(VM){const G=legGeom(),M=buildLegMeshes(),{T,len,w,f}=G,D=Math.PI/180,c=G.c;
-  const now=performance.now()/1000,dt=Math.min(.1,LEGST.t?now-LEGST.t:0);LEGST.t=now;
+  const now=ANIMT,dt=Math.min(.1,LEGST.t?now-LEGST.t:0);LEGST.t=now;
   const dTr=LEGST.tr==null?0:travel-LEGST.tr;LEGST.tr=travel;
   const h=DRIVE.on?VEH.h:0,dH=LEGST.h==null?0:Math.atan2(Math.sin(h-LEGST.h),Math.cos(h-LEGST.h));LEGST.h=h;
   const mv=Math.abs(dTr)+Math.abs(dH)*W*.5;if(Math.abs(dTr)>1e-5)LEGST.dir=Math.sign(dTr)*FRONT;
@@ -186,7 +186,7 @@ function drawLegs(VM){const G=legGeom(),M=buildLegMeshes(),{T,len,w,f}=G,D=Math.
     // 付け根の傾き q.t：太ももを上下に傾け、足先が地面に着くよう膝（すね）の角度を自動で合わせる
     let B0=T.ang[0]*D,B1=T.ang[1]*D,B2=T.ang[2]*D;
     // 凹凸の追従：足先の下の地面の高さだけ、足先を上げ下げする（脚が届く量まで）
-    let gd=0;if(GGF){const ra=(q.a||0)*D+sw*s*FRONT,rr=G.rl+G.reach,fx=x+Math.sin(ra)*rr*FRONT,fz=q.z+s*(G.ro+(G.under?0:G.out)+Math.cos(ra)*rr),ry=legReachY();gd=clamp(GGF(fx,fz)-VT.bob,-ry,ry);LEGST.gd=LEGST.gd||{};const kk=q.x+','+q.z;gd=LEGST.gd[kk]=(LEGST.gd[kk]==null?gd:LEGST.gd[kk]+(gd-LEGST.gd[kk])*0.35);}
+    let gd=0;if(GGF){const ra=(q.a||0)*D+sw*s*FRONT,rr=G.rl+G.reach,fx=x+Math.sin(ra)*rr*FRONT,fz=q.z+s*(G.ro+(G.under?0:G.out)+Math.cos(ra)*rr),ry=legReachY();gd=clamp(GGF(fx,fz)-VT.bob,-ry,ry);LEGST.gd=LEGST.gd||{};const kk=q.x+','+q.z;gd=LEGST.gd[kk]=(LEGST.gd[kk]==null?gd:LEGST.gd[kk]+(gd-LEGST.gd[kk])*(timeScale?0.35:0));}
     const off=(LEGST.off||0)-gd+lzLift(G,q,y),tt=(q.t||0)*D+(LEGST.ff||0)*35*D;if(tt||Math.abs(off)>1e-4){const a1=B0+B1,a2=a1+B2,n0=B0+tt;const [m0,n1]=lzKnee(G,n0,a2,off,Math.cos(a1)<0);B0=m0;B1=n1-m0;B2=a2-n1;}
     const My=M4.mul(base,M4.ry(s*FRONT*(sw+(q.a||0)*D))),A0=B0+lift*22*D,A1=B1-lift*18*D,A2=B2+lift*10*D;
     if(G.rl>0.01){drawMesh(M.neck,M4.mul(My,lgSx(G.rl)),po);for(const t of[0.12,G.rl-0.12])if(t>0)drawMesh(M.collar,M4.mul(My,M4.tr(t,0,0)),po);}
@@ -659,7 +659,7 @@ function armMeshes(p){const key=[p.k,p.sz,p.st,p.la||'',p.la1||'',p.l0,p.l1,p.nl
   return ARMMC[key]=M;}
 function armPose(p){const d=armDir(p.i,p.j);if(!d)return null;const mx=d[0]>0?p.i-L/2:d[0]<0?p.i+1-L/2:p.i+.5-L/2,mz=d[1]>0?p.j-W/2:d[1]<0?p.j+1-W/2:p.j+.5-W/2;
   const th=Math.atan2(-d[1],d[0]),Zw=[Math.sin(th),0,Math.cos(th)],side=d[1]!==0,Tv=side?[FRONT,0,0]:[0,0,mz>=0?1:-1],ys=(Tv[0]*Zw[0]+Tv[2]*Zw[2])>0?-1:1;return{d,mx,mz,th,ys,es:side?ys:-ys};}
-function drawArms(VM){const c=armCfg();if(!c.P.length)return;const now=performance.now()/1000,D=Math.PI/180,y=effClear()+(FY-effClear())*.78;
+function drawArms(VM){const c=armCfg();if(!c.P.length)return;const now=ANIMT,D=Math.PI/180,y=effClear()+(FY-effClear())*.78;
   for(const p of c.P){const q=armPose(p);if(!q)continue;const Zw=[Math.sin(q.th),0,Math.cos(q.th)],mr=q.d[1]!==0?Zw[0]*FRONT>0:Zw[2]*(q.mz>=0?1:-1)>0,dm=mr?(m,X,o)=>drawMesh(m,M4.mul(X,M4.mz()),o):drawMesh; // 反対側の腕は鏡に映した形にする
     const M=armMeshes(p),f=M.f,po={paint:pv(p.pc)},ao={paint:pv(p.ac)};
     const base=M4.mul(VM,M4.mul(M4.tr(q.mx,Math.max(.4,y+(p.mh||0)),q.mz),M4.mul(M4.ry(q.th),M4.tr(p.o||0,0,0))));dm(M.mount,base,po);if(M.strut)dm(M.strut,base,po);if(M.neck)dm(M.neck,base,po);
@@ -1680,7 +1680,7 @@ function drawOverlay(){
   }
   VT.on=false;
   if(extBox){const b=extBox;ctx.fillStyle='rgba(240,170,70,0.12)';ctx.strokeStyle='rgba(240,170,70,0.9)';ctx.lineWidth=1.5;ctx.setLineDash([6,4]);const x=Math.min(b.x0,b.x1),y=Math.min(b.y0,b.y1),w=Math.abs(b.x1-b.x0),h=Math.abs(b.y1-b.y0);ctx.fillRect(x,y,w,h);ctx.strokeRect(x,y,w,h);ctx.setLineDash([]);}
-  if(battle){ctx.fillStyle=`rgba(220,30,20,${0.06+0.05*Math.sin(performance.now()/250)})`;ctx.fillRect(0,0,CW,CH);}
+  if(battle){ctx.fillStyle=`rgba(220,30,20,${0.06+0.05*Math.sin(ANIMT*4)})`;ctx.fillRect(0,0,CW,CH);}
 }
 function drawLabels(){
   ctx.font='600 11px -apple-system,"Hiragino Sans",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
@@ -2526,7 +2526,7 @@ document.getElementById('bDrive').onclick=e=>{if(DRIVE.on){stopDrive();return;}
 document.getElementById('bBattle').onclick=e=>{battle=!battle;e.target.classList.toggle('on',battle);e.target.textContent=battle?'⚠ 配置解除':'⚠ 戦闘配置';
   redecideAll();if(battle&&!items.some(o=>ITEMS[o.t].station))toast('持ち場の家具がありません');};let tsLast=1;
 document.getElementById('bSpeed').onclick=()=>{if(!timeScale){setTS(tsLast);return;}const k=TSTEPS.indexOf(timeScale);setTS(TSTEPS[(k+1)%TSTEPS.length]);};
-document.querySelectorAll('#tsRow [data-ts]').forEach(b=>b.onclick=()=>setTS(+b.dataset.ts));setTS(1);
+document.querySelectorAll('#tsRow [data-ts]').forEach(b=>b.onclick=()=>setTS(+b.dataset.ts));document.getElementById('bStop').onclick=()=>setTS(timeScale?0:tsLast||1);setTS(1);
 document.getElementById('bStats').onclick=()=>document.getElementById('side').classList.toggle('hide');
 document.getElementById('bHelp').onclick=()=>document.getElementById('help').style.display='flex';
 function closeHelp(){document.getElementById('help').style.display='none';try{localStorage.setItem('crawlerHelpSeen','1')}catch(e){}}
@@ -3770,7 +3770,7 @@ function edgeApply(e){if(!e||!epaint)return;const key=e.i+','+e.j+','+e.d;const 
   if(epaint.changed){rebuildOcc();buildVehicle();rebuildOcc();}}
 // 扉をタップして開け閉め
 function tapDoor(x,y){const e=pickEdge(x,y);if(!e||e.dist>0.24)return false;const v=EDG[curLv]&&EDG[curLv].get(e.i+','+e.j+','+e.d);if(!v||v.t!=='door')return false;
-  const m=v.m||0;const dk=curLv+':'+(e.d===1?e.i-m:e.i)+','+(e.d===0?e.j-m:e.j)+','+e.d;const o=DOPEN.get(dk)||{v:0,hold:false};o.hold=!o.hold;DOPEN.set(dk,o);
+  const m=v.m||0;const dk=curLv+':'+(e.d===1?e.i-m:e.i)+','+(e.d===0?e.j-m:e.j)+','+e.d;const o=DOPEN.get(dk)||{v:0,hold:false};o.hold=!o.hold;if(!timeScale)o.v=o.hold?1:0;DOPEN.set(dk,o);
   toast(o.hold?'扉を開けておきます（もう一度タップで閉めます）':'扉を閉めます');return true;}
 
 // 車体基礎（足回りの編集）で、置いた履帯・脚・タイヤを「見る」でつかんでドラッグして動かす
@@ -4779,7 +4779,7 @@ function tcH(u,v){const k=TC.kind,e=smooth01(Math.min(u,v,TC.LEN-u,TC.WID-v)/TC.
       if(d<r)h+=hh*(0.5+0.5*Math.cos(d/r*Math.PI));}return e*h;}
   return 0;}
 function tcIn(x,z){if(!TC.loc||!BUILDMODE)return false;const u=x-TC.loc.x0,v=z-TC.loc.z0;return u>=0&&v>=0&&u<=TC.LEN&&v<=TC.WID;}
-function mudSink(){return TC.kind==='mud'&&tcIn(VEH.x,VEH.z)?0.55+0.15*Math.sin(performance.now()/700):0;}
+function mudSink(){return TC.kind==='mud'&&tcIn(VEH.x,VEH.z)?0.55+0.15*Math.sin(ANIMT/0.7):0;}
 // 試験場の細かい地面（0.8m間隔）。外周に黄色と黒の縞、泥地は濡れた茶色
 function courseArrays(){const L0=TC.loc,S=0.8,x0=L0.x0-TC.M,z0=L0.z0-TC.M,NX=Math.round((TC.LEN+TC.M*2)/S),NZ=Math.round((TC.WID+TC.M*2)/S);
   const H=new Float32Array((NX+1)*(NZ+1));for(let j=0;j<=NZ;j++)for(let i=0;i<=NX;i++)H[j*(NX+1)+i]=groundH(x0+i*S,z0+j*S)+0.02;
@@ -4888,8 +4888,8 @@ function cbBuildOpp(src){
     if(lg){try{const G=legGeom();cyc=Math.max(.5,2*(22*Math.PI/180)*Math.max(1,G.reach+W*.25)/.5);}catch(e){}}
     const frames=[];
     try{for(let k=0;k<=N;k++){const idle=k===N;travel=idle?0:k*P/N;driving=!idle;
-        if(lg){LEGST.ph=idle?0:k/N;LEGST.amp=idle?0:1;LEGST.tr=travel;LEGST.t=performance.now()/1000;LEGST.ot=LEGST.t;LEGST.off=null;LEGST.h=null;LEGST.dir=1;}
-        const ops=[];CBREC=ops;try{drawVehBody(CB.sky||skyAt(13),performance.now()/1000,false);}finally{CBREC=null;}frames.push(ops);}}
+        if(lg){LEGST.ph=idle?0:k/N;LEGST.amp=idle?0:1;LEGST.tr=travel;LEGST.t=ANIMT;LEGST.ot=performance.now()/1000;LEGST.off=null;LEGST.h=null;LEGST.dir=1;}
+        const ops=[];CBREC=ops;try{drawVehBody(CB.sky||skyAt(13),ANIMT,false);}finally{CBREC=null;}frames.push(ops);}}
     finally{VPm=pVP;travel=sTr;driving=sDr;Object.assign(LEGST,sLS);}
     R.frames=frames;R.ops=frames[lg?N:0];R.lev=legLevel();R.ry=legReachY();R.sr=suspR();R.sk=suspK();R.N=N;R.P=P;R.cyc=cyc;R.lg=lg;R.trav=0;R.ph=0;R.still=0;R.GM=Object.assign({},GM);R.VS=VS;R.LEGM=LEGM;
   }catch(e){err=e;console.error(e);}
@@ -4914,7 +4914,7 @@ function cbLog(s){CB.log.unshift(s);if(CB.log.length>6)CB.log.length=6;CB.uiT=0;
 // 試験場の端に近づくと真ん中へ戻る。大破や足回りが壊れて動けないときは止まる。戻り値は driveInput と同じ [前後, 左右]
 function cbDodgeInput(){const O=CB.opp;if(!CB.on||!CB.dodge||!O||!DRIVE.on)return null;const me=cbMe();if(!me)return null;
   const D=cbD(CFG.dmg||(CFG.dmg={z:{},c:{}}));if(cbSpeedMul(me,D)<=0)return[0,0];
-  const now=performance.now()/1000,G=CB.dg;if(now>G.t){G.t=now+3+Math.random()*4;if(Math.random()<0.55)G.side=-G.side;G.surge=Math.random()<0.5?(Math.random()<0.5?-1:1):0;}
+  const now=ANIMT,G=CB.dg;if(now>G.t){G.t=now+3+Math.random()*4;if(Math.random()<0.55)G.side=-G.side;G.surge=Math.random()<0.5?(Math.random()<0.5?-1:1):0;}
   const dx=O.x-VEH.x,dz=O.z-VEH.z,dist=Math.hypot(dx,dz)||1,ux=dx/dist,uz=dz/dist;
   const want=clamp(0.5*(me.maxR||200),30,70);let mx=-uz*G.side,mz=ux*G.side;
   const k=clamp((dist-want)/20,-1,1)+(G.surge||0)*0.35;mx+=ux*k;mz+=uz*k;
@@ -5042,7 +5042,7 @@ function cbDraw(sky){const O=CB.opp;if(!O||!O.ops)return;const WM=worldMatrix();
   if(gls.length){gl.depthMask(false);for(const op of gls)drawMesh(op.m,M4.mul(OM,op.M||MODEL_ID),op.o);gl.depthMask(true);}
   dmgOff();if(dOn)try{dmgEmit(O,O.dmg,{x:O.x,y:O.y,z:O.z,h:O.h},DMG.dt);}catch(e){console.error(e);}
   // 大破した相手は煙を上げる
-  if(cbWreck(O,O.dmg)&&Math.random()<0.3){const p=cbToW({x:O.x,y:O.y,z:O.z,h:O.h},[cbRnd(-O.hl,O.hl)*0.5,O.H,cbRnd(-O.hw,O.hw)*0.5]);CB.fx.push({x:p[0],y:p[1],z:p[2],r:1,gr:1.5,col:[0.2,0.19,0.18],a:0.5,life:3,max:3,vy:1.6});}
+  if(timeScale&&cbWreck(O,O.dmg)&&Math.random()<0.3){const p=cbToW({x:O.x,y:O.y,z:O.z,h:O.h},[cbRnd(-O.hl,O.hl)*0.5,O.H,cbRnd(-O.hw,O.hw)*0.5]);CB.fx.push({x:p[0],y:p[1],z:p[2],r:1,gr:1.5,col:[0.2,0.19,0.18],a:0.5,life:3,max:3,vy:1.6});}
   cbSprites(WM);}
 function cbSprites(WM,SH,FX){SH=SH||CB.shots;FX=FX||CB.fx;const A=[],B=[];const P=p=>{const x=p[0],y=p[1],z=p[2];return[WM[0]*x+WM[4]*y+WM[8]*z+WM[12],WM[1]*x+WM[5]*y+WM[9]*z+WM[13],WM[2]*x+WM[6]*y+WM[10]*z+WM[14]];};
   const put=(arr,p,col,a,r)=>{const q=P(p);for(const [u,v] of[[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]])arr.push(q[0],q[1],q[2],u,v,col[0],col[1],col[2],a,r);};
@@ -5703,7 +5703,7 @@ afterLoad(()=>{
       else if(v==='du'||v==='dd')seldDo(()=>seldShift(0,0,v==='du'?1:-1,true));
       else if(v.startsWith('do:'))seldFine('ox',+v.slice(3)*FRONT*SELSTEP);else if(v==='do0')seldFine('ox',null);
       else if(v.startsWith('dy:'))seldFine('oy',+v.slice(3)*SELSTEP);else if(v==='dy0')seldFine('oy',null);else if(v.startsWith('dn:'))seldFine('on',+v.slice(3)*SELSTEP);else if(v==='dn0')seldFine('on',null);else if(fpIs(v))seldFx(v);
-      else if(v==='dopen'){const dk=SELD.k+':'+SELD.key,o=DOPEN.get(dk)||{v:0,hold:false};o.hold=!o.hold;DOPEN.set(dk,o);toast(o.hold?'扉を開けておきます':'扉を閉めます');}});};}
+      else if(v==='dopen'){const dk=SELD.k+':'+SELD.key,o=DOPEN.get(dk)||{v:0,hold:false};o.hold=!o.hold;if(!timeScale)o.v=o.hold?1:0;DOPEN.set(dk,o);toast(o.hold?'扉を開けておきます':'扉を閉めます');}});};}
   buildVehicle();
 });
 function cenDo(id){if(!editable()){toast('改造は都市の中でだけできます');return;}const room=id[0]==='r',ax=room?id[1]:id,k=cenKind();
