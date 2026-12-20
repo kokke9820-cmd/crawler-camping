@@ -329,7 +329,7 @@ body:not(.land) #lvbar,body:not(.land) #viewbar{max-height:var(--bh,none);overfl
 <div id="selp" class="panel"></div>
 <div id="drivehud" style="display:none">
   <div id="hudTop" class="panel"><div id="hudTxt"></div><button id="bDriveCam">視点を戻す</button></div>
-  <div id="hudCam" class="panel"><div id="camSt"></div><span class="gl">回す</span><button data-dc="r1">⟲</button><button data-dc="r-1">⟳</button><span class="gl">ズーム</span><button data-dc="z-1">＋</button><button data-dc="z1">－</button><span class="gl">角度</span><button data-dc="t-1">低く</button><button data-dc="t1">高く</button><button id="bWx">天気：晴れ</button><div id="tsRow"><span class="gl">時間の速さ</span><button data-ts="0">⏸ 停止</button><button data-ts="1">×1</button><button data-ts="2">×2</button><button data-ts="3">×3</button><button data-ts="5">×5</button><button data-ts="10">×10</button><button data-ts="20">×20</button><button data-ts="30">×30</button></div></div>
+  <div id="hudCam" class="panel"><div id="camSt"></div><span class="gl">回す</span><button data-dc="r1">⟲</button><button data-dc="r-1">⟳</button><span class="gl">ズーム</span><button data-dc="z-1">＋</button><button data-dc="z1">－</button><span class="gl">角度</span><button data-dc="t-1">見上げる</button><button data-dc="t1">見下ろす</button><span class="gl">左右へ</span><button data-dc="x-1" aria-label="カメラを左へ">←</button><button data-dc="x1" aria-label="カメラを右へ">→</button><button id="bWx">天気：晴れ</button><div id="tsRow"><span class="gl">時間の速さ</span><button data-ts="0">⏸ 停止</button><button data-ts="1">×1</button><button data-ts="2">×2</button><button data-ts="3">×3</button><button data-ts="5">×5</button><button data-ts="10">×10</button><button data-ts="20">×20</button><button data-ts="30">×30</button></div></div>
   <div id="hudCards"></div>
   <div id="dpad"><button data-dp="u" style="grid-area:1/2">▲</button><button data-dp="l" style="grid-area:2/1">◀</button><div class="dc" style="grid-area:2/2"></div><button data-dp="r" style="grid-area:2/3">▶</button><button data-dp="d" style="grid-area:3/2">▼</button><button data-dp="sl" style="grid-area:3/1;display:none" aria-label="左へ平行移動">⇤<small>横へ</small></button><button data-dp="sr" style="grid-area:3/3;display:none" aria-label="右へ平行移動">⇥<small>横へ</small></button></div>
   <canvas id="minimap" class="panel" width="180" height="180"></canvas>
@@ -399,29 +399,29 @@ body:not(.land) #lvbar,body:not(.land) #viewbar{max-height:var(--bh,none);overfl
   <button id="helpOk" class="on" style="width:100%">はじめる</button>
 </div></div>
 
-<script src="js/tune-fix.js?v=20261220z1"></script>
-<script src="js/tune.js?v=20261220z1"></script>
-<script src="js/core.js?v=20261220z1"></script>
-<script src="js/vehicle-base.js?v=20261220z1"></script>
-<script src="js/ruins.js?v=20261220z1"></script>
-<script src="js/seat.js?v=20261220z1"></script>
-<script src="js/seat-data.js?v=20261220z1"></script>
-<script src="js/trail-data.js?v=20261220z1"></script>
-<script src="js/map.js?v=20261220z1"></script>
-<script src="js/game.js?v=20261220z1"></script>
-<script src="js/land.js?v=20261220z1"></script>
-<script src="js/house.js?v=20261220z1"></script>
-<script src="js/signs.js?v=20261220z1"></script>
-<script src="js/field-data.js?v=20261220z1"></script>
-<script src="js/vehicle.js?v=20261220z1"></script>
-<script src="js/start.js?v=20261220z1"></script>
-<script src="js/vehicle-late.js?v=20261220z1"></script>
-<script src="js/drive.js?v=20261220z1"></script>
-<script src="js/legwalk.js?v=20261220z1"></script>
-<script src="js/suit.js?v=20261220z1"></script>
-<script src="js/legs-late.js?v=20261220z1"></script>
-<script src="js/ui.js?v=20261220z1"></script>
-<script src="js/ghost.js?v=20261220z1"></script>
-<script>/* 調整パネル：アドレスの最後に ?debug=1 を付けたときだけ読む */if(TNDEBUG)document.write('<script src="js/debug.js?v=20261220z1"><\/script>');</script>
+<script src="js/tune-fix.js?v=20261220z2"></script>
+<script src="js/tune.js?v=20261220z2"></script>
+<script src="js/core.js?v=20261220z2"></script>
+<script src="js/vehicle-base.js?v=20261220z2"></script>
+<script src="js/ruins.js?v=20261220z2"></script>
+<script src="js/seat.js?v=20261220z2"></script>
+<script src="js/seat-data.js?v=20261220z2"></script>
+<script src="js/trail-data.js?v=20261220z2"></script>
+<script src="js/map.js?v=20261220z2"></script>
+<script src="js/game.js?v=20261220z2"></script>
+<script src="js/land.js?v=20261220z2"></script>
+<script src="js/house.js?v=20261220z2"></script>
+<script src="js/signs.js?v=20261220z2"></script>
+<script src="js/field-data.js?v=20261220z2"></script>
+<script src="js/vehicle.js?v=20261220z2"></script>
+<script src="js/start.js?v=20261220z2"></script>
+<script src="js/vehicle-late.js?v=20261220z2"></script>
+<script src="js/drive.js?v=20261220z2"></script>
+<script src="js/legwalk.js?v=20261220z2"></script>
+<script src="js/suit.js?v=20261220z2"></script>
+<script src="js/legs-late.js?v=20261220z2"></script>
+<script src="js/ui.js?v=20261220z2"></script>
+<script src="js/ghost.js?v=20261220z2"></script>
+<script>/* 調整パネル：アドレスの最後に ?debug=1 を付けたときだけ読む */if(TNDEBUG)document.write('<script src="js/debug.js?v=20261220z2"><\/script>');</script>
 </body>
 </html>

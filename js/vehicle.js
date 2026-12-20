@@ -2490,7 +2490,7 @@ function changed(quiet){
 function setMode(m,keep){mode=m; // keep：カメラはそのまま（道具・タブ・画面の切り替えではカメラを動かさない。作者の指示）
   const b=document.getElementById('bView');b.textContent=m==='in'?'車内':'外観';b.classList.toggle('on',m==='out');
   if(m==='out'){planView=false;curView='iso';}
-  if(!keep){cam.dist=m==='in'?L*1.35+3:L*1.7+8;cam.pitch=m==='in'?0.82:0.42;cam.tx=0;cam.tz=0;cam.ty=m==='in'?lvY(curLv):FY+LH;}showSel();hoverTile=null;renderLvBar();renderViewBar();}
+  if(!keep){camGoal=null;cam.dist=m==='in'?L*1.35+3:L*1.7+8;cam.pitch=m==='in'?0.82:0.42;cam.tx=0;cam.tz=0;cam.ty=m==='in'?lvY(curLv):FY+LH;}showSel();hoverTile=null;renderLvBar();renderViewBar();}
 function setLv(k){curLv=k;selSet.clear();selRect=null;pending=null;showSel();if(palTab[editMode]==='塗装'||palTab[editMode]==='模様')setTimeout(buildPalette,0);if(mode!=='in'&&editMode!=='ext')setMode('in',true);cam.ty=lvY(curLv);calcStats();renderSide();renderLvBar();
   if(k===MAXLV&&PAINT[tool]&&!PAINT[tool].floor&&tool!=='paintErase')toast('屋上には部屋を作れません。4Fまでの階を選んでください');}
 // 車体基礎：1Fの下。足回り（履帯・脚・タイヤ・エンジン）を真上の図で編集する
@@ -2509,7 +2509,7 @@ function renderLvBar(){const el=document.getElementById('lvbar');let h='<div cla
   el.querySelectorAll('[data-base]').forEach(b=>b.onclick=openBase);if(typeof snapBind==='function')snapBind(el);
   el.querySelectorAll('[data-dmgv]').forEach(b=>b.onclick=()=>{DMG.show=!DMG.show;try{localStorage.setItem('crawlerDmgShow',DMG.show?'1':'0');}catch(e){}if(!DMG.show)DMG.fx=[];renderLvBar();toast(DMG.show?'傷みを見せます':'傷みを隠しました（運転中は見えます）');});
   placeViewBar();}
-function setView(v){if(trackViewSave&&baseOn()&&(v==='plan'||v==='iso')){baseCam(v==='plan');return;}curView=v;planView=v==='plan';
+function setView(v){camGoal=null;if(trackViewSave&&baseOn()&&(v==='plan'||v==='iso')){baseCam(v==='plan');return;}curView=v;planView=v==='plan';
   if(v==='under'){setMode('out');curView='under';cam.tx=FRONT*(L/2-1.9);cam.ty=0.7;cam.tz=W/2+0.7;cam.dist=6.2;cam.pitch=0.14;cam.yaw=0.28;document.getElementById('side').classList.add('hide');if(!driving)toast('「▶走行」を押すと、履帯と転輪が動きます');renderViewBar();return;}
   if(mode!=='in'&&v==='plan')setMode('in');
   if(v==='plan'){cam.pitch=1.553;cam.yaw=0;cam.dist=Math.max(L*1.05,W*1.6)+4;cam.tx=0;cam.tz=0;cam.ty=lvY(curLv);rotLock=true;}
@@ -2524,10 +2524,10 @@ function renderViewBar(){const vb=document.getElementById('viewbar');
     +(VBPAN?'<div style="display:flex;gap:4px"><button data-pan="-1,0" style="flex:1">←</button><button data-pan="1,0" style="flex:1">→</button></div><div style="display:flex;gap:4px"><button data-pan="0,-1" style="flex:1">↑</button><button data-pan="0,1" style="flex:1">↓</button></div>':'<div style="display:flex;gap:4px"><button data-rot="1" style="flex:1">⟲</button><button data-rot="-1" style="flex:1">⟳</button></div><div style="display:flex;gap:4px"><button data-tilt="1" style="flex:1">△</button><button data-tilt="-1" style="flex:1">▽</button></div>')
     +'<div style="display:flex;gap:4px"><button data-vz="-1" style="flex:1;padding:6px 0">寄る</button><button data-vz="1" style="flex:1;padding:6px 0">引く</button></div>';
   vb.querySelectorAll('[data-vm]').forEach(b=>b.onclick=()=>{VBPAN=b.dataset.vm==='1';renderViewBar();});
-  vb.querySelectorAll('[data-pan]').forEach(b=>b.onclick=()=>{if(DRIVE.on)return;const [x,y]=b.dataset.pan.split(',').map(Number),s=Math.min(CW,CH)*0.12;panBy(-x*s,-y*s);});
-  vb.querySelectorAll('[data-vz]').forEach(b=>b.onclick=()=>{if(DRIVE.on){dcamStep('z',+b.dataset.vz);return;}cam.dist=clamp(cam.dist*(b.dataset.vz==='1'?1.2:1/1.2),4,140);});
-  vb.querySelectorAll('[data-rot]').forEach(b=>b.onclick=()=>{if(DRIVE.on){dcamStep('r',+b.dataset.rot);return;}const g=camGoal||{yaw:cam.yaw,pitch:cam.pitch};camGoal={yaw:g.yaw+(+b.dataset.rot)*Math.PI/4,pitch:g.pitch};if(curView==='plan'){}});
-  vb.querySelectorAll('[data-tilt]').forEach(b=>b.onclick=()=>{if(DRIVE.on){dcamStep('t',+b.dataset.tilt);return;}const g=camGoal||{yaw:cam.yaw,pitch:cam.pitch};camGoal={yaw:g.yaw,pitch:clamp(g.pitch+(+b.dataset.tilt)*0.2,0.12,1.553)};if(planView&&camGoal.pitch<1.4){planView=false;curView='iso';VS.cutKey='';renderViewBar();}});
+  vb.querySelectorAll('[data-pan]').forEach(b=>{const [x,y]=b.dataset.pan.split(',').map(Number);camHold(b,x?'x':'y',x||y);});
+  vb.querySelectorAll('[data-vz]').forEach(b=>camHold(b,'z',+b.dataset.vz));
+  vb.querySelectorAll('[data-rot]').forEach(b=>camHold(b,'r',+b.dataset.rot));
+  vb.querySelectorAll('[data-tilt]').forEach(b=>camHold(b,'t',+b.dataset.tilt));
   vb.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>setView(b.dataset.v));
   document.getElementById('bLock').onclick=()=>{rotLock=!rotLock;renderViewBar();toast(rotLock?'回転を止めました。どこをドラッグしても画面が動きます':'車体の外をドラッグすると視点が回ります');};
   placeViewBar();}
@@ -3984,7 +3984,7 @@ cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptrs.set
 cv.addEventListener('pointermove',e=>{
   if(!ptrs.has(e.pointerId)){if(e.pointerType==='mouse')hoverWall=extTool()?wallPick(e.clientX,e.clientY):null;if(e.pointerType==='mouse'&&editable()&&!extTool())hoverEdge=EDGET[tool]?pickEdge(e.clientX,e.clientY):null;if(e.pointerType==='mouse'&&editable())hoverTile=(ITEMS[tool]||tool==='erase'||PAINT[tool]||tool==='template')?pickTile(e.clientX,e.clientY):null;return;}
   ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
-  if(pinch&&ptrs.size>=2&&DRIVE.on){const [a,b]=[...ptrs.values()];const d=Math.hypot(a.x-b.x,a.y-b.y),r=pinch.d/Math.max(20,d);if(r>1.3||r<0.77){dcamStep('z',r>1?1:-1);pinch.d=d;}return;}
+  if(pinch&&ptrs.size>=2&&DRIVE.on){const [a,b]=[...ptrs.values()],d=Math.max(20,Math.hypot(a.x-b.x,a.y-b.y)),mx=(a.x+b.x)/2,my=(a.y+b.y)/2;camZoom(pinch.d/d);camPan(mx-pinch.mx,my-pinch.my);pinch.d=d;pinch.mx=mx;pinch.my=my;return;}
   if(pinch&&ptrs.size>=2){const [a,b]=[...ptrs.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);cam.dist=clamp(pinch.dist*pinch.d/Math.max(20,d),4,140);
     const mx=(a.x+b.x)/2,my=(a.y+b.y)/2;panBy(mx-pinch.mx,my-pinch.my);pinch.mx=mx;pinch.my=my;
     const an=Math.atan2(b.y-a.y,b.x-a.x);let da=an-pinch.ang;if(da>Math.PI)da-=2*Math.PI;if(da<-Math.PI)da+=2*Math.PI;cam.yaw-=da;camGoal=null;pinch.ang=an;return;}
@@ -4005,9 +4005,9 @@ cv.addEventListener('pointermove',e=>{
     if(ok){grab.group.forEach((o,k)=>{o.i=grab.orig[k][0]+di;o.j=grab.orig[k][1]+(k<grab.n0?dj:-dj);});grab.moved=true;grab.bad=null;rebuildOcc();buildVehicle();rebuildOcc();}
     else grab.bad=bad;return;}
   if(drag&&DRIVE.on){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;if(Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)>7)drag.moved=true;if(!drag.moved)return;
-    drag.ax=(drag.ax||0)+dx;drag.ay=(drag.ay||0)+dy;if(Math.abs(drag.ax)>TN.inX){dcamStep('r',drag.ax<0?1:-1);drag.ax=0;drag.ay=0;}else if(Math.abs(drag.ay)>TN.inY){dcamStep('t',drag.ay>0?1:-1);drag.ay=0;drag.ax=0;}return;}
+    if(drag.btn===2||drag.btn===1||e.shiftKey)camPan(dx,dy);else camTurn(-dx*0.007*TN.camR,dy*0.005*TN.camR);return;}
   if(drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)>7)drag.moved=true;
-    if(drag.moved){camGoal=null;const rot=!rotLock&&drag.btn!==2&&(drag.outside||drag.btn===1||e.shiftKey);if(!rot)panBy(dx,dy);else{cam.yaw-=dx*0.007;cam.pitch=clamp(cam.pitch+dy*0.005,0.12,1.45);if(curView==='plan'){curView='iso';planView=false;VS.cutKey='';renderViewBar();}}}
+    if(drag.moved){camGoal=null;const rot=!rotLock&&drag.btn!==2&&(drag.outside||drag.btn===1||e.shiftKey);if(!rot)panBy(dx,dy);else{cam.yaw-=dx*0.007*TN.camR;cam.pitch=clamp(cam.pitch+dy*0.005*TN.camR,camPMin(),1.45);if(curView==='plan'){curView='iso';planView=false;VS.cutKey='';renderViewBar();}}}
     drag.x=e.clientX;drag.y=e.clientY;
     if(e.pointerType==='mouse'&&editable())hoverTile=(ITEMS[tool]||tool==='erase'||PAINT[tool]||tool==='template')?pickTile(e.clientX,e.clientY):null;}
 });
@@ -4030,11 +4030,11 @@ function endPtr(e){const was=drag;ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=
   if(grab){const moved=grab.moved;finishGrab();if(ptrs.size===0)drag=null;if(moved||(was&&was.moved))return;}
   if(was&&ptrs.size===0&&!was.moved)tap(e.clientX,e.clientY,was.type);if(ptrs.size===0)drag=null;}
 cv.addEventListener('pointerup',endPtr);cv.addEventListener('pointercancel',e=>{ptrs.delete(e.pointerId);if(sgrab&&sgrab.moved){restore(JSON.parse(sgrab.snap));changed(true);}sgrab=null;if(ggrab&&ggrab.moved){restore(JSON.parse(ggrab.snap));changed(true);}ggrab=null;grab=null;paint=null;boxs=null;drag=null;pinch=null;});
-cv.addEventListener('wheel',e=>{e.preventDefault();if(DRIVE.on){const n=performance.now();DRIVE.wa=(n-(DRIVE.wt||0)>400?0:DRIVE.wa||0)+e.deltaY;DRIVE.wt=n;if(Math.abs(DRIVE.wa)>=90&&n-(DRIVE.ws||0)>250){dcamStep('z',DRIVE.wa>0?1:-1);DRIVE.wa=0;DRIVE.ws=n;}return;}cam.dist=clamp(cam.dist*Math.exp(e.deltaY*0.0012),4,140);},{passive:false});
-function panBy(dx,dy){const s=cam.dist/focal;
-  if(cam.pitch>1.3){cam.tx=clamp(cam.tx-dx*s*Math.cos(cam.yaw)-dy*s*Math.sin(cam.yaw),-L,L);cam.tz=clamp(cam.tz+dx*s*Math.sin(cam.yaw)-dy*s*Math.cos(cam.yaw),-W*1.5,W*1.5);return;}
+cv.addEventListener('wheel',e=>{e.preventDefault();camZoom(Math.exp(clamp(e.deltaY*(e.deltaMode?30:1),-240,240)*0.0012));},{passive:false});
+function panBy(dx,dy){const s=cam.dist/focal,X=DRIVE.on?L+6:L,Z=DRIVE.on?L+6:W*1.5;
+  if(cam.pitch>1.3){cam.tx=clamp(cam.tx-dx*s*Math.cos(cam.yaw)-dy*s*Math.sin(cam.yaw),-X,X);cam.tz=clamp(cam.tz+dx*s*Math.sin(cam.yaw)-dy*s*Math.cos(cam.yaw),-Z,Z);return;}
   const fx=-Math.sin(cam.yaw),fz=-Math.cos(cam.yaw);const rx=Math.cos(cam.yaw),rz=-Math.sin(cam.yaw);
-  cam.tx=clamp(cam.tx-dx*s*rx+dy*s*fx/Math.max(0.3,Math.sin(cam.pitch)),-L,L);cam.tz=clamp(cam.tz-dx*s*rz+dy*s*fz/Math.max(0.3,Math.sin(cam.pitch)),-W*1.5,W*1.5);}
+  cam.tx=clamp(cam.tx-dx*s*rx+dy*s*fx/Math.max(0.3,Math.sin(cam.pitch)),-X,X);cam.tz=clamp(cam.tz-dx*s*rz+dy*s*fz/Math.max(0.3,Math.sin(cam.pitch)),-Z,Z);}
 function tap(x,y,type){
   if(extTool())return;
   if(editMode==='ext'&&(tool==='blkAdd'||tool==='blkDel'||tool==='blkPaint'||tool==='blkSize'||tool==='blkColor')){bkTap(x,y);return;}

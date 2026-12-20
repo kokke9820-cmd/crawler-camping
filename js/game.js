@@ -7,11 +7,15 @@ const saveInv=()=>{try{localStorage.setItem('crawlerInv',JSON.stringify(INV));}c
 /* ================= カメラと描画 ================= */
 let eye=[0,0,0],FW=[0,0,-1],RT=[1,0,0],UP=[0,1,0],focal=800;
 function setupCam(){
-  const cp=Math.cos(cam.pitch),sp=Math.sin(cam.pitch);
+  // 見上げる向き（pitch がマイナス）：カメラは地面の近くまで下がり、それより先はその場で上を向く
+  const up=cam.pitch<0,cp=up?1:Math.cos(cam.pitch),sp=Math.sin(cam.pitch);
   eye=[cam.tx+cam.dist*cp*Math.sin(cam.yaw),cam.ty+cam.dist*sp,cam.tz+cam.dist*cp*Math.cos(cam.yaw)];
+  let look=0;if(up){eye[1]=Math.max(eye[1],Math.min(cam.ty,DRIVE.on?1.5:0.6));look=Math.max(0,-cam.pitch-Math.atan2(cam.ty-eye[1],cam.dist));}
   // 運転中に低い角度のとき、カメラが地面にもぐらないよう持ち上げる
   if(DRIVE.on)camClear();
-  FW=norm([cam.tx-eye[0],cam.ty-eye[1],cam.tz-eye[2]]);RT=norm([-FW[2],0,FW[0]]);
+  FW=norm([cam.tx-eye[0],cam.ty-eye[1],cam.tz-eye[2]]);
+  if(look>0){const h=Math.hypot(FW[0],FW[2])||1e-6,a=Math.min(1.45,Math.asin(FW[1])+look),k=Math.cos(a)/h;FW=[FW[0]*k,Math.sin(a),FW[2]*k];}
+  RT=norm([-FW[2],0,FW[0]]);
   UP=[RT[1]*FW[2]-RT[2]*FW[1],RT[2]*FW[0]-RT[0]*FW[2],RT[0]*FW[1]-RT[1]*FW[0]];
   focal=Math.max(CH,CW*0.62)*(DRIVE.on?TN.camZ:1);
   SCX=UIL.on&&!DRIVE.on&&!(typeof THUMBING!=='undefined'&&THUMBING)&&!document.body.classList.contains('titling')?Math.round(UIL.w/2):0;
@@ -1119,12 +1123,10 @@ function keyAction(id){
     case'drive':clickId('bDrive');break;case'battle':clickId('bBattle');break;case'day':clickId('bDay');break;case'speed':clickId('bSpeed');break;case'pause':setTS(timeScale?0:tsLast);break;
     case'cfg':clickId('bCfg');break;case'stats':clickId('bStats');break;case'garage':openGarage();break;case'qsave':quickSave();break;
     case'keys':openKeys();break;case'help':clickId('bHelp');break;}}
-function keyTick(dt){if(!HELD.size)return;if(DRIVE.on){DRIVE.kt=(DRIVE.kt||0)-dt;if(DRIVE.kt>0)return;const has=id=>HELD.has(id);let k=null;
-    if(has('camL'))k=['r',1];else if(has('camR'))k=['r',-1];else if(has('camUp'))k=['t',1];else if(has('camDn'))k=['t',-1];else if(has('zoomIn'))k=['z',-1];else if(has('zoomOut'))k=['z',1];
-    if(k){dcamStep(k[0],k[1]);DRIVE.kt=0.35;}return;}
+function keyTick(dt){if(!HELD.size)return;const h=id=>HELD.has(id);let c=0;if(h('camL')){camTurn(dt*1.5,0);c=1;}if(h('camR')){camTurn(-dt*1.5,0);c=1;}if(h('camUp')){camTurn(0,dt*0.8);c=1;}if(h('camDn')){camTurn(0,-dt*0.8);c=1;}if(h('zoomIn')){camZoom(Math.exp(-dt*1.1));c=1;}if(h('zoomOut')){camZoom(Math.exp(dt*1.1));c=1;}
+  if(DRIVE.on||c)return;
   camGoal=null;const has=id=>HELD.has(id);
   if(has('camL'))cam.yaw+=dt*1.6;if(has('camR'))cam.yaw-=dt*1.6;
-  if(has('camUp'))cam.pitch=clamp(cam.pitch+dt*0.9,0.05,1.55);if(has('camDn'))cam.pitch=clamp(cam.pitch-dt*0.9,0.05,1.55);
   const sp=DRIVE.on?0:dt*520;if(has('panF'))panBy(0,sp);if(has('panB'))panBy(0,-sp);if(has('panL'))panBy(sp,0);if(has('panR'))panBy(-sp,0);
   if(has('zoomIn'))cam.dist=clamp(cam.dist*Math.exp(-dt*1.4),4,140);if(has('zoomOut'))cam.dist=clamp(cam.dist*Math.exp(dt*1.4),4,140);}
 const typing=()=>{const a=document.activeElement;return a&&(['INPUT','TEXTAREA','SELECT'].includes(a.tagName)||a.isContentEditable);};
@@ -1210,7 +1212,7 @@ function driveStep(dt,last){const [t0,s0]=driveInput();let t=t0,s=s0,q0=lwInput(
   if(last||VEH._rg==null)VEH._rg=mvRough(VEH.x,VEH.z);const mv=mvDrive(t,grade,VEH._rg,surfAt(VEH.x,VEH.z)),vmax=mv.vmax*TN.drvV;burnFuel(Math.abs(VEH.v)*dt/1000*mv.fuel,0); // 走りの仕組み（js/drive.js）
   if(VEH.tip){t=0;s=0;}
   const tgt=t>=0?t*vmax:t*vmax*0.45;{const spdUp=Math.abs(tgt)>Math.abs(VEH.v)&&tgt*VEH.v>=0,a=(spdUp?mv.acc*TN.drvA:mv.dec*TN.drvB)*dt;VEH.v+=clamp(tgt-VEH.v,-a,a);}
-  const pivot=t===0;const om=pivot?mv.pivot:mv.turn*(1-0.35*Math.min(1,Math.abs(VEH.v)/Math.max(1,vmax)));const nh=VEH.h+s*om*TN.drvT*dt*(VEH.v<-0.2?-1:1);
+  const pivot=t===0;const om=pivot?mv.pivot:mv.turn*(1-0.35*Math.min(1,Math.abs(VEH.v)/Math.max(1,vmax)));{const w=s*om*TN.drvT*(VEH.v<-0.2?-1:1),a=om*TN.drvT*3.2*dt;VEH.om=(VEH.om||0)+clamp(w-(VEH.om||0),-a,a);if(VEH.tip)VEH.om=0;}const nh=VEH.h+VEH.om*dt; // 曲がり始めと終わりはなめらかに
   const nx=VEH.x+fx*VEH.v*dt,nz=VEH.z+fz*VEH.v*dt;
   const mdir=Math.abs(VEH.v)>0.05?Math.sign(VEH.v):Math.sign(t),mb=VEH.tip?null:mobBlock(nx,nz,mdir);
   let hit=mb?null:hitRock(nx,nz,nh);if(mb){mobStuck(mb,Math.abs(VEH.v),mdir);VEH.h=nh;VEH.v=-mdir*Math.min(0.4,Math.abs(VEH.v)*0.2);}
@@ -1237,15 +1239,28 @@ function startDrive(){if(DRIVE.on)return;DRIVE.on=true;if(editMode!=='view')setE
   const c=cityAt(VEH.x,VEH.z);toast(c?`${c.name}から出発します。左下の十字キー（キーボードは矢印キーかW/A/S/D）で運転します`:'左下の十字キー（キーボードは矢印キーかW/A/S/D）で運転します');renderViewBar();}
 function stopDrive(){if(!DRIVE.on)return;DRIVE.on=false;VEH.v=0;speedNow=0;driving=false;STICK.x=STICK.y=0;DPAD.clear();document.getElementById('drivehud').style.display='none';document.getElementById('bDrive').textContent='▶ 運転';vnUpdate();document.getElementById('bDrive').classList.remove('on');saveWorld();
   const c=cityAt(VEH.x,VEH.z);toast(c?`${c.name}に停車しました。ここでは改造できます`:'停車しました（改造は都市の中でだけできます）');}
-/* 運転中のカメラ（作者の希望 2026-12-16）：回転・ズーム・角度を段階で切り替える */
-const DCAM={rot:8,zoom:3,tilt:[0.07,0.26,0.62],tiltN:['低め','ふつう','高め'],zoomN3:['近い','ふつう','遠い'],zoomN2:['近い','遠い']};
-function dcamDist(z){const k=DCAM.zoom===2?[0,2][z]:z;return [L*0.95+8,L*1.55+14,L*2.4+26][k]*TN.camD;}
-function dcamApply(){const N=DCAM.rot;cam.tx=0;cam.tz=0;cam.ty=FY+(DRIVE.ct===0?1.0:1.6)+TN.camH;
-  camGoal={yaw:-Math.PI/2*FRONT+DRIVE.cr*2*Math.PI/N,pitch:[TN.camP0,TN.camP1,TN.camP2][DRIVE.ct],dist:dcamDist(DRIVE.cz)};dcamLabel();}
-function dcamLabel(){const el=document.getElementById('camSt');if(!el)return;const N=DCAM.rot,r=((DRIVE.cr%N)+N)%N;const dir=r===0?'後ろから':r*2===N?'前から':'回転'+Math.round(r*360/N)+'°';
-  el.textContent=dir+'・'+(DCAM.zoom===2?DCAM.zoomN2:DCAM.zoomN3)[DRIVE.cz]+'・'+DCAM.tiltN[DRIVE.ct];}
-function dcamStep(k,d){if(!DRIVE.on)return;if(k==='r')DRIVE.cr+=d;else if(k==='z')DRIVE.cz=clamp(DRIVE.cz+d,0,DCAM.zoom-1);else if(k==='t')DRIVE.ct=clamp(DRIVE.ct+d,0,DCAM.tilt.length-1);dcamApply();}
-function setDriveCam(){DRIVE.cr=0;DRIVE.cz=Math.min(1,DCAM.zoom-1);DRIVE.ct=1;dcamApply();}
+/* カメラ（作者の指示 2026-12-20「切り替わりの角度を廃止して、滑らかに」「もっと上を向けるように」「滑らかな左右移動」）：
+   段階はない。camGoal＝めざす向き・距離・場所へ、なめらかに寄っていく。運転中も工房も同じ関数を使う */
+const camPMin=()=>mode==='out'||DRIVE.on?-TN.camUp:0.12,camPMax=()=>DRIVE.on?1.45:1.553;
+const dcamMid=()=>(L*1.55+14)*TN.camD;
+function camG(){const d={yaw:cam.yaw,pitch:cam.pitch,dist:cam.dist,tx:cam.tx,tz:cam.tz};camGoal=Object.assign(d,camGoal||{},{k:16});return camGoal;}
+// 回す・傾ける（ラジアン）、近づく・離れる（倍）、左右・上下へずらす（画面の点）
+function camTurn(dy,dp){const g=camG();g.yaw+=dy;g.pitch=clamp(g.pitch+dp,camPMin(),camPMax());if(!DRIVE.on){if(planView&&g.pitch<1.4){planView=false;curView='iso';VS.cutKey='';if(CAMHOLD)CAMHOLD.re=1;else renderViewBar();}}}
+function camZoom(m){const g=camG();g.dist=DRIVE.on?clamp(g.dist*m,(L*0.5+5)*TN.camD,(L*3.2+34)*TN.camD):clamp(g.dist*m,4,140);}
+function camPan(dx,dy){const g=camG(),c=Object.assign({},cam);cam.tx=g.tx;cam.tz=g.tz;cam.yaw=g.yaw;cam.pitch=g.pitch;cam.dist=g.dist;panBy(dx,dy);g.tx=cam.tx;g.tz=cam.tz;Object.assign(cam,c);}
+// 押している間ずっと動かすボタン。what＝r 回す・t 角度・z ズーム・x 左右・y 上下、d＝向き
+let CAMHOLD=null;
+function camRun(h,dt){const k=h[0],d=h[1];if(k==='r')camTurn(d*dt*1.5,0);else if(k==='t')camTurn(0,d*dt*0.8);else if(k==='z')camZoom(Math.exp(d*dt*1.1));else if(k==='x')camPan(-d*dt*420,0);else camPan(0,-d*dt*420);}
+function camHold(b,k,d){b.style.touchAction='none';b.addEventListener('pointerdown',e=>{if(e.button)return;CAMHOLD={h:[k,d],id:e.pointerId};camRun([k,d],0.07);});b.onclick=e=>{if(!e.detail)camRun([k,d],0.25);};b.oncontextmenu=e=>e.preventDefault();}
+for(const ev of['pointerup','pointercancel'])addEventListener(ev,e=>{if(CAMHOLD&&CAMHOLD.id===e.pointerId){const r=CAMHOLD.re;CAMHOLD=null;if(r)renderViewBar();}},true); // 押している間はボタンを作り直さない（離したことが分からなくなるため）
+addEventListener('blur',()=>{CAMHOLD=null;});
+function camTick(dt){if(CAMHOLD)camRun(CAMHOLD.h,dt);
+  const g=camGoal;if(g){const k=1-Math.exp(-dt*(g.k||TN.camS));let on=false;for(const n of['yaw','pitch','dist','tx','tz']){if(g[n]==null)continue;const d=g[n]-cam[n],e=n==='dist'?0.02:n[0]==='t'?0.01:0.001;if(Math.abs(d)<e)cam[n]=g[n];else{cam[n]+=d*k;on=true;}}if(!on&&!CAMHOLD)camGoal=null;}
+  if(DRIVE.on)dcamLabel();}
+function dcamLabel(){const el=document.getElementById('camSt');if(!el)return;const D=180/Math.PI,r=Math.round(Math.abs(Math.atan2(Math.sin(cam.yaw+Math.PI/2*FRONT),Math.cos(cam.yaw+Math.PI/2*FRONT)))*D),p=Math.round(cam.pitch*D);
+  const t=(r<3?'後ろから':r>177?'前から':'回転'+r+'°')+'・'+Math.round(cam.dist)+'m・'+(p<0?'見上げる'+-p+'°':'見下ろす'+p+'°');if(el.textContent!==t)el.textContent=t;}
+function dcamApply(){cam.ty=FY+1.6+TN.camH;}
+function setDriveCam(){dcamApply();const b=-Math.PI/2*FRONT;camGoal={yaw:b+Math.round((cam.yaw-b)/(2*Math.PI))*2*Math.PI,pitch:TN.camP1,dist:dcamMid(),tx:0,tz:0};}
 // 画面の表示（速度・地面・近くの場所・小地図）
 function updateHud(st){const el=document.getElementById('hudTxt');if(!el)return;warnTick();DRIVE.hudT=(DRIVE.hudT||0)+1;if(DRIVE.hudT%6)return;cityBtnTick();
   const [p,d]=nearestPlace();const kmh=Math.round(Math.hypot(VEH.v,VEH.vs||0)/3/DRIVE_TEST*3.6*10)/10;const [fx,fz]=fwdW();const deg=(Math.atan2(fx,-fz)*180/Math.PI+360)%360;const dir=['北','北東','東','南東','南','南西','西','北西'][Math.round(deg/45)%8];
@@ -1267,7 +1282,7 @@ function updateHud(st){const el=document.getElementById('hudTxt');if(!el)return;
   addEventListener('keyup',e=>{if(!AK[e.key])return;DPAD.delete(AK[e.key]);upd();},true);
   addEventListener('blur',()=>{DPAD.clear();upd();});})();
 document.getElementById('bDriveCam').onclick=()=>setDriveCam();
-document.querySelectorAll('#hudCam [data-dc]').forEach(b=>b.onclick=()=>{const v=b.dataset.dc;dcamStep(v[0],+v.slice(1));});
+document.querySelectorAll('#hudCam [data-dc]').forEach(b=>{const v=b.dataset.dc;camHold(b,v[0],+v.slice(1));});
 document.getElementById('bWx').onclick=()=>{WX.mode=(WX.mode+1)%3;WX.storm=WX.mode===2;wxLabel();if(!timeScale)wxTick(9);toast(['天気を自動にしました（場所と時刻で変わります）','晴れにしました','砂嵐が来ました。遠くが見えなくなります'][WX.mode]);};
 
 /* ---- 資源の場所：見つける・調べる・掘る ---- */
@@ -1814,7 +1829,7 @@ function loop(now){
   const wasNight=isNight(),ad=timeScale?dt:0;ANIMT+=ad; // ad＝見た目の動きに使う時間（停止中は0）
   gameMin+=dt*GAMESPEED();lifeTick(dt*GAMESPEED()/60);burnFuel(0,dt*GAMESPEED()/60);
   driveUpdate(dt);updateWorld(ad);updateCrew(ad);updateDoors(ad);keyTick(dt);
-  if(camGoal){const k=Math.min(1,dt*TN.camS);cam.yaw+=(camGoal.yaw-cam.yaw)*k;cam.pitch+=(camGoal.pitch-cam.pitch)*k;const gd=camGoal.dist!=null;if(gd)cam.dist+=(camGoal.dist-cam.dist)*k;if(Math.abs(camGoal.yaw-cam.yaw)<0.002&&Math.abs(camGoal.pitch-cam.pitch)<0.002&&(!gd||Math.abs(camGoal.dist-cam.dist)<0.02)){cam.yaw=camGoal.yaw;cam.pitch=camGoal.pitch;if(gd)cam.dist=camGoal.dist;camGoal=null;}}
+  camTick(dt);
   wxTick(ad);
   perfFrame(()=>frame(dt),now);landAuto(dt);updateConfirm();
   const m=Math.floor(gameMin)%1440;if(m!==lastMin){lastMin=m;document.getElementById('clock').textContent=String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');}
