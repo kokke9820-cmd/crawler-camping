@@ -1039,9 +1039,9 @@ function glFrame(sky){
   else{useMain(sky.light,true);if(!THUMBING)drawMesh(GM.world);}
   penEnd(sky);// ペン画の風景（map.js）
   // 重さの試験（作者の希望 2026-12-16）：同じ車両を並べて描く。元の車両はいちばん最後に描く（乗組員の名札などのため）
-  {const VP0=VPm,offs=perfOffsets();for(let q=0;q<offs.length;q++){const o=offs[q],main=q===offs.length-1;PERF.main=main;
+  {const VP0=VPm,offs=perfOffsets();penVehBegin(fa);for(let q=0;q<offs.length;q++){const o=offs[q],main=q===offs.length-1;PERF.main=main;
     VPm=o?M4.mul(VP0,M4.tr(o[0],0,o[1])):VP0;setMainCommon(sky);drawVehBody(sky,t,main);}
-    VPm=VP0;setMainCommon(sky);PERF.main=true;PERF.cat='その他';}
+    VPm=VP0;penVehEnd(sky);setMainCommon(sky);PERF.main=true;PERF.cat='その他';}
   // ---- 粉じん（ビルボード） ----
   if(dust.length){
     if(!sprVAO){const vao=gl.createVertexArray();gl.bindVertexArray(vao);const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);
@@ -1795,6 +1795,7 @@ pdApply();pdScan();afterLoad(()=>setInterval(pdScan,600));
   {const rb=document.createElement('button');rb.textContent='▣ 小窓の位置を全部元に戻す';rb.onclick=()=>{try{pdReset();}catch(e){}toast('小窓の位置を元に戻しました');};menu.appendChild(rb);}
   {const pb=document.createElement('button');pb.textContent='📊 重さを測る';pb.onclick=()=>perfToggle();menu.appendChild(pb);}
   {const pb=document.createElement('button'),tx=()=>pb.textContent='🖋 ペン画の風景：'+(PEN.on?'オン':'オフ');tx();pb.onclick=()=>{penToggle();tx();toast(PEN.on?'運転中の風景をペン画にします':'風景を元の見た目に戻しました');};menu.appendChild(pb);}
+  {const pb=document.createElement('button'),tx=()=>pb.textContent='🎨 車両の水彩：'+(PEN.veh?'オン':'オフ');tx();pb.onclick=()=>{penVehToggle();tx();toast(PEN.veh?'運転中の車両にも水彩とペン画の効果を付けます':'車両を元の見た目に戻しました');};menu.appendChild(pb);}
   {const tb2=document.createElement('button');tb2.textContent='🏠 タイトル画面へ';tb2.onclick=()=>{save();try{sessionStorage.removeItem('crawlerMode');sessionStorage.removeItem('crawlerNoTitle');}catch(e){}location.reload();};menu.appendChild(tb2);}
   const close=()=>{menu.style.display='none';};
   bm.onclick=e=>{e.stopPropagation();if(menu.style.display==='flex'){close();return;}const r=bm.getBoundingClientRect();menu.style.display='flex';menu.style.top=(r.bottom+6)+'px';menu.style.right=Math.max(8,innerWidth-r.right)+'px';};

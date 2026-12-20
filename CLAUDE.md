@@ -364,6 +364,9 @@
   - 描き方：風景だけを別の絵に描き、奥行きの変わり目から線を出して重ね、奥行きごと画面へ移してから車両を描く（丘の向こうの車両は正しく隠れる）。にじみ・斜線・地面の線は世界の位置に貼り付け、遠さに合わせて大きさを変えるので、走っても画面の上を流れない。紙のざらつきは画面に固定。霧の先の影（山稜・段の崖・目印）は細い線でふちどる。灯りのともる窓は明るいまま。
   - 重さ：作者のPC（GTX 1050）で1コマあたり約1〜4ミリ秒増える。三角形は増えない。iPadの実機ではまだ試していない。使えない端末では知らせてオフのまま。
   - 中身は js/map.js の最後の PEN・PEN_FS・penBegin・penEnd・penEdge・penToggle と、js/game.js の glFrame の2か所・「≡」のボタン。見比べる道具は D:\Documents\voxel-tools\city_art\pen9.js。画像 D:\Documents\voxel-tools\game_shots\2026-12-19\pen\ の pen_compare_a.jpg・pen_compare_b.jpg（左が今まで、右がペン画）。
+  - 車両の水彩（作者の指示 2026-12-20「車両への水彩エフェクトをオンオフできるように」）：「≡」→「🎨 車両の水彩：オン／オフ」（最初はオフ＝私の判断。端末に覚える：crawlerPenVeh）。風景のペン画とは別に切り替えられる。オンにすると、運転中の車両に輪郭線・影の斜線・絵の具のむらとにじみ・紙のざらつきが付く。模様は車両に貼り付くので、走っても車体の上を流れない。手すり・アンテナなど細い物は線で太らせない。煙・火・弾には付けない。工房・車庫の絵には付かない。
+    - 重さ：作者のPC（1024×768）で1コマの時間は、オンとオフで差が見分けられなかった（小型運搬車 約15ミリ秒、移動要塞 約24〜30ミリ秒）。iPadの実機では試していない。
+    - 中身は js/map.js の penVehBegin・penVehEnd・penHold・penVehToggle と PEN_FS の #ifdef VEH、js/game.js の glFrame と「≡」のボタン。調整パネルの値は TN の vpL・vpD・vpB・vpH。見比べる道具は voxel-tools\city_art の vpen9.js。画像 D:\Documents\voxel-tools\game_shots\2026-12-20\penveh\。
 
 ## 車両の設計
 

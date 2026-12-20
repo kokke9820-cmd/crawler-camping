@@ -3103,27 +3103,50 @@ const PEN_VS=`#version 300 es
 void main(){vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);gl_Position=vec4(p,0.,1.);}`;
 const PEN_FS=`#version 300 es
 precision highp float;precision highp sampler2D;
-uniform sampler2D uC,uD,uN;uniform vec2 uRes,uF,uNF,uVeh,uRot;uniform vec3 uR,uU,uW,uEye,uLD,uHaze,uLight;uniform float uS,uN0;uniform vec4 uPn[4]; // 調整できる値（js/tune.js）
+uniform sampler2D uC,uD,uN;uniform vec2 uRes,uF,uNF,uVeh,uRot;uniform vec3 uR,uU,uW,uEye,uLD,uHaze,uLight;uniform float uS,uN0;uniform vec4 uPn[4],uVp; // 調整できる値（js/tune.js）。uVp＝車両に掛ける倍率（線・線の多さ・にじみ・斜線。風景は全部1）
 out vec4 o;
 float W(vec2 q){float d=texture(uD,q/uRes).r*2.-1.;return((uNF.y+uNF.x)-d*(uNF.y-uNF.x))/(2.*uNF.x*uNF.y);}
 vec3 ray(vec2 q){vec2 n=q/uRes*2.-1.;return uW+uR*(n.x/uF.x)+uU*(n.y/uF.y);}
 float lum(vec3 c){return dot(c,vec3(.3,.59,.11));}
 vec4 tx(vec2 p){return texture(uN,p);}
+vec3 Cc=vec3(0.);
+#ifdef VEH
+// 車両だけの絵は、描いた所の濃さが掛かった色で入っている。何もない所は、真ん中の色で代わりをする
+vec4 px(vec2 p){vec4 t=texture(uC,p);t.rgb/=max(t.a,.004);return t;}
+vec3 cx(vec2 p){vec4 t=px(p);return t.a<.5?Cc:t.rgb;}
+#else
+vec4 px(vec2 p){return texture(uC,p);}
+vec3 cx(vec2 p){return texture(uC,p).rgb;}
+#endif
 void main(){
   vec2 q=gl_FragCoord.xy;vec4 pn=tx(q/(uS*256.)),pb=tx(q/(uS*1500.)+.37);
   vec2 wob=(tx(q/(uS*420.)).rg-.5)*uPn[2].w*uS;vec2 e=clamp(floor(q+wob)+.5,vec2(4.5),uRes-4.5);    // 手で引いた線のゆれ（奥行きは画素の真ん中で読む）
   float ang=uS/(uF.y*uRes.y*.5),g=max(1.,floor(uS*(.7+.8*pb.b)*uPn[0].y+.5));
-  vec4 C=texture(uC,q/uRes);float w0=W(q),z=1./w0;
+  vec4 C=px(q/uRes);Cc=C.rgb;float w0=W(q),z=1./w0;
   // 輪郭線
   float a=W(e),l=W(e-vec2(g,0)),r=W(e+vec2(g,0)),d=W(e-vec2(0,g)),u=W(e+vec2(0,g));
   float k=g/uS*ang,mx=max(max(a,max(l,r)),max(d,u));
   float lp=max(abs(l+r-2.*a),abs(u+d-2.*a))/(mx*k),gr=max(abs(l-r),abs(u-d))/(2.*mx*k);
-  float zl=1./mx,ed=smoothstep(.42,1.15,lp*uPn[0].z/(1.+gr*.8));
-  vec3 cl=texture(uC,(e-vec2(g,0))/uRes).rgb,cr=texture(uC,(e+vec2(g,0))/uRes).rgb,cd=texture(uC,(e-vec2(0,g))/uRes).rgb,cu=texture(uC,(e+vec2(0,g))/uRes).rgb;
+  float zl=1./mx;
+#ifdef VEH
+  if(z>uNF.y*.9){w0=mx;z=zl;} // ふちの点は、となりの車両の奥行きで前後を決める
+#endif
+  float ed=smoothstep(.42,1.15,lp*uPn[0].z*uVp.y/(1.+gr*.8));
+  vec3 cl=cx((e-vec2(g,0))/uRes),cr=cx((e+vec2(g,0))/uRes),cd=cx((e-vec2(0,g))/uRes),cu=cx((e+vec2(0,g))/uRes);
   float bl=max(.06,lum(uLight)*.5),ce=max(abs(lum(cl)-lum(cr)),abs(lum(cu)-lum(cd)))/(bl+lum(cl+cr+cd+cu)*.25);
-  ed=max(ed,smoothstep(.16,.42,ce*uPn[0].z)*.75);
+  ed=max(ed,smoothstep(.16,.42,ce*uPn[0].z*uVp.y)*.75);
   vec3 cm=(cl+cr+cd+cu)*.25;float fg=max(smoothstep(.03,.2,distance(cm,uHaze)),1.-smoothstep(50.,160.,zl));
   ed*=fg*mix(1.,.6,smoothstep(80.,2200.,zl))*(.62+.5*pb.g);
+#ifdef VEH
+  // 手すり・アンテナなど細い物は、線で太らせない（まわり8点のうち、同じ奥行きの点の数で太さを見る）
+  float th=0.;for(int i=0;i<8;i++){float an=float(i)*.7854+.3;vec2 rp=e+floor(vec2(cos(an),sin(an))*4.5*uS+.5);th+=step(abs(W(rp)-mx),mx*.035);}
+  ed*=mix(.22,1.,smoothstep(1.5,3.6,th));
+  #define PV mix(1.,uPn[2].x,.45)
+  #define PY uPn[2].z*.5
+#else
+  #define PV uPn[2].x
+  #define PY uPn[2].z
+#endif
   // にじみと紙
   float sky=1.-C.a;vec3 c=C.rgb;
   if(C.a>.01){
@@ -3139,13 +3162,19 @@ void main(){
     vec2 sv=vec2(X.x+X.y*.63,X.z+X.y*.47);
     vec4 m0=tx(sv/(p0*170.)),m1=tx(sv/(p0*340.)),M=mix(m0,m1,lf);vec4 b0=tx(sv/(p0*900.)+.2),b1=tx(sv/(p0*1800.)+.2),B=mix(b0,b1,lf);
     float L0=lum(c);
-    vec3 av=(texture(uC,(q+vec2(3.2,1.)*uS)/uRes).rgb+texture(uC,(q+vec2(-1.,3.2)*uS)/uRes).rgb+texture(uC,(q-vec2(3.2,1.)*uS)/uRes).rgb+texture(uC,(q-vec2(-1.,3.2)*uS)/uRes).rgb)*.25;
+    vec3 av=(cx((q+vec2(3.2,1.)*uS)/uRes)+cx((q+vec2(-1.,3.2)*uS)/uRes)+cx((q-vec2(3.2,1.)*uS)/uRes)+cx((q-vec2(-1.,3.2)*uS)/uRes))*.25;
     c+=clamp((c-av)*.55,-.12,.12);                                        // 絵の具のふちが濃くなる
     float gy=lum(c);c=max(vec3(0.),mix(vec3(gy),c,uPn[1].w));
     float lt=max(.12,lum(uLight)),s=clamp(gy/lt,0.,1.4);
     float st=(floor(s*6.+(B.r-.5)*1.1)+.5+smoothstep(.35,.65,fract(s*6.+(B.r-.5)*1.1))-.5)/6.;c*=mix(1.,clamp(st/max(s,.02),.8,1.3),uPn[2].y); // 塗りの段
-    c*=1.+((B.g-.45)+(M.r-.5))*uPn[1].y;
-    c=lt*pow(max(c/lt,0.),vec3(uPn[2].x));float wp=smoothstep(.52,.78,B.b+(M.r-.5)*.2);c=mix(c,vec3(1.,.965,.9)*lt*1.02,uPn[2].z+.05*wp);c*=1.+.07*wp; // 明るくして、紙の白が透ける
+    c*=1.+((B.g-.45)+(M.r-.5))*uPn[1].y*uVp.z;
+#ifdef VEH
+    // 大きな色むら：明るくにじむ所と濃くたまる所。暖かい色と冷たい色へ少しふれる
+    vec4 V0=tx(sv/7.3+.13),V1=tx(sv/2.6+.61);float vw=(V0.r-.46)*1.1+(V1.g-.45)*.55,vt=V0.b-.5;
+    c*=1.+vw*.5*uVp.z;c*=1.+vec3(.16,.0,-.16)*vt*uVp.z;
+    c=mix(c,c*.72,smoothstep(.035,.0,abs(vw-.10))*.30*min(1.,uVp.z)*smoothstep(.02,.006,px)); // 乾いたにじみのふちの線
+#endif
+    c=lt*pow(max(c/lt,0.),vec3(PV));float wp=smoothstep(.52,.78,B.b+(M.r-.5)*.2);c=mix(c,vec3(1.,.965,.9)*lt*1.02,PY+.05*wp);c*=1.+.07*wp; // 明るくして、紙の白が透ける
     float em=smoothstep(1.2,1.6,L0/lt);c=mix(c,C.rgb,em);                  // 灯りのともる窓などは明るいまま
     // 影の斜線
     float hz=(1.-smoothstep(150.,800.,z))*(1.-smoothstep(.72,.9,n.y)),t1=smoothstep(.34,.12,nl),t2=smoothstep(.02,-.25,nl),hk=0.;
@@ -3155,19 +3184,32 @@ void main(){
       hk+=al*max(t1*(1.-smoothstep(.35,1.15,y1)),t2*(1.-smoothstep(.3,1.05,y2)));}
     hk*=(1.-em)*hz*fg*smoothstep(.36,.62,M.r*.6+B.g*.4+.04);
     vec3 ink=mix(uPn[3].rgb,vec3(.25,.19,.21),smoothstep(60.,1200.,z))*mix(.35,1.,min(1.,lt));
-    c=mix(c,min(c*.62,c*.4+ink*.5),hk*uPn[0].w);
+    c=mix(c,min(c*.62,c*.4+ink*.5),hk*uPn[0].w*uVp.w);
     // 地面の短いペンの線：模様の等高線を、ところどころだけ残す
     float gl=smoothstep(.55,.85,n.y)*(1.-smoothstep(90.,420.,z))*smoothstep(.53,.60,M.b*.45+B.r*.55),gk=0.;
     for(int i=0;i<2;i++){float sc=p0*(i==0?1.:2.),al=i==0?1.-lf:lf;vec2 gq=sv*vec2(.3,1.)/(sc*1500.);float v=textureLod(uN,gq,2.5).r*7.+float(i)*.37;vec2 gv=vec2(textureLod(uN,gq+vec2(.01,0),2.5).r*7.+float(i)*.37-v,textureLod(uN,gq+vec2(0,.01),2.5).r*7.+float(i)*.37-v)/.01*vec2(.3,1.)/(sc*1500.);gk+=al*(1.-smoothstep(.45,1.25,abs(fract(v)-.5)/max(length(gv)*px,1e-5)))*smoothstep(0.,.004,length(gv)*px);}
+    
+#ifndef VEH
     ed=max(ed,gk*gl*uPn[1].x);
-    c=mix(c,ink,min(1.,ed*uPn[0].x));
+#endif
+
+    c=mix(c,ink,min(1.,ed*uPn[0].x*uVp.x));
   }else{c=vec3(.16,.12,.12)*max(.3,lum(uLight));}
   float gp=(pn.a-.5);c*=1.+gp*uPn[1].z;                                         // 紙のざらつき
   // 空（うしろの絵）には、にじみと紙だけを薄く重ねる。山と空の境目の線も出す
   float sn=(pb.r-.42)*.5+gp*.3;vec3 sc=sn>0.?vec3(1.,.97,.91)*max(.1,lum(uLight)):vec3(.30,.24,.32)*max(.2,lum(uLight));float sa=min(.16,abs(sn)*(sn>0.?.6:.32));
-  if(ed>.01&&sky>.5){sc=mix(sc,uPn[3].rgb,ed);sa=max(sa,min(1.,ed*uPn[0].x*.94));}
+  if(ed>.01&&sky>.5){sc=mix(sc,uPn[3].rgb,ed);sa=max(sa,min(1.,ed*uPn[0].x*uVp.x*.94));}
+#ifdef VEH
+  sc=uPn[3].rgb*max(.5,min(1.,lum(uLight)+.2));sa=min(1.,ed*uPn[0].x*uVp.x*.94); // 外がわは、ふちどりの線だけ
+#endif
   float A=C.a+sa*sky;o=vec4((c*C.a+sc*sa*sky)/max(A,.001),A);
-  float zz=1./w0;gl_FragDepth=C.a<.01?1.:clamp(((uNF.y+uNF.x)/(uNF.y-uNF.x)-2.*uNF.y*uNF.x/((uNF.y-uNF.x)*zz))*.5+.5,0.,1.);
+  float zz=1./w0;gl_FragDepth=
+#ifdef VEH
+  A<.004
+#else
+  C.a<.01
+#endif
+  ?1.:clamp(((uNF.y+uNF.x)/(uNF.y-uNF.x)-2.*uNF.y*uNF.x/((uNF.y-uNF.x)*zz))*.5+.5,0.,1.);
 }`;
 function penNoise(){const N=256,D=new Uint8Array(N*N*4);let sd=77;const R=()=>{sd=(sd*1664525+1013904223)>>>0;return sd/4294967296;};
   const lay=(ch,oc)=>{const F=new Float32Array(N*N);let tot=0;for(const[n,a]of oc){const G=new Float32Array(n*n).map(()=>R());tot+=a;const s=n/N;for(let y=0;y<N;y++)for(let x=0;x<N;x++){const X=x*s,Y=y*s,i=X|0,j=Y|0;let u=X-i,v=Y-j;u=u*u*(3-2*u);v=v*v*(3-2*v);const i1=(i+1)%n,j1=(j+1)%n;F[y*N+x]+=a*((G[j*n+i]*(1-u)+G[j*n+i1]*u)*(1-v)+(G[j1*n+i]*(1-u)+G[j1*n+i1]*u)*v);}}
@@ -3186,7 +3228,7 @@ function penSize(w,h){const P=PEN;if(P.w===w&&P.h===h&&P.fm)return true;
   ok=ok&&gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE;gl.bindFramebuffer(gl.FRAMEBUFFER,null);P.w=w;P.h=h;return ok;}
 // 風景を描く前に呼ぶ。手前の限りを0.1mから1mへ広げて奥行きを細かくし、別の絵へ描き始める
 function penBegin(sky,fa,V){const P=PEN;P.act=false;if(!P.on||!TN.penOn||P.bad||!DRIVE.on||THUMBING)return;
-  try{if(!P.pg){P.pg=mkProg(PEN_VS,PEN_FS);P.nz=penNoise();P.vao=gl.createVertexArray();}if(!penSize(glc.width,glc.height))throw new Error('fb');}
+  try{if(!P.nz){P.nz=penNoise();P.vao=gl.createVertexArray();}if(!P.pg)P.pg=mkProg(PEN_VS,PEN_FS);if(!penSize(glc.width,glc.height))throw new Error('fb');}
   catch(e){console.warn('pen',e);P.bad=true;gl.bindFramebuffer(gl.FRAMEBUFFER,null);toast('この端末ではペン画の風景を使えません');return;}
   P.act=true;P.fa=fa;P.vp=VPm;const f=2*focal/CH,n=1;P.f=[f/(CW/CH),f];
   VPm=M4.mul(new Float32Array([P.f[0],0,0,0,0,f,0,0,0,0,(fa+n)/(n-fa),-1,0,0,2*fa*n/(n-fa),0]),V);
@@ -3197,9 +3239,29 @@ function penEnd(sky){const P=PEN;if(!P.act)return;P.act=false;const w=P.w,h=P.h;
   gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER,[gl.COLOR_ATTACHMENT0,gl.DEPTH_ATTACHMENT]);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
   const u=P.pg.u;gl.useProgram(P.pg.p);[['uC',P.tc],['uD',P.td],['uN',P.nz]].forEach(([k,t],i)=>{gl.activeTexture(gl.TEXTURE4+i);gl.bindTexture(gl.TEXTURE_2D,t);gl.uniform1i(u[k],4+i);});
   gl.uniform2f(u.uRes,w,h);gl.uniform2fv(u.uF,P.f);gl.uniform2f(u.uNF,1,P.fa);gl.uniform2f(u.uVeh,VEH.x%8192,VEH.z%8192);gl.uniform2f(u.uRot,Math.cos(VEH.h),Math.sin(VEH.h));gl.uniform1f(u.uN0,VEH.y);
-  gl.uniform3fv(u.uR,RT);gl.uniform3fv(u.uU,UP);gl.uniform3fv(u.uW,FW);gl.uniform3fv(u.uEye,eye);gl.uniform3fv(u.uLD,LDC);gl.uniform3fv(u.uHaze,HAZE.map(v=>v/255));gl.uniform3fv(u.uLight,sky.light);gl.uniform1f(u.uS,Math.max(1,h/900));
+  gl.uniform3fv(u.uR,RT);gl.uniform3fv(u.uU,UP);gl.uniform3fv(u.uW,FW);gl.uniform3fv(u.uEye,eye);gl.uniform3fv(u.uLD,LDC);gl.uniform3fv(u.uHaze,HAZE.map(v=>v/255));gl.uniform3fv(u.uLight,sky.light);gl.uniform1f(u.uS,Math.max(1,h/900));gl.uniform4f(u.uVp,1,1,1,1);
   gl.disable(gl.BLEND);gl.disable(gl.POLYGON_OFFSET_FILL);gl.depthFunc(gl.ALWAYS);gl.bindVertexArray(P.vao);gl.drawArrays(gl.TRIANGLES,0,3);gl.bindVertexArray(null);
   gl.enable(gl.BLEND);gl.enable(gl.POLYGON_OFFSET_FILL);gl.depthFunc(gl.LEQUAL);gl.activeTexture(gl.TEXTURE0);VPm=P.vp;setMainCommon(sky);}
+/* 車両の水彩（作者の指示 2026-12-20「車両への水彩エフェクトをオンオフできるように」）：運転中の車両だけを別の絵に描き、風景と同じ線・にじみ・紙を重ねてから、奥行きを比べて画面へ移す。
+   切り替えは「≡」→「🎨 車両の水彩」（端末に覚える：crawlerPenVeh）。模様は車両に貼り付くので、走っても車体の上を流れない。煙・火花・弾は、効果を付けずにあとから描く */
+PEN.veh=false;try{PEN.veh=localStorage.getItem('crawlerPenVeh')==='1';}catch(e){}
+function penVehBegin(fa){const P=PEN;P.va=false;P.q=[];if(!P.veh||P.bad||!DRIVE.on||THUMBING)return;
+  try{if(!P.nz){P.nz=penNoise();P.vao=gl.createVertexArray();}if(!P.pv){const[a,...b]=PEN_FS.split('\n');P.pv=mkProg(PEN_VS,a+'\n#define VEH\n'+b.join('\n'));}if(!penSize(glc.width,glc.height))throw new Error('fb');}
+  catch(e){console.warn('penV',e);P.bad=true;gl.bindFramebuffer(gl.FRAMEBUFFER,null);toast('この端末では水彩の効果を使えません');return;}
+  P.va=true;P.vfa=fa;gl.bindFramebuffer(gl.FRAMEBUFFER,P.fm);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);}
+// 車両を別の絵に描いている間は、煙などを後回しにする
+function penHold(f){if(!PEN.va)return false;PEN.q.push(f);return true;}
+function penVehEnd(sky){const P=PEN;if(!P.va)return;P.va=false;const w=P.w,h=P.h,f=2*focal/CH;
+  gl.bindFramebuffer(gl.READ_FRAMEBUFFER,P.fm);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,P.ft);gl.blitFramebuffer(0,0,w,h,0,0,w,h,gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT,gl.NEAREST);
+  gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER,[gl.COLOR_ATTACHMENT0,gl.DEPTH_ATTACHMENT]);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+  const u=P.pv.u;gl.useProgram(P.pv.p);[['uC',P.tc],['uD',P.td],['uN',P.nz]].forEach(([k,t],i)=>{gl.activeTexture(gl.TEXTURE4+i);gl.bindTexture(gl.TEXTURE_2D,t);gl.uniform1i(u[k],4+i);});
+  gl.uniform2f(u.uRes,w,h);gl.uniform2f(u.uF,f/(CW/CH),f);gl.uniform2f(u.uNF,1,P.vfa);gl.uniform2f(u.uVeh,0,0);gl.uniform2f(u.uRot,1,0);gl.uniform1f(u.uN0,0);
+  gl.uniform3fv(u.uR,RT);gl.uniform3fv(u.uU,UP);gl.uniform3fv(u.uW,FW);gl.uniform3fv(u.uEye,eye);gl.uniform3fv(u.uLD,LDC);gl.uniform3fv(u.uHaze,HAZE.map(v=>v/255));gl.uniform3fv(u.uLight,sky.light);gl.uniform1f(u.uS,Math.max(1,h/900));
+  gl.uniform4f(u.uVp,TN.vpL,TN.vpD,TN.vpB,TN.vpH);
+  gl.disable(gl.POLYGON_OFFSET_FILL);gl.bindVertexArray(P.vao);gl.drawArrays(gl.TRIANGLES,0,3);gl.bindVertexArray(null);
+  gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.enable(gl.POLYGON_OFFSET_FILL);gl.activeTexture(gl.TEXTURE0);setMainCommon(sky);const q=P.q;P.q=[];for(const g of q)g();}
+function penVehToggle(v){PEN.veh=v==null?!PEN.veh:!!v;try{localStorage.setItem('crawlerPenVeh',PEN.veh?'1':'0');}catch(e){}return PEN.veh;}
 // 霧の先の影（山稜・段の崖・目印）のふちにも細いペンの線を引く
 function penEdge(c,k){if(!PEN.on||!TN.penOn||PEN.bad)return;c.strokeStyle=`rgba(58,38,36,${(Math.min(1,k*1.2)*.6*Math.min(1.6,TN.penL/.85)).toFixed(2)})`;c.lineWidth=1.1;c.lineJoin='round';c.stroke();}
 function penToggle(v){PEN.on=v==null?!PEN.on:!!v;try{localStorage.setItem('crawlerPen',PEN.on?'1':'0');}catch(e){}return PEN.on;}
