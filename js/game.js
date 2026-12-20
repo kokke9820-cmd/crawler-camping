@@ -758,7 +758,7 @@ in vec3 aPos;in vec2 aCorner;in vec4 aCol;in float aSize;uniform mat4 uVP;unifor
 void main(){vC=aCol;vK=aCorner;gl_Position=uVP*vec4(aPos+(uR*aCorner.x+uU*aCorner.y)*aSize,1.);}`;
 const FS_SPR=`#version 300 es
 precision highp float;in vec4 vC;in vec2 vK;out vec4 o;void main(){float d=length(vK);if(d>1.)discard;o=vec4(vC.rgb,vC.a*(1.-smoothstep(0.35,1.,d)));}`;
-function mkProg(vs,fs){
+function mkProg(vs,fs){if(/in vec4 vHum;/.test(fs)&&!/vHum/.test(vs))vs=vs.replace(/void main\(\)\s*\{/,m=>'out vec4 vHum;\n'+m+'vHum=vec4(0.,0.,0.,-9.);');/* 人の塗り方の値。FS_MAIN を使うほかの描き方（石と草・街の家など）では「人ではない」を渡す */
   const sh=(t,src)=>{const s=gl.createShader(t);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));return s};
   const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,vs));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,fs));gl.linkProgram(p);
   if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));
