@@ -775,8 +775,8 @@ const _colCache={};
 function parseRGBA(s){if(_colCache[s])return _colCache[s];const m=s.match(/[\d.]+/g).map(Number);const r=[m[0]/255,m[1]/255,m[2]/255,m.length>3?m[3]:1];_colCache[s]=r;return r}
 // なめらかな面（部品の sm）：同じ点に集まる面の向きをならす。角（約46°より折れた所）はそのまま残す
 function smoothN(F){const M=new Map(),K=q=>Math.round(q[0]*2e3)*73856093^Math.round(q[1]*2e3)*19349663^Math.round(q[2]*2e3)*83492791;
-  const ks=F.map(f=>f.v.map(q=>{const k=K(q);let a=M.get(k);if(!a)M.set(k,a=[]);a.push(f.n);return k;}));
-  return F.map((f,i)=>ks[i].map(k=>{const n=f.n;let x=0,y=0,z=0;for(const m of M.get(k))if(m[0]*n[0]+m[1]*n[1]+m[2]*n[2]>0.69){x+=m[0];y+=m[1];z+=m[2];}const l=Math.hypot(x,y,z)||1;return[x/l,y/l,z/l];}));}
+  const ks=F.map(f=>f.v.map(q=>{const k=K(q);let a=M.get(k);if(!a)M.set(k,a=[]);if(!f.hd)a.push(f.n)/* hd＝角を立てたままの面 */;return k;}));
+  return F.map((f,i)=>f.hd?f.v.map(()=>f.n):ks[i].map(k=>{const n=f.n;let x=0,y=0,z=0;for(const m of M.get(k))if(m[0]*n[0]+m[1]*n[1]+m[2]*n[2]>0.69){x+=m[0];y+=m[1];z+=m[2];}const l=Math.hypot(x,y,z)||1;return[x/l,y/l,z/l];}));}
 function geomFromParts(parts,opt){
   opt=opt||{};const T=[],Lv=[];const ink=opt.ink||0;
   for(const p of parts){
