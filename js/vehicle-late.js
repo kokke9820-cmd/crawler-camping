@@ -29,7 +29,7 @@ PAINT.afReset={name:'装甲床を元の色に',col:'#8a8a70',v:1,floor:1,paintAF
     if(!gs.size){toast('囲んだ所に装甲床がありません');return false;}
     if(P.afReset){gs.forEach(g=>AFP.delete(k+':'+g));toast(`装甲床 ${gs.size}塊を元の色に戻しました`);return true;}
     const c=AFC.c||paintCols[0],cols=AFC.c?[c,afMix(c,-0.35),afMix(c,0.35)]:paintCols.slice();
-    gs.forEach(g=>AFP.set(k+':'+g,Object.assign({col:c,cols,pat:AFC.pat},ptExtra())));toast(`装甲床 ${gs.size}塊を塗りました（${PATTERNS[AFC.pat]||'単色'}）`);return true;}
+    gs.forEach(g=>AFP.set(k+':'+g,Object.assign({col:c,cols,pat:AFC.pat},ptExtra(AFP.get(k+':'+g)))));toast(`装甲床 ${gs.size}塊を塗りました（${PATTERNS[AFC.pat]||'単色'}）`);return true;}
   return _pr();};}
 EXTTABS['床・幌の色']=()=>{const sw=c=>`<div class="sw" style="background:${c}"></div>`;
   let h=SEP('装甲床の色')+BODYCOLS.map(([c,n])=>`<button class="it${AFC.c===c?' on':''}" data-afc="${c}" style="min-width:40px">${sw(c)}${n}</button>`).join('')
@@ -97,12 +97,12 @@ EDGET.apPaint={name:'装甲・灯り・装置を塗る',layer:'apaint',tabs:['�
 const apHas=(k,key)=>!!((ARM[k]&&ARM[k].has(key))||(ATT[k]&&ATT[k].has(key))||(SKIN[k]&&(SKIN[k].get(key)||{}).wa&&SKIN[k].get(key).wa.some(b=>b&&b.length)));
 {const _t=edgeTargets;edgeTargets=function(e){const E=EDGET[tool];if(E&&E.layer==='apaint'){const k=e.k!=null?e.k:curLv;const ok=apHas(k,e.i+','+e.j+','+e.d);return{ok,why:ok?'':'そこには装甲・灯り・装置がありません',segs:[[e.i,e.j,e.d]]};}return _t(e);};}
 {const _ap=edgeApply;edgeApply=function(e){const E=EDGET[tool];if(!(E&&E.layer==='apaint'))return _ap(e);if(!e||!epaint)return;const key=e.i+','+e.j+','+e.d,k=e.k!=null?e.k:curLv,dk=k+'|'+key;if(epaint.done.has(dk))return;epaint.done.add(dk);
-  if(!apHas(k,key))return;CFG.wpc=Object.assign({},CFG.wpc||{});if(APC){if(CFG.wpc[dk]!==APC){CFG.wpc[dk]=APC;epaint.changed=true;}}else if(dk in CFG.wpc){delete CFG.wpc[dk];epaint.changed=true;}};}
+  if(!apHas(k,key))return;CFG.wpc=Object.assign({},CFG.wpc||{});if(APC){const nv=ptKeep(APC,CFG.wpc[dk]);if(JSON.stringify(CFG.wpc[dk])!==JSON.stringify(nv)){CFG.wpc[dk]=nv;epaint.changed=true;}}else if(dk in CFG.wpc){delete CFG.wpc[dk];epaint.changed=true;}};}
 // ブロック・装甲床に付けた物：タップした所の近く（0.75m）を塗る
 {const _t=bsTap;bsTap=function(sx,sy){const E=EDGET[tool];if(!(E&&E.layer==='apaint'))return _t(sx,sy);
   const a=afPick(sx,sy),b=bkPick(sx,sy);const h=a&&(!b||a.t<b.t)?a:b;if(!h)return null;const xw=wallPick(sx,sy);if(xw&&xw.t<h.t-0.05)return null;
   const pts=[h.P];if(BKS&&BKS.mir)pts.push([h.P[0],h.P[1],-h.P[2]]);const near=BSW.filter(w=>CFG.bs[w.q]&&pts.some(p=>Math.hypot(p[0]-w.P[0],p[1]-w.P[1],p[2]-w.P[2])<0.75)).map(w=>w.q);
-  if(!near.length){toast('その近くに装甲・灯り・装置がありません');return true;}pushHist();for(const q of near){if(APC)CFG.bs[q].pc=APC;else delete CFG.bs[q].pc;}changed(true);toast(`${near.length}つを${APC?'塗りました':'元の色に戻しました'}`);return true;};}
+  if(!near.length){toast('その近くに装甲・灯り・装置がありません');return true;}pushHist();for(const q of near){if(APC)CFG.bs[q].pc=ptKeep(APC,CFG.bs[q].pc);else delete CFG.bs[q].pc;}changed(true);toast(`${near.length}つを${APC?'塗りました':'元の色に戻しました'}`);return true;};}
 EXTTABS['装甲の色']=()=>{const B=(a,v,on,n,sm,ic)=>`<button class="it${on?' on':''}" data-${a}="${v}">${ic||''}${n}${sm?`<small>${sm}</small>`:''}</button>`,sw=c=>`<div class="sw" style="background:${c||'linear-gradient(135deg,#6a6c48 50%,#8a8e90 50%)'}"></div>`;
   let h=SEP('色を選ぶ')+GEARCOLS.map(([c,n])=>B('apc',c,APC===c,n,'',sw(c))).join('')+B('apc','',!APC,'元の色','塗装を消す',sw(null));
   h+=SEP('1つずつ')+`<button class="it${tool==='apPaint'?' on':''}" data-tool="apPaint"><div style="font-size:15px;line-height:18px;margin-bottom:2px">🖌</div>塗る<small>壁はなぞる・ブロックと装甲床はタップ</small></button>`;
@@ -643,9 +643,10 @@ function bkFpGroup(B,S,d){const A=bkAxes(B),w=norm(v3.add(v3.add(v3.mul(A.t,d[0]
   for(const sp of[base].concat(subs))for(const f of sp.faces)f.dt=sp.dt;for(const f of det)f.dt=B.dd||0;
   const p=partOf(base.faces.concat(...subs.map(s=>s.faces),det));p.bk=k;return p;};}
 // ブロック全体を塗ると、面ごとの塗りは消える
-{const _s=bkSetPaint;bkSetPaint=function(B,v){_s(B,v);if(B)delete B.fp;};}
+const isKeep=v=>!!v&&typeof v==='object'&&(v.m==='keep'||v.d<0);   // 「今のまま」の塗りか（面ごとの塗りも、材質と汚れを残して色だけ変える）
+{const _s=bkSetPaint;bkSetPaint=function(B,v){_s(B,v);if(!B)return;if(isKeep(v)&&Array.isArray(B.fp))B.fp=B.fp.map(e=>({d:e.d,v:ptKeep(v,e.v)}));else delete B.fp;};}
 // 外壁1枚を塗る・元に戻すと、段ごとの塗りは消える
-{const _w=ptWallSet;ptWallSet=function(c){const r=_w(c);if(c)delete c.fb;return r;};}
+{const _w=ptWallSet;ptWallSet=function(c){const r=_w(c),v=PTAB()?ptBrush():null;if(c&&Array.isArray(c.fb)&&isKeep(v))c.fb=c.fb.map(e=>e?ptKeep(v,e):null);else if(c)delete c.fb;return r;};}
 // 外壁の段に重ねる板（窓の所はあける）
 const FBASE='#82643c';
 function wsWinRect(wst){if(!wst||wst==='glacis')return null;const ws=WSHAPE[wst];if(!ws)return{t:[0.1,0.9],y:[0.8,2.0]};if(ws.t&&ws.y)return{t:ws.t,y:ws.y};if(ws.r)return{t:[0.5-ws.r,0.5+ws.r],y:[ws.yc-ws.r,ws.yc+ws.r]};return{t:[0.1,0.9],y:[0.8,2.0]};}
@@ -663,11 +664,11 @@ function facePaintTap(x,y){if(!editable()){toast('改造は都市の中でだけ
   const bh=bkPick(x,y),wh=pickWall(x,y,'r');
   if(bh&&(!wh||bh.t<=wh.t+0.02)){const B=CFG.bk[bh.k];if(!B)return;pushHist();const ks=[bh.k];if(BKS.mir){const mi=CFG.bk.findIndex((o,k)=>k!==bh.k&&o&&bkSame(o,bkMirror(B)));if(mi>=0)ks.push(mi);}
     const d=bkLocalDir(B,norm(bh.n));let n=0;
-    for(const kk of ks){const O=CFG.bk[kk],S=bkFaceSet(O),gi=bkFpGroup(O,S,d);if(gi<0)continue;const fp=(Array.isArray(O.fp)?O.fp:[]).filter(e=>bkFpGroup(O,S,e.d)!==gi);if(v)fp.push({d,v});if(fp.length)O.fp=fp;else delete O.fp;n++;}
+    for(const kk of ks){const O=CFG.bk[kk],S=bkFaceSet(O),gi=bkFpGroup(O,S,d);if(gi<0)continue;const on=e=>bkFpGroup(O,S,e.d)===gi,A0=Array.isArray(O.fp)?O.fp:[],e0=A0.find(on),fp=A0.filter(e=>!on(e));if(v)fp.push({d,v:ptKeep(v,e0?e0.v:{m:O.k,d:O.dd})});if(fp.length)O.fp=fp;else delete O.fp;n++;}
     changed(true);toast(n?(v?'ブロックの面を塗りました':'ブロックの面を元に戻しました'):'その面は塗れません');return;}
   if(wh){const b=clamp(Math.floor((wh.py-lvY(wh.k))/(CABH/3)),0,2),key=wh.i+','+wh.j+','+wh.d;pushHist();
     const keys=[key];if(BKS.mir){const mk=wh.d===0?wh.i+','+(W-1-wh.j)+',0':wh.i+','+(W-2-wh.j)+',1';if(mk!==key)keys.push(mk);}
-    for(const kk of keys){if(!isRoomEdgeKey(wh.k,kk))continue;const c=Object.assign({},SKIN[wh.k].get(kk)||{});const fb=Array.isArray(c.fb)?c.fb.slice():[null,null,null];fb[b]=v||null;if(fb.some(Boolean))c.fb=fb;else delete c.fb;
+    for(const kk of keys){if(!isRoomEdgeKey(wh.k,kk))continue;const c=Object.assign({},SKIN[wh.k].get(kk)||{});const fb=Array.isArray(c.fb)?c.fb.slice():[null,null,null];fb[b]=ptKeep(v,fb[b]||{m:c.m||Object.keys(WALLNAT).find(q=>WALLNAT[q]===(c.body||CFG.body)),d:c.d})||null;if(fb.some(Boolean))c.fb=fb;else delete c.fb;
       if(Object.keys(c).length)SKIN[wh.k].set(kk,c);else SKIN[wh.k].delete(kk);}
     changed(true);toast(`外壁の${['下','中','上'][b]}の段を${v?'塗りました':'元に戻しました'}`);return;}
   toast('大型ブロックの面か、部屋の外壁をタップしてください');}
@@ -1180,9 +1181,9 @@ function bonDetail(base,x,z0,z1,cl){const b=bonOf();if(!b)return;const k=b.k,s=b
   const v=(CFG.endc||{}).B;if(v)try{paintApply(base.slice(n0),v);}catch(e){console.warn(e);}}return L;};}
 {const _bp=buildPalette;buildPalette=function(){_bp.apply(this,arguments);
   const n=document.querySelector('#pal [data-epaint="N"],[data-epaint="N"]');if(n&&!document.querySelector('[data-bpaint]')){const c=n.cloneNode(true);delete c.dataset.epaint;c.dataset.bpaint='1';c.innerHTML=c.innerHTML.replace('バンパー','ボンネット').replace(/<small>[^<]*<\/small>/,'<small>前に突き出す箱</small>');
-    n.parentNode.insertBefore(c,n.nextSibling);c.onclick=()=>{if(!editable()){toast('改造は都市の中でだけできます');return;}if(typeof ptSync==='function')ptSync();pushHist();CFG.endc=Object.assign({},CFG.endc||{});CFG.endc.B=EPC||null;changed(true);buildPalette();toast(EPC?'ボンネットを塗りました':'ボンネットを元の色に戻しました');};}
-  const al=document.querySelector('[data-epaint="all"]');if(al&&!al._bon){al._bon=1;al.addEventListener('click',()=>{CFG.endc=Object.assign({},CFG.endc||{});CFG.endc.B=CFG.endc.N||null;changed(true);});}};}
-{const _pw=ptWhole;ptWhole=function(){const r=_pw.apply(this,arguments);if(CFG.endc&&'N'in CFG.endc&&CFG.endc.B!==CFG.endc.N){CFG.endc.B=CFG.endc.N;changed(true);}return r;};}
+    n.parentNode.insertBefore(c,n.nextSibling);c.onclick=()=>{if(!editable()){toast('改造は都市の中でだけできます');return;}if(typeof ptSync==='function')ptSync();pushHist();CFG.endc=Object.assign({},CFG.endc||{});CFG.endc.B=ptKeep(EPC,CFG.endc.B)||null;changed(true);buildPalette();toast(EPC?'ボンネットを塗りました':'ボンネットを元の色に戻しました');};}
+  const al=document.querySelector('[data-epaint="all"]');if(al&&!al._bon){al._bon=1;al.addEventListener('click',()=>{CFG.endc=Object.assign({},CFG.endc||{});CFG.endc.B=ptKeep(EPC,CFG.endc.B)||null;changed(true);});}};}
+{const _pw=ptWhole;ptWhole=function(){const c0=CFG.endc,b0=(c0||{}).B,r=_pw.apply(this,arguments);if(CFG.endc&&CFG.endc!==c0&&'N'in CFG.endc){CFG.endc.B=ptKeep(ptBrush(),b0)||null;changed(true);}return r;};}
 // ボンネットの部品の絵：ゲームの形をそのまま小さく描く（講評で直した 2026-12-18）
 function bonThumb(k){const key='bon3_'+k;if(THUMB[key])return THUMB[key];const sv=CFG.bon,se=CFG.endc;try{CFG.bon={k,l:1,s:1};CFG.endc=null;const parts=[boxPart(-0.45,0.35,-1.2,0,FY+1.0,1.2,shadeHex(CAB,0.8))];
   bonParts(parts,0,-1.2,1.2,0.35);return THUMB[key]=thumbFromParts(parts,0.8,FY*0.6,0);}catch(e){console.warn(e);return null;}finally{CFG.bon=sv;CFG.endc=se;}}
