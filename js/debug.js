@@ -19,7 +19,7 @@ const G=[
  ['🖋 ペン画',[['penOn','ペン画にする'],['penL','線の濃さ',0,1.5,.01],['penW','線の太さ',.3,4,.05],['penD','線の多さ',.2,3,.05],['penJ','線のゆれ',0,10,.1],['penC','線の色'],['penH','影の斜線',0,1.5,.01],['penG','地面の短い線',0,1.5,.01],['penB','絵の具のにじみ',0,.8,.01],['penT','塗りの段',0,1,.01],['penP','紙のざらつき',0,.8,.01],['penY','紙の白さが透ける',0,.6,.01],['penS','絵の具の鮮やかさ',0,2.5,.01],['penV','絵の具の暗さ',.4,1.6,.01]]],
  ['🚚 車両の見た目',[['vehB','運転中の車両の明るさ',.3,2,.01],['vehF','陰になった面の明るさ',0,.6,.01],['grmK','汚れの強さ',0,1.6,.01],['grmC','泥と油の色'],['winC','夜の窓の灯りの色'],['glwK','夜の灯りのにじみ',0,2,.01]]],
  ['🎥 カメラ',[['camZ','画角（大きいと望遠）',.5,2.5,.01],['camD','車両からの距離',.4,3,.01],['camH','見る高さ（m）',-3,15,.1],['camP0','角度「低め」',.02,.6,.01],['camP1','角度「ふつう」',.05,1,.01],['camP2','角度「高め」',.2,1.5,.01],['camS','動く速さ（小さいとなめらか）',1,25,.5],['inX','なぞって回る長さ（ドット）',15,200,1],['inY','なぞって傾く長さ（ドット）',15,200,1]]],
- ['🛞 走りと手ごたえ',[['drvV','走る速さ',.2,5,.05],['drvA','加速',.2,5,.05],['drvB','止まる力',.2,5,.05],['drvT','曲がる速さ',.2,4,.05],['drvC','登れる坂',.5,2,.05],['drvS','車体が地面に合う速さ',.2,4,.05],['drvH','走るときの揺れ',0,6,.1],['dstK','土ぼこりの量',0,6,.1],['dstR','土ぼこりの大きさ',.3,6,.1],['dstA','土ぼこりの濃さ',0,1,.01]]],
+ ['🏁 走りと手ごたえ',[['drvV','走る速さ',.2,5,.05],['drvA','加速',.2,5,.05],['drvB','止まる力',.2,5,.05],['drvT','曲がる速さ',.2,4,.05],['drvC','登れる坂',.5,2,.05],['drvS','車体が地面に合う速さ',.2,4,.05],['drvH','走るときの揺れ',0,6,.1],['dstK','土ぼこりの量',0,6,.1],['dstR','土ぼこりの大きさ',.3,6,.1],['dstA','土ぼこりの濃さ',0,1,.01]]],
  ['🖥 画面と小窓',[['scB','画面の明るさ',.4,1.8,.01],['scC','画面のくっきりさ',.4,1.8,.01],['scS','画面の鮮やかさ',0,2.5,.01],['scH','画面の色合いを回す（度）',-180,180,1],['uiC','目立つ色'],['uiX','文字の色'],['uiB','小窓の色'],['uiA','小窓の濃さ',.2,1,.01],['uiP','十字キーの大きさ',.6,1.8,.01],['uiT','知らせが出ている秒数',.8,8,.1]]],
  ['⚖ 細かさと重さ',[['qTop','細かさの上限（2＝全部）',0,2,1],['autoQ','重いとき自動で減らす'],['hsD','家を細かく描く距離',.4,2,.05]]]];
 const DEF={};for(const[,L]of G)for(const q of L)DEF[q[0]]=q;
@@ -82,20 +82,21 @@ const st=document.createElement('style');st.textContent=`
 #tnBtn{position:fixed;right:0;top:45%;z-index:30;writing-mode:vertical-rl;padding:12px 7px;border-radius:10px 0 0 10px;background:#22343a;color:#d8f0ee;border:1px solid #5aa;border-right:0;font-size:13px;letter-spacing:.12em}
 #tnP{position:fixed;right:8px;top:60px;bottom:8px;width:min(350px,calc(100vw - 16px));z-index:30;display:flex;flex-direction:column;background:#16201ff2;border:1px solid #4a7a78;border-radius:12px;color:#e4f0ec;font-size:12.5px;overflow:hidden}
 #tnP.mini{bottom:auto;height:auto!important}#tnP.mini .tb,#tnP.mini .tf{display:none}
-#tnP button{font-size:12px;padding:6px 8px;min-height:34px;background:#2a3b3a;color:#e4f0ec;border-color:#4a6a68}#tnP button.on{background:#7fd0c4;color:#10201e;border-color:#7fd0c4}#tnP button:disabled{opacity:.4}
+#tnP button{font-size:12px;padding:6px 8px;min-height:36px;background:#2a3b3a;color:#e4f0ec;border-color:#4a6a68}#tnP button.on{background:#7fd0c4;color:#10201e;border-color:#7fd0c4}#tnP button:disabled{opacity:.4}
 #tnP .th{display:flex;align-items:center;gap:6px;padding:6px 8px;cursor:move;touch-action:none;background:#1f302f}#tnP .th b{flex:1;font-size:13.5px;white-space:nowrap}#tnP .th button{min-width:36px}
 #tnP .tf{display:flex;flex-wrap:wrap;gap:5px;padding:7px 8px;border-bottom:1px solid #35504e}#tnP .tf>button{flex:1 1 40%;touch-action:none;-webkit-touch-callout:none}
 #tnP .tb{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding:0 0 14px}
 #tnP input[type=search],#tnP textarea,#tnP select{font:inherit;font-size:13px;width:100%;background:#0f1817;color:#e4f0ec;border:1px solid #4a6a68;border-radius:8px;padding:7px 8px;user-select:text;-webkit-user-select:text}
-#tnP details{border-bottom:1px solid #2c4341}#tnP summary{padding:11px 10px;font-weight:700;font-size:13px;cursor:pointer;list-style:none;display:flex;align-items:center}#tnP summary::-webkit-details-marker{display:none}#tnP summary::before{content:'▸';width:16px;color:#7fd0c4}#tnP details[open]>summary::before{content:'▾'}#tnP summary i{margin-left:auto;font-style:normal;font-weight:400;font-size:11px;color:#ffcf7a}
+#tnP details{border-bottom:1px solid #2c4341}#tnP summary{padding:11px 10px;font-weight:700;font-size:13px;cursor:pointer;list-style:none;display:flex;align-items:center}#tnP summary::-webkit-details-marker{display:none}#tnP summary::before{content:'▸';width:16px;color:#7fd0c4}#tnP details[open]>summary::before{content:'▾'}#tnP summary i{margin-left:auto;font-style:normal;font-weight:400;font-size:12px;color:#ffcf7a}
 #tnP .r{display:grid;grid-template-columns:1fr auto auto auto;gap:2px 5px;align-items:center;padding:5px 8px 5px 10px}#tnP .r.ch{background:#ffcf7a14}#tnP .r.ch .nm{color:#ffcf7a}
 #tnP .r .nm{line-height:1.3}#tnP .r input[type=range]{grid-column:1/5;width:100%;height:28px;margin:0;accent-color:#7fd0c4;touch-action:pan-y}
 #tnP .r input[type=number]{width:74px;font:inherit;text-align:right;background:#0f1817;color:#e4f0ec;border:1px solid #4a6a68;border-radius:6px;padding:5px;user-select:text;-webkit-user-select:text}
 #tnP .r input[type=color]{width:74px;height:32px;padding:0;border:1px solid #4a6a68;border-radius:6px;background:none}
-#tnP .r .ib{padding:0;width:34px;font-size:14px}#tnP .r .pi{opacity:.4;filter:grayscale(1)}#tnP .r .pi.on{opacity:1;filter:none;background:#6a5020;border-color:#ffcf7a}
-#tnP .sw{width:74px}#tnP .v{padding:8px 10px 12px;display:flex;flex-wrap:wrap;gap:5px;align-items:center}#tnP .v small{flex-basis:100%;color:#9fbab5;line-height:1.5;font-size:11.5px}#tnP .v input[type=range]{flex:1;min-width:110px;accent-color:#7fd0c4}
+#tnP .r .ib{padding:0;width:36px;font-size:14px}#tnP .r .pi{opacity:.4;filter:grayscale(1)}#tnP .r .pi.on{opacity:1;filter:none;background:#6a5020;border-color:#ffcf7a}
+#tnP .sw{width:74px}#tnP .v{padding:8px 10px 12px;display:flex;flex-wrap:wrap;gap:5px;align-items:center}#tnP .v small{flex-basis:100%;color:#9fbab5;line-height:1.5;font-size:12px}#tnP .v input[type=range]{flex:1;min-width:110px;accent-color:#7fd0c4}
 #tnBar{position:fixed;top:0;bottom:0;width:44px;margin-left:-22px;z-index:3;display:none;cursor:ew-resize;touch-action:none}#tnBar i{position:absolute;left:21px;top:0;bottom:0;width:2px;background:#fff;box-shadow:0 0 5px #000}#tnBar b{position:absolute;top:42%;font-size:13px;background:#10201ecc;color:#fff;padding:3px 9px;border-radius:8px;white-space:nowrap}#tnBar b:first-child{right:28px}#tnBar b:last-child{left:28px}
-@media(max-width:700px){#tnP{top:auto;height:48vh}}`;document.head.appendChild(st);
+@media(pointer:coarse){#tnP button{min-height:40px}#tnP .r .ib{width:40px}}
+@media(max-width:700px){#tnP{top:auto;height:48vh}#tnP.mini{top:172px;width:auto}}`;document.head.appendChild(st);
 const btn=document.createElement('button');btn.id='tnBtn';btn.textContent='調整パネル';document.body.appendChild(btn);
 const el=document.createElement('div');el.id='tnP';document.body.appendChild(el);
 el.innerHTML=`<div class="th"><b>🎛 調整パネル</b><button data-a="undo" aria-label="1つ前に戻す">↶</button><button data-a="mini" aria-label="たたむ・開く">▁</button><button data-a="close" aria-label="しまう">✕</button></div>
@@ -139,11 +140,13 @@ const ACT={undo(){const h=S.hist.pop();if(h)setV(h);},mini(){S.fold=!S.fold;fold
   base(){if(S.holdA)hold(false);S.A=Object.assign({},TN);S.An='さっき覚えた値';head();toast('今の見た目を「前」として覚えました');},all(){if(reset(Object.keys(DEF)))toast('全部を最初に戻しました（↶ で取り消せます）');},
   exp(){save('crawler_tune_'+new Date().toISOString().slice(0,10)+'.json',pack(),'application/json');},cpy(){copy(pack());},imp(){el.querySelector('input[type=file]').click();},pst(){ioBox('',true);},sav(){nameBox();},fix(){pinWrite();},fixc(){copy(fixText());},
   drive(){DRIVE.on?stopDrive():startDrive();view();},stop(){setTS(timeScale?0:tsLast||1);view();}};
-el.addEventListener('click',e=>{const a=e.target.closest('[data-a]');if(a&&ACT[a.dataset.a])ACT[a.dataset.a]();const w=e.target.closest('[data-w]');if(w){WX.mode=+w.dataset.w;wxLabel();view();}});
+el.addEventListener('click',e=>{const a=e.target.closest('[data-a]');if(a&&ACT[a.dataset.a])ACT[a.dataset.a]();const w=e.target.closest('[data-w]');if(w){WX.mode=+w.dataset.w;still();wxLabel();view();}});
 {const h=A('hold');h.addEventListener('pointerdown',e=>{e.preventDefault();try{h.setPointerCapture(e.pointerId);}catch(x){}hold(true);});for(const n of['pointerup','pointercancel','lostpointercapture','blur'])h.addEventListener(n,()=>hold(false));h.addEventListener('contextmenu',e=>e.preventDefault());h.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter')hold(true);});h.addEventListener('keyup',()=>hold(false));}
 el.querySelector('input[type=file]').addEventListener('change',async e=>{const f=e.target.files[0];if(f)take(await f.text());e.target.value='';});
 // ゲームの操作（視点・キー・小窓の移動）に伝えない
 for(const n of['pointerdown','pointerup','pointermove','wheel','keydown','keyup','touchstart'])el.addEventListener(n,e=>e.stopPropagation(),{passive:true});
+// 時間を止めている間も、選んだ天気・場所・時刻の空にすぐ変える
+const still=()=>{if(!timeScale)wxTick(30);};
 // 見る場所
 function view(){A('drive').textContent=DRIVE.on?'■ 運転をやめる':'▶ 運転を始める';const h=hour();if(document.activeElement!==$('hr'))$('hr').value=h;$('hrv').textContent=String(Math.floor(h)).padStart(2,'0')+':'+String(Math.floor(h%1*60)).padStart(2,'0');A('stop').textContent=timeScale?'⏸ 時間を止める':'▶ 時間を進める';el.querySelectorAll('[data-w]').forEach(b=>b.classList.toggle('on',WX.mode===+b.dataset.w));}
 // 飛べる所か：当たりは「今いる所」でも変わるので、何もない中原にいることにして調べる
@@ -154,8 +157,8 @@ const steep=(x,z)=>{const h=groundH(x,z);return[[60,12],[22,5]].some(([d,m])=>[[
     if(v==='r'){c={x:CRT.cx,z:CRT.cz};for(let i=0;i<89&&!p;i++){const a=+o.dataset.n+i*.0706,X=c.x+Math.cos(a)*o.dataset.r,Z=c.z+Math.sin(a)*o.dataset.r;if(free(X,Z,0))p=[X,Z];}}
     else{c=C[+v];const t=Math.atan2(CRT.cz-c.z,CRT.cx-c.x);for(let i=0;i<72&&!p;i++){const a=t+(i%2?1:-1)*Math.ceil(i/2)*.0873;for(let d=c.r+420;d<c.r+900&&!p;d+=80){const X=c.x+Math.cos(a)*d,Z=c.z+Math.sin(a)*d;if(free(X,Z,a+Math.PI))p=[X,Z];}}}
     if(!p){toast('そこには車両を置ける場所が見つかりませんでした');return;}
-    if(!DRIVE.on)startDrive();face=Math.atan2(c.z-p[1],c.x-p[0]);Object.assign(VEH,{x:p[0],z:p[1],h:face+(FRONT>0?Math.PI:0),v:0,pitch:0,roll:0,tip:null});VEH.y=groundH(VEH.x,VEH.z);hshOut();recenterTerrain();view();};
-  $('hr').addEventListener('input',e=>{gameMin=Math.floor(gameMin/1440)*1440+(+e.target.value)*60;view();});$('hr').addEventListener('change',e=>e.target.blur());}
+    if(!DRIVE.on)startDrive();face=Math.atan2(c.z-p[1],c.x-p[0]);Object.assign(VEH,{x:p[0],z:p[1],h:face+(FRONT>0?Math.PI:0),v:0,pitch:0,roll:0,tip:null});VEH.y=groundH(VEH.x,VEH.z);hshOut();recenterTerrain();still();view();};
+  $('hr').addEventListener('input',e=>{gameMin=Math.floor(gameMin/1440)*1440+(+e.target.value)*60;still();view();});$('hr').addEventListener('change',e=>e.target.blur());}
 // 開け閉め・動かす
 function fold(){el.classList.toggle('mini',S.fold);A('mini').textContent=S.fold?'▢':'▁';SV('crawlerTuneFold',S.fold);}
 btn.onclick=()=>{el.style.display='';btn.style.display='none';view();};

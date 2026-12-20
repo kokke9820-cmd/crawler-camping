@@ -972,6 +972,7 @@ let items=[],nextId=1;
 let mode='in';            // in=車内, out=外観
 let driving=false,battle=false;
 let gameMin=9*60,timeScale=1;
+let ANIMT=0; // 動きの時計（秒）。「⏸ 停止」の間は進まない。見た目の動き（脚・腕・煙・雷・雲など）はこれを使う（performance.now は使わない。作者の指示 2026-12-20）
 let tool='select',rotNext=0,selId=null,hoverTile=null;
 let travel=0,speedNow=0;
 let history=[];

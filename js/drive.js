@@ -91,9 +91,9 @@ function mvSide(){const M=mvState(),f=STATS.cargo?STATS.cargo.fullWt:0,F=M.load,
     +row('支えられる重さのうち',`${Math.round(M.over*100)}% 使用`)+`<div class="bar"><i style="width:${Math.min(100,M.over*100)}%;background:${M.over>1?'#e05a4a':M.over>.85?'#f0a24a':'#6ac07a'}"></i></div>`
     +row('地面にかかる重さ',M.pr.toFixed(1)+' t/㎡')+row('越えられる凹凸',M.step.toFixed(1)+' mまで')
     +row('最高の速さまで',M.acc.toFixed(1)+' 秒')+row('止まるまで',(M.acc*M.G.stop).toFixed(1)+' 秒')+row('その場で1回転',Math.round(6.283/Math.max(.01,M.turn(true)))+' 秒')
-    +`<table style="width:100%;font-size:12px;margin-top:6px;border-collapse:collapse"><tr style="color:var(--dim)"><td>地面</td><td ${td}>今の荷</td><td ${td}>満載</td><td ${td}>坂</td></tr>${MVSF.map((n,c)=>`<tr><td>${n}</td><td ${td}>${kmh(M.v(c))}</td><td ${td}>${kmh(N.v(c))}</td><td ${td}>${Math.round(M.climb(c))}°</td></tr>`).join('')}</table><div style="color:var(--dim);font-size:11px;margin-top:4px">速さはkm/h、坂は登れる限界。満載は荷${f}t</div>`;}
+    +`<table style="width:100%;font-size:13px;margin-top:6px;border-collapse:collapse"><tr style="color:var(--dim)"><td>地面</td><td ${td}>今の荷</td><td ${td}>満載</td><td ${td}>坂</td></tr>${MVSF.map((n,c)=>`<tr><td>${n}</td><td ${td}>${kmh(M.v(c))}</td><td ${td}>${kmh(N.v(c))}</td><td ${td}>${Math.round(M.climb(c))}°</td></tr>`).join('')}</table><div style="color:var(--dim);font-size:12px;margin-top:4px">速さはkm/h、坂は登れる限界。満載は荷${f}t</div>`;}
 // 試験場：今の坂・凹凸・出せる速さ
-{const _u=updateHud;updateHud=function(st){_u(st);const el=document.getElementById('tcPanel');if(!el||!TC.on||!VEH._mv)return;let d=el.querySelector('#tcMv');if(!d){d=document.createElement('div');d.id='tcMv';d.style.cssText='margin-top:4px;font-size:12px;font-variant-numeric:tabular-nums';el.appendChild(d);}
+{const _u=updateHud;updateHud=function(st){_u(st);const el=document.getElementById('tcPanel');if(!el||!TC.on||!VEH._mv)return;let d=el.querySelector('#tcMv');if(!d){d=document.createElement('div');d.id='tcMv';d.style.cssText='margin-top:4px;font-size:13px;font-variant-numeric:tabular-nums';el.appendChild(d);}
   const m=VEH._mv,s=`${MVSF[m.c]}・坂 ${Math.round(m.d)}°（${Math.round(m.climb)}°まで）・凹凸 ${m.rough.toFixed(1)}m（${m.step.toFixed(1)}mまで）・出せる速さ ${m.v.toFixed(1)}km/h`;if(d.textContent!==s)d.textContent=s;};}
 // 起動のときに、足回りの重さを入れて数え直す
 afterLoad(()=>{calcStats();renderSide();});

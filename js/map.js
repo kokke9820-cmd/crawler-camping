@@ -643,7 +643,7 @@ function wxSky(sky){WX.nt=NIGHT;if(wxOff()){WX.fl=0;return wxDust(sky);}
 function wxDust(sky){if(!(DRIVE.on&&WX.k>0.001))return sky;const k=WX.k,lt=Math.min(1,0.3+(1-NIGHT)*0.8),sc=tnC('sndC').map(v=>v*lt);
   const o=Object.assign({},sky,{top:lerp3(sky.top,sc.map(v=>v*0.88),k*0.92),hor:lerp3(sky.hor,sc,k),gnd:lerp3(sky.gnd,sc,k*0.75),light:sky.light.map(v=>v*(1-0.3*k))});NIGHT=Math.max(NIGHT,0.18*k);return o;}
 // ---- 雷：世界の場所に落ちる。まぶしすぎないよう、光る間は1.5秒より短くしない ----
-function wxBolts(){const now=performance.now()/1000;WX.B=WX.B.filter(b=>now-b.t<b.len);
+function wxBolts(){const now=ANIMT;WX.B=WX.B.filter(b=>now-b.t<b.len);
   if(TN.bltOn&&WX.mode===0&&now>WX.next&&!document.hidden){const R=Math.random,d=crtR(VEH.x,VEH.z),n=R()<0.35?2:1;for(let q=0;q<n;q++){const a=R()*6.283;let x,z;
       if(R()<WX.wd){const e=1500+R()*6500;x=VEH.x+Math.cos(a)*e;z=VEH.z+Math.sin(a)*e;}else{const e=Math.sqrt(R())*8500;x=CRT.cx+Math.cos(a)*e;z=CRT.cz+Math.sin(a)*e;}
       // 折れ線（[横,高さの割合]）と枝
@@ -720,7 +720,7 @@ function vsReady(){const g=STG.wait,A=[STG.gN,STG.gP,STG.gC];try{if(STG.px&&A.so
     for(const{q,u}of A){if(!g.getProgramParameter(q,g.LINK_STATUS))throw new Error(g.getProgramInfoLog(q)||g.getError());for(let i=0,n=g.getProgramParameter(q,g.ACTIVE_UNIFORMS);i<n;i++){const nm=g.getActiveUniform(q,i).name;u[nm.replace('[0]','')]=g.getUniformLocation(q,nm);}}STG.gl=g;}
   catch(e){STG.bad=true;console.warn('嵐の雲を描けません',e);}return!!STG.gl;}
 // 毎コマ少しだけ計算を進める（n：進める量）
-function vsStep(n){if(!vsInit())return;const g=STG.gl,now=performance.now()/1000;
+function vsStep(n){if(!vsInit())return;const g=STG.gl,now=ANIMT;
   if(STG.fn){const q=g.clientWaitSync(STG.fn,0,0);if(q===g.TIMEOUT_EXPIRED){STG.wt++;if(STG.wt<90)return;}g.deleteSync(STG.fn);STG.fn=null;STG.TW=STG.wt>1?Math.max(8,STG.TW>>1):STG.wt===0?Math.min(48,STG.TW+4):STG.TW;}
   g.disable(g.BLEND);
   if(STG.z<STG.S){g.useProgram(STG.gN.q);g.bindFramebuffer(g.FRAMEBUFFER,STG.fb);g.viewport(0,0,STG.S,STG.S);g.uniform2f(STG.gN.u.uS,STG.S,STG.S);for(let k=0;k<4*n&&STG.z<STG.S;k++){g.framebufferTextureLayer(g.FRAMEBUFFER,g.COLOR_ATTACHMENT0,STG.n3,0,STG.z);g.uniform1f(STG.gN.u.uZ,(STG.z+0.5)/STG.S);g.drawArrays(g.TRIANGLES,0,3);STG.z++;}return;}
@@ -733,7 +733,7 @@ function vsDraw(c,o){if(!STG.gl||STG.cur<0||STG.x<0)return;const g=STG.gl,k=Math
   const now=performance.now()/1000,dt=Math.min(0.1,now-(STG.last||now));STG.last=now;STG.fade=Math.min(1,STG.fade+dt/(STG.jump?0.6:4));STG.n=Math.min(1,STG.n+dt/2.5);
   const{q,u}=STG.gC;g.bindFramebuffer(g.FRAMEBUFFER,null);g.viewport(0,0,w,h);g.useProgram(q);const ch=Math.cos(VEH.h),sh=Math.sin(VEH.h),R=v=>[ch*v[0]-sh*v[2],v[1],sh*v[0]+ch*v[2]],P=STG.P[STG.prev].T,C=STG.P[STG.cur].T;
   [[P[0],'uA0'],[P[1],'uB0'],[C[0],'uA1'],[C[1],'uB1']].forEach(([x,nm],i)=>{g.activeTexture(g.TEXTURE1+i);g.bindTexture(g.TEXTURE_2D,x);g.uniform1i(u[nm],1+i);});g.activeTexture(g.TEXTURE0);g.bindTexture(g.TEXTURE_3D,STG.n3);g.uniform1i(u.uN,0);
-  g.uniform1f(u.uMix,smooth01(STG.fade));g.uniform1f(u.uFd,STG.n);g.uniform1f(u.uTm,now);g.uniform1f(u.uNi,WX.nt);g.uniform1f(u.uWd,WX.wd);g.uniform1f(u.uWm,WX.wm);g.uniform1f(u.uDu,WX.k);g.uniform1f(u.uF,focal*k);g.uniform4f(u.uTg,TN.stgB,TN.bltB,TN.stgV,TN.stgG);g.uniform2f(u.uS,w,h);g.uniform3fv(u.uFw,R(FW));g.uniform3fv(u.uR,R(RT));g.uniform3fv(u.uU,R(UP));g.uniform3fv(u.uHz,HAZE.map(v=>v/255));{const a=CRT.cx-o.wx,b=CRT.cz-o.wz,l=Math.hypot(a,b)||1;g.uniform2f(u.uCd,a/l,b/l);}
+  g.uniform1f(u.uMix,smooth01(STG.fade));g.uniform1f(u.uFd,STG.n);g.uniform1f(u.uTm,ANIMT);g.uniform1f(u.uNi,WX.nt);g.uniform1f(u.uWd,WX.wd);g.uniform1f(u.uWm,WX.wm);g.uniform1f(u.uDu,WX.k);g.uniform1f(u.uF,focal*k);g.uniform4f(u.uTg,TN.stgB,TN.bltB,TN.stgV,TN.stgG);g.uniform2f(u.uS,w,h);g.uniform3fv(u.uFw,R(FW));g.uniform3fv(u.uR,R(RT));g.uniform3fv(u.uU,R(UP));g.uniform3fv(u.uHz,HAZE.map(v=>v/255));{const a=CRT.cx-o.wx,b=CRT.cz-o.wz,l=Math.hypot(a,b)||1;g.uniform2f(u.uCd,a/l,b/l);}
   const L=new Float32Array(16),K=new Float32Array(8);WX.B.slice(0,4).forEach((b,i)=>{const dx=b.x-o.wx,dz=b.z-o.wz,dy=(b.Y||b.H)-(VEH.y||0)-330,l=Math.hypot(dx,dy,dz)||1;L.set([dx/l,dy/l,dz/l,clamp((b.Y?3400:2500)/l,0.05,0.4)],i*4);K[i*2]=(b.k||0)*(b.Y?1:0.85)*(1-WX.k*0.45);K[i*2+1]=0;});g.uniform4fv(u.uL,L);g.uniform2fv(u.uLk,K);
   g.drawArrays(g.TRIANGLES,0,3);c.save();c.beginPath();c.rect(0,0,CW,hb);c.clip();c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(cv,0,0,w,h,0,0,CW,CH);c.restore();}
 // 雲の絵は、画面が止まらないよう毎コマ少しずつ作る（できるまでは描かず、できたら約2秒でうっすら現れる）
@@ -743,7 +743,7 @@ function wxStreak(){return wxMake('S',1024,256,(D,W,H,y)=>{for(let x=0;x<W;x++){
 function wxCirrus(){return wxMake('C',1536,320,(D,W,H,y)=>{for(let x=0;x<W;x++){const a=x/W*6.28318,e=1-y/H,R=1/(e*1.5+0.14),cx=Math.cos(a)*R,cz=Math.sin(a)*R,w=fbm(cx*0.8,cz*0.8,3061,3),s=fbm(cx*1.1+cz*0.5+w,cz*2.6-cx*0.9+w,3063,5)+w*0.55,f=fbm(cx*7+cz*3,cz*16-cx*5,3067,3),k=smooth01((s-0.06+f*0.16)/0.42),i=(y*W+x)*4,q=lerp3([238,226,208],[250,251,255],clamp(e*2.2+s*0.5,0,1));D[i]=q[0];D[i+1]=q[1];D[i+2]=q[2];D[i+3]=255*k*0.82*smooth01(e/0.1)*(1-smooth01((e-0.75)/0.25));}});}
 function wxBand(c,fx,fz,rx,rz,hy,E,al,tex,dir,tint){if(!tex)return;al*=clamp((performance.now()-tex.t)/2000,0,1);const C=tex.cv,S=5,K=8,top=CH/2-focal*Math.tan(clamp(cam.pitch+E,-1.4,1.4)),yb=hy+2;if(yb-top<2||yb<0||al<0.01)return;
   const TW=C.width,TH=C.height,y0=Math.max(0,top),y1=Math.min(CH,yb),bw=Math.ceil(CW/S),bh=Math.max(1,Math.ceil((y1-y0)/S)),MH=Math.ceil(CH/S)+2,B=WX.cv||(WX.cv=document.createElement('canvas'));if(B.width!==bw)B.width=bw;if(B.height!==MH)B.height=MH;const b=B.getContext('2d');b.globalCompositeOperation='source-over';b.globalAlpha=1;b.clearRect(0,0,bw,bh);
-  const v0=(y0-top)/(yb-top)*TH,vh=Math.max(1,(y1-y0)/(yb-top)*TH),drift=performance.now()/1000*1.1/2048,U=X=>{const q=(X*S-CW/2)/focal,a=Math.atan2(fz+rz*q,fx+rx*q);return dir?0.5+Math.atan2(Math.sin(a-dir[0]),Math.cos(a-dir[0]))/dir[1]*0.5:a/6.28318+drift;};
+  const v0=(y0-top)/(yb-top)*TH,vh=Math.max(1,(y1-y0)/(yb-top)*TH),drift=ANIMT*1.1/2048,U=X=>{const q=(X*S-CW/2)/focal,a=Math.atan2(fz+rz*q,fx+rx*q);return dir?0.5+Math.atan2(Math.sin(a-dir[0]),Math.cos(a-dir[0]))/dir[1]*0.5:a/6.28318+drift;};
   // 8点ずつの短冊で貼る（端の位置がつながるので、継ぎ目は出ない）
   let any=false,u0=U(0);for(let X=0;X<bw;X+=K){const u1=U(X+K);let a=u0,w=u1-u0;u0=u1;if(dir){if(w<=0||w>0.5||a<0||a+w>1)continue;}else{w-=Math.floor(w);a-=Math.floor(a);}any=true;
     if(a+w<=1)b.drawImage(C,a*TW,v0,w*TW,vh,X,0,K,bh);else{const k=Math.round((1-a)/w*K);if(k>0)b.drawImage(C,a*TW,v0,(1-a)*TW,vh,X,0,k,bh);if(k<K)b.drawImage(C,0,v0,(a+w-1)*TW,vh,X+k,0,K-k,bh);}}
@@ -767,7 +767,7 @@ function drawAsh(){const k=WX.ash;if(!DRIVE.on||k<0.02)return;const c=ctx,lt=0.4
   for(let q=0;q<3;q++){const ph=WX.gust*(0.06+q*0.025)*Math.sign(sx)+q*0.41,x=((ph%1)+1)%1*CW*1.7-CW*0.35,y=CH*(0.3+0.22*q+0.1*Math.sin(WX.gust*0.25+q*2)),R=Math.max(CW,CH)*(0.3+q*0.1);c.globalAlpha=0.3*k*(q%2?1:lt);c.drawImage(G[q%2?0:1],x-R,y-R,R*2,R*2);}c.globalAlpha=1;
   const N=Math.round(TN.ashN*k),P=WX.A;while(P.length<N)P.push({x:Math.random(),y:Math.random(),r:0.6+Math.random()*Math.random()*3,v:0.35+Math.random()*0.9,p:Math.random()*6.3,d:Math.random()<0.35});P.length=Math.min(P.length,N);
   // 灰は4種類にまとめて一度に描く
-  const L=[[],[],[],[]];for(const p of P){p.p+=0.07*p.v;p.x+=(sx*0.5*p.v+Math.sin(p.p)*0.05)/60;p.y+=(0.16*p.v+Math.cos(p.p*0.8)*0.07)/60;if(p.x>1.03)p.x-=1.06;if(p.x<-0.03)p.x+=1.06;if(p.y>1.03)p.y-=1.06;L[(p.d?2:0)+(p.r>1.5?1:0)].push(p);}
+  const L=[[],[],[],[]];const mv=timeScale?1:0;for(const p of P){p.p+=0.07*p.v*mv;p.x+=(sx*0.5*p.v+Math.sin(p.p)*0.05)/60*mv;p.y+=(0.16*p.v+Math.cos(p.p*0.8)*0.07)/60*mv;if(p.x>1.03)p.x-=1.06;if(p.x<-0.03)p.x+=1.06;if(p.y>1.03)p.y-=1.06;L[(p.d?2:0)+(p.r>1.5?1:0)].push(p);}
   c.lineCap='butt';L.forEach((l,i)=>{if(!l.length)return;c.strokeStyle=i>1?`rgba(22,20,22,${0.6*k})`:b(196,0.5*k);c.lineWidth=i%2?2.8:1.6;c.beginPath();for(const p of l){const X=p.x*CW,Y=p.y*CH,w=p.r*(1.2+p.v)*(0.35+0.65*Math.abs(Math.cos(p.p)));c.moveTo(X-Math.cos(p.p*0.5)*w,Y-Math.sin(p.p*0.5)*w);c.lineTo(X+Math.cos(p.p*0.5)*w,Y+Math.sin(p.p*0.5)*w);}c.stroke();});}
 function drawStorm(){drawAsh();const k=WX.k;if(!DRIVE.on||k<0.01)return;const c=ctx;
   const lt=Math.min(1,0.3+(1-NIGHT)*0.8),col=tnC('sndC').map(v=>Math.round(v*lt));const cs=`${col[0]},${col[1]},${col[2]}`;
@@ -779,7 +779,7 @@ function drawStorm(){drawAsh();const k=WX.k;if(!DRIVE.on||k<0.01)return;const c=
     const r=Math.max(CW,CH)*(0.35+q*0.1),g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,`rgba(${cs},${Math.min(1,0.22*TN.sndA*k)})`);g.addColorStop(1,`rgba(${cs},0)`);c.fillStyle=g;c.fillRect(0,0,CW,CH);}
   // 砂の筋
   const N=Math.round(TN.sndN*k),P=WX.P;while(P.length<N)P.push({x:Math.random(),y:Math.random(),l:0.5+Math.random(),v:0.6+Math.random()*0.9,a:0.12+Math.random()*0.3});P.length=Math.min(P.length,N);
-  const dt=1/60,sp=sx*TN.sndV;c.lineWidth=1.4;const lc=col.map(v=>Math.min(255,Math.round(v*1.18+40))).join(','),dc=col.map(v=>Math.round(v*0.62)).join(',');
+  const dt=timeScale?1/60:0,sp=sx*TN.sndV;c.lineWidth=1.4;const lc=col.map(v=>Math.min(255,Math.round(v*1.18+40))).join(','),dc=col.map(v=>Math.round(v*0.62)).join(',');
   for(const p of P){p.x+=sp*p.v*dt;p.y+=0.12*p.v*dt;if(p.x>1.05)p.x-=1.1;if(p.x<-0.05)p.x+=1.1;if(p.y>1.02)p.y-=1.04;
     const X=p.x*CW,Y=p.y*CH,len=(18+30*p.l)*Math.sign(sp);c.strokeStyle=`rgba(${p.l>1.25?dc:lc},${p.a*k})`;c.beginPath();c.moveTo(X,Y);c.lineTo(X-len,Y-len*0.11);c.stroke();}
 }
@@ -881,7 +881,7 @@ function hitRock(x,z,h){const c=Math.cos(h),s=Math.sin(h);const [hx_,hz_]=vehHal
     const lx=c*dx+s*dz,lz=-s*dx+c*dz;const qx=clamp(lx,-hx_,hx_),qz=clamp(lz,-hz_,hz_);if(Math.hypot(lx-qx,lz-qz)<o.r*0.92)return o.m||(o.big?'崖':o.st==='junk'?'残骸':'岩');}
   for(const o of obstNear(x,z,hx_+hz_+10)){const dx=o.x-x,dz=o.z-z;const lx=c*dx+s*dz,lz=-s*dx+c*dz;const qx=clamp(lx,-hx_,hx_),qz=clamp(lz,-hz_,hz_);if(Math.hypot(lx-qx,lz-qz)<o.r)return o.m||(o.big?'岩肌':'残骸や岩');}
   return null;}
-function recenterTerrain(){TER.STEP=timeScale>=10?12:timeScale>=3?8:6;TER.RAD=timeScale>=10?650:450;TER.cx=Math.round(VEH.x/16)*16;TER.cz=Math.round(VEH.z/16)*16;TER.dirty=true;}
+function recenterTerrain(){TER.STEP=timeScale>=20?16:timeScale>=10?12:timeScale>=3?8:6;TER.RAD=timeScale>=20?850:timeScale>=10?650:450;TER.cx=Math.round(VEH.x/16)*16;TER.cz=Math.round(VEH.z/16)*16;TER.dirty=true;}
 function drawMinimap(){const c=document.getElementById('minimap');if(!c)return;const g=c.getContext('2d'),S=c.width,k=S/MAPS;g.clearRect(0,0,S,S);g.fillStyle='rgba(30,24,20,0.85)';g.fillRect(0,0,S,S);
   g.fillStyle='rgba(74,58,44,0.95)';g.beginPath();g.arc(CRT.cx*k,CRT.cz*k,CRT.rim*k,0,7);g.fill();g.fillStyle='rgba(60,46,34,0.95)';g.beginPath();for(let q=0;q<=180;q++){const a=q/180*Math.PI*2,x=CRT.cx+Math.cos(a)*CRT.foot,z=CRT.cz+Math.sin(a)*CRT.foot,f=ridgeFoot(x,z);const px=(CRT.cx+Math.cos(a)*f)*k,pz=(CRT.cz+Math.sin(a)*f)*k;if(!q)g.moveTo(px,pz);else g.lineTo(px,pz);}g.fill();
   g.fillStyle=zoneOpen()?'rgba(110,80,140,0.6)':'rgba(70,40,90,0.85)';g.beginPath();g.arc(CRT.cx*k,CRT.cz*k,CRT.zone*k,0,7);g.fill();g.strokeStyle='rgba(200,150,255,0.7)';g.setLineDash([3,3]);g.lineWidth=1;g.stroke();g.setLineDash([]);
@@ -913,7 +913,7 @@ function siteTick(hours,dt){jobTick();RADAR.t-=dt;if(RADAR.t<=0){RADAR.t=1;RADAR
       st.rem=Math.max(0,st.rem-got);if(!dep&&got>0)storyDig(cur,got);SITE.rate=rate;SITE.msg=got>0?`採掘中：毎時${Math.round(rate*10)/10}${dep?RES[cur.res].unit:'t'}`:(dep&&cur.res==='rad'&&S.radCap<=0)?'放射性物質は遮蔽コンテナが無いと積めません（「積荷」のタブ）':full?'積む場所がいっぱいです（鉱石箱・ホッパー・液体タンク・小口の荷台を増やしましょう）':'';}}
   SITE.saveT+=dt;if(SITE.saveT>4){SITE.saveT=0;saveSites();saveInv();}}
 function siteHud(){const s=SITE.cur;if(!s)return'';const st=siteSt(s);const u=RES[s.res]?RES[s.res].unit:'t';const what=s.yields?Object.keys(s.yields).map(k=>RES[k].name).join('・'):RES[s.res].name;
-  return`<br><span style="font-size:11px;color:#9fe0c0">${s.name}（${what}・${TIERN[s.tier]}）${st.k?`　残り${Math.round(st.rem)}${u}`:'　量はレーダーで調べられます'}</span><br><span style="font-size:10.5px;color:var(--dim)">${s.yields?'':'売値の目安 '+PRICE[s.res]+'Cr/'+u}</span>${SITE.msg?`<br><span style="font-size:11px;color:#f0c060">${SITE.msg}</span>`:''}`;}
+  return`<br><span style="font-size:12px;color:#9fe0c0">${s.name}（${what}・${TIERN[s.tier]}）${st.k?`　残り${Math.round(st.rem)}${u}`:'　量はレーダーで調べられます'}</span><br><span style="font-size:12px;color:var(--dim)">${s.yields?'':'売値の目安 '+PRICE[s.res]+'Cr/'+u}</span>${SITE.msg?`<br><span style="font-size:12px;color:#f0c060">${SITE.msg}</span>`:''}`;}
 // 大きな地図（作者の希望 2026-12-18「高度が見えるマップ・通行可能ルート」「マップのオンオフ」「ファストトラベルがオンの時はクリックで飛べる」）
 // 小さな地図の上の「🗺 地図」か小さな地図を押すと開く。高さの色・等高線・通れない所・道と自然の坂・見つけた場所を表示／非表示で選べる
 const BIGMAP={G:256,H:null,B:null,img:null,busy:false,o:{col:1,cont:1,block:1,road:1,site:1},ft:false,open:false};
@@ -965,11 +965,11 @@ function bmInfo(x,z){const b=bmBlock(x,z),h=Math.round(rawH(x,z)),c=cityAt(x,z);
 function bmOpen(){let w=document.getElementById('bigMap');
   if(!w){w=document.createElement('div');w.id='bigMap';w.innerHTML=`<div id="bmBar"></div><div id="bmWrap"><canvas id="bmCanvas"></canvas><div id="bmMsg"></div></div>
       <div id="bmLeg"><span><i style="background:linear-gradient(90deg,${BMCOL.map(q=>`rgb(${q[1].join()})`).join()})"></i>−400m〜1500m</span><span><i class="rd"></i>道（崖を横切る所はゆるい坂）</span><span><i class="ps"></i>自然の坂</span><span><i class="cl"></i>崖（通れない）</span><span><i class="rg"></i>山稜の急な斜面（通れない）</span></div><div id="bmInfo"></div>`;
-    document.body.appendChild(w);const st=document.createElement('style');st.textContent=`#bigMap{position:fixed;inset:0;z-index:60;background:rgba(20,16,12,.88);display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px;box-sizing:border-box;color:#f1e6d4;font-size:13px}
-#bmBar{display:flex;flex-wrap:wrap;gap:5px;align-items:center;justify-content:center}#bmBar b{margin-right:6px}#bmBar button{background:#3a2e24;color:#f1e6d4;border:1px solid #6a5440;border-radius:7px;padding:6px 9px;font-size:13px}#bmBar button.on{background:#f0a24a;color:#201810;border-color:#f0a24a}
+    document.body.appendChild(w);const st=document.createElement('style');st.textContent=`#bigMap{position:fixed;inset:0;z-index:60;background:rgba(20,16,12,.88);display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px;box-sizing:border-box;color:#f1e6d4;font-size:14px}
+#bmBar{display:flex;flex-wrap:wrap;gap:5px;align-items:center;justify-content:center}#bmBar b{margin-right:6px}#bmBar button{background:#3a2e24;color:#f1e6d4;border:1px solid #6a5440;border-radius:7px;padding:6px 9px;font-size:14px}#bmBar button.on{background:#f0a24a;color:#201810;border-color:#f0a24a}
 #bmWrap{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;width:100%}#bmCanvas{touch-action:none;border-radius:8px;max-width:100%;max-height:100%}#bmMsg{position:absolute;font-size:16px}
-#bmLeg{display:flex;flex-wrap:wrap;gap:4px 14px;justify-content:center;font-size:12px}#bmLeg i{display:inline-block;width:34px;height:10px;margin-right:5px;vertical-align:middle;border-radius:2px}#bmLeg i.rd{background:#fffae6;outline:2px solid #1e1814}#bmLeg i.ps{background:#78f078;outline:2px solid #145a1e}#bmLeg i.cl{background:repeating-linear-gradient(45deg,#a01e1e 0 3px,#5f1414 3px 6px)}#bmLeg i.rg{background:repeating-linear-gradient(-45deg,#28241f 0 1px,#6e665e 1px 6px)}
-#bmInfo{min-height:18px;font-size:13px;color:#ffe0a0}#bmMapBtn{position:fixed;right:10px;bottom:196px;z-index:5;background:#3a2e24;color:#f1e6d4;border:1px solid #6a5440;border-radius:7px;padding:5px 10px;font-size:13px}`;document.head.appendChild(st);
+#bmLeg{display:flex;flex-wrap:wrap;gap:4px 14px;justify-content:center;font-size:13px}#bmLeg i{display:inline-block;width:34px;height:10px;margin-right:5px;vertical-align:middle;border-radius:2px}#bmLeg i.rd{background:#fffae6;outline:2px solid #1e1814}#bmLeg i.ps{background:#78f078;outline:2px solid #145a1e}#bmLeg i.cl{background:repeating-linear-gradient(45deg,#a01e1e 0 3px,#5f1414 3px 6px)}#bmLeg i.rg{background:repeating-linear-gradient(-45deg,#28241f 0 1px,#6e665e 1px 6px)}
+#bmInfo{min-height:18px;font-size:14px;color:#ffe0a0}#bmMapBtn{position:fixed;right:10px;bottom:196px;z-index:5;background:#3a2e24;color:#f1e6d4;border:1px solid #6a5440;border-radius:7px;padding:5px 10px;font-size:14px}`;document.head.appendChild(st);
     w.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;if(t.id==='bmClose'){bmClose();return;}
       if(t.id==='bmFt'){BIGMAP.ft=!BIGMAP.ft;bmSave();bmUi();toast(BIGMAP.ft?'ファストトラベル：オン（地図を押すと、そこへ飛びます）':'ファストトラベル：オフ');return;}
       if(t.dataset.o){BIGMAP.o[t.dataset.o]^=1;bmSave();bmUi();bmDraw();}});
@@ -983,7 +983,7 @@ function bmClose(){const w=document.getElementById('bigMap');if(w)w.style.displa
 // 押した所へ飛ぶ（通れない所には飛ばない）。お金・燃料・時間は使わない
 function bmTravel(x,z,inf){const b=bmBlock(x,z);if(b||x<20||z<20||x>MAPS-20||z>MAPS-20){inf.textContent='そこへは飛べません：'+bmInfo(x,z);BIGMAP.pick=[x,z];bmDraw();return;}
   VEH.x=x;VEH.z=z;VEH.v=0;VEH.y=groundH(x,z);hshOut();recenterTerrain();const c=cityAt(VEH.x,VEH.z);toast(`${c?c.name:'高さ '+Math.round(VEH.y)+'m の所'}へ飛びました`);bmClose();}
-afterLoad(()=>{const mm=document.getElementById('minimap');if(!mm)return;const b=document.createElement('button');b.id='bmMapBtn';b.textContent='🗺 地図';b.style.cssText='position:fixed;right:10px;bottom:196px;z-index:5;background:#3a2e24;color:#f1e6d4;border:1px solid #6a5440;border-radius:7px;padding:5px 10px;font-size:13px';b.onclick=bmOpen;mm.parentNode.appendChild(b);
+afterLoad(()=>{const mm=document.getElementById('minimap');if(!mm)return;const b=document.createElement('button');b.id='bmMapBtn';b.textContent='🗺 地図';b.style.cssText='position:fixed;right:10px;bottom:196px;z-index:5;background:#3a2e24;color:#f1e6d4;border:1px solid #6a5440;border-radius:7px;padding:5px 10px;font-size:14px';b.onclick=bmOpen;mm.parentNode.appendChild(b);
   mm.style.cursor='pointer';mm.addEventListener('click',bmOpen);
   setInterval(()=>{const mr=mm.getBoundingClientRect();b.style.display=getComputedStyle(mm).display==='none'||mr.width<10?'none':'';if(mr.width>=10){b.style.right=(innerWidth-mr.left+6)+'px';b.style.bottom=(innerHeight-mr.top-32)+'px';}if(BIGMAP.open&&BIGMAP.H)bmDraw();},500);});
 // ===== ハルシャ（作者の絵 2026-12-18「平地にある大地を壁で覆って、内部に密な街。巨大な宇宙船の残骸が街に残され、それを囲む。高い建物は少ないが、見晴らしの塔や宇宙船の残骸に造られた足場が周囲を警戒する」）

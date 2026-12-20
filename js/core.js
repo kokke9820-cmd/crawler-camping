@@ -23,7 +23,12 @@ try{const f=sessionStorage.getItem('crawlerNewGame');
 /* ================= 基本 ================= */
 const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 let CW=0,CH=0,DPR=1;
-function resize(){DPR=Math.min(2,window.devicePixelRatio||1);CW=innerWidth;CH=innerHeight;for(const c of [cv,document.getElementById('bg')]){c.width=Math.round(CW*DPR);c.height=Math.round(CH*DPR);c.style.width=CW+'px';c.style.height=CH+'px';}const g=document.getElementById('gl');g.style.width=CW+'px';g.style.height=CH+'px';}
+// 画面が横長なら、部品のメニュー（#pal）を右に縦に出す（作者の指示 2026-12-20）。on＝横長、w＝メニューの幅、SCX＝メニューの分だけ絵の真ん中を左へ寄せる量
+const UIL={on:false,w:0,short:false};let SCX=0;
+function resize(){DPR=Math.min(2,window.devicePixelRatio||1);CW=innerWidth;CH=innerHeight;
+  UIL.on=CW>CH*1.05&&CW>=560;UIL.w=UIL.on?Math.max(300,Math.min(430,Math.round(CW*0.345))):0;UIL.short=UIL.on&&CH<560;
+  document.body.classList.toggle('land',UIL.on);document.body.classList.toggle('short',UIL.short);document.body.style.setProperty('--pw',UIL.w+'px');
+  for(const c of [cv,document.getElementById('bg')]){c.width=Math.round(CW*DPR);c.height=Math.round(CH*DPR);c.style.width=CW+'px';c.style.height=CH+'px';}const g=document.getElementById('gl');g.style.width=CW+'px';g.style.height=CH+'px';}
 addEventListener('resize',resize);resize();
 
 const hx=h=>{if(typeof h!=='string')h='#888888';h=h.replace('#','');if(h.length===3)h=h[0]+h[0]+h[1]+h[1]+h[2]+h[2];return[parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)]};

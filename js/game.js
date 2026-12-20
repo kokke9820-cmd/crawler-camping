@@ -14,6 +14,7 @@ function setupCam(){
   FW=norm([cam.tx-eye[0],cam.ty-eye[1],cam.tz-eye[2]]);RT=norm([-FW[2],0,FW[0]]);
   UP=[RT[1]*FW[2]-RT[2]*FW[1],RT[2]*FW[0]-RT[0]*FW[2],RT[0]*FW[1]-RT[1]*FW[0]];
   focal=Math.max(CH,CW*0.62)*(DRIVE.on?TN.camZ:1);
+  SCX=UIL.on&&!DRIVE.on&&!(typeof THUMBING!=='undefined'&&THUMBING)&&!document.body.classList.contains('titling')?Math.round(UIL.w/2):0;
 }
 // 車体の傾き・揺れ
 let VT={rx:0,rz:0,bob:0,on:false};
@@ -31,7 +32,7 @@ function clipNear(P){
     if(ain)out.push(a);if(ain!==bin){const t=(NEAR-a[2])/(b[2]-a[2]);out.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,NEAR]);}}
   return out;
 }
-function proj(c){return[CW/2+c[0]*focal/c[2],CH/2-c[1]*focal/c[2]]}
+function proj(c){return[CW/2-SCX+c[0]*focal/c[2],CH/2-c[1]*focal/c[2]]}
 function projPt(p){const c=camPt(p[0],p[1],p[2]);if(c[2]<NEAR)return null;return proj(c)}
 
 let LIGHT=[1,1,1],HAZE=[220,190,150],FOGON=false,NIGHT=0;
@@ -342,10 +343,10 @@ function dismissCrew(c){release(c);const k=crew.indexOf(c);if(k>=0)crew.splice(k
 /* ---- 乗組員の画面（どこでも開ける。雇う・解雇・給料・休むは都市の中だけ） ---- */
 (function(){const st=document.createElement('style');st.textContent=`
 #crewp{position:fixed;inset:0;z-index:45;display:none;background:rgba(0,0,0,.45);align-items:center;justify-content:center}
-#crewp .box{width:min(860px,96vw);max-height:92vh;overflow:auto;background:rgba(24,22,20,.97);border:1px solid var(--bd);border-radius:14px;padding:14px;color:var(--tx);font-size:13px}
+#crewp .box{width:min(860px,96vw);max-height:92vh;overflow:auto;background:rgba(24,22,20,.97);border:1px solid var(--bd);border-radius:14px;padding:14px;color:var(--tx);font-size:14px}
 #crewp h3{margin:0 0 8px;color:var(--ac);font-size:18px}#crewp table{width:100%;border-collapse:collapse}#crewp td,#crewp th{padding:6px 4px;border-bottom:1px solid rgba(255,220,170,.1);text-align:left;white-space:nowrap}
-#crewp th{font-size:11px;color:var(--dim);font-weight:400}#crewp select{font-size:13px;padding:3px 4px}#crewp .bar{display:inline-block;width:54px;height:7px;border-radius:4px;background:rgba(255,255,255,.12);vertical-align:middle;overflow:hidden}#crewp .bar i{display:block;height:100%}
-#crewp .sum{display:flex;flex-wrap:wrap;gap:6px 16px;margin:4px 0 10px;color:var(--dim)}#crewp .sum b{color:var(--tx)}#crewp .eff{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:4px 12px;margin-top:10px;font-size:12px}
+#crewp th{font-size:12px;color:var(--dim);font-weight:400}#crewp select{font-size:14px;padding:3px 4px}#crewp .bar{display:inline-block;width:54px;height:7px;border-radius:4px;background:rgba(255,255,255,.12);vertical-align:middle;overflow:hidden}#crewp .bar i{display:block;height:100%}
+#crewp .sum{display:flex;flex-wrap:wrap;gap:6px 16px;margin:4px 0 10px;color:var(--dim)}#crewp .sum b{color:var(--tx)}#crewp .eff{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:4px 12px;margin-top:10px;font-size:13px}
 #crewp .eff div{color:var(--dim)}#crewp .eff b{color:var(--tx)}#crewp .warn2{color:#f08a6a}#crewp .row2{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}#crewp .row2 button{padding:8px 12px}
 #crewp .star{color:#ffd060;letter-spacing:-1px}`;document.head.appendChild(st);
   const d=document.createElement('div');d.id='crewp';d.innerHTML='<div class="box" id="crewBox"></div>';document.body.appendChild(d);d.addEventListener('click',e=>{if(e.target===d&&!window.__ngLock)closeCrewP();});
@@ -364,7 +365,7 @@ function renderCrewP(){const city=CREWP.city;const box=document.getElementById('
     <table><tr><th>名前</th><th>得意</th><th>仕事</th><th>腕前</th><th>体調</th><th>気分</th><th>日給</th><th>未払い</th><th></th>${city||BUILDMODE?'<th></th>':''}</tr>`;
   for(const c of crew){const lv=c.job?skillLv(c,c.job):0;const furn=c.job&&!hasFurn(c.job);
     h+=`<tr><td><span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:${c.col};margin-right:5px"></span>${c.name}</td><td>${JOBS[c.best].name}</td>
-      <td><select data-job="${c.id}"><option value="">休み</option>${JOBK.map(k=>`<option value="${k}" ${c.job===k?'selected':''}>${JOBS[k].name}${c.best===k?' ★':''}</option>`).join('')}</select>${furn?'<br><span class="warn2" style="font-size:10.5px">持ち場の家具なし（効き目半分）</span>':''}</td>
+      <td><select data-job="${c.id}"><option value="">休み</option>${JOBK.map(k=>`<option value="${k}" ${c.job===k?'selected':''}>${JOBS[k].name}${c.best===k?' ★':''}</option>`).join('')}</select>${furn?'<br><span class="warn2" style="font-size:12px">持ち場の家具なし（効き目半分）</span>':''}</td>
       <td class="star">${c.job?stars(lv):''}</td><td>${bar(c.health,c.health<50?'#e05a4a':'#6ac06a')}</td><td>${bar(c.mood,c.mood<30?'#e05a4a':'#e0b040')}</td><td>${c.pay}Cr</td><td>${Math.round(c.owed)}Cr</td><td><button data-look="${c.id}">見た目</button></td>
       ${city||BUILDMODE?`<td>${c.hero&&!BUILDMODE?'<span class="note">主人公</span>':`<button data-fire="${c.id}">${city?'解雇':'外す'}</button>`}</td>`:''}</tr>`;}
   h+='</table><div class="eff">'+JOBK.map(k=>`<div>${JOBS[k].name}：<b>${effText(k)}</b></div>`).join('')+'</div>';
@@ -372,9 +373,9 @@ function renderCrewP(){const city=CREWP.city;const box=document.getElementById('
     const cands=hireCands(city).filter(x=>!(CREWP.hired||new Set()).has(x.key));const free=S.beds-crew.length;
     h+=`<h3 style="margin-top:14px;font-size:15px">雇える人（寝床の空き ${Math.max(0,free)}）</h3><table><tr><th>名前</th><th>得意</th><th>日給</th><th>契約金</th><th></th></tr>`+
       cands.map(x=>`<tr><td>${x.name}</td><td>${JOBS[x.best].name}</td><td>${x.pay}Cr</td><td>${x.pay*2}Cr</td><td><button data-hire="${x.key}" ${free<1||CR<x.pay*2?'disabled':''}>雇う</button></td></tr>`).join('')+'</table>'+
-      `<div style="font-size:11.5px;color:var(--dim);margin-top:6px">雇うには空いた寝床（ベッド）が1人に1つ要ります。候補は毎日入れ替わります。</div>`;}
-  else if(BUILDMODE)h+=`<div class="row2"><button id="cpAdd" ${crew.length>=40?'disabled':''}>＋ 1人増やす</button><button id="cpDel" ${crew.length<1?'disabled':''}>− 最後の1人を外す</button></div><div style="font-size:11.5px;color:var(--dim);margin-top:6px">自由に車両を作る画面では、お金や寝床なしで乗組員を自由に増やしたり減らしたりできます（40人まで）。見た目は「見た目」で変えられます。</div>`;
-  else h+='<div style="font-size:11.5px;color:var(--dim);margin-top:8px">仕事はいつでも振り分けられます。雇う・解雇・給料・休むは、都市の画面の「人員」でできます。</div>';
+      `<div style="font-size:12px;color:var(--dim);margin-top:6px">雇うには空いた寝床（ベッド）が1人に1つ要ります。候補は毎日入れ替わります。</div>`;}
+  else if(BUILDMODE)h+=`<div class="row2"><button id="cpAdd" ${crew.length>=40?'disabled':''}>＋ 1人増やす</button><button id="cpDel" ${crew.length<1?'disabled':''}>− 最後の1人を外す</button></div><div style="font-size:12px;color:var(--dim);margin-top:6px">自由に車両を作る画面では、お金や寝床なしで乗組員を自由に増やしたり減らしたりできます（40人まで）。見た目は「見た目」で変えられます。</div>`;
+  else h+='<div style="font-size:12px;color:var(--dim);margin-top:8px">仕事はいつでも振り分けられます。雇う・解雇・給料・休むは、都市の画面の「人員」でできます。</div>';
   h+='<div class="row2"><button id="cpClose">閉じる</button></div>';box.innerHTML=h;
   box.querySelectorAll('[data-look]').forEach(b=>b.onclick=()=>openLookEditor(crew.find(x=>x.id==b.dataset.look)));
   box.querySelectorAll('[data-job]').forEach(s=>s.onchange=()=>{const c=crew.find(x=>x.id==s.dataset.job);c.job=s.value||null;crewSave();redecideAll();renderCrewP();});
@@ -509,7 +510,7 @@ function openLookEditor(cr,done){const box=document.getElementById('crewBox');do
       <div style="margin-bottom:8px">名前 <input id="lookName" value="${cr.name}" maxlength="8" style="font-size:14px;padding:4px 6px;width:9em"></div>`;
     for(const k of Object.keys(LOOKOPT)){const opts=LOOKOPT[k],isCol=opts[0][0]==='#';h+=`<div style="display:flex;align-items:center;gap:6px;margin:5px 0"><span style="width:5.2em;color:var(--dim)">${LOOKN[k]}</span>`+
         (isCol?opts.map((c,n)=>`<button data-lk="${k}" data-v="${n}" style="width:24px;height:24px;padding:0;border-radius:6px;background:${c};${L[k]===n?'outline:2px solid var(--ac);outline-offset:1px':''}"></button>`).join(''):
-          opts.map((c,n)=>`<button data-lk="${k}" data-v="${n}" style="padding:4px 8px;font-size:12px;${L[k]===n?'background:var(--ac);color:#2a1a08':''}">${c}</button>`).join(''))+'</div>';}
+          opts.map((c,n)=>`<button data-lk="${k}" data-v="${n}" style="padding:4px 8px;font-size:13px;${L[k]===n?'background:var(--ac);color:#2a1a08':''}">${c}</button>`).join(''))+'</div>';}
     h+=`</div></div><div class="row2"><button id="lookRnd">🎲 おまかせ</button><button id="lookOk" style="background:var(--ac);color:#2a1a08;font-weight:700">決定</button></div>`;box.innerHTML=h;lookPortrait(box.querySelector('#lookCv'),cr);
     box.querySelectorAll('[data-lk]').forEach(b=>b.onclick=()=>{cr.name=box.querySelector('#lookName').value.trim()||cr.name;L[b.dataset.lk]=+b.dataset.v;if(b.dataset.lk==='top')cr.col=LOOKOPT.top[L.top];draw();});
     box.querySelector('#lookRnd').onclick=()=>{cr.name=box.querySelector('#lookName').value.trim()||cr.name;Object.assign(L,randomLook((Math.random()*1e6)|0));cr.col=LOOKOPT.top[L.top];draw();};
@@ -554,7 +555,7 @@ function perfSave(){try{const log=JSON.parse(localStorage.getItem('crawlerPerfLo
 function perfToggle(){PERF.on=!PERF.on;let box=document.getElementById('perfBox');
   if(!PERF.on){if(box)box.style.display='none';PERF.n=1;PERF.auto=null;return;}
   if(!box){box=document.createElement('div');box.id='perfBox';
-    box.style.cssText='position:fixed;top:58px;left:134px;z-index:60;background:rgba(20,18,16,.88);color:#eee;border:1px solid var(--bd,#555);border-radius:10px;padding:8px 10px;font-size:13px;line-height:1.5;max-width:min(360px,92vw);pointer-events:auto';
+    box.style.cssText='position:fixed;top:58px;left:134px;z-index:60;background:rgba(20,18,16,.88);color:#eee;border:1px solid var(--bd,#555);border-radius:10px;padding:8px 10px;font-size:14px;line-height:1.5;max-width:min(360px,92vw);pointer-events:auto';
     box.innerHTML='<div style="display:flex;align-items:center;gap:6px"><b style="flex:1">📊 重さ（処理の負荷）</b><button data-k="x" style="min-width:36px;min-height:32px">✕</button></div>'+
       '<div id="perfNow"></div><div style="margin-top:6px">並べる台数：<span id="perfN"></span></div>'+
       '<div style="margin-top:6px"><button data-k="auto" style="min-height:36px;padding:0 10px">▶ 1・5・10台を順に測る（約15秒）</button></div><div id="perfRes" style="margin-top:6px"></div><div id="perfCat" style="margin-top:6px;opacity:.85"></div>';
@@ -569,7 +570,7 @@ function perfUI(full){const box=document.getElementById('perfBox');if(!box||!PER
   const col=ms<12?'#8fe08f':ms<25?'#f0d060':'#ff7a60';
   box.querySelector('#perfNow').innerHTML='1コマにかかる時間 <b style="color:'+col+'">'+ms.toFixed(1)+' ms</b>（16.7msまでなら1秒60コマ）<br>1秒のコマ数 <b>'+fps.toFixed(0)+'</b>・描く回数 <b>'+Lt.calls+'</b>・三角形 <b>'+fmtK(Lt.tris)+'</b><br>車両の組み立て '+PERF.buildMs.toFixed(0)+' ms・形の送り込み '+PERF.meshMs.toFixed(0)+' ms';
   if(full||PERF.auto||PERF._n!==PERF.n){PERF._n=PERF.n;box.querySelector('#perfN').innerHTML=[1,5,10].map(n=>'<button data-k="n'+n+'" style="min-width:52px;min-height:36px;margin-right:4px;'+(PERF.n===n?'background:#c9a050;color:#111':'')+'">'+n+'台</button>').join('');}
-  const R=PERF.res;box.querySelector('#perfRes').innerHTML=(PERF.auto?'<div>測っています…（'+PERF.n+'台）</div>':'')+(R.length?'<table style="border-collapse:collapse;font-size:12px"><tr><th>台数</th><th>1コマ</th><th>重い時</th><th>コマ/秒</th><th>描く回数</th><th>三角形</th></tr>'+
+  const R=PERF.res;box.querySelector('#perfRes').innerHTML=(PERF.auto?'<div>測っています…（'+PERF.n+'台）</div>':'')+(R.length?'<table style="border-collapse:collapse;font-size:13px"><tr><th>台数</th><th>1コマ</th><th>重い時</th><th>コマ/秒</th><th>描く回数</th><th>三角形</th></tr>'+
     R.map(r=>'<tr><td>'+r.n+'台</td><td>'+r.ms.toFixed(1)+'ms</td><td>'+r.p95.toFixed(1)+'ms</td><td>'+r.fps.toFixed(0)+'</td><td>'+r.calls+'</td><td>'+fmtK(r.tris)+'</td></tr>').join('')+'</table>':'');
   const C=Object.entries(Lt.byCat).sort((a,b)=>b[1]-a[1]);const tot=C.reduce((x,y)=>x+y[1],0)||1;
   box.querySelector('#perfCat').innerHTML='三角形の内訳（元の車両と地面）：<br>'+C.map(([k,v])=>k+' '+fmtK(v)+'（'+Math.round(v/tot*100)+'%）').join('・');}
@@ -1000,7 +1001,7 @@ function vehLight(){
   return lerp3(sky.light,lerp3(sky.light,tint,k),NIGHT);
 }
 function glFrame(sky){
-  const t=performance.now()/1000;
+  const t=ANIMT;
   // 寸法の確認
   const wpx=Math.round(CW*DPR),hpx=Math.round(CH*DPR);if(glc.width!==wpx||glc.height!==hpx){glc.width=wpx;glc.height=hpx;}
   gl.viewport(0,0,wpx,hpx);if(DRIVE.on)gl.clearColor(HAZE[0]/255,HAZE[1]/255,HAZE[2]/255,0);else gl.clearColor(0,0,0,0);// 運転中は縁が霧の色になじむよう、透明な霧の色で消す
@@ -1010,7 +1011,7 @@ function glFrame(sky){
   gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
   // 行列
   const f=2*focal/CH,LN=landOn(),asp=CW/CH,n=DRIVE.on?1:0.1,fa=LN?62000:DRIVE.on?Math.max(fogEnd()+5,((q)=>q?(q.fa||3600):1300)((MAP.draws||MAP.cities).find(q=>q.far&&(q.fd?q.fd(VEH.x,VEH.z)<q.far+100:Math.hypot(q.x-VEH.x,q.z-VEH.z)<q.r+q.far+100)))):3000; // ハルシャの大きな船の近くでは遠くまで描く
-  const P=new Float32Array([f/asp,0,0,0,0,f,0,0,0,0,(fa+n)/(n-fa),-1,0,0,2*fa*n/(n-fa),0]);
+  const P=new Float32Array([f/asp,0,0,0,0,f,0,0,2*SCX/CW,0,(fa+n)/(n-fa),-1,0,0,2*fa*n/(n-fa),0]);
   const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
   const V=new Float32Array([RT[0],UP[0],-FW[0],0,RT[1],UP[1],-FW[1],0,RT[2],UP[2],-FW[2],0,-dot(RT,eye),-dot(UP,eye),dot(FW,eye),1]);
   VPm=M4.mul(P,V);MODEL_ID=M4.id();
@@ -1064,8 +1065,9 @@ const DIRS=['↓','→','↑','←'];
 let TESTMODE=false;try{TESTMODE=BUILDMODE||localStorage.getItem('crawlerTestMode')==='1';}catch(e){}
 
 // 時間の速さ（Kenshi のように、一時停止と早送り。作者の希望 2026-12-16）。世界全体（走る・燃料・食料・時刻・乗組員）が同じ速さで進む
-const TSTEPS=[1,2,3,5,10];
+const TSTEPS=[1,2,3,5,10,20,30];
 function setTS(v){if(v>0)tsLast=v;timeScale=v;const b=document.getElementById('bSpeed');b.textContent=v?'時間×'+v:'⏸ 停止中';b.classList.toggle('paused',!v);
+  {const s=document.getElementById('bStop');if(s){s.innerHTML=v?'⏸<span class="gl"> 停止</span>':'▶<span class="gl"> 動かす</span>';s.classList.toggle('paused',!v);}}
   document.querySelectorAll('#tsRow [data-ts]').forEach(x=>x.classList.toggle('on',+x.dataset.ts===v));try{if(DRIVE.on)recenterTerrain();}catch(e){}}
 
 /* ================= キーボード操作（割り当ては変更できる） ================= */
@@ -1147,7 +1149,7 @@ document.getElementById('keyClose').onclick=()=>{keyBinding=null;document.getEle
 document.getElementById('bKeys').onclick=openKeys;
 
 // 履帯の配置：真上から四角で置く・消す・分割や幅を変える
-function pickTrackTile(sx,sy){setupCam();const dx=(sx-CW/2)/focal,dy=-(sy-CH/2)/focal;
+function pickTrackTile(sx,sy){setupCam();const dx=(sx-CW/2+SCX)/focal,dy=-(sy-CH/2)/focal;
   const d=norm([FW[0]+RT[0]*dx+UP[0]*dy,FW[1]+RT[1]*dx+UP[1]*dy,FW[2]+RT[2]*dx+UP[2]*dy]);if(Math.abs(d[1])<1e-4)return null;const t=(FY-eye[1])/d[1];if(t<0)return null;
   return[clamp(Math.floor(eye[0]+d[0]*t+L/2),-3,L+2),clamp(Math.floor(eye[2]+d[2]*t+W/2),-4,W+3)];}
 function tracksToCustom(){if(customTracks())return;CFG.trackCustom=true;CFG.tracks=TK.rows.map(R=>{const us=R.units;return{x0:Math.min(...us.map(u=>u.idl.x)),x1:Math.max(...us.map(u=>u.spr.x)),z0:R.zc-R.tw/2,z1:R.zc+R.tw/2,u:us.length};});}
@@ -1200,7 +1202,7 @@ function driveInput(){let t=0,s=0;if(CITYUI.open)return[0,0];const k=x=>DPAD.has
   if(k('u')||HELD.has('panF'))t+=1;if(k('d')||HELD.has('panB'))t-=1;if(k('l')||HELD.has('panL'))s-=1;if(k('r')||HELD.has('panR'))s+=1;return[clamp(t,-1,1),clamp(s,-1,1)];}
 // 時間の速さ（×1・×4・×15）に合わせて移動も速くする。速すぎて岩を通り抜けないよう細かく分けて進める
 const DRIVE_TEST=2.2; // 試験用：移動を速めにする倍率
-function driveUpdate(dt){if(!DRIVE.on)return;siteTick(dt*GAMESPEED()/60,dt);const tot=dt*(typeof timeScale!=='undefined'?timeScale:1);const n=Math.max(1,Math.ceil(tot/0.05));for(let q=0;q<n;q++)driveStep(tot/n,q===n-1);}
+function driveUpdate(dt){if(!DRIVE.on)return;siteTick(dt*GAMESPEED()/60,timeScale?dt:0);const tot=dt*(typeof timeScale!=='undefined'?timeScale:1);const n=Math.max(1,Math.ceil(tot/0.05));for(let q=0;q<n;q++)driveStep(tot/n,q===n-1);}
 function driveStep(dt,last){const [t0,s0]=driveInput();let t=t0,s=s0;DEP.busy=false;if((t0||s0)&&(DEP.v>0.02||DEP.dig||DEP.arms)){for(const G of Object.values(DEP.g))G.on=false;if(DEP.dig||DEP.arms){DEP.dig=false;DEP.arms=false;funcRender();}if(DEP.v>0.02){t=0;s=0;DEP.busy=true;}}
   const st=SURF[surfAt(VEH.x,VEH.z)];const [fx,fz]=fwdW();
   const L2=L/2,gF=groundH(VEH.x+fx*L2,VEH.z+fz*L2),gB=groundH(VEH.x-fx*L2,VEH.z-fz*L2);const grade=(gF-gB)/L;
@@ -1224,7 +1226,7 @@ function driveStep(dt,last){const [t0,s0]=driveInput();let t=t0,s=s0;DEP.busy=fa
   if(VEH.tip){if(VEH.tip.ax==='r')rl=VEH.tip.s*1.35;else{pt=Math.sign(pt||1)*0.9;}}
   const kr=Math.min(1,dt*(VEH.tip?1.6:suspR()*TN.drvS));VEH.pitch+=(pt-VEH.pitch)*kr;VEH.roll+=(rl-VEH.roll)*kr;mobTipCheck();
   speedNow=Math.abs(VEH.v);travel+=VEH.v*dt*FRONT;driving=Math.abs(VEH.v)>0.05||Math.abs(t0)>0.05||Math.abs(s0)>0.05;
-  if(last&&((TER.cx==null)||Math.hypot(VEH.x-TER.cx,VEH.z-TER.cz)>(timeScale>=10?220:100)))recenterTerrain();
+  if(last&&((TER.cx==null)||Math.hypot(VEH.x-TER.cx,VEH.z-TER.cz)>(timeScale>=20?360:timeScale>=10?220:100)))recenterTerrain();
   DRIVE.saveT=(DRIVE.saveT||0)+dt;if(DRIVE.saveT>3){DRIVE.saveT=0;saveWorld();}
   if(last)updateHud(st);}
 // ワールド座標 → 車両中心の座標（描画用）
@@ -1265,27 +1267,27 @@ function updateHud(st){const el=document.getElementById('hudTxt');if(!el)return;
   addEventListener('blur',()=>{DPAD.clear();upd();});})();
 document.getElementById('bDriveCam').onclick=()=>setDriveCam();
 document.querySelectorAll('#hudCam [data-dc]').forEach(b=>b.onclick=()=>{const v=b.dataset.dc;dcamStep(v[0],+v.slice(1));});
-document.getElementById('bWx').onclick=()=>{WX.mode=(WX.mode+1)%3;WX.storm=WX.mode===2;wxLabel();toast(['天気を自動にしました（場所と時刻で変わります）','晴れにしました','砂嵐が来ました。遠くが見えなくなります'][WX.mode]);};
+document.getElementById('bWx').onclick=()=>{WX.mode=(WX.mode+1)%3;WX.storm=WX.mode===2;wxLabel();if(!timeScale)wxTick(9);toast(['天気を自動にしました（場所と時刻で変わります）','晴れにしました','砂嵐が来ました。遠くが見えなくなります'][WX.mode]);};
 
 /* ---- 資源の場所：見つける・調べる・掘る ---- */
 let RADAR={t:0,r:0},SITE={cur:null,msg:'',rate:0,saveT:0};
 const invSum=f=>Object.entries(INV).reduce((a,[k,v])=>a+(f(RES[k])?v:0),0);
 
 // 近くの都市での買い取り値（資源の場所に居るとき）
-function cityPrices(s){const ks=s.yields?Object.keys(s.yields):[s.res];return `<br><span style="font-size:10.5px;color:var(--dim)">売値の目安：${ks.map(k=>RES[k].name+' '+PRICE[k]+'Cr/'+RES[k].unit).join('・')}</span>`;}
+function cityPrices(s){const ks=s.yields?Object.keys(s.yields):[s.res];return `<br><span style="font-size:12px;color:var(--dim)">売値の目安：${ks.map(k=>RES[k].name+' '+PRICE[k]+'Cr/'+RES[k].unit).join('・')}</span>`;}
 function cityHud(){const c=cityAt(VEH.x,VEH.z);if(!c)return'';const ks=Object.keys(PRICE);
-  return`<br><span style="font-size:10.5px;color:#f0d0a0">${c.name}の買値：${ks.map(k=>{const p=priceAt(c.name,k);return RES[k].name+(p==null?' 禁止':' '+p);}).join('・')}（Cr）${Object.keys(INV).length?`<br>積荷を売ると約 ${invValue(c.name).toLocaleString()} Cr`:''}</span>`;}
+  return`<br><span style="font-size:12px;color:#f0d0a0">${c.name}の買値：${ks.map(k=>{const p=priceAt(c.name,k);return RES[k].name+(p==null?' 禁止':' '+p);}).join('・')}（Cr）${Object.keys(INV).length?`<br>積荷を売ると約 ${invValue(c.name).toLocaleString()} Cr`:''}</span>`;}
 function jobHud(){if(!JOBST.active.length)return'';const urg=JOBST.active.filter(j=>j.due).map(j=>j.due-dayNow()).sort((a,b)=>a-b)[0];
-  return`<br><span style="font-size:10.5px;color:#a0e0ff">依頼 ${JOBST.active.length}件${urg!=null?`・急ぎの期限まで${Math.max(0,Math.round(urg*24))}時間`:''}（地図の緑の輪が届け先）</span>`;}
+  return`<br><span style="font-size:12px;color:#a0e0ff">依頼 ${JOBST.active.length}件${urg!=null?`・急ぎの期限まで${Math.max(0,Math.round(urg*24))}時間`:''}（地図の緑の輪が届け先）</span>`;}
 
 /* ---- 車両の機能（採掘装置を自分で選んで動かす） ---- */
 const FUNCN={drill:'ドリル',outrig:'アウトリガー',hopper:'コンベア'};
 (function(){const b=document.createElement('button');b.id='bFunc';b.textContent='⚙ 機能';document.getElementById('hudTop').appendChild(b);
-  const p=document.createElement('div');p.id='funcp';p.style.cssText='display:none;position:fixed;top:200px;right:16px;background:rgba(24,22,20,.96);border:1px solid var(--bd);border-radius:10px;padding:8px;min-width:250px;z-index:5;font-size:13px';
+  const p=document.createElement('div');p.id='funcp';p.style.cssText='display:none;position:fixed;top:200px;right:16px;background:rgba(24,22,20,.96);border:1px solid var(--bd);border-radius:10px;padding:8px;min-width:250px;z-index:5;font-size:14px';
   document.getElementById('drivehud').appendChild(p);document.getElementById('drivehud').style.position=document.getElementById('drivehud').style.position||'';
   b.onclick=()=>{p.style.display=p.style.display==='none'?'block':'none';p._h='';funcRender();};})();
 function funcRender(){const p=document.getElementById('funcp');if(!p||p.style.display==='none')return;const moving=Math.abs(VEH.v)>0.3;const S=STATS.cargo;
-  const row=(k,label,has,on,state)=>`<div style="display:flex;align-items:center;gap:8px;padding:5px 2px;border-bottom:1px solid rgba(255,220,170,.08)"><span style="flex:1">${label}<br><span style="font-size:11px;color:var(--dim)">${has?state:'積んでいません'}</span></span>
+  const row=(k,label,has,on,state)=>`<div style="display:flex;align-items:center;gap:8px;padding:5px 2px;border-bottom:1px solid rgba(255,220,170,.08)"><span style="flex:1">${label}<br><span style="font-size:12px;color:var(--dim)">${has?state:'積んでいません'}</span></span>
     <button data-fn="${k}" ${!has||moving?'disabled':''} style="padding:6px 10px;${on?'background:var(--ac);color:#2a1a08':''}">${on?'止める':'動かす'}</button></div>`;
   const st=G=>G.v>0.99?'展開しています':G.on?'展開中…':G.v>0.01?'格納中…':'格納しています';
   let h=`<div style="font-weight:700;color:var(--ac);margin-bottom:4px">⚙ 車両の機能</div>`;
@@ -1295,7 +1297,7 @@ function funcRender(){const p=document.getElementById('funcp');if(!p||p.style.di
   h+=row('arms','🦾 建設機械の腕（岩を掘る・砕く）',S.arms>0,DEP.arms,DEP.arms?'掘っています（毎時'+S.armMine+'t）':'止めています');
   h+=row('dig','🏛 発掘（遺跡・残骸から掘り出す）',S.cranes>0||S.drills>0||S.arms>0,DEP.dig,DEP.dig?'発掘しています':'止めています');
   h+=`<div style="display:flex;gap:6px;margin-top:6px"><button data-fn="all" ${moving?'disabled':''} style="flex:1;padding:6px">すべて格納</button><button data-fn="close" style="flex:1;padding:6px">閉じる</button></div>
-    <div style="font-size:11px;color:var(--dim);margin-top:4px;line-height:1.5">止まっているときだけ動かせます。走り出すと、すべて格納してから動きます。</div>`;
+    <div style="font-size:12px;color:var(--dim);margin-top:4px;line-height:1.5">止まっているときだけ動かせます。走り出すと、すべて格納してから動きます。</div>`;
   if(p._h===h)return;p._h=h;p.innerHTML=h;p.querySelectorAll('[data-fn]').forEach(b=>b.onclick=()=>{const k=b.dataset.fn;
     if(k==='close'){p.style.display='none';return;}if(k==='all'){for(const G of Object.values(DEP.g))G.on=false;DEP.dig=false;DEP.arms=false;}else if(k==='dig')DEP.dig=!DEP.dig;else if(k==='arms')DEP.arms=!DEP.arms;else DEP.g[k].on=!DEP.g[k].on;funcRender();});}
 afterLoad(()=>setInterval(()=>{if(DRIVE.on)funcRender();},700));
@@ -1307,18 +1309,18 @@ const CITYUI={open:false,city:null,page:'top'};
 #cityui{position:fixed;inset:0;z-index:40;display:none;background:#000;font-family:inherit;color:var(--tx)}
 #cityui canvas{position:absolute;inset:0;width:100%;height:100%}
 #cityui .cpanel{position:absolute;right:14px;top:14px;bottom:14px;width:min(430px,46vw);background:rgba(22,19,16,.86);border:1px solid var(--bd);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px;backdrop-filter:blur(3px);overflow:hidden}
-#cityui .ctitle{font-size:22px;font-weight:700;color:var(--ac)}#cityui .cdesc{font-size:12px;color:var(--dim);margin-top:-6px}
+#cityui .ctitle{font-size:22px;font-weight:700;color:var(--ac)}#cityui .cdesc{font-size:13px;color:var(--dim);margin-top:-6px}
 #cityui .cmoney{font-size:14px}#cityui .cmoney b{font-size:18px;color:#ffe08a}
 #cityui .cmenu{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #cityui .cmenu button{padding:14px 8px;font-size:15px;border-radius:10px;background:rgba(255,220,170,.08);border:1px solid var(--bd);color:var(--tx);text-align:left;line-height:1.3}
-#cityui .cmenu button small{display:block;font-size:11px;color:var(--dim)}#cityui .cmenu button:active{background:rgba(240,162,74,.3)}
-#cityui .cbody{flex:1;overflow:auto;font-size:13px}
+#cityui .cmenu button small{display:block;font-size:12px;color:var(--dim)}#cityui .cmenu button:active{background:rgba(240,162,74,.3)}
+#cityui .cbody{flex:1;overflow:auto;font-size:14px}
 #cityui table{width:100%;border-collapse:collapse}#cityui td,#cityui th{padding:5px 4px;border-bottom:1px solid rgba(255,220,170,.1);text-align:right;white-space:nowrap}
-#cityui th{font-size:11px;color:var(--dim);font-weight:400}#cityui td:first-child,#cityui th:first-child{text-align:left}
-#cityui td button{padding:4px 7px;font-size:12px;border-radius:6px;margin-left:3px;background:rgba(255,220,170,.1);border:1px solid var(--bd);color:var(--tx)}
+#cityui th{font-size:12px;color:var(--dim);font-weight:400}#cityui td:first-child,#cityui th:first-child{text-align:left}
+#cityui td button{padding:4px 7px;font-size:13px;border-radius:6px;margin-left:3px;background:rgba(255,220,170,.1);border:1px solid var(--bd);color:var(--tx)}
 #cityui td button:disabled{opacity:.35}#cityui .cfoot{display:flex;gap:8px}#cityui .cfoot button{flex:1;padding:11px;font-size:14px;border-radius:10px;border:1px solid var(--bd);background:rgba(255,220,170,.08);color:var(--tx)}
-#cityui .cfoot .go{background:var(--ac);color:#2a1a08;font-weight:700}#cityui .note{font-size:11.5px;color:var(--dim);line-height:1.5}
-#cityui .cap{font-size:11.5px;color:var(--dim);margin:4px 0 8px}
+#cityui .cfoot .go{background:var(--ac);color:#2a1a08;font-weight:700}#cityui .note{font-size:12px;color:var(--dim);line-height:1.5}
+#cityui .cap{font-size:12px;color:var(--dim);margin:4px 0 8px}
 @media (max-width:760px){#cityui .cpanel{left:10px;right:10px;top:auto;height:58%;width:auto}}
 #bCity{background:var(--ac)!important;color:#2a1a08!important;font-weight:700}`;document.head.appendChild(st);
   const d=document.createElement('div');d.id='cityui';d.innerHTML='<canvas id="citycv"></canvas><div class="cpanel"><div class="ctitle" id="cyTitle"></div><div class="cdesc" id="cyDesc"></div><div class="cmoney" id="cyMoney"></div><div class="cbody" id="cyBody"></div><div class="cfoot" id="cyFoot"></div></div>';document.body.appendChild(d);
@@ -1655,7 +1657,7 @@ function tutJob(){const H=MAP.cities[0],T=cityByName(TUTTO),d=Math.hypot(T.x-H.x
     if(!JOBST.active.some(j=>j.tut)){JOBST.active.push(tutJob());JOBST.taken.tut=1;}JOBST.tut=1;if(JOBST.loan==null)JOBST.loan=LOAN0;saveJobs();
     try{sessionStorage.removeItem('crawlerNewGame');}catch(e){}NEWGAME=false;closeCity();toast(`${TUTTO}へ出発します`);};}};}
 // 最初の配送のあいだ、受付が無線で行き先を教える
-{const d=document.createElement('div');d.id='tutHint';d.style.cssText='position:fixed;left:50%;top:140px;transform:translateX(-50%);max-width:min(560px,92vw);padding:7px 12px;border-radius:10px;background:rgba(30,22,14,.82);border:1px solid rgba(240,162,74,.6);color:#f3e6cf;font-size:13.5px;line-height:1.5;z-index:40;pointer-events:none;display:none';document.body.appendChild(d);
+{const d=document.createElement('div');d.id='tutHint';d.style.cssText='position:fixed;left:50%;top:140px;transform:translateX(-50%);max-width:min(560px,92vw);padding:7px 12px;border-radius:10px;background:rgba(30,22,14,.82);border:1px solid rgba(240,162,74,.6);color:#f3e6cf;font-size:14px;line-height:1.5;z-index:40;pointer-events:none;display:none';document.body.appendChild(d);
   setInterval(()=>{const on=JOBST.tut===1&&DRIVE.on&&!(CITYUI&&CITYUI.open)&&!BUILDMODE;d.style.display=on?'block':'none';if(!on)return;
     const T=cityByName(TUTTO);if(!T)return;const dx=T.x-VEH.x,dz=T.z-VEH.z,dist=Math.hypot(dx,dz);const dir=['北','北東','東','南東','南','南西','西','北西'][Math.round(((Math.atan2(dx,-dz)*180/Math.PI+360)%360)/45)%8];
     d.innerHTML=`📻 <b style="color:var(--ac)">${RITA}</b>：`+(dist<T.r?`「着いたね。止まって『入る』を押して、${TUTTO}に入るんだよ」`:`「${TUTTO}は${dir}へ約${(dist/1000).toFixed(1)}km。右下の小地図を見て、道に沿って進むんだよ」`);},500);}
@@ -1679,12 +1681,12 @@ afterLoad(()=>setTimeout(ngBoot,300));
 /* ==== 浮いている小窓をすべて引いて動かせる（作者の指示 2026-12-18） ====
    小窓の上のふちの真ん中にある「つまみ」を引くと動く。つまみを2回続けて押すと元の位置に戻る。「≡」→「小窓の位置を元に戻す」で全部戻る。
    位置は元の場所からのずれとして端末に覚える（crawlerPanelOff）。小窓の中身を作り直しても、ずれはそのまま。 */
-const PD={off:(()=>{try{return JSON.parse(localStorage.getItem('crawlerPanelOff')||'{}');}catch(e){return{};}})(),fix:{},css:null};
+const PD={off:(()=>{try{return JSON.parse(localStorage.getItem(UIL.on?'crawlerPanelOffL':'crawlerPanelOff')||'{}');}catch(e){return{};}})(),fix:{},css:null};
 const PD_SEL='.panel[id],#tcPanel,#cbPanel,#perfBox,#funcp,#garageBox,#keypBox,#helpBox,#crewBox,#cbPickBox',PD_SKIP=new Set(['top','topMenu','adjWin','toast','bkConf','cfgp']);
 function pdApply(){if(!PD.css){PD.css=document.createElement('style');document.head.appendChild(PD.css);}
   const ids=new Set([...Object.keys(PD.off),...Object.keys(PD.fix)]);
   PD.css.textContent=[...ids].map(id=>{const o=PD.off[id]||[0,0],f=PD.fix[id]||[0,0];return`#${id}{translate:${Math.round(o[0]+f[0])}px ${Math.round(o[1]+f[1])}px !important}`;}).join('\n');}
-function pdSave(){try{localStorage.setItem('crawlerPanelOff',JSON.stringify(PD.off));}catch(e){}}
+function pdSave(){try{localStorage.setItem(UIL.on?'crawlerPanelOffL':'crawlerPanelOff',JSON.stringify(PD.off));}catch(e){}}
 function pdReset(){PD.off={};pdSave();pdApply();}
 // つまみでも端でも、つかんでからの動かし方は同じ（小窓の中身が作り直されても途切れないよう、window で受ける）
 let PDR=null;
@@ -1706,11 +1708,12 @@ const winTall=(el,h)=>{const k=h?Math.floor(h)+'px':'';if((el.dataset.fitH||'')=
 function winFit(id){const el=document.getElementById(id);if(!el||!el.offsetParent&&getComputedStyle(el).display==='none')return false;const r0=el.getBoundingClientRect();if(r0.width<2||r0.height<2)return false;
   if(el.dataset.mh0==null){el.dataset.mh0=el.style.maxHeight;el.dataset.oy0=el.style.overflowY;}
   const W_=innerWidth,H_=innerHeight,f=PD.fix[id]||[0,0];let lo=WM_,hi=H_-WM_,r=r0;
-  if(id==='adjWin'){const p=document.getElementById('pal').getBoundingClientRect(),a=p.top-8-WM_,b=H_-p.bottom-8-WM_;
+  if(id==='adjWin'&&UIL.on)winTall(el,0);
+  else if(id==='adjWin'){const p=document.getElementById('pal').getBoundingClientRect(),a=p.top-8-WM_,b=H_-p.bottom-8-WM_;
     if(a>=160||a>=b)hi=p.top-8;else lo=p.bottom+8;
     {const t=document.getElementById('top').getBoundingClientRect().bottom+4;if(t>lo&&hi-t>=160)lo=t;}// 上のバーの「≡」を隠さない
     const room=Math.max(120,hi-lo),cap=Math.min(H_*0.44,330);winTall(el,room<cap?room:0);}
-  else if(id!=='pal'){if(el.dataset.fitH){if(el.scrollHeight<=H_-WM_*2-2)winTall(el,0);else winTall(el,H_-WM_*2);}else if(r0.height>H_-WM_*2+1)winTall(el,H_-WM_*2);}
+  else if(id!=='pal'){if(el.dataset.fitH){const st=el.scrollTop;winTall(el,0);if(el.getBoundingClientRect().height>H_-WM_*2+1)winTall(el,H_-WM_*2);if(st)el.scrollTop=st;}else if(r0.height>H_-WM_*2+1)winTall(el,H_-WM_*2);}
   r=el.getBoundingClientRect();
   const x0=r.left-f[0],x1=r.right-f[0],y0=r.top-f[1],y1=r.bottom-f[1];let x=0,y=0;
   if(x1>W_-WM_)x=W_-WM_-x1;if(x0+x<WM_)x=WM_-x0;if(y1>hi)y=hi-y1;if(y0+y<lo)y=lo-y0;
@@ -1756,12 +1759,12 @@ const WNAME={side:'車両データ',lvbar:'階',viewbar:'視点',pal:'部品の�
 let WMV=null;
 const winSeen=id=>{const e=document.getElementById(id);if(!e)return false;const s=getComputedStyle(e),r=e.getBoundingClientRect();return r.width>2&&r.height>2&&s.visibility!=='hidden'&&r.right>0&&r.left<innerWidth&&r.bottom>0&&r.top<innerHeight;};
 function winNudge(id,mx,my){const el=document.getElementById(id);if(!el)return false;const r=el.getBoundingClientRect(),f=PD.fix[id]||[0,0],adj=id==='adjWin';let y0=WM_,y1=innerHeight-WM_;
-  if(adj){const p=document.getElementById('pal').getBoundingClientRect();if(r.bottom<=p.top+2)y1=p.top-8;else y0=p.bottom+8;}// パレットに重ねない
+  if(adj&&!UIL.on){const p=document.getElementById('pal').getBoundingClientRect();if(r.bottom<=p.top+2)y1=p.top-8;else y0=p.bottom+8;}// パレットに重ねない
   const dx=clamp(mx,Math.min(0,WM_-r.left),Math.max(0,innerWidth-WM_-r.right)),dy=clamp(my,Math.min(0,y0-r.top),Math.max(0,y1-r.bottom));if(Math.abs(dx)<1&&Math.abs(dy)<1)return false;delete PD.fix[id];
   if(adj){ADJ.dx+=f[0]+dx;ADJ.dy+=f[1]+dy;el.style.transform=`translate(${ADJ.dx}px,${ADJ.dy}px)`;adjSave();pdApply();}
   else{const q=PD.off[id]||[0,0];PD.off[id]=[q[0]+f[0]+dx,q[1]+f[1]+dy];pdSave();pdApply();}return true;}
 function winHome(id){delete PD.fix[id];if(id==='adjWin'){ADJ.dx=ADJ.dy=0;document.getElementById(id).style.transform='translate(0px,0px)';adjSave();}else{delete PD.off[id];pdSave();}pdApply();}
-function winMoveUi(show){let w=document.getElementById('winMove');if(!w){w=document.createElement('div');w.id='winMove';w.className='panel';w.style.cssText='position:fixed;left:50%;top:80px;margin-left:-150px;width:300px;z-index:900;padding:16px 10px 10px;font-size:12px;display:none';document.body.appendChild(w);}
+function winMoveUi(show){let w=document.getElementById('winMove');if(!w){w=document.createElement('div');w.id='winMove';w.className='panel';w.style.cssText='position:fixed;left:50%;top:80px;margin-left:-150px;width:300px;z-index:900;padding:16px 10px 10px;font-size:13px;display:none';document.body.appendChild(w);}
   const mark=id=>document.querySelectorAll('.wmsel').forEach(e=>{if(e.id!==id)e.classList.remove('wmsel');});
   if(show===false){WMV=null;mark();w.style.display='none';return;}w.style.display='block';const L=WINS.filter(i=>WNAME[i]&&winSeen(i));if(!L.includes(WMV))WMV=L[0]||null;mark(WMV);const el=WMV&&document.getElementById(WMV);if(el)el.classList.add('wmsel');
   const b=(d,t,s)=>`<button data-wd="${d}">${t}<br><small style="opacity:.7">${s}</small></button>`,row=(n,s)=>`<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:6px">${b(-n+',0','←',s)}${b(n+',0','→',s)}${b('0,'+-n,'↑',s)}${b('0,'+n,'↓',s)}</div>`;
@@ -1769,7 +1772,7 @@ function winMoveUi(show){let w=document.getElementById('winMove');if(!w){w=docum
   w.querySelector('[data-wx]').onclick=()=>winMoveUi(false);w.querySelectorAll('[data-ww]').forEach(q=>q.onclick=()=>{WMV=q.dataset.ww;winMoveUi();});
   w.querySelectorAll('[data-wd]').forEach(q=>q.onclick=()=>{if(!WMV||!winSeen(WMV)){winMoveUi();return;}const [x,y]=q.dataset.wd.split(',').map(Number);if(!winNudge(WMV,x,y))toast('それ以上は動かせません（画面の端か、部品の列に当たります）');});
   w.querySelector('[data-wh]').onclick=()=>{if(WMV)winHome(WMV);};pdGrip(w);}
-{const st=document.createElement('style');st.textContent='.wmsel{outline:3px solid #ffd24a!important;outline-offset:-2px}#winMove button{padding:6px 8px;font-size:12px;line-height:1.25}#winMove button.on{background:var(--ac);color:#2a1a08}';document.head.appendChild(st);}
+{const st=document.createElement('style');st.textContent='.wmsel{outline:3px solid #ffd24a!important;outline-offset:-2px}#winMove button{padding:6px 8px;font-size:13px;line-height:1.25}#winMove button.on{background:var(--ac);color:#2a1a08}';document.head.appendChild(st);}
 // 開いている小窓が変わったら、一覧を作り直す
 afterLoad(()=>{let last='';setInterval(()=>{const w=document.getElementById('winMove');if(!w||w.style.display==='none')return;const s=WINS.filter(i=>WNAME[i]&&winSeen(i)).join();if(s!==last){last=s;winMoveUi();}},400);});
 function pdScan(){try{const q=document.querySelector('#cbPick>div');if(q&&!q.id)q.id='cbPickBox';document.querySelectorAll(PD_SEL).forEach(pdGrip);}catch(e){}}
@@ -1780,7 +1783,7 @@ pdApply();pdScan();afterLoad(()=>setInterval(pdScan,600));
 /* ================= 上のバーの「≡」メニュー ================= */
 (function(){const menu=document.getElementById('topMenu'),bm=document.getElementById('bMenu');
   const LB={bCfg:'⚙ 車体の設定（外装・柵など）',bStats:'📊 車両データを表示／隠す',bGarage:'🚚 車庫（保存・読み込み）',bKeys:'⌨ キーボードの設定',bHelp:'？ 使い方'};
-  menu.innerHTML='<div style="font-size:11px;color:var(--dim);padding:2px 4px">昼と夜</div>';
+  menu.innerHTML='<div style="font-size:12px;color:var(--dim);padding:2px 4px">昼と夜</div>';
   menu.appendChild(document.getElementById('bDay'));const sep=document.createElement('div');sep.style.cssText='height:1px;background:var(--bd);margin:4px 0';menu.appendChild(sep);
   for(const id of['bGarage','bStats','bKeys','bHelp']){const b=document.getElementById(id);b.textContent=LB[id];menu.appendChild(b);}
   const tb=document.createElement('button');const tl=()=>{tb.textContent='🧪 試験モード：'+(TESTMODE?'オン（家具の見た目を自由に選べる）':'オフ（見た目を上げるのは都市でお金を払う）');};tl();
@@ -1807,11 +1810,11 @@ function updateDoors(dt){const seen=new Set();
 let last=performance.now(),listT=0,lastMin=-1;
 function loop(now){
   const dt=Math.min(0.05,(now-last)/1000);last=now;
-  const wasNight=isNight();
+  const wasNight=isNight(),ad=timeScale?dt:0;ANIMT+=ad; // ad＝見た目の動きに使う時間（停止中は0）
   gameMin+=dt*GAMESPEED();lifeTick(dt*GAMESPEED()/60);burnFuel(0,dt*GAMESPEED()/60);
-  driveUpdate(dt);updateWorld(dt);updateCrew(timeScale?dt:0);updateDoors(dt);keyTick(dt);
+  driveUpdate(dt);updateWorld(ad);updateCrew(ad);updateDoors(ad);keyTick(dt);
   if(camGoal){const k=Math.min(1,dt*TN.camS);cam.yaw+=(camGoal.yaw-cam.yaw)*k;cam.pitch+=(camGoal.pitch-cam.pitch)*k;const gd=camGoal.dist!=null;if(gd)cam.dist+=(camGoal.dist-cam.dist)*k;if(Math.abs(camGoal.yaw-cam.yaw)<0.002&&Math.abs(camGoal.pitch-cam.pitch)<0.002&&(!gd||Math.abs(camGoal.dist-cam.dist)<0.02)){cam.yaw=camGoal.yaw;cam.pitch=camGoal.pitch;if(gd)cam.dist=camGoal.dist;camGoal=null;}}
-  wxTick(dt);
+  wxTick(ad);
   perfFrame(()=>frame(dt),now);landAuto(dt);updateConfirm();
   const m=Math.floor(gameMin)%1440;if(m!==lastMin){lastMin=m;document.getElementById('clock').textContent=String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');}
   listT+=dt;if(listT>0.4){listT=0;renderCrewList();}
