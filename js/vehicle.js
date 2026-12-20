@@ -1268,14 +1268,14 @@ function bkFaces(B,col){const n=norm(B.n),t=norm(B.t),v=norm(v3.cross(n,t)),o=[B
       if(B.tw){const a=B.tw*Math.PI/180*w,c=Math.cos(a),sn=Math.sin(a);const x2=x*c-y*sn;y=x*sn+y*c;x=x2;}
       const uu=clamp(u,0,1),vq=clamp(vv,0,1);z+=w*((pc[0]*(1-uu)+pc[1]*uu)*(1-vq)+(pc[3]*(1-uu)+pc[2]*uu)*vq);}
     if(B.f)y=-y;return[o[0]+t[0]*x+v[0]*y+n[0]*z,o[1]+t[1]*x+v[1]*y+n[1]*z,o[2]+t[2]*x+v[2]*y+n[2]*z];};
-  const L0=B.rr>0&&((BKT[B.s]||{}).P||(BKT[B.s]||{}).Lo)?bkLocalR(B):(BKLOC[B.s]||(BKLOC[B.s]=bkLocal(B.s)));
+  const L0=(BKT[B.s]||{}).M?bkMesh(B):B.rr>0&&((BKT[B.s]||{}).P||(BKT[B.s]||{}).Lo)?bkLocalR(B):(BKLOC[B.s]||(BKLOC[B.s]=bkLocal(B.s)));
   // 面ごとの内側の点で外向きをそろえる（へこんだ形でも裏返らない）
   // ねじる・角を引っぱるときは、厚みの向きに面を細かく分けて、なめらかにねじれるようにする
   const L1=DF&&(B.tw||B.pc||B.tu||B.tv)?L0.flatMap(f=>{const q=f.q;if(q.length!==4)return[f];const dw=(a,b)=>Math.abs(a[2]-b[2]);
       const n1=clamp(Math.ceil(Math.max(dw(q[0],q[1]),dw(q[3],q[2]))/0.17),1,8),n2=clamp(Math.ceil(Math.max(dw(q[1],q[2]),dw(q[0],q[3]))/0.17),1,8);if(n1*n2===1)return[f];
       const Q=(a,b)=>lerp3(lerp3(q[0],q[1],a),lerp3(q[3],q[2],a),b),o=[];for(let x=0;x<n1;x++)for(let y=0;y<n2;y++){const g=[Q(x/n1,y/n2),Q((x+1)/n1,y/n2),Q((x+1)/n1,(y+1)/n2),Q(x/n1,(y+1)/n2)];
-        const c=lerp3(lerp3(q[0],q[1],(x+0.5)/n1),lerp3(q[3],q[2],(x+0.5)/n1),(y+0.5)/n2);o.push({q:g,r:[c[0]+(f.r[0]-(q[0][0]+q[2][0])/2),c[1]+(f.r[1]-(q[0][1]+q[2][1])/2),c[2]+(f.r[2]-(q[0][2]+q[2][2])/2)]});}return o;}):L0;
-  return L1.map(f=>polyFace(f.q.map(P),col,P(f.r)));}
+        const c=lerp3(lerp3(q[0],q[1],(x+0.5)/n1),lerp3(q[3],q[2],(x+0.5)/n1),(y+0.5)/n2);o.push({c:f.c,fx:f.fx,ek:f.ek,q:g,r:[c[0]+(f.r[0]-(q[0][0]+q[2][0])/2),c[1]+(f.r[1]-(q[0][1]+q[2][1])/2),c[2]+(f.r[2]-(q[0][2]+q[2][2])/2)]});}return o;}):L0;
+  return L1.map(f=>{const g=polyFace(f.q.map(P),f.c||col,P(f.r));if(f.fx)g.fx=1;if(f.ek)g.ek=f.ek;return g;});}
 // ブロックの見た目（装甲の模様）：面ごとに、面の上へ板・タイル・格子を並べる
 const BKK={plain:'無地',bolt:'ボルト留めの装甲板',era:'反応装甲のタイル',slat:'すのこの格子',rib:'波板',patch:'つぎはぎの鉄板',rivet:'リベットの継ぎ目',panel:'パネル',vent:'通気グリル',pipes:'配管',hex:'六角',checker:'滑り止めの縞鋼板',weld:'溶接の継ぎ目',perf:'穴あき板',wood:'木の板張り',rubber:'ゴムのマット',tile:'セラミックのタイル'};
 function obox(F,c,e1,e2,n,x0,x1,y0,y1,z0,z1,col){const P=(x,y,z)=>[c[0]+e1[0]*x+e2[0]*y+n[0]*z,c[1]+e1[1]*x+e2[1]*y+n[1]*z,c[2]+e1[2]*x+e2[2]*y+n[2]*z];
@@ -1401,7 +1401,7 @@ function bkDet(F0,B,col,G){const D=B.d;if(!Array.isArray(D)||!D.length)return[];
   return out;}
 function bkPart(B,k){const col=shadeHex(B.c||CAB,0.97);const F=bkFaces(B,col);const G=(B.k&&B.k!=='plain')||(B.d&&B.d.length)?bkGroups(F,B):null;const p=partOf(F.concat(bkLook(F,B,col,G),bkDet(F,B,col,G)));p.bk=k;return p;}
 // ブロックは車体とは別に描く（制作画面で透かして見るため）。部屋の中へ入りこんだ所は切り取って描かない（作者の希望）
-function blocksAll(base){VS_BK=[];if(!Array.isArray(CFG.bk))return;ROOMBOX=roomBoxes();CFG.bk.forEach((B,k)=>{if(!BKT[B.s])return;const p=bkPart(B,k);bkClipPart(p);p.lvk=clamp(Math.floor((B.o[1]+0.05)/LH),-1,NLV-1);VS_BK.push(p);});}
+function blocksAll(base){VS_BK=[];if(!Array.isArray(CFG.bk))return;ROOMBOX=roomBoxes();CFG.bk.forEach((B,k)=>{if(!BKT[B.s])return;const p=bkPart(B,k);bkClipPart(p);p.lvk=clamp(Math.floor((B.o[1]+0.05)/LH),-1,NLV-1);if(p.lvk>=0&&BKT[B.s].M&&Math.abs(B.n[1])<0.5){const y=B.o[1]-p.lvk*LH;if(y+B.b/2>1.05&&B.b>0.2)p.sd=Math.abs(B.n[0])>Math.abs(B.n[2])?(B.n[0]>0?1:2):(B.n[2]>0?3:4);}VS_BK.push(p);});}
 let VS_BK=[],ROOMBOX=[];
 /* ---- 大型ブロックの表面に付ける部品（作者の希望 2026-12-16）：壁の装甲・装甲板・灯り・装置を、ブロックの面に沿って付ける ----
    データ：CFG.bs=[{id:ブロックの番号, u,v,w:ブロックの中の位置（0〜1）, nl:ブロックの中での面の向き, e:道具の名前（EDGET のキー）, lc:灯りの色, hl:装甲板の高さ}]
@@ -1597,6 +1597,7 @@ function drawBlocks(VM){if(!GM.bk)return;const ws=!DRIVE.on&&!document.body.clas
   if(a<0.01)return; // 100%透過：ブロックを描かない（作者の希望 2026-12-16）
   const lim=mode==='in'?curLv:NLV-1;if(a<0.99)gl.depthMask(false);
   for(let q=0;q<GM.bk.length;q++){if(q-1>lim||!GM.bk[q])continue;drawMesh(GM.bk[q],VM,{alpha:a,noLines:a<0.99&&a<0.5});}
+  for(const q of GM.bkS||[]){if(q.k>lim)continue;if(mode==='in'&&(q.sd===1?eye[0]>L/2:q.sd===2?eye[0]<-L/2:q.sd===3?eye[2]>W/2:eye[2]<-W/2))continue;drawMesh(q.m,VM,{alpha:a,noLines:a<0.99&&a<0.5});}
   if(a<0.99)gl.depthMask(true);}
 /* ---- 床の編集用：マス目・印・置く前の影 ---- */
 function drawGrid(VM){
@@ -2090,7 +2091,7 @@ function buildPalette(){
   {const e=document.getElementById('bTrackAuto');if(e)e.onclick=()=>{if(!customTracks()){toast('いまは標準の配置です');return;}pushHist();CFG.tracks=[];CFG.trackCustom=false;changed(true);buildPalette();toast('履帯を標準の配置に戻しました（「⚙車体」の設定に従います）');};}
   pal.querySelectorAll('[data-cksz]').forEach(b=>b.onclick=()=>{CKSZ=+b.dataset.cksz;
     // 大きさを押したら、選んでいる操縦室（これから置く物・置いた物）にもすぐ反映する（作者の指摘 2026-12-18）
-    const ck=k=>ITEMS[k]&&ITEMS[k].cockpit,toK=k=>CKKEY(ck(k).st,CKSZ);let msg='';
+    const ck=k=>ITEMS[k]&&ITEMS[k].cockpit&&!ITEMS[k].cockpit.one&&ITEMS[k].cockpit,toK=k=>CKKEY(ck(k).st,CKSZ);let msg='';
     if(ck(tool))tool=toK(tool);
     if(pending&&pending.kind==='item'&&ck(pending.t)){pending.t=toK(pending.t);const [fw,fd]=fp({t:pending.t,r:pending.r});pending.i=clamp(pending.i,0,Math.max(0,L-fw));pending.j=clamp(pending.j,0,Math.max(0,W-fd));}
     const sel=items.filter(o=>selSet.has(o.id)&&ck(o.t)&&o.t!==toK(o.t));
@@ -3001,8 +3002,8 @@ EXTTABS['ブロック']=()=>{const B=(a,v,on,n,sm,ic)=>`<button class="it${on?' 
   h+=SEP('貼った物を変える')+T('blkPaint','🖌','塗り直す','見た目・細部')+T('blkSize','⤢','形を合わせる','今の形・大きさに')+T('blkDel','✕','外す','タップ');
   return h+`<div style="padding:4px 10px;color:var(--dim);font-size:12px;max-width:270px">形を選んで、車両の壁・屋根・貼ったブロックの面をタップすると、そこに貼り付きます（面に沿って外へ厚みが出ます）。大きさ・向き・見た目は「⚙ 調整」の小窓で選びます。色は「🎨 塗装」の「大型ブロック」で塗ります。外すのは「撤去」です</div>`;};
 {const _bp=buildPalette;buildPalette=function(){_bp();const pal=document.getElementById('pal');if(!pal)return;
-  pal.querySelectorAll('[data-bks]').forEach(b=>b.onclick=()=>{BKS.s=b.dataset.bks;pickTool('blkAdd');buildPalette();});
-  pal.querySelectorAll('[data-bkz]').forEach(b=>b.onclick=()=>{const [k,d]=b.dataset.bkz.split(',');let i=BKSZ.indexOf(BKS[k]);if(i<0)i=3;BKS[k]=BKSZ[clamp(i+(+d),0,BKSZ.length-1)];if(!['blkSize'].includes(tool))pickTool('blkAdd');buildPalette();});
+  pal.querySelectorAll('[data-bks]').forEach(b=>b.onclick=()=>{bkPickShape(b.dataset.bks);pickTool('blkAdd');buildPalette();});
+  pal.querySelectorAll('[data-bkz]').forEach(b=>b.onclick=()=>{const [k,d]=b.dataset.bkz.split(',');let i=BKSZ.indexOf(BKS[k]);if(i<0){const S=+d>0?BKSZ.filter(v=>v>BKS[k]):BKSZ.filter(v=>v<BKS[k]).reverse();if(S.length)BKS[k]=S[0];}else BKS[k]=BKSZ[clamp(i+(+d),0,BKSZ.length-1)];if(!['blkSize'].includes(tool))pickTool('blkAdd');buildPalette();});
   pal.querySelectorAll('[data-bkr]').forEach(b=>b.onclick=()=>{BKS.r=((BKS.r+(+b.dataset.bkr))%360+360)%360;pickTool('blkAdd');buildPalette();});
   const W2=a=>((a+180)%360+360)%360-180;
   pal.querySelectorAll('[data-bkyr]').forEach(b=>b.onclick=()=>{BKS.yr=W2((BKS.yr||0)+(+b.dataset.bkyr));pickTool('blkAdd');buildPalette();});
@@ -3288,6 +3289,7 @@ function bkDeform(B,p,sgn){const st=sgn==='+'?1:-1,r2=v=>Math.round(v*1000)/1000
   if(p==='pcone'){if(!B.pc)return;const a=B.pc.slice();a[BKCOR]=0;if(a.some(v=>v))B.pc=a;else delete B.pc;return;}
   if(p==='tu'||p==='tv'){B[p]=r2(clamp((B[p]||0)+0.1*st,-0.5,0.9));if(!B[p])delete B[p];return;}
   if(p==='su'||p==='sv'){B[p]=r2(clamp((B[p]||0)+0.25*st,-4,4));if(!B[p])delete B[p];return;}
+  if(p==='dr'){const T=BKT[B.s];B.dr=r2(clamp((B.dr==null?T.dr||0:B.dr)+0.02*st,0,Math.max(0,B.h-0.04)));return;}
   if(p==='tw'){B.tw=clamp((B.tw||0)+15*st,-180,180);if(!B.tw)delete B.tw;return;}
   if(p==='pc'){const a=(B.pc||[0,0,0,0]).slice();a[BKCOR]=r2(clamp(a[BKCOR]+0.25*st,-Math.max(0.25,B.h*0.9),4));if(a.some(v=>v))B.pc=a;else delete B.pc;return;}
   if(p==='pcall'){delete B.pc;return;}
@@ -3295,6 +3297,7 @@ function bkDeform(B,p,sgn){const st=sgn==='+'?1:-1,r2=v=>Math.round(v*1000)/1000
 function bkDeformHtml(B){const pc=B.pc||[0,0,0,0],P=(id,n,sm)=>SB('df:'+id,'',n,sm);
   let h='<div class="ahd">自由な変形（先＝外へ向いた面）</div>';
   const Z=(k)=>P('z_'+k+':+','↺ 最初に',null);
+  if((BKT[B.s]||{}).M&&/^v_(glass|brow|panel|grille|head)/.test(B.s))h+=SV('上の縁を奥へ',fmtm(B.dr==null?BKT[B.s].dr||0:B.dr))+P('dr:-','手前へ',null)+P('dr:+','奥へ',null)+Z('dr');
   h+=SV('先の横幅',`${100-Math.round((B.tu||0)*100)}%`)+P('tu:-','◁ 太く',null)+P('tu:+','細く ▷',null)+Z('tu');
   h+=SV('先の縦幅',`${100-Math.round((B.tv||0)*100)}%`)+P('tv:-','◁ 太く',null)+P('tv:+','細く ▷',null)+Z('tv');
   h+=SV('先を横へ',fmtm(B.su||0))+P('su:-','←',null)+P('su:+','→',null)+Z('su');
@@ -3337,7 +3340,7 @@ function selWinHtml(){const B=selbB();let h='';
     // 向き・大きさ・砲身や腕の先の角度（作者の希望 2026-12-15）
     const od=ITEMS[one.t];
     if(od.turn)h+=`<div class="ahd">向き（いま ${((one.a||0)*15)%360}°）</div>`+SB('ya:1','⟲','左へ','15°')+SB('ya:23','⟳','右へ','15°')+SB('ya:6','⤺','左へ','90°')+SB('ya:18','⤻','右へ','90°')+SB('ya0','↺','元の向き','0°');
-    if(od.cockpit)h+='<div class="ahd">操縦室の大きさ</div>'+[1,2,3,4].map(n=>{const c=CKDEF[CKKEY('bridge',n)];return SB('ck:'+n,'●'.repeat(n),n+'人用',c.w+'×'+c.d,od.cockpit.n===n);}).join('');
+    if(od.cockpit&&!od.cockpit.one)h+='<div class="ahd">操縦室の大きさ</div>'+[1,2,3,4].map(n=>{const c=CKDEF[CKKEY('bridge',n)];return SB('ck:'+n,'●'.repeat(n),n+'人用',c.w+'×'+c.d,od.cockpit.n===n);}).join('');
     if(od.wsz)h+='<div class="ahd">大きさ</div>'+[1,2,3].map(z=>SB('wz:'+z,['▫','◻','⬜'][z-1],WSZN[z],null,(one.sz||1)===z)).join('');
     if(elevOK(one)){const e=+one.el||0;h+=`<div class="ahd">${od.turn.fn?'腕の先の角度':'砲身の角度'}（上げ下げ）</div>`+SV('角度',(e>0?'+':'')+e+'°')+SB('el:5','▲','上げる','5°')+SB('el:-5','▼','下げる','5°')+SB('el0','↺','元の角度','0°');}}
   else h+=STEPROW()+`<div class="ahd">細かく動かす（${SELSTEP}mずつ・見た目だけ）</div>`+SB('f:1,0,0','↑','前へ',null)+SB('f:-1,0,0','↓','後ろへ',null)+SB('f:0,0,-1','←','左へ',null)+SB('f:0,0,1','→','右へ',null)+SB('f:0,1,0','⤒','高く',null)+SB('f:0,-1,0','⤓','低く',null)+SB('f0','↺','位置を戻す',null)
@@ -3388,7 +3391,7 @@ function selWinBind(ab){const q=s=>ab.querySelectorAll(s);
     if(v==='g0'||v==='rot0'){itReset0(its,v==='rot0');return;}
     if(v.startsWith('ry')){if(!editable()){toast('改造は都市の中でだけできます');return;}pushHist();for(const o of its){if(ITEMS[o.t].turn)continue;let a=v==='ry0'?0:(o.ry||0)+ +v.slice(3);a=((a+180)%360+360)%360-180;if(a)o.ry=a;else delete o.ry;}changed(true);return;}
     if(v.startsWith('ya')){if(!editable()){toast('改造は都市の中でだけできます');return;}pushHist();for(const o of its)if(ITEMS[o.t].turn){if(v==='ya0')delete o.a;else{o.a=((o.a||0)+ +v.slice(3))%24;if(!o.a)delete o.a;}}changed(true);return;}
-    if(v.startsWith('ck:')){if(!editable()){toast('改造は都市の中でだけできます');return;}const n=+v.slice(3);let c=0,ng=0;pushHist();for(const o of its){const d=ITEMS[o.t];if(!d.cockpit||d.cockpit.n===n)continue;const t=Object.assign({},o,{t:CKKEY(d.cockpit.st,n)});if(fitsWhy(t,o.i,o.j,o.r,o.id,o.lv||0).ok){o.t=t.t;c++;}else ng++;}
+    if(v.startsWith('ck:')){if(!editable()){toast('改造は都市の中でだけできます');return;}const n=+v.slice(3);let c=0,ng=0;pushHist();for(const o of its){const d=ITEMS[o.t];if(!d.cockpit||d.cockpit.one||d.cockpit.n===n)continue;const t=Object.assign({},o,{t:CKKEY(d.cockpit.st,n)});if(fitsWhy(t,o.i,o.j,o.r,o.id,o.lv||0).ok){o.t=t.t;c++;}else ng++;}
       if(c){CKSZ=n;changed(true);}else history.pop();toast(ng?`場所が足りず${n}人用にできません`:`${n}人用にしました`);if(!c)buildPalette();return;}
     if(v.startsWith('wz:')){if(!editable()){toast('改造は都市の中でだけできます');return;}const z=+v.slice(3);let n=0,ng=0;pushHist();for(const o of its){if(!ITEMS[o.t].wsz)continue;const t=Object.assign({},o,{sz:z});if(fitsWhy(t,o.i,o.j,o.r,o.id,o.lv||0).ok){if(z>1)o.sz=z;else delete o.sz;n++;}else ng++;}
       changed(true);toast(ng?`場所が足りず「${WSZN[z]}」にできません`:`「${WSZN[z]}」にしました`);return;}
@@ -4153,6 +4156,7 @@ const SAMPLEV={
   minirv:{n:'ミニRV',sm:'8×4・6輪の白いキャンピングカー',f(){setSize('S',false);svReset();restore(JSON.parse(MINIRV));rebuildOcc();}},
   rv6wd:{n:'6輪オフロードRV',sm:'11×4・箱形の灰色のRV',f(){setSize('S',false);svReset();restore(JSON.parse(RV6WD));rebuildOcc();}},
   tk4x4:{n:'4輪の居住トラック',sm:'11×4・運転台と居住の箱',f(){setSize('S',false);svReset();restore(JSON.parse(TK4X4));rebuildOcc();}},
+  microbus:{n:'マイクロバス',sm:'10×3・ブロックで組んだ車体と座席',f(){setSize('S',false);svReset();restore(JSON.parse(MICROBUS));rebuildOcc();}},
   hauler:{n:'小型運搬車',sm:'8×4・色とりどりのコンテナ',f(){setSize('S',false);svReset();preset();CFG.trk='excavator';CFG.col='#a8883a';CFG.skirt='plate';
     wpApplyAll('p_wedge');svWall('r_colorful',{face:['side'],bands:[0],every:2});svWall('p_lights',{face:['front'],bands:[2]});svWall('x_cable',{face:['back'],bands:[0]});
     items=items.filter(i=>!['crates','container'].includes(i.t));rebuildOcc();svAdd('kcrane',[[0,1,0],[0,0,0]]);svAdd('container',[[2,2,0],[2,0,0]],1);svAdd('container2',[[4,2,0],[4,0,0]],1);svAdd('container',[[2,0,0],[4,0,0]],1);}},

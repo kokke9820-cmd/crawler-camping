@@ -2601,8 +2601,8 @@ let ITG=new Map();
 function fpTagZ(p,K,sz){p.fpK=K+(sz<0?'+':'-');return p;}
 function fpTag(p,K){p.fpK=K+(p.cz>0?'+':'-');return p;}
 // 車体の下を包む殻（rv＝箱形RVの裾、tk＝トラックの車体）。車台の箱を、その分だけ内へ引く
-function hshRV(){return!!(CFG.hsh&&(CFG.hsh.t==='rv'||CFG.hsh.t==='tk'));}
-function hshIn(){return CFG.hsh&&CFG.hsh.t==='tk'?Math.max(0.46,W/2-0.42):0.46;}
+function hshRV(){return!!(CFG.hsh&&(CFG.hsh.t==='rv'||CFG.hsh.t==='tk'||CFG.hsh.t==='slim'));}
+function hshIn(){return CFG.hsh&&CFG.hsh.t==='slim'?0.5:CFG.hsh&&CFG.hsh.t==='tk'?Math.max(0.46,W/2-0.42):0.46;}
 function buildVehicle0(){
   buildTrack();setPalette();
   FY=isUnder()?effClear()+0.9:Math.max(effClear()+0.9,CFG.clearLow?TK.top*0.5+0.12:TK.top+0.12);
@@ -2613,7 +2613,7 @@ function buildVehicle0(){
   // ---- 車台 ----
   // 箱形RVの裾（js/rv-parts.js）で包むときは、タイヤを抜いた所から見えないよう、車台の箱を内へ引く
   const rv=rvS,hh=rv?Math.max(0.4,W/2-hshIn()):hw;
-  const hull=boxPart(-hl,cl,-hh,hl,FY,hh,CFG.hsh&&CFG.hsh.t==='tk'?'#22252a':HULL,{top:HULLT});
+  const hull=boxPart(-hl,cl,-hh,hl,FY,hh,CFG.hsh&&(CFG.hsh.t==='tk'||CFG.hsh.t==='slim')?'#22252a':HULL,{top:HULLT});
   if(!rv)for(const sz of[-1,1]){const z=sz*(hw+0.003);const sg=[];for(let x=-hl+1.4;x<hl;x+=1.5)sg.push([[x,cl+0.02,z],[x,FY-0.02,z]]);sg.push([[-hl,FY-0.07,z],[hl,FY-0.07,z]]);addLines(hull,[0,0,sz],[0,FY-0.4,z],sg,'rgba(15,14,10,0.5)',1);}
   {const sg=[];for(let x=-hl+1;x<hl;x+=2)sg.push([[x,FY+0.003,-hw],[x,FY+0.003,hw]]);addLines(hull,[0,1,0],[0,FY,0],sg,'rgba(20,18,12,0.25)',1);}
   base.push(hull);
@@ -2693,7 +2693,7 @@ function buildVehicle0(){
   attachAll(lv,base);
   // 車台の側面の塗装・デザイン
   SKIN[0].forEach((v,key)=>{const A=armGeo(0,key);if(!A||!A.hull)return;withCol(v.col,()=>{const c=v.body==='camo'?shadeHex(HULL,0.85):HULL;const o=A.hoff;
-    if(hshRV()&&(CFG.hsh.t==='tk'||A.g.n[0]===0))return;
+    if(hshRV()&&(CFG.hsh.t!=='rv'||A.g.n[0]===0))return;
     base.push(edgeBox(A.g,o-0.02,o+0.004,cl+0.01,FY-0.01,c,{top:HULLT}));if(v.body==='rivet'||v.body==='armor'){const q=partOf([]);const [nx,,nz]=A.g.n;const sg=[];for(let t=0.08;t<1;t+=0.14){const a=[A.g.a[0]+(A.g.b[0]-A.g.a[0])*t+nx*(o+0.006),FY-0.12,A.g.a[1]+(A.g.b[1]-A.g.a[1])*t+nz*(o+0.006)];sg.push([a,[a[0],a[1]+0.02,a[2]]]);}addLines(q,null,[0,0,0],sg,'rgba(20,18,12,0.8)',2);q.cx=a0x(A);q.cy=FY;q.cz=0;base.push(q);}
     wallPattern(base,A.g,cl+0.02,FY-0.02,o+0.006,v);});});
   // 家具
@@ -4071,7 +4071,7 @@ function wPrism(g,prof,t0,t1,col){const [nx,,nz]=g.n;const A=t=>nx?g.a[1]+(g.b[1
 {const _wo=winOuter,_wi=winInner;
   const mk=(out,g,y0,face,base)=>{const off=v=>face?face*(base+v):v;
     const fin=(p,op)=>{if(op&&op.glass)p.glass=true;out.push(p);return p;};
-    const S=(t0,t1,a,b,ya,yb,col,op)=>{const A=off(a),B=off(b);return fin(edgeSub(g,t0,t1,Math.min(A,B),Math.max(A,B),y0+ya,y0+yb,col,op),op);};
+    const S=(t0,t1,a,b,ya,yb,col,op)=>{if(face&&op&&op.glass){a+=0.008;b+=0.008;}/* 車内のガラスが壁の面とちょうど重なって、ちらついていた（2026-12-20） */const A=off(a),B=off(b);return fin(edgeSub(g,t0,t1,Math.min(A,B),Math.max(A,B),y0+ya,y0+yb,col,op),op);};
     const D=(t,o,yc,r,n,col,h,op)=>{const p=wDisc(g,t,off(o),off(o+h),y0+yc,r,n,col);if(op&&op.win)p.win=true;return fin(p,op);};
     const Q=(prof,t0,t1,col,op)=>{const p=wPrism(g,prof.map(([o,y])=>[off(o),y0+y]),t0,t1,col);if(op&&op.win)p.win=true;return fin(p,op);};
     return [S,D,Q];};

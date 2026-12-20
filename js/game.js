@@ -785,7 +785,7 @@ function geomFromParts(parts,opt){
     for(const f of p.faces){
       const c=f.tp||f.c,cr=c[0]/255,cg=c[1]/255,cb=c[2]/255,n=f.n,v=f.v;
       // 色の付いた面は塗り替えられる印（0.25）。灰色・黒（ゴムや鉄）はそのまま
-      let kind=kind0;if(!kind){const mx=Math.max(cr,cg,cb),mn=Math.min(cr,cg,cb);if(mx>0.16&&(mx-mn)/mx>0.17)kind=p.gl?0.4:0.25;else if(p.gl)kind=0.07;}{const dd=f.dt!=null?f.dt:p.dirt;if(!kind0&&dd)kind+=10*dd;}if(f.uv){const dd=p.dirt||0;kind=(f.tp?(p.ga?0.3:0.25):0)+10*dd;}if(f.gd)kind=-1-kind0; // 街の粗い地面の印（近くでは描かない）
+      let kind=kind0;if(!kind){const mx=Math.max(cr,cg,cb),mn=Math.min(cr,cg,cb);if(mx>0.16&&(mx-mn)/mx>0.17)kind=p.gl?0.4:0.25;else if(p.gl)kind=0.07;}{const dd=f.dt!=null?f.dt:p.dirt;if(!kind0&&dd)kind+=10*dd;}if(f.uv){const dd=p.dirt||0;kind=(f.tp?(p.ga?0.3:0.25):0)+10*dd;}if(f.ek)kind=f.ek;if(f.gd)kind=-1-kind0; // 街の粗い地面の印（近くでは描かない）
       const wx=f.dc?f.dc:wx0,wf=f.dc?-0.25:wf0; // −0.25＝面に貼った板（−1以下はスーツの絵）
       if(SN){const m=SN[fi++],Q=i=>{const q=v[i],k=m[i];T.push(q[0],q[1],q[2],k[0],k[1],k[2],cr,cg,cb,kind,f.uv?f.uv[i*2]:wx,f.uv?-1-2*p.tex-f.uv[i*2+1]:wf);};for(let i=1;i+1<v.length;i++){Q(0);Q(i);Q(i+1);}continue;}
       const P=(q)=>T.push(q[0],q[1],q[2],n[0],n[1],n[2],cr,cg,cb,kind,wx,wf);
@@ -1026,7 +1026,8 @@ function glFrame(sky){
   if(!GM.world)buildWorldMesh();
   const tk=[L,W,accOn('pipes'),maskFull(),cutEnds(-1)+'|'+cutEnds(1),CFG.tw,CFG.wr,CFG.wheel,CFG.trk,CFG.units,CFG.clear,FY,isUnder(),TK.key,JSON.stringify(CFG.engines||0),engShow()].join(',');if(GLtrackKey!==tk){buildRunningGear();GLtrackKey=tk;}
   if(GLdirty){const _t0=performance.now();GM.base=fillMesh(GM.base||mkMesh(),VS.base,{});
-    GM.bk=GM.bk||[];for(let q=0;q<=NLV;q++){GM.bk[q]=fillMesh(GM.bk[q]||mkMesh(),(VS.bk||[]).filter(p=>p.lvk+1===q),{});}
+    GM.bk=GM.bk||[];for(let q=0;q<=NLV;q++){GM.bk[q]=fillMesh(GM.bk[q]||mkMesh(),(VS.bk||[]).filter(p=>p.lvk+1===q&&!p.sd),{});}
+    {for(const q of GM.bkS||[])freeMesh(q.m);GM.bkS=[];const g=new Map();for(const p of VS.bk||[])if(p.sd){const k=p.lvk+':'+p.sd;(g.get(k)||g.set(k,[]).get(k)).push(p);}for(const [k,ps] of g){const [a,b]=k.split(':');GM.bkS.push({k:+a,sd:+b,m:fillMesh(mkMesh(),ps,{})});}}
     GM.lv=GM.lv||[];for(let k=0;k<NLV;k++){GM.lv[k]=GM.lv[k]||{nw:mkMesh(),wf:mkMesh(),pf:mkMesh()};fillMesh(GM.lv[k].nw,VS.lv[k].nw,{});fillMesh(GM.lv[k].wf,VS.lv[k].wf,{});fillMesh(GM.lv[k].pf,VS.lv[k].pf,{});}
     freePanels(GM.dpan);panelMeshes(VS.dpan);GM.dpan=VS.dpan;
     if(GM.rot)for(const e of GM.rot){freeMesh(e.mesh);e.mesh=null;}for(const e of VS.rot||[])e.mesh=fillMesh(mkMesh(),e.parts,{});GM.rot=VS.rot||[];
