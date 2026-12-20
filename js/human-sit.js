@@ -12,9 +12,9 @@ function hmSeatFind(cr,id,g){const it=items.find(o=>String(o.id)===String(id)),f
  const ray=(P,x,y,z,dx,dy,dz,m)=>{const h=rayHit(P,[x,y,z],[dx,dy,dz]);return h&&h.t<=m?h:null;};
  const top=(x,z,up,dn)=>{const h=ray(own,x,y0+up,z,0,-1,0,dn);return h?up-h.t:null;};
  // 座面の高さ
- const hs=[];for(const a of[-.08,0,.08])for(const c of[-.08,0,.08]){const h=top(wx+a,wz+c,py+.13,.45);if(h!=null)hs.push(h);}if(hs.length<4)return{};hs.sort((a,b)=>a-b);const h0=hs[hs.length>>1];
+ const hs=[];for(const a of[-.08,0,.08])for(const c of[-.08,0,.08]){const h=top(wx+a,wz+c,py+.13,.45);if(h!=null)hs.push(h);}if(hs.length<4)return{};hs.sort((a,b)=>a-b);const wc=it&&it.t==='toilet',h0=wc?.42:hs[hs.length>>1];/* 便座は真ん中が穴なので、ふちの高さを使う */
  const pad=(x,z)=>{const h=top(x,z,h0+.10,.30);return h!=null&&Math.abs(h-h0)<.075;};
- const edge=(dx,dz,m)=>{let t=0,miss=0;for(let s=.04;s<=m;s+=.04){if(pad(wx+dx*s,wz+dz*s)){t=s;miss=0;}else if(++miss>1)break;}return t;};
+ const edge=(dx,dz,m)=>{if(wc)return .2;let t=0,miss=0;for(let s=.04;s<=m;s+=.04){if(pad(wx+dx*s,wz+dz*s)){t=s;miss=0;}else if(++miss>1)break;}return t;};
  // 向き：うしろに背もたれ、前に足の入るすき間がある向き
  const ry=(fx.ry||0)*Math.PI/180,iv=it?[ic[0]-wx0,ic[1]-wz0]:[0,0],il=Math.hypot(...iv);let best=null;
  let a0=-ry,n8=8;const D0=it&&ITEMS[it.t],fz=!it?0:/^(dresser|counter)$/.test(it.t)?1:D0.cockpit||D0.station||D0.cat==='持ち場'||/^(driver|commseat)$/.test(it.t)?-1:0;if(fz){/* 操縦室と持ち場は、いつも卓のある側が前（化粧台とカウンターは奥の側） */const p=l2g(it,.5,.5),q=l2g(it,.5,.5+fz*.1);a0=Math.atan2(q[1]-p[1],q[0]-p[0])-ry;n8=1;}

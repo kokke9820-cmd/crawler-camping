@@ -3982,7 +3982,7 @@ cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptrs.set
     else if(tool==='boxsel'){const t=pickTile(e.clientX,e.clientY);if(t)boxs={a:t,b:t};}
     else if(tool==='select'&&gearGrabStart(e.clientX,e.clientY)){}
     else if(tool==='select'&&sgrabStart(e.clientX,e.clientY)){}
-    else if(tool==='select'){const t=pickTile(e.clientX,e.clientY);const it=t&&ftItem(itemAt(t[0],t[1]));
+    else if(tool==='select'){const io=mode==='in'?pickItemRay(e.clientX,e.clientY):null,iv=io&&(io.lv||0)===curLv?ftItem(io):null;let t=pickTile(e.clientX,e.clientY);if(!t&&iv){const g=pickFloor(e.clientX,e.clientY);t=g&&clampTile(g);}const it=t&&(iv||ftItem(itemAt(t[0],t[1])));/* 車内でも、見えている形で選ぶ */
       if(it){if(!selSet.has(it.id)){selSet=new Set([it.id]);selRect=null;}
         const own=items.filter(o=>selSet.has(o.id)),group=own.concat(symMates(own));grab={group,n0:own.length,orig:group.map(o=>[o.i,o.j]),t0:t,snap:snapshot(),moved:false,bad:null};showSel();}}}
   else if(ptrs.size===2){if(sgrab){if(sgrab.moved){restore(JSON.parse(sgrab.snap));changed(true);}sgrab=null;}if(ggrab){if(ggrab.moved){restore(JSON.parse(ggrab.snap));changed(true);}ggrab=null;}grab=null;paint=null;boxs=null;extBox=null;if(epaint&&epaint.changed){restore(JSON.parse(epaint.snap));changed(true);}epaint=null;const [a,b]=[...ptrs.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),mx:(a.x+b.x)/2,my:(a.y+b.y)/2,dist:cam.dist,ang:Math.atan2(b.y-a.y,b.x-a.x)};drag=null;}});
@@ -4059,7 +4059,7 @@ function tap(x,y,type){
   if(mode!=='in'&&editMode!=='ext'){if(editMode==='view')tapDoor(x,y);return}
   if((editMode==='view'||tool==='select')&&tapDoor(x,y))return;
   // 外観では、ほかの階の家具や屋外の装備もタップで選んだり撤去したりできる
-  if((tool==='select'||tool==='erase')&&(mode==='out'||mode==='in')){const o=pickItemRay(x,y);if(o&&(mode==='out'||o.lv!==curLv)){
+  if((tool==='select'||tool==='erase')&&(mode==='out'||mode==='in')){const o=pickItemRay(x,y);if(o&&(mode==='out'||o.lv!==curLv||editMode!=='view')){
       if(tool==='erase'){pushHist();items.splice(items.indexOf(o),1);changed();toast(`${LVNAME(o.lv)}の「${ITEMS[o.t].name}」を撤去しました`);return;}
       if(o.lv!==curLv)setLv(o.lv);selSet=new Set([o.id]);selRect=null;showSel();return;}}
   const t=pickTile(x,y);

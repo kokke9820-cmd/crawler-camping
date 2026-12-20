@@ -1409,7 +1409,7 @@ function buildItemParts(it,out){
   const M=(a0,y0,b0,a1,y1,b1,w,col)=>{const w0=W2(a0,b0),w1=W2(a1,b1);const p=beamPart([w0[0],base+y0,w0[1]],[w1[0],base+y1,w1[1]],w,col);p.item=it.id;out.push(p);};
   const Q=(prof,a0,a1,col,opt)=>{const ring=a=>prof.map(([b,y])=>{const w=W2(a,b);return[w[0],base+y,w[1]]});const A=ring(a0),Bv=ring(a1);const ref=[0,0,0];A.concat(Bv).forEach(p=>{ref[0]+=p[0];ref[1]+=p[1];ref[2]+=p[2]});const k=A.length*2;ref[0]/=k;ref[1]/=k;ref[2]/=k;
     const f=[];for(let i=0;i<A.length;i++){const j=(i+1)%A.length;f.push(polyFace([A[i],A[j],Bv[j],Bv[i]],col,ref));}f.push(polyFace(A,col,ref),polyFace(Bv,col,ref));const p=partOf(f,opt);p.item=it.id;out.push(p);};
-  const n0=out.length;CURIT=it;try{d.build(B,P,C,M,Q);}finally{CURIT=null;}
+  const n0=out.length;CURIT=it;try{if(typeof furnEmit!=='function'||!furnEmit(it,d,W2,base,out))/* 作り込んだ形（js/furn-detail.js） */d.build(B,P,C,M,Q);}finally{CURIT=null;}
   if(d.cockpit)cabfParts(it,out,W2,base,d);
   if(d.lc){const gc=hx(lcHex(it.lc||d.lc)).join(',');for(let q=n0;q<out.length;q++)if(out[q].glow)out[q].gc=gc;}
 }
