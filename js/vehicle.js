@@ -4234,10 +4234,11 @@ function garageSave(list){const old=new Map(GAR.list.map(v=>[v.id,v]));GAR.list=
   return true;}
 async function garageLoad(){
   try{const d=await gDB();let a=await asReq(d.transaction('garage','readonly').objectStore('garage').getAll());
-    let old=null;try{old=JSON.parse(localStorage.getItem(GKEY)||'null');}catch(e){}
-    if(Array.isArray(old)&&old.length){const have=new Set(a.map(v=>v.id));const add=old.filter(v=>v&&v.id&&v.data&&!have.has(v.id));
-      if(add.length){await new Promise((res,rej)=>{const tx=d.transaction('garage','readwrite');add.forEach(v=>tx.objectStore('garage').put(v));tx.oncomplete=res;tx.onerror=()=>rej(tx.error);tx.onabort=()=>rej(tx.error);});a=a.concat(add);}
-      try{localStorage.removeItem(GKEY);}catch(e){}toast(`車庫の車両${old.length}台を、端末の大きい保存場所に移しました（絵は次に上書きしたときに付きます）`);}
+    // 小さい保存場所（localStorage）に残っている車両を移す。分ける前の車庫と、大きい保存場所が開けなかった間に保存した分（端末が重いと起きる。移さないと車庫から消えて見える）
+    for(const K of[GKEY,'crawlerGarageBuild']){let old=null;try{old=JSON.parse(localStorage.getItem(K)||'null');}catch(e){}
+      if(Array.isArray(old)&&old.length){const have=new Set(a.map(v=>v.id));const add=old.filter(v=>v&&v.id&&v.data&&!have.has(v.id));if(K!==GKEY)add.forEach(v=>v.mode='build');
+        if(add.length){await new Promise((res,rej)=>{const tx=d.transaction('garage','readwrite');add.forEach(v=>tx.objectStore('garage').put(v));tx.oncomplete=res;tx.onerror=()=>rej(tx.error);tx.onabort=()=>rej(tx.error);});a=a.concat(add);}
+        try{localStorage.removeItem(K);}catch(e){}if(add.length)toast(`車庫の車両${add.length}台を、端末の大きい保存場所に移しました`);}}
     // 分ける前の車両（mode なし）は、旅の車庫に残し、同じ物を自由に作る画面の車庫にも写す（番号の後ろに _b。何度行っても同じ結果）
     const un=a.filter(v=>!v.mode);
     if(un.length){const cp=un.map(v=>Object.assign({},v,{id:v.id+'_b',mode:'build'}));un.forEach(v=>v.mode='trip');
@@ -4286,8 +4287,8 @@ function gSetTab(t){gTab=t;document.querySelectorAll('#gTabs [data-gt]').forEach
   if(t==='keep')asRenderKeeps();if(t==='file')gStoreInfo();if(t==='share')shRender();}
 document.querySelectorAll('#gTabs [data-gt]').forEach(b=>b.onclick=()=>gSetTab(b.dataset.gt));
 function gStoreInfo(){const el=document.getElementById('gStore');if(!el)return;const n=GAR.list.length,kb=Math.round(GAR.list.reduce((a,v)=>a+(v.data||'').length+(v.img||'').length,0)/1024);
-  el.textContent=`車庫：${n}台・約${kb>=1024?(kb/1024).toFixed(1)+'MB':kb+'KB'}（${GAR.fallback?'今までの小さい保存場所':'端末のブラウザの大きい保存場所'}）`;
-  if(navigator.storage&&navigator.storage.estimate)navigator.storage.estimate().then(e=>{if(e&&e.quota)el.textContent+=`。この端末で使える量の目安：${(e.usage/1048576).toFixed(1)}MB／${Math.round(e.quota/1048576)}MB`;}).catch(()=>{});}
+  const tx=el.textContent=`車庫：${n}台・約${kb>=1024?(kb/1024).toFixed(1)+'MB':kb+'KB'}（${GAR.fallback?'今までの小さい保存場所':'端末のブラウザの大きい保存場所'}）`;
+  if(navigator.storage&&navigator.storage.estimate)navigator.storage.estimate().then(e=>{if(e&&e.quota)el.textContent=tx+`。この端末で使える量の目安：${(e.usage/1048576).toFixed(1)}MB／${Math.round(e.quota/1048576)}MB`;}).catch(()=>{});}
 function openGarage(t){document.getElementById('garage').style.display='flex';document.querySelector('#garage .ghd h2').textContent=BUILDMODE?'車庫（自由に作る）':'車庫（旅）';gSetTab(typeof t==='string'?t:gTab);renderGarage();garageLoad();}
 function closeGarage(){document.getElementById('garage').style.display='none';}
 const escH=x=>String(x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
@@ -4324,16 +4325,74 @@ document.querySelectorAll('[data-gsam]').forEach(b=>b.onclick=()=>{if(!confirmBt
 document.querySelectorAll('[data-gblank]').forEach(b=>b.onclick=()=>{if(!confirmBtn(b,'もう一度押す（今の車両は控えに残ります）'))return;asBeforeSwitch();setSize(b.dataset.gblank,false);svReset();items=[];newLevels();CFG.engines=[];CFG.cabf=null;CFG.nose='slope';CFG.rear='flat';CFG.railOn=false;CFG.marker=false;CFG.acc={ant:false,boxes:false,grille:false,lights:false,pipes:false};
   rebuildOcc();setCurSlot(null);curLv=0;changed(true);setMode(mode);buildPalette();closeGarage();toast(`白紙の車台（${L}×${W}）にしました。外観の「部屋」で部屋を作り、「形」で車台の形を変えられます`);});
 document.querySelectorAll('[data-gnew]').forEach(b=>b.onclick=()=>{if(!confirmBtn(b,'もう一度押す（今の車両は控えに残ります）'))return;asBeforeSwitch();setSize(b.dataset.gnew,false);svReset();preset();setCurSlot(null);curLv=0;changed(true);setMode(mode);buildPalette();closeGarage();toast(`新しい車両（${SIZES[b.dataset.gnew].name}の見本）を作りました`);});
-document.getElementById('gExport').onclick=()=>{const list=garageList();const blob=new Blob([JSON.stringify({kind:'crawlerGarage',v:1,from:GMODE,list},null,0)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=BUILDMODE?'移動要塞_車庫_自由に作る.json':'移動要塞_車庫_旅.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);};
+function gSaveFile(name,o){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(o)],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);}
+document.getElementById('gExport').onclick=()=>{gSaveFile(BUILDMODE?'移動要塞_車庫_自由に作る.json':'移動要塞_車庫_旅.json',{kind:'crawlerGarage',v:1,from:GMODE,list:garageList()});};
+/* ---- 全ての車両を書き出す・追加で読み込む（作者の指示 2026-12-20）----
+   書き出すのは、旅の車庫・自由に作る画面の車庫・受け渡しの全部のフォルダと、車庫に入れていない「今の車両」（旅・自由に作る画面・控えの旅）。
+   読み込みは足すだけ。今ある記録は書き換えない（新しい番号を付け、入れ物へは put ではなく add で入れる）。 */
+const GPL={trip:'車庫（旅）',build:'車庫（自由に作る）'};
+// localStorage を名前でじかに読む（自由に作る画面では getItem の名前が読み替わるので、旅の分はこうしないと読めない）
+function gRaw(k){try{const v=localStorage[k];return typeof v==='string'?v:null;}catch(e){return null;}}
+async function gAllGarages(){if(GAR.fallback){const r=k=>{try{const a=JSON.parse(gRaw(k)||'[]');return Array.isArray(a)?a:[];}catch(e){return[];}};return{trip:r(GKEY),build:r('crawlerGarageBuild')};}
+  const a=await asReq((await gDB()).transaction('garage','readonly').objectStore('garage').getAll());return{trip:a.filter(v=>v.mode!=='build'),build:a.filter(v=>v.mode==='build')};}
+async function gAllData(){asFlush();if(!driving)save();await garageLoad();const g=await gAllGarages(),pick=v=>({name:v.name,t:v.t,data:v.data,img:v.img,bp:v.bp,from:v.from});
+  const o={kind:'crawlerAll',v:1,t:Date.now(),garages:{trip:g.trip.filter(v=>v.data).map(pick),build:g.build.filter(v=>v.data).map(pick)},folders:[]};
+  let old=null;try{old=JSON.parse(gRaw('crawlerOldTrip')||'null');}catch(e){}const od=(old&&old.d)||{};
+  for(const [m,data,slot,w] of [['trip',gRaw('crawlerFortress_v2'),gRaw('crawlerCurSlot'),'編集中'],['build',gRaw('crawlerBuild_crawlerFortress_v2'),gRaw('crawlerBuild_crawlerCurSlot'),'編集中'],['trip',od.crawlerFortress_v2,od.crawlerCurSlot,'控えの旅']]){
+    if(!data||!gVehOK(data)||o.garages[m].some(v=>v.data===data))continue;const v=g[m].find(x=>x.id===slot);
+    o.garages[m].push({name:(v?v.name:'名前のない車両')+`（${w}）`,t:Date.now(),data,img:m===GMODE&&w==='編集中'?vehThumb()||undefined:undefined});}
+  let a=[];try{a=await shAll();}catch(e){o.noShare=1;}
+  o.folders=a.filter(x=>x.kind==='f').sort((p,q)=>p.t-q.t).map(f=>({name:f.name,t:f.t,list:a.filter(x=>x.kind==='v'&&x.folder===f.id&&x.data).map(pick)}));return o;}
+function gVehOK(d){try{const o=JSON.parse(d);return!!(o&&(o.L||SIZES[o.sizeKey])&&Array.isArray(o.items)&&Array.isArray(o.LV));}catch(e){return false;}}
+function gRes(h){document.getElementById('gResult').innerHTML=h;}
+document.getElementById('gExportAll').onclick=async e=>{const b=e.currentTarget;b.disabled=true;try{const o=await gAllData(),nt=o.garages.trip.length,nb=o.garages.build.length,ns=o.folders.reduce((a,f)=>a+f.list.length,0),n=nt+nb+ns;
+    if(!n){gRes('書き出す車両がありません。');return;}
+    const d=new Date(),z=x=>String(x).padStart(2,'0');gSaveFile(`荒野キャンパー_全ての車両_${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}.json`,o);
+    gRes(`<b>${n}台を1つのファイルに書き出しました。</b><br>車庫（旅）${nt}台・車庫（自由に作る）${nb}台・受け渡しのフォルダ${ns}台${o.noShare?'<br>受け渡しのフォルダは、この端末では開けなかったので入っていません。':''}`);}
+  catch(err){gRes('書き出せませんでした。端末の保存場所を開けません。ページを読み込み直して、もう一度押してください。');}finally{b.disabled=false;}};
+const gImgOK=x=>typeof x==='string'&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/=]+$/.test(x)?x:undefined;
+// ファイルの中身を「どこへ・どの車両」の一覧にする。at は 'trip'・'build'・{folder:名前}
+function gParse(txt,fname){const o=JSON.parse(txt),L_=[];
+  const put=(at,v,from)=>{if(!v||!v.data){L_.push(null);return;}const data=typeof v.data==='string'?v.data:JSON.stringify(v.data);if(!gVehOK(data)){L_.push(null);return;}
+    const c=v.bp&&+v.bp.cost,bp=isFinite(c)&&v.bp?{cost:c,t:+v.bp.t||Date.now()}:undefined;
+    L_.push({at,name:String(v.name||'読み込んだ車両').slice(0,80),t:+v.t||Date.now(),data,img:gImgOK(v.img),from:from==='build'||from==='trip'?from:undefined,bp});};
+  if(o&&o.kind==='crawlerAll'){const g=o.garages||{};for(const m of['trip','build'])for(const v of Array.isArray(g[m])?g[m]:[])put(m,v);
+    const F=Array.isArray(o.folders)?o.folders:[];for(const f of F)for(const v of Array.isArray(f.list)?f.list:[])put({folder:String(f.name||'受け渡し')},v,v&&v.from);}
+  else if(o&&(o.kind==='crawlerGarage'||o.kind==='crawlerShare')&&Array.isArray(o.list)){for(const v of o.list){const fr=(v&&v.from)||o.from;put(GMODE,v,fr);const r=L_[L_.length-1];if(r)r.bp=bpMark(fr,r.data,r.bp);}}
+  else if(o&&o.LV&&o.items)put(GMODE,{name:fname.replace(/\.json$/i,''),data:txt});
+  else return null;return L_;}
+// 追加で読み込む。same＝今ある車両とまったく同じ物（名前も中身も同じ）も入れる
+async function gAddAll(L_,same){const bad=L_.filter(r=>!r).length,g=await gAllGarages(),R=[],cnt={trip:0,build:0,share:0};let dup=0,a=[];
+  const shr=L_.some(r=>r&&r.at.folder);if(shr)a=await shAll();
+  const fs=a.filter(x=>x.kind==='f'),newF=[],have=at=>at.folder?a.filter(x=>x.kind==='v'&&fs.some(f=>f.id===x.folder&&f.name===at.folder)):g[at];
+  const names=new Map(),G_=[],S_=[];let i=0;
+  for(const r of L_){if(!r)continue;const key=r.at.folder?'f:'+r.at.folder:r.at,ex=have(r.at);if(!names.has(key))names.set(key,new Set(ex.map(v=>v.name)));const ns=names.get(key);
+    if(!same&&ex.some(v=>v.data===r.data&&v.name===r.name)){dup++;R.push(r);continue;}
+    let n=r.name;for(let k=2;ns.has(n);k++)n=`${r.name}（${k}）`;ns.add(n);const u=(i++)+'_'+Math.random().toString(36).slice(2,8);
+    if(r.at.folder){let f=fs.find(x=>x.name===r.at.folder);if(!f){f={id:shId('f')+u,kind:'f',name:r.at.folder,t:Date.now()+newF.length};fs.push(f);newF.push(f);}
+      S_.push({id:shId('s')+u,kind:'v',folder:f.id,name:n,t:r.t,data:r.data,img:r.img,from:r.from,bp:r.bp});cnt.share++;}
+    else{G_.push({id:'v'+Date.now()+'_'+u,mode:r.at,name:n,t:r.t,data:r.data,img:r.img,bp:r.at==='trip'?r.bp:undefined});cnt[r.at]++;}}
+  if(G_.length){if(GAR.fallback){for(const m of['trip','build']){const q=G_.filter(v=>v.mode===m);if(q.length)localStorage.setItem(m==='trip'?GKEY:'crawlerGarageBuild',JSON.stringify(g[m].concat(q)));}}
+    else await gAddTx(await gDB(),'garage',G_);}
+  if(S_.length)try{await gAddTx(await shDB(),'share',newF.concat(S_));}catch(e){cnt.shareErr=cnt.share;cnt.share=0;}
+  await garageLoad();return{cnt,dup,bad,rest:R};}
+// 足すだけの書き込み（同じ番号があれば全部取り消しになり、今ある物は変わらない）
+function gAddTx(d,st,list){return new Promise((res,rej)=>{const tx=d.transaction(st,'readwrite');for(const v of list)tx.objectStore(st).add(v);tx.oncomplete=res;tx.onerror=tx.onabort=()=>rej(tx.error);});}
+async function gTake(L_,same){try{const {cnt,dup,bad,rest}=await gAddAll(L_,same),n=cnt.trip+cnt.build+cnt.share,at=[['trip',GPL.trip],['build',GPL.build],['share','受け渡しのフォルダ']].filter(k=>cnt[k[0]]).map(k=>`${k[1]} ${cnt[k[0]]}台`).join('・');
+    gStoreInfo();
+    gRes(`<b>${n?`${n}台を追加しました。`:'追加した車両はありません。'}</b>${n?`今までの車両はそのまま残っています。<br>${at}`:''}`
+      +(cnt[GMODE==='trip'?'build':'trip']?`<br>${GMODE==='trip'?'車庫（自由に作る）の車両は、タイトルの「自由に車両を作る」で開くと使えます。':'車庫（旅）の車両は、旅の車庫で使えます。'}`:'')
+      +(dup?`<br>名前も中身も同じ車両が${dup}台あったので、入れていません。`:'')+(bad?`<br>${bad}台は、中身が読めないので入れていません。`:'')+(cnt.shareErr?`<br>受け渡しのフォルダの${cnt.shareErr}台は、入れられませんでした。`:'')
+      +`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${cnt[GMODE]?'<button data-a="car" class="on">車庫を見る</button>':''}${dup?'<button data-a="dup">同じ車両も追加する</button>':''}</div>`);
+    const q=a=>document.querySelector(`#gResult [data-a="${a}"]`);if(q('car'))q('car').onclick=()=>gSetTab('car');if(q('dup'))q('dup').onclick=()=>gTake(rest,true);}
+  catch(e){gRes('追加できませんでした。端末の保存場所が使えないか、いっぱいです。今までの車両は変わっていません。');}}
 document.getElementById('gImport').onclick=()=>document.getElementById('gFile').click();
-document.getElementById('gFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const o=JSON.parse(r.result);let add=[];
-    if(o&&o.kind==='crawlerGarage'&&Array.isArray(o.list))add=o.list;else if(o&&o.LV&&o.items)add=[{name:f.name.replace(/\.json$/,''),data:r.result}];
-    const list=garageList();for(const v of add)if(v&&v.data){const data=typeof v.data==='string'?v.data:JSON.stringify(v.data);list.push({id:'v'+Date.now()+Math.floor(Math.random()*1e4),name:v.name||'読み込んだ車両',t:v.t||Date.now(),data,img:typeof v.img==='string'&&v.img.startsWith('data:image/')?v.img:undefined,bp:bpMark(o.from,data,v.bp)});}
-    if(garageSave(list)){renderGarage();toast(`${add.length}台を車庫に追加しました`);}}catch(err){toast('このファイルは読み込めません');}};r.readAsText(f);e.target.value='';};
+document.getElementById('gFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;e.target.value='';let L_=null;gRes('読み込み中…');try{L_=gParse(await f.text(),f.name);}catch(err){}
+  if(!L_){gRes('このファイルは読み込めません。車両を書き出したファイルを選んでください。');return;}await gTake(L_);};
 /* ================= 受け渡しのフォルダ（作者が選択 2026-12-18：1C 車庫は旅用と自由に作る画面用に分け、その間で受け渡す・2B 名前を付けたフォルダをいくつも（入れ子なし）・3B 自由に作った車両は旅では「設計図」の印） ================= */
 // 端末のブラウザの大きい保存場所 IndexedDB の crawlerShareDB（share）。旅と自由に作る画面で共通。記録は フォルダ {id:'f…',kind:'f',name,t} と 車両 {id:'s…',kind:'v',folder,name,t,data,img,from,bp}
 const SH={db:null,cur:null,list:[]};try{SH.cur=sessionStorage.getItem('crawlerShareCur');}catch(e){}
-function shDB(){if(SH.db)return SH.db;SH.db=new Promise((res,rej)=>{try{const q=indexedDB.open('crawlerShareDB');setTimeout(()=>rej(new Error('timeout')),5000);
+function shDB(){if(SH.db)return SH.db;SH.db=new Promise((res,rej)=>{try{const q=indexedDB.open('crawlerShareDB');setTimeout(()=>setTimeout(()=>rej(new Error('timeout')),1500),5000);
   q.onupgradeneeded=()=>{const d=q.result;if(!d.objectStoreNames.contains('share'))d.createObjectStore('share',{keyPath:'id'});};
   q.onsuccess=()=>{const d=q.result;d.onversionchange=()=>{d.close();SH.db=null;};res(d);};q.onerror=()=>rej(q.error);q.onblocked=()=>rej(new Error('blocked'));}catch(e){rej(e);}});SH.db.catch(()=>{SH.db=null;});return SH.db;}
 async function shAll(){const d=await shDB();SH.list=await asReq(d.transaction('share','readonly').objectStore('share').getAll());return SH.list;}
@@ -4389,19 +4448,20 @@ async function shRender(){const fe=document.getElementById('shFolders'),bar=docu
   el.querySelectorAll('[data-sx]').forEach(b=>b.onclick=async()=>{const v=byId(b.dataset.sx);await shWrite([Object.assign({},v,{id:shId('s'),name:v.name+'のコピー',t:Date.now()})]).catch(()=>{});shRender();});
   el.querySelectorAll('[data-sd]').forEach(b=>b.onclick=async()=>{if(!confirmBtn(b,'もう一度'))return;await shWrite([],[b.dataset.sd]).catch(()=>{});shRender();toast('フォルダから削除しました');});}
 document.getElementById('shFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=async()=>{try{const o=JSON.parse(r.result);let add=[];
-    if(o&&(o.kind==='crawlerShare'||o.kind==='crawlerGarage')&&Array.isArray(o.list))add=o.list.map(v=>Object.assign({from:o.from},v));else if(o&&o.LV&&o.items)add=[{name:f.name.replace(/\.json$/,''),data:r.result}];
+    if(o&&o.kind==='crawlerAll'){const g=o.garages||{};add=[...(g.trip||[]).map(v=>Object.assign({},v,{from:'trip'})),...(g.build||[]).map(v=>Object.assign({},v,{from:'build'})),...(o.folders||[]).flatMap(q=>q.list||[])];}
+    else if(o&&(o.kind==='crawlerShare'||o.kind==='crawlerGarage')&&Array.isArray(o.list))add=o.list.map(v=>Object.assign({from:o.from},v));else if(o&&o.LV&&o.items)add=[{name:f.name.replace(/\.json$/,''),data:r.result}];
     const put=add.filter(v=>v&&v.data).map(v=>({id:shId('s'),kind:'v',folder:SH.cur,name:v.name||'読み込んだ車両',t:v.t||Date.now(),data:typeof v.data==='string'?v.data:JSON.stringify(v.data),img:typeof v.img==='string'&&v.img.startsWith('data:image/')?v.img:undefined,from:v.from==='build'||v.from==='trip'?v.from:undefined,bp:v.bp&&v.bp.cost!=null?v.bp:undefined}));
     await shWrite(put);shRender();toast(`${put.length}台をこのフォルダに入れました`);}catch(err){toast('このファイルは読み込めません');}};r.readAsText(f);e.target.value='';};
 /* ================= 車両の自動保存（作者が選択 2026-12-18：名前の車両へは自動で上書きしない・切り替える前と10分ごとの控えを20個・控えは端末のブラウザの大きい保存場所 IndexedDB） ================= */
 var AS=null;
 AS={timer:null,slot:null,dirty:false,last:'',lastT:Date.now(),MAX:20,EVERY:10*60*1000,db:null,mode:BUILDMODE?'build':'trip'};
 const ASWHY={sw:'切り替える前',tm:'10分ごと',rs:'控えに戻す前'};
-function asDB(){if(AS.db)return AS.db;AS.db=new Promise((res,rej)=>{try{const q=indexedDB.open('crawlerVault');setTimeout(()=>rej(new Error('timeout')),5000);
+function asDB(){if(AS.db)return AS.db;AS.db=new Promise((res,rej)=>{try{const q=indexedDB.open('crawlerVault');setTimeout(()=>setTimeout(()=>rej(new Error('timeout')),1500),5000);
   q.onupgradeneeded=()=>{const d=q.result;if(!d.objectStoreNames.contains('keeps')){const s=d.createObjectStore('keeps',{keyPath:'id',autoIncrement:true});s.createIndex('mode','mode');}};
   q.onsuccess=()=>{const d=q.result;d.onversionchange=()=>{d.close();AS.db=null;};res(d);};q.onerror=()=>rej(q.error);q.onblocked=()=>rej(new Error('blocked'));}catch(e){rej(e);}});AS.db.catch(()=>{AS.db=null;});return AS.db;}
 // 車庫の置き場所（端末のブラウザの大きい保存場所。古いページが開いていても版の上げ下げで止まらないよう、控えとは別の入れ物 crawlerGarageDB にする）
 let GDB=null;
-function gDB(){if(GDB)return GDB;GDB=new Promise((res,rej)=>{try{const q=indexedDB.open('crawlerGarageDB');setTimeout(()=>rej(new Error('timeout')),5000);
+function gDB(){if(GDB)return GDB;GDB=new Promise((res,rej)=>{try{const q=indexedDB.open('crawlerGarageDB');setTimeout(()=>setTimeout(()=>rej(new Error('timeout')),1500),5000);
   q.onupgradeneeded=()=>{const d=q.result;if(!d.objectStoreNames.contains('garage'))d.createObjectStore('garage',{keyPath:'id'});};
   q.onsuccess=()=>{const d=q.result;d.onversionchange=()=>{d.close();GDB=null;};res(d);};q.onerror=()=>rej(q.error);q.onblocked=()=>rej(new Error('blocked'));}catch(e){rej(e);}});GDB.catch(()=>{GDB=null;});return GDB;}
 const asReq=r=>new Promise((res,rej)=>{r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});
