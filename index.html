@@ -342,7 +342,7 @@ body:not(.land) #lvbar,body:not(.land) #viewbar{max-height:var(--bh,none);overfl
   <div style="display:flex;gap:6px;margin-top:10px"><button id="keyReset">初期設定に戻す</button><span style="flex:1"></span><button id="keyClose" class="on">閉じる</button></div>
 </div></div>
 <div id="garage" class="modal"><div class="box">
-  <div class="ghd"><h2>車庫</h2><span class="gtabs" id="gTabs"><button data-gt="car">🚚 車庫</button><button data-gt="keep">🕘 自動保存の控え</button><button data-gt="share">📦 受け渡し</button><button data-gt="new">＋ 新しく作る</button><button data-gt="file">📁 ファイル</button></span><button id="gClose" class="on">閉じる</button></div>
+  <div class="ghd"><h2>車庫</h2><span class="gtabs" id="gTabs"><button data-gt="car">🚚 車庫</button><button data-gt="keep">🕘 自動保存の控え</button><button data-gt="share">📦 受け渡し</button><button data-gt="new">＋ 新しく作る</button><button data-gt="file">📁 書き出し・読み込み</button></span><button id="gClose" class="on">閉じる</button></div>
   <div id="gCur" style="color:var(--dim);font-size:13px;margin-bottom:6px"></div>
   <div data-gp="car">
     <div style="display:flex;gap:6px;margin-bottom:8px"><input id="gName" placeholder="車両の名前" style="flex:1;min-width:0;padding:7px 8px;border-radius:8px;border:1px solid var(--bd);background:#151310;color:#eee"><button id="gSave" class="on">今の車両を保存</button></div>
@@ -369,8 +369,9 @@ body:not(.land) #lvbar,body:not(.land) #viewbar{max-height:var(--bh,none);overfl
     <div style="color:var(--dim);font-size:13px;margin-top:8px">どれも2回押すと作ります。今の車両は自動保存の控えに残ります。</div>
   </div>
   <div data-gp="file">
-    <div style="color:var(--dim);font-size:13px;margin-bottom:6px">この画面の車庫の車両をまとめてファイルにして、別の端末へ移したり、念のため残したりできます。</div>
-    <div style="display:flex;gap:6px;flex-wrap:wrap"><button id="gExport">車庫をファイルに書き出す</button><button id="gImport">ファイルから読み込む</button><input type="file" id="gFile" accept=".json,application/json" style="display:none"></div>
+    <div style="color:var(--dim);font-size:13px;margin-bottom:6px">「全ての車両を書き出す」で、旅の車庫・自由に作る画面の車庫・受け渡しのフォルダの車両と、今の車両を、1つのファイルに残せます。自動保存の控えは入りません。読み込みは追加だけで、今ある車両は消えず、上書きもされません。</div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap"><button id="gExportAll" class="on">全ての車両を書き出す</button><button id="gImport" class="on">ファイルから追加で読み込む</button><button id="gExport">この車庫だけ書き出す</button><input type="file" id="gFile" accept=".json,application/json" style="display:none"></div>
+    <div id="gResult" aria-live="polite" style="font-size:14px;line-height:1.6;margin-top:10px"></div>
     <div id="gStore" style="color:var(--dim);font-size:13px;margin-top:8px"></div>
   </div>
 </div></div>
