@@ -1484,7 +1484,7 @@ function bkClipPart(p){if(!ROOMBOX.length)return;const F=[];let cut=false;
   if(cut){p.faces=F;}}
 // 画面の点からの光線
 function bkRay(sx,sy){setupCam();const dx=(sx-CW/2+SCX)/focal,dy=-(sy-CH/2)/focal;return[eye.slice(),norm([FW[0]+RT[0]*dx+UP[0]*dy,FW[1]+RT[1]*dx+UP[1]*dy,FW[2]+RT[2]*dx+UP[2]*dy])];}
-function bkHit(sx,sy){const [O,D]=bkRay(sx,sy);const parts=VS.base.concat(VS_BK);for(const g of VS.lv)parts.push(...g.nw,...g.wf,...g.pf);return rayHit(parts,O,D);}
+function bkHit(sx,sy){const [O,D]=bkRay(sx,sy);const parts=VS.base.concat(VS.hpx||[],VS_BK);for(const g of VS.lv)parts.push(...g.nw,...g.wf,...g.pf);return rayHit(parts,O,D);}
 function bkPick(sx,sy){const [O,D]=bkRay(sx,sy);let best=null;for(const p of VS_BK){const h=rayHit([p],O,D);if(h&&(!best||h.t<best.t)){best=h;best.k=p.bk;}}return best;}
 const r3=x=>Math.round(x*1000)/1000;
 function bkMake(P,n){n=norm(n);
@@ -3945,7 +3945,7 @@ function bkGrabStart(h){const B=CFG.bk[h.k];if(!B||!editable())return false;selS
   const mm=bkMirror(B),m=CFG.bk.findIndex((o,k)=>k!==h.k&&o&&bkSame(o,mm));
   sgrab={kind:'bk',k:h.k,m:m>=0?m:null,H0:h.P.slice(),o0:B.o.slice(),snap:snapshot(),moved:false};return true;}
 // 指の下の車両の表面（自分と左右対称の相手、面に付けたパーツを除く）に沿って動く。表面が無い所では止まる（作者の報告 2026-12-18「掴んだ後どこかに消える」）
-function bkSurfHit(x,y,skip){const [O,D]=bkRay(x,y);const parts=VS.base.concat(VS_BK.filter(p=>p.bsq==null&&!(p.bk!=null&&skip.has(p.bk))));for(const g of VS.lv)parts.push(...g.nw,...g.wf,...g.pf);return rayHit(parts,O,D);}
+function bkSurfHit(x,y,skip){const [O,D]=bkRay(x,y);const parts=VS.base.concat(VS.hpx||[],VS_BK.filter(p=>p.bsq==null&&!(p.bk!=null&&skip.has(p.bk))));for(const g of VS.lv)parts.push(...g.nw,...g.wf,...g.pf);return rayHit(parts,O,D);}
 function bkGrabMove(x,y){const g=sgrab,B=CFG.bk[g.k];if(!B)return;const skip=new Set([g.k]);if(g.m!=null)skip.add(g.m);
   const h=bkSurfHit(x,y,skip);if(!h)return;let n=norm(h.n);const P=[h.P[0]+L/2,h.P[1]-FY,h.P[2]+W/2];
   for(let a=0;a<3;a++){if(Math.abs(n[a])>0.985){n=[0,0,0];n[a]=Math.sign(h.n[a]);break;}}
@@ -4814,7 +4814,7 @@ function snapHit(h,parts){if(!h)return h;const N=norm(h.n),H=[h.P[0]+L/2,h.P[1]-
   const Q=[H[0]-L/2,H[1]+FY,H[2]-W/2],O=v3.add(Q,v3.mul(dir,0.5)),r=parts&&parts.length?rayHit(parts,O,dir.map(x=>-x)):null;
   if(r&&r.t<1.0)return Object.assign({},h,{P:r.P,n:r.n});
   const dn=v3.dot(dir,N);if(Math.abs(dn)<0.2)return h;const t=v3.dot(v3.sub(h.P,Q),N)/dn;return Object.assign({},h,{P:v3.add(Q,v3.mul(dir,t))});}
-function bodyParts(){const ps=VS.base.slice();for(const g of VS.lv)ps.push(...g.nw,...g.wf,...g.pf);return ps;}
+function bodyParts(){const ps=VS.base.concat(VS.hpx||[]);for(const g of VS.lv)ps.push(...g.nw,...g.wf,...g.pf);return ps;}
 function bodyHit(sx,sy){const [O,D]=bkRay(sx,sy);return rayHit(bodyParts(),O,D);}
 function wlLv(P){return clamp(Math.floor((P[1]-FY+0.05)/LH),-1,NLV-1);}
 function wlNew(h,E,keep){const s=Object.assign({wl:1,P:h.P.map(r3),N:norm(h.n).map(r3),e:keep&&keep.e||tool},keep||{});if(!keep){if(E.layer==='att'&&ATTS[E.st].light)s.lc=lampCol;if(E.layer==='arm'){s.hl=armHl;if(E.st==='sponson')s.sz=SPSZ;}}return s;}
@@ -5301,7 +5301,7 @@ function wpnBB(p){if(p._bb)return p._bb;const b=[1e9,1e9,1e9,-1e9,-1e9,-1e9];for
 // 撃つ高さ：回る部分のいちばん上と付け根の間（8割の高さ）。低い柵の上から撃てる
 function wpnMuzzleY(w){if(w.surf)return w.pos[1];const e=w.rotId!=null&&(VS.rot||[]).find(x=>x.id===w.rotId);if(!e||!e.pivot)return w.pos[1]+0.05;let y=-1e9;for(const p of e.parts||[])for(const f of p.faces||[])for(const v of f.v||[])if(v[1]>y)y=v[1];
   const M=e.xf||M4.id(),b=m4pt(M,e.pivot)[1],t=m4pt(M,[e.pivot[0],y,e.pivot[2]])[1];return t>b?b+0.8*(t-b):w.pos[1]+0.05;}   // 撃つ高さ＋0.6mより低い物は、砲身を上げて越えて撃てる
-function wpnOcclude(V){const parts=(VS.base||[]).slice();for(const g of VS.lv||[])parts.push(...g.nw,...g.wf,...g.pf);parts.push(...(VS.bk||[]));
+function wpnOcclude(V){const parts=(VS.base||[]).concat(VS.hpx||[]);for(const g of VS.lv||[])parts.push(...g.nw,...g.wf,...g.pf);parts.push(...(VS.bk||[]));
   for(const w of V.weaps){if(w.key[0]==='a'||w.key.startsWith('sp')||w.st.k==='mortar'||w.st.k==='missile'){w.blk=null;continue;}
     const O=[w.pos[0],wpnMuzzleY(w),w.pos[2]],own=w.pid,ownQ=w.bq;
     const cand=parts.filter(p=>{if(p.rail||(own!=null&&p.item===own))return false;if(ownQ!=null&&p.bsq===ownQ)return false;const b=wpnBB(p);return b[1]-0.01<=O[1]&&b[4]>=O[1]+WLOW&&b[0]<O[0]+30&&b[3]>O[0]-30&&b[2]<O[2]+30&&b[5]>O[2]-30;});

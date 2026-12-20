@@ -1977,7 +1977,8 @@ function chassisMasked(base,cl){
         for(let x=x0+1.4;x<x1;x+=1.5)sg.push([[x,cl+0.02,zz],[x,FY-0.02,zz]]);sg.push([[x0,FY-0.07,zz],[x1,FY-0.07,zz]]);addLines(p,[0,0,sz],[(x0+x1)/2,FY-0.4,zz],sg,'rgba(15,14,10,0.5)',1);
         if(isUnder())base.push(boxPart(x0+0.15,cl-0.18,Math.min(z,z-sz*0.06),x1-0.1,cl,Math.max(z,z-sz*0.06),sideC));
         if(CFG.marker)for(let x=x0+0.8;x<x1-0.4;x+=2.2)base.push(fpTag(boxPart(x,FY-0.16,z-0.03,x+0.12,FY-0.08,z+0.03,'#ffa040',{em:1,glow:0.25}),'M'));}
-      base.push(p);i=e+1;}}
+      if(lfOn())p._hpx=1;base.push(p);i=e+1;}}
+  if(lfOn())lfParts(base,cl);
   let iF=-1,iR=L;for(let j=0;j<W;j++)for(let i=0;i<L;i++)if(hm(i,j)){iF=Math.max(iF,i);iR=Math.min(iR,i);}if(iF<0)return;
   const runs=col=>{const r=[];let a=-1;for(let j=0;j<=W;j++){if(j<W&&hm(col,j)&&!hc(col,j)){if(a<0)a=j;}else if(a>=0){r.push([a,j-1]);a=-1;}}return r;};
   for(const [ja,jb] of runs(iF)){const z0=ja-W/2-MZ,z1=jb+1-W/2+MZ,hx_=iF+1-L/2+MX;noseParts(base,hx_,z0,z1,cl);
@@ -2616,7 +2617,7 @@ function buildVehicle0(){
   const hull=boxPart(-hl,cl,-hh,hl,FY,hh,CFG.hsh&&(CFG.hsh.t==='tk'||CFG.hsh.t==='slim')?'#22252a':HULL,{top:HULLT});
   if(!rv)for(const sz of[-1,1]){const z=sz*(hw+0.003);const sg=[];for(let x=-hl+1.4;x<hl;x+=1.5)sg.push([[x,cl+0.02,z],[x,FY-0.02,z]]);sg.push([[-hl,FY-0.07,z],[hl,FY-0.07,z]]);addLines(hull,[0,0,sz],[0,FY-0.4,z],sg,'rgba(15,14,10,0.5)',1);}
   {const sg=[];for(let x=-hl+1;x<hl;x+=2)sg.push([[x,FY+0.003,-hw],[x,FY+0.003,hw]]);addLines(hull,[0,1,0],[0,FY,0],sg,'rgba(20,18,12,0.25)',1);}
-  base.push(hull);
+  if(lfOn()){hull._hpx=1;lfParts(base,cl);}base.push(hull); // ふだんはフレーム（js/frame.js）。箱は、押した所を調べる面としてだけ使う
   {const M=tirePts().filter(q=>q.mnt);if(!M.some(q=>q.D===FRONT))noseParts(base,hl,-hw,hw,cl);if(!M.some(q=>q.D!==FRONT))rearParts(base,-hl,-hw,hw,cl,true);} // 前フォーク・後ろの腕の付く端には、バンパーと後部を付けない
   }
   if(frm);else if(maskFull()&&!anyCut(true)){
@@ -2693,7 +2694,7 @@ function buildVehicle0(){
   attachAll(lv,base);
   // 車台の側面の塗装・デザイン
   SKIN[0].forEach((v,key)=>{const A=armGeo(0,key);if(!A||!A.hull)return;withCol(v.col,()=>{const c=v.body==='camo'?shadeHex(HULL,0.85):HULL;const o=A.hoff;
-    if(cyFrame()||hshRV()&&(CFG.hsh.t!=='rv'||A.g.n[0]===0))return; // 骨組みの車台は、管の色で見せる（cyFrameParts）
+    if(CFG.frm!=='box'||hshRV()&&(CFG.hsh.t!=='rv'||A.g.n[0]===0))return; // 骨組みの車台は、管の色で見せる（cyFrameParts）
     base.push(edgeBox(A.g,o-0.02,o+0.004,cl+0.01,FY-0.01,c,{top:HULLT}));if(v.body==='rivet'||v.body==='armor'){const q=partOf([]);const [nx,,nz]=A.g.n;const sg=[];for(let t=0.08;t<1;t+=0.14){const a=[A.g.a[0]+(A.g.b[0]-A.g.a[0])*t+nx*(o+0.006),FY-0.12,A.g.a[1]+(A.g.b[1]-A.g.a[1])*t+nz*(o+0.006)];sg.push([a,[a[0],a[1]+0.02,a[2]]]);}addLines(q,null,[0,0,0],sg,'rgba(20,18,12,0.8)',2);q.cx=a0x(A);q.cy=FY;q.cz=0;base.push(q);}
     wallPattern(base,A.g,cl+0.02,FY-0.02,o+0.006,v);});});
   // 家具
@@ -2730,7 +2731,7 @@ function buildVehicle0(){
   if(anyCut(false))for(let k=0;k<MAXLV;k++)cutApplyLv(k,lv[k].nw.concat(lv[k].wf,lv[k].pf),k+1<NLV?lv[k+1].nw:null);   // 部屋の角を切る
   fpApply(base,lv);   // 選んで自由に動かした物（前後・左右・高さ・3つの軸の回転・大きさ）
   blocksAll(base);
-  VS={base,lv,cut:[],cutKey:'',dpan:DP,cutPan:[],rot:RT_,bk:VS_BK};
+  VS={hpx:lfTake(base),base,lv,cut:[],cutKey:'',dpan:DP,cutPan:[],rot:RT_,bk:VS_BK};
   if(typeof markGL==='function')markGL();
 }
 // 視点に応じた「切り取り壁」（編集中の階）

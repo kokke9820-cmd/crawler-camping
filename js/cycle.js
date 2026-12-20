@@ -7,7 +7,7 @@
    ・小さいエンジン cy1・cy2・cyE
    種類は選ばず、車輪の並びから見分ける（cyKind）。走りの数字は js/drive.js の MVG の two・three。
    起動の組み立てで使うので start.js より前に読む。vehicle-late.js より後の物は、呼ばれたときに使う */
-const cyFrame=()=>!!CFG.frm;
+const cyFrame=()=>CFG.frm===1;
 // 'two'＝車輪が1列、'three'＝前か後ろの片方だけ1輪、''＝それ以外。前からの車両は、新しい付け方の車輪が付くか幅が1〜2マスのときだけ
 let CYK=null;
 function cyKind(){if(!tireMode()||tireCfg().t==='tritrk')return'';const P0=CFG.tires;if(CYK&&CYK.P===P0&&CYK.n===(P0.P||[]).length&&CYK.k===L+'x'+W&&CYK.st===STATS)return CYK.v;
@@ -158,12 +158,12 @@ function cySet(m){const c=tireCfg(),fr=m==='fork',side=fr?FRONT:-FRONT,i=side>0?
   // 同じ側の端に並ぶ、今までのタイヤは外す（1輪に替える）
   const end=p=>!p.m&&(side>0?p.i>=L/2:p.i<L/2)&&Math.abs(p.i+.5-(side>0?L:0))<Math.max(1.6,L*.35);P=P.filter(p=>!end(p));const d=tireSelD()>1.3?.95:tireSelD(),w=+(d*(fr?.2:.26)).toFixed(2),p={i,j:Math.ceil(W/2)-1,d,w,m};if(W%2===0)p.c=1;P.push(p);
   CFG.tires={on:true,t:tireMode()?c.t:'military',P,lift:c.lift,hb:c.hb};CFG.legs=null;return`${fr?'前フォーク':'後ろの腕'}を付けました（もう一度押すと外れます）`;}
-function cyFrm(on){if(on)CFG.frm=1;else delete CFG.frm;return on?'車台を骨組みにしました。エンジンが外から見えます':'車台を今までの箱に戻しました';}
+function cyFrm(v){if(v==='1')CFG.frm=1;else if(v==='box')CFG.frm='box';else delete CFG.frm;return v==='1'?'車台をパイプの骨組みにしました。エンジンが外から見えます':v==='box'?'車台を箱にしました':'車台をフレームにしました';}
 {const _o=EXTTABS['置き場所'];EXTTABS['置き場所']=function(){let h=_o.apply(this,arguments);if(legMode()||!tireMode())return h;const T=tireCfg().P||[],has=m=>T.some(p=>p.m===m),B=(m,ic,n,s)=>`<button class="it${has(m)?' on':''}" data-keep="1" data-cym="${m}"><svg width="46" height="34" viewBox="0 0 46 34" fill="none" stroke="#b8b09a" stroke-width="3" stroke-linecap="round">${ic}</svg>${n}<small>${s}</small></button>`,k=cyKind();
   return SEP('二輪・トライクの車輪')+B('fork','<circle cx="30" cy="23" r="9" stroke="#5a564c" stroke-width="5"/><path d="M30 23L20 5M14 3l9 3M20 11L4 14"/>','前フォーク',has('fork')?'外す':'前の真ん中に1輪')+B('arm','<circle cx="14" cy="22" r="9" stroke="#5a564c" stroke-width="5"/><path d="M14 22L38 18M17 20L32 6M30 4H44"/>','後ろの腕',has('arm')?'外す':'後ろの真ん中に1輪')+(k?`<div style="padding:4px 8px;font-size:13px;line-height:1.5">いまは <b style="color:var(--ac)">${k==='two'?'二輪':'トライク'}</b></div>`:'')+h;};}
-{const _o=EXTTABS['形'];EXTTABS['形']=function(){const B=(v,n,s)=>`<button class="it${cyFrame()===!!v?' on':''}" data-keep="1" data-cyf="${v}"><svg width="46" height="34" viewBox="0 0 46 34">${v?'<path d="M4 9H42L36 26H10Z M10 26L17 9L24 26L31 9L36 26" fill="none" stroke="#b8b09a" stroke-width="2.6" stroke-linejoin="round"/>':'<path d="M3 10H43V25H3Z" fill="#7a7458" stroke="#222" stroke-width="1.5"/>'}</svg>${n}<small>${s}</small></button>`;return SEP('車台の作り')+B(0,'箱の車台','今まで')+B(1,'骨組みの車台','エンジンが見える')+_o.apply(this,arguments);};}
+{const _o=EXTTABS['形'];EXTTABS['形']=function(){const cur=CFG.frm===1?'1':CFG.frm?'box':'0',B=(v,n,s)=>`<button class="it${cur===v?' on':''}" data-keep="1" data-cyf="${v}"><svg width="46" height="34" viewBox="0 0 46 34">${v==='0'?'<path d="M3 8H43M3 26H43M4 8V26M17 8V26M30 8V26M42 8V26" stroke="#b8b09a" stroke-width="3.4"/><path d="M4 26L17 8M17 8L30 26M30 26L42 8" stroke="#8a846e" stroke-width="2"/>':v==='1'?'<path d="M4 9H42L36 26H10Z M10 26L17 9L24 26L31 9L36 26" fill="none" stroke="#b8b09a" stroke-width="2.6" stroke-linejoin="round"/>':'<path d="M3 10H43V25H3Z" fill="#7a7458" stroke="#222" stroke-width="1.5"/>'}</svg>${n}<small>${s}</small></button>`;return SEP('車台の作り')+B('0','フレームの車台','標準・大きいほど筋交いが増える')+B('1','骨組みの車台','細いパイプ・エンジンが見える')+B('box','箱の車台','板で囲った形')+_o.apply(this,arguments);};}
 {const _b=buildPalette;buildPalette=function(){_b.apply(this,arguments);const go=(f,b)=>{if(!editable()){toast('改造は都市の中でだけできます');return;}pushHist();const m=f();changed(true);buildPalette();toast(m);};
-  document.querySelectorAll('[data-cym]').forEach(b=>b.onclick=()=>go(()=>cySet(b.dataset.cym)));document.querySelectorAll('[data-cyf]').forEach(b=>b.onclick=()=>go(()=>cyFrm(b.dataset.cyf==='1')));};}
+  document.querySelectorAll('[data-cym]').forEach(b=>b.onclick=()=>go(()=>cySet(b.dataset.cym)));document.querySelectorAll('[data-cyf]').forEach(b=>b.onclick=()=>go(()=>cyFrm(b.dataset.cyf)));};}
 // 車体の長さ・幅を変えたら、前後の端と真ん中に付け直す
 {const _r=resizeHull;resizeHull=function(nL,nW,di,dj,f){const P=CFG.tires&&Array.isArray(CFG.tires.P)?CFG.tires.P.filter(p=>p&&p.m):[],S=P.map(p=>[p.i>=L?1:p.i<0?-1:0,p.j===Math.ceil(W/2)-1]),r=_r.apply(this,arguments);P.forEach((p,n)=>{const [e,m]=S[n];if(e>0)p.i=L;else if(e<0)p.i=-1;else p.i=clamp(p.i,0,L-1);if(m){p.j=Math.ceil(W/2)-1;if(W%2===0)p.c=1;else delete p.c;}else p.j=clamp(p.j,0,W-1);});return r;};}
 
