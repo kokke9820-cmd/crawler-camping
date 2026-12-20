@@ -856,7 +856,7 @@ function tBeam(VM,m,a,b,th,tv){const d=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],Ln=Math.h
   const tvv=tv==null?th:tv;drawMesh(m,M4.mul(VM,new Float32Array([x[0]*Ln,x[1]*Ln,x[2]*Ln,0,u[0]*tvv,u[1]*tvv,u[2]*tvv,0,z[0]*th,z[1]*th,z[2]*th,0,a[0],a[1],a[2],1])));}
 const tArmX=(x,R)=>x+R*0.5*FRONT;
 function drawTires(VM){const c=tireCfg(),U=tireUnit(),cl=effClear(),sp=travel*FRONT;
-  const TPS=tirePts();cyStand(VM,U);for(const q of TPS){const {x,zc,s,w}=q,R=q.R,M=tireMesh(c.t,R,w),pp=q.p||{},po={paint:pv(pp.pc)};
+  const TPS=tirePts();for(const q of TPS){const {x,zc,s,w}=q,R=q.R,M=tireMesh(c.t,R,w),pp=q.p||{},po={paint:pv(pp.pc)};
     // 凹凸の追従：タイヤ1本ずつ、地面に合わせて上下する（上へ半径の0.4倍・下へ0.35倍まで。ばねのかたさで変わる）
     const dy=GGF?clamp(Math.max(GGF(x,zc-w*0.3),GGF(x,zc+w*0.3))-VT.bob,-R*0.35*suspK(),R*0.4*suspK()):0,Y=R+dy;
     const SM=q.mnt?cyMat(VM,q):VM,base=M4.mul(SM,M4.mul(M4.tr(x,Y,zc),s<0?M4.mz():M4.id())); // 左側は鏡に映して描く（半回転だと灯りや模様が後ろを向く）
@@ -871,6 +871,7 @@ function drawTires(VM){const c=tireCfg(),U=tireUnit(),cl=effClear(),sp=travel*FR
       tBeam(VM,U.iron,[x-0.2,cl-0.12,zs[0]-0.1],[x-0.2,cl-0.12,zs[1]+0.1],0.24,0.12);
       for(const z of zs){const a=[x+R*0.55,cl-0.05,z],b=[x+R*0.12,Y+R*0.25,z],m=[a[0]+(b[0]-a[0])*0.55,a[1]+(b[1]-a[1])*0.55,z];tBeam(VM,U.oil,a,m,R*0.12+0.04);tBeam(VM,U.rod,m,b,R*0.06+0.02);}}
     else if(hshRV()){tBeam(VM,U.cyl,[x,Y,0],[x,Y,zi],ax*2);tBeam(VM,U.box,[x,Y,zi-s*0.12],[x,Y,zi+s*0.02],ax*3.2);} // 箱形RVの裾の中：車軸だけ（腕とばねは裾の裏）
+    else if(cyFrame())cySide(VM,U,q,Y); // 骨組みの車台の横の車輪（js/cycle.js）
     else{const e=q.edge;
       tBeam(VM,U.cyl,[x,Y,e-s*0.05],[x,Y,zi],ax*2);tBeam(VM,U.box,[x,Y,zi-s*0.12],[x,Y,zi+s*0.02],ax*3.2);
       const py=Math.min(R+R*0.45,cl+0.6),pv=[x-R*0.85*FRONT,py,e+s*0.1];
@@ -3490,8 +3491,8 @@ function selgBind(box){box.querySelectorAll('[data-sx]').forEach(b=>b.onclick=e=
         if(CFG.tracks.some((U,n)=>n!==SELG.k&&Math.min(U.x0,U.x1)<Math.max(T.x0,T.x1)&&Math.max(U.x0,U.x1)>Math.min(T.x0,T.x1)&&U.z0<T.z1&&U.z1>T.z0)){Object.assign(T,o);toast('ほかの履帯に当たります');return false;}},'履帯の長さを変えました');return;}
     return;}
   if(v==='gdel'){const S=selgP();if(!S)return;selgEdit(()=>{const P=S.P.filter((p,n)=>n!==S.k&&n!==S.m);selgSave(SELG.kind,P);SELG=null;},'外しました');return;}
-  if(v==='td+'||v==='td-')selgSet(p=>{const d=p.d||tireSelD(),wr=(p.w||tireSelW())/d;let i=TIRED.findIndex(x=>Math.abs(x-d)<0.01);if(i<0)i=2;const nd=TIRED[clamp(i+(v==='td+'?1:-1),0,TIRED.length-1)];p.d=nd;p.w=+(nd*wr).toFixed(2);},'タイヤの大きさを変えました');
-  else if(v==='tw+'||v==='tw-')selgSet(p=>{const d=p.d||tireSelD(),wr=(p.w||tireSelW())/d;let i=TIREWR.findIndex(x=>x>=wr-0.005);if(i<0)i=TIREWR.length-1;p.d=d;p.w=+(d*TIREWR[clamp(i+(v==='tw+'?1:-1),0,TIREWR.length-1)]).toFixed(2);},'タイヤの幅を変えました');
+  if(v==='td+'||v==='td-')selgSet(p=>{const d=p.d||tireSelD(),wr=(p.w||tireSelW())/d;if(p.m||W<3&&d<1.6){/* 二輪・トライクと細い車体は、5cmずつ */p.d=+clamp(d+(v==='td+'?.05:-.05),.5,1.6).toFixed(2);p.w=+(p.d*wr).toFixed(2);return;}let i=TIRED.findIndex(x=>Math.abs(x-d)<0.01);if(i<0)i=2;const nd=TIRED[clamp(i+(v==='td+'?1:-1),0,TIRED.length-1)];p.d=nd;p.w=+(nd*wr).toFixed(2);},'タイヤの大きさを変えました');
+  else if(v==='tw+'||v==='tw-')selgSet(p=>{const d=p.d||tireSelD(),wr=(p.w||tireSelW())/d;if(p.m||W<3&&d<1.6){p.d=d;p.w=+clamp(d*wr+(v==='tw+'?.02:-.02),.08,.9).toFixed(2);return;}let i=TIREWR.findIndex(x=>x>=wr-0.005);if(i<0)i=TIREWR.length-1;p.d=d;p.w=+(d*TIREWR[clamp(i+(v==='tw+'?1:-1),0,TIREWR.length-1)]).toFixed(2);},'タイヤの幅を変えました');
   else if(v==='tomin'||v==='to0')selgSet(p=>{if(hullAt(p.i,p.j))return;const o=v==='to0'?0:tireOMin(p);if(o)p.o=o;else delete p.o;},v==='to0'?'車体の横に戻しました':'車体の下へいちばん奥まで寄せました');
   else if(v==='to+'||v==='to-')selgSet(p=>{if(hullAt(p.i,p.j))return;const o=clamp((p.o||0)+(v==='to+'?0.25:-0.25),tireOMin(p),4);if(o)p.o=o;else delete p.o;},'車体からの距離を変えました（マイナスは車体の下へ入った分）');
   else if(v==='la+'||v==='la-')selgSet((p,mir)=>{const a=clamp((p.a||0)+(v==='la+'?15:-15),-60,60);if(a)p.a=a;else delete p.a;},'脚の向きを変えました');
@@ -4159,6 +4160,10 @@ const SAMPLEV={
   minirv:{n:'ミニRV',sm:'8×4・6輪の白いキャンピングカー',f(){setSize('S',false);svReset();restore(JSON.parse(MINIRV));rebuildOcc();}},
   rv6wd:{n:'6輪オフロードRV',sm:'11×4・箱形の灰色のRV',f(){setSize('S',false);svReset();restore(JSON.parse(RV6WD));rebuildOcc();}},
   tk4x4:{n:'4輪の居住トラック',sm:'11×4・運転台と居住の箱',f(){setSize('S',false);svReset();restore(JSON.parse(TK4X4));rebuildOcc();}},
+  moto:{n:'荷台付きの二輪',sm:'2×1・1人乗り・単気筒',f(){cySample('moto');}},
+  moto2:{n:'二人乗りの大型二輪',sm:'3×1・V型2気筒',f(){cySample('moto2');}},
+  trike:{n:'荷台付きトライク',sm:'4×1・前1輪と後ろ2輪',f(){cySample('trike');}},
+  trikeR:{n:'前二輪のトライク',sm:'3×1・前2輪と後ろ1輪・モーター',f(){cySample('trikeR');}},
   microbus:{n:'マイクロバス',sm:'10×3・ブロックで組んだ車体と座席',f(){setSize('S',false);svReset();restore(JSON.parse(MICROBUS));rebuildOcc();}},
   hauler:{n:'小型運搬車',sm:'8×4・色とりどりのコンテナ',f(){setSize('S',false);svReset();preset();CFG.trk='excavator';CFG.col='#a8883a';CFG.skirt='plate';
     wpApplyAll('p_wedge');svWall('r_colorful',{face:['side'],bands:[0],every:2});svWall('p_lights',{face:['front'],bands:[2]});svWall('x_cable',{face:['back'],bands:[0]});

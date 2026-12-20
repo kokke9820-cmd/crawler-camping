@@ -2693,7 +2693,7 @@ function buildVehicle0(){
   attachAll(lv,base);
   // 車台の側面の塗装・デザイン
   SKIN[0].forEach((v,key)=>{const A=armGeo(0,key);if(!A||!A.hull)return;withCol(v.col,()=>{const c=v.body==='camo'?shadeHex(HULL,0.85):HULL;const o=A.hoff;
-    if(hshRV()&&(CFG.hsh.t!=='rv'||A.g.n[0]===0))return;
+    if(cyFrame()||hshRV()&&(CFG.hsh.t!=='rv'||A.g.n[0]===0))return; // 骨組みの車台は、管の色で見せる（cyFrameParts）
     base.push(edgeBox(A.g,o-0.02,o+0.004,cl+0.01,FY-0.01,c,{top:HULLT}));if(v.body==='rivet'||v.body==='armor'){const q=partOf([]);const [nx,,nz]=A.g.n;const sg=[];for(let t=0.08;t<1;t+=0.14){const a=[A.g.a[0]+(A.g.b[0]-A.g.a[0])*t+nx*(o+0.006),FY-0.12,A.g.a[1]+(A.g.b[1]-A.g.a[1])*t+nz*(o+0.006)];sg.push([a,[a[0],a[1]+0.02,a[2]]]);}addLines(q,null,[0,0,0],sg,'rgba(20,18,12,0.8)',2);q.cx=a0x(A);q.cy=FY;q.cz=0;base.push(q);}
     wallPattern(base,A.g,cl+0.02,FY-0.02,o+0.006,v);});});
   // 家具

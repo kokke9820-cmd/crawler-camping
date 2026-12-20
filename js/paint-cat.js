@@ -14,10 +14,10 @@ function ptJudge(G){let T=0;const F={};for(const e of G){T+=e.a;const f=ptFam(e)
 const ptK=(l,ref)=>clamp(Math.pow(Math.max(0.02,l)/ref,PTN.pow),PTN.lo,PTN.hi);
 const ptSat=c=>{const mx=Math.max(c[0],c[1],c[2]),mn=Math.min(c[0],c[1],c[2]);return mx>0.16&&(mx-mn)/mx>0.17;};
 function ptArea(v){let x=0,y=0,z=0;const o=v[0];for(let i=1;i+1<v.length;i++){const a=v[i],b=v[i+1],p=a[0]-o[0],q=a[1]-o[1],r=a[2]-o[2],s=b[0]-o[0],t=b[1]-o[1],u=b[2]-o[2];x+=q*u-r*t;y+=r*s-p*u;z+=p*t-q*s;}return Math.hypot(x,y,z)/2;}
-ptTint=function(P,pc){const p0=hx(pc),C=new Map(),G=[];for(const p of P){if(!p||p.em||p.win||p.glass||p.sun||!p.faces)continue;for(const f of p.faces){if(!Array.isArray(f.c)||!f.v)continue;const key=f.c[0]*65536+f.c[1]*256+f.c[2];let e=C.get(key);
+ptTint=function(P,pc){const p0=hx(pc),C=new Map(),G=[];for(const p of P){if(!p||p.em||p.win||p.glass||p.sun||p.nt||!p.faces)continue;for(const f of p.faces){if(!Array.isArray(f.c)||!f.v)continue;const key=f.c[0]*65536+f.c[1]*256+f.c[2];let e=C.get(key);
     if(!e){const c=f.c.map(v=>v/255);C.set(key,e={a:0,n:0,big:0,l:c[0]*0.3+c[1]*0.59+c[2]*0.11,s:ptSat(c)});G.push(e);}const a=ptArea(f.v);e.a+=a;e.n++;if(a>e.big)e.big=a;}}
   const ref=ptJudge(G);if(!ref)return;
-  for(const p of P){if(!p||p.em||p.win||p.glass||p.sun||!p.faces)continue;for(const f of p.faces){if(!Array.isArray(f.c)||!f.v)continue;const e=C.get(f.c[0]*65536+f.c[1]*256+f.c[2]);if(!e||!e.ok)continue;const k=ptK(e.l,ref);f.pk=k;f.c=p0.map(x=>clamp(x*k,0,255));}}};
+  for(const p of P){if(!p||p.em||p.win||p.glass||p.sun||p.nt||!p.faces)continue;for(const f of p.faces){if(!Array.isArray(f.c)||!f.v)continue;const e=C.get(f.c[0]*65536+f.c[1]*256+f.c[2]);if(!e||!e.ok)continue;const k=ptK(e.l,ref);f.pk=k;f.c=p0.map(x=>clamp(x*k,0,255));}}};
 // 描くときに色を付ける物（脚・腕・履帯・タイヤとその装甲）：初めて塗るときに、描く点の列を1回だけ調べて、塗る面の印と明るさの基準を入れる
 function ptGpu(m){m.pr=0;try{const n=m.tri.count;if(!n)return;const A=new Float32Array(n*STRIDE);gl.bindBuffer(gl.ARRAY_BUFFER,m.tri.buf);gl.getBufferSubData(gl.ARRAY_BUFFER,0,A);
   const C=new Map(),G=[],K=new Array(n/3);for(let t=0;t<n/3;t++){const o=t*3*STRIDE,kd=A[o+9];if(!(kd>=0&&kd<0.5)||A[o+11]<-0.5)continue;const key=(A[o+6]*255|0)*65536+(A[o+7]*255|0)*256+(A[o+8]*255|0);let e=C.get(key);
