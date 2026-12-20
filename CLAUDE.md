@@ -33,6 +33,7 @@
     - （2026-12-19 に足した）`js/drive.js` 走りの仕組み。vehicle-late.js のあと、いちばん最後に読む。
   - このファイルで「index.html の〇〇」と書いてある中身は、今は js/ のどれかのファイルにある。名前で探す。
   - 新しく足す物の置き場所：車両・部品は `js/vehicle.js`（関数）か `js/vehicle-late.js` の最後（ほかの関数を包み直す処理）。マップ・地形は `js/map.js`。map.js は game.js より先に読むので、game.js の関数を読み込み時に包み直す処理は map.js に書けない（そのときは関数の中身を直すか、vehicle-late.js のような後のファイルに書く）。
+  - 決まり（2026-12-20。公開ページが開いた直後に止まり、作者が動かせなくなった）：start.js は起動のときに車両を1度組み立てる。このとき vehicle-late.js から後のファイルはまだ読まれていない。vehicle-base.js・vehicle.js の組み立ての中から呼ぶ関数は、必ず start.js より前のファイルに置く。公開の前に、壁の取り付け部品・塗装・面の部品の付いた車両を保存した状態で、ページを読み込み直して開けるか確かめる（まっさらな状態だけで確かめない）。起動の組み立てで間違いが起きても続けて組み立て直し、開けない車両は crawlerStuck_ の名前で残す（start.js の bootTry）。保存データを読むだけで救い出すページは rescue.html。
   - 毎コマの描画（requestAnimationFrame(loop)）や時計で後から動く処理は、全部のファイルを読み終えてから始める（core.js の afterLoad）。読み込みの途中で先に動くと、まだ読んでいないファイルの物が無くて止まるため。新しく setTimeout・setInterval・requestAnimationFrame を読み込み時に始めるときも afterLoad で包む。
   - voxel-tools の home_to_game.py は js/vehicle-base.js の HOME-FURNITURE の印の間を書き換える。
 - ブランチ（2026-12-18。作者の指示：車両・部品とマップ・地形を別のブランチで同時に進める）：
