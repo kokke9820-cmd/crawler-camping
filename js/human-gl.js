@@ -4,7 +4,7 @@
 const HMETA={"n":8806,"nB":2306,"nb":70,"nt":17600,"ntB":4600,"nq":4464,"S":8000,"bones":[["root",-1],["spine05",0],["spine04",1],["spine03",2],["spine02",3],["spine01",4],["clavicle.L",5],["clavicle.R",5],["shoulder01.L",6],["upperarm01.L",8],["upperarm02.L",9],["lowerarm01.L",10],["lowerarm02.L",11],["wrist.L",12],["finger1-1.L",13],["shoulder01.R",7],["upperarm01.R",15],["upperarm02.R",16],["lowerarm01.R",17],["lowerarm02.R",18],["wrist.R",19],["finger1-1.R",20],["finger1-2.L",14],["finger1-2.R",21],["finger1-3.L",22],["finger1-3.R",23],["finger2-1.L",13],["finger2-1.R",20],["finger2-2.L",26],["finger2-2.R",27],["finger2-3.L",28],["finger2-3.R",29],["finger3-1.L",13],["finger3-1.R",20],["finger3-2.L",32],["finger3-2.R",33],["finger3-3.L",34],["finger3-3.R",35],["finger4-1.L",13],["finger4-1.R",20],["finger4-2.L",38],["finger4-2.R",39],["finger4-3.L",40],["finger4-3.R",41],["finger5-1.L",13],["finger5-1.R",20],["finger5-2.L",44],["finger5-2.R",45],["finger5-3.L",46],["finger5-3.R",47],["pelvis.L",0],["upperleg01.L",50],["upperleg02.L",51],["lowerleg01.L",52],["lowerleg02.L",53],["foot.L",54],["pelvis.R",0],["upperleg01.R",56],["upperleg02.R",57],["lowerleg01.R",58],["lowerleg02.R",59],["foot.R",60],["neck01",5],["neck02",62],["neck03",63],["head",64],["toe1-1.L",55],["toe1-1.R",61],["toe2-1.L",55],["toe2-1.R",61]],"shapes":["female_min_min","female_min_max","female_min_mid","female_average_min","female_average_max","female_average_mid","female_max_min","female_max_max","female_max_mid","male_min_min","male_min_max","male_min_mid","male_average_min","male_average_max","male_average_mid","male_max_min","male_max_max","male_max_mid"],"info":{"femaleminmin":1.1936,"femaleminmax":2.2831,"femaleminmid":1.5605,"femaleaveragemin":1.1925,"femaleaveragemax":2.2818,"femaleaveragemid":1.5594,"femalemaxmin":1.1925,"femalemaxmax":2.2818,"femalemaxmid":1.5594,"maleminmin":1.3316,"maleminmax":2.4212,"maleminmid":1.6981,"maleaveragemin":1.3316,"maleaveragemax":2.4212,"maleaveragemid":1.6981,"malemaxmin":1.3316,"malemaxmax":2.4212,"malemaxmid":1.6981}};
 const GL_HUMAN=`
 // 人の体（js/human.js）の色と服の模様。h＝体の中の場所（左右・高さの目盛り・前後・腕の目盛り）
-in vec4 vHum;uniform float uHu;uniform vec4 uHA[16];uniform float uHY[9];
+in vec4 vHum;uniform float uHu;uniform sampler2D uSkin;uniform vec4 uHA[16];uniform float uHY[9];
 float hS(float a,float b,float x){return smoothstep(a,b,x);}
 float hE(float d){float a=fwidth(d)+1e-5;return smoothstep(-a,a,d);}
 float hL(float d,float w){float a=fwidth(d)+1e-5;return (1.-smoothstep(w,w+a,abs(d)))*clamp(w*2.2/a,.25,1.);}
@@ -18,7 +18,7 @@ vec3 humA(inout vec3 n,inout float gl,out float plain){vec4 h=vHum;plain=step(h.
     float m=.80+.40*mix(.5,r,clamp(1.6-fw,0.,1.));float sh=h.z;vec3 V=normalize(uEye-vWorld),Lg=uLand>1.5?uSun:uLD;
     vec3 nf=n;float nl=clamp(dot(nf,Lg)*.6+.4,0.,1.);vec3 c=hc*mix(1.25,1.,smoothstep(0.,.5,dot(hc,vec3(.33))))*m*vCol.r*sh;
     vec3 H=normalize(V+normalize(Lg+vec3(0.,.5,0.)));float th=dot(normalize(T+nf*(r2-.5)*.22+nf*-.06),H),s1=pow(max(0.,1.-th*th),48.);float t2=dot(normalize(T+nf*(r-.5)*.8+nf*.16),H),s2=pow(max(0.,1.-t2*t2),14.);float fc=clamp(dot(nf,Lg)*1.4+.35,0.,1.);
-    if(h.w<-6.5){return c*1.1;}
+    if(h.w<-6.5){return c*vec3(1.16,1.06,.98);}
     vec3 lt=c*(.42+.80*nl)+(vec3(.10,.095,.09)*s1*(.5+r)+hc*.34*s2*(.4+r2))*fc*sh;
     if(uLand<.5)lt/=.56+.44*max(0.,dot(n,uLD));return lt;}
   float yn=clamp(h.y,0.,7.999);int yi=int(yn);float K=uHA[8].x;vec3 p=vec3(h.x*K,mix(uHY[yi],uHY[yi+1],yn-float(yi)),h.z*K);if(h.y>=8.)p.y=uHY[8]+(h.y-8.)*(uHY[8]-uHY[7]);
@@ -34,18 +34,18 @@ vec3 humA(inout vec3 n,inout float gl,out float plain){vec4 h=vHum;plain=step(h.
   if(p.y>uHY[6]+.005&&s<.03){vec4 E=p.x>0.?uHA[6]:uHA[7];
     if(fem<.5&&brd==0){float sb=hS(ey-.030,ey-.058,p.y-x*.12)*hS(uHY[6]+.025,uHY[6]+.055,p.y)*hS(-.01,.03,p.z);c=mix(c,c*mix(vec3(.80,.82,.86),vec3(.62),hS(.60,.78,vn(mat3(.36,.48,-.80,-.80,.60,0.,.48,.64,.60)*p*2100.))),sb*.55);}
     float red=hS(.032,.0,length(p.xy-vec2(sign(p.x)*.042,ey-.038)))*.3+hS(.018,.0,length(p.xy-vec2(0.,ey-.045)))*.35;red*=step(.05,p.z)*(1.+uHA[12].x*(uHA[12].x>0.?2.2:1.));c=mix(c,c*vec3(1.08,.82,.76),red);
+    // 肌の細かいむら・しわ（img/human/skin.jpg：左上＝若い肌のむら、右上・左下＝年を重ねた男女のしわ、右下＝赤み）
+    if(vTx.x>.69){vec2 sq=vec2((vTx.x*2048.-1410.)/624.,((1.-(vTx.y-.02)*2.5)*2048.-749.)/620.);if(all(greaterThan(sq,vec2(.004)))&&all(lessThan(sq,vec2(.996)))){vec2 sx=dFdx(sq)*.5,sy=dFdy(sq)*.5;vec2 so=sq*.5;
+      float fd=hS(uHY[6]+.012,uHY[6]+.04,p.y)*hS(.004,-.016,p.y-mix(uHY[7]+.005,mix(uHY[8]-.052,uHY[8]-.050,fem),hS(.030,.098,p.z))-.030*hS(.050,.072,x)*hS(.040,.052,p.z)*(1.-hS(.058,.072,p.z))),wr=uHA[15].y,a=textureGrad(uSkin,so,sx,sy).r-.5,b=textureGrad(uSkin,so+(fem>.5?vec2(0.,.5):vec2(.5,0.)),sx,sy).r-.5,r=textureGrad(uSkin,so+.5,sx,sy).r-.5,bs=textureLod(uSkin,so+(fem>.5?vec2(0.,.5):vec2(.5,0.)),1.6).r-.5;a=clamp(a,-.16,.16);b=clamp(b,-.34,.14);r=clamp(r,-.15,.28);
+      c*=1.+fd*a*(fem>.5?.55:.85);hh+=fd*a*.0007;c*=mix(vec3(1.),vec3(1.06,.80,.74),clamp(r*1.5,0.,1.)*fd);
+      c*=1.+fd*wr*(b*.75+bs*.6)*vec3(1.1,1.25,1.3);hh+=fd*wr*clamp(bs,-.25,.1)*.0040;c=mix(c,c*vec3(.97,.94,.91),wr*.7*f1);}}
     if(p.z>.06){vec2 tu=vec2(vTx.x,(vTx.y-.02)*2.5);float lt=abs(tu.y-.4832)/.0188,l3=lt*lt*lt,lu=.8937+.0011*exp(-lt*lt*60.)+.0150*l3,ll=.9241-.0128*l3,lw=.0009+.0006*vn(p*900.),lip=hS(lu-lw,lu+lw,tu.x)*hS(ll+lw*1.4,ll-lw*1.4,tu.x)*step(.45,tu.y)*step(tu.y,.516)*hS(1.06,.97,lt),inn=lip*hS(.0046,.0026,abs(tu.x-.9097));
       c=mix(c,mix(skin*(fem>.5?vec3(.90,.62,.60):vec3(.90,.765,.725)),uHA[14].rgb*(.55+.45*skin),uHA[12].z),lip*.85);c*=1.-lip*.09*vn(vec3(tu.y*2600.,tu.x*260.,1.));c=mix(c,skin*vec3(.30,.11,.10),inn*.85);lipG=lip*(1.-inn);hh+=lip*(vn(vec3(tu.y*4200.,tu.x*400.,3.))-.5)*.00012;
       vec2 q=vec2((p.x-E.x)*sign(p.x),p.y-E.y);q.x-=uHA[12].y*.0045;float t=(q.x+.020)/.046,by=.0152+uHA[13].w*(uHA[13].w>0.?.0062:.0030)+uHA[15].x*(t-.42)*.0105+.0062*sin(clamp(t,0.,1.)*2.35)-.0020*t,bw=(fem>.5?.0026:.0042)*(1.+uHA[14].w*(uHA[14].w>0.?.95:.6))*(1.-.75*hS(.45,1.,t))*hS(-.02,.12,t);
       float br=hS(bw+.0012,bw-.0008,abs(q.y-by))*hS(-.03,.12,t)*step(t,1.04)*(.75+.4*vn(vec3(q.x*900.+q.y*900.,q.y*260.,1.)));c=mix(c,mix(hair*.55,skin*.42,.35),0.);
       float ld=length(q/vec2(.0165,.0066*(eyk==1?.6:eyk==2?1.25:1.)));c*=1.-.20*hS(1.5,1.0,ld)*hS(-.2,.4,q.y/.0066);
       // しわ・そばかす・傷あと
-      float fs=fem>.5?.866:1.;vec2 u=vec2(x,(p.y-ey)/fs);float wr=uHA[15].y;if(wr>.01){float w=0.,cw=0.,nz=(vn(p*70.)-.5)*.0030;for(int i=0;i<3;i++){float yy=.052+float(i)*.0115+nz+u.x*u.x*-1.6;w=max(w,hS(.0016,.0002,abs(u.y-yy))*hS(.046,.028,u.x)*.75);}
-        w=max(w,hS(.0013,.0002,abs(u.x-.0065-.15*(u.y-.018)))*hS(.013,.007,abs(u.y-.020))*.7);
-        float nd=-.034-u.y,nf=u.x-(.0225+nd*.52-nd*nd*4.6);w=max(w,hS(.0038,.0,abs(nf+nz*.6))*hS(.0,.008,nd)*hS(.046,.026,nd)*.55);
-        vec2 k=vec2(u.x-.0425,u.y+.001);float an=atan(k.y,k.x);cw=.55*(hS(.20,.0,abs(fract(an*2.2+.5)-.5))*hS(1.,.75,abs(an))*hS(.0075,.0105,length(k))*hS(.0215,.0125,length(k)));
-        w=max(w,hS(.0024,.0002,abs(length(vec2((u.x-.030)*.8,u.y+.002))-.0160))*hS(-.004,-.010,u.y)*hS(.020,.012,abs(u.x-.030))*.7);
-        c*=1.-.42*wr*max(w,cw*.6);hh-=wr*w*.0016;c=mix(c,c*vec3(.97,.95,.93),wr*.6*f1);}
+      float fs=fem>.5?.866:1.;vec2 u=vec2(x,(p.y-ey)/fs);
       float fk=uHA[15].z;if(fk>.01){float ar=max(hS(.030,.010,length((u-vec2(.040,-.030))*vec2(.8,1.)))*.9,hS(.016,.005,abs(u.y+.018))*hS(.016,.006,u.x)*.8);float sp=0.;for(int i=0;i<2;i++){float aa=atan(p.x,p.z-.02)*.105;vec2 g=mat2(.82,.57,-.57,.82)*vec2(aa,p.y)*(i==0?270.:410.)+float(i)*7.3,ci=floor(g),r2=fract(sin(vec2(dot(ci,vec2(127.1,311.7)),dot(ci,vec2(269.5,183.3))))*43758.5),cp=.22+.56*r2;float rr=.14+.20*fract(r2.x*7.7+r2.y);sp=max(sp,hS(rr+.10,rr-.08,length(g-ci-cp))*step(.5,fract(r2.x*3.3+r2.y*5.1))*(.5+.5*r2.y));}c=mix(c,c*vec3(.72,.54,.43),sp*ar*fk*.85);}
       int sc=int(uHA[15].w+.5);if(sc>0){vec2 a=sc==1?vec2(.030,-.026):sc==2?vec2(-.040,.034):vec2(-.016,-.092),b2=sc==1?vec2(.058,-.066):sc==2?vec2(-.030,.010):vec2(-.004,-.112),v=vec2(p.x,u.y),ba=b2-a;float tt=clamp(dot(v-a,ba)/dot(ba,ba),0.,1.),dd=length(v-a-ba*tt)+(vn(p*160.)-.5)*.0012,wd=.0017*(1.-abs(tt-.5)*1.5);float s1=hS(wd+.0009,wd-.0003,dd);c=mix(c,skin*vec3(1.02,.80,.78),s1*.7);c*=1.-.12*hS(.0012,.0,abs(dd-wd-.0009))*step(dd,.005);hh-=s1*.0005;}}
     // ひげ

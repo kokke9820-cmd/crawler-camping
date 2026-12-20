@@ -764,6 +764,7 @@ function mkProg(vs,fs){if(/in vec4 vHum;/.test(fs)&&!/vHum/.test(vs))vs=vs.repla
   if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));
   const u={},a={};const nu=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);for(let i=0;i<nu;i++){const n=gl.getActiveUniform(p,i).name;u[n]=gl.getUniformLocation(p,n);}
   const na=gl.getProgramParameter(p,gl.ACTIVE_ATTRIBUTES);for(let i=0;i<na;i++){const n=gl.getActiveAttrib(p,i).name;a[n]=gl.getAttribLocation(p,n);}
+  if(u.uSkin){gl.useProgram(p);gl.uniform1i(u.uSkin,2);}
   tnReg(p,u);return{p,u,a};
 }
 let PM,PL,PN,PS;
