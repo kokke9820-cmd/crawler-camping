@@ -666,7 +666,7 @@ vec3 landCol(vec3 n,float vk){float d=distance(vWorld,uEye);vec3 c;vec3 nl=norma
   if(vk>2.5)c=uGlass;else if(vk>1.5)c=uNight>.3?uTn[8].rgb:landLit(vCol,n,n,vWorld,d,1.);
   else if(vk>.5){c=vCol;if(vk<.8){float nl=dot(n,uSun);c*=min(uLight,vec3(1.))*mix(1.,mix(.76,1.03,nl>.001?landSh(vWorld,n)*smoothstep(0.,.25,nl):0.),uShK.x)*mix(1.,.9+.2*texture(uN1,vLoc.xz/40.+vLoc.y/31.).g,.8);}}
   else{vec3 a=vCol;float ao=mix(1.,landAO(vWorld,n,d),smoothstep(.3,.8,n.y));
-    if(vKind<-.5){if(nl.y<0.)nl=-nl;vec3 N=nl;a=landGround(vLoc.xz-uOrg,vLoc.y,N,a,vec4(.3,.2,0.,0.),vec2(40.),d);c=landLit(a,n,normalize(mat3(uModel)*N),vWorld,d,ao);}
+    if(vKind<-.5){if(nl.y<0.)nl=-nl;vec3 N=nl;a=landGround(vLoc.xz-uOrg,vLoc.y,N,a,vec4(.3,.2,0.,0.),vec2(200.),vec4(0.,0.,200.,200.),4.,d);c=landLit(a,n,normalize(mat3(uModel)*N),vWorld,d,ao);}
     else{vec3 w=abs(nl);w=w*w;w/=w.x+w.y+w.z;float k1=1.-smoothstep(150.,900.,d),k0=1.-smoothstep(18.,90.,d);
       vec4 x1=texture(uN1,vLoc.zy/26.),y1=texture(uN1,vLoc.xz/26.),z1=texture(uN1,vLoc.xy/26.),M=x1*w.x+y1*w.y+z1*w.z;
       vec4 x0=texture(uN1,vLoc.zy/5.),y0=texture(uN1,vLoc.xz/5.),z0=texture(uN1,vLoc.xy/5.),F=x0*w.x+y0*w.y+z0*w.z;
@@ -1032,7 +1032,7 @@ function glFrame(sky){
   if(DRIVE.on){if(!GM.roadl)GM.roadl=fillMesh(mkMesh(),roadLineParts(),{});GM.city=GM.city||[];GM.ruin=GM.ruin||[];
     if(LN&&!landTC())TER.dirty=false;else if(TER.dirty||!GM.rocks||(!LN&&!GM.terrain)){GM.rocks=fillMesh(GM.rocks||mkMesh(),rockParts(TER.cx,TER.cz,720),{});if(!LN||landTC())GM.marks=fillMesh(GM.marks||mkMesh(),markParts(TER.cx,TER.cz,1150),{});if(!LN){const T=buildTerrainArrays(TER.cx,TER.cz);GM.terrain=GM.terrain||mkMesh();gl.bindBuffer(gl.ARRAY_BUFFER,GM.terrain.tri.buf);gl.bufferData(gl.ARRAY_BUFFER,T,gl.STATIC_DRAW);GM.terrain.tri.count=T.length/STRIDE;}TER.dirty=false;}
     const WM=worldMatrix();useMain(sky.light,true);gl.uniform1f(PM.u.uTravel,0);const vgN=(MAP.draws||[]).find(q=>(q.own&&Math.hypot(q.x-VEH.x,q.z-VEH.z)<1500)||(q===TAL.c&&Math.hypot(q.x-VEH.x,q.z-VEH.z)<2600));const rkF=vgN?null:rkFog();{const fd=vgN?[0,1e4]:rkF||fogD(),ew=eyeWorld();gl.uniform4f(PM.u.uHole,TER.cx,TER.cz,TER.RAD-TER.STEP,fd[0]+fd[1]*0.8775-8);gl.uniform2f(PM.u.uHoleE,ew[0],ew[1]);}if(vgN)gl.uniform2fv(PM.u.uFogD,[(vgN.f0||420)-(WX.fk||0)*((vgN.f0||420)+1250),(vgN.f1||vgN.far*2.4)*(1-0.93*(WX.fk||0))]);if(LN){const g0=LAND.G[0].live;gl.uniform4f(PM.u.uHole,g0[0],g0[1],g0[2]-LAND.G[0].S,1e9);landTerrain(sky,WM);}if(rkF)gl.uniform2fv(PM.u.uFogD,rkF);if(!LN)drawMesh(GM.terrain,WM);if(vgN||rkF){gl.useProgram(PM.p);gl.uniform2fv(PM.u.uFogD,fogD());}if(typeof courseDraw==='function')courseDraw(WM);if(LN&&!landTC())rocksDraw(WM);else drawMesh(GM.rocks,WM);if(LN&&!landTC()){debDraw(sky,WM);marksDraw(WM);}else if(GM.marks&&PM.u.uFogD){const wk=WX.fk||0;gl.useProgram(PM.p);gl.uniform1f(PM.u.uFogOn,1);gl.uniform2fv(PM.u.uFogD,[150-wk*1400,MARKFOG[1]*(1-0.9*wk)*1.35/0.88]);drawMesh(GM.marks,WM);gl.useProgram(PM.p);gl.uniform1f(PM.u.uFogOn,CURFOG);gl.uniform2fv(PM.u.uFogD,fogD());}if(PM.u.uFogD)rkDraw(WM);if(!LN)drawMesh(GM.roadl,WM);
-    const FE=fogEnd()+20;(MAP.draws||MAP.cities).forEach((c,n)=>{if(c.fd?c.fd(VEH.x,VEH.z)>c.far:Math.hypot(c.x-VEH.x,c.z-VEH.z)>c.r+(c.far||Math.min(1400,FE)))return;if(!GM.city[n]){/* 形を作る→貼った板を少しずつ面に付ける→描く（js/seat.js） */let j=c._job;if(!j){const P=cityGround(c);ldTownMask(n,c,P);c._job={P,g:gsCityG(P)};return;}if(!gsRun(j.g,Math.hypot(c.x-VEH.x,c.z-VEH.z)<c.r+900?60:6))return;c._job=null;GM.city[n]=fillMesh(mkMesh(),j.P,{});}if(c.far){gl.useProgram(PM.p);gl.uniform2fv(PM.u.uFogD,[(c.f0||420)-(WX.fk||0)*((c.f0||420)+1250),(c.f1||c.far*2.4)*(1-0.93*(WX.fk||0))]);}drawMesh(GM.city[n],WM);if(c.far){gl.useProgram(PM.p);gl.uniform2fv(PM.u.uFogD,fogD());}});hsDraw(sky,WM);/* 街の家と木（js/house.js） */
+    const FE=fogEnd()+20;(MAP.draws||MAP.cities).forEach((c,n)=>{if(c.fd?c.fd(VEH.x,VEH.z)>c.far:Math.hypot(c.x-VEH.x,c.z-VEH.z)>c.r+(c.far||Math.min(1400,FE)))return;if(!GM.city[n]){/* 形を作る→貼った板を少しずつ面に付ける→描く（js/seat.js） */let j=c._job;if(!j){const P=cityGround(c);ldTownMask(n,c,P);c._job={P,g:gsCityG(P)};return;}if(!gsRun(j.g,Math.hypot(c.x-VEH.x,c.z-VEH.z)<c.r+900?60:6))return;c._job=null;GM.city[n]=fillMesh(mkMesh(),j.P,{});}if(c.far){gl.useProgram(PM.p);gl.uniform2fv(PM.u.uFogD,[(c.f0||420)-(WX.fk||0)*((c.f0||420)+1250),(c.f1||c.far*2.4)*(1-0.93*(WX.fk||0))]);}drawMesh(GM.city[n],WM);if(c.far){gl.useProgram(PM.p);gl.uniform2fv(PM.u.uFogD,fogD());}});hsDraw(sky,WM);if(LN&&!landTC())signsDraw(WM);/* 街の家と木（js/house.js） */
     GM.site=GM.site||new Map();if(TER.dirty===false&&GM.siteGC!==TER.cx+','+TER.cz){GM.siteGC=TER.cx+','+TER.cz;for(const [id,m] of GM.site){const s=MAP.sites[id];if(Math.hypot(s.x-VEH.x,s.z-VEH.z)>s.r+2600){freeMesh(m);GM.site.delete(id);}}}
     let nb=0;for(const s of sitesNear(VEH.x,VEH.z,1300)){const d=Math.hypot(s.x-VEH.x,s.z-VEH.z),lim=Math.min(s.kind==='ruin'?s.r+1200:s.kind==='wreck'?520:s.r+780,s.r+FE);if(d>lim)continue;
       let m=GM.site.get(s.id);if(!m){if(nb++)continue;/* 1コマに1つずつ作る */m=fillMesh(mkMesh(),siteParts(s),{});GM.site.set(s.id,m);}drawMesh(m,WM);}if(LN){if(!landTC())bilDraw(sky);ldUni(PM,2);}gl.useProgram(PM.p);gl.uniform1f(PM.u.uTravel,travel);}
@@ -1058,7 +1058,8 @@ function glFrame(sky){
 function renderCrewList(){const el=document.getElementById('crewList');if(!el)return;
   el.innerHTML=crew.map(c=>`<div class="crew"><i style="background:${c.col}"></i>${c.name}<span>${c.job?JOBS[c.job].name:'休み'}・${LVNAME(crewLv(c))}・${c.label||'…'}</span></div>`).join('')+`<button style="margin-top:6px;width:100%" onclick="openCrewP(CITYUI.open?CITYUI.city:null)">👥 仕事を振り分ける</button>`;}
 /* ================= UI ================= */
-function toast(m){const t=document.getElementById('toast');t.textContent=m;t.style.opacity=1;clearTimeout(toast._t);toast._t=setTimeout(()=>t.style.opacity=0,TN.uiT*1000);}
+function toastTop(){/* 運転中は、上のカードと警告の下に出す */const t=document.getElementById('toast'),h=DRIVE.on&&document.getElementById('hudCards');t.style.top=h?Math.round(h.getBoundingClientRect().bottom+8)+'px':'';}
+function toast(m){const t=document.getElementById('toast');t.textContent=m;toastTop();t.style.opacity=1;clearTimeout(toast._t);toast._t=setTimeout(()=>t.style.opacity=0,TN.uiT*1000);}
 const DIRS=['↓','→','↑','←'];
 /* ---- 選択パネル ---- */
 /* 家具の見た目の段階：試験モードは自由。ふだんの旅では、上げるときだけ都市でお金を払う（下げるのはいつでも無料） */
@@ -1246,14 +1247,14 @@ function dcamLabel(){const el=document.getElementById('camSt');if(!el)return;con
 function dcamStep(k,d){if(!DRIVE.on)return;if(k==='r')DRIVE.cr+=d;else if(k==='z')DRIVE.cz=clamp(DRIVE.cz+d,0,DCAM.zoom-1);else if(k==='t')DRIVE.ct=clamp(DRIVE.ct+d,0,DCAM.tilt.length-1);dcamApply();}
 function setDriveCam(){DRIVE.cr=0;DRIVE.cz=Math.min(1,DCAM.zoom-1);DRIVE.ct=1;dcamApply();}
 // 画面の表示（速度・地面・近くの場所・小地図）
-function updateHud(st){const el=document.getElementById('hudTxt');if(!el)return;DRIVE.hudT=(DRIVE.hudT||0)+1;if(DRIVE.hudT%6)return;cityBtnTick();
+function updateHud(st){const el=document.getElementById('hudTxt');if(!el)return;warnTick();DRIVE.hudT=(DRIVE.hudT||0)+1;if(DRIVE.hudT%6)return;cityBtnTick();
   const [p,d]=nearestPlace();const kmh=Math.round(Math.abs(VEH.v)/3/DRIVE_TEST*3.6*10)/10;const [fx,fz]=fwdW();const deg=(Math.atan2(fx,-fz)*180/Math.PI+360)%360;const dir=['北','北東','東','南東','南','南西','西','北西'][Math.round(deg/45)%8];
   const inCity=cityAt(VEH.x,VEH.z);
   el.innerHTML=`<div class="hs"><b>${kmh.toFixed(1)}</b><div class="sp2"><span>km/h　${dir}　<span style="color:var(--dim)">${st.name}</span></span><small>${inCity?'🏙 '+inCity.name+(typeof HSH!=='undefined'&&inCity===HSH.c?'の門の前':inCity.edge?'の前':'の中'):p?p.name+' まで '+(d>=1000?(d/1000).toFixed(1)+' km':Math.round(d)+' m'):''}</small></div></div>`;
   const hc=document.getElementById('hudCards');if(hc){const cards=[];const sh=siteHud();if(sh)cards.push(sh);const jh=jobHud();if(jh)cards.push(jh);
     if(DEP.has&&DEP.v>0.01)cards.push(`<span style="color:#f0c060">${DEP.busy?'⚙ 装置を格納中…（格納すると動けます）':'⚙ '+Object.entries(DEP.g).filter(([k,G])=>G.v>0.01).map(([k,G])=>FUNCN[k]+(G.v>0.99?'：展開':G.on?'：展開中':'：格納中')).join('・')}</span>`);
     {const mh=mobHud();if(mh)cards.unshift(mh);}
-    const h=cards.map(c=>`<div class="hc">${c.replace(/^<br>/,'')}</div>`).join('');if(!hc._mob){hc._mob=1;hc.addEventListener('click',e=>{if(e.target&&e.target.id==='bRight')mobRight();});}if(hc._h!==h){hc._h=h;hc.innerHTML=h;}}
+    const h=WRN.html+cards.map(c=>`<div class="hc">${c.replace(/^<br>/,'')}</div>`).join('');if(!hc._mob){hc._mob=1;hc.addEventListener('click',e=>{if(e.target&&e.target.id==='bRight')mobRight();});}if(hc._h!==h){hc._h=h;hc.innerHTML=h;toastTop();}}
   drawMinimap();}
 // 十字キー（左下）と矢印キー
 (function(){const pad=document.getElementById('dpad');if(!pad)return;const owner=new Map();
