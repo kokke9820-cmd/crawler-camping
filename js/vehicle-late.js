@@ -2030,12 +2030,12 @@ function drawBiped(VM){const G=legGeom(),BM=bipMeshes(G),M=buildLegMeshes(),{T,l
   const now=ANIMT,dt=Math.min(.1,LEGST.t?now-LEGST.t:0);LEGST.t=now;
   const dTr=LEGST.tr==null?0:travel-LEGST.tr;LEGST.tr=travel;
   const hh=DRIVE.on?VEH.h:0,dH=LEGST.h==null?0:Math.atan2(Math.sin(hh-LEGST.h),Math.cos(hh-LEGST.h));LEGST.h=hh;
-  const mv=Math.abs(dTr)+Math.abs(dH)*W*.4;if(Math.abs(dTr)>1e-5)LEGST.dir=Math.sign(dTr)*FRONT;
+  const mv=Math.hypot(Math.abs(dTr)+Math.abs(dH)*W*.4,lwGait(dTr,dH,dt)),kf=LEGST.kf==null?1:LEGST.kf,kl=LEGST.kl||0;if(Math.abs(dTr)>1e-5)LEGST.dir=Math.sign(dTr)*FRONT;
   const trk=T.foot==='track',lm=G.lm||0,S=(lm?0.24:0.3)*(len[0]+len[1]+lm),duty=.6;LEGST.ph+=trk?0:mv/(2*S/duty);LEGST.tsp=(LEGST.tsp||0)+dTr*FRONT;
   LEGST.amp+=((mv/Math.max(dt,1e-3)>.05?1:0)-LEGST.amp)*Math.min(1,dt*5);const amp=trk?0:LEGST.amp;
   const [a0,a1,a2]=G.bang,kd=T.ang[1]<0?1:-1,ts=G.toeS||1,VMS=VM0;
   const ex=len[2]*Math.cos(a2),ey=len[2]*Math.sin(a2);
-  const y=G.under?legClear()-G.drop:legClear()+.5*f,ry=legReachY();
+  const y=G.under?legClear()-G.drop:legClear()+.5*f,ry=lwRange();
   for(const q of G.pts){const s=q.s,pp=q.p||{},po={paint:pv(pp.pc)},ao={paint:pv(pp.ac)},sF=s*F,kz=n=>lzK(q,n),ts=lzTs(G,q),dts=lzDts(G,q);LQ=q;LQ2=0;
     const dm=s<0?(m,X,o)=>drawMesh(m,M4.mul(X,M4.mz()),o):drawMesh;
     const zb=q.z+s*(G.ro+(G.under?0:G.out)),base=M4.mul(VM,M4.mul(M4.tr(q.x,y+G.rh,zb),M4.ry(-s*Math.PI/2)));
@@ -2049,9 +2049,9 @@ function drawBiped(VM){const G=legGeom(),BM=bipMeshes(G),M=buildLegMeshes(),{T,l
     // 交互に踏み出す：踏んでいる間は足が後ろへ、上げている間は前へ戻す
     const u=((LEGST.ph+((q.r+(s>0?0:1))%2)*.5)%1+1)%1;let dx,lift;
     if(u<duty){dx=S*(1-2*u/duty);lift=0;}else{const k=(u-duty)/(1-duty);dx=S*(-1+2*k*k*(3-2*k));lift=Math.sin(Math.PI*k)*(lm?0.16:0.22)*(len[0]+len[1]+lm);}
-    dx*=amp*LEGST.dir*F;lift*=amp;
-    const fx=Hl[0]+F*(A0x+ex)+dx*cp,fz=Hl[2]+s*G.spr-dx*sp;
-    let gd=0;if(GGF){const lx=fx-Hl[0],lz=fz-Hl[2];gd=clamp(GGF(Hl[0]+lx*cp-lz*sp,Hl[2]+lx*sp+lz*cp),-ry,ry);LEGST.gd=LEGST.gd||{};const kk='b'+q.x+','+q.z;gd=LEGST.gd[kk]=(LEGST.gd[kk]==null?gd:LEGST.gd[kk]+(gd-LEGST.gd[kk])*(timeScale?0.35:0));}
+    const dz=dx*amp*kl*.7;dx*=amp*LEGST.dir*F*kf;lift*=amp; // dz＝横歩きで足を出す量
+    const fx=Hl[0]+F*(A0x+ex)+dx*cp+dz*sp,fz=Hl[2]+s*G.spr-dx*sp+dz*cp;
+    let gd=0;if(GGF){const lx=fx-Hl[0],lz=fz-Hl[2];gd=clamp(GGF(Hl[0]+lx*cp-lz*sp,Hl[2]+lx*sp+lz*cp),-ry.dnD,ry.upD);LEGST.gd=LEGST.gd||{};const kk='b'+q.x+','+q.z;gd=LEGST.gd[kk]=(LEGST.gd[kk]==null?gd:LEGST.gd[kk]+(gd-LEGST.gd[kk])*(timeScale?Math.min(1,dt*35):0));}
     const fy=gd-(VT.bob||0)+G.fh+(G.sink||0)+dts+lift,Ft=[fx,fy,fz],At=[fx-F*ex,fy-ey,fz];
     // 2つの節で付け根から足首へ届かせる（ひざは前、逆関節は後ろ）
     let d=v3s(At,H),Dd=Math.hypot(...d);const u3=v3n(d),Dm=lm?0:clamp(Dd,Math.abs(len[0]-len[1])*1.02+.01,(len[0]+len[1])*.999);
