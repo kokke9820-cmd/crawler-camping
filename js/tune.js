@@ -17,12 +17,13 @@ const TN={
   // 中心の嵐と雷
   stgB:1,stgV:1,stgG:1,bltOn:true,bltB:1,bltT:1,
   // 地面と岩
-  gndC:[255,255,255],gndM:1,gndN:1,gndR:1,gndP:1,gndK:1,gndS:1,gndL:1,gndT:1,walK:1,rk0:[127.5,84.15,58.65],rk1:[204,147.9,102],rk2:[229.5,188.7,140.25],debOn:true,
+  gndC:[255,255,255],gndM:1,gndN:1,gndR:1,gndP:1,gndK:1,gndS:1,gndL:1,gndT:1,roadK:1,trlK:1,walK:1,rk0:[127.5,84.15,58.65],rk1:[204,147.9,102],rk2:[229.5,188.7,140.25],debOn:true,
   // ペン画
-  penOn:true,penL:.85,penW:1,penD:1,penC:[43.35,29.325,25.5],penH:.5,penG:.62,penB:.17,penP:.13,penS:1.16,penV:.78,penT:.45,penY:.07,penJ:2.6,
+  penOn:true,penL:.85,penW:1,penD:1,penC:[43.35,29.325,25.5],penH:.5,penG:.62,penB:.17,penP:.13,penS:1.16,penV:.78,penT:.45,penY:.07,penJ:2.6,vpL:.9,vpD:.5,vpB:1.3,vpH:.7,
   // 車両の見た目
   vehB:1,vehF:.1,grmK:1,grmC:[63.75,53.55,40.8],winC:[255,198.9,119.85],glwK:1,
   // カメラ
+  wrnOn:true,wrnT:6.5,sgnOn:true,
   camZ:1,camD:1,camH:0,camP1:.26,camUp:1.2,camS:8,camR:1,
   // 走り
   drvW:.5,drvV:1,drvA:1,drvB:1,drvT:1,drvC:1,drvS:1,drvH:1,dstK:1,dstR:1,dstA:.35,
@@ -41,7 +42,7 @@ const TNB=Object.assign({},TN); // 正式版の値（初めの値＋固定した
 /* ---- 描く手順へ渡す：値が変わったときだけ送る（毎コマの手間は増えない） ---- */
 const TNP=[]; // 登録した描く手順
 function tnArr(){const T=TN,c=k=>tnC(k).map(v=>v/255);return{
-  tn:new Float32Array([T.aoK,T.grS,T.grC,T.grB, T.gndR,T.gndP,T.gndK,T.gndS, T.gndL,T.gndT,T.gndN,T.gndM, ...c('gndC'),T.walK, ...c('rk0'),0, ...c('rk1'),0, ...c('rk2'),0, T.shS,T.vehB,T.vehF,1, ...c('winC'),T.grmK, ...c('grmC'),0]),
+  tn:new Float32Array([T.aoK,T.grS,T.grC,T.grB, T.gndR,T.gndP,T.gndK,T.gndS, T.gndL,T.gndT,T.gndN,T.gndM, ...c('gndC'),T.walK, ...c('rk0'),T.roadK, ...c('rk1'),T.trlK, ...c('rk2'),0, T.shS,T.vehB,T.vehF,1, ...c('winC'),T.grmK, ...c('grmC'),0]),
   pn:new Float32Array([T.penL,T.penW,T.penD,T.penH, T.penG,T.penB,T.penP,T.penS, T.penV,T.penT,T.penY,T.penJ, ...c('penC'),0])};}
 function tnReg(p,u){const a=u['uTn[0]']||u.uTn,b=u['uPn[0]']||u.uPn;if(!a&&!b)return;const o={p,a,b};TNP.push(o);tnSend(o,tnArr());}
 function tnSend(o,A){gl.useProgram(o.p);if(o.a)gl.uniform4fv(o.a,A.tn);if(o.b)gl.uniform4fv(o.b,A.pn);}

@@ -5,18 +5,18 @@
    ・霧の先の街や残骸は、遠くの地面の上に立つ絵の板として描く（手前の丘に隠れる）
    js/game.js のあとに読む。描くのは運転中だけ（歩行試験の試験場では、近くの地面だけ） */
 const LAND={G:[],bad:false,dirty:0,ms:5,M:null,shk:0,amb:[0.4,0.43,0.52],sc:[1.2,1.05,0.8],air:[9500,1,0,0],sun:[0.5,0.8,0.3]};
-const LDR=[{S:4,R:448,Q:16},{S:24,R:1536,Q:8},{S:96,R:6144,Q:8},{S:384,R:29952,Q:0}],LVS=16,LDM=3;
+const LDR=[{S:4,R:448,Q:16},{S:24,R:1536,Q:8},{S:96,R:6144,Q:8},{S:384,R:29952,Q:0}],LVS=20,LBS=10,LDM=3; // LVS＝点1つの数（場所3・向き3・色3・種類4・道2・街1・道の大きさなど4）
 const landOn=()=>!LAND.bad&&DRIVE.on&&!THUMBING;
 const landTC=()=>typeof TC!=='undefined'&&!!TC.on;
 /* ---------- 地面の点を調べる ---------- */
 function ldRing(i){const c=LDR[i],g={i,S:c.S,R:c.R,Q:c.Q};ldAlloc(g);return g;}
-function ldAlloc(g){const N=g.N=Math.round(g.R*2/g.S),M=g.M=N+1+LDM*2,n=M*M;Object.assign(g,{KX:new Int32Array(n).fill(-1e9),KZ:new Int32Array(n).fill(-1e9),st:new Uint8Array(n),H:new Float32Array(n),T:new Uint8Array(n),B:new Float32Array(n*6),V:new Float32Array(n*LVS),pend:null,cx:null,cz:null,live:null});
+function ldAlloc(g){const N=g.N=Math.round(g.R*2/g.S),M=g.M=N+1+LDM*2,n=M*M;Object.assign(g,{KX:new Int32Array(n).fill(-1e9),KZ:new Int32Array(n).fill(-1e9),st:new Uint8Array(n),H:new Float32Array(n),T:new Uint8Array(n),B:new Float32Array(n*LBS),V:new Float32Array(n*LVS),pend:null,cx:null,cz:null,live:null});
   if(g.ibo){gl.deleteBuffer(g.ibo);g.ibo=null;}g.I=null;g.n=0;}
 const ldIx=(g,i,j)=>{const M=g.M;let a=i%M,b=j%M;if(a<0)a+=M;if(b<0)b+=M;return b*M+a;};
 function ldSample(g,i,j,q){const x=i*g.S,z=j*g.S;const tc=LAND.tc&&typeof TC!=='undefined';if(tc)TC.low=!!TC.loc;TERDRAW=true;let h=groundH(x,z),t=surfAt(x,z);TERDRAW=false;if(tc)TC.low=false;if(g.i){const ls=lakeSDw(x,z);if(ls<-4){const W=chkSDw(x,z)<-4?CHL.W:SKL.W;h=ls<-14?W-9:Math.max(h,W-9);t=255;}} /* 湖の面（街の形）より必ず下に敷く。同じ高さだと、ふちがぎざぎざに入り乱れる */g.H[q]=h;g.T[q]=t;g.KX[q]=i;g.KZ[q]=j;g.st[q]=2;
-  const w=bioW(x,z),b=q*6,bio=t===SURF_RIVER||t===SURF_BIO.dune||t===SURF_BIO.rock||t===SURF_BIO.crack||t===SURF_BIO.salt;let s=t===1?0.8:w.dune,r=t===2?0.9:t===6?1:w.rock,c=w.crack,a=w.salt;
+  const w=bioW(x,z),b=q*LBS,bio=t===SURF_RIVER||t===SURF_BIO.dune||t===SURF_BIO.rock||t===SURF_BIO.crack||t===SURF_BIO.salt;let s=t===1?0.8:w.dune,r=t===2?0.9:t===6?1:w.rock,c=w.crack,a=w.salt;
   if(t>6&&!bio){s*=0.5;a*=0.3;c*=0.4;}if(t===0&&!s)s=0.25;if(t===SURF_RIVER)s=Math.max(s,0.6);if(c>0.02)for(const e of MAP.cities){const r=Math.hypot(x-e.x,z-e.z);if(r<e.r*1.5){c*=0.22+0.78*smooth01((r-e.r*1.05)/(e.r*0.45));break;}}
-  if(c>0.05&&CHL.c&&chkField(x,z))c*=0.15;g.B[b]=s;g.B[b+1]=r;g.B[b+2]=c;g.B[b+3]=a;const d=Math.min(40,roadDist(x,z));g.B[b+4]=d*RDS;g.B[b+5]=d;}
+  if(c>0.05&&CHL.c&&chkField(x,z))c*=0.15;g.B[b]=s;g.B[b+1]=r;g.B[b+2]=c;g.B[b+3]=a;const d=Math.min(100,roadDist(x,z));g.B[b+4]=d*RDS;g.B[b+5]=d;g.B[b+6]=d<100?RDK:0;g.B[b+7]=RDA;const e=Math.min(100,trailDist(x,z));g.B[b+8]=e*TRS1;g.B[b+9]=e;}
 // 地面の色（場所の種類・遺跡の土・急な斜面の岩）
 function ldCol(x,z,t,h,ny,S){if(t===255){const d=clamp(-lakeSDw(x,z)/500,0,1);return lerp3([0.40,0.60,0.58],[0.13,0.33,0.42],d);}let base=SURF[t].col;const own=ARC.s&&t>=ARHOLE-4&&t<=ARHOLE,trs=TRS.s&&(t===TRSURF||t===TRSURF+1);
   if(own){const l=arcL(x,z);base=arcCol(l[0],l[1]);}
@@ -39,7 +39,7 @@ function ldFinal(g,i,j,q){const S=g.S,h=g.H[q],x=i*S,z=j*S,o=q*LVS,V=g.V,at=(a,b
   let nx=-(at(i+1,j)-at(i-1,j))/(2*S),nz=-(at(i,j+1)-at(i,j-1))/(2*S);const l=Math.hypot(nx,1,nz);nx/=l;nz/=l;const ny=1/l;
   let cv=0;for(const e of LDC8)cv+=at(i+e[0],j+e[1])-h;cv/=8*S*LDM; // ＋は谷、−は尾根
   const C=ldCol(x,z,g.T[q],h,ny,S),k=clamp(1-cv*(g.i?1.5:1.9),0.62,1.2);
-  V[o]=x;V[o+1]=h;V[o+2]=z;V[o+3]=nx;V[o+4]=ny;V[o+5]=nz;V[o+6]=C[0]*k;V[o+7]=C[1]*k;V[o+8]=C[2]*k;for(let e=0;e<6;e++)V[o+9+e]=g.B[q*6+e];V[o+15]=ldTown(x,z);}
+  V[o]=x;V[o+1]=h;V[o+2]=z;V[o+3]=nx;V[o+4]=ny;V[o+5]=nz;V[o+6]=C[0]*k;V[o+7]=C[1]*k;V[o+8]=C[2]*k;for(let e=0;e<6;e++)V[o+9+e]=g.B[q*LBS+e];V[o+15]=ldTown(x,z);for(let e=0;e<4;e++)V[o+16+e]=g.B[q*LBS+6+e];}
 // 街や遺跡の形に入っている地面の所では、遠い地面を下へ沈める（街ごとの番号＋1。0＝なし）
 const LTM=new Map();
 function ldTown(x,z){for(const[n,m]of LTM){const i=Math.floor((x-m.x)/m.s),j=Math.floor((z-m.z)/m.s);if(i>=0&&j>=0&&i<m.n&&j<m.n&&m.a[j*m.n+i])return n+1;}return 0;}
@@ -63,7 +63,7 @@ function ldRecenter(g){let ci,cj;if(!g.Q){ci=Math.round(CRT.cx/g.S);cj=Math.roun
 function ldCoarse(g){const h=g.N/2+LDM,K=3,i0=g.cx-h,j0=g.cz-h,n=Math.ceil((g.M-1)/K),H=new Float32Array((n+1)*(n+1)),Q=new Int32Array((n+1)*(n+1));
   for(let b=0;b<=n;b++)for(let a=0;a<=n;a++){const i=i0+Math.min(g.M-1,a*K),j=j0+Math.min(g.M-1,b*K),q=ldIx(g,i,j);if(g.KX[q]!==i||g.KZ[q]!==j||g.st[q]<2)ldSample(g,i,j,q);H[b*(n+1)+a]=g.H[q];Q[b*(n+1)+a]=q;}
   for(let b=0;b<g.M;b++)for(let a=0;a<g.M;a++){const i=i0+a,j=j0+b,q=ldIx(g,i,j);if(g.KX[q]===i&&g.KZ[q]===j&&g.st[q]>=2)continue;const A=Math.min(n-1,Math.floor(a/K)),B=Math.min(n-1,Math.floor(b/K)),u=Math.min(1,(a-A*K)/K),v=Math.min(1,(b-B*K)/K),p=B*(n+1)+A,s=Q[p+(u>0.5?1:0)+(v>0.5?n+1:0)];
-    g.H[q]=(H[p]*(1-u)+H[p+1]*u)*(1-v)+(H[p+n+1]*(1-u)+H[p+n+2]*u)*v;g.T[q]=g.T[s];for(let e=0;e<4;e++)g.B[q*6+e]=g.B[s*6+e];g.B[q*6+4]=g.B[q*6+5]=40;g.KX[q]=i;g.KZ[q]=j;g.st[q]=1;}
+    g.H[q]=(H[p]*(1-u)+H[p+1]*u)*(1-v)+(H[p+n+1]*(1-u)+H[p+n+2]*u)*v;g.T[q]=g.T[s];for(let e=0;e<4;e++)g.B[q*LBS+e]=g.B[s*LBS+e];g.B[q*LBS+4]=g.B[q*LBS+5]=g.B[q*LBS+8]=g.B[q*LBS+9]=100;g.KX[q]=i;g.KZ[q]=j;g.st[q]=1;}
   ldFinish(g,true);}
 function ldTodo(g){const h=g.N/2,F=[];for(let j=g.cz-h;j<=g.cz+h;j++)for(let i=g.cx-h;i<=g.cx+h;i++)if(g.st[ldIx(g,i,j)]!==3)F.push(i,j);return F;}
 function ldFinish(g,all){const h=g.N/2;for(let j=g.cz-h;j<=g.cz+h;j++)for(let i=g.cx-h;i<=g.cx+h;i++){const q=ldIx(g,i,j);if(all||g.st[q]!==3){ldFinal(g,i,j,q);if(g.st[q]===2&&!all)g.st[q]=3;}}ldUpload(g);}
@@ -72,7 +72,7 @@ function ldUpload(g){const N=g.N,n=N+1,M=g.M,h=N/2,T=new Float32Array(n*n*LVS),i
   if(!g.vbo){g.vbo=gl.createBuffer();g.vao=gl.createVertexArray();}
   {const I=g.I||(g.I=new Uint32Array(N*N*6));let o=0;for(let j=0;j<N;j++)for(let i=0;i<N;i++){const p=j*n+i;if(Math.abs(T[p*LVS+1]-T[(p+n+1)*LVS+1])>Math.abs(T[(p+1)*LVS+1]-T[(p+n)*LVS+1])){/* 高さの差が小さい方の対角線で分ける（尾根がぎざぎざにならない） */I[o++]=p;I[o++]=p+n;I[o++]=p+1;I[o++]=p+1;I[o++]=p+n;I[o++]=p+n+1;}else{I[o++]=p;I[o++]=p+n+1;I[o++]=p+1;I[o++]=p;I[o++]=p+n;I[o++]=p+n+1;}}
     gl.bindVertexArray(g.vao);const nw=!g.ibo;if(nw)g.ibo=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,g.ibo);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,I,gl.STATIC_DRAW);g.n=I.length;
-    gl.bindBuffer(gl.ARRAY_BUFFER,g.vbo);if(nw)for(const[nm,s,f]of[['aPos',3,0],['aNor',3,3],['aCol',3,6],['aMat',4,9],['aRd',2,13],['aSk',1,15]]){const l=LAND.PT.a[nm];if(l==null||l<0)continue;gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,s,gl.FLOAT,false,LVS*4,f*4);}gl.bindVertexArray(null);}
+    gl.bindBuffer(gl.ARRAY_BUFFER,g.vbo);if(nw)for(const[nm,s,f]of[['aPos',3,0],['aNor',3,3],['aCol',3,6],['aMat',4,9],['aRd',2,13],['aSk',1,15],['aRe',4,16]]){const l=LAND.PT.a[nm];if(l==null||l<0)continue;gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,s,gl.FLOAT,false,LVS*4,f*4);}gl.bindVertexArray(null);}
   gl.bindBuffer(gl.ARRAY_BUFFER,g.vbo);gl.bufferData(gl.ARRAY_BUFFER,T,gl.STATIC_DRAW);g.live=[g.cx*g.S,g.cz*g.S,g.R];if(g.i<2)LAND.dirty=1;
   if(g.i===0){const H=new Float32Array(n*n);for(let k=0;k<n*n;k++)H[k]=T[k*LVS+1];TER.H={H,x0:i0*g.S,z0:(g.cz-h)*g.S,S:g.S,N};}}
 // 新しく調べた点のとなりは、向きと色も作り直す
@@ -105,21 +105,21 @@ function ldTex(){const N=512,n2=N*N;let sd=4711;const R=()=>{sd=(Math.imul(sd,16
   const ri=gr(rp,2.2),gi=gr(pb.map((v,i)=>v+a2[i]*0.28),1.6);gl.activeTexture(gl.TEXTURE8);LAND.n1=mk([a0,a1,a2,a3]);LAND.n2=mk([cr,pb,rp,sk]);LAND.n3=mk([ri[0],ri[1],gi[0],gi[1]]);gl.activeTexture(gl.TEXTURE0);}
 /* ---------- 地面のシェーダー（共通の部分 GL_LAND は js/game.js の FS_MAIN の前） ---------- */
 const VS_LAND=`#version 300 es
-in vec3 aPos;in vec3 aNor;in vec3 aCol;in vec4 aMat;in vec2 aRd;in float aSk;
+in vec3 aPos;in vec3 aNor;in vec3 aCol;in vec4 aMat;in vec2 aRd;in float aSk;in vec4 aRe;
 uniform mat4 uVP,uModel;uniform vec2 uOrg;uniform vec4 uIn;uniform float uSink;uniform float uTw[20];
-out vec2 vG;out float vY;out vec3 vN;out vec3 vC;out vec4 vM;out vec2 vR;out vec3 vW;
-void main(){vec3 p=aPos;vec2 e=abs(p.xz-uIn.xy);
+out vec2 vG;out float vY;out vec3 vN;out vec3 vC;out vec4 vM;out vec2 vR;out vec3 vW;out vec4 vE;flat out float vS;
+void main(){vE=aRe;vS=uIn.w;vec3 p=aPos;vec2 e=abs(p.xz-uIn.xy);
   if(max(e.x,e.y)<uIn.z+uIn.w)p.y-=uSink;              // 内側の細かい輪と重なる所は、少し下げる
   if(aSk>.5&&uTw[int(aSk+.5)]>.5)p.y-=26.;              // 街の地面の下
   vG=aPos.xz-uOrg;vY=aPos.y;vN=aNor;vC=aCol;vM=aMat;vR=aRd;vec4 w=uModel*vec4(p,1.);vW=w.xyz;gl_Position=uVP*w;}`;
 const FS_LAND=`#version 300 es
 precision highp float;
-in vec2 vG;in float vY;in vec3 vN;in vec3 vC;in vec4 vM;in vec2 vR;in vec3 vW;
+in vec2 vG;in float vY;in vec3 vN;in vec3 vC;in vec4 vM;in vec2 vR;in vec3 vW;in vec4 vE;flat in float vS;
 uniform vec3 uLight,uEye,uHz,uEW;uniform vec4 uHoleR,uCtr;uniform mat4 uModel;uniform vec2 uOrg;uniform float uQ;
 ${GL_LAND}
 out vec4 o;
 void main(){vec2 h=abs(vG+uOrg-uHoleR.xy);if(max(h.x,h.y)<uHoleR.z)discard;
-  float d=distance(vW,uEye);vec3 n0=normalize(vN),n=n0;vec3 a=landGround(vG,vY,n,vC,vM,vR,d);mat3 R=mat3(uModel);
+  float d=distance(vW,uEye);vec3 n0=normalize(vN),n=n0;vec3 a=landGround(vG,vY,n,vC,vM,vR,vE,vS,d);mat3 R=mat3(uModel);
   float ao=landAO(vW,R*n0,d);{vec2 b=max(abs(vW.xz)-uVB,0.);ao*=mix(.42,1.,smoothstep(0.,3.2,length(b)));}
   vec3 c=landLit(a,R*n0,normalize(R*n),vW,d,ao);
   float al=1.;if(uCtr.w>.01){vec2 e=uCtr.xy-uEW.xz,f=vG+uOrg-uEW.xz;float l=length(f);f/=l;float s=dot(e,f);if(s>0.&&s<l){float q=abs(e.x*f.y-e.y*f.x);al=1.-uCtr.w*(1.-smoothstep(3000.,uCtr.z,q))*smoothstep(0.,4000.,l-s);}} // 中心の嵐の向こう側は隠れる
@@ -140,8 +140,8 @@ function debInit(){DEB.P=mkProg(VS_DEB,FS_MAIN);gl.useProgram(DEB.P.p);for(const
     gl.bindBuffer(gl.ARRAY_BUFFER,o.ib);for(const[k,f]of[['iA',0],['iB',4]]){gl.enableVertexAttribArray(a[k]);gl.vertexAttribPointer(a[k],4,gl.FLOAT,false,32,f*4);gl.vertexAttribDivisor(a[k],1);}gl.bindVertexArray(null);DEB.S.push(o);}}
 function debFill(){const g=LAND.G[0],Q=DEB.Q,k=Math.round(VEH.x/Q)+','+Math.round(VEH.z/Q)+','+g.live.join()+(g.prov?1:0);if(k===DEB.k)return;DEB.k=k;const C=DEB.C,R=DEB.R+Q*0.75,out=DEB.S.map(()=>[]),cx=Math.round(VEH.x/Q)*Q,cz=Math.round(VEH.z/Q)*Q;
   for(let j=Math.floor((cz-R)/C);j<=(cz+R)/C;j++)for(let i=Math.floor((cx-R)/C);i<=(cx+R)/C;i++){let n=Math.sin(i*127.1+j*311.7)*43758.5453;const r1=n-Math.floor(n);n=Math.sin(i*269.5+j*183.3)*43758.5453;const r2=n-Math.floor(n);n=Math.sin(i*419.2+j*71.9)*43758.5453;const r3=n-Math.floor(n),x=(i+r1)*C,z=(j+r2)*C;if(Math.hypot(x-cx,z-cz)>R)continue;
-    const q=ldIx(g,Math.round(x/g.S),Math.round(z/g.S));if(!g.st[q]||g.KX[q]!==Math.round(x/g.S)||g.KZ[q]!==Math.round(z/g.S)||g.T[q]===4||g.B[q*6+5]<7.5)continue;const b=q*6,du=g.B[b],ro=g.B[b+1],cr=g.B[b+2],sa=g.B[b+3],cl=vnoise(x/26,z/26,8131)*0.5+0.5;
-    const pr=clamp(0.34+ro*0.35+cr*0.1-du*0.42-sa*0.28,0.03,0.8)*(0.25+1.5*cl*cl);if(r3>pr)continue;{const w=gpAt(x,z);if(w&&w[3]>0.9&&w[1]>0.45)continue;}/* 水・油の中には石を置かない */const s=r3/pr,h=terAt(TER.H,x,z);if(!(h>-1e6))continue;const hx=terAt(TER.H,x+1,z),hz=terAt(TER.H,x,z+1),sl=hx>-1e6&&hz>-1e6?Math.hypot(hx-h,hz-h):0;const o=q*LVS,V=g.V,gc=[V[o+6],V[o+7],V[o+8]],dry=1-ro-sa-du*0.6;
+    const q=ldIx(g,Math.round(x/g.S),Math.round(z/g.S));if(!g.st[q]||g.KX[q]!==Math.round(x/g.S)||g.KZ[q]!==Math.round(z/g.S)||g.T[q]===4||g.B[q*LBS+5]<(g.B[q*LBS+6]>.5?8.6:4.8)||g.B[q*LBS+9]<3)continue;const b=q*LBS,du=g.B[b],ro=g.B[b+1],cr=g.B[b+2],sa=g.B[b+3],cl=vnoise(x/26,z/26,8131)*0.5+0.5;
+    const pr=clamp(0.34+ro*0.35+cr*0.1-du*0.42-sa*0.28,0.03,0.8)*(0.25+1.5*cl*cl)+(g.B[b+5]<(g.B[b+6]>.5?13:8)?0.22:0);/* 道の両わきには、よけられた石が並ぶ */if(r3>pr)continue;{const w=gpAt(x,z);if(w&&w[3]>0.9&&w[1]>0.45)continue;}/* 水・油の中には石を置かない */const s=r3/pr,h=terAt(TER.H,x,z);if(!(h>-1e6))continue;const hx=terAt(TER.H,x+1,z),hz=terAt(TER.H,x,z+1),sl=hx>-1e6&&hz>-1e6?Math.hypot(hx-h,hz-h):0;const o=q*LVS,V=g.V,gc=[V[o+6],V[o+7],V[o+8]],dry=1-ro-sa-du*0.6;
     const gr=s>0.8&&dry>0.3&&cl>0.45,t=gr?5+(r1*2|0):(s*97|0)%5,sz=gr?0.7+r2*0.9:0.14+Math.pow((s*31.7)%1,6)*1.25+r1*0.16,m=gr?[0.62,0.52,0.30].map(v=>v*(0.8+r1*0.4)):gc.map((v,e)=>lerp(v,[0.66,0.54,0.44][e],0.35)*(0.86+r2*0.4));out[t].push(x,h-(gr?0.03+Math.min(0.12,sl*0.1):sz*(0.2+Math.min(0.6,sl*0.8))),z,sz,m[0],m[1],m[2],r1*6.28);}
   out.forEach((a,i)=>{const o=DEB.S[i];o.c=a.length/8;gl.bindBuffer(gl.ARRAY_BUFFER,o.ib);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(a),gl.DYNAMIC_DRAW);});}
 function debDraw(sky,WM){if(!TN.debOn||DEB.bad||landTC()||(WX.fk||0)>0.9)return;if(!DEB.P)try{debInit();}catch(e){console.warn('deb',e);DEB.bad=true;return;}debFill();const P=DEB.P,u=P.u;ldUni(P,1);gl.uniformMatrix4fv(u.uVP,false,VPm);gl.uniformMatrix4fv(u.uModel,false,WM);gl.uniform3fv(u.uLight,sky.light);gl.uniform3fv(u.uEye,eye);gl.uniform3fv(u.uFog,HAZE.map(v=>v/255));gl.uniform1f(u.uAlpha,1);gl.uniform4fv(u.uTint,[0,0,0,0]);const e=eyeWorld();gl.uniform2f(u.uCen,e[0]*0.4+VEH.x*0.6,e[1]*0.4+VEH.z*0.6);
@@ -193,7 +193,7 @@ function ldCast(v,tgt,cas){const P=LAND.PD,u=P.u,top=cas==='top',g0=LAND.G[0].li
   if(landTC()){dr(GM.rocks);dr(GM.marks);}else{for(const c of RCM.values())if(c.d<R)dr(c.m);}if(!landTC()) for(const o of marksAll())if(o._m&&Math.hypot(o.x-VEH.x,o.z-VEH.z)<R+o.ext+200)dr(o._m);
   if(!landTC()){for(const o of marksAll())if(o.t&&Math.hypot(o.x-VEH.x,o.z-VEH.z)<R+o.ext){const m=RKM.get(o.k);if(!m||m.st!==3)continue;const S=M4.id();S[0]=S[5]=S[10]=o.sc;const X=M4.mul(M4.mul(M4.tr(o.x,o.gy,o.z),M4.ry(-o.th)),S);for(const g of m.ms)dr(g,X);}
     (MAP.draws||MAP.cities).forEach((c,n)=>{const m=GM.city&&GM.city[n];if(m&&Math.hypot(c.x-VEH.x,c.z-VEH.z)<c.r*1.6+R)dr(m);});
-    if(GM.site)for(const[id,m]of GM.site){const s=MAP.sites[id];if(Math.hypot(s.x-VEH.x,s.z-VEH.z)<s.r+R)dr(m);}hsShadow(v,cas,R);}
+    if(GM.site)for(const[id,m]of GM.site){const s=MAP.sites[id];if(Math.hypot(s.x-VEH.x,s.z-VEH.z)<s.r+R)dr(m);}hsShadow(v,cas,R);signsCast(dr,R);}
   gl.bindVertexArray(null);gl.enable(gl.BLEND);gl.polygonOffset(1,1);gl.bindFramebuffer(gl.FRAMEBUFFER,null);}
 // 車両の影：車両を原点にした向きのまま描く。向きや日の角度が変わったときだけ描き直す
 function ldVehShadow(sky,t){const now=performance.now(),k=[...LDC.map(v=>Math.round(v*60)),L,W,NLV,Math.round(VEH.pitch*30),Math.round(VEH.roll*30)].join();if(LAND.vk&&(k===LAND.vk&&now-LAND.vt<1500||now-LAND.vt<120))return;LAND.vk=k;LAND.vt=now;

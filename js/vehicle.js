@@ -4281,7 +4281,7 @@ function saveAsNew(name){const list=garageList();const id='v'+Date.now();name=(n
 function overwrite(id){const list=garageList();const v=list.find(x=>x.id===id);if(!v)return;v.data=snapshot();v.img=vehThumb()||v.img;v.t=Date.now();if(garageSave(list)){setCurSlot(id);renderGarage();toast(`「${v.name}」に上書き保存しました`);}}
 function quickSave(){const list=garageList();if(curSlot&&list.some(x=>x.id===curSlot))overwrite(curSlot);else{openGarage('car');toast('名前を付けて保存してください');}}
 function loadSlot(id){const v=garageList().find(x=>x.id===id);if(!v)return;try{const o=JSON.parse(v.data);asBeforeSwitch();vehUiReset();restore(o);items=items.filter(it=>ITEMS[it.t]);selSet.clear();pending=null;setCurSlot(id);
-    curLv=0;changed(true);setMode(mode);buildPalette();closeGarage();toast(`「${v.name}」を読み込みました${v.bp?`（📐 設計図。組み立て 約${v.bp.cost.toLocaleString()}Crは仮で、今は払わずに使えます）`:'（「戻す」で前の車両に戻せます）'}`);}catch(e){toast('読み込めませんでした');}}
+    curLv=0;changed(true);setMode(mode);buildPalette();closeGarage();toast(`「${v.name}」を読み込みました${v.bp?`（📐 設計図。組み立て 約${v.bp.cost.toLocaleString()}Cr。出発するときに、今までの車両を下取りに出して払います）`:'（「戻す」で前の車両に戻せます）'}`);}catch(e){toast('読み込めませんでした');}}
 let gTab='car';
 function gSetTab(t){gTab=t;document.querySelectorAll('#gTabs [data-gt]').forEach(b=>b.classList.toggle('on',b.dataset.gt===t));document.querySelectorAll('#garage [data-gp]').forEach(p=>p.style.display=p.dataset.gp===t?'':'none');
   if(t==='keep')asRenderKeeps();if(t==='file')gStoreInfo();if(t==='share')shRender();}
@@ -4297,7 +4297,7 @@ function renderGarage(){vnUpdate();const list=garageList().sort((a,b)=>b.t-a.t);
   const cur=list.find(x=>x.id===curSlot);document.getElementById('gCur').textContent=cur?`いま編集中：「${cur.name}」（車庫の車両は「上書き」かCtrl＋Sで更新。変えた途中は自動保存の控えに残ります）`:'いま編集中：（まだ車庫に保存していない車両。変えた途中は自動保存の控えに残ります）';
   el.innerHTML=!GAR.ready?'<div style="color:var(--dim);padding:10px">読み込み中…</div>':list.length?list.map(v=>{let s='';try{s=vehSummary(JSON.parse(v.data))}catch(e){}const kb=Math.round(v.data.length/1024);
     return`<div class="gc${v.id===curSlot?' cur':''}"><div class="gi"${gImgCSS(v.img)}>${v.img?'':'絵なし<br>（上書きすると付きます）'}</div>
-      <div class="gt" data-gnm="${v.id}">${escH(v.name)}${v.id===curSlot?'<span class="gtag">編集中</span>':''}${v.bp?'<span class="gtag bp">📐 設計図</span>':''}</div><small>${s}<br>${fmtT(v.t)} 保存・${kb}KB${v.bp?`<br>組み立て 約${v.bp.cost.toLocaleString()}Cr（仮。今は払わずに使えます）`:''}</small>
+      <div class="gt" data-gnm="${v.id}">${escH(v.name)}${v.id===curSlot?'<span class="gtag">編集中</span>':''}${v.bp?'<span class="gtag bp">📐 設計図</span>':''}</div><small>${s}<br>${fmtT(v.t)} 保存・${kb}KB${v.bp?`<br>組み立て 約${v.bp.cost.toLocaleString()}Cr`:''}</small>
       <div class="gcb"><button data-gl="${v.id}" class="on">読み込む</button><button data-go="${v.id}">上書き</button><button data-gd="${v.id}" class="alert">削除</button><button data-gr="${v.id}">名前</button><button data-gx="${v.id}">複製</button><button data-ge="${v.id}">書き出す</button></div></div>`;}).join(''):'<div style="color:var(--dim);padding:10px">まだ保存した車両はありません。上の欄に名前を入れて「今の車両を保存」を押してください。</div>';
   el.querySelectorAll('[data-gl]').forEach(b=>b.onclick=()=>loadSlot(b.dataset.gl));
   el.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{const v=garageList().find(x=>x.id===b.dataset.go);if(v&&confirmBtn(b,'もう一度'))overwrite(v.id);});
@@ -5127,7 +5127,7 @@ function cbDraw(sky){const O=CB.opp;if(!O||!O.ops)return;const WM=worldMatrix();
   // 大破した相手は煙を上げる
   if(timeScale&&cbWreck(O,O.dmg)&&Math.random()<0.3){const p=cbToW({x:O.x,y:O.y,z:O.z,h:O.h},[cbRnd(-O.hl,O.hl)*0.5,O.H,cbRnd(-O.hw,O.hw)*0.5]);CB.fx.push({x:p[0],y:p[1],z:p[2],r:1,gr:1.5,col:[0.2,0.19,0.18],a:0.5,life:3,max:3,vy:1.6});}
   cbSprites(WM);}
-function cbSprites(WM,SH,FX){SH=SH||CB.shots;FX=FX||CB.fx;const A=[],B=[];const P=p=>{const x=p[0],y=p[1],z=p[2];return[WM[0]*x+WM[4]*y+WM[8]*z+WM[12],WM[1]*x+WM[5]*y+WM[9]*z+WM[13],WM[2]*x+WM[6]*y+WM[10]*z+WM[14]];};
+function cbSprites(WM,SH,FX){if(penHold(()=>cbSprites(WM,SH,FX)))return;SH=SH||CB.shots;FX=FX||CB.fx;const A=[],B=[];const P=p=>{const x=p[0],y=p[1],z=p[2];return[WM[0]*x+WM[4]*y+WM[8]*z+WM[12],WM[1]*x+WM[5]*y+WM[9]*z+WM[13],WM[2]*x+WM[6]*y+WM[10]*z+WM[14]];};
   const put=(arr,p,col,a,r)=>{const q=P(p);for(const [u,v] of[[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]])arr.push(q[0],q[1],q[2],u,v,col[0],col[1],col[2],a,r);};
   for(const s of SH){const k=s.W.k,v=Math.hypot(s.vx,s.vy,s.vz)||1,d=[s.vx/v,s.vy/v,s.vz/v];
     const col=k==='rail'?[0.5,0.8,1]:k==='mg'?[1,0.75,0.3]:k==='mortar'?[0.35,0.33,0.3]:[1,0.9,0.6],len=k==='rail'?6:k==='mg'?2:k==='mortar'?0.1:1.2,n=k==='mortar'?1:4,r=k==='mg'?0.07:k==='mortar'?0.18:0.12;

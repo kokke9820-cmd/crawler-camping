@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>荒野キャンパー 車両の救出</title>
+<style>body{margin:0;background:#1b1814;color:#eee;font:16px/1.7 system-ui,sans-serif}main{max-width:640px;margin:0 auto;padding:24px 18px}h1{font-size:22px;color:#f0a24a}button{font:inherit;font-weight:700;min-height:48px;padding:10px 20px;border:0;border-radius:10px;background:#f0a24a;color:#1b1814;margin:8px 0}button:disabled{opacity:.5}li{margin:2px 0}small{color:#bbb}</style></head>
+<body><main><h1>車両のデータを救い出す</h1>
+<p>ゲームを動かさずに、このブラウザに残っているデータを読むだけのページです。データを消したり書き換えたりはしません。</p>
+<div id="s">調べています…</div>
+<button id="b" disabled>全部のデータをファイルに保存する</button><p id="r"></p></main>
+<script>
+'use strict';
+/* 読むだけの救出ページ。ゲームの js は読み込まない。localStorage・IndexedDB へは何も書かない（無い入れ物は作らずに取り消す） */
+const $=i=>document.getElementById(i),E=[];let OUT=null,N=0;
+function readDB(name,store){return new Promise(res=>{let q,done=0;const fin=(a,e)=>{if(done)return;done=1;if(e)E.push(name+'：'+e);res(a);};setTimeout(()=>fin([],'時間内に開けませんでした'),20000);
+  try{q=indexedDB.open(name);}catch(e){return fin([],e);}
+  q.onupgradeneeded=()=>{q.transaction.abort();};q.onblocked=()=>fin([],'ほかのタブが使っています');
+  q.onerror=ev=>{ev.preventDefault&&ev.preventDefault();fin([],q.error&&q.error.name==='AbortError'?null:q.error);};
+  q.onsuccess=()=>{const d=q.result;d.onversionchange=()=>d.close();try{if(!d.objectStoreNames.contains(store)){d.close();return fin([]);}
+    // 1件ずつ読む（1件が壊れていても、ほかの車両は読めるように）
+    const st=d.transaction(store,'readonly').objectStore(store),k=st.getAllKeys();k.onerror=()=>fin([],k.error);
+    k.onsuccess=()=>{const a=[];let left=k.result.length;if(!left){d.close();return fin(a);}const step=()=>{if(!--left){d.close();fin(a);}};
+      for(const id of k.result){const g=st.get(id);g.onsuccess=()=>{if(g.result)a.push(g.result);step();};g.onerror=ev=>{ev.preventDefault();E.push(name+' の1件が読めません');step();};}};}catch(e){fin([],e);}};});}
+(async()=>{const ls={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^crawler/.test(k))ls[k]=localStorage.getItem(k);}}catch(e){E.push('小さい保存場所：'+e);}
+  const [garage,share,keeps]=await Promise.all([readDB('crawlerGarageDB','garage'),readDB('crawlerShareDB','share'),readDB('crawlerVault','keeps')]);
+  const J=x=>{try{return JSON.parse(x);}catch(e){return null;}},pick=v=>({name:v.name,t:v.t,data:v.data,img:v.img,bp:v.bp,from:v.from});
+  const G={trip:[],build:[]},ids=new Set();const put=(m,v)=>{if(v&&v.data&&!ids.has(m+v.id)){if(v.id)ids.add(m+v.id);G[m].push(pick(v));}};
+  garage.forEach(v=>put(v.mode==='build'?'build':'trip',v));(J(ls.crawlerGarage)||[]).forEach(v=>put('trip',v));(J(ls.crawlerGarageBuild)||[]).forEach(v=>put('build',v));
+  const cur=(m,d,n)=>{if(d&&!G[m].some(v=>v.data===d))G[m].push({name:n,t:Date.now(),data:d});};
+  cur('trip',ls.crawlerFortress_v2,'今の車両（旅）');cur('build',ls.crawlerBuild_crawlerFortress_v2,'今の車両（自由に作る）');
+  const old=J(ls.crawlerOldTrip);if(old&&old.d)cur('trip',old.d.crawlerFortress_v2,'控えの旅の車両');
+  const F=share.filter(x=>x.kind==='f').map(f=>({name:f.name,t:f.t,list:share.filter(x=>x.kind==='v'&&x.folder===f.id).map(pick)})),ns=share.filter(x=>x.kind==='v').length;
+  OUT={kind:'crawlerAll',v:1,t:Date.now(),rescue:1,ua:navigator.userAgent,garages:G,folders:F,raw:{ls,keeps,garage:garage.map(v=>({id:v.id,name:v.name,mode:v.mode,t:v.t})),errors:E.map(String)}};
+  N=G.trip.length+G.build.length+ns+keeps.length;
+  const s=$('s');s.textContent='';const p=document.createElement('b');p.textContent=N?'見つかった車両：'+N+'台':'このブラウザには車両が見つかりませんでした。いつもゲームを開いているブラウザで、このページを開いてください。';s.append(p);
+  const ul=document.createElement('ul');for(const t of['旅の車庫 '+G.trip.length+'台','自由に作る画面の車庫 '+G.build.length+'台','受け渡しのフォルダ '+ns+'台','自動保存の控え '+keeps.length+'台'].concat(E.map(x=>'⚠ '+x))){const l=document.createElement('li');l.textContent=t;ul.append(l);}s.append(ul);
+  $('b').disabled=false;})().catch(e=>{$('s').textContent='読めませんでした：'+e;});
+$('b').onclick=()=>{const u=URL.createObjectURL(new Blob([JSON.stringify(OUT)],{type:'application/json'})),a=document.createElement('a'),d=new Date(),z=x=>String(x).padStart(2,'0');a.href=u;a.download='荒野キャンパー_救出_'+d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())+'_'+z(d.getHours())+z(d.getMinutes())+'.json';document.body.append(a);a.click();a.remove();
+  $('r').textContent='保存を始めました。ブラウザの「ダウンロード」にファイルがあるか確かめてください。';};
+</script></body></html>

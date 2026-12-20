@@ -88,8 +88,9 @@ button.alert.on{background:var(--red);border-color:var(--red);color:#fff}
 #side .stabs{display:flex;gap:3px;margin:-2px -2px 8px;position:sticky;top:-10px;background:var(--pn,rgba(30,27,24,.96));padding:4px 0;z-index:1}
 #side .stabs button{flex:1;padding:5px 2px;font-size:13px;border-radius:7px;position:relative}
 #side .stabs .bd{position:absolute;top:-5px;right:-3px;background:#e05a4a;color:#fff;border-radius:9px;font-size:12px;padding:0 5px;line-height:15px}
-#hudCards{position:fixed;top:118px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:5px;align-items:center;z-index:4;pointer-events:none;max-width:min(640px,94vw)}
+#hudCards{position:fixed;top:126px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:5px;align-items:center;z-index:4;pointer-events:none;max-width:min(640px,94vw)}
 #hudCards .hc{background:rgba(24,22,20,.82);border:1px solid var(--bd);border-radius:10px;padding:5px 12px;font-size:13px;line-height:1.45;text-align:center}
+#hudCards .hc.wr{background:rgba(58,42,12,.92);border:2px solid #f0b420;color:#ffe9b8;font-size:15px;padding:6px 16px}#hudCards .hc.wr b{font-size:17px;color:#ffd060}#hudCards .hc.wr span{font-size:14px}#hudCards .hc.wr.red{background:rgba(96,20,12,.94);border-color:#ff6a50;color:#ffe0d8}#hudCards .hc.wr.red b{color:#fff}
 #hudTxt .hs{display:flex;gap:12px;align-items:center}#hudTxt .hs .sp2{display:flex;flex-direction:column;line-height:1.2}#hudTxt .hs small{color:var(--dim);font-size:12px}
 #items{display:flex;flex-wrap:wrap;gap:4px;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;scrollbar-width:thin;min-height:62px;max-height:148px;align-items:stretch;align-content:flex-start}
 #items>div[style*="vertical-rl"]{writing-mode:horizontal-tb!important;width:40px;align-self:center;text-align:center;font-size:12px!important;line-height:1.25;padding:0 2px 0 4px!important;word-break:break-all}
@@ -399,30 +400,33 @@ body:not(.land) #lvbar,body:not(.land) #viewbar{max-height:var(--bh,none);overfl
   <button id="helpOk" class="on" style="width:100%">はじめる</button>
 </div></div>
 
-<script src="js/tune-fix.js?v=20261220y"></script>
-<script src="js/tune.js?v=20261220y"></script>
-<script src="js/core.js?v=20261220y"></script>
-<script src="js/vehicle-base.js?v=20261220y"></script>
-<script src="js/ruins.js?v=20261220y"></script>
-<script src="js/seat.js?v=20261220y"></script>
-<script src="js/seat-data.js?v=20261220y"></script>
-<script src="js/map.js?v=20261220y"></script>
-<script src="js/human-gl.js?v=20261220y"></script>
-<script src="js/game.js?v=20261220y"></script>
-<script src="js/land.js?v=20261220y"></script>
-<script src="js/house.js?v=20261220y"></script>
-<script src="js/field-data.js?v=20261220y"></script>
-<script src="js/vehicle.js?v=20261220y"></script>
-<script src="js/start.js?v=20261220y"></script>
-<script src="js/vehicle-late.js?v=20261220y"></script>
-<script src="js/drive.js?v=20261220y"></script>
-<script src="js/legwalk.js?v=20261220y"></script>
-<script src="js/suit.js?v=20261220y"></script>
-<script src="js/human.js?v=20261220y"></script>
-<script src="js/legs-late.js?v=20261220y"></script>
-<script src="js/ui.js?v=20261220y"></script>
-<script src="js/ghost.js?v=20261220y"></script>
-<script src="js/paint-cat.js?v=20261220y"></script>
-<script>/* 調整パネル：アドレスの最後に ?debug=1 を付けたときだけ読む */if(TNDEBUG)document.write('<script src="js/debug.js?v=20261220y"><\/script>');</script>
+<script src="js/tune-fix.js?v=20261220z8"></script>
+<script src="js/tune.js?v=20261220z8"></script>
+<script src="js/core.js?v=20261220z8"></script>
+<script src="js/vehicle-base.js?v=20261220z8"></script>
+<script src="js/ruins.js?v=20261220z8"></script>
+<script src="js/seat.js?v=20261220z8"></script>
+<script src="js/seat-data.js?v=20261220z8"></script>
+<script src="js/trail-data.js?v=20261220z8"></script>
+<script src="js/map.js?v=20261220z8"></script>
+<script src="js/human-gl.js?v=20261220z8"></script>
+<script src="js/game.js?v=20261220z8"></script>
+<script src="js/land.js?v=20261220z8"></script>
+<script src="js/house.js?v=20261220z8"></script>
+<script src="js/signs.js?v=20261220z8"></script>
+<script src="js/field-data.js?v=20261220z8"></script>
+<script src="js/vehicle.js?v=20261220z8"></script>
+<script src="js/start.js?v=20261220z8"></script>
+<script src="js/vehicle-late.js?v=20261220z8"></script>
+<script src="js/drive.js?v=20261220z8"></script>
+<script src="js/legwalk.js?v=20261220z8"></script>
+<script src="js/suit.js?v=20261220z8"></script>
+<script src="js/human.js?v=20261220z8"></script>
+<script src="js/legs-late.js?v=20261220z8"></script>
+<script src="js/ui.js?v=20261220z8"></script>
+<script src="js/ghost.js?v=20261220z8"></script>
+<script src="js/paint-cat.js?v=20261220z8"></script>
+<script src="js/econ.js?v=20261220z8"></script>
+<script>/* 調整パネル：アドレスの最後に ?debug=1 を付けたときだけ読む */if(TNDEBUG)document.write('<script src="js/debug.js?v=20261220z8"><\/script>');</script>
 </body>
 </html>

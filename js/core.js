@@ -10,7 +10,7 @@ let BUILDMODE=false;try{BUILDMODE=sessionStorage.getItem('crawlerMode')==='build
   if(BUILDMODE){const P=Storage.prototype,g=P.getItem,st=P.setItem,rm=P.removeItem,m=k=>ISO.has(k)?'crawlerBuild_'+k:k;
     P.getItem=function(k){return g.call(this,m(k));};P.setItem=function(k,v){return st.call(this,m(k),v);};P.removeItem=function(k){return rm.call(this,m(k));};}}
 /* ================= 新しく旅を始める：前の旅を控えに移して消す／控えと入れ替える（作者が選択 2026-12-16） ================= */
-const TRIPKEYS=['crawlerFortress_v2','crawlerCrew','crawlerCr','crawlerInv','crawlerWorld','crawlerCurSlot','crawlerSites','crawlerDayLock','crawlerJobs'];
+const TRIPKEYS=['crawlerFortress_v2','crawlerCrew','crawlerCr','crawlerInv','crawlerWorld','crawlerCurSlot','crawlerSites','crawlerDayLock','crawlerJobs','crawlerEco','crawlerEcoVeh'];
 let NEWGAME=false;
 try{const f=sessionStorage.getItem('crawlerNewGame');
   if(!BUILDMODE&&(f==='wipe'||f==='swap')){const cur={};for(const k of TRIPKEYS){const v=localStorage.getItem(k);if(v!=null)cur[k]=v;}

@@ -330,7 +330,7 @@ function lifeTick(h){if(h<=0||!crew.length)return;const n=crew.length,cookE=jobE
   const med=items.some(o=>o.t==='medbay')?1.3:1;
   for(const c of crew){let dh=0;if(!fOk)dh-=8;if(!wOk)dh-=15;if(fOk&&wOk)dh+=(4+docE*6)*med;c.health=clamp(c.health+dh*h/24,0,100);
     let dm=0;if(c.owed>c.pay*3)dm-=10;if(!fOk||!wOk)dm-=6;if(fOk&&wOk)dm+=2+cookE*3+Math.min(4,(STATS.cf||0)/6);c.mood=clamp(c.mood+dm*h/24,0,100);
-    c.owed+=c.pay*h/24;if(c.job&&hasFurn(c.job)&&c.health>=20)c.xp[c.job]=(c.xp[c.job]||0)+h;}
+    c.owed+=c.pay*h/24;} // 腕前は仕事を果たすと伸びる（js/econ.js の ecLearn）
   // 気分が0になると、次に都市へ寄ったときに辞めていく
   LIFE.foodDays=(INV.food||0)/Math.max(0.01,n*(1-0.12*Math.min(2,cookE))-racks*0.6*Math.max(0.6,farmE||0.33));LIFE.waterDays=(INV.water||0)/(n*0.03*(pur?0.6:1));
   LIFE.t+=h;if(LIFE.t>2){LIFE.t=0;crewSave();saveInv();}}
@@ -338,7 +338,7 @@ function quitters(){return crew.filter(c=>c.mood<=0.5&&!c.hero);}
 function hireCands(city){const day=Math.floor(gameMin/1440);const R=rng((city.name.length*131+day*7919)%2147483646+1);
   const pref={'ハルシャ':['driver','look','cook'],'ドレン交易所':['acct','crane','scout'],'塩湖のケル':['farm','cook','doc'],'鉄塔市ヴァラ':['mech','miner','crane'],'南の検問所':['gunner','look','driver'],'チャルカム':['cook','farm','doc'],'ガルナ':['acct','scout','crane'],'タリアリ':['farm','mech','look'],'クラーゾ':['miner','crane','mech'],'ルーメ':['scout','miner','gunner']}[city.name]||JOBK;
   const out=[];for(let q=0;q<4;q++){const best=R()<0.7?pref[(R()*pref.length)|0]:JOBK[(R()*JOBK.length)|0];const nm=NAMES[(R()*NAMES.length)|0];
-    if(crew.some(c=>c.name===nm)||out.some(o=>o.name===nm))continue;const rare=['doc','acct','scout'].includes(best);out.push({name:nm,best,pay:Math.round(28+R()*18+(rare?12:0)),key:day+':'+q});}return out;}
+    if(crew.some(c=>c.name===nm)||out.some(o=>o.name===nm))continue;const rare=['doc','acct','scout'].includes(best);out.push({name:nm,best,pay:Math.round(15+R()*12+(rare?8:0)),key:day+':'+q});}return out;}
 function hireCrew(c){const used=new Set(crew.map(x=>x.col));const col=CREWCOL.find(x=>!used.has(x))||CREWCOL[crew.length%CREWCOL.length];
   const id=crew.reduce((a,x)=>Math.max(a,x.id),-1)+1;const n=crewMotion({id,name:c.name,col,job:c.best,best:c.best,xp:{},pay:c.pay,owed:0,health:100,mood:75},crew.length);
   const walk=[];for(let k=0;k<NLV;k++)for(let j=0;j<W;j++)for(let i=0;i<L;i++)if(walkable(k,i,j))walk.push([k,i,j]);if(walk.length){const w=walk[(Math.random()*walk.length)|0];n.wy=w[0]*LH;n.px=w[1]+0.5;n.pz=w[2]+0.5;}
@@ -370,7 +370,7 @@ function renderCrewP(){const city=CREWP.city;const box=document.getElementById('
   for(const c of crew){const lv=c.job?skillLv(c,c.job):0;const furn=c.job&&!hasFurn(c.job);
     h+=`<tr><td><span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:${c.col};margin-right:5px"></span>${c.name}</td><td>${JOBS[c.best].name}</td>
       <td><select data-job="${c.id}"><option value="">休み</option>${JOBK.map(k=>`<option value="${k}" ${c.job===k?'selected':''}>${JOBS[k].name}${c.best===k?' ★':''}</option>`).join('')}</select>${furn?'<br><span class="warn2" style="font-size:12px">持ち場の家具なし（効き目半分）</span>':''}</td>
-      <td class="star">${c.job?stars(lv):''}</td><td>${bar(c.health,c.health<50?'#e05a4a':'#6ac06a')}</td><td>${bar(c.mood,c.mood<30?'#e05a4a':'#e0b040')}</td><td>${c.pay}Cr</td><td>${Math.round(c.owed)}Cr</td><td><button data-look="${c.id}">見た目</button></td>
+      <td class="star">${c.job?stars(lv):''}${c.job&&ecNext(c,c.job)?`<br><span class="note" style="font-size:12px">あと${ecNext(c,c.job)}回</span>`:''}</td><td>${bar(c.health,c.health<50?'#e05a4a':'#6ac06a')}</td><td>${bar(c.mood,c.mood<30?'#e05a4a':'#e0b040')}</td><td>${c.pay}Cr</td><td>${Math.round(c.owed)}Cr</td><td><button data-look="${c.id}">見た目</button></td>
       ${city||BUILDMODE?`<td>${c.hero&&!BUILDMODE?'<span class="note">主人公</span>':`<button data-fire="${c.id}">${city?'解雇':'外す'}</button>`}</td>`:''}</tr>`;}
   h+='</table><div class="eff">'+JOBK.map(k=>`<div>${JOBS[k].name}：<b>${effText(k)}</b></div>`).join('')+'</div>';
   if(city){h+=`<div class="row2"><button id="cpPay" ${owed<1||CR<1?'disabled':''}>💰 給料を払う（${Math.round(Math.min(owed,CR))}Cr）</button><button id="cpRest" ${CR<crew.length*15?'disabled':''}>🛏 宿で休む（${crew.length*15}Cr・8時間）</button></div>`;
@@ -672,7 +672,7 @@ vec3 landCol(vec3 n,float vk){float d=distance(vWorld,uEye);vec3 c;vec3 nl=norma
   if(vk>2.5)c=uGlass;else if(vk>1.5)c=uNight>.3?uTn[8].rgb:landLit(vCol,n,n,vWorld,d,1.);
   else if(vk>.5){c=vCol;if(vk<.8){float nl=dot(n,uSun);c*=min(uLight,vec3(1.))*mix(1.,mix(.76,1.03,nl>.001?landSh(vWorld,n)*smoothstep(0.,.25,nl):0.),uShK.x)*mix(1.,.9+.2*texture(uN1,vLoc.xz/40.+vLoc.y/31.).g,.8);}}
   else{vec3 a=vCol;float ao=mix(1.,landAO(vWorld,n,d),smoothstep(.3,.8,n.y));
-    if(vKind<-.5){if(nl.y<0.)nl=-nl;vec3 N=nl;a=landGround(vLoc.xz-uOrg,vLoc.y,N,a,vec4(.3,.2,0.,0.),vec2(40.),d);c=landLit(a,n,normalize(mat3(uModel)*N),vWorld,d,ao);}
+    if(vKind<-.5){if(nl.y<0.)nl=-nl;vec3 N=nl;a=landGround(vLoc.xz-uOrg,vLoc.y,N,a,vec4(.3,.2,0.,0.),vec2(200.),vec4(0.,0.,200.,200.),4.,d);c=landLit(a,n,normalize(mat3(uModel)*N),vWorld,d,ao);}
     else{vec3 w=abs(nl);w=w*w;w/=w.x+w.y+w.z;float k1=1.-smoothstep(150.,900.,d),k0=1.-smoothstep(18.,90.,d);
       vec4 x1=texture(uN1,vLoc.zy/26.),y1=texture(uN1,vLoc.xz/26.),z1=texture(uN1,vLoc.xy/26.),M=x1*w.x+y1*w.y+z1*w.z;
       vec4 x0=texture(uN1,vLoc.zy/5.),y0=texture(uN1,vLoc.xz/5.),z0=texture(uN1,vLoc.xy/5.),F=x0*w.x+y0*w.y+z0*w.z;
@@ -1038,16 +1038,16 @@ function glFrame(sky){
   if(DRIVE.on){if(!GM.roadl)GM.roadl=fillMesh(mkMesh(),roadLineParts(),{});GM.city=GM.city||[];GM.ruin=GM.ruin||[];
     if(LN&&!landTC())TER.dirty=false;else if(TER.dirty||!GM.rocks||(!LN&&!GM.terrain)){GM.rocks=fillMesh(GM.rocks||mkMesh(),rockParts(TER.cx,TER.cz,720),{});if(!LN||landTC())GM.marks=fillMesh(GM.marks||mkMesh(),markParts(TER.cx,TER.cz,1150),{});if(!LN){const T=buildTerrainArrays(TER.cx,TER.cz);GM.terrain=GM.terrain||mkMesh();gl.bindBuffer(gl.ARRAY_BUFFER,GM.terrain.tri.buf);gl.bufferData(gl.ARRAY_BUFFER,T,gl.STATIC_DRAW);GM.terrain.tri.count=T.length/STRIDE;}TER.dirty=false;}
     const WM=worldMatrix();useMain(sky.light,true);gl.uniform1f(PM.u.uTravel,0);const vgN=(MAP.draws||[]).find(q=>(q.own&&Math.hypot(q.x-VEH.x,q.z-VEH.z)<1500)||(q===TAL.c&&Math.hypot(q.x-VEH.x,q.z-VEH.z)<2600));const rkF=vgN?null:rkFog();{const fd=vgN?[0,1e4]:rkF||fogD(),ew=eyeWorld();gl.uniform4f(PM.u.uHole,TER.cx,TER.cz,TER.RAD-TER.STEP,fd[0]+fd[1]*0.8775-8);gl.uniform2f(PM.u.uHoleE,ew[0],ew[1]);}if(vgN)gl.uniform2fv(PM.u.uFogD,[(vgN.f0||420)-(WX.fk||0)*((vgN.f0||420)+1250),(vgN.f1||vgN.far*2.4)*(1-0.93*(WX.fk||0))]);if(LN){const g0=LAND.G[0].live;gl.uniform4f(PM.u.uHole,g0[0],g0[1],g0[2]-LAND.G[0].S,1e9);landTerrain(sky,WM);}if(rkF)gl.uniform2fv(PM.u.uFogD,rkF);if(!LN)drawMesh(GM.terrain,WM);if(vgN||rkF){gl.useProgram(PM.p);gl.uniform2fv(PM.u.uFogD,fogD());}if(typeof courseDraw==='function')courseDraw(WM);if(LN&&!landTC())rocksDraw(WM);else drawMesh(GM.rocks,WM);if(LN&&!landTC()){debDraw(sky,WM);marksDraw(WM);}else if(GM.marks&&PM.u.uFogD){const wk=WX.fk||0;gl.useProgram(PM.p);gl.uniform1f(PM.u.uFogOn,1);gl.uniform2fv(PM.u.uFogD,[150-wk*1400,MARKFOG[1]*(1-0.9*wk)*1.35/0.88]);drawMesh(GM.marks,WM);gl.useProgram(PM.p);gl.uniform1f(PM.u.uFogOn,CURFOG);gl.uniform2fv(PM.u.uFogD,fogD());}if(PM.u.uFogD)rkDraw(WM);if(!LN)drawMesh(GM.roadl,WM);
-    const FE=fogEnd()+20;(MAP.draws||MAP.cities).forEach((c,n)=>{if(c.fd?c.fd(VEH.x,VEH.z)>c.far:Math.hypot(c.x-VEH.x,c.z-VEH.z)>c.r+(c.far||Math.min(1400,FE)))return;if(!GM.city[n]){/* 形を作る→貼った板を少しずつ面に付ける→描く（js/seat.js） */let j=c._job;if(!j){const P=cityGround(c);ldTownMask(n,c,P);c._job={P,g:gsCityG(P)};return;}if(!gsRun(j.g,Math.hypot(c.x-VEH.x,c.z-VEH.z)<c.r+900?60:6))return;c._job=null;GM.city[n]=fillMesh(mkMesh(),j.P,{});}if(c.far){gl.useProgram(PM.p);gl.uniform2fv(PM.u.uFogD,[(c.f0||420)-(WX.fk||0)*((c.f0||420)+1250),(c.f1||c.far*2.4)*(1-0.93*(WX.fk||0))]);}drawMesh(GM.city[n],WM);if(c.far){gl.useProgram(PM.p);gl.uniform2fv(PM.u.uFogD,fogD());}});hsDraw(sky,WM);/* 街の家と木（js/house.js） */
+    const FE=fogEnd()+20;(MAP.draws||MAP.cities).forEach((c,n)=>{if(c.fd?c.fd(VEH.x,VEH.z)>c.far:Math.hypot(c.x-VEH.x,c.z-VEH.z)>c.r+(c.far||Math.min(1400,FE)))return;if(!GM.city[n]){/* 形を作る→貼った板を少しずつ面に付ける→描く（js/seat.js） */let j=c._job;if(!j){const P=cityGround(c);ldTownMask(n,c,P);c._job={P,g:gsCityG(P)};return;}if(!gsRun(j.g,Math.hypot(c.x-VEH.x,c.z-VEH.z)<c.r+900?60:6))return;c._job=null;GM.city[n]=fillMesh(mkMesh(),j.P,{});}if(c.far){gl.useProgram(PM.p);gl.uniform2fv(PM.u.uFogD,[(c.f0||420)-(WX.fk||0)*((c.f0||420)+1250),(c.f1||c.far*2.4)*(1-0.93*(WX.fk||0))]);}drawMesh(GM.city[n],WM);if(c.far){gl.useProgram(PM.p);gl.uniform2fv(PM.u.uFogD,fogD());}});hsDraw(sky,WM);if(LN&&!landTC())signsDraw(WM);/* 街の家と木（js/house.js） */
     GM.site=GM.site||new Map();if(TER.dirty===false&&GM.siteGC!==TER.cx+','+TER.cz){GM.siteGC=TER.cx+','+TER.cz;for(const [id,m] of GM.site){const s=MAP.sites[id];if(Math.hypot(s.x-VEH.x,s.z-VEH.z)>s.r+2600){freeMesh(m);GM.site.delete(id);}}}
     let nb=0;for(const s of sitesNear(VEH.x,VEH.z,1300)){const d=Math.hypot(s.x-VEH.x,s.z-VEH.z),lim=Math.min(s.kind==='ruin'?s.r+1200:s.kind==='wreck'?520:s.r+780,s.r+FE);if(d>lim)continue;
       let m=GM.site.get(s.id);if(!m){if(nb++)continue;/* 1コマに1つずつ作る */m=fillMesh(mkMesh(),siteParts(s),{});GM.site.set(s.id,m);}drawMesh(m,WM);}if(LN){if(!landTC())bilDraw(sky);ldUni(PM,2);}gl.useProgram(PM.p);gl.uniform1f(PM.u.uTravel,travel);}
   else{useMain(sky.light,true);if(!THUMBING)drawMesh(GM.world);}
   penEnd(sky);// ペン画の風景（map.js）
   // 重さの試験（作者の希望 2026-12-16）：同じ車両を並べて描く。元の車両はいちばん最後に描く（乗組員の名札などのため）
-  {const VP0=VPm,offs=perfOffsets();for(let q=0;q<offs.length;q++){const o=offs[q],main=q===offs.length-1;PERF.main=main;
+  {const VP0=VPm,offs=perfOffsets();penVehBegin(fa);for(let q=0;q<offs.length;q++){const o=offs[q],main=q===offs.length-1;PERF.main=main;
     VPm=o?M4.mul(VP0,M4.tr(o[0],0,o[1])):VP0;setMainCommon(sky);drawVehBody(sky,t,main);}
-    VPm=VP0;setMainCommon(sky);PERF.main=true;PERF.cat='その他';}
+    VPm=VP0;penVehEnd(sky);setMainCommon(sky);PERF.main=true;PERF.cat='その他';}
   // ---- 粉じん（ビルボード） ----
   if(dust.length){
     if(!sprVAO){const vao=gl.createVertexArray();gl.bindVertexArray(vao);const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);
@@ -1064,7 +1064,8 @@ function glFrame(sky){
 function renderCrewList(){const el=document.getElementById('crewList');if(!el)return;
   el.innerHTML=crew.map(c=>`<div class="crew"><i style="background:${c.col}"></i>${c.name}<span>${c.job?JOBS[c.job].name:'休み'}・${LVNAME(crewLv(c))}・${c.label||'…'}</span></div>`).join('')+`<button style="margin-top:6px;width:100%" onclick="openCrewP(CITYUI.open?CITYUI.city:null)">👥 仕事を振り分ける</button>`;}
 /* ================= UI ================= */
-function toast(m){const t=document.getElementById('toast');t.textContent=m;t.style.opacity=1;clearTimeout(toast._t);toast._t=setTimeout(()=>t.style.opacity=0,TN.uiT*1000);}
+function toastTop(){/* 運転中は、上のカードと警告の下に出す */const t=document.getElementById('toast'),h=DRIVE.on&&document.getElementById('hudCards');t.style.top=h?Math.round(h.getBoundingClientRect().bottom+8)+'px':'';}
+function toast(m){const t=document.getElementById('toast');t.textContent=m;toastTop();t.style.opacity=1;clearTimeout(toast._t);toast._t=setTimeout(()=>t.style.opacity=0,TN.uiT*1000);}
 const DIRS=['↓','→','↑','←'];
 /* ---- 選択パネル ---- */
 /* 家具の見た目の段階：試験モードは自由。ふだんの旅では、上げるときだけ都市でお金を払う（下げるのはいつでも無料） */
@@ -1263,14 +1264,14 @@ function dcamLabel(){const el=document.getElementById('camSt');if(!el)return;con
 function dcamApply(){cam.ty=FY+1.6+TN.camH;}
 function setDriveCam(){dcamApply();const b=-Math.PI/2*FRONT;camGoal={yaw:b+Math.round((cam.yaw-b)/(2*Math.PI))*2*Math.PI,pitch:TN.camP1,dist:dcamMid(),tx:0,tz:0};}
 // 画面の表示（速度・地面・近くの場所・小地図）
-function updateHud(st){const el=document.getElementById('hudTxt');if(!el)return;DRIVE.hudT=(DRIVE.hudT||0)+1;if(DRIVE.hudT%6)return;cityBtnTick();
+function updateHud(st){const el=document.getElementById('hudTxt');if(!el)return;warnTick();DRIVE.hudT=(DRIVE.hudT||0)+1;if(DRIVE.hudT%6)return;cityBtnTick();
   const [p,d]=nearestPlace();const kmh=Math.round(Math.hypot(VEH.v,VEH.vs||0)/3/DRIVE_TEST*3.6*10)/10;const [fx,fz]=fwdW();const deg=(Math.atan2(fx,-fz)*180/Math.PI+360)%360;const dir=['北','北東','東','南東','南','南西','西','北西'][Math.round(deg/45)%8];
   const inCity=cityAt(VEH.x,VEH.z);
   el.innerHTML=`<div class="hs"><b>${kmh.toFixed(1)}</b><div class="sp2"><span>km/h　${dir}　<span style="color:var(--dim)">${st.name}</span></span><small>${inCity?'🏙 '+inCity.name+(typeof HSH!=='undefined'&&inCity===HSH.c?'の門の前':inCity.edge?'の前':'の中'):p?p.name+' まで '+(d>=1000?(d/1000).toFixed(1)+' km':Math.round(d)+' m'):''}</small></div></div>`;
   const hc=document.getElementById('hudCards');if(hc){const cards=[];const sh=siteHud();if(sh)cards.push(sh);const jh=jobHud();if(jh)cards.push(jh);
     if(DEP.has&&DEP.v>0.01)cards.push(`<span style="color:#f0c060">${DEP.busy?'⚙ 装置を格納中…（格納すると動けます）':'⚙ '+Object.entries(DEP.g).filter(([k,G])=>G.v>0.01).map(([k,G])=>FUNCN[k]+(G.v>0.99?'：展開':G.on?'：展開中':'：格納中')).join('・')}</span>`);
     {const mh=mobHud();if(mh)cards.unshift(mh);}
-    const h=cards.map(c=>`<div class="hc">${c.replace(/^<br>/,'')}</div>`).join('');if(!hc._mob){hc._mob=1;hc.addEventListener('click',e=>{if(e.target&&e.target.id==='bRight')mobRight();});}if(hc._h!==h){hc._h=h;hc.innerHTML=h;}}
+    const h=WRN.html+cards.map(c=>`<div class="hc">${c.replace(/^<br>/,'')}</div>`).join('');if(!hc._mob){hc._mob=1;hc.addEventListener('click',e=>{if(e.target&&e.target.id==='bRight')mobRight();});}if(hc._h!==h){hc._h=h;hc.innerHTML=h;toastTop();}}
   drawMinimap();}
 // 十字キー（左下）と矢印キー
 (function(){const pad=document.getElementById('dpad');if(!pad)return;const owner=new Map();
@@ -1295,7 +1296,7 @@ function cityPrices(s){const ks=s.yields?Object.keys(s.yields):[s.res];return `<
 function cityHud(){const c=cityAt(VEH.x,VEH.z);if(!c)return'';const ks=Object.keys(PRICE);
   return`<br><span style="font-size:12px;color:#f0d0a0">${c.name}の買値：${ks.map(k=>{const p=priceAt(c.name,k);return RES[k].name+(p==null?' 禁止':' '+p);}).join('・')}（Cr）${Object.keys(INV).length?`<br>積荷を売ると約 ${invValue(c.name).toLocaleString()} Cr`:''}</span>`;}
 function jobHud(){if(!JOBST.active.length)return'';const urg=JOBST.active.filter(j=>j.due).map(j=>j.due-dayNow()).sort((a,b)=>a-b)[0];
-  return`<br><span style="font-size:12px;color:#a0e0ff">依頼 ${JOBST.active.length}件${urg!=null?`・急ぎの期限まで${Math.max(0,Math.round(urg*24))}時間`:''}（地図の緑の輪が届け先）</span>`;}
+  return`<br><span style="font-size:12px;color:#a0e0ff">依頼 ${JOBST.active.length}件${urg!=null?`・急ぎの期限まで${ecDays(urg)}`:''}（地図の緑の輪が届け先）</span>`;}
 
 /* ---- 車両の機能（採掘装置を自分で選んで動かす） ---- */
 const FUNCN={drill:'ドリル',outrig:'アウトリガー',hopper:'コンベア'};
@@ -1348,9 +1349,9 @@ function cityBtnTick(){const b=document.getElementById('bCity');if(!b)return;con
 function openCity(c){for(const q of quitters()){dismissCrew(q);toast(`${q.name}は気分が悪く、車両を降りてしまいました`);}CITYUI.open=true;CITYUI.city=c;arriveJobs(c);CITYUI.page='top';DPAD.clear();VEH.v=0;document.getElementById('cityui').style.display='block';document.getElementById('drivehud').style.display='none';saveWorld();paintCity();renderCity();}
 function closeCity(){CITYUI.open=false;document.getElementById('cityui').style.display='none';if(DRIVE.on)document.getElementById('drivehud').style.display='block';saveInv();saveCr();}
 // ---- 積める量の残り（種類ごと） ----
-function capLeft(k){const S=STATS.cargo,r=RES[k];if(r.food)return foodCap()-(INV.food||0);if(r.fuelres)return fuelCap()-(INV.fuel||0);const u=jobUse();if(r.liquid)return S.liquid+waterExtra()-u.liquid-invSum(x=>x.liquid);if(r.parts)return S.small*1.5-u.small-invSum(x=>x.parts);if(r.rad)return S.radCap-invSum(x=>x.rad);return S.bulk-invSum(x=>!x.liquid&&!x.parts&&!x.rad&&!x.food&&!x.fuelres);}
+function capLeft(k){const S=STATS.cargo,r=RES[k];if(r.food)return foodCap()-(INV.food||0);if(r.fuelres)return fuelCap()-(INV.fuel||0);const u=jobUse();if(r.liquid)return S.liquid+waterExtra()-u.liquid-invSum(x=>x.liquid);if(r.parts)return S.small*1.5-u.small-invSum(x=>x.parts);if(r.rad)return S.radCap-u.rad-invSum(x=>x.rad);return S.bulk-invSum(x=>!x.liquid&&!x.parts&&!x.rad&&!x.food&&!x.fuelres);}
 const capName=k=>{const r=RES[k];return r.food?'冷蔵庫・貯蔵棚':r.liquid?'液体タンク':r.parts?'小口の荷台':r.rad?'遮蔽コンテナ':'鉱石箱・ホッパー';};
-const buyPrice=(city,k)=>{const p=priceAt(city,k);return p==null?null:Math.ceil(p*1.25*(1-0.04*Math.min(2,jobE('acct')))*(1-0.01*Math.floor(repOf(city)/10)));};
+const buyPrice=(city,k)=>{const p=priceAt(city,k);return p==null||ecWant(city,k)?null:Math.ceil(p*1.25*(1-0.04*Math.min(2,jobE('acct')))*(1-0.01*Math.floor(repOf(city)/10)));};
 const sellPrice=(city,k)=>{const p=priceAt(city,k);return p==null?null:Math.round(p*(1+0.05*Math.min(2,jobE('acct')))*10)/10;};
 function renderCity(){const c=CITYUI.city,pg=CITYUI.page;document.getElementById('cyTitle').textContent=c.name;document.getElementById('cyDesc').textContent=CITYDESC[c.name]||c.desc;
   document.getElementById('cyMoney').innerHTML=`所持金 <b>${Math.floor(CR).toLocaleString()}</b> Cr`;const body=document.getElementById('cyBody'),foot=document.getElementById('cyFoot');
@@ -1359,12 +1360,12 @@ function renderCity(){const c=CITYUI.city,pg=CITYUI.page;document.getElementById
     foot.innerHTML='<button class="go" data-p="leave">▶ 出発する</button>';}
   else if(pg==='trade'){const ks=Object.keys(PRICE).sort((a,b)=>(a==='food'?-2:a==='fuel'?-1:0)-(b==='food'?-2:b==='fuel'?-1:0));let h=`<table><tr><th>資源</th><th>積荷</th><th>買取</th><th>販売</th><th></th></tr>`;
     for(const k of ks){const r=RES[k],have=INV[k]||0,sp=sellPrice(c.name,k),bp=buyPrice(c.name,k),left=capLeft(k);const u=r.unit;
-      h+=`<tr><td><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${r.col};margin-right:5px"></span>${r.name}</td><td>${have>=0.05?(Math.round(have*10)/10)+u:'—'}</td>
+      h+=`<tr><td><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${r.col};margin-right:5px"></span>${r.name}${sp!=null&&EC.full[k]!=null?`<br><span class="note" style="font-size:12px;white-space:nowrap">満額あと${Math.floor(ecFull(c.name,k)*10)/10}${u}</span>`:''}</td><td>${have>=0.05?(Math.round(have*10)/10)+u:'—'}</td>
         <td>${sp==null?'<span style="color:var(--red)">禁止</span>':sp}</td><td>${bp==null?'—':bp}</td>
         <td><button data-s="${k}" data-n="1" ${sp==null||have<0.05?'disabled':''}>売1</button><button data-s="${k}" data-n="all" ${sp==null||have<0.05?'disabled':''}>全部</button><button data-b="${k}" ${bp==null||CR<bp||left<1?'disabled':''}>買1</button><button data-b="${k}" data-n="10" ${bp==null||CR<bp*10||left<10?'disabled':''}>買10</button></td></tr>`;}
     h+='</table>';const S=STATS.cargo;
     h+=`<div class="cap">空き：燃料 ${Math.max(0,Math.round(capLeft('fuel')*10)/10)}kL／保存食 ${Math.max(0,Math.round(capLeft('food')))}食／鉱石 ${Math.max(0,Math.round(capLeft('iron')))}t／液体 ${Math.max(0,Math.round(capLeft('water')))}kL／小口 ${Math.max(0,Math.round(capLeft('elec')*10)/10)}t／遮蔽 ${Math.max(0,Math.round(capLeft('rad')*10)/10)}t</div>`;
-    h+=`<div class="note">買取＝この街が買う値段、販売＝この街で買える値段（Cr／1tか1kL）。積荷を全部売ると <b>${invValue(c.name).toLocaleString()} Cr</b>。<br>買った物は種類ごとの入れ物に入ります（鉱物は鉱石箱・ホッパー、液体は液体タンク、電子部品は小口の荷台、放射性物質は遮蔽コンテナ）。</div>`;
+    h+=`<div class="note">買取＝この街が買う値段、販売＝この街で買える値段（Cr／1tか1kL）。この街が納品を頼んでいる資源は、ここでは買えません。「満額あと」を超えた分は半値になり、約10日で元に戻ります。積荷を全部売ると <b>${invValue(c.name).toLocaleString()} Cr</b>。<br>買った物は種類ごとの入れ物に入ります（鉱物は鉱石箱・ホッパー、液体は液体タンク、電子部品は小口の荷台、放射性物質は遮蔽コンテナ）。</div>`;
     body.innerHTML=h;foot.innerHTML=`<button data-p="top">◀ 戻る</button><button data-sellall="1" ${invValue(c.name)?'':'disabled'}>まとめて全部売る</button>`;}
   else if(pg==='job')renderJobs(body,foot,c);
   else{const t={crew:['👥 人員','乗組員を雇う・解雇する・休ませる場所です。次に作ります。'],job:['📜 依頼','運送の仕事を受けたり、街の話を聞いたりする場所です。次に作ります。']}[pg];
@@ -1376,9 +1377,9 @@ function renderCity(){const c=CITYUI.city,pg=CITYUI.page;document.getElementById
     if(p==='mod'){closeCity();stopDrive();setEditMode('ext');toast(`${c.name}の工房です。終わったら「▶運転」で出発します`);return;}
     CITYUI.page=p;renderCity();});
   root.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const k=b.dataset.s,p=sellPrice(c.name,k);if(p==null)return;const have=INV[k]||0;const n=b.dataset.n==='all'?have:Math.min(1,have);
-    CR+=n*p;INV[k]=have-n;if(INV[k]<0.05)delete INV[k];saveInv();saveCr();renderCity();});
+    const v=ecSell(c.name,k,n,true);CR+=v;ecTrade(c.name,v);INV[k]=have-n;if(INV[k]<0.05)delete INV[k];saveInv();saveCr();renderCity();});
   root.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{const k=b.dataset.b,p=buyPrice(c.name,k),n=+(b.dataset.n||1);if(p==null||CR<p*n||capLeft(k)<n)return;CR-=p*n;INV[k]=(INV[k]||0)+n;saveInv();saveCr();renderCity();});
-  root.querySelectorAll('[data-sellall]').forEach(b=>b.onclick=()=>{let got=0;for(const k of Object.keys(INV)){if(k==='food'||k==='water'||k==='fuel')continue;const p=sellPrice(c.name,k);if(p==null)continue;got+=INV[k]*p;delete INV[k];}CR+=got;saveInv();saveCr();toast(`${Math.round(got).toLocaleString()} Cr で売りました`);renderCity();});}
+  root.querySelectorAll('[data-sellall]').forEach(b=>b.onclick=()=>{let got=0;for(const k of Object.keys(INV)){if(k==='food'||k==='water'||k==='fuel')continue;const p=sellPrice(c.name,k);if(p==null)continue;got+=ecSell(c.name,k,INV[k],true);delete INV[k];}CR+=got;ecTrade(c.name,got);saveInv();saveCr();toast(`${Math.round(got).toLocaleString()} Cr で売りました`);renderCity();});}
 const CITYDESC={'ハルシャ':'墜落した巨大な宇宙船の残骸に根付いた街。バラックと雑多な階層ビルが並び、流れ者ギルドの本部がある','ドレン交易所':'古い塔の遺跡を中心に、荒れ谷に栄えた大きな交易所。遺物と産物、学者と商人が集まる',
   '塩湖のケル':'白い塩の湖のほとりの村。昔、船に乗らずに残った人々の子孫が、古い言い伝えを守って暮らす','鉄塔市ヴァラ':'巨大な遺跡を蝕むように建つ、黒煙に包まれた鉄塊の街。ピラミッド城の下にスラムが広がる','南の検問所':'昔の防壁の門に住みついた、半分兵隊・半分商人の町。放射性物質の持ち込みは禁止',
   'チャルカム':'大きな湖のまわりに栄えたオアシス都市。人が集まり商売が盛んだが、陰謀と策謀の街でもある','ガルナ':'古代の兵器にえぐられた山脈の中腹に、こびりつくように暮らす人々の交易所。山脈を敬う信仰の土地',
@@ -1616,13 +1617,13 @@ function renderJobs(body,foot,c){const rp=repOf(c.name);let h=guildBox(c)+`<div 
   h+=`<div style="font-weight:700;margin:6px 0 4px">受けている依頼（${JOBST.active.length}/3）</div>`;
   if(!JOBST.active.length)h+='<div class="note">なし</div>';
   for(const j of JOBST.active){const left=j.due?Math.max(0,j.due-dayNow()):null;const sup=j.type==='supply'&&j.from===c.name,rep=j.type==='survey'&&j.done&&j.from===c.name;const have=j.type==='supply'?(INV[j.res]||0):0;
-    h+=`<div style="padding:5px 0;border-bottom:1px solid rgba(255,220,170,.1)">［${JTYPE[j.type]}］${jobTitle(j)}<span class="note">　${j.from}から・報酬${j.reward}Cr${left!=null?`・<span style="color:${left<0.5?'#f08a6a':'inherit'}">期限あと${Math.round(left*24)}時間</span>`:''}${j.type==='supply'?`・いま${Math.floor(have)}${RES[j.res].unit}`:''}${j.type==='survey'?(j.done?'・調査済み':'・未調査'):''}</span>
+    h+=`<div style="padding:5px 0;border-bottom:1px solid rgba(255,220,170,.1)">［${JTYPE[j.type]}］${jobTitle(j)}<span class="note">　${j.from}から・報酬${j.reward}Cr${left!=null?`・<span style="color:${left<0.5?'#f08a6a':'inherit'}">期限あと${ecDays(left)}</span>`:''}${j.type==='supply'?`・いま${Math.floor(have)}${RES[j.res].unit}`:''}${j.type==='survey'?(j.done?'・調査済み':'・未調査'):''}</span>
       ${sup?`<button data-sup="${JOBST.active.indexOf(j)}" ${have>=j.amt?'':'disabled'} style="padding:3px 8px">納品</button>`:''}${rep?`<button data-rep="${JOBST.active.indexOf(j)}" style="padding:3px 8px">報告</button>`:''}<button data-quit="${JOBST.active.indexOf(j)}" style="padding:3px 8px;opacity:.7">やめる</button></div>`;}
   // 掲示板
   h+=`<div style="font-weight:700;margin:12px 0 4px">掲示板</div>`;const of=offers(c);if(!of.length)h+='<div class="note">今日の依頼はもうありません（明日入れ替わります）</div>';
-  for(const o of of){const why=canTake(o);h+=`<div style="padding:5px 0;border-bottom:1px solid rgba(255,220,170,.1)">［${JTYPE[o.type]}${o.urg?'・<span style="color:#f08a6a">急ぎ'+Math.round(o.days*24)+'時間</span>':''}］${jobTitle(o)}<span class="note">　報酬 <b style="color:#ffe08a">${o.reward}Cr</b>${why?'・'+why:''}</span>
+  for(const o of of){const why=canTake(o);h+=`<div style="padding:5px 0;border-bottom:1px solid rgba(255,220,170,.1)">［${JTYPE[o.type]}${o.urg?'・<span style="color:#f08a6a">急ぎ'+ecDays(o.days)+'</span>':''}］${jobTitle(o)}<span class="note">　報酬 <b style="color:#ffe08a">${o.reward}Cr</b>${why?'・'+why:''}</span>
       <button data-take="${o.key}" ${why?'disabled':''} style="padding:3px 8px">受ける</button></div>`;}
-  h+='<div class="note" style="margin-top:8px">運送の荷は大きさで積む所が決まります（コンテナはクレーンが要る・小口は荷台・液体はタンク）。人を運ぶには空いた寝床が要ります。急ぎの依頼の期限が切れると、その都市の信用が下がります。</div>';
+  h+='<div class="note" style="margin-top:8px">運送の荷は大きさで積む所が決まります（コンテナはクレーンが要る・小口は荷台・液体はタンク）。人を運ぶには空いた寝床が要ります。納品は、持ってくる資源の入れ物（鉱石箱・液体タンク・小口の荷台）が要ります。必要な機材は街の「改造」で買えます。急ぎの依頼の期限が切れると、その都市の信用が下がります。</div>';
   body.innerHTML=h;foot.innerHTML='<button data-p="top">◀ 戻る</button>';
   const R=()=>{renderCity();};
   body.querySelectorAll('[data-take]').forEach(b=>b.onclick=()=>{const o=offers(c).find(x=>x.key===b.dataset.take);if(o&&!canTake(o)){takeJob(o);toast('依頼を受けました：'+jobTitle(o));}R();});
@@ -1661,7 +1662,7 @@ function tutJob(){const H=MAP.cities[0],T=cityByName(TUTTO),d=Math.hypot(T.x-H.x
   document.getElementById('cyTitle').textContent=pg==='guild'?c.name+'　流れ者ギルド本部':c.name;document.getElementById('cyDesc').textContent=CITYDESC[c.name]||c.desc;
   document.getElementById('cyMoney').innerHTML=`所持金 <b>${Math.floor(CR).toLocaleString()}</b> Cr`;const body=document.getElementById('cyBody'),foot=document.getElementById('cyFoot');
   const say=t=>`<div style="margin:0 0 10px;line-height:1.75"><span style="color:var(--ac);font-weight:700">${RITA}</span><br>${t}</div>`;
-  if(pg==='tutdone'){body.innerHTML=say(`（無線）「届いたって連絡が来たよ。よくやったね、${crew.find(x=>x.hero)?.name||'あんた'}。これであんたは『駆け出し』だ。<br>今日からは、どの街の掲示板でも仕事を受けられる。仕事は3つまで抱えられるから、行き先の近い仕事をまとめて受けると稼ぎやすいよ。<br>借金はギルドのある街（ハルシャ・鉄塔市ヴァラ・チャルカム）の『依頼』の画面で返せる。……じゃあ、いい旅を」`);
+  if(pg==='tutdone'){body.innerHTML=say(`（無線）「届いたって連絡が来たよ。よくやったね、${crew.find(x=>x.hero)?.name||'あんた'}。これであんたは『駆け出し』だ。<br>今日からは、どの街の掲示板でも仕事を受けられる。仕事は3つまで抱えられるから、行き先の近い仕事をまとめて受けると稼ぎやすいよ。<br>稼いだら、街の『改造』で機材を買うといい。寝床を買えば人を、クレーンを買えばコンテナを運べるようになる。採掘の腕と鉱石箱があれば、資源を掘って売れるよ。<br>借金はギルドのある街（ハルシャ・鉄塔市ヴァラ・チャルカム）の『依頼』の画面で返せる。……じゃあ、いい旅を」`);
     foot.innerHTML='<button class="go" id="ngTop">街のメニューへ</button>';foot.querySelector('#ngTop').onclick=()=>{CITYUI.page='top';renderCity();};return;}
   const hero=crew.find(x=>x.hero)||crew[0],tj=tutJob(),k=CITYUI.gk||0;
   const L=[`「流れ者ギルド、ハルシャ本部へようこそ。……見ない顔だね。登録に来たのかい？」`,
@@ -1689,7 +1690,7 @@ function ngJob(){const box=document.getElementById('crewBox'),h=crew[0];
 function ngGuild(){const H=MAP.cities[0];if(!DRIVE.on)startDrive();openCity(H);CITYUI.page='guild';CITYUI.gk=0;renderCity();}
 // 新しい旅の用意：小型運搬車・主人公1人・少しのお金・借金
 function ngBoot(){if(!NEWGAME)return;
-  SAMPLEV.hauler.f();setCurSlot(null);curLv=0;changed(true);if(typeof buildPalette==='function')buildPalette();if(!DRIVE.on)startDrive();
+  SAMPLEV.hauler.f();ecStart();setCurSlot(null);curLv=0;changed(true);if(typeof buildPalette==='function')buildPalette();if(!DRIVE.on)startDrive();
   crew.length=1;const h=crew[0];Object.assign(h,{name:'ナガレ',hero:true,job:'driver',best:'driver',xp:{},pay:0,owed:0,health:100,mood:80});h.look=randomLook((Math.random()*1e6)|0);h.col=LOOKOPT.top[h.look.top];crewSave();
   CR=START_CR;saveCr();JOBST.guild={pts:0};JOBST.loan=LOAN0;JOBST.tut=0;saveJobs();
   ngCreate();}
@@ -1811,6 +1812,7 @@ pdApply();pdScan();afterLoad(()=>setInterval(pdScan,600));
   {const rb=document.createElement('button');rb.textContent='▣ 小窓の位置を全部元に戻す';rb.onclick=()=>{try{pdReset();}catch(e){}toast('小窓の位置を元に戻しました');};menu.appendChild(rb);}
   {const pb=document.createElement('button');pb.textContent='📊 重さを測る';pb.onclick=()=>perfToggle();menu.appendChild(pb);}
   {const pb=document.createElement('button'),tx=()=>pb.textContent='🖋 ペン画の風景：'+(PEN.on?'オン':'オフ');tx();pb.onclick=()=>{penToggle();tx();toast(PEN.on?'運転中の風景をペン画にします':'風景を元の見た目に戻しました');};menu.appendChild(pb);}
+  {const pb=document.createElement('button'),tx=()=>pb.textContent='🎨 車両の水彩：'+(PEN.veh?'オン':'オフ');tx();pb.onclick=()=>{penVehToggle();tx();toast(PEN.veh?'運転中の車両にも水彩とペン画の効果を付けます':'車両を元の見た目に戻しました');};menu.appendChild(pb);}
   {const tb2=document.createElement('button');tb2.textContent='🏠 タイトル画面へ';tb2.onclick=()=>{save();try{sessionStorage.removeItem('crawlerMode');sessionStorage.removeItem('crawlerNoTitle');}catch(e){}location.reload();};menu.appendChild(tb2);}
   const close=()=>{menu.style.display='none';};
   bm.onclick=e=>{e.stopPropagation();if(menu.style.display==='flex'){close();return;}const r=bm.getBoundingClientRect();menu.style.display='flex';menu.style.top=(r.bottom+6)+'px';menu.style.right=Math.max(8,innerWidth-r.right)+'px';};
