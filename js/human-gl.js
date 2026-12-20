@@ -1,7 +1,7 @@
 'use strict';
 /* 人の体（js/human.js）：形の表と、服・顔・髪を描く計算。game.js のシェーダーに入れるので、game.js の前に読む。
    体の形は MakeHuman の公開データ（CC0）から作った。作る道具は D:\Documents\voxel-tools\human */
-const HMETA={"n":6531,"nB":2323,"nb":70,"nt":13000,"ntB":4600,"S":8000,"bones":[["root",-1],["spine05",0],["spine04",1],["spine03",2],["spine02",3],["spine01",4],["clavicle.L",5],["clavicle.R",5],["shoulder01.L",6],["upperarm01.L",8],["upperarm02.L",9],["lowerarm01.L",10],["lowerarm02.L",11],["wrist.L",12],["finger1-1.L",13],["shoulder01.R",7],["upperarm01.R",15],["upperarm02.R",16],["lowerarm01.R",17],["lowerarm02.R",18],["wrist.R",19],["finger1-1.R",20],["finger1-2.L",14],["finger1-2.R",21],["finger1-3.L",22],["finger1-3.R",23],["finger2-1.L",13],["finger2-1.R",20],["finger2-2.L",26],["finger2-2.R",27],["finger2-3.L",28],["finger2-3.R",29],["finger3-1.L",13],["finger3-1.R",20],["finger3-2.L",32],["finger3-2.R",33],["finger3-3.L",34],["finger3-3.R",35],["finger4-1.L",13],["finger4-1.R",20],["finger4-2.L",38],["finger4-2.R",39],["finger4-3.L",40],["finger4-3.R",41],["finger5-1.L",13],["finger5-1.R",20],["finger5-2.L",44],["finger5-2.R",45],["finger5-3.L",46],["finger5-3.R",47],["pelvis.L",0],["upperleg01.L",50],["upperleg02.L",51],["lowerleg01.L",52],["lowerleg02.L",53],["foot.L",54],["pelvis.R",0],["upperleg01.R",56],["upperleg02.R",57],["lowerleg01.R",58],["lowerleg02.R",59],["foot.R",60],["neck01",5],["neck02",62],["neck03",63],["head",64],["toe1-1.L",55],["toe1-1.R",61],["toe2-1.L",55],["toe2-1.R",61]],"shapes":["female_min_min","female_min_max","female_min_mid","female_average_min","female_average_max","female_average_mid","female_max_min","female_max_max","female_max_mid","male_min_min","male_min_max","male_min_mid","male_average_min","male_average_max","male_average_mid","male_max_min","male_max_max","male_max_mid"],"info":{"femaleminmin":1.1936,"femaleminmax":2.2831,"femaleminmid":1.5605,"femaleaveragemin":1.1925,"femaleaveragemax":2.2818,"femaleaveragemid":1.5594,"femalemaxmin":1.1925,"femalemaxmax":2.2818,"femalemaxmid":1.5594,"maleminmin":1.3316,"maleminmax":2.4212,"maleminmid":1.6981,"maleaveragemin":1.3316,"maleaveragemax":2.4212,"maleaveragemid":1.6981,"malemaxmin":1.3316,"malemaxmax":2.4212,"malemaxmid":1.6981}};
+const HMETA={"n":8806,"nB":2306,"nb":70,"nt":17600,"ntB":4600,"nq":4464,"S":8000,"bones":[["root",-1],["spine05",0],["spine04",1],["spine03",2],["spine02",3],["spine01",4],["clavicle.L",5],["clavicle.R",5],["shoulder01.L",6],["upperarm01.L",8],["upperarm02.L",9],["lowerarm01.L",10],["lowerarm02.L",11],["wrist.L",12],["finger1-1.L",13],["shoulder01.R",7],["upperarm01.R",15],["upperarm02.R",16],["lowerarm01.R",17],["lowerarm02.R",18],["wrist.R",19],["finger1-1.R",20],["finger1-2.L",14],["finger1-2.R",21],["finger1-3.L",22],["finger1-3.R",23],["finger2-1.L",13],["finger2-1.R",20],["finger2-2.L",26],["finger2-2.R",27],["finger2-3.L",28],["finger2-3.R",29],["finger3-1.L",13],["finger3-1.R",20],["finger3-2.L",32],["finger3-2.R",33],["finger3-3.L",34],["finger3-3.R",35],["finger4-1.L",13],["finger4-1.R",20],["finger4-2.L",38],["finger4-2.R",39],["finger4-3.L",40],["finger4-3.R",41],["finger5-1.L",13],["finger5-1.R",20],["finger5-2.L",44],["finger5-2.R",45],["finger5-3.L",46],["finger5-3.R",47],["pelvis.L",0],["upperleg01.L",50],["upperleg02.L",51],["lowerleg01.L",52],["lowerleg02.L",53],["foot.L",54],["pelvis.R",0],["upperleg01.R",56],["upperleg02.R",57],["lowerleg01.R",58],["lowerleg02.R",59],["foot.R",60],["neck01",5],["neck02",62],["neck03",63],["head",64],["toe1-1.L",55],["toe1-1.R",61],["toe2-1.L",55],["toe2-1.R",61]],"shapes":["female_min_min","female_min_max","female_min_mid","female_average_min","female_average_max","female_average_mid","female_max_min","female_max_max","female_max_mid","male_min_min","male_min_max","male_min_mid","male_average_min","male_average_max","male_average_mid","male_max_min","male_max_max","male_max_mid"],"info":{"femaleminmin":1.1936,"femaleminmax":2.2831,"femaleminmid":1.5605,"femaleaveragemin":1.1925,"femaleaveragemax":2.2818,"femaleaveragemid":1.5594,"femalemaxmin":1.1925,"femalemaxmax":2.2818,"femalemaxmid":1.5594,"maleminmin":1.3316,"maleminmax":2.4212,"maleminmid":1.6981,"maleaveragemin":1.3316,"maleaveragemax":2.4212,"maleaveragemid":1.6981,"malemaxmin":1.3316,"malemaxmax":2.4212,"malemaxmid":1.6981}};
 const GL_HUMAN=`
 // 人の体（js/human.js）の色と服の模様。h＝体の中の場所（左右・高さの目盛り・前後・腕の目盛り）
 in vec4 vHum;uniform float uHu;uniform vec4 uHA[16];uniform float uHY[9];
@@ -10,21 +10,31 @@ float hE(float d){float a=fwidth(d)+1e-5;return smoothstep(-a,a,d);}
 float hL(float d,float w){float a=fwidth(d)+1e-5;return (1.-smoothstep(w,w+a,abs(d)))*clamp(w*2.2/a,.25,1.);}
 float hBox(vec2 p,vec2 b){vec2 q=abs(p)-b;return max(q.x,q.y);}
 vec3 humA(inout vec3 n,inout float gl,out float plain){vec4 h=vHum;plain=step(h.w,-5.);
-  if(h.w<-5.&&h.w>-7.5){plain=0.;gl=.10;float q=vn(vec3(h.x*520.,h.y*14.,1.))*.6+vn(vec3(h.x*210.,h.y*6.,5.))*.4;return vCol*(.62+.62*q);}
+  if(h.w<-5.5&&h.w>-8.5){// 髪（-6）・まゆとひげ（-7）・まつ毛（-8）：帯を数本の毛に分け、毛の向きに沿ったつやを付ける
+    plain=0.;gl=0.;float id=floor(h.x*.5),s=h.x-id*2.;vec3 hc=uHA[1].rgb;if(h.w<-7.5)return hc*.16+.012;
+    float Ln=h.w<-6.5?1.:5.,fw=fwidth(h.x)*Ln,ln=floor(s*Ln),lf=abs(fract(s*Ln)-.5)*2.,r=fract(sin(id*12.9898+ln*78.233)*43758.5453),r2=fract(sin(id*39.346+ln*11.135)*24634.6345);
+    if(Ln>2.&&fw<1.1){float e=.55+.45*r;float wd=1.15-smoothstep(e-.45,e,h.y)*1.05;wd=mix(wd,1.2,hS(.30,.65,fw));if(lf>wd)discard;if(h.y>mix(e,1.,hS(.4,.8,fw)))discard;}
+    vec3 dx=dFdx(vWorld),dy=dFdy(vWorld);float ux=dFdx(h.x),uy=dFdy(h.x),vx=dFdx(h.y),vy=dFdy(h.y),D=ux*vy-uy*vx;vec3 T=abs(D)>1e-14?(dy*ux-dx*uy)/D:vec3(0.,1.,0.);T=normalize(T+1e-9);
+    float m=.80+.40*mix(.5,r,clamp(1.6-fw,0.,1.));float sh=h.z;vec3 V=normalize(uEye-vWorld),Lg=uLand>1.5?uSun:uLD;
+    vec3 nf=n;float nl=clamp(dot(nf,Lg)*.6+.4,0.,1.);vec3 c=hc*mix(1.25,1.,smoothstep(0.,.5,dot(hc,vec3(.33))))*m*vCol.r*sh;
+    vec3 H=normalize(V+normalize(Lg+vec3(0.,.5,0.)));float th=dot(normalize(T+nf*(r2-.5)*.22+nf*-.06),H),s1=pow(max(0.,1.-th*th),48.);float t2=dot(normalize(T+nf*(r-.5)*.8+nf*.16),H),s2=pow(max(0.,1.-t2*t2),14.);float fc=clamp(dot(nf,Lg)*1.4+.35,0.,1.);
+    if(h.w<-6.5){return c*.80;}
+    vec3 lt=c*(.42+.80*nl)+(vec3(.10,.095,.09)*s1*(.5+r)+hc*.34*s2*(.4+r2))*fc*sh;
+    if(uLand<.5)lt/=.56+.44*max(0.,dot(n,uLD));return lt;}
   float yn=clamp(h.y,0.,7.999);int yi=int(yn);float K=uHA[8].x;vec3 p=vec3(h.x*K,mix(uHY[yi],uHY[yi+1],yn-float(yi)),h.z*K);if(h.y>=8.)p.y=uHY[8]+(h.y-8.)*(uHY[8]-uHY[7]);
   float fem=uHA[0].w,x=abs(p.x),s=h.w,arm=step(.03,s);vec3 skin=uHA[0].rgb,hair=uHA[1].rgb,top=uHA[2].rgb,pan=uHA[3].rgb,boot=uHA[4].rgb,glv=uHA[5].rgb;
   int ts=int(uHA[2].w+.5),hst=int(uHA[1].w+.5),hat=int(uHA[9].x+.5),brd=int(uHA[9].y+.5),eyk=int(uHA[9].z+.5),acc=int(uHA[9].w+.5);
-  vec3 c=skin;gl=.05;float hh=0.,f1=vn(p*60.),f2=vn(p*21.+4.);c*=.95+.09*(f1*.6+f2*.4);
+  vec3 c=skin;float lipG=0.;gl=.05;float hh=0.,f1=vn(p*60.),f2=vn(p*21.+4.);c*=.95+.09*(f1*.6+f2*.4);
   // ---- 肌 ----
   float yh=uHY[7],ey=uHA[6].y,hd=hS(uHY[6]+.02,uHY[6]+.05,p.y)*(1.-arm);
   c=mix(c,c*vec3(1.05,.86,.80),hS(2.1,2.9,s)*.6);
   if(p.y>uHY[6]+.03&&s<.03){vec4 E=p.x>0.?uHA[6]:uHA[7];
     float red=hS(.032,.0,length(p.xy-vec2(sign(p.x)*.042,ey-.038)))*.3+hS(.018,.0,length(p.xy-vec2(0.,ey-.045)))*.35;red*=step(.05,p.z)*(1.+uHA[12].x*(uHA[12].x>0.?2.2:1.));c=mix(c,c*vec3(1.08,.82,.76),red);
-    if(p.z>.06){float my=ey-(fem>.5?.0624:.0721),hw=fem>.5?.0235:.0265,ux=x/hw,up=(1.-ux*ux)*.0062*(1.+.35*hS(.35,.12,ux)-.22*hS(.14,0.,ux)),lo=(1.-ux*ux)*.0088,dl=min(p.y-(my-lo),(my+up)-p.y),lip=hS(-.0012,.0022,dl)*step(ux,1.);
-      c=mix(c,mix(skin*(fem>.5?vec3(.90,.62,.60):vec3(.88,.70,.66)),uHA[14].rgb*(.55+.45*skin),uHA[12].z),lip*.85);c*=1.-.55*lip*hL(p.y-my,.0007);gl=mix(gl,.16,lip);
+    if(p.z>.06){vec2 tu=vec2(vTx.x,(vTx.y-.02)*2.5);float lt=abs(tu.y-.4832)/.0188,l3=lt*lt*lt,lu=.8937+.0011*exp(-lt*lt*60.)+.0150*l3,ll=.9241-.0128*l3,lw=.0009+.0006*vn(p*900.),lip=hS(lu-lw,lu+lw,tu.x)*hS(ll+lw*1.4,ll-lw*1.4,tu.x)*step(.45,tu.y)*step(tu.y,.516)*hS(1.06,.97,lt),inn=lip*hS(.0046,.0026,abs(tu.x-.9097));
+      c=mix(c,mix(skin*(fem>.5?vec3(.90,.62,.60):vec3(.88,.70,.66)),uHA[14].rgb*(.55+.45*skin),uHA[12].z),lip*.85);c*=1.-lip*.09*vn(vec3(tu.y*2600.,tu.x*260.,1.));c=mix(c,skin*vec3(.30,.11,.10),inn*.85);lipG=lip*(1.-inn);hh+=lip*(vn(vec3(tu.y*4200.,tu.x*400.,3.))-.5)*.00012;
       vec2 q=vec2((p.x-E.x)*sign(p.x),p.y-E.y);q.x-=uHA[12].y*.0045;float t=(q.x+.020)/.046,by=.0152+uHA[13].w*(uHA[13].w>0.?.0062:.0030)+uHA[15].x*(t-.42)*.0105+.0062*sin(clamp(t,0.,1.)*2.35)-.0020*t,bw=(fem>.5?.0026:.0042)*(1.+uHA[14].w*(uHA[14].w>0.?.95:.6))*(1.-.75*hS(.45,1.,t))*hS(-.02,.12,t);
-      float br=hS(bw+.0012,bw-.0008,abs(q.y-by))*hS(-.03,.12,t)*step(t,1.04)*(.75+.4*vn(vec3(q.x*900.+q.y*900.,q.y*260.,1.)));c=mix(c,mix(hair*.55,skin*.42,.35),clamp(br,0.,1.)*.88);
-      float ld=length(q/vec2(.0165,.0066*(eyk==1?.6:eyk==2?1.25:1.)));c=mix(c,vec3(.2,.13,.1),hS(1.2,1.02,ld)*hS(0.,.4,q.y/.0066)*.7);
+      float br=hS(bw+.0012,bw-.0008,abs(q.y-by))*hS(-.03,.12,t)*step(t,1.04)*(.75+.4*vn(vec3(q.x*900.+q.y*900.,q.y*260.,1.)));c=mix(c,mix(hair*.55,skin*.42,.35),0.);
+      float ld=length(q/vec2(.0165,.0066*(eyk==1?.6:eyk==2?1.25:1.)));c*=1.-.20*hS(1.5,1.0,ld)*hS(-.2,.4,q.y/.0066);
       // しわ・そばかす・傷あと
       float fs=fem>.5?.866:1.;vec2 u=vec2(x,(p.y-ey)/fs);float wr=uHA[15].y;if(wr>.01){float w=0.,cw=0.,nz=(vn(p*70.)-.5)*.0030;for(int i=0;i<3;i++){float yy=.052+float(i)*.0115+nz+u.x*u.x*-1.6;w=max(w,hS(.0016,.0002,abs(u.y-yy))*hS(.046,.028,u.x)*.75);}
         w=max(w,hS(.0013,.0002,abs(u.x-.0065-.15*(u.y-.018)))*hS(.013,.007,abs(u.y-.020))*.7);
@@ -36,12 +46,12 @@ vec3 humA(inout vec3 n,inout float gl,out float plain){vec4 h=vHum;plain=step(h.
       int sc=int(uHA[15].w+.5);if(sc>0){vec2 a=sc==1?vec2(.030,-.026):sc==2?vec2(-.040,.034):vec2(-.016,-.092),b2=sc==1?vec2(.058,-.066):sc==2?vec2(-.030,.010):vec2(-.004,-.112),v=vec2(p.x,u.y),ba=b2-a;float tt=clamp(dot(v-a,ba)/dot(ba,ba),0.,1.),dd=length(v-a-ba*tt)+(vn(p*160.)-.5)*.0012,wd=.0017*(1.-abs(tt-.5)*1.5);float s1=hS(wd+.0009,wd-.0003,dd);c=mix(c,skin*vec3(1.02,.80,.78),s1*.7);c*=1.-.12*hS(.0012,.0,abs(dd-wd-.0009))*step(dd,.005);hh-=s1*.0005;}}
     // ひげ
     if(brd>0&&p.z>-.01){float jaw=hS(ey-.052,ey-.066,p.y)*hS(uHY[6]+.052,uHY[6]+.066,p.y+p.z*.25)*hS(-.01,.02,p.z);float side=hS(.045,.058,x)*hS(ey-.012,ey-.05,p.y)*hS(.0,.02,p.z)*step(x,.075);float mu=hS(.0,.003,p.y-(ey-.070))*hS(.0,.004,(ey-.052)-p.y-x*.10)*hS(.036,.030,x)*step(.07,p.z);float lipf=1.-hS(1.15,.95,length(vec2(x/.028,(p.y-(ey-.0735))/.0115)));
-      float b=brd==1?max(max(jaw*lipf,side),mu):mu;b=clamp(b*(.8+.35*vn(p*vec3(500.,140.,300.))),0.,1.);c=mix(c,hair*(.72+.4*vn(p*vec3(420.,60.,420.))),b);hh+=b*vn(p*vec3(420.,60.,420.))*.0008;}
+      float b=brd==1?max(max(jaw*lipf,side),mu):mu;b=clamp(b*(.8+.35*vn(p*vec3(500.,140.,300.))),0.,1.);c=mix(c,mix(skin*.75,hair*.7,.65),b*.60);}
     // 髪：生えぎわから上
-    {float front=mix(uHY[8]-.052,uHY[8]-.050,fem);float hl=p.y-mix(yh+.005,front,hS(.046,.090,p.z))-.030*hS(.050,.072,x)*hS(.040,.052,p.z)*(1.-hS(.058,.072,p.z));
-      float lf=vn(vec3(p.x*520.,p.y*40.,p.z*90.)),hs=hS(-.003,.006,hl+(vn(p*280.)-.5)*.007)*step(yh-.02,p.y);hs*=1.-step(.074,x)*step(abs(p.z-.028),.034)*step(p.y,ey+.014);
+    {float front=mix(uHY[8]-.052,uHY[8]-.050,fem);float hl=p.y-mix(yh+.005,front,hS(.030,.098,p.z))-.030*hS(.050,.072,x)*hS(.040,.052,p.z)*(1.-hS(.058,.072,p.z));
+      float lf=vn(vec3(p.x*520.,p.y*40.,p.z*90.)),hs=hS(-.003,.006,hl+(vn(p*280.)-.5)*.007)*step(yh-.02,p.y);hs*=mix(1.,hS(.92,1.12,length(vec2((p.z-.046)/.026,(p.y-ey+.018)/.033))),step(.0605,x));
       if(hst==3&&hat!=2){c=mix(c,mix(c,hair,.55)*(.8+.3*vn(p*600.)),hs*.75);}
-      else{vec3 hc=hair*(.66+.5*lf)*(.85+.25*vn(p*vec3(90.,9.,30.)));c=mix(c,hc,hs);hh+=hs*lf*.0016;gl=mix(gl,.10,hs);}
+      else{float h2=hS(-.006,.016,hl+(vn(p*850.)-.5)*.012)*step(yh-.02,p.y);c=mix(c,mix(skin*.7,hair*.55,.82)*(.8+.4*lf),h2*mix(1.,hS(.92,1.12,length(vec2((p.z-.046)/.026,(p.y-ey+.018)/.033))),step(.0605,x))*.95);gl*=1.-hs;}
       // 帽子・ニット帽（形は human.js でふくらませる）
       if(hat==1||hat==4){float lim=mix(yh+.062,uHY[8]-.066,hS(-.06,.09,p.z)),k=hE(p.y-lim);vec3 kc=uHA[10].rgb;
         if(hat==4){float rb=sin(atan(p.x,p.z-.02)*46.);kc*=.9+.14*rb;hh+=k*rb*.0011;float bd=1.-hE(p.y-lim-.036);kc*=mix(1.,1.18,bd);kc*=1.-.5*hL(p.y-lim-.036,.0012);}
@@ -82,7 +92,23 @@ vec3 humA(inout vec3 n,inout float gl,out float plain){vec4 h=vHum;plain=step(h.
   // 細かい凹凸を面の向きに
   vec3 dx=dFdx(vWorld),dy=dFdy(vWorld),r1=cross(dy,n),r2=cross(n,dx);float de=dot(dx,r1);float hx=dFdx(hh),hy=dFdy(hh);float lm=length(dx)+length(dy);hx=clamp(hx,-lm,lm);hy=clamp(hy,-lm,lm);vec3 g=sign(de)*(hx*r1+hy*r2);
   vec3 n2=normalize(abs(de)*n-g);if(plain<.5&&abs(de)>1e-12)n=n2;
-  if(h.w<-1.5&&h.w>-4.){// 目（-2）
-    vec4 E=p.x>0.?uHA[6]:uHA[7];vec3 q=(p-E.xyz)/E.w;float d=length(q.xy-vec2(p.x>0.?-.02:.02,-.02));vec3 ir=uHA[13].rgb*mix(.62,1.22,hS(.16,.4,d));c=mix(ir,vec3(.86,.84,.81),hE(d-.44));c=mix(vec3(.05),c,hE(d-.19));c*=mix(.5,1.,hS(.39,.46,d)+1.-hS(.34,.41,d));c*=mix(1.,.72,hS(.05,.45,q.y));c=mix(c,vec3(1.),hS(.11,.07,length(q.xy-vec2(.14,.16))));gl=.3;}
+  vec3 V=normalize(uEye-vWorld);
+  if(h.w<-1.5&&h.w>-4.){// 目（-2）：丸い玉の面の向き、奥まったひとみ、白目の赤み、まぶたの陰、ぬれた光
+    vec4 E=p.x>0.?uHA[6]:uHA[7];float sd=p.x>0.?1.:-1.;vec3 q=(p-E.xyz)/E.w;vec2 ic=vec2(-.02*sd,-.02);
+    // 目の中の左右・上下・前の向きを、画面の向きに直す
+    vec3 ax=normalize(cross(dFdy(vWorld),n)),ay;{vec3 dx2=dFdx(vWorld),dy2=dFdy(vWorld);vec3 qx=dFdx(q),qy=dFdy(q);float D=qx.x*qy.y-qx.y*qy.x;if(abs(D)>1e-12){ax=(dx2*qy.y-dy2*qx.y)/D;ay=(dy2*qx.x-dx2*qy.x)/D;ax=normalize(ax);ay=normalize(ay);}else ay=cross(n,ax);}
+    float d0=length(q.xy-ic);vec2 vo=vec2(dot(V,ax),dot(V,ay));vec2 iq=q.xy-ic-vo*.13*hS(.46,.2,d0);float d=length(iq),an=atan(iq.y,iq.x);
+    float fb=vn(vec3(an*9.,d*3.,2.))*.5+vn(vec3(an*23.,d*5.,7.))*.35+vn(vec3(an*50.,d*9.,1.))*.15;
+    vec3 ic0=uHA[13].rgb;vec3 ir=ic0*mix(.55,1.65,fb)*mix(.75,1.25,hS(.2,.36,d));ir=mix(ir,ic0*vec3(1.5,1.15,.7),hS(.30,.20,d)*.45);ir*=1.-.75*hS(.35,.45,d);ir*=.75+.55*hS(.3,-.35,iq.y); // 下側は光が抜けて明るい
+    ir=mix(vec3(.012),ir,hS(.150,.185,d));
+    float vein=hS(.62,.72,vn(vec3(q.x*9.,q.y*26.+q.x*6.,3.)))*hS(.5,.95,abs(q.x));vec3 sc=vec3(.80,.765,.735);sc=mix(sc,vec3(.74,.56,.50),hS(.50,1.02,abs(q.x))*.55+vein*.22);sc=mix(sc,vec3(.80,.50,.44),hS(-.55,-1.,q.x*sd)*.8);
+    c=mix(ir,sc,hS(.42,.475,d0));
+    float up=uHA[8].w;c*=mix(1.,.36,hS(.10,.50,q.y))*mix(1.,.80,hS(-.25,-.5,q.y))*mix(1.,.72,hS(.62,1.0,abs(q.x)));
+    vec3 cn=normalize(n+(ax*(q.x-ic.x)+ay*(q.y-ic.y))*.35*hS(.5,.3,d0)),H1=normalize(V+normalize(uLD+vec3(0.,.35,0.))),H2=normalize(V+normalize(vec3(-uLD.z,.35,uLD.x)));
+    float s1=pow(max(0.,dot(cn,H1)),420.)*1.3+pow(max(0.,dot(cn,H2)),160.)*.10;c+=s1*hS(.45,.25,q.y);gl=0.;return c*1.06;}
+  if(h.w>-1.5&&uLand<.5&&k<.5){// 肌の光：やわらかく回りこみ、陰のふちは赤みを帯びる。ふちは少し明るい
+    float nl=dot(n,uLD),s0=.56+.44*max(0.,nl);vec3 wr=clamp((vec3(nl)+vec3(.40,.30,.26))/vec3(1.40,1.30,1.26),0.,1.);vec3 li=vec3(.40,.365,.35)+vec3(.66,.655,.65)*wr*wr*(1.5-.5*wr)+.07*n.y;
+    float fr=pow(1.-max(0.,dot(n,V)),3.5);li+=vec3(.16,.13,.11)*fr*(.35+.65*wr.x);
+    float cv=vTx.y>.001?vCol.r:.5;li*=mix(vec3(1.),vec3(.40,.27,.24),hS(.47,.12,cv));vec3 H=normalize(V+uLD);float nh=max(0.,dot(n,H));c*=li/s0;c+=lipG*pow(nh,34.)*.16/s0;c+=vec3(.95,1.,1.06)*(pow(nh,16.)*.045+pow(nh,60.)*.05)*(.6+.8*f1)/s0;gl*=.6;}
   return c;}
 `;

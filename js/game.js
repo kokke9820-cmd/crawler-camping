@@ -718,7 +718,7 @@ uniform mat4 uVP,uModel;uniform float uTravel,uSpan;
 uniform vec4 uHole;uniform vec2 uHoleE;uniform vec3 uEye;out float vHole;out vec2 vTx;
 out vec3 vCol;out vec3 vWorld;out float vKind;out vec3 vNor;out vec3 vLoc;
 void main(){
-  vec3 p=aPos;vLoc=aPos;vHole=0.;vHum=aHum;vTx=aWrap.y<-.5?aWrap:vec2(0.);
+  vec3 p=aPos;vLoc=aPos;vHole=0.;vHum=aHum;vTx=aWrap;
   if(aKind<-.5){vec2 hd=abs(p.xz-uHole.xy);vHole=min(uHole.z-max(hd.x,hd.y),uHole.w-distance(p.xz,uHoleE));p.y-=30.*smoothstep(0.,60.,vHole);} // 街の粗い地面：細かい地面のある近くでは下へ沈める
   if(aWrap.y>0.5){float v=mod(aWrap.x-uTravel+uSpan*0.5,uSpan)-uSpan*0.5;p.x+=v-aWrap.x;}
   vec4 w=uModel*vec4(p,1.);vWorld=w.xyz;vNor=mat3(uModel)*aNor;vCol=aCol;vKind=aKind;gl_Position=uVP*w;
