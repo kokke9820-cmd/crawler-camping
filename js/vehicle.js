@@ -1422,6 +1422,8 @@ function bsFrame(N,B){const up=[0,1,0];let U=v3.cross(up,N);if(Math.hypot(...U)<
 function bsBuild(s,P,N,B){const E=EDGET[s.e],kind=bsKind(E);if(!kind)return[];const {U,V}=bsFrame(N,B),out=[];
   const g={n:[0,0,1],a:[-0.5,0],b:[0.5,0]};
   if(kind==='warm'){const W0=WARM[E.warm];if(W0.full){for(let b=0;b<3;b++){const ya=(b-1.5)*WSBAND,yb=ya+WSBAND;W0.draw(WAC(out,g,[[0,ya],[0,yb]],ya,yb,0.004,b));}}else{const ya=-WSBAND/2,yb=WSBAND/2;W0.draw(WAC(out,g,[[0,ya],[0,yb]],ya,yb,0.004,1));}out.forEach(p=>xfPart(p,P,U,V,N,-WSO));}
+  else if(kind==='arm'&&ARMSTYLES[E.st]&&ARMSTYLES[E.st].front&&E.st!=='ram'){/* 舳先：前は面に付けても何も描かれなかった。幅2mのくさびを、付けた面から突き出す */const h=WSBAND*((s.hl==null?1:s.hl)+1),_r=prowRun;prowRun=()=>[W/2-1,W/2];
+    try{for(const z of[-1,0])prowPart(out,0,'0,0,0',{g:{n:[1,0,0],a:[0,z],b:[0,z+1]}},-h/2,h/2,E.st,1);}finally{prowRun=_r;}xfParts(out,[N[0],N[1],N[2],0,V[0],V[1],V[2],0,-U[0],-U[1],-U[2],0,P[0],P[1],P[2],1]);}
   else if(kind==='arm'){const h=WSBAND*((s.hl==null?1:s.hl)+1);ARMV={st:E.st,sz:s.sz||1};armorDesign(out,g,-h/2,h/2,0.14,E.st,(s.u*977+s.v*131)|0);ARMV=null;out.forEach(p=>xfPart(p,P,U,V,N,-0.14));}
   else{const S=mkFrame([0,0,0],[1,0,0],[0,1,0],[0,0,1]);let H=S;const Nh=[N[0],0,N[2]],l=Math.hypot(Nh[0],Nh[2]);
     if(l>0.3){const nh=[Nh[0]/l,0,Nh[2]/l],L3=q=>[v3.dot(q,U),v3.dot(q,V),v3.dot(q,N)],nL=L3(nh),uL=L3([0,1,0]),tL=norm(v3.cross(uL,nL));H=mkFrame([0,0,0],tL,uL,nL);}
@@ -1569,7 +1571,7 @@ function drawVehBody(sky,t,main){
     {const gls=[];drawPanels(VS.dpan,VM,fe?P=>lvOfKey(P.key)<=curLv:null,gls);drawGlass(gls);}
     GHOSTA=1;PERF.cat='乗組員・動く物';if(fe&&main){drawGrid(VM);drawFloorEdit(VM);}
     // 外観で装甲・窓を付けるときの印
-    if(main&&extTool()){const ws=extBox?boxTargets():[epaint&&epaint.last||hoverWall].filter(Boolean);const hp=[];for(const w of ws){const A=armGeo(w.k,w.i+','+w.j+','+w.d);if(A){const ok=edgeTargets(w).ok;const E=EDGET[tool];const col=ok?(E.st&&E.st!=='none'||E.paint||E.body||E.wshape!=null||E.warm?'#70e070':'#f0a040'):'#ff3020';const y0=lvY(w.k);
+    if(main&&extTool()&&!(typeof GHO!=='undefined'&&GHO.on)){const ws=extBox?boxTargets():[epaint&&epaint.last||hoverWall].filter(Boolean);const hp=[];for(const w of ws){const A=armGeo(w.k,w.i+','+w.j+','+w.d);if(A){const ok=edgeTargets(w).ok;const E=EDGET[tool];const col=ok?(E.st&&E.st!=='none'||E.paint||E.body||E.wshape!=null||E.warm?'#70e070':'#f0a040'):'#ff3020';const y0=lvY(w.k);
       const mk=toolMask();if(A.room&&mk.includes('r'))hp.push(edgeBox(A.g,0.15,0.2,y0,y0+CABH,col,{em:1}));if(A.deck&&mk.includes('d'))hp.push(edgeBox(A.g,0.01,0.06,y0,y0+1.05,col,{em:1}));if(A.hull&&mk.includes('h'))hp.push(edgeBox(A.g,A.hoff+0.01,A.hoff+0.06,effClear(),FY,col,{em:1}));}}
       if(hp.length){gl.depthMask(false);drawMesh(dynMesh('whl',hp),VM,{alpha:0.45,noLines:true});gl.depthMask(true);}}
     for(const c of crew){const [k,i,j]=decN(crewNode(c));
@@ -1612,7 +1614,7 @@ function drawFloorEdit(VM){GHOSTA=1;
     if(paint&&PAINT[paint.tool]&&PAINT[paint.tool].hull){const r=paint,i0=Math.min(r.a[0],r.b[0]),i1=Math.max(r.a[0],r.b[0])+1,j0=Math.min(r.a[1],r.b[1]),j1=Math.max(r.a[1],r.b[1])+1;
       const col=paint.tool==='hullCut'?'#ff4a30':'#5aff6a';const p=boxPart(i0-L/2,effClear(),j0-W/2,i1-L/2,FY+0.06,j1-W/2,col,{em:1});drawMesh(dynMesh('hullpv',[p]),VM,{alpha:0.5});}
     {const pv=previewItem();const gp=[];
-     if(pv&&inB(pv.i,pv.j)){const sc=CRANES.slice();buildItemParts(pv,gp);CRANES.length=0;CRANES.push(...sc);}
+     if(pv&&inB(pv.i,pv.j)&&typeof GHO==='undefined'){/* 透けた姿は js/ghost.js */const sc=CRANES.slice();buildItemParts(pv,gp);CRANES.length=0;CRANES.push(...sc);}
      if(pending&&pending.kind==='tmpl'&&pending.i!=null){const tm=pending.tm,y=lvY(curLv);
        for(let yy=0;yy<tm.d;yy++)for(let xx=0;xx<tm.w;xx++){const c=tm.cells[yy*tm.w+xx];if(!c)continue;const x0=pending.i+xx-L/2,z0=pending.j+yy-W/2;gp.push(boxPart(x0+0.04,y,z0+0.04,x0+0.96,y+(c===1?0.9:0.3),z0+0.96,c===1?'#9ab8d0':'#8a9aa8'));}
        const sc=CRANES.slice();for(const o of tm.items)buildItemParts({id:-1,t:o.t,i:pending.i+o.i,j:pending.j+o.j,r:o.r,lv:curLv},gp);CRANES.length=0;CRANES.push(...sc);}
