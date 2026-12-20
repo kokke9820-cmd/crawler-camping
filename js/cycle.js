@@ -145,9 +145,10 @@ function cyLean(side){const c=mvSurf(surfAt(VEH.x,VEH.z)).c,v=VEH.v*FRONT/MVW/3.
 function cyFall(s,why){VEH.tip={s:s||1,ax:'r'};VEH.v=0;mobHurt(s>0?'L':'R',12);toast(`二輪が倒れました（${why}）。「起こす」で起こせます`);}
 {const _t=mobTipCheck;mobTipCheck=function(){if(cyKind()!=='two')return _t();const q=VEH.cy,now=performance.now();if(VEH.tip||!DRIVE.on||!q||now<(MOBT.grace||0)){CYOV=0;return;}const D=180/Math.PI,sd=Math.abs(q.side)*D,sl=CYSIDE[q.c];
   if(Math.abs(VEH.pitch)*D>MOB.tire.slope+26){cyFall(1,'前後の坂が急すぎました');return;}if(sd>sl){cyFall(Math.sign(q.side),'横向きの坂が急すぎました');return;}
-  const ov=Math.abs(q.a)/q.lim;CYOV=clamp(CYOV+(ov>1?(ov-1)*3+.6:-2)*.016*Math.max(1,timeScale||1),0,1);if(CYOV>=.5){CYOV=0;cyFall(Math.sign(q.a),'この地面では、曲がり方が急すぎました');return;}
+  const ov=Math.abs(q.a)/q.lim;CYOV=clamp(CYOV+(ov>1?(ov-1)*3+.6:-2)*CYDT,0,1);if(CYOV>=.5){CYOV=0;cyFall(Math.sign(q.a),'この地面では、曲がり方が急すぎました');return;}
   if((ov>.93||sd>sl*.8)&&now-(MOBT.warn||0)>3000){MOBT.warn=now;toast(ov>.93?'すべりそうです。速さを落とすか、曲がるのをゆるめてください':'横向きの坂が急です。倒れる危険があります');}};}
-let CYOV=0;
+let CYOV=0,CYDT=.016;
+{const _d=driveStep;driveStep=function(dt){CYDT=dt;return _d.apply(this,arguments);};}
 // 速いまま段差にぶつかると倒れる
 {const _s=mobStuck;mobStuck=function(b,spd,dir){_s.apply(this,arguments);if(b.k==='step'&&cyKind()==='two'&&!VEH.tip&&spd>MVW*18)cyFall(VEH.om<0?-1:1,'速いまま段差にぶつかりました');};}
 
@@ -172,12 +173,14 @@ const cySeats=()=>{const r=[];for(const o of items){const d=ITEMS[o.t];if(d&&d.r
 const cyOpen=()=>items.some(o=>ITEMS[o.t]&&ITEMS[o.t].ride)&&!items.some(o=>ITEMS[o.t]&&ITEMS[o.t].cockpit)&&!LV.some(a=>a.some(v=>v===1));
 const cyCity=()=>{const c=cityAt(VEH.x,VEH.z);return c?c.name:'';};
 // 待っている人を戻す：同じ街に着いて停まったとき（自由に作る画面では、運転をやめたとき）
-function cyBack(){const S=JOBST.stay;if(!S||!S.length||DRIVE.on)return;const at=cyCity(),B=S.filter(q=>BUILDMODE||q.at===''||q.at===at);if(!B.length)return;JOBST.stay=S.filter(q=>!B.includes(q));for(const q of B)if(!crew.some(c=>c.id===q.c.id))crew.push(crewMotion(Object.assign({},q.c),crew.length));crewSave();saveJobs();rescueCrew();redecideAll();calcStats();renderSide();if(!BUILDMODE)toast(`${B.map(q=>q.c.name).join('・')}が合流しました`);}
+function cyBack(){const S=JOBST.stay;if(!S||!S.length||DRIVE.on)return;const at=cyCity(),B=S.filter(q=>BUILDMODE||q.at===''||q.at===at);if(!B.length)return;JOBST.stay=S.filter(q=>!B.includes(q));for(const q of B){const c=Object.assign({},q.c);if(crew.some(x=>x.id===c.id))c.id=crew.reduce((a,x)=>Math.max(a,x.id),-1)+1;crew.push(crewMotion(c,crew.length));}crewSave();saveJobs();rescueCrew();redecideAll();calcStats();renderSide();if(!BUILDMODE)toast(`${B.map(q=>q.c.name).join('・')}が合流しました`);}
 function cyLeave(){if(!cyOpen())return;const n=cySeats().length;if(crew.length<=n)return;const at=BUILDMODE?'':cyCity(),o=crew.slice().sort((a,b)=>(b.hero?2:0)+(b.job==='driver'?1:0)-(a.hero?2:0)-(a.job==='driver'?1:0)),out=o.slice(Math.max(1,n));if(!BUILDMODE&&!at)return;
   // 先に「待っている人」へ入れて保存してから、車両の乗組員から外す（途中で画面が閉じても、いなくならないように）
   JOBST.stay=(JOBST.stay||[]).concat(out.map(c=>({at,c:{id:c.id,name:c.name,col:c.col,look:c.look,hero:c.hero||undefined,job:c.job,best:c.best,xp:c.xp,pay:c.pay,owed:c.owed,health:c.health,mood:c.mood}})));saveJobs();for(const c of out){release(c);crew.splice(crew.indexOf(c),1);}crewSave();calcStats();renderSide();toast(BUILDMODE?`席は${n}人分なので、${out.length}人は降りて待っています`:`席は${n}人分です。${out.map(c=>c.name).join('・')}は${at}で待っています（戻ると合流します）`);}
 {const _s=startDrive;startDrive=function(){if(!DRIVE.on)cyLeave();const r=_s.apply(this,arguments);if(cyOpen()&&DRIVE.on)cySit();return r;};const _e=stopDrive;stopDrive=function(){const on=DRIVE.on,r=_e.apply(this,arguments);if(on){if(cyOpen())redecideAll();cyBack();}return r;};}
-afterLoad(()=>{try{cyBack();}catch(e){console.error(e);}});
+afterLoad(()=>{setInterval(()=>{if(JOBST.stay&&JOBST.stay.length&&!DRIVE.on)try{cyBack();}catch(e){console.error(e);}},1500);});
+// 乗組員の画面に、待っている人を出す
+{const _r=renderCrewP;renderCrewP=function(){const r=_r.apply(this,arguments),S=JOBST.stay||[],b=document.querySelector('#crewBox h3');if(S.length&&b){const d=document.createElement('div');d.style.cssText='margin:4px 0 8px;font-size:13px;color:var(--dim)';d.textContent='街で待っている人：'+S.map(q=>q.c.name+(q.at?'（'+q.at+'）':'')).join('・');b.after(d);}return r;};}
 // 走っている間は、全員が席に座ったまま
 function cySit(){const S=cySeats();crew.forEach((c,k)=>{const q=S[k];if(!q)return;const [o,n]=q,u=ITEMS[o.t].use.slots[n],id=o.id+':'+n;if(c.res!==id){release(c);c.res=id;reserved.set(id,c.id);}c.path=[];c.final=null;c.after=null;c.headW=null;[c.px,c.pz]=l2g(o,u[0],u[1]);c.wy=(o.lv||0)*LH;c.py=u[2];c.pose='sit';c.label=k?'乗車中':'運転中';c.timer=.5;const a=l2g(o,.5,.5),b=l2g(o,.5,.4),l=Math.hypot(b[0]-a[0],b[1]-a[1])||1;c.face=[(b[0]-a[0])/l,(b[1]-a[1])/l];});}
 {const _u=updateCrew;updateCrew=function(dt){if(DRIVE.on&&cyOpen()){cySit();return;}return _u.apply(this,arguments);};}
@@ -198,3 +201,5 @@ function cySample(k){const S=CYSMP[k];SIZES.C={name:'自由',L:S.L,W:1,base:0};s
   const add=(t,i)=>items.push({id:nextId++,t,i,j:0,r:1,lv:0});add(...S.s);for(const i of S.b||[])add('crates',i);rebuildOcc();}
 // またがる席は「前後」→「正面操縦席」に並べる
 {const _o=EXTTABS['正面操縦席'];EXTTABS['正面操縦席']=function(){return SEP('またがる席（むき出しの運転席）')+Object.keys(CYSD).map(k=>itemBtn(k,ITEMS[k])).join('')+_o.apply(this,arguments);};}
+// またがる席は、選んだときに車両の前を向ける
+{const _p=pickTool;pickTool=function(k){if(ITEMS[k]&&ITEMS[k].ride&&tool!==k)rotNext=FRONT<0?3:1;return _p.apply(this,arguments);};}
