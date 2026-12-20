@@ -267,7 +267,8 @@ function surfAt(x,z){if(roadDist(x,z)<5)return 3;{const q=cityOf(x,z);if(q&&q!==
   // 湖に入った道は岸の外へ出す
   kelRoads();skpRoads();
   MAP.roadPush=0;for(const road of MAP.roads)for(const q of road){for(const o of[0,2]){let p=chkPush(q[o],q[o+1],70);p=kelPush(p[0],p[1],60);if(p[0]!==q[o]||p[1]!==q[o+1]){q[o]=p[0];q[o+1]=p[1];MAP.roadPush++;}}}
-  MAP.grid=new Map();for(const road of MAP.roads)for(const s of road){const x0=Math.floor(Math.min(s[0],s[2])/100),x1=Math.floor(Math.max(s[0],s[2])/100),z0=Math.floor(Math.min(s[1],s[3])/100),z1=Math.floor(Math.max(s[1],s[3])/100);
+  // 2本の道が重なる所は1本分だけ入れる（向きが逆の道が重なると、わだちの左右が入れ替わって模様が乱れる）
+  MAP.grid=new Map();const RK=new Set(),rk=(a,b)=>Math.round(a/2)+','+Math.round(b/2);for(const road of MAP.roads)for(const s of road){const ka=rk(s[0],s[1]),kb=rk(s[2],s[3]);if(RK.has(ka+'/'+kb)||RK.has(kb+'/'+ka))continue;RK.add(ka+'/'+kb);const x0=Math.floor(Math.min(s[0],s[2])/100),x1=Math.floor(Math.max(s[0],s[2])/100),z0=Math.floor(Math.min(s[1],s[3])/100),z1=Math.floor(Math.max(s[1],s[3])/100);
     for(let gx=x0;gx<=x1;gx++)for(let gz=z0;gz<=z1;gz++){const k=gx+','+gz;if(!MAP.grid.has(k))MAP.grid.set(k,[]);MAP.grid.get(k).push(s);}}
   bowlInit();for(const c of MAP.cities)c.h=rawH(c.x,c.z);hshInit();valInit();garInit();chkInit();klzInit();drnInit();lumInit();kelInit();skpInit(); // 段の崖は道と街を見て作るので、道のあとで高さを決める
 })();
@@ -1023,7 +1024,7 @@ function hshHit(x,z,m){if(!HSH.c)return false;return hshOver(x,z,m,groundH(x,z)+
 // 壁のまわりの砂を下げる（街は一段高い大地の上。門の前は坂）
 function hshDrop(x,z){const c=HSH.c;if(!c||!HSH.gates)return 0;const dx=x-c.x,dz=z-c.z,d=Math.hypot(dx,dz),re=HSH.rE?HSH.rE(Math.atan2(dz,dx)):c.r;if(d<re||d>re+940)return 0;const t=d-re,fade=1-smooth01((t-50)/880);let D=HSH.PL*smooth01(t/8)*fade;
   const a=Math.atan2(dz,dx);
-  {const D0=D,dr=0.5+0.5*Math.sin(a*37+Math.sin(a*11)*2.2);D-=HSH.PL*0.22*dr*(1-smooth01(t/60))*smooth01(t/10);D=Math.max(D,Math.min(D0,3));} // 壁のすその吹きだまり
+  {let dr=0.5+0.5*Math.sin(a*37+Math.sin(a*11)*2.2);const D0=D;for(const g of HSH.gates)dr*=smooth01((Math.abs(Math.atan2(Math.sin(a-g),Math.cos(a-g)))*d-64)/80);/* 門の前には砂を積もらせない */D-=HSH.PL*0.22*dr*(1-smooth01(t/60))*smooth01(t/10);D=Math.max(D,Math.min(D0,3));} // 壁のすその吹きだまり
   if(HSH.O){const ox=x-HSH.O[0],oz=z-HSH.O[2],sx=ox*HSH.u[0]+oz*HSH.u[1],lat=Math.abs(-ox*HSH.u[1]+oz*HSH.u[0]),Rr=HSH.R*(HSH.K0||1);
     if(sx>-Rr*2.2&&sx<380){const k=smooth01(1-Math.abs(lat-Rr*0.9)/85)*smooth01((380-sx)/200)*smooth01((sx+Rr*2.2)/70);const n=smooth01(1-lat/(Rr*1.3))*smooth01((sx+Rr*2.2)/90)*smooth01(-sx/30+1);D-=Math.max(38*k,30*n);}} // 地面は霧の手前までしか描かないので、高くしすぎない // 船の脇に積もった砂
   return D;}
@@ -2224,7 +2225,8 @@ function talParts(c){const R=rng(9101),Y=c.h,F=[],EMF=[],RH=TALB.RH,HM=TALB.HM;
           face([P(s0,-HW,y0),P(s0,HW,y0),P(s1,HW,y1),P(s1,-HW,y1)],mul(ST,0.55),P((s0+s1)/2,0,y0-10));}
         for(const v of[-HW,HW])face(v<0?[P(sa,v,g),P(sa,v,g),P(sa,v,spr),P(sa,v,spr)]:[P(sa,v,g),P(sa,v,g),P(sa,v,spr),P(sa,v,spr)],ST,P(sa,0,g));}}
     // 橋の谷のふち側の土台（街の側は洞窟の前の広場へそのまま続く。作者の指示で四角い台は消した）
-    for(const s of[L]){const g=ghT(...[P(s,0,0)].map(p=>[p[0],p[2]])[0]);const C=[[s-8,-HW-3],[s+8,-HW-3],[s+8,HW+3],[s-8,HW+3]];for(let i=0;i<4;i++){const a=C[i],b=C[(i+1)%4];face([P(a[0],a[1],Math.min(g,-1)-4),P(b[0],b[1],Math.min(g,-1)-4),P(b[0],b[1],1.8),P(a[0],a[1],1.8)],i%2?DK:mul(DK,0.88),P(s,0,-20));}face(C.map(([a,b])=>P(a,b,1.8)).reverse(),mul(DK,1.1),P(s,0,-20));}}
+    for(const sg of[-1,1]){const s=L,g=ghT(...[P(s,0,0)].map(p=>[p[0],p[2]])[0]),va=sg*(HW-1),vb=sg*(HW+3),C=[[s-8,Math.min(va,vb)],[s+8,Math.min(va,vb)],[s+8,Math.max(va,vb)],[s-8,Math.max(va,vb)]],m=P(s,(va+vb)/2,-20); // 道の両わきだけ（道の上には段を置かない）
+      for(let i=0;i<4;i++){const a=C[i],b=C[(i+1)%4];face([P(a[0],a[1],Math.min(g,-1)-4),P(b[0],b[1],Math.min(g,-1)-4),P(b[0],b[1],1.8),P(a[0],a[1],1.8)],i%2?DK:mul(DK,0.88),m);}face(C.map(([a,b])=>P(a,b,1.8)).reverse(),mul(DK,1.1),m);}}
   const TNL=[];
   // ---- 橋の終わりの洞窟（岩の張り出しに大きなアーチの口。中は奥へ長く続き、奥ほど暗い。壁に灯り） ----
   {const W=TCV.W,SPR=TCV.SP,DEEP=TCV.DEEP,dx=B.ax-c.x,dz=B.az-c.z,LL=Math.hypot(dx,dz),ux=dx/LL,uz=dz/LL,M=[ux*(RH+TCV.F),uz*(RH+TCV.F)],P=(s_,l,y)=>[M[0]+ux*s_-uz*l,y,M[1]+uz*s_+ux*l];
