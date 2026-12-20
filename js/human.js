@@ -31,6 +31,7 @@ class HmBody{
    if(r&&r.to){const q=(n+this.bi[r.at])*3,v=[P[q]-hx,P[q+1]-hy,P[q+2]-hz],l=Math.hypot(...v),pr=R[p],d=v.map(c=>c/l),tl=Math.hypot(...r.to),to=r.to.map(c=>c/tl),pt=[0,1,2].map(i=>pr[i]*to[0]+pr[3+i]*to[1]+pr[6+i]*to[2]);r=mul(AX(pt,r.tw||0),AL(d,pt));}
    else if(r&&r.curl!=null){const k=r.m>0?'L':'R',w=(n+this.bi['wrist.'+k])*3,g=q=>[0,1,2].map(i=>P[(n+this.bi[q])*3+i]-P[w+i]),a=g('finger2-1.'+k),c=g('finger5-1.'+k),ax=a.map((v,i)=>c[i]-v),l=Math.hypot(...ax),c0=AX(ax.map(v=>v/l*r.m),r.curl);
      if(r.j===1&&!r.thumb&&r.i!==3){const D=q=>{const A=(n+this.bi[`finger${q}-1.${k}`])*3,B=(n+this.bi[`finger${q}-3.${k}`])*3,v=[0,1,2].map(i=>P[B+i]-P[A+i]),l=Math.hypot(...v);return v.map(x=>x/l);},u=D(r.i),w3=D(3),f=r.sp,t=u.map((x,i)=>x*(1-f)+w3[i]*f),tl=Math.hypot(...t);r=mul(c0,AL(u,t.map(x=>x/tl)));}else r=c0;}
+   else if(r&&r.mat){const q=R[p];r=mul([q[0],q[3],q[6],q[1],q[4],q[7],q[2],q[5],q[8]],r.mat);}
    else if(r&&r.abs){const q=R[p];r=mul([q[0],q[3],q[6],q[1],q[4],q[7],q[2],q[5],q[8]],E(r.abs));}else r=r?E(r):[1,0,0,0,1,0,0,0,1];
    let x=hx,y=hy,z=hz;if(p>=0){const q=R[p],t=T[p];x=q[0]*hx+q[1]*hy+q[2]*hz+t[0];y=q[3]*hx+q[4]*hy+q[5]*hz+t[1];z=q[6]*hx+q[7]*hy+q[8]*hz+t[2];r=mul(q,r);}else if(mv){x+=mv[0];y+=mv[1];z+=mv[2];}
    R.push(r);T.push([x-r[0]*hx-r[1]*hy-r[2]*hz,y-r[3]*hx-r[4]*hy-r[5]*hz,z-r[6]*hx-r[7]*hy-r[8]*hz]);
@@ -272,15 +273,14 @@ let HMBUD=0; // 1コマに作り直すのは1人まで（いっぺんに作る�
 function hmGet(cr,lod,now){const L=lookOf(cr),k=hmK(L,cr.job,lod),id=cr.id+(now===2?'q':now?'e':'');let o=HM.P.get(id);if(o&&o.k===k){if(o.skin!==L.skin){const c=hx(LOOKOPT.skin[L.skin]);for(let i=0;i<3;i++)o.U[i]=c[i]/255;o.skin=L.skin;}return o;}
  if(!now&&HMBUD>0)return o||null;HMBUD++;const n=hmMake(L,cr.job,lod,now===1);n.ab=hmAb(n);n.k=k;hmUpload(n,L);if(o)hmFree(o);HM.P.set(id,n);return n;}
 /* 体の置き場所：座るときは おしりを座面に・足を床に、ほかは足の裏を床に */
-function hmPlace(o,cr,p){const b=HM.b,P=o.P,J=k=>b.J(P,k),lift=o.lift;if(p.kind==='sit'){const hip=J('upperleg01.L'),kn=J('lowerleg01.L'),an=J('foot.L'),T=Math.hypot(kn[1]-hip[1],kn[2]-hip[2]),Sn=Math.hypot(an[1]-kn[1],an[2]-kn[2]),hy=.088+Math.max(0,o.wt)*.0003,need=hy+(p.seat||0)-an[1]-lift;
-   let ty=-.04;if(Sn>need){const u=Math.min(.75,(Sn-need)/T);ty=u/Math.sqrt(1-u*u);}else if(need>Sn*1.02)ty=-Math.min(.35,(need-Sn)/T);p.ty=ty;p.sz=0;b.fk(P,hmPose(b,p),[0,hy-hip[1],-.02-hip[2]],o.B);return;}
+function hmPlace(o,cr,p){const b=HM.b,P=o.P,J=k=>b.J(P,k),lift=o.lift;if(p.kind==='sit'){hmSitPose(o,p,p.st);return;}
  const F=b.fk(P,hmPose(b,p),null,o.B);let y=1e9;for(const e of['L','R']){const f=b.bi['foot.'+e],h=J('foot.'+e),i=(b.n+b.nb+b.bi['toe1-1.'+e])*3;y=Math.min(y,hmPt(F,f,[h[0],0,h[2]-.04])[1],hmPt(F,f,[P[i],0,P[i+2]-.015])[1]);}for(let i=0;i<b.nb;i++)o.B[i*12+7]+=lift-y;}
 const HMLIE=new Float32Array([0,1,0,0, 1,0,0,0, 0,0,-1,0, 0,0,0,1]); // 頭（上）を +x へ、前を上へ
 function hmDraw(cr,out){const lod=crew.length>8?1:0,o=hmGet(cr,lod);if(!o)return false;const L=lookOf(cr),[wx,wz]=g2w(cr.px,cr.pz),q=crewLow(cr),y0=FY+cr.wy+cr.py+(q.dy||0),b=HM.b,H=L.ht/100;let M,hy;
  if(cr.pose==='sleep'){let hxw=.45,hzw=0;if(cr.headW){const a=g2w(cr.headW[0],cr.headW[1]);hxw=a[0]-wx;hzw=a[1]-wz;}const ang=Math.atan2(-hzw,hxw),p={kind:'lie',ab:o.ab*.5,fold:Math.sqrt(Math.max(0,H-1.66)*1.35)*.72};const F=b.fk(o.P,hmPose(b,p),null,o.B);let zb=0;for(let i=0;i<o.nv;i+=3)if(o.S.h[i*4+1]>4&&o.S.h[i*4+1]<6)zb=Math.min(zb,o.V[i*3+2]);
    M=M4.mul(M4.mul(M4.tr(wx,y0+.015-zb,wz),axisRot([0,1,0],ang)),M4.mul(M4.tr(.86-H,0,0),HMLIE));hmQuilt(out,o,F,-zb,wx,y0,wz,ang,H);hy=.5;}
- else{const kind=cr.pose==='walk'?'walk':cr.pose==='climb'?'climb':cr.pose==='sit'?'sit':cr.pose==='work'?'work':'stand',t=ANIMT+(cr.id||0)*1.7,p={kind,ph:cr.phase||0,ab:o.ab,br:Math.sin(t*1.5),hy:kind==='stand'?10*Math.sin(t*.31)*Math.max(0,Math.sin(t*.17)):0,th:q.th||0,kl:q.kl,seat:cr.py||0};hmPlace(o,cr,p);
-   M=M4.mul(M4.tr(wx,y0,wz),axisRot([0,1,0],Math.atan2(-cr.face[1],cr.face[0])));hy=kind==='sit'?H*.5+.12:H*(q.kl<1?q.kl*.5+.45*Math.cos((q.th||0)/57.3):1)+.08;}
+ else{const kind=cr.pose==='walk'?'walk':cr.pose==='climb'?'climb':cr.pose==='sit'?'sit':cr.pose==='work'?'work':'stand',t=ANIMT+(cr.id||0)*1.7,p={kind,ph:cr.phase||0,ab:o.ab,br:Math.sin(t*1.5),hy:kind==='stand'?10*Math.sin(t*.31)*Math.max(0,Math.sin(t*.17)):0,th:q.th||0,kl:q.kl,seat:cr.py||0},st=kind==='sit'?hmSeat(cr):null;let bx=wx,by=y0,bz=wz;if(st&&st.ok){cr.face=[st.dx,st.dz];p.st=st;p.seat=st.h0;by=FY+cr.wy+st.h0;bx+=st.ox;bz+=st.oz;}hmPlace(o,cr,p);
+   M=M4.mul(M4.tr(bx,by,bz),axisRot([0,1,0],Math.atan2(-cr.face[1],cr.face[0])));hy=kind==='sit'?H*.5+.12:H*(q.kl<1?q.kl*.5+.45*Math.cos((q.th||0)/57.3):1)+.08;}
  (out._hum||(out._hum=[])).push([o,M]);cr._head=[wx,y0+hy,wz];return true;}
 // 眠るときの掛け布
 function hmQuilt(out,o,F,zb,wx,y0,wz,ang,H){const n=16,m=20,x0=.86-H-.05,x1=.36;let g=o.q;
@@ -295,7 +295,7 @@ function hmSkinAll(L){const pr=hmProg();gl.useProgram(pr.p);gl.enable(gl.RASTERI
 function hmDrawGL(L,model,opt){opt=opt||{};const u=PM.u,q=HM.ul;gl.useProgram(PM.p);gl.uniform1f(u.uAlpha,opt.alpha!=null?opt.alpha:GHOSTA);gl.uniform4fv(u.uTint,opt.tint||[0,0,0,0]);gl.uniform4fv(u.uPaint,[0,0,0,0]);gl.uniform1f(u.uPRef,0);gl.uniform1f(u.uDirt,0);gl.uniform1f(q.uHu,1);
  for(const [o,M] of L){gl.uniformMatrix4fv(u.uModel,false,M4.mul(model||MODEL_ID,M));gl.uniform4fv(q.uHA,o.U);gl.uniform1fv(q.uHY,o.Y);gl.bindVertexArray(o.vd);gl.drawElements(gl.TRIANGLES,o.cnt,gl.UNSIGNED_INT,0);if(PERF.on){PERF.calls++;PERF.tris+=o.cnt/3;if(PERF.main&&PERF.cat)PERF.byCat[PERF.cat]=(PERF.byCat[PERF.cat]||0)+o.cnt/3;}}
  gl.uniform1f(q.uHu,0);gl.bindVertexArray(null);}
-{const _c=crewParts;crewParts=function(cr,out){const L=lookOf(cr);if(!gl||HM.st!==2){hmLoad();return _c.apply(this,arguments);}if(L.suit&&cr.pose!=='sleep'&&crewLow(cr).sp>=.8)return _c.apply(this,arguments);hmDraw(cr,out);};}
+{const _c=crewParts;crewParts=function(cr,out){const L=lookOf(cr);if(!gl||HM.st!==2){hmLoad();return _c.apply(this,arguments);}if(L.suit&&cr.pose!=='sleep'&&crewLow(cr).sp>=.8){const st=hmSeat(cr);if(st&&st.ok)cr.face=[st.dx,st.dz];return _c.apply(this,arguments);}hmDraw(cr,out);};}
 {const _d=dynMesh;dynMesh=function(name,parts){const m=_d.apply(this,arguments);m._hum=parts._hum||null;HMBUD=0;if(m._hum)hmSkinAll(m._hum);return m;};}
 {const _m=drawMesh;drawMesh=function(m,model,opt){const r=_m.apply(this,arguments);if(m._hum)hmDrawGL(m._hum,model,opt);return r;};}
 /* ---- 見た目の編集：男女・身長・体型 ---- */

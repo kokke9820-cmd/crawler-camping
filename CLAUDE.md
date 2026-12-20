@@ -964,6 +964,8 @@
     - スライダーを動かす間は軽い形を見せ、止めると細かい形に替わる（作者のPCで、動かしてから変わるまで平均約0.4秒）。細かい形は顔の編集の絵だけで、車内の人は軽い形。
     - 決まり：髪やひげを変えたら、6種類を斜め前・横・後ろから見て、はげ・割れ目・顔へのかぶりがないか確かめる。画像 human\ の face_before_after.png。中身は js/human-hair.js の hmHair・hmFaceHair と js/human.js の hmSkinTex・hmShot。
   - データは乗組員の look の sex（0＝男性・1＝女性）・ht（cm）・wt（−100〜100）。体を作る道具は D:\Documents\voxel-tools\human。中身は js/human.js の HmBody・hmPose・hmMake・hmExtra・hmQuilt・hmShot・hmRows と、js/human-gl.js の humA、js/game.js の uHu。画像 D:\Documents\voxel-tools\game_shots\2026-12-20\human\。
+- 座り方（作者の指示 2026-12-20「直してください。」。横向きに浅く座り、手が宙に浮いていた）：座っているいすの本当の形を調べ、前の向き・座面・背もたれ・机やひじ掛けに、おしり・背中・手を合わせる。いすを動かしても付いていく。座れる家具55種類と、背の高さ・太さのちがう人で確かめた。長い髪は車内でも束を細く多くした。
+  - 決まり：座れる家具を足したら、人を座らせて向きと手を絵で確かめる。卓が手前側にある持ち場は自動で前を向く。向きが合わない家具は hmSeatFind の fz に名前を足す。中身は js/human-sit.js（human.js のすぐ後に読む）の hmSeat・hmSeatFind・hmSitPose。画像 D:\Documents\voxel-tools\game_shots\2026-12-20\human\crew_inside2.png。
 - 自由に車両を作る画面では、乗組員は最初1人。「人員」で「＋ 1人増やす」（40人まで）・「− 最後の1人を外す」・各人の「外す」で自由に増減できる。
 
 ## 依頼と物語
