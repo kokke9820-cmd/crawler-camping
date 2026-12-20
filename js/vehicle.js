@@ -4149,6 +4149,7 @@ function svAdd(t,cands,lv){for(const [i,j,r] of cands){const n=items.length;add(
 function svEngines(t,n){buildTrack();const list=[];CFG.engines=list;for(let i=0;i<L&&list.length<n;i++)for(let j=0;j<W;j++){const e={t,i,j,r:0};if(!engWhy(e)){list.push(e);i+=ENGINES[t].w;break;}}}
 function svClear(lv,i0,j0,i1,j1,keep){items=items.filter(it=>!(it.lv===lv&&it.i>=i0&&it.i<=i1&&it.j>=j0&&it.j<=j1&&!(keep||[]).includes(it.t)));rebuildOcc();}
 const SAMPLEV={
+  minirv:{n:'ミニRV',sm:'8×4・6輪の白いキャンピングカー',f(){setSize('S',false);svReset();restore(JSON.parse(MINIRV));rebuildOcc();}},
   hauler:{n:'小型運搬車',sm:'8×4・色とりどりのコンテナ',f(){setSize('S',false);svReset();preset();CFG.trk='excavator';CFG.col='#a8883a';CFG.skirt='plate';
     wpApplyAll('p_wedge');svWall('r_colorful',{face:['side'],bands:[0],every:2});svWall('p_lights',{face:['front'],bands:[2]});svWall('x_cable',{face:['back'],bands:[0]});
     items=items.filter(i=>!['crates','container'].includes(i.t));rebuildOcc();svAdd('kcrane',[[0,1,0],[0,0,0]]);svAdd('container',[[2,2,0],[2,0,0]],1);svAdd('container2',[[4,2,0],[4,0,0]],1);svAdd('container',[[2,0,0],[4,0,0]],1);}},

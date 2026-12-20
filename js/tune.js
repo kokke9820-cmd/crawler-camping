@@ -29,6 +29,8 @@ const TN={
   drvW:.5,drvV:1,drvA:1,drvB:1,drvT:1,drvC:1,drvS:1,drvH:1,dstK:1,dstR:1,dstA:.35,
   // 画面
   scB:1,scC:1,scS:1,scH:0,uiC:[240,162,74],uiB:[24,22,20],uiA:.86,uiX:[241,230,212],uiP:1,uiT:2.4,
+  // 音（js/sound.js）
+  auEp:1,auTr:1,auWn:1,auSa:1,
   // 重さ
   qTop:2,autoQ:true,hsD:1};
 const TNDEBUG=/[?&]debug=1(&|$)/.test(location.search);
