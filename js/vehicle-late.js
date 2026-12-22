@@ -884,52 +884,7 @@ const bcOf=t=>{const d=ITEMS[t];return d&&d.bc?d:null;};
   const col=it.cc==null?d.col:cargoCol(it,0);CGFLIP=fw===fd?-(it.r&3)*Math.PI/2:(it.r&3)>=2?Math.PI:0;
   try{if(d.bc==='tank')bcTank(...a,col,out,it.id);else if(d.bc==='hopper')bcHopper(...a,col,out,it.id);else if(d.bc==='module')bcModule(...a,col,out,it.id);
     else if(d.bc==='canvas')bcCanvas(...a,col,out,it.id);else cargoParts(d.bc,...a,col,out,it.id);}finally{CGFLIP=0;}};}
-// 骨組みの台（大きい物の下に敷く。角の固定金具・フォークの穴）
-function bcSkid(g,col){const {hl,hw}=g,dk=shadeHex(col,0.55);for(const s of[-1,1])g.b(s>0?hw-0.12:-hw,0,-hl,s>0?hw:-hw+0.12,0.16,hl,dk);
-  for(const e of[-1,1])g.b(-hw,0,e>0?hl-0.12:-hl,hw,0.16,e>0?hl:-hl+0.12,dk);const n=Math.max(2,Math.round(hl));for(let k=0;k<=n;k++){const b=-hl+0.1+(2*hl-0.2)*k/n;g.b(-hw+0.12,0.02,b-0.05,hw-0.12,0.14,b+0.05,dk);}
-  for(const s of[-1,1])for(const e of[-1,1])g.b(s>0?hw-0.16:-hw-0.01,0,e>0?hl-0.16:-hl-0.01,s>0?hw+0.01:-hw+0.16,0.18,e>0?hl+0.01:-hl+0.16,CG_STEEL);
-  for(const s of[-1,1])for(const t of[-0.35,0.35])g.b(s*(hw+0.002),0.03,t*hl-0.18,s*(hw+0.006),0.13,t*hl+0.18,'#141412');}
-// 大型の液体タンク：骨組みの中に横置きの胴。点検口・はしご・足場・配管とバルブ
-function bcTank(x0,y0,z0,x1,y1,z1,col,out,id){cgBuild(x0,y0,z0,x1,y1,z1,out,id,g=>{const {hl,hw,H}=g,fr='#5a5c58',R=Math.min(hw-0.12,(H-0.3)/2),yc=0.22+R;bcSkid(g,fr);
-  const n=Math.max(1,Math.round(hw*2/(2*R+0.3)));const step=2*hw/n;
-  for(let q=0;q<n;q++){const xc=-hw+step*(q+0.5),r=Math.min(R,step/2-0.08);g.vz(xc,yc,r,-hl+0.18,hl-0.18,24,col);for(const e of[-1,1])g.vz(xc,yc,r*0.96,e>0?hl-0.18:-hl+0.1,e>0?hl-0.1:-hl+0.18,24,shadeHex(col,0.9));
-    for(let k=1;k<4;k++){const b=-hl+0.18+(2*hl-0.36)*k/4;g.vz(xc,yc,r+0.025,b-0.04,b+0.04,24,shadeHex(col,0.78));}
-    g.vy(xc,-hl*0.3,0.26,yc+r-0.06,yc+r+0.12,14,'#7a7c78');g.vy(xc,-hl*0.3,0.3,yc+r+0.12,yc+r+0.16,14,'#6a6c68');
-    g.b(xc-0.06,0.16,hl-0.2,xc+0.06,yc-r*0.6,hl-0.08,'#6a6c68');g.vz(xc,yc-r*0.6,0.08,hl-0.1,hl+0.06,10,'#3a3c3a');g.vz(xc,yc-r*0.6,0.12,hl+0.06,hl+0.1,12,'#c84030');}
-  for(const s of[-1,1])for(const e of[-1,1])g.b(s>0?hw-0.1:-hw,0.16,e>0?hl-0.1:-hl,s>0?hw:-hw+0.1,H,e>0?hl:-hl+0.1,fr);
-  for(const s of[-1,1])g.b(s>0?hw-0.1:-hw,H-0.1,-hl,s>0?hw:-hw+0.1,H,hl,fr);for(const e of[-1,1])g.b(-hw,H-0.1,e>0?hl-0.1:-hl,hw,H,e>0?hl:-hl+0.1,fr);
-  // 上の足場と手すり
-  g.b(-0.4,H-0.06,-hl+0.1,0.4,H-0.02,hl-0.1,'#8a8a80');for(const s of[-1,1]){g.b(s*0.4-0.02,H,-hl+0.1,s*0.4+0.02,H+0.9,-hl+0.14,'#e0b020');g.b(s*0.4-0.02,H,hl-0.14,s*0.4+0.02,H+0.9,hl-0.1,'#e0b020');g.b(s*0.4-0.02,H+0.86,-hl+0.1,s*0.4+0.02,H+0.9,hl-0.1,'#e0b020');g.b(s*0.4-0.02,H+0.45,-hl+0.1,s*0.4+0.02,H+0.48,hl-0.1,'#e0b020');}
-  for(let y=0.3;y<H;y+=0.3)g.b(-hw-0.06,y,-0.2,-hw-0.02,y+0.04,0.2,'#8a8a80');for(const t of[-0.22,0.22])g.b(-hw-0.08,0.16,t-0.02,-hw-0.02,H+0.9,t+0.02,'#8a8a80');
-  g.b(-hw+0.02,H*0.55,hl+0.0,-hw+0.9,H*0.55+0.35,hl+0.004,'#ffffff');g.b(-hw+0.06,H*0.55+0.05,hl+0.004,-hw+0.86,H*0.55+0.3,hl+0.006,'#e04020');});}
-// 大型のばら積みホッパー：下すぼまりの箱を骨組みで支え、上に投入口のふた、下に排出口
-function bcHopper(x0,y0,z0,x1,y1,z1,col,out,id){cgBuild(x0,y0,z0,x1,y1,z1,out,id,g=>{const {hl,hw,H}=g,fr=shadeHex(col,0.6),yb=H*0.35;bcSkid(g,fr);
-  g.b(-hw+0.1,yb,-hl+0.1,hw-0.1,H-0.08,hl-0.1,col);const cd=shadeHex(col,0.82);
-  for(let k=1;k<Math.round(hl*2);k++){const b=-hl+k*(2*hl)/Math.round(hl*2);for(const s of[-1,1])g.b(s>0?hw-0.1:-hw+0.06,yb,b-0.04,s>0?hw-0.06:-hw+0.1,H-0.08,b+0.04,cd);}
-  g.pf([[[-hw+0.1,yb,-hl+0.1],[hw-0.1,yb,-hl+0.1],[0.35,0.3,-hl*0.5],[-0.35,0.3,-hl*0.5]],[[-hw+0.1,yb,hl-0.1],[-0.35,0.3,hl*0.5],[0.35,0.3,hl*0.5],[hw-0.1,yb,hl-0.1]],
-    [[-hw+0.1,yb,-hl+0.1],[-0.35,0.3,-hl*0.5],[-0.35,0.3,hl*0.5],[-hw+0.1,yb,hl-0.1]],[[hw-0.1,yb,-hl+0.1],[hw-0.1,yb,hl-0.1],[0.35,0.3,hl*0.5],[0.35,0.3,-hl*0.5]]],cd,[0,yb,0]);
-  g.b(-0.35,0.16,-hl*0.5,0.35,0.3,hl*0.5,shadeHex(col,0.7));for(const t of[-0.3,0.3])g.b(-0.5,0.17,t*hl-0.12,0.5,0.28,t*hl+0.12,'#3a3a36');
-  for(const s of[-1,1])for(const e of[-1,1])g.b(s>0?hw-0.14:-hw,0.16,e>0?hl-0.14:-hl,s>0?hw:-hw+0.14,H-0.08,e>0?hl:-hl+0.14,fr);
-  for(const s of[-1,1])for(let k=0;k<3;k++){const b=-hl*0.6+hl*0.6*k;g.b(s>0?hw-0.12:-hw+0.02,0.18,b-0.03,s>0?hw-0.02:-hw+0.12,yb,b+0.03,fr);}
-  const nl=Math.max(2,Math.round(hl));for(let k=0;k<nl;k++){const b=-hl+0.2+(2*hl-0.4)*(k+0.5)/nl,lw=(2*hl-0.4)/nl/2-0.06;g.b(-hw*0.7,H-0.08,b-lw,hw*0.7,H+0.06,b+lw,'#5a6a74');g.b(-0.05,H+0.06,b-lw*0.4,0.05,H+0.12,b+lw*0.4,'#2a2a28');}
-  g.b(-hw+0.1,H-0.1,-hl+0.1,hw-0.1,H-0.06,hl-0.1,fr);});}
-// 貨物モジュール：角の丸い白い箱、側面の大きな表示、横の点検扉、上の空調と通信の箱、前の灯り
-function bcModule(x0,y0,z0,x1,y1,z1,col,out,id){cgBuild(x0,y0,z0,x1,y1,z1,out,id,g=>{const {hl,hw,H}=g,dk=shadeHex(col,0.7),c=0.18;bcSkid(g,'#4a4c48');
-  const y0b=0.18;g.b(-hw+c,y0b,-hl,hw-c,H,hl,col);g.b(-hw,y0b+c,-hl,hw,H-c,hl,col);for(const s of[-1,1])g.vz(s*(hw-c),H-c,c,-hl,hl,8,col);for(const s of[-1,1])g.vz(s*(hw-c),y0b+c,c,-hl,hl,8,shadeHex(col,0.92));
-  const n=Math.max(2,Math.round(hl*2/1.2));for(let k=1;k<n;k++){const b=-hl+k*2*hl/n;g.b(-hw-0.01,y0b+0.1,b-0.012,hw+0.01,H-0.05,b+0.012,dk);g.b(-hw+0.1,H-0.004,b-0.012,hw-0.1,H+0.006,b+0.012,dk);}
-  for(const s of[-1,1]){g.b(s*(hw+0.004),H*0.62,-hl*0.7,s*(hw+0.008),H*0.68,hl*0.3,'#e05a1a');g.b(s*(hw+0.004),H*0.56,-hl*0.7,s*(hw+0.008),H*0.59,-hl*0.1,'#2a3a5a');
-    g.b(s*(hw+0.002),y0b+0.2,hl*0.45,s*(hw+0.012),y0b+0.2+Math.min(1.9,H-0.6),hl*0.45+0.9,shadeHex(col,0.88));g.b(s*(hw+0.012),y0b+1.0,hl*0.45+0.7,s*(hw+0.03),y0b+1.12,hl*0.45+0.76,'#3a3a36');}
-  g.b(-hw*0.5,H,-hl*0.6,hw*0.1,H+0.45,-hl*0.6+1.1,'#9a9c98');for(let k=0;k<5;k++)g.b(-hw*0.5+0.06,H+0.08+k*0.07,-hl*0.6-0.004,hw*0.1-0.06,H+0.11+k*0.07,-hl*0.6,'#4a4c48');
-  g.b(hw*0.3,H,hl*0.3,hw*0.3+0.6,H+0.3,hl*0.3+0.5,'#7a7c78');g.b(hw*0.3+0.27,H+0.3,hl*0.3+0.22,hw*0.3+0.33,H+1.2,hl*0.3+0.28,'#2a2a28');
-  for(const s of[-1,1]){const p=g.b(s*(hw-0.4)-0.12,H-0.35,hl+0.0,s*(hw-0.4)+0.12,H-0.2,hl+0.02,'#fff0c0',{em:1});p.glow=0.6;}});}
-// 幌付きの大型荷台：あおりの付いた平台に、弓形の骨と幌
-function bcCanvas(x0,y0,z0,x1,y1,z1,col,out,id){cgBuild(x0,y0,z0,x1,y1,z1,out,id,g=>{const {hl,hw,H}=g,fr='#4a4c48';bcSkid(g,fr);
-  g.b(-hw,0.16,-hl,hw,0.3,hl,'#6e5232');for(let k=0;k<Math.round(hw*4);k++){const a=-hw+0.05+k*0.25;g.b(a,0.3,-hl+0.05,a+0.2,0.31,hl-0.05,k%2?'#7a5a38':'#6a4e30');}
-  const sh=0.9;for(const s of[-1,1])g.b(s>0?hw-0.06:-hw,0.3,-hl,s>0?hw:-hw+0.06,0.3+sh,hl,'#7a7c78');for(const e of[-1,1])g.b(-hw,0.3,e>0?hl-0.06:-hl,hw,0.3+sh,e>0?hl:-hl+0.06,'#7a7c78');
-  const nb=Math.max(3,Math.round(hl*2/1.2));for(let k=0;k<=nb;k++){const b=-hl+0.08+(2*hl-0.16)*k/nb;for(const s of[-1,1])g.b(s*(hw-0.04)-0.03,0.3+sh,b-0.03,s*(hw-0.04)+0.03,H-0.3,b+0.03,fr);}
-  cgTarp(g,col,0.35,nb);for(const s of[-1,1])g.b(s*(hw+0.005),0.3+sh,-hl,s*(hw+0.012),H-0.04,hl,col);
-  for(const e of[-1,1])g.b(-hw,0.3+sh,e>0?hl-0.01:-hl,hw,H-0.04,e>0?hl+0.005:-hl-0.005,shadeHex(col,0.9));
-  for(const s of[-1,1])for(let k=0;k<=nb*2;k++){const b=-hl+0.1+(2*hl-0.2)*k/(nb*2);g.b(s*(hw+0.012),0.3+sh-0.05,b-0.01,s*(hw+0.02),0.3+sh+0.05,b+0.01,'#c8b48a');}});}
+// 大型だけの4種類の形（bcTank・bcHopper・bcModule・bcCanvas）は js/cargo-std.js
 // 大きさの選び方（「⚙ 調整」）と、置いた物の大きさを変える（場所が足りないときは変わらない）
 const bcTool=t=>{const d=bcOf(t);return d?'bc_'+d.bc+'_'+BCZ:t;};
 {const _w=EXTTABS['積荷'];EXTTABS['積荷']=function(){const h=_w.apply(this,arguments);const r=SEP('大型コンテナの大きさ')+BCSZ.map(([w,d,hh],z)=>`<button class="it${BCZ===z?' on':''}" data-bcz="${z}"><div style="font-size:14px;line-height:18px;margin-bottom:2px">▭</div>${BCSZN[z]}<small>高さ${hh}m</small></button>`).join('');
@@ -957,42 +912,6 @@ function bcUnder(it,i,j,r,lv){const d=ITEMS[it.t];if(!d||!d.cargo||d.bc)return n
     if(b._p&&(b._p[0]!==b.i||b._p[1]!==b.j||b._p[3]!==(b.lv||0))&&b._p[2]===b.r){o.i+=b.i-b._p[0];o.j+=b.j-b._p[1];o.lv=b.lv||0;}}
   for(const o of items)if(bcOf(o.t))Object.defineProperty(o,'_p',{value:[o.i,o.j,o.r,o.lv||0],enumerable:false,configurable:true,writable:true});}catch(e){console.warn(e);}
   return _c.apply(this,arguments);};}
-// 造形をもっと複雑に（作者の指示 2026-12-18）：大型専用の4種類に細部を足す（はしご・手すり・バルブの輪・表示・ちょうつがい・締め付けの帯など）
-function bcRail(g,a0,a1,b0,b1,u,hh,col){col=col||'#e0b020';for(const [a,b] of[[a0,b0],[a1,b0],[a0,b1],[a1,b1]])g.b(a-0.025,u,b-0.025,a+0.025,u+hh,b+0.025,col);
-  const n=Math.max(1,Math.round(Math.abs(b1-b0)/0.9));for(let k=1;k<n;k++){const b=b0+(b1-b0)*k/n;for(const a of[a0,a1])g.b(a-0.02,u,b-0.02,a+0.02,u+hh,b+0.02,col);}
-  for(const y of[hh*0.5,hh-0.04]){for(const a of[a0,a1])g.b(a-0.022,u+y,b0,a+0.022,u+y+0.04,b1,col);g.b(a0,u+y,b0-0.022,a1,u+y+0.04,b0+0.022,col);}}
-function bcLadder(g,a,bc,u0,u1,side,col){col=col||'#8a8a80';for(const d of[-0.22,0.22])g.b(a-0.03,u0,bc+d-0.025,a+0.03,u1,bc+d+0.025,col);for(let y=u0+0.25;y<u1;y+=0.28)g.b(a-0.025,y,bc-0.2,a+0.025,y+0.035,bc+0.2,col);
-  for(let y=u0+0.6;y<u1;y+=0.6)g.b(a-side*0.04,y,bc-0.02,a,y+0.04,bc+0.02,col);}
-function bcPlacard(g,a,u,b,nx,s,col){const P=[[0,s],[s,0],[0,-s],[-s,0]];g.pf([P.map(([p,q])=>[a+nx*0.004,u+q,b+p])],col||'#e0b020',[a,u,b]);g.pf([P.map(([p,q])=>[a+nx*0.007,u+q*0.75,b+p*0.75])],'#ffffff',[a,u,b]);
-  g.b(a+nx*0.008-0.002,u-s*0.1,b-s*0.35,a+nx*0.009+0.002,u+s*0.1,b+s*0.35,'#1a1a18');}
-function bcWheel(g,a,u,b,r){g.vz(a,u,0.02,b,b+0.12,6,'#3a3a36');g.vz(a,u,r,b+0.12,b+0.15,14,'#c03020');g.vz(a,u,r*0.75,b+0.115,b+0.155,14,'#2a2a28');for(let q=0;q<3;q++){const t=q/3*Math.PI;g.b(a-Math.cos(t)*r*0.8-0.01,u-Math.sin(t)*r*0.8-0.01,b+0.125,a+Math.cos(t)*r*0.8+0.01,u+Math.sin(t)*r*0.8+0.01,b+0.145,'#c03020');}}
-function bcDetail(kind,x0,y0,z0,x1,y1,z1,col,out,id){cgBuild(x0,y0,z0,x1,y1,z1,out,id,g=>{const {hl,hw,H}=g,dk='#2a2a28',st='#8a8a80';
-  if(kind==='tank'){const R=Math.min(hw-0.12,(H-0.3)/2),yc=0.22+R;
-    for(const t of[-0.7,0,0.7]){g.b(-hw+0.12,0.16,t*hl-0.08,hw-0.12,yc-R*0.75,t*hl+0.08,'#4a4c48');g.b(-hw+0.12,yc-R*0.8,t*hl-0.1,hw-0.12,yc-R*0.7,t*hl+0.1,'#3a3c3a');}
-    bcLadder(g,hw+0.04,0.16,0.16,H+0.9,1);for(const e of[-1,1])bcWheel(g,-hw*0.5,0.5,e*(hl-0.02)-(e<0?0.15:0),0.12);
-    for(const s of[-1,1])bcPlacard(g,s*(hw+0.0),yc+R*0.3,hl*0.35,s,0.28,'#e0b020');g.b(-hw+0.2,yc+R*0.5,-hl+0.15,-hw+0.25,yc+R*0.55,hl-0.15,'#2a2a28');
-    for(let k=0;k<Math.round(hl*2.5);k++){const b=-hl+0.15+k*0.4;g.b(-0.38,H-0.02,b,0.38,H-0.005,b+0.02,'#5a5a54');}
-    g.vy(hw-0.4,hl-0.5,0.05,H,H+0.6,8,'#4a4c48');g.vy(hw-0.4,hl-0.5,0.08,H+0.6,H+0.68,8,'#c03020');}
-  else if(kind==='hopper'){const yb=H*0.35;bcLadder(g,hw+0.04,-hl+0.6,0.16,H+0.1,1);bcRail(g,-hw+0.2,hw-0.2,-hl+0.2,hl-0.2,H+0.06,1.0);
-    for(const s of[-1,1]){for(let k=0;k<Math.round(hl*2);k++){const b=-hl+0.3+k*0.5;g.b(s*(hw-0.08),yb+0.3,b,s*(hw-0.03),yb+0.34,b+0.3,'#e0b020');g.b(s*(hw-0.08),yb+0.34,b+0.3,s*(hw-0.03),yb+0.38,b+0.5,'#1a1a18');}
-      bcPlacard(g,s*(hw-0.05),H*0.7,0,s,0.3,'#5ab0e0');}
-    for(const t of[-0.3,0.3]){bcWheel(g,0.55,0.24,t*hl-0.07,0.1);}g.b(-0.4,0.05,-hl*0.5,0.4,0.16,hl*0.5,'#3a3a36');
-    for(let k=0;k<6;k++){const b=-hl*0.45+k*hl*0.18;g.b(-0.36,0.0,b,0.36,0.05,b+0.04,'#1a1a18');}}
-  else if(kind==='module'){const y0b=0.18;for(const s of[-1,1]){for(let k=0;k<3;k++){const b=-hl*0.2+k*0.5;g.b(s*(hw+0.003),y0b+0.4,b,s*(hw+0.03),y0b+0.75,b+0.3,'#6a6c68');for(let q=0;q<5;q++)g.b(s*(hw+0.03),y0b+0.43+q*0.065,b+0.02,s*(hw+0.036),y0b+0.46+q*0.065,b+0.28,'#2a2a28');}
-      for(const u of[y0b+0.5,y0b+1.6])g.b(s*(hw+0.012),u,hl*0.45-0.02,s*(hw+0.04),u+0.14,hl*0.45+0.04,'#3a3a36');
-      for(let k=0;k<Math.round(hl*2);k++){const b=-hl+0.2+k*0.5;g.b(s*(hw+0.003),y0b+0.06,b,s*(hw+0.012),y0b+0.14,b+0.25,k%2?'#e0b020':'#1a1a18');}
-      g.b(s*(hw+0.008),H*0.42,-hl*0.95,s*(hw+0.012),H*0.5,-hl*0.6,'#ffffff');}
-    g.vy(-hw*0.6,hl*0.6,0.04,H,H+1.6,8,'#3a3a36');g.vz(-hw*0.6,H+1.4,0.35,hl*0.6,hl*0.6+0.12,16,'#d8d8d0');g.vz(-hw*0.6,H+1.4,0.05,hl*0.6+0.12,hl*0.6+0.35,8,'#3a3a36');
-    for(const e of[-1,1]){g.b(-0.5,0.0,e*(hl+0.0)-(e<0?0.3:0),0.5,0.18,e*hl+(e>0?0.3:0),'#4a4c48');for(let q=0;q<3;q++)g.b(-0.45,0.05+q*0.05,e*hl+(e>0?0.05+q*0.08:-0.08-q*0.08),0.45,0.07+q*0.05,e*hl+(e>0?0.1+q*0.08:-0.03-q*0.08),'#8a8a80');}
-    {const p=g.b(-0.06,H+0.45,-hl*0.6+0.5,0.06,H+0.55,-hl*0.6+0.62,'#ff6020',{em:1});p.glow=0.6;}}
-  else if(kind==='canvas'){const sh=0.9;for(const s of[-1,1]){const nb=Math.max(4,Math.round(hl*2/0.9));for(let k=0;k<=nb;k++){const b=-hl+0.15+(2*hl-0.3)*k/nb;
-        g.b(s*(hw+0.014),0.3+sh,b-0.03,s*(hw+0.022),H-0.05,b+0.03,'#d0a020');g.b(s*(hw+0.0),0.3+sh-0.12,b-0.05,s*(hw+0.03),0.3+sh,b+0.05,st);}
-      for(let k=0;k<Math.round(hl*2);k++){const b=-hl+0.3+k*0.5;g.b(s*(hw+0.002),0.32,b,s*(hw+0.01),0.4,b+0.12,'#e04020');}
-      g.b(s*(hw+0.005),0.3+sh*0.4,-hl*0.6,s*(hw+0.012),0.3+sh*0.7,hl*0.1,'#ffffff');g.b(s*(hw+0.012),0.3+sh*0.47,-hl*0.55,s*(hw+0.016),0.3+sh*0.63,hl*0.05,'#2a3a5a');}
-    for(const e of[-1,1])for(const s of[-1,1]){g.b(s*(hw-0.3)-0.08,0.3,e*(hl+0.01)-0.02,s*(hw-0.3)+0.08,0.3+sh*0.9,e*(hl+0.01)+0.02,st);g.b(s*(hw-0.3)-0.06,0.3+sh*0.5,e*(hl+0.03)-0.02,s*(hw-0.3)+0.06,0.3+sh*0.55,e*(hl+0.03)+0.02,dk);}}});}
-{const _s=specialParts;specialParts=function(it,base,out){_s.apply(this,arguments);const d=bcOf(it.t);if(!d||!['tank','hopper','module','canvas'].includes(d.bc))return;
-  const [fw,fd]=fp(it);const w0=g2w(it.i,it.j),x0=w0[0],z0=w0[1],x1=x0+fw,z1=z0+fd;let b=base;if(it.on!=null){}CGFLIP=fw===fd?-(it.r&3)*Math.PI/2:(it.r&3)>=2?Math.PI:0;
-  try{bcDetail(d.bc,x0+0.05,b,z0+0.05,x1-0.05,b+d.cargo.h-0.02,z1-0.05,d.col,out,it.id);}finally{CGFLIP=0;}};}
 /* ==== トラックの鼻先＝ボンネット（パーツと造形の追加の3つ目 2026-12-18。作者が1C・2Aを選択、3は「長さと大きさで変える」） ====
    車台の前に突き出すエンジンの箱。バンパーはボンネットの先へ移る。「前後」→「ボンネット」で6種類か「なし」を選び、
    「⚙ 調整」で長さ（短い・ふつう・長い）と大きさ（×0.5〜×2）を選ぶ。データは CFG.bon＝{k,l,s}（見た目だけ。別の車両には引き継がない） */
