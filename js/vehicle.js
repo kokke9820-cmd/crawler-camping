@@ -2851,7 +2851,7 @@ function gearEdit(kind,i0,i1,j0,j1){const md=gearKind(),ak=GARMK[md],g=GARMG[md]
       else if(apply(p))n++;}
     if(n)CFG.tires={on:true,t:c.t,P,lift:c.lift,hb:c.hb};}
   else{const c=legCfg(),P=c.P?c.P.slice():legStdCells();const hit=p=>inR(p.i,p.j)||LEGSYM&&inR(p.i,W-1-p.j);
-    if(kind==='gfar'||kind==='gnear'){toast('脚は「置き場所・向き」で付け根を置き直してください');return false;}
+    if(kind==='gfar'||kind==='gnear'){toast('脚は「置く・動かす」で付け根を置き直してください');return false;}
     for(const p of P)if(hit(p)&&apply(p))n++;if(n)CFG.legs=Object.assign({on:true},c,{P});}
   const what={track:'履帯',tire:'タイヤ',leg:'脚'}[md];
   if(!n){toast(kind==='garmdel'?`そこに装甲の付いた${what}がありません`:(kind==='gfar'||kind==='gnear')?(skip?(md==='tire'?'車体の下のタイヤは動かせません。横のタイヤは0〜4mの間で動かせます':'それ以上は動かせません（車体やほかの履帯に当たります）'):`そこに${what}がありません`):`そこに${what}がありません（タップか、囲んでください）`);return false;}
