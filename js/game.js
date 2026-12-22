@@ -1322,7 +1322,7 @@ function updateHud(st){const el=document.getElementById('hudTxt');if(!el)return;
   const end=e=>{if(touch.delete(e.pointerId))upd();};for(const n of['pointerup','pointercancel'])addEventListener(n,end,true);pad.addEventListener('lostpointercapture',end);
   pad.addEventListener('contextmenu',e=>e.preventDefault());
   const AK={ArrowUp:'u',ArrowDown:'d',ArrowLeft:'l',ArrowRight:'r'},ak=e=>AK[e.key]||AK[e.code];
-  const HK={u:'arU',d:'arD',l:'arL',r:'arR'},busy=()=>document.body.classList.contains('titling')||CITYUI.open||[...document.querySelectorAll('.modal,#help')].some(m=>m.offsetParent!==null||getComputedStyle(m).display!=='none');
+  const HK={u:'arU',d:'arD',l:'arL',r:'arR'},busy=()=>document.body.classList.contains('titling')||CITYUI.open||[...document.querySelectorAll('.modal,#help')].some(m=>!m.querySelector(':scope>.pfold')&&(m.offsetParent!==null||getComputedStyle(m).display!=='none'));
   addEventListener('keydown',e=>{const k=ak(e);if(!k||keyBinding||e.ctrlKey||e.altKey||e.metaKey||typing())return;if(!DRIVE.on&&busy())return;e.preventDefault();if(DRIVE.on){keys.add(k);upd();}else HELD.add(HK[k]);},true);
   addEventListener('keyup',e=>{const k=ak(e);if(!k)return;HELD.delete(HK[k]);if(keys.delete(k))upd();},true);
   addEventListener('blur',()=>{keys.clear();touch.clear();upd();});
@@ -1744,30 +1744,37 @@ afterLoad(()=>setTimeout(ngBoot,300));
 /* ==== 浮いている小窓をすべて引いて動かせる（作者の指示 2026-12-18） ====
    小窓の上のふちの真ん中にある「つまみ」を引くと動く。つまみを2回続けて押すと元の位置に戻る。「≡」→「小窓の位置を元に戻す」で全部戻る。
    位置は元の場所からのずれとして端末に覚える（crawlerPanelOff）。小窓の中身を作り直しても、ずれはそのまま。 */
+/* 小窓の大きさ（WK）と、バーだけに畳んだ小窓（WF）。画面と操作は js/win-ui.js（作者の指示 2026-12-22）。
+   all＝小窓ぜんぶの倍率、id＝1つだけ変えた倍率、pad＝移動リモコン。「⚙ 調整」はメニュー（pal）の中にあるので、いつもメニューと同じ倍率 */
+const WKV=[1,.9,.8,.7],WK=(()=>{const r={all:1,pad:1,id:{}};try{Object.assign(r,JSON.parse(localStorage.getItem('crawlerUiSize')||'{}'));}catch(e){}return r;})();
+const winK=id=>{if(id==='adjWin')id='pal';return clamp(+(WK.id[id]||WK.all)||1,.5,1.5);};
+const WF={on:new Set(),sh:{}};
 const PD={off:(()=>{try{return JSON.parse(localStorage.getItem(UIL.on?'crawlerPanelOffL':'crawlerPanelOff')||'{}');}catch(e){return{};}})(),fix:{},css:null};
-const PD_SEL='.panel[id],#tcPanel,#cbPanel,#perfBox,#funcp,#garageBox,#keypBox,#helpBox,#crewBox,#cbPickBox',PD_SKIP=new Set(['top','topMenu','adjWin','toast','bkConf','cfgp']);
+const PD_SEL='.panel[id],#tcPanel,#cbPanel,#perfBox,#funcp,#garageBox,#keypBox,#helpBox,#crewBox,#cbPickBox,#sndBox',PD_SKIP=new Set(['top','topMenu','adjWin','toast','bkConf','cfgp']);
 function pdApply(){if(!PD.css){PD.css=document.createElement('style');document.head.appendChild(PD.css);}
-  const ids=new Set([...Object.keys(PD.off),...Object.keys(PD.fix)]);
-  PD.css.textContent=[...ids].map(id=>{const o=PD.off[id]||[0,0],f=PD.fix[id]||[0,0];return`#${id}{translate:${Math.round(o[0]+f[0])}px ${Math.round(o[1]+f[1])}px !important}`;}).join('\n');}
+  const ids=new Set([...Object.keys(PD.off),...Object.keys(PD.fix),...Object.keys(WF.sh)]);
+  // 畳んでいる間は、バーが押した所に残るずれ（WF.sh）も足す。「⚙ 調整」は縮めたメニューの中にあるので、その分だけ割る
+  PD.css.textContent=[...ids].map(id=>{const o=PD.off[id]||[0,0],f=PD.fix[id]||[0,0],h=WF.on.has(id)&&WF.sh[id]||[0,0],k=id==='adjWin'?winK(id):1;return`#${id}{translate:${Math.round((o[0]+f[0]+h[0])/k)}px ${Math.round((o[1]+f[1]+h[1])/k)}px !important}`;}).join('\n');}
 function pdSave(){try{localStorage.setItem(UIL.on?'crawlerPanelOffL':'crawlerPanelOff',JSON.stringify(PD.off));}catch(e){}}
-function pdReset(){PD.off={};pdSave();pdApply();}
+function pdReset(){PD.off={};PD.fix={};pdSave();pdApply();}
 // つまみでも端でも、つかんでからの動かし方は同じ（小窓の中身が作り直されても途切れないよう、window で受ける）
 let PDR=null;
-function pdDragStart(el,e){const f=PD.fix[el.id]||[0,0],q=PD.off[el.id]||[0,0],o=[q[0]+f[0],q[1]+f[1]];if(f[0]||f[1]){PD.off[el.id]=o.slice();delete PD.fix[el.id];pdApply();}
-  PDR={el,x:e.clientX,y:e.clientY,o,id:e.pointerId,r:el.getBoundingClientRect()};}
-addEventListener('pointermove',e=>{const d=PDR;if(!d||e.pointerId!==d.id)return;e.preventDefault();e.stopPropagation();const r=d.r;
+// 少しも動かさずに離したら「押した」（tap＝上のバーのとき、小窓を畳む・開く）
+const PDTAP=6;
+function pdDragStart(el,e,tap){PDR={el,x:e.clientX,y:e.clientY,id:e.pointerId,r:el.getBoundingClientRect(),tap};}
+function pdBegin(d){d.mv=true;const id=d.el.id,f=PD.fix[id]||[0,0],q=PD.off[id]||[0,0];d.o=[q[0]+f[0],q[1]+f[1]];delete PD.fix[id];}
+addEventListener('pointermove',e=>{const d=PDR;if(!d||e.pointerId!==d.id)return;e.preventDefault();e.stopPropagation();if(!d.mv){if(Math.hypot(e.clientX-d.x,e.clientY-d.y)<PDTAP)return;pdBegin(d);}const r=d.r;
   const dx=clamp(e.clientX-d.x,Math.min(0,WM_-r.left),Math.max(0,innerWidth-WM_-r.right)),dy=clamp(e.clientY-d.y,Math.min(0,WM_-r.top),Math.max(0,innerHeight-WM_-r.bottom));PD.off[d.el.id]=[d.o[0]+dx,d.o[1]+dy];pdApply();},true);
-for(const ev of['pointerup','pointercancel'])addEventListener(ev,e=>{if(PDR&&e.pointerId===PDR.id){PDR=null;pdSave();}},true);
+for(const ev of['pointerup','pointercancel'])addEventListener(ev,e=>{const d=PDR;if(d&&e.pointerId===d.id){PDR=null;if(d.mv)pdSave();else if(d.tap&&ev==='pointerup')winTap(d.el.id,e);}},true);
 function pdGrip(el){if(!el.id||PD_SKIP.has(el.id)||el.tagName==='CANVAS'||el.querySelector(':scope>.pgrip'))return;const cs=getComputedStyle(el);if(cs.position==='static')return;
-  const g=document.createElement('div');g.className='pgrip';g.title='引いて動かす（2回続けて押すと元の位置）';el.appendChild(g);let lastT=0;
-  g.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();const now=performance.now();
-    if(now-lastT<350){delete PD.off[el.id];pdSave();pdApply();lastT=0;return;}lastT=now;pdDragStart(el,e);});
+  const g=document.createElement('div');g.className='pgrip';g.title='押すとバーだけに畳む・もう一度押すと開く／引くと動く／2回続けて押すと元の位置';g.dataset.n=WNAME[el.id]||'小窓';el.appendChild(g);
+  g.addEventListener('pointerdown',e=>{if(e.button)return;e.stopPropagation();e.preventDefault();pdDragStart(el,e,true);});
   for(const ev of['click','mousedown','touchstart'])g.addEventListener(ev,e=>e.stopPropagation(),{passive:true});}
 /* ---- 出てきた小窓をいつも画面の中に収める（作者の指示 2026-12-19） ----
    はみ出した分だけ画面の中へ戻す（PD.fix。覚えている場所 PD.off は変えない）。画面より大きい小窓は、縮めて中をスクロールできるようにする。
    「⚙ 調整」の小窓は、パレットの上と下の広い方へ出す。新しく小窓を作るときは WINS に id を足す。 */
-const WM_=6,WINS=['side','lvbar','viewbar','confirm','bkConf','selp','hudTop','hudCam','topMenu','funcp','perfBox','tcPanel','cbPanel','pal','palHelp','adjWin','garageBox','keypBox','helpBox','crewBox','cbPickBox','winMove'];
-const winTall=(el,h)=>{const k=h?Math.floor(h)+'px':'';if((el.dataset.fitH||'')===k)return;el.dataset.fitH=k;el.style.maxHeight=k||el.dataset.mh0||'';if(el.id!=='adjWin')el.style.overflowY=k?'auto':el.dataset.oy0||'';};
+const WM_=6,WINS=['side','lvbar','viewbar','confirm','bkConf','selp','hudTop','hudCam','topMenu','funcp','perfBox','tcPanel','cbPanel','pal','palHelp','adjWin','garageBox','keypBox','helpBox','crewBox','cbPickBox','sndBox','winMove'];
+const winTall=(el,h)=>{const k=h?Math.floor(h/winK(el.id))+'px':'';if((el.dataset.fitH||'')===k)return;el.dataset.fitH=k;el.style.maxHeight=k||el.dataset.mh0||'';if(el.id!=='adjWin')el.style.overflowY=k?'auto':el.dataset.oy0||'';};
 function winFit(id){const el=document.getElementById(id);if(!el||!el.offsetParent&&getComputedStyle(el).display==='none')return false;const r0=el.getBoundingClientRect();if(r0.width<2||r0.height<2)return false;
   if(el.dataset.mh0==null){el.dataset.mh0=el.style.maxHeight;el.dataset.oy0=el.style.overflowY;}
   const W_=innerWidth,H_=innerHeight,f=PD.fix[id]||[0,0];let lo=WM_,hi=H_-WM_,r=r0;
@@ -1807,7 +1814,7 @@ function edgeWinBtn(t,x,y,touch){const b=t&&t.closest&&t.closest('button,.it');i
 {let hot=null,eat=null,wait=null;const setHot=el=>{if(hot===el)return;if(hot)hot.classList.remove('wedge');hot=el;if(el)el.classList.add('wedge');document.documentElement.classList.toggle('wedgec',!!el);};
   addEventListener('pointerdown',e=>{eat=null;wait=null;if(e.button||PDR||!e.isPrimary)return;const tc=e.pointerType!=='mouse',el=edgeWin(e.target,e.clientX,e.clientY,tc);
     if(!el){const q=edgeWinBtn(e.target,e.clientX,e.clientY,tc);if(q)wait={el:q,e,id:e.pointerId};return;}
-    e.preventDefault();e.stopPropagation();setHot(el);eat=e.pointerId;if(el.id==='adjWin')el._grab(e);else pdDragStart(el,e);},true);
+    e.preventDefault();e.stopPropagation();setHot(el);eat=e.pointerId;if(el.id==='adjWin')el._grab(e);else{const y=e.clientY-el.getBoundingClientRect().top;pdDragStart(el,e,y<(tc?22:16));}},true);
   addEventListener('pointermove',e=>{const w=wait;if(w&&e.pointerId===w.id&&Math.hypot(e.clientX-w.e.clientX,e.clientY-w.e.clientY)>7){wait=null;eat=w.id;setHot(w.el);if(w.el.id==='adjWin')w.el._grab(w.e);else pdDragStart(w.el,w.e);}
     if(e.pointerType==='mouse'&&!e.buttons)setHot(edgeWin(e.target,e.clientX,e.clientY,false));},true);
   for(const ev of['pointerup','pointercancel'])addEventListener(ev,e=>{wait=null;if(e.pointerId===eat)setHot(null);},true);
@@ -1818,20 +1825,20 @@ function edgeWinBtn(t,x,y,touch){const b=t&&t.closest&&t.closest('button,.it');i
   const st=document.createElement('style');st.textContent='.wedge{outline:2px solid #ffc060;outline-offset:-1px}.wedgec,.wedgec *{cursor:move!important}.modal>.box,#crewBox,#cbPickBox{position:relative}';document.head.appendChild(st);}
 /* ---- 小窓をボタンで動かす（作者の指示 2026-12-19「ドラッグでだけ動かせるものはないようにする」） ----
    「≡」→「▣ 小窓をボタンで動かす」。出ている小窓を選び、10ドットか100ドットずつ動かす。新しい小窓は WINS と WNAME に足す。 */
-const WNAME={side:'車両データ',lvbar:'階',viewbar:'視点',pal:'部品の列',adjWin:'⚙ 調整・選んだ物',selp:'選択の帯',hudTop:'運転のカード',hudCam:'カメラ',funcp:'⚙ 機能',perfBox:'重さを測る',tcPanel:'歩行試験',cbPanel:'射撃の試験',garageBox:'車庫',keypBox:'キー設定',helpBox:'使い方',crewBox:'乗組員',cbPickBox:'車両を選ぶ',winMove:'この小窓'};
+const WNAME={side:'車両データ',lvbar:'階',viewbar:'視点',pal:'部品の列',adjWin:'⚙ 調整・選んだ物',selp:'選択の帯',hudTop:'運転のカード',hudCam:'カメラ',funcp:'⚙ 機能',perfBox:'重さを測る',tcPanel:'歩行試験',cbPanel:'射撃の試験',garageBox:'車庫',keypBox:'キー設定',helpBox:'使い方',crewBox:'乗組員',cbPickBox:'車両を選ぶ',sndBox:'音',confirm:'置く・やめる',winMove:'小窓の設定'};
 let WMV=null;
 const winSeen=id=>{const e=document.getElementById(id);if(!e)return false;const s=getComputedStyle(e),r=e.getBoundingClientRect();return r.width>2&&r.height>2&&s.visibility!=='hidden'&&r.right>0&&r.left<innerWidth&&r.bottom>0&&r.top<innerHeight;};
 function winNudge(id,mx,my){const el=document.getElementById(id);if(!el)return false;const r=el.getBoundingClientRect(),f=PD.fix[id]||[0,0],adj=id==='adjWin';let y0=WM_,y1=innerHeight-WM_;
   if(adj&&!UIL.on){const p=document.getElementById('pal').getBoundingClientRect();if(r.bottom<=p.top+2)y1=p.top-8;else y0=p.bottom+8;}// パレットに重ねない
   const dx=clamp(mx,Math.min(0,WM_-r.left),Math.max(0,innerWidth-WM_-r.right)),dy=clamp(my,Math.min(0,y0-r.top),Math.max(0,y1-r.bottom));if(Math.abs(dx)<1&&Math.abs(dy)<1)return false;delete PD.fix[id];
-  if(adj){ADJ.dx+=f[0]+dx;ADJ.dy+=f[1]+dy;el.style.transform=`translate(${ADJ.dx}px,${ADJ.dy}px)`;adjSave();pdApply();}
+  if(adj){ADJ.dx+=f[0]+dx;ADJ.dy+=f[1]+dy;adjPos();adjSave();pdApply();}
   else{const q=PD.off[id]||[0,0];PD.off[id]=[q[0]+f[0]+dx,q[1]+f[1]+dy];pdSave();pdApply();}return true;}
-function winHome(id){delete PD.fix[id];if(id==='adjWin'){ADJ.dx=ADJ.dy=0;document.getElementById(id).style.transform='translate(0px,0px)';adjSave();}else{delete PD.off[id];pdSave();}pdApply();}
+function winHome(id){delete PD.fix[id];if(id==='adjWin'){ADJ.dx=ADJ.dy=0;adjPos();adjSave();}else{delete PD.off[id];pdSave();}pdApply();}
 function winMoveUi(show){let w=document.getElementById('winMove');if(!w){w=document.createElement('div');w.id='winMove';w.className='panel';w.style.cssText='position:fixed;left:50%;top:80px;margin-left:-150px;width:300px;z-index:900;padding:16px 10px 10px;font-size:13px;display:none';document.body.appendChild(w);}
   const mark=id=>document.querySelectorAll('.wmsel').forEach(e=>{if(e.id!==id)e.classList.remove('wmsel');});
   if(show===false){WMV=null;mark();w.style.display='none';return;}w.style.display='block';const L=WINS.filter(i=>WNAME[i]&&winSeen(i));if(!L.includes(WMV))WMV=L[0]||null;mark(WMV);const el=WMV&&document.getElementById(WMV);if(el)el.classList.add('wmsel');
   const b=(d,t,s)=>`<button data-wd="${d}">${t}<br><small style="opacity:.7">${s}</small></button>`,row=(n,s)=>`<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:6px">${b(-n+',0','←',s)}${b(n+',0','→',s)}${b('0,'+-n,'↑',s)}${b('0,'+n,'↓',s)}</div>`;
-  w.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center"><b>▣ 動かす小窓を選ぶ</b><button data-wx>✕</button></div><div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:6px">${L.map(i=>`<button data-ww="${i}" class="${i===WMV?'on':''}">${WNAME[i]}</button>`).join('')}</div>${row(10,'少し')}${row(100,'大きく')}<button data-wh style="width:100%;margin-top:6px">↺ この小窓を最初の場所に</button>`;
+  w.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center"><b>▣ 変える小窓を選ぶ</b><button data-wx>✕</button></div><div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:6px">${L.map(i=>`<button data-ww="${i}" class="${i===WMV?'on':''}">${WNAME[i]}</button>`).join('')}</div>${row(10,'少し')}${row(100,'大きく')}<button data-wh style="width:100%;margin-top:6px">↺ この小窓を最初の場所に</button>`;
   w.querySelector('[data-wx]').onclick=()=>winMoveUi(false);w.querySelectorAll('[data-ww]').forEach(q=>q.onclick=()=>{WMV=q.dataset.ww;winMoveUi();});
   w.querySelectorAll('[data-wd]').forEach(q=>q.onclick=()=>{if(!WMV||!winSeen(WMV)){winMoveUi();return;}const [x,y]=q.dataset.wd.split(',').map(Number);if(!winNudge(WMV,x,y))toast('それ以上は動かせません（画面の端か、部品の列に当たります）');});
   w.querySelector('[data-wh]').onclick=()=>{if(WMV)winHome(WMV);};pdGrip(w);}
@@ -1853,8 +1860,8 @@ pdApply();pdScan();afterLoad(()=>setInterval(pdScan,600));
   tb.onclick=()=>{TESTMODE=!TESTMODE;try{localStorage.setItem('crawlerTestMode',TESTMODE?'1':'0');}catch(e){}tl();toast('試験モードを'+(TESTMODE?'オン':'オフ')+'にしました');};if(!BUILDMODE)menu.appendChild(tb);
   {const fb=document.createElement('button');const fl=()=>{fb.textContent='🔧 どこでも改造：'+(CFG.freeEdit?'オン（都市の外でも改造できる）':'オフ（改造は都市の中だけ）');};fl();
     fb.onclick=()=>{CFG.freeEdit=!CFG.freeEdit;fl();save();toast(CFG.freeEdit?'どこでも改造できます':'改造は都市の中でだけできます');};if(!BUILDMODE)menu.appendChild(fb);}
-  {const wb=document.createElement('button');wb.textContent='▣ 小窓をボタンで動かす';wb.onclick=()=>winMoveUi();menu.appendChild(wb);}
-  {const rb=document.createElement('button');rb.textContent='▣ 小窓の位置を全部元に戻す';rb.onclick=()=>{try{pdReset();}catch(e){}toast('小窓の位置を元に戻しました');};menu.appendChild(rb);}
+  {const wb=document.createElement('button');wb.textContent='▣ 小窓を1つずつ変える（大きさ・場所・畳む）';wb.onclick=()=>winMoveUi();menu.appendChild(wb);}
+  {const rb=document.createElement('button');rb.textContent='▣ 小窓の大きさ・場所・畳みを全部元に戻す';rb.id='bWinReset';rb.onclick=()=>{if(WUNDO){winUndoReset();toast('小窓を、戻す前の姿にしました');}else{winResetAll();toast('小窓を最初の大きさと場所に戻しました。「≡」の同じ所で取り消せます');}rb.textContent=WUNDO?'↩ 小窓を戻したのを取り消す':'▣ 小窓の大きさ・場所・畳みを全部元に戻す';};menu.appendChild(rb);}
   {const pb=document.createElement('button');pb.textContent='📊 重さを測る';pb.onclick=()=>perfToggle();menu.appendChild(pb);}
   {const pb=document.createElement('button'),tx=()=>pb.textContent='🖋 ペン画の風景：'+(PEN.on?'オン':'オフ');tx();pb.onclick=()=>{penToggle();tx();toast(PEN.on?'運転中の風景をペン画にします':'風景を元の見た目に戻しました');};menu.appendChild(pb);}
   {const pb=document.createElement('button'),tx=()=>pb.textContent='🎨 車両の水彩：'+(PEN.veh?'オン':'オフ');tx();pb.onclick=()=>{penVehToggle();tx();toast(PEN.veh?'運転中の車両にも水彩とペン画の効果を付けます':'車両を元の見た目に戻しました');};menu.appendChild(pb);}

@@ -345,7 +345,7 @@ body:not(.land) #lvbar,body:not(.land) #viewbar{max-height:var(--bh,none);overfl
   <div id="hudTop" class="panel"><div id="hudTxt"></div><button id="bDriveCam">視点を戻す</button></div>
   <div id="hudCam" class="panel"><div id="camSt"></div><span class="gl">回す</span><button data-dc="r1">⟲</button><button data-dc="r-1">⟳</button><span class="gl">ズーム</span><button data-dc="z-1">＋</button><button data-dc="z1">－</button><span class="gl">角度</span><button data-dc="t-1">見上げる</button><button data-dc="t1">見下ろす</button><span class="gl">左右へ</span><button data-dc="x-1" aria-label="カメラを左へ">←</button><button data-dc="x1" aria-label="カメラを右へ">→</button><button id="bWx">天気：晴れ</button><div id="tsRow"><span class="gl">時間の速さ</span><button data-ts="0">⏸ 停止</button><button data-ts="1">×1</button><button data-ts="2">×2</button><button data-ts="3">×3</button><button data-ts="5">×5</button><button data-ts="10">×10</button><button data-ts="20">×20</button><button data-ts="30">×30</button></div></div>
   <div id="hudCards"></div>
-  <div id="dpad"><button data-dp="u" style="grid-area:1/2">▲</button><button data-dp="l" style="grid-area:2/1">◀</button><div class="dc" style="grid-area:2/2"></div><button data-dp="r" style="grid-area:2/3">▶</button><button data-dp="d" style="grid-area:3/2">▼</button><button data-dp="sl" style="grid-area:3/1;display:none" aria-label="左へ平行移動">⇤<small>横へ</small></button><button data-dp="sr" style="grid-area:3/3;display:none" aria-label="右へ平行移動">⇥<small>横へ</small></button></div>
+  <div id="dpad"><button data-dp="u" style="grid-area:1/2" aria-label="前進">▲</button><button data-dp="l" style="grid-area:2/1" aria-label="左へ曲がる">◀</button><div class="dc" style="grid-area:2/2"></div><button data-dp="r" style="grid-area:2/3" aria-label="右へ曲がる">▶</button><button data-dp="d" style="grid-area:3/2" aria-label="後退">▼</button><button data-dp="sl" style="grid-area:3/1;display:none" aria-label="左へ平行移動">⇤<small>横へ</small></button><button data-dp="sr" style="grid-area:3/3;display:none" aria-label="右へ平行移動">⇥<small>横へ</small></button></div>
   <canvas id="minimap" class="panel" width="180" height="180"></canvas>
 </div>
 <div id="toast"></div>
@@ -446,6 +446,7 @@ body:not(.land) #lvbar,body:not(.land) #viewbar{max-height:var(--bh,none);overfl
 <script src="js/field-data.js?v=20261222z3"></script>
 <script src="js/sample-data.js?v=20261222z3"></script>
 <script src="js/vehicle.js?v=20261222z3"></script>
+<script src="js/win-ui.js?v=20261222z3"></script><script src="js/pad-art.js?v=20261222z3"></script>
 <script src="js/body-blocks.js?v=20261222z3"></script>
 <script src="js/cycle-parts.js?v=20261222z3"></script><script src="js/cycle-body.js?v=20261222z3"></script><script src="js/cycle-illust.js?v=20261222z3"></script><script src="js/cycle-std.js?v=20261222z3"></script><script src="js/cycle.js?v=20261222z3"></script><script src="js/cycle-move.js?v=20261222z3"></script><script src="js/cycle-tab.js?v=20261222z3"></script>
 <script src="js/ends-kit.js?v=20261222z3"></script>
