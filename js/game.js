@@ -625,6 +625,7 @@ float rmH(int i,int j,int k){return texelFetch(uRoom,ivec2(i+1,k*(int(uRG.y)+2)+
 float h3(vec3 p){p=fract(p*0.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
   return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
+//@MTL_F
 // 汚れ：下ほど泥と油の黒ずみ、上の面に砂ぼこり、角やはげた所に地の金属。さびだらけは、さびの染みと縦のたれ
 vec3 grime(vec3 a,vec3 n,float dl){vec3 q=vLoc;float y=q.y-uDirtY,s=dl>1.5?1.:0.;
   float big=vn(q*1.3),mid=vn(q*4.1+7.),fine=vn(q*13.+3.);
@@ -751,6 +752,7 @@ void main(){
     // スーツ：絵の色を貼る（js/suit.js の psTex）。塗ったときは、線と陰を残して色だけ変える（0.25＝色の付いた所だけ・0.3＝全部）
     if(vTx.y<-.5){float ly=floor((-vTx.y-1.)*.5+.001);a=textureGrad(uSuit,vec3(vTx.x,-vTx.y-1.-2.*ly,ly),tdx,tdy).rgb;sh=mix(sh,1.,.5);
       if(vk>.1){float l=dot(a,vec3(.3,.59,.11)),mx=max(a.r,max(a.g,a.b)),mn=min(a.r,min(a.g,a.b));a=mix(a,vCol*min(l/.4,1.7),vk>.28?1.:smoothstep(.12,.24,(mx-mn)/max(mx,.01)));}}
+    //@MTL_C
     if(dl>0.5)a=max(vec3(0.),mix(a,grime(a,n,dl),uTn[8].w));float dk=1.;if(uDOn>0.5)a=dmgCol(a,dq,dm,dk);c=uLand>1.5?vehLit(a*dk,n):a*sh*dk*uLight;
     if((vk>.05&&vk<.1)||(vk>.35&&vk<.5)){vec3 hv=normalize(normalize(uEye-vWorld)+uLD);float hs=max(0.,dot(n,hv));c+=(pow(hs,40.)*.34+pow(hs,9.)*.03)*uTn[7].w*uLight*dk;}if(hg>0.){vec3 hv=normalize(normalize(uEye-vWorld)+uLD);c+=pow(max(0.,dot(n,hv)),26.)*hg*uLight;}} // つや（部品の gl）
   if(uFogOn>1.5){float d=distance(vWorld,uEye)*(1.-0.8*clamp((vWorld.y-uEye.y+5.)/170.,0.,1.));float t=clamp((d-uFogD.x)/max(1.,uFogD.y),0.,1.);t=1.-(1.-t)*(1.-t);if(uFogOn>2.99&&t>0.985)discard;c=mix(c,uFog,t*min(1.,uFogOn-2.));}
@@ -822,8 +824,8 @@ function mkProg(vs,fs){vs=humVs(vs,fs);/* 人の塗り方の値。FS_MAIN を使
   tnReg(p,u);return{p,u,a};
 }
 let PM,PL,PN,PS;
-glPre(VS_MAIN,FS_MAIN);glPre(VS_LINK,FS_MAIN);
-function glInit(){if(!gl)return;PM=mkProg(VS_MAIN,FS_MAIN);PL=mkProg(VS_LINE,FS_LINE);PN=mkProg(VS_LINK,FS_MAIN);PS=mkProg(VS_SPR,FS_SPR);for(const q of[PM,PN])if(q.u.uSuit){gl.useProgram(q.p);gl.uniform1i(q.u.uSuit,7);}}
+const FS_VEH=mtlVeh(FS_MAIN);glPre(VS_MAIN,FS_VEH);glPre(VS_LINK,FS_MAIN);
+function glInit(){if(!gl)return;PM=mkProg(VS_MAIN,FS_VEH);PL=mkProg(VS_LINE,FS_LINE);PN=mkProg(VS_LINK,FS_MAIN);PS=mkProg(VS_SPR,FS_SPR);for(const q of[PM,PN])if(q.u.uSuit){gl.useProgram(q.p);gl.uniform1i(q.u.uSuit,7);}}
 /* ---- メッシュ作成 ---- */
 const STRIDE=12; // pos3 nor3 col3 kind1 wrap2
 const _colCache={};
@@ -841,7 +843,7 @@ function geomFromParts(parts,opt){
       const c=f.tp||f.c,cr=c[0]/255,cg=c[1]/255,cb=c[2]/255,n=f.n,v=f.v;
       // 色の付いた面は塗り替えられる印（0.25）。灰色・黒（ゴムや鉄）はそのまま
       let kind=kind0;if(!kind){const mx=Math.max(cr,cg,cb),mn=Math.min(cr,cg,cb);if(mx>0.16&&(mx-mn)/mx>0.17)kind=p.gl?0.4:0.25;else if(p.gl)kind=0.07;}{const dd=f.dt!=null?f.dt:p.dirt;if(!kind0&&dd)kind+=10*dd;}if(f.uv){const dd=p.dirt||0;kind=(f.tp?(p.ga?0.3:0.25):0)+10*dd;}if(f.ek)kind=f.ek;if(f.wk)kind=f.wk;/* wk＝地面と同じ描き方（0.36）〜ぬれた面（0.49） */if(f.gd)kind=-1-kind0; // 街の粗い地面の印（近くでは描かない）
-      const wx=f.dc?f.dc:wx0,wf=f.dc?(f.wk?-0.4:p.wl?-0.3:-0.25):f.wk?0.2:wf0; // −0.25＝面に貼った板（−1以下はスーツの絵）、0.2・−0.4＝ぬれた地面の描き方をする面（−0.4は貼った板）
+      const wx=f.dc?f.dc:f.mt&&!kind0?20+f.mt:wx0,wf=f.dc?(f.wk?-0.4:p.wl?-0.3:-0.25):f.wk?0.2:wf0; // −0.25＝面に貼った板（−1以下はスーツの絵）、0.2・−0.4＝ぬれた地面の描き方をする面（−0.4は貼った板）
       if(SN){const m=SN[fi++],Q=i=>{const q=v[i],k=m[i];T.push(q[0],q[1],q[2],k[0],k[1],k[2],cr,cg,cb,kind,f.uv?f.uv[i*2]:wx,f.uv?-1-2*p.tex-f.uv[i*2+1]:wf);};for(let i=1;i+1<v.length;i++){Q(0);Q(i);Q(i+1);}continue;}
       const P=(q)=>T.push(q[0],q[1],q[2],n[0],n[1],n[2],cr,cg,cb,kind,wx,wf);
       if(f.ot){/* 鉱石の筋が通る面（js/mine.js の stSeam）：筋の真ん中からの遠さを点ごとに持たせ、絵は landCol が描く */for(let i=1;i+1<v.length;i++)for(const k of[0,i,i+1]){const q=v[k],a=f.vn&&f.vn[k];T.push(q[0],q[1],q[2],...(a?a.slice(0,6):[n[0],n[1],n[2],cr,cg,cb]),0.11+0.23*Math.max(0,Math.min(1,0.5+f.od[k]/24)),f.ot,0);}}
@@ -1282,8 +1284,16 @@ const dcamMid=()=>(L*1.55+14)*TN.camD;
    速いほど少し引く。自分で視点を回したときは、走っていれば2.5秒後に後ろへ戻る。「自由」は、今までどおり自分では動かない。
    a・d＝今のカメラに足してある遅れの角度と引きの距離（めざす向き camGoal には入れない） */
 const CFO={on:(()=>{try{return localStorage.getItem('crawlerCamF')==='1';}catch(e){return false;}})(),a:0,d:0,h:null,t:0};
-function camFollow(on){CFO.on=on;try{localStorage.setItem('crawlerCamF',on?'1':'0');}catch(e){}CFO.t=0;if(on&&DRIVE.on)setDriveCam();camFUi();}
-function camFUi(){for(const[id,v]of[['bCamF',true],['bCamN',false]]){const b=document.getElementById(id);if(b){b.classList.toggle('on',CFO.on===v);b.setAttribute('aria-pressed',String(CFO.on===v));}}}
+// カメラの種類：follow 追従・free 自由・side 横・front 前・top 真上（作者の選択 2026-12-23）。覚えるのは追従か自由かだけ（f）。横・前・真上は、向きが決まったカメラ
+//  横・前・真上のときに自分で視点を回す・ずらすと「自由」になる。寄る・離れるだけなら、そのまま。「視点を戻す」で、追従か自由へ戻って後ろから
+const CMODE={k:CFO.on?'follow':'free',f:CFO.on,s:1};
+function camSet(k){CMODE.k=k;CFO.on=k==='follow';CFO.t=0;camFUi();}
+function camFollow(on){CMODE.f=on;try{localStorage.setItem('crawlerCamF',on?'1':'0');}catch(e){}camSet(on?'follow':'free');if(on&&DRIVE.on)setDriveCam();}
+function camMode(k){if(k==='follow'||k==='free'){camFollow(k==='follow');return;}CMODE.s=k==='side'&&CMODE.k==='side'?-CMODE.s:1;camSet(k);dcamApply();
+  const y=k==='side'?-Math.PI/2*CMODE.s:k==='front'?Math.PI:0,fit=n=>n*focal/CW,d=k==='side'?Math.max(dcamMid(),fit(L*1.12)+W/2):k==='top'?dcamMid()*1.25:dcamMid();
+  const b=-Math.PI/2*FRONT+y;camGoal={yaw:b+Math.round((cam.yaw-b)/(2*Math.PI))*2*Math.PI,pitch:k==='top'?camPMax():k==='side'?.16:.2,dist:Math.min(d,(L*3.2+34)*TN.camD),tx:0,tz:0};}
+const camFree=()=>{if(DRIVE.on&&CMODE.k!=='follow'&&CMODE.k!=='free')camSet('free');};
+let camFUi=()=>{}; // 絵のボタンに出す（js/cam-ui.js が入れ替える）
 function cfoTick(dt){let dh=CFO.h==null?0:VEH.h-CFO.h;CFO.h=VEH.h;dh=Math.atan2(Math.sin(dh),Math.cos(dh));const on=CFO.on&&DRIVE.on&&!TC.on;
   if(!on){CFO.a*=Math.exp(-dt*5);CFO.d*=Math.exp(-dt*5);if(Math.abs(CFO.a)<1e-4&&Math.abs(CFO.d)<.01)CFO.a=CFO.d=0;}
   else{if(Math.abs(dh)<.6)CFO.a=clamp((CFO.a+dh)*Math.exp(-dt*.95),-.5,.5);const v=Math.abs(VEH.v)/(DRIVE_TEST*25);CFO.d+=(cam.dist*.22*Math.min(1,v)-CFO.d)*(1-Math.exp(-dt*1.2));
@@ -1291,9 +1301,9 @@ function cfoTick(dt){let dh=CFO.h==null?0:VEH.h-CFO.h;CFO.h=VEH.h;dh=Math.atan2(
   cam.yaw+=CFO.a;cam.dist+=CFO.d;}
 function camG(){CFO.t=performance.now();const d={yaw:cam.yaw-CFO.a,pitch:cam.pitch,dist:cam.dist-CFO.d,tx:cam.tx,tz:cam.tz};camGoal=Object.assign(d,camGoal||{},{k:16});return camGoal;}
 // 回す・傾ける（ラジアン）、近づく・離れる（倍）、左右・上下へずらす（画面の点）
-function camTurn(dy,dp){const g=camG();g.yaw+=dy;g.pitch=clamp(g.pitch+dp,camPMin(),camPMax());if(!DRIVE.on){if(planView&&g.pitch<1.4){planView=false;curView='iso';VS.cutKey='';if(CAMHOLD)CAMHOLD.re=1;else renderViewBar();}}}
+function camTurn(dy,dp){camFree();const g=camG();g.yaw+=dy;g.pitch=clamp(g.pitch+dp,camPMin(),camPMax());if(!DRIVE.on){if(planView&&g.pitch<1.4){planView=false;curView='iso';VS.cutKey='';if(CAMHOLD)CAMHOLD.re=1;else renderViewBar();}}}
 function camZoom(m){const g=camG();g.dist=DRIVE.on?clamp(g.dist*m,(L*0.5+5)*TN.camD,(L*3.2+34)*TN.camD):clamp(g.dist*m,4,140);}
-function camPan(dx,dy){const g=camG(),c=Object.assign({},cam);cam.tx=g.tx;cam.tz=g.tz;cam.yaw=g.yaw;cam.pitch=g.pitch;cam.dist=g.dist;panBy(dx,dy);g.tx=cam.tx;g.tz=cam.tz;Object.assign(cam,c);}
+function camPan(dx,dy){camFree();const g=camG(),c=Object.assign({},cam);cam.tx=g.tx;cam.tz=g.tz;cam.yaw=g.yaw;cam.pitch=g.pitch;cam.dist=g.dist;panBy(dx,dy);g.tx=cam.tx;g.tz=cam.tz;Object.assign(cam,c);}
 // 押している間ずっと動かすボタン。what＝r 回す・t 角度・z ズーム・x 左右・y 上下、d＝向き
 let CAMHOLD=null;
 function camRun(h,dt){const k=h[0],d=h[1];if(k==='r')camTurn(d*dt*1.5,0);else if(k==='t')camTurn(0,d*dt*0.8);else if(k==='z')camZoom(Math.exp(d*dt*1.1));else if(k==='x')camPan(-d*dt*420,0);else camPan(0,-d*dt*420);}
@@ -1302,11 +1312,9 @@ for(const ev of['pointerup','pointercancel'])addEventListener(ev,e=>{if(CAMHOLD&
 addEventListener('blur',()=>{CAMHOLD=null;});
 function camTick(dt){if(CAMHOLD)camRun(CAMHOLD.h,dt);if(!DRIVE.on)CFO.a=CFO.d=0;cam.yaw-=CFO.a;cam.dist-=CFO.d;
   const g=camGoal;if(g){const k=1-Math.exp(-dt*(g.k||TN.camS));let on=false;for(const n of['yaw','pitch','dist','tx','tz']){if(g[n]==null)continue;const d=g[n]-cam[n],e=n==='dist'?0.02:n[0]==='t'?0.01:0.001;if(Math.abs(d)<e)cam[n]=g[n];else{cam[n]+=d*k;on=true;}}if(!on&&!CAMHOLD)camGoal=null;}
-  cfoTick(dt);if(DRIVE.on)dcamLabel();}
-function dcamLabel(){const el=document.getElementById('camSt');if(!el)return;const D=180/Math.PI,y=cam.yaw-CFO.a+Math.PI/2*FRONT,r=Math.round(Math.abs(Math.atan2(Math.sin(y),Math.cos(y)))*D),p=Math.round(cam.pitch*D);
-  const t=(r<3?(CFO.on?'追従':'後ろから'):r>177?'前から':'回転'+r+'°')+'・'+Math.round(cam.dist-CFO.d)+'m・'+(p<0?'見上げる'+-p+'°':'見下ろす'+p+'°');if(el.textContent!==t)el.textContent=t;}
+  cfoTick(dt);}
 function dcamApply(){cam.ty=FY+1.6+TN.camH;}
-function setDriveCam(){dcamApply();const b=-Math.PI/2*FRONT;camGoal={yaw:b+Math.round((cam.yaw-b)/(2*Math.PI))*2*Math.PI,pitch:TN.camP1,dist:dcamMid(),tx:0,tz:0};}
+function setDriveCam(){dcamApply();camSet(CMODE.f?'follow':'free');const b=-Math.PI/2*FRONT;camGoal={yaw:b+Math.round((cam.yaw-b)/(2*Math.PI))*2*Math.PI,pitch:TN.camP1,dist:dcamMid(),tx:0,tz:0};}
 // 画面の表示（速度・地面・近くの場所・小地図）
 function updateHud(st){const el=document.getElementById('hudTxt');if(!el)return;warnTick();DRIVE.hudT=(DRIVE.hudT||0)+1;if(DRIVE.hudT%6)return;cityBtnTick();
   const [p,d]=nearestPlace();const kmh=Math.round(Math.hypot(VEH.v,VEH.vs||0)/3/DRIVE_TEST*3.6*10)/10;const [fx,fz]=fwdW();const deg=(Math.atan2(fx,-fz)*180/Math.PI+360)%360;const dir=['北','北東','東','南東','南','南西','西','北西'][Math.round(deg/45)%8];
@@ -1347,10 +1355,8 @@ const FANG={W:248,H:260,X:124,Y:140,R:134,r0:47,HB:36,RB:116,A:62*Math.PI/180,B:
   addEventListener('blur',()=>{keys.clear();touch.clear();upd();});
   // 運転中に押したボタンが、次のスペースや Enter でもう一度押されないようにする
   addEventListener('click',e=>{const b=DRIVE.on&&e.detail&&e.target.closest&&e.target.closest('button');if(b)b.blur();});})();
-document.getElementById('bCamF').onclick=()=>camFollow(true);document.getElementById('bCamN').onclick=()=>camFollow(false);camFUi();
 document.getElementById('bDriveCam').onclick=()=>setDriveCam();
-document.querySelectorAll('#hudCam [data-dc]').forEach(b=>{const v=b.dataset.dc;camHold(b,v[0],+v.slice(1));});
-document.getElementById('bWx').onclick=()=>{WX.mode=(WX.mode+1)%3;WX.storm=WX.mode===2;wxLabel();if(!timeScale)wxTick(9);toast(['天気を自動にしました（場所と時刻で変わります）','晴れにしました','砂嵐が来ました。遠くが見えなくなります'][WX.mode]);};
+function wxSet(m){WX.mode=m;WX.storm=m===2;wxLabel();if(!timeScale)wxTick(9);}
 
 /* ---- 資源の場所：見つける・調べる・掘る ---- */
 let RADAR={t:0,r:0},SITE={cur:null,msg:'',rate:0,saveT:0};
@@ -1770,7 +1776,7 @@ const WKV=[1,.9,.8,.7],WK=(()=>{const r={all:1,pad:1,id:{}};try{Object.assign(r,
 const winK=id=>{if(id==='adjWin')id='pal';return clamp(+(WK.id[id]||WK.all)||1,.5,1.5);};
 const WF={on:new Set(),sh:{}};
 const PD={off:(()=>{try{return JSON.parse(localStorage.getItem(UIL.on?'crawlerPanelOffL':'crawlerPanelOff')||'{}');}catch(e){return{};}})(),fix:{},css:null};
-const PD_SEL='.panel[id],#tcPanel,#cbPanel,#perfBox,#funcp,#garageBox,#keypBox,#helpBox,#crewBox,#cbPickBox,#sndBox',PD_SKIP=new Set(['top','topMenu','adjWin','toast','bkConf','cfgp']);
+const PD_SEL='.panel[id],#tcPanel,#cbPanel,#perfBox,#funcp,#garageBox,#keypBox,#helpBox,#crewBox,#cbPickBox,#sndBox',PD_SKIP=new Set(['top','hudCam','hudSky','topMenu','adjWin','toast','bkConf','cfgp']);
 function pdApply(){if(!PD.css){PD.css=document.createElement('style');document.head.appendChild(PD.css);}
   const ids=new Set([...Object.keys(PD.off),...Object.keys(PD.fix),...Object.keys(WF.sh)]);
   // 畳んでいる間は、バーが押した所に残るずれ（WF.sh）も足す。「⚙ 調整」は縮めたメニューの中にあるので、その分だけ割る
@@ -1793,7 +1799,7 @@ function pdGrip(el){if(!el.id||PD_SKIP.has(el.id)||el.tagName==='CANVAS'||el.que
 /* ---- 出てきた小窓をいつも画面の中に収める（作者の指示 2026-12-19） ----
    はみ出した分だけ画面の中へ戻す（PD.fix。覚えている場所 PD.off は変えない）。画面より大きい小窓は、縮めて中をスクロールできるようにする。
    「⚙ 調整」の小窓は、パレットの上と下の広い方へ出す。新しく小窓を作るときは WINS に id を足す。 */
-const WM_=6,WINS=['side','lvbar','viewbar','confirm','bkConf','selp','hudTop','hudCam','topMenu','funcp','perfBox','tcPanel','cbPanel','pal','palHelp','adjWin','garageBox','keypBox','helpBox','crewBox','cbPickBox','sndBox','winMove'];
+const WM_=6,WINS=['side','lvbar','viewbar','confirm','bkConf','selp','hudTop','hudCam','hudSky','topMenu','funcp','perfBox','tcPanel','cbPanel','pal','palHelp','adjWin','garageBox','keypBox','helpBox','crewBox','cbPickBox','sndBox','winMove'];
 const winTall=(el,h)=>{const k=h?Math.floor(h/winK(el.id))+'px':'';if((el.dataset.fitH||'')===k)return;el.dataset.fitH=k;el.style.maxHeight=k||el.dataset.mh0||'';if(el.id!=='adjWin')el.style.overflowY=k?'auto':el.dataset.oy0||'';};
 function winFit(id){const el=document.getElementById(id);if(!el||!el.offsetParent&&getComputedStyle(el).display==='none')return false;const r0=el.getBoundingClientRect();if(r0.width<2||r0.height<2)return false;
   if(el.dataset.mh0==null){el.dataset.mh0=el.style.maxHeight;el.dataset.oy0=el.style.overflowY;}
@@ -1845,7 +1851,7 @@ function edgeWinBtn(t,x,y,touch){const b=t&&t.closest&&t.closest('button,.it');i
   const st=document.createElement('style');st.textContent='.wedge{outline:2px solid #ffc060;outline-offset:-1px}.wedgec,.wedgec *{cursor:move!important}.modal>.box,#crewBox,#cbPickBox{position:relative}';document.head.appendChild(st);}
 /* ---- 小窓をボタンで動かす（作者の指示 2026-12-19「ドラッグでだけ動かせるものはないようにする」） ----
    「≡」→「▣ 小窓をボタンで動かす」。出ている小窓を選び、10ドットか100ドットずつ動かす。新しい小窓は WINS と WNAME に足す。 */
-const WNAME={side:'車両データ',lvbar:'階',viewbar:'視点',pal:'部品の列',adjWin:'⚙ 調整・選んだ物',selp:'選択の帯',hudTop:'運転のカード',hudCam:'カメラ',funcp:'⚙ 機能',perfBox:'重さを測る',tcPanel:'歩行試験',cbPanel:'射撃の試験',garageBox:'車庫',keypBox:'キー設定',helpBox:'使い方',crewBox:'乗組員',cbPickBox:'車両を選ぶ',sndBox:'音',confirm:'置く・やめる',winMove:'小窓の設定'};
+const WNAME={side:'車両データ',lvbar:'階',viewbar:'視点',pal:'部品の列',adjWin:'⚙ 調整・選んだ物',selp:'選択の帯',hudTop:'運転のカード',hudCam:'カメラのボタン',hudSky:'天気と時間のボタン',funcp:'⚙ 機能',perfBox:'重さを測る',tcPanel:'歩行試験',cbPanel:'射撃の試験',garageBox:'車庫',keypBox:'キー設定',helpBox:'使い方',crewBox:'乗組員',cbPickBox:'車両を選ぶ',sndBox:'音',confirm:'置く・やめる',winMove:'小窓の設定'};
 let WMV=null;
 const winSeen=id=>{const e=document.getElementById(id);if(!e)return false;const s=getComputedStyle(e),r=e.getBoundingClientRect();return r.width>2&&r.height>2&&s.visibility!=='hidden'&&r.right>0&&r.left<innerWidth&&r.bottom>0&&r.top<innerHeight;};
 function winNudge(id,mx,my){const el=document.getElementById(id);if(!el)return false;const r=el.getBoundingClientRect(),f=PD.fix[id]||[0,0],adj=id==='adjWin';let y0=WM_,y1=innerHeight-WM_;

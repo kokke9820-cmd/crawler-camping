@@ -1265,7 +1265,7 @@ function bkFaces(B,col){const n=norm(B.n),t=norm(B.t),v=norm(v3.cross(n,t)),o=[B
         const c=lerp3(lerp3(q[0],q[1],(x+0.5)/n1),lerp3(q[3],q[2],(x+0.5)/n1),(y+0.5)/n2);o.push({c:f.c,fx:f.fx,ek:f.ek,q:g,r:[c[0]+(f.r[0]-(q[0][0]+q[2][0])/2),c[1]+(f.r[1]-(q[0][1]+q[2][1])/2),c[2]+(f.r[2]-(q[0][2]+q[2][2])/2)]});}return o;}):L0;
   return L1.map(f=>{const g=polyFace(f.q.map(P),f.c||col,P(f.r));if(f.fx)g.fx=1;if(f.ek)g.ek=f.ek;return g;});}
 // ブロックの見た目（装甲の模様）：面ごとに、面の上へ板・タイル・格子を並べる
-const BKK={plain:'無地',bolt:'ボルト留めの装甲板',era:'反応装甲のタイル',slat:'すのこの格子',rib:'波板',patch:'つぎはぎの鉄板',rivet:'リベットの継ぎ目',panel:'パネル',vent:'通気グリル',pipes:'配管',hex:'六角',checker:'滑り止めの縞鋼板',weld:'溶接の継ぎ目',perf:'穴あき板',wood:'木の板張り',rubber:'ゴムのマット',tile:'セラミックのタイル'};
+const BKK={plain:'無地',bolt:'ボルト留めの装甲板',era:'反応装甲のタイル',slat:'すのこの格子',rib:'波板',patch:'つぎはぎの鉄板',rivet:'リベットの継ぎ目',panel:'パネル',vent:'通気グリル',pipes:'配管',hex:'六角',checker:'滑り止めの縞鋼板',weld:'溶接の継ぎ目',perf:'穴あき板',wood:'木の板張り',rubber:'ゴムのマット',tile:'セラミックのタイル',tin:'さびたトタンの重ね張り',tire:'古タイヤの張り合わせ',cage:'鉄筋かごの石積み',mech:'メカの多層装甲',fin:'放熱フィンと発光溝',bone:'むき出しの内部骨格'};
 function obox(F,c,e1,e2,n,x0,x1,y0,y1,z0,z1,col){const P=(x,y,z)=>[c[0]+e1[0]*x+e2[0]*y+n[0]*z,c[1]+e1[1]*x+e2[1]*y+n[1]*z,c[2]+e1[2]*x+e2[2]*y+n[2]*z];
   const v=[P(x0,y0,z0),P(x1,y0,z0),P(x1,y1,z0),P(x0,y1,z0),P(x0,y0,z1),P(x1,y0,z1),P(x1,y1,z1),P(x0,y1,z1)],ref=P((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);
   for(const q of[[4,5,6,7],[0,1,5,4],[1,2,6,5],[2,3,7,6],[3,0,4,7]])F.push(polyFace(q.map(i=>v[i]),col,ref));}
@@ -2920,7 +2920,7 @@ EXTTABS['ブロック']=()=>{const B=(a,v,on,n,sm,ic)=>`<button class="it${on?' 
     +SEP('垂直に回す（起こす・倒す）')+SV('垂直',(BKS.xr||0)+'°')+`<button class="it" data-bkxr="-45">⇡<small>45°</small></button><button class="it" data-bkxr="-15">↑<small>15°</small></button><button class="it" data-bkxr="15">↓<small>15°</small></button><button class="it" data-bkxr="45">⇣<small>45°</small></button>`
     +SEP('面の上でひねる')+SV('ひねり',BKS.r+'°')+`<button class="it" data-bkr="-45">⟲<small>45°</small></button><button class="it" data-bkr="45">⟳<small>45°</small></button><button class="it" data-bkr0="1">↺<small>回すのを元に</small></button>`
     +B('bkmir',1,BKS.mir,'左右対称',BKS.mir?'反対側にも貼る':'片側だけ')+SNAPBTNS();
-  h+=SEP('見た目')+Object.keys(BKK).map(k=>B('bkk',k,BKS.k===k,BKK[k],'')).join('');
+  h+=SEP('見た目')+Object.keys(BKK).map(k=>B('bkk',k,BKS.k===k,BKK[k],'',bkkIc(k))).join('');
   h+=SEP('細部（いくつでも）')+Object.keys(BKDT).map(k=>B('bkdt',k,BKS.d.includes(k),BKDT[k],BKS.d.includes(k)?'付ける':'なし')).join('')+B('bkdt','',false,'細部を外す','全部なし');
   h+=SEP('貼った物を変える')+T('blkPaint','🖌','塗り直す','見た目・細部')+T('blkSize','⤢','形を合わせる','今の形・大きさに')+T('blkDel','✕','外す','タップ');
   return h+`<div style="padding:4px 10px;color:var(--dim);font-size:12px;max-width:270px">形を選んで、車両の壁・屋根・貼ったブロックの面をタップすると、そこに貼り付きます（面に沿って外へ厚みが出ます）。大きさ・向き・見た目は「⚙ 調整」の小窓で選びます。色は「🎨 塗装」の「大型ブロック」で塗ります。外すのは「撤去」です</div>`;};
@@ -3248,7 +3248,7 @@ function selWinHtml(){const B=selbB();let h='';
     h+='<div class="ahd">面の上でひねる</div>'+SB('r-45','⟲','左へ','45°')+SB('r-15','↶','左へ','15°')+SB('r+15','↷','右へ','15°')+SB('r+45','⟳','右へ','45°')+SB('b0r','↺','最初の向き',null);
     h+=SNAPBTNS(true)+'<div class="ahd">動かす（面に沿って0.25mずつ。ブロックをつかんでドラッグすると面に沿って動く）</div>'+SB('mt-','←','横へ','−0.25m')+SB('mt+','→','横へ','+0.25m')+SB('mv+','↑','上へ','+0.25m')+SB('mv-','↓','下へ','−0.25m')+SB('mn+','⇱','浮かす','外へ')+SB('mn-','⇲','沈める','内へ')+SB('b0o','↺','最初の位置',null);
     h+=bkDeformHtml(B);
-    h+='<div class="ahd">見た目</div>'+Object.keys(BKK).map(k=>SB('k:'+k,'',BKK[k],null,(B.k||'plain')===k)).join('')+SB('b0k','↺','最初の見た目',null);
+    h+='<div class="ahd">見た目</div>'+Object.keys(BKK).map(k=>SB('k:'+k,bkkIc(k),BKK[k],null,(B.k||'plain')===k)).join('')+SB('b0k','↺','最初の見た目',null);
     h+='<div class="ahd">そのほか</div>'+SB('bdup','⧉','複製','横にずらして')+SB('bdel','✕','外す',SELB.m!=null?'左右とも':'')+SB('bx','','選ぶのをやめる',null);
     return h;}
   const its=items.filter(o=>selSet.has(o.id));if(!its.length)return '';const one=its.length===1?its[0]:null;
@@ -4518,8 +4518,8 @@ var DIRTYV=0.5,DIRTYT=0;function DIRTY(){const t=performance.now();if(t-DIRTYT>7
 // 色の一覧は1つ（今までの車体の色・足回りなどの色・幌の色を合わせた物）
 const PCOLS=(()=>{const L0=[].concat(BODYCOLS,GEARCOLS,HOROCOLS),seen=new Set(),o=[];for(const [c,n] of L0){const k=c.toLowerCase();if(seen.has(k))continue;seen.add(k);o.push([c,n]);}return o;})();
 // 材質17種類（外壁の材質とブロックの見た目を合わせ、6種類を足した）
-const MATS={plain:'平板',rib:'波板',rivet:'リベット',panel:'パネル',vent:'通気グリル',pipes:'配管',hex:'六角',bolt:'ボルト留めの装甲板',era:'反応装甲',slat:'すのこ',patch:'つぎはぎ',checker:'縞鋼板',weld:'溶接の継ぎ目',perf:'穴あき板',wood:'木の板張り',rubber:'ゴムのマット',tile:'セラミックのタイル'};
-const MATNEW=new Set(['checker','weld','perf','wood','rubber','tile']);
+const MATS={plain:'平板',rib:'波板',rivet:'リベット',panel:'パネル',vent:'通気グリル',pipes:'配管',hex:'六角',bolt:'ボルト留めの装甲板',era:'反応装甲',slat:'すのこ',patch:'つぎはぎ',checker:'縞鋼板',weld:'溶接の継ぎ目',perf:'穴あき板',wood:'木の板張り',rubber:'ゴムのマット',tile:'セラミックのタイル',tin:'さびたトタン',tire:'古タイヤ',cage:'鉄筋かごの石積み',mech:'メカの多層装甲',fin:'放熱フィンと発光溝',bone:'内部骨格'};
+const MATNEW=new Set(['tin','tire','cage','mech','fin','bone']);
 const WALLNAT={plain:'plain',rib:'ribbed',rivet:'rivet',panel:'panel',vent:'vent',pipes:'pipes',hex:'hex'};   // 外壁に元からある形
 const DIRTN=['きれい','使い込み','さびだらけ'];
 const PTGT={wall:['外壁','部屋の壁・車台'],bk:['ブロック','貼った大型ブロック'],ap:['装甲・灯り・装置','付けた物'],gear:['足回り','履帯・脚・タイヤ'],arm:['腕','脚の一種の腕'],ends:['前後','バンパー・操縦席・後部'],item:['設置物','武装・クレーン・家具'],af:['装甲床・幌','囲んで塗る']};
@@ -4558,7 +4558,7 @@ function patOver(P,v,fine){const pat=PAT_ALIAS[v.p]||v.p;if(!pat||pat==='solid'|
     const split=(t,d)=>{const L2=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);const E3=[L2(t[0],t[1]),L2(t[1],t[2]),L2(t[2],t[0])],mx=Math.max(...E3);
       // 角を丸めた細長い面は、長い辺だけを半分にして、模様のふちがとげとげしないようにする
       if(fine&&mx>=0.3&&d<9){const i=E3.indexOf(mx),a=t[i],b=t[(i+1)%3],c=t[(i+2)%3],h=[(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2];split([a,h,c],d+1);split([h,b,c],d+1);return;}
-      if(fine||mx<0.42||d>=3){const c=[(t[0][0]+t[1][0]+t[2][0])/3,(t[0][1]+t[1][1]+t[2][1])/3,(t[0][2]+t[1][2]+t[2][2])/3];const [u,y]=co(c,f.n);nf.push({v:t,n:f.n,c:hx(smp(u,y)).map(x=>clamp(x*k,0,255)),s:f.s,fc:c,noInk:f.noInk});return;}
+      if(fine||mx<0.42||d>=3){const c=[(t[0][0]+t[1][0]+t[2][0])/3,(t[0][1]+t[1][1]+t[2][1])/3,(t[0][2]+t[1][2]+t[2][2])/3];const [u,y]=co(c,f.n);nf.push({v:t,n:f.n,c:hx(smp(u,y)).map(x=>clamp(x*k,0,255)),s:f.s,fc:c,noInk:f.noInk,mt:f.mt});return;}
       const m=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2];const ab=m(t[0],t[1]),bc=m(t[1],t[2]),ca=m(t[2],t[0]);split([t[0],ab,ca],d+1);split([ab,t[1],bc],d+1);split([ca,bc,t[2]],d+1);split([ab,bc,ca],d+1);};
     if(tris.length>12){f.c=hx(v.c[0]).map(x=>clamp(x*k,0,255));nf.push(f);continue;}for(const t of tris)split(t,0);}p.faces=nf;}}
 // 部品に塗りをかける（色・材質・模様・汚れ）。opt.furn＝家具（色と汚れだけ）
@@ -4600,8 +4600,9 @@ const PTOLD=new Set(['模様','ブロックの色','足回りの色','前後の�
 function ptTool(){const t=PB.tgt;return t==='wall'?(PB.erase?'sReset':'sPaint'):t==='bk'?'blkColor':t==='ap'?'apPaint':t==='gear'?'gearPaint':t==='arm'?'armPaint':t==='ends'?'cabPaint':t==='item'?'itemPaint':(PB.erase?'afReset':'afPaint');}
 function ptSync(){const v=ptBrush();EPC=v;GPC=v;AGPC=v;APC=v;AFC.c=null;AFC.pat=paintPat||'solid';HOROSEL.c=null;
   const trk=PB.tgt==='gear'||PB.tgt==='arm';if(trk&&!PB.trk){PB.trk=true;enterTrackView();}else if(!trk&&PB.trk){PB.trk=false;leaveTrackView();}}
+const bkkIc=k=>{const u=ptIcon(k);return u?`<img src="${u}" style="width:34px;height:34px;display:block;margin:0 auto 2px;border-radius:4px">`:'';};
 // 材質のアイコン：1.2m四方の板を正面から少し斜めに見た絵
-const ptIcon=m=>{const k='mat2_'+m;if(THUMB[k])return THUMB[k];try{const col='#8a8466',F=[polyFace([[-0.6,0,0],[0.6,0,0],[0.6,1.2,0],[-0.6,1.2,0]],col,[0,0.6,-1])];const B={n:[0,0,1],t:[0,1,0],o:[0,0.6,0],k:m};
+const ptIcon=m=>{const k='mat2_'+m;if(THUMB[k])return THUMB[k];try{const col='#8a8466',F=[polyFace([[-0.6,0,0],[0.6,0,0],[0.6,1.2,0],[-0.6,1.2,0]],col,[0,0.6,-1])];const B={n:[0,0,1],t:[0,1,0],o:[0,0.6,0],k:m,ic:1};
   const faces=F.concat(m==='plain'?[]:bkLook(F,B,col,bkGroups(F,B))).filter(f=>f.n[2]>0.01||Math.abs(f.n[2])<=0.01&&(f.n[0]<0||f.n[1]>0));
   const S=64,c2=document.createElement('canvas');c2.width=c2.height=S;const g=c2.getContext('2d'),sc=S/1.3,P=v=>[S/2+(v[0]-v[2]*0.35)*sc,S-4-(v[1]+v[2]*0.3)*sc],Ld=norm([-0.4,0.5,1]);
   faces.sort((a,b)=>a.fc[2]-b.fc[2]);for(const f of faces){const sh=0.55+0.45*Math.max(0,f.n[0]*Ld[0]+f.n[1]*Ld[1]+f.n[2]*Ld[2]);g.fillStyle=`rgb(${f.c.map(x=>Math.round(clamp(x*sh,0,255))).join(',')})`;
@@ -4866,7 +4867,7 @@ function cbAnalyze(){
     let wa=0;try{wa=wsArmMass(v.wa,'arm')||0;}catch(e){}if(wa){const n=(v.wa||[]).filter(b=>b&&b.length).length||1;add(z,wa,LH*Math.min(1,n/3),(v.wa||[]).some(b=>b&&b.some(id=>/slope|wedge/.test(id)))?0.6:0);}
     let ws=0;try{ws=wsMass(v.ws)||0;}catch(e){}if(ws)add(z,ws,LH*0.6,0.5);}));
   for(let k=0;k<MAXLV;k++)for(let j=0;j<W;j++)for(let i=0;i<L;i++)if(AFD[k]&&AFD[k][j*L+i]&&surf(k,i,j)){const f=[0.6,1,1.8][AFR[k][j*L+i]]||1;add('T',0.6*f,1,0);}
-  const BKARM=new Set(['bolt','bolted','era','slat','patch','hex','tile']);
+  const BKARM=new Set(['bolt','bolted','era','slat','patch','hex','tile','tire','cage','mech']);
   if(Array.isArray(CFG.bk))for(const b of CFG.bk){if(!b||!BKARM.has(b.k)||!b.n)continue;const n=b.n,a=Math.abs((b.a||1)*(b.b||1));let z;
     if(Math.abs(n[1])>0.7)z=n[1]>0?'T':'G'+cbSide(n[2],fr);else z=Math.abs(n[0])>=Math.abs(n[2])?(Math.sign(n[0])*fr>0?'F':'B'):cbSide(n[2],fr);add(z,a*0.2,a,0.3);}
   if(CFG.glacis)add('F',0.8,2*hw*0.8,1);if(CFG.nose&&/wedge|slope|prow|plow|glacis/.test(CFG.nose))Z.F.slope+=Z.F.mass*0.3+0.2;

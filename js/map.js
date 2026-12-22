@@ -640,7 +640,7 @@ const WX={mode:0,storm:false,k:0,fk:0,tk:0,tf:0,wa:0.6,M:{},P:[],gust:0,wm:0,wd:
 function fogD(){if(!DRIVE.on)return[35,170];const k=WX.fk;return[40+(3-40)*k,300+(62-300)*k];}
 function fogEnd(){const d=fogD();return d[0]+d[1];}
 function wxName(){return WX.ash>0.35?'灰の嵐と雷':WX.wd>0.3?'黒い空と雷':WX.wm>0.5?'赤い空':WX.k>0.3?'砂嵐':'青空';}
-function wxLabel(){const b=document.getElementById('bWx');if(!b)return;const s=WX.mode===2?'天気：砂嵐 🌪':WX.mode===1?'天気：晴れ':`天気：自動（${wxName()}）`;if(b.textContent!==s)b.textContent=s;}
+let wxLabel=()=>{}; // 天気のボタンの絵（js/cam-ui.js が入れ替える）
 // 場所と時刻で変わる天候（作者の指示 2026-12-19）：山側の端は赤い空で落ち着き、中原は砂嵐でときどき青空、中心は黒い空と雷と灰の嵐
 function wxZone(x,z){const d=crtR(x,z);return{wm:smooth01((d-16800)/3600),wd:1-smooth01((d-7700)/3500),ash:1-smooth01((d-4600)/3600)};}
 // 中原の砂嵐の強さ（0＝青空、1＝強い砂嵐）。ゲームの時刻で決まる
