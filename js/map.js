@@ -222,7 +222,7 @@ function garBench(x,z){const dx=x-CRT.cx,dz=z-CRT.cz,ca=Math.cos(CRT.gouge),sa=M
   const D1=34+16*fbm(u/120,sd*3,701,2)+8*Math.sin(u/57+sd),H1=17+8*fbm(u/160,sd*5,703,2),D2=D1+40+20*fbm(u/150,sd*7,707,2),H2=12+7*fbm(u/140,sd*9,709,2);
   return fade*(H1*smooth01((d-D1)/4)+H2*smooth01((d-D2)/4));}
 function liftH0(x,z){const r=crtR(x,z),a=Math.atan2(z-CRT.cz,x-CRT.cx);if(r<CRT.foot*0.9)return bowlH(x,z,r,a);
-  const f=ridgeFoot0(a),P=bowlTop()+BOWL.k*f,wall=rr=>{const t=clamp((rr-f)/2600,0,1.6);return P+Math.pow(t,1.35)*1000*(0.8+fbm(x/700,z/700,91,3)*0.35)+t*fbm(x/90,z/90,93,2)*24;};
+  const f=ridgeFoot0(a),P=bowlTop()+BOWL.k*f,wall=rr=>{const t=clamp((rr-f)/2600,0,1.6);const h=P+Math.pow(t,1.35)*1000*(0.8+fbm(x/700,z/700,91,3)*0.35)+t*fbm(x/90,z/90,93,2)*24,o=smooth01((rr-24700)/1000);return o>0?h+(P+420-(rr-26000)*0.03+fbm(x/1400,z/1400,99,4)*170-h)*o:h;}; // 尾根の外側（地図の外）は、縁の裏の斜面として低く下る（2026-12-22。前は外ほど高いままで、尾根の線が見えなかった）
   const base=r<f?bowlH(x,z,r,a):wall(r),g=gougeK(a,r);if(g<=0)return base;
   // 切り通しの底：まわりの山の半分ほどの高さで上り、ガルナの所（中腹）で平らになる
   const floor=P+(wall(Math.min(r,24300))-P)*0.55+garBench(x,z);return base+(Math.min(base,floor)-base)*g;}
@@ -266,7 +266,9 @@ const SURF=[{name:'固い地面',spd:1.0,col:[176,138,98]},{name:'砂地',spd:0.
   {name:'不可侵地域',spd:0.8,col:[74,58,84]},{name:'山稜の岩肌',spd:0.5,col:[112,88,70]}];
 function cityOf(x,z){for(const c of MAP.cities)if(Math.hypot(x-c.x,z-c.z)<c.r)return c;return null;}
 var SURF_TRAIL;
-function surfAt(x,z){if(roadDist(x,z)<(RDK?8:5))return 3;{const q=cityOf(x,z);if(q&&q!==SKL.c&&q!==SKP.c)return 4;}if(SURF_TRAIL&&!TERDRAW&&trailDist(x,z)<4.5)return SURF_TRAIL;const cr=crtR(x,z);if(cr<CRT.zone+(fbm(x/120,z/120,97,2)*40))return 5;if(cr>ridgeFoot(x,z)+60)return 6;const ss=siteSurf(x,z);if(ss>=0)return ss;
+// 山稜の岩肌の始まり（ふもとの線からのずれm）。まっすぐな境目にならないよう、谷の出口では奥へ、尾根の先では手前へうねらせる（2026-12-22）
+function rimEdge(x,z){return 110+fbm(x/520,z/520,1221,3)*330+fbm(x/90,z/90,1223,2)*60;}
+function surfAt(x,z){if(roadDist(x,z)<(RDK?8:5))return 3;{const q=cityOf(x,z);if(q&&q!==SKL.c&&q!==SKP.c)return 4;}if(SURF_TRAIL&&!TERDRAW&&trailDist(x,z)<4.5)return SURF_TRAIL;const cr=crtR(x,z);if(cr<CRT.zone+(fbm(x/120,z/120,97,2)*40))return 5;if(cr>21700){const f=ridgeFoot(x,z);if(cr>f+(MG?rimEdge(x,z):60))return 6;}const ss=siteSurf(x,z);if(ss>=0)return ss;
   {const mw=MG?mgW(x,z):0;if(mw>0.5?mgA(1,x,z)>0.5&&cr<ridgeFoot(x,z):cr>CRT.zone+400&&cr<CRT.foot-600&&riverK(x,z)>0.55)return SURF_RIVER;}
   const bm=bioMain(x,z);if(bm)return bm==='dune'&&flatK(x,z)>0.5?SURF_DSOFT:SURF_BIO[bm];
   const a=fbm(x/180,z/180,41,3),b=fbm(x/140,z/140,57,3);if(b>0.28)return 2;if(a<-0.18)return 1;return 0;}
@@ -1602,10 +1604,10 @@ function garaParts(c){garHouses();const R=rng(4401),Y=c.h,F=[],EMF=[];
 // 谷の奥の雪の峰（世界の外の背景。山稜の影より先に描く）
 function garPeaks(c,wx,wz,fx,fz,rx,rz,yAt,lt,wk){if(typeof GRN==='undefined'||!GRN||!GRN.c)return;const g=GRN.c,dd=Math.hypot(g.x-wx,g.z-wz);if(dd>16000)return;
   const pr=(u,y,v)=>{const p=garW(u,y,v),ddx=p[0]-wx,ddz=p[2]-wz,qz=ddx*fx+ddz*fz;if(qz<200)return null;return[CW/2+focal*(ddx*rx+ddz*rz)/qz,yAt(p[1],qz)];};
-  const m=clamp(0.25+dd/30000+wk*0.6,0,0.92),L=Math.max(0.3,lt),cl=(r,gg,b)=>rgb(lerp3([r*L,gg*L,b*L],HAZE,m));
+  const m=clamp(0.42+dd/30000+wk*0.6,0,0.92),L=Math.max(0.3,lt),cl=(r,gg,b)=>rgb(lerp3([r*L,gg*L,b*L],HAZE,m));
   const PK=[[3600,-900,2700,1400],[4400,300,3100,1700],[3900,1500,2500,1300],[5200,-2200,2600,1500],[5000,2600,2400,1400]];
   for(const[u,v,h,w]of PK){const T=pr(u,h,v),Lb=pr(u-w*0.3,600,v-w),Rb=pr(u-w*0.3,600,v+w);if(!T||!Lb||!Rb)continue;
-    c.fillStyle=cl(176,166,184);c.beginPath();c.moveTo(Lb[0],Lb[1]);c.lineTo(T[0],T[1]);c.lineTo(Rb[0],Rb[1]);c.closePath();c.fill();
+    {const gr=c.createLinearGradient(0,T[1],0,(Lb[1]+Rb[1])/2),b=cl(176,166,184),q=b.replace('rgb(','rgba(');gr.addColorStop(0,b);gr.addColorStop(0.3,b);gr.addColorStop(0.92,q.replace(')',',0)'));c.fillStyle=gr;} /* すそは霧に溶かす（下の辺がまっすぐ宙に浮いて見えた。2026-12-22） */c.beginPath();c.moveTo(Lb[0],Lb[1]);c.lineTo(T[0],T[1]);c.lineTo(Rb[0],Rb[1]);c.closePath();c.fill();
     const s1=pr(u-w*0.12,h-(h-600)*0.38,v-w*0.4),s2=pr(u-w*0.12,h-(h-600)*0.45,v+w*0.4),s3=pr(u-w*0.2,h-(h-600)*0.3,v+w*0.05);
     if(s1&&s2&&s3){c.fillStyle=cl(236,234,244);c.beginPath();c.moveTo(s1[0],s1[1]);c.lineTo(T[0],T[1]);c.lineTo(s2[0],s2[1]);c.lineTo(s3[0],s3[1]);c.closePath();c.fill();}}}
 // ================= チャルカムの街（作者が送った絵 2026-12-18「サイズはハルシャより大きく、湖はさらにその数倍で有機的な形」） =================
@@ -3324,7 +3326,7 @@ vec3 landGround(vec2 p,float y,inout vec3 N,vec3 a,vec4 m,vec2 rd,vec4 re,float 
   // 急な斜面：地層の帯と、流れ落ちた縦の筋
   float sk=smoothstep(.10,.30,st)*(1.-m.x*.75*(1.-smoothstep(.3,.45,st)));if(sk>.01){float wx=smoothstep(.35,.65,abs(N.x)/(abs(N.x)+abs(N.z)+1e-4));
     float u=mix(texture(uN2,vec2(p.x/64.,y/150.)).a,texture(uN2,vec2(p.y/64.,y/150.)).a,wx),u2=mix(texture(uN2,vec2(p.x/16.,y/50.)).a,texture(uN2,vec2(p.y/16.,y/50.)).a,wx);
-    {float fu=smoothstep(400.,2200.,d);u=mix(u,mix(texture(uN2,vec2(p.x/610.+y/1900.,y/1400.)).a,texture(uN2,vec2(p.y/610.+y/1900.,y/1400.)).a,wx),fu);u2=mix(u2,.5,smoothstep(150.,900.,d));}
+    {float fu=smoothstep(400.,2200.,d);u=mix(u,mix(texture(uN2,vec2(p.x/610.+y/1900.,y/1400.)).a,texture(uN2,vec2(p.y/610.+y/1900.,y/1400.)).a,wx),fu);u=mix(u,.5,fu*(1.-.75*smoothstep(.42,.62,texture(uN1,p/2300.+y/5200.).g)));u2=mix(u2,.5,smoothstep(150.,900.,d));} // 遠くの広い崖では、筋を所どころだけにする（一面に出るとカーテンに見えた。2026-12-22）
     float fs=smoothstep(1500.,7000.,d),b0=texture(uN1,vec2(y/170.+(B.r-.5)*.09+(A.r-.5)*.3,.31)).g,b1=mix(texture(uN1,vec2(y/46.+(B.g-.5)*.10+(A.g-.5)*.4,.77)).g,.5,fs),ly=mix(b0*.55+b1*.45,.5,fs*.6);
     vec3 rk=mix(mix(uTn[4].rgb,uTn[5].rgb,smoothstep(.32,.5,ly)),uTn[6].rgb,smoothstep(.58,.72,ly));rk*=.72+.75*u*(.55+.45*u2);
     a=mix(a,mix(rk,a*1.1*(.7+.6*u),.35),min(1.,sk*.85*uTn[2].x));g+=vec2(1.-wx,wx)*((u-.5)*1.1+(u2-.5)*.6*f1)*sk;}

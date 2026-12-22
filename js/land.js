@@ -24,6 +24,8 @@ function ldCol(x,z,t,h,ny,S){if(t===255){const d=clamp(-lakeSDw(x,z)/500,0,1);re
   else{if(t===3)base=SURF[0].col;if(t===0||t===3)base=lerp3(base,[214,172,112],0.35);if(t===SURF_DSOFT||t===SURF_BIO.dune||t===1)base=[226,184,118];
     if(MG&&S<=24||MG&&t===SURF_DSOFT){const m=mgW(x,z)*mgA(2,x,z);if(m>0.02&&t!==4){const q=(mgA(3,x,z)-0.5)*2,k=smooth01(Math.abs(q)*1.3)*m;base=lerp3(base,q>0?[244,210,150]:[164,112,76],k*(q>0?0.65:0.8)*(t===3?0.5:1));}} // 砂丘の高い所は明るい砂、間の低い所は赤茶の固い地面（形が見えるように。作者が選択 2026-12-22）
     if(MG&&t===SURF_RIVER&&S<=24&&mgW(x,z)>0.5){const b=smooth01((fbm(x/46,z/46,1211,3)-0.02)/0.16);base=lerp3([134,98,78],[204,178,146],b*0.75);} // 川の跡の底：暗い川砂と、明るい砂利の州
+    // 山稜：下のすそ野は崩れて積もった明るい土、急な所と尾根は暗い岩。高い所へ少しずつ変わる（2026-12-22）
+    if(MG&&t===6){const cr=crtR(x,z),n=fbm(x/260,z/260,1225,3),k=smooth01((cr-22150)/1300+n*0.55+(0.93-ny)*2.2);base=lerp3([192,150,106],lerp3([146,112,86],[116,90,74],smooth01((h-1150)/450+n*0.5)),k);}
     // 街の中の土の色は、ふちへ向かってまわりの砂へなじませる（丸い境目を見せない）
     if(t===4){const q=cityOf(x,z);if(q)base=lerp3([191,150,102],base,smooth01((q.r-Math.hypot(x-q.x,z-q.z))/(q.r*0.45)+fbm(x/130,z/130,917,3)*0.7));}
     // 検問所：防壁のまわりの赤い土と、街の砂を、まっすぐな境目なしに混ぜる
