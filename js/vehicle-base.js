@@ -2435,7 +2435,7 @@ function recolorParts(parts,sk,refHex,ori,allFaces){const coordOf=ori.coord;if(!
       const tris=[];for(let q=1;q+1<f.v.length;q++)tris.push([f.v[0],f.v[q],f.v[q+1]]);
       const split=(t,d)=>{const L2=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);const mx=Math.max(L2(t[0],t[1]),L2(t[1],t[2]),L2(t[2],t[0]));
         if(mx<0.42||d>=3){const c=[(t[0][0]+t[1][0]+t[2][0])/3,(t[0][1]+t[1][1]+t[2][1])/3,(t[0][2]+t[1][2]+t[2][2])/3];const [u,y]=coordOf(c,f.n);const col=hx(smp(u,y));
-          nf.push({v:t,n:f.n,c:col.map(v=>Math.max(0,Math.min(255,v*k))),s:f.s,fc:c,noInk:f.noInk});return;}
+          nf.push({v:t,n:f.n,c:col.map(v=>Math.max(0,Math.min(255,v*k))),s:f.s,fc:c,noInk:f.noInk,mt:f.mt});return;}
         const m=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2];const ab=m(t[0],t[1]),bc=m(t[1],t[2]),ca=m(t[2],t[0]);
         split([t[0],ab,ca],d+1);split([ab,t[1],bc],d+1);split([ca,bc,t[2]],d+1);split([ab,bc,ca],d+1);};
       for(const t of tris)split(t,0);}
