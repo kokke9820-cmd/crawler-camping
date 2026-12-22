@@ -5,7 +5,7 @@
 const BSC=[{f:'#6f6650',l:'#7f7660',d:'#544c3a',s:'#6a6258',m:'#7e7c74',x:'#3c3a36',h:'#b9ae90',w:'#c9c2ae'},
   {f:'#5d6377',l:'#6f768c',d:'#474c5e',s:'#8a8780',m:'#b4b9bc',x:'#26282b',h:'#d9dade',w:'#dcd8cc'},
   {f:'#6a2f2c',l:'#7c3d38',d:'#4c201f',s:'#3c3230',m:'#d2b878',x:'#231f1d',h:'#f1ead8',w:'#efe8d8'}];
-const bsC=()=>BSC[tierOf(CURIT)]||BSC[1];
+const bsC=()=>BSC[tierB(CURIT)]||BSC[1];
 /* 座席1つ：a0〜a1 の幅。座ぶとん・張り出したわき・肩の丸い高い背もたれ・縫い目・頭あての白い布・後ろの物入れと取っ手。o.b 前後のずれ、o.h 背の高さ、o.arm ひじ掛け（-1 左・1 右・2 両方） */
 function bsSeat(B,P,C,M,Q,a0,a1,c,o){o=o||{};const b=o.b||0,sy=o.sy||0.47,h=o.h||1.16,w=a1-a0,e=Math.min(0.055,w*0.13),Z=(q,x0,x1,col)=>Q(q.map(([u,y])=>[u+b,y]),x0,x1,col);
   tkCush(Q,a0+e*0.8,a1-e*0.8,b+0.17,b+0.7,sy-0.15,sy,c.f,0.05);for(const x of[a0,a1-e])tkCush(Q,x,x+e,b+0.18,b+0.68,sy-0.15,sy+0.022,c.d,0.035);

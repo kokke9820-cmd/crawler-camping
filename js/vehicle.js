@@ -2421,7 +2421,7 @@ function updateConfirm(){placeSelp();
   document.getElementById('cfWhy').textContent=P.w.ok?'':P.w.why;document.getElementById('cfOk').disabled=!P.w.ok;
   const tn=pending.kind==='item'&&ITEMS[pending.t].turn;document.getElementById('cfRot').style.display=pending.kind==='item'?'':'none';document.getElementById('cfRot').textContent=tn?'⟳15°':'↻';document.getElementById('cfRotL').style.display=tn?'':'none';
 }
-const TIERPRICE=[0,30,100];// 1マスあたりの値段（ありあわせ→ふつう、ふつう→上等）
+const TIERPRICE={0:10,1:30,2:100,3:250};// 1マスあたりの値段（使い古し→ありあわせ、→ふつう、→上等、→特注）
 function tierCost(o,from,to){const d=ITEMS[o.t];let c=0;for(let t=from+1;t<=to;t++)c+=TIERPRICE[t]*d.w*d.d;return c;}
 function setTier(o,t){if(!o)return;const cur=tierOf(o);if(t===cur)return;
   if(t>cur&&!TESTMODE){const cost=tierCost(o,cur,t),city=cityAt(VEH.x,VEH.z);
@@ -2439,14 +2439,14 @@ function showSel(){const p=document.getElementById('selp');const its=items.filte
   if(one&&(od.crane||od.tint))ex+=`<button id="sCol"><span style="display:inline-block;width:10px;height:10px;background:${colOf(one,od.col)};border:1px solid #222;margin-right:3px"></span>色</button>`;
   if(one&&od.lc)ex+=`<button id="sLC"><span style="display:inline-block;width:10px;height:10px;background:${lcHex(one.lc||od.lc)};border:1px solid #222;margin-right:3px"></span>灯り:${LCOLS[one.lc||od.lc][0]}</button>`;
   if(one&&od.cargo)ex+=`<button id="sNm">−</button><span>${cargoN(one)}段</span><button id="sNp">＋</button><button id="sCC">色:${CARGOCOL[one.cc||0][1]}</button>`;
-  if(one&&od.tiers){const tc=tierOf(one);ex+=`<span style="font-size:12px;color:var(--dim);white-space:nowrap">見た目</span>`+[0,1,2].map(t=>`<button id="sT${t}" class="${t===tc?'on':''}" title="${FTIERN[t]}">${t+1}</button>`).join('')+`<span style="min-width:52px;white-space:nowrap">${FTIERN[tc]}</span>`;}
+  if(one&&od.tiers){const tc=tierOf(one);ex+=`<span style="font-size:12px;color:var(--dim);white-space:nowrap">見た目</span>`+FTIERS.map(t=>`<button id="sT${t}" class="${t===tc?'on':''}" title="${FTIERN[t]}">${t+2}</button>`).join('')+`<span style="min-width:52px;white-space:nowrap">${FTIERN[tc]}</span>`;}
   p.innerHTML=`<span style="white-space:nowrap">${name}</span>${ex}<button id="sCopy">複製</button><button id="sTmpl">型に保存</button><button id="sDel">撤去</button><button id="sX">✕</button>`;
   const r=document.getElementById('sRot');if(r)r.onclick=rotateSel;
   const sb=(id,f)=>{const e=document.getElementById(id);if(e)e.onclick=()=>{pushHist();f(one);changed();};};
   sb('sRL',o=>{o.a=((o.a||0)+1)%24;});sb('sRR',o=>{o.a=((o.a||0)+23)%24;});
   sb('sLC',o=>{const ks=Object.keys(LCOLS);o.lc=ks[(ks.indexOf(o.lc||ITEMS[o.t].lc)+1)%ks.length];lampCol=o.lc;});
   sb('sLid',o=>{o.lid=((o.lid||0)+1)%LIDS.length;});
-  for(let t=0;t<3;t++){const e=document.getElementById('sT'+t);if(e)e.onclick=()=>setTier(one,t);}
+  for(const t of FTIERS){const e=document.getElementById('sT'+t);if(e)e.onclick=()=>setTier(one,t);}
   sb('sCol',o=>{o.cc=((o.cc==null?-1:o.cc)+1)%CRANECOL.length;});
   sb('sNp',o=>{o.n=Math.min(ITEMS[o.t].cargo.max,cargoN(o)+1);});sb('sNm',o=>{o.n=Math.max(1,cargoN(o)-1);});sb('sCC',o=>{o.cc=((o.cc||0)+1)%CARGOCOL.length;});
   document.getElementById('sDel').onclick=()=>{pushHist();items=items.filter(o=>!selSet.has(o.id));selSet.clear();selRect=null;changed();};
@@ -3424,6 +3424,8 @@ function selWinRender(){const pal=document.getElementById('pal');if(!pal)return;
   const sp=document.getElementById('selp'),pin=document.getElementById('selpIn');if(sp&&pin&&sp.style.display!=='none'){[...sp.children].forEach(c=>{if(c.tagName==='SPAN'&&c===sp.firstElementChild)return;pin.appendChild(c);});sp.style.display='none';}
   selWinBind(box);ab.scrollTop=st;}
 {const _s=showSel;showSel=function(){_s();if(document.getElementById('adjBody'))selWinRender();};}
+// 見た目の段階のボタン：作り直した小窓で手が付いていないときも効くように（2026-12-22。2回目の押しが効かなかった）
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button[id^="sT"]');if(!b||b.onclick||!/^sT-?\d$/.test(b.id))return;const its=items.filter(o=>selSet.has(o.id));if(its.length===1&&ITEMS[its[0].t].tiers)setTier(its[0],+b.id.slice(2));});
 {const _p=palPost;palPost=function(){_p();selWinRender();};}
 // 小窓の✕：選んでいるときは選ぶのをやめる
 {const w=adjWinEnsure();w.querySelector('.ax').onclick=e=>{e.stopPropagation();if(selActive()){SELB=null;SELW=null;selSet.clear();selRect=null;showSel();return;}ADJ.open=false;adjSave();buildPalette();};}
@@ -4760,7 +4762,7 @@ function preHtml(){const k=pending&&pending.kind==='item'?pending.t:tool,d=ITEMS
   h+=`<div class="ahd">細かく動かす（${SELSTEP}mずつ・見た目だけ）</div>`+SB('pf:1,0','↑','前へ',fmtm(PRE.ox*FRONT))+SB('pf:-1,0','↓','後ろへ',null)+SB('pf:0,-1','←','左へ',fmtm(-PRE.oz*FRONT))+SB('pf:0,1','→','右へ',null)+SB('pf0','↺','最初に',null);
   const ymax=oyMax({t:k});h+=`<div class="ahd">高さ（−1〜＋${ymax}m）</div>`+SV('高さ',fmtm(PRE.oy)||'0m')+SB('py:-1','⇊','下げる','1m')+SB('py:-0.125','↓','下げる','0.125m')+SB('py:0.125','↑','上げる','0.125m')+SB('py:1','⇈','上げる','1m')+SB('py0','↺','最初に','0m');
   h+=SCROW('psc',PRE.sc);
-  if(d.tiers)h+='<div class="ahd">見た目</div>'+[0,1,2].map(t=>SB('pt:'+t,'',(t+1)+' '+FTIERN[t],null,(PRE.tier==null?1:PRE.tier)===t)).join('');
+  if(d.tiers)h+='<div class="ahd">見た目</div>'+FTIERS.map(t=>SB('pt:'+t,'',(t+2)+' '+FTIERN[t],null,(PRE.tier==null?1:PRE.tier)===t)).join('');
   if(d.lc)h+='<div class="ahd">灯りの色</div>'+Object.entries(LCOLS).map(([q,[n]])=>SB('plc:'+q,'',n,null,lampCol===q)).join('');
   return h+'<div class="ahd">　</div>'+SB('p0','↺','全部を元に','向き・位置・高さ・倍率');}
 function preClick(v){const d=ITEMS[pending&&pending.kind==='item'?pending.t:tool];if(!d)return;
