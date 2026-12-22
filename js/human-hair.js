@@ -46,7 +46,8 @@ function hmHeadGeo(G,q){const {b,L,lod,fine,V,h,nv,kS,P,tri}=q,D=hdMake(L),hd=b.
   for(let i=0;i<N;i++)for(let j=0;j<M;j++){const o=id(i,j)*3;let n=[NN[o],NN[o+1],NN[o+2]];if(Math.hypot(...n)<1e-12)n=[0,i<N/2?1:-1,0];n=hvN(n);G.v.push(...gr[i][j]);G.n.push(...n);G.c.push(0,0,cb);G.h.push(...H(i,j));G.em.push(0);G.uv.push(...(uv?uv(j):[0,0]));hmBW(G,B(i,j));}for(const t of T)G.t.push(...t.map(i=>i+b0));};
  // 頭。正面のほうを細かく分ける
  const N=lod?26:fine?84:46,M=lod?36:fine?120:64,ths=[...Array(M+1)].map((_,j)=>{const t=j/M*2-1;return Math.PI*(t*.66+.34*t*t*t);}),ys=[...Array(N+1)].map((_,i)=>{const t=i/N;return D.top+(D.bot-D.top)*(.32*(1-Math.cos(Math.PI*t))/2+.68*t);}),C=ys.map(y=>ths.map(t=>D.can(y,t))),gr=C.map(r=>r.map(p=>W(D.mv(p))));
- const h0=G.v.length/3;grid(gr,(i,j)=>[C[i][j][0],10+C[i][j][1]*10,C[i][j][2],0],()=>hd,1,1,j=>[.05+.9*Math.abs(ths[j])/Math.PI,.5]);for(let i=0;i<=N;i++)for(let j=0;j<M;j++){XV.push(...gr[i][j]);XH.push(C[i][j][0],10+C[i][j][1]*10,C[i][j][2],0);}
+ const h0=G.v.length/3,t0=G.t.length;grid(gr,(i,j)=>[C[i][j][0],10+C[i][j][1]*10,C[i][j][2],0],()=>hd,1,1,j=>[.05+.9*Math.abs(ths[j])/Math.PI,.5]);if(q.hst!==3){/* 髪に隠れる頭の面は描かない（軽くするため） */const un=i=>{const k=i-h0,j=k%(M+1),y=C[k/(M+1)|0][j][1];return y>hdLin(HDL,Math.abs(ths[j])*180/Math.PI)+.024;},O=[];for(let k=t0;k<G.t.length;k+=3)if(!(un(G.t[k])&&un(G.t[k+1])&&un(G.t[k+2])))O.push(G.t[k],G.t[k+1],G.t[k+2]);G.t.length=t0;for(const i of O)G.t.push(i);}
+ for(let i=0;i<=N;i++)for(let j=0;j<M;j++){XV.push(...gr[i][j]);XH.push(C[i][j][0],10+C[i][j][1]*10,C[i][j][2],0);}
  // 首：体の首の輪から、頭の中まで
  {const J=k=>b.J(P,k),{R,m,yc:y0,cz,bw}=q.nr;
   const n=lod?6:10,yt=E[1]-.004*kS,zt=E[2]-.080*kS;
