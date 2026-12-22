@@ -123,7 +123,7 @@ function cyRideParts(it,out){const base=lvY(it.lv||0),at=o=>v=>{const w=g2w(...l
   else{cyTank(K,cyOpt('cytk'));if(!cyBarsHere(it))cyBarDet(cyKit(P,v=>at(0)([-v[0],v[1],v[2]])));if(cyAc('tbag'))cyTankBag(K,cyOpt('cytk'));cySeat(K,k,back);if(two){const K2=cyKit(P,at(1));cyPillion(K2,k);cyLuggage(K2,true);}else if(!back){cyTailLamp(K,k);cyLuggage(K,false);}}
   for(const p of P){p.item=it.id;out.push(p);}}
 const CYSD={saddle:{name:'またがる席（1人）',w:1,d:1,slots:[[.5,.68,.36,'sit']],wt:.08},saddle2:{name:'またがる席（2人）',w:1,d:2,slots:[[.5,.68,.36,'sit'],[.5,1.24,.44,'sit']],wt:.13}};
-for(const [k,d] of Object.entries(CYSD))ITEMS[k]={name:d.name,cat:'屋外',tab:'正面操縦席',w:d.w,d:d.d,col:'#4c382c',wt:d.wt,pw:0,cf:0,station:'運転',ride:1,tiers:1,use:{on:true,slots:d.slots},build:cySaddle(k==='saddle2')};
+for(const [k,d] of Object.entries(CYSD))ITEMS[k]={name:d.name,cat:'屋外',tab:'二輪の土台',w:d.w,d:d.d,col:'#4c382c',wt:d.wt,pw:0,cf:0,station:'運転',ride:1,tiers:1,use:{on:true,slots:d.slots},build:cySaddle(k==='saddle2')};
 // 車体の色が変わるので、作り置き（furn-detail.js）は使わない。塗るのはタンクと板だけで、革・金具・ゴムは塗らない（p.nt）
 for(const k in CYSD)FDOFF.add(k);
 {const _b=buildItemParts;buildItemParts=function(it,out){if(!ITEMS[it.t]||!ITEMS[it.t].ride)return _b.apply(this,arguments);const n=out.length,pc=it.pc;let r;it.pc=null;try{r=_b.apply(this,arguments);}finally{if(pc)it.pc=pc;else delete it.pc;}cyRideParts(it,out);{const A=[HULL,shadeHex(HULL,.82)].map(c=>hx(c).join());for(let q=n;q<out.length;q++){const f=out[q].faces&&out[q].faces[0];if(f&&!out[q].cb&&!A.includes([].concat(f.c).join()))out[q].nt=1;}}if(pc)paintApply(out.slice(n),pc);return r;};}
@@ -179,8 +179,6 @@ function cySet(m){const c=tireCfg(),fr=m==='fork',side=fr?FRONT:-FRONT,i=side>0?
   const end=p=>!p.m&&(side>0?p.i>=L/2:p.i<L/2)&&Math.abs(p.i+.5-(side>0?L:0))<Math.max(1.6,L*.35);P=P.filter(p=>!end(p));const d=tireSelD()>1.3?.95:tireSelD(),w=+(d*(fr?.2:.26)).toFixed(2),p={i,j:Math.ceil(W/2)-1,d,w,m};if(W%2===0)p.c=1;P.push(p);
   CFG.tires={on:true,t:tireMode()?c.t:'military',P,lift:c.lift,hb:c.hb};CFG.legs=null;return`${fr?'前フォーク':'後ろの腕'}を付けました（もう一度押すと外れます）`;}
 function cyFrm(v){if(v==='1')CFG.frm=1;else if(v==='box')CFG.frm='box';else delete CFG.frm;return v==='1'?'車台をパイプの骨組みにしました。エンジンが外から見えます':v==='box'?'車台を箱にしました':'車台をフレームにしました';}
-{const _o=EXTTABS['置き場所'];EXTTABS['置き場所']=function(){let h=_o.apply(this,arguments);if(legMode()||!tireMode())return h;const T=tireCfg().P||[],has=m=>T.some(p=>p.m===m),B=(m,ic,n,s)=>`<button class="it${has(m)?' on':''}" data-keep="1" data-cym="${m}"><svg width="46" height="34" viewBox="0 0 46 34" fill="none" stroke="#b8b09a" stroke-width="3" stroke-linecap="round">${ic}</svg>${n}<small>${s}</small></button>`,k=cyKind();
-  return SEP('二輪・トライクの車輪')+B('fork','<circle cx="30" cy="23" r="9" stroke="#5a564c" stroke-width="5"/><path d="M30 23L20 5M14 3l9 3M20 11L4 14"/>','前フォーク',has('fork')?'外す':'前の真ん中に1輪')+B('arm','<circle cx="14" cy="22" r="9" stroke="#5a564c" stroke-width="5"/><path d="M14 22L38 18M17 20L32 6M30 4H44"/>','後ろの腕',has('arm')?'外す':'後ろの真ん中に1輪')+(k?`<div style="padding:4px 8px;font-size:13px;line-height:1.5">いまは <b style="color:var(--ac)">${k==='two'?'二輪':'トライク'}</b></div>`:'')+h;};}
 {const _o=EXTTABS['形'];EXTTABS['形']=function(){const cur=CFG.frm===1?'1':CFG.frm?'box':'0',B=(v,n,s)=>`<button class="it${cur===v?' on':''}" data-keep="1" data-cyf="${v}"><svg width="46" height="34" viewBox="0 0 46 34">${v==='0'?'<path d="M3 8H43M3 26H43M4 8V26M17 8V26M30 8V26M42 8V26" stroke="#b8b09a" stroke-width="3.4"/><path d="M4 26L17 8M17 8L30 26M30 26L42 8" stroke="#8a846e" stroke-width="2"/>':v==='1'?'<path d="M4 9H42L36 26H10Z M10 26L17 9L24 26L31 9L36 26" fill="none" stroke="#b8b09a" stroke-width="2.6" stroke-linejoin="round"/>':'<path d="M3 10H43V25H3Z" fill="#7a7458" stroke="#222" stroke-width="1.5"/>'}</svg>${n}<small>${s}</small></button>`;return SEP('車台の作り')+B('0','フレームの車台','標準・大きいほど筋交いが増える')+B('1','骨組みの車台','細いパイプ・エンジンが見える')+B('box','箱の車台','板で囲った形')+_o.apply(this,arguments);};}
 {const _b=buildPalette;buildPalette=function(){_b.apply(this,arguments);const go=(f,b)=>{if(!editable()){toast('改造は都市の中でだけできます');return;}pushHist();const m=f();changed(true);buildPalette();toast(m);};
   document.querySelectorAll('[data-cym]').forEach(b=>b.onclick=()=>go(()=>cySet(b.dataset.cym)));document.querySelectorAll('[data-cyf]').forEach(b=>b.onclick=()=>go(()=>cyFrm(b.dataset.cyf)));};}
@@ -222,8 +220,6 @@ for(const [k,d] of Object.entries(CYBD))CYSMP['bd_'+k]={L:2,o:{cybd:k},col:d.col
 function cySample(k){const S=CYSMP[k];SIZES.C={name:'自由',L:S.L,W:1,base:0};setSize('C',false);svReset();newLevels();items=[];Object.assign(CFG,{frm:1,col:S.col,cabf:null,nose:'none',rear:'flat',railOn:false,marker:false,acc:{ant:false,boxes:false,grille:false,lights:false,pipes:false},
     tires:{on:true,t:'military',P:S.T.map(([i,j,d,w,m])=>m?{i,j,d,w,m}:{i,j,d,w})},engines:[{t:S.e[0],i:S.e[1],j:0,r:0}]});
   const add=(t,i)=>items.push({id:nextId++,t,i,j:0,r:1,lv:0});add(...S.s);if(S.p!=null)add('pillion',S.p);if(S.f)CFG.cyfr=S.f;Object.assign(CFG,S.o||{});for(const i of S.b||[])add('crates',i);rebuildOcc();}
-// またがる席は「前後」→「正面操縦席」に並べる
-{const _o=EXTTABS['正面操縦席'];EXTTABS['正面操縦席']=function(){return SEP('またがる席（むき出しの運転席）')+['saddle','pillion'].map(k=>itemBtn(k,ITEMS[k])).join('')+ybBtns()+cyAcBtns()+_o.apply(this,arguments);};}
 // またがる席は、選んだときに車両の前を向ける
 {const _p=pickTool;pickTool=function(k){if(ITEMS[k]&&ITEMS[k].ride&&tool!==k)rotNext=FRONT<0?3:1;return _p.apply(this,arguments);};}
 
@@ -321,13 +317,13 @@ function cySymMesh(t,R,w,q){const wk=cyWk(q);if(t!=='tritrk'&&cyDef(wk))return y
 const cySymQ=q=>!!q.mnt||!!cyBd()||Math.abs(q.zc)<.05||cyFrame()&&cyWk(q)!=='std';
 
 /* ---- 後ろの席（同乗者）：またがる席のうしろに別に置く（作者の指示 2026-12-22「追加座席を別パーツにする」）。2人の席（saddle2）は前のセーブのために残し、部品の列からは外す ---- */
-ITEMS.pillion={name:'後ろの席（同乗者）',cat:'屋外',tab:'正面操縦席',w:1,d:1,col:'#4c382c',wt:.05,pw:0,cf:0,ride:1,pil:1,tiers:1,use:{on:true,slots:[[.5,.3,.44,'sit']]},
+ITEMS.pillion={name:'後ろの席（同乗者）',cat:'屋外',tab:'二輪の土台',w:1,d:1,col:'#4c382c',wt:.05,pw:0,cf:0,ride:1,pil:1,tiers:1,use:{on:true,slots:[[.5,.3,.44,'sit']]},
   build(B,P,C,M,Q){if(!cyFrame())Q([[0,0],[0,.27],[.86,.36],[.8,0]],.34,.66,shadeHex(HULL,.82));}};
 // 前の席の尾灯は、すぐうしろに後ろの席があれば付けない
 function cyPilBehind(it){if(!it||it.i==null)return false;const [gx,gz]=l2g(it,.5,1.5),i=Math.floor(gx),j=Math.floor(gz);return items.some(o=>ITEMS[o.t]&&ITEMS[o.t].pil&&(o.lv||0)===(it.lv||0)&&tilesOf(o).some(t=>t[0]===i&&t[1]===j));}
-// 部品の列（「前後」→「正面操縦席」の席のあと）とボタン
-function cyFaceBtns(src){const cur=src==='std'?CYFR[CFG.cyfr]?CFG.cyfr:'':null,I={'':'<circle cx="30" cy="16" r="7"/><path d="M8 28H40"/>',cowl:'<path d="M10 30Q12 12 34 10L42 18Q36 30 10 30Z"/><path d="M22 12L18 3"/>',beak:'<path d="M14 22V8L22 3M14 22L44 28L16 30Z"/><circle cx="20" cy="15" r="2.5"/><circle cx="26" cy="15" r="2.5"/>',rally:'<path d="M12 30L16 4H26L36 20L32 30Z"/><circle cx="25" cy="18" r="2.5"/><circle cx="25" cy="25" r="2.5"/>',twin:'<circle cx="15" cy="18" r="8"/><circle cx="32" cy="18" r="8"/>',slit:'<path d="M8 26Q10 8 26 8L42 16L34 28Z"/><path d="M20 17L38 16"/>',plate:'<path d="M14 4H32L30 26H16Z"/><rect x="18" y="9" width="10" height="12"/><path d="M28 28L44 26"/>',scram:'<circle cx="26" cy="20" r="8"/><path d="M22 10L28 2M14 20H18"/>'};
-  return['',...Object.keys(CYFR)].map(k=>cyBtn(`data-cysl="face:std.${k}"`,cur===k,YBSV(I[k]),k?CYFR[k]:'丸い前照灯','今までの二輪')).join('');}
+// 部品の列（「二輪」→「部品を替える」）とボタン
+function cyFaceBtns(src){const cur=src==='std'?CYFR[CFG.cyfr]?CFG.cyfr:'':null;
+  return['',...Object.keys(CYFR)].map(k=>cyBtn(`data-cysl="face:std.${k}"`,cur===k,ybImg('face','std.'+k),k?CYFR[k]:'丸い前照灯','今までの二輪')).join('');}
 
 /* ---- 二輪の小物（作者の指示 2026-12-22「ここらへんからパーツを拾って」。オフロードバイク・スクランブラーの写真から）：フォークのゴムの覆い・手の覆い・前照灯の格子・エンジンの下の板・上へ上がる排気管。いくつでも付けられる。データは CFG.cyac（名前の一覧）。見た目だけ ---- */
 const CYAC={gaiter:'フォークのゴムの覆い',hguard:'手の覆い（ハンドガード）',lguard:'前照灯の格子',skid:'エンジンの下の板',...CYAC2};
@@ -354,7 +350,7 @@ function cyAccFork(S,U,q,Y,hx,hy,g,t,only){const {x,zc:z,D}=q,ux=hx-x,uy=hy-Y,P=
       for(const sg of[-1,1])A.push(cyTube([gx+.005,-.02+sg*r,0],[gx-.06,-.02+sg*r*.9,0],.01,X,5));}
     {const P=A.filter(Boolean);m=Object.assign(fillMesh(mkMesh(),P,{}),{P});}CYAM.set(key,m);}
   drawMesh(m,M4.mul(S,M4.mul(M4.tr(hx,hy,z),D<0?M4.ry(Math.PI):M4.id())));}
-// 「前後」→「正面操縦席」の前の形のあと：小物のボタン（押すたびに付ける・外す）
-function cyAcBtns(){const I={gaiter:'<path d="M20 4V30M28 4V30"/><path d="M16 12H32M16 16H32M16 20H32"/>',hguard:'<path d="M8 22H30"/><path d="M26 22Q40 22 38 8Q30 6 26 14"/>',lguard:'<circle cx="23" cy="17" r="11"/><path d="M15 9L31 25M31 9L15 25"/>',skid:'<path d="M6 12H34L42 4M6 12V18H36L44 8"/>'};
-  return SEP('二輪の小物（いくつでも。押すと付ける・外す）')+Object.keys(CYAC).map(k=>`<button class="it${cyAc(k)?' on':''}" data-keep="1" data-cyac="${k}">${I[k]?`<svg width="46" height="34" viewBox="0 0 46 34" fill="none" stroke="#b8b09a" stroke-width="2.6" stroke-linejoin="round">${I[k]}</svg>`:`<img src="${cyIcon('ac',k)}">`}${CYAC[k]}<small>${cyAc(k)?'付いている':'二輪の小物'}</small></button>`).join('');}
+// 「二輪」→「小物」：小物のボタン（押すたびに付ける・外す）
+function cyAcBtns(){const I={gaiter:1,hguard:1,lguard:1,skid:1};
+  return SEP('二輪の小物（いくつでも。押すと付ける・外す）')+Object.keys(CYAC).map(k=>`<button class="it${cyAc(k)?' on':''}" data-keep="1" data-cyac="${k}">${I[k]?ybImg('ac',k):`<img src="${cyIcon('ac',k)}">`}${CYAC[k]}<small>${cyAc(k)?'付いている':'二輪の小物'}</small></button>`).join('');}
 {const _b=buildPalette;buildPalette=function(){_b.apply(this,arguments);document.querySelectorAll('[data-cyac]').forEach(b=>b.onclick=()=>{if(!editable()){toast('改造は都市の中でだけできます');return;}pushHist();const k=b.dataset.cyac,a=Array.isArray(CFG.cyac)?CFG.cyac.slice():[],on=a.includes(k);CFG.cyac=on?a.filter(v=>v!==k):[...a,k];if(!CFG.cyac.length)delete CFG.cyac;changed(true);buildPalette();toast(CYAC[k]+(on?'を外しました':'を付けました')+(k==='lguard'&&CYFR[CFG.cyfr]&&CFG.cyfr!=='scram'?'（丸い前照灯の形のときに見えます）':''));});};}

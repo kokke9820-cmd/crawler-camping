@@ -70,8 +70,8 @@
     - （2026-12-19 に足した）`js/drive.js` 走りの仕組み。vehicle-late.js のあとに読む。
     - （2026-12-22 に足した）`js/cycle-parts.js` 二輪の形と細部と、`js/cycle-body.js` 二輪の車体6種類、`js/cycle-illust.js` 絵13枚からの二輪の部品77個。この順で、cycle.js のすぐ前に読む（起動の組み立てで使うため）。
     - （2026-12-21 に足した）`js/cycle.js` 二輪車・トライク（前フォーク・後ろの腕・骨組みの車台・またがる席・小さいエンジン・傾きと転倒・乗る人）。body-blocks.js のあと、start.js より前に読む（起動の組み立てで使うため）。
-    - （2026-12-22 に足した）`js/cycle-move.js` 二輪の部品を1つずつ動かす・回す仕組み。cycle.js のすぐ後に読む（起動の組み立てで使うため）。
-    - （2026-12-22 に足した）`js/ends-kit.js` 正面・バンパー・後部を描く道具、`js/ends-bumper.js` バンパー36、`js/ends-rear.js` 後部18、`js/ends-cab.js` 正面操縦席20。この順で、cycle-move.js のすぐ後、frame.js の前に読む（起動の組み立てで使うため）。
+    - （2026-12-22 に足した）`js/cycle-move.js` 二輪の部品を1つずつ動かす・回す仕組みと、`js/cycle-tab.js` 「🏍 二輪」の分類とボタンの絵。この順で、cycle.js のすぐ後に読む（起動の組み立てで使うため）。
+    - （2026-12-22 に足した）`js/ends-kit.js` 正面・バンパー・後部を描く道具、`js/ends-bumper.js` バンパー36、`js/ends-rear.js` 後部18、`js/ends-cab.js` 正面操縦席20。この順で、cycle-tab.js のすぐ後、frame.js の前に読む（起動の組み立てで使うため）。
     - （2026-12-21 に足した）`js/frame.js` 車台のフレーム。ends-cab.js のあと、start.js の前に読む（起動の組み立てで使うため）。
     - （2026-12-20 に足した）`js/human-gl.js` 人の体の塗り方（game.js のすぐ前に読む）と、`js/human.js` 人の体・服・姿勢（suit.js のすぐ後に読む）、`js/human-hair.js` 髪・まゆ・まつ毛・ひげ（human.js のすぐ後に読む）、`js/human-chara.js` 絵のキャラクター（human-hair.js のすぐ後に読む）。形は img/human/body.bin、肌のむら・しわ・赤みの絵は img/human/skin.jpg（どちらも道具で作る）。
     - （2026-12-22 に足した）`js/bk-edge.js` 大型ブロックの角ごとの丸み（ladder.js のすぐ前に読む。起動の組み立てで使うため）。

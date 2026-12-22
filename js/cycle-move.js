@@ -16,7 +16,7 @@ const cyWs=q=>q.x*FRONT>0?'whf':'whr';
 const cyCopy=(P,M)=>{const Q=P.map(p=>Object.assign({},p,{faces:p.faces.map(f=>Object.assign({},f)),lines:null}));if(M)xfParts(Q,M);return Q;};
 // 動かす前の、区切りごとの部品（車両の座標）と箱
 function cyRest(){if(!CYM.chk&&CYM.rest)return CYM.rest;const key=JSON.stringify([cyBase(),CFG.cypt,CFG.cytk,CFG.cyst,CFG.cyex,CFG.cyfr,CFG.cyac,CFG.cywh,FY,L,W,FRONT,CFG.tires,CFG.engines,items.filter(o=>!(o.lv||0)).map(o=>[o.id,o.t,o.i,o.j,o.r])]);CYM.chk=false;if(CYM.rest&&CYM.rest.key===key)return CYM.rest;
-  const S={},add=(a,p)=>{if(CYSL[a])(S[a]=S[a]||[]).push(p);},by=P=>{for(const p of P)if(!p.jn)add(p.sl,p);},d0=drawMesh;CYM.plain++;
+  const S={},add=(a,p)=>{if(CYSL[a])(S[a]=S[a]||[]).push(p);},by=P=>{for(const p of P)if(!p.jn){add(p.sl,p);if(p.ac)(S._ac=S._ac||[]).push(p);}},d0=drawMesh;CYM.plain++;
   try{const it=items.find(cyFrontSad);let P=[];if(it)cyRideParts(it,P);cyFrameParts(P,effClear());for(const e of engList())if(ENGINES[e.t].kind==='cy')cyEngine(e,P);by(P);
     const unit=[boxPart(0,-.5,-.5,1,.5,.5,'#888888')];drawMesh=(m,M)=>{for(const p of cyCopy(m.P||unit,M))add(p.sl||CYM.cur,p);};
     const U=tireUnit(),I=M4.id();for(const q of tirePts()){CYM.cur='';if(q.mnt)cyMount(I,I,U,q,q.R);add(cyWs(q),Object.assign(cyTube([q.x,q.R,q.zc-q.w/2],[q.x,q.R,q.zc+q.w/2],q.R,'#888888',24),{wq:[q.x,q.R,q.zc]}));}cyStand(I,U);
@@ -43,7 +43,7 @@ afterLoad(()=>{
   // エンジン・排気管は足回りの形に入っているので、動かしたら作り直す
   {const _b=buildVehicle0;let k0='';buildVehicle0=function(){CYM.chk=true;if(sgrab&&sgrab.kind==='end'&&sgrab.K[0]==='y')CYM.drag=true;const k=cyFxKey();if(k!==k0){k0=k;GLtrackKey='';}return _b.apply(this,arguments);};}
   {const _a=fpAlive;fpAlive=K=>K[0]==='y'?cyAlive(K):_a(K);}
-  {const _c=catFxT;catFxT=K=>K[0]==='y'?{ext:['正面操縦席']}:_c(K);}
+  {const _c=catFxT;catFxT=K=>{if(K[0]==='y')return{ext:['二輪の部品']};const r=_c(K);return K[0]==='e'&&cyEngOn()?{ext:[...r.ext,'二輪の土台']}:r;};}
   {const _c=cenBox;cenBox=K=>{if(K[0]!=='y')return _c(K);const h=cyAlive(K)&&cySlotParts(K.slice(1));return h?h.b:null;};}
   // 選ぶ：いちばん手前の区切り。つかめるのは、選んである物だけ（カメラを回すつもりで動かさないように）
   {const _e=endHit;endHit=function(x,y){let best=_e.apply(this,arguments);if(!VS||gearView()||DRIVE.on||!cyCan()||!catFx('ytank'))return best;const [O,D]=bkRay(x,y);
