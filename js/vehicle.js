@@ -859,7 +859,7 @@ function drawTires(VM){const c=tireCfg(),U=tireUnit(),cl=effClear(),sp=travel*FR
   const TPS=tirePts();for(const q of TPS){const {x,zc,s,w}=q,R=q.R,M=typeof cySymQ!=='undefined'&&cySymQ(q)?cySymMesh(c.t,R,w,q):tireMesh(c.t,R,w),pp=q.p||{},po={paint:pv(pp.pc)};
     // 凹凸の追従：タイヤ1本ずつ、地面に合わせて上下する（上へ半径の0.4倍・下へ0.35倍まで。ばねのかたさで変わる）
     const dy=GGF?clamp(Math.max(GGF(x,zc-w*0.3),GGF(x,zc+w*0.3))-VT.bob,-R*0.35*suspK(),R*0.4*suspK()):0,Y=R+dy;
-    const SM=q.mnt?cyMat(VM,q):VM,base=M4.mul(SM,M4.mul(M4.tr(x,Y,zc),s<0?M4.mz():M4.id())); // 左側は鏡に映して描く（半回転だと灯りや模様が後ろを向く）
+    const SM=q.mnt?cyMat(VM,q):VM,base=M4.mul(cyWM(SM,q),M4.mul(M4.tr(x,Y,zc),s<0?M4.mz():M4.id())); // 左側は鏡に映して描く（半回転だと灯りや模様が後ろを向く）
     if(M.tri)triDraw(VM,base,po,sp,R,w,{x,z:zc,w,R,k:suspK()});else drawMesh(M.wheel,M4.mul(base,M4.rz(-sp/R)),po);if(CBREC&&CBREC.length)CBREC[CBREC.length-1].gt={x,z:zc,w,R,k:suspK()};
     const fa=GEARC.FA[pp.fa]?pp.fa:null;if(fa&&fdOn(fa))fdDraw(VM,q,TPS,pv(pp.ac),dy);else if(fa){drawMesh(faMesh(fa,R,w,q.under?0.3:Math.abs(zc-s*w/2-q.edge)),base,{paint:pv(pp.ac)});if(CBREC&&CBREC.length)CBREC[CBREC.length-1].gt={x,z:zc,w,R,k:suspK()};}
     const zi=zc-s*w/2,ax=R*0.13+0.05;

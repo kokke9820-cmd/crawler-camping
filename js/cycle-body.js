@@ -33,11 +33,11 @@ const CYWK=['wire','cast','solid'],CYNONE=['face','ffen','exh','cov','box','tail
 const CYLESS={ffen:['b1','b3'],box:['std','b1','b4','b6']};
 const cyBase=()=>cyBd()?CFG.cybd:'std';
 function cySrc(k){const b=cyBase(),v=CFG.cypt&&cyCan()?CFG.cypt[k]:null;if(k==='frame')return b;if(v&&(v==='std'||CYBD[v]||typeof CYNP!=='undefined'&&CYNP[v]&&CYNP[v].a.includes(k)||v==='none'&&CYNONE.includes(k)||/^wh/.test(k)&&CYWK.includes(v)))return v;return/^wh/.test(k)&&cyOpt('cywh')?cyOpt('cywh'):CYFRM[b]?'std':b;}
-const cyMixed=()=>cyCan()&&(!!CYFRM[cyBase()]||!!CFG.cypt&&Object.keys(CFG.cypt).length>0||!!cyBd()&&Array.isArray(CFG.cyac)&&CFG.cyac.length>0);
+const cyMixed=()=>cyCan()&&(cySlotOn()||!!CYFRM[cyBase()]||!!CFG.cypt&&Object.keys(CFG.cypt).length>0||!!cyBd()&&Array.isArray(CFG.cyac)&&CFG.cyac.length>0);
 // ハンドルの軸（席の前の端から）・前輪・後輪の場所
 const cyHb=()=>{const q=cyFork();return q?L/2-cyHead(q)[0]*FRONT:.05;};
 const cyFx=()=>{const q=cyFork();return q?Math.abs(q.x)-L/2:.25;};
-const cyMixKey=()=>cyMixed()?[JSON.stringify(CFG.cypt||0),JSON.stringify(CFG.cyac||0),CFG.cytk,CFG.cyst,CFG.cyex,CFG.cyfr,cyHb().toFixed(3),cyFx().toFixed(3)].join('/'):'';
+const cyMixKey=()=>cyMixed()?[cyFxKey(),JSON.stringify(CFG.cypt||0),JSON.stringify(CFG.cyac||0),CFG.cytk,CFG.cyst,CFG.cyex,CFG.cyfr,cyHb().toFixed(3),cyFx().toFixed(3)].join('/'):'';
 const ybPil=()=>{const i=FRONT>0?L-2:1;return items.some(o=>!(o.lv||0)&&(o.t==='pillion'||o.t==='saddle2')&&tilesOf(o).some(t=>t[0]===i))?1:0;};
 // 後ろの車軸の場所（席の前の端から）
 const ybRear=d=>{const p=ybPil();return L>2+p?L-.25:d.wb-d.F+p;};
@@ -370,18 +370,18 @@ function ybPick(m,A,q,o){const out=[],by={};for(const a of A){const k=cySrc(a);i
 function ybParts(d,m,q){let P=[];const c=ybPaintCol(),f=()=>{const g=q.w/2+.06;
     if(m==='arm')P=ybPick(m,['arm'],q,k=>({g,rb:cyRb(),rs:CYFRM[cyBase()]?CYFRM[cyBase()].pv/(cyDef(k).wb-cyDef(k).F-.85):0,rig:k!==cyBase()&&Math.abs(cyRb()-(cyDef(k).wb-cyDef(k).F))>.35}));
     else P=ybPick(m,['face','ffen','fork'],q,()=>({g}));
-    if(m==='up'){const k=cySrc('bar');if(cyDef(k))ybBars(P,k===cyBase()?CYBD[k]:{hb:cyHb(),gy:cyDef(k).gy},CYBD[k]?YBBAR[k]:CYNP[k].q);}
-    if(cyMixed())P.push(...ybJoin(P,ybGhost(m,q,g)));};withCol(c||CFG.col,f);if(c)paintApply(P.filter(p=>p.cb),c);return P;}
+    if(m==='up'){const k=cySrc('bar'),i=P.length;if(cyDef(k))ybBars(P,k===cyBase()?CYBD[k]:{hb:cyHb(),gy:cyDef(k).gy},CYBD[k]?YBBAR[k]:CYNP[k].q);for(let n=i;n<P.length;n++)P[n].sl='bar';}cyFxLocal(P,m,q);
+    if(cyMixed()){const G=ybGhost(m,q,g);cyFxLocal(G,m,q);P.push(...ybJoin(P,G));}};withCol(c||CFG.col,f);if(c)paintApply(P.filter(p=>p.cb),c);return P;}
 // 後ろの車軸（席の前の端から）
 const cyRb=()=>{if(cyBd())return ybRear(cyBd());const q=tirePts().find(t=>t.mnt==='arm');return q?L/2+Math.abs(q.x):L-.2;};
 // つながりを調べるときだけ使う形（軸・今までの部品）
 function ybGhost(m,q,g){const G=[],K=cyKit(G),D=q.D,Y=q.R;if(m==='arm'){const pv=ybPv(q);for(const s of[1,-1])K.tube([q.x,Y,s*.02],[q.x,Y,s*(g+.02)],.035,'#fff',10);K.tube([pv[0],pv[1],-g],[pv[0],pv[1],g],.05,'#fff',10);return G;}
   const [hx,hy]=cyHead(q),wx=(q.x-hx)*D,wy=Y-hy;if(m==='low'){K.tube([wx,wy,-g-.02],[wx,wy,g+.02],.035,'#fff',10);return G;}
   K.tube([0,-.22,0],[0,.1,0],.05,'#fff',12);
-  if(cySrc('fork')==='std'){const t=Math.max(.05,q.R*.12);for(const s of[1,-1]){K.tube([wx,wy,s*g],[-wx*.1,-wy*.1,s*g],t*.48,'#fff',10);K.tube([wx,wy,s*g],[wx*.5,wy*.5,s*g],t*.75,'#fff',10);}for(const k of[.72,1.02])K.tube([wx*(1-k),wy*(1-k),-g-.05],[wx*(1-k),wy*(1-k),g+.05],t*.6,'#fff',10);}
-  if(cySrc('face')==='std')G.push(...cyFaceParts(q,hx,hy,Y));return G;}
+  if(cySrc('fork')==='std'){const t=Math.max(.05,q.R*.12);for(const s of[1,-1]){K.tube([wx,wy,s*g],[-wx*.1,-wy*.1,s*g],t*.48,'#fff',10);K.tube([wx,wy,s*g],[wx*.5,wy*.5,s*g],t*.75,'#fff',10);}for(const k of[.72,1.02])K.tube([wx*(1-k),wy*(1-k),-g-.05],[wx*(1-k),wy*(1-k),g+.05],t*.6,'#fff',10);for(const p of G.slice(1))p.sl='fork';}
+  if(cySrc('face')==='std')G.push(...cyFaceParts(q,hx,hy,Y).map(p=>Object.assign(p,{sl:'face'})));return G;}
 const YBM=new Map();
-function ybMesh(d,m,q){const key=[cyBase(),cyMixKey(),m,HULL,ybPaintCol(),q.R.toFixed(2),q.w.toFixed(2),FY.toFixed(2),L,ybPil(),FRONT].join();let M=YBM.get(key);if(M)return M;if(YBM.size>30)YBM.clear();M=fillMesh(mkMesh(),ybParts(d,m,q),{});YBM.set(key,M);return M;}
+function ybMesh(d,m,q){if(CYM.plain)return{P:ybParts(d,m,q)};const key=[cyBase(),cyMixKey(),m,HULL,ybPaintCol(),q.R.toFixed(2),q.w.toFixed(2),FY.toFixed(2),L,ybPil(),FRONT].join();let M=YBM.get(key);if(M)return M;if(YBM.size>30)YBM.clear();M=fillMesh(mkMesh(),ybParts(d,m,q),{});YBM.set(key,M);return M;}
 // 後ろの腕の付け根（車両の中の場所）
 function ybPv(q){const rb=cyRb(),fm=CYFRM[cyBase()];if(fm)return[FRONT*(L/2-rb+fm.pv),Math.max(q.R,FY-.45)];const k=cySrc('arm'),d=cyDef(k),r=!cyBd()&&d&&Math.abs(rb-(d.wb-d.F))>.35,b=k==='std'?rb-.6:r?.85+rb-(d.wb-d.F):.85;return[FRONT*(L/2-b),Math.max(q.R,FY-.45)];}
 // 車輪の付け根（cyMount から）。前＝ハンドルと回る部分＋前輪と上下する部分、後ろ＝付け根を軸に上下する腕
@@ -392,22 +392,22 @@ const YBJ=new Map();
 function ybMain(it,at,out,back){const q=cyFork(),R=q?q.R:cyBd()?YBR:.45,b0=cyBase(),A=Object.keys(CYSL).filter(a=>!/^wh|^bar/.test(a)),P=ybPick('main',A,{R},k=>({pil:ybPil(),g:.16,at,tub:k===b0&&cySrc('eng')!==b0})),mx=cyMixed();
   if(mx){const K=cyKit(P,at),std=(a,f)=>{if(cySrc(a)!=='std')return;const i=P.length;f();for(let k=i;k<P.length;k++)P[k].sl=P[k].sl||a;},k=cyOpt('cyst');
     std('tank',()=>{cyTank(K,cyOpt('cytk'));if(cyAc('tbag'))cyTankBag(K,cyOpt('cytk'));});std('seat',()=>cySeat(K,k,back||cySrc('tail')!=='std','seat'));std('cov',()=>cySeat(K,k,back,'cov'));if(!back)std('tail',()=>cyTailLamp(K,k));
-    if(b0!=='std')std('peg',()=>cyPegStd(K,effClear()+.05-FY,.55));if(!back)cyLuggage(K,false);if(!q)cyBarDet(cyKit(P,v=>at([-v[0],v[1],v[2]])));
+    if(b0!=='std')std('peg',()=>cyPegStd(K,effClear()+.05-FY,.55));if(!back)cyLuggage(K,false);if(!q){const i=P.length;cyBarDet(cyKit(P,v=>at([-v[0],v[1],v[2]])));for(let k=i;k<P.length;k++)P[k].sl='bar';}cyFxParts(P);
     // 軸の管と、後ろの腕の付け根の管（部品がどれも、ここへつながる）
     const hb=cyHb(),r=tirePts().find(t=>t.mnt==='arm'),i=P.length;if(q)K.tube([hb,.22,0],[hb,.58,0],.048,YBC.D2,14);if(r){const pv=ybPv(r),b=L/2-pv[0]*FRONT,y=pv[1]-FY,g=r.w/2+.04;K.tube([b,y,-g],[b,y,g],.045,YBC.D2,14);}for(let k=i;k<P.length;k++)P[k].nt=1;
     // つなぎの棒（同じ組み合わせなら、前に調べた物を使う）
-    const key=[ybLoad()?1:0,cyMixKey(),b0,FY.toFixed(3),R.toFixed(2),L,W,FRONT,back?1:0,JSON.stringify(CFG.engines||0),at([0,0,0]).map(v=>v.toFixed(2))].join();let J=YBJ.get(key);if(!J){const G=[];if(b0==='std'){const F=[];cyFrameParts(F,effClear());G.push(...F.filter(p=>p.faces.some(f=>Math.abs(f.v[0][0]-FRONT*L/2)<3.5)));}for(const e of engList())if(ENGINES[e.t].kind==='cy')cyEngine(e,G);J=ybJoin(P,G,at([0,0,0])[2]);if(YBJ.size>12)YBJ.clear();YBJ.set(key,J);}P.push(...J.map(p=>Object.assign({},p)));}
+    const key=[ybLoad()?1:0,cyMixKey(),b0,FY.toFixed(3),R.toFixed(2),L,W,FRONT,back?1:0,JSON.stringify(CFG.engines||0),at([0,0,0]).map(v=>v.toFixed(2))].join();let J=CYM.plain?[]:CYM.drag?CYM.J||[]:YBJ.get(key);if(!J){const G=[];if(b0==='std'){const F=[];cyFrameParts(F,effClear());G.push(...F.filter(p=>p.faces.some(f=>Math.abs(f.v[0][0]-FRONT*L/2)<3.5)));}for(const e of engList())if(ENGINES[e.t].kind==='cy')cyEngine(e,G);J=ybJoin(P,G,at([0,0,0])[2]);if(YBJ.size>12)YBJ.clear();YBJ.set(key,J);}if(!CYM.plain)CYM.J=J;P.push(...J.map(p=>Object.assign({},p)));}
   for(const p of P){p.item=it.id;out.push(p);}}
 /* つながっていない部品を探して、いちばん近い所へ短い棒でつなぐ。P＝描く部品、G＝調べるだけの部品（ghost）。面に2cmごとの点を置いて、近い点どうしをひと続きと見る */
-function ybJoin(P,G,zc){zc=zc||0;const S=.018,C=.0078,A=[...P,...G],pts=[],own=[],g=A.map((_,i)=>i),fd=i=>{while(g[i]!==i)i=g[i]=g[g[i]];return i;},grid=new Map(),key=(a,b,c)=>(a+4096)*67108864+(b+4096)*8192+c+4096;
+function ybJoin(P,G,zc){if(CYM.plain||CYM.drag)return[];zc=zc||0;const S=.018,C=.0078,A=[...P,...G],pts=[],own=[],g=A.map((_,i)=>i),fd=i=>{while(g[i]!==i)i=g[i]=g[g[i]];return i;},grid=new Map(),key=(a,b,c)=>(a+4096)*67108864+(b+4096)*8192+c+4096;
   A.forEach((p,n)=>{const seen=new Set();for(const f of p.faces)for(let i=1;i<f.v.length-1;i++){const a=f.v[0],b=f.v[i],c=f.v[i+1],l=(u,v)=>Math.hypot(u[0]-v[0],u[1]-v[1],u[2]-v[2]),m=Math.max(1,Math.min(40,Math.ceil(Math.max(l(a,b),l(a,c),l(b,c))/S)));for(let u=0;u<=m;u++)for(let v=0;v<=m-u;v++){const q=[0,1,2].map(k=>a[k]+(b[k]-a[k])*u/m+(c[k]-a[k])*v/m),h=key(Math.round(q[0]/.01),Math.round(q[1]/.01),Math.round(q[2]/.01));if(seen.has(h))continue;seen.add(h);pts.push(q);own.push(n);}}});
   const cell=q=>[Math.floor(q[0]/C),Math.floor(q[1]/C),Math.floor(q[2]/C)];pts.forEach((q,i)=>{const h=key(...cell(q)),e=grid.get(h);if(e)e.push(i);else grid.set(h,[i]);});
   for(let i=0;i<pts.length;i++){const q=pts[i],c=cell(q);for(let x=-1;x<2;x++)for(let y=-1;y<2;y++)for(let z=-1;z<2;z++){const e=grid.get(key(c[0]+x,c[1]+y,c[2]+z));if(e)for(const j of e){if(j<=i||own[j]===own[i])continue;const a=fd(own[i]),b=fd(own[j]);if(a!==b&&Math.hypot(pts[j][0]-q[0],pts[j][1]-q[1],pts[j][2]-q[2])<C)g[a]=b;}}}
   const by=new Map();pts.forEach((q,i)=>{const r=fd(own[i]);(by.get(r)||by.set(r,[]).get(r)).push(q);});
   // 本体＝調べるだけの部品（骨組み・軸）の入った塊。なければいちばん大きい塊
   const L0=[...by.entries()].sort((a,b)=>b[1].length-a[1].length);if(L0.length<2)return[];const gr=G.length?fd(P.length):-1,mi=Math.max(0,L0.findIndex(e=>e[0]===gr)),big=L0[0][1].length>L0[mi][1].length*4?0:mi,thin=(Q,n)=>{const s=Math.max(1,Math.ceil(Q.length/n));return Q.filter((_,i)=>i%s===0);};
-  let M=thin(L0[big][1],9000);const re=L0.filter((_,i)=>i!==big).map(e=>({q:thin(e[1],260),r:e[0]})),T=[],K=cyKit(T),near=(Q,M0,no)=>{let b=[9,null,null];for(const q of Q){if(no&&Math.hypot(q[0]-no[0],q[1]-no[1])<.16)continue;for(const m of M0){const d=(q[0]-m[0])**2+(q[1]-m[1])**2+(q[2]-m[2])**2;if(d<b[0])b=[d,q,m];}}return b;};
-  for(const e of re)e.n=near(e.q,M);while(re.length){re.sort((a,b)=>a.n[0]-b.n[0]);const e=re.shift(),bb=[0,1,2].map(k=>Math.max(...e.q.map(p=>p[k]))-Math.min(...e.q.map(p=>p[k]))),large=Math.max(...bb)>.22,two=e.q.some(p=>p[2]-zc>.03)&&e.q.some(p=>p[2]-zc<-.03),r=large?.02:.011,rod=(a,b)=>{const d=Math.hypot(...a.map((v,k)=>v-b[k]))||1,x=u=>a.map((v,k)=>v+(b[k]-v)*u),p=x(-.018/d),q=x(1+.018/d);for(const s of two&&Math.abs(a[2]-zc)>.02?[1,-1]:[1]){const m=v=>[v[0],v[1],zc+(v[2]-zc)*s];K.tube(m(p),m(q),r,YBC.D3,10);if(large&&d>.05)K.tube(m(x(-.01/d)),m(x(.02/d)),r*1.6,YBC.D2,10);}};
+  let M=thin(L0[big][1],9000);const re=L0.filter((_,i)=>i!==big).map(e=>({q:thin(e[1],260),r:e[0]})),T=[],K=cyKit(T),near=(Q,M0,no)=>{let b=[9,null,null];if(cyFxOn()){/* 動かした二輪は 40cm より遠い所を調べない（速くするため） */const l=[9e9,9e9,9e9],h=[-9e9,-9e9,-9e9];for(const p of Q)for(let k=0;k<3;k++){l[k]=Math.min(l[k],p[k]-.4);h[k]=Math.max(h[k],p[k]+.4);}M0=M0.filter(m=>m[0]>l[0]&&m[0]<h[0]&&m[1]>l[1]&&m[1]<h[1]&&m[2]>l[2]&&m[2]<h[2]);}for(const q of Q){if(no&&Math.hypot(q[0]-no[0],q[1]-no[1])<.16)continue;for(const m of M0){const d=(q[0]-m[0])**2+(q[1]-m[1])**2+(q[2]-m[2])**2;if(d<b[0])b=[d,q,m];}}return b;};
+  for(const e of re)e.n=near(e.q,M);while(re.length){re.sort((a,b)=>a.n[0]-b.n[0]);const e=re.shift();if(cyFxOn()&&e.n[0]>.16)break;const bb=[0,1,2].map(k=>Math.max(...e.q.map(p=>p[k]))-Math.min(...e.q.map(p=>p[k]))),large=Math.max(...bb)>.22,two=e.q.some(p=>p[2]-zc>.03)&&e.q.some(p=>p[2]-zc<-.03),r=large?.02:.011,rod=(a,b)=>{const d=Math.hypot(...a.map((v,k)=>v-b[k]))||1,x=u=>a.map((v,k)=>v+(b[k]-v)*u),p=x(-.018/d),q=x(1+.018/d);for(const s of two&&Math.abs(a[2]-zc)>.02?[1,-1]:[1]){const m=v=>[v[0],v[1],zc+(v[2]-zc)*s];K.tube(m(p),m(q),r,YBC.D3,10);if(large&&d>.05)K.tube(m(x(-.01/d)),m(x(.02/d)),r*1.6,YBC.D2,10);}};
     rod(e.n[1],e.n[2]);if(large){const n2=near(e.q,M,e.n[1]);if(n2[1]&&n2[0]<Math.max(.01,e.n[0]*6))rod(n2[1],n2[2]);}
     for(const o of re){const n=near(o.q,e.q);if(n[0]<o.n[0])o.n=n;}M=M.concat(e.q);}
   for(const p of T){p.nt=1;p.jn=1;}return T;}
@@ -480,12 +480,12 @@ function cyPut(a,v){const [s,op]=v.split('.');if(a==='frame'){const keep={};for(
 // 部品の列を、その場所まで送る
 function cySee(q){const e=document.querySelector(q);if(!e)return;const h=e.previousElementSibling;(h&&h.getBoundingClientRect().bottom<=e.getBoundingClientRect().top+2?h:e).scrollIntoView({block:'start'});}
 {const _b=buildPalette;buildPalette=function(){_b.apply(this,arguments);const go=f=>{if(!editable()){toast('改造は都市の中でだけできます');return;}pushHist();const m=f();changed(true);buildPalette();toast(m);};
-  document.querySelectorAll('[data-cybd]').forEach(b=>b.onclick=()=>go(()=>{const v=b.dataset.cybd;delete CFG.cypt;if(v){CFG.cybd=v;delete CFG.cywh;}else delete CFG.cybd;return v?`全部の部品を「${CYBD[v].n}」にしました`+(cyBd()?'':'（前フォークを付けると見えます）'):'今までの二輪の部品に戻しました';}));
-  document.querySelectorAll('[data-cyset]').forEach(b=>b.onclick=()=>go(()=>{const d=CYSET[b.dataset.cyset];if(d.fr)CFG.cybd=d.fr;else delete CFG.cybd;delete CFG.cywh;CFG.cypt=Object.assign({},d.t);return `全部の部品を「${d.n}」にしました`+(!d.fr||cyBd()?'':'（短い骨格は、前フォークを付けると見えます）');}));
-  document.querySelectorAll('[data-cysel]').forEach(b=>b.onclick=()=>{CYSEL=b.dataset.cysel;buildPalette();cySee('[data-cyup]');});
+  document.querySelectorAll('[data-cybd]').forEach(b=>b.onclick=()=>go(()=>{const v=b.dataset.cybd;delete CFG.cypt;cyFxClear();if(v){CFG.cybd=v;delete CFG.cywh;}else delete CFG.cybd;return v?`全部の部品を「${CYBD[v].n}」にしました`+(cyBd()?'':'（前フォークを付けると見えます）'):'今までの二輪の部品に戻しました';}));
+  document.querySelectorAll('[data-cyset]').forEach(b=>b.onclick=()=>go(()=>{const d=CYSET[b.dataset.cyset];cyFxClear();if(d.fr)CFG.cybd=d.fr;else delete CFG.cybd;delete CFG.cywh;CFG.cypt=Object.assign({},d.t);return `全部の部品を「${d.n}」にしました`+(!d.fr||cyBd()?'':'（短い骨格は、前フォークを付けると見えます）');}));
+  document.querySelectorAll('[data-cysel]').forEach(b=>b.onclick=()=>{CYSEL=b.dataset.cysel;cyPick(CYSEL);buildPalette();cySee('[data-cyup]');});
   document.querySelectorAll('[data-cyup]').forEach(b=>b.onclick=()=>cySee('[data-cysel]'));
-  document.querySelectorAll('[data-cysl]').forEach(b=>b.onclick=()=>go(()=>{const i=b.dataset.cysl.indexOf(':'),a=b.dataset.cysl.slice(0,i);cyPut(a,b.dataset.cysl.slice(i+1));return CYSL[a]+'：'+cyNow(a);}));
+  document.querySelectorAll('[data-cysl]').forEach(b=>b.onclick=()=>{const i=b.dataset.cysl.indexOf(':'),a=b.dataset.cysl.slice(0,i);go(()=>{cyPut(a,b.dataset.cysl.slice(i+1));return CYSL[a]+'：'+cyNow(a);});cyPick(a);});
   if(document.querySelector('img[data-ybi]'))ybFill();};}
 // 止まっているときのスタンド：b＝付け根（席の前の端から）、dz＝足の開き、y＝付け根の高さ
 const YBST={b1:{b:.72,c:'#4b4e56'},b2:{b:1.0,c:'#83868a'},b3:{b:.62,c:0},b4:{b:.72,two:1,c:'#6f7c92'},b5:{b:.75,c:'#666a72'},b6:{b:.72,two:1,c:'#4b4e56',g:'#d9b23a'}};
-function ybStand(k,VM){const S=YBST[k]||CYNP[k].st,c=S.c||HULL,key=['st',k,c,FY.toFixed(2),L].join();let m=YBM.get(key);if(!m){const P=[],K=cyKit(P),x=FRONT*(L/2-S.b),y0=FY-.36;for(const s of S.two?[1,-1]:[-1]){const a=[x,y0,s*.1],b=[x-FRONT*(S.two?.14*s+.02:.16),.03,s*(S.two?.2:.42)],u=t=>a.map((v,i)=>v+(b[i]-v)*t);K.tube([x,y0+.12,s*.06],a,.045,YBC.D2,12);K.tube(a,b,.02,c,10);K.tube(u(0),u(.4),.03,c,12);K.tube(u(.4),u(.44),.036,S.g||YBC.D3,12);K.tube(u(.86),u(.9),.028,YBC.D3,10);K.tube(u(.05),[u(.55)[0]-FRONT*.04,u(.55)[1],u(.55)[2]],.009,YBC.SV,6);K.cbox(b[0]-.07,.0,b[2]-.04,b[0]+.07,.025,b[2]+.04,.01,YBC.D2);K.path([b,[b[0]-FRONT*.03,.05,b[2]+s*.05],[b[0]-FRONT*.07,.07,b[2]+s*.07]],.012,YBC.D3,6);}if(S.two)K.tube([x-FRONT*.02,y0-.02,-.2],[x-FRONT*.02,y0-.02,.2],.028,YBC.D3,10);YBM.set(key,m=fillMesh(mkMesh(),P,{}));}drawMesh(m,VM);}
+function ybStand(k,VM){const S=YBST[k]||CYNP[k].st,c=S.c||HULL,key=['st',k,c,FY.toFixed(2),L].join();let m=YBM.get(key);if(!m){const P=[],K=cyKit(P),x=FRONT*(L/2-S.b),y0=FY-.36;for(const s of S.two?[1,-1]:[-1]){const a=[x,y0,s*.1],b=[x-FRONT*(S.two?.14*s+.02:.16),.03,s*(S.two?.2:.42)],u=t=>a.map((v,i)=>v+(b[i]-v)*t);K.tube([x,y0+.12,s*.06],a,.045,YBC.D2,12);K.tube(a,b,.02,c,10);K.tube(u(0),u(.4),.03,c,12);K.tube(u(.4),u(.44),.036,S.g||YBC.D3,12);K.tube(u(.86),u(.9),.028,YBC.D3,10);K.tube(u(.05),[u(.55)[0]-FRONT*.04,u(.55)[1],u(.55)[2]],.009,YBC.SV,6);K.cbox(b[0]-.07,.0,b[2]-.04,b[0]+.07,.025,b[2]+.04,.01,YBC.D2);K.path([b,[b[0]-FRONT*.03,.05,b[2]+s*.05],[b[0]-FRONT*.07,.07,b[2]+s*.07]],.012,YBC.D3,6);}if(S.two)K.tube([x-FRONT*.02,y0-.02,-.2],[x-FRONT*.02,y0-.02,.2],.028,YBC.D3,10);YBM.set(key,m=Object.assign(fillMesh(mkMesh(),P,{}),{P}));}drawMesh(m,VM);}
