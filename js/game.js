@@ -688,9 +688,24 @@ vec3 dmgGlass(vec3 c,vec3 q){int N=int(uDN+.5);
   return c;}
 uniform float uHs; // 使い回しの家（js/house.js）は、しみと筋を弱くして壁の色を見せる
 // 風景の物（岩・街・残骸・近くの街の粗い地面）：石や壁の汚れを足し、日の光と影で照らし、遠いほど霞ませる
+// アルコの崩れた塔の壁（印 vTx.y＝0.3）：雨だれ・ひび・階の継ぎ目・ふさがれた窓を、面の模様として描く。形だけだと近くで無地の板に見えた（2026-12-23）
+vec3 arcWall(vec3 a,vec3 nl,float d){float up=abs(nl.y),wl=1.-smoothstep(.35,.7,up),L=max(length(nl.xz),.001);vec2 e=vec2(-nl.z,nl.x)/L;float t=dot(vLoc.xz-uOrg,e),y=vLoc.y;vec2 g=vLoc.xz-uOrg;
+  vec2 q=mix(g,vec2(t,y),step(.02,wl));float k0=1.-smoothstep(25.,120.,d),k1=1.-smoothstep(150.,700.,d);vec2 qx=dFdx(q),qy=dFdy(q),ty=vec2(t,y),tx=dFdx(ty),tz=dFdy(ty);vec4 M=texture(uN1,q/31.),F=vec4(.5);float kf=1.-smoothstep(110.,210.,d);if(kf>0.)F=mix(F,textureGrad(uN1,q/6.3,qx/6.3,qy/6.3),kf);/* 細かい模様は、見えない遠さでは計算しない（描く時間のため） */float lum=dot(a,vec3(.333));
+  a*=1.+((M.g-.5)*.7+(M.a-.5)*.4)*mix(.6,1.,k1)+(F.b-.5)*.55*k0;
+  float s1=texture(uN2,vec2(t/13.,y/70.)).a,s2=.5;if(k0>0.)s2=textureGrad(uN2,vec2(t/4.1+.3,y/33.),tx/vec2(4.1,33.),tz/vec2(4.1,33.)).a;a*=mix(1.,(.74+.42*s1)*mix(1.,.84+.3*s2,k0),wl); // 縦の雨だれ
+  a=mix(a,vec3(.60,.63,.68)*lum*1.8,wl*smoothstep(.66,.84,s1*.5+M.r*.6)*.4); // 灰をかぶった明るい筋
+  float c2=1.,pt=smoothstep(.45,.62,M.g);
+  if(pt>0.&&kf>0.)a*=1.-.82*kf*pt*(1.-smoothstep(.015,.05,textureGrad(uN2,q/17.+.37,qx/17.,qy/17.).r));if(k0>0.){c2=textureGrad(uN2,q/7.+.11,qx/7.,qy/7.).r;a*=1.-.7*k0*(1.-pt)*(1.-smoothstep(.02,.07,c2));} // ひび
+  if(wl>.5&&lum>.1){{vec2 pc=vec2(t/4.6,y/3.3),pi=floor(pc+vec2(step(.5,fract(floor(pc.y)*.5))*.5,0.)),pf=abs(fract(pc+vec2(step(.5,fract(floor(pc.y)*.5))*.5,0.))-.5);float ph=fract(sin(dot(pi,vec2(41.3,17.7)))*913.7);a*=.80+.36*ph;a*=1.-.45*k1*smoothstep(.485,.495,max(pf.x,pf.y));if(ph>.86)a=mix(a,vec3(.075,.07,.075)*(1.+F.g),k1*.75*smoothstep(.42,.5,F.b*.5+M.g*.5));} // 四角い外板の継ぎ目。ところどころ外板がはがれて、下地が見える
+    if(k1>0.){vec2 c=vec2(t/2.3,y/3.3),i=floor(c),f=fract(c);float h=fract(sin(dot(i,vec2(12.98,78.23)))*4375.5),zone=smoothstep(.42,.5,textureLod(uN1,i*vec2(2.3,3.3)/61.+.21,0.).b);
+    float fl=1.-smoothstep(.02,.05,abs(f.y-.96)+(F.r-.5)*.03);a*=1.-.5*fl*k1*smoothstep(.42,.62,M.r); // 階の継ぎ目
+    vec2 b=abs(f-vec2(.5,.52))-vec2(.30,.27)+(F.g-.5)*.05;float w=(1.-smoothstep(-.02,.03,max(b.x,b.y)))*zone*step(h,.72);
+    vec3 pane=h<.12?a*1.25:mix(vec3(.028,.027,.034),vec3(.06,.058,.066),F.r);a=mix(a,pane,w*k1);float sill=(1.-smoothstep(0.,.02,abs(f.y-.225)-.02))*(1.-smoothstep(0.,.03,abs(f.x-.5)-.34))*zone*step(h,.72);a=mix(a,vec3(.42,.44,.49),sill*k1*.7);}} // 小さな窓と、灰の積もった窓台
+  a=mix(a,a*vec3(1.35,.86,.62),wl*smoothstep(.6,.75,M.b)*.55); // さび
+  a*=mix(mix(.62,1.,smoothstep(.3,.7,M.r*.6+F.g*.4)),.8,wl);return a;}
 vec3 landCol(vec3 n,float vk){float d=distance(vWorld,uEye);vec3 c;vec3 nl=normalize(transpose(mat3(uModel))*n);
   if(vk>2.5)c=uGlass;else if(vk>1.5)c=uNight>.3?uTn[8].rgb:landLit(vCol,n,n,vWorld,d,1.);
-  else if(vk>.5){c=vCol;if(vk<.8){float nl=dot(n,uSun);c*=min(uLight,vec3(1.))*mix(1.,mix(.76,1.03,nl>.001?landSh(vWorld,n)*smoothstep(0.,.25,nl):0.),uShK.x)*mix(1.,.9+.2*texture(uN1,vLoc.xz/40.+vLoc.y/31.).g,.8);}}
+  else if(vk>.5){c=vCol;if(vk<.8&&abs(abs(vTx.y)-.3)<.03)c=arcWall(c,nl,d);if(vk<.8){float nl=dot(n,uSun);c*=min(uLight,vec3(1.))*mix(1.,mix(.76,1.03,nl>.001?landSh(vWorld,n)*smoothstep(0.,.25,nl):0.),uShK.x)*mix(1.,.9+.2*texture(uN1,vLoc.xz/40.+vLoc.y/31.).g,.8);}}
   else{vec3 a=vCol;float ao=mix(1.,landAO(vWorld,n,d),smoothstep(.3,.8,n.y));
     if(vKind<-.5){if(nl.y<0.)nl=-nl;vec3 N=nl;a=landGround(vLoc.xz-uOrg,vLoc.y,N,a,vec4(.3,.2,0.,0.),vec2(200.),vec4(0.,0.,200.,200.),4.,d);c=landLit(a,n,normalize(mat3(uModel)*N),vWorld,d,ao);}
     // ぬれた地面・水・油（js/sites.js の stSkin）：0.36＝乾いた地面〜0.49＝液。vTx.x が1.5より上なら油（固まった所は細かくひび割れ、割れ目に油が光る）
@@ -824,12 +839,12 @@ function geomFromParts(parts,opt){
   opt=opt||{};const T=[],Lv=[];const ink=opt.ink||0;
   for(const p of parts){
     const SN=p.sm?smoothN(p.faces):null;let fi=0;
-    const kind0=p.em?1:p.sun?0.7:p.win?2:p.glass?3:0;const wx0=p.wrapX!=null?p.wrapX:0,wf0=p.wrapX!=null?1:0;
+    const kind0=p.em?1:p.sun?0.7:p.win?2:p.glass?3:0;const wx0=p.wrapX!=null?p.wrapX:0,wf0=p.wrapX!=null?1:p.wl?0.3:0;
     for(const f of p.faces){
       const c=f.tp||f.c,cr=c[0]/255,cg=c[1]/255,cb=c[2]/255,n=f.n,v=f.v;
       // 色の付いた面は塗り替えられる印（0.25）。灰色・黒（ゴムや鉄）はそのまま
       let kind=kind0;if(!kind){const mx=Math.max(cr,cg,cb),mn=Math.min(cr,cg,cb);if(mx>0.16&&(mx-mn)/mx>0.17)kind=p.gl?0.4:0.25;else if(p.gl)kind=0.07;}{const dd=f.dt!=null?f.dt:p.dirt;if(!kind0&&dd)kind+=10*dd;}if(f.uv){const dd=p.dirt||0;kind=(f.tp?(p.ga?0.3:0.25):0)+10*dd;}if(f.ek)kind=f.ek;if(f.wk)kind=f.wk;/* wk＝地面と同じ描き方（0.36）〜ぬれた面（0.49） */if(f.gd)kind=-1-kind0; // 街の粗い地面の印（近くでは描かない）
-      const wx=f.dc?f.dc:f.mt&&!kind0?20+f.mt:wx0,wf=f.dc?(f.wk?-0.4:-0.25):f.wk?0.2:wf0; // −0.25＝面に貼った板（−1以下はスーツの絵）、0.2・−0.4＝ぬれた地面の描き方をする面（−0.4は貼った板）
+      const wx=f.dc?f.dc:f.mt&&!kind0?20+f.mt:wx0,wf=f.dc?(f.wk?-0.4:p.wl?-0.3:-0.25):f.wk?0.2:wf0; // −0.25＝面に貼った板（−1以下はスーツの絵）、0.2・−0.4＝ぬれた地面の描き方をする面（−0.4は貼った板）
       if(SN){const m=SN[fi++],Q=i=>{const q=v[i],k=m[i];T.push(q[0],q[1],q[2],k[0],k[1],k[2],cr,cg,cb,kind,f.uv?f.uv[i*2]:wx,f.uv?-1-2*p.tex-f.uv[i*2+1]:wf);};for(let i=1;i+1<v.length;i++){Q(0);Q(i);Q(i+1);}continue;}
       const P=(q)=>T.push(q[0],q[1],q[2],n[0],n[1],n[2],cr,cg,cb,kind,wx,wf);
       if(f.ot){/* 鉱石の筋が通る面（js/mine.js の stSeam）：筋の真ん中からの遠さを点ごとに持たせ、絵は landCol が描く */for(let i=1;i+1<v.length;i++)for(const k of[0,i,i+1]){const q=v[k],a=f.vn&&f.vn[k];T.push(q[0],q[1],q[2],...(a?a.slice(0,6):[n[0],n[1],n[2],cr,cg,cb]),0.11+0.23*Math.max(0,Math.min(1,0.5+f.od[k]/24)),f.ot,0);}}
@@ -852,9 +867,13 @@ function mkVAO(prog,layout,stride){
 const LAY_MAIN=[['aPos',3,0],['aNor',3,3],['aCol',3,6],['aKind',1,9],['aWrap',2,10]];
 const LAY_LINE=[['aPos',3,0],['aCol',4,3]];
 function mkMesh(){return{tri:mkVAO(PM,LAY_MAIN,STRIDE),lin:mkVAO(PL,LAY_LINE,7)}}
+// 大きな形を、描く順のまま約1500三角形ずつの区画に分け、区画ごとの箱を覚える。rgDraw は、画面（影なら影の範囲）に入る区画だけを、手前から順に描く（奥の壁を塗ってから手前で隠す無駄をなくす。2026-12-23）
+function meshRg(T){const G=[],S=STRIDE*3;let g=null;for(let i=0;i<T.length;i+=S){const x=T[i],z=T[i+2];if(!g||g.n>=4500||Math.hypot(x-g.x,z-g.z)>260){g={a:i/STRIDE,n:0,x,z,b:[1e9,1e9,1e9,-1e9,-1e9,-1e9]};G.push(g);}for(let j=0;j<3;j++)for(let k=0;k<3;k++){const v=T[i+j*STRIDE+k];if(v<g.b[k])g.b[k]=v;if(v>g.b[k+3])g.b[k+3]=v;}g.n+=3;}return G;}
+function rgDraw(m,M,C,sh){const L=[];for(const g of m.rg){const b=g.b;let o=63,d=1e18;for(let i=0;i<8;i++){const x=b[i&1?3:0]-C[0],y=b[i&2?4:1]-C[1],z=b[i&4?5:2]-C[2],X=M[0]*x+M[4]*y+M[8]*z+M[12],Y=M[1]*x+M[5]*y+M[9]*z+M[13],W=(sh?1:M[3]*x+M[7]*y+M[11]*z+M[15]),e=sh?0.02:Math.abs(W)*0.02+1;let c=0;if(X<-W-e)c|=1;if(X>W+e)c|=2;if(Y<-W-e)c|=4;if(Y>W+e)c|=8;if(W<0)c|=16;o&=c;if(W<d)d=W;}if(o)continue;L.push([d,g.a,g.n]);}
+  if(!sh)L.sort((p,q)=>p[0]-q[0]);let a=-1,n=0,t=0;for(const g of L){if(g[1]===a+n)n+=g[2];else{if(n)gl.drawArrays(gl.TRIANGLES,a,n);a=g[1];n=g[2];}t+=g[2];}if(n)gl.drawArrays(gl.TRIANGLES,a,n);return t/3;}
 function fillMesh(m,parts,opt){
   const g=geomFromParts(parts,opt);m.pr=undefined; // 塗るときの明るさの基準（js/paint-cat.js の ptGpu が、初めて塗るときに測る）
-  gl.bindBuffer(gl.ARRAY_BUFFER,m.tri.buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(g.T),opt&&opt.dyn?gl.DYNAMIC_DRAW:gl.STATIC_DRAW);m.tri.count=g.T.length/STRIDE;
+  gl.bindBuffer(gl.ARRAY_BUFFER,m.tri.buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(g.T),opt&&opt.dyn?gl.DYNAMIC_DRAW:gl.STATIC_DRAW);m.tri.count=g.T.length/STRIDE;m.rg=opt&&opt.rg?meshRg(g.T):null;
   gl.bindBuffer(gl.ARRAY_BUFFER,m.lin.buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(g.Lv),opt&&opt.dyn?gl.DYNAMIC_DRAW:gl.STATIC_DRAW);m.lin.count=g.Lv.length/7;
   return m;
 }
@@ -977,7 +996,7 @@ function useMain(light,fogOn){gl.useProgram(PM.p);const u=PM.u;gl.uniformMatrix4
 function drawMesh(m,model,opt){
   opt=opt||{};model=model||MODEL_ID;
   if(m.tri.count){gl.useProgram(PM.p);gl.uniformMatrix4fv(PM.u.uModel,false,model);gl.uniform1f(PM.u.uAlpha,opt.alpha!=null?opt.alpha:GHOSTA);gl.uniform4fv(PM.u.uTint,opt.tint||[0,0,0,0]);gl.uniform4fv(PM.u.uPaint,opt.paint||[0,0,0,0]);if(opt.paint&&m.pr===undefined&&typeof ptGpu==='function')ptGpu(m);gl.uniform1f(PM.u.uPRef,m.pr||0);gl.uniform1f(PM.u.uDirt,(opt.paint&&opt.paint.dirt)||opt.dirt||0);{const pp=opt.paint&&opt.paint.pat;gl.uniform1f(PM.u.uPat,pp||0);if(pp){gl.uniform3fv(PM.u.uPc2,opt.paint.c2);gl.uniform3fv(PM.u.uPc3,opt.paint.c3);}}
-    gl.bindVertexArray(m.tri.vao);gl.drawArrays(gl.TRIANGLES,0,m.tri.count);}
+    gl.bindVertexArray(m.tri.vao);if(m.rg)m.rt=rgDraw(m,M4.mul(VPm,model),[0,0,0]);else gl.drawArrays(gl.TRIANGLES,0,m.tri.count);}
   if(m.lin.count&&!opt.noLines){gl.useProgram(PL.p);gl.uniformMatrix4fv(PL.u.uVP,false,VPm);gl.uniformMatrix4fv(PL.u.uModel,false,model);gl.uniform1f(PL.u.uAlpha,opt.alpha!=null?opt.alpha:1);if(PL.u.uLFog){const d=fogD();gl.uniform3fv(PL.u.uLEye,eye);gl.uniform3f(PL.u.uLFog,d[0],d[1],CURFOG>1.5?Math.min(1,CURFOG-2):0);}
     gl.bindVertexArray(m.lin.vao);gl.drawArrays(gl.LINES,0,m.lin.count);}
 }
@@ -1049,10 +1068,10 @@ function glFrame(sky){
   if(DRIVE.on){if(!GM.roadl)GM.roadl=fillMesh(mkMesh(),roadLineParts(),{});GM.city=GM.city||[];GM.ruin=GM.ruin||[];
     if(LN&&!landTC())TER.dirty=false;else if(TER.dirty||!GM.rocks||(!LN&&!GM.terrain)){GM.rocks=fillMesh(GM.rocks||mkMesh(),rockParts(TER.cx,TER.cz,720),{});if(!LN||landTC())GM.marks=fillMesh(GM.marks||mkMesh(),markParts(TER.cx,TER.cz,1150),{});if(!LN){const T=buildTerrainArrays(TER.cx,TER.cz);GM.terrain=GM.terrain||mkMesh();gl.bindBuffer(gl.ARRAY_BUFFER,GM.terrain.tri.buf);gl.bufferData(gl.ARRAY_BUFFER,T,gl.STATIC_DRAW);GM.terrain.tri.count=T.length/STRIDE;}TER.dirty=false;}
     const WM=worldMatrix();useMain(sky.light,true);gl.uniform1f(PM.u.uTravel,0);const vgN=(MAP.draws||[]).find(q=>(q.own&&Math.hypot(q.x-VEH.x,q.z-VEH.z)<1500)||(q===TAL.c&&Math.hypot(q.x-VEH.x,q.z-VEH.z)<2600));const rkF=vgN?null:rkFog();{const fd=vgN?[0,1e4]:rkF||fogD(),ew=eyeWorld();gl.uniform4f(PM.u.uHole,TER.cx,TER.cz,TER.RAD-TER.STEP,fd[0]+fd[1]*0.8775-8);gl.uniform2f(PM.u.uHoleE,ew[0],ew[1]);}if(vgN)gl.uniform2fv(PM.u.uFogD,[(vgN.f0||420)-(WX.fk||0)*((vgN.f0||420)+1250),(vgN.f1||vgN.far*2.4)*(1-0.93*(WX.fk||0))]);if(LN){const g0=LAND.G[0].live;gl.uniform4f(PM.u.uHole,g0[0],g0[1],g0[2]-LAND.G[0].S,1e9);landTerrain(sky,WM);}if(rkF)gl.uniform2fv(PM.u.uFogD,rkF);if(!LN)drawMesh(GM.terrain,WM);if(vgN||rkF){gl.useProgram(PM.p);gl.uniform2fv(PM.u.uFogD,fogD());}if(typeof courseDraw==='function')courseDraw(WM);if(LN&&!landTC())rocksDraw(WM);else drawMesh(GM.rocks,WM);if(LN&&!landTC()){debDraw(sky,WM);marksDraw(WM);}else if(GM.marks&&PM.u.uFogD){const wk=WX.fk||0;gl.useProgram(PM.p);gl.uniform1f(PM.u.uFogOn,1);gl.uniform2fv(PM.u.uFogD,[150-wk*1400,MARKFOG[1]*(1-0.9*wk)*1.35/0.88]);drawMesh(GM.marks,WM);gl.useProgram(PM.p);gl.uniform1f(PM.u.uFogOn,CURFOG);gl.uniform2fv(PM.u.uFogD,fogD());}if(PM.u.uFogD)rkDraw(WM);if(!LN)drawMesh(GM.roadl,WM);
-    const FE=fogEnd()+20;(MAP.draws||MAP.cities).forEach((c,n)=>{if(c.fd?c.fd(VEH.x,VEH.z)>c.far:Math.hypot(c.x-VEH.x,c.z-VEH.z)>c.r+(c.far||Math.min(1400,FE)))return;if(!GM.city[n]){/* 形を作る→貼った板を少しずつ面に付ける→描く（js/seat.js） */let j=c._job;if(!j){const P=cityGround(c);ldTownMask(n,c,P);c._job={P,g:gsCityG(P)};return;}if(!gsRun(j.g,Math.hypot(c.x-VEH.x,c.z-VEH.z)<c.r+900?60:6))return;c._job=null;GM.city[n]=fillMesh(mkMesh(),stCityCut(j.P,c),{});}if(c.far){gl.useProgram(PM.p);gl.uniform2fv(PM.u.uFogD,[(c.f0||420)-(WX.fk||0)*((c.f0||420)+1250),(c.f1||c.far*2.4)*(1-0.93*(WX.fk||0))]);}drawMesh(GM.city[n],WM);if(c.far){gl.useProgram(PM.p);gl.uniform2fv(PM.u.uFogD,fogD());}});hsDraw(sky,WM);if(LN&&!landTC())signsDraw(WM);/* 街の家と木（js/house.js） */
+    const FE=fogEnd()+20;(MAP.draws||MAP.cities).forEach((c,n)=>{if(c.fd?c.fd(VEH.x,VEH.z)>c.far:Math.hypot(c.x-VEH.x,c.z-VEH.z)>c.r+(c.far||Math.min(1400,FE)))return;if(!GM.city[n]){/* 形を作る→貼った板を少しずつ面に付ける→描く（js/seat.js） */let j=c._job;if(!j){const P=cityGround(c);ldTownMask(n,c,P);c._job={P,g:gsCityG(P)};return;}if(!gsRun(j.g,Math.hypot(c.x-VEH.x,c.z-VEH.z)<c.r+900?60:6))return;c._job=null;GM.city[n]=fillMesh(mkMesh(),stCityCut(j.P,c),{rg:c.arco});}if(c.far){gl.useProgram(PM.p);gl.uniform2fv(PM.u.uFogD,[(c.f0||420)-(WX.fk||0)*((c.f0||420)+1250),(c.f1||c.far*2.4)*(1-0.93*(WX.fk||0))]);}drawMesh(GM.city[n],WM);if(c.far){gl.useProgram(PM.p);gl.uniform2fv(PM.u.uFogD,fogD());}});hsDraw(sky,WM);if(LN&&!landTC())signsDraw(WM);/* 街の家と木（js/house.js） */
     GM.site=GM.site||new Map();if(TER.dirty===false&&GM.siteGC!==TER.cx+','+TER.cz){GM.siteGC=TER.cx+','+TER.cz;for(const [id,m] of GM.site){const s=MAP.sites[id];if(Math.hypot(s.x-VEH.x,s.z-VEH.z)>s.r+2600){freeMesh(m);GM.site.delete(id);}}}
     let nb=0;for(const s of sitesNear(VEH.x,VEH.z,1300)){const d=Math.hypot(s.x-VEH.x,s.z-VEH.z),lim=Math.min(s.kind==='ruin'?s.r+1200:s.kind==='wreck'?520:s.r+780,s.r+FE);if(d>lim)continue;
-      let m=GM.site.get(s.id);if(!m){if(nb++)continue;/* 1コマに1つずつ、少しずつ作る */const j=s.jb||(s.jb=siteG(s)),t0=performance.now();let r;do r=j.next();while(!r.done&&performance.now()-t0<6);if(!r.done)continue;s.jb=null;m=fillMesh(mkMesh(),r.value,{});LAND.dirty=1;GM.site.set(s.id,m);}drawMesh(m,WM);}if(LN){if(!landTC())bilDraw(sky);ldUni(PM,2);}gl.useProgram(PM.p);gl.uniform1f(PM.u.uTravel,travel);}
+      let m=GM.site.get(s.id);if(!m){if(nb++)continue;/* 1コマに1つずつ、少しずつ作る */const j=s.jb||(s.jb=siteG(s)),t0=performance.now();let r;do r=j.next();while(!r.done&&performance.now()-t0<6);if(!r.done)continue;s.jb=null;m=fillMesh(mkMesh(),r.value,{});LAND.dirty=1;GM.site.set(s.id,m);}drawMesh(m,WM);}if(LN){if(!landTC())bilDraw(sky);arcTexBind();ldUni(PM,2);}gl.useProgram(PM.p);gl.uniform1f(PM.u.uTravel,travel);}
   else{useMain(sky.light,true);if(!THUMBING)drawMesh(GM.world);}
   penEnd(sky);// ペン画の風景（map.js）
   // 重さの試験（作者の希望 2026-12-16）：同じ車両を並べて描く。元の車両はいちばん最後に描く（乗組員の名札などのため）
@@ -1090,7 +1109,7 @@ function setTS(v){if(v>0)tsLast=v;timeScale=v;const b=document.getElementById('b
 
 /* ================= キーボード操作（割り当ては変更できる） ================= */
 // [id, 名前, 初期キー, 分類, 押している間ずっと効くか, 運転中だけ効くか]
-// 運転中だけの操作（6つ目が1）は、ほかの操作と同じキーでもよい（運転中はこちらが先）。矢印キーは割り当てを変えられない（下の「十字キー」）
+// 運転中だけの操作（6つ目が1）は、ほかの操作と同じキーでもよい（運転中はこちらが先）。矢印キーは割り当てを変えられない（下の「移動コントローラー」）
 const KEYACTS=[
   ['brake','ブレーキ','Space','運転',1,1],['camBack','視点を車両の後ろへ戻す','c','運転',0,1],['driveEnd','運転をやめる','Enter','運転',0,1],
   ['modeExt','外観の編集','1','編集'],['modeInt','内部の編集','2','編集'],['modeView','見る','3','編集'],
@@ -1218,7 +1237,7 @@ const toWorld=(lx,lz)=>{const c=Math.cos(VEH.h),s=Math.sin(VEH.h);return[VEH.x+c
 function vehHalf(){if(legMode())return[L/2+1.3,W/2+legReach()];if(tireMode())return tireHalf();let ex=0.3;if(TK.units&&TK.units.length)ex=Math.max(0.3,Math.max(...TK.units.map(u=>Math.max(Math.abs(u.spr.x)+u.spr.rp,Math.abs(u.idl.x)+u.idl.r)))-L/2);
   let ez=W/2+0.2;for(const R of TK.rows||[])ez=Math.max(ez,Math.abs(R.zc)+(R.tw||CFG.tw)/2);return[L/2+Math.max(1.3,ex),ez];}
 // 十字キー：上下で前進・後退、左右だけならその場で旋回、上下と一緒なら進みながら曲がる
-const DPAD=new Set();let DPS=null; // DPS＝前進・後退のキーを押したまま左右へすべらせた量（−1〜1。すべらせていないときは null）
+const DPAD=new Set();let DPS=null; // DPS＝移動コントローラーで前進・後退しながら左右へすべらせた量（−1〜1。すべらせていないときは null）
 function driveInput(){let t=0,s=0;if(CITYUI.open)return[0,0];const k=x=>DPAD.has(x);
   if(k('u')||HELD.has('panF'))t+=1;if(k('d')||HELD.has('panB'))t-=1;if(k('l')||HELD.has('panL'))s-=1;if(k('r')||HELD.has('panR'))s+=1;if(DPS!=null)s+=DPS;return[clamp(t,-1,1),clamp(s,-1,1)];}
 // 時間の速さ（×1・×4・×15）に合わせて移動も速くする。速すぎて岩を通り抜けないよう細かく分けて進める
@@ -1255,14 +1274,25 @@ function driveStep(dt,last){const [t0,s0]=driveInput();let t=t0,s=s0,q0=lwInput(
 function worldMatrix(){return M4.mul(M4.tr(0,-VEH.y,0),M4.mul(M4.ry(VEH.h),M4.tr(-VEH.x,0,-VEH.z)));}
 function startDrive(){if(DRIVE.on)return;DRIVE.on=true;stMineOut();if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();if(editMode!=='view')setEditMode('view');if(mode!=='out')setMode('out');curView='iso';planView=false;
   VEH.y=groundH(VEH.x,VEH.z);recenterTerrain();setDriveCam();document.getElementById('side').classList.add('hide');document.getElementById('drivehud').style.display='block';document.getElementById('bDrive').textContent='■ 運転をやめる';vnUpdate();document.getElementById('bDrive').classList.add('on');
-  const c=cityAt(VEH.x,VEH.z);toast((c?`${c.name}から出発します。`:'')+'左下の▲を押すと進み、押したまま左右へすべらせると曲がります（キーボードは矢印キー）');renderViewBar();}
+  const c=cityAt(VEH.x,VEH.z);toast((c?`${c.name}から出発します。`:'')+'左下の扇のまん中を押すと進み、押したまま上の扇へすべらせると曲がります（キーボードは矢印キー）');renderViewBar();}
 function stopDrive(){if(!DRIVE.on)return;DRIVE.on=false;VEH.v=0;speedNow=0;driving=false;STICK.x=STICK.y=0;DPAD.clear();document.getElementById('drivehud').style.display='none';document.getElementById('bDrive').textContent='▶ 運転';vnUpdate();document.getElementById('bDrive').classList.remove('on');saveWorld();
   const c=cityAt(VEH.x,VEH.z);toast(c?`${c.name}に停車しました。ここでは改造できます`:'停車しました（改造は都市の中でだけできます）');}
 /* カメラ（作者の指示 2026-12-20「切り替わりの角度を廃止して、滑らかに」「もっと上を向けるように」「滑らかな左右移動」）：
    段階はない。camGoal＝めざす向き・距離・場所へ、なめらかに寄っていく。運転中も工房も同じ関数を使う */
 const camPMin=()=>mode==='out'||DRIVE.on?-TN.camUp:0.12,camPMax=()=>DRIVE.on?1.45:1.553;
 const dcamMid=()=>(L*1.55+14)*TN.camD;
-function camG(){const d={yaw:cam.yaw,pitch:cam.pitch,dist:cam.dist,tx:cam.tx,tz:cam.tz};camGoal=Object.assign(d,camGoal||{},{k:16});return camGoal;}
+/* 追従カメラ（作者の指示 2026-12-23「車両に追従するカメラを追加」）：曲がると車両が先に向きを変え、カメラは少し遅れて後ろへ回り込む。
+   速いほど少し引く。自分で視点を回したときは、走っていれば2.5秒後に後ろへ戻る。「自由」は、今までどおり自分では動かない。
+   a・d＝今のカメラに足してある遅れの角度と引きの距離（めざす向き camGoal には入れない） */
+const CFO={on:(()=>{try{return localStorage.getItem('crawlerCamF')==='1';}catch(e){return false;}})(),a:0,d:0,h:null,t:0};
+function camFollow(on){CFO.on=on;try{localStorage.setItem('crawlerCamF',on?'1':'0');}catch(e){}CFO.t=0;if(on&&DRIVE.on)setDriveCam();camFUi();}
+function camFUi(){for(const[id,v]of[['bCamF',true],['bCamN',false]]){const b=document.getElementById(id);if(b){b.classList.toggle('on',CFO.on===v);b.setAttribute('aria-pressed',String(CFO.on===v));}}}
+function cfoTick(dt){let dh=CFO.h==null?0:VEH.h-CFO.h;CFO.h=VEH.h;dh=Math.atan2(Math.sin(dh),Math.cos(dh));const on=CFO.on&&DRIVE.on&&!TC.on;
+  if(!on){CFO.a*=Math.exp(-dt*5);CFO.d*=Math.exp(-dt*5);if(Math.abs(CFO.a)<1e-4&&Math.abs(CFO.d)<.01)CFO.a=CFO.d=0;}
+  else{if(Math.abs(dh)<.6)CFO.a=clamp((CFO.a+dh)*Math.exp(-dt*.95),-.5,.5);const v=Math.abs(VEH.v)/(DRIVE_TEST*25);CFO.d+=(cam.dist*.22*Math.min(1,v)-CFO.d)*(1-Math.exp(-dt*1.2));
+    if(!camGoal&&!CAMHOLD&&performance.now()-CFO.t>2500&&(Math.abs(VEH.v)>DRIVE_TEST*.6||Math.abs(VEH.om||0)>.03)){const k=1-Math.exp(-dt*1.8),b=-Math.PI/2*FRONT,w=b-cam.yaw;cam.yaw+=Math.atan2(Math.sin(w),Math.cos(w))*k;cam.tx-=cam.tx*k;cam.tz-=cam.tz*k;}}
+  cam.yaw+=CFO.a;cam.dist+=CFO.d;}
+function camG(){CFO.t=performance.now();const d={yaw:cam.yaw-CFO.a,pitch:cam.pitch,dist:cam.dist-CFO.d,tx:cam.tx,tz:cam.tz};camGoal=Object.assign(d,camGoal||{},{k:16});return camGoal;}
 // 回す・傾ける（ラジアン）、近づく・離れる（倍）、左右・上下へずらす（画面の点）
 function camTurn(dy,dp){const g=camG();g.yaw+=dy;g.pitch=clamp(g.pitch+dp,camPMin(),camPMax());if(!DRIVE.on){if(planView&&g.pitch<1.4){planView=false;curView='iso';VS.cutKey='';if(CAMHOLD)CAMHOLD.re=1;else renderViewBar();}}}
 function camZoom(m){const g=camG();g.dist=DRIVE.on?clamp(g.dist*m,(L*0.5+5)*TN.camD,(L*3.2+34)*TN.camD):clamp(g.dist*m,4,140);}
@@ -1273,11 +1303,11 @@ function camRun(h,dt){const k=h[0],d=h[1];if(k==='r')camTurn(d*dt*1.5,0);else if
 function camHold(b,k,d){b.style.touchAction='none';b.addEventListener('pointerdown',e=>{if(e.button)return;CAMHOLD={h:[k,d],id:e.pointerId};camRun([k,d],0.07);});b.onclick=e=>{if(!e.detail)camRun([k,d],0.25);};b.oncontextmenu=e=>e.preventDefault();}
 for(const ev of['pointerup','pointercancel'])addEventListener(ev,e=>{if(CAMHOLD&&CAMHOLD.id===e.pointerId){const r=CAMHOLD.re;CAMHOLD=null;if(r)renderViewBar();}},true); // 押している間はボタンを作り直さない（離したことが分からなくなるため）
 addEventListener('blur',()=>{CAMHOLD=null;});
-function camTick(dt){if(CAMHOLD)camRun(CAMHOLD.h,dt);
+function camTick(dt){if(CAMHOLD)camRun(CAMHOLD.h,dt);if(!DRIVE.on)CFO.a=CFO.d=0;cam.yaw-=CFO.a;cam.dist-=CFO.d;
   const g=camGoal;if(g){const k=1-Math.exp(-dt*(g.k||TN.camS));let on=false;for(const n of['yaw','pitch','dist','tx','tz']){if(g[n]==null)continue;const d=g[n]-cam[n],e=n==='dist'?0.02:n[0]==='t'?0.01:0.001;if(Math.abs(d)<e)cam[n]=g[n];else{cam[n]+=d*k;on=true;}}if(!on&&!CAMHOLD)camGoal=null;}
-  if(DRIVE.on)dcamLabel();}
-function dcamLabel(){const el=document.getElementById('camSt');if(!el)return;const D=180/Math.PI,r=Math.round(Math.abs(Math.atan2(Math.sin(cam.yaw+Math.PI/2*FRONT),Math.cos(cam.yaw+Math.PI/2*FRONT)))*D),p=Math.round(cam.pitch*D);
-  const t=(r<3?'後ろから':r>177?'前から':'回転'+r+'°')+'・'+Math.round(cam.dist)+'m・'+(p<0?'見上げる'+-p+'°':'見下ろす'+p+'°');if(el.textContent!==t)el.textContent=t;}
+  cfoTick(dt);if(DRIVE.on)dcamLabel();}
+function dcamLabel(){const el=document.getElementById('camSt');if(!el)return;const D=180/Math.PI,y=cam.yaw-CFO.a+Math.PI/2*FRONT,r=Math.round(Math.abs(Math.atan2(Math.sin(y),Math.cos(y)))*D),p=Math.round(cam.pitch*D);
+  const t=(r<3?(CFO.on?'追従':'後ろから'):r>177?'前から':'回転'+r+'°')+'・'+Math.round(cam.dist-CFO.d)+'m・'+(p<0?'見上げる'+-p+'°':'見下ろす'+p+'°');if(el.textContent!==t)el.textContent=t;}
 function dcamApply(){cam.ty=FY+1.6+TN.camH;}
 function setDriveCam(){dcamApply();const b=-Math.PI/2*FRONT;camGoal={yaw:b+Math.round((cam.yaw-b)/(2*Math.PI))*2*Math.PI,pitch:TN.camP1,dist:dcamMid(),tx:0,tz:0};}
 // 画面の表示（速度・地面・近くの場所・小地図）
@@ -1290,22 +1320,28 @@ function updateHud(st){const el=document.getElementById('hudTxt');if(!el)return;
     {const mh=mobHud();if(mh)cards.unshift(mh);}
     const h=WRN.html+cards.map(c=>`<div class="hc">${c.replace(/^<br>/,'')}</div>`).join('');if(!hc._mob){hc._mob=1;hc.addEventListener('click',e=>{if(e.target&&e.target.id==='bRight')mobRight();});}if(hc._h!==h){hc._h=h;hc.innerHTML=h;toastTop();}}
   drawMinimap();}
-// 十字キー（左下）と矢印キー（作者の指示 2026-12-22）：上＝アクセル・下＝バック・左右＝ハンドル
-//  画面の十字キーは、全体で1つの面。角の方では2つ同時（斜め）になる。左右のキーから押し始めたときは、すべらせた先の向きになり、真ん中は「離した」のと同じ
-//  前進・後退のキーから押し始めると、離すまで進み続け、左右へすべらせた分だけ曲がる（作者の指示 2026-12-22「前進のキーを押しながら左右にドラッグで流れるように」）。
-//  箱の外まですべらせてもよい。反対のキーまで上下にすべらせると、前進と後退が入れ替わる
-(function(){const pad=document.getElementById('dpad');if(!pad)return;const touch=new Map(),keys=new Set(),DIR=['u','d','l','r'],SIDE=['sl','sr'];
-  const upd=()=>{const on=new Set(keys);for(const v of touch.values())for(const d of v)on.add(d);for(const d of[...DIR,...SIDE])on.has(d)?DPAD.add(d):DPAD.delete(d);DPS=null;for(const v of touch.values())if(v.go)DPS=v.s;
+// 移動コントローラー「光の扇」（左下）と矢印キー（作者が選択 2026-12-23）
+//  まん中を押すと前進。離さずにすべらせた先で動きが決まる：上の扇＝その向きへ曲がりながら前進、下＝後退（左右へずらすと曲がりながら）、左右＝横移動（横に歩ける脚の車両だけ）
+//  まん中を通らずに、扇の左右の端を直接押すと、その場で向きを変える。まん中の近くでは、必ずまっすぐ。形の寸法は FANG（絵は js/pad-art.js も同じ数字を使う）
+const FANG={W:248,H:260,X:124,Y:140,R:134,r0:47,HB:36,RB:116,A:62*Math.PI/180,B:40*Math.PI/180,ta:null}; // ta＝指の向き（触っている間だけ）
+(function(){const pad=document.getElementById('dpad');if(!pad)return;const touch=new Map(),keys=new Set(),DIR=['u','d','l','r'],SIDE=['sl','sr'],{A,B,r0,HB}=FANG;
+  const hit=document.createElement('div');hit.className='fhit';pad.prepend(hit);
+  const upd=()=>{const on=new Set(keys);for(const v of touch.values())for(const d of v)on.add(d);for(const d of[...DIR,...SIDE])on.has(d)?DPAD.add(d):DPAD.delete(d);DPS=null;FANG.ta=null;for(const v of touch.values()){if(v.s!=null)DPS=v.s;FANG.ta=v.ta;}
     pad.querySelectorAll('[data-dp]').forEach(b=>b.classList.toggle('on',DPAD.has(b.dataset.dp)));};
-  const at=e=>{const r=pad.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*2-1,y=(e.clientY-r.top)/r.height*2-1;if(Math.hypot(x,y)<0.2)return[];
-    const a=Math.atan2(y,x)*180/Math.PI,o=[],near=c=>Math.abs((a-c+540)%360-180)<65;if(near(-90))o.push('u');if(near(90))o.push('d');if(near(180))o.push('l');if(near(0))o.push('r');return o;};
-  // すべらせた量：始めた所から左右へ、キー1つ分ほどで目いっぱい。始めた所は動かさない（大きくすべらせても、戻せば必ずまっすぐになる）
-  const slide=(e,p)=>{const r=pad.getBoundingClientRect(),R=r.width*.3,y=(e.clientY-r.top)/r.height;let go=p.go;const bx=p.bx;if(go==='u'&&y>.72)go='d';else if(go==='d'&&y<.28)go='u';const d=clamp(e.clientX-bx,-R,R);
-    const a=Math.max(0,(Math.abs(d)/R-.12)/.88),t=[go];t.go=go;t.bx=bx;t.s=Math.sign(d)*Math.pow(a,1.3);return t;};
-  pad.addEventListener('pointerdown',e=>{if(e.button)return;e.preventDefault();e.stopPropagation();const b=e.target.closest('[data-dp]'),d=b&&b.dataset.dp;try{pad.setPointerCapture(e.pointerId);}catch(x){}
-    let t=SIDE.includes(d)?[d]:at(e);t.side=SIDE.includes(d);const go=t.side?null:t.find(q=>q==='u'||q==='d');if(go){const r=pad.getBoundingClientRect(),m=r.left+r.width/2;t=slide(e,{go,bx:Math.abs(e.clientX-m)<r.width*.2?e.clientX:m});}touch.set(e.pointerId,t);upd();});
-  pad.addEventListener('pointermove',e=>{const t=touch.get(e.pointerId);if(!t||t.side)return;touch.set(e.pointerId,t.go?slide(e,t):at(e));upd();});
-  const end=e=>{if(touch.delete(e.pointerId))upd();};for(const n of['pointerup','pointercancel'])addEventListener(n,end,true);pad.addEventListener('lostpointercapture',end);
+  const ease=v=>Math.sign(v)*Math.pow(Math.abs(v),1.25);
+  // 指の場所 → 動き。p＝1つ前の動き（境目で行ったり来たりしないよう、今の動きを6°ぶん広く取る）
+  const at=(e,p)=>{const q=hit.getBoundingClientRect(),k=FANG.W/q.width,dx=(e.clientX-q.left)*k-FANG.X,dy=(e.clientY-q.top)*k-FANG.Y,d=Math.hypot(dx,dy),a=Math.atan2(dx,-dy),b=Math.abs(a),g=.105,leg=pad.querySelector('[data-dp="sl"]').style.display!=='none';
+    let m=p&&p.m;const o=(v,x)=>Object.assign(v,{m},x);
+    if(!p&&d>r0&&b<A&&b>A*.45)m='spin';
+    else if(m!=='spin'){if(d<22)m=!p||d<12?'go':m;else if(leg){const u=A+(m==='go'?g:m==='side'?-g:0),v=Math.PI-B+(m==='back'?-g:m==='side'?g:0);m=b<=u?'go':b>=v?'back':'side';}else m=b>(m==='back'?1.95:2.16)?'back':'go';}
+    const w=clamp((d-14)/32,0,1);
+    if(m==='spin'){const l=Math.abs(dx)<8&&p?p[0]:dx<0?'l':'r';return o([l],{ta:(l==='l'?-1:1)*A*.85});}
+    if(m==='side')return o([dx<0?'sl':'sr'],{ta:0});
+    if(m==='back'){const v=clamp((Math.PI-b)*(a<0?-1:1)/B,-1,1)*w;return o(['d'],{s:ease(v),ta:v*B});}
+    const v=clamp(a/A,-1,1)*w;return o(['u'],{s:ease(v),ta:v*A});};
+  hit.addEventListener('pointerdown',e=>{if(e.button)return;e.preventDefault();e.stopPropagation();try{hit.setPointerCapture(e.pointerId);}catch(x){}touch.set(e.pointerId,at(e));upd();});
+  hit.addEventListener('pointermove',e=>{const t=touch.get(e.pointerId);if(!t)return;touch.set(e.pointerId,at(e,t));upd();});
+  const end=e=>{if(touch.delete(e.pointerId))upd();};for(const n of['pointerup','pointercancel'])addEventListener(n,end,true);hit.addEventListener('lostpointercapture',end);
   pad.addEventListener('contextmenu',e=>e.preventDefault());
   const AK={ArrowUp:'u',ArrowDown:'d',ArrowLeft:'l',ArrowRight:'r'},ak=e=>AK[e.key]||AK[e.code];
   const HK={u:'arU',d:'arD',l:'arL',r:'arR'},busy=()=>document.body.classList.contains('titling')||CITYUI.open||[...document.querySelectorAll('.modal,#help')].some(m=>!m.querySelector(':scope>.pfold')&&(m.offsetParent!==null||getComputedStyle(m).display!=='none'));
@@ -1314,6 +1350,7 @@ function updateHud(st){const el=document.getElementById('hudTxt');if(!el)return;
   addEventListener('blur',()=>{keys.clear();touch.clear();upd();});
   // 運転中に押したボタンが、次のスペースや Enter でもう一度押されないようにする
   addEventListener('click',e=>{const b=DRIVE.on&&e.detail&&e.target.closest&&e.target.closest('button');if(b)b.blur();});})();
+document.getElementById('bCamF').onclick=()=>camFollow(true);document.getElementById('bCamN').onclick=()=>camFollow(false);camFUi();
 document.getElementById('bDriveCam').onclick=()=>setDriveCam();
 document.querySelectorAll('#hudCam [data-dc]').forEach(b=>{const v=b.dataset.dc;camHold(b,v[0],+v.slice(1));});
 document.getElementById('bWx').onclick=()=>{WX.mode=(WX.mode+1)%3;WX.storm=WX.mode===2;wxLabel();if(!timeScale)wxTick(9);toast(['天気を自動にしました（場所と時刻で変わります）','晴れにしました','砂嵐が来ました。遠くが見えなくなります'][WX.mode]);};
