@@ -45,7 +45,7 @@ const gauCol=f=>f>.6?'#7fcf78':f>.3?'#f0b83c':f>0?'#f2553a':'#3a2a26';
     if(key===GAU.key)return;GAU.key=key;draw(v,lim,now);const lb=GAU.open?`時速${v}キロ。車体の耐久${Math.round(GAU.all*100)}パーセント${GAU.weak?'。'+ZN[GAU.weak]+'が弱っています':''}${GAU.st?'。'+GAU.st:''}。押すとしまう`:'速度と車体の耐久の計器を出す';
     if(!GAU.lt||now-GAU.lt>1000||force===true){GAU.lt=now;hit.setAttribute('aria-label',lb);}}
   const loop=()=>{tick();requestAnimationFrame(loop);};afterLoad(()=>{lay();requestAnimationFrame(loop);});
-  GAU.set=set;
+  GAU.set=set;GAU.tick=tick;
   const st=document.createElement('style');st.textContent=`
 #gauge{position:absolute;left:calc(-1*var(--pm));bottom:calc(100% + var(--pm) - 12px);width:calc(100% + 2*var(--pm));height:86px;pointer-events:none;z-index:-3;transition:transform .22s ease-out;filter:drop-shadow(0 2px 4px rgba(0,0,0,.35))}
 #gauge canvas{position:absolute;left:0;top:0}
