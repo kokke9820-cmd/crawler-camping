@@ -554,21 +554,36 @@ function perfAutoStep(now,ms){const A=PERF.auto;
   if(now-A.t0>4200){const a=A.acc;const avg=a.reduce((x,y)=>x+y[1],0)/a.length;const fps=(a.length-1)/((a[a.length-1][0]-a[0][0])/1000);
     const srt=a.map(x=>x[1]).sort((x,y)=>x-y),p95=srt[Math.floor(srt.length*0.95)];
     PERF.res.push({n:PERF.n,ms:avg,p95,fps,calls:PERF.last.calls,tris:PERF.last.tris});
-    const nx=A.list.shift();if(nx==null){PERF.auto=null;PERF.n=A.n0;perfSave();toast('重さの試験が終わりました');}else{PERF.n=nx;A.t0=0;}}}
+    const nx=A.list.shift();if(nx==null){PERF.auto=null;PERF.n=A.n0;perfSave();perfShow();toast('重さの試験が終わりました。「文章でコピー」で結果を貼り付けられます');}else{PERF.n=nx;A.t0=0;}}}
 function perfSave(){try{const log=JSON.parse(localStorage.getItem('crawlerPerfLog')||'[]');log.push({at:new Date().toISOString(),dev:navigator.userAgent,px:[glc.width,glc.height],L,W,res:PERF.res});while(log.length>20)log.shift();localStorage.setItem('crawlerPerfLog',JSON.stringify(log));}catch(e){}}
 function perfToggle(){PERF.on=!PERF.on;let box=document.getElementById('perfBox');
   if(!PERF.on){if(box)box.style.display='none';PERF.n=1;PERF.auto=null;return;}
   if(!box){box=document.createElement('div');box.id='perfBox';
-    box.style.cssText='position:fixed;top:58px;left:134px;z-index:60;background:rgba(20,18,16,.88);color:#eee;border:1px solid var(--bd,#555);border-radius:10px;padding:8px 10px;font-size:14px;line-height:1.5;max-width:min(360px,92vw);pointer-events:auto';
+    box.style.cssText='position:fixed;top:58px;left:134px;z-index:60;background:rgba(20,18,16,.88);color:#eee;border:1px solid var(--bd,#555);border-radius:10px;padding:8px 10px;font-size:14px;line-height:1.5;max-width:min(360px,92vw);max-height:calc(100vh - 70px);overflow-y:auto;pointer-events:auto';
     box.innerHTML='<div style="display:flex;align-items:center;gap:6px"><b style="flex:1">📊 重さ（処理の負荷）</b><button data-k="x" style="min-width:36px;min-height:32px">✕</button></div>'+
       '<div id="perfNow"></div><div style="margin-top:6px">並べる台数：<span id="perfN"></span></div>'+
-      '<div style="margin-top:6px"><button data-k="auto" style="min-height:36px;padding:0 10px">▶ 1・5・10台を順に測る（約15秒）</button></div><div id="perfRes" style="margin-top:6px"></div><div id="perfCat" style="margin-top:6px;opacity:.85"></div>';
+      '<div style="margin-top:6px"><button data-k="auto" style="min-height:36px;padding:0 10px">▶ 1・5・10台を順に測る（約15秒）</button></div><div id="perfRes" style="margin-top:6px"></div><div id="perfCat" style="margin-top:6px;opacity:.85"></div>'+
+      '<button data-k="copy" style="margin-top:8px;width:100%;min-height:40px">📋 文章でコピー</button><textarea id="perfTxt" readonly aria-label="重さの計測の文章" style="display:none;box-sizing:border-box;width:100%;height:150px;margin-top:6px;padding:6px 8px;border-radius:8px;border:1px solid var(--bd,#555);background:#151310;color:#eee;font-family:inherit;font-size:13px;line-height:1.5;user-select:text;-webkit-user-select:text"></textarea>';
     document.body.appendChild(box);
     box.addEventListener('pointerdown',e=>e.stopPropagation());
     box.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k;
-      if(k==='x')perfToggle();else if(k==='auto'){PERF.res=[];PERF.auto={list:[5,10],n0:PERF.n,t0:0};PERF.n=1;perfUI(true);}
+      if(k==='x')perfToggle();else if(k==='copy')perfCopy();else if(k==='auto'){PERF.res=[];PERF.auto={list:[5,10],n0:PERF.n,t0:0};PERF.n=1;perfUI(true);}
       else if(k.startsWith('n')){PERF.auto=null;PERF.n=+k.slice(1);PERF.ms=[];PERF.fr=[];perfUI(true);}});}
   box.style.display='block';PERF.ms=[];PERF.fr=[];perfUI(true);}
+// 測った結果を文章にする・コピーする（作者の指示 2026-12-22「重さの計測を文章で出してコピペできるように」）
+function perfText(){const g=(f,d)=>{try{const v=f();return v==null||v===''?d:v;}catch(e){return d;}},{ms,fps}=perfAvg(),Lt=PERF.last||{calls:0,tris:0,byCat:{}},s=PERF.ms.slice().sort((a,b)=>a-b),p95=s.length?s[Math.floor(s.length*0.95)]:0,o=[],d=new Date(),z=n=>String(n).padStart(2,'0');
+  const ua=navigator.userAgent,tp=navigator.maxTouchPoints||0,os=/iPad/.test(ua)||(/Macintosh/.test(ua)&&tp>1)?'iPad':/iPhone/.test(ua)?'iPhone':/Android/.test(ua)?'Android':/Windows/.test(ua)?'Windows のPC':/Mac/.test(ua)?'Mac':'そのほか',br=/Edg\//.test(ua)?'Edge':/Firefox|FxiOS/.test(ua)?'Firefox':/Chrome|CriOS/.test(ua)?'Chrome':/Safari/.test(ua)?'Safari':'そのほかのブラウザ';
+  const gpu=g(()=>{const e=gl.getExtension('WEBGL_debug_renderer_info');return gl.getParameter(e?e.UNMASKED_RENDERER_WEBGL:gl.RENDERER);},'不明'),ver=g(()=>document.querySelector('script[src*="game.js"]').src.split('v=')[1],'不明');
+  o.push('【重さの計測】荒野キャンパー',`日時：${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}（版 ${ver}）`,`端末：${os}・${br}・描く部品 ${gpu}`,`画面：${innerWidth}×${innerHeight}（描いている細かさ ${glc.width}×${glc.height}）`,
+    `車両：${g(()=>document.getElementById('vehName').textContent.trim(),'名前なし')}・長さ${L}×幅${W}マス`,
+    `場面：${DRIVE.on?'運転中（'+g(()=>{const[p,m]=nearestPlace();return p.name+'から約'+(m>=1000?(m/1000).toFixed(1)+'km':Math.round(m)+'m');},'場所は不明')+`・時間×${timeScale}・風景の細かさ ${g(()=>LAND.q,'不明')}）`:mode==='in'?'工房（車内）':'工房（外観）'}`,'',
+    `■ 今の重さ（${PERF.n}台を並べて、最近の${PERF.ms.length}コマの平均）`,`1コマにかかる時間：${ms.toFixed(1)}ms（重い時 ${p95.toFixed(1)}ms。16.7msまでなら1秒60コマ）`,`1秒のコマ数：${fps.toFixed(0)}`,`描く回数：${Lt.calls}・三角形：${fmtK(Lt.tris)}`,`車両の組み立て：${PERF.buildMs.toFixed(0)}ms・形の送り込み：${PERF.meshMs.toFixed(0)}ms`);
+  const C=Object.entries(Lt.byCat).sort((a,b)=>b[1]-a[1]),tot=C.reduce((x,y)=>x+y[1],0)||1;if(C.length)o.push('','■ 三角形の内訳（元の車両と地面）',...C.map(([k,v])=>`${k}：${fmtK(v)}（${Math.round(v/tot*100)}%）`));
+  if(PERF.res.length)o.push('','■ 台数を変えた計測'+(PERF.auto?'（途中）':''),...PERF.res.map(r=>`${r.n}台：1コマ${r.ms.toFixed(1)}ms・重い時${r.p95.toFixed(1)}ms・1秒${r.fps.toFixed(0)}コマ・描く回数${r.calls}・三角形${fmtK(r.tris)}`));
+  return o.join('\n');}
+function perfShow(){const t=document.getElementById('perfTxt');if(!t)return null;t.value=perfText();t.style.display='block';return t;}
+async function perfCopy(){const t=perfShow();if(!t)return;let ok=false;try{await navigator.clipboard.writeText(t.value);ok=true;}catch(e){try{t.focus();t.select();t.setSelectionRange(0,t.value.length);ok=document.execCommand('copy');}catch(x){}}
+  if(ok){t.blur();toast('重さの計測を文章でコピーしました。そのまま貼り付けられます');}else toast('コピーできませんでした。下の文章を長押し（右クリック）してコピーしてください');}
 function perfUI(full){const box=document.getElementById('perfBox');if(!box||!PERF.on)return;
   const {ms,fps}=perfAvg(),Lt=PERF.last||{calls:0,tris:0,byCat:{}};
   const col=ms<12?'#8fe08f':ms<25?'#f0d060':'#ff7a60';
