@@ -69,3 +69,8 @@ function iaBands(E,x,y,z,rf,ts,w,c){for(const t of ts){const r=rf(t);E.lathe([x+
 // 束ねた銃身：明るい鋼の色・輪の留め具
 function iaGat(E,x,y,z,R,r,L,n){for(let i=0;i<n;i++){const a=i/n*TAU,p=[y+Math.sin(a)*R,z+Math.cos(a)*R];wpL(E,[x,...p],'x',[[0,r*1.2,'#7d848a'],[L*.5,r*1.1,'#868d93'],[L*.995,r,'#5a6066'],[L,r*.9]],8);E.tube([x+L-.002,...p],[x+L+.003,...p],r*.55,'#08090a',6);}
   for(const [t,w] of[[.03,.05],[.24,.045],[.46,.045],[.68,.045],[.92,.06]])wpL(E,[x+L*t,y,z],'x',[[0,R+r*.4,'#9aa2a8'],[L*w*.2,R+r*1.7,'#9aa2a8'],[L*w*.8,R+r*1.7,'#7d848a'],[L*w,R+r*.4]],18);E.tube([x-.1,y,z],[x+L*.95,y,z],R*.4,IAC.G,8);}
+/* ---- 左右でちがう形の胴：S＝[[x,[[y,z],…上の内→上の外→下の外→下の内]],…]。sm(s)＝左右の鏡の道具と組で使う ---- */
+function iaShell(E,S,c){const n=S[0][1].length;E.rings(S.map(([x,P])=>P.map(([y,z])=>[x,y,z])),c);const P=(i,k)=>[S[i][0],...S[i][1][(k+n)%n]],mid=i=>[0,1].map(j=>S[i][1].reduce((a,p)=>a+p[j]/n,0));
+  const H={E,S,c,n,f(i,k){const a=mid(i),b=mid(i+1);return iaFacet(E,P(i,k),P(i+1,k),P(i+1,k+1),P(i,k+1),[(S[i][0]+S[i+1][0])/2,(a[0]+b[0])/2,(a[1]+b[1])/2]);},fr(){return E.at(S[S.length-1][0],0,0);},
+    riv(q,st,cc,ks,o){o=o||{};for(let i=0;i<S.length-1;i++)for(const k of ks){const F=H.f(i,k);if(F.L<.12*q||F.H<.1*q)continue;if(o.np||F.L<.22*q||F.H<.14*q)iaEdge(F,q,st,cc);else iaPlates(F,q,st,cc,c,(i+2)*37+(k+3)*11+(o.sd||0));}}};return H;}
+const iaMir=(E,s)=>E.sub(p=>[p[0],p[1],s*p[2]]);
