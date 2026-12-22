@@ -1,13 +1,13 @@
 'use strict';
 /* ==== 運転中の計器と、運転中の小窓のまとめ方（作者の指示 2026-12-22「十字キーの上に今の速度と車体の耐久を。タップでしまえるように。わかりやすいUIにまとめて」） ====
-   ・計器：移動リモコンの箱につながった計器盤。左＝速度と、出せる速さの目盛り。右＝上から見た車両の絵（前・左・右・後ろ・上・左右の足回りの7か所の耐久を色で）と、全体の耐久
-   ・押すと箱の中へ引っ込み、速度と耐久の数字だけの細いふたが残る（端末に覚える：crawlerGauge）
+   ・計器：移動コントローラーの輪のすぐ下の、透ける帯。左＝速さ（針と数字）。右＝上から見た車両の絵（前・左・右・後ろ・上・左右の足回りの7か所の耐久を色で）と、全体の耐久。文字は出さない
+   ・押すとしまい、いちばん弱った所の色の小さな車両だけが残る（端末に覚える：crawlerGauge）
    ・#dpad の中に置くので、リモコンの大きさ・場所と一緒に変わる。絵は値が変わったときだけ描き直す */
-const GAU={open:(()=>{try{return localStorage.getItem('crawlerGauge')!=='0';}catch(e){return true;}})(),H:74,LID:27,key:'',z:null,all:1,weak:null,st:'',top:20,t:0,fl:{}};
+const GAU={open:(()=>{try{return localStorage.getItem('crawlerGauge')!=='0';}catch(e){return true;}})(),H:42,key:'',z:null,all:1,weak:null,st:'',top:20,t:0,fl:{}};
 const gauCol=f=>f>.75?'#7fcf78':f>.35?'#f0b83c':f>0?'#f2553a':'#ff2413';
 (function(){const pad=document.getElementById('dpad');if(!pad)return;
   const box=document.createElement('div');box.id='gauge';box.innerHTML='<canvas aria-hidden="true"></canvas>';const hit=document.createElement('button');hit.id='gaugeHit';hit.type='button';pad.prepend(box);pad.append(hit);
-  const cv=box.firstChild,g=cv.getContext('2d');let plate=null;
+  const cv=box.firstChild,g=cv.getContext('2d');
   const ft=(s,w)=>`${w||700} ${s}px "Hiragino Sans","Noto Sans JP",-apple-system,sans-serif`;
   function set(o){GAU.open=o;try{localStorage.setItem('crawlerGauge',o?'1':'0');}catch(e){}GAU.key='';lay();tick(true);}
   hit.addEventListener('pointerdown',e=>e.stopPropagation());hit.addEventListener('click',e=>{e.stopPropagation();set(!GAU.open);});
@@ -21,28 +21,27 @@ const gauCol=f=>f>.75?'#7fcf78':f>.35?'#f0b83c':f>0?'#f2553a':'#ff2413';
   const rr=(x,y,w,h,r)=>{g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath();};
   const poly=a=>{g.beginPath();for(let i=0;i<a.length;i+=2)g.lineTo(a[i],a[i+1]);g.closePath();};
   // 上から見た車両。上が前（▲のキーと同じ向き）
-  function car(x,y,w,h,now){const Z=GAU.z,c=z=>GAU.fl[z]>now?'#fff':gauCol(Z[z]),t=w*.17,a=x+t+1.5,b=x+w-t-1.5,p=h*.2,q=(b-a)*.27,m=y+2,n=y+h-2;g.lineJoin='round';
+  function car(x,y,w,h,now,one){const Z=GAU.z,c=z=>one||(GAU.fl[z]>now?'#fff':gauCol(Z[z])),t=w*.17,a=x+t+1.5,b=x+w-t-1.5,p=h*.2,q=(b-a)*.27,m=y+2,n=y+h-2;g.lineJoin='round';
     for(const[z,X]of[['GL',x],['GR',x+w-t]]){g.fillStyle=c(z);rr(X,y+3,t,h-6,1.8);g.fill();g.fillStyle='rgba(0,0,0,.5)';for(let i=1;i<7;i++)g.fillRect(X,y+3+(h-6)*i/7-.5,t,1);}
     const P={F:[a+q*.6,m,b-q*.6,m,b,m+p*.55,b-q,m+p,a+q,m+p,a,m+p*.55],B:[a+q,n-p*.8,b-q,n-p*.8,b,n,a,n],L:[a,m+p*.55+1.2,a+q,m+p+.8,a+q,n-p*.8-.8,a,n-1.4],R:[b,m+p*.55+1.2,b-q,m+p+.8,b-q,n-p*.8-.8,b,n-1.4],T:[a+q+1.2,m+p+1.2,b-q-1.2,m+p+1.2,b-q-1.2,n-p*.8-1.2,a+q+1.2,n-p*.8-1.2]};
     for(const z in P){poly(P[z]);g.fillStyle=c(z);g.fill();g.lineWidth=1.1;g.strokeStyle='#0d0c0a';g.stroke();}}
-  function draw(v,lim,now){const W=PADA.S,H=GAU.H,k=PADA.k,col=CFG.col||'#77734f';
-    if(!plate||plate.s!==PADA.sig+GAU.open){PADA.lid=!GAU.open;plate=PADA.panel(W,H+14,GAU.LID);plate.s=PADA.sig+GAU.open;cv.width=Math.round(W*k);cv.height=Math.round((H+14)*k);cv.style.width=W+'px';cv.style.height=H+14+'px';}
-    g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cv.width,cv.height);g.drawImage(plate,0,0);g.setTransform(k,0,0,k,0,0);g.textBaseline='alphabetic';
-    if(!GAU.open){// ふただけ
-      g.font=ft(14,800);g.textAlign='right';g.fillStyle='#ffd99a';const e=W<210?W/2-31:W/2-24;g.fillText(v.toFixed(1),e,20);g.textAlign='left';const bk=VEH.v<-.15;g.font=ft(12,bk?700:600);g.fillStyle=bk?'#8fc8ee':'#cfc4ac';g.fillText(bk?'後退':'km/h',e+(bk?5:3),20);
-      // 数字は全体の残り、色はいちばん弱った場所に合わせる（しまっていても危ない所に気づけるように）
-      g.font=ft(GAU.st?12:14,800);g.fillStyle=GAU.st?'#ff7a5c':gauCol(Math.min(GAU.all,GAU.weak?GAU.z[GAU.weak]:1));g.fillText(GAU.st||Math.round(GAU.all*100)+'%',e+38,20);g.fillStyle='#e8a040';poly([W-39,17.5,W-31,17.5,W-35,12]);g.fill();return;}
-    g.fillStyle='#e8a040';poly([W/2+27,5.5,W/2+35,5.5,W/2+31,10.5]);g.fill();
-    // 左：速度
-    const x=17,m=Math.round(W*(W<210?.45:.5)),bw=m-x-7;g.textAlign='left';const s=v.toFixed(1),nr=W<210,bk=VEH.v<-.15;g.font=ft(nr?22:v>=10?23:27,800);g.fillStyle=v<.05?'#c9bea6':'#ffd99a';const tw=g.measureText(s).width;g.fillText(s,x,nr?48:43);g.font=ft(12,600);g.fillStyle='#cfc4ac';g.fillText('km/h',nr?x:x+tw+4,nr?27:43);if(bk){g.fillStyle='#8fc8ee';g.fillText('後退',nr?x+33:x+tw+4,nr?27:29);}
-    const n=14,sw=bw/n,on=clamp(v/GAU.top,0,1)*n,lm=clamp(lim/GAU.top,0,1)*n;for(let i=0;i<n;i++){const a=clamp(on-i,0,1);g.fillStyle=i>=lm-.02?'#2b2823':'#4b463b';g.fillRect(x+i*sw,51,sw-1.6,9);if(a>.05){g.fillStyle=i>n*.8?'#ff9a4a':'#f0b04a';g.fillRect(x+i*sw,51,(sw-1.6)*a,9);}}
-    // 右：車体の耐久
-    const cw=Math.min(31,W*.165);car(m+3,17,cw,46,now);const tx=m+cw+(nr?6:9),al=Math.round(GAU.all*100),wk=GAU.weak;g.font=ft(12,600);g.fillStyle='#cfc4ac';g.fillText('車体',tx,28);
-    g.fillStyle=GAU.st?'#ff7a5c':gauCol(GAU.all);{let z=19;do g.font=ft(--z,800);while(z>12&&g.measureText(al+'%').width>W-14-tx);}g.fillText(al+'%',tx,45);
-    g.font=ft(12,700);if(GAU.st){g.fillStyle='#ff7a5c';g.fillText(GAU.st,tx,61);}else if(wk){g.fillStyle=gauCol(GAU.z[wk]);const nm={GL:'左足',GR:'右足'}[wk]||ZN[wk],pc=nm+Math.round(GAU.z[wk]*100)+'%';g.fillText(g.measureText(pc).width<=W-12-tx?pc:nm,tx,61);}else{g.fillStyle='#9fbf98';g.fillText('良好',tx,61);}}
-  function tick(force){const vis=DRIVE.on&&pad.style.display!=='none'&&getComputedStyle(pad).display!=='none'&&!CITYUI.open;document.body.classList.toggle('gon',vis);if(!vis||!PADA.panel||!PADA.S||!PADA.B)return;const now=performance.now();
+  // 文字は出さない（作者の指示 2026-12-23）。速さは計器の針の絵と数字、耐久は上から見た車両の色と数字
+  function draw(v,lim,now){const W=PADA.W,H=GAU.H,k=Math.min(3,Math.max(2,devicePixelRatio||1));if(cv.width!==Math.round(W*k)){cv.width=Math.round(W*k);cv.height=Math.round(H*k);cv.style.width=W+'px';cv.style.height=H+'px';}
+    g.setTransform(k,0,0,k,0,0);g.clearRect(0,0,W,H);g.textBaseline='alphabetic';g.lineCap=g.lineJoin='round';const weak=Math.min(GAU.all,GAU.weak?GAU.z[GAU.weak]:1),col=GAU.st?'#ff7a5c':gauCol(weak),w=GAU.open?Math.min(W,196):58,h=GAU.open?H-2:32,x=(W-w)/2,y=GAU.open?1:H-1-h;
+    rr(x+1,y,w-2,h,h/2);g.fillStyle='rgba(24,14,8,.7)';g.fill();g.lineWidth=1.4;g.strokeStyle=GAU.st?'#ff7a5c':'rgba(255,240,214,.6)';g.stroke();
+    if(!GAU.open){// しまった姿：いちばん弱った所の色の車両と、開く印
+      car(x+13,y+5,14,22,now,col);g.beginPath();g.moveTo(x+36,y+18.5);g.lineTo(x+41,y+13.5);g.lineTo(x+46,y+18.5);g.lineWidth=2.4;g.strokeStyle='#ffd99a';g.stroke();return;}
+    // 速さ：針の計器。目盛りの端が、今の車両で出せるいちばんの速さ。青は後退
+    const bk=VEH.v<-.15,cx=x+27,cy=y+24,r=13,a0=Math.PI*.8,a1=Math.PI*2.2,f=clamp(v/GAU.top,0,1),A=a0+(a1-a0)*f,c=bk?'#9ad4ff':'#ffb04a';g.lineWidth=4;g.beginPath();g.arc(cx,cy,r,a0,a1);g.strokeStyle='rgba(255,240,214,.28)';g.stroke();
+    const L=a0+(a1-a0)*clamp(lim/GAU.top,0,1);if(L<a1-.05){g.beginPath();g.arc(cx,cy,r,L,a1);g.strokeStyle='rgba(24,14,8,.8)';g.stroke();}
+    if(f>.01){g.beginPath();g.arc(cx,cy,r,a0,A);g.strokeStyle=c;g.stroke();}g.lineWidth=2.4;g.beginPath();g.moveTo(cx,cy);g.lineTo(cx+Math.cos(A)*(r-3),cy+Math.sin(A)*(r-3));g.strokeStyle='#fff1d6';g.stroke();
+    g.font=ft(20,800);g.textAlign='left';g.fillStyle=bk?'#9ad4ff':v<.05?'#d6cbb3':'#ffd99a';g.fillText(v.toFixed(1),cx+r+8,y+27);
+    // 耐久：車両の絵と、全体の残り。走れないときは、数字の代わりに注意の印
+    const zx=x+w-83;car(zx,y+4,21,h-8,now);const tx=zx+27;if(GAU.st){g.beginPath();g.moveTo(tx+14,y+9);g.lineTo(tx+26,y+30);g.lineTo(tx+2,y+30);g.closePath();g.fillStyle='#ff5a3a';g.fill();g.lineWidth=2.6;g.strokeStyle='#fff1d6';g.beginPath();g.moveTo(tx+14,y+17);g.lineTo(tx+14,y+22.5);g.moveTo(tx+14,y+26.6);g.lineTo(tx+14,y+26.7);g.stroke();}
+    else{g.font=ft(16,800);g.fillStyle=gauCol(GAU.all);g.fillText(Math.round(GAU.all*100)+'%',tx,y+26);}}
+  function tick(force){const vis=DRIVE.on&&pad.style.display!=='none'&&getComputedStyle(pad).display!=='none'&&!CITYUI.open;document.body.classList.toggle('gon',vis);if(!vis||!PADA.B)return;const now=performance.now();
     if(force===true||now-GAU.t>400){GAU.t=now;look();cards();}
-    const v=Math.round(Math.hypot(VEH.v,VEH.vs||0)/MVW*10)/10,lim=VEH._mv?VEH._mv.v*TN.drvV:GAU.top,fl=Object.keys(GAU.fl).filter(z=>GAU.fl[z]>now).join(''),bk=VEH.v<-.15?1:0,key=GAU.open?[PADA.sig,v,bk,Math.round(lim*2),Math.round(GAU.top*5),ZK.map(z=>Math.round(GAU.z[z]*50)).join(),Math.round(GAU.all*100),GAU.st,fl].join('|'):[PADA.sig,GAU.st,v,bk,Math.round(GAU.all*100),GAU.weak&&gauCol(GAU.z[GAU.weak])].join('|');
+    const v=Math.round(Math.hypot(VEH.v,VEH.vs||0)/MVW*10)/10,lim=VEH._mv?VEH._mv.v*TN.drvV:GAU.top,fl=Object.keys(GAU.fl).filter(z=>GAU.fl[z]>now).join(''),bk=VEH.v<-.15?1:0,key=GAU.open?[PADA.W,v,bk,Math.round(lim*2),Math.round(GAU.top*5),ZK.map(z=>Math.round(GAU.z[z]*50)).join(),Math.round(GAU.all*100),GAU.st,fl].join('|'):[PADA.W,'',GAU.st,GAU.weak&&gauCol(GAU.z[GAU.weak])].join('|');
     // 走れないほど傷んでいるのに進もうとしたら、理由を伝える
     if((GAU.st==='大破'||GAU.st==='走れない')&&now-(GAU.tt||0)>6000&&driveInput()[0]){GAU.tt=now;toast((GAU.st==='大破'?'車体が大破していて走れません。':'足回りが壊れていて走れません。')+'街の「🛠 修理」か、修理台と整備士と予備部品で直してください');}
     if(key===GAU.key)return;GAU.key=key;draw(v,lim,now);const lb=GAU.open?`時速${v}キロ。車体の耐久${Math.round(GAU.all*100)}パーセント${GAU.weak?'。'+ZN[GAU.weak]+'が弱っています':''}${GAU.st?'。'+GAU.st:''}。押すとしまう`:`時速${v}キロ。車体の耐久${Math.round(GAU.all*100)}パーセント。押すと計器を広げる`;
@@ -52,12 +51,10 @@ const gauCol=f=>f>.75?'#7fcf78':f>.35?'#f0b83c':f>0?'#f2553a':'#ff2413';
   const loop=()=>{tick();requestAnimationFrame(loop);};afterLoad(()=>{lay();requestAnimationFrame(loop);});
   GAU.set=set;GAU.tick=tick;
   const st=document.createElement('style');st.textContent=`
-#gauge{position:absolute;left:calc(-1*var(--pm));bottom:calc(100% + var(--pm) - 12px);width:calc(100% + 2*var(--pm));height:86px;pointer-events:none;z-index:-3;transition:transform .22s ease-out;filter:drop-shadow(0 2px 4px rgba(0,0,0,.35))}
+#gauge{position:absolute;left:0;bottom:0;width:100%;height:42px;pointer-events:none}
 #gauge canvas{position:absolute;left:0;top:0}
-#gauge.shut{transform:translateY(47px)}
-#dpad #gaugeHit{position:absolute;left:calc(-1*var(--pm));right:calc(-1*var(--pm));bottom:calc(100% + var(--pm));height:74px;min-height:0;border-radius:10px;cursor:pointer;touch-action:manipulation}
-#dpad #gaugeHit.shut{height:44px}
-@media (prefers-reduced-motion:reduce){#gauge{transition:none}}
+#dpad #gaugeHit{position:absolute;left:50%;bottom:0;width:min(100%,196px);height:42px;min-height:0;margin:0;padding:0;transform:translateX(-50%);border:0;background:none;border-radius:21px;pointer-events:auto;cursor:pointer;touch-action:manipulation}
+#dpad #gaugeHit.shut{width:64px}#dpad #gaugeHit:focus-visible{outline:3px solid #ffd24a}
 /* 計器に速度が出ている間は、上のカードの速度は出さない（同じ数字を2か所に出さない） */
 body.gon #hudTxt .hs>b,body.gon #hudTxt .kmu{display:none}
 /* スマホの横：上のカードは、計器とカメラの間に置く */
