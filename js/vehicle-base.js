@@ -1142,10 +1142,10 @@ function sanitizeEdges(){
     for(const [key,v] of m)if(v.t==='door'&&v.w>1&&!ok.has(key))m.set(key,{t:'door',st:v.st});});
   ATT.forEach((m,k)=>{for(const key of [...m.keys()]){const [i,j,d]=parseKey(key);if(attWhy(k,i,j,d))m.delete(key);}});
   ARM.forEach((m,k)=>{for(const key of [...m.keys()]){const [i,j,d]=parseKey(key);{const st_=m.get(key).st;if(armWhy(k,i,j,d,ARMSTYLES[st_]&&ARMSTYLES[st_].front?null:st_))m.delete(key);}}});}
-// 窓：置かれた窓、操縦室の前の窓、1階前面の操縦窓
-let BRIDGEWIN=new Set();
+// 窓：置かれた窓と、1階前面の操縦窓だけ。操縦室の前の壁に自動で窓を出すのはやめた（作者の指示 2026-12-22）。窓は「窓」で置く
 let VIS={v:0,front:1,why:'',side:false};
-function calcBridgeWin(){BRIDGEWIN=new Set();
+// 操縦室の見通し（VIS）と、車両の前の向き（FRONT）を求める
+function calcBridgeWin(){
   // 操縦室ごとに、正面（コンソール側）に接する壁＝操縦面を調べ、見通しを点数にする
   let best=null;
   for(const o of items){if(!ITEMS[o.t].cockpit)continue;const d=ITEMS[o.t];let sum=0,n=0,fx=0,fz=0;const cells=[];
@@ -1158,16 +1158,13 @@ function calcBridgeWin(){BRIDGEWIN=new Set();
     const face=n?sum/n:0,side=fx===0;const score=face*(side?0.55:1)*(1+0.12*o.lv);
     if(!best||score>best.score)best={o,score,fx,side,face,cells};}
   FRONT=best&&best.fx<0&&best.face>0?-1:1;
-  for(const o of items){if(!ITEMS[o.t].cockpit)continue;const d=ITEMS[o.t];
-    for(let a=0;a<d.w;a++){const t=l2g(o,a+0.5,0.5),n=l2g(o,a+0.5,-0.5);const ti=Math.floor(t[0]),tj=Math.floor(t[1]),ni=Math.floor(n[0]),nj=Math.floor(n[1]);
-      if(isRoom(o.lv,ti,tj)&&!isRoom(o.lv,ni,nj))BRIDGEWIN.add(o.lv+'|'+ekey(ti,tj,ni,nj));}}
   // 補助：センサーマスト・見張り台・遠隔銃座
   let aid=0;const has=t=>items.some(o=>o.t===t);if(has('mast'))aid+=0.2;if(has('lookout'))aid+=0.15;aid+=Math.min(0.1,items.filter(o=>o.t==='rws').length*0.05);
   const v=best?clamp(best.score+aid,0,1):0;
-  let why='';if(!best)why='操縦室がありません';else if(best.face===0)why='操縦室の正面が部屋の内側を向いています';else if(best.side)why='操縦室が横を向いています';else if(best.face<0.6)why='操縦窓が装甲や扉でふさがれています';
+  let why='';if(!best)why='操縦室がありません';else if(best.face===0)why='操縦室の正面が部屋の内側を向いています';else if(best.side)why='操縦室が横を向いています';else if(best.face<0.6)why='操縦室の前が装甲や扉でふさがれています';
   VIS={v,front:FRONT,why,side:best?best.side:false,aid};}
 function winAt(k,i,j,ni,nj){const key=ekey(i,j,ni,nj);const e=EDG[k]&&EDG[k].get(key);if(e&&e.t==='window')return e.st;
-  {const [a,b,d]=parseKey(key);if(isGlacisEdge(k,a,b,d))return ARM[0]&&ARM[0].has(key)?null:'glacis';}if(BRIDGEWIN.has(k+'|'+key))return'bridge';return null;}
+  {const [a,b,d]=parseKey(key);if(isGlacisEdge(k,a,b,d))return ARM[0]&&ARM[0].has(key)?null:'glacis';}return null;}
 // 以前の「窓の形」設定（外壁に自動で並ぶ窓）を、置かれた窓に置き換える
 function legacyWindows(st){if(!st||st==='none')return;
   for(let k=0;k<MAXLV;k++)for(let j=0;j<W;j++)for(let i=0;i<L;i++){if(!isRoom(k,i,j))continue;
@@ -2539,7 +2536,7 @@ function armorAt0(k,key,v,wf,nw,base,cutNear){ARMV=v;const A=armGeo(k,key);if(!A
     return;}
   const skp=SKIN[k]&&SKIN[k].get(key);
   if(A.room){const r=armRange(st,hl);armorDesign(wf,A.g,y0+r[0],y0+r[1],0.14,st,seed,{T,win:v.win,yc:y0+1.55,wst:armWst(k,key),y0});
-    if(BRIDGEWIN.has(k+'|'+key)||isGlacisEdge(k,...parseKey(key))){const ex=0.14+0.5*T+0.04;// 操縦窓を覆ったとき：視察口
+    if(isGlacisEdge(k,...parseKey(key))){const ex=0.14+0.5*T+0.04;// 操縦窓を覆ったとき：視察口
       wf.push(edgeSub(A.g,0.12,0.88,0.14,ex,y0+1.46,y0+1.74,'#3a3a32',{top:'#4a4a40'}));wf.push(edgeQuad(A.g,0.17,0.83,ex+0.003,y0+1.53,y0+1.65,'#34505e',{win:true}));wf.push(edgeSub(A.g,0.1,0.9,0.14,ex+0.12,y0+1.74,y0+1.8,'#3a3a32'));}}
   if(A.deck){const dh=DECKH[hl];nw.push(edgeBox(A.g,-0.06,0,y0,y0+dh,shadeHex(CAB,0.82),{top:shadeHex(CAB,0.92)}));armorDesign(nw,A.g,y0+0.02,y0+dh,0,st,seed+3,{T,win:v.win,yc:y0+dh*0.68});}
   if(A.hull&&!(st==='sponson'&&(A.deck||A.room))){const hr=hullRange(hl,cl);armorDesign(base,A.g,hr[0],hr[1],A.hoff,st,seed+7,{T});}}
