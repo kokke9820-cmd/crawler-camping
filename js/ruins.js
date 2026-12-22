@@ -430,19 +430,20 @@ function rkStone(o,y,lod){const F=[],r=o.r,h=o.h,s=o.s*97,R=rng(Math.floor(o.x*1
     rkRad(F,x,yy,z,lod?Math.round(n*2.1):n,P.map(p=>[p[0]*q,p[1]*hh]),(a,J)=>{const j=J/u,cr=lod?Math.abs(rkn(Math.cos(a)*2.1+s*3,Math.sin(a)*2.1+j*0.5,107)-0.5):1;return 1+N(a,j*0.8,1.5)*0.34+N(a,j*2,3.4)*0.13-(cr<0.05?0.09*(1-cr/0.05):0)+(lod?(rkn(J*0.8+s,7,109)-0.5)*0.07:0);},(J,i,a)=>{const j=J/u,cr=lod?Math.abs(rkn(Math.cos(a)*2.1+s*3,Math.sin(a)*2.1+j*0.5,107)-0.5):1;return RKmul(C(N(a,j*1.7,2.3)*0.16-(j===0?0.12:0)+(lod?(rkn(J*0.8+s,7,109)-0.5)*0.2:0)),cr<0.05?0.72:1);},{jit:hh*(lod?0.06:0.2),tw:1,cap:hh*0.05});};
   const strata=(x,yy,z,q,hh,n,k,tl,ang)=>cragLedge(F,o,x,yy,z,q,hh,C,lod,tl,ang,k);
   const hexc=(x,yy,z,q,hh,lean,c)=>{const n=lod?6:5,ox=Math.cos(lean[0])*lean[1]*hh,oz=Math.sin(lean[0])*lean[1]*hh;rkRad(F,x,yy,z,n,[[q*1.04,-hh*0.2],[q,hh*0.94,ox,oz]],()=>1,(j,i)=>RKmul(c,[0.94,1.03,0.98][i%3]),{flat:1,cap:(R()-0.3)*q*0.5});};
-  if(o.big)return gsAuto(gsSit(cragBig(o,y,C,base,lod),h,0.02),0.8,0.8,60); // 形は crag.js
-  if(st==='hoodoo')return gsAuto(gsSit(cragHoodoo(o,y,C,base,lod),h,0.02),0.88,0.7,60);
+  if(o.big)return gsAuto(stOreOn(gsSit(cragBig(o,y,C,base,lod),h,0.02),o,y),0.8,0.8,60); // 形は crag.js
+  if(st==='hoodoo')return gsAuto(stOreOn(gsSit(cragHoodoo(o,y,C,base,lod),h,0.02),o,y),0.88,0.7,60);
+  if(st==='orec')return gsAuto(stOreOn(cragFace(o,y,lod),o,y),0.7,0.4,40); // 崖に顔を出す鉱石の岩
   if(st==='buried'){if(o.s<0.6)blob(o.x,y-h*0.1,o.z,r,h,lod?10:6);else strata(o.x,y-h*0.1,o.z,r,h,lod?8:6,lod?4:2,0.32,s);rkRad(F,o.x+r*0.3,y,o.z+r*0.2,lod?10:6,[[r*1.9,-0.5],[r*1.3,h*0.14],[r*0.7,h*0.3]],(a,j)=>1+N(a,j,1)*0.2,()=>lerp3([198,158,106],base,0.12),{});}
   else if(st==='saltm'){const k=lod?7:3;for(let i=0;i<k;i++){const a=i/k*6.28+s,d=i?r*(0.35+R()*0.4):0;hexc(o.x+Math.cos(a)*d,y,o.z+Math.sin(a)*d,r*(0.26+R()*0.22),h*(0.5+R()*0.9),[a,0.35*(i?1:0.1)],C(R()*0.3-0.06));}blob(o.x,y,o.z,r*0.9,h*0.45,lod?9:6);}
   else if(st==='slab'){const k=lod?4:2,a0=s;for(let i=0;i<k;i++){const a=a0+(R()-0.5)*0.7,d=(i-k/2+0.5)*r*0.5;strata(o.x+Math.cos(a0)*d,y+i*h*0.08,o.z+Math.sin(a0)*d,r*(0.75-i*0.06),h*0.42,lod?7:5,lod?2:1,0.45+R()*0.35,a);}}
-  else if(st==='vein'){blob(o.x,y,o.z,r,h*0.8,lod?10:7);for(let i=0;i<(lod?9:4);i++){const a=i*2.4+s,d=r*(0.2+R()*0.6);hexc(o.x+Math.cos(a)*d,y+h*0.3,o.z+Math.sin(a)*d,r*(0.06+R()*0.08),h*(0.35+R()*0.45),[a,0.4],lerp3(pal[1],[255,255,255],0.15+R()*0.25));}}
+  else if(st==='vein'){const V=MINEC[o.res]||MINEC.iron;o.dn=o.rot;return gsAuto(stOreOn(gsSit(cragOut(o,y,stBaseC(V),lod),h,0.02),o,y),0.7,0.7,60);}
   else{const q=(o.s*977)%1,n=lod?11:7; // ふつうの岩：丸い塊・割れた塊・層・柱の束・積み重なり
     if(q<0.3){blob(o.x,y,o.z,r,h,n);if(lod)blob(o.x+Math.cos(s)*r*1.05,y,o.z+Math.sin(s)*r*1.05,r*0.42,h*0.4,7);}
     else if(q<0.5){const c=Math.cos(s),e=Math.sin(s);for(const g of[1,-1])blob(o.x+c*g*r*0.48,y,o.z+e*g*r*0.48,r*0.66,h*(g>0?1:0.72),n-2);if(lod)blob(o.x-e*r*0.9,y,o.z+c*r*0.9,r*0.34,h*0.32,6);}
     else if(q<0.74)strata(o.x,y,o.z,r,h,lod?9:6,lod?6:3,0.12+R()*0.3,s);
     else if(q<0.88){const k=lod?12:5;for(let i=0;i<k;i++){const a=i*2.4,d=Math.sqrt(i/k)*r*0.85;hexc(o.x+Math.cos(a)*d,y,o.z+Math.sin(a)*d,r*(lod?0.27:0.42),h*(1.15-d/r*0.6+(R()-0.5)*0.3),[s,0.14],C((R()-0.5)*0.24));}}
     else{blob(o.x,y,o.z,r*0.9,h*0.6,n-1);blob(o.x+r*0.1,y+h*0.5,o.z-r*0.1,r*0.66,h*0.55,n-2);if(lod)strata(o.x-r*0.6,y,o.z+r*0.5,r*0.5,h*0.35,6,2,0.4,s);}}
-  return gsAuto(gsSit(F,h,0.02),st==='saltm'?0.85:0.3,0.85,60);}
+  return gsAuto(stOreOn(gsSit(F,h,0.02),o,y),st==='saltm'?0.85:0.3,0.85,60);}
 // 遠くからも見える自然の目印
 function rkMark(o){const F=[],[c0,c1]=markCol(o),dk=clamp((10200-crtR(o.x,o.z))/2600,0,1)*0.65,base=lerp3(lerp3(c0,c1,o.s),[88,80,76],dk),C=k=>k>0?lerp3(base,[255,240,220],k):lerp3(base,[40,30,26],-k),y=o.gy,R=rng(Math.floor(o.x+o.z*3)),s=o.s*40;
   const rub=(x,z,q,n)=>{for(let i=0;i<n;i++){const a=R()*6.28,d=q*(1+R()*0.5),r=q*(0.04+R()*0.07),px=x+Math.cos(a)*d,pz=z+Math.sin(a)*d;rkRad(F,px,gsRockY({x:px,z:pz,r},1),pz,7,[[r,-r],[r*1.05,r*0.3],[r*0.7,r*0.9]],(b,j)=>1+(rkn(Math.cos(b)*2+i,Math.sin(b)*2+j,95)-0.5)*0.7,(j,k)=>C((rkn(k,i+j,97)-0.5)*0.3),{jit:r*0.4});}};
