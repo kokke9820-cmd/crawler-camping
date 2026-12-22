@@ -42,19 +42,19 @@ class HmBody{
 }
 const hmPt=(F,b,v)=>{const q=F.R[b],t=F.T[b];return[q[0]*v[0]+q[1]*v[1]+q[2]*v[2]+t[0],q[3]*v[0]+q[4]*v[1]+q[5]*v[2]+t[1],q[6]*v[0]+q[7]*v[1]+q[8]*v[2]+t[2]];};
 /* ---- 姿勢。腕と脚は、ひじ・手首・ひざ・足首を向ける方向で決める ---- */
-const HT=-38;// 下ろした手のひらをももへ向けるひねり（度）
+const HMHT=-38;// 下ろした手のひらをももへ向けるひねり（度）
 const hmLimb=(r,k,o)=>{const m=k==='L'?1:-1,f=v=>[v[0]*m,v[1],v[2]];if(o.ua)r['upperarm01.'+k]={to:f(o.ua),at:'lowerarm01.'+k,tw:(o.ut||0)*m};if(o.fa)r['lowerarm01.'+k]={to:f(o.fa),at:'wrist.'+k,tw:(o.ft||0)*m};
  if(o.wr)r['wrist.'+k]=[o.wr[0],o.wr[1]*m,o.wr[2]*m];if(o.sh)r['clavicle.'+k]=[0,0,o.sh*m];if(o.th)r['upperleg01.'+k]={to:f(o.th),at:'lowerleg01.'+k};if(o.sn)r['lowerleg01.'+k]={to:f(o.sn),at:'foot.'+k};if(o.fo!=null)r['foot.'+k]={abs:[o.fo,0,0]};
  if(o.cu)for(let i=1;i<=5;i++)for(let j=1;j<=3;j++)if(i>1||j>1||o.tb)r[`finger${i}-${j}.${k}`]={i,j,sp:i===1?o.tb:o.sp||.6,curl:o.cu*(i===1?.35:1+.12*(i-2)),m,thumb:i===1};};
 // p＝{kind,ph,ab（腕を開く量）,th（前かがみ）,kl（脚をたたむ割合）,flat}
 function hmPose(b,p){const r={},ab=p.ab||0,ph=p.ph||0,k=p.kind,LR=['L','R'],br=p.br||0;
- if(k==='walk'){const s=Math.sin(ph);for(const e of LR){const q=e==='L'?s:-s,c=e==='L'?Math.cos(ph):-Math.cos(ph),lift=Math.max(0,c),bk=.07+.25*Math.max(0,-q)+.62*lift;hmLimb(r,e,{sh:-3,cu:22,sp:.92,tb:.42,ft:HT,ua:[.12+ab*.55,-1,-.36*q],fa:[.04+ab*.75,-1,-.28*q+.34],th:[.02,-1,.36*q+.22*lift],sn:[0,-1,.36*q+.22*lift-bk],fo:q<0?22*-q*(1-lift)+8*lift:-12*q*lift});}r.spine03=[1.5,-5*s,0];r.neck01=[-7,3*s,0];r.head=[6,2*s,0];}
+ if(k==='walk'){const s=Math.sin(ph);for(const e of LR){const q=e==='L'?s:-s,c=e==='L'?Math.cos(ph):-Math.cos(ph),lift=Math.max(0,c),bk=.07+.25*Math.max(0,-q)+.62*lift;hmLimb(r,e,{sh:-3,cu:22,sp:.92,tb:.42,ft:HMHT,ua:[.12+ab*.55,-1,-.36*q],fa:[.04+ab*.75,-1,-.28*q+.34],th:[.02,-1,.36*q+.22*lift],sn:[0,-1,.36*q+.22*lift-bk],fo:q<0?22*-q*(1-lift)+8*lift:-12*q*lift});}r.spine03=[1.5,-5*s,0];r.neck01=[-7,3*s,0];r.head=[6,2*s,0];}
  else if(k==='climb'){const s=Math.sin(ph);for(const e of LR){const q=e==='L'?s:-s;hmLimb(r,e,{cu:52,sh:10,ua:[.22,.25+.45*q,.75],fa:[-.18,.8+.25*q,.45],th:[.12,-1,.62+.45*q],sn:[0,-1,-.5-.25*q],fo:0});}r.neck01=[-14,0,0];}
  else if(k==='work'){const s=Math.sin(ph*.7);for(const e of LR){const m=e==='L'?1:-1;hmLimb(r,e,{sh:-2,cu:30,ua:[.16+ab*.3,-1,.42+.06*s*m],fa:[-.16,-.12+.10*s*m,1],th:[.02,-1,.06],sn:[.012,-1,-.06],fo:0});}r.spine03=[5+1.2*s,0,0];r.neck01=[6,0,0];r.head=[8,0,0];}
  else if(k==='sit'){for(const e of LR)hmLimb(r,e,{sh:-2,cu:16,ua:[.14,-1,.26],fa:[-.10,-.40,1],th:[.12,p.ty==null?-.04:p.ty,1],sn:[.02,-1,p.sz||0],fo:0});r.neck01=[-4,0,0];r.head=[6,0,0];}
  else if(k==='lie'){for(const e of LR)hmLimb(r,e,{sh:-2,cu:20,ua:[.15+ab*.5,-1,.02],fa:[.0+ab*.6,-1,.16],th:[.04,-1,.02+(p.fold||0)],sn:[.02,-1,-(p.fold||0)]});}
  else if(p.ch)chPose(r,p);
- else{for(const e of LR)hmLimb(r,e,{sh:-3+br*.5,cu:13,sp:.92,tb:.42,ft:HT,ua:[.12+ab*.55,-1,-.06],fa:[.05+ab*.75,-1,.13],th:[0,-1,.055],sn:[.012,-1,-.055],fo:0});if(!p.flat){r.neck01=[-7,0,0];r.head=[6,p.hy||0,0];}if(br)r.spine02=[-br*.7,0,0];}
+ else{for(const e of LR)hmLimb(r,e,{sh:-3+br*.5,cu:13,sp:.92,tb:.42,ft:HMHT,ua:[.12+ab*.55,-1,-.06],fa:[.05+ab*.75,-1,.13],th:[0,-1,.055],sn:[.012,-1,-.055],fo:0});if(!p.flat){r.neck01=[-7,0,0];r.head=[6,p.hy||0,0];}if(br)r.spine02=[-br*.7,0,0];}
  if(p.th){const a=p.th;r.spine05=[a*.45,0,0];r.spine03=[a*.3,0,0];r.spine01=[a*.25,0,0];r.neck01=[-a*.3-7,0,0];r.head=[-a*.35+6,0,0];}
  if(p.kl&&p.kl<.99&&k!=='sit'){const c=Math.acos(Math.max(.3,p.kl)),s=Math.sin(ph)*(k==='walk'?.22:0);for(const e of LR){const q=e==='L'?s:-s;hmLimb(r,e,{th:[.10,-Math.cos(c),Math.sin(c)+q],sn:[.02,-Math.cos(c),-Math.sin(c)+q],fo:0});}}
  return r;}
