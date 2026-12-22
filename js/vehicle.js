@@ -1993,7 +1993,7 @@ function thumbFromParts(parts,ox,oy,oz){
   const Wc=368,Hc=256,cv2=document.createElement('canvas');cv2.width=Wc;cv2.height=Hc;const g=cv2.getContext('2d');
   const sc2=Math.min((Wc-8)/(mxx-mnx||1),(Hc-8)/(mxy-mny||1));const cx=(mnx+mxx)/2,cy=(mny+mxy)/2;
   for(const f of faces){g.beginPath();f.v.forEach((v,k)=>{const q=P(v);const X=Wc/2+(q[0]-cx)*sc2,Y=Hc/2+(q[1]-cy)*sc2;k?g.lineTo(X,Y):g.moveTo(X,Y)});g.closePath();
-    const c=f.c.map(v=>Math.min(255,v*f.s*1.08|0));g.fillStyle=`rgb(${c})`;g.strokeStyle='rgba(0,0,0,0.25)';g.lineWidth=1.2;g.fill();g.stroke();}
+    const c=f.c.map(v=>Math.min(255,v*f.s*1.08|0));g.fillStyle=`rgb(${c})`;g.strokeStyle=f.ns?g.fillStyle:'rgba(0,0,0,0.25)';g.lineWidth=1.2;g.fill();g.stroke();}
   return thumbCrop(cv2);
 }
 /* ---- テンプレート（部屋の型） ---- */
