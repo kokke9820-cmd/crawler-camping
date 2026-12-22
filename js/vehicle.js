@@ -856,7 +856,7 @@ function tBeam(VM,m,a,b,th,tv){const d=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],Ln=Math.h
   const tvv=tv==null?th:tv;drawMesh(m,M4.mul(VM,new Float32Array([x[0]*Ln,x[1]*Ln,x[2]*Ln,0,u[0]*tvv,u[1]*tvv,u[2]*tvv,0,z[0]*th,z[1]*th,z[2]*th,0,a[0],a[1],a[2],1])));}
 const tArmX=(x,R)=>x+R*0.5*FRONT;
 function drawTires(VM){const c=tireCfg(),U=tireUnit(),cl=effClear(),sp=travel*FRONT;
-  const TPS=tirePts();for(const q of TPS){const {x,zc,s,w}=q,R=q.R,M=tireMesh(c.t,R,w),pp=q.p||{},po={paint:pv(pp.pc)};
+  const TPS=tirePts();for(const q of TPS){const {x,zc,s,w}=q,R=q.R,M=typeof cySymQ!=='undefined'&&cySymQ(q)?cySymMesh(c.t,R,w):tireMesh(c.t,R,w),pp=q.p||{},po={paint:pv(pp.pc)};
     // 凹凸の追従：タイヤ1本ずつ、地面に合わせて上下する（上へ半径の0.4倍・下へ0.35倍まで。ばねのかたさで変わる）
     const dy=GGF?clamp(Math.max(GGF(x,zc-w*0.3),GGF(x,zc+w*0.3))-VT.bob,-R*0.35*suspK(),R*0.4*suspK()):0,Y=R+dy;
     const SM=q.mnt?cyMat(VM,q):VM,base=M4.mul(SM,M4.mul(M4.tr(x,Y,zc),s<0?M4.mz():M4.id())); // 左側は鏡に映して描く（半回転だと灯りや模様が後ろを向く）
@@ -4549,7 +4549,7 @@ function feetHalf(P,cx,cz){let lo=Infinity,hi=-Infinity;if(P.length<3)return 0;c
 // 幅1〜2マスの小さい車両の重心の高さ：足回り・エンジン・車台・部屋・載せた物の重さから
 function smallCG(){const cl=effClear();let w=0,m=0;const add=(t,y)=>{w+=t;m+=t*y;};const g=STATS.gear;if(g)add(g.wt,legMode()?cl*0.8:tireMode()?Math.max(0.2,...tirePts().map(q=>q.R)):TK.top*0.5);
   for(const e of engList())add(ENGINES[e.t].wt,cl);add(L*W*0.35,(cl+FY)/2);for(let k=0;k<MAXLV;k++)for(const v of LV[k])if(v)add(v===1?0.8:0.3,lvY(k)+(v===1?1:0));
-  for(const o of items)add(ITEMS[o.t].wt*cargoN(o)*wszOf(o)**2+(/^saddle/.test(o.t)?0.1:0),lvY(o.lv)+(o.oy||0)+0.5);return w>0?m/w:1;}
+  for(const o of items)add(ITEMS[o.t].wt*cargoN(o)*wszOf(o)**2+(/^(saddle|pillion)/.test(o.t)?0.1:0),lvY(o.lv)+(o.oy||0)+0.5);return w>0?m/w:1;}
 let MHC=null;function mobHalf(){if(MHC&&MHC.st===STATS&&MHC.W===W)return MHC.v;const f=feetHalf(mobFeet(),STATS.cx||0,STATS.cz||0),v=typeof cyKind==='function'&&cyKind()==='three'?f:Math.max(W*0.5,f);MHC={st:STATS,W,v};return v;}
 // 重心の高さと幅・長さから、どこまで傾いても倒れないか（度）と、登れる坂（度）
 function mobLimits(){const M=MOB[mobKind()];let hc=FY+LH*0.6;try{const me=W<3?null:cbMe();hc=me?(me.FY+me.H)/2*0.85:W<3?smallCG():hc;}catch(e){}
