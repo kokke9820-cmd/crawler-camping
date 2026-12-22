@@ -20,7 +20,7 @@ ptTint=function(P,pc){const p0=hx(pc),C=new Map(),G=[];for(const p of P){if(!p||
   for(const p of P){if(!p||p.em||p.win||p.glass||p.sun||p.nt||!p.faces)continue;for(const f of p.faces){if(!Array.isArray(f.c)||!f.v)continue;const e=C.get(f.c[0]*65536+f.c[1]*256+f.c[2]);if(!e||!e.ok)continue;const k=ptK(e.l,ref);f.pk=k;f.c=p0.map(x=>clamp(x*k,0,255));}}};
 // 描くときに色を付ける物（脚・腕・履帯・タイヤとその装甲）：初めて塗るときに、描く点の列を1回だけ調べて、塗る面の印と明るさの基準を入れる
 function ptGpu(m){m.pr=0;try{const n=m.tri.count;if(!n)return;const A=new Float32Array(n*STRIDE);gl.bindBuffer(gl.ARRAY_BUFFER,m.tri.buf);gl.getBufferSubData(gl.ARRAY_BUFFER,0,A);
-  const C=new Map(),G=[],K=new Array(n/3);for(let t=0;t<n/3;t++){const o=t*3*STRIDE,kd=A[o+9];if(!(kd>=0&&kd<0.5)||A[o+11]<-0.5)continue;const key=(A[o+6]*255|0)*65536+(A[o+7]*255|0)*256+(A[o+8]*255|0);let e=C.get(key);
+  const C=new Map(),G=[],K=new Array(n/3);for(let t=0;t<n/3;t++){const o=t*3*STRIDE,kd=A[o+9];if(!(kd>=0&&kd<0.5)||A[o+11]<-0.5)continue;if(m.nc&&m.nc.some(q=>Math.abs(A[o+6]*255-q[0])<1.5&&Math.abs(A[o+7]*255-q[1])<1.5&&Math.abs(A[o+8]*255-q[2])<1.5))continue;const key=(A[o+6]*255|0)*65536+(A[o+7]*255|0)*256+(A[o+8]*255|0);let e=C.get(key);
     if(!e){const c=[A[o+6],A[o+7],A[o+8]];C.set(key,e={a:0,n:0,big:0,l:c[0]*0.3+c[1]*0.59+c[2]*0.11,s:ptSat(c)});G.push(e);}
     const a=ptArea([[A[o],A[o+1],A[o+2]],[A[o+STRIDE],A[o+STRIDE+1],A[o+STRIDE+2]],[A[o+2*STRIDE],A[o+2*STRIDE+1],A[o+2*STRIDE+2]]]);e.a+=a;e.n++;if(a*2>e.big)e.big=a*2;K[t]=e;}
   const ref=ptJudge(G);if(!ref)return;let ch=false;for(let t=0;t<K.length;t++){const e=K[t];if(!e)continue;for(let q=0;q<3;q++){const i=(t*3+q)*STRIDE+9,kd=A[i];if(e.ok&&kd<0.1){A[i]=kd>0.05?0.4:0.25;ch=true;}}}
