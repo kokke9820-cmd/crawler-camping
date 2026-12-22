@@ -30,7 +30,7 @@ const TN={
   // 画面
   scB:1,scC:1,scS:1,scH:0,uiC:[240,162,74],uiB:[24,22,20],uiA:.86,uiX:[241,230,212],uiP:1,uiT:2.4,
   // 音（js/sound.js）
-  auEp:1,auTr:1,auWn:1,auSa:1,
+  auEp:1,auTr:1,auWn:1,auSa:1,auTh:1,auSh:1,auDr:1,
   // 重さ
   qTop:2,autoQ:true,hsD:1};
 const TNDEBUG=/[?&]debug=1(&|$)/.test(location.search);
