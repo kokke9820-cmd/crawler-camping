@@ -83,13 +83,13 @@ for(const ev of ['pointerup','touchend','keydown','click'])addEventListener(ev,s
 document.addEventListener('visibilitychange',()=>{const a=SND.ac;if(!a)return;if(document.hidden)a.suspend().catch(()=>{});else if(SND.on)a.resume().catch(()=>{});});
 /* ---- ボタンの音 ---- 種類：tap 押す・ok 決める・back 閉じる・on／off 切り替え */
 const SNDUI={tap:[[1500,.5,.012],[2600,.2,.006]],ok:[[880,.4,.05],[1320,.35,.08,.06]],back:[[760,.4,.04],[520,.35,.06,.04]]};
-function sndUi(k){const N=SND.N;if(!SND.on||!N||N.ac.state!=='running')return;const b=N.B['ui_'+k]||(N.B['ui_'+k]=sndBuf(N.ac,sndArr(.5,(d,n)=>{for(const [f,a,dc,at] of SNDUI[k])sndRing(d,n,at||0,f,a,dc);const R=rng(9);sndHiss(d,n,0,.25,.003,R,.8);})));sndHit(b,N.ui,k==='tap'?.28:.3);}
+function sndUi(k){const N=SND.N;if(!SND.on||!N||N.ac.state!=='running')return;if(sndFx('click',N.ui,k==='tap'?.5:.6,k==='ok'?.86:k==='back'?1.18:1))return;const b=N.B['ui_'+k]||(N.B['ui_'+k]=sndBuf(N.ac,sndArr(.5,(d,n)=>{for(const [f,a,dc,at] of SNDUI[k])sndRing(d,n,at||0,f,a,dc);const R=rng(9);sndHiss(d,n,0,.25,.003,R,.8);})));sndHit(b,N.ui,k==='tap'?.28:.3);}
 // 押しつづけるボタン（十字キー・カメラ）では鳴らさない
 addEventListener('click',e=>{if(!e.isTrusted)return;const b=e.target.closest&&e.target.closest('button,.it');if(!b||b.disabled||b.closest('#dpad,#hudCam,#viewbar'))return;const s=b.textContent.trim();sndUi(/^✕|閉じる|やめる|戻る/.test(s)?'back':/入る$|始め|出発|受ける|買う|売る|つくる|決める/.test(s)?'ok':'tap');});
 /* ---- 音の小窓（≡ →「🔊 音」） ---- */
 function sndPanel(show){let w=document.getElementById('sndBox');if(!w){w=document.createElement('div');w.id='sndBox';w.className='panel';w.style.cssText='position:fixed;top:58px;left:50%;margin-left:-160px;width:320px;max-width:94vw;z-index:61;padding:18px 16px 14px;display:none;font-size:14px';
     w.innerHTML='<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><b style="flex:1;font-size:16px">🔊 音</b><button data-s="on" style="min-height:40px;min-width:92px"></button><button data-s="x" style="min-height:40px;min-width:44px">✕</button></div>'
-      +[['all','全体の音量'],['eng','エンジンと足回り'],['env','風と砂'],['ui','ボタン']].map(([k,n])=>`<label style="display:block;margin-top:8px"><span style="display:flex"><span style="flex:1">${n}</span><b data-n="${k}"></b></span><input type="range" min="0" max="100" step="5" data-v="${k}" aria-label="${n}" style="width:100%;height:36px;margin:0;accent-color:#e8a040;touch-action:none"></label>`).join('')
+      +[['all','全体の音量'],['eng','エンジン・足回り・射撃'],['env','風・砂・雷'],['ui','ボタンと扉']].map(([k,n])=>`<label style="display:block;margin-top:8px"><span style="display:flex"><span style="flex:1">${n}</span><b data-n="${k}"></b></span><input type="range" min="0" max="100" step="5" data-v="${k}" aria-label="${n}" style="width:100%;height:36px;margin:0;accent-color:#e8a040;touch-action:none"></label>`).join('')
       +'<div style="margin-top:8px;font-size:12px;color:var(--dim);line-height:1.5">音が出ないときは、iPad本体の音量と消音も見てください。</div>';
     document.body.appendChild(w);w.addEventListener('pointerdown',e=>e.stopPropagation());
     w.addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;if(b.dataset.s==='x')sndPanel(false);else sndOn(!SND.on);});
@@ -101,3 +101,27 @@ function sndOn(v){SND.on=v;sndSave();sndShow();if(v)sndWake();else if(SND.ac)SND
 {WINS.push('sndBox');EDGEW.push('sndBox');WNAME.sndBox='音';const m=document.getElementById('topMenu'),b=document.createElement('button');b.id='bSnd';b.onclick=()=>sndPanel(true);m.insertBefore(b,m.lastElementChild);sndShow();
   const _w=wxTick;wxTick=function(){const r=_w.apply(this,arguments);sndTick(performance.now());return r;};}
 afterLoad(()=>sndMake().then(o=>{SNDA=o;if(SND.ac&&!SND.N){try{SND.N=sndBuild(SND.ac);}catch(e){SND.err=e;}}}));
+
+/* ---- 録ったような音（snd/）：Mirli の Stable Audio 3.0 SFX で作った（2026-12-22）。作った音は自分の物（Stability AI Community License IV(c)(iii)）。
+   雷・射撃・扉の開け閉め・ボタン。読めないときは鳴らさない（ボタンは計算の音に戻る）。 ---- */
+const SNDB={},SNDFV='20261222';
+function sndFLoad(ac){for(const k of ['click','thunder1','thunder2','cannon','hatch']){if(SNDB[k])continue;SNDB[k]=1;
+  fetch('snd/'+k+'.wav?v='+SNDFV).then(r=>r.ok?r.arrayBuffer():Promise.reject(r.status)).then(a=>new Promise((ok,ng)=>ac.decodeAudioData(a,ok,ng))).then(b=>{SNDB[k]=b;}).catch(e=>{SNDB[k]=-1;console.warn('音のファイル',k,e);});}}
+// k の音を bus へ。v 大きさ・r 速さ（高さ）・t 遅れ（秒）・lp こもらせる高さ（Hz）。鳴らせたら true
+function sndFx(k,bus,v,r,t,lp){const N=SND.N,b=SNDB[k];if(!SND.on||!N||N.ac.state!=='running'||!(b instanceof AudioBuffer))return false;
+  const ac=N.ac,s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;s.playbackRate.value=r||1;g.gain.value=v;let o=s;
+  if(lp){const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=lp;s.connect(f);o=f;}o.connect(g);g.connect(bus);s.start(ac.currentTime+(t||0));return true;}
+for(const ev of ['pointerup','touchend','keydown','click'])addEventListener(ev,()=>{if(SND.ac)sndFLoad(SND.ac);},{capture:true,passive:true});
+const sndOut=()=>{try{return DRIVE.on&&!(typeof CITYUI!=='undefined'&&CITYUI&&CITYUI.open);}catch(e){return false;}};
+// 雷：光ってから、遠いほど遅れて小さく、こもって届く（本当の遅れは長すぎるので約3分の1）
+{const _b=wxBolts;wxBolts=function(){const r=_b.apply(this,arguments);try{if(SND.N&&sndOut())for(const b of WX.B){if(b._snd)continue;b._snd=1;
+    const e=Math.hypot(b.x-VEH.x,b.z-VEH.z),cl=!b.L.length,near=e<2600;
+    const v=clamp(1.15-e/9500,.07,1)*(cl?.45:.9)*TN.auTh,lp=near?0:Math.max(260,7000*Math.exp(-e/2600));
+    sndFx(near?'thunder2':'thunder1',SND.N.env,v,(cl?.8:1)*(.88+Math.random()*.2),Math.max(0,b.t-ANIMT)+Math.min(7,e/343*.33),lp);}}catch(e){}return r;};}
+// 射撃（射撃の試験）：弾の種類で高さを変える。速い機関銃は鳴らしすぎない
+{const SH={mg:[2.5,.35,.07],ac:[1.8,.45,.09],he:[1,.6,.15],rail:[1.35,.55,.15],missile:[.8,.5,.2],mortar:[.85,.55,.2]},last={};
+  const _f=cbFireShot;cbFireShot=function(w,W_){const r=_f.apply(this,arguments);try{const k=W_&&W_.k;if(k!=='laser'&&SND.N){const h=SH[k]||SH.he,now=performance.now(),id=k+(arguments[7]?1:0);
+      if(!last[id]||now-last[id]>h[2]*1000){last[id]=now;const sz=Math.pow(w.sk||1,.25);sndFx('cannon',SND.N.eng,h[1]*(arguments[7]?1:.65)*TN.auSh,clamp(h[0]/sz,.5,3)*(.95+Math.random()*.1),0,arguments[7]?0:5000);}}}catch(e){}return r;};}
+// 扉・ハッチを押して開け閉めしたとき（乗組員が通るときの自動の開け閉めでは鳴らさない）
+{const _t=tapDoor;tapDoor=function(){const b=new Map();for(const [k,o] of DOPEN)b.set(k,o.hold);const r=_t.apply(this,arguments);
+    try{for(const [k,o] of DOPEN)if(b.get(k)!==o.hold&&(b.has(k)||o.hold)){sndFx('hatch',SND.N.ui,.55*TN.auDr,o.hold?1:.9);break;}}catch(e){}return r;};}
