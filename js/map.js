@@ -2898,12 +2898,12 @@ function arcParts(){const R=rng(8103),Y=ARC.W,Z=ARZ,GR=[],F=[];let LS=GR;
   const box=(c,X,Yy,Z_,a,b,d,col,top)=>{const P=(i,j,k)=>add(add(add(c,X,a*i),Yy,b*j),Z_,d*k);const q=(v,cc)=>face(v,cc||col,c);q([P(1,-1,-1),P(1,1,-1),P(1,1,1),P(1,-1,1)]);q([P(-1,-1,-1),P(-1,1,-1),P(-1,1,1),P(-1,-1,1)]);q([P(-1,1,-1),P(1,1,-1),P(1,1,1),P(-1,1,1)],top);q([P(-1,-1,1),P(1,-1,1),P(1,1,1),P(-1,1,1)]);q([P(-1,-1,-1),P(1,-1,-1),P(1,1,-1),P(-1,1,-1)]);};
   // ================= 地面：渦の筋に沿った網 =================
   const landC=(u,v)=>mul(arcCol(u,v),0.97+R()*0.06);
-  const SG=176,ST=6,pos=(i,j)=>{const a=-Math.PI+j/SG*6.28318,d=Math.max(0,(i/ST-a/6.28318)*Z.P);return[d,a];},NI=Math.ceil((1010/Z.P+0.6)*ST),i0=Math.floor((Z.H-34)/Z.P*ST-ST*0.5);
-  const VX=[];for(let i=i0;i<=NI;i++){const r=[];for(let j=0;j<=SG;j++){let[d,a]=pos(i,j);{const D=d;for(let e=0;e<3;e++)d=Math.max(0,D-arcWp(d,a)*Z.P);}const q=d*arcK(a),u=Math.sin(a)*q,v=Math.cos(a)*q;r.push([u,gh(u,v)-1.6-(d>Z.H&&arcPh(d,a)<0.2&&d<Z.R?1.6:0),v,d,a]);}VX.push(r);}
+  const SG=176,ST=6,pos=(i,j)=>{const a=-Math.PI+j/SG*6.28318,d=Math.max(0,(i/ST-a/6.28318)*Z.P);return[d,a];},NI=Math.ceil((1010/Z.P+0.6)*ST),NJ=Math.ceil((1640/Z.P+0.6)*ST),i0=Math.floor((Z.H-34)/Z.P*ST-ST*0.5);
+  const VX=[];for(let i=i0;i<=NJ;i++){/* 塔の外の砂も、しま模様に沿った網で敷く。42m間隔の四角い網だと、しまがぼけて、近くの細かい地面との境目がまっすぐな線に見えた（2026-12-23） */const r=[];for(let j=0;j<=SG;j++){let[d,a]=pos(i,j);{const D=d;for(let e=0;e<3;e++)d=Math.max(0,D-arcWp(d,a)*Z.P);}const q=d*arcK(a),u=Math.sin(a)*q,v=Math.cos(a)*q;r.push([u,gh(u,v)-1.6-(d>Z.H&&arcPh(d,a)<0.2&&d<Z.R?1.6:0),v,d,a]);}VX.push(r);}
   for(let i=0;i<VX.length-1;i++)for(let j=0;j<SG;j++){const A=VX[i][j],B=VX[i+1][j],C=VX[i+1][j+1],D=VX[i][j+1],dm=(A[3]+B[3]+C[3]+D[3])/4,am=(A[4]+D[4])/2;if(dm<1)continue;const u=(A[0]+C[0])/2,v=(A[2]+C[2])/2;
     const c=dm<Z.H+3?mix('#040405','#3a383d',Math.pow(clamp((dm-Z.H+40)/43,0,1),2)*(0.6+0.8*Math.abs(Math.sin(dm*0.4+am)))):landC(u,v),rf=[u,-9000,v];face([A,B,C].map(p=>p.slice(0,3)),c,rf);face([A,C,D].map(p=>p.slice(0,3)),c,rf);}
   {const P=[],q=VX[0];for(let j=0;j<SG;j+=4)P.push([q[j][0]*1.1,q[j][1]-2,q[j][2]*1.1]);for(let j=0;j<P.length;j++){const a=P[j],b=P[(j+1)%P.length];face([a,b,[0,-330,0]],'#030304',[0,-9000,0]);}}
-  {const S=42,M=2700;for(let u=-M;u<M;u+=S)for(let v=-M;v<M;v+=S){const d=Math.hypot(u+S/2,v+S/2);if(d<870||d>M)continue;const h=[[0,0],[1,0],[1,1],[0,1]].map(([i,j])=>{const a=u+i*S,b=v+j*S;return[a,gh(a,b)-(Math.hypot(a,b)<1130?6:1.8),b];}),c=mul(arcCol(u+S/2,v+S/2),0.97+R()*0.05);face([h[0],h[1],h[2]],c,[u,-9000,v]);face([h[0],h[2],h[3]],mul(c,0.98),[u,-9000,v]);}}
+  {const S=42,M=2700,R0=1500;for(let u=-M;u<M;u+=S)for(let v=-M;v<M;v+=S){const d=Math.hypot(u+S/2,v+S/2);if(d<R0||d>M)continue;const h=[[0,0],[1,0],[1,1],[0,1]].map(([i,j])=>{const a=u+i*S,b=v+j*S;return[a,gh(a,b)-(Math.hypot(a,b)<R0+180?6:1.8),b];}),c=mul(arcCol(u+S/2,v+S/2),0.97+R()*0.05);face([h[0],h[1],h[2]],c,[u,-9000,v]);face([h[0],h[2],h[3]],mul(c,0.98),[u,-9000,v]);}}
   LS=F;
   // 塔・がれき・土手・奥の渦・宙に浮いた輪（js/arco.js）
   arcBody(F,gh,R);
