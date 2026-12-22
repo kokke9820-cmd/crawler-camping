@@ -2909,7 +2909,7 @@ function arcPt(M,t){const P=M.P,f=clamp(t,0,0.9999)*(P.length-1),i=Math.floor(f)
 function arcTowers(){if(ARC.T)return ARC.T;const R=rng(8101),T=[];ARC.O=[];
   for(const M of ARCARM){let L=0,p=arcPt(M,0);for(let k=1;k<=60;k++){const q=arcPt(M,k/60);L+=Math.hypot(q[0]-p[0],q[1]-p[1]);p=q;}const n=Math.round(L/14.5);
     for(let k=0;k<=n;k++){const t=k/n,c=arcPt(M,t),e=arcPt(M,Math.min(1,t+0.01)),b=arcPt(M,Math.max(0,t-0.01)),an=Math.atan2(e[1]-b[1],e[0]-b[0]),nx=-Math.sin(an),nz=Math.cos(an);
-      for(let j=0;j<M.n;j++){if(R()<0.1)continue;const o=((j+0.5)/M.n-0.5)*M.W+(R()-0.5)*9,r=R(),hh=c[2]*(0.34+0.62*clamp(vnoise(k*0.33,j*0.6,2851+M.W)*0.75+0.5,0,1)+0.3*r*r+(R()<0.09?0.6+R()*0.9:0))*(1-0.3*Math.abs(o)/M.W);const wa=[9,14,20][Math.floor(R()*2.99)]+R()*4,wb=[9,14,21][Math.floor(R()*2.99)]+R()*5;T.push([c[0]+nx*o,c[1]+nz*o,wa,wb,Math.min(hh,Math.min(wa,wb)*6)/* 細いのに高すぎる塔は作らない */,an+(R()-0.5)*0.5,0.05+R()*0.1,M.n>2&&j===1?1:0]);}
+      for(let j=0;j<M.n;j++){if(R()<0.1)continue;const o=((j+0.5)/M.n-0.5)*M.W+(R()-0.5)*9,r=R(),hh=c[2]*(0.34+0.62*clamp(vnoise(k*0.33,j*0.6,2851+M.W)*0.75+0.5,0,1)+0.3*r*r+(R()<0.09?0.6+R()*0.9:0))*(1-0.3*Math.abs(o)/M.W);const wa=[9,14,20][Math.floor(R()*2.99)]+R()*4,wb=[9,14,21][Math.floor(R()*2.99)]+R()*5;T.push([c[0]+nx*o,c[1]+nz*o,wa,wb,Math.min(hh,Math.min(wa,wb)*8.5)/* 細いのに高すぎる塔は作らない */,an+(R()-0.5)*0.5,0.05+R()*0.1,M.n>2&&j===1?1:0]);}
     }for(let k=0,m=Math.round(L/19);k<=m;k++){const c=arcPt(M,k/m);ARC.O.push([c[0],c[1],M.W*0.55]);}}
   // 奥に残った背の高い板のような塔と、右の塔の群れ [v,u（どちらも ARZ.R の倍）,幅,高さ]
   for(const[v,u,w,h]of[[-0.31,0.9,46,132],[-0.16,0.93,74,160],[-0.03,0.96,34,166],[0.13,0.95,42,138],[0.22,0.93,40,120],[0.31,0.97,30,142],[0.385,0.94,42,118],[0.55,0.97,84,246],[0.75,0.95,82,214],[1.14,0.43,40,104],[1.22,0.47,26,82],[1.29,0.44,40,150],[1.39,0.46,44,196],[1.46,0.42,24,86],[1.34,0.37,30,70]]){T.push([u*ARZ.R,v*ARZ.R,24+R()*12,w,h,(R()-0.5)*0.16,0.02+R()*0.03]);for(let k=-1;k<=1;k++)ARC.O.push([u*ARZ.R,v*ARZ.R+k*w*0.33,Math.max(14,w*0.28)]);}
@@ -2938,6 +2938,7 @@ function arcParts(){const R=rng(8103),Y=ARC.W,Z=ARZ,GR=[],F=[];let LS=GR;
   {const D=norm([-0.25,0.8,-0.5]);for(const f of F){const n=f.n,s=n[0]*D[0]+n[1]*D[1]+n[2]*D[2],bk=Math.max(0,n[0])*0.7;const lt=(c,n,k)=>{const s=Math.max(0,n[0]*D[0]+n[1]*D[1]+n[2]*D[2]),b=Math.max(0,n[0])*0.7;return c.map((v,i)=>clamp(v*k*(0.62+0.6*s)+[70,36,12][i]*b,0,255));};if(f.vn){f.vn=f.vn.map(e=>[e[0],e[1],e[2],...lt(e.slice(3,6),e,255).map(v=>v/255)]);continue;}f.c=lt(f.c,n,1);}}
   const A=ARC.A,B=ARC.B,T=f=>{f.v=f.v.map(p=>arcW(p[0],p[1]+Y,p[2]));const n=f.n;f.n=[n[0]*A[0]+n[2]*B[0],n[1],n[0]*A[1]+n[2]*B[1]];if(f.vn)f.vn=f.vn.map(e=>[e[0]*A[0]+e[2]*B[0],e[1],e[0]*A[1]+e[2]*B[1],e[3],e[4],e[5]]);f.s=shadeOf(f.n);f.fc=arcW(f.fc[0],f.fc[1]+Y,f.fc[2]);};
   GR.forEach(T);F.forEach(T);const Q=[],chunk=(L,o)=>{const put=c=>{const p=partOf(c,o);if(o&&o.wl)p.wl=1;/* 塔の壁の模様を描く印（js/game.js の arcWall） */Q.push(p);};let cur=[],n=0;for(const f of L){if(n+f.v.length>60000){put(cur);cur=[];n=0;}cur.push(f);n+=f.v.length;}if(cur.length)put(cur);};
+  for(const S of[GR,F]){/* 面を120mの区画ごとに並べる（js/game.js の meshRg が、見える区画だけを手前から描けるように） */const K=new Map();for(const f of S){let x=0,z=0;for(const q of f.v){x+=q[0];z+=q[2];}const n=f.v.length,k=Math.floor(x/n/120+500)*1000+Math.floor(z/n/120+500);let a=K.get(k);if(!a)K.set(k,a=[]);a.push(f);}S.length=0;for(const k of[...K.keys()].sort((a,b)=>a-b))for(const f of K.get(k))S.push(f);}
   chunk(GR);chunk(F,{sun:1,wl:1});ARC.tris=GR.concat(F).reduce((s,f)=>s+f.v.length-2,0);return Q;}
 // 霧の先の影：背の高い塔の列と、宙に浮いた輪（約30kmまで）
 // アルコの近さ（0〜1）。燃える地平線の光と空に使う
@@ -3311,7 +3312,7 @@ float airT(float d,float y){float t=1.-exp(-pow(d/uAir.x,uAir.y));return clamp(t
 vec3 rut(float x,float c,float w){float q=x-c,u=abs(q)-1.5,v=abs(u);return vec3(1.-smoothstep(w*.55,w,v),sign(u)*sign(q)*smoothstep(w*.4,w*.75,v)*(1.-smoothstep(w*.8,w*1.2,v)),smoothstep(w*.9,w*1.15,v)*(1.-smoothstep(w*1.3,w*1.9,v)));}
 // rd＝街道の真ん中からの横のずれと距離、re＝道の大きさ・道にそった長さ・わだちの道の横のずれと距離、S＝地面の点の間隔
 vec3 landGround(vec2 p,float y,inout vec3 N,vec3 a,vec4 m,vec2 rd,vec4 re,float S,float d){
-  vec2 ap=(p-uArc.xy)/uArc.z+.5;vec4 ac=texture(uArT,ap);if(uArc.w>.5&&ap.x>0.&&ap.y>0.&&ap.x<1.&&ap.y<1.){a=mix(a,ac.rgb,ac.a);m=mix(m,vec4(.3,.2,0.,0.),ac.a);} // アルコの渦の絵
+  vec2 ap=(p-uArc.xy)/uArc.z+.5;vec4 ac=texture(uArT,ap);float am=0.;if(uArc.w>.5&&ap.x>0.&&ap.y>0.&&ap.x<1.&&ap.y<1.){am=ac.a;a=mix(a,ac.rgb,ac.a);m=mix(m,vec4(.3,.2,0.,0.),ac.a);} // アルコの渦の絵
   vec2 px=dFdx(p),py=dFdy(p);float dt=px.x*py.y-px.y*py.x;dt=abs(dt)<1e-9?1e-9:dt;vec2 rx=(dFdx(rd.x)*vec2(py.y,-py.x)+dFdy(rd.x)*vec2(-px.y,px.x))/dt,tx=(dFdx(re.z)*vec2(py.y,-py.x)+dFdy(re.z)*vec2(-px.y,px.x))/dt;vec2 qx=vec2(length(rx),length(tx));rx/=max(1.,qx.x);tx/=max(1.,qx.y);
   const vec2 w=vec2(.8,.6);vec2 q=vec2(dot(p,w),dot(p,vec2(-w.y,w.x)));
   vec4 A=texture(uN1,p*(3./1024.)),B=texture(uN1,p/256.),C=texture(uN1,p/32.);float mac=A.r*.55+B.g*.45,st=1.-N.y,hard=clamp(1.-m.x-m.w*.7,0.,1.);
@@ -3345,7 +3346,7 @@ vec3 landGround(vec2 p,float y,inout vec3 N,vec3 a,vec4 m,vec2 rd,vec4 re,float 
   float fr=1.-smoothstep(160.,620.,d),ft=1.-smoothstep(25.,95.,d),q1=1.-smoothstep(1.25,1.7,qx.x),q2=1.-smoothstep(1.25,1.7,qx.y),jg=(C.r-.5)*1.7+(B.b-.5)*2.2,LQ=max(0.,log2(max(length(px),length(py))*1.15)); // くり返しの中は textureLod だけにする（texture だと、道のない所でも全部計算されて重い）
   if(re.w<9.+S*.72){float x=re.z,lt=abs(x)+jg*1.5,bd=(1.-smoothstep(2.5,6.2,lt))*uTn[5].w,k=0.,e=0.,b=0.;
     if(fr>.01)for(int i=0;i<4;i++){float f=float(i),c=(f-1.5)*2.3+(textureLod(uN1,p/(310.+f*70.)+f*.37,4.5).g-.5)*13.,s=smoothstep(.30,.52,textureLod(uN1,p/(190.+f*40.)+f*.21,LQ).b);vec3 r=rut(x,c,.5)*s;k=max(k,r.x);e+=r.y;b=max(b,r.z);}
-    k*=fr*q2*uTn[5].w;a=mix(a,mix(a,vec3(.60,.47,.34)*mix(vec3(.62,.80,1.12)*clamp(dot(a,vec3(.333))*2.,.2,1.),vec3(1.),smoothstep(.06,.18,max(a.r,max(a.g,a.b))-min(a.r,min(a.g,a.b)))),.5),bd*.62);a*=1.-k*.34*uTn[2].y;a*=1.+b*fr*.10*bd;g=mix(g,g*.55,bd*.8);g+=tx*e*.5*fr*q2*uTn[5].w;}
+    k*=fr*q2*uTn[5].w;a=mix(a,mix(a,vec3(.60,.47,.34)*mix(vec3(.62,.80,1.12)*clamp(dot(a,vec3(.333))*2.,.2,1.),vec3(1.),1.-am+am*smoothstep(.06,.18,max(a.r,max(a.g,a.b))-min(a.r,min(a.g,a.b)))),.5),bd*.62);a*=1.-k*.34*uTn[2].y;a*=1.+b*fr*.10*bd;g=mix(g,g*.55,bd*.8);g+=tx*e*.5*fr*q2*uTn[5].w;}
   float hw=mix(4.4,8.2,re.x);
   if(rd.y<hw+4.5+S*.72){float x=rd.x,lt=abs(x)+jg*mix(.8,1.1,re.x),bd=(1.-smoothstep(hw-1.5,hw+.7,lt)),sh=smoothstep(hw-1.3,hw+.5,lt)*(1.-smoothstep(hw+.8,hw+3.4,lt)),k=0.,e=0.,b=0.,tr=0.;
     float gr=(1.-re.x)*(1.-smoothstep(.35,1.0,abs(x+(textureLod(uN1,p/300.,4.5).g-.5)*2.2)+(C.g-.5)*.8)); // 小さな道は、真ん中に踏まれない土と小石が残る
