@@ -810,7 +810,7 @@ function drawStorm(){drawAsh();const k=WX.k;if(!DRIVE.on||k<0.01)return;const c=
     const X=p.x*CW,Y=p.y*CH,len=(18+30*p.l)*Math.sign(sp);c.strokeStyle=`rgba(${p.l>1.25?dc:lc},${p.a*k})`;c.beginPath();c.moveTo(X,Y);c.lineTo(X-len,Y-len*0.11);c.stroke();}
 }
 function drawBackground(sky){
-  const c=bctx;c.setTransform(DPR,0,0,DPR,0,0);
+  const c=bctx;c.setTransform(DPR,0,0,DPR,0,0);if(BAYH.on())return BAYH.back(c);/* 工房の部屋（js/bay.js） */
   const hy=CH/2-focal*Math.tan(cam.pitch);
   const g1=c.createLinearGradient(0,hy-CH*0.9,0,hy);g1.addColorStop(0,rgb(sky.top));if(DRIVE.on){const tc=typeof TC!=='undefined'&&TC.on;g1.addColorStop(tc?0.55:0.72,rgb(sky.hor));g1.addColorStop(0.9,rgb(tc?HAZE:lerp3(sky.hor,HAZE,0.55*(1-0.6*(WX.ar||0)))));g1.addColorStop(1,rgb(HAZE));}else g1.addColorStop(1,rgb(sky.hor));
   c.fillStyle=g1;c.fillRect(0,0,CW,Math.max(0,hy));
