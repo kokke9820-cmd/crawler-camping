@@ -654,8 +654,10 @@ function wxSky(sky){WX.nt=NIGHT;if(wxOff()){WX.fl=0;return wxDust(sky);}
   const n=1-NIGHT,dq=WX.dq=smooth01((sky.light[2]-0.62)/0.26),{wm,wd}=WX,mx=(a,b)=>lerp3(a,b,n),mid=(1-wm)*(1-wd);let o=Object.assign({},sky);
   const to=(k,T,H,G)=>{if(k<=0)return;o.top=lerp3(o.top,T,k);o.hor=lerp3(o.hor,H,k);o.gnd=lerp3(o.gnd,G,k);};
   to(0.92*mid*dq,tnC('skyT'),tnC('skyH'),[196,164,124]);
+  // 中原の夜は冷たい青（言葉帳。決まり/STYLE.md）。山側・中心・夕方・砂嵐には効かない
+  const nq=mid*(1-WX.k)*smooth01((NIGHT-0.4)/0.4);if(nq>0){to(nq,tnC('nitT'),tnC('nitH'),[34,42,56]);o.light=lerp3(o.light,[0.25,0.36,0.6],nq);}
   to(Math.min(1,TN.redK*wm),mx([24,6,12],tnC('redT')),mx([62,18,24],tnC('redH')),mx([48,22,24],[168,92,66]));o.light=o.light.map((v,i)=>v*(1-wm*[0,0.12,0.2][i]));
-  if(mid*dq>0.01){o.hz=[208,186,158];o.hzk=0.85*mid*dq*(1-WX.k);}
+  if(mid*dq>0.01){o.hz=tnC('skyF');o.hzk=0.85*mid*dq*(1-WX.k);}
   if(wm>0.01){const h=mx([44,22,22],[196,118,80]);o.hz=o.hz?lerp3(o.hz,h,wm):h;o.hzk=Math.max(o.hzk||0,0.85*wm);} // 地面の遠くは土ぼこりの色
   o=wxDust(o);
   to(wd,mx([3,3,5],tnC('drkT')),mx([11,10,13],tnC('drkH')),mx([13,12,14],[54,47,42]));o.light=o.light.map((v,i)=>v*(1-wd*[0.6,0.56,0.46][i]*(0.3+0.7*n)));
