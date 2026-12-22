@@ -283,9 +283,10 @@ Object.assign(WPX,{
     if(S>=3){wpBsk(E,-1.42,-1.05,.2,.38,.4,1);for(const s of[-1,1])E.sub(p=>[p[0],p[1],s*p[2]]).cbox(1.14,gy-.14,.09,1.95,gy+.14,.135,.015,c);wpEye(E,-.68,t-.01,0,.22,.16,.2,c);E.work(.2,t+.02,.08,.05,4);}}
 });
 /* ================= 今までの形と入れ替える ================= */
+delete WPX.w_laser;   // レーザー砲塔は作り直しの途中（作者の指示 2026-12-22）。できるまで前の形で出す
 // 砲身の無い武装は、角度を形の中で付ける（支えの腕と台は動かさない）。部品を組み替えたときは今までの仕組みで本体ごと傾ける
 const WPOWN=new Set(['mortar','missile','w_mpod','w_laser']);
-const wpOwn=it=>WPOWN.has(it.t)&&!it.mb&&!it.mh&&!it.mg&&!(it.ma&&it.ma.length);
+const wpOwn=it=>WPOWN.has(it.t)&&!!WPX[it.t]&&!it.mb&&!it.mh&&!it.mg&&!(it.ma&&it.ma.length);
 // turnParts（vehicle-base.js）から呼ばれる。B＝回らない側、U＝回る側。作ったら true
 function wpEmit(it,base,B,U,cx,cz){const f=WPX[it.t];if(!f)return false;const S=wszOf(it),own=wpOwn(it),K={base:false,el:own&&it.el?clamp(+it.el,-30,60):0},nb=B.length,nu=U.length;
   try{f(ckOn(p=>{if(K.tl)p.tl=1;(K.base?B:U).push(p);},p=>[cx+p[0]*S,base+p[1]*S,cz+p[2]*S],S),K,ITEMS[it.t].col);return true;}catch(e){console.error(e);B.length=nb;U.length=nu;return false;}}
