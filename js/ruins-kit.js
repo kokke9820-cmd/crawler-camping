@@ -19,7 +19,7 @@ function rkKit2(K){const{R,face,bar,pick,rr}=K,P2=Math.PI*2;
           if(R()<gone){const g=v=>RKadd(v,RKsub(ref,v),0.16),a=g(A[k]),b=g(A[q]),d=g(B[q]),e=g(B[k]);face([a,b,d,e],'#15110f',ref);for(const[u,v,x,y]of[[A[k],A[q],b,a],[B[k],B[q],d,e],[A[k],B[k],e,a],[A[q],B[q],d,b]])face([u,v,x,y],RKmul(c,0.62),RKadd(ref,RKsub(RKadd(u,RKsub(x,u),0.5),ref),1.6));if(R()<0.6)bar(a,d,0.35,0.35,'#4a3c34');continue;}
           face([A[k],A[q],B[q],B[k]],c,ref);
           // 絵にある短い横の傷：つぎ目の近くと、板の途中
-          if(r(tm)>3.5&&R()<(o.nick==null?0.34:o.nick)){const u=rr(0.08,0.8),l=rr(0.05,0.16),v0=rr(0.05,0.5),v1=v0+rr(0.25,0.45),m=(x,y)=>{const a=RKadd(A[k],RKsub(B[k],A[k]),x),b=RKadd(A[q],RKsub(B[q],A[q]),x),z=RKadd(a,RKsub(b,a),y);return RKadd(z,norm(RKsub(z,W.at(tm))),0.12);};face([m(u,v0),m(u,v1),m(u+l*0.5,v1),m(u+l*0.5,v0)],RKmul(c,0.42),ref);}
+          if(r(tm)>3.5&&R()<(o.nick==null?0.34:o.nick)){const u=rr(0.08,0.8),l=rr(0.05,0.16),va0=rr(0.05,0.5),v1=va0+rr(0.25,0.45),m=(x,y)=>{const a=RKadd(A[k],RKsub(B[k],A[k]),x),b=RKadd(A[q],RKsub(B[q],A[q]),x),z=RKadd(a,RKsub(b,a),y);return RKadd(z,norm(RKsub(z,W.at(tm))),0.12);};face([m(u,va0),m(u,v1),m(u+l*0.5,v1),m(u+l*0.5,va0)],RKmul(c,0.42),ref);}
           // つぎ当ての板
           if(r(tm)>5&&R()<0.045){const v=[A[k],A[q],B[q],B[k]],m=[0,1,2].map(z=>(v[0][z]+v[1][z]+v[2][z]+v[3][z])/4),up=norm(RKsub(m,ref));face(v.map(z=>RKadd(RKadd(m,RKsub(z,m),0.8),up,0.4)),RKmul(R()<0.4?RKmix(c,'#8a4a34',0.6):c,rr(1.05,1.25)),ref);}}
         A=B;}

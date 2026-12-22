@@ -16,17 +16,17 @@ function valWall(P,G,T){const{R,face,efc,mul,vh,cave}=T,n=P.n,dh=G.dh,Wp=G.Wp,re
   const free=(fi,k,t0,t1)=>{const y=k*dh;if(red&&fi===2)for(const[u,w]of[[-150,20],[-20,16],[120,22]])if(-t1<u+w/2+3&&-t0>u-w/2-3)return false;for(const[u,w,h,f]of cave||[])if(f===fi&&y<h+2){const c=fi===2?-u:u;if(t1>c-w/2-1&&t0<c+w/2+1)return false;}return true;};
   // 赤い遺跡は、正面だけが赤い石
   const wc0=wc,wcF=['#b8342e','#cc5044','#8e2a26'];
-  for(const fi of vis)for(let k=0;k<lim;k++){wc=red&&fi===2?wcF:wc0;const S=s(k),ya=k*dh,yb=ya+dh,far=k>top*0.55;
+  for(const fi of vis)for(let k=0;k<lim;k++){wc=red&&fi===2?wcF:wc0;const S=s(k),ya=k*dh,yb=ya+dh,far=k>top*0.4;
     // 笠石と足元の影：段の線を、1本の線でなく厚みのある形にする
-    {const sg=Math.max(2,Math.round(2*S/(far?60:24)));for(let i=0;i<sg;i++){const t0=-S+2*S*i/sg,t1=-S+2*S*(i+1)/sg;if(!free(fi,k,t0,t1))continue;if(R()<0.93){bx(fi,k,t0+0.15,t1-0.15,yb-0.9-R()*0.3,yb+0.12,0.55,mul(wc[1],rr(0.92,1.16)));}quad(fi,k,t0,t1,ya,ya+0.7,0.06,mul(wc[2],0.62));}}
+    {const sg=Math.max(2,Math.round(2*S/(far?90:36)));for(let i=0;i<sg;i++){const t0=-S+2*S*i/sg,t1=-S+2*S*(i+1)/sg;if(!free(fi,k,t0,t1))continue;if(R()<0.93){bx(fi,k,t0+0.15,t1-0.15,yb-0.9-R()*0.3,yb+0.12,0.55,mul(wc[1],rr(0.92,1.16)));}quad(fi,k,t0,t1,ya,ya+0.7,0.06,mul(wc[2],0.62));}}
     const band=k%7===3;
     if(band&&!far){ // へこみの列（段ごとに幅を変える）
       const w=dh*0.62,gp=w*2.1,m=Math.floor(2*S*0.94/gp);for(let i=0;i<m;i++){const t=(i-(m-1)/2)*gp;if(!free(fi,k,t-w,t+w)||R()<0.07)continue;if(R()<0.1){bx(fi,k,t-w/2,t+w/2,ya,ya+dh*0.8,0.35,mul('#7a5648',rr(0.8,1.2)));continue;}arch(fi,k,t,w,ya+0.2,dh*0.82,mul(wc[1],1.14),R()<0.07);}
     }else{ // 窓・つぎはぎ・雨だれ
-      const m=Math.floor(2*S/(far?34:13));for(let i=0;i<m;i++){const t=-S+2*S*(i+R())/m*0.98+1,q=R();if(!free(fi,k,t-3,t+3)||Math.abs(t)>S-3)continue;
-        if(q<0.42){const c=1+Math.floor(R()*4),h=rr(1.4,2.3),y=ya+dh*rr(0.28,0.42),st=rr(2,2.8);for(let z=0;z<c;z++){const u=t+z*st;if(u>S-2)break;quad(fi,k,u-0.75,u+0.75,y-0.25,y+h+0.25,0.14,mul(wc[1],1.12));quad(fi,k,u-0.5,u+0.5,y,y+h,0.2,R()<0.06?'#ffc070':DK,0);}}
+      const m=Math.floor(2*S/(far?36:16));for(let i=0;i<m;i++){const t=-S+2*S*(i+R())/m*0.98+1,q=R();if(!free(fi,k,t-3,t+3)||Math.abs(t)>S-3)continue;
+        if(q<0.42){const c=1+Math.floor(R()*4),h=rr(1.4,2.3),y=ya+dh*rr(0.28,0.42),st=rr(2,2.8);for(let z=0;z<c;z++){const u=t+z*st;if(u>S-2)break;if(!far)quad(fi,k,u-0.75,u+0.75,y-0.25,y+h+0.25,0.14,mul(wc[1],1.12));quad(fi,k,u-0.5,u+0.5,y,y+h,0.2,R()<0.06?'#ffc070':DK,0);}}
         else if(q<0.56){const w=rr(3,8),h=dh*rr(0.4,0.85);bx(fi,k,t-w/2,t+w/2,ya+0.3,ya+0.3+h*0.9,0.28,mul(pick(['#7a4a3a','#6a5a52','#8a6248','#5a5450','#94705a']),rr(0.8,1.15)));for(let z=1;z<3;z++)quad(fi,k,t-w/2+w*z/3-0.12,t-w/2+w*z/3+0.12,ya+0.3,ya+0.2+h*0.9,0.34,'#3a2822');}
-        else if(q<0.8){const w=rr(0.8,3.2);quad(fi,k,t-w/2,t+w/2,ya+0.7,yb-0.9,0.08,mul(wc[R()<0.6?2:1],rr(0.68,0.88)));}
+        else if(q<0.8){if(far)continue;const w=rr(0.8,3.2);quad(fi,k,t-w/2,t+w/2,ya+0.7,yb-0.9,0.08,mul(wc[R()<0.6?2:1],rr(0.68,0.88)));}
         else if(q<0.86&&!far){/* 出窓・見張りの張り出し */const w=rr(2.6,4.4);bx(fi,k,t-w/2,t+w/2,ya+dh*0.35,ya+dh*0.92,1.7,mul(wc[0],1.06),mul(wc[2],0.8));quad(fi,k,t-w*0.3,t+w*0.3,ya+dh*0.5,ya+dh*0.75,1.78,R()<0.25?'#ffc070':DK);}}}
     // 控え柱：数段を通して積み重なる太い柱
     const ph=red?38:pale?44:30,np=Math.floor(2*S/ph);for(let i=0;i<=np;i++){const t=(i-np/2)*ph,w=red?4.4:5;if(Math.abs(t)>S-w||!free(fi,k,t-w,t+w)||far&&i%2)continue;const kk=Math.floor(k/7),br=((i*31+kk*17+fi*7)%11)<2;if(br){if(k%7===0)for(let z=0;z<3;z++)bx(fi,k,t+rr(-4,2),t+rr(2.2,4),ya,ya+rr(1,3),rr(1.2,2.6),mul(wc[2],rr(0.8,1.1)));continue;}
