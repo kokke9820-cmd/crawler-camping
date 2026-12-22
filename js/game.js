@@ -1073,7 +1073,7 @@ function glFrame(sky){
 function renderCrewList(){const el=document.getElementById('crewList');if(!el)return;
   el.innerHTML=crew.map(c=>`<div class="crew"><i style="background:${c.col}"></i>${c.name}<span>${c.job?JOBS[c.job].name:'休み'}・${LVNAME(crewLv(c))}・${c.label||'…'}</span></div>`).join('')+`<button style="margin-top:6px;width:100%" onclick="openCrewP(CITYUI.open?CITYUI.city:null)">👥 仕事を振り分ける</button>`;}
 /* ================= UI ================= */
-function toastTop(){/* 運転中は、上のカードと警告の下に出す */const t=document.getElementById('toast'),h=DRIVE.on&&document.getElementById('hudCards');t.style.top=h?Math.round(h.getBoundingClientRect().bottom+8)+'px':'';}
+function toastTop(){/* 運転中は、上のカードと警告の下に出す */const t=document.getElementById('toast'),h=DRIVE.on&&Math.max(...['hudTop','hudCards'].map(i=>{const r=document.getElementById(i).getBoundingClientRect();return r.height&&r.top<innerHeight*.4?r.bottom:0;}));t.style.top=h?Math.round(h+8)+'px':'';}
 function toast(m){const t=document.getElementById('toast');t.textContent=m;toastTop();t.style.opacity=1;clearTimeout(toast._t);toast._t=setTimeout(()=>t.style.opacity=0,TN.uiT*1000);}
 const DIRS=['↓','→','↑','←'];
 /* ---- 選択パネル ---- */
@@ -1216,9 +1216,9 @@ const toWorld=(lx,lz)=>{const c=Math.cos(VEH.h),s=Math.sin(VEH.h);return[VEH.x+c
 function vehHalf(){if(legMode())return[L/2+1.3,W/2+legReach()];if(tireMode())return tireHalf();let ex=0.3;if(TK.units&&TK.units.length)ex=Math.max(0.3,Math.max(...TK.units.map(u=>Math.max(Math.abs(u.spr.x)+u.spr.rp,Math.abs(u.idl.x)+u.idl.r)))-L/2);
   let ez=W/2+0.2;for(const R of TK.rows||[])ez=Math.max(ez,Math.abs(R.zc)+(R.tw||CFG.tw)/2);return[L/2+Math.max(1.3,ex),ez];}
 // 十字キー：上下で前進・後退、左右だけならその場で旋回、上下と一緒なら進みながら曲がる
-const DPAD=new Set();
+const DPAD=new Set();let DPS=null; // DPS＝前進・後退のキーを押したまま左右へすべらせた量（−1〜1。すべらせていないときは null）
 function driveInput(){let t=0,s=0;if(CITYUI.open)return[0,0];const k=x=>DPAD.has(x);
-  if(k('u')||HELD.has('panF'))t+=1;if(k('d')||HELD.has('panB'))t-=1;if(k('l')||HELD.has('panL'))s-=1;if(k('r')||HELD.has('panR'))s+=1;return[clamp(t,-1,1),clamp(s,-1,1)];}
+  if(k('u')||HELD.has('panF'))t+=1;if(k('d')||HELD.has('panB'))t-=1;if(k('l')||HELD.has('panL'))s-=1;if(k('r')||HELD.has('panR'))s+=1;if(DPS!=null)s+=DPS;return[clamp(t,-1,1),clamp(s,-1,1)];}
 // 時間の速さ（×1・×4・×15）に合わせて移動も速くする。速すぎて岩を通り抜けないよう細かく分けて進める
 const DRIVE_TEST=2.2; // 試験用：移動を速めにする倍率
 function driveUpdate(dt){if(!DRIVE.on)return;siteTick(dt*GAMESPEED()/60,timeScale?dt:0);const tot=dt*(typeof timeScale!=='undefined'?timeScale:1);const n=Math.max(1,Math.ceil(tot/0.05));for(let q=0;q<n;q++)driveStep(tot/n,q===n-1);}
@@ -1253,7 +1253,7 @@ function driveStep(dt,last){const [t0,s0]=driveInput();let t=t0,s=s0,q0=lwInput(
 function worldMatrix(){return M4.mul(M4.tr(0,-VEH.y,0),M4.mul(M4.ry(VEH.h),M4.tr(-VEH.x,0,-VEH.z)));}
 function startDrive(){if(DRIVE.on)return;DRIVE.on=true;stMineOut();if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();if(editMode!=='view')setEditMode('view');if(mode!=='out')setMode('out');curView='iso';planView=false;
   VEH.y=groundH(VEH.x,VEH.z);recenterTerrain();setDriveCam();document.getElementById('side').classList.add('hide');document.getElementById('drivehud').style.display='block';document.getElementById('bDrive').textContent='■ 運転をやめる';vnUpdate();document.getElementById('bDrive').classList.add('on');
-  const c=cityAt(VEH.x,VEH.z);toast((c?`${c.name}から出発します。`:'')+'左下の十字キー（キーボードは矢印キー）で運転します');renderViewBar();}
+  const c=cityAt(VEH.x,VEH.z);toast((c?`${c.name}から出発します。`:'')+'左下の▲を押すと進み、押したまま左右へすべらせると曲がります（キーボードは矢印キー）');renderViewBar();}
 function stopDrive(){if(!DRIVE.on)return;DRIVE.on=false;VEH.v=0;speedNow=0;driving=false;STICK.x=STICK.y=0;DPAD.clear();document.getElementById('drivehud').style.display='none';document.getElementById('bDrive').textContent='▶ 運転';vnUpdate();document.getElementById('bDrive').classList.remove('on');saveWorld();
   const c=cityAt(VEH.x,VEH.z);toast(c?`${c.name}に停車しました。ここでは改造できます`:'停車しました（改造は都市の中でだけできます）');}
 /* カメラ（作者の指示 2026-12-20「切り替わりの角度を廃止して、滑らかに」「もっと上を向けるように」「滑らかな左右移動」）：
@@ -1282,22 +1282,27 @@ function setDriveCam(){dcamApply();const b=-Math.PI/2*FRONT;camGoal={yaw:b+Math.
 function updateHud(st){const el=document.getElementById('hudTxt');if(!el)return;warnTick();DRIVE.hudT=(DRIVE.hudT||0)+1;if(DRIVE.hudT%6)return;cityBtnTick();
   const [p,d]=nearestPlace();const kmh=Math.round(Math.hypot(VEH.v,VEH.vs||0)/3/DRIVE_TEST*3.6*10)/10;const [fx,fz]=fwdW();const deg=(Math.atan2(fx,-fz)*180/Math.PI+360)%360;const dir=['北','北東','東','南東','南','南西','西','北西'][Math.round(deg/45)%8];
   const inCity=cityAt(VEH.x,VEH.z);
-  el.innerHTML=`<div class="hs"><b>${kmh.toFixed(1)}</b><div class="sp2"><span>km/h　${dir}　<span style="color:var(--dim)">${st.name}</span></span><small>${inCity?'🏙 '+inCity.name+(typeof HSH!=='undefined'&&inCity===HSH.c?'の門の前':inCity.edge?'の前':'の中'):p?p.name+' まで '+(d>=1000?(d/1000).toFixed(1)+' km':Math.round(d)+' m'):''}</small></div></div>`;
+  el.innerHTML=`<div class="hs"><b>${kmh.toFixed(1)}</b><div class="sp2"><span><span class="kmu">km/h　</span>${dir}　<span style="color:var(--dim)">${st.name}</span></span><small>${inCity?'🏙 '+inCity.name+(typeof HSH!=='undefined'&&inCity===HSH.c?'の門の前':inCity.edge?'の前':'の中'):p?p.name+' まで '+(d>=1000?(d/1000).toFixed(1)+' km':Math.round(d)+' m'):''}</small></div></div>`;
   const hc=document.getElementById('hudCards');if(hc){const cards=[];const sh=siteHud();if(sh)cards.push(sh);const jh=jobHud();if(jh)cards.push(jh);
     if(DEP.has&&DEP.v>0.01)cards.push(`<span style="color:#f0c060">${DEP.busy?'⚙ 装置を格納中…（格納すると動けます）':'⚙ '+Object.entries(DEP.g).filter(([k,G])=>G.v>0.01).map(([k,G])=>FUNCN[k]+(G.v>0.99?'：展開':G.on?'：展開中':'：格納中')).join('・')}</span>`);
     {const mh=mobHud();if(mh)cards.unshift(mh);}
     const h=WRN.html+cards.map(c=>`<div class="hc">${c.replace(/^<br>/,'')}</div>`).join('');if(!hc._mob){hc._mob=1;hc.addEventListener('click',e=>{if(e.target&&e.target.id==='bRight')mobRight();});}if(hc._h!==h){hc._h=h;hc.innerHTML=h;toastTop();}}
   drawMinimap();}
 // 十字キー（左下）と矢印キー（作者の指示 2026-12-22）：上＝アクセル・下＝バック・左右＝ハンドル
-//  画面の十字キーは、全体で1つの面。指を離さずにすべらせると向きが変わり、角の方では2つ同時（斜め）になる。真ん中は「離した」のと同じ
+//  画面の十字キーは、全体で1つの面。角の方では2つ同時（斜め）になる。左右のキーから押し始めたときは、すべらせた先の向きになり、真ん中は「離した」のと同じ
+//  前進・後退のキーから押し始めると、離すまで進み続け、左右へすべらせた分だけ曲がる（作者の指示 2026-12-22「前進のキーを押しながら左右にドラッグで流れるように」）。
+//  箱の外まですべらせてもよい。反対のキーまで上下にすべらせると、前進と後退が入れ替わる
 (function(){const pad=document.getElementById('dpad');if(!pad)return;const touch=new Map(),keys=new Set(),DIR=['u','d','l','r'],SIDE=['sl','sr'];
-  const upd=()=>{const on=new Set(keys);for(const v of touch.values())for(const d of v)on.add(d);for(const d of[...DIR,...SIDE])on.has(d)?DPAD.add(d):DPAD.delete(d);
+  const upd=()=>{const on=new Set(keys);for(const v of touch.values())for(const d of v)on.add(d);for(const d of[...DIR,...SIDE])on.has(d)?DPAD.add(d):DPAD.delete(d);DPS=null;for(const v of touch.values())if(v.go)DPS=v.s;
     pad.querySelectorAll('[data-dp]').forEach(b=>b.classList.toggle('on',DPAD.has(b.dataset.dp)));};
   const at=e=>{const r=pad.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*2-1,y=(e.clientY-r.top)/r.height*2-1;if(Math.hypot(x,y)<0.2)return[];
     const a=Math.atan2(y,x)*180/Math.PI,o=[],near=c=>Math.abs((a-c+540)%360-180)<65;if(near(-90))o.push('u');if(near(90))o.push('d');if(near(180))o.push('l');if(near(0))o.push('r');return o;};
+  // すべらせた量：始めた所から左右へ、キー1つ分ほどで目いっぱい。始めた所は動かさない（大きくすべらせても、戻せば必ずまっすぐになる）
+  const slide=(e,p)=>{const r=pad.getBoundingClientRect(),R=r.width*.3,y=(e.clientY-r.top)/r.height;let go=p.go;const bx=p.bx;if(go==='u'&&y>.72)go='d';else if(go==='d'&&y<.28)go='u';const d=clamp(e.clientX-bx,-R,R);
+    const a=Math.max(0,(Math.abs(d)/R-.12)/.88),t=[go];t.go=go;t.bx=bx;t.s=Math.sign(d)*Math.pow(a,1.3);return t;};
   pad.addEventListener('pointerdown',e=>{if(e.button)return;e.preventDefault();e.stopPropagation();const b=e.target.closest('[data-dp]'),d=b&&b.dataset.dp;try{pad.setPointerCapture(e.pointerId);}catch(x){}
-    const t=SIDE.includes(d)?[d]:at(e);t.side=SIDE.includes(d);touch.set(e.pointerId,t);upd();});
-  pad.addEventListener('pointermove',e=>{const t=touch.get(e.pointerId);if(!t||t.side)return;touch.set(e.pointerId,at(e));upd();});
+    let t=SIDE.includes(d)?[d]:at(e);t.side=SIDE.includes(d);const go=t.side?null:t.find(q=>q==='u'||q==='d');if(go){const r=pad.getBoundingClientRect(),m=r.left+r.width/2;t=slide(e,{go,bx:Math.abs(e.clientX-m)<r.width*.2?e.clientX:m});}touch.set(e.pointerId,t);upd();});
+  pad.addEventListener('pointermove',e=>{const t=touch.get(e.pointerId);if(!t||t.side)return;touch.set(e.pointerId,t.go?slide(e,t):at(e));upd();});
   const end=e=>{if(touch.delete(e.pointerId))upd();};for(const n of['pointerup','pointercancel'])addEventListener(n,end,true);pad.addEventListener('lostpointercapture',end);
   pad.addEventListener('contextmenu',e=>e.preventDefault());
   const AK={ArrowUp:'u',ArrowDown:'d',ArrowLeft:'l',ArrowRight:'r'},ak=e=>AK[e.key]||AK[e.code];
