@@ -123,8 +123,8 @@ HSTY.vala=(K,sp)=>{const R=K.R,m=hsMass(K,sp,{t:0.12,sk:'#7a5248'});for(const b 
 // ヴァラのスラム：波板と廃材の掘っ立て小屋
 const HSTIN=['#8c867a','#7a6e62','#a0907c','#94582e','#5e6670','#b08a74'];
 HSTY.slum=(K,sp,i)=>{const R=K.R,[d,w]=sp,k=i%6;if(k===5){hsTent(K,d*0.9,w*0.9,'ridge');return;}const up=k===2||k===4,h=2.3+R()*0.5,b=K.mass({x0:-d/2,x1:d/2,z0:-w/2,z1:w/2,y0:0,y1:h,n:1,foot:0,sk:'#7c6450'},1,1);for(let s=0;s<4;s++){const S=K.side(b,s),r=R(),c=HSTIN[(R()*6)|0];if(r<0.6){K.on(S,-S.L/2,0.08,S.L/2*(r*1.2),h-0.1,0.03,c,10);K.ribs(S,0.08,h-0.1,hsC(c).map(v=>v*0.78),0,0.5);}if(r>0.35)K.patch(S,S.L*(0.2-r*0.2),0.3+r*0.5,1+r,1+r*0.4,HSTIN[(r*40|0)%6]);}
-  K.door(K.side(b,0),(R()-0.5)*w*0.4,1,1.9,{c:['#5a4030','#6e5a48','#4e5a60'][(R()*3)|0]});K.win(K.side(b,0),w*0.36,1.1,0.6,0.6,{fc:'#5a4a3c'});K.win(K.side(b,2),0,1.1,0.7,0.6,{k:'grille',fc:'#5a4a3c'});const rc=HSTIN[(R()*6)|0];let T=b;
-  if(up){const u=K.mass({x0:-d/2+0.1,x1:d*0.2,z0:-w/2+0.1,z1:w*0.3,y0:h,y1:h+2.2,n:1},0.94,1);K.win(K.side(u,0),0,h+0.8,0.8,0.8,{fc:'#5a4a3c'});K.ribs(K.side(u,0),h,h+2.2,0.8,1,0.5);K.shed(u,0.6,0.4,rc,0,0.9,1);K.ladder(K.side(b,0),-w*0.32,0,h,'#5a4430');T=u;}else{K.shed(b,0.5+R()*0.7,0.45,rc,0,0.9,1);}
+  K.door(K.side(b,0),(R()-0.5)*w*0.4,1,1.9,{c:['#5a4030','#6e5a48','#4e5a60'][(R()*3)|0]});K.win(K.side(b,0),w*0.36,1.1,0.6,0.6,{fc:'#5a4a3c'});K.win(K.side(b,2),0,1.1,0.7,0.6,{k:'grille',fc:'#5a4a3c'});K.win(K.side(b,1),-w*0.2,1.2,0.6,0.55,{fc:'#5a4a3c',shut:1});K.win(K.side(b,3),d*0.18,1.15,0.6,0.55,{fc:'#5a4a3c'});const rc=HSTIN[(R()*6)|0];let T=b;
+  if(up){const u=K.mass({x0:-d/2+0.1,x1:d*0.2,z0:-w/2+0.1,z1:w*0.3,y0:h,y1:h+2.2,n:1},0.94,1);K.win(K.side(u,0),0,h+0.8,0.8,0.8,{fc:'#5a4a3c'});K.win(K.side(u,2),0,h+0.9,0.6,0.6,{fc:'#5a4a3c'});K.win(K.side(u,1),0,h+0.9,0.6,0.6,{fc:'#5a4a3c'});K.patch(K.side(u,3),0.2,h+0.3,1.3,1.2,HSTIN[i%6]);K.ribs(K.side(u,0),h,h+2.2,0.8,1,0.5);K.shed(u,0.6,0.4,rc,0,0.9,1);K.ladder(K.side(b,0),-w*0.32,0,h,'#5a4430');T=u;}else{K.shed(b,0.5+R()*0.7,0.45,rc,0,0.9,1);}
   if(!K.q)for(let j=0;j<4;j++){const x=b.x0+K.D()*d*0.8,z=b.z0+K.D()*w;K.box(x-0.2,T.y1+0.1,z-0.18,x+0.2,T.y1+0.65,z+0.18,'#6a5a4a');}
   K.pipe(K.side(b,1),w*0.28,0.6,T.y1+1.8,0.11,'#4a4440',{cap:1});if(R()<0.5)K.awn(K.side(b,0),0,h-0.1,w*0.8,1.7,{post:1,dr:0.4});if(R()<0.5)K.barrel(d/2+0.5,0,-w/2+0.4,0.8,'#7a4a34');if(R()<0.4)K.crate(d/2+0.6,0,w/2-0.4,0.7);if(R()<0.3)K.tank(0,T.y1+0.5,0,0.8,'#6e6a64');};
 // ---- チャルカム：桃色の漆喰。丸い窓の列・青緑の鎧戸・柱の並ぶ縁側・屋上のあずまや ----
@@ -220,7 +220,7 @@ const HSSO=[[4.5,5.5,1],[5.5,5,1],[5,7,1],[6.5,6,1],[6,8,1],[7,7.5,1],[8,7,1],[5
 const HSDEF={gart:[[4,4,4],[4,4,5],[4,4,6],[4,4,8],[4,4,10]],talt:[[6.5,6.5,5],[6.5,6.5,6],[6,6,7],[6.5,6.5,8],[7,6.5,9],[6,6.5,10]],tree:Array.from({length:24},()=>[4,4,1]),lum_o:[[12,16,1],[15,22,1],[14,12,2],[15,30,1],[12,20,2],[15,16,2],[10,10,1],[16,14,3]],slum:[[4.5,5.5,1],[5,7,1],[5.5,6,1],[6.5,6,1],[6,7,1],[5,6,1],[7.5,6,1],[4.5,8,1],[6,6,1],[7,8,1],[8,7,1],[6,5,1]]};
 const HSARC={};// 名前 → [{d,w,h,seed,m:[形3段階]}]
 function hsArc(s){let A=HSARC[s];if(A)return A;const L=HSDEF[s]||(s.endsWith('_o')?HSSO:HSSP);return HSARC[s]=L.map((sp,i)=>({sty:s,i,sp,d:sp[0],w:sp[1],h:sp[2]*HSH3+0.3,seed:(i+1)*7717+s.length*131+s.charCodeAt(0)*17+s.charCodeAt(2)*3,m:[]}));}
-function hsGeo(a,q){if(q===3)return hsFar(hsGeo(a,2));const K=hsKit(q,a.seed);HSTY[a.sty](K,a.sp,a.i);return new Float32Array(K.T);}
+function hsGeo(a,q){if(q===3)return a.sty==='yd'?hsGeo(a,2):hsFar(hsGeo(a,2));const K=hsKit(q,a.seed);HSTY[a.sty](K,a.sp,a.i);return new Float32Array(K.T);}
 // ---- 1軒ずつの場所 ----
 const hsPk=c=>{const a=Array.isArray(c)?c:hx(c);return Math.round(clamp(a[0],0,255))+Math.round(clamp(a[1],0,255))*256+Math.round(clamp(a[2],0,255))*65536;};
 // いちばん遠くの形：大きな面（壁と屋根）だけを残す
@@ -248,10 +248,10 @@ function hsInit(){HSD.P=mkProg(VS_HS,FS_MAIN);HSD.PS=mkProg(VS_HS,FS_SHD);gl.use
 function hsMesh(a,q){let m=a.m[q];if(m)return m;const g=hsGeo(a,q);m=a.m[q]={n:g.length/HSV,ib:gl.createBuffer(),vb:gl.createBuffer(),V:new Map()};gl.bindVertexArray(null);gl.bindBuffer(gl.ARRAY_BUFFER,m.vb);gl.bufferData(gl.ARRAY_BUFFER,g,gl.STATIC_DRAW);return m;}
 function hsVao(m,P,key,ib){let v=m.V.get(key);if(v)return v;v=gl.createVertexArray();gl.bindVertexArray(v);gl.bindBuffer(gl.ARRAY_BUFFER,m.vb);const at=(n,s,st,o,i)=>{const l=P.a[n];if(l==null||l<0)return;gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,s,gl.FLOAT,false,st*4,o*4);if(i)gl.vertexAttribDivisor(l,1);};at('aPos',3,HSV,0);at('aNor',3,HSV,3);at('aCol',3,HSV,6);at('aKM',2,HSV,9);gl.bindBuffer(gl.ARRAY_BUFFER,ib);at('iA',4,HSI,0,1);at('iB',4,HSI,4,1);at('iC',3,HSI,8,1);gl.bindVertexArray(null);m.V.set(key,v);return v;}
 // 見える所だけ集める。V＝見える範囲を決める関数、lod(距離)＝細かさ（-1＝描かない）
-function hsGather(H,slot,vis,lod){const L=H[slot]||(H[slot]={});const out=new Map();for(const q of H.C.values()){const z=vis(q);if(z<0)continue;const e=lod(z);if(e<0)continue;for(const[ai,l]of q.L){const a=H.A[ai];if(a.sty==='tree'&&z>HSTF[a.i%8])continue;const k=ai*4+e;let o=out.get(k);if(!o)out.set(k,o=[]);o.push(l);}}
+function hsGather(H,slot,vis,lod){const L=H[slot]||(H[slot]={});const out=new Map();for(const q of H.C.values()){const z=vis(q);if(z<0)continue;const e=lod(z);if(e<0)continue;for(const[ai,l]of q.L){const a=H.A[ai];if(a.sty==='tree'&&z>HSTF[a.i%8])continue;if(a.sty==='yd'&&z>420)continue;const k=ai*4+e;let o=out.get(k);if(!o)out.set(k,o=[]);o.push(l);}}
   L.D=[];for(const[k,ls]of out){let n=0;for(const l of ls)n+=l.length;const a=new Float32Array(n);n=0;for(const l of ls){a.set(l,n);n+=l.length;}let B=(L.B=L.B||new Map()).get(k);if(!B)L.B.set(k,B=gl.createBuffer());gl.bindBuffer(gl.ARRAY_BUFFER,B);gl.bufferData(gl.ARRAY_BUFFER,a,gl.DYNAMIC_DRAW);L.D.push([H.A[(k/4)|0],k%4,B,n/HSI]);}return L.D;}
 // 家の多い街（ヴァラなど）では、細かい形で描く距離を縮めて、三角形の数を決めた量に収める
-function hsBudget(H,vis,N,F,max){const L=[];for(const q of H.C.values()){const z=vis(q);if(z<0)continue;let n=0;for(const[ai,l]of q.L)if(H.A[ai].sty!=='tree')n+=l.length/HSI;if(n)L.push([z,n]);}
+function hsBudget(H,vis,N,F,max){const L=[];for(const q of H.C.values()){const z=vis(q);if(z<0)continue;let n=0;for(const[ai,l]of q.L)if(H.A[ai].sty!=='tree'&&H.A[ai].sty!=='yd')n+=l.length/HSI;if(n)L.push([z,n]);}
   for(const g of[1,0.85,0.72,0.6,0.5,0.42]){let t=0;for(const[z,n]of L)t+=n*(z<N*g?2300:z<F*g?490:z<F*2.4?143:26);if(t<max)return g;}return 0.35;}
 function hsEach(f){for(const c of(MAP.draws||MAP.cities)){if(c.HI&&c.HI.ok&&GM.city&&GM.city[(MAP.draws||MAP.cities).indexOf(c)])f(c);}}
 const HSTF=[2600,2600,2200,2600,900,1300,260,520]; // 木・草を描く距離
