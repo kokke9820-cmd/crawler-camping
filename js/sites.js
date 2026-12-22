@@ -12,8 +12,9 @@ function stPool(F,p,W,bank,bh){const y=p[3],N=48,M=8,cs=[p[0],y-9,p[1]];const P=
   // 岸：ぬれた土の低い盛り上がり
   const B=[[0.93,-0.5],[1.0,0.05],[1.07,bh],[1.2,bh*0.75],[1.42,-0.5]],Q=(i,j)=>{i%=N;const a=i/N*6.28319,g=1+0.5*fbm(Math.cos(a)*3+p[1],Math.sin(a)*3,4009,2)*2,r=stRad(p,a)*(1+(B[j][0]-1)*(j>1?g:1)),x=p[0]+Math.cos(a)*r,z=p[1]+Math.sin(a)*r;return[x,j<2?y+B[j][1]:Math.max(y+0.02,groundH(x,z))+(j===4?-0.4:B[j][1]*(0.5+0.6*g)),z];};
   for(let i=0;i<N;i++)for(let j=0;j<4;j++){const v=[Q(i,j),Q(i+1,j),Q(i+1,j+1),Q(i,j+1)],f=polyFace(v,RKmul(RKmix(bank[0],bank[1],clamp(j/3+fbm(i*0.4,j,4011,2),0,1)),0.93+0.14*rkn(i*1.3,j*2,4013)),[p[0],y-60,p[1]]);F.push(f);}}
-const stWater=(d,m)=>lerp3(lerp3([118,142,116],[50,92,94],smooth01(d*2.6)),[190,214,206],clamp((m-0.12)*2.2,0,0.5));
-const stOil=(d,m)=>lerp3(lerp3([44,34,28],[16,14,16],smooth01(d*4)),m>0?[74,84,104]:[78,54,62],clamp(Math.abs(m)*2-0.3,0,0.26));
+// 決まり：水と油の色は、青みを赤みの1.12倍より強くする（それより赤いと、風景の描き方が平らな面に砂の色をまだらに乗せる。game.js の landCol）
+const stWater=(d,m)=>lerp3(lerp3([108,142,126],[50,92,94],smooth01(d*2.6)),[190,214,206],clamp((m-0.12)*2.2,0,0.5));
+const stOil=(d,m)=>lerp3(lerp3([34,34,42],[15,15,19],smooth01(d*4)),m>0?[66,78,102]:[64,54,80],clamp(Math.abs(m)*2-0.3,0,0.26));
 // ---- 割れた岩：角ばった柱が集まった岩。seams＝鉱石の筋の数 ----
 function stRock(F,x,y,z,r,h,sd,c0,c1,o){o=o||{};const big=r>3,n=o.n||(big?30:r>1.3?14:8),m=big?11:r>1.3?6:3,q=sd*97.3,nc=5+Math.floor(rkn(q,1,4021)*4),cut=[];for(let i=0;i<nc;i++)cut.push([(i+rkn(i,q,4023)*0.7)/nc*6.28319,0.72+0.4*rkn(i*2.7,q,4025),0.62+0.42*rkn(i*1.9,q,4027)]);
   const col=a=>{a=((a%6.28319)+6.28319)%6.28319;let k=nc-1;for(let i=0;i<nc;i++)if(a>=cut[i][0])k=i;return cut[k];},lx=(rkn(q,2,4029)-0.5)*r*0.35,lz=(rkn(q,3,4029)-0.5)*r*0.35;
