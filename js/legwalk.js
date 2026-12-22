@@ -73,10 +73,10 @@ function lwGait(dTr,dH,dt){const d=LEGST.trs==null?0:travelS-LEGST.trs;LEGST.trs
   const t=Math.abs(dTr)+Math.abs(dH)*W*.5,n=Math.hypot(t,d);if(n>1e-5){const e=Math.min(1,dt*8),kf=t/n,kl=d/n;LEGST.kf=LEGST.kf==null?kf:LEGST.kf+(kf-LEGST.kf)*e;LEGST.kl=(LEGST.kl||0)+(kl-(LEGST.kl||0))*e;}
   return Math.abs(d);}
 
-/* ---- 画面：十字キーの下の2つ・キー・試験場・小窓 ---- */
+/* ---- 画面：移動コントローラーの横移動・キー・試験場・小窓 ---- */
 KEYACTS.splice(KEYACTS.findIndex(a=>a[0]==='drive')+1,0,['strL','左へ平行移動（4本以上の脚で運転中）','j','そのほか',1],['strR','右へ平行移動（4本以上の脚で運転中）','l','そのほか',1]);loadKeys();
 function lwUi(){const on=DRIVE.on&&lwCan();document.querySelectorAll('#dpad [data-dp="sl"],#dpad [data-dp="sr"]').forEach(b=>{b.style.display=on?'':'none';});if(!on){DPAD.delete('sl');DPAD.delete('sr');}return on;}
-{const _s=startDrive;startDrive=function(){const was=DRIVE.on,r=_s.apply(this,arguments);VEH.vs=0;if(lwUi()&&!was&&!TC.on)toast('左下の十字キー（キーボードは矢印キーかW/A/S/D）で運転します。「⇤ 横へ ⇥」（キーはJとL）で、向きを変えずに左右へ歩きます');return r;};}
+{const _s=startDrive;startDrive=function(){const was=DRIVE.on,r=_s.apply(this,arguments);VEH.vs=0;if(lwUi()&&!was&&!TC.on)toast('左下の扇（キーボードは矢印キーかW/A/S/D）で運転します。まん中から左右へすべらせると（キーはJとL）、向きを変えずに横へ歩きます');return r;};}
 {const _s=stopDrive;stopDrive=function(){VEH.vs=0;const r=_s.apply(this,arguments);lwUi();return r;};}
 Object.assign(TCM,{sl:['左へ横歩き',[0,0]],sr:['右へ横歩き',[0,0]]});
 {const _t=tcPanel;tcPanel=function(){if(!lwCan()&&(TC.mv==='sl'||TC.mv==='sr'))TC.mv=null;const r=_t.apply(this,arguments);if(!lwCan())document.querySelectorAll('#tcPanel [data-tcm="sl"],#tcPanel [data-tcm="sr"]').forEach(b=>b.remove());return r;};}
