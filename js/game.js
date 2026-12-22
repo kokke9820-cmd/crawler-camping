@@ -1028,13 +1028,13 @@ function frame(dt){
   drawOverlay();
 }
 function vehLight(){
-  const sky=skyAt(visHour());
+  const sky=skyAt(visHour());if(BAYH.on())sky.light=BAYH.light(sky);/* 工房の灯り（js/bay.js） */
   if(mode==='out')return sky.light;
   const k=clamp(0.35+lampCount*0.14,0,1);let lt=[0,0,0],ln=0;for(const o of items){const d=ITEMS[o.t];if(d&&d.lamp&&o.lv===curLv){const c=hx(lcHex(o.lc||d.lc||'inc'));lt[0]+=c[0];lt[1]+=c[1];lt[2]+=c[2];ln++;}}
   const tint=ln?lt.map(v=>v/ln/255*0.97):[0.98,0.82,0.62];
   return lerp3(sky.light,lerp3(sky.light,tint,k),NIGHT);
 }
-function glFrame(sky){
+function glFrame(sky){if(BAYH.on())sky=Object.assign({},sky,{light:BAYH.light(sky)});/* 工房の灯り（js/bay.js） */
   const t=ANIMT;
   // 寸法の確認
   const wpx=Math.round(CW*DPR),hpx=Math.round(CH*DPR);if(glc.width!==wpx||glc.height!==hpx){glc.width=wpx;glc.height=hpx;}
@@ -1063,7 +1063,7 @@ function glFrame(sky){
   // 共通の値
   setMainCommon(sky);
   // ---- 荒野 ----
-  PERF.cat='地面・景色';penBegin(sky,fa,V);
+  PERF.cat='地面・景色';const BY=BAYH.on();/* 工房の部屋（js/bay.js） */penBegin(sky,fa,V);
   if(DRIVE.on){if(!GM.roadl)GM.roadl=fillMesh(mkMesh(),roadLineParts(),{});GM.city=GM.city||[];GM.ruin=GM.ruin||[];
     if(LN&&!landTC())TER.dirty=false;else if(TER.dirty||!GM.rocks||(!LN&&!GM.terrain)){GM.rocks=fillMesh(GM.rocks||mkMesh(),rockParts(TER.cx,TER.cz,720),{});if(!LN||landTC())GM.marks=fillMesh(GM.marks||mkMesh(),markParts(TER.cx,TER.cz,1150),{});if(!LN){const T=buildTerrainArrays(TER.cx,TER.cz);GM.terrain=GM.terrain||mkMesh();gl.bindBuffer(gl.ARRAY_BUFFER,GM.terrain.tri.buf);gl.bufferData(gl.ARRAY_BUFFER,T,gl.STATIC_DRAW);GM.terrain.tri.count=T.length/STRIDE;}TER.dirty=false;}
     const WM=worldMatrix();useMain(sky.light,true);gl.uniform1f(PM.u.uTravel,0);const vgN=(MAP.draws||[]).find(q=>(q.own&&Math.hypot(q.x-VEH.x,q.z-VEH.z)<1500)||(q===TAL.c&&Math.hypot(q.x-VEH.x,q.z-VEH.z)<2600));const rkF=vgN?null:rkFog();{const fd=vgN?[0,1e4]:rkF||fogD(),ew=eyeWorld();gl.uniform4f(PM.u.uHole,TER.cx,TER.cz,TER.RAD-TER.STEP,fd[0]+fd[1]*0.8775-8);gl.uniform2f(PM.u.uHoleE,ew[0],ew[1]);}if(vgN)gl.uniform2fv(PM.u.uFogD,[(vgN.f0||420)-(WX.fk||0)*((vgN.f0||420)+1250),(vgN.f1||vgN.far*2.4)*(1-0.93*(WX.fk||0))]);if(LN){const g0=LAND.G[0].live;gl.uniform4f(PM.u.uHole,g0[0],g0[1],g0[2]-LAND.G[0].S,1e9);landTerrain(sky,WM);}if(rkF)gl.uniform2fv(PM.u.uFogD,rkF);if(!LN)drawMesh(GM.terrain,WM);if(vgN||rkF){gl.useProgram(PM.p);gl.uniform2fv(PM.u.uFogD,fogD());}if(typeof courseDraw==='function')courseDraw(WM);if(LN&&!landTC())rocksDraw(WM);else drawMesh(GM.rocks,WM);if(LN&&!landTC()){debDraw(sky,WM);marksDraw(WM);}else if(GM.marks&&PM.u.uFogD){const wk=WX.fk||0;gl.useProgram(PM.p);gl.uniform1f(PM.u.uFogOn,1);gl.uniform2fv(PM.u.uFogD,[150-wk*1400,MARKFOG[1]*(1-0.9*wk)*1.35/0.88]);drawMesh(GM.marks,WM);gl.useProgram(PM.p);gl.uniform1f(PM.u.uFogOn,CURFOG);gl.uniform2fv(PM.u.uFogD,fogD());}if(PM.u.uFogD)rkDraw(WM);if(!LN)drawMesh(GM.roadl,WM);
@@ -1071,12 +1071,12 @@ function glFrame(sky){
     GM.site=GM.site||new Map();if(TER.dirty===false&&GM.siteGC!==TER.cx+','+TER.cz){GM.siteGC=TER.cx+','+TER.cz;for(const [id,m] of GM.site){const s=MAP.sites[id];if(Math.hypot(s.x-VEH.x,s.z-VEH.z)>s.r+2600){freeMesh(m);GM.site.delete(id);}}}
     let nb=0;for(const s of sitesNear(VEH.x,VEH.z,1300)){const d=Math.hypot(s.x-VEH.x,s.z-VEH.z),lim=Math.min(s.kind==='ruin'?s.r+1200:s.kind==='wreck'?520:s.r+780,s.r+FE);if(d>lim)continue;
       let m=GM.site.get(s.id);if(!m){if(nb++)continue;/* 1コマに1つずつ、少しずつ作る */const j=s.jb||(s.jb=siteG(s)),t0=performance.now();let r;do r=j.next();while(!r.done&&performance.now()-t0<6);if(!r.done)continue;s.jb=null;m=fillMesh(mkMesh(),r.value,{});LAND.dirty=1;GM.site.set(s.id,m);}drawMesh(m,WM);}if(LN){if(!landTC())bilDraw(sky);arcTexBind();ldUni(PM,2);}gl.useProgram(PM.p);gl.uniform1f(PM.u.uTravel,travel);}
-  else{useMain(sky.light,true);if(!THUMBING)drawMesh(GM.world);}
+  else if(BY)BAYH.draw(0,sky);else{useMain(sky.light,true);if(!THUMBING)drawMesh(GM.world);}
   penEnd(sky);// ペン画の風景（map.js）
   // 重さの試験（作者の希望 2026-12-16）：同じ車両を並べて描く。元の車両はいちばん最後に描く（乗組員の名札などのため）
   {const VP0=VPm,offs=perfOffsets();penVehBegin(fa);for(let q=0;q<offs.length;q++){const o=offs[q],main=q===offs.length-1;PERF.main=main;
     VPm=o?M4.mul(VP0,M4.tr(o[0],0,o[1])):VP0;setMainCommon(sky);drawVehBody(sky,t,main);}
-    VPm=VP0;penVehEnd(sky);setMainCommon(sky);PERF.main=true;PERF.cat='その他';}
+    VPm=VP0;penVehEnd(sky);setMainCommon(sky);if(BY)BAYH.draw(1,sky);PERF.main=true;PERF.cat='その他';}
   // ---- 粉じん（ビルボード） ----
   if(dust.length){
     if(!sprVAO){const vao=gl.createVertexArray();gl.bindVertexArray(vao);const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);
