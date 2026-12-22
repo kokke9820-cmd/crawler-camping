@@ -130,6 +130,7 @@ function fdPanels(K){const d=K.d,W=d.w,D=d.d,bx=K.o.filter(p=>p.k==='B'&&!(p.o&&
         if(w>.4&&h>.5&&FDMC.test(d.cat)&&!vn){vn=1;const vy=y0+m+.07,vh=Math.min(.16,h*.2),mx=(u0+u1)/2,vw=Math.min(.16,w*.22);K.vent(n,mx-vw,vy,mx+vw,vy+vh,q,fdM(c,'#000000',.12),4);}}}}}
 function furnShape(t,tier){const h=t+'#'+tier;let g=FDC.get(h);if(g)return g;const d=ITEMS[t],tb=d.tiers?Math.max(0,Math.min(2,tier)):tier,K=new FdKit([],t,tb,d),c0=CURIT;CURIT={t,tier:tb};
   try{d.build(...['B','P','C','M','Q'].map(k=>(...a)=>{K[k](...a);}));const bk=K.o.slice();try{if(FDX[t])FDX[t](K,tb);if(!FDNP.has(t)&&!/^(tk|bs)/.test(t)&&!(d.tiers&&tier<0))fdPanels(K);}catch(e){console.warn('家具の作り込みに失敗：'+t,e);K.o=bk;}
+    if(d.tiers&&tier>=2&&d.use&&d.use.kind==='sleep'){const b3=K.o.slice();try{fdBedDress(K,tier);}catch(e){console.warn('寝台の飾りの作り直しに失敗：'+t,e);K.o=b3;}}
     if(d.tiers&&(tier<0||tier>2)){const b2=K.o.slice();try{(tier<0?fdLow:fdTop)(K);}catch(e){console.warn('見た目の段階の作りに失敗：'+t,e);K.o=b2;}}}finally{CURIT=c0;}
   FDCAT=d.cat||'';g=fdFinish(K.o);if(d.tiers&&tier<0)fdRecol(g,fdLowC);else if(d.tiers&&tier>2)fdRecol(g,fdTopC);FDC.set(h,g);return g;}
 const FDOFF=new Set(['door','wall']);
@@ -152,7 +153,29 @@ const FDTP=[[0,[112,48,46]],[22,[150,96,62]],[42,[170,134,86]],[70,[92,104,66]],
 function fdTopC(c){const [h,s,v]=fdHSV(c);if(v<.1)return c;if(fdIsBrass(c))return fdMix(c,[160,124,76],.45);if(fdIsWood(c))return fdMix(c,v>.5?[150,106,72]:v>.3?[104,68,46]:[72,46,32],.35);
   if(FDGEAR.test(FDCAT))return c;if(s<.12)return v>.75?fdMix(c,[236,228,210],.45):c;let i=0;while(FDTP[i+1][0]<h)i++;const [h0,c0]=FDTP[i],[h1,c1]=FDTP[i+1],t=(h-h0)/(h1-h0),T=fdMix(c0,c1,t),l=c[0]*.3+c[1]*.59+c[2]*.11,lt=T[0]*.3+T[1]*.59+T[2]*.11,k=Math.max(.75,Math.min(1.5,l/lt));
   return fdMix(c,T.map(x=>x*k),Math.min(.75,.35+s*.5));}
-const FDKEEP=new Set();function fdRecol(g,f){for(const p of g){if(p.em||p.win)continue;for(const F of p.f)if(!FDKEEP.has(F.c.join()))F.c=fdCl(f(F.c));}}
+const FDKEEP=new Set();
+/* 上等・特注の寝台（作者の指摘 2026-12-22「上等と特注のベッドの追加パーツがおかしい」）：
+   上等の形に入っていた硬い板の掛け布（掛け布団に食いこんで青い模様が透けていた）・箱のような飾りまくら・下にぶら下がる金の房・寝台の足もとからはみ出す敷物を外し、
+   柔らかい掛け布と、ふくらんだ飾りまくらに作り直す。 */
+function fdBedDress(K,tier){{const R=K.o.filter(p=>p.bb&&isFinite(p.bb[0])&&p.bb[4]<.016&&p.bb[1]<.015&&!(p.o&&p.o.em)),big=R.filter(p=>(p.bb[3]-p.bb[0])*(p.bb[5]-p.bb[2])>.15&&fdSat(p.c)>.3);if(big.length){const g=new Set(R.filter(p=>big.some(q=>p.bb[0]>=q.bb[0]-.03&&p.bb[3]<=q.bb[3]+.03&&p.bb[2]>=q.bb[2]-.03&&p.bb[5]<=q.bb[5]+.03)));K.o=K.o.filter(p=>!g.has(p));}}/* 寝台の足もとの敷物 */
+  const O=K.o.filter(p=>p.bb&&isFinite(p.bb[0])),RUN='#6a2a2a',ACC='#7a2a3a',TR='#c8a050',run=O.filter(p=>p.k==='B'&&p.c===RUN),acc=O.filter(p=>p.k==='B'&&p.c===ACC);if(!run.length&&!acc.length)return;
+  const ov=(p,q,e)=>p.bb[0]<q.bb[3]+e&&p.bb[3]>q.bb[0]-e&&p.bb[1]<q.bb[4]+e&&p.bb[4]>q.bb[1]-e&&p.bb[2]<q.bb[5]+e&&p.bb[5]>q.bb[2]-e,gone=new Set([...run,...acc]);
+  for(const p of O)if(p.c===TR&&[...run,...acc].some(q=>ov(p,q,.06)))gone.add(p);
+  for(const p of O)if((p.c==='#7a2a2a'||p.c==='#5a1e22')&&p.bb[4]<.015)gone.add(p);/* 敷物 */
+  K.o=K.o.filter(p=>!gone.has(p));const rest=K.o.filter(p=>p.bb&&isFinite(p.bb[0])),t3=tier>2,cR=t3?'#c9b28c':'#7a3434',cS=t3?'#8a4a38':'#a8884e';
+  // 掛け布：一番上の面（上の段は横の板・寝台の段ごと）
+  let tops=run.filter(p=>p.bb[4]-p.bb[1]<.03&&p.bb[3]-p.bb[0]>.4);if(!tops.length){const sd=run.filter(p=>p.bb[4]-p.bb[1]>.05).sort((x,y)=>x.bb[0]-y.bb[0]);if(sd.length>=2){const L=sd[0],R=sd[sd.length-1];tops=[{bb:[L.bb[3],L.bb[4]-.01,Math.min(L.bb[2],R.bb[2]),R.bb[0],Math.max(L.bb[4],R.bb[4]),Math.max(L.bb[5],R.bb[5])]}];}}
+  for(const p of O)if(p.bb[4]<.015&&(p.c==='#c8a040'||p.c==='#c8a050')&&(p.bb[3]-p.bb[0]>.15||p.bb[5]-p.bb[2]>.15))gone.add(p);/* 敷物の縁 */
+  K.o=K.o.filter(p=>!gone.has(p));for(const p of K.o)if(p.c==='#c8a040')p.c='#8f7448';
+  for(const p of K.o)if(p.k==='B'&&(p.c==='#b83737'||p.c==='#e2cca1')){p.bb=p.bb.slice();p.bb[1]+=.027;p.bb[4]+=.027;}/* 寝台の上の本が掛け布団に食いこまないように */
+  for(const q of tops){const [a0,,b0,a1,y,b1]=q.bb;{const cut=K.o.filter(p=>p.k!=='F'&&p.bb&&isFinite(p.bb[0])&&p.bb[4]-p.bb[1]<.05&&p.bb[4]>y-.08&&p.bb[1]<y+.06&&p.bb[1]>.2&&p.bb[0]<a1&&p.bb[3]>a0&&p.bb[2]>=b0-.04&&p.bb[5]<=b1+.04&&!(p.o&&p.o.em)&&(p.bb[3]-p.bb[0])<(a1-a0)*.8);if(cut.length){const g=new Set(cut);K.o=K.o.filter(p=>!g.has(p));}}/* 掛け布の下に敷いてあった板のような布・小物 */let yt=y-.012;const cx=(a0+a1)/2;
+    for(const p of K.o){if(p.k==='F'){for(const f of p.f)for(const v of f.v)if(v[0]>a0+.05&&v[0]<a1-.05&&v[2]>b0&&v[2]<b1&&v[1]<y+.15&&v[1]>y-.2)yt=Math.max(yt,v[1]);}else if(p.bb&&isFinite(p.bb[0])&&p.bb[0]<cx&&p.bb[3]>cx&&p.bb[2]<b1&&p.bb[5]>b0&&p.bb[4]<y+.15&&p.bb[4]>y-.2&&p.bb[3]-p.bb[0]>.3)yt=Math.max(yt,p.bb[4]);}
+    const side=run.filter(p=>p!==q&&p.bb[4]-p.bb[1]>.05&&Math.abs(p.bb[2]-b0)<.05),dr=side.length?Math.min(.2,yt-Math.min(...side.map(p=>p.bb[1]))):.16,e0=Math.min(...side.map(p=>p.bb[0]),a0+.01)-.004,e1=Math.max(...side.map(p=>p.bb[3]),a1-.01)+.004,w=e1-e0,L=w+dr*2,yy=yt+.006;
+    K.sheet((u,v)=>{const sL=u*L,bb=b0+(b1-b0)*v;let x,yv;if(sL<dr){x=e0;yv=yy-(dr-sL);}else if(sL>L-dr){x=e1;yv=yy-(sL-(L-dr));}else{x=e0+(sL-dr);yv=yy+Math.sin((sL-dr)/w*Math.PI)*.012;}const r=.018;if(sL>dr-r&&sL<dr+r){const t=(sL-(dr-r))/(2*r);x=e0+(1-Math.cos(t*Math.PI/2))*r*.6;yv=yy-(1-Math.sin(t*Math.PI/2))*r;}if(sL>L-dr-r&&sL<L-dr+r){const t=(sL-(L-dr-r))/(2*r);x=e1-(1-Math.sin(t*Math.PI/2))*r*.6;yv=yy-(1-Math.cos(t*Math.PI/2))*r;}return[x,yv+Math.sin(x*31)*.003,bb];},
+      28,2,(u,v)=>{const sL=u*L-dr,q=(b1-b0);return null||cR;},{two:.008});
+    for(const f of[.18,.82]){const bm=b0+(b1-b0)*f;K.sheet((u,v)=>{const sL=u*L;let x,yv;if(sL<dr){x=e0-.002;yv=yy-(dr-sL);}else if(sL>L-dr){x=e1+.002;yv=yy-(sL-(L-dr));}else{x=e0+(sL-dr);yv=yy+.002+Math.sin((sL-dr)/w*Math.PI)*.012;}return[x,yv+Math.sin(x*31)*.003,bm-.012+.024*v];},28,1,cS,{two:.004});}}
+  // 飾りまくら：枕に立てかけた、ふくらんだ小さいまくら
+  for(const q of acc){if(acc.some(o=>o!==q&&Math.abs(o.bb[0]-q.bb[0])<.05&&Math.abs(o.bb[1]-q.bb[1])<.2&&o.bb[2]<q.bb[2]))continue;/* 同じ場所は手前の1つだけ */const [a0,y0,b0,a1,y1,b1]=q.bb;const ac=(a0+a1)/2,bc=(b0+b1)/2;K.pil(ac-.16,y0,bc-.05,ac+.16,y0+.085,bc+.17,t3?'#8a5a48':'#8a3a40',{r:.035,cr:.045,tilt:[-.9,y0,bc-.05]});}}function fdRecol(g,f){for(const p of g){if(p.em||p.win)continue;for(const F of p.f)if(!FDKEEP.has(F.c.join()))F.c=fdCl(f(F.c));}}
 // 上に載った小さい物（瓶・小箱・本など）か
 function fdResting(K,p){const b=p.bb;if(!b||!isFinite(b[0])||p.o&&p.o.em)return false;if(Math.max(b[3]-b[0],b[4]-b[1],b[5]-b[2])>.17||b[1]<.03)return false;
   for(const q of K.o){if(q===p||!q.bb||!isFinite(q.bb[0]))continue;const g=q.bb;if(Math.abs(g[4]-b[1])>.012)continue;if((g[3]-g[0])*(g[5]-g[2])<(b[3]-b[0])*(b[5]-b[2])*2.5)continue;if(g[0]-.01<=b[0]&&g[3]+.01>=b[3]&&g[2]-.01<=b[2]&&g[5]+.01>=b[5])return true;}return false;}
@@ -172,7 +195,7 @@ function fdLow(K){let n=0;const ad=[];
     for(const [p,top,fr] of L){if(k>=2)break;const [a0,y0,b0,a1,y1,b1]=p.bb;if(K.o.some(q=>q!==p&&fdBBok(q)&&q.bb[1]>=y1-.003&&q.bb[1]<y1+.05&&q.bb[0]<(a0+a1)/2+.1&&q.bb[3]>(a0+a1)/2-.1&&q.bb[2]<b0+.2&&q.bb[5]>b0))continue;const u=a0+(a1-a0)*(.3+.35*k),ln=Math.min(.22,(b1-b0)*.5);
       if(top>=fr){ad.push(['B',u-.025,y1,b0-.004,u+.025,y1+.003,b0+ln,T],['B',u-.025,y1-Math.min(.06,(y1-y0)*.6),b0-.004,u+.025,y1,b0-.001,T]);}else{const yy=y0+(y1-y0)*(.35+.3*k);ad.push(['B',u-.09,yy-.022,b0-.004,u+.09,yy+.022,b0-.001,T]);}k++;}}
   for(const q of ad){const [k,...a]=q;K[k](...a);}}
-const FDARM={sofa:[.05,.21,.36,.62],armchair:[.8,.95,.36,.62],sofabed:[.05,.24,.36,.62]},FDTHR='#c4ad86',FDTHS='#8a4a38',FDSTONE='#d6cdbd',FDVEIN='#b9ae9c',FDPAD='#3e4a3a',FDLIN='#d9cfb8';for(const c of[FDSTONE,FDVEIN,FDTHR,FDTHS,FDPAD,FDLIN])FDKEEP.add(hx(c).join());
+const FDARM={sofa:[.05,.21,.36,.62],armchair:[.8,.95,.36,.62],sofabed:[.05,.24,.36,.62]},FDTHR='#c4ad86',FDTHS='#8a4a38',FDSTONE='#d6cdbd',FDVEIN='#b9ae9c',FDPAD='#3e4a3a',FDLIN='#d9cfb8';for(const c of['#c9b28c','#8a5a48','#7a3434','#a8884e',FDSTONE,FDVEIN,FDTHR,FDTHS,FDPAD,FDLIN])FDKEEP.add(hx(c).join());
 const fdBBok=q=>q.bb&&isFinite(q.bb[0]);
 function fdTop(K){const d=K.d,ad=[],isW=p=>fdIsWood(fdHx(p.c)),O=K.o.filter(fdBBok),nm=d.name||'',cat=d.cat||'';let led=0,quilt=0,shl=0;
   const above=(p,dy)=>O.some(q=>q!==p&&q.bb[1]>=p.bb[4]-.005&&q.bb[1]<p.bb[4]+dy&&q.bb[0]<p.bb[3]-.02&&q.bb[3]>p.bb[0]+.02&&q.bb[2]<p.bb[5]-.02&&q.bb[5]>p.bb[2]+.02&&(q.bb[3]-q.bb[0])*(q.bb[5]-q.bb[2])>(p.bb[3]-p.bb[0])*(p.bb[5]-p.bb[2])*.5);
@@ -190,10 +213,14 @@ function fdTop(K){const d=K.d,ad=[],isW=p=>fdIsWood(fdHx(p.c)),O=K.o.filter(fdBB
     // 細い脚の先に金具
     if(y0<.012&&h>.15&&w<.09&&dp<.09&&isW(p)){ad.push(['B',a0-.004,0,b0-.004,a1+.004,.032,b1+.004,'#3c3834']);}}
   // 寝台：頭の板に、布を張った板とボタン、読書灯
-  if(d.use&&d.use.kind==='sleep'&&d.w>=1){const hb=O.filter(p=>p.k==='B'&&isW(p)&&p.bb[4]>.75&&p.bb[4]-p.bb[1]>.35&&p.bb[3]-p.bb[0]>.5&&p.bb[5]-p.bb[2]<.14).sort((x,y)=>(y.bb[3]-y.bb[0])*(y.bb[4]-y.bb[1])-(x.bb[3]-x.bb[0])*(x.bb[4]-x.bb[1]))[0];
+  if(d.use&&d.use.kind==='sleep'&&d.w>=1){const hb=O.filter(p=>p.k==='B'&&isW(p)&&p.bb[4]>.75&&p.bb[4]<1.4&&p.bb[4]-p.bb[1]>.35&&p.bb[3]-p.bb[0]>.5&&p.bb[5]-p.bb[2]<.14).sort((x,y)=>(y.bb[3]-y.bb[0])*(y.bb[4]-y.bb[1])-(x.bb[3]-x.bb[0])*(x.bb[4]-x.bb[1]))[0];
     if(hb){const [a0,y0,b0,a1,y1,b1]=hb.bb,s=(b0+b1)/2>d.d/2?-1:1,f=s<0?b0:b1,top=Math.min(y1-.05,y0+(y1-y0)*.92),bot=Math.max(y0+.04,.56),mm=O.filter(q=>q.k==='B'&&!fdIsWood(fdHx(q.c))&&fdSat(q.c)>.15&&!fdIsBrass(fdHx(q.c))&&q.bb[3]-q.bb[0]>.5).sort((x,y)=>(y.bb[3]-y.bb[0])*(y.bb[5]-y.bb[2])-(x.bb[3]-x.bb[0])*(x.bb[5]-x.bb[2]))[0],fc=mm?rgbHex(fdCl(fdMix(fdHx(mm.c),[200,188,166],.55))):'#b8ab94';
-      if(top-bot>.12){const t0=f,t1=f+s*.075;K.pil(a0+.06,bot,Math.min(t0,t1),a1-.06,top,Math.max(t0,t1),fc,{ax:'b',r:.03,cr:.012});const n=Math.max(2,Math.round((a1-a0)/.3));for(let i=1;i<n;i++)for(const y of[bot+(top-bot)*.33,bot+(top-bot)*.7])ad.push(['B',a0+(a1-a0)*i/n-.01,y-.01,s<0?t1-.004:t1-.002,a0+(a1-a0)*i/n+.01,y+.01,s<0?t1+.002:t1+.004,fdD(fc,.6)]);
-        for(const a of[a0+.12,a1-.12]){ad.push(['B',a-.03,top+.01,s<0?b0-.06:b1,a+.03,top+.05,s<0?b0:b1+.06,'#5a4a36'],['B',a-.025,top-.01,s<0?b0-.065:b1+.035,a+.025,top+.01,s<0?b0-.035:b1+.065,'#fff0d0',{em:1,glow:30}]);}}}}
+      if(top-bot>.12){const t0=f,t1=f+s*.065,n=Math.max(3,Math.round((a1-a0-.12)/.2)),w=(a1-a0-.12)/n;for(let i=0;i<n;i++)K.pil(a0+.06+i*w+.004,bot,Math.min(t0,t1),a0+.06+(i+1)*w-.004,top,Math.max(t0,t1),fc,{ax:'b',r:.045,cr:.03});
+        K.B(a0+.05,top,Math.min(f,f+s*.035),a1-.05,top+.025,Math.max(f,f+s*.035),fdD(fc,.7));
+        /* 読書灯：頭の板に留めた台から、短い腕で下向きの小さな笠を出す */
+        const lb='#8f7448';for(const a of[a0+.14,a1-.14]){const yp=top-.07,bs=t1+s*.1;K.B(a-.022,yp-.045,Math.min(t1-s*.02,t1+s*.012),a+.022,yp+.045,Math.max(t1-s*.02,t1+s*.012),lb);
+          K.tube([[a,yp,t1+s*.01],[a,yp+.035,t1+s*.04],[a,yp+.05,bs]],.007,6,lb);
+          K.lat(a,bs,[[.012,yp+.065],[.024,yp+.055],[.048,yp-.01],[.05,yp-.016]],16,'#e8dcc0');K.lat(a,bs,[[.044,yp-.012],[0,yp-.01]],14,'#fff0d0',{op:{em:1,glow:40}});}}}}
   // 全体の大きさ
   let A0=1e9,A1=-1e9,Y1=-1e9,B0=1e9,B1=-1e9,wv=0,av=0;for(const p of O){if(p.o&&p.o.em)continue;const b=p.bb,vol=(b[3]-b[0])*(b[4]-b[1])*(b[5]-b[2]);A0=Math.min(A0,b[0]);A1=Math.max(A1,b[3]);Y1=Math.max(Y1,b[4]);B0=Math.min(B0,b[2]);B1=Math.max(B1,b[5]);av+=vol;if(isW(p))wv+=vol;}
   const topAt=(a,b,f)=>{let y=-1;for(const p of O)if(p.bb[0]<=a&&p.bb[3]>=a&&p.bb[2]<=b&&p.bb[5]>=b&&(!f||f(p))&&p.bb[4]<1.3)y=Math.max(y,p.bb[4]);return y;};
