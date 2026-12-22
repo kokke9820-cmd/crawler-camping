@@ -24,9 +24,9 @@ const TN={
   vehB:1,vehF:.1,grmK:1,grmC:[63.75,53.55,40.8],winC:[255,198.9,119.85],glwK:1,
   // カメラ
   wrnOn:true,wrnT:6.5,sgnOn:true,
-  camZ:1,camD:1,camH:0,camP1:.26,camUp:1.2,camS:8,camR:1,
+  camZ:1,camD:1,camH:0,camP1:.26,camUp:1.2,camS:8,camR:1,camW:1,
   // 走り
-  cyL:1,cyG:1,drvW:.5,drvV:1,drvA:1,drvB:1,drvT:1,drvC:1,drvS:1,drvH:1,dstK:1,dstR:1,dstA:.35,
+  cyL:1,cyG:1,drvW:.5,drvV:1,drvA:1,drvB:1,drvK:2.2,drvT:1,drvC:1,drvS:1,drvH:1,dstK:1,dstR:1,dstA:.35,
   // 画面
   scB:1,scC:1,scS:1,scH:0,uiC:[240,162,74],uiB:[24,22,20],uiA:.86,uiX:[241,230,212],uiP:1,uiT:2.4,
   // 音（js/sound.js）

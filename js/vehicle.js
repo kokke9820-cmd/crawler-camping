@@ -4014,7 +4014,7 @@ cv.addEventListener('pointermove',e=>{
     if(ok){grab.group.forEach((o,k)=>{o.i=grab.orig[k][0]+di;o.j=grab.orig[k][1]+(k<grab.n0?dj:-dj);});grab.moved=true;grab.bad=null;rebuildOcc();buildVehicle();rebuildOcc();}
     else grab.bad=bad;return;}
   if(drag&&DRIVE.on){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;if(Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)>7)drag.moved=true;if(!drag.moved)return;
-    if(drag.btn===2||drag.btn===1||e.shiftKey)camPan(dx,dy);else camTurn(-dx*0.007*TN.camR,dy*0.005*TN.camR);return;}
+    if(drag.btn===2||(e.shiftKey&&drag.btn!==1))camPan(dx,dy);else camTurn(-dx*0.007*TN.camR,dy*0.005*TN.camR);return;}
   if(drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)>7)drag.moved=true;
     if(drag.moved){camGoal=null;const rot=!rotLock&&drag.btn!==2&&(drag.outside||drag.btn===1||e.shiftKey);if(!rot)panBy(dx,dy);else{cam.yaw-=dx*0.007*TN.camR;cam.pitch=clamp(cam.pitch+dy*0.005*TN.camR,camPMin(),1.45);if(curView==='plan'){curView='iso';planView=false;VS.cutKey='';renderViewBar();}}}
     drag.x=e.clientX;drag.y=e.clientY;
@@ -4037,9 +4037,12 @@ function endPtr(e){const was=drag;ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=
   if(ggrab){const moved=gearGrabEnd();if(ptrs.size===0)drag=null;if(moved||(was&&was.moved))return;}
   if(sgrab){const moved=sgrabEnd();if(ptrs.size===0)drag=null;if(moved||(was&&was.moved))return;}
   if(grab){const moved=grab.moved;finishGrab();if(ptrs.size===0)drag=null;if(moved||(was&&was.moved))return;}
+  if(was&&ptrs.size===0&&!was.moved&&was.btn===1){drag=null;if(DRIVE.on)setDriveCam();return;}
   if(was&&ptrs.size===0&&!was.moved)tap(e.clientX,e.clientY,was.type);if(ptrs.size===0)drag=null;}
 cv.addEventListener('pointerup',endPtr);cv.addEventListener('pointercancel',e=>{ptrs.delete(e.pointerId);if(sgrab&&sgrab.moved){restore(JSON.parse(sgrab.snap));changed(true);}sgrab=null;if(ggrab&&ggrab.moved){restore(JSON.parse(ggrab.snap));changed(true);}ggrab=null;grab=null;paint=null;boxs=null;drag=null;pinch=null;});
-cv.addEventListener('wheel',e=>{e.preventDefault();camZoom(Math.exp(clamp(e.deltaY*(e.deltaMode?30:1),-240,240)*0.0012));},{passive:false});
+// ホイール（作者の指示 2026-12-22「マウスホイールで視点移動」）：回すと寄る・離れる、押したまま動かすと視点が回る（工房も同じ）、運転中に押して離すだけなら車両の後ろへ戻る
+cv.addEventListener('wheel',e=>{e.preventDefault();camZoom(Math.exp(clamp(e.deltaY*(e.deltaMode?30:1)*(e.ctrlKey?6:1),-240,240)*0.0012*TN.camW));},{passive:false});
+cv.addEventListener('mousedown',e=>{if(e.button===1)e.preventDefault();}); // ブラウザの自動スクロールを出さない
 function panBy(dx,dy){const s=cam.dist/focal,X=DRIVE.on?L+6:L,Z=DRIVE.on?L+6:W*1.5;
   if(cam.pitch>1.3){cam.tx=clamp(cam.tx-dx*s*Math.cos(cam.yaw)-dy*s*Math.sin(cam.yaw),-X,X);cam.tz=clamp(cam.tz+dx*s*Math.sin(cam.yaw)-dy*s*Math.cos(cam.yaw),-Z,Z);return;}
   const fx=-Math.sin(cam.yaw),fz=-Math.cos(cam.yaw);const rx=Math.cos(cam.yaw),rz=-Math.sin(cam.yaw);

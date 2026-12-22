@@ -1080,8 +1080,10 @@ function setTS(v){if(v>0)tsLast=v;timeScale=v;const b=document.getElementById('b
   document.querySelectorAll('#tsRow [data-ts]').forEach(x=>x.classList.toggle('on',+x.dataset.ts===v));try{if(DRIVE.on)recenterTerrain();}catch(e){}}
 
 /* ================= キーボード操作（割り当ては変更できる） ================= */
-// [id, 名前, 初期キー, 分類, 押している間ずっと効くか]
+// [id, 名前, 初期キー, 分類, 押している間ずっと効くか, 運転中だけ効くか]
+// 運転中だけの操作（6つ目が1）は、ほかの操作と同じキーでもよい（運転中はこちらが先）。矢印キーは割り当てを変えられない（下の「十字キー」）
 const KEYACTS=[
+  ['brake','ブレーキ','Space','運転',1,1],['camBack','視点を車両の後ろへ戻す','c','運転',0,1],['driveEnd','運転をやめる','Enter','運転',0,1],
   ['modeExt','外観の編集','1','編集'],['modeInt','内部の編集','2','編集'],['modeView','見る','3','編集'],
   ['lvUp','上の階へ',']','編集'],['lvDown','下の階へ','[','編集'],
   ['toolSel','道具：見る（選択・移動）','v','編集'],['toolBox','道具：範囲選択','b','編集'],['toolErase','道具：撤去','x','編集'],
@@ -1093,7 +1095,7 @@ const KEYACTS=[
   ['panF','画面を奥へ動かす','w','視点',1],['panB','画面を手前へ動かす','s','視点',1],['panL','画面を左へ動かす','a','視点',1],['panR','画面を右へ動かす','d','視点',1],
   ['zoomIn','近づく','=','視点',1],['zoomOut','離れる','-','視点',1],
   ['vPlan','真上の視点','7','視点'],['vIso','斜めの視点','8','視点'],['vFront','正面の視点','9','視点'],['vUnder','足回りの視点','0','視点'],['vInOut','車内／外観の切り替え','Tab','視点'],
-  ['drive','運転を始める・やめる','Space','そのほか'],['battle','戦闘配置','m','そのほか'],['day','昼夜の固定','n','そのほか'],['speed','時間の速さ','t','そのほか'],['pause','一時停止・再開','f','そのほか'],
+  ['drive','運転を始める','Space','そのほか'],['battle','戦闘配置','m','そのほか'],['day','昼夜の固定','n','そのほか'],['speed','時間の速さ','t','そのほか'],['pause','一時停止・再開','f','そのほか'],
 ['stats','車両データ','i','そのほか'],['garage','車庫（保存・読み込み）','g','そのほか'],['qsave','今の車両を上書き保存','Ctrl+s','そのほか'],
   ['keys','キー設定','k','そのほか'],['help','使い方','F1','そのほか']];
 let KEYMAP={};
@@ -1125,20 +1127,23 @@ function keyAction(id){
     case'pal':clickId('bCol');break;
     case'vPlan':setView('plan');break;case'vIso':setView('iso');break;case'vFront':setView('front');break;case'vUnder':setView('under');break;case'vInOut':clickId('bView');break;
     case'drive':clickId('bDrive');break;case'battle':clickId('bBattle');break;case'day':clickId('bDay');break;case'speed':clickId('bSpeed');break;case'pause':setTS(timeScale?0:tsLast);break;
+    case'camBack':setDriveCam();break;case'driveEnd':stopDrive();break;
     case'cfg':clickId('bCfg');break;case'stats':clickId('bStats');break;case'garage':openGarage();break;case'qsave':quickSave();break;
     case'keys':openKeys();break;case'help':clickId('bHelp');break;}}
 function keyTick(dt){if(!HELD.size)return;const h=id=>HELD.has(id);let c=0;if(h('camL')){camTurn(dt*1.5,0);c=1;}if(h('camR')){camTurn(-dt*1.5,0);c=1;}if(h('camUp')){camTurn(0,dt*0.8);c=1;}if(h('camDn')){camTurn(0,-dt*0.8);c=1;}if(h('zoomIn')){camZoom(Math.exp(-dt*1.1));c=1;}if(h('zoomOut')){camZoom(Math.exp(dt*1.1));c=1;}
   if(DRIVE.on||c)return;
   camGoal=null;const has=id=>HELD.has(id);
   if(has('camL'))cam.yaw+=dt*1.6;if(has('camR'))cam.yaw-=dt*1.6;
-  const sp=DRIVE.on?0:dt*520;if(has('panF'))panBy(0,sp);if(has('panB'))panBy(0,-sp);if(has('panL'))panBy(sp,0);if(has('panR'))panBy(-sp,0);
+  const sp=DRIVE.on?0:dt*520;if(has('panF')||has('arU'))panBy(0,sp);if(has('panB')||has('arD'))panBy(0,-sp);if(has('panL')||has('arL'))panBy(sp,0);if(has('panR')||has('arR'))panBy(-sp,0); // arU など＝工房で押している矢印キー
   if(has('zoomIn'))cam.dist=clamp(cam.dist*Math.exp(-dt*1.4),4,140);if(has('zoomOut'))cam.dist=clamp(cam.dist*Math.exp(dt*1.4),4,140);}
+const keyCtx=id=>{const a=KEYACTS.find(x=>x[0]===id);return a&&a[5]?1:0;};
 const typing=()=>{const a=document.activeElement;return a&&(['INPUT','TEXTAREA','SELECT'].includes(a.tagName)||a.isContentEditable);};
 addEventListener('keydown',e=>{
   if(keyBinding){e.preventDefault();const n=keyName(e);if(!n)return;if(n==='Escape'){keyBinding=null;renderKeys();return;}
-    for(const k in KEYMAP)if(KEYMAP[k]===n&&k!==keyBinding)KEYMAP[k]='';KEYMAP[keyBinding]=n;keyBinding=null;saveKeys();renderKeys();return;}
+    for(const k in KEYMAP)if(KEYMAP[k]===n&&k!==keyBinding&&keyCtx(k)===keyCtx(keyBinding))KEYMAP[k]='';KEYMAP[keyBinding]=n;keyBinding=null;saveKeys();renderKeys();return;}
   if(typing())return;const n=keyName(e);if(!n)return;
-  let id=null;for(const a of KEYACTS)if(KEYMAP[a[0]]===n){id=a[0];break;}
+  let id=null;const find=(c,m)=>{const a=KEYACTS.find(a=>!!a[5]===c&&KEYMAP[a[0]]===m);return a?a[0]:null;};
+  if(DRIVE.on)id=find(true,n)||(n.startsWith('Shift+')&&(KEYACTS.find(a=>a[4]&&KEYMAP[a[0]]===n.slice(6))||[])[0])||null;if(!id)id=find(false,n); // 運転中は Shift を押したままでも走れる
   if(!id&&n==='Ctrl+Shift+z')id='redo';if(!id&&n==='Backspace'&&KEYMAP.del==='Delete')id='del';
   if(!id)return;e.preventDefault();const A=KEYACTS.find(a=>a[0]===id);
   if(A[4]){HELD.add(id);return;}if(e.repeat&&!['lvUp','lvDown','angL','angR','undo','redo'].includes(id))return;keyAction(id);});
@@ -1147,10 +1152,10 @@ addEventListener('blur',()=>HELD.clear());
 // キー設定の画面
 function openKeys(){document.getElementById('keyp').style.display='flex';renderKeys();}
 function renderKeys(){const box=document.getElementById('keyList');let h='',g='';
-  for(const [id,n,def,grp] of KEYACTS){if(grp!==g){g=grp;h+=`<div class="kg">${grp}</div>`;}
+  for(const [id,n,def,grp] of KEYACTS){if(grp!==g){g=grp;h+=`<div class="kg">${grp}</div>`;if(grp==='運転')h+='<div class="kr"><span>アクセル・バック・ハンドル（変えられません。工房では画面が動きます）</span><b>↑ ↓ ← →</b></div>';}
     h+=`<div class="kr"><span>${n}</span><button data-kb="${id}" class="${keyBinding===id?'on':''}">${keyBinding===id?'キーを押す…':keyLabel(KEYMAP[id])}</button>${KEYMAP[id]!==def?`<button data-kd="${id}" title="初期に戻す">↺</button>`:''}</div>`;}
   box.innerHTML=h;box.querySelectorAll('[data-kb]').forEach(b=>b.onclick=()=>{keyBinding=b.dataset.kb;HELD.clear();renderKeys();});
-  box.querySelectorAll('[data-kd]').forEach(b=>b.onclick=()=>{const a=KEYACTS.find(x=>x[0]===b.dataset.kd);for(const k in KEYMAP)if(KEYMAP[k]===a[2])KEYMAP[k]='';KEYMAP[a[0]]=a[2];saveKeys();renderKeys();});}
+  box.querySelectorAll('[data-kd]').forEach(b=>b.onclick=()=>{const a=KEYACTS.find(x=>x[0]===b.dataset.kd);for(const k in KEYMAP)if(KEYMAP[k]===a[2]&&keyCtx(k)===keyCtx(a[0]))KEYMAP[k]='';KEYMAP[a[0]]=a[2];saveKeys();renderKeys();});}
 document.getElementById('keyReset').onclick=()=>{try{localStorage.removeItem('crawlerKeys')}catch(e){}loadKeys();keyBinding=null;renderKeys();toast('キーの割り当てを初期設定に戻しました');};
 document.getElementById('keyClose').onclick=()=>{keyBinding=null;document.getElementById('keyp').style.display='none';};
 document.getElementById('bKeys').onclick=openKeys;
@@ -1215,8 +1220,9 @@ function driveStep(dt,last){const [t0,s0]=driveInput();let t=t0,s=s0,q0=lwInput(
   const L2=L/2,gF=groundH(VEH.x+fx*L2,VEH.z+fz*L2),gB=groundH(VEH.x-fx*L2,VEH.z-fz*L2);const grade=(gF-gB)/L;
   if(last||VEH._rg==null)VEH._rg=mvRough(VEH.x,VEH.z);const mv=mvDrive(t,grade,VEH._rg,surfAt(VEH.x,VEH.z)),vmax=mv.vmax*TN.drvV;burnFuel(Math.abs(VEH.v)*dt/1000*mv.fuel,0); // 走りの仕組み（js/drive.js）
   if(VEH.tip){t=0;s=0;}
-  const tgt=t>=0?t*vmax:t*vmax*0.45;{const spdUp=Math.abs(tgt)>Math.abs(VEH.v)&&tgt*VEH.v>=0,a=(spdUp?mv.acc*TN.drvA:mv.dec*TN.drvB)*dt;VEH.v+=clamp(tgt-VEH.v,-a,a);}
-  const pivot=t===0;const om=pivot?mv.pivot:mv.turn*(1-0.35*Math.min(1,Math.abs(VEH.v)/Math.max(1,vmax)));{const w=s*om*TN.drvT*(VEH.v<-0.2?-1:1),a=om*TN.drvT*3.2*dt;VEH.om=(VEH.om||0)+clamp(w-(VEH.om||0),-a,a);if(VEH.tip)VEH.om=0;}const nh=VEH.h+VEH.om*dt; // 曲がり始めと終わりはなめらかに
+  const br=!TC.on&&HELD.has('brake')&&!CITYUI.open;if(br)t=0; // ブレーキ（スペース）
+  const tgt=t>=0?t*vmax:t*vmax*0.45;{const spdUp=Math.abs(tgt)>Math.abs(VEH.v)&&tgt*VEH.v>=0,a=(spdUp?mv.acc*TN.drvA:mv.dec*TN.drvB*(br?TN.drvK:1))*dt;VEH.v+=clamp(tgt-VEH.v,-a,a);}
+  const pivot=t===0;const om=pivot?mv.pivot:mv.turn*(1-0.35*Math.min(1,Math.abs(VEH.v)/Math.max(1,vmax)));{const w=s*om*TN.drvT*(VEH.v<-0.2||(t<0&&VEH.v<=0.2)?-1:1),a=om*TN.drvT*3.2*dt;VEH.om=(VEH.om||0)+clamp(w-(VEH.om||0),-a,a);if(VEH.tip)VEH.om=0;}const nh=VEH.h+VEH.om*dt; // 曲がり始めと終わりはなめらかに
   const nx=VEH.x+fx*VEH.v*dt,nz=VEH.z+fz*VEH.v*dt;
   const mdir=Math.abs(VEH.v)>0.05?Math.sign(VEH.v):Math.sign(t),mb=VEH.tip?null:mobBlock(nx,nz,mdir);
   let hit=mb?null:hitRock(nx,nz,nh);if(mb){mobStuck(mb,Math.abs(VEH.v),mdir);VEH.h=nh;VEH.v=-mdir*Math.min(0.4,Math.abs(VEH.v)*0.2);}
@@ -1238,9 +1244,9 @@ function driveStep(dt,last){const [t0,s0]=driveInput();let t=t0,s=s0,q0=lwInput(
   if(last)updateHud(st);}
 // ワールド座標 → 車両中心の座標（描画用）
 function worldMatrix(){return M4.mul(M4.tr(0,-VEH.y,0),M4.mul(M4.ry(VEH.h),M4.tr(-VEH.x,0,-VEH.z)));}
-function startDrive(){if(DRIVE.on)return;DRIVE.on=true;if(editMode!=='view')setEditMode('view');if(mode!=='out')setMode('out');curView='iso';planView=false;
+function startDrive(){if(DRIVE.on)return;DRIVE.on=true;if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();if(editMode!=='view')setEditMode('view');if(mode!=='out')setMode('out');curView='iso';planView=false;
   VEH.y=groundH(VEH.x,VEH.z);recenterTerrain();setDriveCam();document.getElementById('side').classList.add('hide');document.getElementById('drivehud').style.display='block';document.getElementById('bDrive').textContent='■ 運転をやめる';vnUpdate();document.getElementById('bDrive').classList.add('on');
-  const c=cityAt(VEH.x,VEH.z);toast(c?`${c.name}から出発します。左下の十字キー（キーボードは矢印キーかW/A/S/D）で運転します`:'左下の十字キー（キーボードは矢印キーかW/A/S/D）で運転します');renderViewBar();}
+  const c=cityAt(VEH.x,VEH.z);toast((c?`${c.name}から出発します。`:'')+'左下の十字キー（キーボードは矢印キー）で運転します');renderViewBar();}
 function stopDrive(){if(!DRIVE.on)return;DRIVE.on=false;VEH.v=0;speedNow=0;driving=false;STICK.x=STICK.y=0;DPAD.clear();document.getElementById('drivehud').style.display='none';document.getElementById('bDrive').textContent='▶ 運転';vnUpdate();document.getElementById('bDrive').classList.remove('on');saveWorld();
   const c=cityAt(VEH.x,VEH.z);toast(c?`${c.name}に停車しました。ここでは改造できます`:'停車しました（改造は都市の中でだけできます）');}
 /* カメラ（作者の指示 2026-12-20「切り替わりの角度を廃止して、滑らかに」「もっと上を向けるように」「滑らかな左右移動」）：
@@ -1275,16 +1281,25 @@ function updateHud(st){const el=document.getElementById('hudTxt');if(!el)return;
     {const mh=mobHud();if(mh)cards.unshift(mh);}
     const h=WRN.html+cards.map(c=>`<div class="hc">${c.replace(/^<br>/,'')}</div>`).join('');if(!hc._mob){hc._mob=1;hc.addEventListener('click',e=>{if(e.target&&e.target.id==='bRight')mobRight();});}if(hc._h!==h){hc._h=h;hc.innerHTML=h;toastTop();}}
   drawMinimap();}
-// 十字キー（左下）と矢印キー
-(function(){const pad=document.getElementById('dpad');if(!pad)return;const owner=new Map();
-  const upd=()=>pad.querySelectorAll('[data-dp]').forEach(b=>b.classList.toggle('on',DPAD.has(b.dataset.dp)));
-  pad.querySelectorAll('[data-dp]').forEach(b=>{b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();b.setPointerCapture(e.pointerId);owner.set(e.pointerId,b.dataset.dp);DPAD.add(b.dataset.dp);upd();});
-    const end=e=>{const d=owner.get(e.pointerId);if(d==null)return;owner.delete(e.pointerId);if(![...owner.values()].includes(d))DPAD.delete(d);upd();};
-    b.addEventListener('pointerup',end);b.addEventListener('pointercancel',end);b.addEventListener('lostpointercapture',end);});
-  const AK={ArrowUp:'u',ArrowDown:'d',ArrowLeft:'l',ArrowRight:'r'};
-  addEventListener('keydown',e=>{if(!DRIVE.on||!AK[e.key]||typing())return;e.preventDefault();DPAD.add(AK[e.key]);upd();},true);
-  addEventListener('keyup',e=>{if(!AK[e.key])return;DPAD.delete(AK[e.key]);upd();},true);
-  addEventListener('blur',()=>{DPAD.clear();upd();});})();
+// 十字キー（左下）と矢印キー（作者の指示 2026-12-22）：上＝アクセル・下＝バック・左右＝ハンドル
+//  画面の十字キーは、全体で1つの面。指を離さずにすべらせると向きが変わり、角の方では2つ同時（斜め）になる。真ん中は「離した」のと同じ
+(function(){const pad=document.getElementById('dpad');if(!pad)return;const touch=new Map(),keys=new Set(),DIR=['u','d','l','r'],SIDE=['sl','sr'];
+  const upd=()=>{const on=new Set(keys);for(const v of touch.values())for(const d of v)on.add(d);for(const d of[...DIR,...SIDE])on.has(d)?DPAD.add(d):DPAD.delete(d);
+    pad.querySelectorAll('[data-dp]').forEach(b=>b.classList.toggle('on',DPAD.has(b.dataset.dp)));};
+  const at=e=>{const r=pad.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*2-1,y=(e.clientY-r.top)/r.height*2-1;if(Math.hypot(x,y)<0.2)return[];
+    const a=Math.atan2(y,x)*180/Math.PI,o=[],near=c=>Math.abs((a-c+540)%360-180)<65;if(near(-90))o.push('u');if(near(90))o.push('d');if(near(180))o.push('l');if(near(0))o.push('r');return o;};
+  pad.addEventListener('pointerdown',e=>{if(e.button)return;e.preventDefault();e.stopPropagation();const b=e.target.closest('[data-dp]'),d=b&&b.dataset.dp;try{pad.setPointerCapture(e.pointerId);}catch(x){}
+    const t=SIDE.includes(d)?[d]:at(e);t.side=SIDE.includes(d);touch.set(e.pointerId,t);upd();});
+  pad.addEventListener('pointermove',e=>{const t=touch.get(e.pointerId);if(!t||t.side)return;touch.set(e.pointerId,at(e));upd();});
+  const end=e=>{if(touch.delete(e.pointerId))upd();};for(const n of['pointerup','pointercancel'])addEventListener(n,end,true);pad.addEventListener('lostpointercapture',end);
+  pad.addEventListener('contextmenu',e=>e.preventDefault());
+  const AK={ArrowUp:'u',ArrowDown:'d',ArrowLeft:'l',ArrowRight:'r'},ak=e=>AK[e.key]||AK[e.code];
+  const HK={u:'arU',d:'arD',l:'arL',r:'arR'},busy=()=>document.body.classList.contains('titling')||CITYUI.open||[...document.querySelectorAll('.modal,#help')].some(m=>m.offsetParent!==null||getComputedStyle(m).display!=='none');
+  addEventListener('keydown',e=>{const k=ak(e);if(!k||keyBinding||e.ctrlKey||e.altKey||e.metaKey||typing())return;if(!DRIVE.on&&busy())return;e.preventDefault();if(DRIVE.on){keys.add(k);upd();}else HELD.add(HK[k]);},true);
+  addEventListener('keyup',e=>{const k=ak(e);if(!k)return;HELD.delete(HK[k]);if(keys.delete(k))upd();},true);
+  addEventListener('blur',()=>{keys.clear();touch.clear();upd();});
+  // 運転中に押したボタンが、次のスペースや Enter でもう一度押されないようにする
+  addEventListener('click',e=>{const b=DRIVE.on&&e.detail&&e.target.closest&&e.target.closest('button');if(b)b.blur();});})();
 document.getElementById('bDriveCam').onclick=()=>setDriveCam();
 document.querySelectorAll('#hudCam [data-dc]').forEach(b=>{const v=b.dataset.dc;camHold(b,v[0],+v.slice(1));});
 document.getElementById('bWx').onclick=()=>{WX.mode=(WX.mode+1)%3;WX.storm=WX.mode===2;wxLabel();if(!timeScale)wxTick(9);toast(['天気を自動にしました（場所と時刻で変わります）','晴れにしました','砂嵐が来ました。遠くが見えなくなります'][WX.mode]);};

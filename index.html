@@ -161,7 +161,7 @@ button.alert.on{background:var(--red);border-color:var(--red);color:#fff}
 .modal .gb{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;max-width:220px}.modal .gb button{padding:5px 8px;font-size:13px}
 #hudTop{top:62px;left:50%;transform:translateX(-50%);display:flex;gap:10px;align-items:center;padding:6px 12px;font-size:14px;z-index:4}
 #hudTop b{font-size:18px;color:var(--ac)}#hudTop button{padding:4px 8px;font-size:13px}
-#dpad{position:fixed;left:100px;bottom:20px;display:grid;grid-template-columns:repeat(3,58px);grid-template-rows:repeat(3,58px);gap:4px;z-index:4;touch-action:none;user-select:none;-webkit-user-select:none}
+#dpad{position:fixed;left:100px;bottom:20px;display:grid;grid-template-columns:repeat(3,64px);grid-template-rows:repeat(3,64px);gap:4px;z-index:4;-webkit-touch-callout:none;touch-action:none;user-select:none;-webkit-user-select:none}
 #dpad button{font-size:22px;padding:0;border-radius:12px;background:rgba(24,22,20,.7);border:2px solid rgba(255,220,170,.35);color:#f1e6d4;touch-action:none}
 #dpad button.on{background:rgba(240,162,74,.9);color:#222}
 #dpad small{display:block;font-size:12px;line-height:1.1}
@@ -258,7 +258,7 @@ body.short #tabs .tsr{gap:4px}body.short #tabs .ts button,body.short #opts .it{m
 @media (max-width:1150px){#top button{padding-left:8px;padding-right:8px}}
 @media (max-width:900px){body:not(.land) #tabs .tg em,body:not(.land) #tabs .tg i{display:none}}
 /* スマホで運転中：視点は右のカメラの小窓で動かせるので、階と視点の小窓は出さない。地図は小さく */
-body.short.drv #lvbar,body.short.drv #viewbar{display:none}body.short #minimap{width:104px;height:104px;bottom:6px}body.short #hudCam{bottom:auto;top:52px;max-height:calc(100vh - 170px);overflow-y:auto;gap:3px}body.short #hudCam button{min-height:34px;padding:3px 0}body.short #bmMapBtn{bottom:76px!important}body.short #dpad{left:16px;bottom:10px}body.short #hudTop{top:50px;left:10px;transform:none;max-width:calc(100vw - 262px);padding:8px 10px 4px}body.short #buildBadge{display:none!important}body.short #hudCards{left:calc((100vw - 250px)/2);top:112px}
+body.short.drv #lvbar,body.short.drv #viewbar{display:none}body.short #minimap{width:104px;height:104px;bottom:6px}body.short #hudCam{bottom:auto;top:52px;max-height:calc(100vh - 170px);overflow-y:auto;gap:3px}body.short #hudCam button{min-height:34px;padding:3px 0}body.short #bmMapBtn{bottom:76px!important}body.short #dpad{left:16px;bottom:10px;grid-template-columns:repeat(3,58px);grid-template-rows:repeat(3,58px)}body.short #hudTop{top:50px;left:10px;transform:none;max-width:calc(100vw - 262px);padding:8px 10px 4px}body.short #buildBadge{display:none!important}body.short #hudCards{left:calc((100vw - 250px)/2);top:112px}
 body.short.tst #hudTop{display:none}body.short #tcPanel{left:10px!important;bottom:6px!important;transform:none!important;max-width:calc(100vw - 268px)!important;max-height:44vh;overflow-y:auto}body.short #cbPanel{left:10px!important;top:50px!important;max-height:calc(56vh - 62px)!important;width:calc(100vw - 268px)!important}
 @media (max-width:560px){body.drv #lvbar,body.drv #viewbar{display:none}body.drv #minimap{width:110px;height:110px}body.drv #hudCam{bottom:190px}#buildBadge{display:none!important}body.drv #dpad{left:10px;bottom:14px;grid-template-columns:repeat(3,52px);grid-template-rows:repeat(3,52px)}}
 body.drv:not(.short) #hudTop{top:72px}
@@ -392,56 +392,57 @@ body:not(.land) #lvbar,body:not(.land) #viewbar{max-height:var(--bh,none);overfl
     <li>「範囲選択」で家具をまとめて選び、移動・複製・撤去や、「型」として保存ができます</li>
     <li>車体の上をドラッグすると画面が動き、車体の外（荒野）をドラッグすると視点が回ります</li>
     <li>2本指で、つまんでズーム・ずらして移動・ひねって回転ができます。左の「回す」の⟲⟳△▽でも回せます（マウスはホイールボタンかShift＋ドラッグで回転、右ボタンのドラッグで移動）</li>
-    <li>「▶ 運転」で荒野を走れます。左下の十字キー（キーボードは矢印キーかW/A/S/D）で、上下で前進・後退、左右だけでその場旋回、上下と一緒に押すと進みながら曲がります。、右下の小地図に都市と道が出ます。道は速く、砂地や岩場、上り坂は遅くなります。岩や崖は通れません</li>
+    <li>「▶ 運転」で荒野を走れます。左下の十字キー（キーボードは矢印キーかW/A/S/D）の上がアクセル、下がバック、左右がハンドルです。左右だけならその場で旋回します。画面の十字キーは、指を離さずにすべらせると向きが変わり、角の方では斜め（進みながら曲がる）になります。スペースはブレーキ、Enterで運転をやめます。右下の小地図に都市と道が出ます。道は速く、砂地や岩場、上り坂は遅くなります。岩や崖は通れません</li>
+    <li>運転中の視点：マウスのホイールを回すと寄る・離れる、ホイールを押したまま（左ボタンでも）動かすと回る、右ボタンで動かすと横へずれます。ホイールを押して離すか、Cキーで車両の後ろへ戻ります。指なら、1本でなぞると回り、2本で広げる・すぼめると寄る・離れる、2本でずらすと横へずれます。「視点を戻す」で後ろへ戻ります</li>
     <li>改造（外観・内部の編集）は都市の中に停まっているときだけできます。「≡」メニューの「どこでも改造」でどこでも改造できるようにもなります</li>
     <li>上の「🚚 車庫」で、いくつもの車両に名前を付けて保存・読み込みできます。見本から新しい車両も作れます</li>
-    <li>キーボードでも操作できます（「⌨」で割り当てを確認・変更）。例：1/2/3＝外観/内部/見る、[ ]＝階、WASD＝画面移動、Q/E＝回す、R＝向き、Delete＝撤去、Ctrl+Z＝戻す、Ctrl+S＝上書き保存</li>
+    <li>キーボードでも操作できます（「⌨」で割り当てを確認・変更）。例：1/2/3＝外観/内部/見る、[ ]＝階、矢印キーかWASD＝画面移動、Q/E＝回す、R＝向き、Delete＝撤去、Ctrl+Z＝戻す、Ctrl+S＝上書き保存</li>
   </ul>
   <button id="helpOk" class="on" style="width:100%">はじめる</button>
 </div></div>
 
-<script src="js/tune-fix.js?v=20261221c"></script>
-<script src="js/tune.js?v=20261221c"></script>
-<script src="js/core.js?v=20261221c"></script>
-<script src="js/vehicle-base.js?v=20261221c"></script>
-<script src="js/truck-room.js?v=20261221c"></script>
-<script src="js/bus-room.js?v=20261221c"></script>
-<script src="js/furn-detail.js?v=20261221c"></script>
-<script src="js/furn-home.js?v=20261221c"></script>
-<script src="js/furn-gear.js?v=20261221c"></script>
-<script src="js/ruins.js?v=20261221c"></script>
-<script src="js/seat.js?v=20261221c"></script>
-<script src="js/seat-data.js?v=20261221c"></script>
-<script src="js/trail-data.js?v=20261221c"></script>
-<script src="js/map.js?v=20261221c"></script>
-<script src="js/human-gl.js?v=20261221c"></script>
-<script src="js/game.js?v=20261221c"></script>
-<script src="js/land.js?v=20261221c"></script>
-<script src="js/house.js?v=20261221c"></script>
-<script src="js/signs.js?v=20261221c"></script>
-<script src="js/field-data.js?v=20261221c"></script>
-<script src="js/sample-data.js?v=20261221c"></script>
-<script src="js/vehicle.js?v=20261221c"></script>
-<script src="js/body-blocks.js?v=20261221c"></script>
-<script src="js/cycle.js?v=20261221c"></script><script src="js/frame.js?v=20261221c"></script>
-<script src="js/start.js?v=20261221c"></script>
-<script src="js/vehicle-late.js?v=20261221c"></script>
-<script src="js/rv-parts.js?v=20261221c"></script>
-<script src="js/rv-truck.js?v=20261221c"></script>
-<script src="js/bus-late.js?v=20261221c"></script>
-<script src="js/drive.js?v=20261221c"></script>
-<script src="js/legwalk.js?v=20261221c"></script>
-<script src="js/suit.js?v=20261221c"></script>
-<script src="js/human.js?v=20261221c"></script>
-<script src="js/human-sit.js?v=20261221c"></script>
-<script src="js/human-hair.js?v=20261221c"></script>
-<script src="js/human-chara.js?v=20261221c"></script>
-<script src="js/legs-late.js?v=20261221c"></script>
-<script src="js/ui.js?v=20261221c"></script>
-<script src="js/ghost.js?v=20261221c"></script>
-<script src="js/paint-cat.js?v=20261221c"></script>
-<script src="js/sound.js?v=20261221c"></script>
-<script src="js/econ.js?v=20261221c"></script>
-<script>/* 調整パネル：アドレスの最後に ?debug=1 を付けたときだけ読む */if(TNDEBUG)document.write('<script src="js/debug.js?v=20261221c"><\/script>');</script>
+<script src="js/tune-fix.js?v=20261222a"></script>
+<script src="js/tune.js?v=20261222a"></script>
+<script src="js/core.js?v=20261222a"></script>
+<script src="js/vehicle-base.js?v=20261222a"></script>
+<script src="js/truck-room.js?v=20261222a"></script>
+<script src="js/bus-room.js?v=20261222a"></script>
+<script src="js/furn-detail.js?v=20261222a"></script>
+<script src="js/furn-home.js?v=20261222a"></script>
+<script src="js/furn-gear.js?v=20261222a"></script>
+<script src="js/ruins.js?v=20261222a"></script>
+<script src="js/seat.js?v=20261222a"></script>
+<script src="js/seat-data.js?v=20261222a"></script>
+<script src="js/trail-data.js?v=20261222a"></script>
+<script src="js/map.js?v=20261222a"></script>
+<script src="js/human-gl.js?v=20261222a"></script>
+<script src="js/game.js?v=20261222a"></script>
+<script src="js/land.js?v=20261222a"></script>
+<script src="js/house.js?v=20261222a"></script>
+<script src="js/signs.js?v=20261222a"></script>
+<script src="js/field-data.js?v=20261222a"></script>
+<script src="js/sample-data.js?v=20261222a"></script>
+<script src="js/vehicle.js?v=20261222a"></script>
+<script src="js/body-blocks.js?v=20261222a"></script>
+<script src="js/cycle.js?v=20261222a"></script><script src="js/frame.js?v=20261222a"></script>
+<script src="js/start.js?v=20261222a"></script>
+<script src="js/vehicle-late.js?v=20261222a"></script>
+<script src="js/rv-parts.js?v=20261222a"></script>
+<script src="js/rv-truck.js?v=20261222a"></script>
+<script src="js/bus-late.js?v=20261222a"></script>
+<script src="js/drive.js?v=20261222a"></script>
+<script src="js/legwalk.js?v=20261222a"></script>
+<script src="js/suit.js?v=20261222a"></script>
+<script src="js/human.js?v=20261222a"></script>
+<script src="js/human-sit.js?v=20261222a"></script>
+<script src="js/human-hair.js?v=20261222a"></script>
+<script src="js/human-chara.js?v=20261222a"></script>
+<script src="js/legs-late.js?v=20261222a"></script>
+<script src="js/ui.js?v=20261222a"></script>
+<script src="js/ghost.js?v=20261222a"></script>
+<script src="js/paint-cat.js?v=20261222a"></script>
+<script src="js/sound.js?v=20261222a"></script>
+<script src="js/econ.js?v=20261222a"></script>
+<script>/* 調整パネル：アドレスの最後に ?debug=1 を付けたときだけ読む */if(TNDEBUG)document.write('<script src="js/debug.js?v=20261222a"><\/script>');</script>
 </body>
 </html>
