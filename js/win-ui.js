@@ -4,16 +4,16 @@
    ・畳む：小窓の上のバーを押すと、バーと名前だけになる。もう一度押すと開く。いつも出ている小窓だけ、畳んだことを覚える（crawlerUiFold）
    ・縮めるのは scale（見た目の倍率）。文字と並びはそのままなので、縮めても折り返しや切れ方は変わらない。画面の場所は getBoundingClientRect で測る
    データ（WK・WF・winK）は js/game.js の「浮いている小窓」の前にある。start.js より前に読む */
-const WFKEEP=new Set(['side','lvbar','viewbar','hudTop','hudCam','pal','adjWin']);
+const WFKEEP=new Set(['side','lvbar','viewbar','hudTop','pal','adjWin']);
 // 縮めるときに動かさない点。画面のふちに付いている小窓は、そのふち側。translate(-50%…) で置いてある小窓は 0 0
-const WORG={side:'100% 0',lvbar:'0 0',viewbar:'0 0',confirm:'0 0',bkConf:'0 0',selp:'0 0',hudTop:'0 0',hudCam:'100% 100%',topMenu:'100% 0',funcp:'100% 0',perfBox:'0 0',tcPanel:'0 100%',cbPanel:'0 0',sndBox:'50% 0',winMove:'50% 0',garageBox:'50% 50%',keypBox:'50% 50%',helpBox:'50% 50%',crewBox:'50% 50%',cbPickBox:'50% 50%'};
+const WORG={side:'100% 0',lvbar:'0 0',viewbar:'0 0',confirm:'0 0',bkConf:'0 0',selp:'0 0',hudTop:'0 0',hudCam:'100% 100%',hudSky:'100% 100%',topMenu:'100% 0',funcp:'100% 0',perfBox:'0 0',tcPanel:'0 100%',cbPanel:'0 0',sndBox:'50% 0',winMove:'50% 0',garageBox:'50% 50%',keypBox:'50% 50%',helpBox:'50% 50%',crewBox:'50% 50%',cbPickBox:'50% 50%'};
 const WSCSS=document.head.appendChild(document.createElement('style'));
 const wkSave=()=>{try{localStorage.setItem('crawlerUiSize',JSON.stringify(WK));}catch(e){}};let wfSave=()=>{try{localStorage.setItem('crawlerUiFold',JSON.stringify({on:[...WF.on].filter(i=>WFKEEP.has(i)),sh:WF.sh,l:UIL.on}));}catch(e){}};
 function winScale(){const o=[];
   for(const id in WORG){const k=winK(id);if(k!==1)o.push(`#${id}{scale:${k};transform-origin:${WORG[id]};--wk:${k}}`);}
   // 真ん中に出る画面は、縮めても画面の幅をいっぱいに使う（中身がたくさん見える）
   for(const[id,W,H]of[['garageBox',940,760],['keypBox',520],['helpBox',520],['crewBox',520],['cbPickBox',520]]){const k=winK(id);if(k!==1)o.push(`#${id}:not(.pfold){flex:none;width:min(${W}px,calc((100vw - 24px)/${k}))${H?`;height:min(${H}px,calc((100vh - 40px)/${k}))`:''}}`);}
-  {const k=winK('hudCam');if(k!==1)o.push('body.short #hudCam,body.tst #hudCam{transform-origin:100% 0}');}
+  {const k=winK('hudCam');if(k!==1)o.push('body.tst #hudCam,body.tst #hudSky{transform-origin:100% 0}');}
   {const k=winK('sndBox');o.push(`#sndBox{max-height:calc((100vh - 66px)/${k});overflow-y:auto}`);}
   {const k=winK('topMenu');o.push(`#topMenu{max-width:calc((100vw - 16px)/${k});max-height:calc((100vh - 76px)/${k})!important;overflow-y:auto}body.short #topMenu{max-height:calc((100vh - 56px)/${k})!important}`);}
   for(const id of['lvbar','viewbar']){const k=winK(id);if(k!==1)o.push(`body:not(.land) #${id}{max-height:calc(var(--bh,100vh)/${k})}body.short #${id}{max-height:calc((100vh - 58px)/${k})}`);}
@@ -66,7 +66,7 @@ const winTouched=()=>{if(WUNDO&&!WRB){WUNDO=null;winResetLbl();}};
 function winResetAll(){WRB=true;try{winReset0();}finally{WRB=false;}winResetLbl();}
 function winReset0(){WUNDO={};for(const k of WRK)WUNDO[k]=localStorage.getItem(k);for(const k of WRK)if(!/AdjWin/.test(k))localStorage.removeItem(k);for(const k of['crawlerAdjWin','crawlerAdjWinL']){try{const o=JSON.parse(localStorage.getItem(k)||'null');if(o){o.dx=o.dy=0;localStorage.setItem(k,JSON.stringify(o));}}catch(e){}}
   for(const id of[...WF.on]){const el=document.getElementById(id);if(el)el.classList.remove('pfold');}WF.on.clear();WF.sh={};wfSave();ADJ.dx=ADJ.dy=0;adjSave();pdReset();WK.all=1;WK.pad=1;WK.id={};winSized();dispatchEvent(new Event('resize'));}
-addEventListener('pointerdown',e=>{const el=e.target.closest&&e.target.closest('#hudTop,#hudCam,#lvbar,#viewbar,#funcp,#side,#perfBox');if(!el||el.classList.contains('wtop'))return;document.querySelectorAll('.wtop').forEach(x=>x.classList.remove('wtop'));el.classList.add('wtop');},true);
+addEventListener('pointerdown',e=>{const el=e.target.closest&&e.target.closest('#hudTop,#hudCam,#hudSky,#lvbar,#viewbar,#funcp,#side,#perfBox');if(!el||el.classList.contains('wtop'))return;document.querySelectorAll('.wtop').forEach(x=>x.classList.remove('wtop'));el.classList.add('wtop');},true);
 /* ---- 小窓の中身が作り直されても、バーが消えないようにする ---- */
 {const _g=pdGrip,seen=new WeakSet();pdGrip=function(el){_g(el);if(!el.id||seen.has(el)||!el.querySelector(':scope>.pgrip'))return;seen.add(el);new MutationObserver(()=>{if(!el.querySelector(':scope>.pgrip'))_g(el);}).observe(el,{childList:true});};}
 /* ---- 「≡」のいちばん上：大きさを選ぶ ---- */
@@ -77,9 +77,9 @@ function winSizeUi(){const b=document.getElementById('wkBox');if(b)b.innerHTML=`
     const f=b.querySelector(q.dataset.wka?`[data-wka="${q.dataset.wka}"]`:`[data-wkp="${q.dataset.wkp}"]`);if(f)f.focus({preventScroll:true});});}
 /* ---- 「▣ 小窓を1つずつ変える」の小窓に、大きさと畳むボタンを足す（バーを押せなくても同じことができる） ---- */
 {const _m=winMoveUi;winMoveUi=function(show){const r=_m.apply(this,arguments),w=document.getElementById('winMove');if(show===false||!w||!WMV)return r;
-    const f=WF.on.has(WMV),d=document.createElement('div');d.innerHTML=`<div class="wkl">大きさ</div><div class="wkr">${wkBtns('wk1',winK(WMV))}</div><button data-wf style="width:100%;margin-top:6px">${f?'▾ 開く':'▴ バーだけに畳む'}</button><div class="wkl" style="margin-top:8px">場所</div>`;
+    const f=WF.on.has(WMV),d=document.createElement('div');d.innerHTML=`<div class="wkl">大きさ</div><div class="wkr">${wkBtns('wk1',winK(WMV))}</div>${WMV==='hudCam'||WMV==='hudSky'?'':`<button data-wf style="width:100%;margin-top:6px">${f?'▾ 開く':'▴ バーだけに畳む'}</button>`}<div class="wkl" style="margin-top:8px">場所</div>`;
     w.querySelector('[data-wd]').parentElement.before(d);
-    d.querySelectorAll('[data-wk1]').forEach(b=>b.onclick=()=>winSetOne(WMV,+b.dataset.wk1));d.querySelector('[data-wf]').onclick=()=>winFold(WMV);if(w.dataset.for!==WMV){w.dataset.for=WMV;winAside(w,document.getElementById(WMV));}return r;};}
+    d.querySelectorAll('[data-wk1]').forEach(b=>b.onclick=()=>winSetOne(WMV,+b.dataset.wk1));{const q=d.querySelector('[data-wf]');if(q)q.onclick=()=>winFold(WMV);}if(w.dataset.for!==WMV){w.dataset.for=WMV;winAside(w,document.getElementById(WMV));}return r;};}
 // 設定の小窓は、選んだ小窓を隠さない所へよける（自分で動かしてあるときは、そのまま）
 function winAside(w,t){if(!t||t===w||PD.off.winMove)return;const s=w.style;s.marginLeft='0';s.left='0px';s.top='0px';delete PD.fix.winMove;pdApply();const a=w.getBoundingClientRect(),r=t.getBoundingClientRect(),W=a.width,H=Math.min(a.height,innerHeight-70),b=UIL.short?50:66;let B=null;
   for(const[x,y]of[[(innerWidth-W)/2,b+14],[(innerWidth-W)/2,r.bottom+10],[(innerWidth-W)/2,innerHeight-H-8],[(innerWidth-W)/2,r.top-H-10],[r.right+10,b+14],[r.left-W-10,b+14]]){const X=clamp(x,8,Math.max(8,innerWidth-W-8)),Y=clamp(y,b,Math.max(b,innerHeight-H-8)),o=Math.max(0,Math.min(X+W,r.right)-Math.max(X,r.left))*Math.max(0,Math.min(Y+H,r.bottom)-Math.max(Y,r.top));if(!B||o<B[2]-1)B=[X,Y,o];}
@@ -88,7 +88,7 @@ function winAside(w,t){if(!t||t===w||PD.off.winMove)return;const s=w.style;s.mar
 .pgrip{left:0;right:0;width:auto;margin:0;height:16px;max-width:200px;margin:0 auto;cursor:pointer}
 .pgrip::before{left:50%;right:auto;width:44px;margin-left:-22px;top:5px}
 .panel>.pgrip:not(.x)::after,#funcp>.pgrip::after,#perfBox>.pgrip::after{content:'';position:absolute;left:calc(50% + 27px);top:4px;border:4px solid transparent;border-top:0;border-bottom:5px solid #e8a040}
-#lvbar:not(.pfold),#viewbar:not(.pfold){padding-top:14px!important}#hudTop,#hudCam,#lvbar,#viewbar{z-index:6}#funcp{z-index:7!important}
+#lvbar:not(.pfold),#viewbar:not(.pfold){padding-top:14px!important}#hudTop,#lvbar,#viewbar{z-index:6}#funcp{z-index:7!important}
 .pfold{width:auto!important;min-width:0!important;height:auto!important;min-height:0!important;max-height:none!important;padding:0!important;overflow:visible!important;grid-template-columns:auto!important;grid-template-rows:auto!important;gap:0!important}
 .pfold>*:not(.pgrip):not(#adjWin){display:none!important}
 .pfold>.pgrip{position:static;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;height:calc(36px/var(--wk,1));min-width:calc(92px/var(--wk,1));max-width:none;margin:0;padding:0 calc(14px/var(--wk,1));grid-area:auto}
@@ -96,7 +96,7 @@ function winAside(w,t){if(!t||t===w||PD.off.winMove)return;const s=w.style;s.mar
 .panel.pfold>.pgrip:not(.x)::after,.pfold>.pgrip.pgrip::after{content:attr(data-n) ' ▾';position:static;border:0;font-size:calc(13px/var(--wk,1));line-height:1.1;font-weight:600;color:var(--tx);white-space:nowrap}
 #adjWin.pfold{width:auto!important}#adjWin.pfold>.ah{display:flex!important;border-bottom:0}#adjWin .ah{cursor:pointer}#adjWin .ag{transition:transform .15s}
 .modal:has(>.pfold),#crewp:has(>.pfold),#help:has(>.pfold){background:none!important;pointer-events:none}.modal>.pfold,#crewp>.pfold,#help>.pfold{pointer-events:auto}
-#hudTop:not(.pfold),#hudCam:not(.pfold){padding-top:18px!important}
+#hudTop:not(.pfold){padding-top:18px!important}
 #topMenu button{white-space:normal;text-align:left;flex-shrink:0}#wkBox{flex-shrink:0}
 .wkl{font-size:12px;color:var(--dim);padding:2px 4px 4px}.wkr{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:6px}#topMenu .wkr button,#winMove .wkr button{text-align:center;padding:6px 2px;font-size:14px;min-width:0}
 @media (pointer:coarse){.pfold>.pgrip{height:calc(42px/var(--wk,1))}.pgrip{height:calc(18px/var(--wk,1))}}

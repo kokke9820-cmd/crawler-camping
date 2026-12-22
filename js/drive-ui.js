@@ -58,32 +58,28 @@ const gauCol=f=>f>.75?'#7fcf78':f>.35?'#f0b83c':f>0?'#f2553a':'#ff2413';
 /* 計器に速度が出ている間は、上のカードの速度は出さない（同じ数字を2か所に出さない） */
 body.gon #hudTxt .hs>b,body.gon #hudTxt .kmu{display:none}
 /* スマホの横：上のカードは、計器とカメラの間に置く */
-body.short.drv:not(.tst) #hudTop{left:calc(228px + env(safe-area-inset-left));max-width:calc(100vw - 480px);flex-wrap:wrap;gap:4px 8px;transform:none}
-body.short.drv:not(.tst) #toast{left:calc(228px + (100vw - 480px)/2);width:max-content;max-width:calc(100vw - 480px)}
-body.short.drv:not(.tst):has(#hudCam.pfold) #hudTop{max-width:calc(100vw - 350px)}
+body.short.drv:not(.tst) #hudTop{left:calc(228px + env(safe-area-inset-left));max-width:calc(100vw - 350px);flex-wrap:wrap;gap:4px 8px;transform:none}
+body.short.drv:not(.tst) #toast{left:calc(228px + (100vw - 350px)/2);width:max-content;max-width:calc(100vw - 350px)}
 /* 長い地名でもボタンの場所が動かないよう、文字の幅を決めておく（入りきらない分は…） */
 body.drv #hudTxt{flex:0 0 176px;width:176px}body.drv #hudTxt .hs,body.drv #hudTxt .sp2{min-width:0;width:100%}body.drv #hudTxt .sp2>*{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}body.drv #hudTxt .sp2 *{white-space:nowrap}
 body.short.drv #hudTxt{flex-basis:150px;width:150px}@media (max-width:560px){body.drv #hudTxt{flex:1 1 130px;width:130px;min-width:0}}
-/* スマホの縦：カメラの小窓は、計器の上に出す */
 /* スマホの縦：運転中は、上のバーの「外観・内部・見る」を出さない（押しても運転をやめるだけなので）。空いた所に「戦闘配置」が入る */
-@media (max-width:560px){body.drv #top #modeSeg{display:none}body.drv:not(.tst) #hudCam{bottom:270px}body.drv:not(.tst) #hudCam:not(.pfold){max-height:calc(100vh - 454px);overflow-y:auto}body.drv #hudCam #camSt{display:none}#toast{width:max-content;max-width:calc(100vw - 32px)}}
+@media (max-width:560px){body.drv #top #modeSeg{display:none}#toast{width:max-content;max-width:calc(100vw - 32px)}}
 /* 幅の狭いスマホ：「地図」が十字キーの右に重なるので、カメラのバーの上へ */
 @media (max-width:385px){body.drv:not(.tst) #bmMapBtn{right:10px!important;left:auto!important;bottom:184px!important}}
 /* 運転中に開いた階と視点の小窓は、計器の上まで（足りないときは中を送る） */
 body.drv:not(.short) #lvbar:not(.pfold),body.drv:not(.short) #viewbar:not(.pfold){max-height:calc(100vh - 400px)!important;overflow-y:auto}`;document.head.appendChild(st);})();
-/* ---- 運転中の小窓：最初は、階と視点（スマホはカメラ）をバーだけに畳んで、景色と車両を広く見せる。
+/* ---- 運転中の小窓：最初は、階と視点をバーだけに畳んで、景色と車両を広く見せる。
    工房の畳み方とは別に覚える（crawlerDrvFold）。運転をやめると工房の姿に戻る ---- */
 const DRF={ids:['lvbar','viewbar'],work:null,on:null};
 {const load=()=>{try{const o=JSON.parse(localStorage.getItem('crawlerDrvFold')||'null');if(o&&typeof o==='object')return o;}catch(e){}return{};};
   const small=()=>innerWidth<=560||UIL.short,ph=()=>small()?'s':'b';
-  const want=id=>{const o=load()[ph()]||{};return id in o?!!o[id]:id!=='hudCam'||small();};
-  const _f=winFold,_s=wfSave,_b=startDrive,_e=stopDrive,_r=winReset0;const all=()=>[...DRF.ids,'hudCam'];let auto=false;
-  const app=()=>{auto=true;try{for(const id of all())_f(id,want(id));}finally{auto=false;}for(const t of[80,400])setTimeout(()=>{bars();camBar();},t);};
+  const want=id=>{const o=load()[ph()]||{};return id in o?!!o[id]:true;};
+  const _f=winFold,_s=wfSave,_b=startDrive,_e=stopDrive,_r=winReset0;const all=()=>DRF.ids;let auto=false;
+  const app=()=>{auto=true;try{for(const id of all())_f(id,want(id));}finally{auto=false;}for(const t of[80,400])setTimeout(bars,t);};
   // 畳んだ階と視点のバーは、縦に並べる（自分で動かしてあるときは、そのまま）
   const bars=()=>{if(!DRF.work||PD.off.viewbar||PD.off.lvbar||!WF.on.has('lvbar')||!WF.on.has('viewbar'))return;const a=document.getElementById('lvbar').getBoundingClientRect(),b=document.getElementById('viewbar').getBoundingClientRect();if(!a.width||!b.width)return;const h=WF.sh.viewbar||[0,0],n=[Math.round(h[0]+a.left-b.left),Math.round(h[1]+a.bottom+6-b.top)];if(n[0]!==h[0]||n[1]!==h[1]){WF.sh.viewbar=n;pdApply();}};
-  // スマホの縦：畳んだカメラのバーは、右下の小地図のすぐ上に置く（お知らせや景色にかからない）。スマホの横は、右の端にそろえる
-  const camBar=()=>{const e=document.getElementById('hudCam'),m=document.getElementById('minimap');if(!DRF.work||(innerWidth>560&&!UIL.short)||PD.off.hudCam||!WF.on.has('hudCam')||!m.offsetHeight||!e.offsetHeight)return;const a=e.getBoundingClientRect(),b=m.getBoundingClientRect(),h=WF.sh.hudCam||[0,0],n=[Math.round(h[0]+b.right-a.right),UIL.short?h[1]:Math.round(h[1]+b.top-8-a.bottom)];if(n[0]!==h[0]||n[1]!==h[1]){WF.sh.hudCam=n;pdApply();}};
-  winFold=function(id,on){const r=_f.apply(this,arguments);if(DRF.work&&!auto&&all().includes(id)){const o=load(),k=ph();(o[k]=o[k]||{})[id]=WF.on.has(id)?1:0;try{localStorage.setItem('crawlerDrvFold',JSON.stringify(o));}catch(e){}if(id==='hudCam')camBar();}return r;};
+  winFold=function(id,on){const r=_f.apply(this,arguments);if(DRF.work&&!auto&&all().includes(id)){const o=load(),k=ph();(o[k]=o[k]||{})[id]=WF.on.has(id)?1:0;try{localStorage.setItem('crawlerDrvFold',JSON.stringify(o));}catch(e){}}return r;};
   // 運転中も、工房の畳み方のほうを記録に残す
   wfSave=function(){if(!DRF.work)return _s.apply(this,arguments);const on=new Set(WF.on),sh=WF.sh;WF.sh=Object.assign({},sh);for(const id of all()){WF.on.delete(id);delete WF.sh[id];if(DRF.work.has(id))WF.on.add(id);}try{_s.apply(this,arguments);}finally{WF.on.clear();for(const i of on)WF.on.add(i);WF.sh=sh;}};
   startDrive=function(){const was=DRIVE.on,r=_b.apply(this,arguments);if(!was&&DRIVE.on){DRF.work=new Set(all().filter(i=>WF.on.has(i)));DRF.p=ph();app();if(small())document.getElementById('top').scrollLeft=0;}return r;};
