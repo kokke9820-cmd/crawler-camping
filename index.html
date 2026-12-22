@@ -345,7 +345,7 @@ body:not(.land) #lvbar,body:not(.land) #viewbar{max-height:var(--bh,none);overfl
   <div id="hudTop" class="panel"><div id="hudTxt"></div><button id="bDriveCam">視点を戻す</button></div>
   <div id="hudCam" class="panel"><div id="camSt"></div><span class="gl">回す</span><button data-dc="r1">⟲</button><button data-dc="r-1">⟳</button><span class="gl">ズーム</span><button data-dc="z-1">＋</button><button data-dc="z1">－</button><span class="gl">角度</span><button data-dc="t-1">見上げる</button><button data-dc="t1">見下ろす</button><span class="gl">左右へ</span><button data-dc="x-1" aria-label="カメラを左へ">←</button><button data-dc="x1" aria-label="カメラを右へ">→</button><button id="bWx">天気：晴れ</button><div id="tsRow"><span class="gl">時間の速さ</span><button data-ts="0">⏸ 停止</button><button data-ts="1">×1</button><button data-ts="2">×2</button><button data-ts="3">×3</button><button data-ts="5">×5</button><button data-ts="10">×10</button><button data-ts="20">×20</button><button data-ts="30">×30</button></div></div>
   <div id="hudCards"></div>
-  <div id="dpad"><button data-dp="u" style="grid-area:1/2">▲</button><button data-dp="l" style="grid-area:2/1">◀</button><div class="dc" style="grid-area:2/2"></div><button data-dp="r" style="grid-area:2/3">▶</button><button data-dp="d" style="grid-area:3/2">▼</button><button data-dp="sl" style="grid-area:3/1;display:none" aria-label="左へ平行移動">⇤<small>横へ</small></button><button data-dp="sr" style="grid-area:3/3;display:none" aria-label="右へ平行移動">⇥<small>横へ</small></button></div>
+  <div id="dpad"><button data-dp="u" style="grid-area:1/2" aria-label="前進">▲</button><button data-dp="l" style="grid-area:2/1" aria-label="左へ曲がる">◀</button><div class="dc" style="grid-area:2/2"></div><button data-dp="r" style="grid-area:2/3" aria-label="右へ曲がる">▶</button><button data-dp="d" style="grid-area:3/2" aria-label="後退">▼</button><button data-dp="sl" style="grid-area:3/1;display:none" aria-label="左へ平行移動">⇤<small>横へ</small></button><button data-dp="sr" style="grid-area:3/3;display:none" aria-label="右へ平行移動">⇥<small>横へ</small></button></div>
   <canvas id="minimap" class="panel" width="180" height="180"></canvas>
 </div>
 <div id="toast"></div>
@@ -420,64 +420,69 @@ body:not(.land) #lvbar,body:not(.land) #viewbar{max-height:var(--bh,none);overfl
 
 <!-- ゲームの部品。ここに書いた順に js/title.js が読み込む（template の中なので、開いただけでは動かない） -->
 <template id="gameFiles">
-<script src="js/tune-fix.js?v=20261222za"></script>
-<script src="js/tune.js?v=20261222za"></script>
-<script src="js/core.js?v=20261222za"></script>
-<script src="js/vehicle-base.js?v=20261222za"></script>
-<script src="js/truck-room.js?v=20261222za"></script>
-<script src="js/bus-room.js?v=20261222za"></script>
-<script src="js/furn-seat.js?v=20261222za"></script>
-<script src="js/furn-detail.js?v=20261222za"></script>
-<script src="js/furn-home.js?v=20261222za"></script>
-<script src="js/furn-gear.js?v=20261222za"></script>
-<script src="js/wreck.js?v=20261222za"></script><script src="js/ruins.js?v=20261222za"></script><script src="js/crag.js?v=20261222za"></script><script src="js/sites.js?v=20261222za"></script><script src="js/mine.js?v=20261222za"></script>
-<script src="js/seat.js?v=20261222za"></script>
-<script src="js/seat-data.js?v=20261222za"></script>
-<script src="js/trail-data.js?v=20261222za"></script>
-<script src="js/place-data.js?v=20261222za"></script>
-<script src="js/mars-data.js?v=20261222za"></script>
-<script src="js/mars.js?v=20261222za"></script>
-<script src="js/map.js?v=20261222za"></script>
-<script src="js/human-gl.js?v=20261222za"></script>
-<script src="js/game.js?v=20261222za"></script>
-<script src="js/land.js?v=20261222za"></script><script src="js/far.js?v=20261222za"></script>
-<script src="js/house.js?v=20261222za"></script>
-<script src="js/signs.js?v=20261222za"></script>
-<script src="js/field-data.js?v=20261222za"></script>
-<script src="js/sample-data.js?v=20261222za"></script>
-<script src="js/vehicle.js?v=20261222za"></script>
-<script src="js/body-blocks.js?v=20261222za"></script>
-<script src="js/cycle-parts.js?v=20261222za"></script><script src="js/cycle-body.js?v=20261222za"></script><script src="js/cycle-illust.js?v=20261222za"></script><script src="js/cycle-std.js?v=20261222za"></script><script src="js/cycle.js?v=20261222za"></script><script src="js/cycle-move.js?v=20261222za"></script><script src="js/cycle-tab.js?v=20261222za"></script>
-<script src="js/ends-kit.js?v=20261222za"></script>
-<script src="js/ends-bumper.js?v=20261222za"></script>
-<script src="js/ends-rear.js?v=20261222za"></script>
-<script src="js/ends-cab.js?v=20261222za"></script><script src="js/frame.js?v=20261222za"></script>
-<script src="js/crane-kit.js?v=20261222za"></script><script src="js/crane-std.js?v=20261222za"></script><script src="js/crane-mine.js?v=20261222za"></script><script src="js/crane-art.js?v=20261222za"></script><script src="js/cab-art.js?v=20261222za"></script><script src="js/dev-art.js?v=20261222za"></script>
-<script src="js/cab-sys.js?v=20261222za"></script><script src="js/cab-furn.js?v=20261222za"></script>
-<script src="js/bk-edge.js?v=20261222za"></script>
-<script src="js/ladder.js?v=20261222za"></script>
-<script src="js/start.js?v=20261222za"></script>
-<script src="js/vehicle-late.js?v=20261222za"></script><script src="js/side-art.js?v=20261222za"></script><script src="js/sample-art.js?v=20261222za"></script>
-<script src="js/rv-parts.js?v=20261222za"></script>
-<script src="js/rv-truck.js?v=20261222za"></script>
-<script src="js/bus-late.js?v=20261222za"></script>
-<script src="js/drive.js?v=20261222za"></script>
-<script src="js/legwalk.js?v=20261222za"></script>
-<script src="js/suit.js?v=20261222za"></script>
-<script src="js/human.js?v=20261222za"></script>
-<script src="js/human-sit.js?v=20261222za"></script>
-<script src="js/human-hair.js?v=20261222za"></script>
-<script src="js/human-chara.js?v=20261222za"></script>
-<script src="js/legs-late.js?v=20261222za"></script>
-<script src="js/ui.js?v=20261222za"></script>
-<script src="js/ghost.js?v=20261222za"></script>
-<script src="js/ladder-ui.js?v=20261222za"></script>
-<script src="js/paint-cat.js?v=20261222za"></script>
-<script src="js/cab-ui.js?v=20261222za"></script>
-<script src="js/sound.js?v=20261222za"></script>
-<script src="js/econ.js?v=20261222za"></script>
-<script src="js/debug.js?v=20261222za"></script><!-- 調整パネル：アドレスの最後に ?debug=1 を付けたときだけ読む -->
+<script src="js/tune-fix.js?v=20261222z7"></script>
+<script src="js/tune.js?v=20261222z7"></script>
+<script src="js/core.js?v=20261222z7"></script>
+<script src="js/vehicle-base.js?v=20261222z7"></script>
+<script src="js/truck-room.js?v=20261222z7"></script>
+<script src="js/bus-room.js?v=20261222z7"></script>
+<script src="js/furn-seat.js?v=20261222z7"></script>
+<script src="js/furn-detail.js?v=20261222z7"></script>
+<script src="js/furn-home.js?v=20261222z7"></script>
+<script src="js/furn-gear.js?v=20261222z7"></script><script src="js/wreck.js?v=20261222z7"></script>
+<script src="js/ruins.js?v=20261222z7"></script><script src="js/crag.js?v=20261222z7"></script><script src="js/sites.js?v=20261222z7"></script><script src="js/mine.js?v=20261222z7"></script>
+<script src="js/seat.js?v=20261222z7"></script>
+<script src="js/seat-data.js?v=20261222z7"></script>
+<script src="js/trail-data.js?v=20261222z7"></script>
+<script src="js/place-data.js?v=20261222z7"></script>
+<script src="js/mars-data.js?v=20261222z7"></script>
+<script src="js/mars.js?v=20261222z7"></script>
+<script src="js/map.js?v=20261222z7"></script>
+<script src="js/human-gl.js?v=20261222z7"></script>
+<script src="js/game.js?v=20261222z7"></script>
+<script src="js/land.js?v=20261222z7"></script><script src="js/far.js?v=20261222z7"></script>
+<script src="js/house.js?v=20261222z7"></script>
+<script src="js/signs.js?v=20261222z7"></script>
+<script src="js/field-data.js?v=20261222z7"></script>
+<script src="js/sample-data.js?v=20261222z7"></script>
+<script src="js/vehicle.js?v=20261222z7"></script>
+<script src="js/win-ui.js?v=20261222z7"></script><script src="js/pad-art.js?v=20261222z7"></script>
+<script src="js/body-blocks.js?v=20261222z7"></script>
+<script src="js/cycle-parts.js?v=20261222z7"></script><script src="js/cycle-body.js?v=20261222z7"></script><script src="js/cycle-illust.js?v=20261222z7"></script><script src="js/cycle-std.js?v=20261222z7"></script><script src="js/cycle.js?v=20261222z7"></script><script src="js/cycle-move.js?v=20261222z7"></script><script src="js/cycle-tab.js?v=20261222z7"></script>
+<script src="js/ends-kit.js?v=20261222z7"></script>
+<script src="js/ends-bumper.js?v=20261222z7"></script>
+<script src="js/ends-rear.js?v=20261222z7"></script>
+<script src="js/ends-cab.js?v=20261222z7"></script><script src="js/frame.js?v=20261222z7"></script>
+<script src="js/crane-kit.js?v=20261222z7"></script><script src="js/crane-std.js?v=20261222z7"></script><script src="js/crane-mine.js?v=20261222z7"></script><script src="js/crane-art.js?v=20261222z7"></script><script src="js/cab-art.js?v=20261222z7"></script><script src="js/dev-art.js?v=20261222z7"></script>
+<script src="js/cab-sys.js?v=20261222z7"></script><script src="js/cab-furn.js?v=20261222z7"></script>
+<script src="js/bk-edge.js?v=20261222z7"></script>
+<script src="js/ladder.js?v=20261222z7"></script>
+<script src="js/track-std.js?v=20261222z7"></script>
+<script src="js/wall-kit.js?v=20261222z7"></script>
+<script src="js/wall-arm.js?v=20261222z7"></script>
+<script src="js/wall-open.js?v=20261222z7"></script>
+<script src="js/start.js?v=20261222z7"></script>
+<script src="js/vehicle-late.js?v=20261222z7"></script><script src="js/side-art.js?v=20261222z7"></script><script src="js/sample-art.js?v=20261222z7"></script>
+<script src="js/rv-parts.js?v=20261222z7"></script>
+<script src="js/rv-truck.js?v=20261222z7"></script>
+<script src="js/bus-late.js?v=20261222z7"></script>
+<script src="js/drive.js?v=20261222z7"></script>
+<script src="js/legwalk.js?v=20261222z7"></script>
+<script src="js/suit.js?v=20261222z7"></script>
+<script src="js/human.js?v=20261222z7"></script>
+<script src="js/human-sit.js?v=20261222z7"></script>
+<script src="js/human-hair.js?v=20261222z7"></script>
+<script src="js/human-chara.js?v=20261222z7"></script>
+<script src="js/legs-late.js?v=20261222z7"></script>
+<script src="js/ui.js?v=20261222z7"></script>
+<script src="js/ghost.js?v=20261222z7"></script>
+<script src="js/ladder-ui.js?v=20261222z7"></script>
+<script src="js/paint-cat.js?v=20261222z7"></script>
+<script src="js/cab-ui.js?v=20261222z7"></script>
+<script src="js/sound.js?v=20261222z7"></script>
+<script src="js/econ.js?v=20261222z7"></script>
+<script src="js/debug.js?v=20261222z7"></script><!-- 調整パネル：アドレスの最後に ?debug=1 を付けたときだけ読む -->
 </template>
-<script src="js/title.js?v=20261222za"></script>
+<script src="js/title.js?v=20261222z7"></script>
 </body>
 </html>

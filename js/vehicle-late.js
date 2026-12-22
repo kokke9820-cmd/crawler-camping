@@ -5215,7 +5215,7 @@ afterLoad(()=>{
   let dk='';function dodge(){const aw=document.getElementById('adjWin'),q=selQ();if(!aw)return;const sf=selwS()||selsOn();aw.classList.toggle('atw',!!sf||atTab());
     const k=sf?(q!=null?q+'|'+JSON.stringify(CFG.bs[q]&&CFG.bs[q].P):'w'):'';if(k===dk)return;const was=dk.split('|')[0]===k.split('|')[0];dk=k;if(was)return;aw.style.right='';if(!sf||ADJ.dx||ADJ.dy||UIL.on&&!aw.classList.contains('out'))return;
     const w=BSW.find(x=>x.q===q),P=w?w.P:SELS&&SELS.wall&&SELS.wall.h&&SELS.wall.h.P,c=P&&projPt(vtx(P));if(!c)return;const R=aw.getBoundingClientRect(),b=cv.getBoundingClientRect(),x=c[0]*b.width/cv.clientWidth+b.left,y=c[1]*b.height/cv.clientHeight+b.top;
-    if(R.width&&x>R.left-50&&x<R.right+50&&y>R.top-40&&y<R.bottom+40&&x-80-R.width>6)aw.style.right=Math.round(parseFloat(getComputedStyle(aw).right)+R.right-(x-80))+'px';}
+    if(R.width&&x>R.left-50&&x<R.right+50&&y>R.top-40&&y<R.bottom+40&&x-80-R.width>6)aw.style.right=Math.round(parseFloat(getComputedStyle(aw).right)+(R.right-(x-80))/winK('pal'))+'px';}
   {const st=document.createElement('style');st.textContent='#adjWin.atw{width:min(452px,calc(100vw - 40px))}';document.head.append(st);}
   {const _s=showSel;showSel=function(){const r=_s.apply(this,arguments);try{atHint();dodge();}catch(e){console.warn(e);}return r;};}
   {const _u=updPal;updPal=function(){const r=_u.apply(this,arguments);try{atHint();}catch(e){}return r;};}
