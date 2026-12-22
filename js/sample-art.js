@@ -1,0 +1,21 @@
+'use strict';
+/* ==== 絵の車両を再現した見本の車両7台（作者の指示 2026-12-22「イラストから拾って新しい車体やパーツ類を追加して」。絵 c81・c84・c86〜c90） ====
+   今ある仕組み（車台・部屋・足回り・正面操縦席・クレーン・装置・面に付ける物）だけで組む。専用の形は無いので、全部を選んで動かしたり外したりできる。
+   vehicle-late.js・side-art.js の後に読む（見本を選んだときだけ使う） */
+// o＝{L,W,col,rm:[[i0,j0,i1,j1],…]部屋,cf 正面,fl 足回り,it:[[種類,i,j,向き,{…}],…],bs:[[種類,大きさ,x,高さ,{前後の面なら fb}],…]}
+function svArt(o){SIZES.C={name:'自由',L:o.L,W:o.W,base:9};setSize('C',false);svReset();items=[];newLevels();rebuildOcc();
+  Object.assign(CFG,{col:o.col,body:o.body||'plain',nose:o.nose||'flat',rear:o.rear||'flat',railOn:false,marker:false,acc:{ant:false,boxes:false,grille:false,lights:false,pipes:false},engines:o.en||[{t:'v8',i:Math.floor(o.L/2),j:Math.floor(o.W/2)-1,r:0}]});CFG.paint={col:o.col};
+  for(const [a,b,c,d] of o.rm){rect(0,a,b,c,d,1);frect(0,a,b,c,d,2);}rebuildOcc();
+  if(o.ti){const P=[];for(const [i,d,w,off] of o.ti.P)for(const j of[-1,o.W])P.push(Object.assign({i,j,d,w,o:off==null?-.6:off},o.ti.ac?{ac:o.ti.ac}:{}));CFG.tires={on:true,t:o.ti.t,hb:o.ti.hb||'silver',P,lift:o.ti.lift||0};}
+  if(o.tk)Object.assign(CFG,o.tk);
+  for(const [t,i,j,r,q] of o.it){const n=items.length;add(t,i,j,r||0,0);if(items.length>n&&q)Object.assign(items[n],q);}
+  const bs=[];for(const [k,z,x,y] of o.bs||[])for(const s of[1,-1])bs.push(Object.assign({wl:1,P:[x,FY+y,s*(o.W/2+.12)],N:[0,0,s],e:'tAtt_sp_'+k+'_'+z},s<0?{mx:1}:{}));if(bs.length)CFG.bs=bs;rebuildOcc();}
+const SVART={
+  art_track:{n:'履帯の重クレーン車',sm:'13×4・箱腕の綱張りクレーンと羽口の装甲',o:{L:13,W:4,col:'#5f7a5c',cf:'a_dome',rm:[[8,0,12,3]],tk:{trk:'tank',wr:.5,tw:.95,rows:2},it:[['bridge4',11,0,1,{cf:'a_dome'}],['bed',8,0,0],['kitchen',8,3,2],['fcrane',4,1,1],['dv_box',6,0,1],['dv_box',6,2,1],['dv_pod',0,1,1],['dv_drums',2,1,0]],bs:[['ca_louv','m',4.0,1.2],['ca_louv','m',-.4,-.3],['ca_louv','m',-2.7,-.3],['ca_louv','m',-5.0,-.3]]}},
+  art_8wd:{n:'くさびの8輪クレーン車',sm:'12×4・二本柱の箱腕クレーン',o:{L:12,W:4,col:'#9ba26c',rm:[[6,0,11,3]],ti:{t:'military',lift:-.7,ac:'#a39a6c',P:[[10,1.9,.7],[8,1.9,.7],[3,1.9,.7],[1,1.9,.7]]},it:[['bridge4',10,0,1,{cf:'a_wedge'}],['bed',7,0,0],['kitchen',7,3,2],['mastbox',3,1,1],['dv_lens',5,0,1],['dv_tubes',0,0,1]],bs:[['ca_box','m',3.6,1.3],['cg_cu','s',2.0,1.3],['ca_box','m',.9,1.3]]}},
+  art_fix:{n:'修理の4輪車',sm:'9×4・三つ折れ腕のクレーンと道具',o:{L:9,W:4,col:'#cf6c34',rm:[[4,0,8,3]],ti:{t:'military',lift:-.75,ac:'#b09a5c',P:[[7,2.0,.75],[1,2.0,.75]]},it:[['bridge4',7,0,1,{cf:'a_bonnet'}],['bed',4,0,0],['repair',4,3,2],['tri',2,1,1],['dv_claw',0,3,0],['dv_box',0,0,0]],bs:[['cg_mach','m',2.1,1.2],['cg_frame','s',.6,1.3]]}},
+  art_long:{n:'長い大型クレーン車',sm:'16×4・角塔と大頭のクレーン',o:{L:16,W:4,col:'#dfa045',rm:[[10,0,15,3]],ti:{t:'mining',lift:-.7,P:[[14,2.1,.9],[11,1.5,.6],[9,1.5,.6],[7,1.5,.6],[5,1.5,.6],[3,1.5,.6],[1,1.5,.6]]},it:[['bridge4',14,0,1,{cf:'a_bubble'}],['bed',10,0,0],['bed',11,0,0],['kitchen',10,3,2],['bigmast',5,1,1],['dv_tubes',0,0,1],['dv_box',8,0,0],['dv_drums',2,1,1],['container2',1,3,0]],bs:[['ca_box','l',4.2,1.2]]}},
+  art_balloon:{n:'大きな丸タイヤのクレーン車',sm:'10×4・太鼓頭の格子クレーン',o:{L:10,W:4,col:'#e0b83a',rm:[[5,0,9,3]],ti:{t:'mining',lift:-.6,ac:'#e0b83a',P:[[8,2.4,1.1,-.5],[5,2.4,1.1,-.5],[1,2.4,1.1,-.5]]},it:[['bridge4',8,0,1,{cf:'a_truck'}],['bed',5,0,0],['kitchen',5,3,2],['drumhead',3,1,1],['dv_pump',0,0,1],['dv_box',0,3,0],['container2',1,1,0]],bs:[['cg_pill','m',2.4,1.2],['ca_louv','s',.9,1.3]]}},
+  art_half:{n:'梁のクレーントラック',sm:'13×4・C形かぎの梁と履帯',o:{L:13,W:4,col:'#df842e',rm:[[7,0,12,3]],tk:{trk:'excavator',wr:.42,tw:.8,rows:2},it:[['bridge4',11,0,1,{cf:'a_truck'}],['bed',7,0,0],['bed',8,0,0],['kitchen',7,3,2],['cbeam',1,1,1],['dv_box',4,0,0],['dv_box',4,3,0],['dv_tower',6,0,1]],bs:[['cg_pill','m',4.0,.9],['cg_mach','m',1.6,1.2]]}},
+  art_tall:{n:'背の高い砂色の多輪車',sm:'12×3・かぶと形の額と機械の塔',o:{L:12,W:3,col:'#c89a54',rm:[[4,0,11,2]],ti:{t:'military',lift:-.75,ac:'#c08a3a',P:[[10,2.1,.8,-.4],[6,1.7,.65],[4,1.7,.65],[2,1.7,.65],[0,1.7,.65]]},it:[['bridge',10,0,1,{cf:'a_helmet'}],['bed',7,0,0],['bed',6,0,0],['kitchen',4,2,2],['ganarm',1,0,1],['dv_tower',3,0,1],['dv_tower',3,2,1],['dv_pump',0,2,0]],bs:[['cg_mach','m',2.4,1.25],['cg_slab','m',.3,1.2],['cg_frame','m',-1.3,1.25]]}}};
+for(const [k,v] of Object.entries(SVART))SAMPLEV[k]={n:v.n,sm:v.sm,f(){svArt(v.o);}};

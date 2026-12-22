@@ -16,7 +16,7 @@ function chArm(b,P,k=.18){for(const e of['L','R']){const S=b.J(P,'upperarm01.'+e
  for(let i=0;i<n;i++){let q=0;for(let c=0;c<4;c++)if(nm[b.wi[i*4+c]])q+=b.ww[i*4+c]/255;if(q>0)mv(i,q);}for(let j=0;j<nm.length;j++)if(nm[j])mv(n+j,1);}return P;}
 const chReady=L=>!!(L.chara&&CHFILE[L.chara]&&chLoad(L.chara).st===2);
 /* 1人ぶんの形。身長のスライダーで全体の大きさが変わる */
-function chMake(L,fine){const b=HM.b,m=CHRS[L.chara].g[fine?0:1],S=hmSet('female'),k=L.ht/CHH,P=chArm(b,b.shape('female',165,-.3)),G=hmGeo();for(let i=0;i<P.length;i++)P[i]*=k;G.uv=[];
+function chMake(L,fine){const b=HM.b,m=CHRS[L.chara].g[fine?0:1],S=hmSet('female'),k=L.ht/CHH,P=chArm(b,b.shape('female',165,-.3,1)),G=hmGeo();for(let i=0;i<P.length;i++)P[i]*=k;G.uv=[];
  const V=P.slice(0,b.n*3);for(let i=0;i<b.n;i++){/* 座る・眠るときの厚みは、上着を着た太さで測る */const y=S.h[i*4+1];if(S.h[i*4+3]<.2&&y>3&&y<5.6){V[i*3]*=1.18;V[i*3+2]*=1.22;}}
  const put=(i,w,d)=>{for(let c=0;c<3;c++){G.v.push((m.v[i*3+c]/16000+m.hn[i*3+c]/127*d)*k);G.n.push(m.nr[i*3+c]/127);G.c.push(m.c[i*4+c]/255);}G.h.push(0,0,0,w);G.em.push(0);const t=w>-10.5&&m.uv[i*2]<65535;G.uv.push(t?m.uv[i*2]/65000:0,t?m.uv[i*2+1]/65000:0);for(let c=0;c<4;c++){G.bi.push(m.bi[i*4+c]);G.bw.push(m.bw[i*4+c]);}};
  for(let i=0;i<m.n;i++)put(i,-10,0);const ix=new Int32Array(m.n).fill(-1);let q=m.n;for(let i=0;i<m.n;i++)if(m.c[i*4+3]){ix[i]=q++;put(i,-11,.0016);}
