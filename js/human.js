@@ -88,8 +88,10 @@ function hmSheet(G,gr,ring,col,bone,th,hr){const N=gr.length,M=gr[0].length,V=[]
 /* ---- 顔の形（作者の指示 2026-12-20「顔のエディットも追加して」） ----
    L.face＝{名前:−100〜100}（無い物は0＝ふつう）。顔の中の場所（目の高さから・左右・前後）ごとに、なめらかに点を動かす。目玉はまぶたと一緒に動く。
    色の物（目の色・唇の色・しわ など）は js/human-gl.js へ渡す */
+// 目の形（順番は js/human-gl.js の EYT と同じ。足すときは最後に）
+const HMEYE=['ふつう','切れ長','たれ目','つり目','丸い目','一重','眠そうな目','三白眼','するどい目','糸目','くっきり二重','くぼんだ目'],hmEk=L=>Math.min(HMEYE.length-1,Math.max(0,(L.face||{}).ek|0)),hmEkR=n=>[0,0,1,1,2,2,3,3,4,5,5,6,7,8,8,9,10,10,11][Math.floor(n*19)%19];
 const HMF=[['輪郭',[['fw','顔の幅','細い','広い'],['fl','顔の長さ','短い','長い'],['ck','ほおの肉','こけた','ふっくら'],['cb','ほお骨','平ら','高い'],['jw','えらの張り','細い','張った'],['cw','あご先の幅','細い','広い'],['cl','あご先の長さ','短い','長い'],['cp','あごの前後','引いた','出た'],['fh','おでこ','平ら','丸い']]],
- ['目',[['es','目の大きさ','小さい','大きい'],['eo','まぶたの開き','細い','開いた'],['ed','目の間','近い','離れた'],['ey','目の高さ','低い','高い'],['et','目じり','たれ目','つり目'],['ez','彫りの深さ','浅い','深い'],['ec','目の色',['#5a3a24','#8a5a30','#b08a4a','#5f7a4a','#4a7f8a','#5a86b4','#8a949c','#26201c']]]],
+ ['目',[['ek','目の形',HMEYE],['es','目の大きさ','小さい','大きい'],['eo','まぶたの開き','細い','開いた'],['ed','目の間','近い','離れた'],['ey','目の高さ','低い','高い'],['et','目じり','たれ目','つり目'],['ez','彫りの深さ','浅い','深い'],['ec','目の色',['#5a3a24','#8a5a30','#b08a4a','#5f7a4a','#4a7f8a','#5a86b4','#8a949c','#26201c']]]],
  ['まゆ',[['bh','まゆの高さ','低い','高い'],['bt','まゆの太さ','細い','太い'],['ba','まゆの角度','下がり','上がり'],['bs','まゆの間','近い','離れた']]],
  ['鼻',[['nh','鼻の高さ','低い','高い'],['nw','小鼻の幅','細い','広い'],['nl','鼻の長さ','短い','長い'],['nb','鼻すじ','くぼむ','ふくらむ'],['nt','鼻先の向き','下向き','上向き']]],
  ['口',[['mw','口の幅','小さい','大きい'],['ml','唇の厚さ','薄い','厚い'],['mh','口の高さ','低い','高い'],['mc','口のはし','下がり','上がり'],['mp','口もとの前後','引いた','出た'],['lc','唇の色',['','#b4605a','#a83c40','#8a3446','#b87058','#6a3a36']]]],
@@ -97,7 +99,7 @@ const HMF=[['輪郭',[['fw','顔の幅','細い','広い'],['fl','顔の長さ',
  ['肌',[['wr','しわ',0],['fk','そばかす',0],['bl','ほおの赤み','うすい','赤い'],['sc','傷あと',['なし','左のほお','右のまゆ','あご']]]]];
 const HMFK=HMF.flatMap(g=>g[1].map(e=>e[0])),HMFD={};HMF.forEach(g=>g[1].forEach(e=>HMFD[e[0]]=e));
 const hmFv=L=>{const f=L.face||{};return HMFK.map(k=>f[k]|0);};
-function hmFaceR(R,old){const f={};for(const k of HMFK){const t=HMFD[k][2];if(Array.isArray(t))f[k]=k==='ec'?[0,0,0,1,1,2,3,4,5,6,7][(R()*11)|0]:0;else if(t===0)f[k]=k==='wr'?(R()<.45?Math.round(R()*R()*95):0):(R()<.2?Math.round(R()*80):0);else f[k]=Math.round((R()+R()+R()-1.5)*62+(k==='mc'?14:0));if(!Array.isArray(t))f[k]=Math.round(f[k]/4)*4;}return f;}
+function hmFaceR(R,old){const f={};for(const k of HMFK){const t=HMFD[k][2];if(Array.isArray(t))f[k]=k==='ec'?[0,0,0,1,1,2,3,4,5,6,7][(R()*11)|0]:0;else if(t===0)f[k]=k==='wr'?(R()<.45?Math.round(R()*R()*95):0):(R()<.2?Math.round(R()*80):0);else f[k]=Math.round((R()+R()+R()-1.5)*62+(k==='mc'?14:0));if(!Array.isArray(t))f[k]=Math.round(f[k]/4)*4;}f.ek=hmEkR(R());return f;}
 // 点ごとの動かす量（m）。ax＝左右（いつも＋）・q＝目から上への高さ（男性の顔の目盛り）・z＝前後
 function hmFaceD(f,ax,q,z,ex,ezc,isE){const ss=hmSS,v=k=>(f[k]|0)/100,g=(a,c,s)=>Math.exp(-(((a-c)/s)**2)),o=[0,0,0],fr=ss(-.045,.02,z);
  // 輪郭
@@ -126,13 +128,21 @@ function hmFaceD(f,ax,q,z,ex,ezc,isE){const ss=hmSS,v=k=>(f[k]|0)/100,g=(a,c,s)=
  // 耳
  if(ax>.064&&q>-.075&&q<.05&&z<.085){const w=ss(.0655,.077,ax)*ss(-.075,-.055,q)*(1-ss(.030,.048,q)),k=v('rs')*.23;o[1]+=w*(q+.012)*k;o[2]+=w*(z-.052)*k;o[0]+=w*(ax-.074)*k+w*v('rt')*(v('rt')>0?.34:.16)*Math.max(0,.062-z);}
  return o;}
+/* 斜めから見た形（2026-12-22 作者が選んだ記事「3DCGでキャラの顔を作るときに気に掛けていること」）：正面の輪郭は変えず、奥行きで整える。
+   目じりを奥へ引いて横からも目が見えるように、ほお骨の下をすぼめ、あごの角を上げて、耳からあご先への線を斜めにする */
+function hmForm(ax,q,z,fem,isE,fj){const ss=hmSS,g=(a,c,s)=>Math.exp(-(((a-c)/s)**2)),fr=ss(.045,.080,z),o=[0,0,0];
+ o[2]-=.0110*Math.min(1.5,Math.max(0,(ax-.019)/.030))*g(q,.002,.027)*(isE?1:fr);if(isE)return o;
+ {const w=g(ax,.045,.015)*g(q,-.036,.013)*fr;o[2]+=.0036*w;o[0]+=.0012*w;}
+ o[2]-=(fem?.0085:.0080)*g(ax,.041,.017)*g(q,-.080,.024)*fr;
+ o[1]+=fj*(fem?.0170:.0160)*g(q,-.105,.030)*g(z,.040,.036)*ss(.022,.050,ax);
+ o[2]+=.0026*g(ax,0,.012)*g(q,-.036,.014)*ss(.10,.13,z)+.0030*g(ax,0,.020)*g(q,-.112,.014)*ss(.05,.10,z);return o;}
 // 男女の平均の差を少し足して、顔だちの違いをはっきりさせる（頭の真ん中と大きさをそろえてから引く）
 function hmSexD(){if(HM.sx)return HM.sx;const b=HM.b,A=['male','female'].map(s=>{const a=b.sh[s+'_average_mid'],S=1/b.S,j=(b.n+b.bi.head)*3;let e=[0,0,0],n=0,top=0;for(let i=0;i<b.n;i++){if(b.eye[i]){for(let c=0;c<3;c++)e[c]+=a[i*3+c]*S;n++;}top=Math.max(top,a[i*3+1]*S);}e=e.map(v=>v/n);return{a,S,e:[0,e[1],e[2]],k:top-e[1]};}),D=new Float32Array(b.n*3),[M,F]=A,r=M.k/F.k;for(let i=0;i<b.n*3;i++){const c=i%3;D[i]=(F.a[i]*F.S-F.e[c])*r-(M.a[i]*M.S-M.e[c]);}return HM.sx={D,r};}
 function hmSexV(L,b,S,V,nv,kS){const {D}=hmSexD(),h=S.h,k=(L.sex?.55:-.22)*kS;for(let i=0;i<nv;i++){const y=h[i*4+1];if(y<6.2||h[i*4+3]>.03||b.eye[i])continue;const w=hmSS(6.35,6.95,y)*(1-.6*hmSS(7.45,7.8,y))*hmSS(-.07,.01,h[i*4+2])*(1-hmSS(.058,.068,Math.abs(h[i*4]))*(h[i*4+2]<.07?1:0));const e=Math.hypot(Math.abs(h[i*4])-Math.abs(S.EL[0]),(y-7)*(S.Y[8]-S.Y[7])+S.Y[7]-S.EL[1]),q=w*hmSS(.016,.034,e);for(let c=0;c<3;c++)V[i*3+c]+=D[i*3+c]*k*q;}}
 /* 絵の顔だちにするための、みんなに足す下地（男・女）。スライダーの「ふつう」がここになる */
 const HMBASE=[{mw:-45,fl:-16,jw:-62,cw:-62,ck:-34,nw:-62,nh:-12,cl:8,ml:-70,mp:-34,cb:-20,ez:-60},{mw:-55,fl:-24,jw:-98,cw:-92,ck:-20,nw:-82,nh:-30,cl:10,ml:-80,mp:-46,cb:-30,ez:-70}];
-function hmFaceV(L,b,S,V,nv,kS){const f=Object.assign({},L.face||{}),B0=HMBASE[L.sex?1:0];for(const k in B0)f[k]=(f[k]|0)*.85+B0[k]|0;const h=S.h,Y=S.Y,fs=L.sex?.866:1,ey=S.EL[1],exx=Math.abs(S.EL[0]);
- for(let i=0;i<nv;i++){const y=h[i*4+1];if(y<5.9||h[i*4+3]>.03)continue;const k=Math.min(7,Math.floor(y)),py=Y[k]+(y-k)*(Y[k+1]-Y[k]),x=h[i*4],o=hmFaceD(f,Math.abs(x),(py-ey)/fs,h[i*4+2],exx,S.EL[2],h[i*4+3]<-1);V[i*3]+=(x<0?-1:1)*o[0]*kS;V[i*3+1]+=o[1]*kS*fs;V[i*3+2]+=o[2]*kS;}}
+function hmFaceV(L,b,S,V,nv,kS){const f=Object.assign({},L.face||{}),B0=HMBASE[L.sex?1:0];for(const k in B0)f[k]=(f[k]|0)*.85+B0[k]|0;f.cw=Math.max(-120,f.cw);const fj=1+.6*Math.min(0,Math.max(-1,((L.face||{}).fl|0)/100))-.35*Math.max(0,((L.face||{}).ck|0)/100);const h=S.h,Y=S.Y,fs=L.sex?.866:1,ey=S.EL[1],exx=Math.abs(S.EL[0]);
+ for(let i=0;i<nv;i++){const y=h[i*4+1];if(y<5.9||h[i*4+3]>.03)continue;const k=Math.min(7,Math.floor(y)),py=Y[k]+(y-k)*(Y[k+1]-Y[k]),x=h[i*4],o=hmFaceD(f,Math.abs(x),(py-ey)/fs,h[i*4+2],exx,S.EL[2],h[i*4+3]<-1),fm=hmForm(Math.abs(x),(py-ey)/fs,h[i*4+2],!!L.sex,h[i*4+3]<-1,fj);for(let c=0;c<3;c++)o[c]+=fm[c];V[i*3]+=(x<0?-1:1)*o[0]*kS;V[i*3+1]+=o[1]*kS*fs;V[i*3+2]+=o[2]*kS;}}
 /* ---- 頭は四角の面のまま持っていて、顔の編集では1段細かく分けてなめらかにする（Catmull-Clark）。貼る絵のつなぎ目では点を2つに分ける ---- */
 function hmHead(fine){const b=HM.b,key=fine?'h1':'h0';if(HM[key])return HM[key];const nq=b.nq,Q=b.hq,U=b.hu,n=b.n,head=new Set(),ks=(a,c,d)=>[a,c,d].sort((x,y)=>x-y).join();
  for(let k=0;k<nq;k++){const q=[0,1,2,3].map(i=>Q[k*4+i]);head.add(ks(q[0],q[1],q[2]));head.add(ks(q[0],q[2],q[3]));}
@@ -189,15 +199,16 @@ function hmMake(L,job,lod,fine){if(L.chara&&chReady(L))return chMake(L,fine);con
  let HX=null;if(HH){const n=HH.n,X=new Float32Array(n*3),H4=new Float32Array(n*4),NN=new Float32Array(n*3);for(let i=0;i<n;i++)for(let k=HH.off[i];k<HH.off[i+1];k++){const v=HH.si[k],w=HH.sw[k];for(let c=0;c<3;c++)X[i*3+c]+=V[v*3+c]*w;for(let c=0;c<4;c++)H4[i*4+c]+=h[v*4+c]*w;}
   const t=HH.wt;for(let k=0;k<t.length;k+=3){const a=t[k]*3,e=t[k+1]*3,c=t[k+2]*3,ux=X[e]-X[a],uy=X[e+1]-X[a+1],uz=X[e+2]-X[a+2],vx=X[c]-X[a],vy=X[c+1]-X[a+1],vz=X[c+2]-X[a+2],x=uy*vz-uz*vy,y=uz*vx-ux*vz,z=ux*vy-uy*vx;for(const q of[a,e,c]){NN[q]+=x;NN[q+1]+=y;NN[q+2]+=z;}}
   cv=hmCav(X,NN,t,n,kS);if(!HH.bmi){HH.bmi=new Map();HH.bm.forEach((i,k)=>HH.bmi.set(i,k.split('_').map(Number)));}const b0=G.v.length/3;for(let j=0;j<HH.vs.length;j++){const i=HH.vs[j];let q=[NN[i*3],NN[i*3+1],NN[i*3+2]];if(HH.off[i+1]-HH.off[i]===1&&HH.keep.has(HH.si[HH.off[i]])){const v=HH.si[HH.off[i]];q=[N[v*3],N[v*3+1],N[v*3+2]];}else if(HH.bmi.has(i)){const [a,e]=HH.bmi.get(i);q=[0,1,2].map(c=>N[a*3+c]+N[e*3+c]);}const l=Math.hypot(...q)||1;CV=HH.bmi.has(i)||HH.off[i+1]-HH.off[i]===1&&HH.keep.has(HH.si[HH.off[i]])?.5:cv[i];put([X[i*3],X[i*3+1],X[i*3+2]],q.map(v=>v/l),[H4[i*4],H4[i*4+1],H4[i*4+2],H4[i*4+3]],HH.bi,HH.bw,i,HH.uv[j*2],HH.uv[j*2+1]);}for(const i of HH.tri)G.t.push(b0+i);CV=.5;HX={X,N:NN,H:H4};}
- hmExtra(G,{fine,tri,X:HH&&HX.X,XN:HH&&HX.N,XH:HH&&HX.H,XT:HH&&HH.wt,b,L,job,lod,S,P,V,N,h,nv,kS,ts,hat,hst,HL,met,My,boot});hmInk(G,b.J(P,'head'),kS,My);
+ hmExtra(G,{fine,tri,X:HH&&HX.X,XN:HH&&HX.N,XH:HH&&HX.H,XT:HH&&HH.wt,b,L,job,lod,S,P,V,N,h,nv,kS,ts,hat,hst,HL,met,My,boot});{let a=0,k=0;for(let i=0;i<nv;i++)if(h[i*4+3]<-1){a+=V[i*3+1];k++;}hmInk(G,b.J(P,'head'),kS,My,a/k);}
  return{G,P,V,nv,sex,S,lod,wt:L.wt,lift:[.022,.026,.024][boot]};}
 /* 絵の仕上げ（2026-12-22）：頭は面の細かな向きをならして平らに塗り、体・髪・持ち物の全部に黒い輪郭の線を付ける。
    線は、少しふくらませた同じ形の裏側だけを描く（印は −11。js/human-gl.js） */
-function hmInk(G,hj,kS,My){const n=G.v.length/3,c=[0,hj[1]+.062*kS,hj[2]+.030*kS],w=new Float32Array(n);
+function hmInk(G,hj,kS,My,eY){const eq=eY-hj[1]-.082*kS, n=G.v.length/3,c=[0,hj[1]+.062*kS,hj[2]+.030*kS],w=new Float32Array(n);
  const hull=new Int32Array(n).fill(-1),HN=G.n.slice();for(let i=0;i<n;i++){const k=G.h[i*4+3],y=G.h[i*4+1];w[i]=k<-12.5?(G.c[i*3]<.6?0:.0012):k<-9.5?0:y>6.2&&k>-1.5&&k<.03?.0011:k>-1.5?(y>4.8&&y<5.95&&k<.03?(Math.abs(G.v[i*3])<.085*kS&&G.v[i*3+2]>0?0:.0003):.0015):k<-8.5?.0013:0;
   if(k>-3){G.c[i*3+1]=Math.max(0,-HN[i*3+1]);let z=0;for(let e=0;e<4;e++)if(G.bi[i*4+e]===HM.b.bi.head)z+=G.bw[i*4+e]/255;G.c[i*3+2]=1-z;}
   if(k>-3&&k<.03&&y>6.3||k<-12.5&&k>-13.5&&G.c[i*3]>.6){const d=[0,1,2].map(e=>G.v[i*3+e]-c[e]),l=Math.hypot(...d)||1,q=k<-12?.75:.68*hmSS(6.35,6.95,y);const m=[0,1,2].map(e=>G.n[i*3+e]*(1-q)+d[e]/l*q),z=Math.hypot(...m)||1;for(let e=0;e<3;e++)G.n[i*3+e]=m[e]/z;}}
- while(G.uv.length<n*2)G.uv.push(0,0);let q=n;const nt=G.t.length;for(let i=0;i<n;i++)if(w[i]>0){hull[i]=q++;const hk=G.h[i*4+3]<-12.5;for(let e=0;e<3;e++){G.v.push(G.v[i*3+e]+HN[i*3+e]*w[i]*kS);G.n.push(G.n[i*3+e]);G.c.push(0);}G.h.push(0,0,0,-11);G.em.push(0);G.uv.push(hk?1:0,hk?-1.925:0);for(let e=0;e<4;e++){G.bi.push(G.bi[i*4+e]);G.bw.push(G.bw[i*4+e]);}}
+ /* あごの陰のさかい（下を向いた度合い）をならす。同じ場所の点は1つとして数える */{const id=new Int32Array(n).fill(-1),mp=new Map(),F=[],nb=[];for(let i=0;i<n;i++){const y=G.h[i*4+1],k=G.h[i*4+3];if(k<=-1.5||k>.03||y<6.1||y>7.5)continue;const e=[0,1,2].map(e=>Math.round(G.v[i*3+e]*2e4)).join();let j=mp.get(e);if(j==null){mp.set(e,j=F.length);F.push(G.c[i*3+1]);nb.push([]);}id[i]=j;}for(let i=0;i<G.t.length;i+=3){const a=[id[G.t[i]],id[G.t[i+1]],id[G.t[i+2]]];if(a[0]<0||a[1]<0||a[2]<0)continue;for(let e=0;e<3;e++)nb[a[e]].push(a[(e+1)%3],a[(e+2)%3]);}for(let it=0;it<5;it++){const O=F.slice();for(let j=0;j<F.length;j++)if(nb[j].length){let s=0;for(const e of nb[j])s+=O[e];F[j]=O[j]*.4+.6*s/nb[j].length;}}for(let i=0;i<n;i++)if(id[i]>=0)G.c[i*3+1]=F[id[i]];}
+ while(G.uv.length<n*2)G.uv.push(0,0);let q=n;const nt=G.t.length;for(let i=0;i<n;i++)if(w[i]>0){hull[i]=q++;/* 髪と、目・おでこの線は奥行きだけ奥へ（折り目の所で点々と出ないように） */const hk=G.h[i*4+3]<-12.5||G.h[i*4+3]>-3&&G.h[i*4+3]<.03&&G.h[i*4+1]>6.3&&(G.h[i*4+2]>.055||G.h[i*4+2]>-.02&&Math.abs(G.h[i*4])<.070)&&(G.v[i*3+1]>c[1]+eq||G.v[i*3+1]<c[1]+eq-.026*kS&&G.h[i*4+2]>-.02&&G.h[i*4+2]<.062&&Math.abs(G.h[i*4])>.030&&Math.abs(G.h[i*4])<.070);for(let e=0;e<3;e++){G.v.push(G.v[i*3+e]+HN[i*3+e]*w[i]*kS);G.n.push(G.n[i*3+e]);G.c.push(0);}G.h.push(0,0,0,-11);G.em.push(0);G.uv.push(hk?1:0,hk?-1.925:0);for(let e=0;e<4;e++){G.bi.push(G.bi[i*4+e]);G.bw.push(G.bw[i*4+e]);}}
  for(let i=0;i<nt;i+=3){const a=hull[G.t[i]],b=hull[G.t[i+1]],d=hull[G.t[i+2]];if(a>=0&&b>=0&&d>=0)G.t.push(a,b,d);}}
 // 高さ ys・角度（前が0、左が＋）ごとの、体の外側までの距離の表。f＝使う点
 function hmRad(q,ys,M,cx,f){const R=ys.map(()=>new Float32Array(M)),{V,nv,h}=q,hw=ys.length>1?Math.abs(ys[1]-ys[0])*.6+.012:.02;for(let i=0;i<nv;i++){if(h[i*4+3]>.4||h[i*4+3]<-1||(f&&!f(i)))continue;const x=V[i*3]-cx[0],y=V[i*3+1],z=V[i*3+2]-cx[1],r=Math.hypot(x,z),j=Math.round(Math.atan2(x,z)/(2*Math.PI)*M+M)%M;for(let k=0;k<ys.length;k++)if(Math.abs(y-ys[k])<hw)for(const d of[-1,0,1]){const e=(j+d+M)%M;if(r>R[k][e])R[k][e]=r;}}
@@ -317,7 +328,7 @@ const HMFEM=new Set(['ミナ','ユイ','アキ','ダリア','フェイ','ハナ'
 // 今までの乗組員：名前・髪型・ひげから男女を、体つきから身長と体型を決める（いつでも変えられる）
 const hmFill=(L,fem,R)=>{L.sex=fem?1:0;const b=L.build|0;L.ht=Math.max(150,Math.min(200,Math.round((fem?160:172)+(R()-.5)*14+[0,-9,10,2][b])));L.wt=Math.round(([0,-10,45,-55][b]+(R()-.5)*30)/2)*2;if(fem)L.beard=0;};
 {const _r=randomLook;randomLook=function(seed){const L=_r.apply(this,arguments),R=rng(((seed|0)*31+7)%2147483647),fem=R()<.5;if(L.build==null)L.build=[0,0,1,2,3][(R()*5)|0];hmFill(L,fem,R);L.face=hmFaceR(R);if(fem&&(L.hairStyle===3||L.hairStyle===4)&&R()<.8)L.hairStyle=[1,2,5][(R()*3)|0];if(!fem&&(L.hairStyle===1||L.hairStyle===5)&&R()<.6)L.hairStyle=[0,4,2][(R()*3)|0];return L;};}
-{const _l=lookOf;lookOf=function(cr){const nw=!cr.look,old=!nw&&cr.look.ht==null,L=_l.apply(this,arguments);if(nw||old||L.ht==null){const R=rng(((cr.id|0)*977+(cr.name||'').length*31+11)%2147483647),kn=HMFEM.has(cr.name)?1:NAMES.includes(cr.name)||['ゴウ','テツ'].includes(cr.name)?0:-1;hmFill(L,kn>=0?kn:L.beard?0:[1,2,5].includes(L.hairStyle)?1:0,R);for(const k in LOOKOPT)if(L[k]==null)L[k]=0;}if(!L.face)L.face=hmFaceR(rng(((cr.id|0)*613+(cr.name||'').length*97+29)%2147483647));return L;};}
+{const _l=lookOf;lookOf=function(cr){const nw=!cr.look,old=!nw&&cr.look.ht==null,L=_l.apply(this,arguments);if(nw||old||L.ht==null){const R=rng(((cr.id|0)*977+(cr.name||'').length*31+11)%2147483647),kn=HMFEM.has(cr.name)?1:NAMES.includes(cr.name)||['ゴウ','テツ'].includes(cr.name)?0:-1;hmFill(L,kn>=0?kn:L.beard?0:[1,2,5].includes(L.hairStyle)?1:0,R);for(const k in LOOKOPT)if(L[k]==null)L[k]=0;}if(!L.face)L.face=hmFaceR(rng(((cr.id|0)*613+(cr.name||'').length*97+29)%2147483647));/* 目の形がまだ無い人（前からの乗組員）：1人ずつ決める。細目・ぱっちりを選んでいた人は近い形から */if(L.face.ek==null){const r=rng(((cr.id|0)*389+(cr.name||'').length*53+17)%2147483647);r();const v=r();L.face.ek=L.eyes===1?[1,5,6,8][v*4|0]:L.eyes===2?[4,10,2,3][v*4|0]:hmEkR(v);}return L;};}
 /* 編集の絵：本当の体を描く。なぞると回る */
 let HMYAW=.45;const HMV={w:0,h:0,rb:[]};
 function hmShot(cr,cv,draft){const W=cv.width,H=cv.height,o=hmGet(cr,0,draft?2:1),b=HM.b,p={kind:'stand',ab:o.ab};hmPlace(o,cr,p);const L0=lookOf(cr);{const i=b.bi.head*12,q=b.J(o.P,'head'),B=o.B;cr._hs=B[i+4]*q[0]+B[i+5]*q[1]+B[i+6]*q[2]+B[i+7]+.035*L0.ht/172;}const fb0=gl.getParameter(gl.FRAMEBUFFER_BINDING),vp=gl.getParameter(gl.VIEWPORT),cc=gl.getParameter(gl.COLOR_CLEAR_VALUE);

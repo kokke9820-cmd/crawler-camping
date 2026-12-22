@@ -73,14 +73,14 @@ function hmFaceMap(q){const {kS}=q,X=q.X||q.V,H=q.XH||q.h,T=q.XT||q.tri,n=96,w=.
    目は、まぶたの前になめらかな面を張り、その上に js/human-gl.js の humEye が描く。目玉とまぶたは肌の色で塗って隠す */
 function hmEyes(G,q){const {b,L,lod,kS,eyY}=q,hd=b.bi.head,F=hmFaceMap(q),fem=!!L.sex,f=L.face||{},v=k=>(f[k]|0)/100,ss=hmSS,X=q.X||q.V,H=q.XH||q.h,K=kS,{Z,x0,y0,cs,n}=F;
  const ec=[1,-1].map(sg=>{const lo=[9,9,9],hi=[-9,-9,-9];for(let i=0;i<H.length/4;i++)if(H[i*4+3]<-1.9&&X[i*3]*sg>0)for(let c=0;c<3;c++){lo[c]=Math.min(lo[c],X[i*3+c]);hi[c]=Math.max(hi[c],X[i*3+c]);}return lo.map((a,c)=>(a+hi[c])/2);});
- const op=Math.max(.34,Math.min(1.45,(fem?1:.80)*(L.eyes===1?.60:L.eyes===2?1.15:1)*(1+v('eo')*.42))),sc=.00224*K*(fem?.76:.70)*(1+v('es')*.26),tl=(fem?.05:.02)+v('et')*.20;
+ const ek=hmEk(L),op=Math.max(.34,Math.min(1.45,(fem?1:.88)*(L.eyes===1?.66:L.eyes===2?1.15:1)*(1+v('eo')*.42))),sc=.00224*K*(fem?.63:.58)*(1+v('es')*.26),tl=(fem?.05:.02)+v('et')*.20;
  const Q=Z.slice(),rx=.034*K*(1+Math.max(0,v('es'))*.3),ry=.022*K*(1+Math.max(0,v('es'))*.3),rad=(i,j,e)=>Math.hypot((x0+i*cs-e[0])/rx,(y0+j*cs-e[1])/ry);
  for(const e of ec){const cells=[];for(let j=1;j<n-1;j++)for(let i=1;i<n-1;i++)if(rad(i,j,e)<1)cells.push([j*n+i,rad(i,j,e)]);for(let it=0;it<160;it++)for(const [p] of cells)Q[p]+=((Q[p-1]+Q[p+1]+Q[p-n]+Q[p+n])/4-Q[p])*1.6;let A=0;for(const [p,r] of cells)if(r<.8)A=Math.max(A,(Z[p]+.0005*K-Q[p])/(1-r*r));A=Math.min(A,.011*K);for(const [p,r] of cells)Q[p]=Math.max(Q[p]+A*(1-r*r),r<.98?Z[p]+.0003*K:-9);}
  const at=(x,y)=>{const u=Math.min(n-1.01,Math.max(0,(x-x0)/cs)),w=Math.min(n-1.01,Math.max(0,(y-y0)/cs)),i=Math.floor(u),j=Math.floor(w),a=u-i,g=w-j;return(Q[j*n+i]*(1-a)+Q[j*n+i+1]*a)*(1-g)+(Q[j*n+n+i]*(1-a)+Q[j*n+n+i+1]*a)*g;};
  const cen=[0,eyY+.012*K,ec[0][2]-.075*K],nor=p=>hvN([p[0]-cen[0],p[1]-cen[1],p[2]-cen[2]]),put=(p,hh,c)=>{G.v.push(...p);G.n.push(...nor(p));G.c.push(c,0,0);G.h.push(...hh);G.em.push(0);G.bi.push(hd,0,0,0);G.bw.push(255,0,0,0);return G.v.length/3-1;};
  const quad=(a,b2,c,d,s)=>s>0?G.t.push(a,b2,c,a,c,d):G.t.push(a,c,b2,a,d,c);
  ec.forEach((e,si)=>{const s=si?-1:1,nx=lod?10:22,ny=lod?7:14,I=[],ct=Math.cos(tl),st=Math.sin(tl);
-  for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){const u=-10.5+22.5*i/nx,w=-7+15*j/ny,dx=(u*ct-w*st)*sc,dy=(u*st+w*ct)*sc,x=e[0]+s*dx,y=e[1]+dy;I.push(put([x,y,at(x,y)+.0010*K],[u,w,op,-12],1));}
+  for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){const u=-12+26.5*i/nx,w=-9+20*j/ny,dx=(u*ct-w*st)*sc,dy=(u*st+w*ct)*sc,x=e[0]+s*dx,y=e[1]+dy;I.push(put([x,y,at(x,y)+.0010*K],[u,w,op,-12],ek));}
   for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const a=j*(nx+1)+i;quad(I[a],I[a+1],I[a+nx+2],I[a+nx+1],s);}
   // まゆ：1枚の細い面。まゆ頭が太く、まゆ尻が細い
   const m=lod?6:14,bt=1+v('bt')*(v('bt')>0?.95:.55),J=[];for(let i=0;i<=m;i++){const t=i/m,xx=(-.0165+.0355*t)*K,ar=(.0132+.0056*Math.sin(t*2.35)+.0006*t+v('bh')*(v('bh')>0?.0062:.0030)+v('ba')*(t-.42)*.0105-v('ez')*.0026)*K,hw=(fem?.0015:.0024)*K*bt*(1-.80*ss(.35,1,t))*(.55+.45*ss(0,.10,t)),x=e[0]+s*(xx-v('bs')*.0045*K);for(const g of[-1,1]){const y=e[1]+ar+g*hw;J.push(put([x+s*g*(t<.05?.0012*K:0),y,at(x,y)+.0014*K],[0,0,0,-13],.52));}}
