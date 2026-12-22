@@ -10,7 +10,7 @@ const landOn=()=>!LAND.bad&&DRIVE.on&&!THUMBING;
 const landTC=()=>typeof TC!=='undefined'&&!!TC.on;
 /* ---------- 地面の点を調べる ---------- */
 function ldRing(i){const c=LDR[i],g={i,S:c.S,R:c.R,Q:c.Q};ldAlloc(g);return g;}
-function ldAlloc(g){const N=g.N=Math.round(g.R*2/g.S),M=g.M=N+1+LDM*2,n=M*M;Object.assign(g,{KX:new Int32Array(n).fill(-1e9),KZ:new Int32Array(n).fill(-1e9),st:new Uint8Array(n),H:new Float32Array(n),T:new Uint8Array(n),B:new Float32Array(n*LBS),V:new Float32Array(n*LVS),pend:null,cx:null,cz:null,live:null});
+function ldAlloc(g){const N=g.N=Math.round(g.R*2/g.S),M=g.M=N+1+LDM*2,n=M*M;Object.assign(g,{KX:new Int32Array(n).fill(-1e9),KZ:new Int32Array(n).fill(-1e9),st:new Uint8Array(n),fl:new Uint8Array(n),H:new Float32Array(n),T:new Uint8Array(n),B:new Float32Array(n*LBS),V:new Float32Array(n*LVS),pend:null,cx:null,cz:null,live:null});
   if(g.ibo){gl.deleteBuffer(g.ibo);g.ibo=null;}g.I=null;g.n=0;}
 const ldIx=(g,i,j)=>{const M=g.M;let a=i%M,b=j%M;if(a<0)a+=M;if(b<0)b+=M;return b*M+a;};
 function ldSample(g,i,j,q){const x=i*g.S,z=j*g.S;const tc=LAND.tc&&typeof TC!=='undefined';if(tc)TC.low=!!TC.loc;TERDRAW=true;let h=groundH(x,z),t=surfAt(x,z);TERDRAW=false;if(tc)TC.low=false;if(g.i){const ls=lakeSDw(x,z);if(ls<-4){const W=chkSDw(x,z)<-4?CHL.W:SKL.W;h=ls<-14?W-9:Math.max(h,W-9);t=255;}} /* 湖の面（街の形）より必ず下に敷く。同じ高さだと、ふちがぎざぎざに入り乱れる */g.H[q]=h;g.T[q]=t;g.KX[q]=i;g.KZ[q]=j;g.st[q]=2;
@@ -66,13 +66,20 @@ function ldRecenter(g){let ci,cj;if(!g.Q){ci=Math.round(CRT.cx/g.S);cj=Math.roun
 // まだ調べていない点を、1つ外の輪の面からならした高さで埋める。外の輪とぴったりつながるので、境目に段ができない
 // 点の置き場所は使い回しなので、埋めずに描くと、輪の反対側（数百m〜数km先）の古い高さが残っていて、高い壁になる（2026-12-22）
 function ldOuter(g,i,j){let o=LAND.G[g.i+1];if(!o||g.i>2||!o.KX)return null;if(g.i===2&&LAND.q>1&&LAND.G[4].live)o=LAND.G[4];const x=i*g.S/o.S,z=j*g.S/o.S,a=Math.floor(x),b=Math.floor(z),u=x-a,v=z-b;let h=0,s=-1,m=-1;for(let e=0;e<4;e++){const p=a+(e&1),r=b+(e>>1),q=ldIx(o,p,r);if(o.KX[q]!==p||o.KZ[q]!==r||o.st[q]<1)return null;const w=(e&1?u:1-u)*(e>>1?v:1-v);h+=o.H[q]*w;if(w>m){m=w;s=q;}}return[h,o,s];}
-function ldFill(g){const h=g.N/2+LDM;for(let j=g.cz-h;j<=g.cz+h;j++)for(let i=g.cx-h;i<=g.cx+h;i++){const q=ldIx(g,i,j);if(g.KX[q]===i&&g.KZ[q]===j&&g.st[q]>=1)continue;const r=ldOuter(g,i,j);if(!r){ldSample(g,i,j,q);continue;}
-    const o=r[1],s=r[2];g.H[q]=r[0];g.T[q]=o.T[s];for(let e=0;e<LBS;e++)g.B[q*LBS+e]=o.B[s*LBS+e];g.B[q*LBS+4]=g.B[q*LBS+5]=g.B[q*LBS+8]=g.B[q*LBS+9]=100;g.KX[q]=i;g.KZ[q]=j;g.st[q]=1;}}
+// 調べた点との境目では、本物の高さと外の輪の面の差（D）を引きつぎ、ゆるい坂で0にもどす。差をそのまま残すと、そこが切り立った壁になる
+function ldFill(g){const h=g.N/2+LDM,M=g.M,n=M*M,i0=g.cx-h,j0=g.cz-h,O=new Array(n),D=new Float32Array(n),A=new Float32Array(n).fill(1e9),Q=new Int32Array(n);let any=0;
+  for(let b=0;b<M;b++)for(let a=0;a<M;a++){const i=i0+a,j=j0+b,q=ldIx(g,i,j),k=b*M+a,ok=g.KX[q]===i&&g.KZ[q]===j&&(g.st[q]>=2||g.st[q]===1&&!g.fl[q]);Q[k]=q;if(ok){const r=ldOuter(g,i,j);A[k]=0;D[k]=r?g.H[q]-r[0]:0;continue;}const r=ldOuter(g,i,j);if(!r){ldSample(g,i,j,q);g.fl[q]=0;A[k]=0;continue;}O[k]=r;any=1;}
+  if(!any)return;const t=(k,p,w)=>{if(A[p]+w<A[k]){A[k]=A[p]+w;D[k]=D[p];}};
+  for(let b=0;b<M;b++)for(let a=0;a<M;a++){const k=b*M+a;if(a)t(k,k-1,1);if(b){t(k,k-M,1);if(a)t(k,k-M-1,1.414);if(a<M-1)t(k,k-M+1,1.414);}}
+  for(let b=M-1;b>=0;b--)for(let a=M-1;a>=0;a--){const k=b*M+a;if(a<M-1)t(k,k+1,1);if(b<M-1){t(k,k+M,1);if(a<M-1)t(k,k+M+1,1.414);if(a)t(k,k+M-1,1.414);}}
+  const E=new Float32Array(n);for(let k=0;k<n;k++)E[k]=A[k]>1e8?0:D[k]*(1-smooth01(A[k]*g.S/Math.max(g.S*8,Math.abs(D[k])*4)));
+  for(let e=0;e<3;e++)for(const s of[1,M])for(let b=1;b<M-1;b++)for(let a=1;a<M-1;a++){const k=b*M+a;if(O[k])E[k]=(E[k-s]+E[k]*2+E[k+s])/4;}
+  for(let k=0;k<n;k++){const r=O[k];if(!r)continue;const q=Q[k],o=r[1],s=r[2];g.H[q]=r[0]+E[k];g.T[q]=o.T[s];for(let e=0;e<LBS;e++)g.B[q*LBS+e]=o.B[s*LBS+e];g.B[q*LBS+4]=g.B[q*LBS+5]=g.B[q*LBS+8]=g.B[q*LBS+9]=100;g.KX[q]=i0+k%M;g.KZ[q]=j0+(k/M|0);g.st[q]=1;g.fl[q]=1;}}
 // 粗く先に埋める（初めて・遠くへ飛んだとき）：3つおきに調べ、間はならした値を入れる
-function ldCoarse(g){if(g.i===1||g.i===2){ldFill(g);ldFinish(g,true);return;}const h=g.N/2+LDM,K=3,i0=g.cx-h,j0=g.cz-h,n=Math.ceil((g.M-1)/K),H=new Float32Array((n+1)*(n+1)),Q=new Int32Array((n+1)*(n+1));
-  for(let b=0;b<=n;b++)for(let a=0;a<=n;a++){const i=i0+Math.min(g.M-1,a*K),j=j0+Math.min(g.M-1,b*K),q=ldIx(g,i,j);if(g.KX[q]!==i||g.KZ[q]!==j||g.st[q]<2)ldSample(g,i,j,q);H[b*(n+1)+a]=g.H[q];Q[b*(n+1)+a]=q;}
+function ldCoarse(g){const h=g.N/2+LDM,K=3,i0=g.cx-h,j0=g.cz-h,n=Math.ceil((g.M-1)/K),H=new Float32Array((n+1)*(n+1)),Q=new Int32Array((n+1)*(n+1));
+  for(let b=0;b<=n;b++)for(let a=0;a<=n;a++){const i=i0+Math.min(g.M-1,a*K),j=j0+Math.min(g.M-1,b*K),q=ldIx(g,i,j);if(g.KX[q]!==i||g.KZ[q]!==j||g.st[q]<2)ldSample(g,i,j,q);g.fl[q]=0;H[b*(n+1)+a]=g.H[q];Q[b*(n+1)+a]=q;}
   for(let b=0;b<g.M;b++)for(let a=0;a<g.M;a++){const i=i0+a,j=j0+b,q=ldIx(g,i,j);if(g.KX[q]===i&&g.KZ[q]===j&&g.st[q]>=2)continue;const A=Math.min(n-1,Math.floor(a/K)),B=Math.min(n-1,Math.floor(b/K)),u=Math.min(1,(a-A*K)/K),v=Math.min(1,(b-B*K)/K),p=B*(n+1)+A,s=Q[p+(u>0.5?1:0)+(v>0.5?n+1:0)];
-    g.H[q]=(H[p]*(1-u)+H[p+1]*u)*(1-v)+(H[p+n+1]*(1-u)+H[p+n+2]*u)*v;g.T[q]=g.T[s];for(let e=0;e<4;e++)g.B[q*LBS+e]=g.B[s*LBS+e];g.B[q*LBS+4]=g.B[q*LBS+5]=g.B[q*LBS+8]=g.B[q*LBS+9]=100;g.KX[q]=i;g.KZ[q]=j;g.st[q]=1;}
+    g.H[q]=(H[p]*(1-u)+H[p+1]*u)*(1-v)+(H[p+n+1]*(1-u)+H[p+n+2]*u)*v;g.T[q]=g.T[s];for(let e=0;e<4;e++)g.B[q*LBS+e]=g.B[s*LBS+e];g.B[q*LBS+4]=g.B[q*LBS+5]=g.B[q*LBS+8]=g.B[q*LBS+9]=100;g.KX[q]=i;g.KZ[q]=j;g.st[q]=1;g.fl[q]=0;}
   ldFinish(g,true);}
 function ldTodo(g){const h=g.N/2,F=[];for(let j=g.cz-h;j<=g.cz+h;j++)for(let i=g.cx-h;i<=g.cx+h;i++)if(g.st[ldIx(g,i,j)]!==3)F.push(i,j);return F;}
 function ldFinish(g,all){const h=g.N/2;for(let j=g.cz-h;j<=g.cz+h;j++)for(let i=g.cx-h;i<=g.cx+h;i++){const q=ldIx(g,i,j);if(all||g.st[q]!==3){ldFinal(g,i,j,q);if(g.st[q]===2&&!all)g.st[q]=3;}}ldUpload(g);}

@@ -1827,7 +1827,7 @@ function weapElev(U,deg){if(!U.length||!deg)return;const bb=p=>{const m=[1e9,1e9
   const bs=U.map(bb),vol=b=>(b[3]-b[0])*(b[4]-b[1])*(b[5]-b[2]);let bi=0;bs.forEach((b,i)=>{if(vol(b)>vol(bs[bi]))bi=i;});const Bd=bs[bi],mx=Math.max(...bs.map(b=>b[3]));
   const a=deg*Math.PI/180;let G=[],px,py;
   if(mx-Bd[3]>0.25){U.forEach((p,i)=>{const b=bs[i];if((b[0]+b[3])/2>Bd[3]-0.02)G.push(p);});const ys=G.map(p=>{const b=bb(p);return(b[1]+b[4])/2;}).sort((x,y)=>x-y);px=Bd[3]-0.12;py=ys.length?ys[ys.length>>1]:(Bd[1]+Bd[4])/2;}
-  else{U.forEach((p,i)=>{if(bs[i][1]>=Bd[1]-0.01)G.push(p);});px=Bd[0]+(Bd[3]-Bd[0])*0.3;py=Bd[1];}
+  else{U.forEach((p,i)=>{if(p.tl||bs[i][1]>=Bd[1]-0.01)G.push(p);});px=Bd[0]+(Bd[3]-Bd[0])*0.3;py=Bd[1];}
   rotPartsXY(G,px,py,a);}
 function kTurn(key,cx,cz,top,B,U,it,def){const S=wszOf(it),Hp=S>1?(S===2?0.3:0.5):0,col=colOf(it,def);const K=KB(cx,cz,top+Hp,S);let r=null;KEL=ELEVOK.has(key)?clamp(+(it&&it.el)||0,-30,60):0;try{r=KMODEL[key](K,col)||null;}finally{KEL=0;}
   if(S>1){const d=ITEMS[it.t];K.s=1;try{kBigExtras(K,key,S,d.w*S,d.d*S,Hp,col);}finally{K.s=S;}}
@@ -1904,10 +1904,10 @@ function turnParts(it,base,out){const d=ITEMS[it.t],T=d.turn;const [fw,fd]=fp(it
     const M=(a0,y0,b0,a1,y1,b1,w,col)=>put(beamPart([X(a0),base+y0,Z(b0)],[X(a1),base+y1,Z(b1)],w,col),Math.max(y0,y1));
     const Q=(prof,a0,a1,col,opt)=>{const ring=a=>prof.map(([b,y])=>[X(a),base+y,Z(b)]);const A=ring(a0),Bv=ring(a1);const ref=[0,0,0];A.concat(Bv).forEach(q=>{ref[0]+=q[0];ref[1]+=q[1];ref[2]+=q[2]});const k=A.length*2;ref[0]/=k;ref[1]/=k;ref[2]/=k;
       const f=[];for(let i=0;i<A.length;i++){const j=(i+1)%A.length;f.push(polyFace([A[i],A[j],Bv[j],Bv[i]],col,ref));}f.push(polyFace(A,col,ref),polyFace(Bv,col,ref));put(partOf(f,opt),Math.max(...prof.map(q=>q[1])));};
-    CURIT=it;try{d.build((a0,y0,b0,a1,y1,b1,col,opt)=>put(boxPart(X(a0),base+y0,Z(b0),X(a1),base+y1,Z(b1),col,opt),Math.max(y0,y1)),
+    CURIT=it;try{if(typeof wpEmit!=='function'||!wpEmit(it,base,B,U,cx,cz))/* 初期の武装の形（js/weap-std.js） */d.build((a0,y0,b0,a1,y1,b1,col,opt)=>put(boxPart(X(a0),base+y0,Z(b0),X(a1),base+y1,Z(b1),col,opt),Math.max(y0,y1)),
             (a,b,r,y0,y1,n,col,opt)=>put(prismY(X(a),Z(b),r,base+y0,base+y1,n,col,opt),Math.max(y0,y1)),C,M,Q);}finally{CURIT=null;}
     if(typeof wmodHook==='function')wmodHook(it,d,sk,sp,B,U,cx,cz,base);
-    if(it.el&&elevOK(it))weapElev(U,clamp(+it.el,-30,60));}
+    if(it.el&&elevOK(it)&&!(typeof wpOwn==='function'&&wpOwn(it)))weapElev(U,clamp(+it.el,-30,60));}
   rotParts(B,cx,cz,th);rotParts(U,cx,cz,th);
   const ce=CRANES.slice(nc);for(const c of ce){const p=rotPt([c.tipX,c.tipY,c.tipZ],cx,cz,th);c.tipX=p[0];c.tipZ=p[2];c.piv=[cx,base,cz];}
   for(const p of B){p.item=it.id;out.push(p);}for(const p of U)p.item=it.id;
