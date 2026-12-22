@@ -6,7 +6,10 @@ Object.assign(TIRET,{ia_block:{n:'分厚い角の山',sm:'砲車の太いタイ�
 const IATH={ia_block:'ia_gear',ia_lug:'ia_blue',ia_belt:'ia_motor',ia_stud:'ia_grip'};
 Object.assign(HUBF,{ia_block:.6,ia_lug:.56,ia_belt:.66,ia_stud:.54});
 Object.assign(HUBN,{ia_motor:'むき出しの原動機',ia_blue:'青い頭の深皿',ia_grip:'大きな握りの深皿',ia_rivet:'鋲の二重の輪',ia_eight:'八つの深い穴',ia_slot:'広い窓の輪',ia_deep:'鉄の深い筒',ia_gear:'歯車箱の輪'});
-const IAR0='#373a42',IAR1='#444853',IARC=[TRUB,TRUB2,TRUBD,IAR0,IAR1,'#24252a','#525763'],iaIsH=k=>typeof k==='string'&&k.slice(0,3)==='ia_';
+const IAR0='#373a42';
+const IAR1='#444853';
+const IARC=[TRUB,TRUB2,TRUBD,IAR0,IAR1,'#24252a','#525763'];
+const iaIsH=k=>typeof k==='string'&&k.slice(0,3)==='ia_';
 // 端をふさがない回転の形（輪や、開いた深皿に使う）。A＝[[軸の位置,半径],…]
 function iaRev(E,A,c,n,ax){const f=[],C=typeof c==='function'?c:()=>c,pt=(t,r,a)=>ax==='z'?[Math.cos(a)*r,Math.sin(a)*r,t]:[t,Math.cos(a)*r,Math.sin(a)*r];for(let i=0;i<A.length-1;i++){const [t0,r0]=A[i],[t1,r1]=A[i+1],l=Math.hypot(t1-t0,r1-r0);if(l<1e-6)continue;const nt=-(r1-r0)/l*l*.3,nr=(t1-t0)/l*l*.3;for(let k=0;k<n;k++){const a=k/n*6.28319,b=(k+1)/n*6.28319,q=r1<1e-4?[pt(t0,r0,a),pt(t0,r0,b),pt(t1,0,a)]:[pt(t0,r0,a),pt(t0,r0,b),pt(t1,r1,b),pt(t1,r1,a)];f.push(polyFace(q.map(E.T),C(i),E.T(pt((t0+t1)/2-nt,(r0+r1)/2-nr,(a+b)/2))));}}const p=partOf(f),s=E.A.sm;E.A.sm=1;E.A.push(p);E.A.sm=s;return p;}
 /* ---- ホイール。F＝縁から奥までの形、dp＝深さ、lv＝大きさの段階 ---- */
@@ -62,7 +65,7 @@ function iaTire(P,t,R,w){const h=w/2,T=6.28319,ri=R*HUBF[t],rn=t9Rn(t.length*7+3
     body([[-.98,ro*.98],[-1,ro*1.08],[-1.05,.76],[-.98,.87],[-.8,.935],[.8,.935],[.98,.87],[1.05,.76],[1,ro*1.08],[.97,ro*.98]],i=>i===4?'#24252a':i===1||i===7?IAR0:IAR1);const n=26;for(let i=0;i<n;i++)for(let j=0;j<5;j++){const a=(i+(j%2?.5:0)+(rn()-.5)*.16)/n*T,z=(j-2)*.37*h,k=.72+rn()*.2;blk(a,T/n*k,.915,.975+rn()*.025,z-h*(.13+rn()*.05),z+h*(.13+rn()*.05),rn()<.3?'#525763':IAR1,.8,(j-2)*.05);}
     for(const s of[1,-1]){for(let i=0;i<n;i++)side((i+.3)/n*T,T/n*.62,.86,.95,.016*R,i%3?IAR1:'#525763',s,.7);const m=lv>3?18:12;for(let i=0;i<m;i++){const a=(i+.5)/m*T,r=.72*R;O.lathe([Math.sin(a)*r,Math.cos(a)*r,s*h*1.0],'z',s>0?[[0,R*.026],[R*.03,R*.026],[R*.042,R*.014]]:[[-R*.042,R*.014],[-R*.03,R*.026],[0,R*.026]],'#8a8e9c',10);}}}
   // 裏側：軸の受け
-  O.lathe([0,0,0],'z',[[-h*.96,ri*.99],[-h*.7,ri*.97],[-h*.66,ri*.5],[-h*1.0,ri*.42],[-h*1.04,ri*.3]],i=>i>2?'#3a3e43':'#2a2d30',28);}
+  O.lathe([0,0,0],'z',[[-h*.99,ri*1.0],[-h*.97,ri*.99],[-h*.7,ri*.97],[-h*.66,ri*.5],[-h*1.0,ri*.42],[-h*1.04,ri*.3]],i=>i>3?'#3a3e43':'#2a2d30',28);}
 {const _p=tireParts;tireParts=function(t,R,w){if(!IATH[t])return _p.apply(this,arguments);const P=[],h=w/2,rr=R*HUBF[t];iaTire(P,t,R,w);if(HUBCUR){tHub(P,R,h,rr,TIRET[t].rim,10);tSizeDet(P,R,h,tireLv(R*2),TIRET[t].rim);}else iaHub(P,R,h,rr,IATH[t],tireLv(R*2));return P;};
  // ゴムの色は塗らない（ホイールを替えたときも）
  const _m=tireMesh;tireMesh=function(t){const M=_m.apply(this,arguments);if(M&&M.wheel&&!M.tri&&(IATH[t]||iaIsH((CFG.tires||{}).hb))&&!M.wheel.ianc){M.wheel.ianc=1;M.wheel.nc=IARC.map(c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)));}return M;};}
