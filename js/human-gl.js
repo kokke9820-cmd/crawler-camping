@@ -29,7 +29,7 @@ const vec4 EYT[48]=vec4[48](
 float eA(float d,float px){return clamp(.5+d/min(px,length(vec2(dFdx(d),dFdy(d)))+1e-4),0.,1.);}
 vec3 humEye(vec4 h,vec3 n){int ek=int(vCol.r+.5)*4;vec4 A=EYT[ek],B=EYT[ek+1],C=EYT[ek+2],D=EYT[ek+3];
   if(!gl_FrontFacing)discard;{vec3 gn=normalize(cross(dFdx(vWorld),dFdy(vWorld)));if(abs(dot(gn,normalize(uEye-vWorld)))<.10)discard;}
-  vec2 e=h.xy;float op=h.z,fem=uHA[0].w,t=(e.x/A.x+8.8)/18.5,tc=clamp(t,0.,1.),ba=.5+B.w*(min(t,1.)-.5),s=4.*tc*(1.-tc),px=fwidth(e.x)+fwidth(e.y)*.5+1e-4;
+  vec2 e=h.xy;float op=h.z*(1.-1.5*min(uHA[3].w,.5)),/* まばたきの途中・疲れた目：半分とじる */fem=uHA[0].w,t=(e.x/A.x+8.8)/18.5,tc=clamp(t,0.,1.),ba=.5+B.w*(min(t,1.)-.5),s=4.*tc*(1.-tc),px=fwidth(e.x)+fwidth(e.y)*.5+1e-4;
   float qu=pow(tc,log(.5)/log(A.z)),ql=pow(tc,log(.5)/log(B.y)),yU=ba+A.y*op*pow(max(0.,4.*qu*(1.-qu)),A.w),yL=ba-B.x*(B.x<0.?1.:op)*pow(max(0.,4.*ql*(1.-ql)),B.z);vec3 sk=uHA[0].rgb,c=sk,DK=vec3(.055,.045,.11);float a=0.;
   #define EA(d) eA((d),px)
   if(uHA[3].w>.5){/* 眠っている目：閉じたまぶたの線 */float yc=ba-1.1-2.1*pow(s,.7),l=EA(mix(.35,mix(.62,.85,fem),hS(.0,.5,t))-abs(e.y-yc))*step(.0,t)*step(t,1.04);if(l<.02)discard;return humFlat(mix(sk,DK,l),n);}
@@ -54,10 +54,11 @@ float hSg(vec2 p,vec2 a,vec2 b,float w0,float w1){vec2 v=p-a,d=b-a;float t=clamp
 vec3 humHead(vec4 h,vec3 n){vec3 p=vec3(h.x,(h.y-10.)*.1,h.z),skin=uHA[0].rgb,hair=uHA[1].rgb,c=skin,ink=mix(skin*.20,vec3(.055,.045,.11),.65);float x=abs(p.x),fem=uHA[0].w,dn=0.;int hst=int(uHA[1].w+.5),brd=int(uHA[9].y+.5);
   if(h.w<-1.5)return humFlat(skin,n);// 耳
   if(vCol.b<.5){float d=p.y-(-.120-.34*(p.z+.030));dn=clamp(.5+d/(fwidth(d)+1e-6),0.,1.);return humFlat(c*mix(vec3(1.),vec3(.53,.44,.55),dn),n);}
-  {float d=vCol.g-.62;dn=clamp(.5+d/(fwidth(d)+1e-5),0.,1.)*step(p.y,mix(-.078,-.046,hS(.016,.034,x)));}
+  {float d=vCol.g-.62+.10*exp(-x*x*14000.);/* あご先に細いとがりを残さない */dn=clamp(.5+d/(fwidth(d)+1e-5),0.,1.)*step(p.y,mix(-.078,-.046,hS(.016,.034,x)));}
+  {float d=vCol.r-.5;dn=max(dn,.82*clamp(.5+d/(fwidth(d)+1e-5),0.,1.));}// 前髪と帽子の影
   float an=(vTx.x-.05)/.9*180.,fr=step(-.045,p.z);vec2 u=vec2(x,p.y),w=vec2(x*.80,p.y*1.15);
   // ほおの赤み
-  {float rd=hS(.024,.003,length((u-vec2(.047,-.030))*vec2(.95,1.55)))*fr*clamp((fem>.5?.24:.05)+uHA[12].x*.8,0.,1.);c=mix(c,c*vec3(1.03,.72,.71),rd);}
+  {float rd=hS(.024,.003,length((u-vec2(.047,-.030))*vec2(.95,1.55)))*fr*clamp((fem>.5?.24:.05)+uHA[12].x*.8,0.,1.);c=mix(c,c*vec3(1.03,.79,.77),rd);}
   if(p.z>-.03){
     // 口：とぎれた短い線
     float mw=mix(.0135,.0108,fem)*(1.+.42*uHA[16].x),my=-.0612+.0050*uHA[16].z,t=p.x/mw,yc=my+(uHA[16].w*.0042+.0004)*(t*t-.35),aa=fwidth(p.y)+1e-6,lt=.0030*(1.+.55*uHA[16].y);
@@ -118,7 +119,12 @@ vec3 humWear(int gm,vec4 h,vec3 p,float yn,vec3 n){int ts=int(uHA[2].w+.5);float
   if(arm>.5||gm==1||gm==2&&yn<2.95){float e=hS(1.,.93,abs(O));fi*=e;fs*=e;}// 真横は向きの計算が急に変わるので、しわを消す
   c=hTone(c,n)*mix(vec3(1.),vec3(.74,.70,.84),fs);return mix(c,mix(c*.32,vec3(.055,.045,.11),.55),clamp(max(fi*.85,ln*.70),0.,1.));}
 vec3 humA(inout vec3 n,inout float gl,out float plain){vec4 h=vHum;plain=step(h.w,-5.);
-  if(h.w<-12.5){plain=0.;gl=0.;return humFlat(uHA[1].rgb*vCol.r+vCol.g,n)*(gl_FrontFacing?1.:.72);}// 髪とまゆ：平らな塗り
+  if(h.w<-12.5){plain=0.;gl=0.;vec3 c=uHA[1].rgb*vCol.r+vCol.g;// 髪とまゆ：平らな塗り。髪は毛の流れに沿って、影・つやの輪・細い筋を付ける
+    if(h.z>.5){float q=h.x+.55*sin(h.y*4.+h.z*2.3),id=floor(h.z+.5),nr=clamp(1.7-fwidth(q)*1.4,0.,1.),l=floor(q),f=abs(fract(q)-.5)*2.,r=fract(sin(l*12.9898+id*78.233)*43758.5453),r2=fract(sin(l*39.346+id*11.135)*24634.6345);vec3 V=normalize(uEye-vWorld);
+      float tri=(1.-f)*nr,d=dot(n,normalize(vec3(uLD.x,uLD.y+.25,uLD.z)))+(r-.5)*.30*tri-.10*h.y;c*=mix(vec3(.68,.62,.76),vec3(1.),hS(-.01,.03,d));
+      float e=n.y-.50-.30*V.y+.035*sin(q*.42+id*1.9)+.02*sin(q*1.1+id),wd=.035+.085*r2*tri;c=mix(c,c*1.28+vec3(.060,.055,.060),hS(wd,wd*.7,abs(e))*hS(.20,.34,dot(n,V))*.85);
+      float fw=fwidth(q)*2.+1e-4;c*=1.-.34*step(r2,.40)*hS(.06+fw,.02,f)*min(1.,.11/fw)*hS(.04,.20,h.y);}// 細い筋（遠いほど薄くして、点々に見えないように）
+    return humFlat(c,n)*(gl_FrontFacing?1.:.72);}
   if(h.w<-11.5){plain=0.;gl=0.;return humEye(h,n);}
   if(h.w<-9.5){// 絵のキャラクター（js/human-chara.js）：−10＝絵の色と線・−11＝輪郭の線（ふくらませた形の裏側だけ描く）
     plain=0.;gl=0.;float nl=max(-.25,dot(n,uLand>1.5?uSun:uLD)),sb=.56+.44*max(0.,dot(n,uLD));if(h.w<-10.5){if(gl_FrontFacing)discard;return vec3(.045,.045,.12)/sb;}
