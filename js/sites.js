@@ -3,7 +3,7 @@
    鉱脈は、割れた岩肌に鉱石の筋が通り、掘りかけの跡がある形にする。形はどれも近づいたときに作る。 */
 // ---- 池：くぼみ（siteH から呼ぶ）と水面の高さ ----
 function stPoolY(s,p){if(p[3]==null){if(s.pcv)return null;s.pcv=1;p[3]=groundH(p[0],p[1])-0.25;s.pcv=0;}return p[3];}
-function stPoolH(s,x,z,h){if(s.pcv)return h;for(const p of sitePools(s)){const t=Math.hypot(x-p[0],z-p[1])/p[2];if(t>=1.7)continue;const y=stPoolY(s,p);if(y==null)return h;const w=t<1?y-Math.min(1.1,p[2]*0.12)*(1-t*t):y+(t-1)*0.5;h=lerp(w,h,smooth01((t-1.05)/0.65));}return h;}
+function stPoolH(s,x,z,h){if(s.pcv)return h;for(const p of sitePools(s)){const t=Math.hypot(x-p[0],z-p[1])/p[2];if(t>=2.6)continue;const y=stPoolY(s,p);if(y==null)return h;const w=t<1?y-Math.min(1,p[2]*0.08)*(1-t*t):y+(t-1)*0.5;h=lerp(w,h,smooth01((t-1.05)/1.55));}return h;}
 const stRad=(p,a)=>p[2]*(0.97+0.09*fbm(Math.cos(a)*1.6+p[0],Math.sin(a)*1.6+p[1],4001,3)*2);
 // 水面と岸。W＝水面の色の関数(深さ0〜1, まだら)、bank＝岸の土の色2つ
 function stPool(F,p,W,bank,bh){const y=p[3],N=48,M=8,cs=[p[0],y-9,p[1]];const P=(i,j)=>{const a=i/N*6.28319,r=stRad(p,a)*j/M;return[p[0]+Math.cos(a)*r,y,p[1]+Math.sin(a)*r];};
