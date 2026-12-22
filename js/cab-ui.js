@@ -103,6 +103,7 @@ function ckEdit(v,its){const S=its.filter(o=>ckOf(o.t));if(!S.length)return;if(v
       if(f==='fw'){let w=cfW(o,d)+ +q;if(q==='b'){const odd=o.r%2;w=odd?W:L;const c=l2g(o,d.w/2,0),t=(odd?W/2-c[1]:L/2-c[0]);const a=odd?'oz':'ox';if(Math.abs(t)>.001)o[a]=r3(t);else delete o[a];}o.fw=r3(clamp(w,.5,24));if(o.fw===d.w)delete o.fw;}
       else{o[f]=r3(clamp((o[f]||1)+ +q,.2,5));if(o[f]===1)delete o[f];}}changed(true);return;}
   const k=v.slice(v.indexOf(':')+1);czPut(A,k,v.startsWith('cz0')?null:{c:[paintCols[0]],p:'solid',m:'keep',d:-1});changed(true);toast(v.startsWith('cz0')?'元の色に戻しました':`${k==='all'?'全部':CZN[k]}を塗りました`);}
+CKUI.rows=ckRows;CKUI.edit=ckEdit;
 {const _b=selWinBind;selWinBind=function(ab){_b.apply(this,arguments);ab.querySelectorAll('[data-czin]').forEach(b=>{b.onclick=e=>e.stopPropagation();b.onchange=()=>{const S=items.filter(o=>selSet.has(o.id)&&ckOf(o.t));if(!S.length)return;if(!editable()){toast('改造は都市の中でだけできます');return;}pushHist();czPut(ckMates(S),b.dataset.czin,{c:[b.value],p:'solid',m:'keep',d:-1});changed(true);};});};}
 
 /* ---- 5 塗装の画面：「操縦席」の場所を選んで、全部か1つずつ塗る（外側・内部のどちらでも） ---- */
