@@ -698,7 +698,7 @@ vec3 landCol(vec3 n,float vk){float d=distance(vWorld,uEye);vec3 c;vec3 nl=norma
       float c0=texture(uN2,p/9.+.2).r,c1=texture(uN2,p/31.+.6).r,cr=tar*(1.-lq)*smoothstep(.08,.3,g)*max((1.-smoothstep(.03,.15,c0))*kn,(1.-smoothstep(.02,.07,c1))*.9);
       b=mix(b*(1.+tar*(1.-lq)*(c0-.4)*.35*kn),vec3(.035,.032,.038),cr);g=max(g,cr*.9);a=mix(a,b,wt);
       vec2 rp=(vec2(T1.b,T1.r)-.5)*mix(.55*(1.-tar*.5),.035,lq)*kn+(vec2(T2.r,T2.g)-.5)*mix(.25,.03,lq);N=normalize(mix(N,nl,wt)+vec3(rp.x,0.,rp.y)*wt);vec3 q=normalize(mat3(uModel)*N);c=landLit(a,n,q,vWorld,d,ao);
-      vec3 V=normalize(uEye-vWorld),R=reflect(-V,q);float fr=.025+.975*pow(1.-clamp(dot(V,q),0.,1.),5.),up=smoothstep(-.05,.55,R.y);vec3 sky=mix(uFog,vec3(.36,.52,.74)*min(uLight,vec3(1.1)),up*.85);
+      vec3 V=normalize(uEye-vWorld),R=reflect(-V,q);float fr=mix(.13,.025,tar)+.87*pow(1.-clamp(dot(V,q),0.,1.),mix(3.2,5.,tar)),up=smoothstep(-.05,mix(.22,.55,tar),R.y);vec3 sky=mix(uFog,vec3(.36,.52,.74)*min(uLight,vec3(1.1)),up*.85);
       float gl2=smoothstep(.2,1.,g);c=mix(c,sky,clamp(fr*1.15,0.,.82)*gl2*mix(.55,1.,lq));c+=uSC*pow(max(dot(R,uSun),0.),mix(28.,260.,lq))*mix(.10,1.1,lq)*gl2*landSh(vWorld,n)*step(.001,dot(n,uSun));}
     else{vec3 w=abs(nl);w=w*w;w/=w.x+w.y+w.z;float k1=1.-smoothstep(150.,900.,d),k0=1.-smoothstep(18.,90.,d);
       vec4 x1=texture(uN1,vLoc.zy/26.),y1=texture(uN1,vLoc.xz/26.),z1=texture(uN1,vLoc.xy/26.),M=x1*w.x+y1*w.y+z1*w.z;
@@ -706,8 +706,12 @@ vec3 landCol(vec3 n,float vk){float d=distance(vWorld,uEye);vec3 c;vec3 nl=norma
       float sk=mix(texture(uN2,vec2(vLoc.x/30.,vLoc.y/90.)).a,texture(uN2,vec2(vLoc.z/30.,vLoc.y/90.)).a,step(w.z,w.x)),wall=1.-smoothstep(.5,.8,nl.y);
       a*=1.+(((M.g-.5)*.46+(M.a-.5)*.24)*k1*(1.-.62*uHs)+(F.b-.5)*.34*k0*(1.-.35*uHs))*uTn[3].w;a*=mix(1.,.74+.5*sk,wall*(.35+.65*k1)*(.8-.42*uHs));
       a=mix(a,vec3(.74,.60,.44)*(.8+.4*M.r),smoothstep(.65,.95,nl.y)*smoothstep(.45,.7,M.a)*.38*k1*(1.-smoothstep(.98,1.12,a.b/max(a.r,.01))));
+      // 鉱石の筋（stSeam）：vTx.x＝鉱石の種類（1 鉄・2 銅・3 銀）。ふちはざらざらに崩し、中は母岩と鉱石のまだら
+      float ob=0.;if(vTx.x>.5&&abs(vTx.y)<.1){float s=(vk-.11)/.23*24.-12.+(M.g-.5)*3.6+(M.b-.5)*1.8+(F.b-.5)*1.5*k0,e=abs(s);ob=1.-smoothstep(.55,1.15,e);float pt=smoothstep(.36,.56,F.r*.55*k0+M.r*(1.-.55*k0)),ty=vTx.x;
+        vec3 lo=ty<1.5?vec3(.33,.13,.075):ty<2.5?vec3(.13,.23,.19):vec3(.36,.36,.38),hi=ty<1.5?vec3(.66,.35,.18):ty<2.5?vec3(.36,.50,.40):vec3(.86,.85,.82);
+        a=mix(a,a*vec3(.62,.54,.50),(1.-smoothstep(.9,3.2,e))*.8);a=mix(a,mix(a*.72,mix(lo,hi,clamp(F.g*.7+M.a*.5-.1,0.,1.)),.25+.75*pt),ob);ob*=pt;}
       vec3 q=normalize(n+mat3(uModel)*(vec3(M.r-.5,M.g-.5,M.a-.5)*.5*k1+vec3(F.b-.5,F.r-.5,F.g-.5)*.5*k0)*.6/max(.3,length(uModel[0].xyz)));
-      c=landLit(a,n,q,vWorld,d,ao);}}
+      c=landLit(a,n,q,vWorld,d,ao);if(ob>.01&&vTx.x!=2.)c+=uSC*ob*pow(max(dot(reflect(-normalize(uEye-vWorld),q),uSun),0.),22.)*.22*landSh(vWorld,n)*step(.001,dot(n,uSun));}}
   return mix(grade(c),uFog,airT(d,vWorld.y-uEye.y));}
 // 運転中の車両：風景と同じ日の向き・影で照らす
 vec3 vehLit(vec3 a,vec3 n){float nl=max(0.,dot(n,uSun)),s=nl>.001?landSh(vWorld,n):0.;return a*uLight*(uAmb*(.98+.34*n.y)+vec3(uTn[7].z)+uSC*.78*nl*s)*uTn[7].y;}
@@ -825,7 +829,8 @@ function geomFromParts(parts,opt){
       const wx=f.dc?f.dc:wx0,wf=f.dc?-0.25:wf0; // −0.25＝面に貼った板（−1以下はスーツの絵）
       if(SN){const m=SN[fi++],Q=i=>{const q=v[i],k=m[i];T.push(q[0],q[1],q[2],k[0],k[1],k[2],cr,cg,cb,kind,f.uv?f.uv[i*2]:wx,f.uv?-1-2*p.tex-f.uv[i*2+1]:wf);};for(let i=1;i+1<v.length;i++){Q(0);Q(i);Q(i+1);}continue;}
       const P=(q)=>T.push(q[0],q[1],q[2],n[0],n[1],n[2],cr,cg,cb,kind,wx,wf);
-      if(f.vn){/* なめらかな地面：頂点ごとの向きと色（js/land.js の ldTownMask） */for(let i=1;i+1<v.length;i++)for(const k of[0,i,i+1]){const q=v[k],a=f.vn[k];T.push(q[0],q[1],q[2],a[0],a[1],a[2],a[3],a[4],a[5],a[6]===undefined?kind:a[6],wx,wf);}}
+      if(f.ot){/* 鉱石の筋が通る面（js/mine.js の stSeam）：筋の真ん中からの遠さを点ごとに持たせ、絵は landCol が描く */for(let i=1;i+1<v.length;i++)for(const k of[0,i,i+1]){const q=v[k],a=f.vn&&f.vn[k];T.push(q[0],q[1],q[2],...(a?a.slice(0,6):[n[0],n[1],n[2],cr,cg,cb]),0.11+0.23*Math.max(0,Math.min(1,0.5+f.od[k]/24)),f.ot,0);}}
+      else if(f.vn){/* なめらかな地面：頂点ごとの向きと色（js/land.js の ldTownMask） */for(let i=1;i+1<v.length;i++)for(const k of[0,i,i+1]){const q=v[k],a=f.vn[k];T.push(q[0],q[1],q[2],a[0],a[1],a[2],a[3],a[4],a[5],a[6]===undefined?(f.wk||kind):a[6],wx,wf);}}
       else if(v.length===3){P(v[0]);P(v[1]);P(v[2]);}
       else if(v.length===4){P(v[0]);P(v[1]);P(v[2]);P(v[0]);P(v[2]);P(v[3]);}
       else{let mx=0,my=0,mz=0;for(const q of v){mx+=q[0];my+=q[1];mz+=q[2];}const m=[mx/v.length,my/v.length,mz/v.length];

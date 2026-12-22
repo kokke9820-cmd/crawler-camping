@@ -330,7 +330,7 @@ function rocksIn(cx,cz){const key=cx+','+cz;let r=MAP.rockCells.get(key);if(r)re
     {const Q=rng((cx*3571+cz*9341)%2147483646+7);for(let q=0;q<3;q++){const x=cx*RCELL+Q()*RCELL,z=cz*RCELL+Q()*RCELL,rr=3+Q()*3.5,s=Q(),rot=Q()*6.28;if(Q()<0.72)continue;if(roadDist(x,z)<rr+28||trailDist(x,z)<rr+16||MAP.cities.some(c=>Math.hypot(x-c.x,z-c.z)<c.r+rr+60)||lakeSDw(x,z)<rr+25||skpKeep(x,z,rr)||vgaKeep(x,z,rr-60)||arcKeep(x,z,rr)||trsKeep(x,z,rr)||sitesNear(x,z,rr+10).length||r.some(o=>Math.hypot(x-o.x,z-o.z)<o.r+rr+6))continue;const k=rkAt(x,z);if(k&&k[1]<k[0].ext+rr+12)continue;r.push({x,z,r:rr,h:rr,big:false,s,st:'junk',rot});}}
     // 鉱脈の岩肌：鉱脈のまわりに、中身の色の岩が顔を出す
     for(const v of sitesNear(cx*RCELL+RCELL/2,cz*RCELL+RCELL/2,RCELL)){if(v.kind!=='vein'||Math.floor(v.x/RCELL)!==cx||Math.floor(v.z/RCELL)!==cz)continue;
-      const k=4+Math.floor(R()*4);for(let q=0;q<k;q++){const a=R()*6.28,d=v.r*(1.08+R()*0.35),rr=2+R()*3.5,x=v.x+Math.cos(a)*d,z=v.z+Math.sin(a)*d;
+      const k=4+Math.floor(R()*4);for(let q=0;q<k;q++){const a=R()*6.28,d=(stMineP(v)||v).r*(1.12+R()*0.3),rr=2+R()*3.5,x=v.x+Math.cos(a)*d,z=v.z+Math.sin(a)*d;
         if(roadDist(x,z)<rr+28||trailDist(x,z)<rr+16)continue;if(r.some(o=>Math.hypot(x-o.x,z-o.z)<o.r+rr+3))continue;r.push({x,z,r:rr,h:rr*(1.1+R()*0.9),big:false,s:R(),st:'vein',res:v.res,rot:R()*6.28});}}}
   // 崖や急な斜面に顔を出す鉱石の岩（見た目だけ。作者の指示 2026-12-22「鉱石はランダムに既存の岩や崖にも出現するように」）
   if(cx>=0&&cz>=0&&cx*RCELL<MAPS&&cz*RCELL<MAPS){const Q=rng((cx*5023+cz*6367)%2147483646+19);let n=0;for(let q=0;q<8&&n<2;q++){const x=cx*RCELL+Q()*RCELL,z=cz*RCELL+Q()*RCELL,s=Q(),rr=2.8+Q()*4,t=Q(),e=5;if(crtR(x,z)>24200)continue;const a=rawH(x+e,z)-rawH(x-e,z),b=rawH(x,z+e)-rawH(x,z-e),g=Math.hypot(a,b)/(2*e);if(g<0.62||g>2.6)continue;
@@ -516,8 +516,8 @@ const SI=n=>SURF.findIndex(o=>o.name===n);
 const SURF_RES={iron:SI('鉄さびの岩くず'),copper:SI('青緑の岩くず'),silver:SI('銀色に光る岩くず')},SURF_CR={iron:SI('隕鉄のクレーター'),alloy:SI('金属質のクレーター'),rare:SI('紫の結晶のクレーター'),rad:SI('汚染されたクレーター')};
 const SURF_SITE={basin:SI('油の染みた地面'),spring:SI('湿った地面'),ruin:SI('廃墟の瓦礫'),wreck:SI('焦げた地面')};
 const SURF_RIVER=SI('涸れ川');SURF_TRAIL=SURF.push({name:'わだちの残る道',spd:1.15,col:[176,138,98]})-1;const SURF_DSOFT=SURF.push({name:'なだらかな砂丘',spd:0.95,col:[214,174,120],mv:1})-1,SURF_BIO={dune:SI('砂丘'),rock:SI('赤い岩場'),crack:SI('ひび割れた荒地'),salt:SI('塩の原')};
-function siteSurf(x,z){const ks=kelSurf(x,z);if(ks>=0)return ks;const gs=vgaSurf(x,z);if(gs>=0)return gs;const as=arcSurf(x,z);if(as>=0)return as;const ts=trsSurf(x,z);if(ts>=0)return ts;const ps=skpSurf(x,z);if(ps>=0)return ps;for(const s of sitesAt(x,z)){const d=Math.hypot(x-s.x,z-s.z);const w=1+0.18*vnoise(x/14,z/14,91),w2=0.62+0.75*fbm(x/19,z/19,4071,3)*2;
-    if(s.kind==='vein'&&d<s.r*0.8*w2)return SURF_RES[s.res];
+function siteSurf(x,z){const ms=stMineSurf(x,z);if(ms>=0)return ms;const ks=kelSurf(x,z);if(ks>=0)return ks;const gs=vgaSurf(x,z);if(gs>=0)return gs;const as=arcSurf(x,z);if(as>=0)return as;const ts=trsSurf(x,z);if(ts>=0)return ts;const ps=skpSurf(x,z);if(ps>=0)return ps;for(const s of sitesAt(x,z)){const d=Math.hypot(x-s.x,z-s.z);const w=1+0.18*vnoise(x/14,z/14,91),w2=0.62+0.75*fbm(x/19,z/19,4071,3)*2;
+    if(s.kind==='vein'&&d<(s.mp||s).r*0.8*w2)return SURF_RES[s.res];
     if(s.kind==='crater'&&d<s.r*0.92*w)return SURF_CR[s.res];
     if(s.kind==='basin'){if(d<s.r&&stU(stSeep(s),x,z)<2.2)return SURF_SITE.basin;continue;}if(s.kind==='spring'){if(!stIsPump(s)&&d<s.r&&stU(stSeep(s),x,z)<2)return SURF_SITE.spring;continue;}
     if(s.kind==='ruin'&&d<s.r*w)return SURF_SITE.ruin;if(s.kind==='wreck'&&d<s.r*0.8*w2)return SURF_SITE.wreck;}
@@ -576,9 +576,9 @@ function* siteG(s){if(s.lake||s.own)return[];const P=[],L=siteLay(s),R=rng(s.id*
     for(const T of L.tanks){const J=L.jacks[0],n=9,K=rkKit(s.id+3);K.sync=true;const pt=t=>{const x=J.x+(T.x-J.x)*(0.36+0.42*t),z=J.z+(T.z-J.z)*(0.36+0.42*t);return[x,gy(x,z)+0.55,z];};for(let i=0;i<n;i++)K.bar(pt(i/n),pt((i+1)/n),0.24,0.24,'#7a5644');for(let i=0;i<=n;i+=3){const p=pt(i/n);K.bar([p[0],p[1]-1.2,p[2]],[p[0],p[1],p[2]],0.2,0.2,'#4a4038');}P.push(partOf(K.F));}}
   else if(s.kind==='spring'){if(L.pump){const W=L.pump;stPut(P,s,STPM[W.k][0],W.x,W.z,W.ang);}
     else{const q=stSeep(s),ob=[];yield* stSkin(WTR,s); // 水がにじみ出る岩：高い側の弧に、割れた低い岩が切れ切れに並ぶ
-      q.src.forEach(([x0,z0],i)=>{for(let e=0;e<3;e++){const r=e?0.35+R()*0.9:1.1+R()*1.5,a=q.out+(R()-0.5)*1.6,d=(e?R()*2.6:r*0.75),x=x0+Math.cos(a)*d,z=z0+Math.sin(a)*d;if(ob.some(o=>Math.hypot(o[0]-x,o[1]-z)<(o[2]+r)*0.55))continue;ob.push([x,z,r]);const G=[],yb=gl(x,z,r*0.7),hh=r*(0.42+R()*0.5),q0=R()*50;stRock(G,x,yb,z,r,hh,q0,'#6b5a48','#b39a7a');
+      q.src.forEach(([x0,z0],i)=>{for(let e=0;e<3;e++){const r=e?0.35+R()*0.9:1.1+R()*1.5,a=q.out+(R()-0.5)*1.6,d=(e?R()*2.6:r*0.75),x=x0+Math.cos(a)*d,z=z0+Math.sin(a)*d;if(ob.some(o=>Math.hypot(o[0]-x,o[1]-z)<(o[2]+r)*0.55))continue;ob.push([x,z,r]);const G=[],yb=gl(x,z,r*0.7)-r*0.22,hh=r*(0.6+R()*0.55),q0=R()*50;stRock(G,x,yb,z,r,hh,q0,'#6b5a48','#b39a7a');
         // にじみ出る水：割れ目から下がぬれて黒ずみ、根元はこけの色
-        for(const f of G){const a=Math.atan2(f.fc[2]-z,f.fc[0]-x),t=(f.fc[1]-yb)/hh,w=rkn(Math.cos(a)*2.6+q0,Math.sin(a)*2.6,4191),k=Math.max(smooth01((0.38-t)*5),f.n[1]<0.6&&w>0.52?smooth01((w-0.52)*9)*smooth01((0.95-t)*5):0);if(k>0.02)f.c=RKmul(lerp3(f.c,t<0.3?[74,72,46]:[70,58,46],k*0.8),1);RK.push(f);}}});
+        for(const f of G){const a=Math.atan2(f.fc[2]-z,f.fc[0]-x),t=(f.fc[1]-yb)/hh,w=rkn(Math.cos(a)*2.6+q0,Math.sin(a)*2.6,4191),k=Math.max(smooth01((0.17+0.5*rkn(Math.cos(a)*4+q0,Math.sin(a)*4+t*2,4193)-t)*4),f.n[1]<0.6&&w>0.52?smooth01((w-0.52)*9)*smooth01((0.95-t)*5):0);if(k>0.45)f.wk=0.36+0.13*(0.35+0.4*k);if(k>0.02)f.c=RKmul(lerp3(f.c,t<0.25&&w>0.45?[66,62,42]:[66,54,42],k*0.85),1);RK.push(f);}}});
       for(let i=0;i<46;i++){const x=lerp(q.b[0],q.b[2],R()),z=lerp(q.b[1],q.b[3],R()),u=stU(q,x,z),e=0.12+Math.pow(R(),2.4)*0.6;if(u<0.9||u>4&&R()<0.7)continue;ob.push([x,z,e]);stRock(RK,x,gl(x,z,e),z,e,e*(0.5+R()*0.5),R()*50,u<1.7?'#5a4c3e':'#8a745a',u<1.7?'#7e6c58':'#b8a080');}
       stPlants(PL,s,q,gy,R,ob);}}
   else if(s.kind==='wreck')wreckParts(s,P,R,B,PY,BM,chunk,gy);
