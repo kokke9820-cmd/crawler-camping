@@ -34,7 +34,7 @@ const gauCol=f=>f>.75?'#7fcf78':f>.35?'#f0b83c':f>0?'#f2553a':'#ff2413';
       g.font=ft(GAU.st?12:14,800);g.fillStyle=GAU.st?'#ff7a5c':gauCol(Math.min(GAU.all,GAU.weak?GAU.z[GAU.weak]:1));g.fillText(GAU.st||Math.round(GAU.all*100)+'%',e+38,20);g.fillStyle='#e8a040';poly([W-39,17.5,W-31,17.5,W-35,12]);g.fill();return;}
     g.fillStyle='#e8a040';poly([W/2+27,5.5,W/2+35,5.5,W/2+31,10.5]);g.fill();
     // 左：速度
-    const x=17,m=Math.round(W*(W<210?.45:.5)),bw=m-x-7;g.textAlign='left';const s=v.toFixed(1),nr=W<210,bk=VEH.v<-.15;g.font=ft(nr?22:27,800);g.fillStyle=v<.05?'#c9bea6':'#ffd99a';const tw=g.measureText(s).width;g.fillText(s,x,nr?48:43);g.font=ft(12,600);g.fillStyle='#cfc4ac';g.fillText('km/h',nr?x:x+tw+4,nr?27:43);if(bk){g.fillStyle='#8fc8ee';g.fillText('後退',nr?x+33:x+tw+4,nr?27:29);}
+    const x=17,m=Math.round(W*(W<210?.45:.5)),bw=m-x-7;g.textAlign='left';const s=v.toFixed(1),nr=W<210,bk=VEH.v<-.15;g.font=ft(nr?22:v>=10?23:27,800);g.fillStyle=v<.05?'#c9bea6':'#ffd99a';const tw=g.measureText(s).width;g.fillText(s,x,nr?48:43);g.font=ft(12,600);g.fillStyle='#cfc4ac';g.fillText('km/h',nr?x:x+tw+4,nr?27:43);if(bk){g.fillStyle='#8fc8ee';g.fillText('後退',nr?x+33:x+tw+4,nr?27:29);}
     const n=14,sw=bw/n,on=clamp(v/GAU.top,0,1)*n,lm=clamp(lim/GAU.top,0,1)*n;for(let i=0;i<n;i++){const a=clamp(on-i,0,1);g.fillStyle=i>=lm-.02?'#2b2823':'#4b463b';g.fillRect(x+i*sw,51,sw-1.6,9);if(a>.05){g.fillStyle=i>n*.8?'#ff9a4a':'#f0b04a';g.fillRect(x+i*sw,51,(sw-1.6)*a,9);}}
     // 右：車体の耐久
     const cw=Math.min(31,W*.165);car(m+3,17,cw,46,now);const tx=m+cw+(nr?6:9),al=Math.round(GAU.all*100),wk=GAU.weak;g.font=ft(12,600);g.fillStyle='#cfc4ac';g.fillText('車体',tx,28);
