@@ -26,32 +26,33 @@ const cyClr=q=>cyBd()?cyBd().fy0-.35+(q.R-YBR)*.7:cyFrame()?q.R*.72:q.R*.95;
 
 /* ---- 車輪の付け根を描く（drawTires から。S＝ハンドルの切れ角も入れた行列） ---- */
 let CYST=0;
-const cySteer=()=>DRIVE.on&&!CBREC?clamp((VEH.om||0)*1.1,-.55,.55)*(VEH.v<-.2?-1:1)*(cyBd()?.5:1):0;
+const cySteer=()=>DRIVE.on&&!CBREC?clamp((VEH.om||0)*1.1,-.55,.55)*(VEH.v<-.2?-1:1)*(cyBd()||CYBD[cySrc('bar')]?.5:1):0;
 function cyMat(VM,q){if(q.mnt!=='fork')return VM;const a=cySteer()*(q.D===FRONT?1:-1);if(Math.abs(a)<1e-4)return VM;const h=cyHead(q)[0];return M4.mul(VM,M4.mul(M4.tr(h,0,q.zc),M4.mul(M4.ry(-a),M4.tr(-h,0,-q.zc))));}
-function cyMount(VM,S,U,q,Y){const {x,zc:z,R,w,D}=q,g=w/2+.06+R*.05,t=Math.max(.05,R*.12),B=(m,a,b,h,v)=>tBeam(S,m,a,b,h,v),bd=cyBd();if(bd){ybMount(bd,VM,S,q,Y);return;}
+function cyMount(VM,S,U,q,Y){const {x,zc:z,R,w,D}=q,g=w/2+.06+R*.05,t=Math.max(.05,R*.12),B=(m,a,b,h,v)=>tBeam(S,m,a,b,h,v),bd=cyBd(),fr0=q.mnt==='fork'&&q.D===FRONT,mx=cyMixed(),own=mx?(fr0?['face','ffen','fork','bar'].some(k=>CYBD[cySrc(k)]):!fr0&&q.mnt==='arm'&&!!CYBD[cySrc('arm')]):!!bd;
+  if(own&&(fr0||q.mnt==='arm')||mx&&fr0)ybMount(bd,VM,S,q,Y);if(own&&!mx)return;const st=k=>!mx||cySrc(k)==='std',fk=q.mnt==='fork'?!fr0||st('fork'):st('arm');
   // 箱の車体：車体の前後の面から、付け根まで張り出す金具
   if(!cyFrame()){const e=D*(L/2+.25);if(q.mnt==='fork'){const [hx,hy]=cyHead(q);for(const s of[-1,1]){tBeam(VM,U.box,[e-D*.1,FY-.1,z+s*.2],[hx,hy-.04,z+s*.05],.09,.09);tBeam(VM,U.iron,[e-D*.1,FY-.45,z+s*.2],[hx,hy-.18,z+s*.05],.07,.07);}}}
-  B(U.cyl,[x,Y,z-g-.05],[x,Y,z+g+.05],t*1.1);for(const s of[-1,1]){B(U.iron,[x,Y,z+s*(g-.03)],[x,Y,z+s*(g+.09)],t*1.9);B(U.rod,[x,Y,z+s*(g+.09)],[x,Y,z+s*(g+.12)],t*1.1);}
+  if(fk)B(U.cyl,[x,Y,z-g-.05],[x,Y,z+g+.05],t*1.1);if(fk)for(const s of[-1,1]){B(U.iron,[x,Y,z+s*(g-.03)],[x,Y,z+s*(g+.09)],t*1.9);B(U.rod,[x,Y,z+s*(g+.09)],[x,Y,z+s*(g+.12)],t*1.1);}
   if(q.mnt==='fork'){const [hx,hy]=cyHead(q),ux=(hx-x),uy=hy-Y,P=(k,s,o)=>[x+ux*k+(o||0)*D,Y+uy*k,z+s*g];
-    for(const s of[-1,1]){B(U.oil,P(0,s),P(.5,s),t*1.5);B(U.rod,P(.42,s),P(1.1,s),t*.95);B(U.iron,P(.47,s),P(.53,s),t*1.9);B(U.iron,P(0,s,.02),P(.12,s,.02),t*1.9);}
-    for(const k of[.72,1.02])B(U.box,[x+ux*k,Y+uy*k,z-g-.05],[x+ux*k,Y+uy*k,z+g+.05],t*1.9,t*1.1); // 三つまたの板
+    if(fk)for(const s of[-1,1]){B(U.oil,P(0,s),P(.5,s),t*1.5);B(U.rod,P(.42,s),P(1.1,s),t*.95);B(U.iron,P(.47,s),P(.53,s),t*1.9);B(U.iron,P(0,s,.02),P(.12,s,.02),t*1.9);}
+    if(fk)for(const k of[.72,1.02])B(U.box,[x+ux*k,Y+uy*k,z-g-.05],[x+ux*k,Y+uy*k,z+g+.05],t*1.9,t*1.1); // 三つまたの板
     B(U.cyl,[hx-ux*.3*0,hy-.22,z],[hx,hy+.1,z],t*1.5);
     // 前照灯：丸い胴・銀の縁・レンズ
-    cyFront(S,q,hx,hy,Y);cyForkDet(S,q,hx,hy,Y);
-    if(D===FRONT){// ハンドル：柱・左右へ広がって手前へ下がる棒・握り・計器・鏡
-      const bx=hx-D*.06,by=hy+.3;for(const s of[-1,1]){B(U.rod,[hx,hy-.01,z+s*.07],[bx,by,z+s*.1],.035);B(U.rod,[bx,by,z+s*.1],[bx-D*.07,by+.05,z+s*.27],.035);B(U.rod,[bx-D*.07,by+.05,z+s*.27],[bx-D*.2,by+.02,z+s*.4],.035);B(U.oil,[bx-D*.17,by+.028,z+s*.375],[bx-D*.27,by,z+s*.47],.05);
+    if(!fr0||st('face'))cyFront(S,q,hx,hy,Y);cyForkDet(S,q,hx,hy,Y);
+    if(D===FRONT&&st('bar')){// ハンドル：柱・左右へ広がって手前へ下がる棒・握り・計器・鏡
+      const dx=cyBarDx(q),B=(m,a,b,h,v)=>{const T=p=>{const u=cyBarT([(p[0]-hx)*D,0,0],dx)[0];return[hx+u*D,p[1],p[2]];};tBeam(S,m,T(a),T(b),h,v);},bx=hx-D*.06,by=hy+.3;for(const s of[-1,1]){B(U.rod,[hx,hy-.01,z+s*.07],[bx,by,z+s*.1],.035);B(U.rod,[bx,by,z+s*.1],[bx-D*.07,by+.05,z+s*.27],.035);B(U.rod,[bx-D*.07,by+.05,z+s*.27],[bx-D*.2,by+.02,z+s*.4],.035);B(U.oil,[bx-D*.17,by+.028,z+s*.375],[bx-D*.27,by,z+s*.47],.05);
         B(U.rod,[bx-D*.1,by+.04,z+s*.3],[bx-D*.06,by-.03,z+s*.43],.016);if(CFG.cyfr!=='cowl'){B(U.rod,[bx-D*.09,by+.05,z+s*.31],[bx-D*.06,by+.22,z+s*.38],.014);}}
       B(U.rod,[bx,by,z-.11],[bx,by,z+.11],.035);B(U.oil,[bx+D*.02,by-.05,z],[bx-D*.04,by+.03,z],.13);B(U.rod,[bx-D*.035,by+.025,z],[bx-D*.045,by+.037,z],.12);}
     // 泥よけ：車輪の上を覆う板
-    if(CFG.cyfr!=='plate')cyFender(S,U,q,Y,-.5,.75);
+    if((!fr0||st('ffen'))&&(CFG.cyfr!=='plate'||fr0&&!st('face')))cyFender(S,U,q,Y,-.5,.75);
     cyAccFork(S,U,q,Y,hx,hy,g,t);}
-  else{const px=D*(L/2+(cyFrame()?-.1:.2)),py=effClear()+(cyFrame()?.12:.1);
-    for(const s of[-1,1]){B(U.iron,[px,py,z+s*g*.8],[x,Y,z+s*g],t*1.5,t*1.9);const tx=px+(x-px)*.25,ty=FY+.12,ax=px+(x-px)*.82,ay=py+(Y-py)*.82+.04,mx=tx+(ax-tx)*.5,my=ty+(ay-ty)*.5;
+  else{const px=mx&&bd?ybPv(q)[0]:D*(L/2+(cyFrame()?-.1:.2)),py=mx&&bd?ybPv(q)[1]:effClear()+(cyFrame()?.12:.1);
+    if(fk)for(const s of[-1,1]){B(U.iron,[px,py,z+s*g*.8],[x,Y,z+s*g],t*1.5,t*1.9);const tx=px+(x-px)*.25,ty=FY+.12,ax=px+(x-px)*.82,ay=py+(Y-py)*.82+.04,mx=tx+(ax-tx)*.5,my=ty+(ay-ty)*.5;
       B(U.oil,[tx,ty,z+s*g*.95],[mx,my,z+s*g*.97],t*1.3);B(U.rod,[mx,my,z+s*g*.97],[ax,ay,z+s*g],t*.7);B(U.spring,[tx,ty,z+s*g*.95],[ax,ay,z+s*g],t*2);}
-    B(U.cyl,[px,py,z-g-.04],[px,py,z+g+.04],t*1.9);
+    if(fk)B(U.cyl,[px,py,z-g-.04],[px,py,z+g+.04],t*1.9);
     // 鎖と覆い（右側）
-    const c=g*.8-.02;B(U.oil,[px,py+.06,z+c],[x,Y+R*.16,z+c],.03,.05);B(U.oil,[px,py-.05,z+c],[x,Y-R*.16,z+c],.03,.05);B(U.iron,[x,Y,z+c-.015],[x,Y,z+c+.015],R*.36);
-    cyFender(S,U,q,Y,-.3,1.15);cyArmDet(S,q,Y);}}
+    const c=g*.8-.02;if(fk)B(U.oil,[px,py+.06,z+c],[x,Y+R*.16,z+c],.03,.05);if(fk)B(U.oil,[px,py-.05,z+c],[x,Y-R*.16,z+c],.03,.05);if(fk)B(U.iron,[x,Y,z+c-.015],[x,Y,z+c+.015],R*.36);
+    if(st('tail'))cyFender(S,U,q,Y,-.3,1.15);if(fk)cyArmDet(S,q,Y);}}
 // 車輪の上の泥よけ（角度 a0〜a1。0＝真上、＋＝車体の外側）と支え
 const CYF=new Map();
 function cyFender(S,U,q,Y,a0,a1){const {R,w,D}=q,kf=q.mnt+[R,w,D,HULL].join();let m=CYF.get(kf);if(!m){if(CYF.size>40)CYF.clear();const P=[],r=R*1.12+.02,h=w/2+.035,n=18,pt=(a,e,z)=>[Math.sin(a)*(r+e)*D,Math.cos(a)*(r+e),z],T2=u=>{const g=Math.min(1,.55+Math.min(u,1-u)*3.2);return[-1,-.94,-.78,-.5,-.18,.18,.5,.78,.94,1].map(v=>[v*h*g,.035-.09*Math.pow(Math.abs(v),2.6)]);};
@@ -100,7 +101,7 @@ function cyFrameParts(base,cl){const hm=(i,j)=>i>=0&&j>=0&&i<L&&j<W&&HMASK[j*L+(
   if(cyKind()==='two'&&!bd)base.push(boxPart(-.06,yB-.06,-.31,.06,yB+.02,-.23,'#3a3a36'));}
 // 停まっている二輪のスタンド（車輪を自由に動かしても、車体に付いたまま）
 {const _d=drawTires;drawTires=function(VM){_d.apply(this,arguments);cyStand(VM,tireUnit());};}
-function cyStand(VM,U){if(cyKind()!=='two'||DRIVE.on&&(speedNow>.1||VEH.tip))return;if(cyBd()){ybStand(cyBd(),VM);return;}const y=effClear(),z=W/2*.55;tBeam(VM,U.rod,[0,y+.04,-z],[-.1*FRONT,.03,-z-.3],.045);tBeam(VM,U.iron,[-.17*FRONT,.02,-z-.3],[-.03*FRONT,.02,-z-.3],.1,.03);}
+function cyStand(VM,U){if(cyKind()!=='two'||DRIVE.on&&(speedNow>.1||VEH.tip))return;{const k=cySrc('peg');if(CYBD[k]){ybStand(k,VM);return;}}const y=effClear(),z=W/2*.55;tBeam(VM,U.rod,[0,y+.04,-z],[-.1*FRONT,.03,-z-.3],.045);tBeam(VM,U.iron,[-.17*FRONT,.02,-z-.3],[-.03*FRONT,.02,-z-.3],.1,.03);}
 
 /* ---- またがる席 ---- a＝左右、b＝前から後ろ */
 const cyBarsHere=it=>{const q=cyFork();if(!q||!it)return false;const p=g2w(...l2g(it,.5,0));return Math.abs(p[1]-q.zc)<.3&&Math.abs(p[0]-FRONT*L/2)<.3;}; // フォークにハンドルが付く席か
@@ -112,8 +113,8 @@ function cySaddle(two){return function(B,P,C,M,Q){const S='#b8bcbe',X='#232426';
 // またがる席・後ろの席の形：b＝前から後ろ、y＝床から、z＝左右
 function cyRideParts(it,out){const base=lvY(it.lv||0),at=o=>v=>{const w=g2w(...l2g(it,.5+v[2],v[0]+o));return[w[0],base+v[1],w[1]];},P=[],K=cyKit(P,at(0)),k=cyOpt('cyst'),two=it.t==='saddle2',back=two||cyPilBehind(it);
   if(it.t==='pillion'){cyPillion(K,k);cyLuggage(K,true);}
-  else if(cyBd()&&cyBarsHere(it)){ybMain(cyBd(),it,at(0),P);if(two){const K2=cyKit(P,at(1));cyPillion(K2,k);cyLuggage(K2,true);}}
-  else{cyTank(K,cyOpt('cytk'));if(!cyBarsHere(it))cyBarDet(cyKit(P,v=>at(0)([-v[0],v[1],v[2]])));if(cyAc('tbag'))cyTankBag(K,cyOpt('cytk'));cySeat(K,k,back);if(two){const K2=cyKit(P,at(1));cyPillion(K2,k);cyLuggage(K2,true);}else if(!back){if(k!=='cafe'){K.box(.9,.2,-.05,.985,.28,.05,'#232426');P.push(cyGlow(K.box(.98,.215,-.042,1.0,.268,.042,'#d03a28')));}cyRearInd(K,.93,.235,.045);cyLuggage(K,false);}}
+  else if((cyBd()||cyMixed())&&cyFrontSad(it)){ybMain(it,at(0),P,back);if(two){const K2=cyKit(P,at(1));cyPillion(K2,k);cyLuggage(K2,true);}}
+  else{cyTank(K,cyOpt('cytk'));if(!cyBarsHere(it))cyBarDet(cyKit(P,v=>at(0)([-v[0],v[1],v[2]])));if(cyAc('tbag'))cyTankBag(K,cyOpt('cytk'));cySeat(K,k,back);if(two){const K2=cyKit(P,at(1));cyPillion(K2,k);cyLuggage(K2,true);}else if(!back){cyTailLamp(K,k);cyLuggage(K,false);}}
   for(const p of P){p.item=it.id;out.push(p);}}
 const CYSD={saddle:{name:'またがる席（1人）',w:1,d:1,slots:[[.5,.68,.36,'sit']],wt:.08},saddle2:{name:'またがる席（2人）',w:1,d:2,slots:[[.5,.68,.36,'sit'],[.5,1.24,.44,'sit']],wt:.13}};
 for(const [k,d] of Object.entries(CYSD))ITEMS[k]={name:d.name,cat:'屋外',tab:'正面操縦席',w:d.w,d:d.d,col:'#4c382c',wt:d.wt,pw:0,cf:0,station:'運転',ride:1,tiers:1,use:{on:true,slots:d.slots},build:cySaddle(k==='saddle2')};
@@ -128,19 +129,23 @@ Object.assign(ENGINES,{cy1:{name:'単気筒エンジン',w:1,d:1,hp:45,low:.9,up
   cy2:{name:'V型2気筒エンジン',w:1,d:1,hp:95,low:1.15,up:1.25,gen:1,fuel:'fuel',use:.006,idle:.0008,tank:.2,wt:.24,price:500,h:.6,kind:'cy',cyl:2,col:'#6a6c70',desc:'二輪とトライク向けの力持ち。坂に強い'},
   cyE:{name:'小型モーター',w:1,d:1,hp:50,low:1.4,up:1.8,gen:-1,fuel:'none',use:0,idle:0,tank:0,wt:.2,price:700,h:.5,kind:'cy',cyl:0,col:'#c87a3a',desc:'燃料が要らない。代わりに電力を1使う'}});
 for(const k of['cy1','cy2','cyE'])PAINT['eng_'+k]={name:ENGINES[k].name,col:ENGINES[k].col,v:1,floor:1,track:'eng',eng:k};
-// 形：クランクの丸い箱・冷却のひだの筒・点火の線・排気管と消音器・空気清浄器
-function cyEngine(e,P){if(cyBd()&&ybCell(e.i))return;const d=ENGINES[e.t],fr=cyFrame(),cl=effClear(),yt=fr?FY+(items.some(o=>/^(saddle|pillion)/.test(o.t)&&!(o.lv||0)&&tilesOf(o).some(t=>t[0]===e.i&&t[1]===e.j))?.2:-.04):cl-.01,yb=fr?Math.max(.14,cl-.1):Math.max(.14,yt-d.h),H=yt-yb,x=e.i+.5-L/2,z=e.j+.5-W/2,Y=v=>yb+H*v,F=e.r?-1:1,col=d.col,hi=shadeHex(col,1.15),lo=shadeHex(col,.7),S='#b8bcbe',T=(a,b,r,c,n)=>P.push(cyTube([x+a[0]*F,Y(a[1]),z+a[2]],[x+b[0]*F,Y(b[1]),z+b[2]],r,c,n||10)),D=(a,y,r,w,c)=>T([a,y,-w],[a,y,w],r,c,18),Q=[],K=cyKit(P,v=>[x+v[0]*F,Y(v[1]),z+v[2]]);cyEngDet(K,d,H);if(cyAc('crash'))cyCrash(K);
-  if(!d.cyl){D(0,.45,H*.4,.15,col);D(0,.45,H*.34,.18,lo);D(0,.45,H*.14,.21,S);for(let k=-5;k<=5;k++)T([0,.45,k*.025-.005],[0,.45,k*.025+.005],H*.43,hi,18);P.push(boxPart(x-.34,Y(.2),z-.13,x-.16,Y(.95),z+.13,'#3a4a5a'));T([-.1,.9,.05],[-.24,.95,.05],.018,'#e0a020');T([-.1,.9,-.05],[-.24,.95,-.05],.018,'#c03030');return;}
-  D(.04,.3,H*.27,.13,col);D(-.16,.33,H*.2,.12,lo);for(const s of[-1,1]){T([.04,.3,s*.13],[.04,.3,s*.165],H*.21,hi,18);T([.04,.3,s*.165],[.04,.3,s*.18],H*.09,S,14);T([-.16,.33,s*.12],[-.16,.33,s*.15],H*.13,hi,16);}
-  for(const a of d.cyl>1?[.42,-.42]:[.12]){const u=[Math.sin(a),Math.cos(a)],p=(t,o)=>[.02+u[0]*t*H,.36+u[1]*t,o||0];for(let k=0;k<7;k++)T(p(.1+k*.055),p(.125+k*.055),.1,k%2?hi:col,14);T(p(.1),p(.48),.075,lo,12);T(p(.47),p(.57),.085,hi,12);T(p(.55),p(.6),.06,S,10);T(p(.5,.06),p(.6,.12),.014,'#b03a2a',6);Q.push(p(.42,.09));}
-  cyExhaust(K,Q,cyOpt('cyex'));
+function cySkid(P,x,z,F,yb,Y){const S='#b8bcbe',T=(a,b,r,c,n)=>P.push(cyTube([x+a[0]*F,Y(a[1]),z+a[2]],[x+b[0]*F,Y(b[1]),z+b[2]],r,c,n||10));
   if(cyAc('skid')){// エンジンの下の板：底を覆う板と、前の斜めの板、穴、左右の留め金で骨組みへ
     const G='#7e817c',yb2=yb-.035,xf=x+.3*F,xs=x+.42*F,ys=Y(.45),f=[],face=(q4,c,ref)=>f.push(polyFace(q4,c,ref));
     for(const s2 of[-1,1]){face([[x-.3*F,yb2,z+s2*.17],[xf,yb2,z+s2*.17],[xf,yb2+.03,z+s2*.17],[x-.3*F,yb2+.03,z+s2*.17]],G,[x,yb2,z]);}
     face([[x-.3*F,yb2,z-.17],[xf,yb2,z-.17],[xf,yb2,z+.17],[x-.3*F,yb2,z+.17]],shadeHex(G,.8),[x,yb2+1,z]);face([[x-.3*F,yb2+.03,z-.17],[xf,yb2+.03,z-.17],[xf,yb2+.03,z+.17],[x-.3*F,yb2+.03,z+.17]],G,[x,yb2-1,z]);
     face([[xf,yb2,z-.17],[xs,ys,z-.15],[xs,ys,z+.15],[xf,yb2,z+.17]],G,[x,yb2+.2,z]);face([[xf,yb2+.03,z-.17],[xf,yb2+.03,z+.17],[xs-.02*F,ys,z+.15],[xs-.02*F,ys,z-.15]],shadeHex(G,.7),[x+2*F,yb2,z]);
     P.push(partOf(f));for(const u of[.25,.5,.75])for(const zz of[-.07,.07])P.push(boxPart(xf+(xs-xf)*u-.02,yb2+(ys-yb2)*u-.012+.004,z+zz-.025,xf+(xs-xf)*u+.02,yb2+(ys-yb2)*u+.012+.004,z+zz+.025,'#1c1c1a'));
-    for(const s2 of[-1,1]){T([.4,.45,s2*.15],[.38,.95,s2*.12],.016,S,6);T([-.28,-.06,s2*.16],[-.3,.3,s2*.16],.016,S,6);}}
+    for(const s2 of[-1,1]){T([.4,.45,s2*.15],[.38,.95,s2*.12],.016,S,6);T([-.28,-.06,s2*.16],[-.3,.3,s2*.16],.016,S,6);}}}
+// 形：クランクの丸い箱・冷却のひだの筒・点火の線・排気管と消音器・空気清浄器
+// 絵の骨格に今までのエンジンを積むときは、骨格の真ん中へ寄せて大きくする
+function cyEngine(e,P1){if(!(cyBd()&&cyMixed()&&ybCell(e.i)))return cyEngineAt(e,P1);const Q=[],x=e.i+.5-L/2,z=e.j+.5-W/2,x1=FRONT*(L/2-.27),y=effClear();cyEngineAt(e,Q);for(const p of Q)P1.push(p.ac?p:ybTurn(p,v=>[x1+(v[0]-x)*1.22,y+(v[1]-y)*1.04,z+(v[2]-z)*1.18]));}
+function cyEngineAt(e,P1){const hr=cyCan()&&ybCell(e.i)&&(cyBd()||cyMixed()),eo=!hr||cyMixed()&&cySrc('eng')==='std',xo=!hr||cyMixed()&&cySrc('exh')==='std';if(!eo&&!xo&&!(cyMixed()&&(cyAc('crash')||cyAc('skid'))))return;const P=eo?P1:[];const d=ENGINES[e.t],fr=cyFrame(),cl=effClear(),yt=fr?FY+(items.some(o=>/^(saddle|pillion)/.test(o.t)&&!(o.lv||0)&&tilesOf(o).some(t=>t[0]===e.i&&t[1]===e.j))?.2:-.04):cl-.01,yb=fr?Math.max(.14,cl-.1):Math.max(.14,yt-d.h),H=yt-yb,x=e.i+.5-L/2,z=e.j+.5-W/2,Y=v=>yb+H*v,F=e.r?-1:1,col=d.col,hi=shadeHex(col,1.15),lo=shadeHex(col,.7),S='#b8bcbe',T=(a,b,r,c,n)=>P.push(cyTube([x+a[0]*F,Y(a[1]),z+a[2]],[x+b[0]*F,Y(b[1]),z+b[2]],r,c,n||10)),D=(a,y,r,w,c)=>T([a,y,-w],[a,y,w],r,c,18),Q=[],K=cyKit(P,v=>[x+v[0]*F,Y(v[1]),z+v[2]]);cyEngDet(K,d,H);if(cyAc('crash')){const i=P1.length;cyCrash(cyKit(P1,K.T));for(let k=i;k<P1.length;k++)P1[k].ac=1;}
+  if(!d.cyl){D(0,.45,H*.4,.15,col);D(0,.45,H*.34,.18,lo);D(0,.45,H*.14,.21,S);for(let k=-5;k<=5;k++)T([0,.45,k*.025-.005],[0,.45,k*.025+.005],H*.43,hi,18);P.push(boxPart(x-.34,Y(.2),z-.13,x-.16,Y(.95),z+.13,'#3a4a5a'));T([-.1,.9,.05],[-.24,.95,.05],.018,'#e0a020');T([-.1,.9,-.05],[-.24,.95,-.05],.018,'#c03030');return;}
+  D(.04,.3,H*.27,.13,col);D(-.16,.33,H*.2,.12,lo);for(const s of[-1,1]){T([.04,.3,s*.13],[.04,.3,s*.165],H*.21,hi,18);T([.04,.3,s*.165],[.04,.3,s*.18],H*.09,S,14);T([-.16,.33,s*.12],[-.16,.33,s*.15],H*.13,hi,16);}
+  for(const a of d.cyl>1?[.42,-.42]:[.12]){const u=[Math.sin(a),Math.cos(a)],p=(t,o)=>[.02+u[0]*t*H,.36+u[1]*t,o||0];for(let k=0;k<7;k++)T(p(.1+k*.055),p(.125+k*.055),.1,k%2?hi:col,14);T(p(.1),p(.48),.075,lo,12);T(p(.47),p(.57),.085,hi,12);T(p(.55),p(.6),.06,S,10);T(p(.5,.06),p(.6,.12),.014,'#b03a2a',6);Q.push(p(.42,.09));}
+  if(xo)cyExhaust(cyKit(P1,K.T),Q,cyOpt('cyex'));
+  if(cyAc('skid')){const i=P1.length;cySkid(P1,x,z,F,yb,Y);for(let k=i;k<P1.length;k++)P1[k].ac=1;}
   T([-.1,.72,-.07],[-.1,.72,-.16],.065,S,14);T([-.1,.72,-.16],[-.1,.72,-.175],.045,lo,12);P.push(boxPart(x-.28,yb,z-.1,x+.26,Y(.07),z+.1,'#2a2a28'));}
 {const _e=engineFaces;engineFaces=function(out){const E=engList(),A=E.filter(e=>ENGINES[e.t].kind==='cy');if(!A.length)return _e(out);const keep=CFG.engines;CFG.engines=E.filter(e=>!A.includes(e));try{if(CFG.engines.length)_e(out);}finally{CFG.engines=keep;}for(const e of A){const P=[];cyEngine(e,P);for(const p of P)out.push(...p.faces);}};}
 
@@ -195,8 +200,8 @@ function cySit(){const S=cySeats();crew.forEach((c,k)=>{const q=S[k];if(!q)retur
 // 手と足の場所（座る所から見た、横・高さ・前）。js/human-sit.js の hmSeat から呼ぶ
 function cyRideAt(cr,s){if(!s||!s.ok)return s;const [id,n]=cr.res.split(':').map(Number),o=items.find(q=>q.id===id);if(!o||!ITEMS[o.t].ride)return s;const [x0,z0]=g2w(cr.px,cr.pz),sx=x0+s.ox,sz=z0+s.oz,y0=FY+cr.wy+s.h0,{dx,dz}=s,loc=(x,y,z,m)=>[((x-sx)*dz-(z-sz)*dx)*m,y-y0,(x-sx)*dx+(z-sz)*dz];
   const fr=cyFrame(),fy=fr?effClear()+.13:FY,w=fr?.36:.3,ahead=n||ITEMS[o.t].pil?.28:fr?.23:.3;s.ride={foot:[1,-1].map(()=>[w,fy-y0,ahead])};
-  if(!n&&!ITEMS[o.t].pil){const q=cyBarsHere(o)?cyFork():null;s.ride.grip=[1,-1].map(m=>{if(q){const D=q.D,[hx,hy]=cyHead(q),a=cySteer(),bd=cyBd(),gx=-D*(bd?.34-bd.hb:.28),gz=-.42*m*Math.sign(dx||1),c=Math.cos(a),S=Math.sin(a);return loc(hx+gx*c-gz*S,hy+(bd&&bd.gy||.315),q.zc+gx*S+gz*c,m);}
-    const p=g2w(...l2g(o,.5+m*.415,.31));return loc(p[0],FY+cr.wy+.81,p[1],m);});for(const g of s.ride.grip)g[0]=Math.abs(g[0]);if(q&&cyBd())s.ride.lean=cyBd().le||0;}
+  if(!n&&!ITEMS[o.t].pil){const q=cyBarsHere(o)?cyFork():null;s.ride.grip=[1,-1].map(m=>{if(q){const D=q.D,[hx,hy]=cyHead(q),a=cySteer(),bb=CYBD[cySrc('bar')],gx=-D*(cyBd()||bb?.34-cyHb():.28),gz=-.42*m*Math.sign(dx||1),c=Math.cos(a),S=Math.sin(a);return loc(hx+gx*c-gz*S,hy+(bb&&bb.gy||.315),q.zc+gx*S+gz*c,m);}
+    const p=g2w(...l2g(o,.5+m*.415,.31));return loc(p[0],FY+cr.wy+.81,p[1],m);});for(const g of s.ride.grip)g[0]=Math.abs(g[0]);{const bb=CYBD[cySrc('bar')];if(q&&(cyBd()||bb))s.ride.lean=bb&&bb.le||0;}}
   return s;}
 
 /* ---- 見本の車両（車庫の「見本の車両」から。js/vehicle.js の SAMPLEV） ---- */
@@ -209,7 +214,7 @@ function cySample(k){const S=CYSMP[k];SIZES.C={name:'自由',L:S.L,W:1,base:0};s
     tires:{on:true,t:'military',P:S.T.map(([i,j,d,w,m])=>m?{i,j,d,w,m}:{i,j,d,w})},engines:[{t:S.e[0],i:S.e[1],j:0,r:0}]});
   const add=(t,i)=>items.push({id:nextId++,t,i,j:0,r:1,lv:0});add(...S.s);if(S.p!=null)add('pillion',S.p);if(S.f)CFG.cyfr=S.f;Object.assign(CFG,S.o||{});for(const i of S.b||[])add('crates',i);rebuildOcc();}
 // またがる席は「前後」→「正面操縦席」に並べる
-{const _o=EXTTABS['正面操縦席'];EXTTABS['正面操縦席']=function(){return SEP('またがる席（むき出しの運転席）')+['saddle','pillion'].map(k=>itemBtn(k,ITEMS[k])).join('')+ybBtns()+cyFrBtns()+cyOptBtns()+cyAcBtns()+_o.apply(this,arguments);};}
+{const _o=EXTTABS['正面操縦席'];EXTTABS['正面操縦席']=function(){return SEP('またがる席（むき出しの運転席）')+['saddle','pillion'].map(k=>itemBtn(k,ITEMS[k])).join('')+ybBtns()+cyAcBtns()+_o.apply(this,arguments);};}
 // またがる席は、選んだときに車両の前を向ける
 {const _p=pickTool;pickTool=function(k){if(ITEMS[k]&&ITEMS[k].ride&&tool!==k)rotNext=FRONT<0?3:1;return _p.apply(this,arguments);};}
 
@@ -293,16 +298,18 @@ function cyFrontParts(k,col,R,wx,wy,g){g=g||.19;const leg=y=>wx*(y/wy),bridge=(y
     // 小さな風よけ：前照灯の上に2本の支えで立つ
     plate([[lx+.035,ly+r+.025,-.1],[lx+.035,ly+r+.025,.1],[lx-.015,ly+r+.15,.085],[lx-.015,ly+r+.15,-.085]],.008,'#3a4a50',[lx-.3,ly+r+.08,0]);
     for(const s of[-1,1])P.push(cyTube([lx-.04,ly+r*.6,s*.06],[lx+.02,ly+r+.06,s*.07],.008,S,5));}
-  return fillMesh(mkMesh(),P,{});}
-function cyFront(S,q,hx,hy,Y){const D=q.D,col=cyCol(),wx=(q.x-hx)*D,wy=Y-hy,g=q.w/2+.06+q.R*.05,fk=CYFR[CFG.cyfr]?CFG.cyfr:'',key=[fk,col,q.R.toFixed(2),wx.toFixed(2),wy.toFixed(2),g.toFixed(3),cyAc('hguard')].join();let m=CYFM.get(key);if(!m){if(CYFM.size>30)CYFM.clear();m=!fk||CYFR3[fk]?fillMesh(mkMesh(),cyFront3(fk,col,q.R,wx,wy,g),{}):cyFrontParts(fk,col,q.R,wx,wy,g);CYFM.set(key,m);}
+  return P;}
+function cyFaceParts(q,hx,hy,Y){const D=q.D,g=q.w/2+.06+q.R*.05,fk=CYFR[CFG.cyfr]?CFG.cyfr:'',a=[fk,cyCol(),q.R,(q.x-hx)*D,Y-hy,g];return!fk||CYFR3[fk]?cyFront3(...a):cyFrontParts(...a);}
+function cyFront(S,q,hx,hy,Y){const D=q.D,col=cyCol(),wx=(q.x-hx)*D,wy=Y-hy,g=q.w/2+.06+q.R*.05,fk=CYFR[CFG.cyfr]?CFG.cyfr:'',key=[fk,col,q.R.toFixed(2),wx.toFixed(2),wy.toFixed(2),g.toFixed(3),cyAc('hguard')].join();let m=CYFM.get(key);if(!m){if(CYFM.size>30)CYFM.clear();m=fillMesh(mkMesh(),cyFaceParts(q,hx,hy,Y),{});CYFM.set(key,m);}
   drawMesh(m,M4.mul(S,M4.mul(M4.tr(hx,hy,q.zc),D<0?M4.ry(Math.PI):M4.id())));}
 
 /* ---- 1本だけの車輪（前フォーク・後ろの腕・真ん中の車輪）は左右対称に描く（作者の指示 2026-12-22）。右側の形の外の面を左へ鏡に映す ---- */
 const CYSM=new Map();
 function cySymm(P){const out=[];for(const p of P){const F=[];for(const f of p.faces){const z=f.fc[2];if(z<-1e-3)continue;F.push(f);if(z>1e-3){const n=[f.n[0],f.n[1],-f.n[2]];F.push(Object.assign({},f,{v:f.v.map(a=>[a[0],a[1],-a[2]]).reverse(),n,s:shadeOf(n),fc:[f.fc[0],f.fc[1],-z]}));}}if(F.length)out.push(Object.assign({},p,{faces:F,cz:0}));}return out;}
-function cySymMesh(t,R,w){const bd=t!=='tritrk'&&!cyOpt('cywh')&&cyBd();if(bd)return ybWheel(bd,t,R,w);const cw=cyWheel(t,R,w);if(cw)return cw;const b=tireMesh(t,R,w);if(b.tri)return b;const hb=(CFG.tires||{}).hb||'',hub=typeof HUBN!=='undefined'&&HUBN[hb]&&t!=='steel',k=t+':'+(hub?hb:'')+':'+R.toFixed(2)+':'+w.toFixed(2);let m=CYSM.get(k);if(m)return m;
-  let P;if(hub){HUBCUR=hb;HUBRR=R*(HUBF[t]||.5);try{P=hubTire(t,R,w);}finally{HUBCUR=null;HUBRR=0;}}else P=tireParts(t,R,w);if(CYSM.size>40)CYSM.clear();m={wheel:fillMesh(mkMesh(),cyDiscs(cySymm(P),R,w/2),{}),fender:b.fender};CYSM.set(k,m);return m;}
-const cySymQ=q=>!!q.mnt||!!cyBd()||Math.abs(q.zc)<.05||cyFrame()&&!!cyOpt('cywh');
+const cyWk=q=>q&&cyCan()?cySrc(q.x*FRONT>0?'whf':'whr'):cyOpt('cywh')||'std';
+function cySymMesh(t,R,w,q){const wk=cyWk(q);if(t!=='tritrk'&&CYBD[wk])return ybWheel(CYBD[wk],t,R,w);const cw=cyWheel(t,R,w,CYWK.includes(wk)?wk:'');if(cw)return cw;const b=tireMesh(t,R,w);if(b.tri)return b;const hb=(CFG.tires||{}).hb||'',hub=typeof HUBN!=='undefined'&&HUBN[hb]&&t!=='steel',k=t+':'+(hub?hb:'')+':'+R.toFixed(2)+':'+w.toFixed(2);let m=CYSM.get(k);if(m)return m;
+  let P;if(hub){HUBCUR=hb;HUBRR=R*(HUBF[t]||.5);try{P=hubTire(t,R,w);}finally{HUBCUR=null;HUBRR=0;}}else P=tireParts(t,R,w);if(CYSM.size>40)CYSM.clear();m={wheel:fillMesh(mkMesh(),cyDiscs(cySymm(P),R,w/2),{}),fender:b.fender};m.wheel.nc=cyRub();CYSM.set(k,m);return m;}
+const cySymQ=q=>!!q.mnt||!!cyBd()||Math.abs(q.zc)<.05||cyFrame()&&cyWk(q)!=='std';
 
 /* ---- 後ろの席（同乗者）：またがる席のうしろに別に置く（作者の指示 2026-12-22「追加座席を別パーツにする」）。2人の席（saddle2）は前のセーブのために残し、部品の列からは外す ---- */
 ITEMS.pillion={name:'後ろの席（同乗者）',cat:'屋外',tab:'正面操縦席',w:1,d:1,col:'#4c382c',wt:.05,pw:0,cf:0,ride:1,pil:1,tiers:1,use:{on:true,slots:[[.5,.3,.44,'sit']]},
@@ -310,9 +317,8 @@ ITEMS.pillion={name:'後ろの席（同乗者）',cat:'屋外',tab:'正面操縦
 // 前の席の尾灯は、すぐうしろに後ろの席があれば付けない
 function cyPilBehind(it){if(!it||it.i==null)return false;const [gx,gz]=l2g(it,.5,1.5),i=Math.floor(gx),j=Math.floor(gz);return items.some(o=>ITEMS[o.t]&&ITEMS[o.t].pil&&(o.lv||0)===(it.lv||0)&&tilesOf(o).some(t=>t[0]===i&&t[1]===j));}
 // 部品の列（「前後」→「正面操縦席」の席のあと）とボタン
-function cyFrBtns(){const cur=CYFR[CFG.cyfr]?CFG.cyfr:'',I={'':'<circle cx="30" cy="16" r="7"/><path d="M8 28H40"/>',cowl:'<path d="M10 30Q12 12 34 10L42 18Q36 30 10 30Z"/><path d="M22 12L18 3"/>',beak:'<path d="M14 22V8L22 3M14 22L44 28L16 30Z"/><circle cx="20" cy="15" r="2.5"/><circle cx="26" cy="15" r="2.5"/>',rally:'<path d="M12 30L16 4H26L36 20L32 30Z"/><circle cx="25" cy="18" r="2.5"/><circle cx="25" cy="25" r="2.5"/>',twin:'<circle cx="15" cy="18" r="8"/><circle cx="32" cy="18" r="8"/>',slit:'<path d="M8 26Q10 8 26 8L42 16L34 28Z"/><path d="M20 17L38 16"/>',plate:'<path d="M14 4H32L30 26H16Z"/><rect x="18" y="9" width="10" height="12"/><path d="M28 28L44 26"/>',scram:'<circle cx="26" cy="20" r="8"/><path d="M22 10L28 2M14 20H18"/>'};
-  return SEP('二輪の前の形（前フォークに付き、ハンドルと一緒に回る）')+['',...Object.keys(CYFR)].map(k=>`<button class="it${cur===k?' on':''}" data-keep="1" data-cyfr="${k}"><svg width="46" height="34" viewBox="0 0 46 34" fill="none" stroke="#b8b09a" stroke-width="2.6" stroke-linejoin="round">${I[k]}</svg>${k?CYFR[k]:'丸い前照灯'}<small>${k?'二輪の前':'今までの形'}</small></button>`).join('');}
-{const _b=buildPalette;buildPalette=function(){_b.apply(this,arguments);document.querySelectorAll('[data-cyfr]').forEach(b=>b.onclick=()=>{if(!editable()){toast('改造は都市の中でだけできます');return;}pushHist();const v=b.dataset.cyfr;if(v)CFG.cyfr=v;else delete CFG.cyfr;changed(true);buildPalette();toast((v?CYFR[v]:'丸い前照灯')+'にしました'+(cyFork()?'':'（前フォークを付けると見えます）'));});};}
+function cyFaceBtns(src){const cur=src==='std'?CYFR[CFG.cyfr]?CFG.cyfr:'':null,I={'':'<circle cx="30" cy="16" r="7"/><path d="M8 28H40"/>',cowl:'<path d="M10 30Q12 12 34 10L42 18Q36 30 10 30Z"/><path d="M22 12L18 3"/>',beak:'<path d="M14 22V8L22 3M14 22L44 28L16 30Z"/><circle cx="20" cy="15" r="2.5"/><circle cx="26" cy="15" r="2.5"/>',rally:'<path d="M12 30L16 4H26L36 20L32 30Z"/><circle cx="25" cy="18" r="2.5"/><circle cx="25" cy="25" r="2.5"/>',twin:'<circle cx="15" cy="18" r="8"/><circle cx="32" cy="18" r="8"/>',slit:'<path d="M8 26Q10 8 26 8L42 16L34 28Z"/><path d="M20 17L38 16"/>',plate:'<path d="M14 4H32L30 26H16Z"/><rect x="18" y="9" width="10" height="12"/><path d="M28 28L44 26"/>',scram:'<circle cx="26" cy="20" r="8"/><path d="M22 10L28 2M14 20H18"/>'};
+  return['',...Object.keys(CYFR)].map(k=>cyBtn(`data-cysl="face:std.${k}"`,cur===k,YBSV(I[k]),k?CYFR[k]:'丸い前照灯','今までの二輪')).join('');}
 
 /* ---- 二輪の小物（作者の指示 2026-12-22「ここらへんからパーツを拾って」。オフロードバイク・スクランブラーの写真から）：フォークのゴムの覆い・手の覆い・前照灯の格子・エンジンの下の板・上へ上がる排気管。いくつでも付けられる。データは CFG.cyac（名前の一覧）。見た目だけ ---- */
 const CYAC={gaiter:'フォークのゴムの覆い',hguard:'手の覆い（ハンドガード）',lguard:'前照灯の格子',skid:'エンジンの下の板',...CYAC2};
@@ -320,12 +326,12 @@ const cyAc=k=>Array.isArray(CFG.cyac)&&CFG.cyac.includes(k);
 const CYAM=new Map();
 function cyAccFork(S,U,q,Y,hx,hy,g,t){const {x,zc:z,D}=q,ux=hx-x,uy=hy-Y,P=(k,s)=>[x+ux*k,Y+uy*k,z+s*g];
   // フォークのゴムの覆い：脚の上の太い所から上の三つまたまで、蛇腹の輪
-  if(cyAc('gaiter'))for(const s of[-1,1])for(let i=0;i<9;i++){const k=.5+i*.024;tBeam(S,U.oil,P(k,s),P(k+.014,s),t*(i%2?1.25:1.6));tBeam(S,U.oil,P(k+.012,s),P(k+.026,s),t*1.2);}
-  const lamp=!CFG.cyfr||!CYFR[CFG.cyfr]?{x:t+.05+.147,r:.125}:CFG.cyfr==='scram'?{x:.25,r:.115}:null,hg=cyAc('hguard')&&D===FRONT,lg=cyAc('lguard')&&lamp;if(!hg&&!lg)return;
-  const key=[hg,lg&&lamp.x.toFixed(3),cyCol()].join();let m=CYAM.get(key);
+  if(cyAc('gaiter')&&cySrc('fork')==='std')for(const s of[-1,1])for(let i=0;i<9;i++){const k=.5+i*.024;tBeam(S,U.oil,P(k,s),P(k+.014,s),t*(i%2?1.25:1.6));tBeam(S,U.oil,P(k+.012,s),P(k+.026,s),t*1.2);}
+  const lamp=cySrc('face')!=='std'?null:!CFG.cyfr||!CYFR[CFG.cyfr]?{x:t+.05+.147,r:.125}:CFG.cyfr==='scram'?{x:.25,r:.115}:null,hg=cyAc('hguard')&&D===FRONT,lg=cyAc('lguard')&&lamp;if(!hg&&!lg)return;
+  const dx=cyBarDx(q),key=[hg,lg&&lamp.x.toFixed(3),cyCol(),dx.toFixed(3)].join();let m=CYAM.get(key);
   if(!m){if(CYAM.size>20)CYAM.clear();const A=[],col=cyCol(),X='#1e1f21',Sv='#b8bcbe';
     if(hg)for(const s of[-1,1]){// 手の覆い：握りの前を包む殻と、内の留め金から先の端までの管
-      const bx=-.06,by=.3,p0=[bx-.07,by+.05,s*.27],p1=[bx-.21,by+.02,s*.41],a=[bx+.02,by+.03,s*.28],b=[bx-.06,by+.02,s*.5],e=[bx-.24,by+.01,s*.5];
+      const bx=-.06-dx,by=.3,p0=[bx-.07,by+.05,s*.27],p1=[bx-.21,by+.02,s*.41],a=[bx+.02,by+.03,s*.28],b=[bx-.06,by+.02,s*.5],e=[bx-.24,by+.01,s*.5];
       A.push(cyTube(p0,a,.014,Sv,6),cyTube(a,b,.014,Sv,6),cyTube(b,e,.014,Sv,6),cyTube(e,p1,.014,Sv,6));
       const pts=[[bx+.02,by-.005,s*.3],[bx-.015,by-.02,s*.47],[bx-.08,by-.015,s*.515],[bx-.08,by+.065,s*.515],[bx-.015,by+.085,s*.47],[bx+.02,by+.07,s*.3]];
       const quad=(q4,c)=>{const n=polyFace(q4,c).n,m=q4.reduce((r,p)=>[r[0]+p[0]/4,r[1]+p[1]/4,r[2]+p[2]/4],[0,0,0]);A.push(partOf([polyFace(q4,c,[m[0]-n[0],m[1]-n[1],m[2]-n[2]]),polyFace(q4.slice().reverse(),c,[m[0]+n[0],m[1]+n[1],m[2]+n[2]])]));};
@@ -343,4 +349,3 @@ function cyAccFork(S,U,q,Y,hx,hy,g,t){const {x,zc:z,D}=q,ux=hx-x,uy=hy-Y,P=(k,s)
 function cyAcBtns(){const I={gaiter:'<path d="M20 4V30M28 4V30"/><path d="M16 12H32M16 16H32M16 20H32"/>',hguard:'<path d="M8 22H30"/><path d="M26 22Q40 22 38 8Q30 6 26 14"/>',lguard:'<circle cx="23" cy="17" r="11"/><path d="M15 9L31 25M31 9L15 25"/>',skid:'<path d="M6 12H34L42 4M6 12V18H36L44 8"/>'};
   return SEP('二輪の小物（いくつでも。押すと付ける・外す）')+Object.keys(CYAC).map(k=>`<button class="it${cyAc(k)?' on':''}" data-keep="1" data-cyac="${k}">${I[k]?`<svg width="46" height="34" viewBox="0 0 46 34" fill="none" stroke="#b8b09a" stroke-width="2.6" stroke-linejoin="round">${I[k]}</svg>`:`<img src="${cyIcon('ac',k)}">`}${CYAC[k]}<small>${cyAc(k)?'付いている':'二輪の小物'}</small></button>`).join('');}
 {const _b=buildPalette;buildPalette=function(){_b.apply(this,arguments);document.querySelectorAll('[data-cyac]').forEach(b=>b.onclick=()=>{if(!editable()){toast('改造は都市の中でだけできます');return;}pushHist();const k=b.dataset.cyac,a=Array.isArray(CFG.cyac)?CFG.cyac.slice():[],on=a.includes(k);CFG.cyac=on?a.filter(v=>v!==k):[...a,k];if(!CFG.cyac.length)delete CFG.cyac;changed(true);buildPalette();toast(CYAC[k]+(on?'を外しました':'を付けました')+(k==='lguard'&&CYFR[CFG.cyfr]&&CFG.cyfr!=='scram'?'（丸い前照灯の形のときに見えます）':''));});};}
-{const _b=buildPalette;buildPalette=function(){_b.apply(this,arguments);document.querySelectorAll('[data-cyop]').forEach(b=>b.onclick=()=>{if(!editable()){toast('改造は都市の中でだけできます');return;}pushHist();const [k,v]=b.dataset.cyop.split(':');if(v)CFG[k]=v;else delete CFG[k];changed(true);buildPalette();toast(`${CYOPT[k].n}を「${CYOPT[k].o[v]}」にしました`);});};}
