@@ -1407,7 +1407,7 @@ function buildItemParts(it,out){
   const M=(a0,y0,b0,a1,y1,b1,w,col)=>{const w0=W2(a0,b0),w1=W2(a1,b1);const p=beamPart([w0[0],base+y0,w0[1]],[w1[0],base+y1,w1[1]],w,col);p.item=it.id;out.push(p);};
   const Q=(prof,a0,a1,col,opt)=>{const ring=a=>prof.map(([b,y])=>{const w=W2(a,b);return[w[0],base+y,w[1]]});const A=ring(a0),Bv=ring(a1);const ref=[0,0,0];A.concat(Bv).forEach(p=>{ref[0]+=p[0];ref[1]+=p[1];ref[2]+=p[2]});const k=A.length*2;ref[0]/=k;ref[1]/=k;ref[2]/=k;
     const f=[];for(let i=0;i<A.length;i++){const j=(i+1)%A.length;f.push(polyFace([A[i],A[j],Bv[j],Bv[i]],col,ref));}f.push(polyFace(A,col,ref),polyFace(Bv,col,ref));const p=partOf(f,opt);p.item=it.id;out.push(p);};
-  const n0=out.length;CURIT=it;try{if(typeof furnEmit!=='function'||!furnEmit(it,d,W2,base,out))/* 作り込んだ形（js/furn-detail.js） */d.build(B,P,C,M,Q);}finally{CURIT=null;}
+  const n0=out.length;CURIT=it;try{if(typeof odEmit==='function'&&odEmit(it,W2,base,out)){}/* 屋外の装置と階段の形（js/outdoor-std.js） */else if(typeof furnEmit!=='function'||!furnEmit(it,d,W2,base,out))/* 作り込んだ形（js/furn-detail.js） */d.build(B,P,C,M,Q);}finally{CURIT=null;}
   if(d.cockpit)cabfParts(it,out,W2,base,d);
   if(d.lc){const gc=hx(lcHex(it.lc||d.lc)).join(',');for(let q=n0;q<out.length;q++)if(out[q].glow)out[q].gc=gc;}
 }
@@ -1455,7 +1455,7 @@ function beamPart(p0,p1,w,col){const d=[p1[0]-p0[0],p1[1]-p0[1],p1[2]-p0[2]],len
   const ref=[(p0[0]+p1[0])/2,(p0[1]+p1[1])/2,(p0[2]+p1[2])/2];const f=[];for(let q=0;q<4;q++){const r=(q+1)%4;f.push(polyFace([a[q],a[r],b[r],b[q]],col,ref));}f.push(polyFace(a,col,ref),polyFace(b,col,ref));return partOf(f);}
 // 支え：置いた床から、真上の階の床の下まで伸びる
 function supportTop(it){let best=null;for(const [i,j] of tilesOf(it)){for(let k=it.lv+1;k<NLV;k++){if(inB(i,j)&&LV[k][j*L+i]){const y=lvY(k)-SLAB;if(best===null||y<best)best=y;break;}}}return best===null?lvY(it.lv)+LH-SLAB:best;}
-function supportParts(it,base,out){const top=supportTop(it),h=top-base;const P=p=>{p.item=it.id;out.push(p)};const W2=(a,b)=>{const g=l2g(it,a,b);return g2w(g[0],g[1])};
+function supportParts(it,base,out){const top=supportTop(it),h=top-base;const P=p=>{p.item=it.id;out.push(p)};const W2=(a,b)=>{const g=l2g(it,a,b);return g2w(g[0],g[1])};if(typeof odSupport==='function'&&odSupport(it,W2,base,h,out))return;/* 支えの形（js/outdoor-std.js） */
   const steel=shadeHex(CAB,0.7),dark='#3e3c32',lite=shadeHex(CAB,0.85);const t=it.t;
   const box=(a0,b0,a1,b1,y0,y1,col)=>{const p=W2(a0,b0),q=W2(a1,b1);P(boxPart(p[0],y0,p[1],q[0],y1,q[1],col,{top:shadeHex(col,1.1)}));};
   const beam=(a0,b0,y0,a1,b1,y1,w,col)=>{const p=W2(a0,b0),q=W2(a1,b1);P(beamPart([p[0],y0,p[1]],[q[0],y1,q[1]],w,col));};
@@ -1904,7 +1904,7 @@ function turnParts(it,base,out){const d=ITEMS[it.t],T=d.turn;const [fw,fd]=fp(it
     const M=(a0,y0,b0,a1,y1,b1,w,col)=>put(beamPart([X(a0),base+y0,Z(b0)],[X(a1),base+y1,Z(b1)],w,col),Math.max(y0,y1));
     const Q=(prof,a0,a1,col,opt)=>{const ring=a=>prof.map(([b,y])=>[X(a),base+y,Z(b)]);const A=ring(a0),Bv=ring(a1);const ref=[0,0,0];A.concat(Bv).forEach(q=>{ref[0]+=q[0];ref[1]+=q[1];ref[2]+=q[2]});const k=A.length*2;ref[0]/=k;ref[1]/=k;ref[2]/=k;
       const f=[];for(let i=0;i<A.length;i++){const j=(i+1)%A.length;f.push(polyFace([A[i],A[j],Bv[j],Bv[i]],col,ref));}f.push(polyFace(A,col,ref),polyFace(Bv,col,ref));put(partOf(f,opt),Math.max(...prof.map(q=>q[1])));};
-    CURIT=it;try{if(typeof wpEmit!=='function'||!wpEmit(it,base,B,U,cx,cz))/* 初期の武装の形（js/weap-std.js） */d.build((a0,y0,b0,a1,y1,b1,col,opt)=>put(boxPart(X(a0),base+y0,Z(b0),X(a1),base+y1,Z(b1),col,opt),Math.max(y0,y1)),
+    CURIT=it;try{if(typeof odTurn==='function'&&odTurn(it,base,B,U,cx,cz)){}/* 投光器（js/outdoor-std.js） */else if(typeof wpEmit!=='function'||!wpEmit(it,base,B,U,cx,cz))/* 初期の武装の形（js/weap-std.js） */d.build((a0,y0,b0,a1,y1,b1,col,opt)=>put(boxPart(X(a0),base+y0,Z(b0),X(a1),base+y1,Z(b1),col,opt),Math.max(y0,y1)),
             (a,b,r,y0,y1,n,col,opt)=>put(prismY(X(a),Z(b),r,base+y0,base+y1,n,col,opt),Math.max(y0,y1)),C,M,Q);}finally{CURIT=null;}
     if(typeof wmodHook==='function')wmodHook(it,d,sk,sp,B,U,cx,cz,base);
     if(it.el&&elevOK(it)&&!(typeof wpOwn==='function'&&wpOwn(it)))weapElev(U,clamp(+it.el,-30,60),typeof WPX!=='undefined'&&WPX[it.t]?wpHold:null);}
