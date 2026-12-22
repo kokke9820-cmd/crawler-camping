@@ -689,17 +689,17 @@ uniform float uHs; // 使い回しの家（js/house.js）は、しみと筋を�
 // 風景の物（岩・街・残骸・近くの街の粗い地面）：石や壁の汚れを足し、日の光と影で照らし、遠いほど霞ませる
 // アルコの崩れた塔の壁（印 vTx.y＝0.3）：雨だれ・ひび・階の継ぎ目・ふさがれた窓を、面の模様として描く。形だけだと近くで無地の板に見えた（2026-12-23）
 vec3 arcWall(vec3 a,vec3 nl,float d){float up=abs(nl.y),wl=1.-smoothstep(.35,.7,up),L=max(length(nl.xz),.001);vec2 e=vec2(-nl.z,nl.x)/L;float t=dot(vLoc.xz-uOrg,e),y=vLoc.y;vec2 g=vLoc.xz-uOrg;
-  vec2 q=mix(g,vec2(t,y),step(.02,wl));float k0=1.-smoothstep(25.,120.,d),k1=1.-smoothstep(150.,700.,d);vec4 M=texture(uN1,q/31.),F=texture(uN1,q/6.3);float lum=dot(a,vec3(.333));
+  vec2 q=mix(g,vec2(t,y),step(.02,wl));float k0=1.-smoothstep(25.,120.,d),k1=1.-smoothstep(150.,700.,d);vec2 qx=dFdx(q),qy=dFdy(q),ty=vec2(t,y),tx=dFdx(ty),tz=dFdy(ty);vec4 M=texture(uN1,q/31.),F=vec4(.5);float kf=1.-smoothstep(110.,210.,d);if(kf>0.)F=mix(F,textureGrad(uN1,q/6.3,qx/6.3,qy/6.3),kf);/* 細かい模様は、見えない遠さでは計算しない（描く時間のため） */float lum=dot(a,vec3(.333));
   a*=1.+((M.g-.5)*.7+(M.a-.5)*.4)*mix(.6,1.,k1)+(F.b-.5)*.55*k0;
-  float s1=texture(uN2,vec2(t/13.,y/70.)).a,s2=texture(uN2,vec2(t/4.1+.3,y/33.)).a;a*=mix(1.,(.74+.42*s1)*mix(1.,.84+.3*s2,k0),wl); // 縦の雨だれ
+  float s1=texture(uN2,vec2(t/13.,y/70.)).a,s2=.5;if(k0>0.)s2=textureGrad(uN2,vec2(t/4.1+.3,y/33.),tx/vec2(4.1,33.),tz/vec2(4.1,33.)).a;a*=mix(1.,(.74+.42*s1)*mix(1.,.84+.3*s2,k0),wl); // 縦の雨だれ
   a=mix(a,vec3(.60,.63,.68)*lum*1.8,wl*smoothstep(.66,.84,s1*.5+M.r*.6)*.4); // 灰をかぶった明るい筋
-  float c1=texture(uN2,q/17.+.37).r,c2=texture(uN2,q/7.+.11).r,pt=smoothstep(.45,.62,texture(uN1,q/53.+.5).g);
-  a*=1.-.82*pt*(1.-smoothstep(.015,.05,c1))*mix(.4,1.,k1);a*=1.-.7*k0*(1.-pt)*(1.-smoothstep(.02,.07,c2)); // ひび
+  float c2=1.,pt=smoothstep(.45,.62,M.g);
+  if(pt>0.&&kf>0.)a*=1.-.82*kf*pt*(1.-smoothstep(.015,.05,textureGrad(uN2,q/17.+.37,qx/17.,qy/17.).r));if(k0>0.){c2=textureGrad(uN2,q/7.+.11,qx/7.,qy/7.).r;a*=1.-.7*k0*(1.-pt)*(1.-smoothstep(.02,.07,c2));} // ひび
   if(wl>.5&&lum>.1){{vec2 pc=vec2(t/4.6,y/3.3),pi=floor(pc+vec2(step(.5,fract(floor(pc.y)*.5))*.5,0.)),pf=abs(fract(pc+vec2(step(.5,fract(floor(pc.y)*.5))*.5,0.))-.5);float ph=fract(sin(dot(pi,vec2(41.3,17.7)))*913.7);a*=.80+.36*ph;a*=1.-.45*k1*smoothstep(.485,.495,max(pf.x,pf.y));if(ph>.86)a=mix(a,vec3(.075,.07,.075)*(1.+F.g),k1*.75*smoothstep(.42,.5,F.b*.5+M.g*.5));} // 四角い外板の継ぎ目。ところどころ外板がはがれて、下地が見える
-    vec2 c=vec2(t/2.3,y/3.3),i=floor(c),f=fract(c);float h=fract(sin(dot(i,vec2(12.98,78.23)))*4375.5),zone=smoothstep(.42,.5,texture(uN1,i*vec2(2.3,3.3)/61.+.21).b);
-    float fl=1.-smoothstep(.02,.05,abs(f.y-.96)+(F.r-.5)*.03);a*=1.-.5*fl*k1*smoothstep(.42,.62,texture(uN1,vec2(t/19.,y/47.)+.3).r); // 階の継ぎ目
+    if(k1>0.){vec2 c=vec2(t/2.3,y/3.3),i=floor(c),f=fract(c);float h=fract(sin(dot(i,vec2(12.98,78.23)))*4375.5),zone=smoothstep(.42,.5,textureLod(uN1,i*vec2(2.3,3.3)/61.+.21,0.).b);
+    float fl=1.-smoothstep(.02,.05,abs(f.y-.96)+(F.r-.5)*.03);a*=1.-.5*fl*k1*smoothstep(.42,.62,M.r); // 階の継ぎ目
     vec2 b=abs(f-vec2(.5,.52))-vec2(.30,.27)+(F.g-.5)*.05;float w=(1.-smoothstep(-.02,.03,max(b.x,b.y)))*zone*step(h,.72);
-    vec3 pane=h<.12?a*1.25:mix(vec3(.028,.027,.034),vec3(.06,.058,.066),F.r);a=mix(a,pane,w*k1);float sill=(1.-smoothstep(0.,.02,abs(f.y-.225)-.02))*(1.-smoothstep(0.,.03,abs(f.x-.5)-.34))*zone*step(h,.72);a=mix(a,vec3(.42,.44,.49),sill*k1*.7);} // 小さな窓と、灰の積もった窓台
+    vec3 pane=h<.12?a*1.25:mix(vec3(.028,.027,.034),vec3(.06,.058,.066),F.r);a=mix(a,pane,w*k1);float sill=(1.-smoothstep(0.,.02,abs(f.y-.225)-.02))*(1.-smoothstep(0.,.03,abs(f.x-.5)-.34))*zone*step(h,.72);a=mix(a,vec3(.42,.44,.49),sill*k1*.7);}} // 小さな窓と、灰の積もった窓台
   a=mix(a,a*vec3(1.35,.86,.62),wl*smoothstep(.6,.75,M.b)*.55); // さび
   a*=mix(mix(.62,1.,smoothstep(.3,.7,M.r*.6+F.g*.4)),.8,wl);return a;}
 vec3 landCol(vec3 n,float vk){float d=distance(vWorld,uEye);vec3 c;vec3 nl=normalize(transpose(mat3(uModel))*n);
