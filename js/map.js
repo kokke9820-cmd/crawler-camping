@@ -97,6 +97,7 @@ function bioW0(x,z){const w={dune:0,rock:0,crack:0,salt:0};if(typeof CRT==='unde
   const o=1-w.salt,f=flatK(x,z);w.dune=sm(fbm(x/3800,z/3800,223,2),BIOT.dune-0.17*f)*o; // D と E では砂丘と荒れた平地を広く、赤い岩場を狭く
   w.rock=sm(fbm(x/3000,z/3000,227,2),BIOT.rock+0.2*f)*o*(1-w.dune);
   w.crack=sm(fbm(x/2600,z/2600,229,2),BIOT.crack-0.22*f)*o*(1-w.dune)*(1-w.rock);
+  if(MG){const m=mgW(x,z);if(m>0){const d=mgA(2,x,z),q=1-m*(1-(1-d)*0.6);w.rock*=q;w.crack=w.crack*(1-m)+m*(1-d)*Math.max(w.crack,w.dune*0.8);w.salt*=1-m*d;w.dune=w.dune*(1-m)+m*d;const k=smooth01(mgA(4,x,z)*2.2);if(k>0){w.dune*=1-k;w.crack*=1-k;w.salt*=1-k;w.rock+=(1-w.rock)*k;}}} // 火星の形の所：砂丘の所は砂、ほかはひび割れた荒地を多く
   const e=Math.max(0,Math.min(1,(CRT.foot-r)/400));for(const k in w)w[k]*=e;return w;}
 function bioMain(x,z){const w=bioW(x,z);let b='',m=0.5;for(const k in w)if(w[k]>m){m=w[k];b=k;}return b;}
 // 砂丘の尾根（0〜1）。風の向きにそろった、片側がなだらかで片側が急な砂の山
@@ -146,8 +147,10 @@ function bowlStep(x,z,r,a,s){const d=r-bowlR(s,a);if(s.soft)return[smooth01(d/s.
   const w=BOWL.W+(BOWL.RAMP-BOWL.W)*ramp,dj=d+(fbm(x/110,z/110,431,3)*80+fbm(x/30,z/30,433,2)*12)*(1-ramp); // 崖の線は岩らしくぎざぎざに
   return[smooth01((dj+w/2)/w),ramp,d];}
 function bowlH(x,z,r,a){let h=bowlG(r);if(!BOWL.ready)return h;for(const s of BOWL.S){const t=bowlStep(x,z,r,a,s)[0];h+=s.D*t;}return h;}
+function mgCliff(x,z){const r=crtR(x,z),a=Math.atan2(z-CRT.cz,x-CRT.cx);for(const s of BOWL.S){if(s.soft)continue;if(Math.abs(r-bowlR(s,a))<560)return bowlStep(x,z,r,a,s)[1]<0.5&&Math.hypot(rawH(x+7,z)-rawH(x-7,z),rawH(x,z+7)-rawH(x,z-7))/14>0.7;}return false;}
 // 崖のそば（m 以内）か。坂の所は崖に数えない
-function bowlCliff(x,z,m){if(!BOWL.ready)return false;const r=crtR(x,z),a=Math.atan2(z-CRT.cz,x-CRT.cx);for(const s of BOWL.S){const d=r-bowlR(s,a);if(Math.abs(d)<m+120&&bowlStep(x,z,r,a,s)[1]<0.5)return true;}return false;}
+function bowlCliff(x,z,m){if(!BOWL.ready)return false;const mg=!m&&MG&&mgW(x,z)>0.5; // 火星の形の崖は線からのずれが大きいので、本当の急さで決める
+  if(mg)return mgCliff(x,z);const r=crtR(x,z),a=Math.atan2(z-CRT.cz,x-CRT.cx);for(const s of BOWL.S){const d=r-bowlR(s,a);if(Math.abs(d)<m+120&&bowlStep(x,z,r,a,s)[1]<0.5)return true;}return false;}
 const bowlTop=()=>bowlG(0)+BOWL.S.reduce((v,s)=>v+s.D,0); // 外側の高原（段をすべて上った後）の高さの土台
 // クレーターの形の高さ：底はすり鉢型、ふもとから外は山稜（約1500m）。切り通しの底は中腹まで上る
 // タリアリは山稜の中腹（作者の指示 2026-12-18「タリアリの位置を山岳の中腹にして、今の不自然な台地は消す」）
@@ -219,7 +222,9 @@ function liftH0(x,z){const r=crtR(x,z),a=Math.atan2(z-CRT.cz,x-CRT.cx);if(r<CRT.
   const base=r<f?bowlH(x,z,r,a):wall(r),g=gougeK(a,r);if(g<=0)return base;
   // 切り通しの底：まわりの山の半分ほどの高さで上り、ガルナの所（中腹）で平らになる
   const floor=P+(wall(Math.min(r,24300))-P)*0.55+garBench(x,z);return base+(Math.min(base,floor)-base)*g;}
-function rawH(x,z){let n=noiseH(x,z);if(TAL.on){const w=talK(x,z)[0];if(w>0)n*=1-0.8*w;}return n+liftH(x,z);} // タリアリの山道と棚は細かい凸凹を弱める
+// 火星の形の表がある所（js/mars.js）は表の高さを使い、ふちでは今までの計算と混ぜる
+function rawH(x,z){const w=MG?mgW(x,z):0;if(w>0){let m=mgH(x,z);if(m===m){m=mgRock(x,z,m);return w>=1?m:m*w+rawH0(x,z)*(1-w);}}return rawH0(x,z);}
+function rawH0(x,z){let n=noiseH(x,z);if(TAL.on){const w=talK(x,z)[0];if(w>0)n*=1-0.8*w;}return n+liftH(x,z);} // タリアリの山道と棚は細かい凸凹を弱める
 // 道の勾配：道にそって地面の高さを測り、なだらかにして（最大約9°）、道の両側を切り通しと土手でなじませる（2026-12-19。前は40mごとに段ができて、道の途中でつかえた）
 // 道の区間 s に s[4]・s[5]＝両はしの高さ、s[6]・s[7]＝効きめ（街が自分で道を作る所では0）、s[8]＝道の番号
 function roadGradeInit(){MAP.rg=false;const G=Math.tan(9*Math.PI/180);MAP.roads.forEach((rd,ri)=>{if(!rd.length)return;
@@ -258,7 +263,7 @@ const SURF=[{name:'固い地面',spd:1.0,col:[176,138,98]},{name:'砂地',spd:0.
 function cityOf(x,z){for(const c of MAP.cities)if(Math.hypot(x-c.x,z-c.z)<c.r)return c;return null;}
 var SURF_TRAIL;
 function surfAt(x,z){if(roadDist(x,z)<(RDK?8:5))return 3;{const q=cityOf(x,z);if(q&&q!==SKL.c&&q!==SKP.c)return 4;}if(SURF_TRAIL&&!TERDRAW&&trailDist(x,z)<4.5)return SURF_TRAIL;const cr=crtR(x,z);if(cr<CRT.zone+(fbm(x/120,z/120,97,2)*40))return 5;if(cr>ridgeFoot(x,z)+60)return 6;const ss=siteSurf(x,z);if(ss>=0)return ss;
-  if(cr>CRT.zone+400&&cr<CRT.foot-600&&riverK(x,z)>0.55)return SURF_RIVER;
+  {const mw=MG?mgW(x,z):0;if(mw>0.5?mgA(1,x,z)>0.5&&cr<ridgeFoot(x,z):cr>CRT.zone+400&&cr<CRT.foot-600&&riverK(x,z)>0.55)return SURF_RIVER;}
   const bm=bioMain(x,z);if(bm)return bm==='dune'&&flatK(x,z)>0.5?SURF_DSOFT:SURF_BIO[bm];
   const a=fbm(x/180,z/180,41,3),b=fbm(x/140,z/140,57,3);if(b>0.28)return 2;if(a<-0.18)return 1;return 0;}
 (function buildMap(){const R=rng(2024);
@@ -337,7 +342,7 @@ function rockParts(x0,z0,rad){return rkRocks(x0,z0,rad);} // 形は ruins.js
 const MARKFOG=[40,6500];
 // 目印の場所は決まった表（js/place-data.js の MARK0）。D と E では通りやすいよう約半分に減らした（2026-12-22）。足元の高さは今の地形から測る
 function marksAll(){if(MAP.marks)return MAP.marks;const M=[];
-  for(const [k,tt,sc,x,z,r,h,ext,th,s] of MARK0){const t=tt?RKT[k]:null,b=bioMain(x,z);let gy=1e9;
+  for(const [k,tt,sc,x,z,r,h,ext,th,s] of MARK0){if(!tt&&MG&&mgW(x,z)>0.5)continue; /* 火星の形の所の岩山は、地面そのものの隆起で作る */const t=tt?RKT[k]:null,b=bioMain(x,z);let gy=1e9;
     if(t){let a=0;for(let i=0;i<13;i++){const q=i*2.4,d=i?ext*(i%3===0?1:i%3===1?0.7:0.4):0;a+=groundH(x+Math.cos(q)*d,z+Math.sin(q)*d)/13;}M.push({k,t,sc,x,z,r,h,ext,th,s,b,gy:a});continue;}
     for(const [u,v] of[[0,0],[1,0],[-1,0],[0,1],[0,-1]])gy=Math.min(gy,groundH(x+u*ext*0.8,z+v*ext*0.8));M.push({k,x,z,r,h,ext,th,s,b,gy:gy-3});}
   for(const o of M){o.cols=[];const c=Math.cos(o.th),sn=Math.sin(o.th);
@@ -2035,7 +2040,7 @@ function lumGround(x,z,h){const c=LUM.c;if(!c)return h;const dx=x-c.x,dz=z-c.z;c
 function lumIn(x,z,m){const c=LUM.c;return !!c&&lumD(x-c.x,z-c.z)<LMZ.RP+(m||0);}
 // 手前の灰色の区画（中心と反対の側）。格子の区画ごとに建物、道の上は空ける
 function lumBlk(x,z){const c=LUM.c;if(!c)return null;const dx=x-c.x,dz=z-c.z,ea=LUM.e+Math.PI,ca=Math.cos(ea),sa=Math.sin(ea),u=dx*ca+dz*sa,v=-dx*sa+dz*ca;
-  const d=lumD(dx,dz);if(d<LMZ.RP+50||u>LMZ.RP*1.05+330+40*Math.sin(v/70))return null;if(d<LMZ.RP+240){const t=Math.abs(Math.atan2(Math.sin(Math.atan2(dz,dx)-LUM.e),Math.cos(Math.atan2(dz,dx)-LUM.e)));if(Math.abs(t-2.6)<0.1)return null;} // 土に潜る管の上は空ける
+  const d=lumD(dx,dz);if(d<LMZ.RP+50||u<0||u>LMZ.RP*1.05+330+40*Math.sin(v/70))return null;if(d<LMZ.RP+240){const t=Math.abs(Math.atan2(Math.sin(Math.atan2(dz,dx)-LUM.e),Math.cos(Math.atan2(dz,dx)-LUM.e)));if(Math.abs(t-2.6)<0.1)return null;} // 土に潜る管の上は空ける
   if(Math.abs(v)>440+40*Math.sin(u/90))return null;
   const S=26,i=Math.floor(u/S),j=Math.floor(v/S),fu=u-i*S,fv=v-j*S;if(fu<9||fv<9)return null; // 通り
   const hsh=Math.sin(i*127.1+j*311.7)*43758.5453,r=hsh-Math.floor(hsh);if(r<0.12)return null;
