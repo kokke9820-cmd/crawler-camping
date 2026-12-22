@@ -4,7 +4,7 @@
    2026-12-22 作者の三面図（正面・横・後ろ）と頭の絵に合わせて作り直した。色と線は三面図から面へ写してある。
    見た目の編集の「キャラクター」で選ぶと、体と服がまるごと替わる。体の骨と動き（歩く・座る・眠る）は js/human.js と同じ物を使う。
    形は img/human/ch_night.bin（細かい形）・_l.bin（車内の形）、色と線は ch_night.webp。作る道具は voxel-tools/chara2（bake.mjs・out.mjs）。色の塗り方は js/human-gl.js（−10＝絵・−11＝輪郭の線） */
-const CHVER='20261222a',CHNAME=['自分で作る','赤い髪の流れ者'],CHFILE=[null,'ch_night'],CHRS={};
+const CHVER='20261222b',CHNAME=['自分で作る','赤い髪の流れ者'],CHFILE=[null,'ch_night'],CHRS={};
 const CHSOLE=.05,CHH=170; // 靴底の厚み・頭のてっぺんまでの高さ（cm）
 function chLoad(id){let c=CHRS[id];if(c)return c;c=CHRS[id]={st:0};const g=f=>fetch('img/human/'+CHFILE[id]+f+'.bin?v='+CHVER).then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer();});
  const im=new Promise((ok,ng)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>ng(new Error('絵'));i.src='img/human/'+CHFILE[id]+'.webp?v='+CHVER;});
