@@ -918,7 +918,7 @@
       - つながり：部品は、付ける骨格に合わせて寄せ、離れた所には短い棒を自動で足す（ybJoin）。ちがう部品のエンジンを積むと、骨格の黒い塊は管の骨組みに替わる。
       - 何も混ぜていない二輪は、前と同じ形（前の版と点を比べて確かめた）。タイヤのゴムが塗装で塗られていたのを直した（トラックなどのタイヤも）。
       - 決まり：新しい二輪の部品は、ybKit では Z.s('部品の名前') の後に描き、今までの形は cySrc('部品') が 'std' のときだけ描く。足したら voxel-tools\city_art の bikemix.js の mxGap（すき間。groups が1）と mxShot（絵）で、でたらめに混ぜた組み合わせ（rndMx）を試す。
-      - 確かめた数：混ぜた40台で、どれも一続き。部品を替えた直後につなぐ計算が約0.1〜0.4秒。1コマの時間は今までの二輪と同じ。iPadの実機では確かめていない。
+      - 確かめた数：混ぜた33台で、どれも一続き。部品を替えた直後につなぐ計算が約0.1〜0.4秒。1コマの時間は今までの二輪と同じ。iPadの実機では確かめていない。
       - データは CFG.cybd（骨格）と CFG.cypt（{部品:'std'・'b1'〜'b6'・'none'・車輪は 'wire'・'cast'・'solid' も}。骨格と同じ物は書かない。別の車両には引き継がない）。中身は js/cycle-body.js の CYSL・cySrc・cyPut・ybParts・ybJoin・ybBtns・cySlotBtns。画像 D:\Documents\voxel-tools\game_shots\2026-12-22\bikemix\ 。
     - 中身は js/cycle.js の CYFR・cyShell・cyFrontParts・cyFront・cySymm・cySymMesh・cySymQ・ITEMS.pillion・cyPilBehind・cyFrBtns。画像 D:\Documents\voxel-tools\game_shots\2026-12-22\bikefront\bike_front_pillion.png・bike_front_v2.jpg。iPadの実機では確かめていない。
 - 車台はフレームで作る（作者の指示 2026-12-21「いままでのほかの車種も基礎の車体をフレームで作るように。サイズの増大と同時に筋交いや横の支えも増えるように」）：
