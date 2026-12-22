@@ -3769,6 +3769,7 @@ const WL_Y='#c8a030',WL_R='#5a5c4a';
 const WL_rails=(c,t0,t1,o,col,step,top)=>{const yb=top?c.yb+0.9:c.yb;for(const t of[t0,t1])c.slab(t-0.02,t+0.02,c.ya,c.yb,o-0.02,o+0.02,col);if(top)for(const t of[t0,t1])c.box(t-0.02,t+0.02,c.yb,yb,o-0.02,o+0.02,col,c.yb);
   for(let y=c.ya+0.14;y<yb-0.05;y+=step){if(y<=c.yb)c.slab(t0,t1,y-0.015,y+0.015,o-0.015,o+0.015,shadeHex(col,1.15));else c.box(t0,t1,y-0.015,y+0.015,o-0.015,o+0.015,shadeHex(col,1.15),c.yb);}};
 Object.assign(WARM,{
+  l_simple:{name:'シンプルなはしご',cat:'lift',full:1,climb:1,wt:0.04,th:0.24,draw(c){ladDraw('l_simple',c,0.5,0,c.ya,c.yb,1);}},   // 形・高さと幅・通り道は js/ladder.js
   l_cage:{name:'背かご付きの縦はしご',cat:'lift',full:1,climb:1,wt:0.08,th:0.6,draw(c){const top=c.band===2;WL_rails(c,0.3,0.7,0.18,WL_R,0.28,top);for(const y of[c.ya+0.3])for(const t of[0.3,0.7])c.slab(t-0.02,t+0.02,y-0.02,y+0.02,0,0.18,WA_S);
     if(c.band>0){const yb=top?c.yb+0.9:c.yb;for(let y=c.ya+0.1;y<yb;y+=0.4){const B=y<=c.yb?(a,b,o0,o1)=>c.slab(a,b,y-0.015,y+0.015,o0,o1,WL_Y):(a,b,o0,o1)=>c.box(a,b,y-0.015,y+0.015,o0,o1,WL_Y,c.yb);B(0.16,0.84,0.56,0.6);B(0.16,0.2,0.18,0.6);B(0.8,0.84,0.18,0.6);}
       for(const [t,o] of[[0.18,0.38],[0.5,0.58],[0.82,0.38]]){c.slab(t-0.012,t+0.012,c.ya,c.yb,o-0.012,o+0.012,WL_Y);if(top)c.box(t-0.012,t+0.012,c.yb,c.yb+0.9,o-0.012,o+0.012,WL_Y,c.yb);}}}},
