@@ -1072,7 +1072,7 @@ function glFrame(sky){
 function renderCrewList(){const el=document.getElementById('crewList');if(!el)return;
   el.innerHTML=crew.map(c=>`<div class="crew"><i style="background:${c.col}"></i>${c.name}<span>${c.job?JOBS[c.job].name:'休み'}・${LVNAME(crewLv(c))}・${c.label||'…'}</span></div>`).join('')+`<button style="margin-top:6px;width:100%" onclick="openCrewP(CITYUI.open?CITYUI.city:null)">👥 仕事を振り分ける</button>`;}
 /* ================= UI ================= */
-function toastTop(){/* 運転中は、上のカードと警告の下に出す */const t=document.getElementById('toast'),h=DRIVE.on&&document.getElementById('hudCards');t.style.top=h?Math.round(h.getBoundingClientRect().bottom+8)+'px':'';}
+function toastTop(){/* 運転中は、上のカードと警告の下に出す */const t=document.getElementById('toast'),h=DRIVE.on&&Math.max(...['hudTop','hudCards'].map(i=>{const r=document.getElementById(i).getBoundingClientRect();return r.height&&r.top<innerHeight*.4?r.bottom:0;}));t.style.top=h?Math.round(h+8)+'px':'';}
 function toast(m){const t=document.getElementById('toast');t.textContent=m;toastTop();t.style.opacity=1;clearTimeout(toast._t);toast._t=setTimeout(()=>t.style.opacity=0,TN.uiT*1000);}
 const DIRS=['↓','→','↑','←'];
 /* ---- 選択パネル ---- */
@@ -1296,8 +1296,8 @@ function updateHud(st){const el=document.getElementById('hudTxt');if(!el)return;
     pad.querySelectorAll('[data-dp]').forEach(b=>b.classList.toggle('on',DPAD.has(b.dataset.dp)));};
   const at=e=>{const r=pad.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*2-1,y=(e.clientY-r.top)/r.height*2-1;if(Math.hypot(x,y)<0.2)return[];
     const a=Math.atan2(y,x)*180/Math.PI,o=[],near=c=>Math.abs((a-c+540)%360-180)<65;if(near(-90))o.push('u');if(near(90))o.push('d');if(near(180))o.push('l');if(near(0))o.push('r');return o;};
-  // すべらせた量：始めた所から左右へ、キー1つ分ほどで目いっぱい。行き過ぎた分は始めの所がついてくるので、戻すとすぐ反対へ切れる
-  const slide=(e,p)=>{const r=pad.getBoundingClientRect(),R=r.width*.3,y=(e.clientY-r.top)/r.height;let go=p.go,bx=p.bx;if(go==='u'&&y>.72)go='d';else if(go==='d'&&y<.28)go='u';let d=e.clientX-bx;if(Math.abs(d)>R){bx=e.clientX-Math.sign(d)*R;d=Math.sign(d)*R;}
+  // すべらせた量：始めた所から左右へ、キー1つ分ほどで目いっぱい。始めた所は動かさない（大きくすべらせても、戻せば必ずまっすぐになる）
+  const slide=(e,p)=>{const r=pad.getBoundingClientRect(),R=r.width*.3,y=(e.clientY-r.top)/r.height;let go=p.go;const bx=p.bx;if(go==='u'&&y>.72)go='d';else if(go==='d'&&y<.28)go='u';const d=clamp(e.clientX-bx,-R,R);
     const a=Math.max(0,(Math.abs(d)/R-.12)/.88),t=[go];t.go=go;t.bx=bx;t.s=Math.sign(d)*Math.pow(a,1.3);return t;};
   pad.addEventListener('pointerdown',e=>{if(e.button)return;e.preventDefault();e.stopPropagation();const b=e.target.closest('[data-dp]'),d=b&&b.dataset.dp;try{pad.setPointerCapture(e.pointerId);}catch(x){}
     let t=SIDE.includes(d)?[d]:at(e);t.side=SIDE.includes(d);const go=t.side?null:t.find(q=>q==='u'||q==='d');if(go){const r=pad.getBoundingClientRect(),m=r.left+r.width/2;t=slide(e,{go,bx:Math.abs(e.clientX-m)<r.width*.2?e.clientX:m});}touch.set(e.pointerId,t);upd();});

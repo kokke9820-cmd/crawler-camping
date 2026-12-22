@@ -54,7 +54,7 @@ function winFoldTidy(){for(const id of[...WF.on]){const el=document.getElementBy
     if(!WFKEEP.has(id)&&!el.offsetParent&&!el.getClientRects().length){WF.on.delete(id);delete WF.sh[id];el.classList.remove('pfold');pdApply();}
     else{if(!el.classList.contains('pfold'))el.classList.add('pfold');if(!WF.sh[id]&&el.getClientRects().length)winPin(el);}}
   // 階と視点の小窓は、出る・隠れる・大きさが変わるたびに並べ直す（隠れている間に並べると、場所が0になって上のバーに重なる）
-  const l=document.getElementById('lvbar'),v=document.getElementById('viewbar');if(l&&v&&l.offsetHeight&&v.offsetHeight&&!v.classList.contains('pfold')){const s=[l.offsetHeight,l.offsetTop,l.offsetWidth,innerWidth,innerHeight].join();if(s!==winFoldTidy.s){placeViewBar();winFoldTidy.s=s;}}}
+  const l=document.getElementById('lvbar'),v=document.getElementById('viewbar');if(l&&v&&(!l.offsetHeight||!v.offsetHeight))winFoldTidy.s='';if(l&&v&&l.offsetHeight&&v.offsetHeight&&!v.classList.contains('pfold')){const s=[l.offsetHeight,l.offsetTop,l.offsetWidth,innerWidth,innerHeight].join();if(s!==winFoldTidy.s){placeViewBar();winFoldTidy.s=s;}}}
 // 全部元に戻す（横長と縦長の両方の記憶）。戻す前の姿を取っておき、もう一度押すと戻せる
 const WRK=['crawlerPanelOff','crawlerPanelOffL','crawlerAdjWin','crawlerAdjWinL','crawlerUiSize','crawlerUiFold'];let WUNDO=null;
 function winUndoReset(){const u=WUNDO;if(!u)return;WUNDO=null;winResetLbl();for(const k of WRK)if(u[k]==null)localStorage.removeItem(k);else localStorage.setItem(k,u[k]);const g=(k,d)=>JSON.parse(u[k]||'null')||d,L=UIL.on?'L':'';

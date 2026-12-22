@@ -81,7 +81,7 @@ const PADA={sig:'',B:null,U:null,D:null,on:'',rot:null};
     if(PADA.lid){rr(g,24,4,W-48,21,5);g.fillStyle='#171511';g.fill();g.lineWidth=1.2;g.strokeStyle=C(col,.4);g.stroke();for(const x of[14,W-14])bolt(g,x,14,2.4,R()*3);return e;}
     g.fillStyle='#e8a040';rr(g,W/2-22,6,44,4,2);g.fill();for(const x of[14,W-14])bolt(g,x,8,2.3,R()*3);
     rr(g,10,14,W-20,H-14-17,6);g.fillStyle='#141310';g.fill();g.save();g.clip();q=g.createLinearGradient(0,14,0,H-17);q.addColorStop(0,'rgba(0,0,0,.55)');q.addColorStop(.18,'rgba(60,54,42,.28)');q.addColorStop(1,'rgba(60,54,42,.08)');g.fillStyle=q;g.fillRect(0,0,W,H);g.fillStyle='rgba(255,240,205,.045)';g.beginPath();g.moveTo(W*.18,14);g.lineTo(W*.42,14);g.lineTo(W*.26,H);g.lineTo(W*.02,H);g.fill();g.restore();
-    rr(g,10,14,W-20,H-14-17,6);g.lineWidth=1.6;g.strokeStyle=C(col,.38);g.stroke();g.fillStyle='rgba(222,206,170,.18)';g.fillRect(Math.round(W*.5)-2,20,1,H-14-17-12);return e;};
+    rr(g,10,14,W-20,H-14-17,6);g.lineWidth=1.6;g.strokeStyle=C(col,.38);g.stroke();g.fillStyle='rgba(222,206,170,.18)';g.fillRect(Math.round(W*(W<210?.45:.5))-2,20,1,H-14-17-12);return e;};
   const sig=()=>{const s=getComputedStyle(pad);return[CFG.col,s.gridTemplateColumns,s.getPropertyValue('--pm'),devicePixelRatio,pad.querySelector('[data-dp="sl"]').style.display].join();};
   let chk=0;function tick(now){if(DRIVE.on&&pad.style.display!=='none'&&!CITYUI.open){if(now-chk>400){chk=now;const s=sig();if(s!==PADA.sig){PADA.sig=s;try{build();}catch(e){console.warn('リモコンの絵',e);}}}paint();
       const a=Math.round(travel*9)%360;if(a!==PADA.rot){PADA.rot=a;hub.style.transform=`rotate(${a}deg)`;}}else chk=0;requestAnimationFrame(tick);}
