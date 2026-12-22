@@ -58,4 +58,4 @@ function tnCss(){const f=tnFilter();for(const id of['bg','gl','cv']){const e=doc
 // 値を変えたあとに呼ぶ。ks＝変えた値の名前
 function tnApply(ks){tnPush();tnCss();const H=k=>!ks||ks.includes(k);
   try{if(DRIVE.on&&['camD','camH','camP1'].some(H))setDriveCam();if(H('qTop')||H('autoQ'))LAND.q=TN.qTop;}catch(e){}}
-if(Object.keys(TNFIX).length)addEventListener('DOMContentLoaded',()=>tnApply());
+if(Object.keys(TNFIX).length){if(window.GAMELOAD)GAMELOAD.after.push(()=>tnApply());else addEventListener('DOMContentLoaded',()=>tnApply());}

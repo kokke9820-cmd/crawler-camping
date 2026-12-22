@@ -162,15 +162,16 @@ const VS_BIL=`#version 300 es
 in vec3 aPos;in vec2 aUV;uniform mat4 uVP;out vec2 vU;void main(){vU=aUV;gl_Position=uVP*vec4(aPos,1.);}`;
 const FS_BIL=`#version 300 es
 precision mediump float;in vec2 vU;uniform sampler2D uT;out vec4 o;void main(){vec4 c=texture(uT,vU);if(c.a<.01)discard;o=vec4(c.rgb/c.a,c.a);}`;
-function ldProg(vs,fs,loc){const mk=(t,s)=>{const q=gl.createShader(t);gl.shaderSource(q,s);gl.compileShader(q);if(!gl.getShaderParameter(q,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(q));return q;},p=gl.createProgram();gl.attachShader(p,mk(gl.VERTEX_SHADER,vs));gl.attachShader(p,mk(gl.FRAGMENT_SHADER,fs));for(const k in loc||{})gl.bindAttribLocation(p,loc[k],k);gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));
+function ldProg(vs,fs,loc){const p=glLink(vs,fs,loc);glLinked(p);
   const u={},a={};for(let i=0,n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i<n;i++){const k=gl.getActiveUniform(p,i).name.replace('[0]','');u[k]=gl.getUniformLocation(p,k);}for(let i=0,n=gl.getProgramParameter(p,gl.ACTIVE_ATTRIBUTES);i<n;i++){const k=gl.getActiveAttrib(p,i).name;a[k]=gl.getAttribLocation(p,k);}tnReg(p,u);return{p,u,a};}
 const LDU={uSuit:7,uN1:8,uN2:9,uN3:10,uS0:11,uS1:12,uS2:13,uTop:14};
 function ldDepth(N,cmp){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.DEPTH_COMPONENT24,N,N,0,gl.DEPTH_COMPONENT,gl.UNSIGNED_INT,null);const f=cmp?gl.LINEAR:gl.NEAREST;gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,f);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,f);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
   if(cmp){gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_COMPARE_FUNC,gl.LEQUAL);}
   const b=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,b);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,t,0);gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);const ok=gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE;gl.clearDepth(1);gl.clear(gl.DEPTH_BUFFER_BIT);gl.bindFramebuffer(gl.FRAMEBUFFER,null);if(!ok)throw new Error('depth fb');return{t,b,N};}
 function ldBind(){const s=LAND.s||[],T=[LAND.n1,LAND.n2,LAND.n3,s[0]&&s[0].t,s[1]&&s[1].t,s[2]&&s[2].t,LAND.top&&LAND.top.t];T.forEach((t,i)=>{if(t){gl.activeTexture(gl.TEXTURE8+i);gl.bindTexture(gl.TEXTURE_2D,t);}});gl.activeTexture(gl.TEXTURE0);}
-// 読み込んだときに1度だけ用意する。絵の置き場所の番号は、工房の描画のためにもここで必ず決める
-if(gl){gl.activeTexture(gl.TEXTURE11);
+// 1度だけ用意する（js/title.js が、start.js の前に glInit の次に呼ぶ）。絵の置き場所の番号は、工房の描画のためにもここで必ず決める
+glPre(VS_LAND,FS_LAND);
+function ldInit(){if(!gl)return;gl.activeTexture(gl.TEXTURE11);
   try{LAND.PT=ldProg(VS_LAND,FS_LAND);LAND.PD=ldProg(VS_SHD,FS_SHD,{aPos:PM.a.aPos,aKind:PM.a.aKind});LAND.PB=ldProg(VS_BIL,FS_BIL);LAND.s=[ldDepth(2048,1),ldDepth(2048,1),ldDepth(1024,1)];LAND.s0=ldDepth(4,1);LAND.top=ldDepth(1024,0);ldTex();LAND.G=LDR.map((_,i)=>ldRing(i));}
   catch(e){console.warn('land',e);LAND.bad=true;}
   for(const P of[PM,PN,LAND.PT])if(P){gl.useProgram(P.p);for(const k in LDU)if(P.u[k])gl.uniform1i(P.u[k],LDU[k]);}ldBind();gl.bindFramebuffer(gl.FRAMEBUFFER,null);}
