@@ -885,66 +885,31 @@ function markGL(){GLdirty=true}
 function buildLinkMesh(){
   const pt=TK.p,th=TK.th,gh=TK.gh,hw=CFG.tw/2-0.01;const parts=[];
   const B=(t0,t1,n0,n1,z0,z1,col,kind)=>{const p=boxPart(t0,n0,z0,t1,n1,z1,col);p.faces.push(...boxBottom(t0,n0,z0,t1,n1,z1,col));p.lk=kind;parts.push(p);};
-  const ty=CFG.trk||'std',ni=-th/2;
+  const ni=-th/2;
   // 2本の内側レール（リンク）と、つなぎのピンの出っ張り
   // 転輪とぶつからないよう、転輪の外側（履板の両端）に置く
   const rails=(h,wd,c)=>{for(const z of[-1,1]){const zc=z*(hw-0.01-wd);B(-0.5*pt,0.5*pt,ni-h,ni,zc-wd,zc+wd,c,0);B(0.4*pt,0.6*pt,ni-h*0.75,ni+0.004,zc-wd*0.8,zc+wd*0.8+z*0.02,C_PIN,0);}};
-  if(ty==='dozer'){
-    B(-0.48*pt,0.48*pt,-th/2,th/2,-hw,hw,C_PLATE,1);
-    B(-0.06*pt,0.12*pt,th/2,th/2+gh*1.7,-hw+0.02,hw-0.02,C_GROUSER,2);
-    B(-0.47*pt,-0.38*pt,th/2,th/2+0.012,-hw+0.02,hw-0.02,C_HORN,0);
-    rails(0.085,0.045,C_HORN);
-    for(const z of[-1,1])B(-0.32*pt,-0.2*pt,th/2+0.001,th/2+0.006,z*hw*0.42-0.03,z*hw*0.42+0.03,C_HOLE,0);
-  }else if(ty==='excavator'){
-    B(-0.48*pt,0.48*pt,-th/2,th/2,-hw,hw,C_PLATE,1);
-    for(const t of[-0.31,0,0.31])B((t-0.07)*pt,(t+0.07)*pt,th/2,th/2+gh*0.75,-hw+0.03,hw-0.03,C_GROUSER,2);
-    for(const z of[-1,1])B(-0.2*pt,-0.1*pt,th/2+0.001,th/2+0.004,z*hw*0.42-0.035,z*hw*0.42+0.035,C_HOLE,0);
-    rails(0.075,0.045,C_HORN);
-  }else if(ty==='tank'){
-    const C_PAD=hx('#222120'),C_TB=hx('#3f3d38');
-    B(-0.4*pt,0.4*pt,-th/2,th/2*0.6,-hw+0.04,hw-0.04,C_TB,1);
-    for(const z of[-1,1])B(-0.36*pt,0.36*pt,th/2*0.6,th/2+0.02,z>0?0.06:-hw+0.06,z>0?hw-0.06:-0.06,C_PAD,0);
-    // 2本のピンと両端・中央の連結具
-    for(const t of[-0.5,0.5])B((t-0.09)*pt,(t+0.09)*pt,-th/2*0.7,th/2*0.4,-hw-0.015,hw+0.015,C_PIN,0);
-    for(const zc of[-hw-0.01,hw+0.01,0])B(-0.6*pt,0.6*pt,-th/2*0.9,th/2*0.55,zc-0.028,zc+0.028,C_HORN,0);
-    for(const z of[-1,1])B(-0.22*pt,0.22*pt,ni-0.12,ni,z*0.04-0.014,z*0.04+0.014,C_HORN,0);
-  }else if(ty==='cone'){ // とがった軸の転輪の履帯（絵 1300）：丸いこぶの並ぶ太い履板、はしの継ぎ手、赤さびのピン
+  { // とがった軸の転輪の履帯だけ。ほかの6種類は js/track-std.js（絵 1300）：丸いこぶの並ぶ太い履板、はしの継ぎ手、赤さびのピン
     const C_A=hx('#5c5f68'),C_B=hx('#70747e'),C_R=hx('#8a5040');
     B(-0.44*pt,0.44*pt,-th/2,th/2,-hw,hw,C_A,1);
     for(const z of[-0.66,-0.22,0.22,0.66]){B(-0.3*pt,0.3*pt,th/2,th/2+gh*0.9,(z-0.17)*hw,(z+0.17)*hw,C_B,0);B(-0.1*pt,0.1*pt,th/2+gh*0.9,th/2+gh*1.2,(z-0.12)*hw,(z+0.12)*hw,C_A,0);}
     B(0.42*pt,0.6*pt,-th*0.3,th*0.5,-hw*0.9,hw*0.9,C_R,0);
     for(const z of[-1,1])B(-0.5*pt,0.5*pt,-th/2*0.8,th/2+gh*0.5,z*hw-0.05,z*hw+0.05,C_B,0);
     rails(0.07,0.04,C_HORN);
-  }else if(ty==='mining'){
-    const C_CAST=hx('#57524a');
-    B(-0.47*pt,0.47*pt,-th/2-0.025,th/2,-hw,hw,C_CAST,1);
-    B(-0.43*pt,0.43*pt,th/2,th/2+0.018,-hw+0.05,hw-0.05,C_CAST,1);
-    for(const t of[-0.24,0.24])B((t-0.06)*pt,(t+0.06)*pt,th/2+0.018,th/2+gh*1.2,-hw+0.08,hw-0.08,C_GROUSER,2);
-    for(const z of[-1,1])B(-0.12*pt,0.12*pt,th/2+0.018,th/2+0.03,z*hw*0.7-0.05,z*hw*0.7+0.05,C_HORN,0);
-    for(const t of[-0.5,0.5])B((t-0.07)*pt,(t+0.07)*pt,-th/2-0.035,th/2*0.5,-hw-0.02,hw+0.02,C_PIN,0);
-    rails(0.1,0.05,C_HORN);
-  }else if(ty==='rubber'){
-    const C_RUB=hx('#262422'),C_LUG=hx('#2f2c29'),C_CORE=hx('#4d4a44');
-    B(-0.5*pt,0.5*pt,-th/2,th/2,-hw,hw,C_RUB,0);
-    // 山形（V字）の突起を、少しずつずらした3段で作る
-    for(const z of[-1,1])for(let q=0;q<3;q++){const z0=0.05+q*(hw-0.07)/3,z1=0.05+(q+1)*(hw-0.07)/3,t0=-0.34+q*0.13;B(t0*pt,(t0+0.3)*pt,th/2,th/2+gh*1.1,z>0?z0:-z1,z>0?z1:-z0,C_LUG,0);}
-    B(-0.2*pt,0.2*pt,ni-0.09,ni,-0.05,0.05,C_CORE,0);
-  }else{
-    B(-0.47*pt,0.47*pt,-th/2,th/2,-hw,hw,C_PLATE,1);
-    B(-0.14*pt,0.14*pt,th/2,th/2+gh,-hw+0.04,hw-0.04,C_GROUSER,2);
-    B(-0.2*pt,0.2*pt,-th/2-0.1,-th/2,-0.055,0.055,C_HORN,0);
-    B(0.39*pt,0.61*pt,-th/2-0.012,th/2+0.006,hw-0.02,hw+0.05,C_PIN,0);
   }
   const T=[];
   for(const p of parts)for(const f of p.faces){const c=f.c,n=f.n,v=f.v;const P=q=>T.push(q[0],q[1],q[2],n[0],n[1],n[2],c[0]/255,c[1]/255,c[2]/255,p.lk);
     P(v[0]);P(v[1]);P(v[2]);P(v[0]);P(v[2]);P(v[3]);}
-  if(!GM.link){const vao=gl.createVertexArray();gl.bindVertexArray(vao);const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+  linkUpload(T);
+}
+function linkUpload(T,key){key=key||'link';
+  if(!GM[key]){const vao=gl.createVertexArray();gl.bindVertexArray(vao);const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);
     for(const [nm,sz,off] of [['aPos',3,0],['aNor',3,3],['aCol',3,6],['aKind',1,9]]){const l=PN.a[nm];gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,sz,gl.FLOAT,false,40,off*4);}
     const ib=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,ib);
     gl.enableVertexAttribArray(PN.a.iA);gl.vertexAttribPointer(PN.a.iA,4,gl.FLOAT,false,32,0);gl.vertexAttribDivisor(PN.a.iA,1);
     gl.enableVertexAttribArray(PN.a.iB);gl.vertexAttribPointer(PN.a.iB,4,gl.FLOAT,false,32,16);gl.vertexAttribDivisor(PN.a.iB,1);
-    gl.bindVertexArray(null);GM.link={vao,buf,ib,count:0,inst:0};}
-  gl.bindBuffer(gl.ARRAY_BUFFER,GM.link.buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(T),gl.STATIC_DRAW);GM.link.count=T.length/10;
+    gl.bindVertexArray(null);GM[key]={vao,buf,ib,count:0,inst:0};}
+  gl.bindBuffer(gl.ARRAY_BUFFER,GM[key].buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(T),gl.STATIC_DRAW);GM[key].count=T.length/10;
 }
 function boxBottom(x0,y0,z0,x1,y1,z1,col){const c=Array.isArray(col)?col:hx(col);const n=[0,-1,0];return[{v:[[x0,y0,z0],[x0,y0,z1],[x1,y0,z1],[x1,y0,z0]],n,c,s:shadeOf(n),fc:[(x0+x1)/2,y0,(z0+z1)/2]}]}
 /* ---- 足回りの回転部品（原点で作り、行列で回す） ---- */
