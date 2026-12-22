@@ -130,7 +130,7 @@ function hmFaceD(f,ax,q,z,ex,ezc,isE){const ss=hmSS,v=k=>(f[k]|0)/100,g=(a,c,s)=
 function hmSexD(){if(HM.sx)return HM.sx;const b=HM.b,A=['male','female'].map(s=>{const a=b.sh[s+'_average_mid'],S=1/b.S,j=(b.n+b.bi.head)*3;let e=[0,0,0],n=0,top=0;for(let i=0;i<b.n;i++){if(b.eye[i]){for(let c=0;c<3;c++)e[c]+=a[i*3+c]*S;n++;}top=Math.max(top,a[i*3+1]*S);}e=e.map(v=>v/n);return{a,S,e:[0,e[1],e[2]],k:top-e[1]};}),D=new Float32Array(b.n*3),[M,F]=A,r=M.k/F.k;for(let i=0;i<b.n*3;i++){const c=i%3;D[i]=(F.a[i]*F.S-F.e[c])*r-(M.a[i]*M.S-M.e[c]);}return HM.sx={D,r};}
 function hmSexV(L,b,S,V,nv,kS){const {D}=hmSexD(),h=S.h,k=(L.sex?.55:-.22)*kS;for(let i=0;i<nv;i++){const y=h[i*4+1];if(y<6.2||h[i*4+3]>.03||b.eye[i])continue;const w=hmSS(6.35,6.95,y)*(1-.6*hmSS(7.45,7.8,y))*hmSS(-.07,.01,h[i*4+2])*(1-hmSS(.058,.068,Math.abs(h[i*4]))*(h[i*4+2]<.07?1:0));const e=Math.hypot(Math.abs(h[i*4])-Math.abs(S.EL[0]),(y-7)*(S.Y[8]-S.Y[7])+S.Y[7]-S.EL[1]),q=w*hmSS(.016,.034,e);for(let c=0;c<3;c++)V[i*3+c]+=D[i*3+c]*k*q;}}
 /* 絵の顔だちにするための、みんなに足す下地（男・女）。スライダーの「ふつう」がここになる */
-const HMBASE=[{jw:-34,cw:-30,ck:-20,nw:-62,nh:-12,cl:8,ml:-70,mp:-34,cb:-20,ez:-60},{jw:-78,cw:-58,ck:-16,nw:-82,nh:-30,cl:10,ml:-80,mp:-46,cb:-30,ez:-70}];
+const HMBASE=[{mw:-45,fl:-16,jw:-62,cw:-62,ck:-34,nw:-62,nh:-12,cl:8,ml:-70,mp:-34,cb:-20,ez:-60},{mw:-55,fl:-24,jw:-98,cw:-92,ck:-20,nw:-82,nh:-30,cl:10,ml:-80,mp:-46,cb:-30,ez:-70}];
 function hmFaceV(L,b,S,V,nv,kS){const f=Object.assign({},L.face||{}),B0=HMBASE[L.sex?1:0];for(const k in B0)f[k]=(f[k]|0)*.85+B0[k]|0;const h=S.h,Y=S.Y,fs=L.sex?.866:1,ey=S.EL[1],exx=Math.abs(S.EL[0]);
  for(let i=0;i<nv;i++){const y=h[i*4+1];if(y<5.9||h[i*4+3]>.03)continue;const k=Math.min(7,Math.floor(y)),py=Y[k]+(y-k)*(Y[k+1]-Y[k]),x=h[i*4],o=hmFaceD(f,Math.abs(x),(py-ey)/fs,h[i*4+2],exx,S.EL[2],h[i*4+3]<-1);V[i*3]+=(x<0?-1:1)*o[0]*kS;V[i*3+1]+=o[1]*kS*fs;V[i*3+2]+=o[2]*kS;}}
 /* ---- 頭は四角の面のまま持っていて、顔の編集では1段細かく分けてなめらかにする（Catmull-Clark）。貼る絵のつなぎ目では点を2つに分ける ---- */
@@ -194,10 +194,10 @@ function hmMake(L,job,lod,fine){if(L.chara&&chReady(L))return chMake(L,fine);con
 /* 絵の仕上げ（2026-12-22）：頭は面の細かな向きをならして平らに塗り、体・髪・持ち物の全部に黒い輪郭の線を付ける。
    線は、少しふくらませた同じ形の裏側だけを描く（印は −11。js/human-gl.js） */
 function hmInk(G,hj,kS,My){const n=G.v.length/3,c=[0,hj[1]+.062*kS,hj[2]+.030*kS],w=new Float32Array(n);
- const hull=new Int32Array(n).fill(-1),HN=G.n.slice();for(let i=0;i<n;i++){const k=G.h[i*4+3],y=G.h[i*4+1];w[i]=k<-12.5?(G.c[i*3]<.6?0:.0012):k<-9.5?0:y>6.2&&k>-1.5&&k<.03?.0011:k>-1.5?(y>4.8&&y<5.95&&k<.03?.0003:.0015):k<-8.5?.0013:0;
-  if(k>-3)G.c[i*3+1]=Math.max(0,-HN[i*3+1]);
+ const hull=new Int32Array(n).fill(-1),HN=G.n.slice();for(let i=0;i<n;i++){const k=G.h[i*4+3],y=G.h[i*4+1];w[i]=k<-12.5?(G.c[i*3]<.6?0:.0012):k<-9.5?0:y>6.2&&k>-1.5&&k<.03?.0011:k>-1.5?(y>4.8&&y<5.95&&k<.03?(Math.abs(G.v[i*3])<.085*kS&&G.v[i*3+2]>0?0:.0003):.0015):k<-8.5?.0013:0;
+  if(k>-3){G.c[i*3+1]=Math.max(0,-HN[i*3+1]);let z=0;for(let e=0;e<4;e++)if(G.bi[i*4+e]===HM.b.bi.head)z+=G.bw[i*4+e]/255;G.c[i*3+2]=1-z;}
   if(k>-3&&k<.03&&y>6.3||k<-12.5&&k>-13.5&&G.c[i*3]>.6){const d=[0,1,2].map(e=>G.v[i*3+e]-c[e]),l=Math.hypot(...d)||1,q=k<-12?.75:.68*hmSS(6.35,6.95,y);const m=[0,1,2].map(e=>G.n[i*3+e]*(1-q)+d[e]/l*q),z=Math.hypot(...m)||1;for(let e=0;e<3;e++)G.n[i*3+e]=m[e]/z;}}
- while(G.uv.length<n*2)G.uv.push(0,0);let q=n;const nt=G.t.length;for(let i=0;i<n;i++)if(w[i]>0){hull[i]=q++;for(let e=0;e<3;e++){G.v.push(G.v[i*3+e]+HN[i*3+e]*w[i]*kS);G.n.push(G.n[i*3+e]);G.c.push(0);}G.h.push(0,0,0,-11);G.em.push(0);G.uv.push(0,0);for(let e=0;e<4;e++){G.bi.push(G.bi[i*4+e]);G.bw.push(G.bw[i*4+e]);}}
+ while(G.uv.length<n*2)G.uv.push(0,0);let q=n;const nt=G.t.length;for(let i=0;i<n;i++)if(w[i]>0){hull[i]=q++;const hk=G.h[i*4+3]<-12.5;for(let e=0;e<3;e++){G.v.push(G.v[i*3+e]+HN[i*3+e]*w[i]*kS);G.n.push(G.n[i*3+e]);G.c.push(0);}G.h.push(0,0,0,-11);G.em.push(0);G.uv.push(hk?1:0,hk?-1.925:0);for(let e=0;e<4;e++){G.bi.push(G.bi[i*4+e]);G.bw.push(G.bw[i*4+e]);}}
  for(let i=0;i<nt;i+=3){const a=hull[G.t[i]],b=hull[G.t[i+1]],d=hull[G.t[i+2]];if(a>=0&&b>=0&&d>=0)G.t.push(a,b,d);}}
 // 高さ ys・角度（前が0、左が＋）ごとの、体の外側までの距離の表。f＝使う点
 function hmRad(q,ys,M,cx,f){const R=ys.map(()=>new Float32Array(M)),{V,nv,h}=q,hw=ys.length>1?Math.abs(ys[1]-ys[0])*.6+.012:.02;for(let i=0;i<nv;i++){if(h[i*4+3]>.4||h[i*4+3]<-1||(f&&!f(i)))continue;const x=V[i*3]-cx[0],y=V[i*3+1],z=V[i*3+2]-cx[1],r=Math.hypot(x,z),j=Math.round(Math.atan2(x,z)/(2*Math.PI)*M+M)%M;for(let k=0;k<ys.length;k++)if(Math.abs(y-ys[k])<hw)for(const d of[-1,0,1]){const e=(j+d+M)%M;if(r>R[k][e])R[k][e]=r;}}

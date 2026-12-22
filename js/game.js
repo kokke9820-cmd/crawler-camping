@@ -742,6 +742,7 @@ void main(){
   if(aWrap.y>0.5){float v=mod(aWrap.x-uTravel+uSpan*0.5,uSpan)-uSpan*0.5;p.x+=v-aWrap.x;}
   vec4 w=uModel*vec4(p,1.);vWorld=w.xyz;vNor=mat3(uModel)*aNor;vCol=aCol;vKind=aKind;gl_Position=uVP*w;
   if(aWrap.y<-.1&&aWrap.y>-.5){vec3 e=uEye-w.xyz;float L=length(e);vec4 q=uVP*vec4(w.xyz+e/L*min(L*.4,(.12+.0012*L)*(1.+1.5*aWrap.x)),1.);gl_Position.z=q.z/q.w*gl_Position.w;} // 面に貼った板：奥行きだけ手前に（js/seat.js）
+  if(aWrap.y<-.7&&aWrap.y>-.8){vec3 e=w.xyz-uEye;vec4 q=uVP*vec4(w.xyz+e*(.0065/length(e)),1.);gl_Position.z=q.z/q.w*gl_Position.w;} // 髪の輪郭：奥行きだけ奥に（js/human.js の hmInk）
 }`;
 const VS_LINK=`#version 300 es
 in vec3 aPos;in vec3 aNor;in vec3 aCol;in float aKind;
