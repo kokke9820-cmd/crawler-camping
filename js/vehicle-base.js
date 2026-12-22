@@ -1823,10 +1823,10 @@ const elevOK=it=>{const d=it&&ITEMS[it.t];if(!d||!d.turn)return false;return d.t
 function rotPartsXY(list,px,py,a){const c=Math.cos(a),sn=Math.sin(a),R=v=>[px+(v[0]-px)*c-(v[1]-py)*sn,py+(v[0]-px)*sn+(v[1]-py)*c,v[2]],Rn=n=>[n[0]*c-n[1]*sn,n[0]*sn+n[1]*c,n[2]];
   for(const p of list){for(const f of p.faces){f.v=f.v.map(R);f.n=Rn(f.n);if(f.fc)f.fc=R(f.fc);}const q=R([p.cx,p.cy,p.cz]);p.cx=q[0];p.cy=q[1];
     if(p.lines)for(const g of p.lines){g.segs=g.segs.map(([u,v])=>[R(u),R(v)]);if(g.c)g.c=R(g.c);if(g.n)g.n=Rn(g.n);}}}
-function weapElev(U,deg){if(!U.length||!deg)return;const bb=p=>{const m=[1e9,1e9,1e9,-1e9,-1e9,-1e9];for(const f of p.faces)for(const v of f.v)for(let q=0;q<3;q++){if(v[q]<m[q])m[q]=v[q];if(v[q]>m[q+3])m[q+3]=v[q];}return m;};
+function weapElev(U,deg,hold){if(!U.length||!deg)return;const bb=p=>{const m=[1e9,1e9,1e9,-1e9,-1e9,-1e9];for(const f of p.faces)for(const v of f.v)for(let q=0;q<3;q++){if(v[q]<m[q])m[q]=v[q];if(v[q]>m[q+3])m[q+3]=v[q];}return m;};
   const bs=U.map(bb),vol=b=>(b[3]-b[0])*(b[4]-b[1])*(b[5]-b[2]);let bi=0;bs.forEach((b,i)=>{if(vol(b)>vol(bs[bi]))bi=i;});const Bd=bs[bi],mx=Math.max(...bs.map(b=>b[3]));
   const a=deg*Math.PI/180;let G=[],px,py;
-  if(mx-Bd[3]>0.25){U.forEach((p,i)=>{const b=bs[i];if((b[0]+b[3])/2>Bd[3]-0.02)G.push(p);});const ys=G.map(p=>{const b=bb(p);return(b[1]+b[4])/2;}).sort((x,y)=>x-y);px=Bd[3]-0.12;py=ys.length?ys[ys.length>>1]:(Bd[1]+Bd[4])/2;}
+  if(mx-Bd[3]>0.25){U.forEach((p,i)=>{const b=bs[i];if((b[0]+b[3])/2>Bd[3]-0.02)G.push(p);});if(hold)G=hold(U,bs,vol,G);const ys=G.map(p=>{const b=bb(p);return(b[1]+b[4])/2;}).sort((x,y)=>x-y);px=Bd[3]-0.12;py=ys.length?ys[ys.length>>1]:(Bd[1]+Bd[4])/2;}
   else{U.forEach((p,i)=>{if(p.tl||bs[i][1]>=Bd[1]-0.01)G.push(p);});px=Bd[0]+(Bd[3]-Bd[0])*0.3;py=Bd[1];}
   rotPartsXY(G,px,py,a);}
 function kTurn(key,cx,cz,top,B,U,it,def){const S=wszOf(it),Hp=S>1?(S===2?0.3:0.5):0,col=colOf(it,def);const K=KB(cx,cz,top+Hp,S);let r=null;KEL=ELEVOK.has(key)?clamp(+(it&&it.el)||0,-30,60):0;try{r=KMODEL[key](K,col)||null;}finally{KEL=0;}
@@ -1907,7 +1907,7 @@ function turnParts(it,base,out){const d=ITEMS[it.t],T=d.turn;const [fw,fd]=fp(it
     CURIT=it;try{if(typeof wpEmit!=='function'||!wpEmit(it,base,B,U,cx,cz))/* 初期の武装の形（js/weap-std.js） */d.build((a0,y0,b0,a1,y1,b1,col,opt)=>put(boxPart(X(a0),base+y0,Z(b0),X(a1),base+y1,Z(b1),col,opt),Math.max(y0,y1)),
             (a,b,r,y0,y1,n,col,opt)=>put(prismY(X(a),Z(b),r,base+y0,base+y1,n,col,opt),Math.max(y0,y1)),C,M,Q);}finally{CURIT=null;}
     if(typeof wmodHook==='function')wmodHook(it,d,sk,sp,B,U,cx,cz,base);
-    if(it.el&&elevOK(it)&&!(typeof wpOwn==='function'&&wpOwn(it)))weapElev(U,clamp(+it.el,-30,60));}
+    if(it.el&&elevOK(it)&&!(typeof wpOwn==='function'&&wpOwn(it)))weapElev(U,clamp(+it.el,-30,60),typeof WPX!=='undefined'&&WPX[it.t]?wpHold:null);}
   rotParts(B,cx,cz,th);rotParts(U,cx,cz,th);
   const ce=CRANES.slice(nc);for(const c of ce){const p=rotPt([c.tipX,c.tipY,c.tipZ],cx,cz,th);c.tipX=p[0];c.tipZ=p[2];c.piv=[cx,base,cz];}
   for(const p of B){p.item=it.id;out.push(p);}for(const p of U)p.item=it.id;
@@ -4155,7 +4155,7 @@ Object.assign(ITEMS,{
   w_mpod:{tab:'武装',name:'箱型の連装ミサイルポッド',cat:'屋外',w:2,d:2,col:'#8a8c80',wt:3.6,pw:1,cf:0,turn:{split:0.18,anim:'turret'}},
   w_lcannon:{tab:'武装',name:'長砲身のレールキャノン',cat:'屋外',w:2,d:2,col:'#8a8c80',wt:4.8,pw:4,cf:0,turn:{split:0.16,anim:'turret'}},
   w_ciws:{tab:'武装',name:'近接防御の砲塔',cat:'屋外',w:1,d:1,col:'#e4e2d8',wt:1.0,pw:2,cf:0,turn:{split:0.14,anim:'rws'}},
-  w_laser:{tab:'武装',name:'レーザー砲塔',cat:'屋外',w:1,d:1,col:'#8a8c80',wt:0.9,pw:3,cf:0,turn:{split:0.18,anim:'turret'}},
+  w_laser:{tab:'武装',name:'レーザー砲塔',cat:'屋外',w:1,d:1,col:'#5a5f62',wt:0.9,pw:3,cf:0,turn:{split:0.18,anim:'turret'}},
   w_twin:{tab:'武装',name:'双連の自動砲の砲塔',cat:'屋外',w:1,d:1,col:'#8a8c80',wt:1.1,pw:1,cf:0,turn:{split:0.14,anim:'turret'}},
   d_dronepad:{name:'ドローンの発着台',cat:'屋外',w:2,d:2,col:'#5a5c58',wt:1.2,pw:1,cf:0},
   d_jammer:{name:'妨害電波の装置',cat:'屋外',w:1,d:1,col:'#8a8c80',wt:0.6,pw:2,cf:0},
