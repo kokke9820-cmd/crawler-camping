@@ -64,7 +64,7 @@ for(const k of['sofa','armchair','sofabed','recliner','beanbag','boxes','tarp','
 /* ---- 寝室 ---- */
 for(const k of['bed','dbed','bunk','triple','loft','wallbed','berth','capsule','kidbed','cot'])FDX[k]=K=>{fdBedding(K);};
 FDX.hammock=(K,t)=>{K.cut(.2,.8,.05,.8,1.5,1.95,p=>p.k==='M');fdHammock(K,.5,1.05,{hang:[[.5,1.42,.12],[.5,1.42,1.88]],rope:'#c8b890'});};
-FDX.ham_frame=K=>{fdHammock(K,.65,1.0);};
+FDX.ham_frame=K=>{for(const p of K.o)if(p.k==='B'&&p.bb[1]<.01&&p.bb[4]<.07&&p.bb[3]-p.bb[0]>.5&&p.bb[5]-p.bb[2]<.2){const m=p.bb[2]<1?.15:-.15;p.bb[2]+=m;p.bb[5]+=m;}/* 横木を、柱と土台の継ぎ目の下へ */fdHammock(K,.65,1.0);};
 FDX.ham_army=K=>{fdHammock(K,.65,1.06);
   // 雨よけの布：段々の板を、張った1枚の布に
   const A=K.cut(.14,1.05,.39,.86,1.78,1.61,p=>p.k!=='M'&&p.k!=='C'),c=KCOL(A)||'#d8d8c4';K.sheet((u,v)=>{const s=u*2-1,sg=Math.sin(v*Math.PI)*.03;return[.5+s*.37,1.76-Math.abs(s)*.69-(1-Math.abs(s))*sg-Math.sin(Math.abs(s)*Math.PI)*.025,.38+v*1.24];},10,8,(u,v)=>v<.05||v>.95||Math.abs(u-.5)<.05?fdD(c,.82):c,{two:.01});for(const x of[.13,.87])for(const z of[.4,.8,1.2,1.6])K.lat(x,z,[[.012,1.062],[.016,1.07],[.012,1.078]],8,'#8a8e90');};

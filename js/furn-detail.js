@@ -132,7 +132,13 @@ function furnShape(t,tier){const h=t+'#'+tier;let g=FDC.get(h);if(g)return g;con
   try{d.build(...['B','P','C','M','Q'].map(k=>(...a)=>{K[k](...a);}));const bk=K.o.slice();try{if(FDX[t])FDX[t](K,tb);if(!FDNP.has(t)&&!/^(tk|bs)/.test(t)&&!(d.tiers&&tier<0))fdPanels(K);}catch(e){console.warn('家具の作り込みに失敗：'+t,e);K.o=bk;}
     if(d.tiers&&tier>=2&&d.use&&d.use.kind==='sleep'){const b3=K.o.slice();try{fdBedDress(K,tier);}catch(e){console.warn('寝台の飾りの作り直しに失敗：'+t,e);K.o=b3;}}
     if(d.tiers&&(tier<0||tier>2)){const b2=K.o.slice();try{(tier<0?fdLow:fdTop)(K);}catch(e){console.warn('見た目の段階の作りに失敗：'+t,e);K.o=b2;}}}finally{CURIT=c0;}
-  FDCAT=d.cat||'';g=fdFinish(K.o);if(d.tiers&&tier<0)fdRecol(g,fdLowC);else if(d.tiers&&tier>2)fdRecol(g,fdTopC);FDC.set(h,g);return g;}
+  FDCAT=d.cat||'';g=fdFinish(K.o);if(d.tiers&&tier<0)fdRecol(g,fdLowC);else if(d.tiers&&tier>2)fdRecol(g,fdTopC);fdHold(g,t,d.tiers?tier:1);FDC.set(h,g);return g;}
+/* 浮いた部品をなくす（作者の指示 2026-12-22）：道具で調べた表 FST（js/furn-seat.js）のとおりに、離れた部品を寄せる（m）・細い支えでつなぐ（r）・行き場のない小片を消す（d）。
+   表は形ごとに面の数と座標の合計を覚えていて、形を変えたのに表が古いときは何もしない（記録に出す）。家具の形を変えたら作り直す。 */
+function fdHold(g,t,k){const T=typeof FST!=='undefined'&&!window.FDSTOFF&&FST[t+'#'+k];if(!T)return;const L=[];let s=0;for(const p of g)for(const f of p.f){L.push(f);for(const v of f.v)s+=v[0]+v[1]*2+v[2]*3;}
+  if(L.length!==T[0]||Math.abs(Math.round(s*10)-T[1])>1){console.warn('浮き止めの表が古い：'+t+'#'+k);return;}const del=new Set(),each=(R,fn)=>{for(let i=0;i<R.length;i+=2)for(let q=0;q<R[i+1];q++)fn(L[R[i]+q]);};
+  for(const o of T[2]){if(o[0]==='m')each(o[1],f=>{const d=o[2];f.v=f.v.map(v=>[v[0]+d[0],v[1]+d[1],v[2]+d[2]]);if(f.fc)f.fc=f.fc.map((x,i)=>x+d[i]);});else if(o[0]==='d')each(o[1],f=>del.add(f));else g.push({f:fdTube([o[1],o[2]],o[3],8,o[4]),sm:1});}
+  if(del.size)for(const p of g)p.f=p.f.filter(f=>!del.has(f));for(let i=g.length-1;i>=0;i--)if(!g[i].f.length)g.splice(i,1);}
 const FDOFF=new Set(['door','wall']);
 function furnEmit(it,d,W2,base,out){if(FDOFF.has(it.t)||it.furnOld)return false;const g=furnShape(it.t,tierOf(it)),o=W2(0,0),a=W2(1,0),b=W2(0,1),ax=a[0]-o[0],az=a[1]-o[1],bx=b[0]-o[0],bz=b[1]-o[1];
   for(const p of g){const F=new Array(p.f.length);let cx=0,cy=0,cz=0;for(let i=0;i<F.length;i++){const f=p.f[i],v=new Array(f.v.length);let x=0,y=0,z=0;for(let q=0;q<v.length;q++){const u=f.v[q],w=v[q]=[o[0]+u[0]*ax+u[2]*bx,base+u[1],o[1]+u[0]*az+u[2]*bz];x+=w[0];y+=w[1];z+=w[2];}const n=[f.n[0]*ax+f.n[2]*bx,f.n[1],f.n[0]*az+f.n[2]*bz],l=v.length,g2={v,n,c:f.c,s:shadeOf(n),fc:[x/l,y/l,z/l]};if(f.hd)g2.hd=1;F[i]=g2;cx+=x/l;cy+=y/l;cz+=z/l;}
