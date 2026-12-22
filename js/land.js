@@ -14,14 +14,14 @@ function ldAlloc(g){const N=g.N=Math.round(g.R*2/g.S),M=g.M=N+1+LDM*2,n=M*M;Obje
   if(g.ibo){gl.deleteBuffer(g.ibo);g.ibo=null;}g.I=null;g.n=0;}
 const ldIx=(g,i,j)=>{const M=g.M;let a=i%M,b=j%M;if(a<0)a+=M;if(b<0)b+=M;return b*M+a;};
 function ldSample(g,i,j,q){const x=i*g.S,z=j*g.S;const tc=LAND.tc&&typeof TC!=='undefined';if(tc)TC.low=!!TC.loc;TERDRAW=true;let h=groundH(x,z),t=surfAt(x,z);TERDRAW=false;if(tc)TC.low=false;if(g.i){const ls=lakeSDw(x,z);if(ls<-4){const W=chkSDw(x,z)<-4?CHL.W:SKL.W;h=ls<-14?W-9:Math.max(h,W-9);t=255;}} /* 湖の面（街の形）より必ず下に敷く。同じ高さだと、ふちがぎざぎざに入り乱れる */g.H[q]=h;g.T[q]=t;g.KX[q]=i;g.KZ[q]=j;g.st[q]=2;
-  const w=bioW(x,z),b=q*LBS,bio=t===SURF_RIVER||t===SURF_BIO.dune||t===SURF_BIO.rock||t===SURF_BIO.crack||t===SURF_BIO.salt;let s=t===1?0.8:w.dune,r=t===2?0.9:t===6?1:w.rock,c=w.crack,a=w.salt;
+  const w=bioW(x,z),b=q*LBS,bio=t===SURF_RIVER||t===SURF_DSOFT||t===SURF_BIO.dune||t===SURF_BIO.rock||t===SURF_BIO.crack||t===SURF_BIO.salt;let s=t===1?0.8:w.dune,r=t===2?0.9:t===6?1:w.rock,c=w.crack,a=w.salt;
   if(t>6&&!bio){s*=0.5;a*=0.3;c*=0.4;}if(t===0&&!s)s=0.25;if(t===SURF_RIVER)s=Math.max(s,0.6);if(c>0.02)for(const e of MAP.cities){const r=Math.hypot(x-e.x,z-e.z);if(r<e.r*1.5){c*=0.22+0.78*smooth01((r-e.r*1.05)/(e.r*0.45));break;}}
   if(c>0.05&&CHL.c&&chkField(x,z))c*=0.15;g.B[b]=s;g.B[b+1]=r;g.B[b+2]=c;g.B[b+3]=a;const d=Math.min(100,roadDist(x,z));g.B[b+4]=d*RDS;g.B[b+5]=d;g.B[b+6]=d<100?RDK:0;g.B[b+7]=RDA;const e=Math.min(100,trailDist(x,z));g.B[b+8]=e*TRS1;g.B[b+9]=e;}
 // 地面の色（場所の種類・遺跡の土・急な斜面の岩）
 function ldCol(x,z,t,h,ny,S){if(t===255){const d=clamp(-lakeSDw(x,z)/500,0,1);return lerp3([0.40,0.60,0.58],[0.13,0.33,0.42],d);}let base=SURF[t].col;const own=ARC.s&&t>=ARHOLE-4&&t<=ARHOLE,trs=TRS.s&&(t===TRSURF||t===TRSURF+1);
   if(own){const l=arcL(x,z);base=arcCol(l[0],l[1]);}
   else if(trs){const l=trsL(x,z);base=trsCol(l[0],l[1]);}
-  else{if(t===3)base=SURF[0].col;if(t===0||t===3)base=lerp3(base,[214,172,112],0.35);if(t===SURF_BIO.dune||t===1)base=[226,184,118];
+  else{if(t===3)base=SURF[0].col;if(t===0||t===3)base=lerp3(base,[214,172,112],0.35);if(t===SURF_DSOFT||t===SURF_BIO.dune||t===1)base=[226,184,118];
     // 街の中の土の色は、ふちへ向かってまわりの砂へなじませる（丸い境目を見せない）
     if(t===4){const q=cityOf(x,z);if(q)base=lerp3([191,150,102],base,smooth01((q.r-Math.hypot(x-q.x,z-q.z))/(q.r*0.45)+fbm(x/130,z/130,917,3)*0.7));}
     // 検問所：防壁のまわりの赤い土と、街の砂を、まっすぐな境目なしに混ぜる
@@ -32,7 +32,7 @@ function ldCol(x,z,t,h,ny,S){if(t===255){const d=clamp(-lakeSDw(x,z)/500,0,1);re
   {const f=chkField(x,z)||(S>24?null:gpAt(x,z)); /* 泉や広場の色は、粗い輪（96m以上）では使わない（1点が大きな帯に広がるため） */if(f)return lerp3(base,f[0],Math.min(1,f[1])).map(c=>c/255);}
   if(MAP.mkg){const sl=rkSoil(x,z);if(sl)base=lerp3(base,sl[0],sl[1]);}
   let v=1+fbm(x/420,z/420,331,2)*0.09;
-  if(!own&&!trs&&t!==SURF_BIO.dune&&ny<0.9&&(t!==SURF_BIO.salt||ny<0.75)){const k=clamp((0.9-ny)/0.24,0,1);base=lerp3(base,[158,112,78],k*0.75);}
+  if(!own&&!trs&&t!==SURF_DSOFT&&t!==SURF_BIO.dune&&ny<0.9&&(t!==SURF_BIO.salt||ny<0.75)){const k=clamp((0.9-ny)/0.24,0,1);base=lerp3(base,[158,112,78],k*0.75);}
   if(x<0||z<0||x>MAPS||z>MAPS)v*=0.75;return[base[0]/255*v,base[1]/255*v,base[2]/255*v];}
 const LDC8=[[LDM,0],[-LDM,0],[0,LDM],[0,-LDM],[2,2],[-2,2],[2,-2],[-2,-2]];
 function ldFinal(g,i,j,q){const S=g.S,h=g.H[q],x=i*S,z=j*S,o=q*LVS,V=g.V,at=(a,b)=>{const p=ldIx(g,a,b);return g.st[p]>=1&&g.KX[p]===a&&g.KZ[p]===b?g.H[p]:h;};
@@ -109,7 +109,7 @@ in vec3 aPos;in vec3 aNor;in vec3 aCol;in vec4 aMat;in vec2 aRd;in float aSk;in 
 uniform mat4 uVP,uModel;uniform vec2 uOrg;uniform vec4 uIn;uniform float uSink;uniform float uTw[20];
 out vec2 vG;out float vY;out vec3 vN;out vec3 vC;out vec4 vM;out vec2 vR;out vec3 vW;out vec4 vE;flat out float vS;
 void main(){vE=aRe;vS=uIn.w;vec3 p=aPos;vec2 e=abs(p.xz-uIn.xy);
-  if(max(e.x,e.y)<uIn.z+uIn.w)p.y-=uSink;              // 内側の細かい輪と重なる所は、少し下げる
+  p.y-=uSink*clamp((uIn.z-max(e.x,e.y))/uIn.w-1.,0.,1.); // 内側の細かい輪と重なる所は、少し下げる（輪のふちでは段ができないよう0。平らな所で四角い線が見えた）
   if(aSk>.5&&uTw[int(aSk+.5)]>.5)p.y-=26.;              // 街の地面の下
   vG=aPos.xz-uOrg;vY=aPos.y;vN=aNor;vC=aCol;vM=aMat;vR=aRd;vec4 w=uModel*vec4(p,1.);vW=w.xyz;gl_Position=uVP*w;}`;
 const FS_LAND=`#version 300 es

@@ -33,7 +33,7 @@ function mvGear(){let wt=0,area=0,cap=0;try{const k=mvKind();
 function mvJobWt(){try{const u=jobUse();return u.big*14+u.small*1.5+u.liquid*.9+(u.rad||0);}catch(e){return 0;}}
 // 地面の種類を5つに分ける。k は同じ分類の中での走りにくさの差
 const mvSand=/砂/,mvRock=/岩|瓦礫/;
-function mvSurf(i){const s=SURF[i]||SURF[0];if(s._mv)return s._mv;const c=s.name==='道'?0:s.name==='泥地'?4:mvSand.test(s.name)?3:mvRock.test(s.name)?2:1;return s._mv={c,k:clamp(MVSPD[c]/s.spd,.7,2.5)};}
+function mvSurf(i){const s=SURF[i]||SURF[0];if(s._mv)return s._mv;const c=s.mv!=null?s.mv:s.name==='道'?0:s.name==='泥地'?4:mvSand.test(s.name)?3:mvRock.test(s.name)?2:1;return s._mv={c,k:clamp(MVSPD[c]/s.spd,.7,2.5)};}
 // 今の車両の走りの値。load＝荷の重さ(t)。同じ1コマの中では使い回す
 let MVC=null;
 function mvState(load){if(load==null)load=invWeight()+mvJobWt();const hp=enginePower(),W0=STATS.weight||1,key=load.toFixed(2)+'|'+hp+'|'+W0+'|'+mvKind()+'|'+L+'|'+TN.drvW;if(MVC&&MVC.key===key&&MVC.st===STATS)return MVC;
