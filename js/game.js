@@ -785,17 +785,26 @@ in vec3 aPos;in vec2 aCorner;in vec4 aCol;in float aSize;uniform mat4 uVP;unifor
 void main(){vC=aCol;vK=aCorner;gl_Position=uVP*vec4(aPos+(uR*aCorner.x+uU*aCorner.y)*aSize,1.);}`;
 const FS_SPR=`#version 300 es
 precision highp float;in vec4 vC;in vec2 vK;out vec4 o;void main(){float d=length(vK);if(d>1.)discard;o=vec4(vC.rgb,vC.a*(1.-smoothstep(0.35,1.,d)));}`;
-function mkProg(vs,fs){if(/in vec4 vHum;/.test(fs)&&!/vHum/.test(vs))vs=vs.replace(/void main\(\)\s*\{/,m=>'out vec4 vHum;\n'+m+'vHum=vec4(0.,0.,0.,-9.);');/* 人の塗り方の値。FS_MAIN を使うほかの描き方（石と草・街の家など）では「人ではない」を渡す */
-  const sh=(t,src)=>{const s=gl.createShader(t);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));return s};
-  const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,vs));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,fs));gl.linkProgram(p);
-  if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));
+/* 描く手順（シェーダー）の準備は、初めて開いたときに1分近くかかることがある。準備を頼むだけの glPre と、終わりを待つ glLinked に分けてある。
+   js/title.js が、頼んだ物が終わる（glBusy が false）まで画面を止めずに待ってから glInit・ldInit を呼ぶ。終わる前に mkProg を呼ぶと、終わるまで画面が固まる */
+const GLPX=gl&&gl.getExtension('KHR_parallel_shader_compile'),GLPRE=new Map();
+function glLink(vs,fs,loc){const k=vs+fs,w=GLPRE.get(k);if(w){GLPRE.delete(k);return w;}
+  const sh=(t,src)=>{const s=gl.createShader(t);gl.shaderSource(s,src);gl.compileShader(s);return s;},p=gl.createProgram();p._s=[sh(gl.VERTEX_SHADER,vs),sh(gl.FRAGMENT_SHADER,fs)];
+  for(const s of p._s)gl.attachShader(p,s);for(const n in loc||{})gl.bindAttribLocation(p,loc[n],n);gl.linkProgram(p);return p;}
+function glLinked(p){if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error([...p._s.map(s=>gl.getShaderInfoLog(s)),gl.getProgramInfoLog(p)].filter(Boolean).join('\n'));p._s=null;}
+function glPre(vs,fs){if(!gl)return;vs=humVs(vs,fs);const k=vs+fs;if(!GLPRE.has(k))GLPRE.set(k,glLink(vs,fs));}
+function glBusy(){return!!GLPX&&!gl.isContextLost()&&[...GLPRE.values()].some(p=>!gl.getProgramParameter(p,GLPX.COMPLETION_STATUS_KHR));}
+const humVs=(vs,fs)=>/in vec4 vHum;/.test(fs)&&!/vHum/.test(vs)?vs.replace(/void main\(\)\s*\{/,m=>'out vec4 vHum;\n'+m+'vHum=vec4(0.,0.,0.,-9.);'):vs;
+function mkProg(vs,fs){vs=humVs(vs,fs);/* 人の塗り方の値。FS_MAIN を使うほかの描き方（石と草・街の家など）では「人ではない」を渡す */
+  const p=glLink(vs,fs);glLinked(p);
   const u={},a={};const nu=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);for(let i=0;i<nu;i++){const n=gl.getActiveUniform(p,i).name;u[n]=gl.getUniformLocation(p,n);}
   const na=gl.getProgramParameter(p,gl.ACTIVE_ATTRIBUTES);for(let i=0;i<na;i++){const n=gl.getActiveAttrib(p,i).name;a[n]=gl.getAttribLocation(p,n);}
   if(u.uSkin){gl.useProgram(p);gl.uniform1i(u.uSkin,2);}
   tnReg(p,u);return{p,u,a};
 }
 let PM,PL,PN,PS;
-if(gl){PM=mkProg(VS_MAIN,FS_MAIN);PL=mkProg(VS_LINE,FS_LINE);PN=mkProg(VS_LINK,FS_MAIN);PS=mkProg(VS_SPR,FS_SPR);for(const q of[PM,PN])if(q.u.uSuit){gl.useProgram(q.p);gl.uniform1i(q.u.uSuit,7);}}
+glPre(VS_MAIN,FS_MAIN);glPre(VS_LINK,FS_MAIN);
+function glInit(){if(!gl)return;PM=mkProg(VS_MAIN,FS_MAIN);PL=mkProg(VS_LINE,FS_LINE);PN=mkProg(VS_LINK,FS_MAIN);PS=mkProg(VS_SPR,FS_SPR);for(const q of[PM,PN])if(q.u.uSuit){gl.useProgram(q.p);gl.uniform1i(q.u.uSuit,7);}}
 /* ---- メッシュ作成 ---- */
 const STRIDE=12; // pos3 nor3 col3 kind1 wrap2
 const _colCache={};

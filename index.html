@@ -174,15 +174,29 @@ button.alert.on{background:var(--red);border-color:var(--red);color:#fff}
 #hudCam #tsRow{grid-column:1/4;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;align-items:center}#hudCam #tsRow .gl{grid-column:1/5;text-align:center}#hudCam #tsRow button{min-width:0;padding:7px 2px;font-size:14px}#hudCam #tsRow button.on{background:var(--ac);color:#2a1a08;font-weight:700}
 #bSpeed.paused,#bStop.paused{background:#c0503a;color:#fff}
 
-#title{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:9vh;background:linear-gradient(180deg,rgba(20,14,8,.15) 0%,rgba(20,14,8,0) 35%,rgba(20,14,8,.35) 60%,rgba(14,10,6,.88) 100%);transition:opacity .5s}
-body.titling>*:not(canvas):not(#title){visibility:hidden!important}
-#title .tt{font-size:clamp(34px,7vw,64px);font-weight:800;letter-spacing:.12em;color:#f3dfb4;text-shadow:0 3px 0 #5a3a1a,0 6px 18px rgba(0,0,0,.6)}
-#title .ts{font-size:clamp(12px,2vw,16px);color:#d8c49a;margin:4px 0 22px;letter-spacing:.3em}
-#title .tb{display:flex;flex-direction:column;gap:10px;width:min(320px,80vw)}
-#title .tb button{font-size:17px;padding:13px 16px;border-radius:12px;background:rgba(40,32,24,.86);border:1px solid #8a6a40;color:#f3e6c8}
-#title .tb button small{display:block;font-size:12px;color:#bba882;margin-top:2px}
-#title .tb button:active{background:#5a4024}
-#title .tv{position:absolute;right:12px;bottom:8px;font-size:12px;color:#a08a66}
+#title{position:fixed;inset:0;z-index:200;overflow:hidden;background:#b98262;color:#f8ead0;transition:opacity .5s;-webkit-user-select:none;user-select:none}
+#title.bye{opacity:0;pointer-events:none}#title [hidden]{display:none!important}
+body.titling>*:not(#title){visibility:hidden!important}
+#title .tp{position:absolute;inset:0;will-change:transform;animation:tPan 40s ease-in-out infinite alternate}#title .tp img{width:100%;height:100%;object-fit:cover;display:block}
+@keyframes tPan{from{transform:scale(1.02)}to{transform:scale(1.09) translate(-1.2%,.6%)}}
+#title .ds{position:absolute;left:-60%;top:46%;width:220%;height:40%;pointer-events:none;will-change:transform;background:radial-gradient(28% 34% at 22% 62%,rgba(240,190,150,.34),transparent),radial-gradient(22% 26% at 52% 40%,rgba(240,190,150,.26),transparent),radial-gradient(30% 30% at 80% 70%,rgba(240,190,150,.3),transparent);animation:tDust 26s linear infinite}
+#title .d2{top:58%;animation-duration:17s;animation-delay:-8s}@keyframes tDust{0%{transform:translateX(-26%);opacity:0}15%,85%{opacity:1}100%{transform:translateX(26%);opacity:0}}
+#title .sh{position:absolute;inset:0;background:linear-gradient(90deg,rgba(28,14,8,.72) 0%,rgba(28,14,8,.42) 34%,transparent 62%)}
+#title .tc{position:absolute;left:max(6vw,env(safe-area-inset-left));top:0;bottom:0;width:min(480px,46vw);display:flex;flex-direction:column;justify-content:center;padding:16px 0}
+#title .tt{margin:0;font-size:clamp(32px,5.4vw,66px);line-height:1.15;font-weight:800;letter-spacing:.06em;white-space:nowrap;color:#fbeed2;text-shadow:0 2px 14px rgba(40,16,6,.55)}
+#title .ts{font-size:clamp(14px,1.7vw,18px);color:#f3d9b2;margin:8px 0 26px;letter-spacing:.12em;text-shadow:0 1px 6px rgba(40,16,6,.7)}
+#title .tb{display:flex;flex-direction:column;gap:10px;width:100%;max-width:360px;transition:opacity .2s}
+#title button{font-size:17px;min-height:48px;padding:11px 16px;border-radius:10px;text-align:left;background:rgba(38,22,14,.82);border:1px solid rgba(243,217,178,.38);color:#f8ead0;touch-action:manipulation;cursor:pointer}
+#title button small{display:block;font-size:13px;color:#dcc19a;margin-top:2px}
+#title button.main{background:#e9b665;border-color:#e9b665;color:#2c1608;font-weight:700}#title button.main small{color:#54300f;font-weight:400}
+#title button:active{transform:scale(.98)}#title button:focus-visible{outline:3px solid #fff3d8;outline-offset:2px}
+#title #tAskMsg{margin:0 0 6px;font-size:16px;line-height:1.7;text-shadow:0 1px 6px rgba(40,16,6,.8)}
+#title .tl{display:none;max-width:360px}#title.go .tl{display:block}#title.go .tb{display:none}
+#title #tMsg{font-size:15px;line-height:1.6;margin-bottom:10px;text-shadow:0 1px 6px rgba(40,16,6,.8)}#title #tLoad{height:8px;border-radius:4px;background:rgba(120,88,62,.75);overflow:hidden}#title #tBar{display:block;height:100%;background:#e9b665;transform:scaleX(0);transform-origin:0 50%;transition:transform .5s ease-out}#title #tRetry{margin-top:14px}
+#title .tv{position:absolute;right:max(12px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));font-size:12px;color:#f3d9b2;text-shadow:0 1px 4px rgba(40,16,6,.8)}
+@media (orientation:portrait){#title .tp{bottom:28%}#title .sh{background:linear-gradient(0deg,#24120a 0%,#24120a 30%,rgba(36,18,10,.72) 42%,transparent 58%,transparent 74%,rgba(58,30,20,.62) 100%)}#title .tc{left:0;right:0;width:auto;align-items:center;justify-content:flex-end;padding:max(7vh,calc(24px + env(safe-area-inset-top))) 20px max(44px,calc(5vh + env(safe-area-inset-bottom)))}#title .tt{font-size:clamp(34px,9.4vw,72px)}#title .ts{margin-bottom:auto}#title .tl{width:100%;min-height:120px}}
+@media (orientation:landscape) and (max-height:480px){#title .tt{font-size:30px}#title .ts{margin:2px 0 8px}#title .tb{gap:6px}#title button{min-height:44px;padding:5px 14px;font-size:16px}#title button small{display:none}}
+@media (prefers-reduced-motion:reduce){#title .tp,#title .ds{animation:none}#title .ds{display:none}}
 #buildBadge{display:none;position:fixed;left:50%;top:46px;transform:translateX(-50%);z-index:8;background:rgba(70,110,60,.9);color:#eef6e0;font-size:13px;padding:3px 12px;border-radius:10px;pointer-events:none}
 #vehName{flex:0 1 auto;min-width:0;margin-left:auto;background:rgba(0,0,0,.25);border:1px solid var(--bd);color:#f3e6c8;font-size:13px;padding:4px 10px;border-radius:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
 #vehName small{color:var(--dim);font-size:12px}
@@ -375,9 +389,12 @@ body:not(.land) #lvbar,body:not(.land) #viewbar{max-height:var(--bh,none);overfl
     <div id="gStore" style="color:var(--dim);font-size:13px;margin-top:8px"></div>
   </div>
 </div></div>
-<div id="title"><div class="tt">荒野キャンパー</div><div class="ts">― 仮タイトル ―</div>
-  <div class="tb"><button id="tNew">新しく旅を始める<small>自分のキャラを作り、ハルシャのギルドから始める</small></button><button id="tPlay">旅を続ける<small>今までのセーブで遊ぶ</small></button><button id="tOld" style="display:none">控えの旅に戻す<small>新しく始める前の旅と入れ替える</small></button>
-  <button id="tBuild">自由に車両を作る<small>お金も場所も気にせず設計できる（旅のセーブとは別）</small></button></div><div class="tv">試作版</div></div>
+<div id="title"><div class="tp" aria-hidden="true"><picture><source media="(orientation:portrait)" srcset="img/title/tall.webp"><img src="img/title/wide.webp" alt="" fetchpriority="high"></picture></div><i class="ds" aria-hidden="true"></i><i class="ds d2" aria-hidden="true"></i><div class="sh" aria-hidden="true"></div>
+  <div class="tc"><h1 class="tt">荒野キャンパー</h1><p class="ts">手塩にかけた車両で、荒野を旅する</p>
+  <div class="tb" id="tMenu"><button id="tNew">新しく旅を始める<small>自分のキャラを作り、ハルシャのギルドから始める</small></button><button id="tPlay">旅を続ける<small>今までのセーブで遊ぶ</small></button><button id="tOld" hidden>控えの旅に戻す<small>新しく始める前の旅と入れ替える</small></button><button id="tBuild">自由に車両を作る<small>お金も場所も気にせず設計できる（旅とは別）</small></button></div>
+  <div class="tb" id="tAsk" hidden><p id="tAskMsg"></p><button id="tYes" class="main"></button><button id="tNo">やめる</button></div>
+  <div class="tl"><div id="tMsg" role="status"></div><div id="tLoad" role="progressbar" aria-label="読み込み" aria-valuemin="0" aria-valuemax="100"><i id="tBar"></i></div><button id="tRetry" hidden>もう一度読み込む</button></div></div>
+  <div class="tv">試作版</div></div>
 <div id="buildBadge">自由に車両を作る画面</div>
 <div id="help" style="display:none"><div class="box">
   <button id="helpX" style="position:sticky;top:0;float:right;padding:4px 10px">✕</button>
@@ -401,62 +418,66 @@ body:not(.land) #lvbar,body:not(.land) #viewbar{max-height:var(--bh,none);overfl
   <button id="helpOk" class="on" style="width:100%">はじめる</button>
 </div></div>
 
-<script src="js/tune-fix.js?v=20261222z2"></script>
-<script src="js/tune.js?v=20261222z2"></script>
-<script src="js/core.js?v=20261222z2"></script>
-<script src="js/vehicle-base.js?v=20261222z2"></script>
-<script src="js/truck-room.js?v=20261222z2"></script>
-<script src="js/bus-room.js?v=20261222z2"></script>
-<script src="js/furn-seat.js?v=20261222z2"></script>
-<script src="js/furn-detail.js?v=20261222z2"></script>
-<script src="js/furn-home.js?v=20261222z2"></script>
-<script src="js/furn-gear.js?v=20261222z2"></script>
-<script src="js/wreck.js?v=20261222z2"></script><script src="js/ruins.js?v=20261222z2"></script><script src="js/crag.js?v=20261222z2"></script><script src="js/sites.js?v=20261222z2"></script><script src="js/mine.js?v=20261222z2"></script>
-<script src="js/seat.js?v=20261222z2"></script>
-<script src="js/seat-data.js?v=20261222z2"></script>
-<script src="js/trail-data.js?v=20261222z2"></script>
-<script src="js/place-data.js?v=20261222z2"></script>
-<script src="js/mars-data.js?v=20261222z2"></script>
-<script src="js/mars.js?v=20261222z2"></script>
-<script src="js/map.js?v=20261222z2"></script>
-<script src="js/human-gl.js?v=20261222z2"></script>
-<script src="js/game.js?v=20261222z2"></script>
-<script src="js/land.js?v=20261222z2"></script><script src="js/far.js?v=20261222z2"></script>
-<script src="js/house.js?v=20261222z2"></script>
-<script src="js/signs.js?v=20261222z2"></script>
-<script src="js/field-data.js?v=20261222z2"></script>
-<script src="js/sample-data.js?v=20261222z2"></script>
-<script src="js/vehicle.js?v=20261222z2"></script>
-<script src="js/body-blocks.js?v=20261222z2"></script>
-<script src="js/cycle-parts.js?v=20261222z2"></script><script src="js/cycle-body.js?v=20261222z2"></script><script src="js/cycle-illust.js?v=20261222z2"></script><script src="js/cycle-std.js?v=20261222z2"></script><script src="js/cycle.js?v=20261222z2"></script><script src="js/cycle-move.js?v=20261222z2"></script><script src="js/cycle-tab.js?v=20261222z2"></script>
-<script src="js/ends-kit.js?v=20261222z2"></script>
-<script src="js/ends-bumper.js?v=20261222z2"></script>
-<script src="js/ends-rear.js?v=20261222z2"></script>
-<script src="js/ends-cab.js?v=20261222z2"></script><script src="js/frame.js?v=20261222z2"></script>
-<script src="js/crane-kit.js?v=20261222z2"></script><script src="js/crane-std.js?v=20261222z2"></script><script src="js/crane-mine.js?v=20261222z2"></script><script src="js/crane-art.js?v=20261222z2"></script><script src="js/cab-art.js?v=20261222z2"></script><script src="js/dev-art.js?v=20261222z2"></script>
-<script src="js/cab-sys.js?v=20261222z2"></script>
-<script src="js/bk-edge.js?v=20261222z2"></script>
-<script src="js/ladder.js?v=20261222z2"></script>
-<script src="js/start.js?v=20261222z2"></script>
-<script src="js/vehicle-late.js?v=20261222z2"></script><script src="js/side-art.js?v=20261222z2"></script><script src="js/sample-art.js?v=20261222z2"></script>
-<script src="js/rv-parts.js?v=20261222z2"></script>
-<script src="js/rv-truck.js?v=20261222z2"></script>
-<script src="js/bus-late.js?v=20261222z2"></script>
-<script src="js/drive.js?v=20261222z2"></script>
-<script src="js/legwalk.js?v=20261222z2"></script>
-<script src="js/suit.js?v=20261222z2"></script>
-<script src="js/human.js?v=20261222z2"></script>
-<script src="js/human-sit.js?v=20261222z2"></script>
-<script src="js/human-hair.js?v=20261222z2"></script>
-<script src="js/human-chara.js?v=20261222z2"></script>
-<script src="js/legs-late.js?v=20261222z2"></script>
-<script src="js/ui.js?v=20261222z2"></script>
-<script src="js/ghost.js?v=20261222z2"></script>
-<script src="js/ladder-ui.js?v=20261222z2"></script>
-<script src="js/paint-cat.js?v=20261222z2"></script>
-<script src="js/cab-ui.js?v=20261222z2"></script>
-<script src="js/sound.js?v=20261222z2"></script>
-<script src="js/econ.js?v=20261222z2"></script>
-<script>/* 調整パネル：アドレスの最後に ?debug=1 を付けたときだけ読む */if(TNDEBUG)document.write('<script src="js/debug.js?v=20261222z2"><\/script>');</script>
+<!-- ゲームの部品。ここに書いた順に js/title.js が読み込む（template の中なので、開いただけでは動かない） -->
+<template id="gameFiles">
+<script src="js/tune-fix.js?v=20261222za"></script>
+<script src="js/tune.js?v=20261222za"></script>
+<script src="js/core.js?v=20261222za"></script>
+<script src="js/vehicle-base.js?v=20261222za"></script>
+<script src="js/truck-room.js?v=20261222za"></script>
+<script src="js/bus-room.js?v=20261222za"></script>
+<script src="js/furn-seat.js?v=20261222za"></script>
+<script src="js/furn-detail.js?v=20261222za"></script>
+<script src="js/furn-home.js?v=20261222za"></script>
+<script src="js/furn-gear.js?v=20261222za"></script>
+<script src="js/wreck.js?v=20261222za"></script><script src="js/ruins.js?v=20261222za"></script><script src="js/crag.js?v=20261222za"></script><script src="js/sites.js?v=20261222za"></script><script src="js/mine.js?v=20261222za"></script>
+<script src="js/seat.js?v=20261222za"></script>
+<script src="js/seat-data.js?v=20261222za"></script>
+<script src="js/trail-data.js?v=20261222za"></script>
+<script src="js/place-data.js?v=20261222za"></script>
+<script src="js/mars-data.js?v=20261222za"></script>
+<script src="js/mars.js?v=20261222za"></script>
+<script src="js/map.js?v=20261222za"></script>
+<script src="js/human-gl.js?v=20261222za"></script>
+<script src="js/game.js?v=20261222za"></script>
+<script src="js/land.js?v=20261222za"></script><script src="js/far.js?v=20261222za"></script>
+<script src="js/house.js?v=20261222za"></script>
+<script src="js/signs.js?v=20261222za"></script>
+<script src="js/field-data.js?v=20261222za"></script>
+<script src="js/sample-data.js?v=20261222za"></script>
+<script src="js/vehicle.js?v=20261222za"></script>
+<script src="js/body-blocks.js?v=20261222za"></script>
+<script src="js/cycle-parts.js?v=20261222za"></script><script src="js/cycle-body.js?v=20261222za"></script><script src="js/cycle-illust.js?v=20261222za"></script><script src="js/cycle-std.js?v=20261222za"></script><script src="js/cycle.js?v=20261222za"></script><script src="js/cycle-move.js?v=20261222za"></script><script src="js/cycle-tab.js?v=20261222za"></script>
+<script src="js/ends-kit.js?v=20261222za"></script>
+<script src="js/ends-bumper.js?v=20261222za"></script>
+<script src="js/ends-rear.js?v=20261222za"></script>
+<script src="js/ends-cab.js?v=20261222za"></script><script src="js/frame.js?v=20261222za"></script>
+<script src="js/crane-kit.js?v=20261222za"></script><script src="js/crane-std.js?v=20261222za"></script><script src="js/crane-mine.js?v=20261222za"></script><script src="js/crane-art.js?v=20261222za"></script><script src="js/cab-art.js?v=20261222za"></script><script src="js/dev-art.js?v=20261222za"></script>
+<script src="js/cab-sys.js?v=20261222za"></script><script src="js/cab-furn.js?v=20261222za"></script>
+<script src="js/bk-edge.js?v=20261222za"></script>
+<script src="js/ladder.js?v=20261222za"></script>
+<script src="js/start.js?v=20261222za"></script>
+<script src="js/vehicle-late.js?v=20261222za"></script><script src="js/side-art.js?v=20261222za"></script><script src="js/sample-art.js?v=20261222za"></script>
+<script src="js/rv-parts.js?v=20261222za"></script>
+<script src="js/rv-truck.js?v=20261222za"></script>
+<script src="js/bus-late.js?v=20261222za"></script>
+<script src="js/drive.js?v=20261222za"></script>
+<script src="js/legwalk.js?v=20261222za"></script>
+<script src="js/suit.js?v=20261222za"></script>
+<script src="js/human.js?v=20261222za"></script>
+<script src="js/human-sit.js?v=20261222za"></script>
+<script src="js/human-hair.js?v=20261222za"></script>
+<script src="js/human-chara.js?v=20261222za"></script>
+<script src="js/legs-late.js?v=20261222za"></script>
+<script src="js/ui.js?v=20261222za"></script>
+<script src="js/ghost.js?v=20261222za"></script>
+<script src="js/ladder-ui.js?v=20261222za"></script>
+<script src="js/paint-cat.js?v=20261222za"></script>
+<script src="js/cab-ui.js?v=20261222za"></script>
+<script src="js/sound.js?v=20261222za"></script>
+<script src="js/econ.js?v=20261222za"></script>
+<script src="js/debug.js?v=20261222za"></script><!-- 調整パネル：アドレスの最後に ?debug=1 を付けたときだけ読む -->
+</template>
+<script src="js/title.js?v=20261222za"></script>
 </body>
 </html>
