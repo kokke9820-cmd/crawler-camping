@@ -5,16 +5,16 @@
    HSTY.lum：ルーメの建物17種類。 */
 // o：{R, rows:[[t0,長さ]…]（通りの中心の並び）, map(s,t,t0)→[u,v], lane 通りの幅, dep・wid 家の奥行きと幅[小,大], back 裏庭の奥行き, cross 横道の間隔, alley 横道の幅, att くっつく割合, keep(u,v)→置いてよいか, ok(u,v,半径)}
 function lotRows(o){const R=o.R,H=[],P=[],rr=(a,b)=>a+(b-a)*R();for(const[t0,L]of o.rows)for(const sd of[-1,1]){let s=rr(0,4),prev=null;while(s<L){const w=rr(o.wid[0],o.wid[1]),d=rr(o.dep[0],o.dep[1]),b0=Math.floor(s/o.cross);if(Math.floor((s+w)/o.cross)!==b0){s=(b0+1)*o.cross+o.alley+rr(0,1.5);prev=null;continue;}
-    const at=R()<o.att,gap=at?rr(0.1,0.5):rr(3,5.5),t=t0+sd*(o.lane/2+d/2+rr(0,0.7)),sc=s+w/2,p=o.map(sc,t,t0),a=o.map(sc-1,t,t0),b=o.map(sc+1,t,t0),tx=b[0]-a[0],tz=b[1]-a[1],q=o.map(sc,t0,t0);let nx=-tz,nz=tx;if(nx*(q[0]-p[0])+nz*(q[1]-p[1])<0){nx=-nx;nz=-nz;}const an=Math.atan2(nz,nx),r=R(),g=R(),k=R(),m=R();
-    s+=w+gap;if(!o.keep(p[0],p[1])||!o.ok(p[0],p[1],Math.max(w,d)/2)){prev=null;continue;}if(prev)P.push(...prev);
+    const at=R()<o.att,gap=at?rr(0.1,0.5):rr(3,5.5),t=t0+sd*(o.lane/2+d/2+rr(0,0.7)),sc=s+w/2,p=o.map(sc,t,t0),r=R(),g=R(),k=R(),m=R();
+    s+=w+gap;if(!o.keep(p[0],p[1])||!o.ok(p[0],p[1],Math.max(w,d)/2)){prev=null;continue;}const b=o.map(sc+1.5,t,t0),tx=b[0]-p[0],tz=b[1]-p[1],q=o.map(sc,t0,t0);let nx=-tz,nz=tx;if(nx*(q[0]-p[0])+nz*(q[1]-p[1])<0){nx=-nx;nz=-nz;}const an=Math.atan2(nz,nx);if(prev)P.push(...prev);
     const at2=(x,z)=>[p[0]+x*Math.cos(an)-z*Math.sin(an),p[1]+x*Math.sin(an)+z*Math.cos(an)],put=(role,x,z,ta,len,L)=>{const e=at2(x,z);if(o.ok(e[0],e[1],1.5))(L||P).push([e[0],e[1],an+ta,role,len,R()]);},hb=-d/2-o.back/2; // 家の座標：x＝通りの方、z＝横。裏庭は x が負
     H.push([p[0],p[1],an,d,w,r,at?1:0]);const nx2=[];const dir=Math.sign(Math.cos(an)*tz-Math.sin(an)*tx)||1; // s の進む向きが z の正か負か
-    if(g<0.8)put('back',-d/2-o.back/2+0.2,dir*gap/2,0,w+gap);if(g<0.62)put('side',hb+0.1,dir*(w/2+gap-0.2),Math.PI/2,o.back/2);
+    if(g<0.72)put('back',-d/2-o.back/2+0.2,dir*gap/2,0,w+gap);if(g<0.45)put('side',hb+0.1,dir*(w/2+gap-0.2),Math.PI/2,o.back/2);
     if(!at){put(k<0.55?'gate':'back',d/2-0.5,dir*(w/2+gap/2),0,gap,nx2);if(m<0.75)put('yard',rr(-1,0),dir*(w/2+gap/2),r*6.28,0);}else if(m<0.6)put('yard',-d/2-o.back*0.26,rr(-0.2,0.2)*w,r*6.28,0);
     if(k>0.86)put('front',d/2+0.9,-dir*w*0.3,0,0);prev=nx2;}}
   return{H,P};}
 // くもの巣のように曲がった平行の通り（ang＝向き、wp＝曲がりの大きさ、wl＝曲がりの長さ）
-function lotGrid(B,ang,P,wp,wl,sd){const ca=Math.cos(ang),sa=Math.sin(ang),cu=(B[0]+B[1])/2,cv=(B[2]+B[3])/2,r=Math.hypot(B[1]-B[0],B[3]-B[2])/2,n=Math.floor(r/P),rows=[];for(let j=-n;j<=n;j++)rows.push([j*P,2*r]);
+function lotGrid(B,ang,P,wp,wl,sd){const ca=Math.cos(ang),sa=Math.sin(ang),cu=(B[0]+B[1])/2,cv=(B[2]+B[3])/2,W=(B[1]-B[0])/2,Q=(B[3]-B[2])/2,r=Math.abs(ca)*W+Math.abs(sa)*Q,n=Math.floor((Math.abs(sa)*W+Math.abs(ca)*Q)/P),rows=[];for(let j=-n;j<=n;j++)rows.push([j*P,2*r]);
   return{rows,map:(s,t)=>{const x=s-r,u=cu+x*ca-t*sa,v=cv+x*sa+t*ca;return[u+wp*fbm(u/wl,v/wl,sd,2),v+wp*fbm(u/wl+31,v/wl-17,sd+1,2)];}};}
 const lotClump=(u,v,l,sd)=>0.5+0.55*fbm(u/l,v/l,sd,2);
 // ---- 小物の見本 ----

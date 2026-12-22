@@ -270,7 +270,7 @@ function hsShadow(v,cas,R){if(HSD.bad||!HSD.PS||landTC())return;const P=HSD.PS,u
 // 地面に座らせて置く：四すみの地面の高さを調べ、床は高いすみに、土台は低いすみの下まで伸ばす（坂でも浮かない）
 const HSTEP={tal:1,talt:1,klz:1,chal:1,gar:1,kel:1};
 const hsSink=(lo,hi,h)=>hi-clamp(hi-lo-1.2,0,h*0.5);
-function hsSeat(c,sty,x,z,yaw,d,w,h,wall,acc,seed,o){o=o||{};const G=o.G||groundH,t=TERDRAW;TERDRAW=true;let lo=1e9,hi=-1e9;const ca=Math.cos(yaw),sa=Math.sin(yaw);for(const[a,b]of[[-1,-1],[1,-1],[1,1],[-1,1]]){const u=a*d/2,v=b*w/2,g=G(x+u*ca-v*sa,z+u*sa+v*ca);if(g<lo)lo=g;if(g>hi)hi=g;}TERDRAW=t;if(hi-lo>3&&HSTEP[sty]){const e=Math.max(0,Math.min(hi-lo-1.5,20-h));hi-=e;h+=e;}/* 急な坂：下の階を足して斜面に沿わせる（屋根の高さは同じ） */hi=hsSink(Math.min(lo,hi),hi,sty==='tree'?0:h);
+function hsSeat(c,sty,x,z,yaw,d,w,h,wall,acc,seed,o){o=o||{};const G=o.G||groundH,t=TERDRAW;TERDRAW=true;let lo=1e9,hi=-1e9;const ca=Math.cos(yaw),sa=Math.sin(yaw);for(const[a,b]of sty==='yd'?[[0,-1],[0,1]]:[[-1,-1],[1,-1],[1,1],[-1,1]]){const u=a*d/2,v=b*w/2,g=G(x+u*ca-v*sa,z+u*sa+v*ca);if(g<lo)lo=g;if(g>hi)hi=g;}TERDRAW=t;if(hi-lo>3&&HSTEP[sty]){const e=Math.max(0,Math.min(hi-lo-1.5,20-h));hi-=e;h+=e;}/* 急な坂：下の階を足して斜面に沿わせる（屋根の高さは同じ） */hi=hsSink(Math.min(lo,hi),hi,sty==='tree'?0:h);
   hsAdd(c,sty,x,hi,z,yaw,d,w,h,lo-(o.dp!=null?o.dp:4),wall,acc,seed,o.fix);return hi;}
 // 木と草：k＝0 広葉樹・1 糸杉・2 なつめやし・3 かさの木・4 低い茂み・5 枯れ木・6 草の株・7 畑の列。s＝大きさの倍率
 const hsSteep=(x,z,e,m)=>{const t=TERDRAW;TERDRAW=true;const a=groundH(x+e,z),b=groundH(x-e,z),c=groundH(x,z+e),d=groundH(x,z-e);TERDRAW=t;return Math.hypot(a-b,c-d)>m*2*e;};
