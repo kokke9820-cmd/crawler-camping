@@ -828,7 +828,7 @@ function drawCraterSky(c,sky){ // 運転中のカメラは車両を原点にし�
   const lt=(sky.light[0]+sky.light[1]+sky.light[2])/3,wk=WX.fk||0;const yAt=(H,d)=>CH/2-focal*Math.tan(clamp(cam.pitch+Math.atan2(H-ey,Math.max(1,d)),-1.45,1.45));
   const far3d=typeof LAND!=='undefined'&&landOn(); // 遠くの地面と街の影は js/land.js が奥行きのある絵で描く
   const WXO={ex,ez,wx,wz,fx,fz,rx,rz,yAt,hy:CH/2-focal*Math.tan(cam.pitch)};wxStorm(c,0,WXO); // 中心の黒い空
-  garPeaks(c,wx,wz,fx,fz,rx,rz,yAt,lt,wk);
+  if(!far3d)garPeaks(c,wx,wz,fx,fz,rx,rz,yAt,lt,wk); /* 運転中は絵で見せる（js/far.js） */
   // 山稜（遠い尾根と手前の尾根の2重）
   const BT=bowlTop()+BOWL.k*CRT.foot;if(!far3d)for(const [Rc,Hb,Hn,col,mix] of[[24800,BT+950,320,[104,82,66],0.55],[23300,BT+380,160,[124,96,74],0.32]]){c.fillStyle='';c.beginPath();c.moveTo(-4,CH);let first=true;
     for(let X=-4;X<=CW+4;X+=4){let dx=fx+rx*(X-CW/2)/focal,dz=fz+rz*(X-CW/2)/focal;const l=Math.hypot(dx,dz);dx/=l;dz/=l;
