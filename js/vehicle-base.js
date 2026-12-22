@@ -2134,6 +2134,8 @@ function winInner(out,g,y0,st,face,base){face=face||-1;base=base==null?0.04:base
 /* ---- 扉 ---- */
 // 降車ハッチ（1階の外壁）：跳ね上げ式・展開式（ランプ）・スライド式。地面までの長さは車高で変わる
 const DHSTYLES={dh_flip:'跳ね上げ式',dh_ramp:'展開式（ランプ）',dh_slide:'スライド式'};
+// 降車ハッチの床から地面までの高さ
+function dhDrop(y0){return typeof DHDROP==='number'?DHDROP:y0;}
 function dhDesign(out,g,y0,st,pan,key,S,WP,P3,jamb,head,Lw,ux,uz,nx,nz,ti,to,mid,mode){const deck=mode==='deck';
   const jw=deck?0.08:0.16,hd=deck?1.05:1.95,f2=shadeHex(CAB,0.62),pc2=mixHex(CAB,'#5c5a46',0.5),o0=to,o1=to+0.1;
   if(deck){S(out,0,jw,ti,to,0,hd+0.12,f2);S(out,Lw-jw,Lw,ti,to,0,hd+0.12,f2);}else{jamb(0,jw,f2);jamb(Lw-jw,Lw,f2);head(hd,f2);}
@@ -4080,7 +4082,7 @@ function wPrism(g,prof,t0,t1,col){const [nx,,nz]=g.n;const A=t=>nx?g.a[1]+(g.b[1
     const S=(t0,t1,a,b,ya,yb,col,op)=>{if(face&&op&&op.glass){a+=0.008;b+=0.008;}/* 車内のガラスが壁の面とちょうど重なって、ちらついていた（2026-12-20） */const A=off(a),B=off(b);return fin(edgeSub(g,t0,t1,Math.min(A,B),Math.max(A,B),y0+ya,y0+yb,col,op),op);};
     const D=(t,o,yc,r,n,col,h,op)=>{const p=wDisc(g,t,off(o),off(o+h),y0+yc,r,n,col);if(op&&op.win)p.win=true;return fin(p,op);};
     const Q=(prof,t0,t1,col,op)=>{const p=wPrism(g,prof.map(([o,y])=>[off(o),y0+y]),t0,t1,col);if(op&&op.win)p.win=true;return fin(p,op);};
-    return [S,D,Q];};
+    S.g=g;S.y0=y0;S.off=off;S.out=out;/* 新しい形（js/wall-open.js）が、面の場所を知るため */return [S,D,Q];};
   winOuter=function(out,g,y0,st){const W=WINDEF[st];if(!W)return _wo(out,g,y0,st);W.o(...mk(out,g,y0,0,0));};
   winInner=function(out,g,y0,st,face,base){const W=WINDEF[st];if(!W)return _wi(out,g,y0,st,face,base);face=face||-1;base=base==null?0.04:base;W.i(...mk(out,g,y0,face,base));};}
 // 装甲板の窓：傾いた面にも沿う（u＝窓の中心からの高さ、d＝面から外へ）
