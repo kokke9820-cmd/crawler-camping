@@ -141,7 +141,6 @@ const IAN={
 /* ---- 登録 ---- */
 Object.assign(BONK,{ia_long:['鋲打ちの長い鼻（戦闘車両の絵）',2.8,1.5,10],ia_three:['三つに分かれた前（戦闘車両の絵）',2.4,1.5,10],ia_fend:['二つの大きな泥よけ（戦闘車両の絵）',2.4,1.45,10],ia_hood:['幅広の丸い鼻（戦闘車両の絵）',2.5,1.45,10],ia_angl:['深く切れ込んだ角の鼻（戦闘車両の絵）',2.7,1.5,10],ia_cage:['屋根のない操縦席の前（戦闘車両の絵）',2.2,1.4,10],ia_beak:['ふくらんだくちばし（戦闘車両の絵）',2.5,1.6,10]});
 Object.assign(BONSN,{ia_long:'鋲打ちの長い鼻<small>バンパーなし</small>',ia_three:'三つに分かれた前<small>バンパーなし</small>',ia_fend:'二つの泥よけ<small>バンパーなし</small>',ia_hood:'幅広の丸い鼻<small>バンパーなし</small>',ia_angl:'切れ込んだ角の鼻<small>バンパーなし</small>',ia_cage:'屋根なし操縦席<small>バンパーなし</small>',ia_beak:'くちばし<small>バンパーなし</small>'});
-Object.assign(BONSVG,{ia_long:'M2 28V8l6-4h10l22 9 4 5-2 8-6 2z M8 12l24 8 M8 18l20 6',ia_three:'M2 28V4h14l10 5h10l6 6v5h-5v8z M26 9v11h11 M37 20v5l3 3',ia_fend:'M2 28V6h8l3-4h6l4 6c12 0 20 6 21 14h-8l-3 6z M23 8v14h13',ia_hood:'M2 28V6h12c16 0 26 4 28 12v4h4v6z M42 18H30v6 M6 10h16',ia_angl:'M2 26V2h6l8 6h8l4-5 4 8 12 6v9l-8 3-4-7z M16 8v10h16',ia_cage:'M2 28V2h8v7h4v7c10-2 22 0 27 7h5v5z M14 16v12 M34 14h8v8',ia_beak:'M2 26V6c18-4 34 2 44 18l-6 4-4-5H22l-3 5z M10 9l10 1 M24 14h8'});
 const isIAN=k=>typeof k==='string'&&k.startsWith('ia_')&&!!BONK[k]&&!!IAN[k.slice(3)];
 function iaNose(out,x,z0,z1,cl){const bb=bonOf(),s=bb.s||1,L=bonLen(),W=(z1-z0)/2,zc=(z0+z1)/2,q=clamp(W/1.9,.8,1.6),yb=Math.max(cl+.05,FY-.95),H=BONK[bb.k][2]*s,b=(yb-FY)/q,t=H*.72/q;
   IAN[bb.k.slice(3)](ckOn(p=>{out.push(p);},p=>[x+p[0]*q,FY+p[1]*q,zc+p[2]*q],q),iaCol(),W/q,L/q,v=>b+(t-b)*v);return L;}
