@@ -497,26 +497,26 @@ const NOS=[];function sitesAt(x,z){return MAP.sgrid.get(Math.floor(x/SGC)*4096+M
 function siteFlat(s){if(s.fk!=null)return s.fk;const f=flatK(s.x,s.z);if(BOWL.ready)s.fk=f;return f;}
 function siteH(x,z,h){for(const s of sitesAt(x,z)){const d=Math.hypot(x-s.x,z-s.z);
     if(s.lake||s.own)continue;if(s.kind==='crater'){const t=d/s.r;if(t<1.7){const f=siteFlat(s),D=Math.min(s.r*0.13,15)*(1-0.42*f);h+=-D*Math.max(0,1-t*t)+D*(0.5-0.2*f)*Math.exp(-(((t-1)/(0.18+0.12*f))**2))+(t<0.18?D*0.35*(1-t/0.18):0);}}
-    else if(s.kind==='basin'){if(d<s.r*1.3)h-=3.5*smooth01(1-d/(s.r*1.3));}
-    else if(s.kind==='spring'){if(d<s.r*1.4)h-=2.2*smooth01(1-d/(s.r*1.4));}
+    else if(s.kind==='basin'){if(d<s.r*1.3){h-=3.5*smooth01(1-d/(s.r*1.3));h=stPoolH(s,x,z,h);}}
+    else if(s.kind==='spring'){if(d<s.r*1.4){h-=2.2*smooth01(1-d/(s.r*1.4));h=stPoolH(s,x,z,h);}}
     else if(s.kind==='ruin'){if(d<s.r+180)h+=(s.h-h)*smooth01(1-(d-s.r)/180)*0.85;}
     else if(s.kind==='wreck'){if(d<s.r*1.3)h-=1.4*smooth01(1-d/(s.r*1.3));}}
   return h;}
 // 地面の色（地面の種類として足す）
-SURF.push({name:'鉄さびの岩くず',spd:0.9,col:[156,86,62]},{name:'青緑の岩くず',spd:0.9,col:[104,138,118]},{name:'銀色に光る岩くず',spd:0.9,col:[170,170,166]},
+SURF.push({name:'鉄さびの岩くず',spd:0.9,col:[158,98,72]},{name:'青緑の岩くず',spd:0.9,col:[138,140,112]},{name:'銀色に光る岩くず',spd:0.9,col:[170,170,166]},
   {name:'隕鉄のクレーター',spd:0.8,col:[112,96,86]},{name:'金属質のクレーター',spd:0.8,col:[100,106,124]},{name:'紫の結晶のクレーター',spd:0.8,col:[110,88,122]},{name:'汚染されたクレーター',spd:0.8,col:[104,128,112]},
-  {name:'油の染みた地面',spd:0.75,col:[58,48,42]},{name:'湿った地面',spd:0.85,col:[132,112,88]},{name:'廃墟の瓦礫',spd:0.8,col:[136,132,124]},{name:'焦げた地面',spd:0.9,col:[98,86,76]},
+  {name:'油の染みた地面',spd:0.75,col:[104,84,66]},{name:'湿った地面',spd:0.85,col:[132,112,88]},{name:'廃墟の瓦礫',spd:0.8,col:[136,132,124]},{name:'焦げた地面',spd:0.9,col:[98,86,76]},
   {name:'涸れ川',spd:0.9,col:[156,138,114]},{name:'砂丘',spd:0.7,col:[214,174,120]},{name:'赤い岩場',spd:0.6,col:[160,98,66]},{name:'ひび割れた荒地',spd:1.05,col:[188,166,134]},{name:'塩の原',spd:1.1,col:[246,244,238]});
 // 地面の種類は名前で引く（前は番号を直接書いていて、地面の種類を足したときにずれていた）
 const SI=n=>SURF.findIndex(o=>o.name===n);
 const SURF_RES={iron:SI('鉄さびの岩くず'),copper:SI('青緑の岩くず'),silver:SI('銀色に光る岩くず')},SURF_CR={iron:SI('隕鉄のクレーター'),alloy:SI('金属質のクレーター'),rare:SI('紫の結晶のクレーター'),rad:SI('汚染されたクレーター')};
 const SURF_SITE={basin:SI('油の染みた地面'),spring:SI('湿った地面'),ruin:SI('廃墟の瓦礫'),wreck:SI('焦げた地面')};
 const SURF_RIVER=SI('涸れ川');SURF_TRAIL=SURF.push({name:'わだちの残る道',spd:1.15,col:[176,138,98]})-1;const SURF_DSOFT=SURF.push({name:'なだらかな砂丘',spd:0.95,col:[214,174,120],mv:1})-1,SURF_BIO={dune:SI('砂丘'),rock:SI('赤い岩場'),crack:SI('ひび割れた荒地'),salt:SI('塩の原')};
-function siteSurf(x,z){const ks=kelSurf(x,z);if(ks>=0)return ks;const gs=vgaSurf(x,z);if(gs>=0)return gs;const as=arcSurf(x,z);if(as>=0)return as;const ts=trsSurf(x,z);if(ts>=0)return ts;const ps=skpSurf(x,z);if(ps>=0)return ps;for(const s of sitesAt(x,z)){const d=Math.hypot(x-s.x,z-s.z);const w=1+0.18*vnoise(x/14,z/14,91);
-    if(s.kind==='vein'&&d<s.r*0.95*w)return SURF_RES[s.res];
+function siteSurf(x,z){const ks=kelSurf(x,z);if(ks>=0)return ks;const gs=vgaSurf(x,z);if(gs>=0)return gs;const as=arcSurf(x,z);if(as>=0)return as;const ts=trsSurf(x,z);if(ts>=0)return ts;const ps=skpSurf(x,z);if(ps>=0)return ps;for(const s of sitesAt(x,z)){const d=Math.hypot(x-s.x,z-s.z);const w=1+0.18*vnoise(x/14,z/14,91),w2=0.62+0.75*fbm(x/19,z/19,4071,3)*2;
+    if(s.kind==='vein'&&d<s.r*0.8*w2)return SURF_RES[s.res];
     if(s.kind==='crater'&&d<s.r*0.92*w)return SURF_CR[s.res];
-    if(s.kind==='basin'&&d<s.r*w)return SURF_SITE.basin;if(s.kind==='spring'&&d<s.r*1.1*w)return SURF_SITE.spring;
-    if(s.kind==='ruin'&&d<s.r*w)return SURF_SITE.ruin;if(s.kind==='wreck'&&d<s.r*1.2*w)return SURF_SITE.wreck;}
+    if(s.kind==='basin'&&d<s.r*0.85*w2)return SURF_SITE.basin;if(s.kind==='spring'&&d<s.r*1.1*w)return SURF_SITE.spring;
+    if(s.kind==='ruin'&&d<s.r*w)return SURF_SITE.ruin;if(s.kind==='wreck'&&d<s.r*0.8*w2)return SURF_SITE.wreck;}
   return -1;}
 // ---- 並べ方（見た目と、ぶつかる所を同じにするため一度だけ決める） ----
 function siteLay(s){if(s.lay)return s.lay;const R=rng(s.id*7919+13);const L={obs:[],R};if(s.own){L.obs=s===ARC.s?arcObs():s===TRS.s?trsObs():vgaObs();return s.lay=L;}if(s.lake)return s.lay=L; // セレスは湖の形と一緒に描く（kelParts）
@@ -525,7 +525,9 @@ function siteLay(s){if(s.lay)return s.lay;const R=rng(s.id*7919+13);const L={obs
     L.rocks.sort((a,b)=>b.h-a.h);for(const o of L.rocks)L.obs.push({x:o.x,z:o.z,r:o.r*0.9,big:1});}
   else if(s.kind==='crater'){L.rim=[];const n=14+((s.r/8)|0);for(let q=0;q<n;q++){const a=q/n*6.28+R()*0.3,d=s.r*(0.95+R()*0.15),r=1.5+R()*(s.r/22);L.rim.push({x:s.x+Math.cos(a)*d,z:s.z+Math.sin(a)*d,r,h:r*(0.8+R())});if(r>4)L.obs.push({x:L.rim[q].x,z:L.rim[q].z,r:r*0.9});}
     L.core={r:Math.max(5,s.r*0.09),h:Math.max(5,s.r*0.08)};L.obs.push({x:s.x,z:s.z,r:L.core.r,big:1});}
-  else if(s.kind==='basin'){L.jacks=[];const nj=1+((R()*2)|0);for(let q=0;q<nj;q++){const a=R()*6.28,d=s.r*(0.55+R()*0.3);L.jacks.push({x:s.x+Math.cos(a)*d,z:s.z+Math.sin(a)*d,ang:R()*6.28});L.obs.push({x:L.jacks[q].x,z:L.jacks[q].z,r:5});}}
+  else if(s.kind==='basin'){L.jacks=[];const nj=1+((R()*2)|0);for(let q=0;q<nj;q++){const a=R()*6.28,d=s.r*(0.55+R()*0.3);L.jacks.push({x:s.x+Math.cos(a)*d,z:s.z+Math.sin(a)*d,ang:R()*6.28});L.obs.push({x:L.jacks[q].x,z:L.jacks[q].z,r:5});}
+    L.tanks=[];for(let q=0;q<30&&L.tanks.length<2;q++){const J=L.jacks[0],a=J.ang+1.2+q*0.7,d=13+(q%3)*4+L.tanks.length*2,x=J.x+Math.cos(a)*d,z=J.z+Math.sin(a)*d;if(sitePools(s).some(p=>Math.hypot(p[0]-x,p[1]-z)<p[2]*1.4+3.5)||L.obs.some(o=>Math.hypot(o.x-x,o.z-z)<o.r+4.5))continue;L.tanks.push({x,z,ang:a});L.obs.push({x,z,r:3.2});}}
+  else if(s.kind==='spring'){const a=R()*6.28,d=s.r*0.4*1.55+2;L.well={x:s.x+Math.cos(a)*d,z:s.z+Math.sin(a)*d,ang:R()*6.28};L.obs.push({x:L.well.x,z:L.well.z,r:1.8});}
   else if(s.kind==='wreck'){const c=Math.cos(s.ang),n=Math.sin(s.ang),k=s.r/19;for(const q of rkWreck(s).c)L.obs.push({x:s.x+(q[0]*c-q[1]*n)*k,z:s.z+(q[0]*n+q[1]*c)*k,r:q[2]*k});}
   else if(s.kind==='ruin'&&s.sub==='city'){L.tw=[];const n=46;for(let q=0;q<n*3&&L.tw.length<n;q++){const a=R()*6.28,d=60+Math.sqrt(R())*(s.r-80),x=s.x+Math.cos(a)*d,z=s.z+Math.sin(a)*d,w=14+R()*26;
       if(L.tw.some(o=>Math.hypot(o.x-x,o.z-z)<(o.w+w)*0.6+8))continue;const hgt=(30+R()*140)*(1-d/s.r*0.5);L.tw.push({x,z,w,d2:w*(0.7+R()*0.5),h:hgt,kind:R()<0.2?'skel':R()<0.25?'lean':'tower',lean:R()*6.28,brk:R()});L.obs.push({x,z,r:w*0.62});}
@@ -536,7 +538,7 @@ function siteLay(s){if(s.lay)return s.lay;const R=rng(s.id*7919+13);const L={obs
 function obstNear(x,z,rad){const out=[];for(const s of sitesNear(x,z,rad))for(const o of siteLay(s).obs)if(Math.abs(o.x-x)<rad+o.r&&Math.abs(o.z-z)<rad+o.r)out.push(o);return out;}
 // ---- 見た目 ----
 // 油だまり・泉の水の場所 [x,z,半径]（地面の色と形の両方で使う）
-function sitePools(s){if(s.pools)return s.pools;const R=rng(s.id*53+11),L=[];if(s.kind==='spring')L.push([s.x,s.z,s.r*0.4]);else if(s.kind==='basin'){const n=4+((R()*5)|0);for(let q=0;q<n;q++){const a=R()*6.28,d=R()*s.r*0.55;L.push([s.x+Math.cos(a)*d,s.z+Math.sin(a)*d,6+R()*11]);}}return s.pools=L;}
+function sitePools(s){if(s.pools)return s.pools;const R=rng(s.id*53+11),L=[];if(s.kind==='spring')L.push([s.x,s.z,s.r*0.4]);else if(s.kind==='basin'){const n=4+((R()*5)|0);for(let q=0;q<n;q++){const a=R()*6.28,d=R()*s.r*0.55;const p=[s.x+Math.cos(a)*d,s.z+Math.sin(a)*d,5+R()*8];if(!L.some(o=>Math.hypot(o[0]-p[0],o[1]-p[1])<(o[2]+p[2])*1.5))L.push(p);}}return s.pools=L;}
 function siteParts(s){if(s.lake||s.own)return[];const P=[],L=siteLay(s),R=rng(s.id*31+5),gy=(x,z)=>groundH(x,z),gl=(x,z,r)=>{let m=gy(x,z);for(let i=0;i<6;i++)m=Math.min(m,gy(x+Math.cos(i*1.047)*r,z+Math.sin(i*1.047)*r));return m;}; /* gl＝足元でいちばん低い地面（坂で下側が浮かない） */const C=RES[s.res]?RES[s.res].col:'#888';
   const B=(x0,y0,z0,x1,y1,z1,col,o)=>{const p=boxPart(x0,y0,z0,x1,y1,z1,col,o);P.push(p);return p;};
   const PY=(x,z,r,y0,y1,n,col,o)=>{const p=prismY(x,z,r,y0,y1,n,col,o);P.push(p);return p;};
@@ -549,39 +551,41 @@ function siteParts(s){if(s.lake||s.own)return[];const P=[],L=siteLay(s),R=rng(s.
   const chunk=(x,z,s0,col,top,em)=>{if(!em){rock(x,z,s0,s0*(0.8+R()*0.8),col,{c1:top||null});return null;}const y=gl(x,z,s0),F2=[],q=R()*9;rkRad(F2,x,y,z,6,[[s0,-s0*0.5],[s0*1.1,s0*0.3],[s0*0.6,s0*0.9]],(a,j)=>1+(rkn(Math.cos(a)*2+q,Math.sin(a)*2+j,83)-0.5)*0.6,()=>rgb(col),{jit:s0*0.2});const p=partOf(F2,{em:1,glow:em});P.push(p);return p;};
   // 結晶：根元から先へ少し太り、とがった先
   const crystal=(x,y,z,w,len,ta,tl,col,gw)=>{const F2=[],ox=Math.cos(ta)*len*tl,oz=Math.sin(ta)*len*tl,c=rgb(col),q=R()*6;rkRad(F2,x,y,z,6,[[w*0.8,-1.2,-ox*0.1,-oz*0.1],[w,len*0.12,ox*0.12,oz*0.12],[w*0.92,len*0.76,ox*0.76,oz*0.76],[w*0.06,len,ox,oz]],()=>1,(j,i)=>lerp3(c,i%3===1?[255,255,255]:[24,18,44],i%3===1?0.08+0.16*j:(i%3?0.34:0.2)*(1.5-0.35*j)),{flat:1});const p=partOf(F2,{em:1,glow:gw});P.push(p);};
-  if(s.kind==='vein'){const rk=['#8a6a50','#7a6450','#94785a'];
-    for(const o of L.rocks){const c=rk[(R()*3)|0];rock(o.x,o.z,o.r,o.h*1.15,c,{vc:s.res==='silver'?'#dfe4ea':C,vk:0.9,sp:0.42});
-      for(let q=0;q<5;q++){const a=R()*6.28,d=o.r*(1.0+R()*0.45);rock(o.x+Math.cos(a)*d,o.z+Math.sin(a)*d,o.r*(0.16+R()*0.2),o.h*(0.1+R()*0.2),c,{vc:q%2?C:null});}
-      if(s.res==='silver'||s.res==='copper')for(let q=0;q<4;q++){const a=R()*6.28,d=o.r*(1.0+R()*0.3),x=o.x+Math.cos(a)*d,z=o.z+Math.sin(a)*d;crystal(x,gy(x,z),z,0.25+R()*0.3,1.2+R()*1.8,a,0.2+R()*0.3,s.res==='silver'?'#f0f5ff':'#5ac0a0',s.res==='silver'?0.4:0.12);}}
-    for(let q=0;q<36;q++){const a=R()*6.28,d=s.r*(0.3+R()*0.6);const x=s.x+Math.cos(a)*d,z=s.z+Math.sin(a)*d;chunk(x,z,0.4+R()*1.2,R()<0.55?C:'#7a6a58',null,s.res==='silver'&&R()<0.3?0.4:0);}}
+  const WTR=[]; // 水面と岸（最後に足す）
+  if(s.kind==='vein'){const V={iron:['#b2502c','#e0a070'],copper:['#3fa088','#a8e0c4'],silver:['#c4ccd4','#ffffff']}[s.res]||[C,'#ffffff'],bs=s.res==='iron'?['#80553f','#b08262']:s.res==='copper'?['#8a725a','#b8a084']:['#857a70','#b4aa9c'];
+    L.rocks.forEach((o,i)=>{stRock(RK,o.x,gl(o.x,o.z,o.r),o.z,o.r,o.h*1.15,R()*50,bs[0],bs[1],{seams:i<2?4:2,ore:V[0],ore2:V[1],host:mixHex(bs[0],'#201814',0.45)});
+      for(let q=0;q<9;q++){const a=R()*6.28,d=o.r*(1.0+R()*0.55),e=o.r*(0.07+R()*R()*0.24),x=o.x+Math.cos(a)*d,z=o.z+Math.sin(a)*d;stRock(RK,x,gl(x,z,e),z,e,e*(0.8+R()*0.7),R()*50,bs[0],bs[1],{seams:q%3===0&&e>0.8?1:0,ore:V[0],ore2:V[1]});}});
+    {/* 掘りかけの跡：いちばん外の岩のわき */const o=L.rocks[L.rocks.length-1],a=Math.atan2(o.z-s.z,o.x-s.x),d=Math.max(...L.rocks.map(q=>Math.hypot(q.x-s.x,q.z-s.z)+q.r))+9;for(let q=0;q<8;q++){const b=a+q*0.785,x=s.x+Math.cos(b)*d,z=s.z+Math.sin(b)*d;if(Math.abs(gy(x+6*Math.cos(b),z+6*Math.sin(b))-gy(x-6*Math.cos(b),z-6*Math.sin(b)))>2.2&&q<7)continue;stPut(P,s,K=>stMine(K,V[0],V[1]),x,z,b);break;}}
+    for(let q=0;q<40;q++){const a=R()*6.28,d=s.r*(0.25+R()*R()*0.7),x=s.x+Math.cos(a)*d,z=s.z+Math.sin(a)*d,e=0.25+R()*R()*0.9;stRock(RK,x,gl(x,z,e),z,e,e*(0.7+R()*0.6),R()*50,R()<0.3?V[0]:bs[0],R()<0.3?V[1]:bs[1]);}}
   else if(s.kind==='crater'){const cy=gy(s.x,s.z);
-    for(const o of L.rim)rock(o.x,o.z,o.r,o.h,'#6e5a4c',{c1:'#9a8470',sp:0.6});
+    for(const o of L.rim)stRock(RK,o.x,gl(o.x,o.z,o.r),o.z,o.r,o.h,R()*50,'#6e5a4c','#a08c78');
     for(let q=0;q<60;q++){const a=R()*6.28,d=s.r*(1.1+R()*0.9);const x=s.x+Math.cos(a)*d,z=s.z+Math.sin(a)*d;chunk(x,z,0.4+R()*1.4,'#6e5e52');}
-    const K=L.core,sf=s.r/60;const coreC=s.res==='iron'?'#4a3a32':s.res==='alloy'?'#4a5060':'#3a3440';rock(s.x,s.z,K.r,K.h*1.3,coreC,{c1:mixHex(coreC,'#ffffff',0.22),n:30,sp:0.62,vc:s.res==='iron'?'#9a5a3a':s.res==='alloy'?'#b8c8e0':s.res==='rare'?'#8a5ac8':'#5ab8a0',vk:0.55});
-    if(s.res==='iron'||s.res==='alloy'){const mc=s.res==='iron'?'#6a4a3a':'#8a9ab8';for(let q=0;q<55;q++){const a=R()*6.28,d=K.r+R()*s.r*0.6;chunk(s.x+Math.cos(a)*d,s.z+Math.sin(a)*d,(0.6+R()*2.2)*sf,mc,s.res==='alloy'?'#c8d4ec':null);}
-      if(s.res==='alloy')for(let q=0;q<12;q++){const a=R()*6.28;const x=s.x+Math.cos(a)*K.r*1.02,z=s.z+Math.sin(a)*K.r*1.02,y=cy+R()*K.h;B(x-0.3,y,z-0.3,x+0.3,y+0.6,z+0.3,'#dce6ff',{em:1,glow:0.35});}}
+    const K=L.core,sf=s.r/60;const coreC=s.res==='iron'?'#4a3a32':s.res==='alloy'?'#4a5060':'#3a3440';const OR={iron:['#a4583a','#d89a6c'],alloy:['#a8bcd8','#ffffff'],rare:['#9a62d8','#e0c0ff'],rad:['#5ab8a0','#c8fff0']}[s.res],BC={iron:['#5a463c','#94725c'],alloy:['#5a606e','#9ca4b4'],rare:['#463e50','#7c7088'],rad:['#40484a','#748480']}[s.res];stRock(RK,s.x,gl(s.x,s.z,K.r),s.z,K.r,K.h*1.3,R()*50,BC[0],BC[1],{seams:6,ore:OR[0],ore2:OR[1],host:mixHex(BC[0],'#141010',0.5)});
+    if(s.res==='iron'||s.res==='alloy'){const mc=s.res==='iron'?'#6a4a3a':'#8a9ab8';for(let q=0;q<55;q++){const a=R()*6.28,d=K.r+R()*s.r*0.6;const e=(0.5+R()*R()*3)*sf,x=s.x+Math.cos(a)*d,z=s.z+Math.sin(a)*d;stRock(RK,x,gl(x,z,e),z,e,e*(0.8+R()*0.8),R()*50,BC[0],BC[1],{seams:e>1.1?2:0,ore:OR[0],ore2:OR[1]});}
+      }
     else{const cc=s.res==='rare'?'#b070ff':'#9affea',gl=s.res==='rad'?1:0.7;const nc=14+((s.r/6)|0);
       for(let q=0;q<nc;q++){const a=R()*6.28,d=K.r+R()*s.r*0.5;const x=s.x+Math.cos(a)*d,z=s.z+Math.sin(a)*d,y=gy(x,z)-0.5;const n=3+((R()*5)|0);rock(x,z,(1.3+n*0.22)*Math.sqrt(sf)*1.3,(0.9+R()*0.9)*sf+0.6,coreC,{c1:mixHex(coreC,cc,0.35),vc:cc,vk:0.5,n:13});
         for(let k=0;k<n;k++){const ta=R()*6.28,tl=0.15+R()*0.45,len=(3+R()*9)*sf;const tip=[x+Math.cos(ta)*len*tl,y+len,z+Math.sin(ta)*len*tl];const w=(0.7+R()*1.3)*Math.sqrt(sf);
           const w2=w*(0.45+R()*0.35),o2=Math.sqrt(sf)*0.9*R();crystal(x+Math.cos(ta)*o2,y+0.4,z+Math.sin(ta)*o2,w2,len*(0.6+R()*0.5),ta,tl,cc,gl*0.6);}}
       if(s.res==='rad')for(let q=0;q<8;q++){const a=q/8*6.28,d=s.r*1.05;const x=s.x+Math.cos(a)*d,z=s.z+Math.sin(a)*d,y=gy(x,z);B(x-0.12,y,z-0.12,x+0.12,y+3,z+0.12,'#3a3a34');B(x-0.6,y+2.3,z-0.05,x+0.6,y+3,z+0.05,'#e8c020');}}}
   else if(s.kind==='basin'){
-    for(const[x,z,r]of sitePools(s)){/* 油だまりは地面に塗る（gpAt） */const y=gy(x,z);for(let k=0;k<6;k++){const b=R()*6.28,e=r*(1.2+R()*0.5);rock(x+Math.cos(b)*e,z+Math.sin(b)*e,0.4+R()*0.9,0.4+R()*0.9,'#4a3c32');}}
-    for(const J of L.jacks){const y=gy(J.x,J.z);const p0=P.length;const rus='#7a4a30',dk='#3a2e26';
-      B(J.x-4,y,J.z-1.2,J.x+4,y+0.5,J.z+1.2,dk);for(const sz of[-0.9,0.9]){BM([J.x-1.8,y+0.5,J.z+sz],[J.x,y+6,J.z+sz*0.2],0.35,rus);BM([J.x+1.8,y+0.5,J.z+sz],[J.x,y+6,J.z+sz*0.2],0.35,rus);}
-      BM([J.x-4.5,y+6.4,J.z],[J.x+3.5,y+5.4,J.z],0.6,rus);B(J.x+3.2,y+3.6,J.z-0.5,J.x+4.2,y+6.2,J.z+0.5,rus);B(J.x-5.2,y+5.8,J.z-0.6,J.x-3.8,y+7.2,J.z+0.6,dk);
-      BM([J.x+3.9,y+3.6,J.z],[J.x+3.9,y+0.2,J.z],0.12,'#222');PY(J.x+3.9,J.z,0.5,y,y+0.8,8,dk);B(J.x-3.8,y+0.5,J.z-0.8,J.x-2.2,y+2,J.z+0.8,'#5a3a28');
-      rotParts(P,J.x,J.z,J.ang,p0);}
-    for(let q=0;q<6;q++){const a=R()*6.28,d=s.r*(0.6+R()*0.5);const x=s.x+Math.cos(a)*d,z=s.z+Math.sin(a)*d,y=gy(x,z);BM([x,y,z],[x+R()-0.5,y+3+R()*2,z+R()-0.5],0.25,'#6a6058');BM([x,y+2.5,z],[x+1.5,y+3.8,z+0.5],0.12,'#6a6058');}}
-  else if(s.kind==='spring'){const y=gy(s.x,s.z);/* 水は地面に塗る（gpAt） */
-    for(let q=0;q<30;q++){const a=R()*6.28,d=s.r*(0.45+R()*0.4);const x=s.x+Math.cos(a)*d,z=s.z+Math.sin(a)*d,yy=gy(x,z);
-      if(R()<0.6)for(let k=0;k<4;k++){const b=R()*6.28;BM([x,yy,z],[x+Math.cos(b)*0.4,yy+1.2+R()*1.4,z+Math.sin(b)*0.4],0.08,R()<0.5?'#6a8a4a':'#8a9a5a');}
-      else{const c=R()<0.5?'#5a7a40':'#748a4a';const r=0.6+R()*1.1,h=0.8+R()*1.1;for(let k=0;k<22;k++){const b=R()*6.28,e=r*0.5*Math.sqrt(R()),u=[Math.cos(b),Math.sin(b)],t=h*(0.7+R()*0.6);RK.push(polyFace([[x+u[0]*e-u[1]*0.14,yy-0.2,z+u[1]*e+u[0]*0.14],[x+u[0]*e+u[1]*0.14,yy-0.2,z+u[1]*e-u[0]*0.14],[x+u[0]*(e+0.45*h),yy+t+0.2,z+u[1]*(e+0.45*h)]],rgb(k%2?'#86a050':c),[x,yy,z]));}}}
-    for(let q=0;q<16;q++){const a=q/16*6.28,d=s.r*0.43;chunk(s.x+Math.cos(a)*d,s.z+Math.sin(a)*d,0.4+R()*0.5,'#8a8278');}}
+    for(const p of sitePools(s)){stPoolY(s,p);stPool(WTR,p,stOil,['#1c1512','#4a3a2e'],0.35);for(let k=0;k<9;k++){const b=R()*6.28,e=p[2]*(1.12+R()*0.5),q=0.25+R()*0.7,x=p[0]+Math.cos(b)*e,z=p[1]+Math.sin(b)*e;stRock(RK,x,gl(x,z,q),z,q,q*0.9,R()*50,'#30261f','#5a483a');}}
+    for(const J of L.jacks)stPut(P,s,stJack,J.x,J.z,J.ang);for(const T of L.tanks)stPut(P,s,stTank,T.x,T.z,T.ang);
+    // 機械からタンクへの管（地面をはう。台の上に乗せる）
+    for(const T of L.tanks){const J=L.jacks[0],n=9,K=rkKit(s.id+3);K.sync=true;const pt=t=>{const x=J.x+(T.x-J.x)*(0.36+0.42*t),z=J.z+(T.z-J.z)*(0.36+0.42*t);return[x,gy(x,z)+0.55,z];};for(let i=0;i<n;i++)K.bar(pt(i/n),pt((i+1)/n),0.24,0.24,'#7a5644');for(let i=0;i<=n;i+=3){const p=pt(i/n);K.bar([p[0],p[1]-1.2,p[2]],[p[0],p[1],p[2]],0.2,0.2,'#4a4038');}P.push(partOf(K.F));}}
+  else if(s.kind==='spring'){const p=sitePools(s)[0];stPoolY(s,p);stPool(WTR,p,stWater,['#6e6448','#8a8a54'],0.3);stPut(P,s,stWell,L.well.x,L.well.z,L.well.ang);
+    const tuft=(x,z,hh,c,n)=>{const yy=gy(x,z);for(let k=0;k<n;k++){const b=R()*6.28,e=0.45*Math.sqrt(R())*hh*0.5,u=[Math.cos(b),Math.sin(b)],t=hh*(0.6+R()*0.6),l=t*(0.15+R()*0.4),w=0.05+hh*0.03,bx=x+u[0]*e,bz=z+u[1]*e,m=[bx+u[0]*l*0.35,yy+t*0.65,bz+u[1]*l*0.35];RK.push(polyFace([[bx-u[1]*w,yy-0.25,bz+u[0]*w],[bx+u[1]*w,yy-0.25,bz-u[0]*w],[m[0]+u[1]*w*0.8,m[1],m[2]-u[0]*w*0.8],[m[0]-u[1]*w*0.8,m[1],m[2]+u[0]*w*0.8]],RKmul(c,0.85+R()*0.25),[x,yy,z]),polyFace([[m[0]-u[1]*w*0.8,m[1],m[2]+u[0]*w*0.8],[m[0]+u[1]*w*0.8,m[1],m[2]-u[0]*w*0.8],[bx+u[0]*l,yy+t,bz+u[1]*l]],RKmul(c,1+R()*0.25),[x,yy,z]));}};
+    // 岸のあし（水ぎわほど高く、かたまって生える）・外へ行くほど低く枯れた草
+    for(let q=0;q<13;q++){const a0=R()*6.28;for(let k=0;k<5;k++){const a=a0+(R()-0.5)*0.35,d=stRad(p,a)*(0.93+R()*0.2);tuft(p[0]+Math.cos(a)*d,p[1]+Math.sin(a)*d,1.5+R()*1.3,R()<0.7?'#6f8f4a':'#8f9a55',9);}}
+    for(let q=0;q<90;q++){const a=R()*6.28,t=R(),d=p[2]*(1.15+t*1.3);tuft(p[0]+Math.cos(a)*d,p[1]+Math.sin(a)*d,(1.1-0.6*t)*(0.6+R()*0.6),mixHex('#7c9a4c','#b8a466',clamp(t*1.2,0,1)),8);}
+    for(let q=0;q<26;q++){const a=R()*6.28,d=stRad(p,a)*(1.0+R()*0.35),e=0.25+R()*R()*1.3,x=p[0]+Math.cos(a)*d,z=p[1]+Math.sin(a)*d;stRock(RK,x,gl(x,z,e),z,e,e*(0.6+R()*0.4),R()*50,'#7d7766','#a8a08c');}
+    // 木：曲がった幹と、かさなった葉のかたまり
+    for(let q=0;q<3;q++){const a=L.well.ang+1.9+q*0.8+R()*0.5,d=p[2]*(1.35+R()*0.35),x=p[0]+Math.cos(a)*d,z=p[1]+Math.sin(a)*d;stPut(P,s,K=>{const h=K.rr(4,6),l=K.rr(-1.4,1.4);K.tube([[0,-0.8,0],[l*0.2,h*0.4,0.2],[l,h*0.8,0]],RKp([0,0.34],[1,0.16]),8,6,'#7a6248',{rib:0.1});for(let i=0;i<5;i++){const b=i*1.26+K.R(),e=K.rr(1,1.9),p1=[l+Math.cos(b)*e,h*K.rr(0.85,1.15),Math.sin(b)*e];K.tube([[l*0.7,h*0.65,0],[l+Math.cos(b)*e*0.5,h*0.85,Math.sin(b)*e*0.5],p1],RKp([0,0.13],[1,0.05]),6,3,'#7a6248');for(let k=0;k<54;k++)K.chunk([p1[0]+K.rr(-1.1,1.1),p1[1]+K.rr(-0.5,0.6),p1[2]+K.rr(-1.1,1.1)],K.rr(0.13,0.27),K.rr(0.6,0.95),RKmul(K.pick(['#6c8a44','#82a052','#5a7a40']),K.rr(0.85,1.15)));}},x,z,R()*6);}}
   else if(s.kind==='wreck')wreckParts(s,P,R,B,PY,BM,chunk,gy);
   else if(s.kind==='ruin'&&s.sub==='city')cityRuinParts(s,L,P,R,B,PY,BM,chunk,gy);
   else if(s.kind==='ruin'&&s.sub==='ship')shipParts(s,L,P,R,B,PY,BM,chunk,gy);
   if(RK.length)P.push(partOf(gsAuto(RK,0.5,0.85,50)));gsSmall(gsFlat(P),gy); // 浮いた物を寄せ、坂の下側は地面まで伸ばす
+  if(WTR.length)P.push(partOf(WTR));
   return P;}
 function wreckParts(s,P,R,B,PY,BM,chunk,gy){P.push(partOf(rkPlace(rkWreck(s).F,s.x,gy(s.x,s.z),s.z,s.ang,s.r/19,1)));}
 function cityRuinParts(s,L,P,R,B,PY,BM,chunk,gy){const W=['#c8ccc4','#b0b8b4','#d8dad2','#a8acaa'],G='#3a5462',Cy='#5ff0ff';
