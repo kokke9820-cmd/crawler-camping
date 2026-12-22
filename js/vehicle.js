@@ -844,7 +844,7 @@ function tireFenderParts(R,w){const P=[],h=w/2,c=shadeHex('#5e5c42',0.95);
   const [x,y]=tPol(-0.75,R*1.1);P.push(tzPrism([[x-0.02,y],[x+0.02,y],[x+0.02,y-R*0.35],[x-0.02,y-R*0.35]],-h-0.1,h+0.08,TRUBD));return P;}
 let TIREM={};
 function tireMesh(t,R,w){const k=t+':'+R.toFixed(2)+':'+w.toFixed(2);if(TIREM[k])return TIREM[k];
-  const mk=P=>fillMesh(mkMesh(),P,{});const M={wheel:mk(tireParts(t,R,w)),fender:t==='steel'?null:mk(tireFenderParts(R,w))};return TIREM[k]=M;}
+  const mk=P=>fillMesh(mkMesh(),P,{});const M={wheel:mk(tireParts(t,R,w)),fender:t==='steel'?null:mk(tireFenderParts(R,w))};M.wheel.nc=[TRUB,TRUB2].map(c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)));return TIREM[k]=M;}
 let TIREU=null;
 function tireUnit(){if(TIREU)return TIREU;const mk=P=>fillMesh(mkMesh(),P,{});
   return TIREU={box:mk([boxPart(0,-0.5,-0.5,1,0.5,0.5,'#2a2c28')]),iron:mk([boxPart(0,-0.5,-0.5,1,0.5,0.5,'#46484a')]),hull:mk([boxPart(0,-0.5,-0.5,1,0.5,0.5,'#4c4a36')]),
@@ -856,7 +856,7 @@ function tBeam(VM,m,a,b,th,tv){const d=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],Ln=Math.h
   const tvv=tv==null?th:tv;drawMesh(m,M4.mul(VM,new Float32Array([x[0]*Ln,x[1]*Ln,x[2]*Ln,0,u[0]*tvv,u[1]*tvv,u[2]*tvv,0,z[0]*th,z[1]*th,z[2]*th,0,a[0],a[1],a[2],1])));}
 const tArmX=(x,R)=>x+R*0.5*FRONT;
 function drawTires(VM){const c=tireCfg(),U=tireUnit(),cl=effClear(),sp=travel*FRONT;
-  const TPS=tirePts();for(const q of TPS){const {x,zc,s,w}=q,R=q.R,M=typeof cySymQ!=='undefined'&&cySymQ(q)?cySymMesh(c.t,R,w):tireMesh(c.t,R,w),pp=q.p||{},po={paint:pv(pp.pc)};
+  const TPS=tirePts();for(const q of TPS){const {x,zc,s,w}=q,R=q.R,M=typeof cySymQ!=='undefined'&&cySymQ(q)?cySymMesh(c.t,R,w,q):tireMesh(c.t,R,w),pp=q.p||{},po={paint:pv(pp.pc)};
     // 凹凸の追従：タイヤ1本ずつ、地面に合わせて上下する（上へ半径の0.4倍・下へ0.35倍まで。ばねのかたさで変わる）
     const dy=GGF?clamp(Math.max(GGF(x,zc-w*0.3),GGF(x,zc+w*0.3))-VT.bob,-R*0.35*suspK(),R*0.4*suspK()):0,Y=R+dy;
     const SM=q.mnt?cyMat(VM,q):VM,base=M4.mul(SM,M4.mul(M4.tr(x,Y,zc),s<0?M4.mz():M4.id())); // 左側は鏡に映して描く（半回転だと灯りや模様が後ろを向く）
@@ -4168,6 +4168,7 @@ const SAMPLEV={
   tk4x4:{n:'4輪の居住トラック',sm:'11×4・運転台と居住の箱',f(){setSize('S',false);svReset();restore(JSON.parse(TK4X4));rebuildOcc();}},
   moto:{n:'荷台付きの二輪',sm:'2×1・1人乗り・単気筒',f(){cySample('moto');}},
   moto2:{n:'二人乗りの大型二輪',sm:'3×1・V型2気筒',f(){cySample('moto2');}},
+  ...Object.fromEntries([['b1','くさびの尾の低い二輪'],['b2','生き物のような丸い二輪'],['b3','二つ目と浮いた箱の二輪'],['b4','長い泥よけの流れる二輪'],['b5','丸いタンクと荷台の二輪'],['b6','背の高い塔と赤銅の二輪']].map(([k,n])=>['bd_'+k,{n,sm:'2×1・1人乗り・絵から作った車体',f(){cySample('bd_'+k);}}])),
   trike:{n:'荷台付きトライク',sm:'4×1・前1輪と後ろ2輪',f(){cySample('trike');}},
   trikeR:{n:'前二輪のトライク',sm:'3×1・前2輪と後ろ1輪・モーター',f(){cySample('trikeR');}},
   microbus:{n:'マイクロバス',sm:'10×3・ブロックで組んだ車体と座席',f(){setSize('S',false);svReset();restore(JSON.parse(MICROBUS));rebuildOcc();}},
