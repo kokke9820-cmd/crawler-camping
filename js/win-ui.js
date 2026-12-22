@@ -14,6 +14,7 @@ function winScale(){const o=[];
   // 真ん中に出る画面は、縮めても画面の幅をいっぱいに使う（中身がたくさん見える）
   for(const[id,W,H]of[['garageBox',940,760],['keypBox',520],['helpBox',520],['crewBox',520],['cbPickBox',520]]){const k=winK(id);if(k!==1)o.push(`#${id}:not(.pfold){flex:none;width:min(${W}px,calc((100vw - 24px)/${k}))${H?`;height:min(${H}px,calc((100vh - 40px)/${k}))`:''}}`);}
   {const k=winK('hudCam');if(k!==1)o.push('body.short #hudCam,body.tst #hudCam{transform-origin:100% 0}');}
+  {const k=winK('sndBox');o.push(`#sndBox{max-height:calc((100vh - 66px)/${k});overflow-y:auto}`);}
   {const k=winK('topMenu');o.push(`#topMenu{max-width:calc((100vw - 16px)/${k});max-height:calc((100vh - 76px)/${k})!important;overflow-y:auto}body.short #topMenu{max-height:calc((100vh - 56px)/${k})!important}`);}
   for(const id of['lvbar','viewbar']){const k=winK(id);if(k!==1)o.push(`body:not(.land) #${id}{max-height:calc(var(--bh,100vh)/${k})}body.short #${id}{max-height:calc((100vh - 58px)/${k})}`);}
   {const k=winK('side');if(k!==1)o.push(`#side{max-height:calc((100% - 190px)/${k})}body.land.palon #side{max-height:calc((100% - 80px)/${k})}`);}
@@ -23,7 +24,7 @@ function winScale(){const o=[];
   WSCSS.textContent=o.join('\n');
   {const d=document.getElementById('dpad');if(d){d.style.scale=WK.pad===1?'':WK.pad;d.style.transformOrigin='0 100%';}}}
 // 変えたあとに、場所を合わせ直す
-function winSized(){WF.sh={};winFoldTidy.s='';wkSave();winScale();resize();adjPos();if(typeof buildPalette==='function')buildPalette();placeViewBar();pdApply();winFitAll();winSizeUi();}
+function winSized(){winTouched();WF.sh={};winFoldTidy.s='';wkSave();winScale();resize();adjPos();if(typeof buildPalette==='function')buildPalette();placeViewBar();pdApply();winFitAll();winSizeUi();}
 function winSetAll(k){WK.all=k;WK.id={};winSized();}
 function winSetOne(id,k){if(id==='adjWin')id='pal';if(k===WK.all)delete WK.id[id];else WK.id[id]=k;winSized();}
 /* ---- バーだけに畳む ---- */
@@ -31,8 +32,11 @@ const winBar=el=>el.id==='adjWin'?el.querySelector('.ah'):el.querySelector(':sco
 // 畳んだバーを、開いていたときのバーの場所（r0）に置く（メニューと、その中の「⚙ 調整」は、画面のふちに付いたまま）
 function winPin(el,r0){const id=el.id,b=winBar(el);if(id==='pal'||id==='adjWin'||!b)return;
   if(!r0){el.classList.remove('pfold');r0=b.getBoundingClientRect();el.classList.add('pfold');}
-  const r=b.getBoundingClientRect();if(!r.width||!r0.width)return;const h=WF.sh[id]||[0,0];WF.sh[id]=[Math.round(h[0]+(r0.left+r0.right-r.left-r.right)/2),Math.round(h[1]+r0.top-r.top)];pdApply();}
-function winFold(id,on){const el=document.getElementById(id);if(!el)return;if(on==null)on=!WF.on.has(id);if(on===WF.on.has(id)&&el.classList.contains('pfold')===on)return;
+  const r=b.getBoundingClientRect();if(!r.width||!r0.width)return;
+  // 真ん中に出る画面（車庫など）のバーは、上のバーと運転のカードに重ならない高さまで下げる
+  let y=r0.top;if(/^(garage|keyp|help|crew|cbPick)Box$/.test(id))for(const i of['top','hudTop']){const e=document.getElementById(i),q=e&&e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden'?e.getBoundingClientRect():null;if(q&&y<q.bottom+8)y=q.bottom+8;}
+  const h=WF.sh[id]||[0,0];WF.sh[id]=[Math.round(h[0]+(r0.left+r0.right-r.left-r.right)/2),Math.round(h[1]+y-r.top)];pdApply();}
+function winFold(id,on){const el=document.getElementById(id);if(!el)return;if(on==null)on=!WF.on.has(id);if(on===WF.on.has(id)&&el.classList.contains('pfold')===on)return;winTouched();
   const b=winBar(el),r0=b&&b.getBoundingClientRect();delete WF.sh[id];delete PD.fix[id];if(on)WF.on.add(id);else WF.on.delete(id);el.classList.toggle('pfold',on);
   if(b)b.setAttribute('aria-expanded',String(!on));pdApply();
   if(on)winPin(el,r0);
@@ -53,10 +57,16 @@ function winFoldTidy(){for(const id of[...WF.on]){const el=document.getElementBy
   const l=document.getElementById('lvbar'),v=document.getElementById('viewbar');if(l&&v&&l.offsetHeight&&v.offsetHeight&&!v.classList.contains('pfold')){const s=[l.offsetHeight,l.offsetTop,l.offsetWidth,innerWidth,innerHeight].join();if(s!==winFoldTidy.s){placeViewBar();winFoldTidy.s=s;}}}
 // 全部元に戻す（横長と縦長の両方の記憶）。戻す前の姿を取っておき、もう一度押すと戻せる
 const WRK=['crawlerPanelOff','crawlerPanelOffL','crawlerAdjWin','crawlerAdjWinL','crawlerUiSize','crawlerUiFold'];let WUNDO=null;
-function winUndoReset(){const u=WUNDO;if(!u)return;WUNDO=null;for(const k of WRK)if(u[k]==null)localStorage.removeItem(k);else localStorage.setItem(k,u[k]);const g=(k,d)=>JSON.parse(u[k]||'null')||d,L=UIL.on?'L':'';
+function winUndoReset(){const u=WUNDO;if(!u)return;WUNDO=null;winResetLbl();for(const k of WRK)if(u[k]==null)localStorage.removeItem(k);else localStorage.setItem(k,u[k]);const g=(k,d)=>JSON.parse(u[k]||'null')||d,L=UIL.on?'L':'';
   Object.assign(WK,{all:1,pad:1,id:{}},g('crawlerUiSize',{}));PD.off=g('crawlerPanelOff'+L,{});PD.fix={};Object.assign(ADJ,{dx:0,dy:0},g('crawlerAdjWin'+L,{}));const f=g('crawlerUiFold',{});WF.sh=f.l===UIL.on&&f.sh||{};for(const i of f.on||[])WF.on.add(i);winSized();dispatchEvent(new Event('resize'));}
-function winResetAll(){WUNDO={};for(const k of WRK)WUNDO[k]=localStorage.getItem(k);for(const k of WRK)if(!/AdjWin/.test(k))localStorage.removeItem(k);for(const k of['crawlerAdjWin','crawlerAdjWinL']){try{const o=JSON.parse(localStorage.getItem(k)||'null');if(o){o.dx=o.dy=0;localStorage.setItem(k,JSON.stringify(o));}}catch(e){}}
+// 取り消せるのは、戻した直後だけ。そのあと小窓を動かす・畳む・大きさを変えると、ボタンは「元に戻す」へ戻る
+let WRB=false;const winResetLbl=()=>{const b=document.getElementById('bWinReset');if(b)b.textContent=WUNDO?'↩ 小窓を戻したのを取り消す':'▣ 小窓の大きさ・場所・畳みを全部元に戻す';};
+const winTouched=()=>{if(WUNDO&&!WRB){WUNDO=null;winResetLbl();}};
+{const _p=pdSave,_a=adjSave;pdSave=function(){winTouched();return _p.apply(this,arguments);};adjSave=function(){winTouched();return _a.apply(this,arguments);};}
+function winResetAll(){WRB=true;try{winReset0();}finally{WRB=false;}winResetLbl();}
+function winReset0(){WUNDO={};for(const k of WRK)WUNDO[k]=localStorage.getItem(k);for(const k of WRK)if(!/AdjWin/.test(k))localStorage.removeItem(k);for(const k of['crawlerAdjWin','crawlerAdjWinL']){try{const o=JSON.parse(localStorage.getItem(k)||'null');if(o){o.dx=o.dy=0;localStorage.setItem(k,JSON.stringify(o));}}catch(e){}}
   for(const id of[...WF.on]){const el=document.getElementById(id);if(el)el.classList.remove('pfold');}WF.on.clear();WF.sh={};wfSave();ADJ.dx=ADJ.dy=0;adjSave();pdReset();WK.all=1;WK.pad=1;WK.id={};winSized();dispatchEvent(new Event('resize'));}
+addEventListener('pointerdown',e=>{const el=e.target.closest&&e.target.closest('#hudTop,#hudCam,#lvbar,#viewbar,#funcp,#side,#perfBox');if(!el||el.classList.contains('wtop'))return;document.querySelectorAll('.wtop').forEach(x=>x.classList.remove('wtop'));el.classList.add('wtop');},true);
 /* ---- 小窓の中身が作り直されても、バーが消えないようにする ---- */
 {const _g=pdGrip,seen=new WeakSet();pdGrip=function(el){_g(el);if(!el.id||seen.has(el)||!el.querySelector(':scope>.pgrip'))return;seen.add(el);new MutationObserver(()=>{if(!el.querySelector(':scope>.pgrip'))_g(el);}).observe(el,{childList:true});};}
 /* ---- 「≡」のいちばん上：大きさを選ぶ ---- */
@@ -92,8 +102,10 @@ function winAside(w,t){if(!t||t===w||PD.off.winMove)return;const s=w.style;s.mar
 @media (pointer:coarse){.pfold>.pgrip{height:calc(42px/var(--wk,1))}.pgrip{height:calc(18px/var(--wk,1))}}
 .wkn{font-size:12px;color:var(--dim);line-height:1.5;padding:0 4px 6px}
 /* 幅の狭い画面では、上のバーを横に送っても「≡」がいつも右端に見える */
-#top #bMenu{position:sticky;right:-2px;z-index:2;flex:none;background:#3a332b;box-shadow:-10px 0 10px -2px #1c1916}
-@media (max-width:560px){#garageBox .ghd>.gtabs{order:3;width:100%}#garageBox .ghd>#gClose{margin-left:auto}}`;document.head.appendChild(st);}
+#top #bMenu{position:sticky;right:-2px;z-index:2;flex:none;background:#3a332b;box-shadow:-10px 0 8px 2px #1c1916,8px 0 0 0 #1c1916}
+/* 知らせは小窓より手前に。最後に触った小窓は、ほかの小窓より手前に */
+#toast{z-index:950;background:rgba(20,18,16,.97)}.wtop{z-index:8!important}
+@media (max-width:560px){#garageBox .ghd>.gtabs{order:3;flex:1 0 100%}#garageBox .ghd>#gClose{margin-left:auto}}`;document.head.appendChild(st);}
 {let o=null;try{o=JSON.parse(localStorage.getItem('crawlerUiFold')||'null');}catch(e){}if(o&&Array.isArray(o.on)){for(const i of o.on)if(WFKEEP.has(i))WF.on.add(i);if(o.l===UIL.on&&o.sh)WF.sh=o.sh;}}
 {let was=UIL.on;addEventListener('resize',()=>{if(was!==UIL.on){was=UIL.on;WF.sh={};pdApply();}});}// 横長と縦長が入れ替わったら、畳んだバーは元の置き場所へ
 winScale();resize();winSizeUi();

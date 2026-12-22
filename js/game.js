@@ -1826,7 +1826,7 @@ pdApply();pdScan();afterLoad(()=>setInterval(pdScan,600));
   {const fb=document.createElement('button');const fl=()=>{fb.textContent='🔧 どこでも改造：'+(CFG.freeEdit?'オン（都市の外でも改造できる）':'オフ（改造は都市の中だけ）');};fl();
     fb.onclick=()=>{CFG.freeEdit=!CFG.freeEdit;fl();save();toast(CFG.freeEdit?'どこでも改造できます':'改造は都市の中でだけできます');};if(!BUILDMODE)menu.appendChild(fb);}
   {const wb=document.createElement('button');wb.textContent='▣ 小窓を1つずつ変える（大きさ・場所・畳む）';wb.onclick=()=>winMoveUi();menu.appendChild(wb);}
-  {const rb=document.createElement('button');rb.textContent='▣ 小窓の大きさ・場所・畳みを全部元に戻す';rb.id='bWinReset';rb.onclick=()=>{if(WUNDO){winUndoReset();toast('小窓を、戻す前の姿にしました');}else{winResetAll();toast('小窓を最初の大きさと場所に戻しました。「≡」の同じ所で取り消せます');}rb.textContent=WUNDO?'↩ 小窓を戻したのを取り消す':'▣ 小窓の大きさ・場所・畳みを全部元に戻す';};menu.appendChild(rb);}
+  {const rb=document.createElement('button');rb.textContent='▣ 小窓の大きさ・場所・畳みを全部元に戻す';rb.id='bWinReset';rb.onclick=()=>{if(WUNDO){winUndoReset();toast('小窓を、戻す前の姿にしました');}else{winResetAll();toast('小窓を最初の大きさと場所に戻しました。「≡」の同じ所で取り消せます');}};menu.appendChild(rb);}
   {const pb=document.createElement('button');pb.textContent='📊 重さを測る';pb.onclick=()=>perfToggle();menu.appendChild(pb);}
   {const pb=document.createElement('button'),tx=()=>pb.textContent='🖋 ペン画の風景：'+(PEN.on?'オン':'オフ');tx();pb.onclick=()=>{penToggle();tx();toast(PEN.on?'運転中の風景をペン画にします':'風景を元の見た目に戻しました');};menu.appendChild(pb);}
   {const pb=document.createElement('button'),tx=()=>pb.textContent='🎨 車両の水彩：'+(PEN.veh?'オン':'オフ');tx();pb.onclick=()=>{penVehToggle();tx();toast(PEN.veh?'運転中の車両にも水彩とペン画の効果を付けます':'車両を元の見た目に戻しました');};menu.appendChild(pb);}
