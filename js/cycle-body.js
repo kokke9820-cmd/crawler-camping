@@ -13,13 +13,17 @@ const CYBD={
   b5:{n:'荷台付きの丸いタンクの車体',col:'#7f9f78',fx:1000,fy:612,fr:200,rx:230,ry:605,rr:187,wb:2.17,F:.9,fy0:.96,hb:-.33,wh:'hole',ah:[192,209],ls:[28,396,606]},
   b6:{n:'背の高い塔と赤銅の車体',col:'#c6cc78',fx:250,fy:585,fr:213,rx:1040,ry:563,rr:195,wb:2.08,F:.69,fy0:1.0,hb:-.22,gy:.21,le:16,wh:'open',ah:[1106,1063]}};
 const YBR=.5;
+/* 骨格だけの物（作者の指示 2026-12-22「短い骨格を作って適応してください。」）。値の意味は CYBD と同じ。形は CYNP の同じ名前。書いていない区切りは今までの部品（'std'）になる。
+   pv＝後ろの腕の付け根から車軸まで */
+const CYFRM={sh:{wb:1.62,F:.42,fy0:1.03,hb:-.05,cm:1,gy:.315,le:4,pv:.6}};
+const cyFd=k=>CYBD[k]||CYFRM[k];
 // 部品の出どころの寸法：車体6種類か、1つだけの部品（js/cycle-illust.js の CYNP）
-const cyDef=k=>CYBD[k]||(typeof CYNP!=='undefined'&&CYNP[k]?CYPD:null);
+const cyDef=k=>cyFd(k)||(typeof CYNP!=='undefined'&&CYNP[k]?CYPD:null);
 // いま使う車体の形（条件がそろわなければ null）
 const cyFrontSad=o=>{const si=FRONT>0?L-1:0;return/^saddle/.test(o.t)&&!(o.lv||0)&&o.i<=si&&si<o.i+2;};
 // 部品を組み合わせられる二輪か（骨組みの車台・大型タイヤ・いちばん前の「またがる席」）
 const cyCan=()=>cyFrame()&&tireMode()&&items.some(cyFrontSad);
-function cyBd(){const d=CYBD[CFG.cybd];if(!d||!cyFrame()||!tireMode())return null;const T=CFG.tires&&CFG.tires.P,fi=FRONT>0?L:-1;if(!Array.isArray(T)||!T.some(p=>p&&p.m==='fork'&&p.i===fi))return null;return cyCan()?d:null;}
+function cyBd(){const d=cyFd(CFG.cybd);if(!d||!cyFrame()||!tireMode())return null;const T=CFG.tires&&CFG.tires.P,fi=FRONT>0?L:-1;if(!Array.isArray(T)||!T.some(p=>p&&p.m==='fork'&&p.i===fi))return null;return cyCan()?d:null;}
 /* ---- 部品ごとの組み合わせ（作者の指示 2026-12-22「新規のものも合わせて、既存のバイク全てのパーツを分解して組み合わせて変えられるようにして。」） ----
    CFG.cybd＝骨格（車輪の間・高さ・中の骨組み）。CFG.cypt＝{区切り:出どころ}。出どころは 'std'（今までの二輪）・b1〜b6・'none'（なし）、車輪は 'wire'・'cast'・'solid' も。
    書いていない区切りは、骨格と同じ車体の物（骨格が今までの物なら今までの部品） */
@@ -28,8 +32,8 @@ const CYWK=['wire','cast','solid'],CYNONE=['face','ffen','exh','cov','box','tail
 // 車体ごとに、絵にない区切り（ボタンを出さない）
 const CYLESS={ffen:['b1','b3'],box:['std','b1','b4','b6']};
 const cyBase=()=>cyBd()?CFG.cybd:'std';
-function cySrc(k){const b=cyBase(),v=CFG.cypt&&cyCan()?CFG.cypt[k]:null;if(k==='frame')return b;if(v&&(v==='std'||CYBD[v]||typeof CYNP!=='undefined'&&CYNP[v]&&CYNP[v].a.includes(k)||v==='none'&&CYNONE.includes(k)||/^wh/.test(k)&&CYWK.includes(v)))return v;return/^wh/.test(k)&&cyOpt('cywh')?cyOpt('cywh'):b;}
-const cyMixed=()=>cyCan()&&(!!CFG.cypt&&Object.keys(CFG.cypt).length>0||!!cyBd()&&Array.isArray(CFG.cyac)&&CFG.cyac.length>0);
+function cySrc(k){const b=cyBase(),v=CFG.cypt&&cyCan()?CFG.cypt[k]:null;if(k==='frame')return b;if(v&&(v==='std'||CYBD[v]||typeof CYNP!=='undefined'&&CYNP[v]&&CYNP[v].a.includes(k)||v==='none'&&CYNONE.includes(k)||/^wh/.test(k)&&CYWK.includes(v)))return v;return/^wh/.test(k)&&cyOpt('cywh')?cyOpt('cywh'):CYFRM[b]?'std':b;}
+const cyMixed=()=>cyCan()&&(!!CYFRM[cyBase()]||!!CFG.cypt&&Object.keys(CFG.cypt).length>0||!!cyBd()&&Array.isArray(CFG.cyac)&&CFG.cyac.length>0);
 // ハンドルの軸（席の前の端から）・前輪・後輪の場所
 const cyHb=()=>{const q=cyFork();return q?L/2-cyHead(q)[0]*FRONT:.05;};
 const cyFx=()=>{const q=cyFork();return q?Math.abs(q.x)-L/2:.25;};
@@ -60,7 +64,7 @@ function ybKit(P,d,m,R,o){o=o||{};const cl=FY-.35,pil=o.pil||0,b0R=d.wb-d.F,rb=o
   const st=y=>y<d.fy0?FY-(d.fy0-y)*(lo&&!frk()?lo:(FY-R)/(d.fy0-YBR)):FY+y-d.fy0;
   const wr=(b,y)=>{if(!mp)return b;const D=mp.hb-d.hb,E=d.F-mp.F;if(frk()){if(m==='low')return b+E;const t=clamp((.5-y)/(.5-(R-FY)),0,1),k=m==='main'?1-clamp((b-d.hb)/(.45-d.hb),0,1):1;return b+(D*(1-t)+E*t)*k;}return b<d.hb?b+D:b<.45&&m==='main'?mp.hb+(b-d.hb)*(.45-mp.hb)/(.45-d.hb):m==='main'?b:b+D;};
   // 席の座標（b＝前の端から後ろへ、y＝床からの高さ）→ 部品の座標
-  const T=v=>{let [b,y,z]=v;if(m==='main'){const b1=wr(b,y);if(mp&&b<.45&&(sl==='tank'||sl==='box')){const q=(.45-mp.hb)/(.45-d.hb);if(q<1)y=.22+(y-.22)*(1-(1-q)*.6*clamp((.45-b)/.2,0,1));}b=b1;if(pil&&b>.95)b+=pil;return o.at?o.at([b,y,z]):[b,y,z];}if(m==='arm'){const p=d.pv||.9;if(o.rig)b+=rb-b0R;else if(b>p)b=p+(b-p)*(rb-p)/(b0R-p);return[FRONT*(L/2-b),FY+y,z];}return[(mp?mp.hb:d.hb)-wr(b,y),y-.5,z];};
+  const T=v=>{let [b,y,z]=v;if(m==='main'){const b1=wr(b,y);if(mp&&b<.45&&(sl==='tank'||sl==='box')){const q=(.45-mp.hb)/(.45-d.hb);if(q<1)y=.22+(y-.22)*(1-(1-q)*.6*clamp((.45-b)/.2,0,1));}b=b1;if(pil&&b>.95)b+=pil;return o.at?o.at([b,y,z]):[b,y,z];}if(m==='arm'){const p=d.pv||.9;if(o.rs)b=rb-(b0R-b)*o.rs;else if(o.rig)b+=rb-b0R;else if(b>p)b=p+(b-p)*(rb-p)/(b0R-p);return[FRONT*(L/2-b),FY+y,z];}return[(mp?mp.hb:d.hb)-wr(b,y),y-.5,z];};
   // 絵では手前に見える軸の場所（ah）を、本当の車軸に合わせる。ls＝前の脚の先のずらし
   const X0=d.fx+(d.rx-d.fx)*(.85+d.F)/d.wb;
   const px=(x,y,zr)=>{if(d.cm)return[x/100,st(y/100+d.fy0)-FY];if(m==='arm')x=X0+(x-X0)*(d.ah[1]-X0)/(d.ah[0]-X0);else if(m==='low'&&d.ls)x+=d.ls[0]*clamp((y-d.ls[1])/(d.ls[2]-d.ls[1]),0,1);const u=(x-d.fx)/(d.rx-d.fx),uc=clamp(u,-.2,1.2),ay=d.fy+(d.ry-d.fy)*u,s=YBR/(d.fr+(d.rr-d.fr)*uc),a=Math.abs(zr||0);return[-d.F+u*d.wb-a*.3,st(YBR+(ay-y)*s+a*.08)-FY];};
@@ -364,7 +368,7 @@ const cyMp=k=>cyMixed()&&k!==cyBase()?{hb:cyHb(),F:cyFx()}:null;
 // 区切り A の部品を、出どころの車体ごとに集める
 function ybPick(m,A,q,o){const out=[],by={};for(const a of A){const k=cySrc(a);if(cyDef(k))(by[k]=by[k]||[]).push(a);}for(const k in by){const oo=Object.assign({mp:cyMp(k)},o(k));for(const p of ybDraw(k,m,q,oo))if(by[k].includes(p.sl))out.push(p);}return out;}
 function ybParts(d,m,q){let P=[];const c=ybPaintCol(),f=()=>{const g=q.w/2+.06;
-    if(m==='arm')P=ybPick(m,['arm'],q,k=>({g,rb:cyRb(),rig:k!==cyBase()&&Math.abs(cyRb()-(cyDef(k).wb-cyDef(k).F))>.35}));
+    if(m==='arm')P=ybPick(m,['arm'],q,k=>({g,rb:cyRb(),rs:CYFRM[cyBase()]?CYFRM[cyBase()].pv/(cyDef(k).wb-cyDef(k).F-.85):0,rig:k!==cyBase()&&Math.abs(cyRb()-(cyDef(k).wb-cyDef(k).F))>.35}));
     else P=ybPick(m,['face','ffen','fork'],q,()=>({g}));
     if(m==='up'){const k=cySrc('bar');if(cyDef(k))ybBars(P,k===cyBase()?CYBD[k]:{hb:cyHb(),gy:cyDef(k).gy},CYBD[k]?YBBAR[k]:CYNP[k].q);}
     if(cyMixed())P.push(...ybJoin(P,ybGhost(m,q,g)));};withCol(c||CFG.col,f);if(c)paintApply(P.filter(p=>p.cb),c);return P;}
@@ -379,7 +383,7 @@ function ybGhost(m,q,g){const G=[],K=cyKit(G),D=q.D,Y=q.R;if(m==='arm'){const pv
 const YBM=new Map();
 function ybMesh(d,m,q){const key=[cyBase(),cyMixKey(),m,HULL,ybPaintCol(),q.R.toFixed(2),q.w.toFixed(2),FY.toFixed(2),L,ybPil(),FRONT].join();let M=YBM.get(key);if(M)return M;if(YBM.size>30)YBM.clear();M=fillMesh(mkMesh(),ybParts(d,m,q),{});YBM.set(key,M);return M;}
 // 後ろの腕の付け根（車両の中の場所）
-function ybPv(q){const rb=cyRb(),k=cySrc('arm'),d=cyDef(k),r=!cyBd()&&d&&Math.abs(rb-(d.wb-d.F))>.35,b=k==='std'?rb-.6:r?.85+rb-(d.wb-d.F):.85;return[FRONT*(L/2-b),Math.max(q.R,FY-.45)];}
+function ybPv(q){const rb=cyRb(),fm=CYFRM[cyBase()];if(fm)return[FRONT*(L/2-rb+fm.pv),Math.max(q.R,FY-.45)];const k=cySrc('arm'),d=cyDef(k),r=!cyBd()&&d&&Math.abs(rb-(d.wb-d.F))>.35,b=k==='std'?rb-.6:r?.85+rb-(d.wb-d.F):.85;return[FRONT*(L/2-b),Math.max(q.R,FY-.45)];}
 // 車輪の付け根（cyMount から）。前＝ハンドルと回る部分＋前輪と上下する部分、後ろ＝付け根を軸に上下する腕
 function ybMount(d,VM,S,q,Y){if(q.mnt==='fork'){const [hx,hy]=cyHead(q),B=M4.mul(S,M4.mul(M4.tr(hx,hy,q.zc),q.D<0?M4.ry(Math.PI):M4.id()));drawMesh(ybMesh(d,'up',q),B);drawMesh(ybMesh(d,'low',q),M4.mul(B,M4.tr(0,Y-q.R,0)));}
   else{const pv=ybPv(q),a=Math.atan2(Y-q.R,Math.abs(q.x-pv[0]))*Math.sign(q.x-pv[0]);drawMesh(ybMesh(d,'arm',q),M4.mul(VM,M4.mul(M4.tr(pv[0],pv[1],q.zc),M4.mul(M4.rz(a),M4.tr(-pv[0],-pv[1],0)))));}}
@@ -392,7 +396,7 @@ function ybMain(it,at,out,back){const q=cyFork(),R=q?q.R:cyBd()?YBR:.45,b0=cyBas
     // 軸の管と、後ろの腕の付け根の管（部品がどれも、ここへつながる）
     const hb=cyHb(),r=tirePts().find(t=>t.mnt==='arm'),i=P.length;if(q)K.tube([hb,.22,0],[hb,.58,0],.048,YBC.D2,14);if(r){const pv=ybPv(r),b=L/2-pv[0]*FRONT,y=pv[1]-FY,g=r.w/2+.04;K.tube([b,y,-g],[b,y,g],.045,YBC.D2,14);}for(let k=i;k<P.length;k++)P[k].nt=1;
     // つなぎの棒（同じ組み合わせなら、前に調べた物を使う）
-    const key=[cyMixKey(),b0,FY.toFixed(3),R.toFixed(2),L,W,FRONT,back?1:0,JSON.stringify(CFG.engines||0),at([0,0,0]).map(v=>v.toFixed(2))].join();let J=YBJ.get(key);if(!J){const G=[];if(b0==='std'){const F=[];cyFrameParts(F,effClear());G.push(...F.filter(p=>p.faces.some(f=>Math.abs(f.v[0][0]-FRONT*L/2)<3.5)));}for(const e of engList())if(ENGINES[e.t].kind==='cy')cyEngine(e,G);J=ybJoin(P,G,at([0,0,0])[2]);if(YBJ.size>12)YBJ.clear();YBJ.set(key,J);}P.push(...J.map(p=>Object.assign({},p)));}
+    const key=[ybLoad()?1:0,cyMixKey(),b0,FY.toFixed(3),R.toFixed(2),L,W,FRONT,back?1:0,JSON.stringify(CFG.engines||0),at([0,0,0]).map(v=>v.toFixed(2))].join();let J=YBJ.get(key);if(!J){const G=[];if(b0==='std'){const F=[];cyFrameParts(F,effClear());G.push(...F.filter(p=>p.faces.some(f=>Math.abs(f.v[0][0]-FRONT*L/2)<3.5)));}for(const e of engList())if(ENGINES[e.t].kind==='cy')cyEngine(e,G);J=ybJoin(P,G,at([0,0,0])[2]);if(YBJ.size>12)YBJ.clear();YBJ.set(key,J);}P.push(...J.map(p=>Object.assign({},p)));}
   for(const p of P){p.item=it.id;out.push(p);}}
 /* つながっていない部品を探して、いちばん近い所へ短い棒でつなぐ。P＝描く部品、G＝調べるだけの部品（ghost）。面に2cmごとの点を置いて、近い点どうしをひと続きと見る */
 function ybJoin(P,G,zc){zc=zc||0;const S=.018,C=.0078,A=[...P,...G],pts=[],own=[],g=A.map((_,i)=>i),fd=i=>{while(g[i]!==i)i=g[i]=g[g[i]];return i;},grid=new Map(),key=(a,b,c)=>(a+4096)*67108864+(b+4096)*8192+c+4096;
@@ -458,7 +462,7 @@ let CYSEL='tank';
 function cyNow(a){const v=cySrc(a);if(v==='none')return'なし';if(!CYBD[v]&&CYNP[v])return CYNP[v].n;if(CYBD[v])return CYLESS[a]&&CYLESS[a].includes(v)?'なし':YBSH[v];if(/^wh/.test(a))return CYOPT.cywh.o[v==='std'?'':v];const o={tank:'cytk',seat:'cyst',exh:'cyex'}[a];if(o)return CYOPT[o].o[cyOpt(o)];if(a==='face')return CYFR[CFG.cyfr]||'丸い前照灯';if(a==='eng'){const e=engList().find(e=>ENGINES[e.t].kind==='cy');return e?ENGINES[e.t].name:'今までの形';}return a==='box'?'なし':'今までの形';}
 const cyBtn=(d,on,ic,n,t)=>`<button class="it${on?' on':''}" data-keep="1" ${d}>${ic}${n}<small>${t}</small></button>`;
 function ybBtns(){if(!cyCan())return SEP('二輪の部品')+`<div style="padding:6px 8px;font-size:13px;line-height:1.5;max-width:320px">骨組みの車台・大型タイヤ・いちばん前の「またがる席」がそろうと、部品を1つずつ選べます。</div>`;
-  const wh=!CFG.cypt&&cyBase(),ws=cyBase()==='std'&&CFG.cypt?JSON.stringify(CFG.cypt):'',h=SEP('まるごと替える')+cyBtn('data-cybd=""',wh==='std',YBSV('<circle cx="10" cy="24" r="7"/><circle cx="36" cy="24" r="7"/><path d="M10 24L18 12H32L36 24M18 12L24 24H10M32 12L30 6H26"/>'),'今までの二輪','全部の部品')+Object.entries(CYBD).map(([k,d])=>cyBtn(`data-cybd="${k}"`,wh===k,ybImg('all',k),d.n,'全部の部品')).join('')+Object.entries(CYSET).map(([k,d])=>cyBtn(`data-cyset="${k}"`,ws===JSON.stringify(d.t),ybImg('all',k),d.n,'全部の部品')).join('')
+  const wh=!CFG.cypt&&cyBase(),ws=CFG.cypt?JSON.stringify([cyBase(),CFG.cypt]):'',h=SEP('まるごと替える')+cyBtn('data-cybd=""',wh==='std',YBSV('<circle cx="10" cy="24" r="7"/><circle cx="36" cy="24" r="7"/><path d="M10 24L18 12H32L36 24M18 12L24 24H10M32 12L30 6H26"/>'),'今までの二輪','全部の部品')+Object.entries(CYBD).map(([k,d])=>cyBtn(`data-cybd="${k}"`,wh===k,ybImg('all',k),d.n,'全部の部品')).join('')+Object.entries(CYSET).map(([k,d])=>cyBtn(`data-cyset="${k}"`,ws===JSON.stringify([d.fr||'std',d.t]),ybImg('all',k),d.n,'全部の部品')).join('')
     +SEP('どの部品を替えるか')+Object.entries(CYSL).map(([a,n])=>cyBtn(`data-cysel="${a}"`,CYSEL===a,ybMapIc(a),n,cyNow(a))).join('');
   return h+cySlotBtns(CYSEL);}
 // 選んだ区切りに付けられる物
@@ -470,14 +474,14 @@ function cySlotBtns(a){const cur=cySrc(a),n=CYSL[a],nb=k=>CYLESS[a]&&CYLESS[a].i
   else if(a!=='box')h+=B('std',cur==='std',ybMapIc(a),a==='eng'?'積んだエンジンの形':'今までの形','今までの二輪');
   for(const k in CYBD)if(!nb(k))h+=B(k,cur===k,a==='frame'?ybImg('all',k):ybImg(a,k),YBSH[k]+'の'+n,'二輪の'+n);for(const k in CYNP)if(CYNP[k].a.includes(a))h+=B(k,cur===k,ybImg(a,k),CYNP[k].n,'二輪の'+n);return h;}
 // 部品を1つ替える。骨格だけを替えるときは、ほかの部品を今のまま残す
-function cyPut(a,v){const [s,op]=v.split('.');if(a==='frame'){const keep={};for(const k in CYSL)if(k!=='frame')keep[k]=cySrc(k);if(CYBD[s])CFG.cybd=s;else delete CFG.cybd;CFG.cypt=keep;}
+function cyPut(a,v){const [s,op]=v.split('.');if(a==='frame'){const keep={};for(const k in CYSL)if(k!=='frame')keep[k]=cySrc(k);if(cyFd(s))CFG.cybd=s;else delete CFG.cybd;CFG.cypt=keep;}
   else{const w=/^wh/.test(a),t=Object.assign({},CFG.cypt||{});if(w&&CFG.cywh){for(const k of['whf','whr'])if(!t[k])t[k]=cySrc(k);delete CFG.cywh;}t[a]=w&&op?op:s;const o={tank:'cytk',seat:'cyst',exh:'cyex'}[a];if(o&&s==='std'){if(op)CFG[o]=op;else delete CFG[o];}if(a==='face'){if(s==='std'&&op)CFG.cyfr=op;else delete CFG.cyfr;}CFG.cypt=t;}
-  const b=cyBase();for(const k in CFG.cypt)if(CFG.cypt[k]===b)delete CFG.cypt[k];if(!Object.keys(CFG.cypt).length)delete CFG.cypt;}
+  const b=cyBase();for(const k in CFG.cypt)if(CFG.cypt[k]===(CYFRM[b]?'std':b))delete CFG.cypt[k];if(!Object.keys(CFG.cypt).length)delete CFG.cypt;}
 // 部品の列を、その場所まで送る
 function cySee(q){const e=document.querySelector(q);if(!e)return;const h=e.previousElementSibling;(h&&h.getBoundingClientRect().bottom<=e.getBoundingClientRect().top+2?h:e).scrollIntoView({block:'start'});}
 {const _b=buildPalette;buildPalette=function(){_b.apply(this,arguments);const go=f=>{if(!editable()){toast('改造は都市の中でだけできます');return;}pushHist();const m=f();changed(true);buildPalette();toast(m);};
   document.querySelectorAll('[data-cybd]').forEach(b=>b.onclick=()=>go(()=>{const v=b.dataset.cybd;delete CFG.cypt;if(v){CFG.cybd=v;delete CFG.cywh;}else delete CFG.cybd;return v?`全部の部品を「${CYBD[v].n}」にしました`+(cyBd()?'':'（前フォークを付けると見えます）'):'今までの二輪の部品に戻しました';}));
-  document.querySelectorAll('[data-cyset]').forEach(b=>b.onclick=()=>go(()=>{const d=CYSET[b.dataset.cyset];delete CFG.cybd;delete CFG.cywh;CFG.cypt=Object.assign({},d.t);return `全部の部品を「${d.n}」にしました`;}));
+  document.querySelectorAll('[data-cyset]').forEach(b=>b.onclick=()=>go(()=>{const d=CYSET[b.dataset.cyset];if(d.fr)CFG.cybd=d.fr;else delete CFG.cybd;delete CFG.cywh;CFG.cypt=Object.assign({},d.t);return `全部の部品を「${d.n}」にしました`+(!d.fr||cyBd()?'':'（短い骨格は、前フォークを付けると見えます）');}));
   document.querySelectorAll('[data-cysel]').forEach(b=>b.onclick=()=>{CYSEL=b.dataset.cysel;buildPalette();cySee('[data-cyup]');});
   document.querySelectorAll('[data-cyup]').forEach(b=>b.onclick=()=>cySee('[data-cysel]'));
   document.querySelectorAll('[data-cysl]').forEach(b=>b.onclick=()=>go(()=>{const i=b.dataset.cysl.indexOf(':'),a=b.dataset.cysl.slice(0,i);cyPut(a,b.dataset.cysl.slice(i+1));return CYSL[a]+'：'+cyNow(a);}));

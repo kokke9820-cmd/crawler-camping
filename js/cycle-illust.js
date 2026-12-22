@@ -47,7 +47,17 @@ function cyIll(Z){const {K,P,C,px,mk}=Z,I=ILC,V=Object.assign({},Z,{I}),PI2=6.28
   V.disc=(x,y,z,r,c)=>V.la([x,y,z-.0],[x,y,z+.012],[[0,r],[1,r]],c);
   return V;}
 const ilM=(k,o)=>Object.assign({},o);
+// 前から2マス目に荷があるか（短い骨格に荷台の管を足す）
+const ybLoad=()=>{const i=FRONT>0?L-2:1;return L<=2&&items.some(o=>!(o.lv||0)&&!ITEMS[o.t].ride&&tilesOf(o).some(t=>t[0]===i));};
 const CYNP={
+/* ---- 骨格（寸法は cycle-body.js の CYFRM） ---- */
+sh:{n:'短い骨格',a:['frame'],main(V){const {t,bx,la,A,A2,C,I}=V,z=.105,pl=V.o.pil||0,rb=cyBase()==='sh'?Math.round((cyRb()-pl)*100):120,w=.024;
+  t([[-4,47,0],[6,40,0],[22,24,0],[46,13,0],[60,10,0]],.036,A);
+  for(const s of[1]){t([[-4,30,.035],[2,14,.08],[12,-22,z],[20,-43,z],[30,-49,z],[56,-49,z]],w,A);t([[-4,40,.03],[8,24,.085],[30,12,z],[60,9,z],[rb-26,9,z],[rb+2,15,z]],w,A);t([[60,9,z],[63,-14,z],[61,-34,z],[58,-49,z]],w,A);t([[63,-22,z],[76,-8,z],[rb-22,9,z]],.018,A);t([[8,-6,z],[22,14,z]],.016,A);}
+  for(const [x,y,r] of[[30,-49,.02],[54,-49,.022],[63,-14,.02],[60,9,.02],[30,12,.018],[12,-22,.016],[rb-24,9,.018],[rb+2,15,.02]])t([[x,y,-z],[x,y,z]],r,A2,{one:1});
+  bx(51,-55,66,-36,z-.012,z+.022,A,.012);bx(-3,24,7,38,.02,.05,A2,.01);for(const [x,y] of[[54,-40],[63,-40],[63,-51]])la([x,y,z+.02],[x,y,z+.034],[[0,.014],[1,.012]],C.LG,{n:6,p:0});la([rb-24,9,z+.01],[rb-24,9,z+.045],[[0,.026],[1,.022]],C.D3,{p:0});
+  if(pl)t([[86,9,z],[94,19.5,z],[95.2,19.5,z],[101,9,z]],.018,A); // 後ろの席の下
+  if(ybLoad()){for(const s of[1])t([[60,9,z],[100,-1,.2],[196,-1,.2]],.018,A);for(let x=104;x<=196;x+=23)t([[x,-1,-.2],[x,-1,.2]],.014,A2,{one:1});t([[rb-22,9,z],[150,-2,.2]],.014,A2);}}},
 /* ---- 前の顔 ---- */
 if_visor:{n:'緑のひさしと箱の方向灯',a:['face'],up(V){const {lamp,ind,bx,t,pil,A,C,I,ln}=V;lamp(-16,45,0,.1,.15,C.D2,C.D3);for(const s of[1]){bx(-33,38,-18,50,.135,.225,C.D2,.018);ind(-33,44,.18,.04);t([[-22,44,.1],[-22,44,.15]],.022,C.D3);}
   const S=pil([[-37,60],[-33,69],[-23,76],[-10,80],[2,79],[6,74],[0,72],[-12,70],[-26,64]],[[-37,.05],[-25,.095],[6,.1]],A,{r:.03,rd:1,bo:.11,s:2});ln([[-30,67],[-14,75],[1,76]],S);
@@ -78,7 +88,7 @@ if_arch:{n:'銀の丸目と透明な管のアーチ',a:['face'],up(V){const {lam
 /* ---- 前の泥よけ ---- */
 in_high:{n:'高く浮いた角の泥よけ',a:['ffen'],low(V){const {A,A2,C,t}=V,at=V.fen(.62,74,-32,.15,A,{dr:.1,pw:1.7,n:18,w:k=>.4+.62*Math.min(1,k*2.6)-.18*Math.max(0,k-.6),up:k=>.045+.05*Math.sin(k*3),bo:[[44,.55],[44,-.55],[-16,.6],[-16,-.6],[8,.7],[8,-.7]],ln:[[70,-28,0],[38,-26,.6],[38,-26,-.6]]}),K=V.K,i=V.P.length,z=V.fg;
   for(const s of[1,-1]){const q=V.px(...V.fk(.47,0));K.path([at(6,s*.55,-.012),at(-14,s*.8,-.05),[q[0],q[1],s*z]],.018,C.D2,8);}V.mk(i,'',0);const g=V.P.length;for(const k of[30,12,-6])K.path([-.42,-.2,0,.2,.42].map(v=>at(k,v,.004)),.012,shadeHex(A2,.8),5);V.mk(g,A2);}},
-in_long:{n:'長く巻いた丸い泥よけ',a:['ffen'],low(V){V.fen(.57,58,-104,.15,V.A,{dr:.075,w:t=>.72+.32*Math.sin(Math.min(1,t*1.6+.15)*1.57),up:t=>t<.12?.02*(1-t/.12):0,bo:[[50,0],[20,.5],[20,-.5],[-95,.6],[-95,-.6],[-60,.7],[-60,-.7]],st:[-70,25],ln:[[52,-98,.62],[52,-98,-.62]]});V.pil([[-10,-76],[-4,-72],[-2,-92],[-12,-95]],.13,V.C.X,{r:.008});}},
+in_long:{n:'長く巻いた丸い泥よけ',a:['ffen'],low(V){const at=V.fen(.57,58,-104,.15,V.A,{dr:.075,w:t=>.72+.32*Math.sin(Math.min(1,t*1.6+.15)*1.57),up:t=>t<.12?.02*(1-t/.12):0,bo:[[50,0],[20,.5],[20,-.5],[-95,.6],[-95,-.6],[-60,.7],[-60,-.7]],st:[-70,25],ln:[[52,-98,.62],[52,-98,-.62]]});const a=at(-102,0),i=V.P.length;V.K.cbox(a[0]-.012,a[1]-V.R*.42,-.12,a[0]+.012,a[1]+.05,.12,.006,V.C.X);V.mk(i,V.C.X,0);}},
 in_blade:{n:'銀の大きな刃の泥よけ',a:['ffen'],low(V){V.fen(.655,66,-30,.175,V.C.LG,{dr:.15,pw:2.2,w:t=>.45+.6*Math.min(1,t*2),up:t=>.03*(1-t),bo:[[-22,.8],[-22,-.8],[-8,.8],[-8,-.8]],ln:[[60,-26,0],[50,-26,.55],[50,-26,-.55]],st:[-18]});V.fen(.56,-46,-108,.13,V.C.LG,{dr:.05,st:[-90]});}},
 in_wire:{n:'針金の枠の付いた泥よけ',a:['ffen'],low(V){const at=V.fen(.57,46,-92,.15,V.A,{dr:.06,bo:[[40,.5],[40,-.5],[0,.6],[0,-.6],[-80,.6],[-80,-.6]],st:[-60,20]}),K=V.K,i=V.P.length,c=V.C.D3;for(const s of[1,-1]){K.path([at(40,s*.75,0),at(44,s*.8,.1),at(20,s*.9,.13),at(-8,s*.8,.12),at(-14,s*.75,0)],.009,c,7);K.tube(at(12,s*.85,0),at(12,s*.88,.13),.008,c,7);}K.tube(at(44,-.8,.1),at(44,.8,.1),.009,c,7);K.tube(at(-8,-.8,.12),at(-8,.8,.12),.009,c,7);K.path([at(16,-.88,.13),at(16,-.6,.2),at(16,.6,.2),at(16,.88,.13)],.009,c,7);V.mk(i,c,0);}},
 in_lamps:{n:'灯り二つの泥よけ',a:['ffen'],low(V){const at=V.fen(.58,48,-100,.155,V.A,{dr:.07,w:t=>.8+.25*Math.sin(t*3.1),bo:[[42,0],[0,.6],[0,-.6],[-90,.6],[-90,-.6]],st:[-75]}),K=V.K,I=V.I,i=V.P.length;K.tube(at(18,-.95,.07),at(18,.95,.07),.022,I.RU,10);for(const s of[1,-1]){K.tube(at(18,s*.35,-.01),at(18,s*.35,.07),.02,V.C.D2,8);const a=at(18,s*.8,.1),f=at(26,s*.8,.1),d=norm([f[0]-a[0],0,0]);K.cbox(a[0]-.05,a[1]-.045,a[2]-.05,a[0]+.05,a[1]+.045,a[2]+.05,.016,I.RU);K.tube([a[0]-.05,a[1],a[2]],[a[0]-.09,a[1],a[2]],.044,I.CH,14);K.glow([a[0]-.088,a[1],a[2]],[a[0]-.105,a[1],a[2]],.038,'#f0962c',14);}V.mk(i,'',0);}},
@@ -168,20 +178,21 @@ iw_stud:{n:'鋲だらけの緑の円盤',a:['whf','whr'],wh:'stud'},iw_bowl:{n:'
 ip_twin:{n:'緑の二本足の台',a:['peg'],st:{b:.62,two:1,c:0,g:'#565962'},main(V){ybPegs(V,.42);V.bx(54,-44,70,-34,-.1,.1,V.C.D2,.014);V.t([[62,-34,0],[62,-24,0]],.03,V.C.D2);}},
 ip_guard:{n:'輪の付いた長い足掛け',a:['peg'],st:{b:.66,c:'#a9adac',g:'#8c5c40'},main(V){const {t,C}=V;ybPegs(V,.42);t([[42,-24.5,.2],[24,-26,.26],[20,-34,.28],[24,-42,.26],[60,-42,.22],[66,-36,.14]],.015,C.LG);t([[24,-26,.26],[24,-42,.26]],.012,C.LG);t([[66,-36,.14],[66,-34,0]],.02,C.D2);}}};
 /* ---- 1枚の絵の部品をまとめて ---- */
+// fr＝骨格
 const CYSET={
-  i68:{n:'革の覆いの林道車',t:{face:'if_visor',ffen:'in_high',fork:'ik_rivet',bar:'ih_cube',tank:'it_leaf',seat:'is_step',eng:'ie_blue',exh:'ix_crank',cov:'ic_leather',box:'none',tail:'il_stack',arm:'ia_tri',whf:'cast',whr:'cast',peg:'ip_guard'}},
-  i69:{n:'布かばんの軍用車',t:{face:'std',ffen:'in_long',fork:'ik_gaiter',bar:'ih_chrome',tank:'it_army',seat:'is_red',eng:'ie_tall',exh:'std',cov:'ic_case',box:'ib_bags',tail:'il_rack',arm:'std',whf:'iw_stud',whr:'iw_stud',peg:'ip_guard'}},
-  i70:{n:'太いばねの青い車',t:{face:'if_twin',ffen:'none',fork:'ik_spring',bar:'std',tank:'it_two',seat:'std',eng:'ie_vtwin',exh:'ix_long',cov:'none',box:'none',tail:'il_rack',arm:'ia_spring',whf:'iw_gold',whr:'iw_gold',peg:'std'}},
-  i71:{n:'銀の二本筒の車',t:{face:'if_four',ffen:'in_blade',fork:'ik_gaiter',bar:'std',tank:'std',seat:'is_step',eng:'ie_vtwin',exh:'ix_duo',cov:'ic_rib',box:'none',tail:'il_rack',arm:'std',whf:'iw_bowl',whr:'iw_bowl',peg:'ip_guard'}},
-  i72:{n:'一体の胴と殻の尾の車',t:{face:'if_hat',ffen:'in_slab',fork:'ik_ladder',bar:'ih_chrome',tank:'it_mono',seat:'is_bucket',eng:'ie_tall',exh:'ix_belly',cov:'none',box:'none',tail:'il_shell',arm:'ia_gold',whf:'b2',whr:'b2',peg:'ip_guard'}},
-  i73:{n:'特大の灯りと玉の車',t:{face:'if_drum',ffen:'in_wire',fork:'ik_wrap',bar:'ih_cube',tank:'it_ball',seat:'is_long',eng:'ie_boxer',exh:'ix_crank',cov:'none',box:'none',tail:'il_fender',arm:'std',whf:'b4',whr:'b4',peg:'std'}},
-  i74:{n:'樽の頭の車',t:{face:'if_barrel',ffen:'in_lamps',fork:'ik_spring',bar:'std',tank:'it_arch',seat:'is_tub',eng:'ie_vtwin',exh:'ix_belly',cov:'ic_case',box:'none',tail:'il_fender',arm:'ia_spring',whf:'iw_slot',whr:'iw_slot',peg:'ip_guard'}},
-  i75:{n:'盾の板と道具箱の車',t:{face:'if_stalk',ffen:'none',fork:'ik_gaiter',bar:'ih_cube',tank:'it_shield',seat:'is_quilt',eng:'ie_robo',exh:'ix_hose',cov:'ic_gear',box:'ib_tool',tail:'il_rack',arm:'ia_tri',whf:'iw_slot',whr:'iw_slot',peg:'std'}},
-  i76:{n:'山積みの荷の車',t:{face:'std',ffen:'none',fork:'std',bar:'std',tank:'it_army',seat:'is_quilt',eng:'ie_vtwin',exh:'none',cov:'none',box:'ib_tower',tail:'il_rack',arm:'ia_chain',whf:'iw_bowl',whr:'iw_bowl',peg:'ip_twin'}},
-  i77:{n:'しずくの灯りの車',t:{face:'if_rim',ffen:'none',fork:'ik_rivet',bar:'ih_cube',tank:'it_leaf',seat:'std',eng:'ie_blue',exh:'none',cov:'none',box:'ib_roll',tail:'il_rack',arm:'ia_tri',whf:'iw_mesh',whr:'iw_mesh',peg:'std'}},
-  i78:{n:'背の高い椅子の車',t:{face:'if_arch',ffen:'none',fork:'ik_ladder',bar:'std',tank:'it_crate',seat:'is_chair',eng:'ie_robo',exh:'ix_crank',cov:'none',box:'ib_trunk',tail:'none',arm:'ia_spring',whf:'std',whr:'std',peg:'ip_guard'}},
-  i79:{n:'三つ目と金の腕の車',t:{face:'if_triple',ffen:'none',fork:'ik_ladder',bar:'ih_chrome',tank:'it_arch',seat:'is_banana',eng:'ie_case',exh:'none',cov:'none',box:'none',tail:'il_hoop',arm:'ia_gold',whf:'cast',whr:'cast',peg:'ip_twin'}},
-  i80:{n:'長い黒い席と樽の管の車',t:{face:'if_hat',ffen:'in_long',fork:'ik_rivet',bar:'ih_red',tank:'none',seat:'is_long',eng:'ie_blue',exh:'ix_barrel',cov:'none',box:'none',tail:'il_hoop',arm:'ia_tri',whf:'iw_gold',whr:'iw_gold',peg:'std'}}};
+  i68:{n:'革の覆いの林道車',fr:'sh',t:{face:'if_visor',ffen:'in_high',fork:'ik_rivet',bar:'ih_cube',tank:'it_leaf',seat:'is_step',eng:'ie_blue',exh:'ix_crank',cov:'ic_leather',box:'none',tail:'il_stack',arm:'ia_tri',whf:'cast',whr:'cast',peg:'ip_guard'}},
+  i69:{n:'布かばんの軍用車',fr:'sh',t:{face:'std',ffen:'in_long',fork:'ik_gaiter',bar:'ih_chrome',tank:'it_army',seat:'is_red',eng:'ie_tall',exh:'std',cov:'ic_case',box:'ib_bags',tail:'il_rack',arm:'std',whf:'iw_stud',whr:'iw_stud',peg:'ip_guard'}},
+  i70:{n:'太いばねの青い車',fr:'sh',t:{face:'if_twin',ffen:'none',fork:'ik_spring',bar:'std',tank:'it_two',seat:'std',eng:'ie_vtwin',exh:'ix_long',cov:'none',box:'none',tail:'il_rack',arm:'ia_spring',whf:'iw_gold',whr:'iw_gold',peg:'std'}},
+  i71:{n:'銀の二本筒の車',fr:'sh',t:{face:'if_four',ffen:'in_blade',fork:'ik_gaiter',bar:'std',tank:'std',seat:'is_step',eng:'ie_vtwin',exh:'ix_duo',cov:'ic_rib',box:'none',tail:'il_rack',arm:'std',whf:'iw_bowl',whr:'iw_bowl',peg:'ip_guard'}},
+  i72:{n:'一体の胴と殻の尾の車',fr:'sh',t:{face:'if_hat',ffen:'in_slab',fork:'ik_ladder',bar:'ih_chrome',tank:'it_mono',seat:'is_bucket',eng:'ie_tall',exh:'ix_belly',cov:'none',box:'none',tail:'il_shell',arm:'ia_gold',whf:'b2',whr:'b2',peg:'ip_guard'}},
+  i73:{n:'特大の灯りと玉の車',fr:'sh',t:{face:'if_drum',ffen:'in_wire',fork:'ik_wrap',bar:'ih_cube',tank:'it_ball',seat:'is_long',eng:'ie_boxer',exh:'ix_crank',cov:'none',box:'none',tail:'il_fender',arm:'std',whf:'b4',whr:'b4',peg:'std'}},
+  i74:{n:'樽の頭の車',fr:'sh',t:{face:'if_barrel',ffen:'in_lamps',fork:'ik_spring',bar:'std',tank:'it_arch',seat:'is_tub',eng:'ie_vtwin',exh:'ix_belly',cov:'ic_case',box:'none',tail:'il_fender',arm:'ia_spring',whf:'iw_slot',whr:'iw_slot',peg:'ip_guard'}},
+  i75:{n:'盾の板と道具箱の車',fr:'sh',t:{face:'if_stalk',ffen:'none',fork:'ik_gaiter',bar:'ih_cube',tank:'it_shield',seat:'is_quilt',eng:'ie_robo',exh:'ix_hose',cov:'ic_gear',box:'ib_tool',tail:'il_rack',arm:'ia_tri',whf:'iw_slot',whr:'iw_slot',peg:'std'}},
+  i76:{n:'山積みの荷の車',fr:'sh',t:{face:'std',ffen:'none',fork:'std',bar:'std',tank:'it_army',seat:'is_quilt',eng:'ie_vtwin',exh:'none',cov:'none',box:'ib_tower',tail:'il_rack',arm:'ia_chain',whf:'iw_bowl',whr:'iw_bowl',peg:'ip_twin'}},
+  i77:{n:'しずくの灯りの車',fr:'sh',t:{face:'if_rim',ffen:'none',fork:'ik_rivet',bar:'ih_cube',tank:'it_leaf',seat:'std',eng:'ie_blue',exh:'none',cov:'none',box:'ib_roll',tail:'il_rack',arm:'ia_tri',whf:'iw_mesh',whr:'iw_mesh',peg:'std'}},
+  i78:{n:'背の高い椅子の車',fr:'sh',t:{face:'if_arch',ffen:'none',fork:'ik_ladder',bar:'std',tank:'it_crate',seat:'is_chair',eng:'ie_robo',exh:'ix_crank',cov:'none',box:'ib_trunk',tail:'none',arm:'ia_spring',whf:'std',whr:'std',peg:'ip_guard'}},
+  i79:{n:'三つ目と金の腕の車',fr:'sh',t:{face:'if_triple',ffen:'none',fork:'ik_ladder',bar:'ih_chrome',tank:'it_arch',seat:'is_banana',eng:'ie_case',exh:'none',cov:'none',box:'none',tail:'il_hoop',arm:'ia_gold',whf:'cast',whr:'cast',peg:'ip_twin'}},
+  i80:{n:'長い黒い席と樽の管の車',fr:'sh',t:{face:'if_hat',ffen:'in_long',fork:'ik_rivet',bar:'ih_red',tank:'none',seat:'is_long',eng:'ie_blue',exh:'ix_barrel',cov:'none',box:'none',tail:'il_hoop',arm:'ia_tri',whf:'iw_gold',whr:'iw_gold',peg:'std'}}};
 /* ---- ボタンの絵 ---- */
 function cyIllIcon(a,k){const key=ybIc(a,k),set=a==='all'?CYSET[k]:null,P=[],sv=[FY,CFG.cybd,CFG.cypt];try{delete CFG.cypt;FY=CYPD.fy0;withCol('#7d8f68',()=>{const one=(b,s)=>{const d=cyDef(b);if(!d)return;const ic=CYNP[b];
       if(/^wh/.test(s)){const w=ybWheelP((CYBD[b]||ic).wh,YBR,.24);for(const p of w)P.push(ybTurn(p,v=>[v[2],v[1]+.5,(s==='whf'?.6:-1.6)+v[0]]));return;}

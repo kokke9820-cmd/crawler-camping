@@ -22,7 +22,8 @@ const cyFork=()=>tireMode()&&tirePts().find(q=>q.mnt==='fork'&&q.D===FRONT);
 const cyHead=q=>{const d=q.D===FRONT&&cyBd();return d?[FRONT*(L/2-d.hb),FY+.5]:cyHead0(q);};
 const cyHead0=q=>[q.x-q.D*q.R*.75,FY+(cyFrame()?.5:.3)];           // フォークの付け根（回る軸）の x と高さ
 // 車体の底の高さ
-const cyClr=q=>cyBd()?cyBd().fy0-.35+(q.R-YBR)*.7:cyFrame()?q.R*.72:q.R*.95;
+let CYLO=0; // 1＝走りの計算の間（車体の形で高くなった分を数えない）
+const cyClr=q=>cyBd()&&!CYLO?cyBd().fy0-.35+(q.R-YBR)*.7:cyFrame()?q.R*.72:q.R*.95;
 
 /* ---- 車輪の付け根を描く（drawTires から。S＝ハンドルの切れ角も入れた行列） ---- */
 let CYST=0;
@@ -103,7 +104,7 @@ function cyFrameParts(base,cl){const hm=(i,j)=>i>=0&&j>=0&&i<L&&j<W&&HMASK[j*L+(
   if(cyKind()==='two'&&!bd)base.push(boxPart(-.06,yB-.06,-.31,.06,yB+.02,-.23,'#3a3a36'));}
 // 停まっている二輪のスタンド（車輪を自由に動かしても、車体に付いたまま）
 {const _d=drawTires;drawTires=function(VM){_d.apply(this,arguments);cyStand(VM,tireUnit());};}
-function cyStand(VM,U){if(cyKind()!=='two'||DRIVE.on&&(speedNow>.1||VEH.tip))return;{const k=cySrc('peg');if(cyDef(k)){ybStand(k,VM);return;}}const y=effClear(),z=W/2*.55;tBeam(VM,U.rod,[0,y+.04,-z],[-.1*FRONT,.03,-z-.3],.045);tBeam(VM,U.iron,[-.17*FRONT,.02,-z-.3],[-.03*FRONT,.02,-z-.3],.1,.03);}
+function cyStand(VM,U){if(cyKind()!=='two'||DRIVE.on&&(speedNow>.1||VEH.tip))return;{const k=cySrc('peg');if(cyDef(k)){ybStand(k,VM);return;}}const sh=!!CYFRM[cyBase()],y=sh?FY-.52:effClear(),z=sh?.1:W/2*.55,x=sh?FRONT*(L/2-.5):0;tBeam(VM,U.rod,[x,y+.04,-z],[x-.1*FRONT,.03,-z-.3],.045);tBeam(VM,U.iron,[x-.17*FRONT,.02,-z-.3],[x-.03*FRONT,.02,-z-.3],.1,.03);}
 
 /* ---- またがる席 ---- a＝左右、b＝前から後ろ */
 const cyBarsHere=it=>{const q=cyFork();if(!q||!it)return false;const p=g2w(...l2g(it,.5,0));return Math.abs(p[1]-q.zc)<.3&&Math.abs(p[0]-FRONT*L/2)<.3;}; // フォークにハンドルが付く席か
@@ -154,7 +155,7 @@ function cyEngineAt(e,P1){const hr=cyCan()&&ybCell(e.i)&&(cyBd()||cyMixed()),eo=
 /* ---- 走り：傾きと倒れ方（作者が1Aを選択：ふだんは自動で釣り合い、限界を超えると倒れる） ---- */
 // 地面ごとの、曲がるときに倒れずにいられる傾き（度）：道・固い地面・岩場・砂・泥
 const CYG=[48,43,32,24,17],CYSIDE=[34,32,28,24,20];
-{const _l=mobLimits;mobLimits=function(){const r=_l();if(cyKind()==='two')r.tip=CYSIDE[1];return r;};}
+{const _l=mobLimits;mobLimits=function(){const q=cyBd()?tirePts().find(t=>t.mnt==='arm'):null,y=FY;let r;try{if(q){CYLO=1;FY=Math.min(y,effClear()+.35);}r=_l();}finally{FY=y;CYLO=0;}if(cyKind()==='two')r.tip=CYSIDE[1];return r;};} // 車体6種類・短い骨格は見た目だけ：高くなった分で、登れる坂を変えない
 // 1コマの傾き。side＝横の坂（rad）。返す値＝車体の傾き（曲がる内側へ）
 function cyLean(side){const c=mvSurf(surfAt(VEH.x,VEH.z)).c,v=VEH.v*FRONT/MVW/3.6*1.1,a=Math.atan(v*(VEH.om||0)/9.8*TN.cyL),lim=(TN.cyG*CYG[c])*Math.PI/180;VEH.cy={side,a,lim,c};return clamp(a,-lim*1.08,lim*1.08)+side*.12;}
 function cyFall(s,why){VEH.tip={s:s||1,ax:'r'};VEH.v=0;mobHurt(s>0?'L':'R',12);toast(`二輪が倒れました（${why}）。「起こす」で起こせます`);}
