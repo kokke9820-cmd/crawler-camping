@@ -53,7 +53,7 @@ float hdHL(float a){const vec2 T[15]=vec2[15](vec2(0.,.062),vec2(22.,.065),vec2(
 float hSg(vec2 p,vec2 a,vec2 b,float w0,float w1){vec2 v=p-a,d=b-a;float t=clamp(dot(v,d)/dot(d,d),0.,1.),r=length(v-d*t),aa=fwidth(r)*.8+1e-6;return clamp(.5+(mix(w0,w1,t)-r)/aa,0.,1.);}
 vec3 humHead(vec4 h,vec3 n){vec3 p=vec3(h.x,(h.y-10.)*.1,h.z),skin=uHA[0].rgb,hair=uHA[1].rgb,c=skin,ink=mix(skin*.20,vec3(.055,.045,.11),.65);float x=abs(p.x),fem=uHA[0].w,dn=0.;int hst=int(uHA[1].w+.5),brd=int(uHA[9].y+.5);
   if(h.w<-1.5)return humFlat(skin,n);// 耳
-  if(vCol.b<.5){float d=p.y-(-.120-.34*(p.z+.030));dn=clamp(.5+d/(fwidth(d)+1e-6),0.,1.);return humFlat(c*mix(vec3(1.),vec3(.53,.44,.55),dn),n);}
+  if(vCol.b<.5){float ff=hS(-.125,-.075,p.z),d=p.y-(-.120-.34*(p.z+.030)-ff*(.016*exp(-pow((p.x+.012)*26.,2.))-.30*(p.x+.012)-.006));dn=clamp(.5+d/(fwidth(d)+1e-6),0.,1.);/* あごの影：あごの丸みのとおりに下へふくらみ、光の反対側へ流れる（水平に切ると首輪に見える） */return humFlat(c*mix(vec3(1.),vec3(.64,.54,.66),dn),n);}
   {float d=vCol.g-.62+.10*exp(-x*x*14000.);/* あご先に細いとがりを残さない */dn=clamp(.5+d/(fwidth(d)+1e-5),0.,1.)*step(p.y,mix(-.078,-.046,hS(.016,.034,x)));}
   {float d=vCol.r-.5;dn=max(dn,.82*clamp(.5+d/(fwidth(d)+1e-5),0.,1.));}// 前髪と帽子の影
   float an=(vTx.x-.05)/.9*180.,fr=step(-.045,p.z);vec2 u=vec2(x,p.y),w=vec2(x*.80,p.y*1.15);
@@ -70,7 +70,7 @@ vec3 humHead(vec4 h,vec3 n){vec3 p=vec3(h.x,(h.y-10.)*.1,h.z),skin=uHA[0].rgb,ha
       if(uHA[17].x>.15)c=mix(c,ink,hSg(u,vec2(.0082*k,-.0350),vec2(.0088*k,-.0290),.0005,.0002)*hS(.15,.5,uHA[17].x)*.8);// 広い小鼻
       if(br>.2){float q=hS(.2,1.3,br);c=mix(c,skin*.50,hSg(p.xy,vec2(.0062,-.002-.006*(1.-q)),vec2(.0058,-.0260),.0002,.0003+.0005*q)*(.35+.5*q));}}// 鼻すじ
     // こけたほお・深い目のくぼみ：陰の形
-    {float ho=hS(.50,1.3,uHA[12].w);if(ho>.0){float q=(p.y+.045)/.025,d=.0062*ho*(1.-q*q)-abs(x-.0515-(p.y+.045)*.38);c=mix(c,c*vec3(.92,.86,.88),hS(-.0008,.0032,d));}
+    {float ho=hS(.70,1.5,uHA[12].w)*mix(1.,.45,fem);if(ho>.0){float q=(p.y+.045)/.025,d=.0062*ho*(1.-q*q)-abs(x-.0515-(p.y+.045)*.38);c=mix(c,c*vec3(.92,.86,.88),hS(-.0008,.0032,d));}
      float dz=hS(.2,1.2,uHA[17].w);if(dz>0.){float d=.0050*dz-length((u-vec2(.0165,.0085))*vec2(.62,1.));c=mix(c,c*vec3(.88,.81,.85),hS(0.,.0030,d));}}
     // しわ
     float wr=uHA[15].y;if(wr>.04){float g=hSg(u,vec2(.0165,-.034),vec2(.0235,-.054),.0004,.0007);if(wr>.55)g=max(g,hSg(vec2(x,p.y+x*x*3.),vec2(0.,.044),vec2(.026,.044),.0006,.0003));if(wr>.75)g=max(g,hSg(vec2(x,p.y+x*x*3.),vec2(0.,.053),vec2(.020,.053),.0006,.0003));c=mix(c,skin*.42,g*hS(.04,.5,wr)*.85);
@@ -90,12 +90,13 @@ vec3 hCl(vec3 c){return mix(vec3(dot(c,vec3(.30,.59,.11))),c,.80)*.86;}
 vec3 hTone(vec3 c,vec3 n){float d=dot(n,normalize(vec3(uLD.x,uLD.y+.25,uLD.z)));return c*mix(vec3(.70,.66,.80),vec3(1.),hS(-.10,-.02,d));}
 /* しわの絵（js/human-wear.js の hmFoldTex が起動のときに1度だけ描く）：r＝陰・g＝線。c＝欄の左下・z＝欄の大きさ・u＝欄の中の場所（0〜1）。
    1本ずつ計算で描くより軽く、線がなめらかになる */
-vec2 hFt(vec2 c,vec2 z,vec2 u){vec2 q=clamp(u,.006,.994)*z;return textureGrad(uSkin,c+q,dFdx(u)*z*.8,dFdy(u)*z*.8).rg;}
+/* 絵は左右に2組あり、人ごとに組と位置・強さを変える（uHA[11].w＝人の番号 0〜1）。全員に同じしわが並ばないように */
+vec2 hFt(vec2 c,vec2 z,vec2 u){float sd=uHA[11].w;c.x=c.x*.5+step(.5,sd)*.5;z.x*=.5;float r=fract(sd*7.3),r2=fract(sd*17.9);u.y+=.028*(r-.5)*sin(u.y*6.28)+.020*(r2-.5)*sin(u.x*5.+sd*9.)*step(.05,u.y);vec2 q=clamp(u,.006,.994)*z;return textureGrad(uSkin,c+q,dFdx(u)*z*.8,dFdy(u)*z*.8).rg;}
 /* 服（形は js/human-wear.js）。gm＝布の番号、A＝向き（0 前〜1 後ろ）、O＝外側が＋ */
 vec3 humWear(int gm,vec4 h,vec3 p,float yn,vec3 n){int ts=int(uHA[2].w+.5);float s=h.w,arm=step(.03,s),x=abs(p.x),A=clamp((vTx.x-.05)/.9,0.,1.),O=(vTx.y-.02)/.4*2.-1.,sg=O<0.?-1.:1.,fs=0.,fi=0.,ln=0.;
   vec3 top=hCl(uHA[2].rgb),c=gm==1?hCl(uHA[3].rgb):gm==2?top:gm==3?hCl(uHA[11].rgb):gm==4?uHA[4].rgb:gm==5?uHA[5].rgb:gm==8?hCl(uHA[11].rgb)*.80:top*.76;
   p.y=min(vCol.b,1.)*2.2;if(vCol.b>1.)return c*vec3(.42,.38,.50);// 布の切り口と裏
-  float bk=step(.5,A),ho=asin(clamp(O,-1.,1.))/3.1416+.5;vec2 fo=arm>.5?hFt(vec2(0.,bk*.5),vec2(.25,.5),vec2(ho,s*.5)):yn<2.95?hFt(vec2(.25,bk*.5),vec2(.25,.5),vec2(ho,(yn-1.)*.5)):hFt(vec2(.5,bk*.5),vec2(.5,.5),vec2(p.x*2.5+.5,(p.y-uHY[3]+.10)/(uHY[6]-uHY[3]+.12)));fs=fo.x;fi=fo.y;
+  float bk=step(.5,A),ho=asin(clamp(O,-1.,1.))/3.1416+.5;vec2 fo=arm>.5?hFt(vec2(0.,bk*.5),vec2(.25,.5),vec2(ho,s*.5)):yn<2.95?hFt(vec2(.25,bk*.5),vec2(.25,.5),vec2(ho,(yn-1.)*.5)):hFt(vec2(.5,bk*.5),vec2(.5,.5),vec2(p.x*2.5+.5,(p.y-uHY[3]+.10)/(uHY[6]-uHY[3]+.12)));{float am=.72+.38*fract(uHA[11].w*29.7);fs=fo.x*am;fi=fo.y*am;}if(gm==4||gm==5){fs=0.;fi=0.;}/* 革とゴムには布のしわを出さない */
   if(gm==1||gm==2&&yn<3.6&&arm<.5&&ts==1){// ズボン
     if(yn<2.95)ln=max(ln,hL(A-.52,.0032)*step(0.,O));
     if(yn>2.4){vec2 w=vec2(x,p.y-uHY[3]);if(A<.5)ln=max(ln,max(hL(p.x,.0009)*step(-.045,w.y),hL(p.x-.018,.0008)*step(-.02,w.y)));

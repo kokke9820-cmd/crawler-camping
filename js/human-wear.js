@@ -46,9 +46,9 @@ function hmWear(G,q){const {b,L,P,h,nv,kS,lod,S,met,boot,ts}=q,My=S.Y,ss=hmSS,fe
  const hem=[3.02,3.62,3.22,3.10,3.30][ts],bt=[1.42,1.80,1.12][boot],sl=ts===3?.60:1.93,yA=q.yA,lays=[];
  const mk=(fn,dn,wn,o)=>{const f=FL(-1),d=FL(),w=FL();for(let i=0;i<nv;i++){if(eye(i))continue;f[i]=fn(i);if(f[i]>-.12){/* 切る線の外側の点も同じだけ浮かせる（浮かせないと、すそが下の布にもぐってギザギザになる） */d[i]=dn(i)*(.6+.4*kS);w[i]=wn(i);}}const l=hmLayer(q,Object.assign({f,d,w},o||{}));for(let i=0;i<nv;i++)if(f[i]>-.3)f[i]=fn(i,l.X);/* 切る高さは、着たあとの布の高さで決め直す（すそが水平になる） */lays.push(l);return l;};
  // ズボン
- const PT=mk((i,X)=>arm(i)?-1:Math.min(PY(i,bt-.10,X),-PY(i,3.98,X)),i=>{const y=h[i*4+1];return .009+.010*ss(2.5,3,y)*(1-ss(3.2,3.7,y))+.010*ss(2.4,1.75,y)*(1-ss(2.2,2.7,y))+(boot===2?.012:.016)*Math.exp(-(((y-(bt+.14))/.13)**2));},i=>.95,{hang:.62,hy:[yA(met(2.75)),yA(met(4.0))]});
+ const PT=mk((i,X)=>arm(i)?-1:Math.min(PY(i,bt-.10,X),-PY(i,3.98,X)),i=>{const y=h[i*4+1];return .009+.010*ss(2.5,3,y)*(1-ss(3.2,3.7,y))+.010*ss(2.4,1.75,y)*(1-ss(2.2,2.7,y))+[.016,0,.012][boot]*Math.exp(-(((y-(bt+.14))/.13)**2));},i=>.95,{hang:.62,hy:[yA(met(2.75)),yA(met(4.0))]});
  // 靴の筒・手袋
- const BT=boot===2?null:mk((i,X)=>arm(i)?-1:Math.min(-PY(i,bt,X),(h[i*4+1]-.62)*.09),i=>[.010,.017,.008][boot],i=>.6);
+ const BT=boot===2?null:mk((i,X)=>arm(i)?-1:Math.min(-PY(i,bt,X),(h[i*4+1]-.62)*.09),i=>[.010,.017,.008][boot],i=>.6,boot===1?{under:[PT],gap:.007}:{});/* ゴム長はズボンの上からはく */
  const GV=L.glove?mk(i=>arm(i)?-armF(i,1.80):-1,i=>h[i*4+3]<2.02?.0125:.0032,i=>h[i*4+3]<2?.5:0):null;
  // 上の服
  const topF=(u,hm)=>(i,X)=>Math.min(arm(i)?1:PY(i,hm,X),arm(i)?1:nl(i),armF(i,u)),D0=[.017,.015,.008,.012,.019][ts];
@@ -60,10 +60,10 @@ function hmWear(G,q){const {b,L,P,h,nv,kS,lod,S,met,boot,ts}=q,My=S.Y,ss=hmSS,fe
  q.hid=i=>{for(const l of lays)if(l.f[i]>.016)return true;return false;};
  const c1=ts===1,top=LOOKOPT.top[L.top];
  q.wear=()=>{hmShell(G,q,PT,c1?2:1,.010);if(BT)hmShell(G,q,BT,4,.006);if(GV)hmShell(G,q,GV,5,.006);hmShell(G,q,TP,ts===2?3:2,.011);if(VS)hmShell(G,q,VS,2,.014);
-  const k=kS,F=[0,0,1],tc=hmTint(top),dk=hmTint(top,.74),lt=hmTint(mixHex(top,'#ffffff',.35)),mt='#8f9298',pc=c1?tc:hmTint(LOOKOPT.pants[L.pants]),pd=c1?dk:shadeHex(pc,.80),Y=y=>yA(met(y)),zf=.30,pkt=(l,x,y,w,hh,o)=>{o=o||{};const D=o.d||F,U=o.U||[w*k,0,0],c=[x*k,y,o.z!=null?o.z:0];hmPatch(G,q,l,c,D,U,[0,hh*k,0],.0045,o.c||tc,{puff:.9,dep:o.dep});if(o.flap!==0)hmPatch(G,q,l,[c[0],y+hh*k*.72,c[2]],D,U.map(v=>v*1.07),[0,hh*k*.30,0],.0095,o.fc||dk,{nw:2,dep:o.dep,sh:(a,e)=>[a,e<0?e*(1-.28*Math.abs(a)):e]});if(o.btn)hmPatch(G,q,l,[c[0],y+hh*k*.56,c[2]],D,U.map(v=>v/Math.hypot(...U)*.0050*k),[0,.0050*k,0],.0125,mt,{nu:2,nw:2,dep:o.dep});};
-  const Yh=Y(hem),Yn=J('neck01')[1]-.045*k;
+  const k=kS,F=[0,0,1],RD=(a,e)=>{const m=Math.max(Math.abs(a),Math.abs(e)),l=Math.hypot(a,e)||1;return[a/l*m,e/l*m];},tc=hmTint(top),dk=hmTint(top,.74),lt=hmTint(mixHex(top,'#ffffff',.35)),mt='#8f9298',pc=c1?tc:hmTint(LOOKOPT.pants[L.pants]),pd=c1?dk:shadeHex(pc,.80),Y=y=>yA(met(y)),zf=.30,pkt=(l,x,y,w,hh,o)=>{o=o||{};const D=o.d||F,U=o.U||[w*k,0,0],c=[x*k,y,o.z!=null?o.z:0];hmPatch(G,q,l,c,D,U,[0,hh*k,0],.0045,o.c||tc,{puff:.9,dep:o.dep});if(o.flap!==0)hmPatch(G,q,l,[c[0],y+hh*k*.72,c[2]],D,U.map(v=>v*1.07),[0,hh*k*.30,0],.0095,o.fc||dk,{nw:2,dep:o.dep,sh:(a,e)=>[a,e<0?e*(1-.28*Math.abs(a)):e]});if(o.btn)hmPatch(G,q,l,[c[0],y+hh*k*.56,c[2]],D,U.map(v=>v/Math.hypot(...U)*.0050*k),[0,.0050*k,0],.0125,mt,{nu:2,nw:2,dep:o.dep,r:.0001,sh:RD});};
+  /* ボタンは丸く（四角の網のふちを円に寄せる） */const Yh=Y(hem),Yn=J('neck01')[1]-.045*k;
   if(ts!==3){/* 前立て */const y0=c1?Y(3.15):Yh+.004*k,y1=Yn,w=ts===0||ts===4?.021:.012,cy=(y0+y1)/2;hmPatch(G,q,OUT,[0,cy,0],F,[w*k,0,0],[0,(y1-y0)/2,0],.0055,ts===0||ts===4?tc:dk,{nu:2,nw:lod?6:16});
-   if(ts===0||ts===4)for(let i=0;i<5;i++)hmPatch(G,q,OUT,[0,y0+(y1-y0)*(.08+.21*i),0],F,[.0062*k,0,0],[0,.0062*k,0],.0085,mt,{nu:2,nw:2,r:.012});
+   if(ts===0||ts===4)for(let i=0;i<5;i++)hmPatch(G,q,OUT,[0,y0+(y1-y0)*(.08+.21*i),0],F,[.0062*k,0,0],[0,.0062*k,0],.0085,mt,{nu:2,nw:2,r:.0001,sh:RD});
    else{hmPatch(G,q,OUT,[0,cy,0],F,[.0036*k,0,0],[0,(y1-y0)/2,0],.0080,mt,{nu:2,nw:lod?6:16});hmPatch(G,q,OUT,[0,y1-.030*k,0],F,[.0045*k,0,0],[0,.014*k,0],.0125,mt,{nu:2,nw:2});}}
   if(ts===0||ts===4){for(const s of[-1,1])pkt(TP,s*.082,Y(4.60),.038,.044,{btn:1});if(ts===0)for(const s of[-1,1])pkt(TP,s*.094,Y(3.52),.046,.048,{btn:1});}
   if(c1){pkt(TP,-.080,Y(4.62),.036,.042,{btn:1});hmPatch(G,q,TP,[.080*k,Y(4.70),0],F,[.034*k,0,0],[0,.013*k,0],.0045,lt,{nw:2});}
@@ -71,7 +71,7 @@ function hmWear(G,q){const {b,L,P,h,nv,kS,lod,S,met,boot,ts}=q,My=S.Y,ss=hmSS,fe
   if(ts===3){hmPatch(G,q,TP,[-.058*k,Y(4.72),0],F,[.030*k,0,0],[0,.032*k,0],.0030,tc,{});}
   // すその帯・袖口の帯
   const band=(l,f0,w,th,code)=>{const f=FL(-1);for(let i=0;i<nv;i++)f[i]=f0(i);const X=l.X.slice();for(let i=0;i<nv;i++)if(f[i]>-.12)for(let c=0;c<3;c++)X[i*3+c]+=l.N[i*3+c]*th;hmShell(G,q,{X,f:l.f,f2:f,N:l.N,lg:l.lg},code,th+.012);};
-  const tcode=ts===2?3:2;if(ts===0||ts===2)band(OUT,i=>arm(i)?-1:-PY(i,ts===2?3.24:3.20,OUT.X),0,.0045,6);if(ts!==3)band(TP,i=>arm(i)?-armF(i,1.76):-1,0,.004,ts===2?8:6);if(ts===3)band(TP,i=>arm(i)?-armF(i,.55):-1,0,.0022,6);
+  const tcode=ts===2?3:2;if(BT&&boot===1)band(BT,i=>arm(i)?-1:PY(i,bt-.075,BT.X),0,.0055,4);/* ゴム長の口の縁 */if(ts===0||ts===2)band(OUT,i=>arm(i)?-1:-PY(i,ts===2?3.24:3.20,OUT.X),0,.0045,6);if(ts!==3)band(TP,i=>arm(i)?-armF(i,1.76):-1,0,.004,ts===2?8:6);if(ts===3)band(TP,i=>arm(i)?-armF(i,.55):-1,0,.0022,6);
   // ひじの当て布
   if(ts!==3&&ts!==2)for(const [e,a] of[['L',AX[0]],['R',AX[1]]]){const m=e==='L'?1:-1,d=hvN([m*.30,.30,-.9]),ax=hvN(a.d1.map((v,i)=>v+a.d2[i])),w=hvN(ax.map((v,i)=>v-d[i]*hvD(ax,d))),u=hvX(w,d);hmPatch(G,q,TP,a.l,d,u.map(v=>v*.026*k),w.map(v=>v*.050*k),.0035,dk,{});}
   // ズボン：ひざの当て布と、ももの横のポケット
@@ -81,8 +81,8 @@ function hmWear(G,q){const {b,L,P,h,nv,kS,lod,S,met,boot,ts}=q,My=S.Y,ss=hmSS,fe
  return q;}
 /* しわの絵：左から 袖・脚・胴、下の段が前、上の段が後ろ。場所は欄ごとの 0〜1（横は内側→外側、胴は右→左。縦は下が先）。
    st＝太い元 a から細い先 b へ、c を通って曲がるしわ。w＝太さ（m に近い目盛り）。線は上のふちに付く */
-function hmFoldTex(){const S=1024,cv=document.createElement('canvas');cv.width=cv.height=S;const g=cv.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,S,S);g.globalCompositeOperation='lighten';
- const cell=(x0,y0,w,h,L)=>{g.save();g.beginPath();g.rect(x0+1,y0+1,w-2,h-2);g.clip();for(const [ax,ay,cx,cy,bx,by,wd,k] of L){const P=[],n=20;for(let i=0;i<=n;i++){const t=i/n,q=(a,c,b)=>a*(1-t)**2+2*c*t*(1-t)+b*t*t;P.push([x0+q(ax,cx,bx)*w,y0+q(ay,cy,by)*h,wd*w*(1-t)**.8*Math.min(1,.35+t*5)]);}
+function hmFoldTex(){const S=1024,cv=document.createElement('canvas');cv.width=2*S;cv.height=S;const g=cv.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,2*S,S);const rr=rng(71);g.globalCompositeOperation='lighten';
+ const cell=(x0,y0,w,h,L)=>{cel1(x0,y0,w,h,L);/* 2組目：位置・長さ・太さをずらし、いくつか抜く */cel1(x0+S,y0,w,h,L.filter((_,i)=>i%4!==1).map(q=>{const r=q.slice(),j=(rr()-.5)*.13,e=.65+rr()*.75;for(const i of[1,3,5])r[i]+=j;r[3]+=(rr()-.5)*.05;r[4]=r[0]+(r[4]-r[0])*e;r[2]=r[0]+(r[2]-r[0])*e;r[6]*=.7+rr()*.55;return r;}));},cel1=(x0,y0,w,h,L)=>{g.save();g.beginPath();g.rect(x0+1,y0+1,w-2,h-2);g.clip();for(const [ax,ay,cx,cy,bx,by,wd,k] of L){const P=[],n=20;for(let i=0;i<=n;i++){const t=i/n,q=(a,c,b)=>a*(1-t)**2+2*c*t*(1-t)+b*t*t;P.push([x0+q(ax,cx,bx)*w,y0+q(ay,cy,by)*h,wd*w*(1-t)**.8*Math.min(1,.35+t*5)]);}
    const N=P.map((p,i)=>{const a=P[Math.max(0,i-1)],b=P[Math.min(n,i+1)],dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1;let o=[-dy/l,dx/l];if(o[1]<0)o=[-o[0],-o[1]];return o;}),poly=(f0,f1,c)=>{g.fillStyle=c;g.beginPath();P.forEach((p,i)=>{const d=f0(p,i);g[i?'lineTo':'moveTo'](p[0]+N[i][0]*d,p[1]+N[i][1]*d);});for(let i=n;i>=0;i--){const d=f1(P[i],i);g.lineTo(P[i][0]+N[i][0]*d,P[i][1]+N[i][1]*d);}g.closePath();g.fill();};
    poly(p=>0,p=>-p[2],'#f00');if(k!==0)poly((p,i)=>1.1*Math.sin(Math.PI*Math.min(1,.12+i/n*.88))+.2,(p,i)=>-1.1*Math.sin(Math.PI*Math.min(1,.12+i/n*.88))-.2,'#0f0');}g.restore();};
  // 縦は s・yn の目盛り。袖 0〜2、脚 1〜3
