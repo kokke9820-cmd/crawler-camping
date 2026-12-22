@@ -2772,7 +2772,9 @@ const sm01=v=>{v=clamp(v,0,1);return v*v*(3-2*v)};
 // 扉・ハッチ・仕切り壁の細かいずれ（fx）：out の n0 番目から後ろを、その区切りの真ん中を軸に動かす
 function edgeFx(out,n0,g,y0,fx){const M=fpM(fx,[(g.a[0]+g.b[0])/2,y0+CABH/2,(g.a[1]+g.b[1])/2]);if(M)xfParts(out.slice(n0),M);return M;}
 function xfParts(parts,M){const P=p=>[M[0]*p[0]+M[4]*p[1]+M[8]*p[2]+M[12],M[1]*p[0]+M[5]*p[1]+M[9]*p[2]+M[13],M[2]*p[0]+M[6]*p[1]+M[10]*p[2]+M[14]];
-  const N=n=>{const v=[M[0]*n[0]+M[4]*n[1]+M[8]*n[2],M[1]*n[0]+M[5]*n[1]+M[9]*n[2],M[2]*n[0]+M[6]*n[1]+M[10]*n[2]];const l=Math.hypot(...v)||1;return v.map(x=>x/l)};
+  // 縦横の倍率が違うとき（幅・高さ・長さを別々に変えた部品）は、面の向きがずれないように、伸ばした分を逆に掛ける
+  let R=M;const l2=k=>M[k]*M[k]+M[k+1]*M[k+1]+M[k+2]*M[k+2],qa=l2(0),qb=l2(4),qc=l2(8);if(Math.max(qa,qb,qc)>Math.min(qa,qb,qc)*1.002){R=Array.from(M);for(let q=0;q<3;q++){R[q]/=qa;R[4+q]/=qb;R[8+q]/=qc;}}
+  const N=n=>{const v=[R[0]*n[0]+R[4]*n[1]+R[8]*n[2],R[1]*n[0]+R[5]*n[1]+R[9]*n[2],R[2]*n[0]+R[6]*n[1]+R[10]*n[2]];const l=Math.hypot(...v)||1;return v.map(x=>x/l)};
   for(const p of parts){for(const f of p.faces){f.v=f.v.map(P);f.n=N(f.n);if(f.fc)f.fc=P(f.fc);}const c=P([p.cx,p.cy,p.cz]);p.cx=c[0];p.cy=c[1];p.cz=c[2];
     if(p.lines)for(const g of p.lines){g.segs=g.segs.map(([u,v])=>[P(u),P(v)]);if(g.c)g.c=P(g.c);if(g.n)g.n=N(g.n);}}}
 const mRz=(px,py,a)=>M4.mul(M4.tr(px,py,0),M4.mul(M4.rz(a),M4.tr(-px,-py,0)));

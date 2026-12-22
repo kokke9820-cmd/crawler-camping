@@ -2242,7 +2242,7 @@ function w4Front(out,A,w,k){const {CH,GY,DK,BK,RB,AM,OR}=W4,col=shadeHex(CAB,1.0
   Fr.bolts(0.12,yb-0.08,w-0.12,yb-0.08,0,Math.max(4,Math.round(w*5)),0.018);
   const mirror=(st)=>{for(const {g} of sides){const U=d=>g<0?-d:w+d;const M=pkit((u,v,o)=>A(U(u),v,o),out);
       if(st==='orange'){M.tube([[-0.03,1.05,ob*0.6],[0.26,1.12,ob*0.75],[0.3,1.2,ob*0.75],[0.3,1.95,ob*0.75],[0.24,2.02,ob*0.72],[-0.03,1.98,ob*0.45]],0.024,8,GY);M.pan(0.12,0.42,1.28,1.78,0.06,ob*0.75-0.02,ob*0.75+0.07,OR,null,0.85);M.frame(0.11,0.43,1.27,1.79,0.07,0.03,ob*0.75-0.03,ob*0.75+0.04,DK);M.box(0.16,0.38,1.33,1.73,ob*0.75-0.034,ob*0.75-0.028,'#9ab8cc',{em:1});}
-      else if(st==='box'){M.tube([[-0.03,1.2,ob*0.55],[0.2,1.2,ob*0.65]],0.03,8,DK);M.tube([[-0.03,1.45,ob*0.45],[0.2,1.42,ob*0.65]],0.022,8,DK);M.pan(0.12,0.44,1.15,1.52,0.07,ob*0.65-0.06,ob*0.65+0.08,GY,null,0.82);M.box(0.16,0.4,1.2,1.47,ob*0.65-0.066,ob*0.65-0.058,'#9ab8cc',{em:1});M.poly(M.ci(0.12,1.08,0.035,8),ob*0.6,ob*0.66,AM,{em:1,glow:0.5});}
+      else if(st==='box'){M.tube([[-0.03,1.2,ob*0.55],[0.2,1.2,ob*0.65]],0.03,8,DK);M.tube([[-0.03,1.45,ob*0.45],[0.2,1.42,ob*0.65]],0.022,8,DK);M.pan(0.12,0.44,1.15,1.52,0.07,ob*0.65-0.06,ob*0.65+0.08,GY,null,0.82);M.box(0.16,0.4,1.2,1.47,ob*0.65-0.066,ob*0.65-0.058,'#9ab8cc',{em:1});M.poly(M.ci(0.16,1.13,0.035,8),ob*0.6,ob*0.66,AM,{em:1,glow:0.5});}
       else if(st==='round'){M.tube([[-0.02,0.8,ob*0.8],[0.16,0.84,ob*0.95],[0.2,1.0,ob*0.95],[0.2,1.62,ob*0.95]],0.02,8,DK);M.poly(M.ci(0.2,1.74,0.17,18),ob*0.95-0.02,ob*0.95+0.05,GY,null,0.7);M.ring(M.ci(0.2,1.74,0.18,18),M.ci(0.2,1.74,0.145,18),ob*0.95-0.035,ob*0.95,CH);M.poly(M.ci(0.2,1.74,0.145,18),ob*0.95-0.022,ob*0.95-0.026,'#9ab8cc',{em:1});}
       else{for(const y of[0.95,2.0])M.tube([[-0.03,y,ob*0.5],[0.32,y,ob*0.8]],0.022,8,DK);M.tube([[0.32,0.9,ob*0.8],[0.32,2.06,ob*0.8]],0.022,8,DK);M.pan(0.2,0.44,1.15,1.95,0.05,ob*0.8-0.02,ob*0.8+0.07,DK,null,0.85);M.box(0.23,0.41,1.19,1.91,ob*0.8-0.03,ob*0.8-0.022,'#9ab8cc',{em:1});}}};
   const two=(fr,fw,fo)=>{const c=w/2;for(const [a,b] of[[m,c-0.025],[c+0.025,w-m]]){N.frame(a,b,v0,v1,0.09,fw,0,fo,fr);N.frame(a+fw*0.8,b-fw*0.8,v0+fw*0.8,v1-fw*0.8,0.06,0.014,0,fo*0.75,GY);glass(a+fw*0.9,b-fw*0.9,v0+fw*0.9,v1-fw*0.9,0.05);}};
@@ -2262,7 +2262,7 @@ function w4Front(out,A,w,k){const {CH,GY,DK,BK,RB,AM,OR}=W4,col=shadeHex(CAB,1.0
     const wl=Math.min(0.7,w*0.32);wiper(w*0.3,-1,wl,0.0);wiper(w*0.74,-1,wl,0.0);mirror('round');
     // 雨どいの帯と、屋根のふちの探照灯・つまみの列
     Tp.box(-0.03,w+0.03,yt+0.07,yt+0.12,-0.03,0.07,dk);for(let q=0;q<nb;q++){const u=0.12+(w-0.24)*q/(nb-1);Tp.box(u-0.012,u+0.012,yt+0.14,yt+0.22,0,0.03,DK);}
-    const R=pkit((u,v,o)=>A(u,v,o),out),lu=w*0.8,ly2=H+0.3;R.tube([[lu,H-0.02,0.12],[lu,H+0.1,0.12]],0.045,10,DK);R.poly(R.ci(lu,ly2,0.2,20),0.06,0.26,GY,null,1);R.lamp(lu,ly2,0.26,0.17,{bolts:8});R.poly(R.ci(lu,ly2,0.13,14),0.06,-0.04,DK,null,0.6);
+    const R=pkit((u,v,o)=>A(u,v,o),out),lu=w*0.8,ly2=H+0.3;R.tube([[lu,H-0.02,0.12],[lu,H+0.1,0.12]],0.045,10,DK);R.poly(R.ci(lu,ly2,0.2,20),0.06,0.26,GY,null,1);R.lamp(lu,ly2,0.26,0.17,{bolts:8});R.poly(R.ci(lu,ly2,0.13,14),0.1,-0.04,DK,null,0.6);
     for(const u of[w*0.15,w*0.3]){R.tube([[u,H,0.1],[u,H+0.13,0.1]],0.045,10,'#c8bc94');R.tube([[u,H+0.13,0.1],[u,H+0.17,0.1]],0.06,10,GY);}}
   else{two(DK,0.06,0.05);const wl=Math.min(0.62,w*0.3);wiper(w*0.28,-1,wl,0.0);wiper(w*0.72,1,wl,0.0);mirror('tall');Tp.box(-0.02,w+0.02,yt+0.05,yt+0.1,-0.02,0.1,dk);
     // 屋根のふちに、縫い目のある布の巻き束を帯で留め、真ん中に丸い灯り
