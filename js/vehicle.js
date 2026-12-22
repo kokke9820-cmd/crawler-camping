@@ -1783,7 +1783,7 @@ function renderSide(){
   else{if(E.hp&&!E.hpNow)warns.push('エンジンの燃料が切れています（のろのろとしか動けません）。都市の交易で燃料を買いましょう');else if(E.hpNow<E.hp)warns.push('燃料の切れたエンジンがあります');
     if(typeof mvWarns==='function')warns.push(...mvWarns());
     if(fuelCap()&&(INV.fuel||0)<fuelCap()*0.15)warns.push(`燃料が残り少ない（${(Math.round((INV.fuel||0)*10)/10)}kL）`);}
-  if(items.some(o=>ITEMS[o.t].cockpit)&&vis<0.6)warns.push(`前が見えにくく、速度が落ちます（${VIS.why||'操縦窓が小さい'}）。操縦室を外壁に向けて窓を付けるか、センサーマスト・見張り台で補えます`);
+  if(items.some(o=>ITEMS[o.t].cockpit)&&vis<0.6)warns.push(`前が見えにくく、速度が落ちます（${VIS.why||'操縦窓が小さい'}）。操縦室を外に面した壁に向けるか、センサーマスト・見張り台で補えます`);
   const SEC={'概要':`  <div class="row"><span>重量</span><b>${s.weight.toFixed(1)} t</b></div>
   <div class="row"><span>防護力（装甲・装甲床・外壁）</span><b>${s.defense}</b></div>
   <div class="row"><span>部屋／バルコニー</span><b>${s.rooms}／${s.balc} マス</b></div>
