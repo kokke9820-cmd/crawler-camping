@@ -48,7 +48,7 @@ function* stSkin(F,s){yield;const q=stSeep(s),oil=q.oil,E=oil?0.75:0.65,UM=2.75,
     const th=oil&&u<2.2?(0.2*smooth01((1.8-u)/0.5)-0.1*smooth01((1.05-u)/0.3))*(lv?0.25:1)*(0.75+0.6*rkn(x/2.2,z/2.2,4075)):0;N.set(k,v={x,z,y:y+th,th:lv?0:th,u,d,lv});return v;};
   const full=v=>{if(v.a)return v.a;const i=Math.round(v.x/E),j=Math.round(v.z/E),b=v.lv?[0,0]:dn(v.x,v.z),t=(a,c)=>nd(i+a,j+c).th,nx=b[0]-(t(1,0)-t(-1,0))/(2*E),nz=b[1]-(t(0,1)-t(0,-1))/(2*E),l=Math.hypot(nx,1,nz),x=v.x,z=v.z,u=v.u,m=fbm(x/2.7,z/2.7,4077,2)*2,m2=rkn(x/0.8,z/0.8,4079);let c,g;const G=gc(x,z);
     if(oil){const cr=[92,78,68].map(k=>k*(0.72+0.42*m2+0.2*m)/255),L=lerp3([15,15,19],m>0?[40,48,70]:[46,36,58],clamp(Math.abs(m)*1.2-0.35,0,0.5));c=u<1?M(L):u<1.22?lerp3(M([20,18,20]),cr,smooth01((u-1)/0.22)*0.45):u<1.75?lerp3(M([48,40,37]),cr,smooth01((u-1.22)/0.4)):lerp3(cr,M([64,46,34]),smooth01((u-1.75)/0.25));g=u<1?1:u<1.75?lerp(0.92,0.3,smooth01((u-1)/0.45)):0.3*(1-smooth01((u-1.75)/0.6));if(u>1.95)c=lerp3(c,G,smooth01((u-1.95)/0.75));}
-    else{const dp=v.lv?smooth01(v.d*1.5):0,al=smooth01((m-0.12)*2.5)*0.5;c=u<1?lerp3(lerp3([66,57,43],[64,62,42],al*0.7),[40,42,35],dp*0.8):u<1.45?lerp3(lerp3([78,62,44],[78,72,46],al*0.6),[66,52,38],smooth01((u-1)/0.3)):[104,82,58];c=M(c);if(u>1.45&&u<=1.9)c=lerp3(M([66,52,38]),M([104,82,58]),smooth01((u-1.45)/0.45));g=u<1?1:u<1.5?lerp(0.8,0.4,(u-1)/0.5):0.4*(1-smooth01((u-1.5)/0.7));if(u>1.8)c=lerp3(c,G,smooth01((u-1.8)/0.85));
+    else{const dp=v.lv?smooth01(v.d*1.5):0,al=smooth01((m-0.12)*2.5)*0.5;c=u<1?lerp3(lerp3([66,57,43],[64,62,42],al*0.7),[40,42,35],dp*0.8):u<1.45?lerp3(lerp3([78,62,44],[78,72,46],al*0.6),[66,52,38],smooth01((u-1)/0.3)):[104,82,58];c=M(c);if(u>1.45&&u<=1.9)c=lerp3(M([66,52,38]),M([104,82,58]),smooth01((u-1.45)/0.45));g=u<0.75?1:u<1.5?lerp(1,0.4,Math.pow((u-0.75)/0.75,1.15)):0.4*(1-smooth01((u-1.5)/0.7));if(u>1.8)c=lerp3(c,G,smooth01((u-1.8)/0.85));
       const sa=smooth01((fbm(x/4.3,z/4.3,4081,2)+0.02)*5)*Math.exp(-Math.pow((u-2.05)/0.3,2))*(0.45+0.75*m2);c=lerp3(c,M([232,224,206]),clamp(sa,0,0.85));}
     return v.a=[nx/l,1/l,nz/l,c[0],c[1],c[2],0.36+0.13*clamp(g,0,1)];};
   const mix=(a,b)=>{const t=(UM-a.u)/(b.u-a.u),A=full(a),B=b.a||full(b);return{p:[lerp(a.x,b.x,t),lerp(a.y,b.y,t),lerp(a.z,b.z,t)],a:A.map((v,k)=>k>2&&k<6?v+(B[k]-v)*t:v+(B[k]-v)*t)};};
@@ -87,7 +87,7 @@ function stRock(F,x,y,z,r,h,sd,c0,c1,o){o=o||{};const big=r>3,n=o.n||(big?30:r>1
       if(pv)for(let k=0;k<4;k++){const f=polyFace([pv[k],pv[k+1],e[k+1],e[k]],k===0||k===3?RKmul(o.host||'#4a3c34',0.9+0.2*rkn(i,k,4053)):RKmul(RKmix(o.ore,o.ore2||'#ffffff',(i*7+k*3+s)%5===0?0.45:0.04),0.82+0.34*rkn(i*2.3,k*1.9+q,4055)),ref);F.push(f);}pv=e;}}
   return P;}
 // ---- 道具：資源の場所に置く設備（rkKit で作り、その場の地面に置く） ----
-function stPut(P,s,fn,x,z,an,k){const K=rkTown(rkKit(Math.floor(s.id*13+x)%9973));K.sync=true;fn(K);P.push(partOf(rkPlace(K.F,x,groundH(x,z),z,an,k||1)));if(K.EM.length)P.push(partOf(rkPlace(K.EM,x,groundH(x,z),z,an,k||1),{em:1,glow:0.4}));}
+function stPut(P,s,fn,x,z,an,k){const K=rkTown(rkKit(Math.floor(s.id*13+x)%9973));K.sync=true;K.gc=stGc(x,z);fn(K);P.push(partOf(rkPlace(K.F,x,groundH(x,z),z,an,k||1)));if(K.EM.length)P.push(partOf(rkPlace(K.EM,x,groundH(x,z),z,an,k||1),{em:1,glow:0.4}));}
 // 油をくみ上げる機械：土台・A字の柱・ゆれる腕・馬の頭・おもり・電動機・井戸の口
 function stJack(K){const rs='#8a4a2c',dk='#3a302a',ir='#5c5048',R=K.R,U=[0,1,0],X=[1,0,0],Z=[0,0,1];
   for(const z of[-1.1,1.1])K.bar([-5,0.35,z],[4,0.35,z],0.35,0.5,dk);for(let i=0;i<6;i++)K.bar([-4.6+i*1.7,0.25,-1.4],[-4.6+i*1.7,0.25,1.4],0.3,0.3,'#5a4a3c');K.box([-0.5,-0.3,0],X,U,Z,5.2,0.45,1.9,'#8c8478','#a39a8b');
@@ -115,7 +115,9 @@ function stTank(K){const R=K.R,c=K.pick(['#a8917a','#8d8f86','#9a6a4c']),r=2.6,h
   K.tube([[-r,0.7,0],[-r-0.9,0.7,0],[-r-1.1,0.2,0.3],[-r-1.1,0.2,2.6]],0.14,8,8,'#7a5a44');K.tube([[-r-0.4,0.7,-0.03],[-r-0.4,0.7,0.03]],0.3,10,1,'#b03a28');}
 // ---- ポンプの井戸3種類（水も植物も置かない。コンクリートの台・ポンプ・タンク・管だけ） ----
 const stX=[1,0,0],stY=[0,1,0],stZ=[0,0,1];
-function stPad(K,rx,rz,h){K.box([0,h-1.6,0],stX,stY,stZ,rx,1.6,rz,'#a39a8a','#b7ae9c');for(const e of[-1,1]){K.box([0,h+0.05,e*(rz-0.09)],stX,stY,stZ,rx,0.07,0.09,'#948b7b');K.box([e*(rx-0.09),h+0.05,0],stX,stY,stZ,0.09,0.07,rz,'#948b7b');}for(let i=0;i<6;i++)K.box([K.rr(-rx,rx)*0.8,h+0.004,K.rr(-rz,rz)*0.8],norm([1,0,K.rr(-1,1)]),stY,norm([K.rr(-0.2,0.2),0,1]),K.rr(0.3,0.8),0.006,0.02,'#6e665a');}
+function stPad(K,rx,rz,h){K.box([0,h-1.6,0],stX,stY,stZ,rx,1.6,rz,'#a39a8a','#b7ae9c');for(const e of[-1,1]){K.box([0,h+0.05,e*(rz-0.09)],stX,stY,stZ,rx,0.07,0.09,'#948b7b');K.box([e*(rx-0.09),h+0.05,0],stX,stY,stZ,0.09,0.07,rz,'#948b7b');}for(let i=0;i<6;i++)K.box([K.rr(-rx,rx)*0.8,h+0.004,K.rr(-rz,rz)*0.8],norm([1,0,K.rr(-1,1)]),stY,norm([K.rr(-0.2,0.2),0,1]),K.rr(0.3,0.8),0.006,0.02,'#6e665a');
+  // 台のふちに寄った砂（台が浮いて見えないように）
+  const g=K.gc||'#c49a6c',n=36,E=(i,t)=>{const a=i/n*6.2832,c=Math.cos(a),s=Math.sin(a),m=1/Math.max(Math.abs(c),Math.abs(s)),q=t*(0.45+0.55*rkn(i%n*0.7,rx,4197));return[c*m*rx+(t?c*q:-c*0.02),t?-0.12:h*(0.35+0.6*rkn(i%n*0.45,rz,4199)),s*m*rz+(t?s*q:-s*0.02)];};for(let i=0;i<n;i++)K.face([E(i,0),E(i+1,0),E(i+1,1),E(i,1)],g,[0,-9,0]);}
 const stCan=(K,x,y,z,a,c)=>{const X=[Math.cos(a),0,Math.sin(a)],Z=[-X[2],0,X[0]];K.box([x,y+0.24,z],X,stY,Z,0.17,0.23,0.085,c,RKmul(c,1.1));K.bar([x-X[0]*0.1,y+0.52,z-X[2]*0.1],[x+X[0]*0.08,y+0.52,z+X[2]*0.08],0.03,0.03,RKmul(c,0.8));K.tube([[x+X[0]*0.13,y+0.46,z+X[2]*0.13],[x+X[0]*0.17,y+0.56,z+X[2]*0.17]],0.03,6,1,'#2c2824');};
 const stDrum=(K,x,z,c)=>{K.tube([[x,-0.1,z],[x,0.92,z]],0.3,14,1,c);for(const y of[0.02,0.31,0.6,0.89])K.tube([[x,y,z],[x,y+0.035,z]],0.318,14,1,RKmul(c,0.85),{cap:RKmul(c,1.08)});K.tube([[x+0.14,0.92,z],[x+0.14,0.96,z]],0.05,7,1,'#2c2824');};
 // 手押しポンプ：柱・水の箱・長い取っ手・くちばし・日よけ

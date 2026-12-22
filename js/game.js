@@ -694,7 +694,7 @@ vec3 landCol(vec3 n,float vk){float d=distance(vWorld,uEye);vec3 c;vec3 nl=norma
     if(vKind<-.5){if(nl.y<0.)nl=-nl;vec3 N=nl;a=landGround(vLoc.xz-uOrg,vLoc.y,N,a,vec4(.3,.2,0.,0.),vec2(200.),vec4(0.,0.,200.,200.),4.,d);c=landLit(a,n,normalize(mat3(uModel)*N),vWorld,d,ao);}
     // ぬれた地面・水・油（js/sites.js の stSkin）：0.36＝乾いた地面〜0.49＝液。vTx.x が1.5より上なら油（固まった所は細かくひび割れ、割れ目に油が光る）
     else if(vk>.355){float g=clamp((vk-.36)/.13,0.,1.),tar=step(1.5,vTx.x),kn=1.-smoothstep(25.,110.,d);vec2 p=vLoc.xz-uOrg;vec3 N=nl;a=landGround(p,vLoc.y,N,a,vec4(.25,.25,0.,0.),vec2(200.),vec4(0.,0.,200.,200.),4.,d);
-      vec4 T1=texture(uN1,p/7.),T2=texture(uN1,p/23.);float wt=smoothstep(.05,.7,g),lq=smoothstep(.86,.97,g);vec3 b=vCol*(1.+(T1.g-.5)*.5*kn*(1.-lq)+(T2.a-.5)*.3*(1.-.6*lq));
+      vec4 T1=texture(uN1,p/7.),T2=texture(uN1,p/23.);if(tar<.5&&g>.3)g=clamp(g+((T1.g-.5)*.34+(texture(uN1,p/2.3).b-.5)*.2*kn)*smoothstep(.3,.6,g)*(1.-smoothstep(.95,1.,g)),0.,1.);/* 水ぎわを、網の目でなく細かい模様で崩す */float wt=smoothstep(.05,.7,g),lq=smoothstep(.86,.97,g);vec3 b=vCol*(1.+(T1.g-.5)*.5*kn*(1.-lq)+(T2.a-.5)*.3*(1.-.6*lq));
       float c0=texture(uN2,p/9.+.2).r,c1=texture(uN2,p/31.+.6).r,cr=tar*(1.-lq)*smoothstep(.08,.3,g)*max((1.-smoothstep(.03,.15,c0))*kn,(1.-smoothstep(.02,.07,c1))*.9);
       b=mix(b*(1.+tar*(1.-lq)*(c0-.4)*.35*kn),vec3(.035,.032,.038),cr);g=max(g,cr*.9);a=mix(a,b,wt);
       vec2 rp=(vec2(T1.b,T1.r)-.5)*mix(.55*(1.-tar*.5),.035,lq)*kn+(vec2(T2.r,T2.g)-.5)*mix(.25,.03,lq);N=normalize(mix(N,nl,wt)+vec3(rp.x,0.,rp.y)*wt);vec3 q=normalize(mat3(uModel)*N);c=landLit(a,n,q,vWorld,d,ao);
@@ -707,7 +707,7 @@ vec3 landCol(vec3 n,float vk){float d=distance(vWorld,uEye);vec3 c;vec3 nl=norma
       a*=1.+(((M.g-.5)*.46+(M.a-.5)*.24)*k1*(1.-.62*uHs)+(F.b-.5)*.34*k0*(1.-.35*uHs))*uTn[3].w;a*=mix(1.,.74+.5*sk,wall*(.35+.65*k1)*(.8-.42*uHs));
       a=mix(a,vec3(.74,.60,.44)*(.8+.4*M.r),smoothstep(.65,.95,nl.y)*smoothstep(.45,.7,M.a)*.38*k1*(1.-smoothstep(.98,1.12,a.b/max(a.r,.01))));
       // 鉱石の筋（stSeam）：vTx.x＝鉱石の種類（1 鉄・2 銅・3 銀）。ふちはざらざらに崩し、中は母岩と鉱石のまだら
-      float ob=0.;if(vTx.x>.5&&abs(vTx.y)<.1){float s=(vk-.11)/.23*24.-12.+(M.g-.5)*3.6+(M.b-.5)*1.8+(F.b-.5)*1.5*k0,e=abs(s);ob=1.-smoothstep(.55,1.15,e);float pt=smoothstep(.36,.56,F.r*.55*k0+M.r*(1.-.55*k0)),ty=vTx.x;
+      float ob=0.;if(vTx.x>.5&&abs(vTx.y)<.1){float s=(vk-.11)/.23*24.-12.+(M.g-.5)*3.6+(M.b-.5)*1.8+(F.b-.5)*1.5*k0;s*=mix(.45,2.6,smoothstep(.3,.7,texture(uN1,vec2(vLoc.x+vLoc.y*.6,vLoc.z-vLoc.y*.6)/47.).g));/* 太い所・細い所・途切れる所 */float e=abs(s);ob=1.-smoothstep(.55,1.15,e);float pt=smoothstep(.36,.56,F.r*.55*k0+M.r*(1.-.55*k0)),ty=vTx.x;
         vec3 lo=ty<1.5?vec3(.33,.13,.075):ty<2.5?vec3(.13,.23,.19):vec3(.36,.36,.38),hi=ty<1.5?vec3(.66,.35,.18):ty<2.5?vec3(.36,.50,.40):vec3(.86,.85,.82);
         a=mix(a,a*vec3(.62,.54,.50),(1.-smoothstep(.9,3.2,e))*.8);a=mix(a,mix(a*.72,mix(lo,hi,clamp(F.g*.7+M.a*.5-.1,0.,1.)),.25+.75*pt),ob);ob*=pt;}
       vec3 q=normalize(n+mat3(uModel)*(vec3(M.r-.5,M.g-.5,M.a-.5)*.5*k1+vec3(F.b-.5,F.r-.5,F.g-.5)*.5*k0)*.6/max(.3,length(uModel[0].xyz)));
@@ -825,12 +825,12 @@ function geomFromParts(parts,opt){
     for(const f of p.faces){
       const c=f.tp||f.c,cr=c[0]/255,cg=c[1]/255,cb=c[2]/255,n=f.n,v=f.v;
       // 色の付いた面は塗り替えられる印（0.25）。灰色・黒（ゴムや鉄）はそのまま
-      let kind=kind0;if(!kind){const mx=Math.max(cr,cg,cb),mn=Math.min(cr,cg,cb);if(mx>0.16&&(mx-mn)/mx>0.17)kind=p.gl?0.4:0.25;else if(p.gl)kind=0.07;}{const dd=f.dt!=null?f.dt:p.dirt;if(!kind0&&dd)kind+=10*dd;}if(f.uv){const dd=p.dirt||0;kind=(f.tp?(p.ga?0.3:0.25):0)+10*dd;}if(f.ek)kind=f.ek;if(f.gd)kind=-1-kind0; // 街の粗い地面の印（近くでは描かない）
+      let kind=kind0;if(!kind){const mx=Math.max(cr,cg,cb),mn=Math.min(cr,cg,cb);if(mx>0.16&&(mx-mn)/mx>0.17)kind=p.gl?0.4:0.25;else if(p.gl)kind=0.07;}{const dd=f.dt!=null?f.dt:p.dirt;if(!kind0&&dd)kind+=10*dd;}if(f.uv){const dd=p.dirt||0;kind=(f.tp?(p.ga?0.3:0.25):0)+10*dd;}if(f.ek)kind=f.ek;if(f.wk)kind=f.wk; // wk＝地面と同じ描き方（0.36）〜ぬれた面（0.49）if(f.gd)kind=-1-kind0; // 街の粗い地面の印（近くでは描かない）
       const wx=f.dc?f.dc:wx0,wf=f.dc?-0.25:wf0; // −0.25＝面に貼った板（−1以下はスーツの絵）
       if(SN){const m=SN[fi++],Q=i=>{const q=v[i],k=m[i];T.push(q[0],q[1],q[2],k[0],k[1],k[2],cr,cg,cb,kind,f.uv?f.uv[i*2]:wx,f.uv?-1-2*p.tex-f.uv[i*2+1]:wf);};for(let i=1;i+1<v.length;i++){Q(0);Q(i);Q(i+1);}continue;}
       const P=(q)=>T.push(q[0],q[1],q[2],n[0],n[1],n[2],cr,cg,cb,kind,wx,wf);
       if(f.ot){/* 鉱石の筋が通る面（js/mine.js の stSeam）：筋の真ん中からの遠さを点ごとに持たせ、絵は landCol が描く */for(let i=1;i+1<v.length;i++)for(const k of[0,i,i+1]){const q=v[k],a=f.vn&&f.vn[k];T.push(q[0],q[1],q[2],...(a?a.slice(0,6):[n[0],n[1],n[2],cr,cg,cb]),0.11+0.23*Math.max(0,Math.min(1,0.5+f.od[k]/24)),f.ot,0);}}
-      else if(f.vn){/* なめらかな地面：頂点ごとの向きと色（js/land.js の ldTownMask） */for(let i=1;i+1<v.length;i++)for(const k of[0,i,i+1]){const q=v[k],a=f.vn[k];T.push(q[0],q[1],q[2],a[0],a[1],a[2],a[3],a[4],a[5],a[6]===undefined?(f.wk||kind):a[6],wx,wf);}}
+      else if(f.vn){/* なめらかな地面：頂点ごとの向きと色（js/land.js の ldTownMask） */for(let i=1;i+1<v.length;i++)for(const k of[0,i,i+1]){const q=v[k],a=f.vn[k];T.push(q[0],q[1],q[2],a[0],a[1],a[2],a[3],a[4],a[5],a[6]===undefined?kind:a[6],wx,wf);}}
       else if(v.length===3){P(v[0]);P(v[1]);P(v[2]);}
       else if(v.length===4){P(v[0]);P(v[1]);P(v[2]);P(v[0]);P(v[2]);P(v[3]);}
       else{let mx=0,my=0,mz=0;for(const q of v){mx+=q[0];my+=q[1];mz+=q[2];}const m=[mx/v.length,my/v.length,mz/v.length];
