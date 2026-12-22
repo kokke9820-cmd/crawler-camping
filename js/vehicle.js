@@ -3345,7 +3345,7 @@ function selWinHtml(){const B=selbB();let h='';
     // 向き・大きさ・砲身や腕の先の角度（作者の希望 2026-12-15）
     const od=ITEMS[one.t];
     if(od.turn)h+=`<div class="ahd">向き（いま ${((one.a||0)*15)%360}°）</div>`+SB('ya:1','⟲','左へ','15°')+SB('ya:23','⟳','右へ','15°')+SB('ya:6','⤺','左へ','90°')+SB('ya:18','⤻','右へ','90°')+SB('ya0','↺','元の向き','0°');
-    if(od.cockpit&&!od.cockpit.one)h+='<div class="ahd">操縦室の大きさ</div>'+[1,2,3,4].map(n=>{const c=CKDEF[CKKEY('bridge',n)];return SB('ck:'+n,'●'.repeat(n),n+'人用',c.w+'×'+c.d,od.cockpit.n===n);}).join('');
+    if(od.cockpit)h+=ckRows(one);   // 大きさ・席の数・正面の大きさ・塗装（js/cab-ui.js）
     if(od.wsz)h+='<div class="ahd">大きさ</div>'+[1,2,3].map(z=>SB('wz:'+z,['▫','◻','⬜'][z-1],WSZN[z],null,(one.sz||1)===z)).join('');
     if(elevOK(one)){const e=+one.el||0;h+=`<div class="ahd">${od.turn.fn?'腕の先の角度':'砲身の角度'}（上げ下げ）</div>`+SV('角度',(e>0?'+':'')+e+'°')+SB('el:5','▲','上げる','5°')+SB('el:-5','▼','下げる','5°')+SB('el0','↺','元の角度','0°');}}
   else h+=STEPROW()+`<div class="ahd">細かく動かす（${SELSTEP}mずつ・見た目だけ）</div>`+SB('f:1,0,0','↑','前へ',null)+SB('f:-1,0,0','↓','後ろへ',null)+SB('f:0,0,-1','←','左へ',null)+SB('f:0,0,1','→','右へ',null)+SB('f:0,1,0','⤒','高く',null)+SB('f:0,-1,0','⤓','低く',null)+SB('f0','↺','位置を戻す',null)
@@ -3396,8 +3396,7 @@ function selWinBind(ab){const q=s=>ab.querySelectorAll(s);
     if(v==='g0'||v==='rot0'){itReset0(its,v==='rot0');return;}
     if(v.startsWith('ry')){if(!editable()){toast('改造は都市の中でだけできます');return;}pushHist();for(const o of its){if(ITEMS[o.t].turn)continue;let a=v==='ry0'?0:(o.ry||0)+ +v.slice(3);a=((a+180)%360+360)%360-180;if(a)o.ry=a;else delete o.ry;}changed(true);return;}
     if(v.startsWith('ya')){if(!editable()){toast('改造は都市の中でだけできます');return;}pushHist();for(const o of its)if(ITEMS[o.t].turn){if(v==='ya0')delete o.a;else{o.a=((o.a||0)+ +v.slice(3))%24;if(!o.a)delete o.a;}}changed(true);return;}
-    if(v.startsWith('ck:')){if(!editable()){toast('改造は都市の中でだけできます');return;}const n=+v.slice(3);let c=0,ng=0;pushHist();for(const o of its){const d=ITEMS[o.t];if(!d.cockpit||d.cockpit.one||d.cockpit.n===n)continue;const t=Object.assign({},o,{t:CKKEY(d.cockpit.st,n)});if(fitsWhy(t,o.i,o.j,o.r,o.id,o.lv||0).ok){o.t=t.t;c++;}else ng++;}
-      if(c){CKSZ=n;changed(true);}else history.pop();toast(ng?`場所が足りず${n}人用にできません`:`${n}人用にしました`);if(!c)buildPalette();return;}
+    if(/^c(k|f|z0?):/.test(v)){ckEdit(v,its);return;}
     if(v.startsWith('wz:')){if(!editable()){toast('改造は都市の中でだけできます');return;}const z=+v.slice(3);let n=0,ng=0;pushHist();for(const o of its){if(!ITEMS[o.t].wsz)continue;const t=Object.assign({},o,{sz:z});if(fitsWhy(t,o.i,o.j,o.r,o.id,o.lv||0).ok){if(z>1)o.sz=z;else delete o.sz;n++;}else ng++;}
       changed(true);toast(ng?`場所が足りず「${WSZN[z]}」にできません`:`「${WSZN[z]}」にしました`);return;}
     if(v.startsWith('el')){if(!editable()){toast('改造は都市の中でだけできます');return;}pushHist();for(const o of its)if(elevOK(o)){const e=v==='el0'?0:clamp((+o.el||0)+ +v.slice(3),-30,60);if(e)o.el=e;else delete o.el;}changed(true);return;}
