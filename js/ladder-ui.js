@@ -27,9 +27,14 @@ bsLadders=function(){const out=[];if(!Array.isArray(CFG.bs))return out;const box
     if(!n)return;const sz=ladOn(s),hd=sz?LAD[id].hand*(s.sc||1):0,m=(t0+t1)/2,P=[w.P[0]+T[0]*m,w.P[1],w.P[2]+T[2]*m],st=id==='l_stair',h=st?(t1-t0)/2-.12:0,o=st?Math.max(.15,oo-.27):id==='l_cage'?Math.max(.36,oo-.24):Math.max(.3,oo+.16);
     // 斜めの階段：上る向き
     const U=bsFrame(w.N).U,sg=(v3.dot(U,T)>0?1:-1)*(s.mx?-1:1)*(Math.abs((s.rt||[0])[0])>90?-1:1),at=e=>[P[0]+N[0]*o+T[0]*h*sg*e,P[2]+N[2]*o+T[2]*h*sg*e].map(r3);
+    if(LAD[id].path){// 段に沿って歩く線を、付けた場所・傾き・大きさ・裏返しに合わせる
+      const z=s.mx?-1:1,q2=s.mx?Object.assign({},s):s;if(s.mx){bsMir(s,q2);delete q2.mx;}const P2=[w.P[0],w.P[1],w.P[2]*z],N2=norm([w.N[0],w.N[1],w.N[2]*z]),{U:u,V:v}=s.ut?{U:norm(v3.sub(s.ut,v3.mul(N2,v3.dot(s.ut,N2)))),V:[0,1,0]}:bsFrame(N2),X=bsFineM(q2,P2,N2),D=ladDim(s),G=ladPath(id,D.w,D.d,D.b,D.b+D.h).map(([a,y,o])=>{let r=[0,1,2].map(i=>P2[i]+u[i]*a+v[i]*y+N2[i]*o);if(X)r=m4pt(X,r);return[r[0],r[1],r[2]*z].map(r3);});
+      out.push({q,P:w.P.map(r3),N:N.map(r3),y0:G[0][1],y1:G[G.length-1][1],sz:1,G});return;}
     out.push({q,P:P.map(r3),N:N.map(r3),y0:r3(a[1]),y1:r3(b[1]-hd),sz:sz?1:0,A:at(-1),B:at(1),st:st?1:0});});return out;};
-bsLadderLinks=function(link){for(const d of BSLAD){const F=ladFloors(d);for(let n=1;n<F.length;n++){const [k0,i0,j0,f0]=F[n-1],[k1,i1,j1,f1]=F[n],a=NID(k0,i0,j0),b=NID(k1,i1,j1),R=d.y1-d.y0||1,g=y=>{const t=clamp((y-d.y0)/R,0,1);return[d.A[0]+(d.B[0]-d.A[0])*t+L/2,d.A[1]+(d.B[1]-d.A[1])*t+W/2];},p=g(f0),q=g(f1);
+bsLadderLinks=function(link){for(const d of BSLAD){const F=ladFloors(d);for(let n=1;n<F.length;n++){if(d.G){ladLinkG(link,d,F[n-1],F[n]);continue;}const [k0,i0,j0,f0]=F[n-1],[k1,i1,j1,f1]=F[n],a=NID(k0,i0,j0),b=NID(k1,i1,j1),R=d.y1-d.y0||1,g=y=>{const t=clamp((y-d.y0)/R,0,1);return[d.A[0]+(d.B[0]-d.A[0])*t+L/2,d.A[1]+(d.B[1]-d.A[1])*t+W/2];},p=g(f0),q=g(f1);
   link(a,b,'climb',[p,q,[-d.N[0],-d.N[2]],d.st]);link(b,a,'climb',[q,p,[-d.N[0],-d.N[2]],d.st]);}}};
+// 階段の線を、床から床までの分だけ切り出してつなぐ
+function ladLinkG(link,d,[k0,i0,j0,f0],[k1,i1,j1,f1]){const G=d.G,A=f0<=G[0][1]+.05?{n:1,p:G[0]}:ladAt(G,f0),B=f1>=d.y1-.06?{n:G.length,p:null}:ladAt(G,f1),L0=[A.p,...G.slice(A.n,B.n),...(B.p?[B.p]:[])].map(p=>[r3(p[0]+L/2),r3(p[2]+W/2),r3(LH*(k0+(k1-k0)*clamp((p[1]-f0)/(f1-f0),0,1)))]),a=NID(k0,i0,j0),b=NID(k1,i1,j1);link(a,b,'climb',[0,0,0,1,L0]);link(b,a,'climb',[0,0,0,1,L0.slice().reverse()]);}
 // 小窓に出す、使えるかどうかの1行
 function ladUse(q){const d=BSLAD.find(x=>x.q===q);if(!d)return'';const F=ladFloors(d),nm=f=>f[0]+1+'階';if(F.length>1)return'🧍 乗組員が上り下りできます（'+F.map(nm).join(' ↔ ')+'）';
   return'🧍 今は乗組員が使えません。'+(F.length?nm(F[0])+'の床には届いていますが、もう1つの床に届いていません':'下と上の両方に、歩ける床（甲板・屋根・バルコニー）が要ります。乗組員は地面には降りません');}
