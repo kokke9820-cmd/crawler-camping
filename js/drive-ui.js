@@ -68,7 +68,10 @@ body.short.drv:not(.tst):has(#hudCam.pfold) #hudTop{max-width:calc(100vw - 350px
 body.drv #hudTxt{flex:0 0 176px;width:176px}body.drv #hudTxt .hs,body.drv #hudTxt .sp2{min-width:0;width:100%}body.drv #hudTxt .sp2>*{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}body.drv #hudTxt .sp2 *{white-space:nowrap}
 body.short.drv #hudTxt{flex-basis:150px;width:150px}@media (max-width:560px){body.drv #hudTxt{flex:1 1 130px;width:130px;min-width:0}}
 /* スマホの縦：カメラの小窓は、計器の上に出す */
-@media (max-width:560px){body.drv:not(.tst) #hudCam{bottom:270px}#toast{width:max-content;max-width:calc(100vw - 32px)}}
+/* スマホの縦：運転中は、上のバーの「外観・内部・見る」を出さない（押しても運転をやめるだけなので）。空いた所に「戦闘配置」が入る */
+@media (max-width:560px){body.drv #top #modeSeg{display:none}body.drv:not(.tst) #hudCam{bottom:270px}#toast{width:max-content;max-width:calc(100vw - 32px)}}
+/* 幅の狭いスマホ：「地図」が十字キーの右に重なるので、カメラのバーの上へ */
+@media (max-width:385px){body.drv:not(.tst) #bmMapBtn{right:10px!important;left:auto!important;bottom:184px!important}}
 /* 運転中に開いた階と視点の小窓は、計器の上まで（足りないときは中を送る） */
 body.drv:not(.short) #lvbar:not(.pfold),body.drv:not(.short) #viewbar:not(.pfold){max-height:calc(100vh - 400px)!important;overflow-y:auto}`;document.head.appendChild(st);})();
 /* ---- 運転中の小窓：最初は、階と視点（スマホはカメラ）をバーだけに畳んで、景色と車両を広く見せる。
@@ -86,7 +89,7 @@ const DRF={ids:['lvbar','viewbar'],work:null,on:null};
   winFold=function(id,on){const r=_f.apply(this,arguments);if(DRF.work&&!auto&&all().includes(id)){const o=load(),k=ph();(o[k]=o[k]||{})[id]=WF.on.has(id)?1:0;try{localStorage.setItem('crawlerDrvFold',JSON.stringify(o));}catch(e){}if(id==='hudCam')camBar();}return r;};
   // 運転中も、工房の畳み方のほうを記録に残す
   wfSave=function(){if(!DRF.work)return _s.apply(this,arguments);const on=new Set(WF.on),sh=WF.sh;WF.sh=Object.assign({},sh);for(const id of all()){WF.on.delete(id);delete WF.sh[id];if(DRF.work.has(id))WF.on.add(id);}try{_s.apply(this,arguments);}finally{WF.on.clear();for(const i of on)WF.on.add(i);WF.sh=sh;}};
-  startDrive=function(){const was=DRIVE.on,r=_b.apply(this,arguments);if(!was&&DRIVE.on){DRF.work=new Set(all().filter(i=>WF.on.has(i)));DRF.p=ph();app();}return r;};
+  startDrive=function(){const was=DRIVE.on,r=_b.apply(this,arguments);if(!was&&DRIVE.on){DRF.work=new Set(all().filter(i=>WF.on.has(i)));DRF.p=ph();app();if(small())document.getElementById('top').scrollLeft=0;}return r;};
   stopDrive=function(){const was=DRIVE.on,r=_e.apply(this,arguments);if(was&&!DRIVE.on&&DRF.work){const w=DRF.work;auto=true;try{for(const id of all())_f(id,w.has(id));}finally{auto=false;DRF.work=null;}wfSave();for(const t of[60,350])setTimeout(()=>{winFoldTidy.s='';winFoldTidy();},t);}return r;};
   winReset0=function(){const r=_r.apply(this,arguments);localStorage.removeItem('crawlerDrvFold');if(DRF.work){DRF.work=new Set();app();}return r;};WRK.push('crawlerDrvFold');
   {const _u=winUndoReset;winUndoReset=function(){const u=WUNDO,r=_u.apply(this,arguments);if(u&&DRF.work){DRF.work=new Set((JSON.parse(u.crawlerUiFold||'null')||{}).on||[]);app();}return r;};}
