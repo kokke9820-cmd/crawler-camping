@@ -25,11 +25,13 @@ const vec4 EYT[48]=vec4[48](
   vec4(1.050,1.500,0.500,0.800),vec4(-0.900,0.500,0.800,0.200),vec4(3.000,3.000,0.000,0.900),vec4(0.000,0.500,0.000,0.000),
   vec4(0.980,3.800,0.460,0.500),vec4(4.200,0.540,0.750,1.000),vec4(3.800,4.500,0.000,1.500),vec4(1.600,1.300,0.350,2.000),
   vec4(0.980,2.500,0.420,0.700),vec4(3.200,0.600,0.750,-0.400),vec4(3.100,3.500,0.000,1.000),vec4(2.400,0.400,0.500,1.000));
+/* 縁のぼかしの幅は、線ごとの向きで決める（横から見て左右に縮んでも、まぶたの線がぼやけない） */
+float eA(float d,float px){return clamp(.5+d/min(px,length(vec2(dFdx(d),dFdy(d)))+1e-4),0.,1.);}
 vec3 humEye(vec4 h,vec3 n){int ek=int(vCol.r+.5)*4;vec4 A=EYT[ek],B=EYT[ek+1],C=EYT[ek+2],D=EYT[ek+3];
-  if(!gl_FrontFacing)discard;{vec3 gn=normalize(cross(dFdx(vWorld),dFdy(vWorld)));if(abs(dot(gn,normalize(uEye-vWorld)))<.24)discard;}
+  if(!gl_FrontFacing)discard;{vec3 gn=normalize(cross(dFdx(vWorld),dFdy(vWorld)));if(abs(dot(gn,normalize(uEye-vWorld)))<.10)discard;}
   vec2 e=h.xy;float op=h.z,fem=uHA[0].w,t=(e.x/A.x+8.8)/18.5,tc=clamp(t,0.,1.),ba=.5+B.w*(min(t,1.)-.5),s=4.*tc*(1.-tc),px=fwidth(e.x)+fwidth(e.y)*.5+1e-4;
   float qu=pow(tc,log(.5)/log(A.z)),ql=pow(tc,log(.5)/log(B.y)),yU=ba+A.y*op*pow(max(0.,4.*qu*(1.-qu)),A.w),yL=ba-B.x*(B.x<0.?1.:op)*pow(max(0.,4.*ql*(1.-ql)),B.z);vec3 sk=uHA[0].rgb,c=sk,DK=vec3(.055,.045,.11);float a=0.;
-  #define EA(d) clamp(.5+(d)/px,0.,1.)
+  #define EA(d) eA((d),px)
   if(uHA[3].w>.5){/* 眠っている目：閉じたまぶたの線 */float yc=ba-1.1-2.1*pow(s,.7),l=EA(mix(.35,mix(.62,.85,fem),hS(.0,.5,t))-abs(e.y-yc))*step(.0,t)*step(t,1.04);if(l<.02)discard;return humFlat(mix(sk,DK,l),n);}
   float w=EA(min(min(yU-e.y,e.y-yL),min(t,1.-t)*18.5*A.x));
   vec3 eye=vec3(.97,.955,.975);eye*=1.-vec3(.20,.21,.13)*EA(e.y-yU+.8*op+.3);
@@ -41,8 +43,8 @@ vec3 humEye(vec4 h,vec3 n){int ek=int(vCol.r+.5)*4;vec4 A=EYT[ek],B=EYT[ek+1],C=
    up=EA(min(e.y-yx+.28,yx+th-e.y))*step(-.05,t)*step(t,te+.03);c=mix(c,DK,up);a=max(a,up);
   if(D.w>1.5&&t>.62&&t<1.08){/* まつ毛 */float lk=(t-.62)/.145,f=fract(lk),m=EA((1.-(e.y-yx-th*.6)/(1.3+.5*floor(lk)))*.55-abs(f-.35-.22*(e.y-yx)*.4)*2.6)*step(yx,e.y)*step(floor(lk),2.5);c=mix(c,DK,m);a=max(a,m);}
   float lw=mix(.12,.40,hS(.05,.6,t))*(1.-.5*hS(.85,1.02,t))*D.z*2.9,lo=EA(lw-abs(e.y-yL+.1))*step(0.03,t)*step(t,1.01)*step(.01,D.z);c=mix(c,DK,lo);a=max(a,lo);
-  float fo=EA(.20-abs(e.y-yx-th-.95*D.x-.3*op))*hS(.08,.25,t)*hS(1.02,.85,t)*.62*step(.01,D.x);c=mix(c,mix(sk*.30,DK,.4),fo);a=max(a,fo);
-  if(abs(D.w-1.)<.5){float bg=EA(.18-abs(e.y-yL+1.9+.5*s))*hS(.10,.35,t)*hS(.86,.60,t)*.55;c=mix(c,mix(sk*.35,DK,.3),bg);a=max(a,bg);}
+  float fo=clamp(.5+(.20-abs(e.y-yx-th-.95*D.x-.3*op))/px,0.,1.)*hS(.08,.25,t)*hS(1.02,.85,t)*.62*step(.01,D.x);c=mix(c,mix(sk*.30,DK,.4),fo);a=max(a,fo);
+  if(abs(D.w-1.)<.5){float bg=clamp(.5+(.18-abs(e.y-yL+1.9+.5*s))/px,0.,1.)*hS(.10,.35,t)*hS(.86,.60,t)*.55;c=mix(c,mix(sk*.35,DK,.3),bg);a=max(a,bg);}
   if(a<.02)discard;return humFlat(mix(sk,c,1.),n);}
 /* 頭と首（js/human-hair.js の hmHeadGeo）。線は「顔の中の場所」で描くので、スライダーで形を変えても付いてくる。
    h.x＝左右・(h.y-10)/10＝目からの高さ・h.z＝前後（m）、vTx.x＝正面からの角度、vCol.b＝1 頭・0 首、vCol.g＝下を向いた度合い */
