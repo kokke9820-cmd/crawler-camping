@@ -238,10 +238,11 @@ function bilDraw(sky){if(!BIL.t)bilInit();const[ex,ez]=toWorld(eye[0],eye[2]),ey
 // 岩山・尖塔・アーチは約5.5km、残骸と街は約2.6kmまで本物の形で描く。形は1コマに1つずつ作り、遠くなったら捨てる
 const MKR=5500,RKR=2600;
 function markNear(o){const d=Math.hypot(o.x-VEH.x,o.z-VEH.z);if(o.t){const m=RKM.get(o.k);return d<=RKR&&m&&m.st===3;}return d<=MKR&&!!o._m;}
-// 岩は250mの区画ごとに形を作る（1コマに1区画まで。近い区画は細かく、遠い区画は粗く、約1.3kmまで）
-const RCM=new Map();
+// 岩は250mの区画ごとに形を作る（近い区画は細かく、遠い区画は粗く、約1.3kmまで）
+const RCM=new Map();let RCJ=null; // RCJ＝いま作っている途中の区画
 function rocksDraw(WM){const R=1300,ci=Math.floor(VEH.x/RCELL),cj=Math.floor(VEH.z/RCELL),n=Math.ceil(R/RCELL),L=[];for(let i=ci-n;i<=ci+n;i++)for(let j=cj-n;j<=cj+n;j++){const d=Math.hypot(Math.max(0,Math.abs((i+.5)*RCELL-VEH.x)-RCELL/2),Math.max(0,Math.abs((j+.5)*RCELL-VEH.z)-RCELL/2));if(d<R)L.push([d,i,j]);}L.sort((a,b)=>a[0]-b[0]);
-  let bud=LAND.first?12:1;for(const[d,i,j]of L){const k=i+','+j;let c=RCM.get(k);const lod=d<220||c&&c.lod&&d<420?1:0;if((!c||c.lod!==lod)&&bud>0){const P=[];for(const o of rocksIn(i,j)){if(o.mark)continue;const y=gsRockY(o,lod);P.push(partOf(o.st==='junk'?rkJunk(o,y):rkStone(o,y,lod)));}const m=c?c.m:mkMesh();fillMesh(m,P,{});RCM.set(k,c={m,lod});if(P.length){bud--;if(d<600)LAND.dirty=1;}}if(c){c.d=d;drawMesh(c.m,WM);}}
+  let bud=LAND.first?12:1;for(const[d,i,j]of L){const k=i+','+j;let c=RCM.get(k);const lod=d<170||c&&c.lod&&d<300?1:0;if((!c||c.lod!==lod)&&bud>0){if(RCJ&&(RCJ.k!==k||RCJ.lod!==lod)&&L.some(q=>q[1]+','+q[2]===RCJ.k)&&performance.now()-RCJ.t<900)continue;if(!RCJ||RCJ.k!==k||RCJ.lod!==lod)RCJ={k,lod,O:rocksIn(i,j).filter(o=>!o.mark),P:[],t:performance.now()};
+    /* 岩の形は細かいので、1コマに数個ずつ作る（まとめて作ると、走っていて一瞬止まる） */const J=RCJ,t0=performance.now(),all=LAND.first;while(J.P.length<J.O.length&&(all||performance.now()-t0<4)){const o=J.O[J.P.length],y=gsRockY(o,lod);J.P.push(partOf(o.st==='junk'?rkJunk(o,y):rkStone(o,y,lod)));}J.t=performance.now();if(!all&&(J.P.length<J.O.length||J.t-t0>4)){bud=0;if(c){c.d=d;drawMesh(c.m,WM);}continue;}RCJ=null;const P=J.P,m=c?c.m:mkMesh();fillMesh(m,P,{});RCM.set(k,c={m,lod});if(P.length){bud--;if(d<600)LAND.dirty=1;}}if(c){c.d=d;drawMesh(c.m,WM);}}
   LAND.first=false;for(const[k,c]of RCM){const[i,j]=k.split(',');if(Math.max(Math.abs(i-ci),Math.abs(j-cj))>n+1){freeMesh(c.m);RCM.delete(k);}}}
 function marksDraw(WM){let bud=1;const L=[];for(const o of marksAll()){if(o.t)continue;const d=Math.hypot(o.x-VEH.x,o.z-VEH.z);if(d<MKR)L.push([d,o]);else if(o._m&&d>MKR+600){freeMesh(o._m);o._m=null;}}
   L.sort((a,b)=>a[0]-b[0]);for(const[d,o]of L){if(!o._m&&bud){bud=0;o._m=fillMesh(mkMesh(),[partOf(rkMark(o))],{});LAND.dirty=1;}if(o._m)drawMesh(o._m,WM);}}
