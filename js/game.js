@@ -128,6 +128,9 @@ function mkPath(n,prev,how){
   const wp=[];for(const [nd,lk] of chain){const [k,i,j]=decN(nd);
     if(lk&&lk.kind==='stairs'){lk.via.forEach(v=>wp.push([v[0],v[1],v[2],'walk']));wp.push([i+0.5,j+0.5,k*LH,'walk']);}
     else if(lk&&lk.kind==='lift')wp.push([i+0.5,j+0.5,k*LH,'lift',lk.id]);
+    // 外のはしご：前へ出て、はしごの所で上り下りしてから、床へ移る（js/ladder.js。斜めの階段は歩いて上る）
+    else if(lk&&lk.kind==='climb'&&lk.via&&lk.via.length){const [p,q,f,st]=lk.via,k0=decN(prev[nd])[0];if(lk.via[4]){for(const v of lk.via[4])wp.push([v[0],v[1],v[2],'walk']);wp.push([i+0.5,j+0.5,k*LH,'walk']);}
+      else wp.push([p[0],p[1],k0*LH,'walk'],[q[0],q[1],k*LH,st?'walk':'climb',null,f],[i+0.5,j+0.5,k*LH,'walk']);}
     else if(lk&&lk.kind==='climb')wp.push([i+0.5,j+0.5,k*LH,'climb']);
     else wp.push([i+0.5,j+0.5,k*LH,'walk']);}
   return wp;
@@ -222,6 +225,7 @@ function updateCrew(dt){
       const mv=wp[3];cr.headW=null;cr.py=0;
       if(mv==='lift'||mv==='climb'){
         cr.pose=mv==='climb'?'climb':'stand';cr.px+=(wp[0]-cr.px)*Math.min(1,dt*6);cr.pz+=(wp[1]-cr.pz)*Math.min(1,dt*6);
+        if(wp[5])cr.face=wp[5];
         const vs=(mv==='lift'?1.6:1.0)*(battle?1.8:1)*dt,dy=wp[2]-cr.wy;
         if(Math.abs(dy)<=vs){cr.wy=wp[2];cr.px=wp[0];cr.pz=wp[1];cr.path.shift();}else cr.wy+=Math.sign(dy)*vs;
         if(mv==='lift')ELEVY.set(wp[4],cr.wy);

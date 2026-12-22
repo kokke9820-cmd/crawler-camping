@@ -3638,7 +3638,7 @@ function wallShapeAt(out,k,i,j,dx,dz,g,sk){if(!sk||!(sk.ws||sk.wa))return;const 
 function WAC(out,g,prof,ya,yb,off,band){const [nx,,nz]=g.n;
   const dAt=y=>{if(y<=prof[0][1])return prof[0][0];for(let n=1;n<prof.length;n++){const [d0,y0]=prof[n-1],[d1,y1]=prof[n];if(y<=y1)return y1-y0<1e-6?d1:d0+(d1-d0)*(y-y0)/(y1-y0);}return prof[prof.length-1][0];};
   const P=(t,o,y)=>[g.a[0]+(g.b[0]-g.a[0])*t+nx*(WSO+o),y,g.a[1]+(g.b[1]-g.a[1])*t+nz*(WSO+o)];
-  const c={ya,yb,band,
+  const c={ya,yb,band,out,
     d:y=>dAt(y)+off,
     slab(t0,t1,y0,y1,o0,o1,col,tilt,opt){tilt=tilt||0;y0=Math.max(ya-0.06,y0);y1=Math.min(yb+0.2,y1);if(y1-y0<1e-3)return;const ys=[y0];for(const [,y] of prof)if(y>y0+1e-3&&y<y1-1e-3)ys.push(y);ys.push(y1);
       const tl=y=>tilt*(y-y0)/(y1-y0);
@@ -3769,6 +3769,7 @@ const WL_Y='#c8a030',WL_R='#5a5c4a';
 const WL_rails=(c,t0,t1,o,col,step,top)=>{const yb=top?c.yb+0.9:c.yb;for(const t of[t0,t1])c.slab(t-0.02,t+0.02,c.ya,c.yb,o-0.02,o+0.02,col);if(top)for(const t of[t0,t1])c.box(t-0.02,t+0.02,c.yb,yb,o-0.02,o+0.02,col,c.yb);
   for(let y=c.ya+0.14;y<yb-0.05;y+=step){if(y<=c.yb)c.slab(t0,t1,y-0.015,y+0.015,o-0.015,o+0.015,shadeHex(col,1.15));else c.box(t0,t1,y-0.015,y+0.015,o-0.015,o+0.015,shadeHex(col,1.15),c.yb);}};
 Object.assign(WARM,{
+  l_simple:{name:'シンプルなはしご',cat:'lift',full:1,climb:1,wt:0.04,th:0.24,draw(c){ladDraw('l_simple',c,0.5,0,c.ya,c.yb,1);}},   // 形・高さと幅・通り道は js/ladder.js
   l_cage:{name:'背かご付きの縦はしご',cat:'lift',full:1,climb:1,wt:0.08,th:0.6,draw(c){const top=c.band===2;WL_rails(c,0.3,0.7,0.18,WL_R,0.28,top);for(const y of[c.ya+0.3])for(const t of[0.3,0.7])c.slab(t-0.02,t+0.02,y-0.02,y+0.02,0,0.18,WA_S);
     if(c.band>0){const yb=top?c.yb+0.9:c.yb;for(let y=c.ya+0.1;y<yb;y+=0.4){const B=y<=c.yb?(a,b,o0,o1)=>c.slab(a,b,y-0.015,y+0.015,o0,o1,WL_Y):(a,b,o0,o1)=>c.box(a,b,y-0.015,y+0.015,o0,o1,WL_Y,c.yb);B(0.16,0.84,0.56,0.6);B(0.16,0.2,0.18,0.6);B(0.8,0.84,0.18,0.6);}
       for(const [t,o] of[[0.18,0.38],[0.5,0.58],[0.82,0.38]]){c.slab(t-0.012,t+0.012,c.ya,c.yb,o-0.012,o+0.012,WL_Y);if(top)c.box(t-0.012,t+0.012,c.yb,c.yb+0.9,o-0.012,o+0.012,WL_Y,c.yb);}}}},
@@ -3786,6 +3787,10 @@ Object.assign(WARM,{
     let k=c.band*3;for(let y=c.ya+0.14;y<c.yb-0.05;y+=0.27,k++){const tl=(k%3-1)*0.015;c.slab(0.32,0.68,y-0.02+tl,y+0.02+tl,0.03,0.09,shadeHex('#7a5a3a',0.9+(k%3)*0.06));for(const t of[0.35,0.65])c.slab(t-0.022,t+0.022,y-0.03,y+0.03,0.038,0.082,shadeHex(R,0.85));}}},
   l_stair:{name:'斜めの階段ばしご',cat:'lift',full:1,climb:1,wt:0.15,th:0.52,draw(c){const n=3;for(let q=0;q<n;q++){const t=0.05+(c.band*n+q)*0.1,y=c.ya+0.1+q*0.27;c.slab(t,t+0.2,y-0.03,y,0.02,0.5,shadeHex(WA_S,1.08));for(let s=0;s<3;s++)c.slab(t+0.02+s*0.06,t+0.04+s*0.06,y-0.031,y+0.002,0.04,0.48,WP_D);
     c.slab(t+0.08,t+0.11,y,y+0.9,0.47,0.5,WL_Y);}c.slab(0.05+c.band*0.3,0.35+c.band*0.3,c.ya,c.ya+0.05,0.46,0.52,WL_R);c.slab(0.05+c.band*0.3,0.35+c.band*0.3,c.ya+0.88,c.ya+0.92,0.47,0.5,WL_Y);}},
+  // 階段3種類（形・高さと幅・通り道は js/ladder.js）
+  l_fold:{name:'折り返し階段',cat:'lift',full:1,climb:1,wt:0.4,th:1.3,draw(c){ladWhole('l_fold',c);}},
+  l_spiral:{name:'らせん階段',cat:'lift',full:1,climb:1,wt:0.35,th:1.7,draw(c){ladWhole('l_spiral',c);}},
+  l_front:{name:'手前へ下りる階段',cat:'lift',full:1,climb:1,wt:0.3,th:2.4,draw(c){ladWhole('l_front',c);}},
   l_tele:{name:'伸縮ばしご',cat:'lift',full:1,climb:1,wt:0.06,th:0.18,draw(c){const top=c.band===2;if(c.band<2)WL_rails(c,0.2,0.8,0.08,'#8a8a7a',0.26,false);if(c.band>0)WL_rails(c,0.26,0.74,0.14,'#a8a89a',0.26,top);
     if(c.band===1){for(const y of[c.yb-0.06,c.yb-0.16])c.slab(0.18,0.82,y,y+0.03,0.06,0.17,WA_S);c.slab(0.45,0.55,c.ya+0.2,c.ya+0.3,0.14,0.18,'#c03020');}if(top)for(const t of[0.26,0.74])c.slab(t-0.04,t+0.04,c.yb-0.05,c.yb,0,0.16,WP_D);}}});
 // はしご類：外壁の外が甲板・バルコニーなら、その上の階（外の甲板、または部屋の屋上）へ上り下りできる
