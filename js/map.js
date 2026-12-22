@@ -30,7 +30,7 @@ const MAPS=52000,MAPV=5; // 4：ガルナを山脈の中腹へ移し、山稜の
 var GRN={c:null}; // ガルナの街（下の garInit）
 var LUM={c:null},LMZ={RF:520,RP:620,D:-10,LIP:110,OUT:950,DU:250,DR:195,CH:85,DH:100}; // ルーメ（下の lumInit）
 var TRS={s:null,W:null}; // 巨大輸送船の残骸（下の trsFrame）
-var ARC={s:null,W:null},ARZ={R:620,H:92,P:46},ARHOLE=-1; // 滅びた未来都市アルコ（下の arcFrame）。R＝黒い渦の半径、H＝大穴の半径、P＝渦の筋の間
+var ARC={s:null,W:null},ARZ={R:620,H:112,P:46,B:830,N:3},ARHOLE=-1; // 滅びた未来都市アルコ（下の arcFrame）。R＝塔の腕の基準の半径、H＝大穴の半径、P＝渦の筋の間、B＝黒い渦の半径、N＝1周で内へ入る筋の数
 var VGA={s:null,W:null},VGZ={L:980,R:105,SN:0.515,CS:0.857,LEG:[60,235]}; // 墜落した宇宙船〈ヴェガ〉（下の vgaFrame）
 var SKP={c:null},SKZ={U:760,GV:355,T:[[-1150,42,300],[-895,74,560],[-600,82,640],[-280,88,700],[60,92,745],[700,128,790]],H:[780,1130,380,235]}; // 南の検問所（下の skpInit）。T＝塔[v・太さ・高さ]、H＝右の丘
 var SKL={c:null},SLZ={LU:2900,LV:100,CU:5252,IU:285,IV:560, // 塩湖のケルと沈んだ塔の都市セレス（下の kelInit）
@@ -659,10 +659,12 @@ function wxSky(sky){WX.nt=NIGHT;if(wxOff()){WX.fl=0;return wxDust(sky);}
   if(wm>0.01){const h=mx([44,22,22],[196,118,80]);o.hz=o.hz?lerp3(o.hz,h,wm):h;o.hzk=Math.max(o.hzk||0,0.85*wm);} // 地面の遠くは土ぼこりの色
   o=wxDust(o);
   to(wd,mx([3,3,5],tnC('drkT')),mx([11,10,13],tnC('drkH')),mx([13,12,14],[54,47,42]));o.light=o.light.map((v,i)=>v*(1-wd*[0.6,0.56,0.46][i]*(0.3+0.7*n)));
+  // アルコ：燃える地平線の光（作者の絵。空は黒いまま、地平線の近くと地面だけ橙に照らす）
+  const ar=WX.ar=arcNear();if(ar>0){o.top=lerp3(o.top,[4,3,3],ar);o.hor=lerp3(o.hor,[15,8,5],ar);const g=mx([92,50,26],[206,132,76]);o.hz=o.hz?lerp3(o.hz,g,ar):g;o.hzk=Math.max(o.hzk||0,0.92*ar);o.light=lerp3(o.light,mx([0.56,0.43,0.36],[0.95,0.88,0.82]),ar);}
   {const fl=Math.hypot(FW[0],FW[2])||1,ch=Math.cos(VEH.h),sh=Math.sin(VEH.h),ex=CRT.cx-VEH.x,ez=CRT.cz-VEH.z,d=Math.hypot(ex,ez)||1,co=((ch*FW[0]-sh*FW[2])*ex+(sh*FW[0]+ch*FW[2])*ez)/fl/d;
     const lk=smooth01((co-0.15)/0.75)*(1-wd)*(0.5+0.5*(1-smooth01((d-13000)/12000)))*(1-0.45*WX.k);if(lk>0.01){const q=lerp3(mx([14,13,20],[74,67,72]),mx([20,12,16],[96,58,54]),wm);const b=o.hz?lerp3(lerp3(o.hor,o.gnd,0.12),o.hz,o.hzk):lerp3(o.hor,o.gnd,0.12);o.hz=lerp3(b,q,lk*0.8);o.hzk=1;o.light=o.light.map((v,i)=>v*(1-lk*[0.2,0.17,0.13][i]));}}
   wxBolts();const f=WX.fl*(0.25+0.75*wd);if(f>0.01){o.hor=o.hor.map((v,i)=>Math.min(255,v+f*[34,40,50][i]));o.top=o.top.map((v,i)=>Math.min(255,v+f*[16,19,26][i]));o.light=o.light.map(v=>v+f*0.2);}
-  NIGHT=Math.max(NIGHT,0.5*wd);WX.hor=o.hor;return o;}
+  NIGHT=Math.max(NIGHT*(1-0.35*ar),0.5*wd*(1-0.7*ar));WX.hor=o.hor;return o;}
 function wxDust(sky){if(!(DRIVE.on&&WX.k>0.001))return sky;const k=WX.k,lt=Math.min(1,0.3+(1-NIGHT)*0.8),sc=tnC('sndC').map(v=>v*lt);
   const o=Object.assign({},sky,{top:lerp3(sky.top,sc.map(v=>v*0.88),k*0.92),hor:lerp3(sky.hor,sc,k),gnd:lerp3(sky.gnd,sc,k*0.75),light:sky.light.map(v=>v*(1-0.3*k))});NIGHT=Math.max(NIGHT,0.18*k);return o;}
 // ---- 雷：世界の場所に落ちる。まぶしすぎないよう、光る間は1.5秒より短くしない ----
@@ -761,10 +763,10 @@ function vsDraw(c,o){if(!STG.gl||STG.cur<0||STG.x<0)return;const g=STG.gl,k=Math
   g.drawArrays(g.TRIANGLES,0,3);c.save();c.beginPath();c.rect(0,0,CW,hb);c.clip();c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(cv,0,0,w,h,0,0,CW,CH);c.restore();}
 // 雲の絵は、画面が止まらないよう毎コマ少しずつ作る（できるまでは描かず、できたら約2秒でうっすら現れる）
 function wxMake(key,W,H,row){let o=WX.M[key];if(!o){const cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');o=WX.M[key]={cv,c,im:c.createImageData(W,H),W,H,row,y:0,t:0};}return o.y>=H?o:null;}
-function wxWork(ms){const a=performance.now(),w=!wxStreak()?'S':!wxCirrus()?'C':null;if(w){const o=WX.M[w];while(o.y<o.H){o.row(o.im.data,o.W,o.H,o.y++);if(performance.now()-a>ms)break;}if(o.y>=o.H){o.c.putImageData(o.im,0,0);o.im=null;o.t=performance.now();}}else if(!wxOff())vsStep(1);}
+function wxWork(ms){const a=performance.now(),w=WX.ar>0&&!arcFire()?'F':!wxStreak()?'S':!wxCirrus()?'C':null;if(w){const o=WX.M[w];while(o.y<o.H){o.row(o.im.data,o.W,o.H,o.y++);if(performance.now()-a>ms)break;}if(o.y>=o.H){o.c.putImageData(o.im,0,0);o.im=null;o.t=performance.now();}}else if(!wxOff())vsStep(1);}
 function wxStreak(){return wxMake('S',1024,256,(D,W,H,y)=>{for(let x=0;x<W;x++){const a=x/W*6.28318,e=1-y/H,R=1/(e*1.6+0.16),cx=Math.cos(a),cz=Math.sin(a),s=fbm(cx*2.2+R*0.7,cz*2.2+R*3.1,3031,4)+fbm(cx*5,cz*5+R*7,3033,3)*0.45,k=smooth01((s-0.02)/0.4),i=(y*W+x)*4,q=lerp3([255,176,112],[120,30,34],clamp(e*1.6+s*0.4,0,1));D[i]=q[0];D[i+1]=q[1];D[i+2]=q[2];D[i+3]=255*k*0.75*smooth01(e/0.06)*(1-smooth01((e-0.72)/0.28));}});} // 山側の空の、静かな筋雲
 function wxCirrus(){return wxMake('C',1536,320,(D,W,H,y)=>{for(let x=0;x<W;x++){const a=x/W*6.28318,e=1-y/H,R=1/(e*1.5+0.14),cx=Math.cos(a)*R,cz=Math.sin(a)*R,w=fbm(cx*0.8,cz*0.8,3061,3),s=fbm(cx*1.1+cz*0.5+w,cz*2.6-cx*0.9+w,3063,5)+w*0.55,f=fbm(cx*7+cz*3,cz*16-cx*5,3067,3),k=smooth01((s-0.06+f*0.16)/0.42),i=(y*W+x)*4,q=lerp3([238,226,208],[250,251,255],clamp(e*2.2+s*0.5,0,1));D[i]=q[0];D[i+1]=q[1];D[i+2]=q[2];D[i+3]=255*k*0.82*smooth01(e/0.1)*(1-smooth01((e-0.75)/0.25));}});}
-function wxBand(c,fx,fz,rx,rz,hy,E,al,tex,dir,tint){if(!tex)return;al*=clamp((performance.now()-tex.t)/2000,0,1);const C=tex.cv,S=5,K=8,top=CH/2-focal*Math.tan(clamp(cam.pitch+E,-1.4,1.4)),yb=hy+2;if(yb-top<2||yb<0||al<0.01)return;
+function wxBand(c,fx,fz,rx,rz,hy,E,al,tex,dir,tint){if(!tex)return;al*=clamp((performance.now()-tex.t)/2000,0,1);const C=tex.cv,S=dir?3:5,K=8,top=CH/2-focal*Math.tan(clamp(cam.pitch+E,-1.4,1.4)),yb=hy+2;if(yb-top<2||yb<0||al<0.01)return;
   const TW=C.width,TH=C.height,y0=Math.max(0,top),y1=Math.min(CH,yb),bw=Math.ceil(CW/S),bh=Math.max(1,Math.ceil((y1-y0)/S)),MH=Math.ceil(CH/S)+2,B=WX.cv||(WX.cv=document.createElement('canvas'));if(B.width!==bw)B.width=bw;if(B.height!==MH)B.height=MH;const b=B.getContext('2d');b.globalCompositeOperation='source-over';b.globalAlpha=1;b.clearRect(0,0,bw,bh);
   const v0=(y0-top)/(yb-top)*TH,vh=Math.max(1,(y1-y0)/(yb-top)*TH),drift=ANIMT*1.1/2048,U=X=>{const q=(X*S-CW/2)/focal,a=Math.atan2(fz+rz*q,fx+rx*q);return dir?0.5+Math.atan2(Math.sin(a-dir[0]),Math.cos(a-dir[0]))/dir[1]*0.5:a/6.28318+drift;};
   // 8点ずつの短冊で貼る（端の位置がつながるので、継ぎ目は出ない）
@@ -776,6 +778,7 @@ function wxStorm(c,pass,o){const{fx,fz,rx,rz,yAt,hy}=o,dst=WX.k*0.55;
   if(pass===0&&WX.wm>0.02)wxBand(c,fx,fz,rx,rz,hy,0.9,WX.wm*0.9*TN.cldK,wxStreak()); // 山側の筋雲
   if(pass===0){const k=(1-WX.wm)*(1-WX.wd)*(1-WX.k);if(k>0.02)wxBand(c,fx,fz,rx,rz,hy,0.95,k*(1-0.9*WX.nt)*TN.cldK,wxCirrus(),null,lerp3(WX.hor||HAZE,[255,236,214],0.4));} // 中原の青空の、白い筋雲
   if(pass===0)vsDraw(c,o);
+  if(pass===0&&WX.ar>0.02)wxBand(c,fx,fz,rx,rz,hy,0.5,WX.ar,arcFire(),[Math.atan2(ARC.A[1],ARC.A[0]),1.75]); // アルコの燃える地平線
   if(pass===0)return;
   // 雷
   for(const b of WX.B){if(!(b.k>0.02)||!b.L.length)continue;const dx=b.x-o.wx,dz=b.z-o.wz,lz=dx*fx+dz*fz,lx=dx*rx+dz*rz;if(lz<300)continue;const e=Math.hypot(dx,dz),gy=crtR(b.x,b.z)<9000?-330:groundH(b.x,b.z),al=Math.min(1,b.k*(1-dst)*clamp(1.2-e/34000,0.35,1)*TN.bltB),px=(q,w)=>[CW/2+focal*(lx+q*b.W)/lz,yAt(gy+w*b.H,lz)];
@@ -809,7 +812,7 @@ function drawStorm(){drawAsh();const k=WX.k;if(!DRIVE.on||k<0.01)return;const c=
 function drawBackground(sky){
   const c=bctx;c.setTransform(DPR,0,0,DPR,0,0);
   const hy=CH/2-focal*Math.tan(cam.pitch);
-  const g1=c.createLinearGradient(0,hy-CH*0.9,0,hy);g1.addColorStop(0,rgb(sky.top));if(DRIVE.on){const tc=typeof TC!=='undefined'&&TC.on;g1.addColorStop(tc?0.55:0.72,rgb(sky.hor));g1.addColorStop(0.9,rgb(tc?HAZE:lerp3(sky.hor,HAZE,0.55)));g1.addColorStop(1,rgb(HAZE));}else g1.addColorStop(1,rgb(sky.hor));
+  const g1=c.createLinearGradient(0,hy-CH*0.9,0,hy);g1.addColorStop(0,rgb(sky.top));if(DRIVE.on){const tc=typeof TC!=='undefined'&&TC.on;g1.addColorStop(tc?0.55:0.72,rgb(sky.hor));g1.addColorStop(0.9,rgb(tc?HAZE:lerp3(sky.hor,HAZE,0.55*(1-0.6*(WX.ar||0)))));g1.addColorStop(1,rgb(HAZE));}else g1.addColorStop(1,rgb(sky.hor));
   c.fillStyle=g1;c.fillRect(0,0,CW,Math.max(0,hy));
   // 運転中は霧の先を描かないので、地平線より下は霧の色で埋める
   if(DRIVE.on){c.fillStyle=rgb(HAZE);c.fillRect(0,Math.max(0,hy),CW,CH-Math.max(0,hy));}
@@ -2849,40 +2852,40 @@ function vgaSky(c,wx,wz,fx,fz,rx,rz,yAt,lt,wk){if(VGA.W==null)return;const g=VGA
 SURF.push({name:'黒い渦の谷',spd:0.8,col:[50,49,56]},{name:'黒い渦の背',spd:0.85,col:[96,98,108]},{name:'渦に焼かれた砂',spd:0.85,col:[190,130,92]},{name:'光る砂の筋',spd:0.85,col:[222,168,112]},{name:'アルコの大穴',spd:0.4,col:[14,13,16]});
 const ARSURF=SURF.length-5;ARHOLE=SURF.length-1;
 function arcFrame(s){const L=Math.hypot(CRT.cx-s.x,CRT.cz-s.z),a=(CRT.cx-s.x)/L,b=(CRT.cz-s.z)/L;ARC.A=[a,b];ARC.B=[-b,a];ARC.s=s;ARC.W=s.h;
-  ARC.c={name:s.name,x:s.x,z:s.z,h:s.h,r:800,far:2600,fa:6500,arco:1,own:1,f0:1100,f1:13000};MAP.draws=(MAP.draws||MAP.cities).concat([ARC.c]);}
+  ARC.c={name:s.name,x:s.x,z:s.z,h:s.h,r:800,far:2600,fa:6500,arco:1,own:1,f0:2300,f1:17000};MAP.draws=(MAP.draws||MAP.cities).concat([ARC.c]);}
 function arcL(x,z){const dx=x-ARC.s.x,dz=z-ARC.s.z;return[dx*ARC.A[0]+dz*ARC.A[1],dx*ARC.B[0]+dz*ARC.B[1]];}
 function arcW(u,y,v){return[ARC.s.x+u*ARC.A[0]+v*ARC.B[0],y,ARC.s.z+u*ARC.A[1]+v*ARC.B[1]];}
 function arcKeep(x,z,m){return !!ARC.s&&Math.hypot(x-ARC.s.x,z-ARC.s.z)<950+m;}
 // 渦のゆがみ（向きごと）と、渦の筋の位置（0〜1。筋は1周で1本ずつ内へ入る）
 function arcK(a){return 1+0.06*Math.sin(2*a+0.6)+0.035*Math.sin(3*a+2)+0.015*Math.sin(7*a);}
 // ゆらぎ（arcWp）で、筋の太さと間をまちまちにする（同じ幅の波板に見えないように）
-function arcWp(d,a){const c=Math.cos(a),s=Math.sin(a);return 0.62*fbm(c*1.7+d/310,s*1.7-d/430,2831,2)*smooth01((d-ARZ.H)/70);}
-function arcPh(d,a){const p=d/ARZ.P+a/6.28318+arcWp(d,a);return p-Math.floor(p);}
+function arcWp(d,a){const c=Math.cos(a),s=Math.sin(a);return 0.9*fbm(c*2.3+d/300,s*2.3-d/400,2831,2)*smooth01((d-ARZ.H)/70);}
+function arcPh(d,a){const p=d/ARZ.P+ARZ.N*a/6.28318+arcWp(d,a);return p-Math.floor(p);}
 // 高さ（d＝ゆがみを直した中心からの距離）：すりばちの底に大穴、上に渦の筋
 function arcProf(d,a){let h=0;if(d<ARZ.R)h-=64*Math.pow(1-Math.max(0,d-ARZ.H)/(ARZ.R-ARZ.H),1.35);if(d<ARZ.H){const q=ARZ.H-d;h-=Math.min(230,q*q/(q+9)*3.4)-Math.min(1,q/8)*Math.min(1,d/20)*5*Math.sin(arcPh(d*1.9,a)*6.28318);}
-  const p=arcPh(d,a),w=p<0.62?Math.sin(p/0.62*Math.PI/2):Math.cos((p-0.62)/0.38*Math.PI/2),am=d<ARZ.H?0:smooth01((d-ARZ.H)/40)*(1-smooth01((d-680)/260))*(d<ARZ.R?3.5:2.8);return h+(w*w-0.5)*am*(0.74+0.36*vnoise(Math.cos(a)*2.6+d/90+9,Math.sin(a)*2.6+d/140,2801));}
+  const p=arcPh(d,a),w=p<0.62?Math.sin(p/0.62*Math.PI/2):Math.cos((p-0.62)/0.38*Math.PI/2),am=d<ARZ.H?0:smooth01((d-ARZ.H)/40)*(1-smooth01((d-ARZ.B)/280))*3.2;return h+(w*w-0.5)*am*(0.72+0.36*vnoise(Math.cos(a)*2.6+d/90+9,Math.sin(a)*2.6+d/140,2801));}
 function arcGround(x,z,h){if(ARC.W==null)return h;const l=arcL(x,z),d0=Math.hypot(l[0],l[1]);if(d0>1500)return h;const a=Math.atan2(l[0],l[1]),d=d0/arcK(a),k=1-smooth01((d0-950)/480);
   return h+(ARC.W+arcProf(d,a)+fbm(x/120,z/120,2803,2)*3*smooth01((d-ARZ.R)/200)-h)*k;}
 // 黒い渦のふち（手前と右へ少し広い）と、地面の色（近くの地面と遠くの形で同じ色を使う）
-function arcRim(u,v,d0){return ARZ.R*(1+0.2*Math.max(0,-u/(d0||1))+0.07*Math.max(0,v/(d0||1)))+fbm(u/50,v/50,2805,2)*80;}
-function arcCol(u,v){const d0=Math.hypot(u,v),a=Math.atan2(u,v),d=d0/arcK(a),p=arcPh(d,a);if(d<ARZ.H-2){const q=(ARZ.H-d)/ARZ.H,w=arcPh(d*1.9,a),l=(w>0.35&&w<0.6?1:0.25)*(1-smooth01(q/0.6));return[14+34*l,13+31*l,16+32*l];}
-  const H=hx,m=(x,y,k)=>lerp3(Array.isArray(x)?x:H(x),Array.isArray(y)?y:H(y),clamp(k,0,1)),n=fbm(u/55,v/55,2811,3),n2=fbm(u/14,v/14,2823,2),top=smooth01((p-0.2)/0.16)*(1-smooth01((p-0.76)/0.1)),rim=d-arcRim(u,v,d0);
-  let k=m(m('#232228','#17161a',0.5+n2),m('#57575f','#37363c',0.5+n+n2*0.6),top);k=m(k,'#8b8d95',(p>0.52&&p<0.62?0.5:0)*(0.6+n*1.3));{const w=fbm(u/38,v/38,2833,2)*0.5,e=p*3+w-Math.floor(p*3+w);k=m(k,'#1a191d',0.55*Math.exp(-Math.pow((e-0.5)/0.13,2))*smooth01((fbm(Math.cos(a)*5+d/70,Math.sin(a)*5,2837,2)+0.15)/0.2));}
-  const gl=fbm(Math.cos(a)*2.4+d/190,Math.sin(a)*2.4,2813,2);k=m(k,'#c98350',0.85*Math.exp(-Math.pow((p-0.71)/0.032,2))*smooth01(((d<ARZ.H+62?gl+0.35:gl)-0.04)/0.16)*(0.75+n));if(top>0.5&&fbm(u/26,v/26,2815,2)>0.3)k=m(k,'#6f988c',0.3);
-  if(rim>-80){const q=smooth01((d-800)/330);let s=m(m('#9c6448','#885441',0.5+n2),m('#eaa56c','#d0875c',0.5+n),top);if(p>0.58&&p<0.74)s=m(s,'#f3c684',0.55+n*0.6);s=m(s,m(m('#eeac76','#d58c62',0.5+n),'#ffd08e',clamp(fbm(u/110+v/300,v/500,2819,2)*1.6,0,0.6)),q);k=m(k,s,smooth01((rim+80)/100));}
+function arcRim(u,v,d0){const c=v/(d0||1),s=u/(d0||1);return ARZ.B*(1+0.05*Math.max(0,-s)+0.1*Math.max(0,c))+fbm(c*3+d0/90,s*3-d0/120,2805,2)*150;}
+function arcCol(u,v){const d0=Math.hypot(u,v),a=Math.atan2(u,v),d=d0/arcK(a),p=arcPh(d,a);if(d<ARZ.H-2){const q=(ARZ.H-d)/ARZ.H,w=arcPh(d*1.9,a),l=(w>0.35&&w<0.6?1:0.12)*(1-smooth01(q/0.5));return[5+62*l,5+54*l,7+52*l];}
+  const H=hx,m=(x,y,k)=>lerp3(Array.isArray(x)?x:H(x),Array.isArray(y)?y:H(y),clamp(k,0,1)),n=fbm(u/55,v/55,2811,3),n2=fbm(u/14,v/14,2823,2),top=smooth01((p-0.05)/0.27)*(1-smooth01((p-0.77)/0.2)),rim=d-arcRim(u,v,d0);
+  let k=m(m('#232329','#141317',0.5+n2),m('#666974','#3b3c44',0.5+n+n2*0.6),top);k=m(k,'#b4b9c4',Math.exp(-Math.pow((p-0.57)/0.085,2))*(0.45+n*1.4));k=k.map(e=>e*(0.9+0.24*vnoise(a*d/11,d/30,2839)));{const w=fbm(u/38,v/38,2833,2)*0.5,e=p*3+w-Math.floor(p*3+w);k=m(k,'#1a191d',0.8*Math.exp(-Math.pow((e-0.5)/0.14,2))*smooth01((fbm(Math.cos(a)*5+d/70,Math.sin(a)*5,2837,2)+0.15)/0.2));}
+  const gl=fbm(Math.cos(a)*2.4+d/190,Math.sin(a)*2.4,2813,2);k=m(k,'#c98350',0.85*Math.exp(-Math.pow((p-0.74)/0.055,2))*smooth01(((d<ARZ.H+62?gl+0.35:gl)-0.04)/0.16)*(0.75+n));if(top>0.5&&fbm(u/26,v/26,2815,2)>0.3)k=m(k,'#6f988c',0.3);
+  if(rim>-150){const q=smooth01((d-ARZ.B-60)/260);let s=m(m('#9c6448','#885441',0.5+n2),m('#eaa56c','#d0875c',0.5+n),top);if(p>0.58&&p<0.74)s=m(s,'#f3c684',0.55+n*0.6);s=m(s,m(m('#eeac76','#d58c62',0.5+n),'#ffd08e',clamp(fbm(u/110+v/300,v/500,2819,2)*1.6,0,0.6)),q);{const w=fbm(Math.cos(a)*2.2+d/130,Math.sin(a)*2.2-d/170,2843,3);s=m(s,w>0?'#a96148':'#f7d9ae',smooth01((Math.abs(w)-0.05)/0.3)*0.7);}/* 筆でなでたような、赤茶と淡い砂の流れ */k=m(k,s,smooth01((rim+60+(top-0.5)*110)/150));}
   return k;}
 function arcSurf(x,z){if(ARC.W==null)return -1;const l=arcL(x,z),d0=Math.hypot(l[0],l[1]);if(d0>1700)return -1;const a=Math.atan2(l[0],l[1]),d=d0/arcK(a),p=arcPh(d,a);if(d<ARZ.H-4)return ARHOLE;
   if(d<arcRim(l[0],l[1],d0)-30)return ARSURF+(p>0.3&&p<0.75?1:0);return ARSURF+(p>0.35&&p<0.6&&fbm(x/70,z/70,2807,2)>-0.1?3:2);}
 // 渦の腕（角度θ：0＝右、90＝奥。半径は ARZ.R の倍）と高さ
-const ARCARM=[{P:[[162,0.4,30],[130,0.42,54],[95,0.46,74],[60,0.5,86],[25,0.53,82],[-10,0.53,62],[-45,0.47,38],[-80,0.4,24],[-104,0.36,12]],W:30,n:3},
-  {P:[[19,1.27,150],[8,1.2,112],[-6,1.11,92],[-22,1.04,70],[-42,0.98,50],[-62,0.94,42],[-84,0.91,38],[-102,0.89,26],[-114,0.88,12]],W:30,n:3},
+const ARCARM=[{P:[[162,0.4,30],[130,0.42,54],[95,0.46,74],[60,0.5,86],[25,0.53,82],[-10,0.53,66],[-45,0.47,46],[-80,0.42,34],[-104,0.4,16]],W:32,n:3},
+  {P:[[19,1.27,150],[8,1.2,126],[-6,1.11,108],[-22,1.04,90],[-42,0.98,72],[-62,0.94,60],[-84,0.91,48],[-102,0.89,34],[-114,0.88,16]],W:32,n:3},
   {P:[[152,1.0,22],[135,0.99,30],[118,0.95,34],[100,0.92,30],[80,0.92,30],[62,0.95,24],[50,1.0,14]],W:34,n:2}];
 function arcPt(M,t){const P=M.P,f=clamp(t,0,0.9999)*(P.length-1),i=Math.floor(f),q=f-i,g=k=>{const a=P[Math.max(0,i-1)][k],b=P[i][k],c=P[i+1][k],d=P[Math.min(P.length-1,i+2)][k];return 0.5*(2*b+(c-a)*q+(2*a-5*b+4*c-d)*q*q+(3*b-a-3*c+d)*q*q*q);},th=g(0)*Math.PI/180,r=g(1)*ARZ.R;return[Math.sin(th)*r,Math.cos(th)*r,Math.max(8,g(2))];}
 // 塔の並び（見た目と当たりを同じにするため一度だけ決める）[u,v,奥行き,幅,高さ,向き,傾き,列の内側なら1]
 function arcTowers(){if(ARC.T)return ARC.T;const R=rng(8101),T=[];ARC.O=[];
-  for(const M of ARCARM){let L=0,p=arcPt(M,0);for(let k=1;k<=60;k++){const q=arcPt(M,k/60);L+=Math.hypot(q[0]-p[0],q[1]-p[1]);p=q;}const n=Math.round(L/12.5);
+  for(const M of ARCARM){let L=0,p=arcPt(M,0);for(let k=1;k<=60;k++){const q=arcPt(M,k/60);L+=Math.hypot(q[0]-p[0],q[1]-p[1]);p=q;}const n=Math.round(L/14.5);
     for(let k=0;k<=n;k++){const t=k/n,c=arcPt(M,t),e=arcPt(M,Math.min(1,t+0.01)),b=arcPt(M,Math.max(0,t-0.01)),an=Math.atan2(e[1]-b[1],e[0]-b[0]),nx=-Math.sin(an),nz=Math.cos(an);
-      for(let j=0;j<M.n;j++){if(R()<0.1)continue;const o=((j+0.5)/M.n-0.5)*M.W+(R()-0.5)*9,r=R(),hh=c[2]*(0.4+0.75*r*r+(R()<0.14?0.45:0))*(1-0.3*Math.abs(o)/M.W);T.push([c[0]+nx*o,c[1]+nz*o,9+R()*8,8+R()*9,hh,an+(R()-0.5)*0.5,0.05+R()*0.1,M.n>2&&j===1?1:0]);}
+      for(let j=0;j<M.n;j++){if(R()<0.1)continue;const o=((j+0.5)/M.n-0.5)*M.W+(R()-0.5)*9,r=R(),hh=c[2]*(0.62+0.42*r*r+(R()<0.13?0.35:0))*(1-0.3*Math.abs(o)/M.W);T.push([c[0]+nx*o,c[1]+nz*o,13+R()*8,12+R()*9,hh,an+(R()-0.5)*0.5,0.05+R()*0.1,M.n>2&&j===1?1:0]);}
     }for(let k=0,m=Math.round(L/19);k<=m;k++){const c=arcPt(M,k/m);ARC.O.push([c[0],c[1],M.W*0.55]);}}
   // 奥に残った背の高い板のような塔と、右の塔の群れ [v,u（どちらも ARZ.R の倍）,幅,高さ]
   for(const[v,u,w,h]of[[-0.31,0.9,46,132],[-0.16,0.93,74,160],[-0.03,0.96,34,166],[0.13,0.95,42,138],[0.22,0.93,40,120],[0.31,0.97,30,142],[0.385,0.94,42,118],[0.55,0.97,84,246],[0.75,0.95,82,214],[1.14,0.43,40,104],[1.22,0.47,26,82],[1.29,0.44,40,150],[1.39,0.46,44,196],[1.46,0.42,24,86],[1.34,0.37,30,70]]){T.push([u*ARZ.R,v*ARZ.R,24+R()*12,w,h,(R()-0.5)*0.16,0.02+R()*0.03]);for(let k=-1;k<=1;k++)ARC.O.push([u*ARZ.R,v*ARZ.R+k*w*0.33,Math.max(14,w*0.28)]);}
@@ -2898,8 +2901,8 @@ function arcParts(){const R=rng(8103),Y=ARC.W,Z=ARZ,GR=[],F=[];let LS=GR;
   const box=(c,X,Yy,Z_,a,b,d,col,top)=>{const P=(i,j,k)=>add(add(add(c,X,a*i),Yy,b*j),Z_,d*k);const q=(v,cc)=>face(v,cc||col,c);q([P(1,-1,-1),P(1,1,-1),P(1,1,1),P(1,-1,1)]);q([P(-1,-1,-1),P(-1,1,-1),P(-1,1,1),P(-1,-1,1)]);q([P(-1,1,-1),P(1,1,-1),P(1,1,1),P(-1,1,1)],top);q([P(-1,-1,1),P(1,-1,1),P(1,1,1),P(-1,1,1)]);q([P(-1,-1,-1),P(1,-1,-1),P(1,1,-1),P(-1,1,-1)]);};
   // ================= 地面：渦の筋に沿った網 =================
   const landC=(u,v)=>mul(arcCol(u,v),0.97+R()*0.06);
-  const SG=176,ST=6,pos=(i,j)=>{const a=-Math.PI+j/SG*6.28318,d=Math.max(0,(i/ST-a/6.28318)*Z.P);return[d,a];},NI=Math.ceil((1010/Z.P+0.6)*ST),NJ=Math.ceil((1640/Z.P+0.6)*ST),i0=Math.floor((Z.H-34)/Z.P*ST-ST*0.5);
-  const VX=[];for(let i=i0;i<=NJ;i++){/* 塔の外の砂も、しま模様に沿った網で敷く。42m間隔の四角い網だと、しまがぼけて、近くの細かい地面との境目がまっすぐな線に見えた（2026-12-23） */const r=[];for(let j=0;j<=SG;j++){let[d,a]=pos(i,j);{const D=d;for(let e=0;e<3;e++)d=Math.max(0,D-arcWp(d,a)*Z.P);}const q=d*arcK(a),u=Math.sin(a)*q,v=Math.cos(a)*q;r.push([u,gh(u,v)-1.6-(d>Z.H&&arcPh(d,a)<0.2&&d<Z.R?1.6:0),v,d,a]);}VX.push(r);}
+  const SG=176,PH=[0,0.13,0.3,0.44,0.57,0.74,0.88],ST=PH.length,pos=(i,j)=>{/* しま1本に7点。明るい背（0.57）と橙の線（0.74）の所に必ず点を置く */const f=Math.floor(i/ST),a=-Math.PI+j/SG*6.28318,d=Math.max(0,(f+PH[i-f*ST]-Z.N*a/6.28318)*Z.P);return[d,a];},NJ=Math.ceil((1640/Z.P+Z.N/2+0.1)*ST),i0=Math.floor((Z.H-34)/Z.P*ST-ST*Z.N/2);
+  const VX=[];for(let i=i0;i<=NJ;i++){/* 塔の外の砂も、しま模様に沿った網で敷く。42m間隔の四角い網だと、しまがぼけて、近くの細かい地面との境目がまっすぐな線に見えた（2026-12-23） */const r=[];for(let j=0;j<=SG;j++){let[d,a]=pos(i,j);{const D=d;for(let e=0;e<5;e++)d=Math.max(0,D-arcWp(d,a)*Z.P);}const q=d*arcK(a),u=Math.sin(a)*q,v=Math.cos(a)*q;r.push([u,gh(u,v)-1.6-(d>Z.H&&arcPh(d,a)<0.2&&d<Z.R?1.6:0),v,d,a]);}VX.push(r);}
   for(let i=0;i<VX.length-1;i++)for(let j=0;j<SG;j++){const A=VX[i][j],B=VX[i+1][j],C=VX[i+1][j+1],D=VX[i][j+1],dm=(A[3]+B[3]+C[3]+D[3])/4,am=(A[4]+D[4])/2;if(dm<1)continue;const u=(A[0]+C[0])/2,v=(A[2]+C[2])/2;
     const c=dm<Z.H+3?mix('#040405','#3a383d',Math.pow(clamp((dm-Z.H+40)/43,0,1),2)*(0.6+0.8*Math.abs(Math.sin(dm*0.4+am)))):landC(u,v),rf=[u,-9000,v];face([A,B,C].map(p=>p.slice(0,3)),c,rf);face([A,C,D].map(p=>p.slice(0,3)),c,rf);}
   {const P=[],q=VX[0];for(let j=0;j<SG;j+=4)P.push([q[j][0]*1.1,q[j][1]-2,q[j][2]*1.1]);for(let j=0;j<P.length;j++){const a=P[j],b=P[(j+1)%P.length];face([a,b,[0,-330,0]],'#030304',[0,-9000,0]);}}
@@ -2913,6 +2916,12 @@ function arcParts(){const R=rng(8103),Y=ARC.W,Z=ARZ,GR=[],F=[];let LS=GR;
   GR.forEach(T);F.forEach(T);const Q=[],chunk=(L,o)=>{let cur=[],n=0;for(const f of L){if(n+f.v.length>60000){Q.push(partOf(cur,o));cur=[];n=0;}cur.push(f);n+=f.v.length;}if(cur.length)Q.push(partOf(cur,o));};
   chunk(GR);chunk(F,{sun:1});ARC.tris=GR.concat(F).reduce((s,f)=>s+f.v.length-2,0);return Q;}
 // 霧の先の影：背の高い塔の列と、宙に浮いた輪（約30kmまで）
+// アルコの近さ（0〜1）。燃える地平線の光と空に使う
+function arcNear(){return ARC.s&&DRIVE.on?1-smooth01((Math.hypot(VEH.x-ARC.s.x,VEH.z-ARC.s.z)-2000)/1900):0;}
+// 燃える地平線の絵：白く輝く帯と、右上へ吹き流れる炎の筋、もとの煙（1行ずつ作り、できてから使う）
+function arcFire(){return wxMake('F',2560,320,(D,W,H,y)=>{const e=Math.max(0,1-(y+0.5)/H-0.06),A=new Float32Array(W),L=arcFire.L||(arcFire.L=(()=>{const R=rng(8117),o=[];for(let k=0;k<58;k++)o.push({x:(k+R()*0.9)/58,h:0.22+R()*R()*0.75,s:0.035+R()*0.075,p:1.25+R()*0.9,w:0.0022+R()*0.0036,b:0.35+R()*0.65,q:R()*99});return o;})());
+  for(const l of L){if(e>l.h)continue;const t=e/l.h,cx=(l.x+l.s*l.h*2.2*Math.pow(t,l.p)+0.0025*vnoise(t*5,l.q,3301))*W,w=(l.w*(1-t*0.55)*(0.8+0.5*Math.sin(t*3.1))+0.0008)*W,b=(0.35+l.b)*Math.pow(1-t,0.8)*(0.75+0.5*vnoise(t*9,l.q,3303)),r=Math.ceil(w*6);for(let x=Math.max(0,Math.floor(cx-r));x<=Math.min(W-1,cx+r);x++){const d=(x-cx)/w,q=d<0?Math.exp(-d*d*0.9):Math.exp(-d*d*0.12)*0.55+Math.exp(-d*d*0.9)*0.45;/* 筋の右側へ、薄い煙がたなびく */A[x]=Math.max(A[x],b*q)+b*q*0.25;}}
+  for(let x=0;x<W;x++){const s=fbm(x/95,e*9+x/400,3305,4),sm=clamp((0.55+s*1.5)*Math.exp(-e/0.17),0,1)*0.95,gl=Math.exp(-e/0.03),v=clamp(A[x]+sm*0.55,0,1.2),i=(y*W+x)*4,f=Math.min(1,Math.min(x,W-1-x)/(W*0.16)),c=v<0.35?lerp3([70,34,16],[190,104,40],v/0.35):lerp3([190,104,40],[255,214,122],Math.min(1,(v-0.35)/0.55)),q=lerp3(c,[255,240,200],clamp(gl*1.25+Math.max(0,A[x]-0.75),0,1));D[i]=q[0];D[i+1]=q[1];D[i+2]=q[2];D[i+3]=255*clamp(v*1.15+gl*1.2,0,1)*smooth01(f);}});}
 function arcSky(c,wx,wz,fx,fz,rx,rz,yAt,lt,wk){if(ARC.W==null)return;const g=ARC.c,dd=Math.hypot(g.x-wx,g.z-wz);if(dd<=g.r+g.far-30||dd>30000)return;
   const pr=p=>{const q=arcW(p[0],0,p[2]),ddx=q[0]-wx,ddz=q[2]-wz,qz=ddx*fx+ddz*fz;if(qz<200)return null;return[CW/2+focal*(ddx*rx+ddz*rz)/qz,yAt(ARC.W+p[1],qz)];};
   const m=clamp(0.2+dd/26000+wk*0.6,0,0.92),L=Math.max(0.3,lt),cl=(r,gg,b)=>rgb(lerp3([r*L,gg*L,b*L],HAZE,m)),su=rx*ARC.A[0]+rz*ARC.A[1],sv=rx*ARC.B[0]+rz*ARC.B[1];
@@ -2920,8 +2929,8 @@ function arcSky(c,wx,wz,fx,fz,rx,rz,yAt,lt,wk){if(ARC.W==null)return;const g=ARC
   const band=(w,y0,y1,col)=>{c.fillStyle=col;c.beginPath();let n=0;for(let k=-12;k<=12;k++){const v=k/12*w,p=pr([su*v,y0*(1-Math.pow(k/12,4))+y1*Math.pow(k/12,4),sv*v]);if(p){n++?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]);}}for(const k of[1,-1]){const p=pr([su*w*k,y1,sv*w*k]);if(p)c.lineTo(p[0],p[1]);}c.fill();};
   {const q=1-smooth01((dd-4200)/2600);if(q>0.02){c.save();c.globalAlpha=q;band(9000,6,-420,cl(196,146,104));c.restore();}}band(720,9,-26,cl(74,66,66));
   c.fillStyle=cl(62,58,62);for(const t of arcTowers()){if(t[4]<48)continue;const w=t[3]*0.5*Math.abs(sv)+t[2]*0.5*Math.abs(su),a=pr([t[0]-su*w,-6,t[1]-sv*w]),b=pr([t[0]+su*w,t[4],t[1]+sv*w]);if(!a||!b)continue;c.fillRect(Math.min(a[0],b[0]),b[1],Math.max(1,Math.abs(b[0]-a[0])),Math.max(1,a[1]-b[1]));}
-  c.strokeStyle=cl(70,62,64);c.lineWidth=Math.max(1,focal*15/dd);c.beginPath();let on=0;for(let k=0;k<=90;k++){const t=k/90,a=-1.9+t*6.283*2.65,r=390-215*t,p=pr([1620+Math.sin(a)*r,8+Math.pow(t,1.5)*205,430+Math.cos(a)*r]);if(!p){on=0;continue;}on?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]);on=1;}c.stroke();
-  c.lineWidth=Math.max(1,focal*7/dd);c.beginPath();on=0;for(let k=0;k<=40;k++){const a=k/40*6.283,p=pr([1680+Math.sin(a)*164,286,450+Math.cos(a)*205]);if(!p){on=0;continue;}on?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]);on=1;}c.stroke();}
+  c.strokeStyle=cl(70,62,64);c.lineWidth=Math.max(1,focal*15/dd);c.beginPath();let on=0;for(let k=0;k<=90;k++){const t=k/90,a=-1.9+t*6.283*3,r=470-250*t,p=pr([2150+Math.sin(a)*r,8+Math.pow(t,1.4)*250,1000+Math.cos(a)*r]);if(!p){on=0;continue;}on?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]);on=1;}c.stroke();
+  c.lineWidth=Math.max(1,focal*7/dd);c.beginPath();on=0;for(let k=0;k<=40;k++){const a=k/40*6.283,p=pr([2170+Math.sin(a)*190,330,1010+Math.cos(a)*215]);if(!p){on=0;continue;}on?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]);on=1;}c.stroke();}
 
 // ================= 巨大輸送船の残骸：二つ又の船首、崩れた塔、漠族の小屋の群れ、黒い土の尾根の輪（作者の絵 IMG_1257 2026-12-19） =================
 // 遺跡の中の座標：u＝クレーターの中心の方（奥）、v＝絵の右が＋、y＝遺跡の地面から。船の座標：a＝船尾から船首（右手前）へ、c＝手前の横へ
@@ -3282,7 +3291,7 @@ vec3 landGround(vec2 p,float y,inout vec3 N,vec3 a,vec4 m,vec2 rd,vec4 re,float 
   const vec2 w=vec2(.8,.6);vec2 q=vec2(dot(p,w),dot(p,vec2(-w.y,w.x)));
   vec4 A=texture(uN1,p*(3./1024.)),B=texture(uN1,p/256.),C=texture(uN1,p/32.);float mac=A.r*.55+B.g*.45,st=1.-N.y,hard=clamp(1.-m.x-m.w*.7,0.,1.);
   vec2 g=vec2(0.);float f0=1.-smoothstep(25.,140.,d),f1=1.-smoothstep(120.,700.,d),f2=1.-smoothstep(900.,5000.,d);
-  a*=1.+(.40*mac-.20)*uTn[2].w;a=mix(a,a*vec3(1.08,.97,.84),smoothstep(.35,.75,B.r)*.7);
+  a*=1.+(.40*mac-.20)*uTn[2].w;a=mix(a,a*vec3(1.08,.97,.84),smoothstep(.35,.75,B.r)*.7*max(smoothstep(.05,.16,max(a.r,max(a.g,a.b))-min(a.r,min(a.g,a.b))),smoothstep(.45,.6,dot(a,vec3(.333))))); /* 暗い灰色の土は黄ばませない（アルコの黒い渦が、近くだけ橙に見えた） */
   // 砂の風紋（大中小）
   float rm=m.x*(.35+.65*smoothstep(.3,.62,B.a))*(1.-smoothstep(.10,.30,st))*uTn[1].x;
   vec2 rg=(texture(uN3,q/25.6+.31).rg*2.-1.)*.30*f1;if(uQ>.5){rg+=(texture(uN3,q/6.4).rg*2.-1.)*.34*f0+(texture(uN3,q/204.8+.13).rg*2.-1.)*.30*f2;a*=1.+rm*((texture(uN2,q/6.4).b-.35)*.16*f0+(texture(uN2,q/204.8+.13).b-.35)*.22);}
@@ -3290,7 +3299,7 @@ vec3 landGround(vec2 p,float y,inout vec3 N,vec3 a,vec4 m,vec2 rd,vec4 re,float 
   // 小石とざらつき
   float pm=(hard*(.45+.55*smoothstep(.4,.7,B.b+A.g*.3))+m.x*.10)*uTn[1].y,s0=texture(uN2,p/8.).g,s1=texture(uN2,p/32.+.4).g;
   g+=(texture(uN3,p/8.).ba*2.-1.)*1.25*f0*pm+(texture(uN3,p/32.+.4).ba*2.-1.)*1.5*f1*pm;float k0=smoothstep(.16,.3,s0)*f0*pm,k1=smoothstep(.2,.36,s1)*f1*pm;
-  vec3 sc=mix(vec3(.44,.35,.28),vec3(.70,.60,.49),C.r);a=mix(a,mix(a,sc,.72)*(.74+.5*C.g),max(k0,k1)*.85);
+  vec3 sc=mix(vec3(.44,.35,.28),vec3(.70,.60,.49),C.r);{float dk=dot(a,vec3(.333));sc=mix(vec3(dot(sc,vec3(.333)))*.42,sc,smoothstep(.2,.4,dk));} /* 黒い土の上の小石は黒っぽく（アルコ） */a=mix(a,mix(a,sc,.72)*(.74+.5*C.g),max(k0,k1)*.85);
   a*=1.-.10*pm*(1.-k1)*smoothstep(.55,.8,C.b)*f1;a*=.94+.12*C.b;
   // ひび割れ（約3mと約20mの多角形）
   float ck=max(m.z,hard*.22*smoothstep(.5,.66,A.a))*uTn[1].z;if(ck>.02){float c0=texture(uN2,p/32.).r,c1=texture(uN2,p/256.+.17).r;vec2 e=vec2(1./512.,0.);
@@ -3305,7 +3314,7 @@ vec3 landGround(vec2 p,float y,inout vec3 N,vec3 a,vec4 m,vec2 rd,vec4 re,float 
     float u=mix(texture(uN2,vec2(p.x/64.,y/150.)).a,texture(uN2,vec2(p.y/64.,y/150.)).a,wx),u2=mix(texture(uN2,vec2(p.x/16.,y/50.)).a,texture(uN2,vec2(p.y/16.,y/50.)).a,wx);
     {float fu=smoothstep(400.,2200.,d);u=mix(u,mix(texture(uN2,vec2(p.x/610.+y/1900.,y/1400.)).a,texture(uN2,vec2(p.y/610.+y/1900.,y/1400.)).a,wx),fu);u=mix(u,.5,fu*(1.-.75*smoothstep(.42,.62,texture(uN1,p/2300.+y/5200.).g)));u2=mix(u2,.5,smoothstep(150.,900.,d));} // 遠くの広い崖では、筋を所どころだけにする（一面に出るとカーテンに見えた。2026-12-22）
     float fs=smoothstep(1500.,7000.,d),b0=texture(uN1,vec2(y/170.+(B.r-.5)*.09+(A.r-.5)*.3,.31)).g,b1=mix(texture(uN1,vec2(y/46.+(B.g-.5)*.10+(A.g-.5)*.4,.77)).g,.5,fs),ly=mix(b0*.55+b1*.45,.5,fs*.6);
-    vec3 rk=mix(mix(uTn[4].rgb,uTn[5].rgb,smoothstep(.32,.5,ly)),uTn[6].rgb,smoothstep(.58,.72,ly));rk*=.72+.75*u*(.55+.45*u2);rk*=mix(.16,1.,smoothstep(.17,.36,dot(a,vec3(.333)))); /* 黒い土の所の急な面は、岩も黒く（アルコの大穴の壁が茶色いがけになっていた） */
+    vec3 rk=mix(mix(uTn[4].rgb,uTn[5].rgb,smoothstep(.32,.5,ly)),uTn[6].rgb,smoothstep(.58,.72,ly));rk*=.72+.75*u*(.55+.45*u2);{float dk=smoothstep(.17,.36,dot(a,vec3(.333)));rk=mix(vec3(dot(rk,vec3(.333)))*.13,rk,dk);} /* 黒い土の所の急な面は、岩も黒く（アルコの大穴の壁が茶色いがけになっていた） */
     a=mix(a,mix(rk,a*1.1*(.7+.6*u),.35),min(1.,sk*.85*uTn[2].x));g+=vec2(1.-wx,wx)*((u-.5)*1.1+(u2-.5)*.6*f1)*sk;}
   // 道：踏み固めた帯・何組ものわだち・両わきに寄った砂利。遠くでも帯が見える
   float fr=1.-smoothstep(160.,620.,d),ft=1.-smoothstep(25.,95.,d),q1=1.-smoothstep(1.25,1.7,qx.x),q2=1.-smoothstep(1.25,1.7,qx.y),jg=(C.r-.5)*1.7+(B.b-.5)*2.2,LQ=max(0.,log2(max(length(px),length(py))*1.15)); // くり返しの中は textureLod だけにする（texture だと、道のない所でも全部計算されて重い）

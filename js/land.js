@@ -197,9 +197,9 @@ function ldSun0(h){const day=h>5.5&&h<18.5,t=day?(h-5.5)/13:((h+24-18.5)%24)/11,
 const ldRot=v=>{const c=Math.cos(VEH.h),s=Math.sin(VEH.h);return[c*v[0]+s*v[2],v[1],-s*v[0]+c*v[2]];}; // 世界の向き→車両を原点にした向き
 function ldLight(){ldLight0();const s=tnC('sunC'),a=tnC('ambC');LAND.sc=LAND.sc.map((v,i)=>v*TN.sunK*s[i]/255);LAND.amb=LAND.amb.map((v,i)=>v*TN.ambK*a[i]/255);LAND.shk=TN.shOn?Math.min(1,LAND.shk*TN.shK):0;}
 function ldLight0(){if(landTC()){LAND.shk=clamp(1-NIGHT,0,1);LAND.amb=lerp3([0.70,0.69,0.70],[0.36,0.40,0.52],LAND.shk);LAND.sc=lerp3([0.46,0.44,0.42],[1.22,1.06,0.80],LAND.shk);LAND.air=[230,1.6,0.28,0];LAND.sun=LAND.sunF||ldSun(visHour());LDC=ldRot(LAND.sun);return;}
-  const n=NIGHT,wk=WX.fk||0,st=clamp(1-wk*1.15,0,1)*(1-0.75*(WX.wd||0)),k=st*clamp(1-n*0.7,0,1),red=WX.wm||0;LAND.shk=clamp(k*1.1,0,1);
+  const n=NIGHT,wk=WX.fk||0,st=clamp(1-wk*1.15,0,1)*(1-0.75*(WX.wd||0)*(1-(WX.ar||0))),k=st*clamp(1-n*0.7,0,1),red=WX.wm||0;LAND.shk=clamp(k*1.1,0,1);
   const A=lerp3([0.70,0.69,0.70],[0.45,0.48,0.58],k);LAND.amb=lerp3(A,[A[0]*1.05,A[1]*0.94,A[2]*0.98],red);LAND.sc=lerp3([0.46,0.44,0.42],[1.12,1.00,0.80],k);
-  LAND.air=[Math.max(60,TN.airD*Math.exp(-wk*4.7)*(1-0.35*(WX.wd||0))),lerp(TN.airP,1.5,clamp(wk*2,0,1)),TN.airY*(1-clamp(wk*1.6,0,1)),0];LAND.sun=LAND.sunF||ldSun(visHour());LDC=ldRot(LAND.sun);}
+  LAND.air=[Math.max(60,TN.airD*Math.exp(-wk*4.7)*(1-0.35*(WX.wd||0)*(1-(WX.ar||0)))*(1+(WX.ar||0))),lerp(TN.airP,1.5,clamp(wk*2,0,1)),TN.airY*(1-clamp(wk*1.6,0,1)),0];LAND.sun=LAND.sunF||ldSun(visHour());LDC=ldRot(LAND.sun);}
 const ldM=(a,b)=>{const o=new Float64Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++){let s=0;for(let k=0;k<4;k++)s+=a[k*4+r]*b[c*4+k];o[c*4+r]=s;}return o;};
 // 光の側から見た行列：C＝中心、Q＝半分の広さ、D＝奥行きの半分
 function ldView(L3,Q,D,C,N){const r=Math.abs(L3[1])>0.99?[1,0,0]:norm([L3[2],0,-L3[0]]),u=[L3[1]*r[2]-L3[2]*r[1],L3[2]*r[0]-L3[0]*r[2],L3[0]*r[1]-L3[1]*r[0]],tx=Q*2/N,sn=v=>{const d=v[0]*C[0]+v[1]*C[1]+v[2]*C[2];return d-Math.round(d/tx)*tx;},a=sn(r),b=sn(u);
