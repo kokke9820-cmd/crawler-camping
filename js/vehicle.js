@@ -2417,7 +2417,7 @@ function setTier(o,t){if(!o)return;const cur=tierOf(o);if(t===cur)return;
   pushHist();o.tier=t;changed();}
 function showSel(){const p=document.getElementById('selp');const its=items.filter(o=>selSet.has(o.id));
   if(!its.length||(mode!=='in'&&editMode!=='ext')||editMode==='view'){p.style.display='none';return}p.style.display='flex';
-  const pl=document.getElementById('pal');p.style.bottom=((pl.classList.contains('hidden')?0:pl.offsetHeight)+16)+'px';p.style.top='auto';p.style.transform='translateX(-50%)';placeSelp();
+  const pl=document.getElementById('pal');p.style.bottom=((pl.classList.contains('hidden')?0:pl.offsetHeight*winK('pal'))+16)+'px';p.style.top='auto';p.style.transform='translateX(-50%)';placeSelp();
   const name=its.length===1?ITEMS[its[0].t].name:`${its.length}個を選択中`;
   const one=its.length===1?its[0]:null,od=one&&ITEMS[one.t];let ex='';
   if(one&&od.turn)ex+=`<button id="sRL">⟲</button><span style="min-width:34px;text-align:center">${(((one.a||0)*15)%360)}°</span><button id="sRR">⟳</button>`;else if(one)ex+='<button id="sRot">↻ 回転</button>';
@@ -3069,14 +3069,16 @@ function bkTurn(d){BKS.r=((BKS.r+d)%360+360)%360;if(BKLAST&&CFG.bk&&CFG.bk[BKLAS
 // 調整の小窓：パレットの上に浮かぶ。見出しを引くと動かせる。開け閉めと場所は覚えておく
 const ADJ={open:true,dx:0,dy:0};try{Object.assign(ADJ,JSON.parse(localStorage.getItem(UIL.on?'crawlerAdjWinL':'crawlerAdjWin')||'{}'));}catch(e){}
 function adjSave(){try{localStorage.setItem(UIL.on?'crawlerAdjWinL':'crawlerAdjWin',JSON.stringify(ADJ));}catch(e){}}
+// 場所のずれ（ADJ.dx・dy）は画面のドット。縮めたメニューの中では、その分だけ割る
+function adjPos(){const w=document.getElementById('adjWin');if(w)w.style.transform=`translate(${ADJ.dx/winK('pal')}px,${ADJ.dy/winK('pal')}px)`;}
 function adjWinEnsure(){let w=document.getElementById('adjWin');if(w)return w;const pal=document.getElementById('pal');
   w=document.createElement('div');w.id='adjWin';w.innerHTML='<div class="ah"><span class="ag">⠿</span><b class="at">⚙ 調整</b><button class="ax">✕</button></div><div id="adjBody"></div>';pal.appendChild(w);
   w.querySelector('.ax').onclick=e=>{e.stopPropagation();ADJ.open=false;adjSave();buildPalette();};
-  const pos=()=>{w.style.transform=`translate(${ADJ.dx}px,${ADJ.dy}px)`;};pos();
+  const pos=adjPos;pos();
   let dr=null;const hd=w.querySelector('.ah');
-  hd.addEventListener('pointerdown',w._grab=e=>{if(e.target.closest('.ax'))return;const f=PD.fix.adjWin;if(f){ADJ.dx+=f[0];ADJ.dy+=f[1];delete PD.fix.adjWin;pdApply();pos();}dr={x:e.clientX,y:e.clientY,dx:ADJ.dx,dy:ADJ.dy,id:e.pointerId,r:w.getBoundingClientRect()};hd.setPointerCapture(e.pointerId);e.preventDefault();});
-  hd.addEventListener('pointermove',e=>{if(!dr||e.pointerId!==dr.id)return;const p=UIL.on?{top:innerHeight+2,bottom:0}:pal.getBoundingClientRect(),r=dr.r,up=UIL.on||r.bottom<=p.top+2;/* 画面の中で、パレットに重ならない所まで */ADJ.dx=dr.dx+clamp(e.clientX-dr.x,Math.min(0,WM_-r.left),Math.max(0,innerWidth-WM_-r.right));ADJ.dy=dr.dy+clamp(e.clientY-dr.y,Math.min(0,(up?WM_:p.bottom+8)-r.top),Math.max(0,(up?p.top-8:innerHeight-WM_)-r.bottom));pos();});
-  const end=e=>{if(dr&&e.pointerId===dr.id){dr=null;if(UIL.on&&Math.abs(ADJ.dx)<30&&Math.abs(ADJ.dy)<30){ADJ.dx=ADJ.dy=0;pos();}adjSave();}};hd.addEventListener('pointerup',end);hd.addEventListener('pointercancel',end);
+  hd.addEventListener('pointerdown',w._grab=e=>{if(e.target.closest('.ax'))return;const f=PD.fix.adjWin;if(f){ADJ.dx+=f[0];ADJ.dy+=f[1];delete PD.fix.adjWin;pdApply();pos();}dr={x:e.clientX,y:e.clientY,dx:ADJ.dx,dy:ADJ.dy,id:e.pointerId,r:w.getBoundingClientRect(),tap:!!e.target.closest('.ah')};hd.setPointerCapture(e.pointerId);e.preventDefault();});
+  hd.addEventListener('pointermove',e=>{if(!dr||e.pointerId!==dr.id)return;if(!dr.mv){if(Math.hypot(e.clientX-dr.x,e.clientY-dr.y)<PDTAP)return;dr.mv=true;}const p=UIL.on?{top:innerHeight+2,bottom:0}:pal.getBoundingClientRect(),r=dr.r,up=UIL.on||r.bottom<=p.top+2;/* 画面の中で、パレットに重ならない所まで */ADJ.dx=dr.dx+clamp(e.clientX-dr.x,Math.min(0,WM_-r.left),Math.max(0,innerWidth-WM_-r.right));ADJ.dy=dr.dy+clamp(e.clientY-dr.y,Math.min(0,(up?WM_:p.bottom+8)-r.top),Math.max(0,(up?p.top-8:innerHeight-WM_)-r.bottom));pos();});
+  const end=e=>{if(dr&&e.pointerId===dr.id){const tap=dr.tap&&!dr.mv&&e.type==='pointerup';dr=null;if(tap){adjSave();winTap('adjWin',e);return;}if(UIL.on&&Math.abs(ADJ.dx)<30&&Math.abs(ADJ.dy)<30){ADJ.dx=ADJ.dy=0;pos();}adjSave();}};hd.addEventListener('pointerup',end);hd.addEventListener('pointercancel',end);
   return w;}
 function palPost(){const pal=document.getElementById('pal'),its=document.getElementById('items'),op=document.getElementById('opts'),hb=document.getElementById('palHelp');if(!its||!op)return;
   // 各種の調整（大きさ・段・色・切り替えなど）は、タブの中ではなく「調整」の小窓へ。部品を選ぶボタンだけがタブに残る
@@ -3135,9 +3137,9 @@ function itScrollUpd(){const i=document.getElementById('items'),sc=document.getE
   if(over){const R=itRows(i),mx=i.scrollHeight-i.clientHeight,n=R.filter(y=>y<mx-6).length+1,pg=i.scrollTop>mx-6?n:R.filter(y=>y<=i.scrollTop+6).length||1;sc.querySelector('span').textContent=Math.min(pg,n)+'/'+n;}}
 // 階と視点のボタンが、下のパレットに重なるときは横に並べる
 function placeViewBar(){const el=document.getElementById('lvbar'),vb=document.getElementById('viewbar'),pal=document.getElementById('pal');if(!el||!vb)return;
-  vb.style.left='';vb.style.top=(el.offsetTop+el.offsetHeight+6)+'px';
+  const ek=winK('lvbar');vb.style.left='';vb.style.top=(el.offsetTop+el.offsetHeight*ek+6)+'px';
   const pt=!UIL.on&&pal&&!pal.classList.contains('hidden')&&getComputedStyle(pal).display!=='none'&&getComputedStyle(pal).visibility!=='hidden'?pal.getBoundingClientRect().top:innerHeight;
-  if(vb.getBoundingClientRect().bottom>pt-6){vb.style.top=el.offsetTop+'px';vb.style.left=(el.offsetLeft+el.offsetWidth+6)+'px';}}
+  if(vb.getBoundingClientRect().bottom>pt-12){vb.style.top=el.offsetTop+'px';vb.style.left=(el.offsetLeft+el.offsetWidth*ek+6)+'px';}}
 addEventListener('resize',()=>setTimeout(placeViewBar,50));
 document.addEventListener('pointerdown',e=>{const hb=document.getElementById('palHelp');if(hb&&hb.classList.contains('show')&&!hb.contains(e.target)&&!(e.target.closest&&e.target.closest('.qh')))hb.classList.remove('show');},true);
 /* ---- 「見る」で選んだ物を小窓で調整する（作者の指示。家具・装備・武装・積荷・大型ブロック・足回り）：1マスずつ・細かく動かす、回す、倍率、形 ---- */
@@ -4013,7 +4015,7 @@ function finishBox(){const b=boxs;boxs=null;if(!b)return;const i0=Math.min(b.a[0
   selSet=new Set(items.filter(o=>ftItem(o)&&o.lv===curLv&&o.i>=i0&&o.j>=j0&&o.i+fp(o)[0]-1<=i1&&o.j+fp(o)[1]-1<=j1).map(o=>o.id));selRect={i0,j0,i1,j1};
   if(!selSet.size)toast(catTmpl()?'囲んだ所の部屋と家具を「型に保存」できます':'範囲の中に、この分類の物がありません。「型に保存」は部屋の形だけでも保存できます');
   showSelRect();}
-function showSelRect(){showSel();if(!selSet.size&&selRect){const p=document.getElementById('selp');p.style.display='flex';const pl=document.getElementById('pal');p.style.bottom=(pl.offsetHeight+16)+'px';p.style.top='auto';p.style.transform='translateX(-50%)';p.innerHTML=`<span>範囲 ${selRect.i1-selRect.i0+1}×${selRect.j1-selRect.j0+1}</span><button id="sTmpl2">型に保存</button><button id="sX2">✕</button>`;
+function showSelRect(){showSel();if(!selSet.size&&selRect){const p=document.getElementById('selp');p.style.display='flex';const pl=document.getElementById('pal');p.style.bottom=(pl.offsetHeight*winK('pal')+16)+'px';p.style.top='auto';p.style.transform='translateX(-50%)';p.innerHTML=`<span>範囲 ${selRect.i1-selRect.i0+1}×${selRect.j1-selRect.j0+1}</span><button id="sTmpl2">型に保存</button><button id="sX2">✕</button>`;
   document.getElementById('sTmpl2').onclick=()=>{const tm=captureTemplate('型'+(TEMPLATES.length+1));TEMPLATES.push(tm);saveTemplates();toast(`「${tm.name}」として保存しました（建築→型）`);};
   document.getElementById('sX2').onclick=()=>{selRect=null;showSel();};}}
 function endPtr(e){const was=drag;ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;
