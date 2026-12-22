@@ -1272,7 +1272,8 @@ function bkFaces(B,col){const n=norm(B.n),t=norm(B.t),v=norm(v3.cross(n,t)),o=[B
       if(B.tw){const a=B.tw*Math.PI/180*w,c=Math.cos(a),sn=Math.sin(a);const x2=x*c-y*sn;y=x*sn+y*c;x=x2;}
       const uu=clamp(u,0,1),vq=clamp(vv,0,1);z+=w*((pc[0]*(1-uu)+pc[1]*uu)*(1-vq)+(pc[3]*(1-uu)+pc[2]*uu)*vq);}
     if(B.f)y=-y;return[o[0]+t[0]*x+v[0]*y+n[0]*z,o[1]+t[1]*x+v[1]*y+n[1]*z,o[2]+t[2]*x+v[2]*y+n[2]*z];};
-  const L0=(BKT[B.s]||{}).M?bkMesh(B):B.rr>0&&((BKT[B.s]||{}).P||(BKT[B.s]||{}).Lo)?bkLocalR(B):(BKLOC[B.s]||(BKLOC[B.s]=bkLocal(B.s)));
+  let L0=(BKT[B.s]||{}).M?bkMesh(B):B.rr>0&&((BKT[B.s]||{}).P||(BKT[B.s]||{}).Lo)?bkLocalR(B):(BKLOC[B.s]||(BKLOC[B.s]=bkLocal(B.s)));
+  if(B.re&&bkeOn(B))L0=bkeRound(L0,B); // 角ごとの丸み（js/bk-edge.js）
   // 面ごとの内側の点で外向きをそろえる（へこんだ形でも裏返らない）
   // ねじる・角を引っぱるときは、厚みの向きに面を細かく分けて、なめらかにねじれるようにする
   const L1=DF&&(B.tw||B.pc||B.tu||B.tv)?L0.flatMap(f=>{const q=f.q;if(q.length!==4)return[f];const dw=(a,b)=>Math.abs(a[2]-b[2]);
@@ -4628,14 +4629,16 @@ function matOnPart(p,m,col,all){if(!p||p.em||p.win||p.glass||!p.faces||!MATS[m]|
   const out=bkLook(F,B,col,G),lc=lumA(hx(col))||1;for(const f of out){const r=lumA(f.c)/lc;if(r>0.6&&r<1.4)f.pk=r;}for(const f of out)p.faces.push(f);}
 const PATBAND=new Set(['twotone','rv','belt','level','hazard','front','speed']);
 // 模様：面の向きで座標を選んで（上の面・前後の面・横の面）、外壁と同じ模様の作り方で塗る。塗った面（pk）だけ
-function patOver(P,v){const pat=PAT_ALIAS[v.p]||v.p;if(!pat||pat==='solid'||!v.c)return;const sk={cols:v.c.slice(0,3),pat},band=PATBAND.has(pat);
+function patOver(P,v,fine){const pat=PAT_ALIAS[v.p]||v.p;if(!pat||pat==='solid'||!v.c)return;const sk={cols:v.c.slice(0,3),pat},band=PATBAND.has(pat);
   const co=(q,n)=>{const ax=Math.abs(n[0]),ay=Math.abs(n[1]),az=Math.abs(n[2]);if(ay>=ax&&ay>=az)return band?[q[0],q[1]]:[q[0],q[2]+q[1]*0.35];if(az>=ax)return[q[0],q[1]];return[q[2],q[1]];};
   let ua=1e9,ub=-1e9,ya=1e9,yb=-1e9,any=false;for(const p of P)if(p&&p.faces)for(const f of p.faces)if(f.pk)for(const q of f.v){const [u,y]=co(q,f.n);ua=Math.min(ua,u);ub=Math.max(ub,u);ya=Math.min(ya,y);yb=Math.max(yb,y);any=true;}
   if(!any)return;let smp;try{smp=makeSampler(sk,true,0,1,ua-0.5,ub+0.5,ya-0.5,yb+0.5);}catch(e){return;}
   for(const p of P){if(!p||!p.faces)continue;const nf=[];for(const f of p.faces){if(!f.pk){nf.push(f);continue;}const k=f.pk;
     const tris=[];for(let q=1;q+1<f.v.length;q++)tris.push([f.v[0],f.v[q],f.v[q+1]]);
-    const split=(t,d)=>{const L2=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);const mx=Math.max(L2(t[0],t[1]),L2(t[1],t[2]),L2(t[2],t[0]));
-      if(mx<0.42||d>=3){const c=[(t[0][0]+t[1][0]+t[2][0])/3,(t[0][1]+t[1][1]+t[2][1])/3,(t[0][2]+t[1][2]+t[2][2])/3];const [u,y]=co(c,f.n);nf.push({v:t,n:f.n,c:hx(smp(u,y)).map(x=>clamp(x*k,0,255)),s:f.s,fc:c,noInk:f.noInk});return;}
+    const split=(t,d)=>{const L2=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);const E3=[L2(t[0],t[1]),L2(t[1],t[2]),L2(t[2],t[0])],mx=Math.max(...E3);
+      // 角を丸めた細長い面は、長い辺だけを半分にして、模様のふちがとげとげしないようにする
+      if(fine&&mx>=0.3&&d<9){const i=E3.indexOf(mx),a=t[i],b=t[(i+1)%3],c=t[(i+2)%3],h=[(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2];split([a,h,c],d+1);split([h,b,c],d+1);return;}
+      if(fine||mx<0.42||d>=3){const c=[(t[0][0]+t[1][0]+t[2][0])/3,(t[0][1]+t[1][1]+t[2][1])/3,(t[0][2]+t[1][2]+t[2][2])/3];const [u,y]=co(c,f.n);nf.push({v:t,n:f.n,c:hx(smp(u,y)).map(x=>clamp(x*k,0,255)),s:f.s,fc:c,noInk:f.noInk});return;}
       const m=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2];const ab=m(t[0],t[1]),bc=m(t[1],t[2]),ca=m(t[2],t[0]);split([t[0],ab,ca],d+1);split([ab,t[1],bc],d+1);split([ca,bc,t[2]],d+1);split([ab,bc,ca],d+1);};
     if(tris.length>12){f.c=hx(v.c[0]).map(x=>clamp(x*k,0,255));nf.push(f);continue;}for(const t of tris)split(t,0);}p.faces=nf;}}
 // 部品に塗りをかける（色・材質・模様・汚れ）。opt.furn＝家具（色と汚れだけ）
@@ -4657,7 +4660,7 @@ function wallMatAt(out,k,g,s){const m=s.m;if(!m||!MATS[m]||WALLNAT[m])return;con
   _pm(parts,k,gr,d);if(sk&&sk.d)for(const p of parts)p.dirt=sk.d;};}
 // ブロック：3色の模様と汚れ（材質は今までの見た目 k）
 const relMark=(F,ref)=>{const r=hx(ref),rl=lumA(r)||1;for(const f of F){if(!Array.isArray(f.c))continue;const c=f.c,q=[c[0]/(r[0]+1),c[1]/(r[1]+1),c[2]/(r[2]+1)],mm=(q[0]+q[1]+q[2])/3;if(Math.max(Math.abs(q[0]-mm),Math.abs(q[1]-mm),Math.abs(q[2]-mm))<0.06*Math.max(1,mm))f.pk=lumA(c)/rl;}};
-{const _b=bkPart;bkPart=function(B,k){const p=_b(B,k);if(B.pp&&B.pp.p&&B.pp.p!=='solid'&&B.pp.c){relMark(p.faces,shadeHex(B.c||CAB,0.97));patOver([p],B.pp);}if(B.dd)p.dirt=B.dd;return p;};}
+{const _b=bkPart;bkPart=function(B,k){const p=_b(B,k);if(B.pp&&B.pp.p&&B.pp.p!=='solid'&&B.pp.c){relMark(p.faces,shadeHex(B.c||CAB,0.97));patOver([p],B.pp,!!B.re);}if(B.dd)p.dirt=B.dd;return p;};}
 // 壁の形（出っぱり）にも、外壁の模様を塗る（作者の希望 2026-12-18：迷彩などをすべての部品に）
 {const _w=wallShapeAt;wallShapeAt=function(out,k,i,j,dx,dz,g,sk){const n0=out.length;_w(out,k,i,j,dx,dz,g,sk);
   if(sk&&out.length>n0){const pat=PAT_ALIAS[sk.pat]||sk.pat;if(pat&&pat!=='solid')try{recolorParts(out.slice(n0),sk,sk.col||CFG.col,wallOri(g),false);}catch(e){}if(sk.d)for(let q=n0;q<out.length;q++)if(!out[q].em&&!out[q].win&&!out[q].glass)out[q].dirt=sk.d;}};}
