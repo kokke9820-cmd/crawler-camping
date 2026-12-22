@@ -12,12 +12,15 @@ const CKUI={};   // 選んだ操縦室の小窓（中身は後から読む js/ca
      ・横に足りない分は、副操縦席の列（CKCUT の間）をくり返し、またがる物は長さを伸ばす
      ・奥が1マスか横が2マスまでは浅い卓（1・2人用の形）、それより大きいと深い卓（3・4人用の形）
      ・ハンドル・舵輪・ペダル・レバー（CKGO）は、操縦者の席と一緒に横へ動く。置く所の無くなった台は外す
-     ・海図台・工具箱・消火器は、後ろの壁ぎわの席の無い所にだけ置く
+   後ろの壁ぎわにあった地図台・海図机・工具箱・砲弾・消火器は外した（作者の指示 2026-12-22。1つずつ置ける家具にした：js/cab-furn.js）
    start.js の組み立てで使うので、start.js より前に読む。 */
 const CKRX=/^(bridge(?:_(?:ex|dump|tank|ship|bus))?)_(\d)x(\d)s(\d+)(?:p((?:\d{6})+))?$/;
 const CKMAX={w:6,d:3},ckMinOf=st=>st==='bridge_bus'?[2,2]:[1,1];
 const CKDRV={bridge:[0,0,0,1,1],bridge_ship:[0,0,0,1,1]};                  // 操縦者の列（元の形の何人用か → 列）
-const CKREAR={bridge:1.585,bridge_ex:1.755,bridge_dump:1.85,bridge_tank:1.545,bridge_ship:1.735,bridge_bus:9};
+/* 後ろの壁ぎわの飾りを、前からある大きさの形から外す。奥のしきい値より後ろにある物。席の頭当ての細い棒は残す。標準の卓の左前に掛かっていた消火器も外す */
+const CKREAR={bridge:1.585,bridge_ex:1.755,bridge_dump:1.85,bridge_tank:1.545,bridge_ship:1.735},CKOUT=new Set();
+for(const [k,c] of Object.entries(CKDEF)){const cut=CKREAR[c.st];if(!cut||c.d<2)continue;CKOUT.add(k);const b0=c.build;
+  c.build=ITEMS[k].build=function(B,P,C,M,Q){const K=new FdKit([],k,1,c);b0.call(c,...['B','P','C','M','Q'].map(m=>(...a)=>{K[m](...a);}));ckEmit(K.o.filter(p=>!(c.st==='bridge'&&p.bb[0]>.04&&p.bb[3]<.2&&p.bb[2]>.366&&p.bb[5]<.56&&p.bb[1]>.3&&p.bb[4]<.82)).filter(p=>!(p.bb[2]>=cut&&p.bb[3]-p.bb[0]<1.05&&p.bb[1]<1.5)||p.c==='#8a8a84'&&p.bb[3]-p.bb[0]<.05),{B,P,C,M,Q});};}
 /* 席と一緒に動く物：[席から見た横の始まり・終わり, 奥の始まり・終わり, 高さの始まり・終わり, 種別]。0＝奥1マスの形、1＝奥2マスの形
    w＝卓に付いたハンドル（横だけ動く）、f＝床の物（前後にも動く）、x＝場所が無ければ外す台。ex は全部の席に付く */
 const CKGO={bridge:[[[-.22,.22,.33,.5,.7,1.25,'w']],[[-.22,.22,.43,.6,.7,1.25,'w']]],
@@ -53,15 +56,11 @@ function ckBuild(st,w,d,s,P){const bus=st==='bridge_bus',roomy=!bus&&w>2&&d>1,n0
   // 1 席と一緒に動く物（席より先に取る。ハンドルの輪が席の範囲に重なるため）と、席を取り分ける
   const d0=(CKDRV[st]||[])[n0]||0,GO=(CKGO[st]||[])[dd>1?1:0]||[],gr=S0.map(([a],i)=>i!==d0&&st!=='bridge_ex'?[]:GO.map(g=>{const A=[];ops=ops.filter(p=>{const q=p.bb,ok=q[0]>=a+g[0]&&q[3]<=a+g[1]&&q[2]>=g[2]&&q[5]<=g[3]&&q[5]>=g[2]+.024&&q[1]>=g[4]&&q[4]<=g[5]&&!(st==='bridge_ship'&&g[0]===.23&&q[2]>.81);if(ok)A.push(p);return!ok;});return{k:g[6],A};}));
   const seat=S0.map(([a,b,y])=>{const A=[];ops=ops.filter(p=>{const q=p.bb,ok=q[0]>=a-ha&&q[3]<=a+ha&&q[2]>=b-lo-.004&&q[5]<=b+hi&&q[4]<=1.7&&(q[4]>.05||q[3]-q[0]>.3&&q[5]-q[2]>.3);if(ok)A.push(p);return!ok;});return A;});
-  // 2 後ろの壁ぎわの物を取り分ける
-  const cutR=CKREAR[st],isR=p=>p.bb[2]>=cutR&&p.bb[3]-p.bb[0]<1.05&&p.bb[1]<1.5;let rear=[];
-  if(roomy)ops=ops.filter(p=>{if(!isR(p))return true;rear.push(p);return false;});
-  const rn=roomy?n0:w>3?4:3,rW=bus?0:CKDEF[ckBaseKey(st,rn)].w;if(!roomy&&!bus&&d>1)rear=ckRec(ckBaseKey(st,rn)).filter(isR);
-  // 3 横に伸ばす
+  // 2 横に伸ばす
   const dump=st==='bridge_dump',[c0,c1]=bus?[-1,.715]:roomy?(dump?[2.075,2.97]:[W0-2.04,W0-1.04]):dump?[1.1,1.9]:[W0-1.06,W0-.1];
   if(n>0){const o=[];let re=null;if(st==='bridge'&&roomy)re=ckRow(ops,.95,1.32,.17,.16,w-.16);else if(st==='bridge_ship')re=ckRow(ops,2.01,2.25,.23,dd===2?.86:.44,w-(dd===2?.86:.44));if(re)ops=re.rest;for(const p of ops){const q=p.bb,m=ckMid(p);if(q[3]-q[0]>1.02||q[0]<c0&&q[3]>c1){o.push(ckMap(p,x=>x>=(bus?c1:c1-.4)?x+n:x,x=>x));continue;}if(m<c0)o.push(p);else if(m<c1)for(let j=0;j<=n;j++)o.push(ckSh(p,j));else o.push(ckSh(p,n));}ops=re?o.concat(re.put):o;}
   const F=[];S0.forEach(([a,b,y],i)=>{const add=da=>F.push({a:a+da,b,y,A:seat[i],G:gr[i],a0:a,b0:b});if(n<=0||a<c0)add(0);else if(a<c1)for(let j=0;j<=n;j++)add(j);else add(n);});F.sort((p,q)=>p.a-q.a);
-  // 4 奥へ伸ばす：床・手すりは長く、後ろの柱は後ろへ、溝や屋根の桟は続ける
+  // 3 奥へ伸ばす：床・手すりは長く、後ろの柱は後ろへ、溝や屋根の桟は続ける
   if(ext>0){const cut=dd===1?.86:bus?1.95:1.6,len=dd===1?.6:.9,o=[],rib={};for(const p of ops){const q=p.bb;
       if(dump&&q[3]<.26){o.push(p);continue;}
       if(q[2]>=cut){o.push(ckSh(p,0,ext));if(q[3]-q[0]>.6*w&&q[5]-q[2]<.07&&q[4]-q[1]<.05&&q[1]<.4&&!dump)o.push(p);}
@@ -69,13 +68,13 @@ function ckBuild(st,w,d,s,P){const bus=st==='bridge_bus',roomy=!bus&&w>2&&d>1,n0
       if(q[3]-q[0]>.6*w&&q[5]-q[2]<=.07&&q[4]-q[1]<=.08)(rib[q[1].toFixed(2)+p.c]=rib[q[1].toFixed(2)+p.c]||[]).push(p);}
     for(const k in rib){const L=rib[k].sort((a,b)=>a.bb[2]-b.bb[2]);if(L.length<2)continue;const z=L[L.length-1],pt=z.bb[2]-L[L.length-2].bb[2];if(pt<.05||pt>.6)continue;const end=d-(dd-z.bb[5]);for(let j=1;z.bb[5]+pt*j<end+.02;j++)if(!o.some(p=>p.k===z.k&&p.c===z.c&&Math.abs(p.bb[2]-z.bb[2]-pt*j)<.03&&Math.abs(p.bb[1]-z.bb[1])<.01&&p.bb[3]-p.bb[0]>.6*w))o.push(ckSh(z,0,pt*j));}
     ops=o;}
-  // 5 席を置く：横一列。マスより少ないときは等間隔。P があれば、1つずつその場所へ（はじめが操縦者）
-  let dc=(CKDRV[st]||[])[n0]||0;if(bus)dc=w-1;const slots=[],occ=[],box=f=>{const b=[9,9,-9,-9];for(const p of f.A){b[0]=Math.min(b[0],p.bb[0]-f.a0);b[1]=Math.min(b[1],p.bb[2]-f.b0);b[2]=Math.max(b[2],p.bb[3]-f.a0);b[3]=Math.max(b[3],p.bb[5]-f.b0);}return b;},D=F[dc],O=F[dc?dc-1:Math.min(1,w-1)],bD=box(D),bO=box(O);
+  // 4 席を置く：横一列。マスより少ないときは等間隔。P があれば、1つずつその場所へ（はじめが操縦者）
+  let dc=(CKDRV[st]||[])[n0]||0;if(bus)dc=w-1;const slots=[],box=f=>{const b=[9,9,-9,-9];for(const p of f.A){b[0]=Math.min(b[0],p.bb[0]-f.a0);b[1]=Math.min(b[1],p.bb[2]-f.b0);b[2]=Math.max(b[2],p.bb[3]-f.a0);b[3]=Math.max(b[3],p.bb[5]-f.b0);}return b;},D=F[dc],O=F[dc?dc-1:Math.min(1,w-1)],bD=box(D),bO=box(O);
   const x0=Math.max(0,F[0].a-.5),x1=Math.min(w,F[w-1].a+.5),lim=[bD,bO].map((q,i)=>[x0-q[0]+.02,(i?O:D).b,x1-q[2]-.02,Math.max((i?O:D).b,d-q[3]-.03)]);
   let L;if(P)L=P.map((q,i)=>{const m=lim[i?1:0];return[i?O:D,clamp(q[0],m[0],m[2]),clamp(q[1],m[1],m[3])];});
   else if(s>=w||bus)L=[...Array(w).keys()].sort((p,q)=>Math.abs(p-dc)-Math.abs(q-dc)||q-p).slice(0,s).map(c=>[F[c],F[c].a,F[c].b]);
   else{const A=[...Array(s).keys()].map(i=>x0+(x1-x0)*(i+.5)/s).sort((p,q)=>Math.abs(p-D.a)-Math.abs(q-D.a));const a0=A[0];A.sort((p,q)=>Math.abs(p-a0)-Math.abs(q-a0));L=A.map((a,i)=>{const f=i?O:D,m=lim[i?1:0];return[f,clamp(a,m[0],m[2]),f.b];});}
-  for(const [f,a,b] of L){for(const p of f.A)ops.push(ckSh(p,a-f.a0,b-f.b0));slots.push([a,b,f.y,'sit']);if(b+(f===D?bD:bO)[3]>d-.5)occ.push([a,b-.45]);}
+  for(const [f,a,b] of L){for(const p of f.A)ops.push(ckSh(p,a-f.a0,b-f.b0));slots.push([a,b,f.y,'sit']);}
   const hw=bO[2],put=[],ab=A=>[Math.min(...A.map(p=>p.bb[0])),Math.max(...A.map(p=>p.bb[3])),Math.min(...A.map(p=>p.bb[2])),Math.max(...A.map(p=>p.bb[5]))];
   // 席に重なる途中の柱は外す（四隅の柱は残す）
   ops=ops.filter(p=>{const q=p.bb;return!(q[4]-q[1]>1.5&&q[3]-q[0]<.12&&q[0]>.2&&q[3]<w-.2&&L.some(([f,a,b])=>{const B=f===D?bD:bO;return q[0]<a+B[2]&&q[3]>a+B[0]&&q[2]<b+B[3]&&q[5]>b+B[1];}));});
@@ -83,12 +82,6 @@ function ckBuild(st,w,d,s,P){const bus=st==='bridge_bus',roomy=!bus&&w>2&&d>1,n0
       if(g.k==='x'&&(Math.abs(a-f.a)>.001||Math.abs(b-f.b)>.001||s<w)){if(x[0]<.02||x[1]>w-.02||z[1]>d-.02||L.some((q,j)=>j!==i&&q[1]-hw<x[1]&&q[1]+hw>x[0]&&q[2]+bO[1]<z[1]&&q[2]+bO[3]>z[0])||put.some(q=>q<x[1]&&q+.4>x[0]))continue;}
       if(st==='bridge_ship'&&dd>1&&g.k==='w')for(const e of[.1,w-.5]){const hit=x[0]<e+.38&&x[1]>e+.02;if(hit)ops=ops.filter(p=>!(p.bb[0]>=e-.03&&p.bb[3]<=e+.43&&p.bb[2]>=.62&&p.bb[5]<=.88&&p.bb[4]<1.35));else put.push(e);}
       for(const p of g.A)ops.push(ckSh(p,da,db));}});
-  // 6 後ろの壁ぎわの物：つながった物ごとにまとめて、席と重ならない所だけ
-  if(rear.length){const G=[];for(const p of rear.sort((a,b)=>a.bb[0]-b.bb[0])){const g=G[G.length-1];if(g&&p.bb[0]<g.x1+.06){g.P.push(p);g.x1=Math.max(g.x1,p.bb[3]);}else G.push({P:[p],x0:p.bb[0],x1:p.bb[3]});}
-    G.sort((a,b)=>(b.x1-b.x0)-(a.x1-a.x0));const put=[],fl=dump?(roomy?.3:.16):.012;
-    for(const g of G){const y0=Math.min(...g.P.map(p=>p.bb[1])),b0=Math.min(...g.P.map(p=>p.bb[2]))+d-2,da=(g.x0+g.x1)/2<rW/2?0:w-rW,x0=g.x0+da,x1=g.x1+da;
-      if(g.x1-g.x0<.08||x0<-.01||x1>w+.01||put.some(q=>x0<q[1]+.03&&x1>q[0]-.03)||occ.some(([a])=>x0<a+.4&&x1>a-.4&&occ.some(([a2,b2])=>a2===a&&b2+.95>b0)))continue;
-      const dy=y0>.05?fl-y0+(y0<.5?.0:0):fl>.05?fl-y0:0;put.push([x0,x1]);for(const p of g.P)ops.push(ckSh(p,da,d-2,g.P.length<9||fl>.05?dy:0));}}
   return{ops,slots,lim,box:[bD,bO],dc:D.a};}
 // 名前から種類を作る
 function ckMake(t){const c=ckInfo(t);if(!c)return;const m=ckMinOf(c.st);if(c.w<m[0]||c.d<m[1]||c.w>CKMAX.w||c.d>CKMAX.d||c.s<1)return;
@@ -100,7 +93,7 @@ function ckMake(t){const c=ckInfo(t);if(!c)return;const m=ckMinOf(c.st);if(c.w<m
   if(typeof JOBS!=='undefined'&&JOBS.driver&&!JOBS.driver.furn.includes(t))JOBS.driver.furn.push(t);
   return d;}
 Object.setPrototypeOf(ITEMS,new Proxy(Object.create(Object.prototype),{get(o,k,r){return typeof k==='string'&&k.startsWith('bridge')&&CKRX.test(k)?ckMake(k):Reflect.get(o,k);},has(o,k){return typeof k==='string'&&k.startsWith('bridge')&&CKRX.test(k)&&!!ckMake(k)||Reflect.has(o,k);}}));
-/* 浮き止め：自由な大きさの操縦室は表（FST）を持たないので、作ったときに調べる。床・壁・天井とつながっていない塊を、
+/* 浮き止め：自由な大きさの操縦室と、後ろの飾りを外した物は表（FST）が合わないので、作ったときに調べる。床・壁・天井とつながっていない塊を、
    近い部品（12cm まで）へ寄せ、遠いときは細い支えでつなぐ */
 function ckHold(g){const e=.004,bx=g.map(p=>{const b=[1e9,1e9,1e9,-1e9,-1e9,-1e9];for(const f of p.f)for(const v of f.v)for(let q=0;q<3;q++){if(v[q]<b[q])b[q]=v[q];if(v[q]>b[q+3])b[q+3]=v[q];}return b;});
   const n=g.length,ok=new Uint8Array(n),hit=(a,b)=>b[0]<=a[3]+e&&b[3]>=a[0]-e&&b[1]<=a[4]+e&&b[4]>=a[1]-e&&b[2]<=a[5]+e&&b[5]>=a[2]-e,flood=(S,mk)=>{const o=S.slice();for(const i of S)mk[i]=1;while(S.length){const a=bx[S.pop()];for(let i=0;i<n;i++)if(!mk[i]&&!ok[i]&&hit(a,bx[i])){mk[i]=1;S.push(i);o.push(i);}}return o;};
@@ -111,4 +104,4 @@ function ckHold(g){const e=.004,bx=g.map(p=>{const b=[1e9,1e9,1e9,-1e9,-1e9,-1e9
     if(m.l<.12){const d=m.d.map(v=>v+Math.sign(v)*.004);for(const i of C){for(const f of g[i].f){f.v=f.v.map(v=>[v[0]+d[0],v[1]+d[1],v[2]+d[2]]);if(f.fc)f.fc=f.fc.map((x,q)=>x+d[q]);}for(let q=0;q<3;q++){bx[i][q]+=d[q];bx[i][q+3]+=d[q];}}}
     else{const a=bx[m.i],b=bx[m.j],p=[0,1,2].map(q=>(Math.max(a[q],Math.min(b[q],a[q+3]))+Math.min(a[q+3],Math.max(b[q+3],a[q])))/2),r=p.map((v,q)=>v+m.d[q]+Math.sign(m.d[q])*.01);g.push({f:fdTube([p,r],.012,8,'#3a3e42'),sm:1});}
     for(const i of C)ok[i]=1;}}
-{const _h=fdHold;fdHold=function(g,t,k){if(CKRX.test(t)){try{ckHold(g);}catch(e){console.warn('操縦室の浮き止めに失敗：'+t,e);}return;}return _h.apply(this,arguments);};}
+{const _h=fdHold;fdHold=function(g,t,k){if(CKRX.test(t)||CKOUT.has(t)){try{ckHold(g);}catch(e){console.warn('操縦室の浮き止めに失敗：'+t,e);}return;}return _h.apply(this,arguments);};}
