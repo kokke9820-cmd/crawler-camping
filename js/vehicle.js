@@ -2645,81 +2645,14 @@ function engEdit(P,p){setTimeout(()=>{if(palTab.ext==='エンジン')buildPalett
   const n=old?{t:P.eng,i:old.i,j:old.j,r:old.r}:{t:P.eng,i:p.b[0]-Math.floor(fw/2),j:p.b[1]-Math.floor(fd/2),r};
   let w=engWhy(n,old);if(w&&old){n.i=p.b[0]-Math.floor(fw/2);n.j=p.b[1]-Math.floor(fd/2);n.r=r;w=engWhy(n,old);}if(w){toast(w);return false;}
   if(old)E.splice(E.indexOf(old),1);E.push(n);toast(old?`「${d.name}」に載せ替えました`:`「${d.name}」を置きました`);return true;}
-// ---- 形 ----
-function engineFaces(out){const cl=effClear();const push=ps=>{for(const p of ps)out.push(...p.faces);};
-  for(const e of engList()){const d=ENGINES[e.t];const [fw,fd]=engFp(e);const xc=e.i+fw/2-L/2,zc=e.j+fd/2-W/2;const len=d.w-0.16,wid=d.d-0.2;
-    const yt=cyFrame()?FY-0.03:cl+0.06,yb=cyFrame()?Math.max(0.16,yt-d.h):Math.max(0.2,cl-d.h),hh=yt-yb;const P=[];const col=d.col,cd=shadeHex(col,0.7),cl2=mixHex(col,'#ffffff',0.18),dk='#2a2a26',st='#6a6a64',al='#a8a8a0';
-    const X0=xc-len/2,X1=xc+len/2;
-    const b=(x0,y0,z0,x1,y1,z1,c,o)=>{const p=boxPart(x0,yb+y0*hh,zc+z0,x1,yb+y1*hh,zc+z1,c,o);P.push(p);return p;};
-    const cx=(x0,x1,y,z,r,n,c,cap)=>{const xm=(x0+x1)/2;const p=prismZ(xm,yb+y*hh,r,zc+z-(x1-x0)/2,zc+z+(x1-x0)/2,n,c,cap);rotParts([p],xm,zc+z,Math.PI/2);P.push(p);return p;};
-    const cz=(x,y,r,z0,z1,n,c,cap)=>{const p=prismZ(x,yb+y*hh,r,zc+z0,zc+z1,n,c,cap);P.push(p);return p;};
-    const cy=(x,z,r,y0,y1,n,c,o)=>{const p=prismY(x,zc+z,r,yb+y0*hh,yb+y1*hh,n,c,o);P.push(p);return p;};
-    const bm=(a,b2,w,c)=>{const p=beamPart([a[0],yb+a[1]*hh,zc+a[2]],[b2[0],yb+b2[1]*hh,zc+b2[2]],w,c);P.push(p);return p;};
-    const mounts=()=>{for(const sx of[X0+0.15,X1-0.25])for(const sz of[-1,1])b(sx,0.78,sz*(wid/2-0.02)-0.05,sx+0.1,1,sz*(wid/2-0.02)+0.05,dk);};
-    const gearbox=(x0)=>{cx(x0-0.34,x0,0.42,0,Math.min(0.3,hh*0.36),12,st,'#4a4a44');cx(x0-0.42,x0-0.34,0.42,0,Math.min(0.2,hh*0.24),10,dk);b(x0-0.3,0.05,-0.14,x0-0.04,0.3,0.14,cd);
-      for(let q=0;q<6;q++){const a=q/6*6.28;b(x0-0.02,0.42+Math.sin(a)*0.3-0.03,Math.cos(a)*Math.min(0.26,hh*0.3)-0.02,x0+0.01,0.42+Math.sin(a)*0.3+0.03,Math.cos(a)*Math.min(0.26,hh*0.3)+0.02,al);}};
-    const radiator=(x1)=>{b(x1-0.1,0.12,-wid/2+0.04,x1,0.95,wid/2-0.04,'#3a3a36');for(let z=-wid/2+0.08;z<wid/2-0.06;z+=0.07)b(x1,0.16,z,x1+0.012,0.9,z+0.03,'#8a8a80');
-      cx(x1-0.16,x1-0.11,0.52,0,Math.min(wid*0.36,hh*0.4),10,'#1e1e1c');cx(x1-0.19,x1-0.16,0.52,0,0.07,8,al);for(let q=0;q<5;q++){const a=q/5*6.28,r=Math.min(wid*0.34,hh*0.38);bm([x1-0.14,0.52,0],[x1-0.14,0.52+Math.sin(a)*r/hh,Math.cos(a)*r],0.05,'#c8c8c0');}};
-    const pan=()=>{b(X0+0.3,0,-wid*0.28,X1-0.3,0.2,wid*0.28,dk);b(X0+0.5,-0.04,-wid*0.2,X1-0.6,0.02,wid*0.2,'#1e1e1c');cy(xc,0,0.035,-0.07,-0.03,6,al);};
-    if(d.kind==='inline'||d.kind==='marine'){const n=d.cyl,big=d.kind==='marine';const bx0=X0+0.42,bx1=X1-0.22,bw=Math.min(wid*0.5,big?0.7:0.36);
-      pan();b(bx0,0.18,-bw/2,bx1,0.66,bw/2,col,{top:cl2});b(bx0+0.03,0.66,-bw/2+0.03,bx1-0.03,0.8,bw/2-0.03,cd);
-      for(let k=0;k<n;k++){const x=bx0+(k+0.5)*(bx1-bx0)/n,s=(bx1-bx0)/n;
-        if(big){cy(x,0,Math.min(s*0.4,bw*0.42),0.8,1.0,10,st,{top:al});cy(x,0,0.05,1.0,1.06,6,'#c03030');bm([x,0.9,bw/2],[x,0.5,wid/2-0.08],0.09,'#7a4e36');}
-        else{b(x-s*0.38,0.8,-bw/2+0.02,x+s*0.38,0.93,bw/2-0.02,k%2?cl2:col,{top:cl2});cy(x,-bw/4,0.022,0.93,0.99,6,al);cy(x,bw/4,0.022,0.93,0.99,6,'#c8a030');
-          bm([x,0.7,bw/2],[x,0.55,bw/2+0.12],0.06,'#7a4e36');bm([x,0.72,-bw/2],[x,0.8,-bw/2-0.1],0.05,al);}
-        for(const sz of[-1,1])b(x-0.015,0.2,sz*bw/2,x+0.015,0.64,sz*(bw/2+0.012),cd);}
-      bm([bx0,0.55,bw/2+0.12],[bx1,0.55,bw/2+0.12],0.09,'#7a4e36');bm([bx0,0.8,-bw/2-0.1],[bx1,0.8,-bw/2-0.1],0.07,al);
-      cz(bx0+0.2,0.5,Math.min(0.13,hh*0.16),bw/2+0.1,bw/2+0.26,10,'#8a5a3a','#4a3020');cz(bx0+0.2,0.5,Math.min(0.1,hh*0.13),bw/2+0.26,bw/2+0.34,10,al,'#2a2a28');
-      bm([bx0+0.2,0.5,bw/2+0.3],[X0+0.1,0.3,wid/2-0.03],0.08,'#5a4a40');
-      if(big){b(bx0,0.3,-wid/2+0.02,bx1,0.7,-bw/2-0.02,cd,{top:col});for(let x=bx0+0.2;x<bx1;x+=0.4)b(x,0.34,-wid/2+0.008,x+0.2,0.66,-wid/2+0.02,'#2a2a26');b(X0+0.05,0.3,bw/2+0.4,X0+0.4,0.9,wid/2,st);}
-      else if(wid>bw+0.3){b(bx0+0.5,0.2,-wid/2+0.03,bx1-0.3,0.5,-bw/2-0.14,'#3a4a5a',{top:'#4a5a6a'});}
-      gearbox(bx0);radiator(X1);mounts();}
-    else if(d.kind==='vee'){const n=d.cyl;const bx0=X0+0.42,bx1=X1-0.22;const banks=d.x4?[[-0.62,0.75],[0.62,0.75],[-0.75,0.3],[0.75,0.3]]:[[-0.5,0.72],[0.5,0.72]];
-      pan();b(bx0,0.16,-wid*0.2,bx1,0.62,wid*0.2,col,{top:cl2});b(bx0+0.1,0.62,-wid*0.1,bx1-0.1,0.78,wid*0.1,cd);
-      for(const [bz,by] of banks){const z=bz*wid*0.36,s=Math.sign(bz);for(let k=0;k<n;k++){const x=bx0+(k+0.5)*(bx1-bx0)/n,w=(bx1-bx0)/n*0.4;
-          b(x-w,by-0.16,z-0.1,x+w,by+0.14,z+0.1,k%2?col:cl2,{top:cl2});b(x-w*0.8,by+0.14,z-0.07,x+w*0.8,by+0.2,z+0.07,cd);cy(x,z,0.02,by+0.2,by+0.27,6,'#c8a030');
-          bm([x,by-0.05,z+s*0.1],[x,by-0.2,z+s*0.2],0.055,'#7a4e36');}
-        bm([bx0+0.1,by-0.2,z+s*0.2],[bx1,by-0.2,z+s*0.2],0.085,'#7a4e36');bm([bx0+0.1,by-0.2,z+s*0.2],[X0+0.08,0.25,s*(wid/2-0.04)],0.09,'#5a4a40');}
-      for(const s of[-1,1]){cz(bx1-0.35,0.86,Math.min(0.11,hh*0.13),s*0.04,s*0.2,10,'#8a5a3a','#4a3020');cz(bx1-0.35,0.86,Math.min(0.085,hh*0.1),s*0.2,s*0.27,10,al,'#2a2a28');}
-      b(bx0+0.3,0.78,-0.07,bx1-0.55,0.92,0.07,al,{top:'#c0c0b8'});for(let x=bx0+0.36;x<bx1-0.6;x+=0.09)b(x,0.92,-0.06,x+0.03,0.94,0.06,'#6a6a64');
-      b(bx0+0.02,0.3,-wid/2+0.03,bx0+0.3,0.62,-wid*0.22,'#3a4a5a');b(bx0+0.02,0.3,wid*0.22,bx0+0.3,0.55,wid/2-0.03,'#c8a030');
-      gearbox(bx0);radiator(X1);mounts();}
-    else if(d.kind==='boxer'){const bx0=X0+0.4,bx1=X1-0.2;pan();b(bx0,0.2,-wid*0.16,bx1,0.85,wid*0.16,col,{top:cl2});
-      for(const s of[-1,1])for(let k=0;k<d.cyl;k++){const x=bx0+(k+0.5)*(bx1-bx0)/d.cyl,w=(bx1-bx0)/d.cyl*0.4;b(x-w,0.3,s*wid*0.16,x+w,0.75,s*wid*0.38,k%2?cl2:col);b(x-w*0.85,0.34,s*wid*0.38,x+w*0.85,0.71,s*wid*0.45,cd);
-          for(let q=0;q<4;q++)b(x-w,0.32+q*0.11,s*wid*0.2+s*0.0,x+w,0.35+q*0.11,s*wid*0.37,'#5a5a56');bm([x,0.3,s*wid*0.3],[x,0.12,s*wid*0.3],0.05,'#7a4e36');}
-      for(const s of[-1,1])bm([bx0,0.12,s*wid*0.3],[bx1,0.12,s*wid*0.3],0.08,'#7a4e36');b(xc-0.2,0.85,-0.12,xc+0.3,1,0.12,al);cy(xc+0.05,0,0.09,1,1.06,10,dk);
-      gearbox(bx0);radiator(X1);mounts();}
-    else if(d.kind==='radial'){const R=Math.min(wid*0.42,hh*0.46),ry=R/hh;cx(xc-0.12,xc+0.12,0.5,0,R*0.42,12,col,cl2);
-      for(let q=0;q<d.cyl;q++){const a=q/d.cyl*6.28;bm([xc,0.5+Math.sin(a)*ry*0.4,Math.cos(a)*R*0.4],[xc,0.5+Math.sin(a)*ry*0.92,Math.cos(a)*R*0.92],0.15,q%2?cl2:col);
-        bm([xc,0.5+Math.sin(a)*ry*0.92,Math.cos(a)*R*0.92],[xc,0.5+Math.sin(a)*ry,Math.cos(a)*R],0.11,cd);bm([xc-0.1,0.5+Math.sin(a)*ry*0.8,Math.cos(a)*R*0.8],[xc-0.2,0.5+Math.sin(a+0.35)*ry*0.95,Math.cos(a+0.35)*R*0.95],0.035,'#7a4e36');}
-      for(let q=0;q<12;q++){const a0=q/12*6.28,a1=(q+1)/12*6.28;bm([xc-0.2,0.5+Math.sin(a0)*ry*0.95,Math.cos(a0)*R*0.95],[xc-0.2,0.5+Math.sin(a1)*ry*0.95,Math.cos(a1)*R*0.95],0.05,'#7a4e36');}
-      cx(xc+0.12,xc+0.3,0.5,0,R*0.2,10,al);cx(xc+0.3,X1-0.1,0.5,0,0.05,8,st);gearbox(xc-0.2);radiator(X1);mounts();
-      b(X0+0.45,0.1,-wid/2+0.04,xc-0.3,0.4,-wid/2+0.3,'#3a4a5a');}
-    else if(d.kind==='turbine'){const R=Math.min(wid*0.36,hh*0.42);cx(X0+0.5,X1-0.5,0.5,0,R,14,col,cl2);cx(X1-0.5,X1-0.3,0.5,0,R*1.15,14,al,'#1a1a1c');cx(X1-0.3,X1-0.24,0.5,0,R*1.2,14,dk);
-      cx(X1-0.24,X1-0.12,0.5,0,R*0.3,8,'#c8c8c0');for(let q=0;q<10;q++){const a=q/10*6.28;bm([X1-0.26,0.5,0],[X1-0.26,0.5+Math.sin(a)*R*1.05/hh,Math.cos(a)*R*1.05],0.04,'#8a8a88');}
-      for(let x=X0+0.7;x<X1-0.6;x+=0.42)cx(x,x+0.05,0.5,0,R*1.07,14,cd);cx(X0+0.25,X0+0.5,0.5,0,R*0.85,12,'#5a4a40','#ff8a3a');cx(X0+0.1,X0+0.25,0.5,0,R*0.95,12,'#3a302a','#2a1a10');
-      for(const s of[-1,1]){bm([X0+0.9,0.5,s*R],[X1-0.8,0.5,s*(R+0.04)],0.045,'#c8a030');cz(xc,0.5+R*0.5/hh,0.05,s*R*0.8,s*(R+0.1),8,'#3a4a5a');}
-      b(xc-0.5,0.5+R*0.8/hh,-0.1,xc+0.1,Math.min(1,0.5+R*0.8/hh+0.2),0.1,al);b(xc-0.9,0.0,-R*0.6,xc+0.6,0.5-R*0.85/hh,R*0.6,dk);mounts();}
-    else if(d.kind==='motor'){const R=Math.min(wid*0.38,hh*0.44);cx(X0+0.35,xc+0.15,0.5,0,R,14,col,'#8a4a20');for(let x=X0+0.42;x<xc+0.1;x+=0.09)cx(x,x+0.03,0.5,0,R*1.06,14,'#a85a28');
-      cx(X0+0.2,X0+0.35,0.5,0,R*0.6,10,st);b(xc+0.2,0.1,-wid/2+0.03,X1-0.05,0.9,wid/2-0.03,'#3a4a5a',{top:'#4a5a6a'});
-      for(let x=xc+0.26;x<X1-0.12;x+=0.16){b(x,0.9,-wid/2+0.06,x+0.1,0.96,wid/2-0.06,dk);b(x+0.03,0.3,wid/2-0.03,x+0.07,0.4,wid/2-0.02,'#7aff8a');}
-      bm([xc+0.1,0.8,0],[xc+0.3,0.95,0],0.06,'#e0a020');bm([xc+0.1,0.7,0.08],[xc+0.3,0.95,0.1],0.06,'#c03030');mounts();}
-    else if(d.kind==='apu'){b(X0+0.05,0.1,-wid/2+0.03,X1-0.05,0.8,wid/2-0.03,col,{top:cl2});for(let z=-wid/2+0.1;z<wid/2-0.08;z+=0.07)b(X1-0.05,0.2,z,X1-0.04,0.7,z+0.03,dk);
-      cy(xc-0.15,0,0.08,0.8,1,8,st);cz(xc+0.15,0.5,0.1,wid/2-0.03,wid/2+0.04,10,dk);b(X0+0.04,0.5,-0.1,X0+0.05,0.65,0.1,'#e8e4da');bm([xc-0.15,0.95,0],[X0+0.02,0.6,wid/2-0.06],0.05,'#7a4e36');}
-    else if(d.kind==='reactor'){const R=Math.min(wid*0.3,len*0.2);b(X0+0.05,0.05,-wid/2+0.03,X1-0.05,0.2,wid/2-0.03,dk);cy(xc-len*0.14,0,R,0.2,0.95,16,col,{top:cl2});cy(xc-len*0.14,0,R*1.06,0.5,0.6,16,'#9affea');cy(xc-len*0.14,0,R*1.06,0.25,0.3,16,'#e8c020');
-      cy(xc-len*0.14,0,R*0.5,0.95,1.0,10,dk);for(let q=0;q<8;q++){const a=q/8*6.28;cy(xc-len*0.14+Math.cos(a)*R*0.75,Math.sin(a)*R*0.75,0.035,0.95,1.02,6,al);}
-      for(const s of[-1,1]){cy(xc+len*0.2,s*wid*0.24,R*0.42,0.2,0.9,12,'#8a9aa0',{top:al});bm([xc-len*0.14,0.75,s*R*0.6],[xc+len*0.2,0.8,s*wid*0.24],0.11,'#5a8aa0');bm([xc-len*0.14,0.35,s*R*0.7],[xc+len*0.2,0.3,s*wid*0.24],0.11,'#a05a4a');
-        for(let x=xc+len*0.32;x<X1-0.1;x+=0.07)b(x,0.22,s*wid*0.08,x+0.025,0.9,s*(wid/2-0.05),'#6a7278');}
-      cx(xc+len*0.3,X1-0.06,0.55,0,Math.min(0.16,hh*0.18),12,'#c87a3a','#8a4a20');b(X0+0.06,0.2,-wid/2+0.04,X0+0.3,0.75,-wid/2+0.3,'#3a4a5a');b(X0+0.05,0.4,-wid/2+0.08,X0+0.06,0.6,-wid/2+0.26,'#5fe0e8');
-      for(let q=0;q<10;q++){const z=-wid/2+0.03+q*(wid-0.06)/10;b(X0+0.03,0.05,z,X0+0.05,0.2,z+(wid-0.06)/10,q%2?'#24231f':'#e2b21e');b(X1-0.05,0.05,z,X1-0.03,0.2,z+(wid-0.06)/10,q%2?'#e2b21e':'#24231f');}}
-    if(e.r)rotParts(P,xc,zc,Math.PI/2);
-    // エンジンは車台の底より上（1階の側）へ出さない（作者の指示）：はみ出した分だけ下げる
-    {let my=-1e9;for(const p of P)for(const f of p.faces)for(const v of f.v)my=Math.max(my,v[1]);const dy=my-(cyFrame()?FY-0.03:cl-0.01);
-      if(dy>0)for(const p of P){for(const f of p.faces){f.v=f.v.map(v=>[v[0],v[1]-dy,v[2]]);if(f.fc)f.fc=[f.fc[0],f.fc[1]-dy,f.fc[2]];}p.cy-=dy;}}
-    push(P);
+// ---- 形（1基ずつの形は js/engine-std.js の egBuild・egShaft） ----
+function engineFaces(out){const cl=effClear();const push=ps=>{for(const p of ps){/* 面だけを渡すので、なめらかな部品の印（egS）と、光る印（ek）は面に持たせる */const k=p.sm&&!p.em?++EGN:0;for(const f of p.faces){if(k)f.egS=k;if(p.em)f.ek=1;}out.push(...p.faces);}};
+  for(const e of engList()){const d=ENGINES[e.t];const [fw,fd]=engFp(e);const xc=e.i+fw/2-L/2,zc=e.j+fd/2-W/2;
+    // 車台の底より上（1階の側）へ出さない（作者の指示）
+    const yt=cyFrame()?FY-0.03:cl-0.01,yb=cyFrame()?Math.max(0.16,yt-d.h):Math.max(0.2,cl-d.h),y1=Math.max(yt,yb+0.2),dy=y1-yt;
+    push(egBuild(e,d,xc,zc,yb-dy,yt));
     // 履帯へ力を伝える軸
-    if(d.hp>0&&TK.rows.length){const ys=yb+hh*0.42;const zs=TK.rows.map(R=>R.zc).filter(z=>Math.abs(z)<=W/2+1.2);if(zs.length){const za=Math.min(...zs),zb=Math.max(...zs);const sx=e.r?xc:xc-len/2-0.2*(1);
-        push([prismZ(sx,ys,0.045,za,zb,8,'#8a8a84'),prismZ(sx,ys,0.1,zc-0.12,zc+0.12,10,'#4a4a44')]);}}}}
+    if(d.hp>0&&TK.rows.length){const ys=yb-dy+(y1-yb)*0.42;const zs=TK.rows.map(R=>R.zc).filter(z=>Math.abs(z)<=W/2+1.2);if(zs.length)push(egShaft(e.r?xc:xc-d.w/2-0.12,ys,zc,Math.min(...zs),Math.max(...zs),e.r?null:xc-d.w/2+0.08));}}}
 // エンジンは外観に出さない（作者の希望 2026-12-16）。足回り・エンジンの画面（車体基礎）にいるときだけ描く
 const engShow=()=>{try{return cyFrame()||editMode==='ext'&&isTrackTab(palTab.ext);}catch(e){return false;}};
 {const _bi=buildInner;buildInner=function(){_bi();try{if(engShow())engineFaces(TK.inner.all);}catch(err){console.error(err);}};}
