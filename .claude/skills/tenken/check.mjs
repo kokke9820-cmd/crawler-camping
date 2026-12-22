@@ -9,7 +9,10 @@ const ok=(n,b,d='')=>R.push([b?'OK':'NG',n,d]);
 // ---- 1. ファイルの点検（1秒ほど）
 const html=fs.readFileSync(path.join(ROOT,'index.html'),'utf8');
 const src=[...html.replace(/document\.write\([^\n]*/g,'').matchAll(/<script src="(js\/[^"?]+)(?:\?v=([^"]+))?"/g)].map(m=>({f:m[1].slice(3),v:m[2]}));
+// タイトル画面（title.js）がいちばん先に動き、ほかは <template id="gameFiles"> の中の順に読む
+{const i=src.findIndex(s=>s.f==='title.js'),box=(html.match(/<template id="gameFiles">[\s\S]*?<\/template>/)||[''])[0],out=src.filter(s=>s.f!=='title.js'&&!box.includes('js/'+s.f+'?'));ok('部品がタイトル画面より先に動かない',i>=0&&!!box&&!out.length,out.map(s=>s.f).join(','));if(i>0)src.unshift(...src.splice(i,1));}
 const vs=[...new Set(src.map(s=>s.v))];ok('読み込みの印（?v=）が1つにそろっている',vs.length===1&&!!vs[0],vs.join(','));
+{const i=src.findIndex(s=>s.f==='debug.js');if(i>=0)src.splice(i,1);} // 調整パネルは ?debug=1 のときだけ
 const lost=src.filter(s=>!fs.existsSync(path.join(ROOT,'js',s.f))).map(s=>s.f);ok('読み込むファイルが全部ある',src.length>0&&!lost.length,src.length+'個 '+lost.join(','));
 const names=new Set(src.map(s=>s.f)),orphan=fs.readdirSync(path.join(ROOT,'js')).filter(f=>f.endsWith('.js')&&f!=='debug.js'&&!names.has(f));
 ok('読み込まれていないファイルがない',!orphan.length,orphan.join(','));
@@ -60,7 +63,11 @@ async function browser(){
      if(m.method==='Runtime.consoleAPICalled'&&(p.type==='error'||p.type==='warning'))err.push(p.args.map(a=>a.description?.split('\n')[0]||a.value).join(' '));
      if(m.method==='Network.responseReceived'&&p.response.status>=400)err.push('読めない '+p.response.url.replace(base,''));});
     await send('Page.enable',{},s);await send('Runtime.enable',{},s);await send('Network.enable',{},s);await send('Emulation.setDeviceMetricsOverride',{width:1024,height:768,deviceScaleFactor:1,mobile:false},s);
-    const go=async u=>{const l=new Promise(r=>load=r);await send('Page.navigate',{url:base+u},s);await l;};
+    const go=async u=>{const l=new Promise(r=>load=r);await send('Page.navigate',{url:base+u},s);await l;if(u==='/__blank')return;
+     // タイトルの間に部品が動いていないかを見てから「旅を続ける」を押し、遊べるようになるまで待つ
+     if(!await ev("typeof GAMEREADY!=='undefined'"))throw new Error('タイトル画面（title.js）が動いていない');
+     if(await ev("sessionStorage.getItem('crawlerNoTitle')!=='1'")){if(await ev("typeof BOOTERR!=='undefined'"))throw new Error('タイトルの間に部品が動いている');await ev("document.getElementById('tPlay').click()");}
+     await ev('GAMEREADY.then(()=>1)');};
     const ev=async x=>{const r=await send('Runtime.evaluate',{expression:x,returnByValue:true,awaitPromise:true},s);if(r.exceptionDetails)throw new Error(r.exceptionDetails.exception?.description?.split('\n')[0]||'式の間違い');return r.result.value;};
     // 裏の画面では requestAnimationFrame が来ないので、描く関数 frame() をじかに呼ぶ
     const SIG='JSON.stringify([items.length,(CFG.bs||[]).length,(CFG.bk||[]).length,(CFG.bs||[]).map(s=>s.e).sort().join()])',frames='(async()=>{for(let i=0;i<6;i++){await new Promise(r=>setTimeout(r,60));frame(.016);}})()';

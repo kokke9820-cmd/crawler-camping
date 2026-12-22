@@ -3,7 +3,7 @@
    このゲームの JavaScript は js/ の中の7つのファイルに分かれていて、index.html が決まった順に読み込む（順番を変えると動かなくなる）。 */
 /* ファイルを分けたので、時計で動く処理（毎コマの描画・あとで動く処理）は、すべてのファイルを読み終えてから始める。
    （読み込みの途中で先に動くと、まだ読んでいないファイルの物が無くて止まるため） */
-function afterLoad(f){if(document.readyState==='loading')addEventListener('DOMContentLoaded',()=>f(),{once:true});else f();}
+function afterLoad(f){if(window.GAMELOAD&&!GAMELOAD.done)GAMELOAD.after.push(f);/* 部品を順に読むのは js/title.js */else if(document.readyState==='loading')addEventListener('DOMContentLoaded',()=>f(),{once:true});else f();}
 /* ================= 自由に車両を作る画面（旅のセーブとは別に保存する） ================= */
 let BUILDMODE=false;try{BUILDMODE=sessionStorage.getItem('crawlerMode')==='build';}catch(e){}
 {const ISO=new Set(['crawlerFortress_v2','crawlerCrew','crawlerCr','crawlerInv','crawlerWorld','crawlerCurSlot','crawlerSites','crawlerDayLock','crawlerTestMode']);
