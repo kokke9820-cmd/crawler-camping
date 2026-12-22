@@ -97,7 +97,7 @@ function bioW0(x,z){const w={dune:0,rock:0,crack:0,salt:0};if(typeof CRT==='unde
   const o=1-w.salt,f=flatK(x,z);w.dune=sm(fbm(x/3800,z/3800,223,2),BIOT.dune-0.17*f)*o; // D と E では砂丘と荒れた平地を広く、赤い岩場を狭く
   w.rock=sm(fbm(x/3000,z/3000,227,2),BIOT.rock+0.2*f)*o*(1-w.dune);
   w.crack=sm(fbm(x/2600,z/2600,229,2),BIOT.crack-0.22*f)*o*(1-w.dune)*(1-w.rock);
-  if(MG){const m=mgW(x,z);if(m>0){const d=mgA(2,x,z),q=1-m*(1-(1-d)*0.6);w.rock*=q;w.crack=w.crack*(1-m)+m*(1-d)*Math.max(w.crack,w.dune*0.8);w.salt*=1-m*d;w.dune=w.dune*(1-m)+m*d;const k=smooth01(mgA(4,x,z)*2.2);if(k>0){w.dune*=1-k;w.crack*=1-k;w.salt*=1-k;w.rock+=(1-w.rock)*k;}}} // 火星の形の所：砂丘の所は砂、ほかはひび割れた荒地を多く
+  if(MG){const m=mgW(x,z);if(m>0){const d=mgA(2,x,z),ne=x-CRT.cx>Math.abs(z-CRT.cz)*0.35&&z<CRT.cz-(x-CRT.cx)*0.34,q=1-m*(1-(1-d)*(ne?0.6:1));w.rock*=q;w.crack=w.crack*(1-m)+m*(1-d)*Math.max(w.crack,w.dune*0.8);w.salt*=1-m*d;w.dune=w.dune*(1-m)+m*d;const k=smooth01(mgA(4,x,z)*2.2);if(k>0){w.dune*=1-k;w.crack*=1-k;w.salt*=1-k;w.rock+=(1-w.rock)*k;}}} // 火星の形の所：砂丘の所は砂、ほかはひび割れた荒地を多く
   const e=Math.max(0,Math.min(1,(CRT.foot-r)/400));for(const k in w)w[k]*=e;return w;}
 function bioMain(x,z){const w=bioW(x,z);let b='',m=0.5;for(const k in w)if(w[k]>m){m=w[k];b=k;}return b;}
 // 砂丘の尾根（0〜1）。風の向きにそろった、片側がなだらかで片側が急な砂の山
@@ -139,11 +139,15 @@ function bowlInit(){const N=BOWL.N,R=rng(1218);
     s.pass=[];const np=5+Math.floor(R()*3);for(let q=0;q<np;q++)s.pass.push((q+R()*0.7)/np*Math.PI*2);}); // 崩れた斜面（自然の坂）
   kelBowl(BOWL.S);BOWL.ready=true;FLX=NaN;BIOC=[NaN,NaN,null,NaN,NaN,null];talInit();}
 function bowlR(s,a){const N=BOWL.N,f=((a/(Math.PI*2))%1+1)%1*N,i=Math.floor(f)%N,t=f-Math.floor(f);return s.r[i]+(s.r[(i+1)%N]-s.r[i])*t;}
+// 道までの遠さ（350mまで正しい。roadDist は近くのマスしか調べないので、道のわきの坂に四角い段ができていた）
+let RFG=null;
+function roadFar(x,z){if(!RFG||RFG.g!==MAP.grid){const c=50,n=Math.ceil(MAPS/c),D=new Float32Array(n*n).fill(400),R=7;for(const rd of MAP.roads)for(const s of rd){const vx=s[2]-s[0],vz=s[3]-s[1],q=vx*vx+vz*vz||1;for(let j=Math.max(0,Math.floor(Math.min(s[1],s[3])/c)-R);j<=Math.min(n-1,Math.floor(Math.max(s[1],s[3])/c)+R);j++)for(let i=Math.max(0,Math.floor(Math.min(s[0],s[2])/c)-R);i<=Math.min(n-1,Math.floor(Math.max(s[0],s[2])/c)+R);i++){const X=(i+0.5)*c,Z=(j+0.5)*c,t=clamp(((X-s[0])*vx+(Z-s[1])*vz)/q,0,1),d=Math.hypot(X-s[0]-vx*t,Z-s[1]-vz*t);if(d<D[j*n+i])D[j*n+i]=d;}}RFG={g:MAP.grid,n,D};}
+  const n=RFG.n,u=x/50-0.5,v=z/50-0.5,i=Math.floor(u),j=Math.floor(v);if(i<0||j<0||i>=n-1||j>=n-1)return 400;const a=u-i,b=v-j,D=RFG.D,k=j*n+i;return(D[k]*(1-a)+D[k+1]*a)*(1-b)+(D[k+n]*(1-a)+D[k+n+1]*a)*b;}
 // 段の崖の強さ（0〜1。坂の所は0に近い）
 // soft＝崖にせず、その幅（m）のゆるい斜面にする（作者の指示 2026-12-22「DとEの間の断崖を無くして、自由に行き来できるように」。平均 約4.5°）
 function bowlStep(x,z,r,a,s){const d=r-bowlR(s,a);if(s.soft)return[smooth01(d/s.soft+0.5),1,d];if(d>1600)return[1,0,d];if(d<-1600)return[0,0,d];
   let ramp=0;for(const p of s.pass){const da=angD(a,p)*r;if(da<700)ramp=Math.max(ramp,smooth01(1-(da-180)/500));}
-  if(Math.abs(d)<1400&&MAP.grid){const rd=roadDist(x,z);if(rd<700)ramp=Math.max(ramp,smooth01(1-(rd-70)/550));}
+  if(Math.abs(d)<1400&&MAP.grid){const rd=roadFar(x,z);if(rd<260)ramp=Math.max(ramp,smooth01(1-(rd-70)/190));}
   const w=BOWL.W+(BOWL.RAMP-BOWL.W)*ramp,dj=d+(fbm(x/110,z/110,431,3)*80+fbm(x/30,z/30,433,2)*12)*(1-ramp); // 崖の線は岩らしくぎざぎざに
   return[smooth01((dj+w/2)/w),ramp,d];}
 function bowlH(x,z,r,a){let h=bowlG(r);if(!BOWL.ready)return h;for(const s of BOWL.S){const t=bowlStep(x,z,r,a,s)[0];h+=s.D*t;}return h;}
@@ -342,7 +346,7 @@ function rockParts(x0,z0,rad){return rkRocks(x0,z0,rad);} // 形は ruins.js
 const MARKFOG=[40,6500];
 // 目印の場所は決まった表（js/place-data.js の MARK0）。D と E では通りやすいよう約半分に減らした（2026-12-22）。足元の高さは今の地形から測る
 function marksAll(){if(MAP.marks)return MAP.marks;const M=[];
-  for(const [k,tt,sc,x,z,r,h,ext,th,s] of MARK0){if(!tt&&MG&&mgW(x,z)>0.5)continue; /* 火星の形の所の岩山は、地面そのものの隆起で作る */const t=tt?RKT[k]:null,b=bioMain(x,z);let gy=1e9;
+  for(const [k,tt,sc,x,z,r,h,ext,th,s] of MARK0){if(!tt&&MG&&mgW(x,z)>0.5&&(k==='butte'||k==='spire'&&x>31000&&z<21500))continue; /* 火星の形の所の岩山は、地面そのものの隆起で作る */const t=tt?RKT[k]:null,b=bioMain(x,z);let gy=1e9;
     if(t){let a=0;for(let i=0;i<13;i++){const q=i*2.4,d=i?ext*(i%3===0?1:i%3===1?0.7:0.4):0;a+=groundH(x+Math.cos(q)*d,z+Math.sin(q)*d)/13;}M.push({k,t,sc,x,z,r,h,ext,th,s,b,gy:a});continue;}
     for(const [u,v] of[[0,0],[1,0],[-1,0],[0,1],[0,-1]])gy=Math.min(gy,groundH(x+u*ext*0.8,z+v*ext*0.8));M.push({k,x,z,r,h,ext,th,s,b,gy:gy-3});}
   for(const o of M){o.cols=[];const c=Math.cos(o.th),sn=Math.sin(o.th);
