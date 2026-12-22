@@ -100,7 +100,7 @@ vec3 humWear(int gm,vec4 h,vec3 p,float yn,vec3 n){int ts=int(uHA[2].w+.5);float
     if(yn<2.95)ln=max(ln,hL(A-.52,.0032)*step(0.,O));
     if(yn>2.4){vec2 w=vec2(x,p.y-uHY[3]);if(A<.5)ln=max(ln,max(hL(p.x,.0009)*step(-.045,w.y),hL(p.x-.018,.0008)*step(-.02,w.y)));
       else{ln=max(ln,hL(p.x,.0009)*step(-.04,w.y));vec2 bq=vec2(x-.075,w.y-.055);float bb=hBox(bq,vec2(.040,.044-.010*(1.-abs(bq.x)/.040)));ln=max(ln,max(hL(bb,.0009),step(bb,0.)*hL(bq.y-.026,.0008)));}}}
-  else if(gm==4){float lc=step(A,.22)*step(yn,1.40)*step(.72,yn);if(uHA[4].w>1.3&&uHA[4].w<1.6){float q=A*sg;c=mix(c,c*1.25,step(A,.24));c=mix(c,vec3(.55,.48,.36),lc*step(.55,fract(p.y*52.+abs(q)*1.1)));ln=max(ln,hL(A-.24,.006));}ln=max(ln,hL(yn-uHA[4].w+.07,.004));}
+  else if(gm==4){if(uHA[4].w>1.3&&uHA[4].w<1.6){float q=A*sg;c=mix(c,c*1.25,step(A,.24));float u=A/.20*sg,v=fract(p.y*34.)*2.-1.,d=min(abs(u-v),abs(u+v)),fw=fwidth(d)+1e-4,on=step(abs(u),1.12)*step(yn,1.40)*step(.60,yn);c=mix(c,c*.30,on*hS(.34+fw,.34-fw,d)*.8);c=mix(c,vec3(.62,.53,.36),on*hS(.20+fw,.20-fw,d));/* 編み上げのひも */ln=max(ln,hL(A-.24,.006));}ln=max(ln,hL(yn-uHA[4].w+.07,.004));}
   else if(gm==5){ln=max(ln,hL(s-1.88,.010));}
   else if(arm>.5){// 袖
     if(ts==3&&gm==2){fs*=step(s,.5);fi*=step(s,.5);}
