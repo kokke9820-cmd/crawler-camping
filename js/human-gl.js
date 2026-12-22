@@ -56,6 +56,8 @@ vec3 humEye(vec4 h,vec3 n){int ek=int(vCol.r+.5)*4;vec4 A=EYT[ek],B=EYT[ek+1],C=
 float hdHL(float a){const vec2 T[15]=vec2[15](vec2(0.,.062),vec2(22.,.065),vec2(38.,.060),vec2(50.,.046),vec2(58.,.028),vec2(64.,.006),vec2(70.,-.012),vec2(80.,-.012),vec2(86.,.008),vec2(94.,.018),vec2(106.,.012),vec2(114.,-.006),vec2(122.,-.028),vec2(140.,-.040),vec2(180.,-.042));
   for(int i=0;i<14;i++)if(a<=T[i+1].x){vec2 A=T[i],B=T[i+1];float h=B.x-A.x,t=(a-A.x)/h,m0=i>0?(B.y-T[max(i-1,0)].y)/(B.x-T[max(i-1,0)].x)*h:0.,m1=i<13?(T[min(i+2,14)].y-A.y)/(T[min(i+2,14)].x-A.x)*h:0.,u=t*t,w=u*t;return (2.*w-3.*u+1.)*A.y+(w-2.*u+t)*m0+(3.*u-2.*w)*B.y+(w-u)*m1;}return -.042;}
 float hSg(vec2 p,vec2 a,vec2 b,float w0,float w1){vec2 v=p-a,d=b-a;float t=clamp(dot(v,d)/dot(d,d),0.,1.),r=length(v-d*t),aa=fwidth(r)*.8+1e-6;return clamp(.5+(mix(w0,w1,t)-r)/aa,0.,1.);}
+// まゆとひげの色：金髪などの明るい色は赤みへ寄せる（濃い肌の上で緑に見えないように）。灰色や白はそのまま
+vec3 hWm(vec3 c){return c*mix(vec3(1.),vec3(1.06,.86,.68),hS(.15,.40,max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b))));}
 vec3 humHead(vec4 h,vec3 n){vec3 p=vec3(h.x,(h.y-10.)*.1,h.z),skin=uHA[0].rgb,hair=uHA[1].rgb,c=skin,ink=mix(skin*.20,vec3(.055,.045,.11),.65);float x=abs(p.x),fem=uHA[0].w,dn=0.;int hst=int(uHA[1].w+.5),brd=int(uHA[9].y+.5);
   if(h.w<-1.5)return humFlat(skin,n);// 耳
   if(vCol.b<.5){float ff=hS(-.125,-.075,p.z),d=p.y-(-.120-.34*(p.z+.030)-ff*(.016*exp(-pow((p.x+.012)*26.,2.))-.30*(p.x+.012)-.006));dn=clamp(.5+d/(fwidth(d)+1e-6),0.,1.);/* あごの影：あごの丸みのとおりに下へふくらみ、光の反対側へ流れる（水平に切ると首輪に見える） */return humFlat(c*mix(vec3(1.),vec3(.64,.54,.66),dn),n);}
@@ -77,6 +79,8 @@ vec3 humHead(vec4 h,vec3 n){vec3 p=vec3(h.x,(h.y-10.)*.1,h.z),skin=uHA[0].rgb,ha
     // こけたほお・深い目のくぼみ：陰の形
     {float ho=hS(.70,1.5,uHA[12].w)*mix(1.,.45,fem);if(ho>.0){float q=(p.y+.045)/.025,d=.0062*ho*(1.-q*q)-abs(x-.0515-(p.y+.045)*.38);c=mix(c,c*vec3(.92,.86,.88),hS(-.0008,.0032,d));}
      float dz=hS(.2,1.2,uHA[17].w);if(dz>0.){float d=.0050*dz-length((u-vec2(.0165,.0085))*vec2(.62,1.));c=mix(c,c*vec3(.88,.81,.85),hS(0.,.0030,d));}}
+    // 太った人：あごの肉づきと、ほおのふくらみ
+    {float ft=uHA[10].w;if(ft>.05){float k=hS(.05,.7,ft),y1=-.0905+x*x*20.;c=mix(c,skin*.46,clamp(.5+(.00075*(1.-x*x/.00036)-abs(p.y-y1))/aa,0.,1.)*step(x,.019)*k*.85);c=mix(c,skin*.46,hSg(u,vec2(.0185,-.036),vec2(.0290,-.0585),.0003,.0008)*k*.8);}}
     // しわ
     float wr=uHA[15].y;if(wr>.04){float g=hSg(u,vec2(.0165,-.034),vec2(.0235,-.054),.0004,.0007);if(wr>.55)g=max(g,hSg(vec2(x,p.y+x*x*3.),vec2(0.,.044),vec2(.026,.044),.0006,.0003));if(wr>.75)g=max(g,hSg(vec2(x,p.y+x*x*3.),vec2(0.,.053),vec2(.020,.053),.0006,.0003));c=mix(c,skin*.42,g*hS(.04,.5,wr)*.85);
       float ag=0.;if(wr>.3){ag=hSg(u,vec2(.020,-.0135),vec2(.040,-.0165),.0002,.0005);ag=max(ag,hSg(u,vec2(.0560,-.004),vec2(.0650,-.010),.0005,.0002));ag=max(ag,hSg(u,vec2(.0565,.001),vec2(.0665,.002),.0005,.0002));}if(wr>.5){ag=max(ag,hSg(u,vec2(.0215,-.066),vec2(.0245,-.080),.0003,.0006));ag=max(ag,hSg(u,vec2(.0030,.020),vec2(.0038,.030),.0005,.0002));}c=mix(c,skin*.46,ag*hS(.3,.7,wr)*.85);}
@@ -85,7 +89,7 @@ vec3 humHead(vec4 h,vec3 n){vec3 p=vec3(h.x,(h.y-10.)*.1,h.z),skin=uHA[0].rgb,ha
     int sc=int(uHA[15].w+.5);if(sc>0){vec2 a=sc==1?vec2(.036,-.022):sc==2?vec2(-.047,.036):vec2(-.013,-.074),b=sc==1?vec2(.060,-.052):sc==2?vec2(-.036,.012):vec2(-.003,-.090);c=mix(c,skin*vec3(.93,.62,.60),hSg(p.xy,a,b,.0010,.0016));}
   }
   // ひげ：1＝あごまで・2＝口ひげ
-  if(brd>0){float mu=min(.0058*(1.-pow(x/.029,2.2))*(1.-.38*exp(-x*x*90000.))-abs(p.y+.0488+x*x*9.)+.0006*sin(x*1500.)*step(p.y,-.050),9.),b=mu;if(brd==1){float tl=mix(-.018,-.050,hS(-.055,.006,p.z)),jw=min(tl-p.y,(length(vec2(x/.0215,(p.y+.0610)/.0098))-1.)*.0098);b=max(mu,min(jw,p.z+.056+(p.y+.022)*.80));}c=mix(c,hair*.70,clamp(.5+b/(fwidth(b)+1e-6),0.,1.)*fr);}
+  if(brd>0){float mu=min(.0058*(1.-pow(x/.029,2.2))*(1.-.38*exp(-x*x*90000.))-abs(p.y+.0488+x*x*9.)+.0006*sin(x*1500.)*step(p.y,-.050),9.),b=mu;if(brd==1){float jg=abs(fract((p.z*1.3+x)*150.)-.5)*.0052+abs(fract((p.z-x)*61.)-.5)*.0040,tl=mix(-.018,-.050,hS(-.055,.006,p.z))-jg/* 毛先のそろわない、ギザギザのふち */,jw=min(tl-p.y,(length(vec2(x/.0190,(p.y+.0625)/.0080))-1.)*.0080-.0016*abs(fract(p.x*260.)-.5));b=max(mu,min(jw,p.z+.056+(p.y+.022)*.80));}c=mix(c,hWm(hair)*.70,clamp(.5+b/(fwidth(b)+1e-6),0.,1.)*fr);}
   // 髪の生えぎわから上
   {float hl=p.y-hdHL(an),k=clamp(.5+hl/(fwidth(hl)+1e-6),0.,1.);c=mix(c,hst==3?mix(skin,hair,.74):hair*.80,k);}
   return humFlat(c*mix(vec3(1.),vec3(.66,.56,.68),dn),n);}
@@ -125,7 +129,7 @@ vec3 humWear(int gm,vec4 h,vec3 p,float yn,vec3 n){int ts=int(uHA[2].w+.5);float
   if(arm>.5||gm==1||gm==2&&yn<2.95){float e=hS(1.,.93,abs(O));fi*=e;fs*=e;}// 真横は向きの計算が急に変わるので、しわを消す
   c=hTone(c,n)*mix(vec3(1.),vec3(.74,.70,.84),fs);return mix(c,mix(c*.32,vec3(.055,.045,.11),.55),clamp(max(fi*.85,ln*.70),0.,1.));}
 vec3 humA(inout vec3 n,inout float gl,out float plain){vec4 h=vHum;plain=step(h.w,-5.);
-  if(h.w<-12.5){plain=0.;gl=0.;vec3 c=uHA[1].rgb*vCol.r+vCol.g;// 髪とまゆ：平らな塗り。髪は毛の流れに沿って、影・つやの輪・細い筋を付ける
+  if(h.w<-12.5){plain=0.;gl=0.;vec3 c=(vCol.r<.6?hWm(uHA[1].rgb):uHA[1].rgb)*vCol.r/* まゆは、金髪が濃い肌の上で緑に見えないように少し赤みへ */+vCol.g;// 髪とまゆ：平らな塗り。髪は毛の流れに沿って、影・つやの輪・細い筋を付ける
     if(h.z>.5){float q=h.x+.55*sin(h.y*4.+h.z*2.3),id=floor(h.z+.5),nr=clamp(1.7-fwidth(q)*1.4,0.,1.),l=floor(q),f=abs(fract(q)-.5)*2.,r=fract(sin(l*12.9898+id*78.233)*43758.5453),r2=fract(sin(l*39.346+id*11.135)*24634.6345);vec3 V=normalize(uEye-vWorld);
       float tri=(1.-f)*nr,d=dot(n,normalize(vec3(uLD.x,uLD.y+.25,uLD.z)))+(r-.5)*.30*tri-.10*h.y;c*=mix(vec3(.68,.62,.76),vec3(1.),hS(-.01,.03,d));
       float e=n.y-.50-.30*V.y+.035*sin(q*.42+id*1.9)+.02*sin(q*1.1+id),wd=.035+.085*r2*tri;c=mix(c,c*1.28+vec3(.060,.055,.060),hS(wd,wd*.7,abs(e))*hS(.20,.34,dot(n,V))*.85);
