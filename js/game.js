@@ -687,9 +687,23 @@ vec3 dmgGlass(vec3 c,vec3 q){int N=int(uDN+.5);
   return c;}
 uniform float uHs; // 使い回しの家（js/house.js）は、しみと筋を弱くして壁の色を見せる
 // 風景の物（岩・街・残骸・近くの街の粗い地面）：石や壁の汚れを足し、日の光と影で照らし、遠いほど霞ませる
+// アルコの崩れた塔の壁（印 vTx.y＝0.3）：雨だれ・ひび・階の継ぎ目・ふさがれた窓を、面の模様として描く。形だけだと近くで無地の板に見えた（2026-12-23）
+vec3 arcWall(vec3 a,vec3 nl,float d){float up=abs(nl.y),wl=1.-smoothstep(.35,.7,up),L=max(length(nl.xz),.001);vec2 e=vec2(-nl.z,nl.x)/L;float t=dot(vLoc.xz-uOrg,e),y=vLoc.y;vec2 g=vLoc.xz-uOrg;
+  vec2 q=mix(g,vec2(t,y),step(.02,wl));float k0=1.-smoothstep(25.,120.,d),k1=1.-smoothstep(150.,700.,d);vec4 M=texture(uN1,q/31.),F=texture(uN1,q/6.3);float lum=dot(a,vec3(.333));
+  a*=1.+((M.g-.5)*.7+(M.a-.5)*.4)*mix(.6,1.,k1)+(F.b-.5)*.55*k0;
+  float s1=texture(uN2,vec2(t/13.,y/70.)).a,s2=texture(uN2,vec2(t/4.1+.3,y/33.)).a;a*=mix(1.,(.42+.95*s1)*mix(1.,.62+.7*s2,k0),wl); // 縦の雨だれ
+  a=mix(a,vec3(.60,.63,.68)*lum*2.1,wl*smoothstep(.62,.8,s1*.7+M.r*.4)*.5); // 灰をかぶった明るい筋
+  float c1=texture(uN2,q/17.+.37).r,c2=texture(uN2,q/7.+.11).r,pt=smoothstep(.45,.62,texture(uN1,q/53.+.5).g);
+  a*=1.-.82*pt*(1.-smoothstep(.015,.05,c1))*mix(.4,1.,k1);a*=1.-.7*k0*(1.-pt)*(1.-smoothstep(.02,.07,c2)); // ひび
+  if(wl>.5&&lum>.1){vec2 c=vec2(t/2.3,y/3.3),i=floor(c),f=fract(c);float h=fract(sin(dot(i,vec2(12.98,78.23)))*4375.5),zone=smoothstep(.42,.5,texture(uN1,i*vec2(2.3,3.3)/61.+.21).b);
+    float fl=1.-smoothstep(.02,.05,abs(f.y-.96)+(F.r-.5)*.03);a*=1.-.5*fl*k1*smoothstep(.42,.62,texture(uN1,vec2(t/19.,y/47.)+.3).r); // 階の継ぎ目
+    vec2 b=abs(f-vec2(.5,.52))-vec2(.30,.27)+(F.g-.5)*.05;float w=(1.-smoothstep(-.02,.03,max(b.x,b.y)))*zone*step(h,.72);
+    vec3 pane=h<.12?a*1.25:mix(vec3(.028,.027,.034),vec3(.06,.058,.066),F.r);a=mix(a,pane,w*k1);float sill=(1.-smoothstep(0.,.02,abs(f.y-.225)-.02))*(1.-smoothstep(0.,.03,abs(f.x-.5)-.34))*zone*step(h,.72);a=mix(a,vec3(.42,.44,.49),sill*k1*.7);} // 小さな窓と、灰の積もった窓台
+  a=mix(a,a*vec3(1.35,.86,.62),wl*smoothstep(.6,.75,M.b)*.55); // さび
+  a*=mix(mix(.62,1.,smoothstep(.3,.7,M.r*.6+F.g*.4)),.8,wl);return a;}
 vec3 landCol(vec3 n,float vk){float d=distance(vWorld,uEye);vec3 c;vec3 nl=normalize(transpose(mat3(uModel))*n);
   if(vk>2.5)c=uGlass;else if(vk>1.5)c=uNight>.3?uTn[8].rgb:landLit(vCol,n,n,vWorld,d,1.);
-  else if(vk>.5){c=vCol;if(vk<.8){float nl=dot(n,uSun);c*=min(uLight,vec3(1.))*mix(1.,mix(.76,1.03,nl>.001?landSh(vWorld,n)*smoothstep(0.,.25,nl):0.),uShK.x)*mix(1.,.9+.2*texture(uN1,vLoc.xz/40.+vLoc.y/31.).g,.8);}}
+  else if(vk>.5){c=vCol;if(vk<.8&&abs(abs(vTx.y)-.3)<.03)c=arcWall(c,nl,d);if(vk<.8){float nl=dot(n,uSun);c*=min(uLight,vec3(1.))*mix(1.,mix(.76,1.03,nl>.001?landSh(vWorld,n)*smoothstep(0.,.25,nl):0.),uShK.x)*mix(1.,.9+.2*texture(uN1,vLoc.xz/40.+vLoc.y/31.).g,.8);}}
   else{vec3 a=vCol;float ao=mix(1.,landAO(vWorld,n,d),smoothstep(.3,.8,n.y));
     if(vKind<-.5){if(nl.y<0.)nl=-nl;vec3 N=nl;a=landGround(vLoc.xz-uOrg,vLoc.y,N,a,vec4(.3,.2,0.,0.),vec2(200.),vec4(0.,0.,200.,200.),4.,d);c=landLit(a,n,normalize(mat3(uModel)*N),vWorld,d,ao);}
     // ぬれた地面・水・油（js/sites.js の stSkin）：0.36＝乾いた地面〜0.49＝液。vTx.x が1.5より上なら油（固まった所は細かくひび割れ、割れ目に油が光る）
@@ -821,12 +835,12 @@ function geomFromParts(parts,opt){
   opt=opt||{};const T=[],Lv=[];const ink=opt.ink||0;
   for(const p of parts){
     const SN=p.sm?smoothN(p.faces):null;let fi=0;
-    const kind0=p.em?1:p.sun?0.7:p.win?2:p.glass?3:0;const wx0=p.wrapX!=null?p.wrapX:0,wf0=p.wrapX!=null?1:0;
+    const kind0=p.em?1:p.sun?0.7:p.win?2:p.glass?3:0;const wx0=p.wrapX!=null?p.wrapX:0,wf0=p.wrapX!=null?1:p.wl?0.3:0;
     for(const f of p.faces){
       const c=f.tp||f.c,cr=c[0]/255,cg=c[1]/255,cb=c[2]/255,n=f.n,v=f.v;
       // 色の付いた面は塗り替えられる印（0.25）。灰色・黒（ゴムや鉄）はそのまま
       let kind=kind0;if(!kind){const mx=Math.max(cr,cg,cb),mn=Math.min(cr,cg,cb);if(mx>0.16&&(mx-mn)/mx>0.17)kind=p.gl?0.4:0.25;else if(p.gl)kind=0.07;}{const dd=f.dt!=null?f.dt:p.dirt;if(!kind0&&dd)kind+=10*dd;}if(f.uv){const dd=p.dirt||0;kind=(f.tp?(p.ga?0.3:0.25):0)+10*dd;}if(f.ek)kind=f.ek;if(f.wk)kind=f.wk;/* wk＝地面と同じ描き方（0.36）〜ぬれた面（0.49） */if(f.gd)kind=-1-kind0; // 街の粗い地面の印（近くでは描かない）
-      const wx=f.dc?f.dc:wx0,wf=f.dc?(f.wk?-0.4:-0.25):f.wk?0.2:wf0; // −0.25＝面に貼った板（−1以下はスーツの絵）、0.2・−0.4＝ぬれた地面の描き方をする面（−0.4は貼った板）
+      const wx=f.dc?f.dc:wx0,wf=f.dc?(f.wk?-0.4:p.wl?-0.3:-0.25):f.wk?0.2:wf0; // −0.25＝面に貼った板（−1以下はスーツの絵）、0.2・−0.4＝ぬれた地面の描き方をする面（−0.4は貼った板）
       if(SN){const m=SN[fi++],Q=i=>{const q=v[i],k=m[i];T.push(q[0],q[1],q[2],k[0],k[1],k[2],cr,cg,cb,kind,f.uv?f.uv[i*2]:wx,f.uv?-1-2*p.tex-f.uv[i*2+1]:wf);};for(let i=1;i+1<v.length;i++){Q(0);Q(i);Q(i+1);}continue;}
       const P=(q)=>T.push(q[0],q[1],q[2],n[0],n[1],n[2],cr,cg,cb,kind,wx,wf);
       if(f.ot){/* 鉱石の筋が通る面（js/mine.js の stSeam）：筋の真ん中からの遠さを点ごとに持たせ、絵は landCol が描く */for(let i=1;i+1<v.length;i++)for(const k of[0,i,i+1]){const q=v[k],a=f.vn&&f.vn[k];T.push(q[0],q[1],q[2],...(a?a.slice(0,6):[n[0],n[1],n[2],cr,cg,cb]),0.11+0.23*Math.max(0,Math.min(1,0.5+f.od[k]/24)),f.ot,0);}}

@@ -3,11 +3,11 @@
    外の壁は柱と階ごとの帯が前に出て、窓は奥にへこむ。上へ行くほど大穴の方へしなる（吸いこまれた形）。
    場所と当たりは js/map.js の arcTowers・arcObs のまま。ここは形だけ。座標は遺跡の中の [u, y, v]。
    js/ruins.js（RKmix など）のあとに読む。使うのは js/map.js の arcParts。 */
-const ARD={d0:'#4b494e',d1:'#28272b',in:'#0d0c0f',in2:'#1b191d',ash0:'#a0a2a8',ash1:'#66686f',slab:'#7b797c',ver:'#6f9a8d',ver2:'#4c6f67',rust:'#6a4030'};
+const ARD={d0:'#4b494e',d1:'#28272b',in:'#0d0c0f',in2:'#1b191d',ash0:'#a0a2a8',ash1:'#66686f',slab:'#7b797c',ver:'#667f7a',ver2:'#48605c',rust:'#6a4030'};
 const vn=(x,y,s)=>clamp(vnoise(x,y,s)*0.5+0.5,0,1); // 0〜1のむら（vnoise は −1〜1）
 // 塔1本。T＝[u,v,奥行き,幅,高さ,向き,傾き]、y0＝足元の高さ、o.lod＝1 細かい／0 遠くの見た目だけの物
 function arcTower(F,T,y0,R,o){o=o||{};const lod=o.lod==null?1:o.lod,[u,v,dp,wd,h,an,tl]=T,big=h>90&&wd>22,bs=big?6.2:o.in?8:lod?6.8:8.5,fl=big?6.2:o.in?6.4:lod?6.5:8.5,fine=lod&&!o.in,nx=Math.max(2,Math.round(dp/bs)),nz=Math.max(2,Math.round(wd/bs)),sx=dp/nx,sz=wd/nz,H=Math.max(2,Math.round(h/fl));
-  const rimA=()=>RKmix('#d3d9e4','#8e939e',R());
+  const rimA=()=>RKmix('#bcc3cf','#7d828d',R());
   const ca=Math.cos(an),sa=Math.sin(an),L=Math.hypot(u,v)||1,du=o.dir?o.dir[0]:-u/L,dv=o.dir?o.dir[1]:-v/L,cv=(big?0.035:0.05+R()*0.13)*(o.bend==null?1:o.bend),sw=(R()-0.3)*cv*0.7,th=h+4;
   const P=(x,y,z)=>{const t=Math.max(0,y)/th,k=tl*y+cv*th*t*t,s=sw*th*t*t,X=x-dp/2,Z=z-wd/2;return[u+X*ca-Z*sa+du*k-dv*s,y0+y-(big?0:k*0.12),v+X*sa+Z*ca+dv*k+du*s];};
   const tone=R(),wall=RKmix(ARD.d0,ARD.d1,tone),ver=R()<0.25?0.2+R()*0.3:0,fin=R()<(big?0.6:0.4),mono=big?0.6+R()*0.12:0.42+R()*0.16; // fin＝縦の柱が強い塔
@@ -59,7 +59,7 @@ function arcTower(F,T,y0,R,o){o=o||{};const lod=o.lod==null?1:o.lod,[u,v,dp,wd,h
 }
 // がれき1つ：割れた床板・折れた柱・曲がった鉄骨・窓の付いた壁のかけら
 function arcScrap(F,p,s,R,k){const a=R()*6.283,t=(R()-0.5)*(k===1?0.5:1.1),r2=(R()-0.5)*0.7,X=[Math.cos(a)*Math.cos(t),Math.sin(t),Math.sin(a)*Math.cos(t)],S=norm(RKcrs(X,[r2,1,(R()-0.5)*0.6]));let N=norm(RKcrs(S,X));if(N[1]<0)N=N.map(q=>-q);
-  const Q=(x,y,z)=>[p[0]+X[0]*x+N[0]*y+S[0]*z,p[1]+X[1]*x+N[1]*y+S[1]*z,p[2]+X[2]*x+N[2]*y+S[2]*z],c=RKmix(ARD.d0,ARD.d1,R()),top=R()<0.12?RKmix(ARD.ver,ARD.ash1,R()):RKmix(ARD.ash0,ARD.ash1,0.2+R()*0.8),f=(v,cc,ref)=>F.push(polyFace(v,cc,ref||p));
+  const Q=(x,y,z)=>[p[0]+X[0]*x+N[0]*y+S[0]*z,p[1]+X[1]*x+N[1]*y+S[1]*z,p[2]+X[2]*x+N[2]*y+S[2]*z],c=RKmix(ARD.d0,ARD.d1,R()),top=R()<0.06?RKmix(ARD.ver,ARD.ash1,R()):RKmix(ARD.ash1,'#3c3d43',R()*0.8),f=(v,cc,ref)=>F.push(polyFace(v,cc,ref||p));
   const rod=(q,d,l)=>{const e=[q[0]+d[0]*l,q[1]+d[1]*l+l*0.15,q[2]+d[2]*l],w=0.07+s*0.012,v=[[q[0],q[1]-w,q[2]],[q[0],q[1]+w,q[2]],[e[0],e[1]+w,e[2]],[e[0],e[1]-w,e[2]]];f(v,ARD.rust,[q[0]-d[2]*99,q[1],q[2]+d[0]*99]);f(v.map(z=>z.slice()),ARD.rust,[q[0]+d[2]*99,q[1],q[2]-d[0]*99]);};
   if(k===0){const n=5+Math.floor(R()*2),h=s*(0.1+R()*0.08)+0.15,O=[];for(let i=0;i<n;i++){const b=(i+(R()-0.5)*0.6)/n*6.283,q=s*(0.6+R()*0.55);O.push([Math.cos(b)*q*1.25,Math.sin(b)*q*0.8]);}f(O.map(q=>Q(q[0],h,q[1])),top);f(O.map(q=>Q(q[0]*0.96,-h,q[1]*0.96)),RKmul(c,0.7));for(let i=0;i<n;i++){const A=O[i],B=O[(i+1)%n];f([Q(A[0]*0.96,-h,A[1]*0.96),Q(B[0]*0.96,-h,B[1]*0.96),Q(B[0],h,B[1]),Q(A[0],h,A[1])],RKmul(c,1.1+R()*0.3));}for(let i=0;i<2+R()*2;i++){const q=O[Math.floor(R()*n)],l=Math.hypot(q[0],q[1])||1;rod(Q(q[0]*0.95,0,q[1]*0.95),RKsub(Q(q[0]/l,0,q[1]/l),p),s*(0.3+R()*0.5));}}
   else if(k===1){const n=6,r=s*0.24+0.2,l=s*(0.9+R()*0.6),A=[],B=[];for(let i=0;i<n;i++){const b=i/n*6.283;A.push(Q(-l+R()*r,Math.cos(b)*r,Math.sin(b)*r));B.push(Q(l-R()*r*1.6,Math.cos(b)*r,Math.sin(b)*r));}for(let i=0;i<n;i++){const j=(i+1)%n,up=Math.cos((i+0.5)/n*6.283);f([A[i],A[j],B[j],B[i]],up>0.6?top:RKmul(c,1.05+up*0.25));}f(A,ARD.slab);f(B,ARD.slab);for(let i=0;i<2;i++)rod(Q(l*0.95,(R()-0.5)*r,(R()-0.5)*r),X,s*0.4);}
@@ -67,11 +67,14 @@ function arcScrap(F,p,s,R,k){const a=R()*6.283,t=(R()-0.5)*(k===1?0.5:1.1),r2=(R
   else{const nx=3+Math.floor(R()*2),nz=2,w=s*0.42,e=0.16+s*0.05,g=s*0.13,V=(x0,x1,z0,z1)=>{f([Q(x0,e,z0),Q(x1,e,z0),Q(x1,e,z1),Q(x0,e,z1)],R()<0.5?RKmix(top,c,0.5):c);const m=Q((x0+x1)/2,0,(z0+z1)/2);f([Q(x0,-e,z0),Q(x1,-e,z0),Q(x1,e,z0),Q(x0,e,z0)],c,m);f([Q(x0,-e,z1),Q(x1,-e,z1),Q(x1,e,z1),Q(x0,e,z1)],c,m);f([Q(x0,-e,z0),Q(x0,-e,z1),Q(x0,e,z1),Q(x0,e,z0)],c,m);f([Q(x1,-e,z0),Q(x1,-e,z1),Q(x1,e,z1),Q(x1,e,z0)],c,m);},ox=-nx*w/2,oz=-nz*w/2;for(let i=0;i<=nx;i++)V(ox+i*w-g,ox+i*w+g,oz-(i%2?g:-R()*w*0.5),oz+nz*w+(R()-0.6)*w*0.6);for(let j=0;j<=nz;j++)V(ox-g+(j===1?R()*w*0.6:0),ox+nx*w+g-(j===2?R()*w*0.8:0),oz+j*w-g,oz+j*w+g);}
 }
 // 塔のすそをつなぐ、がれきと灰の土手。at(t)＝[u,v,塔の高さ]、hw＝半分の幅、hk＝高さ（塔の高さから）
-function arcBank(F,at,gh,hw,R,hk,sd){let L=0,p=at(0);for(let k=1;k<=60;k++){const q=at(k/60);L+=Math.hypot(q[0]-p[0],q[1]-p[1]);p=q;}const fi=hw>24&&hw<33,n=Math.round(L/(fi?4.4:6.5)),M=fi?14:8;let pv=null;
+function arcBank(F,at,gh,hw,R,hk,sd){let L=0,p=at(0);for(let k=1;k<=60;k++){const q=at(k/60);L+=Math.hypot(q[0]-p[0],q[1]-p[1]);p=q;}const fi=hw>24&&hw<33,n=Math.round(L/(fi?4.4:6.5)),M=fi?14:8;let pv=null;const G=[];
   for(let i=0;i<=n;i++){const t=i/n,c=at(t),a=at(Math.max(0,t-0.006)),b=at(Math.min(1,t+0.006)),l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,nu=-(b[1]-a[1])/l,nv=(b[0]-a[0])/l,H=hk(c[2])*Math.min(1,Math.min(t,1-t)*9+0.1),r=[];
     for(let k=0;k<=M;k++){const s=k/M*2-1,w=hw*(0.88+0.24*vn(i*0.21,s>0?3:7,sd)),u=c[0]+nu*s*w,v=c[1]+nv*s*w,q=Math.pow(1-Math.pow(Math.abs(s),1.5),1.25),e=k===0||k===M;r.push([u,gh(u,v)+(e?-1.3:H*q*(0.55+0.9*vn(u/9,v/9,sd+1))+q*(fi?3.2:1.6)*vn(u/3.1,v/3.1,sd+2)-0.3),v]);}
-    if(pv)for(let k=0;k<M;k++){const A=pv[k],B=r[k],C=r[k+1],D=pv[k+1],T=(i+k)%2?[[A,B,C],[A,C,D]]:[[A,B,D],[B,C,D]];for(const t3 of T){const f=polyFace(t3,[0,0,0],[t3[0][0],-9999,t3[0][2]]),up=clamp((f.n[1]-0.72)*3.4,0,1),nn=vn(f.fc[0]/6,f.fc[2]/6,sd+4);f.c=RKmul(RKmix(RKmix('#2a282c','#47454a',nn),RKmix(ARD.ash1,'#6d6b70',nn),up*(0.25+0.6*nn)),0.92+R()*0.16);if(nn>0.8&&up>0.3)f.c=RKmix(f.c,ARD.ver,0.3);F.push(f);}}
-    pv=r;}}
+    if(fi){G.push(r);continue;}if(pv)for(let k=0;k<M;k++){const A=pv[k],B=r[k],C=r[k+1],D=pv[k+1],T=(i+k)%2?[[A,B,C],[A,C,D]]:[[A,B,D],[B,C,D]];for(const t3 of T){const f=polyFace(t3,[0,0,0],[t3[0][0],-9999,t3[0][2]]),up=clamp((f.n[1]-0.72)*3.4,0,1),nn=vn(f.fc[0]/6,f.fc[2]/6,sd+4);f.c=RKmul(RKmix(RKmix('#2a282c','#47454a',nn),RKmix(ARD.ash1,'#6d6b70',nn),up*(0.25+0.6*nn)),0.92+R()*0.16);if(nn>0.8&&up>0.3)f.c=RKmix(f.c,ARD.ver,0.3);F.push(f);}}
+    pv=r;}
+  if(fi){/* 塔の列の足元は、点ごとの向きと色でなめらかに見せる。すそは、まわりの地面と同じ色にとける */const V=G.map((r,i)=>r.map((p,k)=>{const a=G[Math.max(0,i-1)][k],b=G[Math.min(n,i+1)][k],c=r[Math.max(0,k-1)],d=r[Math.min(M,k+1)];let m=norm(RKcrs(RKsub(b,a),RKsub(d,c)));if(m[1]<0)m=m.map(x=>-x);
+      const nn=vn(p[0]/6,p[2]/6,sd+4),up=clamp((m[1]-0.75)*3.4,0,1),e=Math.min(1,Math.min(k,M-k)/3),q=RKa(RKmix(RKmix('#2c2c32','#4a4a51',nn),RKmix(ARD.ash1,'#6d6d74',nn),up*(0.2+0.6*nn))),g=arcCol(p[0],p[2]);return[m[0],m[1],m[2],...q.map((x,i)=>(g[i]+(x-g[i])*e)/255)];}));
+    for(let i=0;i<n;i++)for(let k=0;k<M;k++)for(const T of(i+k)%2?[[0,0,1,0,1,1],[0,0,1,1,0,1]]:[[0,0,1,0,0,1],[1,0,1,1,0,1]]){const v=[0,2,4].map(e=>G[i+T[e]][k+T[e+1]]),f=polyFace(v,[70,70,76],[v[0][0],-9999,v[0][2]]);f.vn=f.v.map(q=>{const e=[0,2,4].find(e=>{const z=G[i+T[e]][k+T[e+1]];return z===q||z[0]===q[0]&&z[2]===q[2]&&z[1]===q[1];});return V[i+T[e]][k+T[e+1]].slice();});F.push(f);}}}
 // 遺跡の中身（地面より上）を F へ
 function arcBody(F,gh,R){const Z=ARZ;
   for(const T of arcTowers())arcTower(F,T,gh(T[0],T[1])-1.2,R,{lod:1,in:T[7]});
@@ -88,7 +91,7 @@ function arcBody(F,gh,R){const Z=ARZ;
   far(1180,-980,330,300,2.6,0.4,30,3);far(1180,-980,230,200,3.4,0.2,18,2);far(1180,-980,140,90,6,1,14,1);far(1280,-230,380,330,2.9,0.5,36,1.4);far(1280,-230,270,210,3.6,-0.4,26,1);far(950,1120,420,380,1.7,-1.3,40,3);far(950,1120,310,270,1.5,-1.6,20,1);far(1120,-1620,330,280,2.5,0.2,34,2.4);far(1950,-900,460,400,2.8,0.3,44,2.4);far(1950,-900,300,260,3.3,0.2,26,1.2);far(1850,-60,430,390,2.9,0.6,40,1.8);far(1250,1850,400,340,1.8,-1.2,40,2.2);
   arcHalo(F,gh,R);}
 // 宙に浮いた輪：渦の土手が、塔を乗せたまま空へ巻き上がっている。下は引きちぎられた土と鉄筋
-function arcHalo(F,gh,R){const i0=F.length,cu=2150,cv=1000,g0=gh(cu,cv)+36,at=t=>{const a=-1.9+t*6.283*3,r=570-280*t;return[cu+Math.sin(a)*r,g0+Math.min(1,t*6)*12+Math.pow(t,1.3)*162,cv+Math.cos(a)*r,a];};
+function arcHalo(F,gh,R){const i0=F.length,cu=2150,cv=1230,g0=gh(cu,cv)+36,at=t=>{const a=-1.9+t*6.283*3,r=570-280*t;return[cu+Math.sin(a)*r,g0+Math.min(1,t*6)*12+Math.pow(t,1.3)*162,cv+Math.cos(a)*r,a];};
   const hole=(t,N,gap,sd)=>{const k=t*N;return vn(Math.floor(k)*0.11,5,sd+3)>gap||vn(Math.ceil(k+1)*0.11,5,sd+3)>gap||vn(Math.floor(k-1)*0.11,5,sd+3)>gap;},rib=(pt,N,wf,gap,sd,ch)=>{let pv=null;for(let k=0;k<=N;k++){const t=k/N,c=pt(t),w=wf(t)*(0.75+0.5*vn(k*0.23,1,sd)),nu=Math.sin(c[3]),nv=Math.cos(c[3]);if(vn(k*0.11,5,sd+3)>gap||sd===3001&&t<0.045){if(pv)F.push(polyFace(pv,'#211f23',at(0)));pv=null;continue;}
       const D=(ch||1)*(7+20*vn(k*0.13,8,sd+5)*vn(k*0.13,8,sd+5)+(R()<0.12?R()*R()*46:R()*3)+22*Math.pow(vn(k*0.21,2,sd+1),2.4)),Q=(s,y)=>[c[0]+nu*s*w,c[1]+y,c[2]+nv*s*w],e=()=>(R()-0.5)*3.4*(ch||1),r=[Q(-1-R()*0.16,e()),Q(-0.35,(3+R()*5)*(ch||1)),Q(0.4,(2.5+R()*5)*(ch||1)),Q(1+R()*0.16,e()),Q(0.62,-D*(0.35+R()*0.3)),Q(0.05,-D*(0.8+R()*0.5)),Q(-0.55,-D*(0.35+R()*0.3))];
       if(pv){const m=[c[0],c[1]-D*0.2,c[2]];for(let i=0;i<7;i++){const j=(i+1)%7,cc=i<3?RKmix(RKmix(ARD.ash1,'#5c5a60',R()),'#38363b',R()*0.5):RKmix('#2d2a2e','#4a4140',R());F.push(polyFace([pv[i],r[i],r[j]],cc,m));F.push(polyFace([pv[i],r[j],pv[j]],RKmul(cc,0.92),m));}}else F.push(polyFace(r.map(p=>p.slice()),'#211f23',pt(Math.min(1,t+0.02)).slice(0,3)));pv=r;
