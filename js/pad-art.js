@@ -18,7 +18,14 @@ const PADA={sig:'',B:null,U:null,D:null,on:'',rot:null};
     g.lineWidth=.6;for(let i=0;i<n*.35;i++){const sx=x+R()*w,sy=y+R()*h,l=3+R()*11,a=-.5+R();g.strokeStyle=`rgba(235,225,200,${.08+R()*.16})`;g.beginPath();g.moveTo(sx,sy);g.lineTo(sx+Math.cos(a)*l,sy+Math.sin(a)*l);g.stroke();}}
   function grain(g,R,x,y,w,h,n,a){for(let i=0;i<n;i++){g.fillStyle=R()<.5?`rgba(0,0,0,${a})`:`rgba(255,245,220,${a*.8})`;g.fillRect(x+R()*w,y+R()*h,1,1);}}
   // 履帯の板1枚＝キー。t＝向き、dn＝押したとき
-  function shoe(g,R,x,y,s,t,dn,side){const v=t==='l'||t==='r';g.save();g.translate(x+s/2,y+s/2);if(dn){g.translate(0,1.6);g.scale(.965,.965);}const h=s/2-2;
+  // bare＝矢印なし（前進・後退を押している間は、矢印だけ別に描いて、すべらせた側へずらす）
+  function arrow(g,s,t,dn,side,R){const a={u:-Math.PI/2,d:Math.PI/2,l:Math.PI,r:0,sl:Math.PI,sr:0}[t],A=s*(side?.17:.215);g.save();if(side)g.translate(0,-s*.1);g.rotate(a);const ar=()=>{g.beginPath();g.moveTo(A*1.08,0);g.lineTo(-A*.62,-A*1.06);g.lineTo(-A*.62,A*1.06);g.closePath();};
+    g.lineJoin='round';g.lineWidth=s*.05;ar();g.strokeStyle='rgba(12,11,9,.85)';g.stroke();if(dn){g.shadowColor='#ffae42';g.shadowBlur=s*.28;}ar();g.fillStyle=dn?'#ffd38a':'#e6a13c';g.strokeStyle=g.fillStyle;g.lineWidth=s*.025;g.fill();g.stroke();g.shadowBlur=0;
+    if(side){g.fillRect(-A*1.05,-A*1.05,A*.26,A*2.1);}
+    if(!dn){g.save();ar();g.clip();wear(g,R,-A,-A,A*2,A*2,9,'rgba(74,68,54,.75)');g.restore();}g.restore();}
+  // 前進・後退のキーの左右の小さな山形：押したまま左右へすべらせられる印
+  function chev(g,s,e,al,c){g.strokeStyle=c;g.globalAlpha=al;g.lineWidth=s*.045;g.lineCap='round';g.lineJoin='round';const x=e*s*.335,q=s*.062;g.beginPath();g.moveTo(x,-q*1.35);g.lineTo(x+e*q,0);g.lineTo(x,q*1.35);g.stroke();g.globalAlpha=1;}
+  function shoe(g,R,x,y,s,t,dn,side,bare){const v=t==='l'||t==='r';g.save();g.translate(x+s/2,y+s/2);if(dn){g.translate(0,1.6);g.scale(.965,.965);}const h=s/2-2;
     if(!dn){g.fillStyle='rgba(0,0,0,.55)';cut(g,-h,-h+3.5,h*2,h*2,s*.13);g.fill();}
     let q=g.createLinearGradient(0,-h,0,h);if(dn){q.addColorStop(0,'#24231f');q.addColorStop(1,'#3a3832');}else{q.addColorStop(0,'#66635a');q.addColorStop(.16,'#4c4a43');q.addColorStop(.85,'#34332e');q.addColorStop(1,'#232220');}
     cut(g,-h,-h,h*2,h*2,s*.13);g.fillStyle=q;g.fill();g.save();g.clip();grain(g,R,-h,-h,h*2,h*2,s*5,.13);
@@ -28,10 +35,7 @@ const PADA={sig:'',B:null,U:null,D:null,on:'',rot:null};
     wear(g,R,-h,-h,h*2,h*2,s*.22,'rgba(190,182,162,.5)');g.restore();
     cut(g,-h+.6,-h+.6,h*2-1.2,h*2-1.2,s*.125);g.lineWidth=1.2;g.strokeStyle=dn?'rgba(255,176,72,.9)':'rgba(226,216,190,.34)';g.stroke();
     // 矢印：板に打ち込んだ形へ塗料を流した印。押すと灯る
-    const a={u:-Math.PI/2,d:Math.PI/2,l:Math.PI,r:0,sl:Math.PI,sr:0}[t],A=s*(side?.17:.215);g.save();if(side)g.translate(0,-s*.1);g.rotate(a);const ar=()=>{g.beginPath();g.moveTo(A*1.08,0);g.lineTo(-A*.62,-A*1.06);g.lineTo(-A*.62,A*1.06);g.closePath();};
-    g.lineJoin='round';g.lineWidth=s*.05;ar();g.strokeStyle='rgba(12,11,9,.85)';g.stroke();if(dn){g.shadowColor='#ffae42';g.shadowBlur=s*.28;}ar();g.fillStyle=dn?'#ffd38a':'#e6a13c';g.strokeStyle=g.fillStyle;g.lineWidth=s*.025;g.fill();g.stroke();g.shadowBlur=0;
-    if(side){g.fillRect(-A*1.05,-A*1.05,A*.26,A*2.1);}
-    if(!dn){g.save();ar();g.clip();wear(g,R,-A,-A,A*2,A*2,9,'rgba(74,68,54,.75)');g.restore();}g.restore();
+    if(!bare)arrow(g,s,t,dn,side,R);if(!bare&&(t==='u'||t==='d'))for(const e of[-1,1])chev(g,s,e,.75,'#d9a04a');
     if(side){g.font=`700 ${Math.max(12,s*.2)}px "Hiragino Sans","Noto Sans JP",sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillStyle=dn?'#ffd38a':'#eadfc6';g.fillText('横へ',0,s*.2);}
     g.restore();}
   function build(){const st=getComputedStyle(pad),cell=parseFloat(st.gridTemplateColumns)||64,gap=parseFloat(st.columnGap)||4,m=parseFloat(st.getPropertyValue('--pm'))||10,W=cell*3+gap*2,S=W+m*2,k=Math.min(3,Math.max(2,devicePixelRatio||1)),side=!!pad.querySelector('[data-dp="sl"]')&&pad.querySelector('[data-dp="sl"]').style.display!=='none';
@@ -57,6 +61,7 @@ const PADA={sig:'',B:null,U:null,D:null,on:'',rot:null};
       // 真ん中の軸受け
       const o=S/2,h=cell*.47;q=g.createRadialGradient(o,o-h*.3,h*.2,o,o,h);q.addColorStop(0,'#4a4740');q.addColorStop(1,'#191815');g.fillStyle=q;g.beginPath();g.arc(o,o,h,0,7);g.fill();g.lineWidth=1.4;g.strokeStyle='rgba(210,200,176,.28)';g.stroke();PADA.B=e;}
     for(const dn of[0,1]){const[e,g]=lay(),R=rng(31);for(const[t,i,j]of[['u',1,0],['l',0,1],['r',2,1],['d',1,2]])shoe(g,R,at(i),at(j),cell,t,dn);if(side){shoe(g,R,at(0),at(2),cell,'sl',dn,1);shoe(g,R,at(2),at(2),cell,'sr',dn,1);}PADA[dn?'D':'U']=e;}
+    {const[e,g]=lay(),R=rng(31);for(const[t,i,j]of[['u',1,0],['d',1,2]])shoe(g,R,at(i),at(j),cell,t,1,0,1);PADA.N=e;}
     // 起動輪（別の canvas。走ると回す）
     {const D=cell*.86;hub.width=hub.height=Math.round(D*k);hub.style.width=hub.style.height=D+'px';const g=hub.getContext('2d');g.scale(k,k);g.translate(D/2,D/2);const r=D/2-1,n=12;g.beginPath();for(let i=0;i<n;i++){const a=i*2*Math.PI/n,s=Math.PI/n;for(const[f,l]of[[-.62,.8],[-.3,1],[.3,1],[.62,.8]])g.lineTo(Math.cos(a+f*s)*r*l,Math.sin(a+f*s)*r*l);}g.closePath();
       let q=g.createRadialGradient(0,0,r*.2,0,0,r);q.addColorStop(0,'#5d5a51');q.addColorStop(.78,'#4a4840');q.addColorStop(1,'#8b877b');g.fillStyle=q;g.fill();g.lineWidth=1;g.strokeStyle='#191815';g.stroke();
@@ -64,9 +69,19 @@ const PADA={sig:'',B:null,U:null,D:null,on:'',rot:null};
       g.fillStyle='#4f4c44';g.beginPath();g.arc(0,0,r*.27,0,7);g.fill();g.stroke();for(let i=0;i<3;i++)bolt(g,Math.cos(i*2.094)*r*.15,Math.sin(i*2.094)*r*.15,r*.05,i);}
     cvs.width=cvs.height=Math.round(S*k);cvs.style.width=cvs.style.height=S+'px';PADA.on=null;}
   // 押しているキーだけ、押した絵に替える
-  function paint(){const b=[...pad.querySelectorAll('[data-dp].on')].map(e=>e.dataset.dp),s=b.join();if(s===PADA.on||!PADA.B)return;PADA.on=s;const{cell,gap,m,k,S}=PADA,g=cvs.getContext('2d'),n=cvs.width;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,n,n);g.drawImage(PADA.B,0,0);g.drawImage(PADA.U,0,0);
-    for(const t of b){const[i,j]={u:[1,0],l:[0,1],r:[2,1],d:[1,2],sl:[0,2],sr:[2,2]}[t],e=gap/2,x=(m+i*(cell+gap)-e)*k,y=(m+j*(cell+gap)-e)*k,w=(cell+gap)*k;g.clearRect(x,y,w,w);g.drawImage(PADA.B,x,y,w,w,x,y,w,w);g.drawImage(PADA.D,x,y,w,w,x,y,w,w);}
+  function paint(){const b=[...pad.querySelectorAll('[data-dp].on')].map(e=>e.dataset.dp),sv=DPS==null?null:Math.round(DPS*16)/16,s=b.join()+'|'+sv;if(s===PADA.on||!PADA.B)return;PADA.on=s;const{cell,gap,m,k,S}=PADA,g=cvs.getContext('2d'),n=cvs.width;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,n,n);g.drawImage(PADA.B,0,0);g.drawImage(PADA.U,0,0);
+    for(const t of b){const[i,j]={u:[1,0],l:[0,1],r:[2,1],d:[1,2],sl:[0,2],sr:[2,2]}[t],e=gap/2,x=(m+i*(cell+gap)-e)*k,y=(m+j*(cell+gap)-e)*k,w=(cell+gap)*k;g.clearRect(x,y,w,w);g.drawImage(PADA.B,x,y,w,w,x,y,w,w);g.drawImage(sv!=null&&(t==='u'||t==='d')?PADA.N:PADA.D,x,y,w,w,x,y,w,w);}
+    // すべらせた分だけ、矢印が横へずれ、曲がる側のキーが灯る
+    if(sv!=null){const t=b.includes('d')?'d':'u',e=gap/2,w=(cell+gap)*k;if(sv){const i=sv>0?2:0,x=(m+i*(cell+gap)-e)*k,y=(m+cell+gap-e)*k;g.globalAlpha=Math.min(1,Math.abs(sv)*1.1);g.drawImage(PADA.D,x,y,w,w,x,y,w,w);g.globalAlpha=1;}
+      g.setTransform(k,0,0,k,0,0);g.translate(m+cell+gap+cell/2,m+(t==='u'?0:2*(cell+gap))+cell/2+1.6);for(const e2 of[-1,1])chev(g,cell,e2,Math.sign(sv)===e2?1:.4,Math.sign(sv)===e2?'#ffe0a0':'#d9a04a');g.translate(sv*cell*.13,0);g.scale(.965,.965);arrow(g,cell,t,1,0,rng(5));}
     g.setTransform(k,0,0,k,0,0);PADA.L.forEach(([x,y,r],i)=>{const on=i?b.length>0:true,c=i?'255,160,50':'96,214,200';let q=g.createRadialGradient(x-r*.3,y-r*.35,0,x,y,r);q.addColorStop(0,on?'#fff6dc':'#7a5a34');q.addColorStop(.5,on?`rgb(${c})`:'#54391c');q.addColorStop(1,on?`rgba(${c},.75)`:'#2c1d0e');g.fillStyle=q;if(on){g.shadowColor=`rgb(${c})`;g.shadowBlur=r*2.2*k;}g.beginPath();g.arc(x,y,r,0,7);g.fill();g.shadowBlur=0;});}
+  // 計器盤（js/drive-ui.js）の板：操縦箱と同じ鉄板に、くぼんだ黒い窓。下の14は箱の後ろに隠れる
+  PADA.panel=(W,H,lid)=>{const k=PADA.k,e=document.createElement('canvas');e.width=Math.round(W*k);e.height=Math.round(H*k);const g=e.getContext('2d'),R=rng(19),col=CFG.col||'#77734f';g.scale(k,k);const q0=9,sh=()=>{g.beginPath();g.moveTo(5+q0,1);g.lineTo(W-5-q0,1);g.lineTo(W-5,1+q0);g.lineTo(W-5,H);g.lineTo(5,H);g.lineTo(5,1+q0);g.closePath();};
+    sh();let q=g.createLinearGradient(0,0,W*.3,H);q.addColorStop(0,C(col,1.18));q.addColorStop(.5,C(col,.95));q.addColorStop(1,C(col,.7));g.fillStyle=q;g.fill();g.save();g.clip();grain(g,R,0,0,W,H,W*9,.07);wear(g,R,5,1,W-10,H-2,W*.13,'rgba(176,168,148,.65)');g.restore();sh();g.lineWidth=1.3;g.strokeStyle=C(col,1.4,.6);g.stroke();
+    if(PADA.lid){rr(g,24,4,W-48,21,5);g.fillStyle='#171511';g.fill();g.lineWidth=1.2;g.strokeStyle=C(col,.4);g.stroke();for(const x of[14,W-14])bolt(g,x,14,2.4,R()*3);return e;}
+    g.fillStyle='#e8a040';rr(g,W/2-22,6,44,4,2);g.fill();for(const x of[14,W-14])bolt(g,x,8,2.3,R()*3);
+    rr(g,10,14,W-20,H-14-17,6);g.fillStyle='#141310';g.fill();g.save();g.clip();q=g.createLinearGradient(0,14,0,H-17);q.addColorStop(0,'rgba(0,0,0,.55)');q.addColorStop(.18,'rgba(60,54,42,.28)');q.addColorStop(1,'rgba(60,54,42,.08)');g.fillStyle=q;g.fillRect(0,0,W,H);g.fillStyle='rgba(255,240,205,.045)';g.beginPath();g.moveTo(W*.18,14);g.lineTo(W*.42,14);g.lineTo(W*.26,H);g.lineTo(W*.02,H);g.fill();g.restore();
+    rr(g,10,14,W-20,H-14-17,6);g.lineWidth=1.6;g.strokeStyle=C(col,.38);g.stroke();g.fillStyle='rgba(222,206,170,.18)';g.fillRect(Math.round(W*.5)-2,20,1,H-14-17-12);return e;};
   const sig=()=>{const s=getComputedStyle(pad);return[CFG.col,s.gridTemplateColumns,s.getPropertyValue('--pm'),devicePixelRatio,pad.querySelector('[data-dp="sl"]').style.display].join();};
   let chk=0;function tick(now){if(DRIVE.on&&pad.style.display!=='none'&&!CITYUI.open){if(now-chk>400){chk=now;const s=sig();if(s!==PADA.sig){PADA.sig=s;try{build();}catch(e){console.warn('リモコンの絵',e);}}}paint();
       const a=Math.round(travel*9)%360;if(a!==PADA.rot){PADA.rot=a;hub.style.transform=`rotate(${a}deg)`;}}else chk=0;requestAnimationFrame(tick);}

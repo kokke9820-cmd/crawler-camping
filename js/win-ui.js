@@ -8,7 +8,7 @@ const WFKEEP=new Set(['side','lvbar','viewbar','hudTop','hudCam','pal','adjWin']
 // 縮めるときに動かさない点。画面のふちに付いている小窓は、そのふち側。translate(-50%…) で置いてある小窓は 0 0
 const WORG={side:'100% 0',lvbar:'0 0',viewbar:'0 0',confirm:'0 0',bkConf:'0 0',selp:'0 0',hudTop:'0 0',hudCam:'100% 100%',topMenu:'100% 0',funcp:'100% 0',perfBox:'0 0',tcPanel:'0 100%',cbPanel:'0 0',sndBox:'50% 0',winMove:'50% 0',garageBox:'50% 50%',keypBox:'50% 50%',helpBox:'50% 50%',crewBox:'50% 50%',cbPickBox:'50% 50%'};
 const WSCSS=document.head.appendChild(document.createElement('style'));
-const wkSave=()=>{try{localStorage.setItem('crawlerUiSize',JSON.stringify(WK));}catch(e){}},wfSave=()=>{try{localStorage.setItem('crawlerUiFold',JSON.stringify({on:[...WF.on].filter(i=>WFKEEP.has(i)),sh:WF.sh,l:UIL.on}));}catch(e){}};
+const wkSave=()=>{try{localStorage.setItem('crawlerUiSize',JSON.stringify(WK));}catch(e){}};let wfSave=()=>{try{localStorage.setItem('crawlerUiFold',JSON.stringify({on:[...WF.on].filter(i=>WFKEEP.has(i)),sh:WF.sh,l:UIL.on}));}catch(e){}};
 function winScale(){const o=[];
   for(const id in WORG){const k=winK(id);if(k!==1)o.push(`#${id}{scale:${k};transform-origin:${WORG[id]};--wk:${k}}`);}
   // 真ん中に出る画面は、縮めても画面の幅をいっぱいに使う（中身がたくさん見える）
