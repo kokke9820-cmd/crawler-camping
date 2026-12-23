@@ -6,6 +6,9 @@
 function afterLoad(f){if(window.GAMELOAD&&!GAMELOAD.done)GAMELOAD.after.push(f);/* 部品を順に読むのは js/title.js */else if(document.readyState==='loading')addEventListener('DOMContentLoaded',()=>f(),{once:true});else f();}
 /* ================= 自由に車両を作る画面（旅のセーブとは別に保存する） ================= */
 let BUILDMODE=false;try{BUILDMODE=sessionStorage.getItem('crawlerMode')==='build';}catch(e){}
+/* マップ観光モード（js/tour.js）：旅のセーブを変えないよう、端末への保存は、描く細かさ・音・風景の見せ方だけ通す */
+let TOURMODE=false;try{TOURMODE=sessionStorage.getItem('crawlerMode')==='tour';}catch(e){}
+if(TOURMODE){const P=Storage.prototype,st=P.setItem,rm=P.removeItem,ok=(o,k)=>o===sessionStorage||/^crawler(DriveK|DriveFine|Sound|Look)$/.test(k);P.setItem=function(k,v){if(ok(this,k))st.call(this,k,v);};P.removeItem=function(k){if(ok(this,k))rm.call(this,k);};}
 {const ISO=new Set(['crawlerFortress_v2','crawlerCrew','crawlerCr','crawlerInv','crawlerWorld','crawlerCurSlot','crawlerSites','crawlerDayLock','crawlerTestMode']);
   if(BUILDMODE){const P=Storage.prototype,g=P.getItem,st=P.setItem,rm=P.removeItem,m=k=>ISO.has(k)?'crawlerBuild_'+k:k;
     P.getItem=function(k){return g.call(this,m(k));};P.setItem=function(k,v){return st.call(this,m(k),v);};P.removeItem=function(k){return rm.call(this,m(k));};}}
@@ -13,13 +16,13 @@ let BUILDMODE=false;try{BUILDMODE=sessionStorage.getItem('crawlerMode')==='build
 const TRIPKEYS=['crawlerFortress_v2','crawlerCrew','crawlerCr','crawlerInv','crawlerWorld','crawlerCurSlot','crawlerSites','crawlerDayLock','crawlerJobs','crawlerEco','crawlerEcoVeh'];
 let NEWGAME=false;
 try{const f=sessionStorage.getItem('crawlerNewGame');
-  if(!BUILDMODE&&(f==='wipe'||f==='swap')){const cur={};for(const k of TRIPKEYS){const v=localStorage.getItem(k);if(v!=null)cur[k]=v;}
+  if(!BUILDMODE&&!TOURMODE&&(f==='wipe'||f==='swap')){const cur={};for(const k of TRIPKEYS){const v=localStorage.getItem(k);if(v!=null)cur[k]=v;}
     let old=null;try{old=JSON.parse(localStorage.getItem('crawlerOldTrip')||'null');}catch(e){}
     for(const k of TRIPKEYS)localStorage.removeItem(k);
     if(f==='swap'&&old&&old.d)for(const [k,v] of Object.entries(old.d))localStorage.setItem(k,v);
     if(Object.keys(cur).length)localStorage.setItem('crawlerOldTrip',JSON.stringify({t:Date.now(),d:cur}));else if(f==='swap')localStorage.removeItem('crawlerOldTrip');
     if(f==='wipe')sessionStorage.setItem('crawlerNewGame','start');else sessionStorage.removeItem('crawlerNewGame');}
-  NEWGAME=!BUILDMODE&&sessionStorage.getItem('crawlerNewGame')==='start';}catch(e){}
+  NEWGAME=!BUILDMODE&&!TOURMODE&&sessionStorage.getItem('crawlerNewGame')==='start';}catch(e){}
 /* ================= 基本 ================= */
 const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 let CW=0,CH=0,DPR=1;

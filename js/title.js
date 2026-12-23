@@ -39,7 +39,7 @@ window.GAMEREADY=new Promise(r=>GAMELOAD.ok=r); // 遊べるようになった�
   const go=(mode,ng)=>{if(going)return;put('crawlerNoTitle','1');put('crawlerMode',mode);if(ng)put('crawlerNewGame',ng);run();};
   const ask=(msg,yes,f)=>{$('tAskMsg').textContent=msg;$('tYes').textContent=yes;$('tMenu').hidden=true;$('tAsk').hidden=false;$('tYes').onclick=f;$('tNo').onclick=()=>{$('tAsk').hidden=true;$('tMenu').hidden=false;};$('tNo').focus({preventScroll:true});};
   const save=has('crawlerFortress_v2');if(save)$('tMenu').prepend($('tPlay'));$(save?'tPlay':'tNew').classList.add('main');
-  $('tPlay').onclick=()=>go(null);$('tBuild').onclick=()=>go('build');
+  $('tPlay').onclick=()=>go(null);$('tBuild').onclick=()=>go('build');$('tTour').onclick=()=>go('tour');
   $('tNew').onclick=()=>save?ask('今の旅（車両・乗組員・お金・持ち物・依頼）は控えに移します。タイトルの「控えの旅に戻す」で、いつでも入れ替えて戻せます。','新しく旅を始める',()=>go(null,'wipe')):go(null,'wipe');
   if(has('crawlerOldTrip')){$('tOld').hidden=false;$('tOld').onclick=()=>ask('控えの旅に戻します。今の旅は控えに移り、もう一度押すと入れ替わります。','控えの旅に戻す',()=>go(null,'swap'));}
   addEventListener('keydown',e=>{if(e.key==='Escape'&&!going&&!$('tAsk').hidden)$('tNo').click();});

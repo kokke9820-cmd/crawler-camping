@@ -146,7 +146,7 @@ void main(){vec2 h=abs(vG+uOrg-uHoleR.xy);if(max(h.x,h.y)<uHoleR.z)discard;
   float ao=landAO(vW,R*n0,d);{vec2 b=max(abs(vW.xz)-uVB,0.);ao*=mix(.42,1.,smoothstep(0.,3.2,length(b)));}
   vec3 c=landLit(a,R*n0,normalize(R*n),vW,d,ao);
   float al=1.;if(uCtr.w>.01){vec2 e=uCtr.xy-uEW.xz,f=vG+uOrg-uEW.xz;float l=length(f);f/=l;float s=dot(e,f);if(s>0.&&s<l){float q=abs(e.x*f.y-e.y*f.x);al=1.-uCtr.w*(1.-smoothstep(3000.,uCtr.z,q))*smoothstep(0.,4000.,l-s);}} // 中心の嵐の向こう側は隠れる
-  c=mix(grade(c),uHz,airT(d,vY-uEW.y));o=vec4(c,al);}`;
+  c=mix(grade(c),uHz,airT(d,vY-uEW.y));${TOURMODE?'c=mix(c,uHz,smoothstep(25000.,27600.,distance(vG+uOrg,uCtr.xy)));':''/* 地面の四角い端を、丸く霞ませて見せない（マップ観光だけ） */}o=vec4(c,al);}`;
 // 足元の石・小岩・枯れ草（車両のまわり約150m。形は8つを使い回し、場所は世界に固定）
 const VS_DEB=`#version 300 es
 in vec3 aPos;in vec3 aNor;in float aT;in vec4 iA;in vec4 iB;uniform mat4 uVP,uModel;uniform vec2 uCen;uniform vec4 uFl;
