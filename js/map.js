@@ -1361,7 +1361,7 @@ function valInit(){if(!VAL)VAL={c:null};const c=MAP.cities.find(q=>q.name==='鉄
   // 細い柱の塔（山のあちこちに立つ薄赤の柱）[x,z,太さ,高さ]
   VAL.PL=[];for(let i=0;i<16;i++){const a=R()*6.283,r=60+R()*330,x=-60+Math.cos(a)*r*1.1,z=-60+Math.sin(a)*r*0.8;VAL.PL.push([x,z,4+R()*5,40+R()*110]);}
   // 黒煙のかたまり [x,y,z,半径,濃さ]
-  VAL.SM=[];{const src=[0,1,2,3,4,5];for(const i of src){const ch=VAL.CH[i];for(let j=0;j<9;j++){const t=j/9;VAL.SM.push([ch[0]+t*t*70+(R()-0.5)*8,ch[3]+8+t*150,ch[1]-t*20+(R()-0.5)*8,ch[2]*0.9+t*40,R()*0.5]);}}
+  VAL.SM=[];{const src=[0,1,2,3,4,5];for(const i of src){const ch=VAL.CH[i];for(let j=0;j<16;j++){const t=j/16;VAL.SM.push([ch[0]+t*t*90+(R()-0.5)*14*t,ch[3]-ch[2]*0.3+t*170,ch[1]-t*24+(R()-0.5)*14*t,ch[2]*1.0+t*44*(0.8+R()*0.4),R()*0.3]);}}
     for(let i=0;i<190;i++){const t=Math.pow(R(),0.7),ch=VAL.CH[src[i%6]],sp=(40+t*260)*(0.4+R()*0.6);VAL.SM.push([ch[0]+40+t*820+(R()-0.5)*sp,ch[3]+140+t*500+(R()-0.4)*sp*0.8,ch[1]-60-t*320+(R()-0.5)*sp,40+t*190*(0.6+R()*0.5),R()]);}}
 }
 function valL(x,z){const c=VAL.c,dx=x-c.x,dz=z-c.z;return[dx*VAL.A[0]+dz*VAL.A[1],dx*VAL.B[0]+dz*VAL.B[1]];}
@@ -1456,8 +1456,8 @@ function valaParts(c){const R=rng(9901),Y=c.h,F=[],EMF=[];
   {const P=VAL.PY[0],G=PYR[0],n=P.n,dh=G.dh;
     // 長い階段（3本。段ごとに3つの小さな段と、両側の手すり壁）
     for(const[u0,w,kTop]of[[-150,20,G.top],[-20,16,G.top-6],[120,22,G.top]]){for(let k=0;k<kTop;k++){const s0=P.s*(1-k/n),s1=P.s*(1-(k+1)/n),dv=s0-s1;if(Math.abs(u0)+w/2+2>s1)break;/* 斜面のふちで止める（上は宙に突き出ていた） */const y0=(P.y0||0)+k*dh;
-      for(let j=0;j<3;j++){const vmin=s1-0.6,vmax=s0-j*dv/3+0.5,yh=y0+(j+1)*dh/3+0.25,cc=G.Wp(u0,0,(vmin+vmax)/2);obox(cc[0],cc[2],w,vmax-vmin,P.rot,y0-0.5,yh,'#c8403a','#f2786a');}
-      for(const sd of[-1,1]){const cc=G.Wp(u0+sd*(w/2+0.8),0,(s0+s1)/2);obox(cc[0],cc[2],1.6,dv+0.9,P.rot,y0-0.5,y0+dh+1.8,'#6e1e1a','#9a3a32');}}}
+      for(let j=0;j<3;j++){const vmin=s1-0.6+dv*0.6,vmax=s0-j*dv/3+0.5+dv,yh=y0+(j+1)*dh/3+0.25,cc=G.Wp(u0,0,(vmin+vmax)/2);obox(cc[0],cc[2],w,vmax-vmin,P.rot,y0-0.5,yh,k%9===8?'#c89080':'#d8584a',k%9===8?'#f0c0ac':'#ff9684');}
+      for(const sd of[-1,1]){const cc=G.Wp(u0+sd*(w/2+1.1),0,(s0+s1)/2+dv),pr=k%9===4?2.6:0;wlm(1,()=>obox(cc[0],cc[2],2.2+pr*0.5,dv+0.9,P.rot,y0-0.5,y0+dh+1.8+pr,'#c8685a','#eea090'));}}}
     // トンネル（js/town-walls.js の valTunnel）
     CAVE.forEach((q,i)=>valTunnel(P,G,{R:rng(4177+i*53),face,efc,mul,mix},q));
     // 右の崩れた所のがれき
@@ -1498,7 +1498,8 @@ function valaParts(c){const R=rng(9901),Y=c.h,F=[],EMF=[];
   for(const[x,z,r,yt]of VAL.CH){const yb=valSurf(x,z)-3;if(r<4){cyl(x,z,r,r*0.7,yb,yt,6,'#6a5a50');for(let y=yb+30;y<yt-5;y+=36)box(x-r*3,y,z-0.3,x+r*3,y+0.8,z+0.3,'#5a4a40');efc([[x-0.8,yt,z-0.8],[x+0.8,yt,z-0.8],[x+0.8,yt+1.6,z-0.8],[x-0.8,yt+1.6,z-0.8]],'#ff5040',[x,yt,z+5]);continue;}
     valStack(VT(rng(6473+Math.round(x))),x,z,r,yb,yt,{brk:r===9&&x===170?1:0});continue;}
   // ================= 黒煙（煙突から右上へ流れる大きなかたまり。ところどころ火の粉） =================
-  const SMF0=F.length;for(const[x,y,z,r,e]of VAL.SM){const hy=clamp((y-500)/700,0,1),base=mix(mix('#57524f','#8a847f',e*0.8),'#9a928c',hy*0.4);ball(x,y,z,r,(b,j)=>mix(base,mix('#c8c2bc','#f2eee8',hy),0.15+Math.max(0,Math.sin(b))*0.7+(j===4?0.1:0)),false,0.8,9);}const SMF=F.splice(SMF0),SPK0=EMF.length;for(const q of SMF)q.air=1; /* air＝宙にあるのが正しい物（煙・火の粉・浮いた輪）。js/seat.js の検査から外す */
+  const SMF0=F.length;{const S2=rng(6481),L=[];for(const[x,y,z,r,e]of VAL.SM){L.push([x,y,z,r,e]);if(r>16)for(let q=0;q<2;q++){const a=S2()*6.2832,b=S2()*1.5-0.35;L.push([x+Math.cos(a)*Math.cos(b)*r*0.72,y+Math.sin(b)*r*0.62,z+Math.sin(a)*Math.cos(b)*r*0.72,r*(0.42+S2()*0.22),e]);}}/* かたまりに小さなこぶを付けて、もくもくさせる */
+    for(const[x,y,z,r,e]of L){const hy=clamp((y-430)/900,0,1),lo=mix(mix('#1c1817','#6a3020',clamp(0.75-hy*1.6,0,0.7)),'#3e3835',hy),hi=mix(mix('#3c3634','#565050',e),'#857d78',hy);ball(x,y,z,r,(b,j)=>mix(lo,hi,clamp(0.12+0.3*j-0.08*e,0,1)),false,0.86,9);}}const SMF=F.splice(SMF0),SPK0=EMF.length;for(const q of SMF)q.air=1; /* air＝宙にあるのが正しい物（煙・火の粉・浮いた輪）。js/seat.js の検査から外す */
   for(let q=0;q<90;q++){const s=VAL.SM[Math.floor(R()*VAL.SM.length)],x=s[0]+(R()-0.5)*s[3]*1.6,y=s[1]-s[3]*0.5+(R()-0.5)*s[3],z=s[2]+(R()-0.5)*s[3]*1.6+s[3]*0.9,sz=0.8+R()*1.6;efc([[x-sz,y,z],[x+sz,y,z],[x+sz,y+sz*2,z],[x-sz,y+sz*2,z]],R()<0.5?'#ffb050':'#ff8030',[x,y,z-10]);}
   for(let i=SPK0;i<EMF.length;i++)EMF[i].air=1;
   // ================= 世界の向きに回して、形に分ける =================
