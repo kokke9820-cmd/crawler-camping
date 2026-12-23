@@ -7,7 +7,8 @@ const stLerp=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
 function stCfg(c){const L=[],b=Math.atan2(CRT.cz-c.z,CRT.cx-c.x),sb=Math.sin(b),cb=Math.cos(b),W=(x,z)=>[c.x+sb*x+cb*z,c.z-cb*x+sb*z]; // 街の座標：右 x・手前（中心の側）z
   const add=(k,w,p,o)=>L.push({k,w,p,...o}),ring=(r,k,w,o)=>{const p=[];const n=Math.max(24,Math.round(r*6.2832/9));for(let i=0;i<=n;i++){const a=i/n*6.2832,q=(o&&o.rf?o.rf(a):1)*r;p.push([c.x+Math.cos(a)*q,c.z+Math.sin(a)*q]);}add(k,w,p,o);},rad=(a,r0,r1,k,w,o)=>{const f=o&&o.rf?o.rf(a):1,wv=o&&o.wv||0,p=[];for(let r=r0;r<=r1;r+=8){const e=wv*Math.sin(r/47+a*9)*Math.min(1,(r-r0)/30);p.push([c.x+Math.cos(a)*r*f-Math.sin(a)*e,c.z+Math.sin(a)*r*f+Math.cos(a)*e]);}add(k,w,p,o);};
   const T={dirt:'#b08a5e',pal:['#c9b088','#bfa57c','#d2bb94'],lamp:30};
-  if(c===HSH.c){const rf=a=>HSH.rE(a)/c.r;T.G=()=>c.h;T.pal=['#c4aa84','#b89c76','#cfb792'];T.cloth=1;
+  if(c.ham){T.dirt='#b28c60';T.pal=['#c4aa82'];T.lamp=1e9;L.push(...hamStreets(c));}
+  else if(c===HSH.c){const rf=a=>HSH.rE(a)/c.r;T.G=()=>c.h;T.pal=['#c4aa84','#b89c76','#cfb792'];T.cloth=1;
     for(const g of HSH.gates)rad(g,26,HSH.rE(g)-14,'stone',11,{main:1});ring(c.r*0.42,'stone',7,{rf,main:1});ring(c.r*0.72,'stone',7,{rf,main:1});ring(30,'stone',9,{main:1});
     for(const f of[0.2,0.57,0.87])ring(c.r*f,'alley',3,{rf});for(let i=0;i<36;i++){const a=i/36*6.2832+0.05;if(HSH.gates.some(g=>Math.abs(Math.sin((a-g)/2))<0.05))continue;rad(a,(i%3?c.r*0.42:44)+(i%3?6:0),HSH.rE(a)-20,'alley',3,{wv:5});}}
   else if(c===DRN.c){const rf=drnK;T.pal=['#cdb78e','#c0a87e','#d8c49c'];T.cloth=1;ring(230,'stone',6,{rf,main:1});ring(330,'stone',7,{rf,main:1});for(const r of[280,390,455])ring(r,'alley',3,{rf});for(let i=0;i<30;i++){const a=i/30*6.2832+0.06;if(drnGateD(a,300)<22)continue;rad(a,i%2?234:DRZ.MD+14,DRZ.HO-6,'alley',3,{rf,wv:4});}}
