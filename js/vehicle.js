@@ -1669,7 +1669,7 @@ function drawOverlay(){
         const g=ctx.createRadialGradient(s[0],s[1],0,s[0],s[1],r);const gc=p.gc||'255,190,110';g.addColorStop(0,`rgba(${gc},${Math.min(1,0.3*TN.glwK*NIGHT*p.glow)})`);g.addColorStop(1,`rgba(${gc},0)`);ctx.fillStyle=g;ctx.fillRect(s[0]-r,s[1]-r,r*2,r*2);}
       ctx.globalCompositeOperation='source-over';}
     drawLabels();
-  }else if(NIGHT>0.25){
+  }else if(NIGHT>0.25&&!cineUse()){ // 映画の風景では、灯りは js/cine.js が奥行きを見て照らす
     ctx.globalCompositeOperation='lighter';
     for(const s of[-1,1]){const a=projPt(vtx([FRONT*(L/2+1.4),effClear()+0.6,s*(W/2-0.2)]));if(!a)continue;const b=projPt([FRONT*(L/2+9),0,s*(W/2+1.2)]);if(!b)continue;const R=Math.hypot(b[0]-a[0],b[1]-a[1])*0.9;
       const g=ctx.createRadialGradient(b[0],b[1],0,b[0],b[1],R);g.addColorStop(0,`rgba(255,230,170,${0.22*TN.glwK*NIGHT})`);g.addColorStop(1,'rgba(255,230,170,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(b[0],b[1],R,0,7);ctx.fill();}
