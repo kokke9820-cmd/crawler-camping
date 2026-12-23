@@ -33,7 +33,7 @@ function ldCol(x,z,t,h,ny,S){if(t===255){const d=clamp(-lakeSDw(x,z)/500,0,1);re
     if(TAL.c){const tk=1-smooth01((Math.hypot(x-TAL.c.x,z-TAL.c.z)-1900)/700);if(tk>0)base=lerp3(base,[206,152,100],tk*0.9);}}
   // チャルカムの湖のまわり：岸に近いほど草の緑が混ざる
   if(CHL.c&&Math.hypot(x-CHL.c.x,z-CHL.c.z)<6200){const sd=lakeSDw(x,z);if(sd>0&&sd<900){const k=(1-sd/900)*clamp(0.55+fbm(x/90,z/90,913,3)*1.5,0,1);base=lerp3(base,[134,146,78],k*0.75);}}
-  {const f=chkField(x,z)||(S>24?null:gpAt(x,z)); /* 泉や広場の色は、粗い輪（96m以上）では使わない（1点が大きな帯に広がるため） */if(f)return lerp3(base,f[0],Math.min(1,f[1])*(S>24?0.45:1)).map(c=>c/255);}
+  {const f=chkField(x,z)||(S>24?null:gpAt(x,z)); /* 泉や広場の色は、粗い輪（96m以上）では使わない（1点が大きな帯に広がるため） */if(f)return lerp3(base,f[0],Math.min(1,f[1])*(S>24?0.28:1)).map(c=>c/255);}
   if(MAP.mkg){const sl=rkSoil(x,z);if(sl)base=lerp3(base,sl[0],sl[1]);}
   let v=1+fbm(x/420,z/420,331,2)*0.09;
   if(!own&&!trs&&t!==SURF_DSOFT&&t!==SURF_BIO.dune&&ny<0.9&&(t!==SURF_BIO.salt||ny<0.75)){const k=clamp((0.9-ny)/0.24,0,1);base=lerp3(base,[158,112,78],k*0.75);}
@@ -56,7 +56,9 @@ function ldSmooth(parts,arc){const M=new Map(),key=q=>Math.round(q[0]*4)*8388608
 function ldTownMask(n,c,parts){ldSmooth(parts,!!ARC.s&&Math.hypot(c.x-ARC.s.x,c.z-ARC.s.z)<5);let R=0;for(const p of parts)for(const f of p.faces)if(f.gd)for(const q of f.v)R=Math.max(R,Math.abs(q[0]-c.x),Math.abs(q[2]-c.z));if(!R)return;const s=40,N=Math.ceil(R*2/s)+2,x0=c.x-N*s/2,z0=c.z-N*s/2,A=new Uint8Array(N*N);
   for(const p of parts)for(const f of p.faces){if(!f.gd)continue;const v=f.v;for(let t=1;t+1<v.length;t++){const a=v[0],b=v[t],d=v[t+1],m=Math.max(1,Math.ceil(Math.max(Math.hypot(b[0]-a[0],b[2]-a[2]),Math.hypot(d[0]-a[0],d[2]-a[2]))/(s*0.45)));
     for(let i=0;i<=m;i++)for(let j=0;j<=m-i;j++){const u=i/m,w=j/m,x=a[0]+(b[0]-a[0])*u+(d[0]-a[0])*w,z=a[2]+(b[2]-a[2])*u+(d[2]-a[2])*w,X=Math.floor((x-x0)/s),Z=Math.floor((z-z0)/s);if(X>=0&&Z>=0&&X<N&&Z<N)A[Z*N+X]=1;}}}
-  const B=new Uint8Array(N*N);for(let j=1;j<N-1;j++)for(let i=1;i<N-1;i++){let ok=1;for(let a=-1;a<=1&&ok;a++)for(let b=-1;b<=1;b++)if(!A[(j+a)*N+i+b]){ok=0;break;}B[j*N+i]=ok;}
+  // 面を外した所のまわり約200mは沈めない（遠い地面の点は96mおきなので、沈んだ点に引っぱられて暗い穴が開くため。2026-12-23）
+  const NS=new Uint8Array(N*N);for(const v of c.TRM||[]){let a0=1e9,a1=-1e9,b0=1e9,b1=-1e9;for(const q of v){a0=Math.min(a0,q[0]);a1=Math.max(a1,q[0]);b0=Math.min(b0,q[2]);b1=Math.max(b1,q[2]);}for(let j=Math.max(0,Math.floor((b0-z0)/s)-5);j<=Math.min(N-1,Math.floor((b1-z0)/s)+5);j++)for(let i=Math.max(0,Math.floor((a0-x0)/s)-5);i<=Math.min(N-1,Math.floor((a1-x0)/s)+5);i++)NS[j*N+i]=1;}c.TRM=null;
+  const B=new Uint8Array(N*N);for(let j=1;j<N-1;j++)for(let i=1;i<N-1;i++){let ok=1-NS[j*N+i];for(let a=-1;a<=1&&ok;a++)for(let b=-1;b<=1;b++)if(!A[(j+a)*N+i+b]){ok=0;break;}B[j*N+i]=ok;}
   LTM.set(n,{x:x0,z:z0,s,n:N,a:B});for(const g of LAND.G){if(!g.live)continue;for(let q=0;q<g.st.length;q++)if(g.st[q]===3)g.V[q*LVS+15]=ldTown(g.KX[q]*g.S,g.KZ[q]*g.S);if(g.i===4)g.up=1;else if(!g.pend&&g.live[0]===g.cx*g.S&&g.live[1]===g.cz*g.S)ldUpload(g);}}
 /* ---------- 輪の中心を動かし、足りない点を少しずつ調べる ---------- */
 function ldRecenter(g){let ci,cj;if(!g.Q){ci=Math.round(CRT.cx/g.S);cj=Math.round(CRT.cz/g.S);}else{const q=g.Q*g.S;ci=Math.round(VEH.x/q)*g.Q;cj=Math.round(VEH.z/q)*g.Q;}
