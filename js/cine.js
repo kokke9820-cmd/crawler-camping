@@ -85,7 +85,8 @@ void main(){vec2 v=gl_FragCoord.xy/uRes;vec4 C=textureLod(uC,v,0.);float z=lin(t
  float a=far*wh*mix(1.,exp(-el*3.2),sky);P=P*(1.-a)+hot*a;B=B*(1.-a)+a;
  // 空：地平線の近くの、乾いた砂ぼこりの幕。遠い地面にも同じ幕をかけて、地平線の境目を溶かす
  // 地面をはう砂ぼこりの層：100〜150m先の丘の端までに厚くして、600m以上先の奥との段差を溶かす。遠い岩山は、高い所もうっすら霞ませる
- float lw=min(1.,uK.w*1.5),gv=(C.a>.5?smoothstep(mix(48.,8.,uWk),mix(135.,95.,uWk),D):uWk)*exp(-abs(d.y)*mix(11.,4.,uWk))*lw,vl=(C.a>.5?smoothstep(mix(110.,6.,uWk),mix(1100.,85.,uWk),D):1.)*uK.w*exp(-abs(d.y)*mix(9.,5.,uWk));vl=max(vl,gv);if(C.a>.5)vl=max(vl,.55*lw*smoothstep(1500.,6000.,D));vec3 dust=mix(uHz,hot*.92,min(.6,wh*.8));P=P*(1.-vl)+dust*vl;B=B*(1.-vl)+vl;
+ float dy=sqrt(d.y*d.y+.0016)-.04,nr=C.a>.5?1.-.65*smoothstep(0.,.06,d.y)*(1.-smoothstep(400.,1600.,D)):1.; /* 目の高さに横線が出ないよう、山をまるめる。近くの高い塔には薄くかける */
+ float lw=min(1.,uK.w*1.5),gv=(C.a>.5?smoothstep(mix(48.,8.,uWk),mix(135.,95.,uWk),D):uWk)*exp(-dy*mix(11.,4.,uWk))*lw*mix(nr,1.,uWk),vl=(C.a>.5?smoothstep(mix(110.,6.,uWk),mix(1100.,85.,uWk),D):1.)*uK.w*exp(-dy*mix(9.,5.,uWk))*mix(nr,1.,uWk);vl=max(vl,gv);if(C.a>.5)vl=max(vl,.55*lw*smoothstep(1500.,6000.,D));vec3 dust=mix(uHz,hot*.92,min(.6,wh*.8));P=P*(1.-vl)+dust*vl;B=B*(1.-vl)+vl;
  // 日の円盤：砂嵐のときは白い円だけが見える
  if(uL.y>.001&&dot(uSun,uW)>.05){float s=length(r-uSun/max(dot(uSun,uW),.05)),k=sky*uL.y*(smoothstep(.0175,.0095,s)+.80*exp(-s*24.)+.30*exp(-s*5.5));k=min(k,1.);P=P*(1.-k)+mix(hot,mix(sun,vec3(1.,.98,.93),.8)*max(uL.w,.97),smoothstep(.03,.012,s))*k;B=B*(1.-k)+k;}
  // 手前の空気
