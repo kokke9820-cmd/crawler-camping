@@ -10,7 +10,7 @@
   /* 運転中の細かさ（作者の指示 2026-12-23「運転したり動かすの場面での重さ」）：1秒30コマに届かない端末だけ、描く細かさを段階で下げる。
      重さの大半は、画面の点1つずつの色と光の計算で、点の数にほぼ比例するため。画面の点の細かさ（CSSの1点）より粗くはしない。
      余りが続いたら1段だけ戻し、戻して重くなったら、その段には戻さない。決まった段は端末に覚える（crawlerDriveK） */
-  const DV=[1,.85,.72,.6,.5],DR={lv:0,a:[],ok:0,top:0,t:0,up:0,on:0,
+  const DV=[1,.85,.72,.6,.5],DR={lv:0,aa:0,a:[],ok:0,top:0,t:0,up:0,on:0,
     k(){return LITEH.fine?1:Math.min(1,Math.max(DV[DR.lv],1/DPR));},
     off(){if(DR.on){DR.on=0;LITEH.ms=0;}},
     step(gap){const t=performance.now();if(!DR.on){DR.on=1;DR.t=t;DR.a=[];}
@@ -18,11 +18,12 @@
       if(GLdirty||gap>2500||document.hidden||t-DR.t<1200)return DR.k();// 入った直後と、止まった分は数えない
       DR.a.push(gap);const s=DR.a.reduce((x,y)=>x+y);if(DR.a.length<6||s<700)return DR.k();
       const m=DR.a.slice().sort((x,y)=>x-y)[DR.a.length>>1];DR.a=[];LITEH.ms=m;if(LITEH.fine)return 1;
+      if(m>25&&LITEH.aa!==2&&++DR.aa>2)LITEH.aa=2;else if(m<=25)DR.aa=0;// 1秒40コマに届かない間が続く端末は、ふちをなめらかにする回数を4から2に減らす（PCで1コマ約3ms）。切り替えのたびに絵を作り直すので、開き直すまで戻さない
       if(m>36){DR.ok=0;if(DR.lv<DV.length-1&&DV[DR.lv]>1/DPR){if(DR.up)DR.top=DR.lv+1;DR.lv=Math.min(DV.length-1,DR.lv+(m>75?2:1));DR.t=t-700;keep();}DR.up=0;}
       else if(m<18.5&&DR.lv>DR.top){if(++DR.ok>12){DR.ok=0;DR.lv--;DR.up=1;DR.t=t-700;keep();}}else{DR.ok=0;}
       if(DR.up&&m<=36&&++DR.up>6)DR.up=0;return DR.k();}},keep=()=>{try{localStorage.setItem('crawlerDriveK',DR.lv);}catch(e){}};
   try{DR.lv=clamp(+localStorage.getItem('crawlerDriveK')||0,0,DV.length-1);LITEH.fine=localStorage.getItem('crawlerDriveFine')==='1';}catch(e){}
-  LITEH.fineSet=v=>{LITEH.fine=!!v;DR.a=[];try{localStorage.setItem('crawlerDriveFine',v?'1':'0');}catch(e){}};LITEH.DR=DR;
+  LITEH.fineSet=v=>{LITEH.fine=!!v;LITEH.aa=4;DR.aa=0;DR.a=[];try{localStorage.setItem('crawlerDriveFine',v?'1':'0');}catch(e){}};LITEH.DR=DR;
   LITEH.skip=now=>{const gap=now-S.rt;S.rt=now;
     if(DRIVE.on&&!document.body.classList.contains('titling')){S.cam='';LITEH.k=DR.step(gap);return false;}DR.off();
     if(PERF.on||document.body.classList.contains('titling')){LITEH.k=1;S.cam='';return false;}

@@ -832,12 +832,17 @@ function mkProg(vs,fs){vs=humVs(vs,fs);/* 人の塗り方の値。FS_MAIN を使
   const p=glLink(vs,fs);glLinked(p);
   const u={},a={};const nu=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);for(let i=0;i<nu;i++){const n=gl.getActiveUniform(p,i).name;u[n]=gl.getUniformLocation(p,n);}
   const na=gl.getProgramParameter(p,gl.ACTIVE_ATTRIBUTES);for(let i=0;i<na;i++){const n=gl.getActiveAttrib(p,i).name;a[n]=gl.getAttribLocation(p,n);}
-  if(u.uSkin){gl.useProgram(p);gl.uniform1i(u.uSkin,2);}
+  if(u.uSkin){gl.useProgram(p);gl.uniform1i(u.uSkin,2);}if(u.uVN){gl.useProgram(p);gl.uniform1i(u.uVN,5);}
   tnReg(p,u);return{p,u,a};
 }
 let PM,PL,PN,PS;
-const FS_VEH=mtlVeh(FS_MAIN);glPre(VS_MAIN,FS_VEH);glPre(VS_LINK,FS_MAIN);
-function glInit(){if(!gl)return;PM=mkProg(VS_MAIN,FS_VEH);PL=mkProg(VS_LINE,FS_LINE);PN=mkProg(VS_LINK,FS_MAIN);PS=mkProg(VS_SPR,FS_SPR);for(const q of[PM,PN])if(q.u.uSuit){gl.useProgram(q.p);gl.uniform1i(q.u.uSuit,7);}}
+// 車体の汚れ・傷のもとになる「でたらめな値」は、車両の描き方でだけ、計算の代わりに64×64×64の表（vnTex）から読む。計算だと1点で100回近くくり返し、車体の色の重さの約3分の1を占めていた（2026-12-23）
+const VN_TAB='uniform highp sampler3D uVN;float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return textureLod(uVN,(i+f+.5)/64.,0.).r;}';
+const FS_VEH=mtlVeh(FS_MAIN.replace(/float vn\(vec3 x\)\{[\s\S]*?f\.z\);\}/,()=>VN_TAB));
+function vnTex(){const N=64,D=new Uint8Array(N*N*N);let s=12345;for(let i=0;i<D.length;i++){s=(Math.imul(s^s>>>15,0x2c1b3c6d)+0x9E3779B9)|0;D[i]=Math.imul(s^s>>>13,0x297a2d39)>>>24;}
+  gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_3D,gl.createTexture());gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);gl.texStorage3D(gl.TEXTURE_3D,1,gl.R8,N,N,N);gl.texSubImage3D(gl.TEXTURE_3D,0,0,0,0,N,N,N,gl.RED,gl.UNSIGNED_BYTE,D);for(const k of[gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_3D,k,gl.LINEAR);gl.pixelStorei(gl.UNPACK_ALIGNMENT,4);gl.activeTexture(gl.TEXTURE0);}
+glPre(VS_MAIN,FS_VEH);glPre(VS_LINK,FS_MAIN);
+function glInit(){if(!gl)return;vnTex();PM=mkProg(VS_MAIN,FS_VEH);PL=mkProg(VS_LINE,FS_LINE);PN=mkProg(VS_LINK,FS_MAIN);PS=mkProg(VS_SPR,FS_SPR);for(const q of[PM,PN])if(q.u.uSuit){gl.useProgram(q.p);gl.uniform1i(q.u.uSuit,7);}}
 /* ---- メッシュ作成 ---- */
 const STRIDE=12; // pos3 nor3 col3 kind1 wrap2
 const _colCache={};

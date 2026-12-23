@@ -107,7 +107,7 @@ function cineLamps(){const A=new Float32Array(24),B=new Float32Array(24);let n=0
   for(const g of VS.lv)for(const L of[g.wf,g.nw])for(const p of L)if(p.beam&&n<6)put([p.cx,p.cy,p.cz],p.beam,.88,.55);for(const p of VS.base)if(p.beam&&n<6)put([p.cx,p.cy,p.cz],p.beam,.88,.55);
   VT.on=on;return{n,A,B};}
 function cineProg(fs){const p=mkProg(PEN_VS,fs);return p;}
-function cineTex(w,h){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);
+function cineTex(w,h){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texStorage2D(gl.TEXTURE_2D,1,gl.RGBA8,w,h);for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);
   const f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw new Error('fb');return{t,f,w,h};}
 function cineSize(w,h){const N=CINE,dv=Math.max(2,Math.round(w/470));if(!penSize(w,h))throw new Error('fb');if(N.w===w&&N.h===h&&N.v0)return;
   for(const x of[N.v0,N.v1,...(N.b||[])])if(x){gl.deleteTexture(x.t);gl.deleteFramebuffer(x.f);}
