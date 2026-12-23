@@ -1930,9 +1930,9 @@ function bipLoop(C){const n=C.length,cx=C.reduce((a,c)=>a+c[0],0)/n,cy=C.reduce(
   let tot=0;for(const g of seg){g.L=g.t==='l'?Math.hypot(g.p1[0]-g.p0[0],g.p1[1]-g.p0[1]):Math.abs(g.da)*g.c[2];g.s0=tot;tot+=g.L;}
   return{seg,tot,at(t){t=((t%tot)+tot)%tot;for(const g of seg){if(t<=g.s0+g.L){const k=(t-g.s0)/(g.L||1);if(g.t==='l'){const x=g.p0[0]+(g.p1[0]-g.p0[0])*k,y=g.p0[1]+(g.p1[1]-g.p0[1])*k,tx=g.p1[0]-g.p0[0],ty=g.p1[1]-g.p0[1];return[x,y,Math.atan2(ty,tx)];}
         const a=g.a0+g.da*k;return[g.c[0]+g.c[2]*Math.cos(a),g.c[1]+g.c[2]*Math.sin(a),a+(g.da>0?Math.PI/2:-Math.PI/2)];}}return[0,0,0];}};}
-function bipMeshes(G){const c=G.c,T=G.T,f=G.f,key=JSON.stringify([c.t,c.sz,c.L,f,T.col,LEGSTD]);if(BIPM&&BIPM.key===key)return BIPM;
+function bipMeshes(G){const c=G.c,T=G.T,f=G.f,key=JSON.stringify([c.t,c.sz,c.L,f,T.col,LEGSTD,ARLITE]);if(BIPM&&BIPM.key===key)return BIPM;
   if(BIPM)for(const k in BIPM)if(BIPM[k]&&BIPM[k].tri)freeMesh(BIPM[k]);
-  const M={key},mk=fn=>{const P=[];fn(P);return fillMesh(mkMesh(),P,{});},{len,w}=G,lv=c.sz,col=T.col,b=T.bip,fh=T.fh*f;
+  const M={key},{len,w}=G,mk=fn=>{const P=[];fn(P);return fillMesh(mkMesh(),ARLITE?lgLite(P,w[0]*.16):P,{});},lv=c.sz,col=T.col,b=T.bip,fh=T.fh*f;
   M.hip=mk(P=>bipHip(P,w[0],col,lv));M.house=mk(P=>bipHouse(P,G.out+G.rl,w[0],col,lv));
   M.s0=mk(P=>bipSeg(P,b==='d'?'round':'box',len[0],w[0],col,lv,0));
   M.s1=mk(P=>bipSeg(P,b==='d'?'hyd':b==='l'?'pod':'box',len[1],w[1],shadeHex(col,.97),lv,1));
@@ -4562,7 +4562,7 @@ function seatGear(key,P,body,w){let e=SEATC.get(key);const g=.06*w,col=LGC.iron;
     const a2=P.concat(body);e.ops=seatFix(a2,i=>i>=nP&&i<nP+body.length,g,(c,i)=>!i.body||Math.max(...i.size)<w*.45?'move':'bar',w*.1,col);e.ops.mv=e.ops.mv.filter(([i])=>i<nP);for(const b of e.ops.bar)P.push(beamPart(b[0],b[1],b[2],col));if(SEATC.size>600)SEATC.clear();SEATC.set(key,e);return P;}
   if(e.k!==1)sc(e.k);for(const [i,v] of e.ops.mv)seatShift(P[i],v);for(const b of e.ops.bar)P.push(beamPart(b[0],b[1],b[2],col));return P;}
 // 節の形（body）に合わせた装甲の形。節ごとに覚える
-function laFit(seg,k,i,len,w){const NS=legNew(),T=LEGT[legCfg().t]||{},NL=NS&&!T.tl&&!T.ua&&!T.bip;if(!seg||!NL&&!seg.sp)return laMesh(k,i,len,w);const S=seg.laf||(seg.laf={});if(S[k])return S[k];const P=[];if(NS)legLaP(P,k,i,len,w,NL?null:seg.sp);else endsDraw(gearOps('LA',k),P,(a,y,b)=>[a*len,y*w,b*w],w);if(NL)return S[k]=fillMesh(mkMesh(),P,{});
+function laFit(seg,k,i,len,w){const NS=legNew(),T=LEGT[legCfg().t]||{},NL=NS&&!T.tl&&!T.ua&&!T.bip;if(!seg||!NL&&!seg.sp)return laMesh(k,i,len,w);const S=seg.laf||(seg.laf={});if(S[k])return S[k];const P=[];if(NS)legLaP(P,k,i,len,w,NL?null:seg.sp);else endsDraw(gearOps('LA',k),P,(a,y,b)=>[a*len,y*w,b*w],w);if(NL)return S[k]=fillMesh(mkMesh(),ARLITE?lgLite(P,w*.16):P,{});
   try{seatGear('la'+k+i+len.toFixed(2)+w.toFixed(2)+'|'+(seg.sk||(seg.sk=seatSig(seg.sp))),P,seg.sp,w);}catch(e){console.warn(e);}return S[k]=fillMesh(mkMesh(),P,{});}
 // 形の見分け（同じ形なら同じ文字）
 const seatSig=P=>{let h=P.length,q=0;for(const p of P)for(const f of p.faces)for(const v of f.v){h=(h*31+Math.round(v[0]*97)+Math.round(v[1]*89)*7+Math.round(v[2]*83)*13)%1000000007;q++;}return h+'_'+q;};

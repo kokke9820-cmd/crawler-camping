@@ -6,10 +6,12 @@
    中の座標は大きさ1倍（f＝1）で組み、最後に clawScale で大きくする。D＝大きいほど細かくする倍率（鋲の間が詰まり、鋲は小さくなる）。
    車両の組み立てで使うので start.js の前に読む */
 /* 腕の道具。形の数を抑える（重さのため）：丸い物の角の数を7割に、細い箱は面取りなしに、鋲は5角に */
-const arMk=(L,M)=>{const E=ckOn(p=>{if(!p.em&&!p.dirt)p.dirt=1;L.push(p);},M||(p=>p),1),n7=n=>n>9?Math.round(n*.7):n>6?6:n,_l=E.lathe,_t=E.tube,_p=E.path,_c=E.cbox;
+// 遠くから見る脚の軽い形を組む間だけ true（鋲を付けず、丸い物の角を減らす。arm-legs.js の lgFar）
+let ARLITE=false;
+const arMk=(L,M)=>{const E=ckOn(p=>{if(!p.em&&!p.dirt)p.dirt=1;L.push(p);},M||(p=>p),1),n7=n=>n>9?Math.round(n*(ARLITE?.5:.7)):n>6?(ARLITE?5:6):n,_l=E.lathe,_t=E.tube,_p=E.path,_c=E.cbox;
   E.lathe=(o,ax,pr,c,n,flat)=>_l(o,ax,pr,c,n7(n||18),flat);E.tube=(p,q,r,c,n)=>_t(p,q,r,c,n7(n||8));E.path=(P,r,c,n,k)=>_p(P,r,c,n==null?n:n>6?6:n,k);
   E.cbox=(x0,y0,z0,x1,y1,z1,b,c)=>Math.min(x1-x0,y1-y0,z1-z0)<.055?E.box(x0,y0,z0,x1,y1,z1,c):_c(x0,y0,z0,x1,y1,z1,b,c);return E;};
-const arRiv=(L,A)=>cwRiv(L,A.map(a=>a[5]?a:[a[0],a[1],a[2],a[3],a[4],5]));
+const arRiv=(L,A)=>ARLITE?0:cwRiv(L,A.map(a=>a[5]?a:[a[0],a[1],a[2],a[3],a[4],5]));
 const arCol=(col,sd)=>[mixHex(shadeHex(col,1.08),'#8f7f50',.18),mixHex(shadeHex(col,.92),'#80704a',.12),mixHex(shadeHex(col,1.14),'#a8986a',.3),mixHex(col,[CWC.RU2,CWC.TN,CWC.GR,CWC.RD][sd%4],.5)];
 const ARB=[[0,.56],[.02,.8],[.17,1],[.83,1],[.98,.8],[1,.56]];                                  // 角を落とした箱（12面）
 const ARR=[...Array(8)].map((_,i)=>{const a=(i+.5)*Math.PI/8;return[(1-Math.cos(a))/2,Math.sin(a)/Math.sin(Math.PI*7.5/16)];}); // 丸（16面。0＝上・4＝横・8＝下）
@@ -248,7 +250,7 @@ Object.assign(arGear,{
     // 重ねた厚い板（下と上で色ちがい）、ふちの当て木、のぞき窓
     const y=Z(.05,.045),m=a+(b-a)*(s>0?.56:.44);E.pl([[a+.06,-w*.5],[a+k+.03,-w*.63],[m-.015,-w*.63],[m-.015,w*.3],[a+.06,w*.3]],...y,cv[2],.02,.012);E.pl([[m+.015,-w*.63],[b-k-.03,-w*.63],[b-.06,-w*.5],[b-.06,w*.3],[m+.015,w*.3]],...y,cv[s>0?3:0],.02,.012);
     const S=E.side(s,w*.68+.055);S.panel(w*.4,w*.74,a+k,b-k,.03,cv[1],.01,.03);const c=(a+b)/2;S.panel(w*.5,w*.62,c-.14,c+.14,.045,CWC.G2,.01,.02);S.panel(w*.535,w*.585,c-.11,c+.11,.05,'#101112',.003,.008);S.bolts(w*.44,w*.7,a+k+.04,b-k-.04,.028,.17/G.D,.014,CWC.S);
-    const T=E.side(s,w*.68+.095);T.bolts(-w*.56,w*.25,a+.11,m-.055,0,.19/G.D,.015,CWC.S);T.bolts(-w*.56,w*.25,m+.055,b-.11,0,.19/G.D,.015,CWC.S);T.handle(-w*.1,(a+m)/2,.16,0,1,CWC.K);T.panel(-w*.44,-w*.12,m+.09,b-k-.08,.03,CWC.RU,.02,.01);T.bolts(-w*.4,-w*.16,m+.12,b-k-.11,.03,.16/G.D,.013,CWC.S);T.panel(-w*.42,-w*.36,a+k+.06,m-.08,.022,CWC.OC,.006,.006);T.panel(w*.06,w*.2,a+.12,m-.09,.028,cv[1],.015,.01);
+    const T=E.side(s,w*.68+.095);T.bolts(-w*.56,w*.25,a+.11,m-.055,0,.19/G.D,.015,CWC.S);T.bolts(-w*.56,w*.25,m+.055,b-.11,0,.19/G.D,.015,CWC.S);T.handle(-w*.1,(a+m)/2,.16,0,1,CWC.K);if(b-k-m>.36){T.panel(-w*.44,-w*.12,m+.09,b-k-.08,.03,CWC.RU,.02,.01);T.bolts(-w*.4,-w*.16,m+.12,b-k-.11,.03,.16/G.D,.013,CWC.S);}T.panel(-w*.42,-w*.36,a+k+.06,m-.08,.022,CWC.OC,.006,.006);T.panel(w*.06,w*.2,a+.12,m-.09,.028,cv[1],.015,.01);
     // 盾を支える腕：枠から外へ
     for(const x of G.ends())for(const y of[.3,-.26]){E.cbox(x-.04,w*y-.035,Math.min(s*w*.42,s*w*.69),x+.04,w*y+.035,Math.max(s*w*.42,s*w*.69),.008,CWC.G2);}
     for(const x of G.ends()){E.cbox(x-.05,w*.55,Math.min(s*w*.2,s*w*.69),x+.05,w*.66,Math.max(s*w*.2,s*w*.69),.012,CWC.G2);E.tube([x,w*.8,s*w*.68],[x,w*.6,s*w*.26],.024,CWC.G3,7);E.cbox(x-.05,w*.7,Math.min(s*w*.62,s*w*.69),x+.05,w*.83,Math.max(s*w*.62,s*w*.69),.01,CWC.G2);E.tube([x,w*.6,s*w*.62],[x,w*.6,s*w*.3],.05,CWC.G,8);}}

@@ -6,6 +6,8 @@
 const LGW=.62;let LEGSTD=true;// false にすると前の形で描く（見くらべと重さの測定用）
 const legNew=()=>LEGSTD;
 const lgMv=(L,fn)=>{for(const p of L){for(const f of p.faces){f.v=f.v.map(fn);f.fc=fn(f.fc);}[p.cx,p.cy,p.cz]=fn([p.cx,p.cy,p.cz]);}return L;};
+// 軽い形：d より小さな部品（遠くでは点にしか見えない）を省く
+const lgLite=(P,d)=>P.filter(p=>{let a=[1e9,1e9,1e9],b=[-1e9,-1e9,-1e9];for(const f of p.faces)for(const v of f.v)for(let q=0;q<3;q++){a[q]=Math.min(a[q],v[q]);b[q]=Math.max(b[q],v[q]);}return p.em||Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2])>d;});
 // 実寸の太さに合う細かさ（腕の sz にあたる）
 const lgLv=u=>u<.8?1:u<1.2?2:u<1.75?3:u<2.6?4:5;
 /* 節：i＝0 太もも・1 すね・2 足先。短い節は、形がつぶれない長さで組んでから縮める */
@@ -224,9 +226,9 @@ function blSegP(P,st,len,w,col,i){const u=w/LGW,W=LGW,L=len/u,l=[],E=arMk(l),C=C
     // 重ねた厚い板：前の眉、外と内のほお
     const m=(x0+x1)/2;Q.push(...arPlates(l,F,[[x0+X*.06,m-X*.02,-1.2,1.2,2,{x:.07,t:.09,ch:.05}],[m+X*.04,x1-X*.1,-1.12,1.12,0,{x:.06,t:.075,ch:.05}],[x0+X*.16,x1-X*.16,2.72,3.86,1,{x:.07,t:.08,ch:.06}]],cv,R,D,{st:.2,r:.018}));arAge(l,Q,col,R,2,2);
     // 点検のふた・取っ手・放熱の口・警告の帯
-    for(const s of[-1,1]){const G=E.side(s,t*1.04+.075);if(st!=='pod'||s<0){G.hatch(-t*.3,t*.16,m-.02,m+.32,cv[2],{t:.03});for(let q=0;q<4;q++)G.box(0,-t*.32,x0+X*.2+q*.055,.02,t*.14,x0+X*.2+q*.055+.026,C.K);}}
-    {const Z=E.sub(p=>[x1-X*.1+p[1],t*1.02+p[0]+.055,p[2]]);Z.stripe(-.05,.05,-t*.5,t*.5,6,0,.012);}
-    for(const s of[-1,1])E.path([[x0+X*.16,t+.13,s*.1],[x0+X*.16,t+.22,s*.1],[x0+X*.16,t+.22,s*.1]],.018,C.OC,6,1);E.tube([x0+X*.16,t+.21,-.11],[x0+X*.16,t+.21,.11],.02,C.OC,6);
+    for(const s of[-1,1]){const G=E.side(s,t*1.04+.075);if(st!=='pod'||s<0){G.hatch(-t*.3,t*.16,m-.02,m+.32,cv[2],{t:.03});for(let q=0;q<4;q++)G.box(-t*.3,-t*.32,x0+X*.24+q*.055,.02,t*.14,x0+X*.24+q*.055+.026,C.K);}}
+    {const Z=E.sub(p=>[x1-X*.24+p[1],t*1.02+p[0]+.07,p[2]]);E.cbox(x1-X*.24-.06,t*.8,-t*.52,x1-X*.24+.06,t*1.02+.072,t*.52,.01,C.G2);Z.stripe(-.05,.05,-t*.5,t*.5,6,0,.012);}
+    for(const s of[-1,1])E.path([[x0+X*.16,t*.84,s*.1],[x0+X*.16,t+.22,s*.1],[x0+X*.16,t+.22,s*.1]],.018,C.OC,6,1);E.tube([x0+X*.16,t+.21,-.11],[x0+X*.16,t+.21,.11],.02,C.OC,6);
     // 後ろ：むき出しの管と筒
     for(const [z,r,c] of[[-.2,.05,C.G3],[.2,.05,C.G3],[-.07,.034,C.CU],[.07,.034,C.K]])E.tube([x0+X*.12,-t*.99,z],[x1-X*.08,-t*.97,z],r,c,10);for(const x of[.22,.5,.78])E.cbox(x0+X*x-.03,-t*1.06,-.28,x0+X*x+.03,-t*.8,.28,.01,C.G2);
     if(i===0)for(const s of[-1,1])E.cyl([x0+W*.2,t*.5,s*(t+.09)],[x0+X*.62,t*.42,s*(t+.09)],.06,{f:.55,c:C.OC});
@@ -239,7 +241,7 @@ function blSegP(P,st,len,w,col,i){const u=w/LGW,W=LGW,L=len/u,l=[],E=arMk(l),C=C
     for(let q=0;q<3;q++)for(let j=0;j<6;j++)B.push([x0+X*q/3,x0+X*(q+1)/3,j*16/6-1.24,j*16/6+1.24,[0,1,2][(q+j)%3],{t:.06}]);const Q=[],V=[];for(const [a,b,j0,j1,c,o] of B){const p=cwPlate(l,F,arU(F.S,a),arU(F.S,b),j0,j1,cv[c],R,o);cwEdge(V,p,.18,.014,C.S);Q.push(p);}arRiv(l,V);
     for(const x of[x0+X/3,x0+X*2/3])E.lathe([x-.035,0,0],'x',[[0,r*.98],[.008,r*1.06],[.062,r*1.06],[.07,r*.98]],cv[2],28);
     Q.push(...arPlates(l,F,[[x0+X*.1,x1-X*.12,-1.3,1.3,2,{x:.09,t:.1,ch:.05}],[x0+X*.14,x1-X*.16,3.0,5.0,0,{x:.09,t:.1,ch:.05}]],cv,R,D,{st:.2,r:.018}));arAge(l,Q,col,R,2,2);
-    for(const s of[-1,1]){const G=E.side(s,r+.11);G.hatch(-.12,.14,x0+X*.4,x0+X*.6,cv[1],{t:.03});E.cyl([x0+.2,-r*.72,s*r*.74],[x1-.02,-r*.6,s*r*.7],.06,{f:.55,c:C.OC});}for(const y of[-.13,.13]){E.lathe([x1-.26,r+.07,y],'y',[[0,.075],[.05,.075],[.06,.06],[.04,.055]],q=>q>2?'#d8cfae':C.G2,14);}
+    for(const s of[-1,1]){const G=E.side(s,s>0?r+.11:r+.035);G.hatch(-.12,.14,x0+X*.4,x0+X*.6,cv[1],{t:.03});E.cyl([x0+.2,-r*.72,s*r*.74],[x1-.02,-r*.6,s*r*.7],.06,{f:.55,c:C.OC});}for(const y of[-.13,.13]){E.lathe([x1-.26,r+.07,y],'y',[[0,.075],[.05,.075],[.06,.06],[.04,.055]],q=>q>2?'#d8cfae':C.G2,14);}
     E.lathe([x1-.04,0,0],'x',[[0,r*.76],[.02,r*.82],[.07,r*.8],[.09,r*.6]],C.G2,26);arc(x1+.04,r*.7,0,1);}
   else if(st==='hyd'){const x0=.3*W,x1=L-.32*W,X=x1-x0;// 油圧のすね：左右の梁・太い筒2本・前の当て板
     for(const s of[-1,1]){const zz=[s*W*.42,s*W*.53];E.pl([[x0-.06,-W*.4],[x0+X*.3,-W*.52],[x1-.1,-W*.36],[x1+.08,-W*.26],[x1+.08,W*.2],[x1-.1,W*.3],[x0+X*.3,W*.14],[x0-.06,W*.34]],Math.min(...zz),Math.max(...zz),cv[s>0?0:1],.03,.014);for(let q=0;q<5;q++)A.push([[x0+X*(.1+.19*q),-W*.28,s*W*.53],[0,0,s],.017,.014,C.S]);E.lathe([x0+X*.32,-W*.16,s*W*.53],'z',[[0,.1],[s*.02,.1],[s*.03,.085],[s*.03,.055],[s*.0,.05]],q=>q>2?C.K:C.G2,16);

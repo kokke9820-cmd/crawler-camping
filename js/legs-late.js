@@ -116,3 +116,10 @@ const lzStep=(v,d)=>Math.round(clamp(v+d,.5,2)*100)/100;
     // 「最初に」＝全部の脚の大きさに合わせる
     selgSet(p=>{if(d==='R')delete p.pz;else lzPut(p,k,d==='r'||v===lzK(null,k)?null:v);},d==='R'?'この脚のパーツを全部、最初に戻しました':d==='r'?lzName(k)+'を最初に戻しました':`${lzName(k)}を${lzTxt(v)}にしました`);showSel();});return r;};}
 {const _v=vehUiReset;vehUiReset=function(){LZSEL='thigh';return _v.apply(this,arguments);};}
+/* 遠くから見る脚は、鋲を省いた軽い形で描く（脚の作り込みで重くなった分をおさえる。近づくと細かい形に替わる）。
+   細かい形（LEGM・BIPM）と軽い形（LGFAR）を別々に持ち、描く間だけ入れ替える。選ぶときと記録のときは入れ替えない */
+const LGFAR={on:false,L:null,B:null,D:11};
+{const _d=drawLegs;drawLegs=function(VM){if(!LEGSTD||LZREC||(typeof CBREC!=='undefined'&&CBREC)||CB.building)return _d.apply(this,arguments);
+  const G=legGeom();let m=1e9;for(const q of G.pts){const a=eye[0]-q.x,b=eye[1]-G.hip,c=eye[2]-q.z;m=Math.min(m,a*a+b*b+c*c);}
+  const r=LGFAR.D*Math.max(1,G.f)*(LGFAR.on?.96:1.04);LGFAR.on=m>r*r;if(!LGFAR.on)return _d.apply(this,arguments);
+  const L0=LEGM,B0=BIPM;LEGM=LGFAR.L;BIPM=LGFAR.B;ARLITE=true;try{return _d.apply(this,arguments);}finally{ARLITE=false;LGFAR.L=LEGM;LGFAR.B=BIPM;LEGM=L0;BIPM=B0;}};}
