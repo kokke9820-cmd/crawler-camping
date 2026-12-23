@@ -109,10 +109,10 @@ function legWheelP(P,r,hw){const l=[],E=arMk(l),h=hw/r,C=CWC,rb='#22211f',A=[];E
   arRiv(l,A);P.push(...clawScale(l,r));}
 /* ---- つま先15種類 ---- 中の座標は q＝1。h＝地面までの高さ */
 const LGT={
- spike(l,E,h,cv,A){const C=CWC;lgAnk(l,E,.5,-h*.34,.06,cv[0],12);
-  E.lathe([0,-h,0],'y',[[0,.012],[h*.14,.085],[h*.15,.12],[h*.34,.2],[h*.35,.24],[h*.56,.34],[h*.57,.4],[h*.68,.46]],i=>i<1?LGN.s:i%2?C.G2:C.D,16);
-  for(let k=0;k<4;k++){const a=(k+.5)/4*TAU,g=[];arMk(g).pl([[.3,-h*.3],[.54,-h*.3],[.5,-h*.46],[.2,-h*.86],[.12,-h*.8]],-.03,.03,cv[2],.02,.01);l.push(...lgMv(g,v=>[v[0]*Math.cos(a)-v[2]*Math.sin(a),v[1],v[0]*Math.sin(a)+v[2]*Math.cos(a)]));}
-  for(const s of[-1,1])E.cyl([s*.5,.02,0],[s*.32,-h*.62,0],.05,{f:.5,c:C.OC});},
+ spike(l,E,h,cv,A){const C=CWC;lgAnk(l,E,.4,-h*.2,.06,cv[0],12);
+  E.lathe([0,-h,0],'y',[[0,.012],[h*.2,.12],[h*.21,.16],[h*.42,.25],[h*.43,.29],[h*.62,.35],[h*.63,.39],[h*.82,.42]],i=>i<1?LGN.s:i===2||i===4||i===6?C.G3:i<3?C.G2:C.D,16);
+  for(let k=0;k<4;k++){const a=(k+.5)/4*TAU,g=[];arMk(g).pl([[.34,-h*.16],[.58,-h*.16],[.56,-h*.34],[.24,-h*.84],[.12,-h*.8]],-.035,.035,cv[2],.02,.01);l.push(...lgMv(g,v=>[v[0]*Math.cos(a)-v[2]*Math.sin(a),v[1],v[0]*Math.sin(a)+v[2]*Math.cos(a)]));}
+  for(const s of[-1,1])E.cyl([s*.48,.04,0],[s*.33,-h*.56,0],.05,{f:.5,c:C.OC});},
  snow(l,E,h,cv,A){const C=CWC,el=(y,k)=>[...Array(24)].map((_,i)=>{const a=i/24*TAU;return[Math.cos(a)*.85*k,y,Math.sin(a)*1.5*k];});
   E.rings([el(-h,.97),el(-h+.025,1),el(-h+.05,1),el(-h+.06,.97)],C.D);const n=28,P=el(-h+.07,.97).concat([el(-h+.07,.97)[0]]);E.path(P,.042,cv[1],7,2);
   for(let k=-4;k<=4;k++){const z=k*.31,x=.82*Math.sqrt(Math.max(0,1-(z/1.46)**2));E.cbox(-x,-h+.05,z-.028,x,-h+.1,z+.028,.008,C.G2);if(k&&Math.abs(k)<4)E.cbox(-x*.8,-h-.0,z-.02,x*.8,-h+.02,z+.02,.004,C.K);}
@@ -190,5 +190,67 @@ const LGT={
 function legToeP(P,t,q,fh,col,op){const Q=LGBIG.includes(t)?q*1.55:q,l=[],A=[],E=arMk(l);LGT[t](l,E,fh/Q,arCol(shadeHex(col,.96),5),A,op==null?1:op);arRiv(l,A);P.push(...clawScale(l,Q));}
 {const _t=lgToe;lgToe=function(P,t,q,fh,col,lv,op){return LGT[t]?legToeP(P,t,q,fh,col,op):_t.apply(this,arguments);};}
 /* ---- 脚の装甲：腕の装甲と同じ形。k＝種類、i＝0 太もも・1 すね・2 足先・3 太ももの先。油圧の通る背だけ切り欠く ---- */
-function legLaP(P,k,i,len,w){const l=[],r=len/w,m=Math.max(1,(i===2?1.15:1.7)/r),T=(LEGT[legCfg().t]||{}),NL=!T.tl&&!T.ua&&!T.bip,ii=i===0||i===3?0:i===1?1:-1,L=len*m;
-  armGearP(l,k,L,w,ii,ii<0||T.bip||(NL&&ii===1)?0:NL?[L*.48/w*LGW,L*.72/w*LGW]:ii?[L*.36/w*LGW,L*.54/w*LGW]:[L*.45/w*LGW,L*.8/w*LGW]);P.push(...(m>1?lgMv(l,v=>[v[0]/m,v[1],v[2]]):l));}
+// 太い体の節（二足・絵からの脚）には、体の外側に出る太さと長さで装甲を組む。body＝節の形
+function legLaFit(body,len,w){const X=[],Y=[],Z=[];for(const p of body||[])for(const f of p.faces||[])for(const v of f.v){X.push(v[0]);if(v[0]>len*.2&&v[0]<len*.8){Y.push(v[1]);Z.push(Math.abs(v[2]));}}if(Y.length<40)return null;const q=(A,t)=>A.sort((a,b)=>a-b)[Math.min(A.length-1,Math.floor(A.length*t))],y0=q(Y,.05),y1=q(Y,.95),z=q(Z,.9),k=h=>clamp((h+.03*w)/(.53*w),1,2.4);let cy=(y0+y1)/2,ky=k((y1-y0)/2);if(ky===1)cy=0;return{ky,kz:k(z),cy,x0:Math.min(0,q(X,.03)+.1*w),x1:clamp(q(X,.97),len*.7,len)};}
+function legLaP(P,k,i,len,w,body){const q=body&&legLaFit(body,len,w);if(q&&(q.ky>1.02||q.kz>1.02||q.x0<0)){const l=[],s=Math.sqrt(q.ky*q.kz);legLaP(l,k,i,q.x1-q.x0,w*s);P.push(...lgMv(l,v=>[v[0]+q.x0,v[1]*q.ky/s+q.cy,v[2]*q.kz/s]));return;}const l=[],r=len/w,m=Math.max(1,(i===2?1.15:1.7)/r),T=(LEGT[legCfg().t]||{}),NL=!T.tl&&!T.ua&&!T.bip,ii=i===0||i===3?0:i===1?1:-1,L=len*m;
+  armGearP(l,k,L,w,ii,ii<0||T.bip||(NL&&ii===1)?0:NL?[L*.48/w*LGW,L*.72/w*LGW]:ii?[L*.36/w*LGW,L*.54/w*LGW]:[L*.45/w*LGW,L*.8/w*LGW],i===1||i===2);P.push(...(m>1?lgMv(l,v=>[v[0]/m,v[1],v[2]]):l));}
+/* ---- 二足の脚（重装の前ひざ・逆関節・長い脚・履帯の足） ---- x＝節の先、y＝前、z＝外。外形の大きさは前と同じ */
+function blHull(l,x0,x1,ty,tz,o){o=o||{};const e=Math.min((x1-x0)*.2,ty*.5),a=o.a||.74,b=o.b||.8;return cwSurf(arSec([[x0,ty*a,ty*a,tz*a],[x0+e,ty,ty,tz],[(x0+x1)/2,ty*1.04,ty*1.02,tz*1.04],[x1-e,ty,ty*.97,tz],[x1,ty*b,ty*b,tz*b]]),o.pf||ARB);}
+function blSegP(P,st,len,w,col,i){const u=w/LGW,W=LGW,L=len/u,l=[],E=arMk(l),C=CWC,D=clamp(.8+.2*u,.9,1.25),sd=31+i*7+st.length,cv=arCol(col,sd),R=cwRnd(sd*5),A=[],arc=(x,r,h,d)=>arRing(l,x,r,Math.round(14*D),.017,.014,C.S,d);
+  if(st==='box'||st==='pod'){const k=i===0?.93:.78,t=W*k,x0=i===0?-W*.85:L*.04,x1=i===0?L*.8:L*.95,X=x1-x0,F=blHull(l,x0,x1,t,t),n=i===0?3:Math.max(2,Math.round(X/.75)),g=X/n,B=[];
+    E.lathe([Math.max(0,x0),0,0],'x',[[0,W*.3],[.04,W*.42],[L-Math.max(0,x0)-.08,W*.42],[L-Math.max(0,x0),W*.34]],C.D,18);cwCore(l,F,.88,C.D,[0,.25,.5,.75,1]);
+    for(let q=0;q<n;q++){const a=x0+g*q,b=a+g,s={x:.02*(q%2),t:.055};B.push([a,b,-1.42,1.42,[0,2,1][q%3],s],[a,b,1.56,2.44,[1,0,2][q%3],s],[a,b,2.56,4.42,[2,0,1][(q+i)%3],s]);if(q%2===0||q===n-1)B.push([a,b,4.6,7.4,[1,0][q%2],s]);}
+    const Q=arPlates(l,F,B,cv,R,D);
+    // 重ねた厚い板：前の眉、外と内のほお
+    const m=(x0+x1)/2;Q.push(...arPlates(l,F,[[x0+X*.06,m-X*.02,-1.2,1.2,2,{x:.07,t:.09,ch:.05}],[m+X*.04,x1-X*.1,-1.12,1.12,0,{x:.06,t:.075,ch:.05}],[x0+X*.16,x1-X*.16,2.72,3.86,1,{x:.07,t:.08,ch:.06}]],cv,R,D,{st:.2,r:.018}));arAge(l,Q,col,R,2,2);
+    // 点検のふた・取っ手・放熱の口・警告の帯
+    for(const s of[-1,1]){const G=E.side(s,t*1.04+.075);if(st!=='pod'||s<0){G.hatch(-t*.3,t*.16,m-.02,m+.32,cv[2],{t:.03});for(let q=0;q<4;q++)G.box(0,-t*.32,x0+X*.2+q*.055,.02,t*.14,x0+X*.2+q*.055+.026,C.K);}}
+    {const Z=E.sub(p=>[x1-X*.1+p[1],t*1.02+p[0]+.055,p[2]]);Z.stripe(-.05,.05,-t*.5,t*.5,6,0,.012);}
+    for(const s of[-1,1])E.path([[x0+X*.16,t+.13,s*.1],[x0+X*.16,t+.22,s*.1],[x0+X*.16,t+.22,s*.1]],.018,C.OC,6,1);E.tube([x0+X*.16,t+.21,-.11],[x0+X*.16,t+.21,.11],.02,C.OC,6);
+    // 後ろ：むき出しの管と筒
+    for(const [z,r,c] of[[-.2,.05,C.G3],[.2,.05,C.G3],[-.07,.034,C.CU],[.07,.034,C.K]])E.tube([x0+X*.12,-t*.99,z],[x1-X*.08,-t*.97,z],r,c,10);for(const x of[.22,.5,.78])E.cbox(x0+X*x-.03,-t*1.06,-.28,x0+X*x+.03,-t*.8,.28,.01,C.G2);
+    if(i===0)for(const s of[-1,1])E.cyl([x0+W*.2,t*.5,s*(t+.09)],[x0+X*.62,t*.42,s*(t+.09)],.06,{f:.55,c:C.OC});
+    if(i===0){for(const s of[-1,1]){E.cbox(x0+W*.14,t*.38,s>0?t*.9:-t-.1,x0+W*.27,t*.62,s>0?t+.1:-t*.9,.012,C.G2);E.cbox(x0+X*.6,t*.3,s>0?t*.9:-t-.1,x0+X*.66,t*.54,s>0?t+.1:-t*.9,.012,C.G2);}}
+    if(st==='pod'){const p0=L*.26,p1=L*.88,y0=-t*.74,y1=t*.66,z=t*1.04+.05;E.rings([[z-.06,.04],[z+.02,0],[z+.2,0],[z+.225,.03]].map(([q,b])=>[[p0+b,y0+.08+b],[p0+.08+b,y0+b],[p1-.08-b,y0+b],[p1-b,y0+.08+b],[p1-b,y1-.08-b],[p1-.08-b,y1-b],[p0+.08+b,y1-b],[p0+b,y1-.08-b]].map(([x,y])=>[x,y,q])),cv[1]);
+      const r0=5,cx=(p1-p0-.08)/r0,cy=(y1-y0-.08)/2,r=Math.min(cx,cy)*.36;for(let a=0;a<r0;a++)for(let b=0;b<2;b++){const x=p0+.04+cx*(a+.5),y=y0+.04+cy*(b+.5);E.lathe([x,y,z+.2],'z',[[0,r*1.2],[.05,r*1.2],[.06,r*1.1],[.06,r*.92],[.02,r*.9]],q=>q>2?C.K:C.G2,14);E.lathe([x,y,z+.18],'z',[[0,r*.86],[.03,r*.8],[.085,r*.42],[.1,r*.12]],q=>q>1?'#8a4a34':C.TN,12);}
+      for(const x of[p0+.04,p1-.04])for(const y of[y0+.14,0,y1-.14])A.push([[x,y,z+.225],[0,0,1],.02,.016,C.S]);for(const s of[-1,1])for(const x of[p0+.2,p1-.2])E.cbox(x-.05,s>0?y1-.02:y0-.05,z-.12,x+.05,s>0?y1+.05:y0+.02,z+.14,.01,C.G);}
+    E.lathe([L-.3*W,0,0],'x',[[0,W*.4],[.02,W*.5],[.1*W,W*.5],[.13*W,W*.42]],q=>q===1?C.G2:C.D,20);arc(L-.3*W,.46*W,0,-1);}
+  else if(st==='round'){const r=W*.98,x0=-W*.85,x1=L*.8,X=x1-x0,F=cwSurf(arSec([[x0,r*.8,r*.8,r*.8],[x0+.1,r*.96,r*.96,r*.96],[(x0+x1)/2,r,r,r],[x1-.1,r*.94,r*.94,r*.94],[x1,r*.78,r*.78,r*.78]]),ARR),B=[];E.lathe([0,0,0],'x',[[0,W*.42],[L-.06,W*.42],[L,W*.34]],C.D,18);cwCore(l,F,.9,C.D,[0,.25,.5,.75,1]);
+    for(let q=0;q<3;q++)for(let j=0;j<6;j++)B.push([x0+X*q/3,x0+X*(q+1)/3,j*16/6-1.24,j*16/6+1.24,[0,1,2][(q+j)%3],{t:.06}]);const Q=[],V=[];for(const [a,b,j0,j1,c,o] of B){const p=cwPlate(l,F,arU(F.S,a),arU(F.S,b),j0,j1,cv[c],R,o);cwEdge(V,p,.18,.014,C.S);Q.push(p);}arRiv(l,V);
+    for(const x of[x0+X/3,x0+X*2/3])E.lathe([x-.035,0,0],'x',[[0,r*.98],[.008,r*1.06],[.062,r*1.06],[.07,r*.98]],cv[2],28);
+    Q.push(...arPlates(l,F,[[x0+X*.1,x1-X*.12,-1.3,1.3,2,{x:.09,t:.1,ch:.05}],[x0+X*.14,x1-X*.16,3.0,5.0,0,{x:.09,t:.1,ch:.05}]],cv,R,D,{st:.2,r:.018}));arAge(l,Q,col,R,2,2);
+    for(const s of[-1,1]){const G=E.side(s,r+.11);G.hatch(-.12,.14,x0+X*.4,x0+X*.6,cv[1],{t:.03});E.cyl([x0+.2,-r*.72,s*r*.74],[x1-.02,-r*.6,s*r*.7],.06,{f:.55,c:C.OC});}for(const y of[-.13,.13]){E.lathe([x1-.26,r+.07,y],'y',[[0,.075],[.05,.075],[.06,.06],[.04,.055]],q=>q>2?'#d8cfae':C.G2,14);}
+    E.lathe([x1-.04,0,0],'x',[[0,r*.76],[.02,r*.82],[.07,r*.8],[.09,r*.6]],C.G2,26);arc(x1+.04,r*.7,0,1);}
+  else if(st==='hyd'){const x0=.3*W,x1=L-.32*W,X=x1-x0;// 油圧のすね：左右の梁・太い筒2本・前の当て板
+    for(const s of[-1,1]){const zz=[s*W*.42,s*W*.53];E.pl([[x0-.06,-W*.4],[x0+X*.3,-W*.52],[x1-.1,-W*.36],[x1+.08,-W*.26],[x1+.08,W*.2],[x1-.1,W*.3],[x0+X*.3,W*.14],[x0-.06,W*.34]],Math.min(...zz),Math.max(...zz),cv[s>0?0:1],.03,.014);for(let q=0;q<5;q++)A.push([[x0+X*(.1+.19*q),-W*.28,s*W*.53],[0,0,s],.017,.014,C.S]);E.lathe([x0+X*.32,-W*.16,s*W*.53],'z',[[0,.1],[s*.02,.1],[s*.03,.085],[s*.03,.055],[s*.0,.05]],q=>q>2?C.K:C.G2,16);
+      E.cyl([x0,W*.12,s*W*.2],[x1+.03,W*.06,s*W*.2],W*.17,{f:.56,c:C.OC});}
+    for(const x of[x0+.02,x0+X*.5,x1])E.cbox(x-.05,-W*.42,-W*.44,x+.05,-W*.22,W*.44,.012,C.G2);E.cbox(x0,-W*.34,-W*.16,x1,-W*.2,W*.16,.01,C.G);for(const s of[-1,1])E.tube([x0,-W*.42,s*.06],[x1,-W*.38,s*.06],.026,s>0?C.CU:C.K,8);
+    const F=cwSurf(arSec([[x0-.04,W*.5,W*.3,W*.46],[x0+X*.3,W*.62,W*.3,W*.56],[x0+X*.62,W*.5,W*.3,W*.44]]),ARB),Q=arPlates(l,F,[[x0-.02,x0+X*.34,-1.42,1.42,0,{t:.07}],[x0+X*.35,x0+X*.6,-1.42,1.42,2,{t:.07}],[x0-.02,x0+X*.5,1.56,2.7,1,{t:.06}],[x0+X*.04,x0+X*.3,-1.1,1.1,2,{x:.06,t:.07}]],cv,R,D);arAge(l,Q,col,R,2,1);for(const x of[x0+.06,x0+X*.5])for(const s of[-1,1])E.cbox(x-.03,-W*.1,s>0?W*.4:-W*.5,x+.03,W*.5,s>0?W*.5:-W*.4,.008,C.G);
+    for(const d of[0,1])E.lathe([d?L-.36*W:.18*W,0,0],'x',[[0,W*.34],[.02,W*.47],[.12*W,W*.47],[.15*W,W*.36]],q=>q===1?C.G2:C.D,20);}
+  else{// 足首：芯・前の覆い・左右の円盤・細い油圧
+    const t=W*.62;E.lathe([0,0,0],'x',[[0,t*.8],[L*.6,t*.8],[L*.7,t*.95],[L*.92,t*.95],[L,t*.8]],q=>q===2?C.G2:C.D,20);arRing(l,L*.68,t*.86,12,.018,.015,C.S,-1);
+    const a=-W*.12,b=L*.78,F=cwSurf(arSec([[a,t*.95,t*.6,t*.8],[(a+b)/2,t*1.18,t*.7,t*1.02],[b,t*.86,t*.6,t*.82]]),ARB),Q=arPlates(l,F,[[a,b,-1.42,1.42,0,{t:.06}],[a,b,1.56,2.44,2,{t:.055}],[a+.05,b-.05,2.56,3.6,1,{t:.055}],[a+(b-a)*.2,b-(b-a)*.2,-.9,.9,2,{x:.06,t:.06}]],cv,R,D);arAge(l,Q,col,R,2,0);
+    for(const s of[-1,1]){E.lathe([L*.5,-t*.35,s*t*.9],'z',[[0,.2],[s*.16,.2],[s*.18,.17],[s*.18,.11],[s*.2,.09]],q=>q>2?C.S2:C.G2,18);for(let q=0;q<6;q++){const g=(q+.5)/6*TAU;A.push([[L*.5+Math.cos(g)*.145,-t*.35+Math.sin(g)*.145,s*(t*.9+.178)],[0,0,s],.015,.013,C.S]);}E.cyl([-W*.05,-t*.85,s*t*.4],[L*.92,-t*.95,s*t*.4],.06,{f:.52,c:C.OC});}
+    E.cbox(-W*.1,-t*.95,-t*.55,W*.06,-t*.5,t*.55,.012,C.G2);E.cbox(L*.84,-t*1.05,-t*.55,L,-t*.5,t*.55,.012,C.G2);}
+  arRiv(l,A);P.push(...clawScale(l,u));}
+// 付け根の箱：x＝外へ
+function blHouse(P,o,w,col){const u=w/LGW,W=LGW,l=[],E=arMk(l),C=CWC,cv=arCol(col,8),R=cwRnd(19),x0=-(o+.15)/u,x1=-W*.35,X=x1-x0,t=W*.88,F=cwSurf(arSec([[x0,t,t,t*1.05],[x1-.14,t*.98,t*.95,t*1.02],[x1,t*.84,t*.84,t*.9]]),ARB),B=[],n=Math.max(1,Math.round(X/.6));cwCore(l,F,.9,C.D,[0,.5,1]);
+  for(let q=0;q<n;q++){const a=x0+X*q/n,b=x0+X*(q+1)/n;B.push([a,b,-1.42,1.42,q%2?1:0],[a,b,1.56,2.44,2],[a,b,2.56,4.42,q%2?0:1],[a,b,4.6,7.4,2]);}const Q=arPlates(l,F,B,cv,R,1,{t:.06});if(X>.3)Q.push(...arPlates(l,F,[[x0+X*.1,x1-X*.15,-1.1,1.1,2,{x:.06,t:.08}],[x0+X*.12,x1-X*.2,2.8,3.9,0,{x:.06,t:.07}]],cv,R,1));arAge(l,Q,col,R,2,1);
+  E.lathe([x1-.06,0,0],'x',[[0,t*.8],[.04,t*.82],[.1,t*.8],[.12,t*.66],[.16,t*.62]],i=>i===1?C.OC:C.G2,28);arRing(l,x1+.045,t*.73,18,.02,.016,C.S);for(const s of[-1,1])E.path([[x0+.02,-t*.5,s*(t+.06)],[x0+X*.5,-t*.62,s*(t+.12)],[x1,-t*.4,s*t*.9]],.032,s>0?C.CU:C.K,8,3);P.push(...clawScale(l,u));}
+// 広い爪の足：前3本・横2本・後ろの蹴爪
+function blClaw(P,q0,fh,col,b){const Q=q0*1.25,h=fh/Q,l=[],E=arMk(l),C=CWC,cv=arCol(col,12),A=[],O=(y,a,b2)=>[[-a,y,-b2*.6],[-a*.6,y,-b2],[a*.6,y,-b2],[a,y,-b2*.6],[a,y,b2*.6],[a*.6,y,b2],[-a*.6,y,b2],[-a,y,b2*.6]],L=(b==='d'?1.96:1.72);
+  E.rings([O(-h,.5,.52),O(-h+.02,.56,.58),O(-h*.62,.56,.58),O(-h*.5,.46,.48)],C.D);E.rings([O(-h*.6,.5,.54),O(-h*.54,.55,.6),O(-h*.26,.5,.54),O(-h*.16,.4,.44)],cv[0]);E.lathe([0,-h*.3,0],'y',[[0,.36],[h*.08,.4],[h*.22,.4],[h*.3,.34]],C.G2,20);lgRingY(l,-h*.08,.36,12,.022,.018,1);for(let k=0;k<8;k++){const a=(k+.5)/8*TAU;A.push([[Math.cos(a)*.44,-h*.2,Math.sin(a)*.48],[Math.cos(a)*.5,1,Math.sin(a)*.5],.024,.02,C.S]);}
+  for(const [z,a,k] of[[-.36,-.12,1],[0,0,1.08],[.36,.12,1]])lgDigit(l,{x:.38,y:-h*.5,z,a,L:(L-.38)*k,w:.34,h,yk:-h*.52,c:[cv[k>1?0:1],cv[2]]});
+  for(const s of[-1,1])lgDigit(l,{x:.12,y:-h*.55,z:s*.46,a:s*1.0,L:.92,w:.28,h,yk:-h*.58,c:[cv[1],cv[2]]});
+  lgDigit(l,{x:-.4,y:-h*.55,z:0,a:Math.PI,L:.86,w:.3,h,yk:-h*.58,c:[cv[0],cv[2]]});
+  for(const s of[-1,1])E.cyl([-.12,.04,s*.4],[-.46,-h*.4,s*.3],.05,{f:.5,c:C.OC});arRiv(l,A);P.push(...clawScale(l,Q));}
+// 履帯の足の部品
+function blPlate(P,q,fh){const {rr}=bipTrkDim(q,fh),pl=rr*.5,th=rr*.12,b=q*.56,C=CWC,l=[],E=arMk(l),k=1/q;E.cbox(-pl*.47*k,0,-b*k,pl*.47*k,th*k,b*k,.012,'#33322e');E.cbox(-pl*.13*k,th*k,-b*k*.98,pl*.13*k,th*2*k,b*k*.98,.012,C.G);for(const s of[-1,1]){E.box(-pl*.5*k,-th*.5*k,s*b*k*.5-.05,pl*.5*k,.01,s*b*k*.5+.05,C.G2);E.tube([pl*.46*k,-th*.1*k,s*b*k*.86-.07],[pl*.46*k,-th*.1*k,s*b*k*.86+.07],th*.6*k,C.G3,6);E.pl([[-pl*.2*k,.0],[pl*.2*k,.0],[pl*.1*k,-th*1.9*k],[-pl*.1*k,-th*1.9*k]],s*.12-.02,s*.12+.02,C.G2,.004,.003);}P.push(...clawScale(l,q));}
+function blTWheel(P,hw){const l=[],E=arMk(l),C=CWC,A=[];for(const s of[-1,1]){E.lathe([0,0,s*hw*.5],'z',[[-hw*.34,.5],[-hw*.32,.98],[hw*.3,1],[hw*.33,.9],[hw*.33,.78],[hw*.16,.72],[hw*.1,.42],[hw*.3,.36],[hw*.46,.28],[hw*.48,.1]].map(p=>[p[0]*s,p[1]]),i=>i===1?C.K:i<4?C.G:i<7?'#6a665a':C.G2,26);for(let i=0;i<8;i++){const a=i/8*TAU;A.push([[Math.cos(a)*.57,Math.sin(a)*.57,s*hw*.66],[0,0,s],.045,.04,C.S]);}}E.tube([0,0,-hw*.9],[0,0,hw*.9],.24,C.D,12);arRiv(l,A);P.push(...l);}
+function blTSide(P,len,w1,q,col){const u=q/.62,l=[],E=arMk(l),C=CWC,k=1/u,z0=q*.66*k,z1=q*.8*k,L=len*k,H=w1*1.05*k,cv=arCol(col,14),A=[],a=L*.05,b=L*.92,pl=(O,za,zb,c)=>E.pl(O,za,zb,c,.04,.016);
+  pl([[a,-H*.7],[a+H*.35,-H],[b-H*.35,-H],[b,-H*.7],[b,H*.7],[b-H*.35,H],[a+H*.35,H],[a,H*.7]],z0,z1,cv[1]);pl([[a+.08,-H*.62],[a+H*.4,-H*.84],[(a+b)/2-.02,-H*.84],[(a+b)/2-.02,H*.84],[a+H*.4,H*.84],[a+.08,H*.62]],z1-.01,z1+.06,cv[0]);pl([[(a+b)/2+.02,-H*.84],[b-H*.4,-H*.84],[b-.08,-H*.62],[b-.08,H*.62],[b-H*.4,H*.84],[(a+b)/2+.02,H*.84]],z1-.01,z1+.06,cv[2]);pl([[a+(b-a)*.28,-H*.4],[a+(b-a)*.66,-H*.4],[a+(b-a)*.7,0],[a+(b-a)*.66,H*.4],[a+(b-a)*.28,H*.4],[a+(b-a)*.24,0]],z1+.05,z1+.12,cv[0]);
+  for(let i=0;i<=6;i++)for(const s of[-1,1])A.push([[a+H*.42+(b-a-H*.84)*i/6,s*H*.74,z1+.06],[0,0,1],.022,.018,C.S]);for(const x of[.34,.6])for(const s of[-1,1])A.push([[a+(b-a)*x,s*H*.28,z1+.12],[0,0,1],.026,.022,C.S]);
+  const G=E.sub(p=>[p[2],p[1],z1+.12+p[0]]);for(let i=0;i<4;i++)G.box(0,-H*.16,a+(b-a)*(.42+i*.03),.012,H*.16,a+(b-a)*(.42+i*.03)+.03,C.K);const Z=E.sub(p=>[b-.16+p[1],p[2],z1+.06+p[0]]);Z.stripe(-.05,.05,-H*.55,H*.55,7,0,.012);arRiv(l,A);P.push(...clawScale(l,u));}
+// 履帯の覆い（1×1×1 で組み、辺の長さに伸ばす）：上のどろよけと、横のすそ板（+y が外の縁、+z が外の面）
+function blFender(P,col){const E=arMk(P),cv=arCol(col,16),n=5;E.box(0,-.4,-.5,1,.2,.5,cv[1]);for(let i=0;i<n;i++)E.box(i/n+.006,.2,-.49,(i+1)/n-.006,.5,.47,cv[i%3===1?2:0]);for(const z of[-.46,.4])E.box(0,.4,z,1,.72,z+.05,CWC.G2);for(let i=0;i<=n;i++)E.box(clamp(i/n-.008,0,.984),.3,-.5,clamp(i/n+.008,.016,1),.68,.5,CWC.G);}
+function blSkirt(P,col){const E=arMk(P),cv=arCol(shadeHex(col,.94),17),n=4,A=[];E.box(0,-.5,-.5,1,.5,.1,CWC.D);for(let i=0;i<n;i++){const a=i/n+.006,b=(i+1)/n-.006;E.rings([[.1,0],[.42,0],[.5,.012]].map(([z,q])=>[[a+q,-.36+q*3,z],[a+.03,-.5+q*3,z],[b-.03,-.5+q*3,z],[b-q,-.36+q*3,z],[b-q,.5-q*3,z],[a+q,.5-q*3,z]]),cv[(i*2+1)%3]);for(const [x,y] of[[a+.03,.34],[b-.03,.34],[a+.04,-.3],[b-.04,-.3]])E.box(x-.007,y-.03,.5,x+.007,y+.03,.68,CWC.S);}for(const y of[.44])E.box(0,y,.45,1,.5,.75,CWC.G2);}

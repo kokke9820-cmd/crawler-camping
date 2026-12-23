@@ -194,8 +194,8 @@ function armHose(M,a,b,c,zv){const d=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],Ln=Math.hyp
    L＝長さ、w＝節の太さ（袖は筒の直径）、i＝0 上腕・1 前腕・-1 袖と手のひら。節の外 .6w あたりに張り、輪の枠（hoop）で節の芯まで留める。
    上腕と前腕の背には、油圧の受けの所に切り欠きを開ける */
 const arGear={};
-function armGearP(P,k,L,w,i,g0){const f=w/.62,L0=[],E=arMk(L0),D=clamp(.78+.29*f,.85,1.5),W=.62,l=L/f,sd=Object.keys(arGear).indexOf(k)*5+2+(i>0?1:0),cv=arCol('#5a5c3c',sd),R=cwRnd(sd*17+3),g=g0!=null?g0||null:i===0?[l*.43,l*.68]:i===1?[l*.33,l*.51]:null,x0=i<0?.02:W*.5,x1=i<0?l-.02:l-W*.42;
-  const G={P:L0,E,L:l,w:W,D,cv,R,i,x0,x1,n:s=>Math.max(1,Math.round((x1-x0)/s)),g,
+function armGearP(P,k,L,w,i,g0,vt){const f=w/.62,L0=[],E=arMk(L0),D=clamp(.78+.29*f,.85,1.5),W=.62,l=L/f,sd=Object.keys(arGear).indexOf(k)*5+2+(i>0?1:0),cv=arCol('#5a5c3c',sd),R=cwRnd(sd*17+3),g=g0!=null?g0||null:i===0?[l*.43,l*.68]:i===1?[l*.33,l*.51]:null,x0=i<0?.02:W*.5,x1=i<0?l-.02:l-W*.42;
+  const G={P:L0,E,L:l,w:W,D,cv,R,i,x0,x1,vt,n:s=>Math.max(1,Math.round((x1-x0)/s)),g,
     cut:(a,b)=>g&&a<g[1]&&b>g[0],                                                                 // 切り欠きにかかる板か
     tops:(a,b)=>!g||b<=g[0]||a>=g[1]?[[a,b]]:[[a,g[0]],[g[1],b]].filter(q=>q[1]-q[0]>.07),
     box:(t,b,h,pf)=>cwSurf(arSec([[x0-.02,t*W,b*W,h*W],[(x0+x1)/2,t*W,b*W,h*W],[x1+.02,t*W,b*W,h*W]]),pf||ARB),
@@ -283,16 +283,18 @@ Object.assign(arGear,{
   // ふちの止め枠
   for(const s of[-1,1])for(const y of[.5,-.46])E.cbox(x0-.01,w*y-.022,Math.min(s*w*.5,s*w*.66),x1+.01,w*y+.022,Math.max(s*w*.5,s*w*.66),.008,CWC.G2);},
  chain(G){const{P,E,w,cv,R,x0,x1}=G,F=G.box(.64,.4,.62),l=x1-x0;G.hoop(G.ends(),.58,.36,.57);const Q=G.pls(F,G.tops(x0,x1).map((q,i)=>[...q,-1.44,1.44,i?2:0]).concat([[x0,x1,1.54,2.36,1]]));arAge(P,Q,'#5a5c3c',R,3,1);
-  const f=[],n=Math.max(2,Math.round(l/(w*.27)*Math.sqrt(G.D))),lk=.142/Math.sqrt(G.D),rg=.019,A=[];
+  // vt＝縦に立つ節（脚のすねと足先）：鎖は節の先（下）へ垂らす
+  const V=G.vt,ln=V?w*.78:l,f=[],n=Math.max(2,Math.round(ln/(w*.27)*Math.sqrt(G.D))),lk=.142/Math.sqrt(G.D),rg=.019,A=[],mp=V?v=>[x0+w*.36-v[1],w*.36-(v[0]-x0),v[2]]:v=>v;const kL=V?Math.max(2,Math.floor((l-.08)/(lk*.98))):0;
   // 鎖の環：8角の輪を、たがいに直角に
-  const link=(x,y,z,s,e)=>{const h=lk*.68,b=lk*.36,O=[[0,1],[.72,.62],[1,.2],[1,-.2],[.72,-.62],[0,-1],[-.72,-.62],[-1,-.2],[-1,.2],[-.72,.62]].map(q=>[q[0]*b,q[1]*h]),pt=(q,k,t)=>{const u=q[0]*k,v=y+q[1]*k;return e?[x+t,v,z+s*u]:[x+u,v,z+s*t];};
+  const link=(x,y,z,s,e)=>{const h=lk*.68,b=lk*.36,O=[[0,1],[.72,.62],[1,.2],[1,-.2],[.72,-.62],[0,-1],[-.72,-.62],[-1,-.2],[-1,.2],[-.72,.62]].map(q=>[q[0]*b,q[1]*h]),pt=(q,k,t)=>{const u=q[0]*k,v=y+q[1]*k;return mp(e?[x+t,v,z+s*u]:[x+u,v,z+s*t]);};
     for(let i=0;i<O.length;i++){const p=O[i],q=O[(i+1)%O.length],m=pt([(p[0]+q[0])/2,(p[1]+q[1])/2],1,0),k0=1-rg/b,k1=1+rg/b*.6;for(const [a,b2] of[[[k1,0],[1,rg]],[[1,rg],[k0,0]],[[k0,0],[1,-rg]],[[1,-rg],[k1,0]]])f.push(polyFace([pt(p,a[0],a[1]),pt(q,a[0],a[1]),pt(q,b2[0],b2[1]),pt(p,b2[0],b2[1])],i%5===0?CWC.S:CWC.G3,m));}};
-  for(const s of[-1,1]){const z=w*.655;E.tube([x0-.02,w*.33,s*z],[x1+.02,w*.33,s*z],.02,CWC.G2,8);for(const x of G.ends())E.cbox(x-.03,w*.29,Math.min(s*w*.5,s*(z+.02)),x+.03,w*.37,Math.max(s*w*.5,s*(z+.02)),.006,CWC.G2);
-    for(let i=0;i<n;i++){const x=x0+l*(i+.5)/n,k=4+(i%2);let y=w*.33-lk*.4;for(let j=0;j<k;j++){link(x,y,s*z,s,(j+i)%2);y-=lk*.98;}
+  for(const s of[-1,1]){const z=w*.655,L1=[],E1=V?arMk(L1):E;E1.tube([x0-.02,w*.33,s*z],[x0+ln+.02,w*.33,s*z],.02,CWC.G2,8);if(!V)for(const x of G.ends())E.cbox(x-.03,w*.29,Math.min(s*w*.5,s*(z+.02)),x+.03,w*.37,Math.max(s*w*.5,s*(z+.02)),.006,CWC.G2);
+    for(let i=0;i<n;i++){const x=x0+ln*(i+.5)/n,k=V?kL-(i%2):4+(i%2);let y=w*.33-lk*.4;for(let j=0;j<k;j++){link(x,y,s*z,s,(j+i)%2);y-=lk*.98;}
       // 先のおもり
-      E.lathe([x,y-lk*.55,s*z],'y',[[0,.018],[.02,.034],[.075,.034],[.1,.016]],CWC.G2,8);E.tube([x,y+lk*.3,s*z],[x,y-lk*.05,s*z],.012,CWC.G2,5);}
+      E1.lathe([x,y-lk*.55,s*z],'y',[[0,.018],[.02,.034],[.075,.034],[.1,.016]],CWC.G2,8);E1.tube([x,y+lk*.3,s*z],[x,y-lk*.05,s*z],.012,CWC.G2,5);}
     // 鎖を横につなぐ針金
-    for(const y of[.04,-.3])E.tube([x0+l*.5/n,w*y,s*z],[x1-l*.5/n,w*y,s*z],.009,CWC.S,5);}
+    for(const y of V?[.04,(.36*w-l*.62)/w]:[.04,-.3])E1.tube([x0+ln*.5/n,w*y,s*z],[x0+ln-ln*.5/n,w*y,s*z],.009,CWC.S,5);
+    if(V){for(const y of[.1,w*.68])E1.cbox(x0+y-.03,w*.29,Math.min(s*w*.4,s*(z+.02)),x0+y+.03,w*.37,Math.max(s*w*.4,s*(z+.02)),.006,CWC.G2);for(const p of L1)P.push(lgMv([p],mp)[0]);}}
   const p=partOf(f);p.dirt=1;P.push(p);},
  cloth(G){const{P,E,w,R,x0,x1}=G,l=x1-x0,cl=['#8f7f5c','#84744f','#978867'];G.hoop(G.ends(),.52,.34,.52);const F=G.box(.66,.58,.64,ARR),nu=Math.max(8,Math.round(l/.075)),sm=l/w<.75,st=sm?[.5]:l/w<1.15?[.2,.8]:[.16,.5,.84],jm=5.5,nj=22,f=[];
   // しわの寄った布：帯の所でしまり、間でふくらむ。すそは波打つ
