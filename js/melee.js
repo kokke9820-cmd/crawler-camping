@@ -5,7 +5,7 @@
    ・当たるのは、腕の先が本当に相手へ届いたときだけ。傷みは弾と同じ決まり（vehicle.js の cbResolve）
    ・腕は1本ずつ壊れ、壊れた腕は垂れて動かない。相手がいないときは、前と同じ動き
    数字（d 威力・p 貫く力 mm・cd 次までの秒）は全部仮。腕の大きさで変わる */
-const MLK={claw:{d:16,p:90,cd:.7},hookarm:{d:14,p:80,cd:.6},hand5:{d:12,p:55,cd:.5},fist:{d:22,p:60,cd:.8},sword:{d:20,p:70,cd:.6},saw:{d:18,p:75,cd:.7},drill:{d:14,p:130,cd:.9}};
+const MLK={claw:{d:16,p:90,cd:.7},hookarm:{d:14,p:80,cd:.6},hand5:{d:12,p:55,cd:.5},fist:{d:22,p:60,cd:.8},sword:{d:20,p:70,cd:.6},saw:{d:18,p:75,cd:.7},drill:{d:14,p:130,cd:.9},talon:{d:21,p:95,cd:.6},pile:{d:34,p:230,cd:2.2}};
 const MLQ=['a','t','b','e'],ML={ver:-1,opp:null,A:[]};
 const mlSc=p=>ARMSZF[p.sz]*(p.k==='claw'?p.csz||1:1),mlHit=p=>{const K=MLK[p.k],s=mlSc(p);return{d:K.d*(.5+.5*s),p:K.p*(.7+.2*s)};};
 const mlY=()=>effClear()+(FY-effClear())*.78;
@@ -39,7 +39,7 @@ function mlStep(dt){mlSync();const O=CB.opp;if(!O||!ML.A.length||dt<=0)return;co
     else if(o.st==='broken'){o.st='idle';o.G=R;o.sp=4;}
     if(o.st==='idle'&&live&&o.cd<=0&&!solved){const T=mlAim(o,O,OS,MS);if(T.d<o.reach+.6){solved=true;const S=mlSolve(o,T.g);
         if(S.gap<1+.3*mlSc(o.p)){o.X=o.X||R;o.G={jw:34,w:R.w};for(const k of MLQ)o.G[k]=R[k]+clamp((R[k]-S.P[k])*.45,-35,35);o.G.t+=12;o.sp=11;o.st='wind';o.t=.34;}else o.cd=.25;}else o.cd=.12;}
-    else if(o.st==='wind'&&o.t<=0){const S=mlSolve(o,mlAim(o,O,OS,MS).g);o.G=Object.assign({jw:22,w:R.w},S.P);o.sp=26;o.st='hit';o.t=.26;o.hit=false;}
+    else if(o.st==='wind'&&o.t<=0){const S=mlSolve(o,mlAim(o,O,OS,MS).g);o.G=Object.assign({jw:o.p.k==='pile'?0:22,w:R.w},S.P);o.sp=26;o.st='hit';o.t=.26;o.hit=false;}
     else if(o.st==='hit'){if(!o.hit&&live&&o.t<.17&&mlStrike(o,O,OS,MS)){o.hit=true;o.G.jw=0;o.t=Math.max(o.t,.12);}if(o.t<=0){o.st='rec';o.t=.45;o.G=R;o.sp=7;}}
     else if(o.st==='rec'&&o.t<=0){o.st='idle';o.cd=MLK[o.p.k].cd*(.8+Math.random()*.5);}
     if(o.X){const e=1-Math.exp(-dt*o.sp),G=o.G||R;for(const k in o.X)if(G[k]!=null)o.X[k]+=(G[k]-o.X[k])*e;if(o.st==='idle'&&o.cd<-1.5)o.X=null;}}}
