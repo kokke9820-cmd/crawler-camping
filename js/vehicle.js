@@ -167,13 +167,15 @@ function legOffUpdate(){const c=legCfg(),base=legClear(),now=performance.now()/1
   LEGST.off=LEGST.off==null?tg:LEGST.off+(tg-LEGST.off)*Math.min(1,dt*1.6);LEGST.ff=c.fold&&base>0.2?clamp(-LEGST.off/Math.max(0.2,base-0.15),0,1):0;return LEGST.off;}
 // 降着でいちばん下げたときの車台の底の高さ：車体の下のエンジンが地面にめりこまない所まで（エンジンも車体と一緒に下がる）
 function legFloor(base){let h=0;try{for(const e of engList()){const d=ENGINES[e.t];if(d)h=Math.max(h,Math.min(d.h,base-0.2));}}catch(err){}return Math.max(0.15,h>0?h+0.22:0);}
+// 足の運びの速さ（1秒の周の数）に上限 c をつける。速く走っても足がちらつかず、大股で走って見えるように（作者の指示 2026-12-23 で脚が速くなったため）
+const legCad=(n,dt,c)=>{if(!(dt>1e-4))return n;const r=n/dt/c;return n/Math.pow(1+r*r*r*r,.25);};
 function drawLegs(VM){const G=legGeom(),M=buildLegMeshes(),{T,len,w,f}=G,D=Math.PI/180,c=G.c;
   const now=ANIMT,dt=Math.min(.1,LEGST.t?now-LEGST.t:0);LEGST.t=now;
   const dTr=LEGST.tr==null?0:travel-LEGST.tr;LEGST.tr=travel;
   const h=DRIVE.on?VEH.h:0,dH=LEGST.h==null?0:Math.atan2(Math.sin(h-LEGST.h),Math.cos(h-LEGST.h));LEGST.h=h;
   const mv=Math.hypot(Math.abs(dTr)+Math.abs(dH)*W*.5,lwGait(dTr,dH,dt));if(Math.abs(dTr)>1e-5)LEGST.dir=Math.sign(dTr)*FRONT;
   const kf=LEGST.kf==null?1:LEGST.kf,kl=LEGST.kl||0,SW=22*D,SA=Math.min(SW*Math.max(1,G.reach+W*.25),Math.max(.2,G.reach*.3)),duty=.5,cyc=Math.max(.5,2*(SW*Math.max(1,G.reach+W*.25)*(1-Math.abs(kl))+SA*Math.abs(kl))/duty);
-  const wheel=T.foot==='wheel'&&c.toe==='std';LEGST.ph+=mv/cyc;LEGST.spin+=dTr*FRONT/(G.fh||1);
+  const wheel=T.foot==='wheel'&&c.toe==='std';LEGST.ph+=legCad(mv/cyc,dt,5);LEGST.spin+=dTr*FRONT/(G.fh||1);
   LEGST.amp+=((mv/Math.max(dt,1e-3)>.05?1:0)-LEGST.amp)*Math.min(1,dt*5);
   const amp=wheel?LEGST.amp*Math.abs(kl):LEGST.amp,y=G.under?legClear()-G.drop:legClear()+.5*f;
   for(const q of G.pts){const s=q.s,x=q.x,pp=q.p||{},po={paint:pv(pp.pc)},ao={paint:pv(pp.ac)},kz=n=>lzK(q,n);LQ=q;LQ2=0;
@@ -3952,7 +3954,7 @@ cv.addEventListener('pointermove',e=>{
     grab.group.forEach((o,k)=>{const sj=k<grab.n0?dj:-dj,w=fitsWhy(o,grab.orig[k][0]+di,grab.orig[k][1]+sj,o.r,ids);if(!w.ok){ok=false;const [fw,fd]=fp(o);bad.push([grab.orig[k][0]+di,grab.orig[k][1]+sj,fw,fd]);}});
     if(ok&&symClash(grab.group.map((o,k)=>[o,grab.orig[k][0]+di,grab.orig[k][1]+(k<grab.n0?dj:-dj),o.r,o.lv||0]),grab.n0))ok=false;
     if(ok&&grab.moved&&!grab.bad&&grab.group.every((o,k)=>o.i===grab.orig[k][0]+di&&o.j===grab.orig[k][1]+(k<grab.n0?dj:-dj)))return;/* 同じマスの中で動かしている間は組み直さない */
-    if(ok){grab.group.forEach((o,k)=>{o.i=grab.orig[k][0]+di;o.j=grab.orig[k][1]+(k<grab.n0?dj:-dj);});grab.moved=true;grab.bad=null;rebuildOcc();buildVehicle();rebuildOcc();}
+    if(ok){grab.group.forEach((o,k)=>{o.i=grab.orig[k][0]+di;o.j=grab.orig[k][1]+(k<grab.n0?dj:-dj);});grab.moved=true;grab.bad=null;if(!LITEH.grab(grab)){rebuildOcc();buildVehicle();rebuildOcc();}}
     else grab.bad=bad;return;}
   if(drag&&DRIVE.on){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;if(Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)>7)drag.moved=true;if(!drag.moved)return;
     if(drag.btn===2||(e.shiftKey&&drag.btn!==1))camPan(dx,dy);else camTurn(-dx*0.007*TN.camR,dy*0.005*TN.camR);return;}

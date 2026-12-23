@@ -50,3 +50,52 @@
     }catch(x){console.warn('部品の絵を描けません：'+j.id,x);now=null;end(j,null);}
     tm=setTimeout(step,8);}
   LITEH.thumbs=J;}
+
+/* ---- 置く・動かすときの組み直しを軽くする（作者の指示 2026-12-23「置いたり、置いたものを動かすときとてつもなく重くなる」） ----
+   前は、部品を1歩動かすたびに車両を全部組み直し、全部の形を送り直していた。
+   大型ブロック（CFG.bk）と面の部品（CFG.bs）だけが変わったときは、前に組んだ車体・部屋・家具をそのまま使い、ブロックと面の部品だけを作り直す（VS.root＝使い回す元の組み立て）。
+   ほかの物が1つでも変わったとき、何も変わっていないのに組み直しを頼まれたとき（端末の設定が変わったときなど）は、今までどおり全部組む */
+afterLoad(()=>{let K='',KB='',W0=null,END=0;
+  const js=v=>JSON.stringify(v||0),key=()=>{const h=['bs','bk'].map(k=>[k,k in CFG,CFG[k]]);CFG.bs=CFG.bk=0;try{return snapshot()+[FRONT,curLv,mode,editMode,planView,FY];}finally{for(const [k,q,v] of h)if(q)CFG[k]=v;else delete CFG[k];}},keyB=()=>js(CFG.bs)+js(CFG.bk);
+  /* 変わっていないブロック・面の部品は、前に作った形をそのまま使う（車体が同じ間だけ。IN＝部分だけの組み直しの最中） */
+  let IN=0,MS=new WeakMap(),MB=new WeakMap(),EP='';
+  const epoch=()=>{const i0=items,h=['bs','bk'].map(k=>[k,k in CFG,CFG[k]]);items=[];CFG.bs=CFG.bk=0;try{return snapshot()+FRONT;}finally{items=i0;for(const [k,q,v] of h)if(q)CFG[k]=v;else delete CFG[k];}};// 家具だけが変わったときは、ブロックの形も使い回せる
+  let RB=null,RK='';const rk=()=>{if(RB!==ROOMBOX){RB=ROOMBOX;RK=js(RB);}return RK;};// 部屋の形が変わったら、ブロックの切り抜きもやり直す
+  {const _s=bsBuild,_k=bkPart,_c=bkClipPart;
+    bsBuild=function(s,P,N,B){if(!IN||!s||typeof s!=='object')return _s.apply(this,arguments);const w=isWpnS(s),k=()=>js(s)+js([P,N,B,w?CFG.bs.indexOf(s):0]),h=MS.get(s);if(h&&h.k===k()){WPNROT.push(...h.R);WPNINFO.push(...h.I);return h.o;}
+      const a=WPNROT.length,b=WPNINFO.length,o=_s.apply(this,arguments);MS.set(s,{k:k(),o,R:WPNROT.slice(a),I:WPNINFO.slice(b)});return o;};
+    bkPart=function(B,k){if(!IN||!B)return _k.apply(this,arguments);const q=js(B)+k+rk(),h=MB.get(B);if(h&&h.k===q)return h.p;const p=_k.apply(this,arguments);_c(p);p.clipd=1;MB.set(B,{k:js(B)+k+rk(),p});return p;};
+    bkClipPart=function(p){if(p.clipd)return;return _c.apply(this,arguments);};}
+  function part(){const v0=VS,rt=v0.root||v0;const go=()=>{WPNROT=[];WPNINFO=[];FPX.build=true;IN=1;const b=[];try{blocksAll(b);}finally{FPX.build=false;IN=0;}VS=Object.assign({},v0,{root:rt,bk:VS_BK,rot:rt.rot0.concat(WPNROT)});return!b.length;};
+    CB.ver++;CYM.chk=true;let ok=go();if(ok&&bsMxFix())ok=go();if(!ok){VS=v0;return false;}markGL();return true;}
+  const _b=buildVehicle;buildVehicle=function(){const t=performance.now();
+    if(VS&&VS===W0&&!CB.building&&!DRIVE.on&&LITEH.part!==0){const kb=keyB();if((kb!==KB||END)&&key()===K){let ok=false;try{ok=part();}catch(e){console.warn(e);VS=W0;}if(ok){W0=VS;KB=keyB();PERF.buildMs=performance.now()-t;LITEH.np=(LITEH.np||0)+1;return;}}}
+    {const e=epoch();if(e!==EP){EP=e;MS=new WeakMap();MB=new WeakMap();}}pvEnd();let r;IN=LITEH.part===0?0:1;try{r=_b.apply(this,arguments);}finally{IN=0;}LITEH.nf=(LITEH.nf||0)+1;POS=new Map(items.map(o=>[o.id,[o.i+(o.ox||0),o.j+(o.oz||0)]]));if(sgrab&&sgrab.kind==='end'){sgrab.bo={};for(const k of ends(sgrab))sgrab.bo[k]=((fpT(k)||{}).o||[0,0,0]).slice();}W0=null;if(VS&&VS.rot&&!CB.building){const n=VS.rot.length-WPNROT.length;VS.rot0=VS.rot.slice(0,n);if(WPNROT.every((e,i)=>VS.rot[n+i]===e)){W0=VS;K=key();KB=keyB();}}return r;};
+  /* 家具・設備・武装・積荷と、前後の部品・箱・灯りなど（印 fpK）を動かしている間：つかんだ物だけを別の形に分け、ずらして描く。離したときに、いつもどおり全部組み直す
+     LITEH.pv＝{g:つかんでいる物の印, A:[{o,x0,z0,lv,ms,rots}]}。組み直すと消える */
+  const own=(P,S)=>P.filter(p=>S.has(p)),not=(P,S)=>P.filter(p=>!S.has(p));let PV=null,POS=new Map();// POS＝組み立てたときの場所
+  function pvEnd(){if(!PV)return;for(const a of PV.A){for(const m of a.M)freeMesh(m.m);for(const e of a.R)e.dv=null;}PV=LITEH.pv=null;if(GM.base)GM.base.root=null;}
+  const mesh=P=>fillMesh(mkMesh(),P,{});
+  const ready=()=>LITEH.part!==0&&!GLdirty&&VS&&VS.rot0&&GM.base&&GM.lv&&!CB.building&&!DRIVE.on;
+  LITEH.grab=g=>{if(!PV||PV.g!==g){if(PV||!ready()||g.group.some(o=>!ITG.has(o.id)||(ITEMS[o.t]||{}).cockpit||(ITEMS[o.t]||{}).place||!POS.has(o.id)||items.some(q=>q.on===o.id)||/^(stairs|elevator|ladder|hatch|lookout)$/.test(o.t)))return false;
+      PV=LITEH.pv={g,A:g.group.map(o=>({o,x0:POS.get(o.id)[0],z0:POS.get(o.id)[1],R:(VS.rot||[]).filter(e=>e.id===o.id),M:[]}))};for(const a of PV.A)a.M=pvCutI(a);GM.base.root=null;}
+    for(const a of PV.A){a.d=[a.o.i+(a.o.ox||0)-a.x0,0,a.o.j+(a.o.oz||0)-a.z0];for(const e of a.R)e.dv=a.d;}return true;};
+  let CUT=null;const pvCutI=a=>{if(a===PV.A[0]){const S=new Set();for(const b of PV.A)for(const p of ITG.get(b.o.id).a)S.add(p);const all=[];CUT=new Map();for(let k=0;k<NLV;k++){const P=VS.lv[k].nw;if(P.some(p=>S.has(p))){fillMesh(GM.lv[k].nw,not(P,S),{inc:1});CUT.set(k,P);}}}
+    const S=new Set(ITG.get(a.o.id).a),M=[];for(const [k,P] of CUT){const Q=own(P,S);if(Q.length)M.push({at:GM.lv[k].nw,m:mesh(Q)});}return M;};
+  // 印の付いた部品：ずらした量（fx の o）だけが変わる間
+  const ends=g=>g.S?g.S.map(q=>q[0]):[g.K,g.m].filter(Boolean),fxs=k=>{const T=fpT(k)||{};return js([T.r,T.s,T.off]);};
+  function pvFx(g){const E=ends(g);if(!PV||PV.g!==g){if(PV||!ready()||!E.every(k=>/^[NRBSGMXLAhfar]/.test(k)))return false;const A=[];
+      for(const k of E){const S=new Set();for(const P of[VS.base,...VS.lv.flatMap(l=>[l.nw,l.wf,l.pf])])for(const p of P)if(p.endK===k)S.add(p);if(!S.size)return false;A.push({k,S,o0:(g.bo||{})[k]||((g.S||[]).find(q=>q[0]===k)||[])[1]||g.lt&&g.lt[k]||[0,0,0],f:fxs(k),R:[],M:[]});}
+      PV=LITEH.pv={g,A};const S=new Set(A.flatMap(a=>[...a.S])),L0=[[VS.base,GM.base]];for(let k=0;k<NLV;k++)for(const n of['nw','wf','pf'])L0.push([VS.lv[k][n],GM.lv[k][n]]);
+      for(const [P,m] of L0){let hit=false;for(const a of A){const Q=own(P,a.S);if(Q.length){hit=true;a.M.push({at:m,m:mesh(Q)});}}if(hit)fillMesh(m,not(P,S),{inc:1});}GM.base.root=null;}
+    for(const a of PV.A){if(fxs(a.k)!==a.f)return false;const o=(fpT(a.k)||{}).o||[0,0,0];a.d=o.map((v,i)=>v-a.o0[i]);}return true;}
+  {const _d=drawMesh;drawMesh=function(m,M,o){const r=_d.apply(this,arguments);if(PV&&m&&M)for(const a of PV.A)if(a.d)for(const q of a.M)if(q.at===m)_d(q.m,M4.mul(M,M4.tr(...a.d)),o);return r;};}
+  {const _r=rotMat;rotMat=function(e){const R=_r.apply(this,arguments);return e.dv?M4.mul(M4.tr(...e.dv),R):R;};}
+  {const _k=LITEH.skip;LITEH.skip=function(){if(PV&&grab!==PV.g&&sgrab!==PV.g){rebuildOcc();buildVehicle();rebuildOcc();}return _k.apply(this,arguments);};}// 途中でやめたとき（2本目の指など）
+  {const _c=changed;changed=function(){if(sgrab&&sgrab.kind==='end'&&sgrab.moved&&LITEH.part!==0&&!RAYX&&pvFx(sgrab))return;return _c.apply(this,arguments);};}
+  /* つかんで動かす間：指の動きは1コマに1回だけ使い、端末への保存は離したときに1回だけにする */
+  let P=null,rq=0;const run=()=>{const p=P;P=null;rq=0;if(p&&sgrab===p.g)_m(p.x,p.y);},_m=sgrabMove,_e=sgrabEnd,_s=save;
+  sgrabMove=function(x,y){if(LITEH.part===0||RAYX)return _m.apply(this,arguments);P={g:sgrab,x,y};if(sgrab&&sgrab.kind==='end'&&!sgrab.lt){sgrab.lt={};for(const k of[sgrab.K,sgrab.m,...(sgrab.S||[]).map(q=>q[0])])if(k)sgrab.lt[k]=((fpT(k)||{}).o||[0,0,0]).slice();}if(!rq)rq=requestAnimationFrame(run);};
+  sgrabEnd=function(){if(rq)cancelAnimationFrame(rq);run();END++;try{return _e.apply(this,arguments);}finally{END--;}};
+  save=function(){if(sgrab&&sgrab.moved&&LITEH.part!==0)return;return _s.apply(this,arguments);};
+});
