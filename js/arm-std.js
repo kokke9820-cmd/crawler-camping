@@ -271,7 +271,7 @@ Object.assign(arGear,{
     // 甲羅のいぼ：丸い頭の太い鋲
     const B=[];for(const [u,j,r] of[[.4,2.3,.04],[.55,3.9,.032],[.3,4.6,.026],[.62,1.75,.03]])for(const jj of[j,16-j]){B.push([F.p(u,jj,0),F.nr(u,jj),r*1.4,.01,CWC.G2,10],[F.p(u,jj,.008),F.nr(u,jj),r,r*.62,mixHex(cv[2],CWC.S,.3),10]);}arRiv(P,B);
     // ふちの下へ出る丸い爪先のような板
-    for(const s of[-1,1]){const x=a+m*.5;E.pl([[x-m*.3,-w*.2],[x+m*.3,-w*.2],[x+m*.2,-w*.42],[x-m*.12,-w*.42]],Math.min(s*w*.6,s*w*.64),Math.max(s*w*.6,s*w*.64),cv[1],.03,.01);}}
+    for(const s of[-1,1]){const x=a+m*.5;E.pl([[x-m*.3,w*.0],[x+m*.3,w*.0],[x+m*.3,-w*.2],[x+m*.2,-w*.42],[x-m*.12,-w*.42],[x-m*.3,-w*.2]],Math.min(s*w*.57,s*w*.63),Math.max(s*w*.57,s*w*.63),cv[1],.03,.01);E.tube([x-m*.24,-w*.17,s*w*.63],[x+m*.24,-w*.17,s*w*.63],.03,CWC.G2,8);arRiv(P,[[[x-m*.14,-w*.07,s*w*.63],[0,0,s],.02,.016,CWC.S],[[x+m*.14,-w*.07,s*w*.63],[0,0,s],.02,.016,CWC.S]]);}}
   arAge(P,Q,'#5a5c3c',R,2,0);},
  hex(G){const{P,E,w,cv,R,x0,x1}=G,F=G.box(.6,.54,.6),l=x1-x0;G.hoop(G.ends(),.55,.46,.55);arPlates(P,F,[[x0,x1,1.56,4.4,0,{t:.03,nr:1}]].concat(G.tops(x0,x1).map(q=>[...q,-1.44,1.44,0,{t:.03,nr:1}])),[CWC.D],R,G.D);
   const r=w*.142/Math.sqrt(G.D),px=r*1.62,py=r*1.87,f=[],A=[],tile=(M,c,h)=>{const p=(q,k,t)=>{const a=q*Math.PI/3;return M(t,Math.sin(a)*r*k,Math.cos(a)*r*k);},o=M(-.05,0,0);for(let q=0;q<6;q++)f.push(polyFace([p(q,.93,-.01),p(q+1,.93,-.01),p(q+1,.93,h*.7),p(q,.93,h*.7)],shadeHex(c,.72),o),polyFace([p(q,.93,h*.7),p(q+1,.93,h*.7),p(q+1,.78,h),p(q,.78,h)],shadeHex(c,1.14),o));f.push(polyFace([0,1,2,3,4,5].map(q=>p(q,.78,h)),c,o));};
