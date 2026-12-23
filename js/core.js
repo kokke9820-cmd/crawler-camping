@@ -66,7 +66,7 @@ function polyFace(v,col,ref){
   const fc=[0,0,0];v.forEach(p=>{fc[0]+=p[0]/v.length;fc[1]+=p[1]/v.length;fc[2]+=p[2]/v.length});
   if(ref&&(fc[0]-ref[0])*n[0]+(fc[1]-ref[1])*n[1]+(fc[2]-ref[2])*n[2]<0)n=[-n[0],-n[1],-n[2]];
   const c=Array.isArray(col)?col:hx(col);
-  return{v,n,c,s:shadeOf(n),fc};
+  const o={v,n,c,s:shadeOf(n),fc};if(typeof WLM!=='undefined'&&WLM){o.pm=WLM;if(WLU)o.pu=WLU;if(WLN)o.pn=WLN;}return o;/* 街の壁の素材（js/wall-gl.js） */
 }
 function partOf(faces,opt){
   opt=opt||{};let cx=0,cy=0,cz=0;faces.forEach(f=>{cx+=f.fc[0];cy+=f.fc[1];cz+=f.fc[2]});

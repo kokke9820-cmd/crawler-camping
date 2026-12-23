@@ -693,6 +693,7 @@ vec3 dmgGlass(vec3 c,vec3 q){int N=int(uDN+.5);
   for(int i=0;i<24;i++){if(i>=N)break;vec4 A=uDH[i*2],B=uDH[i*2+1];if(A.w<1.5||(A.w>2.5&&A.w<3.5))continue;float s=B.w*(A.w>3.5?1.6:0.8),r=length(q-A.xyz);if(r>s)continue;
     float f=1.-r/s,cr=abs(vn(q*6.+float(i)*5.)-0.5)*abs(vn(q*15.+float(i))-0.5);c=mix(c,vec3(.86,.9,.92),smoothstep(0.012,0.,cr)*0.85*f);c*=1.-0.35*f*f;}
   return c;}
+${GL_WALL}
 uniform float uHs; // 使い回しの家（js/house.js）は、しみと筋を弱くして壁の色を見せる
 // 風景の物（岩・街・残骸・近くの街の粗い地面）：石や壁の汚れを足し、日の光と影で照らし、遠いほど霞ませる
 // アルコの崩れた塔の壁（印 vTx.y＝0.3）：雨だれ・ひび・階の継ぎ目・ふさがれた窓を、面の模様として描く。形だけだと近くで無地の板に見えた（2026-12-23）
@@ -723,6 +724,7 @@ vec3 landCol(vec3 n,float vk){float d=distance(vWorld,uEye);vec3 c;vec3 nl=norma
       vec2 rp=(vec2(T1.b,T1.r)-.5)*mix(.55*(1.-tar*.5),.035,lq)*kn+(vec2(T2.r,T2.g)-.5)*mix(.25,.03,lq);N=normalize(mix(N,nl,wt)+vec3(rp.x,0.,rp.y)*wt);vec3 q=normalize(mat3(uModel)*N);c=landLit(a,n,q,vWorld,d,ao);
       vec3 V=normalize(uEye-vWorld),R=reflect(-V,q);float fr=mix(.13,.025,tar)+.87*pow(1.-clamp(dot(V,q),0.,1.),mix(3.2,5.,tar)),up=smoothstep(-.05,mix(.22,.55,tar),R.y);vec3 sky=mix(uFog,vec3(.36,.52,.74)*min(uLight,vec3(1.1)),up*.85);
       float gl2=smoothstep(.2,1.,g);c=mix(c,sky,clamp(fr*1.15,0.,.82)*gl2*mix(.55,1.,lq));c+=uSC*pow(max(dot(R,uSun),0.),mix(28.,260.,lq))*mix(.10,1.1,lq)*gl2*landSh(vWorld,n)*step(.001,dot(n,uSun));}
+    else if(vTx.y>.345&&vTx.y<.52){vec3 dn;a=wallMat(a,int((vTx.y-.34)*50.+.5),nl,d,dn);c=landLit(a,n,normalize(n+mat3(uModel)*dn/max(.3,length(uModel[0].xyz))),vWorld,d,ao);} // 街の壁の素材（js/wall-gl.js）
     else{vec3 w=abs(nl);w=w*w;w/=w.x+w.y+w.z;float k1=1.-smoothstep(150.,900.,d),k0=1.-smoothstep(18.,90.,d);
       vec4 x1=texture(uN1,vLoc.zy/26.),y1=texture(uN1,vLoc.xz/26.),z1=texture(uN1,vLoc.xy/26.),M=x1*w.x+y1*w.y+z1*w.z;
       vec4 x0=texture(uN1,vLoc.zy/5.),y0=texture(uN1,vLoc.xz/5.),z0=texture(uN1,vLoc.xy/5.),F=x0*w.x+y0*w.y+z0*w.z;
@@ -907,6 +909,7 @@ function geomFromParts(parts,opt){
       let kind=kind0;if(!kind){const mx=Math.max(cr,cg,cb),mn=Math.min(cr,cg,cb);if(mx>0.16&&(mx-mn)/mx>0.17)kind=p.gl?0.4:0.25;else if(p.gl)kind=0.07;}{const dd=f.dt!=null?f.dt:p.dirt;if(!kind0&&dd)kind+=10*dd;}if(f.uv){const dd=p.dirt||0;kind=(f.tp?(p.ga?0.3:0.25):0)+10*dd;}if(f.ek)kind=f.ek;if(f.wk)kind=f.wk;/* wk＝地面と同じ描き方（0.36）〜ぬれた面（0.49） */if(f.gd)kind=-1-kind0; // 街の粗い地面の印（近くでは描かない）
       const wx=f.dc?f.dc:f.mt&&!kind0?20+f.mt:wx0,wf=f.dc?(f.wk?-0.4:p.wl?-0.3:-0.25):f.wk?0.2:wf0; // −0.25＝面に貼った板（−1以下はスーツの絵）、0.2・−0.4＝ぬれた地面の描き方をする面（−0.4は貼った板）
       if(SN){const m=SN[fi++],Q=i=>{const q=v[i],k=m[i];gT(q[0],q[1],q[2],k[0],k[1],k[2],cr,cg,cb,kind,f.uv?f.uv[i*2]:wx,f.uv?-1-2*p.tex-f.uv[i*2+1]:wf);};for(let i=1;i+1<v.length;i++){Q(0);Q(i);Q(i+1);}continue;}
+      if(f.pm&&!f.dc&&!f.wk){const U=wlU(f),w=0.34+0.02*f.pm,Q=i=>{const q=v[i],a=f.pn?f.pn[i]:n,k=f.pc&&f.pc[i];gT(q[0],q[1],q[2],a[0],a[1],a[2],k?k[0]/255:cr,k?k[1]/255:cg,k?k[2]/255:cb,kind,U[i],w);};for(let i=1;i+1<v.length;i++){Q(0);Q(i);Q(i+1);}continue;} // 街の壁の素材（js/wall-gl.js）
       const P=(q)=>gT(q[0],q[1],q[2],n[0],n[1],n[2],cr,cg,cb,kind,wx,wf);
       if(f.ot){/* 鉱石の筋が通る面（js/mine.js の stSeam）：筋の真ん中からの遠さを点ごとに持たせ、絵は landCol が描く */for(let i=1;i+1<v.length;i++)for(const k of[0,i,i+1]){const q=v[k],a=f.vn&&f.vn[k];gT(q[0],q[1],q[2],a?a[0]:n[0],a?a[1]:n[1],a?a[2]:n[2],a?a[3]:cr,a?a[4]:cg,a?a[5]:cb,0.11+0.23*Math.max(0,Math.min(1,0.5+f.od[k]/24)),f.ot,0);}}
       else if(f.vn){/* なめらかな地面：頂点ごとの向きと色（js/land.js の ldTownMask） */for(let i=1;i+1<v.length;i++)for(const k of[0,i,i+1]){const q=v[k],a=f.vn[k];gT(q[0],q[1],q[2],a[0],a[1],a[2],a[3],a[4],a[5],f.gd||a[6]===undefined?kind:a[6]/* 街の粗い地面の7つ目は面積なので使わない */,wx,f.gd||a[6]===undefined?wf:f.dc?-0.4:0.2);}}
