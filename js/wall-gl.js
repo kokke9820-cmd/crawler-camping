@@ -3,8 +3,9 @@
    講評で一番の弱点は、大きな壁が縦にぼやけた無地の面で、石や板の大きさが分からないこと。形で石を1つずつ作ると重いので、面の模様と凹凸として描く。
    使い方：wlm(素材の番号, ()=>{…}) の中で作った面に、その素材が付く（polyFace が f.pm に番号を書く）。
      1 大きな切石　2 小さな乱積みの石　3 土壁（はげた所に日干しれんが）　4 岩の層と縦の割れ目　5 鉄の外板　6 青い小さな外板　7 赤いれんが　8 突き固めた土（層と雨の溝）
+     9 ハルシャの船の外板（板割りが船の軸にそう）　10 同じ船の、板割りのない鋼（shipMat。軸の場所は uShC〜uShB。js/harsha-ship.js）
    曲がった壁（塔・丸い城壁）は、面ごとに模様がずれないよう、WLU に点ごとの「壁にそった長さ」を入れてから面を作る（f.pu）。
-   描くのは js/game.js の landCol（点の印 vTx＝[壁にそった長さ, 0.34＋0.02×番号]） */
+   描くのは js/game.js の landCol（点の印 vTx＝[壁にそった長さ, 0.34＋0.02×番号。9と10だけ0.3465と0.353。0.5を超える印は「動く部品」の印で、形がずれるので使わない]） */
 let WLM=0,WLU=null,WLN=null;/* WLN＝点ごとの向き（丸い筒をなめらかに見せる。f.pn） */
 const wlm=(m,fn)=>{const o=WLM;WLM=m;try{return fn();}finally{WLM=o;}};
 // 面の点ごとの「壁にそった長さ」。大きい数だと模様が荒れるので、512m ごとに戻す
@@ -52,4 +53,26 @@ vec3 wallMat(vec3 a,int m,vec3 nl,float d,out vec3 dn){dn=vec3(0.);float up=nl.y
   a*=1.+(M.a-.5)*.30+(F.a-.5)*.16;a*=mix(1.,(.80+.36*st)*(.90+.2*s2),wl*rl);a=mix(a,dst,clamp(smoothstep(.45,.95,up)*(.30+.55*smoothstep(.35,.7,M.r)),0.,1.)*.75);
   vec3 T=fl>.5?vec3(1.,0.,0.):vec3(e.x,0.,e.y),B=fl>.5?vec3(0.,0.,1.):vec3(0.,1.,0.);float kb=1.-smoothstep(30.,140.,d);
   dn+=(T*g.x+B*g.y)*.75*kb+(T*(G.r-.5)+B*(G.a-.5))*.55+(T*(F.r-.5)+B*(F.b-.5))*.34*(1.-smoothstep(60.,260.,d));return max(a,vec3(0.));}
+uniform vec3 uShC,uShA,uShD,uShB; // ハルシャの船の軸：C・A＝曲がる前の点と向き、D・B＝曲がった後
+vec3 shipMat(vec3 a,int m,vec3 nl,float d,out vec3 dn){dn=vec3(0.);float up=nl.y,wl=1.-smoothstep(.5,.9,abs(up)),lum=dot(a,vec3(.333));vec3 w=abs(nl);
+  vec2 q;if(m==9){float s=dot(vLoc-uShC,uShA);s=mix(s,270.+dot(vLoc-uShD,uShB),smoothstep(0.,270.,s));q=vec2(s,(vTx.x-256.)*1.6);}else q=w.y>.7?vLoc.xz-uOrg:w.x>w.z?vLoc.zy-vec2(uOrg.y,0.):vLoc.xy-vec2(uOrg.x,0.);
+  vec2 dx=dFdx(q),dy=dFdy(q);float px=max(length(dx),length(dy));vec4 M=texture(uN1,q/67.),B=texture(uN1,q/231.+.37),F=texture(uN1,q/11.3),G=texture(uN1,q/2.9+.2);float kn=1.-smoothstep(120.,520.,d),kg=1.-smoothstep(25.,110.,d);vec2 h=vec2(dot(vLoc.xz-uOrg,vec2(.63,.77)),vLoc.y); // だれの横の場所は、面の向きで変えない（丸い筒が木目に見えるため）
+  float s1=texture(uN2,(m==9?vec2(q.x,h.y):h)/vec2(37.,190.)).a,s2=texture(uN2,(m==9?vec2(q.x,h.y):h)/vec2(9.7,71.)+.3).a;vec2 g=vec2(0.);
+  if(m==9){vec2 g1,g2;vec4 b1=wlPan(q,41.,63.,px,g1),b2=wlPan(q+vec2(13.,5.),17.,25.,px,g2);float k1=1.-smoothstep(3.,12.,px),k2=1.-smoothstep(.8,3.2,px);
+    // 板ごとの色の違い：濃い青・褪せた青・灰青
+    a*=1.+((b1.y-.5)*.24*k1+(b2.y-.5)*.10*k2);a=mix(a,a*vec3(.62,.76,.94),step(.78,b1.w)*.62*k1);a=mix(a,vec3(lum)*vec3(.80,1.02,1.26),step(b1.w,.13)*.4*k1);a=mix(a,a*vec3(.72,.82,.94),step(.92,b2.w)*.5*k2);a=mix(a,vec3(lum)*vec3(1.02,1.14,1.26),step(b2.w,.045)*.4*k2);
+    float l1=1.-smoothstep(.22,.22+max(px,.12),b1.z),l2=1.-smoothstep(.08,.08+max(px,.08),b2.z);a*=1.-.52*l1*k1*(.5+.8*M.g)-.40*l2*k2*smoothstep(.42,.62,M.g*.6+wh2(floor(b2.yw*37.))*.4);
+    // ふちの白いすれと、その下へ流れる錆
+    float e1=smoothstep(.3,.6,b1.z)*(1.-smoothstep(.9,1.5+2.*F.r,b1.z)),e2=smoothstep(.1,.25,b2.z)*(1.-smoothstep(.4,.8,b2.z));a=mix(a,vec3(.72,.80,.88)*(.55+.6*lum),clamp(e1*smoothstep(.46,.60,M.b*.6+F.a*.4)*k1*.62+e2*smoothstep(.52,.64,M.r*.5+F.g*.5)*k2*.42,0.,.7));
+    float kr=(1.-smoothstep(.10,.32,px));if(kr>0.){float on=smoothstep(.55,.65,b2.z)*(1.-smoothstep(1.35,1.5,b2.z));vec2 rv=fract(q/1.25)-.5;float r0=length(rv);a*=1.+kr*on*((1.-smoothstep(.13,.20,r0))*.40-(1.-smoothstep(.20,.33,r0))*.26);}
+    g=g1*l1*k1+g2*.5*k2*step(b2.z,.6);
+    // 白い飛沫のような剥げ
+    float ch=smoothstep(.62,.68,F.b*.62+G.r*.2+M.r*.2);a=mix(a,vec3(.70,.78,.86)*(.5+.7*lum),ch*.5*kn);}
+  // 大きな褪せ・雨だれ・錆・すす
+  a*=1.+(m==9?(B.g-.5)*.62+(M.a-.5)*.30:(B.g-.5)*.30+(F.a-.5)*.34)+(F.g-.5)*.24*kn+(G.g-.5)*.22*kg;a*=mix(1.,.66+.62*s1,wl*(m==9?.75:.12));a*=mix(1.,.80+.40*s2,wl*.7*kn);
+  float ru=smoothstep(.56,.76,s2*.42+M.b*.38+B.r*.24)*(m==9?.40:.26);a=mix(a,vec3(.34,.20,.13)*(.45+1.1*lum),ru*(.55+.7*F.r)*(.35+.65*wl));
+  if(m==9)a=mix(a,vec3(lum)*vec3(.50,.62,.98),smoothstep(.25,-.65,up)*.55);a*=mix(1.,.72+.2*M.g,smoothstep(.05,-.75,up)); // 腹の側の、すすと影
+  a=mix(a,vec3(.76,.62,.45)*(.45+.75*lum+.2*F.g),smoothstep(.62,.97,up)*smoothstep(.42,.62,M.r*.6+F.a*.4)*(m==9?.24:.3)); // 背に積もった砂
+  float kb=1.-smoothstep(60.,420.,d);vec3 T=normalize(cross(abs(nl.y)>.9?vec3(1.,0.,0.):vec3(0.,1.,0.),nl)),Q=cross(nl,T);if(m==9){T=uShA;Q=normalize(cross(nl,T));}
+  dn+=(T*g.x+Q*g.y)*.55*kb+(T*(M.r-.5)+Q*(M.b-.5))*.34+(T*(F.r-.5)+Q*(F.b-.5))*.42*kn+(T*(G.r-.5)+Q*(G.b-.5))*.4*kg;return max(a,vec3(0.));}
 `;
