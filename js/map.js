@@ -1386,7 +1386,7 @@ function valPyH(P,x,z){const ca=Math.cos(P.rot),sa=Math.sin(P.rot),dx=x-P.x,dz=z
 function valSurf(x,z){const k=valLv(x,z);let y=k>=0?VAL.LV[k].y:0;for(const P of VAL.PY)y=Math.max(y,valPyH(P,x,z));return y;}
 function valaParts(c){const R=rng(9901),Y=c.h,F=[],EMF=[];
   const mix=(a,b,t)=>lerp3(Array.isArray(a)?a:hx(a),Array.isArray(b)?b:hx(b),clamp(t,0,1)),mul=(a,k)=>(Array.isArray(a)?a:hx(a)).map(v=>clamp(v*k,0,255));
-  const face=(v,col,ref)=>{F.push(polyFace(v,col,ref));},efc=(v,col,ref)=>{EMF.push(polyFace(v,col,ref));};
+  const face=(v,col,ref)=>{const f=polyFace(v,col,ref);F.push(f);return f;},efc=(v,col,ref)=>{EMF.push(polyFace(v,col,ref));};
   const box=(x0,y0,z0,x1,y1,z1,col,top)=>{for(const f of boxPart(x0,y0,z0,x1,y1,z1,col,top?{top}:undefined).faces)F.push(f);};
   const obox=(x,z,w,d,an,y0,y1,col,top)=>{const ca=Math.cos(an),sa=Math.sin(an),q=(u,v)=>[x+u*ca-v*sa,z+u*sa+v*ca];
     const c4=[q(-w/2,-d/2),q(w/2,-d/2),q(w/2,d/2),q(-w/2,d/2)],ref=[x,(y0+y1)/2,z];
@@ -1500,7 +1500,7 @@ function valaParts(c){const R=rng(9901),Y=c.h,F=[],EMF=[];
   // ================= 黒煙（煙突から右上へ流れる大きなかたまり。ところどころ火の粉） =================
   const SMF0=F.length;{const S2=rng(6481),L=[];for(const[x,y,z,r,e]of VAL.SM){L.push([x,y,z,r,e]);if(r>16)for(let q=0;q<2;q++){const a=S2()*6.2832,b=S2()*1.5-0.35;L.push([x+Math.cos(a)*Math.cos(b)*r*0.72,y+Math.sin(b)*r*0.62,z+Math.sin(a)*Math.cos(b)*r*0.72,r*(0.42+S2()*0.22),e]);}}/* かたまりに小さなこぶを付けて、もくもくさせる */
     for(const[x,y,z,r,e]of L){const hy=clamp((y-430)/900,0,1),lo=mix(mix('#1c1817','#6a3020',clamp(0.75-hy*1.6,0,0.7)),'#3e3835',hy),hi=mix(mix('#3c3634','#565050',e),'#857d78',hy);ball(x,y,z,r,(b,j)=>mix(lo,hi,clamp(0.12+0.3*j-0.08*e,0,1)),false,0.86,9);}}const SMF=F.splice(SMF0),SPK0=EMF.length;for(const q of SMF)q.air=1; /* air＝宙にあるのが正しい物（煙・火の粉・浮いた輪）。js/seat.js の検査から外す */
-  for(let q=0;q<90;q++){const s=VAL.SM[Math.floor(R()*VAL.SM.length)],x=s[0]+(R()-0.5)*s[3]*1.6,y=s[1]-s[3]*0.5+(R()-0.5)*s[3],z=s[2]+(R()-0.5)*s[3]*1.6+s[3]*0.9,sz=0.8+R()*1.6;efc([[x-sz,y,z],[x+sz,y,z],[x+sz,y+sz*2,z],[x-sz,y+sz*2,z]],R()<0.5?'#ffb050':'#ff8030',[x,y,z-10]);}
+  for(let q=0;q<220;q++){const s=VAL.SM[Math.floor(R()*VAL.SM.length)],x=s[0]+(R()-0.5)*s[3]*1.6,y=s[1]-s[3]*0.5+(R()-0.5)*s[3],z=s[2]+(R()-0.5)*s[3]*1.6+s[3]*0.9,sz=0.3+R()*R()*0.8;efc([[x-sz,y,z],[x+sz,y,z],[x+sz,y+sz*2,z],[x-sz,y+sz*2,z]],R()<0.5?'#ffb050':'#ff8030',[x,y,z-10]);}
   for(let i=SPK0;i<EMF.length;i++)EMF[i].air=1;
   // ================= 世界の向きに回して、形に分ける =================
   const A=VAL.A,B=VAL.B,T=f=>{f.v=f.v.map(p=>valW(p[0],p[1]+Y,p[2]));if(f.pn)f.pn=f.pn.map(e=>[e[0]*A[0]+e[2]*B[0],e[1],e[0]*A[1]+e[2]*B[1]]);const n=f.n;f.n=[n[0]*A[0]+n[2]*B[0],n[1],n[0]*A[1]+n[2]*B[1]];if(f.vn)f.vn=f.vn.map(e=>[e[0]*A[0]+e[2]*B[0],e[1],e[0]*A[1]+e[2]*B[1],e[3],e[4],e[5]]);f.s=shadeOf(f.n);f.fc=valW(f.fc[0],f.fc[1]+Y,f.fc[2]);};

@@ -94,7 +94,7 @@ function valTerr(T,K){const{R,F,EMF,face,efc,mul,mix,obox}=T,{LV,rp,rr:rad,CAVE,
         else if(near){const n2=Math.floor(R()*4);for(let e=0;e<n2;e++){const s=rr(0.12,0.88),y=y0+rr(3,hW-5),w=0.6/L;if(Math.abs(s-0.5)<2.4/L)continue;sb(s-w*1.5,s+w*1.5,y-0.35,y,0.6,mul(col,1.1));q(s-w*1.35,s+w*1.35,y,y+2.1,0.2,mul(col,1.12));(R()<0.1?efc:face)([W(s-w,y,0.26),W(s+w,y,0.26),W(s+w,y+1.8,0.26),W(s-w,y+1.8,0.26)],R()<0.1?'#ffc070':DARK,ref);sb(s-w*1.6,s+w*1.6,y+2.1,y+2.35,0.95,mul(col,0.8));}}}}
     // 壁沿いの階段（下の段から上の段へ、壁に沿って上る）
     if(k>0&&R()<0.62){const tc=0.15*Math.PI+R()*0.7*Math.PI+(R()<0.25?Math.PI:0),dir=R()<0.5?1:-1,ns=Math.ceil(hW/1.15),rise=hW/ns,run=1.5,dt=run/rad(v,tc),mid=rp(v,tc+dir*dt*ns/2,8);if(!valInCave(mid,CAVE)){KO.push([mid[0],mid[1],ns*run/2+6]);wlm(1,()=>{for(let j=0;j<ns;j++){const t=tc+dir*dt*j,p=rp(v,t,6.2),p2=rp(v,t+dir*dt,6.2),an=Math.atan2(p2[1]-p[1],p2[0]-p[0]);obox(p[0],p[1],run+0.1,4.6,an,y0,y0+(j+1)*rise,mul(cW(1),0.94),mul(cW(1),1.14));const po=rp(v,t,9);obox(po[0],po[1],run+0.1,0.6,an,y0,y0+(j+1)*rise+1.1,mul(cW(2),0.88));}});}}}
-  valCrags(T,K);valGrand(T,K);}
+  valGrand(T,K);valCrags(T,K);}/* 大きな石段が先。岩の張り出しは、石段を避けて置く（縁石が岩に埋まって消えていた） */
 // 段の壁から張り出す大きな岩（1〜3段ぶん。頂は平ら。くりぬいた部屋の窓と口）
 function valCrags(T,K){const{R,F,face,efc,mul,mix,stick}=T,{LV,rp,CAVE,KO}=K,rr=(a,b)=>a+(b-a)*R(),NL9=LV.length,TT={F,Q:(p,q,h)=>[p,h,q]};let made=0;VAL.CP=[];
   for(let g=0;g<220&&made<54;g++){const k0=Math.floor(Math.pow(R(),1.5)*17),k1=Math.min(NL9-1,k0+(made<9?2:0)+(R()<0.55?1:0)+(k0<4&&R()<0.4?1:0)),tc=R()<0.75?rr(0.25,2.9):rr(2.9,6.5),v=LV[k0],w=(made<9?rr(60,96):rr(24,56))/v.R,m=rp(v,tc,6),hw=w*v.R*0.42;if(valInCave(m,CAVE)||valInCave(rp(v,tc-w/2,8),CAVE)||valInCave(rp(v,tc+w/2,8),CAVE)||KO.some(q=>Math.hypot(q[0]-m[0],q[1]-m[1])<q[2]+hw)||VAL.PY.some(P=>valPyH(P,m[0],m[1])>=0))continue;made++;
@@ -108,13 +108,15 @@ function valCrags(T,K){const{R,F,face,efc,mul,mix,stick}=T,{LV,rp,CAVE,KO}=K,rr=
     VAL.CP.push([rp(V1,tc,-5),yt,tc,v]);KO.push([m[0],m[1],hw*0.8]);}
   VAL.crags=made;
   // 大きな館：家の粒の間に、ほかの3〜5軒分の建物を置く（場所だけ先に取る。建てるのは valDecks）
-  VAL.BG=[];for(let g=0;g<260&&VAL.BG.length<34;g++){const k=1+Math.floor(Math.pow(R(),1.2)*17),v=LV[k],tc=R()<0.8?rr(0.2,2.95):rr(2.95,6.5),w=rr(18,30),d=rr(9,12),m=rp(v,tc,-(d/2+1.6));if(valLv(m[0],m[1])!==k||valInCave(m,CAVE)||KO.some(q=>Math.hypot(q[0]-m[0],q[1]-m[1])<q[2]+w*0.55)||VAL.PY.some(P=>valPyH(P,m[0],m[1])>=0))continue;KO.push([m[0],m[1],w*0.5]);VAL.BG.push([m[0],m[1],Math.atan2(m[1]-v.cz,m[0]-v.cx),d,w,rr(13,24),v.y,k]);}}
+  VAL.BG=[];for(let g=0;g<260&&VAL.BG.length<34;g++){const k=1+Math.floor(Math.pow(R(),1.2)*17),v=LV[k],tc=R()<0.8?rr(0.2,2.95):rr(2.95,6.5),w=rr(18,30),d=rr(9,12),m=rp(v,tc,-(d/2+1.6));if(valLv(m[0],m[1])!==k||VALTK.some(([a,k1])=>k<=k1+1&&Math.abs(Math.atan2(Math.sin(tc-a),Math.cos(tc-a)))*v.R<44+w*0.5)||valInCave(m,CAVE)||KO.some(q=>Math.hypot(q[0]-m[0],q[1]-m[1])<q[2]+w*0.55)||VAL.PY.some(P=>valPyH(P,m[0],m[1])>=0))continue;KO.push([m[0],m[1],w*0.5]);VAL.BG.push([m[0],m[1],Math.atan2(m[1]-v.cz,m[0]-v.cx),d,w,rr(13,24),v.y,k]);}}
+// 山の斜面を下りる太い管：[向き, いちばん上の段, 太さ]（管は js/town-walls.js の valLink が作る）
+const VALTK=[[0.42,17,2],[0.95,24,2.6],[1.2,14,1.7],[1.78,22,2.4],[2.2,15,1.9],[2.62,20,2.2],[-0.35,16,2],[-2.6,18,2.2],[3.02,13,1.8]];
 // 大きな石段：砂の地面から何段もまっすぐ上る。[向き, 下の段, 上の段, 幅, 色]
-function valGrand(T,K){const{R,face,efc,mul,obox}=T,{LV,rp,CAVE,KO}=K;VAL.GS=[];
+function valGrand(T,K){const{R,face,efc,mul,obox}=T,{LV,rp,CAVE,KO}=K;VAL.GS=[];VAL.GSK=[];
   for(const[t,k0,k1,w,c0]of[[1.62,0,3,15,'#dcc8a8'],[1.02,0,2,13,'#b4443a'],[2.24,2,7,11,'#d8a890'],[1.36,5,10,10,'#cf8f7c'],[2.82,0,4,12,'#dcc8a8'],[0.62,1,5,11,'#d6b094'],[1.9,10,15,9,'#c67f6c'],[4.5,0,4,12,'#dcc8a8']]){
     const E=[];{const p=rp(LV[k0],t,24);E.push([p[0],k0?LV[k0-1].y:0,p[1]]);}for(let k=k0;k<=k1;k++){const p=rp(LV[k],t,-0.5);E.push([p[0],LV[k].y,p[1]]);}
     if(E.some(e=>valInCave([e[0],e[2]],CAVE)||VAL.PY.some(P=>valPyH(P,e[0],e[2])>=0)))continue;VAL.GS.push(t);
-    for(let i=0;i+1<E.length;i++){const a=E[i],b=E[i+1],dx=b[0]-a[0],dz=b[2]-a[2],l=Math.hypot(dx,dz),ux=dx/l,uz=dz/l,h=b[1]-a[1],n=Math.round(h/0.95),X=(s,o,y)=>[a[0]+dx*s-uz*o,y,a[2]+dz*s+ux*o],mid=X(0.7,0,a[1]);KO.push([a[0]+dx*0.5,a[2]+dz*0.5,Math.max(l/2,w/2)+3]);
+    for(let i=0;i+1<E.length;i++){const a=E[i],b=E[i+1],dx=b[0]-a[0],dz=b[2]-a[2],l=Math.hypot(dx,dz),ux=dx/l,uz=dz/l,h=b[1]-a[1],n=Math.round(h/0.95),X=(s,o,y)=>[a[0]+dx*s-uz*o,y,a[2]+dz*s+ux*o],mid=X(0.7,0,a[1]);KO.push([a[0]+dx*0.5,a[2]+dz*0.5,Math.max(l/2,w/2)+6]);VAL.GSK.push([a[0]+dx*0.5,a[2]+dz*0.5,Math.max(l/2,w/2)+4]);
       wlm(1,()=>{for(let j=0;j<n;j++){const s0=j/n,s1=(j+1)/n,ya=a[1]+h*j/n,yb=a[1]+h*(j+1)/n,c=mul(c0,0.93+0.12*R());face([X(s0,-w/2,ya),X(s0,w/2,ya),X(s0,w/2,yb),X(s0,-w/2,yb)],mul(c,0.8),X(s0+1,0,ya));face([X(s0,-w/2,yb),X(s0,w/2,yb),X(s1,w/2,yb),X(s1,-w/2,yb)],mul(c,1.12),[mid[0],-999,mid[2]]);}
         for(const g of[-1,1]){const o=g*w/2,o2=g*(w/2+1.5),c=mul(c0,0.9);/* わきの壁と手すり */face([X(0,o2,a[1]-0.5),X(1,o2,a[1]-0.5),X(1,o2,b[1]+1.6),X(0,o2,a[1]+1.6)],c,mid);face([X(0,o,a[1]),X(1,o,b[1]),X(1,o,b[1]+1.6),X(0,o,a[1]+1.6)],c,X(0.5,g*99,(a[1]+b[1])/2));face([X(0,o,a[1]+1.6),X(1,o,b[1]+1.6),X(1,o2,b[1]+1.6),X(0,o2,a[1]+1.6)],mul(c,1.18),[mid[0],-999,mid[2]]);
           const p=X(0,g*(w/2+0.75),a[1]);obox(p[0],p[2],2.4,2.4,Math.atan2(uz,ux),a[1]-1,a[1]+3.2,mul(c0,0.98),mul(c0,1.15));}});
