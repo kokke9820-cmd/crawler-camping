@@ -259,7 +259,7 @@ void main(){vTx=vec2(0.);float c=cos(iA.w),s=sin(iA.w);vec3 q=aPos;q.y=q.y<0.?q.
   else if(m>1.5)k*=up(max(iC.y,0.));else if(m>.5)k*=up(iC.x);vCol=k;gl_Position=uVP*vec4(w.xyz-uC*uSh,1.);
   if(d>.5&&uSh<.5){vec3 e=uEye-w.xyz;float L=length(e);vec4 z=uVP*vec4(w.xyz+e/L*min(L*.4,.06+.0016*L),1.);gl_Position.z=z.z/z.w*gl_Position.w;}}`;
 const HSD={P:null,PS:null,bad:false,NM:['aPos','aNor','aCol','aKM','iA','iB','iC']};
-function hsInit(){HSD.P=mkProg(VS_HS,FS_MAIN);HSD.PS=mkProg(VS_HS,FS_SHD);gl.useProgram(HSD.P.p);for(const k in LDU)if(HSD.P.u[k])gl.uniform1i(HSD.P.u[k],LDU[k]);}
+function hsInit(){HSD.P=mkProg(VS_HS,FS_LOB);HSD.PS=mkProg(VS_HS,FS_SHD);gl.useProgram(HSD.P.p);for(const k in LDU)if(HSD.P.u[k])gl.uniform1i(HSD.P.u[k],LDU[k]);}
 function hsMesh(a,q){let m=a.m[q];if(m)return m;const g=hsGeo(a,q);m=a.m[q]={n:g.length/HSV,ib:gl.createBuffer(),vb:gl.createBuffer(),V:new Map()};gl.bindVertexArray(null);gl.bindBuffer(gl.ARRAY_BUFFER,m.vb);gl.bufferData(gl.ARRAY_BUFFER,g,gl.STATIC_DRAW);return m;}
 function hsVao(m,P,key,ib){let v=m.V.get(key);if(v)return v;v=gl.createVertexArray();gl.bindVertexArray(v);gl.bindBuffer(gl.ARRAY_BUFFER,m.vb);const at=(n,s,st,o,i)=>{const l=P.a[n];if(l==null||l<0)return;gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,s,gl.FLOAT,false,st*4,o*4);if(i)gl.vertexAttribDivisor(l,1);};at('aPos',3,HSV,0);at('aNor',3,HSV,3);at('aCol',3,HSV,6);at('aKM',2,HSV,9);gl.bindBuffer(gl.ARRAY_BUFFER,ib);at('iA',4,HSI,0,1);at('iB',4,HSI,4,1);at('iC',3,HSI,8,1);gl.bindVertexArray(null);m.V.set(key,v);return v;}
 // 見える所だけ集める。V＝見える範囲を決める関数、lod(距離)＝細かさ（-1＝描かない）
@@ -272,7 +272,7 @@ function hsEach(f){for(const c of(MAP.draws||MAP.cities)){if(c.HI&&c.HI.ok&&GM.c
 const HSTF=[2600,2600,2200,2600,900,1300,260,520]; // 木・草を描く距離
 let HSB=0;// 1コマに新しく作る形の数の上限
 function hsRun(D,P,key){for(const[a,q,ib,n]of D){let m=a.m[q];if(!m){if(HSB<=0){m=a.m[3]||a.m[2]||a.m[1]||a.m[0];if(!m)m=hsMesh(a,3);}else{HSB--;m=hsMesh(a,q);}}const l=hsVao(m,P,key+(ib._i||(ib._i=++HSD.id||(HSD.id=1))),ib);gl.bindVertexArray(l);gl.drawArraysInstanced(gl.TRIANGLES,0,m.n,n);}gl.bindVertexArray(null);}
-function hsDraw(sky,WM){if(HSD.bad||(typeof landTC==='function'&&landTC()))return;let any=0;hsEach(()=>any++);if(!any)return;if(!HSD.P)try{hsInit();}catch(e){console.warn('hs',e);HSD.bad=true;return;}HSB=3;
+function hsDraw(sky,WM){if(HSD.bad||(typeof landTC==='function'&&landTC()))return;let any=0;hsEach(()=>any++);if(!any)return;if(!HSD.P){if(!glBgK(VS_HS,FS_LOB)||!glBgK(VS_HS,FS_SHD))return;try{hsInit();}catch(e){console.warn('hs',e);HSD.bad=true;return;}}HSB=3;
   const P=HSD.P,u=P.u,ew=eyeWorld(),on=landOn()&&!!LAND.M,q=(LAND.q!=null?LAND.q:2),N=([70,105,150][q]||150)*TN.hsD,F=([260,400,560][q]||560)*TN.hsD;ldUni(P,on?1:0);gl.uniformMatrix4fv(u.uVP,false,VPm);gl.uniformMatrix4fv(u.uModel,false,WM);gl.uniform3fv(u.uLight,sky.light);gl.uniform3fv(u.uEye,eye);gl.uniform3fv(u.uFog,HAZE.map(v=>v/255));gl.uniform1f(u.uAlpha,1);gl.uniform4fv(u.uTint,[0,0,0,0]);gl.uniform1f(u.uNight,NIGHT);if(u.uFogOn)gl.uniform1f(u.uFogOn,CURFOG);if(u.uLD)gl.uniform3fv(u.uLD,LD);if(u.uHs)gl.uniform1f(u.uHs,1);if(u.uSh)gl.uniform1f(u.uSh,0);if(u.uC)gl.uniform3f(u.uC,0,0,0);
   const M=M4.mul(VPm,WM);
   hsEach(c=>{const dd=Math.hypot(c.x-VEH.x,c.z-VEH.z);if(dd>c.r+(c.far||1500)+300)return;if(u.uFogD)gl.uniform2fv(u.uFogD,fogD());
