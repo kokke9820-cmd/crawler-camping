@@ -1885,7 +1885,6 @@ function bipPad(P,q,fh,col,lv){if(legNew())return legFootP(P,'pad',q,fh,col);P.p
   const nb=8+lv;for(let i=0;i<nb;i++){const a=i/nb*Math.PI*2;P.push(boxPart(Math.cos(a)*q*.78-q*.04,-fh*.64,Math.sin(a)*q*.78-q*.04,Math.cos(a)*q*.78+q*.04,-fh*.58,Math.sin(a)*q*.78+q*.04,LGC.bolt));}
   for(let i=0;i<3;i++){const a=i/3*Math.PI*2+.5;P.push(beamPart([Math.cos(a)*q*.3,-fh*.1,Math.sin(a)*q*.3],[Math.cos(a)*q*.7,-fh*.6,Math.sin(a)*q*.7],q*.09,BIPC.steel));}}
 // 履帯の足（絵 IMG_1340）。履板は動かして別に描く
-function bipTrkDim(q,fh){const a=q*1.7,rr=fh*.48,cy=-fh*.5;return{a,rr,cy,Pm:4*a+2*Math.PI*rr};}
 function bipTrackBody(P,q,fh,col,lv){const B=(x0,y0,z0,x1,y1,z1,c,o)=>P.push(boxPart(x0,y0,z0,x1,y1,z1,c,o)),{a,rr,cy}=bipTrkDim(q,fh);
   B(-a,cy-rr*.8,-q*.48,a,cy+rr*.8,q*.48,'#26282a');
   for(let i=0;i<4;i++){const x=-a*.7+a*1.4*i/3;P.push(lgCyl('z',x,cy-rr*.42,0,rr*.42,-q*.5,q*.5,12,BIPC.gray));P.push(lgCyl('z',x,cy-rr*.42,0,rr*.16,-q*.56,q*.56,8,'#4a4e54'));}

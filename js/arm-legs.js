@@ -289,3 +289,5 @@ function blSkirt(P,col){const E=arMk(P),cv=arCol(shadeHex(col,.94),17),n=4,A=[];
 // 履帯の足首：すねの先を受ける軸受けと、車輪の台へ下りる梁
 function blTrkAnkle(P,q,col){const l=[],E=arMk(l),C=CWC,cv=arCol(col,18),A=[];E.cbox(-.42,-.36,-.3,.42,.08,.3,.03,C.D);for(const s of[-1,1]){E.pl([[-.48,-.4],[.48,-.4],[.5,-.05],[.3,.3],[-.3,.3],[-.5,-.05]],s>0?.3:-.4,s>0?.4:-.3,cv[s>0?0:1],.05,.015);E.lathe([0,.02,s*.4],'z',[[0,.2],[s*.03,.2],[s*.045,.17],[s*.045,.1],[s*.07,.09]],i=>i>2?C.S2:C.G2,18);for(let i=0;i<6;i++){const a=i/6*TAU;A.push([[Math.cos(a)*.145,.02+Math.sin(a)*.145,s*.445],[0,0,s],.018,.014,C.S]);}for(const x of[-.36,.36])A.push([[x,-.28,s*.4],[0,0,s],.024,.018,C.S]);E.cyl([s*.2,.2,0],[s*.44,-.32,0],.06,{f:.5,c:C.OC});}
   E.tube([-.46,-.3,0],[.46,-.3,0],.1,C.G2,12);for(const x of[-.3,.3])E.cbox(x-.05,-.46,-.42,x+.05,-.34,.42,.012,C.G2);arRiv(l,A);P.push(...clawScale(l,q));}
+// 二足の履帯の足の寸法（形を作る所と動かす所の両方が使う）
+function bipTrkDim(q,fh){const a=q*1.7,rr=fh*.48,cy=-fh*.5;return{a,rr,cy,Pm:4*a+2*Math.PI*rr};}

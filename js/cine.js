@@ -78,14 +78,16 @@ void main(){vec2 v=gl_FragCoord.xy/uRes;vec4 C=textureLod(uC,v,0.);float z=lin(t
  // 前照灯が照らす所（灯りの足もとも、弱く照らす）
  vec3 lamp=vec3(1.,.76,.44);if(uLn>0&&C.a>.5&&z<90.){vec3 p=uEye+r*z;float s=0.;for(int i=0;i<6;i++){if(i>=uLn)break;vec3 e=p-uLp[i].xyz;float r2=dot(e,e),r1=sqrt(r2)+.001;s+=smoothstep(uLd[i].w,mix(uLd[i].w,1.,.8),dot(e,uLd[i].xyz)/r1)/(1.+r2*.012)*uLp[i].w;s+=.34*smoothstep(-.05,.7,dot(e,uLd[i].xyz)/r1)/(1.+r2*.10)*uLp[i].w;}s*=.75;P+=(mix(P,vec3(lum(P)),.75)*4.+.015)*lamp*min(s,1.6);}
  // 逆光のふちの光：日の側のとなりが遠くへ抜けている所（車体や岩のふち）だけ、細く光らせる
- if(C.a>.5&&z<70.&&c>.05){vec2 o2=vec2(dot(uSun,uR),dot(uSun,uU));o2=o2/max(length(o2),.01)*2.2/uRes;float zn=lin(textureLod(uD,v+o2,0.).r);P+=uSC*.95*uL.x*smoothstep(.08,.35,(zn-z)/z)*smoothstep(.05,.8,c)*(1.-min(P,1.));}
+ if(C.a>.5&&z<70.&&c>.05){vec2 o2=vec2(dot(uSun,uR),dot(uSun,uU));o2=o2/max(length(o2),.01)*uG.w/uRes;float zn=lin(textureLod(uD,v+o2,0.).r);P+=uSC*.95*uL.x*smoothstep(.08,.35,(zn-z)/z)*smoothstep(.05,.8,c)*(1.-min(P,1.));}
  // 遠くの霞：日の側は明るく、反対側は少し沈む
  float D=z*rl,far=C.a>.5?1.-exp(-pow(D/uAir.x,uAir.y)):1.,wh=uL.x*min(gl*1.5+hg(c,.5)*.028,.75)*mix(.35,1.,sf);
  vec3 sun=uSC/max(max(uSC.r,uSC.g),max(uSC.b,.01)),hot=mix(sun,vec3(1.,.97,.9),.35)*uL.w;
  float a=far*wh*mix(1.,exp(-el*3.2),sky);P=P*(1.-a)+hot*a;B=B*(1.-a)+a;
  // 空：地平線の近くの、乾いた砂ぼこりの幕。遠い地面にも同じ幕をかけて、地平線の境目を溶かす
  // 地面をはう砂ぼこりの層：100〜150m先の丘の端までに厚くして、600m以上先の奥との段差を溶かす。遠い岩山は、高い所もうっすら霞ませる
- float lw=min(1.,uK.w*1.5),gv=(C.a>.5?smoothstep(mix(48.,8.,uWk),mix(135.,95.,uWk),D):uWk)*exp(-abs(d.y)*mix(11.,4.,uWk))*lw,vl=(C.a>.5?smoothstep(mix(110.,6.,uWk),mix(1100.,85.,uWk),D):1.)*uK.w*exp(-abs(d.y)*mix(9.,5.,uWk));vl=max(vl,gv);if(C.a>.5)vl=max(vl,.55*lw*smoothstep(1500.,6000.,D));vec3 dust=mix(uHz,hot*.92,min(.6,wh*.8));P=P*(1.-vl)+dust*vl;B=B*(1.-vl)+vl;
+ // 層は地面の近くにだけある：高い所から見下ろすとき（uEye.y＝車両の地面からの高さ）と、高い物の上の方では薄くする。向きだけで決めると、街の壁に水平の白い帯が出る。ずっと遠くと砂嵐では、空と合わせるため高さで変えない
+ float hk=mix(28./(28.+max(uEye.y-8.,0.)),1.,uWk*.8),ht=C.a>.5?mix(exp(-max(uEye.y+d.y*D-6.,0.)/32.),1.,max(smoothstep(900.,3500.,D),uWk)):1.;hk*=ht;
+ float lw=min(1.,uK.w*1.5),gv=(C.a>.5?smoothstep(mix(48.,8.,uWk),mix(135.,95.,uWk),D):uWk)*exp(-abs(d.y)*mix(11.,4.,uWk))*lw*hk,vl=(C.a>.5?smoothstep(mix(110.,6.,uWk),mix(1100.,85.,uWk),D):1.)*uK.w*exp(-abs(d.y)*mix(9.,5.,uWk))*hk;vl=max(vl,gv);if(C.a>.5)vl=max(vl,.55*lw*smoothstep(1500.,6000.,D));vec3 dust=mix(uHz,hot*.92,min(.6,wh*.8));P=P*(1.-vl)+dust*vl;B=B*(1.-vl)+vl;
  // 日の円盤：砂嵐のときは白い円だけが見える
  if(uL.y>.001&&dot(uSun,uW)>.05){float s=length(r-uSun/max(dot(uSun,uW),.05)),k=sky*uL.y*(smoothstep(.0175,.0095,s)+.80*exp(-s*24.)+.30*exp(-s*5.5));k=min(k,1.);P=P*(1.-k)+mix(hot,mix(sun,vec3(1.,.98,.93),.8)*max(uL.w,.97),smoothstep(.03,.012,s))*k;B=B*(1.-k)+k;}
  // 手前の空気
@@ -137,6 +139,6 @@ function cineEnd(sky){const N=CINE,P=PEN;if(!N.act)return;cineAbort();const w=N.
     gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.SRC_ALPHA);for(let i=n-1;i>0;i--){const u=go(N.p.ups,b[i-1],[['uC',b[i].t]]);gl.uniform4f(u.uP,.6,0,0,0);tri();}gl.disable(gl.BLEND);}
   {const u=go(N.p.fin,null,[['uC',P.tc],['uD',P.td],['uV',N.v1.t],['uB',b[0].t]]),sun=clamp(k*1.25-.1,0,1)*(1-.9*wd);
     gl.uniform2f(u.uVR,N.v1.w,N.v1.h);gl.uniform3fv(u.uHz,HAZE.map(v=>v/255));const sc=LAND.sc.map((v,i)=>v*sky.light[i]*(k*.9+.1));gl.uniform3fv(u.uSC,sc);gl.uniform3fv(u.uAm,HAZE.map(v=>v/255));gl.uniform3f(u.uAir,LAND.air[0]*.8,LAND.air[1],0);
-    gl.uniform4f(u.uG,TN.cnSat*(1-.38*nt),TN.cnCon,TN.cnGrn*.035,0);gl.uniform4f(u.uK,TN.cnBlm*(.36+.19*nt),TN.cnVig,1.5+1.6*st,Math.min(.96,TN.cnDust*(.58*(1-wd)*(1-.25*nt)+.9*st)));
+    gl.uniform4f(u.uG,TN.cnSat*(1-.38*nt),TN.cnCon,TN.cnGrn*.035,Math.max(1,2.2*LITEH.k)/* ふちの光の幅：粗く描くときも、画面での太さを変えない */);gl.uniform4f(u.uK,TN.cnBlm*(.36+.19*nt),TN.cnVig,1.5+1.6*st,Math.min(.96,TN.cnDust*(.58*(1-wd)*(1-.25*nt)+.9*st)));
     gl.uniform4f(u.uL,TN.cnGlow*Math.max(sun,.8*st*(1-nt)),TN.cnGlow*Math.max(sun,st*(1-nt)*.9)*(1-wd),TN.cnShft,clamp(lt*1.15,.12,1.05));lamps(u);gl.uniform1f(u.uWk,clamp(Math.max(st,wk),0,1));tri();}
   gl.enable(gl.BLEND);gl.enable(gl.DEPTH_TEST);gl.enable(gl.POLYGON_OFFSET_FILL);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.bindVertexArray(null);gl.activeTexture(gl.TEXTURE0);}

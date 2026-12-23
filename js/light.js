@@ -3,12 +3,29 @@
    1. 描く回数：さわっていない間は1秒に約30回、時間を止めている間は約5回だけ描く。さわっている間・視点が動いている間は毎回描く。
    2. 細かさ：視点を動かしている間に描くのが追いつかない端末だけ、描く細かさを自動で下げる。手を止めるとすぐ元の細かさで描き直す。
    3. 部品の絵のボタン：一覧を開いたときは空の枠を先に出し、見えている物から1つずつ描いて入れる（前は全部描き終わるまで画面が止まった）。
-   運転中と、重さを測っている間は、1と2は働かない。 */
+   重さを測っている間は、1と2は働かない。運転中は、下の DR が別に決める。 */
 {const S={in:0,cam:'',mv:0,dr:0,rt:0,iv:[],lv:0,ok:0,lock:0},LV=[1,.8,.62];
   const wake=()=>{S.in=performance.now();};
   for(const e of['pointerdown','pointermove','pointerup','pointercancel','wheel','keydown','keyup','click','input','change','resize','visibilitychange'])addEventListener(e,wake,{capture:true,passive:true});
+  /* 運転中の細かさ（作者の指示 2026-12-23「運転したり動かすの場面での重さ」）：1秒30コマに届かない端末だけ、描く細かさを段階で下げる。
+     重さの大半は、画面の点1つずつの色と光の計算で、点の数にほぼ比例するため。画面の点の細かさ（CSSの1点）より粗くはしない。
+     余りが続いたら1段だけ戻し、戻して重くなったら、その段には戻さない。決まった段は端末に覚える（crawlerDriveK） */
+  const DV=[1,.85,.72,.6,.5],DR={lv:0,a:[],ok:0,top:0,t:0,up:0,on:0,
+    k(){return LITEH.fine?1:Math.min(1,Math.max(DV[DR.lv],1/DPR));},
+    off(){if(DR.on){DR.on=0;LITEH.ms=0;}},
+    step(gap){const t=performance.now();if(!DR.on){DR.on=1;DR.t=t;DR.a=[];}
+      if(PERF.auto)return PERF.auto.k||(PERF.auto.k0=PERF.auto.k0||DR.k());
+      if(GLdirty||gap>2500||document.hidden||t-DR.t<1200)return DR.k();// 入った直後と、止まった分は数えない
+      DR.a.push(gap);const s=DR.a.reduce((x,y)=>x+y);if(DR.a.length<6||s<700)return DR.k();
+      const m=DR.a.slice().sort((x,y)=>x-y)[DR.a.length>>1];DR.a=[];LITEH.ms=m;if(LITEH.fine)return 1;
+      if(m>36){DR.ok=0;if(DR.lv<DV.length-1&&DV[DR.lv]>1/DPR){if(DR.up)DR.top=DR.lv+1;DR.lv=Math.min(DV.length-1,DR.lv+(m>75?2:1));DR.t=t-700;keep();}DR.up=0;}
+      else if(m<18.5&&DR.lv>DR.top){if(++DR.ok>12){DR.ok=0;DR.lv--;DR.up=1;DR.t=t-700;keep();}}else{DR.ok=0;}
+      if(DR.up&&m<=36&&++DR.up>6)DR.up=0;return DR.k();}},keep=()=>{try{localStorage.setItem('crawlerDriveK',DR.lv);}catch(e){}};
+  try{DR.lv=clamp(+localStorage.getItem('crawlerDriveK')||0,0,DV.length-1);LITEH.fine=localStorage.getItem('crawlerDriveFine')==='1';}catch(e){}
+  LITEH.fineSet=v=>{LITEH.fine=!!v;DR.a=[];try{localStorage.setItem('crawlerDriveFine',v?'1':'0');}catch(e){}};LITEH.DR=DR;
   LITEH.skip=now=>{const gap=now-S.rt;S.rt=now;
-    if(DRIVE.on||PERF.on||document.body.classList.contains('titling')){LITEH.k=1;S.cam='';return false;}
+    if(DRIVE.on&&!document.body.classList.contains('titling')){S.cam='';LITEH.k=DR.step(gap);return false;}DR.off();
+    if(PERF.on||document.body.classList.contains('titling')){LITEH.k=1;S.cam='';return false;}
     const c=[cam.yaw,cam.pitch,cam.dist,cam.tx,cam.ty,cam.tz].join(),t=performance.now(),mv=c!==S.cam;
     if(mv){if(S.cam&&t-S.mv<120&&gap<150){ // 続けて動いている間だけ、間隔を測る（組み直しで止まった分は数えない）
         S.iv.push(gap);if(S.iv.length>=10){const a=S.iv.reduce((x,y)=>x+y)/S.iv.length;S.iv=[];
@@ -99,3 +116,15 @@ afterLoad(()=>{let K='',KB='',W0=null,END=0;
   sgrabEnd=function(){if(rq)cancelAnimationFrame(rq);run();END++;try{return _e.apply(this,arguments);}finally{END--;}};
   save=function(){if(sgrab&&sgrab.moved&&LITEH.part!==0)return;return _s.apply(this,arguments);};
 });
+
+/* ---- 運転中に何が重いか調べる（「📊 重さを測る」のボタン） ----
+   1つずつ描くのをやめて、1コマの時間がどれだけ減るかを測る。端末ごとに重い所が違い、作者の端末でしか確かめられないため */
+{let sv=null;const T=[['そのまま'],['細かさを半分',A=>{A.k=Math.max(.25,A.k0*.5);}],['「映画」の仕上げなし',()=>{sv.c=CINE.on;CINE.on=false;},()=>{CINE.on=sv.c;}],['車両なし',()=>{sv.v=drawVehBody;drawVehBody=()=>{};},()=>{drawVehBody=sv.v;}],['大型ブロックなし',()=>{sv.b=drawBlocks;drawBlocks=()=>{};},()=>{drawBlocks=sv.b;}],['地面なし',()=>{sv.t=landTerrain;landTerrain=()=>{};},()=>{landTerrain=sv.t;}],['車の影の描き直しなし',()=>{sv.s=ldVehShadow;ldVehShadow=()=>{};},()=>{ldVehShadow=sv.s;}],['そのまま（2回目）']];
+  const off=A=>{if(A.on){const f=T[A.i][2];A.k=0;A.on=0;if(f)f();}},med=a=>a.slice().sort((x,y)=>x-y)[a.length>>1]||0,ui=()=>{const e=document.getElementById('perfWhy');if(e)e.innerHTML=(PERF.auto&&PERF.auto.why?'<div>調べています…（'+T[PERF.auto.i][0]+'）</div>':'')+(PERF.why||[]).map(r=>'<div>'+r.n+'：'+r.ms.toFixed(0)+'ms</div>').join('');};
+  LITEH.whyGo=()=>{if(!DRIVE.on){toast('運転中に押してください（「▶ 運転する」を押してから）');return;}if(PERF.auto)return;PERF.why=[];PERF.n=1;sv={};PERF.auto={why:1,i:0,t0:0,a:[],b:[],on:0};ui();};
+  LITEH.whyEnd=()=>{const A=PERF.auto;if(A&&A.why)off(A);PERF.auto=null;};
+  LITEH.why=(now,ms,js)=>{const A=PERF.auto;if(!DRIVE.on){LITEH.whyEnd();ui();toast('運転をやめたので、調べるのを止めました');return;}
+    if(!A.t0){A.t0=now;A.a=[];A.b=[];const f=T[A.i][1];A.on=1;if(f)f(A);ui();return;}
+    if(now-A.t0<1000)return;A.a.push(ms);A.b.push(js);if(now-A.t0<3400||A.a.length<5)return;
+    PERF.why.push({n:T[A.i][0],ms:med(A.a),js:med(A.b),px:glc.width+'×'+glc.height});off(A);A.t0=0;if(++A.i>=T.length){PERF.auto=null;ui();perfShow();toast('調べ終わりました。「文章でコピー」で結果を貼り付けられます');}};
+  LITEH.whyText=()=>PERF.why&&PERF.why.length?['','■ 何が重いか（1つずつ外して測った、1コマの時間の真ん中の値）',...PERF.why.map(r=>`${r.n}：${r.ms.toFixed(1)}ms（うち計算 ${r.js.toFixed(1)}ms・描いた細かさ ${r.px}）`)]:[];}
