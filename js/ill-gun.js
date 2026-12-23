@@ -267,6 +267,6 @@ const IAG={
 const IAGN={w_iatier:['二段の巨大砲塔','tier',{r:900,d:110,p:180,f:.16,v:900,s:.0035,k:'laser'},9],w_iasix:['六つ穴の太砲の砲塔','six',{r:750,d:85,p:140,f:.28,v:700,s:.0045,k:'he'},7],w_iaboat:['舟形の覆いの砲塔','boat',{r:850,d:80,p:150,f:.25,v:900,s:.004,k:'laser'},7],w_ialamp:['六灯の塔の砲塔','lamp',{r:800,d:70,p:150,f:.33,v:820,s:.004,k:'he'},7.5],
   w_iarail:['角筒のレール砲の砲塔','rail',{r:1100,d:130,p:240,f:.12,v:1500,s:.0025,k:'rail'},9],w_iagat:['丸い砲塔の回転砲','gat',{r:550,d:9,p:45,f:14,v:900,s:.012,k:'ac'},4.5],w_iaflat:['幅広の平たい砲塔','flat',{r:600,d:26,p:80,f:2.2,v:850,s:.007,k:'ac'},6],w_iawing:['翼付きの長砲の砲塔','wing',{r:1000,d:120,p:200,f:.13,v:900,s:.003,k:'he'},8]};
 for(const [k,[n,g,st,wt]] of Object.entries(IAGN)){const fn='ia_'+g,D=IAG[g];
-  TURNFN[fn]=function(cx,cz,top,B,U,it){const S=wszOf(it),a=clamp(+(it&&it.el)||0,-30,60)*Math.PI/180,c=Math.cos(a),s=Math.sin(a),[px,py]=D.ax,T=p=>[cx+p[0]*S,top+p[1]*S,cz-p[2]*S];w4ring(cx,cz,top,B,S);
-    D.f(ckOn(p=>{U.push(p);},T,S),ckOn(p=>{U.push(p);},p=>T([px+(p[0]-px)*c-(p[1]-py)*s,py+(p[0]-px)*s+(p[1]-py)*c,p[2]]),S),iaCol(),S);};
+  TURNFN[fn]=function(cx,cz,top,B,U,it){const S=wszOf(it),a=clamp(+(it&&it.el)||0,-30,60)*Math.PI/180,c=Math.cos(a),s=Math.sin(a),[px,py]=D.ax,T=p=>[cx+p[0]*S,top+p[1]*S,cz-p[2]*S];w4ring(cx,cz,top,B,S);const n0=U.length;
+    D.f(ckOn(p=>{U.push(p);},T,S),ckOn(p=>{U.push(p);},p=>T([px+(p[0]-px)*c-(p[1]-py)*s,py+(p[0]-px)*s+(p[1]-py)*c,p[2]]),S),iaCol(),S);iaWear(U,n0,iaSd(k),{q:Math.sqrt(S)});};
   T8N[k]=[n,fn,st,wt];ITEMS[k]={tab:'武装',name:n,cat:'屋外',w:2,d:2,col:'#7d8a5c',wt,pw:1,cf:0,wsz:1,t8:1,turn:{fn,anim:'turret'}};WSTAT[k]=st;ELEVOK.add(fn);EDGET[WPN_PRE+k]=Object.assign({},EDGET[WPN_PRE+'cannon'],{name:n,w:k});if(JOBS.gunner&&!JOBS.gunner.furn.includes(k))JOBS.gunner.furn.push(k);}
