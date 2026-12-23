@@ -241,7 +241,7 @@ let cbSprV=null;
     ctx.globalAlpha=clamp(t.life/0.4,0,1);ctx.lineWidth=3;ctx.strokeStyle='rgba(20,16,12,0.85)';ctx.strokeText(t.s,s[0],s[1]);ctx.fillStyle=t.c;ctx.fillText(t.s,s[0],s[1]);}ctx.globalAlpha=1;};}
 // 動き：試験場の端で反対側へ戻る代わりに、相手がいる間は端で止まる
 {const _d=driveStep;driveStep=function(dt,last){const ox=VEH.x,oz=VEH.z;_d(dt,last);
-  if(CB.opp&&TC.loc&&(Math.abs(VEH.x-ox)>30||Math.abs(VEH.z-oz)>30)){VEH.x=ox;VEH.z=oz;VEH.v=0;}
+  if(CB.opp&&TC.on&&TC.loc&&(Math.abs(VEH.x-ox)>30||Math.abs(VEH.z-oz)>30)){VEH.x=ox;VEH.z=oz;VEH.v=0;}
   try{cbStep(dt);}catch(e){console.error(e);}try{cbRepairStep(dt);}catch(e){console.error(e);}};}
 
 // ---- 直す（5）：走りながら（修理台と整備士と予備部品）・都市でお金・試験場のボタン ----
