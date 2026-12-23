@@ -4,7 +4,7 @@
    vehicle-late.js の登録の表（T8N・BONK・SPG・TIRET・HUBN・LEGT）を使うので、sample-art.js の後に読む。
    絵の特徴：角を落とした多面の装甲・面のふちに並ぶ大きな鋲・黒い縁の色とりどりの灯り・小さな傷と板の段。
    マーク・文字・数字は付けない（作者の決まり） */
-const IAC={K:'#16181a',G:'#3a3e43',G2:'#555b61',S:'#9aa0a4',BL:'#434a55',BL2:'#5c646f',BG:'#7a8685',OC:'#a58d48',RU:'#5e4238',CU:'#875a3c',TN:'#a89a78',WH:'#b3ae9a',
+const IAC={K:'#16181a',G:'#3a3e43',G2:'#555b61',S:'#9aa0a4',BL:'#434a55',BL2:'#5c646f',BG:'#7a8685',OC:'#a58d48',RU:'#5e4238',CU:'#7a5a46',TN:'#a89a78',WH:'#b3ae9a',
   cy:'#4cc4f4',bl:'#3f8cf4',rd:'#ff3242',or:'#ff8a28',am:'#f0b030',gr:'#38dca0',wh:'#eaf6ff'};
 const iaCol=()=>({c:shadeHex(CAB,1.02),hi:shadeHex(CAB,1.15),lo:shadeHex(CAB,.85),dk:shadeHex(CAB,.62)});
 const iaV={s:(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],x:(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],d:(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],l:a=>Math.hypot(a[0],a[1],a[2])};
@@ -94,9 +94,9 @@ function iaWear(P,n0,sd,o){o=o||{};const q=o.q||1,kk=o.k==null?1:o.k,R=t9Rn((sd|
       // ひび：真ん中を外した1点から、とがった細い筋
       const f=p.faces.reduce((a,b)=>b.v.length>a.v.length?b:a),A=iaBig(f);if(A.r>.045*q&&R()<.3){const e=A.e,u=A.u,s=add(add(A.c,e,(R()-.5)*A.r*.8),u,(R()-.5)*A.r*.8),L=[],a0=R()*6;for(let k=0;k<5;k++){const a=a0+k*1.257+R()*.6,l=A.r*(.35+R()*.45),d=add(add([0,0,0],e,Math.cos(a)),u,Math.sin(a)),t=add(add([0,0,0],e,-Math.sin(a)),u,Math.cos(a)),b=add(s,d,l);if(!iaInF(f,b,.004))continue;const w=.0035*q;L.push(iaFl(f,[add(s,t,w),add(s,t,-w),b],off?'#8f9a94':'#3a3a30',.004));}if(L.length)W.push(L);}
       continue;}
-    if(p.win||p.glass||p.wr)continue;p.dirt=p.dirt||(R()<.09?2:1);p.iaD=1;const sm=p.sm||p.faces.length>90;if(p.faces.length>420)continue;
+    if(p.win||p.glass||p.wr)continue;p.dirt=p.dirt||(R()<.12&&p.faces.length<60&&Math.max(...p.faces.map(f=>iaBig(f).a))<.07*q*q?2:1);p.iaD=1;const sm=p.sm||p.faces.length>90;if(p.faces.length>420)continue;
     // 板1枚の部品：ときどき、別の車両から持ってきた色の違う板にする
-    for(const f of p.faces){if(!f.v||f.v.length<4||f.v.length>10)continue;const A=iaBig(f);if(A.a<.022*q*q||Math.min(A.w,A.h)<.09*q)continue;const l=iaLum(f.c);if(l<.09||sm&&R()<.45)continue;const c=iaHx(f.c),S=[],T=[],up=V.d(f.n,U),big=A.a>.1*q*q;
+    for(const f of p.faces){if(!f.v||f.v.length<4||f.v.length>10)continue;const A=iaBig(f);if(A.a<.022*q*q||Math.min(A.w,A.h)<.09*q)continue;const l=iaLum(f.c);if(l<.09||sm&&R()<.45||f.v.some(v=>Math.abs(V.d(V.s(v,f.fc),f.n))>.005))continue;const c=iaHx(f.c),S=[],T=[],up=V.d(f.n,U),big=A.a>.1*q*q;
       // 褪せた所
       if(big&&R()<.6*kk){const r=Math.min(A.w,A.h)*(.2+R()*.2),m=add(add(A.c,A.e,(R()-.5)*A.w*.4),A.u,(R()-.5)*A.h*.35),B=[];for(let k=0;k<9;k++){const a=k*.698,b=add(add(m,A.e,Math.cos(a)*r*(1+R()*.7)),A.u,Math.sin(a)*r*(.55+R()*.4));if(iaInF(f,b,.012*q))B.push(b);}if(B.length>5)S.push(iaFl(f,B,mixHex(c,R()<.65?'#b9ad8c':'#47402f',.26),.0012));}
       // 当て板
@@ -117,6 +117,18 @@ function iaFl(f,B,c,h){const n=f.n,V=iaV,o=f.fc,P=B.map(p=>{const d=V.d(V.s(p,o)
 function iaQ(f,a,b,h0,h1,c){const n=f.n,V=iaV,g=(p,h)=>{const d=V.d(V.s(p,f.fc),n);return[0,1,2].map(k=>p[k]-n[k]*(d-h));};const v=[g(a[0],h0),g(a[1],h0),g(b[1],h1),g(b[0],h1)];return polyFace(v,c,f.fc);}
 // 塗装で「きれい」を選んだとき：跡と汚れを外す
 function iaClean(P){for(const p of P){if(!p)continue;if(p.wr)p.faces=[];if(p.iaD)p.dirt=0;}}
+// 板のすき間からのぞく、奥の機械：大きさの違うます目に割り、箱・管・ひだ・ふた・消えた目を入れる。F の面の y0〜y1、z0〜z1。o.t＝ます目の大きさ、o.h＝出っ張り
+function iaMach(F,y0,y1,z0,z1,sd,C,o){o=o||{};const K=IAC,q=o.q||1,t=(o.t||.15)*q,H=(o.h||.075)*q,R=t9Rn((sd|0)*97+11),cs=[C.c,C.lo,C.lo,K.G2,K.BL2,K.G,K.RU,C.hi,'#54564f'];F.panel(y0,y1,z0,z1,.008*q,'#1b1c1a',.002,.012*q);
+  const cell=(a,b,c,d)=>{const g=.007*q,h=b-a,w=d-c;if((h>t*1.5||w>t*1.5)||(h>t*.9&&w>t*.9&&R()<.5)){const u=.34+R()*.32;if(h>w){cell(a,a+h*u,c,d);cell(a+h*u,b,c,d);}else{cell(a,b,c,c+w*u);cell(a,b,c+w*u,d);}return;}a+=g;b-=g;c+=g;d-=g;const y=(a+b)/2,z=(c+d)/2,H2=(b-a)/2,W2=(d-c)/2,m=Math.min(H2,W2),k=R(),cc=cs[Math.floor(R()*cs.length)],e=H*(.35+R()*.75);if(m<.012*q)return;
+    if(k<.36){F.panel(a,b,c,d,e,cc,.008*q,m*.28);if(m>.03*q)F.panel(a+m*.45,b-m*.45,c+m*.45,d-m*.45,e+.011*q,shadeHex(cc,R()<.5?1.14:.8),.004*q,m*.15);}
+    else if(k<.55){const v=W2>H2,n=m>.045*q?3:2,r=m/n*.86;for(let i=0;i<n;i++){const s=(i-(n-1)/2)*2*m/n,c2=i%2?K.G2:cc;const x=Math.min(e*.5,r*.85);if(v)F.tube([x,y+s,c],[x,y+s,d],r,c2,8);else F.tube([x,a,z+s],[x,b,z+s],r,c2,8);}}
+    else if(k<.68){const v=W2>H2,L=v?W2:H2,n=Math.max(2,Math.round(L/(.022*q)));F.panel(a,b,c,d,e*.45,shadeHex(cc,.8),.004*q,.006*q);for(let i=0;i<n;i++){const s=-L+(i+.5)*2*L/n,j=L/n*.5;if(v)F.panel(a+m*.2,b-m*.2,z+s-j,z+s+j,e,cc,.003*q,.003*q);else F.panel(y+s-j,y+s+j,c+m*.2,d-m*.2,e,cc,.003*q,.003*q);}}
+    else if(k<.82){F.panel(a,b,c,d,e*.4,shadeHex(cc,.75),.005*q,m*.2);F.lathe([0,y,z],'x',[[e*.3,m*.9],[e*.8,m*.9],[e*.86,m*.66],[e*1.15,m*.6],[e*1.2,m*.36]],i=>i<2?cc:i<4?K.G2:K.G,12);}
+    else if(k<.9){F.panel(a,b,c,d,e*.6,cc,.006*q,m*.25);iaEye(F.at(e*.6,0,0),y,z,m*.5,['#38444a','#4a3a30','#38444a','#c07a3a'][Math.floor(R()*4)],{c:K.G,d:.02*q});}
+    else F.path([[0,a+m*.3,c+m*.3],[e*1.1,y,c+m*.6],[e*1.1,y,d-m*.6],[0,b-m*.3,d-m*.3]],m*.24,R()<.4?K.CU:K.K,6,4);};
+  cell(y0+.008*q,y1-.008*q,z0+.008*q,z1-.008*q);}
+// 四方の縁：幅 w、高さ h の枠
+const iaFrm=(F,y0,y1,z0,z1,w,h,c)=>{const b=Math.min(w,h)*.3;F.panel(y0-w,y0,z0-w,z1+w,h,c,b,b);F.panel(y1,y1+w,z0-w,z1+w,h,c,b,b);F.panel(y0,y1,z0-w,z0,h,c,b,b);F.panel(y0,y1,z1,z1+w,h,c,b,b);};
 const iaSd=s=>[...String(s)].reduce((a,c)=>(a*31+c.charCodeAt(0))%99991,7);
 // 塗装：「きれい」（汚れ0）をはっきり選んで塗ったときは cl=1 を付けて覚え、跡と汚れを外す。色だけ変えたときは跡を残す
 {const own=()=>[...items].some(o=>/^(w_ia|ir_)/.test(o.t))||(CFG.bs||[]).some(b=>/^tAtt_sp_i[ab]_/.test(b.e||''))||/^ia_/.test((CFG.bon||{}).k||''),_b=ptBrush;ptBrush=function(){const v=_b.apply(this,arguments);if(v===null||PB.d!==0||PB.erase||!own())return v;return typeof v==='string'?{c:[v],p:'solid',m:'plain',d:0,cl:1}:Object.assign({},v,{cl:1});};
