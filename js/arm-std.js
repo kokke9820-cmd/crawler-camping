@@ -124,9 +124,9 @@ function arRun(E,P,x0,x1,y,z,D){for(const s of[-1,1]){E.tube([x0-.03,y+.035,s*z]
 function arBig(P,E0,L,w,f,sz,i,cv,st){const E=arMk(P),q=1/f,lamp=(x,y,z,b)=>{if(b)E.cbox(x-.07*q,b,-Math.abs(z)-.05*q,x+.07*q,y-.03*q,Math.abs(z)+.05*q,.01*q,CWC.G2);E.cbox(x-.055*q,y-.05*q,z-.075*q,x+.055*q,y+.02*q,z+.075*q,.01*q,CWC.K);cyGlow(E.cbox(x-.04*q,y+.018*q,z-.058*q,x+.04*q,y+.045*q,z+.058*q,.008*q,LGC.lamp));};
   if(sz<2)return;const yt=w*.53;
   const bl={frame:w*.3,tele:w*.22,twin:w*.28}[st];if(i===1)lamp(L*.68,yt,w*.2,bl);else lamp(L*.3,yt,-w*.2,bl);
-  if(sz>=3){for(const s of[-1,1]){const B=E.side(s,w*.485);B.hatch(-w*.27,-w*.09,L*.5-.11,L*.5+.11,cv[2],{t:.03});}
+  if(sz>=3){if(st!=='girder'&&st!=='frame')for(const s of[-1,1]){const B=E.side(s,w*.485);B.hatch(-w*.27,-w*.09,L*.5-.11,L*.5+.11,cv[2],{t:.03});}
     const Z=E.sub(p=>[L-.52*w+p[1],yt+p[0]-.005,p[2]]);Z.stripe(-.05,.05,-w*.3,w*.1,4,0,.012);}
-  if(sz>=4){for(const s of[-1,1]){const B=E.side(s,w*.5);for(let k=0;k<Math.round(L/(.34*q));k++){const x=.5*w+k*.34*q;if(x>L-.6*w)break;B.path([[-.02,-w*.36,x-.13*q],[.09*q,-w*.36,x-.12*q],[.09*q,-w*.36,x+.12*q],[-.02,-w*.36,x+.13*q]],.014*q,CWC.OC,6,1);}}}
+  if(sz>=4){for(const s of[-1,1]){const B=E.side(s,w*.5);if(st!=='armor')B.tube([-w*.12,-w*.36,.4*w],[-w*.12,-w*.36,L-.5*w],.03*q,CWC.G2,6);for(let k=0;k<Math.round(L/(.34*q));k++){const x=.5*w+k*.34*q;if(x>L-.6*w)break;B.path([[-w*.17,-w*.36,x-.13*q],[.09*q,-w*.36,x-.12*q],[.09*q,-w*.36,x+.12*q],[-w*.17,-w*.36,x+.13*q]],.014*q,CWC.OC,6,1);}}}
   if(sz>=5||(sz>=3&&i===0)){// 背の左右の通路。まん中は油圧の筒が通る
     const y=w*.8,x0=.5*w,x1=L-.62*w,z0=w*.2,z1=w*.44;for(const s of[-1,1]){const a=Math.min(s*z0,s*z1),b=Math.max(s*z0,s*z1);
       if(sz>=5){const n=Math.min(22,Math.round((x1-x0)/(.1*q)));E.cbox(x0,y-.045*q,a,x1,y,a+.03*q,.004,CWC.G);E.cbox(x0,y-.045*q,b-.03*q,x1,y,b,.004,CWC.G);for(let k=0;k<=n;k++)E.box(x0+(x1-x0-.02*q)*k/n,y-.03*q,a,x0+(x1-x0-.02*q)*k/n+.02*q,y-.004*q,b,CWC.G2);}
