@@ -381,7 +381,12 @@ function armTool(P,k,F,col,lv,ph){const B=(x0,y0,z0,x1,y1,z1,c,o)=>P.push(boxPar
 // 手のひら・指は面取りした八角形の断面をつないだ殻。継ぎ目の帯・ボルト・回る軸と六角ナット・油圧の筒・歯（刃）・とげ（装甲の鋲）で機械にする
 const CLAWS={mud:{n:'鋭い歯のハサミ',sm:'ノコギリガザミ風'},box:{n:'平たいハサミ',sm:'細かい歯の板'},swim:{n:'泳ぐカニの細いハサミ',sm:'長い手首'},stone:{n:'黒い先の太いハサミ',sm:'イシガニ風'},
   king:{n:'丸く太いハサミ',sm:'タラバガニ風'},small:{n:'小さな丸いハサミ',sm:'なめらか'},crush:{n:'砕く太いハサミ',sm:'大きなかぎ爪'},joint:{n:'大きな関節のハサミ',sm:'太い手首付き'},
-  comb:{n:'細長い櫛歯のハサミ',sm:'細かい歯'},stub:{n:'ずんぐりしたハサミ',sm:'短い指'},long:{n:'長い腕のハサミ',sm:'タカアシガニ風'}};
+  comb:{n:'細長い櫛歯のハサミ',sm:'細かい歯'},stub:{n:'ずんぐりしたハサミ',sm:'短い指'},long:{n:'長い腕のハサミ',sm:'タカアシガニ風'},
+  // 機械化したカニのハサミ（作者の写真 2026-12-23。形は js/claw-std.js の clawMech、m＝その中の名前）
+  x_mud:{n:'機械のノコギリバサミ',sm:'鋭い歯・油圧',m:'mud'},x_box:{n:'機械の下向きバサミ',sm:'下へ折れた指',m:'box'},x_king:{n:'機械の丸太バサミ',sm:'太い指と大きな歯',m:'king'},x_crush:{n:'機械の砕きバサミ',sm:'油圧2本',m:'crush'},
+  x_stone:{n:'機械の黒爪バサミ',sm:'太い下あご',m:'stone'},x_swim:{n:'機械の細長バサミ',sm:'長短の歯',m:'swim'},x_comb:{n:'機械の櫛歯バサミ',sm:'骨組みのかご',m:'comb'},x_long:{n:'機械の長腕バサミ',sm:'鋼の長い指先',m:'long'},
+  x_small:{n:'機械の小バサミ',sm:'電動機つき',m:'small'},x_joint:{n:'機械の二節バサミ',sm:'大きなピンの節',m:'joint'},x_stub:{n:'機械の短バサミ',sm:'球の手首',m:'stub'}};
+const CLAWGRP=[['ハサミの形',k=>!CLAWS[k].m],['機械化したカニのハサミ',k=>CLAWS[k].m]];
 // 形の数値：palm＝手のひら（[x,y,上下の半分,厚みの半分]）、pre＝手首側の節、po＝下の固定指、da＝上の動く指（piv＝軸の位置、a＝向き、b＝曲がり、l＝長さ、w/h＝根元と先の太さ）
 const CLAWD={
  mud:{palm:[[.28,0,.2,.17],[.45,.01,.33,.23],[.78,.03,.39,.26],[1.08,.01,.37,.25],[1.27,-.05,.29,.21]],po:{p:[1.24,-.15],a:-4,b:20,l:1.0,w:[.15,.025],h:[.13,.03]},da:{piv:[1.2,.17],a:0,b:-30,l:1.1,w:[.14,.022],h:[.12,.03]},teeth:'sharp',tex:'gran',tip:'ivory'},
@@ -473,7 +478,11 @@ function clawBuild(P,J,cs,col,lv,P0,fl,sl){const D0=CLAWD[cs]||CLAWD.mud,D=Objec
   for(const z of[-1,1]){P.push(lgCyl('z',pv[0],pv[1],0,.085,z*th,z*(th+.015),14,'#6a6c6a'));hexz(P,pv[0],pv[1],z*(th+.015),z*(th+.05),.05,'#8a8a80');}
   // 油圧の筒：手のひらの上で、動く指の後ろの腕木を押す
   const h0=at(palm,.18),h1=at(palm,.7),up0=add(h0.c,mul(nOf(h0),h0.w+.06)),up1=add(h1.c,mul(nOf(h1),h1.w+.06));
-  tube(P,up0,up1,.055,.055,10,'#34322c');tube(P,up1,add(up1,mul(nrm([pv[0]-.12-up1[0],pv[1]+.12-up1[1],0]),.18)),.03,.03,8,'#d8d4c8');
+  tube(P,up0,up1,.055,.055,10,'#34322c');
+  // 棒の先は、手のひらの前のてこの箱に入る（箱は動く指の軸の真上）
+  const hz=at(palm,.92),hn=nOf(hz),hb=add(hz.c,mul(hn,hz.w+.05));tube(P,up1,hb,.03,.03,8,'#b9b7ae');
+  {const f=[],q=[[-.055,-.09],[-.085,.0],[-.05,.05],[.04,.05],[.075,-.01],[.075,-.09]].map(([x,y])=>add(hb,add(mul(hz.t,x),mul(hn,y)))),z=.062;f.push(polyFace(q.map(v=>[v[0],v[1],z]),pd,hb),polyFace(q.map(v=>[v[0],v[1],-z]),pd,hb));q.forEach((a,i)=>{const b=q[(i+1)%q.length];f.push(polyFace([[a[0],a[1],z],[b[0],b[1],z],[b[0],b[1],-z],[a[0],a[1],-z]],pd,hb));});P.push(partOf(f));hexz(P,hb[0],hb[1],-z-.022,z+.022,.026,BL);}
+  
   for(const p of[up0,up1])P.push(boxPart(p[0]-.04,p[1]-.07,-.05,p[0]+.04,p[1]-.02,.05,DK));
   tube(P,add(up0,[0,0,.07]),add(add(up1,[0,0,.07]),[.0,.02,0]),.014,.014,5,BK);
   if(lv>=3){const s=at(palm,.4),p=add(s.c,mul(nOf(s),s.w+.02));P.push(boxPart(p[0]-.04,p[1],-.04-s.h*.5,p[0]+.04,p[1]+.04,.04-s.h*.5,DK));P.push(boxPart(p[0]-.03,p[1]+.04,-.03-s.h*.5,p[0]+.03,p[1]+.07,.03-s.h*.5,LGC.lamp,{em:1,glow:.6}));}
@@ -482,8 +491,10 @@ function clawBuild(P,J,cs,col,lv,P0,fl,sl){const D0=CLAWD[cs]||CLAWD.mud,D=Objec
   loft(J,[{c:[-.16,-.02,0],t:[1,0,0],w:D.da.w[0]*.7,h:D.da.h[0]*.8,col:pd},{c:[0,0,0],t:da[0].t,w:D.da.w[0]*1.2,h:D.da.h[0]*1.1,col}],true,false);loft(J,da);teeth(J,da,-1,D.teeth,.08,.82);band(J,da,.14,DK);
   if(D.spine||D.crest)for(let a=0;a<4;a++){const s=at(da,.15+a*.18),n=nOf(s),p=add(s.c,mul(n,s.w*.9));tube(J,p,add(p,add(mul(n,.08),mul(s.t,.03))),.032,.004,5,pl);}
   if(D.tex==='gran2')for(let a=0;a<5;a++){const s=at(da,.1+a*.1),n=nOf(s),p=add(s.c,mul(n,s.w*.9));tube(J,p,add(p,mul(n,.025)),.02,.01,5,shadeHex(col,.6));}
-  if(lv>=3)for(const z of[-1,1])for(let k=0;k<4;k++){const s=at(da,.22+k*.04);J.push(boxPart(s.c[0]-.015,s.c[1]-s.w*.6,z>0?s.h*.98:-s.h*.98-.01,s.c[0]+.015,s.c[1]+s.w*.6,z>0?s.h*.98+.01:-s.h*.98,k%2?BK:LGC.yel));}
+  if(lv>=3)for(const z of[-1,1])for(let k=0;k<4;k++){const s=at(da,(cs==='stone'?.4:.22)+k*.04);J.push(boxPart(s.c[0]-.015,s.c[1]-s.w*.6,z>0?s.h*.98:-s.h*.98-.01,s.c[0]+.015,s.c[1]+s.w*.6,z>0?s.h*.98+.01:-s.h*.98,k%2?BK:LGC.yel));}
   hexz(J,0,0,-th-.06,th+.06,.04,'#8a8a80');
+  // 細部の作り込み（作者の指示 2026-12-23「古い方もディティールアップして」。形・関節・大きさは変えない。js/claw-std.js）
+  clawFine(P,J,P0||P,{cs,palm,po,da,sv,pre:D.pre,dx:D.sleeve||0,pv,th,up0,up1,at,nOf,teeth:D.teeth},col,lv);
   const tip=finger(D.po.p,D.po,null);return{jx,sv,jp:pv,palm:palm.map(q=>({c:q.c.slice(),t:q.t.slice(),w:q.w,h:q.h})),tip:Math.max(tip[tip.length-1].c[0],D.da.piv[0]+D.da.l*.95)};}
 function clawScale(L,F){for(const p of L){for(const f of p.faces){f.v=f.v.map(v=>[v[0]*F,v[1]*F,v[2]*F]);f.fc=f.fc.map(v=>v*F);}p.cx*=F;p.cy*=F;p.cz*=F;}return L;}
 function armTool2(P,k,F,col,lv,cs,fl,sl){const out={},GUN='#3a3a36',DK='#2a2a28',IR=LGC.iron,STL='#b8bcc0',Y=LGC.yel,BK='#1c1c1a',RB='#262624',pd=shadeHex(col,.8),pl=shadeHex(col,1.12),T=Math.PI*2;
@@ -547,7 +558,7 @@ function armTool2(P,k,F,col,lv,cs,fl,sl){const out={},GUN='#3a3a36',DK='#2a2a28'
     B(.5,-.2,w/2,1.2,.1,w/2+.01,'#e8e0c0');B(.52,-.18,w/2+.01,.7,.08,w/2+.015,'#c83a26');stripes(P,.5,1.2,-.3,-.24,w/2,8,.012);
     if(lv>=3){lamp(P,1.35,h/2,.3,.035);for(const s of[-1,1])hose(P,[[.3,-.1,s*.2],[.4,-.3,s*.4],[.6,-.4,s*.43]],.03);}
     out.tip=F*(x1+.06);return out;}
-  if(k==='claw'){const P2=[],J=[],B0=[],r=clawBuild(P2,J,CLAWS[cs]?cs:'mud',col,lv,B0,fl,sl);if(B0.length){out.base=P.splice(0).concat(clawScale(B0,F));out.jx=r.jx*F;}P.push(...clawScale(P2,F));out.jaw=clawScale(J,F);out.jp=[r.jp[0]*F,r.jp[1]*F];if(r.sv)out.sv={x0:r.sv[0]*F,x1:r.sv[1]*F,w:r.sv[2]*F,pre:!!B0.length};out.palm=r.palm.map(q=>({c:q.c.map(v=>v*F),t:q.t,w:q.w*F,h:q.h*F}));out.tip=r.tip*F;return out;}
+  if(k==='claw'){const P2=[],J=[],B0=[],ck=CLAWS[cs]?cs:'mud',r=CLAWS[ck].m?clawMech(P2,J,CLAWS[ck].m,col,lv,B0,fl,sl):clawBuild(P2,J,ck,col,lv,B0,fl,sl);if(B0.length){out.base=P.splice(0).concat(clawScale(B0,F));out.jx=r.jx*F;}P.push(...clawScale(P2,F));out.jaw=clawScale(J,F);out.jp=[r.jp[0]*F,r.jp[1]*F];if(r.sv)out.sv={x0:r.sv[0]*F,x1:r.sv[1]*F,w:r.sv[2]*F,pre:!!B0.length};out.palm=r.palm.map(q=>({c:q.c.map(v=>v*F),t:q.t,w:q.w*F,h:q.h*F}));out.tip=r.tip*F;return out;}
   if(k==='claw0'){
     // 油圧のハサミ：ボルト留めの手の甲、太いピン、動かす油圧の筒、下の固定あご（歯とゴムのつかみ面）
     XY(P,[[.3,-.36],[.95,-.42],[1.22,-.26],[1.22,.22],[.9,.4],[.3,.34]],-.3,.3,col);XY(P,[[.36,.34],[.88,.38],[1.1,.24],[.4,.3]],-.24,.24,pl);
@@ -3469,11 +3480,11 @@ function armEdit(kind,i0,i1,j0,j1){const P=armCfg().P;const inR=(i,j)=>i>=i0&&i<
    return h+HELP('脚は「太もも・すね・足先」の節ごとに形を選べます（「装甲板」が今までの節）。つま先は地面に着く足の形で、「形のまま」は脚の形に合わせた足先です。腕は「腕」のタブで付けます');};
  // 腕
  EXTTABS['腕']=()=>{const P=armCfg().P;let h=SEP('腕の先端')+Object.entries(ARMK).map(([k,d])=>K('armk',k,ARMSEL.k===k,d.n,d.sm,IMG(armIcon('tool',k)))).join('');
-   if(ARMSEL.k==='claw')h+=SEP('ハサミの形')+Object.entries(CLAWS).map(([k,d])=>K('armcs',k,ARMSEL.cs===k,d.n,d.sm,IMG(armIcon('claw',k)))).join('');
+   if(ARMSEL.k==='claw')h+=CLAWGRP.map(([t,f])=>SEP(t)+Object.entries(CLAWS).filter(([k])=>f(k)).map(([k,d])=>K('armcs',k,ARMSEL.cs===k,d.n,d.sm,IMG(armIcon('claw',k)))).join('')).join('');
    h+=SEP('付ける')+`<div data-keep="1" style="padding:4px 8px;font-size:13px;line-height:1.5;min-width:92px">腕 ${P.length}本<br>${ARMSZN[ARMSEL.sz]}・${LSEG[ARMSEL.st].n}</div>`+T('armAdd','＋','腕を付ける','マスをタップ')+T('armDel','✕','腕を外す','タップ・囲む');
    h+=SEP('先端の反転')+B('armfz',ARMSEL.fz?0:1,!!ARMSEL.fz,'左右反転',ARMSEL.fz?'オン':'オフ','⇋')+B('armfy',ARMSEL.fy?0:1,!!ARMSEL.fy,'上下反転',ARMSEL.fy?'オン':'オフ','⇅');
    h+=SEP('先端')+Object.entries(ARMK).map(([k,d])=>B('armk',k,ARMSEL.k===k,d.n,d.sm)).join('');   // 「⚙ 調整」の小窓でも先端を選べる（作者の希望）
-   if(ARMSEL.k==='claw')h+=SEP('ハサミの形 ')+Object.entries(CLAWS).map(([k,d])=>B('armcs',k,ARMSEL.cs===k,d.n,d.sm)).join('')+SEP('ハサミの大きさ')+`<div class="it" style="min-width:230px;display:flex;flex-direction:column;align-items:stretch;gap:2px"><input type="range" min="0.5" max="2" step="0.05" value="${ARMSEL.csz||1}" data-cszr="pre" style="width:210px"><small data-cszv="pre">×${(+(ARMSEL.csz||1)).toFixed(2)}（0.5〜2倍）</small></div>`+SEP('ハサミの長さ')+ARMLN.map((n,k)=>B('armfl',k,ARMSEL.fl===k,n)).join('')+SEP('袖の長さ')+CLAWSN.map((n,k)=>B('armsl',k,ARMSEL.sl===k,n)).join('');
+   if(ARMSEL.k==='claw')h+=CLAWGRP.map(([t,f])=>SEP(t+' ')+Object.entries(CLAWS).filter(([k])=>f(k)).map(([k,d])=>B('armcs',k,ARMSEL.cs===k,d.n,d.sm)).join('')).join('')+SEP('ハサミの大きさ')+`<div class="it" style="min-width:230px;display:flex;flex-direction:column;align-items:stretch;gap:2px"><input type="range" min="0.5" max="2" step="0.05" value="${ARMSEL.csz||1}" data-cszr="pre" style="width:210px"><small data-cszv="pre">×${(+(ARMSEL.csz||1)).toFixed(2)}（0.5〜2倍）</small></div>`+SEP('ハサミの長さ')+ARMLN.map((n,k)=>B('armfl',k,ARMSEL.fl===k,n)).join('')+SEP('袖の長さ')+CLAWSN.map((n,k)=>B('armsl',k,ARMSEL.sl===k,n)).join('');
    h+=SEP('大きさ')+[1,2,3,4,5].map(s=>B('armsz',s,ARMSEL.sz===s,ARMSZN[s],['','腕の長さ2.5m','3.5m','5m','7m','10m'][s])).join('');
    h+=SEP('節の形')+Object.entries(LSEG).map(([k,d])=>B('armst',k,ARMSEL.st===k,d.n,d.sm)).join('');
    h+=SEP('上腕の長さ')+ARMLN.map((n,k)=>B('armln','0:'+k,ARMSEL.l0===k,n)).join('')+SEP('前腕の長さ')+ARMLN.map((n,k)=>B('armln','1:'+k,ARMSEL.l1===k,n)).join('')+SEP('付け根の長さ')+ARMNN.map((n,k)=>B('armnl',k,ARMSEL.nl===k,n)).join('')+SEP('車体からの距離')+[0,.5,1,1.5,2,3,4].map(v=>B('armo',v,ARMSEL.o===v,v?v+'m':'車体に付ける')).join('')+SEP('付け根の高さ')+[-1,0,1,2,3,5,8].map(v=>B('armmh',v,ARMSEL.mh===v,v?(v>0?'+':'')+v+'m':'ふつう')).join('');
@@ -3521,7 +3532,7 @@ function armSelP(){if(!SELG||SELG.kind!=='arm')return null;const P=armCfg().P.ma
   let h='<div class="ahd">1マスずつ動かす</div>'+SB('gm:1,0','⬆','前へ','1マス')+SB('gm:-1,0','⬇','後ろへ','1マス')+SB('gm:0,-1','⬅','左へ','1マス')+SB('gm:0,1','➡','右へ','1マス')+SB('g0m','↺','最初の場所',null);
   h+='<div class="ahd">先端の反転</div>'+SB('tf:fz','⇋','左右反転',p.fz?'オン':'オフ',!!p.fz)+SB('tf:fy','⇅','上下反転',p.fy?'オン':'オフ',!!p.fy)+SB('tf:0','↺','最初に','');
   h+='<div class="ahd">先端</div>'+Object.entries(ARMK).map(([k,d])=>SB('ak:'+k,'',d.n,d.sm,p.k===k)).join('');
-  if(p.k==='claw')h+='<div class="ahd">ハサミの形</div>'+Object.entries(CLAWS).map(([k,d])=>SB('acs:'+k,'',d.n,d.sm,(p.cs||'mud')===k)).join('')
+  if(p.k==='claw')h+=CLAWGRP.map(([t,f])=>'<div class="ahd">'+t+'</div>'+Object.entries(CLAWS).filter(([k])=>f(k)).map(([k,d])=>SB('acs:'+k,'',d.n,d.sm,(p.cs||'mud')===k)).join('')).join('')
     +'<div class="ahd">ハサミの大きさ</div>'+`<div class="it" style="min-width:230px;display:flex;flex-direction:column;align-items:stretch;gap:2px"><input type="range" min="0.5" max="2" step="0.05" value="${p.csz||1}" data-cszr="sel" style="width:210px"><small data-cszv="sel">×${(+(p.csz||1)).toFixed(2)}（0.5〜2倍）</small></div>`+'<div class="ahd">ハサミの長さ</div>'+ARMLN.map((n,k)=>SB('cfl:'+k,'',n,null,p.fl===k)).join('')+'<div class="ahd">袖の長さ（手首からハサミまで）</div>'+CLAWSN.map((n,k)=>SB('csl:'+k,'',n,null,p.sl===k)).join('');
   h+='<div class="ahd">大きさ</div>'+[1,2,3,4,5].map(s=>SB('as:'+s,'',ARMSZN[s],null,p.sz===s)).join('');
   const sg=v=>(v>0?'+':'')+v+'°';
