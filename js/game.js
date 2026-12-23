@@ -935,7 +935,7 @@ function mkMesh(){return{tri:mkVAO(PM,LAY_MAIN,STRIDE),lin:mkVAO(PL,LAY_LINE,7)}
 // 大きな街の面を、およそ65m角のますごとに並べ直す。まとまりごとに、画面の外を描かず、手前から描けるようになる（ヴァラのそばで1コマの時間が半分になった）
 function*meshSortG(T){const S=STRIDE*3,N=T.length/S,K=new Int32Array(N),C=new Map();let x0=1e9,z0=1e9;for(let k=0;k<N;k++){if(!(k&16383))yield;x0=Math.min(x0,T[k*S]);z0=Math.min(z0,T[k*S+2]);}for(let k=0;k<N;k++){if(!(k&16383))yield;const q=K[k]=Math.floor((T[k*S]-x0)/200)*4096+Math.floor((T[k*S+2]-z0)/200);C.set(q,(C.get(q)||0)+1);}let o=0;for(const q of[...C.keys()].sort((a,b)=>a-b)){const n=C.get(q);C.set(q,o);o+=n;}const U=new Float32Array(T.length);for(let k=0;k<N;k++){if(!(k&16383))yield;const p=C.get(K[k]);C.set(K[k],p+1);U.set(T.subarray(k*S,k*S+S),p*S);}return U;}
 function*meshRgG(T){const G=[],S=STRIDE*3;let g=null;for(let i=0,k=0;i<T.length;i+=S,k++){if(!(k&16383))yield;const x=T[i],z=T[i+2];if(!g||g.n>=4500||Math.hypot(x-g.x,z-g.z)>260){g={a:i/STRIDE,n:0,x,z,b:[1e9,1e9,1e9,-1e9,-1e9,-1e9]};G.push(g);}for(let j=0;j<3;j++)for(let k=0;k<3;k++){const v=T[i+j*STRIDE+k];if(v<g.b[k])g.b[k]=v;if(v>g.b[k+3])g.b[k+3]=v;}g.n+=3;}return G;}
-const gAll=g=>{let r;do r=g.next();while(!r.done);return r.value;},meshSort=T=>gAll(meshSortG(T)),meshRg=T=>gAll(meshRgG(T));
+const meshSort=T=>gAll(meshSortG(T)),meshRg=T=>gAll(meshRgG(T));
 function rgDraw(m,M,C,sh){const L=[];for(const g of m.rg){const b=g.b;let o=63,d=1e18;for(let i=0;i<8;i++){const x=b[i&1?3:0]-C[0],y=b[i&2?4:1]-C[1],z=b[i&4?5:2]-C[2],X=M[0]*x+M[4]*y+M[8]*z+M[12],Y=M[1]*x+M[5]*y+M[9]*z+M[13],W=(sh?1:M[3]*x+M[7]*y+M[11]*z+M[15]),e=sh?0.02:Math.abs(W)*0.02+1;let c=0;if(X<-W-e)c|=1;if(X>W+e)c|=2;if(Y<-W-e)c|=4;if(Y>W+e)c|=8;if(W<0)c|=16;o&=c;if(W<d)d=W;}if(o)continue;L.push([d,g.a,g.n]);}
   if(!sh)L.sort((p,q)=>p[0]-q[0]);let a=-1,n=0,t=0;for(const g of L){if(g[1]===a+n)n+=g[2];else{if(n)gl.drawArrays(gl.TRIANGLES,a,n);a=g[1];n=g[2];}t+=g[2];}if(n)gl.drawArrays(gl.TRIANGLES,a,n);return t/3;}
 // 前に送った物と同じ所は送り直さない（opt.inc。車両の形に使う。2026-12-23）：64KBごとの印（ハッシュ）を覚え、違う所だけを送る。塗って書き換えた物（m.pr）は、全部送り直す
@@ -954,7 +954,7 @@ function fillMesh(m,parts,opt){
 function*fillMeshG(parts,opt){const L=[],N=1500;let n=0;for(const p of parts){const F=p.faces;if(p.sm||p.lines||F.length<=N){const T=geomFromParts([p],{}).T.slice();L.push(T);n+=T.length;yield;continue;}
     for(let i=0;i<F.length;i+=N){const T=geomFromParts([Object.assign({},p,{faces:F.slice(i,i+N)})],{}).T.slice();L.push(T);n+=T.length;yield;}}
   let T=new Float32Array(n),o=0;for(const t of L){T.set(t,o);o+=t.length;yield;}L.length=0;let rg=opt.rg;if(opt.srt&&n>STRIDE*300000){T=yield*meshSortG(T);rg=1;}
-  const m=mkMesh();m.pr=undefined;m.tri.count=n/STRIDE;m.rg=rg?yield*meshRgG(T):null;gl.bindBuffer(gl.ARRAY_BUFFER,m.tri.buf);gl.bufferData(gl.ARRAY_BUFFER,T.byteLength,gl.STATIC_DRAW);yield;const Q=524288;for(let i=0;i<n;i+=Q){gl.bindBuffer(gl.ARRAY_BUFFER,m.tri.buf);gl.bufferSubData(gl.ARRAY_BUFFER,i*4,T.subarray(i,Math.min(n,i+Q)));yield;}
+  const m=mkMesh();m.pr=undefined;m.tri.count=n/STRIDE;m.rg=rg?yield*meshRgG(T):null;gl.bindBuffer(gl.ARRAY_BUFFER,m.tri.buf);gl.bufferData(gl.ARRAY_BUFFER,T.byteLength,gl.STATIC_DRAW);yield'次のコマ';const Q=524288;for(let i=0;i<n;i+=Q){gl.bindBuffer(gl.ARRAY_BUFFER,m.tri.buf);gl.bufferSubData(gl.ARRAY_BUFFER,i*4,T.subarray(i,Math.min(n,i+Q)));yield i/Q%4===3?'次のコマ':0;}/* 送るのは1コマに約8MBまで（まとめて送ると、描く側が止まる） */
   return m;}
 const GM={};
 function freeMesh(m){if(!m)return;for(const q of[m.tri,m.lin]){gl.deleteBuffer(q.buf);gl.deleteVertexArray(q.vao);}}
@@ -1357,7 +1357,7 @@ function worldMatrix(){return M4.mul(M4.tr(0,-VEH.y,0),M4.mul(M4.ry(VEH.h),M4.tr
 function startDrive(){if(DRIVE.on)return;DRIVE.on=true;stMineOut();if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();if(editMode!=='view')setEditMode('view');if(mode!=='out')setMode('out');curView='iso';planView=false;
   VEH.y=groundH(VEH.x,VEH.z);recenterTerrain();setDriveCam();document.getElementById('side').classList.add('hide');document.getElementById('drivehud').style.display='block';document.getElementById('bDrive').textContent='■ 運転をやめる';vnUpdate();document.getElementById('bDrive').classList.add('on');
   const c=cityAt(VEH.x,VEH.z);toast((c?`${c.name}から出発します。`:'')+'左下の扇のまん中を押すと進み、押したまま上の扇へすべらせると曲がります（キーボードは矢印キー）');renderViewBar();}
-function stopDrive(){if(!DRIVE.on)return;DRIVE.on=false;VEH.v=0;speedNow=0;driving=false;STICK.x=STICK.y=0;DPAD.clear();document.getElementById('drivehud').style.display='none';document.getElementById('bDrive').textContent='▶ 運転';vnUpdate();document.getElementById('bDrive').classList.remove('on');saveWorld();
+function stopDrive(){if(!DRIVE.on)return;DRIVE.on=false;cityNote('');VEH.v=0;speedNow=0;driving=false;STICK.x=STICK.y=0;DPAD.clear();document.getElementById('drivehud').style.display='none';document.getElementById('bDrive').textContent='▶ 運転';vnUpdate();document.getElementById('bDrive').classList.remove('on');saveWorld();
   const c=cityAt(VEH.x,VEH.z);toast(c?`${c.name}に停車しました。ここでは改造できます`:'停車しました（改造は都市の中でだけできます）');}
 /* カメラ（作者の指示 2026-12-20「切り替わりの角度を廃止して、滑らかに」「もっと上を向けるように」「滑らかな左右移動」）：
    段階はない。camGoal＝めざす向き・距離・場所へ、なめらかに寄っていく。運転中も工房も同じ関数を使う */

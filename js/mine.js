@@ -39,9 +39,9 @@ function stMineWay(x,z,r){for(const s of sitesNear(x,z,130)){if(s.kind!=='vein')
 // 前の版で鉱脈のまん中に止めた保存データ：採掘場の岩山や機械の中で始まるときは、入口の前へ出す
 function stMineOut(){if(typeof VEH==='undefined'||!BOWL.ready)return;for(const s of sitesNear(VEH.x,VEH.z,8)){if(s.kind!=='vein'||s.own)continue;const L=siteLay(s);if(!L.W||!L.obs.some(o=>Math.hypot(o.x-VEH.x,o.z-VEH.z)<o.r+2))continue;const[x,z]=L.W(1.02,0);VEH.x=x;VEH.z=z;VEH.h=L.p.an;VEH.v=0;VEH.y=groundH(x,z);return;}}
 // 街の外に広がる粗い地面の板（1枚が20〜70m）が、穴やくぼみの上をふさがないよう、重なる板を抜く（下に細かい地面がある）
-function stCityCut(P,c){const S=(MAP.sites||[]).filter(s=>(s.kind==='basin'||s.kind==='spring'&&!stIsPump(s)||s.kind==='vein'&&(stMineP(s)||{}).pit)&&Math.hypot(s.x-c.x,s.z-c.z)<9000);if(!S.length)return P;
+function* stCityCut(P,c){const S=(MAP.sites||[]).filter(s=>(s.kind==='basin'||s.kind==='spring'&&!stIsPump(s)||s.kind==='vein'&&(stMineP(s)||{}).pit)&&Math.hypot(s.x-c.x,s.z-c.z)<9000);if(!S.length)return P;
   const hit=f=>{const v=f.v,L=Math.max(Math.hypot(v[0][0]-v[1][0],v[0][2]-v[1][2]),Math.hypot(v[1][0]-v[2][0],v[1][2]-v[2][2]));if(L<14||Math.abs(f.n[1])<0.6)return false;let a=1e9,b=-1e9,d=1e9,e=-1e9;for(const q of v){a=Math.min(a,q[0]);b=Math.max(b,q[0]);d=Math.min(d,q[2]);e=Math.max(e,q[2]);}for(const s of S){const r=(s.mp?s.mp.r*1.05:s.r)*1.12;if(a<s.x+r&&b>s.x-r&&d<s.z+r&&e>s.z-r&&f.fc[1]<groundH(f.fc[0],f.fc[2])+12)return true;}return false;};
-  for(const p of P)if(p.faces.length&&p.faces.some(hit))p.faces=p.faces.filter(f=>!hit(f));return P;}
+  yield;for(const p of P)if(p.faces.length&&(yield*gSome(p.faces,hit)))p.faces=(yield*gFilter(p.faces,f=>!hit(f)));return P;}
 // ---- 並べ方と当たり ----
 // 設備：[作り方, 前後（u＋が入口）, 左右 v, 向き, 当たりの半径, 地面に沿わせるか]。u・v は s.r を1とした割合
 function stMineLay(s,L,R){const p=stMineP(s),r=p.r,W=(u,v)=>[s.x+p.c*u*r-p.n*v*r,s.z+p.n*u*r+p.c*v*r],m=R()<0.5?1:-1;L.p=p;L.m=[];L.W=W;const add=(f,u,v,a,q,fit,cs)=>{const[x,z]=W(u,v);L.m.push([f,x,z,p.an+a,fit]);for(const[e,g,o]of cs||[[0,0,q]])if(o){const c=Math.cos(p.an+a),n=Math.sin(p.an+a);L.obs.push({x:x+c*e-n*g,z:z+n*e+c*g,r:o,m:'採掘場の設備'});}};

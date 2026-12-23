@@ -7,6 +7,7 @@ function afterLoad(f){if(window.GAMELOAD&&!GAMELOAD.done)GAMELOAD.after.push(f);
 /* ================= 自由に車両を作る画面（旅のセーブとは別に保存する） ================= */
 let BUILDMODE=false;try{BUILDMODE=sessionStorage.getItem('crawlerMode')==='build';}catch(e){}
 /* マップ観光モード（js/tour.js）：旅のセーブを変えないよう、端末への保存は、描く細かさ・音・風景の見せ方だけ通す */
+function gAll(g){let r;do r=g.next();while(!r.done);return r.value;}// 休みながら作る仕事（function*）を、一度に最後まで進める
 let TOURMODE=false;try{TOURMODE=sessionStorage.getItem('crawlerMode')==='tour';}catch(e){}
 if(TOURMODE){const P=Storage.prototype,st=P.setItem,rm=P.removeItem,ok=(o,k)=>o===sessionStorage||/^crawler(DriveK|DriveFine|Sound|Look)$/.test(k);P.setItem=function(k,v){if(ok(this,k))st.call(this,k,v);};P.removeItem=function(k){if(ok(this,k))rm.call(this,k);};}
 {const ISO=new Set(['crawlerFortress_v2','crawlerCrew','crawlerCr','crawlerInv','crawlerWorld','crawlerCurSlot','crawlerSites','crawlerDayLock','crawlerTestMode']);

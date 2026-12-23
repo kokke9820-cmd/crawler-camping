@@ -39,25 +39,27 @@ function gsSum(F){let h=0;for(let i=0;i<F.length;i+=7){const q=F[i].v[0];h=(Math
 const gsRuns=L=>{const o=[];L=[...L].sort((a,b)=>a-b);for(const i of L){const e=o[o.length-1];if(e&&e[0]+e[1]===i)e[1]++;else o.push([i,1]);}return o;};
 function gsTable(F,s){const A=[];for(const q of s.mv)for(const[i,n]of gsRuns(q.f))A.push(i,n,...q.m.map(v=>Math.round(v*20)));const P=new Set(s.ft.map(q=>q.p)),L=[];for(let i=0;i<F.length;i++)if(!F[i].gd&&P.has(s.pc[i]))L.push(i);return[F.length,gsSum(F),A,s.ft.length?[].concat(...gsRuns(L)):[]];}
 const GSW=[];
-function gsApply(F,t,gnd,nm){if(!t)return F;if(t[0]!==F.length){GSW.push(nm);console.warn('浮き止めの表が古い：'+nm+'（float9.js で作り直す）');return F;}
-  const mvF=(f,d)=>{f.v=f.v.map(q=>[q[0]+d[0],q[1]+d[1],q[2]+d[2]]);f.fc=f.fc.map((v,e)=>v+d[e]);};const A=t[2];for(let k=0;k<A.length;k+=5){const d=[A[k+2]/20,A[k+3]/20,A[k+4]/20];for(let i=A[k];i<A[k]+A[k+1];i++)mvF(F[i],d);}
-  const Q=t[3];if(Q.length){const L=[];for(let k=0;k<Q.length;k+=2)for(let i=Q[k];i<Q[k]+Q[k+1];i++)L.push(F[i]);gsFoot(L,gnd,0,0,GSF);}return F;}
+function*gsApplyG(F,t,gnd,nm){if(!t)return F;if(t[0]!==F.length){GSW.push(nm);console.warn('浮き止めの表が古い：'+nm+'（float9.js で作り直す）');return F;}
+  const mvF=(f,d)=>{f.v=f.v.map(q=>[q[0]+d[0],q[1]+d[1],q[2]+d[2]]);f.fc=f.fc.map((v,e)=>v+d[e]);};const A=t[2];for(let k=0;k<A.length;k+=5){yield;const d=[A[k+2]/20,A[k+3]/20,A[k+4]/20];for(let i=A[k];i<A[k]+A[k+1];i++)mvF(F[i],d);}
+  const Q=t[3];if(Q.length){const L=[];for(let k=0;k<Q.length;k+=2)for(let i=Q[k];i<Q[k]+Q[k+1];i++)L.push(F[i]);yield;yield*gsFootG(L,gnd,0,0,GSF);}return F;}
+function gsApply(...a){return gAll(gsApplyG(...a));}
 // 部品のすその角を、その場の地面の少し下まで伸ばす
 // 湖の水面は「すそ」ではない（湖の底まで曲げてしまうと、岸の近くの水が消えて見える）
 const gsWater=f=>{const y=f.v[0][1];let ok=false;if(typeof TAL!=='undefined'&&TAL.on&&TAL.B&&Math.abs(y-TAL.c.h-0.05)<0.02&&f.v.every(q=>Math.abs(q[1]-y)<0.03)&&talDeck((f.v[0][0]+f.v[2][0])/2,(f.v[0][2]+f.v[2][2])/2)>-1e8)return true;/* タリアリの橋の道も、地面まで伸ばさない */for(const W of[typeof CHL!=='undefined'?CHL.W:null,typeof SKL!=='undefined'?SKL.W:null])if(W!=null&&Math.abs(y-W)<0.09)ok=true;if(ok)for(const q of f.v)if(Math.abs(q[1]-y)>0.03)return false;return ok;};
 const GSF=9; // これより高く地面から離れた角は、穴や谷をまたぐ梁や橋なので伸ばさない（伸ばすと巨大な壁になる）
-function gsFoot(L,gnd,sl,tc,mx){sl=sl||0.2; // sl＝すそと見なす高さの幅、tc＝どこかが地面からこの高さより下にある部品だけ
-  const N=L.length,par=Array.from({length:N},(_,i)=>i),fd=i=>{while(par[i]!==i)i=par[i]=par[par[i]];return i;},H=gsHash(N*12+16),lo=new Map();L.forEach((f,i)=>{for(const q of f.v){const e=H.at(Math.round(q[0]*GSQ),Math.round(q[1]*GSQ),Math.round(q[2]*GSQ),i);if(e>=0){const a=fd(e),b=fd(i);if(a!==b)par[b]=a;}}});L.forEach((f,i)=>{const r=fd(i);for(const q of f.v)lo.set(r,Math.min(lo.has(r)?lo.get(r):1e9,q[1]));});const on=new Set();if(tc)L.forEach((f,i)=>{const r=fd(i);if(!on.has(r))for(const q of f.v)if(q[1]<gnd(q[0],q[2])+tc){on.add(r);break;}});
-  L.forEach((f,i)=>{const r=fd(i),y=lo.get(r)+sl;if(tc&&!on.has(r)||gsWater(f))return;f.v=f.v.map(q=>{if(q[1]>=y)return q;const g=gnd(q[0],q[2]);return mx&&q[1]-g>mx?q:[q[0],Math.min(q[1],g-0.3),q[2]];});});}
+function gsFoot(...a){return gAll(gsFootG(...a));}
+function*gsFootG(L,gnd,sl,tc,mx){sl=sl||0.2; // sl＝すそと見なす高さの幅、tc＝どこかが地面からこの高さより下にある部品だけ
+  const N=L.length,par=Array.from({length:N},(_,i)=>i),fd=i=>{while(par[i]!==i)i=par[i]=par[par[i]];return i;},H=gsHash(N*12+16),lo=new Map();for(let i=0;i<N;i++){if(!(i&511))yield;const f=L[i];for(const q of f.v){const e=H.at(Math.round(q[0]*GSQ),Math.round(q[1]*GSQ),Math.round(q[2]*GSQ),i);if(e>=0){const a=fd(e),b=fd(i);if(a!==b)par[b]=a;}}}for(let i=0;i<N;i++){if(!(i&511))yield;const f=L[i],r=fd(i);for(const q of f.v)lo.set(r,Math.min(lo.has(r)?lo.get(r):1e9,q[1]));}const on=new Set();if(tc)L.forEach((f,i)=>{const r=fd(i);if(!on.has(r))for(const q of f.v)if(q[1]<gnd(q[0],q[2])+tc){on.add(r);break;}});
+  for(let i=0;i<N;i++){if(!(i&127))yield;const f=L[i],r=fd(i),y=lo.get(r)+sl;if(tc&&!on.has(r)||gsWater(f))continue;f.v=f.v.map(q=>{if(q[1]>=y)return q;const g=gnd(q[0],q[2]);return mx&&q[1]-g>mx?q:[q[0],Math.min(q[1],g-0.3),q[2]];});}}
 // 貼り付けた板（角でつながった面が全部ほぼ同じ向きの、薄い1枚）を、うしろの面にぴったり付ける。重なりの順は f.dc（元のすき間）で、描くときに決める
 const GSD=2.3;
-function* gsDecalG(F,o){const N=F.length,S=4;let nv=0;for(const f of F)nv+=f.v.length;const H=gsHash(nv*2+16),vi=new Int32Array(nv),v0=new Int32Array(N+1);let u=0,q0=0;const own=new Int32Array(nv),par=new Int32Array(N),fd=i=>{while(par[i]!==i)i=par[i]=par[par[i]];return i;};for(let i=0;i<N;i++)par[i]=i;
+function* gsDecalG(F,o){const N=F.length,S=4;let nv=0;for(let i=0;i<N;i++){if(!(i&8191))yield;nv+=F[i].v.length;}yield;const H=gsHash(nv*2+16);yield;const vi=new Int32Array(nv),v0=new Int32Array(N+1);let u=0,q0=0;const own=new Int32Array(nv),par=new Int32Array(N),fd=i=>{while(par[i]!==i)i=par[i]=par[par[i]];return i;};for(let i=0;i<N;i++)par[i]=i;yield;
   for(let i=0;i<N;i++){if(!(i&255))yield;v0[i]=q0;for(const q of F[i].v){let e=H.at(Math.round(q[0]*GSQ),Math.round(q[1]*GSQ),Math.round(q[2]*GSQ),u);if(e<0){e=u++;own[e]=i;}else{const a=fd(own[e]),c=fd(i);if(a!==c)par[Math.max(a,c)]=Math.min(a,c);}vi[q0++]=e;}}v0[N]=q0;
   const P=new Int32Array(N),A=new Float32Array(N),M=new Float32Array(N*3),sg=new Uint8Array(N),fa=new Float32Array(N);for(let i=0;i<N;i++){if(!(i&255))yield;const p=P[i]=fd(i),f=F[i],v=f.v;let a=0;for(let t=1;t+1<v.length;t++){const c=v[0],b=v[t],d=v[t+1],x=b[0]-c[0],y=b[1]-c[1],z=b[2]-c[2],l=d[0]-c[0],m=d[1]-c[1],r=d[2]-c[2];a+=Math.hypot(y*r-z*m,z*l-x*r,x*m-y*l)/2;}fa[i]=a;A[p]+=a;for(let e=0;e<3;e++)M[p*3+e]+=f.n[e]*a;}
   for(let i=0;i<N;i++)if(P[i]===i){const l=Math.hypot(M[i*3],M[i*3+1],M[i*3+2]);sg[i]=A[i]<1500&&l>A[i]*0.8?1:0;for(let e=0;e<3;e++)M[i*3+e]/=l||1;}
   let any=0;for(let i=0;i<N;i++){if(!(i&255))yield;const p=P[i],n=F[i].n;if(F[i].gd||F[i].air||n[0]*M[p*3]+n[1]*M[p*3+1]+n[2]*M[p*3+2]<0.64)sg[p]=0;}for(let i=0;i<N;i++)if(sg[P[i]])any++;if(!any)return 0;
-  const VN=new Float32Array(u*3);for(let i=0;i<N;i++)if(sg[P[i]])for(let k=v0[i];k<v0[i+1];k++)for(let e=0;e<3;e++)VN[vi[k]*3+e]+=F[i].n[e];
-  const G=new Map(),K=(a,b,c)=>(a+16384)*4294967296+(b+16384)*65536+c+16384,W=new Set(),EE=[0.1,GSD*0.55,GSD];for(let i=0;i<N;i++)if(sg[P[i]]){const f=F[i];for(const q of f.v)for(const e of EE)W.add(K(Math.floor((q[0]-f.n[0]*e)/S),Math.floor((q[1]-f.n[1]*e)/S),Math.floor((q[2]-f.n[2]*e)/S)));}
+  const VN=new Float32Array(u*3);for(let i=0;i<N;i++){if(!(i&1023))yield;if(sg[P[i]])for(let k=v0[i];k<v0[i+1];k++)for(let e=0;e<3;e++)VN[vi[k]*3+e]+=F[i].n[e];}
+  const G=new Map(),K=(a,b,c)=>(a+16384)*4294967296+(b+16384)*65536+c+16384,W=new Set(),EE=[0.1,GSD*0.55,GSD];for(let i=0;i<N;i++){if(!(i&255))yield;if(sg[P[i]]){const f=F[i];for(const q of f.v)for(const e of EE)W.add(K(Math.floor((q[0]-f.n[0]*e)/S),Math.floor((q[1]-f.n[1]*e)/S),Math.floor((q[2]-f.n[2]*e)/S)));}}
   for(let i=0;i<N;i++){if(!(i&255))yield;const f=F[i],v=f.v;if(f.gd||(sg[P[i]]&&A[P[i]]<1.5))continue;let a=1e9,b=1e9,c=1e9,d=-1e9,e=-1e9,h=-1e9;for(const q of v){if(q[0]<a)a=q[0];if(q[0]>d)d=q[0];if(q[1]<b)b=q[1];if(q[1]>e)e=q[1];if(q[2]<c)c=q[2];if(q[2]>h)h=q[2];}const n=f.n,m=n[0]*v[0][0]+n[1]*v[0][1]+n[2]*v[0][2],hs=(Math.abs(n[0])+Math.abs(n[1])+Math.abs(n[2]))*S/2+0.6,big=(d-a)*(e-b)+(h-c)*(d-a)+(e-b)*(h-c)>200;
     for(let x=Math.floor(a/S);x<=d/S;x++)for(let y=Math.floor(b/S);y<=e/S;y++)for(let z=Math.floor(c/S);z<=h/S;z++){if(big&&Math.abs(n[0]*(x+.5)*S+n[1]*(y+.5)*S+n[2]*(z+.5)*S-m)>hs)continue;const k=K(x,y,z);if(!W.has(k))continue;const g=G.get(k);if(g)g.push(i);else G.set(k,[i]);}}
   const ph=new Float32Array(N),pn=new Int32Array(N),mid=new Float32Array(N);
@@ -81,7 +83,8 @@ function gsRockY(o,lod){const g0=groundH(o.x,o.z);let y=g0;const r=o.r*(o.big?1.
 function gsSmall(F,gnd){const s=gsSolve(F,gnd||(gnd=()=>0),{c:0.6});gsApply(F,gsTable(F,s),gnd,'small');gsDecal(F);return F;}
 // 街・遺跡・残骸：表を当てる（板を付けるのは時間がかかるので、gsDecalG を gsRun で少しずつ進める）
 const GST={};
-function gsTab(nm,F,gnd){if(GST[nm]&&!GST.off)gsApply(F,GST[nm],gnd,nm);return F;}
+function*gsTabG(nm,F,gnd){if(GST[nm]&&!GST.off)yield*gsApplyG(F,GST[nm],gnd,nm);return F;}
+function gsTab(...a){return gAll(gsTabG(...a));}
 function gsFlat(parts){const F=[];for(const p of parts)for(const f of p.faces)F.push(f);return F;}
 // ---- 曲面をなめらかに：となりの面との角度が小さい所だけ向きをならす（家の角・段のふちは、くっきりのまま） ----
 // cs＝ならす角度の限界（cos）。k＝1なら完全になめらか。形の面 F にそのまま書きこむ（f.vn）
@@ -93,19 +96,28 @@ function*gsAutoG(F,cs,k,u){const ok=f=>!f.gd&&!f.vn&&!f.dc&&!f.air&&f.v.length<=
     if(ch)f.vn=vn;if(++n%2500===0)yield;}}
 function gsAuto(F,cs,k,u){for(const _ of gsAutoG(F,cs,k,u));return F;}
 // 街：貼った板を付けてから、なめらかにする（光る面・自分で陰影を付けた面は、そのまま）
-function*gsCityG(P){yield*gsDecalG(gsFlat(P));for(const p of P)if(!p.em&&!p.sun)yield*gsAutoG(p.faces,0.76,1);}
+function*gsCityG(P){const F=[];let k=0;for(const p of P)for(const f of p.faces){if(!(k++&8191))yield;F.push(f);}yield;yield*gsDecalG(F);for(const p of P)if(!p.em&&!p.sun)yield*gsAutoG(p.faces,0.76,1);}
 // ---- 街と遺跡の形を少しずつ作り、遠くなったら捨てる（2026-12-24。前は、近づいた瞬間に1〜10秒止まり、通った街の形がたまり続けた） ----
 // CTJ：c・n＝今作っている街とその番号、g＝作りかけ、want＝次に作る街（いちばん近い物）。1度に作るのは1つだけ（作る関数が、同じ入れ物を使うため）
 const CTJ={c:null,n:0,g:null,want:null,t:0,ck:0};
-function*cityJobG(n,c){const P=yield*cityGroundG(c);yield;yield*ldTownMask(n,c,P);yield*gsCityG(P);const Q=yield*stCityCut(P,c);yield;return yield*fillMeshG(Q,{rg:c.arco,srt:!c.arco});}
-const cityFar=c=>Math.hypot(c.x-VEH.x,c.z-VEH.z)-c.r-(c.far||1400);
+// 1つずつ休みながら進める forEach・map（街を作る関数の中で使う。f は function*、gEach1 はふつうの関数）
+function*gEach(L,f){if(!Array.isArray(L)){for(const[k,v]of L.entries()){yield;yield*f(v,k,L);}return;}for(let i=0,n=L.length;i<n;i++){yield;yield*f(L[i],i,L);}}
+function*gMap(L,f){const o=[];for(let i=0,n=L.length;i<n;i++){yield;o.push(yield*f(L[i],i,L));}return o;}
+function*gEach1(L,f){if(!Array.isArray(L)){L.forEach(f);return;}for(let i=0,n=L.length;i<n;i++){if(!(i&63))yield;f(L[i],i,L);}}
+function*gFilter(L,f){const o=[];for(let i=0,n=L.length;i<n;i++){if(!(i&63))yield;if(f(L[i],i,L))o.push(L[i]);}return o;}
+function*gSome(L,f){for(let i=0,n=L.length;i<n;i++){if(!(i&63))yield;if(f(L[i],i,L))return true;}return false;}
+function*cityJobG(n,c){const P=yield*cityGroundG(c);yield;const M=yield*ldTownMask(n,c,P);yield*gsCityG(P);const Q=yield*stCityCut(P,c);yield;const m=yield*fillMeshG(Q,{rg:c.arco,srt:!c.arco});yield;ldTownSet(n,M);return m;}
+const cityFar=c=>c.fd?c.fd(VEH.x,VEH.z)-c.far:Math.hypot(c.x-VEH.x,c.z-VEH.z)-c.r-(c.far||1400);
 // 街の形を捨てる。もう一度近づくと、同じ形を作り直す
-function cityDrop(n){const c=(MAP.draws||MAP.cities)[n];freeMesh(GM.city[n]);GM.city[n]=null;hsFree(c);LAND.dirty=1;}
+function cityDrop(n){const c=(MAP.draws||MAP.cities)[n];freeMesh(GM.city[n]);GM.city[n]=null;hsFree(c);ldTownSet(n,null);LAND.dirty=1;}
+// 街の中や目の前で組み立てている間だけ、画面の上のほうに知らせる
+function cityNote(s){let e=document.getElementById('cityWait');if(!s){if(e)e.remove();return;}if(!e){e=document.createElement('div');e.id='cityWait';e.setAttribute('role','status');e.style.cssText='position:fixed;left:50%;top:215px;transform:translateX(-50%);z-index:3;background:rgba(20,18,16,.8);color:#eee;border-radius:10px;padding:8px 14px;font-size:14px;pointer-events:none;white-space:nowrap';document.body.appendChild(e);}if(e.textContent!==s)e.textContent=s;}
 function cityStep(){const now=performance.now(),gap=clamp(now-CTJ.t,16,120);CTJ.t=now;const D=MAP.draws||MAP.cities;
-  if(CTJ.c&&cityFar(CTJ.c)>1500){hsFree(CTJ.c);CTJ.c=CTJ.g=null;}// 途中で離れたら、やめる
+  if(CTJ.c&&cityFar(CTJ.c)>1500){hsFree(CTJ.c);CTJ.c=CTJ.g=null;cityNote('');}// 途中で離れたら、やめる
   if(!TOURMODE&&now-CTJ.ck>1000){CTJ.ck=now;for(let n=0;n<D.length;n++)if(GM.city[n]&&cityFar(D[n])>1500)cityDrop(n);}
   if(!CTJ.c){const w=CTJ.want;CTJ.want=null;if(!w||GM.city[w[1]])return;CTJ.c=w[0];CTJ.n=w[1];CTJ.g=cityJobG(w[1],w[0]);}
   // 1コマに使う時間：遠いうちは短く、近いほど長く。コマの間が長い端末では、その分だけ延ばす
-  const c=CTJ.c,d=Math.hypot(c.x-VEH.x,c.z-VEH.z)-c.r,ms=(d>1500?7:d>800?12:d>250?22:40)*clamp(gap/33,1,2);
-  const t=performance.now();let r;try{do r=CTJ.g.next();while(!r.done&&performance.now()-t<ms);}catch(e){console.error('街を作れません',c.name,e);r={done:true,value:mkMesh()};}
-  if(r.done){GM.city[CTJ.n]=r.value;CTJ.c=CTJ.g=null;}}
+  const c=CTJ.c,d=Math.hypot(c.x-VEH.x,c.z-VEH.z)-c.r,e=d-Math.abs(VEH.v||0)*12,ms=(e>1500?8:e>800?14:e>250?26:40)*clamp(gap/33,1,2);/* e＝12秒後の距離（速いほど急いで作る） */
+  const t=performance.now();let r;try{do r=CTJ.g.next();while(!r.done&&r.value!=='次のコマ'&&performance.now()-t<ms);}catch(e){console.error('街を作れません',c.name,e);r={done:true,value:mkMesh()};}
+  if(!TOURMODE)cityNote(!r.done&&d<150?(c.name||'街')+'の形を組み立てています…':'');
+  if(r.done){GM.city[CTJ.n]=r.value;LAND.dirty=1;CTJ.c=CTJ.g=null;}}
