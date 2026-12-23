@@ -31,7 +31,8 @@ function resize(){DPR=Math.min(2,window.devicePixelRatio||1);CW=innerWidth;CH=in
   for(const c of [cv,document.getElementById('bg')]){c.width=Math.round(CW*DPR);c.height=Math.round(CH*DPR);c.style.width=CW+'px';c.style.height=CH+'px';}const g=document.getElementById('gl');g.style.width=CW+'px';g.style.height=CH+'px';}
 addEventListener('resize',resize);resize();
 
-const hx=h=>{if(typeof h!=='string')h='#888888';h=h.replace('#','');if(h.length===3)h=h[0]+h[0]+h[1]+h[1]+h[2]+h[2];return[parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)]};
+const HXC=new Map(),hx=h=>{if(typeof h!=='string')h='#888888';const m=HXC.get(h);if(m)return[m[0],m[1],m[2]];const r=hx0(h);if(HXC.size>20000)HXC.clear();HXC.set(h,r);return[r[0],r[1],r[2]];};/* 同じ色の読み取りをくり返さない。返した並びは書き換えられるので、毎回写しを渡す */
+const hx0=h=>{h=h.replace('#','');if(h.length===3)h=h[0]+h[0]+h[1]+h[1]+h[2]+h[2];return[parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)]};
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const lerp=(a,b,t)=>a+(b-a)*t;
 const lerp3=(a,b,t)=>[lerp(a[0],b[0],t),lerp(a[1],b[1],t),lerp(a[2],b[2],t)];
@@ -39,6 +40,8 @@ const norm=v=>{const l=Math.hypot(v[0],v[1],v[2])||1;return[v[0]/l,v[1]/l,v[2]/l
 const LD=norm([0.45,0.85,0.3]);
 // 車両を作る空間（工房の部屋）の差し込み口。中身は後で読む js/bay.js が入れる。入るまでは部屋なし
 const BAYH={on:()=>false,draw(){},light:s=>s.light,back(){}};
+// 制作の画面を軽くする仕組みの差し込み口。中身は後で読む js/light.js が入れる
+const LITEH={skip:()=>false,k:1};
 const shadeOf=n=>0.56+0.44*Math.max(0,n[0]*LD[0]+n[1]*LD[1]+n[2]*LD[2]);
 function rng(seed){let s=seed>>>0;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296}}
 

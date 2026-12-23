@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>荒野キャンパー 移動要塞工房</title>
 <style>
-:root{--bg:rgba(24,22,20,.86);--bd:rgba(255,220,170,.18);--tx:#f1e6d4;--dim:#b6a890;--ac:#f0a24a;--red:#e05a4a}
+:root{--bg:rgba(24,22,20,.9);--bd:rgba(255,220,170,.18);--tx:#f1e6d4;--dim:#b6a890;--ac:#f0a24a;--red:#e05a4a}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:#000;font-family:-apple-system,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;color:var(--tx);user-select:none;-webkit-user-select:none}
 #bg,#gl,#cv{position:fixed;inset:0;display:block}#bg,#gl{pointer-events:none}#cv{touch-action:none}
-.panel{position:fixed;background:var(--bg);border:1px solid var(--bd);border-radius:12px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.panel{position:fixed;background:var(--bg);border:1px solid var(--bd);border-radius:12px;}
 #top{top:8px;left:8px;right:8px;display:flex;gap:6px;align-items:center;padding:6px 8px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
 #top::-webkit-scrollbar{display:none}#top>*{flex-shrink:0}
 @media (max-width:1150px){#top .ttl small{display:none}#top{gap:4px}#top button{padding-left:8px;padding-right:8px}}
@@ -482,7 +482,7 @@ body:not(.land) #lvbar,body:not(.land) #viewbar{max-height:var(--bh,none);overfl
 <script src="js/cab-ui.js?v=20261223q"></script>
 <script src="js/sound.js?v=20261223q"></script>
 <script src="js/econ.js?v=20261223q"></script>
-<script src="js/bay.js?v=20261223q"></script><script src="js/debug.js?v=20261223q"></script><!-- 調整パネル：アドレスの最後に ?debug=1 を付けたときだけ読む -->
+<script src="js/bay.js?v=20261223q"></script><script src="js/light.js?v=20261223q"></script><script src="js/debug.js?v=20261223q"></script><!-- 調整パネル：アドレスの最後に ?debug=1 を付けたときだけ読む -->
 </template>
 <script src="js/title.js?v=20261223q"></script>
 </body>
