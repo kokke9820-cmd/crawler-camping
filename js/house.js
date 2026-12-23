@@ -116,7 +116,7 @@ function hsTent(K,d,w,k){const R=K.R,P=K.poly,c=0.96;if(k==='bell'){const n=K.q?
 // ---- 鉄塔市ヴァラ：赤煉瓦の工員長屋。控え柱・鉄格子・外階段・煤けた煙突と配管 ----
 /* 1軒ずつの囲い（作者の指示 2026-12-23「段々の上に立つ住宅はそれぞれに囲いを作って落下しないように」）：
    家を敷地の奥へ寄せ、あけた前と横に、土台の上の庭と胸の高さの囲いの壁を付ける。敷地の広さは同じなので、となりとぶつからず、土台は下の地面まで伸びる */
-HSTY.vala=(K,sp)=>{const[d,w]=sp,q=K.q,e=0.42,f=Math.min(2.3,d*0.26),x0=-d/2+0.12,x1=d/2-f,kx=(x1-x0)/d,kz=(w-e*2)/w,T0=K.T.length;valaHouse(K,sp);for(let i=T0;i<K.T.length;i+=HSV){K.T[i]=x0+(K.T[i]+d/2)*kx;K.T[i+2]*=kz;}
+HSTY.vala=(K,sp,ix)=>{const[d,w]=sp,q=K.q,e=0.42,f=Math.min(2.3,d*0.26),x0=-d/2+0.12,x1=d/2-f,kx=(x1-x0)/d,kz=(w-e*2)/w,T0=K.T.length;valaHouse(K,sp,ix||0);for(let i=T0;i<K.T.length;i+=HSV){K.T[i]=x0+(K.T[i]+d/2)*kx;K.T[i+2]*=kz;}
   const X=d/2,Z=w/2,B=K.box,h=1.15,t=0.24,g=w*(((sp[0]*7+sp[1]*3)%3)-1)*0.2,gw=0.75,c='#a87866';
   // 庭の床（土台ごと）
   K.poly([[-X,0.05,-Z],[X,0.05,-Z],[X,0.05,Z],[-X,0.05,Z]],0.86,1,[0,-9,0]);for(const[a,b]of[[[X,-Z],[X,Z]],[[-X,-Z],[-X,Z]],[[-X,-Z],[X,-Z]],[[-X,Z],[X,Z]]])K.poly([[a[0],-1,a[1]],[b[0],-1,b[1]],[b[0],0.05,b[1]],[a[0],0.05,a[1]]],0.74,1,[0,-0.5,0]);
@@ -129,7 +129,26 @@ HSTY.vala=(K,sp)=>{const[d,w]=sp,q=K.q,e=0.42,f=Math.min(2.3,d*0.26),x0=-d/2+0.1
   // 囲いの上の鉄の手すりと、庭の鉢
   for(const s of[-1,1])for(let i=0;i<3;i++)K.beam([X-t/2,h,s*(Z-0.2)-s*i*(Z-gw-0.4)/2.6],[X-t/2,h+0.55,s*(Z-0.2)-s*i*(Z-gw-0.4)/2.6],0.06,'#4a3c36');
   K.cyl(X-0.75,Z-0.75,0.24,0.32,0.05,0.5,7,'#b8684a',0);K.bush(X-0.75,0.45,Z-0.75,0.4,'#6f8a4e');};
-const valaHouse=(K,sp)=>{const R=K.R,m=hsMass(K,sp,{t:0.12,sk:'#7a5248'});for(const b of m.B){K.mass(b,1,1);for(let k=1;k<=b.n;k++)K.band(b,b.y0+k*HSH3-0.12,b.y0+k*HSH3+0.12,0.1,0.8,1);}
+/* 家の形5種類（2026-12-23。作者の絵：軒の深い平屋根・柱の縁側・赤い寄せ棟・赤い丸屋根・柱の上の東屋。前は手すりと煙突の同じ形だけで、山が1つの模様に見えた）。
+   0 軒の深い平屋根　1 柱の縁側と屋上の東屋　2 赤い寄せ棟　3 赤い丸屋根　4 工員長屋（前からの形） */
+const VHTY=[4,1,0,2,0,3,1,2,0,1,2,0,1,3,2,0,0,2,4,3,1];
+const valaHouse=(K,sp,ix)=>{const ty=VHTY[ix%VHTY.length];if(ty===4)return valaMill(K,sp);const R=K.R,D=K.D,q=K.q,m=hsMass(K,sp,{t:0.1,sk:'#94705e',nt:1}),M=m.M,T=m.T,RD=['#a8483a','#b4584a','#9c5444'][ix%3],WD='#6a4c3a',ST='#c8a48e';M.du=(R()-0.5)*(M.z1-M.z0)*0.35;
+  for(const b of m.B){K.mass(b,1,1);if(q<2)for(let k=1;k<b.n;k++)K.band(b,b.y0+k*HSH3-0.1,b.y0+k*HSH3+0.08,0.07,0.86,1);}
+  K.door(K.side(M,0),M.du,1.25,2.3,{c:['#5c4436','#4e5a58','#7a4634'][ix%3],fc:ST});
+  const wk=['plain','shut','arch'][(ix*7+ty)%3];for(const b of m.B)hsWins(K,b,2.3,(k,i,s,r,r2)=>r<0.2?null:r2<0.7?{k:wk,w:0.85,h:wk==='arch'?1.6:1.3,fc:ST,y:1.05,far:3,hood:r2<0.25&&q<1,hc:RD}:{k:'grille',w:0.75,h:1.2,fc:'#8a5a4a',y:1.2,far:4});
+  // 屋根：深い軒の平屋根（軒の下に梁の先）・寄せ棟・丸屋根
+  const eave=(b,o,c)=>{const y=b.y1,x0=b.x0-o,x1=b.x1+o,z0=b.z0-o,z1=b.z1+o;K.box(x0,y-0.04,z0,x1,y+0.24,z1,c,0,{bot:1,top:'#c49a84'});if(q>1)return;K.box(x0+0.1,y+0.24,z0+0.1,x1-0.1,y+0.36,z1-0.1,0.92,1);if(q)return;const n=Math.max(3,Math.round((z1-z0)/1.1));for(let i=0;i<n;i++){const z=z0+0.35+i*(z1-z0-0.7)/(n-1);for(const g of[-1,1])K.beam([g>0?b.x1-0.1:b.x0+0.1,y-0.16,z],[g>0?x1-0.08:x0+0.08,y-0.16,z],0.17,WD);}const e=Math.max(3,Math.round((x1-x0)/1.1));for(let i=0;i<e;i++){const x=x0+0.35+i*(x1-x0-0.7)/(e-1);for(const g of[-1,1])K.beam([x,y-0.16,g>0?b.z1-0.1:b.z0+0.1],[x,y-0.16,g>0?z1-0.08:z0+0.08],0.17,WD);}};
+  const top=b=>{const L=Math.min(b.x1-b.x0,b.z1-b.z0);if(ty===2&&b===T||ty===2&&b.n===1)K.hip(b,L*0.26+0.5,0.75,RD,0);else if(ty===3&&b===T){K.para(b,0.45,0.3,0.95,1,{cap:ST});const x=(b.x0+b.x1)/2,z=(b.z0+b.z1)/2,r=L*0.36;K.cyl(x,z,r*1.06,r*1.02,b.y1-0.05,b.y1+0.7,12,0.95,1);K.dome(x,b.y1+0.68,z,r,r*0.85,r,RD,0);if(q<2)K.cyl(x,z,0.16,0.05,b.y1+0.6+r*0.85,b.y1+1.6+r*0.85,5,'#d8b48a');}else eave(b,b===T?0.75:0.5,ix%2?'#a8604e':'#b4806c');};
+  // 上に別の塊がのる下の屋上は、低い手すりだけ
+  for(const b of m.B){if(m.k==='set'&&b===M){K.para(b,0.5,0.24,0.95,1,{cap:ST});continue;}top(b);}
+  // 前：柱のある縁側、または屋根つきの露台
+  const S=K.side(M,0),L=S.L*0.94;if(M.n>1&&(ty===1||R()<0.45)){const y=HSH3,o=1.5;K.slab(S,-L/2,y-0.2,L/2,y,0,o,'#8a6450',0);K.slab(S,-L/2-0.2,y+2.45,L/2+0.2,y+2.6,0,o+0.35,RD,0);if(q<2){const n=Math.max(2,Math.round(L/2.2));for(let i=0;i<=n;i++){const u=-L/2+0.12+i*(L-0.24)/n;K.beam(S.P(u,0,o-0.12),S.P(u,y+2.45,o-0.12),0.17,WD);}K.beam(S.P(-L/2,y+0.95,o-0.1),S.P(L/2,y+0.95,o-0.1),0.09,WD);if(!q){K.beam(S.P(-L/2,y+0.5,o-0.1),S.P(L/2,y+0.5,o-0.1),0.06,WD);if(ix%3===0)K.awn(S,L*0.2,y+2.3,L*0.45,o+0.5,{str:1});}}}
+  else if(q<2)K.awn(S,M.du,3,2.6,1.4,{str:ix%2,post:0});
+  const S2=K.side(M,2+(ix%2));if(M.n>1&&q<2){if(R()<0.55)K.balc(S2,0,HSH3*(M.n-1),Math.min(S2.L*0.7,4.5),1.1,WD,{roof:1,rc:RD});else{K.stair(S2,-S2.L*0.36,S2.L*0.36,0,HSH3,0.9,'#b08a76',0);}}
+  // 屋上：東屋・貯水槽・壺・物干し・細い煙突
+  if(ty===2)return;const y=T.y1+(ty===3?0:0.34),cx=(T.x0+T.x1)/2,cz=(T.z0+T.z1)/2,dx=(T.x1-T.x0)/2-0.5,dz=(T.z1-T.z0)/2-0.5;if(ty===1){const g=ix%2?1:-1,z0=g>0?cz-dz*0.1:cz-dz,z1=g>0?cz+dz:cz+dz*0.1,h=2.4;for(const x of[cx-dx,cx+dx])for(const z of[z0,z1]){if(q<2)K.beam([x,y-0.1,z],[x,y+h,z],0.18,WD);}K.box(cx-dx-0.5,y+h,z0-0.5,cx+dx+0.5,y+h+0.2,z1+0.5,RD,0,{bot:1});if(q>1)K.box(cx-dx*0.8,y,z0+0.2,cx+dx*0.8,y+h,z1-0.2,'#5a4236');if(!q){K.box(cx-0.8,y,z0+0.5,cx+0.8,y+0.45,z0+1.2,'#8c6a4e');K.jar(cx,y,z1-0.6,0.9);}}
+  else if(ty===0){const e=D();if(e<0.35)K.tank(cx+dx*0.4,y,cz-dz*0.4,1.3,'#8a6a58');else if(e<0.6)K.line(cx,y,cz-dz*0.8,cz+dz*0.8,['#e0d0b4','#b0604c','#8a9aa0','#c8a060']);else{K.chim(cx-dx*0.5,y,cz+dz*0.4,0.6,1.8,0.8,1);K.pot(cx+dx*0.5,y,cz,1);}}};
+const valaMill=(K,sp)=>{const R=K.R,m=hsMass(K,sp,{t:0.12,sk:'#7a5248'});for(const b of m.B){K.mass(b,1,1);for(let k=1;k<=b.n;k++)K.band(b,b.y0+k*HSH3-0.12,b.y0+k*HSH3+0.12,0.1,0.8,1);}
   const M=m.M;M.du=(R()-0.5)*(M.z1-M.z0)*0.3;K.door(K.side(M,0),M.du,1.3,2.3,{c:'#4a3a34',fc:'#8a5a4c'});if(K.q<2)for(let s=0;s<4;s++){const S=K.side(M,s),n=Math.max(1,Math.round(S.L/4));for(let i=0;i<=n;i++){const u=-S.L/2+0.22+i*(S.L-0.44)/n;if(s===0&&Math.abs(u-M.du)<1.2)continue;K.slab(S,u-0.22,0,u+0.22,M.y1-0.3,0,0.24,0.86,1,K.q>0);}}
   for(const b of m.B)hsWins(K,b,2.1,(k,i,s,r,r2)=>r<0.22?null:r2<0.6?{k:'grille',w:0.8,h:1.5,fc:'#8a5448',y:1}:{k:'arch',w:0.9,h:1.6,fc:'#a06656',y:0.95});
   const T=m.T;K.para(T,0.6,0.35,0.85,1,{cap:'#6a4840'});const nc=1+(R()*2.6|0);for(let i=0;i<nc;i++){const[x,z]=hsIn(T,R,0.9);K.chim(x,T.y1,z,0.8+R()*0.5,2+R()*3.5,0.72,1);}
@@ -272,7 +291,7 @@ function hsEach(f){for(const c of(MAP.draws||MAP.cities)){if(c.HI&&c.HI.ok&&GM.c
 const HSTF=[2600,2600,2200,2600,900,1300,260,520]; // 木・草を描く距離
 let HSB=0;// 1コマに新しく作る形の数の上限
 // 壁の素材（js/wall-gl.js）を付ける家：ヴァラと、絵を手本にした街だけ。値は素材の番号
-const HSMAT={vala:3,kel:3,skp:3,tal:3,chal:3};
+const HSMAT={vala:3.34,kel:3,skp:3,tal:3,chal:3};
 function hsRun(D,P,key,mt){for(const[a,q,ib,n]of D){if(P.u.uHm)gl.uniform1f(P.u.uHm,mt&&q<3?HSMAT[a.sty]||0:0);let m=a.m[q];if(!m){if(HSB<=0){m=a.m[3]||a.m[2]||a.m[1]||a.m[0];if(!m)m=hsMesh(a,3);}else{HSB--;m=hsMesh(a,q);}}const l=hsVao(m,P,key+(ib._i||(ib._i=++HSD.id||(HSD.id=1))),ib);gl.bindVertexArray(l);gl.drawArraysInstanced(gl.TRIANGLES,0,m.n,n);}gl.bindVertexArray(null);}
 function hsDraw(sky,WM){if(HSD.bad||(typeof landTC==='function'&&landTC()))return;let any=0;hsEach(()=>any++);if(!any)return;if(!HSD.P){if(!glBgK(VS_HS,FS_LOB)||!glBgK(VS_HS,FS_SHD))return;try{hsInit();}catch(e){console.warn('hs',e);HSD.bad=true;return;}}HSB=3;
   const P=HSD.P,u=P.u,ew=eyeWorld(),on=landOn()&&!!LAND.M,q=(LAND.q!=null?LAND.q:2),N=([70,105,150][q]||150)*TN.hsD,F=([260,400,560][q]||560)*TN.hsD;ldUni(P,on?1:0);gl.uniformMatrix4fv(u.uVP,false,VPm);gl.uniformMatrix4fv(u.uModel,false,WM);gl.uniform3fv(u.uLight,sky.light);gl.uniform3fv(u.uEye,eye);gl.uniform3fv(u.uFog,HAZE.map(v=>v/255));gl.uniform1f(u.uAlpha,1);gl.uniform4fv(u.uTint,[0,0,0,0]);gl.uniform1f(u.uNight,NIGHT);if(u.uFogOn)gl.uniform1f(u.uFogOn,CURFOG);if(u.uLD)gl.uniform3fv(u.uLD,LD);if(u.uHs)gl.uniform1f(u.uHs,1);if(u.uSh)gl.uniform1f(u.uSh,0);if(u.uC)gl.uniform3f(u.uC,0,0,0);
