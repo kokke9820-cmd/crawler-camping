@@ -844,8 +844,13 @@ function parseRGBA(s){if(_colCache[s])return _colCache[s];const m=s.match(/[\d.]
 function smoothN(F){const M=new Map(),K=q=>Math.round(q[0]*2e3)*73856093^Math.round(q[1]*2e3)*19349663^Math.round(q[2]*2e3)*83492791;
   const ks=F.map(f=>f.v.map(q=>{const k=K(q);let a=M.get(k);if(!a)M.set(k,a=[]);if(!f.hd)a.push(f.n)/* hd＝角を立てたままの面 */;return k;}));
   return F.map((f,i)=>f.hd?f.v.map(()=>f.n):ks[i].map(k=>{const n=f.n;let x=0,y=0,z=0;for(const m of M.get(k))if(m[0]*n[0]+m[1]*n[1]+m[2]*n[2]>0.69){x+=m[0];y+=m[1];z+=m[2];}const l=Math.hypot(x,y,z)||1;return[x/l,y/l,z/l];}));}
+// 頂点を書き込む入れ物。毎回新しい並びを作ると、部品を変えるたびに片付けの時間がかかるので、使い回す（2026-12-23）。返す T・Lv は次に呼ぶまでの間だけ正しい
+let GTb=new Float32Array(1<<20),GTn=0,GLb=new Float32Array(1<<16),GLn=0;
+const gGrow=(b,n)=>{const q=new Float32Array(b.length*2);q.set(b.subarray(0,n));return q;};
+function gT(a,b,c,d,e,f,g,h,i,j,k,l){if(GTn+12>GTb.length)GTb=gGrow(GTb,GTn);const t=GTb;let n=GTn;t[n++]=a;t[n++]=b;t[n++]=c;t[n++]=d;t[n++]=e;t[n++]=f;t[n++]=g;t[n++]=h;t[n++]=i;t[n++]=j;t[n++]=k;t[n++]=l;GTn=n;}
+function gL(a,b,c,d,e,f,g){if(GLn+7>GLb.length)GLb=gGrow(GLb,GLn);const t=GLb;let n=GLn;t[n++]=a;t[n++]=b;t[n++]=c;t[n++]=d;t[n++]=e;t[n++]=f;t[n++]=g;GLn=n;}
 function geomFromParts(parts,opt){
-  opt=opt||{};const T=[],Lv=[];const ink=opt.ink||0;
+  opt=opt||{};GTn=GLn=0;const ink=opt.ink||0;
   for(const p of parts){
     const SN=p.sm?smoothN(p.faces):null;let fi=0;
     const kind0=p.em?1:p.sun?0.7:p.win?2:p.glass?3:0;const wx0=p.wrapX!=null?p.wrapX:0,wf0=p.wrapX!=null?1:p.wl?0.3:0;
@@ -854,19 +859,19 @@ function geomFromParts(parts,opt){
       // 色の付いた面は塗り替えられる印（0.25）。灰色・黒（ゴムや鉄）はそのまま
       let kind=kind0;if(!kind){const mx=Math.max(cr,cg,cb),mn=Math.min(cr,cg,cb);if(mx>0.16&&(mx-mn)/mx>0.17)kind=p.gl?0.4:0.25;else if(p.gl)kind=0.07;}{const dd=f.dt!=null?f.dt:p.dirt;if(!kind0&&dd)kind+=10*dd;}if(f.uv){const dd=p.dirt||0;kind=(f.tp?(p.ga?0.3:0.25):0)+10*dd;}if(f.ek)kind=f.ek;if(f.wk)kind=f.wk;/* wk＝地面と同じ描き方（0.36）〜ぬれた面（0.49） */if(f.gd)kind=-1-kind0; // 街の粗い地面の印（近くでは描かない）
       const wx=f.dc?f.dc:f.mt&&!kind0?20+f.mt:wx0,wf=f.dc?(f.wk?-0.4:p.wl?-0.3:-0.25):f.wk?0.2:wf0; // −0.25＝面に貼った板（−1以下はスーツの絵）、0.2・−0.4＝ぬれた地面の描き方をする面（−0.4は貼った板）
-      if(SN){const m=SN[fi++],Q=i=>{const q=v[i],k=m[i];T.push(q[0],q[1],q[2],k[0],k[1],k[2],cr,cg,cb,kind,f.uv?f.uv[i*2]:wx,f.uv?-1-2*p.tex-f.uv[i*2+1]:wf);};for(let i=1;i+1<v.length;i++){Q(0);Q(i);Q(i+1);}continue;}
-      const P=(q)=>T.push(q[0],q[1],q[2],n[0],n[1],n[2],cr,cg,cb,kind,wx,wf);
-      if(f.ot){/* 鉱石の筋が通る面（js/mine.js の stSeam）：筋の真ん中からの遠さを点ごとに持たせ、絵は landCol が描く */for(let i=1;i+1<v.length;i++)for(const k of[0,i,i+1]){const q=v[k],a=f.vn&&f.vn[k];T.push(q[0],q[1],q[2],...(a?a.slice(0,6):[n[0],n[1],n[2],cr,cg,cb]),0.11+0.23*Math.max(0,Math.min(1,0.5+f.od[k]/24)),f.ot,0);}}
-      else if(f.vn){/* なめらかな地面：頂点ごとの向きと色（js/land.js の ldTownMask） */for(let i=1;i+1<v.length;i++)for(const k of[0,i,i+1]){const q=v[k],a=f.vn[k];T.push(q[0],q[1],q[2],a[0],a[1],a[2],a[3],a[4],a[5],f.gd||a[6]===undefined?kind:a[6]/* 街の粗い地面の7つ目は面積なので使わない */,wx,f.gd||a[6]===undefined?wf:f.dc?-0.4:0.2);}}
+      if(SN){const m=SN[fi++],Q=i=>{const q=v[i],k=m[i];gT(q[0],q[1],q[2],k[0],k[1],k[2],cr,cg,cb,kind,f.uv?f.uv[i*2]:wx,f.uv?-1-2*p.tex-f.uv[i*2+1]:wf);};for(let i=1;i+1<v.length;i++){Q(0);Q(i);Q(i+1);}continue;}
+      const P=(q)=>gT(q[0],q[1],q[2],n[0],n[1],n[2],cr,cg,cb,kind,wx,wf);
+      if(f.ot){/* 鉱石の筋が通る面（js/mine.js の stSeam）：筋の真ん中からの遠さを点ごとに持たせ、絵は landCol が描く */for(let i=1;i+1<v.length;i++)for(const k of[0,i,i+1]){const q=v[k],a=f.vn&&f.vn[k];gT(q[0],q[1],q[2],a?a[0]:n[0],a?a[1]:n[1],a?a[2]:n[2],a?a[3]:cr,a?a[4]:cg,a?a[5]:cb,0.11+0.23*Math.max(0,Math.min(1,0.5+f.od[k]/24)),f.ot,0);}}
+      else if(f.vn){/* なめらかな地面：頂点ごとの向きと色（js/land.js の ldTownMask） */for(let i=1;i+1<v.length;i++)for(const k of[0,i,i+1]){const q=v[k],a=f.vn[k];gT(q[0],q[1],q[2],a[0],a[1],a[2],a[3],a[4],a[5],f.gd||a[6]===undefined?kind:a[6]/* 街の粗い地面の7つ目は面積なので使わない */,wx,f.gd||a[6]===undefined?wf:f.dc?-0.4:0.2);}}
       else if(v.length===3){P(v[0]);P(v[1]);P(v[2]);}
       else if(v.length===4){P(v[0]);P(v[1]);P(v[2]);P(v[0]);P(v[2]);P(v[3]);}
       else{let mx=0,my=0,mz=0;for(const q of v){mx+=q[0];my+=q[1];mz+=q[2];}const m=[mx/v.length,my/v.length,mz/v.length];
         for(let i=0;i<v.length;i++){P(m);P(v[i]);P(v[(i+1)%v.length]);}}
-      if(ink&&!f.noInk){for(let i=0;i<v.length;i++){const a=v[i],b=v[(i+1)%v.length];Lv.push(a[0],a[1],a[2],cr*0.4,cg*0.4,cb*0.4,ink,b[0],b[1],b[2],cr*0.4,cg*0.4,cb*0.4,ink);}}
+      if(ink&&!f.noInk){for(let i=0;i<v.length;i++){const a=v[i],b=v[(i+1)%v.length];gL(a[0],a[1],a[2],cr*0.4,cg*0.4,cb*0.4,ink);gL(b[0],b[1],b[2],cr*0.4,cg*0.4,cb*0.4,ink);}}
     }
-    if(p.lines)for(const g of p.lines){const c=parseRGBA(g.col);for(const [a,b] of g.segs){Lv.push(a[0],a[1],a[2],c[0],c[1],c[2],c[3],b[0],b[1],b[2],c[0],c[1],c[2],c[3]);}}
+    if(p.lines)for(const g of p.lines){const c=parseRGBA(g.col);for(const [a,b] of g.segs){gL(a[0],a[1],a[2],c[0],c[1],c[2],c[3]);gL(b[0],b[1],b[2],c[0],c[1],c[2],c[3]);}}
   }
-  return{T,Lv};
+  return{T:GTb.subarray(0,GTn),Lv:GLb.subarray(0,GLn)};
 }
 function mkVAO(prog,layout,stride){
   const vao=gl.createVertexArray();gl.bindVertexArray(vao);const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);
@@ -880,10 +885,16 @@ function mkMesh(){return{tri:mkVAO(PM,LAY_MAIN,STRIDE),lin:mkVAO(PL,LAY_LINE,7)}
 function meshRg(T){const G=[],S=STRIDE*3;let g=null;for(let i=0;i<T.length;i+=S){const x=T[i],z=T[i+2];if(!g||g.n>=4500||Math.hypot(x-g.x,z-g.z)>260){g={a:i/STRIDE,n:0,x,z,b:[1e9,1e9,1e9,-1e9,-1e9,-1e9]};G.push(g);}for(let j=0;j<3;j++)for(let k=0;k<3;k++){const v=T[i+j*STRIDE+k];if(v<g.b[k])g.b[k]=v;if(v>g.b[k+3])g.b[k+3]=v;}g.n+=3;}return G;}
 function rgDraw(m,M,C,sh){const L=[];for(const g of m.rg){const b=g.b;let o=63,d=1e18;for(let i=0;i<8;i++){const x=b[i&1?3:0]-C[0],y=b[i&2?4:1]-C[1],z=b[i&4?5:2]-C[2],X=M[0]*x+M[4]*y+M[8]*z+M[12],Y=M[1]*x+M[5]*y+M[9]*z+M[13],W=(sh?1:M[3]*x+M[7]*y+M[11]*z+M[15]),e=sh?0.02:Math.abs(W)*0.02+1;let c=0;if(X<-W-e)c|=1;if(X>W+e)c|=2;if(Y<-W-e)c|=4;if(Y>W+e)c|=8;if(W<0)c|=16;o&=c;if(W<d)d=W;}if(o)continue;L.push([d,g.a,g.n]);}
   if(!sh)L.sort((p,q)=>p[0]-q[0]);let a=-1,n=0,t=0;for(const g of L){if(g[1]===a+n)n+=g[2];else{if(n)gl.drawArrays(gl.TRIANGLES,a,n);a=g[1];n=g[2];}t+=g[2];}if(n)gl.drawArrays(gl.TRIANGLES,a,n);return t/3;}
+// 前に送った物と同じ所は送り直さない（opt.inc。車両の形に使う。2026-12-23）：64KBごとの印（ハッシュ）を覚え、違う所だけを送る。塗って書き換えた物（m.pr）は、全部送り直す
+const INCN=16384;
+function incUp(v,D,full){const n=D.length,U=new Uint32Array(D.buffer,D.byteOffset,n),H=[];for(let i=0;i<n;i+=INCN){let h=n<i+INCN?n-i:7;const e=Math.min(n,i+INCN);for(let j=i;j<e;j++)h=Math.imul(h^U[j],0x9E3779B1)^(h>>>15);H.push(h);}
+  const O=v.hh;v.hh=H;if(full||!O||n>v.cap||n<v.cap*.5){v.cap=Math.ceil(n*1.15);gl.bufferData(gl.ARRAY_BUFFER,v.cap*4,gl.DYNAMIC_DRAW);if(n)gl.bufferSubData(gl.ARRAY_BUFFER,0,D);return;}
+  for(let k=0;k<H.length;k++){if(H[k]===O[k])continue;let e=k+1;while(e<H.length&&H[e]!==O[e])e++;gl.bufferSubData(gl.ARRAY_BUFFER,k*INCN*4,D.subarray(k*INCN,Math.min(n,e*INCN)));k=e;}}
 function fillMesh(m,parts,opt){
+  if(opt&&opt.inc){const g=geomFromParts(parts,opt),F=m.pr!==undefined;m.pr=undefined;gl.bindBuffer(gl.ARRAY_BUFFER,m.tri.buf);incUp(m.tri,g.T,F);m.tri.count=g.T.length/STRIDE;m.rg=null;gl.bindBuffer(gl.ARRAY_BUFFER,m.lin.buf);incUp(m.lin,g.Lv,F);m.lin.count=g.Lv.length/7;return m;}
   const g=geomFromParts(parts,opt);m.pr=undefined; // 塗るときの明るさの基準（js/paint-cat.js の ptGpu が、初めて塗るときに測る）
-  gl.bindBuffer(gl.ARRAY_BUFFER,m.tri.buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(g.T),opt&&opt.dyn?gl.DYNAMIC_DRAW:gl.STATIC_DRAW);m.tri.count=g.T.length/STRIDE;m.rg=opt&&opt.rg?meshRg(g.T):null;
-  gl.bindBuffer(gl.ARRAY_BUFFER,m.lin.buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(g.Lv),opt&&opt.dyn?gl.DYNAMIC_DRAW:gl.STATIC_DRAW);m.lin.count=g.Lv.length/7;
+  gl.bindBuffer(gl.ARRAY_BUFFER,m.tri.buf);gl.bufferData(gl.ARRAY_BUFFER,g.T,opt&&opt.dyn?gl.DYNAMIC_DRAW:gl.STATIC_DRAW);m.tri.count=g.T.length/STRIDE;m.rg=opt&&opt.rg?meshRg(g.T):null;
+  gl.bindBuffer(gl.ARRAY_BUFFER,m.lin.buf);gl.bufferData(gl.ARRAY_BUFFER,g.Lv,opt&&opt.dyn?gl.DYNAMIC_DRAW:gl.STATIC_DRAW);m.lin.count=g.Lv.length/7;
   return m;
 }
 const GM={};
@@ -1005,7 +1016,7 @@ function useMain(light,fogOn){gl.useProgram(PM.p);const u=PM.u;gl.uniformMatrix4
 function drawMesh(m,model,opt){
   opt=opt||{};model=model||MODEL_ID;
   if(m.tri.count){gl.useProgram(PM.p);gl.uniformMatrix4fv(PM.u.uModel,false,model);gl.uniform1f(PM.u.uAlpha,opt.alpha!=null?opt.alpha:GHOSTA);gl.uniform4fv(PM.u.uTint,opt.tint||[0,0,0,0]);gl.uniform4fv(PM.u.uPaint,opt.paint||[0,0,0,0]);if(opt.paint&&m.pr===undefined&&typeof ptGpu==='function')ptGpu(m);gl.uniform1f(PM.u.uPRef,m.pr||0);gl.uniform1f(PM.u.uDirt,(opt.paint&&opt.paint.dirt)||opt.dirt||0);{const pp=opt.paint&&opt.paint.pat;gl.uniform1f(PM.u.uPat,pp||0);if(pp){gl.uniform3fv(PM.u.uPc2,opt.paint.c2);gl.uniform3fv(PM.u.uPc3,opt.paint.c3);}}
-    gl.bindVertexArray(m.tri.vao);if(m.rg)m.rt=rgDraw(m,M4.mul(VPm,model),[0,0,0]);else gl.drawArrays(gl.TRIANGLES,0,m.tri.count);}
+    gl.bindVertexArray(m.tri.vao);const op=(opt.alpha!=null?opt.alpha:GHOSTA)>=1;if(op)gl.disable(gl.BLEND);/* 透けない物は、後ろの色と混ぜる計算をしない（絵は同じ。iPad・iPhone は混ぜる物の裏も全部塗るため） */if(m.rg)m.rt=rgDraw(m,M4.mul(VPm,model),[0,0,0]);else gl.drawArrays(gl.TRIANGLES,0,m.tri.count);if(op)gl.enable(gl.BLEND);}
   if(m.lin.count&&!opt.noLines){gl.useProgram(PL.p);gl.uniformMatrix4fv(PL.u.uVP,false,VPm);gl.uniformMatrix4fv(PL.u.uModel,false,model);gl.uniform1f(PL.u.uAlpha,opt.alpha!=null?opt.alpha:1);if(PL.u.uLFog){const d=fogD();gl.uniform3fv(PL.u.uLEye,eye);gl.uniform3f(PL.u.uLFog,d[0],d[1],CURFOG>1.5?Math.min(1,CURFOG-2):0);}
     gl.bindVertexArray(m.lin.vao);gl.drawArrays(gl.LINES,0,m.lin.count);}
 }
@@ -1047,7 +1058,7 @@ function vehLight(){
 function glFrame(sky){if(BAYH.on())sky=Object.assign({},sky,{light:BAYH.light(sky)});/* 工房の灯り（js/bay.js） */
   const t=ANIMT;
   // 寸法の確認
-  const wpx=Math.round(CW*DPR),hpx=Math.round(CH*DPR);if(glc.width!==wpx||glc.height!==hpx){glc.width=wpx;glc.height=hpx;}
+  const wpx=Math.round(CW*DPR*LITEH.k),hpx=Math.round(CH*DPR*LITEH.k);/* LITEH.k＝視点を動かしている間の細かさ（js/light.js） */if(glc.width!==wpx||glc.height!==hpx){glc.width=wpx;glc.height=hpx;}
   gl.viewport(0,0,wpx,hpx);if(DRIVE.on)gl.clearColor(HAZE[0]/255,HAZE[1]/255,HAZE[2]/255,0);else gl.clearColor(0,0,0,0);// 運転中は縁が霧の色になじむよう、透明な霧の色で消す
   gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.disable(gl.CULL_FACE);
@@ -1062,13 +1073,13 @@ function glFrame(sky){if(BAYH.on())sky=Object.assign({},sky,{light:BAYH.light(sk
   // 作り直しが必要なメッシュ
   if(!GM.world)buildWorldMesh();
   const tk=[L,W,accOn('pipes'),maskFull(),cutEnds(-1)+'|'+cutEnds(1),CFG.tw,CFG.wr,CFG.wheel,CFG.trk,CFG.units,CFG.clear,FY,isUnder(),TK.key,JSON.stringify(CFG.engines||0),engShow(),CFG.cyac,CFG.cyex,CFG.cybd,JSON.stringify(CFG.cypt||0)].join(',');if(GLtrackKey!==tk){buildRunningGear();GLtrackKey=tk;}
-  if(GLdirty){const _t0=performance.now();GM.base=fillMesh(GM.base||mkMesh(),VS.base,{});
-    GM.bk=GM.bk||[];for(let q=0;q<=NLV;q++){GM.bk[q]=fillMesh(GM.bk[q]||mkMesh(),(VS.bk||[]).filter(p=>p.lvk+1===q&&!p.sd),{});}
+  if(GLdirty){const _t0=performance.now(),inc={inc:1},pt=!!(VS.root&&GM.base&&GM.base.root===VS.root);/* pt＝ブロックと面の部品だけが変わった（js/light.js） */if(!pt){GM.base=fillMesh(GM.base||mkMesh(),VS.base,inc);GM.base.root=VS.root||VS;}
+    GM.bk=GM.bk||[];for(let q=0;q<=NLV;q++){GM.bk[q]=fillMesh(GM.bk[q]||mkMesh(),(VS.bk||[]).filter(p=>p.lvk+1===q&&!p.sd),inc);}
     {for(const q of GM.bkS||[])freeMesh(q.m);GM.bkS=[];const g=new Map();for(const p of VS.bk||[])if(p.sd){const k=p.lvk+':'+p.sd;(g.get(k)||g.set(k,[]).get(k)).push(p);}for(const [k,ps] of g){const [a,b]=k.split(':');GM.bkS.push({k:+a,sd:+b,m:fillMesh(mkMesh(),ps,{})});}}
-    GM.lv=GM.lv||[];for(let k=0;k<NLV;k++){GM.lv[k]=GM.lv[k]||{nw:mkMesh(),wf:mkMesh(),pf:mkMesh()};fillMesh(GM.lv[k].nw,VS.lv[k].nw,{});fillMesh(GM.lv[k].wf,VS.lv[k].wf,{});fillMesh(GM.lv[k].pf,VS.lv[k].pf,{});}
-    freePanels(GM.dpan);panelMeshes(VS.dpan);GM.dpan=VS.dpan;
-    if(GM.rot)for(const e of GM.rot){freeMesh(e.mesh);e.mesh=null;}for(const e of VS.rot||[])e.mesh=fillMesh(mkMesh(),e.parts,{});GM.rot=VS.rot||[];
-    GLdirty=false;GLwallKey='';PERF.meshMs=performance.now()-_t0;}
+    GM.lv=GM.lv||[];if(!pt){for(let k=0;k<NLV;k++){GM.lv[k]=GM.lv[k]||{nw:mkMesh(),wf:mkMesh(),pf:mkMesh()};fillMesh(GM.lv[k].nw,VS.lv[k].nw,inc);fillMesh(GM.lv[k].wf,VS.lv[k].wf,inc);fillMesh(GM.lv[k].pf,VS.lv[k].pf,inc);}
+    freePanels(GM.dpan);panelMeshes(VS.dpan);GM.dpan=VS.dpan;}
+    if(GM.rot)for(const e of GM.rot){if(pt&&VS.rot.includes(e))continue;freeMesh(e.mesh);e.mesh=null;}for(const e of VS.rot||[])if(!e.mesh)e.mesh=fillMesh(mkMesh(),e.parts,{});GM.rot=VS.rot||[];
+    GLdirty=false;if(!pt)GLwallKey='';PERF.meshMs=performance.now()-_t0;}
   landBegin(sky,t); // 地面・日の光・影の用意（js/land.js）
   // 共通の値
   setMainCommon(sky);
@@ -1922,7 +1933,7 @@ function loop(now){
   driveUpdate(dt);updateWorld(ad);updateCrew(ad);updateDoors(ad);keyTick(dt);
   camTick(dt);
   wxTick(ad);
-  perfFrame(()=>frame(dt),now);landAuto(dt);updateConfirm();
+  if(!LITEH.skip(now))perfFrame(()=>frame(dt),now);/* 止まっている間は描く回数を減らす（js/light.js） */landAuto(dt);updateConfirm();
   const m=Math.floor(gameMin)%1440;if(m!==lastMin){lastMin=m;document.getElementById('clock').textContent=String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');}
   listT+=dt;if(listT>0.4){listT=0;renderCrewList();}
   requestAnimationFrame(loop);
