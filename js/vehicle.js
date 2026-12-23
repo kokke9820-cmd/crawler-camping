@@ -381,7 +381,12 @@ function armTool(P,k,F,col,lv,ph){const B=(x0,y0,z0,x1,y1,z1,c,o)=>P.push(boxPar
 // 手のひら・指は面取りした八角形の断面をつないだ殻。継ぎ目の帯・ボルト・回る軸と六角ナット・油圧の筒・歯（刃）・とげ（装甲の鋲）で機械にする
 const CLAWS={mud:{n:'鋭い歯のハサミ',sm:'ノコギリガザミ風'},box:{n:'平たいハサミ',sm:'細かい歯の板'},swim:{n:'泳ぐカニの細いハサミ',sm:'長い手首'},stone:{n:'黒い先の太いハサミ',sm:'イシガニ風'},
   king:{n:'丸く太いハサミ',sm:'タラバガニ風'},small:{n:'小さな丸いハサミ',sm:'なめらか'},crush:{n:'砕く太いハサミ',sm:'大きなかぎ爪'},joint:{n:'大きな関節のハサミ',sm:'太い手首付き'},
-  comb:{n:'細長い櫛歯のハサミ',sm:'細かい歯'},stub:{n:'ずんぐりしたハサミ',sm:'短い指'},long:{n:'長い腕のハサミ',sm:'タカアシガニ風'}};
+  comb:{n:'細長い櫛歯のハサミ',sm:'細かい歯'},stub:{n:'ずんぐりしたハサミ',sm:'短い指'},long:{n:'長い腕のハサミ',sm:'タカアシガニ風'},
+  // 機械化したカニのハサミ（作者の写真 2026-12-23。形は js/claw-std.js の clawMech、m＝その中の名前）
+  x_mud:{n:'機械のノコギリバサミ',sm:'鋭い歯・油圧',m:'mud'},x_box:{n:'機械の下向きバサミ',sm:'下へ折れた指',m:'box'},x_king:{n:'機械の丸太バサミ',sm:'太い指と大きな歯',m:'king'},x_crush:{n:'機械の砕きバサミ',sm:'油圧2本',m:'crush'},
+  x_stone:{n:'機械の黒爪バサミ',sm:'太い下あご',m:'stone'},x_swim:{n:'機械の細長バサミ',sm:'長短の歯',m:'swim'},x_comb:{n:'機械の櫛歯バサミ',sm:'骨組みのかご',m:'comb'},x_long:{n:'機械の長腕バサミ',sm:'鋼の長い指先',m:'long'},
+  x_small:{n:'機械の小バサミ',sm:'電動機つき',m:'small'},x_joint:{n:'機械の二節バサミ',sm:'大きなピンの節',m:'joint'},x_stub:{n:'機械の短バサミ',sm:'球の手首',m:'stub'}};
+const CLAWGRP=[['ハサミの形',k=>!CLAWS[k].m],['機械化したカニのハサミ',k=>CLAWS[k].m]];
 // 形の数値：palm＝手のひら（[x,y,上下の半分,厚みの半分]）、pre＝手首側の節、po＝下の固定指、da＝上の動く指（piv＝軸の位置、a＝向き、b＝曲がり、l＝長さ、w/h＝根元と先の太さ）
 const CLAWD={
  mud:{palm:[[.28,0,.2,.17],[.45,.01,.33,.23],[.78,.03,.39,.26],[1.08,.01,.37,.25],[1.27,-.05,.29,.21]],po:{p:[1.24,-.15],a:-4,b:20,l:1.0,w:[.15,.025],h:[.13,.03]},da:{piv:[1.2,.17],a:0,b:-30,l:1.1,w:[.14,.022],h:[.12,.03]},teeth:'sharp',tex:'gran',tip:'ivory'},
@@ -473,7 +478,11 @@ function clawBuild(P,J,cs,col,lv,P0,fl,sl){const D0=CLAWD[cs]||CLAWD.mud,D=Objec
   for(const z of[-1,1]){P.push(lgCyl('z',pv[0],pv[1],0,.085,z*th,z*(th+.015),14,'#6a6c6a'));hexz(P,pv[0],pv[1],z*(th+.015),z*(th+.05),.05,'#8a8a80');}
   // 油圧の筒：手のひらの上で、動く指の後ろの腕木を押す
   const h0=at(palm,.18),h1=at(palm,.7),up0=add(h0.c,mul(nOf(h0),h0.w+.06)),up1=add(h1.c,mul(nOf(h1),h1.w+.06));
-  tube(P,up0,up1,.055,.055,10,'#34322c');tube(P,up1,add(up1,mul(nrm([pv[0]-.12-up1[0],pv[1]+.12-up1[1],0]),.18)),.03,.03,8,'#d8d4c8');
+  tube(P,up0,up1,.055,.055,10,'#34322c');
+  // 棒の先は、手のひらの前のてこの箱に入る（箱は動く指の軸の真上）
+  const hz=at(palm,.92),hn=nOf(hz),hb=add(hz.c,mul(hn,hz.w+.05));tube(P,up1,hb,.03,.03,8,'#b9b7ae');
+  {const f=[],q=[[-.055,-.09],[-.085,.0],[-.05,.05],[.04,.05],[.075,-.01],[.075,-.09]].map(([x,y])=>add(hb,add(mul(hz.t,x),mul(hn,y)))),z=.062;f.push(polyFace(q.map(v=>[v[0],v[1],z]),pd,hb),polyFace(q.map(v=>[v[0],v[1],-z]),pd,hb));q.forEach((a,i)=>{const b=q[(i+1)%q.length];f.push(polyFace([[a[0],a[1],z],[b[0],b[1],z],[b[0],b[1],-z],[a[0],a[1],-z]],pd,hb));});P.push(partOf(f));hexz(P,hb[0],hb[1],-z-.022,z+.022,.026,BL);}
+  
   for(const p of[up0,up1])P.push(boxPart(p[0]-.04,p[1]-.07,-.05,p[0]+.04,p[1]-.02,.05,DK));
   tube(P,add(up0,[0,0,.07]),add(add(up1,[0,0,.07]),[.0,.02,0]),.014,.014,5,BK);
   if(lv>=3){const s=at(palm,.4),p=add(s.c,mul(nOf(s),s.w+.02));P.push(boxPart(p[0]-.04,p[1],-.04-s.h*.5,p[0]+.04,p[1]+.04,.04-s.h*.5,DK));P.push(boxPart(p[0]-.03,p[1]+.04,-.03-s.h*.5,p[0]+.03,p[1]+.07,.03-s.h*.5,LGC.lamp,{em:1,glow:.6}));}
@@ -482,8 +491,10 @@ function clawBuild(P,J,cs,col,lv,P0,fl,sl){const D0=CLAWD[cs]||CLAWD.mud,D=Objec
   loft(J,[{c:[-.16,-.02,0],t:[1,0,0],w:D.da.w[0]*.7,h:D.da.h[0]*.8,col:pd},{c:[0,0,0],t:da[0].t,w:D.da.w[0]*1.2,h:D.da.h[0]*1.1,col}],true,false);loft(J,da);teeth(J,da,-1,D.teeth,.08,.82);band(J,da,.14,DK);
   if(D.spine||D.crest)for(let a=0;a<4;a++){const s=at(da,.15+a*.18),n=nOf(s),p=add(s.c,mul(n,s.w*.9));tube(J,p,add(p,add(mul(n,.08),mul(s.t,.03))),.032,.004,5,pl);}
   if(D.tex==='gran2')for(let a=0;a<5;a++){const s=at(da,.1+a*.1),n=nOf(s),p=add(s.c,mul(n,s.w*.9));tube(J,p,add(p,mul(n,.025)),.02,.01,5,shadeHex(col,.6));}
-  if(lv>=3)for(const z of[-1,1])for(let k=0;k<4;k++){const s=at(da,.22+k*.04);J.push(boxPart(s.c[0]-.015,s.c[1]-s.w*.6,z>0?s.h*.98:-s.h*.98-.01,s.c[0]+.015,s.c[1]+s.w*.6,z>0?s.h*.98+.01:-s.h*.98,k%2?BK:LGC.yel));}
+  if(lv>=3)for(const z of[-1,1])for(let k=0;k<4;k++){const s=at(da,(cs==='stone'?.4:.22)+k*.04);J.push(boxPart(s.c[0]-.015,s.c[1]-s.w*.6,z>0?s.h*.98:-s.h*.98-.01,s.c[0]+.015,s.c[1]+s.w*.6,z>0?s.h*.98+.01:-s.h*.98,k%2?BK:LGC.yel));}
   hexz(J,0,0,-th-.06,th+.06,.04,'#8a8a80');
+  // 細部の作り込み（作者の指示 2026-12-23「古い方もディティールアップして」。形・関節・大きさは変えない。js/claw-std.js）
+  clawFine(P,J,P0||P,{cs,palm,po,da,sv,pre:D.pre,dx:D.sleeve||0,pv,th,up0,up1,at,nOf,teeth:D.teeth},col,lv);
   const tip=finger(D.po.p,D.po,null);return{jx,sv,jp:pv,palm:palm.map(q=>({c:q.c.slice(),t:q.t.slice(),w:q.w,h:q.h})),tip:Math.max(tip[tip.length-1].c[0],D.da.piv[0]+D.da.l*.95)};}
 function clawScale(L,F){for(const p of L){for(const f of p.faces){f.v=f.v.map(v=>[v[0]*F,v[1]*F,v[2]*F]);f.fc=f.fc.map(v=>v*F);}p.cx*=F;p.cy*=F;p.cz*=F;}return L;}
 function armTool2(P,k,F,col,lv,cs,fl,sl){const out={},GUN='#3a3a36',DK='#2a2a28',IR=LGC.iron,STL='#b8bcc0',Y=LGC.yel,BK='#1c1c1a',RB='#262624',pd=shadeHex(col,.8),pl=shadeHex(col,1.12),T=Math.PI*2;
@@ -547,7 +558,7 @@ function armTool2(P,k,F,col,lv,cs,fl,sl){const out={},GUN='#3a3a36',DK='#2a2a28'
     B(.5,-.2,w/2,1.2,.1,w/2+.01,'#e8e0c0');B(.52,-.18,w/2+.01,.7,.08,w/2+.015,'#c83a26');stripes(P,.5,1.2,-.3,-.24,w/2,8,.012);
     if(lv>=3){lamp(P,1.35,h/2,.3,.035);for(const s of[-1,1])hose(P,[[.3,-.1,s*.2],[.4,-.3,s*.4],[.6,-.4,s*.43]],.03);}
     out.tip=F*(x1+.06);return out;}
-  if(k==='claw'){const P2=[],J=[],B0=[],r=clawBuild(P2,J,CLAWS[cs]?cs:'mud',col,lv,B0,fl,sl);if(B0.length){out.base=P.splice(0).concat(clawScale(B0,F));out.jx=r.jx*F;}P.push(...clawScale(P2,F));out.jaw=clawScale(J,F);out.jp=[r.jp[0]*F,r.jp[1]*F];if(r.sv)out.sv={x0:r.sv[0]*F,x1:r.sv[1]*F,w:r.sv[2]*F,pre:!!B0.length};out.palm=r.palm.map(q=>({c:q.c.map(v=>v*F),t:q.t,w:q.w*F,h:q.h*F}));out.tip=r.tip*F;return out;}
+  if(k==='claw'){const P2=[],J=[],B0=[],ck=CLAWS[cs]?cs:'mud',r=CLAWS[ck].m?clawMech(P2,J,CLAWS[ck].m,col,lv,B0,fl,sl):clawBuild(P2,J,ck,col,lv,B0,fl,sl);if(B0.length){out.base=P.splice(0).concat(clawScale(B0,F));out.jx=r.jx*F;}P.push(...clawScale(P2,F));out.jaw=clawScale(J,F);out.jp=[r.jp[0]*F,r.jp[1]*F];if(r.sv)out.sv={x0:r.sv[0]*F,x1:r.sv[1]*F,w:r.sv[2]*F,pre:!!B0.length};out.palm=r.palm.map(q=>({c:q.c.map(v=>v*F),t:q.t,w:q.w*F,h:q.h*F}));out.tip=r.tip*F;return out;}
   if(k==='claw0'){
     // 油圧のハサミ：ボルト留めの手の甲、太いピン、動かす油圧の筒、下の固定あご（歯とゴムのつかみ面）
     XY(P,[[.3,-.36],[.95,-.42],[1.22,-.26],[1.22,.22],[.9,.4],[.3,.34]],-.3,.3,col);XY(P,[[.36,.34],[.88,.38],[1.1,.24],[.4,.3]],-.24,.24,pl);
@@ -1695,10 +1706,10 @@ function drawLabels(){
 const armMul=v=>ARMHF[v.h==null?1:v.h]*ARMTH[v.t==null?1:v.t]*(v.sz?v.sz*v.sz:1);
 let STATS={weight:0,pitch:0,roll:0};
 function calcStats(){
-  let wt=(SIZES[sizeKey]&&sizeKey!=='C'?SIZES[sizeKey].base:cyFrame()?L*W*0.04:Math.round(L*W*0.17)),mx=0,mz=0,sup=2,dem=0,cf=0,beds=0,rooms=0,balc=0,floors=0;lampCount=0;
+  let wt=(SIZES[sizeKey]&&sizeKey!=='C'?SIZES[sizeKey].base:cyFrame()?L*W*0.04:Math.round(L*W*0.17)),wBase=wt,wRm=0,wDk=0,wIt=0,mx=0,mz=0,sup=2,dem=0,cf=0,beds=0,rooms=0,balc=0,floors=0;lampCount=0;
   const has={};
-  for(let k=0;k<MAXLV;k++){let any=false;for(let j=0;j<W;j++)for(let i=0;i<L;i++){const c=LV[k][j*L+i];if(!c)continue;const w=g2w(i+0.5,j+0.5);const m=c===1?0.8:cyFrame()&&k===0?0.04:0.3;wt+=m;mx+=m*w[0];mz+=m*w[1];if(c===1){rooms++;any=true;}else balc++;}if(any)floors++;}
-  for(const o of items){const d=ITEMS[o.t];const zk=wszOf(o),c=l2g(o,d.w*zk/2,d.d*zk/2),w=g2w(c[0],c[1]);const iw=d.wt*cargoN(o)*zk*zk;wt+=iw;mx+=iw*w[0];mz+=iw*w[1];
+  for(let k=0;k<MAXLV;k++){let any=false;for(let j=0;j<W;j++)for(let i=0;i<L;i++){const c=LV[k][j*L+i];if(!c)continue;const w=g2w(i+0.5,j+0.5);const m=c===1?0.8:cyFrame()&&k===0?0.04:0.3;wt+=m;if(c===1)wRm+=m;else wDk+=m;mx+=m*w[0];mz+=m*w[1];if(c===1){rooms++;any=true;}else balc++;}if(any)floors++;}
+  for(const o of items){const d=ITEMS[o.t];const zk=wszOf(o),c=l2g(o,d.w*zk/2,d.d*zk/2),w=g2w(c[0],c[1]);const iw=d.wt*cargoN(o)*zk*zk;wt+=iw;wIt+=iw;mx+=iw*w[0];mz+=iw*w[1];
     if(d.pw<0)sup+=-d.pw;else dem+=d.pw;cf+=d.cf;if(d.lamp&&o.lv===curLv)lampCount++;if(d.use&&d.use.kind==='sleep')beds+=d.use.slots.length;has[o.t]=(has[o.t]||0)+1;}
   ARM.forEach(m=>m.forEach((v,key)=>{const a=ARMSTYLES[v.st];if(!a)return;const [i,j,d]=parseKey(key);const x=(d===0?i+1:i+0.5)-L/2,z=(d===1?j+1:j+0.5)-W/2;const aw=a.wt*armMul(v);wt+=aw;mx+=aw*x;mz+=aw*z;}));
   // 装甲床（重いが防護になる）と防護力
@@ -1707,7 +1718,7 @@ function calcStats(){
   // 外壁の形：中まで詰まった塊なので、出っぱりの量に合わせて重さと防護力が増える
   let wsW=0;SKIN.forEach(m=>m.forEach((v,key)=>{const w=wsMass(v.ws);if(!w)return;const [i,j,d]=parseKey(key);const x=(d===0?i+1:i+0.5)-L/2,z=(d===1?j+1:j+0.5)-W/2;wt+=w;mx+=w*x;mz+=w*z;wsW+=w;}));
   let waW=0;SKIN.forEach(m=>m.forEach((v,key)=>{const w=wsArmMass(v.wa);if(!w)return;const [i,j,d]=parseKey(key);const x=(d===0?i+1:i+0.5)-L/2,z=(d===1?j+1:j+0.5)-W/2;wt+=w;mx+=w*x;mz+=w*z;waW+=wsArmMass(v.wa,'arm');}));
-  if(Array.isArray(CFG.bs))for(const s of CFG.bs){if(!isWpnS(s))continue;const d=ITEMS[EDGET[s.e].w],z=s.sz||1,w=d.wt*z*z,P=s.P||[0,0,0];wt+=w;mx+=w*P[0];mz+=w*P[2];}   // 面に付けた武装の重さ
+  if(Array.isArray(CFG.bs))for(const s of CFG.bs){if(!isWpnS(s))continue;const d=ITEMS[EDGET[s.e].w],z=s.sz||1,w=d.wt*z*z,P=s.P||[0,0,0];wt+=w;wIt+=w;mx+=w*P[0];mz+=w*P[2];}   // 面に付けた武装の重さ
   const defense=Math.round(armW*10+armF*4+wsW*6+waW*10);
   const cx=mx/wt,cz=mz/wt;const nx=cx/(L/2),nz=cz/(W/2);
   // 行けない階
@@ -1735,7 +1746,9 @@ function calcStats(){
   const mineRate=Math.round(((drills?drills*6*(0.5+0.5*Math.min(1,outr/(2*drills))):0)+armMine)*10)/10;if(outr>=2)lift=Math.round(lift*1.25);
   const bigLoad=cranes?big:0,full=(bigLoad*14+small*1.5+bulk+liquid*0.9+radCap);
   const cargo={radCap,bulk:Math.round(bulk),liquid:Math.round(liquid),drills,outr,hoppers,mineRate,arms,armMine,armDig,big:Math.round(big*10)/10,small:Math.round(small*10)/10,cranes,lift,rate:Math.round(rate*10)/10,loadMin:(cranes?Math.round((big*4+small*1.5)/Math.max(0.5,rate)):Math.round(small*3))+Math.round(bulk*(hoppers?0.4:cranes?1.2:3)+liquid*0.3),fullWt:Math.round(full*10)/10};
-  STATS={cargo,fire,defense,armF,weight:wt,cx,cz,nx,nz,pitch:-nx*0.09,roll:nz*0.12,sup,dem,cf,beds,has,rooms,balc,floors,unreach};
+  // 重心は上のもとの数字のまま。車両の重さは WTK の割合を掛けた物（細い骨組みの二輪・トライクは、もとから軽いのでそのまま）
+  const K=WTK,szN=L*W*.5+rooms+balc*.3+(Array.isArray(CFG.bk)?CFG.bk.reduce((a,b)=>a+Math.abs((b.a||0)*(b.b||0)*(b.h||0)),0)*K.bk:0),wSz=cyFrame()?wBase+wRm+wDk:K.size*Math.pow(szN,K.pow),wReal=cyFrame()?wt:wSz+wIt*K.item+(wt-wBase-wRm-wDk-wIt)*K.arm;
+  STATS={cargo,fire,defense,armF,weight:wReal,wSz,szN,cx,cz,nx,nz,pitch:-nx*0.09,roll:nz*0.12,sup,dem,cf,beds,has,rooms,balc,floors,unreach};
 }
 const LVNAME=k=>k>=MAXLV?'屋上':(k+1)+'F';
 let SIDETAB='概要';
@@ -1770,6 +1783,7 @@ function renderSide(){
     if(fuelCap()&&(INV.fuel||0)<fuelCap()*0.15)warns.push(`燃料が残り少ない（${(Math.round((INV.fuel||0)*10)/10)}kL）`);}
   if(items.some(o=>ITEMS[o.t].cockpit)&&vis<0.6)warns.push(`前が見えにくく、速度が落ちます（${VIS.why||'操縦窓が小さい'}）。操縦室を外に面した壁に向けるか、センサーマスト・見張り台で補えます`);
   const SEC={'概要':`  <div class="row"><span>重量</span><b>${s.weight.toFixed(1)} t</b></div>
+  <div class="row"><span>うち車体の大きさの分</span><b>${s.wSz.toFixed(1)} t（${Math.round(s.wSz/Math.max(.01,s.weight)*100)}%）</b></div>
   <div class="row"><span>防護力（装甲・装甲床・外壁）</span><b>${s.defense}</b></div>
   <div class="row"><span>部屋／バルコニー</span><b>${s.rooms}／${s.balc} マス</b></div>
   <div class="row"><span>最高速度の目安</span><b>${spd} km/h</b></div>
@@ -1965,21 +1979,23 @@ function makeThumb(t){
   const d=ITEMS[t];const it={id:-9,t,i:0,j:0,r:0,lv:0};const parts=[];const sc=CRANES.slice();buildItemParts(it,parts);CRANES.length=0;CRANES.push(...sc);
   const o=g2w(0,0);return thumbFromParts(parts,o[0]+d.w/2,FY,o[1]+d.d/2);}
 // 描いた絵の空白を切り落として、小さな枠いっぱいに収める（iPadでもくっきり見えるよう2倍の細かさ）
-function thumbCrop(cv){const W0=cv.width,H0=cv.height,d=cv.getContext('2d').getImageData(0,0,W0,H0).data;let x0=W0,y0=H0,x1=-1,y1=-1;
+function thumbCrop(cv){const W0=cv.width,H0=cv.height,d=cv.getContext('2d',{willReadFrequently:true}).getImageData(0,0,W0,H0).data;let x0=W0,y0=H0,x1=-1,y1=-1;
   for(let y=0;y<H0;y++)for(let x=0;x<W0;x++)if(d[(y*W0+x)*4+3]>8){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}
   const o=document.createElement('canvas');o.width=184;o.height=128;if(x1<0)return o.toDataURL();const w=x1-x0+1,h=y1-y0+1,k=Math.min(172/w,116/h);
-  const g=o.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(cv,x0,y0,w,h,(184-w*k)/2,(128-h*k)/2,w*k,h*k);return o.toDataURL();}
-function thumbFromParts(parts,ox,oy,oz){
+  const g=o.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.drawImage(cv,x0,y0,w,h,(184-w*k)/2,(128-h*k)/2,w*k,h*k);return o.toDataURL();}
+function thumbFromParts(parts,ox,oy,oz){const G=thumbGen(parts,ox,oy,oz);let r;do r=G.next();while(!r.done);return r.value;}
+// 面を200枚描くごとに一息入れる（js/light.js が、画面を止めずに少しずつ進める）
+function*thumbGen(parts,ox,oy,oz){
   const V=norm([0.8,0.75,1]);const C=Math.cos(Math.PI/6),S=Math.sin(Math.PI/6);
   const P=v=>{const x=v[0]-ox,y=v[1]-oy,z=v[2]-oz;return[(x-z)*C,(x+z)*S*0.9-y]};
   const faces=[];for(const p of parts)for(const f of p.faces){if(f.n[0]*V[0]+f.n[1]*V[1]+f.n[2]*V[2]<=0.001)continue;faces.push(f);}
   faces.sort((a,b)=>(a.fc[0]*V[0]+a.fc[1]*V[1]+a.fc[2]*V[2])-(b.fc[0]*V[0]+b.fc[1]*V[1]+b.fc[2]*V[2]));
   let mnx=1e9,mny=1e9,mxx=-1e9,mxy=-1e9;faces.forEach(f=>f.v.forEach(v=>{const q=P(v);mnx=Math.min(mnx,q[0]);mxx=Math.max(mxx,q[0]);mny=Math.min(mny,q[1]);mxy=Math.max(mxy,q[1]);}));
-  const Wc=368,Hc=256,cv2=document.createElement('canvas');cv2.width=Wc;cv2.height=Hc;const g=cv2.getContext('2d');
+  const Wc=368,Hc=256,cv2=document.createElement('canvas');cv2.width=Wc;cv2.height=Hc;const g=cv2.getContext('2d',{willReadFrequently:true});/* あとで読み取る絵なので、読み取りの速い置き方にする */
   const sc2=Math.min((Wc-8)/(mxx-mnx||1),(Hc-8)/(mxy-mny||1));const cx=(mnx+mxx)/2,cy=(mny+mxy)/2;
-  for(const f of faces){g.beginPath();f.v.forEach((v,k)=>{const q=P(v);const X=Wc/2+(q[0]-cx)*sc2,Y=Hc/2+(q[1]-cy)*sc2;k?g.lineTo(X,Y):g.moveTo(X,Y)});g.closePath();
+  let nf=0;for(const f of faces){if(!(++nf%200))yield;g.beginPath();f.v.forEach((v,k)=>{const q=P(v);const X=Wc/2+(q[0]-cx)*sc2,Y=Hc/2+(q[1]-cy)*sc2;k?g.lineTo(X,Y):g.moveTo(X,Y)});g.closePath();
     const c=f.c.map(v=>Math.min(255,v*f.s*1.08|0));g.fillStyle=`rgb(${c})`;g.strokeStyle=f.ns?g.fillStyle:'rgba(0,0,0,0.25)';g.lineWidth=1.2;g.fill();g.stroke();}
-  return thumbCrop(cv2);
+  yield;return thumbCrop(cv2);
 }
 /* ---- テンプレート（部屋の型） ---- */
 let TEMPLATES=[];
@@ -2591,18 +2607,18 @@ document.querySelectorAll('#cFree button').forEach(b=>b.onclick=()=>{CFG.freeEdi
 // hp=出力（馬力）、gen=発電、fuel=燃料の種類（fuel=燃料 / oil=原油そのまま / rad=放射性物質 / none=不要）
 // use=1km走るのに使う量、tank=内蔵タンク（kL。燃料だけ）、wt=重さ(t)、price=値段(Cr)
 const ENGINES={
-  apu:{name:'補助発電機',w:1,d:1,hp:0,gen:8,fuel:'fuel',use:0,idle:0.004,tank:0.5,wt:0.6,price:300,h:0.5,kind:'apu',col:'#c8a030',desc:'走る力は無いが、小さくて電気を作れる'},
-  i4:{name:'直列4気筒ディーゼル',w:2,d:1,hp:320,low:1,up:1.1,gen:6,fuel:'fuel',use:0.016,idle:0.003,tank:2,wt:1.8,price:900,h:0.7,kind:'inline',cyl:4,col:'#4a6a8a',desc:'小さな車両向け。軽くて燃費が良い'},
-  i6:{name:'直列6気筒ディーゼル',w:3,d:1,hp:520,low:1.1,up:1,gen:10,fuel:'fuel',use:0.026,idle:0.004,tank:3,wt:2.8,price:1600,h:0.75,kind:'inline',cyl:6,col:'#4a7a5a',desc:'細長く、履帯の間に収めやすい標準型'},
-  boxer:{name:'水平対向8気筒',w:2,d:2,hp:600,low:1,up:1.1,gen:10,fuel:'fuel',use:0.034,idle:0.005,tank:3,wt:3.0,price:2000,h:0.5,kind:'boxer',cyl:4,col:'#8a8a84',desc:'背が低く、車高の低い車両でも地面に当たらない'},
-  v8:{name:'V型8気筒ディーゼル',w:3,d:2,hp:800,low:1,up:1,gen:20,fuel:'fuel',use:0.04,idle:0.006,tank:4,wt:4.2,price:2800,h:0.8,kind:'vee',cyl:4,col:'#8a6a3a',desc:'中型車両の定番。力と発電のつり合いが良い'},
-  radial:{name:'星型9気筒',w:2,d:2,hp:700,low:0.95,up:1.15,gen:8,fuel:'fuel',use:0.045,idle:0.006,tank:3,wt:2.6,price:2400,h:0.9,kind:'radial',cyl:9,col:'#7a5a4a',desc:'軽いわりに力がある。燃料をよく食う'},
-  v12:{name:'V型12気筒ディーゼル',w:4,d:2,hp:1500,low:1.1,up:0.95,gen:30,fuel:'fuel',use:0.07,idle:0.008,tank:8,wt:7.5,price:5200,h:0.85,kind:'vee',cyl:6,col:'#a04a3a',desc:'大型車両向けの主機関'},
-  marine:{name:'重油2ストローク機関',w:5,d:2,hp:2200,low:1.4,up:0.6,gen:26,fuel:'oil',use:0.1,idle:0.01,tank:0,wt:14,price:6000,h:1.0,kind:'marine',cyl:5,col:'#5a6a52',desc:'船の機関。とても重いが、掘った原油をそのまま燃やせる（液体タンクの原油を使う）'},
-  turbine:{name:'ガスタービン',w:4,d:1,hp:1800,low:0.8,up:0.7,gen:14,fuel:'fuel',use:0.13,idle:0.02,tank:6,wt:2.4,price:7000,h:0.6,kind:'turbine',col:'#b8bcc0',desc:'細くて軽く大出力。ただし燃料を大量に使う'},
-  x24:{name:'X型24気筒',w:4,d:3,hp:3000,low:1.15,up:0.85,gen:40,fuel:'fuel',use:0.15,idle:0.012,tank:12,wt:13,price:11000,h:0.95,kind:'vee',cyl:6,x4:1,col:'#3a3a40',desc:'巨大車両用。4列の気筒を持つ怪物'},
-  motor:{name:'蓄電モーター',w:2,d:1,hp:260,low:1.3,up:1.5,gen:-8,fuel:'none',use:0,idle:0,tank:0,wt:2.2,price:2200,h:0.55,kind:'motor',col:'#c87a3a',desc:'燃料が要らない。代わりに電力を8使う（発電機や太陽光で補う）'},
-  reactor:{name:'小型原子炉',w:4,d:3,hp:4000,low:1.2,up:0.8,gen:60,fuel:'rad',use:0.0004,idle:0.00005,tank:0,wt:26,price:30000,h:1.0,kind:'reactor',col:'#6a7a80',desc:'放射性物質をほんの少し使うだけで、莫大な力と電気を生む（遮蔽コンテナの放射性物質を使う）'}};
+  apu:{name:'補助発電機',w:1,d:1,hp:0,gen:8,fuel:'fuel',use:0,idle:0.004,tank:0.5,wt:0.3,price:300,h:0.5,kind:'apu',col:'#c8a030',desc:'走る力は無いが、小さくて電気を作れる'},
+  i4:{name:'直列4気筒ディーゼル',w:2,d:1,hp:320,low:1,up:1.1,gen:6,fuel:'fuel',use:0.016,idle:0.003,tank:2,wt:0.6,price:900,h:0.7,kind:'inline',cyl:4,col:'#4a6a8a',desc:'小さな車両向け。軽くて燃費が良い'},
+  i6:{name:'直列6気筒ディーゼル',w:3,d:1,hp:520,low:1.1,up:1,gen:10,fuel:'fuel',use:0.026,idle:0.004,tank:3,wt:0.9,price:1600,h:0.75,kind:'inline',cyl:6,col:'#4a7a5a',desc:'細長く、履帯の間に収めやすい標準型'},
+  boxer:{name:'水平対向8気筒',w:2,d:2,hp:600,low:1,up:1.1,gen:10,fuel:'fuel',use:0.034,idle:0.005,tank:3,wt:1,price:2000,h:0.5,kind:'boxer',cyl:4,col:'#8a8a84',desc:'背が低く、車高の低い車両でも地面に当たらない'},
+  v8:{name:'V型8気筒ディーゼル',w:3,d:2,hp:800,low:1,up:1,gen:20,fuel:'fuel',use:0.04,idle:0.006,tank:4,wt:1.5,price:2800,h:0.8,kind:'vee',cyl:4,col:'#8a6a3a',desc:'中型車両の定番。力と発電のつり合いが良い'},
+  radial:{name:'星型9気筒',w:2,d:2,hp:700,low:0.95,up:1.15,gen:8,fuel:'fuel',use:0.045,idle:0.006,tank:3,wt:0.9,price:2400,h:0.9,kind:'radial',cyl:9,col:'#7a5a4a',desc:'軽いわりに力がある。燃料をよく食う'},
+  v12:{name:'V型12気筒ディーゼル',w:4,d:2,hp:1500,low:1.1,up:0.95,gen:30,fuel:'fuel',use:0.07,idle:0.008,tank:8,wt:2.6,price:5200,h:0.85,kind:'vee',cyl:6,col:'#a04a3a',desc:'大型車両向けの主機関'},
+  marine:{name:'重油2ストローク機関',w:5,d:2,hp:2200,low:1.4,up:0.6,gen:26,fuel:'oil',use:0.1,idle:0.01,tank:0,wt:9,price:6000,h:1.0,kind:'marine',cyl:5,col:'#5a6a52',desc:'船の機関。とても重いが、掘った原油をそのまま燃やせる（液体タンクの原油を使う）'},
+  turbine:{name:'ガスタービン',w:4,d:1,hp:1800,low:0.8,up:0.7,gen:14,fuel:'fuel',use:0.13,idle:0.02,tank:6,wt:1.2,price:7000,h:0.6,kind:'turbine',col:'#b8bcc0',desc:'細くて軽く大出力。ただし燃料を大量に使う'},
+  x24:{name:'X型24気筒',w:4,d:3,hp:3000,low:1.15,up:0.85,gen:40,fuel:'fuel',use:0.15,idle:0.012,tank:12,wt:5.5,price:11000,h:0.95,kind:'vee',cyl:6,x4:1,col:'#3a3a40',desc:'巨大車両用。4列の気筒を持つ怪物'},
+  motor:{name:'蓄電モーター',w:2,d:1,hp:260,low:1.3,up:1.5,gen:-8,fuel:'none',use:0,idle:0,tank:0,wt:0.9,price:2200,h:0.55,kind:'motor',col:'#c87a3a',desc:'燃料が要らない。代わりに電力を8使う（発電機や太陽光で補う）'},
+  reactor:{name:'小型原子炉',w:4,d:3,hp:4000,low:1.2,up:0.8,gen:60,fuel:'rad',use:0.0004,idle:0.00005,tank:0,wt:12,price:30000,h:1.0,kind:'reactor',col:'#6a7a80',desc:'放射性物質をほんの少し使うだけで、莫大な力と電気を生む（遮蔽コンテナの放射性物質を使う）'}};
 RES.fuel={name:'燃料',tier:1,unit:'kL',fuelres:1,col:'#d0a040'};PRICE.fuel=45;
 Object.assign(CITYMUL['鉄塔市ヴァラ'],{fuel:0.85});Object.assign(CITYMUL['南の検問所'],{fuel:1.3});
 if(INV.fuel==null)INV.fuel=3;
@@ -3469,11 +3485,11 @@ function armEdit(kind,i0,i1,j0,j1){const P=armCfg().P;const inR=(i,j)=>i>=i0&&i<
    return h+HELP('脚は「太もも・すね・足先」の節ごとに形を選べます（「装甲板」が今までの節）。つま先は地面に着く足の形で、「形のまま」は脚の形に合わせた足先です。腕は「腕」のタブで付けます');};
  // 腕
  EXTTABS['腕']=()=>{const P=armCfg().P;let h=SEP('腕の先端')+Object.entries(ARMK).map(([k,d])=>K('armk',k,ARMSEL.k===k,d.n,d.sm,IMG(armIcon('tool',k)))).join('');
-   if(ARMSEL.k==='claw')h+=SEP('ハサミの形')+Object.entries(CLAWS).map(([k,d])=>K('armcs',k,ARMSEL.cs===k,d.n,d.sm,IMG(armIcon('claw',k)))).join('');
+   if(ARMSEL.k==='claw')h+=CLAWGRP.map(([t,f])=>SEP(t)+Object.entries(CLAWS).filter(([k])=>f(k)).map(([k,d])=>K('armcs',k,ARMSEL.cs===k,d.n,d.sm,IMG(armIcon('claw',k)))).join('')).join('');
    h+=SEP('付ける')+`<div data-keep="1" style="padding:4px 8px;font-size:13px;line-height:1.5;min-width:92px">腕 ${P.length}本<br>${ARMSZN[ARMSEL.sz]}・${LSEG[ARMSEL.st].n}</div>`+T('armAdd','＋','腕を付ける','マスをタップ')+T('armDel','✕','腕を外す','タップ・囲む');
    h+=SEP('先端の反転')+B('armfz',ARMSEL.fz?0:1,!!ARMSEL.fz,'左右反転',ARMSEL.fz?'オン':'オフ','⇋')+B('armfy',ARMSEL.fy?0:1,!!ARMSEL.fy,'上下反転',ARMSEL.fy?'オン':'オフ','⇅');
    h+=SEP('先端')+Object.entries(ARMK).map(([k,d])=>B('armk',k,ARMSEL.k===k,d.n,d.sm)).join('');   // 「⚙ 調整」の小窓でも先端を選べる（作者の希望）
-   if(ARMSEL.k==='claw')h+=SEP('ハサミの形 ')+Object.entries(CLAWS).map(([k,d])=>B('armcs',k,ARMSEL.cs===k,d.n,d.sm)).join('')+SEP('ハサミの大きさ')+`<div class="it" style="min-width:230px;display:flex;flex-direction:column;align-items:stretch;gap:2px"><input type="range" min="0.5" max="2" step="0.05" value="${ARMSEL.csz||1}" data-cszr="pre" style="width:210px"><small data-cszv="pre">×${(+(ARMSEL.csz||1)).toFixed(2)}（0.5〜2倍）</small></div>`+SEP('ハサミの長さ')+ARMLN.map((n,k)=>B('armfl',k,ARMSEL.fl===k,n)).join('')+SEP('袖の長さ')+CLAWSN.map((n,k)=>B('armsl',k,ARMSEL.sl===k,n)).join('');
+   if(ARMSEL.k==='claw')h+=CLAWGRP.map(([t,f])=>SEP(t+' ')+Object.entries(CLAWS).filter(([k])=>f(k)).map(([k,d])=>B('armcs',k,ARMSEL.cs===k,d.n,d.sm)).join('')).join('')+SEP('ハサミの大きさ')+`<div class="it" style="min-width:230px;display:flex;flex-direction:column;align-items:stretch;gap:2px"><input type="range" min="0.5" max="2" step="0.05" value="${ARMSEL.csz||1}" data-cszr="pre" style="width:210px"><small data-cszv="pre">×${(+(ARMSEL.csz||1)).toFixed(2)}（0.5〜2倍）</small></div>`+SEP('ハサミの長さ')+ARMLN.map((n,k)=>B('armfl',k,ARMSEL.fl===k,n)).join('')+SEP('袖の長さ')+CLAWSN.map((n,k)=>B('armsl',k,ARMSEL.sl===k,n)).join('');
    h+=SEP('大きさ')+[1,2,3,4,5].map(s=>B('armsz',s,ARMSEL.sz===s,ARMSZN[s],['','腕の長さ2.5m','3.5m','5m','7m','10m'][s])).join('');
    h+=SEP('節の形')+Object.entries(LSEG).map(([k,d])=>B('armst',k,ARMSEL.st===k,d.n,d.sm)).join('');
    h+=SEP('上腕の長さ')+ARMLN.map((n,k)=>B('armln','0:'+k,ARMSEL.l0===k,n)).join('')+SEP('前腕の長さ')+ARMLN.map((n,k)=>B('armln','1:'+k,ARMSEL.l1===k,n)).join('')+SEP('付け根の長さ')+ARMNN.map((n,k)=>B('armnl',k,ARMSEL.nl===k,n)).join('')+SEP('車体からの距離')+[0,.5,1,1.5,2,3,4].map(v=>B('armo',v,ARMSEL.o===v,v?v+'m':'車体に付ける')).join('')+SEP('付け根の高さ')+[-1,0,1,2,3,5,8].map(v=>B('armmh',v,ARMSEL.mh===v,v?(v>0?'+':'')+v+'m':'ふつう')).join('');
@@ -3521,7 +3537,7 @@ function armSelP(){if(!SELG||SELG.kind!=='arm')return null;const P=armCfg().P.ma
   let h='<div class="ahd">1マスずつ動かす</div>'+SB('gm:1,0','⬆','前へ','1マス')+SB('gm:-1,0','⬇','後ろへ','1マス')+SB('gm:0,-1','⬅','左へ','1マス')+SB('gm:0,1','➡','右へ','1マス')+SB('g0m','↺','最初の場所',null);
   h+='<div class="ahd">先端の反転</div>'+SB('tf:fz','⇋','左右反転',p.fz?'オン':'オフ',!!p.fz)+SB('tf:fy','⇅','上下反転',p.fy?'オン':'オフ',!!p.fy)+SB('tf:0','↺','最初に','');
   h+='<div class="ahd">先端</div>'+Object.entries(ARMK).map(([k,d])=>SB('ak:'+k,'',d.n,d.sm,p.k===k)).join('');
-  if(p.k==='claw')h+='<div class="ahd">ハサミの形</div>'+Object.entries(CLAWS).map(([k,d])=>SB('acs:'+k,'',d.n,d.sm,(p.cs||'mud')===k)).join('')
+  if(p.k==='claw')h+=CLAWGRP.map(([t,f])=>'<div class="ahd">'+t+'</div>'+Object.entries(CLAWS).filter(([k])=>f(k)).map(([k,d])=>SB('acs:'+k,'',d.n,d.sm,(p.cs||'mud')===k)).join('')).join('')
     +'<div class="ahd">ハサミの大きさ</div>'+`<div class="it" style="min-width:230px;display:flex;flex-direction:column;align-items:stretch;gap:2px"><input type="range" min="0.5" max="2" step="0.05" value="${p.csz||1}" data-cszr="sel" style="width:210px"><small data-cszv="sel">×${(+(p.csz||1)).toFixed(2)}（0.5〜2倍）</small></div>`+'<div class="ahd">ハサミの長さ</div>'+ARMLN.map((n,k)=>SB('cfl:'+k,'',n,null,p.fl===k)).join('')+'<div class="ahd">袖の長さ（手首からハサミまで）</div>'+CLAWSN.map((n,k)=>SB('csl:'+k,'',n,null,p.sl===k)).join('');
   h+='<div class="ahd">大きさ</div>'+[1,2,3,4,5].map(s=>SB('as:'+s,'',ARMSZN[s],null,p.sz===s)).join('');
   const sg=v=>(v>0?'+':'')+v+'°';
@@ -3933,6 +3949,7 @@ cv.addEventListener('pointermove',e=>{
     const ids=new Set(grab.group.map(o=>o.id));let ok=true,bad=[];
     grab.group.forEach((o,k)=>{const sj=k<grab.n0?dj:-dj,w=fitsWhy(o,grab.orig[k][0]+di,grab.orig[k][1]+sj,o.r,ids);if(!w.ok){ok=false;const [fw,fd]=fp(o);bad.push([grab.orig[k][0]+di,grab.orig[k][1]+sj,fw,fd]);}});
     if(ok&&symClash(grab.group.map((o,k)=>[o,grab.orig[k][0]+di,grab.orig[k][1]+(k<grab.n0?dj:-dj),o.r,o.lv||0]),grab.n0))ok=false;
+    if(ok&&grab.moved&&!grab.bad&&grab.group.every((o,k)=>o.i===grab.orig[k][0]+di&&o.j===grab.orig[k][1]+(k<grab.n0?dj:-dj)))return;/* 同じマスの中で動かしている間は組み直さない */
     if(ok){grab.group.forEach((o,k)=>{o.i=grab.orig[k][0]+di;o.j=grab.orig[k][1]+(k<grab.n0?dj:-dj);});grab.moved=true;grab.bad=null;rebuildOcc();buildVehicle();rebuildOcc();}
     else grab.bad=bad;return;}
   if(drag&&DRIVE.on){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;if(Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)>7)drag.moved=true;if(!drag.moved)return;
@@ -4474,8 +4491,8 @@ function feetHalf(P,cx,cz){let lo=Infinity,hi=-Infinity;if(P.length<3)return 0;c
   return Math.max(0.05,Math.min(hi-cz,cz-lo));}
 // 幅1〜2マスの小さい車両の重心の高さ：足回り・エンジン・車台・部屋・載せた物の重さから
 function smallCG(){const cl=effClear();let w=0,m=0;const add=(t,y)=>{w+=t;m+=t*y;};const g=STATS.gear;if(g)add(g.wt,legMode()?cl*0.8:tireMode()?Math.max(0.2,...tirePts().map(q=>q.R)):TK.top*0.5);
-  for(const e of engList())add(ENGINES[e.t].wt,cl);add(L*W*0.35,(cl+FY)/2);for(let k=0;k<MAXLV;k++)for(const v of LV[k])if(v)add(v===1?0.8:0.3,lvY(k)+(v===1?1:0));
-  for(const o of items)add(ITEMS[o.t].wt*cargoN(o)*wszOf(o)**2+(/^(saddle|pillion)/.test(o.t)?0.1:0),lvY(o.lv)+(o.oy||0)+0.5);return w>0?m/w:1;}
+  const K=cyFrame()?{base:1,room:1,deck:1,item:1}:WTK;for(const e of engList())add(ENGINES[e.t].wt,cl);add(L*W*0.35*K.base,(cl+FY)/2);for(let k=0;k<MAXLV;k++)for(const v of LV[k])if(v)add(v===1?0.8*K.room:0.3*K.deck,lvY(k)+(v===1?1:0));
+  for(const o of items)add(ITEMS[o.t].wt*K.item*cargoN(o)*wszOf(o)**2+(/^(saddle|pillion)/.test(o.t)?0.1:0),lvY(o.lv)+(o.oy||0)+0.5);return w>0?m/w:1;}
 let MHC=null;function mobHalf(){if(MHC&&MHC.st===STATS&&MHC.W===W)return MHC.v;const f=feetHalf(mobFeet(),STATS.cx||0,STATS.cz||0),v=typeof cyKind==='function'&&cyKind()==='three'?f:Math.max(W*0.5,f);MHC={st:STATS,W,v};return v;}
 // 重心の高さと幅・長さから、どこまで傾いても倒れないか（度）と、登れる坂（度）
 function mobLimits(){const M=MOB[mobKind()];let hc=FY+LH*0.6;try{const me=W<3?null:cbMe();hc=me?(me.FY+me.H)/2*0.85:W<3?smallCG():hc;}catch(e){}
@@ -4604,7 +4621,7 @@ const bkkIc=k=>{const u=ptIcon(k);return u?`<img src="${u}" style="width:34px;he
 // 材質のアイコン：1.2m四方の板を正面から少し斜めに見た絵
 const ptIcon=m=>{const k='mat2_'+m;if(THUMB[k])return THUMB[k];try{const col='#8a8466',F=[polyFace([[-0.6,0,0],[0.6,0,0],[0.6,1.2,0],[-0.6,1.2,0]],col,[0,0.6,-1])];const B={n:[0,0,1],t:[0,1,0],o:[0,0.6,0],k:m,ic:1};
   const faces=F.concat(m==='plain'?[]:bkLook(F,B,col,bkGroups(F,B))).filter(f=>f.n[2]>0.01||Math.abs(f.n[2])<=0.01&&(f.n[0]<0||f.n[1]>0));
-  const S=64,c2=document.createElement('canvas');c2.width=c2.height=S;const g=c2.getContext('2d'),sc=S/1.3,P=v=>[S/2+(v[0]-v[2]*0.35)*sc,S-4-(v[1]+v[2]*0.3)*sc],Ld=norm([-0.4,0.5,1]);
+  const S=64,c2=document.createElement('canvas');c2.width=c2.height=S;const g=c2.getContext('2d',{willReadFrequently:true}),sc=S/1.3,P=v=>[S/2+(v[0]-v[2]*0.35)*sc,S-4-(v[1]+v[2]*0.3)*sc],Ld=norm([-0.4,0.5,1]);
   faces.sort((a,b)=>a.fc[2]-b.fc[2]);for(const f of faces){const sh=0.55+0.45*Math.max(0,f.n[0]*Ld[0]+f.n[1]*Ld[1]+f.n[2]*Ld[2]);g.fillStyle=`rgb(${f.c.map(x=>Math.round(clamp(x*sh,0,255))).join(',')})`;
     g.beginPath();f.v.forEach((v,i)=>{const q=P(v);i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]);});g.closePath();g.fill();}
   return THUMB[k]=c2.toDataURL();}catch(e){return null;}};
