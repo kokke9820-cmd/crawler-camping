@@ -1,7 +1,7 @@
 /* ================= 絵を手本にした街の、細かい造形の道具（2026-12-23） =================
    作者の指示「新しいイラストを元に作った都市を全て講評を繰り返してよく考えてブラッシュアップして」。js/pic-towns.js の10か所が使う。
    座標は街の座標 [p,q,高さ]（js/pic-towns.js の頭を参照）。
-   picSkin なめらかな向きを持つ面の網／picEarth 雨にけずられた土の壁／picCliff 段の岩肌／picCrag 縦に割れた岩の塔／picGate 門／picDress 城壁に付く物 */
+   picSkin なめらかな向きを持つ面の網／picEarth 雨にけずられた土の壁／picCrag 縦に割れた岩の塔／picGate 門／picDress 城壁に付く物 */
 // 点の網 G[段][列]＝[p,q,高さ]。o＝{closed 輪になる, ref(段,列)＝内側の点, col(段,列)＝色, m 素材, flat かどを立てる, wrap 列の長さを測る段}
 function picSkin(T,G,o){const{F,Q}=T,K=G.length,N=G[0].length,C=o.closed,W=G.map(r=>r.map(p=>Q(...p))),sb=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],cr=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],nn=[];let vote=0;
   for(let k=0;k<K;k++){const l=[];for(let i=0;i<N;i++){const i0=C?(i+N-1)%N:Math.max(0,i-1),i1=C?(i+1)%N:Math.min(N-1,i+1),n=norm(cr(sb(W[k][i1],W[k][i0]),sb(W[Math.min(K-1,k+1)][i],W[Math.max(0,k-1)][i])));l.push(n);const r=sb(W[k][i],Q(...o.ref(k,i)));vote+=n[0]*r[0]+n[1]*r[1]+n[2]*r[2];}nn.push(l);}
@@ -20,13 +20,6 @@ function picEarth(T,L,h,th,o){const{gh,mul,rr,f,Q}=T,P=o.step===0?L:picStep(L,o.
   for(const s of[-1,1])picSkin(T,fr.map(t=>J.map(j=>sec(s,j,t))),{closed:o.closed,m:s===(o.out||1)?m[0]:m[2],ref:(k,j)=>[P[j][0],P[j][1],G0[j]+h*fr[k]],col:(k,j)=>cS(k,j,s)});
   const tp=[-1,-0.45,0.1,0.6,1];picSkin(T,tp.map(t=>J.map(j=>{const a=sec(-1,j,1),b=sec(1,j,1),k=(t+1)/2;return[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k,a[2]+(1-t*t)*(0.5+0.5*Math.sin(j*1.3+t*2))*Math.min(1,th*0.12)];})),{closed:o.closed,m:m[1],ref:(k,j)=>[P[j][0],P[j][1],hs[j]-30],col:(k,j)=>mul(lerp3(B,gr,clamp(0.25+1.1*fbm(j/5,k/2+sd,953,2),0,0.8)),0.95+0.16*fbm(j/2,k,955,1))});
   if(!o.closed)for(const j of[0,P.length-1]){const a=fr.map(t=>sec(-1,j,t)),b=fr.map(t=>sec(1,j,t)),k=j?j-1:1,rf=Q(P[k][0],P[k][1],G0[k]+h/2);for(let i=0;i+1<fr.length;i++)f([Q(...a[i]),Q(...b[i]),Q(...b[i+1]),Q(...a[i+1])],mul(A,(0.8+0.03*i)*rr(0.95,1.05)),rf);}}
-/* 段の岩肌：地面の段にそって立てる。P＝点の並び（N＝高い側への向き）、o＝{w 段の幅の半分, er 溝, col, m, up 上へ足す高さ} */
-function picCliff(T,P,N,o){if(P.length<4)return;const{gh,mul}=T,w=o.w||8,er=o.er||3.5,sd=o.sd||0,fr=[0,0.12,0.3,0.5,0.7,0.86,0.96,1],J=P.map((_,j)=>j),fade=j=>Math.min(1,Math.min(j,P.length-1-j)/3+0.02),A=o.col;
-  const at=(j,e)=>[P[j][0]+N[j][0]*e,P[j][1]+N[j][1]*e],bot=J.map(j=>gh(...at(j,-w-1))-2),top=J.map(j=>gh(...at(j,w+2))+(o.up!=null?o.up:0.7)*fade(j)-(1-fade(j))*2),V=(k,j)=>{const t=fr[k],u=j*(o.st||5)+sd*31,e=-w*0.75+w*1.0*Math.pow(t,1.5)-er*picGul(u+4*t,sd+2)*(-1)*(1-0.55*t)*-1-er*0.2*Math.sin(t*11+u*0.6)+(1-fade(j))*w*0.8;const p=at(j,e+er*0.5);return[p[0],p[1],bot[j]+(top[j]-bot[j])*t];};
-  picSkin(T,fr.map((_,k)=>J.map(j=>V(k,j))),{m:o.m||4,ref:(k,j)=>[...at(j,w*3),bot[j]-10],col:(k,j)=>mul(A,(0.62+0.42*fr[k])*(1+0.24*picGul(j*(o.st||5)+sd*31+4*fr[k],sd+2))*(1+0.16*fbm(j/3,k/2,957,1)))});
-  picSkin(T,[0,1,2].map(i=>J.map(j=>{if(i===0)return V(fr.length-1,j);const p=at(j,w*(i===1?0.9:1.5)+3);return[p[0],p[1],gh(...p)+(i===1?0.35:-0.6)];})),{m:o.m||4,ref:(k,j)=>[P[j][0],P[j][1],top[j]-60],col:(k,j)=>mul(o.top||A,1.08+0.14*fbm(j/3,k,959,1))});}
-// 並んだ点を、使える点だけの続きに分ける
-const picRuns=(P,ok)=>{const out=[];let c=[];P.forEach((p,i)=>{if(ok(p,i))c.push(i);else{if(c.length>4)out.push(c);c=[];}});if(c.length>4)out.push(c);return out;};
 /* 縦に割れた岩の塔（住まいをくりぬいた岩山）。o＝{r,h,k 細り,col,sd,n,rag 頂のでこぼこ,win,lx,lq} */
 function picCrag(H,T,p,q,o){const{f,Q,gh,rr,R,mul}=T,{r,h,sd}=o,g=gh(p,q),n=o.n||Math.max(16,Math.round(r*1.5)),m=Math.max(6,Math.round(h/7)),G=[],led=[];for(let k=0;k<=m;k++)led.push(0.05*Math.sin(k*2.1+sd)+(k%3===1?0.05:0)-(k%4===3?0.05:0));
   const rad=(a,t)=>{const c=Math.cos(a)*1.7,s=Math.sin(a)*1.7,rib=Math.abs(fbm(c*2.1+sd,s*2.1+t*0.5,961,2))*2.2;return r*(1+(o.k-1)*Math.pow(t,0.75))*(1.18-0.18*Math.min(1,t*5))*(0.86+0.20*fbm(c+sd,s,963,2)*2+0.16*Math.min(1,rib));},top=a=>h*(1-(o.rag||0.12)*Math.max(0,0.5+1.8*fbm(Math.cos(a)*1.3+sd,Math.sin(a)*1.3,965,2))*0.9);
