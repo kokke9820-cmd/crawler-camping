@@ -1,6 +1,6 @@
 'use strict';
 /* ==== 音（作者の選択 2026-12-20「A ログインなしで始める」） ====
-   エンジン・履帯・風・砂の音は、音のファイルを使わず、ここで計算して作る。ボタンの音は SNDUI（今は計算で作った仮の音）。
+   エンジン・履帯・風・砂の音は、録音のファイル（snd/）を繰り返し鳴らす。ここで計算して作る音は、ファイルが読めないときの控え。ボタンの音は SNDUI（今は計算で作った仮の音）。
    ・音は、画面を一度押すまで鳴らせない決まり（iPadのSafariなど）なので、最初に押したときに始める（sndWake）
    ・sndBuild は音の元と通り道を作る。sndMix は今の車両と天気から、それぞれの大きさと高さを決める
    ・入り切りと音量は端末に覚える（crawlerSound）。車両には入れない（旅でも自由に作る画面でも同じ）
@@ -42,10 +42,16 @@ function sndBuild(ac){const G=(to,v)=>{const g=ac.createGain();g.gain.value=v||0
   N.wG=G(N.eng);const wf=F(N.wG,'lowpass',2600);N.wO=[1,1.503].map((k,i)=>{const o=ac.createOscillator();o.type=i?'sine':'triangle';o.frequency.value=200*k;o.connect(wf);o.start();return o;}); // 電気・ガスタービンのうなり
   N.tG=G(N.eng);N.tF=F(N.tG,'lowpass',3000);N.tS=L(sndBuf(ac,SNDA.trk),N.tF);                        // 履帯
   N.rG=G(N.eng);N.rF=F(N.rG,'lowpass',500);L(nz,N.rF,1.3);                                            // 地面をふむ音
-  N.vG=G(N.env);N.vF=F(N.vG,'bandpass',320,.6);L(nz,N.vF,3.1);                                        // 風の低い所
-  N.hG=G(N.env);N.hF=F(N.hG,'bandpass',760,5);L(nz,N.hF,5.2);                                         // 風のひゅうひゅう
-  N.sG=G(N.env);const sh=F(N.sG,'lowpass',8200);L(nz,F(sh,'highpass',2600),.4);                       // 砂の流れる音
+  N.vG=G(N.env);N.vF=F(N.vG,'bandpass',320,.6);N.vS=L(nz,N.vF,3.1);                                        // 風の低い所
+  N.hG=G(N.env);N.hF=F(N.hG,'bandpass',760,5);N.hS=L(nz,N.hF,5.2);                                         // 風のひゅうひゅう
+  N.sG=G(N.env);const sh=F(N.sG,'lowpass',8200);N.sS=L(nz,F(sh,'highpass',2600),.4);                       // 砂の流れる音
+  N.L=L;N.rec={};
   return N;}
+/* ---- 録音の音に差し替える：読めた物から順に。読めない物は計算の音のまま ---- */
+const SNDLOOP=['engine','track','wind','sand'],SNDK={engine:1.6,track:.95,wind:.43,sand:.41}; // SNDK：計算の音と大きさをそろえる倍率
+function sndSwap(N){for(const k of SNDLOOP){const b=SNDB[k];if(N.rec[k]||!(b instanceof AudioBuffer))continue;N.rec[k]=true;
+  if(k==='engine'){N.dS.stop();N.dS=N.L(b,N.dF);}else if(k==='track'){N.tS.stop();N.tS=N.L(b,N.tF);}
+  else if(k==='wind'){N.vS.stop();N.hS.stop();N.vF.type='lowpass';N.vS=N.L(b,N.vF);}else{N.sS.stop();N.sS=N.L(b,N.sG);}}}
 const sndTo=(p,v,s,t)=>p.setTargetAtTime(v,t,s);
 /* ---- 今の様子 → 音の大きさと高さ ----
    S：on 運転中・run エンジンが回る・sp 時速・ld 踏みこみ(0〜1)・kn 足回り・sf 地面・hp 馬力・el 電気の割合・k 砂・wd 中心・inn 車内・stop 停止・t 時計 */
@@ -53,17 +59,17 @@ function sndMix(N,S,at){const T=at==null?N.ac.currentTime:at,V=SND.vol,sq=v=>v*v
   go(N.all.gain,SND.on?sq(V.all)*1.5:0,.05);go(N.eng.gain,S.stop||!S.on?0:sq(V.eng)*2,.15);go(N.env.gain,S.stop?0:sq(V.env)*2,.3);go(N.ui.gain,sq(V.ui)*2,.03);
   // エンジン：大きいほど低い。速さと踏みこみで回転が上がる
   const v=Math.abs(S.sp),u=Math.min(1,v/Math.max(8,S.top)),rev=.62+.75*Math.pow(u,.7)+.28*S.ld,big=clamp(1.18-.075*Math.log2(1+S.hp/300),.68,1.18),run=S.run?1:0;
-  go(N.dS.playbackRate,rev*big*TN.auEp,.22);go(N.dF.frequency,560+900*S.ld+900*u,.15);go(N.dG.gain,run*(1-S.el)*(.34+.22*S.ld+.14*u),.2);
+  go(N.dS.playbackRate,(N.rec.engine?.9+(rev-.62)*.6:rev)*big*TN.auEp,.22);go(N.dF.frequency,560+900*S.ld+900*u,.15);go(N.dG.gain,run*(1-S.el)*(.34+.22*S.ld+.14*u)*(N.rec.engine?SNDK.engine:1),.2);
   const wh=(90+330*u+70*S.ld)*big*TN.auEp;N.wO.forEach((o,i)=>go(o.frequency,wh*[1,1.503][i],.3));go(N.wG.gain,run*S.el*(.035+.05*u+.03*S.ld),.25);
   // 足回りと地面
   const trk=S.kn==='track'||S.kn==='tri'||S.kn==='bipedT',leg=S.kn==='leg'||S.kn==='biped',mv=Math.min(1,v/2.5),soft=S.sf===3||S.sf===4;
-  go(N.tS.playbackRate,clamp(.55+v/22,.5,1.7),.15);go(N.tF.frequency,(soft?1100:S.sf===0?3600:2600)+v*40,.2);go(N.tG.gain,trk?mv*(.1+.16*Math.min(1,v/25))*(soft?.6:1)*TN.auTr:0,.12);
+  go(N.tS.playbackRate,N.rec.track?clamp(.8+v/60,.8,1.3):clamp(.55+v/22,.5,1.7),.15);go(N.tF.frequency,(soft?1100:S.sf===0?3600:2600)+v*40,.2);go(N.tG.gain,trk?mv*(.1+.16*Math.min(1,v/25))*(soft?.6:1)*TN.auTr*(N.rec.track?SNDK.track:1):0,.12);
   go(N.rF.frequency,(S.sf===2?1300:S.sf===1?850:S.sf===0?600:420)+v*14,.2);go(N.rG.gain,(leg?.25:1)*mv*(.1+.3*Math.min(1,v/30))*(S.sf===2?1.3:1),.15);
   // 風と砂：ゆっくり強くなったり弱くなったりする。車内では小さくこもる
   const t=S.t,g=.5+.26*Math.sin(t*.43)+.16*Math.sin(t*1.07+1.3)+.08*Math.sin(t*2.3+.4),st=Math.max(S.k,S.wd*.7),q=S.inn?.35:1;
-  go(N.vF.frequency,(210+170*g+260*st)*(S.inn?.6:1),.3);go(N.vG.gain,q*(.2+.26*g+.5*st*(.6+.6*g)+.1*u)*TN.auWn,.3);
+  go(N.vF.frequency,N.rec.wind?(1600+1800*g+3000*st)*(S.inn?.25:1):(210+170*g+260*st)*(S.inn?.6:1),.3);go(N.vG.gain,q*(.2+.26*g+.5*st*(.6+.6*g)+.1*u)*TN.auWn*(N.rec.wind?SNDK.wind:1),.3);
   go(N.hF.frequency,480+520*g+300*st,.35);go(N.hG.gain,q*(.05+.2*g*g+.45*st*g)*TN.auWn,.3);
-  go(N.sG.gain,(S.inn?.12:1)*(S.k*(.2+.5*g)+(S.on&&S.sf===3?.035*g:0))*TN.auSa,.25);}
+  go(N.sG.gain,(S.inn?.12:1)*(S.k*(.2+.5*g)+(S.on&&S.sf===3?.035*g:0))*TN.auSa*(N.rec.sand?SNDK.sand:1),.25);}
 /* ---- 毎コマ：様子を読む（1秒に約12回） ---- */
 function sndState(){const on=DRIVE.on&&!CITYUI.open,S={on,run:false,sp:0,ld:0,kn:'track',sf:1,hp:300,top:20,el:0,k:WX.k,wd:WX.wd,inn:!DRIVE.on&&mode==='in',stop:!timeScale,t:performance.now()/1000};
   if(CITYUI.open){S.k*=.4;S.inn=true;}if(!on)return S;
@@ -73,7 +79,7 @@ function sndState(){const on=DRIVE.on&&!CITYUI.open,S={on,run:false,sp:0,ld:0,kn
 const SNDEL=/^(motor|turbine|reactor)$/; // 爆発の音でなく、うなる音の機関
 function sndHit(b,to,v,r){const N=SND.N,s=N.ac.createBufferSource(),g=N.ac.createGain();s.buffer=b;s.playbackRate.value=r||1;g.gain.value=v;s.connect(g);g.connect(to);s.start();}
 let sndLeg=0;
-function sndTick(now){const N=SND.N;if(!N||N.ac.state!=='running'||now-SND.t<80)return;const dt=Math.min(.3,(now-SND.t)/1000);SND.t=now;try{const S=sndState();sndMix(N,S);
+function sndTick(now){const N=SND.N;if(!N||N.ac.state!=='running'||now-SND.t<80)return;const dt=Math.min(.3,(now-SND.t)/1000);SND.t=now;try{sndSwap(N);const S=sndState();sndMix(N,S);
     // 脚の足音：進んだ分だけ踏む（速くても1秒に5回まで）
     if(S.on&&!S.stop&&(S.kn==='leg'||S.kn==='biped')&&S.sp>.3){sndLeg+=dt*Math.min(5,1+S.sp*.22);if(sndLeg>=1){sndLeg%=1;const soft=S.sf>=3;sndHit(N.B.step,N.eng,(soft?.3:.45)*(.85+Math.random()*.3),clamp(1.15-.05*Math.log2(1+(STATS.weight||10)/10),.6,1.1)*(.95+Math.random()*.1));}}
   }catch(e){if(!SND.err){SND.err=e;console.error('音',e);}}}
@@ -103,9 +109,9 @@ function sndOn(v){SND.on=v;sndSave();sndShow();if(v)sndWake();else if(SND.ac)SND
 afterLoad(()=>sndMake().then(o=>{SNDA=o;if(SND.ac&&!SND.N){try{SND.N=sndBuild(SND.ac);}catch(e){SND.err=e;}}}));
 
 /* ---- 録ったような音（snd/）：Mirli の Stable Audio 3.0 SFX で作った（2026-12-22）。作った音は自分の物（Stability AI Community License IV(c)(iii)）。
-   雷・射撃・扉の開け閉め・ボタン。読めないときは鳴らさない（ボタンは計算の音に戻る）。 ---- */
-const SNDB={},SNDFV='20261222';
-function sndFLoad(ac){for(const k of ['click','thunder1','thunder2','cannon','hatch']){if(SNDB[k])continue;SNDB[k]=1;
+   雷・射撃・扉の開け閉め・ボタン。エンジン・履帯・風・砂は Freesound の録音（CC0。決まり/旅と仕事と乗組員と音.md）。読めないときは鳴らさない（ボタンは計算の音に戻る）。 ---- */
+const SNDB={},SNDFV='20261223';
+function sndFLoad(ac){for(const k of ['click','thunder1','thunder2','cannon','hatch',...SNDLOOP]){if(SNDB[k])continue;SNDB[k]=1;
   fetch('snd/'+k+'.wav?v='+SNDFV).then(r=>r.ok?r.arrayBuffer():Promise.reject(r.status)).then(a=>new Promise((ok,ng)=>ac.decodeAudioData(a,ok,ng))).then(b=>{SNDB[k]=b;}).catch(e=>{SNDB[k]=-1;console.warn('音のファイル',k,e);});}}
 // k の音を bus へ。v 大きさ・r 速さ（高さ）・t 遅れ（秒）・lp こもらせる高さ（Hz）。鳴らせたら true
 function sndFx(k,bus,v,r,t,lp){const N=SND.N,b=SNDB[k];if(!SND.on||!N||N.ac.state!=='running'||!(b instanceof AudioBuffer))return false;
