@@ -1543,7 +1543,7 @@ function carryLoad(id,src0){if(!carryList().some(q=>q.id===id))return;const src=
   if(vl<=A.aL+0.01&&vw<=A.aW+0.01)r=0;else if(vl<=A.aW+0.01&&vw<=A.aL+0.01)r=1;
   else{cbFreeOpp(R);toast(`「${src.name}」（長さ${vl.toFixed(1)}m×幅${vw.toFixed(1)}m）は、このスペース（${A.aL}×${A.aW}マス）に入りません`);return;}
   let hn=0;if(c.h){const mx=carryStack(c);while(hn<=mx&&carryCeil(c,hn)<E.top+0.05)hn++;if(hn>mx){cbFreeOpp(R);toast(`「${src.name}」は高さ${E.top.toFixed(1)}mで、格納庫の天井（いちばん高くして${carryCeil(c,mx).toFixed(1)}m）に入りません。上の階も同じ所を部屋にすると吹き抜けで高くできます。甲板・屋根の搭載スペースなら載せられます`);return;}}
-  pushHist();carryFree(c.id);c.v=src;c.d={x0:E.x0,x1:E.x1,z0:E.z0,z1:E.z1,top:E.top,front:R.front,wt:Math.round((R.wt||0)*10)/10,hl:R.hl,hw:R.hw,fy:R.FY,cl:R.cl};if(r)c.r=1;else delete c.r;if(hn)c.hn=hn;else delete c.hn;
+  pushHist();carryFree(c.id);c.v=src;c.d={x0:E.x0,x1:E.x1,z0:E.z0,z1:E.z1,top:E.top,front:R.front,wt:Math.round((R.wt||0)*10)/10,w2:1,hl:R.hl,hw:R.hw,fy:R.FY,cl:R.cl};if(r)c.r=1;else delete c.r;if(hn)c.hn=hn;else delete c.hn;
   R.frames=null;CARRYC.set(c.id,{R,key:carryKey(c)});rebuildOcc();changed(true);toast(`「${src.name}」を載せました（重さ${c.d.wt}t・輪止めと固定の鎖が付きました${hn?'。上の'+hn+'階の床を抜いて吹き抜けにしました':''}）`);}
 const carryKey=c=>c.v?(c.v.sample||'')+'|'+(c.v.data?c.v.data.length+':'+c.v.data.slice(0,64)+c.v.data.slice(-64):''):'';
 function carryFree(id){const q=CARRYC.get(id);if(q){try{cbFreeOpp(q.R);}catch(e){}CARRYC.delete(id);}}
@@ -1596,7 +1596,7 @@ function carryParts(c,out){const A=carryArea(c),y=A.y,B=(a,b,cc,d,e,f,col)=>out.
   if(A.aL>=5)for(const s of[-1,1]){const ez=A.cz+s*(hw-0.3),a=[A.cx,y+0.11,ez],b=[D.x,y+fy*1.15,D.z+s*D.hw*1.0];out.push(beamPart(a,b,0.06,hx('#e07020')));const m=[(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2];B(m[0]-0.12,m[1]-0.06,m[2]-0.05,m[0]+0.12,m[1]+0.09,m[2]+0.05,'#3a3a36');}}
 {const _h=horoParts;horoParts=function(k,out){_h(k,out);for(const c of carryList())if((c.k|0)===k)try{carryParts(c,out);}catch(e){console.error(e);}};}
 // 重さ：載せた車両の重さを車両の重さに入れる（1B）
-{const _c=calcStats;calcStats=function(){const r=_c.apply(this,arguments);let n=0,wt=0;for(const c of carryList())if(c.v&&c.d){n++;wt+=+c.d.wt||0;}
+{const _c=calcStats;calcStats=function(){const r=_c.apply(this,arguments);let n=0,wt=0;for(const c of carryList())if(c.v&&c.d){n++;wt+=(+c.d.wt||0)*(c.d.w2?1:.4);}/* w2＝2026-12-23 に軽くした後の重さ。前に載せた車両の記録は約4割に読みかえる */
   if(STATS){STATS.weight=(STATS.weight||0)+wt;if(STATS.cargo)STATS.cargo.carry={n,wt:Math.round(wt*10)/10,sp:carryList().length};}return r;};}
 {const _r=renderSide;renderSide=function(){const r=_r.apply(this,arguments);try{if(SIDETAB==='積荷'&&carryList().length){const C=STATS.cargo&&STATS.cargo.carry;const s=document.querySelector('#side .stabs');
     if(s&&C)s.insertAdjacentHTML('afterend',`<div class="row"><span>載せた車両（搭載スペース${C.sp}）</span><b>${C.n}台・${C.wt} t</b></div>`);}}catch(e){}return r;};}
