@@ -78,7 +78,7 @@ void main(){vec2 v=gl_FragCoord.xy/uRes;vec4 C=textureLod(uC,v,0.);float z=lin(t
  // 前照灯が照らす所（灯りの足もとも、弱く照らす）
  vec3 lamp=vec3(1.,.76,.44);if(uLn>0&&C.a>.5&&z<90.){vec3 p=uEye+r*z;float s=0.;for(int i=0;i<6;i++){if(i>=uLn)break;vec3 e=p-uLp[i].xyz;float r2=dot(e,e),r1=sqrt(r2)+.001;s+=smoothstep(uLd[i].w,mix(uLd[i].w,1.,.8),dot(e,uLd[i].xyz)/r1)/(1.+r2*.012)*uLp[i].w;s+=.34*smoothstep(-.05,.7,dot(e,uLd[i].xyz)/r1)/(1.+r2*.10)*uLp[i].w;}s*=.75;P+=(mix(P,vec3(lum(P)),.75)*4.+.015)*lamp*min(s,1.6);}
  // 逆光のふちの光：日の側のとなりが遠くへ抜けている所（車体や岩のふち）だけ、細く光らせる
- if(C.a>.5&&z<70.&&c>.05){vec2 o2=vec2(dot(uSun,uR),dot(uSun,uU));o2=o2/max(length(o2),.01)*1.8/uRes;float zn=lin(textureLod(uD,v+o2,0.).r);P+=uSC*.42*uL.x*smoothstep(.08,.35,(zn-z)/z)*smoothstep(.05,.8,c)*(1.-min(P,1.));}
+ if(C.a>.5&&z<70.&&c>.05){vec2 o2=vec2(dot(uSun,uR),dot(uSun,uU));o2=o2/max(length(o2),.01)*2.2/uRes;float zn=lin(textureLod(uD,v+o2,0.).r);P+=uSC*.95*uL.x*smoothstep(.08,.35,(zn-z)/z)*smoothstep(.05,.8,c)*(1.-min(P,1.));}
  // 遠くの霞：日の側は明るく、反対側は少し沈む
  float D=z*rl,far=C.a>.5?1.-exp(-pow(D/uAir.x,uAir.y)):1.,wh=uL.x*min(gl*1.5+hg(c,.5)*.028,.75)*mix(.35,1.,sf);
  vec3 sun=uSC/max(max(uSC.r,uSC.g),max(uSC.b,.01)),hot=mix(sun,vec3(1.,.97,.9),.35)*uL.w;

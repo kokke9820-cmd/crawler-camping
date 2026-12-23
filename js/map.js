@@ -3296,7 +3296,7 @@ let LDC=LD; // 今の日の向き（車両を原点にした向き）
 const GL_LAND=`
 uniform highp sampler2DShadow uS0,uS1,uS2;uniform highp sampler2D uTop;uniform sampler2D uN1,uN2,uN3;
 uniform mat4 uM0,uM1,uM2,uMT;uniform vec4 uShK,uAir,uTopK;uniform vec3 uSun,uAmb,uSC;uniform vec2 uVB;uniform sampler2D uArT;uniform vec4 uArc;
-uniform vec4 uCn; // 映画の風景（js/cine.js）：x＝砂の質感の強さ（0なら前のまま）、y＝風で進んだ長さ、z＝はう砂の濃さ、w＝きらめき
+uniform float uCv;uniform vec4 uCn; // 映画の風景（js/cine.js）：x＝砂の質感の強さ（0なら前のまま）、y＝風で進んだ長さ、z＝はう砂の濃さ、w＝きらめき
 uniform vec4 uTn[10]; // 調整できる値（js/tune.js の tnArr）
 vec3 grade(vec3 c){c*=uTn[0].w;c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,uTn[0].y);return max(vec3(0.),(c-.45)*uTn[0].z+.45);}
 float pcf(highp sampler2DShadow s,vec3 c,float t){vec2 j=vec2(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453),fract(sin(dot(gl_FragCoord.xy,vec2(39.346,11.135)))*24634.6345))-.5;j*=uCn.x>.01?0.:.8;t*=uTn[7].x;

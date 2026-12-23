@@ -730,7 +730,17 @@ vec3 landCol(vec3 n,float vk){float d=distance(vWorld,uEye);vec3 c;vec3 nl=norma
       c=landLit(a,n,q,vWorld,d,ao);if(ob>.01&&vTx.x!=2.)c+=uSC*ob*pow(max(dot(reflect(-normalize(uEye-vWorld),q),uSun),0.),22.)*.22*landSh(vWorld,n)*step(.001,dot(n,uSun));}}
   return mix(grade(c),uFog,airT(d,vWorld.y-uEye.y));}
 // 運転中の車両：風景と同じ日の向き・影で照らす
-vec3 vehLit(vec3 a,vec3 n){float nl=max(0.,dot(n,uSun)),s=nl>.001?landSh(vWorld,n):0.;return a*uLight*(uAmb*(.98+.34*n.y)+vec3(uTn[7].z)+uSC*.78*nl*s)*uTn[7].y;}
+vec3 vehLit(vec3 a,vec3 n){float nl=max(0.,dot(n,uSun)),s=nl>.001?landSh(vWorld,n):0.;vec3 am=uAmb*(.98+.34*n.y)+vec3(uTn[7].z),ad=vec3(0.);
+  // 映画の風景（js/cine.js）：車体も砂と同じ空気の中に置く。強さ uCv は調整パネルの cnVeh。塗装の色は残し、砂は上を向く面とすそにだけ薄くかぶせる
+  if(uCv>.01){vec3 V=normalize(uEye-vWorld);float k=min(uCv,1.5),k1=min(k,1.),y=max(vWorld.y,0.),dn=.5-.5*n.y,lo=1.-smoothstep(0.,6.,y),hm=uHu>.5?0.:1.;
+    vec4 T=textureLod(uN1,vLoc.xz/11.+vLoc.y*vec2(.071,.053),2.);float st=textureLod(uN1,vec2((vLoc.x+vLoc.z)/2.3,vLoc.y/14.),1.).b,m=T.r*.55+st*.45; // st＝雨と風で縦に流れた砂のむら
+    float ds=clamp(smoothstep(.40,.95,n.y)*(.18+.62*smoothstep(.36,.62,T.r))+(1.-smoothstep(.0,3.4,y+(m-.5)*3.))*.42,0.,.46)*hm*k;
+    float l=dot(a,vec3(.3,.59,.11));a=mix(a*(1.+(m-.5)*.22*hm*k),vec3(.80,.60,.40)*(.44+.66*l),ds);                  // うっすらかぶった砂
+    float sd=dot(n.xz,normalize(uSun.xz+vec2(1e-4)));                                                               // 日の側の空は明るく、反対側は暗い：影の中の面にも向きの差が出る
+    vec3 sky=uAmb*mix(vec3(.80,.80,.84),vec3(1.10,1.07,1.02),clamp(.5+.42*sd+.38*n.y,0.,1.))*(1.-.22*lo*dn);am=mix(am,sky,k1);
+    am+=uSC*vec3(.62,.40,.23)*(.30+.22*max(uSun.y,0.))*dn*(.25+.75*lo)*(.75+.25*sd)*k;                              // 日の当たる砂からの照り返し（低い所ほど強い）
+    if(s>0.){float bk=max(dot(-V,uSun),0.),fr=pow(1.-max(dot(n,V),0.),3.);ad=uSC*s*(pow(max(dot(reflect(-V,n),uSun),0.),14.)*(.08+.55*bk)+fr*bk*.9)*smoothstep(0.,.12,nl)*k*(1.-ds);}} // 逆光のとき、日をかすめる面とふちが光る
+  return (a*(am+uSC*.78*nl*s)+ad)*uLight*uTn[7].y;}
 void main(){
   vec2 tdx=dFdx(vTx),tdy=dFdy(vTx);
   // 脚・腕などは部屋の中に入る部分を描かない（作者の指示 2026-12-16）
