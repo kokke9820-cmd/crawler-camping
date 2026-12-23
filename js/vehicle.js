@@ -3950,7 +3950,7 @@ cv.addEventListener('pointermove',e=>{
     grab.group.forEach((o,k)=>{const sj=k<grab.n0?dj:-dj,w=fitsWhy(o,grab.orig[k][0]+di,grab.orig[k][1]+sj,o.r,ids);if(!w.ok){ok=false;const [fw,fd]=fp(o);bad.push([grab.orig[k][0]+di,grab.orig[k][1]+sj,fw,fd]);}});
     if(ok&&symClash(grab.group.map((o,k)=>[o,grab.orig[k][0]+di,grab.orig[k][1]+(k<grab.n0?dj:-dj),o.r,o.lv||0]),grab.n0))ok=false;
     if(ok&&grab.moved&&!grab.bad&&grab.group.every((o,k)=>o.i===grab.orig[k][0]+di&&o.j===grab.orig[k][1]+(k<grab.n0?dj:-dj)))return;/* 同じマスの中で動かしている間は組み直さない */
-    if(ok){grab.group.forEach((o,k)=>{o.i=grab.orig[k][0]+di;o.j=grab.orig[k][1]+(k<grab.n0?dj:-dj);});grab.moved=true;grab.bad=null;rebuildOcc();buildVehicle();rebuildOcc();}
+    if(ok){grab.group.forEach((o,k)=>{o.i=grab.orig[k][0]+di;o.j=grab.orig[k][1]+(k<grab.n0?dj:-dj);});grab.moved=true;grab.bad=null;if(!LITEH.grab(grab)){rebuildOcc();buildVehicle();rebuildOcc();}}
     else grab.bad=bad;return;}
   if(drag&&DRIVE.on){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;if(Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)>7)drag.moved=true;if(!drag.moved)return;
     if(drag.btn===2||(e.shiftKey&&drag.btn!==1))camPan(dx,dy);else camTurn(-dx*0.007*TN.camR,dy*0.005*TN.camR);return;}

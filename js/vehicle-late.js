@@ -5228,7 +5228,7 @@ afterLoad(()=>{
     if(badK.length){G.bad=badK.map(k=>{const [a,b]=fp(G.group[k]),c=ctr(k);return[Math.round(c[0]+dx-a/2),Math.round(c[1]+(k<G.n0?dz:-dz)-b/2),a,b];});return true;}
     // 左右の相手と重ならないか
     for(let a=0;a<G.n0;a++)for(let b=G.n0;b<G.group.length;b++){if((G.group[a].lv||0)!==(G.group[b].lv||0))continue;const A=fp(G.group[a]),B=fp(G.group[b]),p=ctr(a),q=ctr(b);if(Math.abs(p[0]-q[0])<(A[0]+B[0])/2-.01&&Math.abs(p[1]+dz-q[1]+dz)<(A[1]+B[1])/2-.01)return true;}
-    G.group.forEach((o,k)=>{const r=R[k];o.i=r.i;o.j=r.j;if(r.ox)o.ox=r.ox;else delete o.ox;if(r.oz)o.oz=r.oz;else delete o.oz;});G.moved=true;G.bad=null;rebuildOcc();buildVehicle();rebuildOcc();return true;};
+    G.group.forEach((o,k)=>{const r=R[k];o.i=r.i;o.j=r.j;if(r.ox)o.ox=r.ox;else delete o.ox;if(r.oz)o.oz=r.oz;else delete o.oz;});G.moved=true;G.bad=null;if(!LITEH.grab(G)){rebuildOcc();buildVehicle();rebuildOcc();}return true;};
   function cellBlk(){const B=selbB(),b=fpBox([partOf(bkFaces(B,'#ffffff'))]);if(!b)return false;const n=norm(B.n),d=[0,0,0];for(const a of[0,1,2]){if(Math.abs(n[a])>.3)continue;const c=(b[a]+b[a+3])/2,v=a===0?c+L/2:a===1?c-FY:c+W/2,g=a===1?cellY(v):near(v);if(g!=null)d[a]=g-v;}
     if(Math.hypot(...d)<.001)return false;bk0(B);B.o=B.o.map((v,a)=>r3(v+d[a]));if(SELB.m!=null&&CFG.bk[SELB.m]){const id=CFG.bk[SELB.m].id;CFG.bk[SELB.m]=bkMirror(B);CFG.bk[SELB.m].id=id;}return true;}
   // 自由に動かす物（バンパー・荷台・柵・幌・エンジンなど）と足回り

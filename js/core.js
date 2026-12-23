@@ -41,7 +41,7 @@ const LD=norm([0.45,0.85,0.3]);
 // 車両を作る空間（工房の部屋）の差し込み口。中身は後で読む js/bay.js が入れる。入るまでは部屋なし
 const BAYH={on:()=>false,draw(){},light:s=>s.light,back(){}};
 // 制作の画面を軽くする仕組みの差し込み口。中身は後で読む js/light.js が入れる
-const LITEH={skip:()=>false,k:1};
+const LITEH={skip:()=>false,k:1,grab:()=>false};
 const shadeOf=n=>0.56+0.44*Math.max(0,n[0]*LD[0]+n[1]*LD[1]+n[2]*LD[2]);
 function rng(seed){let s=seed>>>0;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296}}
 
