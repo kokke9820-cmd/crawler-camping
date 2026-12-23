@@ -543,11 +543,11 @@ if(gl){const _da=gl.drawArrays.bind(gl),_di=gl.drawArraysInstanced.bind(gl);
   gl.drawArraysInstanced=function(m,f,c,n){cnt(m,c,n);return _di(m,f,c,n);};}
 const PX1=new Uint8Array(4);
 function perfFrame(fn,now){if(!PERF.on){fn();return;}
-  PERF.calls=0;PERF.tris=0;PERF.lines=0;PERF.byCat={};const t0=performance.now();fn();
+  PERF.calls=0;PERF.tris=0;PERF.lines=0;PERF.byCat={};const t0=performance.now();fn();const js=performance.now()-t0;PERF.js=PERF.js==null?js:PERF.js*.95+js*.05;
   if(gl)gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,PX1);// 絵を描き終わるまで待って、描く時間も含めて測る
   const ms=performance.now()-t0;PERF.ms.push(ms);PERF.fr.push(now);if(PERF.ms.length>90){PERF.ms.shift();PERF.fr.shift();}
   PERF.last={calls:PERF.calls,tris:PERF.tris,lines:PERF.lines,byCat:PERF.byCat};
-  if(PERF.auto)perfAutoStep(now,ms);
+  if(PERF.auto){if(PERF.auto.why)LITEH.why(now,ms,js);else perfAutoStep(now,ms);}
   if(!PERF.uiT||now-PERF.uiT>400){PERF.uiT=now;perfUI();}}
 function perfAvg(){const a=PERF.ms,f=PERF.fr;if(a.length<2)return{ms:0,fps:0};const ms=a.reduce((x,y)=>x+y,0)/a.length;const fps=(f.length-1)/((f[f.length-1]-f[0])/1000);return{ms,fps};}
 const fmtK=v=>v>=1e6?(v/1e6).toFixed(2)+'百万':v>=1e4?(v/1e4).toFixed(1)+'万':Math.round(v)+'';
@@ -561,17 +561,17 @@ function perfAutoStep(now,ms){const A=PERF.auto;
     const nx=A.list.shift();if(nx==null){PERF.auto=null;PERF.n=A.n0;perfSave();perfShow();toast('重さの試験が終わりました。「文章でコピー」で結果を貼り付けられます');}else{PERF.n=nx;A.t0=0;}}}
 function perfSave(){try{const log=JSON.parse(localStorage.getItem('crawlerPerfLog')||'[]');log.push({at:new Date().toISOString(),dev:navigator.userAgent,px:[glc.width,glc.height],L,W,res:PERF.res});while(log.length>20)log.shift();localStorage.setItem('crawlerPerfLog',JSON.stringify(log));}catch(e){}}
 function perfToggle(){PERF.on=!PERF.on;let box=document.getElementById('perfBox');
-  if(!PERF.on){if(box)box.style.display='none';PERF.n=1;PERF.auto=null;return;}
+  if(!PERF.on){if(box)box.style.display='none';if(PERF.auto&&PERF.auto.why)LITEH.whyEnd();PERF.n=1;PERF.auto=null;return;}
   if(!box){box=document.createElement('div');box.id='perfBox';
     box.style.cssText='position:fixed;top:58px;left:134px;z-index:60;background:rgba(20,18,16,.88);color:#eee;border:1px solid var(--bd,#555);border-radius:10px;padding:8px 10px;font-size:14px;line-height:1.5;max-width:min(360px,92vw);max-height:calc(100vh - 70px);overflow-y:auto;pointer-events:auto';
     box.innerHTML='<div style="display:flex;align-items:center;gap:6px"><b style="flex:1">📊 重さ（処理の負荷）</b><button data-k="x" style="min-width:36px;min-height:32px">✕</button></div>'+
       '<div id="perfNow"></div><div style="margin-top:6px">並べる台数：<span id="perfN"></span></div>'+
-      '<div style="margin-top:6px"><button data-k="auto" style="min-height:36px;padding:0 10px">▶ 1・5・10台を順に測る（約15秒）</button></div><div id="perfRes" style="margin-top:6px"></div><div id="perfCat" style="margin-top:6px;opacity:.85"></div>'+
+      '<div style="margin-top:6px"><button data-k="auto" style="min-height:36px;padding:0 10px">▶ 1・5・10台を順に測る（約15秒）</button></div><div style="margin-top:6px"><button data-k="why" style="min-height:40px;padding:0 10px">🔎 運転中に何が重いか調べる（約30秒）</button></div><div id="perfWhy"></div><div id="perfRes" style="margin-top:6px"></div><div id="perfCat" style="margin-top:6px;opacity:.85"></div>'+
       '<button data-k="copy" style="margin-top:8px;width:100%;min-height:40px">📋 文章でコピー</button><textarea id="perfTxt" readonly aria-label="重さの計測の文章" style="display:none;box-sizing:border-box;width:100%;height:150px;margin-top:6px;padding:6px 8px;border-radius:8px;border:1px solid var(--bd,#555);background:#151310;color:#eee;font-family:inherit;font-size:13px;line-height:1.5;user-select:text;-webkit-user-select:text"></textarea>';
     document.body.appendChild(box);
     box.addEventListener('pointerdown',e=>e.stopPropagation());
     box.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k;
-      if(k==='x')perfToggle();else if(k==='copy')perfCopy();else if(k==='auto'){PERF.res=[];PERF.auto={list:[5,10],n0:PERF.n,t0:0};PERF.n=1;perfUI(true);}
+      if(k==='x')perfToggle();else if(k==='copy')perfCopy();else if(k==='why')LITEH.whyGo();else if(k==='auto'){PERF.res=[];PERF.auto={list:[5,10],n0:PERF.n,t0:0};PERF.n=1;perfUI(true);}
       else if(k.startsWith('n')){PERF.auto=null;PERF.n=+k.slice(1);PERF.ms=[];PERF.fr=[];perfUI(true);}});}
   box.style.display='block';PERF.ms=[];PERF.fr=[];perfUI(true);}
 // 測った結果を文章にする・コピーする（作者の指示 2026-12-22「重さの計測を文章で出してコピペできるように」）
@@ -584,6 +584,7 @@ function perfText(){const g=(f,d)=>{try{const v=f();return v==null||v===''?d:v;}
     `■ 今の重さ（${PERF.n}台を並べて、最近の${PERF.ms.length}コマの平均）`,`1コマにかかる時間：${ms.toFixed(1)}ms（重い時 ${p95.toFixed(1)}ms。16.7msまでなら1秒60コマ）`,`1秒のコマ数：${fps.toFixed(0)}`,`描く回数：${Lt.calls}・三角形：${fmtK(Lt.tris)}`,`車両の組み立て：${PERF.buildMs.toFixed(0)}ms・形の送り込み：${PERF.meshMs.toFixed(0)}ms`);
   const C=Object.entries(Lt.byCat).sort((a,b)=>b[1]-a[1]),tot=C.reduce((x,y)=>x+y[1],0)||1;if(C.length)o.push('','■ 三角形の内訳（元の車両と地面）',...C.map(([k,v])=>`${k}：${fmtK(v)}（${Math.round(v/tot*100)}%）`));
   if(PERF.res.length)o.push('','■ 台数を変えた計測'+(PERF.auto?'（途中）':''),...PERF.res.map(r=>`${r.n}台：1コマ${r.ms.toFixed(1)}ms・重い時${r.p95.toFixed(1)}ms・1秒${r.fps.toFixed(0)}コマ・描く回数${r.calls}・三角形${fmtK(r.tris)}`));
+  if(LITEH.whyText)o.push(...LITEH.whyText());
   return o.join('\n');}
 function perfShow(){const t=document.getElementById('perfTxt');if(!t)return null;t.value=perfText();t.style.display='block';return t;}
 async function perfCopy(){const t=perfShow();if(!t)return;let ok=false;try{await navigator.clipboard.writeText(t.value);ok=true;}catch(e){try{t.focus();t.select();t.setSelectionRange(0,t.value.length);ok=document.execCommand('copy');}catch(x){}}
@@ -615,7 +616,7 @@ uniform float uDirt,uDirtY,uPat;uniform vec3 uPc2,uPc3;
 uniform vec3 uLight,uFog,uEye,uGlass,uLD;uniform float uFogOn,uNight,uAlpha;uniform vec4 uTint,uPaint;uniform float uPRef;uniform vec2 uFogD;
 uniform float uClip;uniform mat4 uVInv;uniform highp sampler2D uRoom;uniform vec4 uRG;uniform vec2 uRH;
 uniform float uDOn,uDN,uDFr;uniform float uDZ[7];uniform vec4 uDH[48];uniform vec4 uDB;uniform mat4 uDInv;
-uniform float uLand,uQ;uniform mat4 uModel;uniform vec2 uOrg;
+uniform float uLand,uQ,uShd;uniform mat4 uModel;uniform vec2 uOrg;
 ${GL_LAND}
 out vec4 o;
 float vn(vec3 x);
@@ -750,6 +751,7 @@ void main(){
       if(yy>0.01&&rmAt(i,j,k)&&yy<uRH.y*rmH(i,j,k)-0.01){float e=0.085,ax=fx-float(i),az=fz-float(j);
         if(!((ax<e&&!rmAt(i-1,j,k))||(ax>1.-e&&!rmAt(i+1,j,k))||(az<e&&!rmAt(i,j-1,k))||(az>1.-e&&!rmAt(i,j+1,k))))discard;}}}
   if(vHole>75.)discard; // 近くの街の粗い地面は描かない
+  if(uShd>.5){o=vec4(1.);return;} // 影の絵は奥行きだけを使うので、色は計算しない
   vec3 n=normalize(vNor);float sh=0.56+0.44*max(0.,dot(n,uLD));vec3 c;
   // 汚れ（作者が選択 2026-12-18）：部品の汚れの段階は kind の10の位（1＝使い込み・2＝さびだらけ）。無ければ uDirt
   float vk=vKind,dl=uDirt;if(vk<-.5)vk=-vk-1.;if(vk>9.5){dl=floor(vk/10.+0.001);vk-=dl*10.;}
@@ -1910,6 +1912,7 @@ pdApply();pdScan();afterLoad(()=>setInterval(pdScan,600));
   {const wb=document.createElement('button');wb.textContent='▣ 小窓を1つずつ変える（大きさ・場所・畳む）';wb.onclick=()=>winMoveUi();menu.appendChild(wb);}
   {const rb=document.createElement('button');rb.textContent='▣ 小窓の大きさ・場所・畳みを全部元に戻す';rb.id='bWinReset';rb.onclick=()=>{if(WUNDO){winUndoReset();toast('小窓を、戻す前の姿にしました');}else{winResetAll();toast('小窓を最初の大きさと場所に戻しました。「≡」の同じ所で取り消せます');}};menu.appendChild(rb);}
   {const pb=document.createElement('button');pb.textContent='📊 重さを測る';pb.onclick=()=>perfToggle();menu.appendChild(pb);}
+  {const pb=document.createElement('button'),tx=()=>pb.textContent='🏎 運転中の細かさ：'+(LITEH.fine?'いつも細かく（重い）':'自動（なめらかさを優先）');afterLoad(tx);pb.onclick=()=>{LITEH.fineSet(!LITEH.fine);tx();toast(LITEH.fine?'運転中も、いつも細かく描きます。重い端末では、動きがカクカクします':'重い端末では、運転中だけ少し粗く描いて、なめらかに動かします');};menu.appendChild(pb);}
   {const pb=document.createElement('button'),tx=()=>pb.textContent='🎬 風景の見せ方：'+lookName();afterLoad(tx);pb.onclick=()=>{lookSet(LOOKS[(LOOKS.findIndex(l=>l[0]===LOOK)+1)%LOOKS.length][0]);tx();toast('運転中の風景を「'+lookName()+'」の見せ方にします');};menu.appendChild(pb);}
   {const pb=document.createElement('button'),tx=()=>pb.textContent='🎨 車両の水彩：'+(PEN.veh?'オン':'オフ');tx();pb.onclick=()=>{penVehToggle();tx();toast(PEN.veh?(cineUse()?'車両の水彩をオンにしました。風景の見せ方が「ペン画」か「ふつう」のときに付きます':'運転中の車両にも水彩とペン画の効果を付けます'):'車両を元の見た目に戻しました');};menu.appendChild(pb);}
   {const tb2=document.createElement('button');tb2.textContent='🏠 タイトル画面へ';tb2.onclick=()=>{save();try{sessionStorage.removeItem('crawlerMode');sessionStorage.removeItem('crawlerNoTitle');}catch(e){}location.reload();};menu.appendChild(tb2);}
