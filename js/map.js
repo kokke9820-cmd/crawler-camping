@@ -435,13 +435,11 @@ function trimGround(P,c){const TM=c?(c.TRM=c.TRM||[]):[];/* 外した面。こ�
   // 壁や土手から離れた砂は、本当の遠い地面にまかせる（粗い面が上にかぶさると、街道が約450m先で消えて見えるため。2026-12-23）
   const ap=c&&(c===HSH.c?(x,z)=>Math.hypot(x-c.x,z-c.z)-HSH.rE(Math.atan2(z-c.z,x-c.x))-110:c===DRN.c?(x,z)=>Math.hypot(x-c.x,z-c.z)-c.r*1.3:c===SKP.c?(x,z)=>{const l=skpL(x,z);return skpTown(l[0],l[1])<0.02&&skpWallD(l[0],l[1])>330&&Math.hypot(l[0]-SKZ.H[0],l[1]-SKZ.H[1])>SKZ.H[2]*1.25?1:-1;}:null);
   if(ap)for(const p of P)if(!p.em)p.faces=p.faces.filter(f=>{if(!f.gd)return true;for(const q of f.v)if(ap(q[0],q[2])<0||Math.abs(groundH(q[0],q[2])-q[1])>6)return true;n++;TM.push(f.v);return false;});
-  // ヴァラ：もとの大きな砂の面（1枚500平方m以上で、本当の地面とほぼ同じ高さ）は外す。本物の道の上にかぶって、四角い板に見えたため
-  if(c&&VAL&&c===VAL.c)for(const p of P)if(!p.em)p.faces=p.faces.filter(f=>{const v=f.v;if(!f.n||Math.abs(f.n[1])<0.6)return true;let A=0;for(let i=1;i+1<v.length;i++)A+=Math.abs((v[i][0]-v[0][0])*(v[i+1][2]-v[0][2])-(v[i][2]-v[0][2])*(v[i+1][0]-v[0][0]))/2;if(A<500)return true;for(const q of v)if(Math.abs(groundH(q[0],q[2])-q[1])>7)return true;n++;TM.push(v);return false;});
 const o=TERDRAW;TERDRAW=true;const S=[[0.34,0.33],[0.5,0.45],[0.5,0.05],[0.05,0.5]];
   for(const p of P){if(p.em||p.air)continue;const K=p.faces.filter(f=>{if(f.nl)return false;const v=f.v;let L=0;for(let i=0;i<v.length;i++){const a=v[i],b=v[(i+1)%v.length];L=Math.max(L,Math.hypot(a[0]-b[0],a[2]-b[2]));}let y0=1e9,y1=-1e9;for(const q of v){y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1]);}const lw=CHL.W!=null&&y0<CHL.W-0.6&&y1>CHL.W-0.05&&y1-y0>0.8;/* 水面そのもの（平らな面）は外さない */if(L<(lw?18:34)||!lw&&y1-y0<Math.max(16,L*0.22)||f.air)return true;/* 平らな面は調べない（重いため） */
-      if(lw&&f.n[1]>0.6){let x=0,z=0;for(const q of v){x+=q[0]/v.length;z+=q[2]/v.length;}if(groundH(x,z)<CHL.W-0.5){n++;return false;}}
+      if(lw&&f.n[1]>0.6){let x=0,z=0;for(const q of v){x+=q[0]/v.length;z+=q[2]/v.length;}if(groundH(x,z)<CHL.W-0.5){n++;TM.push(v);return false;}}
       for(const q of v){const d=groundH(q[0],q[2])-q[1];if(!(d>(lw?-4:0.2)&&d<32))return true;}
-      if(lw){n++;return false;} /* 湖の水ぎわをまたぐ粗い砂の面は、水の上に白い角が出るので外す */
+      if(lw){n++;TM.push(v);return false;} /* 湖の水ぎわをまたぐ粗い砂の面は、水の上に白い角が出るので外す */
       for(let t=1;t+1<v.length;t++)for(const[u,w]of S){const a=v[0],b=v[t],d=v[t+1],x=a[0]+(b[0]-a[0])*u+(d[0]-a[0])*w,z=a[2]+(b[2]-a[2])*u+(d[2]-a[2])*w,y=a[1]+(b[1]-a[1])*u+(d[1]-a[1])*w;const g=groundH(x,z);if(y>g+2.5){n++;TM.push(v);return false;}}
       return true;});if(K.length!==p.faces.length)p.faces=K;}
   TERDRAW=o;return n;}
@@ -1411,8 +1409,8 @@ function valaParts(c){const R=rng(9901),Y=c.h,F=[],EMF=[];
         if(R()<0.06)efc(pts,R()<0.5?'#ffc870':'#ffa850',[x,yb,z]);else face(pts,DARK,[x,yb,z]);}}
     if(door){const a=c4[bi],b=c4[(bi+1)%4],mx=(a[0]+b[0])/2,mz=(a[1]+b[1])/2,ex=b[0]-a[0],ez=b[1]-a[1],L=Math.hypot(ex,ez),ux=ex/L,uz=ez/L;let nx=mx-x,nz=mz-z;const nl=Math.hypot(nx,nz)||1;nx/=nl;nz/=nl;
       const cx=mx+nx*0.14+ux*(R()-0.5)*L*0.4,cz=mz+nz*0.14+uz*(R()-0.5)*L*0.4;face([[cx-ux*0.8,y0,cz-uz*0.8],[cx+ux*0.8,y0,cz+uz*0.8],[cx+ux*0.8,y0+2.4,cz+uz*0.8],[cx-ux*0.8,y0+2.4,cz-uz*0.8]],'#24160f',[x,y0,z]);}};
-  // ================= 遠くの砂と街の床（地面は車両の近くしか描かないので、街の形として描く） =================
-  {const CS=25,M=new Map(),G=(i,j)=>{const k=i*4099+j;let v=M.get(k);if(v===undefined){const w=valW(i*CS,0,j*CS);v=groundH(w[0],w[2])-3.5-Y;M.set(k,v);}return v;};
+  // ================= 遠くの砂と街の床（本当の遠い地面を描く今の仕組みでは出さない。道の上にかぶり、板に見えたため。2026-12-23） =================
+  if(typeof landOn==='function'&&landOn()){for(let i=0;i<240;i++)R();/* 家の並びを変えないよう、乱数は同じだけ進める */}else{const CS=25,M=new Map(),G=(i,j)=>{const k=i*4099+j;let v=M.get(k);if(v===undefined){const w=valW(i*CS,0,j*CS);v=groundH(w[0],w[2])-3.5-Y;M.set(k,v);}return v;};
     for(let i=-72;i<72;i++)for(let j=-72;j<72;j++){const x=(i+0.5)*CS,z=(j+0.5)*CS,d=Math.hypot(x,z),fp=valFP(Math.atan2(z,x));if(d<fp-40||d>fp+950)continue;
       const P4=[[i,j],[i+1,j],[i+1,j+1],[i,j+1]].map(([a,b])=>[a*CS,G(a,b),b*CS]),w=valW(x,0,z),sc=SURF[surfAt(w[0],w[2])]||SURF[1],nn=1.08+0.1*fbm(w[0]/90,w[2]/90,31,2);
       face(P4,sc.col.map(v=>clamp(v*nn,0,255)),[x,P4[0][1]-500,z]);}

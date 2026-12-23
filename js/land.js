@@ -58,7 +58,7 @@ function ldTownMask(n,c,parts){ldSmooth(parts,!!ARC.s&&Math.hypot(c.x-ARC.s.x,c.
     for(let i=0;i<=m;i++)for(let j=0;j<=m-i;j++){const u=i/m,w=j/m,x=a[0]+(b[0]-a[0])*u+(d[0]-a[0])*w,z=a[2]+(b[2]-a[2])*u+(d[2]-a[2])*w,X=Math.floor((x-x0)/s),Z=Math.floor((z-z0)/s);if(X>=0&&Z>=0&&X<N&&Z<N)A[Z*N+X]=1;}}}
   // 面を外した所のまわり約200mは沈めない（遠い地面の点は96mおきなので、沈んだ点に引っぱられて暗い穴が開くため。2026-12-23）
   const NS=new Uint8Array(N*N);for(const v of c.TRM||[]){let a0=1e9,a1=-1e9,b0=1e9,b1=-1e9;for(const q of v){a0=Math.min(a0,q[0]);a1=Math.max(a1,q[0]);b0=Math.min(b0,q[2]);b1=Math.max(b1,q[2]);}for(let j=Math.max(0,Math.floor((b0-z0)/s)-5);j<=Math.min(N-1,Math.floor((b1-z0)/s)+5);j++)for(let i=Math.max(0,Math.floor((a0-x0)/s)-5);i<=Math.min(N-1,Math.floor((a1-x0)/s)+5);i++)NS[j*N+i]=1;}c.TRM=null;
-  const B=new Uint8Array(N*N);for(let j=1;j<N-1;j++)for(let i=1;i<N-1;i++){let ok=1-NS[j*N+i];for(let a=-1;a<=1&&ok;a++)for(let b=-1;b<=1;b++)if(!A[(j+a)*N+i+b]){ok=0;break;}B[j*N+i]=ok;}
+  const B=new Uint8Array(N*N);for(let j=1;j<N-1;j++)for(let i=1;i<N-1;i++){let ok=1-NS[j*N+i];for(let a=-3;a<=3&&ok;a++)for(let b=-3;b<=3;b++)if(!(j+a>=0&&j+a<N&&i+b>=0&&i+b<N&&A[(j+a)*N+i+b]))/* 粗い面のふちから120m以上内側だけ沈める */{ok=0;break;}B[j*N+i]=ok;}
   LTM.set(n,{x:x0,z:z0,s,n:N,a:B});for(const g of LAND.G){if(!g.live)continue;for(let q=0;q<g.st.length;q++)if(g.st[q]===3)g.V[q*LVS+15]=ldTown(g.KX[q]*g.S,g.KZ[q]*g.S);if(g.i===4)g.up=1;else if(!g.pend&&g.live[0]===g.cx*g.S&&g.live[1]===g.cz*g.S)ldUpload(g);}}
 /* ---------- 輪の中心を動かし、足りない点を少しずつ調べる ---------- */
 function ldRecenter(g){let ci,cj;if(!g.Q){ci=Math.round(CRT.cx/g.S);cj=Math.round(CRT.cz/g.S);}else{const q=g.Q*g.S;ci=Math.round(VEH.x/q)*g.Q;cj=Math.round(VEH.z/q)*g.Q;}
