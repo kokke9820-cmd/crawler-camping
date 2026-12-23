@@ -50,7 +50,7 @@ if(TOURMODE){(()=>{
  function hourSet(h){gameMin=Math.floor(gameMin/1440)*1440+h*60;wxTick(30);ui();}
  /* ---- 遠くなった街の形を捨てる（飛び回ると何か所も重なって、端末の記憶がいっぱいになるため） ---- */
  function drop(){const L=[];PL().forEach((c,n)=>{if(GM.city&&GM.city[n])L.push([Math.hypot(c.x-T.x,c.z-T.z)-c.r-(c.far||1400),n]);});L.sort((a,b)=>b[0]-a[0]);
-   let left=L.length;for(const[d,n]of L)if(d>6000||d>600&&left>2){freeMesh(GM.city[n]);GM.city[n]=null;PL()[n].HI=null;left--;LAND.dirty=1;}}
+   let left=L.length;for(const[d,n]of L)if(d>6000||d>600&&left>2){cityDrop(n);left--;}}
  /* ---- 場所へ飛ぶ ---- */
  // D＝見ている点までの距離。無ければ、画面の真ん中に見える地面までの距離
  function go(x,z,h,yaw,pitch,D){T.yaw=yaw;T.pitch=pitch;const d=dir(),y=groundH(x,z)+h;if(!D){D=clamp(h*3,40,3000);for(let t=DMIN;t<DMAX;t=t*1.06+2)if(y+d[1]*t<=groundH(x+d[0]*t,z+d[2]*t)){D=t;break;}}

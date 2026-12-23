@@ -428,8 +428,11 @@ function buildTerrainArrays(cx,cz){const S=TER.STEP,N=Math.round(TER.RAD*2/S),x0
 /* ================= 地形の裏側を見せない（作者の指示 2026-12-19） ================= */
 // 街の粗い地面（本当の地面のすぐ下に敷いた大きな面）に印を付ける。印の付いた面は、細かい地面を描いている近くでは描かない（js/game.js の VS_MAIN の uHole）
 // 街の形を作る間は地面の高さを覚えておく（同じ所を2度調べないので、待ち時間が延びない）
-function cityGround(c){const g0=groundH,M=new Map();groundH=(x,z)=>{const k=(TERDRAW?35184372088832:0)+Math.round(x*64)*4194304+Math.round(z*64);let v=M.get(k);if(v===undefined){v=g0(x,z);M.set(k,v);}return v;};
-  try{if(VAL.c===c)c.STO=null;const P0=cityParts(c);stRun(c,P0);roadTrim(c);const P=markGround(P0);gsTab(c.name,gsFlat(P),(x,z)=>{const o=TERDRAW;TERDRAW=true;const h=groundH(x,z);TERDRAW=o;return h;});trimGround(P,c);return P;}finally{groundH=g0;}}
+// 少しずつ作る（js/seat.js の cityStep が、1コマに決めた時間だけ進める）：休んでいる間は、地面の高さの調べ方（groundH）と TERDRAW を元に戻しておく
+function*cityGroundG(c){const g0=groundH,M=new Map(),gm=(x,z)=>{const k=(TERDRAW?35184372088832:0)+Math.round(x*64)*4194304+Math.round(z*64);let v=M.get(k);if(v===undefined){v=g0(x,z);M.set(k,v);}return v;};
+  const it=cityMakeG(c);let td=TERDRAW;for(;;){const g=groundH,o=TERDRAW;groundH=gm;TERDRAW=td;let r;try{r=it.next();}finally{groundH=g;td=TERDRAW;TERDRAW=o;}if(r.done)return r.value;yield r.value;}}
+function*cityMakeG(c){if(VAL.c===c)c.STO=null;c.TRM=null;const P0=yield*cityParts(c);yield*stRun(c,P0);yield*roadTrim(c);yield;const P=yield*markGround(P0);yield;gsTab(c.name,gsFlat(P),(x,z)=>{const o=TERDRAW;TERDRAW=true;const h=groundH(x,z);TERDRAW=o;return h;});yield;yield*trimGround(P,c);return P;}
+function cityGround(c){const g=cityGroundG(c);let r;do r=g.next();while(!r.done);return r.value;}// 一度に全部（道具 float9・bake が使う）
 // 街の粗い地面のうち、崖をまたいで本当の地面より上に飛び出す面は描かない（そこは本物の遠い地面が見える）
 function trimGround(P,c){const TM=c?(c.TRM=c.TRM||[]):[];/* 外した面。この近くでは遠い地面を沈めない（js/land.js の ldTownMask） */if(GST.off||typeof landOn!=='function'||!landOn())return 0;let n=0;
   // 壁や土手から離れた砂は、本当の遠い地面にまかせる（粗い面が上にかぶさると、街道が約450m先で消えて見えるため。2026-12-23）

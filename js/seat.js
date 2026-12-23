@@ -94,3 +94,18 @@ function*gsAutoG(F,cs,k,u){const ok=f=>!f.gd&&!f.vn&&!f.dc&&!f.air&&f.v.length<=
 function gsAuto(F,cs,k,u){for(const _ of gsAutoG(F,cs,k,u));return F;}
 // 街：貼った板を付けてから、なめらかにする（光る面・自分で陰影を付けた面は、そのまま）
 function*gsCityG(P){yield*gsDecalG(gsFlat(P));for(const p of P)if(!p.em&&!p.sun)yield*gsAutoG(p.faces,0.76,1);}
+// ---- 街と遺跡の形を少しずつ作り、遠くなったら捨てる（2026-12-24。前は、近づいた瞬間に1〜10秒止まり、通った街の形がたまり続けた） ----
+// CTJ：c・n＝今作っている街とその番号、g＝作りかけ、want＝次に作る街（いちばん近い物）。1度に作るのは1つだけ（作る関数が、同じ入れ物を使うため）
+const CTJ={c:null,n:0,g:null,want:null,t:0,ck:0};
+function*cityJobG(n,c){const P=yield*cityGroundG(c);yield;yield*ldTownMask(n,c,P);yield*gsCityG(P);const Q=yield*stCityCut(P,c);yield;return yield*fillMeshG(Q,{rg:c.arco,srt:!c.arco});}
+const cityFar=c=>Math.hypot(c.x-VEH.x,c.z-VEH.z)-c.r-(c.far||1400);
+// 街の形を捨てる。もう一度近づくと、同じ形を作り直す
+function cityDrop(n){const c=(MAP.draws||MAP.cities)[n];freeMesh(GM.city[n]);GM.city[n]=null;hsFree(c);LAND.dirty=1;}
+function cityStep(){const now=performance.now(),gap=clamp(now-CTJ.t,16,120);CTJ.t=now;const D=MAP.draws||MAP.cities;
+  if(CTJ.c&&cityFar(CTJ.c)>1500){hsFree(CTJ.c);CTJ.c=CTJ.g=null;}// 途中で離れたら、やめる
+  if(!TOURMODE&&now-CTJ.ck>1000){CTJ.ck=now;for(let n=0;n<D.length;n++)if(GM.city[n]&&cityFar(D[n])>1500)cityDrop(n);}
+  if(!CTJ.c){const w=CTJ.want;CTJ.want=null;if(!w||GM.city[w[1]])return;CTJ.c=w[0];CTJ.n=w[1];CTJ.g=cityJobG(w[1],w[0]);}
+  // 1コマに使う時間：遠いうちは短く、近いほど長く。コマの間が長い端末では、その分だけ延ばす
+  const c=CTJ.c,d=Math.hypot(c.x-VEH.x,c.z-VEH.z)-c.r,ms=(d>1500?7:d>800?12:d>250?22:40)*clamp(gap/33,1,2);
+  const t=performance.now();let r;try{do r=CTJ.g.next();while(!r.done&&performance.now()-t<ms);}catch(e){console.error('街を作れません',c.name,e);r={done:true,value:mkMesh()};}
+  if(r.done){GM.city[CTJ.n]=r.value;CTJ.c=CTJ.g=null;}}

@@ -260,6 +260,8 @@ function hsGeo(a,q){if(q===3)return a.sty==='yd'?hsGeo(a,2):hsFar(hsGeo(a,2));co
 const hsPk=c=>{const a=Array.isArray(c)?c:hx(c);return Math.round(clamp(a[0],0,255))+Math.round(clamp(a[1],0,255))*256+Math.round(clamp(a[2],0,255))*65536;};
 // いちばん遠くの形：大きな面（壁と屋根）だけを残す
 function hsFar(g){const O=[],n=HSV*3;for(let i=0;i<g.length;i+=n){const p=j=>[g[i+j*HSV],g[i+j*HSV+1],g[i+j*HSV+2]],a=p(0),b=p(1),c=p(2),u=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],v=[c[0]-a[0],c[1]-a[1],c[2]-a[2]],A=0.5*Math.hypot(u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]);if(A>1.6&&g[i+10]<9.5)for(let k=0;k<n;k++)O.push(g[i+k]);}return O.length?new Float32Array(O):g;}
+// 街の家の並びを捨てる（送った並びと、それを使う VAO も消す）
+function hsFree(c){const H=c.HI;if(!H)return;c.HI=null;const K=new Set();for(const s of Object.values(H))if(s&&s.B instanceof Map)for(const b of s.B.values()){if(b._i)K.add(String(b._i));gl.deleteBuffer(b);}if(!K.size)return;for(const a of H.A)for(const m of a.m||[])if(m)for(const[k,v]of m.V)if(K.has(k.replace(/^\D+/,''))){gl.deleteVertexArray(v);m.V.delete(k);}}
 function hsBegin(c){c.HI={n:0,C:new Map(),A:[],K:new Map(),ok:0};return c.HI;}
 // x,z＝世界の場所、y＝足元の高さ（いちばん高い角）、lo＝いちばん低い角の地面、yaw＝正面の向き（atan2(z,x)）、d・w・h＝奥行き・幅・高さ
 function hsAdd(c,sty,x,y,z,yaw,d,w,h,lo,wall,acc,seed,fix){const H=c.HI||hsBegin(c),A=hsArc(sty);let b=0;if(fix!=null)b=fix%A.length;else{let bd=1e9;for(let i=0;i<A.length;i++){const a=A[i],j=Math.sin(seed*977.3+i*37.7)*0.5+0.5,e=Math.abs(Math.log(d/a.d))+Math.abs(Math.log(w/a.w))+Math.abs(Math.log(h/a.h))*1.4+j*0.42;if(e<bd){bd=e;b=i;}}}
