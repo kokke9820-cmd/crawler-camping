@@ -121,5 +121,5 @@ const lzStep=(v,d)=>Math.round(clamp(v+d,.5,2)*100)/100;
 const LGFAR={on:false,L:null,B:null,D:11};
 {const _d=drawLegs;drawLegs=function(VM){if(!LEGSTD||LZREC||(typeof CBREC!=='undefined'&&CBREC)||CB.building)return _d.apply(this,arguments);
   const G=legGeom();let m=1e9;for(const q of G.pts){const a=eye[0]-q.x,b=eye[1]-G.hip,c=eye[2]-q.z;m=Math.min(m,a*a+b*b+c*c);}
-  const r=LGFAR.D*Math.max(1,G.f)*(LGFAR.on?.96:1.04);LGFAR.on=m>r*r;if(!LGFAR.on)return _d.apply(this,arguments);
+  const r=LGFAR.D*Math.max(.8,G.w[0]/.95)*(LGFAR.on?.96:1.04);LGFAR.on=m>r*r;if(!LGFAR.on)return _d.apply(this,arguments);
   const L0=LEGM,B0=BIPM;LEGM=LGFAR.L;BIPM=LGFAR.B;ARLITE=true;try{return _d.apply(this,arguments);}finally{ARLITE=false;LGFAR.L=LEGM;LGFAR.B=BIPM;LEGM=L0;BIPM=B0;}};}

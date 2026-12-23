@@ -231,7 +231,7 @@ Object.assign(arGear,{
   for(const s of[-1,1]){// 縦の柱と、斜めに寝かせた平たい棒の列
     for(let i=0;i<=n;i++){const x=clamp(x0+m*i,x0+.03,x1-.03);E.cbox(x-.026,-w*.52,Math.min(s*(z-.045),s*z),x+.026,w*.58,Math.max(s*(z-.045),s*z),.007,cv[1]);for(const y of[.5,.02,-.44])A.push([[x,w*y,s*z],[0,0,s],.018,.014,CWC.S]);}
     for(const x of xs)for(const y of[.4,-.3])E.tube([x,w*y,s*w*.5],[x,w*y,s*(z-.02)],.026,CWC.G2,8);
-    const k=Math.round(8*Math.sqrt(D));for(let i=0;i<k;i++){const y=w*(-.47+1.0*i/(k-1)),b=.03,c=.014;E.rings([x0,x1].map(x=>[[x,y-b,s*(z+.05)],[x,y-b+c,s*(z+.062)],[x,y+b,s*(z-.002)],[x,y+b-c,s*(z-.012)]]),[cv[0],cv[2],cv[0],cv[1]][i%4]);}
+    const k=Math.round(8*Math.sqrt(D));for(let i=0;i<k;i++){const y=w*(-.47+1.0*i/(k-1)),b=.022,c=.011;E.rings([x0,x1].map(x=>[[x,y-b,s*(z+.05)],[x,y-b+c,s*(z+.062)],[x,y+b,s*(z-.002)],[x,y+b-c,s*(z-.012)]]),[cv[0],cv[2],cv[0],cv[1]][i%4]);}
     for(const x of[x0+.0,x1-.03])E.cbox(x,-w*.53,Math.min(s*(z-.02),s*(z+.068)),x+.03,w*.59,Math.max(s*(z-.02),s*(z+.068)),.006,cv[2]);}
   // 背：左右の棚のように並ぶ棒
   for(const s of[-1,1])for(const q of G.D>1.2?[.3,.44,.58]:[.32,.52]){E.rings([x0,x1].map(x=>[[x,w*.59,s*w*q-.036],[x,w*.62,s*w*q-.036],[x,w*.665,s*w*q+.036],[x,w*.63,s*w*q+.036]]),cv[q>.4?0:2]);}for(const x of xe)for(const s of[-1,1])E.cbox(x-.036,w*.53,Math.min(s*w*.24,s*z),x+.036,w*.675,Math.max(s*w*.24,s*z),.006,cv[1]);
@@ -239,6 +239,8 @@ Object.assign(arGear,{
   {const s=1,a=x0+m*(n>2?1:0)+.05;E.side(s,z+.05).panel(-w*.3,w*.12,a,a+m-.1,.02,mixHex(CWC.RU2,cv[0],.35),.006,.02);for(const y of[-w*.25,w*.07])for(const x of[a+.045,a+m-.145])A.push([[x,y,s*(z+.07)],[0,0,s],.02,.016,CWC.S]);}arRiv(P,A);},
  era(G){const{P,E,w,cv,R,x0,x1}=G,n=Math.max(1,G.n(w*.56/Math.sqrt(G.D))),m=(x1-x0)/n,A=[],q=.016;G.hoop(G.ends(),.56,.46,.56);
   for(const s of[-1,1]){for(const y of[.44,.06,-.36])E.cbox(x0-.01,w*y-.03,Math.min(s*w*.54,s*w*.6),x1+.01,w*y+.03,Math.max(s*w*.54,s*w*.6),.006,CWC.G2);const S=E.side(s,w*.595);
+    // 両端の枠と下の受け棚：箱の列がここに載って見える
+    for(const x of[x0-.02,x1-.012])E.cbox(x,-w*.5,Math.min(s*w*.5,s*w*.7),x+.032,w*.56,Math.max(s*w*.5,s*w*.7),.006,CWC.G);E.cbox(x0-.02,-w*.52,Math.min(s*w*.42,s*w*.74),x1+.02,-w*.47,Math.max(s*w*.42,s*w*.74),.006,CWC.G);
     // 箱を受ける縦の柱（上の台から下の箱のすそまで。抜けた所では受けが見える）
     for(let i=0;i<=n;i++){const x=clamp(x0+m*i,x0+.03,x1-.03);E.cbox(x-.035,-w*.47,Math.min(s*w*.5,s*w*.615),x+.035,w*.55,Math.max(s*w*.5,s*w*.615),.008,CWC.G2);}
     for(let i=0;i<n;i++)for(let j=0;j<2;j++){const a=x0+m*i+q,b=a+m-q*2,y1=w*(.52-.5*j),y0=y1-w*.47,o=.006*((i+j)%2),miss=(i===n-2&&j===1&&s>0&&n>3);if(miss){for(const e of[.2,.8])S.panel(y0+.05,y1-.05,a+(b-a)*e-.03,a+(b-a)*e+.03,.03,CWC.G,.006,.01);continue;}
