@@ -241,7 +241,7 @@ let cbSprV=null;
     ctx.globalAlpha=clamp(t.life/0.4,0,1);ctx.lineWidth=3;ctx.strokeStyle='rgba(20,16,12,0.85)';ctx.strokeText(t.s,s[0],s[1]);ctx.fillStyle=t.c;ctx.fillText(t.s,s[0],s[1]);}ctx.globalAlpha=1;};}
 // 動き：試験場の端で反対側へ戻る代わりに、相手がいる間は端で止まる
 {const _d=driveStep;driveStep=function(dt,last){const ox=VEH.x,oz=VEH.z;_d(dt,last);
-  if(CB.opp&&TC.loc&&(Math.abs(VEH.x-ox)>30||Math.abs(VEH.z-oz)>30)){VEH.x=ox;VEH.z=oz;VEH.v=0;}
+  if(CB.opp&&TC.on&&TC.loc&&(Math.abs(VEH.x-ox)>30||Math.abs(VEH.z-oz)>30)){VEH.x=ox;VEH.z=oz;VEH.v=0;}
   try{cbStep(dt);}catch(e){console.error(e);}try{cbRepairStep(dt);}catch(e){console.error(e);}};}
 
 // ---- 直す（5）：走りながら（修理台と整備士と予備部品）・都市でお金・試験場のボタン ----
@@ -1952,7 +1952,7 @@ function drawBiped(VM){const G=legGeom(),BM=bipMeshes(G),M=buildLegMeshes(),{T,l
   const dTr=LEGST.tr==null?0:travel-LEGST.tr;LEGST.tr=travel;
   const hh=DRIVE.on?VEH.h:0,dH=LEGST.h==null?0:Math.atan2(Math.sin(hh-LEGST.h),Math.cos(hh-LEGST.h));LEGST.h=hh;
   const mv=Math.hypot(Math.abs(dTr)+Math.abs(dH)*W*.4,lwGait(dTr,dH,dt)),kf=LEGST.kf==null?1:LEGST.kf,kl=LEGST.kl||0;if(Math.abs(dTr)>1e-5)LEGST.dir=Math.sign(dTr)*FRONT;
-  const trk=T.foot==='track',lm=G.lm||0,S=(lm?0.24:0.3)*(len[0]+len[1]+lm),duty=.6;LEGST.ph+=trk?0:mv/(2*S/duty);LEGST.tsp=(LEGST.tsp||0)+dTr*FRONT;
+  const trk=T.foot==='track',lm=G.lm||0,S=(lm?0.24:0.3)*(len[0]+len[1]+lm),duty=.6;LEGST.ph+=trk?0:legCad(mv/(2*S/duty),dt,2.5);LEGST.tsp=(LEGST.tsp||0)+dTr*FRONT;
   LEGST.amp+=((mv/Math.max(dt,1e-3)>.05?1:0)-LEGST.amp)*Math.min(1,dt*5);const amp=trk?0:LEGST.amp;
   const [a0,a1,a2]=G.bang,kd=T.ang[1]<0?1:-1,ts=G.toeS||1,VMS=VM0;
   const ex=len[2]*Math.cos(a2),ey=len[2]*Math.sin(a2);
@@ -5228,7 +5228,7 @@ afterLoad(()=>{
     if(badK.length){G.bad=badK.map(k=>{const [a,b]=fp(G.group[k]),c=ctr(k);return[Math.round(c[0]+dx-a/2),Math.round(c[1]+(k<G.n0?dz:-dz)-b/2),a,b];});return true;}
     // 左右の相手と重ならないか
     for(let a=0;a<G.n0;a++)for(let b=G.n0;b<G.group.length;b++){if((G.group[a].lv||0)!==(G.group[b].lv||0))continue;const A=fp(G.group[a]),B=fp(G.group[b]),p=ctr(a),q=ctr(b);if(Math.abs(p[0]-q[0])<(A[0]+B[0])/2-.01&&Math.abs(p[1]+dz-q[1]+dz)<(A[1]+B[1])/2-.01)return true;}
-    G.group.forEach((o,k)=>{const r=R[k];o.i=r.i;o.j=r.j;if(r.ox)o.ox=r.ox;else delete o.ox;if(r.oz)o.oz=r.oz;else delete o.oz;});G.moved=true;G.bad=null;rebuildOcc();buildVehicle();rebuildOcc();return true;};
+    G.group.forEach((o,k)=>{const r=R[k];o.i=r.i;o.j=r.j;if(r.ox)o.ox=r.ox;else delete o.ox;if(r.oz)o.oz=r.oz;else delete o.oz;});G.moved=true;G.bad=null;if(!LITEH.grab(G)){rebuildOcc();buildVehicle();rebuildOcc();}return true;};
   function cellBlk(){const B=selbB(),b=fpBox([partOf(bkFaces(B,'#ffffff'))]);if(!b)return false;const n=norm(B.n),d=[0,0,0];for(const a of[0,1,2]){if(Math.abs(n[a])>.3)continue;const c=(b[a]+b[a+3])/2,v=a===0?c+L/2:a===1?c-FY:c+W/2,g=a===1?cellY(v):near(v);if(g!=null)d[a]=g-v;}
     if(Math.hypot(...d)<.001)return false;bk0(B);B.o=B.o.map((v,a)=>r3(v+d[a]));if(SELB.m!=null&&CFG.bk[SELB.m]){const id=CFG.bk[SELB.m].id;CFG.bk[SELB.m]=bkMirror(B);CFG.bk[SELB.m].id=id;}return true;}
   // 自由に動かす物（バンパー・荷台・柵・幌・エンジンなど）と足回り

@@ -167,13 +167,15 @@ function legOffUpdate(){const c=legCfg(),base=legClear(),now=performance.now()/1
   LEGST.off=LEGST.off==null?tg:LEGST.off+(tg-LEGST.off)*Math.min(1,dt*1.6);LEGST.ff=c.fold&&base>0.2?clamp(-LEGST.off/Math.max(0.2,base-0.15),0,1):0;return LEGST.off;}
 // 降着でいちばん下げたときの車台の底の高さ：車体の下のエンジンが地面にめりこまない所まで（エンジンも車体と一緒に下がる）
 function legFloor(base){let h=0;try{for(const e of engList()){const d=ENGINES[e.t];if(d)h=Math.max(h,Math.min(d.h,base-0.2));}}catch(err){}return Math.max(0.15,h>0?h+0.22:0);}
+// 足の運びの速さ（1秒の周の数）に上限 c をつける。速く走っても足がちらつかず、大股で走って見えるように（作者の指示 2026-12-23 で脚が速くなったため）
+const legCad=(n,dt,c)=>{if(!(dt>1e-4))return n;const r=n/dt/c;return n/Math.pow(1+r*r*r*r,.25);};
 function drawLegs(VM){const G=legGeom(),M=buildLegMeshes(),{T,len,w,f}=G,D=Math.PI/180,c=G.c;
   const now=ANIMT,dt=Math.min(.1,LEGST.t?now-LEGST.t:0);LEGST.t=now;
   const dTr=LEGST.tr==null?0:travel-LEGST.tr;LEGST.tr=travel;
   const h=DRIVE.on?VEH.h:0,dH=LEGST.h==null?0:Math.atan2(Math.sin(h-LEGST.h),Math.cos(h-LEGST.h));LEGST.h=h;
   const mv=Math.hypot(Math.abs(dTr)+Math.abs(dH)*W*.5,lwGait(dTr,dH,dt));if(Math.abs(dTr)>1e-5)LEGST.dir=Math.sign(dTr)*FRONT;
   const kf=LEGST.kf==null?1:LEGST.kf,kl=LEGST.kl||0,SW=22*D,SA=Math.min(SW*Math.max(1,G.reach+W*.25),Math.max(.2,G.reach*.3)),duty=.5,cyc=Math.max(.5,2*(SW*Math.max(1,G.reach+W*.25)*(1-Math.abs(kl))+SA*Math.abs(kl))/duty);
-  const wheel=T.foot==='wheel'&&c.toe==='std';LEGST.ph+=mv/cyc;LEGST.spin+=dTr*FRONT/(G.fh||1);
+  const wheel=T.foot==='wheel'&&c.toe==='std';LEGST.ph+=legCad(mv/cyc,dt,5);LEGST.spin+=dTr*FRONT/(G.fh||1);
   LEGST.amp+=((mv/Math.max(dt,1e-3)>.05?1:0)-LEGST.amp)*Math.min(1,dt*5);
   const amp=wheel?LEGST.amp*Math.abs(kl):LEGST.amp,y=G.under?legClear()-G.drop:legClear()+.5*f;
   for(const q of G.pts){const s=q.s,x=q.x,pp=q.p||{},po={paint:pv(pp.pc)},ao={paint:pv(pp.ac)},kz=n=>lzK(q,n);LQ=q;LQ2=0;
@@ -674,9 +676,11 @@ function armMeshes(p){const key=[p.k,p.sz,p.st,p.la||'',p.la1||'',p.l0,p.l1,p.nl
   return ARMMC[key]=M;}
 function armPose(p){const d=armDir(p.i,p.j);if(!d)return null;const mx=d[0]>0?p.i-L/2:d[0]<0?p.i+1-L/2:p.i+.5-L/2,mz=d[1]>0?p.j-W/2:d[1]<0?p.j+1-W/2:p.j+.5-W/2;
   const th=Math.atan2(-d[1],d[0]),Zw=[Math.sin(th),0,Math.cos(th)],side=d[1]!==0,Tv=side?[FRONT,0,0]:[0,0,mz>=0?1:-1],ys=(Tv[0]*Zw[0]+Tv[2]*Zw[2])>0?-1:1;return{d,mx,mz,th,ys,es:side?ys:-ys};}
-function drawArms(VM){const c=armCfg();if(!c.P.length)return;const now=ANIMT,D=Math.PI/180,y=effClear()+(FY-effClear())*.78;
-  for(const p of c.P){const q=armPose(p);if(!q)continue;const Zw=[Math.sin(q.th),0,Math.cos(q.th)],mr=q.d[1]!==0?Zw[0]*FRONT>0:Zw[2]*(q.mz>=0?1:-1)>0,dm=mr?(m,X,o)=>drawMesh(m,M4.mul(X,M4.mz()),o):drawMesh; // 反対側の腕は鏡に映した形にする
-    const M=armMeshes(p),f=M.f,po={paint:pv(p.pc)},ao={paint:pv(p.ac)};
+function drawArms(VM){const c=armCfg();if(!c.P.length)return;const now=ANIMT,y=effClear()+(FY-effClear())*.78;
+  for(const p of c.P){const q=armPose(p);if(q)armDraw(VM,p,q,armMeshes(p),y,now);}}
+// 腕1本を描く。y＝付け根の高さ、jw＝ハサミの開き（度。無ければ、ゆっくり開け閉めする）。戻り値はハサミの先の位置（敵の生き物 js/creature.js も使う）
+function armDraw(VM,p,q,M,y,now,jw){const D=Math.PI/180;{const Zw=[Math.sin(q.th),0,Math.cos(q.th)],mr=q.d[1]!==0?Zw[0]*FRONT>0:Zw[2]*(q.mz>=0?1:-1)>0,dm=mr?(m,X,o)=>drawMesh(m,M4.mul(X,M4.mz()),o):drawMesh; // 反対側の腕は鏡に映した形にする
+    const f=M.f,po={paint:pv(p.pc)},ao={paint:pv(p.ac)};
     const base=M4.mul(VM,M4.mul(M4.tr(q.mx,Math.max(.4,y+(p.mh||0)),q.mz),M4.mul(M4.ry(q.th),M4.tr(p.o||0,0,0))));dm(M.mount,base,po);if(M.strut)dm(M.strut,base,po);if(M.neck)dm(M.neck,base,po);
     const ph=p.i*1.7+p.j*.9,sw=Math.sin(now*.6+ph)*3*D,nd=Math.sin(now*.45+ph)*2*D,A0=(50+p.t)*D+nd;
     const Ms=M4.mul(base,M4.mul(M4.tr(.42*f+M.nl,0,0),M4.mul(M4.ry(q.ys*(p.a*D+sw)),M4.rz(A0))));dm(M.s0,Ms,po);dm(M.j1,Ms,po);
@@ -690,11 +694,11 @@ function drawArms(VM){const c=armCfg();if(!c.P.length)return;const now=ANIMT,D=M
     // 先端（ハサミ）の根元の関節：上下・左右・ねじり
     const Mw=M4.mul(Mws,M4.mul(M4.tr(M.jx,0,0),M4.mul(M4.ry(p.cy*D),M4.mul(M4.rx(p.cr*D),M4.mul(M4.rz(p.cp*D),M4.mul(M4.tr(-M.jx,0,0),FS||M4.id()))))));const Mc=Mw;dm(M.tool,Mc,po);if(M.lap)dm(M.lap,Mc,ao);if(M.las)dm(M.las,M4.mul(M.lasPre?Mwf:Mw,M4.tr(M.lasX,0,0)),ao);
     if(M.rot)dm(M.rot,M4.mul(Mw,M4.rx(p.k==='drill'?now*2.5:now*.4)),po);
-    if(M.jaw)dm(M.jaw,M4.mul(Mc,M4.mul(M4.tr(M.jp[0],M.jp[1],0),M4.rz((Math.sin(now*.9+ph)*.5+.5)*30*D))),po);
+    if(M.jaw)dm(M.jaw,M4.mul(Mc,M4.mul(M4.tr(M.jp[0],M.jp[1],0),M4.rz((jw==null?(Math.sin(now*.9+ph)*.5+.5)*30:jw)*D))),po);
     if(M.chain)dm(M.chain[(now*6|0)%2],Mw,po);
     if(M.hook){const tp=lgPt(Mw,[M.tip,-.15*f,0]),sg=Math.sin(now*1.3+ph)*.05;dm(M.hook,M4.mul(M4.tr(tp[0],tp[1],tp[2]),M4.mul(M4.rz(sg),p.fz?M4.mz():M4.id())),po);}
     lgRam(M,lgPt(base,[.18*f,.5*f,0]),lgPt(Ms,[M.len[0]*.6,M.w[0]*.62,0]));
-    lgRam(M,lgPt(Ms,[M.len[0]*.5,M.w[0]*.58,0]),lgPt(Me,[M.len[1]*.42,M.w[1]*.55,0]));}}
+    lgRam(M,lgPt(Ms,[M.len[0]*.5,M.w[0]*.58,0]),lgPt(Me,[M.len[1]*.42,M.w[1]*.55,0]));return lgPt(Mw,[M.tip,0,0]);}}
 // 部品の絵
 const ARMIC={};
 function armIcon(g,k){const key=g+k+ARMTV;if(ARMIC[key]!==undefined)return ARMIC[key];const P=[];
@@ -3950,7 +3954,7 @@ cv.addEventListener('pointermove',e=>{
     grab.group.forEach((o,k)=>{const sj=k<grab.n0?dj:-dj,w=fitsWhy(o,grab.orig[k][0]+di,grab.orig[k][1]+sj,o.r,ids);if(!w.ok){ok=false;const [fw,fd]=fp(o);bad.push([grab.orig[k][0]+di,grab.orig[k][1]+sj,fw,fd]);}});
     if(ok&&symClash(grab.group.map((o,k)=>[o,grab.orig[k][0]+di,grab.orig[k][1]+(k<grab.n0?dj:-dj),o.r,o.lv||0]),grab.n0))ok=false;
     if(ok&&grab.moved&&!grab.bad&&grab.group.every((o,k)=>o.i===grab.orig[k][0]+di&&o.j===grab.orig[k][1]+(k<grab.n0?dj:-dj)))return;/* 同じマスの中で動かしている間は組み直さない */
-    if(ok){grab.group.forEach((o,k)=>{o.i=grab.orig[k][0]+di;o.j=grab.orig[k][1]+(k<grab.n0?dj:-dj);});grab.moved=true;grab.bad=null;rebuildOcc();buildVehicle();rebuildOcc();}
+    if(ok){grab.group.forEach((o,k)=>{o.i=grab.orig[k][0]+di;o.j=grab.orig[k][1]+(k<grab.n0?dj:-dj);});grab.moved=true;grab.bad=null;if(!LITEH.grab(grab)){rebuildOcc();buildVehicle();rebuildOcc();}}
     else grab.bad=bad;return;}
   if(drag&&DRIVE.on){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;if(Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)>7)drag.moved=true;if(!drag.moved)return;
     if(drag.btn===2||(e.shiftKey&&drag.btn!==1))camPan(dx,dy);else camTurn(-dx*0.007*TN.camR,dy*0.005*TN.camR);return;}
@@ -4108,6 +4112,8 @@ const SAMPLEV={
   trike:{n:'荷台付きトライク',sm:'4×1・前1輪と後ろ2輪',f(){cySample('trike');}},
   trikeR:{n:'前二輪のトライク',sm:'3×1・前2輪と後ろ1輪・モーター',f(){cySample('trikeR');}},
   microbus:{n:'マイクロバス',sm:'10×3・ブロックで組んだ車体と座席',f(){setSize('S',false);svReset();restore(JSON.parse(MICROBUS));rebuildOcc();}},
+  // 敵の生き物を、自分の車両として使う（作者の指示 2026-12-23「自分の車庫の新規のところにも出るようにして」）。形は敵と同じ js/creature-data.js の CRD
+  hamagani:{n:'機械のハマガニ',sm:'6×5・脚8本と丸太バサミ2本・敵の生き物と同じ形',f(){const o=JSON.parse(CRD.hamagani);delete o.CFG.freeEdit;setSize('S',false);svReset();restore(o);rebuildOcc();}},
   hauler:{n:'小型運搬車',sm:'8×4・色とりどりのコンテナ',f(){setSize('S',false);svReset();preset();CFG.trk='excavator';CFG.col='#a8883a';CFG.skirt='plate';
     wpApplyAll('p_wedge');svWall('r_colorful',{face:['side'],bands:[0],every:2});svWall('p_lights',{face:['front'],bands:[2]});svWall('x_cable',{face:['back'],bands:[0]});
     items=items.filter(i=>!['crates','container'].includes(i.t));rebuildOcc();svAdd('kcrane',[[0,1,0],[0,0,0]]);svAdd('container',[[2,2,0],[2,0,0]],1);svAdd('container2',[[4,2,0],[4,0,0]],1);svAdd('container',[[2,0,0],[4,0,0]],1);}},
@@ -4944,23 +4950,24 @@ function cbBuildOpp(src){
     const lg=legMode(),tr=!lg&&tireMode(),N=12,sTr=travel,sLS=Object.assign({},LEGST),sDr=driving;let P=TK.p||0.19,cyc=1;
     if(tr){let d=9;for(const q of (tireCfg().P||[]))d=Math.min(d,q.d||d);P=Math.PI*Math.min(d,9);}
     if(lg){try{const G=legGeom();cyc=Math.max(.5,2*(22*Math.PI/180)*Math.max(1,G.reach+W*.25)/.5);}catch(e){}}
-    const frames=[];
-    try{for(let k=0;k<=N;k++){const idle=k===N;travel=idle?0:k*P/N;driving=!idle;
+    const frames=[];if(src.cr)R.cr=crRec(src.cr,R);
+    else try{for(let k=0;k<=N;k++){const idle=k===N;travel=idle?0:k*P/N;driving=!idle;
         if(lg){LEGST.ph=idle?0:k/N;LEGST.amp=idle?0:1;LEGST.tr=travel;LEGST.t=ANIMT;LEGST.ot=performance.now()/1000;LEGST.off=null;LEGST.h=null;LEGST.dir=1;}
         const ops=[];CBREC=ops;try{drawVehBody(CB.sky||skyAt(13),ANIMT,false);}finally{CBREC=null;}frames.push(ops);}}
     finally{VPm=pVP;travel=sTr;driving=sDr;Object.assign(LEGST,sLS);}
-    R.frames=frames;R.ops=frames[lg?N:0];R.lev=legLevel();R.ry=legReachY();R.sr=suspR();R.sk=suspK();R.N=N;R.P=P;R.cyc=cyc;R.lg=lg;R.trav=0;R.ph=0;R.still=0;R.GM=Object.assign({},GM);R.VS=VS;R.LEGM=LEGM;
+    R.frames=R.cr?null:frames;R.ops=R.cr?R.cr.sets.idle[0]:frames[lg?N:0];R.lev=legLevel();R.ry=legReachY();R.sr=suspR();R.sk=suspK();R.N=N;R.P=P;R.cyc=cyc;R.lg=lg;R.trav=0;R.ph=0;R.still=0;R.GM=Object.assign({},GM);R.VS=VS;R.LEGM=LEGM;
   }catch(e){err=e;console.error(e);}
   finally{
     for(const k of Object.keys(GM))delete GM[k];Object.assign(GM,keep);VS=pVS;LEGM=pLEGM;if(pUi)vehUiReset=pUi;
     restore(JSON.parse(pSnap));rebuildOcc();buildVehicle();calcStats();GLdirty=true;GLtrackKey='';mode=pMode;editMode=pEdit;curLv=pLv;CB.building=false;
     try{renderSide();}catch(e){}}
-  if(err){if(R)cbFreeOpp(R);toast('相手の車両を組み立てられませんでした');return null;}
+  if(err){if(R)cbFreeOpp(R);toast('相手を組み立てられませんでした');return null;}
   return R;}
 // 相手を出す：自分の前方60mあたり（試験場の中）に置く
-function cbSetOpp(src){const R=cbBuildOpp(src);if(!R)return;if(CB.opp)cbFreeOpp(CB.opp);CB.opp=R;CB.shots=[];CB.fx=[];CB.txt=[];
+function cbSetOpp(src){const R=cbBuildOpp(src);if(!R)return;if(CB.opp)cbFreeOpp(CB.opp);CB.opp=R;CB.shots=[];CB.fx=[];CB.txt=[];if(R.cr)crStart(R);
   const L0=TC.loc,[fx,fz]=fwdW();let x=VEH.x+fx*60,z=VEH.z+fz*60;if(L0){x=clamp(x,L0.x0+20,L0.x0+TC.LEN-20);z=clamp(z,L0.z0+20,L0.z0+TC.WID-20);if(Math.hypot(x-VEH.x,z-VEH.z)<35){x=L0.x0+TC.LEN-x+L0.x0;z=L0.z0+TC.WID-z+L0.z0;}}
   R.x=x;R.z=z;R.y=groundH(x,z);R.v=0;R.h=Math.atan2((VEH.z-z)*R.front,(VEH.x-x)*R.front);R.wst={};R.orbit=Math.random()<0.5?1:-1;
+  if(R.cr){cbLog(`${R.name}が現れました。近づくとハサミで殴ってきます`);cbPanel();return;}
   cbLog(`相手「${R.name}」を出しました（武装${R.weaps.length}門・火器管制席${R.seats}）`);
   if(!R.weaps.length)cbLog('相手には武装がないので、撃ち返しません');else if(!R.seats)cbLog('相手には火器管制席がないので、撃ち返せません');
   cbPanel();}
@@ -4984,6 +4991,7 @@ function cbDodgeInput(){const O=CB.opp;if(!CB.on||!CB.dodge||!O||!DRIVE.on)retur
 function cbStep(dt){const O=CB.opp;if(!O||!DRIVE.on)return;const me=cbMe();if(!me)return;const MD=cbD(CFG.dmg||(CFG.dmg={z:{},c:{}}));
   // 相手の動き：武装の射程の半分ほどの距離を保ち、まわりを回る
   const OD=O.dmg,om=cbSpeedMul(O,OD),dx=VEH.x-O.x,dz=VEH.z-O.z,dist=Math.hypot(dx,dz)||1;
+  if(O.cr)crStep(O,dt,me,MD,om);else{
   if(om>0&&O.spd>0){const des=clamp(0.5*(O.maxR||200),30,65);let mx,mz;const ux=dx/dist,uz=dz/dist;
     if(dist>des+8){mx=ux;mz=uz;}else if(dist<des-8){mx=-ux;mz=-uz;}else{mx=-uz*O.orbit;mz=ux*O.orbit;}
     const L0=TC.loc;if(L0){const cx=L0.x0+TC.LEN/2,cz=L0.z0+TC.WID/2,e=Math.max(Math.abs(O.x-cx),Math.abs(O.z-cz))/(TC.LEN/2);if(e>0.7){mx+=(cx-O.x)/TC.LEN*4*(e-0.7)*3;mz+=(cz-O.z)/TC.LEN*4*(e-0.7)*3;}}
@@ -5000,11 +5008,12 @@ function cbStep(dt){const O=CB.opp;if(!O||!DRIVE.on)return;const me=cbMe();if(!m
     let pt=Math.atan((f-b)/(2*hl)),rl=-Math.atan((zp-zn)/(2*hw));
     if(O.lg){const lv=O.lev||0,ry=O.ry||1,mp=Math.max(0,Math.abs(pt)-Math.atan(ry/hl)),mr=Math.max(0,Math.abs(rl)-Math.atan(ry/hw));pt=Math.sign(pt)*Math.max(Math.abs(pt)*(1-lv),mp);rl=Math.sign(rl)*Math.max(Math.abs(rl)*(1-lv),mr);}
     const k=Math.min(1,dt*(O.sr||4));O.pt=(O.pt||0)+(pt-(O.pt||0))*k;O.rl=(O.rl||0)+(rl-(O.rl||0))*k;}
+  }
   // 撃つ
   const OS={x:O.x,y:O.y,z:O.z,h:O.h},MS=cbMeS();
   if(CB.fire)cbShoot(me,MD,MS,CB.yaw,O,OD,OS,dt,true,STATS.fire&&STATS.fire.bonus);
   else for(const k in CB.yaw)CB.yaw[k]*=Math.max(0,1-dt*1.5);
-  if(CB.back&&!cbWreck(O,OD))cbShoot(O,OD,OS,O.wst,me,MD,MS,dt,false,null);
+  if(CB.back&&!O.cr&&!cbWreck(O,OD))cbShoot(O,OD,OS,O.wst,me,MD,MS,dt,false,null);
   // 弾
   const nxt=[];for(const s of CB.shots){if(cbShotStep(s,dt))nxt.push(s);}CB.shots=nxt;
   for(const f of CB.fx){f.life-=dt;f.y+=(f.vy||0)*dt;f.r+=(f.gr||0)*dt;}CB.fx=CB.fx.filter(f=>f.life>0);if(CB.fx.length>500)CB.fx.splice(0,CB.fx.length-500);
@@ -5024,7 +5033,7 @@ function cbShoot(V,D,S,yaw,TV,TD,TS,dt,mine,bonusIn){const C=cbCtrl(V,D,bonusIn)
     st.cd=1/W_.f*(0.85+0.3*Math.random());cbFireShot(w,W_,V,S,yaw[k],TV,TS,mine,C.bonus,dist);}}
 function cbAimPt(TV,TD,mode){const r=()=>Math.random()*2-1;
   if(mode==='gear')return[r()*TV.hl*0.8,cbRnd(0.3,Math.max(0.4,TV.FY-0.2)),(Math.random()<0.5?-1:1)*TV.hw*0.9];
-  if(mode==='weap'){const a=TV.weaps.filter(w=>!cbBroken(TD,w));if(a.length){const p=a[(Math.random()*a.length)|0].pos;return[p[0]+r()*0.5,p[1]+r()*0.3,p[2]+r()*0.5];}}
+  if(mode==='weap'){const a=(TV.cr?TV.comps:TV.weaps).filter(w=>!cbBroken(TD,w));if(a.length){const p=a[(Math.random()*a.length)|0].pos;return[p[0]+r()*0.5,p[1]+r()*0.3,p[2]+r()*0.5];}}
   return[r()*TV.hl*0.7,cbRnd(Math.max(0.4,TV.cl*0.6),TV.H*0.85),r()*TV.hw*0.7];}
 function cbFireShot(w,W_,V,S,yw,TV,TS,mine,bonus,dist){
   const dir0=w.nrm?[w.fwd[0]*Math.cos(yw)-w.zax[0]*Math.sin(yw),w.fwd[1]*Math.cos(yw)-w.zax[1]*Math.sin(yw),w.fwd[2]*Math.cos(yw)-w.zax[2]*Math.sin(yw)]:rotVec(w.base,yw),muzL=[w.pos[0]+dir0[0]*w.reach,w.pos[1]+(w.nrm?dir0[1]*w.reach:0),w.pos[2]+dir0[2]*w.reach],mu=cbToW(S,muzL);
@@ -5077,11 +5086,11 @@ function cbResolve(s,hit){const T=s.to,TD=T===CB.opp?T.dmg:cbD(CFG.dmg||(CFG.dmg
   if(he||res==='貫通')CB.fx.push({x:P[0],y:P[1],z:P[2],r:0.8,gr:2,col:[0.3,0.28,0.26],a:0.6,life:2,max:2,vy:1.2});
   if(W_.d>=10||res!=='はじいた'||Math.random()<0.2)CB.txt.push({p:P,s:res==='貫通'?`${ZN[z]} 貫通 −${Math.round(dmg)}`:res==='傷めた'?`${ZN[z]} −${Math.round(dmg)}`:res,c:res==='貫通'?'#ff7050':res==='はじいた'?'#fff0b0':'#ffc080',life:1.3});
   if(W_.d>=20||comp)cbLog(`${s.mine?'自分':'相手'}の${s.w.name}→${s.mine?'相手':'自分'}の${ZN[z]}：${res}${dmg>=1?' −'+Math.round(dmg):''}${comp?'（'+comp.name+'に被害）':''}`);
-  if(!wasW&&cbWreck(T,TD)){cbLog(T===CB.opp?'相手は大破しました（動けず、撃てません）':'自分の車両が大破しました（動けず、撃てません）');toast(T===CB.opp?'相手を大破させました':'自分の車両が大破しました。「全部直す」で直せます');}}
+  if(!wasW&&cbWreck(T,TD)){cbLog(T.cr?`${T.name}を倒しました`:T===CB.opp?'相手は大破しました（動けず、撃てません）':'自分の車両が大破しました（動けず、撃てません）');toast(T.cr?`${T.name}を倒しました`:T===CB.opp?'相手を大破させました':'自分の車両が大破しました。「全部直す」で直せます');}}
 
 // ---- 描く：相手の車両・弾・火花・煙 ----
 function cbDraw(sky){const O=CB.opp;if(!O||!O.ops)return;const WM=worldMatrix();
-  const OM=M4.mul(WM,M4.mul(M4.tr(O.x,O.y,O.z),M4.mul(M4.ry(-O.h),M4.mul(M4.rz(O.pt||0),M4.rx(O.rl||0)))));
+  const OM=M4.mul(WM,M4.mul(M4.tr(O.x,O.y,O.z),M4.mul(M4.ry(-O.h),M4.mul(M4.rz((O.pt||0)+(O.cr?O.cr.px:0)),M4.rx(O.rl||0)))));
   setMainCommon(sky);useMain(sky.light,true);GHOSTA=1;const gls=[];const dOn=dmgSet(O,cbD(O.dmg),OM);
   // 凹凸の追従：相手の転輪・履帯の下側・タイヤも地面に沿わせる
   const pGG=GGF,gg=ggMake(O,O.pt||0,O.rl||0,0);GGF=gg;
@@ -5097,6 +5106,7 @@ function cbDraw(sky){const O=CB.opp;if(!O||!O.ops)return;const WM=worldMatrix();
       gl.bindBuffer(gl.ARRAY_BUFFER,op.link.ib);gl.bufferData(gl.ARRAY_BUFFER,ins,gl.DYNAMIC_DRAW);gl.bindVertexArray(op.link.vao);gl.drawArraysInstanced(gl.TRIANGLES,0,op.c,op.n);useMain(sky.light,true);continue;}
     if(op.o&&op.o.alpha!=null&&op.o.alpha<1){gls.push(op);continue;}
     drawMesh(op.m,M4.mul(OM,gyM(op)),op.o);}
+  if(O.cr)crArms(O,OM);
   if(gls.length){gl.depthMask(false);for(const op of gls)drawMesh(op.m,M4.mul(OM,op.M||MODEL_ID),op.o);gl.depthMask(true);}
   dmgOff();if(dOn)try{dmgEmit(O,O.dmg,{x:O.x,y:O.y,z:O.z,h:O.h},DMG.dt);}catch(e){console.error(e);}
   // 大破した相手は煙を上げる
@@ -5186,19 +5196,19 @@ function dmgFxStep(dt){if(!dt)return;for(const f of DMG.fx){f.life-=dt;if(f.g)f.
 // ---- 試験場の小窓：相手を選ぶ・撃つ／止める・撃ち返す・狙う所・全部直す ----
 function cbBarsHTML(V,D,title){const C=cbCtrl(V,D,V===cbMe()&&STATS.fire?STATS.fire.bonus:null),sm=cbSpeedMul(V,D),wr=cbWreck(V,D);
   const bar=z=>{const f=cbZf(V,D,z),Q=V.zones[z];const col=f>0.6?'#7ac070':f>0.3?'#e0b040':'#e05a40';
-    return`<div style="display:flex;align-items:center;gap:5px;font-size:12px"><span style="width:4.6em;white-space:nowrap">${ZN[z]}</span><span style="flex:1;height:7px;background:#3a332a;border-radius:4px;overflow:hidden"><i style="display:block;height:100%;width:${Math.round(f*100)}%;background:${col}"></i></span><span style="width:8.4em;text-align:right;opacity:.85;white-space:nowrap;font-size:12px" title="耐久 ${Math.round(f*Q.hp)}/${Q.hp}・装甲 ${Math.round(Q.mm)}mm（覆う所 ${Math.round(Q.cov*100)}%）">${Math.round(f*100)}%・装甲${Math.round(Q.mm)}mm</span></div>`;};
+    return`<div style="display:flex;align-items:center;gap:5px;font-size:12px"><span style="width:4.6em;white-space:nowrap">${V.cr&&V.cr.K.zn[z]||ZN[z]}</span><span style="flex:1;height:7px;background:#3a332a;border-radius:4px;overflow:hidden"><i style="display:block;height:100%;width:${Math.round(f*100)}%;background:${col}"></i></span><span style="width:8.4em;text-align:right;opacity:.85;white-space:nowrap;font-size:12px" title="耐久 ${Math.round(f*Q.hp)}/${Q.hp}・装甲 ${Math.round(Q.mm)}mm（覆う所 ${Math.round(Q.cov*100)}%）">${Math.round(f*100)}%・装甲${Math.round(Q.mm)}mm</span></div>`;};
   const br=V.comps.filter(c=>cbBroken(D,c)).map(c=>c.name);
   return`<div style="margin:4px 0 2px"><b>${title}</b>${wr?' <span style="color:#ff7050">大破</span>':sm<=0?' <span style="color:#ff7050">動けない</span>':sm<0.99?` <span style="color:#e0b040">速さ${Math.round(sm*100)}%</span>`:''}</div>${ZK.map(bar).join('')}
-    <div style="font-size:12px;opacity:.85;margin-top:2px">火器管制席 ${C.seats}・撃てる火器 ${C.list.length}/${C.all}門${C.bonus?'・命中の補正+'+C.bonus+'%':''}${br.length?'<br><span style="color:#ff9070">壊れた部品：'+br.join('・')+'</span>':''}</div>`;}
+    <div style="font-size:12px;opacity:.85;margin-top:2px">${V.cr?crLine(V,D):`火器管制席 ${C.seats}・撃てる火器 ${C.list.length}/${C.all}門${C.bonus?'・命中の補正+'+C.bonus+'%':''}`}${br.length?'<br><span style="color:#ff9070">壊れた部品：'+br.join('・')+'</span>':''}</div>`;}
 function cbPanel(){let el=document.getElementById('cbPanel');if(!CB.on||!TC.on){if(el)el.remove();return;}
   if(!el){el=document.createElement('div');el.id='cbPanel';el.style.cssText='position:fixed;left:8px;top:150px;z-index:41;width:min(320px,48vw);max-height:calc(100vh - 400px);overflow:auto;background:rgba(28,24,20,0.92);border:1px solid #6a5a40;border-radius:10px;padding:7px 9px;color:#f0e6d2;font-size:13px;touch-action:manipulation';document.body.appendChild(el);}
   const B=(k,on,n,x)=>`<button data-cb="${k}" style="margin:2px;padding:6px 8px;border-radius:7px;border:1px solid #7a6a4a;background:${on?'#e8a23a':'#3a3228'};color:${on?'#201810':'#f0e6d2'};font-size:13px;touch-action:manipulation" ${x||''}>${n}</button>`;
   const O=CB.opp;
   el.innerHTML=`<div style="display:flex;align-items:center"><b style="flex:1">⚔ 射撃の試験</b>${B('min',CB.min,CB.min?'▸ 広げる':'▾ 小さく')}${B('x',false,'✕')}</div>
     <div>${B('pick',!O,O?'相手を替える':'相手を選ぶ')}${O?B('rm',false,'相手を下げる'):''}</div>
-    <div>${B('fire',CB.fire,CB.fire?'■ 撃つのを止める':'▶ 撃つ',O?'':'disabled')}${B('back',CB.back,CB.back?'撃ち返す：する':'撃ち返す：しない')}</div>
+    <div>${B('fire',CB.fire,CB.fire?'■ 撃つのを止める':'▶ 撃つ',O?'':'disabled')}${B('back',CB.back,O&&O.cr?(CB.back?'襲ってくる：する':'襲ってくる：しない'):CB.back?'撃ち返す：する':'撃ち返す：しない')}</div>
     <div>${B('dodge',CB.dodge,CB.dodge?'🌀 かわす：自動で動く':'かわす：しない（下の「動き」で動かす）')}</div>
-    <div style="margin-top:2px">狙う所 ${B('aim:auto',CB.aim==='auto','おまかせ')}${B('aim:gear',CB.aim==='gear','足回り')}${B('aim:weap',CB.aim==='weap','武装')}</div>
+    <div style="margin-top:2px">狙う所 ${B('aim:auto',CB.aim==='auto','おまかせ')}${B('aim:gear',CB.aim==='gear',O&&O.cr?'脚':'足回り')}${B('aim:weap',CB.aim==='weap',O&&O.cr?'ハサミ':'武装')}</div>
     <div>${B('fix',false,'🔧 全部直す')}</div><div id="cbStat" style="${CB.min?'display:none':''}"></div>`;
   el.querySelectorAll('[data-cb]').forEach(b=>b.onclick=()=>{const k=b.dataset.cb;
     if(k==='x'){CB.on=false;cbClear();cbPanel();tcPanel();return;}if(k==='min'){CB.min=!CB.min;cbPanel();return;}
@@ -5215,14 +5225,15 @@ function cbFire(on){if(on===CB.fire)return;CB.fire=on;if(on){CB.bat0=battle;if(!
 async function cbPick(){let ov=document.getElementById('cbPick');if(ov)ov.remove();ov=document.createElement('div');ov.id='cbPick';
   ov.style.cssText='position:fixed;inset:0;z-index:80;background:rgba(10,8,6,0.6);display:flex;align-items:center;justify-content:center';document.body.appendChild(ov);
   const box=document.createElement('div');box.style.cssText='background:#241e18;border:1px solid #6a5a40;border-radius:12px;padding:10px;color:#f0e6d2;width:min(560px,94vw);max-height:84vh;overflow:auto';ov.appendChild(box);
-  box.innerHTML='<div style="display:flex"><b style="flex:1;font-size:15px">⚔ 相手の車両を選ぶ</b><button data-c="x" style="min-width:40px;min-height:34px">✕</button></div><div class="note" style="opacity:.8;font-size:13px;margin:4px 0">車庫・受け渡しフォルダ・見本の車両から選べます。相手が撃ち返すには、武装と火器管制席が要ります。</div><div id="cbPickL">読み込み中…</div>';
+  box.innerHTML='<div style="display:flex"><b style="flex:1;font-size:15px">⚔ 相手を選ぶ</b><button data-c="x" style="min-width:40px;min-height:40px">✕</button></div><div class="note" style="opacity:.8;font-size:13px;margin:4px 0">敵の生き物・見本の車両・車庫・受け渡しフォルダから選べます。相手の車両が撃ち返すには、武装と火器管制席が要ります。</div><div id="cbPickL">読み込み中…</div>';
   box.querySelector('[data-c="x"]').onclick=()=>ov.remove();ov.onclick=e=>{if(e.target===ov)ov.remove();};
-  const L_=[];for(const [k,v] of Object.entries(SAMPLEV))L_.push({g:'見本の車両',name:v.n,sm:v.sm,src:{sample:k,name:v.n}});
+  const L_=[];for(const [k,v] of Object.entries(CRK))L_.push({g:'敵の生き物',name:v.n,sm:v.sm,img:v.img,src:{data:CRD[k],name:v.n,cr:k}});
+  for(const [k,v] of Object.entries(SAMPLEV))if(!CRK[k])L_.push({g:'見本の車両',name:v.n,sm:v.sm,src:{sample:k,name:v.n}});
   for(const v of garageList())if(v.data)L_.push({g:'車庫',name:v.name,img:v.img,sm:(()=>{try{return vehSummary(JSON.parse(v.data));}catch(e){return'';}})(),src:{data:v.data,name:v.name}});
   try{const a=await shAll();const fs=a.filter(x=>x.kind==='f');for(const v of a)if(v.kind==='v'&&v.data){const f=fs.find(x=>x.id===v.folder);L_.push({g:'受け渡し'+(f?'「'+f.name+'」':''),name:v.name,img:v.img,sm:SHFROM[v.from]||'',src:{data:v.data,name:v.name}});}}catch(e){}
   const el=box.querySelector('#cbPickL');let h='',g0='';L_.forEach((x,n)=>{if(x.g!==g0){g0=x.g;h+=`<div style="margin:8px 0 3px;font-weight:700">${x.g.replace(/</g,'&lt;')}</div>`;}
     h+=`<button data-n="${n}" style="display:inline-flex;flex-direction:column;align-items:center;width:156px;margin:3px;padding:5px;white-space:normal;border-radius:8px;border:1px solid #6a5a40;background:#3a3228;color:#f0e6d2;vertical-align:top">${x.img?`<img src="${x.img}" style="width:136px;height:85px;object-fit:cover;border-radius:5px">`:'<div style="width:136px;height:85px;display:flex;align-items:center;justify-content:center;opacity:.6;font-size:12px">絵なし</div>'}<span style="font-size:13px;margin-top:3px">${x.name.replace(/</g,'&lt;')}</span><small style="opacity:.7;font-size:12px">${(x.sm||'').replace(/</g,'&lt;')}</small></button>`;});
-  el.innerHTML=h||'車両がありません';el.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{const x=L_[+b.dataset.n];ov.remove();toast('相手の車両を組み立てています…');setTimeout(()=>cbSetOpp(x.src),30);});}
+  el.innerHTML=h||'車両がありません';el.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{const x=L_[+b.dataset.n];ov.remove();toast(x.src.cr?'相手を用意しています…':'相手の車両を組み立てています…');setTimeout(()=>cbSetOpp(x.src),30);});}
 function isWpnS(s){return !!(s&&typeof s.e==='string'&&s.e.startsWith('wpn_')&&EDGET[s.e]);}
 function xfPartM(p,M){for(const f of p.faces||[]){f.v=f.v.map(q=>m4pt(M,q));if(f.fc)f.fc=m4pt(M,f.fc);if(f.n){f.n=norm(m4dir(M,f.n));f.s=shadeOf(f.n);}}
   if(p.cx!=null){const m=m4pt(M,[p.cx,p.cy,p.cz]);p.cx=m[0];p.cy=m[1];p.cz=m[2];}
