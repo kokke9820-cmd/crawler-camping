@@ -4384,7 +4384,7 @@ function txFinger(G,o,a0,bend,L,r,c1,c2,tipc){const {DK,GY}=W4;let x=o[0],y=o[1]
     skin(G.out,M,[[R*0.3,0.72],[R*0.55,1],[l-R*0.75,last?0.86:0.96],[l-R*0.4,last?0.5:0.66]].map(([u,s])=>rsec(u,-R*0.86*s,R*0.86*s,-R*0.8*s,R*0.94*s,R*0.4*s,R*0.12)),last?tipc:c1);
     const K=pkit((u,v,d)=>M(u,R*0.94+d,v),G.out);if(!last){K.pan(R*0.8,l-R*1.0,-R*0.5,R*0.5,R*0.1,-R*0.1,R*0.16,shadeHex(c1,1.12));K.bolt(R*0.75,0,R*0.02,R*0.14);}else K.box(R*0.8,R*0.9,-R*0.6,R*0.6,-R*0.05,R*0.03,DK);
     G.tb([[0,0.9],[0.5,1.2],[1.1,0.9]].map(([t])=>{const u=R*0.2+(l-R*0.6)*t*0.9;return[x+ca*u+sa*R*0.9,y+sa*u-ca*R*0.9,z+R*0.5];}),R*0.11,0,DK,6);
-    x+=ca*l;y+=sa*l;if(i<bend.length)a+=bend[i]*Math.PI/180;}return[x,y];}
+    if(ARMSTD)arFingerFine(G.out,M,R,l,last,c1,c2);x+=ca*l;y+=sa*l;if(i<bend.length)a+=bend[i]*Math.PI/180;}return[x,y];}
 function txWrist(G,c1,c2,r){G.cy([0,0,0],[0.14,0,0],r,c2,20);G.cy([0.14,0,0],[0.22,0,0],r*1.12,c1,20);for(let q=0;q<8;q++)G.cy([0.22,Math.cos(q*0.785)*r*0.9,Math.sin(q*0.785)*r*0.9],[0.25,Math.cos(q*0.785)*r*0.9,Math.sin(q*0.785)*r*0.9],r*0.09,W4.GY,6);G.cy([0.22,0,0],[0.36,0,0],r*0.8,W4.DK,16);}
 function txTool(P,k,F,col,lv){const O=[],J=[],G=qdG(O),H=qdG(J),{DK,GY,BK,RD,AM}=W4,out={};let tip=2.4;
   if(k==='hookarm'){ // 絵 1350：外へ弓なりに曲がった橙の殻、内側に青灰の機械と白い管、先に鉤の指
@@ -4418,6 +4418,7 @@ function txTool(P,k,F,col,lv){const O=[],J=[],G=qdG(O),H=qdG(J),{DK,GY,BK,RD,AM}
     for(const x of[0.9,1.52,2.06]){const R=0.5;for(let q=0;q<6;q++){const a=q*1.0472+0.5236,b=a+1.0472,p=[Math.cos(a)*R,Math.sin(a)*R],u=[Math.cos(b)*R,Math.sin(b)*R],m=[(p[0]+u[0])/2,(p[1]+u[1])/2];skin(G.out,G.M,[[p,0],[u,0]].map(([w])=>{const k=0.86;return[[x-0.06,w[1],w[0]],[x+0.06,w[1],w[0]],[x+0.06,w[1]*k,w[0]*k],[x-0.06,w[1]*k,w[0]*k]];}),q%2?C.hi:gn);const N=norm([0,m[1],m[0]]),K=G.fc([x,m[1],m[0]],[1,0,0],v3.cross(N,[1,0,0]),N);K.bolt(0,0,0,0.026);}}
     for(const a of[0.5236,2.618,4.712]){const y=Math.sin(a)*0.46,z=Math.cos(a)*0.46;G.tb([[0.6,y,z],[2.12,y,z]],0.045,0,C.lo,9);}
     G.cam(1.5,0.44,0.0,0.16,0.14,0.3,BTM.or,'#3a78dc');for(const e of[-1,1])G.tb([[0.4,0.3,e*0.2],[0.7,0.52,e*0.3],[1.0,0.44,e*0.34]],0.035,0.1,e>0?'#8a4a34':DK,7);tip=2.5;}
+  if(ARMSTD)armTxFine(k,O,lv);
   P.push(...clawScale(O,F));if(J.length){out.jaw=clawScale(J,F);out.jp=out.jp.map(v=>v*F);}out.tip=tip*F;return out;}
 {const _a=armTool2,TX=new Set(['hookarm','hand5','fist','tubes']);armTool2=function(P,k,F,col,lv){return TX.has(k)?txTool(P,k,F,col,lv):_a.apply(this,arguments);};}
 
@@ -4565,7 +4566,8 @@ const seatSig=P=>{let h=P.length,q=0;for(const p of P)for(const f of p.faces)for
 {const keep=(M,ks)=>{if(!M||M.sk0)return M;M.sk0=1;for(const k in M)if(M[k]&&M[k].sp&&!ks.includes(k))M[k].sp=null;return M;};
  {const _b=buildLegMeshes;buildLegMeshes=function(){SEATKEEP++;try{return keep(_b.apply(this,arguments),['s0','s1','s2','sm']);}finally{SEATKEEP--;}};}
  {const _b=bipMeshes;bipMeshes=function(){SEATKEEP++;try{return keep(_b.apply(this,arguments),['s0','s1','s2','sm']);}finally{SEATKEEP--;}};}
- {const _a=armMeshes;armMeshes=function(p){SEATKEEP++;let M;try{M=_a.apply(this,arguments);}finally{SEATKEEP--;}if(M.sk0)return M;
+ {const _a=armMeshes;armMeshes=function(p){SEATKEEP++;let M;try{M=_a.apply(this,arguments);}finally{SEATKEEP--;}if(M.sk0)return M;if(ARMSTD)return keep(M,[]); // 作り直した腕の装甲は、枠の足で芯まで届くように作ってある（js/arm-std.js）
+   
    const a0=p.la||'',a1=p.la1==='none'?'':p.la1||a0;if(M.la)M.la=[a0?laFit(M.s0,a0,0,M.len[0],M.w[0]):null,a1?laFit(M.s1,a1,1,M.len[1],M.w[1]):null];
    // 袖・手のひら
    const tool=(M.tool&&M.tool.sp||[]).concat(M.base&&M.base.sp||[]);
