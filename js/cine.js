@@ -85,7 +85,9 @@ void main(){vec2 v=gl_FragCoord.xy/uRes;vec4 C=textureLod(uC,v,0.);float z=lin(t
  float a=far*wh*mix(1.,exp(-el*3.2),sky);P=P*(1.-a)+hot*a;B=B*(1.-a)+a;
  // 空：地平線の近くの、乾いた砂ぼこりの幕。遠い地面にも同じ幕をかけて、地平線の境目を溶かす
  // 地面をはう砂ぼこりの層：100〜150m先の丘の端までに厚くして、600m以上先の奥との段差を溶かす。遠い岩山は、高い所もうっすら霞ませる
- float lw=min(1.,uK.w*1.5),gv=(C.a>.5?smoothstep(mix(48.,8.,uWk),mix(135.,95.,uWk),D):uWk)*exp(-abs(d.y)*mix(11.,4.,uWk))*lw,vl=(C.a>.5?smoothstep(mix(110.,6.,uWk),mix(1100.,85.,uWk),D):1.)*uK.w*exp(-abs(d.y)*mix(9.,5.,uWk));vl=max(vl,gv);if(C.a>.5)vl=max(vl,.55*lw*smoothstep(1500.,6000.,D));vec3 dust=mix(uHz,hot*.92,min(.6,wh*.8));P=P*(1.-vl)+dust*vl;B=B*(1.-vl)+vl;
+ // 層は地面の近くにだけある：高い所から見下ろすとき（uEye.y＝車両の地面からの高さ）と、高い物の上の方では薄くする。向きだけで決めると、街の壁に水平の白い帯が出る。ずっと遠くと砂嵐では、空と合わせるため高さで変えない
+ float hk=mix(28./(28.+max(uEye.y-8.,0.)),1.,uWk*.8),ht=C.a>.5?mix(exp(-max(uEye.y+d.y*D-6.,0.)/32.),1.,max(smoothstep(900.,3500.,D),uWk)):1.;hk*=ht;
+ float lw=min(1.,uK.w*1.5),gv=(C.a>.5?smoothstep(mix(48.,8.,uWk),mix(135.,95.,uWk),D):uWk)*exp(-abs(d.y)*mix(11.,4.,uWk))*lw*hk,vl=(C.a>.5?smoothstep(mix(110.,6.,uWk),mix(1100.,85.,uWk),D):1.)*uK.w*exp(-abs(d.y)*mix(9.,5.,uWk))*hk;vl=max(vl,gv);if(C.a>.5)vl=max(vl,.55*lw*smoothstep(1500.,6000.,D));vec3 dust=mix(uHz,hot*.92,min(.6,wh*.8));P=P*(1.-vl)+dust*vl;B=B*(1.-vl)+vl;
  // 日の円盤：砂嵐のときは白い円だけが見える
  if(uL.y>.001&&dot(uSun,uW)>.05){float s=length(r-uSun/max(dot(uSun,uW),.05)),k=sky*uL.y*(smoothstep(.0175,.0095,s)+.80*exp(-s*24.)+.30*exp(-s*5.5));k=min(k,1.);P=P*(1.-k)+mix(hot,mix(sun,vec3(1.,.98,.93),.8)*max(uL.w,.97),smoothstep(.03,.012,s))*k;B=B*(1.-k)+k;}
  // 手前の空気
