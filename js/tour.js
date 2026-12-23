@@ -83,14 +83,13 @@ if(TOURMODE){(()=>{
  #tPan h3{margin:8px 0 6px;font-size:14px;color:var(--ac)}#tPan h3:first-child{margin-top:0}
  #tPan .g{display:grid;grid-template-columns:1fr 1fr;gap:6px}#tPan .g button{white-space:normal;line-height:1.25;padding:7px 8px}#tPan .w{grid-column:1/3}
  #tPan input{width:100%;height:36px;accent-color:#e8a040;touch-action:none}#tPan p{margin:4px 0 8px;line-height:1.6}
- #tPan.map{width:min(640px,calc(100% - 16px),calc(100vh - 170px));min-width:260px}#tPan.map canvas{display:block;width:100%;aspect-ratio:1;border-radius:8px;cursor:crosshair;touch-action:none}
  #tWork{left:50%;top:calc(max(8px,env(safe-area-inset-top)) + 72px);transform:translateX(-50%);padding:6px 14px;pointer-events:none;white-space:nowrap}
  #tour.bare>.p{display:none!important}#tour [hidden]{display:none!important}
  @media (max-width:760px){#tInfo{top:calc(max(8px,env(safe-area-inset-top)) + 62px)}#tTop{left:max(8px,env(safe-area-inset-left))}#tTop button{flex:1;padding:6px 4px}#tWork{top:auto;bottom:190px}#tSp{bottom:auto;left:max(8px,env(safe-area-inset-left));top:calc(max(8px,env(safe-area-inset-top)) + 128px);transform:none}}
  @media (max-height:480px){#tPad{transform:scale(.86);transform-origin:0 100%}#tUd{flex-direction:row}#tCam{bottom:calc(max(22px,env(safe-area-inset-bottom)) + 68px)}#tCam>div{right:calc(100% + 6px);bottom:0;grid-template-columns:repeat(5,60px)}}`;
  document.head.appendChild(st);
  const el=document.createElement('div');el.id='tour';el.tabIndex=-1;el.innerHTML=`<div class="p" id="tInfo"><b></b><span></span></div>
- <div class="p" id="tTop"><button data-p="go">場所へ</button><button data-p="map">地図</button><button data-p="sky">空と時刻</button><button data-p="help">操作</button><button id="tBare">画面だけ</button></div>
+ <div class="p" id="tTop"><button data-p="map">地図で飛ぶ</button><button data-p="go">場所へ</button><button data-p="sky">空と時刻</button><button data-p="help">操作</button><button id="tBare">画面だけ</button></div>
  <div class="p" id="tPan" hidden></div><div class="p" id="tWork" role="status" hidden></div>
  <div class="p" id="tPad" role="group" aria-label="十字キー：前後と左右へ動く"><svg viewBox="0 0 168 168"><path class="b" d="M56 3h56v53h53v56h-53v53H56v-53H3V56h53z"/>${[['f',0],['r',90],['b',180],['l',270]].map(q=>`<g transform="rotate(${q[1]} 84 84)"><path class="k" data-k="${q[0]}" d="M57 4h54v52L84 84L57 56z"/><path class="a" d="M70 37L84 22L98 37"/></g>`).join('')}</svg></div>
  <div class="p" id="tCam"><div hidden></div><button aria-expanded="false"></button></div>
@@ -98,18 +97,19 @@ if(TOURMODE){(()=>{
  document.body.appendChild(el);document.body.classList.add('touring');
  let open='';const pan=$('tPan'),hhmm=h=>String(Math.floor(h)).padStart(2,'0')+':'+String(Math.floor(h%1*60)).padStart(2,'0'),hour=()=>gameMin/60%24;
  const bt=(a,n,on,c)=>`<button data-${a} class="${on?'on ':''}${c||''}">${n}</button>`;
- function panel(k){open=k===open?'':k;BIGMAP.pick=null;pan.hidden=!open;pan.className='p'+(open==='map'?' map':'');el.querySelectorAll('[data-p]').forEach(b=>b.classList.toggle('on',b.dataset.p===open));draw();}
- function draw(){if(!open)return;const C=PL().map((c,i)=>[c,i]),city=C.filter(q=>MAP.cities.includes(q[0])),ru=C.filter(q=>!MAP.cities.includes(q[0])&&!q[0].ham);
-   if(open==='go')pan.innerHTML=`<h3>大きな眺め</h3><div class="g">${SPOT.map((s,i)=>bt(`s="${i}"`,s[0])).join('')}</div><h3>街</h3><div class="g">${city.map(q=>bt(`c="${q[1]}"`,q[0].name)).join('')}</div>${ru.length?`<h3>遺跡など</h3><div class="g">${ru.map(q=>bt(`c="${q[1]}"`,q[0].name)).join('')}</div>`:''}<h3>集落</h3><div class="g">${C.filter(q=>q[0].ham).map(q=>bt(`c="${q[1]}"`,q[0].name)).join('')}</div>`;
+ function panel(k){open=k===open?'':k;pan.hidden=!open||open==='map';TM.show(open==='map');el.querySelectorAll('[data-p]').forEach(b=>b.classList.toggle('on',b.dataset.p===open));draw();}
+ /* 行ける場所：街・遺跡など・集落。地図と「場所へ」で同じ物を使う */
+ const nmOf=c=>c.ham?HAMNM[c.ham]||c.name:c.name,PLS=[...PL().map(c=>({c,name:nmOf(c),desc:c.desc,x:c.x,z:c.z,r:c.r,k:MAP.cities.includes(c)?'city':c.ham?'ham':'ruin'})),...MAP.sites.filter(s=>s.kind==='ruin'&&!PL().some(c=>c.name===s.name||Math.hypot(c.x-s.x,c.z-s.z)<300)).map(c=>({c,name:c.name,x:c.x,z:c.z,r:c.r,k:'ruin'}))];
+ const zoneOf=(x,z)=>{const r=crtR(x,z);return r<CRT.zone?'中心の不可侵地域':r<11000?'中心に近い荒野':r<16800?'中原の荒野':r<21500?'外側の荒野':'周辺の山脈';};
+ const TM=tourMap({T,go,goView,SPOT,root:el,places:PLS,lim:LIM,zone:zoneOf,close:()=>panel('')});
+ function draw(){if(!open)return;const C=PLS.map((p,i)=>[p,i]),of=k=>C.filter(q=>q[0].k===k),city=of('city'),ru=of('ruin');
+   if(open==='go')pan.innerHTML=`<h3>大きな眺め</h3><div class="g">${SPOT.map((s,i)=>bt(`s="${i}"`,s[0])).join('')}</div><h3>街</h3><div class="g">${city.map(q=>bt(`c="${q[1]}"`,q[0].name)).join('')}</div>${ru.length?`<h3>遺跡など</h3><div class="g">${ru.map(q=>bt(`c="${q[1]}"`,q[0].name)).join('')}</div>`:''}<h3>集落・小さな都市</h3><div class="g">${of('ham').map(q=>bt(`c="${q[1]}"`,q[0].name)).join('')}</div>`;
    else if(open==='sky')pan.innerHTML=`<h3>時刻 <span id="tHv">${hhmm(hour())}</span></h3><input type="range" id="tH" min="0" max="23.9" step=".1" value="${hour()}" aria-label="時刻"><div class="g">${[['朝',7],['昼',12],['夕方',17.6],['夜',23]].map(q=>bt(`t="${q[1]}"`,q[0])).join('')}${bt('run="1"',T.run?'時間を止める':'時間を進める',T.run,'w')}</div>
      <h3>空</h3><div class="g">${bt('k="1"','その場所の空',T.sky===1)}${bt('k="0"','見やすい空',T.sky===0)}${bt('k="2"','砂嵐',T.sky===2,'w')}</div><p>「見やすい空」は、中心の黒い嵐や山側の赤い空をなくし、どこでも晴れた空にします。「その場所の空」でも、高く上がると晴れます。</p>`;
-   else if(open==='help')pan.innerHTML=`<h3>指で</h3><p>画面をなぞる：視点を回す・傾ける<br>2本指で広げる・すぼめる：寄る・離れる<br>2本指でずらす：左右・前後へずれる<br>左下の十字キー：前後・左右へ動く（押したままずらすと、斜めや別の向き）<br>上へ・下へ：高さを変える<br>右下のカメラの絵：なぞらずに視点を動かすボタン</p><h3>マウスとキーボードで</h3><p>なぞる：視点を回す　ホイール：寄る・離れる<br>右ボタンか Shift を押してなぞる：ずらす<br>矢印キー・W A S D：前後・左右へ動く<br>スペース・R：上へ　F：下へ　Shift：速く<br>${['camL','camR'].map(k=>keyLabel(KEYMAP[k]).toUpperCase()).join('・')}：回す　${['camUp','camDn'].map(k=>keyLabel(KEYMAP[k]).toUpperCase()).join('・')}：傾ける　${['zoomIn','zoomOut'].map(k=>keyLabel(KEYMAP[k])).join('・')}：寄る・離れる　${keyLabel(KEYMAP.camBack).toUpperCase()}：傾きを戻す</p><p>カメラの動かし方は、運転中と同じです。高い所ほど速く、地面の近くではゆっくり動きます。旅のセーブは変わりません。</p><div class="g">${bt('home="1"','タイトル画面へ戻る',0,'w')}</div>`;
-   else if(open==='map'){pan.innerHTML='<canvas id="bmCanvas"></canvas><p id="bmMsg"></p>';const cv=$('bmCanvas'),w=cv.clientWidth,q=Math.min(2,devicePixelRatio||1);cv.width=cv.height=Math.round(w*q);const m=$('bmMsg');
-     bmBuild(()=>{if(open!=='map')return;const m=$('bmMsg');if(m)m.textContent='押した所の上空へ飛びます。緑の印が今の場所です。';mapDraw();});if(BIGMAP.busy)m.textContent='地図を作っています…';}}
- function mapDraw(){if(open!=='map'||!BIGMAP.H)return;const h=VEH.h;VEH.h=Math.atan2(-Math.cos(T.yaw)*FRONT,-Math.sin(T.yaw)*FRONT);const o=BIGMAP.o;BIGMAP.o={col:1,cont:0,block:0,road:1,site:0};try{bmDraw();}finally{VEH.h=h;BIGMAP.o=o;}}
- pan.addEventListener('click',e=>{if(e.target.id==='bmCanvas'){if(!BIGMAP.H)return;const r=e.target.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*MAPS,z=(e.clientY-r.top)/r.height*MAPS,q=Math.hypot(x-CRT.cx,z-CRT.cz)>LIM;if(q)return;go(x,z,Math.max(260,Math.min(T.hag,2500)),T.yaw,clamp(T.pitch,.15,1.5));return;}
+   else if(open==='help')pan.innerHTML=`<h3>指で</h3><p>画面をなぞる：視点を回す・傾ける<br>2本指で広げる・すぼめる：寄る・離れる<br>2本指でずらす：左右・前後へずれる<br>左下の十字キー：前後・左右へ動く（押したままずらすと、斜めや別の向き）<br>上へ・下へ：高さを変える<br>右下のカメラの絵：なぞらずに視点を動かすボタン</p><h3>マウスとキーボードで</h3><p>なぞる：視点を回す　ホイール：寄る・離れる<br>右ボタンか Shift を押してなぞる：ずらす<br>矢印キー・W A S D：前後・左右へ動く<br>スペース・R：上へ　F：下へ　Shift：速く<br>${['camL','camR'].map(k=>keyLabel(KEYMAP[k]).toUpperCase()).join('・')}：回す　${['camUp','camDn'].map(k=>keyLabel(KEYMAP[k]).toUpperCase()).join('・')}：傾ける　${['zoomIn','zoomOut'].map(k=>keyLabel(KEYMAP[k])).join('・')}：寄る・離れる　${keyLabel(KEYMAP.camBack).toUpperCase()}：傾きを戻す</p><p>カメラの動かし方は、運転中と同じです。高い所ほど速く、地面の近くではゆっくり動きます。旅のセーブは変わりません。</p><div class="g">${bt('home="1"','タイトル画面へ戻る',0,'w')}</div>`;}
+ pan.addEventListener('click',e=>{
    const b=e.target.closest('button');if(!b)return;const d=b.dataset;
-   if(d.s)SPOT[d.s][1]();else if(d.c){const c=PL()[d.c];goView(c,Math.max(130,c.r));}
+   if(d.s)SPOT[d.s][1]();else if(d.c){const c=PLS[d.c].c;goView(c,Math.max(130,c.r));}
    else if(d.t)hourSet(+d.t);else if(d.run){T.run=!T.run;draw();}else if(d.k)skySet(+d.k);else if(d.home)home();});
  pan.addEventListener('input',e=>{if(e.target.id==='tH'){gameMin=Math.floor(gameMin/1440)*1440+e.target.value*60;wxTick(30);$('tHv').textContent=hhmm(hour());}});
  function home(){try{for(const k of['crawlerMode','crawlerNoTitle','crawlerTour'])sessionStorage.removeItem(k);}catch(e){}location.reload();}
@@ -117,10 +117,10 @@ if(TOURMODE){(()=>{
  $('tSp').onclick=e=>{const b=e.target.closest('button');if(b){T.spd=+b.dataset.v;ui();}};
  $('tTop').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.p)panel(b.dataset.p);else{panel('');T.ui=false;el.classList.add('bare');}};
  const far=d=>d>=1000?(d/1000).toFixed(1)+'km':Math.round(d)+'m';
- function info(){let n='',bd=1e9;for(const c of PL()){const d=Math.hypot(c.x-T.x,c.z-T.z)-c.r;if(d<bd){bd=d;n=c.name;}}
-   const r=crtR(T.x,T.z),zone=r<CRT.zone?'中心の不可侵地域':r<11000?'中心に近い荒野':r<16800?'中原の荒野':r<21500?'外側の荒野':'周辺の山脈';
+ function info(){let n='',bd=1e9;for(const c of PL()){const d=Math.hypot(c.x-T.x,c.z-T.z)-c.r;if(d<bd){bd=d;n=nmOf(c);}}
+   const zone=zoneOf(T.x,T.z);
    $('tInfo').firstChild.textContent=bd<150?n:zone;$('tInfo').lastChild.textContent=`地面から ${far(T.hag)}　標高 ${Math.round(T.y)}m`+(bd<150?'':`　${n}まで ${far(bd)}`);
-   const w=PL().find((c,i)=>cityShown(c)&&!(GM.city&&GM.city[i]));$('tWork').hidden=!w||!!$('drvWait');if(w)$('tWork').textContent=w.name+'の形を組み立てています…';}
+   const w=PL().find((c,i)=>cityShown(c)&&!(GM.city&&GM.city[i]));$('tWork').hidden=!w||!!$('drvWait');if(w)$('tWork').textContent=nmOf(w)+'の形を組み立てています…';}
  const keep=()=>{try{sessionStorage.setItem('crawlerTour',JSON.stringify([r2(T.x),r2(T.y),r2(T.z),r2(T.yaw),r2(T.pitch),r2(hour()),T.sky,T.spd,Math.round(T.d)]));}catch(e){}};
  /* ---- 指とマウス（なぞる・2本指・ホイール・右ボタンの働きは、運転中と同じ） ---- */
  let camPop=()=>{},padOff=()=>{};
@@ -132,7 +132,7 @@ if(TOURMODE){(()=>{
  const up=e=>{if(!P.delete(e.pointerId))return;if(!P.size)el.classList.remove('drag');if(tap&&e.type==='pointerup'){if(!T.ui){T.ui=true;el.classList.remove('bare');}else if(open)panel('');else camPop(false);if(e.button===1)level();}tap=null;};
  for(const n of['pointerup','pointercancel','lostpointercapture'])el.addEventListener(n,up);
  el.addEventListener('contextmenu',e=>e.preventDefault());
- el.addEventListener('wheel',e=>{if(pan.contains(e.target))return;e.preventDefault();zoom(Math.exp(clamp(e.deltaY*(e.deltaMode?30:1)*(e.ctrlKey?6:1),-240,240)*.0012*TN.camW));},{passive:false});
+ el.addEventListener('wheel',e=>{if(pan.contains(e.target)||TM.box.contains(e.target))return;e.preventDefault();zoom(Math.exp(clamp(e.deltaY*(e.deltaMode?30:1)*(e.ctrlKey?6:1),-240,240)*.0012*TN.camW));},{passive:false});
  // 十字キー：押した向きへ動く。押したままずらすと、斜めや別の向きに変わる（境目で行ったり来たりしないよう、今の向きを少し広く取る）
  {const s=$('tPad'),K=[...s.querySelectorAll('[data-k]')];let id=null,cur=null;const show=n=>{cur=n;const a=n==null?0:n*Math.PI/4,x=n==null?0:Math.round(Math.sin(a)*1.2),y=n==null?0:Math.round(Math.cos(a)*1.2);T.mv.x=x;T.mv.y=y;K.forEach(k=>k.classList.toggle('on',{f:y>0,b:y<0,r:x>0,l:x<0}[k.dataset.k]));};
    const mv=(e,first)=>{const r=s.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*2-1,y=1-(e.clientY-r.top)/r.height*2;if(Math.hypot(x,y)<.16){if(first)show(null);return;}const a=(Math.atan2(x,y)*4/Math.PI+8)%8;if(cur!=null&&Math.abs((a-cur+12)%8-4)<.62)return;show(first?Math.round(a/2)%4*2:Math.round(a)%8);};
@@ -156,7 +156,7 @@ if(TOURMODE){(()=>{
  let last=0,t1=0;
  loop=function(now){const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;ANIMT+=dt;if(T.run)gameMin+=dt*6;
    step(dt);wxTick(dt);LITEH.skip(now);frame(dt);landAuto(dt);
-   if((t1+=dt)>.25){t1=0;info();drop();if(open==='map')mapDraw();if(open==='sky'&&T.run){$('tH').value=hour();$('tHv').textContent=hhmm(hour());}T.n=(T.n||0)+1;if(T.n%8===0)keep();}
+   if((t1+=dt)>.25){t1=0;info();drop();if(open==='map')TM.draw();if(open==='sky'&&T.run){$('tH').value=hour();$('tHv').textContent=hhmm(hour());}T.n=(T.n||0)+1;if(T.n%8===0)keep();}
    requestAnimationFrame(loop);};
  /* ---- 始まり ---- */
  afterLoad(()=>{DRIVE.on=true;timeScale=1;dayLock=0;mode='out';if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
@@ -164,5 +164,5 @@ if(TOURMODE){(()=>{
    gameMin=Math.floor(gameMin/1440)*1440+(s?s[5]:10)*60;T.sky=s?s[6]:1;T.spd=s&&s[7]||1;WX.mode=T.sky===2?2:1;
    if(s&&isFinite(s[0])){VEH.x=s[0];VEH.z=s[2];go(s[0],s[2],s[1]-groundH(s[0],s[2]),s[3],s[4],s[8]);}else goView(MAP.cities[0],MAP.cities[0].r);
    ui();info();el.focus({preventScroll:true});});
- T.go=go;T.goView=goView;T.skySet=skySet;T.hourSet=hourSet;T.panel=panel;T.SPOT=SPOT;
+ T.go=go;T.goView=goView;T.skySet=skySet;T.hourSet=hourSet;T.panel=panel;T.map=TM;T.SPOT=SPOT;
 })();}
