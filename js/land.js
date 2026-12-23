@@ -129,7 +129,7 @@ function ldTex(){const N=512,n2=N*N;let sd=4711;const R=()=>{sd=(Math.imul(sd,16
 /* ---------- 地面のシェーダー（共通の部分 GL_LAND は js/game.js の FS_MAIN の前） ---------- */
 const VS_LAND=`#version 300 es
 in vec3 aPos;in vec3 aNor;in vec3 aCol;in vec4 aMat;in vec2 aRd;in float aSk;in vec4 aRe;
-uniform mat4 uVP,uModel;uniform vec2 uOrg;uniform vec4 uIn;uniform float uSink;uniform float uTw[20];
+uniform mat4 uVP,uModel;uniform vec2 uOrg;uniform vec4 uIn;uniform float uSink;uniform float uTw[32];
 out vec2 vG;out float vY;out vec3 vN;out vec3 vC;out vec4 vM;out vec2 vR;out vec3 vW;out vec4 vE;flat out float vS;
 void main(){vE=aRe;vS=uIn.w;vec3 p=aPos;vec2 e=abs(p.xz-uIn.xy);
   p.y-=uSink*clamp((uIn.z-max(e.x,e.y))/uIn.w-1.,0.,1.); // 内側の細かい輪と重なる所は、少し下げる（輪のふちでは段ができないよう0。平らな所で四角い線が見えた）
@@ -280,7 +280,7 @@ function ldBlocks(g){const M=VPm;let a=-1,e=0,n=0;const go=()=>{if(a>=0){gl.draw
   for(const[o,c,x,y,z,r]of g.bk){const p=ldRot([x-VEH.x,y-VEH.y,z-VEH.z]),cw=M[3]*p[0]+M[7]*p[1]+M[11]*p[2]+M[15],cx=M[0]*p[0]+M[4]*p[1]+M[8]*p[2]+M[12];
     if(cw<-r||cx<-cw-r*k||cx>cw+r*k||Math.max(Math.abs(x-VEH.x),Math.abs(z-VEH.z))<2900)continue;if(a>=0&&o===e)e=o+c;else{go();a=o;e=o+c;}}go();PERF.cnt&&PERF.cnt(n/3);}
 function landTerrain(sky,WM){const P=LAND.PT,u=P.u;ldUni(P,1);gl.uniformMatrix4fv(u.uVP,false,VPm);gl.uniformMatrix4fv(u.uModel,false,WM);gl.uniform3fv(u.uLight,sky.light);gl.uniform3fv(u.uEye,eye);gl.uniform3fv(u.uHz,HAZE.map(v=>v/255));
-  gl.uniform4f(u.uCtr,CRT.cx,CRT.cz,11500,landTC()||!(STG.cur>=0)?0:1);const tw=new Float32Array(20),T0=new Float32Array(20);(MAP.draws||MAP.cities).forEach((c,n)=>{if(LTM.has(n)&&cityShown(c))tw[n+1]=1;});
+  gl.uniform4f(u.uCtr,CRT.cx,CRT.cz,11500,landTC()||!(STG.cur>=0)?0:1);const tw=new Float32Array(32),T0=new Float32Array(32);(MAP.draws||MAP.cities).forEach((c,n)=>{if(LTM.has(n)&&cityShown(c))tw[n+1]=1;});
   gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);let inr=null;
   const f4=LAND.q>1&&LAND.G[4].live&&!landTC();for(const g of LAND.G){if(!g.live||landTC()&&g.i||g.i===(f4?3:4))continue;const S=g.S;gl.uniform4f(u.uHoleR,inr?inr[0]:0,inr?inr[1]:0,inr?inr[2]-S*1.2:-1,0);gl.uniform4f(u.uIn,inr?inr[0]:0,inr?inr[1]:0,inr?inr[2]:-1e6,S);gl.uniform1fv(u.uTw,g.i?tw:T0);gl.uniform1f(u.uSink,g.i?S*0.06+0.4:0);gl.polygonOffset(g.i>1?2:1,g.i>1?8:g.i?2:1);gl.bindVertexArray(g.vao);if(g.i===4)ldBlocks(g);else{gl.drawElements(gl.TRIANGLES,g.n,gl.UNSIGNED_INT,0);PERF.cnt&&PERF.cnt(g.n/3);}inr=g.live;}
   gl.polygonOffset(1,1);gl.bindVertexArray(null);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.useProgram(PM.p);}
