@@ -40,6 +40,8 @@ function valWall(P,G,T){const{R,face,efc,mul,vh,cave}=T,n=P.n,dh=G.dh,Wp=G.Wp,re
 }
 
 // トンネルの口の幅の半分（高さ y の所）。下6割は真っすぐ、上は丸い天井
+// 街の座標 p が、赤い遺跡のトンネルの通り道に入るか
+function valInCave(p,CV){const P=VAL.PY[0],dx=p[0]-P.x,dz=p[1]-P.z,u=dx*Math.cos(P.rot)+dz*Math.sin(P.rot),v=-dx*Math.sin(P.rot)+dz*Math.cos(P.rot);return CV.some(q=>{const[a,b]=q[3]===2?[u,v]:[-v,u];return Math.abs(a-q[0])<q[1]/2+5&&b>P.s-270&&b<P.s+12;});}
 function valCaveW(q,y){const[,w,h]=q,s=h*0.58;return y>=h?0:w/2*(y<s?1:Math.sqrt(1-((y-s)/(h-s))**2));}
 /* 鉄塔市ヴァラのトンネル（作者の指示 2026-12-23）。壁に黒い面を貼るのではなく、ピラミッドを切り抜いて、床・壁・丸い天井のある本物の穴にする。
    奥ほど暗い色にして、灯りの列・骨組みの輪・配管・両わきの通路と小部屋の窓・奥の大扉で、続いている感じを出す。q＝[横の真ん中・幅・高さ・面] */

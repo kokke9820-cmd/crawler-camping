@@ -12,7 +12,7 @@ function lotRows(o){const R=o.R,H=[],P=[],rr=(a,b)=>a+(b-a)*R();for(const[t0,L]o
     if(g<0.72)put('back',-d/2-o.back/2+0.2,dir*gap/2,0,w+gap);if(g<(o.shut?0.72:0.45))put('side',hb+0.1,dir*(w/2+gap-0.2),Math.PI/2,o.back/2);if(o.shut&&g<0.72&&!prev)put('side',hb+0.1,-dir*(w/2-0.2),Math.PI/2,o.back/2);/* shut＝裏庭の塀を家の裏までコの字に閉じる */
     if(!at){put(k<0.55?'gate':'back',d/2-0.5,dir*(w/2+gap/2),0,gap,nx2);if(m<0.75)put('yard',rr(-1,0),dir*(w/2+gap/2),r*6.28,0);}else if(m<0.6)put('yard',-d/2-o.back*0.26,rr(-0.2,0.2)*w,r*6.28,0);
     if(k>0.86)put('front',d/2+0.9,-dir*w*0.3,0,0);prev=nx2;}}
-  return{H,P};}
+  if(o.w)(o.c.STO=o.c.STO||[]).push(o);/* 通りの線（js/streets.js） */return{H,P};}
 // くもの巣のように曲がった平行の通り（ang＝向き、wp＝曲がりの大きさ、wl＝曲がりの長さ）
 function lotGrid(B,ang,P,wp,wl,sd){const ca=Math.cos(ang),sa=Math.sin(ang),cu=(B[0]+B[1])/2,cv=(B[2]+B[3])/2,W=(B[1]-B[0])/2,Q=(B[3]-B[2])/2,r=Math.abs(ca)*W+Math.abs(sa)*Q,n=Math.floor((Math.abs(sa)*W+Math.abs(ca)*Q)/P),rows=[];for(let j=-n;j<=n;j++)rows.push([j*P,2*r]);
   return{rows,map:(s,t)=>{const x=s-r,u=cu+x*ca-t*sa,v=cv+x*sa+t*ca;return[u+wp*fbm(u/wl,v/wl,sd,2),v+wp*fbm(u/wl+31,v/wl-17,sd+1,2)];}};}

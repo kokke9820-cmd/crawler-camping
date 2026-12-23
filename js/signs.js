@@ -9,7 +9,7 @@ function sgFree(x,z){const a=VEH.x,b=VEH.z;if(!SGN.SAFE){const r=MAP.roads[0],s=
 const SGCOL={oasis:['#24505a','#2f6470','#e0a13c'],trade:['#6a3426','#7c4030','#e6c474'],village:['#3f4a30','#4e5a3a','#e8dcb8']};
 // 立てる場所：道ごとに、両はしの街から外へたどって決める
 function sgList(){if(SGN.L)return SGN.L;const L=[];SGN.L=L;const ends=MAP.cities.map(()=>[]);
-  MAP.roads.forEach((r,ri)=>{const[a,b]=MAP.links[ri],P=r.map(s=>[s[0],s[1]]);P.push([r[r.length-1][2],r[r.length-1][3]]);const A=MAP.cities[a],d0=Math.hypot(P[0][0]-A.x,P[0][1]-A.z),d1=Math.hypot(P[P.length-1][0]-A.x,P[P.length-1][1]-A.z);if(d1<d0)P.reverse();
+  MAP.roads.forEach((r,ri)=>{if(!MAP.links[ri])return;const[a,b]=MAP.links[ri],P=r.map(s=>[s[0],s[1]]);P.push([r[r.length-1][2],r[r.length-1][3]]);const A=MAP.cities[a],d0=Math.hypot(P[0][0]-A.x,P[0][1]-A.z),d1=Math.hypot(P[P.length-1][0]-A.x,P[P.length-1][1]-A.z);if(d1<d0)P.reverse();
     ends[a].push({P,to:b});ends[b].push({P:P.slice().reverse(),to:a});});
   const at=(E,d)=>{const P=E.P;let l=0;for(let i=1;i<P.length;i++){const q=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]);if(l+q>=d){const t=(d-l)/(q||1);return[P[i-1][0]+(P[i][0]-P[i-1][0])*t,P[i-1][1]+(P[i][1]-P[i-1][1])*t,Math.atan2(P[i][1]-P[i-1][1],P[i][0]-P[i-1][0])];}l+=q;}return null;};
   const len=E=>E.P.reduce((s,p,i)=>i?s+Math.hypot(p[0]-E.P[i-1][0],p[1]-E.P[i-1][1]):0,0);
