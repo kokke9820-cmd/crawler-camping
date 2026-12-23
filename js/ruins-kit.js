@@ -33,8 +33,17 @@ function rkKit2(K){const{R,face,bar,pick,rr}=K,P2=Math.PI*2;
     for(let j=0;j<N;j++){const t0=j/N,t1=(j+1)/N,a=t0+(t1-t0)*0.3,b=t0+(t1-t0)*0.7,q=r(t0)*(flat.has(j)?0.93:1.06),p=W.at((t0+t1)/2),C=ring(a,q),D=ring(b,q),E=ring(t1,r(t1)*0.86);
       band(A,C,k=>RKmul(cc(t0,k),0.66),p);band(C,D,k=>RKmul(cc(t0,k),0.98+0.12*((k*5+j*3)%4)/4),p);band(D,E,k=>RKmul(cc(t0,k),0.72),p);A=E;}
     // 締め輪（根元と途中）
-    for(const t of[0.02].concat(W.L>26?[0.5]:[])){const q=r(t)*1.2,e=r(t)*0.24,p=W.at(t),X=[ring(t,r(t)*0.9,-e),ring(t,q,-e),ring(t,q,e),ring(t,r(t)*0.9,e)];for(let i=0;i<3;i++)band(X[i],X[i+1],k=>RKmul('#6d665c',i===1?(k%3?1:0.75):0.6),p);}
+    for(const t of(o.clamp0===0?[]:[0.02]).concat(W.L>26?[0.5]:[])){const q=r(t)*1.2,e=r(t)*0.24,p=W.at(t),X=[ring(t,r(t)*0.9,-e),ring(t,q,-e),ring(t,q,e),ring(t,r(t)*0.9,e)];for(let i=0;i<3;i++)band(X[i],X[i+1],k=>RKmul('#6d665c',i===1?(k%3?1:0.75):0.6),p);}
     mouth(W,ring,1,1,r(1)*0.96,n,RKmul(c,0.8));});
+  // 管の受け口：p＝外板の面、D＝外向き、r＝管の太さ、o.in＝船の中へ入れる長さ。厚い台の板・じょうご形の根元・筒・締め輪・ボルト・控え板
+  K.socket=(p,D,r,o)=>K.later(()=>{o=o||{};D=norm(D);const n=16,c=RKa(o.c||'#7c3a35'),W=path([RKadd(p,D,-(o.in||6)),RKadd(p,D,r*1.6)]),L=(o.in||6)+r*1.6,at=e=>((o.in||6)+e)/L,ring=ringF(W,n),dk=RKmul(c,0.6),G=(e,q)=>ring(at(e),q),mid=e=>RKadd(p,D,e);
+    const S=[[-(o.in||6),r*1.5],[0.0,r*1.5],[0.02,r*1.78],[r*0.16,r*1.78],[r*0.18,r*1.5],[r*0.62,r*1.2],[r*0.98,r*1.2],[r*1,r*1.36],[r*1.24,r*1.36],[r*1.26,r*1.17]];
+    let A=G(S[0][0],S[0][1]);for(let i=1;i<S.length;i++){const B=G(S[i][0],S[i][1]),fl=S[i][1]!==S[i-1][1]&&S[i][0]-S[i-1][0]<0.1,t=S[i][0];band(A,B,k=>RKmul(i===8?RKmix(c,'#8d8478',0.55):c,(fl?0.8:1)*(0.92+0.16*((k*7+i*5)%5)/5)),fl?RKadd(p,D,S[i][1]>S[i-1][1]?t+9:t-9):mid(t-0.3));A=B;}
+    band(A,G(r*1.1,r*0.9),()=>dk,mid(-9)); // 管とのすき間の暗いふち
+    const f=W.fr(1),P=(e,a,q)=>RKadd(RKadd(RKadd(p,D,e),f[0],Math.cos(a)*q),f[1],Math.sin(a)*q);
+    for(let k=0;k<12;k++){const a=(k+0.5)/12*P2;bar(P(r*0.14,a,r*1.64),P(r*0.27,a,r*1.64),r*0.14,r*0.14,'#a89a86');}
+    for(let k=0;k<8;k++){const a=k/8*P2,X=norm(RKcrs(D,P(0,a,1).map((v,i)=>v-p[i]))),v=[P(r*0.17,a,r*1.7),P(r*0.17,a,r*1.3),P(r*0.95,a,r*1.18),P(r*0.95,a,r*1.3)],w=r*0.05;for(const g of[-1,1])face(v.map(z=>RKadd(z,X,g*w)),RKmul(c,1.1),RKadd(v[0],X,-g*9));face([RKadd(v[0],X,w),RKadd(v[0],X,-w),RKadd(v[3],X,-w),RKadd(v[3],X,w)],RKmul(c,1.25),p);}
+    for(let k=0;k<3;k++){const a=(k+0.3)/3*P2;bar(P(r*1.02,a,r*1.42),P(r*1.22,a,r*1.42),r*0.3,r*0.16,'#6d665c');}});
   // 折れた枯れ株（先のとがった、ゆがんだ柱）
   K.stump=(x,z,r,h,c)=>{const n=5,a0=R()*P2,lx=rr(-0.3,0.3)*h,lz=rr(-0.3,0.3)*h,B=[],T=[];for(let i=0;i<n;i++){const a=a0+i/n*P2,q=r*rr(0.8,1.25);B.push([x+Math.cos(a)*q*1.35,-0.6,z+Math.sin(a)*q*1.35]);T.push([x+lx+Math.cos(a)*q*0.7,h*rr(0.6,1.1),z+lz+Math.sin(a)*q*0.7]);}const ref=[x+lx/2,h*0.4,z+lz/2];for(let i=0;i<n;i++){const j=(i+1)%n;face([B[i],B[j],T[j],T[i]],RKmul(c,rr(0.8,1.1)),ref);}const m=[x+lx,h*0.55,z+lz];for(let i=0;i<n;i+=1)face([T[i],T[(i+1)%n],m],RKmul(c,0.55),[x+lx,-99,z+lz]);};
   /* 柵4種類（st）：stake＝先をとがらせた杭を縄で結ぶ／scrap＝船の外板を立てかけた塀／rib＝曲がった骨組みを並べた柵／rope＝柱とたるんだ綱。

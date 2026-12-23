@@ -1448,18 +1448,22 @@ function valaParts(c){const R=rng(9901),Y=c.h,F=[],EMF=[];
     // 段の上をすき間なく埋める家：壁ぎわの列と、段のふちの列（高さをばらばらにして、段の線を見せない）
     for(let k=0;k<NL;k++){const v=LV[k],y0=k?LV[k-1].y:0,hW=v.y-y0,n=Math.max(14,Math.round(v.R*6.4/12.5));for(const[o,pr]of[[8.5,0.93],[16.5,0.6]])for(let i=0;i<n;i++){if(R()>pr)continue;const t=(i+(o>9?0.5:0)+(R()-0.5)*0.3)/n*6.2832,j=R()*1.6,w=8+R()*6;let d=8+R()*4,m=rp(v,t,o+j);if(valLv(m[0],m[1])!==k-1&&o<9){m=rp(v,t,4.6);d=6.5;if(valLv(m[0],m[1])!==k-1){m=rp(v,t,2.6);d=5.5;}}/* 段の幅がせまい裏側では、壁に寄せて浅い家にする */const x=m[0],z=m[1];if(inPy(x,z,y0)||occ(x,z,w/2)||(valLv(x,z)!==k-1&&o>9))continue;const u=R(),hh=o>9?3.4+R()*5.5:hW*(u<0.2?1.25+R()*0.35:0.5+R()*0.6);vh(x,z,Math.atan2(z-v.cz,x-v.cx)+(R()-0.5)*0.25,d,w,hh,y0,mul(PAL2[Math.floor(R()*PAL2.length)],0.84+R()*0.22),R());}}}
   // ================= ピラミッド（段々。赤い大きな遺跡には長い階段と洞穴） =================
+  // トンネルの口：[横の真ん中・幅・高さ・面]。作者の指示 2026-12-23「黒い部分はトンネル内側として捉えて、大きな開口部に」
+  const CAVE=[[206,94,98,2],[30,54,70,1]];
   const pyr=(P)=>{const ca=Math.cos(P.rot),sa=Math.sin(P.rot),y00=P.y0||0,Wp=(u,y,v)=>[P.x+u*ca-v*sa,y00+y,P.z+u*sa+v*ca],n=P.n,top=Math.floor(n*P.tr),dh=P.h/n;
     const base={red:['#b8968e','#c4a098','#ec3430','#c8988e'],pale:['#e4c8a4','#dcbc98','#f0d8b6','#f4e0c2'],peak:['#c07868','#cc8474','#dc9482','#d08a78'],top:['#b45c50','#c06a5c','#cc6e5e','#c46858']}[P.kind];
     for(let k=0;k<top;k++){const s0=P.s*(1-k/n),s1=P.s*(1-(k+1)/n),y0=k*dh,y1=(k+1)*dh,band=(k%7===0)?(P.kind==='pale'?0.94:0.82):1;
       const C=[[-1,-1],[1,-1],[1,1],[-1,1]];
-      for(let i=0;i<4;i++){const nseg=Math.max(1,Math.round(2*s0/(P.kind==='pale'?18:k<top*0.6?17:45)));for(let g=0;g<nseg;g++){const f0=g/nseg,f1=(g+1)/nseg,A=C[i],B=C[(i+1)%4];
+      for(let i=0;i<4;i++){const nseg=Math.max(1,Math.round(2*s0/(P.kind==='pale'?18:k<top*0.6?17:45)));let FS=Array.from({length:nseg+1},(_,g)=>g/nseg);
+        /* トンネルの口の所は、壁も段の上も作らない（ほんとうに開いた穴にする） */const cut=P.kind==='red'?CAVE.filter(q=>q[3]===i).map(q=>{const w=valCaveW(q,(y0+y1)/2),t=u=>i===2?0.5-u/(2*s0):0.5-u/(2*s0);return w>1?[t(q[0]+w),t(q[0]-w)]:null;}).filter(Boolean):[];if(cut.length)FS=FS.concat(...cut).sort((a,b)=>a-b);
+        for(let g=0;g+1<FS.length;g++){const f0=FS[g],f1=FS[g+1],A=C[i],B=C[(i+1)%4];if(f1-f0<1e-6||cut.some(q=>(f0+f1)/2>q[0]&&(f0+f1)/2<q[1]))continue;
         const e=(f,s)=>[(A[0]+(B[0]-A[0])*f)*s,(A[1]+(B[1]-A[1])*f)*s];const p0=e(f0,s0),p1=e(f1,s0),q0=e(f0,s1),q1=e(f1,s1);
         let col=mul(base[i],band*(0.9+R()*0.16));if(P.kind==='pale'){const gr=Math.sin((f0+g)*17.3+i*5)*0.5+0.5;col=mul(col,0.86+0.16*gr);}if(P.kind==='red'&&i===2&&R()<0.1)col=mul('#d86a58',0.95+R()*0.1);
         face([Wp(p0[0],y0,p0[1]),Wp(p1[0],y0,p1[1]),Wp(p1[0],y1,p1[1]),Wp(p0[0],y1,p0[1])],col,Wp(0,y0,0));
         face([Wp(p0[0],y1,p0[1]),Wp(p1[0],y1,p1[1]),Wp(q1[0],y1,q1[1]),Wp(q0[0],y1,q0[1])],mul(col,1.14),Wp(0,y1-50,0));}}}
     const st=P.s*(1-top/n);face([Wp(-st,top*dh,-st),Wp(st,top*dh,-st),Wp(st,top*dh,st),Wp(-st,top*dh,st)],mul(base[2],1.1),Wp(0,top*dh-50,0));
     return{Wp,top,dh,ca,sa};};
-  const PYR=VAL.PY.map(P=>pyr(P)),CAVE=[[-60,58,78,2],[175,36,48,2],[-250,30,40,2],[30,44,60,1]];
+  const PYR=VAL.PY.map(P=>pyr(P));
   // 壁の作り込みは js/town-walls.js
   VAL.PY.forEach((P,i)=>valWall(P,PYR[i],{R:rng(7717+i*31),face,efc,mul,vh,cave:P.kind==='red'?CAVE:[]}));
   {const P=VAL.PY[0],G=PYR[0],n=P.n,dh=G.dh;
@@ -1467,11 +1471,8 @@ function valaParts(c){const R=rng(9901),Y=c.h,F=[],EMF=[];
     for(const[u0,w,kTop]of[[-150,20,G.top],[-20,16,G.top-6],[120,22,G.top]]){for(let k=0;k<kTop;k++){const s0=P.s*(1-k/n),s1=P.s*(1-(k+1)/n),dv=s0-s1,y0=(P.y0||0)+k*dh;
       for(let j=0;j<3;j++){const vmin=s1-0.6,vmax=s0-j*dv/3+0.5,yh=y0+(j+1)*dh/3+0.25,cc=G.Wp(u0,0,(vmin+vmax)/2);obox(cc[0],cc[2],w,vmax-vmin,P.rot,y0-0.5,yh,'#c8403a','#f2786a');}
       for(const sd of[-1,1]){const cc=G.Wp(u0+sd*(w/2+0.8),0,(s0+s1)/2);obox(cc[0],cc[2],1.6,dv+0.9,P.rot,y0-0.5,y0+dh+1.8,'#6e1e1a','#9a3a32');}}}
-    // 洞穴の口（段に黒く開いた大きな口）
-    for(const[uc,Wc,Hc,fi]of CAVE){const kc=Math.ceil(Hc/dh);for(let k=0;k<kc;k++){const s0=P.s*(1-k/n),s1=P.s*(1-(k+1)/n),y0=k*dh,y1=(k+1)*dh,ym=(y0+y1)/2;
-      const ww=Wc*(ym<0.6*Hc?1:Math.sqrt(Math.max(0,1-Math.pow((ym-0.6*Hc)/(0.4*Hc),2))))/2;if(ww<1)continue;
-      const L=(u,y,v)=>fi===2?G.Wp(u,y,v):G.Wp(v,y,-u);face([L(uc-ww,y0,s0+0.2),L(uc+ww,y0,s0+0.2),L(uc+ww,y1,s0+0.2),L(uc-ww,y1,s0+0.2)],mix('#4a241a','#24120e',k/kc),L(uc,y0,0));
-      face([L(uc-ww,y1+0.1,s0+0.2),L(uc+ww,y1+0.1,s0+0.2),L(uc+ww,y1+0.1,s1-0.2),L(uc-ww,y1+0.1,s1-0.2)],mix('#6a3626','#3a1c14',k/kc),L(uc,y1-50,s0));}}
+    // トンネル（js/town-walls.js の valTunnel）
+    CAVE.forEach((q,i)=>valTunnel(P,G,{R:rng(4177+i*53),face,efc,mul,mix},q));
     // 右の崩れた所のがれき
     for(let q=0;q<70;q++){const k=Math.floor(R()*n*0.5),s1=P.s*(1-(k+1)/n),v=(R()*2-1)*s1,cc=G.Wp(s1+R()*6,0,v),sz=2+R()*7;obox(cc[0],cc[2],sz,sz*(0.6+R()*0.6),R()*3,(k+1)*dh-1,(k+1)*dh+sz*0.6,mul('#b07264',0.85+R()*0.2));}}
   // ================= 家（段の上はぎっしり、すそはスラム） =================

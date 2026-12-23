@@ -114,12 +114,27 @@ function hsTent(K,d,w,k){const R=K.R,P=K.poly,c=0.96;if(k==='bell'){const n=K.q?
   const h=k==='flat'?2.1:2.6,s=k==='army'?1.4:k==='flat'?0.9:0.15,x=d/2,z=w/2,r=[0,0.5,0];for(const g of[-1,1]){P([[-x,s,g*z],[x,s,g*z],[x,h,0],[-x,h,0]],g<0?c*0.92:c,2,r);P([[-x,-1,g*z*1.01],[x,-1,g*z*1.01],[x,s,g*z],[-x,s,g*z]],c*0.86,2,r);}for(const g of[-1,1])P([[g*x,-1,-z],[g*x,-1,z],[g*x,s,z],[g*x,h,0],[g*x,s,-z]],c*0.8,2,r);P([[x+0.02,0,-0.5],[x+0.02,0,0.5],[x+0.02,1.8,0.15],[x+0.02,1.8,-0.15]],'#2e241c',10,r);
   if(K.q)return;K.beam([-x-0.3,h+0.03,0],[x+0.3,h+0.03,0],0.1,'#5a4834');for(const a of[-1,1])for(const b of[-1,0,1]){const e=[b*x*0.95,s,a*z],f=[b*x*1.1,0,a*(z+1.5)];K.beam(e,f,0.04,'#d8c8a0');K.beam([f[0],0.3,f[2]],[f[0],-0.6,f[2]],0.09,'#5a4834');}for(let i=1;i<4;i++){const e=-x+i*d/4;for(const g of[-1,1])K.beam([e,s+0.03,g*z],[e,h+0.03,0],0.05,0.75,2);}}
 // ---- 鉄塔市ヴァラ：赤煉瓦の工員長屋。控え柱・鉄格子・外階段・煤けた煙突と配管 ----
-HSTY.vala=(K,sp)=>{const R=K.R,m=hsMass(K,sp,{t:0.12,sk:'#7a5248'});for(const b of m.B){K.mass(b,1,1);for(let k=1;k<=b.n;k++)K.band(b,b.y0+k*HSH3-0.12,b.y0+k*HSH3+0.12,0.1,0.8,1);}
+/* 1軒ずつの囲い（作者の指示 2026-12-23「段々の上に立つ住宅はそれぞれに囲いを作って落下しないように」）：
+   家を敷地の奥へ寄せ、あけた前と横に、土台の上の庭と胸の高さの囲いの壁を付ける。敷地の広さは同じなので、となりとぶつからず、土台は下の地面まで伸びる */
+HSTY.vala=(K,sp)=>{const[d,w]=sp,q=K.q,e=0.42,f=Math.min(2.3,d*0.26),x0=-d/2+0.12,x1=d/2-f,kx=(x1-x0)/d,kz=(w-e*2)/w,T0=K.T.length;valaHouse(K,sp);for(let i=T0;i<K.T.length;i+=HSV){K.T[i]=x0+(K.T[i]+d/2)*kx;K.T[i+2]*=kz;}
+  const X=d/2,Z=w/2,B=K.box,h=1.15,t=0.24,g=w*(((sp[0]*7+sp[1]*3)%3)-1)*0.2,gw=0.75,c='#a87866';
+  // 庭の床（土台ごと）
+  K.poly([[-X,0.05,-Z],[X,0.05,-Z],[X,0.05,Z],[-X,0.05,Z]],0.86,1,[0,-9,0]);for(const[a,b]of[[[X,-Z],[X,Z]],[[-X,-Z],[-X,Z]],[[-X,-Z],[X,-Z]],[[-X,Z],[X,Z]]])K.poly([[a[0],-1,a[1]],[b[0],-1,b[1]],[b[0],0.05,b[1]],[a[0],0.05,a[1]]],0.74,1,[0,-0.5,0]);
+  if(q>=2){for(const[a,b]of[[[X,-Z],[X,Z]],[[-X*0.2,-Z],[X,-Z]],[[-X*0.2,Z],[X,Z]]])for(const s of[-1,1])K.poly([[a[0],0,a[1]],[b[0],0,b[1]],[b[0],h,b[1]],[a[0],h,a[1]]],s>0?0.94:0.8,1,s>0?[0,h/2,0]:[a[0]*3,h/2,(a[1]+b[1])*2]);return;}
+  // 囲いの壁：前は出入り口をあけて低い木戸、横は家のわきまで
+  B(X-t,0,-Z,X,h,g-gw,0.95,1);B(X-t,0,g+gw,X,h,Z,0.95,1);for(const s of[-1,1])B(-X,0,s>0?Z-t:-Z,X-t,h,s>0?Z:-Z+t,0.92,1);
+  if(q)return;
+  B(X-t*0.7,0.1,g-gw,X-t*0.3,0.95,g+gw,0.7,2);for(const s of[-1,1])B(X-t-0.08,0,g+s*(gw+0.17)-0.17,X+0.08,h+0.45,g+s*(gw+0.17)+0.17,0.82,1);
+  B(X-t-0.07,h,-Z-0.05,X+0.07,h+0.13,g-gw,c,0);B(X-t-0.07,h,g+gw,X+0.07,h+0.13,Z+0.05,c,0);for(const s of[-1,1])B(-X,h,s>0?Z-t-0.07:-Z-0.07,X-t,h+0.13,s>0?Z+0.07:-Z+t+0.07,c,0);
+  // 囲いの上の鉄の手すりと、庭の鉢
+  for(const s of[-1,1])for(let i=0;i<3;i++)K.beam([X-t/2,h,s*(Z-0.2)-s*i*(Z-gw-0.4)/2.6],[X-t/2,h+0.55,s*(Z-0.2)-s*i*(Z-gw-0.4)/2.6],0.06,'#4a3c36');
+  K.cyl(X-0.75,Z-0.75,0.24,0.32,0.05,0.5,7,'#b8684a',0);K.bush(X-0.75,0.45,Z-0.75,0.4,'#6f8a4e');};
+const valaHouse=(K,sp)=>{const R=K.R,m=hsMass(K,sp,{t:0.12,sk:'#7a5248'});for(const b of m.B){K.mass(b,1,1);for(let k=1;k<=b.n;k++)K.band(b,b.y0+k*HSH3-0.12,b.y0+k*HSH3+0.12,0.1,0.8,1);}
   const M=m.M;M.du=(R()-0.5)*(M.z1-M.z0)*0.3;K.door(K.side(M,0),M.du,1.3,2.3,{c:'#4a3a34',fc:'#8a5a4c'});if(K.q<2)for(let s=0;s<4;s++){const S=K.side(M,s),n=Math.max(1,Math.round(S.L/4));for(let i=0;i<=n;i++){const u=-S.L/2+0.22+i*(S.L-0.44)/n;if(s===0&&Math.abs(u-M.du)<1.2)continue;K.slab(S,u-0.22,0,u+0.22,M.y1-0.3,0,0.24,0.86,1,K.q>0);}}
   for(const b of m.B)hsWins(K,b,2.1,(k,i,s,r,r2)=>r<0.22?null:r2<0.6?{k:'grille',w:0.8,h:1.5,fc:'#8a5448',y:1}:{k:'arch',w:0.9,h:1.6,fc:'#a06656',y:0.95});
   const T=m.T;K.para(T,0.6,0.35,0.85,1,{cap:'#6a4840'});const nc=1+(R()*2.6|0);for(let i=0;i<nc;i++){const[x,z]=hsIn(T,R,0.9);K.chim(x,T.y1,z,0.8+R()*0.5,2+R()*3.5,0.72,1);}
   const r=R(),S=K.side(M,2+(R()<0.5?0:1));if(M.n>1&&r<0.6&&K.q<2){for(let k=1;k<M.n;k++){const y=k*HSH3,g=k%2?1:-1,e=Math.min(S.L*0.35,2.6);K.balc(S,0,y,Math.min(S.L*0.8,5.5),1.1,'#4a403c');if(!K.q&&k>1)K.stair(S,-g*e,g*e,y-HSH3,y,0.8,'#4a403c',0);}}else{K.pipe(S,S.L*0.22,0.3,M.y1+2.4,0.2,'#6a4a40',{cap:1});K.pipe(S,S.L*0.22+0.6,0.3,M.y1+1.2,0.12,'#5a5652');}
-  const t=R(),[x,z]=hsIn(T,R,1.5);if(t<0.18)K.dome(x,T.y1-0.05,z,1.7,2,1.7,'#b8503c',0);else if(t<0.4)K.tank(x,T.y1,z,1.5,'#7a5a4c');else if(t<0.55&&K.q<2){K.box(x-0.9,T.y1,z-0.7,x+0.9,T.y1+1.2,z+0.7,'#6e625a');K.cyl(x,z,0.5,0.5,T.y1+1.2,T.y1+1.5,8,'#3a3430');}if(R()<0.4)K.barrel(M.x1+0.6,0,M.z0+0.9,0.9,'#8a4a38');};
+  const t=R(),[x,z]=hsIn(T,R,1.5);if(t<0.18)K.dome(x,T.y1-0.05,z,1.7,2,1.7,'#b8503c',0);else if(t<0.4)K.tank(x,T.y1,z,1.5,'#7a5a4c');else if(t<0.55&&K.q<2){K.box(x-0.9,T.y1,z-0.7,x+0.9,T.y1+1.2,z+0.7,'#6e625a');K.cyl(x,z,0.5,0.5,T.y1+1.2,T.y1+1.5,8,'#3a3430');}if(R()<0.4)K.barrel(M.x1+0.6,0,M.z0+0.9,0.9,"#8a4a38");};
 // ヴァラのスラム：波板と廃材の掘っ立て小屋
 const HSTIN=['#8c867a','#7a6e62','#a0907c','#94582e','#5e6670','#b08a74'];
 HSTY.slum=(K,sp,i)=>{const R=K.R,[d,w]=sp,k=i%6;if(k===5){hsTent(K,d*0.9,w*0.9,'ridge');return;}const up=k===2||k===4,h=2.3+R()*0.5,b=K.mass({x0:-d/2,x1:d/2,z0:-w/2,z1:w/2,y0:0,y1:h,n:1,foot:0,sk:'#7c6450'},1,1);for(let s=0;s<4;s++){const S=K.side(b,s),r=R(),c=HSTIN[(R()*6)|0];if(r<0.6){K.on(S,-S.L/2,0.08,S.L/2*(r*1.2),h-0.1,0.03,c,10);K.ribs(S,0.08,h-0.1,hsC(c).map(v=>v*0.78),0,0.5);}if(r>0.35)K.patch(S,S.L*(0.2-r*0.2),0.3+r*0.5,1+r,1+r*0.4,HSTIN[(r*40|0)%6]);}
