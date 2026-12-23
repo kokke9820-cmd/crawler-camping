@@ -5,7 +5,7 @@
    ・当たるのは、腕の先が本当に相手へ届いたときだけ。傷みは弾と同じ決まり（vehicle.js の cbResolve）
    ・腕は1本ずつ壊れ、壊れた腕は垂れて動かない。相手がいないときは、前と同じ動き
    数字（d 威力・p 貫く力 mm・cd 次までの秒）は全部仮。腕の大きさで変わる */
-const MLK={claw:{d:16,p:90,cd:.7},hookarm:{d:14,p:80,cd:.6},hand5:{d:12,p:55,cd:.5},fist:{d:22,p:60,cd:.8},sword:{d:20,p:70,cd:.6},saw:{d:18,p:75,cd:.7},drill:{d:14,p:130,cd:.9},talon:{d:21,p:95,cd:.6},pile:{d:34,p:230,cd:2.2}};
+const MLK={claw:{d:16,p:90,cd:.7},hookarm:{d:14,p:80,cd:.6},hand5:{d:12,p:55,cd:.5},fist:{d:22,p:60,cd:.8},sword:{d:20,p:70,cd:.6},saw:{d:18,p:75,cd:.7},drill:{d:14,p:130,cd:.9},talon:{d:21,p:95,cd:.6},pile:{d:34,p:230,cd:2.2},pilel:{d:40,p:270,cd:2.8}};
 const MLQ=['a','t','b','e'],ML={ver:-1,opp:null,A:[]};
 const mlSc=p=>ARMSZF[p.sz]*(p.k==='claw'?p.csz||1:1),mlHit=p=>{const K=MLK[p.k],s=mlSc(p);return{d:K.d*(.5+.5*s),p:K.p*(.7+.2*s)};};
 const mlY=()=>effClear()+(FY-effClear())*.78;
@@ -13,11 +13,14 @@ const mlY=()=>effClear()+(FY-effClear())*.78;
 {const _a=cbAnalyze;cbAnalyze=function(){const V=_a.apply(this,arguments);if(V&&V.comps)armCfg().P.forEach((p,n)=>{if(!MLK[p.k])return;const q=armPose(p);if(!q)return;
   V.comps.push({key:'m'+n,name:ARMK[p.k].n+'の腕',kind:'claw',arm:n,pos:[q.mx,mlY()+(p.mh||0),q.mz],hp:Math.round(45*Math.max(.6,mlSc(p))),zone:q.d[0]!==0?(q.d[0]*FRONT>0?'F':'B'):cbSide(q.mz,FRONT)});});return V;};}
 // 腕の先の位置（車両の中の座標）。描かずに求める
-function mlTip(o,P){const r=CBREC;CBREC=[];try{return armDraw(M4.id(),Object.assign({},o.p,P),o.q,o.M,mlY(),ANIMT,0);}finally{CBREC=r;}}
+function mlTip(o,P){const r=CBREC;CBREC=[];try{return armDraw(M4.id(),Object.assign({},o.p,P),o.q,o.nr?Object.assign({},o.M,{tip:o.M.tip-o.nr}):o.M,mlY(),ANIMT,0);}finally{CBREC=r;}}
 // 先が点 g に届く角度を探す。今の構えから離れすぎない物を選ぶ
 function mlSolve(o,g){const b=o.p,P={a:b.a,t:b.t,b:b.b,e:b.e},cost=()=>{const t=mlTip(o,P);let c=(t[0]-g[0])**2+(t[1]-g[1])**2+(t[2]-g[2])**2;o.gap=Math.sqrt(c);for(const k of MLQ)c+=((P[k]-b[k])/90)**2*.12;return c;};
   let c=cost(),gap=o.gap;for(const s of[40,20,10,5])for(let r=0;r<3;r++){let mv=false;for(const k of MLQ)for(const e of[s,-s]){const v=P[k];if(Math.abs(v+e-b[k])>130)continue;P[k]=v+e;const n=cost();if(n<c){c=n;gap=o.gap;mv=true;break;}P[k]=v;}if(!mv)break;}
   return{P,gap};}
+// 長い杭：先が届きすぎる近い相手には、杭の途中で当てる（杭が深く刺さる）。o.nr＝先端から戻る長さ。先端で届くときは 0 のまま
+const mlLong={pilel:2.64};
+function mlSolveN(o,g){const n=mlLong[o.p.k];o.nr=0;let S=mlSolve(o,g),r=0;if(!n)return S;for(const t of[.34,.67,1]){if(S.gap<.6)break;o.nr=n*o.M.f*t;const Q=mlSolve(o,g);if(Q.gap<S.gap){S=Q;r=o.nr;}}o.nr=r;return S;}
 // 狙う点（相手の中の座標 → 自分の車両の中の座標）
 function mlAim(o,O,OS,MS){const b=cbToL(OS,cbToW(MS,[o.q.mx,mlY()+(o.p.mh||0),o.q.mz])),H=O.H||4;let y=clamp(b[1],Math.min(O.FY+.5,H*.8),H*.85),l=null; // ふだんは足回りより上をねらう
   if(CB.aim==='gear')y=Math.max(.4,O.FY*.5);else if(CB.aim==='weap'){const c=(O.cr?O.comps:O.weaps).filter(w=>!cbBroken(O.dmg,w)).sort((p,q)=>Math.hypot(p.pos[0]-b[0],p.pos[2]-b[2])-Math.hypot(q.pos[0]-b[0],q.pos[2]-b[2]))[0];if(c)l=c.pos;}
@@ -37,9 +40,9 @@ function mlStep(dt){mlSync();const O=CB.opp;if(!O||!ML.A.length||dt<=0)return;co
   for(const o of ML.A){o.t-=dt;o.cd-=dt;const c=me.comps.find(c=>c.arm===o.n),R=mlRest(o.p);
     if(c&&cbBroken(MD,c)||cbWreck(me,MD)){o.st='broken';o.X=o.X||R;o.G=Object.assign({},R,{t:-52+(o.p.t<0?0:-10),e:0,w:4,jw:30});o.sp=4;}
     else if(o.st==='broken'){o.st='idle';o.G=R;o.sp=4;}
-    if(o.st==='idle'&&live&&o.cd<=0&&!solved){const T=mlAim(o,O,OS,MS);if(T.d<o.reach+.6){solved=true;const S=mlSolve(o,T.g);
+    if(o.st==='idle'&&live&&o.cd<=0&&!solved){const T=mlAim(o,O,OS,MS);if(T.d<o.reach+.6){solved=true;const S=mlSolveN(o,T.g);
         if(S.gap<1+.3*mlSc(o.p)){o.X=o.X||R;o.G={jw:34,w:R.w};for(const k of MLQ)o.G[k]=R[k]+clamp((R[k]-S.P[k])*.45,-35,35);o.G.t+=12;o.sp=11;o.st='wind';o.t=.34;}else o.cd=.25;}else o.cd=.12;}
-    else if(o.st==='wind'&&o.t<=0){const S=mlSolve(o,mlAim(o,O,OS,MS).g);o.G=Object.assign({jw:o.p.k==='pile'?0:22,w:R.w},S.P);o.sp=26;o.st='hit';o.t=.26;o.hit=false;}
+    else if(o.st==='wind'&&o.t<=0){const S=mlSolveN(o,mlAim(o,O,OS,MS).g);o.G=Object.assign({jw:/^pile/.test(o.p.k)?0:22,w:R.w},S.P);o.sp=26;o.st='hit';o.t=.26;o.hit=false;}
     else if(o.st==='hit'){if(!o.hit&&live&&o.t<.17&&mlStrike(o,O,OS,MS)){o.hit=true;o.G.jw=0;o.t=Math.max(o.t,.12);}if(o.t<=0){o.st='rec';o.t=.45;o.G=R;o.sp=7;}}
     else if(o.st==='rec'&&o.t<=0){o.st='idle';o.cd=MLK[o.p.k].cd*(.8+Math.random()*.5);}
     if(o.X){const e=1-Math.exp(-dt*o.sp),G=o.G||R;for(const k in o.X)if(G[k]!=null)o.X[k]+=(G[k]-o.X[k])*e;if(o.st==='idle'&&o.cd<-1.5)o.X=null;}}}

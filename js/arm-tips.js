@@ -155,7 +155,7 @@ const arPalm={
  hand5:[[[.34,0,.34,.36],[.6,.02,.36,.4],[.98,.03,.33,.42]]],
  fist:[[[.3,-.02,.38,.38],[.7,-.02,.42,.42],[1.16,-.04,.44,.42]]]};
 // 胴が四角い先端は、丸い装甲の角が胴に埋もれないよう、少し大きくかぶせる
-const arPalmBox=new Set(['gatling','cannon','missile','hand5','fist','saw','twin','rail','fork','talon','pile']);
+const arPalmBox=new Set(['gatling','cannon','missile','hand5','fist','saw','twin','rail','fork','talon','pile','pilel']);
 function armTipCover(k,ks,F){const Z=arPalm[k];if(!Z)return null;const T=[],g=arPalmBox.has(k)?1.07:.97;for(const S of Z){const q=S.map(([x,y,w,h],i)=>{const a=S[Math.max(0,i-1)],b=S[Math.min(S.length-1,i+1)],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1;return{c:[x*F,y*F],t:[(b[0]-a[0])/l,(b[1]-a[1])/l],w:w*F*g,h:h*F*g};});const t0=T.length;palmArmorMesh(ks,q,T);const cut=k==='mortar'&&S===Z[0]?f=>f.fc[2]<-.28*F:k==='talon'?f=>f.fc[1]<-.26*F:null;if(cut){const a=T.splice(t0).filter(p=>!p.faces.every(cut));T.push(...a);} // 迫撃砲の弾の棚の側と、爪のにぎった指の下には付けない
   // 前の口をふさぐ取り付け枠：装甲の内側から胴までの角の丸い板。すき間から中の金具が見えないように
   if(k!=='hookarm'){const a=q[q.length-1],b=q[q.length-2],o=Math.min(.12*F,(a.c[0]-b.c[0])*.35),x1=a.c[0]-o,N=20,e=arMk(T),f=[],pt=(m,i,x)=>{const t=i/N*TAU,c=Math.cos(t),s=Math.sin(t),r=Math.pow(Math.abs(c)**3.2+Math.abs(s)**3.2,-1/3.2);return[x,a.c[1]+c*r*a.w*m,s*r*a.h*m];},A=[];

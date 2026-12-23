@@ -4376,7 +4376,7 @@ function btHip(P,b,w,col,lv){const G=qdG(P),C=dsC(col),c=b==='Q'?BTM.or:C.c;btJo
 /* ---- その4 13〜16 腕の先端4種類（「足回り」→「腕」。ARMK の名前。大きさ・向き・塗装は今までの先端と同じ） ---- */
 Object.assign(ARMK,{hookarm:{n:'曲がった腕の鉤の手',sm:'近接・つかむ'},hand5:{n:'五本指の手',sm:'近接・つかむ'},fist:{n:'籠手の拳',sm:'近接・なぐる'},tubes:{n:'三連の筒',sm:'重火器'}});
 // 並び：ハサミや武器・道具と同じ「腕の先端」の中で、武器は武器の隣、手はハサミの隣（作者の指示 2026-12-19）
-{const o=Object.assign({},ARMK),ks=['gatling','twin','pods','cannon','mortar','rail','laser','fork','missile','tubes','claw','talon','pile','hookarm','hand5','fist'];for(const k in o)delete ARMK[k];for(const k of ks.concat(Object.keys(o).filter(k=>!ks.includes(k))))ARMK[k]=o[k];}
+{const o=Object.assign({},ARMK),ks=['gatling','twin','pods','cannon','mortar','rail','laser','fork','missile','tubes','claw','talon','pile','pilel','hookarm','hand5','fist'];for(const k in o)delete ARMK[k];for(const k of ks.concat(Object.keys(o).filter(k=>!ks.includes(k))))ARMK[k]=o[k];}
 ARMWK.add('tubes');WSTAT.arm_tubes=WSTAT.arm_missile;
 // 設置する武装から作り替えた6つ（js/arm-guns.js。2026-12-23）。性能は元の武装と同じ系統で、腕の先に載る分だけ少しひかえめ（数字は全部仮）
 for(const k of['twin','rail','laser','mortar','fork','pods'])ARMWK.add(k);
