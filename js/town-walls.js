@@ -36,14 +36,14 @@ function valWall(P,G,T){const{R,face,efc,mul,vh,cave}=T,n=P.n,dh=G.dh,Wp=G.Wp,re
       if(R()<0.08)bx(fi,k,t-1.6,t+m*1.9+0.4,ya+dh*0.15,ya+dh*0.7,2.4,pick(['#8a7a50','#5a6a6a','#7a4038']));if(R()<0.16)t+=rr(-1,1)*0;}}
   // えぐれた溝（2026-12-23 作者「ピラミッドを蝕むように凹みや溝に食い込んでいるように」）：場所は valGouge が決め、段の壁と床はそこだけ作られていない。奥の壁・わきの断面・床をここで作り、中に家を詰める
   for(const g of P.GV||[]){const{fi,k0,k1}=g,HP=red||peak?['#c48a78','#d2a08a','#b98272','#a87464','#8e6a5c']:['#d8b494','#c8a07e','#b98c70'],c=pick(['#6a5a52','#7a4a3c','#54565a','#8a6a4c']),up=k=>Wp(0,k*dh+60,0);
-    for(let k=k0;k<k1;k++){const[t0,t1,D]=g.at(k),[u0,u1,D1]=k+1<k1?g.at(k+1):[t0,t1,0.2],ya=k*dh,yb=ya+dh,In=(t,y,o)=>pt(fi,k,t,y,o),st=s(k)-s(k+1),C0=mul('#5a3830',rr(0.8,1.15)),m=Math.max(1,Math.round((t1-t0)/7));
-      for(let e=0;e<m;e++){const a=t0+(t1-t0)*e/m,b=t0+(t1-t0)*(e+1)/m;face([In(a,ya,-D),In(b,ya,-D),In(b,yb,-D),In(a,yb,-D)],mul(C0,rr(0.7,1.1)),ref(k));}
+    for(let k=k0;k<k1;k++){const[t0,t1,D]=g.at(k),[u0,u1,D1]=k+1<k1?g.at(k+1):[t0,t1,0.2],ya=k*dh,yb=ya+dh,In=(t,y,o)=>pt(fi,k,t,y,o),st=s(k)-s(k+1),gwC=mul('#5a3830',rr(0.8,1.15)),m=Math.max(1,Math.round((t1-t0)/7));
+      for(let e=0;e<m;e++){const a=t0+(t1-t0)*e/m,b=t0+(t1-t0)*(e+1)/m;face([In(a,ya,-D),In(b,ya,-D),In(b,yb,-D),In(a,yb,-D)],mul(gwC,rr(0.7,1.1)),ref(k));}
       // 奥の床（この段の上）と、いちばん下の床。ひさしになる所には天井
-      const f0=-D,f1=-st-D1,x0=Math.min(t0,u0),x1=Math.max(t1,u1);face([In(x0,yb,Math.max(f0,f1)),In(x1,yb,Math.max(f0,f1)),In(x1,yb,Math.min(f0,f1)),In(x0,yb,Math.min(f0,f1))],mul(C0,0.95),f1<f0?Wp(0,yb-60,0):Wp(0,yb+60,0));
-      if(k===k0)face([In(t0,ya,0),In(t1,ya,0),In(t1,ya,-D),In(t0,ya,-D)],mul(C0,0.9),Wp(0,ya-60,0));if(k===k1-1)face([In(t0,yb,-st),In(t1,yb,-st),In(t1,yb,-D),In(t0,yb,-D)],mul(C0,0.5),Wp(0,yb+60,0));
+      const f0=-D,f1=-st-D1,x0=Math.min(t0,u0),x1=Math.max(t1,u1);face([In(x0,yb,Math.max(f0,f1)),In(x1,yb,Math.max(f0,f1)),In(x1,yb,Math.min(f0,f1)),In(x0,yb,Math.min(f0,f1))],mul(gwC,0.95),f1<f0?Wp(0,yb-60,0):Wp(0,yb+60,0));
+      if(k===k0)face([In(t0,ya,0),In(t1,ya,0),In(t1,ya,-D),In(t0,ya,-D)],mul(gwC,0.9),Wp(0,ya-60,0));if(k===k1-1)face([In(t0,yb,-st),In(t1,yb,-st),In(t1,yb,-D),In(t0,yb,-D)],mul(gwC,0.5),Wp(0,yb+60,0));
       // わきの断面（割れた石の層）と、縁のくずれた石
       for(const[t,sg]of[[t0,-1],[t1,1]]){const h=dh/2;for(let z=0;z<2;z++)face([In(t,ya+z*h,0),In(t,ya+z*h,-D),In(t,ya+z*h+h,-D),In(t,ya+z*h+h,0)],mul(wc0[(k+z)%3],rr(0.45,0.62)),In(t+sg*6,ya+h,-D/2));
-        if(D-st>0.5)face([In(t,yb,0),In(t,yb,-st),In(t+sg*0.01,yb,-st),In(t,yb,-0.01)],C0,Wp(0,-999,0));
+        if(D-st>0.5)face([In(t,yb,0),In(t,yb,-st),In(t+sg*0.01,yb,-st),In(t,yb,-0.01)],gwC,Wp(0,-999,0));
         for(let z=0;z<2;z++){const w=rr(1.2,3),y=ya+z*h;bx(fi,k,t-(sg>0?w*0.55:w*0.45),t+(sg>0?w*0.45:w*0.55),y,y+h*rr(0.7,1.05),rr(0.3,1.6),mul(wc0[z%3],rr(0.72,1.05)));}}
       // 中の家：奥の壁から外まで通る。数段ぶん積み上がり、口から少しずつ張り出す
       let x=t0+0.4;while(x<t1-3.4){const w=Math.min(rr(5,8.5),t1-0.4-x);if(w<3.4)break;if(R()<0.9){/* 奥の家は、おおかた隠れるので軽い箱と窓で作る（家の部品で建てると、近くの重さが倍近くになった） */const o=rr(-1.5,3.6),hh=dh*rr(0.95,1.9),cc=mul(pick(HP),rr(0.8,1.1)),P0=(t,y,q)=>pt(fi,k,t,y,q),t0h=x,t1h=x+w,yt=ya+hh,mid=P0(x+w/2,ya+hh/2,o-4);
