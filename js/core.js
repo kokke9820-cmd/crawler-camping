@@ -37,6 +37,8 @@ const lerp=(a,b,t)=>a+(b-a)*t;
 const lerp3=(a,b,t)=>[lerp(a[0],b[0],t),lerp(a[1],b[1],t),lerp(a[2],b[2],t)];
 const norm=v=>{const l=Math.hypot(v[0],v[1],v[2])||1;return[v[0]/l,v[1]/l,v[2]/l]};
 const LD=norm([0.45,0.85,0.3]);
+// 車両を作る空間（工房の部屋）の差し込み口。中身は後で読む js/bay.js が入れる。入るまでは部屋なし
+const BAYH={on:()=>false,draw(){},light:s=>s.light,back(){}};
 const shadeOf=n=>0.56+0.44*Math.max(0,n[0]*LD[0]+n[1]*LD[1]+n[2]*LD[2]);
 function rng(seed){let s=seed>>>0;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296}}
 

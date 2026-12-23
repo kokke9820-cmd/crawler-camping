@@ -266,7 +266,7 @@ function marksDraw(WM){let bud=1;const L=[];for(const o of marksAll()){if(o.t)co
 // 風景のシェーダーに共通の値を渡す（地面・街や岩・車両）。land＝1なら風景、0なら車両（影だけ受ける）
 function ldUni(P,land){const u=P.u;gl.useProgram(P.p);if(u.uLand)gl.uniform1f(u.uLand,land);if(!LAND.M)return;gl.uniformMatrix4fv(u.uM0,false,LAND.M[0]);gl.uniformMatrix4fv(u.uM1,false,LAND.M[1]);gl.uniformMatrix4fv(u.uMT,false,LAND.M[2]);if(u.uM2)gl.uniformMatrix4fv(u.uM2,false,LAND.vm||MODEL_ID);
   gl.uniform4f(u.uShK,LAND.inV?0:LAND.shk,0.35,2.6,0);gl.uniform3fv(u.uSun,LDC);gl.uniform3fv(u.uAmb,LAND.amb);gl.uniform3fv(u.uSC,LAND.sc);gl.uniform4fv(u.uAir,LAND.air);const c=LAND.casc[2];gl.uniform4f(u.uTopK,1,0.5/c.Q,c.D*2,0);if(u.uVB)gl.uniform2f(u.uVB,L/2,W/2);
-  if(u.uQ)gl.uniform1f(u.uQ,LAND.q);arcTexUni(u);
+  if(u.uQ)gl.uniform1f(u.uQ,LAND.q);if(u.uCv)gl.uniform1f(u.uCv,cineUse()?TN.cnVeh:0);if(u.uCn){const c=cineUse();gl.uniform4f(u.uCn,c?TN.cnSand*(1+.9*smooth01((LDC[1]-.3)/.45)):0/* 日が高いと陰影が消えるので、昼は風紋を深くする */,ANIMT*5.5*TN.cnWind%8192,c?TN.cnRun*clamp(.55+WX.k*.8,0,1.2)*(1-.6*WX.nt):0,c&&LAND.q>0?TN.cnGlt*LAND.shk*1.6:0);}arcTexUni(u);
   if(u.uOrg){const ew=eyeWorld();gl.uniform2f(u.uOrg,Math.round(VEH.x/1024)*1024,Math.round(VEH.z/1024)*1024);if(u.uEW)gl.uniform3f(u.uEW,ew[0],eye[1]+VEH.y,ew[1]);}}
 // 風景を描く前：地面・影の用意
 function landBegin(sky,t){if(!landOn()){if(LAND.M||!LAND.z0){LAND.z0=1;LAND.M=null;LDC=LD;for(const P of[PM,PN]){gl.useProgram(P.p);gl.uniform1f(P.u.uLand,0);}}return false;}ldLight();landWork();arcTexWork(LAND.first?400:LAND.ms*0.6);ldShadows();while(!LAND.casc.every(c=>c.v))ldShadows();LAND.M=LAND.casc.map(c=>ldSM(c.v));ldVehShadow(sky,t);ldBind();gl.viewport(0,0,glc.width,glc.height);ldUni(PN,2);ldUni(PM,1);return true;}

@@ -11,13 +11,15 @@ const TN={
   // 霞
   airD:9500,airP:.95,airY:.28,hazC:[220,190,150],hazK:0,
   // 空
-  skyT:[34,98,186],skyH:[136,180,216],redT:[104,20,22],redH:[208,80,52],redK:.9,drkT:[5,5,7],drkH:[38,33,32],cldK:1,
+  skyT:[34,98,186],skyH:[142,188,226],skyF:[222,219,210],nitT:[8,18,42],nitH:[30,50,84],redT:[104,20,22],redH:[208,80,52],redK:.9,drkT:[5,5,7],drkH:[38,33,32],cldK:1,
   // 砂嵐と灰
   sndC:[200,150,98],sndA:1,sndN:170,sndV:1.1,ashN:380,
   // 中心の嵐と雷
   stgB:1,stgV:1,stgG:1,bltOn:true,bltB:1,bltT:1,
   // 地面と岩
   gndC:[255,255,255],gndM:1,gndN:1,gndR:1,gndP:1,gndK:1,gndS:1,gndL:1,gndT:1,roadK:1,trlK:1,walK:1,rk0:[127.5,84.15,58.65],rk1:[204,147.9,102],rk2:[229.5,188.7,140.25],debOn:true,
+  // 映画の風景（js/cine.js）
+  cnOn:true,cnSand:1,cnGlt:1,cnRun:1,cnWind:1,cnDust:1,cnShft:1,cnGlow:1,cnBlm:1,cnSat:.76,cnCon:.3,cnVig:.3,cnGrn:.4,cnVeh:1,
   // ペン画
   penOn:true,penL:.85,penW:1,penD:1,penC:[43.35,29.325,25.5],penH:.5,penG:.62,penB:.17,penP:.13,penS:1.16,penV:.78,penT:.45,penY:.07,penJ:2.6,vpL:.9,vpD:.5,vpB:1.3,vpH:.7,
   // 車両の見た目
