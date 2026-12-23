@@ -4384,13 +4384,13 @@ function txFinger(G,o,a0,bend,L,r,c1,c2,tipc){const {DK,GY}=W4;let x=o[0],y=o[1]
     skin(G.out,M,[[R*0.3,0.72],[R*0.55,1],[l-R*0.75,last?0.86:0.96],[l-R*0.4,last?0.5:0.66]].map(([u,s])=>rsec(u,-R*0.86*s,R*0.86*s,-R*0.8*s,R*0.94*s,R*0.4*s,R*0.12)),last?tipc:c1);
     const K=pkit((u,v,d)=>M(u,R*0.94+d,v),G.out);if(!last){K.pan(R*0.8,l-R*1.0,-R*0.5,R*0.5,R*0.1,-R*0.1,R*0.16,shadeHex(c1,1.12));K.bolt(R*0.75,0,R*0.02,R*0.14);}else K.box(R*0.8,R*0.9,-R*0.6,R*0.6,-R*0.05,R*0.03,DK);
     G.tb([[0,0.9],[0.5,1.2],[1.1,0.9]].map(([t])=>{const u=R*0.2+(l-R*0.6)*t*0.9;return[x+ca*u+sa*R*0.9,y+sa*u-ca*R*0.9,z+R*0.5];}),R*0.11,0,DK,6);
-    x+=ca*l;y+=sa*l;if(i<bend.length)a+=bend[i]*Math.PI/180;}return[x,y];}
+    if(ARMSTD)arFingerFine(G.out,M,R,l,last,c1,c2);x+=ca*l;y+=sa*l;if(i<bend.length)a+=bend[i]*Math.PI/180;}return[x,y];}
 function txWrist(G,c1,c2,r){G.cy([0,0,0],[0.14,0,0],r,c2,20);G.cy([0.14,0,0],[0.22,0,0],r*1.12,c1,20);for(let q=0;q<8;q++)G.cy([0.22,Math.cos(q*0.785)*r*0.9,Math.sin(q*0.785)*r*0.9],[0.25,Math.cos(q*0.785)*r*0.9,Math.sin(q*0.785)*r*0.9],r*0.09,W4.GY,6);G.cy([0.22,0,0],[0.36,0,0],r*0.8,W4.DK,16);}
 function txTool(P,k,F,col,lv){const O=[],J=[],G=qdG(O),H=qdG(J),{DK,GY,BK,RD,AM}=W4,out={};let tip=2.4;
   if(k==='hookarm'){ // 絵 1350：外へ弓なりに曲がった橙の殻、内側に青灰の機械と白い管、先に鉤の指
     const or='#cf9c62',C=dsC(or),n=14,A=[],cyv=t=>0.5*Math.sin(Math.PI*t)-0.05;txWrist(G,or,BTM.b1,0.32);for(let q=0;q<=n;q++){const t=q/n,e=q===0||q===n?0.72:q===1||q===n-1?0.95:1;A.push([0.2+1.75*t,0.32*e,cyv(t)+0.02+0.1*(1-e),cyv(t)+0.36*e]);}G.hu(A,0.12,0.1,or);
     for(const t of[0.28,0.66]){const x=0.2+1.75*t;G.hu([-0.006,0.006].map(d=>[x+d,0.324,cyv(t)+0.016,cyv(t)+0.364]),0.12,0.1,'#4e3820');}
-    for(const t of[0.14,0.46,0.82]){const x=0.2+1.75*t,s=(cyv(t+0.02)-cyv(t-0.02))/0.07,K=G.fc([x,cyv(t)+0.352,0],[1,s,0],[0,0,1],[-s,1,0]);dsBits(K,-0.11,0.11,-0.2,0.2,5+lv,Math.round(t*90),0.62,C);for(const v of[-0.24,0.24])K.bolts(-0.1,v,0.1,v,-0.006,3,0.022);for(const e of[-1,1]){const D=G.fc([x,cyv(t)+0.19,e*0.32],[1,s,0],[0,1,0],[0,0,e]);dsBits(D,-0.13,0.13,-0.08,0.1,3+lv,Math.round(t*70)+e,0.62,C);}}
+    if(!ARMSTD)for(const t of[0.14,0.46,0.82]){const x=0.2+1.75*t,s=(cyv(t+0.02)-cyv(t-0.02))/0.07,K=G.fc([x,cyv(t)+0.352,0],[1,s,0],[0,0,1],[-s,1,0]);dsBits(K,-0.11,0.11,-0.2,0.2,5+lv,Math.round(t*90),0.62,C);for(const v of[-0.24,0.24])K.bolts(-0.1,v,0.1,v,-0.006,3,0.022);for(const e of[-1,1]){const D=G.fc([x,cyv(t)+0.19,e*0.32],[1,s,0],[0,1,0],[0,0,e]);dsBits(D,-0.13,0.13,-0.08,0.1,3+lv,Math.round(t*70)+e,0.62,C);}}
     for(let q=0;q<7;q++){const t=0.1+q*0.13,x=0.2+1.75*t,y=cyv(t)-0.08;G.hu([[x-0.08,0.2,y-0.12,y+0.12],[x+0.08,0.2,y-0.12,y+0.12]],0.04,0.03,q%2?BTM.b1:BTM.b2);for(const e of[-1,1])G.sd(e,0.2).pan(x-0.04,x+0.04,y-0.07,y+0.05,0.02,0,0.04,q%2?DK:BTM.b3);}
     for(const e of[-1,1])G.tb([0,0.2,0.4,0.6,0.8,1].map(t=>[0.25+1.65*t,cyv(t)-0.19-0.02*Math.sin(t*9),e*0.12]),0.045,0.08,e>0?'#d4d4cc':BTM.b3,9);
     // 手：青灰の受けと、3本の鉤の指（上2本は動く）
@@ -4399,15 +4399,15 @@ function txTool(P,k,F,col,lv){const O=[],J=[],G=qdG(O),H=qdG(J),{DK,GY,BK,RD,AM}
   else if(k==='hand5'){ // 絵 1351：緑の角ばった手。手の甲の板、節ごとに分かれた四本指と親指
     const gn=BTM.gn,g2=BTM.g2,C=dsC(gn);txWrist(G,BTM.or,BTM.b1,0.3);dsExt(G,[[0.3,-0.2],[0.32,0.2],[0.5,0.32],[0.96,0.3],[1.12,0.16],[1.1,-0.16],[0.9,-0.24],[0.5,-0.26]],0.42,0.09,gn);
     {const K=G.tp(0.315);K.pan(0.5,0.9,-0.28,0.28,0.06,-0.04,0.04,C.hi,null,0.94);K.bolts(0.56,-0.2,0.84,-0.2,0.04,3,0.024);K.bolts(0.56,0.2,0.84,0.2,0.04,3,0.024);K.box(0.6,0.8,-0.008,0.008,0.04,0.046,C.dk);K.pan(0.62,0.78,0.04,0.14,0.02,0.04,0.07,BTM.or);}
-    for(const e of[-1,1]){const K=G.sd(e,0.42);K.pan(0.46,0.86,-0.14,0.18,0.05,-0.02,0.04,g2,null,0.93);dsBits(K,0.5,0.84,-0.1,0.14,4+lv,15+e,1,C);}
+    for(const e of[-1,1]){const K=G.sd(e,0.42);K.pan(0.46,0.86,-0.14,0.18,0.05,-0.02,0.04,g2,null,0.93);if(!ARMSTD)dsBits(K,0.5,0.84,-0.1,0.14,4+lv,15+e,1,C);}
     G.hu([[0.4,0.3,-0.36,-0.2],[1.0,0.3,-0.36,-0.2]],0.06,0.05,DK);for(const z of[-0.2,0,0.2])G.tb([[0.3,-0.22,z],[0.6,-0.4,z],[1.0,-0.3,z]],0.035,0.1,BTM.b3,7);
     G.cy([1.12,0.04,-0.42],[1.12,0.04,0.42],0.1,BTM.b1,14);// 指の付け根の軸
     [[-0.315,0.94],[-0.105,1.06],[0.105,1.04],[0.315,0.86]].forEach(([z,s])=>txFinger(H,[0,0,z],6,[-34,-40],[0.36*s,0.28*s,0.24*s],0.095,gn,BTM.b2,g2));out.jp=[1.12,0.04];
     txFinger(G,[0.56,-0.24,0.4],-38,[30,24],[0.32,0.28,0.24],0.11,gn,BTM.b2,g2);G.cy([0.52,-0.2,0.28],[0.52,-0.2,0.5],0.13,BTM.b1,14);tip=2.0;}
   else if(k==='fist'){ // 絵 1353：太い籠手の腕と、握ったままの四角い指。灰色がかった黄色
-    const c=shadeHex('#cdb684',0.98),C=dsC(c),g='#8c8e88',g2='#a8a690';txWrist(G,C.lo,BTM.b1,0.32);const E=tbPod(G,[[0.24,0.28,0,0.28],[0.34,0.4,0.02,0.42],[0.7,0.46,0.04,0.5],[1.0,0.42,0.03,0.46],[1.14,0.34,0.0,0.38]],C.c,0.8,28);E.seam(0.78,0,6.283,'#5e5234');tbBits(E,0.36,1.06,0.2,2.9,10+lv*2,7,0.9,C);tbBits(E,0.4,1.0,3.3,6.1,6,9,0.9,C);
+    const c=shadeHex('#cdb684',0.98),C=dsC(c),g='#8c8e88',g2='#a8a690';txWrist(G,C.lo,BTM.b1,0.32);const E=tbPod(G,[[0.24,0.28,0,0.28],[0.34,0.4,0.02,0.42],[0.7,0.46,0.04,0.5],[1.0,0.42,0.03,0.46],[1.14,0.34,0.0,0.38]],C.c,0.8,28);E.seam(0.78,0,6.283,'#5e5234');if(ARMSTD){for(const x of[0.4,0.7,0.86,1.02])for(let q=0;q<22;q++)E.at(x,(q+0.5)/22*6.283).bolt(0,0,-0.006,0.016);for(const a of[0.75,2.39,3.9,5.5]){const K=E.at(0.94,a);K.pan(-0.09,0.09,-0.05,0.05,0.02,-0.03,0.02,C.lo,null,0.93);}}else{tbBits(E,0.36,1.06,0.2,2.9,10+lv*2,7,0.9,C);tbBits(E,0.4,1.0,3.3,6.1,6,9,0.9,C);}
     {const K=E.at(0.62,1.57);K.pan(-0.22,0.22,-0.16,0.16,0.06,-0.04,0.06,C.hi,null,0.92);K.bolts(-0.15,0.1,0.15,0.1,0.06,3,0.026);K.pan(-0.08,0.08,-0.08,0.02,0.02,0.06,0.1,BTM.b1);}
-    for(const e of[-1,1]){const K=E.at(0.58,e>0?0.0:3.1416);K.ring(K.ci(0,0,0.17,20),K.ci(0,0,0.11,20),-0.04,0.06,g);K.poly(K.ci(0,0,0.11,18),-0.04,0.03,DK);G.tb([[0.3,-0.2,e*0.36],[0.7,-0.4,e*0.4],[1.2,-0.3,e*0.3]],0.04,0.14,e>0?'#c44a3a':BTM.b1,8);}
+    for(const e of[-1,1]){const K=E.at(0.58,e>0?0.0:3.1416);K.ring(K.ci(0,0,0.17,20),K.ci(0,0,0.11,20),-0.04,0.06,g);K.poly(K.ci(0,0,0.11,18),-0.04,0.03,DK);G.tb([[0.3,-0.2,e*0.36],[0.7,-0.4,e*0.4],[1.2,-0.3,e*0.3]],0.04,0.14,ARMSTD?'#8a4a34':e>0?'#c44a3a':BTM.b1,8);}
     G.hu([[1.08,0.34,-0.34,0.3],[1.2,0.42,-0.38,0.36],[1.46,0.42,-0.38,0.36],[1.56,0.38,-0.34,0.28]],0.1,0.08,g2);G.tp(0.365).pan(1.2,1.46,-0.32,0.32,0.05,-0.02,0.05,C.c,null,0.94);G.tp(0.415).bolts(1.33,-0.24,1.33,0.24,0,4,0.03);
     for(let q=0;q<4;q++){const z=-0.315+q*0.21,o=[0,0.04,0.03,-0.03][q];dsExt(G,[[1.46,0.3],[1.6,0.34],[1.82+o,0.22],[1.86+o,0.02],[1.78+o,-0.06],[1.46,-0.04]],0.095,0.03,q%2?C.c:C.hi,z);dsExt(G,[[1.5,-0.07],[1.82+o,-0.07],[1.84+o,-0.28],[1.74+o,-0.38],[1.46,-0.36]],0.09,0.028,g2,z);dsExt(G,[[1.3,-0.36],[1.66,-0.4],[1.64,-0.5],[1.3,-0.48]],0.08,0.025,g,z);const K=G.fc([1.855+o,0.12,z],[0,0,1],[0,1,0],[1,0,0]);K.bolt(0,0.0,-0.02,0.032);const T=G.fc([1.72,0.285,z],[0,0,1],[0.22,-0.12,0],[0.4,1,0]);T.pan(-0.06,0.06,-0.08,0.06,0.02,-0.02,0.03,g);}
     dsExt(G,[[1.22,0.02],[1.3,0.14],[1.6,0.04],[1.8,-0.12],[1.74,-0.24],[1.5,-0.2],[1.24,-0.14]],0.1,0.03,C.c,0.5);G.sd(1,0.6).bolt(1.36,-0.02,0,0.04);G.sd(1,0.6).bolt(1.62,-0.1,0,0.03);tip=1.9;}
@@ -4418,6 +4418,7 @@ function txTool(P,k,F,col,lv){const O=[],J=[],G=qdG(O),H=qdG(J),{DK,GY,BK,RD,AM}
     for(const x of[0.9,1.52,2.06]){const R=0.5;for(let q=0;q<6;q++){const a=q*1.0472+0.5236,b=a+1.0472,p=[Math.cos(a)*R,Math.sin(a)*R],u=[Math.cos(b)*R,Math.sin(b)*R],m=[(p[0]+u[0])/2,(p[1]+u[1])/2];skin(G.out,G.M,[[p,0],[u,0]].map(([w])=>{const k=0.86;return[[x-0.06,w[1],w[0]],[x+0.06,w[1],w[0]],[x+0.06,w[1]*k,w[0]*k],[x-0.06,w[1]*k,w[0]*k]];}),q%2?C.hi:gn);const N=norm([0,m[1],m[0]]),K=G.fc([x,m[1],m[0]],[1,0,0],v3.cross(N,[1,0,0]),N);K.bolt(0,0,0,0.026);}}
     for(const a of[0.5236,2.618,4.712]){const y=Math.sin(a)*0.46,z=Math.cos(a)*0.46;G.tb([[0.6,y,z],[2.12,y,z]],0.045,0,C.lo,9);}
     G.cam(1.5,0.44,0.0,0.16,0.14,0.3,BTM.or,'#3a78dc');for(const e of[-1,1])G.tb([[0.4,0.3,e*0.2],[0.7,0.52,e*0.3],[1.0,0.44,e*0.34]],0.035,0.1,e>0?'#8a4a34':DK,7);tip=2.5;}
+  if(ARMSTD)armTxFine(k,O,lv);
   P.push(...clawScale(O,F));if(J.length){out.jaw=clawScale(J,F);out.jp=out.jp.map(v=>v*F);}out.tip=tip*F;return out;}
 {const _a=armTool2,TX=new Set(['hookarm','hand5','fist','tubes']);armTool2=function(P,k,F,col,lv){return TX.has(k)?txTool(P,k,F,col,lv):_a.apply(this,arguments);};}
 
@@ -4565,7 +4566,8 @@ const seatSig=P=>{let h=P.length,q=0;for(const p of P)for(const f of p.faces)for
 {const keep=(M,ks)=>{if(!M||M.sk0)return M;M.sk0=1;for(const k in M)if(M[k]&&M[k].sp&&!ks.includes(k))M[k].sp=null;return M;};
  {const _b=buildLegMeshes;buildLegMeshes=function(){SEATKEEP++;try{return keep(_b.apply(this,arguments),['s0','s1','s2','sm']);}finally{SEATKEEP--;}};}
  {const _b=bipMeshes;bipMeshes=function(){SEATKEEP++;try{return keep(_b.apply(this,arguments),['s0','s1','s2','sm']);}finally{SEATKEEP--;}};}
- {const _a=armMeshes;armMeshes=function(p){SEATKEEP++;let M;try{M=_a.apply(this,arguments);}finally{SEATKEEP--;}if(M.sk0)return M;
+ {const _a=armMeshes;armMeshes=function(p){SEATKEEP++;let M;try{M=_a.apply(this,arguments);}finally{SEATKEEP--;}if(M.sk0)return M;if(ARMSTD)return keep(M,[]); // 作り直した腕の装甲は、枠の足で芯まで届くように作ってある（js/arm-std.js）
+   
    const a0=p.la||'',a1=p.la1==='none'?'':p.la1||a0;if(M.la)M.la=[a0?laFit(M.s0,a0,0,M.len[0],M.w[0]):null,a1?laFit(M.s1,a1,1,M.len[1],M.w[1]):null];
    // 袖・手のひら
    const tool=(M.tool&&M.tool.sp||[]).concat(M.base&&M.base.sp||[]);
