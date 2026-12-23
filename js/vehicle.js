@@ -1680,7 +1680,7 @@ function drawOverlay(){
         const g=ctx.createRadialGradient(s[0],s[1],0,s[0],s[1],r);const gc=p.gc||'255,190,110';g.addColorStop(0,`rgba(${gc},${Math.min(1,0.3*TN.glwK*NIGHT*p.glow)})`);g.addColorStop(1,`rgba(${gc},0)`);ctx.fillStyle=g;ctx.fillRect(s[0]-r,s[1]-r,r*2,r*2);}
       ctx.globalCompositeOperation='source-over';}
     drawLabels();
-  }else if(NIGHT>0.25){
+  }else if(NIGHT>0.25&&!cineUse()){ // 映画の風景では、灯りは js/cine.js が奥行きを見て照らす
     ctx.globalCompositeOperation='lighter';
     for(const s of[-1,1]){const a=projPt(vtx([FRONT*(L/2+1.4),effClear()+0.6,s*(W/2-0.2)]));if(!a)continue;const b=projPt([FRONT*(L/2+9),0,s*(W/2+1.2)]);if(!b)continue;const R=Math.hypot(b[0]-a[0],b[1]-a[1])*0.9;
       const g=ctx.createRadialGradient(b[0],b[1],0,b[0],b[1],R);g.addColorStop(0,`rgba(255,230,170,${0.22*TN.glwK*NIGHT})`);g.addColorStop(1,'rgba(255,230,170,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(b[0],b[1],R,0,7);ctx.fill();}
@@ -1706,10 +1706,10 @@ function drawLabels(){
 const armMul=v=>ARMHF[v.h==null?1:v.h]*ARMTH[v.t==null?1:v.t]*(v.sz?v.sz*v.sz:1);
 let STATS={weight:0,pitch:0,roll:0};
 function calcStats(){
-  let wt=(SIZES[sizeKey]&&sizeKey!=='C'?SIZES[sizeKey].base:cyFrame()?L*W*0.04:Math.round(L*W*0.17)),mx=0,mz=0,sup=2,dem=0,cf=0,beds=0,rooms=0,balc=0,floors=0;lampCount=0;
+  let wt=(SIZES[sizeKey]&&sizeKey!=='C'?SIZES[sizeKey].base:cyFrame()?L*W*0.04:Math.round(L*W*0.17)),wBase=wt,wRm=0,wDk=0,wIt=0,mx=0,mz=0,sup=2,dem=0,cf=0,beds=0,rooms=0,balc=0,floors=0;lampCount=0;
   const has={};
-  for(let k=0;k<MAXLV;k++){let any=false;for(let j=0;j<W;j++)for(let i=0;i<L;i++){const c=LV[k][j*L+i];if(!c)continue;const w=g2w(i+0.5,j+0.5);const m=c===1?0.8:cyFrame()&&k===0?0.04:0.3;wt+=m;mx+=m*w[0];mz+=m*w[1];if(c===1){rooms++;any=true;}else balc++;}if(any)floors++;}
-  for(const o of items){const d=ITEMS[o.t];const zk=wszOf(o),c=l2g(o,d.w*zk/2,d.d*zk/2),w=g2w(c[0],c[1]);const iw=d.wt*cargoN(o)*zk*zk;wt+=iw;mx+=iw*w[0];mz+=iw*w[1];
+  for(let k=0;k<MAXLV;k++){let any=false;for(let j=0;j<W;j++)for(let i=0;i<L;i++){const c=LV[k][j*L+i];if(!c)continue;const w=g2w(i+0.5,j+0.5);const m=c===1?0.8:cyFrame()&&k===0?0.04:0.3;wt+=m;if(c===1)wRm+=m;else wDk+=m;mx+=m*w[0];mz+=m*w[1];if(c===1){rooms++;any=true;}else balc++;}if(any)floors++;}
+  for(const o of items){const d=ITEMS[o.t];const zk=wszOf(o),c=l2g(o,d.w*zk/2,d.d*zk/2),w=g2w(c[0],c[1]);const iw=d.wt*cargoN(o)*zk*zk;wt+=iw;wIt+=iw;mx+=iw*w[0];mz+=iw*w[1];
     if(d.pw<0)sup+=-d.pw;else dem+=d.pw;cf+=d.cf;if(d.lamp&&o.lv===curLv)lampCount++;if(d.use&&d.use.kind==='sleep')beds+=d.use.slots.length;has[o.t]=(has[o.t]||0)+1;}
   ARM.forEach(m=>m.forEach((v,key)=>{const a=ARMSTYLES[v.st];if(!a)return;const [i,j,d]=parseKey(key);const x=(d===0?i+1:i+0.5)-L/2,z=(d===1?j+1:j+0.5)-W/2;const aw=a.wt*armMul(v);wt+=aw;mx+=aw*x;mz+=aw*z;}));
   // 装甲床（重いが防護になる）と防護力
@@ -1718,7 +1718,7 @@ function calcStats(){
   // 外壁の形：中まで詰まった塊なので、出っぱりの量に合わせて重さと防護力が増える
   let wsW=0;SKIN.forEach(m=>m.forEach((v,key)=>{const w=wsMass(v.ws);if(!w)return;const [i,j,d]=parseKey(key);const x=(d===0?i+1:i+0.5)-L/2,z=(d===1?j+1:j+0.5)-W/2;wt+=w;mx+=w*x;mz+=w*z;wsW+=w;}));
   let waW=0;SKIN.forEach(m=>m.forEach((v,key)=>{const w=wsArmMass(v.wa);if(!w)return;const [i,j,d]=parseKey(key);const x=(d===0?i+1:i+0.5)-L/2,z=(d===1?j+1:j+0.5)-W/2;wt+=w;mx+=w*x;mz+=w*z;waW+=wsArmMass(v.wa,'arm');}));
-  if(Array.isArray(CFG.bs))for(const s of CFG.bs){if(!isWpnS(s))continue;const d=ITEMS[EDGET[s.e].w],z=s.sz||1,w=d.wt*z*z,P=s.P||[0,0,0];wt+=w;mx+=w*P[0];mz+=w*P[2];}   // 面に付けた武装の重さ
+  if(Array.isArray(CFG.bs))for(const s of CFG.bs){if(!isWpnS(s))continue;const d=ITEMS[EDGET[s.e].w],z=s.sz||1,w=d.wt*z*z,P=s.P||[0,0,0];wt+=w;wIt+=w;mx+=w*P[0];mz+=w*P[2];}   // 面に付けた武装の重さ
   const defense=Math.round(armW*10+armF*4+wsW*6+waW*10);
   const cx=mx/wt,cz=mz/wt;const nx=cx/(L/2),nz=cz/(W/2);
   // 行けない階
@@ -1746,7 +1746,9 @@ function calcStats(){
   const mineRate=Math.round(((drills?drills*6*(0.5+0.5*Math.min(1,outr/(2*drills))):0)+armMine)*10)/10;if(outr>=2)lift=Math.round(lift*1.25);
   const bigLoad=cranes?big:0,full=(bigLoad*14+small*1.5+bulk+liquid*0.9+radCap);
   const cargo={radCap,bulk:Math.round(bulk),liquid:Math.round(liquid),drills,outr,hoppers,mineRate,arms,armMine,armDig,big:Math.round(big*10)/10,small:Math.round(small*10)/10,cranes,lift,rate:Math.round(rate*10)/10,loadMin:(cranes?Math.round((big*4+small*1.5)/Math.max(0.5,rate)):Math.round(small*3))+Math.round(bulk*(hoppers?0.4:cranes?1.2:3)+liquid*0.3),fullWt:Math.round(full*10)/10};
-  STATS={cargo,fire,defense,armF,weight:wt,cx,cz,nx,nz,pitch:-nx*0.09,roll:nz*0.12,sup,dem,cf,beds,has,rooms,balc,floors,unreach};
+  // 重心は上のもとの数字のまま。車両の重さは WTK の割合を掛けた物（細い骨組みの二輪・トライクは、もとから軽いのでそのまま）
+  const K=WTK,wReal=cyFrame()?wt:wBase*K.base+wRm*K.room+wDk*K.deck+wIt*K.item+(wt-wBase-wRm-wDk-wIt)*K.arm;
+  STATS={cargo,fire,defense,armF,weight:wReal,cx,cz,nx,nz,pitch:-nx*0.09,roll:nz*0.12,sup,dem,cf,beds,has,rooms,balc,floors,unreach};
 }
 const LVNAME=k=>k>=MAXLV?'屋上':(k+1)+'F';
 let SIDETAB='概要';
@@ -2602,18 +2604,18 @@ document.querySelectorAll('#cFree button').forEach(b=>b.onclick=()=>{CFG.freeEdi
 // hp=出力（馬力）、gen=発電、fuel=燃料の種類（fuel=燃料 / oil=原油そのまま / rad=放射性物質 / none=不要）
 // use=1km走るのに使う量、tank=内蔵タンク（kL。燃料だけ）、wt=重さ(t)、price=値段(Cr)
 const ENGINES={
-  apu:{name:'補助発電機',w:1,d:1,hp:0,gen:8,fuel:'fuel',use:0,idle:0.004,tank:0.5,wt:0.6,price:300,h:0.5,kind:'apu',col:'#c8a030',desc:'走る力は無いが、小さくて電気を作れる'},
-  i4:{name:'直列4気筒ディーゼル',w:2,d:1,hp:320,low:1,up:1.1,gen:6,fuel:'fuel',use:0.016,idle:0.003,tank:2,wt:1.8,price:900,h:0.7,kind:'inline',cyl:4,col:'#4a6a8a',desc:'小さな車両向け。軽くて燃費が良い'},
-  i6:{name:'直列6気筒ディーゼル',w:3,d:1,hp:520,low:1.1,up:1,gen:10,fuel:'fuel',use:0.026,idle:0.004,tank:3,wt:2.8,price:1600,h:0.75,kind:'inline',cyl:6,col:'#4a7a5a',desc:'細長く、履帯の間に収めやすい標準型'},
-  boxer:{name:'水平対向8気筒',w:2,d:2,hp:600,low:1,up:1.1,gen:10,fuel:'fuel',use:0.034,idle:0.005,tank:3,wt:3.0,price:2000,h:0.5,kind:'boxer',cyl:4,col:'#8a8a84',desc:'背が低く、車高の低い車両でも地面に当たらない'},
-  v8:{name:'V型8気筒ディーゼル',w:3,d:2,hp:800,low:1,up:1,gen:20,fuel:'fuel',use:0.04,idle:0.006,tank:4,wt:4.2,price:2800,h:0.8,kind:'vee',cyl:4,col:'#8a6a3a',desc:'中型車両の定番。力と発電のつり合いが良い'},
-  radial:{name:'星型9気筒',w:2,d:2,hp:700,low:0.95,up:1.15,gen:8,fuel:'fuel',use:0.045,idle:0.006,tank:3,wt:2.6,price:2400,h:0.9,kind:'radial',cyl:9,col:'#7a5a4a',desc:'軽いわりに力がある。燃料をよく食う'},
-  v12:{name:'V型12気筒ディーゼル',w:4,d:2,hp:1500,low:1.1,up:0.95,gen:30,fuel:'fuel',use:0.07,idle:0.008,tank:8,wt:7.5,price:5200,h:0.85,kind:'vee',cyl:6,col:'#a04a3a',desc:'大型車両向けの主機関'},
-  marine:{name:'重油2ストローク機関',w:5,d:2,hp:2200,low:1.4,up:0.6,gen:26,fuel:'oil',use:0.1,idle:0.01,tank:0,wt:14,price:6000,h:1.0,kind:'marine',cyl:5,col:'#5a6a52',desc:'船の機関。とても重いが、掘った原油をそのまま燃やせる（液体タンクの原油を使う）'},
-  turbine:{name:'ガスタービン',w:4,d:1,hp:1800,low:0.8,up:0.7,gen:14,fuel:'fuel',use:0.13,idle:0.02,tank:6,wt:2.4,price:7000,h:0.6,kind:'turbine',col:'#b8bcc0',desc:'細くて軽く大出力。ただし燃料を大量に使う'},
-  x24:{name:'X型24気筒',w:4,d:3,hp:3000,low:1.15,up:0.85,gen:40,fuel:'fuel',use:0.15,idle:0.012,tank:12,wt:13,price:11000,h:0.95,kind:'vee',cyl:6,x4:1,col:'#3a3a40',desc:'巨大車両用。4列の気筒を持つ怪物'},
-  motor:{name:'蓄電モーター',w:2,d:1,hp:260,low:1.3,up:1.5,gen:-8,fuel:'none',use:0,idle:0,tank:0,wt:2.2,price:2200,h:0.55,kind:'motor',col:'#c87a3a',desc:'燃料が要らない。代わりに電力を8使う（発電機や太陽光で補う）'},
-  reactor:{name:'小型原子炉',w:4,d:3,hp:4000,low:1.2,up:0.8,gen:60,fuel:'rad',use:0.0004,idle:0.00005,tank:0,wt:26,price:30000,h:1.0,kind:'reactor',col:'#6a7a80',desc:'放射性物質をほんの少し使うだけで、莫大な力と電気を生む（遮蔽コンテナの放射性物質を使う）'}};
+  apu:{name:'補助発電機',w:1,d:1,hp:0,gen:8,fuel:'fuel',use:0,idle:0.004,tank:0.5,wt:0.3,price:300,h:0.5,kind:'apu',col:'#c8a030',desc:'走る力は無いが、小さくて電気を作れる'},
+  i4:{name:'直列4気筒ディーゼル',w:2,d:1,hp:320,low:1,up:1.1,gen:6,fuel:'fuel',use:0.016,idle:0.003,tank:2,wt:0.6,price:900,h:0.7,kind:'inline',cyl:4,col:'#4a6a8a',desc:'小さな車両向け。軽くて燃費が良い'},
+  i6:{name:'直列6気筒ディーゼル',w:3,d:1,hp:520,low:1.1,up:1,gen:10,fuel:'fuel',use:0.026,idle:0.004,tank:3,wt:0.9,price:1600,h:0.75,kind:'inline',cyl:6,col:'#4a7a5a',desc:'細長く、履帯の間に収めやすい標準型'},
+  boxer:{name:'水平対向8気筒',w:2,d:2,hp:600,low:1,up:1.1,gen:10,fuel:'fuel',use:0.034,idle:0.005,tank:3,wt:1,price:2000,h:0.5,kind:'boxer',cyl:4,col:'#8a8a84',desc:'背が低く、車高の低い車両でも地面に当たらない'},
+  v8:{name:'V型8気筒ディーゼル',w:3,d:2,hp:800,low:1,up:1,gen:20,fuel:'fuel',use:0.04,idle:0.006,tank:4,wt:1.5,price:2800,h:0.8,kind:'vee',cyl:4,col:'#8a6a3a',desc:'中型車両の定番。力と発電のつり合いが良い'},
+  radial:{name:'星型9気筒',w:2,d:2,hp:700,low:0.95,up:1.15,gen:8,fuel:'fuel',use:0.045,idle:0.006,tank:3,wt:0.9,price:2400,h:0.9,kind:'radial',cyl:9,col:'#7a5a4a',desc:'軽いわりに力がある。燃料をよく食う'},
+  v12:{name:'V型12気筒ディーゼル',w:4,d:2,hp:1500,low:1.1,up:0.95,gen:30,fuel:'fuel',use:0.07,idle:0.008,tank:8,wt:2.6,price:5200,h:0.85,kind:'vee',cyl:6,col:'#a04a3a',desc:'大型車両向けの主機関'},
+  marine:{name:'重油2ストローク機関',w:5,d:2,hp:2200,low:1.4,up:0.6,gen:26,fuel:'oil',use:0.1,idle:0.01,tank:0,wt:9,price:6000,h:1.0,kind:'marine',cyl:5,col:'#5a6a52',desc:'船の機関。とても重いが、掘った原油をそのまま燃やせる（液体タンクの原油を使う）'},
+  turbine:{name:'ガスタービン',w:4,d:1,hp:1800,low:0.8,up:0.7,gen:14,fuel:'fuel',use:0.13,idle:0.02,tank:6,wt:1.2,price:7000,h:0.6,kind:'turbine',col:'#b8bcc0',desc:'細くて軽く大出力。ただし燃料を大量に使う'},
+  x24:{name:'X型24気筒',w:4,d:3,hp:3000,low:1.15,up:0.85,gen:40,fuel:'fuel',use:0.15,idle:0.012,tank:12,wt:5.5,price:11000,h:0.95,kind:'vee',cyl:6,x4:1,col:'#3a3a40',desc:'巨大車両用。4列の気筒を持つ怪物'},
+  motor:{name:'蓄電モーター',w:2,d:1,hp:260,low:1.3,up:1.5,gen:-8,fuel:'none',use:0,idle:0,tank:0,wt:0.9,price:2200,h:0.55,kind:'motor',col:'#c87a3a',desc:'燃料が要らない。代わりに電力を8使う（発電機や太陽光で補う）'},
+  reactor:{name:'小型原子炉',w:4,d:3,hp:4000,low:1.2,up:0.8,gen:60,fuel:'rad',use:0.0004,idle:0.00005,tank:0,wt:12,price:30000,h:1.0,kind:'reactor',col:'#6a7a80',desc:'放射性物質をほんの少し使うだけで、莫大な力と電気を生む（遮蔽コンテナの放射性物質を使う）'}};
 RES.fuel={name:'燃料',tier:1,unit:'kL',fuelres:1,col:'#d0a040'};PRICE.fuel=45;
 Object.assign(CITYMUL['鉄塔市ヴァラ'],{fuel:0.85});Object.assign(CITYMUL['南の検問所'],{fuel:1.3});
 if(INV.fuel==null)INV.fuel=3;
@@ -4485,8 +4487,8 @@ function feetHalf(P,cx,cz){let lo=Infinity,hi=-Infinity;if(P.length<3)return 0;c
   return Math.max(0.05,Math.min(hi-cz,cz-lo));}
 // 幅1〜2マスの小さい車両の重心の高さ：足回り・エンジン・車台・部屋・載せた物の重さから
 function smallCG(){const cl=effClear();let w=0,m=0;const add=(t,y)=>{w+=t;m+=t*y;};const g=STATS.gear;if(g)add(g.wt,legMode()?cl*0.8:tireMode()?Math.max(0.2,...tirePts().map(q=>q.R)):TK.top*0.5);
-  for(const e of engList())add(ENGINES[e.t].wt,cl);add(L*W*0.35,(cl+FY)/2);for(let k=0;k<MAXLV;k++)for(const v of LV[k])if(v)add(v===1?0.8:0.3,lvY(k)+(v===1?1:0));
-  for(const o of items)add(ITEMS[o.t].wt*cargoN(o)*wszOf(o)**2+(/^(saddle|pillion)/.test(o.t)?0.1:0),lvY(o.lv)+(o.oy||0)+0.5);return w>0?m/w:1;}
+  const K=cyFrame()?{base:1,room:1,deck:1,item:1}:WTK;for(const e of engList())add(ENGINES[e.t].wt,cl);add(L*W*0.35*K.base,(cl+FY)/2);for(let k=0;k<MAXLV;k++)for(const v of LV[k])if(v)add(v===1?0.8*K.room:0.3*K.deck,lvY(k)+(v===1?1:0));
+  for(const o of items)add(ITEMS[o.t].wt*K.item*cargoN(o)*wszOf(o)**2+(/^(saddle|pillion)/.test(o.t)?0.1:0),lvY(o.lv)+(o.oy||0)+0.5);return w>0?m/w:1;}
 let MHC=null;function mobHalf(){if(MHC&&MHC.st===STATS&&MHC.W===W)return MHC.v;const f=feetHalf(mobFeet(),STATS.cx||0,STATS.cz||0),v=typeof cyKind==='function'&&cyKind()==='three'?f:Math.max(W*0.5,f);MHC={st:STATS,W,v};return v;}
 // 重心の高さと幅・長さから、どこまで傾いても倒れないか（度）と、登れる坂（度）
 function mobLimits(){const M=MOB[mobKind()];let hc=FY+LH*0.6;try{const me=W<3?null:cbMe();hc=me?(me.FY+me.H)/2*0.85:W<3?smallCG():hc;}catch(e){}

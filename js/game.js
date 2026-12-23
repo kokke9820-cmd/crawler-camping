@@ -730,7 +730,17 @@ vec3 landCol(vec3 n,float vk){float d=distance(vWorld,uEye);vec3 c;vec3 nl=norma
       c=landLit(a,n,q,vWorld,d,ao);if(ob>.01&&vTx.x!=2.)c+=uSC*ob*pow(max(dot(reflect(-normalize(uEye-vWorld),q),uSun),0.),22.)*.22*landSh(vWorld,n)*step(.001,dot(n,uSun));}}
   return mix(grade(c),uFog,airT(d,vWorld.y-uEye.y));}
 // 運転中の車両：風景と同じ日の向き・影で照らす
-vec3 vehLit(vec3 a,vec3 n){float nl=max(0.,dot(n,uSun)),s=nl>.001?landSh(vWorld,n):0.;return a*uLight*(uAmb*(.98+.34*n.y)+vec3(uTn[7].z)+uSC*.78*nl*s)*uTn[7].y;}
+vec3 vehLit(vec3 a,vec3 n){float nl=max(0.,dot(n,uSun)),s=nl>.001?landSh(vWorld,n):0.;vec3 am=uAmb*(.98+.34*n.y)+vec3(uTn[7].z),ad=vec3(0.);
+  // 映画の風景（js/cine.js）：車体も砂と同じ空気の中に置く。強さ uCv は調整パネルの cnVeh。塗装の色は残し、砂は上を向く面とすそにだけ薄くかぶせる
+  if(uCv>.01){vec3 V=normalize(uEye-vWorld);float k=min(uCv,1.5),k1=min(k,1.),y=max(vWorld.y,0.),dn=.5-.5*n.y,lo=1.-smoothstep(0.,6.,y),hm=uHu>.5?0.:1.;
+    vec4 T=textureLod(uN1,vLoc.xz/11.+vLoc.y*vec2(.071,.053),2.);float st=textureLod(uN1,vec2((vLoc.x+vLoc.z)/2.3,vLoc.y/14.),1.).b,m=T.r*.55+st*.45; // st＝雨と風で縦に流れた砂のむら
+    float ds=clamp(smoothstep(.40,.95,n.y)*(.18+.62*smoothstep(.36,.62,T.r))+(1.-smoothstep(.0,3.4,y+(m-.5)*3.))*.42,0.,.46)*hm*k;
+    float l=dot(a,vec3(.3,.59,.11));a=mix(a*(1.+(m-.5)*.22*hm*k),vec3(.80,.60,.40)*(.44+.66*l),ds);                  // うっすらかぶった砂
+    float sd=dot(n.xz,normalize(uSun.xz+vec2(1e-4)));                                                               // 日の側の空は明るく、反対側は暗い：影の中の面にも向きの差が出る
+    vec3 sky=uAmb*mix(vec3(.80,.80,.84),vec3(1.10,1.07,1.02),clamp(.5+.42*sd+.38*n.y,0.,1.))*(1.-.22*lo*dn);am=mix(am,sky,k1);
+    am+=uSC*vec3(.62,.40,.23)*(.30+.22*max(uSun.y,0.))*dn*(.25+.75*lo)*(.75+.25*sd)*k;                              // 日の当たる砂からの照り返し（低い所ほど強い）
+    if(s>0.){float bk=max(dot(-V,uSun),0.),fr=pow(1.-max(dot(n,V),0.),3.);ad=uSC*s*(pow(max(dot(reflect(-V,n),uSun),0.),14.)*(.08+.55*bk)+fr*bk*.9)*smoothstep(0.,.12,nl)*k*(1.-ds);}} // 逆光のとき、日をかすめる面とふちが光る
+  return (a*(am+uSC*.78*nl*s)+ad)*uLight*uTn[7].y;}
 void main(){
   vec2 tdx=dFdx(vTx),tdy=dFdy(vTx);
   // 脚・腕などは部屋の中に入る部分を描かない（作者の指示 2026-12-16）
@@ -1063,7 +1073,7 @@ function glFrame(sky){if(BAYH.on())sky=Object.assign({},sky,{light:BAYH.light(sk
   // 共通の値
   setMainCommon(sky);
   // ---- 荒野 ----
-  PERF.cat='地面・景色';const BY=BAYH.on();/* 工房の部屋（js/bay.js） */penBegin(sky,fa,V);
+  PERF.cat='地面・景色';const BY=BAYH.on();/* 工房の部屋（js/bay.js） */cineBegin(sky,fa);penBegin(sky,fa,V);
   if(DRIVE.on){if(!GM.roadl)GM.roadl=fillMesh(mkMesh(),roadLineParts(),{});GM.city=GM.city||[];GM.ruin=GM.ruin||[];
     if(LN&&!landTC())TER.dirty=false;else if(TER.dirty||!GM.rocks||(!LN&&!GM.terrain)){GM.rocks=fillMesh(GM.rocks||mkMesh(),rockParts(TER.cx,TER.cz,720),{});if(!LN||landTC())GM.marks=fillMesh(GM.marks||mkMesh(),markParts(TER.cx,TER.cz,1150),{});if(!LN){const T=buildTerrainArrays(TER.cx,TER.cz);GM.terrain=GM.terrain||mkMesh();gl.bindBuffer(gl.ARRAY_BUFFER,GM.terrain.tri.buf);gl.bufferData(gl.ARRAY_BUFFER,T,gl.STATIC_DRAW);GM.terrain.tri.count=T.length/STRIDE;}TER.dirty=false;}
     const WM=worldMatrix();useMain(sky.light,true);gl.uniform1f(PM.u.uTravel,0);const vgN=(MAP.draws||[]).find(q=>(q.own&&Math.hypot(q.x-VEH.x,q.z-VEH.z)<1500)||(q===TAL.c&&Math.hypot(q.x-VEH.x,q.z-VEH.z)<2600));const rkF=vgN?null:rkFog();{const fd=vgN?[0,1e4]:rkF||fogD(),ew=eyeWorld();gl.uniform4f(PM.u.uHole,TER.cx,TER.cz,TER.RAD-TER.STEP,fd[0]+fd[1]*0.8775-8);gl.uniform2f(PM.u.uHoleE,ew[0],ew[1]);}if(vgN)gl.uniform2fv(PM.u.uFogD,[(vgN.f0||420)-(WX.fk||0)*((vgN.f0||420)+1250),(vgN.f1||vgN.far*2.4)*(1-0.93*(WX.fk||0))]);if(LN){const g0=LAND.G[0].live;gl.uniform4f(PM.u.uHole,g0[0],g0[1],g0[2]-LAND.G[0].S,1e9);landTerrain(sky,WM);}if(rkF)gl.uniform2fv(PM.u.uFogD,rkF);if(!LN)drawMesh(GM.terrain,WM);if(vgN||rkF){gl.useProgram(PM.p);gl.uniform2fv(PM.u.uFogD,fogD());}if(typeof courseDraw==='function')courseDraw(WM);if(LN&&!landTC())rocksDraw(WM);else drawMesh(GM.rocks,WM);if(LN&&!landTC()){debDraw(sky,WM);marksDraw(WM);}else if(GM.marks&&PM.u.uFogD){const wk=WX.fk||0;gl.useProgram(PM.p);gl.uniform1f(PM.u.uFogOn,1);gl.uniform2fv(PM.u.uFogD,[150-wk*1400,MARKFOG[1]*(1-0.9*wk)*1.35/0.88]);drawMesh(GM.marks,WM);gl.useProgram(PM.p);gl.uniform1f(PM.u.uFogOn,CURFOG);gl.uniform2fv(PM.u.uFogD,fogD());}if(PM.u.uFogD)rkDraw(WM);if(!LN)drawMesh(GM.roadl,WM);
@@ -1088,7 +1098,7 @@ function glFrame(sky){if(BAYH.on())sky=Object.assign({},sky,{light:BAYH.light(sk
     gl.bindBuffer(gl.ARRAY_BUFFER,sprVAO.buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(A),gl.DYNAMIC_DRAW);
     gl.depthMask(false);gl.bindVertexArray(sprVAO.vao);gl.drawArrays(gl.TRIANGLES,0,A.length/10);gl.depthMask(true);
   }
-  gl.bindVertexArray(null);
+  gl.bindVertexArray(null);cineEnd(sky);// 映画の風景の仕上げ（js/cine.js）
 }
 function renderCrewList(){const el=document.getElementById('crewList');if(!el)return;
   el.innerHTML=crew.map(c=>`<div class="crew"><i style="background:${c.col}"></i>${c.name}<span>${c.job?JOBS[c.job].name:'休み'}・${LVNAME(crewLv(c))}・${c.label||'…'}</span></div>`).join('')+`<button style="margin-top:6px;width:100%" onclick="openCrewP(CITYUI.open?CITYUI.city:null)">👥 仕事を振り分ける</button>`;}
@@ -1241,7 +1251,7 @@ function driveInput(){let t=0,s=0;if(CITYUI.open)return[0,0];const k=x=>DPAD.has
   if(k('u')||HELD.has('panF'))t+=1;if(k('d')||HELD.has('panB'))t-=1;if(k('l')||HELD.has('panL'))s-=1;if(k('r')||HELD.has('panR'))s+=1;if(DPS!=null)s+=DPS;return[clamp(t,-1,1),clamp(s,-1,1)];}
 // 時間の速さ（×1・×4・×15）に合わせて移動も速くする。速すぎて岩を通り抜けないよう細かく分けて進める
 const DRIVE_TEST=2.2; // 試験用：移動を速めにする倍率
-function driveUpdate(dt){if(!DRIVE.on)return;siteTick(dt*GAMESPEED()/60,timeScale?dt:0);const tot=dt*(typeof timeScale!=='undefined'?timeScale:1);const n=Math.max(1,Math.ceil(tot/0.05));for(let q=0;q<n;q++)driveStep(tot/n,q===n-1);}
+function driveUpdate(dt){if(!DRIVE.on)return;siteTick(dt*GAMESPEED()/60,timeScale?dt:0);const tot=dt*(typeof timeScale!=='undefined'?timeScale:1);const n=Math.max(1,Math.ceil(tot/0.05),Math.min(40,Math.ceil(Math.abs(VEH.v||0)*tot/4)));/* 速いときは細かく分けて、岩をすり抜けないようにする */for(let q=0;q<n;q++)driveStep(tot/n,q===n-1);}
 function driveStep(dt,last){const [t0,s0]=driveInput();let t=t0,s=s0,q0=lwInput();DEP.busy=false;if((t0||s0||q0)&&(DEP.v>0.02||DEP.dig||DEP.arms)){for(const G of Object.values(DEP.g))G.on=false;if(DEP.dig||DEP.arms){DEP.dig=false;DEP.arms=false;funcRender();}if(DEP.v>0.02){t=0;s=0;q0=0;DEP.busy=true;}}
   const st=SURF[surfAt(VEH.x,VEH.z)];const [fx,fz]=fwdW();
   const L2=L/2,gF=groundH(VEH.x+fx*L2,VEH.z+fz*L2),gB=groundH(VEH.x-fx*L2,VEH.z-fz*L2);const grade=(gF-gB)/L;
@@ -1889,8 +1899,8 @@ pdApply();pdScan();afterLoad(()=>setInterval(pdScan,600));
   {const wb=document.createElement('button');wb.textContent='▣ 小窓を1つずつ変える（大きさ・場所・畳む）';wb.onclick=()=>winMoveUi();menu.appendChild(wb);}
   {const rb=document.createElement('button');rb.textContent='▣ 小窓の大きさ・場所・畳みを全部元に戻す';rb.id='bWinReset';rb.onclick=()=>{if(WUNDO){winUndoReset();toast('小窓を、戻す前の姿にしました');}else{winResetAll();toast('小窓を最初の大きさと場所に戻しました。「≡」の同じ所で取り消せます');}};menu.appendChild(rb);}
   {const pb=document.createElement('button');pb.textContent='📊 重さを測る';pb.onclick=()=>perfToggle();menu.appendChild(pb);}
-  {const pb=document.createElement('button'),tx=()=>pb.textContent='🖋 ペン画の風景：'+(PEN.on?'オン':'オフ');tx();pb.onclick=()=>{penToggle();tx();toast(PEN.on?'運転中の風景をペン画にします':'風景を元の見た目に戻しました');};menu.appendChild(pb);}
-  {const pb=document.createElement('button'),tx=()=>pb.textContent='🎨 車両の水彩：'+(PEN.veh?'オン':'オフ');tx();pb.onclick=()=>{penVehToggle();tx();toast(PEN.veh?'運転中の車両にも水彩とペン画の効果を付けます':'車両を元の見た目に戻しました');};menu.appendChild(pb);}
+  {const pb=document.createElement('button'),tx=()=>pb.textContent='🎬 風景の見せ方：'+lookName();afterLoad(tx);pb.onclick=()=>{lookSet(LOOKS[(LOOKS.findIndex(l=>l[0]===LOOK)+1)%LOOKS.length][0]);tx();toast('運転中の風景を「'+lookName()+'」の見せ方にします');};menu.appendChild(pb);}
+  {const pb=document.createElement('button'),tx=()=>pb.textContent='🎨 車両の水彩：'+(PEN.veh?'オン':'オフ');tx();pb.onclick=()=>{penVehToggle();tx();toast(PEN.veh?(cineUse()?'車両の水彩をオンにしました。風景の見せ方が「ペン画」か「ふつう」のときに付きます':'運転中の車両にも水彩とペン画の効果を付けます'):'車両を元の見た目に戻しました');};menu.appendChild(pb);}
   {const tb2=document.createElement('button');tb2.textContent='🏠 タイトル画面へ';tb2.onclick=()=>{save();try{sessionStorage.removeItem('crawlerMode');sessionStorage.removeItem('crawlerNoTitle');}catch(e){}location.reload();};menu.appendChild(tb2);}
   const close=()=>{menu.style.display='none';};
   bm.onclick=e=>{e.stopPropagation();if(menu.style.display==='flex'){close();return;}const r=bm.getBoundingClientRect();menu.style.display='flex';menu.style.top=(r.bottom+6)+'px';menu.style.right=Math.max(8,innerWidth-r.right)+'px';};

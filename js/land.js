@@ -33,7 +33,7 @@ function ldCol(x,z,t,h,ny,S){if(t===255){const d=clamp(-lakeSDw(x,z)/500,0,1);re
     if(TAL.c){const tk=1-smooth01((Math.hypot(x-TAL.c.x,z-TAL.c.z)-1900)/700);if(tk>0)base=lerp3(base,[206,152,100],tk*0.9);}}
   // チャルカムの湖のまわり：岸に近いほど草の緑が混ざる
   if(CHL.c&&Math.hypot(x-CHL.c.x,z-CHL.c.z)<6200){const sd=lakeSDw(x,z);if(sd>0&&sd<900){const k=(1-sd/900)*clamp(0.55+fbm(x/90,z/90,913,3)*1.5,0,1);base=lerp3(base,[134,146,78],k*0.75);}}
-  {const f=chkField(x,z)||(S>24?null:gpAt(x,z)); /* 泉や広場の色は、粗い輪（96m以上）では使わない（1点が大きな帯に広がるため） */if(f)return lerp3(base,f[0],Math.min(1,f[1])).map(c=>c/255);}
+  {const f=chkField(x,z)||(S>24?null:gpAt(x,z)); /* 泉や広場の色は、粗い輪（96m以上）では使わない（1点が大きな帯に広がるため） */if(f)return lerp3(base,f[0],Math.min(1,f[1])*(S>24?0.28:1)).map(c=>c/255);}
   if(MAP.mkg){const sl=rkSoil(x,z);if(sl)base=lerp3(base,sl[0],sl[1]);}
   let v=1+fbm(x/420,z/420,331,2)*0.09;
   if(!own&&!trs&&t!==SURF_DSOFT&&t!==SURF_BIO.dune&&ny<0.9&&(t!==SURF_BIO.salt||ny<0.75)){const k=clamp((0.9-ny)/0.24,0,1);base=lerp3(base,[158,112,78],k*0.75);}
@@ -56,7 +56,9 @@ function ldSmooth(parts,arc){const M=new Map(),key=q=>Math.round(q[0]*4)*8388608
 function ldTownMask(n,c,parts){ldSmooth(parts,!!ARC.s&&Math.hypot(c.x-ARC.s.x,c.z-ARC.s.z)<5);let R=0;for(const p of parts)for(const f of p.faces)if(f.gd)for(const q of f.v)R=Math.max(R,Math.abs(q[0]-c.x),Math.abs(q[2]-c.z));if(!R)return;const s=40,N=Math.ceil(R*2/s)+2,x0=c.x-N*s/2,z0=c.z-N*s/2,A=new Uint8Array(N*N);
   for(const p of parts)for(const f of p.faces){if(!f.gd)continue;const v=f.v;for(let t=1;t+1<v.length;t++){const a=v[0],b=v[t],d=v[t+1],m=Math.max(1,Math.ceil(Math.max(Math.hypot(b[0]-a[0],b[2]-a[2]),Math.hypot(d[0]-a[0],d[2]-a[2]))/(s*0.45)));
     for(let i=0;i<=m;i++)for(let j=0;j<=m-i;j++){const u=i/m,w=j/m,x=a[0]+(b[0]-a[0])*u+(d[0]-a[0])*w,z=a[2]+(b[2]-a[2])*u+(d[2]-a[2])*w,X=Math.floor((x-x0)/s),Z=Math.floor((z-z0)/s);if(X>=0&&Z>=0&&X<N&&Z<N)A[Z*N+X]=1;}}}
-  const B=new Uint8Array(N*N);for(let j=1;j<N-1;j++)for(let i=1;i<N-1;i++){let ok=1;for(let a=-1;a<=1&&ok;a++)for(let b=-1;b<=1;b++)if(!A[(j+a)*N+i+b]){ok=0;break;}B[j*N+i]=ok;}
+  // 面を外した所のまわり約200mは沈めない（遠い地面の点は96mおきなので、沈んだ点に引っぱられて暗い穴が開くため。2026-12-23）
+  const NS=new Uint8Array(N*N);for(const v of c.TRM||[]){let a0=1e9,a1=-1e9,b0=1e9,b1=-1e9;for(const q of v){a0=Math.min(a0,q[0]);a1=Math.max(a1,q[0]);b0=Math.min(b0,q[2]);b1=Math.max(b1,q[2]);}for(let j=Math.max(0,Math.floor((b0-z0)/s)-5);j<=Math.min(N-1,Math.floor((b1-z0)/s)+5);j++)for(let i=Math.max(0,Math.floor((a0-x0)/s)-5);i<=Math.min(N-1,Math.floor((a1-x0)/s)+5);i++)NS[j*N+i]=1;}c.TRM=null;
+  const B=new Uint8Array(N*N);for(let j=1;j<N-1;j++)for(let i=1;i<N-1;i++){let ok=1-NS[j*N+i];for(let a=-3;a<=3&&ok;a++)for(let b=-3;b<=3;b++)if(!(j+a>=0&&j+a<N&&i+b>=0&&i+b<N&&A[(j+a)*N+i+b]))/* 粗い面のふちから120m以上内側だけ沈める */{ok=0;break;}B[j*N+i]=ok;}
   LTM.set(n,{x:x0,z:z0,s,n:N,a:B});for(const g of LAND.G){if(!g.live)continue;for(let q=0;q<g.st.length;q++)if(g.st[q]===3)g.V[q*LVS+15]=ldTown(g.KX[q]*g.S,g.KZ[q]*g.S);if(g.i===4)g.up=1;else if(!g.pend&&g.live[0]===g.cx*g.S&&g.live[1]===g.cz*g.S)ldUpload(g);}}
 /* ---------- 輪の中心を動かし、足りない点を少しずつ調べる ---------- */
 function ldRecenter(g){let ci,cj;if(!g.Q){ci=Math.round(CRT.cx/g.S);cj=Math.round(CRT.cz/g.S);}else{const q=g.Q*g.S;ci=Math.round(VEH.x/q)*g.Q;cj=Math.round(VEH.z/q)*g.Q;}
@@ -127,7 +129,7 @@ function ldTex(){const N=512,n2=N*N;let sd=4711;const R=()=>{sd=(Math.imul(sd,16
 /* ---------- 地面のシェーダー（共通の部分 GL_LAND は js/game.js の FS_MAIN の前） ---------- */
 const VS_LAND=`#version 300 es
 in vec3 aPos;in vec3 aNor;in vec3 aCol;in vec4 aMat;in vec2 aRd;in float aSk;in vec4 aRe;
-uniform mat4 uVP,uModel;uniform vec2 uOrg;uniform vec4 uIn;uniform float uSink;uniform float uTw[20];
+uniform mat4 uVP,uModel;uniform vec2 uOrg;uniform vec4 uIn;uniform float uSink;uniform float uTw[32];
 out vec2 vG;out float vY;out vec3 vN;out vec3 vC;out vec4 vM;out vec2 vR;out vec3 vW;out vec4 vE;flat out float vS;
 void main(){vE=aRe;vS=uIn.w;vec3 p=aPos;vec2 e=abs(p.xz-uIn.xy);
   p.y-=uSink*clamp((uIn.z-max(e.x,e.y))/uIn.w-1.,0.,1.); // 内側の細かい輪と重なる所は、少し下げる（輪のふちでは段ができないよう0。平らな所で四角い線が見えた）
@@ -266,7 +268,7 @@ function marksDraw(WM){let bud=1;const L=[];for(const o of marksAll()){if(o.t)co
 // 風景のシェーダーに共通の値を渡す（地面・街や岩・車両）。land＝1なら風景、0なら車両（影だけ受ける）
 function ldUni(P,land){const u=P.u;gl.useProgram(P.p);if(u.uLand)gl.uniform1f(u.uLand,land);if(!LAND.M)return;gl.uniformMatrix4fv(u.uM0,false,LAND.M[0]);gl.uniformMatrix4fv(u.uM1,false,LAND.M[1]);gl.uniformMatrix4fv(u.uMT,false,LAND.M[2]);if(u.uM2)gl.uniformMatrix4fv(u.uM2,false,LAND.vm||MODEL_ID);
   gl.uniform4f(u.uShK,LAND.inV?0:LAND.shk,0.35,2.6,0);gl.uniform3fv(u.uSun,LDC);gl.uniform3fv(u.uAmb,LAND.amb);gl.uniform3fv(u.uSC,LAND.sc);gl.uniform4fv(u.uAir,LAND.air);const c=LAND.casc[2];gl.uniform4f(u.uTopK,1,0.5/c.Q,c.D*2,0);if(u.uVB)gl.uniform2f(u.uVB,L/2,W/2);
-  if(u.uQ)gl.uniform1f(u.uQ,LAND.q);arcTexUni(u);
+  if(u.uQ)gl.uniform1f(u.uQ,LAND.q);if(u.uCv)gl.uniform1f(u.uCv,cineUse()?TN.cnVeh:0);if(u.uCn){const c=cineUse();gl.uniform4f(u.uCn,c?TN.cnSand*(1+.9*smooth01((LDC[1]-.3)/.45)):0/* 日が高いと陰影が消えるので、昼は風紋を深くする */,ANIMT*5.5*TN.cnWind%8192,c?TN.cnRun*clamp(.55+WX.k*.8,0,1.2)*(1-.6*WX.nt):0,c&&LAND.q>0?TN.cnGlt*LAND.shk*1.6:0);}arcTexUni(u);
   if(u.uOrg){const ew=eyeWorld();gl.uniform2f(u.uOrg,Math.round(VEH.x/1024)*1024,Math.round(VEH.z/1024)*1024);if(u.uEW)gl.uniform3f(u.uEW,ew[0],eye[1]+VEH.y,ew[1]);}}
 // 風景を描く前：地面・影の用意
 function landBegin(sky,t){if(!landOn()){if(LAND.M||!LAND.z0){LAND.z0=1;LAND.M=null;LDC=LD;for(const P of[PM,PN]){gl.useProgram(P.p);gl.uniform1f(P.u.uLand,0);}}return false;}ldLight();landWork();arcTexWork(LAND.first?400:LAND.ms*0.6);ldShadows();while(!LAND.casc.every(c=>c.v))ldShadows();LAND.M=LAND.casc.map(c=>ldSM(c.v));ldVehShadow(sky,t);ldBind();gl.viewport(0,0,glc.width,glc.height);ldUni(PN,2);ldUni(PM,1);return true;}
@@ -278,7 +280,7 @@ function ldBlocks(g){const M=VPm;let a=-1,e=0,n=0;const go=()=>{if(a>=0){gl.draw
   for(const[o,c,x,y,z,r]of g.bk){const p=ldRot([x-VEH.x,y-VEH.y,z-VEH.z]),cw=M[3]*p[0]+M[7]*p[1]+M[11]*p[2]+M[15],cx=M[0]*p[0]+M[4]*p[1]+M[8]*p[2]+M[12];
     if(cw<-r||cx<-cw-r*k||cx>cw+r*k||Math.max(Math.abs(x-VEH.x),Math.abs(z-VEH.z))<2900)continue;if(a>=0&&o===e)e=o+c;else{go();a=o;e=o+c;}}go();PERF.cnt&&PERF.cnt(n/3);}
 function landTerrain(sky,WM){const P=LAND.PT,u=P.u;ldUni(P,1);gl.uniformMatrix4fv(u.uVP,false,VPm);gl.uniformMatrix4fv(u.uModel,false,WM);gl.uniform3fv(u.uLight,sky.light);gl.uniform3fv(u.uEye,eye);gl.uniform3fv(u.uHz,HAZE.map(v=>v/255));
-  gl.uniform4f(u.uCtr,CRT.cx,CRT.cz,11500,landTC()||!(STG.cur>=0)?0:1);const tw=new Float32Array(20),T0=new Float32Array(20);(MAP.draws||MAP.cities).forEach((c,n)=>{if(LTM.has(n)&&cityShown(c))tw[n+1]=1;});
+  gl.uniform4f(u.uCtr,CRT.cx,CRT.cz,11500,landTC()||!(STG.cur>=0)?0:1);const tw=new Float32Array(32),T0=new Float32Array(32);(MAP.draws||MAP.cities).forEach((c,n)=>{if(LTM.has(n)&&cityShown(c))tw[n+1]=1;});
   gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);let inr=null;
   const f4=LAND.q>1&&LAND.G[4].live&&!landTC();for(const g of LAND.G){if(!g.live||landTC()&&g.i||g.i===(f4?3:4))continue;const S=g.S;gl.uniform4f(u.uHoleR,inr?inr[0]:0,inr?inr[1]:0,inr?inr[2]-S*1.2:-1,0);gl.uniform4f(u.uIn,inr?inr[0]:0,inr?inr[1]:0,inr?inr[2]:-1e6,S);gl.uniform1fv(u.uTw,g.i?tw:T0);gl.uniform1f(u.uSink,g.i?S*0.06+0.4:0);gl.polygonOffset(g.i>1?2:1,g.i>1?8:g.i?2:1);gl.bindVertexArray(g.vao);if(g.i===4)ldBlocks(g);else{gl.drawElements(gl.TRIANGLES,g.n,gl.UNSIGNED_INT,0);PERF.cnt&&PERF.cnt(g.n/3);}inr=g.live;}
   gl.polygonOffset(1,1);gl.bindVertexArray(null);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.useProgram(PM.p);}

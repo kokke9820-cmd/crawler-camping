@@ -1,7 +1,7 @@
 'use strict';
 /* ==== 車両を作る空間（作者の指示 2026-12-23「自由制作、各都市の車両改造をする空間をそれぞれ個別に設定したい。まずは自由制作画面を、一番フラットで簡単な設備の、車両整備やメカの整備をする空間に」） ====
    運転していないときに車両のまわりに描く部屋。場所ごとの違いは BAYS の表（色・壁ぞいの設備の並び）だけで決め、作り方は共通にする。
-   表に無い場所（今は街の工房）は、今までの荒野の背景のまま。車庫の小さな絵（THUMBING）には描かない。
+   自由制作と、旅で街に止まっている間は、どこも同じ整備工房（作者の決定 2026-12-23）。街の外は荒野の背景のまま。車庫の小さな絵（THUMBING）には描かない。
    部屋の大きさは車両の長さ・幅・高さに合わせて変わる。設備は壁ぎわに寄せ、車両のまわりは空ける。
    視点より手前になる壁は、そこの設備ごと消して、車両の作業を邪魔しない。屋根の骨組みは、視点が屋根より低いときだけ描く。
    明るさは点ごとの色に焼き込み、影の計算はしない。家具・エンジン・タイヤ・脚・パワードスーツは、ゲームの部品の形をそのまま使う。
@@ -12,7 +12,8 @@ const BAYS={
     face:['mech','parts','wheels','weld','work','drums'],
     rear:{end:['weld','store'],mid:['engine2','work','drums']},front:{door:1,end:['store','gas'],mid:['parts']}}};
 const BAY={k:'',nk:'',f:0,m:null,g:[],a:[],t:0};
-const bayPlace=()=>BUILDMODE?BAYS.free:null;
+let BAYC=null,BAYCT=-1e9;// 旅では、街に止まっている間だけ出す。街かどうかは0.3秒ごとに調べる
+function bayPlace(){if(BUILDMODE)return BAYS.free;const t=performance.now();if(t-BAYCT>300){BAYCT=t;let c=null;try{c=cityAt(VEH.x,VEH.z);}catch(e){}BAYC=c?BAYS.free:null;}return BAYC;}
 const bayOn=()=>!!(gl&&!DRIVE.on&&!THUMBING&&!(PERF.on&&PERF.n>1)/* 重さの試験で何台も並べるときは荒野 */&&bayPlace());
 
 /* ---- 部屋だけの軽い描き方 ----
