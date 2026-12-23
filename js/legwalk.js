@@ -69,7 +69,7 @@ function lwStrafe(dt,q){if(!q&&!VEH.vs){VEH.vs=0;return;}if(VEH.tip||!lwCan()){V
   if(hit){VEH.vs*=-.15;if(performance.now()-(MOBT.side||0)>2500){MOBT.side=performance.now();toast(`${hit}にぶつかりました`);}return;}
   VEH.x=nx;VEH.z=nz;travelS+=VEH.vs*dt*FRONT;burnFuel(Math.abs(VEH.vs)*dt/1000*M.fuel(s.c,d,VEH._rg||0,s.k),0);}
 // 足の運び：進んだ向きの割合（kf＝前後、kl＝横。向きの符号つき）
-function lwGait(dTr,dH,dt){const d=LEGST.trs==null?0:travelS-LEGST.trs;LEGST.trs=travelS;if(typeof CBREC!=='undefined'&&CBREC){LEGST.kf=1;LEGST.kl=0;return 0;}
+function lwGait(dTr,dH,dt){const d=LEGST.trs==null?0:travelS-LEGST.trs;LEGST.trs=travelS;if(typeof CBREC!=='undefined'&&CBREC){const g=LEGST.rk;LEGST.kf=g?g[0]:1;LEGST.kl=g?g[1]:0;return 0;}
   const t=Math.abs(dTr)+Math.abs(dH)*W*.5,n=Math.hypot(t,d);if(n>1e-5){const e=Math.min(1,dt*8),kf=t/n,kl=d/n;LEGST.kf=LEGST.kf==null?kf:LEGST.kf+(kf-LEGST.kf)*e;LEGST.kl=(LEGST.kl||0)+(kl-(LEGST.kl||0))*e;}
   return Math.abs(d);}
 

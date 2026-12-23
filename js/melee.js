@@ -1,0 +1,52 @@
+'use strict';
+/* ==== 自分の車両の近接攻撃（作者の指示 2026-12-23「近づくと自動で出すようにしてください」） ====
+   ハサミ・剣・チェーンソー・手・拳・ドリルの腕は、相手が届く所に来ると自動で「引く → 打つ → 戻す」。火器の「撃つ」とは別で、いつも働く。
+   ・腕の付き方と向きは車両ごとに違うので、打つ姿勢は決めておかず、先が相手に届く角度（a・t・b・e）をその場で探す（mlSolve）
+   ・当たるのは、腕の先が本当に相手へ届いたときだけ。傷みは弾と同じ決まり（vehicle.js の cbResolve）
+   ・腕は1本ずつ壊れ、壊れた腕は垂れて動かない。相手がいないときは、前と同じ動き
+   数字（d 威力・p 貫く力 mm・cd 次までの秒）は全部仮。腕の大きさで変わる */
+const MLK={claw:{d:16,p:90,cd:.7},hookarm:{d:14,p:80,cd:.6},hand5:{d:12,p:55,cd:.5},fist:{d:22,p:60,cd:.8},sword:{d:20,p:70,cd:.6},saw:{d:18,p:75,cd:.7},drill:{d:14,p:130,cd:.9}};
+const MLQ=['a','t','b','e'],ML={ver:-1,opp:null,A:[]};
+const mlSc=p=>ARMSZF[p.sz]*(p.k==='claw'?p.csz||1:1),mlHit=p=>{const K=MLK[p.k],s=mlSc(p);return{d:K.d*(.5+.5*s),p:K.p*(.7+.2*s)};};
+const mlY=()=>effClear()+(FY-effClear())*.78;
+// 近接の腕も、壊れる部品として数える
+{const _a=cbAnalyze;cbAnalyze=function(){const V=_a.apply(this,arguments);if(V&&V.comps)armCfg().P.forEach((p,n)=>{if(!MLK[p.k])return;const q=armPose(p);if(!q)return;
+  V.comps.push({key:'m'+n,name:ARMK[p.k].n+'の腕',kind:'claw',arm:n,pos:[q.mx,mlY()+(p.mh||0),q.mz],hp:Math.round(45*Math.max(.6,mlSc(p))),zone:q.d[0]!==0?(q.d[0]*FRONT>0?'F':'B'):cbSide(q.mz,FRONT)});});return V;};}
+// 腕の先の位置（車両の中の座標）。描かずに求める
+function mlTip(o,P){const r=CBREC;CBREC=[];try{return armDraw(M4.id(),Object.assign({},o.p,P),o.q,o.M,mlY(),ANIMT,0);}finally{CBREC=r;}}
+// 先が点 g に届く角度を探す。今の構えから離れすぎない物を選ぶ
+function mlSolve(o,g){const b=o.p,P={a:b.a,t:b.t,b:b.b,e:b.e},cost=()=>{const t=mlTip(o,P);let c=(t[0]-g[0])**2+(t[1]-g[1])**2+(t[2]-g[2])**2;o.gap=Math.sqrt(c);for(const k of MLQ)c+=((P[k]-b[k])/90)**2*.12;return c;};
+  let c=cost(),gap=o.gap;for(const s of[40,20,10,5])for(let r=0;r<3;r++){let mv=false;for(const k of MLQ)for(const e of[s,-s]){const v=P[k];if(Math.abs(v+e-b[k])>130)continue;P[k]=v+e;const n=cost();if(n<c){c=n;gap=o.gap;mv=true;break;}P[k]=v;}if(!mv)break;}
+  return{P,gap};}
+// 狙う点（相手の中の座標 → 自分の車両の中の座標）
+function mlAim(o,O,OS,MS){const b=cbToL(OS,cbToW(MS,[o.q.mx,mlY()+(o.p.mh||0),o.q.mz])),H=O.H||4;let y=clamp(b[1],Math.min(O.FY+.5,H*.8),H*.85),l=null; // ふだんは足回りより上をねらう
+  if(CB.aim==='gear')y=Math.max(.4,O.FY*.5);else if(CB.aim==='weap'){const c=(O.cr?O.comps:O.weaps).filter(w=>!cbBroken(O.dmg,w)).sort((p,q)=>Math.hypot(p.pos[0]-b[0],p.pos[2]-b[2])-Math.hypot(q.pos[0]-b[0],q.pos[2]-b[2]))[0];if(c)l=c.pos;}
+  if(!l)l=[clamp(b[0],-O.hl,O.hl),y,clamp(b[2],-O.hw,O.hw)];return{g:cbToL(MS,cbToW(OS,l)),d:Math.hypot(clamp(b[0],-O.hl,O.hl)-b[0],clamp(b[2],-O.hw,O.hw)-b[2])};}
+function mlStrike(o,O,OS,MS){const t=mlTip(o,o.X),l=cbToL(OS,cbToW(MS,t)),m=.5+.35*mlSc(o.p),H=O.H||4;if(Math.abs(l[0])>O.hl+m||Math.abs(l[2])>O.hw+m||l[1]>H+m||l[1]<-1)return false;
+  const pl=[clamp(l[0],-O.hl,O.hl),clamp(l[1],.3,H),clamp(l[2],-O.hw,O.hw)],s=cbToL(OS,[MS.x,MS.y,MS.z]),ax=l[1]>H*.92?1:Math.abs(s[0])/O.hl>Math.abs(s[2])/O.hw?0:2,dl=[0,0,0];
+  if(ax===1)dl[1]=-1;else{const g=Math.sign(s[ax])||1;pl[ax]=g*(ax?O.hw:O.hl);dl[ax]=-g;}
+  const P=cbToW(OS,pl),W_=mlHit(o.p);cbResolve({w:{name:ARMK[o.p.k].n},W:{k:'claw',d:W_.d,p:W_.p},mine:true,from:cbMe(),to:O},{pl,ax,dl,p:P,TS:OS});
+  try{const N=SND.N;if(N){sndFx('hatch',N.eng,.9,.7,0);sndFx('cannon',N.eng,.25,1.6,0,900);}}catch(e){}
+  for(let i=0;i<6;i++)CB.fx.push({x:P[0]+cbRnd(-.5,.5),y:P[1]+cbRnd(-.4,.5),z:P[2]+cbRnd(-.5,.5),r:.1,gr:.3,col:[1,.8,.4],a:1,life:.3,max:.3,vy:cbRnd(-1,3),add:1});return true;}
+function mlSync(){const O=CB.opp;if(ML.opp===O&&ML.ver===CB.ver)return;ML.opp=O;ML.ver=CB.ver;ML.A=[];if(!O)return;
+  armCfg().P.forEach((p,n)=>{if(!MLK[p.k])return;const q=armPose(p);if(!q)return;const M=armMeshes(p);
+    ML.A.push({n,p,q,M,st:'idle',t:0,cd:.3+Math.random()*.5,X:null,G:null,sp:6,reach:p.o+.42*M.f+M.nl+M.len[0]+M.len[1]+(M.tip||M.f*2)*(p.k==='claw'?p.csz||1:1)});});}
+const mlRest=p=>({a:p.a,t:p.t,b:p.b,e:p.e,w:p.w,jw:15});
+function mlStep(dt){mlSync();const O=CB.opp;if(!O||!ML.A.length||dt<=0)return;const me=cbMe();if(!me)return;const MD=cbD(CFG.dmg||(CFG.dmg={z:{},c:{}})),OS={x:O.x,y:O.y,z:O.z,h:O.h},MS=cbMeS();
+  const live=!cbWreck(me,MD)&&!cbWreck(O,O.dmg)&&!VEH.tip;let solved=false;
+  for(const o of ML.A){o.t-=dt;o.cd-=dt;const c=me.comps.find(c=>c.arm===o.n),R=mlRest(o.p);
+    if(c&&cbBroken(MD,c)||cbWreck(me,MD)){o.st='broken';o.X=o.X||R;o.G=Object.assign({},R,{t:-52+(o.p.t<0?0:-10),e:0,w:4,jw:30});o.sp=4;}
+    else if(o.st==='broken'){o.st='idle';o.G=R;o.sp=4;}
+    if(o.st==='idle'&&live&&o.cd<=0&&!solved){const T=mlAim(o,O,OS,MS);if(T.d<o.reach+.6){solved=true;const S=mlSolve(o,T.g);
+        if(S.gap<1+.3*mlSc(o.p)){o.X=o.X||R;o.G={jw:34,w:R.w};for(const k of MLQ)o.G[k]=R[k]+clamp((R[k]-S.P[k])*.45,-35,35);o.G.t+=12;o.sp=11;o.st='wind';o.t=.34;}else o.cd=.25;}else o.cd=.12;}
+    else if(o.st==='wind'&&o.t<=0){const S=mlSolve(o,mlAim(o,O,OS,MS).g);o.G=Object.assign({jw:22,w:R.w},S.P);o.sp=26;o.st='hit';o.t=.26;o.hit=false;}
+    else if(o.st==='hit'){if(!o.hit&&live&&o.t<.17&&mlStrike(o,O,OS,MS)){o.hit=true;o.G.jw=0;o.t=Math.max(o.t,.12);}if(o.t<=0){o.st='rec';o.t=.45;o.G=R;o.sp=7;}}
+    else if(o.st==='rec'&&o.t<=0){o.st='idle';o.cd=MLK[o.p.k].cd*(.8+Math.random()*.5);}
+    if(o.X){const e=1-Math.exp(-dt*o.sp),G=o.G||R;for(const k in o.X)if(G[k]!=null)o.X[k]+=(G[k]-o.X[k])*e;if(o.st==='idle'&&o.cd<-1.5)o.X=null;}}}
+{const _s=cbStep;cbStep=function(dt){_s(dt);if(CB.opp&&DRIVE.on)mlStep(dt);};}
+{const _d=drawArms;drawArms=function(VM){const A=CB.opp&&DRIVE.on&&!CB.building&&!CBREC&&ML.opp===CB.opp&&ML.ver===CB.ver?ML.A.filter(o=>o.X):[];if(!A.length)return _d(VM);
+  const c=armCfg(),y=mlY();c.P.forEach((p,n)=>{const q=armPose(p);if(!q)return;const o=A.find(o=>o.n===n);armDraw(VM,o?Object.assign({},p,{a:o.X.a,t:o.X.t,b:o.X.b,e:o.X.e,w:o.X.w}):p,q,armMeshes(p),y,ANIMT,o?o.X.jw:undefined);});};}
+// 「自動で動く」：撃てる火器がなく、近接の腕だけのときは、離れて回らず、腕が届く所まで近づく
+{const _i=cbDodgeInput;cbDodgeInput=function(){const r=_i();if(!r||!CB.opp)return r;const me=cbMe(),D=cbD(CFG.dmg||{});if(!me||me.weaps.some(w=>!cbBroken(D,w)))return r;const A=ML.A.filter(o=>o.st!=='broken');if(!A.length||cbSpeedMul(me,D)<=0)return r;
+  const O=CB.opp,l=cbToL(cbMeS(),[O.x,O.y,O.z]),gap=Math.hypot(Math.max(0,Math.abs(l[0])-me.hl),Math.max(0,Math.abs(l[2])-me.hw))-Math.min(O.hl,O.hw),[fx,fz]=fwdW(),dx=O.x-VEH.x,dz=O.z-VEH.z,er=Math.atan2(fx*dz-fz*dx,fx*dx+fz*dz),R=Math.max(...A.map(o=>o.reach));
+  return[Math.abs(er)>1.1||gap<R*.5?0:gap<R?.4:1,clamp(er*CB_STEER*1.6,-1,1)];};}
