@@ -10,12 +10,15 @@ function hshWallDeco(T){const{c,y,SEG,WP,use,RE,WB,gates,mul,P}=T,R=rng(20261223
   const quad=(W,a0,a1,h0,h1,o,col)=>f([W(a0,h0,o),W(a1,h0,o),W(a1,h1,o),W(a0,h1,o)],col);
   const bar=(p,q,w,col)=>{for(const g of beamPart(p,q,w,typeof col==='string'?col:'#5b534a').faces)F.push(g);};
   // 拾った船の外板のつぎ当て：重なる板、溶接の太い筋、びょう、下へ流れる錆
-  const patch=(W,k,a,h,w,ht,o,big,o0)=>{const n=big?2+Math.floor(R()*3):1;let u=-w/2;for(let i=0;i<n;i++){const pw=w/n*rr(0.92,1.18),ph=ht*rr(0.7,1.1),dh=rr(-0.12,0.12)*ht,x0=a+u*k,x1=a+(u+pw)*k,h0=h-ph/2+dh,h1=h+ph/2+dh,oo=o+0.5+i*0.28,col=mul(R()<0.72?pick(HULL):pick(RUST),rr(0.84,1.08));u+=w/n;
-      slab(W,x0,x1,h0,h1,o0===undefined?o-0.2:o0,oo,col);const m=0.7*k;for(const[p,q,s,t]of[[x0,x1,h0,h0+0.55],[x0,x1,h1-0.55,h1],[x0,x0+m,h0+0.55,h1-0.55],[x1-m,x1,h0+0.55,h1-0.55]])quad(W,p,q,s,t,oo+0.13,mul(col,0.66));
-      const nb=Math.max(2,Math.floor(pw/3.2));for(let b=0;b<nb;b++)for(const hh of[h0+1.3,h1-1.7]){const x=x0+(x1-x0)*(b+0.5)/nb;quad(W,x-0.2*k,x+0.2*k,hh,hh+0.42,oo+0.16,mul(col,0.5));}
-      if(ph>9&&R()<0.6){const hh=h0+ph*rr(0.35,0.65);quad(W,x0+m,x1-m,hh,hh+0.35,oo+0.12,mul(col,0.72));}
-      if(R()<0.22){/* 色あせた船の番号の帯 */const hh=h0+ph*0.68;quad(W,x0+pw*0.15*k,x0+pw*0.55*k,hh,hh+1.6,oo+0.14,pick(['#b9954a','#a85a44','#d8d4c8']));}
-      for(let s=0;s<(big?3:2);s++){const x=x0+(x1-x0)*rr(0.1,0.9),l=rr(6,20),hh=Math.max(WB+4,h0-l),ww=rr(0.35,1)*k;f([W(x-ww,h0,o+0.12),W(x+ww,h0,o+0.12),W(x+ww*0.35,hh,o+0.12),W(x-ww*0.35,hh,o+0.12)],mul('#7c5136',rr(0.9,1.1)));}}};
+  // PO：付け柱で折れ曲がる所の区切り。柱の上と壁の上で別の薄い板にする（1枚で渡すと厚い箱に見えるため）
+  const patch=(W,k,a,h,w,ht,oB,big,PO)=>{const n=big?2+Math.floor(R()*3):1;let u=-w/2;for(let i=0;i<n;i++){const pw=w/n*rr(0.92,1.18),ph=ht*rr(0.7,1.1),dh=rr(-0.12,0.12)*ht,X0=a+u*k,X1=a+(u+pw)*k,h0=h-ph/2+dh,h1=h+ph/2+dh,col=mul(R()<0.72?pick(HULL):pick(RUST),rr(0.84,1.08)),seam=ph>9&&R()<0.6?h0+ph*rr(0.35,0.65):0,num=R()<0.22?pick(['#b9954a','#a85a44','#d8d4c8']):null;u+=w/n;
+      for(const[x0,x1,po]of PO?PO(X0,X1):[[X0,X1,0]]){const o=oB+po,oo=o+0.35+i*0.22,wd=(x1-x0)/k,m=Math.min(0.6,wd*0.2)*k;if(wd<0.8)continue;slab(W,x0,x1,h0,h1,o-1,oo,col);for(const[p,q,s,t]of[[x0,x1,h0,h0+0.5],[x0,x1,h1-0.5,h1],[x0,x0+m,h0+0.5,h1-0.5],[x1-m,x1,h0+0.5,h1-0.5]])quad(W,p,q,s,t,oo+0.1,mul(col,0.66));
+        const nb=Math.max(2,Math.floor(wd/2.6));for(let b=0;b<nb;b++)for(const hh of[h0+1.2,h1-1.6]){const x=x0+(x1-x0)*(b+0.5)/nb;quad(W,x-0.18*k,x+0.18*k,hh,hh+0.36,oo+0.13,mul(col,0.5));}
+        if(seam)quad(W,x0+m,x1-m,seam,seam+0.35,oo+0.1,mul(col,0.72));
+        if(num&&wd>6){/* 色あせた船の番号の帯 */const hh=h0+ph*0.68;quad(W,x0+wd*0.15*k,x0+wd*0.55*k,hh,hh+1.6,oo+0.11,num);}
+        if(wd>4)for(const t of[0.22,0.78]){/* 壁に留める鉄の帯：板の上下から壁へ出る */const x=x0+(x1-x0)*t;for(const[p,q]of[[h0-1.5,h0+1.9],[h1-1.9,h1+1.5]])slab(W,x-0.35*k,x+0.35*k,p,q,o-1,oo+0.22,'#4a443e',2);}
+        // 錆の垂れた跡：板の下から細く始まり、下ほど壁の色に近づいて消える
+        for(let s=0,c=Math.max(1,Math.round(wd/7));s<c;s++){const x=x0+(x1-x0)*rr(0.08,0.92),l=rr(6,18),ww=rr(0.25,0.8)*k,B=Math.max(WB+4,h0-l),d=h0-B;for(const[t0,t1,cl,w0,w1]of[[0,0.35,'#7f5a40',1,0.9],[0.35,0.7,'#8a6a4c',0.9,0.7],[0.7,1,'#987b59',0.7,0.45]])f([W(x-ww*w0,h0-d*t0,o+0.12),W(x+ww*w0,h0-d*t0,o+0.12),W(x+ww*w1,h0-d*t1,o+0.12),W(x-ww*w1,h0-d*t1,o+0.12)],cl);}}}};
   // 壁に張りついた見張り小屋・通路・はしご
   const walk=(W,k,a0,a1,h,o)=>{const n=Math.max(2,Math.round((a1-a0)/k/6)),w=3;for(let i=0;i<n;i++){const b0=a0+(a1-a0)*i/n,b1=a0+(a1-a0)*(i+1)/n;slab(W,b0,b1,h-0.35,h,o-1,o+w,mul(pick(WOOD),rr(0.85,1.1)));bar(W(b0,h-0.2,o+w-0.3),W(b0,h-3.6,o-0.2),0.32,pick(IRON));bar(W(b0,h,o+w-0.1),W(b0,h+1.25,o+w-0.1),0.14,'#4a443e');for(const t of[0.65,1.2])bar(W(b0,h+t,o+w-0.1),W(b1,h+t,o+w-0.1),0.1,'#4a443e');}bar(W(a1,h,o+w-0.1),W(a1,h+1.25,o+w-0.1),0.14,'#4a443e');
     const m=1+Math.floor(R()*2.4);for(let i=0;i<m;i++){const x=a0+(a1-a0)*rr(0.12,0.88),hw=0.6*k;quad(W,x-hw*1.5,x+hw*1.5,h,h+2.7,o+0.12,'#8d7250');quad(W,x-hw,x+hw,h,h+2.2,o+0.24,R()<0.3?'#4d6a70':'#33251c');const p=W(x+hw*2.4,h+2.5,o+0.3);e([W(x+hw*2.2,h+2.2,o+0.35),W(x+hw*2.9,h+2.2,o+0.35),W(x+hw*2.9,h+2.7,o+0.35),W(x+hw*2.2,h+2.7,o+0.35)],'#ffd48a');}
@@ -25,7 +28,7 @@ function hshWallDeco(T){const{c,y,SEG,WP,use,RE,WB,gates,mul,P}=T,R=rng(20261223
   for(const sg of SEG){const sWT=use(sg),r0=RE((sg.a0+sg.a1)/2),k=1/r0,i0=SEG.indexOf(sg),pv=SEG[i0-1],nx=SEG[i0+1];
     // となりの区切りの方が前へ出ている所は隠れるので、見える所だけに置く
     const A0=(pv&&pv.dr>sg.dr?pv.a1+pv.ex:sg.a0-sg.ex)+1.5*k,A1=(nx&&nx.dr>sg.dr?nx.a0-nx.ex:sg.a1+sg.ex)-1.5*k;if(A1-A0<8*k)continue;
-    const pn=Math.max(1,Math.round((sg.a1-sg.a0+2*sg.ex)*RE(sg.a0)/40)),pd=(sg.a1-sg.a0+2*sg.ex)/pn,onP=(x,m)=>{const q=(x-(sg.a0-sg.ex))/pd,f=Math.abs(q-Math.round(q))*pd/k;return f<5.5+m;};/* 付け柱（4m出る）にかかるか */
+    const pn=Math.max(1,Math.round((sg.a1-sg.a0+2*sg.ex)*RE(sg.a0)/40)),pd=(sg.a1-sg.a0+2*sg.ex)/pn,offP=(x0,x1)=>{const b0=sg.a0-sg.ex,o=[];let q=Math.round((x0-b0)/pd)-1;let x=x0;for(;q<=pn+1&&x<x1;q++){const l=b0+q*pd-5*k,r=b0+q*pd+5*k;if(r<=x)continue;if(l>x)o.push([x,Math.min(l,x1),0]);const s=Math.max(l,x);if(s<x1)o.push([s,Math.min(r,x1),4]);x=Math.max(x,r);}if(x<x1)o.push([x,x1,0]);return o;};/* 板を、付け柱（4m出る）の上と壁の上に分ける */
     const len=(A1-A0)/k,W=WP,am=(A0+A1)/2;const ok=(x,m)=>!nearG(x,84+m)&&!T.gapAt(x),pil=4;
     // 1) 土を突き固めた層の境目（少し張り出す帯。所々欠ける）
     for(let h=WB+22+R()*4,i=0;h<sWT-6;h+=rr(8,13),i++)for(let x=A0;x<A1-2*k;){const x1=Math.min(A1,x+rr(14,40)*k);if(ok((x+x1)/2,(x1-x)/k/2)&&R()<0.8)slab(W,x,x1,h,h+rr(0.6,1.3),-0.2,0.7+0.3*(i%2),mul(i%3?'#b0905f':'#a5835a',rr(0.88,1.06)),1);x=x1+rr(0,3)*k;}
@@ -36,7 +39,7 @@ function hshWallDeco(T){const{c,y,SEG,WP,use,RE,WB,gates,mul,P}=T,R=rng(20261223
     // 4) 銃眼と小窓の列（中に部屋がある。人の大きさ）
     for(let q=0;q<Math.ceil(len/17);q++){const x=A0+rr(0.06,0.94)*(A1-A0),h=WB+rr(44,sWT-WB-14),n=2+Math.floor(R()*5);if(!ok(x,16))continue;for(let i=0;i<n;i++){const u=x+i*3.4*k;if(u>A1-3*k)break;const w=0.55*k,ht=rr(1.3,1.9);quad(W,u-w*1.7,u+w*1.7,h-0.4,h+ht+0.5,0.25,'#97784f');const v=[W(u-w,h,0.4),W(u+w,h,0.4),W(u+w,h+ht,0.4),W(u-w,h+ht,0.4)];R()<0.26?e(v,'#ffc878'):f(v,'#2b211a');slab(W,u-w*2,u+w*2,h-0.6,h-0.3,0,0.9,'#b99a6e',2);}}
     // 5) つぎ当て（大きなひびや崩れた所を、船の外板でふさぐ）
-    for(let q=0,n=Math.max(1,Math.round(len/27));q<n;q++){const x=A0+(q+rr(0.2,0.8))/n*(A1-A0),big=R()<0.5,w=big?rr(22,40):rr(9,18),ht=big?rr(16,30):rr(7,14);if(!ok(x,w/2+3)||x-w/2*k<A0+3*k||x+w/2*k>A1-3*k)continue;{const op=onP(x,w/2);patch(W,k,x,WB+rr(26,sWT-WB-22),w,ht,op?4.3:0.9,big,op?-0.2:undefined);}}
+    for(let q=0,n=Math.max(1,Math.round(len/27));q<n;q++){const x=A0+(q+rr(0.2,0.8))/n*(A1-A0),big=R()<0.5,w=big?rr(22,40):rr(9,18),ht=big?rr(16,30):rr(7,14);if(!ok(x,w/2+3)||x-w/2*k<A0+3*k||x+w/2*k>A1-3*k)continue;{patch(W,k,x,WB+rr(26,sWT-WB-22),w,ht,0.9,big,offP);}}
     // 6) 通路・小屋・はしご
     for(let lv=0;lv<2;lv++)if(len>26&&R()<(lv?0.55:0.95)){const w=rr(16,clamp(len-6,18,70)),x0=A0+3*k+R()*Math.max(0,len-w-6)*k,h=WB+(lv?rr(74,88):rr(34,60));if(ok(x0+w/2*k,w/2+4)){walk(W,k,x0,x0+w*k,h,pil+0.3);ladder(W,k,x0+rr(2,w-3)*k,h,sWT+3,pil+0.2);if(R()<0.6){const w2=rr(14,w*0.7);walk(W,k,x0+(w-w2)*k,x0+w*k,h+rr(11,17),pil+0.3);}}}
     // 7) 後から付けた管と、しみ
