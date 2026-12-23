@@ -116,9 +116,9 @@ function lgJoint(P,r,w,lv,acc,col){P.push(lgCyl('z',0,0,0,r,-w*.55,w*.55,16,LGC.
   for(const s of[-1,1]){P.push(lgCyl('z',0,0,0,r*1.08,s>0?w*.55:-w*.67,s>0?w*.67:-w*.55,16,shadeHex(col,.85)));P.push(lgCyl('z',0,0,0,r*.5,s>0?w*.67:-w*.77,s>0?w*.77:-w*.67,10,acc?LGC.org:'#8a8a80'));
     const nb=8+lv*2;for(let i=0;i<nb;i++){const a=i/nb*Math.PI*2,x=Math.cos(a)*r*.82,y=Math.sin(a)*r*.82,q=r*.06;P.push(boxPart(x-q,y-q,s>0?w*.67:-w*.7,x+q,y+q,s>0?w*.7:-w*.67,LGC.bolt));}}}
 let LEGM=null;
-function buildLegMeshes(){const G=legGeom(),{T,f,len,w}=G,lv=G.c.sz,key=JSON.stringify([G.c,1,G.under?[W,G.drop]:0]);if(LEGM&&LEGM.key===key)return LEGM;
+function buildLegMeshes(){const G=legGeom(),{T,f,len,w}=G,lv=G.c.sz,key=JSON.stringify([G.c,LEGSTD,G.under?[W,G.drop]:0]);if(LEGM&&LEGM.key===key)return LEGM;
   if(LEGM)for(const k in LEGM)if(LEGM[k]&&LEGM[k].tri)freeMesh(LEGM[k]);
-  const M={key},mk=fn=>{const P=[];fn(P);return fillMesh(mkMesh(),P,{});},NS=typeof LEGSTD!=='undefined',NL=NS&&!T.tl&&!T.ua&&!T.bip,SA=i=>c0.S?c0.S[i]==='armor':true,c0=G.c,WF=T.foot==='wheel'&&(c0.toe||'std')==='std';
+  const M={key},mk=fn=>{const P=[];fn(P);return fillMesh(mkMesh(),P,{});},NS=legNew(),NL=NS&&!T.tl&&!T.ua&&!T.bip,SA=i=>c0.S?c0.S[i]==='armor':true,c0=G.c,WF=T.foot==='wheel'&&(c0.toe||'std')==='std';
   if(G.under&&NS)M.mount=mk(P=>legUnderP(P,f,G.drop,T.col,lv));else if(G.under){// 車体の下：底に留めた台座→旋回輪→下がった首→玉の関節（Sculta の見本 legs_mount_under）
     const d=G.drop;M.mount=mk(P=>{const B=(x0,y0,z0,x1,y1,z1,c)=>P.push(boxPart(x0,y0,z0,x1,y1,z1,c));
       B(-.7*f,d-.18*f,-.7*f,.7*f,d+.02,.7*f,LGC.dark);
@@ -318,7 +318,7 @@ function lgToe(P,t,q,fh,col,lv){const B=(x0,y0,z0,x1,y1,z1,c,o)=>P.push(boxPart(
 {const _lc=legCfg;legCfg=function(){const r=_lc(),g=CFG.legs||{};r.S=[0,1,2].map(i=>Array.isArray(g.S)&&LSEG[g.S[i]]?g.S[i]:'armor');r.toe=LTOE[g.toe]?g.toe:'std';return r;};}
 {const _lg=legGeom;legGeom=function(){const G=_lg();if(G.c.toe!=='std'){const nf=LTOE[G.c.toe].fh*G.f;G.hip+=nf-G.fh;G.fh=nf;}return G;};}
 {const _b=buildLegMeshes;buildLegMeshes=function(){const M=_b();if(M._lb)return M;const G=legGeom(),{T,len,w}=G,lv=G.c.sz,c=G.c;
-  for(let i=0;i<3;i++){const st=c.S[i];if(st!=='armor'){freeMesh(M['s'+i]);const P=[];if(typeof LEGSTD!=='undefined'){if(i===2&&T.foot==='wheel'&&c.toe==='std')legForkP(P,len[2],w[2],G.fh,shadeHex(T.col,.94),st);else legSegP(P,st,len[i],w[i],i?shadeHex(T.col,.96):T.col,i,{nl:!M.nl,up:!T.mj&&T.ang[0]>0});}else lgSegStyle(P,st,len[i],w[i],i?shadeHex(T.col,i===1?.96:.9):T.col,i===2?Math.max(0,lv-1):lv,i<2);M['s'+i]=fillMesh(mkMesh(),P,{});}}
+  for(let i=0;i<3;i++){const st=c.S[i];if(st!=='armor'){freeMesh(M['s'+i]);const P=[];if(legNew()){if(i===2&&T.foot==='wheel'&&c.toe==='std')legForkP(P,len[2],w[2],G.fh,shadeHex(T.col,.94),st);else legSegP(P,st,len[i],w[i],i?shadeHex(T.col,.96):T.col,i,{nl:!M.nl,up:!T.mj&&T.ang[0]>0});}else lgSegStyle(P,st,len[i],w[i],i?shadeHex(T.col,i===1?.96:.9):T.col,i===2?Math.max(0,lv-1):lv,i<2);M['s'+i]=fillMesh(mkMesh(),P,{});}}
   if(c.toe!=='std'){freeMesh(M.foot);const P=[];lgToe(P,c.toe,w[2],G.fh,T.col,lv);M.foot=fillMesh(mkMesh(),P,{});}
   M._lb=1;return M;};}
 // ---- 腕：車体のすぐ外のマスに付ける。カニの腕のように、上腕を上げて前腕を前へ折り返す ----

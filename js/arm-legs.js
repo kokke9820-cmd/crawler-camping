@@ -3,7 +3,8 @@
    脚の節6種類・関節・付け根の台（横・下）・首・箱桁・足先・つま先15種類・二足4種類・脚の装甲13種類の形。腕の道具（arm-std.js の ar〜）をそのまま使う。
    名前・選び方・節の長さ・関節の場所・足の高さは前と同じ（保存した車両はそのまま新しい形になる）。絵から作った脚（円盤・箱の太もも・とげ殻など）の節と足はそのまま。
    節の中の座標は、太さ w が .62 になる大きさで組み、最後に大きくする。車両の組み立てで使うので start.js の前に読む */
-const LEGSTD=1,LGW=.62;
+const LGW=.62;let LEGSTD=true;// false にすると前の形で描く（見くらべと重さの測定用）
+const legNew=()=>LEGSTD;
 const lgMv=(L,fn)=>{for(const p of L){for(const f of p.faces){f.v=f.v.map(fn);f.fc=fn(f.fc);}[p.cx,p.cy,p.cz]=fn([p.cx,p.cy,p.cz]);}return L;};
 // 実寸の太さに合う細かさ（腕の sz にあたる）
 const lgLv=u=>u<.8?1:u<1.2?2:u<1.75?3:u<2.6?4:5;
@@ -205,7 +206,7 @@ const LGT={
   for(const s of[-1,1]){const g=[],G=arMk(g);G.rings([[-.02,.12,.13,-.13],[.12,.13,.17,-.1],[.24,.11,.19,-.02]].map(([t,b,a,c])=>lgSec(t,b*.9,a,c,.4)),cv[s>0?0:1]);G.tube([.1,.02,-.13],[.1,.02,.13],.03,C.S2,6);lgNail(G,[[.18,.07,.1],[.34,.1,.105],[.5,.05,.085],[.62,-h*.08,.058],[.67,-h*.235,.006]],LGN.k);G.cyl([-.1,.2,0],[.24,.21,0],.04,{f:.5,c:C.OC});const a=s*.52;l.push(...lgMv(g,v=>[x+v[0]*Math.cos(a)-v[2]*Math.sin(a),y+v[1],s*.13+v[0]*Math.sin(a)+v[2]*Math.cos(a)]));}
   E.lathe([x+.12,-h,0],'y',[[0,.2],[.015,.22],[.06,.2],[h*.1,.13],[h*.2,.1]],i=>i<2?C.K:C.G2,18);E.path([[-.3,.0,0],[-.36,-h*.36,0],[-.02,-h*.72,0],[x-.1,y,0]],.028,C.K,7,3);E.path([[-.26,.0,.14],[-.32,-h*.36,.12],[.0,-h*.7,.1],[x-.1,y+.02,.1]],.02,C.CU,7,3)}};
 function legToeP(P,t,q,fh,col,op){const Q=LGBIG.includes(t)?q*1.55:q,l=[],A=[],E=arMk(l);LGT[t](l,E,fh/Q,arCol(shadeHex(col,.96),5),A,op==null?1:op);arRiv(l,A);P.push(...clawScale(l,Q));}
-{const _t=lgToe;lgToe=function(P,t,q,fh,col,lv,op){return LGT[t]?legToeP(P,t,q,fh,col,op):_t.apply(this,arguments);};}
+{const _t=lgToe;lgToe=function(P,t,q,fh,col,lv,op){return LEGSTD&&LGT[t]?legToeP(P,t,q,fh,col,op):_t.apply(this,arguments);};}
 /* ---- 脚の装甲：腕の装甲と同じ形。k＝種類、i＝0 太もも・1 すね・2 足先・3 太ももの先。油圧の通る背だけ切り欠く ---- */
 // 太い体の節（二足・絵からの脚）には、体の外側に出る太さと長さで装甲を組む。body＝節の形
 function legLaFit(body,len,w){const X=[],Y=[],Z=[];for(const p of body||[])for(const f of p.faces||[])for(const v of f.v){X.push(v[0]);if(v[0]>len*.2&&v[0]<len*.8){Y.push(v[1]);Z.push(Math.abs(v[2]));}}if(Y.length<40)return null;const q=(A,t)=>A.sort((a,b)=>a-b)[Math.min(A.length-1,Math.floor(A.length*t))],y0=q(Y,.05),y1=q(Y,.95),z=q(Z,.9),k=h=>clamp((h+.03*w)/(.53*w),1,2.4);let cy=(y0+y1)/2,ky=k((y1-y0)/2);if(ky===1)cy=0;return{ky,kz:k(z),cy,x0:Math.min(0,q(X,.03)+.1*w),x1:clamp(q(X,.97),len*.7,len)};}

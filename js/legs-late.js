@@ -22,7 +22,7 @@ lzDts=(G,q)=>{const s=G.toeS||1;return(lzTs(G,q)-s)*(G.fh+(G.sink||0))/s;};
 /* ---- 足の裏を地面に合わせる ---- */
 // つま先・履帯の底が、足の高さ（fh）より下へ出ている深さ。形ごとに1回だけ調べる
 const LZSINK=new Map();
-function lzSink(G){const c=G.c,T=G.T,f=G.f,ts=G.toeS||1;if(c.toe==='std'){if(T.foot==='track'&&T.bip)return.22*f*ts;if(lzBelt(c))return(c.t==='ua_wide'?.37+Math.max(0,lzK(null,'shin')-1)*.14:.27)*f;return T.bip&&typeof LEGSTD==='undefined'?({k:.11,d:.1}[T.bip]||0)*f*ts:0;}
+function lzSink(G){const c=G.c,T=G.T,f=G.f,ts=G.toeS||1;if(c.toe==='std'){if(T.foot==='track'&&T.bip)return.22*f*ts;if(lzBelt(c))return(c.t==='ua_wide'?.37+Math.max(0,lzK(null,'shin')-1)*.14:.27)*f;return T.bip&&!legNew()?({k:.11,d:.1}[T.bip]||0)*f*ts:0;}
   const key=c.toe+c.t+c.sz+(c.nk||0);let v=LZSINK.get(key);if(v==null){v=0;try{const P=[],fh=LTOE[c.toe].fh*f;lgToe(P,c.toe,G.w[2],fh,T.col,c.sz);let m=0;for(const p of P)for(const fc of p.faces||[])for(const a of fc.v)if(a[1]<m)m=a[1];v=Math.max(0,-m-fh);}catch(e){console.warn(e);}LZSINK.set(key,v);}
   return v*ts;}
 {const _g=legGeom;legGeom=function(){const G=_g.apply(this,arguments);G.sink=lzSink(G);G.hip+=G.sink;return G;};}
