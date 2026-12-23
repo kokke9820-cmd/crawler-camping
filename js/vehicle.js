@@ -1981,21 +1981,23 @@ function makeThumb(t){
   const d=ITEMS[t];const it={id:-9,t,i:0,j:0,r:0,lv:0};const parts=[];const sc=CRANES.slice();buildItemParts(it,parts);CRANES.length=0;CRANES.push(...sc);
   const o=g2w(0,0);return thumbFromParts(parts,o[0]+d.w/2,FY,o[1]+d.d/2);}
 // 描いた絵の空白を切り落として、小さな枠いっぱいに収める（iPadでもくっきり見えるよう2倍の細かさ）
-function thumbCrop(cv){const W0=cv.width,H0=cv.height,d=cv.getContext('2d').getImageData(0,0,W0,H0).data;let x0=W0,y0=H0,x1=-1,y1=-1;
+function thumbCrop(cv){const W0=cv.width,H0=cv.height,d=cv.getContext('2d',{willReadFrequently:true}).getImageData(0,0,W0,H0).data;let x0=W0,y0=H0,x1=-1,y1=-1;
   for(let y=0;y<H0;y++)for(let x=0;x<W0;x++)if(d[(y*W0+x)*4+3]>8){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}
   const o=document.createElement('canvas');o.width=184;o.height=128;if(x1<0)return o.toDataURL();const w=x1-x0+1,h=y1-y0+1,k=Math.min(172/w,116/h);
-  const g=o.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(cv,x0,y0,w,h,(184-w*k)/2,(128-h*k)/2,w*k,h*k);return o.toDataURL();}
-function thumbFromParts(parts,ox,oy,oz){
+  const g=o.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.drawImage(cv,x0,y0,w,h,(184-w*k)/2,(128-h*k)/2,w*k,h*k);return o.toDataURL();}
+function thumbFromParts(parts,ox,oy,oz){const G=thumbGen(parts,ox,oy,oz);let r;do r=G.next();while(!r.done);return r.value;}
+// 面を200枚描くごとに一息入れる（js/light.js が、画面を止めずに少しずつ進める）
+function*thumbGen(parts,ox,oy,oz){
   const V=norm([0.8,0.75,1]);const C=Math.cos(Math.PI/6),S=Math.sin(Math.PI/6);
   const P=v=>{const x=v[0]-ox,y=v[1]-oy,z=v[2]-oz;return[(x-z)*C,(x+z)*S*0.9-y]};
   const faces=[];for(const p of parts)for(const f of p.faces){if(f.n[0]*V[0]+f.n[1]*V[1]+f.n[2]*V[2]<=0.001)continue;faces.push(f);}
   faces.sort((a,b)=>(a.fc[0]*V[0]+a.fc[1]*V[1]+a.fc[2]*V[2])-(b.fc[0]*V[0]+b.fc[1]*V[1]+b.fc[2]*V[2]));
   let mnx=1e9,mny=1e9,mxx=-1e9,mxy=-1e9;faces.forEach(f=>f.v.forEach(v=>{const q=P(v);mnx=Math.min(mnx,q[0]);mxx=Math.max(mxx,q[0]);mny=Math.min(mny,q[1]);mxy=Math.max(mxy,q[1]);}));
-  const Wc=368,Hc=256,cv2=document.createElement('canvas');cv2.width=Wc;cv2.height=Hc;const g=cv2.getContext('2d');
+  const Wc=368,Hc=256,cv2=document.createElement('canvas');cv2.width=Wc;cv2.height=Hc;const g=cv2.getContext('2d',{willReadFrequently:true});/* あとで読み取る絵なので、読み取りの速い置き方にする */
   const sc2=Math.min((Wc-8)/(mxx-mnx||1),(Hc-8)/(mxy-mny||1));const cx=(mnx+mxx)/2,cy=(mny+mxy)/2;
-  for(const f of faces){g.beginPath();f.v.forEach((v,k)=>{const q=P(v);const X=Wc/2+(q[0]-cx)*sc2,Y=Hc/2+(q[1]-cy)*sc2;k?g.lineTo(X,Y):g.moveTo(X,Y)});g.closePath();
+  let nf=0;for(const f of faces){if(!(++nf%200))yield;g.beginPath();f.v.forEach((v,k)=>{const q=P(v);const X=Wc/2+(q[0]-cx)*sc2,Y=Hc/2+(q[1]-cy)*sc2;k?g.lineTo(X,Y):g.moveTo(X,Y)});g.closePath();
     const c=f.c.map(v=>Math.min(255,v*f.s*1.08|0));g.fillStyle=`rgb(${c})`;g.strokeStyle=f.ns?g.fillStyle:'rgba(0,0,0,0.25)';g.lineWidth=1.2;g.fill();g.stroke();}
-  return thumbCrop(cv2);
+  yield;return thumbCrop(cv2);
 }
 /* ---- テンプレート（部屋の型） ---- */
 let TEMPLATES=[];
@@ -3949,6 +3951,7 @@ cv.addEventListener('pointermove',e=>{
     const ids=new Set(grab.group.map(o=>o.id));let ok=true,bad=[];
     grab.group.forEach((o,k)=>{const sj=k<grab.n0?dj:-dj,w=fitsWhy(o,grab.orig[k][0]+di,grab.orig[k][1]+sj,o.r,ids);if(!w.ok){ok=false;const [fw,fd]=fp(o);bad.push([grab.orig[k][0]+di,grab.orig[k][1]+sj,fw,fd]);}});
     if(ok&&symClash(grab.group.map((o,k)=>[o,grab.orig[k][0]+di,grab.orig[k][1]+(k<grab.n0?dj:-dj),o.r,o.lv||0]),grab.n0))ok=false;
+    if(ok&&grab.moved&&!grab.bad&&grab.group.every((o,k)=>o.i===grab.orig[k][0]+di&&o.j===grab.orig[k][1]+(k<grab.n0?dj:-dj)))return;/* 同じマスの中で動かしている間は組み直さない */
     if(ok){grab.group.forEach((o,k)=>{o.i=grab.orig[k][0]+di;o.j=grab.orig[k][1]+(k<grab.n0?dj:-dj);});grab.moved=true;grab.bad=null;rebuildOcc();buildVehicle();rebuildOcc();}
     else grab.bad=bad;return;}
   if(drag&&DRIVE.on){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;if(Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)>7)drag.moved=true;if(!drag.moved)return;
@@ -4620,7 +4623,7 @@ const bkkIc=k=>{const u=ptIcon(k);return u?`<img src="${u}" style="width:34px;he
 // 材質のアイコン：1.2m四方の板を正面から少し斜めに見た絵
 const ptIcon=m=>{const k='mat2_'+m;if(THUMB[k])return THUMB[k];try{const col='#8a8466',F=[polyFace([[-0.6,0,0],[0.6,0,0],[0.6,1.2,0],[-0.6,1.2,0]],col,[0,0.6,-1])];const B={n:[0,0,1],t:[0,1,0],o:[0,0.6,0],k:m,ic:1};
   const faces=F.concat(m==='plain'?[]:bkLook(F,B,col,bkGroups(F,B))).filter(f=>f.n[2]>0.01||Math.abs(f.n[2])<=0.01&&(f.n[0]<0||f.n[1]>0));
-  const S=64,c2=document.createElement('canvas');c2.width=c2.height=S;const g=c2.getContext('2d'),sc=S/1.3,P=v=>[S/2+(v[0]-v[2]*0.35)*sc,S-4-(v[1]+v[2]*0.3)*sc],Ld=norm([-0.4,0.5,1]);
+  const S=64,c2=document.createElement('canvas');c2.width=c2.height=S;const g=c2.getContext('2d',{willReadFrequently:true}),sc=S/1.3,P=v=>[S/2+(v[0]-v[2]*0.35)*sc,S-4-(v[1]+v[2]*0.3)*sc],Ld=norm([-0.4,0.5,1]);
   faces.sort((a,b)=>a.fc[2]-b.fc[2]);for(const f of faces){const sh=0.55+0.45*Math.max(0,f.n[0]*Ld[0]+f.n[1]*Ld[1]+f.n[2]*Ld[2]);g.fillStyle=`rgb(${f.c.map(x=>Math.round(clamp(x*sh,0,255))).join(',')})`;
     g.beginPath();f.v.forEach((v,i)=>{const q=P(v);i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]);});g.closePath();g.fill();}
   return THUMB[k]=c2.toDataURL();}catch(e){return null;}};
