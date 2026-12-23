@@ -653,7 +653,7 @@ function armMeshes(p){const key=[p.k,p.sz,p.st,p.la||'',p.la1||'',p.l0,p.l1,p.nl
       B(-.06*f,-.2*f,-.66*f,.08*f,.2*f,-.62*f,'#2a2a28');for(let k=0;k<4;k++)B(-.06*f,-.18*f+k*.1*f,-.665*f,.08*f,-.14*f+k*.1*f,-.66*f,LGC.yel);}
     if(p.sz>=5){for(const s of[-1,1])B(.5*f,.62*f,s*.6*f-.04*f,.56*f,.86*f,s*.6*f+.04*f,'#c8a020');B(.5*f,.84*f,-.62*f,.56*f,.88*f,.62*f,'#c8a020');
       for(const s of[-1,1])B(.2*f,-.66*f,s*.44*f-.06*f,.5*f,-.6*f,s*.44*f+.06*f,LGC.lamp,{glow:1});for(let k=0;k<5;k++)B(-.04*f,-.55*f+k*.12*f,.66*f,.12*f,-.53*f+k*.12*f,.7*f,'#8a8a80');}});
-  M.s0=mk(P=>{if(ARMSTD)return armSeg(P,p.st,len[0],w[0],f,col,lv,p.sz,0);lgSegStyle(P,p.st,len[0],w[0],col,lv,true);armBig(P,len[0],w[0],col,p.sz,0);});M.s1=mk(P=>{if(ARMSTD)return armSeg(P,p.st,len[1],w[1],f,shadeHex(col,.95),lv,p.sz,1);lgSegStyle(P,p.st,len[1],w[1],shadeHex(col,.95),lv,true);armBig(P,len[1],w[1],col,p.sz,1);});
+  M.s0=mk(P=>{if(ARMSTD)return armSeg(P,p.st,len[0],w[0],f,col,lv,p.sz,0,!!p.la);lgSegStyle(P,p.st,len[0],w[0],col,lv,true);armBig(P,len[0],w[0],col,p.sz,0);});M.s1=mk(P=>{if(ARMSTD)return armSeg(P,p.st,len[1],w[1],f,shadeHex(col,.95),lv,p.sz,1,p.la1!=='none'&&!!(p.la1||p.la));lgSegStyle(P,p.st,len[1],w[1],shadeHex(col,.95),lv,true);armBig(P,len[1],w[1],col,p.sz,1);});
   M.j1=mk(P=>(ARMSTD?arJoint:lgJoint)(P,w[0]*.46,w[0],ARMSTD?p.sz:lv,true,col));M.j2=mk(P=>(ARMSTD?arJoint:lgJoint)(P,w[1]*.4,w[1],ARMSTD?p.sz:lv,false,col));
   {const a0=p.la||'',a1=p.la1==='none'?'':p.la1||a0;if(a0||a1)M.la=[a0?armLaMesh(a0,0,len[0],w[0]):null,a1?armLaMesh(a1,1,len[1],w[1]):null];}
   // 車体から離して付けるときの支え（作者の希望）：車体に留めた台座・上下2本の箱桁・斜めの筋かい・点検の足場
@@ -4816,6 +4816,9 @@ function palmArmorMesh(ks,palm){const N=palm.length,seg=[0];for(let i=1;i<N;i++)
     const t=norm([L(a.t[0],b.t[0]),L(a.t[1],b.t[1]),0]);return{c:[L(a.c[0],b.c[0]),L(a.c[1],b.c[1]),0],t,n:[-t[1],t[0],0],w:L(a.w,b.w),h:L(a.h,b.h)};};
   // 手のひらより一回り大きく（1.18倍）付け、筒より外へ出る分は6割にする（作者の指示 2026-12-16：本体より大きく）
   const map=v=>{const s=at(v[0]/Lp),rho=Math.hypot(v[1],v[2])/R,q=rho>1?(1+(rho-1)*0.6)/rho:1,fy=s.w*1.18/R*q,fz=s.h*1.18/R*q;return[s.c[0]+s.n[0]*v[1]*fy,s.c[1]+s.n[1]*v[1]*fy,v[2]*fz];};
+  // 長い板は、手のひらの曲がりに沿うように、曲げる前に長さの向きで切り分ける（切らないと、板だけ真っすぐで鋲が浮く）
+  if(ARMSTD){const K=9,cut=(v,x,s)=>{const o=[];for(let i=0;i<v.length;i++){const a=v[i],b=v[(i+1)%v.length],da=(a[0]-x)*s,db=(b[0]-x)*s;if(da>=0)o.push(a);if((da>0&&db<0)||(da<0&&db>0)){const t=da/(da-db);o.push([x,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t]);}}return o;};
+    for(const p of P)p.faces=p.faces.flatMap(f=>{let x0=1e9,x1=-1e9;for(const v of f.v){x0=Math.min(x0,v[0]);x1=Math.max(x1,v[0]);}if(x1-x0<Lp*.14)return[f];const o=[];for(let k=Math.floor(x0/Lp*K);k<x1/Lp*K;k++){const v=cut(cut(f.v,k*Lp/K,1),(k+1)*Lp/K,-1);if(v.length<3)continue;const fc=[0,1,2].map(q=>v.reduce((a,b)=>a+b[q],0)/v.length);o.push(Object.assign({},f,{v,fc}));}return o.length?o:[f];});}
   for(const p of P){p.faces=p.faces.map(f=>{const s=at(f.fc[0]/Lp),v=f.v.map(map);let n=[0,0,0];
       for(let i=0;i<v.length;i++){const a=v[i],b=v[(i+1)%v.length];n[0]+=(a[1]-b[1])*(a[2]+b[2]);n[1]+=(a[2]-b[2])*(a[0]+b[0]);n[2]+=(a[0]-b[0])*(a[1]+b[1]);}n=norm(n);
       const g=[s.t[0]*f.n[0]+s.n[0]*f.n[1],s.t[1]*f.n[0]+s.n[1]*f.n[1],f.n[2]];if(n[0]*g[0]+n[1]*g[1]+n[2]*g[2]<0)n=[-n[0],-n[1],-n[2]];
