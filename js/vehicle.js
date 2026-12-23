@@ -1736,8 +1736,8 @@ function calcStats(){
   const bigLoad=cranes?big:0,full=(bigLoad*14+small*1.5+bulk+liquid*0.9+radCap);
   const cargo={radCap,bulk:Math.round(bulk),liquid:Math.round(liquid),drills,outr,hoppers,mineRate,arms,armMine,armDig,big:Math.round(big*10)/10,small:Math.round(small*10)/10,cranes,lift,rate:Math.round(rate*10)/10,loadMin:(cranes?Math.round((big*4+small*1.5)/Math.max(0.5,rate)):Math.round(small*3))+Math.round(bulk*(hoppers?0.4:cranes?1.2:3)+liquid*0.3),fullWt:Math.round(full*10)/10};
   // 重心は上のもとの数字のまま。車両の重さは WTK の割合を掛けた物（細い骨組みの二輪・トライクは、もとから軽いのでそのまま）
-  const K=WTK,wReal=cyFrame()?wt:wBase*K.base+wRm*K.room+wDk*K.deck+wIt*K.item+(wt-wBase-wRm-wDk-wIt)*K.arm;
-  STATS={cargo,fire,defense,armF,weight:wReal,cx,cz,nx,nz,pitch:-nx*0.09,roll:nz*0.12,sup,dem,cf,beds,has,rooms,balc,floors,unreach};
+  const K=WTK,szN=L*W*.5+rooms+balc*.3+(Array.isArray(CFG.bk)?CFG.bk.reduce((a,b)=>a+Math.abs((b.a||0)*(b.b||0)*(b.h||0)),0)*K.bk:0),wSz=cyFrame()?wBase+wRm+wDk:K.size*Math.pow(szN,K.pow),wReal=cyFrame()?wt:wSz+wIt*K.item+(wt-wBase-wRm-wDk-wIt)*K.arm;
+  STATS={cargo,fire,defense,armF,weight:wReal,wSz,szN,cx,cz,nx,nz,pitch:-nx*0.09,roll:nz*0.12,sup,dem,cf,beds,has,rooms,balc,floors,unreach};
 }
 const LVNAME=k=>k>=MAXLV?'屋上':(k+1)+'F';
 let SIDETAB='概要';
@@ -1772,6 +1772,7 @@ function renderSide(){
     if(fuelCap()&&(INV.fuel||0)<fuelCap()*0.15)warns.push(`燃料が残り少ない（${(Math.round((INV.fuel||0)*10)/10)}kL）`);}
   if(items.some(o=>ITEMS[o.t].cockpit)&&vis<0.6)warns.push(`前が見えにくく、速度が落ちます（${VIS.why||'操縦窓が小さい'}）。操縦室を外に面した壁に向けるか、センサーマスト・見張り台で補えます`);
   const SEC={'概要':`  <div class="row"><span>重量</span><b>${s.weight.toFixed(1)} t</b></div>
+  <div class="row"><span>うち車体の大きさの分</span><b>${s.wSz.toFixed(1)} t（${Math.round(s.wSz/Math.max(.01,s.weight)*100)}%）</b></div>
   <div class="row"><span>防護力（装甲・装甲床・外壁）</span><b>${s.defense}</b></div>
   <div class="row"><span>部屋／バルコニー</span><b>${s.rooms}／${s.balc} マス</b></div>
   <div class="row"><span>最高速度の目安</span><b>${spd} km/h</b></div>
