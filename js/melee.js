@@ -5,7 +5,7 @@
    ・当たるのは、腕の先が本当に相手へ届いたときだけ。傷みは弾と同じ決まり（vehicle.js の cbResolve）
    ・腕は1本ずつ壊れ、壊れた腕は垂れて動かない。相手がいないときは、前と同じ動き
    数字（d 威力・p 貫く力 mm・cd 次までの秒）は全部仮。腕の大きさで変わる */
-const MLK={claw:{d:16,p:90,cd:.7},hookarm:{d:14,p:80,cd:.6},hand5:{d:12,p:55,cd:.5},fist:{d:22,p:60,cd:.8},sword:{d:20,p:70,cd:.6},saw:{d:18,p:75,cd:.7},drill:{d:14,p:130,cd:.9},talon:{d:21,p:95,cd:.6},pile:{d:34,p:230,cd:2.2},pilel:{d:40,p:270,cd:2.8}};
+const MLK={claw:{d:16,p:90,cd:.7},hookarm:{d:14,p:80,cd:.6},hand5:{d:12,p:55,cd:.5},fist:{d:22,p:60,cd:.8},sword:{d:20,p:70,cd:.6},saw:{d:18,p:75,cd:.7},drill:{d:14,p:130,cd:.9},talon:{d:28,p:125,cd:.8},pile:{d:34,p:230,cd:2.2},pilel:{d:40,p:270,cd:2.8}};
 const MLQ=['a','t','b','e'],ML={ver:-1,opp:null,A:[]};
 const mlSc=p=>ARMSZF[p.sz]*(p.k==='claw'?p.csz||1:1),mlHit=p=>{const K=MLK[p.k],s=mlSc(p);return{d:K.d*(.5+.5*s),p:K.p*(.7+.2*s)};};
 const mlY=()=>effClear()+(FY-effClear())*.78;
@@ -18,8 +18,8 @@ function mlTip(o,P){const r=CBREC;CBREC=[];try{return armDraw(M4.id(),Object.ass
 function mlSolve(o,g){const b=o.p,P={a:b.a,t:b.t,b:b.b,e:b.e},cost=()=>{const t=mlTip(o,P);let c=(t[0]-g[0])**2+(t[1]-g[1])**2+(t[2]-g[2])**2;o.gap=Math.sqrt(c);for(const k of MLQ)c+=((P[k]-b[k])/90)**2*.12;return c;};
   let c=cost(),gap=o.gap;for(const s of[40,20,10,5])for(let r=0;r<3;r++){let mv=false;for(const k of MLQ)for(const e of[s,-s]){const v=P[k];if(Math.abs(v+e-b[k])>130)continue;P[k]=v+e;const n=cost();if(n<c){c=n;gap=o.gap;mv=true;break;}P[k]=v;}if(!mv)break;}
   return{P,gap};}
-// 長い杭：先が届きすぎる近い相手には、杭の途中で当てる（杭が深く刺さる）。o.nr＝先端から戻る長さ。先端で届くときは 0 のまま
-const mlLong={pilel:2.64};
+// 長い杭と大きな爪：先が届きすぎる近い相手には、杭や刃の途中で当てる（深く刺さる）。o.nr＝先端から戻る長さ。先端で届くときは 0 のまま
+const mlLong={pilel:2.64,talon:1.8};
 function mlSolveN(o,g){const n=mlLong[o.p.k];o.nr=0;let S=mlSolve(o,g),r=0;if(!n)return S;for(const t of[.34,.67,1]){if(S.gap<.6)break;o.nr=n*o.M.f*t;const Q=mlSolve(o,g);if(Q.gap<S.gap){S=Q;r=o.nr;}}o.nr=r;return S;}
 // 狙う点（相手の中の座標 → 自分の車両の中の座標）
 function mlAim(o,O,OS,MS){const b=cbToL(OS,cbToW(MS,[o.q.mx,mlY()+(o.p.mh||0),o.q.mz])),H=O.H||4;let y=clamp(b[1],Math.min(O.FY+.5,H*.8),H*.85),l=null; // ふだんは足回りより上をねらう

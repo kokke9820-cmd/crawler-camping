@@ -16,7 +16,7 @@ const EC={
     gunner:1000,repair:1000,lookout:800,radarcon:1500,enginemon:1000,tradeterm:1000,weather:1000,cctv:1000,mechbench:1000,periscope:600,commseat:1000,craneseat:1000,mineseat:1000,safe:800,
     saddle:200,saddle2:300,pillion:120,tank:500,generator:800,rack:500,purifier:800,battery:500,coop:500,cargo:500,crates:100,shelf:500,freezer:500,toolchest:500,welder:500,compressor:500,partsshelf:500,radar:1500,mast:800,shipmast:800,bridgetower:1500},
   gun:{mg:3000,ac:4000,he:5000,mortar:3000,missile:8000,rail:12000,laser:12000},gear:{track:1500,tire:1500,two:500,three:700,tri:2500,leg:4000,biped:4000,bipedT:4000},gearT:3,
-  wall:{caserack:100,jerry:100,overhang:200,sponson:3000},arm:{gatling:3000,cannon:5000,missile:8000,tubes:8000,twin:5000,pods:5500,mortar:3500,rail:12000,laser:12000,fork:12000,talon:3500,pile:6000,pilel:9000}};
+  wall:{caserack:100,jerry:100,overhang:200,sponson:3000},arm:{gatling:3000,cannon:5000,missile:8000,tubes:8000,twin:5000,pods:5500,mortar:3500,rail:12000,laser:12000,fork:12000,talon:5500,pile:6000,pilel:9000}};
 Object.assign(PRICE,EC.price);GRANKN.splice(0,5,...EC.rank);
 let ECO=null;const ecOn=()=>!BUILDMODE&&!TESTMODE;
 const ecSave=()=>{if(BUILDMODE||!ECO)return;try{localStorage.setItem('crawlerEco',JSON.stringify(ECO));}catch(e){}};
