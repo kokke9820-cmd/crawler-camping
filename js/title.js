@@ -20,14 +20,15 @@ window.GAMEREADY=new Promise(r=>GAMELOAD.ok=r); // 遊べるようになった�
   const script=u=>new Promise((ok,ng)=>{const s=document.createElement('script');s.src=u;s.async=false;s.onload=ok;s.onerror=()=>{s.remove();ng(new Error('読めない '+u));};document.body.appendChild(s);});
   const load=async u=>{await fetch1(u);for(let k=0;;k++)try{return await script(u);}catch(e){if(k>=2)throw e;await wait(600*(k+1));}};
   async function shaders(){ // 描く手順の準備が裏で終わるのを待つ。初めて開いたときだけ長い
-    glPre(VS_DEB,FS_MAIN);glPre(VS_HS,FS_MAIN); // 運転で使う石と家の分も一緒に頼む（あとで頼むと、運転を始めたときに固まる）
-    const t0=performance.now();while(glBusy()){const t=performance.now()-t0;bar(.6+.25*(1-Math.exp(-t/25000)),t>2500?'絵を描く準備をしています（初めてのときは1分ほど）':'絵を描く準備をしています');await wait(60);}
+    const t0=performance.now();while(glBusy()){const t=performance.now()-t0;bar(.6+.25*(1-Math.exp(-t/6000)),t>2500?'絵を描く準備をしています（初めてのときは少しかかります）':'絵を描く準備をしています');await wait(60);}
     glInit();await raf();ldInit();await raf();}
   let going=false;
   async function run(){if(going)return;going=true;hurry=true;T.classList.add('go');$('tMenu').inert=true;$('tAsk').hidden=true;bar(.02,'荷物を積み込んでいます');await raf();await raf();prefetch();
     try{const at=FILES.findIndex(f=>f.includes('js/start.js'));
       for(let i=0;i<FILES.length;i++){if(i===at){await shaders();bar(.87,'車両を組み立てています');await raf();await raf();}
         await load(FILES[i]);bar(i<at?.02+.58*(i+1)/at:.88+.08*(i-at+1)/(FILES.length-at));await raf();}
+      while(glBusy())await wait(40); // 工房の部屋の分（js/bay.js）
+      glBgGo(); // 人と風景の分は、ここから裏で準備する。先に頼むと、上の物が後回しになって始まるのが遅れる
       GAMELOAD.done=true;for(const f of GAMELOAD.after.splice(0))try{f();}catch(e){console.error(e);}
       bar(1,'出発します');await raf();await raf();await wait(60);
       document.body.classList.remove('titling');T.classList.add('bye');GAMELOAD.ok();setTimeout(()=>T.remove(),600);
