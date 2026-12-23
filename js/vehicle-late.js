@@ -1174,7 +1174,7 @@ function ntoe(P,t,q,fh,col,lv,op){q*=1.55;const B=(x0,y0,z0,x1,y1,z1,c,o)=>P.pus
     const bt=[q*.32,-fh*.78,0];CY('y',bt[0],bt[1]-fh*.06,0,q*.14,0,fh*.12,10,shadeHex(col,.8));
     for(const s of[-1,1]){let a=[bt[0],bt[1],s*q*.08];for(let k=0;k<5;k++){const t2=(k+1)/5,b=[bt[0]+q*.5*Math.sin(t2*2.2),bt[1]-fh*.22*Math.sin(t2*Math.PI*.9),s*q*(0.08+0.35*t2)];BM(a,b,q*.13*(1-k*.14),'#1e1c1a');a=b;}BM([bt[0],bt[1]+q*.05,0],[bt[0]+q*.25,bt[1]+q*.2,s*q*.15],q*.05,LGC.hyd);}
     CY('y',bt[0]+q*.15,-fh,0,q*.16,0,fh*.12,10,'#8a5a3a');for(let k=0;k<5;k++)B(bt[0]+q*.05+k*q*.04,-fh+fh*.12,-q*.1,bt[0]+q*.07+k*q*.04,-fh+fh*.14,q*.1,'#5a3a2a');return;}}
-{const _t=lgToe;lgToe=function(P,t,q,fh,col,lv,op){if(LTOE[t]&&(t in NTOEK))return ntoe(P,t,q,fh,col,lv,op==null?1:op);return _t.apply(this,arguments);};}
+{const _t=lgToe;lgToe=function(P,t,q,fh,col,lv,op){if(typeof LGT!=='undefined'&&LGT[t])return legToeP(P,t,q,fh,col,op);if(LTOE[t]&&(t in NTOEK))return ntoe(P,t,q,fh,col,lv,op==null?1:op);return _t.apply(this,arguments);};}
 const NTOEK={pile:1,elephant:1,cat:1,dino:1,cloven:1,magnet:1,anchor:1,piston:1,mech:1,insect:1};
 // 足先だけの大きさ（×0.5〜×2）：足首から同じ倍率で大きくし、車高はそのぶん上がる
 const toeSc=()=>{const g=CFG.legs||{};return clamp(+g.ts||1,0.5,2);};
@@ -1960,7 +1960,7 @@ function drawBiped(VM){const G=legGeom(),BM=bipMeshes(G),M=buildLegMeshes(),{T,l
   for(const q of G.pts){const s=q.s,pp=q.p||{},po={paint:pv(pp.pc)},ao={paint:pv(pp.ac)},sF=s*F,kz=n=>lzK(q,n),ts=lzTs(G,q),dts=lzDts(G,q);LQ=q;LQ2=0;
     const dm=s<0?(m,X,o)=>drawMesh(m,M4.mul(X,M4.mz()),o):drawMesh;
     const zb=q.z+s*(G.ro+(G.under?0:G.out)),base=M4.mul(VM,M4.mul(M4.tr(q.x,y+G.rh,zb),M4.ry(-s*Math.PI/2)));
-    dm(M.mount,base,po);dm(BM.house,base,po);if(G.ro>0.01||Math.abs(G.rh)>0.01)legStrut(VM,G,M,q.x,y,q,s,po);
+    dm(M.mount,G.under?base:M4.mul(base,M4.ry(Math.PI/2)),po);dm(BM.house,base,po);if(G.ro>0.01||Math.abs(G.rh)>0.01)legStrut(VM,G,M,q.x,y,q,s,po);
     if(G.rl>0.01)drawMesh(M.neck,M4.mul(base,lgSx(G.rl)),po);
     const A0x=len[0]*Math.cos(a0+(q.t||0)*D)+len[1]*Math.cos(a1)+(lm?lm*Math.cos(G.bang[3]):0);
     // 脚の向き：付け根の縦の軸で脚全体を回す（つま先が外へ向くのが正）。踏み出しは車両の前後のまま
@@ -4562,7 +4562,7 @@ function seatGear(key,P,body,w){let e=SEATC.get(key);const g=.06*w,col=LGC.iron;
     const a2=P.concat(body);e.ops=seatFix(a2,i=>i>=nP&&i<nP+body.length,g,(c,i)=>!i.body||Math.max(...i.size)<w*.45?'move':'bar',w*.1,col);e.ops.mv=e.ops.mv.filter(([i])=>i<nP);for(const b of e.ops.bar)P.push(beamPart(b[0],b[1],b[2],col));if(SEATC.size>600)SEATC.clear();SEATC.set(key,e);return P;}
   if(e.k!==1)sc(e.k);for(const [i,v] of e.ops.mv)seatShift(P[i],v);for(const b of e.ops.bar)P.push(beamPart(b[0],b[1],b[2],col));return P;}
 // 節の形（body）に合わせた装甲の形。節ごとに覚える
-function laFit(seg,k,i,len,w){if(!seg||!seg.sp)return laMesh(k,i,len,w);const S=seg.laf||(seg.laf={});if(S[k])return S[k];const P=[];endsDraw(gearOps('LA',k),P,(a,y,b)=>[a*len,y*w,b*w],w);
+function laFit(seg,k,i,len,w){const NS=typeof LEGSTD!=='undefined',T=LEGT[legCfg().t]||{},NL=NS&&!T.tl&&!T.ua&&!T.bip;if(!seg||!NL&&!seg.sp)return laMesh(k,i,len,w);const S=seg.laf||(seg.laf={});if(S[k])return S[k];const P=[];if(NS)legLaP(P,k,i,len,w);else endsDraw(gearOps('LA',k),P,(a,y,b)=>[a*len,y*w,b*w],w);if(NL)return S[k]=fillMesh(mkMesh(),P,{});
   try{seatGear('la'+k+i+len.toFixed(2)+w.toFixed(2)+'|'+(seg.sk||(seg.sk=seatSig(seg.sp))),P,seg.sp,w);}catch(e){console.warn(e);}return S[k]=fillMesh(mkMesh(),P,{});}
 // 形の見分け（同じ形なら同じ文字）
 const seatSig=P=>{let h=P.length,q=0;for(const p of P)for(const f of p.faces)for(const v of f.v){h=(h*31+Math.round(v[0]*97)+Math.round(v[1]*89)*7+Math.round(v[2]*83)*13)%1000000007;q++;}return h+'_'+q;};

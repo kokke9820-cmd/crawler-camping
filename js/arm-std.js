@@ -43,12 +43,13 @@ function arJoint(P,r,w,sz,acc,col){const E=arMk(P),D=1+.18*(sz-1),C=CWC,cv=arCol
     A.push([[-r*.62,r*.62,z1],[0,0,s],.02,.02,C.OC,8]);}
   arRiv(P,A);}
 /* ---- 節の両はし：関節の芯を受ける輪と、油圧の筒を受ける耳 ---- */
-function arEnds(P,E,L,w,D,i,cv,st){const C=CWC,n=Math.round(10*D),bs=w*({frame:.34,tele:.26,twin:.3}[st]||.42);
+function arEnds(P,E,L,w,D,i,cv,st,o){const C=CWC,n=Math.round(10*D),bs=w*({frame:.34,tele:.26,twin:.3}[st]||.42);
   E.lathe([L-.4*w,0,0],'x',[[0,w*.36],[.01,w*.455],[.1*w,w*.47],[.12*w,w*.44],[.2*w,w*.42]],k=>k===1||k===2?C.G2:C.D,20);arRing(P,L-.4*w+.01,w*.425,n,.014/Math.sqrt(D),.012,C.S,-1);
   E.lathe([.2*w,0,0],'x',[[0,w*.4],[.02*w,w*.44],[.14*w,w*.44],[.16*w,w*.36]],k=>k===2?C.G2:C.D,20);
   // 油圧の受け：耳2枚とピン。目玉（丸い芯）はどの角度の棒にもつながって見える
   const lug=(x,y,z,g)=>{const b=w*.12;for(const s of[-1,1])E.pl([[x-b*1.35,bs],[x-b*.75,y+b*.35],[x-b*.35,y+b*.75],[x+b*.35,y+b*.75],[x+b*.75,y+b*.35],[x+b*1.35,bs]],z+s*g-(s<0?.026:0),z+s*g+(s>0?.026:0),cv[2],.0,.006);E.tube([x,y,z-g-.045],[x,y,z+g+.045],b*.36,C.S2,8);E.lathe([x,y,z],'z',[[-g*.9,b*.5],[-g*.5,b*.74],[g*.5,b*.74],[g*.9,b*.5]],C.G3,12);};
-  if(i===0){for(const s of[-1,1])lug(L*.6,w*.62,s*w*.25,.062);lug(L*.5,w*.58,0,.07);}else lug(L*.42,w*.55,0,.07);
+  if(o&&o.nl);else if(i===0){for(const s of[-1,1])lug(L*.6,w*.62,s*w*.25,.062);lug(L*.5,w*.58,0,.07);}else lug(L*.42,w*.55,0,.07);
+  if(o&&o.nl)return;
   if(st==='tele'){const x0=i?L*.42-w*.2:L*.5-w*.18,x1=i?L*.42+w*.2:L*.6+w*.18;E.lathe([x0,0,0],'x',[[0,w*.4],[.01,w*.455],[x1-x0-.01,w*.455],[x1-x0,w*.4]],cv[1],22);arRing(P,x0,w*.43,n,.013/Math.sqrt(D),.012,C.S,-1);arRing(P,x1,w*.43,n,.013/Math.sqrt(D),.012,C.S);}
   if(st==='frame'||st==='twin'){const x0=i?L*.42-w*.24:L*.5-w*.2,x1=i?L*.42+w*.24:L*.6+w*.2,z=st==='twin'?.35:.4;E.cbox(x0,w*.33,-w*z,x1,w*.44,w*z,.012,cv[1]);for(const x of[x0+.035,x1-.035])for(const s of[-1,1])arRiv(P,[[[x,w*.44,s*w*(z-.05)],[0,1,0],.017,.014,C.S]]);}
   // 動く管の口（根元と先）
@@ -193,7 +194,7 @@ function armHose(M,a,b,c,zv){const d=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],Ln=Math.hyp
    L＝長さ、w＝節の太さ（袖は筒の直径）、i＝0 上腕・1 前腕・-1 袖と手のひら。節の外 .6w あたりに張り、輪の枠（hoop）で節の芯まで留める。
    上腕と前腕の背には、油圧の受けの所に切り欠きを開ける */
 const arGear={};
-function armGearP(P,k,L,w,i){const f=w/.62,L0=[],E=arMk(L0),D=clamp(.78+.29*f,.85,1.5),W=.62,l=L/f,sd=Object.keys(arGear).indexOf(k)*5+2+(i>0?1:0),cv=arCol('#5a5c3c',sd),R=cwRnd(sd*17+3),g=i===0?[l*.43,l*.68]:i===1?[l*.33,l*.51]:null,x0=i<0?.02:W*.5,x1=i<0?l-.02:l-W*.42;
+function armGearP(P,k,L,w,i,g0){const f=w/.62,L0=[],E=arMk(L0),D=clamp(.78+.29*f,.85,1.5),W=.62,l=L/f,sd=Object.keys(arGear).indexOf(k)*5+2+(i>0?1:0),cv=arCol('#5a5c3c',sd),R=cwRnd(sd*17+3),g=g0!=null?g0||null:i===0?[l*.43,l*.68]:i===1?[l*.33,l*.51]:null,x0=i<0?.02:W*.5,x1=i<0?l-.02:l-W*.42;
   const G={P:L0,E,L:l,w:W,D,cv,R,i,x0,x1,n:s=>Math.max(1,Math.round((x1-x0)/s)),g,
     cut:(a,b)=>g&&a<g[1]&&b>g[0],                                                                 // 切り欠きにかかる板か
     tops:(a,b)=>!g||b<=g[0]||a>=g[1]?[[a,b]]:[[a,g[0]],[g[1],b]].filter(q=>q[1]-q[0]>.07),
