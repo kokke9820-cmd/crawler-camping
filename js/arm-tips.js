@@ -3,7 +3,7 @@
    先の届く位置（tip）・動く所の中心（jp）・回る／流れる／ぶら下がる部品の分け方は前と同じ。中の座標：x＝先へ、y＝上、z＝横。手首の輪の太さは半径 .4。
    曲がった腕の鉤の手・五本指の手・籠手の拳・三連の筒は、形を vehicle-late.js の txTool が作り、細部（armTxFine）をここで足す */
 const arTip={};
-function armTip(P,k,F,col,lv){const L=[],E=arMk(L),sd=Object.keys(arTip).indexOf(k)*4+1,cv=arCol(col,sd),R=cwRnd(sd*19+7),D=[.9,1,1,1.15,1.15,1.3,1.3,1.45][lv]||1,o=arTip[k](L,E,cv,R,D,lv,col),out={tip:o.tip*F},sc=L=>clawScale(L,F);P.push(...sc(L));for(const q of['rot','hook'])if(o[q])out[q]=sc(o[q]);if(o.chain)out.chain=o.chain.map(sc);return out;}
+function armTip(P,k,F,col,lv){const L=[],E=arMk(L),sd=Object.keys(arTip).indexOf(k)*4+1,cv=arCol(col,sd),R=cwRnd(sd*19+7),D=[.9,1,1,1.15,1.15,1.3,1.3,1.45][lv]||1,o=arTip[k](L,E,cv,R,D,lv,col),out={tip:o.tip*F},sc=L=>clawScale(L,F);P.push(...sc(L));for(const q of['rot','hook','jaw','slide'])if(o[q])out[q]=sc(o[q]);if(o.jp)out.jp=o.jp.map(v=>v*F);if(o.st)out.st=o.st.map(v=>v*F);if(o.chain)out.chain=o.chain.map(sc);return out;}
 /* 手首：回る輪・ボルト・油圧の元栓と、機械の中へ入る管2本。t＝管の行き先 [x,y,zの半分] */
 function arWrist(P,E,cv,D,t,c2){const C=CWC;E.lathe([0,0,0],'x',[[0,.33],[.0,.36],[.09,.36],[.1,.33],[.105,.4],[.115,.415],[.16,.415],[.17,.4],[.17,.34],[.2,.33],[.29,.32],[.3,.3]],i=>i<3?C.G2:i<8&&i>3?(c2||cv[1]):C.D,24);arRing(P,.168,.375,Math.round(12*D),.018,.018,C.S);
   E.cbox(.18,.27,-.27,.3,.37,.27,.014,C.G2);for(const s of[-1,1]){E.tube([.24,.36,s*.2],[.24,.415,s*.2],.044,C.OC,10);E.tube([.24,.41,s*.2],[.24,.455,s*.2],.034,C.G3,6);if(t)E.path([[.24,.44,s*.2],[.26,.53,s*.2],[(.26+t[0])/2+.03,Math.max(.53,t[1]+.07),s*(.2+t[2])/2],[t[0],t[1]+.05,s*t[2]],[t[0],t[1]-.03,s*t[2]]],.024,s>0?C.K:C.CU,7,4);if(t)E.lathe([t[0],t[1]-.02,s*t[2]],'y',[[0,.045],[.03,.045],[.04,.034],[.06,.034]],C.G2,8);}
@@ -139,6 +139,33 @@ Object.assign(arTip,{
   K.path([[0,-hl-.38,0],[0,-hl-.44,0],[-.06,-hl-.49,0],[-.09,-hl-.56,0],[-.05,-hl-.63,0],[.03,-hl-.65,0],[.1,-hl-.6,0],[.125,-hl-.53,0],[.12,-hl-.48,0]],t=>.03+.012*Math.sin(t*Math.PI)-.014*t*t,C.G2,8,3);K.tube([.0,-hl-.445,0],[.115,-hl-.5,0],.01,C.S,5);K.tube([0,-hl-.445,-.03],[0,-hl-.445,.03],.018,C.S2,6);
   return{hook:H,tip:2.62};}});
 {const _a=armTool2;armTool2=function(P,k,F,col,lv){return ARMSTD&&arTip[k]?armTip(P,k,F,col,lv):_a.apply(this,arguments);};}
+/* ==== 先端の装甲（作者の指示 2026-12-23「装甲をハサミにつけるように他の先端パーツにもつけられるようにする」） ====
+   ハサミの袖と同じ21種類を、下の区間にかぶせる。区間＝[[x,y,高さの半分,幅の半分],…]（先端の座標。曲がった腕は中心線に沿って曲がる）。1つの先端に区間は何個でもよい。
+   設定は p.lat（ハサミの袖は p.las）。前からの保存に残る p.las は使わない（知らないうちに装甲が付かないように） */
+const arPalm={
+ gatling:[[[.3,.0,.36,.36],[.42,.02,.4,.38],[.92,.02,.4,.38],[1.08,0,.33,.32]]],
+ cannon:[[[.3,0,.38,.36],[.42,0,.42,.4],[.86,0,.42,.4]]],
+ missile:[[[.34,0,.48,.46],[.6,0,.48,.46],[1.2,0,.48,.46],[1.42,0,.48,.46]]],
+ tubes:[[[.32,.02,.42,.4],[.8,.0,.43,.42],[1.5,.0,.43,.42]]],
+ sword:[[[.2,0,.33,.32],[.36,0,.32,.3],[.62,0,.28,.28]]],
+ saw:[[[.3,-.02,.36,.34],[.5,-.02,.38,.36],[.84,-.02,.32,.3]]],
+ drill:[[[.28,0,.4,.4],[.4,0,.42,.42],[.78,0,.42,.42]]],
+ crane:[[[.3,.08,.36,.27],[.46,.12,.4,.28],[.7,.1,.34,.26]],[[.8,-.02,.2,.19],[1.1,-.02,.2,.19],[1.4,-.02,.2,.19]]],
+ hookarm:[[.06,.2,.34,.48,.62,.76,.9].map(t=>[.2+1.75*t,.5*Math.sin(Math.PI*t)+.06,.27,.32])],
+ hand5:[[[.34,0,.34,.36],[.6,.02,.36,.4],[.98,.03,.33,.42]]],
+ fist:[[[.3,-.02,.38,.38],[.7,-.02,.42,.42],[1.16,-.04,.44,.42]]]};
+// 胴が四角い先端は、丸い装甲の角が胴に埋もれないよう、少し大きくかぶせる
+const arPalmBox=new Set(['gatling','cannon','missile','hand5','fist','saw','twin','rail','fork','talon','pile','pilel']);
+function armTipCover(k,ks,F){const Z=arPalm[k];if(!Z)return null;const T=[],g=arPalmBox.has(k)?1.07:.97;for(const S of Z){const q=S.map(([x,y,w,h],i)=>{const a=S[Math.max(0,i-1)],b=S[Math.min(S.length-1,i+1)],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1;return{c:[x*F,y*F],t:[(b[0]-a[0])/l,(b[1]-a[1])/l],w:w*F*g,h:h*F*g};});const t0=T.length;palmArmorMesh(ks,q,T);const cut=k==='mortar'&&S===Z[0]?f=>f.fc[2]<-.28*F:k==='talon'?f=>f.fc[1]<-.26*F:null;if(cut){const a=T.splice(t0).filter(p=>!p.faces.every(cut));T.push(...a);} // 迫撃砲の弾の棚の側と、爪のにぎった指の下には付けない
+  // 前の口をふさぐ取り付け枠：装甲の内側から胴までの角の丸い板。すき間から中の金具が見えないように
+  if(k!=='hookarm'){const a=q[q.length-1],b=q[q.length-2],o=Math.min(.12*F,(a.c[0]-b.c[0])*.35),x1=a.c[0]-o,N=20,e=arMk(T),f=[],pt=(m,i,x)=>{const t=i/N*TAU,c=Math.cos(t),s=Math.sin(t),r=Math.pow(Math.abs(c)**3.2+Math.abs(s)**3.2,-1/3.2);return[x,a.c[1]+c*r*a.w*m,s*r*a.h*m];},A=[];
+    for(let i=0;i<N;i++){const M=[x1-.02*F,a.c[1],0];for(const [x,s,c] of[[x1,1,CWC.G],[x1-.045*F,-1,CWC.D]])f.push(polyFace([pt(.5,i,x),pt(1.13,i,x),pt(1.13,i+1,x),pt(.5,i+1,x)],c,M));f.push(polyFace([pt(1.13,i,x1),pt(1.13,i,x1-.045*F),pt(1.13,i+1,x1-.045*F),pt(1.13,i+1,x1)],CWC.G2,M));f.push(polyFace([pt(1.02,i,x1+.014*F),pt(1.1,i,x1+.014*F),pt(1.1,i+1,x1+.014*F),pt(1.02,i+1,x1+.014*F)],CWC.G2,M));f.push(polyFace([pt(1.02,i,x1+.014*F),pt(1.0,i,x1),pt(1.0,i+1,x1),pt(1.02,i+1,x1+.014*F)],CWC.G2,[x1-.02*F,...pt(1.3,i+.5,0).slice(1)]));if(i%2)A.push([pt(1.06,i,x1+.014*F),[1,0,0],.02*F,.016*F,CWC.S]);}
+    const p=partOf(f);p.dirt=1;T.push(p);arRiv(T,A);}
+  // 本体への取り付け金具：装甲の内側から胴へ渡す短い腕
+  const E=arMk(T);for(const i of k==='hookarm'?[0,q.length-1]:[0]){const c=q[i],n=q[i?i-1:1],x=c.c[0]+(n.c[0]-c.c[0])*.3,y=c.c[1];for(const s of[-1,1])for(const v of[-.5,.5])if(!(k==='mortar'&&s<0&&S===Z[0]))E.cbox(x-.05*F,y+v*c.w-.04*F,Math.min(s*c.h*.5,s*c.h*1.17),x+.05*F,y+v*c.w+.04*F,Math.max(s*c.h*.5,s*c.h*1.17),.008*F,CWC.G2);}}
+  // 屋根の上へ首を出す照準：首のまわりの輪
+  if(k==='pods'||k==='twin'){const E=arMk(T,p=>p.map(v=>v*F));if(k==='pods')E.lathe([.72,.5,0],'y',[[0,.13],[0,.22],[.09,.22],[.105,.2],[.105,.13]],CWC.G2,18);else E.cbox(.48,.5,-.14,.78,.62,.14,.02,CWC.G2);}
+  return fillMesh(mkMesh(),T,{});}
 /* ==== 絵から作った先端4種類の細部。形・色・動きは前のまま、手首・配管・油圧・鋲・はげと錆を足す ==== */
 // 指の節：背の油圧・横の補強板・指の腹のすべり止め・関節のふた。M＝節の座標（u＝指先へ・v＝背・w＝横）
 function arFingerFine(L,M,R,l,last,c1,c2){const E=arMk(L,p=>M(...p)),C=CWC,k=R;

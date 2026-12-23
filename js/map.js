@@ -3324,13 +3324,13 @@ function penNoise(){const N=256,D=new Uint8Array(N*N*4);let sd=77;const R=()=>{s
   lay(0,[[8,1],[16,.6],[32,.4],[64,.25]]);lay(1,[[8,1],[32,.5],[64,.3]]);lay(2,[[16,1],[32,.6],[128,.3]]);lay(3,[[64,.5],[128,1],[256,.8]]);
   const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,N,N,0,gl.RGBA,gl.UNSIGNED_BYTE,D);gl.generateMipmap(gl.TEXTURE_2D);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.REPEAT);return t;}
-function penSize(w,h){const P=PEN;if(P.w===w&&P.h===h&&P.fm)return true;
+function penSize(w,h){const P=PEN,S=Math.min(typeof LITEH!=='undefined'&&LITEH.aa||4,gl.getParameter(gl.MAX_SAMPLES));if(P.w===w&&P.h===h&&P.s===S&&P.fm)return true;P.s=S;
   for(const t of[P.tc,P.td])if(t)gl.deleteTexture(t);for(const b of[P.rc,P.rd])if(b)gl.deleteRenderbuffer(b);for(const f of[P.fm,P.ft])if(f)gl.deleteFramebuffer(f);
-  const tex=(i,f,t,m)=>{const q=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,q);gl.texImage2D(gl.TEXTURE_2D,0,i,w,h,0,f,t,null);for(const k of[gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,m);for(const k of[gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE);return q;};
+  const tex=(i,f,t,m)=>{const q=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,q);gl.texStorage2D(gl.TEXTURE_2D,1,i,w,h);/* 描く先の絵は大きさ固定の置き場に（js/land.js の ldDepth と同じ理由） */for(const k of[gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,m);for(const k of[gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE);return q;};
   P.tc=tex(gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,gl.LINEAR);P.td=tex(gl.DEPTH_COMPONENT24,gl.DEPTH_COMPONENT,gl.UNSIGNED_INT,gl.NEAREST);
   P.ft=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,P.ft);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,P.tc,0);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,P.td,0);
   let ok=gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE;
-  const S=Math.min(4,gl.getParameter(gl.MAX_SAMPLES));const rb=(f,at)=>{const b=gl.createRenderbuffer();gl.bindRenderbuffer(gl.RENDERBUFFER,b);gl.renderbufferStorageMultisample(gl.RENDERBUFFER,S,f,w,h);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,at,gl.RENDERBUFFER,b);return b;};
+  const rb=(f,at)=>{const b=gl.createRenderbuffer();gl.bindRenderbuffer(gl.RENDERBUFFER,b);gl.renderbufferStorageMultisample(gl.RENDERBUFFER,S,f,w,h);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,at,gl.RENDERBUFFER,b);return b;};
   P.fm=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,P.fm);P.rc=rb(gl.RGBA8,gl.COLOR_ATTACHMENT0);P.rd=rb(gl.DEPTH_COMPONENT24,gl.DEPTH_ATTACHMENT);
   ok=ok&&gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE;gl.bindFramebuffer(gl.FRAMEBUFFER,null);P.w=w;P.h=h;return ok;}
 // 風景を描く前に呼ぶ。手前の限りを0.1mから1mへ広げて奥行きを細かくし、別の絵へ描き始める
