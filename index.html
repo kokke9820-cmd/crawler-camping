@@ -9,7 +9,8 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:#000;font-family:-apple-system,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;color:var(--tx);user-select:none;-webkit-user-select:none}
 #bg,#gl,#cv{position:fixed;inset:0;display:block}#bg,#gl{pointer-events:none}#cv{touch-action:none}
-.panel{position:fixed;background:var(--bg);border:1px solid var(--bd);border-radius:12px;}
+.panel{position:fixed;background:var(--bg);border:1px solid var(--bd);border-radius:12px}
+@media (max-width:600px){:root{--bg:rgba(24,22,20,.97)}}/* 小窓が重なる狭い画面は、後ろの字を透かさない */
 #top{top:8px;left:8px;right:8px;display:flex;gap:6px;align-items:center;padding:6px 8px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
 #top::-webkit-scrollbar{display:none}#top>*{flex-shrink:0}
 @media (max-width:1150px){#top .ttl small{display:none}#top{gap:4px}#top button{padding-left:8px;padding-right:8px}}
