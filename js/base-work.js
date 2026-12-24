@@ -1,8 +1,9 @@
 'use strict';
 /* ==== 荒野の基地の倉庫と、残した乗組員の仕事（作者が決めたこと 2026-12-24「残した乗組員が旅の間も働く」） ====
-   ・b.C＝基地に残した人（乗組員の記録＋ w:{j 仕事,s 掘る場所の番号}）、b.S＝倉庫の中身 {資源:量}。建材だけは前からの b.st を使う
+   ・b.C＝基地に残した人（乗組員の記録＋ pr:{仕事:優先度の数字 1〜4。無い仕事はしない}・w:{j いまの仕事,s 掘る場所の番号}）、b.S＝倉庫の中身 {資源:量}。建材だけは前からの b.st を使う
    ・人は、車両か基地のどちらか片方にだけいる。移すときは旅の保存をまとめて書き、書けなければ元へ戻す（pvCommit）
-   ・仕事は4つ：mine 掘る・water 水をくむ・grow 育てる・smelt 溶かす。1人1仕事。進むのは、ゲームの中の時間が進んだ分だけ（閉じている間は進まない）
+   ・仕事は4つ：mine 掘る・water 水をくむ・grow 育てる・smelt 溶かす。
+     どこで働くかは、数字の小さい順に空きを探して自動で決める（作者の指示 2026-12-24「空いてるところに優先度順で、空いていなければ次の優先度で」。bwAssign）。進むのは、ゲームの中の時間が進んだ分だけ（閉じている間は進まない）
    ・食べ物か飲み水が切れると止まる。水をくむ人と育てる人だけは続ける（止めると、二度と動き出せないため）。人は死なない
    ・数字は js/price.js の PX.base。溶かす燃料は bwFuel だけで決める（燃料の種類が増えたら、ここを変える） */
 const BW={t:null,sv:0,J:{mine:'掘る',water:'水をくむ',grow:'育てる',smelt:'溶かす'},Q:new Map(),FOOD:['veg','jerky','food'],RAW:['water','lake'],KEEP:['id','name','col','look','job','best','xp','pay','owed','health','mood','meal','mw']};
@@ -29,9 +30,9 @@ const bwRec=c=>{const o={};for(const k of BW.KEEP)if(c[k]!==undefined)o[k]=JSON.
 const bwCrewOk=()=>{crewSave();const o=JSON.parse(localStorage.getItem('crawlerCrew'));if(!o||o.list.length!==crew.length||crew.some((c,i)=>o.list[i].name!==c.name))throw new Error('crew');};
 const bwCrewUi=()=>{if(typeof rescueCrew==='function')rescueCrew();redecideAll();calcStats();renderSide();};
 function bwStayWhy(b,c){if(c.hero)return'主人公は残れません';if(crew.length<2)return'車両に1人は要ります';if((b.C||[]).length>=bwRooms(b))return bwRooms(b)?'寝床がいっぱいです':'寝床のある建物が要ります';return'';}
-function bwStay(b,c,w){const y=bwStayWhy(b,c);if(y)return y;const C0=b.C,i=crew.indexOf(c),r=Object.assign(bwRec(c),{w:w||null});const go=()=>{release(c);crew.splice(i,1);b.C=(C0||[]).concat(r);const j=baJson();localStorage.setItem('crawlerBase',j);bwCrewOk();go.want={crawlerBase:j};};
+function bwStay(b,c,pr){const y=bwStayWhy(b,c);if(y)return y;const C0=b.C,i=crew.indexOf(c),r=Object.assign(bwRec(c),{pr:pr||b.P&&b.P[c.name]||bwPr(c),w:null});const go=()=>{release(c);crew.splice(i,1);b.C=(C0||[]).concat(r);const j=baJson();localStorage.setItem('crawlerBase',j);bwCrewOk();go.want={crawlerBase:j};};
   if(!pvCommit(go,()=>{b.C=C0;if(!crew.includes(c))crew.splice(i,0,c);}))return'保存できませんでした（端末の保存場所がいっぱいです）';bwCrewUi();return'';}
-function bwBoard(b,r){const C0=b.C||[];if(!C0.includes(r))return'';const c=bwRec(r);if(crew.some(x=>x.id===c.id))c.id=crew.reduce((a,x)=>Math.max(a,x.id),-1)+1;crewMotion(c,crew.length);const go=()=>{b.C=C0.filter(x=>x!==r);crew.push(c);bwCrewOk();const j=baJson();localStorage.setItem('crawlerBase',j);go.want={crawlerBase:j};};
+function bwBoard(b,r){const C0=b.C||[];if(!C0.includes(r))return'';const c=bwRec(r);if(crew.some(x=>x.id===c.id))c.id=crew.reduce((a,x)=>Math.max(a,x.id),-1)+1;crewMotion(c,crew.length);const go=()=>{b.C=C0.filter(x=>x!==r);b.P=Object.assign({},b.P,{[r.name]:r.pr});/* 次に残すときも同じ数字にする */crew.push(c);bwCrewOk();const j=baJson();localStorage.setItem('crawlerBase',j);go.want={crawlerBase:j};};
   if(!pvCommit(go,()=>{b.C=C0;const i=crew.indexOf(c);if(i>=0)crew.splice(i,1);}))return'保存できませんでした（端末の保存場所がいっぱいです）';bwCrewUi();return'';}
 /* ---- 働く場所 ---- */
 // 手で掘れる鉱脈（基地から1.5kmの中）。近い順
@@ -47,11 +48,24 @@ const bwEat=b=>BW.FOOD.reduce((a,k)=>a+bwHas(b,k),0);
 function bwWhy(b,j,s){if(j==='mine'){const t=s!=null&&MAP.sites[s];if(!t||!bwSites(b).includes(t))return'掘れる鉱脈がありません';return siteSt(t).rem<.05?'掘り尽くしました':'';}
   if(j==='water')return bwWell(b)?'':'近くに水場がありません';if(j==='grow')return!bwPlot(b)?'畑が要ります':BW.RAW.some(k=>bwHas(b,k)>1e-6)?'':'畑の水がありません';
   if(j==='smelt'){if(!bwFur(b))return'炉が要ります';const L=PXF.metal.filter(k=>bwHas(b,k)>.001&&!PX.smelt.ore[k].shop);return!L.length?'溶かす鉱石がありません':L.some(k=>Object.keys(bwFuel(k)).every(f=>bwHas(b,f)>1e-6))?'':'炉の燃料がありません';}return'';}
+/* ---- 優先度の数字から、働く場所を決める ---- */
+// 残したときの初めの数字：得意な仕事が1、あとは水・畑・掘る・溶かすの順
+const bwPr=c=>{const f={miner:'mine',farm:'grow',mech:'smelt'}[c.best],o={water:2,grow:3,mine:3,smelt:4};if(f)o[f]=1;return o;};
+const BWSK={mine:'miner',grow:'farm',smelt:'mech'};
+// 仕事ごとの空き。いま働いている仕事は、ぎりぎりまで続ける（あふれる・足りるの境目で、行ったり来たりしないように）
+function bwSpots(b){const on=j=>(b.C||[]).some(c=>c.w&&c.w.j===j),o={mine:[],water:0,grow:0,smelt:0},room=bwRoom(b),n=bwNeed(b).drink*PX.base.drink,W=bwWell(b),f=j=>on(j)?.999:.7,fit=j=>room>(on(j)?1e-3:.3);
+  if(W&&fit('water')&&(!W.s||siteSt(W.s).rem>.01)&&(bwHas(b,W.k)<PX.base.raw*f('water')||W.k!=='dirty'&&bwHas(b,'drink')<n*f('water')))o.water=PX.base.men;
+  if(fit('grow')&&!bwWhy(b,'grow'))o.grow=Math.ceil(bwPlot(b)/PX.base.plot-.01);if(b.no)return o;
+  if(!bwWhy(b,'smelt'))o.smelt=bwFur(b);if(fit('mine'))for(const s of bwSites(b))if(!(b.off||[]).includes(s.id)&&siteSt(s).rem>(b.C.some(c=>c.w&&c.w.s===s.id)?.05:.5))for(let i=0;i<PX.base.men;i++)o.mine.push(s.id);return o;}
+// 数字の小さい順に、空いている所へ。同じ数字の人が重なったら腕前の高い人が先。同じ人の同じ数字は、掘る・水・畑・溶かすの順
+function bwAssign(b){const C=b.C||[];if(!C.length)return;const S=bwSpots(b),free=new Set(C),was=new Map(C.map(c=>[c,c.w]));for(const c of C)c.w=null;
+  for(let p=1;p<=4;p++)for(const j in BW.J)for(const c of C.filter(c=>free.has(c)&&c.pr&&c.pr[j]===p).sort((x,y)=>BWSK[j]?skillLv(y,BWSK[j])-skillLv(x,BWSK[j]):0)){
+   if(j==='mine'){if(!S.mine.length)break;const w=was.get(c),i=w&&w.j==='mine'?Math.max(0,S.mine.indexOf(w.s)):0;c.w={j,s:S.mine.splice(i,1)[0]};}else{if(S[j]<1)break;S[j]--;c.w={j};}free.delete(c);}}
 /* ---- 時間を進める（h 時間。長いときは1時間ずつ） ---- */
 function bwStep(b,h){const C=b.C;if(!C||!C.length)return;b.S=b.S||{};const d=h/24,wk=PX.base.work/24*h,N=bwNeed(b);
-  const fed=bwEat(b)>=N.food*d-1e-9,wet=bwHas(b,'drink')>=N.drink*d-1e-9;b.no=!fed?'食べ物がありません':!wet?'飲み水がありません':'';
+  const fed=bwEat(b)>=N.food*d-1e-9,wet=bwHas(b,'drink')>=N.drink*d-1e-9;b.no=!fed?'食べ物がない':!wet?'飲み水がない':'';
   if(!b.no){let n=N.food*d;for(const k of BW.FOOD){const a=Math.min(n,bwHas(b,k));if(a>0){bwAdd(b,k,-a);n-=a;}}bwAdd(b,'drink',-N.drink*d);}
-  let plot=bwPlot(b)/PX.base.plot,fur=bwFur(b);
+  bwAssign(b);let plot=bwPlot(b)/PX.base.plot,fur=bwFur(b);
   const put=(k,n)=>{const a=Math.min(n,bwRoom(b)/bwWt(k));if(a>0)bwAdd(b,k,a);return Math.max(0,a);};
   for(const c of C){const w=c.w,j=w&&w.j;c.on=0;if(b.no&&j!=='water'&&j!=='grow')continue;c.owed=(c.owed||0)+c.pay*d;c.health=Math.min(100,(c.health==null?100:c.health)+12*d);if(!j)continue;let got=0;
    if(j==='mine'){const s=MAP.sites[w.s];if(!s||bwWhy(b,j,w.s))continue;const st=siteSt(s);got=put(s.res,Math.min(st.rem,PX.mine.hand[oreKind(s)]*bwEff(c,'miner')*wk));st.rem-=got;}
@@ -61,14 +75,11 @@ function bwStep(b,h){const C=b.C;if(!C||!C.length)return;b.S=b.S||{};const d=h/2
    else if(j==='grow'){const q=Math.min(1,plot);plot-=q;const k=BW.RAW.find(k=>bwHas(b,k)>1e-6);if(!k||q<=0)continue;got=put('veg',Math.min(PX.cost.farm*q*bwEff(c,'farm')*d,bwHas(b,k)/PX.cost.water));if(got>0)bwAdd(b,k,-got*PX.cost.water);}
    else if(j==='smelt'){if(fur<1)continue;fur--;let r=PX.smelt.rate.smelter*Math.min(1,bwEff(c,'mech'))*h;for(const k of PXF.metal.filter(k=>bwHas(b,k)>.001&&!PX.smelt.ore[k].shop).sort((p,q)=>PRICE[q]-PRICE[p])){const F=bwFuel(k);let t=Math.min(r,bwHas(b,k));for(const f in F)t=Math.min(t,bwHas(b,f)/F[f]);if(!(t>1e-9))continue;for(const f in F)bwAdd(b,f,-t*F[f]);bwAdd(b,k,-t);bwAdd(b,smIng(k),t*PXF.melt(k,'own'));r-=t;got+=t;}}
    if(got>1e-9){c.on=1;c.wx=(c.wx||0)+d;if(c.wx>=1){c.wx-=1;const x={mine:'miner',grow:'farm',smelt:'mech'}[j];if(x){c.xp=c.xp||{};c.xp[x]=(c.xp[x]||0)+1;}}}}}
+const bwTouch=b=>{const N=bwNeed(b);b.no=!(b.C||[]).length?'':bwEat(b)<N.food/24?'食べ物がない':bwHas(b,'drink')<N.drink/24?'飲み水がない':'';bwAssign(b);};
 function bwTick(){const m=gameMin;if(BW.t==null||m<BW.t){BW.t=m;return;}let h=(m-BW.t)/60;if(h<.25)return;BW.t=m;if(!BA.L.some(b=>b.C&&b.C.length)||typeof MAP==='undefined'||!BOWL.ready)return;h=Math.min(h,240);BW.sv+=h;while(h>1e-9){const q=Math.min(1,h);for(const b of BA.L)bwStep(b,q);h-=q;}if(BW.sv>=1){BW.sv=0;baSave();saveSites();}}
 {const l0=lifeTick;lifeTick=function(h){l0(h);if(!BUILDMODE&&!TESTMODE&&!TOURMODE&&!BAV.busy)bwTick();};}
 // いまの様子：[働いているか, 短い文]
-function bwState(b,c){const w=c.w;if(!w||!w.j)return[0,'休み'];if(b.no&&w.j!=='water'&&w.j!=='grow')return[0,b.no];const y=bwWhy(b,w.j,w.s);if(y)return[0,y];
-  if(w.j==='water'){const o=bwWell(b);if(bwHas(b,o.k)>=PX.base.raw-1e-6)return[0,'水は足りています'];}
-  if(w.j==='grow'){const i=b.C.filter(x=>x.w&&x.w.j==='grow').indexOf(c);if(bwPlot(b)/PX.base.plot-i<=.01)return[0,'畑が足りません'];}
-  if(w.j==='smelt'&&b.C.filter(x=>x.w&&x.w.j==='smelt').indexOf(c)>=bwFur(b))return[0,'炉が足りません'];
-  if(w.j!=='smelt'&&bwRoom(b)<1e-4)return[0,'倉庫がいっぱいです'];return[1,w.j==='mine'?RES[MAP.sites[w.s].res].name+'を掘る':BW.J[w.j]];}
+function bwState(b,c){const w=c.w;if(w&&w.j)return[1,w.j==='mine'?RES[MAP.sites[w.s].res].name+'を掘る':BW.J[w.j]];return[0,b.no||(c.pr&&Object.keys(c.pr).length?bwRoom(b)<1e-3?'倉庫がいっぱい':'空きがない':'休み')];}
 // 1日にできる量（見せるための目安）
 function bwRate(b,c,j,s){if(j==='mine'){const t=MAP.sites[s];return t?[t.res,PX.mine.hand[oreKind(t)]*bwEff(c,'miner')*PX.base.work]:null;}if(j==='water'){const o=bwWell(b);return o?[o.k,PX.base.haul*PX.base.work]:null;}if(j==='grow')return['veg',PX.cost.farm*bwEff(c,'farm')*Math.min(1,bwPlot(b)/PX.base.plot)];return null;}
 /* ---- 寝泊まり・たたむ・消すときの確かめ ---- */
