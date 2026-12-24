@@ -10,7 +10,7 @@ crew.forEach((c,k)=>{c.px=clamp(L/2+k*1.2-1.5,0.5,L-0.5);c.pz=W/2-0.5+(k%2);c.wy
 // 起動のときの組み立てで間違いが起きても、止まらずに続ける（まだ読んでいないファイルの物を使っていても、全部読み終えてから組み立て直す）
 let BOOTERR=null;const bootTry=f=>{try{f();}catch(e){BOOTERR=e;console.error(e);}};
 bootTry(loadTemplates);bootTry(buildVehicle);bootTry(()=>setMode('in'));bootTry(()=>setEditMode('int'));bootTry(()=>changed(true));bootTry(renderViewBar);
-afterLoad(()=>{if(!BOOTERR)return;try{buildVehicle();setMode(mode);buildPalette();renderViewBar();BOOTERR=null;}
+afterLoad(()=>{const late=lateBack();if(!BOOTERR&&!late)return;try{rebuildOcc();buildVehicle();rebuildOcc();rescueCrew();calcStats();renderSide();setMode(mode);buildPalette();renderViewBar();BOOTERR=null;}
   catch(e){console.error(e); // どうしても組み立てられない車両：元のデータを別の名前で残してから、見本の車両で開く
     try{const s=localStorage.getItem(SAVEKEY);if(s)localStorage.setItem('crawlerStuck_'+Date.now(),s);svReset();setSize('M',false);preset();setCurSlot(null);changed(true);setMode('in');buildPalette();renderViewBar();
       setTimeout(()=>toast('今の車両を開けなかったので、見本の車両で開きました。元の車両のデータは消さずに残してあります'),1500);}catch(x){console.error(x);}}});

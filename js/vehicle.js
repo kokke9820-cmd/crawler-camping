@@ -2494,7 +2494,7 @@ function rotateSel(){const it=items.find(o=>selSet.has(o.id));if(!it)return;
   C.sort((a,b)=>a[0]-b[0]);for(const[,ni,nj]of C)if(fits(it,ni,nj,r,it.id)){pushHist();it.r=r;it.i=ni;it.j=nj;changed();return}
   toast('この向きに回す場所がありません。広い所へ動かしてから回してください');}
 /* ---- 履歴 ---- */
-function snapshot(){return JSON.stringify({items,sizeKey,L,W,LV:LV.map(a=>Array.from(a)),FM:FM.map(a=>Array.from(a)),E:EDG.map(m=>[...m]),A:ARM.map(m=>[...m]),R:RAIL.map(m=>[...m]),S:SKIN.map(m=>[...m]),T:ATT.map(m=>[...m]),RH:RHT.map(m=>[...m]),AD:AFD.map(a=>Array.from(a)),AT:AFT.map(a=>Array.from(a)),AS:AFS.map(a=>Array.from(a)),AR:AFR.map(a=>Array.from(a)),AG:AFG.map(a=>Array.from(a)),AP:[...AFP],HM:Array.from(HMASK),winV:3,fmV:2,CFG})}
+function snapshot(){return JSON.stringify({items:LATEIT.length?items.concat(LATEIT):items,sizeKey,L,W,LV:LV.map(a=>Array.from(a)),FM:FM.map(a=>Array.from(a)),E:EDG.map(m=>[...m]),A:ARM.map(m=>[...m]),R:RAIL.map(m=>[...m]),S:SKIN.map(m=>[...m]),T:ATT.map(m=>[...m]),RH:RHT.map(m=>[...m]),AD:AFD.map(a=>Array.from(a)),AT:AFT.map(a=>Array.from(a)),AS:AFS.map(a=>Array.from(a)),AR:AFR.map(a=>Array.from(a)),AG:AFG.map(a=>Array.from(a)),AP:[...AFP],HM:Array.from(HMASK),winV:3,fmV:2,CFG})}
 function pushHist(){history.push(snapshot());if(history.length>60)history.shift();redoStack=[];}
 // 車両を切り替えるときの履歴：車庫のどの車両を編集していたかも残す（「戻す」で自動の上書き先も戻る）
 const snapSlot=()=>{const s=snapshot();return s.slice(0,-1)+',"__slot":'+JSON.stringify(curSlot||null)+'}';};
@@ -4095,8 +4095,11 @@ function pickItemRay(sx,sy){setupCam();const dx=(sx-CW/2+SCX)/focal,dy=-(sy-CH/2
 const SAVEKEY='crawlerFortress_v2';
 function save(){try{localStorage.setItem(SAVEKEY,snapshot())}catch(e){saveWarn('今の車両を保存できませんでした（端末の保存容量がいっぱいです。車庫の古い車両を削除してください）');}}
 let saveWarnT=0;function saveWarn(m){const n=Date.now();if(n-saveWarnT<20000)return;saveWarnT=n;toast(m);}
+// 起動のとき、start.js より後のファイルで足す部品（大型コンテナ・絵からの砲塔・パワードスーツなど）は、まだ ITEMS に無い。捨てずに LATEIT に取っておき、全部読み終えてから戻す（start.js）。戻すまでの保存にも入れる（snapshot）
+let LATEIT=[];
+function lateBack(){const a=LATEIT.filter(it=>ITEMS[it.t]);LATEIT=[];items=items.concat(a);return a.length;}
 function load(){try{const s=localStorage.getItem(SAVEKEY);if(!s)return false;const o=JSON.parse(s);if(!o||!(SIZES[o.sizeKey]||o.L)||!Array.isArray(o.items)||!o.LV)return false;
-  restore(o);items=items.filter(it=>ITEMS[it.t]);items.forEach(it=>{if(it.lv==null)it.lv=0});return true}catch(e){return false}}
+  restore(o);items.forEach(it=>{if(it.lv==null)it.lv=0});LATEIT=items.filter(it=>!ITEMS[it.t]);items=items.filter(it=>ITEMS[it.t]);return true}catch(e){return false}}
 function rect(k,i0,j0,i1,j1,v){for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++)if(inB(i,j))LV[k][j*L+i]=v;}
 function frect(k,i0,j0,i1,j1,m){for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++)if(inB(i,j))FM[k][j*L+i]=m;}
 function add(t,i,j,r,lv){const it={id:nextId++,t,i,j,r:r||0,lv:lv||0};if(fits(it,i,j,it.r)){items.push(it);rebuildOcc();}}
