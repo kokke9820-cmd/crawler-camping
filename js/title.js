@@ -5,9 +5,21 @@
    ・動く飾り（絵・砂ぼこり・棒）は transform と opacity だけで動かす。重い処理の間も、画面を描く側だけで動き続ける */
 const GAMELOAD={after:[],done:false};window.GAMELOAD=GAMELOAD;
 window.GAMEREADY=new Promise(r=>GAMELOAD.ok=r); // 遊べるようになったら終わる（点検の道具が待つ）
+/* タイトルの字（作者の指示 2026-12-24「フォントは入れ替えられるように」）。ここだけ直せば、題名と板の字が全部替わる
+   ・TFONTUSE＝ふだん使う番号。アドレスに ?font=1 を付けて開くと、画面の札で見くらべて選べる（選んだ字はその端末が覚える）
+   ・t＝題名、b＝板と札。左から順に、端末にある字を使う。字のファイルを足すときは file:'font/名前.woff2' と書く（t と b の先頭に自動で入る） */
+const TFONT=[
+  {n:'太いゴシック',t:'"Hiragino Sans","Noto Sans JP","Yu Gothic UI",sans-serif'},
+  {n:'明朝',t:'"Hiragino Mincho ProN","Yu Mincho Demibold","Yu Mincho","Noto Serif CJK JP",serif'},
+  {n:'丸ゴシック',t:'"Hiragino Maru Gothic ProN","JK丸ゴシック Medium","BIZ UDPGothic",sans-serif'},
+  {n:'教科書体',t:'"YuKyokasho","Klee","UD Digi Kyokasho NP-B","UD Digi Kyokasho NP",serif'},
+];
+const TFONTUSE=0;
 (function(){
   const $=id=>document.getElementById(id),T=$('title'),wait=ms=>new Promise(r=>setTimeout(r,ms)),raf=()=>new Promise(r=>{const t=setTimeout(r,120);requestAnimationFrame(()=>{clearTimeout(t);r();});});
   const get=k=>{try{return sessionStorage.getItem(k);}catch(e){return null;}},put=(k,v)=>{try{v==null?sessionStorage.removeItem(k):sessionStorage.setItem(k,v);}catch(e){}},has=k=>{try{return!!localStorage.getItem(k);}catch(e){return false;}};
+  const FK='crawlerTitleFont',fontSet=i=>{const f=TFONT[i]||TFONT[TFONTUSE];let t=f.t;if(f.file){const u='tfont'+i;if(!f.on){f.on=1;const x=new FontFace(u,`url(${f.file})`,{display:'swap'});document.fonts.add(x);x.load().catch(()=>{});}t=`"${u}",${t}`;}T.style.setProperty('--ft',t);T.style.setProperty('--fb',f.b||t);};
+  let fi=TFONTUSE;try{const v=localStorage.getItem(FK);if(v!=null&&TFONT[+v])fi=+v;}catch(e){}fontSet(fi);
   document.body.classList.add('titling');
   const Q=new URLSearchParams(location.search),FILES=[...$('gameFiles').content.querySelectorAll('script[src]')].map(s=>s.getAttribute('src')).filter(s=>!s.includes('js/debug.js')||Q.get('debug')==='1');
   /* ---- 取り寄せ：ブラウザに覚えさせておくだけで、動かさない ---- */
@@ -53,6 +65,7 @@ window.GAMEREADY=new Promise(r=>GAMELOAD.ok=r); // 遊べるようになった�
   $('tNew').onclick=()=>{if(!(save&&old))return go(null,'wipe');$('tAskMsg').innerHTML='今の旅は控えになります。<br>この控えの旅は消えます。<br>元に戻せません。';$('tMenu').hidden=true;$('tAsk').hidden=false;$('tNo').focus({preventScroll:true});};
   $('tYes').onclick=()=>{$('tAsk').hidden=true;$('tMenu').hidden=false;go(null,'wipe');};$('tNo').onclick=()=>{$('tAsk').hidden=true;$('tMenu').hidden=false;$('tNew').focus({preventScroll:true});};
   if(old){$('tOld').hidden=false;$('tOld').onclick=()=>go(null,'swap');let oc=null;try{oc=JSON.parse(old.d.crawlerCard).img;}catch(e){}if(oc){paint(oc,$('tOld'));paint(oc,$('tAsk'));}}
+  if(Q.get('font')==='1'){const d=document.createElement('div');d.className='fp';d.innerHTML='<button aria-label="前の字">◀</button><span></span><button aria-label="次の字">▶</button>';T.append(d);const[a,z]=d.querySelectorAll('button'),mv=k=>{fi=(fi+k+TFONT.length)%TFONT.length;fontSet(fi);d.children[1].textContent=TFONT[fi].n;try{localStorage.setItem(FK,fi);}catch(e){}};mv(0);a.onclick=()=>mv(-1);z.onclick=()=>mv(1);}
   addEventListener('keydown',e=>{if(e.key==='Escape'&&!going&&!$('tAsk').hidden)$('tNo').click();});
   if(document.readyState==='complete')prefetch();else addEventListener('load',()=>setTimeout(prefetch,200),{once:true});
 })();
