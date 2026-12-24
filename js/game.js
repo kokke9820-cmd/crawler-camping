@@ -1820,7 +1820,7 @@ function guildBox(c){const g=guildSt(),r=guildRank(),nx=GRANKN[r+1];
   if(JOBST.tut===1)h+=`<div class="note" style="margin-bottom:8px">📻 最初の配送（${TUTTO}への郵便）を届けるまで、掲示板の仕事は受けられません。</div>`;
   return h;}
 function payLoan(k){const v=Math.min(JOBST.loan||0,Math.floor(CR),k==='all'?1e9:500);if(v<=0)return;CR-=v;JOBST.loan-=v;saveCr();saveJobs();
-  toast(JOBST.loan>0?`借金を${v}Cr返しました（のこり${Math.round(JOBST.loan)}Cr）`:'借金を返し終えました！ 小型運搬車は、これであなたの物です。次の目標は、自前の炉です');}
+  toast(JOBST.loan>0?`借金を${v}Cr返しました（のこり${Math.round(JOBST.loan)}Cr）`:'借金を返し終えました！ 小型運搬車は、これであなたの物です');}
 // 依頼を果たすとランクの点が増える。最初の配送を果たしたら付き添いは終わり
 {const f0=finishJob;finishJob=function(j,ok){const r0=guildRank();f0(j,ok);if(!ok)return;guildSt().pts++;if(j.tut)JOBST.tut=2;saveJobs();
   const r1=guildRank();if(r1>r0&&!j.tut)setTimeout(()=>toast(`ギルドのランクが「${GRANK[r1]}」に上がりました。受けられる仕事が増えていきます`),1800);};}
