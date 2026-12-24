@@ -34,8 +34,28 @@ function* hshShip(T){const{P,c,y,mul,mix,ad}=T,R=rng(20261224),L=HSH.L,RR=HSH.R,
   const coll=(p,d,r,w,col,n)=>tube([add(p,d,-w/2),add(p,d,w/2)],r,col,n||12,{cap:1}); // 継ぎ手のつば
   // なめらかな曲線の上の点
   const curve=function*(K,n){const o=[];for(let i=0;i+1<K.length;i++){const a=K[Math.max(0,i-1)],b=K[i],c2=K[i+1],d=K[Math.min(K.length-1,i+2)];for(let j=0;j<n;j++){const t=j/n,t2=t*t,t3=t2*t;o.push([0,1,2].map(e=>0.5*(2*b[e]+(c2[e]-a[e])*t+(2*a[e]-5*b[e]+4*c2[e]-d[e])*t2+(3*b[e]-a[e]-3*c2[e]+d[e])*t3)));}}o.push(K[K.length-1]);return o;};
-  // 角（とげ）：根元の台座と、先へ細る六角の円すい。少し反る
-  const horn=(x,a,dir,len,r,col)=>{const n=NN(x,a),p=S(x,a,-2),d=norm(dir),e=add(d,n,-0.22);base(x,a,r*3,r*2.7,3,mul(col,0.72));base(x,a,r*2.3,r*2.1,5.5,mul(col,0.84));tube([p,add(p,d,len*0.34),add(add(p,d,len*0.5),e,len*0.18),add(add(p,d,len*0.5),norm(e),len*0.5)],[r*1.15,r*0.8,r*0.5,0.15],[col,mul(col,1.06),mul(col,1.14)],7);};
+  // 突起（作者の指示 2026-12-25「鋭利な角ではなく、イラストのような細い方形のアンテナやスタビライザーのようなパーツに」）：断面は四角、先は平ら。とがらせない
+  // prism＝四角い断面の棒や板。W＝幅（ax の向き）、H＝厚み。角を落とす量 ch（幅に対する割合）
+  const prism=(pts,W,H,ax,col,ch)=>{const RG=pts.map((p,i)=>{const t=norm(sub(pts[Math.min(pts.length-1,i+1)],pts[Math.max(0,i-1)])),k=ax[0]*t[0]+ax[1]*t[1]+ax[2]*t[2],u=norm(sub(ax,lin([t,k]))),v=crs(t,u),w=(Array.isArray(W)?W[i]:W)/2,h=(Array.isArray(H)?H[i]:H)/2,c=(ch||0)*Math.min(w,h)*2;
+      return (c?[[w,h-c],[w-c,h],[c-w,h],[-w,h-c],[-w,c-h],[c-w,-h],[w-c,-h],[w,c-h]]:[[w,h],[-w,h],[-w,-h],[w,-h]]).map(([a,b])=>add(add(p,u,a),v,b));}),n=RG[0].length,cc=i=>Array.isArray(col)&&typeof col[0]!=='number'?col[i%col.length]:col;
+    for(let i=0;i+1<pts.length;i++){const ref=lin([pts[i],.5],[pts[i+1],.5]);for(let j=0;j<n;j++){const k=(j+1)%n;w3([RG[i][j],RG[i+1][j],RG[i+1][k],RG[i][k]],mul(cc(i),n>4&&j%2===0?1.22:1),ref);}}
+    for(const[i,e]of[[0,1],[pts.length-1,-1]])w3(RG[i].slice(),mul(cc(Math.max(0,i-1)),.8),pts[i+e]);};
+  // 安定板：機械の台座から立つ、先細りの平たい板。根元のつば・板の継ぎ目・裏に添う黒い支え棒・先の留め金
+  const fin=(x,a,dir,l,w0,w1,h0,c0,ax)=>{ax=ax||TT(x,a);const col=[c0[0]*.8,c0[1]*.93,c0[2]*1.08],d=norm(dir),g=norm(sub(ax,lin([d,ax[0]*d[0]+ax[1]*d[1]+ax[2]*d[2]]))),q=S(x,a,3),at=(k,o)=>add(add(q,d,k*l),g,o||0),W=k=>w0+(w1-w0)*k,H=k=>h0*(1-.5*k),dk='#2b323b';
+    base(x,a,w0*1.9,h0*3.4,2.6,mul(col,.62));base(x,a,w0*1.5,h0*2.5,6,'#3a4551');
+    prism([at(-6/l),at(.12),at(.55),at(1)],[W(0),W(.12),W(.55),w1],[H(0),H(.12),H(.55),H(1)],ax,[mul(col,.8),col,mul(col,1.08)],.16);
+    for(const[k,e,c]of[[.13,1.3,'#46525f'],[.42,.45,dk],[.7,.45,dk],[.955,1.25,'#46525f']])prism([at(k-e*1.1/l),at(k+e*1.1/l)],W(k)+(e>1?1.7:.5),H(k)+(e>1?1.7:.5),ax,c); // つばと継ぎ目
+    prism([at(.2,W(.2)*.12),at(.38,W(.38)*.12)],W(.3)*.42,H(.3)+.7,ax,mul(col,.66)); // 点検のふた
+    {const o=k=>-(W(k)/2+1.5);prism([at(-3/l,o(0)),at(.3,o(.3)),at(.78,o(.78))],[2.8,2.3,1.7],[h0*.62,h0*.55,h0*.4],ax,dk);for(const k of[.3,.74])prism([at(k-.7/l,o(k)*.5),at(k+.7/l,o(k)*.5)],W(k)*.6+3,H(k)*.7,ax,'#46525f');} // 支え棒と、板へつなぐ腕
+    if(l>32)for(const e of[-1,1])prism([at(.97,e*w1*.3),at(1+(e>0?6.5:3.6)/l,e*w1*.3)],1.1,1.1,ax,dk);}; // 先の二またの金具
+  // 方形のアンテナ：四角い柱が2回細くなる。k＝先の形（0 箱、1 横棒3本、2 口の開いた枠）
+  const mast=(x,a,dir,l,w,col,k)=>{const n=NN(x,a),ax=TT(x,a),d=norm(dir),q=S(x,a,2),at=t=>add(q,d,t*l),sd=norm(crs(d,ax)),dk='#2b323b';
+    base(x,a,w*3.6,w*3,2,mul(gradC(x,a),.62));base(x,a,w*2.3,w*2,w*1.2+2,'#3a4551');
+    prism([at(-4/l),at(.36)],w,w,ax,mul(col,.88),.14);prism([at(.36),at(.7)],w*.74,w*.74,ax,col);prism([at(.7),at(1)],w*.5,w*.5,ax,mul(col,1.1));
+    for(const[t,s]of[[.36,1.3],[.7,1.02]])prism([at(t-.9/l),at(t+.9/l)],w*s,w*s,ax,'#46525f');
+    if(k===1)for(const[t,s]of[[.8,3.2],[.89,2.5],[.97,1.8]])prism([add(at(t),sd,-w*s),add(at(t),sd,w*s)],w*.3,w*.3,ax,dk);
+    else if(k===2){for(const e of[-1,1])prism([add(at(.98),ax,e*w*.42),add(at(1+w*1.7/l),ax,e*w*.42)],w*.26,w*.6,ax,dk);prism([at(.965),at(1)],w*1.12,w*.72,ax,dk);}
+    else prism([at(.93),at(1.02)],w*.95,w*.95,ax,dk);};
   const out=(x,a,f,g)=>lin([NN(x,a),f],[TT(x,a),g]);
 
   /* ---- 穴と裂け目 ---- */
@@ -99,7 +119,7 @@ function* hshShip(T){const{P,c,y,mul,mix,ad}=T,R=rng(20261224),L=HSH.L,RR=HSH.R,
     for(let i=0;i<4;i++){yield;slot(1010,sd*(.16+i*.11)+(sd<0?-.05:0),14,6.8,false);}for(let i=0;i<3;i++)slot(600,sd*(1.05+i*.1),34,5,false);for(let i=0;i<3;i++)slot(486-14,sd*(.62+i*.12),18,7,i===1);for(let i=0;i<2;i++)slot(262,sd*(.86+i*.2),26,13,true);}
   for(let k=0;k<26;k++)(yield*louv(rr(330,1240),rr(.25,1.8)*(k%3===2?-1:1),pick([13,18,26]),rr(12,26)));
 
-  /* ---- 頭（作者の指示 2026-12-25「球に近いドームではなく、やや細長く段のある姿に」）：白いふち、窓が並ぶこぶ、上側だけ深い段、細長い先、黒い大きな目、穴の束、太い角、先の細い棒の群れ ---- */
+  /* ---- 頭（作者の指示 2026-12-25「球に近いドームではなく、やや細長く段のある姿に」）：白いふち、窓が並ぶこぶ、上側だけ深い段、細長い先、黒い大きな目、穴の束、安定板、先の細い四角い棒の群れ ---- */
   // すれて白くなった厚いふち：a0〜a1 で太さが波うち、ところどころ欠ける
   const lip=function*(x,a0,a1,w,h,k0){const n=Math.ceil((a1-a0)/.035);let g=0;for(let i=0;i<n;i++){yield;if(g>0){g--;continue;}if(R()<.045){g=1+Math.floor(R()*2);continue;}const b0=a0+(a1-a0)*i/n,b1=a0+(a1-a0)*(i+1)/n,f=t=>w*(.5+.5*Math.sin(clamp((t-a0)/(a1-a0),0,1)*PI))*(1+.22*Math.sin(t*31+x)),u=f(b0),v=f(b1),c=[178,202,222].map(q=>q*k0);
       const K=[[-1,-.8],[-.62,h*.72],[0,h],[.62,h*.72],[1,-.8]];for(let q=0;q<4;q++){const[p0,h0]=K[q],[p1,h1]=K[q+1];w3([[x+p0*u,b0,h0],[x+p1*u,b0,h1],[x+p1*v,b1,h1],[x+p0*v,b1,h0]].map(z=>S(...z)),c.map(z=>z*(q===0?.72:q===3?.86:1)),S(x,b0,-9),0);}}};
@@ -125,16 +145,17 @@ function* hshShip(T){const{P,c,y,mul,mix,ad}=T,R=rng(20261224),L=HSH.L,RR=HSH.R,
   for(const[a,x0,x1]of[[1.05,1422,1470],[2.05,1424,1480],[-1.5,1424,1480],[1.35,1150,1235],[.8,1090,1160]])for(let x=x0;x<x1;x+=4){yield;if(R()<.2)continue;const h=.45/rad(x),v=t=>a+.05*Math.sin(t*.05);w3([[x,v(x)-h,.3],[x+4,v(x+4)-h,.3],[x+4,v(x+4)+h,.3],[x,v(x)+h,.3]].map(v=>S(...v)),'#1f2938',IX(x),0);}
   let CL=[1262,2];const EDG=[1262,1290,1366,1380,1406,1420,1444,1460];for(let k=0;k<270;k++){yield;if(k%9===0)CL=[k%2?pick(EDG)+rr(-6,6):rr(1000,1520),k%4<2?rr(1.5,2.8):rr(-2.8,2.8)];const e=CL[0]+rr(-1,1)*rr(2,13),x=Math.min(1530,e),a=CL[1]+rr(-1,1)*rr(.02,.13);if([1270,1284,1372,1451].some(v=>Math.abs(x-v)<8.5)||!free(x-5,x+5,a-.02,a+.02)||brk(x-6,a)||brk(x+6,a)||brk(x,a)||x>1229&&x<1372&&a>-.82&&a<1)continue;const l=1.3*Math.pow(5.5,R())*cs(x),w=rr(.3,.8)/rad(x),o=.35,sk=(k%10<3?rr(-.06,.06):rr(-.012,.012));w3([[x-l,a-w,o],[x+l,a-w*.4+sk,o],[x+l,a+w*.4+sk,o],[x-l,a+w,o]].map(v=>S(...v)),mul(gradC(x,a),R()<.78?.36:1.35),IX(x),0);}
   const head=function*(){const c=(x,a)=>mul(gradC(x,a),.95);
-    const H=(x,a,f,g,l,r,k)=>{const d=norm(out(x,a,f,g)),n=NN(x,a),p=S(x,a,-6),q=k||c(x,a),e=norm(add(d,n,-.18));const c0=q,m=t=>t<.5?add(add(p,n,5),d,l*t):add(add(add(p,n,5),d,l*.5),e,l*(t-.5));tube([p,add(p,n,3.4),add(p,n,5),m(.08),m(.2),m(.42),m(.72),m(1)],[r*1.9,r*1.7,r*1.36,r*1.14,r*.9,r*.64,r*.34,.5],[mul(c0,.5),mul(c0,.55),mul(c0,.62),mul(c0,.74),mul(c0,.86),mul(c0,1.06),mul(c0,1.12)],12);const tp=m(.98);if(l>50){tube([tp,add(tp,e,1.6),add(tp,e,4)],[.8,2.2,1.4],'#39434e',7,{cap:1});}};
-    H(1462,1.2,.8,.8,25,4.4);                         // 顔の真ん中の小さな角
-    H(1494,2.42,1,-.12,52,7.6);H(1479,-2.3,1,-.05,60,9); // 下の輪かくから外へ突き出す大きな角（影絵の決め手）
-    H(1418,2.62,1,-.1,28,4.6,'#2a313b');H(1392,-2.4,1,.1,28,5);H(1398,-1.45,1,.2,26,4.5);
-    H(1432,.3,1,-.35,24,6.5);H(1459,-.7,1,.1,20,4.5);  // 上の太短い角
-    {const x=1511,a=.35,d=norm(out(x,a,1,-.3)),p=S(x,a,-3);tube([p,add(p,d,8),add(p,d,24),add(p,d,25),add(p,d,29)],[5,3.4,2.3,3.4,2.6],[c(x,a),c(x,a),'#2f3843','#2f3843'],8,{cap:1});}
-    {const x=1549,a=.7,d=norm(out(x,a,1,.05)),p=S(x,a,-3);tube([p,add(p,d,5),add(p,d,6),add(p,d,42)],[5.5,5,3.6,1.7],['#4b5866','#4b5866','#b9c4cd'],9,{cap:1});}
-    for(let k=0;k<30;k++){yield;const x=L-1-Math.pow((k+.5)/30,1.3)*62,a=k*2.4,y0=S(x,a,-1),d=norm(out(x,a,1,rr(-.4,.5))),l=rr(9,17),r=rr(1.6,2.7);if(!free(x-2,x+2,a-.03,a+.03))continue;tube([y0,add(y0,d,l*.7),add(y0,d,l)],[r,r*.75,.3],pick(['#39444f','#5b6b7c','#2a313b']),6);if(R()<.35)base(x,a,rr(4,9),rr(4,9),rr(2,4),pick(STEEL));}
+    const SG=crs(TT(1459,1.2),NN(1459,1.2))[1]>0?1:-1;
+    const F=(x,a,f,g,l,w0,w1,h,k)=>fin(x,a,out(x,a,f,g),l,w0,w1,h,k||c(x,a)),dk=[58,68,80];
+    fin(1459,1.2,lin([NN(1459,1.2),.6],[TT(1459,1.2),.45],[crs(TT(1459,1.2),NN(1459,1.2)),SG*.75]),29,8.5,5.5,4,c(1459,1.2)); // 顔の真ん中の、台座つきの板
+    F(1494,2.42,1,-.12,54,13,5,5.4);F(1479,-2.3,1,-.05,58,13.5,5,5.6); // 下の輪かくから外へ突き出す大きな安定板（影絵の決め手）
+    F(1418,2.62,1,-.1,31,10,4.2,4.4,dk);F(1392,-2.4,1,.1,30,10,4.2,4.2);F(1398,-1.45,1,.2,28,9,4,4);
+    F(1432,.3,.9,-.6,27,9.5,6.5,4.6);F(1459,-.7,1,.1,22,8,5,4);       // 上の太短い板
+    mast(1511,.35,out(1511,.35,1,-.3),31,4.4,[120,136,152],2);
+    mast(1549,.7,out(1549,.7,1,.05),45,4.4,[185,196,205],0);
+    for(let k=0;k<30;k++){yield;const x=L-1-Math.pow((k+.5)/30,1.3)*62,a=k*2.4,y0=S(x,a,-1),d=norm(out(x,a,1,rr(-.4,.5))),l=rr(9,17),r=rr(1.6,2.7);if(!free(x-2,x+2,a-.03,a+.03))continue;{const tc=pick(['#39444f','#5b6b7c','#2a313b']),ax=TT(x,a);if(k%3===1)prism([y0,add(y0,d,l*.86)],[r*2.3,r*1.7],r*.6,ax,tc);else{prism([y0,add(y0,d,l*.5)],r*1.15,r*1.15,ax,tc);prism([add(y0,d,l*.5),add(y0,d,l)],r*.7,r*.7,ax,tc);if(k%3===2)prism([add(y0,d,l*.88),add(y0,d,l*1.02)],r*1.3,r*1.1,ax,'#2b323b');}}if(R()<.35)base(x,a,rr(4,9),rr(4,9),rr(2,4),pick(STEEL));}
     for(const[x,a]of[[1500,2.0],[1440,-1.9]]){const p=S(x,a,-1),n=NN(x,a);tube([p,add(p,n,5),add(p,n,8),add(p,n,10.5)],[5.5,5.5,4.4,2],[c(x,a),mul(c(x,a),1.15),mul(c(x,a),1.2)],10,{cap:1});}
-    glow(add(S(1549,.7,-3),norm(out(1549,.7,1,.05)),43),1.1,'#ff5030');};
+    glow(add(S(1549,.7,2),norm(out(1549,.7,1,.05)),47),1.1,'#ff5030');};
 
   /* ---- 白い推進器（船の表面からななめ後ろへ突き出す2本。口は暗く、中に黒い筒） ---- */
   const nozz=function*(x,a,len,r,tl,col){const t=TT(x),n=NN(x,a),d=norm(lin([t,-Math.cos(tl)],[n,Math.sin(tl)])),o=S(x,a,r*.05),at=k=>add(o,d,k*len),K=[[-.04,.12],[0,.5],[.04,.78],[.1,.95],[.17,1],[.38,1],[.385,1.07],[.43,1.07],[.435,1],[.7,1],[.705,1.08],[.755,1.08],[.76,.98],[.9,.94],[.96,.89],[1,.84]];
@@ -187,12 +208,13 @@ function* hshShip(T){const{P,c,y,mul,mix,ad}=T,R=rng(20261224),L=HSH.L,RR=HSH.R,
   for(const sd of[1,-1])for(const row of[.42,.9,1.24,1.58,1.86]){let x=rr(60,90);while(x<1330){const n=2+Math.floor(R()*6),st=rr(5.5,8);for(let i=0;i<n;i++)(yield*dot(x+i*st,sd*row,1.15,R()<.12));x+=n*st+rr(18,80);}}
   for(let k=0;k<230;k++)(yield*dot(rr(40,1400),rr(-1.9,1.9),pick([.8,1.1,1.6,2.2]),R()<.1));
 
-  /* ---- とげ・角・砲身・アンテナ ---- */
-  const hc=(x,a)=>mul(gradC(x,a),.74);
+  /* ---- 安定板と方形のアンテナ ---- */
+  const hc=(x,a)=>mul(gradC(x,a),.86);
   (yield*head());
-  for(const[x,a,f,g,l,r]of[[1078,.36,1,.75,40,7.5],[925,-.62,1,-.5,62,10],[770,-.86,1,-.7,56,9],[716,.3,1,-.5,38,6],[660,1.15,1,-.2,26,5],[520,-.7,1,-.5,34,6],[1010,1.86,1,.2,30,5]])if(!brk(x,a))horn(x,a,out(x,a,f,g),l,r,hc(x,a));
-  // 砲身の束：台座から2〜3本、低い端のほうの空を向く（絵の、背中の左に突き出た棒）
-  for(const[x,a,n,l]of[[668,-.62,3,62],[716,-.56,2,74],[752,.36,2,48],[940,-.2,3,66],[968,-.62,2,54],[450,-.62,2,46]]){const r=rad(x),d=norm(out(x,a,.72,-.8)),s=norm(crs(TT(x),NN(x,a)));base(x,a,22,n*8+6,7,pick(STEEL));base(x-2,a,13,n*7,13,'#3a4551');for(let i=0;i<n;i++){const p=add(add(S(x,a,8),s,(i-(n-1)/2)*7.5),d,-6),k=l*rr(.8,1.1);tube([p,add(p,d,k*.36),add(p,d,k*.37),add(p,d,k*.86),add(p,d,k*.87),add(p,d,k)],[3,3,2,1.7,2.7,2.6],['#39434e','#39434e','#2b323b','#2b323b','#434d58'],8,{cap:1,capc:'#0b0d10'});}}
+  for(const[x,a,f,g,l,w0,w1,h]of[[925,-1.0,1,-.5,60,13,5,5.4],[770,-.86,1,-.7,55,12,5,5],[716,.3,1,-.5,38,9,4.5,4],[660,1.15,1,-.2,28,8,4,3.6],[520,-.7,1,-.5,36,9,4.5,4],[1010,1.86,1,.2,32,8.5,4,4]])if(!brk(x,a))fin(x,a,out(x,a,f,g),l,w0,w1,h,hc(x,a));
+  fin(1078,.62,out(1078,.62,.55,1),44,10,6,4.6,hc(1078,.62),crs(TT(1078),NN(1078,.62))); // 船の軸にそって寝た板（絵の、丸窓の左上）
+  // 方形のアンテナの束：台座から2〜3本、低い端のほうの空を向く（絵の、背中の左に突き出た黒い棒。先は口の開いた四角い枠）
+  for(const[x,a,n,l]of[[668,-.62,3,62],[716,-.56,2,74],[752,.36,2,48],[940,-.2,3,66],[968,-.62,2,54],[450,-.62,2,46]]){const r=rad(x),d=norm(out(x,a,.72,-.8)),s=norm(crs(TT(x),NN(x,a)));base(x,a,22,n*8+6,7,pick(STEEL));base(x-2,a,13,n*7,13,'#3a4551');for(let i=0;i<n;i++){const p=add(add(S(x,a,8),s,(i-(n-1)/2)*7.5),d,-6),k=l*rr(.8,1.1);const ax=TT(x,a),pt=t=>add(p,d,k*t);prism([pt(0),pt(.4)],5.4,5.4,ax,'#39434e',.14);prism([pt(.4),pt(.86)],3.5,3.5,ax,'#2b323b');prism([pt(.38),pt(.42)],6.4,6.4,ax,'#4a5662');prism([pt(.84),pt(.88)],5,5,ax,'#4a5662');for(const e of[-1,1])prism([add(pt(.87),ax,e*1.7),add(pt(1),ax,e*1.7)],1,3.4,ax,'#434d58');prism([pt(.98),pt(1)],4.4,3.4,ax,'#434d58');}}
   for(let k=0;k<90;k++){const x=rr(120,1290),a=rr(-1.7,1.7);if(brk(x,a)||low(x,a,-5))continue;const p=S(x,a,-1),l=rr(5,17);(yield*bar(p,add(p,norm(out(x,a,1,rr(-.6,.6))),l),rr(.7,1.5),'#2d353f'));if(R()<.4)base(x,a,rr(3,8),rr(3,7),rr(2,4),pick(STEEL));}
 
   /* ---- 歩廊とはしご：人の大きさの手がかり ---- */

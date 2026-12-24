@@ -8,6 +8,8 @@
 const BAV={max:6,busy:false,Q:new Map(),EAT:['food','veg','meat','jerky','dish','drink','shio'],keep:3*864e5};
 const pvR=v=>{const B=BAB.U.get(v.id);return B&&B.r;};
 const pvAll=b=>{const o=[];for(const s of b.A)if(s.v)for(const v of s.v)o.push([s,v]);return o;};
+// 地面をいじれるか：掘る部品（建設機械の腕4種類か掘削ドリル塔）を載せた車両が要る（作者の指示 2026-12-25。費用は取らず、載せてあるだけでよい）。乗っている車両か、その基地に停めた車両にあればよい
+const BADIG=['exbucket','exbreaker','excrusher','exdrill','drill'],baDig=b=>items.some(o=>BADIG.includes(o.t))||!!b&&pvAll(b).some(([,v])=>{const r=pvR(v);return!!r&&typeof r.d==='string'&&BADIG.some(k=>r.d.includes(`"t":"${k}"`));});
 const baPk=s=>s.b&&s.b.startsWith('p_')?s.b.slice(2,s.b.indexOf(':')):'';
 /* ---- 今組み立ててある車両の形を、足回りも入れて1つにまとめる ----
    描く命令の列 ops（相手の車両と同じ CBREC の仕組み）から点を読み出す。色は塗りの設定ごとに区切って残し、模様や汚れもそのまま描けるようにする */
