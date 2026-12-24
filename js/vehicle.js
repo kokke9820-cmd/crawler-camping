@@ -1776,7 +1776,7 @@ function renderSide(){
   const warns=[];
   if(!items.some(o=>isStation(o,'運転')))warns.push('操縦室（運転の持ち場）がありません');
   if(s.beds<crew.length)warns.push(`寝床が足りません（${s.beds}/${crew.length}）`);
-  if(crew.length&&LIFE.foodDays<3)warns.push(`保存食が残り少ない（約${Math.max(0,Math.floor(LIFE.foodDays))}日分）。都市で買うか、水耕栽培棚と栽培係を`);
+  if(crew.length&&LIFE.foodDays<3)warns.push(`食べ物が残り少ない（約${Math.max(0,Math.floor(LIFE.foodDays))}日分）。都市で買うか、水耕栽培棚と栽培係を`);
   if(crew.length&&LIFE.waterDays<3)warns.push(`飲料水が残り少ない（約${Math.floor(LIFE.waterDays)}日分）。都市で買うか、くんだ水を浄水器で浄化しましょう`);
   {const ow=crew.reduce((a,c)=>a+c.owed,0),pay=crew.reduce((a,c)=>a+c.pay,0);if(ow>pay*3)warns.push(`給料の未払いが${Math.round(ow)}Crあります。都市の「人員」で払いましょう`);}
   for(const c of crew)if(c.mood<20)warns.push(`${c.name}の気分が悪く、辞めそうです`);
@@ -1822,7 +1822,7 @@ function renderSide(){
   <div class="row"><span>クレーン</span><b>${s.cargo.cranes?s.cargo.cranes+'基・最大'+s.cargo.lift+'t':'なし（小口のみ）'}</b></div>
   <div class="row"><span>積み下ろしの目安</span><b>${s.cargo.loadMin}分</b></div>
   <div class="row"><span>満載時の速度</span><b>${Math.round(vehSpeed(s.cargo.fullWt))} km/h（+${s.cargo.fullWt}t）</b></div>`,
-  '乗組員':`<div class="row"><span>保存食</span><b>${Math.round(INV.food||0)}食（約${LIFE.foodDays>99?'十分':Math.max(0,Math.floor(LIFE.foodDays))+'日'}）</b></div><div class="row"><span>飲料水</span><b>${Math.round((INV.drink||0)*10)/10}L（約${Math.floor(LIFE.waterDays||0)}日）</b></div><div class="row"><span>寝床</span><b>${s.beds} / ${crew.length}</b></div><div class="row"><span>給料の未払い</span><b>${Math.round(crew.reduce((a,c)=>a+c.owed,0))} Cr</b></div><div id="crewList" style="margin-top:6px"></div>`,
+  '乗組員':`<div class="row"><span>食べ物</span><b>${Math.round(['food','veg','meat','jerky'].reduce((a,k)=>a+(INV[k]||0),0))}食（約${LIFE.foodDays>99?'十分':Math.max(0,Math.floor(LIFE.foodDays))+'日'}）</b></div><div class="row"><span>飲料水</span><b>${Math.round((INV.drink||0)*10)/10}L（約${Math.floor(LIFE.waterDays||0)}日）</b></div><div class="row"><span>寝床</span><b>${s.beds} / ${crew.length}</b></div><div class="row"><span>給料の未払い</span><b>${Math.round(crew.reduce((a,c)=>a+c.owed,0))} Cr</b></div><div id="crewList" style="margin-top:6px"></div>`,
   '注意':warns.length?warns.map(w=>`<div class="warn">・${w}</div>`).join(''):'<div style="color:var(--dim)">いまは特にありません</div>'};
   if(!SEC[SIDETAB])SIDETAB='概要';
   el.innerHTML=`<h3>車両データ（${L}×${W}マス・${s.floors}階建て）</h3><div class="stabs">${Object.keys(SEC).map(k=>`<button data-st="${k}" class="${k===SIDETAB?'on':''}">${k}${k==='注意'&&warns.length?`<span class="bd">${warns.length}</span>`:''}</button>`).join('')}</div>${SEC[SIDETAB]}`;
