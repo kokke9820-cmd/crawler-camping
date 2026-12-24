@@ -174,7 +174,7 @@ function bgSeatParts(it,out){const base=lvY(it.lv||0),P=[],drv=it.t==='bgseat';c
       t([[26,1,.29],[25,30,.29],[29,42,.285]],.0105,I.CH,{one:1,p:0});la([29,41,.285],[30,48,.285],[[0,.014],[.3,.024],[.8,.024],[1,.012]],BGC.K,{one:1,p:0});bx(18,0,36,8,.255,.325,BGC.K,.012,{one:1,p:0});}
     else{t([[-1,56,-.42],[-1,56,.42]],.019,BGC.P,{one:1,p:0});t([[-1,56,-.15],[13,58,-.15],[13,58,.15],[-1,56,.15]],.013,BGC.P2,{one:1,p:0,k:3});la([13,58,-.1],[13,58,.1],[[0,.019],[1,.019]],BGC.K,{one:1,p:0});bx(-34,0,-18,3,-.18,.18,BGC.G,.01,{one:1,p:0});}
   });for(const p of P){p.item=it.id;out.push(p);}}
-for(const [k,d] of Object.entries(BGS)){ITEMS[k]=Object.assign({name:d.name,cat:'屋外',tab:'バギー',w:1,d:1,col:d.col,wt:d.wt,pw:0,cf:0,bgs:1,tiers:1,use:d.st?{on:true,slots:[[.5,.7,.17,'sit']]}:{on:true,kind:'sit',slots:[[.5,.7,.17,'sit']]},build(){}},d.st?{station:d.st}:{});FDOFF.add(k);}
+for(const [k,d] of Object.entries(BGS)){ITEMS[k]=Object.assign({name:d.name,cat:'操縦室',w:1,d:1,col:d.col,wt:d.wt,pw:0,cf:0,bgs:1,tiers:0,use:d.st?{on:true,slots:[[.5,.7,.17,'sit']]}:{on:true,kind:'sit',slots:[[.5,.7,.17,'sit']]},build(){}},d.st?{station:d.st}:{});FDOFF.add(k);}
 // 形は js/vehicle-base.js の buildItemParts から bgSeatParts を呼ぶ（細かい位置・傾き・倍率・塗装の計算より内側で作らないと、効かない）
 // 運転席があれば、前がよく見える
 {const _c=calcBridgeWin;calcBridgeWin=function(){_c.apply(this,arguments);const o=items.find(o=>o.t==='bgseat');if(!o||items.some(q=>ITEMS[q.t].cockpit)&&VIS.v>=.8)return;const p=l2g(o,.5,.5),q=l2g(o,.5,-.5),fx=Math.round(q[0]-p[0]),side=!fx;if(fx)FRONT=fx;VIS={v:side?.55:1,front:FRONT,why:side?'運転席が横を向いています':'',side,aid:0};};}
@@ -195,6 +195,9 @@ function bgBtns(){if(!bgOn())return'';const I={bgn:{'':'M3 24L8 14L42 22V27H3Z',
   return SEP('バギーの鼻')+Object.keys(BGN).map(v=>B('bgn',BGN,v)).join('')+SEP('バギーの屋根')+Object.keys(BGR).map(v=>B('bgr',BGR,v)).join('')+SEP('バギーの後ろ')+Object.keys(BGT).map(v=>B('bgt',BGT,v)).join('');}
 {const _b=buildPalette;buildPalette=function(){_b.apply(this,arguments);document.querySelectorAll('[data-bgk]').forEach(b=>b.onclick=()=>{if(!editable()){toast('改造は都市の中でだけできます');return;}pushHist();const [k,v]=b.dataset.bgk.split(':');if(v)CFG[k]=v;else delete CFG[k];changed(true);buildPalette();});};}
 {const _p=pickTool;pickTool=function(k){if(ITEMS[k]&&ITEMS[k].bgs&&tool!==k)rotNext=FRONT<0?3:1;return _p.apply(this,arguments);};}
+
+// 席は、内部の「操縦室」の先頭に並べる（バギーの車台のときだけ。js/cab-ui.js から呼ぶ）
+const bgSeatBtns=()=>bgOn()?SEP('バギーの席')+Object.keys(BGS).map(k=>itemBtn(k,ITEMS[k])).join(''):'';
 
 /* ---- 見本の車両 ---- rm＝部屋のマス [i0,i1]、s＝席 [種類,i,j]、T＝[i,直径,幅,離す] */
 const BGSMP={bug1:{L:4,W:1,rm:[2,2],col:'#a8532c',s:[['bgseat',2,0]],e:['i4',0,0,0],T:[[3,.88,.27,.32],[0,.94,.42,.24]],o:{bgn:'open',bgr:'net'}},
