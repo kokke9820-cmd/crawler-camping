@@ -719,6 +719,7 @@ vec3 arcWall(vec3 a,vec3 nl,float d){float up=abs(nl.y),wl=1.-smoothstep(.35,.7,
   a*=mix(mix(.62,1.,smoothstep(.3,.7,M.r*.6+F.g*.4)),.8,wl);return a;}
 vec3 landCol(vec3 n,float vk){float d=distance(vWorld,uEye);vec3 c;vec3 nl=normalize(transpose(mat3(uModel))*n);
   if(vk>2.5)c=uGlass;else if(vk>1.5)c=uNight>.3?uTn[8].rgb:landLit(vCol,n,n,vWorld,d,1.);
+  else if(vk>.5&&vk<.65)c=vCol*mix(vec3(1.),min(uLight*1.4,vec3(1.)),smoothstep(.2,.6,uNight)); // 0.6＝昼は塗った色のまま、夜は暗くなる白い外殻（タリアリの白い建物）
   else if(vk>.5){c=vCol;if(vk<.8&&abs(abs(vTx.y)-.3)<.03)c=arcWall(c,nl,d);if(vk<.8){float nl=dot(n,uSun);c*=min(uLight,vec3(1.))*mix(1.,mix(.76,1.03,nl>.001?landSh(vWorld,n)*smoothstep(0.,.25,nl):0.),uShK.x)*mix(1.,.9+.2*texture(uN1,vLoc.xz/40.+vLoc.y/31.).g,.8);}}
   else{vec3 a=vCol;float ao=mix(1.,landAO(vWorld,n,d),smoothstep(.3,.8,n.y));
     if(vKind<-.5){if(nl.y<0.)nl=-nl;vec3 N=nl;a=landGround(vLoc.xz-uOrg,vLoc.y,N,a,vec4(.3,.2,0.,0.),vec2(200.),vec4(0.,0.,200.,200.),4.,d);c=landLit(a,n,normalize(mat3(uModel)*N),vWorld,d,ao);}
@@ -781,7 +782,7 @@ void main(){
   if(vk>2.5)c=uGlass;
 #endif
   else if(vk>1.5)c=uNight>0.3?uTn[8].rgb:vCol*sh*uLight;
-  else if(vk>0.5)c=vk<0.8?vCol*min(uLight,vec3(1.)):vCol; // 0.7＝影をつけず、昼夜の明るさだけに合わせる（遠くの白い物）
+  else if(vk>0.5)c=vk<0.65?vCol*mix(vec3(1.),min(uLight*1.4,vec3(1.)),smoothstep(.2,.6,uNight)):vk<0.8?vCol*min(uLight,vec3(1.)):vCol; // 0.7＝影をつけず、昼夜の明るさだけに合わせる（遠くの白い物）
   else{vec3 a=vCol;float hg=0.,dk=1.;
 #ifdef K_HUM
     {float pl;vec3 hn=n;vec3 ha=humA(hn,hg,pl);if(pl<.5){a=ha;n=hn;sh=.56+.44*max(0.,dot(n,uLD));}else hg=.05;}

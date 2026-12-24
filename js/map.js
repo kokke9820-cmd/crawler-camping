@@ -159,7 +159,7 @@ const bowlTop=()=>bowlG(0)+BOWL.S.reduce((v,s)=>v+s.D,0); // 外側の高原（�
 // クレーターの形の高さ：底はすり鉢型、ふもとから外は山稜（約1500m）。切り通しの底は中腹まで上る
 // タリアリは山稜の中腹（作者の指示 2026-12-18「タリアリの位置を山岳の中腹にして、今の不自然な台地は消す」）
 // 山の斜面を削った棚の上の街。ふもとの入り口から、山の斜面を横切って上る山道（約3.5km）で行く
-const TAL={on:false,c:null,P:[],H0:0,H1:0,W:18,F:85};
+const TAL={NDIM:1/* 0にすると、白い建物の壁が夜も光る前の見え方に戻る */,on:false,c:null,P:[],H0:0,H1:0,W:18,F:85};
 function talInit(){const t=MAP.cities.find(c=>c.name==='タリアリ');TAL.on=false;if(!t||!t.path)return;TAL.c=t;TAL.P=t.path;
   TAL.H1=liftH0(t.x,t.z);TAL.H0=liftH0(t.path[0][0],t.path[0][1]);let cum=0;TAL.cum=[0];for(let i=1;i<TAL.P.length;i++){cum+=Math.hypot(TAL.P[i][0]-TAL.P[i-1][0],TAL.P[i][1]-TAL.P[i-1][1]);TAL.cum.push(cum);}TAL.len=cum;TAL.on=true;TAL.a0=Math.atan2(t.z-CRT.cz,t.x-CRT.cx);t.far=4200;t.edge=1;t.fa=5800;
   const at=r=>{for(let i=TAL.P.length-1;i>0;i--){const a=TAL.P[i-1],b=TAL.P[i],da=Math.hypot(a[0]-t.x,a[1]-t.z),db=Math.hypot(b[0]-t.x,b[1]-t.z);if(da>=r&&db<=r){const k=(r-db)/((da-db)||1);return[b[0]+(a[0]-b[0])*k,b[1]+(a[1]-b[1])*k];}}return TAL.P[0];};
@@ -2143,7 +2143,7 @@ function* talParts(c){const R=rng(9101),Y=c.h,F=[],EMF=[],RH=TALB.RH,HM=TALB.HM;
   (yield*talRing(c,tac)); // 白い建物に寄り添う灰色の建物（js/tariari-pipes.js）
   hsEnd(c);
   const tw0=F.length;(yield*talWhite(c,face,efc,ghT));(yield*talMonument(face,efc)); // てっぺんの塔と、同じ材質の白い建物（js/tariari-town.js）
-  const TW=F.splice(tw0,F.length-tw0);
+  const TW=F.splice(tw0,F.length-tw0);if(TAL.NDIM!==0)for(const f of TW)if(!(f.c[0]>240&&f.c[2]<190))f.ek=.6; // 白い建物の壁は夜に暗くし、窓と溝の灯りだけ残す（TAL.NDIM を0にすると、夜も壁が光る前の見え方に戻る）
   (yield*talPipes(c,face,efc,ghT)); // 街をつなぐ管（js/tariari-pipes.js）。白い建物とちがい、日の光で明るさが変わる側に入れる（夜に光らないように）
   // ---- 谷に架かる長い橋（低いアーチが並ぶ石の高架。上は道・両側に手すり壁） ----
   (yield*talBridge(c,face,ghT)); // js/tariari.js
