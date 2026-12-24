@@ -211,8 +211,8 @@ function oreRock(){if(Math.abs(VEH.v||0)>.5)return null;const c=SITE.rk,t=perfor
 // 1コマ分、掘って積む
 function oreTick(s,st,k,hours,arm,drill){const RS=RES[s.res],mac=oreRate(k,arm,drill),hand=arm?oreHand(k,s):0,rate=Math.max(mac,hand)*(1+.25*jobE('miner')),far=Math.max(oreRate(k,true,true),oreHand(k,s));
   if(st.rem<.05){SITE.msg=s.rock?'掘り尽くしました':'掘り尽くしました（毎日少しずつ戻ります）';return;}
-  if(rate<=0){SITE.msg=far>0?DEP.g.drill.on&&!drill?'ドリルを展開中…':'「⚙ 機能」で動かすと掘れます'+(mac||oreRate(k,true,true)?'':'（手掘り）'):OREKN[k]+'は、'+ORETOOL[k]+'で掘れます';return;}
+  if(rate<=0){SITE.msg=DEP.g.drill.on&&!drill?'ドリルを展開中…':Math.abs(VEH.v||0)>.5?far>0?'止まると掘れます':OREKN[k]+'は、'+ORETOOL[k]+'で掘れます':'';return;}/* 止まっているときは、鉱脈の印（js/ore-mark.js）が知らせる */
   if(Math.abs(VEH.v||0)>.5)return;const S=STATS.cargo;if(RS.rad&&S.radCap<=0){SITE.msg='放射性物質は遮蔽コンテナが無いと積めません（「積荷」のタブ）';return;}
-  const left=Math.max(0,capLeft(s.res)),a=Math.min(rate*hours,st.rem,left);SITE.rate=rate;if(a<=0){if(left<.001){SITE.rate=0;SITE.msg='積む場所がいっぱいです'+(S.bulk||RS.rad?'':'（鉱石箱を置くと、もっと積めます）');}return;}
+  const left=Math.max(0,capLeft(s.res)),a=Math.min(rate*hours,st.rem,left);SITE.rate=rate;if(a<=0){if(left<.001){SITE.rate=0;SITE.msg=S.bulk||RS.rad?'':'鉱石箱を置くと、もっと積めます';}return;}
   INV[s.res]=(INV[s.res]||0)+a;st.rem-=a;const h=Math.min(left,st.rem)/rate;SITE.msg=(mac>=hand?'採掘中':'手掘り中')+`：毎時${rate<1?Math.round(rate*100)/100:Math.round(rate*10)/10}t・${left<st.rem?'満杯':'掘り終わる'}まで約${h<1?Math.max(1,Math.round(h*60))+'分':Math.round(h)+'時間'}`;
   if(s.rock){ORED[s.rid]=Math.round(st.rem*1e3)/1e3;if(st.rem<.05){delete s.rock.ore;SITE.rk=null;{const c=RCM.get(Math.floor(s.rock.x/RCELL)+','+Math.floor(s.rock.z/RCELL));if(c)c.lod=-1;RCJ=null;}/* その区画の岩を描き直す（js/land.js） */toast('岩の鉱石を掘り尽くしました');}}}

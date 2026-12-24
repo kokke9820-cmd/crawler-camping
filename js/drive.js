@@ -42,11 +42,13 @@ const mvSand=/砂/,mvRock=/岩|瓦礫/;
 function mvSurf(i){const s=SURF[i]||SURF[0];if(s._mv)return s._mv;const c=s.mv!=null?s.mv:s.name==='道'?0:s.name==='泥地'?4:mvSand.test(s.name)?3:mvRock.test(s.name)?2:1;return s._mv={c,k:clamp(MVSPD[c]/s.spd,.7,2.5)};}
 // 今の車両の走りの値。load＝荷の重さ(t)。同じ1コマの中では使い回す
 let MVC=null;
+// 積める荷の目安：車両の重さの何倍か（実物の鉱山用ダンプで約1.4倍）。足回りが強くても、これを超えると遅くなる。二輪・トライクは足回りだけで決まる
+const MVLOAD=1.5;
 function mvState(load){if(load==null)load=invWeight()+mvJobWt();const hp=enginePower(),W0=STATS.weight||1,key=load.toFixed(2)+'|'+hp+'|'+W0+'|'+mvKind()+'|'+L+'|'+TN.drvW;if(MVC&&MVC.key===key&&MVC.st===STATS)return MVC;
   // 重すぎると遅くなり、1.5倍で動けない。旅では、荒野で動けなくなって困らないよう、のろのろとは進める
   const k=mvKind(),G=MVG[k]||MVG.track,q=STATS.gear||mvGear(),w=W0+load;let low=1,up=1;
   if(hp>0){low=up=0;for(const e of engList()){const d=ENGINES[e.t];if(!engFueled(e)||!d.hp)continue;low+=(d.low||1)*d.hp/hp;up+=(d.up||1)*d.hp/hp;}}
-  const hpt=mvHpt(hp/w),pr=w/q.area,over=w/q.cap,om=over<=1?1:Math.max(BUILDMODE?0:.15,1-(over-1)*2),step=Math.max(.1,mobStepCap());
+  const hpt=mvHpt(hp/w),pr=w/q.area,cap=k==='two'||k==='three'?q.cap:Math.min(q.cap,W0*(1+MVLOAD)),over=w/cap,om=over<=1?1:Math.max(BUILDMODE?0:.15,1-(over-1)*2),step=Math.max(.1,mobStepCap());
   const M={key,st:STATS,k,G,w,W0,load,hp,hpt,pr,over,om,low,up,step,crawl:hp<=0,D:G.D||MVAIR*W*(Math.max(1,STATS.floors||0)*LH+Math.min(FY,1.5))};
   M.R=(c,m)=>G.R[c]/100*(m||1)*(c>=3?clamp(Math.sqrt(pr/10),.7,2):1);
   // 登れる坂(°)：装置と地面の限界と、馬力で時速1kmを保てる坂の低い方。燃料切れのときは、のろのろと登れる（動けなくならないように）
