@@ -112,7 +112,7 @@ if(TOURMODE){(()=>{
    if(d.s)SPOT[d.s][1]();else if(d.c){const c=PLS[d.c].c;goView(c,Math.max(130,c.r));}
    else if(d.t)hourSet(+d.t);else if(d.run){T.run=!T.run;draw();}else if(d.k)skySet(+d.k);else if(d.home)home();});
  pan.addEventListener('input',e=>{if(e.target.id==='tH'){gameMin=Math.floor(gameMin/1440)*1440+e.target.value*60;wxTick(30);$('tHv').textContent=hhmm(hour());}});
- function home(){try{for(const k of['crawlerMode','crawlerNoTitle','crawlerTour'])sessionStorage.removeItem(k);}catch(e){}location.reload();}
+ function home(){try{for(const k of['crawlerMode','crawlerNoTitle','crawlerTour','crawlerTownEdit','crawlerTownPick'])sessionStorage.removeItem(k);}catch(e){}location.reload();}
  function ui(){$('tSp').innerHTML=SPD.map(s=>bt(`v="${s[1]}"`,s[0],T.spd===s[1])).join('');if(open==='sky')draw();}
  $('tSp').onclick=e=>{const b=e.target.closest('button');if(b){T.spd=+b.dataset.v;ui();}};
  $('tTop').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.p)panel(b.dataset.p);else{panel('');T.ui=false;el.classList.add('bare');}};

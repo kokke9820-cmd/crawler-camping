@@ -2611,13 +2611,17 @@ function fpTag(p,K){p.fpK=K+(p.cz>0?'+':'-');return p;}
 // 車体の下を包む殻（rv＝箱形RVの裾、tk＝トラックの車体）。車台の箱を、その分だけ内へ引く
 function hshRV(){return!!(CFG.hsh&&(CFG.hsh.t==='rv'||CFG.hsh.t==='tk'||CFG.hsh.t==='slim'));}
 function hshIn(){return W<3?0.12:CFG.hsh&&CFG.hsh.t==='slim'?0.5:CFG.hsh&&CFG.hsh.t==='tk'?Math.max(0.46,W/2-0.42):0.46;}
+// 建物モード（CFG.bldg。車台も足回りもない、街に置く家。js/my-town.js）：床の高さと、車台の代わりの土台
+const BLDY=0.35,bldOn=()=>!!CFG.bldg;
+function bldBase(base){const c='#8f887b',t='#a39c8e',e=0.12,cell=(i,j)=>i>=0&&j>=0&&i<L&&j<W&&HMASK[j*L+(FRONT<0?L-1-i:i)]===1;
+  for(let j=0;j<W;j++)for(let i=0;i<L;i++){if(!cell(i,j)||cell(i-1,j))continue;let n=i;while(cell(n+1,j))n++;const x0=i-L/2-e,x1=n+1-L/2+e,z0=j-W/2-(cell(i,j-1)?0:e),z1=j+1-W/2+(cell(i,j+1)?0:e);base.push(boxPart(x0,0,z0,x1,BLDY-0.02,z1,c,{top:t}));}}
 function buildVehicle0(){
   buildTrack();setPalette();
-  FY=cyFrame()?effClear()+0.35:isUnder()?effClear()+0.9:Math.max(effClear()+0.9,CFG.clearLow?TK.top*0.5+0.12:TK.top+0.12);
+  FY=bldOn()?BLDY:cyFrame()?effClear()+0.35:isUnder()?effClear()+0.9:Math.max(effClear()+0.9,CFG.clearLow?TK.top*0.5+0.12:TK.top+0.12);
   const R=rng(L*31+W*7);CRANES=[];calcBridgeWin();const DP=[];const RT_=[];
   {let top=0;for(let k=0;k<MAXLV;k++)if(LV[k].some(v=>v===1))top=k;PAINTCTX={yBot:effClear(),yTop:lvY(top)+CABH,FY};}
-  const base=[];const hl=L/2+0.25,hw=W/2+0.2,cl=effClear(),rvS=hshRV(),frm=cyFrame();if(frm)cyFrameParts(base,cl);
-  if(!frm&&maskFull()&&!anyCut(true)){
+  const base=[];const hl=L/2+0.25,hw=W/2+0.2,cl=effClear(),rvS=hshRV(),frm=cyFrame();if(frm)cyFrameParts(base,cl);const bld=bldOn();if(bld)bldBase(base);
+  if(!frm&&!bld&&maskFull()&&!anyCut(true)){
   // ---- 車台 ----
   // 箱形RVの裾（js/rv-parts.js）で包むときは、タイヤを抜いた所から見えないよう、車台の箱を内へ引く
   const rv=rvS,hh=rv?Math.max(0.4,W/2-hshIn()):hw;
@@ -2627,7 +2631,7 @@ function buildVehicle0(){
   if(lfOn()){hull._hpx=1;lfParts(base,cl);}base.push(hull); // ふだんはフレーム（js/frame.js）。箱は、押した所を調べる面としてだけ使う
   {const M=tirePts().filter(q=>q.mnt);if(!M.some(q=>q.D===FRONT))noseParts(base,hl,-hw,hw,cl);if(!M.some(q=>q.D!==FRONT))rearParts(base,-hl,-hw,hw,cl,true);} // 前フォーク・後ろの腕の付く端には、バンパーと後部を付けない
   }
-  if(frm);else if(maskFull()&&!anyCut(true)){
+  if(frm||bld);else if(maskFull()&&!anyCut(true)){
   // 車体の下に履帯があるとき：車台の縁の泥よけと装備
   if(isUnder()&&!customTracks()&&!rvS){for(const sd of[-1,1]){const z=sd*hw;base.push(boxPart(-hl+0.2,cl-0.18,Math.min(z,z-sd*0.06),hl-0.1,cl,Math.max(z,z-sd*0.06),shadeHex(CAB,0.75)));
       if(accOn('boxes'))for(let k=0;k<3;k++){const x=-hl+0.4+k*0.3;base.push(fpTag(boxPart(x,cl-0.5,sd>0?z:z-0.22,x+0.24,cl-0.06,sd>0?z+0.22:z,k===1?'#3f68b8':'#5f6a40'),'X'));}
@@ -2657,7 +2661,7 @@ function buildVehicle0(){
     base.push(boxPart(x1+0.26,fy-0.2,zout-0.06,x1+0.36,fy-0.1,zout+0.06*sd,'#ffa040',{em:1,glow:0.25}));
     base.push(boxPart(x0-0.06,fy-0.05,zout-0.06,x0+0.02,fy+0.05,zout+0.06*sd,'#ff5030',{em:1,glow:0.2}));
   }fpWithTrack(base,_f0,R);});
-  skirtParts(base,hl,cl);
+  if(!bld)skirtParts(base,hl,cl);
   // // 逆向き：車台の前後（鼻・灯り・後部）を入れ替える
   // 階段が上の階の床につながる辺は、柵を付けない
   RAILGAP=new Set();for(const o of items){if(o.t!=='stairs'||o.lv+1>=NLV)continue;const s_=stairInfo(o),t=l2g(o,0.5,1.5);const ti=Math.floor(t[0]),tj=Math.floor(t[1]);if(Math.abs(ti-s_.xi)+Math.abs(tj-s_.xj)===1)RAILGAP.add((o.lv+1)+':'+ekey(s_.xi,s_.xj,ti,tj));}
