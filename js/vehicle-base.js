@@ -1405,7 +1405,7 @@ function cargoCol(it,h){const c=it.cc&&CARGOCOL[it.cc]?CARGOCOL[it.cc][0]:'rand'
 function buildItemParts(it,out){
   const base=lvY(it.lv||0);const d=ITEMS[it.t];
   const W2=(a,b)=>{const g=l2g(it,a,b);return g2w(g[0],g[1])};
-  if(d.turn){turnParts(it,base,out);return;}
+  if(d.turn){turnParts(it,base,out);return;}if(d.bgs){bgSeatParts(it,out);return;}
   if(d.special){specialParts(it,base,out);return;}
   const B=(a0,y0,b0,a1,y1,b1,col,opt)=>{const w0=W2(a0,b0),w1=W2(a1,b1);const p=boxPart(w0[0],base+y0,w0[1],w1[0],base+y1,w1[1],col,opt);p.item=it.id;out.push(p);};
   const P=(a,b,r,y0,y1,n,col,opt)=>{const w=W2(a,b);const p=prismY(w[0],w[1],r,base+y0,base+y1,n,col,opt);p.item=it.id;out.push(p);};
