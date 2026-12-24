@@ -75,7 +75,7 @@ function foDraw(){const P=foSt();foMix(P);const r=foRot(P),K=foKit(),B=(a,t,dis,
     ${row(B('mk:'+(P.mk?0:1),P.mk?'合わせ料理を作り置き中（押すとやめる）':'合わせ料理を作り置きする',!K&&!P.mk,P.mk))}${sm('台所の空いた手で、肉と作物を半分ずつ使って作ります。街で売れます。作り置き中は、乗組員はこれを後回しにします。')}`;
   if(bed)h+=`<div class="kg" style="margin-top:10px">育てる作物${LIFE.dry?'　<span style="color:#f08a6a">水が足りません</span>':P.grow<1?`　育ち直し中 ${Math.round(P.grow*100)}%`:''}</div>${row(Object.entries(FOODT.crop).map(([k,c])=>B('crop:'+k,`${c[0]}（実り${c[1]}倍・${c[2]}日もつ）`,0,P.crop===k)).join(''))}`;
   if(hen)h+=`<div class="kg" style="margin-top:10px">鶏小屋</div>${row(B('hen:0','卵をとる（1日0.5食）',0,!P.hen)+B('hen:1','肉にする（1日0.25食）',0,P.hen))}`;
-  if(!CITYUI.open)h+=`<div class="kg" style="margin-top:10px">狩り</div>${sm('荒野を走っていると、ときどき獲物の群れに出会います。武器で倒し、残骸のそばで止まると肉を回収できます。砲弾やミサイルで倒すと、肉が減ります。')}`;
+  if(!CITYUI.open&&Object.keys(HUK).length)h+=`<div class="kg" style="margin-top:10px">狩り</div>${sm('荒野を走っていると、ときどき獲物の群れに出会います。武器で倒し、残骸のそばで止まると肉を回収できます。砲弾やミサイルで倒すと、肉が減ります。')}`;
   const w=crew.filter(c=>mealOf(c)!=='any');if(w.length)h+=`<div class="kg" style="margin-top:10px">食事の条件</div>`+w.map(c=>`<div>${c.name}：${MEALS[mealOf(c)][0]}${(c.mw||0)>FOODT.want.days?' <span style="color:#f08a6a">（不満。気分が下がります）</span>':''}</div>`).join('');
   h+=`<div style="margin-top:12px">${B('x','閉じる')}</div></div>`;if(h!==foHtml){foHtml=h;const b=foBox.querySelector('.box'),y=b?b.scrollTop:0;foBox.innerHTML=h;foBox.querySelector('.box').scrollTop=y;}}
 function openFood(){foHtml='';foDraw();foBox.style.display='flex';}

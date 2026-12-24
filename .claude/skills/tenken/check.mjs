@@ -74,7 +74,8 @@ async function browser(){
     const ev=async x=>{const r=await send('Runtime.evaluate',{expression:x,returnByValue:true,awaitPromise:true},s);if(r.exceptionDetails)throw new Error(r.exceptionDetails.exception?.description?.split('\n')[0]||'式の間違い');return r.result.value;};
     // 裏の画面では requestAnimationFrame が来ないので、描く関数 frame() をじかに呼ぶ
     const SIG='JSON.stringify([items.length,(CFG.bs||[]).length,(CFG.bk||[]).length,(CFG.bs||[]).map(s=>s.e).sort().join()])',frames='(async()=>{for(let i=0;i<6;i++){await new Promise(r=>setTimeout(r,60));frame(.016);}})()';
-    step='保存データを入れる';if(o.seed){await go('/__blank');await ev(`(()=>{const d=${JSON.stringify(o.seed)};for(const k in d)localStorage.setItem(k,d[k]);})()`);}
+    step='保存データを入れる';await go('/__blank');await ev("localStorage.clear();sessionStorage.clear()"); // 入口の番号が前の点検と重なると、前の保存データが残っている
+    if(o.seed){await ev(`(()=>{const d=${JSON.stringify(o.seed)};for(const k in d)localStorage.setItem(k,d[k]);})()`);}
     step='開く';await go('/');await ev(frames);let sig=null;
     if(o.act){step='車両を替える';await ev(o.act);sig=await ev(SIG);await ev(frames);step='読み込み直す';await go('/');await ev(frames);}
     step='調べる';const st=JSON.parse(await ev(`JSON.stringify({boot:BOOTERR&&String(BOOTERR),stuck:Object.keys(localStorage).filter(k=>k.includes('crawlerStuck_')).length,n:items.length,b:(CFG.bs||[]).length})`));
