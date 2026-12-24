@@ -26,8 +26,8 @@ function tlvCell(o,t,RD){const H=TAL.H1,n1=fbm(o/620,t/620,2601,3),gul=Math.abs(
     const u=cum-sl+sl*f,sg=(o-A[0])*(B[1]-A[1])-(t-A[1])*(B[0]-A[0])>0?1:0,y=y0+fbm(u/130,ri*7,2701,2)*46-tlvRib(u,d,2621+ri*8+sg*4)*smooth01(dd/150)*85-gul*Math.min(1,dd/200)*60+n2*14;if(y>a)a=y;}});
   a-=(1-fade)*2500;
   let b=1e4;for(const v of TLV.V){const [s,u]=tlvSd(v.p,o,t);if(s>800)continue;const e=smooth01((s+400)/260),x=Math.max(0,s+370+n1*110-(e?(gul*110+tlvRib(u,s,v.p.length*10+2801)*105)*e:0)),f=v.f,y=f[0]+(f[1]-f[0])*smooth01((o-f[2])/(f[3]-f[2]))+n2*7+x*0.2+1.15*x*x/(x+190);if(y<b)b=y;}
-  if(b<1e4){const d=Math.hypot(o,t);if(d<1100){const r=TALB.RH+100+n1*60-tlvRib(Math.atan2(t,o)*520,d,2901)*55;b=Math.max(b,H-Math.max(0,d-r)*1.45+(d>r?n2*12:30));} // 街の棚と橋のたもとは残す（切り立った岩の崖になる）
-    const e=Math.hypot(o-TLV.be[0],t-TLV.be[1]);b=Math.max(b,H-Math.max(0,e-75-n1*50)*0.95+(e<75?30:n2*10));if(Math.hypot(o-TLV.ba[0],t-TLV.ba[1])<90)b=Math.max(b,H+30);
+  if(b<1e4){const d=Math.hypot(o,t);if(d<1100){const r=TALB.RH+100+n1*60-tlvRib(Math.atan2(t,o)*520,d,2901)*55;b=Math.max(b,H+Math.min(60,(r+20-d)*1.45)+(d>r+20?n2*12:0));} // 街の棚と橋のたもとは残す（切り立った岩の崖になる）。平らな所は60m余らせる（少ないと、なめらかにつなぐ計算で地面が下がり、橋の先に段ができた）
+    const e=Math.hypot(o-TLV.be[0],t-TLV.be[1]);b=Math.max(b,H+Math.min(60,(110+n1*40-e)*0.95)+(e>110?n2*10:0));if(Math.hypot(o-TLV.ba[0],t-TLV.ba[1])<90)b=Math.max(b,H+60);
     for(const q of RD){const d=tlvSeg(o,t,q[0],q[1])[0],h=q[2]+6-Math.max(0,d-45)*0.82;if(h>b)b=h;}} // 山道の下は、道から約40°の斜面で残す
   return[a,b];}
 function tlvTile(i,j){const S=TLV.S,o0=TLV.O0+i*16*S,t0=TLV.T0+j*16*S,A=new Float32Array(289),B=new Float32Array(289),m=16*S,RD=TLV.RD.filter(q=>Math.max(q[0][0],q[1][0])>o0-480&&Math.min(q[0][0],q[1][0])<o0+m+480&&Math.max(q[0][1],q[1][1])>t0-480&&Math.min(q[0][1],q[1][1])<t0+m+480);
