@@ -305,7 +305,7 @@ for(const [j,ks] of [['scout',['radarcon','weather','cctv']],['mech',['enginemon
 const JOBK=Object.keys(JOBS);
 RES.food={name:'保存食',tier:0,unit:'食',food:1,col:'#d8a860'};PRICE.food=3;
 // 水の種類（作者の指示 2026-12-24）：飲めるのは飲料水だけ。ほかは浄化してから飲む。飲料水だけ数える単位がL、ほかはkL
-RES.water.name='ただの水';RES.drink={name:'飲料水',tier:0,unit:'L',food:1,col:'#bfe8ff'};RES.lake={name:'湖の水',tier:0,unit:'kL',liquid:1,col:'#4f8fa0'};RES.dirty={name:'汚れた井戸水',tier:0,unit:'kL',liquid:1,col:'#8a8a4a'};RES.salt={name:'塩湖の水',tier:0,unit:'kL',liquid:1,col:'#c8d0d0'};PRICE.drink=3;
+RES.water.name='ただの水';RES.drink={name:'飲料水',tier:0,unit:'L',food:1,col:'#bfe8ff'};RES.lake={name:'湖の水',tier:0,unit:'kL',liquid:1,col:'#4f8fa0'};RES.dirty={name:'汚れた井戸水',tier:0,unit:'kL',liquid:1,col:'#8a8a4a'};RES.salt={name:'塩湖の水',tier:0,unit:'kL',liquid:1,col:'#c8d0d0'};PRICE.drink=3;RES.mat={name:'建材',tier:0,unit:'t',parts:1,col:'#b89a70'};PRICE.mat=150;/* 荒野の基地に使う（js/base-house.js） */
 RES.veg={name:'作物',tier:0,unit:'食',food:1,col:'#7fb050'};RES.meat={name:'生肉',tier:0,unit:'食',food:1,col:'#c0605a'};RES.jerky={name:'干し肉',tier:0,unit:'食',food:1,col:'#8a4a34'};RES.dish={name:'合わせ料理',tier:0,unit:'食',food:1,col:'#e0a050'};RES.shio={name:'塩',tier:0,unit:'kg',food:1,col:'#e8e8e4'};
 // インゴット（作者の指示 2026-12-24）：積む場所は鉱石と同じ箱。溶かすと必ず軽くなるので、あふれない
 for(const [k,n,c] of [['Iron','鉄インゴット','#9a9ea2'],['Copper','銅インゴット','#d98a55'],['Silver','銀インゴット','#dfe4e6'],['Alloy','合金インゴット','#8ea0ae'],['Rare','レアメタルのインゴット','#b39ccc']])RES['ing'+k]={name:n,tier:9,unit:'t',ing:1,col:c}; // 働きは js/food.js、値段は js/price.js
