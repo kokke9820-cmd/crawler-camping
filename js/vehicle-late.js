@@ -327,7 +327,7 @@ const WLOW=0.6;
   try{wpnOcclude(V);}catch(e){console.warn(e);}return V;};}
 const wpnParts=(typ,h)=>typ==='bk'?bkFaceParts(h.k):typ==='af'?afFaceParts(h.k):bodyParts();
 // 塗装（作者の指示 2026-12-18：すべての種類・すべての場所の武装に塗装を反映）
-const isWpnAny=s=>!!s&&(isWpnS(s)||s.e==='sponson');
+const isWpnAny=s=>!!s&&(isWpnS(s)||s.e==='sponson'||/^tAtt_rm_/.test(s.e||''));
 // 見るで、面に付けた武装の砲塔をつかんでもドラッグできる
 {const _s=sgrabStart;sgrabStart=function(x,y){if(mode==='out'&&editMode==='ext'&&!gearView()){const h=wpnBoxHit(x,y);if(h){const it=pickItemRay(x,y),itT=it?PIRT:1e9,bk=bkPickB(x,y),sh=sgRay(x,y);
     if(h.t<=itT+0.02&&(!bk||h.t<=bk.t+0.02)&&(!sh||h.t<=sh.t+0.02||isWpnS(CFG.bs[sh.q]))){sgrab={kind:'bs',q:h.q,mq:bsMate(h.q),snap:snapshot(),moved:false};toast(`「${ITEMS[EDGET[CFG.bs[h.q].e].w].name}」をつかみました。動かしたい所までドラッグします`);return true;}}}

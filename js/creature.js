@@ -145,7 +145,7 @@ function crStep(O,dt,me,MD,om){const C=O.cr,K=C.K;if(dt<=0)return;C.t-=dt;C.cd-=
   const dh=mvK>0?cbWrap(hd-O.h):0,w1=clamp(dh*5,-tr,tr)*mvK;C.om+=clamp(w1-C.om,-8*dt,8*dt);O.h=cbWrap(O.h+C.om*dt);
   const fx=Math.cos(O.h),fz=Math.sin(O.h);O.x+=(fx*C.vf-fz*C.vs)*dt;O.z+=(fz*C.vf+fx*C.vs)*dt;O.v=C.vf;
   if(TC.on&&TC.loc){const L0=TC.loc;O.x=clamp(O.x,L0.x0+8,L0.x0+TC.LEN-8);O.z=clamp(O.z,L0.z0+8,L0.z0+TC.WID-8);}
-  {const q=crGap(O,me),mn=7.2;if(q.g<mn){const dx=O.x-q.w[0],dz=O.z-q.w[2],l=Math.hypot(dx,dz);if(l>.05){O.x+=dx/l*(mn-q.g);O.z+=dz/l*(mn-q.g);}else{O.x-=fx*mn;O.z-=fz*mn;}C.vf=Math.min(C.vf,0);}}
+  {const q=crGap(O,me),mn=me&&me.rams&&rmLive(me,MD).length?4.5:7.2;/* ラムが届く所まで近づける */if(q.g<mn){const dx=O.x-q.w[0],dz=O.z-q.w[2],l=Math.hypot(dx,dz);if(l>.05){O.x+=dx/l*(mn-q.g);O.z+=dz/l*(mn-q.g);}else{O.x-=fx*mn;O.z-=fz*mn;}C.vf=Math.min(C.vf,0);}}
   O.y+=(groundH(O.x,O.z)-O.y)*Math.min(1,dt*7);
   {const hl=4.5,hw=5.5,f=groundH(O.x+fx*hl,O.z+fz*hl),b=groundH(O.x-fx*hl,O.z-fz*hl),r=groundH(O.x-fz*hw,O.z+fx*hw),l=groundH(O.x+fz*hw,O.z-fx*hw),k=Math.min(1,dt*5);O.pt=(O.pt||0)+(Math.atan((f-b)/(2*hl))-(O.pt||0))*k;O.rl=(O.rl||0)+(-Math.atan((r-l)/(2*hw))-(O.rl||0))*k;}
   // 歩きのコマ・姿勢
