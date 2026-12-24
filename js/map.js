@@ -957,8 +957,8 @@ function siteTick(hours,dt){jobTick();RADAR.t-=dt;if(RADAR.t<=0){RADAR.t=1;RADAR
   if(cur){const st=siteSt(cur);const dep=cur.kind!=='ruin'&&cur.kind!=='wreck';const S=STATS.cargo;
     const drillOn=S.drills&&DEP.g.drill.v>0.99,armOn=S.arms&&DEP.arms;
     const ok=dep?oreKind(cur):-1;if(ok>=0){oreTick(cur,st,ok,hours,DEP.arms,drillOn);}
-    else if((dep&&!S.drills&&!S.arms)||(!dep&&!S.drills&&!S.cranes&&!S.arms))SITE.msg=dep?'掘るには掘削ドリル塔が要ります':'発掘するにはクレーン・ドリル・建設機械の腕のどれかが要ります';
-    else if(dep&&!drillOn&&!armOn)SITE.msg=DEP.g.drill.on?'ドリルを展開中…':S.drills?'「⚙ 機能」でドリルか腕を動かすと掘れます':'「⚙ 機能」で腕を動かすと掘れます';
+    else if((dep&&!S.drills&&!S.arms)||(!dep&&!S.drills&&!S.cranes&&!S.arms))SITE.msg=dep?Math.abs(VEH.v||0)>.5?'掘るには掘削ドリル塔が要ります':'':'発掘するにはクレーン・ドリル・建設機械の腕のどれかが要ります';
+    else if(dep&&!drillOn&&!armOn)SITE.msg=DEP.g.drill.on?'ドリルを展開中…':S.drills&&Math.abs(VEH.v||0)>.5?'止まると掘れます':'';
     else if(dep&&!drillOn&&RES[cur.res].liquid)SITE.msg=RES[cur.res].name+'は腕では掘れません（掘削ドリル塔が要ります）';
     else if(!dep&&!DEP.dig&&!(S.drills&&DEP.g.drill.v>0.99))SITE.msg='「⚙ 機能」で発掘を始めると掘り出せます';
     else if(st.rem<0.05)SITE.msg='掘り尽くしました（毎日少しずつ戻ります）';

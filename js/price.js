@@ -55,14 +55,14 @@ eng:{apu:['補助発電機',300],i4:['直列4気筒ディーゼル',900],i6:['�
 gun:{mg:3000,ac:4000,he:5000,mortar:3000,missile:8000,rail:12000,laser:12000},gear:{track:1500,tire:1500,two:500,three:700,tri:2500,leg:4000,biped:4000,bipedT:4000},gearT:3,
 wall:{caserack:100,jerry:100,overhang:200,sponson:3000},arm:{gatling:3000,cannon:5000,missile:8000,tubes:8000,twin:5000,pods:5500,mortar:3500,rail:12000,laser:12000,fork:12000,talon:5500,pile:6000,pilel:9000},
 tier:{0:10,1:30,2:100,3:250},
-// 積荷の入れ物：big 大型タンク・大型の鉱石箱、tankW 横長の液体タンク、tank 液体タンク、rad 遮蔽コンテナ、box 大きいコンテナ、small 小さいコンテナ、deck 荷台の1マス
-cargo:{big:12000,tankW:1400,tank:900,rad:5000,box:5000,small:300,deck:100,rack:100},gunX:{rws:1500,he100:9000,he70:7000},
-/* 採取（作者の指示 2026-12-24）。ore 鉱石の入れ物：t 積める量・p 値段。大きいほど、1回のもうけが大きい。大型のばら積みホッパーは cargo.big
-   mine 道具の速さ（1時間に掘る t）：地表に転がる鉱石・岩肌の鉱脈・地下の鉱脈。drill は脚が2基あるとき（無いと半分）・hand は手掘り1人分（4人まで）
+// 積荷の入れ物：big 大型タンク、hop 大型のばら積みホッパー（4×4）、tankW 横長の液体タンク、tank 液体タンク、rad 遮蔽コンテナ、box 大きいコンテナ、small 小さいコンテナ、deck 荷台の1マス
+cargo:{big:12000,hop:6500,tankW:1400,tank:900,rad:5000,box:5000,small:300,deck:100,rack:100},gunX:{rws:1500,he100:9000,he70:7000},
+/* 採取（作者の指示 2026-12-24）。ore 鉱石の入れ物：t 積める量・p 値段。積める量は実物に合わせる：箱の中の広さ × 砕いた鉱石の重さ（1m³で約2t。1マス＝1m）。大型のばら積みホッパーは mineX.hop（4×4の量。ほかの大きさは広さに合わせる）と cargo.hop
+   mine 道具の速さ（1時間に積める鉱石の t。小さなショベルで1時間に約10tを掘り、選り分けて3割が鉱石、と考える）：地表に転がる鉱石・岩肌の鉱脈・地下の鉱脈。drill は脚が2基あるとき（無いと半分）・hand は手掘り1人分（4人まで）
    mineX 機械の大きさ（小・中・大）ごとの速さの倍率 z と値段の倍率 p・deep 地下の鉱脈の量の倍率・bag 箱がなくても袋に積める量・hard 手で掘れる珍しさの上限・rock 荒野の岩1つの量（いちばん小さい・大きい） */
-ore:{orebags:{n:'鉱石の袋',t:3,p:150},oretip:{n:'低いダンプ箱',t:5,p:300},orebin:{n:'鉱石箱',t:8,p:600},orebox:{n:'鉱石箱（まっすぐ）',t:10,p:800},bulkhatch:{n:'ばら積みコンテナ',t:14,p:1300}},
-mine:{hand:[.2,.12,0],exbucket:[1.4,.15,0],gcrane:[1.2,0,0],excrusher:[.8,.7,0],exbreaker:[.3,1.4,0],exdrill:[.15,1.8,.2],drill:[.2,.6,4]},
-mineX:{z:[1,3,6.5],p:[1,2.8,6],deep:2,bag:1,hard:1,rock:[.5,2]},
+ore:{orebags:{n:'鉱石の袋',t:1.5,p:80},oretip:{n:'低いダンプ箱',t:2,p:120},orebin:{n:'鉱石箱',t:3,p:220},orebox:{n:'鉱石箱（まっすぐ）',t:3.3,p:260},bulkhatch:{n:'ばら積みコンテナ',t:3.6,p:300}},
+mine:{hand:[.2,.12,0],exbucket:[3,.3,0],gcrane:[2.4,0,0],excrusher:[1.6,1.4,0],exbreaker:[.6,3,0],exdrill:[.3,3.6,.4],drill:[.3,1,6]},
+mineX:{z:[1,3,6.5],p:[1,2.8,6],deep:2,bag:1,hop:65,hard:1,rock:[.5,2]},
 fix:{hp:3,part:40},hire:{min:15,add:12,rare:8},start:{cr:300,loan:6000}}; // 修理（耐久1・部品1つ）、乗組員の日給（いちばん安い・ばらつき・めずらしい腕前の上乗せ）、旅の始まりの所持金と借金
 /* ---- 値段の計算 ---- */
 const PXF={
@@ -79,7 +79,7 @@ const PXF={
  // 同じ物を t だけ売ったお金（満額の量を超えた分は半値）
  lot:(c,k,t)=>{const p=PXF.at(c,k)||0,f=PXF.full(c,k),a=Math.min(t,f==null?t:f);return p*(a+(t-a)*.5);},
  // 鉱石の入れ物を、積める量の小さい順に。[名前, 積める量, 値段]
- box:()=>[...Object.values(PX.ore).map(o=>[o.n,o.t,o.p]),['大型のばら積みホッパー（4×4）',160,PX.cargo.big]].sort((a,b)=>a[1]-b[1]),
+ box:()=>[...Object.values(PX.ore).map(o=>[o.n,o.t,o.p]),['大型のばら積みホッパー（4×4）',PX.mineX.hop,PX.cargo.hop]].sort((a,b)=>a[1]-b[1]),
  food:['veg','meat','jerky','dish'],
  // 1食を作る費用。育てる・狩る物は c によらない。加工する物は、その街で材料を買った値段で計算する
  cost:(k,c)=>{const C=PX.cost,w=PX.goods.water.base;if(k==='veg')return C.wage/C.farm+C.water*w;if(k==='meat')return C.hunt[0]/C.hunt[1];const m=PX.make[k];if(!m)return null;
@@ -108,6 +108,6 @@ const PXE={key:'crawlerPriceEdit',on:false,read:()=>{try{const o=JSON.parse(loca
  at:(p,v)=>{const a=p.split('.');let o=PX;for(let i=0;i<a.length-1;i++){if(!o||!Object.prototype.hasOwnProperty.call(o,a[i]))return undefined;o=o[a[i]];}const k=a[a.length-1];if(!o||typeof o[k]!=='number')return undefined;if(v!==undefined&&typeof v==='number'&&isFinite(v)&&v>=0)o[k]=v;return o[k];}};
 {const E=PXE.read();if(E.try&&typeof document!=='undefined'&&!window.PXPAGE){for(const p in E.d)PXE.at(p,E.d[p]);PXE.on=Object.keys(E.d).length>0;}}
 /* ---- ゲームに渡す ---- */
-if(typeof ITEMS!=='undefined'){for(const k in PX.ore)if(ITEMS[k])ITEMS[k].cargo.mul=PX.ore[k].t;calcStats();} // 起動の組み立ては、この表を読む前に済んでいるので、積める量を計算し直す
+if(typeof ITEMS!=='undefined'){for(const k in PX.ore)if(ITEMS[k])ITEMS[k].cargo.mul=PX.ore[k].t;for(const k in ITEMS){const d=ITEMS[k];if(d.bc==='hopper')d.cargo.mul=Math.round(PX.mineX.hop*d.w*d.d*d.cargo.h/38.4);}calcStats();} // 起動の組み立ては、この表を読む前に済んでいるので、積める量を計算し直す
 if(typeof PRICE!=='undefined'){for(const k in PX.goods){PRICE[k]=PX.goods[k].base;PX.towns.forEach((c,i)=>{(CITYMUL[c]=CITYMUL[c]||{})[k]=PX.goods[k].m[i];});}
  for(const c of PX.towns)delete CITYMUL[c].all;for(const k in PX.eng)if(ENGINES[k])ENGINES[k].price=PX.eng[k][1];Object.assign(TIERPRICE,PX.tier);}

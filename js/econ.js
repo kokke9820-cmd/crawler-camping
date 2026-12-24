@@ -108,7 +108,7 @@ const ecCr=n=>Math.round(n).toLocaleString()+'Cr';
 // 1つの物の値段。n＝重ねた数。0なら無料（見た目の物・暮らしの家具）
 function ecItem(t,sz,n){const d=ITEMS[t];if(!d)return 0;const z=sz||1;n=n||1;
   if(d.cargo){const c=d.cargo,m=c.mul;if(c.kind==='liquid')return m>=100?Math.round(EC.cargo.big*m/320/100)*100*n:(d.w>=3?EC.cargo.tankW:EC.cargo.tank)*n;
-    if(c.kind==='bulk')return m>=100?Math.round(EC.cargo.big*m/160/100)*100*n:(PX.ore[t]||PX.ore.orebin).p*n;if(c.kind==='rad')return EC.cargo.rad*n;
+    if(c.kind==='bulk')return d.bc?Math.round(PX.cargo.hop*m/PX.mineX.hop/100)*100*n:(PX.ore[t]||PX.ore.orebin).p*n;if(c.kind==='rad')return EC.cargo.rad*n;
     const h=c.h/.96;if(t==='container'||t==='container2'||t==='cargo3'||c.look)return m>=20?Math.round(EC.cargo.box*m/20*h/100)*100*n:Math.round(EC.cargo.small*(m||d.w/2)*h/10)*10*n;
     return Math.round(EC.cargo.deck*d.w*d.d*h/10)*10*n;}
   if(EC.item[t]!=null)return Math.round(EC.item[t]*(d.tab==='クレーン'?z*z:d.tab==='採掘'?PX.mineX.p[z-1]||1:1)/10)*10;

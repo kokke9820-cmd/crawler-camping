@@ -23,7 +23,7 @@ details{border:1px solid var(--ln);border-radius:8px;margin-top:8px;padding:0 12
 <div style="margin:8px 0"><button id="mode"></button></div><div class="sc"><table id="goods"></table></div>
 <h2>費用・仕事・機材</h2><div id="etc"></div>
 </main>
-<script>window.PXPAGE=1;</script><script src="js/price.js?v=20261224zo"></script>
+<script>window.PXPAGE=1;</script><script src="js/price.js?v=20261224zq"></script>
 <script>
 'use strict';
 const $=i=>document.getElementById(i),D0=JSON.parse(JSON.stringify(PX)),E=PXE.read(),r1=v=>v==null?'—':Math.round(v*10)/10;let MODE=0;
@@ -32,9 +32,9 @@ for(const p in E.d)if(PXE.at(p)===undefined)delete E.d[p];else PXE.at(p,E.d[p]);
 const inp=(p,l)=>{const v=PXE.at(p);return v===undefined?'<span>禁止</span>':`<input type="number" min="0" step="any" data-p="${p}" aria-label="${l}" value="${v}" class="${p in E.d?'ch':''}">`;};
 const N={deal:{t:'売り買い',buy:'買うときの倍率',acctSell:'経理1人の得（売る）',acctBuy:'経理1人の得（買う）',rep:'信用10ごとの値引き',floor:'金属を売ってくれる下限（元の何倍）',back:'満額に戻る日数'},dry:{t:'水不足',len:'続く日数',mul:'水の値段の倍率',food:'食べ物の値段の倍率',cut:'売ってくれる飲料水の量'},
  cost:{t:'作る・保存する費用',wage:'担当の人の日給',farm:'栽培係1人が育てる食数（1日）',cook:'調理師1人が作る食数（1日）',water:'作物1食に使う水（kL）',cold:'冷蔵（1食1日）',freeze:'冷凍（1食1日）',filter:'ろ材1枚',purify:'街の浄化の料金（飲料水の何倍）',dry:'街に干し肉を頼む（1食）',trip:'運ぶ日数のめやす',hunt:'狩りのめやす（0 燃料と手間・1 肉の食数）'},
- ore:{t:'鉱石の入れ物（t 積める量・p 値段）'},mine:{t:'採掘の道具の速さ（1時間に掘るt。0 地表・1 岩肌・2 地下）'},mineX:{t:'採掘のそのほか',z:'大きさごとの速さの倍率',p:'大きさごとの値段の倍率',deep:'地下の鉱脈の量の倍率',bag:'箱なしで袋に積める量（t）',hard:'手で掘れる珍しさの上限',rock:'荒野の岩1つの量（0 小さい・1 大きい）'},
+ ore:{t:'鉱石の入れ物（t 積める量・p 値段）'},mine:{t:'採掘の道具の速さ（1時間に掘るt。0 地表・1 岩肌・2 地下）'},mineX:{t:'採掘のそのほか',z:'大きさごとの速さの倍率',p:'大きさごとの値段の倍率',deep:'地下の鉱脈の量の倍率',bag:'箱なしで袋に積める量（t）',hop:'大型のばら積みホッパーの量（4×4。t）',hard:'手で掘れる珍しさの上限',rock:'荒野の岩1つの量（0 小さい・1 大きい）'},
  make:{t:'作る物の材料',jerky:'干し肉',dish:'合わせ料理'},job:{t:'仕事の報酬（0 基本・1 1kmごと）'},mul:{t:'ギルドのランクごとの報酬の倍率'},fix:{t:'修理',hp:'耐久1',part:'壊れた部品1つ'},hire:{t:'乗組員の日給',min:'いちばん安い',add:'ばらつき',rare:'めずらしい腕前の上乗せ'},start:{t:'旅の始まり',cr:'所持金',loan:'借金'},
- base_:{t:'車体（1マス）と寝床'},item:{t:'置く機材'},cargo:{t:'積荷の入れ物',big:'大型タンク・大型の鉱石箱',tankW:'横長の液体タンク',tank:'液体タンク',rad:'遮蔽コンテナ',box:'大きいコンテナ',small:'小さいコンテナ',deck:'荷台1マス',rack:'ケースの棚'},eng:{t:'エンジン'},
+ base_:{t:'車体（1マス）と寝床'},item:{t:'置く機材'},cargo:{t:'積荷の入れ物',big:'大型タンク',hop:'大型のばら積みホッパー（4×4）',tankW:'横長の液体タンク',tank:'液体タンク',rad:'遮蔽コンテナ',box:'大きいコンテナ',small:'小さいコンテナ',deck:'荷台1マス',rack:'ケースの棚'},eng:{t:'エンジン'},
  gun:{t:'武器',mg:'機関銃',ac:'機関砲',he:'大砲',mortar:'迫撃砲',missile:'ミサイル',rail:'レールガン',laser:'レーザー'},gunX:{t:'特別な武器',rws:'小型の遠隔機銃',he100:'大きな大砲',he70:'中くらいの大砲'},gear:{t:'足回り',track:'履帯',tire:'大型タイヤ',two:'二輪',three:'トライク',tri:'三角の履帯',leg:'脚',biped:'二足',bipedT:'履帯の足の二足'},
  wall:{t:'壁の棚と側面の砲',caserack:'ケースの棚',jerry:'燃料缶の棚',overhang:'張り出しの棚',sponson:'側面の砲'},arm:{t:'腕の武装'},tier:{t:'家具の見た目を上げる（1マス）',0:'ありあわせへ',1:'ふつうへ',2:'上等へ',3:'特注へ'}};
 const nm=(s,k)=>s==='item'?PX.itemName[k]||k:s==='ore'?PX.ore[k].n:s==='mine'?(k==='hand'?'手掘り1人':PX.itemName[k]||k):s==='eng'?PX.eng[k][0]:s==='job'?PX.jobName[k]||k:s==='mul'?'ランク '+k:(N[s][k]||k);
