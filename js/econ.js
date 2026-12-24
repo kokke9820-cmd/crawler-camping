@@ -4,8 +4,8 @@
 const EC={
   // 報酬＝（基本＋1kmごと×量）×信用×ランク×急ぎ
   job:{small:[150,20],big:[300,60],liquid:[200,7],rad:[600,150],pass:[150,45],survey:[300,60],supply:1.4,urg:1.4,day:1},
-  price:{water:12,iron:30,copper:40,oil:60,silver:120,alloy:280,elec:360,rare:900,rad:1200},
-  full:{water:60,iron:40,copper:40,oil:30,silver:12,alloy:8,elec:6,rare:3,rad:3},back:10, // 1つの街が満額で買う量と、元に戻るまでの日数
+  price:{food:8,water:60,iron:30,copper:40,oil:60,silver:120,alloy:280,elec:360,rare:900,rad:1200},
+  full:{water:20,iron:40,copper:40,oil:30,silver:12,alloy:8,elec:6,rare:3,rad:3},back:10, // 1つの街が満額で買う量と、元に戻るまでの日数
   rank:[0,1,5,15,35],mul:[1,1,1.15,1.3,1.5],near:20000,
   rankUp:['','約20kmまでの仕事','遠い街への仕事・コンテナ3個の仕事・報酬1.15倍','危険物の運送・ガルナ行き・報酬1.3倍','報酬1.5倍'],
   skill:[0,2,6,14,28,50],
@@ -33,13 +33,45 @@ const EC_TOWN={
   'タリアリ':['炉のない見張りの村。金属は安い',[.5,.5,.5,.5,.5]],
   'クラーゾ':['鉱山の町。金属は余っていて捨て値',[.2,.2,.2,.2,.2]]};
 for(const c in EC_TOWN){const M=CITYMUL[c]=CITYMUL[c]||{};EC_METAL.forEach((k,q)=>M[k]=EC_TOWN[c][1][q]);}
+/* ---- 水と食料（作者の指示 2026-12-24「水は非常に貴重で、各都市には独自の水源がある。湖や塩湖の周囲は手に入りやすく、山際や広い平原では、いつでも水不足が起きやすい」） ----
+   街ごと：[水源の名前, 水の値段の倍率, 水不足の起きやすさ（8日の区切りごと）, 1日に売ってくれる水(kL), 食料の値段の倍率]。1人が1日に使う水は game.js の WATER_DAY */
+const EC_WATER={
+  'チャルカム':['大きな湖',.35,.03,40,.6],
+  '塩湖のケル':['塩湖のほとりの湧き水',.45,.06,30,1],
+  'ドレン交易所':['荒れ谷の井戸',.9,.15,15,1],
+  'ルーメ':['地下の水脈',.9,.15,15,1.4],
+  '南の検問所':['低地の井戸',1.1,.25,12,1.2],
+  'ハルシャ':['広い荒地の深い井戸',1.3,.35,10,1.1],
+  '鉄塔市ヴァラ':['工場と分け合う地下水',1.6,.35,10,1.4],
+  'タリアリ':['ふもとからくみ上げる水',1.7,.4,6,1.4],
+  'ガルナ':['山はだのわずかな湧き水',1.9,.45,5,1.6],
+  'クラーゾ':['坑道のにごった湧き水',2,.45,6,1.7]};
+const DRY={len:8,mul:2,food:1.3,cut:.25}; // 水不足：続く日数・水の値段・食料の値段・売ってくれる量
+for(const c in EC_WATER){const M=CITYMUL[c]=CITYMUL[c]||{};M.water=EC_WATER[c][1];M.food=EC_WATER[c][4];}
+// いま水不足なら、終わるまでの日数（0＝足りている）。街ごとに区切りの日をずらす
+const ecDry=city=>{const w=EC_WATER[city];if(!w)return 0;const n=MAP.cities.findIndex(c=>c.name===city),t=dayNow()+n*1.7,b=Math.floor(t/DRY.len);return rng((b*7369+n*3571+97)%2147483646+1)()<w[2]?(b+1)*DRY.len-t:0;};
+{const p0=priceAt;priceAt=function(city,k){const p=p0(city,k);if(p==null||(k!=='water'&&k!=='food')||!ecDry(city))return p;return Math.round(p*(k==='water'?DRY.mul:DRY.food));};}
+// 今日その街で買える水の残り(kL)。水不足でも、乗っている人の5日分は売ってくれる
+function ecWaterLeft(city){const w=EC_WATER[city];if(!w)return Infinity;const max=ecDry(city)?Math.max(w[3]*DRY.cut,waterUse()*5):w[3],b=ECO&&ECO.wb&&ECO.wb[city];const l=Math.max(0,max-(b&&b[0]===Math.floor(dayNow())?b[1]:0));/* 水の納品を頼んでいる街でも、乗っている人の5日分までは売ってくれる */return ecWant(city,'water')?Math.min(l,Math.max(0,waterUse()*5-(INV.water||0))):l;}
+function ecBought(city,k,n){if(k!=='water'||!ECO||BUILDMODE)return;const W=ECO.wb=ECO.wb||{},d=Math.floor(dayNow());W[city]=[d,(W[city]&&W[city][0]===d?W[city][1]:0)+n];ecSave();}
+const ecWaterNote=city=>{const w=EC_WATER[city];if(!w)return'';const d=ecDry(city),n=waterUse();return`水源：${w[0]}${d?`　<b style="color:#f08a6a">水不足（あと約${Math.ceil(d)}日）</b>`:w[2]<.1?'　<span style="color:#8fd0f0">水が豊か</span>':w[2]>=.3?'　<span style="color:#e0b080">水不足が起きやすい</span>':''}<br>飲み水：${Math.round((INV.water||0)*100)/100}kL（1日に${Math.round(n*1000)}L使い、あと約${Math.floor(LIFE.waterDays)}日）・保存食：あと約${LIFE.foodDays>99?'99日以上':Math.floor(LIFE.foodDays)+'日'}`;};
+/* 水場での補給：泉・井戸・湖のほとりで止まると、飲み水の入れ物（水タンク）まで無料でくめる。売るほどの量をくむには、今までどおり掘削ドリル塔が要る */
+const HAUL={rate:.4,on:false,t:0,near:0};
+function ecAtWater(){if(!HAUL.t){HAUL.t=1;HAUL.near=0;for(let q=0;q<12&&!HAUL.near;q++){const a=q*Math.PI/6,r=L/2+18;if(chkWater(VEH.x+Math.cos(a)*r,VEH.z+Math.sin(a)*r))HAUL.near=1;}}return!!HAUL.near;}
+{const t0=siteTick;siteTick=function(hours,dt){t0(hours,dt);HAUL.on=false;if(BUILDMODE)return;if(Math.abs(VEH.v||0)>.5){HAUL.t=0;return;}
+  const s=SITE.cur&&SITE.cur.res==='water'?SITE.cur:null,room=Math.min(capLeft('water'),waterExtra()-(INV.water||0));if(room<=.0005||(!s&&!ecAtWater()))return;
+  let a=Math.min(room,HAUL.rate*hours);if(s){const st=siteSt(s);a=Math.min(a,st.rem);st.rem-=a;}if(a>0){INV.water=(INV.water||0)+a;HAUL.on=true;if(room-a<=.0005){saveInv();toast('飲み水の入れ物がいっぱいになりました');}}};}
+/* 残りが少なくなったら知らせる（1回ずつ） */
+{const l0=lifeTick;lifeTick=function(h){l0(h);if(BUILDMODE||TESTMODE||!DRIVE.on||h<=0)return;for(const[k,d,nm]of[['w',LIFE.waterDays,'飲み水'],['f',LIFE.foodDays,'保存食']]){if(d>3)LIFE['al'+k]=0;const lv=d<=.01?2:d<2?1:0;if(lv>(LIFE['al'+k]||0)){LIFE['al'+k]=lv;let to='';
+  if(k==='w'){const L=MAP.cities.map(c=>[c.name,Math.max(0,Math.hypot(c.x-VEH.x,c.z-VEH.z)-c.r)]).concat(MAP.sites.filter(s=>s.res==='water'&&SITEST[s.id]&&SITEST[s.id].f).map(s=>[s.name,Math.hypot(s.x-VEH.x,s.z-VEH.z)])).sort((a,b)=>a[1]-b[1])[0];to=`いちばん近い補給先：${L[0]}（約${(L[1]/1000).toFixed(1)}km）`;}else to='街の「交易」で買えます';
+  toast(lv===2?`${nm}がなくなりました。乗組員の体調が下がります。${to}`:`${nm}が残り約${Math.max(1,Math.ceil(d))}日分です。${to}`);}}};}
 // 買うときの元の値段：安く買いたたく街でも、売ってくれる値段はふつうの6割まで（鉱山で買って炉へ運ぶだけで大もうけにならないように）
 const ecBuyBase=(city,k)=>{const p=priceAt(city,k);return p!=null&&EC_METAL.includes(k)?Math.max(p,PRICE[k]*.6):p;};
 // 売値の印：ふつうの値段と比べて
-const ecMark=(city,k)=>{const p=priceAt(city,k);if(p==null||!EC_METAL.includes(k))return'';const m=p/PRICE[k],t=m>=1.5?['高値','#8fe08a']:m<=.3?['捨て値','#f08a6a']:m<=.75?['安値','#e0b080']:null;return t?`<br><small style="font-size:12px;color:${t[1]};white-space:nowrap">${t[0]}</small>`:'';};
+const ecMark=(city,k)=>{const p=priceAt(city,k);if(p==null||!(EC_METAL.includes(k)||k==='water'||k==='food'))return'';const m=p/PRICE[k],t=m>=1.5?['高値','#8fe08a']:m<=.3?['捨て値','#f08a6a']:m<=.75?['安値','#e0b080']:null;return t?`<br><small style="font-size:12px;color:${t[1]};white-space:nowrap">${t[0]}</small>`:'';};
 // 資源の場所に居るとき：高く売れる街2つと、いちばん安い街
 const ecWhere=k=>{const L=MAP.cities.map(c=>[c.name,priceAt(c.name,k)]).filter(x=>x[1]!=null).sort((a,b)=>b[1]-a[1]);return`高く売れる街：${L.slice(0,2).map(x=>x[0]+' '+x[1]).join('・')}Cr／安い街：${L[L.length-1].join(' ')}Cr`;};
-{const h0=siteHud;siteHud=function(){const h=h0(),s=SITE.cur;return h&&s&&EC_METAL.includes(s.res)?h.replace(/売値の目安 [\d.]+Cr\/[^<]+/,ecWhere(s.res)):h;};}
+{const h0=siteHud;siteHud=function(){const h=h0(),s=SITE.cur;if(!h||!s)return h;const w=s.res==='water';return(EC_METAL.includes(s.res)||w?h.replace(/売値の目安 [\d.]+Cr\/[^<]+/,ecWhere(s.res)):h)+(w?`<br><span style="font-size:12px;color:#8fd0f0">${HAUL.on?'飲み水をくんでいます':(INV.water||0)>=waterExtra()-.001?'飲み水の入れ物はいっぱいです':'止まると、飲み水をくめます'}（${Math.round((INV.water||0)*100)/100}／${Math.round(waterExtra()*10)/10}kL）</span>`:'');};}
 let ECO=null;const ecOn=()=>!BUILDMODE&&!TESTMODE;
 const ecSave=()=>{if(BUILDMODE||!ECO)return;try{localStorage.setItem('crawlerEco',JSON.stringify(ECO));}catch(e){}};
 const ecCr=n=>Math.round(n).toLocaleString()+'Cr';
@@ -123,7 +155,7 @@ offers=function(city){const day=Math.floor(dayNow()),R=rng((city.name.length*790
       const a=size==='big'?1+((ar*(rk>=2?3:2))|0):size==='small'?1+((ar*(q?4:3))|0):size==='rad'?1+((ar*3)|0):5+((ar*12)|0);
       o={type:'deliver',size,amt:a,to:to.name,what:CARGON[size][(wr*CARGON[size].length)|0],urg:ur,days,reward:pay(size,km,a,ur)};}
     else if(r<.64){const a=1+((ar*3)|0);o={type:'pass',amt:a,to:to.name,who:['行商人','巡礼者','技師','家族連れ','記者','学生'][(wr*6)|0],urg:ur,days,reward:pay('pass',km,a,ur)};}
-    else if(r<.83){const want=Object.entries(CITYMUL[city.name]||{}).filter(([k,v])=>v&&v>1&&RES[k]&&!RES[k].fuelres).map(([k])=>k);let pool=want.length&&sr<.6?want:['iron','copper','water','silver','oil','alloy','elec'];
+    else if(r<.83){const dry=ecDry(city.name),want=dry&&sr<.45?['water']:Object.entries(CITYMUL[city.name]||{}).filter(([k,v])=>v&&v>1&&RES[k]&&!RES[k].fuelres&&k!=='food').map(([k])=>k);let pool=want.length&&sr<.6?want:['iron','copper','water','silver','oil','alloy','elec'];
       pool=pool.filter(k=>RES[k].tier<=1+(rk>=2?1:0)+(rk>=3?1:0)&&priceAt(city.name,k)!=null&&!(EC_METAL.includes(k)&&priceAt(city.name,k)<PRICE[k]*.3)/* 捨て値の街は、その金属の納品を頼まない */);if(!pool.length)pool=city.name==='クラーゾ'?['water']:['iron','copper','oil'];const k=pool[(wr*pool.length)|0],a=Math.round(RES[k].tier>=2?2+ar*3:4+ar*8);
       o={type:'supply',res:k,amt:a,reward:Math.round(Math.max(PRICE[k],priceAt(city.name,k)||0)*a*J.supply*mul/10)*10};}
     else{const near=MAP.sites.filter(s=>(s.kind==='ruin'||s.kind==='crater'||(s.kind==='vein'&&s.res==='silver'))&&!(SITEST[s.id]&&SITEST[s.id].f)).map(s=>[s,D(s)]).filter(x=>x[1]<(rk>=2?9000:6000)).sort((a,b)=>a[1]-b[1]);
