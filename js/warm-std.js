@@ -10,13 +10,16 @@ function wmK(c,y0,y1){const g=c.g,L=Math.hypot(g.b[0]-g.a[0],g.b[1]-g.a[1])||1,u
   const B='#6e6c4c',C={c:B,hi:shadeHex(B,1.13),lo:shadeHex(B,.84),dk:shadeHex(B,.66)},own=new Set(Object.values(C).map(h=>hx(h).join()));
   const E=ckOn(p=>{if(!p.em){p.dirt=p.dirt||1;if(p.faces.length&&!own.has(p.faces[0].c.join()))p.nd=1;}c.out.push(p);},p=>[g.a[0]+ux*(p[2]+L/2)+nx*(WSO+D+p[0]),b+p[1],g.a[1]+uz*(p[2]+L/2)+nz*(WSO+D+p[0])],1);
   E.C=C;E.w=y=>c.d(clamp(b+y,c.ya,c.yb))-D;E.L=L;
-  // 小さな面取り（4mm以下）は見えないので、ただの箱にする。同じ車両にたくさん並ぶときは（WMQ）、筒の角の数を減らし、鋲を1枚の板にする
-  const cb=E.cbox,bx=E.box,la=E.lathe,tu=E.tube,pa=E.path;E.cbox=(a,y,z,e,f,g2,b2,c2)=>b2<=(WMQ?.02:.0045)?bx(Math.min(a,e),y,z,Math.max(a,e),f,g2,c2):cb(a,y,z,e,f,g2,b2,c2);
-  if(WMQ){E.lathe=(o,ax,P,c2,n,fl)=>la(o,ax,P,c2,Math.max(7,Math.round((n||18)*.55)),fl);E.tube=(a,e,q,c2,n)=>tu(a,e,q,c2,q<.012?4:Math.max(5,Math.round((n||8)*.6)));E.path=(A,q,c2,n,k)=>pa(A,q,c2,4,2);E.nut=(y,z,x,q,c2)=>wmRv(E,[[x||0,y,z]],q||.012,c2);}
+  wmLite(E);
   return E;}
 let WMQ=0;const WMN={t:-1e9,m:new Map()};
 // 同じ部品が9個以上並ぶ車両では、1つずつを軽く作る
 function wmMany(id){const t=performance.now();if(t-WMN.t>400){WMN.m.clear();for(const m of SKIN)m.forEach(v=>{if(v.wa)for(const b of v.wa)for(const q of b||[])WMN.m.set(q,(WMN.m.get(q)||0)+1);});}WMN.t=t;return(WMN.m.get(id)||0)>8;}
+function wmLite(E){
+  // 小さな面取り（4mm以下）は見えないので、ただの箱にする。同じ車両にたくさん並ぶときは（WMQ）、筒の角の数を減らし、鋲を1枚の板にする
+  const cb=E.cbox,bx=E.box,la=E.lathe,tu=E.tube,pa=E.path;E.cbox=(a,y,z,e,f,g2,b2,c2)=>b2<=(WMQ?.02:.0045)?bx(Math.min(a,e),y,z,Math.max(a,e),f,g2,c2):cb(a,y,z,e,f,g2,b2,c2);
+  if(WMQ){E.lathe=(o,ax,P,c2,n,fl)=>la(o,ax,P,c2,Math.max(7,Math.round((n||18)*.55)),fl);E.tube=(a,e,q,c2,n)=>tu(a,e,q,c2,q<.012?4:Math.max(5,Math.round((n||8)*.6)));E.path=(A,q,c2,n,k)=>pa(A,q,c2,4,2);E.nut=(y,z,x,q,c2)=>wmRv(E,[[x||0,y,z]],q||.012,c2);}
+}
 /* ---- 道具 ---- */
 // 管：色を1節ごとに変えられる（より線の綱・しまの管）。r＝数か関数(i)、cl＝輪
 function wmTb(E,P,r,c,n,cl){n=n||6;if(WMQ)n=Math.max(3,Math.min(n-1,Math.round(n*.65)));const m=P.length,R=[],T=E.T,C=typeof c==='function'?c:()=>c;let u=null;const g=i=>cl?P[(i+m)%m]:P[clamp(i,0,m-1)];for(let i=0;i<m;i++){const a=g(i-1),b=g(i+1),d=norm([b[0]-a[0],b[1]-a[1],b[2]-a[2]]);if(!u)u=Math.abs(d[1])<.9?[0,1,0]:[1,0,0];const k=v3.dot(u,d);u=norm(u.map((v,q)=>v-d[q]*k));const w=v3.cross(d,u),rr=typeof r==='function'?r(i,m):r;R.push([...Array(n)].map((_,j)=>{const t=j/n*TAU;return T([0,1,2].map(q=>P[i][q]+(u[q]*Math.cos(t)+w[q]*Math.sin(t))*rr));}));}
@@ -321,9 +324,9 @@ const WMS={
     {const z0=-.02,z1=.485;for(let i=0;i<2;i++){const Y=y+i*.155;E.cbox(.035,Y,z0,.33,Y+.145,z1,.004,WMC.wd2);for(let j=0;j<2;j++)E.cbox(.322,Y+.006+j*.07,z0+.004,.338,Y+.07+j*.07,z1-.004,.003,[cs[2],cs[1]][(i+j)%2]);for(const z of[z0+.05,z1-.09]){E.cbox(.336,Y-.0,z,.35,Y+.148,z+.04,.003,WMC.wd);wmRow(E,.35,Y+.03,z+.02,Y+.118,z+.02,2,.006);}E.tube([.345,Y+.09,(z0+z1)/2-.07],[.345,Y+.09,(z0+z1)/2+.07],.008,WMC.rp,6);for(const d of[-.07,.07])E.tube([.33,Y+.09,(z0+z1)/2+d],[.35,Y+.09,(z0+z1)/2+d],.011,WMC.rp,6);wmLt(E,.337,Y+.135,z0+.14,.8);wmLt(E,.337,Y+.135,z1-.14,.8);}
       const Y=y+.302;for(let i=0;i<3;i++){const x=.09+i*.09;E.lathe([x,Y+.042,0],'z',[[.0,.026],[.004,.038],[.3,.038],[.304,.034],[.33,.034],[.38,.026],[.42,.01],[.44,.004]],j=>j<2?WMC.br:j<3?'#948153':j<5?WMC.st:cs[(i+1)%3],12);}for(const z of[.06,.24])E.cbox(.04,Y-.002,z,.33,Y+.02,z+.025,.003,WMC.wd2);
       wmRib(E,[[E.w(.6),Y+.1,.17],[.05,Y+.096,.17],[.16,Y+.093,.17],[.28,Y+.093,.17],[.338,Y+.05,.17],[.356,Y-.06,.17],[.354,y+.01,.17]],[0,0,1],.028,.005,WMC.cv);wmRt(E,.352,Y-.09,.17,1);}},
-  x_track(E){const C=E.C,Y=.4,n=5,p=.182,cs=['#45474a','#4c4e4e','#404245'];
+  x_track(E,k_,c_,n){n=n||5;const C=E.C,Y=.4,p=.182,cs=['#45474a','#4c4e4e','#404245'];
     // 上下の受け：かぎ形の腕で履板の穴を留める
-    for(const s of[-1,1]){const y=Y+s*.245;E.cbox(E.w(y),y-.022,-.47,.024,y+.022,.47,.004,C.c);wmRow(E,.024,y,-.43,y,.43,5,.009);}
+    for(const s of[-1,1]){const y=Y+s*.245;E.cbox(E.w(y),y-.022,-n*.094,.024,y+.022,n*.094,.004,C.c);wmRow(E,.024,y,-n*.086,y,n*.086,5,.009);}
     for(let i=0;i<n;i++){const z=(i-(n-1)/2)*p,F=E.at(.03,Y,z),c=cs[i%3],hw=p/2-.017;
       // 履板：厚い鋳物の板・かどの面取り・ゴムの当て・山形の歯
       F.cbox(0,-.25,-hw,.05,.25,hw,.012,c);for(const s of[-1,1]){F.pl([[.046,s*.025],[.046,s*.225],[.062,s*.215],[.072,s*.2],[.072,s*.05],[.062,s*.035]],-hw+.012,hw-.012,WMC.rb,.004,.004);for(const q of[.07,.125,.18])F.cbox(.07,s*q-.006,-hw+.018,.0745,s*q+.006,hw-.018,.001,'#161716');for(const d of[-1,1])F.nut(s*.237,d*hw*.55,.05,.0085,WMC.sl);}
@@ -332,7 +335,7 @@ const WMS={
       if(i<n-1){const q=z+p/2;for(const s of[-1,1]){E.tube([.052,Y+s*.03,q],[.052,Y+s*.29,q],.0135,WMC.sl,9);E.cbox(.028,Y+s*.262-.026,q-.036,.082,Y+s*.262+.026,q+.036,.011,shadeHex(c,1.06));E.tube([.08,Y+s*.262,q],[.093,Y+s*.262,q],.011,WMC.sl,6);for(let j=0;j<4;j++){const a=s*(.05+j*.048);E.lathe([.052,Y+a-.018,q],'y',[[0,.02],[.004,.022],[.032,.022],[.036,.02]],j%2?cs[(i+1)%3]:c,9);}}}}
     // 両端の留め：軸・大きなちょうナット・鎖
     for(const s of[-1,1]){const z=s*(n/2*p+.006);E.cbox(E.w(Y),Y-.12,z-.012,.09,Y+.12,z+.012,.004,WMC.oc);E.tube([.05,Y-.16,z],[.05,Y+.16,z],.012,WMC.ch,8);for(const y of[-.16,.16])E.tube([.05,Y+y-.01,z],[.05,Y+y+.01,z],.019,WMC.st,6);}
-    E.cbox(.108,Y-.02,-.46,.12,Y+.02,.46,.004,C.hi);for(const s of[-1,1]){E.cbox(E.w(Y),Y-.02,s*.466-.01,.12,Y+.02,s*.466+.01,.003,C.hi);}for(const z of[-.182,.182]){E.tube([.115,Y,z],[.15,Y,z],.009,WMC.sl,6);E.cbox(.13,Y-.03,z-.007,.145,Y+.03,z+.007,.003,WMC.st);}}};
+    const ze=n/2*p+.006;E.cbox(.108,Y-.02,-ze,.12,Y+.02,ze,.004,C.hi);for(const s of[-1,1]){E.cbox(E.w(Y),Y-.02,s*ze-.01,.12,Y+.02,s*ze+.01,.003,C.hi);}for(const z of n%2?[-.182,.182]:[-.182,0,.182]){E.tube([.115,Y,z],[.15,Y,z],.009,WMC.sl,6);E.cbox(.13,Y-.03,z-.007,.145,Y+.03,z+.007,.003,WMC.st);}}};
 /* ---- 荷物用の小型リフト・足掛けの段：高さと幅を変えられる（ladder.js の寸法）。b＝段（0・1・2。無ければ全部） ---- */
 function wmLift(E,w,d,H,b){const C=E.C,i=w/2-.08,all=b==null,h=w/2,lo=all||b===0,hi=all||b===2,mid=all||b===1;
   // 柱：溝形の鋼と、歯の棒
