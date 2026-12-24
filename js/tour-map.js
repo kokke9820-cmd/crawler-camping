@@ -43,7 +43,7 @@ function tourMap(A){
  function draw(){if(box.hidden)return;size();if(!cv.width)return;lim();const W=cv.width,H=cv.height,a=V.s*MAPS;g.setLineDash([]);g.fillStyle='#1a1613';g.fillRect(0,0,W,H);g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
    const pic=MAPPIC.st===2&&!S.hi?MAPPIC.img:BIGMAP.H?bmImage(1):null;if(pic)g.drawImage(pic,X(0),Z(0),a,a);
    const z=clamp(Math.sqrt(V.s/V.fit),1,2.4);g.lineCap=g.lineJoin='round';
-   if(S.road){line(TRL,2.6*z,'rgba(40,24,14,.55)',[5,5]);line(TRL,1.2*z,'#ffe2a0',[5,5]);line(MAP.roads,3.8*z,'rgba(40,24,14,.7)');line(MAP.roads,1.8*z,'#fff4d6');}
+   if(S.road){line(TRL,2.6*z,'rgba(40,24,14,.55)',[5,5]);line(TRL,1.2*z,'#ffe2a0',[5,5]);line(mapRoads(),3.8*z,'rgba(40,24,14,.7)');line(mapRoads(),1.8*z,'#fff4d6');}
    hot=[];const box2=[],L=PL.map(p=>[p,p===sel?0:{city:1,ruin:2,ham:3}[p.k]]).sort((a,b)=>a[1]-b[1]);
    for(const[p]of L){const x=X(p.x),y=Z(p.z),r=(p.k==='ham'?4.5:6.5)*dpr;if(x<-20||y<-20||x>W+20||y>H+20)continue;hot.push([x,y,p]);box2.push([x-r,y-r,x+r,y+r]);}
    for(const[p]of L.slice().reverse()){const x=X(p.x),y=Z(p.z),r=(p.k==='ham'?4.5:6.5)*dpr;g.fillStyle=KC[p.k];g.strokeStyle='#1e140a';g.lineWidth=2*dpr;g.beginPath();if(p.k==='ruin')g.rect(x-r*.85,y-r*.85,r*1.7,r*1.7);else g.arc(x,y,r,0,7);g.fill();g.stroke();}

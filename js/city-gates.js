@@ -101,6 +101,8 @@ function valRing(){if(VAL.WR)return VAL.WR;const N=360,r0=[];for(let i=0;i<N;i++
   // 壁の中の道：門から、街のすそと壁の間を回って、赤いピラミッドの大きな穴の奥へ
   const HX=VAL.PY[0].x+206,HZ=VAL.PY[0].z+VAL.PY[0].s,ha=Math.atan2(HZ+150,HX);VAL.WR.H=[HX,HZ];
   VAL.WR.RD=GT.map(g=>{const p=[[g.x+g.ux*40,g.z+g.uz*40],[g.x,g.z],[g.x-g.ux*46,g.z-g.uz*46]],a=Math.atan2(p[2][1],p[2][0]),d=cgQ(ha,a);if(Math.abs(d)*900>200){const n=Math.ceil(Math.abs(d)*900/90);for(let k=1;k<n;k++){const t=a+d*k/n;const r=valRingR(t)-58;p.push([Math.cos(t)*r,Math.sin(t)*r]);}}p.push([HX+(d>0?-1:1)*Math.min(30,Math.abs(g.x-HX)*0.3),HZ+110],[HX,HZ+50],[HX,HZ],[HX,HZ-60],[HX,HZ-120]);return stCurve(p);});
+  // 小さい方の穴（赤いピラミッドの東の面）への道（作者の指示 2026-12-24「この門への出入りの道も整備する」）：近い門の広場から、城壁の内側に沿って回り、口の正面へ曲がって入る
+  {const X=VAL.PY[0].x+VAL.PY[0].s,Z=VAL.PY[0].z-30,g=GT.slice().sort((a,b)=>Math.hypot(a.x-X,a.z-Z)-Math.hypot(b.x-X,b.z-Z))[0];VAL.WR.H2=[X,Z];if(g){const p=[[g.x-g.ux*46,g.z-g.uz*46],[g.x-g.ux*84,g.z-g.uz*84]],a=Math.atan2(p[1][1],p[1][0]),sg=Math.sign(cgQ(Math.atan2(Z,X),a))||1,d=cgQ(Math.atan2(Z,X)-sg*0.12,a),n=Math.max(2,Math.ceil(Math.abs(d)*900/90));for(let k=1;k<=n;k++){const t=a+d*k/n,r=valRingR(t)-58;p.push([Math.cos(t)*r,Math.sin(t)*r]);}p.push([X+130,Z-sg*14],[X+78,Z],[X,Z],[X-60,Z],[X-95,Z]);VAL.WR.RD.push(stCurve(p));}}
   return VAL.WR;}
 // 塔の足元の四角の中か（m＝よぶんに空ける幅）
 function valTowIn(x,z,m){for(const t of valRing().TW){const dx=x-t.x,dz=z-t.z;if(Math.abs(dx)>90||Math.abs(dz)>90)continue;const c=Math.cos(t.an),s=Math.sin(t.an);if(Math.abs(dx*c+dz*s)<t.D+m&&Math.abs(-dx*s+dz*c)<t.W+m)return t;}return null;}
@@ -114,13 +116,38 @@ function valWallHit(x,z,m){if(!valOk())return false;const l=valL(x,z),d=Math.hyp
   if(valTowIn(l[0],l[1],m*0.8))return true;if(d>r+26)return false;
   if(d<r-22&&valPlaza(l[0],l[1])<72-m)return false;
   if(valHoleIn(l[0],l[1]))return Math.abs(l[0]-W.H[0])>34-m||l[1]<W.H[1]-150;
+  if(valYardIn(l[0],l[1]))return Math.abs(l[1]-W.H2[1])>VHY.w-1.5-m;
+  if(valHole2In(l[0],l[1],27))return Math.abs(l[1]-W.H2[1])>19-m*0.8||l[0]<W.H2[0]-105;
   return valRoadD(l[0],l[1])>38-m;}
 // 門のすぐ内側の広場：門を入ってすぐ曲がる所で、長い車両がぶつからないように空ける
 function valPlaza(x,z){let b=1e9;for(const g of valRing().GT)b=Math.min(b,Math.hypot(x-g.x+g.ux*84,z-g.z+g.uz*84));return b;}
 function valHoleIn(u,v){const H=valRing().H;return Math.abs(u-H[0])<47&&v<H[1]+4&&v>H[1]-240;}
-function valAtHole(x,z){if(!valOk())return false;const l=valL(x,z),H=valRing().H;return Math.abs(l[0]-H[0])<47&&l[1]<H[1]+14&&l[1]>H[1]-240;}
+// 小さい方の穴の前庭：石畳・低い壁・灯りの柱（作者の指示 2026-12-24）。L＝口からの長さ、w＝横の半分。形と当たりで同じ数を使う
+const VHY={L:64,w:27.5};
+function valYardIn(u,v){const H=valRing().H2;return u>=H[0]+4&&u<H[0]+VHY.L+3&&Math.abs(v-H[1])<VHY.w+14;}
+function valYard({R,face,efc}){const[X,Z]=valRing().H2,A=(o,s,y)=>[X+o,y,Z+s],{q,box}=cgKit(face,A),E=cgKit(efc,A),rr=(a,b)=>a+(b-a)*R(),w=VHY.w,L=VHY.L,x0=13,PV=['#c4a088','#b08a74','#cdaa90','#b8967e'];
+  // 石畳：真ん中は通り道（明るい石）、両わきは小さめの石。ふちに赤い縁石
+  const nx=9,CO=[[-w+1.6,-11.6,3],[-9.6,9.6,4],[11.6,w-1.6,3]];for(let i=0;i<nx;i++){const a=x0+(L-x0)*i/nx,b=x0+(L-x0)*(i+1)/nx;for(const[s0,s1,m]of CO)for(let j=0;j<m;j++){const o=(i%2)*0.5*(s1-s0)/m*(m===4?0:0),p=s0+(s1-s0)*j/m+o,r=s0+(s1-s0)*(j+1)/m+o;q([[a,p,.16],[b,p,.16],[b,r,.16],[a,r,.16]],cgM(PV[Math.floor(R()*4)],(m===4?1.06:.9)*rr(.94,1.06)),[a,p,-20]);}
+    for(const g of[-1,1])q([[a,g*9.6,.2],[b,g*9.6,.2],[b,g*11.6,.2],[a,g*11.6,.2]],cgM(i%2?'#a85046':'#d0b09c',rr(.95,1.05)),[a,g*10,-20]);}
+  // 低い壁：切石の段と笠石
+  for(const g of[-1,1]){const s0=g>0?w-1.3:-w-.3,s1=s0+1.6,n=8;for(let i=0;i<n;i++){const a=5+(L-7)*i/n,b=5+(L-7)*(i+1)/n;box(a+.06,b-.06,s0,s1,-2,1.7,cgM('#b8968e',rr(.9,1.08)));}box(5,L-2,s0-.25,s1+.25,1.7,2.15,'#d0a898','#dcb8a6');
+    // 端の柱と灯り
+    const c=g*(w-.5);for(const[k,y0,y1,cl]of[[2.6,-2,1.2,'#9c4238'],[2.1,1.2,7.4,'#b23a2f'],[2.5,7.4,8.4,'#d0a898'],[1.3,8.4,8.9,'#4a3e3a'],[1.4,11.3,11.9,'#4a3e3a']])box(L-k,L+k,c-k,c+k,y0,y1,cl);E.box(L-1,L+1,c-1,c+1,8.9,11.3,'#ffb868');}}
+// 小さい方の穴の中（w＝横の半分）
+function valHole2In(u,v,w){const H=valRing().H2;return Math.abs(v-H[1])<w&&u<H[0]+4&&u>H[0]-150;}
+function valAtHole(x,z){if(!valOk())return false;const l=valL(x,z),H=valRing().H;return valHole2In(l[0]-10,l[1],27)||Math.abs(l[0]-H[0])<47&&l[1]<H[1]+14&&l[1]>H[1]-240;}
+// 地図に描く道：街道の線は街の真ん中まで真っすぐ引いてあるので、城壁の中だけ、本当に走れる道に置きかえる（MAP.roads は変えない。変えると荒野の資源の並びがずれ、保存データと合わなくなる）
+let VRDL=null;
+function mapRoads(){if(!valOk())return MAP.roads;if(VRDL&&VRDL.k===MAP.roads&&VRDL.w===valRing())return VRDL.L;const W=valRing(),d=(x,z)=>{const l=valL(x,z);return Math.hypot(l[0],l[1])-valRingR(Math.atan2(l[1],l[0]));},L=[];
+  for(const rd of MAP.roads){let o=[];const end=()=>{if(o.length)L.push(o);o=[];};for(const s of rd){const a=d(s[0],s[1]),b=d(s[2],s[3]);if(a>=0&&b>=0)o.push(s);else if(a<0&&b<0)end();else{const t=a/(a-b),m=[s[0]+(s[2]-s[0])*t,s[1]+(s[3]-s[1])*t];if(a>=0){o.push([s[0],s[1],m[0],m[1]]);end();}else{end();o.push([m[0],m[1],s[2],s[3]]);}}}end();}
+  for(const P of W.RD){const q=P.map(p=>{const w=valW(p[0],0,p[1]);return[w[0],w[2]];}),o=[];for(let i=0;i+1<q.length;i++)o.push([q[i][0],q[i][1],q[i+1][0],q[i+1][1]]);L.push(o);}
+  VRDL={k:MAP.roads,w:W,L};return L;}
+// 城壁の中の道にそった向き（進む先の警告用）。城壁の中でなければ null、道から外れていれば false
+function valRoadTo(x,z,h){if(!valOk())return null;const l=valL(x,z),d=Math.hypot(l[0],l[1]);if(d>1500||valRing()&&d>valRingR(Math.atan2(l[1],l[0]))+40)return null;let b=null;
+  for(const P of VAL.WR.RD)for(let i=0;i+1<P.length;i++){const a=P[i],c=P[i+1],dx=c[0]-a[0],dz=c[1]-a[1],t=clamp(((l[0]-a[0])*dx+(l[1]-a[1])*dz)/(dx*dx+dz*dz||1),0,1),qx=a[0]+dx*t,qz=a[1]+dz*t,e=Math.hypot(l[0]-qx,l[1]-qz);if(e>24)continue;const u=valW(a[0],0,a[1]),v=valW(c[0],0,c[1]);let g=Math.atan2(v[2]-u[2],v[0]-u[0]);if(Math.cos(g-h)<0)g+=Math.PI;const df=Math.atan2(Math.sin(g-h),Math.cos(g-h)),s=e+Math.abs(df)*20;if(Math.abs(df)<0.9&&(!b||s<b.s)){const w=valW(qx,0,qz);b={s,df,x:w[0],z:w[2]};}}
+  return b||false;}
 // 家を建てない所（壁のまわりと、壁の中の道）
-function valClear(x,z){const d=Math.hypot(x,z),r=(valRing(),valRingR(Math.atan2(z,x)));return Math.abs(d-r)<42||(d<r&&(valRoadD(x,z)<34||valPlaza(x,z)<72))||VAL.WR.GT.some(g=>{const q=valGateL(g,x,z);return Math.abs(q[0])<72&&Math.abs(q[1])<124;})||!!valTowIn(x,z,9);}
+function valClear(x,z){const d=Math.hypot(x,z),r=(valRing(),valRingR(Math.atan2(z,x)));return Math.abs(d-r)<42||(d<r&&(valRoadD(x,z)<34||valPlaza(x,z)<72||/* 小さい方の穴の前庭 */(x>VAL.WR.H2[0]-4&&x<VAL.WR.H2[0]+92&&Math.abs(z-VAL.WR.H2[1])<48)))||VAL.WR.GT.some(g=>{const q=valGateL(g,x,z);return Math.abs(q[0])<72&&Math.abs(q[1])<124;})||!!valTowIn(x,z,9);}
 function* valWallParts({R,face,efc}){const{V,GT,TW}=valRing(),Y=VAL.c.h,rr=(a,b)=>a+(b-a)*R(),pick=A=>A[Math.floor(R()*A.length)],gh=(x,z)=>{const w=valW(x,0,z),o=TERDRAW;TERDRAW=true;const g=groundH(w[0],w[2])-Y;TERDRAW=o;return g;};
   // 段の色（下から）。赤いピラミッドと同じ、くすんだ土色の間に、あざやかな赤
   const T=[['#b08a74',9],['#c4a098',7],['#b23a2f',6],['#b8968e',7],['#c4a27e',7],['#b83e32',6],['#b8968e',6],['#c8988e',5]],TH=T.reduce((s,t)=>s+t[1],0),SAND='#c79f74';
@@ -166,7 +193,7 @@ function* valWallParts({R,face,efc}){const{V,GT,TW}=valRing(),Y=VAL.c.h,rr=(a,b)
     const near=p=>GT.some(g=>{const q=valGateL(g,p[0],p[2]);return Math.abs(q[0])<70&&Math.abs(q[1])<84;}),Q=(p,q,h)=>[p,h,q],f=(v,c,ref,L)=>{if(!near(v[0]))(L?efc:face)(v,c,ref);},M=(a,k)=>(Array.isArray(a)?a:hx(a)).map(v=>clamp(v*k,0,255));
     const bar=(a,b,r,c)=>{const d=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],l=Math.hypot(...d)||1,h=Math.hypot(d[0],d[2]),u=h<1e-3?[1,0,0]:[-d[2]/h,0,d[0]/h],t=[u[1]*d[2]/l-u[2]*d[1]/l,u[2]*d[0]/l-u[0]*d[2]/l,u[0]*d[1]/l-u[1]*d[0]/l],m=a.map((v,k)=>(v+b[k])/2),q=(p,i)=>{const e=(i+0.5)/4*6.2832;return p.map((v,k)=>v+(u[k]*Math.cos(e)+t[k]*Math.sin(e))*r*0.7);},o=WLM;WLM=0;for(let i=0;i<4;i++)f([q(a,i),q(a,i+1),q(b,i+1),q(b,i)],M(c,0.85+0.1*i),m);WLM=o;};
     wlm(1,()=>picDress({r:900},{f,Q,gh,rr,R,mul:M,box:()=>{},bar,pick,EM:1},a=>valRingR(a)+6.4,{n:96,h:TH/0.97,gf,prof:t=>1.9*Math.max(0,7-Math.floor(clamp(t,0,0.999)*TH/6.6)),col:['#c8a894','#bc9a84','#d0b29c'],gate:0,skip:a=>{const r=valRingR(a)+20;return!!valTowIn(Math.cos(a)*r,Math.sin(a)*r,7);}},1.15));}
-  yield;for(const g of GT){yield;valGatePart(g,{R,face,efc,gh,pyrT,TW});}return nf;}
+  yield;for(const g of GT){yield;valGatePart(g,{R,face,efc,gh,pyrT,TW});}valYard({R,face,efc});return nf;}
 // 門：赤いピラミッドを2つ並べた塔の間に、なめらかな曲線の石組みのアーチの口（ピラミッドの穴と同じ赤い枠）
 function valGatePart(g,{R,face:face0,efc,gh,pyrT,TW}){/* 色で素材を分ける：赤い段はれんが、明るい土色は切石 */const face=(v,c,r)=>{const a=Array.isArray(c)?c:hx(c);return wlm(a[0]>a[1]*1.9&&a[0]>90?7:a[0]>130&&a[0]<a[1]*1.6?1:0,()=>face0(v,c,r));};const g0=gh(g.x,g.z),an=Math.atan2(g.uz,g.ux),A=(o,s,y)=>[g.x+g.ux*o-g.uz*s,g0+y,g.z+g.uz*o+g.ux*s],{q,box}=cgKit(face,A),E=cgKit(efc,A),D=VWL.D,HW=VWL.HW,rr=(a,b)=>a+(b-a)*R();
   /* 足元は、その塔の下の一番低い地面に合わせる（門の前は地面が下がるので、門の高さに合わせるとすそが浮く）。てっぺんは左右でそろえる */const T0=g0-4,PT=TW.filter(t=>t.g===g).map(t=>{const c=Math.cos(t.an),n=Math.sin(t.an);let lo=T0;for(const a of[-1,0,1])for(const b of[-1,0,1])lo=Math.min(lo,gh(t.x+c*a*t.D-n*b*t.W,t.z+n*a*t.D+c*b*t.W)+3);return[t,pyrT(t.x,t.z,t.an,t.D,t.W,lo,T0+136-lo,0.22,{win:1,post:18})];});

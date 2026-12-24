@@ -75,11 +75,11 @@ function signHit(x,z,hx,hz,h){if(!TN.sgnOn)return false;const c=Math.cos(h),s=Ma
 /* ---------- 進む先の警告 ---------- */
 const WRN={st:null,w:null,miss:0,h0:null,k:0,t:0,html:''};
 // 道（わだち）にそって進む向きに直す
-function wrRoad(p){const on=(d,w)=>d<w;let d=roadDist(p.x,p.z),kd='r';if(d>(RDK?13:10)){d=trailDist(p.x,p.z);kd='t';if(d>9)return false;}
+function wrRoad(p){const vr=valRoadTo(p.x,p.z,p.h);if(vr!==null){if(!vr)return false;p.h+=vr.df;p.x+=(vr.x-p.x)*.35;p.z+=(vr.z-p.z)*.35;return true;}/* ヴァラの城壁の中は、街道の線ではなく、本当に走れる道にそう */const on=(d,w)=>d<w;let d=roadDist(p.x,p.z),kd='r';if(d>(RDK?13:10)){d=trailDist(p.x,p.z);kd='t';if(d>9)return false;}
   const f=kd==='r'?roadDist:trailDist,sd=()=>kd==='r'?RDS:TRS1,g=(x,z)=>{const q=f(x,z);return q*sd();},e=1.5,c0=g(p.x,p.z),gx=(g(p.x+e,p.z)-c0)/e,gz=(g(p.x,p.z+e)-c0)/e,l=Math.hypot(gx,gz);if(l<.6||l>1.5)return false;let a=Math.atan2(-gx,gz);if(Math.cos(a-p.h)<0)a+=Math.PI;const df=Math.atan2(Math.sin(a-p.h),Math.cos(a-p.h));if(Math.abs(df)>.62)return false;
   p.h+=df;p.x-=gx/l*c0*.35;p.z-=gz/l*c0*.35;return true;}
 // 1か所を調べる。ふさがっていれば [名前, 小さい物か]
-function wrAt(x,z,h,px,pz){const r=hitRock(x,z,h);if(r){if(/「入る」|の門（/.test(r))return['',0];const n=r.split('（')[0];return[n==='山稜の急な斜面'?'山の急な斜面':n,/^(岩|残骸|残骸や岩|標識)$/.test(r)?1:0];}
+function wrAt(x,z,h,px,pz){if(valAtHole(px,pz))return['',0];/* 街に入れる穴の中は行き先なので、警告しない */const r=hitRock(x,z,h);if(r){if(/「入る」|の門（/.test(r))return['',0];const n=r.split('（')[0];return[n==='山稜の急な斜面'?'山の急な斜面':n,/^(岩|残骸|残骸や岩|標識)$/.test(r)?1:0];}
   const g0=groundH(px,pz),g1=groundH(x,z),l=Math.hypot(x-px,z-pz)||1,dr=Math.atan((g1-g0)/l)*57.3,lm=mobLimits();
   // 崖かどうかは、その先の約45mの高さの差で決める（細かい段ごとに名前が変わらないように）
   const ry=()=>{let a=1e9,b=-1e9;for(let q=0;q<=45;q+=9){const g=groundH(x+Math.cos(h)*q,z+Math.sin(h)*q)-g0;a=Math.min(a,g);b=Math.max(b,g);}return bowlCliff(x,z,0)?(-a>b?-1:1):-a>22&&-a>b?-1:b>24?1:0;};
