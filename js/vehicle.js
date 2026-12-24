@@ -1290,8 +1290,8 @@ function bkFaces(B,col){const n=norm(B.n),t=norm(B.t),v=norm(v3.cross(n,t)),o=[B
   const L1=DF&&(B.tw||B.pc||B.tu||B.tv)?L0.flatMap(f=>{const q=f.q;if(q.length!==4)return[f];const dw=(a,b)=>Math.abs(a[2]-b[2]);
       const n1=clamp(Math.ceil(Math.max(dw(q[0],q[1]),dw(q[3],q[2]))/0.17),1,8),n2=clamp(Math.ceil(Math.max(dw(q[1],q[2]),dw(q[0],q[3]))/0.17),1,8);if(n1*n2===1)return[f];
       const Q=(a,b)=>lerp3(lerp3(q[0],q[1],a),lerp3(q[3],q[2],a),b),o=[];for(let x=0;x<n1;x++)for(let y=0;y<n2;y++){const g=[Q(x/n1,y/n2),Q((x+1)/n1,y/n2),Q((x+1)/n1,(y+1)/n2),Q(x/n1,(y+1)/n2)];
-        const c=lerp3(lerp3(q[0],q[1],(x+0.5)/n1),lerp3(q[3],q[2],(x+0.5)/n1),(y+0.5)/n2);o.push({c:f.c,fx:f.fx,ek:f.ek,q:g,r:[c[0]+(f.r[0]-(q[0][0]+q[2][0])/2),c[1]+(f.r[1]-(q[0][1]+q[2][1])/2),c[2]+(f.r[2]-(q[0][2]+q[2][2])/2)]});}return o;}):L0;
-  return L1.map(f=>{const g=polyFace(f.q.map(P),f.c||col,P(f.r));if(f.fx)g.fx=1;if(f.ek)g.ek=f.ek;return g;});}
+        const c=lerp3(lerp3(q[0],q[1],(x+0.5)/n1),lerp3(q[3],q[2],(x+0.5)/n1),(y+0.5)/n2);o.push({c:f.c,k:f.k,fx:f.fx,ek:f.ek,q:g,r:[c[0]+(f.r[0]-(q[0][0]+q[2][0])/2),c[1]+(f.r[1]-(q[0][1]+q[2][1])/2),c[2]+(f.r[2]-(q[0][2]+q[2][2])/2)]});}return o;}):L0;
+  return L1.map(f=>{const g=polyFace(f.q.map(P),f.c||(f.k&&f.k!==1?shadeHex(col,f.k):col),P(f.r));if(f.fx)g.fx=1;if(f.ek)g.ek=f.ek;return g;});}
 // ブロックの見た目（装甲の模様）：面ごとに、面の上へ板・タイル・格子を並べる
 const BKK={plain:'無地',bolt:'ボルト留めの装甲板',era:'反応装甲のタイル',slat:'すのこの格子',rib:'波板',patch:'つぎはぎの鉄板',rivet:'リベットの継ぎ目',panel:'パネル',vent:'通気グリル',pipes:'配管',hex:'六角',checker:'滑り止めの縞鋼板',weld:'溶接の継ぎ目',perf:'穴あき板',wood:'木の板張り',rubber:'ゴムのマット',tile:'セラミックのタイル',tin:'さびたトタンの重ね張り',tire:'古タイヤの張り合わせ',cage:'鉄筋かごの石積み',mech:'メカの多層装甲',fin:'放熱フィンと発光溝',bone:'むき出しの内部骨格'};
 function obox(F,c,e1,e2,n,x0,x1,y0,y1,z0,z1,col){const P=(x,y,z)=>[c[0]+e1[0]*x+e2[0]*y+n[0]*z,c[1]+e1[1]*x+e2[1]*y+n[1]*z,c[2]+e1[2]*x+e2[2]*y+n[2]*z];
@@ -4144,6 +4144,10 @@ const SAMPLEV={
   bug4:{n:'四人乗りのバギー',sm:'6×2・長い旅向き・灯りの列',f(){bgSample('bug4');}},
   trikeR:{n:'前二輪のトライク',sm:'3×1・前2輪と後ろ1輪・モーター',f(){cySample('trikeR');}},
   microbus:{n:'マイクロバス',sm:'10×3・ブロックで組んだ車体と座席',f(){setSize('S',false);svReset();restore(JSON.parse(MICROBUS));rebuildOcc();}},
+  // マイクロバスのアレンジ3台（作者の指示 2026-12-25）。形と組み方は js/bus-arr.js
+  busc:{n:'隊商のマイクロバス',sm:'10×3・荷籠と板張りの乗合バス',f(){baSample('c');}},
+  busg:{n:'護送のマイクロバス',sm:'10×3・角ばった鉄板と排土板のバス',f(){baSample('g');}},
+  busx:{n:'遠征のマイクロバス',sm:'10×3・大きな送風機と水タンクの住めるバス',f(){baSample('x');}},
   // 敵の生き物を、自分の車両として使う（作者の指示 2026-12-23「自分の車庫の新規のところにも出るようにして」）。形は敵と同じ js/creature-data.js の CRD
   hamagani:{n:'機械のハマガニ',sm:'6×5・脚8本と丸太バサミ2本・敵の生き物と同じ形',f(){const o=JSON.parse(CRD.hamagani);delete o.CFG.freeEdit;setSize('S',false);svReset();restore(o);rebuildOcc();}},
   hauler:{n:'小型運搬車',sm:'8×4・色とりどりのコンテナ',f(){setSize('S',false);svReset();preset();CFG.trk='excavator';CFG.col='#a8883a';CFG.skirt='plate';
