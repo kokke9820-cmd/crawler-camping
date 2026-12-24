@@ -1057,7 +1057,7 @@ afterLoad(()=>{const mm=document.getElementById('minimap');if(!mm)return;const b
 // ===== ハルシャ（作者の絵 2026-12-18「平地にある大地を壁で覆って、内部に密な街。巨大な宇宙船の残骸が街に残され、それを囲む。高い建物は少ないが、見晴らしの塔や宇宙船の残骸に造られた足場が周囲を警戒する」）
 // 街は壁で囲んだ一段高い大地の上（まわりの砂は壁のすそで約16m低い。門は坂で上る）。斜めに横たわる赤さびの宇宙船は、低い端が壁の外の砂に埋まり、壁を押しつぶして街の上へ伸びる
 var HSH=HSH||{L:1150,R:125,T:31*Math.PI/180,PL:96,c:null}; // buildMap が先に作る（hshInit）
-function hshInit(){if(!HSH)HSH={L:1150,R:125,T:31*Math.PI/180,PL:96,c:null};HSH.PL=96;HSH.K=1.5;HSH.R=125*HSH.K;HSH.T=16*Math.PI/180;HSH.L=1480;/* 頭はイラストどおりの丸いドーム（作者の指示 2026-12-25） */HSH.D0=600;/* 作者の指示：船を1.5倍にして少し寝かせ、街に食い込ませる *//* 街の土台は外の砂より約96m高い（作者の指示：壁を2倍、土台もその分高く） */const c=MAP.cities.find(q=>q.name==='ハルシャ');if(!c)return;c.far=2300;
+function hshInit(){if(!HSH)HSH={L:1150,R:125,T:31*Math.PI/180,PL:96,c:null};HSH.PL=96;HSH.K=1.5;HSH.R=125*HSH.K;HSH.T=16*Math.PI/180;HSH.L=1578;/* 頭はイラストどおり、やや細長く段のある姿（作者の指示 2026-12-25） */HSH.D0=600;/* 作者の指示：船を1.5倍にして少し寝かせ、街に食い込ませる *//* 街の土台は外の砂より約96m高い（作者の指示：壁を2倍、土台もその分高く） */const c=MAP.cities.find(q=>q.name==='ハルシャ');if(!c)return;c.far=2300;
   // 道が街を出る向き（門と、船を置かない向き）
   const ga=[];for(const road of MAP.roads)for(const s of road){const d0=Math.hypot(s[0]-c.x,s[1]-c.z),d1=Math.hypot(s[2]-c.x,s[3]-c.z);if((d0-c.r)*(d1-c.r)<=0){ga.push(Math.atan2((s[1]+s[3])/2-c.z,(s[0]+s[2])/2-c.x));}}
   {const m=[];for(const g of ga){const k=m.find(q=>Math.abs(Math.atan2(Math.sin(q.a-g),Math.cos(q.a-g)))<0.25);if(k){k.s+=g-k.a>Math.PI?g-2*Math.PI:g-k.a<-Math.PI?g+2*Math.PI:g;k.n++;k.a=k.s/k.n;}else m.push({a:g,s:g,n:1});}ga.length=0;for(const q of m)ga.push(q.a);} // 近い門は1つにまとめる
@@ -1073,14 +1073,16 @@ function hshEll(c,best){const near=c.r,far=c.r+420,A=(near+far)/2,off=(far-near)
   let mx=0,per=0;for(let k=0;k<N;k++){mx=Math.max(mx,T[k]);per+=T[k]*Math.PI*2/N;}HSH.RM=mx;HSH.PER=per;HSH.ET=T;
   HSH.rE=a=>{let f=(a/(Math.PI*2))%1;if(f<0)f+=1;const x=f*N,i=Math.floor(x),t=x-i;return T[i]+(T[Math.min(N,i+1)]-T[i])*t;};}
 function hshIn(x,z,m){const c=HSH.c;const d=Math.hypot(x-c.x,z-c.z);return d<HSH.rE(Math.atan2(z-c.z,x-c.x))-(m||0);} // 壁の内側か（m＝壁から内へのゆとり）
-// 船の形（作者の絵に合わせる 2026-12-18「くびれや傾きをイラスト通りに」）：低い側は細い筒（太さ0.62）、真ん中にくびれ、上はふくらんだ太い胴、肩の輪、丸いドームの先。くびれから上は約15°起き上がる
-function hshProf(){const K=HSH.K||1,L=HSH.L/K;HSH.K0=0.62;const dome=[];for(let i=1;i<=18;i++){const t=Math.sin(i/18*Math.PI/2);dome.push([1307+173*t,Math.max(.004,.735*Math.pow(1-Math.pow(t,1.85),.55))]);}
-  /* [軸の場所 m, 太さ]。段と溝を絵に合わせて増やした（2026-12-24）。1160 から先は頭：せり出した襟・窓の帯・白いふちの段・丸いドーム（作者の指示 2026-12-25「イラストに忠実な形に」。前の尖った先はやめた） */
-  HSH.PROF=[[-360,.62],[177,.62],[182,.664],[219,.668],[222,.62],[300,.62],[302,.572],[322,.572],[324,.62],[492,.62],[497,.662],[534,.664],[537,.62],[640,.62],[642,.634],[738,.634],[743,.605],[774,.568],[900,.548],[906,.585],[924,.622],[950,.662],[975,.69],[1010,.712],[1150,.735],[1152,.715],[1158,.715],[1160,.79],[1166,.808],[1250,.80],[1260,.79],[1264,.752],[1297,.745],[1299,.76],[1304,.76],[1307,.735],...dome].map(p=>[p[0]*K/1.5,p[1]]);
+// 船の形（作者の絵に合わせる 2026-12-18「くびれや傾きをイラスト通りに」）：低い側は細い筒（太さ0.62）、真ん中にくびれ、上はふくらんだ太い胴、こぶと窓の帯、段を刻んで細くなる細長い先。くびれから上は約15°起き上がる
+function hshProf(){const K=HSH.K||1,L=HSH.L/K;HSH.K0=0.62;const dome=[];for(let i=1;i<=18;i++){const t=Math.sin(i/18*Math.PI/2);dome.push([1453+125*t,Math.max(.004,.53*Math.pow(1-Math.pow(t,1.95),.54))]);}
+  /* [軸の場所 m, 太さ]。段と溝を絵に合わせて増やした（2026-12-24）。1160 から先は頭：せり出した襟・窓の帯から、段ごとに細くなり、細長いドームで終わる（作者の指示 2026-12-25「球に近いドームではなく、やや細長く段のある姿に」。太さの比はイラストから測った） */
+  HSH.PROF=[[-360,.62],[177,.62],[182,.664],[219,.668],[222,.62],[300,.62],[302,.572],[322,.572],[324,.62],[492,.62],[497,.662],[534,.664],[537,.62],[640,.62],[642,.634],[738,.634],[743,.605],[774,.568],[900,.548],[906,.585],[924,.622],[950,.662],[975,.69],[1010,.712],[1150,.728],[1268,.742],[1271,.712],[1283,.712],[1285,.762],[1291,.77],[1366,.692],[1371,.685],[1374,.65],[1410,.612],[1411,.604],[1413,.604],[1414,.609],[1450,.566],[1453,.53],...dome].map(p=>[p[0]*K/1.5,p[1]]);
   HSH.B={x0:540*K,x1:720*K,dT:9*Math.PI/180};const B=HSH.B,tb=[];let cx=B.x0,cy=0;for(let x=B.x0;x<=L+120;x+=2){tb.push([cx,cy]);const th=hshBendA(x+1);cx+=2*Math.cos(th);cy+=2*Math.sin(th);}B.tb=tb;}
 function hshBendA(x){const B=HSH.B;return B?B.dT*smooth01((x-B.x0)/(B.x1-B.x0)):0;}
+// 頭の軸のずれ：段が上側だけ深く、下側はまっすぐに続くように、段ごとに軸を下げる（作者の描き込みの輪かく）
+function hshOff(x){return x<1371?0:-HSH.R*(.03*clamp((x-1371)/3,0,1)+.03*clamp((x-1450)/3,0,1));}
 function hshRad(x){const P=HSH.PROF;if(!P)return HSH.R;for(let i=0;i+1<P.length;i++)if(x<=P[i+1][0]){const t=(x-P[i][0])/(P[i+1][0]-P[i][0]);return HSH.R*(P[i][1]+(P[i+1][1]-P[i][1])*Math.max(0,t));}return 0;}
-function hshW(x,y,z){const O=HSH.O,a=HSH.e1,b=HSH.e2,d=HSH.e3,B=HSH.B;let X=x,Y=y;
+function hshW(x,y,z){const O=HSH.O,a=HSH.e1,b=HSH.e2,d=HSH.e3,B=HSH.B;if(x>1371)y+=hshOff(x);let X=x,Y=y;
   if(B&&B.tb&&x>B.x0){const f=(x-B.x0)/2,i=Math.min(B.tb.length-2,Math.floor(f)),t=f-i,p=B.tb[i],q=B.tb[i+1],th=hshBendA(x),cx=p[0]+(q[0]-p[0])*t,cy=p[1]+(q[1]-p[1])*t;X=cx-Math.sin(th)*y;Y=cy+Math.cos(th)*y;}
   return[O[0]+a[0]*X+b[0]*Y+d[0]*z,O[1]+a[1]*X+b[1]*Y+d[1]*z,O[2]+a[2]*X+b[2]*Y+d[2]*z];}
 // 船の下の面の高さ（水平に s m 進んだ所）
