@@ -18,6 +18,28 @@ const EC={
   gun:{mg:3000,ac:4000,he:5000,mortar:3000,missile:8000,rail:12000,laser:12000},gear:{track:1500,tire:1500,two:500,three:700,tri:2500,leg:4000,biped:4000,bipedT:4000},gearT:3,
   wall:{caserack:100,jerry:100,overhang:200,sponson:3000},arm:{gatling:3000,cannon:5000,missile:8000,tubes:8000,twin:5000,pods:5500,mortar:3500,rail:12000,laser:12000,fork:12000,talon:5500,pile:6000,pilel:9000}};
 Object.assign(PRICE,EC.price);GRANKN.splice(0,5,...EC.rank);
+/* ---- 掘った金属の売値：街によって大きく違う（作者の指示 2026-12-24「工業炉がある都市では高く、農業都市や炉がない都市では低く、鉱山のある町では捨て値」） ----
+   数字は、上の price にかける倍率。水・原油・電子部品・放射性物質は map.js の CITYMUL のまま */
+const EC_METAL=['iron','copper','silver','alloy','rare'];
+const EC_TOWN={
+  '鉄塔市ヴァラ':['大きな工業炉の街。掘った金属を高く買う',[4,4,2,1.6,1.5]],
+  'ハルシャ':['船を直す小さな炉の街。鉄と銅をやや高く買う',[1.8,1.8,1.1,1.1,1]],
+  'ルーメ':['研究の街。めずらしい金属だけ高く買う',[.7,.9,1.2,1.3,1.5]],
+  'ドレン交易所':['炉のない交易の街。金属はふつうの値段',[1,1,.9,.9,.9]],
+  '南の検問所':['炉のない街。金属は安い',[.7,.7,.7,.7,.7]],
+  'ガルナ':['炉のない山の街。金属は安い',[.6,.6,.6,.6,.6]],
+  'チャルカム':['農業と水の街。金属は安い',[.5,.5,.5,.5,.5]],
+  '塩湖のケル':['塩と水の村。金属は安い',[.5,.5,.5,.5,.5]],
+  'タリアリ':['炉のない見張りの村。金属は安い',[.5,.5,.5,.5,.5]],
+  'クラーゾ':['鉱山の町。金属は余っていて捨て値',[.2,.2,.2,.2,.2]]};
+for(const c in EC_TOWN){const M=CITYMUL[c]=CITYMUL[c]||{};EC_METAL.forEach((k,q)=>M[k]=EC_TOWN[c][1][q]);}
+// 買うときの元の値段：安く買いたたく街でも、売ってくれる値段はふつうの6割まで（鉱山で買って炉へ運ぶだけで大もうけにならないように）
+const ecBuyBase=(city,k)=>{const p=priceAt(city,k);return p!=null&&EC_METAL.includes(k)?Math.max(p,PRICE[k]*.6):p;};
+// 売値の印：ふつうの値段と比べて
+const ecMark=(city,k)=>{const p=priceAt(city,k);if(p==null||!EC_METAL.includes(k))return'';const m=p/PRICE[k],t=m>=1.5?['高値','#8fe08a']:m<=.3?['捨て値','#f08a6a']:m<=.75?['安値','#e0b080']:null;return t?`<br><small style="font-size:12px;color:${t[1]};white-space:nowrap">${t[0]}</small>`:'';};
+// 資源の場所に居るとき：高く売れる街2つと、いちばん安い街
+const ecWhere=k=>{const L=MAP.cities.map(c=>[c.name,priceAt(c.name,k)]).filter(x=>x[1]!=null).sort((a,b)=>b[1]-a[1]);return`高く売れる街：${L.slice(0,2).map(x=>x[0]+' '+x[1]).join('・')}Cr／安い街：${L[L.length-1].join(' ')}Cr`;};
+{const h0=siteHud;siteHud=function(){const h=h0(),s=SITE.cur;return h&&s&&EC_METAL.includes(s.res)?h.replace(/売値の目安 [\d.]+Cr\/[^<]+/,ecWhere(s.res)):h;};}
 let ECO=null;const ecOn=()=>!BUILDMODE&&!TESTMODE;
 const ecSave=()=>{if(BUILDMODE||!ECO)return;try{localStorage.setItem('crawlerEco',JSON.stringify(ECO));}catch(e){}};
 const ecCr=n=>Math.round(n).toLocaleString()+'Cr';
@@ -102,7 +124,7 @@ offers=function(city){const day=Math.floor(dayNow()),R=rng((city.name.length*790
       o={type:'deliver',size,amt:a,to:to.name,what:CARGON[size][(wr*CARGON[size].length)|0],urg:ur,days,reward:pay(size,km,a,ur)};}
     else if(r<.64){const a=1+((ar*3)|0);o={type:'pass',amt:a,to:to.name,who:['行商人','巡礼者','技師','家族連れ','記者','学生'][(wr*6)|0],urg:ur,days,reward:pay('pass',km,a,ur)};}
     else if(r<.83){const want=Object.entries(CITYMUL[city.name]||{}).filter(([k,v])=>v&&v>1&&RES[k]&&!RES[k].fuelres).map(([k])=>k);let pool=want.length&&sr<.6?want:['iron','copper','water','silver','oil','alloy','elec'];
-      pool=pool.filter(k=>RES[k].tier<=1+(rk>=2?1:0)+(rk>=3?1:0)&&priceAt(city.name,k)!=null);if(!pool.length)pool=['iron'];const k=pool[(wr*pool.length)|0],a=Math.round(RES[k].tier>=2?2+ar*3:4+ar*8);
+      pool=pool.filter(k=>RES[k].tier<=1+(rk>=2?1:0)+(rk>=3?1:0)&&priceAt(city.name,k)!=null&&!(EC_METAL.includes(k)&&priceAt(city.name,k)<PRICE[k]*.3)/* 捨て値の街は、その金属の納品を頼まない */);if(!pool.length)pool=city.name==='クラーゾ'?['water']:['iron','copper','oil'];const k=pool[(wr*pool.length)|0],a=Math.round(RES[k].tier>=2?2+ar*3:4+ar*8);
       o={type:'supply',res:k,amt:a,reward:Math.round(Math.max(PRICE[k],priceAt(city.name,k)||0)*a*J.supply*mul/10)*10};}
     else{const near=MAP.sites.filter(s=>(s.kind==='ruin'||s.kind==='crater'||(s.kind==='vein'&&s.res==='silver'))&&!(SITEST[s.id]&&SITEST[s.id].f)).map(s=>[s,D(s)]).filter(x=>x[1]<(rk>=2?9000:6000)).sort((a,b)=>a[1]-b[1]);
       if(!near.length)continue;const [s,d]=near[(ar*Math.min(6,near.length))|0];if(out.some(x=>x.site===s.id))continue;o={type:'survey',site:s.id,reward:pay('survey',d/1000,1,false)};}

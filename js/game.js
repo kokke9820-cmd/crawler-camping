@@ -1490,7 +1490,7 @@ const CITYUI={open:false,city:null,page:'top'};
 #cityui table{width:100%;border-collapse:collapse}#cityui td,#cityui th{padding:5px 4px;border-bottom:1px solid rgba(255,220,170,.1);text-align:right;white-space:nowrap}
 #cityui th{font-size:12px;color:var(--dim);font-weight:400}#cityui td:first-child,#cityui th:first-child{text-align:left}
 #cityui td button{padding:4px 7px;font-size:13px;border-radius:6px;margin-left:3px;background:rgba(255,220,170,.1);border:1px solid var(--bd);color:var(--tx)}
-#cityui td button:disabled{opacity:.35}#cityui .cfoot{display:flex;gap:8px}#cityui .cfoot button{flex:1;padding:11px;font-size:14px;border-radius:10px;border:1px solid var(--bd);background:rgba(255,220,170,.08);color:var(--tx)}
+#cityui td button:disabled{opacity:.35}#cityui td:nth-child(n+2):nth-child(-n+4){padding-left:2px;padding-right:2px}@media(max-width:1000px){#cityui td:last-child{white-space:normal;width:100px;min-width:100px}#cityui td:last-child button{width:46px;padding:4px 2px;margin:2px 0 2px 3px}}#cityui .cfoot{display:flex;gap:8px}#cityui .cfoot button{flex:1;padding:11px;font-size:14px;border-radius:10px;border:1px solid var(--bd);background:rgba(255,220,170,.08);color:var(--tx)}
 #cityui .cfoot .go{background:var(--ac);color:#2a1a08;font-weight:700}#cityui .note{font-size:12px;color:var(--dim);line-height:1.5}
 #cityui .cap{font-size:12px;color:var(--dim);margin:4px 0 8px}
 @media (max-width:760px){#cityui .cpanel{left:10px;right:10px;top:auto;height:58%;width:auto}}
@@ -1505,17 +1505,18 @@ function closeCity(){CITYUI.open=false;document.getElementById('cityui').style.d
 // ---- 積める量の残り（種類ごと） ----
 function capLeft(k){const S=STATS.cargo,r=RES[k];if(r.food)return foodCap()-(INV.food||0);if(r.fuelres)return fuelCap()-(INV.fuel||0);const u=jobUse();if(r.liquid)return S.liquid+waterExtra()-u.liquid-invSum(x=>x.liquid);if(r.parts)return S.small*1.5-u.small-invSum(x=>x.parts);if(r.rad)return S.radCap-u.rad-invSum(x=>x.rad);return S.bulk-invSum(x=>!x.liquid&&!x.parts&&!x.rad&&!x.food&&!x.fuelres);}
 const capName=k=>{const r=RES[k];return r.food?'冷蔵庫・貯蔵棚':r.liquid?'液体タンク':r.parts?'小口の荷台':r.rad?'遮蔽コンテナ':'鉱石箱・ホッパー';};
-const buyPrice=(city,k)=>{const p=priceAt(city,k);return p==null||ecWant(city,k)?null:Math.ceil(p*1.25*(1-0.04*Math.min(2,jobE('acct')))*(1-0.01*Math.floor(repOf(city)/10)));};
+// 値引きが重なっても、同じ街で買って売るだけではもうからないよう、買う値段は売値より下げない
+const buyPrice=(city,k)=>{const p=ecBuyBase(city,k);return p==null||ecWant(city,k)?null:Math.max(Math.ceil(sellPrice(city,k)),Math.ceil(p*1.25*(1-0.04*Math.min(2,jobE('acct')))*(1-0.01*Math.floor(repOf(city)/10))));};
 const sellPrice=(city,k)=>{const p=priceAt(city,k);return p==null?null:Math.round(p*(1+0.05*Math.min(2,jobE('acct')))*10)/10;};
 function renderCity(){const c=CITYUI.city,pg=CITYUI.page;document.getElementById('cyTitle').textContent=c.name;document.getElementById('cyDesc').textContent=CITYDESC[c.name]||c.desc;
   document.getElementById('cyMoney').innerHTML=`所持金 <b>${Math.floor(CR).toLocaleString()}</b> Cr`;const body=document.getElementById('cyBody'),foot=document.getElementById('cyFoot');
   if(pg==='top'){body.innerHTML=`<div class="cmenu"><button data-p="trade">⚖ 交易<small>資源を売る・買う</small></button><button data-p="mod">🔧 改造<small>工房で車両を作り変える</small></button><button data-p="crew">👥 人員<small>雇う・解雇・休む</small></button><button data-p="job">📜 依頼<small>運送の仕事・街の話</small></button></div>
       <div class="note" style="margin-top:12px">${CITYTALK[c.name]||''}</div>`;
     foot.innerHTML='<button class="go" data-p="leave">▶ 出発する</button>';}
-  else if(pg==='trade'){const ks=Object.keys(PRICE).sort((a,b)=>(a==='food'?-2:a==='fuel'?-1:0)-(b==='food'?-2:b==='fuel'?-1:0));let h=`<table><tr><th>資源</th><th>積荷</th><th>買取</th><th>販売</th><th></th></tr>`;
+  else if(pg==='trade'){const ks=Object.keys(PRICE).sort((a,b)=>(a==='food'?-2:a==='fuel'?-1:0)-(b==='food'?-2:b==='fuel'?-1:0));let h=(EC_TOWN[c.name]?`<div class="note" style="margin-bottom:6px;color:var(--tx)">${EC_TOWN[c.name][0]}</div>`:'')+`<table><tr><th>資源</th><th>積荷</th><th>買取</th><th>販売</th><th></th></tr>`;
     for(const k of ks){const r=RES[k],have=INV[k]||0,sp=sellPrice(c.name,k),bp=buyPrice(c.name,k),left=capLeft(k);const u=r.unit;
       h+=`<tr><td><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${r.col};margin-right:5px"></span>${r.name}${sp!=null&&EC.full[k]!=null?`<br><span class="note" style="font-size:12px;white-space:nowrap">満額あと${Math.floor(ecFull(c.name,k)*10)/10}${u}</span>`:''}</td><td>${have>=0.05?(Math.round(have*10)/10)+u:'—'}</td>
-        <td>${sp==null?'<span style="color:var(--red)">禁止</span>':sp}</td><td>${bp==null?'—':bp}</td>
+        <td>${sp==null?'<span style="color:var(--red)">禁止</span>':sp+ecMark(c.name,k)}</td><td>${bp==null?'—':bp}</td>
         <td><button data-s="${k}" data-n="1" ${sp==null||have<0.05?'disabled':''}>売1</button><button data-s="${k}" data-n="all" ${sp==null||have<0.05?'disabled':''}>全部</button><button data-b="${k}" ${bp==null||CR<bp||left<1?'disabled':''}>買1</button><button data-b="${k}" data-n="10" ${bp==null||CR<bp*10||left<10?'disabled':''}>買10</button></td></tr>`;}
     h+='</table>';const S=STATS.cargo;
     h+=`<div class="cap">空き：燃料 ${Math.max(0,Math.round(capLeft('fuel')*10)/10)}kL／保存食 ${Math.max(0,Math.round(capLeft('food')))}食／鉱石 ${Math.max(0,Math.round(capLeft('iron')))}t／液体 ${Math.max(0,Math.round(capLeft('water')))}kL／小口 ${Math.max(0,Math.round(capLeft('elec')*10)/10)}t／遮蔽 ${Math.max(0,Math.round(capLeft('rad')*10)/10)}t</div>`;
@@ -1539,9 +1540,9 @@ const CITYDESC={'ハルシャ':'墜落した巨大な宇宙船の残骸に根付
   'チャルカム':'大きな湖のまわりに栄えたオアシス都市。人が集まり商売が盛んだが、陰謀と策謀の街でもある','ガルナ':'古代の兵器にえぐられた山脈の中腹に、こびりつくように暮らす人々の交易所。山脈を敬う信仰の土地',
   'タリアリ':'風の強い高台にある、見張りと通信の村。荒野の様子がここに集まる','クラーゾ':'大きな古い坑道が崩れてできた崖の町。採掘の熱で、古い住人と新しい住人の揉め事が絶えない','ルーメ':'中心の領域を見張り続ける厳格な街。クレーターの影に地下施設を築き、古代の遺物や珍しい資源を扱う'};
 const CITYTALK={'ハルシャ':'「クレーターの真ん中へ近づくほど珍しい物が眠ってるって話だ。クレーターの紫の光を見たら、レアメタルだと思え」',
-  'ドレン交易所':'「うちは何でも買うよ。値は少し渋いがね。ケルじゃ金属が、ヴァラじゃ電子部品が高く売れるらしい」',
-  '塩湖のケル':'「わしらの先祖は、船に乗らずにここへ残った。……水と塩なら分けてやれる。代わりに鉄と銅を頼むよ」',
-  '鉄塔市ヴァラ':'「鉄はもう要らん。欲しいのは墜ちた船の電子部品と、レアメタルだ」',
+  'ドレン交易所':'「うちは何でも買うよ。値は少し渋いがね。掘った鉄や銅なら、大きな炉のあるヴァラへ持っていきな。鉱山のクラーゾじゃ捨て値だ」',
+  '塩湖のケル':'「わしらの先祖は、船に乗らずにここへ残った。……水と塩なら分けてやれる。代わりに、動く電子部品を頼むよ。炉がないから、鉄や銅は安くしか買えん」',
+  '鉄塔市ヴァラ':'「炉の火は絶やせん。鉄でも銅でも、掘った分だけ持ってこい。墜ちた船の電子部品も高く買う」',
   '南の検問所':'「放射性物質は通さない。原油なら高く買う。燃料はいくらあっても足りないんだ」',
   'チャルカム':'「水の値は組合が決める。……よそじゃ聞けない仕事を探してるなら、ここが一番さ」','ガルナ':'「山の奥には、大事な素材も古い記録も眠ってる。……ただし、山は怒らせるもんじゃない」',
   'タリアリ':'「ここからなら荒野がよく見える。……どこで何が動いてるか、調べてくれる人を探してるんだ」','クラーゾ':'「最近、いちばん下で磁石が狂うんだ。……妙な連中も増えた。水と食べ物は外から運んでもらうしかない」',
@@ -1816,7 +1817,7 @@ function tutJob(){const H=MAP.cities[0],T=cityByName(TUTTO),d=Math.hypot(T.x-H.x
   document.getElementById('cyTitle').textContent=pg==='guild'?c.name+'　流れ者ギルド本部':c.name;document.getElementById('cyDesc').textContent=CITYDESC[c.name]||c.desc;
   document.getElementById('cyMoney').innerHTML=`所持金 <b>${Math.floor(CR).toLocaleString()}</b> Cr`;const body=document.getElementById('cyBody'),foot=document.getElementById('cyFoot');
   const say=t=>`<div style="margin:0 0 10px;line-height:1.75"><span style="color:var(--ac);font-weight:700">${RITA}</span><br>${t}</div>`;
-  if(pg==='tutdone'){body.innerHTML=say(`（無線）「届いたって連絡が来たよ。よくやったね、${crew.find(x=>x.hero)?.name||'あんた'}。これであんたは『駆け出し』だ。<br>今日からは、どの街の掲示板でも仕事を受けられる。仕事は3つまで抱えられるから、行き先の近い仕事をまとめて受けると稼ぎやすいよ。<br>稼いだら、街の『改造』で機材を買うといい。寝床を買えば人を、クレーンを買えばコンテナを運べるようになる。採掘の腕と鉱石箱があれば、資源を掘って売れるよ。<br>借金はギルドのある街（ハルシャ・鉄塔市ヴァラ・チャルカム）の『依頼』の画面で返せる。……じゃあ、いい旅を」`);
+  if(pg==='tutdone'){body.innerHTML=say(`（無線）「届いたって連絡が来たよ。よくやったね、${crew.find(x=>x.hero)?.name||'あんた'}。これであんたは『駆け出し』だ。<br>今日からは、どの街の掲示板でも仕事を受けられる。仕事は3つまで抱えられるから、行き先の近い仕事をまとめて受けると稼ぎやすいよ。<br>稼いだら、街の『改造』で機材を買うといい。寝床を買えば人を、クレーンを買えばコンテナを運べるようになる。採掘の腕と鉱石箱があれば、資源を掘って売れるよ。鉄や銅は、大きな炉のある鉄塔市ヴァラがいちばん高く買う。鉱山のクラーゾじゃ捨て値さ。<br>借金はギルドのある街（ハルシャ・鉄塔市ヴァラ・チャルカム）の『依頼』の画面で返せる。……じゃあ、いい旅を」`);
     foot.innerHTML='<button class="go" id="ngTop">街のメニューへ</button>';foot.querySelector('#ngTop').onclick=()=>{CITYUI.page='top';renderCity();};return;}
   const hero=crew.find(x=>x.hero)||crew[0],tj=tutJob(),k=CITYUI.gk||0;
   const L=[`「流れ者ギルド、ハルシャ本部へようこそ。……見ない顔だね。登録に来たのかい？」`,
