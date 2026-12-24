@@ -57,7 +57,7 @@ eatFood=function(need,h){const P=foSt(),d=h/24,CK=FOODT.cook;foMix(P);let left=n
   return ok;};
 {const l0=lifeTick;lifeTick=function(h){if(h>0&&crew.length&&!BUILDMODE)foGrow(h);l0(h);LIFE.foodDays=foDays();};}
 const foEatable=()=>foEat()-(foKit()?0:INV.meat||0);
-const mealNote=c=>{const k=mealOf(c);return`<br><span class="note" style="display:inline-block;min-width:120px;font-size:12px;white-space:normal${(c.mw||0)>FOODT.want.days?';color:#f08a6a':''}">🍴 ${MEALS[k][0]}${(c.mw||0)>FOODT.want.days?'（不満）':''}</span>`;};
+const mealNote=c=>{const k=mealOf(c);return`<br><span class="note" style="display:inline-block;min-width:80px;font-size:12px;white-space:normal${(c.mw||0)>FOODT.want.days?';color:#f08a6a':''}">🍴 ${MEALS[k][0]}${(c.mw||0)>FOODT.want.days?'（不満）':''}</span>`;};
 /* ---- 食事の小窓 ---- */
 const foBox=document.createElement('div');foBox.id='foodBox';foBox.className='modal';foBox.style.zIndex=60;document.body.appendChild(foBox);let foDown=0,foHtml='';
 const foHere=()=>!CITYUI.open&&DRIVE.on&&Math.abs(VEH.v||0)<=.5&&!cityAt(VEH.x,VEH.z);
