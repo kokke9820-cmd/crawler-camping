@@ -92,7 +92,7 @@ if(TOURMODE&&window.TOUR){let edit=null;try{edit=sessionStorage.getItem('crawler
  // 棚の絵を押しただけのとき：見ている所の、いちばん近い置ける場所に建てる
  function drop(b){const c=fine?[MV.x,MV.z]:gHit(CW/2,(CH-(fold?0:128))/2)||[T.f[0],T.f[2]],g={b,x:0,z:0,h:lastH()};let w='';for(let i=0;i<120;i++){const r=i?2.2*Math.sqrt(i):0,a=i*2.39996;g.x=c[0]+Math.cos(a)*r;g.z=c[1]+Math.sin(a)*r;g.g=null;const v=why(g,null);if(!v){commit(()=>add(g));return ui();}if(!i)w=v;}say(w,CW/2-SCX,CH/2);}
  list.addEventListener('pointerdown',e=>{const c=e.target.closest('.b');if(!c||e.button||drag)return;start(e,{k:'new',b:c.dataset.b,card:c});});
- list.addEventListener('keydown',e=>{const c=e.target.closest('.b');if(c&&e.key==='Enter')drop(c.dataset.b);});list.addEventListener('contextmenu',e=>e.preventDefault());list.addEventListener('dragstart',e=>e.preventDefault());
+ list.addEventListener('contextmenu',e=>e.preventDefault());list.addEventListener('dragstart',e=>e.preventDefault());
  // 街の中の建物をつまむ。建物でない所は、観光モードのカメラの操作になる。2本目の指が触れたら、運ぶのをやめてカメラへ
  el.addEventListener('pointerdown',e=>{if(e.target!==el)return;if(drag){e.stopImmediatePropagation();return;}if(e.button||e.shiftKey)return;const h=pick(e.clientX,e.clientY);if(!h){tapAt=[e.clientX,e.clientY];return;}e.stopImmediatePropagation();e.preventDefault();const r=pHit(e.clientX,e.clientY,h.y)||[h.p.x,h.p.z];sel=h.p;ui();start(e,{k:'mv',p:h.p,h:h.y,ox:h.p.x-r[0],oz:h.p.z-r[1]});},true);
  let tapAt=null;el.addEventListener('pointerup',e=>{if(tapAt&&e.target===el&&Math.hypot(e.clientX-tapAt[0],e.clientY-tapAt[1])<8&&sel){sel=null;ui();}tapAt=null;});
@@ -138,7 +138,8 @@ if(TOURMODE&&window.TOUR){let edit=null;try{edit=sessionStorage.getItem('crawler
  bU.onclick=undo;bX.onclick=()=>sel&&kill(sel);bF.onclick=()=>setFine(!fine);fo.onclick=()=>{fold=!fold;ui();saveUi();};
  top.onclick=e=>{const k=(e.target.dataset||{}).k;if(k==='x'){try{sessionStorage.setItem('crawlerMode','build');for(const q of['crawlerTownEdit','crawlerTownPick','crawlerTour'])sessionStorage.removeItem(q);}catch(x){}location.reload();}
   else if(k==='out'){const U=new Set(MT.P.map(p=>p.b));gSaveFile(`街の建物_${MT.city}.json`,{kind:'crawler-town',v:1,city:MT.city,P:snap(),B:[...U].map(id=>{const r=MT.B.get(id).r;return{id,name:r.name,data:r.data};})});}};
- addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.code==='KeyZ'){e.preventDefault();undo();}else if((e.code==='Delete'||e.code==='Backspace')&&sel)kill(sel);else if(e.code==='Escape'&&drag){const d=drag;end({pointerId:d.id},true);}},true);
+ // キーは観光モードが先に受け取るので、そこから呼んでもらう。使ったときは true を返す
+ T.key=e=>{const c=e.target.closest&&e.target.closest('#teSh .b');if((e.ctrlKey||e.metaKey)&&e.code==='KeyZ')undo();else if((e.code==='Delete'||e.code==='Backspace')&&sel&&!drag)kill(sel);else if(e.code==='Escape'&&drag)end({pointerId:drag.id},true);else if(c&&(e.code==='Enter'||e.code==='Space')&&!e.repeat)drop(c.dataset.b);else return false;e.preventDefault();return true;};
  /* ---- 毎コマ ---- */
  const wide=()=>innerWidth>700&&innerWidth>innerHeight;
  {const _s=setupCam;setupCam=function(){if(!fine)return _s();if(wide()){_s();SCX=-Math.round(CW/4+33);}else{const p=T.pitch,f=Math.max(CH,CW*.62)*TN.camZ;T.pitch=p+Math.atan(CH*.27/f);_s();T.pitch=p;}};}
@@ -147,8 +148,9 @@ if(TOURMODE&&window.TOUR){let edit=null;try{edit=sessionStorage.getItem('crawler
    if(!d)ro.hidden=true;for(const p of P){p.setAttribute('d',d);}P[1].setAttribute('stroke',s&&s.bad?'#e05a4a':'#fff2d8');P[1].setAttribute('stroke-dasharray',s&&s.bad?'10 8':'');
    if(fine){const k=[T.x,T.z,T.yaw,MT.ver,HSH.c.HI&&HSH.c.HI.mt].join();if(mapDirty||k!==mk0){mk0=k;mapDirty=false;mapDraw();}}};}
  /* ---- 始まり ---- */
+ let first=false;try{first=sessionStorage.getItem('crawlerTownPick')!=null;sessionStorage.removeItem('crawlerTownPick');}catch(e){}/* 「街に置く」から来たときは街の近くから。読み込み直しでは、前に見ていた所のまま */
  afterLoad(async()=>{for(let i=0;i<100&&!MT.ready&&!MT.err;i++)await new Promise(r=>setTimeout(r,50));if(MT.err)say(MT.err,CW/2,CH/2);try{const u=(await mtAll('t')).find(q=>q.id==='_ui');if(u){fold=!!u.fold;fine=!!u.fine;}}catch(e){}
-  let old=null;try{old=sessionStorage.getItem('crawlerTour');}catch(e){}const c=HSH.c;if(!old||Math.hypot(T.f[0]-c.x,T.f[2]-c.z)>c.r+500){const p=MT.P[MT.P.length-1]||{x:c.x-60,z:c.z+80},pi=.42,D=95;T.go(p.x+Math.sin(.6)*Math.cos(pi)*D,p.z+Math.cos(.6)*Math.cos(pi)*D,Math.sin(pi)*D,.6,pi,D);}
+  const c=HSH.c;if(first||T.d>700||Math.hypot(T.f[0]-c.x,T.f[2]-c.z)>c.r+500){const p=MT.P[MT.P.length-1]||{x:c.x-60,z:c.z+80},pi=.42,D=95;T.go(p.x+Math.sin(.6)*Math.cos(pi)*D,p.z+Math.cos(.6)*Math.cos(pi)*D,Math.sin(pi)*D,.6,pi,D);}
   shelf();if(fine)setFine(true);ui();});
  window.TEDIT={get sel(){return sel;},set sel(p){sel=p;ui();},pick,gHit,scr,setFine,undo,MV,get fine(){return fine;},get hist(){return hist.length;}};
 })();}
