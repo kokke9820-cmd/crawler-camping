@@ -78,7 +78,7 @@ function bwStep(b,h){const C=b.C;if(!C||!C.length)return;b.S=b.S||{};const d=h/2
    else if(j==='grow'){const q=Math.min(1,plot);plot-=q;const k=BW.RAW.find(k=>bwHas(b,k)>1e-6);if(!k||q<=0)continue;got=put('veg',Math.min(PX.cost.farm*q*bwEff(c,'farm')*d,bwHas(b,k)/PX.cost.water));if(got>0)bwAdd(b,k,-got*PX.cost.water);}
    else if(j==='smelt'){if(fur<1)continue;fur--;let r=PX.smelt.rate.smelter*Math.min(1,bwEff(c,'mech'))*h;for(const k of PXF.metal.filter(k=>bwHas(b,k)>.001&&!PX.smelt.ore[k].shop).sort((p,q)=>PRICE[q]-PRICE[p])){const F=PX.smelt.ore[k].fuel,t=Math.min(r,bwHas(b,k),bwHeat(b)/F);if(!(t>1e-9))continue;bwBurn(b,t*F);bwAdd(b,k,-t);bwAdd(b,smIng(k),t*PXF.melt(k,'own'));r-=t;got+=t;}}
    if(got>1e-9){c.on=1;c.wx=(c.wx||0)+d;if(c.wx>=1){c.wx-=1;const x={mine:'miner',grow:'farm',smelt:'mech'}[j];if(x){c.xp=c.xp||{};c.xp[x]=(c.xp[x]||0)+1;}}}}}
-const bwTouch=b=>{const N=bwNeed(b);b.no=!(b.C||[]).length?'':bwEat(b)<N.food/24?'食べ物がない':bwHas(b,'drink')<N.drink/24?'飲み水がない':'';bwAssign(b);};
+const bwTouch=b=>{if(b.tp)return;const N=bwNeed(b);b.no=!(b.C||[]).length?'':bwEat(b)<N.food/24?'食べ物がない':bwHas(b,'drink')<N.drink/24?'飲み水がない':'';bwAssign(b);};
 function bwTick(){const m=gameMin;if(BW.t==null||m<BW.t){BW.t=m;return;}let h=(m-BW.t)/60;if(h<.25)return;BW.t=m;if(!BA.L.some(b=>b.C&&b.C.length)||typeof MAP==='undefined'||!BOWL.ready)return;h=Math.min(h,240);BW.sv+=h;while(h>1e-9){const q=Math.min(1,h);for(const b of BA.L)bwStep(b,q);h-=q;}if(BW.sv>=1){BW.sv=0;baSave();saveSites();}}
 {const l0=lifeTick;lifeTick=function(h){l0(h);if(!BUILDMODE&&!TESTMODE&&!TOURMODE&&!BAV.busy)bwTick();};}
 // いまの様子：[働いているか, 短い文]

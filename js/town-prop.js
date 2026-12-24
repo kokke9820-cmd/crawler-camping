@@ -10,7 +10,7 @@ const tpDef=p=>PX.prop.size[p.n],tpDone=p=>!p.b||p.p>=1,tpCity=p=>MAP.cities.fin
 const tpOwn=p=>p.b&&!p.b.startsWith('t_');// 自分で組んだ建物に替えてあるか
 function tpBeds(p){if(!tpDone(p))return 0;return tpOwn(p)?Math.max(tpDef(p)[5],bwBeds(p.b))/* 寝床を置いていなくても、店番は残せる */:tpDef(p)[3];}
 const tpCap=p=>tpDone(p)?tpDef(p)[4]:0,tpShop=p=>tpDone(p)?tpDef(p)[5]:0;
-if(!BUILDMODE)BA.T=(BA.T0||[]).filter(p=>p&&typeof p.id==='string'&&typeof p.c==='string'&&PX.prop.size[p.n]&&[p.x,p.z,p.a,p.l,p.w].every(baNum)&&Array.isArray(p.y)).map(p=>Object.assign(p,{tp:1,k:'house',b:typeof p.b==='string'?p.b:'',m:baNum(p.m)?p.m:0,p:baNum(p.p)?p.p:0,st:baNum(p.st)?Math.max(0,p.st):0,till:baNum(p.till)?p.till:0,pd:baNum(p.pd)?p.pd:0,sl:p.sl&&typeof p.sl==='object'?p.sl:{},S:Object.fromEntries(Object.entries(p.S||{}).filter(([k,v])=>RES[k]&&baNum(v)&&v>0)),C:Array.isArray(p.C)?p.C.filter(c=>c&&typeof c.name==='string'&&baNum(c.id)&&baNum(c.pay)).map(c=>Object.assign(c,{pr:{},w:null})):[]}));
+if(!BUILDMODE)BA.T=(BA.T0||[]).filter(p=>p&&typeof p.id==='string'&&typeof p.c==='string'&&PX.prop.size[p.n]&&[p.x,p.z,p.a,p.l,p.w].every(baNum)&&Array.isArray(p.y)).map(p=>Object.assign(p,{tp:1,k:'house',b:typeof p.b==='string'?p.b:'',m:baNum(p.m)?p.m:0,p:baNum(p.p)?p.p:0,st:baNum(p.st)?Math.max(0,p.st):0,till:baNum(p.till)?p.till:0,pd:baNum(p.pd)?p.pd:0,sl:p.sl&&typeof p.sl==='object'?p.sl:{},S:Object.fromEntries(Object.entries(p.S||{}).filter(([k,v])=>RES[k]&&baNum(v)&&v>0)),v:Array.isArray(p.v)?p.v.filter(v=>v&&typeof v.id==='string'&&baNum(v.u)):undefined,C:Array.isArray(p.C)?p.C.filter(c=>c&&typeof c.name==='string'&&baNum(c.id)&&baNum(c.pay)).map(c=>Object.assign(c,{pr:{},w:null})):[]}));
 /* ---- 売り家を選ぶ ---- */
 const tpHash=(x,z)=>{const v=Math.sin(Math.round(x)*127.1+Math.round(z)*311.7)*43758.5453;return v-Math.floor(v);};
 const tpHex=v=>'#'+[v%256,Math.floor(v/256)%256,Math.floor(v/65536)].map(k=>Math.round(k).toString(16).padStart(2,'0')).join('');
@@ -42,6 +42,10 @@ function tpRuin(T,L,W,q,top,seed){const N=STRIDE,O=[],H=Math.min(top,7),nz=(x,z)
 const tpName=(y,l,w)=>'t_'+[y[0],l.toFixed(1),w.toFixed(1),y[1],y[2],y[3],y[4]].join(':');
 {const o0=bahOf;bahOf=function(id){if(typeof id!=='string'||!id.startsWith('t_'))return o0(id);let B=BAB.S.get(id);if(B)return B;const ru=id.endsWith(':r'),[s,l,w,f,i,wc,ac]=id.slice(2).split(':');if(!HSTY[s]||!(l>2&&l<40&&w>2&&w<40))return null;const g=[0,1,2].map(q=>bahGeo([0,0,s,[+l,+w,+f],+i,wc,ac],q)).map((T,q,A)=>ru?tpRuin(A[Math.max(1,q)],+l,+w,q,bahBox(A[2])[4],+i+l*3+w*7):T),box=bahBox(g[0]);B={r:{id,name:'家',g,box,L:+l,W:+w},m:[]};BAB.S.set(id,B);return B;};
  const n0=bahNeed;bahNeed=function(id){if(typeof id!=='string'||!id.startsWith('t_'))return n0(id);const[,l,w,f]=id.slice(2).split(':');return Math.max(PX.base.min,Math.round(l*w*f*PX.prop.mat*10)/10);};}
+// 停める所として見た土地（駐車場にしていない家は、中に入れる）
+const TPLT=new WeakMap();function tpLot(p){const k=[p.x,p.z,p.a,p.t||0,p.b].join();let q=TPLT.get(p);if(!q||q.k0!==k){const own=tpOwn(p),r=own?p.t||0:0;q={k0:k,x:p.x,z:p.z,a:p.a+r*Math.PI/2,l:r%2?p.w:p.l,w:r%2?p.l:p.w};TPLT.set(p,q);}q.b=baPk(p)?p.b:'p_park';q.v=p.v;q.p=p.p;return q;}
+const tpHgt=p=>{const B=bahOf(p.b||tpName(p.y,p.l,p.w));return B?B.r.box[4]:3;};
+const tpPark=p=>'p_park:'+Math.max(p.l,p.w).toFixed(1)+':'+Math.min(p.l,p.w).toFixed(1);
 const tpNeed=o=>o.r?bahNeed(tpName(o.y,o.l,o.w)):0;
 /* ---- 買う・直す・建て替える・手放す。返すのは ''（できた）か、できない短い理由 ---- */
 const TPNG='保存できませんでした（端末の保存場所がいっぱいです）';
@@ -56,7 +60,7 @@ function tpFeed(p){if(tpDone(p))return'';const w=bahNeed(p.b)-p.m;if(w<=1e-6)ret
 // 自分で組んだ建物の置き方：土地に入る向き。入らないときは null
 function tpFit(p,id){const B=bahOf(id);if(!B)return null;const b=B.r.box,L=b[3]-b[0],W=b[5]-b[2],e=.4;return L<=p.l+e&&W<=p.w+e?0:L<=p.w+e&&W<=p.l+e?1:null;}
 // 建て替える。id＝'u_'車庫の建物、''＝元の家に戻す
-function tpSwap(p,id){if(!tpDone(p)&&p.m>0)return'直している途中です';if(p.C.length)return'店番がいます';if(bwUse(p)>.0005)return'倉庫に荷があります';let b=id,t=0;if(id){t=tpFit(p,id);if(t==null)return'この土地には大きすぎます';b=bahCopy(id);if(!b)return'この建物は使えません';}else b=p.r?tpName(p.y,p.l,p.w):'';
+function tpSwap(p,id){if(!tpDone(p)&&p.m>0)return'直している途中です';if(p.v&&p.v.length)return'車両が停まっています';if(p.C.length)return'店番がいます';if(bwUse(p)>.0005)return'倉庫に荷があります';let b=id,t=0;if(id){t=tpFit(p,id);if(t==null)return'この土地には大きすぎます';/* 駐車場の出入り口は、近い道へ向ける */if(id.startsWith('p_')){const c=tpCity(p),q=p.a+t*Math.PI/2,f=k=>tpRoad(c,p.x-Math.sin(q)*k,p.z+Math.cos(q)*k);if(c&&f(-9)<f(9))t+=2;}b=bahCopy(id);if(!b)return'この建物は使えません';}else b=p.r?tpName(p.y,p.l,p.w):'';
   if(b===p.b)return'';return tpCommit(()=>{p.st=(p.st||0)+p.m*PX.base.back;p.b=b;p.t=t;p.m=0;p.p=b?0:1;});}
 const tpBack=p=>Math.floor((p.pd+(p.m+(p.st||0))*PX.goods.mat.base)*PX.prop.back);
 function tpSellWhy(p){return p.C.length?'店番がいます':(p.v&&p.v.length)?'車両が停まっています':bwUse(p)>.0005?'倉庫に荷が残っています':'';}
@@ -82,7 +86,7 @@ function tpBuild(h){if(!DRIVE.on||Math.abs(VEH.v||0)>.5)return;for(const p of BA
 // 街の家を隠す所（js/my-town.js の mtHide が呼ぶ）。隣の家まで消さないよう、少し内側で当てる
 function tpHid(){if(BUILDMODE||TOURMODE)return[];const o=[];for(const n of PX.prop.towns)for(const q of tpAll(n)||[])if(q.r&&!BA.T.some(p=>p.id===q.id))o.push(tpR(q,-.6));for(const p of BA.T)if(p.b)o.push(tpR(p,-.6));return o;}
 // 建物の形の真ん中を、土地の真ん中に合わせて置く
-function tpSh(p,b,f){const B=bahOf(b);if(!B)return null;const x=B.r.box,own=!b.startsWith('t_'),a=p.a+(own&&p.t?Math.PI/2:0),u=own?(x[0]+x[3])/2:0,v=own?(x[2]+x[5])/2:0,c=Math.cos(a),s=Math.sin(a);return{x:p.x-u*c+v*s,z:p.z-u*s-v*c,a,l:own&&p.t?p.w:p.l,w:own&&p.t?p.l:p.w,b,p:f,B};}
+function tpSh(p,b,f){const B=bahOf(b);if(!B)return null;const x=B.r.box,own=!b.startsWith('t_'),r=own?p.t||0:0,a=p.a+r*Math.PI/2,u=own?(x[0]+x[3])/2:0,v=own?(x[2]+x[5])/2:0,c=Math.cos(a),s=Math.sin(a);return{x:p.x-u*c+v*s,z:p.z-u*s-v*c,a,l:r%2?p.w:p.l,w:r%2?p.l:p.w,b,p:f,B};}
 
 function tpList(){if(BUILDMODE||TOURMODE)return[];const k=TPV+'|'+BA.T.map(p=>p.id+p.b+p.p.toFixed(3)).join()+(BAB.ok?1:0);if(TPW.k===k)return TPW.L;const o=[];for(const n of PX.prop.towns)for(const q of tpAll(n)||[])if(q.r&&!BA.T.some(p=>p.id===q.id))o.push(tpSh(q,tpName(q.y,q.l,q.w)+':r',1));/* 直している間は、廃屋に重ねて、直った所から形が現れる */for(const p of BA.T)if(p.b){if(p.b.startsWith('t_')&&p.p<1)o.push(tpSh(p,p.b+':r',1));if(p.p>0)o.push(tpSh(p,p.b,p.p));}TPW.k=k;return TPW.L=o.filter(Boolean);}
 function tpDraw(WM){if(BUILDMODE||TOURMODE||landTC())return;const N=PX.prop.towns.map(n=>MAP.cities.find(c=>c.name===n)).filter(c=>c&&GM.city[(MAP.draws||MAP.cities).indexOf(c)]/* 街の形ができる前は、廃屋だけを砂の上に出さない */&&Math.hypot(c.x-VEH.x,c.z-VEH.z)<c.r+(c.far||1400)+420);if(!N.length)return;const L=tpList();if(!L.length)return;const e=eyeWorld(),c=N[0],lm=[.6,.85,1][LAND.q!=null?LAND.q:2]||1;let made=0,tri=0;gl.useProgram(PM.p);if(c.far)gl.uniform2fv(PM.u.uFogD,[(c.f0||420)-(WX.fk||0)*((c.f0||420)+1250),(c.f1||c.far*2.4)*(1-.93*(WX.fk||0))]);

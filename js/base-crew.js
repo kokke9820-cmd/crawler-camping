@@ -24,12 +24,12 @@
  const men=mk('button','baMen',sv('<path d="M15 5A8 8 0 1 1 14.900 5ZM2 40V31Q3 23 15 23Q21 23 24 26V40ZM27 22H46V41H27ZM30 25V29H43V25ZM30 32V38H43V32Z" fill-rule="evenodd"/>',34)+'人と荷<i>!</i>'),box=mk('div','baCrew');men.type='button';men.className='tl';BU.ui.append(men,box);let show=false,html='',down=false,fold=0;
  // 顔の絵。人の形（js/human.js）を読み終えるまでは空の丸にして、読めたら入れ替わる
  const IMG=new Map(),face=c=>{lookOf(c);const k=c.name+JSON.stringify(c.look);if(!IMG.has(k)&&gl){if(HM.st!==2)hmLoad();else{const v=mk('canvas'),t=HMTAB,y=HMYAW;v.width=v.height=112;HMTAB=1;HMYAW=.45;try{hmShot(Object.assign({},c,{id:9001}),v,1);IMG.set(k,v.toDataURL());}catch(e){console.warn('base-crew',e);IMG.set(k,'');}finally{HMTAB=t;HMYAW=y;}}}const u=IMG.get(k);return u?`<img alt="" src="${u}">`:'<div></div>';};
- const B=()=>BU.on&&BU.step==='draw'&&BU.b&&BA.L.includes(BU.b)?BU.b:null;
+ const B=()=>BU.on&&BU.step==='town'?BU.tp&&tpDone(BU.tp)?BU.tp:null:BU.on&&BU.step==='draw'&&BU.b&&BA.L.includes(BU.b)?BU.b:null;
  const fmt=(k,v)=>k==='food'||k==='veg'||k==='jerky'?Math.round(v)+'食':k==='drink'?(v<10?Math.round(v*10)/10:Math.round(v))+'L':qtyS(k,v),days=(a,n)=>n>0?Math.floor(a/n):0;
  const ORD=['food','veg','jerky','drink','water','lake','fuel','coal','heavy','mat'];
  function rows(b){const K=[...new Set([...Object.keys(b.S||{}),...Object.keys(INV)])].filter(k=>k!=='mat'&&bwCan(k)&&!ORD.includes(k)&&(INV[k]||0)+bwHas(b,k)>=(k==='shio'?.05:.005)),T=ORD.filter(k=>['food','drink','fuel'].includes(k)||(INV[k]||0)+bwHas(b,k)>=.005).concat(K);
   return T.map(k=>{const i=INV[k]||0,s=bwHas(b,k),t=i+s;return`<div class="s"><span>${RES[k]?RES[k].name:'建材'}</span><span>${fmt(k,i)}</span><input type="range" data-k="${k}" min="0" max="${t}" step="${t/200||1}" value="${s}" ${t<1e-6?'disabled':''} aria-label="${RES[k]?RES[k].name:'建材'}を倉庫へ分ける量"><span>${fmt(k,s)}</span></div>`;}).join('');}
- function make(b){const C=b.C||[],N=bwNeed(b),bed=bwRooms(b),J=Object.keys(BW.J);let h=`<h4>基地の人<span>寝床 ${C.length}／${bed}</span></h4>`;
+ function make(b){if(b.tp)return BU.T.make(b,{face,rows,esc});const C=b.C||[],N=bwNeed(b),bed=bwRooms(b),J=Object.keys(BW.J);let h=`<h4>基地の人<span>寝床 ${C.length}／${bed}</span></h4>`;
   if(C.length)h+=`<div class="r h"><div></div><div></div>${J.map(j=>`<div>${sv(JI[j],26)}${{mine:'掘る',water:'水',grow:'畑',smelt:'炉'}[j]}</div>`).join('')}<div></div></div>`;
   C.forEach((c,i)=>{const s=bwState(b,c);h+=`<div class="r">${face(c)}<div class="n"><b>${esc(c.name)}</b><small class="${s[0]||s[1]==='休み'?'':'bad'}">${s[1]}</small></div>${J.map(j=>{const p=c.pr&&c.pr[j];return`<button class="p ${c.w&&c.w.j===j?'on':''} ${p?'':'no'}" data-p="${i}:${j}" aria-label="${esc(c.name)}の${BW.J[j]}：${p||'しない'}">${p||''}</button>`;}).join('')}<button data-b="${i}">乗る</button></div>`;});
   if(C.length){const f=days(bwEat(b),N.food),d=days(bwHas(b,'drink'),N.drink);h+=`<div style="margin-top:6px;font-size:14px">食べ物 <span class="${f<2?'bad':''}">あと${f}日</span>　飲み水 <span class="${d<2?'bad':''}">あと${d}日</span></div>`;}
@@ -37,16 +37,17 @@
   const S=bwSites(b);if(S.length&&C.length)h+=`<h4>掘る鉱脈</h4><div class="ch">${S.slice(0,8).map(s=>{const d=Math.hypot(s.x-b.x,s.z-b.z);return`<button data-v="${s.id}" aria-pressed="${!(b.off||[]).includes(s.id)}">${RES[s.res].name} ${d<995?Math.round(d/10)*10+'m':(d/1000).toFixed(1)+'km'}${siteSt(s).rem<.05?'（空）':''}</button>`;}).join('')}</div>`;
   h+=`<h4>積み下ろし<span class="${bwRoom(b)<.01?'bad':''}">倉庫 ${Math.round(bwUse(b)*10)/10}／${Math.round(bwCap(b))}t</span></h4><div class="s" style="border:0"><span></span><span>車両</span><span></span><span>倉庫</span></div>${rows(b)}`;
   h+=`<div class="f"><button data-z="1" ${bed?'':'disabled'}>泊まる（8時間）</button><button data-f="1">${fold?'もう一度押すとたたむ':'基地をたたむ'}</button></div>`;return h;}
- function draw(){const b=B();men.style.display=b?'':'none';BU.ui.classList.toggle('men',!!b&&show);box.style.display=b&&show?'block':'none';if(!b)return;men.setAttribute('aria-pressed',show);men.querySelector('i').style.display=(b.C||[]).some(c=>!c.w&&c.pr&&Object.keys(c.pr).length)?'':'none';if(!show||down)return;const h=make(b);if(h!==html){const t=box.scrollTop;html=h;box.innerHTML=h;box.scrollTop=t;}}
- const did=()=>{BU.hist=[];down=false;bwTouch(BU.b);baSave();BU.paint();};
+ function draw(){const b=B();men.style.display=b?'':'none';BU.ui.classList.toggle('men',!!b&&show);box.style.display=b&&show?'block':'none';if(!b)return;men.setAttribute('aria-pressed',show);men.childNodes[1].nodeValue=b.tp?'物件と荷':'人と荷';men.querySelector('i').style.display=!b.tp&&(b.C||[]).some(c=>!c.w&&c.pr&&Object.keys(c.pr).length)?'':'none';if(!show||down)return;const h=make(b);if(h!==html){const t=box.scrollTop;html=h;box.innerHTML=h;box.scrollTop=t;}}
+ const did=()=>{BU.hist=[];down=false;const b=B();if(b)bwTouch(b);baSave();BU.paint();};
  BU.side=()=>{if(!BU.on){fold=0;html='';}if(!BU.on)down=false;const b=B();if(b)bwTouch(b);draw();};setInterval(()=>{if(BU.on)draw();},700);
+ BU.sideOn=v=>{if(v!=null)show=v;return show;};
  men.onclick=()=>{show=!show;fold=0;BU.side();};
  box.addEventListener('pointerdown',()=>{down=true;});for(const n of['pointerup','pointercancel'])addEventListener(n,()=>{if(down)setTimeout(()=>{down=false;},60);},true);box.addEventListener('wheel',e=>e.stopPropagation(),{passive:true});
  box.addEventListener('input',e=>{const k=e.target.dataset.k,b=B();if(!k||!b)return;const s=+e.target.value,t=(INV[k]||0)+bwHas(b,k),R=e.target.parentElement.children;R[1].textContent=fmt(k,Math.max(0,t-s));R[3].textContent=fmt(k,s);});
  box.addEventListener('change',e=>{const k=e.target.dataset.k,b=B();if(!k||!b)return;let n=+e.target.value-bwHas(b,k);if(k==='food'||k==='jerky')n=Math.round(n);const a=n?bwMove(b,k,n):0;if(Math.abs(n)>1e-6&&Math.abs(a-n)>Math.max(.02,Math.abs(n)*.02))BU.say(n>0?'倉庫にこれ以上入りません':'車両にこれ以上積めません');html='';did();});
  box.addEventListener('click',e=>{const q=e.target.closest('button'),b=B();if(!q||!b||q.disabled)return;const d=q.dataset;let y='';if(!d.f)fold=0;
   if(d.p){const[i,j]=d.p.split(':'),c=b.C[i];c.pr=Object.assign({},c.pr);const p=(c.pr[j]||0)+1;if(p>4)delete c.pr[j];else c.pr[j]=p;}
-  else if(d.b!=null)y=bwBoard(b,b.C[d.b]);else if(d.s!=null)y=bwStay(b,crew[d.s]);
+  else if(d.b!=null)y=bwBoard(b,b.C[d.b]);else if(d.s!=null)y=b.tp?tpStay(b,crew[d.s]):bwStay(b,crew[d.s]);else if(d.t)y=BU.T.act(b,d.t);
   else if(d.v!=null){const v=+d.v;b.off=(b.off||[]).includes(v)?b.off.filter(x=>x!==v):(b.off||[]).concat(v);}
   else if(d.z)y=bwSleep(b);else if(d.f){y=bwFoldWhy(b);if(!y&&!fold){fold=1;const m=bwFoldMat(b),t=Math.min(m,Math.max(0,capLeft('mat')));BU.say(`元に戻せません。建材 ${Math.round(t*10)/10}t を積みます${m-t>.05?`（${Math.round((m-t)*10)/10}t は積めません）`:''}`);down=false;return draw();}if(!y){y=bwFold(b);if(!y){fold=0;VEH.y=groundH(VEH.x,VEH.z);return BU.close();}}}
   if(y)BU.say(y);did();});
