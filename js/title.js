@@ -16,7 +16,7 @@ window.GAMEREADY=new Promise(r=>GAMELOAD.ok=r); // 遊べるようになった�
   const worker=async()=>{while(next<FILES.length)await fetch1(FILES[next++]);};
   const prefetch=()=>{for(let i=0;i<4;i++)worker();};
   /* ---- 読み込み ---- */
-  let shown=0;const bar=(v,t)=>{shown=Math.max(shown,v);$('tBar').style.transform='scaleX('+shown+')';$('tLoad').setAttribute('aria-valuenow',Math.round(shown*100));if(t&&$('tMsg').textContent!==t)$('tMsg').textContent=t;};
+  let shown=0;const bar=(v,t)=>{shown=Math.max(shown,v);$('tBar').style.transform='rotate('+(shown-1)*126+'deg)';$('tLoad').setAttribute('aria-valuenow',Math.round(shown*100));if(t&&$('tMsg').textContent!==t)$('tMsg').textContent=t;};
   const script=u=>new Promise((ok,ng)=>{const s=document.createElement('script');s.src=u;s.async=false;s.onload=ok;s.onerror=()=>{s.remove();ng(new Error('読めない '+u));};document.body.appendChild(s);});
   const load=async u=>{await fetch1(u);for(let k=0;;k++)try{return await script(u);}catch(e){if(k>=2)throw e;await wait(600*(k+1));}};
   async function shaders(){ // 描く手順の準備が裏で終わるのを待つ。初めて開いたときだけ長い
@@ -37,11 +37,15 @@ window.GAMEREADY=new Promise(r=>GAMELOAD.ok=r); // 遊べるようになった�
   if(get('crawlerNoTitle')==='1'||Q.get('start')==='1'){run();return;} // 同じタブで開き直したときは、そのまま読み込む
   /* ---- タイトル ---- */
   const go=(mode,ng)=>{if(going)return;put('crawlerNoTitle','1');put('crawlerMode',mode);if(ng)put('crawlerNewGame',ng);run();};
-  const ask=(msg,yes,f)=>{$('tAskMsg').textContent=msg;$('tYes').textContent=yes;$('tMenu').hidden=true;$('tAsk').hidden=false;$('tYes').onclick=f;$('tNo').onclick=()=>{$('tAsk').hidden=true;$('tMenu').hidden=false;};$('tNo').focus({preventScroll:true});};
-  const save=has('crawlerFortress_v2');if(save)$('tMenu').prepend($('tPlay'));$(save?'tPlay':'tNew').classList.add('main');
+  const ask=(msg,yes,f)=>{$('tAskMsg').textContent=msg;$('tYes').textContent=yes;$('tMenu').hidden=$('tHint').hidden=true;$('tAsk').hidden=false;$('tYes').onclick=f;$('tNo').onclick=()=>{$('tAsk').hidden=true;$('tMenu').hidden=$('tHint').hidden=false;};$('tNo').focus({preventScroll:true});};
+  const save=has('crawlerFortress_v2');
+  // まん中の大きな丸は「いちばん先に押す物」。今の旅がないときは「新しい旅」をまん中にし、「旅を続ける」を左の扇へ移す
+  if(!save){const p=$('tPlay'),n=$('tNew');for(const k of['title','aria-label']){const v=p.getAttribute(k);p.setAttribute(k,n.getAttribute(k));n.setAttribute(k,v);}n.querySelector('text').textContent='旅を続ける';n.querySelector('.ic').innerHTML='<path d="M-9 -13L13 0L-9 13Z"/>';p.querySelector('text').textContent='新しい旅';p.id='tNew';n.id='tPlay';}
+  const HT=save?'まん中を押すと、旅を続けます':'まん中を押すと、旅が始まります',hint=e=>{const b=e&&e.target.closest&&e.target.closest('#tMenu button');$('tHint').textContent=b?b.title:HT;};hint();
+  for(const k of['mouseover','focusin'])$('tMenu').addEventListener(k,hint);for(const k of['mouseleave','focusout'])$('tMenu').addEventListener(k,()=>hint());
   $('tPlay').onclick=()=>go(null);$('tBuild').onclick=()=>go('build');$('tTour').onclick=()=>go('tour');
-  $('tNew').onclick=()=>save?ask('今の旅（車両・乗組員・お金・持ち物・依頼）は控えに移します。タイトルの「控えの旅に戻す」で、いつでも入れ替えて戻せます。','新しく旅を始める',()=>go(null,'wipe')):go(null,'wipe');
-  if(has('crawlerOldTrip')){$('tOld').hidden=false;$('tOld').onclick=()=>ask('控えの旅に戻します。今の旅は控えに移り、もう一度押すと入れ替わります。','控えの旅に戻す',()=>go(null,'swap'));}
+  $('tNew').onclick=()=>save?ask('今の旅（車両・乗組員・お金・持ち物・依頼）は控えに移します。タイトルの「控えの旅」で、いつでも入れ替えて戻せます。','新しく旅を始める',()=>go(null,'wipe')):go(null,'wipe');
+  if(has('crawlerOldTrip')){$('tOld').hidden=false;T.classList.add('old');$('tOld').onclick=()=>ask('控えの旅に戻します。今の旅は控えに移り、もう一度押すと入れ替わります。','控えの旅に戻す',()=>go(null,'swap'));}
   addEventListener('keydown',e=>{if(e.key==='Escape'&&!going&&!$('tAsk').hidden)$('tNo').click();});
   if(document.readyState==='complete')prefetch();else addEventListener('load',()=>setTimeout(prefetch,200),{once:true});
 })();
