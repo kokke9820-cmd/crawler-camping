@@ -1487,13 +1487,13 @@ function chkL(x,z){const c=CHL.c,dx=x-c.x,dz=z-c.z;return[dx*CHL.A[0]+dz*CHL.A[1
 function chkW(u,y,v){const c=CHL.c;return[c.x+u*CHL.A[0]+v*CHL.B[0],y,c.z+u*CHL.A[1]+v*CHL.B[1]];}
 // 湖の岸の形：だ円に波を重ね、街の側に入り江。角度ごとの中心からの距離を表にする
 // 水田の岸の線：作者が下書きに描いた、ゆるく波打つ線（2026-12-24）。角度の番号197から順に、湖の中心からの距離
-function chkFrame(c){const CHRR=[2370,2368,2366,2364,2365,2369,2375,2381,2387,2394,2401,2403,2401,2403,2415,2431,2442,2445,2445,2446,2455,2476,2505,2533,2560,2583,2600,2603,2589,2570,2561,2568,2587,2614,2644,2670,2688,2692,2682,2669,2663,2666,2678,2697,2717,2726,2721,2707,2693,2685,2688,2699,2713,2724,2726,2716,2696,2668,2637,2606,2577,2554,2540,2538,2545,2555,2565,2574,2581,2585,2585,2579,2568,2554,2539,2523,2508,2496,2489,2486,2488,2493,2500,2507,2513,2518,2520,2519,2515,2505,2487,2459,2425,2391,2363,2343,2328,2317,2313,2314,2318,2322,2325,2325,2320,2309,2293,2274,2254,2236,2222,2215,2214,2220,2229,2238,2248,2256,2259,2256,2245,2229,2210,2188,2164,2141,2121,2106,2096,2091,2090,2092,2096,2102,2108,2113];CHL.c=c;CHL.HS=null;CHL.occ=null;const a=255*Math.PI/180;CHL.A=[Math.cos(a),Math.sin(a)];CHL.B=[-Math.sin(a),Math.cos(a)];
+function chkFrame(c){const CHRR=[2498.2,2489.8,2479.5,2468.4,2459.4,2452.5,2448.7,2448.0,2448.8,2449.9,2451.4,2453.1,2455.3,2457.7,2460.4,2463.3,2466.4,2469.6,2472.9,2476.3,2479.7,2483.0,2486.3,2489.5,2492.8,2496.1,2499.5,2503.0,2506.5,2510.2,2513.8,2517.4,2520.9,2524.5,2528.1,2531.8,2535.6,2539.7,2544.1,2548.9,2554.0,2559.6,2565.6,2572.0,2578.7,2585.8,2593.1,2600.5,2607.8,2614.9,2621.7,2628.1,2634.0,2639.5,2644.3,2648.6,2652.1,2654.9,2656.8,2657.9,2658.1,2657.5,2656.1,2654.1,2651.5,2648.4,2645.1,2641.5,2637.8,2634.2,2630.6,2627.2,2623.9,2620.9,2618.0,2615.4,2613.0,2610.8,2608.8,2606.8,2604.8,2602.7,2600.4,2597.7,2594.8,2591.6,2588.0,2584.2,2580.1,2575.7,2571.0,2566.1,2560.8,2555.3,2549.5,2543.5,2537.1,2530.5,2523.7,2516.6,2509.2,2501.7,2494.0,2486.3,2478.7,2471.2,2464.0,2457.1,2450.7,2444.7,2439.0,2433.7,2428.7,2423.8,2418.9,2413.9,2408.5,2402.6,2396.1,2389.0,2381.4,2373.3,2364.8,2356.0,2347.1,2338.1,2329.0,2319.9,2310.8,2301.7,2292.6,2283.6,2274.6,2265.7,2257.1,2248.6,2240.3,2232.3,2224.4,2216.5,2208.7,2200.9,2192.8,2184.7,2176.3,2167.9,2159.4,2151.0,2142.8,2134.8,2127.3,2120.2,2113.7,2108.2,2104.5,2102.4,2100.8,2098.2,2094.4,2086.7,2077.2];CHL.c=c;CHL.HS=null;CHL.occ=null;const a=255*Math.PI/180;CHL.A=[Math.cos(a),Math.sin(a)];CHL.B=[-Math.sin(a),Math.cos(a)];
   const N=720,LR=new Float32Array(N);CHL.LU=2300;CHL.LV=-100;
   for(let i=0;i<N;i++){const t=i/N*Math.PI*2,ca=Math.cos(t),sa=Math.sin(t);let r=1/Math.hypot(ca/2000,sa/3000);
     r*=1+0.085*Math.sin(2*t+1.3)+0.07*Math.sin(3*t+0.4)+0.05*Math.sin(5*t+2.2)+0.035*Math.sin(7*t+1.1)+0.022*Math.sin(13*t+0.7)+0.012*Math.sin(23*t+2.9)+fbm(ca*3,sa*3,881,3)*0.08;
     const bay=(p,w,s)=>{const d=Math.abs(Math.atan2(Math.sin(t-p),Math.cos(t-p)));return s*Math.exp(-(d/w)*(d/w));};
     r+=bay(0.9,0.25,-260)+bay(-1.25,0.18,300)+bay(2.2,0.2,260)+bay(-2.4,0.22,-220); // 街の側の入り江と岬、向こう岸の出入り
-    LR[i]=i>=197&&i-197<CHRR.length?CHRR[i-197]:r;}
+    LR[i]=i>=182&&i-182<CHRR.length?CHRR[i-182]:r;}
   CHL.LR=LR;}
 function chkRad(t){const N=720,f=((t/(Math.PI*2))%1+1)%1*N,i=Math.floor(f)%N,k=f-Math.floor(f);return CHL.LR[i]+(CHL.LR[(i+1)%N]-CHL.LR[i])*k;}
 function chkSD0(u,v){const du=u-CHL.LU,dv=v-CHL.LV;return Math.hypot(du,dv)-chkRad(Math.atan2(dv,du));}
@@ -1512,7 +1512,7 @@ function chkGround(x,z,h){const c=CHL.c;if(!c||CHL.W==null)return h;const dx=x-c
   {const du=(u-4520)/380,dv=(v+100)/2300,n=fbm(u/260,v/260,883,3)*0.12,q=Math.pow(Math.pow(Math.abs(du),4)+Math.pow(Math.abs(dv),4),0.25)+n;
     if(q<1.6){const top=W+190+fbm(u/500,v/500,887,2)*10;MS=q<0.86?top:q<1.0?top-(top-W-50)*smooth01((q-0.86)/0.14):W+50-50*smooth01((q-1.0)/0.6);h=Math.max(h,MS);}}
   const sd=chkSD(u,v);
-  if(sd<0)h=W+1.2-Math.min(36,2.7*smooth01(-sd/30)+(-sd)*0.035);else if(sd<170){const k=smooth01(1-sd/170);h+=(W+1.2+3.2*smooth01(sd/(12+36*chzBeach(u,v)))-h)*k;}
+  if(sd<0)h=W+1.2-Math.min(36,2.7*smooth01(-sd/30)+(-sd)*0.035);else if(sd<170){const k=smooth01(1-sd/170);h+=(W+1.2+3.2*smooth01(sd/(12+36*chzBeach(u,v)*(1-.75*smooth01((-1250-v)/90))))-h)*k;}
   if(sd<40&&sd>-60){const k=chzQuay(u,v);if(k>0){h=lerp(h,W+4.3,k*(1-smooth01((sd-26)/14)));if(sd<8)h=Math.min(h,lerp(h,W-4.5,k*smooth01((8-sd)/3.6)));}}/* 船着場の岸は砂浜にせず、岸壁のすぐ外を深くする（2026-12-24） */
   if(sd>-25)h=Math.max(h,MS); // 台地は湖のすぐ向こうに崖で立つ
   // 丸屋根の丘
@@ -1538,7 +1538,7 @@ function* chkHousesG(){if(CHL.HS||!CHL.c)return;yield;const c=CHL.c,R=rng(9091),
   yield;for(let u=CHD.u-400;u<CHD.u+400;u+=8)for(let v=CHD.v-728;v<CHD.v+728;v+=8){yield;if(Math.hypot((u-CHD.u)/0.82,(v-CHD.v)/1.5)<CHD.r*1.8)occ.add(Math.floor(u/8)+','+Math.floor(v/8));}
   chzOcc(occ);
   // 岸の外の土の盛り上がり（洞穴の口）
-  CHL.MD=[];for(let k=0;k<3000&&CHL.MD.length<36;k++){yield;const t=R()*Math.PI*2,r=chkRad(t)+40+R()*120,u=CHL.LU+Math.cos(t)*r,v=CHL.LV+Math.sin(t)*r;if(chkE(u,v)<1.2||chkSD(u,v)<30)continue;const w=chkW(u,0,v);if(Math.abs(groundH(w[0],w[2])-CHL.W)>20)continue;if(roadDist(w[0],w[2])<40||chzE(u,v)<1.12||chzSt(u,v)<39||chzPadIn(u,v))continue;if(CHL.MD.some(q=>Math.hypot(q[0]-u,q[1]-v)<120))continue;if(CHFD.some(f=>Math.hypot(f[0]-u,f[1]-v)<Math.max(f[2],f[3])*0.6+58))continue;CHL.MD.push([u,v,t+Math.PI,26+R()*30,9+R()*16,R()]);}
+  CHL.MD=[];for(let k=0;k<3000&&CHL.MD.length<36;k++){yield;const t=R()*Math.PI*2;let r=chkRad(t)+40+R()*120,u=CHL.LU+Math.cos(t)*r,v=CHL.LV+Math.sin(t)*r;if(chzBeach(u-Math.cos(t)*60,v-Math.sin(t)*60)>.02){/* 浜辺をふさがないよう、砂浜の奥へ下げる */r=chkRad(t)+chzBW(v)+85+(r-chkRad(t))*.3;u=CHL.LU+Math.cos(t)*r;v=CHL.LV+Math.sin(t)*r;}if(chkE(u,v)<1.2||chkSD(u,v)<30)continue;const w=chkW(u,0,v);if(Math.abs(groundH(w[0],w[2])-CHL.W)>20)continue;if(roadDist(w[0],w[2])<40||chzE(u,v)<1.12||chzSt(u,v)<39||chzPadIn(u,v))continue;if(CHL.MD.some(q=>Math.hypot(q[0]-u,q[1]-v)<120))continue;if(CHCN.some(q=>q.p.some((b,i)=>{if(!i)return false;const a=q.p[i-1],x=b[0]-a[0],y=b[1]-a[1],t=clamp(((u-a[0])*x+(v-a[1])*y)/(x*x+y*y||1),0,1);return Math.hypot(u-a[0]-x*t,v-a[1]-y*t)<72;})))continue;/* 水路にかぶせない */if(CHFD.some(f=>Math.hypot(f[0]-u,f[1]-v)<Math.max(f[2],f[3])*0.6+58))continue;CHL.MD.push([u,v,t+Math.PI,26+R()*30,9+R()*16,R()]);}
   // 内陸のふちの畑・岸の畑：場所は js/field-data.js の表が正しい（地面の色と作物が必ず重なるように、ここでは決めない）
   for(const f of CHFD){yield;if(!f[5])FD.push(f);}
   // 岸の木（オアシスの緑）

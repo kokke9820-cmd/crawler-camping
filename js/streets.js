@@ -95,6 +95,7 @@ function* stRun(c,P){const Q=c.STO||[],H=c.HI;/* STO＝lotRows の並び（js/to
   let sd=(Math.floor(c.x*7+c.z)&0xffff)+17;const R=rng(sd),post=function*(x,z,y,h,w,col){for(const[a,b]of[[1,0],[0,1],[-1,0],[0,-1]])face([[x+(a-b)*w,y-0.6,z+(b+a)*w],[x+(a+b)*w,y-0.6,z+(b-a)*w],[x+(a+b)*w,y+h,z+(b-a)*w],[x+(a-b)*w,y+h,z+(b+a)*w]],col,[x,y+h/2,z]);};
   const lamps=[];let len=0;
   for(const S of L){yield;const G=S.G||TH,p=S.p,N=p.length;if(N<2)continue;const ok=(yield*gMap(p,function*(q){return S.force||S.row||S.k==='pave'&&S.lite||!!(yield*near(q[0],q[1],S.near||(S.w/2+(S.main?17:11)),h=>!h.t));}));
+    if(c===CHL.c&&!S.force)for(let i=0;i<N;i++){const l=chkL(p[i][0],p[i][1]);if(chzBeach(l[0],l[1])>.4&&chkSD(l[0],l[1])<chzBW(l[1])+6)for(let k=Math.max(0,i-1);k<=Math.min(N-1,i+1);k++)ok[k]=false;}/* 浜辺：引き上げた舟を家と数えて路地を敷かない */
     // 切れ目が1つだけならつなぐ
     for(let i=1;i+1<N;i++){yield;if(!ok[i]&&ok[i-1]&&ok[i+1])ok[i]=true;}
     // 短い切れはしは作らない

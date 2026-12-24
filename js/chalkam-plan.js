@@ -9,14 +9,15 @@ const CZB=[[222,-372,-196],[357,-336,-212],[520,-340,-222],[730,-345,-232],[900,
 const CZX=[[1544,-538,1584,-584],[1475,-544,1516,-636],[1415,-556,1414,-616],[1291,-521,1287,-600],[1190,-562,1187,-608],[964,-509,977,-585],[815,-507,809,-584],[684,-508,685,-575],[593,-494,581,-556],[450,-480,440,-560],
   [1582,-450,1620,-430],[1566,-443,1577,-386],[1460,-423,1473,-357],[1332,-423,1356,-289],[1236,-381,1254,-261],[1105,-334,1126,-155],[1019,-269,1045,-171],[879,-228,883,-192],[781,-210,801,-132],[683,-165,740,0],[600,-120,680,40],[510,-43,582,82],[434,-42,491,89],[337,-8,405,128]];
 // 水田：[岸の u,v, 沖の u,v] の組。となりどうしの組の間が田になる。岸の側は本当の岸の線にそう（作者が下書きに描いた赤い線 2026-12-24）
-const CZP=[[700,58,735,66],[590,120,790,215],[420,170,828,335],[262,262,862,500],[330,560,960,655],[330,833,1017,770],[293,1067,985,907],[340,1235,992,1050],[320,1450,1133,1240],[480,1640,1157,1360],[690,1890,1393,1600],[740,2130,1420,1730],[1040,2250,1550,1890],[1320,2300,1610,2010],[1560,2230,1700,2080],[1760,2230,1830,2160]];
+const CZP=[[700,58,735,66],[590,120,790,215],[420,170,828,335],[250,262,862,500],[214,560,960,655],[206,833,1017,770],[216,1067,985,907],[270,1235,992,1050],[339,1450,1133,1240],[420,1640,1157,1360],[617,1890,1393,1600],[857,2130,1420,1730],[1080,2243,1550,1890],[1320,2273,1610,2010],[1560,2312,1700,2080],[1760,2331,1850,2180],[1930,2335,1970,2245],[2060,2336,2068,2300]];
 // 岸の断面 [岸からの距離, 湖面からの高さ]。左＝水田の岸（ゆるい土手→向こうに水路）、右＝半島の岸（短い草の坂）。間は m でなめらかにつなぐ
 const CZKE=[[0,3,0,3],[4,3.35,2,3.25],[9,4.5,4,3.65],[14,5.35,6,4.05],[20,5.4,8,4.32],[25,4.7,9,4.4],[29.5,3.55,9.6,4.42],[30.5,2.9,9.8,4.43],[39.5,2.9,10,4.43],[40.5,3.55,10.3,4.44],[46,4.3,11.4,4.46]];
 const chzPadM=(u,v)=>smooth01((v-268)/60);// 0＝半島の岸、1＝水田の岸
-const chzPadK=(u,v)=>v<-60||u<120?0:v<262?1-smooth01((u-715)/22):1-smooth01((v-2196)/40);// 水田に接する岸なら1
+const chzPadK=(u,v)=>v<-60||u<120?0:v<262?1-smooth01((u-715)/22):1-smooth01((u-2050)/40);// 水田に接する岸なら1
 function chzEdge(s,m){let pd=0,ph=0;for(let i=0;i<CZKE.length;i++){const k=CZKE[i],d=k[2]+(k[0]-k[2])*m,h=k[3]+(k[1]-k[3])*m;if(i&&s<=d)return ph+(h-ph)*(s-pd)/(d-pd||1);if(!i&&s<=d)return h;pd=d;ph=h;}return ph;}
 // 左の入り江の浜辺なら1（前は船着場。作者の指示で砂浜にした 2026-12-24）
-const chzBeach=(u,v)=>smooth01((v+1420)/60)*(1-smooth01((u-420-(v+540)*0.1)/30))*(1-smooth01((v+470)/40));
+const chzBeach=(u,v)=>smooth01((v+1800)/60)*(1-smooth01((u-420-(v+540)*0.1-2*Math.max(0,-960-v))/30))*(1-smooth01((v+470)/40));
+const chzBW=v=>46+58*smooth01((-1250-v)/130);// 砂浜の奥行き。街の壁の外は広い
 const CZ={};
 function chzLerp(T,u){if(u<=T[0][0])return T[0].slice(1);for(let i=0;i+1<T.length;i++)if(u<=T[i+1][0]){const a=T[i],b=T[i+1],t=(u-a[0])/(b[0]-a[0]);return[a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];}return T[T.length-1].slice(1);}
 const chzMid=u=>{const e=chzLerp(CZB,u);return(e[0]+e[1])/2;},chzHalf=u=>{const e=chzLerp(CZB,u);return(e[1]-e[0])/2;};
@@ -24,7 +25,7 @@ const chzPlaza=(u,v)=>Math.hypot((u-CZA.u)/CZA.ru,(v-CZA.v)/CZA.rv);// 1より�
 const chzGrad=(u,v)=>{const a=chkSD(u+2,v)-chkSD(u-2,v),b=chkSD(u,v+2)-chkSD(u,v-2),l=Math.hypot(a,b)||1;return[a/l,b/l];};// 陸へ向く
 function chzSnap(u,v,s){for(let k=0;k<9;k++){const d=chkSD(u,v)-s,g=chzGrad(u,v);u-=g[0]*d*0.9;v-=g[1]*d*0.9;}return[u,v];}
 // 岸から s の線（10m のますで切り出してつなぐ）。左の街はずれから半島を回って水田の先まで、v が増える向き
-let CZG=null;function chzShore(s,ok,st){const S=10,U0=120,V0=-1420,NU=186,NV=380;if(!CZG||CZG.LR!==CHL.LR){const a=new Float32Array(NU*NV);for(let i=0;i<NU;i++)for(let j=0;j<NV;j++)a[i*NV+j]=chkSD(U0+i*S,V0+j*S);CZG={LR:CHL.LR,a};}
+let CZG=null;function chzShore(s,ok,st){const S=10,U0=120,V0=-1860,NU=212,NV=430;if(!CZG||CZG.LR!==CHL.LR){const a=new Float32Array(NU*NV);for(let i=0;i<NU;i++)for(let j=0;j<NV;j++)a[i*NV+j]=chkSD(U0+i*S,V0+j*S);CZG={LR:CHL.LR,a};}
   const a=CZG.a,E=new Map(),key=(i,j,h)=>(i*NV+j)*2+h,pt=k=>{const h=k&1,n=k>>1,i=(n/NV)|0,j=n%NV,x=a[n],y=a[h?n+1:n+NV],t=clamp((s-x)/(y-x||1),0,1);return[U0+(i+(h?0:t))*S,V0+(j+(h?t:0))*S];},ln=(p,q)=>{for(const[x,y]of[[p,q],[q,p]]){let l=E.get(x);if(!l)E.set(x,l=[]);l.push(y);}};
   for(let i=0;i+1<NU;i++)for(let j=0;j+1<NV;j++){const b=[a[i*NV+j]>s,a[i*NV+NV+j]>s,a[i*NV+NV+j+1]>s,a[i*NV+j+1]>s],e=[];if(b[0]!==b[1])e.push(key(i,j,0));if(b[1]!==b[2])e.push(key(i+1,j,1));if(b[2]!==b[3])e.push(key(i,j+1,0));if(b[3]!==b[0])e.push(key(i,j,1));for(let k=0;k+1<e.length;k+=2)ln(e[k],e[k+1]);}
   let best=[];const seen=new Set();for(const[k0,l]of E){if(seen.has(k0)||l.length!==1)continue;const o=[];let k=k0,pr=-1;while(k!=null&&!seen.has(k)){seen.add(k);o.push(pt(k));const n=E.get(k).find(x=>x!==pr&&!seen.has(x));pr=k;k=n;}if(o.length>best.length)best=o;}
@@ -37,7 +38,7 @@ function chzSpl(P,st){const o=[];for(let k=0;k+1<P.length;k++){const a=P[Math.ma
 const chzQuay=(u,v)=>u<430?0:v<-200?smooth01((u-436)/24)*smooth01((v+960)/60):v>130?0:smooth01((u-742)/20);
 // 街の地面：踏み固めた土と石のくずの色（砂のままだと建物が砂丘に置いてあるように見える）
 function chzStain(x,z){const c=CHL.c;if(!c||!CHL.LR)return null;const dx=x-c.x,dz=z-c.z;if(dx*dx+dz*dz>9.4e6)return null;const[u,v]=chkL(x,z);if(u<-1150)return null;const sd=chkSD(u,v);if(sd<-26)return null;
-  const bk=chzBeach(u,v);if(bk>.02&&sd<62){/* 浜辺：水ぎわはぬれた砂、上は乾いた明るい砂 */const n=fbm(u/26,v/26,921,2),q=lerp3([164,146,116],[226,208,172],smooth01((sd+13+n*7)/11));return[q,bk*(1-smooth01((sd-46+n*14)/14))*.95,2,.9];}
+  const bk=chzBeach(u,v);if(bk>.02&&sd<chzBW(v)+16){/* 浜辺：水ぎわはぬれた砂、上は乾いた明るい砂 */const n=fbm(u/26,v/26,921,2),q=lerp3([164,146,116],[226,208,172],smooth01((sd+13+n*7)/11));return[q,bk*(1-smooth01((sd-chzBW(v)+n*14)/14))*.95,2,.9];}
   if(sd<3)return null;const pk=chzPadK(u,v);if(pk>0&&sd<110&&v>262){/* 水田の土手と、水路の陸側：草がまばらになりながら街の土へ */const n=fbm(u/30,v/30,923,2),m=fbm(u/7,v/7,925,2);return[lerp3([112,124,68],[158,144,92],clamp(.4+n+m*.6,0,1)),pk*(1-smooth01((sd-48+n*44)/52))*.9,2,.9];}
   const pen=u>300?-chkPen(u,v)/14:0,e=(1-chzE(u,v))/0.06,k=Math.max(pen,e);if(k<=0)return null;const n=fbm(u/34,v/34,917,2),m=fbm(u/9,v/9,919,2);return[lerp3(pen>0?[108,108,104]:[166,152,130],pen>0?[142,140,132]:[192,176,150],clamp(0.5+n*0.9+m*0.5,0,1)),clamp(k,0,1)*clamp((pen>0?0.85:0.72)+n*0.5,0.55,0.95),2,0.92];}
 // 街の広がり（1を超えると壁の外）
@@ -49,7 +50,7 @@ function chzPlan(){if(CZ.LR===CHL.LR&&CZ.S)return CZ;CZ.LR=CHL.LR;const S=[],add
   // 浜辺の奥の道：砂浜の陸側を通って岸の道へつながる
   {const b=chzShore(58,p=>p[1]>-1240&&p[1]<-400&&p[0]<440,10),e=q0[0];add('beach','stone',8,chzSpl([...b.filter((q,i)=>i%5===0&&Math.hypot(q[0]-e[0],q[1]-e[1])>50),e],9));}
   CZ.Q=chzShore(5,p=>chzQuay(p[0],p[1])>.6,7);
-  add('levee','bank',50,chzShore(24,p=>p[1]>285&&p[1]<2200,10));/* 土手と水路の帯。面は chzBankParts が張る */
+  add('levee','bank',50,chzShore(24,p=>p[1]>285&&p[0]<2064,10));/* 土手と水路の帯。面は chzBankParts が張る */
   CZ.LV=chzShore(.5,p=>chzPadK(p[0],p[1])>.02,8);
   // 広い道のわきの街路
   for(const[a,b,c,d]of CZX){const m=chzMid(a),sg=b<m?-1:1,tipd=a>1500;let l=Math.hypot(c-a,d-b),x=(c-a)/l,y=(d-b)/l,p=[a,b];
@@ -58,7 +59,7 @@ function chzPlan(){if(CZ.LR===CHL.LR&&CZ.S)return CZ;CZ.LR=CHL.LR;const S=[],add
     if(o.length>4)add('cross','stone',8,o,{end:o[o.length-1],sg});}
   // 街の中の大通り：丸屋根のすその環状の道、そこから岸や街道へ下る道
   {const p=[];for(let i=0;i<=90;i++){const t=(i/90-.5)*3.95;p.push([CHD.u+Math.cos(t)*CHD.r*0.82*1.98,CHD.v+Math.sin(t)*CHD.r*1.5*1.98]);}add('ring','stone',9,p);}
-  for(const[n,P]of[['west',[[-375,-745],[-160,-800],[60,-850],[178,-880]]],['west2',[[-640,-965],[-600,-1100]]],['wshore',[[150,-640],[215,-690],[250,-760]]],['mid',[[-300,140],[-190,90],[-60,60],[60,30],[150,10],[235,20],[330,-10]]],['east',[[-400,240],[-250,330],[-60,420],[120,480],[262,520]]],['east2',[[-560,430],[-330,640],[-120,800],[60,900],[240,960]]],['up',[[-860,420],[-760,620],[-640,800],[-420,900]]]])add(n,'stone',8,chzSpl(P,12));
+  for(const[n,P]of[['west',[[-375,-745],[-160,-800],[60,-850],[178,-880]]],['west2',[[-640,-965],[-600,-1100]]],['wshore',[[150,-640],[215,-690],[250,-760]]],['mid',[[-300,140],[-190,90],[-60,60],[60,30],[150,10],[235,20],[330,-10]]],['east',[[-400,240],[-250,330],[-60,420],[120,480],[262,520]]],['east2',[[-560,430],[-330,640],[-120,800],[60,900],[240,960]]],['up',[[-860,420],[-760,620],[-640,800],[-420,900]]]])add(n,'stone',8,chzSpl(P,12).filter(p=>p[1]<285||chkSD(p[0],p[1])>44));/* 土手の水路の手前で止める */
   // 街道が広場へ近づくほど広がる舗装
   CZ.S=S;
   // 桟橋：岸壁にそって同じ間かくで並べる。街路の先は大きな桟橋
