@@ -153,6 +153,8 @@ function buildLegMeshes(){const G=legGeom(),{T,f,len,w}=G,lv=G.c.sz,key=JSON.str
   LEGM=M;return M;}
 /* ---- 歩く動き ---- */
 const LEGST={ph:0,amp:0,tr:null,h:null,t:0,dir:1,spin:0};
+// 足先が車輪の脚（js/wheel-leg.js が中身を入れる）。wlOn＝その脚か、wlSet＝1コマ分の車輪の向き・回り・歩く割合、wlYaw＝その脚の車輪の向きと回り
+let wlOn=()=>false,wlSet=()=>0,wlYaw=()=>[0,0];
 let LQ=null,LQ2=0;// いま描いている脚と、足した関節より先か（パーツごとの大きさ。js/legs-late.js）
 // js/legs-late.js を読み込まないときの値（大きさの調整なし。読み込むと入れ替わる）
 let lzK=()=>1,lzTs=G=>G.toeS||1,lzDts=()=>0,lzLift=()=>0,lzKnee=(G,n0,a2,off,neg)=>{const k=Math.asin(clamp((G.footY-off-G.len[0]*Math.sin(n0)-G.len[2]*Math.sin(a2))/G.len[1],-1,1));return[n0,neg?Math.PI-k:k];};
@@ -174,15 +176,16 @@ function drawLegs(VM){const G=legGeom(),M=buildLegMeshes(),{T,len,w,f}=G,D=Math.
   const now=ANIMT,dt=Math.min(.1,LEGST.t?now-LEGST.t:0);LEGST.t=now;
   const dTr=LEGST.tr==null?0:travel-LEGST.tr;LEGST.tr=travel;
   const h=DRIVE.on?VEH.h:0,dH=LEGST.h==null?0:Math.atan2(Math.sin(h-LEGST.h),Math.cos(h-LEGST.h));LEGST.h=h;
+  const wheel=wlOn(),wk=wheel?wlSet(G,dTr,LEGST.trs==null?0:travelS-LEGST.trs,dH,dt):1; // wk＝歩く割合（0＝車輪で走る、1＝脚で歩く）
   const mv=Math.hypot(Math.abs(dTr)+Math.abs(dH)*W*.5,lwGait(dTr,dH,dt));if(Math.abs(dTr)>1e-5)LEGST.dir=Math.sign(dTr)*FRONT;
   const kf=LEGST.kf==null?1:LEGST.kf,kl=LEGST.kl||0,SW=22*D,SA=Math.min(SW*Math.max(1,G.reach+W*.25),Math.max(.2,G.reach*.3)),duty=.5,cyc=Math.max(.5,2*(SW*Math.max(1,G.reach+W*.25)*(1-Math.abs(kl))+SA*Math.abs(kl))/duty);
-  const wheel=T.foot==='wheel'&&c.toe==='std';LEGST.ph+=legCad(mv/cyc,dt,5);LEGST.spin+=dTr*FRONT/(G.fh||1);
+  LEGST.ph+=legCad(mv/cyc,dt,5);
   LEGST.amp+=((mv/Math.max(dt,1e-3)>.05?1:0)-LEGST.amp)*Math.min(1,dt*5);
-  const amp=wheel?LEGST.amp*Math.abs(kl):LEGST.amp,y=G.under?legClear()-G.drop:legClear()+.5*f;
+  const amp=LEGST.amp*wk,y=G.under?legClear()-G.drop:legClear()+.5*f;
   for(const q of G.pts){const s=q.s,x=q.x,pp=q.p||{},po={paint:pv(pp.pc)},ao={paint:pv(pp.ac)},kz=n=>lzK(q,n);LQ=q;LQ2=0;
     const u=((LEGST.ph+((q.r+(s>0?0:1))%2)*.5)%1+1)%1;let sw,lift;
     if(u<duty){sw=SW*(1-2*u/duty);lift=0;}else{const k=(u-duty)/(1-duty);sw=SW*(-1+2*k*k*(3-2*k));lift=Math.sin(Math.PI*k);}
-    const dzf=sw/SW*SA*amp*kl;sw*=(wheel?0:amp)*LEGST.dir*kf;lift*=amp; // dzf＝横歩きで足を出す量（車両の中の z）
+    const dzf=sw/SW*SA*amp*kl;sw*=amp*LEGST.dir*kf;lift*=amp; // dzf＝横歩きで足を出す量（車両の中の z）
     const dm=s<0?(m,X,o)=>drawMesh(m,M4.mul(X,M4.mz()),o):drawMesh; // 左の脚は鏡に映した形にする（装甲や灯りの前後をそろえる）
     const base=M4.mul(VM,M4.mul(M4.tr(x,y+G.rh,q.z+s*G.ro+(G.under?0:s*G.out)),M4.ry(-s*Math.PI/2)));
     dm(M.mount,G.under?base:M4.mul(base,M4.ry(Math.PI/2)),po);if(G.ro>0.01||Math.abs(G.rh)>0.01)legStrut(VM,G,M,x,y,q,s,po);
@@ -199,11 +202,14 @@ function drawLegs(VM){const G=legGeom(),M=buildLegMeshes(),{T,len,w,f}=G,D=Math.
     const Mh=M4.mul(My,M4.mul(M4.tr(G.rl,0,0),M4.rz(A0)));// 関節をもう1つ（CFG.legs.mj＝曲げる角度）：太ももを2つの節に分け、膝の位置は同じまま上へ折る
     const mjA=legMJ();let Mh1=null,Mh2=null,mjS=null;if(mjA!=null){const bb=(mjA+lift*20)*D,l=len[0]/(2*Math.cos(bb/2));mjS=lgSx(l/len[0]);Mh1=M4.mul(Mh,M4.rz(bb/2));Mh2=M4.mul(Mh1,M4.mul(M4.tr(l,0,0),M4.rz(-bb)));dm(M.s0,M4.mul(Mh1,mjS),po);LQ2=1;dm(M.s0,M4.mul(Mh2,mjS),po);dm(M.j1,Mh2,po);LQ2=0;if(M.nl)lgRam(M,lgPt(Mh1,[l*.45,-w[0]*.58*kz('thigh'),0]),lgPt(Mh2,[l*.45,-w[0]*.58*kz('thigh2'),0]));else lgRam(M,lgPt(Mh1,[l*.45,w[0]*.6*kz('thigh'),0]),lgPt(Mh2,[l*.55,w[0]*.6*kz('thigh2'),0]));}else dm(M.s0,Mh,po);
     const Mk=M4.mul(Mh,M4.mul(M4.tr(len[0],0,0),M4.rz(A1)));dm(M.s1,Mk,po);dm(M.j1,Mk,po);
-    const Ma=M4.mul(Mk,M4.mul(M4.tr(len[1],0,0),M4.rz(A2)));dm(M.s2,Ma,po);dm(M.j2,Ma,po);
+    const Ma=M4.mul(Mk,M4.mul(M4.tr(len[1],0,0),M4.rz(A2)));dm(M.j2,Ma,po);
+    // 車輪の脚は、足先の節（又）ごと車輪を進む向きへ回す。tw＝縦の軸で回す角度、ws＝車輪の回り
+    let tw=0;LEGST.wr=null;if(wheel){const w=wlYaw(q);tw=-w[0]-s*FRONT*(sw+ya+(q.a||0)*D);tw=Math.atan2(Math.sin(tw),Math.cos(tw));LEGST.wr=-w[1];}
+    const Mt=tw?M4.mul(Ma,M4.rx(-tw)):Ma;dm(M.s2,Mt,po);
     // 脚の装甲は節ごと（0 太もも・1 すね・2 足先・3 関節を足した脚の太ももの先）
-    {const k0=laSeg(pp,0),k1=laSeg(pp,1),k2=laSeg(pp,2),k3=Mh1?laSeg(pp,3,1):null;if(k0)dm(laFit(M.s0,k0,0,len[0],w[0]),Mh1?M4.mul(Mh1,mjS):Mh,ao);if(k3){LQ2=1;dm(laFit(M.s0,k3,0,len[0],w[0]),M4.mul(Mh2,mjS),ao);LQ2=0;}if(k1)dm(laFit(M.s1,k1,1,len[1],w[1]),Mk,ao);if(k2)dm(laFit(M.s2,k2,2,len[2],w[2]),Ma,ao);}
-    const Mf=M4.mul(Ma,M4.mul(M4.tr(len[2],0,0),M4.rz(-(A0+A1+A2))));let Ms=Mf;{const ts=lzTs(G,q),fk=u<duty||amp<.3?-1:(u-duty)/(1-duty),fm=!M.footC||fk<0||fk>.9?M.foot:(fk<.14||fk>.72)?M.footH:M.footC;if(ts!==1){const S=M4.id();S[0]=S[5]=S[10]=ts;Ms=M4.mul(Mf,S);}dm(fm,Ms,po);} // 足先の大きさ・ネコと恐竜の指の開き（着く前に開き、上げると閉じる）
-    if(wheel)drawMesh(M.wheel,M4.mul(Ms,M4.rx(-s*FRONT*LEGST.spin)));
+    {const k0=laSeg(pp,0),k1=laSeg(pp,1),k2=laSeg(pp,2),k3=Mh1?laSeg(pp,3,1):null;if(k0)dm(laFit(M.s0,k0,0,len[0],w[0]),Mh1?M4.mul(Mh1,mjS):Mh,ao);if(k3){LQ2=1;dm(laFit(M.s0,k3,0,len[0],w[0]),M4.mul(Mh2,mjS),ao);LQ2=0;}if(k1)dm(laFit(M.s1,k1,1,len[1],w[1]),Mk,ao);if(k2)dm(laFit(M.s2,k2,2,len[2],w[2]),Mt,ao);}
+    const Mf0=M4.mul(Ma,M4.mul(M4.tr(len[2],0,0),M4.rz(-(A0+A1+A2)))),Mf=tw?M4.mul(Mf0,M4.ry(tw)):Mf0;let Ms=Mf;{const ts=lzTs(G,q),fk=u<duty||amp<.3?-1:(u-duty)/(1-duty),fm=!M.footC||fk<0||fk>.9?M.foot:(fk<.14||fk>.72)?M.footH:M.footC;if(ts!==1){const S=M4.id();S[0]=S[5]=S[10]=ts;Ms=M4.mul(Mf,S);}dm(fm,Ms,po);} // 足先の大きさ・ネコと恐竜の指の開き（着く前に開き、上げると閉じる）
+    if(wheel)drawMesh(M.wheel,M4.mul(Ms,M4.rx(s*LEGST.wr)));
     if(M.nl){const kh=kz('hip'),l1=Mh1?len[0]/(2*Math.cos(((mjA+lift*20)*D)/2)):0;for(const e of[-1,1])lgRam(M,lgPt(base,[0,.9*f*kh,e*.24*f*kh]),lgPt(Mh1||Mh,[(Mh1?l1:len[0])*.6,w[0]*.62*kz('thigh'),e*w[0]*.25*kz('thigh')]));lgRam(M,lgPt(Mh2||Mh,[(Mh2?l1:len[0])*.45,-w[0]*.58*kz(Mh2?'thigh2':'thigh'),0]),lgPt(Mk,[len[1]*.42,-w[1]*.55*kz('shin'),0]));}
     else{lgRam(M,lgPt(My,[0,.9*f*kz('hip'),0]),Mh1?lgPt(Mh1,[len[0]*.35,w[0]*.62*kz('thigh'),0]):lgPt(Mh,[len[0]*.7,w[0]*.62*kz('thigh'),0]));
     lgRam(M,Mh2?lgPt(Mh2,[len[0]*.3,w[0]*.55*kz('thigh2'),0]):lgPt(Mh,[len[0]*.55,w[0]*.55*kz('thigh'),0]),lgPt(Mk,[len[1]*.45,w[1]*.5*kz('shin'),0]));}
