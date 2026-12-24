@@ -31,7 +31,7 @@ function smTick(h){const P=smEco();if(!P.on)return;let r=smRate()*h;const how=sm
 /* ---- 車両の上の炉の印（運転中に触る物なので「感覚重視」。鉱脈の印と同じ仲間の形） ---- */
 const SMK={el:null,k:''};
 function smState(){if(!DRIVE.on||BUILDMODE||TESTMODE||TC.on||CB.on||CITYUI.open||typeof TOUR!=='undefined'&&TOUR.on||!smRate())return null;const P=smEco(),L=smList(),rare=!L.length&&(INV.rare||0)>=.05;if(!L.length&&!rare)return null;
-  const h=smHours(),t=rare?0:L.reduce((a,k)=>a+INV[k],0),why=rare?'工作室が要ります':!P.on&&smFuel()<.001?'燃料が少ない':'';return{on:!!P.on,why,f:P.on?P.did/Math.max(.001,P.did+t):0,left:h<1?'あと'+Math.max(1,Math.ceil(h*60))+'分':'あと'+(h<10?Math.round(h*10)/10:Math.round(h))+'時間'};}
+  const h=smHours(),t=rare?0:L.reduce((a,k)=>a+INV[k],0),why=rare?'工作室が要ります':!P.on&&smFuel()<.001?'燃料が少ない':'';return{on:!!P.on,why,f:P.on?P.did/Math.max(.001,P.did+t):0,left:h<1?'あと'+Math.max(1,Math.ceil(h*60))+'分':'あと'+(h<10?Math.round(h*10)/10:h<48?Math.round(h):Math.round(h/24))+(h<48?'時間':'日')};}
 function smPress(){const q=smState();if(!q)return;const P=smEco();if(q.on){P.on=0;}else if(q.why){toast(q.why==='燃料が少ない'?'走るための燃料しか残っていないので、炉をつけられません':'レアメタルは、炉のほかに工作室がないと溶かせません');return;}else{P.on=1;P.did=0;}ecSave();saveInv();smDraw();}
 function smMake(){const b=document.createElement('button');b.type='button';b.id='smMark';b.onclick=e=>{e.stopPropagation();smPress();};b.addEventListener('pointerdown',e=>e.stopPropagation());document.body.appendChild(b);SMK.el=b;const st=document.createElement('style');st.textContent=`
 #smMark{position:fixed;left:-28px;top:-28px;width:56px;height:56px;min-height:0;margin:0;padding:0;border:0;background:none;color:#f4ead6;z-index:3;cursor:pointer;touch-action:manipulation}#smMark svg{display:block;overflow:visible}#smMark:active svg{transform:translateY(3px)}#smMark:focus-visible{outline:3px solid #ffd24a;outline-offset:2px}
@@ -44,7 +44,9 @@ function smDraw(){const q=smState();if(!q){if(SMK.el)SMK.el.style.display='none'
   // 鉱脈の印・箱の印・操作のボタンに重なるときは、下か横へよける
   const hit=r=>r&&r.width&&x+48>r.left&&x-48<r.right&&y+54>r.top&&y-32<r.bottom;for(let n=0;n<3;n++)for(const id of['omPin','omBox','dpad','minimap','bDriveCam','bCamV']){const o=document.getElementById(id);if(!o||!o.offsetParent&&getComputedStyle(o).position!=='fixed')continue;const r=o.getBoundingClientRect();if(!hit(r))continue;if(id==='omBox'&&r.bottom+36<innerHeight-60)y=r.bottom+36;else x=r.left+r.width/2<innerWidth/2?Math.min(innerWidth-48,r.right+54):Math.max(48,r.left-54);}
   e.style.transform=`translate(${Math.round(x)}px,${Math.round(y)}px)`;}
-{const _o=drawOverlay;drawOverlay=function(){const r=_o.apply(this,arguments);smDraw();return r;};}
+{const _o=drawOverlay;drawOverlay=function(){const r=_o.apply(this,arguments);smDraw();smGot();return r;};}
+// 初めて自前の炉を持って出発したとき（序盤の大きな目標。作者の指示 2026-12-24）
+function smGot(){if(!DRIVE.on||BUILDMODE||TESTMODE||CITYUI.open||typeof TOUR!=='undefined'&&TOUR.on||ECO&&ECO.sm&&ECO.sm.got||!smRate())return;smEco().got=1;ecSave();setTimeout(()=>toast('自前の炉を手に入れました！ 掘った鉱石を、旅をしながらインゴットにできます'),900);}
 {const _s=stopDrive;stopDrive=function(){const r=_s.apply(this,arguments);smDraw();return r;};}
 /* ---- 街の炉の画面（たまに開く都市の画面なので「雰囲気重視」。配置は作者が選んだ案1） ---- */
 const SMU={k:null,t:0,step:-1,go:0,el:null};

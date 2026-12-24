@@ -50,7 +50,7 @@ skill:[0,2,6,14,28,50],
 hull:20,room:40,deck:20,bed:400,
 item:{gcrane:2300,kcrane:2500,dcrane:2600,tcrane:2700,crane:2900,tower:3100,luffer:3300,pcrane:3400,derrick:3700,
     aframe:4000,fcrane:3000,ncrane:2900,swan:3100,mastbox:3200,ganarm:2600,tri:2500,bigmast:3900,drumhead:3300,
-    cbeam:3100,drill:2400,smelter:4500,smelter2:16000,outrig:400,hopper:1500,exbucket:1600,exbreaker:1600,excrusher:1600,exdrill:1600,engine:1000,
+    cbeam:3100,drill:2400,smelter:20000,smelter2:80000,outrig:400,hopper:1500,exbucket:1600,exbreaker:1600,excrusher:1600,exdrill:1600,engine:1000,
     medbay:2000,greenhouse:2000,coldroom:2000,garage:3000,orelab:2000,workshop:2500,commroom:2000,refinery:3000,gunner:1000,
     repair:1000,lookout:800,radarcon:1500,enginemon:1000,tradeterm:1000,weather:1000,cctv:1000,mechbench:1000,periscope:600,
     commseat:1000,craneseat:1000,mineseat:1000,safe:800,saddle:200,saddle2:300,pillion:120,tank:500,generator:800,
@@ -74,7 +74,7 @@ mineX:{z:[1,3,6.5],p:[1,2.8,6],deep:2,bag:1,hop:65,hard:1,rock:[.5,2]},
    eff 入っている金属のうち取り出せる割合：town 街の炉（ほかの人の鉱石と混ぜて溶かし、かすに残る分を炉の持ち主が取る）・own 自前の炉・shop 自前の炉＋工作室（精錬まで自分でできる）
    rate 自前の炉が1時間に溶かす鉱石(t)・keep 走るために残す燃料（タンクの何割。ここまで減ると炉が止まる）・mat 工房で素材として渡すときの値打ち（元の値段の何倍）・max 素材で払える割合・towns 炉のある街と、溶かせる金属 */
 smelt:{ore:{iron:{g:.65,fuel:.18,fee:60},copper:{g:.35,fuel:.1,fee:50},silver:{g:.2,fuel:.1,fee:60},alloy:{g:.9,fuel:.06,fee:40},rare:{g:.15,fuel:.3,fee:150,shop:1}},
- eff:{town:.75,own:.9,shop:1},rate:{smelter:.25,smelter2:1},keep:.3,mat:1.2,max:.5,towns:{'鉄塔市ヴァラ':['iron','copper','silver','alloy','rare'],'ハルシャ':['iron','copper']}},
+ eff:{town:.75,own:.9,shop:1},rate:{smelter:.1,smelter2:.4},keep:.3,mat:1.2,max:.5,towns:{'鉄塔市ヴァラ':['iron','copper','silver','alloy','rare'],'ハルシャ':['iron','copper']}},
 fix:{hp:3,part:40},hire:{min:15,add:12,rare:8},start:{cr:300,loan:6000}}; // 修理（耐久1・部品1つ）、乗組員の日給（いちばん安い・ばらつき・めずらしい腕前の上乗せ）、旅の始まりの所持金と借金
 /* ---- 値段の計算 ---- */
 const PXF={
@@ -123,7 +123,8 @@ const PXF={
    Q(k=>PXF.at(far,PXF.ing(k))>PXF.at(V,PXF.ing(k)),'炉のある街より、炉のない街のほうがインゴットは高い');
    Q(k=>PXF.melt(k,'shop')<=S.ore[k].g&&S.ore[k].g<=1,'鉱石に入っている量より多くは取れない');
    Q(k=>PX.goods[PXF.ing(k)].base*S.mat*.5<PX.goods[PXF.ing(k)].base,'素材で組んだ車両を下取りに出しても、もうからない');
-   const n=PX.item.smelter/(PXF.meltGain('iron','own',far)-PXF.at(V,'iron'));ok(n>0&&n<60,`製錬：小さな炉は、鉄鉱石を約${Math.round(n)}t溶かすと元が取れる`);}
+   const n=PX.item.smelter/(PXF.meltGain('alloy','own',far)-PXF.at(V,'alloy'));ok(n>0&&n<60,`製錬：小さな炉は、合金素材を約${Math.round(n)}t溶かすと元が取れる`);
+   ok(PX.item.smelter>=PX.start.loan*3,'製錬：小さな炉は、初めの借金の3倍以上の値段（借金を返したあとの、大きな目標にする）');}
   ok(PX.goods.water.base/1000*20<PX.goods.drink.base,'ただの水は、同じ量の飲料水の20分の1より安い');
   const v=[];(function f(o,p){for(const k in o){const x=o[k];if(typeof x==='number'){if(!(x>=0&&isFinite(x)))v.push(p+k);}else if(x&&typeof x==='object')f(x,p+k+'.');}})(PX,'');ok(!v.length,'数字でない物や、マイナスの数がない'+(v.length?'：'+v.join('・'):''));
   return R;}};
