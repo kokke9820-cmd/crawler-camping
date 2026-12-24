@@ -45,3 +45,19 @@ function* klzPlanG(){if(KLZ.PL)return KLZ.PL;const R=rng(20261225),rr=(a,b)=>a+(
   // 区画の奥と、残ったすき間を小さな家で埋める
   for(let r=0;r<3;r++)for(let x=-860;x<860;x+=[9,8,7][r]){yield;for(let z=-860;z<860;z+=[9,8,7][r]){const u=x+rr(-3,3),v=z+rr(-3,3),d=Math.hypot(u,v);if(d<500||d>850)continue;const a=Math.atan2(v,u);if(d<rp(a)+20||d>ro(a)-4)continue;const s=[9,7,5.6][r]*rr(.86,1.25),w=[9,7.4,6][r]*rr(.86,1.25);put(u,v,a+(R()<.5?0:Math.PI)+(R()<.3?Math.PI/2:0)+rr(-.08,.08),s,w,0);}}
   return KLZ.PL={S,H,LK,rim};}
+// ---- 街と盛り土のあいだ（作者の指示 2026-12-25「街と城壁の間も建築物や渡しの橋などを作って装飾する」） ----
+// e＝家並みの外のふち（KLZ.RO）からの外向きの距離。堀の底は e 12 あたり、盛り土の頂は e 36 から。高さは堀の底の台（街の台から＋KLZQ）から：通り 10・頂 24
+const KLZQ=20,klzMG=e=>10+14*smooth01((e-12)/24)-9*Math.sin(Math.PI*clamp(e/26,0,1));
+// B＝橋[向き,種類（0 鉄のアーチ・1 石のアーチ・2 家をのせた橋・3 吊り橋・4 段の家へ渡る板橋・5 管の橋）,たね]、S＝斜面の段の家[向き,幅,形,たね]、V＝斜面の小物[向き,種類,たね]、C＝頂の家[向き,e,奥行き,幅,階,種類,たね]、L＝堀の底の物[向き,e,種類,たね]
+function* klzMoatG(){if(KLZ.MT)return KLZ.MT;const P=yield*klzPlanG(),R=rng(612025),TAU=Math.PI*2,ro=t=>klzTab(KLZ.RO,t),ok=(t,m)=>klzGate(t,ro(t))>126+(m||0),B=[],S=[],V=[],C=[],L=[],BW=[11,11,12,5,5,6],df=(a,b)=>Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)));
+  let k=0;for(const a of P.LK.slice().sort((a,b)=>a-b))if(ok(a,22))B.push([a,k++%3,R()]);
+  const far=(t,m)=>B.every(b=>df(b[0],t)*(ro(t)+20)>m+BW[b[1]]/2);k=0;for(let i=0;i<64;i++){const t=(i+.5+(R()-.5)*.5)/64*TAU;if(!ok(t,12)||!far(t,23))continue;B.push([t,[4,3,4,5,4,3][k++%6],R()]);}yield;
+  // 斜面：段の家を群れにして並べ、あいだに階段・段の畑・荷を上げる線路
+  const SW=[11,14,12,16,10,13];for(const b of B)if(b[1]===4)S.push([b[0],16,6,R()]);
+  const free=(t,w)=>B.every(b=>df(b[0],t)*(ro(t)+22)>w/2+(b[1]===4?8.6:BW[b[1]]/2+.8));
+  let a=0;while(a<TAU){const r=ro(a)+22,g=fbm(Math.cos(a)*7+5,Math.sin(a)*7,1711,2),h=g>-.12,i=(R()*6)|0,w=h?SW[i]:R()<.78?9:5,t=a+w/2/r;if(!ok(t,w/2)||!free(t,w)){a+=1.5/r;continue;}if(h)S.push([t,w,i,R()]);else V.push([t,w>6?1:[0,0,2][(R()*3)|0],R()]);a+=(w+(R()<.55?.15:1+R()*3.5))/r;}yield;
+  // 頂：バリケードの内側に、見張りの小屋・蔵・水の塔。橋の口はあける
+  a=0;while(a<TAU){const r=ro(a)+42,w=5.5+R()*7,t=a+w/2/r,g=fbm(Math.cos(a)*9,Math.sin(a)*9+3,1713,2);if(!ok(t,w/2+4)||!B.every(b=>df(b[0],t)*r>w/2+BW[b[1]]/2+1.6)||g<-.2){a+=2/r;continue;}const q=R();C.push([t,42.2,6+R()*2,w,q<.6?1:2,q>.93?4:q>.8?3:w>8.5?0:2,R()]);a+=(w+(R()<.4?.3:2+R()*9))/r;}yield;
+  // 堀の底：小さな家・屋台・木・物干し
+  a=0;while(a<TAU){const r=ro(a)+10,t=a;a+=(5+R()*7)/r;if(!ok(t,3)||!B.every(b=>df(b[0],t)*r>(b[1]<3?8:3)))continue;const q=R();L.push([t,q<.3?7.6:12.6,q<.3?0:q<.5?1:q<.8?2:3,R()]);}
+  return KLZ.MT={B,S,V,C,L};}

@@ -2,7 +2,7 @@
 /* 作り込む建物を選ぶ画面（配置案1「街を見ながら、下の棚から選ぶ」を作者が選択 2026-12-25）
    ・マップ観光の中で動く。街の近くで「建物を作り込む」を押すと、下に棚が出る。棚には、その街で2軒以上使われている建物が全種類、用途ごとに並ぶ
    ・選ぶと、街の同じ建物の上に印が付く。街の建物を直接押しても選べる。「作り込む」で組み立ての画面（js/town-mod.js）へ行き、「街に反映」で戻ってくる */
-const TPNAME={kza:'住まい',kzt:'高い家',kzb:'小さな家',kzm:'鉱山の仕事場',kzg:'水の塔の家',kzf:'金網',kzn:'落下防止の網',kzw:'バリケード',hsa:'住まい',hst:'高い家',hsw:'城壁ぎわ',hsk:'船の板',hsf:'工房',hsg:'倉庫',hsb:'小屋',hsx:'中庭',hsm:'塔',hss:'屋台',chf:'漁の建物',chm:'魚市場',chs:'屋台',chb:'小型船',chp:'生け簀',chq:'桟橋',cht:'塔とタンク',chy:'漁の庭',chw:'境の壁',che:'増築',talt:'塔',gart:'塔',talg:'灰色の家'};
+const TPNAME={kza:'住まい',kzt:'高い家',kzb:'小さな家',kzm:'鉱山の仕事場',kzg:'水の塔の家',kzf:'金網',kzn:'落下防止の網',kzw:'バリケード',kzr:'石垣の道',kzj:'大きな橋',kzk:'小さな橋',kzs:'斜面の段の家',kzv:'段の畑と石段',hsa:'住まい',hst:'高い家',hsw:'城壁ぎわ',hsk:'船の板',hsf:'工房',hsg:'倉庫',hsb:'小屋',hsx:'中庭',hsm:'塔',hss:'屋台',chf:'漁の建物',chm:'魚市場',chs:'屋台',chb:'小型船',chp:'生け簀',chq:'桟橋',cht:'塔とタンク',chy:'漁の庭',chw:'境の壁',che:'増築',talt:'塔',gart:'塔',talg:'灰色の家'};
 const tpName=s=>TPNAME[s]||(/_o$/.test(s)?'壁の外':'住まい');
 if(TOURMODE&&window.TOUR){(()=>{
  const T=TOUR,el=document.getElementById('tour'),mk=(t,h)=>{const e=document.createElement(t);if(h!=null)e.innerHTML=h;return e;},SS=(k,v)=>{try{return v===undefined?sessionStorage.getItem(k):v===null?sessionStorage.removeItem(k):sessionStorage.setItem(k,v);}catch(e){return null;}};
