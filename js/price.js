@@ -35,8 +35,11 @@ goods:{
   ingRare:{n:'レアメタルのインゴット',u:'t',g:'インゴット（炉で作った物。街では売っていない）',base:17000,full:1,m:[1,1,1.05,.9,1.1,1.15,1.1,1.1,1,1.2],ing:1},
 },
 deal:{buy:1.25,acctSell:.05,acctBuy:.04,rep:.01,floor:.6,back:10}, // 買うときは元の1.25倍・経理1つ分の得（売る・買う。2つ分まで）・信用10ごとの値引き・金属を売ってくれる値段の下限・満額に戻る日数
-/* 荒野の基地：mat 床1マス・1階あたりの建材(t)・min いちばん少ない量・tent 天幕の割合・park 駐車場と gar 格納庫の1㎡あたりの建材(t)・hour 建材1tを建てる時間（1人で）・back 取り壊して戻る割合 */
-base:{mat:.07,min:1,tent:.35,park:.012,gar:.035,hour:2,back:.5},
+/* 荒野の基地：mat 床1マス・1階あたりの建材(t)・min いちばん少ない量・tent 天幕の割合・park 駐車場と gar 格納庫の1㎡あたりの建材(t)・hour 建材1tを建てる時間（1人で）・back 取り壊して戻る割合
+   farm 畑の1㎡あたりの建材・fur 炉の建材（値段は item.smelter と同じ）・work 残した人が1日に働く時間・haul 水をくむ量(kL/時)・drink 飲み水をためる日数・raw ただの水をためる量(kL)・plot 1人で世話できる畑(㎡)
+   store 倉庫1㎡に置ける重さ(t)・pile 倉庫がなくても置ける重さ(t)・beds 寝床の数 */
+base:{mat:.07,min:1,tent:.35,park:.012,gar:.035,hour:2,back:.5,
+ farm:.01,fur:6,work:10,haul:.08,drink:20,raw:5,plot:60,store:.5,pile:5,beds:{s_tent:2,s_hut:2,s_pod:3,s_home:4,s_two:8}},
 dry:{len:8,mul:2,food:1.3,cut:.25}, // 水不足：続く日数・水の値段・食べ物の値段・売ってくれる飲料水の量
 /* 費用：wage 担当の人の日給・farm 栽培係1人が育てる1日の食数・cook 調理師1人が作る1日の食数・cold 冷蔵 と freeze 冷凍の1食1日の費用（燃料で払う）
    filter ろ材1枚・purify 街の浄化の料金（飲料水の売値の何倍か）・dry 街に干し肉を頼む料金・trip 食べ物を運ぶ日数のめやす・hunt 狩り1回にかかる燃料と手間の費用と、肉の食数のめやす */

@@ -89,7 +89,6 @@ function pvQuote(id){if(BAV.Q.has(id))return BAV.Q.get(id);const v=garageList().
 function pvCommit(f,back){const K=TRIPKEYS,S0={};for(const k of K)S0[k]=localStorage.getItem(k);try{f();for(const k in f.want||{})if(localStorage.getItem(k)!==f.want[k])throw new Error(k);return true;}catch(e){console.warn('base-park',e);for(const k of K)S0[k]==null?localStorage.removeItem(k):0;for(const k of K)if(S0[k]!=null)try{localStorage.setItem(k,S0[k]);}catch(x){}back();return false;}}
 const pvId=()=>'v_'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
 const pvPut=r=>{const g=r;return baTx(s=>s.put(g));};
-const baJson=()=>JSON.stringify({v:1,L:BA.L.map(b=>({id:b.id,x:b.x,z:b.z,st:b.st||0,A:b.A.map(s=>{const o=Object.assign({},s);delete o.bb;return o;})}))});
 // 買う：代金を払い、枠に届ける。返すのは ''（できた）か理由
 async function pvBuy(b,s,id){if(BAV.busy)return'';const q=pvQuote(id);if(!q)return'この車両は組み立てられませんでした';if(pvAll(b).length>=BAV.max)return`1つの基地に${BAV.max}台までです`;const f=pvFit(s,q.box);if(typeof f==='string')return f;if(CR<q.price)return`あと${ecCr(q.price-Math.floor(CR))}足りません`;
   BAV.busy=true;try{const r={id:pvId(),k:'v',t:Date.now(),d:q.d,eco:{base:q.base,guild:null},ev:q.d,inv:{fuel:q.fuel},name:q.name,img:q.img,slot:id,g:q.g,sg:q.sg,box:q.box,L:q.L,W:q.W,cap:q.cap,fr:q.fr};try{await pvPut(r);}catch(e){return'保存できませんでした（端末の保存場所がいっぱいです）';}
