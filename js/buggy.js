@@ -2,12 +2,12 @@
 /* ==== バギー（作者の指示 2026-12-25「パイプのフレームと剥き出しの幅広い四輪、直線の車体」「今の車体基礎のフレームタイプに新しく追加」「室内扱いにはなるが底が浅い」） ====
    車台の作り CFG.frm='bug'。1階の部屋のマス＝人の乗る籠、その前＝くさびの鼻、後ろ＝エンジンの籠。マスの使い方は今までの車両と同じ（室内扱い）で、壁と屋根の代わりに管と直線の板で描く。
    ・床は車体の底から BGF だけ上。1階の天井は 1.5m（RHS の3段目）に決まる
-   ・形の選び：CFG.bgn 鼻・CFG.bgr 屋根・CFG.bgt 後ろ
+   ・形の選び：CFG.bgn 鼻・CFG.bgr 屋根・CFG.bgt 後ろ・CFG.bgp 車体の板（bare＝板を外して、管に車体の色を塗る。作者の追加の参考「sand buggy」2026-12-25）
    ・車輪は今までのタイヤ（CFG.tires）。外へ離し、長い腕とばねで車体につなぐ（bgSide）。前輪は切れ角で向きが変わる
    起動の組み立てで使うので start.js より前（frame.js のすぐ後）に読む。座標は、前が +x（FRONT<0 の車両は、組み立ての最後に前後を入れ替える） */
 const bgOn=()=>CFG.frm==='bug',BGF=.15,BGH=1.5;
 const ltFrame=()=>cyFrame()||bgOn(); // 軽い骨組みの車体（重さの計算）
-const BGN={'':'くさびの鼻',open:'むき出しの鼻',twin:'大きな灯りの鼻'},BGR={'':'板の屋根',net:'網の屋根',lamp:'灯りの列'},BGT={'':'管の籠',cowl:'板の覆い',spare:'予備タイヤ'};
+const BGN={'':'くさびの鼻',open:'むき出しの鼻',twin:'大きな灯りの鼻'},BGR={'':'板の屋根',net:'網の屋根',lamp:'灯りの列'},BGT={'':'管の籠',cowl:'板の覆い',spare:'予備タイヤ'},BGP={'':'板の車体',bare:'管だけの車体'};
 const bgPick=(T,k)=>CFG[k]&&T[CFG[k]]?CFG[k]:'';
 const bgI=i=>FRONT<0?L-1-i:i;
 // 車体の主な場所（前が +x、m）。xc0〜xc1＝人の乗る所、xn・xr＝前と後ろの端、hb＝幅の半分、nz・rz＝両端の幅の半分
@@ -42,7 +42,7 @@ function bgCol(x,s){const i=bgI(clamp(Math.floor(x+L/2),0,L-1)),j=s>0?W-1:0,v=SK
 /* ---- 車体 ---- */
 function bgParts(base,cl){const n0=base.length,d=bgDim(),{xc0,xc1,xA,xn,xr,hb,nz,rz}=d,B=bgKit(base),K=B.K,fy=FY,top=fy+BGH-.028,wy=x=>bgWy(d,x),ly=x=>bgLy(d,x),hf=x=>bgHf(d,x);
   const hp=boxPart(-L/2-.05,cl,-W/2,L/2+.1,fy+.02,W/2,HULL);hp._hpx=1;base.push(hp); // 押した所を調べる面
-  const nk=bgPick(BGN,'bgn'),tk=bgPick(BGT,'bgt'),C1=CAB,C2=shadeHex(CAB,.72),p=(x,y,z)=>[x,y,z];
+  const nk=bgPick(BGN,'bgn'),tk=bgPick(BGT,'bgt'),bare=bgPick(BGP,'bgp')==='bare',C1=CAB,C2=shadeHex(CAB,.72),p=(x,y,z)=>[x,y,z];
   // 屋根の籠の場所：前の柱は寝かせ、横は少し内へ
   const hr=Math.max(.3,hb-(W<2?.05:.13)),xF=Math.max(xc0+.42,Math.min(xA-.42,xc1-.2)),xR=xc0+.06;
   // --- 底：平らな板と、前の反り上がり
@@ -61,15 +61,16 @@ function bgParts(base,cl){const n0=base.length,d=bgDim(),{xc0,xc1,xA,xn,xr,hb,nz
   B.lr([p(lerp(xA,xF,.42),lerp(wy(xA),top,.42),lerp(hb,hr-.03,.42)),p(Math.min(xA-.6,xF+.02),wy(xA-.6),hb)],.017,BGC.P2); // 前の柱の支え
   for(const s of[1,-1])for(const [x,y,z] of[[xA,wy(xA),hb],[xR,wy(xR),hb],[xR,top-.02,hr-.05]])B.nt(()=>K.plate([p(x-.07,y,s*z),p(x+.07,y,s*z),p(x,y+(y>fy+1?-.09:.09),s*(z-.006))],[0,0,s*.007],BGC.P2)); // 溶接の当て板
   // --- 腰の板：下の縁はまっすぐ、後ろへ高くなる斜めの塗り分け
+  if(bare)for(const [a,c] of[[xr,xc0],[xc0,xA],[xA,xn]]){const n=Math.max(1,Math.round((c-a)/.62));for(let i=0;i<n;i++){const u=lerp(a,c,i/n),v=lerp(a,c,(i+1)/n),e=x=>hf(x)-.004;B.lr([p(u,(i&1?wy:ly)(u),e(u)),p(v,(i&1?ly:wy)(v),e(v))],.016);if(i)B.lr([p(u,ly(u),e(u)),p(u,wy(u),e(u))],.016);}} // 板の代わりの、斜めの管
   for(const s of[1,-1]){const o=.03,q=(x,y,z)=>p(x,y,s*(z+o-.006)),side=(a,b,f)=>{const c=bgCol((a+b)/2,s);withCol(c,()=>f(CAB,shadeHex(CAB,.66)));},t=[0,0,s*.008];
-    side(xc0,xA,(c,c2)=>{const a=xc0+.02,b=xA-.03,m=lerp(a,b,.42),lo=x=>ly(x)+.035,hi=x=>wy(x)-.035;
+    if(!bare)side(xc0,xA,(c,c2)=>{const a=xc0+.02,b=xA-.03,m=lerp(a,b,.42),lo=x=>ly(x)+.035,hi=x=>wy(x)-.035;
       B.pl([q(a,lo(a),hb),q(b,lo(b),hb),q(b,lerp(lo(b),hi(b),.3),hb),q(a,lerp(lo(a),hi(a),.62),hb)],t,c2,.24);
       B.pl([q(a,lerp(lo(a),hi(a),.62)+.012,hb),q(b,lerp(lo(b),hi(b),.3)+.012,hb),q(b,hi(b),hb),q(a,hi(a),hb)],t,c,.24);
       const e=lerp(.62,.3,(m-a)/(b-a)),yl=lerp(lo(m),hi(m),e)+.012;K.plate([q(a+.1,lerp(lo(a),hi(a),.62)+.03,hb+.008),q(m,yl+.02,hb+.008),q(m-.05,yl+.055,hb+.008),q(a+.1,lerp(lo(a),hi(a),.62)+.075,hb+.008)],[0,0,s*.003],BGC.CR);base[base.length-1].nt=1;});
     // 鼻の横
-    if(nk!=='open')side(xA,xn,(c,c2)=>{const a=xA+.03,b=xn-.05;K.plate([q(a,ly(a)+.035,hf(a)),q(b,ly(b)+.03,hf(b)),q(b,wy(b)-.03,hf(b)),q(a,wy(a)-.035,hf(a))],[0,0,s*.007],c2);});
+    if(nk!=='open'&&!bare)side(xA,xn,(c,c2)=>{const a=xA+.03,b=xn-.05;K.plate([q(a,ly(a)+.035,hf(a)),q(b,ly(b)+.03,hf(b)),q(b,wy(b)-.03,hf(b)),q(a,wy(a)-.035,hf(a))],[0,0,s*.007],c2);});
     // 後ろの横：下半分だけの板（覆いを選べば全部）
-    side(xr,xc0,(c,c2)=>{const a=xr+.06,b=xc0-.04;if(b-a<.25)return;const k=tk==='cowl'?.94:.5;B.pl([q(lerp(a,b,.25),ly(a)+.03,hf(lerp(a,b,.25))),q(b,ly(b)+.035,hf(b)),q(b,lerp(ly(b),wy(b),.94),hf(b)),q(lerp(a,b,tk==='cowl'?.06:.5),lerp(ly(a),wy(a),tk==='cowl'?.94:.94),hf(lerp(a,b,tk==='cowl'?.06:.5)))],t,tk==='cowl'?c:c2,.26);});
+    if(!bare)side(xr,xc0,(c,c2)=>{const a=xr+.06,b=xc0-.04;if(b-a<.25)return;const k=tk==='cowl'?.94:.5;B.pl([q(lerp(a,b,.25),ly(a)+.03,hf(lerp(a,b,.25))),q(b,ly(b)+.035,hf(b)),q(b,lerp(ly(b),wy(b),.94),hf(b)),q(lerp(a,b,tk==='cowl'?.06:.5),lerp(ly(a),wy(a),tk==='cowl'?.94:.94),hf(lerp(a,b,tk==='cowl'?.06:.5)))],t,tk==='cowl'?c:c2,.26);});
     // 籠の横のひもの網（後ろ半分）
     const xm=Math.min(xR+.62,xF-.02);B.net([p(xR+.04,wy(xR)+.04,s*(hb-.01)),p(xm,wy(xm)+.04,s*(hb-.01)),p(xm,top-.05,s*(hr+.0)),p(xR+.04,top-.05,s*(hr+.0))],5,5);}
   // --- 鼻
@@ -114,7 +115,8 @@ function bgParts(base,cl){const n0=base.length,d=bgDim(),{xc0,xc1,xA,xn,xr,hb,nz
   B.nt(()=>{K.cbox(xr-.16,ly(xr)+.08,-.05,xr-.08,ly(xr)+.12,.05,.008,BGC.G);});B.x(xr-.1,ly(xr)+.1,rz,.018,BGC.P2);B.ring([xr-.2,ly(xr)+.1,0],'y',.045,.012,BGC.OR);
   // --- 小物：横の鏡・消火器・細いアンテナ
   for(const s of[1,-1]){const x=lerp(xA,xF,.3),y=lerp(wy(xA),top,.3),z=lerp(hb,hr,.3);B.t([p(x,y,s*z),p(x+.03,y+.03,s*(z+.14))],.009);B.nt(()=>K.cbox(x+.01,y-.01,s*(z+.12)-.055,x+.045,y+.1,s*(z+.12)+.055,.012,BGC.K));}
-  if(W>1){B.t([p(xR,top,-hr+.06),p(xR-.16,top+.5,-hr+.04),p(xR-.4,top+.95,-hr+.02)],.006,BGC.K,.4);}
+  if(bare){const a=p(xR,top,-hr+.03),h=1.35;B.t([a,p(xR-.05,top+h*.5,-hr+.02),p(xR-.2,top+h,-hr)],.007,BGC.K,.4);B.nt(()=>K.plate([p(xR-.2,top+h,-hr),p(xR-.14,top+h-.2,-hr+.003),p(xR-.5,top+h-.13,-hr)],[0,0,.004],BGC.OR));} // 砂丘で見えるための、旗の付いた長い棒
+  else if(W>1){B.t([p(xR,top,-hr+.06),p(xR-.16,top+.5,-hr+.04),p(xR-.4,top+.95,-hr+.02)],.006,BGC.K,.4);}
   // 籠と板のうち、内装の画面で上から邪魔になる物は、階の部品へ回す（bgUp）
 }
 // 屋根（1階の壁と同じ組。内装を見るときは隠れる）
@@ -123,6 +125,9 @@ function bgUp(G){const n=G.length,d=bgDim(),{xc0,xc1,xA,hb}=d,B=bgKit(G),K=B.K,t
   else{const y=top+.02;for(const s of[1,-1])B.pl([p(xR-.05,y+.012,0),p(xF+.06,y+.0,0),p(xF+.06,y-.0,s*(hr-.03)),p(xR-.05,y,s*(hr-.03))],[0,.007,0],CAB,.24);B.nt(()=>{for(let i=0;i<3;i++){const x=lerp(xR,xF,.25+i*.25);K.box(x-.012,y+.002,-hr+.08,x+.012,y+.026,hr-.08,shadeHex(CAB,.7));}});}
   if(k==='lamp'){const N=W<2?2:Math.min(6,W*2),y=top+.12;B.t([p(xF,top,-hr+.03),p(xF+.03,y-.03,-hr+.08),p(xF+.03,y-.03,hr-.08),p(xF,top,hr-.03)],.014,0,.05);for(let i=0;i<N;i++)B.lamp(xF+.09,y+.03,lerp(-hr+.16,hr-.16,N<2?.5:i/(N-1)),.075);}
   if(FRONT<0)mirrorX(G,n);}
+// 管だけの車体は、管に車体の色（外壁の塗り）を塗る
+function bgTint(f){if(bgPick(BGP,'bgp')!=='bare')return f();const a=BGC.P,b=BGC.P2,d=bgDim(),c=bgCol((d.xc0+d.xc1)/2,1);BGC.P=c;BGC.P2=shadeHex(c,.8);try{return f();}finally{BGC.P=a;BGC.P2=b;}}
+{const _p=bgParts,_u=bgUp;bgParts=function(...a){return bgTint(()=>_p(...a));};bgUp=function(...a){return bgTint(()=>_u(...a));};}
 // エンジンの上下の高さ：床の上に据えて、外から見せる（席の下に重なる所では、床の下に吊る）
 function bgEng(e){const d=ENGINES[e.t],[fw,fd]=engFp(e),cl=effClear();for(let a=0;a<fw;a++)for(let b=0;b<fd;b++)if(LV[0][(e.j+b)*L+e.i+a]===1)return null;return{yb:cl+.05,yt:cl+.05+d.h};}
 
@@ -190,9 +195,9 @@ const bgAll=()=>bgOn()&&!LV.slice(1).some(a=>a.some(v=>v===1))&&items.some(o=>o.
 // 何も付いていない車台には、幅広の四輪を付ける（前は細め、後ろは太め）
 function bgWheels(d0){const d=d0||1,P=[],f=L-1,r=L>4?0:0;for(const j of[-1,W]){P.push({i:f,j,d,w:+(d*.3).toFixed(2),o:.18});P.push({i:r,j,d:+(d*1.06).toFixed(2),w:+(d*.48).toFixed(2),o:.1});}return{on:true,t:'desert',P,lift:0,hb:'dish'};}
 function bgSet(){CFG.frm='bug';let m='車台をバギーにしました。部屋のマスが人の乗る籠、その後ろがエンジンの場所です';if(!tireMode()){CFG.tires=bgWheels(clamp(.7+W*.15,.85,2));CFG.legs=null;m+='。幅広の四輪も付けました';}return m;}
-function bgBtns(){if(!bgOn())return'';const I={bgn:{'':'M3 24L8 14L42 22V27H3Z',open:'M3 24L8 14L42 22L40 27H3M8 14L20 27L30 19L36 27',twin:'M3 26L8 16L36 21V27H3Z M33 12a5 5 0 1 0 .1 0'},bgr:{'':'M6 26L12 9H32L42 26M10 7H34V10H10Z',net:'M6 26L12 9H32L42 26M16 9V14M20 9V14M24 9V14M28 9V14M13 14H33',lamp:'M6 26L12 12H32L42 26M28 6h4v5h-4zM21 6h4v5h-4zM14 6h4v5h-4z'},bgt:{'':'M40 26V8L8 17L5 27H40M40 8L20 27L8 17',cowl:'M40 26V7L6 17V27H40Z',spare:'M40 27V12L6 22V27H40M12 14L30 7L32 11L14 18Z'}},
-    B=(k,T,v)=>`<button class="it${bgPick(T,k)===v?' on':''}" data-keep="1" data-bgk="${k}:${v}"><svg width="46" height="34" viewBox="0 0 46 34"><path d="${I[k][v]}" fill="${v==='cowl'||k==='bgn'&&v!=='open'?'#8a7448':'none'}" fill-rule="evenodd" stroke="#b8b09a" stroke-width="2.2" stroke-linejoin="round"/></svg>${T[v]}</button>`;
-  return SEP('バギーの鼻')+Object.keys(BGN).map(v=>B('bgn',BGN,v)).join('')+SEP('バギーの屋根')+Object.keys(BGR).map(v=>B('bgr',BGR,v)).join('')+SEP('バギーの後ろ')+Object.keys(BGT).map(v=>B('bgt',BGT,v)).join('');}
+function bgBtns(){if(!bgOn())return'';const I={bgp:{'':'M4 24L6 14L42 12V26H8Z',bare:'M4 26L6 14L42 12V26H4M6 14L16 26L25 13L34 26L42 12'},bgn:{'':'M3 24L8 14L42 22V27H3Z',open:'M3 24L8 14L42 22L40 27H3M8 14L20 27L30 19L36 27',twin:'M3 26L8 16L36 21V27H3Z M33 12a5 5 0 1 0 .1 0'},bgr:{'':'M6 26L12 9H32L42 26M10 7H34V10H10Z',net:'M6 26L12 9H32L42 26M16 9V14M20 9V14M24 9V14M28 9V14M13 14H33',lamp:'M6 26L12 12H32L42 26M28 6h4v5h-4zM21 6h4v5h-4zM14 6h4v5h-4z'},bgt:{'':'M40 26V8L8 17L5 27H40M40 8L20 27L8 17',cowl:'M40 26V7L6 17V27H40Z',spare:'M40 27V12L6 22V27H40M12 14L30 7L32 11L14 18Z'}},
+    B=(k,T,v)=>`<button class="it${bgPick(T,k)===v?' on':''}" data-keep="1" data-bgk="${k}:${v}"><svg width="46" height="34" viewBox="0 0 46 34"><path d="${I[k][v]}" fill="${v==='cowl'||k==='bgn'&&v!=='open'||k==='bgp'&&!v?'#8a7448':'none'}" fill-rule="evenodd" stroke="#b8b09a" stroke-width="2.2" stroke-linejoin="round"/></svg>${T[v]}</button>`;
+  return SEP('バギーの車体')+Object.keys(BGP).map(v=>B('bgp',BGP,v)).join('')+SEP('バギーの鼻')+Object.keys(BGN).map(v=>B('bgn',BGN,v)).join('')+SEP('バギーの屋根')+Object.keys(BGR).map(v=>B('bgr',BGR,v)).join('')+SEP('バギーの後ろ')+Object.keys(BGT).map(v=>B('bgt',BGT,v)).join('');}
 {const _b=buildPalette;buildPalette=function(){_b.apply(this,arguments);document.querySelectorAll('[data-bgk]').forEach(b=>b.onclick=()=>{if(!editable()){toast('改造は都市の中でだけできます');return;}pushHist();const [k,v]=b.dataset.bgk.split(':');if(v)CFG[k]=v;else delete CFG[k];changed(true);buildPalette();});};}
 {const _p=pickTool;pickTool=function(k){if(ITEMS[k]&&ITEMS[k].bgs&&tool!==k)rotNext=FRONT<0?3:1;return _p.apply(this,arguments);};}
 
@@ -202,6 +207,7 @@ const bgSeatBtns=()=>bgOn()?SEP('バギーの席')+Object.keys(BGS).map(k=>itemB
 /* ---- 見本の車両 ---- rm＝部屋のマス [i0,i1]、s＝席 [種類,i,j]、T＝[i,直径,幅,離す] */
 const BGSMP={bug1:{L:4,W:1,rm:[2,2],col:'#a8532c',s:[['bgseat',2,0]],e:['i4',0,0,0],T:[[3,.88,.27,.32],[0,.94,.42,.24]],o:{bgn:'open',bgr:'net'}},
   bug2:{L:5,W:2,rm:[2,2],col:'#c08a3a',s:[['bgseat',2,0],['bgseat2',2,1]],e:['boxer',0,0,0],T:[[4,1,.3,.2],[0,1.06,.5,.08]],o:{}},
+  bug3:{L:6,W:2,rm:[2,2],col:'#4a6c8c',s:[['bgseat',2,0],['bgseat2',2,1]],e:['boxer',0,0,0],T:[[5,.92,.24,.2],[0,1.12,.58,.08]],o:{bgp:'bare',bgn:'open',bgr:'net'}},
   bug4:{L:6,W:2,rm:[2,3],col:'#6f7c5a',s:[['bgseat',3,0],['bgseat2',3,1],['bgseat2',2,0],['bgseat2',2,1]],e:['boxer',0,0,0],T:[[5,1.06,.32,.2],[0,1.12,.52,.1]],o:{bgn:'twin',bgr:'lamp',bgt:'spare'}}};
 function bgSample(k){const S=BGSMP[k];SIZES.C={name:'自由',L:S.L,W:S.W,base:0};setSize('C',false);svReset();newLevels();items=[];rect(0,S.rm[0],0,S.rm[1],S.W-1,1);Object.assign(CFG,{frm:'bug',col:S.col,cabf:null,railOn:false,marker:false,acc:{ant:false,boxes:false,grille:false,lights:false,pipes:false},
     tires:{on:true,t:'desert',P:S.T.flatMap(([i,d,w,o])=>[-1,S.W].map(j=>({i,j,d,w,o}))),lift:0,hb:'dish'},engines:[{t:S.e[0],i:S.e[1],j:S.e[2],r:S.e[3]}]},S.o);for(const [t,i,j] of S.s)items.push({id:nextId++,t,i,j,r:1,lv:0});rebuildOcc();}

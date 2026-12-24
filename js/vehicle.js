@@ -4139,7 +4139,8 @@ const SAMPLEV={
   trike:{n:'荷台付きトライク',sm:'4×1・前1輪と後ろ2輪',f(){cySample('trike');}},
   bug1:{n:'一人乗りのバギー',sm:'4×1・骨組みがむき出しの軽い車体',f(){bgSample('bug1');}},
   bug2:{n:'レーシングバギー',sm:'5×2・二人乗り・水平対向8気筒',f(){bgSample('bug2');}},
-  bug4:{n:'四人乗りのバギー',sm:'6×2・長い移動向き・灯りの列',f(){bgSample('bug4');}},
+  bug3:{n:'サンドバギー',sm:'6×2・二人乗り・板のない管だけの車体',f(){bgSample('bug3');}},
+  bug4:{n:'四人乗りのバギー',sm:'6×2・長い旅向き・灯りの列',f(){bgSample('bug4');}},
   trikeR:{n:'前二輪のトライク',sm:'3×1・前2輪と後ろ1輪・モーター',f(){cySample('trikeR');}},
   microbus:{n:'マイクロバス',sm:'10×3・ブロックで組んだ車体と座席',f(){setSize('S',false);svReset();restore(JSON.parse(MICROBUS));rebuildOcc();}},
   // 敵の生き物を、自分の車両として使う（作者の指示 2026-12-23「自分の車庫の新規のところにも出るようにして」）。形は敵と同じ js/creature-data.js の CRD
