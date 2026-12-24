@@ -7,7 +7,7 @@
    先に読む物：map.js・land.js・game.js・my-town.js。旅の保存は crawlerBase（core.js の TRIPKEYS） */
 const BA={L:[],max:3,R:1500,reach:260,slope:1.5};
 const baNum=v=>typeof v==='number'&&isFinite(v),baPt=p=>Array.isArray(p)&&p.length>1&&p.every(baNum);
-const baOk=s=>s&&(s.k==='area'?Array.isArray(s.P)&&s.P.length>2&&s.P.every(baPt)&&baNum(s.h):s.k==='road'?Array.isArray(s.P)&&s.P.length>1&&s.P.every(p=>baPt(p)&&p.length>2)&&baNum(s.w):s.k==='house'&&[s.x,s.z,s.a,s.l,s.w].every(baNum)&&(s.b==null||typeof s.b==='string'&&[s.m||0,s.p||0].every(baNum)));
+const baOk=s=>s&&(s.k==='area'?Array.isArray(s.P)&&s.P.length>2&&s.P.every(baPt)&&baNum(s.h):s.k==='road'?Array.isArray(s.P)&&s.P.length>1&&s.P.every(p=>baPt(p)&&p.length>2)&&baNum(s.w):s.k==='house'&&[s.x,s.z,s.a,s.l,s.w].every(baNum)&&(s.b==null||typeof s.b==='string'&&[s.m||0,s.p||0].every(baNum))&&(s.v==null||Array.isArray(s.v)&&s.v.every(v=>v&&typeof v.id==='string'&&baNum(v.u))));
 const baSave=()=>{if(BUILDMODE||TESTMODE)return;try{localStorage.setItem('crawlerBase',JSON.stringify({v:1,L:BA.L.map(b=>({id:b.id,x:b.x,z:b.z,st:b.st||0,A:b.A.map(s=>{const o=Object.assign({},s);delete o.bb;return o;})}))}));}catch(e){saveWarn('基地を保存できませんでした（端末の保存場所がいっぱいです）');}};
 /* ---- 形と高さ ---- */
 // 点から多角形のふちまで。中はマイナス

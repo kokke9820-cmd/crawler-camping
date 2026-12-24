@@ -15,7 +15,7 @@ function bahOf(id){let B=BAB.S.get(id)||BAB.U.get(id);if(B)return B;if(id.starts
   if(id.startsWith('u_')){const o=MT.B.get(id.slice(2));if(!o)return null;return{r:o.r,m:o.m};}return null;}
 const bahAll=()=>BAH.map(h=>'s_'+h[0]).concat([...MT.B.values()].map(B=>B.r).sort((a,b)=>(b.t||0)-(a.t||0)).map(r=>'u_'+r.id));
 // 要る建材(t)：床の広さと高さで決める（6×5マスの平屋で約4t）
-const bahNeed=id=>{const B=bahOf(id);if(!B)return 0;const b=B.r.box;return Math.max(PX.base.min,Math.round(B.r.L*B.r.W*Math.max(1,b[4]/3.4)*PX.base.mat*(id==='s_tent'?PX.base.tent:1)*10)/10);};
+let bahNeed=id=>{const B=bahOf(id);if(!B)return 0;const b=B.r.box;return Math.max(PX.base.min,Math.round(B.r.L*B.r.W*Math.max(1,b[4]/3.4)*PX.base.mat*(id==='s_tent'?PX.base.tent:1)*10)/10);};
 /* ---- 自分で組んだ建物の写しを残す入れ物 ---- */
 let BADB=null;const baDB=()=>BADB||(BADB=new Promise((res,rej)=>{const q=indexedDB.open('crawlerBaseB',1);q.onupgradeneeded=()=>q.result.createObjectStore('b',{keyPath:'id'});q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error);}));
 const baTx=async f=>{const d=await baDB();return new Promise((res,rej)=>{const t=d.transaction('b','readwrite');f(t.objectStore('b'));t.oncomplete=()=>res(true);t.onerror=t.onabort=()=>rej(t.error);});};
@@ -23,7 +23,7 @@ const baTx=async f=>{const d=await baDB();return new Promise((res,rej)=>{const t
 function bahCopy(id){if(!id.startsWith('u_'))return id;const o=bahOf(id);if(!o)return null;const n='b_'+o.r.id+'_'+(o.r.t||0);if(!BAB.U.has(n)){const r={id:n,name:o.r.name,g:o.r.g,box:o.r.box,L:o.r.L,W:o.r.W,img:o.r.img};BAB.U.set(n,{r,m:[]});baTx(s=>s.put(r)).catch(()=>saveWarn('基地の建物を保存できませんでした（端末の保存場所がいっぱいです）'));}return n;}
 async function baLoadB(){try{const L=await asReq((await baDB()).transaction('b','readonly').objectStore('b').getAll());for(const r of L)if(!BAB.U.has(r.id))BAB.U.set(r.id,{r,m:[]});
   // どの旅（控えの旅も）でも使っていない写しは片づける
-  const use=(localStorage.getItem('crawlerBase')||'')+(localStorage.getItem('crawlerOldTrip')||''),D=BUILDMODE||TOURMODE?[]:L.filter(r=>!use.includes(r.id));if(D.length){for(const r of D)BAB.U.delete(r.id);await baTx(s=>D.forEach(r=>s.delete(r.id)));}}catch(e){console.warn('base',e);}BAB.ok=true;LAND.dirty=1;}
+  const use=(localStorage.getItem('crawlerBase')||'')+(localStorage.getItem('crawlerOldTrip')||''),D=BUILDMODE||TOURMODE?[]:L.filter(r=>!use.includes(r.id)&&!(r.k==='v'&&Date.now()-r.t<BAV.keep)/* 停めた車両の写しは、使わなくなっても3日は残す */);if(D.length){for(const r of D)BAB.U.delete(r.id);await baTx(s=>D.forEach(r=>s.delete(r.id)));}}catch(e){console.warn('base',e);}BAB.ok=true;LAND.dirty=1;}
 afterLoad(()=>{if(!BUILDMODE)baLoadB();});
 /* ---- 建材と、建てる進み ---- */
 const baMax=s=>{const n=bahNeed(s.b);return n?Math.min(1,(s.m||0)/n):0;};
@@ -49,9 +49,9 @@ function baDraw(WM){if(!BA.L.length&&!(typeof BU!=='undefined'&&BU.on)||landTC()
 {const _s=hsShadow;hsShadow=function(v,cas,R){_s(v,cas,R);if(!BA.L.length||landTC())return;const P=LAND.PD;gl.useProgram(P.p);for(const b of BA.L)for(const s of b.A){if(s.k!=='house'||!s.b||!(s.p>0)||Math.hypot(s.x-VEH.x,s.z-VEH.z)>R+60)continue;const B=bahOf(s.b);if(!B)continue;const g=cas===1?B.m[2]||B.m[1]||B.m[0]:B.m[1]||B.m[0]||B.m[2];if(!g)continue;gl.uniformMatrix4fv(P.u.uModel,false,baMat(s));gl.bindVertexArray(g.tri.vao);gl.drawArrays(gl.TRIANGLES,0,baTri(B,g,s.p));}};}
 /* ---- 車両とカメラの当たり ---- */
 const baRect=(s,m)=>({x:s.x,z:s.z,a:s.l/2+(m||0),b:s.w/2+(m||0),c:Math.cos(s.a),s:Math.sin(s.a)});
-{const at=(x,z,m)=>{for(const b of BA.L)if(baNear(b,x,z))for(const s of b.A)if(s.k==='house'&&s.p>0&&mtIn(baRect(s),x,z,m))return s;return null;},_r=hitRock;
+{const at=(x,z,m)=>{for(const b of BA.L)if(baNear(b,x,z))for(const s of b.A)if(s.k==='house'&&s.p>0){if(baPk(s)){const H=pvHit(s,x,z,m);if(H)return H;}else if(mtIn(baRect(s),x,z,m)){const B=bahOf(s.b);return B?B.r.box[4]:1;}}return 0;},_r=hitRock;
  hitRock=function(x,z,h){const r=_r.apply(this,arguments);if(r||!BA.L.length)return r;const[h0,m]=vehHalf(),hl=Math.max(0,h0-m),a=h==null?VEH.h:h,n=Math.max(1,Math.ceil(hl/Math.max(1,m))),on=(X,Z,A)=>{let k=0;for(let i=-n;i<=n;i++)if(at(X+Math.cos(A)*hl*i/n,Z+Math.sin(A)*hl*i/n,m))k++;return k;},k=on(x,z,a);return k&&k>on(VEH.x,VEH.z,VEH.h)?'基地の建物':r;};
- const _c=camHouse;camHouse=function(x,z){const h=_c(x,z),s=BA.L.length&&at(x,z,2),B=s&&bahOf(s.b);return B?Math.max(h,B.r.box[4]+2):h;};}
+ const _c=camHouse;camHouse=function(x,z){const h=_c(x,z),H=BA.L.length&&at(x,z,2);return H?Math.max(h,H+2):h;};}
 /* ---- 選ぶときの絵：形をそのまま斜めから小さく描く ---- */
 function bahPic(id,cv){const B=bahOf(id),g=cv.getContext('2d'),W=cv.width,H=cv.height;if(!B)return;const T=B.r.g[1]&&B.r.g[1].length<900000?B.r.g[1]:B.r.g[2],F=[],P=(x,y,z)=>[(x*.62-z*.78),(-y*.9+(x*.78+z*.62)*.42),x*.78+z*.62+y*.4];let a=[1e9,1e9],b=[-1e9,-1e9];
   for(let i=0;i<T.length;i+=STRIDE*3){const v=[0,1,2].map(k=>P(T[i+k*STRIDE],Math.max(0,T[i+k*STRIDE+1]),T[i+k*STRIDE+2]));const n=T[i+3]*.55+T[i+4]*.75+T[i+5]*.2;if(T[i+3]*.78+T[i+5]*.62+T[i+4]*.42<-.02)continue;for(const p of v){a[0]=Math.min(a[0],p[0]);a[1]=Math.min(a[1],p[1]);b[0]=Math.max(b[0],p[0]);b[1]=Math.max(b[1],p[1]);}F.push([v[0][2]+v[1][2]+v[2][2],v,[6,7,8].map(k=>Math.round(clamp(T[i+k]*(.62+.45*n),0,1)*255))]);}
