@@ -55,8 +55,14 @@ eng:{apu:['補助発電機',300],i4:['直列4気筒ディーゼル',900],i6:['�
 gun:{mg:3000,ac:4000,he:5000,mortar:3000,missile:8000,rail:12000,laser:12000},gear:{track:1500,tire:1500,two:500,three:700,tri:2500,leg:4000,biped:4000,bipedT:4000},gearT:3,
 wall:{caserack:100,jerry:100,overhang:200,sponson:3000},arm:{gatling:3000,cannon:5000,missile:8000,tubes:8000,twin:5000,pods:5500,mortar:3500,rail:12000,laser:12000,fork:12000,talon:5500,pile:6000,pilel:9000},
 tier:{0:10,1:30,2:100,3:250},
-// 積荷の入れ物：big 大型タンク・大型の鉱石箱、tankW 横長の液体タンク、tank 液体タンク、bulk 鉱石箱、rad 遮蔽コンテナ、box 大きいコンテナ、small 小さいコンテナ、deck 荷台の1マス
-cargo:{big:12000,tankW:1400,tank:900,bulk:600,rad:5000,box:5000,small:300,deck:100,rack:100},gunX:{rws:1500,he100:9000,he70:7000},
+// 積荷の入れ物：big 大型タンク・大型の鉱石箱、tankW 横長の液体タンク、tank 液体タンク、rad 遮蔽コンテナ、box 大きいコンテナ、small 小さいコンテナ、deck 荷台の1マス
+cargo:{big:12000,tankW:1400,tank:900,rad:5000,box:5000,small:300,deck:100,rack:100},gunX:{rws:1500,he100:9000,he70:7000},
+/* 採取（作者の指示 2026-12-24）。ore 鉱石の入れ物：t 積める量・p 値段。大きいほど、1回のもうけが大きい。大型のばら積みホッパーは cargo.big
+   mine 道具の速さ（1時間に掘る t）：地表に転がる鉱石・岩肌の鉱脈・地下の鉱脈。drill は脚が2基あるとき（無いと半分）・hand は手掘り1人分（4人まで）
+   mineX 機械の大きさ（小・中・大）ごとの速さの倍率 z と値段の倍率 p・deep 地下の鉱脈の量の倍率・bag 箱がなくても袋に積める量・hard 手で掘れる珍しさの上限・rock 荒野の岩1つの量（いちばん小さい・大きい） */
+ore:{orebags:{n:'鉱石の袋',t:3,p:150},oretip:{n:'低いダンプ箱',t:5,p:300},orebin:{n:'鉱石箱',t:8,p:600},orebox:{n:'鉱石箱（まっすぐ）',t:10,p:800},bulkhatch:{n:'ばら積みコンテナ',t:14,p:1300}},
+mine:{hand:[.2,.12,0],exbucket:[1.4,.15,0],gcrane:[1.2,0,0],excrusher:[.8,.7,0],exbreaker:[.3,1.4,0],exdrill:[.15,1.8,.2],drill:[.2,.6,4]},
+mineX:{z:[1,3,6.5],p:[1,2.8,6],deep:2,bag:1,hard:1,rock:[.5,2]},
 fix:{hp:3,part:40},hire:{min:15,add:12,rare:8},start:{cr:300,loan:6000}}; // 修理（耐久1・部品1つ）、乗組員の日給（いちばん安い・ばらつき・めずらしい腕前の上乗せ）、旅の始まりの所持金と借金
 /* ---- 値段の計算 ---- */
 const PXF={
@@ -68,6 +74,12 @@ const PXF={
  metal:['iron','copper','silver','alloy','rare'],
  from:(c,k)=>{const p=PXF.at(c,k);return p!=null&&PXF.metal.includes(k)?Math.max(p,PX.goods[k].base*PX.deal.floor):p;},
  buyAt:(c,k,a,r)=>PXF.buy(PXF.from(c,k),PXF.at(c,k),a,r),
+ // 1つの街が満額で買う量。金属は、高く買う街（炉が大きい街）ほどたくさん買う（2倍まで）
+ full:(c,k)=>{const f=PX.goods[k]&&PX.goods[k].full;return f==null?null:PXF.metal.includes(k)?Math.max(1,Math.round(f*Math.max(.5,Math.min(2,PXF.mul(c,k))))):f;},
+ // 同じ物を t だけ売ったお金（満額の量を超えた分は半値）
+ lot:(c,k,t)=>{const p=PXF.at(c,k)||0,f=PXF.full(c,k),a=Math.min(t,f==null?t:f);return p*(a+(t-a)*.5);},
+ // 鉱石の入れ物を、積める量の小さい順に。[名前, 積める量, 値段]
+ box:()=>[...Object.values(PX.ore).map(o=>[o.n,o.t,o.p]),['大型のばら積みホッパー（4×4）',160,PX.cargo.big]].sort((a,b)=>a[1]-b[1]),
  food:['veg','meat','jerky','dish'],
  // 1食を作る費用。育てる・狩る物は c によらない。加工する物は、その街で材料を買った値段で計算する
  cost:(k,c)=>{const C=PX.cost,w=PX.goods.water.base;if(k==='veg')return C.wage/C.farm+C.water*w;if(k==='meat')return C.hunt[0]/C.hunt[1];const m=PX.make[k];if(!m)return null;
@@ -83,6 +95,11 @@ const PXF={
   for(const k of['food',...PXF.food]){const q=PXF.route(k,PX.cost.trip);ok(q&&q.g>0&&q.sell-q.buy>q.store,`${nm(k)}：運ぶともうかり、冷やす費用より多く残る`+(q?`（${q.from}→${q.to} 1食 +${Math.round(q.g*10)/10}Cr）`:''));}
   for(const k of PXF.food)if(PX.goods[k].full!=null&&PX.make[k]){const L=PX.towns.filter(c=>PXF.sell(PXF.at(c,k),2)*.5>PXF.cost(k,c));ok(!L.length,`${nm(k)}：満額の量を超えて作り続けても、もうからない`);}
   ok(PX.towns.every(c=>{const s=PXF.sell(PXF.at(c,'jerky'));return s==null||s*PX.make.jerky.keep<PXF.buyAt(c,'meat')+PX.cost.dry;}),'街に頼んだ干し肉を、その街で売っても、もうからない');
+  {const B=PXF.box(),far='鉄塔市ヴァラ',m=B.map(b=>PXF.lot(far,'iron',b[1]));
+   ok(B.every((b,i)=>!i||b[2]>B[i-1][2]&&m[i]>m[i-1]),'鉱石の入れ物：高い物ほどたくさん積めて、1回のもうけも大きい');
+   const L=B.filter((b,i)=>b[2]>m[i]*3);ok(!L.length,'鉱石の入れ物：鉄を満杯にしてヴァラへ3回運べば、箱の値段を取り返せる'+(L.length?'：'+L.map(b=>b[0]).join('・'):''));
+   const h=Math.max(...['iron','copper','silver'].flatMap(k=>PX.towns.map(c=>PXF.lot(c,k,PX.mineX.bag)))),j=PX.job.small[0]+PX.job.small[1]*2*12.3;ok(h<j*.5,`手掘りで袋いっぱい（いちばん高くて${Math.round(h)}Cr）は、小口の配送1件（約${Math.round(j)}Cr）の半分より少ない`);
+   const K=['地表','岩肌','地下'],T=[0,1,2].map(i=>Object.keys(PX.mine).filter(k=>k!=='hand').sort((a,b)=>PX.mine[b][i]-PX.mine[a][i])[0]);ok(new Set(T).size===3,'鉱脈の3種類で、いちばん速い道具がちがう（'+T.map((k,i)=>K[i]+'＝'+PX.itemName[k]).join('・')+'）');}
   const v=[];(function f(o,p){for(const k in o){const x=o[k];if(typeof x==='number'){if(!(x>=0&&isFinite(x)))v.push(p+k);}else if(x&&typeof x==='object')f(x,p+k+'.');}})(PX,'');ok(!v.length,'数字でない物や、マイナスの数がない'+(v.length?'：'+v.join('・'):''));
   return R;}};
 /* ---- 値段の試し：nedan.html で変えた数字（この端末だけ）を、「ゲームで試す」にしたときだけ重ねる ---- */
@@ -91,5 +108,6 @@ const PXE={key:'crawlerPriceEdit',on:false,read:()=>{try{const o=JSON.parse(loca
  at:(p,v)=>{const a=p.split('.');let o=PX;for(let i=0;i<a.length-1;i++){if(!o||!Object.prototype.hasOwnProperty.call(o,a[i]))return undefined;o=o[a[i]];}const k=a[a.length-1];if(!o||typeof o[k]!=='number')return undefined;if(v!==undefined&&typeof v==='number'&&isFinite(v)&&v>=0)o[k]=v;return o[k];}};
 {const E=PXE.read();if(E.try&&typeof document!=='undefined'&&!window.PXPAGE){for(const p in E.d)PXE.at(p,E.d[p]);PXE.on=Object.keys(E.d).length>0;}}
 /* ---- ゲームに渡す ---- */
+if(typeof ITEMS!=='undefined'){for(const k in PX.ore)if(ITEMS[k])ITEMS[k].cargo.mul=PX.ore[k].t;calcStats();} // 起動の組み立ては、この表を読む前に済んでいるので、積める量を計算し直す
 if(typeof PRICE!=='undefined'){for(const k in PX.goods){PRICE[k]=PX.goods[k].base;PX.towns.forEach((c,i)=>{(CITYMUL[c]=CITYMUL[c]||{})[k]=PX.goods[k].m[i];});}
  for(const c of PX.towns)delete CITYMUL[c].all;for(const k in PX.eng)if(ENGINES[k])ENGINES[k].price=PX.eng[k][1];Object.assign(TIERPRICE,PX.tier);}

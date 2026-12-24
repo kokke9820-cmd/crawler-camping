@@ -11,8 +11,8 @@ function stSeam(F,L,ot,sk){for(const f of F){if(f.dc||f.gd||f.ek||f.wk||(sk&&sk(
     let a=1e9,b=-1e9,e=1e9;for(const v of D){a=Math.min(a,v);b=Math.max(b,v);e=Math.min(e,Math.abs(v));}if(a<0&&b>0)e*=0.1;if(e<best){best=e;bd=D;}}
   if(bd){f.od=bd;f.ot=ot;}}return F;}
 const stGc=(x,z)=>typeof ldCol==='function'?ldCol(x,z,surfAt(x,z),groundH(x,z),0.97,8).map(v=>v*255):[190,140,96]; // そこの地面の色
-// 荒野の岩に出る鉱石（見た目だけ。掘れるのは鉱脈の場所）。どの岩に出るかは岩ごとに決まる：小さな岩は約6つに1つ、大岩は約5つに2つ
-function stRockOre(o){if(o.ore!==undefined)return o.ore;if(o.st==='vein')return o.ore=o.res;if(o.st==='junk'||o.st==='saltm'||o.mark)return null;const v=((o.s*613.77+o.x*0.0137)%1+1)%1,t=((o.s*7177.3)%1+1)%1;return o.ore=v<(o.big?0.42:o.r<3.4?0.09:0.17)?(t<0.5?'iron':t<0.88?'copper':'silver'):null;}
+// 荒野の岩に出る鉱石（腕と手で少しだけ掘れる。下の oreRock）。どの岩に出るかは岩ごとに決まる：小さな岩は約6つに1つ、大岩は約5つに2つ
+function stRockOre(o){if(o.ore!==undefined)return o.ore;if(ORED[oreId(o)]<.05)return o.ore=null;/* 掘り尽くした岩 */if(o.st==='vein')return o.ore=o.res;if(o.st==='junk'||o.st==='saltm'||o.mark)return null;const v=((o.s*613.77+o.x*0.0137)%1+1)%1,t=((o.s*7177.3)%1+1)%1;return o.ore=v<(o.big?0.42:o.r<3.4?0.09:0.17)?(t<0.5?'iron':t<0.88?'copper':'silver'):null;}
 function stOreOn(F,o,y){const k=stRockOre(o);if(!k)return F;const C=MINEC[k],R=rng(Math.floor(o.s*1e6)+17),n=o.big?2+Math.floor(R()*3):1+Math.floor(R()*2),L=[],a=R()*6.28,t=0.25+R()*0.95,N=[Math.cos(a)*Math.cos(t),Math.sin(t),Math.sin(a)*Math.cos(t)],c=[o.x,o.st==='orec'?y:y+o.h*(0.3+R()*0.3),o.z],d0=N[0]*c[0]+N[1]*c[1]+N[2]*c[2],w=clamp(o.r*0.075,0.3,1.3)*(o.st==='orec'?1.5:1);let d=-(n-1)*w*1.6;for(let i=0;i<n;i++){const wi=w*(0.6+R()*0.8);L.push({n:N,d:d0+d,w:wi,o:C.o,h:C.h,s:R()*50});d+=w*(4.5+R()*4);}return stSeam(F,L,STOT[k],f=>f.n[1]>0.2&&f.fc[1]<y+o.h*0.5&&o.st!=='orec');/* 根元にたまった砂や土には筋を出さない */}
 // ---- 場所ごとの形を決める（穴か岩山か・入口の向き）。地面の計算から呼ばれるので、元の地形（rawH）だけを使う ----
 // 採掘場の大きさ r は、資源の場所の半径の1.45倍（作者の指示「もっと大掛かりに」）。道・街・ほかの場所に掛かる所だけ小さくする
@@ -192,3 +192,27 @@ function stRail(K){const wd='#7a5c3e',ir='#4a4038';for(const z of[-0.55,0.55])K.
   // 坑道の口：鉄と木の枠
   K.box([-8.6,1.4,0],MNX,MNY,MNZ,0.5,1.7,1.4,'#100d0b');for(let e=0;e<3;e++){const x=-8+e*1.0;for(const z of[-1.5,1.5])K.bar([x,-0.5,z],[x,3.1,z*0.93],0.26,0.26,RKmul(wd,K.rr(0.85,1.1)));K.bar([x,3.15,-1.8],[x,3.12,1.8],0.3,0.3,RKmul(wd,1.08));}for(let i=0;i<7;i++)K.bar([-8.4,3.36,-1.6+i*0.53],[-5.8,3.36,-1.6+i*0.53],0.5,0.07,RKmul(wd,K.rr(0.75,1.12)));for(const z of[-1.62,1.62])for(let i=0;i<6;i++)K.bar([-8.3,0.1+i*0.52,z],[-6.1,0.1+i*0.52,z],0.07,0.42,RKmul(wd,K.rr(0.7,1.05)));K.tube([[-8,2.7,1.0],[-5,2.75,1.05],[-4.4,2.3,1.6],[-4.2,0.6,2.0],[2,0.25,2.1]],0.1,7,12,'#8c8a80');
   K.bar([-5.6,2.9,-1.3],[-5.6,2.6,-1.3],0.03,0.03,ir);K.box([-5.6,2.45,-1.3],MNX,MNY,MNZ,0.1,0.15,0.1,'#e8c878');}
+
+/* ==== 採取：鉱脈の3種類と、合う道具（作者の指示 2026-12-24） ====
+   種類は見た目で決まる：クレーター＝地表に転がる鉱石、切り崩した岩山と荒野の岩＝岩肌の鉱脈、掘り下げた穴＝地下の鉱脈。道具の速さと量は js/price.js の PX.mine・PX.mineX */
+const OREKN=['地表の鉱石','岩肌の鉱脈','地下の鉱脈'],ORETOOL=['ショベルの腕か爪付きクレーン','ブレーカーか削岩ドリルの腕','掘削ドリル塔とアウトリガー'];
+const oreId=o=>Math.round(o.x)+'_'+Math.round(o.z);
+function oreKind(s){if(!s.res||RES[s.res].liquid)return-1;if(s.rock)return 1;if(s.kind==='crater')return 0;if(s.kind!=='vein')return-1;const p=stMineP(s);return p&&p.pit?2:1;}
+const oreClaw=()=>items.some(o=>o.t==='gcrane'),oreCap=()=>STATS.cargo.bulk+STATS.cargo.bag;
+// 機械で1時間に掘れる量(t)。arm 腕を動かしているか・drill ドリル塔を動かしているか
+function oreRate(k,arm,drill){let r=0,n=0,g=0;for(const o of items){const m=PX.mine[o.t];if(!m)continue;if(o.t==='drill'){if(drill){r+=m[k];n++;}}else if(arm)r+=m[k]*(PX.mineX.z[wszOf(o)-1]||1);}
+  if(n){for(const o of items)if(o.t==='outrig')g++;const m=PX.mine.drill[k]*n;r-=m*.5*(1-Math.min(1,g/(2*n)));}return r;}
+const oreHand=(k,s)=>s.tier>PX.mineX.hard||RES[s.res].rad?0:PX.mine.hand[k]*Math.min(4,crew.length)/* つるはしは4人分 */;
+// 止まっている車両のすぐそばの、鉱石の筋が入った岩。鉱脈と同じ形にして返す
+function oreRock(){if(Math.abs(VEH.v||0)>.5)return null;const c=SITE.rk,t=performance.now();if(c&&t-c.t<500&&Math.hypot(c.x-VEH.x,c.z-VEH.z)<1)return c.s;
+  let b=null,bd=1e9;const h=Math.max(L,W)/2+10;for(const o of rocksNear(VEH.x,VEH.z,h)){const k=stRockOre(o),d=Math.hypot(o.x-VEH.x,o.z-VEH.z)-o.r;if(!k||d>h||d>=bd)continue;b=o;bd=d;}
+  let s=null;if(b){const id=oreId(b),q=PX.mineX.rock,m=Math.round((q[0]+(q[1]-q[0])*clamp((b.r-2.5)/25,0,1))*10)/10,k=stRockOre(b);s=c&&c.s&&c.s.rid===id?c.s:{kind:'rock',rock:b,rid:id,res:k,tier:k==='silver'?1:0,r:b.r,x:b.x,z:b.z,name:RES[k].name+'の筋が入った岩',st:{rem:ORED[id]!=null?ORED[id]:m,f:1,k:1}};}
+  SITE.rk={t,x:VEH.x,z:VEH.z,s};return s;}
+// 1コマ分、掘って積む
+function oreTick(s,st,k,hours,arm,drill){const RS=RES[s.res],mac=oreRate(k,arm,drill),hand=arm?oreHand(k,s):0,rate=Math.max(mac,hand)*(1+.25*jobE('miner')),far=Math.max(oreRate(k,true,true),oreHand(k,s));
+  if(st.rem<.05){SITE.msg=s.rock?'掘り尽くしました':'掘り尽くしました（毎日少しずつ戻ります）';return;}
+  if(rate<=0){SITE.msg=far>0?DEP.g.drill.on&&!drill?'ドリルを展開中…':'「⚙ 機能」で動かすと掘れます'+(mac||oreRate(k,true,true)?'':'（手掘り）'):OREKN[k]+'は、'+ORETOOL[k]+'で掘れます';return;}
+  if(Math.abs(VEH.v||0)>.5)return;const S=STATS.cargo;if(RS.rad&&S.radCap<=0){SITE.msg='放射性物質は遮蔽コンテナが無いと積めません（「積荷」のタブ）';return;}
+  const left=Math.max(0,capLeft(s.res)),a=Math.min(rate*hours,st.rem,left);SITE.rate=rate;if(a<=0){if(left<.001){SITE.rate=0;SITE.msg='積む場所がいっぱいです'+(S.bulk||RS.rad?'':'（鉱石箱を置くと、もっと積めます）');}return;}
+  INV[s.res]=(INV[s.res]||0)+a;st.rem-=a;const h=Math.min(left,st.rem)/rate;SITE.msg=(mac>=hand?'採掘中':'手掘り中')+`：毎時${rate<1?Math.round(rate*100)/100:Math.round(rate*10)/10}t・${left<st.rem?'満杯':'掘り終わる'}まで約${h<1?Math.max(1,Math.round(h*60))+'分':Math.round(h)+'時間'}`;
+  if(s.rock){ORED[s.rid]=Math.round(st.rem*1e3)/1e3;if(st.rem<.05){delete s.rock.ore;for(const l of[0,1])RKC1.delete(s.rock.x+','+s.rock.z+','+l);SITE.rk=null;TER.dirty=true;toast('岩の鉱石を掘り尽くしました');}}}

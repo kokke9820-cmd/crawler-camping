@@ -1757,10 +1757,10 @@ function calcStats(){
   let lift=0,rate=0,cranes=0;for(const o of items){const c=CR[o.t];if(!c)continue;const z=wszOf(o);cranes++;lift=Math.max(lift,c[0]*z*z);rate+=c[1]*z;}
   // 採掘：ドリル1基に6t/時。アウトリガーはドリル1基に2基が目安で、足りないと遅くなる（0基で半分）。2基以上でクレーンも安定する
   const drills=items.filter(o=>o.t==='drill').length,outr=items.filter(o=>o.t==='outrig').length,hoppers=items.filter(o=>o.t==='hopper').length;
-  let arms=0,armMine=0,armDig=0;for(const o of items){const a=ITEMS[o.t].arm;if(a){arms++;armMine+=a[0];armDig+=a[1];}}
-  const mineRate=Math.round(((drills?drills*6*(0.5+0.5*Math.min(1,outr/(2*drills))):0)+armMine)*10)/10;if(outr>=2)lift=Math.round(lift*1.25);
+  let arms=0,armDig=0;for(const o of items){const a=ITEMS[o.t].arm;if(a){arms++;armDig+=a[1];}}
+  const mineRate=typeof PXF==='undefined'?[0,0,0]:[0,1,2].map(i=>Math.round(oreRate(i,true,true)*10)/10);if(outr>=2)lift=Math.round(lift*1.25);
   const bigLoad=cranes?big:0,full=(bigLoad*14+small*1.5+bulk+liquid*0.9+radCap);
-  const cargo={radCap,bulk:Math.round(bulk),liquid:Math.round(liquid),drills,outr,hoppers,mineRate,arms,armMine,armDig,big:Math.round(big*10)/10,small:Math.round(small*10)/10,cranes,lift,rate:Math.round(rate*10)/10,loadMin:(cranes?Math.round((big*4+small*1.5)/Math.max(0.5,rate)):Math.round(small*3))+Math.round(bulk*(hoppers?0.4:cranes?1.2:3)+liquid*0.3),fullWt:Math.round(full*10)/10};
+  const cargo={radCap,bulk:Math.round(bulk),liquid:Math.round(liquid),drills,outr,hoppers,mineRate,arms,armDig,bag:cyFrame()?.2:1,big:Math.round(big*10)/10,small:Math.round(small*10)/10,cranes,lift,rate:Math.round(rate*10)/10,loadMin:(cranes?Math.round((big*4+small*1.5)/Math.max(0.5,rate)):Math.round(small*3))+Math.round(bulk*(hoppers?0.4:cranes?1.2:3)+liquid*0.3),fullWt:Math.round(full*10)/10};
   // 重心は上のもとの数字のまま。車両の重さは WTK の割合を掛けた物（細い骨組みの二輪・トライクは、もとから軽いのでそのまま）
   const K=WTK,szN=L*W*.5+rooms+balc*.3+(Array.isArray(CFG.bk)?CFG.bk.reduce((a,b)=>a+Math.abs((b.a||0)*(b.b||0)*(b.h||0)),0)*K.bk:0),wSz=cyFrame()?wBase+wRm+wDk:K.size*Math.pow(szN,K.pow),wReal=cyFrame()?wt:wSz+wIt*K.item+(wt-wBase-wRm-wDk-wIt)*K.arm;
   STATS={cargo,fire,defense,armF,weight:wReal,wSz,szN,cx,cz,nx,nz,pitch:-nx*0.09,roll:nz*0.12,sup,dem,cf,beds,has,rooms,balc,floors,unreach};
@@ -1785,7 +1785,7 @@ function renderSide(){
   if(bal>=0.28)warns.push('重心が偏り、車体が傾いています');
   if(tireMode()&&!tirePts().length)warns.push('タイヤがありません（外観の「足回り」で置けます）');if(!TK.rows.length&&!legMode()&&!tireMode())warns.push('履帯がありません（外観の「履帯」タブで置けます）');
   if(s.cargo.big&&!s.cargo.cranes)warns.push('大型コンテナを積み下ろしするクレーンがありません（大型の荷は積めません）');
-  if((s.cargo.drills||s.cargo.arms)&&!s.cargo.bulk)warns.push('掘った鉱石をためる場所がありません（「採掘」の鉱石ホッパーか、「積荷」の鉱石箱を置きましょう）');
+  if((s.cargo.drills||s.cargo.arms)&&!s.cargo.bulk)warns.push('鉱石箱がないので、袋に'+s.cargo.bag+'tしか積めません（「積荷」の鉱石箱か、「採掘」の鉱石ホッパーを置きましょう）');
   if(s.cargo.drills&&s.cargo.outr<2*s.cargo.drills)warns.push(`アウトリガーが足りず、掘る速さが落ちています（ドリル1基に2基が目安。いま${s.cargo.outr}基）`);
   if(s.cargo.bulk&&!s.cargo.hoppers&&!s.cargo.cranes)warns.push('鉱石を積み下ろしするコンベア（鉱石ホッパー）かクレーンがありません');
   if(s.fire.weapons&&!s.fire.seats)warns.push('火器を操作する火器管制席がありません（持ち場のタブ）');
@@ -1818,7 +1818,7 @@ function renderSide(){
   <div class="row"><span>ばら積み（鉱石）／液体</span><b>${s.cargo.bulk} t／${s.cargo.liquid} kL</b></div>
   ${s.cargo.radCap?`<div class="row"><span>遮蔽コンテナ（放射性物質）</span><b>${s.cargo.radCap} t</b></div>`:''}
   ${Object.keys(INV).some(k=>INV[k]>=0.05)?`<div class="row"><span>積荷の中身</span><b>${Object.entries(INV).filter(([k,v])=>v>=0.05&&RES[k]).map(([k,v])=>RES[k].name+' '+(Math.round(v*10)/10)+RES[k].unit).join('、')}</b></div><div class="row"><span>積荷の値打ち（ハルシャで）</span><b>${invValue('ハルシャ').toLocaleString()} Cr</b></div>`:''}
-  ${s.cargo.drills||s.cargo.arms?`<div class="row"><span>採掘</span><b>${s.cargo.mineRate} t/時（ドリル${s.cargo.drills}・腕${s.cargo.arms}・脚${s.cargo.outr}）</b></div>`:''}
+  ${s.cargo.drills||s.cargo.arms?`<div class="row"><span>採掘（地表／岩肌／地下）</span><b>${s.cargo.mineRate.join('／')} t/時</b></div>`:''}
   <div class="row"><span>クレーン</span><b>${s.cargo.cranes?s.cargo.cranes+'基・最大'+s.cargo.lift+'t':'なし（小口のみ）'}</b></div>
   <div class="row"><span>積み下ろしの目安</span><b>${s.cargo.loadMin}分</b></div>
   <div class="row"><span>満載時の速度</span><b>${Math.round(vehSpeed(s.cargo.fullWt))} km/h（+${s.cargo.fullWt}t）</b></div>`,

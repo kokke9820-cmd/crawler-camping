@@ -18,6 +18,7 @@ details{border:1px solid var(--ln);border-radius:8px;margin-top:8px;padding:0 12
 <div class="bar"><button id="try"></button><button id="copy">変えた所をコピー</button><button id="reset">全部元に戻す</button><span id="st" role="status"></span></div>
 <h2>検査</h2><ul id="chk"></ul>
 <h2>食べ物のもうけ（1食あたり）</h2><p>運ぶ日数のめやすは4日。買値は、信用も経理の人もないときの値段です。</p><div class="sc"><table id="food"></table></div>
+<h2>鉱石の入れ物ともうけ（1回分）</h2><p>鉄を満杯にして売ったお金です。街が満額で買う量を超えた分は半値で数えています。</p><div class="sc"><table id="ore"></table></div>
 <h2>街ごとの売値</h2><p>元の値段に街の倍率を掛けた値段です。緑は元の1.5倍以上、赤は0.75倍以下。倍率の数字は「倍率を変える」で直せます。</p>
 <div style="margin:8px 0"><button id="mode"></button></div><div class="sc"><table id="goods"></table></div>
 <h2>費用・仕事・機材</h2><div id="etc"></div>
@@ -31,12 +32,13 @@ for(const p in E.d)if(PXE.at(p)===undefined)delete E.d[p];else PXE.at(p,E.d[p]);
 const inp=(p,l)=>{const v=PXE.at(p);return v===undefined?'<span>禁止</span>':`<input type="number" min="0" step="any" data-p="${p}" aria-label="${l}" value="${v}" class="${p in E.d?'ch':''}">`;};
 const N={deal:{t:'売り買い',buy:'買うときの倍率',acctSell:'経理1人の得（売る）',acctBuy:'経理1人の得（買う）',rep:'信用10ごとの値引き',floor:'金属を売ってくれる下限（元の何倍）',back:'満額に戻る日数'},dry:{t:'水不足',len:'続く日数',mul:'水の値段の倍率',food:'食べ物の値段の倍率',cut:'売ってくれる飲料水の量'},
  cost:{t:'作る・保存する費用',wage:'担当の人の日給',farm:'栽培係1人が育てる食数（1日）',cook:'調理師1人が作る食数（1日）',water:'作物1食に使う水（kL）',cold:'冷蔵（1食1日）',freeze:'冷凍（1食1日）',filter:'ろ材1枚',purify:'街の浄化の料金（飲料水の何倍）',dry:'街に干し肉を頼む（1食）',trip:'運ぶ日数のめやす',hunt:'狩りのめやす（0 燃料と手間・1 肉の食数）'},
+ ore:{t:'鉱石の入れ物（t 積める量・p 値段）'},mine:{t:'採掘の道具の速さ（1時間に掘るt。0 地表・1 岩肌・2 地下）'},mineX:{t:'採掘のそのほか',z:'大きさごとの速さの倍率',p:'大きさごとの値段の倍率',deep:'地下の鉱脈の量の倍率',bag:'箱なしで袋に積める量（t）',hard:'手で掘れる珍しさの上限',rock:'荒野の岩1つの量（0 小さい・1 大きい）'},
  make:{t:'作る物の材料',jerky:'干し肉',dish:'合わせ料理'},job:{t:'仕事の報酬（0 基本・1 1kmごと）'},mul:{t:'ギルドのランクごとの報酬の倍率'},fix:{t:'修理',hp:'耐久1',part:'壊れた部品1つ'},hire:{t:'乗組員の日給',min:'いちばん安い',add:'ばらつき',rare:'めずらしい腕前の上乗せ'},start:{t:'旅の始まり',cr:'所持金',loan:'借金'},
- base_:{t:'車体（1マス）と寝床'},item:{t:'置く機材'},cargo:{t:'積荷の入れ物',big:'大型タンク・大型の鉱石箱',tankW:'横長の液体タンク',tank:'液体タンク',bulk:'鉱石箱',rad:'遮蔽コンテナ',box:'大きいコンテナ',small:'小さいコンテナ',deck:'荷台1マス',rack:'ケースの棚'},eng:{t:'エンジン'},
+ base_:{t:'車体（1マス）と寝床'},item:{t:'置く機材'},cargo:{t:'積荷の入れ物',big:'大型タンク・大型の鉱石箱',tankW:'横長の液体タンク',tank:'液体タンク',rad:'遮蔽コンテナ',box:'大きいコンテナ',small:'小さいコンテナ',deck:'荷台1マス',rack:'ケースの棚'},eng:{t:'エンジン'},
  gun:{t:'武器',mg:'機関銃',ac:'機関砲',he:'大砲',mortar:'迫撃砲',missile:'ミサイル',rail:'レールガン',laser:'レーザー'},gunX:{t:'特別な武器',rws:'小型の遠隔機銃',he100:'大きな大砲',he70:'中くらいの大砲'},gear:{t:'足回り',track:'履帯',tire:'大型タイヤ',two:'二輪',three:'トライク',tri:'三角の履帯',leg:'脚',biped:'二足',bipedT:'履帯の足の二足'},
  wall:{t:'壁の棚と側面の砲',caserack:'ケースの棚',jerry:'燃料缶の棚',overhang:'張り出しの棚',sponson:'側面の砲'},arm:{t:'腕の武装'},tier:{t:'家具の見た目を上げる（1マス）',0:'ありあわせへ',1:'ふつうへ',2:'上等へ',3:'特注へ'}};
-const nm=(s,k)=>s==='item'?PX.itemName[k]||k:s==='eng'?PX.eng[k][0]:s==='job'?PX.jobName[k]||k:s==='mul'?'ランク '+k:(N[s][k]||k);
-function leaves(o,p,l){return Object.keys(o).flatMap(k=>{const v=o[k],q=p+'.'+k,t=l(k);return typeof v==='number'?[[q,t]]:v&&typeof v==='object'?leaves(v,q,x=>t+' '+({use:'材料',veg:'作物',meat:'生肉',shio:'塩',keep:'できる割合',cook:'手間',water:'ただの水',lake:'湖の水',dirty:'汚れた水',salt:'塩水'}[x]||x)):[];});}
+const nm=(s,k)=>s==='item'?PX.itemName[k]||k:s==='ore'?PX.ore[k].n:s==='mine'?(k==='hand'?'手掘り1人':PX.itemName[k]||k):s==='eng'?PX.eng[k][0]:s==='job'?PX.jobName[k]||k:s==='mul'?'ランク '+k:(N[s][k]||k);
+function leaves(o,p,l){return Object.keys(o).flatMap(k=>{const v=o[k],q=p+'.'+k,t=l(k);return typeof v==='number'?[[q,t]]:v&&typeof v==='object'?leaves(v,q,x=>t+' '+({use:'材料',veg:'作物',meat:'生肉',shio:'塩',keep:'できる割合',cook:'手間',water:'ただの水',lake:'湖の水',dirty:'汚れた水',salt:'塩水',t:'積める量',p:'値段'}[x]||x)):[];});}
 function etc(){let h='';for(const s in N){if(s==='base_'){h+=`<details><summary>${N[s].t}</summary><div class="gr">${[['hull','車台'],['room','部屋'],['deck','デッキ'],['bed','寝床1人分']].map(([k,t])=>`<label>${t} ${inp(k,t)}</label>`).join('')}</div></details>`;continue;}
   h+=`<details${s==='cost'?' open':''}><summary>${N[s].t}</summary><div class="gr">${leaves(PX[s],s,k=>nm(s,k)).map(([p,t])=>`<label><span>${t.replace(/ 1$/,s==='eng'?'':' 1')}</span> ${inp(p,t)}</label>`).join('')}</div></details>`;}$('etc').innerHTML=h;}
 function goods(){$('mode').textContent=MODE?'値段を見る':'倍率を変える';let h='<tr><th>品物</th><th>元の値段</th><th>満額の量</th>'+PX.towns.map(t=>'<th>'+t+'</th>').join('')+'</tr>',g='';
@@ -46,7 +48,8 @@ function calc(){const C=PXF.check(),bad=C.filter(x=>!x[0]).length,n=Object.keys(
   $('st').innerHTML=(bad?`<b class="lo">直す所 ${bad}件</b>`:'<b class="hi">検査は全部 ok</b>')+(n?`・変えた数字 ${n}個`:'・変えた数字はありません');$('try').textContent=E.try?'ゲームで試し中（押すとやめる）':'変えた数字をゲームで試す';$('try').className=E.try?'on':'';
   if(!MODE)document.querySelectorAll('[data-c]').forEach(d=>{const [t,k]=d.dataset.c.split('|'),v=PXF.at(t,k);d.textContent=v==null?'禁止':v;});
   let h='<tr><th>食べ物</th><th>作る費用</th><th>売値（いちばん安い街〜高い街）</th><th>冷やす費用（4日）</th><th>いちばんもうかる道</th><th>残るお金</th></tr>'.replace('4日',PX.cost.trip+'日');
-  for(const k of ['food',...PXF.food]){const L=PX.towns.map(c=>PXF.at(c,k)).filter(v=>v!=null),q=PXF.route(k,PX.cost.trip);h+=`<tr><td>${PX.goods[k].n}</td><td>${k==='food'?'買うだけ':'約'+r1(PXF.cost(k))}</td><td>${Math.min(...L)}〜${Math.max(...L)}</td><td>${r1(PXF.store(k,PX.cost.trip))}</td><td>${q.from}（${q.buy}）→ ${q.to}（${q.sell}）</td><td class="${q.g>0?'hi':'lo'}">${q.g>0?'+':''}${r1(q.g)}</td></tr>`;}$('food').innerHTML=h;}
+  for(const k of ['food',...PXF.food]){const L=PX.towns.map(c=>PXF.at(c,k)).filter(v=>v!=null),q=PXF.route(k,PX.cost.trip);h+=`<tr><td>${PX.goods[k].n}</td><td>${k==='food'?'買うだけ':'約'+r1(PXF.cost(k))}</td><td>${Math.min(...L)}〜${Math.max(...L)}</td><td>${r1(PXF.store(k,PX.cost.trip))}</td><td>${q.from}（${q.buy}）→ ${q.to}（${q.sell}）</td><td class="${q.g>0?'hi':'lo'}">${q.g>0?'+':''}${r1(q.g)}</td></tr>`;}$('food').innerHTML=h;
+  $('ore').innerHTML='<tr><th>入れ物</th><th>積める量</th><th>値段</th><th>ハルシャで売る</th><th>ヴァラで売る</th><th>元が取れる回数（ヴァラ）</th></tr>'+[['袋（入れ物なし）',PX.mineX.bag,0],...PXF.box()].map(b=>{const v=PXF.lot('鉄塔市ヴァラ','iron',b[1]);return`<tr><td>${b[0]}</td><td>${b[1]}t</td><td>${b[2].toLocaleString()}</td><td>${Math.round(PXF.lot('ハルシャ','iron',b[1])).toLocaleString()}</td><td class="hi">${Math.round(v).toLocaleString()}</td><td>${b[2]?r1(b[2]/v)+'回':'—'}</td></tr>`;}).join('');}
 document.addEventListener('input',e=>{const p=e.target.dataset&&e.target.dataset.p;if(!p)return;const v=parseFloat(e.target.value);if(!(v>=0&&isFinite(v)))return;PXE.at(p,v);if(v===orig(p))delete E.d[p];else E.d[p]=v;e.target.classList.toggle('ch',p in E.d);save();calc();});
 document.addEventListener('change',e=>{const p=e.target.dataset&&e.target.dataset.p;if(p)e.target.value=PXE.at(p);});
 $('mode').onclick=()=>{MODE=1-MODE;goods();};$('try').onclick=()=>{E.try=E.try?0:1;save();calc();};
