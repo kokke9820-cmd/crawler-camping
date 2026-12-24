@@ -1,7 +1,7 @@
 /* ==== 仕事とお金と腕前（設計の段階4。作者が選択 2026-12-20：働きのある物だけ有料・機材を買えば仕事が開く・借金は約1時間・仕事で使った腕前が伸びる） ====
    値段・報酬・費用の数字は、全部 js/price.js の表にある。旅のときだけ効く（自由に車両を作る画面と試験モードでは無料）。いちばん最後に読む。
    工房の買い物：変えている間は払わない。「▶ 運転」で出発するときに、前に払った姿と比べて、増えた物は値段どおり、減った物は半額で計算する。 */
-const EC={job:PX.job,back:PX.deal.back,rank:PX.rank,mul:PX.mul,near:PX.near,rankUp:PX.rankUp,skill:PX.skill,hull:PX.hull,room:PX.room,deck:PX.deck,bed:PX.bed,item:PX.item,gun:PX.gun,gear:PX.gear,gearT:PX.gearT,wall:PX.wall,arm:PX.arm,cargo:PX.cargo,gunX:PX.gunX,
+const EC={job:PX.job,back:PX.deal.back,rank:PX.rank,mul:PX.mul,near:PX.near,rankUp:PX.rankUp,skill:PX.skill,hull:PX.hull,room:PX.room,deck:PX.deck,bed:PX.bed,item:PX.item,gun:PX.gun,gear:PX.gear,gearT:PX.gearT,wall:PX.wall,arm:PX.arm,ram:PX.ram,cargo:PX.cargo,gunX:PX.gunX,
   full:Object.fromEntries(Object.entries(PX.goods).filter(([k,g])=>g.full!=null).map(([k,g])=>[k,g.full]))};
 GRANKN.splice(0,5,...EC.rank);
 /* ---- 掘った金属の売値は街で大きく違う（作者の指示 2026-12-24。倍率は js/price.js）。ここは交易の画面に出す街の説明 ---- */
@@ -122,6 +122,7 @@ function ecCount(o,gear){const R={},add=(k,n,p,nm)=>{if(!n||!p)return;const e=R[
   for(const it of o.items||[]){const D=ITEMS[it.t];if(!D)continue;const z=it.sz||1,p=ecItem(it.t,z);if(p)add('i:'+it.t+':'+z,D.cargo?cargoN(it):1,p,D.name+(z>1?'（'+['','小','中','大'][z]+'）':''));}
   for(const e of C.engines||[]){const D=ENGINES[e.t];if(D)add('e:'+e.t,1,D.price,D.name);}
   for(const s of C.bs||[])if(typeof isWpnS==='function'&&isWpnS(s)){const t=EDGET[s.e].w,z=s.sz||1;add('i:'+t+':'+z,1,ecItem(t,z),ITEMS[t].name+(z>1?'（'+['','小','中','大'][z]+'）':''));}
+  for(const s of C.bs||[]){const m=/^tAtt_rm_(\w+)$/.exec(s&&s.e||''),k=m&&m[1];if(k&&EC.ram[k]){const z=s.sc||1;const w=rmWf(s);add('r:'+k+':'+z+(w!==1?':'+w:''),1,Math.round(EC.ram[k]*Math.max(.1,z*z)*w/100)*100,RMK[k].n+(z!==1?'（'+z+'倍）':'')+(w!==1?'（幅広）':''));}}
   for(const p of C.arms&&C.arms.P||[])if(EC.arm[p.k])add('a:'+p.k,1,EC.arm[p.k],'腕の武装');
   (o.A||[]).forEach(m=>m.forEach(([,v])=>{const p=v&&EC.wall[v.st];if(p){const z=v.st==='sponson'?v.sz||1:1;add('w:'+v.st+':'+z,1,p*z*z,v.st==='sponson'?'側面の砲':'壁の荷物棚');}}));
   (o.S||[]).forEach(m=>m.forEach(([,v])=>{if(v&&v.wa)for(const b of v.wa)for(const id of b||[])if(WARM[id]&&WARM[id].cat==='rack')add('rackw',1,EC.cargo.rack,'ケースの棚');}));
@@ -141,7 +142,7 @@ const ecSum=L=>Math.round(L.reduce((a,x)=>a+x.c,0));
    買う物の代金の半分まで、積んでいるインゴットで払える。値打ちは元の値段の1.2倍（PX.smelt.mat）＝売るより少し得。使い道は金属で分ける：
    鉄＝車体・入れ物・クレーン・採掘の装置、銅＝エンジンと設備、合金＝武装と足回り、銀とレアメタル＝電子機器 */
 const EC_ELEC=['radar','radarcon','commroom','commseat','tradeterm','weather','cctv','gunner','periscope','mast','shipmast','bridgetower','orelab','battery','lookout','mineseat','craneseat','enginemon'];
-const ecMatOf=k=>{const [a,t]=k.split(':'),D=ITEMS[t];if(a==='g'||a==='a'||t==='sponson')return'alloy';if(a==='e')return'copper';if(a!=='i'||!D)return'iron';if(EC_ELEC.includes(t))return'elec';if(typeof WSTAT!=='undefined'&&WSTAT[t])return'alloy';return D.cargo||D.tab==='クレーン'||D.tab==='採掘'||D.use&&D.use.kind==='sleep'?'iron':'copper';};
+const ecMatOf=k=>{const [a,t]=k.split(':'),D=ITEMS[t];if(a==='g'||a==='a'||a==='r'||t==='sponson')return'alloy';if(a==='e')return'copper';if(a!=='i'||!D)return'iron';if(EC_ELEC.includes(t))return'elec';if(typeof WSTAT!=='undefined'&&WSTAT[t])return'alloy';return D.cargo||D.tab==='クレーン'||D.tab==='採掘'||D.use&&D.use.kind==='sleep'?'iron':'copper';};
 // 使えるインゴット：[{k 名札, t 量, c 引けるお金}]。s＝下取りを引いたあとの代金（素材でお金は戻らない）
 function ecMats(L,s){const need={},R=[];let rem=Math.max(0,s);for(const x of L)if(x.c>0){const g=ecMatOf(x.k);need[g]=(need[g]||0)+x.c*PX.smelt.max;}
   for(const g in need)for(const m of g==='elec'?['silver','rare']:[g]){const k=PXF.ing(m),v=PRICE[k]*PX.smelt.mat,c=Math.min((INV[k]||0)*v,need[g],rem);if(c<1)continue;need[g]-=c;rem-=c;R.push({k,t:c/v,c});}return R;}
@@ -178,7 +179,7 @@ function ecBtn(){const on=ecOn()&&ECO&&ECO.base&&!DRIVE.on;let t='';if(on){const
 {const e0=setEditMode;setEditMode=function(){const r=e0.apply(this,arguments);ecBtn();return r;};}
 {const s0=stopDrive;stopDrive=function(){const r=s0.apply(this,arguments);ecBtn();return r;};}
 // 部品のボタンに値段を出す
-const ecTool=t=>{if(t==='paintRoom')return ecCr(EC.room)+'/マス';if(t==='hullAdd')return ecCr(EC.hull)+'/マス';const v=ITEMS[t]?ecItem(t,ITEMS[t].wsz?WEAPSZ:1):0;return v?ecCr(v):'';};
+const ecTool=t=>{if(t==='paintRoom')return ecCr(EC.room)+'/マス';if(t==='hullAdd')return ecCr(EC.hull)+'/マス';const v=ITEMS[t]?ecItem(t,ITEMS[t].wsz?WEAPSZ:1):EC.ram[rmK({e:t})]||0;return v?ecCr(v):'';};
 {const b0=buildPalette;buildPalette=function(){const r=b0.apply(this,arguments);if(ecOn())document.querySelectorAll('#items button[data-tool]').forEach(b=>{const t=b.dataset.tool,v=t.startsWith('eng_')&&ENGINES[t.slice(4)]?ecCr(ENGINES[t.slice(4)].price):ecTool(t);if(!v||b.querySelector('.ecp'))return;const s=document.createElement('small');s.className='ecp';s.style.color='#ffe08a';s.textContent=v;b.appendChild(s);});return r;};}
 bpCost=function(data){try{const o=JSON.parse(data),C=o.CFG||{},k=C.legs&&C.legs.on?'leg':C.tires&&C.tires.on?'tire':'track';return Math.round(ecTotal(ecCount(o,[k,(o.L||8)*(o.W||4)*10]))/10)*10;}catch(e){return 0;}};
 

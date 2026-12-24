@@ -5034,7 +5034,7 @@ function cbStep(dt){const O=CB.opp;if(!O||!DRIVE.on)return;const me=cbMe();if(!m
     if(O.lg){O.ph+=(Math.abs(mv)+turn)/O.cyc*(mv<-1e-4?-1:1);O.still=Math.abs(mv)+turn>1e-3*dt*60?0:O.still+dt;}
     const k=O.lg?(O.still>0.4?O.N:Math.floor(((O.ph%1)+1)%1*O.N)%O.N):Math.floor((((O.trav/O.P)%1)+1)%1*O.N)%O.N;O.ops=O.frames[k];}
   if(TC.loc){const L0=TC.loc;O.x=clamp(O.x,L0.x0+6,L0.x0+TC.LEN-6);O.z=clamp(O.z,L0.z0+6,L0.z0+TC.WID-6);}
-  {const nd=Math.hypot(VEH.x-O.x,VEH.z-O.z),mn=Math.max(L,W)/2+Math.max(O.L,O.W)/2+2;if(nd<mn){const k=(mn-nd)/(nd||1);O.x-=(VEH.x-O.x)*k;O.z-=(VEH.z-O.z)*k;O.v*=0.5;}}
+  rmTouch(O,dt); // 車両どうしの当たり・体当たりの傷み（js/ram.js）
   O.y+=(groundH(O.x,O.z)-O.y)*Math.min(1,dt*6);
   {const ex=Math.cos(O.h),ez=Math.sin(O.h),hl=O.hl||2,hw=O.hw||1,f=groundH(O.x+ex*hl,O.z+ez*hl),b=groundH(O.x-ex*hl,O.z-ez*hl),zp=groundH(O.x-ez*hw,O.z+ex*hw),zn=groundH(O.x+ez*hw,O.z-ex*hw);
     let pt=Math.atan((f-b)/(2*hl)),rl=-Math.atan((zp-zn)/(2*hw));
@@ -5824,7 +5824,7 @@ function catItemT(o){const d=ITEMS[o.t];if(!d)return{};if(d.cockpit)return{ext:[
   if(d.cat==='屋外'||d.cat==='装備')return{ext:['装備']};if(d.cat==='支え')return{ext:['支え']};return{ext:d.ext?['装備']:[],int:[d.cat||'構造']};}
 const CATW={arm:'壁の装甲',part:'壁のパーツ',hatch:'壁のハッチ',lift:'昇降部',rack:'ケースの棚',acc:'付属品'};
 const catWarmT=id=>{const w=WARM[id]||{},b=WARM[w.base]||{};return{ext:[CATW[w.cat||b.cat||'arm']||'壁の装甲']};};
-const catAttT=st=>{const r=spParse(st);return{ext:[r&&r.g&&SPG[r.g]?SPG[r.g].tab:r&&r.g&&r.g.tab||'壁の装甲']};};
+const catAttT=st=>{if(/^rm_/.test(st))return{ext:['武装']};/* ラム（js/ram.js） */const r=spParse(st);return{ext:[r&&r.g&&SPG[r.g]?SPG[r.g].tab:r&&r.g&&r.g.tab||'壁の装甲']};};
 function catBsT(s){if(isWpnS(s))return{ext:['武装']};const E=EDGET[s.e]||{};return E.warm!=null?catWarmT(E.warm):E.layer==='att'?catAttT(E.st):{ext:['壁の装甲']};}
 const catWallT=c=>c.kind==='wa'?catWarmT(c.id):c.kind==='att'?catAttT(c.v.t):{ext:['壁の装甲']};
 function catEdgeT(v){const st=String(v.st||'');if(v.t==='window')return{ext:['窓'],int:['壁・扉']};return{ext:st.startsWith('dh')?['ハッチ']:st.startsWith('wh_')?['壁のハッチ']:[],int:['壁・扉']};}

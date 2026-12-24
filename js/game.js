@@ -1481,7 +1481,7 @@ function funcRender(){const p=document.getElementById('funcp');if(!p||p.style.di
   h+=row('outrig','🦵 アウトリガー（脚を下ろす）',S.outr>0,DEP.g.outrig.on,st(DEP.g.outrig)+'・ドリルとクレーンが安定');
   h+=row('drill','⛏ 掘削ドリル（資源を掘る）',S.drills>0,DEP.g.drill.on,st(DEP.g.drill)+(S.outr?'':'・脚が無いと速さ半分'));
   h+=row('hopper','⇗ コンベア（鉱石の積み下ろし）',S.hoppers>0,DEP.g.hopper.on,st(DEP.g.hopper));
-  h+=row('arms',S.arms||oreClaw()?'🦾 建設機械の腕と手掘り（岩を掘る・砕く）':'🦾 手掘り（乗組員がつるはしで少しだけ掘る）',S.arms>0||oreClaw()||crew.length>0,DEP.arms,DEP.arms?SITE.rate>0?'掘っています（毎時'+Math.round(SITE.rate*10)/10+'t）':'ここでは掘れる物がありません':'止めています');
+  h+=row('arms',S.arms||oreClaw()?'🦾 据え付けの建設機械と手掘り（岩を掘る・砕く）':'🦾 手掘り（乗組員がつるはしで少しだけ掘る）',S.arms>0||oreClaw()||crew.length>0,DEP.arms,DEP.arms?SITE.rate>0?'掘っています（毎時'+Math.round(SITE.rate*10)/10+'t）':'ここでは掘れる物がありません':'止めています');
   h+=row('dig','🏛 発掘（遺跡・残骸から掘り出す）',S.cranes>0||S.drills>0||S.arms>0,DEP.dig,DEP.dig?'発掘しています':'止めています');
   h+=`<div style="display:flex;gap:6px;margin-top:6px"><button data-fn="all" ${moving?'disabled':''} style="flex:1;padding:6px">すべて格納</button><button data-fn="close" style="flex:1;padding:6px">閉じる</button></div>
     <div style="font-size:12px;color:var(--dim);margin-top:4px;line-height:1.5">止まっているときだけ動かせます。走り出すと、すべて格納してから動きます。</div>`;
@@ -1835,7 +1835,7 @@ function tutJob(){const H=MAP.cities[0],T=cityByName(TUTTO),d=Math.hypot(T.x-H.x
   document.getElementById('cyTitle').textContent=pg==='guild'?c.name+'　流れ者ギルド本部':c.name;document.getElementById('cyDesc').textContent=CITYDESC[c.name]||c.desc;
   document.getElementById('cyMoney').innerHTML=`所持金 <b>${Math.floor(CR).toLocaleString()}</b> Cr`;const body=document.getElementById('cyBody'),foot=document.getElementById('cyFoot');
   const say=t=>`<div style="margin:0 0 10px;line-height:1.75"><span style="color:var(--ac);font-weight:700">${RITA}</span><br>${t}</div>`;
-  if(pg==='tutdone'){body.innerHTML=say(`（無線）「届いたって連絡が来たよ。よくやったね、${crew.find(x=>x.hero)?.name||'あんた'}。これであんたは『駆け出し』だ。<br>今日からは、どの街の掲示板でも仕事を受けられる。仕事は3つまで抱えられるから、行き先の近い仕事をまとめて受けると稼ぎやすいよ。<br>稼いだら、街の『改造』で機材を買うといい。寝床を買えば人を、クレーンを買えばコンテナを運べるようになる。採掘の腕と鉱石箱があれば、資源を掘って売れるよ。鉄や銅は、大きな炉のある鉄塔市ヴァラがいちばん高く買う。鉱山のクラーゾじゃ捨て値さ。<br>借金はギルドのある街（ハルシャ・鉄塔市ヴァラ・チャルカム）の『依頼』の画面で返せる。……じゃあ、いい旅を」`);
+  if(pg==='tutdone'){body.innerHTML=say(`（無線）「届いたって連絡が来たよ。よくやったね、${crew.find(x=>x.hero)?.name||'あんた'}。これであんたは『駆け出し』だ。<br>今日からは、どの街の掲示板でも仕事を受けられる。仕事は3つまで抱えられるから、行き先の近い仕事をまとめて受けると稼ぎやすいよ。<br>稼いだら、街の『改造』で機材を買うといい。寝床を買えば人を、クレーンを買えばコンテナを運べるようになる。据え付けショベルと鉱石箱があれば、資源を掘って売れるよ。鉄や銅は、大きな炉のある鉄塔市ヴァラがいちばん高く買う。鉱山のクラーゾじゃ捨て値さ。<br>借金はギルドのある街（ハルシャ・鉄塔市ヴァラ・チャルカム）の『依頼』の画面で返せる。……じゃあ、いい旅を」`);
     foot.innerHTML='<button class="go" id="ngTop">街のメニューへ</button>';foot.querySelector('#ngTop').onclick=()=>{CITYUI.page='top';renderCity();};return;}
   const hero=crew.find(x=>x.hero)||crew[0],tj=tutJob(),k=CITYUI.gk||0;
   const L=[`「流れ者ギルド、ハルシャ本部へようこそ。……見ない顔だね。登録に来たのかい？」`,
