@@ -1,0 +1,95 @@
+/* ==== 値段と費用の表（作者の指示 2026-12-24「売値とかコスト関係は専用の計算システムで、全ての貨物や販売物を一斉管理できるように」） ====
+   売り物・運ぶ仕事・機材・エンジン・水と食べ物の費用は、全部ここだけに書く。値段を決める計算もここにまとめる（ゲームの中の物は使わない）。
+   ゲーム（econ.js の前に読む）と、値段の管理表 nedan.html の両方が読む。変えたら nedan.html の「検査」が全部 ok になることを確かめる（tenken も調べる）。 */
+const PX={
+towns:['ハルシャ','ドレン交易所','塩湖のケル','鉄塔市ヴァラ','南の検問所','チャルカム','ガルナ','タリアリ','クラーゾ','ルーメ'],
+/* 売り物：n 名前・u 単位・base 元の値段（1単位のCr）・full 1つの街が満額で買う量（null はいくらでも）・m 街ごとの倍率（上の街の順。null は持ち込み禁止） */
+goods:{
+  // 食べ物と水
+  food:{n:'保存食',u:'食',g:'食べ物と水',base:8,full:null,m:[1.1,1,1,1.4,1.2,.6,1.6,1.4,1.7,1.4]},
+  veg:{n:'作物',u:'食',g:'食べ物と水',base:7,full:100,m:[1.3,1,.9,1.7,1.2,.5,1.6,1.1,1.8,1.4]},
+  meat:{n:'生肉',u:'食',g:'食べ物と水',base:14,full:60,m:[1,1,1.2,1.5,1,.9,.8,.8,1.5,1.4]},
+  jerky:{n:'干し肉',u:'食',g:'食べ物と水',base:30,full:60,m:[1,1,1.2,1.5,1,.9,.8,.8,1.5,1.4]},
+  dish:{n:'合わせ料理',u:'食',g:'食べ物と水',base:20,full:60,m:[1.1,1,1,1.6,1.1,.8,1.2,.95,1.7,1.4]},
+  shio:{n:'塩',u:'kg',g:'食べ物と水',base:6,full:40,m:[1,1,.3,1,.8,1.2,1.5,1.4,1.4,1.2]},
+  drink:{n:'飲料水',u:'L',g:'食べ物と水',base:3,full:40,m:[1.3,.9,.45,1.6,1.1,.35,1.9,1.7,2,.9]},
+  water:{n:'ただの水',u:'kL',g:'食べ物と水',base:60,full:20,m:[1.3,.9,.45,1.6,1.1,.35,1.9,1.7,2,.9]},
+  // 燃料と部品
+  fuel:{n:'燃料',u:'kL',g:'燃料と部品',base:45,full:null,m:[1,.9,1,.85,1.3,1,1,1,1,1]},
+  spare:{n:'予備部品',u:'t',g:'燃料と部品',base:60,full:null,m:[1,.9,1,1,1,1,1,1,1,1]},
+  oil:{n:'原油',u:'kL',g:'燃料と部品',base:60,full:30,m:[1,.9,1,1,1.5,1,1,1,1,1]},
+  // 掘った物・回収した物
+  iron:{n:'鉄',u:'t',g:'掘った物・回収した物',base:30,full:40,m:[1.8,1,.5,4,.7,.5,.6,.5,.2,.7]},
+  copper:{n:'銅',u:'t',g:'掘った物・回収した物',base:40,full:40,m:[1.8,1,.5,4,.7,.5,.6,.5,.2,.9]},
+  silver:{n:'銀',u:'t',g:'掘った物・回収した物',base:120,full:12,m:[1.1,.9,.5,2,.7,.5,.6,.5,.2,1.2]},
+  alloy:{n:'合金素材',u:'t',g:'掘った物・回収した物',base:280,full:8,m:[1.1,.9,.5,1.6,.7,.5,.6,.5,.2,1.3]},
+  elec:{n:'電子部品',u:'t',g:'掘った物・回収した物',base:360,full:6,m:[1,.9,1.3,1.4,1,1,1.2,1,1,1]},
+  rare:{n:'レアメタル',u:'t',g:'掘った物・回収した物',base:900,full:3,m:[1,.9,.5,1.5,.7,.5,.6,.5,.2,1.5]},
+  rad:{n:'放射性物質',u:'t',g:'掘った物・回収した物',base:1200,full:3,m:[1,.9,1,1,null,1,1,1,1,1.3]},
+},
+deal:{buy:1.25,acctSell:.05,acctBuy:.04,rep:.01,floor:.6,back:10}, // 買うときは元の1.25倍・経理1つ分の得（売る・買う。2つ分まで）・信用10ごとの値引き・金属を売ってくれる値段の下限・満額に戻る日数
+dry:{len:8,mul:2,food:1.3,cut:.25}, // 水不足：続く日数・水の値段・食べ物の値段・売ってくれる飲料水の量
+/* 費用：wage 担当の人の日給・farm 栽培係1人が育てる1日の食数・cook 調理師1人が作る1日の食数・cold 冷蔵 と freeze 冷凍の1食1日の費用（燃料で払う）
+   filter ろ材1枚・purify 街の浄化の料金（飲料水の売値の何倍か）・dry 街に干し肉を頼む料金・trip 食べ物を運ぶ日数のめやす・hunt 狩り1回にかかる燃料と手間の費用と、肉の食数のめやす */
+cost:{wage:22,farm:7,cook:9,water:.0033,cold:.04,freeze:.08,filter:100,purify:{water:1,lake:1.1,dirty:1.5,salt:1},dry:8,trip:4,hunt:[60,20]},
+/* 作る物の材料（1食分）：keep は、できる割合 */
+make:{jerky:{use:{meat:1,shio:.1},keep:.75,cook:1},dish:{use:{veg:.5,meat:.5},keep:1,cook:1}},
+// 仕事の報酬＝（基本＋1kmごと×量）×信用×ランク×急ぎ
+job:{small:[150,20],big:[300,60],liquid:[200,7],rad:[600,150],pass:[150,45],survey:[300,60],supply:1.4,urg:1.4,day:1},
+jobName:{small:'小口の荷物',big:'大きな荷物',liquid:'液体',rad:'危険物',pass:'人を乗せる',survey:'調査',supply:'納品（資源の値段の何倍か）',urg:'急ぎの倍率',day:'期限（1kmの日数）'},
+rank:[0,1,5,15,35],mul:[1,1,1.15,1.3,1.5],near:20000,
+rankUp:['','約20kmまでの仕事','遠い街への仕事・コンテナ3個の仕事・報酬1.15倍','危険物の運送・ガルナ行き・報酬1.3倍','報酬1.5倍'],
+skill:[0,2,6,14,28,50],
+// 車体（1マス）と寝床、置く機材、エンジン、武器・足回り・壁・腕の武装、家具の見た目の段階を1つ上げる値段（1マス）
+hull:20,room:40,deck:20,bed:400,
+item:{gcrane:2300,kcrane:2500,dcrane:2600,tcrane:2700,crane:2900,tower:3100,luffer:3300,pcrane:3400,derrick:3700,
+    aframe:4000,fcrane:3000,ncrane:2900,swan:3100,mastbox:3200,ganarm:2600,tri:2500,bigmast:3900,drumhead:3300,
+    cbeam:3100,drill:2400,outrig:400,hopper:1500,exbucket:1600,exbreaker:1600,excrusher:1600,exdrill:1600,engine:1000,
+    medbay:2000,greenhouse:2000,coldroom:2000,garage:3000,orelab:2000,workshop:2500,commroom:2000,refinery:3000,gunner:1000,
+    repair:1000,lookout:800,radarcon:1500,enginemon:1000,tradeterm:1000,weather:1000,cctv:1000,mechbench:1000,periscope:600,
+    commseat:1000,craneseat:1000,mineseat:1000,safe:800,saddle:200,saddle2:300,pillion:120,tank:500,generator:800,
+    rack:500,purifier:800,battery:500,coop:500,cargo:500,crates:100,shelf:500,freezer:500,toolchest:500,
+    welder:500,compressor:500,partsshelf:500,radar:1500,mast:800,shipmast:800,bridgetower:1500},
+itemName:{"gcrane": "爪付きクレーン", "kcrane": "折れ腕クレーン", "dcrane": "双腕クレーン", "tcrane": "伸縮クレーン", "crane": "格子クレーン", "tower": "塔型クレーン", "luffer": "起伏ジブ付き格子クレーン", "pcrane": "塔の上のクレーン", "derrick": "デリック", "aframe": "Aフレーム", "fcrane": "箱腕の綱張りクレーン", "ncrane": "装甲砲塔のクレーン", "swan": "曲がり頭の格子クレーン", "mastbox": "二本柱の箱腕クレーン", "ganarm": "逆L字の工具クレーン", "tri": "三つ折れ腕のクレーン", "bigmast": "角塔と大頭のクレーン", "drumhead": "太鼓頭の格子クレーン", "cbeam": "梁とC形かぎのクレーン", "drill": "掘削ドリル塔", "outrig": "アウトリガー", "hopper": "鉱石ホッパー", "exbucket": "ショベルの腕", "exbreaker": "ブレーカーの腕", "excrusher": "圧砕機の腕", "exdrill": "削岩ドリルの腕", "engine": "機関室", "medbay": "医務室", "greenhouse": "温室", "coldroom": "冷凍貯蔵室", "garage": "車両の整備場", "orelab": "鉱石の分析室", "workshop": "工作室", "commroom": "通信室", "refinery": "精製装置", "gunner": "火器管制席", "repair": "修理台", "lookout": "見張り台", "radarcon": "レーダー卓", "enginemon": "機関監視卓", "tradeterm": "交易端末", "weather": "気象観測卓", "cctv": "監視カメラ卓", "mechbench": "整備士の作業台", "periscope": "潜望鏡", "commseat": "通信席", "craneseat": "クレーン操作席", "mineseat": "採掘管制卓", "safe": "金庫と帳場", "saddle": "またがる席（1人）", "saddle2": "またがる席（2人）", "pillion": "後ろの席（同乗者）", "tank": "水タンク", "generator": "発電機", "rack": "水耕栽培棚", "purifier": "浄水器", "battery": "蓄電池", "coop": "鶏小屋", "cargo": "貨物箱", "crates": "収納ケース", "shelf": "貯蔵棚", "freezer": "冷凍庫", "toolchest": "工具箱", "welder": "溶接機", "compressor": "空気圧縮機", "partsshelf": "予備部品の棚", "radar": "回るレーダー", "mast": "センサーマスト", "shipmast": "船のマスト", "bridgetower": "艦橋塔"},
+eng:{apu:['補助発電機',300],i4:['直列4気筒ディーゼル',900],i6:['直列6気筒ディーゼル',1600],boxer:['水平対向8気筒',2000],v8:['V型8気筒ディーゼル',2800],radial:['星型9気筒',2400],v12:['V型12気筒ディーゼル',5200],marine:['重油2ストローク機関',6000],turbine:['ガスタービン',7000],x24:['X型24気筒',11000],motor:['蓄電モーター',2200],reactor:['小型原子炉',30000],cy1:['単気筒エンジン',250],cy2:['V型2気筒エンジン',500],cyE:['小型モーター',700]},
+gun:{mg:3000,ac:4000,he:5000,mortar:3000,missile:8000,rail:12000,laser:12000},gear:{track:1500,tire:1500,two:500,three:700,tri:2500,leg:4000,biped:4000,bipedT:4000},gearT:3,
+wall:{caserack:100,jerry:100,overhang:200,sponson:3000},arm:{gatling:3000,cannon:5000,missile:8000,tubes:8000,twin:5000,pods:5500,mortar:3500,rail:12000,laser:12000,fork:12000,talon:5500,pile:6000,pilel:9000},
+tier:{0:10,1:30,2:100,3:250},
+// 積荷の入れ物：big 大型タンク・大型の鉱石箱、tankW 横長の液体タンク、tank 液体タンク、bulk 鉱石箱、rad 遮蔽コンテナ、box 大きいコンテナ、small 小さいコンテナ、deck 荷台の1マス
+cargo:{big:12000,tankW:1400,tank:900,bulk:600,rad:5000,box:5000,small:300,deck:100,rack:100},gunX:{rws:1500,he100:9000,he70:7000},
+fix:{hp:3,part:40},hire:{min:15,add:12,rare:8},start:{cr:300,loan:6000}}; // 修理（耐久1・部品1つ）、乗組員の日給（いちばん安い・ばらつき・めずらしい腕前の上乗せ）、旅の始まりの所持金と借金
+/* ---- 値段の計算 ---- */
+const PXF={
+ mul:(c,k)=>{const g=PX.goods[k],i=PX.towns.indexOf(c);return!g?1:i<0?1:g.m[i];},
+ at:(c,k,dry)=>{const g=PX.goods[k],m=PXF.mul(c,k);if(!g||m==null)return null;const p=Math.round(g.base*m);return dry?Math.round(p*(k==='water'||k==='drink'?PX.dry.mul:k==='food'||k==='veg'?PX.dry.food:1)):p;},
+ // 売値・買値。p＝その街の元の値段、a＝経理の腕前、r＝信用（0〜100）
+ sell:(p,a)=>p==null?null:Math.round(p*(1+PX.deal.acctSell*Math.min(2,a||0))*10)/10,
+ buy:(p,base,a,r)=>p==null?null:Math.max(Math.ceil(PXF.sell(base,a)),Math.ceil(p*PX.deal.buy*(1-PX.deal.acctBuy*Math.min(2,a||0))*(1-PX.deal.rep*Math.floor((r||0)/10)))),
+ metal:['iron','copper','silver','alloy','rare'],
+ from:(c,k)=>{const p=PXF.at(c,k);return p!=null&&PXF.metal.includes(k)?Math.max(p,PX.goods[k].base*PX.deal.floor):p;},
+ buyAt:(c,k,a,r)=>PXF.buy(PXF.from(c,k),PXF.at(c,k),a,r),
+ food:['veg','meat','jerky','dish'],
+ // 1食を作る費用。育てる・狩る物は c によらない。加工する物は、その街で材料を買った値段で計算する
+ cost:(k,c)=>{const C=PX.cost,w=PX.goods.water.base;if(k==='veg')return C.wage/C.farm+C.water*w;if(k==='meat')return C.hunt[0]/C.hunt[1];const m=PX.make[k];if(!m)return null;
+  let v=0;for(const q in m.use)v+=m.use[q]*(c?PXF.buyAt(c,q):PXF.buy(PX.goods[q].base,PX.goods[q].base));return v/m.keep+m.cook*C.wage/C.cook;},
+ store:(k,days)=>k==='jerky'||k==='food'?0:PX.cost[k==='veg'?'cold':'freeze']*days,
+ // 食べ物・水を運ぶ、いちばん良い道：どこで買ってどこで売ると、1単位いくら残るか
+ route:(k,days)=>{let b=null;for(const x of PX.towns)for(const y of PX.towns){if(x===y)continue;const p=PXF.buyAt(x,k),s=PXF.sell(PXF.at(y,k));if(p==null||s==null)continue;const g=s-p-PXF.store(k,days);if(!b||g>b.g)b={from:x,to:y,buy:p,sell:s,store:PXF.store(k,days),g};}return b;},
+ /* 検査：[ok か, 説明] の一覧 */
+ check:()=>{const R=[],ok=(b,t)=>R.push([!!b,t]),nm=k=>PX.goods[k].n,bad=[];
+  for(const c of PX.towns)for(const k in PX.goods)for(const a of[0,1,2])for(const r of[0,50,100]){const b=PXF.buyAt(c,k,a,r),s=PXF.sell(PXF.at(c,k),a);if(b!=null&&s!=null&&b<s)bad.push(c+'の'+nm(k));}
+  ok(!bad.length,'同じ街で買ってすぐ売っても、もうからない'+(bad.length?'：'+[...new Set(bad)].join('・'):''));
+  for(const k of PXF.food){const L=PX.towns.filter(c=>{const s=PXF.sell(PXF.at(c,k));return s!=null&&s<=PXF.cost(k,PX.make[k]?c:null);});ok(!L.length,`${nm(k)}：どの街でも、売値が作る費用より高い`+(L.length?`（足りない街：${L.join('・')}）`:''));}
+  for(const k of['food',...PXF.food]){const q=PXF.route(k,PX.cost.trip);ok(q&&q.g>0&&q.sell-q.buy>q.store,`${nm(k)}：運ぶともうかり、冷やす費用より多く残る`+(q?`（${q.from}→${q.to} 1食 +${Math.round(q.g*10)/10}Cr）`:''));}
+  for(const k of PXF.food)if(PX.goods[k].full!=null&&PX.make[k]){const L=PX.towns.filter(c=>PXF.sell(PXF.at(c,k),2)*.5>PXF.cost(k,c));ok(!L.length,`${nm(k)}：満額の量を超えて作り続けても、もうからない`);}
+  ok(PX.towns.every(c=>{const s=PXF.sell(PXF.at(c,'jerky'));return s==null||s*PX.make.jerky.keep<PXF.buyAt(c,'meat')+PX.cost.dry;}),'街に頼んだ干し肉を、その街で売っても、もうからない');
+  const v=[];(function f(o,p){for(const k in o){const x=o[k];if(typeof x==='number'){if(!(x>=0&&isFinite(x)))v.push(p+k);}else if(x&&typeof x==='object')f(x,p+k+'.');}})(PX,'');ok(!v.length,'数字でない物や、マイナスの数がない'+(v.length?'：'+v.join('・'):''));
+  return R;}};
+/* ---- 値段の試し：nedan.html で変えた数字（この端末だけ）を、「ゲームで試す」にしたときだけ重ねる ---- */
+const PXE={key:'crawlerPriceEdit',on:false,read:()=>{try{const o=JSON.parse(localStorage.getItem(PXE.key)||'null');return o&&o.d?o:{try:0,d:{}};}catch(e){return{try:0,d:{}};}},
+ // 名札（例 goods.veg.base）の数を読む・書く。今ある数だけを変えられる
+ at:(p,v)=>{const a=p.split('.');let o=PX;for(let i=0;i<a.length-1;i++){if(!o||!Object.prototype.hasOwnProperty.call(o,a[i]))return undefined;o=o[a[i]];}const k=a[a.length-1];if(!o||typeof o[k]!=='number')return undefined;if(v!==undefined&&typeof v==='number'&&isFinite(v)&&v>=0)o[k]=v;return o[k];}};
+{const E=PXE.read();if(E.try&&typeof document!=='undefined'&&!window.PXPAGE){for(const p in E.d)PXE.at(p,E.d[p]);PXE.on=Object.keys(E.d).length>0;}}
+/* ---- ゲームに渡す ---- */
+if(typeof PRICE!=='undefined'){for(const k in PX.goods){PRICE[k]=PX.goods[k].base;PX.towns.forEach((c,i)=>{(CITYMUL[c]=CITYMUL[c]||{})[k]=PX.goods[k].m[i];});}
+ for(const c of PX.towns)delete CITYMUL[c].all;for(const k in PX.eng)if(ENGINES[k])ENGINES[k].price=PX.eng[k][1];Object.assign(TIERPRICE,PX.tier);}

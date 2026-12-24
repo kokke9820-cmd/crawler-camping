@@ -299,7 +299,7 @@ const JOBK=Object.keys(JOBS);
 RES.food={name:'保存食',tier:0,unit:'食',food:1,col:'#d8a860'};PRICE.food=3;
 // 水の種類（作者の指示 2026-12-24）：飲めるのは飲料水だけ。ほかは浄化してから飲む。飲料水だけ数える単位がL、ほかはkL
 RES.water.name='ただの水';RES.drink={name:'飲料水',tier:0,unit:'L',food:1,col:'#bfe8ff'};RES.lake={name:'湖の水',tier:0,unit:'kL',liquid:1,col:'#4f8fa0'};RES.dirty={name:'汚れた井戸水',tier:0,unit:'kL',liquid:1,col:'#8a8a4a'};RES.salt={name:'塩湖の水',tier:0,unit:'kL',liquid:1,col:'#c8d0d0'};PRICE.drink=3;
-RES.veg={name:'作物',tier:0,unit:'食',food:1,col:'#7fb050'};RES.meat={name:'生肉',tier:0,unit:'食',food:1,col:'#c0605a'};RES.jerky={name:'干し肉',tier:0,unit:'食',food:1,col:'#8a4a34'};RES.shio={name:'塩',tier:0,unit:'kg',food:1,col:'#e8e8e4'}; // 働きと値段は js/food.js
+RES.veg={name:'作物',tier:0,unit:'食',food:1,col:'#7fb050'};RES.meat={name:'生肉',tier:0,unit:'食',food:1,col:'#c0605a'};RES.jerky={name:'干し肉',tier:0,unit:'食',food:1,col:'#8a4a34'};RES.dish={name:'合わせ料理',tier:0,unit:'食',food:1,col:'#e0a050'};RES.shio={name:'塩',tier:0,unit:'kg',food:1,col:'#e8e8e4'}; // 働きは js/food.js、値段は js/price.js
 Object.assign(CITYMUL['塩湖のケル'],{food:0.8});Object.assign(CITYMUL['鉄塔市ヴァラ'],{food:1.3});
 const CREWCOL=['#e0884a','#4a8ae0','#7ab04a','#c06ab0','#d0b040','#40b0b0','#b05a5a','#8a7ae0','#5ac080','#e06a8a','#a0a0a0','#c08a50'];
 const NAMES=['アキ','ボルド','カイ','ダリア','エン','フェイ','ガロ','ハナ','イオ','ジン','ケイ','ルカ','マオ','ニナ','オルガ','ピコ','リン','サヤ','トーマ','ウル','ヴェラ','ヨナ','ザック','セン','ミロ','ノア'];
@@ -348,7 +348,7 @@ function quitters(){return crew.filter(c=>c.mood<=0.5&&!c.hero);}
 function hireCands(city){const day=Math.floor(gameMin/1440);const R=rng((city.name.length*131+day*7919)%2147483646+1);
   const pref={'ハルシャ':['driver','look','cook'],'ドレン交易所':['acct','crane','scout'],'塩湖のケル':['farm','cook','doc'],'鉄塔市ヴァラ':['mech','miner','crane'],'南の検問所':['gunner','look','driver'],'チャルカム':['cook','farm','doc'],'ガルナ':['acct','scout','crane'],'タリアリ':['farm','mech','look'],'クラーゾ':['miner','crane','mech'],'ルーメ':['scout','miner','gunner']}[city.name]||JOBK;
   const out=[];for(let q=0;q<4;q++){const best=R()<0.7?pref[(R()*pref.length)|0]:JOBK[(R()*JOBK.length)|0];const nm=NAMES[(R()*NAMES.length)|0];
-    if(crew.some(c=>c.name===nm)||out.some(o=>o.name===nm))continue;const rare=['doc','acct','scout'].includes(best);out.push({name:nm,best,pay:Math.round(15+R()*12+(rare?8:0)),key:day+':'+q});}return out;}
+    if(crew.some(c=>c.name===nm)||out.some(o=>o.name===nm))continue;const rare=['doc','acct','scout'].includes(best);out.push({name:nm,best,pay:Math.round(PX.hire.min+R()*PX.hire.add+(rare?PX.hire.rare:0)),key:day+':'+q});}return out;}
 function hireCrew(c){const used=new Set(crew.map(x=>x.col));const col=CREWCOL.find(x=>!used.has(x))||CREWCOL[crew.length%CREWCOL.length];
   const id=crew.reduce((a,x)=>Math.max(a,x.id),-1)+1;const n=crewMotion({id,name:c.name,col,job:c.best,best:c.best,xp:{},pay:c.pay,owed:0,health:100,mood:75,meal:c.meal},crew.length);
   const walk=[];for(let k=0;k<NLV;k++)for(let j=0;j<W;j++)for(let i=0;i<L;i++)if(walkable(k,i,j))walk.push([k,i,j]);if(walk.length){const w=walk[(Math.random()*walk.length)|0];n.wy=w[0]*LH;n.px=w[1]+0.5;n.pz=w[2]+0.5;}
@@ -1509,17 +1509,17 @@ function cityBtnTick(){const b=document.getElementById('bCity');if(!b)return;con
 function openCity(c){for(const q of quitters()){dismissCrew(q);toast(`${q.name}は気分が悪く、車両を降りてしまいました`);}CITYUI.open=true;CITYUI.city=c;arriveJobs(c);CITYUI.page='top';DPAD.clear();VEH.v=0;document.getElementById('cityui').style.display='block';document.getElementById('drivehud').style.display='none';saveWorld();paintCity();renderCity();}
 function closeCity(){CITYUI.open=false;document.getElementById('cityui').style.display='none';if(DRIVE.on)document.getElementById('drivehud').style.display='block';saveInv();saveCr();}
 // ---- 積める量の残り（種類ごと） ----
-function capLeft(k){const S=STATS.cargo,r=RES[k];if(k==='drink')return drinkCap()-(INV.drink||0);if(k==='shio')return 50-(INV.shio||0);if(r.food)return foodCap()-['food','veg','meat','jerky'].reduce((a,q)=>a+(INV[q]||0),0);if(r.fuelres)return fuelCap()-(INV.fuel||0);const u=jobUse();if(r.liquid)return S.liquid+waterExtra()-u.liquid-invSum(x=>x.liquid);if(r.parts)return S.small*1.5-u.small-invSum(x=>x.parts);if(r.rad)return S.radCap-u.rad-invSum(x=>x.rad);return S.bulk-invSum(x=>!x.liquid&&!x.parts&&!x.rad&&!x.food&&!x.fuelres);}
+function capLeft(k){const S=STATS.cargo,r=RES[k];if(k==='drink')return drinkCap()-(INV.drink||0);if(k==='shio')return 50-(INV.shio||0);if(r.food)return foodCap()-['food','veg','meat','jerky','dish'].reduce((a,q)=>a+(INV[q]||0),0);if(r.fuelres)return fuelCap()-(INV.fuel||0);const u=jobUse();if(r.liquid)return S.liquid+waterExtra()-u.liquid-invSum(x=>x.liquid);if(r.parts)return S.small*1.5-u.small-invSum(x=>x.parts);if(r.rad)return S.radCap-u.rad-invSum(x=>x.rad);return S.bulk-invSum(x=>!x.liquid&&!x.parts&&!x.rad&&!x.food&&!x.fuelres);}
 const capName=k=>{const r=RES[k];if(k==='drink')return'水タンク';if(k==='shio')return'塩の袋';return r.food?'冷蔵庫・貯蔵棚':r.liquid?'液体タンク':r.parts?'小口の荷台':r.rad?'遮蔽コンテナ':'鉱石箱・ホッパー';};
 // 値引きが重なっても、同じ街で買って売るだけではもうからないよう、買う値段は売値より下げない
-const buyPrice=(city,k)=>{const p=ecBuyBase(city,k);return p==null||ecWant(city,k)?null:Math.max(Math.ceil(sellPrice(city,k)),Math.ceil(p*1.25*(1-0.04*Math.min(2,jobE('acct')))*(1-0.01*Math.floor(repOf(city)/10))));};
-const sellPrice=(city,k)=>{const p=priceAt(city,k);return p==null?null:Math.round(p*(1+0.05*Math.min(2,jobE('acct')))*10)/10;};
+const buyPrice=(city,k)=>{const p=ecBuyBase(city,k);return p==null||ecWant(city,k)?null:PXF.buy(p,priceAt(city,k),jobE('acct'),repOf(city));};
+const sellPrice=(city,k)=>PXF.sell(priceAt(city,k),jobE('acct')); // 計算と数字は js/price.js
 function renderCity(){const c=CITYUI.city,pg=CITYUI.page;document.getElementById('cyTitle').textContent=c.name;document.getElementById('cyDesc').textContent=CITYDESC[c.name]||c.desc;
   document.getElementById('cyMoney').innerHTML=`所持金 <b>${Math.floor(CR).toLocaleString()}</b> Cr`;const body=document.getElementById('cyBody'),foot=document.getElementById('cyFoot');
   if(pg==='top'){body.innerHTML=`<div class="cmenu"><button data-p="trade">⚖ 交易<small>資源を売る・買う</small></button><button data-p="mod">🔧 改造<small>工房で車両を作り変える</small></button><button data-p="crew">👥 人員<small>雇う・解雇・休む</small></button><button data-p="job">📜 依頼<small>運送の仕事・街の話</small></button></div>
       <div class="note" style="margin-top:12px">${CITYTALK[c.name]||''}</div>`;
     foot.innerHTML='<button class="go" data-p="leave">▶ 出発する</button>';}
-  else if(pg==='trade'){const ks=Object.keys(PRICE).sort((a,b)=>{const O=['food','drink','veg','meat','jerky','shio','fuel'],q=k=>O.includes(k)?O.indexOf(k):99;return q(a)-q(b);});let h=(EC_TOWN[c.name]?`<div class="note" style="margin-bottom:6px;color:var(--tx)">${EC_TOWN[c.name][0]}。${ecWaterNote(c.name)}</div>`:'')+`<table><tr><th>資源</th><th>積荷</th><th>買取</th><th>販売</th><th></th></tr>`;
+  else if(pg==='trade'){const ks=Object.keys(PRICE).sort((a,b)=>{const O=['food','drink','dish','veg','meat','jerky','shio','fuel'],q=k=>O.includes(k)?O.indexOf(k):99;return q(a)-q(b);});let h=(PXE.on?'<div class="note" style="color:#f0c060">値段の試し中（値段の管理表で変えた数字で動いています）</div>':'')+(EC_TOWN[c.name]?`<div class="note" style="margin-bottom:6px;color:var(--tx)">${EC_TOWN[c.name]}。${ecWaterNote(c.name)}</div>`:'')+`<table><tr><th>資源</th><th>積荷</th><th>買取</th><th>販売</th><th></th></tr>`;
     for(const k of ks){const r=RES[k],have=INV[k]||0,sp=sellPrice(c.name,k),bp=buyPrice(c.name,k),left=k==='drink'?Math.min(capLeft(k),ecWaterLeft(c.name)):capLeft(k),fill=k==='drink'&&bp?Math.floor(Math.min(left,CR/bp)*100)/100:0;const u=r.unit;
       h+=`<tr><td><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${r.col};margin-right:5px"></span>${r.name}${sp!=null&&EC.full[k]!=null?`<br><span class="note" style="font-size:12px;white-space:nowrap">満額あと${Math.floor(ecFull(c.name,k)*10)/10}${u}</span>`:''}${k==='drink'&&bp!=null?`<br><span class="note" style="font-size:12px;white-space:nowrap">今日あと${Math.floor(ecWaterLeft(c.name)*10)/10}${u}</span>`:''}</td><td>${have>=0.05?(Math.round(have*10)/10)+u:'—'}</td>
         <td>${sp==null?'<span style="color:var(--red)">禁止</span>':sp+ecMark(c.name,k)}</td><td>${bp==null?'—':bp}</td>
@@ -1798,7 +1798,7 @@ function renderJobs(body,foot,c){const rp=repOf(c.name);let h=guildBox(c)+`<div 
     foot.querySelector('button').onclick=()=>{CITYUI.page='job';renderCity();};});}
 /* ================= 始まり：キャラ作成 → ハルシャのギルド → 付き添いの配送（作者が選択 2026-12-16。数字は仮） ================= */
 const GRANK=['見習い','駆け出し','一人前','腕利き','名うて'],GRANKN=[0,1,4,10,20]; // ランク：果たした依頼の数（仮）
-const LOAN0=6000,START_CR=300;                 // 小型運搬車の代金（ギルドへの借金）と、最初の所持金（仮）
+// 小型運搬車の代金（ギルドへの借金）と最初の所持金は js/price.js の start
 const GUILDC=['ハルシャ','鉄塔市ヴァラ','チャルカム']; // ギルドの本部と支部：借金を返せる街
 const TUTTO='ドレン交易所';
 function guildSt(){if(!JOBST.guild)JOBST.guild={pts:0};return JOBST.guild;}
@@ -1828,12 +1828,12 @@ function tutJob(){const H=MAP.cities[0],T=cityByName(TUTTO),d=Math.hypot(T.x-H.x
   const hero=crew.find(x=>x.hero)||crew[0],tj=tutJob(),k=CITYUI.gk||0;
   const L=[`「流れ者ギルド、ハルシャ本部へようこそ。……見ない顔だね。登録に来たのかい？」`,
     `「名前は${hero.name}、得意な仕事は${JOBS[hero.best].name}、と。……よし、登録した。今日からあんたは『見習い』だ。依頼を果たすほどランクが上がって、受けられる仕事と行ける所が増えていくよ」`,
-    `「車がないんじゃ仕事にならないね。ギルドの小型運搬車を譲ってあげる。代金の${LOAN0.toLocaleString()}Crは、ギルドへの借金にしておくよ。稼いだら、ギルドのある街（ハルシャ・鉄塔市ヴァラ・チャルカム）で、いつでも返せる。利子はなし。まずはそれが目標だね」`,
+    `「車がないんじゃ仕事にならないね。ギルドの小型運搬車を譲ってあげる。代金の${PX.start.loan.toLocaleString()}Crは、ギルドへの借金にしておくよ。稼いだら、ギルドのある街（ハルシャ・鉄塔市ヴァラ・チャルカム）で、いつでも返せる。利子はなし。まずはそれが目標だね」`,
     `「最初の仕事は、あたしが無線で付き添う。${TUTTO}まで郵便を1つ届けておくれ。報酬は${tj.reward}Cr。右下の小地図を見ながら道に沿って進んで、着いたら止まって『入る』を押すんだよ」`];
   body.innerHTML=L.slice(0,k+1).map(say).join('');body.scrollTop=1e9;
   if(k<L.length-1){foot.innerHTML='<button class="go" id="ngNext">次へ ▶</button>';foot.querySelector('#ngNext').onclick=()=>{CITYUI.gk=k+1;renderCity();};}
   else{foot.innerHTML='<button class="go" id="ngGo">▶ 出発する</button>';foot.querySelector('#ngGo').onclick=()=>{
-    if(!JOBST.active.some(j=>j.tut)){JOBST.active.push(tutJob());JOBST.taken.tut=1;}JOBST.tut=1;if(JOBST.loan==null)JOBST.loan=LOAN0;saveJobs();
+    if(!JOBST.active.some(j=>j.tut)){JOBST.active.push(tutJob());JOBST.taken.tut=1;}JOBST.tut=1;if(JOBST.loan==null)JOBST.loan=PX.start.loan;saveJobs();
     try{sessionStorage.removeItem('crawlerNewGame');}catch(e){}NEWGAME=false;closeCity();toast(`${TUTTO}へ出発します`);};}};}
 // 最初の配送のあいだ、受付が無線で行き先を教える
 {const d=document.createElement('div');d.id='tutHint';d.style.cssText='position:fixed;left:50%;top:140px;transform:translateX(-50%);max-width:min(560px,92vw);padding:7px 12px;border-radius:10px;background:rgba(30,22,14,.82);border:1px solid rgba(240,162,74,.6);color:#f3e6cf;font-size:14px;line-height:1.5;z-index:40;pointer-events:none;display:none';document.body.appendChild(d);
@@ -1853,7 +1853,7 @@ function ngGuild(){const H=MAP.cities[0];if(!DRIVE.on)startDrive();openCity(H);C
 function ngBoot(){if(!NEWGAME)return;
   SAMPLEV.hauler.f();ecStart();setCurSlot(null);curLv=0;changed(true);if(typeof buildPalette==='function')buildPalette();if(!DRIVE.on)startDrive();
   crew.length=1;const h=crew[0];Object.assign(h,{name:'ナガレ',hero:true,job:'driver',best:'driver',xp:{},pay:0,owed:0,health:100,mood:80});h.look=randomLook((Math.random()*1e6)|0);h.col=LOOKOPT.top[h.look.top];crewSave();
-  CR=START_CR;saveCr();JOBST.guild={pts:0};JOBST.loan=LOAN0;JOBST.tut=0;saveJobs();
+  CR=PX.start.cr;saveCr();JOBST.guild={pts:0};JOBST.loan=PX.start.loan;JOBST.tut=0;saveJobs();
   ngCreate();}
 afterLoad(()=>setTimeout(ngBoot,300));
 
