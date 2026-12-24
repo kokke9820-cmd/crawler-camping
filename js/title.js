@@ -36,7 +36,7 @@ window.GAMEREADY=new Promise(r=>GAMELOAD.ok=r); // 遊べるようになった�
   $('tRetry').onclick=()=>location.reload();
   if(get('crawlerNoTitle')==='1'||Q.get('start')==='1'){run();return;} // 同じタブで開き直したときは、そのまま読み込む
   /* ---- タイトル ---- */
-  const go=(mode,ng)=>{if(going)return;put('crawlerNoTitle','1');put('crawlerMode',mode);if(ng)put('crawlerNewGame',ng);run();};
+  const go=(mode,ng)=>{if(going)return;put('crawlerNoTitle','1');put('crawlerMode',mode);try{sessionStorage.removeItem('crawlerTownEdit');}catch(e){}/* 街に置く画面の印（js/town-edit.js）を残さない */if(ng)put('crawlerNewGame',ng);run();};
   const ask=(msg,yes,f)=>{$('tAskMsg').textContent=msg;$('tYes').textContent=yes;$('tMenu').hidden=true;$('tAsk').hidden=false;$('tYes').onclick=f;$('tNo').onclick=()=>{$('tAsk').hidden=true;$('tMenu').hidden=false;};$('tNo').focus({preventScroll:true});};
   const save=has('crawlerFortress_v2');if(save)$('tMenu').prepend($('tPlay'));$(save?'tPlay':'tNew').classList.add('main');
   $('tPlay').onclick=()=>go(null);$('tBuild').onclick=()=>go('build');$('tTour').onclick=()=>go('tour');

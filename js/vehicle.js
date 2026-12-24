@@ -933,7 +933,7 @@ function computeRows(){const tw=CFG.tw;if(!CFG.under){const zc=W/2+0.32+tw/2;ret
 // 今までの車両は今までの高さのまま。下げるボタンで今までの下限より下げたときだけ CFG.clearLow が付く
 const clrOld=()=>isUnder()&&TK.top?TK.top+0.1:0.3;
 const clrMin=()=>isUnder()&&TK.top?Math.max(0.1,Math.round(TK.top*0.4*100)/100):0.1;
-let effClear=()=>legMode()?legClear():tireMode()?tireClear():Math.max(CFG.clear,CFG.clearLow?clrMin():isUnder()&&TK.top?TK.top+0.1:0);
+let effClear=()=>bldOn()?0:legMode()?legClear():tireMode()?tireClear():Math.max(CFG.clear,CFG.clearLow?clrMin():isUnder()&&TK.top?TK.top+0.1:0);
 function buildUnit(xR,xF,Rw0){
   const T=trk(),th=TK.th,gh=TK.gh,p0=TK.p,yIn=gh+th,Rw=Rw0||CFG.wr;
   const nt=Math.max(T.nt||9,Math.round(2*Math.PI*Rw*1.09/p0)),rp=nt*p0/(2*Math.PI);
@@ -1797,6 +1797,7 @@ function renderSide(){
     if(typeof mvWarns==='function')warns.push(...mvWarns());
     if(fuelCap()&&(INV.fuel||0)<fuelCap()*0.15)warns.push(`燃料が残り少ない（${qtyS('fuel',INV.fuel||0)}）`);}
   if(items.some(o=>ITEMS[o.t].cockpit)&&vis<0.6)warns.push(`前が見えにくく、速度が落ちます（${VIS.why||'操縦窓が小さい'}）。操縦室を外に面した壁に向けるか、センサーマスト・見張り台で補えます`);
+  if(bldOn())warns.splice(0,warns.length,...s.unreach.map(k=>`${LVNAME(k)}へ行く手段がありません（階段・昇降機・扉・ハッチ）`)); // 建物に、運転や燃料の知らせは出さない
   const SEC={'概要':`  <div class="row"><span>重量</span><b>${s.weight.toFixed(1)} t</b></div>
   <div class="row"><span>うち車体の大きさの分</span><b>${s.wSz.toFixed(1)} t（${Math.round(s.wSz/Math.max(.01,s.weight)*100)}%）</b></div>
   <div class="row"><span>防護力（装甲・装甲床・外壁）</span><b>${s.defense}</b></div>

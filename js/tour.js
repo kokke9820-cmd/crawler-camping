@@ -112,7 +112,7 @@ if(TOURMODE){(()=>{
    if(d.s)SPOT[d.s][1]();else if(d.c){const c=PLS[d.c].c;goView(c,Math.max(130,c.r));}
    else if(d.t)hourSet(+d.t);else if(d.run){T.run=!T.run;draw();}else if(d.k)skySet(+d.k);else if(d.home)home();});
  pan.addEventListener('input',e=>{if(e.target.id==='tH'){gameMin=Math.floor(gameMin/1440)*1440+e.target.value*60;wxTick(30);$('tHv').textContent=hhmm(hour());}});
- function home(){try{for(const k of['crawlerMode','crawlerNoTitle','crawlerTour'])sessionStorage.removeItem(k);}catch(e){}location.reload();}
+ function home(){try{for(const k of['crawlerMode','crawlerNoTitle','crawlerTour','crawlerTownEdit','crawlerTownPick'])sessionStorage.removeItem(k);}catch(e){}location.reload();}
  function ui(){$('tSp').innerHTML=SPD.map(s=>bt(`v="${s[1]}"`,s[0],T.spd===s[1])).join('');if(open==='sky')draw();}
  $('tSp').onclick=e=>{const b=e.target.closest('button');if(b){T.spd=+b.dataset.v;ui();}};
  $('tTop').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.p)panel(b.dataset.p);else{panel('');T.ui=false;el.classList.add('bare');}};
@@ -148,7 +148,7 @@ if(TOURMODE){(()=>{
  // 矢印キーと WASD＝動く（運転中と同じ）。視点のキーは、キー設定（KEYMAP）で選んだ物をそのまま使う
  const KM={KeyW:'f',KeyS:'b',KeyA:'l',KeyD:'r',ArrowUp:'f',ArrowDown:'b',ArrowLeft:'l',ArrowRight:'r',Space:'u',KeyR:'u',KeyF:'d',ShiftLeft:'fast',ShiftRight:'fast'},CK={camL:'r1',camR:'r-1',camUp:'t1',camDn:'t-1',zoomIn:'z-1',zoomOut:'z1',camBack:'c'};
  const kOf=e=>{if(KM[e.code])return KM[e.code];const n=(keyName(e)||'').replace('Shift+','');if(n)for(const k in CK)if(KEYMAP[k]===n)return CK[k];return null;};
- addEventListener('keydown',e=>{e.stopImmediatePropagation();if(e.ctrlKey||e.metaKey||e.altKey)return;if(e.code==='Escape'){if(!T.ui){T.ui=true;el.classList.remove('bare');}else panel('');return;}
+ addEventListener('keydown',e=>{e.stopImmediatePropagation();if(T.key&&T.key(e))return;/* 街に置く画面のキー（js/town-edit.js） */if(e.ctrlKey||e.metaKey||e.altKey)return;if(e.code==='Escape'){if(!T.ui){T.ui=true;el.classList.remove('bare');}else panel('');return;}
    const k=kOf(e);if(!k||e.target.tagName==='INPUT'||e.code==='Space'&&e.target.tagName==='BUTTON')return;e.preventDefault();if(k==='c'){if(!e.repeat)level();return;}T.H[e.code]=k;T.K.add(k);},true);
  addEventListener('keyup',e=>{e.stopImmediatePropagation();const k=T.H[e.code];delete T.H[e.code];if(k&&!Object.values(T.H).includes(k))T.K.delete(k);},true);
  T.H={};const idle=()=>{T.K.clear();T.H={};hold=null;padOff();T.mv.x=T.mv.y=T.mv.u=0;};addEventListener('blur',idle);document.addEventListener('visibilitychange',()=>{idle();keep();});
