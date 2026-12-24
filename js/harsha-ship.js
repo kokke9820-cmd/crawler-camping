@@ -69,7 +69,7 @@ function* hshShip(T){const{P,c,y,mul,mix,ad}=T,R=rng(20261224),L=HSH.L,RR=HSH.R,
   xs.sort((a,b)=>a-b);const XS=[];for(const x of xs)if(x>=-360&&(!XS.length||x-XS[XS.length-1]>0.9))XS.push(x);if(XS[XS.length-1]<L)XS.push(L);
   const A0=j=>j*dA-PI,cell=(i,j)=>i>=0&&i+1<XS.length&&brk((XS[i]+XS[i+1])/2,A0(j)+dA/2);
   for(let i=0;i+1<XS.length;i++){const x0=XS[i],x1=XS[i+1],xm=(x0+x1)/2;for(let j=0;j<N;j++){yield;const a0=A0(j),a1=a0+dA,am=a0+dA/2;
-      if(!cell(i,j)){const st=rad(x1)-rad(x0),sj=x0<DM&&Math.abs(st)>(x1-x0)*0.8;q(rad(x1)<0.4?[[x0,a0],[x1,a0],[x0,a1]]:[[x0,a0],[x1,a0],[x1,a1],[x0,a1]],mul(gradC(xm,am),sj?(x0>1290?.86:.6):x0>1296?.72:1),9,x0>DM||!sj&&Math.abs(st)<(x1-x0)*0.12);continue;}
+      if(!cell(i,j)){const st=rad(x1)-rad(x0),sj=x0<DM&&Math.abs(st)>(x1-x0)*0.8;q(rad(x1)<0.4?[[x0,a0],[x1,a0],[x0,a1]]:[[x0,a0],[x1,a0],[x1,a1],[x0,a1]],mul(gradC(xm,am),sj?(x0>1290?.86:.6):x0>1296?.72:x0>0&&x0<1266&&(x0<738||x0>934)?.78:1),9,x0>DM||!sj&&Math.abs(st)<(x1-x0)*0.12);continue;}
       const IN=-21;q([[x0,a0,IN],[x1,a0,IN],[x1,a1,IN],[x0,a1,IN]],'#191b20',0); // 暗い奥
       for(const[o,V]of[[cell(i-1,j),[[x0,a0],[x0,a1]]],[cell(i+1,j),[[x1,a0],[x1,a1]]],[cell(i,(j+N-1)%N),[[x0,a0],[x1,a0]]],[cell(i,(j+1)%N),[[x0,a1],[x1,a1]]]])if(!o){const[p,z]=V,f=(k,h,col)=>w3([S(p[0],p[1],k),S(z[0],z[1],k),S(z[0],z[1],h),S(p[0],p[1],h)],col,S(2*(p[0]+z[0])/2-xm,p[1]+z[1]-am,(k+h)/2),0);f(0.6,-3.2,mul(gradC(xm,am),1.18));f(-3.2,IN,'#23262d');}}} // 板の厚みの明るい切り口と、その奥の壁
   // 穴の中の骨組み：輪のあばら、縦の梁、輪に巻く管、箱
@@ -130,10 +130,12 @@ function* hshShip(T){const{P,c,y,mul,mix,ad}=T,R=rng(20261224),L=HSH.L,RR=HSH.R,
   {const h=HOLE[0],E=k=>rrect(h[0]-h[2]+k,h[0]+h[2]-k,h[1]-h[3]+k/rad(h[0]),h[1]+h[3]-k/rad(h[0]),Math.max(3,7-k),4),c=mul(gradC(h[0],h[1]),1.05);band(E(-4.5),E(-3.2),-.6,1.8,mul(c,.7));band(E(-3.2),E(2.2),1.8,1.6,c);band(E(2.2),E(2.6),1.6,-9,'#12161d',0);hold(h[0]-h[2]-5,h[0]+h[2]+5,h[1]-h[3]-.04,h[1]+h[3]+.04);} // 格子のふち
   // パネルライン（作者の指示 2026-12-25「イラストのような細かいパネルラインを凹凸で表現して」）：面を不ぞろいに割り、1枚ずつ高さを変えて持ち上げ、すき間を本物の溝にする
   // split＝割り方。長い方の辺を、かたよった所で切っていく（線が船を1周せず、T字に突き当たる）。hit に当たる所（窓・目）は細かく割ってよける
-  const split=function*(x0,x1,a0,a1,mx,ma,hit,fn,Rn){yield;const w=(x1-x0)/2*mx,d=(a1-a0)/2*ma,big=Math.max(w,d),bad=hit([x0,x1,a0,a1]);if(big<(bad?5:15)||!bad&&big<48&&w*d<1150&&Rn()<.45){if(!bad)fn(x0,x1,a0,a1,.4+.7*Rn());return;}
+  let SC=1; // 板の大きさの倍率（胴は大きめ）
+  const TL=[]; // 板の場所と高さ（丸窓を板の上に置くため）
+  const split=function*(x0,x1,a0,a1,mx,ma,hit,fn,Rn){yield;const w=(x1-x0)/2*mx,d=(a1-a0)/2*ma,big=Math.max(w,d),bad=hit([x0,x1,a0,a1]);if(big<(bad?5:15)*SC||!bad&&big<48*SC&&w*d<1150*SC*SC&&Rn()<.45){if(!bad)fn(x0,x1,a0,a1,.4+.7*Rn());return;}
     const t=.3+.4*Rn(),v=w>d*(.75+.5*Rn());if(v){const m=x0+(x1-x0)*t;yield*split(x0,m,a0,a1,mx,ma,hit,fn,Rn);yield*split(m,x1,a0,a1,mx,ma,hit,fn,Rn);}else{const m=a0+(a1-a0)*t;yield*split(x0,x1,a0,m,mx,ma,hit,fn,Rn);yield*split(x0,x1,m,a1,mx,ma,hit,fn,Rn);}};
   // tile＝板1枚。at(x,a,o)＝場所、ux・ua＝1m が目盛りでいくつか。へりは斜めに落ち、ところどころ白くすれる。面には細いひだ（盛り上がった線）も走る
-  const Rt=rng(60606),tile=(at,x0,x1,a0,a1,ux,ua,h,c0,ref,af)=>{const w=(x1-x0)/ux,d=(a1-a0)/ua,g=Rt()<.14?.95:.5;if(w<3||d<3)return;const c=mul(c0,.88+.24*Rt()),X0=x0+g*ux,X1=x1-g*ux,Y0=a0+g*ua,Y1=a1-g*ua,b=.5,ny=Math.max(1,Math.ceil(d/13)),nx=Math.max(1,Math.ceil(w/15)),px=(i,k)=>X0+k*b*ux+(X1-X0-2*k*b*ux)*i/nx,py=(j,k)=>Y0+k*b*ua+(Y1-Y0-2*k*b*ua)*j/ny,wn=Rt();
+  const Rt=rng(60606),tile=(at,x0,x1,a0,a1,ux,ua,h,c0,ref,af)=>{const w=(x1-x0)/ux,d=(a1-a0)/ua,g=Rt()<.14?.95:.5;if(w<3||d<3)return;if(!af)TL.push([x0,x1,a0,a1,h]);const c=mul(c0,.88+.24*Rt()),X0=x0+g*ux,X1=x1-g*ux,Y0=a0+g*ua,Y1=a1-g*ua,b=.5,ny=Math.max(1,Math.ceil(d/13/SC)),nx=Math.max(1,Math.ceil(w/15/SC)),px=(i,k)=>X0+k*b*ux+(X1-X0-2*k*b*ux)*i/nx,py=(j,k)=>Y0+k*b*ua+(Y1-Y0-2*k*b*ua)*j/ny,wn=Rt();
     const Q=(V,cl,m)=>{if(m!==9)return w3(V.map(v=>at(...v)),cl,ref,m);const o=[WLM,WLU,WLN];WLM=9;WLU=V.map(v=>U(af?af(v[1]):v[1]));WLN=af?null:V.map(v=>NN(v[0],v[1]));G.push(polyFace(V.map(v=>at(...v)),cl,ref));[WLM,WLU,WLN]=o;},lt=mix(c,LITE,.4);
     for(let i=0;i<nx;i++)for(let j=0;j<ny;j++)Q([[px(i,1),py(j,1),h],[px(i+1,1),py(j,1),h],[px(i+1,1),py(j+1,1),h],[px(i,1),py(j+1,1),h]],c,9);
     for(let i=0;i<nx;i++)for(const[j,s]of[[0,.46],[ny,.34]])Q([[px(i,0),py(j,0),-.5],[px(i+1,0),py(j,0),-.5],[px(i+1,1),py(j,1),h],[px(i,1),py(j,1),h]],wn<.13&&!j?lt:mul(c,s));
@@ -237,20 +239,23 @@ function* hshShip(T){const{P,c,y,mul,mix,ad}=T,R=rng(20261224),L=HSH.L,RR=HSH.R,
     for(let i=0;i<n;i++){const b0=lo+(hi-lo)*i/n,b1=lo+(hi-lo)*(i+1)/n,k0=ins(b0)+b,k1=ins(b1)+b;for(let j=0;j<nx;j++){const X=(k,t)=>x0+k+(x1-x0-2*k)*t;q([[X(k0,j/nx),b0,h],[X(k0,(j+1)/nx),b0,h],[X(k1,(j+1)/nx),b1,h],[X(k1,j/nx),b1,h]],col,9,true);}}
     // すれて白くなったふち（絵の白い線）。ところどころ途切れる
     const J=grow(E,-b-.5),J2=grow(E,-b-1.7-1.3*R());let on=R()<.92;const lc=mix(col,LITE,.8);for(let i=0;i<J.length;i++){if(R()<(on?.16:.5))on=!on;if(!on)continue;const k=(i+1)%J.length;w3([[...J[i],h+.14],[...J[k],h+.14],[...J2[k],h+.14],[...J2[i],h+.14]].map(v=>S(...v)),lc,AX(x0),0);}
-    hold(x0,x1,a0,a1);TOP.push([x0+3,x1-3,a0+3/r,a1-3/r,h]);
+    hold(x0,x1,a0,a1);OC[OC.length-1].p=1;TOP.push([x0+3,x1-3,a0+3/r,a1-3/r,h]);
     if(R()<.3&&x1-x0>26){const m=(x0+x1)/2,w=(a1-a0)*r;if(w>22){base(m,am,rr(5,12),rr(4,9),1.5,mul(col,.8),h);if(R()<.5)base(m+9,am+4/r,3,3,2.4,'#3d4854',h);}}};
   const tryP=(x,a,w,d,cr,h,k)=>{const r=rad(x),x0=x-w/2,x1=x+w/2,a0=a-d/2/r,a1=a+d/2/r,g=1.4;if(!free(x0-g,x1+g,a0-g/r,a1+g/r)||!whole(x0,x1,a0,a1))return false;for(const e of[1022,1118,1270,1286,1370,1411,1451])if(x0<e+4&&x1>e-4)return false;if(x1>1370)return false;plate(x0,x1,a0,a1,cr,h,mul(gradC(x,a),k));return true;};
   // 絵の、くびれのすぐ上に並ぶ大きなカプセル形の板2枚と、低い胴の大きな角丸の枠
   for(const sd of[1,-1]){yield;tryP(938+58,sd*.76,44,24,12,3,1.02);tryP(1050,sd*1.0,30,40,9,3.2,.9);tryP(560,sd*.55,64,30,14,2.6,1.04);tryP(448,sd*.8,52,30,13,2.6,.95);tryP(310+36,sd*1.3,34,40,12,2.4,1.05);tryP(210+26,sd*1.35,30,34,11,2.4,.96);}
   const big=[[58,46],[74,30],[40,52],[34,34],[88,24],[50,22]],sml=[[24,14],[16,22],[30,10],[12,12],[20,20],[40,9]];
   for(let k=0;k<3000;k++){yield;const x=rr(-40,1270),a=rr(-2.5,2.5),[w,d]=pick(k<1300?big:sml),s=rr(.75,1.25);if(Math.abs(a)>2.05&&R()<.6||x>1080&&R()<.55)continue;tryP(x,a,w*s,d*s,rr(2.5,k<1300?11:4),rr(1.6,k<1300?5.4:2.8),pick([.68,.8,.92,1,1.05,1.12,1.2]));if(TOP.length>420)break;}
+  // 胴の板割り（作者の指示 2026-12-25「胴も」）：頭と同じ溝のパネルライン。段・くびれ・穴・管・窓・砂ぎわはよける。厚い装甲板の下にはそのまま敷く
+  {const Rb=rng(77077);SC=1.35;const bad=b=>{for(const o of OC)if(!o.p&&b[0]<o[1]+.5&&b[1]>o[0]-.5&&b[2]<o[3]+.004&&b[3]>o[2]-.004)return true;for(const h of HOLE)if(b[0]<h[0]+h[2]+3&&b[1]>h[0]-h[2]-3&&ad((b[2]+b[3])/2,h[1])<h[3]+(b[3]-b[2])/2+.02)return true;if(b[0]<520)for(let i=0;i<=2;i++)for(let j=0;j<=2;j++)if(low(b[0]+(b[1]-b[0])*i/2,b[2]+(b[3]-b[2])*j/2,-1))return true;return false;};
+    for(const[X0,X1]of[[2,88],[88,181],[185,216],[224,299],[325,414],[414,490],[499,532],[539,639],[643,737],[934,1018],[1022,1116],[1120,1192],[1192,1265]]){const r=rad((X0+X1)/2),am=X0<800?2.25:PI,a9=am;let a=-am;while(a<a9-.01){let e=a+(.5+.7*Rb());if(a9-e<.35)e=a9;yield*split(X0,X1,a,e,1,r,bad,(x0,x1,b0,b1,h)=>tile(S,x0,x1,b0,b1,1,1/rad((x0+x1)/2),h,gradC((x0+x1)/2,(b0+b1)/2),AX((x0+x1)/2)),Rb);a=e;}}SC=1;}
   // 段のふちと継ぎ目：明るくすれた輪と、鋲
   for(const[x,o]of[[184,.9],[218,.9],[498,.9],[533,.9],[741,.5],[912,.5],[1020,.5],[1118,.5]]){let on=true;for(let j=0;j<N;j++){yield;const a=A0(j),am=a+dA/2;if(R()<(on?.24:.34))on=!on;if(brk(x,am)||low(x,am,0))continue;if(on)q([[x-.9,a,o],[x+.9,a,o],[x+.9,a+dA,o],[x-.9,a+dA,o]],mix(gradC(x,am),LITE,.55),0);if(ad(am,PI)>.7&&j%2)base(x+(x>1200?5:4),am,1.7,1.7,1.3,mul(gradC(x,am),.6),x>1200?.2:0);}}
   // 溝に巻く管と、はしご状の留め具（絵の、低い端の近くの赤い輪。ここは鉄と銅の色）
   for(const[x,cl]of[[307,COP[1]],[317,'#4d5b6a']]){const V=[];for(let j=0;j<=44;j++){const a=-2.2+j*.1;V.push(S(x,a,3.2));}tube(V,3.6,cl,7);}
   for(let a=-2.1;a<2.15;a+=.105){if(low(312,a,0))continue;base(312,a,20,2.6,7.4,pick(['#3c4753','#4a4744','#55483f']));}
   // 小さな丸窓：船の大きさの手がかり。列と、ばらまき
-  const dot=function*(x,a,s,lit){if(brk(x,a)||brk(x+3,a)||brk(x-3,a)||low(x,a,-3))return;const r=rad(x);let o=0;for(const t of TOP){yield;if(x>t[0]&&x<t[1]&&a>t[2]&&a<t[3])o=t[4];yield;}if(!o&&!free(x-s*2,x+s*2,a-s*2/r,a+s*2/r))return;const C=k=>circ(x,a,s*k,8);w3(C(1.6).map(p=>S(p[0],p[1],o+.5)),mix(gradC(x,a),LITE,.3),IX(x),0);w3(C(1).map(p=>S(p[0],p[1],o+.8)),lit?'#e6b25c':'#10141a',IX(x),0);};
+  const dot=function*(x,a,s,lit){if(brk(x,a)||brk(x+3,a)||brk(x-3,a)||low(x,a,-3))return;const r=rad(x);let o=0;for(const t of TOP){yield;if(x>t[0]&&x<t[1]&&a>t[2]&&a<t[3])o=t[4];yield;}if(!o&&x>0){const m=s*1.7,t=TL.find(t=>x>t[0]&&x<t[1]&&a>t[2]&&a<t[3]);if(t){if(x-t[0]<m||t[1]-x<m||(a-t[2])*r<m||(t[3]-a)*r<m)return;o=t[4];}else if(x>1295)o=1.1;}if((!o||x>0&&!TOP.some(t=>x>t[0]&&x<t[1]&&a>t[2]&&a<t[3]))&&!free(x-s*2,x+s*2,a-s*2/r,a+s*2/r))return;const C=k=>circ(x,a,s*k,8);w3(C(1.6).map(p=>S(p[0],p[1],o+.5)),mix(gradC(x,a),LITE,.3),IX(x),0);w3(C(1).map(p=>S(p[0],p[1],o+.8)),lit?'#e6b25c':'#10141a',IX(x),0);};
   for(const sd of[1,-1])for(const row of[.42,.9,1.24,1.58,1.86]){let x=rr(60,90);while(x<1330){const n=2+Math.floor(R()*6),st=rr(5.5,8);for(let i=0;i<n;i++)(yield*dot(x+i*st,sd*row,1.15,R()<.12));x+=n*st+rr(18,80);}}
   for(let k=0;k<230;k++)(yield*dot(rr(40,1400),rr(-1.9,1.9),pick([.8,1.1,1.6,2.2]),R()<.1));
 
