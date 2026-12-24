@@ -4122,8 +4122,8 @@ function svEngines(t,n){buildTrack();const list=[];CFG.engines=list;for(let i=0;
 function svClear(lv,i0,j0,i1,j1,keep){items=items.filter(it=>!(it.lv===lv&&it.i>=i0&&it.i<=i1&&it.j>=j0&&it.j<=j1&&!(keep||[]).includes(it.t)));rebuildOcc();}
 const SAMPLEV={
   minirv:{n:'ミニRV',sm:'8×4・6輪の白いキャンピングカー',f(){setSize('S',false);svReset();restore(JSON.parse(MINIRV));rebuildOcc();}},
-  rv6wd:{n:'6輪オフロードRV',sm:'11×4・2階に木の小屋、6輪',f(){setSize('S',false);svReset();restore(JSON.parse(RV6WD));rebuildOcc();}},
-  tk4x4:{n:'4輪の居住トラック',sm:'11×4・クレーンと積荷の旅の工房',f(){setSize('S',false);svReset();restore(JSON.parse(TK4X4));rebuildOcc();}},
+  rv6wd:{n:'6輪オフロードRV',sm:'11×4・継ぎ板と廃材で直した6輪の家',f(){setSize('S',false);svReset();restore(JSON.parse(RV6WD));rebuildOcc();}},
+  tk4x4:{n:'4輪の居住トラック',sm:'11×4・継ぎ足しの運転台と居住の箱',f(){setSize('S',false);svReset();restore(JSON.parse(TK4X4));rebuildOcc();}},
   moto:{n:'荷台付きの二輪',sm:'2×1・1人乗り・単気筒',f(){cySample('moto');}},
   moto2:{n:'二人乗りの大型二輪',sm:'3×1・V型2気筒',f(){cySample('moto2');}},
   ...Object.fromEntries([['b1','くさびの尾の低い二輪'],['b2','生き物のような丸い二輪'],['b3','二つ目と浮いた箱の二輪'],['b4','長い泥よけの流れる二輪'],['b5','丸いタンクと荷台の二輪'],['b6','背の高い塔と赤銅の二輪']].map(([k,n])=>['bd_'+k,{n,sm:'2×1・1人乗り・絵から作った車体',f(){cySample('bd_'+k);}}])),
