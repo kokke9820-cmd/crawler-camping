@@ -66,7 +66,7 @@ body.basing #drivehud,body.basing #top,body.basing #oreMark,body.basing #smMark,
  const push=()=>{BU.hist.push(JSON.stringify([BU.b.A,BU.D,BU.b.st||0,INV.mat||0,BU.b.pd||0],(k,v)=>k==='bb'?undefined:v));if(BU.hist.length>40)BU.hist.shift();};
  // 買って据える物（炉）の代金。払った分は s.pd に残し、もどす・消すで返す
  const short=s=>{const c=s.pd?0:bahCost(s.b);return CR<c?`あと${ecCr(c-Math.floor(CR))}足りません`:'';},pay=s=>{const c=s.pd?0:bahCost(s.b);if(!c)return;CR-=c;saveCr();s.pd=c;BU.b.pd=(BU.b.pd||0)+c;};
- const NODIG='ショベルの腕を付けた車両が要ります',noDig=s=>s.k!=='house'&&!baDig(BU.b);
+ const NODIG='掘る腕かドリル塔を載せた車両が要ります',noDig=s=>s.k!=='house'&&!baDig(BU.b);
  function apply(){if(BU.D.some(noDig))return say(NODIG);if(!BU.D.length&&pvGo())return lotGo();for(const s of BU.D.concat(canFeed()?[BU.sel]:[]))if(s.k==='house'){const w=s.b?badH(s)||short(s):'';if(w){BU.sel=s;paint();return say(w);}}
   if(!BU.D.length){if(!canFeed())return;push();const s=BU.sel;s.b=bahCopy(s.b);pay(s);baFeed(BU.b,s);s.p=s.p||.001;baSave();paint();return;}
   push();const ear=BU.D.some(s=>s.k!=='house');if(!ear)for(const s of BU.D)if(s.b){s.b=bahCopy(s.b);pay(s);baFeed(BU.b,s);if(s.m>0)s.p=.001;}const q=[1e9,1e9,-1e9,-1e9];for(const s of BU.D){if(s.k!=='house'){const b=baBB(s);q[0]=Math.min(q[0],b[0]);q[1]=Math.min(q[1],b[1]);q[2]=Math.max(q[2],b[2]);q[3]=Math.max(q[3],b[3]);}BU.b.A.push(s);}const nx=BU.D.find(s=>s.k==='house'&&(!s.b||(s.m||0)<bahNeed(s.b)));BU.D=[];BU.sel=nx||null;if(!BA.L.includes(BU.b))BA.L.push(BU.b);baSave();if(q[0]<1e8)redo(q);measure();paint();}
