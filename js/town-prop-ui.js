@@ -18,7 +18,7 @@
  const NM={s:'小',m:'中',l:'大'},m2=o=>Math.round(o.l*o.w)+'㎡',own=()=>BA.T.filter(p=>p.c===U.c.name),sale=()=>tpSale(U.c.name),t1=v=>Math.round(v*10)/10;
  const has=(n,b)=>{const d=PX.prop.size[n];return['寝床'+(b!=null?b:d[3]),'倉庫'+d[4]+'t',d[5]?'店番':'',n==='l'?`車両${PX.prop.cars}台`:''].filter(Boolean).join('・');};
  const title=o=>(o.tp?tpDone(o)?'':'直している ':o.r?'廃屋・':'')+NM[o.n]+' '+m2(o);
- const idOf=o=>o.tp?o.b||tpName(o.y,o.l,o.w):tpName(o.y,o.l,o.w)+(o.r?':r':'');
+ const idOf=o=>o.tp?o.b||tpTag(o.y,o.l,o.w):tpTag(o.y,o.l,o.w)+(o.r?':r':'');
  /* ---- 開く・閉じる ---- */
  function open(c){if(BU.on||!DRIVE.on||TC.on||CB.on)return;closeCity();BU.on=true;BU.step='town';BU.b=BU.tp=null;BU.D=[];BU.hist=[];BU.sel=BU.line=null;U.c=c;U.sel=U.pick=null;U.buy=false;U.ready=false;VEH.v=0;driving=false;DPAD.clear();document.body.classList.add('basing');ui.classList.remove('look');ui.classList.add('twn');if(innerWidth>700)BU.sideOn(true);ui.style.display='block';
   Object.assign(BU.cam,{x:VEH.x,z:VEH.z,y:groundH(VEH.x,VEH.z),yaw:cam.yaw-VEH.h,p:.7,d:90});BU.to={x:c.x,z:c.z,d:700*Math.max(1,.8*CH/CW),p:1.05};paint();}
@@ -41,14 +41,14 @@
    if(U.buy){const q=U.gv&&BAV.Q.get(U.gv),w=q&&wBuy(q);btn(q?'買う\n'+ecCr(q.price):U.gv?'調べています':'車両を\n選ぶ',!q||w,1);}else if(U.pick!=null)btn('建て替える'+(n?`\n建材 ${n}t`:''),wSwap(U.pick),1);else btn('');}
   strip();if(BU.side)BU.side();}
  /* ---- 建て替える建物の列と、買う車両の列 ---- */
- const cost=id=>id?bahNeed(id):BU.tp.r?bahNeed(tpName(BU.tp.y,BU.tp.l,BU.tp.w)):0;
+ const cost=id=>id?bahNeed(id):BU.tp.r?bahNeed(tpTag(BU.tp.y,BU.tp.l,BU.tp.w)):0;
  const cur=p=>!tpOwn(p)?'':p.b.startsWith('p_')?p.b:(B=>B?'u_'+B.r.id:null)([...MT.B.values()].find(B=>p.b==='b_'+B.r.id+'_'+(B.r.t||0)));
  function wSwap(id){const p=BU.tp;return p.v&&p.v.length?'車両が停まっています':p.C.length?'店番がいます':bwUse(p)>.0005?'倉庫に荷があります':id&&tpFit(p,id)==null?'この土地には大きすぎます':'';}
  const wBuy=q=>{const p=BU.tp;if((p.v||[]).length>=PX.prop.cars)return`${PX.prop.cars}台までです`;const f=pvFit(p,q.box);return typeof f==='string'?f:CR<q.price?tpShort(q.price):'';};
  function strip(){const p=BU.tp,on=p&&tpDone(p)&&!U.busy;let k='';if(on)k=U.buy?'b'+garageList().map(v=>v.id):'s'+p.id+p.b+[...MT.B.keys()];if(k!==pK){pK=k;pk.innerHTML='';pk.scrollLeft=0;if(on&&U.buy){BU.card('c','back',null,'もどる');const G=garageList().filter(v=>!mtIsB(v.data));for(const v of G)BU.card('g',v.id,v.img,v.name,'約'+ecCr(bpCost(v.data)));if(!G.length)pk.appendChild(mk('span',null,'車庫に車両がありません'));}
    else if(on){const L=[''];if(p.n==='l')L.push(tpPark(p));for(const B of[...MT.B.values()].map(B=>B.r).sort((a,b)=>(b.t||0)-(a.t||0)))L.push('u_'+B.id);
     if(tpOwn(p)){const r=BU.card('c','rot',null,'向きを変える');r.querySelector('svg').innerHTML='<path d="M24 7A17 17 0 1 1 8 18L3 17L11 6L17 18L13 19A12 12 0 1 0 24 12Z"/>';}
-    if(L.length>1||tpOwn(p))for(const id of L){const u=id&&bahOf(id),b=BU.card('bd',id||'home',u&&u.r.img&&/^data:image\//.test(u.r.img)?u.r.img:null,id?u.r.name:'街の家',id===cur(p)?'今の建物':(n=>n?'建材 '+n+'t':'無料')(cost(id))),s=b.querySelector('svg');if(s){const v=mk('canvas');v.width=200;v.height=124;s.replaceWith(v);requestAnimationFrame(()=>bahPic(id||tpName(p.y,p.l,p.w),v));}}}}
+    if(L.length>1||tpOwn(p))for(const id of L){const u=id&&bahOf(id),b=BU.card('bd',id||'home',u&&u.r.img&&/^data:image\//.test(u.r.img)?u.r.img:null,id?u.r.name:'街の家',id===cur(p)?'今の建物':(n=>n?'建材 '+n+'t':'無料')(cost(id))),s=b.querySelector('svg');if(s){const v=mk('canvas');v.width=200;v.height=124;s.replaceWith(v);requestAnimationFrame(()=>bahPic(id||tpTag(p.y,p.l,p.w),v));}}}}
   pk.style.display=on&&pk.children.length?'flex':'none';for(const b of pk.children)if(b.dataset)b.setAttribute('aria-pressed',U.buy?!!U.gv&&b.dataset.g===U.gv:b.dataset.bd!=null&&(b.dataset.bd==='home'?'':b.dataset.bd)===(U.pick!=null?U.pick:cur(p)));}
  function pick(b){const p=BU.tp,d=b.dataset;if(!p||U.busy)return;if(d.c==='back'){U.buy=false;U.gv=null;}else if(d.c==='rot'){const w=p.v&&p.v.length?'車両が停まっています':'';if(w)BU.say(w);else{p.t=((p.t||0)+2)%4;TPV++;baSave();LAND.dirty=1;}}
   else if(d.g){U.gv=d.g;const w=()=>{const q=BAV.Q.get(d.g),y=q&&wBuy(q);if(y)BU.say(y);};if(!BAV.Q.has(d.g))setTimeout(()=>{if(U.gv!==d.g||!BU.on||BU.step!=='town')return;if(!pvQuote(d.g)){U.gv=null;BU.say('この車両は組み立てられませんでした');}paint();w();},60);else w();}
