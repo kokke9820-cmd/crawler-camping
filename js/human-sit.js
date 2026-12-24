@@ -67,4 +67,4 @@ function hmSitPose(o,p,s){const b=HM.b,P=o.P,J=k=>b.J(P,k),Z=hmSitSize(o),hip=J(
 const hmBathOf=cr=>{if(cr.pose!=='sit'||!cr.res)return null;const id=cr.res.split(':')[0],o=items.find(q=>String(q.id)===id);return o&&o.t==='bigbath'?o:null;};
 function hmBathSeat(cr,o){const [wx0,wz0]=g2w(cr.px,cr.pz),k=o.sc||1,a=-(o.ry||0)*Math.PI/180,c=Math.cos(a),s=Math.sin(a),ic=g2w(...l2g(o,1.5,1.5)),at=(x,z)=>{const u=(x-ic[0])*k,v=(z-ic[1])*k;return[ic[0]+u*c-v*s+(o.ox||0),ic[1]+u*s+v*c+(o.oz||0)];},p=at(wx0,wz0),m=at(...g2w(...l2g(o,1.5,1.6))),d=Math.hypot(m[0]-p[0],m[1]-p[1])||1;
  return{ok:1,bath:1,dx:(m[0]-p[0])/d,dz:(m[1]-p[1])/d,h0:cr.py*k+(o.oy||0),ox:p[0]-wx0,oz:p[1]-wz0,ef:.9,eb:.3,B:[[.14,.20],[.22,.215],[.30,.23],[.38,.245],[.46,.26]],al:null,ar:null,ride:{foot:[[.13,-.03,.97],[.13,-.03,.97]]}}/* 脚は湯の底へ伸ばす */;}
-{const _h=hmSeat;hmSeat=function(cr){const o=hmBathOf(cr);return o?hmBathSeat(cr,o):cyRideAt(cr,_h(cr));};} // またがる席の、手と足の場所
+{const _h=hmSeat;hmSeat=function(cr){const g=bgSeatAt(cr);if(g)return g;const o=hmBathOf(cr);return o?hmBathSeat(cr,o):cyRideAt(cr,_h(cr));};} // またがる席の、手と足の場所
