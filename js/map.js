@@ -508,7 +508,7 @@ const NOS=[];function sitesAt(x,z){return MAP.sgrid.get(Math.floor(x/SGC)*4096+M
     const a=deg*Math.PI/180,p=[CRT.cx+Math.cos(a)*km*1000,CRT.cz+Math.sin(a)*km*1000];const s={kind:'ruin',sub:sub==='ceres'?'city':sub,lake:sub==='ceres',own:name.includes('ヴェガ')||name.includes('アルコ')||name.includes('輸送船'),name,x:p[0],z:p[1],r,h:rawH(p[0],p[1]),ang:R()*Math.PI*2,tier:2,q:0.5+R()*0.5,
       yields:sub!=='ship'?{elec:0.45,alloy:0.3,copper:0.25}:{elec:0.4,alloy:0.3,rare:0.18,rad:0.12}};s.amt=amt(2,5);put(s);MAP.ruins.push(s);if(s.own)(s.name.includes('ヴェガ')?vgaFrame:s.name.includes('アルコ')?arcFrame:trsFrame)(s);}
   // ほかの資源の場所・小さな残骸は、決まった表（js/place-data.js）から置く。前は地形を見てその場で決めていたので、地形を変えると全部の場所が動き、見つけた場所の記録とずれた（2026-12-22）
-  for(const [kind,res,sub,x,z,r,tier,q,amt_,name,ang,y] of SITE0){const s={kind,x,z,r,tier,q,amt:amt_,name};if(res)s.res=res;if(sub)s.sub=sub;if(ang!=null)s.ang=ang;if(y)s.yields={elec:0.65,alloy:0.35};if(stIsPump(s))s.name='廃井戸のポンプ';reg(s);}
+  for(const [kind,res,sub,x,z,r,tier,q,amt_,name,ang,y] of SITE0){const s={kind,x,z,r,tier,q,amt:amt_,name:name.replace('（岩肌）','')/* 岩肌か地下かは、行くと札に出る（js/mine.js の OREKN） */};if(res)s.res=res;if(sub)s.sub=sub;if(ang!=null)s.ang=ang;if(y)s.yields={elec:0.65,alloy:0.35};if(stIsPump(s))s.name='廃井戸のポンプ';reg(s);}
 })();
 // ---- 地形への影響（クレーターのくぼみと縁、盆地、低地、遺跡のならし） ----
 // 中の段と外の台地のクレーターは、浅くふちをなだらかにする（バイクやタイヤで上り下りできるように。作者の指示 2026-12-22）
@@ -643,10 +643,10 @@ function shipParts(s,L,P,R,B,PY,BM,chunk,gy){const x=s.x,z=s.z,y0=gy(x,z)-L.wd*0
   for(let q=0;q<50;q++){const t=len/2+R()*len*0.6,o=(R()*2-1)*wd*0.7;chunk(x+t,z+o,1.5+R()*3,'#8a7058');}
   rotParts(P,x,z,s.ang,p0);}
 // ---- 見つけた場所・残っている量（保存） ----
-const SITEST={};
-function loadSites(){try{const d=JSON.parse(localStorage.getItem('crawlerSites')||'null');if(d&&d.v===MAPV)Object.assign(SITEST,d.s);}catch(e){}}
-function saveSites(){try{localStorage.setItem('crawlerSites',JSON.stringify({v:MAPV,s:SITEST}));}catch(e){}}
-function siteSt(s){let o=SITEST[s.id];if(!o)o=SITEST[s.id]={rem:s.amt,f:0,k:0,day:0};const day=gameMin/1440;if(o.rem<s.amt&&day>o.day)o.rem=Math.min(s.amt,o.rem+(day-o.day)*0.05*s.amt);o.day=day;return o;}
+const SITEST={},ORED={}; // ORED：荒野の岩に残っている鉱石（掘った岩だけ。名札は x_z）
+function loadSites(){try{const d=JSON.parse(localStorage.getItem('crawlerSites')||'null');if(d&&d.v===MAPV){Object.assign(SITEST,d.s);Object.assign(ORED,d.r||{});}}catch(e){}}
+function saveSites(){try{localStorage.setItem('crawlerSites',JSON.stringify({v:MAPV,s:SITEST,r:ORED}));}catch(e){}}
+function siteSt(s){if(s.st)return s.st;/* 荒野の岩 */const M=s.amt*(oreKind(s)===2?PX.mineX.deep:1);let o=SITEST[s.id];if(!o)o=SITEST[s.id]={rem:M,f:0,k:0,day:0};const day=gameMin/1440;if(o.rem<M&&day>o.day)o.rem=Math.min(M,o.rem+(day-o.day)*0.05*M);o.day=day;return o;}
 loadSites();
 /* ---- 1コマ ---- */
 /* 天気（作者の希望 2026-12-16：砂嵐を試しに）と空気遠近法の霧 */
@@ -953,22 +953,23 @@ function siteTick(hours,dt){jobTick();RADAR.t-=dt;if(RADAR.t<=0){RADAR.t=1;RADAR
   for(const s of sitesNear(VEH.x,VEH.z,1600)){const d=Math.hypot(s.x-VEH.x,s.z-VEH.z);const see=(s.kind==='ruin'?s.r+1500:s.kind==='wreck'?300:s.r+420)*(1+0.3*jobE('look'));
     if(d<see||d<s.r+RADAR.r){const st=siteSt(s);if(!st.f){st.f=1;toast(`見つけました：${s.name}`);}if(RADAR.r&&d<s.r+RADAR.r)st.k=1;}
     const inR=s.kind==='wreck'?s.r+12:s.r;if(d<inR&&d<cd){cur=s;cd=d;}}
-  SITE.cur=cur;SITE.msg='';SITE.rate=0;
+  if(!cur)cur=oreRock();SITE.cur=cur;SITE.msg='';SITE.rate=0;
   if(cur){const st=siteSt(cur);const dep=cur.kind!=='ruin'&&cur.kind!=='wreck';const S=STATS.cargo;
     const drillOn=S.drills&&DEP.g.drill.v>0.99,armOn=S.arms&&DEP.arms;
-    if((dep&&!S.drills&&!S.arms)||(!dep&&!S.drills&&!S.cranes&&!S.arms))SITE.msg=dep?'掘るには掘削ドリル塔か建設機械の腕が要ります':'発掘するにはクレーン・ドリル・建設機械の腕のどれかが要ります';
+    const ok=dep?oreKind(cur):-1;if(ok>=0){oreTick(cur,st,ok,hours,DEP.arms,drillOn);}
+    else if((dep&&!S.drills&&!S.arms)||(!dep&&!S.drills&&!S.cranes&&!S.arms))SITE.msg=dep?'掘るには掘削ドリル塔が要ります':'発掘するにはクレーン・ドリル・建設機械の腕のどれかが要ります';
     else if(dep&&!drillOn&&!armOn)SITE.msg=DEP.g.drill.on?'ドリルを展開中…':S.drills?'「⚙ 機能」でドリルか腕を動かすと掘れます':'「⚙ 機能」で腕を動かすと掘れます';
     else if(dep&&!drillOn&&RES[cur.res].liquid)SITE.msg=RES[cur.res].name+'は腕では掘れません（掘削ドリル塔が要ります）';
     else if(!dep&&!DEP.dig&&!(S.drills&&DEP.g.drill.v>0.99))SITE.msg='「⚙ 機能」で発掘を始めると掘り出せます';
     else if(st.rem<0.05)SITE.msg='掘り尽くしました（毎日少しずつ戻ります）';
-    else{const outF=DEP.g.outrig.v>0.99?Math.min(1,S.outr/(2*Math.max(1,S.drills))):0;const rate=dep?((drillOn?S.drills*6*(0.5+0.5*outF)*(RES[cur.res].liquid?1.5:1):0)+(armOn&&!RES[cur.res].liquid?S.armMine:0))*(1+0.25*jobE('miner')):(S.cranes*1.2+S.drills*0.8+S.armDig)*(1+0.3*jobE('crane'));const ys=dep?{[cur.res]:1}:cur.yields;let got=0,full=false;
-      const JU=jobUse();const cap={rad:S.radCap-JU.rad-invSum(r=>r.rad),solid:S.bulk-invSum(r=>!r.liquid&&!r.parts&&!r.rad&&!r.food&&!r.fuelres),parts:S.small*1.5-JU.small-invSum(r=>r.parts),liquid:S.liquid+waterExtra()-JU.liquid-invSum(r=>r.liquid)};
+    else{const outF=DEP.g.outrig.v>0.99?Math.min(1,S.outr/(2*Math.max(1,S.drills))):0;const rate=dep?((drillOn?S.drills*6*(0.5+0.5*outF)*(RES[cur.res].liquid?1.5:1):0)+0)*(1+0.25*jobE('miner')):(S.cranes*1.2+S.drills*0.8+S.armDig)*(1+0.3*jobE('crane'));const ys=dep?{[cur.res]:1}:cur.yields;let got=0,full=false;
+      const JU=jobUse();const cap={rad:S.radCap-JU.rad-invSum(r=>r.rad),solid:oreCap()-invSum(r=>!r.liquid&&!r.parts&&!r.rad&&!r.food&&!r.fuelres),parts:S.small*1.5-JU.small-invSum(r=>r.parts),liquid:S.liquid+waterExtra()-JU.liquid-invSum(r=>r.liquid)};
       for(const [k,f] of Object.entries(ys)){const r=RES[k],ty=r.liquid?'liquid':r.parts?'parts':r.rad?'rad':'solid';if(ty==='rad'&&S.radCap<=0){if(!dep)continue;SITE.noRad=1;}let a=Math.min(rate*f*hours,st.rem-got,Math.max(0,cap[ty]));if(a<rate*f*hours*0.999)full=full||cap[ty]<=0.001;
         if(a>0){INV[k]=(INV[k]||0)+a;cap[ty]-=a;got+=a;}}
       st.rem=Math.max(0,st.rem-got);if(!dep&&got>0)storyDig(cur,got);SITE.rate=rate;SITE.msg=got>0?`採掘中：毎時${Math.round(rate*10)/10}${dep?RES[cur.res].unit:'t'}`:(dep&&cur.res==='rad'&&S.radCap<=0)?'放射性物質は遮蔽コンテナが無いと積めません（「積荷」のタブ）':full?'積む場所がいっぱいです（鉱石箱・ホッパー・液体タンク・小口の荷台を増やしましょう）':'';}}
   SITE.saveT+=dt;if(SITE.saveT>4){SITE.saveT=0;saveSites();saveInv();}}
 function siteHud(){const s=SITE.cur;if(!s)return'';const st=siteSt(s);const u=RES[s.res]?RES[s.res].unit:'t';const what=s.yields?Object.keys(s.yields).map(k=>RES[k].name).join('・'):RES[s.res].name;
-  return`<br><span style="font-size:12px;color:#9fe0c0">${s.name}（${what}・${TIERN[s.tier]}）${st.k?`　残り${Math.round(st.rem)}${u}`:'　量はレーダーで調べられます'}</span><br><span style="font-size:12px;color:var(--dim)">${s.yields?'':'売値の目安 '+PRICE[s.res]+'Cr/'+u}</span>${SITE.msg?`<br><span style="font-size:12px;color:#f0c060">${SITE.msg}</span>`:''}`;}
+  const ok=oreKind(s);return`<br><span style="font-size:12px;color:#9fe0c0">${s.name}（${what}・${ok<0?'':OREKN[ok]+'・'}${TIERN[s.tier]}）${st.k?`　残り${st.rem<10?Math.round(st.rem*10)/10:Math.round(st.rem)}${u}`:'　量はレーダーで調べられます'}</span><br><span style="font-size:12px;color:var(--dim)">${s.yields?'':'売値の目安 '+PRICE[s.res]+'Cr/'+u}</span>${SITE.msg?`<br><span style="font-size:12px;color:#f0c060">${SITE.msg}</span>`:''}`;}
 // 大きな地図（作者の希望 2026-12-18「高度が見えるマップ・通行可能ルート」「マップのオンオフ」「ファストトラベルがオンの時はクリックで飛べる」）
 // 小さな地図の上の「🗺 地図」か小さな地図を押すと開く。高さの色・等高線・通れない所・道と自然の坂・見つけた場所を表示／非表示で選べる
 const BIGMAP={G:256,H:null,B:null,img:null,busy:false,o:{pic:1,col:1,cont:1,block:1,road:1,site:1},ft:false,open:false};

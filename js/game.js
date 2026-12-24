@@ -1473,7 +1473,7 @@ function funcRender(){const p=document.getElementById('funcp');if(!p||p.style.di
   h+=row('outrig','🦵 アウトリガー（脚を下ろす）',S.outr>0,DEP.g.outrig.on,st(DEP.g.outrig)+'・ドリルとクレーンが安定');
   h+=row('drill','⛏ 掘削ドリル（資源を掘る）',S.drills>0,DEP.g.drill.on,st(DEP.g.drill)+(S.outr?'':'・脚が無いと速さ半分'));
   h+=row('hopper','⇗ コンベア（鉱石の積み下ろし）',S.hoppers>0,DEP.g.hopper.on,st(DEP.g.hopper));
-  h+=row('arms','🦾 建設機械の腕（岩を掘る・砕く）',S.arms>0,DEP.arms,DEP.arms?'掘っています（毎時'+S.armMine+'t）':'止めています');
+  h+=row('arms',S.arms||oreClaw()?'🦾 建設機械の腕と手掘り（岩を掘る・砕く）':'🦾 手掘り（乗組員がつるはしで少しだけ掘る）',S.arms>0||oreClaw()||crew.length>0,DEP.arms,DEP.arms?SITE.rate>0?'掘っています（毎時'+Math.round(SITE.rate*10)/10+'t）':'ここでは掘れる物がありません':'止めています');
   h+=row('dig','🏛 発掘（遺跡・残骸から掘り出す）',S.cranes>0||S.drills>0||S.arms>0,DEP.dig,DEP.dig?'発掘しています':'止めています');
   h+=`<div style="display:flex;gap:6px;margin-top:6px"><button data-fn="all" ${moving?'disabled':''} style="flex:1;padding:6px">すべて格納</button><button data-fn="close" style="flex:1;padding:6px">閉じる</button></div>
     <div style="font-size:12px;color:var(--dim);margin-top:4px;line-height:1.5">止まっているときだけ動かせます。走り出すと、すべて格納してから動きます。</div>`;
@@ -1510,7 +1510,7 @@ function cityBtnTick(){const b=document.getElementById('bCity');if(!b)return;con
 function openCity(c){for(const q of quitters()){dismissCrew(q);toast(`${q.name}は気分が悪く、車両を降りてしまいました`);}CITYUI.open=true;CITYUI.city=c;arriveJobs(c);CITYUI.page='top';DPAD.clear();VEH.v=0;document.getElementById('cityui').style.display='block';document.getElementById('drivehud').style.display='none';saveWorld();paintCity();renderCity();}
 function closeCity(){CITYUI.open=false;document.getElementById('cityui').style.display='none';if(DRIVE.on)document.getElementById('drivehud').style.display='block';saveInv();saveCr();}
 // ---- 積める量の残り（種類ごと） ----
-function capLeft(k){const S=STATS.cargo,r=RES[k];if(k==='drink')return drinkCap()-(INV.drink||0);if(k==='shio')return 50-(INV.shio||0);if(r.food)return foodCap()-['food','veg','meat','jerky','dish'].reduce((a,q)=>a+(INV[q]||0),0);if(r.fuelres)return fuelCap()-(INV.fuel||0);const u=jobUse();if(r.liquid)return S.liquid+waterExtra()-u.liquid-invSum(x=>x.liquid);if(r.parts)return S.small*1.5-u.small-invSum(x=>x.parts);if(r.rad)return S.radCap-u.rad-invSum(x=>x.rad);return S.bulk-invSum(x=>!x.liquid&&!x.parts&&!x.rad&&!x.food&&!x.fuelres);}
+function capLeft(k){const S=STATS.cargo,r=RES[k];if(k==='drink')return drinkCap()-(INV.drink||0);if(k==='shio')return 50-(INV.shio||0);if(r.food)return foodCap()-['food','veg','meat','jerky','dish'].reduce((a,q)=>a+(INV[q]||0),0);if(r.fuelres)return fuelCap()-(INV.fuel||0);const u=jobUse();if(r.liquid)return S.liquid+waterExtra()-u.liquid-invSum(x=>x.liquid);if(r.parts)return S.small*1.5-u.small-invSum(x=>x.parts);if(r.rad)return S.radCap-u.rad-invSum(x=>x.rad);return oreCap()-invSum(x=>!x.liquid&&!x.parts&&!x.rad&&!x.food&&!x.fuelres);}
 const capName=k=>{const r=RES[k];if(k==='drink')return'水タンク';if(k==='shio')return'塩の袋';return r.food?'冷蔵庫・貯蔵棚':r.liquid?'液体タンク':r.parts?'小口の荷台':r.rad?'遮蔽コンテナ':'鉱石箱・ホッパー';};
 // 値引きが重なっても、同じ街で買って売るだけではもうからないよう、買う値段は売値より下げない
 const buyPrice=(city,k)=>{const p=ecBuyBase(city,k);return p==null||ecWant(city,k)?null:PXF.buy(p,priceAt(city,k),jobE('acct'),repOf(city));};

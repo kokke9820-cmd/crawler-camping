@@ -1,13 +1,12 @@
 'use strict';
 /* ==== 狩り（作者の指示 2026-12-24「車の武器で生物を攻撃して、残骸から回収するシステムにします」） ====
-   荒野を走っていると、ときどき獲物の群れが前の方に現れる。火器管制席のある車両は「撃つ」で武器が自動でねらい、腕の武器は近づくと自動で打つ。
+   獲物（下の HUK）を足すと、荒野を走っているときに、ときどき群れが前の方に現れる。火器管制席のある車両は「撃つ」で武器が自動でねらい、腕の武器は近づくと自動で打つ。
    倒した獲物のそばで止まり、残骸から肉を回収する。砲弾やミサイルで倒すと、肉が減る。獲物は車両を襲わず、逃げるだけ。
    撃つ・当たる・傷む仕組みは射撃の試験と同じ（vehicle.js の CB）。ねらう1頭を CB.opp に入れる。動き・形・群れだけをここで持つ。
-   新しい獲物は HUK に1行と、huShape に形を足す。中の座標：x＝前、y＝上、z＝右 */
-const HUK={ // meat 肉の食数・hp 場所ごとの耐久・mm 皮の厚さ・walk/run 速さ(m/s)・n 群れの数・see 逃げ始める距離・hl hw H 当たる箱
-  bird:{n:'荒野の走り鳥',meat:6,hp:28,mm:2,walk:1.6,run:17,num:[2,4],see:110,hl:.9,hw:.5,H:2.3,cl:.8,cyc:2.6},
-  ibex:{n:'大角カモシカ',meat:12,hp:55,mm:3,walk:1.3,run:14,num:[2,3],see:130,hl:1.2,hw:.45,H:2.1,cl:.6,cyc:2.2},
-  liz:{n:'岩トカゲ',meat:20,hp:120,mm:9,walk:.9,run:8,num:[1,1],see:70,hl:2.1,hw:.75,H:1,cl:.1,cyc:1.7}};
+   新しい獲物は HUK に1行と、HUS に形を足す。中の座標：x＝前、y＝上、z＝右 */
+// 獲物は今は空（作者の指示 2026-12-24「獲物は採用しない。今後追加する」）。空の間は、何も現れず、札も出ない。1行の書き方：
+//   名札:{n:'名前',meat:肉の食数,hp:場所ごとの耐久,mm:皮の厚さ,walk:歩く速さ,run:走る速さ(m/s),num:[群れの最少,最多],see:逃げ始める距離,hl:,hw:,H:,cl: 当たる箱,cyc:1周期で進む長さ,w:出やすさ,low:体の低い生き物なら1}
+const HUK={};
 const HU={L:[],k:'',next:60,day:-1,cnt:0,go:0,on:false,mesh:{}};
 const HUR={day:3,gap:[45,100],far:[190,300],lost:650,keep:24,hours:.5}; // 1日に出る群れの数・次に出るまでの秒・出る遠さ・見失う遠さ・残骸が残る時間・回収にかかる時間
 /* ---- 形 ---- */
@@ -21,38 +20,13 @@ function huTube(pts,seg,sub,col){const Q=[],c4=(a,b,c,d,t)=>.5*(2*b+(c-a)*t+(2*a
   for(let i=0;i<R.length-1;i++)for(let j=0;j<seg;j++){const e=(j+1)%seg,V=[R[i][j],R[i+1][j],R[i+1][e],R[i][e]],fc=[0,1,2].map(k=>V.reduce((a,v)=>a+v.p[k]/4,0));F.push({v:V.map(v=>v.p),pn:V.map(v=>v.m),pc:V.map(v=>v.c),n:V[0].m,c:V[0].c,s:1,fc});}
   return partOf(F);}
 const huMix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*clamp(t,0,1)),huBall=(x,y,z,r,c)=>huTube([[x-r,y,z,.002,.002],[x-r*.7,y,z,r*.7,r*.7],[x,y,z,r,r],[x+r*.7,y,z,r*.7,r*.7],[x+r,y,z,.002,.002]],8,1,()=>c);
-/* 1種類の形：body 胴・neck 首と頭（つけ根 at）・tail しっぽ・legs 脚（つけ根 at、太もも U、すね D、ひざの位置 kn、歩きのずれ ph） */
-function huShape(k){const no=(p,f)=>huN(p[0]*f+9,p[1]*f+5,p[2]*f+7);
-  if(k==='ibex'){const top=[150,112,72],low=[214,192,152],dk=[74,52,38],fur=(p,t,u)=>huMix(huMix(huMix(top,low,.45-u*.75),dk,(no(p,9)-.62)*1.5),dk,p[1]>1.36&&u>.8?.55:0),leg=(p)=>huMix(huMix(top,dk,(.62-p[1])*1.6),low,(no(p,12)-.6)*.8),horn=(p,t)=>huMix([92,78,62],[48,40,34],Math.sin(t*70)*.5+.5);
-    const B=[huTube([[-.98,1.13,0,.02,.02],[-.93,1.14,0,.16,.12],[-.74,1.13,0,.28,.22],[-.4,1.09,0,.3,.26],[0,1.05,0,.33,.29],[.34,1.07,0,.36,.27],[.6,1.17,0,.31,.21],[.78,1.28,0,.2,.13],[.86,1.34,0,.02,.02]],18,4,fur),huTube([[-.92,1.24,0,.05,.04],[-1.06,1.22,0,.045,.04],[-1.14,1.08,0,.02,.02]],8,3,()=>dk)];
-    const H=[huTube([[-.12,-.14,0,.2,.13],[.06,.06,0,.21,.135],[.2,.28,0,.155,.105],[.29,.46,0,.125,.09],[.4,.55,0,.125,.095],[.53,.52,0,.105,.08],[.68,.43,0,.075,.06],[.78,.37,0,.06,.052],[.82,.34,0,.01,.01]],16,4,(p,t,u)=>huMix(fur(p,t,u),dk,t>.93?.9:t>.6&&u>.6?.5:0)),huTube([[.62,.5,0,.03,.03],[.6,.38,0,.045,.032],[.57,.25,0,.03,.022],[.53,.13,0,.004,.004]],8,3,()=>dk)];
-    for(const s of[-1,1]){H.push(huTube([[.38,.62,s*.045,.05,.04],[.3,.86,s*.08,.047,.036],[.1,1.03,s*.13,.04,.03],[-.14,1.02,s*.19,.03,.022],[-.32,.86,s*.23,.018,.014],[-.36,.76,s*.24,.004,.004]],10,7,horn));H.push(huTube([[.3,.56,s*.08,.02,.03],[.24,.59,s*.17,.03,.045],[.17,.58,s*.25,.004,.006]],8,3,()=>top));H.push(huBall(.47,.555,s*.075,.022,[18,14,10]));}
-    const legs=[];for(const s of[-1,1]){legs.push({at:[.42,1.0,s*.15],kn:[.02,-.47,0],ph:s>0?0:.5,U:[huTube([[0,.12,0,.15,.08],[0,0,0,.14,.085],[-.02,-.2,0,.085,.06],[.02,-.47,0,.05,.045]],10,4,p=>leg([p[0],p[1]+1,p[2]]))],D:[huTube([[0,.02,0,.05,.045],[0,-.2,0,.034,.032],[0,-.4,0,.038,.034],[.03,-.46,0,.045,.042]],10,3,p=>leg([p[0],p[1]+.5,p[2]])),huTube([[.02,-.44,0,.045,.042],[.05,-.52,0,.065,.05],[.06,-.535,0,.002,.002]],8,2,()=>[34,28,24])]});
-      legs.push({at:[-.66,1.05,s*.15],kn:[-.1,-.56,0],b:1,ph:s>0?.5:0,U:[huTube([[-.02,.12,0,.18,.09],[.02,-.04,0,.2,.1],[.1,-.28,0,.11,.07],[-.1,-.56,0,.048,.042]],10,4,p=>leg([p[0],p[1]+1,p[2]]))],D:[huTube([[-.01,.03,0,.05,.042],[.02,-.2,0,.034,.032],[.05,-.36,0,.038,.034],[.07,-.42,0,.045,.042]],10,3,p=>leg([p[0],p[1]+.5,p[2]])),huTube([[.06,-.4,0,.045,.042],[.1,-.475,0,.065,.05],[.11,-.49,0,.002,.002]],8,2,()=>[34,28,24])]});}
-    return{B,H,at:[.66,1.18,0],graze:-1.15,legs};}
-  if(k==='bird'){const dk=[58,48,42],br=[122,96,70],pl=[196,178,146],sk=[176,120,92],fe=(p,t,u)=>huMix(huMix(dk,br,no(p,10)*1.1),pl,(no(p,16)-.62)*1.6);
-    const B=[huTube([[-.62,1.42,0,.03,.03],[-.5,1.4,0,.19,.17],[-.22,1.36,0,.31,.28],[.1,1.34,0,.33,.3],[.38,1.4,0,.23,.2],[.52,1.48,0,.12,.1],[.58,1.5,0,.01,.01]],18,4,fe)];
-    for(let q=0;q<46;q++){const r=q/46,s=q%2?1:-1,a=.15+huN(q*3.1,2,1)*1.25,x=.3-r*.8,rr=.31*Math.sqrt(Math.max(.1,1-Math.pow((x+.05)/.62,2))),y=1.37+Math.sin(a)*rr*1.02,z=s*Math.cos(a)*rr*.95,l=.24+.14*r,c=huMix(huMix(dk,br,huN(q,1,5)*1.2),pl,huN(q,7,2)>.72?.7:.05);B.push(huTube([[x,y,z,.006,.02],[x-l*.4,y+.02,z*1.08,.014,.06],[x-l*.8,y-.03,z*1.14,.01,.045],[x-l,y-.07,z*1.16,.003,.006]],6,2,(p,t)=>huMix(c,dk,t<.25?.5:0)));}
-    for(let q=0;q<13;q++){const w=(q-6)/6,c=q%3?huMix(pl,br,huN(q,3,3)*.7):dk;B.push(huTube([[-.48,1.46,w*.1,.02,.04],[-.72,1.6-Math.abs(w)*.1,w*.22,.02,.07],[-.95,1.52-Math.abs(w)*.16,w*.32,.016,.075],[-1.08,1.34-Math.abs(w)*.14,w*.37,.004,.02]],6,3,(p,t)=>huMix(c,dk,.4-t)));}
-    const H=[huTube([[-.1,-.1,0,.11,.1],[.05,.03,0,.09,.075],[.15,.24,0,.052,.05],[.13,.48,0,.043,.042],[.14,.68,0,.045,.042],[.21,.79,0,.072,.06],[.3,.8,0,.07,.058],[.37,.78,0,.04,.045],[.39,.78,0,.01,.01]],14,4,(p,t,u)=>huMix(huMix(sk,dk,t<.3?1-t*2.6:0),dk,(no(p,22)-.6)*1.2)),huTube([[.34,.795,0,.032,.04],[.44,.785,0,.022,.034],[.52,.765,0,.004,.01]],8,3,()=>[66,58,50])];
-    for(let q=0;q<7;q++)H.push(huTube([[.22-q*.02,.85,0,.006,.006],[.16-q*.03,.95+.02*q,(q%3-1)*.03,.008,.012],[.08-q*.035,.98,(q%3-1)*.05,.002,.003]],5,2,()=>dk));for(const s of[-1,1])H.push(huBall(.3,.82,s*.055,.017,[20,14,8]));
-    const legs=[];for(const s of[-1,1]){const D=[huTube([[-.01,.03,0,.045,.04],[.03,-.25,0,.027,.026],[.07,-.52,0,.028,.028],[.08,-.59,0,.032,.03]],10,3,(p)=>huMix(sk,dk,Math.sin(p[1]*90)*.18+.15))];for(const [a,l] of[[0,.25],[.42,.17],[-.38,.16]])D.push(huTube([[.07,-.58,0,.03,.028],[.07+l*.5,-.61,a*l*.5,.022,.024],[.07+l,-.635,a*l,.006,.01]],8,2,(p,t)=>t>.8?[30,26,22]:sk));
-      legs.push({at:[0,1.24,s*.15],kn:[-.12,-.6,0],b:1,ph:s>0?0:.5,U:[huTube([[0,.08,0,.14,.09],[.05,-.08,0,.15,.095],[.07,-.3,0,.09,.065],[-.12,-.6,0,.042,.038]],10,4,(p,t)=>huMix(sk,dk,t<.35?.8:.12+(no(p,20)-.5)*.6))],D});}
-    return{B,H,at:[.46,1.44,0],graze:-1.9,legs};}
-  const g1=[134,112,82],g2=[78,66,52],g3=[190,166,122],sc=(p,t,u)=>huMix(huMix(huMix(g1,g2,no(p,5)*1.5-.45),g3,u<-.3?.8:(no(p,14)-.66)*1.6),g2,Math.sin(p[0]*7+Math.sin(p[2]*4))>.55&&u>-.2?.45:0);
-  const B=[huTube([[-1.0,.42,0,.17,.19],[-.75,.45,0,.23,.29],[-.2,.48,0,.29,.42],[.3,.48,0,.28,.4],[.7,.48,0,.22,.28],[.95,.5,0,.18,.22],[1.0,.5,0,.01,.01]],20,5,sc)];
-  const spike=(x,y,z,h,l)=>huTube([[x+l*.5,y-.03,z,l*.6,.035],[x,y+h*.45,z*1.03,l*.35,.024],[x-l*.6,y+h,z*1.06,.004,.004]],6,2,(p,t)=>huMix(g2,g3,t));
-  for(let q=0;q<13;q++){const x=.82-q*.145,m=1-Math.pow((x-.05)/1.25,2);B.push(spike(x,.46+.29*Math.sqrt(Math.max(.1,m)),0,.1+.07*m,.08));for(const s of[-1,1])B.push(spike(x-.05,.5+.17*m,s*.36*Math.sqrt(Math.max(.1,m)),.05,.06));}
-  const H=[huTube([[-.12,0,0,.17,.2],[.08,.02,0,.17,.21],[.26,.03,0,.17,.24],[.44,.01,0,.13,.19],[.64,-.03,0,.09,.13],[.76,-.05,0,.05,.08],[.79,-.05,0,.01,.01]],18,4,sc),huTube([[.1,-.12,0,.05,.16],[.4,-.12,0,.05,.15],[.68,-.115,0,.035,.085],[.74,-.1,0,.005,.01]],14,3,()=>g3)];
-  for(const s of[-1,1]){H.push(huTube([[.28,.13,s*.14,.03,.03],[.4,.16,s*.145,.05,.045],[.5,.12,s*.13,.02,.02]],8,3,()=>g2));H.push(huBall(.4,.135,s*.18,.03,[214,150,40]));H.push(huBall(.412,.135,s*.2,.016,[14,10,8]));for(let q=0;q<4;q++)H.push(spike(.08-q*.05,.06-q*.03,s*(.2+q*.01),.07,.06));}
-  const T=[huTube([[.12,0,0,.17,.19],[-.2,-.02,0,.15,.16],[-.65,-.1,0,.11,.11],[-1.1,-.2,0,.07,.065],[-1.6,-.3,0,.03,.03],[-1.85,-.33,0,.005,.005]],14,5,sc)];for(let q=0;q<9;q++)T.push(spike(-.05-q*.15,.14-q*.028,0,.09-q*.007,.06));
-  const legs=[];for(const [x,b,ph] of[[.62,0,0],[-.72,1,.5]])for(const s of[-1,1]){const D=[huTube([[0,.02,0,.075,.075],[.02,-.16,s*.05,.06,.06],[.04,-.31,s*.07,.055,.06]],10,3,sc)];for(let q=0;q<4;q++){const a=-.5+q*.42;D.push(huTube([[.03,-.31,s*.07,.04,.035],[.03+Math.cos(a)*.13,-.33,s*(.07+Math.sin(a)*.12),.028,.026],[.03+Math.cos(a)*.25,-.355,s*(.07+Math.sin(a)*.22),.005,.006]],7,2,(p,t)=>t>.75?[34,28,24]:g2));}
-    legs.push({at:[x,.44,s*.27],kn:[b?-.1:.02,-.06,s*.34],sp:1,ph:s>0?ph:(ph+.5)%1,U:[huTube([[0,.02,-s*.05,.12,.14],[0,.02,s*.12,.1,.12],[b?-.1:.02,-.06,s*.34,.07,.075]],10,4,sc)],D});}
-  return{B,H,at:[.92,.52,0],graze:-.18,T,ta:[-.98,.43,0],legs};}
-function huMesh(k){let G=HU.mesh[k];if(G)return G;const S=huShape(k),f=p=>fillMesh(mkMesh(),p,{});G=HU.mesh[k]={B:f(S.B),H:f(S.H),T:S.T?f(S.T):null,at:S.at,ta:S.ta,graze:S.graze,legs:S.legs.map(l=>({U:f(l.U),D:f(l.D),at:l.at,kn:l.kn,ph:l.ph,sp:l.sp,b:l.b}))};
+/* 1種類の形を {B 胴, H 首と頭, at 首のつけ根, graze 草を食べるときの首の角度, T しっぽ, ta そのつけ根, legs 脚の一覧} で返す。
+   脚は {at つけ根, U 太もも, D すね, kn ひざの位置, ph 歩きのずれ0〜1, b 後ろ脚なら1, sp 横に張り出す脚なら1} */
+const HUS={}; // 名札:()=>形
+function huMesh(k){let G=HU.mesh[k];if(G)return G;const S=HUS[k](),f=p=>fillMesh(mkMesh(),p,{});G=HU.mesh[k]={B:f(S.B),H:f(S.H),T:S.T?f(S.T):null,at:S.at,ta:S.ta,graze:S.graze,legs:S.legs.map(l=>({U:f(l.U),D:f(l.D),at:l.at,kn:l.kn,ph:l.ph,sp:l.sp,b:l.b}))};
   if(!HU.sh){const F=[],c=[14,11,9];for(let i=0;i<16;i++){const a=i/8*Math.PI,b=(i+1)/8*Math.PI;F.push(polyFace([[0,0,0],[Math.cos(a),0,Math.sin(a)],[Math.cos(b),0,Math.sin(b)]],c,[0,-1,0]));}HU.sh=f([partOf(F)]);}return G;}
 /* ---- 描く ---- */
-function huOne(O,WM){const G=huMesh(O.an),K=O.K,dead=O.dead,p=O.ph*Math.PI*2,A=O.amp,run=clamp(O.v/K.run,0,1),low=O.an==='liz';
+function huOne(O,WM){const G=huMesh(O.an),K=O.K,dead=O.dead,p=O.ph*Math.PI*2,A=O.amp,run=clamp(O.v/K.run,0,1),low=!!K.low;
   const OM=M4.mul(WM,M4.mul(M4.tr(O.x,O.y,O.z),M4.mul(M4.ry(-O.h),M4.mul(M4.rz(O.pt||0),M4.rx(O.rl||0))))),f=O.fall||0;
   drawMesh(HU.sh,M4.mul(OM,M4.mul(M4.tr(0,.05,0),huSc(K.hl*.8,1,K.hw*1.2+f*.6))),{alpha:.24,noLines:1});
   const bob=low?0:Math.abs(Math.sin(p))*.1*A*run,VM=M4.mul(OM,M4.mul(M4.tr(0,bob+(low?-.1*f:K.hw*.62*f),0),M4.rx((low?.12:1.42)*f*O.side)));drawMesh(G.B,VM);
@@ -60,7 +34,7 @@ function huOne(O,WM){const G=huMesh(O.an),K=O.K,dead=O.dead,p=O.ph*Math.PI*2,A=O
   if(G.T)drawMesh(G.T,M4.mul(VM,M4.mul(M4.tr(...G.ta),M4.ry(Math.sin(p)*.35*A))));
   for(const l of G.legs){const q=p+l.ph*Math.PI*2,sw=Math.sin(q)*(.3+.42*run)*A,kn=Math.max(0,Math.cos(q))*(.45+.7*run)*A;let U,D;
     if(l.sp){U=M4.mul(M4.tr(...l.at),M4.ry(-Math.sign(l.at[2])*sw*-1));D=M4.mul(U,M4.mul(M4.tr(...l.kn),M4.rz(kn*.4)));}
-    else{U=M4.mul(M4.tr(...l.at),M4.rz(sw+f*(l.b?.35:-.35)));D=M4.mul(U,M4.mul(M4.tr(...l.kn),M4.rz((l.b&&O.an==='bird'?-1:-1)*kn-f*.4)));}
+    else{U=M4.mul(M4.tr(...l.at),M4.rz(sw+f*(l.b?.35:-.35)));D=M4.mul(U,M4.mul(M4.tr(...l.kn),M4.rz(-kn-f*.4)));}
     drawMesh(l.U,M4.mul(VM,U));drawMesh(l.D,M4.mul(VM,D));}}
 const huSc=(x,y,z)=>{const m=M4.id();m[0]=x;m[5]=y;m[10]=z;return m;};
 function huDraw(sky){if(!HU.L.length)return;const WM=worldMatrix();setMainCommon(sky);useMain(sky.light,true);const g0=GHOSTA;GHOSTA=1;for(const O of HU.L)if(Math.hypot(O.x-VEH.x,O.z-VEH.z)<520)huOne(O,WM);GHOSTA=g0;}
@@ -94,8 +68,8 @@ function huStep(O,dt){const K=O.K,dx=O.x-VEH.x,dz=O.z-VEH.z,d=Math.hypot(dx,dz)|
   if(!O.dead&&cbWreck(O,O.dmg)){O.dead=true;O.left=HUR.keep;O.q=1-.5*clamp(O.boom/Math.max(1,O.all),0,1);cbLog(`${O.name}を倒しました`);toast(`${O.name}を倒しました。そばで止まると、肉を回収できます`);huPick();}}
 {const _s=cbStep;cbStep=function(dt){if(HU.L.length){if(!huWild()){huClear();}else{for(const O of HU.L)huStep(O,dt);HU.L=HU.L.filter(O=>!(O.dead&&O.left<=0)&&Math.hypot(O.x-VEH.x,O.z-VEH.z)<HUR.lost);if(!CB.opp||!CB.opp.an||HU.L.indexOf(CB.opp)<0||(!CB.fire&&Math.random()<dt))huPick();
         if(!CB.opp){for(const f of CB.fx){f.life-=dt;f.y+=(f.vy||0)*dt;f.r+=(f.gr||0)*dt;}CB.fx=CB.fx.filter(f=>f.life>0);}}}
-    else if(huWild()&&!CB.opp){HU.next-=dt*(timeScale>0?1:0)*(Math.abs(VEH.v||0)>1?1:.25);const day=Math.floor(dayNow());if(HU.day!==day){HU.day=day;HU.cnt=0;}
-      if(HU.next<=0){HU.next=HUR.gap[0]+Math.random()*(HUR.gap[1]-HUR.gap[0]);const e=jobE('look')+jobE('scout');if(HU.cnt<HUR.day+Math.round(e)&&!SITE.cur&&JOBST.tut>=3){const r=Math.random();if(huSpawn(r<.45?'bird':r<.82?'ibex':'liz'))HU.cnt++;}}}
+    else if(Object.keys(HUK).length&&huWild()&&!CB.opp){HU.next-=dt*(timeScale>0?1:0)*(Math.abs(VEH.v||0)>1?1:.25);const day=Math.floor(dayNow());if(HU.day!==day){HU.day=day;HU.cnt=0;}
+      if(HU.next<=0){HU.next=HUR.gap[0]+Math.random()*(HUR.gap[1]-HUR.gap[0]);const e=jobE('look')+jobE('scout');if(HU.cnt<HUR.day+Math.round(e)&&!SITE.cur&&JOBST.tut>=3){const ks=Object.keys(HUK);let r=Math.random()*ks.reduce((a,k)=>a+(HUK[k].w||1),0);const k=ks.find(k=>(r-=HUK[k].w||1)<=0)||ks[0];if(huSpawn(k))HU.cnt++;}}}
     return _s(dt);};}
 // 爆ぜる弾で倒すと、肉が減る
 {const _r=cbResolve;cbResolve=function(s,hit){const T=s.to;if(!T||!T.an)return _r(s,hit);const sum=()=>Object.values(T.dmg.z).reduce((a,v)=>a+v,0),b=sum(),n=CB.txt.length,lg=CB.log.slice();_r(s,hit);const d=sum()-b;T.all+=d;if(/he|mortar|missile/.test(s.W.k))T.boom+=d;CB.log=lg;if(CB.txt.length>n){const t=CB.txt[CB.txt.length-1];t.s=d>=1?`命中 −${Math.round(d)}`:'かすった';}};}

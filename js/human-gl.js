@@ -91,6 +91,8 @@ vec3 humA(inout vec3 n,inout float gl,out float plain){vec4 h=vHum;plain=step(h.
     if(acc==2){float st=step(abs(x-.098),.020)*(1.-arm)*step(mix(uHY[4],uHY[5],.1),p.y)*step(0.,p.z);tc=mix(tc,vec3(.25,.24,.17),st);bump+=st*.005;}
     float el=hS(.4,0.,abs(s-1.))*arm,ws=hS(.45,0.,abs(yn-3.9))*(1.-arm);bump+=fold*(.010+.007*el+.004*ws)*(1.-.4*fem*(1.-hS(.0,.3,s)));
     float tk2=tk;cloth=mix(cloth,tc*wv,tk2);k=max(k,tk2);}
+  // 入浴中：服を消して、巻いたタオルだけにする（女性は胸から、男性は腰から）
+  if(uHA[3].w>.5){float tp=fem>.5?4.74:3.72,tw=step(s,.03)*hE(yn-2.45)*hE(tp-yn),e=min(tp-yn,yn-2.45);vec3 tc=pan*(.93+.10*vn(p*520.));tc*=mix(1.,.74,hE(e-.10)*hE(.17-e));tc*=1.-.45*hL(p.x-.055-(tp-yn)*.018,.0011)*step(0.,p.z);cloth=tc;k=tw;bump=tw*(fold*.008+vn(p*300.)*.0008);}
   // 手袋・靴
   if(uHA[5].w>.5){float gk=hE(s-1.80);cloth=mix(cloth,glv*(.9+.2*f2)*(1.-.4*hL(s-1.86,.01)),gk);k=max(k,gk);bump+=gk*fold*.004;}
   if(bt>.1){float bk=step(s,.03)*hE(bt-yn);vec3 bc=boot*(.9+.2*f2);bc*=1.-.4*hL(bt-yn-.05,.006);if(bt>1.3&&bt<1.6){float lc=step(.012,p.z-.0)*step(abs(x-uHA[8].z),.020);bc=mix(bc,vec3(.50,.43,.32),lc*step(.62,fract(p.y*55.)));}cloth=mix(cloth,bc,bk);k=max(k,bk);gl=mix(gl,.10,bk);bump*=1.-.6*bk;}

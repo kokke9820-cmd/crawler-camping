@@ -108,10 +108,10 @@ const ecCr=n=>Math.round(n).toLocaleString()+'Cr';
 // 1つの物の値段。n＝重ねた数。0なら無料（見た目の物・暮らしの家具）
 function ecItem(t,sz,n){const d=ITEMS[t];if(!d)return 0;const z=sz||1;n=n||1;
   if(d.cargo){const c=d.cargo,m=c.mul;if(c.kind==='liquid')return m>=100?Math.round(EC.cargo.big*m/320/100)*100*n:(d.w>=3?EC.cargo.tankW:EC.cargo.tank)*n;
-    if(c.kind==='bulk')return m>=100?Math.round(EC.cargo.big*m/160/100)*100*n:EC.cargo.bulk*n;if(c.kind==='rad')return EC.cargo.rad*n;
+    if(c.kind==='bulk')return m>=100?Math.round(EC.cargo.big*m/160/100)*100*n:(PX.ore[t]||PX.ore.orebin).p*n;if(c.kind==='rad')return EC.cargo.rad*n;
     const h=c.h/.96;if(t==='container'||t==='container2'||t==='cargo3'||c.look)return m>=20?Math.round(EC.cargo.box*m/20*h/100)*100*n:Math.round(EC.cargo.small*(m||d.w/2)*h/10)*10*n;
     return Math.round(EC.cargo.deck*d.w*d.d*h/10)*10*n;}
-  if(EC.item[t]!=null)return EC.item[t]*(d.tab==='クレーン'?z*z:1);
+  if(EC.item[t]!=null)return Math.round(EC.item[t]*(d.tab==='クレーン'?z*z:d.tab==='採掘'?PX.mineX.p[z-1]||1:1)/10)*10;
   if(d.use&&d.use.kind==='sleep')return EC.bed*d.use.slots.length;
   const w=typeof WSTAT!=='undefined'&&WSTAT[t];if(w)return(t==='rws'?EC.gunX.rws:w.k==='he'&&w.d>=100?EC.gunX.he100:w.k==='he'&&w.d>=70?EC.gunX.he70:EC.gun[w.k]||3000)*z*z;
   return 0;}
@@ -173,7 +173,7 @@ bpCost=function(data){try{const o=JSON.parse(data),C=o.CFG||{},k=C.legs&&C.legs.
 
 /* ---- 掲示板の仕事 ---- */
 CARGON.rad=['封をした燃料棒','古い炉の部品','遮蔽した標本'];
-const ecHold=k=>{const r=RES[k],S=STATS.cargo;return r.food?foodCap():r.liquid?S.liquid+waterExtra():r.parts?S.small*1.5:r.rad?S.radCap:S.bulk;};
+const ecHold=k=>{const r=RES[k],S=STATS.cargo;return r.food?foodCap():r.liquid?S.liquid+waterExtra():r.parts?S.small*1.5:r.rad?S.radCap:oreCap();};
 offers=function(city){const day=Math.floor(dayNow()),R=rng((city.name.length*7907+day*104729+city.x|0)%2147483646+1),rp=repOf(city.name),rk=guildRank(),mul=(1+rp/200)*EC.mul[rk],J=EC.job,out=[];
   const D=c=>Math.hypot(c.x-city.x,c.z-city.z);let to_=MAP.cities.filter(c=>c!==city&&(rk>=3||c.name!=='ガルナ')).sort((a,b)=>D(a)-D(b));if(rk<2)to_=to_.filter((c,q)=>q<2||D(c)<EC.near);
   const n=5+(rp>=20?1:0)+(rp>=50?1:0),pay=(k,km,a,urg)=>Math.round((J[k][0]+km*J[k][1]*a)*mul*(urg?J.urg:1)/10)*10;
@@ -199,8 +199,8 @@ function ecWant(city,k){const f=j=>j.type==='supply'&&j.res===k;if(JOBST.active.
 const ecDays=d=>d>=2?'約'+Math.floor(d)+'日':Math.max(0,Math.round(d*24))+'時間';
 
 /* ---- 資源の売値：同じ街に売りすぎると半値。日がたつと戻る ---- */
-function ecFull(city,k){const f=EC.full[k];if(f==null)return Infinity;const s=ECO&&ECO.sold&&ECO.sold[city]&&ECO.sold[city][k];return s?clamp(f-Math.max(0,s[0]-(dayNow()-s[1])*f/EC.back),0,f):f;}
-function ecSell(city,k,n,doIt){const p=sellPrice(city,k);if(p==null)return 0;const f=ecFull(city,k),a=Math.min(n,f);if(doIt&&EC.full[k]!=null&&ECO){const S=ECO.sold=ECO.sold||{},C=S[city]=S[city]||{};C[k]=[EC.full[k]-f+a,dayNow()];ecSave();}return p*(a+(n-a)*.5);}
+function ecFull(city,k){const f=PXF.full(city,k);if(f==null)return Infinity;const s=ECO&&ECO.sold&&ECO.sold[city]&&ECO.sold[city][k];return s?clamp(f-Math.max(0,s[0]-(dayNow()-s[1])*f/EC.back),0,f):f;}
+function ecSell(city,k,n,doIt){const p=sellPrice(city,k);if(p==null)return 0;const f=ecFull(city,k),a=Math.min(n,f);if(doIt&&EC.full[k]!=null&&ECO){const S=ECO.sold=ECO.sold||{},C=S[city]=S[city]||{};C[k]=[PXF.full(city,k)-f+a,dayNow()];ecSave();}return p*(a+(n-a)*.5);}
 function ecTrade(city,v){ECO=ECO||{v:1};const d=Math.floor(dayNow());if(v<100||(ECO.td||{})[city]===d)return;(ECO.td=ECO.td||{})[city]=d;ecSave();ecLearn(['acct']);}
 invValue=function(city){let v=0;for(const [k,a] of Object.entries(INV)){if(RES[k].food||k==='fuel')continue;v+=ecSell(city,k,a);}return Math.round(v);};
 
