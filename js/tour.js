@@ -159,7 +159,7 @@ if(TOURMODE){(()=>{
    if((t1+=dt)>.25){t1=0;info();drop();if(open==='map')TM.draw();if(open==='sky'&&T.run){$('tH').value=hour();$('tHv').textContent=hhmm(hour());}T.n=(T.n||0)+1;if(T.n%8===0)keep();}
    requestAnimationFrame(loop);};
  /* ---- 始まり ---- */
- afterLoad(()=>{DRIVE.on=true;timeScale=1;dayLock=0;mode='out';if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
+ afterLoad(()=>{if(TAL.c)TAL.c.far=6200; /* 高い空からも、谷に架かる橋が見えるように */DRIVE.on=true;timeScale=1;dayLock=0;mode='out';if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
    let s=null;try{s=JSON.parse(sessionStorage.getItem('crawlerTour')||'null');}catch(e){}
    gameMin=Math.floor(gameMin/1440)*1440+(s?s[5]:10)*60;T.sky=s?s[6]:1;T.spd=s&&s[7]||1;WX.mode=T.sky===2?2:1;
    if(s&&isFinite(s[0])){VEH.x=s[0];VEH.z=s[2];go(s[0],s[2],s[1]-groundH(s[0],s[2]),s[3],s[4],s[8]);}else goView(MAP.cities[0],MAP.cities[0].r);
