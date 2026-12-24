@@ -2620,7 +2620,7 @@ function buildVehicle0(){
   FY=bldOn()?BLDY:cyFrame()?effClear()+0.35:isUnder()?effClear()+0.9:Math.max(effClear()+0.9,CFG.clearLow?TK.top*0.5+0.12:TK.top+0.12);
   const R=rng(L*31+W*7);CRANES=[];calcBridgeWin();const DP=[];const RT_=[];
   {let top=0;for(let k=0;k<MAXLV;k++)if(LV[k].some(v=>v===1))top=k;PAINTCTX={yBot:effClear(),yTop:lvY(top)+CABH,FY};}
-  const base=[];const hl=L/2+0.25,hw=W/2+0.2,cl=effClear(),rvS=hshRV(),frm=cyFrame();if(frm)cyFrameParts(base,cl);const bld=bldOn();if(bld)bldBase(base);
+  const base=[];const hl=L/2+0.25,hw=W/2+0.2,cl=effClear(),rvS=hshRV(),frm=cyFrame();if(frm)cyFrameParts(base,cl);const bld=bldOn();if(bld){if(CFG.tb){if(typeof tmBase==='function')tmBase(base);/* 街の建物を作り込む（js/town-mod.js） */}else bldBase(base);}
   if(!frm&&!bld&&maskFull()&&!anyCut(true)){
   // ---- 車台 ----
   // 箱形RVの裾（js/rv-parts.js）で包むときは、タイヤを抜いた所から見えないよう、車台の箱を内へ引く
