@@ -332,7 +332,7 @@ function rocksIn(cx,cz){const key=cx+','+cz;let r=MAP.rockCells.get(key);if(r)re
       if(st==='hoodoo')rr=Math.max(3,rr*0.8);
       if(roadDist(x,z)<rr+28||trailDist(x,z)<rr+16)continue;if(MAP.cities.some(c=>Math.hypot(x-c.x,z-c.z)<c.r+rr+60))continue;if(lakeSDw(x,z)<rr+25||skpKeep(x,z,rr)||vgaKeep(x,z,rr-60)||arcKeep(x,z,rr)||trsKeep(x,z,rr))continue;{const q=rkAt(x,z);if(q&&q[1]<q[0].ext+rr+12)continue;}if(sitesNear(x,z,rr+10).length)continue;
       if(r.some(o=>Math.hypot(x-o.x,z-o.z)<o.r+rr+6))continue;
-      const h=big?14+R()*26:rr*(0.8+R()*0.9);r.push({x,z,r:rr,h:st==='hoodoo'?h*1.9+4:st==='saltm'?h*0.35:st==='slab'?h*0.4:st==='buried'?h*0.55:h,big,s:R(),st,b,rot:R()*6.28});}
+      const h=big?14+R()*26:rr*(0.8+R()*0.9);r.push({x,z,r:rr,h:st==='hoodoo'?h*1.9+4:st==='saltm'?h*0.35:st==='slab'?h*0.4:st==='buried'?h*0.55:h,big,s:R(),st,b,rot:R()*6.28});if(CHL.c&&Math.hypot(x-CHL.c.x,z-CHL.c.z)<1700){const l=chkL(x,z);if(l[0]<500&&chzE(l[0],l[1])<1.05)r.pop();}/* 街の壁の中の岩は置かない（壁ぞいの道をふさぐ） */}
     // 小さなかけら（ruins.js の RKJ）
     {const Q=rng((cx*3571+cz*9341)%2147483646+7);for(let q=0;q<3;q++){const x=cx*RCELL+Q()*RCELL,z=cz*RCELL+Q()*RCELL,rr=3+Q()*3.5,s=Q(),rot=Q()*6.28;if(Q()<0.72)continue;if(roadDist(x,z)<rr+28||trailDist(x,z)<rr+16||MAP.cities.some(c=>Math.hypot(x-c.x,z-c.z)<c.r+rr+60)||lakeSDw(x,z)<rr+25||skpKeep(x,z,rr)||vgaKeep(x,z,rr-60)||arcKeep(x,z,rr)||trsKeep(x,z,rr)||sitesNear(x,z,rr+10).length||r.some(o=>Math.hypot(x-o.x,z-o.z)<o.r+rr+6))continue;const k=rkAt(x,z);if(k&&k[1]<k[0].ext+rr+12)continue;r.push({x,z,r:rr,h:rr,big:false,s,st:'junk',rot});}}
     // 鉱脈の岩肌：鉱脈のまわりに、中身の色の岩が顔を出す
@@ -1653,30 +1653,10 @@ function* chalParts(c){(yield*chkHousesG());const R=rng(5501),Y=c.h,W=CHL.W-Y,F=
     hsSeat(c,'chal_o',o[0],o[2],CY+an+Math.PI,6+r*2.4,7+r*2.4,3.4,['#e8d0b0','#d8b890','#f0e0c8'][n%3],CAC[n%CAC.length],r);hsTree(c,r<0.5?0:3,o[0]+8*Math.cos(n),o[2]+9*Math.sin(n),0.9+r*0.4,r,{dp:4});}}}}
   (yield*chkTunParts({R:rng(20261225),face:(v,col,ref)=>{const f=polyFace(v,col,ref);F.push(f);return f;},efc,c}));
   // ================= 丸屋根（青灰色、鋲の帯と継ぎ目）と上の細い塔、角のような尖塔 =================
-  {const cu=CHD.u,cv=CHD.v,yb=gh(cu,cv)+22,RU=CHD.r*0.82,RV=CHD.r*1.5,H=CHD.h,NA=64,NB=14,P=(a,b)=>{const t=a/NA*Math.PI*2,p=b/NB*Math.PI/2,k=Math.cos(p)*(1+0.012*Math.sin(t*7));return[cu+Math.cos(t)*RU*k,yb+16+H*Math.sin(p),cv+Math.sin(t)*RV*k];};
-    const ref=[cu,yb-60,cv],E=(t,f)=>[cu+Math.cos(t)*RU*f,cv+Math.sin(t)*RV*f];
-    // 土の山（丸屋根のすそから山へ溶け込む）と、すそに食い込む家。高さは、地下道を掘る前の地面に合わせる
-    const gU=(u,v)=>{CTN.off=true;const g=gh(u,v);CTN.off=false;return g;};
-    for(let a=0;a<NA;a++){const t0=a/NA*6.2832,t1=(a+1)/NA*6.2832;
-      const FS=[1.0,1.05,1.16,1.34,1.58,1.84],YS=(t,f,q)=>{if(q===0)return yb+16;if(q===1)return yb+5;const p=E(t,f),g=gU(p[0],p[1])-1.5,k=(q-1)/(FS.length-2);return yb+5+(g-yb-5)*Math.pow(k,0.7);};
-      for(let q=0;q<FS.length-1;q++){const f0=FS[q],f1=FS[q+1],A=E(t0,f0),B=E(t1,f0),C=E(t1,f1),D=E(t0,f1);
-        face([[D[0],YS(t0,f1,q+1),D[1]],[C[0],YS(t1,f1,q+1),C[1]],[B[0],YS(t1,f0,q),B[1]],[A[0],YS(t0,f0,q),A[1]]],q===0?'#5a5046':mul(mix('#d2a878','#b88c60',((a*7+q*3)%5)/5),0.82+0.06*q),ref);}
-      for(let n=0;n<7;n++){yield;const f=1.1+R()*0.7,t=t0+R()*0.098,p=E(t,f),g0=gU(p[0],p[1])-1.5,y=yb+5+(g0-yb-5)*Math.pow(clamp((f-1.05)/0.79,0,1),0.7)-0.5,w=5+R()*7,d=5+R()*7,hh=4+R()*9,c_=CL2[Math.floor(R()*CL2.length)];
-        {const W0=chkW(p[0],0,p[1]);hsAdd(c,'chal',W0[0],Y+y+0.5,W0[2],Math.atan2(CHL.A[1],CHL.A[0])+Math.atan2(p[1]-cv,p[0]-cu),d,w,Math.max(3.4,hh),Y+y-16,(yield*chw(c_,R())),['#b8503e','#2f7f8c','#e0a030','#5a8a50'][n%4],R());}}}
-    hsEnd(c);
-    (yield*chzDomeParts({face,efc,yb,R:rng(77123),gh}));
-    const tube=function*(x,z,y0,y1,r0,r1,c0,c1){const n=8;for(let i=0;i<n;i++){const a0=i/n*6.2832,a1=(i+1)/n*6.2832;face([[x+Math.cos(a0)*r0,y0,z+Math.sin(a0)*r0],[x+Math.cos(a1)*r0,y0,z+Math.sin(a1)*r0],[x+Math.cos(a1)*r1,y1,z+Math.sin(a1)*r1],[x+Math.cos(a0)*r1,y1,z+Math.sin(a0)*r1]],i%2?c0:mul(c0,0.86),[x,(y0+y1)/2,z]);}
-      yield;if(c1)face(Array.from({length:n},(_,i)=>[x+Math.cos(i/n*6.2832)*r1,y1,z+Math.sin(i/n*6.2832)*r1]),c1,[x,y1-5,z]);};
-    // 針の尖塔：まっすぐな細い針で、根元は火山のすそのように反って広がる
-    const spire=function*(bu,bv,H2,R0,col){const NR=40,NS=28,pts=[];for(let i=0;i<=NR;i++){const s=i/NR,r=R0*Math.pow(1-s,3.2)+3.2*(1-s*0.5);pts.push([bu,yb-30+H2*s,bv,r]);}
-      for(let i=0;i<NR;i++){const a=pts[i],b=pts[i+1];for(let k=0;k<NS;k++){yield;const t0=k/NS*6.2832,t1=(k+1)/NS*6.2832;let cc=mix(col,'#e8d8bc',i/NR*0.7);if(k%4===0)cc=mul(cc,0.84);
-        face([[a[0]+Math.cos(t0)*a[3],a[1],a[2]+Math.sin(t0)*a[3]],[a[0]+Math.cos(t1)*a[3],a[1],a[2]+Math.sin(t1)*a[3]],[b[0]+Math.cos(t1)*b[3],b[1],b[2]+Math.sin(t1)*b[3]],[b[0]+Math.cos(t0)*b[3],b[1],b[2]+Math.sin(t0)*b[3]]],cc,[a[0],a[1],a[2]]);}}
-      {const a=pts[0],E=t=>{let q=1.3;for(const f of[1.1,1.3,1.6,2]){q=f;if(gh(bu+Math.cos(t)*a[3]*f,bv+Math.sin(t)*a[3]*f)>a[1]-(f-1)*a[3]*0.9)break;}const x=bu+Math.cos(t)*a[3]*q,z=bv+Math.sin(t)*a[3]*q;return[x,gh(x,z)-4,z];};
-        for(let k=0;k<NS;k++){const t0=k/NS*6.2832,t1=(k+1)/NS*6.2832;face([E(t0),E(t1),[bu+Math.cos(t1)*a[3],a[1],bv+Math.sin(t1)*a[3]],[bu+Math.cos(t0)*a[3],a[1],bv+Math.sin(t0)*a[3]]],mul(mix(col,'#e8d8bc',0),k%4===0?0.84:1),[bu,a[1]-60,bv]);}} // すそを地面までつなぐ（浮いて見えないように）
-      const tp=pts[NR];(yield*tube(tp[0],tp[2],tp[1]-6,tp[1]+55,2.6,1.4,'#dfe6ea',null));(yield*tube(tp[0],tp[2],tp[1]-40,tp[1]-30,5,4.5,'#8a8278',null));};
-    (yield*spire(cu+30,cv-RV-55,430,170,'#cfae86'));(yield*spire(cu+20,cv+RV+40,230,120,'#c8a67e'));(yield*chzSpireRings({face,efc,bu:cu+30,bv:cv-RV-55,yb,H2:430,R0:170}));(yield*chzSpireRings({face,efc,bu:cu+20,bv:cv+RV+40,yb,H2:230,R0:120}));}
+  {/* 丘・ドーム・岩山の形は js/chalkam-hill.js（2026-12-24） */const f1=(v,col,ref)=>{const f=polyFace(v,col,ref);F.push(f);return f;},k={F,face:f1,efc,gh,yb:chzHillInit(gh).yb,R:rng(77123)};chzRkInit();yield;(yield*chzHillParts(k));(yield*chzHillPut(c,chw,Y,rng(77125)));hsEnd(c);
+    (yield*chzDomeParts(k));(yield*chzDomeMore({...k,R:rng(77126)}));for(const K of CZR)(yield*chzRockParts(k,K,rng(77127+K.c)));}
   // ================= 世界の向きに回して、形に分ける =================
-  const A=CHL.A,B=CHL.B,T=f=>{f.v=f.v.map(p=>chkW(p[0],p[1]+Y,p[2]));const n=f.n;f.n=[n[0]*A[0]+n[2]*B[0],n[1],n[0]*A[1]+n[2]*B[1]];if(f.vn)f.vn=f.vn.map(e=>[e[0]*A[0]+e[2]*B[0],e[1],e[0]*A[1]+e[2]*B[1],e[3],e[4],e[5]]);f.s=shadeOf(f.n);f.fc=chkW(f.fc[0],f.fc[1]+Y,f.fc[2]);};
+  const A=CHL.A,B=CHL.B,T=f=>{f.v=f.v.map(p=>chkW(p[0],p[1]+Y,p[2]));if(f.pn)f.pn=f.pn.map(e=>[e[0]*A[0]+e[2]*B[0],e[1],e[0]*A[1]+e[2]*B[1]]);const n=f.n;f.n=[n[0]*A[0]+n[2]*B[0],n[1],n[0]*A[1]+n[2]*B[1]];if(f.vn)f.vn=f.vn.map(e=>[e[0]*A[0]+e[2]*B[0],e[1],e[0]*A[1]+e[2]*B[1],e[3],e[4],e[5]]);f.s=shadeOf(f.n);f.fc=chkW(f.fc[0],f.fc[1]+Y,f.fc[2]);};
   (yield*gEach1(F,T));(yield*gEach1(EMF,T));const Q=[],chunk=function*(L,o){let cur=[],n=0;for(const f of L){yield;if(n+f.v.length>60000){Q.push(partOf(cur,o));cur=[];n=0;}cur.push(f);n+=f.v.length;}if(cur.length)Q.push(partOf(cur,o));};
   (yield*chunk(F));(yield*chunk(EMF,{em:1,glow:0.35}));CHL.tris=F.concat(EMF).reduce((s,f)=>s+f.v.length-2,0);return Q;}
 // 遠くからの影（丸屋根と尖塔。霧の先、約30kmまで）
