@@ -1,7 +1,7 @@
 /* ================= クラーゾの街を組み立てる（作者の指示 2026-12-25） =================
    map.js の klzParts から呼ぶ。場所の計算は klazo-plan.js、形は klazo-house.js。
    T：klzParts の道具（face・efc・beam・cyl・ring・gh・mix・mul）。座標は街の中心から、高さは街の台（KLZH）から */
-const KZC={W:['#f6e8c8','#efdeb8','#faf0d8','#e8d4ac','#f2e2c0','#f4e4c6','#e4cfa8','#f8ecd0'],M:['#e2d2b2','#d8c4a0','#cfb894'],RF:['#e6dac0','#dccdb0','#ece2cc','#d8c6a6'],GN:['#93a850','#7f9a4e','#a8b060'],OR:['#d98a52','#c87048','#e0a060'],C0:-24,R2:205,R1:150};
+const KZC={W:['#f6e8c8','#efdeb8','#faf0d8','#e8d4ac','#f2e2c0','#f4e4c6','#e4cfa8','#f8ecd0'],M:['#e2d2b2','#d8c4a0','#cfb894'],RF:['#e6dac0','#dccdb0','#ece2cc','#d8c6a6'],GN:['#93a850','#7f9a4e','#a8b060'],OR:['#d98a52','#c87048','#e0a060']};
 // 家を並べる
 function* kzHouses(c){const P=yield*klzPlanG(),R=rng(7703),pk=A=>A[Math.floor(R()*A.length)],ST=['kza','kzt','kzb','kzm','kzg'];let n=0;for(const[x,z,an,d,w,s,ty,r]of P.H){if(n++%8===0)yield;const q=R(),e=R();hsSeat(c,ST[ty],c.x+x,c.z+z,an,d,w,s*HSH3+.3,pk(ty===3?KZC.M:KZC.W),pk(q<.66?KZC.RF:q<.83?KZC.GN:KZC.OR),e,{dp:3});}}
 // 金網と落下防止の網・バリケード
@@ -10,7 +10,7 @@ function* kzFence(c,{gh}){const G=(x,z)=>groundH(c.x+x,c.z+z),R=rng(5521),go=fun
   yield*go(t=>E(t)+3.2,8,(x,z,a,l,i)=>{const y=G(x,z);hsAdd(c,'kzf',c.x+x,y,c.z+z,a+Math.PI/2,.4,l,HSH3+.3,y-.6,'#ffffff','#ffffff',R(),i%9===4?1:i%13===6?2:0);});
   yield*go(t=>E(t)+.4,8,(x,z,a,l,i)=>{const t=Math.atan2(z,x),q=klzP(t,E(t)+2),y=G(q[0],q[1]);hsAdd(c,'kzn',c.x+x,y,c.z+z,a+Math.PI/2,7.5,l+.05,HSH3+.3,y-.6,'#ffffff','#ffffff',R(),i%7===2?1:0);});
   // バリケード：盛り土の頂の外側を一周し、街道の谷では肩を下りて、門の足もとまで
-  let k=0;yield*go(t=>klzTab(KLZ.RO,t)+KLZE.C1-5,7,(x,z,a,l)=>{const g=klzGate(Math.atan2(z,x),Math.hypot(x,z));if(g<20)return;const r=R(),i=g<118?[0,2,7,5,4][k%5]:k%17===8?6:[0,3,1,7,2,9,0,8,5,7,4,1][Math.floor(r*12)];k++;hsSeat(c,'kzw',c.x+x,c.z+z,a-Math.PI/2,4,l+.1,2*HSH3+.3,'#ffffff',R()<.5?'#d98a52':'#e6dac0',R(),{fix:i,dp:3.5});});KLZ.nBar=k;}
+  let k=0;yield*go(t=>klzTab(KLZ.RO,t)+KLZE.E1-5,7,(x,z,a,l)=>{const g=klzGate(Math.atan2(z,x),Math.hypot(x,z));if(g<20)return;const r=R(),i=g<118?[0,2,7,5,4][k%5]:k%17===8?6:[0,3,1,7,2,9,0,8,5,7,4,1][Math.floor(r*12)];k++;hsSeat(c,'kzw',c.x+x,c.z+z,a-Math.PI/2,4,l+.1,2*HSH3+.3,'#ffffff',R()<.5?'#d98a52':'#e6dac0',R(),{fix:i,dp:3.5});});KLZ.nBar=k;}
 // 広場：同心の石畳・まん中の巻き上げ機の滑車・屋台と灯り
 function* kzPlaza(c,T){const{face,efc,beam,cyl,gh,mul}=T,R=rng(9119),pk=A=>A[Math.floor(R()*A.length)],A=['#dcc7a0','#c6ad84','#e8d6b2','#d2ba92'];let sd=0;
   for(const[px,pz,pr,g]of klzPZ()){const N=60,rs=[0,9,14,20,27,34,42,50,58,66,74,pr-3,pr],y=gh(px,pz)+.16,pt=(i,r)=>{const a=i/N*6.2832,x=px+Math.cos(a)*r,z=pz+Math.sin(a)*r;return[x,Math.max(y,gh(x,z)+.12),z];};

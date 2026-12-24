@@ -1619,9 +1619,9 @@ function klzGround(x,z,h){const c=KLZ.c;if(!c||!KLZ.RO)return h;const dx=x-c.x,d
   if(d<ro){let p=c.h+KLZH+klzProf(d,t,dx,dz);return p;} // 門の下の通り道は広場と同じ高さ
   const u=clamp((d-ro)/KLZW,0,1),top=c.h+KLZH+16,e=d-ro;let surf=h+(top-h)*(1-smooth01(u));
   // 盛り土（作者の指示 2026-12-25「縁にさらに盛り土をして高さをそろえて」）：頂の高さは街のまわりで同じ。外の面は、雨で削れた縦の筋のある急な斜面
-  const cr=c.h+KLZH+KLZE.CR,fc=clamp((e-KLZE.C1)/(118+40*fbm(Math.cos(t)*6+3,Math.sin(t)*6,1617,3)),0,1);
+  const cr=c.h+KLZH+KLZE.CR,fc=clamp((e-KLZE.E1)/(118+40*fbm(Math.cos(t)*6+3,Math.sin(t)*6,1617,3)),0,1);
   const dn=smooth01((e-150)/200)*(1-smooth01((u-.4)/.5))*fbm(x/90,z/90,1623,3)*16;
-  if(e<KLZE.C0)surf=c.h+KLZH+30+(KLZE.CR-30)*smooth01((e-12)/(KLZE.C0-12))-9*Math.sin(Math.PI*clamp(e/26,0,1));/* 家並みと盛り土のあいだの暗い堀 */else if(fc<1){const gl=Math.abs(Math.sin(t*43+3*fbm(Math.cos(t)*9,Math.sin(t)*9,1619,2)))*Math.sin(Math.PI*Math.pow(fc,.7));surf=cr+(surf+dn-cr)*(1-Math.pow(1-fc,1.7))-15*gl;}else surf+=dn;
+  if(e<KLZE.E0)surf=c.h+KLZH+30+(KLZE.CR-30)*smooth01((e-12)/(KLZE.E0-12))-9*Math.sin(Math.PI*clamp(e/26,0,1));/* 家並みと盛り土のあいだの暗い堀 */else if(fc<1){const gl=Math.abs(Math.sin(t*43+3*fbm(Math.cos(t)*9,Math.sin(t)*9,1619,2)))*Math.sin(Math.PI*Math.pow(fc,.7));surf=cr+(surf+dn-cr)*(1-Math.pow(1-fc,1.7))-15*gl;}else surf+=dn;
   const b=0;
   // 谷間：道に沿って（門の近くは門の向きに）、谷の底は外の地面から広場までゆるく上る
   const rd=roadDist(x,z),gd=klzGate(t,d),w=Math.min(rd,gd+(d>ro+260?1e9:0)),vg=1-smooth01((w-48)/70),floor=h+(c.h+KLZH-h)*(1-u);

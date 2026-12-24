@@ -3,7 +3,7 @@
    大通りの線（KLZ_M）は、描き込みを地面へ写してならした物。ほかの通り・家の場所は、ここで計算する。
    角度 t は東が0・南が90度。長さは街の中心からの m。map.js より前に読む */
 const KLZ_M=[701.2,704.2,704.5,703.7,702.3,699.8,696.1,692.6,690.8,690.9,692.1,693.8,695.5,696.9,698.3,700.3,703.1,706.4,709.9,713.2,716.4,719.6,723.4,727.8,732.3,736.0,737.8,737.5,735.7,733.7,732.5,732.1,731.5,729.8,726.8,722.7,717.2,710.0,701.0,691.2,681.7,673.4,666.5,661.3,658.5,658.4,659.9,660.8,660.1,658.1,656.7,657.4,660.5,665.0,669.2,671.7,671.6,669.0,664.3,658.6,653.0,648.6,645.3,642.8,640.9,639.5,638.2,637.1,635.8,634.6,634.0,634.9,638.3,644.5,653.3,663.5,673.4,681.2,685.7,687.0,686.0,683.8,681.5,680.5,681.2,683.1,685.3,687.2,688.8,689.8,690.3,690.1,689.0,686.3,682.1,677.8,675.1,675.3,678.0,681.3,683.1,681.7,676.6,668.9,660.6,654.1,651.0,651.2,653.3,655.5,656.9,657.6,658.4,660.1,663.2,667.6,673.0,679.5,687.1,695.0]; // 大通りの半径（3度ごと）
-const KLZE={CR:44,C0:36,C1:58}; // 盛り土：頂の高さ（街の台から）、平らな頂の始まりと終わり（家並みの外のふちから）
+const KLZE={CR:44,E0:36,E1:58}; // 盛り土：頂の高さ（街の台から）、平らな頂の始まりと終わり（家並みの外のふちから）
 function klzM(t){const N=KLZ_M.length,f=((t/(Math.PI*2))%1+1)%1*N,i=Math.floor(f)%N,k=f-Math.floor(f);return KLZ_M[i]+(KLZ_M[(i+1)%N]-KLZ_M[i])*k;}
 const klzP=(t,r)=>[Math.cos(t)*r,Math.sin(t)*r];
 // 広場：門の向きの、大通りの上。[x,z,半径,門の向き]
@@ -11,7 +11,7 @@ function klzPZ(){return KLZ.PZ||(KLZ.PZ=KLZ.G.map(g=>[...klzP(g,klzM(g)),Math.co
 // 車両が走れる所：街道・広場・一周する大通り
 function klzOpen(x,z,m){const dx=x-KLZ.c.x,dz=z-KLZ.c.z,d=Math.hypot(dx,dz),t=Math.atan2(dz,dx);m=m||0;for(const p of klzPZ())if(Math.hypot(dx-p[0],dz-p[1])<p[2]-5+m)return true;const r=klzM(t);if(d>r&&klzGate(t,d)<11+m)return true;return Math.abs(d-r)<5.5+m;}
 // 車両が入れない所：バリケードの内側（走れる所はのぞく）
-function klzBlk(x,z){const c=KLZ.c;if(!c||!KLZ.RO)return false;const dx=x-c.x,dz=z-c.z,d2=dx*dx+dz*dz;if(d2>9.4e5)return false;const d=Math.sqrt(d2),t=Math.atan2(dz,dx),ro=klzTab(KLZ.RO,t),g=klzGate(t,d);return d<ro+(g<118?14:KLZE.C1)&&!klzOpen(x,z);}
+function klzBlk(x,z){const c=KLZ.c;if(!c||!KLZ.RO)return false;const dx=x-c.x,dz=z-c.z,d2=dx*dx+dz*dz;if(d2>9.4e5)return false;const d=Math.sqrt(d2),t=Math.atan2(dz,dx),ro=klzTab(KLZ.RO,t),g=klzGate(t,d);return d<ro+(g<118?14:KLZE.E1)&&!klzOpen(x,z);}
 // 街に入れる所：門の前・街道・広場・大通り
 function klzAt(x,z){const c=KLZ.c;if(!c||!KLZ.RO)return false;const dx=x-c.x,dz=z-c.z,d=Math.hypot(dx,dz);if(d>1000)return false;const t=Math.atan2(dz,dx);return d<klzTab(KLZ.RO,t)+90&&(klzGate(t,d)<48||klzOpen(x,z,2));}
 // 地面の色：穴の底は暗い鉱石くずの輪の段、壁のすそへ赤茶。街の中は赤みのある土（イラストの色）
