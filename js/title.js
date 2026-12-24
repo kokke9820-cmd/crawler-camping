@@ -57,7 +57,7 @@ const TFONTUSE=0;
       g.putImageData(q,0,0);c.setAttribute('aria-hidden','true');host.append(c);r(c);};im.src=src;});
   const save=has('crawlerFortress_v2'),card=J('crawlerCard')||{},old=J('crawlerOldTrip');
   paint(save&&card.img||'img/title/car0.jpg',$('tCar'),true).then(c=>{if(!c)return;const s=document.createElement('i');s.className='sd';$('tCar').prepend(s);const f=()=>{const k=Math.min(c.clientWidth/c.width,c.clientHeight/c.height)*c.width;s.style.width=k*1.08+'px';s.style.height=k*.25+'px';s.style.bottom=k*.055+'px';};f();addEventListener('resize',f);});
-  if(save&&card.town){$('tTown').textContent=card.town;$('tTown').hidden=false;}
+  const wh=J('crawlerWhere');if(save&&wh&&wh.place){const m=wh.min%1440,z=v=>String(v|0).padStart(2,'0');$('tTown').innerHTML='<span></span><time></time>';$('tTown').children[0].textContent=wh.place;$('tTown').children[1].textContent=z(m/60)+':'+z(m%60);$('tTown').hidden=false;}
   $('tMenu').addEventListener('click',e=>{const b=e.target.closest('.bd');if(b&&!going){for(const x of T.querySelectorAll('.pk'))x.classList.remove('pk');b.classList.add('pk');}},true);
   if(save)$('tPlay').hidden=false;else $('tNew').classList.add('top'); // 続ける旅がないときは「始める」がいちばん大きい板になる
   $('tPlay').onclick=()=>go(null);$('tBuild').onclick=()=>go('build');$('tTour').onclick=()=>go('tour');
