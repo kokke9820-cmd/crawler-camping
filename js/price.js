@@ -15,10 +15,12 @@ goods:{
   drink:{n:'飲料水',u:'L',g:'食べ物と水',base:3,full:40,m:[1.3,.9,.45,1.6,1.1,.35,1.9,1.7,2,.9]},
   water:{n:'ただの水',u:'kL',g:'食べ物と水',base:100,full:2,m:[1.3,.9,.45,1.6,1.1,.35,1.9,1.7,2,.9]},
   // 燃料と部品
-  fuel:{n:'燃料',u:'kL',g:'燃料と部品',base:450,full:null,m:[1,.9,1,.85,1.3,1,1,1,1,1]},
+  fuel:{n:'燃料',u:'kL',g:'燃料と部品',base:1350,full:5,m:[.9,1,1.1,.9,1.3,.9,1.3,1.3,1.1,1.05]},
+  heavy:{n:'重油',u:'kL',g:'燃料と部品',base:700,full:5,m:[1,.9,.7,1.4,.9,.8,.7,.7,1,.8]},
+  coal:{n:'石炭',u:'t',g:'燃料と部品',base:90,full:20,m:[1.3,1,.9,1.7,1,1,1.4,1.3,.4,1]},
   spare:{n:'予備部品',u:'t',g:'燃料と部品',base:60,full:null,m:[1,.9,1,1,1,1,1,1,1,1]},
   mat:{n:'建材',u:'t',g:'燃料と部品',base:150,full:null,m:[1,.9,1.1,.85,1.1,1.1,1,1,1.2,1]},
-  oil:{n:'原油',u:'kL',g:'燃料と部品',base:600,full:3,m:[1,.9,1,1,1.5,1,1,1,1,1]},
+  oil:{n:'原油',u:'kL',g:'燃料と部品',base:600,full:3,m:[1,.9,1,1,1.3,1,1,1,1,1]},
   // 掘った物・回収した物
   iron:{n:'鉄',u:'t',g:'掘った物・回収した物',base:30,full:40,m:[1.8,1,.5,4,.7,.5,.6,.5,.2,.7]},
   copper:{n:'銅',u:'t',g:'掘った物・回収した物',base:40,full:40,m:[1.8,1,.5,4,.7,.5,.6,.5,.2,.9]},
@@ -75,9 +77,15 @@ mineX:{z:[1,3,6.5],p:[1,2.8,6],deep:2,bag:1,hop:65,hard:1,rock:[.5,2]},
 /* 製錬（作者の指示 2026-12-24「製錬し加工してインゴットになるまでの手順を調べ、ゲームに落とし込む」）。手順は どの金属も 砕いて選ぶ → 焼いて固める → 製錬 → 精錬 → 鋳込む の5つ。
    ore 金属ごと：g 選り分けた鉱石1tに入っている金属(t)・fuel 自前の炉で鉱石1tに使う燃料(kL)・fee 街の炉の料金（鉱石1t）・shop 自前では工作室が要る（薬と電気で溶かし分ける金属）
    eff 入っている金属のうち取り出せる割合：town 街の炉（ほかの人の鉱石と混ぜて溶かし、かすに残る分を炉の持ち主が取る）・own 自前の炉・shop 自前の炉＋工作室（精錬まで自分でできる）
-   rate 自前の炉が1時間に溶かす鉱石(t)・keep 走るために残す燃料（タンクの何割。ここまで減ると炉が止まる）・mat 工房で素材として渡すときの値打ち（元の値段の何倍）・max 素材で払える割合・towns 炉のある街と、溶かせる金属 */
+   rate 自前の炉が1時間に溶かす鉱石(t)・alt 燃料1kLの代わりになる石炭(t)と重油(kL)。炉は石炭、重油、燃料の順に使う・keep 走るために残す燃料（タンクの何割。ここまで減ると炉が止まる）・mat 工房で素材として渡すときの値打ち（元の値段の何倍）・max 素材で払える割合・towns 炉のある街と、溶かせる金属 */
 smelt:{ore:{iron:{g:.65,fuel:.18,fee:60},copper:{g:.35,fuel:.1,fee:50},silver:{g:.2,fuel:.1,fee:60},alloy:{g:.9,fuel:.06,fee:40},rare:{g:.15,fuel:.3,fee:150,shop:1}},
- eff:{town:.75,own:.9,shop:1},rate:{smelter:.1,smelter2:.4},keep:.3,mat:1.2,max:.5,towns:{'鉄塔市ヴァラ':['iron','copper','silver','alloy','rare'],'ハルシャ':['iron','copper']}},
+ eff:{town:.75,own:.9,shop:1},rate:{smelter:.1,smelter2:.4},keep:.3,alt:{coal:1.35,heavy:.92},mat:1.2,max:.5,towns:{'鉄塔市ヴァラ':['iron','copper','silver','alloy','rare'],'ハルシャ':['iron','copper']}},
+/* 燃料（作者の指示 2026-12-24「燃料の採集と運搬、売買と消費」「主要都市には精製施設があるが、精製効率がいいのは産業のレベルが高いハルシャ、ヴァラ、チャルカムの三都市」）
+   out 原油1kLからできる量(kL)：hi 効率のいい3都市・own 車両の精製装置・town ほかの主要都市。残りは、精製の熱に使った分と、かす
+   fee 街の精製の料金（原油1kL）・rate 精製装置1台が1時間に通す原油(kL)・hi と towns 精製所のある街
+   power 電気1が1時間に使う燃料(kL)・low 走るために残す燃料（タンクの何割。ここまで減ると発電機が止まる）・can 燃料缶の棚1つに入る燃料(kL)・wreck 残骸を1t発掘するごとに抜き取れる燃料(kL) */
+refine:{out:{hi:{fuel:.45,heavy:.5},own:{fuel:.38,heavy:.5},town:{fuel:.36,heavy:.5}},fee:60,rate:.025,power:.00015,low:.1,can:.06,wreck:.01,
+ hi:['ハルシャ','鉄塔市ヴァラ','チャルカム'],towns:['ドレン交易所','南の検問所','クラーゾ','ルーメ']},
 fix:{hp:3,part:40},hire:{min:15,add:12,rare:8},start:{cr:300,loan:6000}}; // 修理（耐久1・部品1つ）、乗組員の日給（いちばん安い・ばらつき・めずらしい腕前の上乗せ）、旅の始まりの所持金と借金
 /* ---- 値段の計算 ---- */
 const PXF={
@@ -91,8 +99,11 @@ const PXF={
  // 鉱石1tからできるインゴット(t)。how＝town・own・shop
  melt:(k,how)=>PX.smelt.ore[k].g*PX.smelt.eff[how],
  // 鉱石1tを溶かして街 c で売ったときに残るお金（満額のうち）
- meltGain:(k,how,c)=>PXF.melt(k,how)*PXF.at(c,PXF.ing(k))-(how==='town'?PX.smelt.ore[k].fee:PX.smelt.ore[k].fuel*PX.goods.fuel.base),
- from:(c,k)=>{const p=PXF.at(c,k);if(PX.goods[k]&&PX.goods[k].ing)return null;return p!=null&&PXF.metal.includes(k)?Math.max(p,PX.goods[k].base*PX.deal.floor):p;},
+ meltGain:(k,how,c)=>PXF.melt(k,how)*PXF.at(c,PXF.ing(k))-(how==='town'?PX.smelt.ore[k].fee:PX.smelt.ore[k].fuel*PX.smelt.alt.coal*PX.goods.coal.base),
+ // 街の精製：'hi'・'town'・null（精製所がない）と、原油1kLを精製して街 c で売ったときに残るお金
+ refKind:c=>PX.refine.hi.includes(c)?'hi':PX.refine.towns.includes(c)?'town':null,
+ refGain:(how,c)=>{const o=PX.refine.out[how];return o.fuel*PXF.at(c,'fuel')+o.heavy*PXF.at(c,'heavy')-(how==='own'?0:PX.refine.fee);},
+ from:(c,k)=>{const p=PXF.at(c,k);if(PX.goods[k]&&PX.goods[k].ing||k==='oil'&&PXF.refKind(c))return null;/* 精製所のある街は、原油を自分で使うので売らない */return p!=null&&(k==='coal'||PXF.metal.includes(k))?Math.max(p,PX.goods[k].base*PX.deal.floor):p;},
  buyAt:(c,k,a,r)=>PXF.from(c,k)==null?null:PXF.buy(PXF.from(c,k),PXF.at(c,k),a,r),
  // 1つの街が満額で買う量。金属は、高く買う街（炉が大きい街）ほどたくさん買う（2倍まで）
  full:(c,k)=>{const f=PX.goods[k]&&PX.goods[k].full;return f==null?null:PXF.metal.includes(k)?Math.max(1,Math.round(f*Math.max(.5,Math.min(2,PXF.mul(c,k))))):f;},
@@ -128,6 +139,12 @@ const PXF={
    Q(k=>PX.goods[PXF.ing(k)].base*S.mat*.5<PX.goods[PXF.ing(k)].base,'素材で組んだ車両を下取りに出しても、もうからない');
    const n=PX.item.smelter/(PXF.meltGain('alloy','own',far)-PXF.at(V,'alloy'));ok(n>0&&n<60,`製錬：小さな炉は、合金素材を約${Math.round(n)}t溶かすと元が取れる`);
    ok(PX.item.smelter>=PX.start.loan*3,'製錬：小さな炉は、初めの借金の3倍以上の値段（借金を返したあとの、大きな目標にする）');}
+  {const T=[...PX.refine.hi,...PX.refine.towns],L=T.filter(c=>PXF.refGain(PXF.refKind(c),c)<=PXF.at(c,'oil'));ok(!L.length,'精製：精製所のある街では、原油のまま売るより、精製して売るほうがもうかる'+(L.length?'（ちがう街：'+L.join('・')+'）':''));
+   const o=PX.refine.out;ok(o.hi.fuel>o.own.fuel&&o.own.fuel>o.town.fuel,'精製：取れる燃料は、ハルシャ・ヴァラ・チャルカム、車両の精製装置、ほかの街の順に多い');
+   ok(Object.values(o).every(q=>q.fuel+q.heavy<=1),'精製：原油より多くは取れない');
+   ok(T.every(c=>PXF.buyAt(c,'oil')==null),'精製：精製所のある街では、原油を買えない（その場で精製して売る、かせぎ方を防ぐ）');
+   const g=k=>{let b=null;for(const x of PX.towns)for(const y of PX.towns){const p=PXF.buyAt(x,k),s=PXF.sell(PXF.at(y,k));if(p!=null&&s!=null&&(!b||s-p>b[2]))b=[x,y,s-p];}return b;};
+   const j=PX.job.small[0]+PX.job.small[1]*2*12.3,F=[['fuel',1.6],['heavy',1.6],['coal',8]].map(([k,n])=>[...g(k),k,n]);ok(F.every(b=>b[2]>0&&b[2]*b[4]<j),'燃料を街で買って運ぶともうかり、小口の配送1件よりは少ない（'+F.map(b=>`${nm(b[3])} ${b[0]}→${b[1]} ${b[4]}${PX.goods[b[3]].u}で+${Math.round(b[2]*b[4])}Cr`).join('・')+'）');}
   ok(PX.goods.water.base/1000*20<PX.goods.drink.base,'ただの水は、同じ量の飲料水の20分の1より安い');
   const v=[];(function f(o,p){for(const k in o){const x=o[k];if(typeof x==='number'){if(!(x>=0&&isFinite(x)))v.push(p+k);}else if(x&&typeof x==='object')f(x,p+k+'.');}})(PX,'');ok(!v.length,'数字でない物や、マイナスの数がない'+(v.length?'：'+v.join('・'):''));
   return R;}};

@@ -1780,7 +1780,7 @@ function renderSide(){
   if(crew.length&&LIFE.waterDays<3)warns.push(`飲料水が残り少ない（約${Math.floor(LIFE.waterDays)}日分）。都市で買うか、くんだ水を浄水器で浄化しましょう`);
   {const ow=crew.reduce((a,c)=>a+c.owed,0),pay=crew.reduce((a,c)=>a+c.pay,0);if(ow>pay*3)warns.push(`給料の未払いが${Math.round(ow)}Crあります。都市の「人員」で払いましょう`);}
   for(const c of crew)if(c.mood<20)warns.push(`${c.name}の気分が悪く、辞めそうです`);
-  if(s.dem>s.sup)warns.push('電力が足りません。発電機を増やしましょう');
+  if(typeof powWarn==='function'){const w=powWarn(s);if(w)warns.push(w);}else if(s.dem>s.sup)warns.push('電力が足りません。発電機を増やしましょう');
   if(!s.has.kitchen)warns.push('キッチンがありません');
   if(bal>=0.28)warns.push('重心が偏り、車体が傾いています');
   if(tireMode()&&!tirePts().length)warns.push('タイヤがありません（外観の「足回り」で置けます）');if(!TK.rows.length&&!legMode()&&!tireMode())warns.push('履帯がありません（外観の「履帯」タブで置けます）');
@@ -1804,7 +1804,7 @@ function renderSide(){
   <div class="row"><span>部屋／バルコニー</span><b>${s.rooms}／${s.balc} マス</b></div>
   <div class="row"><span>最高速度の目安</span><b>${spd} km/h</b></div>
   <div class="row"><span>エンジン</span><b>${E.n}基・${E.hp}馬力（1tあたり${(E.hp/Math.max(1,s.weight)).toFixed(1)}）</b></div>
-  <div class="row"><span>燃料</span><b>${qtyS('fuel',INV.fuel||0)} / ${qtyS('fuel',fuelCap())}</b></div>
+  <div class="row"><span>燃料</span><b>${qtyS('fuel',INV.fuel||0)} / ${qtyS('fuel',fuelCap())}${typeof fuelOver==='function'&&fuelOver()>.0005?`（うち積荷 ${qtyS('fuel',fuelOver())}）`:''}</b></div>
   <div class="row"><span>進む向き</span><b>${FRONT>0?'前向き':'後ろ向き（操縦室に合わせて逆走）'}</b></div>
   <div class="row"><span>視界</span><b>${Math.round(vis*100)}%${VIS.side?'（横向き）':''}</b></div><div class="bar"><i style="width:${Math.round(vis*100)}%;background:${vis<0.4?'#e05a4a':vis<0.7?'#f0a24a':'#6ac07a'}"></i></div>
   <div class="row"><span>火器管制</span><b>${s.fire.seats}席・火器 ${s.fire.ctrl}/${s.fire.weapons}門</b></div>${s.fire.weapons?`<div class="bar"><i style="width:${Math.round(s.fire.rate*100)}%;background:${s.fire.rate<1?'#f0a24a':'#6ac07a'}"></i></div>`:''}
@@ -2630,7 +2630,7 @@ const ENGINES={
   v8:{name:'V型8気筒ディーゼル',w:3,d:2,hp:800,low:1,up:1,gen:20,fuel:'fuel',use:0.004,idle:0.0006,tank:0.4,wt:1.5,price:2800,h:0.8,kind:'vee',cyl:4,col:'#8a6a3a',desc:'中型車両の定番。力と発電のつり合いが良い'},
   radial:{name:'星型9気筒',w:2,d:2,hp:700,low:0.95,up:1.15,gen:8,fuel:'fuel',use:0.0045,idle:0.0006,tank:0.3,wt:0.9,price:2400,h:0.9,kind:'radial',cyl:9,col:'#7a5a4a',desc:'軽いわりに力がある。燃料をよく食う'},
   v12:{name:'V型12気筒ディーゼル',w:4,d:2,hp:1500,low:1.1,up:0.95,gen:30,fuel:'fuel',use:0.007,idle:0.0008,tank:0.8,wt:2.6,price:5200,h:0.85,kind:'vee',cyl:6,col:'#a04a3a',desc:'大型車両向けの主機関'},
-  marine:{name:'重油2ストローク機関',w:5,d:2,hp:2200,low:1.4,up:0.6,gen:26,fuel:'oil',use:0.01,idle:0.001,tank:0,wt:9,price:6000,h:1.0,kind:'marine',cyl:5,col:'#5a6a52',desc:'船の機関。とても重いが、掘った原油をそのまま燃やせる（液体タンクの原油を使う）'},
+  marine:{name:'重油2ストローク機関',w:5,d:2,hp:2200,low:1.4,up:0.6,gen:26,fuel:'heavy',use:0.01,idle:0.001,tank:0,wt:9,price:6000,h:1.0,kind:'marine',cyl:5,col:'#5a6a52',desc:'船の機関。とても重いが、掘った原油をそのまま燃やせる（液体タンクの原油を使う）'},
   turbine:{name:'ガスタービン',w:4,d:1,hp:1800,low:0.8,up:0.7,gen:14,fuel:'fuel',use:0.013,idle:0.002,tank:0.6,wt:1.2,price:7000,h:0.6,kind:'turbine',col:'#b8bcc0',desc:'細くて軽く大出力。ただし燃料を大量に使う'},
   x24:{name:'X型24気筒',w:4,d:3,hp:3000,low:1.15,up:0.85,gen:40,fuel:'fuel',use:0.015,idle:0.0012,tank:1.2,wt:5.5,price:11000,h:0.95,kind:'vee',cyl:6,x4:1,col:'#3a3a40',desc:'巨大車両用。4列の気筒を持つ怪物'},
   motor:{name:'蓄電モーター',w:2,d:1,hp:260,low:1.3,up:1.5,gen:-8,fuel:'none',use:0,idle:0,tank:0,wt:0.9,price:2200,h:0.55,kind:'motor',col:'#c87a3a',desc:'燃料が要らない。代わりに電力を8使う（発電機や太陽光で補う）'},
@@ -2640,15 +2640,18 @@ Object.assign(CITYMUL['鉄塔市ヴァラ'],{fuel:0.85});Object.assign(CITYMUL['
 if(INV.fuel==null)INV.fuel=.3;
 const engList=()=>Array.isArray(CFG.engines)?CFG.engines:[];
 const engFp=e=>{const d=ENGINES[e.t];return e.r?[d.d,d.w]:[d.w,d.d];};
-const fuelCap=()=>Math.round(engList().reduce((a,e)=>a+ENGINES[e.t].tank,0)*1000)/1000;
-const engFueled=e=>{const f=ENGINES[e.t].fuel;return f==='none'||(INV[f]||0)>0.0005;};
+const fuelCan=()=>{let n=0;ARM.forEach(m=>m.forEach(v=>{if(v.st==='jerry')n++;}));return n;}; // 燃料缶の棚
+const fuelCap=()=>{const E=engList().reduce((a,e)=>a+ENGINES[e.t].tank,0);return Math.round((E+(E&&typeof PX!=='undefined'?fuelCan()*PX.refine.can:0))*1000)/1000;};
+// 重油の機関は、重油がなければ原油をそのまま燃やす
+const engKey=e=>{const f=ENGINES[e.t].fuel;return f==='heavy'&&!((INV.heavy||0)>.0005)?'oil':f;};
+const engFueled=e=>{const f=engKey(e);return f==='none'||(INV[f]||0)>0.0005;};
 const enginePower=()=>engList().reduce((a,e)=>a+(engFueled(e)?ENGINES[e.t].hp:0),0);
 const engineHpAll=()=>engList().reduce((a,e)=>a+ENGINES[e.t].hp,0);
 // 速さ（km/h）：出力÷重さ。引ける重さ（出力×0.6t）を超えると半分
 function vehSpeed(extra){const P=enginePower(),wt=STATS.weight+(extra||0);if(P<=0)return engList().length?3:0;
   let v=Math.min(90,5.2*P/(wt+60))*(0.5+0.5*(VIS.v||0));if(wt>P*0.6)v*=0.5;return Math.max(2,v);}
 // 走った分と、止まっていても発電する分の燃料を使う
-function burnFuel(km,hours){for(const e of engList()){const d=ENGINES[e.t];if(d.fuel==='none'||!engFueled(e))continue;const a=d.use*km+d.idle*hours;if(a>0){INV[d.fuel]=Math.max(0,(INV[d.fuel]||0)-a);}}}
+function burnFuel(km,hours){for(const e of engList()){const d=ENGINES[e.t];if(d.fuel==='none'||!engFueled(e))continue;const k=engKey(e),a=d.use*km+(k==='fuel'?0:d.idle*hours);/* 燃料のエンジンの発電の分は、使った電気から計算する（js/fuel.js） */if(a>0){INV[k]=Math.max(0,(INV[k]||0)-a);}}}
 // 古い「機関室」は、その位置の床下のエンジンに置き換える。エンジンが1つも無い車両には標準の1基を付ける
 function engineMigrate(){let ch=false;if(!Array.isArray(CFG.engines)){CFG.engines=[];ch=true;
     if(!items.some(o=>o.t==='engine')){const t=L>=20?'v12':L>=11?'v8':'i6',d=ENGINES[t];CFG.engines.push({t,i:Math.max(0,Math.floor(L*0.25-d.w/2)),j:Math.floor(W/2-d.d/2),r:0});}}
@@ -2692,7 +2695,7 @@ const engShow=()=>{try{return cyFrame()||editMode==='ext'&&isTrackTab(palTab.ext
 for(const [k,d] of Object.entries(ENGINES))PAINT['eng_'+k]={name:d.name,col:d.col,v:1,floor:1,track:'eng',eng:k};
 PAINT.engMove={name:'動かす',col:'#60d8ff',v:1,floor:1,track:'eng',eng:'move'};PAINT.engDel={name:'外す',col:'#c44',v:0,floor:1,track:'eng',eng:'del'};
 PGROUPS.ext[0][1].splice(3,0,'エンジン');TABS.ext.splice(3,0,'エンジン');
-const FUELN={fuel:'燃料',oil:'原油',rad:'放射性物質',none:'不要'};
+const FUELN={fuel:'燃料',heavy:'重油（なければ原油）',oil:'原油',rad:'放射性物質',none:'不要'};
 EXTTABS['エンジン']=()=>{const S=STATS.eng||{n:0,hp:0,gen:0,wt:0,tow:0};const cur=PAINT[tool]&&ENGINES[PAINT[tool].eng]?ENGINES[PAINT[tool].eng]:null;
   let h=`<div style="padding:4px 8px;font-size:13px;line-height:1.55;min-width:120px">エンジン <b style="color:var(--ac)">${S.n}基</b><br>出力 ${S.hp}馬力<br>発電 ${S.gen}・重さ ${Math.round(S.wt*10)/10}t</div>`;
   h+=`<button class="it" data-tool="engMove"><div style="font-size:15px;line-height:18px;margin-bottom:2px">✥</div>動かす<small>引く／タップで向き</small></button><button class="it" data-tool="engDel"><div class="sw" style="background:#c44"></div>外す<small>タップ・囲む</small></button>`;

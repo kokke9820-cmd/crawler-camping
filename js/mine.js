@@ -1,11 +1,11 @@
 /* ================= 採掘場と、岩に走る鉱石の筋（作者の指示 2026-12-22「採掘場はもっと大掛かりなものに」「鉱石はランダムに既存の岩や崖にも」） =================
    鉱脈の場所を、本物の鉱山の形にする。2種類：段々に切り崩した岩山と、段々に掘り下げた穴（露天掘り）。
    まわりに巻き上げの塔・砕く機械・運ぶベルト・鉱石をためる塔・小屋・重機・掘りかすの山を置く。正面（入口の側）は車両が入れるように空ける。 */
-const MINEC={iron:{o:['#9a4c30','#c48a60'],b:['#80553f','#b08262'],h:'#4a2c22'},copper:{o:['#467a6a','#8fb09a'],b:['#8a725a','#b8a084'],h:'#4c4034'},silver:{o:['#c4ccd4','#ffffff'],b:['#857a70','#b4aa9c'],h:'#3e3a3c'}};
+const MINEC={iron:{o:['#9a4c30','#c48a60'],b:['#80553f','#b08262'],h:'#4a2c22'},copper:{o:['#467a6a','#8fb09a'],b:['#8a725a','#b8a084'],h:'#4c4034'},silver:{o:['#c4ccd4','#ffffff'],b:['#857a70','#b4aa9c'],h:'#3e3a3c'},coal:{o:['#1e1e22','#4e4e58'],b:['#6a5c50','#97887a'],h:'#16161a'}};
 // ---- 鉱石の筋：うねる平面からの遠さを、岩の面の点ごとに持たせる（od＝筋の半分の太さを1とした遠さ、ot＝種類）。筋の絵は game.js の landCol が1点ずつ描く ----
 // 決まり：筋を別の面で作らない。面で作ると、しわの寄った布や箔に見えた（第三者の講評 2026-12-22）
 // L＝筋の並び {n：平面の向き, d：位置, w：太さ, s：種}
-const STOT={iron:1,copper:2,silver:3};
+const STOT={iron:1,copper:2,silver:3,coal:4};
 function stSeam(F,L,ot,sk){for(const f of F){if(f.dc||f.gd||f.ek||f.wk||(sk&&sk(f)))continue;let best=3.4,bd=null;for(const m of L){const n=m.n,h=m.w/2,c=n[0]*f.fc[0]+n[1]*f.fc[1]+n[2]*f.fc[2]-m.d;if(Math.abs(c)>m.w*4+6)continue;
     const D=f.v.map(p=>(n[0]*p[0]+n[1]*p[1]+n[2]*p[2]-m.d+((rkn(p[0]/(m.w*5)+m.s,(p[2]+p[1]*0.7)/(m.w*5),4101)-0.5)*2.6+(rkn(p[0]/(m.w*1.4),(p[2]-p[1])/(m.w*1.4)+m.s,4103)-0.5)*0.8)*m.w)/h/(0.5+1.0*rkn((p[0]+p[1]*0.6)/(m.w*4)+m.s*2,(p[2]-p[1]*0.6)/(m.w*4),4104)));
     let a=1e9,b=-1e9,e=1e9;for(const v of D){a=Math.min(a,v);b=Math.max(b,v);e=Math.min(e,Math.abs(v));}if(a<0&&b>0)e*=0.1;if(e<best){best=e;bd=D;}}

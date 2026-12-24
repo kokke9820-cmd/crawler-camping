@@ -161,6 +161,7 @@
  "vehicle.js → m4pt（vehicle-late.js）",
  "vehicle.js → mvSide（drive.js）",
  "vehicle.js → mvWarns（drive.js）",
+ "vehicle.js → powWarn（fuel.js）",
  "vehicle.js → rmClear（vehicle-late.js）",
  "vehicle.js → rmInfo（vehicle-late.js）",
  "vehicle.js → rmSegHas（vehicle-late.js）",

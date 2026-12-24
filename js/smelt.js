@@ -18,14 +18,17 @@ const SM_HOW={
 const smOre=PX.smelt.ore,smIng=PXF.ing,smEco=()=>{ECO=ECO||{v:1};return ECO.sm=ECO.sm||{on:0,did:0};};
 /* ---- 自前の炉 ---- */
 const smRate=()=>items.reduce((a,o)=>a+(PX.smelt.rate[o.t]||0),0),smHow=()=>items.some(o=>o.t==='workshop')?'shop':'own';
-const smFuel=()=>Math.max(0,(INV.fuel||0)-fuelCap()*PX.smelt.keep);
+// 炉の燃料：石炭、重油、燃料の順に使う（燃料1kLの代わりになる量は PX.smelt.alt）。燃料は走る分を残す。重油の機関を積んだ車両は、重油を炉に使わない
+const smSrc=()=>[['coal',INV.coal||0,PX.smelt.alt.coal],['heavy',engList().some(e=>ENGINES[e.t].fuel==='heavy')?0:INV.heavy||0,PX.smelt.alt.heavy],['fuel',Math.max(0,(INV.fuel||0)-fuelCap()*PX.smelt.keep),1]];
+const smFuel=()=>smSrc().reduce((a,q)=>a+q[1]/q[2],0);
+function smBurn(f){for(const[k,n,r]of smSrc()){const a=Math.min(f,n/r);if(a>0){INV[k]-=a*r;f-=a;if(k!=='fuel'&&INV[k]<1e-6)delete INV[k];}}}
 // 溶かせる鉱石。値打ちの高い順
 const smList=()=>{const h=smHow();return PXF.metal.filter(k=>(INV[k]||0)>=.001&&(!smOre[k].shop||h==='shop')).sort((a,b)=>PRICE[b]-PRICE[a]);};
 const smHours=()=>smList().reduce((a,k)=>a+INV[k],0)/Math.max(.001,smRate());
 // 鉱石 t を溶かして積む
 function smMelt(k,t,how){const g=smIng(k),n=t*PXF.melt(k,how);INV[k]-=t;if(INV[k]<.001)delete INV[k];INV[g]=(INV[g]||0)+n;return n;}
 function smTick(h){const P=smEco();if(!P.on)return;let r=smRate()*h;const how=smHow();if(!r){P.on=0;return;}
-  for(const k of smList()){if(r<=1e-9)break;const f=smOre[k].fuel,t=Math.min(r,INV[k],smFuel()/f);if(t>0){INV.fuel-=t*f;smMelt(k,t,how);r-=t;P.did+=t;}}
+  for(const k of smList()){if(r<=1e-9)break;const f=smOre[k].fuel,t=Math.min(r,INV[k],smFuel()/f);if(t>0){smBurn(t*f);smMelt(k,t,how);r-=t;P.did+=t;}}
   if(!smList().length){P.on=0;P.did=0;saveInv();ecSave();toast('鉱石を全部インゴットにしました');}else if(smFuel()<.001){P.on=0;saveInv();ecSave();toast('走るための燃料を残して、炉を止めました');}}
 {const l0=lifeTick;lifeTick=function(h){if(!BUILDMODE&&!TESTMODE&&h>0)smTick(h);l0(h);};}
 /* ---- 車両の上の炉の印（運転中に触る物なので「感覚重視」。鉱脈の印と同じ仲間の形） ---- */
