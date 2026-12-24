@@ -75,5 +75,6 @@ vec3 shipMat(vec3 a,int m,vec3 nl,float d,out vec3 dn){dn=vec3(0.);float up=nl.y
   if(m==9)a=mix(a,vec3(lum)*vec3(.50,.62,.98),smoothstep(.25,-.65,up)*.55);a*=mix(1.,.72+.2*M.g,smoothstep(.05,-.75,up)); // 腹の側の、すすと影
   a=mix(a,vec3(.76,.62,.45)*(.45+.75*lum+.2*F.g),smoothstep(.62,.97,up)*smoothstep(.42,.62,M.r*.6+F.a*.4)*(m==9?.24:.3)); // 背に積もった砂
   float kb=1.-smoothstep(60.,420.,d);vec3 T=normalize(cross(abs(nl.y)>.9?vec3(1.,0.,0.):vec3(0.,1.,0.),nl)),Q=cross(nl,T);if(m==9){T=uShA;Q=normalize(cross(nl,T));}
+  if(m==9){float he=smoothstep(470.,570.,q.x);dn+=((T*(M.r-.5)+Q*(M.b-.5))*.55+(T*(F.r-.5)+Q*(F.b-.5))*.5*kn)*he;a*=1.-.22*smoothstep(.5,.72,F.g*.5+M.g*.5)*he;} // 頭の鋼板の、でこぼこした打ち傷
   dn+=(T*g.x+Q*g.y)*.55*kb+(T*(M.r-.5)+Q*(M.b-.5))*.34+(T*(F.r-.5)+Q*(F.b-.5))*.42*kn*hw+(T*(G.r-.5)+Q*(G.b-.5))*.4*kg;return max(a,vec3(0.));}
 `;
