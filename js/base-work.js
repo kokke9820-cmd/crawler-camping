@@ -5,9 +5,12 @@
    ・仕事は4つ：mine 掘る・water 水をくむ・grow 育てる・smelt 溶かす。
      どこで働くかは、数字の小さい順に空きを探して自動で決める（作者の指示 2026-12-24「空いてるところに優先度順で、空いていなければ次の優先度で」。bwAssign）。進むのは、ゲームの中の時間が進んだ分だけ（閉じている間は進まない）
    ・食べ物か飲み水が切れると止まる。水をくむ人と育てる人だけは続ける（止めると、二度と動き出せないため）。人は死なない
-   ・数字は js/price.js の PX.base。溶かす燃料は bwFuel だけで決める（燃料の種類が増えたら、ここを変える） */
+   ・数字は js/price.js の PX.base。溶かす燃料は bwHeat・bwBurn だけで決める（車両の炉 js/smelt.js と同じ決まり） */
 const BW={t:null,sv:0,J:{mine:'掘る',water:'水をくむ',grow:'育てる',smelt:'溶かす'},Q:new Map(),FOOD:['veg','jerky','food'],RAW:['water','lake'],KEEP:['id','name','col','look','job','best','xp','pay','owed','health','mood','meal','mw']};
-const bwFuel=k=>({fuel:PX.smelt.ore[k].fuel});// 鉱石1tを溶かすのに使う物 {資源:量}
+// 炉の燃料：倉庫の石炭、重油、燃料の順に使う。bwHeat＝燃料に直して何kL分あるか
+const BWF=[['coal',PX.smelt.alt.coal],['heavy',PX.smelt.alt.heavy],['fuel',1]];
+const bwHeat=b=>BWF.reduce((a,[k,r])=>a+bwHas(b,k)/r,0);
+function bwBurn(b,f){for(const[k,r]of BWF){const a=Math.min(f,bwHas(b,k)/r);if(a>0){bwAdd(b,k,-a*r);f-=a;}}}
 /* ---- 建物の役目 ---- */
 const bwBeds=id=>{if(id in PX.base.beds)return PX.base.beds[id];if(!id.startsWith('b_'))return 0;const B=bahOf(id);if(!B)return 0;return B.r.beds!=null?B.r.beds:Math.max(1,Math.floor(B.r.L*B.r.W/12));};
 const bwSum=(b,f,no)=>b.A.reduce((a,s)=>a+(s!==no&&s.k==='house'&&s.b&&s.p>=1?f(s):0),0);
@@ -47,7 +50,7 @@ const bwEat=b=>BW.FOOD.reduce((a,k)=>a+bwHas(b,k),0);
 // その仕事ができないときの理由（始める前と、止まっているとき）
 function bwWhy(b,j,s){if(j==='mine'){const t=s!=null&&MAP.sites[s];if(!t||!bwSites(b).includes(t))return'掘れる鉱脈がありません';return siteSt(t).rem<.05?'掘り尽くしました':'';}
   if(j==='water')return bwWell(b)?'':'近くに水場がありません';if(j==='grow')return!bwPlot(b)?'畑が要ります':BW.RAW.some(k=>bwHas(b,k)>1e-6)?'':'畑の水がありません';
-  if(j==='smelt'){if(!bwFur(b))return'炉が要ります';const L=PXF.metal.filter(k=>bwHas(b,k)>.001&&!PX.smelt.ore[k].shop);return!L.length?'溶かす鉱石がありません':L.some(k=>Object.keys(bwFuel(k)).every(f=>bwHas(b,f)>1e-6))?'':'炉の燃料がありません';}return'';}
+  if(j==='smelt'){if(!bwFur(b))return'炉が要ります';const L=PXF.metal.filter(k=>bwHas(b,k)>.001&&!PX.smelt.ore[k].shop);return!L.length?'溶かす鉱石がありません':bwHeat(b)>1e-5?'':'炉の燃料がありません';}return'';}
 /* ---- 優先度の数字から、働く場所を決める ---- */
 // 残したときの初めの数字：得意な仕事が1、あとは水・畑・掘る・溶かすの順
 const bwPr=c=>{const f={miner:'mine',farm:'grow',mech:'smelt'}[c.best],o={water:2,grow:3,mine:3,smelt:4};if(f)o[f]=1;return o;};
@@ -73,7 +76,7 @@ function bwStep(b,h){const C=b.C;if(!C||!C.length)return;b.S=b.S||{};const d=h/2
      // 飲み水が20日分たまるまでは、沸かして飲み水にする。残りは、ただの水として5kLまでためる
      if(o.k!=='dirty'){const g=put('drink',Math.min(a*1000,Math.max(0,N.drink*PX.base.drink-bwHas(b,'drink'))));got+=g/1000;a-=g/1000;}const g=put(o.k,Math.min(a,Math.max(0,PX.base.raw-bwHas(b,o.k))));got+=g;}
    else if(j==='grow'){const q=Math.min(1,plot);plot-=q;const k=BW.RAW.find(k=>bwHas(b,k)>1e-6);if(!k||q<=0)continue;got=put('veg',Math.min(PX.cost.farm*q*bwEff(c,'farm')*d,bwHas(b,k)/PX.cost.water));if(got>0)bwAdd(b,k,-got*PX.cost.water);}
-   else if(j==='smelt'){if(fur<1)continue;fur--;let r=PX.smelt.rate.smelter*Math.min(1,bwEff(c,'mech'))*h;for(const k of PXF.metal.filter(k=>bwHas(b,k)>.001&&!PX.smelt.ore[k].shop).sort((p,q)=>PRICE[q]-PRICE[p])){const F=bwFuel(k);let t=Math.min(r,bwHas(b,k));for(const f in F)t=Math.min(t,bwHas(b,f)/F[f]);if(!(t>1e-9))continue;for(const f in F)bwAdd(b,f,-t*F[f]);bwAdd(b,k,-t);bwAdd(b,smIng(k),t*PXF.melt(k,'own'));r-=t;got+=t;}}
+   else if(j==='smelt'){if(fur<1)continue;fur--;let r=PX.smelt.rate.smelter*Math.min(1,bwEff(c,'mech'))*h;for(const k of PXF.metal.filter(k=>bwHas(b,k)>.001&&!PX.smelt.ore[k].shop).sort((p,q)=>PRICE[q]-PRICE[p])){const F=PX.smelt.ore[k].fuel,t=Math.min(r,bwHas(b,k),bwHeat(b)/F);if(!(t>1e-9))continue;bwBurn(b,t*F);bwAdd(b,k,-t);bwAdd(b,smIng(k),t*PXF.melt(k,'own'));r-=t;got+=t;}}
    if(got>1e-9){c.on=1;c.wx=(c.wx||0)+d;if(c.wx>=1){c.wx-=1;const x={mine:'miner',grow:'farm',smelt:'mech'}[j];if(x){c.xp=c.xp||{};c.xp[x]=(c.xp[x]||0)+1;}}}}}
 const bwTouch=b=>{const N=bwNeed(b);b.no=!(b.C||[]).length?'':bwEat(b)<N.food/24?'食べ物がない':bwHas(b,'drink')<N.drink/24?'飲み水がない':'';bwAssign(b);};
 function bwTick(){const m=gameMin;if(BW.t==null||m<BW.t){BW.t=m;return;}let h=(m-BW.t)/60;if(h<.25)return;BW.t=m;if(!BA.L.some(b=>b.C&&b.C.length)||typeof MAP==='undefined'||!BOWL.ready)return;h=Math.min(h,240);BW.sv+=h;while(h>1e-9){const q=Math.min(1,h);for(const b of BA.L)bwStep(b,q);h-=q;}if(BW.sv>=1){BW.sv=0;baSave();saveSites();}}

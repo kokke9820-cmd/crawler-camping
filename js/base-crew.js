@@ -26,7 +26,7 @@
  const IMG=new Map(),face=c=>{lookOf(c);const k=c.name+JSON.stringify(c.look);if(!IMG.has(k)&&gl){if(HM.st!==2)hmLoad();else{const v=mk('canvas'),t=HMTAB,y=HMYAW;v.width=v.height=112;HMTAB=1;HMYAW=.45;try{hmShot(Object.assign({},c,{id:9001}),v,1);IMG.set(k,v.toDataURL());}catch(e){console.warn('base-crew',e);IMG.set(k,'');}finally{HMTAB=t;HMYAW=y;}}}const u=IMG.get(k);return u?`<img alt="" src="${u}">`:'<div></div>';};
  const B=()=>BU.on&&BU.step==='draw'&&BU.b&&BA.L.includes(BU.b)?BU.b:null;
  const fmt=(k,v)=>k==='food'||k==='veg'||k==='jerky'?Math.round(v)+'食':k==='drink'?(v<10?Math.round(v*10)/10:Math.round(v))+'L':qtyS(k,v),days=(a,n)=>n>0?Math.floor(a/n):0;
- const ORD=['food','veg','jerky','drink','water','lake','fuel','mat'];
+ const ORD=['food','veg','jerky','drink','water','lake','fuel','coal','heavy','mat'];
  function rows(b){const K=[...new Set([...Object.keys(b.S||{}),...Object.keys(INV)])].filter(k=>k!=='mat'&&bwCan(k)&&!ORD.includes(k)&&(INV[k]||0)+bwHas(b,k)>=(k==='shio'?.05:.005)),T=ORD.filter(k=>['food','drink','fuel'].includes(k)||(INV[k]||0)+bwHas(b,k)>=.005).concat(K);
   return T.map(k=>{const i=INV[k]||0,s=bwHas(b,k),t=i+s;return`<div class="s"><span>${RES[k]?RES[k].name:'建材'}</span><span>${fmt(k,i)}</span><input type="range" data-k="${k}" min="0" max="${t}" step="${t/200||1}" value="${s}" ${t<1e-6?'disabled':''} aria-label="${RES[k]?RES[k].name:'建材'}を倉庫へ分ける量"><span>${fmt(k,s)}</span></div>`;}).join('');}
  function make(b){const C=b.C||[],N=bwNeed(b),bed=bwRooms(b),J=Object.keys(BW.J);let h=`<h4>基地の人<span>寝床 ${C.length}／${bed}</span></h4>`;

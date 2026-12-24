@@ -56,7 +56,7 @@ const wRoom=()=>Math.max(0,Math.min(capLeft('water'),waterExtra()-WKEYS.reduce((
   if(Math.abs(VEH.v||0)>.5){HAUL.t=0;HAUL.go=0;return;}if(!HAUL.go)return;const k=wHere(),room=wRoom();if(!k||room<=.0005){HAUL.go=0;if(k){saveInv();toast('くんだ水の入れ物がいっぱいになりました');}return;}
   let a=Math.min(room,HAUL.rate*hours);if(s){const st=siteSt(s);a=Math.min(a,st.rem);st.rem-=a;if(st.rem<=0)HAUL.go=0;}if(a>0){INV[k]=(INV[k]||0)+a;HAUL.on=true;}};}
 // 浄水器：選んだ水を、時間をかけて飲料水にする。走っている間も進む
-function purify(h){const P=wEco(),k=P.k,w=WSRC[k],n=wPur();P.on=0;if(!w||!w.rate||!n||P.f<=0||!((INV[k]||0)>0))return;const slow=k==='dirty'&&P.slow,room=capLeft('drink');if(room<=.05)return;
+function purify(h){const P=wEco(),k=P.k,w=WSRC[k],n=wPur();P.on=0;if(typeof POW!=='undefined'&&POW.off.water)return;if(!w||!w.rate||!n||P.f<=0||!((INV[k]||0)>0))return;const slow=k==='dirty'&&P.slow,room=capLeft('drink');if(room<=.05)return;
   const a=Math.min(w.rate*(slow?.5:1)*n*h,room,INV[k]*1000,P.f*w.filt);if(!(a>0))return;P.on=1;INV[k]-=a/1000;if(INV[k]<1e-6){delete INV[k];P.k='';toast(RES[k].name+'の浄化が終わりました');}
   INV.drink=(INV.drink||0)+a;P.f-=a/w.filt;if(P.f<=1e-6){P.f=0;toast('浄水器のろ材が使い切れました。街で新しいろ材に替えられます');}
   if(w.sick&&crew.length&&Math.random()<a/(w.sick*(slow?10:1))){const c=crew[(Math.random()*crew.length)|0];c.health=Math.max(5,c.health-20);toast(`${c.name}が、汚れの残った水で体調をくずしました`);}}
@@ -93,7 +93,7 @@ document.addEventListener('pointerdown',e=>{const b=e.target.closest&&e.target.c
   if(k==='w'){const L=MAP.cities.map(c=>[c.name,Math.max(0,Math.hypot(c.x-VEH.x,c.z-VEH.z)-c.r)]).concat(MAP.sites.filter(s=>wPur()&&s.res==='water'&&wKind(s)!=='salt'&&SITEST[s.id]&&SITEST[s.id].f).map(s=>[s.name,Math.hypot(s.x-VEH.x,s.z-VEH.z)])).sort((a,b)=>a[1]-b[1])[0];to=`いちばん近い補給先：${L[0]}（約${(L[1]/1000).toFixed(1)}km）`;}else to='街の「交易」で買えます';
   toast(lv===2?`${nm}がなくなりました。乗組員の体調が下がります。${to}`:`${nm}が残り約${Math.max(1,Math.ceil(d))}日分です。${to}`);}}};}
 // 買うときの元の値段：安く買いたたく街でも、売ってくれる値段はふつうの6割まで（鉱山で買って炉へ運ぶだけで大もうけにならないように）
-const ecBuyBase=(city,k)=>{const p=priceAt(city,k);if(RES[k].ing)return null;/* インゴットは街では売っていない（買って素材払いに回すだけで得になるのを防ぐ） */return p!=null&&EC_METAL.includes(k)?Math.max(p,PRICE[k]*PX.deal.floor):p;};
+const ecBuyBase=(city,k)=>{const p=priceAt(city,k);if(RES[k].ing||k==='oil'&&PXF.refKind(city))return null;/* 精製所のある街は、原油を自分で使うので売らない。 インゴットは街では売っていない（買って素材払いに回すだけで得になるのを防ぐ） */return p!=null&&(k==='coal'||EC_METAL.includes(k))?Math.max(p,PRICE[k]*PX.deal.floor):p;};
 // 売値の印：ふつうの値段と比べて
 const ecMark=(city,k)=>{const p=priceAt(city,k);if(p==null||!(EC_METAL.includes(k)||k==='water'||RES[k].food))return'';const m=p/PRICE[k],t=m>=1.5?['高値','#8fe08a']:m<=.3?['捨て値','#f08a6a']:m<=.75?['安値','#e0b080']:null;return t?`<br><small style="font-size:12px;color:${t[1]};white-space:nowrap">${t[0]}</small>`:'';};
 // 資源の場所に居るとき：高く売れる街2つと、いちばん安い街

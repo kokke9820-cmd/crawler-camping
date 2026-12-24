@@ -352,7 +352,7 @@ function rocksNear(x,z,rad){const out=[];const a=Math.floor((x-rad)/RCELL),b=Mat
 // 岩（車両のまわり）
 // 岩の色（地形の種類ごと）と、鉱脈の色
 const ROCKPAL={'':[[138,106,76],[176,138,100]],rock:[[150,82,56],[196,124,82]],dune:[[168,132,92],[196,160,112]],salt:[[226,222,212],[244,242,236]],crack:[[140,128,112],[172,158,136]],dark:[[82,76,72],[110,100,92]],
-  iron:[[132,62,40],[196,104,62]],copper:[[58,120,104],[112,192,160]],silver:[[150,154,162],[222,228,236]]};
+  iron:[[132,62,40],[196,104,62]],copper:[[58,120,104],[112,192,160]],silver:[[150,154,162],[222,228,236]],coal:[[34,33,36],[72,72,80]]};
 function rockParts(x0,z0,rad){return rkRocks(x0,z0,rad);} // 形は ruins.js
 // 遠くの目印（作者が選択 2026-12-16）：巨大な台地・岩山の尖塔・塔の遺跡・墜落船・岩のアーチ。霧の先は背景に影で描き、近づくと本物になる
 const MARKFOG=[40,6500];
@@ -476,7 +476,7 @@ function camClear(){const c=Math.cos(VEH.h),s=Math.sin(VEH.h),N=8,tx=cam.tx,ty=c
 // 資源：珍しさ 0=普通 1=やや珍しい 2=珍しい 3=とても珍しい
 const RES={
   iron:{name:'鉄',tier:0,unit:'t',col:'#b0563a'},copper:{name:'銅',tier:0,unit:'t',col:'#3fae94'},water:{name:'地下水',tier:0,unit:'kL',liquid:1,col:'#5aa0c8'},
-  silver:{name:'銀',tier:1,unit:'t',col:'#dfe4ea'},oil:{name:'原油',tier:1,unit:'kL',liquid:1,col:'#3a302a'},
+  silver:{name:'銀',tier:1,unit:'t',col:'#dfe4ea'},oil:{name:'原油',tier:1,unit:'kL',liquid:1,col:'#3a302a'},heavy:{name:'重油',tier:1,unit:'kL',liquid:1,col:'#6a5238'},coal:{name:'石炭',tier:0,unit:'t',col:'#4a4a50'},
   alloy:{name:'合金素材',tier:2,unit:'t',col:'#7a8cb8'},elec:{name:'電子部品',tier:2,unit:'t',parts:1,col:'#5fe0a0'},
   rare:{name:'レアメタル',tier:3,unit:'t',col:'#b070ff'},rad:{name:'放射性物質',tier:3,unit:'t',rad:1,col:'#9affea'}};
 // 値段（Cr／1tか1kL）と、都市ごとの倍率（null は持ち込み禁止）
@@ -528,7 +528,7 @@ SURF.push({name:'鉄さびの岩くず',spd:0.9,col:[172,124,90]},{name:'青緑�
   {name:'涸れ川',spd:0.9,col:[156,138,114]},{name:'砂丘',spd:0.7,col:[214,174,120]},{name:'赤い岩場',spd:0.6,col:[160,98,66]},{name:'ひび割れた荒地',spd:1.05,col:[188,166,134]},{name:'塩の原',spd:1.1,col:[246,244,238]});
 // 地面の種類は名前で引く（前は番号を直接書いていて、地面の種類を足したときにずれていた）
 const SI=n=>SURF.findIndex(o=>o.name===n);
-const SURF_RES={iron:SI('鉄さびの岩くず'),copper:SI('青緑の岩くず'),silver:SI('銀色に光る岩くず')},SURF_CR={iron:SI('隕鉄のクレーター'),alloy:SI('金属質のクレーター'),rare:SI('紫の結晶のクレーター'),rad:SI('汚染されたクレーター')};
+const SURF_RES={iron:SI('鉄さびの岩くず'),copper:SI('青緑の岩くず'),silver:SI('銀色に光る岩くず'),coal:SI('焦げた地面')},SURF_CR={iron:SI('隕鉄のクレーター'),alloy:SI('金属質のクレーター'),rare:SI('紫の結晶のクレーター'),rad:SI('汚染されたクレーター')};
 const SURF_SITE={basin:SI('油の染みた地面'),spring:SI('湿った地面'),ruin:SI('廃墟の瓦礫'),wreck:SI('焦げた地面')};
 const SURF_RIVER=SI('涸れ川');SURF_TRAIL=SURF.push({name:'わだちの残る道',spd:1.15,col:[176,138,98]})-1;const SURF_DSOFT=SURF.push({name:'なだらかな砂丘',spd:0.95,col:[214,174,120],mv:1})-1,SURF_BIO={dune:SI('砂丘'),rock:SI('赤い岩場'),crack:SI('ひび割れた荒地'),salt:SI('塩の原')};
 function siteSurf(x,z){const ms=stMineSurf(x,z);if(ms>=0)return ms;const ks=kelSurf(x,z);if(ks>=0)return ks;const gs=vgaSurf(x,z);if(gs>=0)return gs;const as=arcSurf(x,z);if(as>=0)return as;const ts=trsSurf(x,z);if(ts>=0)return ts;const ps=skpSurf(x,z);if(ps>=0)return ps;for(const s of sitesAt(x,z)){const d=Math.hypot(x-s.x,z-s.z);const w=1+0.18*vnoise(x/14,z/14,91),w2=0.62+0.75*fbm(x/19,z/19,4071,3)*2;
@@ -963,10 +963,10 @@ function siteTick(hours,dt){jobTick();RADAR.t-=dt;if(RADAR.t<=0){RADAR.t=1;RADAR
     else if(!dep&&!DEP.dig&&!(S.drills&&DEP.g.drill.v>0.99))SITE.msg='「⚙ 機能」で発掘を始めると掘り出せます';
     else if(st.rem<0.05)SITE.msg='掘り尽くしました（毎日少しずつ戻ります）';
     else{const outF=DEP.g.outrig.v>0.99?Math.min(1,S.outr/(2*Math.max(1,S.drills))):0;const rate=dep?((drillOn?S.drills*6*(0.5+0.5*outF)*(RES[cur.res].liquid?.15:1):0)+0)*(1+0.25*jobE('miner')):(S.cranes*1.2+S.drills*0.8+S.armDig)*(1+0.3*jobE('crane'));const ys=dep?{[cur.res]:1}:cur.yields;let got=0,full=false;
-      const JU=jobUse();const cap={rad:S.radCap-JU.rad-invSum(r=>r.rad),solid:oreCap()-invSum(r=>!r.liquid&&!r.parts&&!r.rad&&!r.food&&!r.fuelres),parts:S.small*CAPX.small-JU.small-invSum(r=>r.parts),liquid:S.liquid+waterExtra()-JU.liquid-invSum(r=>r.liquid)};
+      const JU=jobUse();const cap={rad:S.radCap-JU.rad-invSum(r=>r.rad),solid:oreCap()-invSum(r=>!r.liquid&&!r.parts&&!r.rad&&!r.food&&!r.fuelres),parts:S.small*CAPX.small-JU.small-invSum(r=>r.parts),liquid:capLeft(dep&&RES[cur.res].liquid?cur.res:'water')};
       for(const [k,f] of Object.entries(ys)){const r=RES[k],ty=r.liquid?'liquid':r.parts?'parts':r.rad?'rad':'solid';if(ty==='rad'&&S.radCap<=0){if(!dep)continue;SITE.noRad=1;}let a=Math.min(rate*f*hours,st.rem-got,Math.max(0,cap[ty]));if(a<rate*f*hours*0.999)full=full||cap[ty]<=0.001;
         if(a>0){INV[k]=(INV[k]||0)+a;cap[ty]-=a;got+=a;}}
-      st.rem=Math.max(0,st.rem-got);if(!dep&&got>0)storyDig(cur,got);SITE.rate=rate;SITE.msg=got>0?`採掘中：毎時${dep?qtyS(cur.res,rate):Math.round(rate*10)/10+'t'}`:(dep&&cur.res==='rad'&&S.radCap<=0)?'放射性物質は遮蔽コンテナが無いと積めません（「積荷」のタブ）':full?'積む場所がいっぱいです（鉱石箱・ホッパー・液体タンク・小口の荷台を増やしましょう）':'';}}
+      st.rem=Math.max(0,st.rem-got);if(!dep&&got>0){storyDig(cur,got);if(cur.kind==='wreck'){const a=Math.min(got*PX.refine.wreck,Math.max(0,capLeft('fuel')));if(a>0)INV.fuel=(INV.fuel||0)+a;}/* 残骸のタンクに残った燃料を抜き取る */}SITE.rate=rate;SITE.msg=got>0?`採掘中：毎時${dep?qtyS(cur.res,rate):Math.round(rate*10)/10+'t'}`:(dep&&cur.res==='rad'&&S.radCap<=0)?'放射性物質は遮蔽コンテナが無いと積めません（「積荷」のタブ）':full?'積む場所がいっぱいです（鉱石箱・ホッパー・液体タンク・小口の荷台を増やしましょう）':'';}}
   SITE.saveT+=dt;if(SITE.saveT>4){SITE.saveT=0;saveSites();saveInv();}}
 function siteHud(){const s=SITE.cur;if(!s)return'';const st=siteSt(s);const u=RES[s.res]?RES[s.res].unit:'t';const what=s.yields?Object.keys(s.yields).map(k=>RES[k].name).join('・'):RES[s.res].name;
   const ok=oreKind(s);return`<br><span style="font-size:12px;color:#9fe0c0">${s.name}（${what}・${ok<0?'':OREKN[ok]+'・'}${TIERN[s.tier]}）${st.k?`　残り${RES[s.res]&&RES[s.res].liquid?qtyS(s.res,st.rem):(st.rem<10?Math.round(st.rem*10)/10:Math.round(st.rem))+u}`:'　量はレーダーで調べられます'}</span><br><span style="font-size:12px;color:var(--dim)">${s.yields?'':'売値の目安 '+PRICE[s.res]+'Cr/'+u}</span>${SITE.msg?`<br><span style="font-size:12px;color:#f0c060">${SITE.msg}</span>`:''}`;}
