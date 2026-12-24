@@ -68,6 +68,7 @@
  "vehicle-base.js → TC（vehicle-late.js）",
  "vehicle-base.js → ceilOn（vehicle-late.js）",
  "vehicle-base.js → dhWhyUp（vehicle-late.js）",
+ "vehicle-base.js → tmBase（town-mod.js）",
  "vehicle-base.js → v0（paint-cat.js）",
  "vehicle-base.js → wmodHook（vehicle-late.js）",
  "vehicle.js → AFC（vehicle-late.js）",
