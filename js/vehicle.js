@@ -2621,20 +2621,20 @@ document.querySelectorAll('#cFree button').forEach(b=>b.onclick=()=>{CFG.freeEdi
 /* ================= エンジンブロック（車体の下に、真上の図で置く） ================= */
 // low=粘り（坂と発進の力）、up=吹け上がり（加速の早さ）（走りの仕組み js/drive.js 2026-12-19）
 // hp=出力（馬力）、gen=発電、fuel=燃料の種類（fuel=燃料 / oil=原油そのまま / rad=放射性物質 / none=不要）
-// use=1km走るのに使う量、tank=内蔵タンク（kL。燃料だけ）、wt=重さ(t)、price=値段(Cr)
+// burn=1馬力を1時間使うのに要る量（L。放射性物質だけ t）、spin=空回しの分（全部の馬力の何割ぶんを、いつも燃やすか）。使い方は js/drive.js の M.burn、tank=内蔵タンク（kL。燃料だけ）、wt=重さ(t)、price=値段(Cr)
 const ENGINES={
-  apu:{name:'補助発電機',w:1,d:1,hp:0,gen:8,fuel:'fuel',use:0,idle:0.0004,tank:0.05,wt:0.3,price:300,h:0.5,kind:'apu',col:'#c8a030',desc:'走る力は無いが、小さくて電気を作れる'},
-  i4:{name:'直列4気筒ディーゼル',w:2,d:1,hp:320,low:1,up:1.1,gen:6,fuel:'fuel',use:0.0016,idle:0.0003,tank:0.2,wt:0.6,price:900,h:0.7,kind:'inline',cyl:4,col:'#4a6a8a',desc:'小さな車両向け。軽くて燃費が良い'},
-  i6:{name:'直列6気筒ディーゼル',w:3,d:1,hp:520,low:1.1,up:1,gen:10,fuel:'fuel',use:0.0026,idle:0.0004,tank:0.3,wt:0.9,price:1600,h:0.75,kind:'inline',cyl:6,col:'#4a7a5a',desc:'細長く、履帯の間に収めやすい標準型'},
-  boxer:{name:'水平対向8気筒',w:2,d:2,hp:600,low:1,up:1.1,gen:10,fuel:'fuel',use:0.0034,idle:0.0005,tank:0.3,wt:1,price:2000,h:0.5,kind:'boxer',cyl:4,col:'#8a8a84',desc:'背が低く、車高の低い車両でも地面に当たらない'},
-  v8:{name:'V型8気筒ディーゼル',w:3,d:2,hp:800,low:1,up:1,gen:20,fuel:'fuel',use:0.004,idle:0.0006,tank:0.4,wt:1.5,price:2800,h:0.8,kind:'vee',cyl:4,col:'#8a6a3a',desc:'中型車両の定番。力と発電のつり合いが良い'},
-  radial:{name:'星型9気筒',w:2,d:2,hp:700,low:0.95,up:1.15,gen:8,fuel:'fuel',use:0.0045,idle:0.0006,tank:0.3,wt:0.9,price:2400,h:0.9,kind:'radial',cyl:9,col:'#7a5a4a',desc:'軽いわりに力がある。燃料をよく食う'},
-  v12:{name:'V型12気筒ディーゼル',w:4,d:2,hp:1500,low:1.1,up:0.95,gen:30,fuel:'fuel',use:0.007,idle:0.0008,tank:0.8,wt:2.6,price:5200,h:0.85,kind:'vee',cyl:6,col:'#a04a3a',desc:'大型車両向けの主機関'},
-  marine:{name:'重油2ストローク機関',w:5,d:2,hp:2200,low:1.4,up:0.6,gen:26,fuel:'heavy',use:0.01,idle:0.001,tank:0,wt:9,price:6000,h:1.0,kind:'marine',cyl:5,col:'#5a6a52',desc:'船の機関。とても重いが、掘った原油をそのまま燃やせる（液体タンクの原油を使う）'},
-  turbine:{name:'ガスタービン',w:4,d:1,hp:1800,low:0.8,up:0.7,gen:14,fuel:'fuel',use:0.013,idle:0.002,tank:0.6,wt:1.2,price:7000,h:0.6,kind:'turbine',col:'#b8bcc0',desc:'細くて軽く大出力。ただし燃料を大量に使う'},
-  x24:{name:'X型24気筒',w:4,d:3,hp:3000,low:1.15,up:0.85,gen:40,fuel:'fuel',use:0.015,idle:0.0012,tank:1.2,wt:5.5,price:11000,h:0.95,kind:'vee',cyl:6,x4:1,col:'#3a3a40',desc:'巨大車両用。4列の気筒を持つ怪物'},
-  motor:{name:'蓄電モーター',w:2,d:1,hp:260,low:1.3,up:1.5,gen:-8,fuel:'none',use:0,idle:0,tank:0,wt:0.9,price:2200,h:0.55,kind:'motor',col:'#c87a3a',desc:'燃料が要らない。代わりに電力を8使う（発電機や太陽光で補う）'},
-  reactor:{name:'小型原子炉',w:4,d:3,hp:4000,low:1.2,up:0.8,gen:60,fuel:'rad',use:0.00013,idle:0.000017,tank:0,wt:12,price:30000,h:1.0,kind:'reactor',col:'#6a7a80',desc:'放射性物質をほんの少し使うだけで、莫大な力と電気を生む（遮蔽コンテナの放射性物質を使う）'}};
+  apu:{name:'補助発電機',w:1,d:1,hp:0,gen:8,fuel:'fuel',burn:0,spin:0,idle:0.0004,tank:0.05,wt:0.3,price:300,h:0.5,kind:'apu',col:'#c8a030',desc:'走る力は無いが、小さくて電気を作れる'},
+  i4:{name:'直列4気筒ディーゼル',w:2,d:1,hp:320,low:1,up:1.1,gen:6,fuel:'fuel',burn:0.18,spin:0.05,idle:0.0003,tank:0.2,wt:0.6,price:900,h:0.7,kind:'inline',cyl:4,col:'#4a6a8a',desc:'小さな車両向け。軽くて燃費が良い'},
+  i6:{name:'直列6気筒ディーゼル',w:3,d:1,hp:520,low:1.25,up:1,gen:10,fuel:'fuel',burn:0.172,spin:0.05,idle:0.0004,tank:0.3,wt:0.9,price:1600,h:0.75,kind:'inline',cyl:6,col:'#4a7a5a',desc:'粘り強く、荷運びの標準。履帯の間に収めやすい'},
+  boxer:{name:'水平対向8気筒',w:2,d:2,hp:600,low:0.95,up:1.25,gen:10,fuel:'fuel',burn:0.19,spin:0.06,idle:0.0005,tank:0.3,wt:1,price:2000,h:0.5,kind:'boxer',cyl:4,col:'#8a8a84',desc:'背が低く、加速が良い。車高の低い車両でも地面に当たらない'},
+  v8:{name:'V型8気筒ディーゼル',w:3,d:2,hp:800,low:1.05,up:1.05,gen:20,fuel:'fuel',burn:0.18,spin:0.07,idle:0.0006,tank:0.4,wt:1.5,price:2800,h:0.8,kind:'vee',cyl:4,col:'#8a6a3a',desc:'何でもこなし、発電も多い中型車両の定番'},
+  radial:{name:'星型9気筒',w:2,d:2,hp:700,low:0.9,up:1.4,gen:8,fuel:'fuel',burn:0.23,spin:0.08,idle:0.0006,tank:0.3,wt:0.9,price:2400,h:0.9,kind:'radial',cyl:9,col:'#7a5a4a',desc:'軽くて加速が鋭い。燃料をよく食う'},
+  v12:{name:'V型12気筒ディーゼル',w:4,d:2,hp:1500,low:1.15,up:0.9,gen:30,fuel:'fuel',burn:0.165,spin:0.07,idle:0.0008,tank:0.8,wt:2.6,price:5200,h:0.85,kind:'vee',cyl:6,col:'#a04a3a',desc:'大型車両向け。重い荷の長旅で燃費が良い'},
+  marine:{name:'重油2ストローク機関',w:5,d:2,hp:2200,low:1.6,up:0.5,gen:26,fuel:'heavy',burn:0.14,spin:0.04,idle:0.001,tank:0,wt:9,price:6000,h:1.0,kind:'marine',cyl:5,col:'#5a6a52',desc:'船の機関。とても重く出足が鈍いが、坂に最も強く燃費も良い。重油がなければ、掘った原油をそのまま燃やせる'},
+  turbine:{name:'ガスタービン',w:4,d:1,hp:1800,low:0.8,up:0.8,gen:14,fuel:'fuel',burn:0.25,spin:0.25,idle:0.002,tank:0.6,wt:1.2,price:7000,h:0.6,kind:'turbine',col:'#b8bcc0',desc:'細くて軽く大出力。ただし、ゆっくり走っても燃料を大量に使う'},
+  x24:{name:'X型24気筒',w:4,d:3,hp:3000,low:1.3,up:0.8,gen:40,fuel:'fuel',burn:0.175,spin:0.1,idle:0.0012,tank:1.2,wt:5.5,price:11000,h:0.95,kind:'vee',cyl:6,x4:1,col:'#3a3a40',desc:'巨大車両用。4列の気筒を持つ怪物。小さな車両では燃料の無駄が多い'},
+  motor:{name:'蓄電モーター',w:2,d:1,hp:260,low:1.4,up:1.5,gen:-8,fuel:'none',burn:0,spin:0,idle:0,tank:0,wt:0.9,price:2200,h:0.55,kind:'motor',col:'#c87a3a',desc:'燃料が要らず、出足が鋭い。代わりに電力を8使い、足りない分だけ力が落ちる'},
+  reactor:{name:'小型原子炉',w:4,d:3,hp:4000,low:1.2,up:0.8,gen:60,fuel:'rad',burn:3e-06,spin:0.05,idle:0.000017,tank:0,wt:12,price:30000,h:1.0,kind:'reactor',col:'#6a7a80',desc:'放射性物質をほんの少し使うだけで、莫大な力と電気を生む（遮蔽コンテナの放射性物質を使う）'}};
 RES.fuel={name:'燃料',tier:1,unit:'kL',fuelres:1,col:'#d0a040'};PRICE.fuel=45;
 Object.assign(CITYMUL['鉄塔市ヴァラ'],{fuel:0.85});Object.assign(CITYMUL['南の検問所'],{fuel:1.3});
 if(INV.fuel==null)INV.fuel=.3;
@@ -2645,13 +2645,16 @@ const fuelCap=()=>{const E=engList().reduce((a,e)=>a+ENGINES[e.t].tank,0);return
 // 重油の機関は、重油がなければ原油をそのまま燃やす
 const engKey=e=>{const f=ENGINES[e.t].fuel;return f==='heavy'&&!((INV.heavy||0)>.0005)?'oil':f;};
 const engFueled=e=>{const f=engKey(e);return f==='none'||(INV[f]||0)>0.0005;};
-const enginePower=()=>engList().reduce((a,e)=>a+(engFueled(e)?ENGINES[e.t].hp:0),0);
+const enginePower=()=>engList().reduce((a,e)=>a+(engFueled(e)?ENGINES[e.t].hp*(e.t==='motor'&&typeof motPow==='function'?motPow():1):0),0); // 蓄電モーターは、電気が足りない分だけ力が落ちる（js/fuel.js）
+// 1時間に使う燃料(kL。放射性物質は t)：使った馬力＋空回しの分
+const engBurn=(d,fr)=>(d.burn||0)*d.hp*(fr+d.spin)*(d.fuel==='rad'?1:.001);
 const engineHpAll=()=>engList().reduce((a,e)=>a+ENGINES[e.t].hp,0);
 // 速さ（km/h）：出力÷重さ。引ける重さ（出力×0.6t）を超えると半分
 function vehSpeed(extra){const P=enginePower(),wt=STATS.weight+(extra||0);if(P<=0)return engList().length?3:0;
   let v=Math.min(90,5.2*P/(wt+60))*(0.5+0.5*(VIS.v||0));if(wt>P*0.6)v*=0.5;return Math.max(2,v);}
 // 走った分と、止まっていても発電する分の燃料を使う
-function burnFuel(km,hours){for(const e of engList()){const d=ENGINES[e.t];if(d.fuel==='none'||!engFueled(e))continue;const k=engKey(e),a=d.use*km+(k==='fuel'?0:d.idle*hours);/* 燃料のエンジンの発電の分は、使った電気から計算する（js/fuel.js） */if(a>0){INV[k]=Math.max(0,(INV[k]||0)-a);}}}
+// fr＝全部の馬力のうち使っている割合、h＝走った時間（どちらも js/drive.js の mvBurn から）。hours＝発電の分の時間
+function burnFuel(fr,h,hours){for(const e of engList()){const d=ENGINES[e.t];if(d.fuel==='none'||!engFueled(e))continue;const k=engKey(e),a=(h?engBurn(d,fr)*h:0)+(k==='fuel'||!hours?0:d.idle*hours);/* 燃料のエンジンの発電の分は、使った電気から計算する（js/fuel.js） */if(a>0){INV[k]=Math.max(0,(INV[k]||0)-a);}}}
 // 古い「機関室」は、その位置の床下のエンジンに置き換える。エンジンが1つも無い車両には標準の1基を付ける
 function engineMigrate(){let ch=false;if(!Array.isArray(CFG.engines)){CFG.engines=[];ch=true;
     if(!items.some(o=>o.t==='engine')){const t=L>=20?'v12':L>=11?'v8':'i6',d=ENGINES[t];CFG.engines.push({t,i:Math.max(0,Math.floor(L*0.25-d.w/2)),j:Math.floor(W/2-d.d/2),r:0});}}
@@ -2700,7 +2703,7 @@ EXTTABS['エンジン']=()=>{const S=STATS.eng||{n:0,hp:0,gen:0,wt:0,tow:0};cons
   let h=`<div style="padding:4px 8px;font-size:13px;line-height:1.55;min-width:120px">エンジン <b style="color:var(--ac)">${S.n}基</b><br>出力 ${S.hp}馬力<br>発電 ${S.gen}・重さ ${Math.round(S.wt*10)/10}t</div>`;
   h+=`<button class="it" data-tool="engMove"><div style="font-size:15px;line-height:18px;margin-bottom:2px">✥</div>動かす<small>引く／タップで向き</small></button><button class="it" data-tool="engDel"><div class="sw" style="background:#c44"></div>外す<small>タップ・囲む</small></button>`;
   for(const [k,d] of Object.entries(ENGINES))if(d.kind!=='cy')h+=`<button class="it" data-tool="eng_${k}"><svg width="34" height="20" viewBox="0 0 34 20"><rect x="${17-d.w*3.6}" y="${10-d.d*2.6}" width="${d.w*7.2}" height="${d.d*5.2}" rx="1.5" fill="${d.col}" stroke="#111"/>${d.kind==='reactor'?'<circle cx="13" cy="10" r="4" fill="#9affea"/>':d.kind==='turbine'?'<circle cx="28" cy="10" r="2.4" fill="#222"/>':d.kind==='radial'?'<circle cx="17" cy="10" r="3.4" fill="none" stroke="#222"/>':''}</svg>${d.name}<small>${d.hp?d.hp+'馬力':'発電'+d.gen}・${d.w}×${d.d}</small></button>`;
-  h+=`<div style="padding:4px 10px;color:var(--dim);font-size:12px;max-width:330px;line-height:1.5">${cur?`<b style="color:var(--tx)">${cur.name}</b>：${cur.desc}<br>出力${cur.hp}馬力${cur.hp?`（粘り×${cur.low}・吹け上がり×${cur.up}）`:''}・発電${cur.gen}・重さ${cur.wt}t・${cur.price.toLocaleString()}Cr<br>燃料：${FUELN[cur.fuel]}${cur.use?`（1kmで${cur.fuel==='rad'?Math.round(cur.use*1e6)+'g':qtyS('fuel',cur.use)}）`:''}${cur.tank?`・内蔵タンク${qtyS('fuel',cur.tank)}`:''}`:
+  h+=`<div style="padding:4px 10px;color:var(--dim);font-size:12px;max-width:330px;line-height:1.5">${cur?`<b style="color:var(--tx)">${cur.name}</b>：${cur.desc}<br>出力${cur.hp}馬力${cur.hp?`（粘り×${cur.low}・吹け上がり×${cur.up}）`:''}・発電${cur.gen}・重さ${cur.wt}t・${cur.price.toLocaleString()}Cr<br>燃料：${FUELN[cur.fuel]}${cur.burn?`（全力で1時間に${cur.fuel==='rad'?Math.round(engBurn(cur,1)*1e6)+'g':qtyS('fuel',engBurn(cur,1))}）`:''}${cur.tank?`・内蔵タンク${qtyS('fuel',cur.tank)}`:''}`:
     '真上の視点になります。種類を選び、車台の下（履帯の間）をタップすると置けます。エンジンの上をタップすると載せ替え、「動かす」で引っ張ると移動、タップで向きが変わります。↻向き で置く向きを選べます'}</div>`;return h;};
 const isTrackTab=n=>n==='腕'||n==='履帯'||n==='エンジン'||n==='脚の数・長さ'||n==='置き場所'||n==='足装甲'||n==='足回りの色';
 // 真上の図に重ねて見せる

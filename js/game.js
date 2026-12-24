@@ -1342,7 +1342,7 @@ function driveUpdate(dt){if(!DRIVE.on)return;siteTick(dt*GAMESPEED()/60,timeScal
 function driveStep(dt,last){const [t0,s0]=driveInput();let t=t0,s=s0,q0=lwInput();DEP.busy=false;if((t0||s0||q0)&&(DEP.v>0.02||DEP.dig||DEP.arms)){for(const G of Object.values(DEP.g))G.on=false;if(DEP.dig||DEP.arms){DEP.dig=false;DEP.arms=false;funcRender();}if(DEP.v>0.02){t=0;s=0;q0=0;DEP.busy=true;}}
   const st=SURF[surfAt(VEH.x,VEH.z)];const [fx,fz]=fwdW();
   const L2=L/2,gF=groundH(VEH.x+fx*L2,VEH.z+fz*L2),gB=groundH(VEH.x-fx*L2,VEH.z-fz*L2);const grade=(gF-gB)/L;
-  if(last||VEH._rg==null)VEH._rg=mvRough(VEH.x,VEH.z);const mv=mvDrive(t,grade,VEH._rg,surfAt(VEH.x,VEH.z)),vmax=mv.vmax*TN.drvV;burnFuel(Math.abs(VEH.v)*dt/1000*mv.fuel,0); // 走りの仕組み（js/drive.js）
+  if(last||VEH._rg==null)VEH._rg=mvRough(VEH.x,VEH.z);const mv=mvDrive(t,grade,VEH._rg,surfAt(VEH.x,VEH.z)),vmax=mv.vmax*TN.drvV;mvBurn(Math.abs(VEH.v)*dt,VEH.v,VEH._mv.d,VEH._rg,surfAt(VEH.x,VEH.z)); // 走りの仕組み（js/drive.js）
   if(VEH.tip){t=0;s=0;}
   const br=!TC.on&&HELD.has('brake')&&!CITYUI.open;if(br)t=0; // ブレーキ（スペース）
   const tgt=t>=0?t*vmax:t*vmax*0.45;{const spdUp=Math.abs(tgt)>Math.abs(VEH.v)&&tgt*VEH.v>=0,a=(spdUp?mv.acc*TN.drvA:mv.dec*TN.drvB*(br?TN.drvK:1))*dt;VEH.v+=clamp(tgt-VEH.v,-a,a);}
@@ -2010,7 +2010,7 @@ let last=performance.now(),listT=0,lastMin=-1;
 function loop(now){
   const dt=Math.min(0.05,(now-last)/1000);last=now;
   const wasNight=isNight(),ad=timeScale?dt:0;ANIMT+=ad; // ad＝見た目の動きに使う時間（停止中は0）
-  gameMin+=dt*GAMESPEED();lifeTick(dt*GAMESPEED()/60);burnFuel(0,dt*GAMESPEED()/60);
+  gameMin+=dt*GAMESPEED();lifeTick(dt*GAMESPEED()/60);burnFuel(0,0,dt*GAMESPEED()/60);
   driveUpdate(dt);updateWorld(ad);updateCrew(ad);updateDoors(ad);keyTick(dt);
   camTick(dt);
   wxTick(ad);

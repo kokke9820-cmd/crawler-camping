@@ -100,9 +100,9 @@ for(const k in CYSD)FDOFF.add(k);
 {const _c=calcBridgeWin;calcBridgeWin=function(){_c.apply(this,arguments);const o=items.find(o=>ITEMS[o.t]&&ITEMS[o.t].ride&&!ITEMS[o.t].pil);if(!o||items.some(q=>ITEMS[q.t].cockpit)&&VIS.v>=.8)return;const p=l2g(o,.5,.5),q=l2g(o,.5,-.5),fx=Math.round(q[0]-p[0]),side=!fx;if(fx)FRONT=fx;VIS={v:side?.55:1,front:FRONT,why:side?'またがる席が横を向いています':'',side,aid:0};};}
 
 /* ---- 小さいエンジン ---- */
-Object.assign(ENGINES,{cy1:{name:'単気筒エンジン',w:1,d:1,hp:45,low:.9,up:1.5,gen:1,fuel:'fuel',use:0.0003,idle:0.00005,tank:0.015,wt:.12,price:250,h:.55,kind:'cy',cyl:1,col:'#8a8a84',desc:'二輪とトライク向け。軽くて燃料をほとんど使わない'},
-  cy2:{name:'V型2気筒エンジン',w:1,d:1,hp:95,low:1.15,up:1.25,gen:1,fuel:'fuel',use:0.0006,idle:0.00008,tank:0.02,wt:.24,price:500,h:.6,kind:'cy',cyl:2,col:'#6a6c70',desc:'二輪とトライク向けの力持ち。坂に強い'},
-  cyE:{name:'小型モーター',w:1,d:1,hp:50,low:1.4,up:1.8,gen:-1,fuel:'none',use:0,idle:0,tank:0,wt:.2,price:700,h:.5,kind:'cy',cyl:0,col:'#c87a3a',desc:'燃料が要らない。代わりに電力を1使う'}});
+Object.assign(ENGINES,{cy1:{name:'単気筒エンジン',w:1,d:1,hp:45,low:.9,up:1.5,gen:1,fuel:'fuel',burn:.22,spin:.08,idle:0.00005,tank:0.015,wt:.12,price:250,h:.55,kind:'cy',cyl:1,col:'#8a8a84',desc:'二輪とトライク向け。軽くて燃料をほとんど使わない'},
+  cy2:{name:'V型2気筒エンジン',w:1,d:1,hp:95,low:1.15,up:1.25,gen:1,fuel:'fuel',burn:.22,spin:.08,idle:0.00008,tank:0.02,wt:.24,price:500,h:.6,kind:'cy',cyl:2,col:'#6a6c70',desc:'二輪とトライク向けの力持ち。坂に強い'},
+  cyE:{name:'小型モーター',w:1,d:1,hp:50,low:1.4,up:1.8,gen:-1,fuel:'none',burn:0,spin:0,idle:0,tank:0,wt:.2,price:700,h:.5,kind:'cy',cyl:0,col:'#c87a3a',desc:'燃料が要らない。代わりに電力を1使う'}});
 for(const k of['cy1','cy2','cyE'])PAINT['eng_'+k]={name:ENGINES[k].name,col:ENGINES[k].col,v:1,floor:1,track:'eng',eng:k};
 // 形：クランクの丸い箱・冷却のひだの筒・点火の線・排気管と消音器・空気清浄器
 // 絵の骨格に今までのエンジンを積むときは、骨格の真ん中へ寄せて大きくする
