@@ -1326,7 +1326,7 @@ function* valaParts(c){const R=rng(9901),Y=c.h,F=[],EMF=[];
     // トンネル（js/town-walls.js の valTunnel）
     CAVE.forEach((q,i)=>valTunnel(P,G,{R:rng(4177+i*53),face,efc,mul,mix},q));
     // 右の崩れた所のがれき
-    for(let q=0;q<70;q++){yield;const k=Math.floor(R()*n*0.5),s1=P.s*(1-(k+1)/n),v=(R()*2-1)*s1,cc=G.Wp(s1+R()*6,0,v),sz=2+R()*7;obox(cc[0],cc[2],sz,sz*(0.6+R()*0.6),R()*3,(k+1)*dh-1,(k+1)*dh+sz*0.6,mul('#b07264',0.85+R()*0.2));}}
+    for(let q=0;q<70;q++){yield;const k=Math.floor(R()*n*0.5),s1=P.s*(1-(k+1)/n),v=(R()*2-1)*s1,cc=G.Wp(s1+R()*6,0,v),sz=2+R()*7,e=sz*(0.6+R()*0.6),an=R()*3,cl=mul('#b07264',0.85+R()*0.2);if(CAVE.some(c=>c[3]===1&&Math.abs(v+c[0])<c[1]/2+18&&k*dh<c[2]+14))continue;/* トンネルの口の前の宙に浮いていた */obox(cc[0],cc[2],sz,e,an,(k+1)*dh-1,(k+1)*dh+sz*0.6,cl);}}
   // ================= 家（段の上はぎっしり、すそはスラム） =================
   const PAL=['#f0a28e','#e48e7a','#f6b6a2','#d4806c','#eea08a','#de8c78','#f8c4b0','#c87462','#f2ae98','#d88a76'],SPAL=['#d0907c','#c4826e','#dca08a','#b8786a','#e0a892','#c88c78','#d89a86'];
   const TW=VAL.TW;KO.push([TW.x,TW.z,48]);for(const ch of VAL.CH)KO.push([ch[0],ch[1],ch[2]+5]);for(const p of VAL.PL)KO.push([p[0],p[1],p[2]+4]);
