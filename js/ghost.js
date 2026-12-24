@@ -81,7 +81,7 @@ afterLoad(()=>{
   /* ---- いまの道具で、どの透けた姿を出すか ---- */
   const live=()=>!DRIVE.on&&editMode!=='view'&&editable()&&!document.body.classList.contains('titling');
   const isEdge=()=>{const E=EDGET[tool];return!!E&&!E.recolor&&!E.retune&&!E.reset&&!E.paint&&!E.wErase&&!E.waErase&&!E.wpsave&&!E.dhErase&&!E.winOnly&&E.layer!=='apaint'&&(E.layer==='rail'?!!E.st:E.layer==='skin'?!!(E.body||E.wshape||E.wpreset):E.t==='wall'||!!(E.t&&E.st));};
-  const ekind=()=>tool==='cabfSet'?'cab':tool==='blkAdd'?'blk':ITEMS[tool]?mode==='out'&&editMode==='ext'&&WSTAT[tool]&&tool!=='sponson'&&!gearView()?'wpn':'item':EDGET[tool]&&bsKind(EDGET[tool])&&extTool()?'bs':isEdge()?'edge':PAINT[tool]&&adds(PAINT[tool])?'area':'';
+  const ekind=()=>tool==='cabfSet'?'cab':tool==='blkAdd'?'blk':ITEMS[tool]?mode==='out'&&editMode==='ext'&&(WSTAT[tool]||CFG.tb)&&tool!=='sponson'&&!gearView()?'wpn':'item':EDGET[tool]&&bsKind(EDGET[tool])&&extTool()?'bs':isEdge()?'edge':PAINT[tool]&&adds(PAINT[tool])?'area':'';
   const atEdge=(x,y)=>extTool()?wallPick(x,y):pickEdge(x,y);
   // 押すと、付いている物が選ばれる所（vehicle-late.js の placing）では、透けた姿を出さない
   const over=(x,y)=>{if(mode!=='out'||editMode!=='ext'||gearView()||!catMode()||!(CFG.bs||[]).length||!(EDGET[tool]||PAINT[tool]||ITEMS[tool]))return false;CATG.on++;let q=null;try{q=sgRay(x,y);}finally{CATG.on--;}if(!q)return false;const b=bodyHit(x,y);return!b||b.t>q.t-.03;};

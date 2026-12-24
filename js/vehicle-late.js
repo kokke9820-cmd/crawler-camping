@@ -319,7 +319,7 @@ const WLOW=0.6;
 {const _a=cbAnalyze;cbAnalyze=function(){const V=_a();const fr=V.front;
   const zoneOf=(x,y,z)=>{if(y<FY-0.1)return'G'+cbSide(z,fr);const nx=Math.abs(x)/V.hl,nz=Math.abs(z)/V.hw;if(Math.max(nx,nz)<0.55)return'T';return nx>=nz?(Math.sign(x)*fr>0?'F':'B'):cbSide(z,fr);};
   for(const w of V.weaps)if(w.key[0]==='i')w.pid=+w.key.slice(1);
-  for(const I of WPNINFO){const s=CFG.bs&&CFG.bs[I.q];if(!isWpnS(s))continue;const d=ITEMS[I.k];
+  for(const I of WPNINFO){const s=CFG.bs&&CFG.bs[I.q];if(!isWpnS(s)||!WSTAT[I.k])continue;const d=ITEMS[I.k];
     const fh=[I.f[0],0,I.f[2]],fl=Math.hypot(fh[0],fh[2]);
     const c={key:'w'+I.q,name:d.name,kind:'weap',pos:I.pos,hp:Math.round(40*I.sz*I.sz),zone:zoneOf(I.pos[0],I.pos[1],I.pos[2]),st:WSTAT[I.k],sk:I.sz,base:fl>0.2?[fh[0]/fl,0,fh[2]/fl]:[I.N[0],0,I.N[2]].every(v=>Math.abs(v)<0.01)?[fr,0,0]:norm([I.N[0],0,I.N[2]]),
       rotId:I.hasRot?I.id:null,reach:I.reach,arc:Math.PI,nrm:I.N,fwd:I.f,zax:I.Z,pid:I.id,bq:I.q,surf:1};
@@ -334,7 +334,7 @@ const isWpnAny=s=>!!s&&(isWpnS(s)||s.e==='sponson');
   return _s(x,y);};}
 {const _t=tap;tap=function(x,y,type){
   if(mode==='out'&&editMode==='ext'&&!DRIVE.on){
-    if(ITEMS[tool]&&WSTAT[tool]&&tool!=='sponson'&&!gearView()){if(wpnPlace(x,y))return;}
+    if(ITEMS[tool]&&(WSTAT[tool]||CFG.tb)&&tool!=='sponson'&&!gearView()){if(wpnPlace(x,y)||CFG.tb)return;}
     if(tool==='erase'||tool==='select'){const h=wpnRay(x,y);if(h){const it=pickItemRay(x,y),bk=bkPickB(x,y);
         if((!it||h.t<=PIRT+0.02)&&(!bk||h.t<=bk.t+0.02)){if(tool==='erase'){if(!editable()){toast('改造は都市の中でだけできます');return;}wpnErase(h.q);return;}
           SELW={q:h.q};selSet.clear();selRect=null;SELB=null;showSel();return;}}}}

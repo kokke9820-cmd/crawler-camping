@@ -1589,7 +1589,7 @@ function drawVehBody(sky,t,main){
     if(main)drawFloorEdit(VM);
   }else{
     // 外観編集で床を使う道具（部屋・装備・選択）のとき：編集中の階より上は半透明にして、マス目を出す
-    const fe=editMode==='ext'&&!extTool(),top=fe?curLv:NLV-1;
+    const fe=editMode==='ext'&&!extTool()&&!CFG.tb,top=fe?curLv:NLV-1;
     for(let k=0;k<=top;k++){drawMesh(GM.lv[k].nw,VM);drawMesh(GM.lv[k].wf,VM);drawMesh(GM.lv[k].pf,VM);}
     PERF.cat='設置物・扉・窓';drawRot(VM,fe?e=>e.lv<=curLv:null);
     {const gls=[];drawPanels(VS.dpan,VM,fe?P=>lvOfKey(P.key)<=curLv:null,gls);drawGlass(gls);}
@@ -5309,7 +5309,7 @@ function wpnSurfHit(x,y){const bh=bkPickB(x,y),ah=afPick(x,y),wh=bodyHit(x,y);le
 function wpnMirror(typ,h){const m=typ==='bk'?bsMirrorHit(h):typ==='af'?afMirrorHit(h):wlMirrorHit(h);if(m)return{typ,h:m};
   for(const [t,f] of[['bk',bsMirrorHit],['af',afMirrorHit],['wl',wlMirrorHit]]){const r=f(h);if(r)return{typ:t,h:r};}return null;}
 function wpnPlace(x,y){const S=wpnSurfHit(x,y);if(!S)return false;const it=pickItemRay(x,y);if(it&&PIRT<S.h.t-0.05)return false;
-  const N=norm(S.h.n);if(S.typ==='wl'&&N[1]>0.97)return false;   // 平らな屋根・甲板はマスに置く（今までどおり）。傾いた面・横・下の面は面に沿って付ける
+  const N=norm(S.h.n);if(S.typ==='wl'&&N[1]>0.97&&!CFG.tb/* 街の建物（js/town-mod.js）は床のマスがないので、屋根にも面に沿って付ける */)return false;   // 平らな屋根・甲板はマスに置く（今までどおり）。傾いた面・横・下の面は面に沿って付ける
   if(!editable()){toast('改造は都市の中でだけできます');return true;}
   CFG.bs=Array.isArray(CFG.bs)?CFG.bs:[];if(CFG.bs.length>=399){toast('表面の部品は400までです');return true;}
   const keep={e:WPN_PRE+tool};if(ITEMS[tool].wsz&&WEAPSZ>1)keep.sz=WEAPSZ;if(PRE&&PRE.el)keep.el=PRE.el;
