@@ -306,7 +306,9 @@ const JOBK=Object.keys(JOBS);
 RES.food={name:'保存食',tier:0,unit:'食',food:1,col:'#d8a860'};PRICE.food=3;
 // 水の種類（作者の指示 2026-12-24）：飲めるのは飲料水だけ。ほかは浄化してから飲む。飲料水だけ数える単位がL、ほかはkL
 RES.water.name='ただの水';RES.drink={name:'飲料水',tier:0,unit:'L',food:1,col:'#bfe8ff'};RES.lake={name:'湖の水',tier:0,unit:'kL',liquid:1,col:'#4f8fa0'};RES.dirty={name:'汚れた井戸水',tier:0,unit:'kL',liquid:1,col:'#8a8a4a'};RES.salt={name:'塩湖の水',tier:0,unit:'kL',liquid:1,col:'#c8d0d0'};PRICE.drink=3;
-RES.veg={name:'作物',tier:0,unit:'食',food:1,col:'#7fb050'};RES.meat={name:'生肉',tier:0,unit:'食',food:1,col:'#c0605a'};RES.jerky={name:'干し肉',tier:0,unit:'食',food:1,col:'#8a4a34'};RES.dish={name:'合わせ料理',tier:0,unit:'食',food:1,col:'#e0a050'};RES.shio={name:'塩',tier:0,unit:'kg',food:1,col:'#e8e8e4'}; // 働きは js/food.js、値段は js/price.js
+RES.veg={name:'作物',tier:0,unit:'食',food:1,col:'#7fb050'};RES.meat={name:'生肉',tier:0,unit:'食',food:1,col:'#c0605a'};RES.jerky={name:'干し肉',tier:0,unit:'食',food:1,col:'#8a4a34'};RES.dish={name:'合わせ料理',tier:0,unit:'食',food:1,col:'#e0a050'};RES.shio={name:'塩',tier:0,unit:'kg',food:1,col:'#e8e8e4'};
+// インゴット（作者の指示 2026-12-24）：積む場所は鉱石と同じ箱。溶かすと必ず軽くなるので、あふれない
+for(const [k,n,c] of [['Iron','鉄インゴット','#9a9ea2'],['Copper','銅インゴット','#d98a55'],['Silver','銀インゴット','#dfe4e6'],['Alloy','合金インゴット','#8ea0ae'],['Rare','レアメタルのインゴット','#b39ccc']])RES['ing'+k]={name:n,tier:9,unit:'t',ing:1,col:c}; // 働きは js/food.js、値段は js/price.js
 Object.assign(CITYMUL['塩湖のケル'],{food:0.8});Object.assign(CITYMUL['鉄塔市ヴァラ'],{food:1.3});
 const CREWCOL=['#e0884a','#4a8ae0','#7ab04a','#c06ab0','#d0b040','#40b0b0','#b05a5a','#8a7ae0','#5ac080','#e06a8a','#a0a0a0','#c08a50'];
 const NAMES=['アキ','ボルド','カイ','ダリア','エン','フェイ','ガロ','ハナ','イオ','ジン','ケイ','ルカ','マオ','ニナ','オルガ','ピコ','リン','サヤ','トーマ','ウル','ヴェラ','ヨナ','ザック','セン','ミロ','ノア'];
@@ -1461,7 +1463,7 @@ const invSum=f=>Object.entries(INV).reduce((a,[k,v])=>a+(f(RES[k])?v:0),0);
 
 // 近くの都市での買い取り値（資源の場所に居るとき）
 function cityPrices(s){const ks=s.yields?Object.keys(s.yields):[s.res];return `<br><span style="font-size:12px;color:var(--dim)">売値の目安：${ks.map(k=>RES[k].name+' '+PRICE[k]+'Cr/'+RES[k].unit).join('・')}</span>`;}
-function cityHud(){const c=cityAt(VEH.x,VEH.z);if(!c)return'';const ks=Object.keys(PRICE);
+function cityHud(){const c=cityAt(VEH.x,VEH.z);if(!c)return'';const ks=Object.keys(PRICE).filter(k=>!RES[k].ing||INV[k]);
   return`<br><span style="font-size:12px;color:#f0d0a0">${c.name}の買値：${ks.map(k=>{const p=priceAt(c.name,k);return RES[k].name+(p==null?' 禁止':' '+p);}).join('・')}（Cr）${Object.keys(INV).length?`<br>積荷を売ると約 ${invValue(c.name).toLocaleString()} Cr`:''}</span>`;}
 function jobHud(){if(!JOBST.active.length)return'';const urg=JOBST.active.filter(j=>j.due).map(j=>j.due-dayNow()).sort((a,b)=>a-b)[0];
   return`<br><span style="font-size:12px;color:#a0e0ff">依頼 ${JOBST.active.length}件${urg!=null?`・急ぎの期限まで${ecDays(urg)}`:''}（地図の緑の輪が届け先）</span>`;}
@@ -1527,14 +1529,14 @@ function renderCity(){const c=CITYUI.city,pg=CITYUI.page;document.getElementById
   if(pg==='top'){body.innerHTML=`<div class="cmenu"><button data-p="trade">⚖ 交易<small>資源を売る・買う</small></button><button data-p="mod">🔧 改造<small>工房で車両を作り変える</small></button><button data-p="crew">👥 人員<small>雇う・解雇・休む</small></button><button data-p="job">📜 依頼<small>運送の仕事・街の話</small></button></div>
       <div class="note" style="margin-top:12px">${CITYTALK[c.name]||''}</div>`;
     foot.innerHTML='<button class="go" data-p="leave">▶ 出発する</button>';}
-  else if(pg==='trade'){const ks=Object.keys(PRICE).sort((a,b)=>{const O=['food','drink','dish','veg','meat','jerky','shio','fuel'],q=k=>O.includes(k)?O.indexOf(k):99;return q(a)-q(b);});let h=(PXE.on?'<div class="note" style="color:#f0c060">値段の試し中（値段の管理表で変えた数字で動いています）</div>':'')+(EC_TOWN[c.name]?`<div class="note" style="margin-bottom:6px;color:var(--tx)">${EC_TOWN[c.name]}。${ecWaterNote(c.name)}</div>`:'')+`<table><tr><th>資源</th><th>積荷</th><th>買取</th><th>販売</th><th></th></tr>`;
+  else if(pg==='trade'){const ks=Object.keys(PRICE).filter(k=>!RES[k].ing||(INV[k]||0)>=.001).sort((a,b)=>{const O=['food','drink','dish','veg','meat','jerky','shio','fuel'],q=k=>O.includes(k)?O.indexOf(k):99;return q(a)-q(b);});let h=(PXE.on?'<div class="note" style="color:#f0c060">値段の試し中（値段の管理表で変えた数字で動いています）</div>':'')+(EC_TOWN[c.name]?`<div class="note" style="margin-bottom:6px;color:var(--tx)">${EC_TOWN[c.name]}。${ecWaterNote(c.name)}</div>`:'')+`<table><tr><th>資源</th><th>積荷</th><th>買取</th><th>販売</th><th></th></tr>`;
     for(const k of ks){const r=RES[k],have=INV[k]||0,sp=sellPrice(c.name,k),bp=buyPrice(c.name,k),left=k==='drink'?Math.min(capLeft(k),ecWaterLeft(c.name)):capLeft(k),kl=r.unit==='kL',st=qtyStep(k),fill=(k==='drink'||kl)&&bp?Math.floor(Math.min(left,CR/bp)*100)/100:0;const u=r.unit;
       h+=`<tr><td><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${r.col};margin-right:5px"></span>${r.name}${sp!=null&&EC.full[k]!=null?`<br><span class="note" style="font-size:12px;white-space:nowrap">満額あと${qtyS(k,ecFull(c.name,k))}</span>`:''}${k==='drink'&&bp!=null?`<br><span class="note" style="font-size:12px;white-space:nowrap">今日あと${Math.floor(ecWaterLeft(c.name)*10)/10}${u}</span>`:''}</td><td>${have>=qtyMin(k)?qtyS(k,have):'—'}</td>
         <td>${sp==null?'<span style="color:var(--red)">禁止</span>':sp+ecMark(c.name,k)}</td><td>${bp==null?'—':bp}</td>
         <td><button data-s="${k}" data-n="1" ${kl?'style="padding:4px 0;font-size:12px;letter-spacing:-.4px"':''} ${sp==null||have<qtyMin(k)?'disabled':''}>売${kl?'100L':'1'}</button><button data-s="${k}" data-n="all" ${sp==null||have<qtyMin(k)?'disabled':''}>全部</button><button data-b="${k}" ${kl?'style="padding:4px 0;font-size:12px;letter-spacing:-.4px"':''} ${bp==null||CR<bp*st||left<st-1e-9?'disabled':''}>買${kl?'100L':'1'}</button>${k==='drink'||kl?`<button data-b="${k}" data-n="${fill}" ${fill<.01?'disabled':''} title="${r.name}を、入るだけ買う" style="padding:4px 3px;font-size:12px">満タン</button>`:`<button data-b="${k}" data-n="10" ${bp==null||CR<bp*10||left<10?'disabled':''}>買10</button>`}</td></tr>`;}
     h+='</table>';const S=STATS.cargo;
     h+=`<div class="cap">空き：飲料水 ${Math.max(0,Math.round(capLeft('drink')))}L／燃料 ${qtyS('fuel',Math.max(0,capLeft('fuel')))}／保存食 ${Math.max(0,Math.round(capLeft('food')))}食／鉱石 ${Math.max(0,Math.round(capLeft('iron')))}t／液体 ${qtyS('water',Math.max(0,capLeft('water')))}／小口 ${Math.max(0,Math.round(capLeft('elec')*10)/10)}t／遮蔽 ${Math.max(0,Math.round(capLeft('rad')*10)/10)}t</div>`;
-    h+=`<div class="note">買取＝この街が買う値段、販売＝この街で買える値段（Cr／1tか1kL）。この街が納品を頼んでいる資源は、ここでは買えません。「満額あと」を超えた分は半値になり、約10日で元に戻ります。積荷を全部売ると <b>${invValue(c.name).toLocaleString()} Cr</b>。<br>買った物は種類ごとの入れ物に入ります（鉱物は鉱石箱・ホッパー、液体は液体タンク、電子部品は小口の荷台、放射性物質は遮蔽コンテナ）。</div>`;
+    h+=`<div class="note">買取＝この街が買う値段、販売＝この街で買える値段（Cr／1tか1kL）。この街が納品を頼んでいる資源は、ここでは買えません。「満額あと」を超えた分は半値になり、約10日で元に戻ります。積荷を全部売ると <b>${invValue(c.name).toLocaleString()} Cr</b>。<br>買った物は種類ごとの入れ物に入ります（鉱物とインゴットは鉱石箱・ホッパー、液体は液体タンク、電子部品は小口の荷台、放射性物質は遮蔽コンテナ）。</div>`;
     body.innerHTML=h;foot.innerHTML=`<button data-p="top">◀ 戻る</button><button data-sellall="1" ${invValue(c.name)?'':'disabled'}>まとめて全部売る</button>`;}
   else if(pg==='job')renderJobs(body,foot,c);
   else{const t={crew:['👥 人員','乗組員を雇う・解雇する・休ませる場所です。次に作ります。'],job:['📜 依頼','運送の仕事を受けたり、街の話を聞いたりする場所です。次に作ります。']}[pg];
