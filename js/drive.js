@@ -75,7 +75,7 @@ const mvVis=()=>.5+.5*(VIS.v||0);
 // 速さの目安(km/h)：固い平らな地面。傷みの分は vehicle-late.js の包みが掛ける
 _cbVehSpeed=function(extra){return mvState(extra||0).v(1)*mvVis();};
 // 走った分の燃料を減らす。m＝進んだ長さ（世界のm）、sp＝今の速さ（世界の秒速）、grade＝進む向きの坂(°)
-function mvBurn(m,sp,d,rough,surf){const v=Math.abs(sp)/MVW;if(!(m>0)||v<.05)return;const M=mvState(),s=mvSurf(surf);burnFuel(M.use(s.c,d,rough,s.k,v),m/1000/v*M.F,0);}
+mvBurn=function(m,sp,d,rough,surf){const v=Math.abs(sp)/MVW;if(!(m>0)||v<.05)return;const M=mvState(),s=mvSurf(surf);burnFuel(M.use(s.c,d,rough,s.k,v),m/1000/v*M.F,0);};
 // 運転の1コマ（game.js の driveStep から呼ぶ）：出せる速さ(m/s)・加速・減速・曲がる速さ
 const MVW=3*DRIVE_TEST/3.6; // 画面の時速 → 世界の秒速
 function mvDrive(t,grade,rough,surf){const M=mvState(),s=mvSurf(surf),dir=Math.sign(VEH.v||t),d=Math.atan(grade*dir)*180/Math.PI;
@@ -108,7 +108,7 @@ mobStuck=function(b,spd,dir){if(b.k!=='slope'&&b.k!=='over'&&b.k!=='bump')return
   toast(b.k==='bump'?`凹凸が大きすぎて車体の下がつかえます（${n}で越えられるのは約${mvState().step.toFixed(1)}mまで）。後ろへ下がって回り道してください`:b.k==='over'?'重すぎて足回りが支えられず、動けません。荷を減らすか、足回りを大きくしてください':b.pw?`馬力が足りず登れません（約${Math.round(b.grade)}°。今の重さで登れるのは約${Math.round(b.lim)}°まで）`:`坂が急すぎて登れません（約${Math.round(b.grade)}°。${n}が${MVSF[b.s]}で登れるのは約${Math.round(b.lim)}°まで）`);};
 {const _h=mobHud;mobHud=function(){if(!VEH.tip&&VEH.stuck&&(VEH.stuck.k==='over'||VEH.stuck.k==='bump')&&performance.now()-VEH.stuck.t<1500)return`<span style="color:#f0c060">⚠ ${VEH.stuck.k==='over'?'重すぎて動けません':'スタック：凹凸が大きすぎる'}</span>`;return _h();};}
 // ---- 画面：右の車両データの「走り」と、注意 ----
-function mvWarns(){const r=[],M=mvState();if(typeof motPow==='function'&&motPow()<.995)r.push(`電気が足りず、蓄電モーターの力が${Math.round(motPow()*100)}%に落ちています。発電機やエンジンを足すか、電気を使う設備を減らしましょう`);if(M.hp<=0)return r;
+function mvWarns(){const r=[],M=mvState();if(motPow()<.995)r.push(`電気が足りず、蓄電モーターの力が${Math.round(motPow()*100)}%に落ちています。発電機やエンジンを足すか、電気を使う設備を減らしましょう`);if(M.hp<=0)return r;
   if(M.over>1.5)r.push(`重すぎて足回りが支えられず、${BUILDMODE?'動けません':'のろのろとしか進めません'}（総重量${Math.round(M.w)}t・支えられるのは${Math.round(M.w/M.over)}t）。足回りを大きくするか増やしましょう`);
   else if(M.over>1)r.push(`足回りに重さがかかりすぎて遅くなっています（支えられるのは${Math.round(M.w/M.over)}t）`);
   if(M.climb(1)<15)r.push(`馬力が足りません（固い地面で登れる坂は約${Math.round(M.climb(1))}°まで）。エンジンを足すか、軽くしましょう`);return r;}

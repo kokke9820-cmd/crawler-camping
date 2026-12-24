@@ -9,11 +9,11 @@ const POWCUT=[['ref','精製装置',o=>o.t==='refinery'],['cold','冷蔵庫と�
 function powNow(){const s=STATS;let f=0;for(const e of engList()){const d=ENGINES[e.t];if(d.fuel==='fuel'&&d.gen>0)f+=d.gen;}for(const o of items)if(o.t==='generator')f+=8;
   f=Math.min(f,s.sup);const free=s.sup-f-engList().reduce((a,e)=>a+(ENGINES[e.t].gen>0&&ENGINES[e.t].fuel!=='fuel'&&!engFueled(e)?ENGINES[e.t].gen:0),0);return{f,free:Math.max(0,free),dem:s.dem};}
 // 蓄電モーターの力（0〜1）：生活の電気を先に使い、残りで回す。足りないときに止められる機器（POWCUT）よりは先
-function motPow(){const E=engList(),n=E.filter(e=>e.t==='motor').length;if(!n)return 1;const s=STATS,need=-ENGINES.motor.gen*n,net=E.reduce((a,e)=>a+ENGINES[e.t].gen,0),low=powLow();
+motPow=function(){const E=engList(),n=E.filter(e=>e.t==='motor').length;if(!n)return 1;const s=STATS,need=-ENGINES.motor.gen*n,net=E.reduce((a,e)=>a+ENGINES[e.t].gen,0),low=powLow();
   // STATS の供給と需要には、エンジンの発電とモーターの分が差し引きで入っているので、いったん外して数え直す
   let a=s.sup-Math.max(0,net)-(s.dem-Math.max(0,-net));for(const e of E){const d=ENGINES[e.t];if(e.t==='motor')continue;if(d.gen<0||(d.fuel==='fuel'?!low:engFueled(e)))a+=d.gen;}
   for(const o of items){if(low&&o.t==='generator')a-=8;if(POWCUT.some(c=>c[2](o)))a+=Math.max(0,ITEMS[o.t].pw||0);}
-  return clamp(a/need,0,1);}
+  return clamp(a/need,0,1);};
 const powLow=()=>(INV.fuel||0)<=fuelCap()*PX.refine.low+1e-9;
 function powTick(h){const q=powNow(),low=powLow(),need=Math.max(0,q.dem-q.free);let use=low?0:Math.min(need,q.f),d=q.dem-q.free-use;const off={};
   for(const[k,,is]of POWCUT){if(d<=1e-6)break;const w=items.reduce((a,o)=>a+(is(o)?Math.max(0,ITEMS[o.t].pw||0):0),0);if(!w)continue;off[k]=1;d-=w;}
