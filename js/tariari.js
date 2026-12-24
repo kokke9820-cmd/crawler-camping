@@ -92,6 +92,6 @@ function* talRockTown(c,KC,tac){const B=TAL.B,dx=B.ax-c.x,dz=B.az-c.z,L=Math.hyp
     if(!talRockZone(S,Q,hl))continue; // ここから外は丘の家
     if(S>fr(Q)-14||Math.abs(Q)<W+8&&S>-17||Math.abs(Q)>talRockW(S)-7)continue;if(e<.04||talWhiteAt(x-c.x,z-c.z,7))continue;
     const an=Math.atan2(uz,ux)+Math.sign(Q)*Math.min(.5,Math.abs(Q)/160)+(R()-.5)*.35,back=clamp(-S/150,0,1);
-    if(e<.13){hsSeat(c,'talt',x,z,an,6.5,6.5,15+R()*17,KC[Math.floor(R()*KC.length)],tac(),R(),{G});continue;}
+    if(e<.13){talSeat(c,'talt',x,z,an,6.5,6.5,15+R()*17,KC[Math.floor(R()*KC.length)],tac(),R(),{G});continue;}
     const n=v<.34?1+Math.floor(R()*2):v<.8?3+Math.floor(R()*2):5+Math.floor(R()*(2+back*2)),big=n>3; // 低い家・中くらい・高い家を混ぜる
-    hsSeat(c,'tal',x,z,an,big?10+R()*4:8+R()*4,big?10+R()*4:8+R()*5,n*3.2+.4,KC[Math.floor(R()*KC.length)],tac(),R(),{G});}}
+    talSeat(c,'tal',x,z,an,big?10+R()*4:8+R()*4,big?10+R()*4:8+R()*5,n*3.2+.4,KC[Math.floor(R()*KC.length)],tac(),R(),{G});}}
