@@ -44,7 +44,12 @@ function mvGear(){let wt=0,area=0,cap=0;try{const k=mvKind();
   wt*=ltFrame()?1:WTK.gear;return{wt,area:Math.max(.1,area),cap:Math.max(.1,cap)};}
 {const _c=calcStats;calcStats=function(){const r=_c.apply(this,arguments);if(STATS){const g=mvGear();STATS.gear=g;STATS.men=mvMen();STATS.weight=(STATS.weight||0)+g.wt+STATS.men;}return r;};}
 // 乗り越えられる凹凸（段差）の高さ(m)
-{const _s=mobStepCap;mobStepCap=function(){if(mvTri()){let r=.4;for(const q of tirePts())r=Math.max(r,q.R);return r*.7;}if(cyKind()){let r=9;for(const q of tirePts())r=Math.min(r,q.R);return r*1.15;}return _s();};}
+// 長い腕でつながった車輪（バギー）の、ふつうのばねより余計に動く長さ(m)。腕は上下に約25°ずつ振れ、ふつうのタイヤのばねは半径の0.75倍動く。いちばん短い車輪に合わせ、二輪と同じ「半径の1.15倍」までにする
+// バギーだけの足し算ではなく、腕の長さとばねのかたさから決まる。腕の短い車両は 0 のまま（速さの見直し 2026-12-25）
+const MVSWING=2*Math.sin(25*Math.PI/180);
+function mvLong(){if(!tireMode()||typeof bgOn!=='function'||!bgOn())return 0;let e=9,rm=0;try{const d=bgDim();for(const q of tirePts()){rm=Math.max(rm,q.R);if(q.under)return 0;const X=q.x*FRONT,z=q.s*q.zc-q.w/2+Math.min(.09,q.w*.25),fr=X>(d.xc0+d.xc1)/2;
+    const arm=fr?z-bgHf(d,X):Math.hypot(Math.min(1.18,d.xc0-X+.04),z-Math.min(d.hb,bgHf(d,X+1)));e=Math.min(e,arm*MVSWING*suspK()-.75*q.R);}}catch(x){return 0;}return rm?clamp(e,0,rm*.65):0;}
+{const _s=mobStepCap;mobStepCap=function(){if(mvTri()){let r=.4;for(const q of tirePts())r=Math.max(r,q.R);return r*.7;}if(cyKind()){let r=9;for(const q of tirePts())r=Math.min(r,q.R);return r*1.15;}return _s()+mvLong();};}
 // 依頼で預かっている荷の重さ(t)
 function mvJobWt(){try{const u=jobUse();return u.big*CAPX.box+u.small+u.liquid*.9+(u.rad||0);}catch(e){return 0;}}
 // 地面の種類を5つに分ける。k は同じ分類の中での走りにくさの差
