@@ -20,25 +20,29 @@ for(const k in RMK){const hid=(o,n,v)=>Object.defineProperty(o,n,{value:v,enumer
 // 傷みを減らす割合：小さくすると減る。大きくしても元の割合まで
 const rmG=(K,z)=>K.g*Math.min(1,z);
 /* ---- 組み立て ---- */
-let RMSINK=null;
+let RMSINK=null,RMGAP=null;
+/* ---- 左右の幅（作者の指示 2026-12-25「全てのラムで左右の幅を選べるように。中央に寄せた状態と、左右対称に離した状態」） ----
+   CFG.bs の部品の wd（m、0＝中央に寄せた姿、.25 きざみ、0〜RMGX）。無ければ種類ごとの初めの値。形は js/ram-art.js が描き分ける。
+   広げた分だけ重さと値段が増え、前の装甲がおおう広さも増える。威力は変えない（離すほど得にならないように） */
+const RMGX=3,RMG0={tusk:.25},RMGT={tusk:1,batter:1,drill:1,lance:1},rmG0=k=>RMG0[k]||0,rmGap=s=>{const k=rmK(s);return clamp(typeof s.wd==='number'&&isFinite(s.wd)?s.wd:rmG0(k),0,RMGX);},rmWf=s=>1+.18*Math.max(0,rmGap(s)-rmG0(rmK(s)));
 {const _a=attBuild;attBuild=function(out,ty,S,H,lc){const k=/^rm_/.test(ty)&&ty.slice(3);if(!k||!RMART[k])return _a.apply(this,arguments);
   const body=shadeHex(CAB,.95),C={c:body,hi:shadeHex(body,1.13),lo:shadeHex(body,.84),dk:shadeHex(body,.66)},own=new Set(Object.values(C).map(h=>hx(h).join()));
   const mk=to=>{const E=ckOn(p=>{if(!p.em){p.dirt=p.dirt||1;if(p.faces.length&&!own.has(p.faces[0].c.join()))p.nd=1;}to.push(p);},p=>S.p(p[2],p[1],p[0]),1);wmLite(E);const deco=E=>{E.C=C;const sb=E.sub;E.sub=q=>deco(sb(q));return E;};return deco(E);};
   const mv=(kind,ax,f)=>{const to=[];f(mk(to));if(RMSINK)RMSINK.push({kind,ax,parts:to});else out.push(...to);};
-  const I=RMART[k](mk(out),mv);if(RMSINK)RMSINK.I={k,x:I[0],w:I[1],y0:I[2],y1:I[3]};};}
+  const I=RMART[k](mk(out),mv,RMGAP==null?rmG0(k):RMGAP);if(RMSINK)RMSINK.I={k,x:I[0],w:I[1],y0:I[2],y1:I[3]};};}
 const rmFrame=(P,N)=>{const {U,V}=bsFrame(N,null);return new Float32Array([...U,0,...V,0,...N,0,P[0]+N[0]*.005,P[1]+N[1]*.005,P[2]+N[2]*.005,1]);};
-afterLoad(()=>{const _b=bsBuild;bsBuild=function(s,P,N,B){const k=rmK(s);if(!k)return _b.apply(this,arguments);const o0=RMSINK,L_=RMSINK=[];let o;try{o=_b.apply(this,arguments);}finally{RMSINK=o0;}
+afterLoad(()=>{const _b=bsBuild;bsBuild=function(s,P,N,B){const k=rmK(s);if(!k)return _b.apply(this,arguments);const o0=RMSINK,g0=RMGAP,L_=RMSINK=[];RMGAP=rmGap(s);let o;try{o=_b.apply(this,arguments);}finally{RMSINK=o0;RMGAP=g0;}
   N=norm(N);let q=s,mir=!!s.mx,P1=P,N1=N;if(mir){q=Object.assign({},s);bsMir(s,q);P1=[P[0],P[1],-P[2]];N1=[N[0],N[1],-N[2]];}
   let M=rmFrame(P1,N1);const X=bsFineM(q,P1,N1);if(X)M=M4.mul(X,M);if(mir){const R=M4.id();R[0]=-1;M=M4.mul(M4.mz(),M4.mul(M,R));}
   const st={a:0,j:0,r:0,sp:0,hit:0,brk:false},I=Object.assign({s},L_.I),id='rm'+Math.random().toString(36).slice(2);
   const ent=(kind,ax,parts,info)=>{if(s.pc)paintApply(parts,s.pc);const e={id,pivot:[0,0,0],yaw:0,cur:0,ph:0,anim:'spin',grp:'',lv:0,parts,xf:M,rm:{kind,ax,st,I:info?I:null}};e.mf=()=>rmMat(e.rm);WPNROT.push(e);};
   ent('',[0,0,0],[],1);for(const m of L_)ent(m.kind,m.ax,m.parts,0);return o;};});// 鏡写しの包み（vehicle.js の後の組）より外側に置くため、読み終わってから包む
 // 動きの行列（部品の中の座標：横・上・前）
-function rmMat(r){const s=r.st,[ax,ay]=r.ax,at=R=>M4.mul(M4.tr(0,ay,ax),M4.mul(R,M4.tr(0,-ay,-ax)));if(r.kind==='spin')return M4.rz(s.a);if(r.kind==='rollS')return at(M4.rx(s.a));if(r.kind==='jawU')return at(M4.rx(-s.j));if(r.kind==='jawL')return at(M4.rx(s.j));if(r.kind==='ram')return M4.tr(0,0,s.r);return M4.id();}
+function rmMat(r){const s=r.st,[ax,ay]=r.ax,at=R=>M4.mul(M4.tr(0,ay,ax),M4.mul(R,M4.tr(0,-ay,-ax)));if(r.kind==='spin'||r.kind==='spinL'){const z=r.ax[2]||0,R=M4.rz(r.kind==='spin'?-s.a:s.a)/* 刃が、削りくずを後ろへ送る向き */;return z?M4.mul(M4.tr(z,0,0),M4.mul(R,M4.tr(-z,0,0))):R;}if(r.kind==='rollS')return at(M4.rx(s.a));if(r.kind==='jawU')return at(M4.rx(-s.j));if(r.kind==='jawL')return at(M4.rx(s.j));if(r.kind==='ram')return M4.tr(0,0,s.r);return M4.id();}
 // 動きを進める。go＝0〜1（走っている・相手が近い）
 function rmAnim(L_,dt,go,view){const seen=new Set();for(const e of L_||[]){if(!e.rm||seen.has(e.rm.st))continue;seen.add(e.rm.st);const s=e.rm.st,q=1-Math.exp(-dt*6);s.hit=Math.max(0,s.hit-dt);const g=s.brk?0:go;
   s.sp+=((s.brk?0:Math.max(g*15,view?1.6:0))-s.sp)*(1-Math.exp(-dt*(g?4:1.6)));s.a=(s.a+s.sp*dt)%TAU;
-  if(s.hit>.32)s.j+=(-.07-s.j)*(1-Math.exp(-dt*40));else s.j+=((s.brk?-.05:g*.3)-s.j)*q;
+  if(s.hit>.32)s.j+=(-.19-s.j)*(1-Math.exp(-dt*40));else s.j+=((s.brk?-.2:g*.14)-s.j)*q;
   if(s.hit>.32)s.r+=(.4-s.r)*(1-Math.exp(-dt*45));else s.r+=(-g*.34-s.r)*(1-Math.exp(-dt*4));}}
 let RMT0=0;
 {const _u=updRot;updRot=function(t){_u.apply(this,arguments);const dt=clamp(t-RMT0,0,.1);RMT0=t;const O=CB.opp,on=DRIVE.on;let near=0;if(on&&O&&!cbWreck(O,O.dmg)){const d=Math.hypot(O.x-VEH.x,O.z-VEH.z);near=clamp((70-d)/20,0,1);}
@@ -69,13 +73,19 @@ const RMWHY='<br><b>⚠ 今の向きと場所では働きません（前を向�
 afterLoad(()=>{
   {const _b=buildPalette;buildPalette=function(){const r=_b.apply(this,arguments);document.querySelectorAll('#pal [data-rmc]').forEach(b=>b.onclick=e=>{e.stopPropagation();if(!editable()){toast('改造は都市の中でだけできます');return;}const k=rmTool();if(!k){toast('先に、下の一覧からラムの種類を選んでください');return;}const P=rmFront();if(!P){toast('前の面が見つかりません。前の面を直接押してください');return;}if(rmPlace(P))rmLook();});return r;};}
   {const _p=pickTool;pickTool=function(k){const was=!!document.querySelector('[data-rmc]'),r=_p.apply(this,arguments);if(was!==!!rmTool()&&editMode==='ext'&&palTab.ext==='武装')buildPalette();if(rmTool()&&editMode==='ext')rmLook();if(rmTool()&&editMode==='ext')toast(`${RMK[rmTool()].n}：車両の前の面を押すか、「前の真ん中に付ける」を押してください`);return r;};}
-  {const _h=selWinHtml;selWinHtml=function(){const r=_h.apply(this,arguments),s=selsS(),k=rmK(s);if(!k)return r;const K=RMK[k],z=s.sc||1;return`<div style="flex-basis:100%;font-size:13px;line-height:1.5;margin:0 2px 4px">${RMNOTE}<br>${K.sm}。ぶつかる威力 ${Math.round(K.d*rmZ(z))}・貫く力 ${Math.round(K.p*(.7+.3*z))}mm${K.tk?'・当て続けると削る':''}<br>自分の傷みを ${Math.round(rmG(K,z)*100)}% 減らす・重さ ${r1m(K.wt*z**2)}t${rmOn(s)===false?RMWHY:''}${BUILDMODE?'':RMTRIP}</div>`+r;};}
+  {const _h=selWinHtml;selWinHtml=function(){const r=_h.apply(this,arguments),s=selsS(),k=rmK(s);if(!k)return r;const K=RMK[k],z=s.sc||1;return`<div style="flex-basis:100%;font-size:13px;line-height:1.5;margin:0 2px 4px">${RMNOTE}<br>${K.sm}。ぶつかる威力 ${Math.round(K.d*rmZ(z))}・貫く力 ${Math.round(K.p*(.7+.3*z))}mm${K.tk?'・当て続けると削る':''}<br>自分の傷みを ${Math.round(rmG(K,z)*100)}% 減らす・重さ ${r1m(K.wt*z**2*rmWf(s))}t${rmOn(s)===false?RMWHY:''}${BUILDMODE?'':RMTRIP}</div>`+rmWdHtml(s,k)+r;};}
   // 起動の組み立ては、この読み込みより前に終わっている。ラムがあれば、動く所も入れて組み直す
   if(Array.isArray(CFG.bs)&&CFG.bs.some(rmK))buildVehicle();
 });
+// 小窓の「左右の幅」：中央に寄せる・狭く・広く・車体の幅に合わせる
+const rmFit=s=>{const z=s.sc||1,I=((VS.rot||[]).find(o=>o.rm&&o.rm.I&&o.rm.I.s===s)||{rm:{}}).rm.I;return I?clamp(Math.floor((W/2/z-(I.w-rmGap(s)))/.25+1e-6)*.25,0,RMGX):0;};
+function rmWdHtml(s,k){const g=rmGap(s),b=(v,t,q)=>`<button class="it" data-sx="rw:${v}" style="flex:1 1 40%;min-height:40px"${q?' disabled':''}>${t}</button>`;return`<div class="ahd" style="flex-basis:100%">左右の幅</div><div style="flex-basis:100%;font-size:13px;line-height:1.5;margin:0 2px 4px">今：<b>${g?`中央から左右へ ${Math.round(g*(s.sc||1)*100)}cm`:'中央に寄せた姿'}</b>。${RMGT[k]?(k==='tusk'?'離すと、左右の2本の間が広がります':'離すと、左右の2本に分かれます'):'離すと、左右へ伸びて、板や歯の数が増えます'}。威力は同じで、広いほど重く、値段も上がります</div>`+b('0','中央に寄せる',!g)+b('fit','車幅に合わせる')+b('-','− 狭く',!g)+b('+','＋ 広く',g>=RMGX);}
+{const _m=bsMir;bsMir=function(s,t){const r=_m.apply(this,arguments);if(rmK(s)){if(s.wd!=null)t.wd=s.wd;else delete t.wd;}return r;};}
+afterLoad(()=>{const _b=selWinBind;selWinBind=function(ab){const r=_b.apply(this,arguments);ab.querySelectorAll('[data-sx^="rw:"]').forEach(b=>b.onclick=e=>{e.stopPropagation();if(!editable()){toast('改造は都市の中でだけできます');return;}const s=selsS();if(!rmK(s))return;const v=b.dataset.sx.slice(3),g=rmGap(s),n=clamp(v==='0'?0:v==='fit'?rmFit(s):g+(v==='+'?.25:-.25),0,RMGX);if(n===g){if(v==='fit')toast('もう車体の幅に合っています');return;}
+  const m=typeof bsMate==='function'?bsMate(SELS.q):null;pushHist();s.wd=n;if(m!=null&&rmK(CFG.bs[m])===rmK(s))CFG.bs[m].wd=n;changed(true);showSel();});return r;};});
 const rmZ=z=>.4+.6*z,r1m=v=>Math.round(v*10)/10;
 /* ---- 重さ ---- */
-{const _c=calcStats;calcStats=function(){const r=_c.apply(this,arguments);if(STATS&&Array.isArray(CFG.bs))for(const s of CFG.bs){const k=rmK(s);if(k)STATS.weight+=RMK[k].wt*(s.sc||1)**2;}return r;};}
+{const _c=calcStats;calcStats=function(){const r=_c.apply(this,arguments);if(STATS&&Array.isArray(CFG.bs))for(const s of CFG.bs){const k=rmK(s);if(k)STATS.weight+=RMK[k].wt*(s.sc||1)**2*rmWf(s);}return r;};}
 /* ---- 戦い：壊れる部品・前の装甲として数える ---- */
 const rmPt=(M,x,y,z)=>m4pt(M,[z,y,x]);
 // 今の向きで、先が車体より前に出て働くか。null＝まだ組み立てていない
@@ -85,7 +95,7 @@ function rmOn(s){const e=(VS.rot||[]).find(o=>o.rm&&o.rm.I&&o.rm.I.s===s);return
   for(const x of[0,I.x])for(const y of[I.y0,I.y1])for(const w of[-I.w,I.w]){const p=rmPt(e.xf,x,y,w);for(let i=0;i<3;i++){b[i]=Math.min(b[i],p[i]);b[i+3]=Math.max(b[i+3],p[i]);}}
   const fr=V.front,to=e.xf[8]*fr/Math.hypot(e.xf[8],e.xf[9],e.xf[10]),on=rmWork(e,V.hl);
   const c={key:'r'+q,name:K.n,kind:'ram',pos:rmPt(e.xf,I.x*.45,0,0),hp:Math.max(1,Math.round(K.hp*z*z)),zone:to<-.7?'B':'F'};V.comps.push(c);if(!on)continue;
-  const F=V.zones.F;V.rams.push({k:I.k,K,z,b,c,st:e.rm.st,g:rmG(K,z),a:clamp((I.w*2*z)*(I.y1-I.y0)*z/F.area,0,.8),mm:K.arm*z*Math.min(1,z)*.6});F.mass+=K.wt*z*z;F.hp+=Math.round(25*K.wt*z*z);}
+  const F=V.zones.F;V.rams.push({k:I.k,K,z,b,c,st:e.rm.st,g:rmG(K,z),a:clamp((I.w*2*z)*(I.y1-I.y0)*z/F.area,0,.8),mm:K.arm*z*Math.min(1,z)*.6});F.mass+=K.wt*z*z*rmWf(I.s);F.hp+=Math.round(25*K.wt*z*z);}
   if(V.rams.length)V.rmF={cov:V.zones.F.cov,mm:V.zones.F.mm};rmArm(V,V===CB.opp?null:cbD(CFG.dmg||{}));return V;};}
 // 前の装甲に足す分：壊れたラムは数えない。いくつ付けても、足す厚さは一番厚い1つの1.5倍まで
 function rmArm(V,D){if(!V||!V.rmF)return;const F=V.zones.F,A=V.rams.filter(r=>!D||!cbBroken(D,r.c)),mx=Math.max(0,...A.map(r=>r.mm));F.cov=1-A.reduce((a,r)=>a*(1-r.a),1-V.rmF.cov);F.mm=V.rmF.mm+Math.min(mx*1.5,A.reduce((a,r)=>a+r.mm,0));}
