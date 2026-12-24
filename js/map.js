@@ -2143,8 +2143,8 @@ function* talParts(c){const R=rng(9101),Y=c.h,F=[],EMF=[],RH=TALB.RH,HM=TALB.HM;
   (yield*talRing(c,tac)); // 白い建物に寄り添う灰色の建物（js/tariari-pipes.js）
   hsEnd(c);
   const tw0=F.length;(yield*talWhite(c,face,efc,ghT));(yield*talMonument(face,efc)); // てっぺんの塔と、同じ材質の白い建物（js/tariari-town.js）
-  (yield*talPipes(c,face,efc,ghT)); // 街をつなぐ管（js/tariari-pipes.js）
   const TW=F.splice(tw0,F.length-tw0);
+  (yield*talPipes(c,face,efc,ghT)); // 街をつなぐ管（js/tariari-pipes.js）。白い建物とちがい、日の光で明るさが変わる側に入れる（夜に光らないように）
   // ---- 谷に架かる長い橋（低いアーチが並ぶ石の高架。上は道・両側に手すり壁） ----
   (yield*talBridge(c,face,ghT)); // js/tariari.js
   const TNL=[];

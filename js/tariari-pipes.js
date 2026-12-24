@@ -32,7 +32,7 @@ function talPipeD(x,z){let d=1e9;for(const r of talPipeRoutes().L)for(let i=0;i+
 // 通りをあけるために動いた家のうち、管にぶつかる物を外す
 function talPipeClear(c){const H=c.HI;if(!H||!H.ok)return;for(const q of H.C.values())for(const[ai,l]of q.L){const a=H.A[ai];if(!/^tal/.test(a.sty))continue;const o=[];for(let i=0;i<l.length;i+=HSI)if(talPipeD(l[i]-c.x,l[i+2]-c.z)>=Math.min(a.d*l[i+4],a.w*l[i+6])/2+.6)for(let k=0;k<HSI;k++)o.push(l[i+k]);if(o.length!==l.length){H.n-=(l.length-o.length)/HSI;q.L.set(ai,new Float32Array(o));}}}
 // ---- 管を作る ----
-function* talPipes(c,face,efc,ghT){const R=ttRnd(6607),CM=hx('#c6c3ba'),CR=hx('#b0774c'),CG=hx('#8f959a'),ST=hx('#6e675f'),DK=hx('#4c4a48');
+function* talPipes(c,face,efc,ghT){const R=ttRnd(6607),CM=hx('#e4ecf2'),CR=hx('#c48a60'),CG=hx('#a3b0bd'),ST=hx('#6e675f'),DK=hx('#4c4a48');
   const top=(x,z)=>{if(talOnRock(c.x+x,c.z+z)){const[s,l]=talCave(c.x+x,c.z+z);return Math.max(talHillM(Math.hypot(x,z),c.x+x,c.z+z)+2,talRockP(s,l));}return ghT(x,z);};
   const beam=(p,q,w,col)=>{const d=[q[0]-p[0],q[1]-p[1],q[2]-p[2]],l=Math.hypot(...d)||1,u=Math.abs(d[1])>l*.8?[1,0,0]:[0,1,0],a=[d[1]*u[2]-d[2]*u[1],d[2]*u[0]-d[0]*u[2],d[0]*u[1]-d[1]*u[0]],m=Math.hypot(...a)||1,A=a.map(v=>v/m*w),B=[d[1]*A[2]-d[2]*A[1],d[2]*A[0]-d[0]*A[2],d[0]*A[1]-d[1]*A[0]].map(v=>v/l),C=(o,s,t)=>[0,1,2].map(e=>o[e]+A[e]*s+B[e]*t),K=[[-1,-1],[1,-1],[1,1],[-1,1]],r=[0,1,2].map(e=>(p[e]+q[e])/2);for(let i=0;i<4;i++){const s=K[i],t=K[(i+1)%4];face([C(p,...s),C(p,...t),C(q,...t),C(q,...s)],ttMul(col,i%2?.86:1.04),r);}};
   // 点の並びに沿った管。n＝角の数
