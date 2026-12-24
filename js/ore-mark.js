@@ -39,13 +39,14 @@ function omkMake(){const e=document.createElement('div');e.id='oreMark';e.innerH
 #omBox{position:absolute;left:-60px;top:-62px;width:120px;pointer-events:none;text-align:center;font-size:14px;line-height:20px;color:#f4ead6}
 #omBox b{display:inline-block;padding:0 6px;background:#1c1712;font-weight:700;white-space:nowrap}#omBox svg{display:block;margin:2px auto 0}`;document.head.appendChild(st);}
 const omN=v=>v<10?Math.round(v*10)/10:Math.round(v);
+const omQ=q=>q.liq?qtyS(q.s.res,q.used)+'／'+qtyS(q.s.res,q.cap):omN(q.used)+'／'+omN(q.cap)+q.u;
 function omkDraw(){let q=omkState();if(q&&q.on&&q.full){omkPress();return;}/* 満杯になったら、ひとりでに止まる */if(!q){if(OMK.el)OMK.el.style.display='none';OMK.hit=null;return;}if(!OMK.el)omkMake();OMK.el.style.display='';
-  const f=clamp(q.used/Math.max(.001,q.cap),0,1),key=[q.ic,q.on,q.ok,q.why,Math.round(f*60),omN(q.used),omN(q.cap)].join();
+  const f=clamp(q.used/Math.max(.001,q.cap),0,1),key=[q.ic,q.on,q.ok,q.why,Math.round(f*60),omQ(q)].join();
   if(OMK.k!==key){OMK.k=key;const C=2*Math.PI*25,bg=q.on?'#f0a83c':q.ok?'#f4ead6':'#8c857a';
     OMK.pin.innerHTML=`<svg width="64" height="84" viewBox="0 0 64 84" aria-hidden="true"><path d="M32 82L20 58A30 30 0 1 1 44 58Z" fill="${bg}" stroke="#1c1712" stroke-width="4" stroke-linejoin="round" ${q.ok||q.on?'':'stroke-dasharray="7 5"'}/><g transform="translate(14 13) scale(.75)" fill="#1c1712">${OMI[q.ic]}</g>${q.on?`<circle cx="32" cy="32" r="25" fill="none" stroke="#1c1712" stroke-opacity=".25" stroke-width="5"/><circle cx="32" cy="32" r="25" fill="none" stroke="#1c1712" stroke-width="5" stroke-dasharray="${C*f} ${C}" transform="rotate(-90 32 32)"/><rect x="44" y="46" width="18" height="18" fill="#1c1712"/><rect x="49" y="51" width="8" height="8" fill="#f4ead6"/>`:''}</svg>${q.why?`<span>${q.why}</span>`:''}`;
     OMK.pin.setAttribute('aria-label',q.on?'掘るのをやめる':q.ok?q.s.name+'を掘る':q.why);OMK.pin.setAttribute('aria-pressed',q.on);
-    const y=34-26*f;OMK.box.setAttribute('aria-label',`積んだ量 ${omN(q.used)}／${omN(q.cap)}${q.u}`);
-    OMK.box.style.visibility=q.cap>0?'':'hidden';OMK.box.innerHTML=`<b>${omN(q.used)}／${omN(q.cap)}${q.u}</b><svg width="52" height="38" viewBox="0 0 52 38" aria-hidden="true"><path d="M3 5H49L43 35H9Z" fill="#1c1712" fill-opacity=".55"/><path d="M${3+(y-5)/5} ${y}H${49-(y-5)/5}L43 35H9Z" fill="#f0a83c"/><path d="M3 5H49L43 35H9Z" fill="none" stroke="#f4ead6" stroke-width="3.500" stroke-linejoin="round"/></svg>`;}
+    const y=34-26*f;OMK.box.setAttribute('aria-label',`積んだ量 ${omQ(q)}`);
+    OMK.box.style.visibility=q.cap>0?'':'hidden';OMK.box.innerHTML=`<b>${omQ(q)}</b><svg width="52" height="38" viewBox="0 0 52 38" aria-hidden="true"><path d="M3 5H49L43 35H9Z" fill="#1c1712" fill-opacity=".55"/><path d="M${3+(y-5)/5} ${y}H${49-(y-5)/5}L43 35H9Z" fill="#f0a83c"/><path d="M3 5H49L43 35H9Z" fill="none" stroke="#f4ead6" stroke-width="3.500" stroke-linejoin="round"/></svg>`;}
   // 場所：実物の上。画面の外・ほかのボタンの上には出さない
   const k=cv.getBoundingClientRect(),sx=k.width/CW,sy=k.height/CH,P=omkSpot(q.s),a=omkAt(...P),V=omkVeh(),hc=document.getElementById('hudCards').getBoundingClientRect(),top=Math.max(hc.height?hc.bottom:0,60);
   let x=a?a[0]*sx+k.left:innerWidth*.68,y=a?a[1]*sy+k.top:innerHeight*.5;const hw=q.why?Math.min(innerWidth/2-8,q.why.length*7+12):40,lo=top+(q.why?118:92);

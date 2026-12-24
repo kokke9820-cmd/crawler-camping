@@ -875,8 +875,8 @@ const BCK={dry:['大型コンテナ','#c8433a',''],reefer:['大型の冷凍コ�
   flatrack:['大型のフラットラック','#c9a13a',''],sidedoor:['大型の横開きコンテナ','#2f6e5a',''],module:['貨物モジュール','#d8d4c4',''],canvas:['幌付きの大型荷台','#5a6a48',''],
   tank:['大型の液体タンク','#c8c8c0','liquid'],hopper:['大型のばら積みホッパー','#4a6e8a','bulk']};
 for(const [lk,[n,col,kind]] of Object.entries(BCK))BCSZ.forEach(([w,d,h],z)=>{const a=w*d/2*(h/0.96);
-  const C={h,max:1,big:1,mul:kind==='liquid'?16*a:kind==='bulk'?8*a:a};if(kind)C.kind=kind;else C.look=lk;if(kind==='bulk')C.look='hatch';
-  ITEMS['bc_'+lk+'_'+z]={name:n,cat:'屋外',tab:'積荷',w,d,col,wt:(kind==='liquid'?3.2:2)*a/2.5,pw:0,cf:0,special:'container',cargo:C,hide:z?1:0,bc:lk,bcz:z};});
+  const C={h,max:1,big:1,mul:kind==='liquid'?CAPX.tankL*a:kind==='bulk'?8*a:a};if(kind)C.kind=kind;else C.look=lk;if(kind==='bulk')C.look='hatch';
+  ITEMS['bc_'+lk+'_'+z]={name:n,cat:'屋外',tab:'積荷',w,d,col,wt:(kind==='liquid'?1.6:kind==='bulk'?2:.9)*a/2.5,pw:0,cf:0,special:'container',cargo:C,hide:z?1:0,bc:lk,bcz:z};});
 const bcOf=t=>{const d=ITEMS[t];return d&&d.bc?d:null;};
 // 描き方：形ごと。ほかの形は今の箱の描き方を大きさに合わせて使う
 {const _s=specialParts;specialParts=function(it,base,out){const d=bcOf(it.t);if(!d)return _s.apply(this,arguments);

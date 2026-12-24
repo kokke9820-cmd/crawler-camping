@@ -10,11 +10,11 @@ let BUILDMODE=false;try{BUILDMODE=sessionStorage.getItem('crawlerMode')==='build
 function gAll(g){let r;do r=g.next();while(!r.done);return r.value;}// 休みながら作る仕事（function*）を、一度に最後まで進める
 let TOURMODE=false;try{TOURMODE=sessionStorage.getItem('crawlerMode')==='tour';}catch(e){}
 if(TOURMODE){const P=Storage.prototype,st=P.setItem,rm=P.removeItem,ok=(o,k)=>o===sessionStorage||/^crawler(DriveK|DriveFine|Sound|Look)$/.test(k);P.setItem=function(k,v){if(ok(this,k))st.call(this,k,v);};P.removeItem=function(k){if(ok(this,k))rm.call(this,k);};}
-{const ISO=new Set(['crawlerFortress_v2','crawlerCrew','crawlerCr','crawlerInv','crawlerWorld','crawlerCurSlot','crawlerSites','crawlerDayLock','crawlerTestMode']);
+{const ISO=new Set(['crawlerFortress_v2','crawlerCrew','crawlerCr','crawlerInv','crawlerWorld','crawlerCurSlot','crawlerSites','crawlerDayLock','crawlerTestMode','crawlerUnit']);
   if(BUILDMODE){const P=Storage.prototype,g=P.getItem,st=P.setItem,rm=P.removeItem,m=k=>ISO.has(k)?'crawlerBuild_'+k:k;
     P.getItem=function(k){return g.call(this,m(k));};P.setItem=function(k,v){return st.call(this,m(k),v);};P.removeItem=function(k){return rm.call(this,m(k));};}}
 /* ================= 新しく旅を始める：前の旅を控えに移して消す／控えと入れ替える（作者が選択 2026-12-16） ================= */
-const TRIPKEYS=['crawlerFortress_v2','crawlerCrew','crawlerCr','crawlerInv','crawlerWorld','crawlerCurSlot','crawlerSites','crawlerDayLock','crawlerJobs','crawlerEco','crawlerEcoVeh'];
+const TRIPKEYS=['crawlerFortress_v2','crawlerCrew','crawlerCr','crawlerInv','crawlerWorld','crawlerCurSlot','crawlerSites','crawlerDayLock','crawlerJobs','crawlerEco','crawlerEcoVeh','crawlerUnit'];
 let NEWGAME=false;
 try{const f=sessionStorage.getItem('crawlerNewGame');
   if(!BUILDMODE&&!TOURMODE&&(f==='wipe'||f==='swap')){const cur={};for(const k of TRIPKEYS){const v=localStorage.getItem(k);if(v!=null)cur[k]=v;}
