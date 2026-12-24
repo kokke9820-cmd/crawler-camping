@@ -162,6 +162,7 @@
  "vehicle.js → lwSlope（legwalk.js）",
  "vehicle.js → m4dir（vehicle-late.js）",
  "vehicle.js → m4pt（vehicle-late.js）",
+ "vehicle.js → mvLong（drive.js）",
  "vehicle.js → mvSide（drive.js）",
  "vehicle.js → mvWarns（drive.js）",
  "vehicle.js → powWarn（fuel.js）",
