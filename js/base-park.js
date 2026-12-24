@@ -66,20 +66,22 @@ function pkParts(k,l,w){const P=[],B=(x0,y0,z0,x1,y1,z1,c)=>P.push(boxPart(x0,y0
  const n0=bahNeed;bahNeed=function(id){if(!id.startsWith('p_'))return n0(id);const[k,l,w]=id.slice(2).split(':');return Math.max(PX.base.min,Math.round(l*w*(k==='park'?PX.base.park:PX.base.gar)*10)/10);};}
 /* ---- 枠の中の場所 ---- */
 // 車両 v が、枠 s の中でいる場所（世界）
-function pkAt(s,v){const r=pvR(v);if(!r)return null;const c=Math.cos(s.a),n=Math.sin(s.a),b=r.box,dl=b[3]-b[0],dw=b[5]-b[2],f=r.fr<0?-1:1,m=baPk(s)==='gar'?1.5:.7,z=clamp(-s.w/2+m+(v.al?dw:dl)/2,-s.w/2,s.w/2),h=s.a+(v.al?0:Math.PI/2)+(f<0?Math.PI:0),ch=Math.cos(h),sh=Math.sin(h),ox=(b[0]+b[3])/2,oz=(b[2]+b[5])/2;
+function pkAt(s,v){if(s.tp)s=tpLot(s);const r=pvR(v);if(!r)return null;const c=Math.cos(s.a),n=Math.sin(s.a),b=r.box,dl=b[3]-b[0],dw=b[5]-b[2],f=r.fr<0?-1:1,m=baPk(s)==='gar'?1.5:.7,z=clamp(-s.w/2+m+(v.al?dw:dl)/2,-s.w/2,s.w/2),h=s.a+(v.al?0:Math.PI/2)+(f<0?Math.PI:0),ch=Math.cos(h),sh=Math.sin(h),ox=(b[0]+b[3])/2,oz=(b[2]+b[5])/2;
   return{x:s.x+v.u*c-z*n-(ox*ch-oz*sh),z:s.z+v.u*n+z*c-(ox*sh+oz*ch),h,y:baSeat(s)[0]+.1,R:{x:s.x+v.u*c-z*n,z:s.z+v.u*n+z*c,a:dl/2,b:dw/2,c:ch,s:sh},H:b[4]};}
 // 大きさ box の車両が入る場所。入らないときは理由の短い文。no＝いないものとして数える車両
-function pvFit(s,box,no){const dl=box[3]-box[0],dw=box[5]-box[2],g=baPk(s)==='gar',m=g?1.5:.7,ed=g?.8:.5;if(!(s.p>=1))return'まだ建てています';if(g&&box[4]+.2>PKC(s.w))return'高さが足りません';
+function pvFit(s,box,no){if(s.tp){if(!baPk(s)&&box[4]>tpHgt(s))return'高さが足りません';s=tpLot(s);}const dl=box[3]-box[0],dw=box[5]-box[2],g=baPk(s)==='gar',m=g?1.5:.7,ed=g?.8:.5;if(!(s.p>=1))return'まだ建てています';if(g&&box[4]+.2>PKC(s.w))return'高さが足りません';
   const T=(s.v||[]).filter(v=>v!==no&&pvR(v)).map(v=>{const b=pvR(v).box,q=(v.al?b[3]-b[0]:b[5]-b[2])/2;return[v.u-q,v.u+q];}).sort((a,b)=>a[0]-b[0]);
   for(const al of[0,1]){if((al?dw:dl)+m>s.w)continue;const w=al?dl:dw;let x=-s.l/2+ed;for(const[a,b]of T.concat([[s.l/2-ed+.9,0]])){if(a-x-.9>=w-1e-6)return{u:x+w/2,al};x=Math.max(x,b+.9);}}
   return(Math.min(dl,dw)+m>s.w||dw+ed*2>s.l)?'枠がせますぎます':'空きがありません';}
 /* ---- 描く ---- */
-function pvDraw(WM){if(!BA.L.length||landTC())return;const e=eyeWorld(),V=[];for(const b of BA.L)if(Math.hypot(b.x-e[0],b.z-e[1])<3200)for(const[s,v]of pvAll(b)){const p=pkAt(s,v);if(p)V.push([Math.hypot(p.x-e[0],p.z-e[1],eye[1]),p,BAB.U.get(v.id)]);}if(!V.length)return;V.sort((a,b)=>a[0]-b[0]);const lm=[.6,.85,1][LAND.q!=null?LAND.q:2]||1;let n0=0,made=0;
+// 停めた車両が見える所：基地と、駐車場にした街の物件
+const pvSp=()=>BA.T.length?BA.L.concat(BA.T.filter(p=>baPk(p)&&p.v&&p.v.length).map(p=>({x:p.x,z:p.z,A:[p]}))):BA.L;
+function pvDraw(WM){if(!BA.L.length&&!BA.T.length||landTC())return;const e=eyeWorld(),V=[];for(const b of pvSp())if(Math.hypot(b.x-e[0],b.z-e[1])<3200)for(const[s,v]of pvAll(b)){const p=pkAt(s,v);if(p)V.push([Math.hypot(p.x-e[0],p.z-e[1],eye[1]),p,BAB.U.get(v.id)]);}if(!V.length)return;V.sort((a,b)=>a[0]-b[0]);const lm=[.6,.85,1][LAND.q!=null?LAND.q:2]||1;let n0=0,made=0;
   for(const[d,p,B]of V){if(d>2600)continue;let q=d<48*lm&&n0<2?(n0++,0):d<240*lm?1:2;if(!B.m[q]){if(made++){const h=B.m.findIndex(m=>m);if(h<0)continue;q=h;}else mtMesh(B,q);}const m=B.m[q],N=m.tri.count,X=M4.mul(WM,M4.mul(M4.tr(p.x,p.y,p.z),M4.ry(-p.h)));gl.useProgram(PM.p);let o=0;const u=PM.u;gl.uniformMatrix4fv(u.uModel,false,X);gl.uniform1f(u.uAlpha,1);gl.uniform4fv(u.uTint,[0,0,0,0]);gl.bindVertexArray(m.tri.vao);gl.disable(gl.BLEND);
    for(const g of B.r.sg[q]){const c=g.p;gl.uniform4fv(u.uPaint,c?c.c:[0,0,0,0]);gl.uniform1f(u.uPRef,g.pr||0);gl.uniform1f(u.uDirt,c?c.dirt:0);gl.uniform1f(u.uPat,c?c.pat:0);if(c&&c.pat&&c.c2){gl.uniform3fv(u.uPc2,c.c2);gl.uniform3fv(u.uPc3,c.c3||c.c2);}gl.drawArrays(gl.TRIANGLES,o,Math.min(g.n,N-o));o+=g.n;}
    gl.enable(gl.BLEND);gl.uniform4fv(u.uPaint,[0,0,0,0]);gl.uniform1f(u.uPat,0);gl.uniform1f(u.uDirt,0);}}
 {const _h=hsDraw;hsDraw=function(sky,WM){_h(sky,WM);pvDraw(WM);};
- const _s=hsShadow;hsShadow=function(v,cas,R){_s(v,cas,R);if(!BA.L.length||landTC())return;const P=LAND.PD;gl.useProgram(P.p);for(const b of BA.L)for(const[s,v]of pvAll(b)){const p=pkAt(s,v);if(!p||Math.hypot(p.x-VEH.x,p.z-VEH.z)>R+60)continue;const m=BAB.U.get(v.id).m,g=cas===1?m[2]||m[1]||m[0]:m[1]||m[0]||m[2];if(!g)continue;gl.uniformMatrix4fv(P.u.uModel,false,M4.mul(M4.tr(p.x,p.y,p.z),M4.ry(-p.h)));gl.bindVertexArray(g.tri.vao);gl.drawArrays(gl.TRIANGLES,0,g.tri.count);}};}
+ const _s=hsShadow;hsShadow=function(v,cas,R){_s(v,cas,R);if(!BA.L.length&&!BA.T.length||landTC())return;const P=LAND.PD;gl.useProgram(P.p);for(const b of pvSp())for(const[s,v]of pvAll(b)){const p=pkAt(s,v);if(!p||Math.hypot(p.x-VEH.x,p.z-VEH.z)>R+60)continue;const m=BAB.U.get(v.id).m,g=cas===1?m[2]||m[1]||m[0]:m[1]||m[0]||m[2];if(!g)continue;gl.uniformMatrix4fv(P.u.uModel,false,M4.mul(M4.tr(p.x,p.y,p.z),M4.ry(-p.h)));gl.bindVertexArray(g.tri.vao);gl.drawArrays(gl.TRIANGLES,0,g.tri.count);}};}
 // 当たり：駐車場は停めた車両だけ、格納庫は奥と両わきの壁も。返すのは当たる物の高さ（0＝当たらない）
 function pvHit(s,x,z,m){for(const v of s.v||[]){const p=pkAt(s,v);if(p&&mtIn(p.R,x,z,m))return p.H;}if(baPk(s)!=='gar')return 0;const R=baRect(s),dx=x-R.x,dz=z-R.z,u=dx*R.c+dz*R.s,q=-dx*R.s+dz*R.c;return Math.abs(u)<R.a+m&&Math.abs(q)<R.b+m&&(q<-R.b+.6+m||Math.abs(u)>R.a-.6-m)?bahOf(s.b).r.box[4]:0;}
 /* ---- 買う前に、車庫の車両を1度組み立てて、値段と形を調べる ---- */
@@ -90,7 +92,7 @@ function pvCommit(f,back){const K=TRIPKEYS,S0={};for(const k of K)S0[k]=localSto
 const pvId=()=>'v_'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
 const pvPut=r=>{const g=r;return baTx(s=>s.put(g));};
 // 買う：代金を払い、枠に届ける。返すのは ''（できた）か理由
-async function pvBuy(b,s,id){if(BAV.busy)return'';const q=pvQuote(id);if(!q)return'この車両は組み立てられませんでした';if(pvAll(b).length>=BAV.max)return`1つの基地に${BAV.max}台までです`;const f=pvFit(s,q.box);if(typeof f==='string')return f;if(CR<q.price)return`あと${ecCr(q.price-Math.floor(CR))}足りません`;
+async function pvBuy(b,s,id){if(BAV.busy)return'';const q=pvQuote(id);if(!q)return'この車両は組み立てられませんでした';const mx=s.tp?PX.prop.cars:BAV.max;if(pvAll(b).length>=mx)return s.tp?`${mx}台までです`:`1つの基地に${mx}台までです`;const f=pvFit(s,q.box);if(typeof f==='string')return f;if(CR<q.price)return`あと${ecCr(q.price-Math.floor(CR))}足りません`;
   BAV.busy=true;try{const r={id:pvId(),k:'v',t:Date.now(),d:q.d,eco:{base:q.base,guild:null},ev:q.d,inv:{fuel:q.fuel},name:q.name,img:q.img,slot:id,g:q.g,sg:q.sg,box:q.box,L:q.L,W:q.W,cap:q.cap,fr:q.fr};try{await pvPut(r);}catch(e){return'保存できませんでした（端末の保存場所がいっぱいです）';}
    const v={id:r.id,u:f.u,al:f.al,n:r.name},c0=CR;BAB.U.set(r.id,{r,m:[]});const go=()=>{s.v=(s.v||[]).concat(v);CR-=q.price;saveCr();const j=baJson();localStorage.setItem('crawlerBase',j);go.want={crawlerBase:j};};
    if(!pvCommit(go,()=>{s.v=s.v.filter(x=>x!==v);CR=c0;}))return'保存できませんでした（端末の保存場所がいっぱいです）';LAND.dirty=1;return'';}finally{BAV.busy=false;}}

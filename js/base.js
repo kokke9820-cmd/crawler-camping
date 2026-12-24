@@ -5,10 +5,10 @@
    ・BA.L＝基地（3つまで）。1つの基地は {id,x,z,A:[形]}。形は k＝area（平らにする敷地。P 角・h 高さ）・road（坂道。P [x,z,高さ]・w 半分の幅）・house（建物の場所。x,z,a 向き,l,w）
    ・地面の高さは groundH に重ねる。切った所・盛った所のふちは、横1.5に縦1の土手でまわりへつなぐ（本物の盛り土と同じくらいの傾き）
    先に読む物：map.js・land.js・game.js・my-town.js。旅の保存は crawlerBase（core.js の TRIPKEYS） */
-const BA={L:[],max:3,R:1500,reach:260,slope:1.5};
+const BA={L:[],T:[],max:3,R:1500,reach:260,slope:1.5};
 const baNum=v=>typeof v==='number'&&isFinite(v),baPt=p=>Array.isArray(p)&&p.length>1&&p.every(baNum);
 const baOk=s=>s&&(s.k==='area'?Array.isArray(s.P)&&s.P.length>2&&s.P.every(baPt)&&baNum(s.h):s.k==='road'?Array.isArray(s.P)&&s.P.length>1&&s.P.every(p=>baPt(p)&&p.length>2)&&baNum(s.w):s.k==='house'&&[s.x,s.z,s.a,s.l,s.w].every(baNum)&&(s.b==null||typeof s.b==='string'&&[s.m||0,s.p||0].every(baNum))&&(s.v==null||Array.isArray(s.v)&&s.v.every(v=>v&&typeof v.id==='string'&&baNum(v.u))));
-const baJson=()=>JSON.stringify({v:1,L:BA.L.map(b=>({id:b.id,x:b.x,z:b.z,st:b.st||0,C:b.C&&b.C.length?b.C:undefined,P:b.P,off:b.off&&b.off.length?b.off:undefined,S:b.S&&Object.keys(b.S).length?b.S:undefined,A:b.A.map(s=>{const o=Object.assign({},s);delete o.bb;return o;})}))});
+const baJson=()=>JSON.stringify({v:1,T:BA.T.length?BA.T.map(p=>Object.assign({},p)):undefined,L:BA.L.map(b=>({id:b.id,x:b.x,z:b.z,st:b.st||0,C:b.C&&b.C.length?b.C:undefined,P:b.P,off:b.off&&b.off.length?b.off:undefined,S:b.S&&Object.keys(b.S).length?b.S:undefined,A:b.A.map(s=>{const o=Object.assign({},s);delete o.bb;return o;})}))});
 const baSave=()=>{if(BUILDMODE||TESTMODE)return;try{localStorage.setItem('crawlerBase',baJson());}catch(e){saveWarn('基地を保存できませんでした（端末の保存場所がいっぱいです）');}};
 /* ---- 形と高さ ---- */
 // 点から多角形のふちまで。中はマイナス
@@ -40,4 +40,4 @@ function baWhy(x,z){for(const c of MAP.draws||MAP.cities){const m=(c.r||300)+(MA
   if(MAP.sites.some(s=>s.kind!=='wreck'&&Math.hypot(s.x-x,s.z-z)<s.r+15))return'資源の真上です';if(BA.L.some(b=>Math.hypot(b.x-x,b.z-z)<800))return'前の基地に近すぎます';
   const e=12,a=[[e,0],[-e,0],[0,e],[0,-e]].map(q=>baRaw(x+q[0],z+q[1]));return Math.hypot(a[0]-a[1],a[2]-a[3])/(2*e)>.45?'坂が急すぎます':'';}
 const baSites=(x,z)=>MAP.sites.filter(s=>s.kind!=='wreck'&&s.kind!=='ruin'&&s.res&&Math.hypot(s.x-x,s.z-z)<BA.R);
-if(!BUILDMODE)try{const o=JSON.parse(localStorage.getItem('crawlerBase')||'null');if(o&&Array.isArray(o.L))BA.L=o.L.filter(b=>b&&baNum(b.x)&&baNum(b.z)&&Array.isArray(b.A)).slice(0,BA.max).map(b=>Object.assign(b,{st:baNum(b.st)?Math.max(0,b.st):0,A:b.A.filter(baOk),C:Array.isArray(b.C)?b.C.filter(c=>c&&typeof c.name==='string'&&baNum(c.id)&&baNum(c.pay)).map(c=>Object.assign(c,{pr:c.pr&&typeof c.pr==='object'?c.pr:{},w:null})):[],off:Array.isArray(b.off)?b.off.filter(baNum):[],P:b.P&&typeof b.P==='object'?b.P:undefined,S:Object.fromEntries(Object.entries(b.S||{}).filter(([k,v])=>RES[k]&&baNum(v)&&v>0))}));}catch(e){}
+if(!BUILDMODE)try{const o=JSON.parse(localStorage.getItem('crawlerBase')||'null');BA.T0=o&&Array.isArray(o.T)?o.T:[];/* 街の物件。中身を確かめて BA.T に入れるのは js/town-prop.js */BA.T=BA.T0;if(o&&Array.isArray(o.L))BA.L=o.L.filter(b=>b&&baNum(b.x)&&baNum(b.z)&&Array.isArray(b.A)).slice(0,BA.max).map(b=>Object.assign(b,{st:baNum(b.st)?Math.max(0,b.st):0,A:b.A.filter(baOk),C:Array.isArray(b.C)?b.C.filter(c=>c&&typeof c.name==='string'&&baNum(c.id)&&baNum(c.pay)).map(c=>Object.assign(c,{pr:c.pr&&typeof c.pr==='object'?c.pr:{},w:null})):[],off:Array.isArray(b.off)?b.off.filter(baNum):[],P:b.P&&typeof b.P==='object'?b.P:undefined,S:Object.fromEntries(Object.entries(b.S||{}).filter(([k,v])=>RES[k]&&baNum(v)&&v>0))}));}catch(e){}

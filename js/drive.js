@@ -7,17 +7,19 @@
 const MVSF=['道','固い地面','岩場','砂・砂丘','泥'],MVSPD=[1.35,1,0.6,0.7,0.35];
 // sc＝足回りが耐えられる速さ(km/h。道・固い地面・岩場・砂・泥)。vt＝これより速いときは、曲がり方をゆるくする（二輪は、速いまま曲がっても倒れにくいよう、地面ごとの割合 vc も掛ける）
 const MVG={
-  tire:{n:'タイヤ',eff:.80,sc:[150,145,72,55,33],vt:50,R:[2.5,4,12,14,35],T:.8,stop:.6,pv:.4,tn:1.1,sp:.75,cs:[24,24,20,13,8],slip:.6,bl:.85},
+  tire:{n:'タイヤ',eff:.80,sc:[190,180,105,95,60],vt:50,R:[2.5,4,12,14,35],T:.8,stop:.6,pv:.4,tn:1.1,sp:.75,cs:[24,24,20,13,8],slip:.6,bl:.85},
   // 二輪・トライク（作者の指示 2026-12-23「二輪車で100kmを超えるように」。荷は少なく、砂と泥に弱い）
-  two:{n:'二輪',eff:.85,D:4e-6,sc:[0,0,75,54,27],vt:62,R:[2.2,4,13,19,44],T:.6,stop:.55,pv:.35,tn:1.25,sp:.75,vc:[.84,.76,.46,.32,.17],cs:[26,25,19,11,6],slip:.6,bl:.9},
-  three:{n:'トライク',eff:.82,D:5.6e-6,sc:[0,0,59,43,24],vt:54,R:[2.4,4,12.5,16,39],T:.7,stop:.55,pv:.35,tn:1.15,sp:.75,cs:[25,24,20,12,7],slip:.6,bl:.88},
-  track:{n:'履帯',eff:.70,sc:[75,72,50,53,41],vt:38,R:[4.5,6,9,9,14],T:1,stop:.5,pv:1,tn:.8,sp:.6,cs:[32,32,30,24,18],slip:.4,bl:.7},
-  tri:{n:'三角の履帯',eff:.65,sc:[70,66,50,51,41],vt:36,R:[5,6.5,8,8,12],T:1,stop:.5,pv:.8,tn:.9,sp:.6,cs:[32,32,31,26,20],slip:.4,bl:.6},
-  leg:{n:'脚',eff:.80,sc:[60,60,60,60,60],vt:34,R:[5,5,6,7,10],T:.7,stop:.35,pv:1.2,tn:1,sp:.3,cs:[48,48,46,34,28],slip:.15,bl:.3},
-  biped:{n:'二足',eff:.90,sc:[150,145,72,55,45],vt:50,R:[2.5,4,11.5,14.5,21],T:.8,stop:.45,pv:1.5,tn:1.1,sp:.38,cs:[40,40,38,27,20],slip:.2,bl:.4},
-  bipedT:{n:'履帯の足の二足',eff:.90,sc:[150,145,70,55,43],vt:50,R:[2.5,4,12.5,13.5,21],T:.8,stop:.5,pv:1.2,tn:1,sp:.5,cs:[34,34,31,26,20],slip:.35,bl:.55}};
+  two:{n:'二輪',eff:.85,D:4e-6,sc:[0,0,95,85,48],vt:62,R:[2.2,4,13,19,44],T:.6,stop:.55,pv:.35,tn:1.25,sp:.75,vc:[.84,.76,.46,.32,.17],cs:[26,25,19,11,6],slip:.6,bl:.9},
+  three:{n:'トライク',eff:.82,D:5.6e-6,sc:[0,0,85,75,42],vt:54,R:[2.4,4,12.5,16,39],T:.7,stop:.55,pv:.35,tn:1.15,sp:.75,cs:[25,24,20,12,7],slip:.6,bl:.88},
+  track:{n:'履帯',eff:.70,sc:[115,105,78,84,62],vt:38,R:[4.5,6,9,9,14],T:1,stop:.5,pv:1,tn:.8,sp:.6,cs:[32,32,30,24,18],slip:.4,bl:.7},
+  tri:{n:'三角の履帯',eff:.65,sc:[108,100,78,82,62],vt:36,R:[5,6.5,8,8,12],T:1,stop:.5,pv:.8,tn:.9,sp:.6,cs:[32,32,31,26,20],slip:.4,bl:.6},
+  leg:{n:'脚',eff:.80,sc:[100,100,92,88,80],vt:34,R:[5,5,6,7,10],T:.7,stop:.35,pv:1.2,tn:1,sp:.3,cs:[48,48,46,34,28],slip:.15,bl:.3},
+  biped:{n:'二足',eff:.90,sc:[190,180,105,95,72],vt:50,R:[2.5,4,11.5,14.5,21],T:.8,stop:.45,pv:1.5,tn:1.1,sp:.38,cs:[40,40,38,27,20],slip:.2,bl:.4},
+  bipedT:{n:'履帯の足の二足',eff:.90,sc:[190,180,102,95,70],vt:50,R:[2.5,4,12.5,13.5,21],T:.8,stop:.5,pv:1.2,tn:1,sp:.5,cs:[34,34,31,26,20],slip:.35,bl:.55}};
 // 1tあたりの馬力をゆるめる。重い・非力な車両ほど大きく底上げするが、馬力を足す・軽くするほど速い関係は残る
 const MVP0=14,mvHpt=p=>p<=0?0:p>=MVP0?p:MVP0*Math.pow(p/MVP0,TN.drvW);
+// 速さを上げる割合（作者の指示 2026-12-25「速度だけは大きく変えたい。二輪車で100キロ以上、四輪車でも90キロ出るくらいの方が走っている感じがある」）。力を何倍かにして解く。燃料は、元の力で同じ距離を走ったのと同じだけ使う
+const MVFAST=2.6,MVFAST2=1.3,mvFast=G=>G.D?MVFAST2:MVFAST;
 const mvTop=(x,c)=>x/Math.sqrt(1+(x/c)**2);
 // 最高の速さは風の抵抗 D で決める（二輪は作者の了承、全部の車両は作者の指示 2026-12-23）。二輪・トライクの D は決まった値、ほかは 風を受ける広さ（幅×高さ m2。脚の長さは細いので数えない）×MVAIR。sc＝足回りが耐えられる速さ（近づくほど伸びにくい。0＝なし）。力＝速さ×進みにくさ＋D×速さの3乗÷重さ、を解く。
 const MVAIR=.35e-5;
@@ -49,32 +51,38 @@ function mvState(load){if(load==null)load=invWeight()+mvJobWt();const hp=engineP
   const k=mvKind(),G=MVG[k]||MVG.track,q=STATS.gear||mvGear(),w=W0+load;let low=1,up=1;
   if(hp>0){low=up=0;for(const e of engList()){const d=ENGINES[e.t];if(!engFueled(e)||!d.hp)continue;low+=(d.low||1)*d.hp/hp;up+=(d.up||1)*d.hp/hp;}}
   const hpt=mvHpt(hp/w),pr=w/q.area,cap=k==='two'||k==='three'?q.cap:Math.min(q.cap,W0*(1+MVLOAD)),over=w/cap,om=over<=1?1:Math.max(BUILDMODE?0:.15,1-(over-1)*2),step=Math.max(.1,mobStepCap());
-  const M={key,st:STATS,k,G,w,W0,load,hp,hpt,pr,over,om,low,up,step,crawl:hp<=0,D:G.D||MVAIR*W*(Math.max(1,STATS.floors||0)*LH+Math.min(FY,1.5))};
+  const F=mvFast(G),M={key,st:STATS,k,G,w,W0,load,hp,hpt,pr,over,om,low,up,step,crawl:hp<=0,D:G.D||MVAIR*W*(Math.max(1,STATS.floors||0)*LH+Math.min(FY,1.5))};
   M.R=(c,m)=>G.R[c]/100*(m||1)*(c>=3?clamp(Math.sqrt(pr/10),.7,2):1);
   // 登れる坂(°)：装置と地面の限界と、馬力で時速1kmを保てる坂の低い方。燃料切れのときは、のろのろと登れる（動けなくならないように）
-  M.pow=(c,m)=>{if(M.crawl)return 90;const x=(.274*hpt*low*G.eff-M.R(c,m))/G.sp;return x>=1?90:x<=0?0:Math.asin(x)*180/Math.PI;};
+  M.pow=(c,m)=>{if(M.crawl)return 90;const x=(.274*F*hpt*low*G.eff-M.R(c,m))/G.sp;return x>=1?90:x<=0?0:Math.asin(x)*180/Math.PI;};
   M.climb=(c,m)=>Math.min(G.cs[c]*TN.drvC,M.pow(c,m));
+  M.P=u=>.274*F*hpt*(1+(low-1)*Math.min(1,u/10))*G.eff;
   M.bump=h=>h<=0?1:1-G.bl*Math.pow(Math.min(1,h/step),.8);
-  M.v=(c,d,h,m)=>{if(!engList().length)return 0;if(M.crawl)return 3*om;d=d||0;const up_=Math.max(0,d),P=.274*hpt*(1+(low-1)*Math.min(1,up_/10))*G.eff,r=M.R(c,m),x=Math.max(r*.7,r+G.sp*Math.sin(d*Math.PI/180));
+  M.v=(c,d,h,m)=>{if(!engList().length)return 0;if(M.crawl)return 3*om;d=d||0;const up_=Math.max(0,d),P=M.P(up_),r=M.R(c,m),x=Math.max(r*.7,r+G.sp*Math.sin(d*Math.PI/180));
     return Math.max(om>0?1:0,(G.sc[c]?mvTop(mvAir(P,x,M.D/w),G.sc[c]*(d<0?1.1:1)):mvAir(P,x,M.D/w))*(1-G.slip*Math.min(1,up_/G.cs[c])**2)*M.bump(h||0)*om);};
   // 加速と止まる強さ（km/h毎秒）。重い車両ほど、力があってもゆっくり
-  M.pull=(v,top)=>clamp(3.4*Math.sqrt(hpt*low)*Math.pow(up,.4),6,55)*(G.D?1:.8/G.T/(1+w/500))*(1.05-Math.pow(clamp(v/Math.max(1,top),0,1),1.5));
-  M.brk=G.D?75:40/(1+w/90);
+  M.pull=(v,top)=>clamp(3.4*Math.sqrt(hpt*low)*Math.pow(up,.4),6,55)*(G.D?1.1:1.45/G.T/(1+w/500))*(1.05-Math.pow(clamp(v/Math.max(1,top),0,1),1.5));
+  M.brk=G.D?80:62/(1+w/140);
   {const top=M.v(1);let t=0,v=0;while(top>1&&v<top*.95&&t<60){v+=M.pull(v,top)*.05;t+=.05;}M.acc=Math.max(.1,t);M.stop=Math.max(.1,top/M.brk);} // 最高の速さの95%までの秒
   M.turn=p=>.55/(1+L/24)*(p?G.pv:G.tn)*clamp(Math.sqrt(hpt/15),.5,1.2);
-  const WF=cyFrame()?W0:W0*2.5; // 荷を積んだときの燃料の増え方は、車両を軽くする前（2026-12-23）と同じくらいにする（運ぶ仕事のもうけを変えないため）
-  M.fuel=(c,d,h,m)=>clamp((M.R(c,m)+G.sp*Math.sin((d||0)*Math.PI/180))/(G.R[1]/100)*(1+load/WF)*(1+.6*G.bl*Math.min(1,(h||0)/step)),.6,3);
+  // 時速 v で走るときに使う馬力の割合（0〜1）：地面・坂・凹凸の抵抗×速さ＋風。燃料はこの割合で決まる（作者が了承 2026-12-25）
+  M.use=(c,d,h,m,v)=>{if(M.crawl)return 0;const x=M.R(c,m)*(1+.6*G.bl*Math.min(1,(h||0)/step))+G.sp*Math.sin((d||0)*Math.PI/180);return clamp((Math.max(0,x)*v+M.D/w*v*v*v)/M.P(Math.max(0,d||0)),0,1);};
+  M.F=F;
+  // 1km走るときの燃料の合計(L)。画面と点検用
+  M.perKm=(c,v,d,h)=>{v=v||M.v(c,d,h);const f=M.use(c,d,h,1,v);return v>0?engList().reduce((a,e)=>a+(engFueled(e)&&ENGINES[e.t].fuel!=='rad'?engBurn(ENGINES[e.t],f):0),0)*1000*F/v:0;};
   return MVC=M;}
 const mvVis=()=>.5+.5*(VIS.v||0);
 // 速さの目安(km/h)：固い平らな地面。傷みの分は vehicle-late.js の包みが掛ける
 _cbVehSpeed=function(extra){return mvState(extra||0).v(1)*mvVis();};
-// 運転の1コマ（game.js の driveStep から呼ぶ）：出せる速さ(m/s)・加速・減速・曲がる速さ・燃料の増え方
+// 走った分の燃料を減らす。m＝進んだ長さ（世界のm）、sp＝今の速さ（世界の秒速）、grade＝進む向きの坂(°)
+mvBurn=function(m,sp,d,rough,surf){const v=Math.abs(sp)/MVW;if(!(m>0)||v<.05)return;const M=mvState(),s=mvSurf(surf);burnFuel(M.use(s.c,d,rough,s.k,v),m/1000/v*M.F,0);};
+// 運転の1コマ（game.js の driveStep から呼ぶ）：出せる速さ(m/s)・加速・減速・曲がる速さ
 const MVW=3*DRIVE_TEST/3.6; // 画面の時速 → 世界の秒速
 function mvDrive(t,grade,rough,surf){const M=mvState(),s=mvSurf(surf),dir=Math.sign(VEH.v||t),d=Math.atan(grade*dir)*180/Math.PI;
   const base=vehSpeed(M.load)*(0.7+0.25*Math.min(1.4,jobE('driver'))),f=M.v(1);const k=f>0?base/f:0; // 視界・傷み・運転の腕前をまとめた倍率
   const vmax=M.v(s.c,d,rough,s.k)*k*MVW,top=Math.max(.5,f*k*MVW);const V=Math.abs(VEH.v)/MVW,ov=V-vmax/MVW,acc=M.pull(V,vmax/MVW)*MVW,dec=(t*VEH.v>0&&ov>0?Math.min(M.brk,8+ov*1.2):M.brk)*MVW; // 進む間に小さな坂やでこぼこで上限が下がったときは、惰性でゆっくり遅くなる
   VEH._mv={d,rough,c:s.c,v:vmax/MVW,climb:M.climb(s.c,s.k),step:M.step};
-  return{vmax,acc,dec,fuel:M.fuel(s.c,d,rough,s.k),pivot:M.turn(true),turn:M.turn(false)*Math.pow(Math.min(1,M.G.vt*(M.G.vc?M.G.vc[s.c]:1)/Math.max(1,Math.abs(VEH.v)/MVW)),M.k==='two'||M.k==='three'?1:.5)};}
+  return{vmax,acc,dec,pivot:M.turn(true),turn:M.turn(false)*Math.pow(Math.min(1,M.G.vt*(M.G.vc?M.G.vc[s.c]:1)/Math.max(1,Math.abs(VEH.v)/MVW)),M.k==='two'||M.k==='three'?1:.5)};}
 // 凹凸の高さ(m)：前後2.5mの地面をつないだ線から、地面がどれだけ出っぱる・へこむか。車体の下の6か所（f が 1・−1 のときは、その端の2か所だけ）のいちばん大きい所
 function mvRough(x,z,f){const c=Math.cos(VEH.h),s=Math.sin(VEH.h),B=2.5;let m=0;for(const a of f?[f*.45]:[-.45,0,.45])for(const q of[-.4,.4]){const u=a*L,v=q*W,X=x+c*u-s*v,Z=z+s*u+c*v;
   m=Math.max(m,Math.abs(groundH(X,Z)-(groundH(X+c*B,Z+s*B)+groundH(X-c*B,Z-s*B))/2));}return m;}
@@ -100,7 +108,7 @@ mobStuck=function(b,spd,dir){if(b.k!=='slope'&&b.k!=='over'&&b.k!=='bump')return
   toast(b.k==='bump'?`凹凸が大きすぎて車体の下がつかえます（${n}で越えられるのは約${mvState().step.toFixed(1)}mまで）。後ろへ下がって回り道してください`:b.k==='over'?'重すぎて足回りが支えられず、動けません。荷を減らすか、足回りを大きくしてください':b.pw?`馬力が足りず登れません（約${Math.round(b.grade)}°。今の重さで登れるのは約${Math.round(b.lim)}°まで）`:`坂が急すぎて登れません（約${Math.round(b.grade)}°。${n}が${MVSF[b.s]}で登れるのは約${Math.round(b.lim)}°まで）`);};
 {const _h=mobHud;mobHud=function(){if(!VEH.tip&&VEH.stuck&&(VEH.stuck.k==='over'||VEH.stuck.k==='bump')&&performance.now()-VEH.stuck.t<1500)return`<span style="color:#f0c060">⚠ ${VEH.stuck.k==='over'?'重すぎて動けません':'スタック：凹凸が大きすぎる'}</span>`;return _h();};}
 // ---- 画面：右の車両データの「走り」と、注意 ----
-function mvWarns(){const r=[],M=mvState();if(M.hp<=0)return r;
+function mvWarns(){const r=[],M=mvState();if(motPow()<.995)r.push(`電気が足りず、蓄電モーターの力が${Math.round(motPow()*100)}%に落ちています。発電機やエンジンを足すか、電気を使う設備を減らしましょう`);if(M.hp<=0)return r;
   if(M.over>1.5)r.push(`重すぎて足回りが支えられず、${BUILDMODE?'動けません':'のろのろとしか進めません'}（総重量${Math.round(M.w)}t・支えられるのは${Math.round(M.w/M.over)}t）。足回りを大きくするか増やしましょう`);
   else if(M.over>1)r.push(`足回りに重さがかかりすぎて遅くなっています（支えられるのは${Math.round(M.w/M.over)}t）`);
   if(M.climb(1)<15)r.push(`馬力が足りません（固い地面で登れる坂は約${Math.round(M.climb(1))}°まで）。エンジンを足すか、軽くしましょう`);return r;}

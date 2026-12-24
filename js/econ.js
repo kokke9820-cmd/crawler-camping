@@ -211,7 +211,7 @@ function ecWant(city,k){const f=j=>j.type==='supply'&&j.res===k;if(JOBST.active.
 const ecDays=d=>d>=2?'約'+Math.floor(d)+'日':Math.max(0,Math.round(d*24))+'時間';
 
 /* ---- 資源の売値：同じ街に売りすぎると半値。日がたつと戻る ---- */
-function ecFull(city,k){const f=PXF.full(city,k);if(f==null)return Infinity;const s=ECO&&ECO.sold&&ECO.sold[city]&&ECO.sold[city][k];return s?clamp(f-Math.max(0,s[0]-(dayNow()-s[1])*f/EC.back),0,f):f;}
+function ecFull(city,k){const f=PXF.full(city,k);if(f==null)return Infinity;const s=ECO&&ECO.sold&&ECO.sold[city]&&ECO.sold[city][k];if(s&&s[1]>dayNow())s[1]=dayNow();/* 開き直すと日付が1日目に戻るので、売った日が先の日付のままだと、いつまでも満額に戻らない */return s?clamp(f-Math.max(0,s[0]-(dayNow()-s[1])*f/EC.back),0,f):f;}
 function ecSell(city,k,n,doIt){const p=sellPrice(city,k);if(p==null)return 0;const f=ecFull(city,k),a=Math.min(n,f);if(doIt&&EC.full[k]!=null&&ECO){const S=ECO.sold=ECO.sold||{},C=S[city]=S[city]||{};C[k]=[PXF.full(city,k)-f+a,dayNow()];ecSave();}return p*(a+(n-a)*.5);}
 function ecTrade(city,v){ECO=ECO||{v:1};const d=Math.floor(dayNow());if(v<100||(ECO.td||{})[city]===d)return;(ECO.td=ECO.td||{})[city]=d;ecSave();ecLearn(['acct']);}
 invValue=function(city){let v=0;for(const [k,a] of Object.entries(INV)){if(RES[k].food||k==='fuel')continue;v+=ecSell(city,k,a);}return Math.round(v);};

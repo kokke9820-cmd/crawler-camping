@@ -42,6 +42,9 @@ deal:{buy:1.25,acctSell:.05,acctBuy:.04,rep:.01,floor:.6,back:10}, // 買うと�
    store 倉庫1㎡に置ける重さ(t)・pile 倉庫がなくても置ける重さ(t)・beds 寝床の数 */
 base:{mat:.07,min:1,tent:.35,park:.012,gar:.035,hour:2,back:.5,
  farm:.01,fur:6,work:10,haul:.08,drink:20,raw:5,plot:60,men:2,store:.5,pile:5,beds:{s_tent:2,s_hut:2,s_pod:3,s_home:4,s_two:8}},
+/* 街の物件：size 大きさごとの [名前, 廃屋の値段, すぐ使える家の値段, 寝床, 倉庫(t), 店番の人数]・area その大きさの家の床(㎡、から〜まで)・n 1つの街で売りに出る数
+   mat 廃屋を直す建材（床1㎡・1階あたり t）・back 手放すと戻る割合・day 店番が1日に売れる額(Cr)・eat 店番の1日の食費(Cr。売り上げから引く)・towns 物件を売る街 */
+prop:{size:{s:['小',3000,8000,2,5,0],m:['中',8000,20000,4,20,1],l:['大',20000,50000,8,60,1]},area:{s:[32,52],m:[90,135],l:[300,340]},n:{s:4,m:4,l:10},mat:.07,back:.5,day:600,eat:12,cars:4,towns:['ハルシャ']},
 dry:{len:8,mul:2,food:1.3,cut:.25}, // 水不足：続く日数・水の値段・食べ物の値段・売ってくれる飲料水の量
 /* 費用：wage 担当の人の日給・farm 栽培係1人が育てる1日の食数・cook 調理師1人が作る1日の食数・cold 冷蔵 と freeze 冷凍の1食1日の費用（燃料で払う）
    filter ろ材1枚・purify 街の浄化の料金（飲料水の売値の何倍か）・dry 街に干し肉を頼む料金・trip 食べ物を運ぶ日数のめやす・hunt 狩り1回にかかる燃料と手間の費用と、肉の食数のめやす */
@@ -152,6 +155,7 @@ const PXF={
    const j=PX.job.small[0]+PX.job.small[1]*2*12.3,F=[['fuel',1.6],['heavy',1.6],['coal',8]].map(([k,n])=>[...g(k),k,n]);ok(F.every(b=>b[2]>0&&b[2]*b[4]<j),'燃料を街で買って運ぶともうかり、小口の配送1件よりは少ない（'+F.map(b=>`${nm(b[3])} ${b[0]}→${b[1]} ${b[4]}${PX.goods[b[3]].u}で+${Math.round(b[2]*b[4])}Cr`).join('・')+'）');}
   ok(PX.goods.water.base/1000*20<PX.goods.drink.base,'ただの水は、同じ量の飲料水の20分の1より安い');
   const v=[];(function f(o,p){for(const k in o){const x=o[k];if(typeof x==='number'){if(!(x>=0&&isFinite(x)))v.push(p+k);}else if(x&&typeof x==='object')f(x,p+k+'.');}})(PX,'');ok(!v.length,'数字でない物や、マイナスの数がない'+(v.length?'：'+v.join('・'):''));
+  {const Z=Object.values(PX.prop.size);ok(Z.every(z=>z[1]<z[2]),'街の物件：廃屋は、すぐ使える家より安い');ok(PX.prop.back<=.5,'街の物件：買ってすぐ手放しても、もうからない');}
   return R;}};
 /* ---- 値段の試し：nedan.html で変えた数字（この端末だけ）を、「ゲームで試す」にしたときだけ重ねる ---- */
 const PXE={key:'crawlerPriceEdit',on:false,read:()=>{try{const o=JSON.parse(localStorage.getItem(PXE.key)||'null');if(!o||!o.d)return{try:0,d:{}};if(o.u!==2){/* 量を実物に合わせる前（2026-12-24）に変えた数字は、単位が合わないので外す */o.u=2;for(const p in o.d)if(/^goods\.(fuel|oil|water|rad)\.(base|full)$|^job\.(small|liquid|rad)\.1$/.test(p))delete o.d[p];try{localStorage.setItem(PXE.key,JSON.stringify(o));}catch(e){}}return o;}catch(e){return{try:0,d:{}};}},
