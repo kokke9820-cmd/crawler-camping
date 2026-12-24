@@ -41,7 +41,7 @@ var SKL={c:null},SLZ={LU:2900,LV:100,CU:5252,IU:285,IV:560, // 塩湖のケル�
   M:[[690,-565,62,30],[330,250,92,17],[560,-1000,160,16]], // 小さな丘（u,v,半径,高さ）
   R:[[0,0],[-190,-120],[-430,-330],[-560,-620],[-600,-1000],[-520,-1500],[-330,-2000],[60,-2500],[900,-3000],[2100,-3350],[3300,-3650]]}; // 南の検問所への道
 var DRN={c:null},DRZ={MD:160,HO:536,CA0:546,CA1:572,RD0:585,RD1:625,RT0:645,RT1:640,RO:705,RH:30}; // ドレン交易所（下の drnInit）
-var KLZ={c:null},KCL=['#f2e6d0','#ead8bc','#f6ecdc','#e2d0b2','#ecd6b8','#f4e0c4','#dcc8aa','#efe0c8','#e6d4bc','#f0d8c0'],KAC=['#3a6a9a','#b84a3a','#d0a040','#5a8a5a']; // クラーゾの大穴と輪の町（下の klzInit）
+var KLZ={c:null},KCL=['#f2e6d0','#ead8bc','#f6ecdc','#e2d0b2','#ecd6b8','#f4e0c4','#dcc8aa','#efe0c8','#e6d4bc','#f0d8c0']; // クラーゾの大穴と輪の町（下の klzInit）
 var CHL={c:null},CHD={u:-640,v:-250,r:236,h:120,hill:90},CL2=['#f6dccb','#f2e6d6','#fae8da','#eed4c2','#f8f0e4','#e8c6b2','#f4e2ce','#f6d8cc','#ecdcc4','#fbf2ea'],AC2=['#c84a3a','#3a7aa8','#e0a830','#5a9a50']; // チャルカムの街と湖（下の chkFrame・chkInit）
 const CRT={cx:26000,cz:26000,foot:22000,rim:25000,zone:5000,vals:[],gouge:315*Math.PI/180};
 // ガルナへの道：古代の兵器がえぐった切り通し（作者が選択 2026-12-16）。底は山の中腹（高さ約200m）まで上る
@@ -456,7 +456,7 @@ function eyeWorld(){const c=Math.cos(VEH.h),s=Math.sin(VEH.h);return[VEH.x+c*eye
 function terAt(t,x,z){const a=(x-t.x0)/t.S,b=(z-t.z0)/t.S,i=Math.floor(a),j=Math.floor(b);if(!(i>=0&&j>=0&&i<t.N&&j<t.N))return groundH(x,z);const q=j*(t.N+1)+i,u=a-i,v=b-j;return(t.H[q]*(1-u)+t.H[q+1]*u)*(1-v)+(t.H[q+t.N+1]*(1-u)+t.H[q+t.N+2]*u)*v;}
 function terTop(x,z){const t=TER.H;if(t&&!(typeof TC!=='undefined'&&TC.on))return Math.max(terAt(t,x,z),terAt(t,x+2,z)-1,terAt(t,x-2,z)-1,terAt(t,x,z+2)-1,terAt(t,x,z-2)-1);return groundH(x,z);} // 描いている細かい地面の高さ（まわり2mの高い所に合わせ、急な崖には少し離れる）
 // 家並みの中では屋根より上
-function camHouse(x,z){const rk=rkHouse(x,z);if(rk>0)return rk+3;if(GRN.c&&garHit(x,z))return 20;if(chkHit(x,z)||kelHit(x,z)||lumBlkHit(x,z)||valSlumHit(x,z)||drnIn(x,z,-3)||klzIn(x,z,-5)||skpHit(x,z)===1)return 13;return 0;}
+function camHouse(x,z){const rk=rkHouse(x,z);if(rk>0)return rk+3;if(GRN.c&&garHit(x,z))return 20;if(chkHit(x,z)||kelHit(x,z)||lumBlkHit(x,z)||valSlumHit(x,z)||drnIn(x,z,-3)||klzBlk(x,z)||skpHit(x,z)===1)return 13;return 0;}
 function camGround(x,z){let g=terTop(x,z);if(TAL.on){const d=talDeck(x,z);if(d>-1e8&&VEH.y>d-4)g=Math.max(g,d);}if(GRN.c){const l=garL(x,z);if(Math.abs(l[0])<1500&&Math.abs(l[1])<900)g=Math.max(g,garTH(l[0],l[1]));}
   if(CHL.c){const l=chkL(x,z),e=Math.hypot((l[0]-CHD.u)/0.82,(l[1]-CHD.v)/1.5)/CHD.r;if(e<1.84){const w=chkW(CHD.u,0,CHD.v),y=groundH(w[0],w[2])+27;g=Math.max(g,e<1?y+CHD.h:y+(g-y)*Math.pow(clamp((e-1.05)/0.79,0,1),0.7));}}
   return g+camHouse(x,z);}
@@ -894,7 +894,7 @@ function hshSky(c,wx,wz,fx,fz,rx,rz,yAt,lt,wk){if(HSH.c){const hc=HSH.c,dd=Math.
       quad(hshW(s0,r0,0),hshW(s1,r1,0),hshW(s1,-r1,0),hshW(s0,-r0,0),cc);quad(hshW(s0,0,r0),hshW(s1,0,r1),hshW(s1,0,-r1),hshW(s0,0,-r0),cc);
       quad(hshW(s0,r0*0.7,r0*0.7),hshW(s1,r1*0.7,r1*0.7),hshW(s1,-r1*0.7,-r1*0.7),hshW(s0,-r0*0.7,-r0*0.7),cc);quad(hshW(s0,r0*0.7,-r0*0.7),hshW(s1,r1*0.7,-r1*0.7),hshW(s1,-r1*0.7,r1*0.7),hshW(s0,-r0*0.7,r0*0.7),cc);}
     const top=[pr(hshW(HSH.L*0.05,hshRad(HSH.L*0.05),0)),pr(hshW(HSH.L*0.85,hshRad(HSH.L*0.85),0))];if(top[0]&&top[1]){c.strokeStyle=col(1.25);c.lineWidth=Math.max(1,focal*RR*0.15/dd);c.beginPath();c.moveTo(top[0][0],top[0][1]);c.lineTo(top[1][0],top[1][1]);c.stroke();}}}}
-function cityAt(x,z){const h=HSH&&HSH.c;if(typeof DRN!=='undefined'&&DRN.c&&drnIn(x,z,60))return DRN.c;if(h&&HSH.gates&&hshGate(x,z))return h;if(valAtHole(x,z))return VAL.c;if(lumAtGate(x,z))return LUM.c;if(chkAtTun(x,z))return CHL.c;/* 3つの街は、門・穴・地下道の口でだけ入れる（js/city-gates.js。作者の指示 2026-12-23） */return MAP.cities.find(c=>c!==VAL.c&&c!==LUM.c&&c!==CHL.c&&Math.hypot(x-c.x,z-c.z)<c.r+(c.name==='クラーゾ'?65:20))||null;}
+function cityAt(x,z){const h=HSH&&HSH.c;if(typeof DRN!=='undefined'&&DRN.c&&drnIn(x,z,60))return DRN.c;if(h&&HSH.gates&&hshGate(x,z))return h;if(valAtHole(x,z))return VAL.c;if(lumAtGate(x,z))return LUM.c;if(chkAtTun(x,z))return CHL.c;if(klzAt(x,z))return KLZ.c;/* 4つの街は、門・穴・地下道の口でだけ入れる（js/city-gates.js。作者の指示 2026-12-23） */return MAP.cities.find(c=>c!==VAL.c&&c!==LUM.c&&c!==CHL.c&&c!==KLZ.c&&Math.hypot(x-c.x,z-c.z)<c.r+20)||null;}
 // ハルシャの門の前（車両は街の中へ入らない。門の前で止まって「入る」を押すと街の画面になる。作者の指示 2026-12-18）
 function hshGate(x,z){const c=HSH.c;const dx=x-c.x,dz=z-c.z,d=Math.hypot(dx,dz),a=Math.atan2(dz,dx),re=HSH.rE?HSH.rE(a):c.r;if(d<re+20||d>re+220)return null;for(const g of HSH.gates)if(Math.cos(a-g)>0&&Math.abs(Math.sin(a-g))*d<70)return g;return null;}
 // 車両が街の中（壁の内側）にいたら、門の前へ出す（前のセーブ・地図で飛んだとき）
@@ -911,7 +911,7 @@ function hitRock(x,z,h){const c=Math.cos(h),s=Math.sin(h);const [hx_,hz_]=vehHal
   if(hshHit(x,z,Math.max(hx_,hz_))&&!hshHit(VEH.x,VEH.z,0))return'宇宙船の残骸';if(hshWall(x,z)&&!hshWall(VEH.x,VEH.z))return hshGate(x,z+0)!==null||hshGateAt(x,z)?'ハルシャの門（止まって「入る」を押すと街に入れます）':'街の壁';
   if(valWallHit(x,z,hz_)&&!valWallHit(VEH.x,VEH.z,hz_))return'ヴァラの城壁や家並み（門から入り、道の先の赤いピラミッドの穴の中で止まると街に入れます）';
   if(garHit(x,z)&&!garHit(VEH.x,VEH.z))return'ガルナの家並み（止まって「入る」を押すと街に入れます）';
-  if(klzIn(x,z,-5)&&!klzIn(VEH.x,VEH.z,-5))return'クラーゾの家並み（止まって「入る」を押すと街に入れます）';
+  if(klzBlk(x,z)&&!klzBlk(VEH.x,VEH.z))return klzIn(x,z,0)?'クラーゾの家並み（止まって「入る」を押すと街に入れます）':'クラーゾのバリケード（街道のアーチの門から入れます）';
   if(lumWallHit(x,z,hz_)&&!lumWallHit(VEH.x,VEH.z,hz_))return'ルーメの壁（街道の門の所で止まって「入る」を押すと街に入れます）';
   if(lumBlkHit(x,z)&&!lumBlkHit(VEH.x,VEH.z))return'ルーメの建物（道を通ってください）';
   if(drnIn(x,z,-3)&&!drnIn(VEH.x,VEH.z,-3))return'ドレンの家並み（環状の道で止まって「入る」を押すと街に入れます）';
@@ -1598,7 +1598,7 @@ function chkSky(c,wx,wz,fx,fz,rx,rz,yAt,lt,wk){if(!CHL.c||CHL.W==null)return;con
   for(const[a,d,h]of[[0.2,0.35,110],[2.5,0.4,95],[5.0,0.2,120],[4.1,0.55,80]])tri(cu+Math.cos(a)*CHD.r*d,cv+Math.sin(a)*CHD.r*d,CHD.h+14+h,9,cl(150,146,138));}
 // ================= クラーゾ（大きな古い坑道が崩れてできた大穴と、まわりを輪に囲む町。作者の絵 2026-12-18） =================
 // 穴のふち（RP）と家並みの外のふち（RO）は角度ごとの表。高さは c.h からの差
-function klzInit(){const c=MAP.cities.find(q=>q.name==='クラーゾ');KLZ.c=c;KLZ.HS=null;if(!c)return;c.far=2300;c.edge=1;
+function klzInit(){const c=MAP.cities.find(q=>q.name==='クラーゾ');KLZ.c=c;KLZ.HS=KLZ.PL=KLZ.PZ=null;if(!c)return;c.far=2300;c.edge=1;
   const N=720,RO=new Float32Array(N),RP=new Float32Array(N);
   for(let i=0;i<N;i++){const t=i/N*Math.PI*2,ca=Math.cos(t),sa=Math.sin(t);
     RO[i]=800+22*Math.sin(3*t+1.1)+14*Math.sin(5*t+0.3)+fbm(ca*2.5+5,sa*2.5,1601,3)*50;
@@ -1606,43 +1606,31 @@ function klzInit(){const c=MAP.cities.find(q=>q.name==='クラーゾ');KLZ.c=c;K
   KLZ.RO=RO;KLZ.RP=RP;KLZ.D=260;
   KLZ.G=[];for(const rd of MAP.roads)for(const s of rd)for(const o of[0,2])if(Math.hypot(s[o]-c.x,s[o+1]-c.z)<960){const a=Math.atan2(s[o+1]-c.z,s[o]-c.x);if(!KLZ.G.some(g=>Math.abs(Math.atan2(Math.sin(a-g),Math.cos(a-g)))<0.12))KLZ.G.push(a);}} // 道が終わる所（門と門の前の広場）
 function klzTab(T,t){const N=720,f=((t/(Math.PI*2))%1+1)%1*N,i=Math.floor(f)%N,k=f-Math.floor(f);return T[i]+(T[(i+1)%N]-T[i])*k;}
-function klzProf(d,t,x,z){const p=klzProf0(d,t,x,z),rp=klzTab(KLZ.RP,t);if(d<=rp||!KLZ.G)return p;const ga=1-smooth01((klzGate(t,d)-70)/40);return ga>0?p*(1-ga*smooth01((d-rp)/70)):p;} // 門から穴のふちまでは丘をなくして平らにつなぐ（作者の指示 2026-12-18「道の先の丘をなくして、街と平滑につなげて」）
+function klzProf(d,t,x,z){const p=klzProf0(d,t,x,z),rp=klzTab(KLZ.RP,t);if(d<=rp||!KLZ.G)return p;const ro=klzTab(KLZ.RO,t),k=clamp((d-klzM(t)-20)/(ro-klzM(t)-20),0,1),w=98-50*k,ga=1-smooth01((klzGate(t,d)-w)/(100-30*k));return ga>0?p*(1-ga*smooth01((d-rp)/12)):p;} // 門から広場までは、街道と同じ高さで平らにつなぐ（作者の指示 2026-12-18「道の先の丘をなくして、街と平滑につなげて」）
 function klzProf0(d,t,x,z){const rp=klzTab(KLZ.RP,t),ro=klzTab(KLZ.RO,t),ri=ro-150,RF=rp*0.6,D=KLZ.D;
   if(d<RF)return -D+2*Math.floor(d/45); // 穴の底（浅い輪の段）
-  if(d<rp){const s=clamp((d-RF)/(rp-RF)+fbm(t*60,d/25,1611,2)*0.035,0,1),k=s*3,n=Math.min(2,Math.floor(k)),f=k-n,g=(n+smooth01((f-0.22)/0.78))/3;return -D+16+(D-13)*g;} // 崖の壁（3段の棚）
-  if(d<ri)return 3+13*smooth01((d-rp)/70)+Math.max(0,fbm(x/60,z/60,1615,3))*14; // 穴と家並みの間の土の起伏
-  return 16+8*Math.sin(Math.PI*clamp((d-ri)/(ro-ri),0,1));} // 家並みの土手
+  if(d<rp){const s=clamp((d-RF)/(rp-RF)+fbm(t*60,d/25,1611,2)*0.035*smooth01((rp-d)/16),0,1),k=s*3,n=Math.min(2,Math.floor(k)),f=k-n,u=clamp((f-0.36)/0.64,0,1),g=(n+u*.75+smooth01(u)*.25)/3;return -D+16+(D-15.5)*g;} // 崖の壁（3段の棚。棚は平ら、壁は切り立つ）
+  const u=clamp((d-rp)/(ro-rp),0,1);return .5+5*smooth01(u/.4)+24.5*smooth01((u-.36)/.72)/smooth01(.64/.72)+fbm(x/60,z/60,1615,3)*1.6*Math.sin(Math.PI*u);} // 家並み：穴のふちから外のふちへ、段々に高くなる（外の盛り土とつながる）
 // 街は少し高い台の上（作者の指示 2026-12-18「街の周囲に少し高くなっていく傾斜」）。外へ約1.1kmかけて下りる。道の所だけ谷間（「入り口部分だけ谷間にして入りやすく」）
 var KLZH=55,KLZW=1100;
 function klzGate(t,d){let m=1e9;for(const g of KLZ.G)m=Math.min(m,Math.abs(Math.atan2(Math.sin(t-g),Math.cos(t-g)))*d);return m;} // いちばん近い門からの横のへだたり（m）
 function klzNear(x,z){const c=KLZ.c;if(!c||!KLZ.RO)return false;const dx=x-c.x,dz=z-c.z;return dx*dx+dz*dz<Math.pow(800+KLZW+120,2);}
 function klzGround(x,z,h){const c=KLZ.c;if(!c||!KLZ.RO)return h;const dx=x-c.x,dz=z-c.z,d2=dx*dx+dz*dz;if(d2>Math.pow(870+KLZW+80,2))return h;const d=Math.sqrt(d2),t=Math.atan2(dz,dx),ro=klzTab(KLZ.RO,t);
   if(d<ro){let p=c.h+KLZH+klzProf(d,t,dx,dz);return p;} // 門の下の通り道は広場と同じ高さ
-  const u=clamp((d-ro)/KLZW,0,1),top=c.h+KLZH+16,surf=h+(top-h)*(1-smooth01(u));
-  // 土手のすその砂の尾根（放射状の筋）
-  const bh=(30+fbm(Math.cos(t)*6+3,Math.sin(t)*6,1617,3)*16)*(0.45+1.1*Math.max(0,fbm(x/90,z/90,1623,3)+0.35)),bump=d<ro+50?smooth01((d-ro+5)/55):1-smooth01((d-ro-50)/300);
-  const b=bh*bump*(1+0.22*Math.sin(t*90+fbm(Math.cos(t)*3,Math.sin(t)*3,1619,2)*4));
+  const u=clamp((d-ro)/KLZW,0,1),top=c.h+KLZH+16,e=d-ro;let surf=h+(top-h)*(1-smooth01(u));
+  // 盛り土（作者の指示 2026-12-25「縁にさらに盛り土をして高さをそろえて」）：頂の高さは街のまわりで同じ。外の面は、雨で削れた縦の筋のある急な斜面
+  const cr=c.h+KLZH+KLZE.CR,fc=clamp((e-KLZE.C1)/(118+40*fbm(Math.cos(t)*6+3,Math.sin(t)*6,1617,3)),0,1);
+  const dn=smooth01((e-150)/200)*(1-smooth01((u-.4)/.5))*fbm(x/90,z/90,1623,3)*16;
+  if(e<KLZE.C0)surf=c.h+KLZH+30+(KLZE.CR-30)*smooth01((e-12)/(KLZE.C0-12))-9*Math.sin(Math.PI*clamp(e/26,0,1));/* 家並みと盛り土のあいだの暗い堀 */else if(fc<1){const gl=Math.abs(Math.sin(t*43+3*fbm(Math.cos(t)*9,Math.sin(t)*9,1619,2)))*Math.sin(Math.PI*Math.pow(fc,.7));surf=cr+(surf+dn-cr)*(1-Math.pow(1-fc,1.7))-15*gl;}else surf+=dn;
+  const b=0;
   // 谷間：道に沿って（門の近くは門の向きに）、谷の底は外の地面から広場までゆるく上る
   const rd=roadDist(x,z),gd=klzGate(t,d),w=Math.min(rd,gd+(d>ro+260?1e9:0)),vg=1-smooth01((w-48)/70),floor=h+(c.h+KLZH-h)*(1-u);
-  const side=vg>0&&vg<1?Math.sin(Math.PI*vg)*6*(1-u):0; // 谷の肩の小さな盛り上がり
+  const side=vg>0&&vg<1?Math.sin(Math.PI*vg)*6*(1-u)*smooth01(e/30):0; // 谷の肩の小さな盛り上がり
   return surf+b*(1-vg)+side+(floor-surf)*vg;}
 function klzIn(x,z,m){const c=KLZ.c;if(!c||!KLZ.RO)return false;const dx=x-c.x,dz=z-c.z,d2=dx*dx+dz*dz;if(d2>1e6)return false;return Math.sqrt(d2)<klzTab(KLZ.RO,Math.atan2(dz,dx))+(m||0);}
-function klzOut(){const c=KLZ.c;if(!c||typeof VEH==='undefined'||!klzIn(VEH.x,VEH.z,-5))return false;const t=Math.atan2(VEH.z-c.z,VEH.x-c.x),r=klzTab(KLZ.RO,t)+45;
+function klzOut(){const c=KLZ.c;if(!c||typeof VEH==='undefined'||!klzBlk(VEH.x,VEH.z))return false;const t0=Math.atan2(VEH.z-c.z,VEH.x-c.x),g=KLZ.G.reduce((a,b)=>Math.cos(t0-b)>Math.cos(t0-a)?b:a),t=g,r=klzTab(KLZ.RO,g)+60;/* 中にいたら、近い方の門の前へ */
   VEH.x=c.x+Math.cos(t)*r;VEH.z=c.z+Math.sin(t)*r;VEH.h=Math.atan2(c.z-VEH.z,c.x-VEH.x);VEH.v=0;VEH.y=groundH(VEH.x,VEH.z);if(typeof recenterTerrain==='function')try{recenterTerrain();}catch(e){}return true;}
-// 家（輪の土手の上にぎっしり、穴のふちと間の土にはまばら）
-function* klzHousesG(){if(KLZ.HS||!KLZ.c)return;const c=KLZ.c,R=rng(7703),HS=[];
-  for(let x=-880;x<880;x+=11)for(let z=-880;z<880;z+=11){yield;const xx=x+(R()-0.5)*5,zz=z+(R()-0.5)*5,r1=R(),r2=R(),r3=R(),d=Math.hypot(xx,zz);if(d<400)continue;
-    const t=Math.atan2(zz,xx),ro=klzTab(KLZ.RO,t),rp=klzTab(KLZ.RP,t),ri=ro-150;if(d>ro-5)continue;if(klzGate(t,d)<84+(d<ro-125?20:0))continue; // 門の所
-    let p;if(d>=ri)p=fbm(xx/80,zz/80,1621,2)>0.55?0.25:0.95;else if(d<rp+8)continue;else if(d<rp+40)p=0.6;else p=0.15+0.6*smooth01((d-(ri-50))/50);
-    if(r1>p)continue;
-    const mid=d>=ri?Math.sin(Math.PI*(d-ri)/(ro-ri)):0.2,big=r3<0.05,ww=big?13+r2*7:6+r2*5,dd=big?11+R()*7:6+R()*5,an=t+(R()-0.5)*0.25,st=big?3+Math.floor(R()*3):1+Math.floor(R()*(2+mid*3.5));
-    const ca=Math.cos(an),sa=Math.sin(an),cor=[[-dd/2,-ww/2],[dd/2,-ww/2],[dd/2,ww/2],[-dd/2,ww/2]].map(([a,b])=>[xx+a*ca-b*sa,zz+a*sa+b*ca]);
-    let lo=1e9,hi=-1e9;for(const[a,b]of cor){const g=groundH(c.x+a,c.z+b);lo=Math.min(lo,g);hi=Math.max(hi,g);}if(hi-lo>12)continue;
-    const top=R()<0.45?[(R()-0.5)*dd*0.4,(R()-0.5)*ww*0.4,dd*(0.4+R()*0.3),ww*(0.4+R()*0.3),2.8+R()*3.5]:null;
-    HS.push([xx,zz,dd,ww,an,lo-2-c.h-KLZH,hi-c.h-KLZH+st*3.1+0.3,KCL[Math.floor(R()*KCL.length)],R()<0.13?KAC[Math.floor(R()*KAC.length)]:null,R(),R()<0.15?1:R()<0.16?2:0,top]);}
-  KLZ.HS=HS;}
-function klzHouses(...a){return gAll(klzHousesG(...a));}
-function* klzParts(c){(yield*klzHousesG());const R=rng(7801),Y=c.h+KLZH,F=[],EMF=[],D=KLZ.D;
+function* klzParts(c){const R=rng(7801),Y=c.h+KLZH,F=[],EMF=[],D=KLZ.D;
   const mix=(a,b,t)=>lerp3(Array.isArray(a)?a:hx(a),Array.isArray(b)?b:hx(b),clamp(t,0,1)),mul=(a,k)=>(Array.isArray(a)?a:hx(a)).map(v=>clamp(v*k,0,255));
   const face=(v,col,ref)=>{F.push(polyFace(v,col,ref));},efc=(v,col,ref)=>{EMF.push(polyFace(v,col,ref));};
   const gh=(x,z)=>groundH(c.x+x,c.z+z)-Y;
@@ -1655,44 +1643,19 @@ function* klzParts(c){(yield*klzHousesG());const R=rng(7801),Y=c.h+KLZH,F=[],EMF
   const ring=function*(r0,r1,y0,y1,n,col,ref){for(let i=0;i<n;i++){yield;const a0=i/n*6.2832,a1=(i+1)/n*6.2832;face([[Math.cos(a0)*r0,y0,Math.sin(a0)*r0],[Math.cos(a1)*r0,y0,Math.sin(a1)*r0],[Math.cos(a1)*r1,y1,Math.sin(a1)*r1],[Math.cos(a0)*r1,y1,Math.sin(a0)*r1]],typeof col==='function'?col(i):col,ref||[Math.cos(a0)*(r0+r1)/2,Math.min(y0,y1)-5,Math.sin(a0)*(r0+r1)/2]);}};
   // ================= 地面（穴の底・崖の壁と棚・間の土・家並みの土手・まわりの砂の尾根） =================
   {const NA=360,FR=[];for(let k=0;k<=8;k++)FR.push(['f',k/8]);for(let k=1;k<=30;k++)FR.push(['w',k/30]);for(let k=1;k<=8;k++)FR.push(['i',k/8]);for(let k=1;k<=6;k++)FR.push(['b',k/6]);for(let k=1;k<=40;k++)FR.push(['o',k/40]);
-    const rad=(t,q)=>{const rp=klzTab(KLZ.RP,t),ro=klzTab(KLZ.RO,t),ri=ro-150,RF=rp*0.6;return q[0]==='f'?RF*q[1]:q[0]==='w'?RF+(rp-RF)*q[1]:q[0]==='i'?rp+(ri-rp)*q[1]:q[0]==='b'?ri+(ro-ri)*q[1]:ro+(KLZW+60)*q[1];};
+    const rad=(t,q)=>{const rp=klzTab(KLZ.RP,t),ro=klzTab(KLZ.RO,t),ri=ro-150,RF=rp*0.6;return q[0]==='f'?RF*q[1]:q[0]==='w'?RF+(rp-RF)*q[1]:q[0]==='i'?rp+(ri-rp)*q[1]:q[0]==='b'?ri+(ro-ri)*q[1]:ro+(KLZW+60)*Math.pow(q[1],1.6);};
     const V=[];for(let i=0;i<=NA;i++){const t=i/NA*6.2832,col=[];for(const q of FR){yield;const r=rad(t,q),x=Math.cos(t)*r,z=Math.sin(t)*r;col.push([x,gh(x,z)-(q[0]==='o'?2.5+4*Math.min(1,q[1]*6):2.5),z,q[0]]);}V.push(col);}
     for(let i=0;i<NA;i++)for(let j=0;j<FR.length-1;j++){yield;const A=V[i][j],B=V[i+1][j],C=V[i+1][j+1],E=V[i][j+1],kind=FR[j+1][0],y=(A[1]+C[1])/2,sl=Math.abs(C[1]-B[1])/(Math.hypot(C[0]-B[0],C[2]-B[2])||1),rr=R();
       let k;if(kind==='f'){k=mix('#5a4c40','#6a5a4a',rr*0.6+(j%2)*0.3);if(j===4||j===6)k=mix('#7a6a58','#86745e',rr);}
       else if(kind==='w'){const band=((y/13)%1+1)%1,deep=clamp((y+D)/D,0,1);k=sl>0.6?mix(mix('#7a4630','#c0703e',deep),mix('#8a5236','#d88c56',deep),band>0.55?0.9:0.2):mix('#a86e48','#d8a070',deep);if(sl>0.6&&(i%7===0||i%11===3))k=mul(k,0.82);}
       else if(kind==='i')k=mix('#c8804e','#dc9a62',rr);else if(kind==='b')k=mix('#b88e68','#c89c74',rr);else{k=mix('#d89a64','#e4ac74',rr);if(sl>0.12)k=mul(k,0.9);}
       k=mul(k,0.95+R()*0.08);face([A,E,C].map(p=>p.slice(0,3)),k,[A[0],y-40,A[2]]);face([A,C,B].map(p=>p.slice(0,3)),k,[A[0],y-40,A[2]]);}}
-  // ================= 真ん中の塔（タンクの束・管・足場の輪）と、上の冠の輪 =================
-  const FY=-D+1,C0=-24,C1=34,R2=128,R1=90;
-  (yield*cyl(0,0,FY,C0,52,24,'#6a5a4c'));
-  for(let i=0;i<78;i++){const ri=i%3,a=i/26*6.2832+ri*0.12+R()*0.1,rr=[62,95,128][ri]+R()*14,x=Math.cos(a)*rr,z=Math.sin(a)*rr,r=13+R()*11,y0=FY+R()*25,y1=(rr>R2-10?C0+R()*40:C0-4-R()*40),col=['#a87e58','#b88c64','#8e6a4c','#c49a70','#9a7a5e','#b07a50','#8a7060','#c8a07a'][Math.floor(R()*8)];
-    (yield*cyl(x,z,y0,y1,r,14,col,false));for(let s=0;s<4;s++){const yb=y0+(y1-y0)*(0.15+s*0.25);(yield*cyl(x,z,yb,yb+2.2,r+0.8,14,mul(col,0.72),false));}
-    for(let s=0;s<3;s++){const r0=r*Math.cos(s*0.5),r1=r*Math.cos((s+1)*0.5),ya=y1+r*0.45*Math.sin(s*0.5),yb2=y1+r*0.45*Math.sin((s+1)*0.5);for(let q=0;q<14;q++){const a0=q/14*6.2832,a1=(q+1)/14*6.2832;face([[x+Math.cos(a0)*r0,ya,z+Math.sin(a0)*r0],[x+Math.cos(a1)*r0,ya,z+Math.sin(a1)*r0],[x+Math.cos(a1)*r1,yb2,z+Math.sin(a1)*r1],[x+Math.cos(a0)*r1,yb2,z+Math.sin(a0)*r1]],mul(col,1.05),[x,y1,z]);}}}
-  for(let i=0;i<40;i++){const a=R()*6.2832,rr=55+R()*100;(yield*cyl(Math.cos(a)*rr,Math.sin(a)*rr,FY,C0,1.6+R()*1.6,6,'#5a4a3e',false));}
-  for(const yy of[FY+45,FY+105,FY+165]){(yield*ring(48,178,yy,yy,64,'#7a6a5a'));(yield*ring(178,178,yy-3,yy,64,'#5e5044'));(yield*ring(178,178,yy,yy+3.5,64,'#4a4038'));for(let i=0;i<32;i++){const a=i/32*6.2832;(yield*beam([Math.cos(a)*176,yy-30,Math.sin(a)*176],[Math.cos(a)*176,yy,Math.sin(a)*176],1.4,1.4,'#5e5044'));}}
-  for(let i=0;i<18;i++){const a=R()*6.2832,rr=150+R()*25,r=9+R()*7,x=Math.cos(a)*rr,z=Math.sin(a)*rr,yy=[FY+45,FY+105,FY+165][Math.floor(R()*3)],col=['#a87e58','#8e6a4c','#c49a70'][Math.floor(R()*3)];(yield*cyl(x,z,yy,yy+12+R()*14,r,12,col,true));} // 足場の輪の上の低いタンク
-  // 冠の輪（中が空洞、上に足場と小屋）
-  (yield*ring(R2,R2,C0,C1,96,i=>mul(mix('#c8804c','#b87040',(i*7%5)/5),1)));for(let q=0;q<5;q++){const yy=C0+8+q*12;(yield*ring(R2+0.6,R2+0.6,yy,yy+2.5,96,'#8a5634'));}
-  (yield*ring(R1,R2,C1,C1,96,i=>mix('#d49a66','#c88a58',(i*3%4)/4)));(yield*ring(R2,R1,C0,C0,96,'#4a3a2e'));(yield*ring(R1,R1,C1,C0-6,96,'#3a2c24'));
-  (yield*ring(0,R1,C0-6,C0-6,48,'#2a2018'));for(let i=0;i<12;i++){const a=i/12*6.2832;(yield*beam([Math.cos(a)*30,C0-3,Math.sin(a)*30],[Math.cos(a)*R1,C0-3,Math.sin(a)*R1],3,3,'#5a4636'));}
-  (yield*cyl(0,0,C0-6,C0+6,30,16,'#5a4636',true));
-  for(let i=0;i<72;i++){const a=i/72*6.2832,x=Math.cos(a)*(R2-3),z=Math.sin(a)*(R2-3);(yield*beam([x,C1,z],[x,C1+12,z],1.2,1.2,'#5e4a3a'));}
-  for(const yy of[C1+6,C1+12])for(let i=0;i<72;i++){const a0=i/72*6.2832,a1=(i+1)/72*6.2832;(yield*beam([Math.cos(a0)*(R2-3),yy,Math.sin(a0)*(R2-3)],[Math.cos(a1)*(R2-3),yy,Math.sin(a1)*(R2-3)],0.8,0.8,'#6a5444'));}
-  for(let i=0;i<30;i++){const a=R()*6.2832,r=R1+8+R()*(R2-R1-16),x=Math.cos(a)*r,z=Math.sin(a)*r,w=5+R()*6,h=3+R()*5,col=KCL[Math.floor(R()*KCL.length)];const q=[[x-w/2,z-w/2],[x+w/2,z-w/2],[x+w/2,z+w/2],[x-w/2,z+w/2]];for(let k=0;k<4;k++){const A=q[k],B=q[(k+1)%4];face([[A[0],C1,A[1]],[B[0],C1,B[1]],[B[0],C1+h,B[1]],[A[0],C1+h,A[1]]],mul(col,k%2?0.9:1),[x,C1,z]);}face(q.map(p=>[p[0],C1+h,p[1]]),mul(col,0.92),[x,C1,z]);}
-  // ================= 梁（冠から穴のふちへ渡す長い桁と、底へ下りる脚） =================
-  for(let i=0;i<9;i++){const a=i/9*6.2832+0.3+R()*0.2,rp=klzTab(KLZ.RP,a),A=[Math.cos(a)*R2,C0+18,Math.sin(a)*R2],Lx=Math.cos(a)*(rp+40),Lz=Math.sin(a)*(rp+40),B=[Lx,gh(Lx,Lz)+2,Lz];
-    (yield*beam(A,B,4,4,'#9a8a78'));const A2=[A[0],A[1]-9,A[2]],B2=[B[0],B[1]-7,B[2]];(yield*beam(A2,B2,2.4,2.4,'#7a6c5e'));
-    const n=Math.floor(Math.hypot(B[0]-A[0],B[2]-A[2])/22);for(let s=0;s<n;s++){const f0=s/n,f1=(s+1)/n,P=(X,Y,f)=>[X[0]+(Y[0]-X[0])*f,X[1]+(Y[1]-X[1])*f,X[2]+(Y[2]-X[2])*f];(yield*beam(P(A,B,f0),P(A2,B2,f1),1.2,1.2,'#6a5c50'));(yield*beam(P(A,B,f0),P(A2,B2,f0),1.2,1.2,'#6a5c50'));}
-    if(i%2===0){const b=[Math.cos(a)*(R2+10),C0,Math.sin(a)*(R2+10)],fr=klzTab(KLZ.RP,a)*0.55,e=[Math.cos(a)*fr,FY+2,Math.sin(a)*fr];(yield*beam(b,e,3,3,'#7a6c5e'));}}
-  for(let i=0;i<8;i++){const a=i/8*6.2832+0.15,x=Math.cos(a)*(R2+12),z=Math.sin(a)*(R2+12);(yield*beam([x,FY,z],[x,C1+30+R()*25,z],2,2,'#8a7a6a'));}
+  // ================= 塔・家・広場・金網・バリケード（形は js/klazo-town.js） =================
+  const TL={face,efc,beam,cyl,ring,gh,mix,mul},FY=-D+1,PLN=(yield*klzPlanG());hsBegin(c);(yield*kzTower(c,TL));(yield*kzHouses(c));(yield*kzPlaza(c,TL));(yield*kzFence(c,TL));hsEnd(c);
   // 底の不思議な磁場（うす紫の光の輪）と底の小屋・機械
   {const N=96;let y=FY;for(const[r0,r1]of[[196,204],[232,236]])for(let i=0;i<N;i++){y=-D+2*Math.floor(r0/45)-1.6;if(r0>200&&i%3===0)continue;const a0=i/N*6.2832,a1=(i+1)/N*6.2832;efc([[Math.cos(a0)*r0,y,Math.sin(a0)*r0],[Math.cos(a1)*r0,y,Math.sin(a1)*r0],[Math.cos(a1)*r1,y,Math.sin(a1)*r1],[Math.cos(a0)*r1,y,Math.sin(a0)*r1]],'#a888f0',[0,y-5,0]);}
     for(let i=0;i<40;i++){const a=R()*6.2832,r=185+R()*60,x=Math.cos(a)*r,z=Math.sin(a)*r,h=3+R()*7,w=1+R()*1.5;y=gh(x,z)-2.5;efc([[x-w,y,z],[x+w,y,z],[x,y+h,z]],'#c0a8ff',[x,y-5,z]);efc([[x,y,z-w],[x,y,z+w],[x,y+h,z]],'#c0a8ff',[x,y-5,z]);}} // 底の不思議な磁場：うす紫の光の輪と、地面から突き出た光る結晶
   for(let i=0;i<70;i++){const a=R()*6.2832,r=150+R()*130,x=Math.cos(a)*r,z=Math.sin(a)*r,y=gh(x,z),w=4+R()*7,d=4+R()*7,h=2.5+R()*5,col=mix('#6a5a4a','#8a7a66',R());const q=[[x-d/2,z-w/2],[x+d/2,z-w/2],[x+d/2,z+w/2],[x-d/2,z+w/2]];for(let k=0;k<4;k++){yield;const A=q[k],B=q[(k+1)%4];face([[A[0],y-1,A[1]],[B[0],y-1,B[1]],[B[0],y+h,B[1]],[A[0],y+h,A[1]]],mul(col,k%2?0.88:1),[x,y,z]);}face(q.map(p=>[p[0],y+h,p[1]]),mul(col,0.9),[x,y,z]);}
-  // ================= 家（白っぽい箱、平らな屋根、ときどき屋上の緑・赤い屋根・2段目の小屋、暗い窓） =================
-  hsBegin(c);{const KA=['#b8603a','#4f7a86','#c8a04a','#7a8a4a','#8a5a48'];
-  for(const[u,v,d,w,an,y0,y1,cc,acc,rr]of KLZ.HS){yield;const e=(rr*613.1)%1,tn=e<0.45?0:e<0.75?2:e<0.88?1:3;hsSeat(c,'klz',c.x+u,c.z+v,an+tn*Math.PI/2,tn%2?w:d,tn%2?d:w,Math.max(3.4,y1-y0-2.6),hx(cc).map((v,i)=>Math.min(255,v*(0.96+rr*0.1)*[1.06,0.98,0.84][i])),acc||KA[Math.floor(rr*KA.length)],rr);}}
-  hsEnd(c);
   // ================= 門（谷の両側の地面から地面へ低く広く渡るアーチ。鉄のパイプを組んだ骨組み。作者の指示 2026-12-18「こんな感じのカーブにして、鉄のパイプや金属の構造で作って」。飾りや塔はなし） =================
   {const pipe=function*(A,B,r,col,n){n=n||6;const dx=B[0]-A[0],dy=B[1]-A[1],dz=B[2]-A[2],L=Math.hypot(dx,dy,dz)||1,u=[dx/L,dy/L,dz/L],h=Math.abs(u[1])<0.9?[0,1,0]:[1,0,0];
       let a=[u[1]*h[2]-u[2]*h[1],u[2]*h[0]-u[0]*h[2],u[0]*h[1]-u[1]*h[0]];const al=Math.hypot(...a);a=a.map(v=>v/al);const b=[u[1]*a[2]-u[2]*a[1],u[2]*a[0]-u[0]*a[2],u[0]*a[1]-u[1]*a[0]];
@@ -1710,7 +1673,7 @@ function* klzParts(c){(yield*klzHousesG());const R=rng(7801),Y=c.h+KLZH,F=[],EMF
         const q=[P(sv-9,-9,0),P(sv+9,-9,0),P(sv+9,9,0),P(sv-9,9,0)];for(let i=0;i<4;i++){const a=q[i],b=q[(i+1)%4];face([[a[0],fy-6,a[2]],[b[0],fy-6,b[2]],[b[0],fy+3,b[2]],[a[0],fy+3,a[2]]],'#8a7a6a',[cx,fy-10,cz]);}face(q.map(p=>[p[0],fy+3,p[2]]),'#9a8a78',[cx,fy-10,cz]); // 足もとの土台
         for(let qq=0;qq<4;qq++)(yield*pipe([A[qq][0],fy+2,A[qq][2]],A[qq],1.2,RD,8));}}}
   // 家並みの上の細い竿とアンテナ
-  for(let i=0;i<60;i++){const h=KLZ.HS[Math.floor(R()*KLZ.HS.length)];if(!h)break;const x=h[0],z=h[1],y=h[6],H=22+R()*50;(yield*beam([x,y,z],[x,y+H,z],0.9,0.9,'#6a5a4c'));(yield*beam([x-3,y+H-4,z],[x+3,y+H-4,z],0.5,0.5,'#6a5a4c'));if(R()<0.4)efc([[x-0.8,y+H,z],[x+0.8,y+H,z],[x+0.8,y+H+1.6,z],[x-0.8,y+H+1.6,z]],'#ff6040',[x,y+H-5,z]);}
+  (yield*kzPoles(c,TL,PLN.H));
   // ================= 世界の位置へ動かして、形に分ける =================
   const T=f=>{f.v=f.v.map(p=>[p[0]+c.x,p[1]+Y,p[2]+c.z]);f.fc=[f.fc[0]+c.x,f.fc[1]+Y,f.fc[2]+c.z];};
   (yield*gEach1(F,T));(yield*gEach1(EMF,T));const Q=[],chunk=function*(L,o){let cur=[],n=0;for(const f of L){yield;if(n+f.v.length>60000){Q.push(partOf(cur,o));cur=[];n=0;}cur.push(f);n+=f.v.length;}if(cur.length)Q.push(partOf(cur,o));};

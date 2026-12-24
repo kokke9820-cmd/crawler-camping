@@ -33,6 +33,7 @@ function ldCol(x,z,t,h,ny,S){if(t===255){const d=clamp(-lakeSDw(x,z)/500,0,1);re
     if(TAL.c){const tk=1-smooth01((Math.hypot(x-TAL.c.x,z-TAL.c.z)-1900)/700);if(tk>0)base=lerp3(base,[206,152,100],tk*0.9);}}
   // チャルカムの湖のまわり：岸に近いほど草の緑が混ざる
   if(CHL.c&&Math.hypot(x-CHL.c.x,z-CHL.c.z)<6200){const sd=lakeSDw(x,z);if(sd>0&&sd<900){const k=(1-sd/900)*clamp(0.55+fbm(x/90,z/90,913,3)*1.5,0,1);base=lerp3(base,[134,146,78],k*0.75);}}
+  if(KLZ.c)base=klzCol(x,z,base); // クラーゾの穴の暗い底と、赤い土
   {const f=chkField(x,z)||(S>24?null:gpAt(x,z)); /* 泉や広場の色は、粗い輪（96m以上）では使わない（1点が大きな帯に広がるため） */if(f)return(S>24&&f[2]?lerp3(base,lerp3(f[0],[116,140,66],0.6),f[1]*0.8)/* チャルカムの畑は大きくまとまっているので、遠くは平均の緑で見せる */:lerp3(base,f[0],Math.min(1,f[1])*(S>24?0.28:1))).map(c=>c/255);}
   if(MAP.mkg){const sl=rkSoil(x,z);if(sl)base=lerp3(base,sl[0],sl[1]);}
   let v=1+fbm(x/420,z/420,331,2)*0.09;
