@@ -93,3 +93,18 @@ function* talWhite(c,face,efc,ghT){const A=TAL.a0,ca=Math.cos(A),sa=Math.sin(A),
     else if(k==='d'){const r=Math.min(ax,az)*.9,D=(i,j)=>{const f=Math.cos(j/5*Math.PI/2),p=pt(i,top);return[x+(p[0]-x)*f,top+r*Math.sin(j/5*Math.PI/2),z+(p[2]-z)*f];};for(let j=0;j<5;j++)for(let i=0;i<N;i++)face(j<4?[D(i,j),D(i+1,j),D(i+1,j+1),D(i,j+1)]:[D(i,j),D(i+1,j),D(i,5)],j===1?BN:W[i%4===0?1:0],cen(top-6));}
     else{face(un.map((_,i)=>pt(i,top)),'#e8eef4',cen(lo));for(let i=0;i<N;i++){face([pt(i,top),pt(i+1,top),pt(i+1,top+1.6),pt(i,top+1.6)],W[0],cen(top));face([pt(i,top,-1),pt(i+1,top,-1),pt(i+1,top+1.6,-1),pt(i,top+1.6,-1)],W[1],(p=>[p[0]*2-x,top,p[2]*2-z])(pt(i,top)));face([pt(i,top+1.6),pt(i+1,top+1.6),pt(i+1,top+1.6,-1),pt(i,top+1.6,-1)],'#fafcff',cen(lo));}}
     if(H>60&&k!=='s'){const y=k==='d'?top+Math.min(ax,az)*.9-.5:top,h=H*.17,s=.45,Q=[[-s,-s],[s,-s],[s,s],[-s,s]];for(let i=0;i<4;i++){const a=Q[i],b=Q[(i+1)%4];face([[x+a[0],y,z+a[1]],[x+b[0],y,z+b[1]],[x+b[0],y+h,z+b[1]],[x+a[0],y+h,z+a[1]]],'#8a929c',[x,y+h/2,z]);}for(let i=0;i<4;i++){const a=Q[i],b=Q[(i+1)%4];efc([[x+a[0]*1.6,y+h,z+a[1]*1.6],[x+b[0]*1.6,y+h,z+b[1]*1.6],[x+b[0]*1.6,y+h+1.6,z+b[1]*1.6],[x+a[0]*1.6,y+h+1.6,z+a[1]*1.6]],'#ff5040',[x,y+h+.8,z]);}}}}
+
+// ---- 洞窟の岩山の上の街（作者の指示 2026-12-24「空いてるこのスペースも高低ある建物で街を作る」） ----
+// 岩山の上の面（洞窟の所は地面をくりぬいてあるので、地面ではなく岩の上に建てる）。形は map.js の洞窟の上の面と同じ
+// 洞窟の岩の屋根がかぶさる所。ここは地面をくりぬいてあり、地面に建てると家が屋根の下に埋まって空き地に見える。丘の家は建てず、屋根の上に talRockTown が建てる
+function talRockZone(s,l,hl){return s>-150&&s<16&&(talRockP(s,l)>hl-1||s>-TCV.DEEP-56&&Math.abs(l)<TCV.W+56);}
+function talOnRock(x,z){const[s,l]=talCave(x,z);return Math.abs(l)<100&&talRockZone(s,l,talHillM(Math.hypot(x-TAL.c.x,z-TAL.c.z),x,z));}
+function* talRockTown(c,KC,tac){const B=TAL.B,dx=B.ax-c.x,dz=B.az-c.z,L=Math.hypot(dx,dz),ux=dx/L,uz=dz/L,F=TALB.RH+TCV.F,R=rng(5511),W=TCV.W;
+  const G=(X,Z)=>{const [s,l]=talCave(X,Z);return c.h+Math.max(talHillM(Math.hypot(X-c.x,Z-c.z),X,Z)+2,talRockP(s,l));},fr=l=>6-.4*Math.max(0,Math.abs(l)-W-10);
+  for(let s=0;s>-152;s-=10.5)for(let l=-94;l<=94;l+=10.5){yield;const S=s+(R()-.5)*4,Q=l+(R()-.5)*4,x=c.x+ux*(F+S)-uz*Q,z=c.z+uz*(F+S)+ux*Q,hl=talHillM(Math.hypot(x-c.x,z-c.z),x,z),e=R(),v=R();
+    if(!talRockZone(S,Q,hl))continue; // ここから外は丘の家
+    if(S>fr(Q)-14||Math.abs(Q)<W+8&&S>-17||Math.abs(Q)>talRockW(S)-7)continue;if(e<.04||talWhiteAt(x-c.x,z-c.z,7))continue;
+    const an=Math.atan2(uz,ux)+Math.sign(Q)*Math.min(.5,Math.abs(Q)/160)+(R()-.5)*.35,back=clamp(-S/150,0,1);
+    if(e<.13){hsSeat(c,'talt',x,z,an,6.5,6.5,15+R()*17,KC[Math.floor(R()*KC.length)],tac(),R(),{G});continue;}
+    const n=v<.34?1+Math.floor(R()*2):v<.8?3+Math.floor(R()*2):5+Math.floor(R()*(2+back*2)),big=n>3; // 低い家・中くらい・高い家を混ぜる
+    hsSeat(c,'tal',x,z,an,big?10+R()*4:8+R()*4,big?10+R()*4:8+R()*5,n*3.2+.4,KC[Math.floor(R()*KC.length)],tac(),R(),{G});}}
