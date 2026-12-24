@@ -2708,22 +2708,14 @@ function buildVehicle0(){
     if(o.t==='stairs'&&o.lv+1<NLV){const s=stairInfo(o);const k=o.lv+1;
       for(const [i,j] of tilesOf(o))for(const [dx,dz] of DIR4){const ni=i+dx,nj=j+dz;if(HOLES.has(NID(k,ni,nj)))continue;if(ni===s.xi&&nj===s.xj)continue;if(!surf(k,i,j))continue;
         if(surf(k,ni,nj))railing(lv[k].nw,edgeGeo(ni,nj,-dx,-dz),lvY(k));}}
-    if(o.t==='elevator'){const ls=o._shaft||[o.lv];for(const k of ls){const y0=lvY(k);const x0=o.i-L/2,z0=o.j-W/2;
-        for(const [a,b] of[[0,0],[1,0],[0,1],[1,1]])lv[k].nw.push(boxPart(x0+a-0.05+(a?-0.02:0.02),y0,z0+b-0.05+(b?-0.02:0.02),x0+a+0.05+(a?-0.02:0.02),y0+CABH,z0+b+0.05+(b?-0.02:0.02),'#4a5a60'));
-        lv[k].nw.push(boxPart(x0,y0+CABH-0.08,z0,x0+1,y0+CABH,z0+1,'#3e4a50'));
-        const gp=partOf([polyFace([[x0+0.04,y0+0.1,z0+0.04],[x0+0.96,y0+0.1,z0+0.04],[x0+0.96,y0+CABH-0.1,z0+0.04],[x0+0.04,y0+CABH-0.1,z0+0.04]],'#7aa0b0',[x0+0.5,y0+1,z0+0.5])],{});
-        addLines(gp,null,[x0+0.5,y0+1,z0],[[[x0+0.5,y0,z0+0.5],[x0+0.5,y0+CABH,z0+0.5]]],'rgba(20,20,20,0.6)',1);lv[k].nw.push(gp);}}
+    if(o.t==='elevator'){const ls=o._shaft||[o.lv];for(const k of ls)rmShaft(p=>lv[k].nw.push(p),o.i-L/2,lvY(k),o.j-W/2,k,ls,o.id);}   // 囲いの形は js/room-std.js
     const _up=o.lv+1<NLV?lv[o.lv+1].nw:null,_u0=_up?_up.length:0;
     if(o.t==='ladder'&&o.lv+1<NLV)ladderTop(o,lv[o.lv+1].nw);
     if(o.t==='hatch'&&o.lv+1<NLV){const y0=lvY(o.lv+1),x0=o.i-L/2,z0=o.j-W/2;
       lv[o.lv+1].nw.push(boxPart(x0+0.1,y0,z0+0.1,x0+0.9,y0+0.12,z0+0.9,'#5c5942'));lv[o.lv+1].nw.push(boxPart(x0+0.1,y0+0.12,z0+0.84,x0+0.9,y0+0.86,z0+0.9,'#6e6a4c'));}
     // 屋根の上に出る装備
     if(o.lv+1<NLV&&surf(o.lv+1,Math.floor(c[0]),Math.floor(c[1]))===3){const top=lvY(o.lv+1),G=lv[o.lv+1].nw;
-      if(o.t==='lookout'){G.push(boxPart(wp[0]-0.07,top,wp[1]-0.07,wp[0]+0.07,top+2.4,wp[1]+0.07,'#6a6644'));
-        G.push(boxPart(wp[0]-0.6,top+2.4,wp[1]-0.6,wp[0]+0.6,top+2.5,wp[1]+0.6,'#6e6a4c'));
-        const rl=partOf([]);const Y=top+2.85,B=top+2.5,a=wp[0],b=wp[1],r=0.58;
-        addLines(rl,null,[a,top+2.7,b],[[[a-r,Y,b-r],[a+r,Y,b-r]],[[a+r,Y,b-r],[a+r,Y,b+r]],[[a+r,Y,b+r],[a-r,Y,b+r]],[[a-r,Y,b+r],[a-r,Y,b-r]],[[a-r,B,b-r],[a-r,Y,b-r]],[[a+r,B,b-r],[a+r,Y,b-r]],[[a+r,B,b+r],[a+r,Y,b+r]],[[a-r,B,b+r],[a-r,Y,b+r]]],'rgba(30,28,20,0.9)',1.4);
-        rl.cx=a;rl.cy=top+2.7;rl.cz=b;G.push(rl);G.push(boxPart(a+0.25,top+2.5,b+0.2,a+0.5,top+2.72,b+0.45,'#fff0b0',{em:1,glow:0.6}));G.push(boxPart(a-0.03,top+2.5,b-0.03,a+0.03,top+3.6,b+0.03,'#2e2c26'));}
+      if(o.t==='lookout')rmLookTop(p=>{p.item=o.id;G.push(p);},wp[0],wp[1],top);   // 屋根の上の見張り台は js/room-std.js
       if(o.t==='engine'){for(const dz of[-0.3,0.3]){G.push(prismY(wp[0]+0.6,wp[1]+dz,0.18,top,top+1.8,8,'#3e3c34'));G.push(prismY(wp[0]+0.6,wp[1]+dz,0.22,top+1.6,top+1.8,8,'#2e2c26'));}G.push(boxPart(wp[0]-1.2,top,wp[1]-0.7,wp[0]+0.1,top+0.35,wp[1]+0.7,'#5a5a4c'));}
       if(o.t==='generator'){G.push(prismY(wp[0],wp[1],0.14,top,top+1.3,8,'#3e3c34'));G.push(prismY(wp[0],wp[1],0.18,top+1.15,top+1.3,8,'#2e2c26'));}
       if(o.t==='tank'){G.push(prismY(wp[0],wp[1],0.38,top,top+0.55,10,'#4a7a9a',{top:'#5a8aaa'}));}
