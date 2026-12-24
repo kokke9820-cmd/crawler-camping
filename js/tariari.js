@@ -48,7 +48,8 @@ function* talBridge(c,face,ghT){const B=TAL.B,L=B.L,bx=B.ax-c.x,bz=B.az-c.z,ux=B
   const ST=hx('#bca68c'),DK=hx('#9a8670'),mu=(a,k)=>a.map(v=>clamp(v*k,0,255)),gm=(s,v)=>{const p=P(s,v,0);return ghT(p[0],p[2]);};
   const n=Math.round(L/110),SP=L/n;
   // 道・手すり壁・帯石
-  for(let k=0;k<n*4;k++){yield;const a=L*k/(n*4),b=L*(k+1)/(n*4),m=(a+b)/2,ref=P(m,0,-30);face([P(a,-HW,.05),P(a,HW,.05),P(b,HW,.05),P(b,-HW,.05)],'#8c7660',ref);face([P(a,-HW,DB),P(b,-HW,DB),P(b,HW,DB),P(a,HW,DB)],mu(ST,.6),P(m,0,30));
+  const SQ=(()=>{for(let s=20;s<120;s++)if(Math.hypot(bx+ux*s,bz+uz*s)>TTW.R)return s;return 0;})(); // 護岸のふち。ここから街の側は広場（js/tariari-town.js）なので、橋の道と手すりは描かない
+  for(let k=0;k<n*4;k++){yield;const a=Math.max(SQ,L*k/(n*4)),b=L*(k+1)/(n*4),m=(a+b)/2,ref=P(m,0,-30);if(b<=SQ+.1)continue;face([P(a,-HW,.05),P(a,HW,.05),P(b,HW,.05),P(b,-HW,.05)],'#8c7660',ref);face([P(a,-HW,DB),P(b,-HW,DB),P(b,HW,DB),P(a,HW,DB)],mu(ST,.6),P(m,0,30));
     for(const g of[-1,1]){const v=g*HW,w=(q,y0,y1,col,rf)=>face([P(a,q,y0),P(b,q,y0),P(b,q,y1),P(a,q,y1)],col,rf),inn=P(m,0,-3);w(v,DB,1.4,ST,inn);w(v-g*.9,.05,1.4,mu(ST,.9),P(m,g*40,1));face([P(a,v,1.4),P(b,v,1.4),P(b,v-g*.9,1.4),P(a,v-g*.9,1.4)],mu(ST,1.06),ref);
       const o=v+g*1.1;w(o,-1.4,-.2,DK,inn);face([P(a,v,-.2),P(b,v,-.2),P(b,o,-.2),P(a,o,-.2)],mu(DK,1.1),ref);face([P(a,v,-1.4),P(b,v,-1.4),P(b,o,-1.4),P(a,o,-1.4)],mu(DK,.6),P(m,0,30));}}
   // 橋脚：下ほど太い。約60mごとに帯石
@@ -80,20 +81,6 @@ const TWB=[
   // 裏側と、山へ続く尾根の街
   [-70,-150,11,11,68,'r',0],[-92,-132,11,8,42,'s',3.6],[40,-190,12,9,54,'b',4.6],[210,-150,10,10,72,'d',0],[430,60,12,12,92,'r',0],[452,38,11,8,58,'s',.2],[560,-160,11,9,64,'b',4.8],[470,190,10,10,56,'d',0],[590,-20,13,11,78,'s',.1],[606,8,9,9,48,'r',0]];
 function talWhiteAt(x,z,m){const c=TAL.c,[o,t]=talLoc(c.x+x,c.z+z);for(const b of TWB)if(Math.hypot(o-b[0],t-b[1])<Math.max(b[2],b[3])+m)return true;return false;}
-function* talWhite(c,face,efc,ghT){const A=TAL.a0,ca=Math.cos(A),sa=Math.sin(A),W=['#f0f4f8','#dfe6ee'],BN='#c4ccd8',GL='#5a6470';let sd=71;const R=()=>{sd=(sd*16807)%2147483647;return sd/2147483647;};
-  for(const [o,t,ax,az,H,k,ro] of TWB){yield;const x=ca*o-sa*t,z=sa*o+ca*t,rot=A+ro,cr=Math.cos(rot),sr=Math.sin(rot),rd=k==='r'||k==='d',N=16,un=[];
-    for(let i=0;i<N;i++){const a=(i+.5)/N*Math.PI*2,p=rd?1:.42,e=v=>Math.sign(v)*Math.pow(Math.abs(v),p);un.push([e(Math.cos(a)),e(Math.sin(a))]);}
-    const g=un.map(u=>{const a=u[0]*ax,b=u[1]*az;return ghT(x+a*cr-b*sr,z+a*sr+b*cr);}),lo=Math.min(...g)-3,hi=Math.max(...g),top=hi+H,tp=k==='r'?.3:k==='l'?.06:.16;
-    const pt=(i,y,ex)=>{const u=un[(i+N)%N],f=1-tp*clamp((y-lo)/(top-lo),0,1),a=u[0]*(ax*f+(ex||0)),b=u[1]*(az*f+(ex||0));return[x+a*cr-b*sr,y,z+a*sr+b*cr];},cen=y=>[x,y,z];
-    const cut=i=>k==='s'?top-(un[(i+N)%N][0]*.5+.5)*Math.min(H*.34,ax*2.2):top,ns=Math.max(1,Math.round(H/20)),bt=Math.min(...un.map((_,i)=>cut(i)));
-    for(let q=0;q<ns;q++){yield;const y0=lo+(bt-lo)*q/ns,y1=lo+(bt-lo)*(q+1)/ns,m=(y0+y1)/2;for(let i=0;i<N;i++){face([pt(i,y0),pt(i+1,y0),pt(i+1,y1),pt(i,y1)],W[i%3===0?1:0],cen(m));
-        face([pt(i,y1-1.2,.7),pt(i+1,y1-1.2,.7),pt(i+1,y1,.7),pt(i,y1,.7)],BN,cen(y1));face([pt(i,y1),pt(i+1,y1),pt(i+1,y1,.7),pt(i,y1,.7)],'#e8eef4',cen(y1-20));
-        if(y0>hi-4&&R()<.42){const a=pt(i,m,.25),b=pt(i+1,m,.25),l=(s,y)=>[a[0]+(b[0]-a[0])*s,y,a[2]+(b[2]-a[2])*s];face([l(.4,m-2.6),l(.6,m-2.6),l(.6,m+2.6),l(.4,m+2.6)],GL,cen(m));}}}
-    if(k==='s'){for(let i=0;i<N;i++){const a=cut(i),b=cut(i+1);if(a>bt+.05||b>bt+.05)face([pt(i,bt),pt(i+1,bt),pt(i+1,b),pt(i,a)],W[i%3===0?1:0],cen(bt));}face(un.map((_,i)=>pt(i,cut(i))),'#e8eef4',cen(lo));}
-    else if(k==='d'){const r=Math.min(ax,az)*.9,D=(i,j)=>{const f=Math.cos(j/5*Math.PI/2),p=pt(i,top);return[x+(p[0]-x)*f,top+r*Math.sin(j/5*Math.PI/2),z+(p[2]-z)*f];};for(let j=0;j<5;j++)for(let i=0;i<N;i++)face(j<4?[D(i,j),D(i+1,j),D(i+1,j+1),D(i,j+1)]:[D(i,j),D(i+1,j),D(i,5)],j===1?BN:W[i%4===0?1:0],cen(top-6));}
-    else{face(un.map((_,i)=>pt(i,top)),'#e8eef4',cen(lo));for(let i=0;i<N;i++){face([pt(i,top),pt(i+1,top),pt(i+1,top+1.6),pt(i,top+1.6)],W[0],cen(top));face([pt(i,top,-1),pt(i+1,top,-1),pt(i+1,top+1.6,-1),pt(i,top+1.6,-1)],W[1],(p=>[p[0]*2-x,top,p[2]*2-z])(pt(i,top)));face([pt(i,top+1.6),pt(i+1,top+1.6),pt(i+1,top+1.6,-1),pt(i,top+1.6,-1)],'#fafcff',cen(lo));}}
-    if(H>60&&k!=='s'){const y=k==='d'?top+Math.min(ax,az)*.9-.5:top,h=H*.17,s=.45,Q=[[-s,-s],[s,-s],[s,s],[-s,s]];for(let i=0;i<4;i++){const a=Q[i],b=Q[(i+1)%4];face([[x+a[0],y,z+a[1]],[x+b[0],y,z+b[1]],[x+b[0],y+h,z+b[1]],[x+a[0],y+h,z+a[1]]],'#8a929c',[x,y+h/2,z]);}for(let i=0;i<4;i++){const a=Q[i],b=Q[(i+1)%4];efc([[x+a[0]*1.6,y+h,z+a[1]*1.6],[x+b[0]*1.6,y+h,z+b[1]*1.6],[x+b[0]*1.6,y+h+1.6,z+b[1]*1.6],[x+a[0]*1.6,y+h+1.6,z+a[1]*1.6]],'#ff5040',[x,y+h+.8,z]);}}}}
-
 // ---- 洞窟の岩山の上の街（作者の指示 2026-12-24「空いてるこのスペースも高低ある建物で街を作る」） ----
 // 岩山の上の面（洞窟の所は地面をくりぬいてあるので、地面ではなく岩の上に建てる）。形は map.js の洞窟の上の面と同じ
 // 洞窟の岩の屋根がかぶさる所。ここは地面をくりぬいてあり、地面に建てると家が屋根の下に埋まって空き地に見える。丘の家は建てず、屋根の上に talRockTown が建てる
