@@ -44,9 +44,7 @@ function smDraw(){const q=smState();if(!q){if(SMK.el)SMK.el.style.display='none'
   // 鉱脈の印・箱の印・操作のボタンに重なるときは、下か横へよける
   const hit=r=>r&&r.width&&x+48>r.left&&x-48<r.right&&y+54>r.top&&y-32<r.bottom;for(let n=0;n<3;n++)for(const id of['omPin','omBox','dpad','minimap','bDriveCam','bCamV']){const o=document.getElementById(id);if(!o||!o.offsetParent&&getComputedStyle(o).position!=='fixed')continue;const r=o.getBoundingClientRect();if(!hit(r))continue;if(id==='omBox'&&r.bottom+36<innerHeight-60)y=r.bottom+36;else x=r.left+r.width/2<innerWidth/2?Math.min(innerWidth-48,r.right+54):Math.max(48,r.left-54);}
   e.style.transform=`translate(${Math.round(x)}px,${Math.round(y)}px)`;}
-{const _o=drawOverlay;drawOverlay=function(){const r=_o.apply(this,arguments);smDraw();smGot();return r;};}
-// 初めて自前の炉を持って出発したとき（序盤の大きな目標。作者の指示 2026-12-24）
-function smGot(){if(!DRIVE.on||BUILDMODE||TESTMODE||CITYUI.open||typeof TOUR!=='undefined'&&TOUR.on||ECO&&ECO.sm&&ECO.sm.got||!smRate())return;smEco().got=1;ecSave();setTimeout(()=>toast('自前の炉を手に入れました！ 掘った鉱石を、旅をしながらインゴットにできます'),900);}
+{const _o=drawOverlay;drawOverlay=function(){const r=_o.apply(this,arguments);smDraw();return r;};}
 {const _s=stopDrive;stopDrive=function(){const r=_s.apply(this,arguments);smDraw();return r;};}
 /* ---- 街の炉の画面（たまに開く都市の画面なので「雰囲気重視」。配置は作者が選んだ案1） ---- */
 const SMU={k:null,t:0,step:-1,go:0,el:null};
