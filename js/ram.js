@@ -4,6 +4,7 @@
    ・形は js/ram-art.js（RMART）。CFG.bs の表面の部品（e＝'tAtt_rm_<種類>'）なので、選ぶ・動かす・回す・倍率・鏡写し・撤去・塗装・透けた姿は前からの仕組みのまま
    ・いつも車両の前を向く。前を向いた面だけに付く。動く所（ドリル・あご・槌・ローラー）は VS.rot の1つとして描く（e.rm）
    ・ぶつかる働き：相手の車両との当たり判定を、丸から箱に変えた（rmTouch）。威力は、ぶつかる速さ×ラムの強さ×重さの差。ラムがないとお互いに傷む
+   ・働くのは、前を向いていて、先が車体より前に出ているラムだけ（rmOn）。小さくしたラムは、守りも小ささに合わせて減る（rmG）
    ・数字（d 威力・p 貫く力 mm・g 自分の傷みを減らす割合・kb はね飛ばす強さ・hp 耐久・wt 重さ t・arm 前の装甲に足す厚さ mm・tk 当て続けたときの威力）は全部仮。35km/h でぶつかったときを1倍とする */
 const RMK={
  tusk:{n:'機械の象の牙',sm:'つり合い型',d:44,p:140,g:.65,kb:1.15,hp:110,wt:1.3,arm:18},
@@ -16,6 +17,8 @@ const RMK={
  roll:{n:'とげのローラー',sm:'当て続けて削る',d:18,p:75,g:.7,kb:.5,hp:130,wt:1.7,arm:24,tk:6,tp:80}};
 const rmK=s=>{const m=/^tAtt_rm_(\w+)$/.exec(s&&s.e||'');return m&&RMK[m[1]]?m[1]:null;},rmTool=()=>rmK({e:tool});
 for(const k in RMK){const hid=(o,n,v)=>Object.defineProperty(o,n,{value:v,enumerable:false,writable:true,configurable:true});hid(ATTS,'rm_'+k,{name:RMK[k].n,band:'mid',wt:0});hid(EDGET,'tAtt_rm_'+k,{name:RMK[k].n,layer:'att',st:'rm_'+k,tabs:[],ext:1});}
+// 傷みを減らす割合：小さくすると減る。大きくしても元の割合まで
+const rmG=(K,z)=>K.g*Math.min(1,z);
 /* ---- 組み立て ---- */
 let RMSINK=null;
 {const _a=attBuild;attBuild=function(out,ty,S,H,lc){const k=/^rm_/.test(ty)&&ty.slice(3);if(!k||!RMART[k])return _a.apply(this,arguments);
@@ -43,45 +46,59 @@ let RMT0=0;
 /* ---- 付ける：前を向いた面だけ。向きはいつも車両の前 ---- */
 const rmFwd=n=>norm(n)[0]*FRONT>.25;
 function rmPut(P,e,keep){const s=Object.assign({wl:1,P:P.map(r3),N:[FRONT,0,0],e},keep||{});s.e=e;return s;}
+// 新しく付ける：そこが大型ブロックなら、ブロックに付ける（ブロックと一緒に動く・消える）
+let rmEnt0=null;
+function rmNew(P,e){if(rmEnt0)for(const p of VS_BK){if(p.bk==null||!CFG.bk||!CFG.bk[p.bk])continue;const h=rayHit([p],[P[0]+FRONT*.06,P[1],P[2]],[-FRONT,0,0]);if(h&&h.t<.12){const s=rmEnt0('bk',{k:p.bk,P,n:[FRONT,0,0]},{e});if(s)return s;}}return rmPut(P,e);}
 // 前が見えていないときは、正面からの視点にする
 function rmLook(){if(Math.sin(cam.yaw)*FRONT<.35)setView('front');}
 function rmPlace(P){CFG.bs=Array.isArray(CFG.bs)?CFG.bs:[];if(CFG.bs.length>=400){toast('表面の部品は400までです');return false;}
-  const snap=snapshot(),k=rmTool();if(Math.abs(P[2])<.18)P=[P[0],P[1],0];CFG.bs.push(rmPut(P,tool));const two=symOn()&&P[2]!==0;if(two)CFG.bs.push(Object.assign(rmPut([P[0],P[1],-P[2]],tool),{mx:1}));
-  history.push(snap);if(history.length>60)history.shift();redoStack=[];changed(true);const q=CFG.bs.length-(two?2:1);pickTool('select');SELS={q};showSel();buildPalette();rmLook();toast(`「${RMK[k].n}」を${two?'左右に':''}付けました。運転して相手にぶつかると攻撃します`);return true;}
+  const snap=snapshot(),k=rmTool();if(Math.abs(P[2])<.18)P=[P[0],P[1],0];CFG.bs.push(rmNew(P,tool));const two=symOn()&&P[2]!==0;if(two)CFG.bs.push(Object.assign(rmNew([P[0],P[1],-P[2]],tool),{mx:1}));
+  history.push(snap);if(history.length>60)history.shift();redoStack=[];changed(true);const q=CFG.bs.length-(two?2:1);pickTool('select');SELS={q};showSel();buildPalette();toast(rmOn(CFG.bs[q])===false?`「${RMK[k].n}」を付けましたが、先が車体より前に出ていないので働きません。もっと前へ動かしてください`:`「${RMK[k].n}」を${two?'左右に':''}付けました。運転して相手にぶつかると攻撃します`);return true;}
 // 車両のいちばん前の、真ん中の面
 function rmFront(){const ps=bodyParts().concat(VS_BK.filter(p=>p.bk!=null));let best=null;for(let y=Math.max(.45,FY-.55);y<=FY+.75;y+=.1)for(const z of[0,.3,-.3]){const h=rayHit(ps,[FRONT*(L/2+12),y,z],[-FRONT,0,0]);if(!h)continue;const x=h.P[0]*FRONT,c=x-Math.abs(y-FY-.05)*.25;if(!best||c>best.c+.01)best={c,P:[h.P[0],y,0]};}return best&&best.P;}
 {const _t=bsTap;bsTap=function(sx,sy){if(!rmTool())return _t.apply(this,arguments);let h=null;for(const c of[bodyHit(sx,sy),bkPick(sx,sy),afPick(sx,sy)])if(c&&(!h||c.t<h.t))h=c;if(!h)return null;
   if(!rmFwd(h.n)){toast('ラムは、車両の前を向いた面に付けます。「前の真ん中に付ける」でも付けられます');return true;}rmPlace(h.P);return true;};}
-{const _e=bsEntry;bsEntry=function(typ,h,keep){const k=rmK(keep);if(!k)return _e.apply(this,arguments);if(!rmFwd(h.n))return null;const s=rmPut(h.P,keep.e,keep);delete s.mx;return s;};}
+{const _e=bsEntry;rmEnt0=_e;bsEntry=function(typ,h,keep){const k=rmK(keep);if(!k)return _e.apply(this,arguments);if(!rmFwd(h.n))return null;const s=rmPut(h.P,keep.e,keep);delete s.mx;return s;};}
 {const _n=wlNew;wlNew=function(h,E,keep){if(!rmK(keep))return _n.apply(this,arguments);return rmPut(h.P,keep.e,keep);};}
 // 動く所を押しても選べる
 {const _s=sgRay;sgRay=function(x,y){let b=_s.apply(this,arguments);if(!Array.isArray(CFG.bs))return b;for(const e of VS.rot||[]){if(!e.rm||!e.parts.length)continue;const s=e.rm.st,I=(VS.rot.find(o=>o.rm&&o.rm.st===s&&o.rm.I)||{}).rm,q=I?CFG.bs.indexOf(I.I.s):-1;if(q<0||CATG.on&&!catBs(CFG.bs[q]))continue;const [O,D]=bkRay(x,y),[O2,D2]=rayInv(rotMat(e),O,D),h=rayHit(e.parts,O2,D2);if(h&&(!b||h.t<b.t)){const M=rotMat(e);b={t:h.t,P:m4pt(M,h.P),n:norm(m4dir(M,h.n)),q};}}return b;};}
 /* ---- 一覧：「武装」の中 ---- */
 const RMNOTE='前の面に付けて、運転でぶつかって使います。速いほど強く、ぶつかった自分の傷みを減らし、前の装甲にもなります。腕や火器がなくても戦えます。';
+const RMWHY='<br><b>⚠ 今の向きと場所では働きません（前を向き、先が車体より前に出ている必要があります）</b>',RMTRIP='<br>ぶつかる相手の車両が出るのは、今は自由制作の試験場だけです。旅では、段差にぶつかったときの傷みを減らします';
 {const _w=EXTTABS['武装'];EXTTABS['武装']=function(){const h=_w.apply(this,arguments),rm=!!rmTool(),t=SEP('ラム')+(rm?`<button class="it" data-rmc="1"><div style="font-size:15px;line-height:18px;margin-bottom:1px">⇥</div>前の真ん中<small>に付ける</small></button>`:'')+Object.keys(RMK).map(k=>edgeBtn('tAtt_rm_'+k).replace(/<small>[^<]*<\/small>/,`<small>${RMK[k].sm}</small>`)).join(''),i=h.indexOf(SEP('大きさ'));return i<0?h+t:h.slice(0,i)+t+(rm||rmK(selsS())?'':h.slice(i));/* 小・中・大はラムには使わない（倍率で変える） */};}
-let RMLAST='tusk';
 afterLoad(()=>{
-  {const _b=buildPalette;buildPalette=function(){const r=_b.apply(this,arguments);document.querySelectorAll('#pal [data-rmc]').forEach(b=>b.onclick=e=>{e.stopPropagation();if(!editable()){toast('改造は都市の中でだけできます');return;}const k=rmTool();if(!k){toast('先に、下の一覧からラムの種類を選んでください');return;}const P=rmFront();if(!P){toast('前の面が見つかりません。前の面を直接押してください');return;}rmPlace(P);});return r;};}
+  {const _b=buildPalette;buildPalette=function(){const r=_b.apply(this,arguments);document.querySelectorAll('#pal [data-rmc]').forEach(b=>b.onclick=e=>{e.stopPropagation();if(!editable()){toast('改造は都市の中でだけできます');return;}const k=rmTool();if(!k){toast('先に、下の一覧からラムの種類を選んでください');return;}const P=rmFront();if(!P){toast('前の面が見つかりません。前の面を直接押してください');return;}if(rmPlace(P))rmLook();});return r;};}
   {const _p=pickTool;pickTool=function(k){const was=!!document.querySelector('[data-rmc]'),r=_p.apply(this,arguments);if(was!==!!rmTool()&&editMode==='ext'&&palTab.ext==='武装')buildPalette();if(rmTool()&&editMode==='ext')rmLook();if(rmTool()&&editMode==='ext')toast(`${RMK[rmTool()].n}：車両の前の面を押すか、「前の真ん中に付ける」を押してください`);return r;};}
-  {const _h=selWinHtml;selWinHtml=function(){const r=_h.apply(this,arguments),s=selsS(),k=rmK(s);if(!k)return r;const K=RMK[k],z=s.sc||1;return`<div style="flex-basis:100%;font-size:13px;line-height:1.5;margin:0 2px 4px">${RMNOTE}<br>${K.sm}。ぶつかる威力 ${Math.round(K.d*rmZ(z))}・貫く力 ${Math.round(K.p*(.7+.3*z))}mm${K.tk?'・当て続けると削る':''}<br>自分の傷みを ${Math.round(K.g*100)}% 減らす・重さ ${r1m(K.wt*z**2)}t</div>`+r;};}
+  {const _h=selWinHtml;selWinHtml=function(){const r=_h.apply(this,arguments),s=selsS(),k=rmK(s);if(!k)return r;const K=RMK[k],z=s.sc||1;return`<div style="flex-basis:100%;font-size:13px;line-height:1.5;margin:0 2px 4px">${RMNOTE}<br>${K.sm}。ぶつかる威力 ${Math.round(K.d*rmZ(z))}・貫く力 ${Math.round(K.p*(.7+.3*z))}mm${K.tk?'・当て続けると削る':''}<br>自分の傷みを ${Math.round(rmG(K,z)*100)}% 減らす・重さ ${r1m(K.wt*z**2)}t${rmOn(s)===false?RMWHY:''}${BUILDMODE?'':RMTRIP}</div>`+r;};}
+  // 起動の組み立ては、この読み込みより前に終わっている。ラムがあれば、動く所も入れて組み直す
+  if(Array.isArray(CFG.bs)&&CFG.bs.some(rmK))buildVehicle();
 });
 const rmZ=z=>.4+.6*z,r1m=v=>Math.round(v*10)/10;
 /* ---- 重さ ---- */
 {const _c=calcStats;calcStats=function(){const r=_c.apply(this,arguments);if(STATS&&Array.isArray(CFG.bs))for(const s of CFG.bs){const k=rmK(s);if(k)STATS.weight+=RMK[k].wt*(s.sc||1)**2;}return r;};}
 /* ---- 戦い：壊れる部品・前の装甲として数える ---- */
 const rmPt=(M,x,y,z)=>m4pt(M,[z,y,x]);
+// 今の向きで、先が車体より前に出て働くか。null＝まだ組み立てていない
+function rmWork(e,hl){const I=e.rm.I,M=e.xf;if(M[8]*FRONT<.7*Math.hypot(M[8],M[9],M[10]))return false;let t=-1e9;for(const w of[-I.w,I.w])for(const y of[I.y0,I.y1])t=Math.max(t,rmPt(M,I.x,y,w)[0]*FRONT);return t>hl+.05;}
+function rmOn(s){const e=(VS.rot||[]).find(o=>o.rm&&o.rm.I&&o.rm.I.s===s);return e?rmWork(e,L/2+.5):null;}
 {const _a=cbAnalyze;cbAnalyze=function(){const V=_a.apply(this,arguments);V.rams=[];if(!CB.building)V.wt=null;for(const e of VS.rot||[]){const I=e.rm&&e.rm.I;if(!I||!Array.isArray(CFG.bs))continue;const q=CFG.bs.indexOf(I.s),K=RMK[I.k];if(q<0||!K)continue;const z=I.s.sc||1,b=[1e9,1e9,1e9,-1e9,-1e9,-1e9];
   for(const x of[0,I.x])for(const y of[I.y0,I.y1])for(const w of[-I.w,I.w]){const p=rmPt(e.xf,x,y,w);for(let i=0;i<3;i++){b[i]=Math.min(b[i],p[i]);b[i+3]=Math.max(b[i+3],p[i]);}}
-  const c={key:'r'+q,name:K.n,kind:'ram',pos:rmPt(e.xf,I.x*.45,0,0),hp:Math.round(K.hp*z*z),zone:'F'};V.comps.push(c);V.rams.push({k:I.k,K,z,b,c,st:e.rm.st});
-  const F=V.zones.F,a=clamp((I.w*2*z)*(I.y1-I.y0)*z/F.area,0,.8);F.cov=1-(1-F.cov)*(1-a);F.mm+=K.arm*z*.6;F.mass+=K.wt*z*z;F.hp+=Math.round(25*K.wt*z*z);}return V;};}
+  const fr=V.front,to=e.xf[8]*fr/Math.hypot(e.xf[8],e.xf[9],e.xf[10]),on=rmWork(e,V.hl);
+  const c={key:'r'+q,name:K.n,kind:'ram',pos:rmPt(e.xf,I.x*.45,0,0),hp:Math.max(1,Math.round(K.hp*z*z)),zone:to<-.7?'B':'F'};V.comps.push(c);if(!on)continue;
+  const F=V.zones.F;V.rams.push({k:I.k,K,z,b,c,st:e.rm.st,g:rmG(K,z),a:clamp((I.w*2*z)*(I.y1-I.y0)*z/F.area,0,.8),mm:K.arm*z*Math.min(1,z)*.6});F.mass+=K.wt*z*z;F.hp+=Math.round(25*K.wt*z*z);}
+  if(V.rams.length)V.rmF={cov:V.zones.F.cov,mm:V.zones.F.mm};rmArm(V,V===CB.opp?null:cbD(CFG.dmg||{}));return V;};}
+// 前の装甲に足す分：壊れたラムは数えない。いくつ付けても、足す厚さは一番厚い1つの1.5倍まで
+function rmArm(V,D){if(!V||!V.rmF)return;const F=V.zones.F,A=V.rams.filter(r=>!D||!cbBroken(D,r.c)),mx=Math.max(0,...A.map(r=>r.mm));F.cov=1-A.reduce((a,r)=>a*(1-r.a),1-V.rmF.cov);F.mm=V.rmF.mm+Math.min(mx*1.5,A.reduce((a,r)=>a+r.mm,0));}
 const rmLive=(V,D)=>(V&&V.rams||[]).filter(r=>!cbBroken(D,r.c));
 /* ---- 箱どうしの当たり（上から見た形） ---- */
 const rmQuad=(S,b)=>[[b[0],b[2]],[b[3],b[2]],[b[3],b[5]],[b[0],b[5]]].map(([x,z])=>{const w=cbToW(S,[x,0,z]);return[w[0],w[2]];});
 // 重なりの深さ（マイナスは離れている距離）と、a から b への向き
 function rmSat(A,B){let bd=1e9,bn=null;const ca=[0,1].map(i=>(A[0][i]+A[2][i])/2),cb=[0,1].map(i=>(B[0][i]+B[2][i])/2);for(const Q of[A,B])for(const k of[0,1]){let n=[-(Q[k+1][1]-Q[k][1]),Q[k+1][0]-Q[k][0]];const l=Math.hypot(...n)||1;n=[n[0]/l,n[1]/l];if(n[0]*(cb[0]-ca[0])+n[1]*(cb[1]-ca[1])<0)n=[-n[0],-n[1]];const d=Math.max(...A.map(p=>p[0]*n[0]+p[1]*n[1]))-Math.min(...B.map(p=>p[0]*n[0]+p[1]*n[1]));if(d<bd){bd=d;bn=n;}}return{d:bd,n:bn};}
-// 当たった点を、相手（TS・箱 T）の面の上へ
-function rmHit(TS,T,P,from){const l=cbToL(TS,P),H=T.H||4,pl=[clamp(l[0],-T.hl,T.hl),clamp(l[1],.3,H),clamp(l[2],-T.hw,T.hw)],s=cbToL(TS,from),ax=Math.abs(s[0])/T.hl>Math.abs(s[2])/T.hw?0:2,g=Math.sign(s[ax])||1,dl=[0,0,0];pl[ax]=g*(ax?T.hw:T.hl);dl[ax]=-g;return{pl,ax,dl,p:cbToW(TS,pl),TS};}
-const rmSide=(V,l)=>Math.abs(l[0])/V.hl>=Math.abs(l[2])/V.hw?(l[0]*V.front>0?'F':'B'):cbSide(l[2],V.front);
+// 地図の向き [x,z] を、車両 S の中の向きに
+const rmDir=(S,n)=>cbToL(S,[S.x+n[0],S.y,S.z+n[1]]);
+// 当たった点を、相手（TS・箱 T）の面の上へ。from＝相手から見て、当たってきた方の向き
+function rmHit(TS,T,P,from){const l=cbToL(TS,P),H=T.H||4,pl=[clamp(l[0],-T.hl,T.hl),clamp(l[1],.3,H),clamp(l[2],-T.hw,T.hw)],s=rmDir(TS,from),ax=Math.abs(s[0])>=Math.abs(s[2])?0:2,g=Math.sign(s[ax])||1,dl=[0,0,0];pl[ax]=g*(ax?T.hw:T.hl);dl[ax]=-g;return{pl,ax,dl,p:cbToW(TS,pl),TS};}
+const rmSide=(V,l)=>Math.abs(l[0])>=Math.abs(l[2])?(l[0]*V.front>0?'F':'B'):cbSide(l[2],V.front);
 // 自分に傷みを足す（場所 z）。戻り値＝実際の量
 function rmHurt(V,D,z,a){const Q=V.zones[z];if(!Q||a<=0)return 0;const w=cbWreck(V,D);D.z[z]=Math.min(Q.hp,(D.z[z]||0)+a);if(!w&&cbWreck(V,D)&&V!==CB.opp){cbLog('自分の車両が大破しました（動けず、撃てません）');toast('自分の車両が大破しました。「全部直す」で直せます');}return a;}
 function rmWear(V,D,r,a,TS){const was=cbBroken(D,r.c);D.c[r.c.key]=Math.min(r.c.hp,(D.c[r.c.key]||0)+a);if(!was&&cbBroken(D,r.c)){cbLog(`${V===CB.opp?'相手':'自分'}の${r.c.name}が壊れた`);dmgBurst(cbToW(TS,r.c.pos),1);}}
@@ -96,25 +113,26 @@ const rmWt=(V)=>V===CB.opp?Math.max(1,V.wt||20):Math.max(1,(STATS.weight||20)+in
 function rmTouch(O,dt){const me=cbMe();if(!me||!O||dt<=0)return;const T=RMC0;T.cd=Math.max(0,(T.cd||0)-dt);T.tk=Math.max(0,T.tk-dt);if(T.opp!==O)Object.assign(T,{opp:O,arm:true,tk:0,kx:0,kz:0,gap:99});
   const MD=cbD(CFG.dmg||(CFG.dmg={z:{},c:{}})),OD=O.dmg,m1=rmWt(me),m2=rmWt(O),mr=m1/(m1+m2);
   if(T.kx||T.kz){O.x+=T.kx*dt;O.z+=T.kz*dt;const k=Math.exp(-dt*3.2);T.kx*=k;T.kz*=k;if(Math.hypot(T.kx,T.kz)<.3)T.kx=T.kz=0;}
+  if(Math.hypot(O.x-VEH.x,O.z-VEH.z)>me.hl+me.hw+O.hl+O.hw+14){T.gap=99;if(T.cd<=0)T.arm=true;return;}
   const MS=cbMeS(),R=rmLive(me,MD).filter(r=>r.b[1]<(O.H||4)),fr=me.front;
   // ラムの箱は、先が少しめり込んで見えるように2割短くする
-  const boxes=[{b:[-me.hl,0,-me.hw,me.hl,0,me.hw]}].concat(R.map(r=>{const b=r.b.slice(),d=(b[3]-b[0])*.2;if(fr>0)b[3]-=d;else b[0]+=d;return{b,r};}));
+  const boxes=[{b:[-me.hl,0,-me.hw,me.hl,0,me.hw]}].concat(R.map(r=>{const b=r.b.slice(),d=(b[3]-b[0])*.2;if(fr>0)b[3]=Math.max(b[3]-d,me.hl+.05);else b[0]=Math.min(b[0]+d,-me.hl-.05);return{b,r};}));
   let hit=null,gap=1e9;const obox=()=>rmQuad({x:O.x,y:O.y,z:O.z,h:O.h},[-O.hl,0,-O.hw,O.hl,0,O.hw]);
   for(let i=0;i<4;i++){const Q=obox();let w=null;for(const c of boxes){const s=rmSat(rmQuad(MS,c.b),Q);if(!i)gap=Math.min(gap,-s.d);if(s.d>0&&(!w||s.d>w.d||c.r&&!w.r))w={d:s.d,n:s.n,r:c.r};}if(!w)break;if(!hit||w.r&&!hit.r)hit=w;
     // 押し離し：軽い方が多く下がる
     const a=w.d*Math.max(.25,mr),b=w.d-a;O.x+=w.n[0]*a;O.z+=w.n[1]*a;VEH.x-=w.n[0]*b;VEH.z-=w.n[1]*b;MS.x=VEH.x;MS.z=VEH.z;}
   if(TC.loc){const L0=TC.loc,x=clamp(O.x,L0.x0+6,L0.x0+TC.LEN-6),z=clamp(O.z,L0.z0+6,L0.z0+TC.WID-6);if(hit&&(x!==O.x||z!==O.z)){VEH.x+=x-O.x;VEH.z+=z-O.z;VEH.v*=.3;}O.x=x;O.z=z;}
   T.gap=hit?0:gap;if(!hit){if(gap>2.5&&T.cd<=0)T.arm=true;return;}
-  const n=hit.n,f=fwdW(),dead=cbWreck(O,OD),ov=(O.v||0)*O.front,vc=(f[0]*VEH.v-Math.cos(O.h)*ov-T.kx)*n[0]+(f[1]*VEH.v-Math.sin(O.h)*ov-T.kz)*n[1],kmh=vc/MVW,r=hit.r,OS={x:O.x,y:O.y,z:O.z,h:O.h};
-  const tip=r?cbToW(MS,[fr>0?r.b[3]:r.b[0],(r.b[1]+r.b[4])/2,(r.b[2]+r.b[5])/2]):[(VEH.x+O.x)/2,O.y+Math.min(1.4,(O.H||4)*.5),(VEH.z+O.z)/2],H=rmHit(OS,O,tip,[MS.x,MS.y,MS.z]);
-  if(T.arm&&kmh>4){T.arm=false;T.cd=.9;const e=rmSpd(kmh),km=clamp(Math.pow(m1/m2,.3),.55,1.7),K=r&&r.K,lo=cbToL(OS,[MS.x,MS.y,MS.z]),ol=rmSide(O,lo),ml=rmSide(me,cbToL(MS,[O.x,O.y,O.z])),or=ol==='F'?rmLive(O,OD)[0]:null;
+  const n=hit.n,f=fwdW(),dead=cbWreck(O,OD),ov=O.cr?O.cr.vf:(O.v||0)*O.front,os=O.cr?O.cr.vs:0,vc=(f[0]*VEH.v-Math.cos(O.h)*ov+Math.sin(O.h)*os-T.kx)*n[0]+(f[1]*VEH.v-Math.sin(O.h)*ov-Math.cos(O.h)*os-T.kz)*n[1],kmh=vc/MVW,r=hit.r,OS={x:O.x,y:O.y,z:O.z,h:O.h};
+  const tip=r?cbToW(MS,[fr>0?r.b[3]:r.b[0],(r.b[1]+r.b[4])/2,(r.b[2]+r.b[5])/2]):[(VEH.x+O.x)/2,O.y+Math.min(1.4,(O.H||4)*.5),(VEH.z+O.z)/2],bn=[-n[0],-n[1]],H=rmHit(OS,O,tip,bn);
+  if(T.arm&&kmh>7){T.arm=false;T.cd=.9;const e=rmSpd(kmh),km=clamp(Math.pow(m1/m2,.3),.55,1.7),K=r&&r.K,ol=rmSide(O,rmDir(OS,bn)),ml=r?'F':rmSide(me,rmDir(MS,n)),or=ol==='F'?rmLive(O,OD)[0]:null;
     // 相手へ
-    const d=(K?K.d*rmZ(r.z):13)*e*km*(or?1-or.K.g*.6:1),p=(K?K.p*(.7+.3*r.z):50)*(.6+.4*e);cbResolve({w:{name:K?K.n:'体当たり'},W:{k:'claw',d,p},mine:true,from:me,to:O},H);
+    const d=(K?K.d*rmZ(r.z):13)*e*km*(or?1-or.g*.6:1),p=(K?K.p*(.7+.3*r.z):50)*(.6+.4*e);cbResolve({w:{name:K?K.n:'体当たり'},W:{k:'claw',d,p},mine:true,from:me,to:O},H);
     // 自分へ：重い相手ほど、速いほど大きい。ラムが受け止めた分は減り、一部はラムが傷む
-    const raw=(or?or.K.d*rmZ(or.z):16)*e*clamp(Math.pow(m2/m1,.3),.55,1.7),mine=raw*(1-(K?K.g:0));rmHurt(me,MD,ml,mine);if(r){rmWear(me,MD,r,raw*.22,MS);r.st.hit=.5;}if(or){rmWear(O,OD,or,d*.2,OS);or.st.hit=.5;}
-    CB.ver++;CB.txt.push({p:[tip[0],tip[1]+1.2,tip[2]],s:K?`自分 −${Math.round(mine)}（${Math.round(raw-mine)} 受け止めた）`:`自分 −${Math.round(mine)}`,c:K?'#a8d8ff':'#ffb080',life:1.6});cbLog(K?`${K.n}で時速${Math.round(kmh)}kmの体当たり。自分の傷み −${Math.round(mine)}（${Math.round(raw-mine)} を受け止めた）`:`ラムなしで時速${Math.round(kmh)}kmの体当たり。自分も −${Math.round(mine)}`);
+    const raw=(or?or.K.d*rmZ(or.z):16)*e*clamp(Math.pow(m2/m1,.3),.55,1.7),mine=ANIMT<(T.sk||0)?0:raw*(1-(K?r.g:0));/* 突進を受けた直後は、突進の分だけを数える */rmHurt(me,MD,ml,mine);if(r){rmWear(me,MD,r,raw*.22,MS);r.st.hit=.5;}if(or){rmWear(O,OD,or,d*.2,OS);or.st.hit=.5;}
+    if(mine>0)CB.txt.push({p:[tip[0],tip[1]+1.2,tip[2]],s:K?`自分 −${Math.round(mine)}（${Math.round(raw-mine)} 受け止めた）`:`自分 −${Math.round(mine)}`,c:K?'#a8d8ff':'#ffb080',life:1.6});if(mine>0)cbLog(K?`${K.n}で時速${Math.round(kmh)}kmの体当たり。自分の傷み −${Math.round(mine)}（${Math.round(raw-mine)} を受け止めた）`:`ラムなしで時速${Math.round(kmh)}kmの体当たり。自分も −${Math.round(mine)}`);
     // 勢い：相手ははね飛び、自分は遅くなる
-    const kv=Math.min(34,vc*mr*1.05*(K?K.kb:.8));T.kx+=n[0]*kv;T.kz+=n[1]*kv;O.v*=.25;VEH.v*=clamp(mr*(K?1-.25*K.kb/2:.45),.08,.7);
+    const kv=Math.min(34,vc*mr*1.05*(K?K.kb:.8));T.kx+=n[0]*kv;T.kz+=n[1]*kv;O.v*=.25;if(O.cr){O.cr.vf*=.25;O.cr.vs*=.25;}VEH.v*=clamp(mr*(K?1-.25*K.kb/2:.45),.08,.7);
     const s=clamp(e,.5,1.8);rmSpark(H.p,Math.round(8+14*s),.8+.5*s);for(let i=0;i<5;i++)CB.fx.push({x:H.p[0]+cbRnd(-1,1),y:O.y+.3,z:H.p[2]+cbRnd(-1,1),r:.7,gr:2.2,col:[.68,.58,.44],a:.5,life:1.1,max:1.1,vy:.7});
     rmSnd('cannon',.35+.4*s,.7,900);rmSnd('hatch',.6+.4*s,.55);if(K)rmSnd('hatch',.5,1.25);T.tk=.25;return;}
   // ドリル・ローラー：当てたまま前へ押している間、削り続ける
@@ -126,8 +144,8 @@ function rmTouch(O,dt){const me=cbMe();if(!me||!O||dt<=0)return;const T=RMC0;T.c
 // 壊れたラムは、回らず、あごも閉じたまま
 {const _s=cbStep;cbStep=function(dt){_s.apply(this,arguments);if(!CB.opp||!DRIVE.on)return;const me=cbMe(),D=cbD(CFG.dmg||{});for(const r of me&&me.rams||[])r.st.brk=cbBroken(D,r.c);for(const r of CB.opp.rams||[])r.st.brk=cbBroken(CB.opp.dmg,r.c);if(CB.opp.cr)rmTouch(CB.opp,dt);};}
 // 前から突進されたとき・段差に前からぶつかったときも、ラムが受け止める
-{const _r=cbResolve;cbResolve=function(s,hit){if(s&&!s.mine&&s.w&&s.w.name==='突進'&&hit.ax===0){const me=cbMe(),D=cbD(CFG.dmg||{}),r=rmLive(me,D).sort((a,b)=>b.K.g-a.K.g)[0];if(r&&Math.sign(hit.pl[0])===me.front){rmWear(me,D,r,s.W.d*.25,hit.TS);s=Object.assign({},s,{W:Object.assign({},s.W,{d:s.W.d*(1-r.K.g)})});}}return _r.call(this,s,hit);};}
-{const _m=mobStuck,_h=mobHurt;let g=0;mobStuck=function(b,spd,dir){const me=dir>0?cbMe():null,r=me&&rmLive(me,cbD(CFG.dmg||{})).sort((a,b)=>b.K.g-a.K.g)[0];g=r?r.K.g:0;try{return _m.apply(this,arguments);}finally{g=0;}};mobHurt=function(z,a){return _h.call(this,z,z==='F'?a*(1-g):a);};}
+{const _r=cbResolve;cbResolve=function(s,hit){const T_=s&&s.to;if(T_&&T_.rmF)rmArm(T_,T_===CB.opp?T_.dmg:cbD(CFG.dmg||{}));if(s&&!s.mine&&s.w&&s.w.name==='突進')RMC0.sk=ANIMT+.6;if(s&&!s.mine&&s.w&&s.w.name==='突進'&&hit.ax===0){const me=cbMe(),D=cbD(CFG.dmg||{}),r=rmLive(me,D).sort((a,b)=>b.g-a.g)[0];if(r&&Math.sign(hit.pl[0])===me.front){rmWear(me,D,r,s.W.d*.25,hit.TS);s=Object.assign({},s,{W:Object.assign({},s.W,{d:s.W.d*(1-r.g)})});}}return _r.call(this,s,hit);};}
+{const _m=mobStuck,_h=mobHurt;let g=null;mobStuck=function(){g=rmLive(cbMe(),cbD(CFG.dmg||{})).sort((a,b)=>b.g-a.g)[0]||null;try{return _m.apply(this,arguments);}finally{g=null;}};mobHurt=function(z,a){if(!g||z!=='F'||a<=0)return _h.call(this,z,a);const r=g;g=null;rmWear(cbMe(),cbD(CFG.dmg||(CFG.dmg={z:{},c:{}})),r,a*.22,cbMeS());return _h.call(this,z,a*(1-r.g));};}
 // 「自動で動く」：撃てる火器がないラムの車両は、下がって間を取り、向きを合わせて突っ込む
 const RMA={back:0,dir:0,b:0,t:0,rate:0};
 {const _i=cbDodgeInput;cbDodgeInput=function(){const r=_i.apply(this,arguments);if(!r||!CB.opp)return r;const me=cbMe(),D=cbD(CFG.dmg||{});if(!me||cbSpeedMul(me,D)<=0||cbCtrl(me,D).list.length)return r;const A=rmLive(me,D);if(!A.length||cbWreck(CB.opp,CB.opp.dmg))return r;

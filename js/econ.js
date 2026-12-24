@@ -122,7 +122,7 @@ function ecCount(o,gear){const R={},add=(k,n,p,nm)=>{if(!n||!p)return;const e=R[
   for(const it of o.items||[]){const D=ITEMS[it.t];if(!D)continue;const z=it.sz||1,p=ecItem(it.t,z);if(p)add('i:'+it.t+':'+z,D.cargo?cargoN(it):1,p,D.name+(z>1?'（'+['','小','中','大'][z]+'）':''));}
   for(const e of C.engines||[]){const D=ENGINES[e.t];if(D)add('e:'+e.t,1,D.price,D.name);}
   for(const s of C.bs||[])if(typeof isWpnS==='function'&&isWpnS(s)){const t=EDGET[s.e].w,z=s.sz||1;add('i:'+t+':'+z,1,ecItem(t,z),ITEMS[t].name+(z>1?'（'+['','小','中','大'][z]+'）':''));}
-  for(const s of C.bs||[]){const m=/^tAtt_rm_(\w+)$/.exec(s&&s.e||''),k=m&&m[1];if(k&&EC.ram[k]){const z=s.sc||1;add('r:'+k+':'+z,1,Math.round(EC.ram[k]*z*z/100)*100,RMK[k].n+(z!==1?'（'+z+'倍）':''));}}
+  for(const s of C.bs||[]){const m=/^tAtt_rm_(\w+)$/.exec(s&&s.e||''),k=m&&m[1];if(k&&EC.ram[k]){const z=s.sc||1;add('r:'+k+':'+z,1,Math.round(EC.ram[k]*Math.max(.1,z*z)/100)*100,RMK[k].n+(z!==1?'（'+z+'倍）':''));}}
   for(const p of C.arms&&C.arms.P||[])if(EC.arm[p.k])add('a:'+p.k,1,EC.arm[p.k],'腕の武装');
   (o.A||[]).forEach(m=>m.forEach(([,v])=>{const p=v&&EC.wall[v.st];if(p){const z=v.st==='sponson'?v.sz||1:1;add('w:'+v.st+':'+z,1,p*z*z,v.st==='sponson'?'側面の砲':'壁の荷物棚');}}));
   (o.S||[]).forEach(m=>m.forEach(([,v])=>{if(v&&v.wa)for(const b of v.wa)for(const id of b||[])if(WARM[id]&&WARM[id].cat==='rack')add('rackw',1,EC.cargo.rack,'ケースの棚');}));

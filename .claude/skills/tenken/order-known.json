@@ -165,6 +165,7 @@
  "vehicle.js → rmClear（vehicle-late.js）",
  "vehicle.js → rmInfo（vehicle-late.js）",
  "vehicle.js → rmSegHas（vehicle-late.js）",
+ "vehicle.js → rmTouch（ram.js）",
  "vehicle.js → selsOn（vehicle-late.js）",
  "vehicle.js → selsS（vehicle-late.js）",
  "vehicle.js → selwS（vehicle-late.js）",
