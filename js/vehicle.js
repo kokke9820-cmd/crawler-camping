@@ -1571,7 +1571,7 @@ function drawVehBody(sky,t,main){
   const dyn=[];
   // 昇降機のかご
   for(const o of items){if(o.t!=='elevator')continue;const y=FY+(ELEVY.has(o.id)?ELEVY.get(o.id):o.lv*LH);if(mode==='in'&&y>lvY(curLv)+0.1)continue;const x0=o.i-L/2,z0=o.j-W/2;
-    dyn.push(boxPart(x0+0.08,y,z0+0.08,x0+0.92,y+0.06,z0+0.92,'#5fa0b0'));dyn.push(boxPart(x0+0.08,y+0.06,z0+0.08,x0+0.12,y+1.0,z0+0.92,'#3e4a50'));dyn.push(boxPart(x0+0.88,y+0.06,z0+0.08,x0+0.92,y+1.0,z0+0.92,'#3e4a50'));}
+    rmCar(dyn,x0,y,z0);}
   // クレーンのフック
   updRot(t);
   for(const c of CRANES){if(mode==='in'&&c.lv>curLv)continue;let tipX=c.tipX,tipZ=c.tipZ;if(c.rot&&c.piv){const q=rotPt([c.tipX,0,c.tipZ],c.piv[0],c.piv[2],c.rot.cur);tipX=q[0];tipZ=q[2];}
