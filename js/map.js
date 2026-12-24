@@ -435,7 +435,7 @@ function buildTerrainArrays(cx,cz){const S=TER.STEP,N=Math.round(TER.RAD*2/S),x0
 function*cityGroundG(c){const g0=groundH,M=new Map(),gm=(x,z)=>{const k=(TERDRAW?35184372088832:0)+Math.round(x*64)*4194304+Math.round(z*64);let v=M.get(k);if(v===undefined){v=g0(x,z);M.set(k,v);}return v;};
   const it=cityMakeG(c);let S=[TERDRAW,0,null,null,CTN.off];const sw=()=>{const o=[TERDRAW,WLM,WLU,WLN,CTN.off];[TERDRAW,WLM,WLU,WLN,CTN.off]=S;S=o;};/* 壁の模様の印（WLM など）も、休んでいる間にほかの部品へ付かないように入れ替える */
   for(;;){const g=groundH;groundH=gm;sw();let r;try{r=it.next();}finally{groundH=g;sw();}if(r.done)return r.value;yield r.value;}}
-function*cityMakeG(c){if(VAL.c===c)c.STO=null;c.TRM=null;const P0=yield*cityParts(c);yield*stRun(c,P0);yield*roadTrim(c);yield;const P=yield*markGround(P0);yield;yield*gsTabG(c.name,gsFlat(P),(x,z)=>{const o=TERDRAW;TERDRAW=true;const h=groundH(x,z);TERDRAW=o;return h;});yield;yield*trimGround(P,c);return P;}
+function*cityMakeG(c){if(VAL.c===c)c.STO=null;c.TRM=null;const P0=yield*cityParts(c);yield*stRun(c,P0);if(TAL.c===c)talPipeClear(c);yield*roadTrim(c);yield;const P=yield*markGround(P0);yield;yield*gsTabG(c.name,gsFlat(P),(x,z)=>{const o=TERDRAW;TERDRAW=true;const h=groundH(x,z);TERDRAW=o;return h;});yield;yield*trimGround(P,c);return P;}
 function cityGround(c){const g=cityGroundG(c);let r;do r=g.next();while(!r.done);return r.value;}// 一度に全部（道具 float9・bake が使う）
 // 街の粗い地面のうち、崖をまたいで本当の地面より上に飛び出す面は描かない（そこは本物の遠い地面が見える）
 function* trimGround(P,c){const TM=c?(c.TRM=c.TRM||[]):[];/* 外した面。この近くでは遠い地面を沈めない（js/land.js の ldTownMask） */if(GST.off||typeof landOn!=='function'||!landOn())return 0;let n=0;
@@ -2122,26 +2122,28 @@ function* talParts(c){const R=rng(9101),Y=c.h,F=[],EMF=[],RH=TALB.RH,HM=TALB.HM;
     const an=Math.atan2(zz,xx)+(R()-0.5)*0.3,big=R()<0.08,dd=big?15+R()*7:8+R()*5,ww=big?14+R()*8:8+R()*6,ca=Math.cos(an),sa=Math.sin(an);
     let lo=1e9,hi=-1e9;for(const[a,b]of[[-dd/2,-ww/2],[dd/2,-ww/2],[dd/2,ww/2],[-dd/2,ww/2]]){const g=ghT(xx+a*ca-b*sa,zz+a*sa+b*ca);lo=Math.min(lo,g);hi=Math.max(hi,g);}if(hi-lo>22)continue;
     const st=big?2+Math.floor(R()*3):1+Math.floor(R()*2.6),top=hi+st*3.2+0.4,col=KC[Math.floor(R()*KC.length)];
-    hsSeat(c,'tal',c.x+xx,c.z+zz,an,dd,ww,st*3.2+0.4,col,tac(),R());nh++;}
+    talSeat(c,'tal',c.x+xx,c.z+zz,an,dd,ww,st*3.2+0.4,col,tac(),R());nh++;}
   // 丘の上の塔の家（四角い小さな塔）
-  for(let i=0;i<26;i++){const a=R()*6.2832,d=40+R()*(RH*0.55),x=Math.cos(a)*d,z=Math.sin(a)*d,g=ghT(x,z);if(talWhiteAt(x,z,6))continue;hsSeat(c,'talt',c.x+x,c.z+z,a,6.5,6.5,16+R()*14,KC[Math.floor(R()*KC.length)],tac(),R());}
+  for(let i=0;i<26;i++){const a=R()*6.2832,d=40+R()*(RH*0.55),x=Math.cos(a)*d,z=Math.sin(a)*d,g=ghT(x,z);if(talWhiteAt(x,z,6))continue;talSeat(c,'talt',c.x+x,c.z+z,a,6.5,6.5,16+R()*14,KC[Math.floor(R()*KC.length)],tac(),R());}
   // ---- ふもとの低い家の列（平地側。橋の通り道はあける） ----
   const B=TAL.B,bx=B.ax-c.x,bz=B.az-c.z;
   const foot=[];for(let i=0;i<900;i++){yield;const a=R()*6.2832,d=RH+8+Math.pow(R(),1.6)*150,x=Math.cos(a)*d,z=Math.sin(a)*d,o=talLoc(c.x+x,c.z+z)[0];if(talAw(o,d)<0.5)continue;
     const lx=x-bx,lz=z-bz,t=lx*B.ux+lz*B.uz,lat=Math.abs(-lx*B.uz+lz*B.ux);if(lat<45&&t>-80)continue;
-    const g=ghT(x,z);if(Math.abs(g)>25||talPaved(x,z,8)||talAng(x,z)>TTW.A0-.02&&talAng(x,z)<TTW.A1+.02)continue;const an=a+(R()-0.5)*0.4,dd=6+R()*8,ww=7+R()*6,e=R();if(foot.some(t=>Math.hypot(t[0]-x,t[1]-z)<(t[2]+ww)*0.5+2))continue;foot.push([x,z,ww]);if(e<0.12){hsTree(c,e<0.05?1:e<0.09?3:4,c.x+x,c.z+z,0.8+R()*0.5,R());continue;}hsSeat(c,d>RH+75?'tal_o':'tal',c.x+x,c.z+z,an,d>RH+75?6:dd,d>RH+75?7:ww,3.4+R()*3.4,KC[Math.floor(R()*KC.length)],tac(),R());}
+    const g=ghT(x,z);if(Math.abs(g)>25||talPaved(x,z,8)||talAng(x,z)>TTW.A0-.02&&talAng(x,z)<TTW.A1+.02)continue;const an=a+(R()-0.5)*0.4,dd=6+R()*8,ww=7+R()*6,e=R();if(foot.some(t=>Math.hypot(t[0]-x,t[1]-z)<(t[2]+ww)*0.5+2))continue;foot.push([x,z,ww]);if(e<0.12){hsTree(c,e<0.05?1:e<0.09?3:4,c.x+x,c.z+z,0.8+R()*0.5,R());continue;}talSeat(c,d>RH+75?'tal_o':'tal',c.x+x,c.z+z,an,d>RH+75?6:dd,d>RH+75?7:ww,3.4+R()*3.4,KC[Math.floor(R()*KC.length)],tac(),R());}
   // ---- 山の側の尾根の街（丘から山稜までを段々の家で埋める）と外の壁 ----
   {const a0=TAL.a0,ca0=Math.cos(a0),sa0=Math.sin(a0),L2W=(o,t)=>[ca0*o-sa0*t,sa0*o+ca0*t];
     for(let o=6;o<TFL.OE-20;o+=11)for(let t=-TFL.W1;t<=TFL.W1;t+=11){yield;const oo=o+(R()-0.5)*5,tt=t+(R()-0.5)*5,[x,z]=L2W(oo,tt),d=Math.hypot(x,z);if(d<RH-6)continue;if(R()<0.07||talWhiteAt(x,z,7))continue;
       const fm=talFillM(c.x+x,c.z+z);if(fm<3)continue;const g0=ghT(x,z);if(g0>fm+6)continue; // 山の斜面の中
       const an=a0+(tt<0?-1:1)*Math.PI/2+(R()-0.5)*0.35,big=R()<0.08,dd=big?15+R()*7:8+R()*5,ww=big?14+R()*8:8+R()*6,ca=Math.cos(an),sa=Math.sin(an);
       let lo=1e9,hi=-1e9;for(const[p,q]of[[-dd/2,-ww/2],[dd/2,-ww/2],[dd/2,ww/2],[-dd/2,ww/2]]){const g=ghT(x+p*ca-q*sa,z+p*sa+q*ca);lo=Math.min(lo,g);hi=Math.max(hi,g);}if(hi-lo>22)continue;
-      const st=big?2+Math.floor(R()*3):1+Math.floor(R()*2.6),top=hi+st*3.2+0.4,col=KC[Math.floor(R()*KC.length)];hsSeat(c,'tal',c.x+x,c.z+z,an,dd,ww,st*3.2+0.4,col,tac(),R());nh++;}
-    for(let i=0;i<24;i++){const o=40+R()*(TFL.OE-200),t=(R()*2-1)*talFillW(o)*0.4,[x,z]=L2W(o,t),g=ghT(x,z);if(talWhiteAt(x,z,6)||g>talFillM(c.x+x,c.z+z)+8)continue;hsSeat(c,'talt',c.x+x,c.z+z,a0+R(),6.5,6.5,16+R()*14,KC[Math.floor(R()*KC.length)],tac(),R());}(yield*talRockTown(c,KC,tac)); // 尾根の塔の家と、洞窟の岩山の上の街
+      const st=big?2+Math.floor(R()*3):1+Math.floor(R()*2.6),top=hi+st*3.2+0.4,col=KC[Math.floor(R()*KC.length)];talSeat(c,'tal',c.x+x,c.z+z,an,dd,ww,st*3.2+0.4,col,tac(),R());nh++;}
+    for(let i=0;i<24;i++){const o=40+R()*(TFL.OE-200),t=(R()*2-1)*talFillW(o)*0.4,[x,z]=L2W(o,t),g=ghT(x,z);if(talWhiteAt(x,z,6)||g>talFillM(c.x+x,c.z+z)+8)continue;talSeat(c,'talt',c.x+x,c.z+z,a0+R(),6.5,6.5,16+R()*14,KC[Math.floor(R()*KC.length)],tac(),R());}(yield*talRockTown(c,KC,tac)); // 尾根の塔の家と、洞窟の岩山の上の街
     (yield*talTownWall(c,face,efc,ghT));} // 外の壁と盛り土（js/tariari-town.js）
   (yield*talQuay(c,face,efc,ghT,tac,KC)); // 護岸・法面・広場・ふもとの家並み（js/tariari-town.js）
+  (yield*talRing(c,tac)); // 白い建物に寄り添う灰色の建物（js/tariari-pipes.js）
   hsEnd(c);
   const tw0=F.length;(yield*talWhite(c,face,efc,ghT));(yield*talMonument(face,efc)); // てっぺんの塔と、同じ材質の白い建物（js/tariari-town.js）
+  (yield*talPipes(c,face,efc,ghT)); // 街をつなぐ管（js/tariari-pipes.js）
   const TW=F.splice(tw0,F.length-tw0);
   // ---- 谷に架かる長い橋（低いアーチが並ぶ石の高架。上は道・両側に手すり壁） ----
   (yield*talBridge(c,face,ghT)); // js/tariari.js
