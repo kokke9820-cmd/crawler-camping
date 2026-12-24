@@ -269,3 +269,5 @@ FDX.tub_s=(f=>(K,t)=>{if(t)f(K,t);})(FDX.tub_s);
 FDX.watertank=(f=>(K,t)=>{if(t)f(K,t);else{K.lat(.35,.65,[[.1,1.21],[.1,1.235],[.03,1.245],[.03,1.27],[0,1.275]],16,'#4a626e');for(const a of[.5,1.6,2.7,3.8,4.9])K.screw('y+',.35+Math.cos(a)*.22,1.22,.65+Math.sin(a)*.22,.014);}})(FDX.watertank);
 FDX.stool=(f=>(K,t)=>{f(K,t);K.cut(.3,.4,.3,.7,.5,.7,p=>p.k==='P');})(FDX.stool);
 for(const k of['bed','cot','wallbed'])if(FDX[k])FDX[k]=(f=>(K,t)=>{const S=K.o.filter(p=>p.k==='B'&&(p.c==='#c05a5a'||p.c==='#f0e8d8')&&p.bb[3]-p.bb[0]<.3&&p.bb[4]<.56);f(K,t);for(const p of S)if(K.o.includes(p)){p.bb[1]+=.025;p.bb[4]+=.025;}})(FDX[k]);
+// 居住トラックの車内（js/truck-room.js）の布・管・ふくらんだ物
+Object.assign(FDX,TKFDX);
