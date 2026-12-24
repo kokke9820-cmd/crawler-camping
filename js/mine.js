@@ -195,7 +195,7 @@ function stRail(K){const wd='#7a5c3e',ir='#4a4038';for(const z of[-0.55,0.55])K.
 
 /* ==== 採取：鉱脈の3種類と、合う道具（作者の指示 2026-12-24） ====
    種類は見た目で決まる：クレーター＝地表に転がる鉱石、切り崩した岩山と荒野の岩＝岩肌の鉱脈、掘り下げた穴＝地下の鉱脈。道具の速さと量は js/price.js の PX.mine・PX.mineX */
-const OREKN=['地表の鉱石','岩肌の鉱脈','地下の鉱脈'],ORETOOL=['ショベルの腕か爪付きクレーン','ブレーカーか削岩ドリルの腕','掘削ドリル塔とアウトリガー'];
+const OREKN=['地表の鉱石','岩肌の鉱脈','地下の鉱脈'],ORETOOL=['据え付けショベルか爪付きクレーン','据え付けのブレーカーか削岩ドリル','掘削ドリル塔とアウトリガー'];
 const oreId=o=>Math.round(o.x)+'_'+Math.round(o.z);
 function oreKind(s){if(!s.res||RES[s.res].liquid)return-1;if(s.rock)return 1;if(s.kind==='crater')return 0;if(s.kind!=='vein')return-1;const p=stMineP(s);return p&&p.pit?2:1;}
 const oreClaw=()=>items.some(o=>o.t==='gcrane'),oreCap=()=>STATS.cargo.bulk+STATS.cargo.bag;
