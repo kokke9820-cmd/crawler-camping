@@ -73,6 +73,7 @@ function chzPlan(){if(CZ.LR===CHL.LR&&CZ.S)return CZ;CZ.LR=CHL.LR;const S=[],add
     let ing=0;for(const p of ps){const d=rd(p[0],p[1]),ok=chkSD(p[0],p[1])>6+44*chzPadK(p[0],p[1])+30*chzBeach(p[0],p[1])&&!(typeof chkCan==='function'&&chkCan(p[0],p[1])&&chkCan(p[0],p[1])[1]<9);if(d<24||!ok){if(cur.length>2)W.push(cur);cur=[];if(ok&&d<24){if(!ing)G.push([p]);else G[G.length-1].push(p);ing=1;}else ing=0;}else{cur.push(p);ing=0;}}if(cur.length>2)W.push(cur);CZ.WL=W;CZ.GT=G.map(g=>{let m=g[0],b=1e9;for(const p of g){const d=rd(p[0],p[1]);if(d<b){b=d;m=p;}}return{p:m,g};});}
   // 壁ぞいの道：家並みと壁の間をつなぐ（作者の指示 2026-12-24）
   for(const L of CZ.WL){if(L.length<8)continue;const p=L.map((q,i)=>{const a=L[Math.max(0,i-3)],b=L[Math.min(L.length-1,i+3)],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1;let n=[-(b[1]-a[1])/l,(b[0]-a[0])/l];if(n[0]*(-80-q[0])-n[1]*q[1]<0)n=[-n[0],-n[1]];return[q[0]+n[0]*14,q[1]+n[1]*14];}).filter(q=>chkSD(q[0],q[1])>24&&!chzPadIn(q[0],q[1])&&!S.some(s=>s.p.some(e=>Math.hypot(e[0]-q[0],e[1]-q[1])<s.w/2+7)));if(p.length>6)add('wall','stone',7,p);}
+  chzNet(S);/* 通りと路地（js/chalkam-roads.js） */
   // 近さを調べる表（48mのます）
   const H=new Map();for(const s of S)for(let i=0;i+1<s.p.length;i++){const a=s.p[i],b=s.p[i+1];for(let x=Math.floor((Math.min(a[0],b[0])-70)/48);x<=Math.floor((Math.max(a[0],b[0])+70)/48);x++)for(let y=Math.floor((Math.min(a[1],b[1])-70)/48);y<=Math.floor((Math.max(a[1],b[1])+70)/48);y++){const k=x*4096+y;let l=H.get(k);if(!l)H.set(k,l=[]);l.push([s,a[0],a[1],b[0]-a[0],b[1]-a[1]]);}}
   CZ.H=H;return CZ;}

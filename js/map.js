@@ -1524,16 +1524,8 @@ function chkE(u,v){return Math.min(Math.hypot((u+80)/980,v/1380)+fbm(u/240,v/240
 function chkAve(u,v){const ax=CHD.u+150,az=CHD.v,bx=1400,bz=-500,dx=bx-ax,dz=bz-az,t=clamp(((u-ax)*dx+(v-az)*dz)/(dx*dx+dz*dz),0,1);return Math.hypot(u-ax-dx*t,v-az-dz*t);} // 丸屋根から半島の先への大通り
 function* chkHousesG(){if(CHL.HS||!CHL.c)return;yield;const c=CHL.c,R=rng(9091),HS=[],occ=new Set(),TR=[],FD=[];(yield*chzLay(rng(90912)));/* 街路・広場・漁の区域の建物を先に置き、残りの所に家並みを詰める（js/chalkam-town.js） */
   const CL=CL2,AC=['#c84a3a','#3a7aa8','#e0a830','#5a9a50','#d07040','#8a5aa0'];
-  // 通りに面した家並みと、塀で囲んだ裏の庭（js/town-lots.js）。通りは9m、横道は62mごと
-  const G=lotGrid([-1080,1120,-1440,1440],1.5708,40,34,210,911),okC=(u,v,q)=>{if(chkE(u,v)>1||Math.hypot(u,v)<95||chkSD(u,v)<30+q||chzPen(u,v)||chzE(u,v)>0.985||!chzFree(u,v,1.2+q*0.3))return false;{const t=chkTunL(u,v);if(t[0]>150&&t[0]<620&&Math.abs(t[1])<(t[0]<566?54:34)+q*0.5)return false;}if(Math.hypot((u-CHD.u)/0.82,(v-CHD.v)/1.5)<CHD.r*1.95)return false;const w=chkW(u,0,v);return roadDist(w[0],w[2])>=27+q*0.3;};
-  const nearC=(u,v)=>{const sd=chkSD(u,v),dD=Math.hypot((u-CHD.u)/0.82,(v-CHD.v)/1.5);return Math.max(smooth01((260-sd)/220),smooth01((60-Math.abs(v))/60)*(u>0?1:0),smooth01((560-dD)/320));};
-  const L=(yield*lotRowsG({c:CHL.c,w:(x,z)=>{const p=chkW(x,0,z);return[p[0],p[2]];},R,rows:G.rows,map:G.map,lane:9,dep:[6.5,12],wid:[6.5,12.5],back:10,cross:66,alley:9,att:0.6,ok:okC,keep:(u,v)=>{const e=chkE(u,v);return fbm(u/90,v/90,901,2)<0.7&&1.08-0.75*smooth01((e-0.66)/0.34)>lotClump(u,v,64,905);}}));
-  for(const[uu,vv,an,dd,ww,r3]of L.H){yield;const near=nearC(uu,vv),sd=chkSD(uu,vv),big=dd>9&&ww>9&&r3<0.2,st=big?3+Math.floor(R()*3):1+Math.floor(R()*(1.6+near*2.6));
-    const ca=Math.cos(an),sa=Math.sin(an),cor=[[-dd/2,-ww/2],[dd/2,-ww/2],[dd/2,ww/2],[-dd/2,ww/2]].map(([a,b])=>[uu+a*ca-b*sa,vv+a*sa+b*ca]);
-    let lo=1e9,hi=-1e9;for(const[a,b]of cor){yield;const q=chkW(a,0,b),g=groundH(q[0],q[2]);lo=Math.min(lo,g);hi=Math.max(hi,g);}if(hi-lo>3.4||CTW.hit({u:uu,v:vv,d:dd,w:ww,an},0.5))continue; // 急な坂には建てない（高い土台がむき出しになる）
-    HS.push([uu,vv,dd,ww,an,lo-1.5-c.h,hi-c.h+st*3.2+0.3,CL[Math.floor(R()*CL.length)],R()<0.16?AC[Math.floor(R()*AC.length)]:null,R(),R()<0.12,sd<420]);
-    for(const[a,b]of[[-.42,-.42],[.42,-.42],[.42,.42],[-.42,.42],[0,0]].map(([a,b])=>[uu+a*dd*ca-b*ww*sa,vv+a*dd*sa+b*ww*ca]))occ.add(Math.floor(a/8)+','+Math.floor(b/8));}
-  CHL.YP=L.P.filter(p=>{if(CTW.hit({u:p[0],v:p[1],d:2.4,w:2.4,an:0},0.3)||!chzFree(p[0],p[1],0.6))return false;const q=chkW(p[0],0,p[1]),h=groundH(q[0],q[2]);return Math.hypot(groundH(q[0]+4,q[2])-h,groundH(q[0],q[2]+4)-h)<1.6;});
+  /* 家並みは全部 chzLay が、つながった道に面して置く（前は家並みの帯を別に敷いていて、大通りや市場と重なった） */
+  CHL.YP=CTW.YP.filter(p=>{if(p[5]!==.93&&(CTW.hit({u:p[0],v:p[1],d:p[3]==='yard'?2.4:.6,w:p[3]==='yard'?2.4:Math.max(1,p[4]*.8),an:p[2]},0.05)||!chzFree(p[0],p[1],0.9)||p[4]&&[-.5,.5].some(e=>chzSt(p[0]-Math.sin(p[2])*p[4]*e,p[1]+Math.cos(p[2])*p[4]*e)<.8)))return false;const q=chkW(p[0],0,p[1]),h=groundH(q[0],q[2]);return Math.hypot(groundH(q[0]+4,q[2])-h,groundH(q[0],q[2]+4)-h)<1.6;});
   // 丸屋根の丘も車両では上れない（土の山のすそまで。前は山の中へもぐれた）
   yield;for(let u=CHD.u-400;u<CHD.u+400;u+=8)for(let v=CHD.v-728;v<CHD.v+728;v+=8){yield;if(Math.hypot((u-CHD.u)/0.82,(v-CHD.v)/1.5)<CHD.r*1.8)occ.add(Math.floor(u/8)+','+Math.floor(v/8));}
   chzOcc(occ);

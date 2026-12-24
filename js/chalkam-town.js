@@ -4,7 +4,7 @@ const CTW={};
 const chzTun=(u,v,q)=>{const t=chkTunL(u,v);return t[0]>150&&t[0]<620&&Math.abs(t[1])<(t[0]<566?54:34)+q;};
 const chzPen=(u,v)=>u>300&&chkPen(u,v)<4;// 半島の中
 // 建ててよい所（m＝道からのすき間）
-function chzFree(u,v,m,sk){if(chzBeach(u,v)>.4&&chkSD(u,v)<50+m)return false;/* 浜辺には建てない */if(chzBlvD(u,v)<3.6+m||chzPlaza(u,v)<1+(m+1)/130||chzSt(u,v,sk)<m)return false;if(chzTun(u,v,m))return false;const w=chkW(u,0,v),r=roadDist(w[0],w[2]);return r>=Math.max(20,u>-40&&u<340&&v<260?chzRoadW(v)+3:0)+m;}
+function chzFree(u,v,m,sk){if(chzBeach(u,v)>.4&&chkSD(u,v)<50+m)return false;/* 浜辺には建てない */if(chzBlvD(u,v)<3.6+m||chzPlaza(u,v)<1+(m+1)/130||chzSt(u,v,sk)<m)return false;if(chzTun(u,v,m))return false;if(CZ.SQ)for(const q of CZ.SQ)if(Math.hypot(u-q[0],v-q[1])<q[2]+m)return false;/* 辻の小さな広場 */const w=chkW(u,0,v),r=roadDist(w[0],w[2]);return r>=Math.max(20,u>-40&&u<340&&v<260?chzRoadW(v)+3:0)+m;}
 function* chzLay(R){const P=chzPlan(),IT=[],GM_=new Map(),C2=o=>{const c=Math.cos(o.an),s=Math.sin(o.an);return[c,s];},ky=(a,b)=>Math.floor(a/32)*4096+Math.floor(b/32);
   const ov=(a,b,m)=>{const du=b.u-a.u,dv=b.v-a.v;for(const[p,q]of[[a,b],[b,a]]){const[c,s]=C2(p),[e,f]=C2(q),k=Math.abs(c*e+s*f),n=Math.abs(-s*e+c*f);if(Math.abs(du*c+dv*s)>p.d/2+(q.d*k+q.w*n)/2+m)return false;if(Math.abs(-du*s+dv*c)>p.w/2+(q.d*n+q.w*k)/2+m)return false;}return true;};
   const hit=(o,m)=>{const a=Math.floor(o.u/32),b=Math.floor(o.v/32);for(let i=-1;i<2;i++)for(let j=-1;j<2;j++){const l=GM_.get((a+i)*4096+b+j);if(l)for(const q of l)if(ov(o,q,m))return true;}return false;};
@@ -16,18 +16,23 @@ function* chzLay(R){const P=chzPlan(),IT=[],GM_=new Map(),C2=o=>{const c=Math.co
   const ok=(o,m,sk,g,sl)=>pts(o,(u,v)=>chzFree(u,v,m,sk)&&chkSD(u,v)>11)&&!hit(o,g)&&lev(o,sl||3.2);
   const wall=()=>CL2[Math.floor(R()*CL2.length)],ACC=['#b8503e','#2f7f8c','#d89a34','#5a8a50','#c87850','#7d93a2','#4a6a9a'],acc=()=>ACC[Math.floor(R()*ACC.length)];
   const fin=(o,k)=>put(Object.assign(o,{wall:wall(),acc:acc(),r:R(),k}));
+  // 家の裏庭の塀・洗濯物・木、となりとの間の門（形は js/town-lots.js の ydPut。最後に、道や家にかかる物を外す）
+  const YP=CTW.YP=[],yard=(t,gp)=>{const at=(role,x,z,ta,len)=>{const c=Math.cos(t.an),q=Math.sin(t.an);YP.push([t.u+x*c-z*q,t.v+x*q+z*c,t.an+ta,role,len,R()]);},b=t.d/2,h=t.w/2,g=R(),k=R(),D=5.4;if(g<.6){at('back',-b-D,0,0,t.w+Math.min(gp,3));if(g<.42)at('side',-b-D/2,h-.1,Math.PI/2,D);if(g<.3)at('side',-b-D/2,-h+.1,Math.PI/2,D);}
+    if(gp>2.4&&k<.75)at(k<.45?'gate':'back',b-.5,h+gp/2,0,gp);if(R()<.55)at('yard',-b-D*.5,(R()-.5)*t.w*.5,R()*6.28,0);if(k>.86)at('front',b+.9,-h*.6,0,0);};
   // 線の両わきに並べる。mk(i)＝次の建物の大きさ
   const along=function*(p,hw,sk,gap,mk,sides,where,g,sl){for(const sg of sides){let L=[0];for(let i=1;i<p.length;i++)L.push(L[i-1]+Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]));const T=L[L.length-1],at=s=>{let i=1;while(i<L.length-1&&L[i]<s)i++;const a=p[i-1],b=p[i],l=L[i]-L[i-1]||1,t=(s-L[i-1])/l;return[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,(b[0]-a[0])/l,(b[1]-a[1])/l];};
-    let s=2,n=0,o=mk(n,sg);while(s+o.w<T){yield;const q=at(s+o.w/2),nx=-q[3]*sg,ny=q[2]*sg,e=hw+gap+(o.sb||0)+o.d/2,t={...o,u:q[0]+nx*e,v:q[1]+ny*e,an:Math.atan2(-ny,-nx)};if((!where||where(t.u,t.v))&&ok(t,.9,sk,g,sl)){fin(t,o.k);s+=o.w+(o.gp||.6);n++;o=mk(n,sg);}else s+=3.2;}}};
+    let s=2,n=0,o=mk(n,sg);while(s+o.w<T){yield;const q=at(s+o.w/2),nx=-q[3]*sg,ny=q[2]*sg,e=hw+gap+(o.sb||0)+o.d/2,t={...o,u:q[0]+nx*e,v:q[1]+ny*e,an:Math.atan2(-ny,-nx)};if((!where||where(t.u,t.v))&&ok(t,.9,sk,g,sl)){fin(t,o.k);if(o.k==='house')yard(t,o.gp||.6);s+=o.w+(o.gp||.6);n++;o=mk(n,sg);}else s+=3.2;}}};
   // 1. 広い道の両わき：魚市場（となりと同じ形を続けない）
   {let last=-1;const ln=[];for(let u=318;u<1492;u+=9)ln.push([u,chzMid(u)]);(yield*along(ln,CZW+3.6,null,1.4,n=>{let i;do i=Math.floor(R()*8);while(i===last);last=i;return{...dim('chm',i),gp:3+R()*5,k:'market'};},[-1,1],null,1.5,4.5));
-    (yield*along(ln,CZW+3.6,null,17.5,()=>{const o=dim(R()<.35?'chm':'chf',Math.floor(R()*8));return{...o,gp:4+R()*4,k:'fish'};},[-1,1],(u,v)=>chkSD(u,v)>20,3,4.5));}
+  }
   // 2. 岸の道の陸側と街路の両わき：漁の建物
   const quay=P.S.find(s=>s.n==='quay'),fk=(a)=>()=>({...dim('chf',a[Math.floor(R()*a.length)]),gp:3.5+R()*4,k:'fish'});
   (yield*along(quay.p,5,quay,1.6,fk([0,1,2,3,3,4,5,6,7,1]),[1,-1],(u,v)=>chkSD(u,v)>17&&(chzPen(u,v)||R()<.22),2.5,4));
   for(const s of P.S)if(s.k==='stone'&&s.n==='cross')(yield*along(s.p,s.w/2,s,1.5,fk([0,1,2,5,6,7]),[1,-1],chzPen,2.5,4));
-  // 半島の残り：岸の向きにそろえて長方形の建物を詰める
-  for(let k=0,n=0;k<5200&&n<150;k++){if(!(k%8))yield;const u=330+R()*1300,v=-760+R()*900;if(!chzPen(u,v)||chkSD(u,v)<26)continue;const g=chzGrad(u,v),i=Math.floor(R()*8),o={...dim('chf',i),u,v,an:Math.atan2(-g[1],-g[0])+(R()<.3?Math.PI/2:0)};if(ok(o,2,null,3.5,4)){fin(o,'fish');n++;}}
+  // 裏の荷車道：倉と作業小屋が、道に戸口を向ける
+  const LN=P.S.filter(s=>s.n==='lane').sort((a,b)=>a.g-b.g);
+  for(const s of LN)(yield*along(s.p,s.w/2,s,1.2,()=>({...dim('chf',[0,1,2,3,5,6,7,1,2][Math.floor(R()*9)]),gp:R()<.2?6+R()*4:1.8+R()*2,k:'fish'}),[1,-1],chzPen,1.6,4));
+  for(const s of LN)(yield*along(s.p,s.w/2,s,1.2,()=>({...(R()<.55?dim('chf',6):dim('che',[4,5,7,1,3][Math.floor(R()*5)])),gp:1.6+R()*4,k:'fish'}),[1,-1],chzPen,1.4,4));/* すき間に小さい倉と作業場 */
   // 漁の庭の物
   for(let k=0,n=0;k<5000&&n<520;k++){if(!(k%8))yield;const u=330+R()*1330,v=-780+R()*930;if(!chzPen(u,v)&&!(chkSD(u,v)<34&&v<-560))continue;const g=chzGrad(u,v),o={...dim('chy',Math.floor(R()*6)),u,v,an:Math.atan2(-g[1],-g[0])};if(ok(o,.6,null,.7,1.6)){fin(o,'yard');n++;}}
   // 3. 広場の市：入口・街道・広い道の通り道を空けて、屋台を弧に並べる
@@ -35,7 +40,13 @@ function* chzLay(R){const P=chzPlan(),IT=[],GM_=new Map(),C2=o=>{const c=Math.co
     // 広場を囲む背の高い建物（回廊の1階）
     for(let a=0;a<6.2832;){yield;const w=9+R()*4,rr=Math.hypot(Math.cos(a)*CZA.rv,Math.sin(a)*CZA.ru),d=9+R()*2,N=[Math.cos(a)*CZA.rv,Math.sin(a)*CZA.ru],l=Math.hypot(N[0],N[1]),n=[N[0]/l,N[1]/l],o={sty:'chal',fix:[9,10,11,12,13,14][Math.floor(R()*6)],d,w,h:9.5+R()*8,u:CZA.u+Math.cos(a)*CZA.ru+n[0]*(d/2+2.4),v:CZA.v+Math.sin(a)*CZA.rv+n[1]*(d/2+2.4),an:Math.atan2(-n[1],-n[0])};delete o.fix;const t=pts(o,(u,v)=>!chzTun(u,v,1)&&rdu(u,v)>chzRoadW(v)+3&&chzBlvD(u,v)>5&&chzSt(u,v)>1&&chkSD(u,v)>14);if(t&&!hit(o,.3)&&lev(o,5)){fin(o,'plaza');a+=(w+.8)/rr;}else a+=3/rr;}}
   // 4. 街路に面した家並み
-  for(const s of P.S){if(s.n==='cross'||s.k!=='stone')continue;(yield*along(s.p,s.w/2,s,1.4,(n)=>{const c=R()<.05;if(c)return{...dim('cht',[3,7,0,5][Math.floor(R()*4)]),gp:2,k:'tower'};const big=R()<.26;return{sty:'chal',d:7+R()*4,w:7+R()*5,h:(big?3+Math.floor(R()*2):1+Math.floor(R()*2.3))*HSH3+.4,gp:R()<.12?3.4:.35,k:'house'};},[1,-1],(u,v)=>!chzPen(u,v)&&chzE(u,v)<(s.n==='wall'?1.022:.985),.25,s.n==='wall'?7.5:3.6));}
+  for(const s of P.S){if(s.n==='cross'||s.n==='lane'||s.n==='walk'||s.k!=='stone')continue;(yield*along(s.p,s.w/2,s,1.4,(n)=>{const c=R()<.05;if(c)return{...dim('cht',[3,7,0,5][Math.floor(R()*4)]),gp:2,k:'tower'};const big=R()<.26;return{sty:'chal',d:7+R()*4,w:7+R()*5,h:(big?3+Math.floor(R()*2):1+Math.floor(R()*2.3))*HSH3+.4,gp:R()<.12?3.4:.35,k:'house'};},[1,-1],(u,v)=>!chzPen(u,v)&&chzE(u,v)<(s.n==='wall'?1.022:.985),.25,s.n==='wall'?7.5:3.6));}
+  const inT=(u,v)=>!chzPen(u,v)&&chzE(u,v)<.985,core=(u,v)=>Math.max(smooth01((230-chkSD(u,v))/170),smooth01((2.6-chzPlaza(u,v))/1.4),smooth01((.42-chzE(u,v))/.3));
+  for(const s of P.S)if(s.n==='walk')(yield*along(s.p,s.w/2,s,1,()=>({sty:'chal',d:8+R()*3.5,w:8+R()*5,h:(1+Math.floor(R()*R()*4.4+.5))*HSH3+.4,gp:.35+(R()<.12?3.5:0),k:'house'}),[1,-1],inT,.25,3.8));
+  // 通りと路地：真ん中は高い家が壁を接し、街のはしほど低く、間があいて庭になる
+  for(const s of LN){let c=0,q=0;(yield*along(s.p,s.w/2,s,.9,()=>{const m=s.p[Math.floor(s.p.length/2)];c=core(m[0],m[1]);q=smooth01((chzE(m[0],m[1])-.62)/.3);const big=R()<.12+.22*c;return{sty:'chal',d:6.6+R()*4+(big?1.6:0),w:6.6+R()*4.6+(big?2:0),h:(1+Math.floor(R()*(1.5+c*2.2))+(big?1:0))*HSH3+.4,gp:R()<.16+q*.5?3+R()*(2+q*7):.35,k:'house'};},[1,-1],(u,v)=>inT(u,v)&&1.12-.6*smooth01((chzE(u,v)-.7)/.3)>lotClump(u,v,64,905),.25,s.p.some(p=>Math.hypot((p[0]-CHD.u)/.82,(p[1]-CHD.v)/1.5)<CHD.r*3)?6.4:3.4/* 丘のふもとは石の土台をつけて建てる */));}
+  // 辻の小さな広場：井戸と水槽、屋台、木
+  for(const q of CZ.SQ){yield;const a=R()*6.28;for(const[t,k,f]of[[0,'che',4],[1.9,'chs',Math.floor(R()*8)],[3.1,'chs',Math.floor(R()*8)],[4.6,'che',7]]){const o={...dim(k,f),u:q[0]+Math.cos(a+t)*8.2,v:q[1]+Math.sin(a+t)*8.2,an:a+t+Math.PI};if(chzSt(o.u,o.v)>1.2&&!hit(o,.5))fin(o,k==='chs'?'stall':'yard');}for(const t of[1,2.6,5.4]){const u=q[0]+Math.cos(a+t)*11,v=q[1]+Math.sin(a+t)*11;if(chzSt(u,v)>1)YP.push([u,v,0,'yard',0,.93]);}}
   // 街道の両わきにも家並みを向ける
   for(const rd of MAP.roads||[]){const p=[];for(const s of rd){const l=chkL(s[0],s[1]);if(chzE(l[0],l[1])<.98&&Math.abs(l[0])<1100)p.push(l);}if(p.length<4)continue;(yield*along(stSample(p,12,1),20,null,2.2,()=>({sty:'chal',d:8+R()*3,w:8+R()*4.5,h:(1+Math.floor(R()*3.2))*HSH3+.4,gp:.6+(R()<.1?4:0),k:'house'}),[1,-1],(u,v)=>!chzPen(u,v)&&chzE(u,v)<.98,.3,3.6));}
   // 5. 塔とタンク：街の空の線
@@ -87,9 +98,8 @@ function* chzPaveParts({F,face,efc,gh,W,R,c}){const{mul,box,rod}=chzKit(face),up
     const RR=[[19,-.7],[19.4,.36],[20,.2],[32,.2],[43.4,.2],[43.8,.36],[47,.36],[47.6,-.9]],N=60;for(let i=0;i<N;i++){yield;const P=(k,j)=>{const a=k/N*6.2832,u=CZL.u+Math.cos(a)*RR[j][0],v=CZL.v+Math.sin(a)*RR[j][0];return[u,gh(u,v)+RR[j][1],v];};for(let j=0;j<RR.length-1;j++){const am=(i+.5)/N*6.2832,mu=CZL.u+Math.cos(am)*45,mv=CZL.v+Math.sin(am)*45;if(j>3&&mu<CZL.u&&Math.abs(mv-chzMid(1500))<18)continue;face([P(i,j),P(i+1,j),P(i+1,j+1),P(i,j+1)],j===2||j===3?pk(CZC.A):j===5?mul(CZC.L,i%2?.9:1):CZC.K,up(P(i,j)));}for(const j of[3,4])stp(P(i,j)[0],P(i,j)[2]);}
     // 灯り：鋼の柱を2列
     let k=0;for(let u=246;u<1492;u+=17){k++;const m=chzMid(u),s=(chzMid(u+4)-chzMid(u-4))/8,l=Math.hypot(1,s);for(const g of[-1,1]){if((k+(g>0?1:0))%2)continue;const a=u-s/l*18.8*g,b=m+18.8*g/l;if(chzSt(a,b)<1.2)continue;const y=gh(a,b);rod([a,y-.6,b],[a,y+7.6,b],.17,'#5b6a74');rod([a,y+7.5,b],[a+s/l*3*g,y+8,b-3*g/l],.11,'#5b6a74',4);const e=[a+s/l*3*g,y+7.9,b-3*g/l];box(e[0],e[2],0,.9,.9,e[1]-.1,e[1]+.16,'#8398a8');efc([[e[0]-.4,e[1]-.14,e[2]-.4],[e[0]+.4,e[1]-.14,e[2]-.4],[e[0]+.4,e[1]-.14,e[2]+.4],[e[0]-.4,e[1]-.14,e[2]+.4]],'#ffe0a0',[e[0],e[1]+5,e[2]]);box(a,b,0,.7,.7,y-.6,y+.9,'#8398a8');}}}
-  // 街道が広場へ近づくほど広がる舗装（街道の両わき）
-  for(const rd of MAP.roads||[]){const p=[];for(const s of rd){const l=chkL(s[0],s[1]);if(l[0]>-60&&l[0]<360&&Math.abs(l[1]-CZA.v)<560)p.push(l);}if(p.length<3)continue;const Q=stSample(p,6,1);let pr=null;for(let i=0;i<Q.length;i++){yield;const a=Q[Math.max(0,i-1)],b=Q[Math.min(Q.length-1,i+1)],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,nx=-(b[1]-a[1])/l,ny=(b[0]-a[0])/l,w=chzRoadW(Q[i][1]),X=[-1.04,-1,-.66,-.33,0,.33,.66,1,1.04];if(w<10.5||Q[i][1]>60){pr=null;continue;}
-      const cu=X.map((k,j)=>{const u=Q[i][0]+nx*k*w,v=Q[i][1]+ny*k*w;return[u,gh(u,v)+(j===0||j===8?-.6:.11),v];});for(const j of[1,2,4,6,7])stp(cu[j][0],cu[j][2]);if(pr)for(let j=0;j<8;j++){const m=[(cu[j][0]+pr[j+1][0])/2,(cu[j][2]+pr[j+1][2])/2];if(chzPlaza(m[0],m[1])<.99)continue;face([pr[j],pr[j+1],cu[j+1],cu[j]],j===0||j===7?CZC.K:j===1||j===6?pk(CZC.B):pk(CZC.A),up(cu[j]));}pr=cu;}}
+  // 街道の街なかの区間：石畳の大通り（js/chalkam-roads.js）
+  (yield*chzTrunk({face,gh,stp,up,pk,mul,C:CZC,rod,box,efc}));
   // 岸壁：石と鋼の壁、縁石、内側の石畳
   {const Q=chzPlan().Q;let pr=null;for(let i=0;i<Q.length;i++){yield;const p=Q[i],g=chzGrad(p[0],p[1]),a=[p[0]+g[0]*7.4,p[1]+g[1]*7.4],V=[[p[0]-g[0]*.8,W-7,p[1]-g[1]*.8],[p[0],W+1.2,p[1]],[p[0],W+3,p[1]],[p[0]+g[0]*1.1,W+3,p[1]+g[1]*1.1],[p[0]+g[0]*1.2,W+2.9,p[1]+g[1]*1.2],[p[0]+g[0]*4.6,W+4.45,p[1]+g[1]*4.6],[a[0],gh(a[0],a[1])+.17,a[1]]];
       if(pr&&Math.hypot(p[0]-pr[1][0],p[1]-pr[1][2])<14)for(let k=0;k<6;k++)face([pr[k],pr[k+1],V[k+1],V[k]],k===0?mul('#8c8272',.9+(i%2)*.1):k===1?mul(i%3?'#8398a8':'#66798a',.95+(i%2)*.08):k===2?mul('#d2c7b2',i%2?.94:1):k===3?CZC.K:pk(i%4?CZC.A:CZC.B),k<2?[p[0]+g[0]*20,W,p[1]+g[1]*20]:up(V[k]));
