@@ -36,7 +36,7 @@ function mvGear(){let wt=0,area=0,cap=0;try{const k=mvKind();
 // 乗り越えられる凹凸（段差）の高さ(m)
 {const _s=mobStepCap;mobStepCap=function(){if(mvTri()){let r=.4;for(const q of tirePts())r=Math.max(r,q.R);return r*.7;}if(cyKind()){let r=9;for(const q of tirePts())r=Math.min(r,q.R);return r*1.15;}return _s();};}
 // 依頼で預かっている荷の重さ(t)
-function mvJobWt(){try{const u=jobUse();return u.big*14+u.small*1.5+u.liquid*.9+(u.rad||0);}catch(e){return 0;}}
+function mvJobWt(){try{const u=jobUse();return u.big*CAPX.box+u.small+u.liquid*.9+(u.rad||0);}catch(e){return 0;}}
 // 地面の種類を5つに分ける。k は同じ分類の中での走りにくさの差
 const mvSand=/砂/,mvRock=/岩|瓦礫/;
 function mvSurf(i){const s=SURF[i]||SURF[0];if(s._mv)return s._mv;const c=s.mv!=null?s.mv:s.name==='道'?0:s.name==='泥地'?4:mvSand.test(s.name)?3:mvRock.test(s.name)?2:1;return s._mv={c,k:clamp(MVSPD[c]/s.spd,.7,2.5)};}

@@ -107,7 +107,7 @@ const ecCr=n=>Math.round(n).toLocaleString()+'Cr';
 /* ---- 機材の値段 ---- */
 // 1つの物の値段。n＝重ねた数。0なら無料（見た目の物・暮らしの家具）
 function ecItem(t,sz,n){const d=ITEMS[t];if(!d)return 0;const z=sz||1;n=n||1;
-  if(d.cargo){const c=d.cargo,m=c.mul;if(c.kind==='liquid')return m>=100?Math.round(EC.cargo.big*m/320/100)*100*n:(d.w>=3?EC.cargo.tankW:EC.cargo.tank)*n;
+  if(d.cargo){const c=d.cargo,m=c.mul;if(c.kind==='liquid')return d.bc?Math.round(EC.cargo.big*m/(CAPX.tankL*20)/100)*100*n:(d.w>=3?EC.cargo.tankW:EC.cargo.tank)*n;
     if(c.kind==='bulk')return d.bc?Math.round(PX.cargo.hop*m/PX.mineX.hop/100)*100*n:(PX.ore[t]||PX.ore.orebin).p*n;if(c.kind==='rad')return EC.cargo.rad*n;
     const h=c.h/.96;if(t==='container'||t==='container2'||t==='cargo3'||c.look)return m>=20?Math.round(EC.cargo.box*m/20*h/100)*100*n:Math.round(EC.cargo.small*(m||d.w/2)*h/10)*10*n;
     return Math.round(EC.cargo.deck*d.w*d.d*h/10)*10*n;}
@@ -173,19 +173,19 @@ bpCost=function(data){try{const o=JSON.parse(data),C=o.CFG||{},k=C.legs&&C.legs.
 
 /* ---- 掲示板の仕事 ---- */
 CARGON.rad=['封をした燃料棒','古い炉の部品','遮蔽した標本'];
-const ecHold=k=>{const r=RES[k],S=STATS.cargo;return r.food?foodCap():r.liquid?S.liquid+waterExtra():r.parts?S.small*1.5:r.rad?S.radCap:oreCap();};
+const ecHold=k=>{const r=RES[k],S=STATS.cargo;return r.food?foodCap():r.liquid?S.liquid+waterExtra():r.parts?S.small*CAPX.small:r.rad?S.radCap:oreCap();};
 offers=function(city){const day=Math.floor(dayNow()),R=rng((city.name.length*7907+day*104729+city.x|0)%2147483646+1),rp=repOf(city.name),rk=guildRank(),mul=(1+rp/200)*EC.mul[rk],J=EC.job,out=[];
   const D=c=>Math.hypot(c.x-city.x,c.z-city.z);let to_=MAP.cities.filter(c=>c!==city&&(rk>=3||c.name!=='ガルナ')).sort((a,b)=>D(a)-D(b));if(rk<2)to_=to_.filter((c,q)=>q<2||D(c)<EC.near);
   const n=5+(rp>=20?1:0)+(rp>=50?1:0),pay=(k,km,a,urg)=>Math.round((J[k][0]+km*J[k][1]*a)*mul*(urg?J.urg:1)/10)*10;
   for(let q=0;q<n;q++){const key=city.name+':'+day+':'+q,r=q?R():(R(),0),to=to_[(R()*to_.length)|0],km=D(to)/1000,sr=R(),ar=R(),ur=R()<.3&&q>0,wr=R();let o=null;
     const days=ur?Math.ceil(km*J.day*1.05)+1:0;
     if(r<.46||!q){const size=!q?'small':rk>=3&&sr>.88?'rad':sr<.36?'big':sr<.78?'small':'liquid';
-      const a=size==='big'?1+((ar*(rk>=2?3:2))|0):size==='small'?1+((ar*(q?4:3))|0):size==='rad'?1+((ar*3)|0):5+((ar*12)|0);
+      const a=size==='big'?1+((ar*(rk>=2?3:2))|0):size==='small'?1+((ar*(q?4:3))|0)/2:size==='rad'?[.3,.6,1][(ar*3)|0]:(5+((ar*12)|0))/10;
       o={type:'deliver',size,amt:a,to:to.name,what:CARGON[size][(wr*CARGON[size].length)|0],urg:ur,days,reward:pay(size,km,a,ur)};}
     else if(r<.64){const a=1+((ar*3)|0);o={type:'pass',amt:a,to:to.name,who:['行商人','巡礼者','技師','家族連れ','記者','学生'][(wr*6)|0],urg:ur,days,reward:pay('pass',km,a,ur)};}
     else if(r<.83){const dry=ecDry(city.name),want=dry&&sr<.45?['water']:Object.entries(CITYMUL[city.name]||{}).filter(([k,v])=>v&&v>1&&RES[k]&&!RES[k].fuelres&&(!RES[k].food||PXF.food.includes(k))).map(([k])=>k);let pool=want.length&&sr<.6?want:['iron','copper','water','silver','oil','alloy','elec'];
-      pool=pool.filter(k=>RES[k].tier<=1+(rk>=2?1:0)+(rk>=3?1:0)&&priceAt(city.name,k)!=null&&!(EC_METAL.includes(k)&&priceAt(city.name,k)<PRICE[k]*.3)/* 捨て値の街は、その金属の納品を頼まない */);if(!pool.length)pool=city.name==='クラーゾ'?['water']:['iron','copper','oil'];const k=pool[(wr*pool.length)|0],a=RES[k].food?10+5*Math.round(ar*4):Math.round(RES[k].tier>=2?2+ar*3:4+ar*8);
-      o={type:'supply',res:k,amt:a,reward:Math.round(Math.max(PRICE[k],priceAt(city.name,k)||0)*a*J.supply*mul/10)*10};}
+      pool=pool.filter(k=>RES[k].tier<=1+(rk>=2?1:0)+(rk>=3?1:0)&&priceAt(city.name,k)!=null&&!(EC_METAL.includes(k)&&priceAt(city.name,k)<PRICE[k]*.3)/* 捨て値の街は、その金属の納品を頼まない */);if(!pool.length)pool=city.name==='クラーゾ'?['water']:['iron','copper','oil'];const k=pool[(wr*pool.length)|0],a=RES[k].food?10+5*Math.round(ar*4):RES[k].liquid?Math.round(4+ar*8)/10:RES[k].rad?Math.round(6+ar*4)/10:RES[k].parts?1+Math.round(ar*4)/2:Math.round(RES[k].tier>=2?2+ar*3:4+ar*8);
+      o={type:'supply',res:k,amt:a,reward:Math.round(Math.max(PRICE[k],priceAt(city.name,k)||0)*a*J.supply*(J.supplyX[k]||1)*mul/10)*10};}
     else{const near=MAP.sites.filter(s=>(s.kind==='ruin'||s.kind==='crater'||(s.kind==='vein'&&s.res==='silver'))&&!(SITEST[s.id]&&SITEST[s.id].f)).map(s=>[s,D(s)]).filter(x=>x[1]<(rk>=2?9000:6000)).sort((a,b)=>a[1]-b[1]);
       if(!near.length)continue;const [s,d]=near[(ar*Math.min(6,near.length))|0];if(out.some(x=>x.site===s.id))continue;o={type:'survey',site:s.id,reward:pay('survey',d/1000,1,false)};}
     o.key=key;o.from=city.name;out.push(o);}

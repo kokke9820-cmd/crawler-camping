@@ -13,11 +13,11 @@ goods:{
   dish:{n:'合わせ料理',u:'食',g:'食べ物と水',base:20,full:60,m:[1.1,1,1,1.6,1.1,.8,1.2,.95,1.7,1.4]},
   shio:{n:'塩',u:'kg',g:'食べ物と水',base:6,full:40,m:[1,1,.3,1,.8,1.2,1.5,1.4,1.4,1.2]},
   drink:{n:'飲料水',u:'L',g:'食べ物と水',base:3,full:40,m:[1.3,.9,.45,1.6,1.1,.35,1.9,1.7,2,.9]},
-  water:{n:'ただの水',u:'kL',g:'食べ物と水',base:60,full:20,m:[1.3,.9,.45,1.6,1.1,.35,1.9,1.7,2,.9]},
+  water:{n:'ただの水',u:'kL',g:'食べ物と水',base:100,full:2,m:[1.3,.9,.45,1.6,1.1,.35,1.9,1.7,2,.9]},
   // 燃料と部品
-  fuel:{n:'燃料',u:'kL',g:'燃料と部品',base:45,full:null,m:[1,.9,1,.85,1.3,1,1,1,1,1]},
+  fuel:{n:'燃料',u:'kL',g:'燃料と部品',base:450,full:null,m:[1,.9,1,.85,1.3,1,1,1,1,1]},
   spare:{n:'予備部品',u:'t',g:'燃料と部品',base:60,full:null,m:[1,.9,1,1,1,1,1,1,1,1]},
-  oil:{n:'原油',u:'kL',g:'燃料と部品',base:60,full:30,m:[1,.9,1,1,1.5,1,1,1,1,1]},
+  oil:{n:'原油',u:'kL',g:'燃料と部品',base:600,full:3,m:[1,.9,1,1,1.5,1,1,1,1,1]},
   // 掘った物・回収した物
   iron:{n:'鉄',u:'t',g:'掘った物・回収した物',base:30,full:40,m:[1.8,1,.5,4,.7,.5,.6,.5,.2,.7]},
   copper:{n:'銅',u:'t',g:'掘った物・回収した物',base:40,full:40,m:[1.8,1,.5,4,.7,.5,.6,.5,.2,.9]},
@@ -25,7 +25,7 @@ goods:{
   alloy:{n:'合金素材',u:'t',g:'掘った物・回収した物',base:280,full:8,m:[1.1,.9,.5,1.6,.7,.5,.6,.5,.2,1.3]},
   elec:{n:'電子部品',u:'t',g:'掘った物・回収した物',base:360,full:6,m:[1,.9,1.3,1.4,1,1,1.2,1,1,1]},
   rare:{n:'レアメタル',u:'t',g:'掘った物・回収した物',base:900,full:3,m:[1,.9,.5,1.5,.7,.5,.6,.5,.2,1.5]},
-  rad:{n:'放射性物質',u:'t',g:'掘った物・回収した物',base:1200,full:3,m:[1,.9,1,1,null,1,1,1,1,1.3]},
+  rad:{n:'放射性物質',u:'t',g:'掘った物・回収した物',base:3600,full:1,m:[1,.9,1,1,null,1,1,1,1,1.3]},
 },
 deal:{buy:1.25,acctSell:.05,acctBuy:.04,rep:.01,floor:.6,back:10}, // 買うときは元の1.25倍・経理1つ分の得（売る・買う。2つ分まで）・信用10ごとの値引き・金属を売ってくれる値段の下限・満額に戻る日数
 dry:{len:8,mul:2,food:1.3,cut:.25}, // 水不足：続く日数・水の値段・食べ物の値段・売ってくれる飲料水の量
@@ -35,8 +35,8 @@ cost:{wage:22,farm:7,cook:9,water:.0033,cold:.04,freeze:.08,filter:100,purify:{w
 /* 作る物の材料（1食分）：keep は、できる割合 */
 make:{jerky:{use:{meat:1,shio:.1},keep:.75,cook:1},dish:{use:{veg:.5,meat:.5},keep:1,cook:1}},
 // 仕事の報酬＝（基本＋1kmごと×量）×信用×ランク×急ぎ
-job:{small:[150,20],big:[300,60],liquid:[200,7],rad:[600,150],pass:[150,45],survey:[300,60],supply:1.4,urg:1.4,day:1},
-jobName:{small:'小口の荷物',big:'大きな荷物',liquid:'液体',rad:'危険物',pass:'人を乗せる',survey:'調査',supply:'納品（資源の値段の何倍か）',urg:'急ぎの倍率',day:'期限（1kmの日数）'},
+job:{small:[150,30],big:[300,60],liquid:[200,70],rad:[600,450],pass:[150,45],survey:[300,60],supply:1.4,supplyX:{water:6},urg:1.4,day:1},
+jobName:{small:'小口の荷物',big:'大きな荷物',liquid:'液体',rad:'危険物',pass:'人を乗せる',survey:'調査',supply:'納品（資源の値段の何倍か）',supplyX:'納品の上乗せ（何倍か）',urg:'急ぎの倍率',day:'期限（1kmの日数）'},
 rank:[0,1,5,15,35],mul:[1,1,1.15,1.3,1.5],near:20000,
 rankUp:['','約20kmまでの仕事','遠い街への仕事・コンテナ3個の仕事・報酬1.15倍','危険物の運送・ガルナ行き・報酬1.3倍','報酬1.5倍'],
 skill:[0,2,6,14,28,50],
@@ -100,10 +100,11 @@ const PXF={
    const L=B.filter((b,i)=>b[2]>m[i]*3);ok(!L.length,'鉱石の入れ物：鉄を満杯にしてヴァラへ3回運べば、箱の値段を取り返せる'+(L.length?'：'+L.map(b=>b[0]).join('・'):''));
    const h=Math.max(...['iron','copper','silver'].flatMap(k=>PX.towns.map(c=>PXF.lot(c,k,PX.mineX.bag)))),j=PX.job.small[0]+PX.job.small[1]*2*12.3;ok(h<j*.5,`手掘りで袋いっぱい（いちばん高くて${Math.round(h)}Cr）は、小口の配送1件（約${Math.round(j)}Cr）の半分より少ない`);
    const K=['地表','岩肌','地下'],T=[0,1,2].map(i=>Object.keys(PX.mine).filter(k=>k!=='hand').sort((a,b)=>PX.mine[b][i]-PX.mine[a][i])[0]);ok(new Set(T).size===3,'鉱脈の3種類で、いちばん速い道具がちがう（'+T.map((k,i)=>K[i]+'＝'+PX.itemName[k]).join('・')+'）');}
+  ok(PX.goods.water.base/1000*20<PX.goods.drink.base,'ただの水は、同じ量の飲料水の20分の1より安い');
   const v=[];(function f(o,p){for(const k in o){const x=o[k];if(typeof x==='number'){if(!(x>=0&&isFinite(x)))v.push(p+k);}else if(x&&typeof x==='object')f(x,p+k+'.');}})(PX,'');ok(!v.length,'数字でない物や、マイナスの数がない'+(v.length?'：'+v.join('・'):''));
   return R;}};
 /* ---- 値段の試し：nedan.html で変えた数字（この端末だけ）を、「ゲームで試す」にしたときだけ重ねる ---- */
-const PXE={key:'crawlerPriceEdit',on:false,read:()=>{try{const o=JSON.parse(localStorage.getItem(PXE.key)||'null');return o&&o.d?o:{try:0,d:{}};}catch(e){return{try:0,d:{}};}},
+const PXE={key:'crawlerPriceEdit',on:false,read:()=>{try{const o=JSON.parse(localStorage.getItem(PXE.key)||'null');if(!o||!o.d)return{try:0,d:{}};if(o.u!==2){/* 量を実物に合わせる前（2026-12-24）に変えた数字は、単位が合わないので外す */o.u=2;for(const p in o.d)if(/^goods\.(fuel|oil|water|rad)\.(base|full)$|^job\.(small|liquid|rad)\.1$/.test(p))delete o.d[p];try{localStorage.setItem(PXE.key,JSON.stringify(o));}catch(e){}}return o;}catch(e){return{try:0,d:{}};}},
  // 名札（例 goods.veg.base）の数を読む・書く。今ある数だけを変えられる
  at:(p,v)=>{const a=p.split('.');let o=PX;for(let i=0;i<a.length-1;i++){if(!o||!Object.prototype.hasOwnProperty.call(o,a[i]))return undefined;o=o[a[i]];}const k=a[a.length-1];if(!o||typeof o[k]!=='number')return undefined;if(v!==undefined&&typeof v==='number'&&isFinite(v)&&v>=0)o[k]=v;return o[k];}};
 {const E=PXE.read();if(E.try&&typeof document!=='undefined'&&!window.PXPAGE){for(const p in E.d)PXE.at(p,E.d[p]);PXE.on=Object.keys(E.d).length>0;}}

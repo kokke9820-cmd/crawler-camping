@@ -5,6 +5,9 @@
 // 重さの割合（作者の指示 2026-12-23「車体の重量が重くなりすぎる」）：車台・部屋・甲板・置いた物・装甲・足回り。釣り合い（重心）と戦いの強さは、もとの数字のまま計算する
 // 車体の大きさの重さ（作者の指示 2026-12-23「車体の大きさを重量において重要なファクターに」）：大きさ N＝長さ×幅の半分＋部屋の数＋甲板の3割＋ブロックの体積の分。重さ＝size×N^pow。
 // pow が1より大きいので、大きい車体ほど1マスあたりも重くなる（大きいほど太い骨組みが要る）。base・room・deck は細い車体の重心の計算（smallCG）だけに使う
+/* 入れ物に入る量。実物の寸法に合わせる（作者の指示 2026-12-24「全て実物に合わせて」。1マス＝1m）：
+   box コンテナ1個分（2×1×0.96m）の荷 t・small 小口の荷台1マス t・tank2／tank3 液体タンク（2×1・3×1）kL・tankL 大型の液体タンク（コンテナ1個分の広さごと）kL・rad 遮蔽コンテナ1つ t（箱のほとんどが鉛）・wtank 部屋の水タンク1つ kL・hull 車両についている水の入れ物 kL。鉱石の箱は js/price.js の ore */
+const CAPX={box:2,small:1,tank2:1.6,tank3:2.6,tankL:1.6,rad:1,wtank:.7,hull:.05};
 const WTK={size:.15,pow:1.2,bk:.2,base:.4,room:.275,deck:.35,item:.4,arm:.45,gear:.5};
 const SIZES={S:{name:'小型',L:8,W:4,base:7},M:{name:'中型',L:12,W:6,base:13},L:{name:'大型',L:16,W:8,base:22},X:{name:'巨大',L:32,W:14,base:70},C:{name:'自由',L:12,W:6,base:13}};
 let FY=1.4;const CABH=2.4,SLAB=0.25,LH=CABH+SLAB,LOWW=0.5,MAXLV=4,NLV=MAXLV+1;
@@ -364,13 +367,13 @@ const ITEMS={
   wall:{name:'仕切り壁',cat:'内装',w:1,d:1,col:'#8c8e86',wt:0.3,pw:0,cf:0,
     build(B){B(0,0,0.38,1,LOWW+0.25,0.62,'#8c8e86',{top:'#a8aaa0'});B(0,0,0.36,1,0.1,0.64,'#5a5a52');}},
   // ---- 屋外 ----
-  container:{name:'コンテナ',cat:'屋外',tab:'積荷',w:2,d:1,col:'#c8433a',wt:2.0,pw:0,cf:0,special:'container',cargo:{h:0.96,max:4}},
-  container2:{name:'コンテナ2段',cat:'屋外',tab:'積荷',w:2,d:1,col:'#3f68b8',wt:2.0,pw:0,cf:0,special:'container',cargo:{h:0.96,max:4,n:2},hide:1},
-  cargo1:{name:'小型コンテナ',cat:'屋外',tab:'積荷',w:1,d:1,col:'#4f9a4a',wt:1.0,pw:0,cf:0,special:'container',cargo:{h:0.96,max:4}},
-  cargo3:{name:'長いコンテナ',cat:'屋外',tab:'積荷',w:3,d:1,col:'#e07a2e',wt:2.9,pw:0,cf:0,special:'container',cargo:{h:0.96,max:4}},
-  cargoflat:{name:'平たい荷箱',cat:'屋外',tab:'積荷',w:2,d:1,col:'#3a9aa8',wt:0.9,pw:0,cf:0,special:'container',cargo:{h:0.48,max:6}},
-  ltank:{name:'液体タンク',cat:'屋外',tab:'積荷',w:3,d:1,col:'#c8c8c0',wt:3.2,pw:0,cf:0,special:'container',cargo:{h:0.96,max:3,kind:'liquid'}},
-  ltank2:{name:'小型液体タンク',cat:'屋外',tab:'積荷',w:2,d:1,col:'#c8c8c0',wt:2.1,pw:0,cf:0,special:'container',cargo:{h:0.96,max:3,kind:'liquid'}},
+  container:{name:'コンテナ',cat:'屋外',tab:'積荷',w:2,d:1,col:'#c8433a',wt:0.9,pw:0,cf:0,special:'container',cargo:{h:0.96,max:4}},
+  container2:{name:'コンテナ2段',cat:'屋外',tab:'積荷',w:2,d:1,col:'#3f68b8',wt:0.9,pw:0,cf:0,special:'container',cargo:{h:0.96,max:4,n:2},hide:1},
+  cargo1:{name:'小型コンテナ',cat:'屋外',tab:'積荷',w:1,d:1,col:'#4f9a4a',wt:0.5,pw:0,cf:0,special:'container',cargo:{h:0.96,max:4}},
+  cargo3:{name:'長いコンテナ',cat:'屋外',tab:'積荷',w:3,d:1,col:'#e07a2e',wt:1.3,pw:0,cf:0,special:'container',cargo:{h:0.96,max:4}},
+  cargoflat:{name:'平たい荷箱',cat:'屋外',tab:'積荷',w:2,d:1,col:'#3a9aa8',wt:0.5,pw:0,cf:0,special:'container',cargo:{h:0.48,max:6}},
+  ltank:{name:'液体タンク',cat:'屋外',tab:'積荷',w:3,d:1,col:'#c8c8c0',wt:1.4,pw:0,cf:0,special:'container',cargo:{h:0.96,max:3,kind:'liquid'}},
+  ltank2:{name:'小型液体タンク',cat:'屋外',tab:'積荷',w:2,d:1,col:'#c8c8c0',wt:0.9,pw:0,cf:0,special:'container',cargo:{h:0.96,max:3,kind:'liquid'}},
   shieldbox:{name:'遮蔽コンテナ',cat:'屋外',tab:'積荷',w:2,d:1,col:'#6a6e70',wt:4.5,pw:0,cf:0,special:'container',cargo:{h:0.96,max:2,kind:'rad'}},
   orebin:{name:'鉱石箱',cat:'屋外',tab:'積荷',w:2,d:1,col:'#7a5a3a',wt:1.6,pw:0,cf:0,special:'container',cargo:{h:0.9,max:1,kind:'bulk'}},
   orebox:{name:'鉱石箱（まっすぐ）',cat:'屋外',tab:'積荷',w:2,d:1,col:'#5e6a3c',wt:1.6,pw:0,cf:0,special:'container',cargo:{h:0.9,max:1,kind:'bulk',look:'box'}},
