@@ -14,7 +14,7 @@ function bwBurn(b,f){for(const[k,r]of BWF){const a=Math.min(f,bwHas(b,k)/r);if(a
 /* ---- 建物の役目 ---- */
 const bwBeds=id=>{if(id in PX.base.beds)return PX.base.beds[id];if(!id.startsWith('b_'))return 0;const B=bahOf(id);if(!B)return 0;return B.r.beds!=null?B.r.beds:Math.max(1,Math.floor(B.r.L*B.r.W/12));};
 const bwSum=(b,f,no)=>b.A.reduce((a,s)=>a+(s!==no&&s.k==='house'&&s.b&&s.p>=1?f(s):0),0);
-const bwRooms=(b,no)=>bwSum(b,s=>bwBeds(s.b),no),bwCap=(b,no)=>PX.base.pile+bwSum(b,s=>s.b==='s_store'?s.l*s.w*PX.base.store:0,no);
+const bwRooms=(b,no)=>b.tp?tpBeds(b):bwSum(b,s=>bwBeds(s.b),no),bwCap=(b,no)=>b.tp?tpCap(b):PX.base.pile+bwSum(b,s=>s.b==='s_store'?s.l*s.w*PX.base.store:0,no);
 const bwPlot=b=>bwSum(b,s=>s.b.startsWith('w_farm')?s.l*s.w:0),bwFur=b=>bwSum(b,s=>s.b==='w_fur'?1:0);
 // 1つ分の重さ(t)：食べ物は1食0.6kg、飲み水は1L1kg
 const bwWt=k=>k==='drink'||k==='shio'?.001:RES[k]&&RES[k].food?.0006:1;
