@@ -502,7 +502,7 @@ function crewParts(cr,out){const L=lookOf(cr);const [wx,wz]=g2w(cr.px,cr.pz);con
   cr._head=[wx,y0+(cr.pose==='sleep'?0.5:(cr.pose==='sit'?1.05:1.7)),wz];}
 // 低い部屋の乗組員（作者が3Bを選択）：2.1〜1.5m はかがみ、1.2m ははう。下がった屋根の上では下げて描く
 const CRLOW=[null,{th:16,kl:0.96,sp:0.85},{th:34,kl:0.8,sp:0.7},{th:50,kl:0.62,sp:0.55},{th:74,kl:0.5,sp:0.35}];
-function crewLow(cr){const k=crewLv(cr),i=Math.floor(cr.px),j=Math.floor(cr.pz);const o={th:0,kl:1,dy:0,sp:1};if(!RHT.some(m=>m.size))return o;
+function crewLow(cr){const k=crewLv(cr),i=Math.floor(cr.px),j=Math.floor(cr.pz);const o={th:0,kl:1,dy:0,sp:1};if(!RHT.some(m=>m.size)&&!bgOn())return o;
   if(isRoom(k,i,j)){const n=rhI(k,i,j);if(n&&cr.pose!=='sleep'&&cr.pose!=='climb'){const c=CRLOW[n];if(cr.pose==='sit'){o.th=[0,0,0,14,38][n];o.dy=-(cr.py||0)*(1-Math.min(1,(RHS[n]-0.05)/2.4));}else{o.th=c.th;o.kl=c.kl;}o.sp=c.sp;}}
   else o.dy=-roofDrop(k,i,j);return o;}
 // 腰（0.84m）から上を前へ傾け、脚を縮める（前は +x）

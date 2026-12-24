@@ -16,12 +16,12 @@ const lvY=k=>FY+k*LH;
    RHT[k] は Map（'i,j,0' → 段 1〜4）。無ければふつう（2.4m）。上の階は今までの高さのまま。上が屋根なら屋根ごと下がる */
 var CEILGAP=0.08,H0C={};
 const RHS=[2.4,2.1,1.8,1.5,1.2],RHN=['ふつう 2.4m','2.1m','1.8m','1.5m','1.2m'];let RHT=[],RHSEL=0;
-function rhI(k,i,j){const m=RHT[k];return m&&m.size?(m.get(i+','+j+',0')||0):0;}
+function rhI(k,i,j){if(k===0&&bgOn())return 3;/* バギーの籠は 1.5m（js/buggy.js の BGH） */const m=RHT[k];return m&&m.size?(m.get(i+','+j+',0')||0):0;}
 function roomH(k,i,j){return RHS[rhI(k,i,j)]||CABH;}
 // 低い部屋の真上の床（k）：下の部屋の天井がどれだけ低いか（m）。0＝ふつう
 function rhGap(k,i,j){return k>0&&isRoom(k-1,i,j)?CABH-roomH(k-1,i,j):0;}
 // 屋根が下がる量：真上が屋根（甲板）のときだけ
-function roofDrop(k,i,j){return k>0&&surf(k,i,j)===3?rhGap(k,i,j):0;}
+function roofDrop(k,i,j){return k>0&&surf(k,i,j)===3?rhGap(k,i,j)+(k===1&&bgOn()&&isRoom(0,i,j)?SLAB:0):0;}
 /* ---- 形状の多様性（製造面の更新リストの9つ目 2026-12-18。作者が 1C 部屋・車台から（ブロックの自由な変形も）・2B 斜め45°と丸み・3C 屋根5種類＋傾き3段 を選択） ----
    データは RHT[k] の中に入れる（セーブ・戻す・マス目のずれは低い部屋と同じ仕組みで動く）：
    'i,j,1〜4'＝部屋の角（角0〜3）の切り方 1＝斜め45° 2＝丸み／'i,j,6〜9'＝車台の角（RHT[0]）／'i,j,5'＝屋根の形 {s,t,d,a,b,w,h,g}
@@ -1405,7 +1405,7 @@ function cargoCol(it,h){const c=it.cc&&CARGOCOL[it.cc]?CARGOCOL[it.cc][0]:'rand'
 function buildItemParts(it,out){
   const base=lvY(it.lv||0);const d=ITEMS[it.t];
   const W2=(a,b)=>{const g=l2g(it,a,b);return g2w(g[0],g[1])};
-  if(d.turn){turnParts(it,base,out);return;}
+  if(d.turn){turnParts(it,base,out);return;}if(d.bgs){bgSeatParts(it,out);return;}
   if(d.special){specialParts(it,base,out);return;}
   const B=(a0,y0,b0,a1,y1,b1,col,opt)=>{const w0=W2(a0,b0),w1=W2(a1,b1);const p=boxPart(w0[0],base+y0,w0[1],w1[0],base+y1,w1[1],col,opt);p.item=it.id;out.push(p);};
   const P=(a,b,r,y0,y1,n,col,opt)=>{const w=W2(a,b);const p=prismY(w[0],w[1],r,base+y0,base+y1,n,col,opt);p.item=it.id;out.push(p);};
@@ -2617,10 +2617,10 @@ function bldBase(base){const c='#8f887b',t='#a39c8e',e=0.12,cell=(i,j)=>i>=0&&j>
   for(let j=0;j<W;j++)for(let i=0;i<L;i++){if(!cell(i,j)||cell(i-1,j))continue;let n=i;while(cell(n+1,j))n++;const x0=i-L/2-e,x1=n+1-L/2+e,z0=j-W/2-(cell(i,j-1)?0:e),z1=j+1-W/2+(cell(i,j+1)?0:e);base.push(boxPart(x0,0,z0,x1,BLDY-0.02,z1,c,{top:t}));}}
 function buildVehicle0(){
   buildTrack();setPalette();
-  FY=bldOn()?BLDY:cyFrame()?effClear()+0.35:isUnder()?effClear()+0.9:Math.max(effClear()+0.9,CFG.clearLow?TK.top*0.5+0.12:TK.top+0.12);
+  FY=bldOn()?BLDY:cyFrame()?effClear()+0.35:bgOn()?(tireMode()?effClear()+BGF:Math.max(effClear()+BGF,TK.top*.5+.12)):isUnder()?effClear()+0.9:Math.max(effClear()+0.9,CFG.clearLow?TK.top*0.5+0.12:TK.top+0.12);
   const R=rng(L*31+W*7);CRANES=[];calcBridgeWin();const DP=[];const RT_=[];
   {let top=0;for(let k=0;k<MAXLV;k++)if(LV[k].some(v=>v===1))top=k;PAINTCTX={yBot:effClear(),yTop:lvY(top)+CABH,FY};}
-  const base=[];const hl=L/2+0.25,hw=W/2+0.2,cl=effClear(),rvS=hshRV(),frm=cyFrame();if(frm)cyFrameParts(base,cl);const bld=bldOn();if(bld){if(CFG.tb){if(typeof tmBase==='function')tmBase(base);/* 街の建物を作り込む（js/town-mod.js） */}else bldBase(base);}
+  const base=[];const hl=L/2+0.25,hw=W/2+0.2,cl=effClear(),rvS=hshRV(),frm=cyFrame()||bgOn(),bg=bgOn();if(frm&&!bg)cyFrameParts(base,cl);else if(bg)bgParts(base,cl);const bld=bldOn();if(bld){if(CFG.tb){if(typeof tmBase==='function')tmBase(base);/* 街の建物を作り込む（js/town-mod.js） */}else bldBase(base);}
   if(!frm&&!bld&&maskFull()&&!anyCut(true)){
   // ---- 車台 ----
   // 箱形RVの裾（js/rv-parts.js）で包むときは、タイヤを抜いた所から見えないよう、車台の箱を内へ引く
@@ -2670,6 +2670,7 @@ function buildVehicle0(){
   for(let k=0;k<NLV;k++){const y0=lvY(k),G=lv[k];
     for(let j=0;j<W;j++)for(let i=0;i<L;i++){
       const s=surf(k,i,j),hole=HOLES.has(NID(k,i,j));const x0=i-L/2,z0=j-W/2;
+      if(bg&&s===3&&(k===0||k===1&&isRoom(0,i,j)&&!FM[k][j*L+i]))continue; // バギー：何も無い車台の柵と、1階の屋根の箱は描かない（管の籠と屋根は js/buggy.js）
       const fm=FM[k][j*L+i],afd=AFD[k][j*L+i];
       if(k===0&&s===2){G.nw.push(floorPart(k,i,j,s,y0-SLAB,y0,CABT));deckFrame(G.nw,i,j,y0);}
       else if(k===0){if(s===1||fm)G.nw.push(floorPart(k,i,j,s,y0,y0+0.02));}
@@ -2679,7 +2680,7 @@ function buildVehicle0(){
         if(_gap>0&&s!==3){const ex=(a,b)=>isRoom(k-1,a,b)?0:0.14;G.nw.push(boxPart(x0-ex(i-1,j),y0-SLAB-_gap,z0-ex(i,j-1),x0+1+ex(i+1,j),y0-SLAB,z0+1+ex(i,j+1),CAB,{top:CABT}));}}
       if(s===1){const _h=roomH(k,i,j),_w0=G.wf.length,_d0=DP.length;for(const [dx,dz] of DIR4){if(isRoom(k,i+dx,j+dz))continue;const g=edgeGeo(i,j,dx,dz);
           const e=edgeAt(k,i,j,i+dx,j+dz);if(e&&e.t==='door'){if(!e.m)doorDesign(G.wf,spanG(g,e.w||1),y0,e.st,'full',null,DP,k+':'+ekey(i,j,i+dx,j+dz));}
-          else{const sk_=SKIN[k].get(ekey(i,j,i+dx,j+dz));extWall(G.wf,i,j,k,g,R,winAt(k,i,j,i+dx,j+dz),sk_);if(sk_&&(sk_.ws||sk_.wa))wallShapeAt(G.wf,k,i,j,dx,dz,g,sk_);}}
+          else if(!bg||k){const sk_=SKIN[k].get(ekey(i,j,i+dx,j+dz));extWall(G.wf,i,j,k,g,R,winAt(k,i,j,i+dx,j+dz),sk_);if(sk_&&(sk_.ws||sk_.wa))wallShapeAt(G.wf,k,i,j,dx,dz,g,sk_);}}
         ySquash(G.wf,_w0,y0,_h);dpSquash(DP,_d0,y0,_h);
         for(const [dx,dz] of[[1,0],[0,1]]){if(!isRoom(k,i+dx,j+dz))continue;const e=edgeAt(k,i,j,i+dx,j+dz);const g=edgeGeo(i,j,dx,dz);const _nh=roomH(k,i+dx,j+dz),_hm=Math.min(_h,_nh),_p0=G.pf.length,_d1=DP.length;
           if(e){if(e.t==='door'){if(!e.m)doorDesign(G.pf,spanG(g,e.w||1),y0,e.st,'full',[-0.07,0.07],DP,k+':'+ekey(i,j,i+dx,j+dz));}else if(e.t==='wall'&&e.st&&WALLSTYLES[e.st])wallStyle(G.pf,g,y0,CABH,e.st);else partWall(G.pf,g,y0,CABH,e.t==='window'?e.st:null);}
@@ -2697,6 +2698,7 @@ function buildVehicle0(){
         G.wf.push(partOf([polyFace([[a[0],a[1],z0+0.12],[a[0],a[1],z0+0.88],[b[0],b[1],z0+0.88],[b[0],b[1],z0+0.12]],'#2c4654',[L/2,y0+1,z0+0.5])],{win:true}));if(FRONT<0)mirrorX(G.wf,gs0);for(let q=gs0;q<G.wf.length;q++)G.wf[q].fpK='G';ARMPARTS.set('0:'+ekey(i,j,i+FRONT,j),G.wf.slice(gs0));}
     }
   }
+  if(bg)bgUp(lv[0].wf);
   for(let k=0;k<NLV;k++){afloorMasses(k,lv[k].nw);horoParts(k,lv[k].nw);}
   roofShapesAll(lv);   // 屋根の形（形状の多様性）
   // 増加装甲
@@ -2746,7 +2748,7 @@ function buildCutWalls(key){
         const e=edgeAt(k,i,j,i+dx,j+dz);const sg=e&&e.t==='door'?spanG(g,e.w||1):g;
         const cx=(sg.a[0]+sg.b[0])/2,cz=(sg.a[1]+sg.b[1])/2;const far=!planView&&(eye[0]-cx)*g.n[0]+(eye[2]-cz)*g.n[2]<0;
         if(e&&e.t==='door'){if(!e.m)doorDesign(out,sg,y0,e.st,far?'full':'low',null,CP,k+':'+ekey(i,j,i+dx,j+dz));continue;}
-        cutWall(out,i,j,k,g,far,winAt(k,i,j,i+dx,j+dz));
+        if(k||!bgOn())cutWall(out,i,j,k,g,far,winAt(k,i,j,i+dx,j+dz));
         const ak=ekey(i,j,i+dx,j+dz),a=ARM[k].get(ak);if(a)armorAt(k,ak,a,out,[],[],!far);}
       ySquash(out,_o0,y0,_h);dpSquash(CP,_c0,y0,_h);
       // 部屋どうしの仕切り壁・扉・窓（外壁と同じ高さ。真上の視点では低く）

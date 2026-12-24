@@ -1,6 +1,8 @@
 [
  "body-blocks.js → skin（vehicle-late.js）",
  "body-blocks.js → v0（paint-cat.js）",
+ "buggy.js → HUBN（vehicle-late.js）",
+ "buggy.js → hubTire（vehicle-late.js）",
  "crane-mine.js → PX（price.js）",
  "cycle-move.js → ENDN（vehicle-late.js）",
  "cycle-move.js → SELE（vehicle-late.js）",
