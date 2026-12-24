@@ -12,7 +12,7 @@ const FARK={longred:[244,-20,82],broadred:[238,-20,115],wedge:[240,-20,82],roots
 // 雪山は、向いている側の絵だけがある
 const FARSN={n:16,a:[3,4,5,6,7,8,9]};
 function farImg(k){let q=FAR.I.get(k);if(!q){q={im:new Image(),ok:0};q.im.onload=()=>{q.ok=1;};q.im.onerror=()=>{q.ok=-1;};q.im.src='img/far/'+k+'.webp?v='+FARV;FAR.I.set(k,q);if(FAR.I.size>70){let o=null,ot=1e18;for(const[a,b]of FAR.I)if((b.u||0)<ot&&a!==k){ot=b.u||0;o=a;}FAR.I.delete(o);}}q.u=performance.now();return q;}
-const FARV=8;
+const FARV=9;
 // その物の、今の向きの絵：{k＝絵の名前, v＝何番目, sx・sy・sw・sh＝1枚に並んでいるときの場所（割合）}
 function farPick(b,ex,ez){const a=Math.atan2(ez-b.z,ex-b.x),T=Math.PI*2;
   if(b.o){const o=b.o,i=((Math.round((a-(o.t?o.th:0))/T*8)%8)+8)%8;return{k:o.t?'k_'+o.k:'m_'+Math.round(o.x)+'_'+Math.round(o.z),v:i,sx:(i%4)/4,sy:(i>>2)/2,sw:.25,sh:.5};}

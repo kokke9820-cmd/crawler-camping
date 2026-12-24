@@ -11,6 +11,7 @@ function chzHillInit(gh){const g=(u,v)=>{const o=CTN.off;CTN.off=true;const h=gh
   for(let k=0;k<NA;k++){const t=k/NA*6.2832,c=Math.cos(t),s=Math.sin(t),len=Math.hypot(c*CHD.r*.82,s*CHD.r*1.5),HY=f=>{const p=chzEl(t,f);return yb+5+(g(p[0],p[1])-1.5-yb-5)*Math.pow(clamp((f-1.05)/.79,0,1),.7);};
     const fw=FW.map((f,i)=>i&&i<5?f+fbm(c*2.6+i*7,s*2.6+i*3,941,2)*.07:f);let w=smooth01((fbm(c*3.1+4,s*3.1,943,2)+.30)/.07);
     const ax=chzElN(t);{const p=chzEl(t,1.45),q=chkTunL(p[0],p[1]);if(q[0]>0&&p[0]>CHD.u)w*=smooth01((Math.abs(q[1])-50)/16);}
+    /* 岩山の足元は石垣にしない。段と段で高さが飛ぶと、崩れた石のすそが裂ける */for(const K of CZR){let d=1e9;for(let f=1.06;f<1.84;f+=.06){const p=chzEl(t,f);d=Math.min(d,Math.hypot(p[0]-CHD.u-K.du,p[1]-CHD.v-K.dv)/K.R0);}w*=smooth01((d-(K.c?.62:1.02))/.3);}
     const L=[[fw[0],yb+5]];let yp=yb+5;for(let i=0;i<5;i++){const ym=Math.min(yp-.4,i===4?Math.max(HY(1.75),g(...chzEl(t,1.84))+3.4):HY((fw[i]+fw[i+1])/2)),dr=yp-ym,wh=Math.min(dr,6.4),e=1.1/len,sp=(fw[i+1]-fw[i])*len,em=Math.min((dr-wh)*1.5,sp-12);
       const T=[[fw[i]+e,yp-wh],[fw[i]+e*1.5+Math.max(.3,em)/len,ym],[fw[i+1]-4.4/len,ym],[fw[i+1],ym-.1]];for(const q of T)L.push([q[0],lerp(HY(q[0])+fbm(c*22+q[0]*30,s*22,945,2)*2.4*(1-w),q[1],w)]);yp=ym;}
     L.push([1.823,lerp(HY(1.823),g(...chzEl(t,1.83))-2.5,w)]);L.push([1.85,g(...chzEl(t,1.85))-2.6]);R.push(L);WT.push(w);}
@@ -20,7 +21,7 @@ const chzHillW=t=>{let a=t/6.2832*CZH.NA;a=((Math.round(a)%CZH.NA)+CZH.NA)%CZH.N
 // 輪の帯：A→B（同じ数の点）。横の向きだけなめらかにする。ca・cb＝点ごとの色、m＝壁の素材（0 なら地面の砂）
 function chzStrip(F,A,B,ca,cb,out,m,skip){const N=A.length,fn=[];for(let i=0;i<N;i++){const k=(i+1)%N,a=A[i],b=A[k],c=B[k],d=B[i],p=[c[0]-a[0],c[1]-a[1],c[2]-a[2]],q=[d[0]-b[0],d[1]-b[1],d[2]-b[2]];let n=[p[1]*q[2]-p[2]*q[1],p[2]*q[0]-p[0]*q[2],p[0]*q[1]-p[1]*q[0]];const l=Math.hypot(...n)||1,o=out(i);n=n.map(v=>v/l);if(n[0]*o[0]+n[1]*o[1]+n[2]*o[2]<0)n=n.map(v=>-v);fn.push(n);}
   for(let i=0;i<N;i++){if(skip&&skip(i))continue;const k=(i+1)%N,vn=j=>{const a=fn[(j+N-1)%N],b=fn[j];return norm([a[0]+b[0],a[1]+b[1],a[2]+b[2]]);},n0=vn(i),n1=vn(k),o=out(i),V=[A[i],A[k],B[k],B[i]],c=V.reduce((s,p)=>[s[0]+p[0]/4,s[1]+p[1]/4,s[2]+p[2]/4],[0,0,0]),f=polyFace(V,ca[i],[c[0]-o[0]*9,c[1]-o[1]*9,c[2]-o[2]*9]),N4=[n0,n1,n1,n0],C4=[ca[i],ca[k],cb[k],cb[i]],mm=typeof m==='function'?m(i):m;
-    if(mm){f.pm=mm;f.pn=N4;f.pc=C4;}else f.vn=N4.map((n,j)=>[...n,...C4[j].map(v=>clamp(v/255,0,1))]);F.push(f);}}
+    f.ks=1;/* 道の下の粗い地面を外す仕組み（streets.js）に、丘と岩のすそを外させない */if(mm){f.pm=mm;f.pn=N4;f.pc=C4;}else f.vn=N4.map((n,j)=>[...n,...C4[j].map(v=>clamp(v/255,0,1))]);F.push(f);}}
 const chzC=(a,k)=>(Array.isArray(a)?a:hx(a)).map(v=>clamp(v*k,0,255)),chzMx=(a,b,t)=>lerp3(Array.isArray(a)?a:hx(a),Array.isArray(b)?b:hx(b),clamp(t,0,1));
 // ================= 丘：石垣・法面・庭・道・手すりの石・階段 =================
 function* chzHillParts({F,face,gh}){const H=CZH,N=H.NA,{mul,box,rod}=chzKit(face),P=(k,j)=>{const q=H.R[k][j],e=chzEl(k/N*6.2832,q[0]);return[e[0],q[1],e[1]];},up=()=>[0,1,0],ow=i=>{const n=chzElN((i+.5)/N*6.2832);return[n[0],.2,n[1]];},M=H.R[0].length;
