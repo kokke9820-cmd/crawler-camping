@@ -1822,7 +1822,7 @@ function renderSide(){
   <div class="row"><span>クレーン</span><b>${s.cargo.cranes?s.cargo.cranes+'基・最大'+s.cargo.lift+'t':'なし（小口のみ）'}</b></div>
   <div class="row"><span>積み下ろしの目安</span><b>${s.cargo.loadMin}分</b></div>
   <div class="row"><span>満載時の速度</span><b>${Math.round(vehSpeed(s.cargo.fullWt))} km/h（+${s.cargo.fullWt}t）</b></div>`,
-  '乗組員':`<div class="row"><span>食べ物</span><b>${Math.round(['food','veg','meat','jerky'].reduce((a,k)=>a+(INV[k]||0),0))}食（約${LIFE.foodDays>99?'十分':Math.max(0,Math.floor(LIFE.foodDays))+'日'}）</b></div><div class="row"><span>飲料水</span><b>${Math.round((INV.drink||0)*10)/10}L（約${Math.floor(LIFE.waterDays||0)}日）</b></div><div class="row"><span>寝床</span><b>${s.beds} / ${crew.length}</b></div><div class="row"><span>給料の未払い</span><b>${Math.round(crew.reduce((a,c)=>a+c.owed,0))} Cr</b></div><div id="crewList" style="margin-top:6px"></div>`,
+  '乗組員':`<div class="row"><span>食べ物</span><b>${Math.round(['food','veg','meat','jerky','dish'].reduce((a,k)=>a+(INV[k]||0),0))}食（約${LIFE.foodDays>99?'十分':Math.max(0,Math.floor(LIFE.foodDays))+'日'}）</b></div><div class="row"><span>飲料水</span><b>${Math.round((INV.drink||0)*10)/10}L（約${Math.floor(LIFE.waterDays||0)}日）</b></div><div class="row"><span>寝床</span><b>${s.beds} / ${crew.length}</b></div><div class="row"><span>給料の未払い</span><b>${Math.round(crew.reduce((a,c)=>a+c.owed,0))} Cr</b></div><div id="crewList" style="margin-top:6px"></div>`,
   '注意':warns.length?warns.map(w=>`<div class="warn">・${w}</div>`).join(''):'<div style="color:var(--dim)">いまは特にありません</div>'};
   if(!SEC[SIDETAB])SIDETAB='概要';
   el.innerHTML=`<h3>車両データ（${L}×${W}マス・${s.floors}階建て）</h3><div class="stabs">${Object.keys(SEC).map(k=>`<button data-st="${k}" class="${k===SIDETAB?'on':''}">${k}${k==='注意'&&warns.length?`<span class="bd">${warns.length}</span>`:''}</button>`).join('')}</div>${SEC[SIDETAB]}`;
@@ -5015,7 +5015,7 @@ function cbDodgeInput(){const O=CB.opp;if(!CB.on||!CB.dodge||!O||!DRIVE.on)retur
 function cbStep(dt){const O=CB.opp;if(!O||!DRIVE.on)return;const me=cbMe();if(!me)return;const MD=cbD(CFG.dmg||(CFG.dmg={z:{},c:{}}));
   // 相手の動き：武装の射程の半分ほどの距離を保ち、まわりを回る
   const OD=O.dmg,om=cbSpeedMul(O,OD),dx=VEH.x-O.x,dz=VEH.z-O.z,dist=Math.hypot(dx,dz)||1;
-  if(O.cr)crStep(O,dt,me,MD,om);else{
+  if(O.cr)crStep(O,dt,me,MD,om);else if(!O.an){/* an＝狩りの獲物。動きは js/hunt.js */
   if(om>0&&O.spd>0){const des=clamp(0.5*(O.maxR||200),30,65);let mx,mz;const ux=dx/dist,uz=dz/dist;
     if(dist>des+8){mx=ux;mz=uz;}else if(dist<des-8){mx=-ux;mz=-uz;}else{mx=-uz*O.orbit;mz=ux*O.orbit;}
     const L0=TC.loc;if(L0){const cx=L0.x0+TC.LEN/2,cz=L0.z0+TC.WID/2,e=Math.max(Math.abs(O.x-cx),Math.abs(O.z-cz))/(TC.LEN/2);if(e>0.7){mx+=(cx-O.x)/TC.LEN*4*(e-0.7)*3;mz+=(cz-O.z)/TC.LEN*4*(e-0.7)*3;}}
@@ -5110,7 +5110,7 @@ function cbResolve(s,hit){const T=s.to,TD=T===CB.opp?T.dmg:cbD(CFG.dmg||(CFG.dmg
   if(he||res==='貫通')CB.fx.push({x:P[0],y:P[1],z:P[2],r:0.8,gr:2,col:[0.3,0.28,0.26],a:0.6,life:2,max:2,vy:1.2});
   if(W_.d>=10||res!=='はじいた'||Math.random()<0.2)CB.txt.push({p:P,s:res==='貫通'?`${ZN[z]} 貫通 −${Math.round(dmg)}`:res==='傷めた'?`${ZN[z]} −${Math.round(dmg)}`:res,c:res==='貫通'?'#ff7050':res==='はじいた'?'#fff0b0':'#ffc080',life:1.3});
   if(W_.d>=20||comp)cbLog(`${s.mine?'自分':'相手'}の${s.w.name}→${s.mine?'相手':'自分'}の${ZN[z]}：${res}${dmg>=1?' −'+Math.round(dmg):''}${comp?'（'+comp.name+'に被害）':''}`);
-  if(!wasW&&cbWreck(T,TD)){cbLog(T.cr?`${T.name}を倒しました`:T===CB.opp?'相手は大破しました（動けず、撃てません）':'自分の車両が大破しました（動けず、撃てません）');toast(T.cr?`${T.name}を倒しました`:T===CB.opp?'相手を大破させました':'自分の車両が大破しました。「全部直す」で直せます');}}
+  if(!wasW&&!T.an&&cbWreck(T,TD)){cbLog(T.cr?`${T.name}を倒しました`:T===CB.opp?'相手は大破しました（動けず、撃てません）':'自分の車両が大破しました（動けず、撃てません）');toast(T.cr?`${T.name}を倒しました`:T===CB.opp?'相手を大破させました':'自分の車両が大破しました。「全部直す」で直せます');}}
 
 // ---- 描く：相手の車両・弾・火花・煙 ----
 function cbDraw(sky){const O=CB.opp;if(!O||!O.ops)return;const WM=worldMatrix();
@@ -5160,7 +5160,7 @@ function cbRepairStep(dt){if(!cbHasDmg(CFG.dmg)||timeScale<=0)return;const V=cbM
   if((INV.spare||0)<0.01){const now=performance.now();if(now-cbFixWarn>20000){cbFixWarn=now;toast('予備部品が無いので、走りながらの修理ができません（都市の交易で買えます）');}return;}
   const hp=Math.min(0.6*e*dt,(INV.spare||0)*100);const got=cbFixAmt(V,D,hp);INV.spare=Math.max(0,(INV.spare||0)-got/100);
   if(!cbHasDmg(D)){toast('走りながらの修理が終わりました');try{save();saveInv();}catch(e){}}}
-function cbLost(V,D){let hp=0,nb=0;for(const z of ZK)hp+=D.z[z]||0;for(const c of V.comps){hp+=Math.min(c.hp,D.c[c.key]||0);if(cbBroken(D,c))nb++;}return{hp,nb,cost:Math.ceil(hp*3+nb*40)};}
+function cbLost(V,D){let hp=0,nb=0;for(const z of ZK)hp+=D.z[z]||0;for(const c of V.comps){hp+=Math.min(c.hp,D.c[c.key]||0);if(cbBroken(D,c))nb++;}return{hp,nb,cost:Math.ceil(hp*PX.fix.hp+nb*PX.fix.part)};}
 function cbFixAll(){CFG.dmg={z:{},c:{}};if(CB.opp)CB.opp.dmg={z:{},c:{}};try{save();}catch(e){}cbLog('全部直しました');cbPanelUpd();}
 function dmgAddHit(D,hit,W_,res,z,T){D.h=D.h||[];const ty=DMGT[res]!=null?DMGT[res]:1,he=/he|mortar|missile/.test(W_.k);
   const s=clamp(0.22+W_.d/45,0.22,2.4)*(he?1.35:1),d=hit.dl,r2=v=>Math.round(v*100)/100;let p=hit.pl;

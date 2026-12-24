@@ -28,6 +28,9 @@ if(at<0||lost.length)ok('起動の順番',false,'調べられない');else{
  const known=new Set(JSON.parse(fs.readFileSync(LIST,'utf8'))),neu=now.filter(x=>!known.has(x));
  ok('起動より前のファイルが、後のファイルの物を新しく使っていない',!neu.length,neu.length?neu.length+'個：'+neu.slice(0,6).join('、'):'前から有る'+now.length+'個だけ');}
 
+// 値段の検査（js/price.js の PXF.check。食べ物の運搬がもうかる・同じ街の売り買いでもうからない など）
+try{const L=new Function('localStorage',fs.readFileSync(path.join(ROOT,'js/price.js'),'utf8')+';return PXF.check();')({getItem:()=>null}),b=L.filter(x=>!x[0]);ok('値段の検査',L.length>0&&!b.length,b.length?b.map(x=>x[1]).join('、'):L.length+'件とも ok');}catch(e){ok('値段の検査',false,e.message);}
+
 // ---- 2. 開く点検（ブラウザ）
 if(!flag('files'))await browser();
 for(const r of R)console.log(r.join('  '));

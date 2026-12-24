@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>値段の管理表</title>
+<style>
+:root{--bg:#1b1815;--pn:#262119;--ln:#4a4032;--tx:#ece2d0;--dim:#a89a84;--ac:#e0a050;--ok:#8fd08a;--ng:#f08a6a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.6 -apple-system,"Hiragino Sans","Yu Gothic UI",sans-serif}
+main{max-width:1240px;margin:0 auto;padding:16px 16px 60px}h1{font-size:22px;margin:0 0 4px}h2{font-size:17px;margin:26px 0 6px;color:var(--ac)}
+p{margin:4px 0;color:var(--dim);max-width:62em}button{min-height:40px;padding:4px 14px;border-radius:7px;border:1px solid var(--ln);background:var(--pn);color:var(--tx);font:inherit}
+button.on{background:#5a4220;border-color:var(--ac)}button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--ln)}
+.sc{overflow-x:auto;border:1px solid var(--ln);border-radius:8px}table{border-collapse:collapse;width:100%}th,td{padding:4px 7px;border-bottom:1px solid #3a3226;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+th{font-weight:600;color:var(--dim);font-size:13px;background:var(--pn)}th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:var(--pn)}
+input{width:74px;min-height:40px;font:inherit;text-align:right;color:var(--tx);background:#15120f;border:1px solid var(--ln);border-radius:6px;padding:2px 6px}input.ch{border-color:var(--ac);background:#33260f}
+.hi{color:var(--ok)}.lo{color:var(--ng)}small{font-size:12px;color:var(--dim)}ul{list-style:none;margin:0;padding:0}li{padding:3px 0}
+details{border:1px solid var(--ln);border-radius:8px;margin-top:8px;padding:0 12px}summary{min-height:44px;display:flex;align-items:center;cursor:pointer}.gr{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:4px 18px;padding-bottom:12px}
+.gr label{display:flex;justify-content:space-between;align-items:center;gap:8px}
+</style></head><body><main>
+<h1>値段の管理表</h1><p>ゲームの売値・買値・作る費用・保存の費用・機材の値段は、全部この表から計算しています。数字を変えると、すぐ計算し直して検査します。変えた数字はこの端末だけに残り、公開中のゲームは変わりません。</p>
+<div class="bar"><button id="try"></button><button id="copy">変えた所をコピー</button><button id="reset">全部元に戻す</button><span id="st" role="status"></span></div>
+<h2>検査</h2><ul id="chk"></ul>
+<h2>食べ物のもうけ（1食あたり）</h2><p>運ぶ日数のめやすは4日。買値は、信用も経理の人もないときの値段です。</p><div class="sc"><table id="food"></table></div>
+<h2>街ごとの売値</h2><p>元の値段に街の倍率を掛けた値段です。緑は元の1.5倍以上、赤は0.75倍以下。倍率の数字は「倍率を変える」で直せます。</p>
+<div style="margin:8px 0"><button id="mode"></button></div><div class="sc"><table id="goods"></table></div>
+<h2>費用・仕事・機材</h2><div id="etc"></div>
+</main>
+<script>window.PXPAGE=1;</script><script src="js/price.js?v=20261224zg"></script>
+<script>
+'use strict';
+const $=i=>document.getElementById(i),D0=JSON.parse(JSON.stringify(PX)),E=PXE.read(),r1=v=>v==null?'—':Math.round(v*10)/10;let MODE=0;
+const orig=p=>p.split('.').reduce((o,k)=>o[k],D0),save=()=>{try{localStorage.setItem(PXE.key,JSON.stringify(E));}catch(e){}};
+for(const p in E.d)if(PXE.at(p)===undefined)delete E.d[p];else PXE.at(p,E.d[p]);
+const inp=(p,l)=>{const v=PXE.at(p);return v===undefined?'<span>禁止</span>':`<input type="number" min="0" step="any" data-p="${p}" aria-label="${l}" value="${v}" class="${p in E.d?'ch':''}">`;};
+const N={deal:{t:'売り買い',buy:'買うときの倍率',acctSell:'経理1人の得（売る）',acctBuy:'経理1人の得（買う）',rep:'信用10ごとの値引き',floor:'金属を売ってくれる下限（元の何倍）',back:'満額に戻る日数'},dry:{t:'水不足',len:'続く日数',mul:'水の値段の倍率',food:'食べ物の値段の倍率',cut:'売ってくれる飲料水の量'},
+ cost:{t:'作る・保存する費用',wage:'担当の人の日給',farm:'栽培係1人が育てる食数（1日）',cook:'調理師1人が作る食数（1日）',water:'作物1食に使う水（kL）',cold:'冷蔵（1食1日）',freeze:'冷凍（1食1日）',filter:'ろ材1枚',purify:'街の浄化の料金（飲料水の何倍）',dry:'街に干し肉を頼む（1食）',trip:'運ぶ日数のめやす',hunt:'狩りのめやす（0 燃料と手間・1 肉の食数）'},
+ make:{t:'作る物の材料',jerky:'干し肉',dish:'合わせ料理'},job:{t:'仕事の報酬（0 基本・1 1kmごと）'},mul:{t:'ギルドのランクごとの報酬の倍率'},fix:{t:'修理',hp:'耐久1',part:'壊れた部品1つ'},hire:{t:'乗組員の日給',min:'いちばん安い',add:'ばらつき',rare:'めずらしい腕前の上乗せ'},start:{t:'旅の始まり',cr:'所持金',loan:'借金'},
+ base_:{t:'車体（1マス）と寝床'},item:{t:'置く機材'},cargo:{t:'積荷の入れ物',big:'大型タンク・大型の鉱石箱',tankW:'横長の液体タンク',tank:'液体タンク',bulk:'鉱石箱',rad:'遮蔽コンテナ',box:'大きいコンテナ',small:'小さいコンテナ',deck:'荷台1マス',rack:'ケースの棚'},eng:{t:'エンジン'},
+ gun:{t:'武器',mg:'機関銃',ac:'機関砲',he:'大砲',mortar:'迫撃砲',missile:'ミサイル',rail:'レールガン',laser:'レーザー'},gunX:{t:'特別な武器',rws:'小型の遠隔機銃',he100:'大きな大砲',he70:'中くらいの大砲'},gear:{t:'足回り',track:'履帯',tire:'大型タイヤ',two:'二輪',three:'トライク',tri:'三角の履帯',leg:'脚',biped:'二足',bipedT:'履帯の足の二足'},
+ wall:{t:'壁の棚と側面の砲',caserack:'ケースの棚',jerry:'燃料缶の棚',overhang:'張り出しの棚',sponson:'側面の砲'},arm:{t:'腕の武装'},tier:{t:'家具の見た目を上げる（1マス）',0:'ありあわせへ',1:'ふつうへ',2:'上等へ',3:'特注へ'}};
+const nm=(s,k)=>s==='item'?PX.itemName[k]||k:s==='eng'?PX.eng[k][0]:s==='job'?PX.jobName[k]||k:s==='mul'?'ランク '+k:(N[s][k]||k);
+function leaves(o,p,l){return Object.keys(o).flatMap(k=>{const v=o[k],q=p+'.'+k,t=l(k);return typeof v==='number'?[[q,t]]:v&&typeof v==='object'?leaves(v,q,x=>t+' '+({use:'材料',veg:'作物',meat:'生肉',shio:'塩',keep:'できる割合',cook:'手間',water:'ただの水',lake:'湖の水',dirty:'汚れた水',salt:'塩水'}[x]||x)):[];});}
+function etc(){let h='';for(const s in N){if(s==='base_'){h+=`<details><summary>${N[s].t}</summary><div class="gr">${[['hull','車台'],['room','部屋'],['deck','デッキ'],['bed','寝床1人分']].map(([k,t])=>`<label>${t} ${inp(k,t)}</label>`).join('')}</div></details>`;continue;}
+  h+=`<details${s==='cost'?' open':''}><summary>${N[s].t}</summary><div class="gr">${leaves(PX[s],s,k=>nm(s,k)).map(([p,t])=>`<label><span>${t.replace(/ 1$/,s==='eng'?'':' 1')}</span> ${inp(p,t)}</label>`).join('')}</div></details>`;}$('etc').innerHTML=h;}
+function goods(){$('mode').textContent=MODE?'値段を見る':'倍率を変える';let h='<tr><th>品物</th><th>元の値段</th><th>満額の量</th>'+PX.towns.map(t=>'<th>'+t+'</th>').join('')+'</tr>',g='';
+  for(const k in PX.goods){const G=PX.goods[k];if(G.g!==g){g=G.g;h+=`<tr><td colspan="${PX.towns.length+3}"><b>${g}</b></td></tr>`;}
+   h+=`<tr><td>${G.n} <small>1${G.u}</small></td><td>${inp('goods.'+k+'.base',G.n+'の元の値段')}</td><td>${G.full==null?'<small>制限なし</small>':inp('goods.'+k+'.full',G.n+'の満額の量')}</td>`+PX.towns.map((t,i)=>{const m=G.m[i];return MODE?`<td>${inp('goods.'+k+'.m.'+i,t+'の'+G.n+'の倍率')}</td>`:`<td class="${m==null?'':m>=1.5?'hi':m<=.75?'lo':''}" data-c="${t}|${k}">${m==null?'禁止':PXF.at(t,k)}</td>`;}).join('')+'</tr>';}$('goods').innerHTML=h;}
+function calc(){const C=PXF.check(),bad=C.filter(x=>!x[0]).length,n=Object.keys(E.d).length;$('chk').innerHTML=C.map(x=>`<li><b class="${x[0]?'hi':'lo'}">${x[0]?'ok':'直す'}</b>　${x[1]}</li>`).join('');
+  $('st').innerHTML=(bad?`<b class="lo">直す所 ${bad}件</b>`:'<b class="hi">検査は全部 ok</b>')+(n?`・変えた数字 ${n}個`:'・変えた数字はありません');$('try').textContent=E.try?'ゲームで試し中（押すとやめる）':'変えた数字をゲームで試す';$('try').className=E.try?'on':'';
+  if(!MODE)document.querySelectorAll('[data-c]').forEach(d=>{const [t,k]=d.dataset.c.split('|'),v=PXF.at(t,k);d.textContent=v==null?'禁止':v;});
+  let h='<tr><th>食べ物</th><th>作る費用</th><th>売値（いちばん安い街〜高い街）</th><th>冷やす費用（4日）</th><th>いちばんもうかる道</th><th>残るお金</th></tr>'.replace('4日',PX.cost.trip+'日');
+  for(const k of ['food',...PXF.food]){const L=PX.towns.map(c=>PXF.at(c,k)).filter(v=>v!=null),q=PXF.route(k,PX.cost.trip);h+=`<tr><td>${PX.goods[k].n}</td><td>${k==='food'?'買うだけ':'約'+r1(PXF.cost(k))}</td><td>${Math.min(...L)}〜${Math.max(...L)}</td><td>${r1(PXF.store(k,PX.cost.trip))}</td><td>${q.from}（${q.buy}）→ ${q.to}（${q.sell}）</td><td class="${q.g>0?'hi':'lo'}">${q.g>0?'+':''}${r1(q.g)}</td></tr>`;}$('food').innerHTML=h;}
+document.addEventListener('input',e=>{const p=e.target.dataset&&e.target.dataset.p;if(!p)return;const v=parseFloat(e.target.value);if(!(v>=0&&isFinite(v)))return;PXE.at(p,v);if(v===orig(p))delete E.d[p];else E.d[p]=v;e.target.classList.toggle('ch',p in E.d);save();calc();});
+document.addEventListener('change',e=>{const p=e.target.dataset&&e.target.dataset.p;if(p)e.target.value=PXE.at(p);});
+$('mode').onclick=()=>{MODE=1-MODE;goods();};$('try').onclick=()=>{E.try=E.try?0:1;save();calc();};
+$('reset').onclick=()=>{for(const p in E.d)PXE.at(p,orig(p));E.d={};E.try=0;save();goods();etc();calc();};
+$('copy').onclick=async()=>{const s=Object.keys(E.d).map(p=>p+'：'+orig(p)+' → '+E.d[p]).join('\n')||'変えた数字はありません';try{await navigator.clipboard.writeText(s);$('st').textContent='コピーしました。会話に貼ると、公開中のゲームに入れられます';}catch(e){prompt('この文字をコピーしてください',s);}};
+goods();etc();calc();
+</script></body></html>
