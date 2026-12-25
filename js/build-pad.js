@@ -1,9 +1,10 @@
 'use strict';
 /* ==== 車両と家の組み立て画面（作者の選択 2026-12-25：配置案2「両手の親指で動かす」） ====
    ・左の親指：十字。矢印は、いま見えている向きへ回る＝押した方へ動く。高さだけは縦の2つに分ける。「動かす・回す・大きさ」を切り替える
-   ・右の親指：外す・増やす・形と色。何も選んでいないとき、外す＝押した物を外す、形と色＝これから付ける物の設定
-   ・右端：部品の棚（#pal）。分類の列の中に、開いている分類の小さい分類が並ぶ。縦長の画面では、十字のすぐ上に出る引き出し
-   ・上：≡・名前・外側と室内・走らせる・戻す・やり直す。ほかの物は「≡」の中。階と視点は左上の2つのボタンから開く
+   ・右の親指：増やす・形と色。何も選んでいないとき、形と色＝これから付ける物の設定
+   ・左のふちの小窓（#bpE）：戻す・やり直す・選択・撤去。いつも出しておく（作者の選択 2026-12-26「案3」）。何も選んでいないとき、撤去＝押した物を外す
+   ・右端：部品の棚（#pal）。分類の列の中に、開いている分類の小さい分類が並ぶ。縦長の画面では、いちばん下に出る引き出しで、十字はその上（作者の指示 2026-12-26）
+   ・上：≡・名前・外側と室内・走らせる。ほかの物は「≡」の中。階と視点は左上の2つのボタンから開く
    動かす・回す・大きさは、新しく作らず、今までの小窓のボタンと同じ処理（selWinBind・freeMove・freeScale など）を呼ぶ＝左右対称・元に戻す・置けない理由がそのまま効く。
    小窓（#adjWin）は「形と色」と「数字で」の2つに分ける。十字と同じ意味のボタンは隠し、数字の行にまとめる。
    種類を足すとき：cenKind() の答え（item・fx・gear・edge・bk・bs）のどれかに入れば、そのまま動く。 ==== */
@@ -86,15 +87,16 @@ afterLoad(()=>{
 <div id="bpM"><span class="bps"><button data-md="move">動かす</button><button data-md="rot">回す</button><button data-md="size">大きさ</button></span><button id="bpPal">部品</button></div>
 <div id="bpP"><div id="bpX">${DR.map((d,n)=>`<button class="bpd" data-d="${n}" aria-label="${d[0]}へ"><i></i><b>${d[0]}</b></button>`).join('')}<button id="bpC" title="押すたびに、1回に動く長さが変わります"></button><button class="bpz" data-z="1">＋<small>大きく</small></button><button class="bpz" data-z="-1">－<small>小さく</small></button></div>
 <div id="bpU"><button data-u="1"></button><button data-u="-1"></button></div></div>`);
-  const R_=mk('div',{id:'bpR',className:'panel'},'<div id="bpQ"><button data-rmv="both">左右とも</button><button data-rmv="one">これだけ</button></div><button id="bpDel">外す</button><button id="bpAdd">増やす</button><button id="bpLook">形と色</button>');
+  const R_=mk('div',{id:'bpR',className:'panel'},'<button id="bpAdd">増やす</button><button id="bpLook">形と色</button>');
   const S_=mk('div',{id:'bpS'},'<button id="bpLv"></button><button id="bpVw">視点</button><button id="bpHide">隠す</button>');
-  document.body.append(L_,R_,S_);
-  const ic=(id,p,n)=>{const b=mk('button',{id,title:n},`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${p}"/></svg>`);b.setAttribute('aria-label',n);return b;};
-  const uB=ic('bpUndo','M9 5 4 10l5 5M4 10h10a5 5 0 0 1 0 10h-4','元に戻す'),rB=ic('bpRedo','M15 5l5 5-5 5M20 10H10a5 5 0 0 0 0 10h4','やり直す');
+  const E_=mk('div',{id:'bpE',className:'panel'},'<button id="bpSel">選択</button><button id="bpDel">撤去</button><div id="bpQ"><button data-rmv="both">左右とも</button><button data-rmv="one">これだけ</button></div>');
+  document.body.append(L_,R_,S_,E_);
+  const ic=(id,p,n)=>{const b=mk('button',{id,title:n},`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${p}"/></svg>${n}`);b.setAttribute('aria-label',n);return b;};
+  const uB=ic('bpUndo','M9 5 4 10l5 5M4 10h10a5 5 0 0 1 0 10h-4','戻す'),rB=ic('bpRedo','M15 5l5 5-5 5M20 10H10a5 5 0 0 0 0 10h4','やり直す');
   // 戻しても、選んでいた家具は選んだまま（続けて動かせるように）
   const keep=f=>()=>{const I=[...selSet];f();if(I.length&&!cenKind()&&editMode==='int'){const L=I.filter(i=>items.some(o=>o.id===i));if(L.length){selSet=new Set(L);showSel();}}};uB.onclick=keep(()=>undo());rB.onclick=keep(()=>redo());
-  top.append(uB,rB);
-  for(const [id,n]of[['bpL','動かす・回すのボタン'],['bpR','外す・増やす・形と色']]){WINS.push(id);if(typeof EDGEW!=='undefined')EDGEW.push(id);WNAME[id]=n;WORG[id]=id==='bpL'?'0 100%':'100% 100%';WFKEEP.add(id);}winScale();
+  E_.prepend(uB,rB);
+  for(const [id,n]of[['bpL','動かす・回すのボタン'],['bpR','増やす・形と色'],['bpE','戻す・やり直す・選択・撤去']]){WINS.push(id);if(typeof EDGEW!=='undefined')EDGEW.push(id);WNAME[id]=n;WORG[id]=id==='bpL'?'0 100%':id==='bpE'?'0 0':'100% 100%';WFKEEP.add(id);}winScale();
   /* ---- 押す（長押しで続けて動く。続けた分は、1回の「戻す」で戻る） ---- */
   function hold(b,f){let t=0,on=false;const stop=()=>{on=false;clearTimeout(t);b.classList.remove('hit');},rep=()=>{if(!on)return;const l=history[history.length-1];f();if(history[history.length-1]!==l)history.pop();t=setTimeout(rep,140);};
     b.addEventListener('pointerdown',e=>{if(e.button)return;e.preventDefault();stop();on=true;b.classList.add('hit');try{b.setPointerCapture(e.pointerId);}catch(x){}f();t=setTimeout(rep,480);});for(const v of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(v,stop);
@@ -116,7 +118,9 @@ afterLoad(()=>{
   L_.querySelector('[data-a=turn]').onclick=()=>{const b=$('bRot');if(b)b.click();draw();};
   const clear=()=>{rmClear();if(SELD)SELD=null;showSel();};
   $('bpDel').onclick=()=>{if(cenKind()){const r=rmInfo();if(r&&r.both){BPAD.ask=!BPAD.ask;draw();return;}if(!r)toast(SELE&&SELE.K[0]==='y'?'走るのに要る部品なので、外せません。「形と色」で、別の形に替えられます':'この部品は外せません');else rmDo(false);}else{const er=armed()==='del';if(er)pickTool('select');else{const b=$('bErase');if(b)b.click();}buildPalette();}draw();};
-  R_.querySelectorAll('[data-rmv]').forEach(b=>b.onclick=()=>{BPAD.ask=false;rmDo(b.dataset.rmv==='both');draw();});
+  // 選択：付ける途中・撤去の途中・囲んで選ぶ途中でも、部品を押して選ぶ状態へ戻る（選んである物はそのまま）
+  $('bpSel').onclick=()=>{if(!armed())toast(cenKind()?'ほかの部品を押すと、選び直せます':'部品を押すと、選べます');else{pending=null;if(typeof updateConfirm==='function')updateConfirm();pickTool('select');buildPalette();}draw();};
+  E_.querySelectorAll('[data-rmv]').forEach(b=>b.onclick=()=>{BPAD.ask=false;rmDo(b.dataset.rmv==='both');draw();});
   const canAdd=()=>{const k=cenKind();return k==='item'||k==='bk'||k==='bs'&&!!document.querySelector('#adjSel [data-atn]');};
   $('bpAdd').onclick=()=>{const k=cenKind();if(!k){toast('増やしたい部品を、先に押して選んでください');return;}if(!canAdd()){toast('この部品は、棚から選んで付けてください');return;}
     if(k==='item'){if(!$('sCopy'))showSel();const c=$('sCopy');if(c)c.click();}else if(k==='bk')press('data-sx','bdup');else document.querySelector('#adjSel [data-atn]').click();draw();};
@@ -133,21 +137,21 @@ afterLoad(()=>{
   function draw(){const bt=!DRIVE.on&&!document.body.classList.contains('titling')&&!document.body.classList.contains('basing'),on=bt&&editMode!=='view'&&!pal.classList.contains('hidden'),C=document.body.classList;
     if(BPAD.on!==on||UIL.bp!==on){BPAD.on=UIL.bp=on;if(on&&!BPAD.s1){BPAD.s1=1;ADJ.open=false;}if(on&&!UIL.on&&!BPAD.st0){BPAD.st0=1;pal.classList.remove('collapsed');if(CW<1100)$('side').classList.add('hide');}dispatchEvent(new Event('resize'));buildPalette();}
     if(on&&UIL.on&&pal.classList.contains('collapsed')){pal.classList.remove('collapsed');buildPalette();return;}
-    if(on){if(WF.on.has('bpL'))winFold('bpL',false);if(!UIL.on)for(const i of['pal','adjWin','bpR'])if(WF.on.has(i))winFold(i,false);}
+    if(on){for(const i of['bpL','bpE'])if(WF.on.has(i))winFold(i,false);if(!UIL.on)for(const i of['pal','adjWin','bpR'])if(WF.on.has(i))winFold(i,false);}
     C.toggle('bpt',bt);C.toggle('bp',on);const k=on?cenKind():'',a=on?armed():'';if(k!==BPAD.k){BPAD.k=k;BPAD.ask=false;}
     const st=k?'sel':a?'arm':'idle';C.toggle('bphide',on&&BPAD.hide);for(const s of['sel','arm','idle'])C.toggle('bp-'+s,on&&s===st);C.toggle('bplv',on&&BPAD.lv&&!BPAD.hide);C.toggle('bpvw',on&&BPAD.vw&&!BPAD.hide);
     if(!bt)return;const u=history.length,r=redoStack.length;uB.disabled=!u;rB.disabled=!r;menu();if(!on)return;
     L_.dataset.md=BPAD.md;for(const b of L_.querySelectorAll('[data-md]')){const q=b.dataset.md,no=q!=='move'&&k==='edge'&&isWin();b.classList.toggle('on',q===BPAD.md);b.disabled=no;}if(k==='edge'&&isWin()&&BPAD.md!=='move')BPAD.md='move';
     const H=$('bpH'),R=k?rmInfo():null,hb=H.firstElementChild,hs=hb.nextElementSibling;let t='',s='';
     if(k){t=R?R.n:'';if(R&&R.both&&(k!=='item'||symMates(its()).length)&&!(k==='fx'&&(fpT(fpMate(SELE.K))||{}).off))s='反対側も動きます';}
-    else if(a==='put'){t=toolName();s='付けたい所を押す';}else if(a==='del'){t='外す';s='外したい物を押す';}else if(a==='box'){t='囲んで選ぶ';s='選びたい物を指で囲む';}else s='部品を押すと、動かせます';
+    else if(a==='put'){t=toolName();s='付けたい所を押す';}else if(a==='del'){t='撤去';s='外したい物を押す';}else if(a==='box'){t='囲んで選ぶ';s='選びたい物を指で囲む';}else s='部品を押すと、動かせます';
     txt(hb,t);txt(hs,s);H.querySelector('[data-a=stop]').style.display=st==='idle'?'none':'';H.querySelector('[data-a=area]').style.display=st==='idle'?'':'none';H.querySelector('[data-a=turn]').style.display=a==='put'&&!k&&(ITEMS[tool]||palTab.ext==='ブロック'&&editMode==='ext')?'':'none';
     const v=stepOf(),ro=BPAD.md==='rot';txt($('bpC'),ro?BPAD.rot+'°':BPAD.md==='size'?Math.round(BPAD.sc*100)+'%':len(v));
     const U=L_.querySelectorAll('[data-u]'),uv=len(v==='c'?.25:v);[['▲','上',uv],['▼','下',uv]].forEach((w,n)=>{const h=ro?['<span>↺</span>左回り','<span>↻</span>右回り'][n]:n?`下<small>${uv}</small><span>▼</span>`:`<span>▲</span>上<small>${uv}</small>`;if(U[n].dataset.h!==h){U[n].dataset.h=h;U[n].innerHTML=h;}});
     L_.querySelectorAll('.bpd i').forEach(e=>{if(e.dataset.h!==(ro?'1':'0')){e.dataset.h=ro?'1':'0';e.innerHTML=ro?ARC:ARW;}});
     L_.classList.toggle('off',!k);
     const w=winOn(),o=!pal.classList.contains('collapsed')&&!w&&!BPAD.hide;C.toggle('bpslot',!UIL.on&&(o||w));C.toggle('bpwin',!UIL.on&&w);$('bpPal').classList.toggle('fold',!o);txt($('bpPal'),o?'部品 ▼':'部品 ▲');$('bpPal').classList.toggle('on',o);
-    $('bpDel').classList.toggle('on',a==='del'&&!k||BPAD.ask);$('bpQ').style.display=BPAD.ask&&R&&R.both?'':'none';$('bpAdd').classList.toggle('off',!k||!canAdd());$('bpLook').classList.toggle('on',$('adjWin').style.display!=='none');
+    $('bpDel').classList.toggle('on',a==='del'&&!k||BPAD.ask);$('bpSel').classList.toggle('on',!a);$('bpQ').style.display=BPAD.ask&&R&&R.both?'':'none';$('bpAdd').classList.toggle('off',!k||!canAdd());$('bpLook').classList.toggle('on',$('adjWin').style.display!=='none');
     txt($('bpLv'),baseOn()?'基礎':LVNAME(curLv));$('bpLv').classList.toggle('on',BPAD.lv);$('bpVw').classList.toggle('on',BPAD.vw);txt($('bpHide'),BPAD.hide?'ボタンを出す':'隠す');$('bpHide').classList.toggle('fold',BPAD.hide);
     if(BPAD.md!=='size')mc=mid();aim();place();}
   let ak='',mc=[0,0,0];/* 真ん中は大きい車両だと求めるのが重いので、1秒に5回だけ求め直す */function aim(){if(!BPAD.on||BPAD.md==='size')return;const c=[cam.yaw,cam.pitch,cam.dist,cam.tx,cam.ty,cam.tz,CW,CH,BPAD.md,SELSTEP,...mc].map(v=>typeof v==='number'?v.toFixed(3):v).join();if(c===ak)return;const q=angles(mc);if(!q)return;ak=c;
@@ -156,11 +160,11 @@ afterLoad(()=>{
   // 左上から開く「階」「視点」「車両データ」を、重ならないように左から並べる
   function place(){let x=8+(S_.offsetWidth||64)+8;for(const id of['lvbar','viewbar','side']){const e=$(id);if(!e||getComputedStyle(e).display==='none')continue;const w=Math.round(e.offsetWidth*winK(id));if(e.style.getPropertyValue('--bx')!==x+'px')e.style.setProperty('--bx',x+'px');x+=w+8;}}
   /* ---- しまう：十字はしまわない。縦長の画面では、棚と小窓は下のボタン（部品・形と色）で開け閉めする ---- */
-  {const _f=winFold;winFold=function(id,on){if(id==='bpL'){if(!WF.on.has(id)){if(on!==false)toast('動かすボタンは、いつも出しておきます');return;}on=false;}
+  {const _f=winFold;winFold=function(id,on){if(id==='bpL'||id==='bpE'){if(!WF.on.has(id)){if(on!==false)toast('動かすボタンは、いつも出しておきます');return;}on=false;}
     if(id==='bpR'&&BPAD.on&&!UIL.on&&!WF.on.has(id))return;
     if(BPAD.on&&!UIL.on&&(id==='pal'||id==='adjWin')&&on!==false&&!WF.on.has(id)){if(id==='pal')shelf(false);else{BPAD.win=false;ADJ.open=false;adjSave();selWinRender();buildPalette();}draw();return;}
     return _f.apply(this,[id,on]);};}
-  // 「外す・増やす・形と色」の札は、ボタンのあった右下に残す（真ん中にそろえると、部品の棚に重なるため）
+  // 「増やす・形と色」の札は、ボタンのあった右下に残す（真ん中にそろえると、部品の棚に重なるため）
   {const _p=winPin;winPin=function(el){if(el.id==='bpR'){WF.sh.bpR=[0,0];pdApply();return;}return _p.apply(this,arguments);};}
   {const _p=placeViewBar;placeViewBar=function(){if(BPAD.on)return place();return _p.apply(this,arguments);};}
   // 縦長：下のボタンの分だけ、車両が上に見えるように、カメラをそのまま下へずらす（向きは変えない）
@@ -179,7 +183,7 @@ afterLoad(()=>{
     pal.style.setProperty('--bc',CW>=1400?2:1);
     const rest=[...op.querySelectorAll('[data-snp]')],ab=$('adjBody');ab.querySelectorAll('.bphow').forEach(e=>e.remove());if(rest.length&&ab){const w=mk('div',{className:'bphow'});w.append(mk('div',{className:'ahd',textContent:'つかんで動かすとき'}),...rest);ab.append(w);}clean(ab);clean($('items'));for(const e of[ab,$('items'),$('palR'),$('palHelp')])words(e);}
   // 前の画面の呼び名を使っている案内は、出す直前に今の呼び名へ直す（文は車両のファイルのあちこちにあるため、ここ1か所で直す）
-  const WD=[[/「(⟲ )?見る」のまま、?/g,''],[/「見る」で、?/g,''],[/「見る」に(して|戻して)、?/g,'部品を手から離して、'],[/[（(]「?↶ 戻す」?で元に戻せます[）)]/g,'（右上の戻る矢印で元に戻せます）'],[/「↶ 戻す」/g,'右上の戻る矢印'],[/「⚙\uFE0F? 調整」(の小窓)?/g,'「形と色」'],[/⚙\uFE0F? 調整(の小窓)?/g,'「形と色」'],[/左の「回す」/g,'左上の「視点」'],[/外観/g,'外側'],[/小窓の「(撤去|外す)」/g,'右下の「外す」'],[/小窓のボタンで/g,'左下の十字で'],[/小窓の「続けて付ける」/g,'「形と色」の「続けて付ける」'],[/下の部品を/g,'棚の部品を'],[/「✓ ?置く」/g,'「置く」'],[/タップ/g,'']],WR=t=>{const v=WD.reduce((a,[x,y])=>x.source==='タップ'?a.replace(/タップする/g,'押す').replace(/タップして/g,'押して').replace(/タップした/g,'押した').replace(/をタップ$/,'を押す'):a.replace(x,y),t);return v;};
+  const WD=[[/「(⟲ )?見る」のまま、?/g,''],[/「見る」で、?/g,''],[/「見る」に(して|戻して)、?/g,'部品を手から離して、'],[/[（(]「?↶ 戻す」?で元に戻せます[）)]/g,'（「戻す」で元に戻せます）'],[/「↶ 戻す」/g,'「戻す」'],[/「⚙\uFE0F? 調整」(の小窓)?/g,'「形と色」'],[/⚙\uFE0F? 調整(の小窓)?/g,'「形と色」'],[/左の「回す」/g,'左上の「視点」'],[/外観/g,'外側'],[/小窓の「(撤去|外す)」/g,'小窓の「撤去」'],[/小窓のボタンで/g,'左下の十字で'],[/小窓の「続けて付ける」/g,'「形と色」の「続けて付ける」'],[/下の部品を/g,'棚の部品を'],[/「✓ ?置く」/g,'「置く」'],[/タップ/g,'']],WR=t=>{const v=WD.reduce((a,[x,y])=>x.source==='タップ'?a.replace(/タップする/g,'押す').replace(/タップして/g,'押して').replace(/タップした/g,'押した').replace(/をタップ$/,'を押す'):a.replace(x,y),t);return v;};
   const words=e=>{if(!e||!BPAD.on)return;const w=document.createTreeWalker(e,4);while(w.nextNode()){const n=w.currentNode,t=WR(n.data);if(t!==n.data)n.data=t;}};BPAD.words=WR;
   {const _t=toast;toast=function(m){return _t.call(this,BPAD.on&&typeof m==='string'?WR(m):m);};}
   const EMO=/[\u{1F000}-\u{1FAFF}⚙⌨✕]\uFE0F?/gu;function clean(b){for(const e of b.querySelectorAll('.it>div:not(.sw),.ahd')){for(const n of e.childNodes)if(n.nodeType===3){EMO.lastIndex=0;if(EMO.test(n.data))n.data=n.data.replace(EMO,'').trim();}if(!e.textContent.trim()&&!e.firstElementChild&&e.parentElement.classList.contains('it')&&!/background/.test(e.getAttribute('style')||''))e.style.display='none';}}
@@ -234,8 +238,8 @@ afterLoad(()=>{
   {const _d=startDrive;startDrive=function(){const r=_d.apply(this,arguments);draw();return r;};}
   /* ---- 見た目（感覚重視：飾らない。だいだい＝いま選んでいる物だけ） ---- */
   document.head.append(mk('style',{textContent:`
-#bpL,#bpR,#bpS{display:none}.bpx{display:none!important}.bpm{display:none}
-#bpUndo,#bpRedo{display:none}body.bpt #bpUndo,body.bpt #bpRedo{display:flex;align-items:center;justify-content:center;width:48px;padding:0}#top svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:square}
+#bpL,#bpR,#bpS,#bpE{display:none}.bpx{display:none!important}.bpm{display:none}
+body.bpt #bpE:not(#x){display:flex;flex-direction:column;gap:8px;position:fixed;left:8px;top:232px;width:64px;padding:12px 0 0;background:none;border:0;border-radius:0;z-index:4;pointer-events:none;overflow:visible}body.bpt #bpE>*{pointer-events:auto}body.bpt #bpE button{width:64px;font-size:15px;line-height:1.15;padding:2px 0}#bpE #bpUndo,#bpE #bpRedo{display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:14px}#bpE button:disabled{color:#857b6d;border-color:#40392f}#bpE svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:square}
 body.bpt #top{background:none;border:0;padding:0;gap:8px;overflow:visible;pointer-events:none;top:8px}body.bpt #top>*{pointer-events:auto;order:3}
 body.bpt #top button,body.bpt #vehName{min-height:48px;border-radius:6px;font-size:15px;background:#24211e;border:1px solid #5b5145;color:var(--tx)}
 body.bpt #top .ttl,body.bpt #top #bDay,body.bpt #top #bCfg,body.bpt #bCourse,body.bpt #bBattle,body.bpt #top #bCrewP,body.bp #bView,body.bp #clock,body.bp #bStop,body.bp #bSpeed,body.bpt #buildBadge{display:none!important}
@@ -244,8 +248,8 @@ body.bpt #top #modeSeg{order:2;margin:0 auto;display:flex;gap:8px;background:non
 body.bpt #top button.on{background:var(--ac);color:#2a1a08;border-color:var(--ac)}body.bpt #top button:disabled{opacity:.38}
 body.bpt #topMenu{background:#1b1917!important;left:8px;right:auto!important;transform-origin:0 0!important}
 body.bp #bpS:not(#x){display:flex;flex-direction:column;gap:8px;position:fixed;left:8px;top:64px;z-index:4}
-#bpS button,#bpL button,#bpR button,#bpF .it,#bpT button,#bpN button{min-height:48px;border-radius:6px;font-size:15px;background:#24211e;border:1px solid #5b5145;color:var(--tx);padding:4px 8px;touch-action:none;-webkit-touch-callout:none}#bpS button{width:64px}
-#bpS button.on,#bpL button.on,#bpR button.on,#bpF .it.on,#bpT button.on{background:var(--ac);color:#2a1a08;border-color:var(--ac)}#bpL button.hit,#bpN button.hit{background:#f6d9a8;color:#2a1a08}
+#bpS button,#bpL button,#bpR button,#bpE button,#bpF .it,#bpT button,#bpN button{min-height:48px;border-radius:6px;font-size:15px;background:#24211e;border:1px solid #5b5145;color:var(--tx);padding:4px 8px;touch-action:none;-webkit-touch-callout:none}#bpS button{width:64px}
+#bpS button.on,#bpL button.on,#bpR button.on,#bpE button.on,#bpF .it.on,#bpT button.on{background:var(--ac);color:#2a1a08;border-color:var(--ac)}#bpL button.hit,#bpN button.hit{background:#f6d9a8;color:#2a1a08}
 #bpL button:disabled{opacity:.5}#bpL.off #bpP button,#bpL.off #bpU small{color:#94897a}#bpL.off .bpd svg{fill:#94897a}#bpL.off .bpd[data-d="0"]:not(.hit){background:#3b352e;color:#94897a}#bpL>.pgrip::after{display:none}#bpR button.off{color:#857b6d;border-color:#40392f}
 body.bp #bpL,body.bp #bpR{background:none;border:0;border-radius:0;z-index:4;pointer-events:none;padding-top:16px}body.bp #bpL>*,body.bp #bpR>*{pointer-events:auto}
 body.bp #bpL{display:flex;flex-direction:column;gap:8px;left:8px;bottom:8px;width:max-content}
@@ -257,7 +261,7 @@ body.bp #bpL{display:flex;flex-direction:column;gap:8px;left:8px;bottom:8px;widt
 #bpL #bpC{position:absolute;left:50%;top:50%;width:62px;height:62px;margin:-31px 0 0 -31px;border-radius:50%;padding:0;font-size:15px;font-weight:700;border-width:2px}
 .bpz{display:none}#bpL[data-md=size] .bpd,#bpL[data-md=size] #bpU{display:none}#bpL[data-md=size] .bpz{display:flex;flex-direction:column;align-items:center;justify-content:center;position:absolute;left:52px;width:108px;height:58px;font-size:20px;line-height:1.1;top:10px}#bpL[data-md=size] .bpz[data-z="-1"]{top:auto;bottom:10px}.bpz small{font-size:13px}
 #bpU{display:flex;flex-direction:column;gap:12px}#bpU button{width:68px;height:84px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:16px;line-height:1.2}#bpU span{font-size:20px;line-height:1}#bpU small{font-size:13px;color:#d9ccb6}#bpU .hit small{color:inherit}
-body.bp #bpR{display:flex;flex-direction:column;gap:8px;right:calc(var(--pw,0px) + 16px);bottom:8px;width:112px}#bpR button{min-height:56px;font-size:16px}#bpQ{position:absolute;right:calc(100% + 8px);top:16px;display:flex;gap:8px}#bpQ button{white-space:nowrap;width:96px}
+body.bp #bpR{display:flex;flex-direction:column;gap:8px;right:calc(var(--pw,0px) + 16px);bottom:8px;width:112px}#bpR button{min-height:56px;font-size:16px}#bpQ{position:absolute;left:calc(100% + 8px);bottom:0;display:flex;gap:8px;z-index:6}body.bpt #bpE #bpQ button{white-space:nowrap;width:96px}
 body.bphide #top,body.bphide #pal,body.bphide #bpR,body.bphide #side,body.bphide #bpLv,body.bphide #bpVw{display:none!important}
 body.bp #lvbar,body.bp #viewbar,body.bp #side{top:64px!important;left:var(--bx,80px)!important;right:auto!important;max-height:calc(100vh - 410px);overflow-y:auto;background:#1e1b18}body.bp #side{max-height:calc(100vh - 410px)!important;z-index:5}body.bp:not(.bplv) #lvbar,body.bp:not(.bpvw) #viewbar{display:none!important}body.bp.bpvw #viewbar{display:flex!important}
 body.bp #lvbar button,body.bp #viewbar button{min-height:44px;font-size:14px}body.bp #viewbar{width:136px}body.bp .pgrip::before{background:#8a7c68!important;box-shadow:none}#bpF,.bp #items,.bp #tabs .tg,.bp #adjBody,.bp #lvbar,.bp #viewbar,.bp #side{scrollbar-width:thin;scrollbar-color:#6b6053 transparent}body.bp #adjBody [style*="repeat(15"]{grid-template-columns:repeat(8,minmax(0,1fr))!important;grid-auto-rows:44px!important;gap:6px!important;max-width:100%!important;width:100%!important}
@@ -283,21 +287,26 @@ body.land.bp #toast{top:auto!important;bottom:16px;left:calc((100vw - var(--pw) 
 .bphow{display:flex;flex-wrap:wrap;gap:8px;flex-basis:100%}.bphow .it{max-width:none;flex:1 1 40%}#adjBody.selm .bphow{display:none}
 #bpN{flex-basis:100%;display:flex;flex-direction:column;gap:8px}#bpN p{margin:6px 0 0;font-size:14px;color:#d9ccb6;flex-basis:100%}.bpn{display:grid;grid-template-columns:76px 66px minmax(0,1fr) 66px;gap:8px;align-items:center;font-size:14px}#bpN button{font-size:14px;min-height:44px;padding:2px 4px}.bpn label{display:flex;align-items:center;justify-content:center;gap:3px;min-width:0}.bpn label i{font-style:normal;color:#d9ccb6}.bpn input{width:100%;min-width:0;height:44px;border-radius:6px;border:1px solid #5b5145;background:#0f0e0c;color:#fff;font-size:16px;text-align:center;padding:0 2px}
 .bpz0{display:flex;flex-wrap:wrap;gap:8px}.bpz0 button{flex:1 1 30%}.bpe{font-size:14px;line-height:1.6;padding:8px}
-/* 縦長：いちばん下に十字と外す・増やす・形と色（いつも出ている）。その上に、棚か小窓のどちらか1つ */
-body.bp:not(.land){--bz:232px;--sz:310px}body.bp.bpwin:not(.land){--sz:330px}
-body.bp:not(.land) #bpL{left:0;right:0;bottom:0;width:auto;padding:0;gap:8px;height:auto}body.bp:not(.land) #bpH{margin-left:8px}body.bpslot:not(.land):not(.bphide) #bpH{margin-bottom:var(--sz)}body.bp:not(.land) #bpM{background:#1e1b18;border-top:1px solid #5b5145;padding:8px;justify-content:space-between}body.bp:not(.land) #bpPal{display:block}body.bp:not(.land) .bps{flex:1}body.bp:not(.land) #bpM button{min-width:0;flex:1}body.bp:not(.land) #bpPal{flex:0 0 26%!important}
-body.bp:not(.land) #bpP{height:calc(var(--bz) - 8px);padding:0 0 8px 8px;gap:10px}
-body.bp:not(.land) #bpR{right:8px;bottom:0;height:var(--bz);padding:0 0 8px;justify-content:center;width:104px}body.bp:not(.land) #bpQ{top:auto;bottom:calc(100% + 80px);right:0}
-body.bp:not(.land) #pal{left:0;right:0;bottom:calc(var(--bz) + 65px);width:auto;height:var(--sz);max-height:none;border-radius:0;border-width:1px 0 0;padding:8px;z-index:6;gap:8px}body.bp:not(.land) #pal.collapsed{background:none;border-color:transparent;pointer-events:none}body.bp:not(.land) #pal.collapsed>:not(#adjWin){display:none!important}body.bp:not(.land) #pal>.pgrip{display:none}
+/* 縦長：いちばん下に、棚か小窓のどちらか1つ。その上に「動かす・回す・大きさ・部品」の帯、さらに上に十字と増やす・形と色（作者の指示 2026-12-26）。
+   棚と小窓は同じ高さにする＝入れ替わっても十字の場所が動かない */
+body.bp:not(.land){--bz:232px;--sz:320px;--lo:0px}body.bpslot:not(.land):not(.bphide){--lo:var(--sz)}
+body.bp:not(.land) #bpL{left:0;right:0;bottom:var(--lo);width:auto;padding:0;gap:8px;height:auto}body.bp:not(.land) #bpH{margin-left:8px}body.bp:not(.land) #bpM{order:3;background:#1e1b18;border-top:1px solid #5b5145;padding:8px;justify-content:space-between}body.bp:not(.land) #bpPal{display:block}body.bp:not(.land) .bps{flex:1}body.bp:not(.land) #bpM button{min-width:0;flex:1}body.bp:not(.land) #bpPal{flex:0 0 26%!important}
+body.bp:not(.land) #bpP{height:calc(var(--bz) - 8px);padding:0 0 0 8px;gap:10px;pointer-events:none}body.bp:not(.land) #bpP>*{pointer-events:auto}
+body.bp:not(.land) #bpR{right:8px;bottom:calc(var(--lo) + 65px);height:var(--bz);padding:0 0 8px;justify-content:flex-end;width:104px}
+body.bp:not(.land) #pal{left:0;right:0;bottom:0;width:auto;height:var(--sz);max-height:none;border-radius:0;border-width:0;padding:0 8px 8px;z-index:6;gap:8px}body.bp:not(.land) #pal.collapsed{background:none;border-color:transparent;pointer-events:none}body.bp:not(.land) #pal.collapsed>:not(#adjWin){display:none!important}body.bp:not(.land) #pal>.pgrip{display:none}
+body.bp:not(.land) #lvbar,body.bp:not(.land) #viewbar,body.bp:not(.land) #side{max-height:calc(100vh - var(--bz) - var(--sz) - 193px)!important}body.bpt:not(.bp) #lvbar,body.bpt:not(.bp) #viewbar{left:80px!important}
 body.bp:not(.land) #palB{flex:1;min-height:0}body.bp:not(.land) #palR{min-height:0}body.bp:not(.land) #items{max-height:none;flex:1;align-content:flex-start}body.bp:not(.land) #tabs{gap:8px}body.bp:not(.land) #tabs .tg,body.bp:not(.land) #tabs .ts{gap:8px;flex-wrap:nowrap;overflow-x:auto}body.bp:not(.land) #bpF{flex:none}body.bp:not(.land) #bpF .it{flex:none;padding:4px 14px;white-space:nowrap}body.bp:not(.land) #tabs .tg button,body.bp:not(.land) #tabs .ts button{white-space:nowrap;padding:4px 14px;min-height:44px}
 body.bp:not(.land) #adjWin{left:0;right:0;top:0;bottom:0;width:auto;max-height:none!important;border-radius:0;pointer-events:auto;transform:none!important;translate:none!important}
 body.bp:not(.land) #bpL,body.bp:not(.land) #bpR,body.bp:not(.land) #pal{translate:none!important}body.bp:not(.land) #bpL>.pgrip,body.bp:not(.land) #bpR>.pgrip,body.bp:not(.land) #adjWin .ag{display:none}
-@media (max-width:560px){body.bp:not(.land){--bz:212px;--sz:220px}body.bp.bpwin:not(.land){--sz:270px}body.bpt #top{flex-wrap:wrap}body.bpt #top #vehName{order:9;margin:0 0 0 72px;min-height:44px;padding:0 10px;font-size:14px;max-width:calc(100vw - 100px)}body.bpt:not(.bp) #top #vehName,body.bpt:not(.bp) #top #bpUndo,body.bpt:not(.bp) #top #bpRedo{display:none!important}body.bpt:not(.bp) #top>*{flex:0 0 auto}body.bpt:not(.bp) #lvbar{top:116px!important}body.bp #bpS button{min-height:44px}body.bp:not(.land) #lvbar,body.bp:not(.land) #viewbar,body.bp:not(.land) #side{top:116px!important}body.bpt #modeSeg button{min-width:0;padding:4px 7px}body.bpt #top{gap:6px}body.bpt #bDrive,body.bpt #bTmX{padding:4px 8px!important}body.bpt #top #modeSeg{gap:6px}body.bpt #bpUndo,body.bpt #bpRedo{width:44px}body.bpt #top button{font-size:14px}#bpX{transform:scale(.9);margin:0 -10px}#bpU button{width:58px}body.bp:not(.land) #bpR{width:92px}body.bp #lvbar,body.bp #viewbar,body.bp #side{max-height:calc(100vh - 520px)!important}#bpH{max-width:calc(100vw - 16px)}}
+/* 幅のせまいスマホ：左のふちは階・視点・隠すで埋まるので、4つの小窓は右のふち（増やすの上）に出す */
+@media (max-width:560px){body.bp:not(.land){--bz:212px;--sz:244px}body.bpt:not(.land) #bpE:not(#x){left:auto;right:8px;top:104px;translate:none!important}body.bpt:not(.land) #bpE>.pgrip{display:none}body.bpt #bpE button{min-height:44px}#bpQ{left:auto;right:calc(100% + 8px)}body.bpt #top{flex-wrap:wrap}body.bpt #top #vehName{order:9;margin:0 0 0 72px;min-height:44px;padding:0 10px;font-size:14px;max-width:calc(100vw - 100px)}body.bpt:not(.bp) #top #vehName{display:none!important}body.bpt:not(.bp) #top>*{flex:0 0 auto}body.bpt:not(.bp) #lvbar{top:116px!important}body.bp #bpS button{min-height:44px}body.bp:not(.land) #lvbar,body.bp:not(.land) #viewbar,body.bp:not(.land) #side{top:116px!important}body.bpt #modeSeg button{min-width:0;padding:4px 7px}body.bpt #top{gap:6px}body.bpt #bDrive,body.bpt #bTmX{padding:4px 8px!important}body.bpt #top #modeSeg{gap:6px}body.bpt #top button{font-size:14px}#bpX{transform:scale(.9);margin:0 -10px}#bpU button{width:58px}body.bp:not(.land) #bpR{width:92px}body.bp:not(.land) #lvbar,body.bp:not(.land) #viewbar,body.bp:not(.land) #side{max-height:calc(100vh - var(--bz) - var(--sz) - 189px)!important}body.bplv:not(.land) #bpH,body.bpvw:not(.land) #bpH{display:none}#bpH{max-width:calc(100vw - 88px)}}
+/* 低い横長（1024×768 など）：左のふちに全部が収まるよう、少しつめる */
+@media (max-height:800px) and (min-height:560px){body.land.bp #bpS button,body.land.bpt #bpE button{min-height:44px}body.land.bpt #bpE:not(#x){top:220px}body.land.bp #bpX{transform:scale(.92);margin:-8px}}
 /* スマホの横 */
 body.short #bpS #bpHide.fold{width:64px;min-width:0;padding:2px 4px;font-size:13px;line-height:1.25}
 body.short.bp #toast{top:54px!important;bottom:auto!important;left:calc((100vw - var(--pw))/2)!important;max-width:calc(100vw - var(--pw) - 180px)!important}
 body.short.bp #pal{top:56px}body.short.bpt #top{top:4px;padding:0}body.short.bpt #top button,body.short.bpt #vehName{min-height:44px}body.short.bp #bpS{top:54px!important}body.short.bp #bpS button{min-height:44px}body.short.bp #lvbar,body.short.bp #viewbar,body.short.bp #side{top:54px!important;max-height:calc(100vh - 62px)!important;width:auto;z-index:7}
-body.short.bp #bpL{left:80px}body.short.bp #bpH{position:absolute;bottom:100%;left:0}body.short.bp #bpX{transform:scale(.88);margin:-12px}body.short.bp #bpU button{height:70px}body.short.bp #bpR button{min-height:48px}body.short.bp #adjWin:not(#x):not(#y){right:0!important;top:0;bottom:0;width:auto;left:0;height:100%;max-height:none!important;z-index:8}body.short.bp #adjWin.pfold:not(#x):not(#y){bottom:auto;height:auto}body.short.bp .bpn{grid-template-columns:44px 46px minmax(0,1fr) 46px;gap:5px}body.short.bp #bpN .bpn button{font-size:12px;padding:0}
+body.short.bpt #bpE:not(#x){left:auto;right:calc(var(--pw,0px) + 16px);top:52px;gap:6px}body.short.bpt #bpE button{min-height:44px}body.short #bpQ{left:auto;right:calc(100% + 8px)}body.short.bp #bpL{left:80px}body.short.bp #bpH{position:absolute;bottom:100%;left:0}body.short.bp #bpX{transform:scale(.88);margin:-12px}body.short.bp #bpU button{height:70px}body.short.bp #bpR button{min-height:48px}body.short.bp #adjWin:not(#x):not(#y){right:0!important;top:0;bottom:0;width:auto;left:0;height:100%;max-height:none!important;z-index:8}body.short.bp #adjWin.pfold:not(#x):not(#y){bottom:auto;height:auto}body.short.bp .bpn{grid-template-columns:44px 46px minmax(0,1fr) 46px;gap:5px}body.short.bp #bpN .bpn button{font-size:12px;padding:0}
 `}));
   draw();
 });
