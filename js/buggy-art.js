@@ -8,7 +8,27 @@
    ・buggy.js の後、buggy-parts.js の前に読む（中の関数は、描くときに呼ぶ） */
 /* ---- 描く道具：Q ---- */
 const BGPI=Math.PI,DKF='#26261f',BGBT='#6d695e';
+/* 灯りのガラス（作者の指示 2026-12-25「全体にライトのディティールを書き足して」）。のっぺりした円や四角にせず、縁・放射の反射板・電球・光の映り込みまで描く。夜は全体が光る
+   bgLens＝丸い灯り（q＝前の面の真ん中、n＝向き、r＝半径）、bgLensR＝四角い灯り（o＝真ん中、U_・V_＝横と縦の半分の矢、n＝向き、m・k＝横と縦の升の数）。c＝もとの色（白・橙・赤・青緑を見分ける） */
+const bgLc=c=>{const [a,b,d]=Array.isArray(c)?c:hx(c),mx=Math.max(a,b,d),k=230/Math.max(60,mx),H=f=>'#'+[a,b,d].map(v=>Math.round(clamp(v*k*f,0,255)).toString(16).padStart(2,'0')).join('');
+  if(mx-Math.min(a,b,d)<48&&b>=d*.9&&a-d<48)return{e:[['#26303a','#3b4854'],['#5f7684','#8fa8b4','#465a68'],['#b4c9d2','#7d95a2'],['#e4eeec','#c9d9dc']],b:'#fff2c4',h:'#ffffff',l:'#b9d3dc'};
+  return{e:[[H(.36),H(.5)],[H(.72),H(.94),H(.58)],[H(1.08),H(.84)],[H(1.25),H(1.1)]],b:'#fff0c8',h:'#fff6e6',l:H(1.15)};};
+const bgLax=n=>{n=norm(n);const u=norm(Math.abs(n[1])<.9?v3.cross([0,1,0],n):v3.cross([1,0,0],n));return[n,u,v3.cross(n,u)];};
+function bgLens(K,q,n,r,c){const [N,u,w]=bgLax(n),L_=bgLc(c),M=r>.06?24:r>.034?16:10,ks=r>.034?[1,.84,.6,.34,.14]:[1,.68,.24],F=[],T=K.T,at=(k,a,e)=>{const h=.004+r*.44*(1-k*k)+(e||0);return T([0,1,2].map(i=>q[i]+N[i]*h+(w[i]*Math.cos(a)+u[i]*Math.sin(a))*r*k));},ref=T([0,1,2].map(i=>q[i]-N[i]*r*2)),f=(A,c)=>F.push(polyFace(A,c,ref)),g=i=>i/M*6.2832;
+  K.rings([[-.012,1.0],[-.01,1.16],[r*.12,1.18],[r*.16,1.08],[r*.12,.99]].map(([h,k])=>[...Array(M).keys()].map(i=>[0,1,2].map(j=>q[j]+N[j]*h+(w[j]*Math.cos(g(i))+u[j]*Math.sin(g(i)))*r*k))),r>.034?BGC.AL:BGC.P2);
+  for(let z=0;z<ks.length-1;z++)for(let i=0;i<M;i++){const C=L_.e[ks.length<4?z*2+1:z];f([at(ks[z],g(i)),at(ks[z],g(i+1)),at(ks[z+1],g(i+1)),at(ks[z+1],g(i))],C[(i+(z===2?i>>2:0))%C.length]);}
+  f([...Array(M).keys()].map(i=>at(ks[ks.length-1],g(i))),L_.b);
+  for(const [a,b,k0,k1,c]of r>.034?[[.35,1.25,.88,.7,L_.h],[.6,1.0,.62,.5,L_.h],[3.5,4.3,.9,.8,L_.l]]:[[.3,1.3,.85,.6,L_.h]])for(let i=0;i<4;i++){const A=lerp(a,b,i/4),E=lerp(a,b,(i+1)/4),e=.003+r*.02;f([at(k0,A,e),at(k0,E,e),at(k1,E,e),at(k1,A,e)],c);}
+  K.P.push(cyGlow(partOf(F)));
+  if(r>.09)for(let i=0;i<8;i++){const a=(i+.5)/8*6.2832,p=[0,1,2].map(j=>q[j]+N[j]*r*.14+(w[j]*Math.cos(a)+u[j]*Math.sin(a))*r*1.12);K.tube(p,V3a(p,N,.01),.011,'#6d757c',6);}}
+function bgLensR(K,o,U_,V_,n,c,m,k){const N=norm(n),L_=bgLc(c),F=[],T=K.T,at=(a,b,e)=>T([0,1,2].map(i=>o[i]+U_[i]*a+V_[i]*b+N[i]*(.004+.016*(1-a*a)*(1-b*b)+(e||0)))),ref=T([0,1,2].map(i=>o[i]-N[i]*.3)),f=(A,c)=>F.push(polyFace(A,c,ref)),qd=(a,b,x,y,c,e)=>f([at(a,b,e),at(x,b,e),at(x,y,e),at(a,y,e)],c);
+  for(let i=0;i<m;i++)for(let j=0;j<k;j++){const a=lerp(-1,1,i/m),x=lerp(-1,1,(i+1)/m),b=lerp(-1,1,j/k),y=lerp(-1,1,(j+1)/k),d=Math.hypot((a+x)/2*.55,(b+y)/2),z=d>.78?0:d>.5?1:d>.2?2:3,C=L_.e[z];qd(a,b,x,y,C[i%2]);}
+  // 縦の筋・電球・斜めの映り込み
+  for(let i=1;i<m;i++)qd(lerp(-1,1,i/m)-.018,-.96,lerp(-1,1,i/m)+.018,.96,L_.e[0][0],.0015);qd(-.16,-.2,.16,.2,L_.b,.003);f([at(-.82,.2,.004),at(-.5,.84,.004),at(-.3,.84,.004),at(-.74,-.1,.004)],L_.h);f([at(.5,-.84,.004),at(.62,-.84,.004),at(.86,-.3,.004),at(.82,-.16,.004)],L_.l);
+  K.P.push(cyGlow(partOf(F)));
+  const R=[[-1,-1],[1,-1],[1,1],[-1,1],[-1,-1]].map(([a,b])=>[0,1,2].map(i=>o[i]+U_[i]*a*1.04+V_[i]*b*1.04+N[i]*.006));for(let i=0;i<4;i++)K.tube(R[i],R[i+1],.009,'#8d959a',6);for(let i=0;i<4;i++)K.tube(V3a(R[i],N,-.006),V3a(R[i],N,.012),.012,'#5d6469',6);}
 function bgaQ(E){const {B,K,P}=E,sm=()=>{P[P.length-1].sm=1;},pw=(v,e)=>Math.sign(v)*Math.pow(Math.abs(v),e),DK='#23241f',nt=f=>B.nt(f);
+  K.glow=(p,q,r,c)=>bgLens(K,q,v3.sub(q,p),r,c);
   const Q={sm,nt,DK,
     bolt(p,n,r,c){K.tube(p,[p[0]+n[0]*.008,p[1]+n[1]*.008,p[2]+n[2]*.008],r||.0095,c||BGBT,6);},
     // 前後に伸びる殻：S＝[x,下,上,半幅,横のずれ]（x の小さい順）。角度 0＝右の横、90°＝上
@@ -51,7 +71,7 @@ function bgaQ(E){const {B,K,P}=E,sm=()=>{P[P.length-1].sm=1;},pw=(v,e)=>Math.sig
     // 回して作る形：軸 ax の向きに A＝[位置, 半径]
     la(o,ax,A,c,n){const i='xyz'.indexOf(ax),j=(i+1)%3,k=(i+2)%3,m=n||18;K.rings(A.map(([t,r])=>[...Array(m).keys()].map(q=>{const v=[0,0,0],a=q/m*6.2832;v[i]=o[i]+t;v[j]=o[j]+Math.cos(a)*r;v[k]=o[k]+Math.sin(a)*r;return v;})),c);sm();},
     // 椀の付いた丸い灯り（黄ばんだガラス）。gd＝1 で縦の守り
-    hl(x,y,z,r,c,gd){Q.la([x,y,z],'x',[[-r*1.25,r*.3],[-r*1.05,r*.62],[-r*.6,r*.92],[-r*.12,r*1.08],[0,r*1.1]],c||bgc_(.95),18);nt(()=>{Q.la([x,y,z],'x',[[-.012,r*1.16],[.022,r*1.16],[.03,r*1.04],[.012,r*.95]],BGC.AL,20);K.glow([x+.004,y,z],[x+.012,y,z],r*.93,'#a9a68c',20);K.tube([x+.011,y,z],[x+.016,y,z],r*.62,'#c6c0a0',16);K.tube([x+.015,y,z],[x+.024,y,z],r*.2,'#7f7b68',10);for(const s of gd?[-.5,0,.5]:[0])K.tube([x+.028,y-r*Math.sqrt(1.05-s*s),z+s*r],[x+.028,y+r*Math.sqrt(1.05-s*s),z+s*r],gd?.007:.0045,BGC.K,5);});},
+    hl(x,y,z,r,c,gd){Q.la([x,y,z],'x',[[-r*1.25,r*.3],[-r*1.05,r*.62],[-r*.6,r*.92],[-r*.12,r*1.08],[0,r*1.1]],c||bgc_(.95),18);nt(()=>{Q.la([x,y,z],'x',[[-.012,r*1.16],[.022,r*1.16],[.03,r*1.04],[.012,r*.95]],BGC.AL,20);K.glow([x+.004,y,z],[x+.012,y,z],r*.93,'#a9a68c',20);if(gd)for(const s of[-.5,0,.5]){const h=Math.sqrt(1.1-s*s);K.loftW([...Array(9).keys()].map(i=>{const t=lerp(-1,1,i/8);return[x+.02+r*.5*(1-t*t*h*h-s*s*.8)+.01,y+t*h*r,z+s*r];}),.0065,BGC.K,5);}});},
     // 灯りにかぶさる鉄のまぶた（x の向き）
     lash(x,y,z,r,d,c){const R=[];for(let i=0;i<=10;i++){const a=lerp(-.25,BGPI+.25,i/10),u=(q,e)=>[x+e,y+Math.sin(a)*q,z+Math.cos(a)*q];R.push([u(r*1.18,-d),u(r*1.18,d*.55+.02*Math.sin(clamp(a,0,BGPI))),u(r*1.36,d*.55-.004),u(r*1.36,-d)]);}K.rings(R,c||bgc_(1.02));},
     // 管の取っ手：2点の間、n の向きへ高さ h

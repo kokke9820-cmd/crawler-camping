@@ -38,7 +38,7 @@ function bgDetX(Z,k,D,sb){const {Q,B,K,P,U}=Z,V=v3,C=BGDC,nb=BGFM[k][2](D),
     // 丸いふた。ry＝ふちのボルトの数
     cap(u,v,r,h,c,ry){const q=at(u,v);if(!q)return H;h=h||.03;lathe(q.p,q.n,[[-.03,r*1.12],[h*.35,r*1.12],[h*.4,r],[h*.9,r*.97],[h,r*.82],[h*.96,r*.3],[h*1.2,r*.24],[h*1.22,r*.1]],c||bgc_(1.02),18);if(ry)Q.nt(()=>{const [t,b]=O3(q.n);for(let i=0;i<ry;i++){const a=i/ry*6.2832,p=[0,1,2].map(j=>q.p[j]+(t[j]*Math.cos(a)+b[j]*Math.sin(a))*r*.8+q.n[j]*h*.9);lathe(p,q.n,[[-.004,.0105],[.012,.008]],BGBT,5);}});return H;},
     // 小さな灯り・のぞき窓
-    ln(u,v,r,c,h){const q=at(u,v);if(!q)return H;h=h||r*.9;lathe(q.p,q.n,[[-.03,r*1.05],[h*.5,r*1.12],[h*.55,r*1.25],[h,r*1.25],[h*1.02,r*1.0]],c||bgc_(.94),18);Q.nt(()=>{lathe(q.p,q.n,[[h*.8,r],[h*1.05,r*.95],[h*1.12,r*.6]],'#a9b8bb',16);lathe(q.p,q.n,[[h*1.05,r*.5],[h*1.14,r*.46]],'#e2ebe8',12);lathe(V.add(q.p,V.mul(O3(q.n)[1],r*.35)),q.n,[[h*1.05,r*.2],[h*1.16,r*.16]],'#ffffff',8);});return H;},
+    ln(u,v,r,c,h){const q=at(u,v);if(!q)return H;h=h||r*.9;lathe(q.p,q.n,[[-.03,r*1.05],[h*.5,r*1.12],[h*.55,r*1.25],[h,r*1.25],[h*1.02,r*1.0]],c||bgc_(.94),18);Q.nt(()=>{bgLens(K,V.add(q.p,V.mul(q.n,h)),q.n,r*.95,'#a9a68c');});return H;},
     // 羽板。m＝枚数。縦に長い切れ込みを横へ並べる（vt＝横に長い切れ込みを縦へ）
     ven(u0,va,u1,v1,m,vt){for(let i=0;i<m;i++){const a=(i+.12)/m,b=(i+.66)/m,E=vt?[[u0,lerp(va,v1,a)],[u1,lerp(va,v1,a)],[u1,lerp(va,v1,b)],[u0,lerp(va,v1,b)]]:[[lerp(u0,u1,a),va],[lerp(u0,u1,b),va],[lerp(u0,u1,b),v1],[lerp(u0,u1,a),v1]],R=E.map(e=>at(...e));if(R.some(q=>!q))continue;const n=R[0].n;if(R.some(q=>Math.abs(V.dot(V.sub(q.p,R[0].p),n))>.04))continue;Q.nt(()=>decal(R.map(q=>q.p),n,C.dk,.005));const e=vt?[R[3],R[2]]:[R[1],R[2]];K.loftW([V.add(e[0].p,V.mul(n,.01)),V.add(e[1].p,V.mul(n,.01))],.011,bgc_(1.04),6);}return H;},
     // 塗装の剥げ：下地の色と、中の地金
@@ -82,14 +82,7 @@ function bgDetX(Z,k,D,sb){const {Q,B,K,P,U}=Z,V=v3,C=BGDC,nb=BGFM[k][2](D),
   // 前を向いた灯りのガラス：青白い丸い玉で、格子を隠す（p＝灯りの真ん中、r＝ガラスの半径）
   // もとの形の中から、その色の円い面を探す（車体の大きさが変わっても、灯りや窓の真上に重ねるため）
   X.discs=c=>{const h=hx(c),L_=[];for(const o of base){if(!Array.isArray(o.c)||o.v.length<11||o.c.some((v,i)=>Math.abs(v-h[i])>1))continue;const p=[0,1,2].map(i=>(Math.min(...o.v.map(v=>v[i]))+Math.max(...o.v.map(v=>v[i])))/2),r=Math.max(...o.v.map(v=>v[1]))-p[1],e=L_.find(q=>Math.hypot(q.p[0]-p[0],q.p[1]-p[1],q.p[2]-p[2])<.06);if(e){if(p[0]>e.p[0])e.p[0]=p[0];if(Math.abs(p[2])>Math.abs(e.p[2]))e.p[2]=p[2];e.r=Math.max(e.r,r);}else L_.push({p,r});}return L_;};
-  X.glass=k=>{for(const e of X.discs('#a9a68c'))X.dome([e.p[0]-.008,e.p[1],e.p[2]],e.r*(k||1.08),1);};
-  // 灯りのガラス：丸い縁・ボルト・放射の反射板・真ん中の電球・光の筋（作者の指示 2026-12-25「ライトを丸くディティールを描く」）
-  X.dome=(p,r,w)=>{if(!w)p=M3(p);const M=r>.06?24:14,h=k=>.03+r*.44*(1-k*k),g=(k,i)=>{const a=i/M*6.2832;return[p[0]+h(k),p[1]+Math.cos(a)*r*k,p[2]+Math.sin(a)*r*k];},KS=[1,.84,.6,.34,.14],CL=[['#26303a','#3b4854'],['#5f7684','#8fa8b4','#465a68'],['#b4c9d2','#7d95a2'],['#e4eeec','#c9d9dc']];
-    Q.nt(()=>{lathe(p,[1,0,0],[[-.01,r*1.13],[r*.1+.02,r*1.17],[r*.17+.024,r*1.13],[r*.17+.024,r*1.03],[.03,r*.99]],C.sl,M);if(r>.09)for(let i=0;i<8;i++){const a=(i+.5)/8*6.2832;lathe([p[0]+r*.17+.022,p[1]+Math.cos(a)*r*1.08,p[2]+Math.sin(a)*r*1.08],[1,0,0],[[0,.012],[.01,.009]],C.st,6);}
-      for(let q=0;q<4;q++)for(let i=0;i<M;i++){const c=CL[q];decal([g(KS[q],i),g(KS[q],i+1),g(KS[q+1],i+1),g(KS[q+1],i)],[1,0,0],c[(i+(q===2?i>>2:0))%c.length],0);}
-      decal([...Array(M).keys()].map(i=>g(.14,i)),[1,0,0],'#fff2c4',0);
-      // 左上の白い光と、右下の淡い照り返し
-      for(const [a,b,k0,k1,c]of[[-1.25,-.35,.88,.7,'#ffffff'],[-1.0,-.6,.62,.5,'#ffffff'],[1.9,2.7,.9,.8,'#b9d3dc']]){const m=5,f=(k,t)=>[p[0]+h(k),p[1]+Math.cos(t)*r*k,p[2]+Math.sin(t)*r*k];for(let i=0;i<m;i++){const A=lerp(a,b,i/m),E=lerp(a,b,(i+1)/m);decal([f(k0,A),f(k0,E),f(k1,E),f(k1,A)],[1,0,0],c,.004+r*.02);}}});};
+  X.gl=(p,n,r,c)=>Q.nt(()=>bgLens(K,M3(p),n,r,c||'#a9a68c'));X.glr=(o,u,v,n,c,m,k)=>Q.nt(()=>bgLensR(K,M3(o),u,v,n,c||'#a9a68c',m||6,k||4));
   // 塗り分け：当てはまる面の色だけを替える（形は変えない）
   X.tint=(f,c)=>{const q=typeof c==='string'&&c.startsWith('#')?hx(c):c;for(const o of base)if(paint(o)){const m=[0,1,2].map(i=>o.v.reduce((t,v)=>t+v[i],0)/o.v.length);if(f(mp(m[0],nb[0],nb[1],sb[0],sb[1]),mp(m[1],nb[2],nb[3],sb[2],sb[3]),Math.abs(m[2])*sb[4]/nb[4],o))o.c=q;}};
   // 目の形の灯り・のぞき窓：輪を重ねた丸い窓
