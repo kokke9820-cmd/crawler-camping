@@ -4161,7 +4161,7 @@ const SAMPLEV={
   bgp8:{n:'はしごの棚のバギー',sm:'5×2・まっすぐな箱の長い車体',f(){bgSample('bgp8');}},
   bgp9:{n:'高い枠のバギー',sm:'4×2・切り立った鼻と高いロールバー',f(){bgSample('bgp9');}},
   bgp10:{n:'一つ目の重いバギー',sm:'4×2・段の装甲と背の高い荷箱',f(){bgSample('bgp10');}},
-  bgp11:{n:'積み箱の荷台バギー',sm:'5×2・重ねた箱の鼻と手すりの荷台',f(){bgSample('bgp11');}},
+  bgp11:{n:'積み箱の荷台バギー',sm:'4×2・重ねた箱の鼻と手すりの荷台',f(){bgSample('bgp11');}},
   trikeR:{n:'前二輪のトライク',sm:'3×1・前2輪と後ろ1輪・モーター',f(){cySample('trikeR');}},
   microbus:{n:'マイクロバス',sm:'10×3・ブロックで組んだ車体と座席',f(){setSize('S',false);svReset();restore(JSON.parse(MICROBUS));rebuildOcc();}},
   // マイクロバスのアレンジ3台（作者の指示 2026-12-25）。形と組み方は js/bus-arr.js
