@@ -278,7 +278,7 @@ const BGSMP={bug1:{L:4,W:1,b:'',rm:[2,2],col:'#a8532c',s:[['bgseat',2,0]],e:['i4
   bgp1:{L:5,W:2,b:'tub',rm:[2,3],col:'#a09a68',s:[['bgseat',3,0],['bgseat2',3,1]],e:['boxer',0,0,0],T:[[4,1.12,0.44,0.12,'mud','hole'],[0,1.12,0.44,0.12,'mud','hole']],o:{},li:0,pk:['fc_hump','b_hull']},
   bgp2:{L:4,W:1,b:'tub',rm:[1,2],col:'#76835a',s:[['bgseat',2,0]],e:['boxer',0,0,0],T:[[3,1.2,0.42,0.3,'military','lug'],[0,1.2,0.42,0.25,'military','lug']],o:{},li:0,pk:['fc_snout','b_farm','f_snake']},
   bgp4:{L:4,W:1,b:'tub',rm:[1,2],col:'#c08a42',s:[['bgseat',2,0]],e:['boxer',0,0,0],T:[[3,1.25,0.54,0.34,'military','hole'],[0,1.25,0.54,0.3,'military','hole']],o:{},li:0,pk:['fc_beetle','b_beet','t_pods']},
-  bgp5:{L:5,W:1,b:'tub',rm:[2,2],col:'#c0672c',s:[['bgseat',2,0]],e:['boxer',0,0,0],T:[[4,1.25,0.5,0.3,'mud','hole'],[0,1.25,0.5,0.3,'mud','hole']],o:{},li:0,pk:['fc_flow','b_tail']},
+  bgp5:{L:4,W:1,b:'tub',rm:[2,2],col:'#d9823c',s:[['bgseat',2,0]],e:['boxer',0,0,0],T:[[3,1.25,0.56,0.22,'military','lug'],[0,1.25,0.56,0.22,'military','lug']],o:{},li:0,pk:['fc_flow','b_tail']},
   bgp6:{L:5,W:2,b:'tub',rm:[1,2],col:'#6f7c58',s:[['bgseat',2,0],['bgseat2',2,1]],e:['boxer',0,0,0],T:[[4,1.35,0.52,0.2,'mud','hole'],[0,1.35,0.52,0.2,'mud','hole']],o:{},li:0.1,pk:['fc_frog','b_tall','b_can']},
   bgp7:{L:4,W:2,b:'trail',rm:[1,2],col:'#b09a68',s:[['bgseat',2,0],['bgseat2',2,1]],e:['boxer',0,0,0],T:[[3,1.55,0.62,0.14,'mud','hole'],[0,1.55,0.62,0.14,'mud','hole']],o:{},li:0,pk:['fc_muz','b_box','f_step']},
   bgp8:{L:5,W:2,b:'tub',rm:[2,2],col:'#66755a',s:[['bgseat',2,0],['bgseat2',2,1]],e:['boxer',0,0,0],T:[[4,1.2,0.44,0.16,'mud','hole'],[0,1.2,0.44,0.16,'mud','hole']],o:{},li:0,pk:['fc_shell','b_line','f_snake']},
