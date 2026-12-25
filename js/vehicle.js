@@ -2523,7 +2523,7 @@ function changed(quiet){
   buildVehicle();rebuildOcc();rescueCrew();calcStats();renderSide();save();asOnChange();redecideAll();showSel();renderLvBar();} /* 変えるたびにカメラを動かさない（作者の指示） */
 /* ---- 表示・階・視点 ---- */
 function setMode(m,keep){mode=m; // keep：カメラはそのまま（道具・タブ・画面の切り替えではカメラを動かさない。作者の指示）
-  const b=document.getElementById('bView');b.textContent=m==='in'?'車内':'外観';b.classList.toggle('on',m==='out');
+  const b=document.getElementById('bView');b.textContent=m==='in'?'外を見る':'車内を見る';
   if(m==='out'){planView=false;curView='iso';}
   if(!keep){camGoal=null;cam.dist=m==='in'?L*1.35+3:L*1.7+8;cam.pitch=m==='in'?0.82:0.42;cam.tx=0;cam.tz=0;cam.ty=m==='in'?lvY(curLv):FY+LH;}showSel();hoverTile=null;renderLvBar();renderViewBar();}
 function setLv(k){curLv=k;selSet.clear();selRect=null;pending=null;showSel();if(palTab[editMode]==='塗装'||palTab[editMode]==='模様')setTimeout(buildPalette,0);if(mode!=='in'&&editMode!=='ext')setMode('in',true);cam.ty=lvY(curLv);calcStats();renderSide();renderLvBar();
@@ -2554,8 +2554,8 @@ function setView(v){camGoal=null;if(trackViewSave&&baseOn()&&(v==='plan'||v==='i
 // 視点の小窓の下のボタン：回す／動かす（ドラッグしなくても画面を動かせる。作者の指示 2026-12-19）
 var VBPAN=false;
 function renderViewBar(){const vb=document.getElementById('viewbar');
-  vb.innerHTML='<div class="gl">視点</div>'+[['plan','真上'],['iso','斜め'],['front','正面'],['under','足回り']].map(([v,n])=>`<button data-v="${v}" class="${curView===v?'on':''}">${n}</button>`).join('')+`<button id="bLock" class="${rotLock?'on':''}">${rotLock?'🔒 固定':'🔓 回転'}</button>`
-    +`<div style="display:flex;gap:4px;margin-top:4px"><button data-vm="0" class="${VBPAN?'':'on'}" style="flex:1;padding:6px 0;font-size:12px">回す</button><button data-vm="1" class="${VBPAN?'on':''}" style="flex:1;padding:6px 0;font-size:12px">動かす</button></div>`
+  vb.innerHTML='<div class="gl">視点</div>'+[['plan','真上'],['iso','斜め'],['front','正面'],['under','足回り']].map(([v,n])=>`<button data-v="${v}" class="${curView===v?'on':''}">${n}</button>`).join('')+`<button id="bLock" class="${rotLock?'on':''}">${rotLock?'回転：止めている':'回転：できる'}</button>`
+    +`<div style="display:flex;gap:4px;margin-top:4px"><button data-vm="0" class="${VBPAN?'':'on'}" style="flex:1;padding:6px 0;font-size:12px">向き</button><button data-vm="1" class="${VBPAN?'on':''}" style="flex:1;padding:6px 0;font-size:12px">位置</button></div>`
     +(VBPAN?'<div style="display:flex;gap:4px"><button data-pan="-1,0" style="flex:1">←</button><button data-pan="1,0" style="flex:1">→</button></div><div style="display:flex;gap:4px"><button data-pan="0,-1" style="flex:1">↑</button><button data-pan="0,1" style="flex:1">↓</button></div>':'<div style="display:flex;gap:4px"><button data-rot="1" style="flex:1">⟲</button><button data-rot="-1" style="flex:1">⟳</button></div><div style="display:flex;gap:4px"><button data-tilt="1" style="flex:1">△</button><button data-tilt="-1" style="flex:1">▽</button></div>')
     +'<div style="display:flex;gap:4px"><button data-vz="-1" style="flex:1;padding:6px 0">寄る</button><button data-vz="1" style="flex:1;padding:6px 0">引く</button></div>';
   vb.querySelectorAll('[data-vm]').forEach(b=>b.onclick=()=>{VBPAN=b.dataset.vm==='1';renderViewBar();});
@@ -3071,15 +3071,16 @@ function palPost(){const pal=document.getElementById('pal'),its=document.getElem
    let sep=null,sepCopied=false;
    const PAINTT=editMode==='int'&&palTab.int==='塗装'||editMode==='ext'&&['塗装','模様','ブロックの色','足回りの色','前後の色','設置物の色','床・幌の色','装甲の色'].includes(palTab.ext);
    for(const e of [...its.children]){if(isSep(e)){sep=e;sepCopied=false;continue;}if(isHelp(e))continue;
-     if(PAINTT||e.matches(KEEP)&&!(e.dataset.tool==='afShape'))continue;
+     if((UIL.bp?e.matches('[data-tool]')&&PAINTT:PAINTT)||e.matches(KEEP)&&!(e.dataset.tool==='afShape'))continue;
      if(sep&&!sepCopied){const h=document.createElement('div');h.className='ahd';h.textContent=sep.textContent;ab.appendChild(h);sepCopied=true;}
      ab.appendChild(e);}
    // 中身がなくなった区切りは消す
    const ch=[...its.children];ch.forEach((e,q)=>{if(!isSep(e))return;let k=q+1;while(k<ch.length&&!isSep(ch[k])&&isHelp(ch[k]))k++;if(k>=ch.length||isSep(ch[k]))e.remove();});
-   if(!its.querySelector(':scope>:not(div)')){const m=document.createElement('div');m.className='amsg';m.textContent='このタブは「⚙ 調整」の小窓で設定します';its.prepend(m);}}
+   if(!its.querySelector(':scope>:not(div)')){const m=document.createElement('div');m.className='amsg';m.textContent=UIL.bp?(palTab[editMode]==='最近'?'使った家具が、ここに並びます':'ここは「形と色」のボタンで変えます'):'このタブは「⚙ 調整」の小窓で設定します';its.prepend(m);}}
   const nAdj=ab.querySelectorAll('button,label,input').length;
   // 部品がなく調整だけのタブ（大きさ・車高など）に移ったときは、小窓を自動で開く
-  if(nAdj&&PALSCR.key!==editMode+':'+palTab[editMode]&&!its.querySelector(':scope>button:not([data-tool]),:scope>label'))ADJ.open=true;
+  if(nAdj&&PALSCR.key!==editMode+':'+palTab[editMode]&&(UIL.bp?!its.querySelector('button,label'):!its.querySelector(':scope>button:not([data-tool]),:scope>label')))ADJ.auto=!ADJ.open||!!ADJ.auto,ADJ.open=true;
+  else if(UIL.bp&&ADJ.auto&&PALSCR.key!==editMode+':'+palTab[editMode])ADJ.open=ADJ.auto=false;// 組み立て画面：棚に部品のない分類だけ自動で開き、ほかの分類へ移ったら閉じる（自分で開いた物は閉じない）
   if(nAdj){const t=document.createElement('button');t.className='it qa'+(ADJ.open?' on':'');t.innerHTML=`⚙ 調整<small>${ADJ.open?'小窓を閉じる':'小窓を開く'}</small>`;t.onclick=e=>{e.stopPropagation();ADJ.open=!ADJ.open;adjSave();buildPalette();};op.appendChild(t);}
   aw.querySelector('.at').textContent='⚙ 調整：'+((TABL[palTab[editMode]]||palTab[editMode])||'');
   aw.style.display=nAdj&&ADJ.open&&!pal.classList.contains('hidden')?'flex':'none';
@@ -4279,7 +4280,7 @@ function setCurSlot(id){curSlot=id;try{id?localStorage.setItem('crawlerCurSlot',
 // 今の車両名を制作画面の上に出す（作者の希望 2026-12-18）。押すと車庫を開く。運転中は出さない
 function vnUpdate(){const el=document.getElementById('vehName');if(!el)return;let dr=false;try{dr=DRIVE.on;}catch(e){}if(dr){el.style.display='none';return;}
   const v=curSlot&&garageList().find(x=>x.id===curSlot);el.style.display='block';
-  el.innerHTML=v?`🚚 ${v.name.replace(/</g,'&lt;')}`:'🚚 名前のない車両 <small>（車庫に未保存）</small>';}
+  el.innerHTML=v?`${v.name.replace(/</g,'&lt;')}`:'名前のない車両 <small>（車庫に未保存）</small>';}
 function vehSummary(o){let lv=0;try{(o.LV||[]).forEach((a,k)=>{if(a.some(v=>v===1||v===2))lv=k+1;});}catch(e){}return`${o.L||'?'}×${o.W||'?'}マス・${Math.max(1,lv)}階・家具${(o.items||[]).length}`;}
 const fmtT=t=>{const d=new Date(t);return`${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;};
 // 車両の絵：決まった斜め前の角度から、地面なしで車両だけを撮る（画面のカメラは動かさない。撮ったあとすぐ元に戻す）

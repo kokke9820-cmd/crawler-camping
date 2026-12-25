@@ -1372,7 +1372,7 @@ function worldMatrix(){return M4.mul(M4.tr(0,-VEH.y,0),M4.mul(M4.ry(VEH.h),M4.tr
 function startDrive(){if(DRIVE.on)return;DRIVE.on=true;stMineOut();if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();if(editMode!=='view')setEditMode('view');if(mode!=='out')setMode('out');curView='iso';planView=false;
   VEH.y=groundH(VEH.x,VEH.z);recenterTerrain();setDriveCam();document.getElementById('side').classList.add('hide');document.getElementById('drivehud').style.display='block';document.getElementById('bDrive').textContent='■ 運転をやめる';vnUpdate();document.getElementById('bDrive').classList.add('on');
   const c=cityAt(VEH.x,VEH.z);toast((c?`${c.name}から出発します。`:'')+'左下の扇のまん中を押すと進み、押したまま上の扇へすべらせると曲がります（キーボードは矢印キー）');renderViewBar();}
-function stopDrive(){if(!DRIVE.on)return;DRIVE.on=false;cityNote('');VEH.v=0;speedNow=0;driving=false;STICK.x=STICK.y=0;DPAD.clear();document.getElementById('drivehud').style.display='none';document.getElementById('bDrive').textContent='▶ 運転';vnUpdate();document.getElementById('bDrive').classList.remove('on');saveWorld();
+function stopDrive(){if(!DRIVE.on)return;DRIVE.on=false;cityNote('');VEH.v=0;speedNow=0;driving=false;STICK.x=STICK.y=0;DPAD.clear();document.getElementById('drivehud').style.display='none';document.getElementById('bDrive').textContent='走らせる';vnUpdate();document.getElementById('bDrive').classList.remove('on');saveWorld();
   const c=cityAt(VEH.x,VEH.z);toast(c?`${c.name}に停車しました。ここでは改造できます`:'停車しました（改造は都市の中でだけできます）');}
 /* カメラ（作者の指示 2026-12-20「切り替わりの角度を廃止して、滑らかに」「もっと上を向けるように」「滑らかな左右移動」）：
    段階はない。camGoal＝めざす向き・距離・場所へ、なめらかに寄っていく。運転中も工房も同じ関数を使う */
@@ -1547,7 +1547,7 @@ function renderCity(){const c=CITYUI.city,pg=CITYUI.page;document.getElementById
   root.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const p=b.dataset.p;
     if(p==='leave'){closeCity();toast(`${c.name}を出発します`);return;}
     if(p==='crew'){openCrewP(c);return;}
-    if(p==='mod'){closeCity();stopDrive();setEditMode('ext');toast(`${c.name}の工房です。終わったら「▶運転」で出発します`);return;}
+    if(p==='mod'){closeCity();stopDrive();setEditMode('ext');toast(`${c.name}の工房です。終わったら「走らせる」で出発します`);return;}
     CITYUI.page=p;renderCity();});
   root.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const k=b.dataset.s,p=sellPrice(c.name,k);if(p==null)return;const have=INV[k]||0;const n=b.dataset.n==='all'?have:Math.min(qtyStep(k),have);
     const v=ecSell(c.name,k,n,true);CR+=v;ecTrade(c.name,v);INV[k]=have-n;if(INV[k]<qtyMin(k))delete INV[k];saveInv();saveCr();renderCity();});

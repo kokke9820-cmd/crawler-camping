@@ -315,9 +315,9 @@ body:not(.land) #lvbar,body:not(.land) #viewbar{max-height:var(--bh,none);overfl
 
 <div id="top" class="panel">
   <div class="ttl">荒野キャンパー<small>移動要塞工房</small></div>
-  <span class="segm" id="modeSeg"><button data-m="ext">外観</button><button data-m="int">内部</button><button data-m="view">見る</button></span>
+  <span class="segm" id="modeSeg"><button data-m="ext">外側</button><button data-m="int">室内</button><button data-m="view">見る</button></span>
   <button id="bView">車内</button>
-  <button id="bDrive">▶ 運転</button>
+  <button id="bDrive">走らせる</button>
   <button id="bCourse" style="display:none" title="坂や凹凸のある試験場で、自動で歩かせて試します">🏁 歩行試験</button>
   <button id="bBattle" class="alert">⚠ 戦闘配置</button>
   <select id="sSize" style="display:none"><option value="S">小型 8×4</option><option value="M">中型 12×6</option><option value="L">大型 16×8</option><option value="X">巨大 32×14</option></select>
@@ -425,20 +425,20 @@ body:not(.land) #lvbar,body:not(.land) #viewbar{max-height:var(--bh,none);overfl
   <button id="helpX" style="position:sticky;top:0;float:right;padding:4px 10px">✕</button>
   <h2>移動要塞工房の使い方</h2>
   <ul>
-    <li>上の「外観／内部／見る」で作業を切り替えます。外観は外から見ながら、部屋の形・装甲・窓・塗装・外壁・柵・屋外の装備を編集します。内部は車内を見ながら、床材・階段など・壁と扉・家具や施設を編集します</li>
-    <li>部品のメニュー（横長の画面では右、縦長では下）で分類を選び、道具や部品を選びます。家具はタップで予告が出るので「✓置く」で確定します。部品を床へ引いて置くこともできます</li>
-    <li>置けないときは赤いマスと理由が表示されます</li>
-    <li>「壁・扉」「窓」はマスの境（線）をタップして置きます。扉は幅1〜3マスを切り替えられ、乗組員が近づくと開きます。扉をタップすると開けたままにできます</li>
-    <li>外観の装甲・窓・塗装などは、外壁・甲板の縁・車台をタップ（なぞる）すると付けられます。直角に接する2辺に装甲を付けると、角は自動でつながります。柵の有無・形・高さもここで切り替えます</li>
-    <li>左の「視点」で真上（平面図）・斜め・正面・足回りを切り替えます。🔒で回転を止めると、1本指で画面を動かせます</li>
-    <li>「範囲選択」で家具をまとめて選び、移動・複製・撤去や、「型」として保存ができます</li>
-    <li>車体の上をドラッグすると画面が動き、車体の外（荒野）をドラッグすると視点が回ります</li>
-    <li>2本指で、つまんでズーム・ずらして移動・ひねって回転ができます。左の「回す」の⟲⟳△▽でも回せます（マウスはホイールボタンかShift＋ドラッグで回転、右ボタンのドラッグで移動）</li>
-    <li>「▶ 運転」で荒野を走れます。左下の扇のまん中を押すと進み、指を離さずに上の扇へすべらせると、その向きへ曲がります。下へすべらせると後退、脚の車両は左右へすべらせると横移動です。扇の端まで引くと、速さを落としてぐいっと曲がります。履帯と脚の車両は、扇の左右の端を直接押すと、その場で向きを変えます（タイヤの車両は止まったままでは向きが変わらず、前へ進みながら曲がります）。長い車両ほど大きく回ります。キーボードは矢印キーかW/A/S/Dです。扇の下の計器は、今の時速と車体の耐久（車両の絵の色が、緑・黄・赤と傷んだ場所を知らせます）で、押すとしまえます。小地図の上のカメラの絵のボタンを押すと、5つのカメラから選べます。上から、追従（曲がると少し遅れて後ろへ回り込む）・自由・横（もう一度選ぶと反対側）・前・真上です。いちばん下のつまみの絵で、回す・寄る・傾ける・ずらすのボタンが出ます。となりの太陽の絵のボタンでは、天気と時間の速さを選べます。スペースはブレーキ、Enterで運転をやめます。右下の小地図に都市と道が出ます。道は速く、砂地や岩場、上り坂は遅くなります。岩や崖は通れません</li>
+    <li>上の「外側／室内」で、手を入れる所を切り替えます。右の棚（縦長の画面では「部品」を押すと下から出ます）で分類と部品を選び、付けたい所を押すと付きます。もう一度同じ部品を押すと、手から離れます</li>
+    <li>付いている部品は、押すと選べます。左下の十字は、押した方へ動きます。矢印は、いま見えている向きに合わせて回ります（前・後ろ・左・右は車両の向き）。高さは、となりの上・下です。押し続けると、続けて動きます</li>
+    <li>十字の上の「動かす・回す・大きさ」で、することを切り替えます。十字のまん中を押すと、1回に動く長さ（1マス・25cm・5cm・1cm）が変わります。部品を指でつかんで動かすこともできます</li>
+    <li>右下の「外す」「増やす」「形と色」は、選んだ部品に使います。何も選んでいないときの「外す」は、押した物を外します。「形と色」は、これから付ける物の設定になります。「数字で」を押すと、場所・向き・大きさを数字で決められます</li>
+    <li>家具は棚で選んで床を押すと予告が出るので「置く」で決めます。置けないときは、赤いマスと理由が出ます。壁・扉・窓は、マスの境の線を押して置きます。扉は幅を1〜3マスから選べ、押すと開けたままにできます</li>
+    <li>「囲んで選ぶ」で部品をまとめて選び、動かす・増やす・外すや、「型」として保存ができます</li>
+    <li>左上の「視点」で、真上・斜め・正面・足回りを切り替えます。その上のボタンで、階を選びます。「隠す」を押すと、ボタンが全部消えて車両だけが見えます</li>
+    <li>2本指で、つまんで寄る・離れる、ずらして移動、ひねって回転ができます。1本指では、車体の上をなぞると画面が動き、車体の外をなぞると視点が回ります（マウスは、ホイールボタンかShiftを押しながら動かすと回転、右ボタンで移動）</li>
+    <li>間違えたときは、右上の戻る矢印で元に戻せます。眺める・歩行試験・車庫・乗組員は「≡」の中にあります</li>
+    <li>「走らせる」で荒野を走れます。左下の扇のまん中を押すと進み、指を離さずに上の扇へすべらせると、その向きへ曲がります。下へすべらせると後退、脚の車両は左右へすべらせると横移動です。扇の端まで引くと、速さを落としてぐいっと曲がります。履帯と脚の車両は、扇の左右の端を直接押すと、その場で向きを変えます（タイヤの車両は止まったままでは向きが変わらず、前へ進みながら曲がります）。長い車両ほど大きく回ります。キーボードは矢印キーかW/A/S/Dです。扇の下の計器は、今の時速と車体の耐久（車両の絵の色が、緑・黄・赤と傷んだ場所を知らせます）で、押すとしまえます。小地図の上のカメラの絵のボタンを押すと、5つのカメラから選べます。上から、追従（曲がると少し遅れて後ろへ回り込む）・自由・横（もう一度選ぶと反対側）・前・真上です。いちばん下のつまみの絵で、回す・寄る・傾ける・ずらすのボタンが出ます。となりの太陽の絵のボタンでは、天気と時間の速さを選べます。スペースはブレーキ、Enterで運転をやめます。右下の小地図に都市と道が出ます。道は速く、砂地や岩場、上り坂は遅くなります。岩や崖は通れません</li>
     <li>運転中の視点：マウスのホイールを回すと寄る・離れる、ホイールを押したまま（左ボタンでも）動かすと回る、右ボタンで動かすと横へずれます。ホイールを押して離すか、Cキーで車両の後ろへ戻ります。指なら、1本でなぞると回り、2本で広げる・すぼめると寄る・離れる、2本でずらすと横へずれます。「視点を戻す」で後ろへ戻ります</li>
-    <li>改造（外観・内部の編集）は都市の中に停まっているときだけできます。「≡」メニューの「どこでも改造」でどこでも改造できるようにもなります</li>
-    <li>上の「🚚 車庫」で、いくつもの車両に名前を付けて保存・読み込みできます。見本から新しい車両も作れます</li>
-    <li>キーボードでも操作できます（「⌨」で割り当てを確認・変更）。例：1/2/3＝外観/内部/見る、[ ]＝階、矢印キーかWASD＝画面移動、Q/E＝回す、R＝向き、Delete＝撤去、Ctrl+Z＝戻す、Ctrl+S＝上書き保存</li>
+    <li>改造（外側・室内の編集）は都市の中に停まっているときだけできます。「≡」メニューの「どこでも改造」でどこでも改造できるようにもなります</li>
+    <li>「≡」の「車庫」で、いくつもの車両に名前を付けて保存・読み込みできます。見本から新しい車両も作れます</li>
+    <li>キーボードでも操作できます（「⌨」で割り当てを確認・変更）。例：1/2/3＝外側/室内/眺める、[ ]＝階、矢印キーかWASD＝画面移動、Q/E＝回す、R＝向き、Delete＝撤去、Ctrl+Z＝戻す、Ctrl+S＝上書き保存</li>
   </ul>
   <button id="helpOk" class="on" style="width:100%">はじめる</button>
 </div></div>
@@ -526,7 +526,7 @@ body:not(.land) #lvbar,body:not(.land) #viewbar{max-height:var(--bh,none);overfl
 <script src="js/price.js?v=20261225zzm"></script><script src="js/econ.js?v=20261225zzm"></script>
 <script src="js/food.js?v=20261225zzm"></script><script src="js/hunt.js?v=20261225zzm"></script><script src="js/ore-mark.js?v=20261225zzm"></script><script src="js/mini-map.js?v=20261225zzm"></script><script src="js/drive-menu.js?v=20261225zzm"></script><script src="js/weapon-menu.js?v=20261225zzm"></script><script src="js/smelt.js?v=20261225zzm"></script><script src="js/fuel.js?v=20261225zzm"></script><script src="js/refine.js?v=20261225zzm"></script>
 <script src="js/bay.js?v=20261225zzm"></script>
-<script src="js/light.js?v=20261225zzm"></script><script src="js/my-town.js?v=20261225zzm"></script><script src="js/town-mod.js?v=20261225zzm"></script><script src="js/base.js?v=20261225zzm"></script><script src="js/base-house.js?v=20261225zzm"></script><script src="js/base-park.js?v=20261225zzm"></script><script src="js/base-work.js?v=20261225zzm"></script><script src="js/base-ui.js?v=20261225zzm"></script><script src="js/base-crew.js?v=20261225zzm"></script><script src="js/town-prop.js?v=20261225zzm"></script><script src="js/town-prop-ui.js?v=20261225zzm"></script><script src="js/card.js?v=20261225zzm"></script><script src="js/shop-mock.js?v=20261225zzm"></script><script src="js/shop-van.js?v=20261225zzm"></script><script src="js/tour-map.js?v=20261225zzm"></script><script src="js/tour.js?v=20261225zzm"></script><script src="js/town-edit.js?v=20261225zzm"></script><script src="js/town-pick.js?v=20261225zzm"></script><script src="js/debug.js?v=20261225zzm"></script><!-- 調整パネル：アドレスの最後に ?debug=1 を付けたときだけ読む -->
+<script src="js/light.js?v=20261225zzm"></script><script src="js/my-town.js?v=20261225zzm"></script><script src="js/town-mod.js?v=20261225zzm"></script><script src="js/base.js?v=20261225zzm"></script><script src="js/base-house.js?v=20261225zzm"></script><script src="js/base-park.js?v=20261225zzm"></script><script src="js/base-work.js?v=20261225zzm"></script><script src="js/base-ui.js?v=20261225zzm"></script><script src="js/base-crew.js?v=20261225zzm"></script><script src="js/town-prop.js?v=20261225zzm"></script><script src="js/town-prop-ui.js?v=20261225zzm"></script><script src="js/card.js?v=20261225zzm"></script><script src="js/build-pad.js?v=20261225zzm"></script><script src="js/shop-mock.js?v=20261225zzm"></script><script src="js/shop-van.js?v=20261225zzm"></script><script src="js/tour-map.js?v=20261225zzm"></script><script src="js/tour.js?v=20261225zzm"></script><script src="js/town-edit.js?v=20261225zzm"></script><script src="js/town-pick.js?v=20261225zzm"></script><script src="js/debug.js?v=20261225zzm"></script><!-- 調整パネル：アドレスの最後に ?debug=1 を付けたときだけ読む -->
 </template>
 <script src="js/title.js?v=20261225zzm"></script>
 </body>

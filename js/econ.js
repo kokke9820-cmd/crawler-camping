@@ -1,6 +1,6 @@
 /* ==== 仕事とお金と腕前（設計の段階4。作者が選択 2026-12-20：働きのある物だけ有料・機材を買えば仕事が開く・借金は約1時間・仕事で使った腕前が伸びる） ====
    値段・報酬・費用の数字は、全部 js/price.js の表にある。旅のときだけ効く（自由に車両を作る画面と試験モードでは無料）。いちばん最後に読む。
-   工房の買い物：変えている間は払わない。「▶ 運転」で出発するときに、前に払った姿と比べて、増えた物は値段どおり、減った物は半額で計算する。 */
+   工房の買い物：変えている間は払わない。「走らせる」で出発するときに、前に払った姿と比べて、増えた物は値段どおり、減った物は半額で計算する。 */
 const EC={job:PX.job,back:PX.deal.back,rank:PX.rank,mul:PX.mul,near:PX.near,rankUp:PX.rankUp,skill:PX.skill,hull:PX.hull,room:PX.room,deck:PX.deck,bed:PX.bed,item:PX.item,gun:PX.gun,gear:PX.gear,gearT:PX.gearT,wall:PX.wall,arm:PX.arm,ram:PX.ram,cargo:PX.cargo,gunX:PX.gunX,
   full:Object.fromEntries(Object.entries(PX.goods).filter(([k,g])=>g.full!=null).map(([k,g])=>[k,g.full]))};
 GRANKN.splice(0,5,...EC.rank);
@@ -163,7 +163,7 @@ function ecBill(go){ecGo=go||null;const L=ecDiff(),s=ecSum(L),buy=L.filter(x=>x.
     ${L.length?`<div style="display:flex;gap:8px;margin-top:10px;font-size:16px"><span style="flex:1">${s>=0?'払うお金':'受け取るお金'}</span><b style="color:${ok?'#ffe08a':'#f08a6a'}">${ecCr(Math.abs(s1))}</b></div>`:''}
     <div style="display:flex;gap:8px"><span style="flex:1">所持金</span><b>${ecCr(Math.floor(CR))}</b></div>
     ${ok?'':`<div style="color:#f08a6a;margin-top:4px">あと${ecCr(s1-Math.floor(CR))}足りません。買う物を減らすか、前の姿に戻してください。</div>`}
-    ${!go?'<div style="color:var(--dim);font-size:13px;margin-top:6px">お金は「▶ 運転」で出発するときに払います。色と見た目の物、装甲は無料です。</div>':''}
+    ${!go?'<div style="color:var(--dim);font-size:13px;margin-top:6px">お金は「走らせる」で出発するときに払います。色と見た目の物、装甲は無料です。</div>':''}
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">${go?`<button data-ec="pay" class="on" style="flex:1;min-height:42px" ${ok?'':'disabled'}>${s1>0?'払って出発する':'出発する'}</button>`:''}<button data-ec="back" style="flex:1;min-height:42px">${go?'工房に戻る':'閉じる'}</button>${L.length&&old?'<button data-ec="undo" style="flex:1;min-height:42px">前の姿に戻す</button>':''}</div></div>`;
   ecBox.style.display='flex';
   const mb=ecBox.querySelector('[data-mat]');if(mb)mb.onclick=()=>{const y=ecBox.firstChild.scrollTop;ECO.mat=!ECO.mat;ecSave();ecBill(ecGo);ecBox.firstChild.scrollTop=y;};

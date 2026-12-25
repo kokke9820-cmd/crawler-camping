@@ -122,7 +122,7 @@ afterLoad(()=>{let K='',KB='',W0=null,END=0;
    1つずつ描くのをやめて、1コマの時間がどれだけ減るかを測る。端末ごとに重い所が違い、作者の端末でしか確かめられないため */
 {let sv=null;const T=[['そのまま'],['細かさを半分',A=>{A.k=Math.max(.25,A.k0*.5);}],['「映画」の仕上げなし',()=>{sv.c=CINE.on;CINE.on=false;},()=>{CINE.on=sv.c;}],['車両なし',()=>{sv.v=drawVehBody;drawVehBody=()=>{};},()=>{drawVehBody=sv.v;}],['大型ブロックなし',()=>{sv.b=drawBlocks;drawBlocks=()=>{};},()=>{drawBlocks=sv.b;}],['地面なし',()=>{sv.t=landTerrain;landTerrain=()=>{};},()=>{landTerrain=sv.t;}],['車の影の描き直しなし',()=>{sv.s=ldVehShadow;ldVehShadow=()=>{};},()=>{ldVehShadow=sv.s;}],['そのまま（2回目）']];
   const off=A=>{if(A.on){const f=T[A.i][2];A.k=0;A.on=0;if(f)f();}},med=a=>a.slice().sort((x,y)=>x-y)[a.length>>1]||0,ui=()=>{const e=document.getElementById('perfWhy');if(e)e.innerHTML=(PERF.auto&&PERF.auto.why?'<div>調べています…（'+T[PERF.auto.i][0]+'）</div>':'')+(PERF.why||[]).map(r=>'<div>'+r.n+'：'+r.ms.toFixed(0)+'ms</div>').join('');};
-  LITEH.whyGo=()=>{if(!DRIVE.on){toast('運転中に押してください（「▶ 運転する」を押してから）');return;}if(PERF.auto)return;PERF.why=[];PERF.n=1;sv={};PERF.auto={why:1,i:0,t0:0,a:[],b:[],on:0};ui();};
+  LITEH.whyGo=()=>{if(!DRIVE.on){toast('運転中に押してください（「走らせる」を押してから）');return;}if(PERF.auto)return;PERF.why=[];PERF.n=1;sv={};PERF.auto={why:1,i:0,t0:0,a:[],b:[],on:0};ui();};
   LITEH.whyEnd=()=>{const A=PERF.auto;if(A&&A.why)off(A);PERF.auto=null;};
   LITEH.why=(now,ms,js)=>{const A=PERF.auto;if(!DRIVE.on){LITEH.whyEnd();ui();toast('運転をやめたので、調べるのを止めました');return;}
     if(!A.t0){A.t0=now;A.a=[];A.b=[];const f=T[A.i][1];A.on=1;if(f)f(A);ui();return;}

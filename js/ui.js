@@ -4,7 +4,7 @@
    メニューを畳んだとき・高さの足りない画面（スマホの横）では、メニューの左に出る。小窓の場所は、横長と縦長で別々に覚える。いちばん最後に読む。 */
 (function(){const pal=document.getElementById('pal');let was=null;
   const g=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d;}catch(e){return d;}};
-  function adj(){const aw=document.getElementById('adjWin');if(!aw)return;const L=UIL.on,out=L&&(UIL.short||pal.classList.contains('collapsed')||pal.classList.contains('pfold')),fl=L&&!out&&(Math.abs(ADJ.dx)>3||Math.abs(ADJ.dy)>3);
+  function adj(){const aw=document.getElementById('adjWin');if(!aw)return;const L=UIL.on,out=L&&(UIL.bp||UIL.short||pal.classList.contains('collapsed')||pal.classList.contains('pfold')),fl=L&&!out&&(Math.abs(ADJ.dx)>3||Math.abs(ADJ.dy)>3);
     aw.classList.toggle('out',out);aw.classList.toggle('fl',fl);
     if(L&&!out&&!fl){const pr=document.getElementById('palR'),its=document.getElementById('items'),lc=its.lastElementChild,av=pal.clientHeight-6-pr.offsetTop,ih=lc?lc.offsetTop+lc.offsetHeight-its.firstElementChild.offsetTop+10:0,m=Math.max(150,Math.round(av-Math.min(!its.querySelector('button')?72:aw.classList.contains('selw')?96:172,ih)-6))+'px';if(pal.style.getPropertyValue('--am')!==m)pal.style.setProperty('--am',m);}
     const h=L&&!out&&!fl&&aw.style.display!=='none'?aw.offsetHeight+6:0,v=h+'px';if(pal.style.getPropertyValue('--ah')!==v)pal.style.setProperty('--ah',v);}
