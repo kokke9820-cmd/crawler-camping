@@ -15,7 +15,7 @@ function baShell(K,A,hw,R,o){o=o||{};const S=o.ch?[[hw-o.ch,0],[hw,R]]:[...Array
 const baX=A=>y=>{let i=0;while(i<A.length-2&&A[i+1][1]<y)i++;const a=A[i],b=A[i+1];return a[0]+(b[0]-a[0])*(y-a[1])/((b[1]-a[1])||1);};
 // 4隅で決める窓：Q＝[左下,右下,右上,左上]。枠・ガラス・映り込み・守りの棒（bar＝縦の本数、hb＝横の本数）
 function baPane(K,Q,o){o=o||{};const mx=(p,q,t)=>[0,1,2].map(i=>p[i]+(q[i]-p[i])*t),ln=(p,q)=>Math.hypot(...[0,1,2].map(i=>p[i]-q[i])),e1=[0,1,2].map(i=>Q[1][i]-Q[0][i]),e2=[0,1,2].map(i=>Q[3][i]-Q[0][i]);let n=norm([e1[1]*e2[2]-e1[2]*e2[1],e1[2]*e2[0]-e1[0]*e2[2],e1[0]*e2[1]-e1[1]*e2[0]]);if(n[0]<0)n=n.map(v=>-v);
-  const at=(u,v,e)=>{const p=mx(mx(Q[0],Q[1],u),mx(Q[3],Q[2],u),v);return p.map((q,i)=>q+n[i]*e);},bx=(u0,u1,v0,v1,a,b,c)=>K.rings([a<-.02?-(o.d0||.03):a,b].map(e=>[at(u0,v0,e),at(u1,v0,e),at(u1,v1,e),at(u0,v1,e)]),c),W=ln(Q[0],Q[1]),H=ln(Q[0],Q[3]),f=(o.f||.06)/W,g=(o.f||.06)/H,t=o.t||.05,c=o.c||RVC.IR2;
+  const at=(u,v,e)=>{const p=mx(mx(Q[0],Q[1],u),mx(Q[3],Q[2],u),v);return p.map((q,i)=>q+n[i]*e);},bx=(u0,u1,vA,vB,a,b,c)=>K.rings([a<-.02?-(o.d0||.03):a,b].map(e=>[at(u0,vA,e),at(u1,vA,e),at(u1,vB,e),at(u0,vB,e)]),c),W=ln(Q[0],Q[1]),H=ln(Q[0],Q[3]),f=(o.f||.06)/W,g=(o.f||.06)/H,t=o.t||.05,c=o.c||RVC.IR2;
   bx(0,1,0,g,-.03,t,c);bx(0,1,1-g,1,-.03,t,c);bx(0,f,g,1-g,-.03,t,c);bx(1-f,1,g,1-g,-.03,t,c);bx(f,1-f,g,1-g,-.02,.014,ENC.GL);
   if(o.bolt!==0){const d=[.5*f,.5*g],nu=Math.max(1,Math.round(W/.3)),nv=Math.max(1,Math.round(H/.3)),B=(u,v)=>K.tube(at(u,v,t-.01),at(u,v,t+.012),.013,RVC.PL,6);for(let i=0;i<=nu;i++)for(const v of[d[1],1-d[1]])B(d[0]+(1-2*d[0])*i/nu,v);for(let i=1;i<nv;i++)for(const u of[d[0],1-d[0]])B(u,d[1]+(1-2*d[1])*i/nv);}
   if(W>.3&&H>.2)for(const [s,w] of[[.2,.09],[.36,.035]]){const m=W<.6?1.5:1,q=(u,v)=>at(f+.02+(1-2*f-.04)*u,g+.02+(1-2*g-.04)*v,.017);K.P.push(partOf([polyFace([q(s,.15),q(s+w*m,.15),q(s+.12+w*m,.92),q(s+.12,.92)],'#5f8798',at(.5,.5,-.3))]));}
@@ -45,7 +45,7 @@ const baArc=(hw,hb,b,n)=>{const r=Math.min(hw-.1,b-.26),cy=-hb+.08;return{r,cy,P
 /* ---- 屋根の道具 ---- 中では x＝長さの向き、y＝上、z＝幅の向き */
 const baTop=K=>K.sub(p=>[p[1],p[2],p[0]]);
 // 屋根の殻：O(k)＝横の断面 [幅の向き,高さ] の列（k＝1 で平らな所、0 へ下がる）。end＝前の端を下げる
-function baRoof(K,ha,hw,h,sec,end,c){const S=K.sub(p=>[p[2],p[1],p[0]]),E=Math.min(.7,ha*1.2),st=[[-ha,1,0]];if(end){const n=end===2?1:6;st.push([ha-E,1,0]);for(let i=1;i<=n;i++){const t=i/n;st.push([ha-E+E*(end===2?t:Math.sin(t*Math.PI/2)),end===2?.45:Math.max(.12,Math.cos(t*Math.PI/2)),end===2?.34:.36*(1-Math.cos(t*Math.PI/2))]);}}else st.push([ha,1,0]);
+function baRoof(K,ha,hw,h,sec,end,c){const S=K.sub(p=>[p[2],p[1],p[0]]),E=Math.min(.7,ha*1.2),st=[[-ha,1,0]];if(end){const n=end===2?1:6;st.push([ha-E,1,0]);for(let i=1;i<=n;i++){const t=i/n;st.push([ha-E+E*(end===2?t:Math.sin(t*Math.PI/2)),end===2?.45:Math.max(.12,Math.cos(t*Math.PI/2)),end===2?.08:.36*(1-Math.cos(t*Math.PI/2))]);}}else st.push([ha,1,0]);
   S.loftZ(st.map(([x,k,d])=>[x,sec(k).map(([z,y])=>[Math.sign(z)*Math.max(.1,Math.abs(z)-d),y])]),c||(()=>BAC.M));}
 const baRail=(R,x0,x1,z,y,h,c)=>{const n=Math.max(1,Math.round((x1-x0)/.85));for(let i=0;i<=n;i++){const x=x0+(x1-x0)*i/n;R.tube([x,y-.02,z],[x,y+h,z],.019,c||RVC.IR,7);R.cbox(x-.05,y-.03,z-.05,x+.05,y+.012,z+.05,.004,RVC.IR2);}R.tube([x0-.02,y+h,z],[x1+.02,y+h,z],.022,c||RVC.IR,8);R.tube([x0,y+h*.5,z],[x1,y+h*.5,z],.014,c||RVC.IR,6);};
 
@@ -103,7 +103,7 @@ function baRfC(K,w,b,h,end){const G=BAC,R=baTop(K),sec=k=>{const P=[[b,-.4]];for
 const baPlate=(F,y0,y1,z0,z1,c,x,t)=>{const E=rvAt(F,x||0);E.panel(y0,y1,z0,z1,t||.04,c,.012,.035);E.bolts(y0+.05,y1-.05,z0+.05,z1-.05,t||.04,.27,.016,RVC.PL);return rvAt(E,t||.04);};
 const baHaz=(F,y0,y1,z0,z1)=>F.stripe(y0,y1,z0,z1,Math.max(3,Math.round((z1-z0)/.14)),0,.008);
 Object.assign(BAT,{
-  v_win_g:['鉄の雨戸付きの細い三枚窓',[3.4,1.88,.62],(K,w,b,h)=>{const G=BAC,A=[[h+.02,-b],[h,-.42],[h-.24,b-.52],[h-.3,b-.46],[h-.5,b]],X=baX(A);baShell(K,A,w,.36,{dn:.62,ch:.46,c:k=>k===2||k===5?G.D:k===4?G.E:G.M});const m=w-.48,F=K.face(X(-.42),-.42,X(b-.52),b-.52),H=F.L;baPlate(K.face(h+.02,-b,h,-.42),.03,.46,-m,m,G.L);
+  v_win_g:['鉄の雨戸付きの細い三枚窓',[3.4,1.88,.62],(K,w,b,h)=>{const G=BAC,A=[[h+.02,-b],[h,-.42],[h-.24,b-.52],[h-.3,b-.46],[h-.4,b-.22]],X=baX(A);baShell(K,A,w,.36,{dn:.42,ch:.46,c:k=>k===2||k===5?G.D:k===4?G.E:G.M});const m=w-.48,F=K.face(X(-.42),-.42,X(b-.52),b-.52),H=F.L;baPlate(K.face(h+.02,-b,h,-.42),.03,.46,-m,m,G.L);
       // 太い枠の窓3枚と、上へ開けた雨戸
       F.panel(0,H,-m,m,.03,G.D,.01,.03);F.cells(-m,m,m*2/3,(a,c,i)=>{a+=.05;c-=.05;const y0=.12,y1=.5;const p=baPane(F,[[.03,y0,a],[.03,y0,c],[.03,y1,c],[.03,y1,a]],{f:.075,c:G.M,t:.09,hb:1});if(i!==1)baWip(F,{at:(u,v,e)=>[.03+.04+e,y0+(y1-y0)*v,a+(c-a)*u]},i?-1:1,.5);
         const T=F.face(.1,y1+.06,.36,y1+.3);T.panel(0,T.L,a-.01,c+.01,.035,G.L,.01,.03);T.panel(.05,T.L-.05,a+.07,c-.07,.05,G.M,.006,.02);T.bolts(.04,T.L-.04,a+.04,c-.04,.035,.3,.014,RVC.PL);for(const z of[a+.09,c-.09]){F.tube([.1,y1+.055,z-.06],[.1,y1+.055,z+.06],.026,RVC.IR2,9);F.tube([.09,y1-.06,z+.03],[.33,y1+.25,z+.03],.013,RVC.IR,6);}});
@@ -121,7 +121,7 @@ Object.assign(BAT,{
       // 上の縁・継ぎ目の補強・刃の列・縞・環と鎖
       for(const s of[-1,1]){const W=K.wall(x-.22+.24,0,x-.22,s*w),L=W.L;W.panel(b-.07,b+.03,.0,L,.06,G.D,.012,.004);for(let i=1;i<=2;i++)W.prof([[-.03,b-.06],[.035,b-.08],[.06,.0],[.2,-b+.06],[.12,-b+.02],[-.02,.0]],L*i/3-.022,L*i/3+.022,G.D,0,.004);W.rowZ(b-.02,.1,L-.08,.06,.26,.016,RVC.PL);baHaz(rvAt(W,.02),.08,.18,.2,L*.62);rvFix(W,()=>{const m=8;for(let i=0;i<m;i++)W.prof([[.16,-b+.09],[.21,-b+.08],[.26,-b-.07],[.22,-b-.08],[.14,-b+.02]],L*i/m+.012,L*(i+1)/m-.012,shadeHex(RVC.PL,i%2?.66:.58),0,.006);W.shackle(b-.14,L*.5,.9,RVC.IR);});rvFix(K,()=>{for(const y of[-.1,.18])K.cbox(-.06,y-.05,s*.72-.05,x-.2,y+.05,s*.72+.05,.012,RVC.IR2);K.hyd([.0,.24,s*1.05],[x-.26,-.04,s*1.05],.045,RVC.IR);});}
       baShell(K,[[x-.62,-b+.06],[x-.5,-b+.22],[x-.46,b]],w-.08,.2,{ch:.24,c:()=>G.E});}],
-  v_back_g:['かんぬきの両開き鉄扉',[3.4,2.38,.32],(K,w,b,h)=>{const G=BAC;baShell(K,[[h,-b],[h,b-.42],[h-.18,b]],w,.24,{dn:.6,ch:.3,c:k=>k===3?G.L:G.M});const F=rvAt(K,h);F.panel(-1.1,b-.5,-.86,.86,.025,G.E,.006,.03);
+  v_back_g:['かんぬきの両開き鉄扉',[3.4,2.38,.32],(K,w,b,h)=>{const G=BAC;baShell(K,[[h,-b],[h,b-.42],[h-.1,b-.2]],w,.24,{dn:.4,ch:.3,c:k=>k===3?G.L:G.M});const F=rvAt(K,h);F.panel(-1.1,b-.5,-.86,.86,.025,G.E,.006,.03);
       for(const s of[-1,1]){const a=s>0?.02:-.82,c=a+.8,E=rvAt(F,.025);E.panel(-1.06,b-.54,a,c,.045,G.L,.014,.03);const D=rvAt(E,.045);D.panel(-.98,-.2,a+.09,c-.09,.02,G.M,.008,.04);D.panel(-.08,.04,a+.05,c-.05,.03,G.D,.008,.01);D.bolts(-1.0,b-.6,a+.04,c-.04,0,.34,.015,RVC.PL);baPane(D,[[0,.18,a+.17],[0,.18,c-.17],[0,.5,c-.17],[0,.5,a+.17]],{f:.055,c:G.D,t:.05,bar:2});
         rvFix(D,()=>{const z=s*.12;D.tube([.05,-1.12,z],[.05,b-.5,z],.022,RVC.IR,8);for(const y of[-.95,-.35,.1,b-.62])D.cbox(-.0,y-.03,z-.05,.075,y+.03,z+.05,.008,RVC.IR2);D.path([[.06,-.42,z],[.1,-.46,z+s*.06],[.1,-.6,z+s*.3]],.017,RVC.IR,7,3);for(const y of[-.85,-.1,.6])D.tube([.0,y-.08,s*.84],[.0,y+.08,s*.84],.036,RVC.IR2,10);});}
       // 両わき：缶の棚と踏み段、上の灯り
