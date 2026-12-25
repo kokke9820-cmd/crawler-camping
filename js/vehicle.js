@@ -1517,9 +1517,9 @@ function bkMirror(B){const M=JSON.parse(JSON.stringify(B));M.o[2]=r3(W-B.o[2]);M
 function bkSame(A,B){return A.s===B.s&&Math.hypot(A.o[0]-B.o[0],A.o[1]-B.o[1],A.o[2]-B.o[2])<0.05&&Math.hypot(A.n[0]-B.n[0],A.n[1]-B.n[1],A.n[2]-B.n[2])<0.05;}
 function bkTap(x,y){if(!editable()){toast('改造は都市の中でだけできます');return;}
   if(tool==='blkAdd'){const h=bkHit(x,y);if(!h){toast('車両の壁・屋根・ブロックの面をタップしてください');return;}
-    pushHist();if(!Array.isArray(CFG.bk))CFG.bk=[];const B=bkMake(h.P,h.n);CFG.bk.push(B);let two=false;
+    pushHist();if(!Array.isArray(CFG.bk))CFG.bk=[];const B=bkMake(h.P,h.n);CFG.bk.push(B);const fcx=typeof bgFaceSwap==='function'?bgFaceSwap(B):0;let two=false;
     if(BKS.mir){const M=bkMirror(B);if(!bkSame(M,B)){CFG.bk.push(M);two=true;}}
-    if(CFG.bk.length>400)CFG.bk.splice(0,CFG.bk.length-400);changed(true);toast(`「${BKT[B.s].n}」を${two?'左右に':''}貼りました（横${B.a}×縦${B.b}×厚み${B.h}m）`);return;}
+    if(CFG.bk.length>400)CFG.bk.splice(0,CFG.bk.length-400);changed(true);toast(`「${BKT[B.s].n}」を${two?'左右に':''}貼りました（横${B.a}×縦${B.b}×厚み${B.h}m）${fcx?`。同じ所にあった前の部品${fcx}個と入れ替えました（「戻す」で戻せます）`:''}`);return;}
   const h=bkPick(x,y);if(!h){toast('ブロックをタップしてください');return;}const B=CFG.bk[h.k];pushHist();
   const mi=BKS.mir?CFG.bk.findIndex((o,k)=>k!==h.k&&bkSame(o,bkMirror(B))):-1;const ks=[h.k].concat(mi>=0?[mi]:[]);
   if(tool==='blkDel'){CFG.bk=CFG.bk.filter((o,k)=>!ks.includes(k));toast('ブロックを外しました');}
