@@ -265,6 +265,7 @@ function groundH(x,z){let h=rawH(x,z);
   h=siteH(x,z,h);
   if(HSH.c)h-=hshDrop(x,z);if(MAP.rg)h=roadGrade(x,z,h); /* 道の勾配 */ // ハルシャのまわりの砂は壁のすそで低い
   if(TAL.on&&!TERDRAW){const dk=talDeck(x,z);if(dk>h)h=dk;} // タリアリの橋の上
+  if(KLZ.c&&!TERDRAW)h=klzDeck(x,z,h); // クラーゾの渡し橋と昇降床の上
   return h;}
 // 地面の種類：0=固い地面、1=砂地、2=岩場、3=道、4=街路
 const SURF=[{name:'固い地面',spd:1.0,col:[176,138,98]},{name:'砂地',spd:0.7,col:[214,180,128]},{name:'岩場',spd:0.6,col:[138,110,86]},{name:'道',spd:1.35,col:[118,94,72]},{name:'街の中',spd:1.1,col:[150,128,104]},
@@ -457,7 +458,7 @@ function terAt(t,x,z){const a=(x-t.x0)/t.S,b=(z-t.z0)/t.S,i=Math.floor(a),j=Math
 function terTop(x,z){const t=TER.H;if(t&&!(typeof TC!=='undefined'&&TC.on))return Math.max(terAt(t,x,z),terAt(t,x+2,z)-1,terAt(t,x-2,z)-1,terAt(t,x,z+2)-1,terAt(t,x,z-2)-1);return groundH(x,z);} // 描いている細かい地面の高さ（まわり2mの高い所に合わせ、急な崖には少し離れる）
 // 家並みの中では屋根より上
 function camHouse(x,z){const rk=rkHouse(x,z);if(rk>0)return rk+3;if(GRN.c&&garHit(x,z))return 20;if(chkHit(x,z)||kelHit(x,z)||lumBlkHit(x,z)||valSlumHit(x,z)||drnIn(x,z,-3)||klzBlk(x,z)||skpHit(x,z)===1)return 13;return 0;}
-function camGround(x,z){let g=terTop(x,z);if(TAL.on){const d=talDeck(x,z);if(d>-1e8&&VEH.y>d-4)g=Math.max(g,d);}if(GRN.c){const l=garL(x,z);if(Math.abs(l[0])<1500&&Math.abs(l[1])<900)g=Math.max(g,garTH(l[0],l[1]));}
+function camGround(x,z){let g=terTop(x,z);if(TAL.on){const d=talDeck(x,z);if(d>-1e8&&VEH.y>d-4)g=Math.max(g,d);}/* クラーゾの橋・円盤と、塔の冠 */if(KLZ.c)g=Math.max(g,klzCam(x,z));if(GRN.c){const l=garL(x,z);if(Math.abs(l[0])<1500&&Math.abs(l[1])<900)g=Math.max(g,garTH(l[0],l[1]));}
   if(CHL.c){const l=chkL(x,z),e=Math.hypot((l[0]-CHD.u)/0.82,(l[1]-CHD.v)/1.5)/CHD.r;if(e<1.84){const w=chkW(CHD.u,0,CHD.v),y=groundH(w[0],w[2])+27;g=Math.max(g,e<1?y+CHD.h:y+(g-y)*Math.pow(clamp((e-1.05)/0.79,0,1),0.7));}}
   return g+camHouse(x,z);}
 // 車両とカメラの間に地面があるときは、見えるようになるまでカメラを上げる。上げきれない急な崖では手前へ寄せる
@@ -911,7 +912,7 @@ function hitRock(x,z,h){const c=Math.cos(h),s=Math.sin(h);const [hx_,hz_]=vehHal
   if(hshHit(x,z,Math.max(hx_,hz_))&&!hshHit(VEH.x,VEH.z,0))return'宇宙船の残骸';if(hshWall(x,z)&&!hshWall(VEH.x,VEH.z))return hshGate(x,z+0)!==null||hshGateAt(x,z)?'ハルシャの門（止まって「入る」を押すと街に入れます）':'街の壁';
   if(valWallHit(x,z,hz_)&&!valWallHit(VEH.x,VEH.z,hz_))return'ヴァラの城壁や家並み（門から入り、道の先の赤いピラミッドの穴の中で止まると街に入れます）';
   if(garHit(x,z)&&!garHit(VEH.x,VEH.z))return'ガルナの家並み（止まって「入る」を押すと街に入れます）';
-  if(klzBlk(x,z)&&!klzBlk(VEH.x,VEH.z))return klzIn(x,z,0)?'クラーゾの家並み（止まって「入る」を押すと街に入れます）':'クラーゾのバリケード（街道のアーチの門から入れます）';
+  {const k=klzCbHit(x,z,h,hx_,hz_);if(k)return k;}if(klzBlk(x,z)&&!klzBlk(VEH.x,VEH.z))return klzCore(x-KLZ.c.x,z-KLZ.c.z)?'広場の滑車の台（まわりを回ってください）':klzIn(x,z,0)?'クラーゾの家並み（止まって「入る」を押すと街に入れます）':'クラーゾのバリケード（街道のアーチの門から入れます）';
   if(lumWallHit(x,z,hz_)&&!lumWallHit(VEH.x,VEH.z,hz_))return'ルーメの壁（街道の門の所で止まって「入る」を押すと街に入れます）';
   if(lumBlkHit(x,z)&&!lumBlkHit(VEH.x,VEH.z))return'ルーメの建物（道を通ってください）';
   if(drnIn(x,z,-3)&&!drnIn(VEH.x,VEH.z,-3))return'ドレンの家並み（環状の道で止まって「入る」を押すと街に入れます）';
@@ -1633,9 +1634,9 @@ function klzOut(){const c=KLZ.c;if(!c||typeof VEH==='undefined'||!klzBlk(VEH.x,V
 function* klzParts(c){const R=rng(7801),Y=c.h+KLZH,F=[],EMF=[],D=KLZ.D;
   const mix=(a,b,t)=>lerp3(Array.isArray(a)?a:hx(a),Array.isArray(b)?b:hx(b),clamp(t,0,1)),mul=(a,k)=>(Array.isArray(a)?a:hx(a)).map(v=>clamp(v*k,0,255));
   const face=(v,col,ref)=>{F.push(polyFace(v,col,ref));},efc=(v,col,ref)=>{EMF.push(polyFace(v,col,ref));};
-  const gh=(x,z)=>groundH(c.x+x,c.z+z)-Y;
+  const gh=(x,z)=>{const o=TERDRAW;TERDRAW=true;const h=groundH(c.x+x,c.z+z)-Y;TERDRAW=o;return h;};/* 橋の上ではなく、もとの地面 */
   // 箱の梁（A から B へ、幅 w・高さ h）
-  const beam=function*(A,B,w,h,col){const dx=B[0]-A[0],dy=B[1]-A[1],dz=B[2]-A[2],L=Math.hypot(dx,dy,dz)||1,ux=dx/L,uy=dy/L,uz=dz/L;let sx=-uz,sz=ux,sl=Math.hypot(sx,sz)||1;sx/=sl;sz/=sl;const ty=[uy*sz*0-0,0,0];
+  const beam=function*(A,B,w,h,col){const dx=B[0]-A[0],dy=B[1]-A[1],dz=B[2]-A[2],L=Math.hypot(dx,dy,dz)||1,ux=dx/L,uy=dy/L,uz=dz/L;let sx=-uz,sz=ux,sl=Math.hypot(sx,sz);if(sl<1e-6){sx=1;sz=0;sl=1;}/* まっすぐ立つ棒。前は太さが0になって見えず、先の物だけが浮いていた（2026-12-25） */sx/=sl;sz/=sl;const ty=[uy*sz*0-0,0,0];
     const vx=-(uy*sz),vy=uz*sx-ux*sz,vz=uy*sx;const P=(p,a,b)=>[p[0]+sx*a*w/2+vx*b*h/2,p[1]+vy*b*h/2,p[2]+sz*a*w/2+vz*b*h/2];
     const S=[[1,1],[1,-1],[-1,-1],[-1,1]];for(let i=0;i<4;i++){yield;const a=S[i],b=S[(i+1)%4];face([P(A,a[0],a[1]),P(B,a[0],a[1]),P(B,b[0],b[1]),P(A,b[0],b[1])],i%2?mul(col,0.85):col,[(A[0]+B[0])/2,(A[1]+B[1])/2-10,(A[2]+B[2])/2]);}};
   const cyl=function*(x,z,y0,y1,r,n,col,cap,ref){const rf=ref||[x,(y0+y1)/2,z];for(let i=0;i<n;i++){yield;const a0=i/n*6.2832,a1=(i+1)/n*6.2832;face([[x+Math.cos(a0)*r,y0,z+Math.sin(a0)*r],[x+Math.cos(a1)*r,y0,z+Math.sin(a1)*r],[x+Math.cos(a1)*r,y1,z+Math.sin(a1)*r],[x+Math.cos(a0)*r,y1,z+Math.sin(a0)*r]],i%3===0?mul(col,0.9):col,rf);}
@@ -1649,9 +1650,9 @@ function* klzParts(c){const R=rng(7801),Y=c.h+KLZH,F=[],EMF=[],D=KLZ.D;
       let k;if(kind==='f'){k=mix('#5a4c40','#6a5a4a',rr*0.6+(j%2)*0.3);if(j===4||j===6)k=mix('#7a6a58','#86745e',rr);}
       else if(kind==='w'){const band=((y/13)%1+1)%1,deep=clamp((y+D)/D,0,1);k=sl>0.6?mix(mix('#7a4630','#c0703e',deep),mix('#8a5236','#d88c56',deep),band>0.55?0.9:0.2):mix('#a86e48','#d8a070',deep);if(sl>0.6&&(i%7===0||i%11===3))k=mul(k,0.82);}
       else if(kind==='i')k=mix('#c8804e','#dc9a62',rr);else if(kind==='b')k=mix('#b88e68','#c89c74',rr);else{k=mix('#d89a64','#e4ac74',rr);if(sl>0.12)k=mul(k,0.9);}
-      k=mul(k,0.95+R()*0.08);face([A,E,C].map(p=>p.slice(0,3)),k,[A[0],y-40,A[2]]);face([A,C,B].map(p=>p.slice(0,3)),k,[A[0],y-40,A[2]]);}}
+      k=mul(k,0.95+R()*0.08);if(kind==='f'||kind==='w')k=mix(k,[13,11,11],klzDark(y+2.5)*.96);face([A,E,C].map(p=>p.slice(0,3)),k,[A[0],y-40,A[2]]);face([A,C,B].map(p=>p.slice(0,3)),k,[A[0],y-40,A[2]]);}}
   // ================= 塔・家・広場・金網・バリケード（形は js/klazo-town.js） =================
-  const TL={face,efc,beam,cyl,ring,gh,mix,mul},FY=-D+1,PLN=(yield*klzPlanG());hsBegin(c);(yield*kzTower(c,TL));(yield*kzHouses(c));(yield*kzPlaza(c,TL));(yield*kzFence(c,TL));(yield*kzMoat(c));hsEnd(c);
+  const TL={face,efc,beam,cyl,ring,gh,mix,mul},FY=-D+1,PLN=(yield*klzPlanG()),F0=F.length;hsBegin(c);(yield*kzTower(c,TL));(yield*kzCross(c,TL));(yield*kzHouses(c));(yield*kzPlaza(c,TL));(yield*kzFence(c,TL));(yield*kzMoat(c));hsEnd(c);
   // 底の不思議な磁場（うす紫の光の輪）と底の小屋・機械
   {const N=96;let y=FY;for(const[r0,r1]of[[196,204],[232,236]])for(let i=0;i<N;i++){y=-D+2*Math.floor(r0/45)-1.6;if(r0>200&&i%3===0)continue;const a0=i/N*6.2832,a1=(i+1)/N*6.2832;efc([[Math.cos(a0)*r0,y,Math.sin(a0)*r0],[Math.cos(a1)*r0,y,Math.sin(a1)*r0],[Math.cos(a1)*r1,y,Math.sin(a1)*r1],[Math.cos(a0)*r1,y,Math.sin(a0)*r1]],'#a888f0',[0,y-5,0]);}
     for(let i=0;i<40;i++){const a=R()*6.2832,r=185+R()*60,x=Math.cos(a)*r,z=Math.sin(a)*r,h=3+R()*7,w=1+R()*1.5;y=gh(x,z)-2.5;efc([[x-w,y,z],[x+w,y,z],[x,y+h,z]],'#c0a8ff',[x,y-5,z]);efc([[x,y,z-w],[x,y,z+w],[x,y+h,z]],'#c0a8ff',[x,y-5,z]);}} // 底の不思議な磁場：うす紫の光の輪と、地面から突き出た光る結晶
@@ -1666,12 +1667,13 @@ function* klzParts(c){const R=rng(7801),Y=c.h+KLZH,F=[],EMF=[],D=KLZ.D;
       const Y=sv=>H*(1-(sv/S)*(sv/S))+gL+(gR-gL)*(sv+S)/(2*S)-3,N=40,DP=8,HW=5,RU='#6e5444',RD='#5a4436';
       const node=function*(k){const sv=-S+2*S*k/N,e=0.5,dy=(Y(sv+e)-Y(sv-e))/(2*e),nl=Math.hypot(dy,1),ns=-dy/nl,ny=1/nl;return[[-HW,0],[HW,0],[-HW,-DP],[HW,-DP]].map(([r,o])=>P(sv+ns*o,r,Y(sv)+ny*o));};
       const ND=[];for(let k=0;k<=N;k++)ND.push((yield*node(k)));
-      for(let k=0;k<N;k++){const A=ND[k],B=ND[k+1];for(let q=0;q<4;q++)(yield*pipe(A[q],B[q],q<2?1.3:1.0,q<2?RU:RD,8)); // 4本の弦
+      for(let k=0;k<N;k++){const A=ND[k],B=ND[k+1];{const M=(yield*node(k+.5));for(let q=0;q<4;q++)for(const[u,v]of[[A,M],[M,B]])(yield*pipe(u[q],v[q],q<2?1.3:1.0,q<2?RU:RD,8));} // 4本の弦（なめらかな曲線になるよう、間を2つに分ける）
         (yield*pipe(A[0],A[1],0.55,RD));(yield*pipe(A[2],A[3],0.55,RD));(yield*pipe(A[0],A[2],0.55,RD));(yield*pipe(A[1],A[3],0.55,RD)); // 輪
         const z=k%2;(yield*pipe(A[z?0:2],B[z?2:0],0.5,RU));(yield*pipe(A[z?1:3],B[z?3:1],0.5,RU));(yield*pipe(A[z?0:1],B[z?1:0],0.45,RD));(yield*pipe(A[z?2:3],B[z?3:2],0.45,RD));} // 斜めの筋かい
       for(const k of[0,N]){const A=ND[k],cx=(A[0][0]+A[3][0])/2,cz=(A[0][2]+A[3][2])/2,cy=Math.min(A[0][1],A[2][1]),sv=k?S:-S,fy=gh(cx,cz);
         const q=[P(sv-9,-9,0),P(sv+9,-9,0),P(sv+9,9,0),P(sv-9,9,0)];for(let i=0;i<4;i++){const a=q[i],b=q[(i+1)%4];face([[a[0],fy-6,a[2]],[b[0],fy-6,b[2]],[b[0],fy+3,b[2]],[a[0],fy+3,a[2]]],'#8a7a6a',[cx,fy-10,cz]);}face(q.map(p=>[p[0],fy+3,p[2]]),'#9a8a78',[cx,fy-10,cz]); // 足もとの土台
         for(let qq=0;qq<4;qq++)(yield*pipe([A[qq][0],fy+2,A[qq][2]],A[qq],1.2,RD,8));}}}
+  /* 穴の中の物は、下へ行くほど煤けて黒い */for(let i=F0;i<F.length;i++){const f=F[i];if(f.fc[1]<-6)f.c=lerp3(f.c,[14,12,12],klzDark(f.fc[1])*.78);}
   // 家並みの上の細い竿とアンテナ
   (yield*kzPoles(c,TL,PLN.H));
   // ================= 世界の位置へ動かして、形に分ける =================
@@ -2651,7 +2653,7 @@ function*arcTexGen(){const N=LAND.q>1?2048:1024,M=ARX.M,S=10,G=M*2/S+2,A=ARC.A,B
 // 近づいたら（7km）少しずつ描き始め、離れたら（12km）捨てる
 function arcTexWork(ms){if(!ARC.s||!ARC.A||ARC.W==null||ARX.bad)return;const d=Math.hypot(ARC.s.x-VEH.x,ARC.s.z-VEH.z);if(ARX.ok){if(d>12000){gl.deleteTexture(ARX.t);ARX.t=null;ARX.ok=0;ARX.g=null;}return;}if(d>7000)return;try{if(!ARX.g)ARX.g=arcTexGen();const t0=performance.now();while(performance.now()-t0<ms)if(ARX.g.next().done)break;}catch(e){ARX.bad=1;console.warn('arcTex',e);}}
 function arcTexBind(){if(!ARX.t)return;gl.activeTexture(gl.TEXTURE15);gl.bindTexture(gl.TEXTURE_2D,ARX.t);gl.activeTexture(gl.TEXTURE0);}
-function arcTexUni(u){if(!u.uArc)return;const on=ARX.ok&&!landTC();gl.uniform4f(u.uArc,on?ARC.s.x-Math.round(VEH.x/1024)*1024:0,on?ARC.s.z-Math.round(VEH.z/1024)*1024:0,ARX.M*2,on?1:0);}
+function arcTexUni(u){if(!u.uArc)return;if(u.uKz){const k=KLZ.c&&KLZ.RO;gl.uniform4f(u.uKz,k?KLZ.c.x-Math.round(VEH.x/1024)*1024:0,k?KLZ.c.z-Math.round(VEH.z/1024)*1024:0,k?KLZ.c.h+KLZH:0,k?KLZ.D:0);}const on=ARX.ok&&!landTC();gl.uniform4f(u.uArc,on?ARC.s.x-Math.round(VEH.x/1024)*1024:0,on?ARC.s.z-Math.round(VEH.z/1024)*1024:0,ARX.M*2,on?1:0);}
 function arcSurf(x,z){if(ARC.W==null)return -1;const l=arcL(x,z),d0=Math.hypot(l[0],l[1]);if(d0>1700)return -1;const a=Math.atan2(l[0],l[1]),d=d0/arcK(a),p=arcPh(d,a);if(d<ARZ.H-4)return ARHOLE;
   if(d<arcRim(l[0],l[1],d0)-30)return ARSURF+(p>0.3&&p<0.75?1:0);return ARSURF+(p>0.35&&p<0.6&&fbm(x/70,z/70,2807,2)>-0.1?3:2);}
 // 渦の腕（角度θ：0＝右、90＝奥。半径は ARZ.R の倍）と高さ
@@ -3040,7 +3042,7 @@ function penEdge(c,k){if(!PEN.on||!TN.penOn||PEN.bad)return;c.strokeStyle=`rgba(
 let LDC=LD; // 今の日の向き（車両を原点にした向き）
 const GL_LAND=`
 uniform highp sampler2DShadow uS0,uS1,uS2;uniform highp sampler2D uTop;uniform sampler2D uN1,uN2,uN3;
-uniform mat4 uM0,uM1,uM2,uMT;uniform vec4 uShK,uAir,uTopK;uniform vec3 uSun,uAmb,uSC;uniform vec2 uVB;uniform sampler2D uArT;uniform vec4 uArc;
+uniform mat4 uM0,uM1,uM2,uMT;uniform vec4 uShK,uAir,uTopK;uniform vec3 uSun,uAmb,uSC;uniform vec2 uVB;uniform sampler2D uArT;uniform vec4 uArc,uKz;
 uniform float uCv;uniform vec4 uCn; // 映画の風景（js/cine.js）：x＝砂の質感の強さ（0なら前のまま）、y＝風で進んだ長さ、z＝はう砂の濃さ、w＝きらめき
 uniform vec4 uTn[10]; // 調整できる値（js/tune.js の tnArr）
 vec3 grade(vec3 c){c*=uTn[0].w;c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,uTn[0].y);return max(vec3(0.),(c-.45)*uTn[0].z+.45);}
@@ -3136,6 +3138,7 @@ vec3 landGround(vec2 p,float y,inout vec3 N,vec3 a,vec4 m,vec2 rd,vec4 re,float 
     a=mix(a,pk,min(1.,kb));g=mix(g,g*mix(.5,.22,re.x),bd*(1.-gr));
     a*=1.-sh*.25*uTn[4].w;a=mix(a,mix(a,sc,.6)*(.8+.4*C.g),sh*smoothstep(.45,.62,C.b+k0*.5)*f1*.7);
     fr*=q1;float kk=k*fr*bd*uTn[2].y;a*=1.-kk*mix(.36,.27,re.x);a*=1.+b*fr*bd*.11;a*=1.-tr*ft*q1*bd*.22*uTn[2].y;g+=rx*e*.62*fr*bd*uTn[2].y;}
+  if(uKz.w>1.){float kd=pow(clamp((uKz.z-4.-y)/(uKz.w-14.),0.,1.),.62)*(1.-smoothstep(630.,660.,distance(p,uKz.xy)));a=mix(a,vec3(.050,.043,.042)*(.6+.8*mac)*(.8+.4*C.g),kd*.95);cnG*=1.-kd;} // クラーゾの大穴：深いほど、砂も岩も黒く変色する（作者の指示 2026-12-25）
   g*=uTn[2].z;N=normalize(vec3(N.x-g.x*N.y,N.y,N.z-g.y*N.y));return a*uTn[3].rgb;}
 // 日の光と、空からのやわらかい光で照らす。n＝面の向き（影を調べる）、nv＝模様で傾けた向き
 vec3 landLit(vec3 a,vec3 n,vec3 nv,vec3 p,float d,float ao){float nl=max(0.,dot(nv,uSun)),s=nl>.001?landSh(p,n):0.;vec3 sky=mix(uAmb*vec3(1.22,1.02,.84),uAmb,nv.y*.5+.5);float bk=max(0.,-dot(nv.xz,uSun.xz))*.22;vec3 c=a*uLight*(sky*ao*(1.02+.16*nv.y+bk*1.6)+uSC*nl*s);

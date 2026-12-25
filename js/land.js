@@ -38,6 +38,7 @@ function ldCol(x,z,t,h,ny,S){if(t===255){const d=clamp(-lakeSDw(x,z)/500,0,1);re
   if(MAP.mkg){const sl=rkSoil(x,z);if(sl)base=lerp3(base,sl[0],sl[1]);}
   let v=1+fbm(x/420,z/420,331,2)*0.09;
   if(!own&&!trs&&t!==SURF_DSOFT&&t!==SURF_BIO.dune&&ny<0.9&&(t!==SURF_BIO.salt||ny<0.75)){const k=clamp((0.9-ny)/0.24,0,1);base=lerp3(base,[158,112,78],k*0.75);}
+  if(KLZ.c)base=klzInk(x,z,base);
   if(x<0||z<0||x>MAPS||z>MAPS)v*=0.75;return[base[0]/255*v,base[1]/255*v,base[2]/255*v];}
 const LDC8=[[LDM,0],[-LDM,0],[0,LDM],[0,-LDM],[2,2],[-2,2],[2,-2],[-2,-2]];
 function ldFinal(g,i,j,q){const S=g.S,h=g.H[q],x=i*S,z=j*S,o=q*LVS,V=g.V,at=(a,b)=>{const p=ldIx(g,a,b);return g.st[p]>=1&&g.KX[p]===a&&g.KZ[p]===b?g.H[p]:h;};
