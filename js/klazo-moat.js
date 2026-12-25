@@ -1,13 +1,13 @@
 /* ================= クラーゾ：街と盛り土のあいだの建物と橋（作者の指示 2026-12-25「街と城壁の間も建築物や渡しの橋などを作って装飾する」） =================
    場所の計算は klazo-plan.js の klzMoatG。ここは形と、並べる側（kzMoat）。harsha-house.js・klazo-house.js のあとに読む。
    どの形も y=0 が堀の底の台（街の台から KLZQ の高さ）。街の通りは y=10、盛り土の頂は y=24。e＝家並みの外のふちからの外向きの距離
-   kzr＝外ふちの石垣と歩く道・堀の底の道、kzj＝渡しの橋（0・2 トラス鉄橋、1・3 石造り。作者の指示 2026-12-25「端に渡す橋は種類を石造りとトラス鉄橋だけにし」）、kzk＝渡した綱と旗、kzs＝斜面の段の家（正面が街の側）、kzv＝斜面の階段・段の畑・荷上げの線路 */
+   kzr＝外ふちの石垣と歩く道・堀の底の道、kzj＝渡しの橋（0・2 トラス鉄橋、1・3 石造り。作者の指示 2026-12-25「端に渡す橋は種類を石造りとトラス鉄橋だけにし」）、kzk＝渡した綱と旗、kzs＝斜面の段の家（正面が街の側）、kzv＝斜面の階段・段の畑 */
 Object.assign(HSDEF,{
   kzr:[[5,8,3],[5,8,3],[5,8,3],[5,8,3]],
   kzj:[[44,12,8],[44,12,8],[44,9,8],[44,9,8]],
   kzk:[[26,2,5]],
   kzs:[[22,11,8],[22,14,8],[22,12,8],[22,16,8],[22,10,8],[22,13,8],[22,16,8]],
-  kzv:[[24,3,8],[24,9,8],[28,4,8]]});
+  kzv:[[24,3,8],[24,9,8]]});
 const KZN={ST:'#cdb48a',S2:'#b89a70',PV:'#d8c39a',WD:'#8a6c4c',W2:'#a08258',LT:'#ffe0a0',FL:['#d98a42','#c86a50','#93a850','#e0c070','#7fa0a0','#f0e4cc']};
 const kzGe=y=>{let a=12,b=36;for(let i=0;i<14;i++){const m=(a+b)/2;if(klzMG(m)<y)a=m;else b=m;}return(a+b)/2;}; // 斜面が高さ y になる e
 // 手すり：点の列に沿って柱と横木
@@ -55,14 +55,11 @@ HSTY.kzs=(K,sp,i)=>{const R=K.R,q=K.q,w=sp[1],X=e=>24-e,B=[];let y=0,e=i===6?17.
   for(let k=0;k+1<B.length;k++){const a=B[k],b=B[k+1];if(q>1)continue;/* 段の屋上の、暮らしの物と外の階段 */const x=(b.x1+a.x1)/2,D=K.D;if(a.x1-b.x1<1.2)continue;for(let m=0;m<2;m++){const z=a.z0+1+(a.z1-a.z0-2)*D(),r=D();if(Math.abs(z-b.du)<1.1)continue;if(r<.3){K.box(x-.4,a.y1,z-.9,x+.4,a.y1+.45,z+.9,'#a8906a');for(let j=0;j<3;j++)K.bush(x,a.y1+.4,z-.6+j*.6,.45,KZK.GN[j]);}else if(r<.5)K.line(x,a.y1,z-1.4,z+1.4,['#f0e4cc','#d98a52','#8fa8a4','#e0c070']);else if(r<.65)K.jar(x,a.y1,z,.8);else if(r<.8)K.barrel(x,a.y1,z,.8,KZK.TK[1]);else K.crate(x,a.y1,z,.8);}
     if(R()<.7&&b.y1-b.y0<4){const S=K.side(b,0),s=R()<.5?1:-1,l=S.L/2;if(l>3.6)K.stair(S,s*(l-3.9),s*(l-.3),b.y0,b.y1,.95,1.05,1);}}
   const T=B[B.length-1];kzTop(K,T);if(R()<.6)kzPole(K,T,4+R()*5);if(i%3===1){const r=Math.min(T.x1-T.x0,T.z1-T.z0)*.3;K.dome((T.x0+T.x1)/2,T.y1,(T.z0+T.z1)/2,r,r*.9,r,1.05,1);}if(i%3===2)K.tank((T.x0+T.x1)/2,T.y1,T.z0+1.6,2,KZK.TK[i%4]);if(q<2)K.beam([X(20),2,z0-.3],[X(33),24.4,z0-.3],.24,KZK.IR);};
-// ---- 斜面の小物：0 石段、1 段の畑、2 荷を上げる線路。x=e−25 ----
+// ---- 斜面の小物：0 石段、1 段の畑。x=e−25 ----
 HSTY.kzv=(K,sp,i)=>{const X=e=>e-25,q=K.q,R=K.R;
   if(i===0){const n=q===2?6:q?12:34,P=[];for(let k=0;k<n;k++){const a=13.4+23*k/n,b=13.4+23*(k+1)/n,y=Math.max(1.8,klzMG(b)+.25);K.box(X(a),Math.max(0,klzMG(a)-1.6),-1.25,X(b),y,1.25,k%2?'#e2d0a8':'#d4be92');P.push([X(b),y]);}for(const g of[-1,1]){const s=q?3:5;kzRail(K,P.filter((_,k)=>k%s===0||k===n-1).map(p=>[p[0],p[1],g*1.2]),KZK.IR,1,3);}for(const e of[14,24.5,36])kzLamp(K,X(e),klzMG(e)+.2,1.35,3);}
   else if(i===1){const w=sp[1]/2-.1,Y=[4.4,7.6,10.8,14,17.2,20.4,23];for(let k=0;k<Y.length;k++){const y=Y[k],e=kzGe(y-2.7),f=Math.min(36,(k+1<Y.length?kzGe(Y[k+1]-2.7):35)+.6);K.box(X(e),Math.max(0,y-4),-w,X(f),y,w,k%2?'#c8ac7c':'#d2b88a',0,{top:'#7a5a3c',tm:0});if(q<2)K.box(X(e)-.05,y,-w,X(e)+.3,y+.3,w,'#e2d0a8');const d=f-.6-e,c=Math.min(3,(R()*3.5)|0),m=q===2?2:q?4:7;if(d>.7)for(let j=0;j<m;j++){const z=-w+.8+(2*w-1.6)*(j+.5)/m;if(q===2)K.box(X(e+.5),y,z-1.4,X(f-.8),y+.7,z+1.4,KZK.GN[c%3]);else if(c===3)K.box(X(e+.6),y,z-.35,X(f-.9),y+.9,z+.35,'#b39a56');else{const r=q?1:Math.max(1,Math.min(4,Math.round(d/1.7)));for(let v=0;v<(q?Math.min(3,Math.ceil(d/2.4)):r);v++)K.bush(X(e+.4+d*(v+.5)/(q?Math.min(3,Math.ceil(d/2.4)):r)),y,z,.5+K.D()*.2,KZK.GN[(c+(v+j)%2)%3]);}}if(!q&&k%2){K.beam([X(e+.4),y,w-.5],[X(e+.4),y+2.4,w-.5],.12,KZN.WD);K.beam([X(e+.4),y,-w+.5],[X(e+.4),y+2.4,-w+.5],.12,KZN.WD);K.beam([X(e+.4),y+2.4,w-.5],[X(e+.4),y+2.4,-w+.5],.1,KZN.WD);}}
-    if(q<2)for(let k=0;k<6;k++){const a=kzGe(Y[k]-2.7),b=kzGe(Y[k+1]-2.7);K.beam([X(a+.3),Y[k],w-1],[X(b+.1),Y[k+1]+.4,w-1],.34,KZN.WD);}}
-  else{/* 線路の台は、まっすぐな坂。斜面がふくらむ所だけ上へよける */const A=[13.6,2.2],B=[37,25.2],p=f=>{const e=A[0]+(B[0]-A[0])*f;return[X(e),Math.max(A[1]+(B[1]-A[1])*f,klzMG(e)+.9)];},n=q===2?3:q?7:16;for(const g of[-.8,.8])for(let k=0,m=q===2?5:10;k<m;k++){const a=p(k/m),b=p((k+1)/m);K.beam([a[0],a[1],g],[b[0],b[1],g],.26,KZK.IR);}for(let k=0;k<=n;k++){const a=p(k/n),e=a[0]+25;K.box(a[0]-.16,a[1]-.32,-1.3,a[0]+.16,a[1]-.1,1.3,KZN.WD);if(k%2===0||q)for(const g of[-1,1])K.beam([a[0],klzMG(e)-1,g*1.2],[a[0],a[1]-.2,g*1.05],.26,KZN.WD);}
-    const f=.35+R()*.3,c=p(f),c2=p(f+.05),ul=Math.hypot(c2[0]-c[0],c2[1]-c[1]),u=[(c2[0]-c[0])/ul,(c2[1]-c[1])/ul];/* 鉱車 */const C=(a,h,z)=>[c[0]+a*u[0]-h*u[1],c[1]+a*u[1]+h*u[0],z];for(const g of[-1,1])K.poly([C(-1.2,.3,g),C(1.2,.3,g),C(1.5,1.8,g),C(-1.5,1.8,g)],KZK.R2,0,[c[0],c[1],0]);for(const s of[-1,1])K.poly([C(s*1.2,.3,-1),C(s*1.2,.3,1),C(s*1.5,1.8,1),C(s*1.5,1.8,-1)],KZK.RU,0,[c[0],c[1],0]);K.poly([C(-1.4,1.7,-1),C(1.4,1.7,-1),C(1.4,1.7,1),C(-1.4,1.7,1)],'#c08a5c',0,[c[0],c[1]-9,0]);{const t=p(1);K.beam(C(1.2,.8,0),[t[0],t[1]+1,0],.08,'#3a322c');}
-    /* 巻き上げ小屋 */const b=hzB(K,X(37),X(40.6),-1.9,1.9,23.4,27.4,'#efe0bc',0,{n:1,ns:1});K.hip(b,1.4,.5,KZK.RU,0);K.on(K.side(b,1),-1.1,24,1.1,26.4,.04,KZK.DK,10);if(q<2)K.box(X(11.2),1,-1.7,X(14.4),1.95,1.7,KZN.S2);}};
+    if(q<2)for(let k=0;k<6;k++){const a=kzGe(Y[k]-2.7),b=kzGe(Y[k+1]-2.7);K.beam([X(a+.3),Y[k],w-1],[X(b+.1),Y[k+1]+.4,w-1],.34,KZN.WD);}}};
 for(const k of['kzr','kzj','kzk','kzs','kzv'])HSNR[k]=1.7;
 // ---- 並べる ----
 function* kzMoat(c){const M=yield*klzMoatG(),R=rng(3307),Y=c.h+KLZH+KLZQ,pk=A=>A[Math.floor(R()*A.length)],at=(t,e)=>{const r=klzTab(KLZ.RO,t)+e;return[c.x+Math.cos(t)*r,c.z+Math.sin(t)*r];},H=(s,i)=>HSDEF[s][i][2]*HSH3+.3;
