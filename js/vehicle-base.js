@@ -2698,7 +2698,6 @@ function buildVehicle0(){
         G.wf.push(partOf([polyFace([[a[0],a[1],z0+0.12],[a[0],a[1],z0+0.88],[b[0],b[1],z0+0.88],[b[0],b[1],z0+0.12]],'#2c4654',[L/2,y0+1,z0+0.5])],{win:true}));if(FRONT<0)mirrorX(G.wf,gs0);for(let q=gs0;q<G.wf.length;q++)G.wf[q].fpK='G';ARMPARTS.set('0:'+ekey(i,j,i+FRONT,j),G.wf.slice(gs0));}
     }
   }
-  if(bg)bgUp(lv[0].wf);
   for(let k=0;k<NLV;k++){afloorMasses(k,lv[k].nw);horoParts(k,lv[k].nw);}
   roofShapesAll(lv);   // 屋根の形（形状の多様性）
   // 増加装甲

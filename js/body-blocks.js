@@ -73,7 +73,7 @@ function vxRoof(D,end){const K=vxKit(D),{hw,hb,h}=K,dn=-0.4,X=[[-hw,1,1]],e=Math
   for(const s of[-1,1]){const x1=end?hw-R:hw;K.box(-hw,x1,s>0?hb-0.005:-hb-0.02,s>0?hb+0.02:-hb+0.005,-0.06,-0.035);}
   return K.F;}
 const BKMC=new Map();
-function bkMesh(B){const T=BKT[B.s],k=[B.s,B.a,B.b,B.h,B.dr==null?T.dr||0:B.dr].join();let q=BKMC.get(k);if(!q){if(BKMC.size>200)BKMC.clear();BKMC.set(k,q=T.M({a:B.a,b:B.b,h:B.h,dr:B.dr==null?T.dr||0:B.dr}));}return q;}
+function bkMesh(B){const T=BKT[B.s],k=[B.s,B.a,B.b,B.h,B.dr==null?T.dr||0:B.dr,B.q||''].join();let q=BKMC.get(k);if(!q){if(BKMC.size>200)BKMC.clear();BKMC.set(k,q=T.M({a:B.a,b:B.b,h:B.h,dr:B.dr==null?T.dr||0:B.dr,q:B.q}));}return q;}
 // 形を選んだとき、初めの大きさにする（ほかの分類へ戻ったら、前の大きさに戻す）
 function bkPickShape(s){const T=BKT[s],P=BKT[BKS.s],sm=BKS.s===s;if(T&&T.def){if(!(P&&P.def))BKS._z=[BKS.a,BKS.b,BKS.h];if(!sm)[BKS.a,BKS.b,BKS.h]=T.def;}else if(P&&P.def&&BKS._z)[BKS.a,BKS.b,BKS.h]=BKS._z;BKS.s=s;}
 // 色の決まった面（灯り・ガラス・黒い枠）は、模様・材質・汚れを付ける前に分けておき、最後に足す
