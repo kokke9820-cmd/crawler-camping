@@ -6,8 +6,8 @@
    ・BL＝街の範囲（青い線）、OUT＝崖の上の線、LV＝中央の道の高さ（広場の所はゆるい坂）、SQ＝広場 [u,v,半径]、RV＝川（本流・右の支流・左の支流。上流から）
    ・地面の高さは garGround、川の掘りは garRiver。どちらも map.js の groundH から呼ぶ。map.js より前に読む */
 const GNZ={
- BL:[[-1010,-118],[-908,-110],[-822,-73],[-751,-40],[-675,-14],[-589,-14],[-505,-36],[-357,-103],[-198,-212],[-71,-283],[35,-355],[175,-399],[320,-416],[432,-405],[563,-348],[680,-245],[760,-165],[860,-105],[890,0],[872,95],[815,170],[785,252],[735,350],[600,408],[430,436],[265,432],[90,412],[-88,376],[-430,293],[-610,248],[-762,227],[-905,236],[-1010,262]],
- OUT:[[-1010,-200],[-841,-150],[-743,-293],[-600,-400],[-430,-470],[-180,-580],[60,-610],[330,-640],[620,-640],[900,-560],[1120,-400],[1270,-180],[1310,20],[1260,230],[1120,430],[900,600],[620,690],[380,660],[136,640],[-102,620],[-386,520],[-613,420],[-823,330],[-1010,330]],
+ BL:[[-1010,-150],[-960,-172],[-880,-179],[-820,-162],[-750,-124],[-675,-92],[-589,-85],[-505,-92],[-430,-125],[-357,-150],[-280,-174],[-198,-213],[-130,-272],[-71,-314],[20,-336],[175,-399],[320,-416],[432,-405],[563,-348],[680,-245],[760,-165],[860,-105],[890,0],[872,95],[815,170],[785,252],[735,350],[600,408],[430,436],[265,432],[140,440],[60,466],[-20,470],[-88,461],[-200,426],[-300,402],[-400,389],[-520,386],[-560,354],[-620,334],[-690,337],[-770,357],[-880,359],[-950,326],[-1010,290]],
+ OUT:[[-1010,-270],[-841,-300],[-743,-340],[-600,-400],[-430,-470],[-180,-580],[60,-610],[330,-640],[620,-640],[900,-560],[1120,-400],[1270,-180],[1310,20],[1260,230],[1120,430],[900,600],[620,690],[380,670],[136,670],[-102,660],[-386,600],[-613,545],[-823,500],[-1010,450]],
  LV:[[-3000,610],[-1400,707],[-690,814],[-610,818],[-138,892],[-42,897],[290,949],[370,953],[625,993],[725,997],[900,1001],[5000,1001]],
  SQ:[[-650,97,40],[-90,38,48],[330,-9,40],[675,14,50]],
  RD:[[-1450,55],[-1250,85],[-1110,60],[-1050,0],[-1000,-60],[-950,-66],[-880,-35],[-800,10],[-720,60],[-640,100],[-560,102],[-450,72],[-340,30],[-220,10],[-100,38],[40,60],[180,36],[320,-8],[460,-22],[600,8],[680,14],[760,16]],
@@ -38,17 +38,23 @@ function gnAt(u,v){const x=(u-GNU0)/GNT,y=(v-GNV0)/GNT;if(!(x>=0&&y>=0&&x<18&&y<
 // 中央の道までの距離
 function garMainD(u,v){let m=1e9;for(let a=Math.max(-1440,Math.floor(u/10)*10-60),e=Math.min(GNZ.END,u+60);a<e;a+=10){const p=garRoadV(a),q=garRoadV(a+10),y=q-p,t=clamp(((u-a)*10+(v-p)*y)/(100+y*y),0,1);m=Math.min(m,Math.hypot(u-a-10*t,v-p-y*t));}return m;}
 // 街の床：奥へ上る坂を、約5mごとの低い段にする。中央の道と広場の近くは段のない坂
-function gnTown(u,v){const L=gnLv(u);let k=smooth01((garMainD(u,v)-16)/20);if(k<=0)return L;for(const s of GNZ.SQ)k*=smooth01((Math.hypot(u-s[0],v-s[1])-s[2]-3)/20);if(u>700)k=0;if(k<=0)return L;
+function gnTown(u,v){const f=gfAt(u,v),e=f[0],s=f[1];if(e>0)return TERDRAW?gfBase(s,u,v)-1.7*smooth01(e/7):gfTop(s,u,v);const t=gnTown0(u,v);if(e<-24)return t;
+  // 段々畑のとなりの地面は、畑の坂の高さへなじませる（中央の道と広場はそのまま）
+  let w=(1-smooth01(-e/24))*smooth01((garMainD(u,v)-9)/4);for(const q of GNZ.SQ)w*=smooth01((Math.hypot(u-q[0],v-q[1])-q[2]-1)/5);return t+(gfBase(s,u,v)-t)*w;}
+// 崖のすその高さ：段々畑のわきでは畑の坂の高さ
+function gnFoot0(u,v){const L=gnLv(u);if(u<-1240||u>140)return L;const s=v>0?1:0,w=(1-smooth01((u-60)/60))*smooth01((u+1230)/200)*smooth01(((v-gfEdge(s,u,0))*(s?1:-1)+20)/20);return w>0?L+(gfBase(s,u,v)-L)*w:L;}
+function gnTown0(u,v){const L=gnLv(u);let k=smooth01((garMainD(u,v)-16)/20);if(k<=0)return L;for(const s of GNZ.SQ)k*=smooth01((Math.hypot(u-s[0],v-s[1])-s[2]-3)/20);if(u>700)k=0;if(k<=0)return L;
   const x=(L+5*fbm(u/110,v/75,811,2)+1.2*Math.sin(v/23+u/60))/5,i=Math.floor(x),f=x-i;return L+k*((i+smooth01((f-.7)/.3))-x+.35)*5*.9;}
 // 講堂の船の奥の半分を、崖の岩がかぶさって埋める：船の真ん中より手前（u 860 あたり）から切り立ち、船の頂より高く上る。戻り値＝足す高さ（街の床から）
 function gnShipRock(u,v){const S=GNZ.SH,b=Math.abs(v-S.v);if(u<790||b>330||u>1300)return 0;const w=14*fbm(v/38,u/60,851,3)+7*Math.sin(v/19),e=(b/S.b)**2,x=u-868+w+26*Math.min(1.6,e);return (225+40*fbm(v/70,u/70,853,2))*Math.pow(smooth01(x/58),.7)*(1-smooth01((b-190)/130));}
 // 講堂の左右のかたまりが立つ、崖のくぼみ：中は0（街の床の高さ）、外は1（崖のまま）
 function gnBay(u,v){if(u<600||u>1100)return 1;return smooth01((Math.sqrt(Math.sqrt(((u-790)/150)**4+((v-45)/395)**4))-1)*2.6);}
-function garGround(x,z,h){const l=garL(x,z),u=l[0],v=l[1];if(u<-880&&u>-1430){/* 街へ上る街道の坂を、どこも9度までにならす */const w=(1-smooth01((Math.abs(v-garRoadV(u))-32)/150))*smooth01((u+1430)/50)*(1-smooth01((u+1010)/130));if(w>0)h+=(gnLv(u)-h)*w;}if(u<GNU0+30||u>1800||v<-1090||v>1190)return h;const q=gnAt(u,v);if(!q)return h;const d1=q[0],d2=q[1],s=q[3];const kk=smooth01((u+1010)/260);if(kk<=0)return h;
-  if(d1<=0){const e=smooth01((u+1010)/130);return h+(gnTown(u,v)+gnShipRock(u,v)-h)*e;}
+function garGround(x,z,h){const l=garL(x,z),u=l[0],v=l[1];if(u<-880&&u>-1430){/* 街へ上る街道の坂を、どこも9度までにならす */const dv=v-garRoadV(u),/* 右の段々畑の下は、道のわきまで谷を広げて畑が見えるようにする */A=dv>0?32+230*smooth01((u+1290)/250):32,w=(1-smooth01((Math.abs(dv)-A)/150))*smooth01((u+1430)/50)*(1-smooth01((u+1010)/130));if(w>0)h+=(gnFoot0(u,v)-h)*w;}if(u<GNU0+30||u>1800||v<-1090||v>1190)return h;const q=gnAt(u,v);if(!q)return h;const d1=q[0],d2=q[1],s=q[3];const kk=smooth01((u+1010)/260);if(kk<=0)return h;
+  const fe=gfAt(u,v)[0],fk=1-smooth01((-fe-4)/26);/* 段々畑の近くは、すそまで畑の高さをそのまま使う */
+  if(d1<=0){const e=Math.max(smooth01((u+1010)/130),fk);return h+(gnTown(u,v)+gnShipRock(u,v)-h)*e;}
   // 尾根と谷ひだ：山脈の斜面と同じように、大きなうねりに細かい筋を重ねる
   const g=Math.sin(s*.33+1.7*Math.sin(s*.09))*.6+Math.sin(s*.79+2)*.4,gl=Math.abs(fbm(s*.16+fbm(u/90,v/90,823,2)*1.6,d1/230,827,4)),HO=q[2]+(1-3.2*Math.abs(fbm(u/250,v/250,841,3)))*62-30;// gl＝斜面を下る溝、HO＝頂の線の山と切れこみ
-  if(d2<0){const t=d1/(d1-d2+1e-6),L=gnLv(u),bay=gnBay(u,v),H=L+((HO-L)*Math.pow(smooth01(t*1.25),.8)+(g*26-gl*95+14)*Math.sin(Math.min(1,t*1.1)*Math.PI)*Math.min(1,(HO-L)/160))*bay;return h+(Math.max(H,L+(d1*.25-1)*bay,L+gnShipRock(u,v))-h)*(d1<20&&u>-880?1:kk);}
+  if(d2<0){const t=d1/(d1-d2+1e-6),L=gnFoot0(u,v),bay=gnBay(u,v),H=L+((HO-L)*Math.pow(smooth01(t*1.25),.8)+(g*26-gl*95+14)*Math.sin(Math.min(1,t*1.1)*Math.PI)*Math.min(1,(HO-L)/160))*bay;return h+(Math.max(H,L+(d1*.25-1)*bay,L+gnShipRock(u,v))-h)*(d1<20&&u>-880?1:Math.max(kk,1-smooth01((-fe-8)/80)));}
   const w=(1-smooth01(d2/420))*kk;return w<=0?h:h+(HO+g*20*Math.exp(-d2/160)-gl*50*Math.exp(-d2/200)-h)*w;}
 // ---- 川 ----
 // 川の線：[u,v,岸の高さ]。岸の高さは、掘る前の地面を測って、下流へ必ず下がるようにならす
@@ -64,6 +70,7 @@ function gnRivers(){const q=gnInit();if(q.R||!MAP.rg||q.busy)return q.R;q.busy=1
 function garRvAt(u,v){if(!gnRivers())return null;const L=GNQ.C.get(Math.floor(u/20)*4096+Math.floor(v/20));let r=null,m=20;if(L)for(const[a,c,b,i]of L){const x=c[0]-a[0],y=c[1]-a[1],t=clamp(((u-a[0])*x+(v-a[1])*y)/(x*x+y*y||1),0,1),d=Math.hypot(u-a[0]-x*t,v-a[1]-y*t);if(d<m){m=d;r=[d,a[2]+(c[2]-a[2])*t,b,i+t];}}
   return r;}
 function garRiver(x,z,h){const l=garL(x,z),u=l[0],v=l[1];if(u<-1230||u>1240||v<-240||v>720||!GNQ||GNQ.busy)return h;const r=garRvAt(u,v);if(!GNQ.R)return h;
+  {const f=gfAt(u,v);if(f[0]>0)return gnTown(u,v);}/* 段々畑の中は、道と川のならしより畑の高さを優先する */
   if(r){const br=smooth01((garMainD(u,v)-GNZ.RW-1.6)/1.4),b=r[1]+(h-r[1])*smooth01((r[0]-8.5)/9);h=h+((b-GNZ.DP*(1-smooth01((r[0]-GNZ.W-.6)/2.6)))-h)*br;}
   for(const p of GNQ.P){const d=Math.hypot(u-p[0],v-p[1]);if(d<p[2]+14)h=Math.min(h,p[3]-GNZ.DP*(1-smooth01((d-p[2]-.6)/2.6))+(d>p[2]+4?(d-p[2]-4)*.6:0));}
   return h;}
@@ -79,11 +86,11 @@ function* garPlanG(){const q=gnInit();if(q.PL)return q.PL;gnRivers();const R=rng
   const X=[];LN.forEach((L,li)=>{L.cut=[];for(let i=0;i+1<L.p.length;i++){const a=L.p[i],b=L.p[i+1],e=q.C.get(Math.floor(a[0]/20)*4096+Math.floor(a[1]/20));if(e)for(const[c,d,bn]of e){const x1=b[0]-a[0],y1=b[1]-a[1],x2=d[0]-c[0],y2=d[1]-c[1],D=x1*y2-y1*x2;if(Math.abs(D)<1e-9)continue;const t=((c[0]-a[0])*y2-(c[1]-a[1])*x2)/D,w=((c[0]-a[0])*y1-(c[1]-a[1])*x1)/D;if(t>=0&&t<1&&w>=0&&w<1){const l=Math.hypot(x1,y1);X.push({u:a[0]+x1*t,v:a[1]+y1*t,a:Math.atan2(y1,x1),s:Math.abs(D)/l/Math.hypot(x2,y2),y:c[2]+(d[2]-c[2])*w,b:bn,li});}}}});
   const BR=[];for(const x of X.sort((a,b)=>b.s-a.s))if(x.s>.6&&LN[x.li].n==='lane'&&garMainD(x.u,x.v)>24&&BR.every(o=>Math.hypot(o.u-x.u,o.v-x.v)>85))BR.push(x);
   // 川の中と岸を通る所を切る。切れて短くなった道は消す
-  const S=[];for(const L of LN){yield;let c=[];const end=()=>{let l=0;for(let i=1;i<c.length;i++)l+=Math.hypot(c[i][0]-c[i-1][0],c[i][1]-c[i-1][1]);if(l>16)S.push({p:c,w:L.w,n:L.n});c=[];};for(const p of gnDens(L.p,3)){const r=garRvAt(p[0],p[1]),pd=GNQ.P.some(o=>Math.hypot(p[0]-o[0],p[1]-o[1])<o[2]+6);if(r&&r[0]<7.4||pd||gnFoot(p[0],p[1],8))end();else c.push(p);}end();}
+  const S=[];for(const L of LN){yield;let c=[];const end=()=>{let l=0;for(let i=1;i<c.length;i++)l+=Math.hypot(c[i][0]-c[i-1][0],c[i][1]-c[i-1][1]);if(l>16)S.push({p:c,w:L.w,n:L.n});c=[];};for(const p of gnDens(L.p,3)){const r=garRvAt(p[0],p[1]),pd=GNQ.P.some(o=>Math.hypot(p[0]-o[0],p[1]-o[1])<o[2]+6);if(r&&r[0]<7.4||pd||gnFoot(p[0],p[1],8)||gfIn(p[0],p[1],2.5))end();else c.push(p);}end();}
   // 家：道の両わきに、道を向けて並べる（通りの家ほど大きく高い）。残りの空き地にも小さな家
   const CL=new Map(),HC=new Map(),H=[],seg=(P,w)=>{for(const p of gnDens(P,3)){const k=Math.floor(p[0]/10)*4096+Math.floor(p[1]/10);let l=CL.get(k);if(!l)CL.set(k,l=[]);l.push(p[0],p[1],w);}};seg(MAIN,GNZ.RW);for(const s of S)seg(s.p,s.w/2);for(const P of q.R)seg(P,8.6);
   const free=(u,v,r)=>{for(let i=Math.floor((u-18)/10);i<=Math.floor((u+18)/10);i++)for(let j=Math.floor((v-18)/10);j<=Math.floor((v+18)/10);j++){const l=CL.get(i*4096+j);if(l)for(let k=0;k<l.length;k+=3)if((l[k]-u)**2+(l[k+1]-v)**2<(l[k+2]+r)**2)return false;}return true;};
-  const put=(u,v,an,l,w,big)=>{const rad=Math.min(l,w)/2+.5,RR=Math.hypot(l,w)/2;if(SD(u,v)>-RR-3||u<-985)return;for(const c of GNZ.SQ)if(Math.hypot(u-c[0],v-c[1])<c[2]+RR*.8)return;if(gnFoot(u,v,12))return;for(const p of q.P)if(Math.hypot(u-p[0],v-p[1])<p[2]+RR+3)return;if(!free(u,v,rad))return;
+  const put=(u,v,an,l,w,big)=>{const rad=Math.min(l,w)/2+.5,RR=Math.hypot(l,w)/2;if(SD(u,v)>-RR-3||u<-985)return;for(const c of GNZ.SQ)if(Math.hypot(u-c[0],v-c[1])<c[2]+RR*.8)return;if(gnFoot(u,v,12)||gfIn(u,v,RR+1.5))return;for(const p of q.P)if(Math.hypot(u-p[0],v-p[1])<p[2]+RR+3)return;if(!free(u,v,rad))return;
     const a=Math.floor(u/20),b=Math.floor(v/20),e=(l+w)/4;for(let i=-1;i<2;i++)for(let j=-1;j<2;j++){const L=HC.get((a+i)*4096+b+j);if(L)for(const o of L)if(Math.hypot(o[0]-u,o[1]-v)<(o[2]+e)*.98)return;}
     const g=[u,v,an,w,l,0,R()];g[5]=big?2+Math.floor(g[6]*2.6):g[6]<.34?1:g[6]<.82?2:3;H.push(g);const k=a*4096+b;let L=HC.get(k);if(!L)HC.set(k,L=[]);L.push([u,v,e]);};
   for(const[P,off,big]of[[MAIN,GNZ.RW,1]].concat(S.map(s=>[s.p,s.w/2,0]))){yield;const D=gnDens(P,3);for(let i=0;i+1<D.length;i++){const a=D[i],b=D[i+1],an=Math.atan2(b[1]-a[1],b[0]-a[0]);for(const sg of[-1,1])for(let row=0;row<3;row++){const l=rr(8,13.5)+big*3.5,w=rr(7.5,12)+big*2.5,o=off+w/2+1.4+row*13;put(a[0]-Math.sin(an)*o*sg,a[1]+Math.cos(an)*o*sg,an-sg*Math.PI/2+rr(-.09,.09),l,w,big&&!row);}}}
@@ -95,9 +102,9 @@ function* garPlanG(){const q=gnInit();if(q.PL)return q.PL;gnRivers();const R=rng
 // 岩や残骸を置かない所（街と、まわりの崖）
 function garKeep(x,z,r){if(!GRN.c)return false;const l=garL(x,z);if(l[0]<-1080||l[0]>1700||Math.abs(l[1])>1000)return false;const q=gnAt(l[0],l[1]);return !!q&&(q[0]<r+10||q[1]<r+50&&l[0]>-1000);}
 function garIn(x,z,m){if(!GRN.c)return false;const l=garL(x,z);if(l[0]<-1010||l[0]>1000||Math.abs(l[1])>460)return false;const q=gnAt(l[0],l[1]);return !!q&&q[0]<(m||0);}
-// 0＝通れる、1＝家並み、2＝崖、3＝講堂の船
+// 0＝通れる、1＝家並み、2＝崖、3＝講堂の船、4＝段々畑
 function garBlk(x,z,hw){if(!GRN.c)return 0;const l=garL(x,z),u=l[0],v=l[1];if(u<-985||u>1600||v<-900||v>900)return 0;const q=gnAt(u,v);if(!q)return 0;const d1=q[0],d2=q[1];if(d1>0)return d2<60&&(d1>(u<-800?26:3))?2:0;
-  const m=Math.min(hw||0,7.5);if(garMainD(u,v)<=11.5-m)return 0;const s=GNZ.SQ.length-1;for(let i=0;i<=s;i++){const e=GNZ.SQ[i];if(Math.hypot(u-e[0],v-e[1])<e[2]-1-m)return 0;}return u>700&&gnFoot(u,v,14)?3:1;}
+  const m=Math.min(hw||0,7.5);if(garMainD(u,v)<=11.5-m)return 0;const s=GNZ.SQ.length-1;for(let i=0;i<=s;i++){const e=GNZ.SQ[i];if(Math.hypot(u-e[0],v-e[1])<e[2]-1-m)return 0;}return u>700&&gnFoot(u,v,14)?3:gfIn(u,v,3)?4:1;}
 function garHit(x,z){return garBlk(x,z)>0;}
 function garAt(x,z){return !!GRN.c&&garIn(x,z,0)&&garL(x,z)[0]>-960&&!garBlk(x,z,7.5);}
 // 家並みの中に車両がいたら（前の旅のセーブなど）、中央の道の上へ出す
@@ -105,4 +112,4 @@ function garOut(){if(!GRN.c||typeof VEH==='undefined'||!garHit(VEH.x,VEH.z))retu
 // 地面の種類：街の中＝4、まわりの崖＝6（山脈と同じ岩）、それ以外＝0
 function garSurf(x,z){const l=garL(x,z);if(l[0]<-1000||l[0]>1700||l[1]<-1080||l[1]>1180)return 0;const q=gnAt(l[0],l[1]);if(!q)return 0;if(q[0]<=0)return 4;return q[1]<120&&l[0]>-900+100*fbm(l[0]/60,l[1]/60,831,2)?6:0;}
 // 街の土の色（ふちは崖の岩の色へなじませる。段の急な所は土の濃い色）
-function garCol(x,z,base){const l=garL(x,z);if(l[0]<-1000||l[0]>1000||Math.abs(l[1])>470)return base;const q=gnAt(l[0],l[1]);if(!q||q[0]>0)return base;const n=fbm(x/60,z/60,833,3),m=fbm(x/17,z/17,835,2);let c=lerp3([188,142,98],[212,170,122],clamp(.5+n*.9+m*.35,0,1));c=lerp3(c,[150,108,76],smooth01((q[0]+22+n*18)/22)*.7);return lerp3(base,c,smooth01((l[0]+1000)/140));}
+function garCol(x,z,base){const l=garL(x,z);if(l[0]<-1000||l[0]>1000||Math.abs(l[1])>470)return base;const q=gnAt(l[0],l[1]);if(!q||q[0]>0)return base;const n=fbm(x/60,z/60,833,3),m=fbm(x/17,z/17,835,2);let c=lerp3([188,142,98],[212,170,122],clamp(.5+n*.9+m*.35,0,1));c=lerp3(c,[150,108,76],smooth01((q[0]+22+n*18)/22)*.7);{const f=gfAt(l[0],l[1])[0];if(f>-10)c=lerp3(c,[158,146,82],smooth01((f+10+m*8)/14)*.8);}return lerp3(base,c,smooth01((l[0]+1000)/140));}
