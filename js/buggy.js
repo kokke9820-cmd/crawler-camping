@@ -368,9 +368,9 @@ const bgSeatBtns=()=>bgOn()?SEP('バギーの席')+Object.keys(BGS).map(k=>itemB
 const BGSMP={bug1:{L:4,W:1,b:'',rm:[2,2],col:'#a8532c',s:[['bgseat',2,0]],e:['i4',0,0,0],T:[[3,.8,.24,.3,'slick','silver'],[0,.94,.42,.22,'desert','silver']],o:{bgw:'low'}},
   bug2:{L:5,W:2,b:'',rm:[3,3],col:'#b5532e',s:[['bgseat',3,0],['bgseat2',3,1]],e:['boxer',0,0,0],T:[[4,.86,.28,.16,'military','silver'],[0,1,.48,.06,'desert','silver']],o:{}},
   bug3:{L:5,W:2,b:'sand',rm:[2,2],col:'#4a6c8c',s:[['bgseat',2,0],['bgseat2',2,1]],e:['boxer',0,0,0],T:[[4,.86,.2,.18,'slick','spoke'],[0,1.1,.56,.06,'paddle','dish']],o:{}},
-  bug4:{L:7,W:2,b:'big',rm:[3,4],col:'#6f7c5a',s:[['bgseat',4,0],['bgseat2',4,1],['bgseat2',3,0],['bgseat2',3,1]],e:['boxer',0,0,0],T:[[6,1.12,.4,.2,'mud','lug'],[1,1.18,.46,.16,'mud','lug']],o:{}},
-  bug5:{L:5,W:3,b:'trail',rm:[2,3],col:'#8a6f42',s:[['bgseat',3,0],['bgseat2',3,2]],e:['v8',0,0,1],T:[[4,1.3,.46,.06,'mud','hole'],[0,1.3,.46,.06,'mud','hole']],o:{}},
-  bug6:{L:4,W:2,b:'tub',rm:[2,2],col:'#7d8f86',s:[['bgseat',2,0],['bgseat2',2,1]],e:['boxer',0,0,0],T:[[3,.8,.3,-.08,'military','dish'],[0,.92,.44,-.1,'desert','dish']],o:{}},
-  bug7:{L:8,W:3,b:'big',rm:[3,5],col:'#a58d66',s:[['bgseat',5,0],['bgseat2',5,2],['bgseat2',4,0],['bgseat2',4,2]],e:['v8',0,0,1],T:[[7,1.36,.46,.1,'military','lug'],[1,1.42,.54,.06,'military','lug']],o:{bgt:'rack',bgs:'nerf'}}};
+  bug4:{L:7,W:2,b:'big',rm:[3,4],col:'#6f7c5a',s:[['bgseat',4,0],['bgseat2',4,1],['bgseat2',3,0],['bgseat2',3,1]],e:['boxer',0,0,0],T:[[6,1.12,.4,.36,'mud','lug'],[1,1.18,.46,.16,'mud','lug']],o:{}},
+  bug5:{L:5,W:3,b:'trail',rm:[2,3],col:'#8a6f42',s:[['bgseat',3,0],['bgseat2',3,2]],e:['v8',0,0,1],T:[[4,1.3,.46,.38,'mud','hole'],[0,1.3,.46,.16,'mud','hole']],o:{}},
+  bug6:{L:4,W:2,b:'tub',rm:[2,2],col:'#7d8f86',s:[['bgseat',2,0],['bgseat2',2,1]],e:['boxer',0,0,0],T:[[3,.8,.3,.18,'military','dish'],[0,.92,.44,0,'desert','dish']],o:{}},
+  bug7:{L:8,W:3,b:'big',rm:[3,5],col:'#a58d66',s:[['bgseat',5,0],['bgseat2',5,2],['bgseat2',4,0],['bgseat2',4,2]],e:['v8',0,0,1],T:[[7,1.36,.46,.36,'military','lug'],[1,1.42,.54,.14,'military','lug']],o:{bgt:'rack',bgs:'nerf'}}};
 function bgSample(k){const S=BGSMP[k];SIZES.C={name:'自由',L:S.L,W:S.W,base:0};setSize('C',false);svReset();newLevels();items=[];rect(0,S.rm[0],0,S.rm[1],S.W-1,1);Object.assign(CFG,{frm:'bug',col:S.col,cabf:null,railOn:false,marker:false,acc:{ant:false,boxes:false,grille:false,lights:false,pipes:false},
     tires:{on:true,t:'desert',P:S.T.flatMap(([i,d,w,o,t,hb])=>[-1,S.W].map(j=>({i,j,d,w,o,t,hb}))),lift:0,hb:'dish'},engines:[{t:S.e[0],i:S.e[1],j:S.e[2],r:S.e[3]}]},S.b?{bgb:S.b}:{},S.o);for(const [t,i,j] of S.s)items.push({id:nextId++,t,i,j,r:1,lv:0});rebuildOcc();}
