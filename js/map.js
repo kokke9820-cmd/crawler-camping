@@ -1651,7 +1651,7 @@ function* klzParts(c){const R=rng(7801),Y=c.h+KLZH,F=[],EMF=[],D=KLZ.D;
       else if(kind==='i')k=mix('#c8804e','#dc9a62',rr);else if(kind==='b')k=mix('#b88e68','#c89c74',rr);else{k=mix('#d89a64','#e4ac74',rr);if(sl>0.12)k=mul(k,0.9);}
       k=mul(k,0.95+R()*0.08);face([A,E,C].map(p=>p.slice(0,3)),k,[A[0],y-40,A[2]]);face([A,C,B].map(p=>p.slice(0,3)),k,[A[0],y-40,A[2]]);}}
   // ================= 塔・家・広場・金網・バリケード（形は js/klazo-town.js） =================
-  const TL={face,efc,beam,cyl,ring,gh,mix,mul},FY=-D+1,PLN=(yield*klzPlanG());hsBegin(c);(yield*kzTower(c,TL));(yield*kzHouses(c));(yield*kzPlaza(c,TL));(yield*kzFence(c,TL));hsEnd(c);
+  const TL={face,efc,beam,cyl,ring,gh,mix,mul},FY=-D+1,PLN=(yield*klzPlanG());hsBegin(c);(yield*kzTower(c,TL));(yield*kzHouses(c));(yield*kzPlaza(c,TL));(yield*kzFence(c,TL));(yield*kzMoat(c));hsEnd(c);
   // 底の不思議な磁場（うす紫の光の輪）と底の小屋・機械
   {const N=96;let y=FY;for(const[r0,r1]of[[196,204],[232,236]])for(let i=0;i<N;i++){y=-D+2*Math.floor(r0/45)-1.6;if(r0>200&&i%3===0)continue;const a0=i/N*6.2832,a1=(i+1)/N*6.2832;efc([[Math.cos(a0)*r0,y,Math.sin(a0)*r0],[Math.cos(a1)*r0,y,Math.sin(a1)*r0],[Math.cos(a1)*r1,y,Math.sin(a1)*r1],[Math.cos(a0)*r1,y,Math.sin(a0)*r1]],'#a888f0',[0,y-5,0]);}
     for(let i=0;i<40;i++){const a=R()*6.2832,r=185+R()*60,x=Math.cos(a)*r,z=Math.sin(a)*r,h=3+R()*7,w=1+R()*1.5;y=gh(x,z)-2.5;efc([[x-w,y,z],[x+w,y,z],[x,y+h,z]],'#c0a8ff',[x,y-5,z]);efc([[x,y,z-w],[x,y,z+w],[x,y+h,z]],'#c0a8ff',[x,y-5,z]);}} // 底の不思議な磁場：うす紫の光の輪と、地面から突き出た光る結晶

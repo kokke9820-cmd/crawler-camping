@@ -128,7 +128,7 @@ function ecCount(o,gear){const R={},add=(k,n,p,nm)=>{if(!n||!p)return;const e=R[
   (o.S||[]).forEach(m=>m.forEach(([,v])=>{if(v&&v.wa)for(const b of v.wa)for(const id of b||[])if(WARM[id]&&WARM[id].cat==='rack')add('rackw',1,EC.cargo.rack,'ケースの棚');}));
   if(gear){const p=Math.round((EC.gear[gear[0]]||1500)+Math.max(0,gear[1]-350)*EC.gearT);R['g:'+gear[0]]=[1,Math.round(p/100)*100,'足回り'];}
   return R;}
-const ecGear=()=>{const g=STATS.gear||mvGear();return[mvKind(),g.cap];};
+const ecGear=()=>{const g=STATS.gear||mvGear();return[wlOn()?'leg':mvKind(),g.cap];};
 const ecNow=()=>ecCount({items,L,W,LV,HM:HMASK,A:ARM.map(m=>[...m]),S:SKIN.map(m=>[...m]),CFG},ecGear());
 const ecTotal=R=>Object.values(R).reduce((a,e)=>a+e[0]*e[1],0);
 // 前に払った姿との差：[{名前,数（減った物はマイナス）,お金（払うのがプラス）}]

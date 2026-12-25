@@ -16,6 +16,8 @@ const MVG={
   leg:{n:'脚',eff:.80,sc:[100,100,92,88,80],vt:34,R:[5,5,6,7,10],T:.7,stop:.35,pv:1.2,tn:1,sp:.3,cs:[48,48,46,34,28],slip:.15,bl:.3},
   biped:{n:'二足',eff:.90,sc:[190,180,105,95,72],vt:50,R:[2.5,4,11.5,14.5,21],T:.8,stop:.45,pv:1.5,tn:1.1,sp:.38,cs:[40,40,38,27,20],slip:.2,bl:.4},
   bipedT:{n:'履帯の足の二足',eff:.90,sc:[190,180,102,95,70],vt:50,R:[2.5,4,12.5,13.5,21],T:.8,stop:.5,pv:1.2,tn:1,sp:.5,cs:[34,34,31,26,20],slip:.35,bl:.55}};
+// 足先が車輪の脚（作者の指示 2026-12-25）：平地は車輪で走り（lroll＝タイヤと同じ数字）、タイヤで進めない所は脚で歩く（lwalk＝ふつうの多脚と同じ数字で、速さだけ sk 倍に落とす）。切り替えは js/wheel-leg.js
+MVG.lroll=Object.assign({},MVG.tire,{n:'車輪の脚（車輪で走行）',pv:1});MVG.lwalk=Object.assign({},MVG.leg,{n:'車輪の脚（脚で歩行）',sk:.8});
 // 1tあたりの馬力をゆるめる。重い・非力な車両ほど大きく底上げするが、馬力を足す・軽くするほど速い関係は残る
 const MVP0=14,mvHpt=p=>p<=0?0:p>=MVP0?p:MVP0*Math.pow(p/MVP0,TN.drvW);
 // 速さを上げる割合（作者の指示 2026-12-25「速度だけは大きく変えたい。二輪車で100キロ以上、四輪車でも90キロ出るくらいの方が走っている感じがある」）。力を何倍かにして解く。燃料は、元の力で同じ距離を走ったのと同じだけ使う
@@ -24,7 +26,7 @@ const mvTop=(x,c)=>x/Math.sqrt(1+(x/c)**2);
 // 車体の形（作者が選択 2026-12-25「3にします」：細かい形は風、全体の体つきは安定）。形を測るのは js/shape.js。測る前は、幅と階数からの見当を使う
 let mvShape=()=>null;
 // 安定で決まる速さの上限(km/h)＝MVST[足回り]×(.33+.64×足回りの幅の半分÷正面から見た形のまん中の高さ)。近づくほど伸びにくい。二輪・トライクは下の mvTall で決める
-const MVST={tire:180,tri:125,track:125,leg:120,biped:180,bipedT:180};
+const MVST={tire:180,tri:125,track:125,leg:120,biped:180,bipedT:180,lroll:180,lwalk:120};
 const mvStab=(v,c)=>v/Math.pow(1+Math.pow(v/c,4),.25);
 // 二輪・トライクは、背が高いほどバランスが悪くなって遅い（作者の指示 2026-12-25「高さ次第でバランスの悪化を見て速度を落とす」）。返すのは速さの倍率
 // 形のまん中の高さ1.3m・重心の高さ0.95mまでは影響なし（見本の二輪は全部この中）。トライクは車輪の幅が広いほど高くまでよい
@@ -35,12 +37,13 @@ const mvAir=(P,x,k)=>{let v=Math.min(P/x,Math.cbrt(P/k));for(let i=0;i<7;i++)v-=
 const MVMAN=.08; // またがって乗る人1人の重さ(t)
 const mvMen=()=>cyKind()&&cyOpen()?Math.min(crew.length,cySeats().length)*MVMAN:0;
 const mvTri=()=>tireMode()&&tireCfg().t==='tritrk';
-const mvKind=()=>mvTri()?'tri':cyKind()||mobKind(),mvWheel=k=>k==='tire'||k==='tri'||k==='two'||k==='three';
+let wlRoll=()=>true; // 車輪の脚が、いま車輪で走っているか（js/wheel-leg.js）
+const mvKind=()=>mvTri()?'tri':cyKind()||(wlOn()?wlRoll()?'lroll':'lwalk':mobKind()),mvWheel=k=>k==='tire'||k==='tri'||k==='two'||k==='three';
 // 足回りの重さ(t)・地面に着く広さ(㎡)・支えられる重さ(t)
 function mvGear(){let wt=0,area=0,cap=0;try{const k=mvKind();
   if(k==='track'){for(const R of TK.rows||[])for(const u of R.units){const A=Math.abs(u.spr.x-u.idl.x)*R.tw;area+=A;wt+=A*.6*(u.rw||CFG.wr||.36)/.36;cap+=A*25;}}
   else if(mvWheel(k)){const t=k==='tri';for(const q of tirePts()){const d=q.R*2,w=q.w;wt+=d*d*w*(t?.5:.35);area+=d*w*(t?.7:.25);cap+=d*d*w*(t?6:7);}}
-  else{const G=legGeom(),n=G.pts.length,f=G.f;wt=3*Math.pow(f,2.2)*n;area=f*f*(k==='bipedT'?2.5:1)*n;cap=30*f*f*(k==='leg'?1:1.3)*n;}}catch(e){}
+  else{const G=legGeom(),n=G.pts.length,f=G.f;wt=3*Math.pow(f,2.2)*n;area=f*f*(k==='bipedT'?2.5:1)*n;cap=30*f*f*(k==='leg'||k==='lroll'||k==='lwalk'?1:1.3)*n;}}catch(e){}
   wt*=ltFrame()?1:WTK.gear;return{wt,area:Math.max(.1,area),cap:Math.max(.1,cap)};}
 {const _c=calcStats;calcStats=function(){const r=_c.apply(this,arguments);if(STATS){const g=mvGear();STATS.gear=g;STATS.men=mvMen();STATS.weight=(STATS.weight||0)+g.wt+STATS.men;}return r;};}
 // 乗り越えられる凹凸（段差）の高さ(m)
@@ -49,7 +52,7 @@ function mvGear(){let wt=0,area=0,cap=0;try{const k=mvKind();
 const MVSWING=2*Math.sin(25*Math.PI/180);
 function mvLong(){if(!tireMode()||typeof bgOn!=='function'||!bgOn())return 0;let e=9,rm=0;try{const d=bgDim();for(const q of tirePts()){rm=Math.max(rm,q.R);if(q.under)return 0;const X=q.x*FRONT,z=q.s*q.zc-q.w/2+Math.min(.09,q.w*.25),fr=X>(d.xc0+d.xc1)/2;
     const arm=fr?z-bgHf(d,X):Math.hypot(Math.min(1.18,d.xc0-X+.04),z-Math.min(d.hb,bgHf(d,X+1)));e=Math.min(e,arm*MVSWING*suspK()-.75*q.R);}}catch(x){return 0;}return rm?clamp(e,0,rm*.65):0;}
-{const _s=mobStepCap;mobStepCap=function(){if(mvTri()){let r=.4;for(const q of tirePts())r=Math.max(r,q.R);return r*.7;}if(cyKind()){let r=9;for(const q of tirePts())r=Math.min(r,q.R);return r*1.15;}return _s()+mvLong();};}
+{const _s=mobStepCap;mobStepCap=function(){if(mvTri()){let r=.4;for(const q of tirePts())r=Math.max(r,q.R);return r*.7;}if(cyKind()){let r=9;for(const q of tirePts())r=Math.min(r,q.R);return r*1.15;}if(wlOn()&&wlRoll()){const G=legGeom();return(G.fh||.4)*(G.toeS||1)*1.15;/* 脚がばねの代わりに上下するので、バギーと同じ割合 */}return _s()+mvLong();};}
 // 依頼で預かっている荷の重さ(t)
 function mvJobWt(){try{const u=jobUse();return u.big*CAPX.box+u.small+u.liquid*.9+(u.rad||0);}catch(e){return 0;}}
 // 地面の種類を5つに分ける。k は同じ分類の中での走りにくさの差
@@ -76,7 +79,7 @@ function mvState(load){if(load==null)load=invWeight()+mvJobWt();const hp=engineP
   M.bump=h=>h<=0?1:1-G.bl*Math.pow(Math.min(1,h/step),.8);
   // o＝画面で「風で」「背の高さで」遅くなる分を出すときだけ使う（1＝風の抵抗が半分で安定なし、2＝安定なし）
   M.v=(c,d,h,m,o)=>{if(!engList().length)return 0;if(M.crawl)return 3*om;d=d||0;const up_=Math.max(0,d),P=M.P(up_),r=M.R(c,m),x=Math.max(r*.7,r+G.sp*Math.sin(d*Math.PI/180));
-    let v=mvAir(P,x,(o===1?.5:1)*M.D/w);if(G.sc[c])v=mvTop(v,G.sc[c]*(d<0?1.1:1));if(!o)v=(M.cap2?mvStab(v,M.cap2):v)*M.tall;
+    let v=mvAir(P,x,(o===1?.5:1)*M.D/w);if(G.sc[c])v=mvTop(v,G.sc[c]*(d<0?1.1:1));if(!o)v=(M.cap2?mvStab(v,M.cap2):v)*M.tall*(G.sk||1);
     return Math.max(om>0?1:0,v*(1-G.slip*Math.min(1,up_/G.cs[c])**2)*M.bump(h||0)*om);};
   // 加速と止まる強さ（km/h毎秒）。重い車両ほど、力があってもゆっくり
   M.pull=(v,top)=>clamp(3.4*Math.sqrt(hpt*low)*Math.pow(up,.4),6,55)*(G.D?1.1:1.45/G.T/(1+w/500))*(1.05-Math.pow(clamp(v/Math.max(1,top),0,1),1.5));
@@ -114,7 +117,7 @@ mobBlock=function(nx,nz,dir){if(!dir)return null;const ex=Math.cos(VEH.h)*dir,ez
   if(road){const g=hl+16;grade=Math.min(grade,Math.atan((groundH(nx+ex*g,nz+ez*g)-groundH(nx-ex*g,nz-ez*g))/(2*g))*180/Math.PI);}
   // 車体の高さ・長さ・荷の偏りでの増減は今までどおり（mobLimits の坂÷装置の値）
   // 脚は胴体を水平に保てるので、増減は3割5分だけ
-  let bal=mobLimits().slope/MOB[mobKind()].slope;if(M.k==='leg'||M.k==='biped')bal=1-(1-bal)*.35;const lim=M.G.cs[s.c]*TN.drvC*bal,pw=M.pow(s.c,s.k);
+  let bal=mobLimits().slope/MOB[mobKind()].slope;if(M.k==='leg'||M.k==='biped'||M.k==='lroll'||M.k==='lwalk')bal=1-(1-bal)*.35;const lim=M.G.cs[s.c]*TN.drvC*bal,pw=M.pow(s.c,s.k);
   if(grade>Math.min(lim,pw))return{k:'slope',grade,lim:Math.min(lim,pw),pw:pw<lim,s:s.c};
   // 大きな凹凸：乗り越えられる高さを超える所へは進めない（道の上では遅くなるだけ。抜け出す向きへは動ける）
   if(!road){const h=mvRough(nx,nz,dir);if(h>M.step&&h>mvRough(VEH.x,VEH.z,dir)+.002)return{k:'bump',h};}

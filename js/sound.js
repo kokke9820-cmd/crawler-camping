@@ -62,7 +62,7 @@ function sndMix(N,S,at){const T=at==null?N.ac.currentTime:at,V=SND.vol,sq=v=>v*v
   go(N.dS.playbackRate,(N.rec.engine?.9+(rev-.62)*.6:rev)*big*TN.auEp,.22);go(N.dF.frequency,560+900*S.ld+900*u,.15);go(N.dG.gain,run*(1-S.el)*(.34+.22*S.ld+.14*u)*(N.rec.engine?SNDK.engine:1),.2);
   const wh=(90+330*u+70*S.ld)*big*TN.auEp;N.wO.forEach((o,i)=>go(o.frequency,wh*[1,1.503][i],.3));go(N.wG.gain,run*S.el*(.035+.05*u+.03*S.ld),.25);
   // 足回りと地面
-  const trk=S.kn==='track'||S.kn==='tri'||S.kn==='bipedT',leg=S.kn==='leg'||S.kn==='biped',mv=Math.min(1,v/2.5),soft=S.sf===3||S.sf===4;
+  const trk=S.kn==='track'||S.kn==='tri'||S.kn==='bipedT',leg=S.kn==='leg'||S.kn==='lwalk'||S.kn==='biped',mv=Math.min(1,v/2.5),soft=S.sf===3||S.sf===4;
   go(N.tS.playbackRate,N.rec.track?clamp(.8+v/60,.8,1.3):clamp(.55+v/22,.5,1.7),.15);go(N.tF.frequency,(soft?1100:S.sf===0?3600:2600)+v*40,.2);go(N.tG.gain,trk?mv*(.1+.16*Math.min(1,v/25))*(soft?.6:1)*TN.auTr*(N.rec.track?SNDK.track:1):0,.12);
   go(N.rF.frequency,(S.sf===2?1300:S.sf===1?850:S.sf===0?600:420)+v*14,.2);go(N.rG.gain,(leg?.25:1)*mv*(.1+.3*Math.min(1,v/30))*(S.sf===2?1.3:1),.15);
   // 風と砂：ゆっくり強くなったり弱くなったりする。車内では小さくこもる
@@ -81,7 +81,7 @@ function sndHit(b,to,v,r){const N=SND.N,s=N.ac.createBufferSource(),g=N.ac.creat
 let sndLeg=0;
 function sndTick(now){const N=SND.N;if(!N||N.ac.state!=='running'||now-SND.t<80)return;const dt=Math.min(.3,(now-SND.t)/1000);SND.t=now;try{sndSwap(N);const S=sndState();sndMix(N,S);
     // 脚の足音：進んだ分だけ踏む（速くても1秒に5回まで）
-    if(S.on&&!S.stop&&(S.kn==='leg'||S.kn==='biped')&&S.sp>.3){sndLeg+=dt*Math.min(5,1+S.sp*.22);if(sndLeg>=1){sndLeg%=1;const soft=S.sf>=3;sndHit(N.B.step,N.eng,(soft?.3:.45)*(.85+Math.random()*.3),clamp(1.15-.05*Math.log2(1+(STATS.weight||10)/10),.6,1.1)*(.95+Math.random()*.1));}}
+    if(S.on&&!S.stop&&(S.kn==='leg'||S.kn==='lwalk'||S.kn==='biped')&&S.sp>.3){sndLeg+=dt*Math.min(5,1+S.sp*.22);if(sndLeg>=1){sndLeg%=1;const soft=S.sf>=3;sndHit(N.B.step,N.eng,(soft?.3:.45)*(.85+Math.random()*.3),clamp(1.15-.05*Math.log2(1+(STATS.weight||10)/10),.6,1.1)*(.95+Math.random()*.1));}}
   }catch(e){if(!SND.err){SND.err=e;console.error('音',e);}}}
 /* ---- 始める：最初に押したとき。ほかの画面へ移ったら止める ---- */
 function sndWake(){if(!SND.on)return;try{if(!SND.ac){const A=window.AudioContext||window.webkitAudioContext;if(!A)return;SND.ac=new A();}if(!SND.N&&SNDA)SND.N=sndBuild(SND.ac);if(SND.ac.state!=='running'&&!document.hidden)SND.ac.resume().catch(()=>{});}catch(e){SND.err=e;}}
