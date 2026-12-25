@@ -17,6 +17,8 @@
  "cycle.js → MVW（drive.js）",
  "cycle.js → hubTire（vehicle-late.js）",
  "cycle.js → mvSurf（drive.js）",
+ "front-swap.js → W4F（vehicle-late.js）",
+ "front-swap.js → w4Front（vehicle-late.js）",
  "furn-detail.js → v0（paint-cat.js）",
  "game.js → EC_TOWN（econ.js）",
  "game.js → EC（econ.js）",
