@@ -9,7 +9,7 @@
 afterLoad(()=>{const _a=cbAnalyze;cbAnalyze=function(){const V=_a.apply(this,arguments),N=[];
   for(const e of VS.rot||[]){if(!e.bgw)continue;const {B,P,M}=e.bgw,[nm,k]=BGWN[B.s],dx=M[0]-P[0],dz=M[2]-P[2],l=Math.hypot(dx,dz)||1;
     const nx=Math.abs(P[0])/V.hl,nz=Math.abs(P[2])/V.hw,c={key:'bg'+(B.id!=null?B.id:'k'+-e.id),name:nm,kind:'weap',pos:[P[0],M[1],P[2]],hp:40,zone:Math.max(nx,nz)<.55?'T':nx>=nz?(Math.sign(P[0])*V.front>0?'F':'B'):cbSide(P[2],V.front),
-      st:WSTAT[k],sk:1,base:[dx/l,0,dz/l],rotId:e.id,reach:l,arc:Math.PI,surf:1,drv:1};
+      st:WSTAT[k],sk:1,base:[dx/l,0,dz/l],rotId:e.id,reach:l,arc:Math.PI,surf:1};
     V.comps.push(c);V.weaps.push(c);N.push(c);V.maxR=Math.max(V.maxR,c.st.r);}
   if(N.length){const S=VS;try{VS=Object.assign({},S,{bk:(S.bk||[]).map(bkStill)});wpnOcclude({weaps:N});}catch(e){console.warn(e);}finally{VS=S;}}
   return V;};});

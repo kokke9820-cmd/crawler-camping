@@ -4,7 +4,7 @@
    ・BGWN＝武器の付いた部品：[武器の名前, 強さと値段の手本（WSTAT と ITEMS の名前）]。強さも値段も、同じ種類の武装と同じ
    ・動く部分の印 gw を、部品（p.gw）か面（f.gw）に付ける。機銃は描く所（js/buggy-detail3.js の X.gun）、塔は下の BGGT で付ける
      ブロックの形そのもの（VS_BK）には動く部分も残し、選ぶ・寸法・浮きの調べは今までどおり。絵にするときだけ、止まった部分（bkStill）と回る部分（WPNROT）に分ける
-   ・バギーの中は火器管制席を置けないので、この武器だけは運転席から2門まで撃てる（w.drv。js/vehicle.js の cbCtrl）。ほかの武装の「1席で2門」は変えない */
+ */
 const BGWN={bg_b_hull:['塔の大砲','cannon'],bg_fc_snout:['鼻の上の機銃','rws'],bg_b_farm:['背負いの上の機銃','rws']};
 const bgGuns=bk=>(Array.isArray(bk)?bk:[]).filter(B=>B&&BGWN[B.s]),bkStill=p=>p.gst||p;
 // 絵1の塔：車体の上面より上で、塔の広さの中にある面と、前へ長く出る砲身

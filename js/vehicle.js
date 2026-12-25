@@ -1754,9 +1754,9 @@ function calcStats(){
        const vl=VLINK.get(cur);if(vl)for(const e of vl)if(!seen[e.to]){seen[e.to]=1;q.push(e.to);}}
      for(let k=0;k<NLV;k++){let has_=false,ok=false;for(let j=0;j<W;j++)for(let i=0;i<L;i++){if(!walkable(k,i,j))continue;if(k>0&&surf(k,i,j)===3&&!items.some(o=>o.lv===k))continue;has_=true;if(seen[NID(k,i,j)])ok=true;}
        if(has_&&!ok)unreach.push(k);}}}
-  // 火器管制：火器は火器管制席（部屋の中）からまとめて操作する。1席で2門まで。席が多いほど補正が付く
-  const WEAP=Object.keys(ITEMS).filter(k=>ITEMS[k].tab==='武装');let weapons=items.filter(o=>WEAP.includes(o.t)).length;ARM.forEach(m=>m.forEach(v=>{if(v.st==='sponson')weapons++;}));if(CFG.arms&&Array.isArray(CFG.arms.P))weapons+=CFG.arms.P.filter(p=>['gatling','cannon','missile'].includes(p.k)).length;if(Array.isArray(CFG.bs))weapons+=CFG.bs.filter(isWpnS).length;const drvW=bgGuns(CFG.bk).length;weapons+=drvW;
-  const seats=items.filter(o=>o.t==='gunner').length,ctrl=Math.min(weapons,seats*2+Math.min(2,drvW));
+  // 火器管制：火器は席がなくても撃てる。火器管制席は1席で2門まで受け持ち、遠くの命中率を保つ。席が多いほど補正が付く
+  const WEAP=Object.keys(ITEMS).filter(k=>ITEMS[k].tab==='武装');let weapons=items.filter(o=>WEAP.includes(o.t)).length;ARM.forEach(m=>m.forEach(v=>{if(v.st==='sponson')weapons++;}));if(CFG.arms&&Array.isArray(CFG.arms.P))weapons+=CFG.arms.P.filter(p=>['gatling','cannon','missile'].includes(p.k)).length;if(Array.isArray(CFG.bs))weapons+=CFG.bs.filter(isWpnS).length;weapons+=bgGuns(CFG.bk).length;
+  const seats=items.filter(o=>o.t==='gunner').length,ctrl=Math.min(weapons,seats*2);
   const fire={seats,weapons,ctrl,bonus:seats?Math.min(40,(seats-1)*10)+(weapons&&ctrl>=weapons?5:0)+Math.round(10*jobE('gunner')):0,rate:weapons?ctrl/weapons:0};
   // 積載：コンテナの数が積める量。大型（コンテナ級）はクレーンが無いと積めない
   const CR={crane:[20,1.0],kcrane:[8,1.2],tcrane:[15,1.0],gcrane:[6,1.4],pcrane:[30,0.8],dcrane:[10,1.7],tower:[25,1.0],derrick:[35,0.7],aframe:[40,0.6],luffer:[30,0.9],...CKLIFT};
@@ -1798,8 +1798,8 @@ function renderSide(){
   if((s.cargo.drills||s.cargo.arms)&&!s.cargo.bulk)warns.push('鉱石箱がないので、袋に'+s.cargo.bag+'tしか積めません（「積荷」の鉱石箱か、「採掘」の鉱石ホッパーを置きましょう）');
   if(s.cargo.drills&&s.cargo.outr<2*s.cargo.drills)warns.push(`アウトリガーが足りず、掘る速さが落ちています（ドリル1基に2基が目安。いま${s.cargo.outr}基）`);
   if(s.cargo.bulk&&!s.cargo.hoppers&&!s.cargo.cranes)warns.push('鉱石を積み下ろしするコンベア（鉱石ホッパー）かクレーンがありません');
-  if(s.fire.weapons&&!s.fire.ctrl)warns.push('火器を操作する火器管制席がありません（持ち場のタブ）');
-  else if(s.fire.ctrl<s.fire.weapons)warns.push(`火器管制席が足りません（${s.fire.seats}席で操作できるのは${s.fire.ctrl}門まで。火器は${s.fire.weapons}門）`);
+  if(s.fire.weapons&&!s.fire.ctrl)warns.push('火器管制席がないので、火器は撃てますが、遠くの相手への命中率が半分になります（席は「持ち場」のタブ）');
+  else if(s.fire.ctrl<s.fire.weapons)warns.push(`火器管制席が受け持てるのは${s.fire.ctrl}門までです。残りの${s.fire.weapons-s.fire.ctrl}門も撃てますが、遠くの相手への命中率が半分になります`);
   for(const k of s.unreach)warns.push(`${LVNAME(k)}へ行く手段がありません（階段・昇降機・扉・ハッチ）`);
   const vis=VIS.v||0,spd=Math.round(vehSpeed());const E=s.eng||{n:0,hp:0,hpNow:0,gen:0,tow:0};
   if(!E.n)warns.push('エンジンがありません。外観の「車体」→「エンジン」で車体の下に置けます');
@@ -1817,7 +1817,7 @@ function renderSide(){
   <div class="row"><span>燃料</span><b>${qtyS('fuel',INV.fuel||0)} / ${qtyS('fuel',fuelCap())}${typeof fuelOver==='function'&&fuelOver()>.0005?`（うち積荷 ${qtyS('fuel',fuelOver())}）`:''}</b></div>
   <div class="row"><span>進む向き</span><b>${FRONT>0?'前向き':'後ろ向き（操縦室に合わせて逆走）'}</b></div>
   <div class="row"><span>視界</span><b>${Math.round(vis*100)}%${VIS.side?'（横向き）':''}</b></div><div class="bar"><i style="width:${Math.round(vis*100)}%;background:${vis<0.4?'#e05a4a':vis<0.7?'#f0a24a':'#6ac07a'}"></i></div>
-  <div class="row"><span>火器管制</span><b>${s.fire.seats||!s.fire.ctrl?s.fire.seats+'席':'運転席から'}・火器 ${s.fire.ctrl}/${s.fire.weapons}門</b></div>${s.fire.weapons?`<div class="bar"><i style="width:${Math.round(s.fire.rate*100)}%;background:${s.fire.rate<1?'#f0a24a':'#6ac07a'}"></i></div>`:''}
+  <div class="row"><span>火器管制</span><b>火器${s.fire.weapons}門・席の受け持ち ${s.fire.ctrl}門</b></div>${s.fire.weapons?`<div class="bar"><i style="width:${Math.round(s.fire.rate*100)}%;background:${s.fire.rate<1?'#f0a24a':'#6ac07a'}"></i></div>`:''}
   <div class="row"><span>火器管制の補正</span><b>${s.fire.bonus?'+'+s.fire.bonus+'%':'なし'}</b></div>
   <div class="row"><span>重心</span><b>${balTxt}</b></div>
   <canvas id="com" width="420" height="${Math.round(420*W/L*0.9)+28}"></canvas>
@@ -4990,12 +4990,12 @@ function cbSpeedMul(V,D){if(!D)return 1;if(cbWreck(V,D))return 0;const g=Math.mi
 function cbHasDmg(D){if(!D)return false;return Object.values(D.z||{}).some(v=>v>0.01)||Object.values(D.c||{}).some(v=>v>0.01);}
 // 今の車両の調べた結果（車両を作り直すたびに調べ直す）
 function cbMe(){if(CB.meVer!==CB.ver||!CB.me){try{CB.me=cbAnalyze();}catch(e){CB.me=null;}CB.meVer=CB.ver;}return CB.me;}
-// 火器管制：壊れていない火器管制席1つで2門まで。強い武装から受け持つ
+// 火器管制：武装は、席も人もなしで全部撃てる（作者の指示 2026-12-25）。壊れていない火器管制席1つで2門まで、強い武装から受け持つ（man）。
+// 受け持つ席のない武装は、遠い相手への命中率が下がる：CBFAR[0] m までは同じ、そこから下がって CBFAR[1] m より遠くでは半分（数字は仮）
+const CBFAR=[30,60],cbFarK=d=>1-.5*clamp((d-CBFAR[0])/(CBFAR[1]-CBFAR[0]),0,1);
 function cbCtrl(V,D,bonusIn){const seats=V.comps.filter(c=>c.kind==='seat'&&!cbBroken(D,c)).length;const ok=V.weaps.filter(w=>!cbBroken(D,w));
-  const srt=ok.slice().sort((a,b)=>cbW(b).d*cbW(b).f-cbW(a).d*cbW(a).f);const n=Math.min(srt.length,seats*2),list=srt.slice(0,n);
-  // バギーの部品に付いた武器は、火器管制席がなくても、運転席から2門まで撃てる（js/buggy-gun.js）
-  const cab=V.comps.filter(c=>c.kind==='cab');if(!cab.length||cab.some(c=>!cbBroken(D,c)))list.push(...srt.slice(n).filter(w=>w.drv).slice(0,2));
-  const bonus=bonusIn!=null?bonusIn:(seats?Math.min(40,(seats-1)*10)+(n>=srt.length&&n?5:0):0);return{seats,list,all:V.weaps.length,alive:ok.length,bonus};}
+  const srt=ok.slice().sort((a,b)=>cbW(b).d*cbW(b).f-cbW(a).d*cbW(a).f);const n=Math.min(srt.length,seats*2);
+  const bonus=bonusIn!=null?bonusIn:(seats?Math.min(40,(seats-1)*10)+(n>=srt.length&&n?5:0):0);return{seats,list:srt,man:srt.slice(0,n),all:V.weaps.length,alive:ok.length,bonus};}
 function cbFreeOpp(o){if(!o||!o.GM)return;const seen=new Set();const fr=m=>{if(m&&m.tri&&m.lin&&!seen.has(m)){seen.add(m);freeMesh(m);}};
   const walk=v=>{if(!v||typeof v!=='object')return;if(v.tri&&v.lin){fr(v);return;}if(v instanceof Map){v.forEach(walk);return;}if(Array.isArray(v))v.forEach(walk);else for(const k in v)if(k!=='parts')walk(v[k]);};
   walk(o.GM);if(o.VS){freePanels(o.VS.dpan);for(const e of o.VS.rot||[])fr(e.mesh);}if(o.LEGM)walk(o.LEGM);o.GM=null;o.ops=[];o.frames=null;}
@@ -5036,7 +5036,7 @@ function cbSetOpp(src){const R=cbBuildOpp(src);if(!R)return;if(CB.opp)cbFreeOpp(
   R.x=x;R.z=z;R.y=groundH(x,z);R.v=0;R.h=Math.atan2((VEH.z-z)*R.front,(VEH.x-x)*R.front);R.wst={};R.orbit=Math.random()<0.5?1:-1;
   if(R.cr){cbLog(`${R.name}が現れました。近づくとハサミで殴ってきます`);cbPanel();return;}
   cbLog(`相手「${R.name}」を出しました（武装${R.weaps.length}門・火器管制席${R.seats}）`);
-  if(!R.weaps.length)cbLog('相手には武装がないので、撃ち返しません');else if(!R.seats)cbLog('相手には火器管制席がないので、撃ち返せません');
+  if(!R.weaps.length)cbLog('相手には武装がないので、撃ち返しません');
   cbPanel();}
 function cbClear(){if(CB.opp)cbFreeOpp(CB.opp);CB.opp=null;CB.shots=[];CB.fx=[];CB.txt=[];cbFire(false);}
 function cbLog(s){CB.log.unshift(s);if(CB.log.length>6)CB.log.length=6;CB.uiT=0;}
@@ -5088,7 +5088,6 @@ function cbStep(dt){const O=CB.opp;if(!O||!DRIVE.on)return;const me=cbMe();if(!m
   const now=performance.now();if(now-CB.uiT>350){CB.uiT=now;cbPanelUpd();}
   if(now-CB.saveT>4000&&cbHasDmg(CFG.dmg)){CB.saveT=now;try{save();}catch(e){}}}
 function cbShoot(V,D,S,yaw,TV,TD,TS,dt,mine,bonusIn){const C=cbCtrl(V,D,bonusIn);if(cbWreck(V,D))return;
-  if(mine&&!C.seats&&!C.list.length&&V.weaps.length){const now=performance.now();if(now-CB.warnT>6000){CB.warnT=now;cbLog('火器管制席がないので撃てません（持ち場のタブで置けます）');}}
   const tc=cbToW(TS,[0,(TV.H+TV.cl)/2,0]),sp=Math.hypot(VEH.v||0,0);
   for(const w of V.weaps){const k=w.key;if(yaw[k]==null)yaw[k]=0;if(!C.list.includes(w)){continue;}
     const W_=cbW(w),mw=cbToW(S,w.pos),dW=[tc[0]-mw[0],tc[1]-mw[1],tc[2]-mw[2]],dist=Math.hypot(dW[0],dW[2]);
@@ -5097,16 +5096,17 @@ function cbShoot(V,D,S,yaw,TV,TD,TS,dt,mine,bonusIn){const C=cbCtrl(V,D,bonusIn)
     if(w.rotId!=null){const dy=cbWrap(al-yaw[k]);yaw[k]+=clamp(dy,-1.6*dt,1.6*dt);}else yaw[k]=al;
     const st=(w._st=w._st||{cd:Math.random()/W_.f});st.cd-=dt;
     if(dist>W_.r||Math.abs(cbWrap(al-yaw[k]))>0.12||st.cd>0)continue;
-    st.cd=1/W_.f*(0.85+0.3*Math.random());cbFireShot(w,W_,V,S,yaw[k],TV,TS,mine,C.bonus,dist);}}
+    st.cd=1/W_.f*(0.85+0.3*Math.random());const mn=C.man.includes(w);cbFireShot(w,W_,V,S,yaw[k],TV,TS,mine,mn?C.bonus:0,dist,!mn&&Math.random()>cbFarK(dist));}}
 function cbAimPt(TV,TD,mode){const r=()=>Math.random()*2-1;
   if(mode==='gear')return[r()*TV.hl*0.8,cbRnd(0.3,Math.max(0.4,TV.FY-0.2)),(Math.random()<0.5?-1:1)*TV.hw*0.9];
   if(mode==='weap'){const a=(TV.cr?TV.comps:TV.weaps).filter(w=>!cbBroken(TD,w));if(a.length){const p=a[(Math.random()*a.length)|0].pos;return[p[0]+r()*0.5,p[1]+r()*0.3,p[2]+r()*0.5];}}
   return[r()*TV.hl*0.7,cbRnd(Math.max(0.4,TV.cl*0.6),TV.H*0.85),r()*TV.hw*0.7];}
-function cbFireShot(w,W_,V,S,yw,TV,TS,mine,bonus,dist){
+function cbFireShot(w,W_,V,S,yw,TV,TS,mine,bonus,dist,off){ // off＝席のない武装の遠くの撃ち損じ：相手の横の地面へそれる
   const dir0=w.nrm?[w.fwd[0]*Math.cos(yw)-w.zax[0]*Math.sin(yw),w.fwd[1]*Math.cos(yw)-w.zax[1]*Math.sin(yw),w.fwd[2]*Math.cos(yw)-w.zax[2]*Math.sin(yw)]:rotVec(w.base,yw),muzL=[w.pos[0]+dir0[0]*w.reach,w.pos[1]+(w.nrm?dir0[1]*w.reach:0),w.pos[2]+dir0[2]*w.reach],mu=cbToW(S,muzL);
   const TD=mine?CB.opp.dmg:CFG.dmg;let aim=cbToW(TS,cbAimPt(TV,TD,mine?CB.aim:'auto'));
   const tvel=mine?[CB.opp.front*Math.cos(CB.opp.h)*CB.opp.v,0,CB.opp.front*Math.sin(CB.opp.h)*CB.opp.v]:(()=>{const f=fwdW();return[f[0]*VEH.v,0,f[1]*VEH.v];})();
   if(W_.v>0&&W_.k!=='mortar'){const tf=dist/W_.v;aim=[aim[0]+tvel[0]*tf,aim[1],aim[2]+tvel[2]*tf];}
+  if(off){const r=(Math.hypot(TV.hl,TV.hw)+1.2+Math.random()*2)*(Math.random()<.5?-1:1),dx=TS.x-mu[0],dz=TS.z-mu[2],l=Math.hypot(dx,dz)||1,tf=W_.v>0&&W_.k!=='mortar'?dist/W_.v:0;aim=[TS.x+tvel[0]*tf-dz/l*r,TS.y+.3,TS.z+tvel[2]*tf+dx/l*r];}
   let d=cbNorm([aim[0]-mu[0],aim[1]-mu[1],aim[2]-mu[2]]);
   const moving=Math.abs(mine?VEH.v:(CB.opp.v||0))>0.5?1.6:1,spr=W_.s*(1-(bonus||0)/100)*moving;
   if(spr>0){const u=cbNorm([-d[2],0,d[0]]);const a=cbG()*spr*2,b=cbG()*spr*2;d=cbNorm([d[0]+u[0]*a,d[1]+b,d[2]+u[2]*a]);}
@@ -5115,7 +5115,7 @@ function cbFireShot(w,W_,V,S,yw,TV,TS,mine,bonus,dist){
   if(W_.k==='laser'){const hit=cbRay(s,[mu[0]+d[0]*W_.r,mu[1]+d[1]*W_.r,mu[2]+d[2]*W_.r]);if(hit)cbResolve(s,hit);const e=hit?hit.p:[mu[0]+d[0]*W_.r,mu[1]+d[1]*W_.r,mu[2]+d[2]*W_.r];
     CB.fx.push({beam:[mu,e],col:[0.45,0.8,1],a:1,life:0.14,max:0.14,add:1,r:0.12*Math.sqrt(w.sk)});return;}
   if(W_.k==='mortar'){const g=9.8,tf=1.4+dist/70;s.vx=(aim[0]-mu[0])/tf+cbG()*spr*20;s.vz=(aim[2]-mu[2])/tf+cbG()*spr*20;s.vy=(aim[1]-mu[1]+0.5*g*tf*tf)/tf;s.g=g;s.life=tf+2;}
-  else if(W_.k==='missile'){const up=cbNorm([d[0],d[1]+0.5,d[2]]);s.vx=up[0]*W_.v*0.6;s.vy=up[1]*W_.v*0.6;s.vz=up[2]*W_.v*0.6;s.home=1;}
+  else if(W_.k==='missile'){const up=cbNorm([d[0],d[1]+0.5,d[2]]);s.vx=up[0]*W_.v*0.6;s.vy=up[1]*W_.v*0.6;s.vz=up[2]*W_.v*0.6;s.home=1;s.tgt=off?aim:null;}
   else{s.vx=d[0]*W_.v;s.vy=d[1]*W_.v;s.vz=d[2]*W_.v;}
   CB.shots.push(s);if(CB.shots.length>400)CB.shots.shift();}
 // 線分と相手の車両の箱：入った面と位置を返す
@@ -5126,8 +5126,8 @@ function cbRay(s,p1){const T=s.to,TS=T===CB.opp?{x:T.x,y:T.y,z:T.z,h:T.h}:cbMeS(
   if(ax<0)ax=1;const pl=[a[0]+(b[0]-a[0])*t0,a[1]+(b[1]-a[1])*t0,a[2]+(b[2]-a[2])*t0];const dl=cbNorm([b[0]-a[0],b[1]-a[1],b[2]-a[2]]);
   return{pl,ax,dl,p:cbToW(TS,pl),TS};}
 function cbShotStep(s,dt){s.life-=dt;if(s.life<=0)return false;const W_=s.W;
-  if(s.home){const T=s.to,TS=T===CB.opp?{x:T.x,y:T.y,z:T.z,h:T.h}:cbMeS(),c=cbToW(TS,[0,(T.H+T.cl)/2,0]);const v=Math.hypot(s.vx,s.vy,s.vz)||1,want=cbNorm([c[0]-s.x,c[1]-s.y,c[2]-s.z]);
-    const cur=[s.vx/v,s.vy/v,s.vz/v],k=Math.min(1,dt*1.6),nd=cbNorm([cur[0]+(want[0]-cur[0])*k,cur[1]+(want[1]-cur[1])*k,cur[2]+(want[2]-cur[2])*k]),nv=Math.min(W_.v,v+W_.v*dt);
+  if(s.home){const T=s.to,TS=T===CB.opp?{x:T.x,y:T.y,z:T.z,h:T.h}:cbMeS(),c=s.tgt||cbToW(TS,[0,(T.H+T.cl)/2,0]);const v=Math.hypot(s.vx,s.vy,s.vz)||1,want=cbNorm([c[0]-s.x,c[1]-s.y,c[2]-s.z]);
+    const cur=[s.vx/v,s.vy/v,s.vz/v],k=Math.min(1,dt*Math.max(1.6,3*v/Math.max(1,Math.hypot(c[0]-s.x,c[1]-s.y,c[2]-s.z)))),nd=cbNorm([cur[0]+(want[0]-cur[0])*k,cur[1]+(want[1]-cur[1])*k,cur[2]+(want[2]-cur[2])*k]),nv=Math.min(W_.v,v+W_.v*dt);
     s.vx=nd[0]*nv;s.vy=nd[1]*nv;s.vz=nd[2]*nv;s.sm-=dt;if(s.sm<=0){s.sm=0.04;CB.fx.push({x:s.x,y:s.y,z:s.z,r:0.35,gr:1.2,col:[0.72,0.7,0.66],a:0.55,life:1.2,max:1.2,vy:0.4});}}
   if(s.g)s.vy-=s.g*dt;
   const p1=[s.x+s.vx*dt,s.y+s.vy*dt,s.z+s.vz*dt];const hit=cbRay(s,p1);
@@ -5266,7 +5266,7 @@ function cbBarsHTML(V,D,title){const C=cbCtrl(V,D,V===cbMe()&&STATS.fire?STATS.f
     return`<div style="display:flex;align-items:center;gap:5px;font-size:12px"><span style="width:4.6em;white-space:nowrap">${V.cr&&V.cr.K.zn[z]||ZN[z]}</span><span style="flex:1;height:7px;background:#3a332a;border-radius:4px;overflow:hidden"><i style="display:block;height:100%;width:${Math.round(f*100)}%;background:${col}"></i></span><span style="width:8.4em;text-align:right;opacity:.85;white-space:nowrap;font-size:12px" title="耐久 ${Math.round(f*Q.hp)}/${Q.hp}・装甲 ${Math.round(Q.mm)}mm（覆う所 ${Math.round(Q.cov*100)}%）">${Math.round(f*100)}%・装甲${Math.round(Q.mm)}mm</span></div>`;};
   const br=V.comps.filter(c=>cbBroken(D,c)).map(c=>c.name);
   return`<div style="margin:4px 0 2px"><b>${title}</b>${wr?' <span style="color:#ff7050">大破</span>':sm<=0?' <span style="color:#ff7050">動けない</span>':sm<0.99?` <span style="color:#e0b040">速さ${Math.round(sm*100)}%</span>`:''}</div>${ZK.map(bar).join('')}
-    <div style="font-size:12px;opacity:.85;margin-top:2px">${V.cr?crLine(V,D):`火器管制席 ${C.seats}・撃てる火器 ${C.list.length}/${C.all}門${C.bonus?'・命中の補正+'+C.bonus+'%':''}`}${br.length?'<br><span style="color:#ff9070">壊れた部品：'+br.join('・')+'</span>':''}</div>`;}
+    <div style="font-size:12px;opacity:.85;margin-top:2px">${V.cr?crLine(V,D):`火器管制席 ${C.seats}・撃てる火器 ${C.list.length}/${C.all}門・席の受け持ち ${C.man.length}門${C.bonus?'・命中の補正+'+C.bonus+'%':''}`}${br.length?'<br><span style="color:#ff9070">壊れた部品：'+br.join('・')+'</span>':''}</div>`;}
 function cbPanel(){let el=document.getElementById('cbPanel');if(!CB.on||!TC.on){if(el)el.remove();return;}
   if(!el){el=document.createElement('div');el.id='cbPanel';el.style.cssText='position:fixed;left:8px;top:150px;z-index:41;width:min(320px,48vw);max-height:calc(100vh - 400px);overflow:auto;background:rgba(28,24,20,0.92);border:1px solid #6a5a40;border-radius:10px;padding:7px 9px;color:#f0e6d2;font-size:13px;touch-action:manipulation';document.body.appendChild(el);}
   const B=(k,on,n,x)=>`<button data-cb="${k}" style="margin:2px;padding:6px 8px;border-radius:7px;border:1px solid #7a6a4a;background:${on?'#e8a23a':'#3a3228'};color:${on?'#201810':'#f0e6d2'};font-size:13px;touch-action:manipulation" ${x||''}>${n}</button>`;
