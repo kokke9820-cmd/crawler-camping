@@ -13,9 +13,10 @@ function ldRing(i){const c=LDR[i],g={i,S:c.S,R:c.R,Q:c.Q};ldAlloc(g);return g;}
 function ldAlloc(g){const N=g.N=Math.round(g.R*2/g.S),M=g.M=N+1+LDM*2,n=M*M;Object.assign(g,{KX:new Int32Array(n).fill(-1e9),KZ:new Int32Array(n).fill(-1e9),st:new Uint8Array(n),fl:new Uint8Array(n),H:new Float32Array(n),T:new Uint8Array(n),B:new Float32Array(n*LBS),V:new Float32Array(n*LVS),pend:null,cx:null,cz:null,live:null});
   if(g.ibo){gl.deleteBuffer(g.ibo);g.ibo=null;}g.I=null;g.n=0;}
 const ldIx=(g,i,j)=>{const M=g.M;let a=i%M,b=j%M;if(a<0)a+=M;if(b<0)b+=M;return b*M+a;};
-function ldSample(g,i,j,q){const x=i*g.S,z=j*g.S;const tc=LAND.tc&&typeof TC!=='undefined';if(tc)TC.low=!!TC.loc;TERDRAW=true;let h=groundH(x,z),t=surfAt(x,z);TERDRAW=false;if(tc)TC.low=false;if(g.i){const ls=lakeSDw(x,z);if(ls<-4){const W=chkSDw(x,z)<-4?CHL.W:SKL.W;h=ls<-14?W-9:Math.max(h,W-9);t=255;}} /* 湖の面（街の形）より必ず下に敷く。同じ高さだと、ふちがぎざぎざに入り乱れる */g.H[q]=h;g.T[q]=t;g.KX[q]=i;g.KZ[q]=j;g.st[q]=2;
+function ldSample(g,i,j,q){const x=i*g.S,z=j*g.S;const tc=LAND.tc&&typeof TC!=='undefined';if(tc)TC.low=!!TC.loc;TERDRAW=true;let h=groundH(x,z),t=surfAt(x,z);TERDRAW=false;if(tc)TC.low=false;if(g.i){const ls=lakeSDw(x,z);if(ls<-4){const W=chkSDw(x,z)<-4?CHL.W:SKL.W;h=ls<-14?W-9:Math.max(h,W-9);t=255;}} /* 湖の面（街の形）より必ず下に敷く。同じ高さだと、ふちがぎざぎざに入り乱れる */if(g.i&&g.S<200)h=rvLow(x,z,g.S,h);g.H[q]=h;g.T[q]=t;g.KX[q]=i;g.KZ[q]=j;g.st[q]=2;
   const w=bioW(x,z),b=q*LBS,bio=t===SURF_RIVER||t===SURF_DSOFT||t===SURF_BIO.dune||t===SURF_BIO.rock||t===SURF_BIO.crack||t===SURF_BIO.salt;let s=t===1?0.8:w.dune,r=t===2?0.9:t===6?1:w.rock,c=w.crack,a=w.salt;
   if(t>6&&!bio){s*=0.5;a*=0.3;c*=0.4;}if(t===0&&!s)s=0.25;if(t===SURF_RIVER)s=Math.max(s,0.6);if(c>0.02)for(const e of MAP.cities){const r=Math.hypot(x-e.x,z-e.z);if(r<e.r*1.5){c*=0.22+0.78*smooth01((r-e.r*1.05)/(e.r*0.45));break;}}
+  {const w=rvDamp(x,z);if(w){s*=1-.85*w;c*=1-.9*w;r=Math.max(r*(1-.3*w),.35*w);}}/* 川のほとりは、風紋とひび割れを出さない */
   if(CHL.c&&(s>0.05||c>0.05||r>0.05)&&chkField(x,z)){c*=0.15;s*=0.12;r*=0.3;}/* 畑は砂の色と風紋を重ねない（砂に染まって、畑の緑が消えて見えたため） */{const w=chzStain(x,z);if(w){const k=1-w[1]*0.95;s*=k;c*=k*0.4;r=r*k+0.95*w[1];}}/* チャルカムの街の中は踏み固めた、石まじりの土。r（石）を上げると、映画の風景でかぶさる砂がのらない */g.B[b]=s;g.B[b+1]=r;g.B[b+2]=c;g.B[b+3]=a;const d=tlvUnder(x,z)?100:Math.min(100,roadDist(x,z));g.B[b+4]=d*RDS;g.B[b+5]=d;g.B[b+6]=d<100?RDK:0;g.B[b+7]=RDA;const e=Math.min(100,trailDist(x,z));g.B[b+8]=e*TRS1;g.B[b+9]=e;}
 // 地面の色（場所の種類・遺跡の土・急な斜面の岩）
 function ldCol(x,z,t,h,ny,S){if(t===255){const d=clamp(-lakeSDw(x,z)/500,0,1);return lerp3([0.40,0.60,0.58],[0.13,0.33,0.42],d);}let base=SURF[t].col;const own=ARC.s&&t>=ARHOLE-4&&t<=ARHOLE,trs=TRS.s&&(t===TRSURF||t===TRSURF+1);
@@ -33,6 +34,7 @@ function ldCol(x,z,t,h,ny,S){if(t===255){const d=clamp(-lakeSDw(x,z)/500,0,1);re
     if(TAL.c){const tk=1-smooth01((Math.hypot(x-TAL.c.x,z-TAL.c.z)-1900)/700);if(tk>0)base=lerp3(base,[206,152,100],tk*0.9);}}
   // チャルカムの湖のまわり：岸に近いほど草の緑が混ざる
   if(CHL.c&&Math.hypot(x-CHL.c.x,z-CHL.c.z)<6200){const sd=lakeSDw(x,z);if(sd>0&&sd<900){const k=(1-sd/900)*clamp(0.55+fbm(x/90,z/90,913,3)*1.5,0,1);base=lerp3(base,[134,146,78],k*0.75);}}
+  if(t!==3)base=rvTint(x,z,base); // 川のほとり（js/river.js）
   if(GRN.c)base=garCol(x,z,base);if(KLZ.c)base=klzCol(x,z,base); // クラーゾの穴の暗い底と、赤い土
   {const f=chkField(x,z)||(S>24?null:gpAt(x,z)); /* 泉や広場の色は、粗い輪（96m以上）では使わない（1点が大きな帯に広がるため） */if(f)return(S>24&&f[2]?lerp3(base,lerp3(f[0],[116,140,66],0.6),f[1]*0.8)/* チャルカムの畑は大きくまとまっているので、遠くは平均の緑で見せる */:lerp3(base,f[0],Math.min(1,f[1])*(S>24?0.28:1))).map(c=>c/255);}
   if(MAP.mkg){const sl=rkSoil(x,z);if(sl)base=lerp3(base,sl[0],sl[1]);}
@@ -222,7 +224,7 @@ function ldCast(v,tgt,cas){const P=LAND.PD,u=P.u,top=cas==='top',g0=LAND.G[0].li
   if(landTC()){dr(GM.rocks);dr(GM.marks);}else{for(const c of RCM.values())if(c.d<R)dr(c.m);}if(!landTC()) for(const o of marksAll())if(o._m&&Math.hypot(o.x-VEH.x,o.z-VEH.z)<R+o.ext+200)dr(o._m);
   if(!landTC()){for(const o of marksAll())if(o.t&&Math.hypot(o.x-VEH.x,o.z-VEH.z)<R+o.ext){const m=RKM.get(o.k);if(!m||m.st!==3)continue;const S=M4.id();S[0]=S[5]=S[10]=o.sc;const X=M4.mul(M4.mul(M4.tr(o.x,o.gy,o.z),M4.ry(-o.th)),S);for(const g of m.ms)dr(g,X);}
     (MAP.draws||MAP.cities).forEach((c,n)=>{const m=GM.city&&GM.city[n];if(m&&Math.hypot(c.x-VEH.x,c.z-VEH.z)<c.r*1.6+R)dr(m);});
-    if(GM.site)for(const[id,m]of GM.site){const s=MAP.sites[id];if(Math.hypot(s.x-VEH.x,s.z-VEH.z)<s.r+R)dr(m);}hsShadow(v,cas,R);gl.useProgram(P.p);/* 家の影は別の描き方を使うので戻す（戻さないと、標識の影が出ない） */signsCast(dr,R);}
+    if(GM.site)for(const[id,m]of GM.site){const s=MAP.sites[id];if(Math.hypot(s.x-VEH.x,s.z-VEH.z)<s.r+R)dr(m);}hsShadow(v,cas,R);gl.useProgram(P.p);/* 家の影は別の描き方を使うので戻す（戻さないと、標識の影が出ない） */signsCast(dr,R);rvCast(dr,R);}
   gl.bindVertexArray(null);gl.enable(gl.BLEND);gl.polygonOffset(1,1);gl.bindFramebuffer(gl.FRAMEBUFFER,null);}
 // 車両の影：車両を原点にした向きのまま描く。向きや日の角度が変わったときだけ描き直す
 function ldVehShadow(sky,t){const now=performance.now(),cr=typeof crShadow==='function'?crShadow():null/* 近くの敵の生き物の影も同じ絵に入れる（js/creature.js） */,k=[...LDC.map(v=>Math.round(v*60)),L,W,NLV,Math.round(VEH.pitch*30),Math.round(VEH.roll*30),cr?cr.k:0].join();if(LAND.vk&&(k===LAND.vk&&now-LAND.vt<1500||now-LAND.vt<Math.max(cr?55:120,LITEH.ms>40?LITEH.ms*2.6:0)))return;/* 重い端末では、車の影を3コマに1回だけ描き直す */LAND.vk=k;LAND.vt=now;

@@ -333,7 +333,7 @@ function hsSeat(c,sty,x,z,yaw,d,w,h,wall,acc,seed,o){o=o||{};const G=o.G||ground
   hsAdd(c,sty,x,hi,z,yaw,d,w,h,lo-(o.dp!=null?o.dp:4),wall,acc,seed,o.fix);return hi;}
 // 木と草：k＝0 広葉樹・1 糸杉・2 なつめやし・3 かさの木・4 低い茂み・5 枯れ木・6 草の株・7 畑の列。s＝大きさの倍率
 const hsSteep=(x,z,e,m)=>{const t=TERDRAW;TERDRAW=true;const a=groundH(x+e,z),b=groundH(x-e,z),c=groundH(x,z+e),d=groundH(x,z-e);TERDRAW=t;return Math.hypot(a-b,c-d)>m*2*e;};
-function hsTree(c,k,x,z,s,seed,o){if(!(o&&o.G)&&hsSteep(x,z,3,0.62))return; /* 崖には生やさない */hsSeat(c,'tree',x,z,(seed*1.618%1)*6.283,s*(0.9+0.2*(seed*7.3%1)),s*(0.9+0.2*(seed*3.7%1)),s*(0.88+0.28*(seed*5.1%1)),'#ffffff','#ffffff',seed,Object.assign({dp:2.5,fix:k+8*(Math.floor(seed*91)%2)},o||{}));}
+function hsTree(c,k,x,z,s,seed,o){if(!(o&&o.G)&&(hsSteep(x,z,3,0.62)||rvSD(x,z)<3))return; /* 崖と川の中には生やさない */hsSeat(c,'tree',x,z,(seed*1.618%1)*6.283,s*(0.9+0.2*(seed*7.3%1)),s*(0.9+0.2*(seed*3.7%1)),s*(0.88+0.28*(seed*5.1%1)),'#ffffff','#ffffff',seed,Object.assign({dp:2.5,fix:k+8*(Math.floor(seed*91)%2)},o||{}));}
 // 畑の作物（12m四方ぶん）。地面の傾きに沿わせて寝かせる（坂で段にならない・浮かない）。kc＝0葉の野菜・1麦・2とうもろこし
 function hsCrop(c,x,z,yaw,s,kc,seed){if(hsSteep(x,z,5,0.36))return;const t=TERDRAW;TERDRAW=true;const ca=Math.cos(yaw),sa=Math.sin(yaw),e=s*1.5,g=(u,v)=>groundH(x+u*ca-v*sa,z+u*sa+v*ca),a=g(e,0),b=g(-e,0),o=g(0,e),p=g(0,-e),y=Math.min(g(0,0),(a+b)/2,(o+p)/2);TERDRAW=t;const k=v=>Math.round(clamp(v,-1.9,1.9)*1024)+2048;
   hsAdd(c,'tree',x,y,z,yaw,s,s,1,y-2,'#ffffff',-(k((a-b)/(2*e))*4096+k((o-p)/(2*e))),seed,7+8*kc);}

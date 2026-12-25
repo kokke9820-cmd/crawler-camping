@@ -41,7 +41,7 @@ function huDraw(sky){if(!HU.L.length)return;const WM=worldMatrix();setMainCommon
 {const _v=drawVehBody;drawVehBody=function(sky,t,main){_v(sky,t,main);if(main&&DRIVE.on&&!CBREC&&HU.L.length)huDraw(sky);};}
 /* ---- 群れを出す・片付ける ---- */
 const huWild=()=>DRIVE.on&&!BUILDMODE&&!TC.on&&!CB.on&&!CITYUI.open&&!(typeof TOUR!=='undefined'&&TOUR.on);
-const huOk=(x,z)=>{if(chkWater(x,z)||MAP.cities.some(c=>Math.hypot(x-c.x,z-c.z)<c.r+260))return false;const h=groundH(x,z);return Math.max(Math.abs(groundH(x+6,z)-h),Math.abs(groundH(x-6,z)-h),Math.abs(groundH(x,z+6)-h),Math.abs(groundH(x,z-6)-h))<3;};
+const huOk=(x,z)=>{if(chkWater(x,z)||rvSD(x,z)<4||MAP.cities.some(c=>Math.hypot(x-c.x,z-c.z)<c.r+260))return false;const h=groundH(x,z);return Math.max(Math.abs(groundH(x+6,z)-h),Math.abs(groundH(x-6,z)-h),Math.abs(groundH(x,z+6)-h),Math.abs(groundH(x,z-6)-h))<3;};
 function huMake(k,x,z){const K=HUK[k],Z={};for(const q of ZK)Z[q]={hp:K.hp*(q[0]==='G'?.8:1),mm:K.mm,base:K.mm,cov:.5,slope:0};
   return{an:k,K,name:K.n,x,z,y:groundH(x,z),h:Math.random()*6.28,v:0,pt:0,rl:0,L:K.hl*2,W:K.hw*2,hl:K.hl,hw:K.hw,H:K.H,FY:K.cl,cl:K.cl*.5,front:1,zones:Z,comps:[],weaps:[],seats:0,spd:0,maxR:0,wst:{},dmg:{z:{},c:{}},
     ph:Math.random(),amp:0,gz:1,t:Math.random()*4,md:'eat',th:0,wind:1,side:Math.random()<.5?1:-1,fall:0,last:0,boom:0,all:0};}
