@@ -139,6 +139,6 @@ document.getElementById('bMenu').addEventListener('click',()=>{const m=document.
 #dmBar [data-m]{font-size:18px}body.dmed #hudCards:empty{width:220px;height:36px}
 @media (max-height:480px){#dmBar{width:min(560px,calc(100vw - 12px));grid-template-columns:1fr 1fr;padding-bottom:8px;gap:6px 8px}#dmBar .gp{height:18px}#dmBar .gp::before{top:7px}#dmBar .gp,#dmBar .hd{grid-column:1/3}}
 .layrow{flex-direction:row!important;width:max-content!important;max-width:none!important;align-items:stretch}.laycol{flex-direction:column!important;width:max-content!important;height:max-content!important}body.bp #bpM.laycol button,body.bp #bpM.laycol .bps{flex:none!important}body.bp #bpR.layrow{height:auto!important}body.bp #bpR.layrow button{width:104px}body.bp #bpM{width:max-content}body.bp:not(.land) #bpM:not([data-lay]){width:auto}
-body.laypw #items{grid-template-columns:repeat(auto-fill,minmax(min(100%,124px),1fr))!important}
+body.bp #bpL:has([data-lay])>.pgrip{display:none}body.laypw #items{grid-template-columns:repeat(auto-fill,minmax(min(100%,124px),1fr))!important}
 body.laypl.land.bp #adjWin:not(#x):not(.pfold){right:auto!important;left:calc(100% + 8px)}body.layer.bpt #bpE #bpQ{left:auto;right:calc(100% + 8px)}body.layel.bpt #bpE #bpQ{right:auto;left:calc(100% + 8px)}
 `;document.head.appendChild(st);}
