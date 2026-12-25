@@ -4142,6 +4142,7 @@ function svEngines(t,n){buildTrack();const list=[];CFG.engines=list;for(let i=0;
 function svClear(lv,i0,j0,i1,j1,keep){items=items.filter(it=>!(it.lv===lv&&it.i>=i0&&it.i<=i1&&it.j>=j0&&it.j<=j1&&!(keep||[]).includes(it.t)));rebuildOcc();}
 const SAMPLEV={
   minirv:{n:'ミニRV',sm:'8×4・6輪の白いキャンピングカー',f(){setSize('S',false);svReset();restore(JSON.parse(MINIRV));rebuildOcc();}},
+  ...OWNSV, // 作者の自作車両12台（js/sample-own.js）
   rv6wd:{n:'6輪オフロードRV',sm:'11×4・鉄板と守りの格子の6輪の家',f(){setSize('S',false);svReset();restore(JSON.parse(RV6WD));rebuildOcc();}},
   tk4x4:{n:'4輪の居住トラック',sm:'11×4・装甲の運転台と居住の箱',f(){setSize('S',false);svReset();restore(JSON.parse(TK4X4));rebuildOcc();}},
   moto:{n:'荷台付きの二輪',sm:'2×1・1人乗り・単気筒',f(){cySample('moto');}},
