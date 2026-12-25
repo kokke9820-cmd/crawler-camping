@@ -30,7 +30,7 @@ const LEGSZ=[1.0,1.5,2.3,3.4,5.0,7.5,11.0],LEGLEN=[.6,.8,1,1.25,1.5],LEGLENL=['�
 const legMode=()=>!!(CFG.legs&&CFG.legs.on);
 // 足回りの部品ごとの塗装（pc＝本体の色、ac＝装甲の色）・装甲の種類（cv 履帯／fa 泥よけ／la 脚）・車体からの距離（o）
 const okPaint=v=>typeof v==='string'?/^#[0-9a-f]{6}$/i.test(v):!!(v&&typeof v==='object'&&Array.isArray(v.c)&&v.c.length&&v.c.every(x=>typeof x==='string'&&/^#[0-9a-f]{6}$/i.test(x)));
-function gearKeep(p){const r={};for(const k of['pc','ac'])if(okPaint(p[k]))r[k]=p[k];if(GEARC.FA[p.fa])r.fa=p.fa;if(GEARC.LA[p.la])r.la=p.la;if(Array.isArray(p.ls)){const a=[0,1,2,3].map(i=>GEARC.LA[p.ls[i]]?p.ls[i]:'');if(a.some(v=>v)){r.ls=a;delete r.la;}}if(+p.o)r.o=clamp(+p.o,-9,4);if(p.m==='fork'||p.m==='arm'){r.m=p.m;if(p.c)r.c=1;}if(p._0&&typeof p._0==='object')r._0=p._0;if(p.fx&&typeof p.fx==='object')r.fx=p.fx;if(p.pz&&typeof p.pz==='object')r.pz=p.pz;return r;}
+function gearKeep(p){const r={};for(const k of['pc','ac'])if(okPaint(p[k]))r[k]=p[k];if(GEARC.FA[p.fa])r.fa=p.fa;if(GEARC.LA[p.la])r.la=p.la;if(Array.isArray(p.ls)){const a=[0,1,2,3].map(i=>GEARC.LA[p.ls[i]]?p.ls[i]:'');if(a.some(v=>v)){r.ls=a;delete r.la;}}if(+p.o)r.o=clamp(+p.o,-9,4);if(p.m==='fork'||p.m==='arm'){r.m=p.m;if(p.c)r.c=1;}if(p._0&&typeof p._0==='object')r._0=p._0;if(TIRET[p.t])r.t=p.t;if(typeof p.hb==='string'&&p.hb.length<9)r.hb=p.hb;/* 1本ずつの種類とホイール（バギーの前後） */if(p.fx&&typeof p.fx==='object')r.fx=p.fx;if(p.pz&&typeof p.pz==='object')r.pz=p.pz;return r;}
 // 横のタイヤを車体の下へ寄せられる下限（タイヤの外の面が車体の縁にそろうまで）
 const tireOMin=p=>-Math.round((0.25+clamp(+p.w||1,0.15,9))*4)/4;
 function legCfg(){const g=CFG.legs||{};return{t:LEGT[g.t]?g.t:'spider',sz:clamp(g.sz==null?2:g.sz|0,0,6),n:[4,6,8].includes(g.n)?g.n:6,L:Array.isArray(g.L)?g.L.map(v=>clamp(v|0,0,4)):[2,2,2],at:g.at==='under'?'under':'side',wh:clamp(g.wh|0,-2,2),fold:!!g.fold,lh:clamp(g.lh==null?3:g.lh|0,1,5),rh:clamp(Math.round((+g.rh||0)*4)/4,-3,6),rl:clamp(Math.round((+g.rl||0)*4)/4,0,4),ro:clamp(Math.round((+g.ro||0)*4)/4,0,4),P:Array.isArray(g.P)?g.P.filter(p=>p&&isFinite(p.i)&&isFinite(p.j)).map(p=>Object.assign({i:p.i|0,j:p.j|0,a:clamp(Math.round(+p.a||0),-75,75),t:clamp(Math.round(+p.t||0),-40,40)},gearKeep(p))).slice(0,16):null};}
@@ -883,7 +883,7 @@ function tBeam(VM,m,a,b,th,tv){const d=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],Ln=Math.h
 const tArmX=(x,R)=>x+R*0.5*FRONT;
 function drawTires(VM){const c=tireCfg(),U=tireUnit(),cl=effClear(),sp=travel*FRONT;
   const TPS=tirePts(),LG=typeof mvLong==='function'?mvLong()/.75:0; // 長い腕の車輪は、越えられる凹凸の計算と同じ mvLong の分だけ余計に動く
-  for(const q of TPS){const {x,zc,s,w}=q,R=q.R,M=typeof cySymQ!=='undefined'&&cySymQ(q)?cySymMesh(c.t,R,w,q):tireMesh(c.t,R,w),pp=q.p||{},po={paint:pv(pp.pc)};
+  for(const q of TPS){const {x,zc,s,w}=q,R=q.R,pp=q.p||{},tt=TIRET[pp.t]?pp.t:c.t,M=typeof cySymQ!=='undefined'&&cySymQ(q)?cySymMesh(tt,R,w,q):tireMesh(tt,R,w,pp.hb),po={paint:pv(pp.pc)};
     // 凹凸の追従：タイヤ1本ずつ、地面に合わせて上下する（上へ半径の0.4倍・下へ0.35倍まで。ばねのかたさで変わる）
     const dy=GGF?clamp(Math.max(GGF(x,zc-w*0.3),GGF(x,zc+w*0.3))-VT.bob,-R*0.35*suspK()-LG*.35,R*0.4*suspK()+LG*.4):0,Y=R+dy;
     const SM=q.mnt?cyMat(VM,q):bgOn()&&!q.under?bgMat(VM,q):VM,base=M4.mul(cyWM(SM,q),M4.mul(M4.tr(x,Y,zc),s<0?M4.mz():M4.id())); // 左側は鏡に映して描く（半回転だと灯りや模様が後ろを向く）
@@ -2133,7 +2133,7 @@ function buildPalette(){
     pal.querySelectorAll('[data-gear]').forEach(b=>b.onclick=()=>{const gr=b.dataset.gear,cur=legMode()?'leg':tireMode()?'tire':'track';if(gr===cur)return;
       setLeg(g=>{g.on=gr==='leg';CFG.tires=Object.assign({},tireCfg(),{on:gr==='tire'});},gr==='leg'?'足回りを脚にしました。走ると脚で歩きます（見た目だけの違いで、性能は履帯と同じです）':gr==='tire'?'足回りを大型タイヤにしました。「タイヤを置く」で1本ずつ置けます（見た目だけの違いで、性能は履帯と同じです）':'足回りを履帯に戻しました');});
     const setTire=(fn,msg)=>{pushHist();CFG.tires=Object.assign({on:true},tireCfg());fn(CFG.tires);changed(true);buildPalette();if(msg)toast(msg);};
-    pal.querySelectorAll('[data-tiret]').forEach(b=>b.onclick=()=>setTire(g=>g.t=b.dataset.tiret,`タイヤを「${TIRET[b.dataset.tiret].n}」にしました`));
+    pal.querySelectorAll('[data-tiret]').forEach(b=>b.onclick=()=>setTire(g=>{g.t=b.dataset.tiret;(g.P||[]).forEach(p=>{delete p.t;});}/* 前後で別にした種類も、そろえる */,`タイヤを「${TIRET[b.dataset.tiret].n}」にしました`));
     pal.querySelectorAll('[data-tired]').forEach(b=>b.onclick=()=>{TIRESEL.d=+b.dataset.tired;buildPalette();toast(`大きさ${TIRESEL.d+1}（直径${tireSelD()}m）：これから置くタイヤと「大きさを合わせる」に使います`);});
     pal.querySelectorAll('[data-tirew]').forEach(b=>b.onclick=()=>{TIRESEL.w=+b.dataset.tirew;buildPalette();toast(`幅「${TIREWL[TIRESEL.w]}」（${tireSelW()}m）：これから置くタイヤと「大きさを合わせる」に使います`);});
     pal.querySelectorAll('[data-tiresym]').forEach(b=>b.onclick=()=>{TIRESYM=b.dataset.tiresym==='1';buildPalette();toast(TIRESYM?'タイヤを左右対称に置き・外しします':'タイヤを1本ずつ置き・外しします');});
@@ -4138,10 +4138,13 @@ const SAMPLEV={
   moto2:{n:'二人乗りの大型二輪',sm:'3×1・V型2気筒',f(){cySample('moto2');}},
   ...Object.fromEntries([['b1','くさびの尾の低い二輪'],['b2','生き物のような丸い二輪'],['b3','二つ目と浮いた箱の二輪'],['b4','長い泥よけの流れる二輪'],['b5','丸いタンクと荷台の二輪'],['b6','背の高い塔と赤銅の二輪']].map(([k,n])=>['bd_'+k,{n,sm:'2×1・1人乗り・絵から作った車体',f(){cySample('bd_'+k);}}])),
   trike:{n:'荷台付きトライク',sm:'4×1・前1輪と後ろ2輪',f(){cySample('trike');}},
-  bug1:{n:'一人乗りのバギー',sm:'4×1・骨組みがむき出しの軽い車体',f(){bgSample('bug1');}},
-  bug2:{n:'レーシングバギー',sm:'5×2・二人乗り・水平対向8気筒',f(){bgSample('bug2');}},
-  bug3:{n:'サンドバギー',sm:'6×2・二人乗り・板のない管だけの車体',f(){bgSample('bug3');}},
-  bug4:{n:'四人乗りのバギー',sm:'6×2・長い旅向き・灯りの列',f(){bgSample('bug4');}},
+  bug1:{n:'一人乗りのバギー',sm:'4×1・競走の型・低い羽根',f(){bgSample('bug1');}},
+  bug2:{n:'レーシングバギー',sm:'5×2・競走の型・高い羽根',f(){bgSample('bug2');}},
+  bug3:{n:'サンドバギー',sm:'5×2・砂丘の型・管だけの車体',f(){bgSample('bug3');}},
+  bug4:{n:'四人乗りのバギー',sm:'7×2・大柄の型・屋根の荷台',f(){bgSample('bug4');}},
+  bug5:{n:'荒れ地のバギー',sm:'5×3・幅広で背の高い安定型',f(){bgSample('bug5');}},
+  bug6:{n:'桶形のバギー',sm:'4×2・泥よけ一体の短い車体',f(){bgSample('bug6');}},
+  bug7:{n:'長旅の大きなバギー',sm:'8×3・大柄の型・後ろの荷台',f(){bgSample('bug7');}},
   trikeR:{n:'前二輪のトライク',sm:'3×1・前2輪と後ろ1輪・モーター',f(){cySample('trikeR');}},
   microbus:{n:'マイクロバス',sm:'10×3・ブロックで組んだ車体と座席',f(){setSize('S',false);svReset();restore(JSON.parse(MICROBUS));rebuildOcc();}},
   // 敵の生き物を、自分の車両として使う（作者の指示 2026-12-23「自分の車庫の新規のところにも出るようにして」）。形は敵と同じ js/creature-data.js の CRD

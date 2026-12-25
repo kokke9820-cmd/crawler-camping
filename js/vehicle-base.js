@@ -16,12 +16,12 @@ const lvY=k=>FY+k*LH;
    RHT[k] は Map（'i,j,0' → 段 1〜4）。無ければふつう（2.4m）。上の階は今までの高さのまま。上が屋根なら屋根ごと下がる */
 var CEILGAP=0.08,H0C={};
 const RHS=[2.4,2.1,1.8,1.5,1.2],RHN=['ふつう 2.4m','2.1m','1.8m','1.5m','1.2m'];let RHT=[],RHSEL=0;
-function rhI(k,i,j){if(k===0&&bgOn())return 3;/* バギーの籠は 1.5m（js/buggy.js の BGH） */const m=RHT[k];return m&&m.size?(m.get(i+','+j+',0')||0):0;}
+function rhI(k,i,j){if(k===0&&bgOn())return bgRI();/* バギーの籠は 1.5m、大柄は 1.8m（js/buggy.js） */const m=RHT[k];return m&&m.size?(m.get(i+','+j+',0')||0):0;}
 function roomH(k,i,j){return RHS[rhI(k,i,j)]||CABH;}
 // 低い部屋の真上の床（k）：下の部屋の天井がどれだけ低いか（m）。0＝ふつう
 function rhGap(k,i,j){return k>0&&isRoom(k-1,i,j)?CABH-roomH(k-1,i,j):0;}
 // 屋根が下がる量：真上が屋根（甲板）のときだけ
-function roofDrop(k,i,j){return k>0&&surf(k,i,j)===3?rhGap(k,i,j)+(k===1&&bgOn()&&isRoom(0,i,j)?SLAB:0):0;}
+function roofDrop(k,i,j){return k>0&&surf(k,i,j)===3?rhGap(k,i,j)+(k===1&&bgOn()&&isRoom(0,i,j)?SLAB+RHS[bgRI()]-bgHt():0):0;}
 /* ---- 形状の多様性（製造面の更新リストの9つ目 2026-12-18。作者が 1C 部屋・車台から（ブロックの自由な変形も）・2B 斜め45°と丸み・3C 屋根5種類＋傾き3段 を選択） ----
    データは RHT[k] の中に入れる（セーブ・戻す・マス目のずれは低い部屋と同じ仕組みで動く）：
    'i,j,1〜4'＝部屋の角（角0〜3）の切り方 1＝斜め45° 2＝丸み／'i,j,6〜9'＝車台の角（RHT[0]）／'i,j,5'＝屋根の形 {s,t,d,a,b,w,h,g}
