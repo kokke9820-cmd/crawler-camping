@@ -83,7 +83,13 @@ function bgDetX(Z,k,D,sb){const {Q,B,K,P,U}=Z,V=v3,C=BGDC,nb=BGFM[k][2](D),
   // もとの形の中から、その色の円い面を探す（車体の大きさが変わっても、灯りや窓の真上に重ねるため）
   X.discs=c=>{const h=hx(c),L_=[];for(const o of base){if(!Array.isArray(o.c)||o.v.length<11||o.c.some((v,i)=>Math.abs(v-h[i])>1))continue;const p=[0,1,2].map(i=>(Math.min(...o.v.map(v=>v[i]))+Math.max(...o.v.map(v=>v[i])))/2),r=Math.max(...o.v.map(v=>v[1]))-p[1],e=L_.find(q=>Math.hypot(q.p[0]-p[0],q.p[1]-p[1],q.p[2]-p[2])<.06);if(e){if(p[0]>e.p[0])e.p[0]=p[0];if(Math.abs(p[2])>Math.abs(e.p[2]))e.p[2]=p[2];e.r=Math.max(e.r,r);}else L_.push({p,r});}return L_;};
   X.glass=k=>{for(const e of X.discs('#a9a68c'))X.dome([e.p[0]-.008,e.p[1],e.p[2]],e.r*(k||1.08),1);};
-  X.dome=(p,r,w)=>{if(!w)p=M3(p);Q.nt(()=>{lathe(p,[1,0,0],[[-.01,r*1.14],[.034,r*1.14],[.042,r*1.0]],C.sl,20);K.rings([[.03,.99],[.036+r*.2,.93],[.036+r*.36,.76],[.036+r*.46,.5],[.036+r*.5,.2]].map(([h,k])=>[...Array(18).keys()].map(i=>[p[0]+h,p[1]+Math.cos(i/18*6.2832)*r*k,p[2]+Math.sin(i/18*6.2832)*r*k])),'#b4c8d0');P[P.length-1].sm=1;for(const [y,z,q]of[[.34,-.34,.24],[.1,-.56,.1]])lathe([p[0]+.036+r*(.36-q*.1),p[1]+y*r,p[2]+z*r],norm([1,y,z]),[[-.01,r*q],[.012,r*q*.8]],'#f4faf8',9);});};
+  // 灯りのガラス：丸い縁・ボルト・放射の反射板・真ん中の電球・光の筋（作者の指示 2026-12-25「ライトを丸くディティールを描く」）
+  X.dome=(p,r,w)=>{if(!w)p=M3(p);const M=r>.06?24:14,h=k=>.03+r*.44*(1-k*k),g=(k,i)=>{const a=i/M*6.2832;return[p[0]+h(k),p[1]+Math.cos(a)*r*k,p[2]+Math.sin(a)*r*k];},KS=[1,.84,.6,.34,.14],CL=[['#26303a','#3b4854'],['#5f7684','#8fa8b4','#465a68'],['#b4c9d2','#7d95a2'],['#e4eeec','#c9d9dc']];
+    Q.nt(()=>{lathe(p,[1,0,0],[[-.01,r*1.13],[r*.1+.02,r*1.17],[r*.17+.024,r*1.13],[r*.17+.024,r*1.03],[.03,r*.99]],C.sl,M);if(r>.09)for(let i=0;i<8;i++){const a=(i+.5)/8*6.2832;lathe([p[0]+r*.17+.022,p[1]+Math.cos(a)*r*1.08,p[2]+Math.sin(a)*r*1.08],[1,0,0],[[0,.012],[.01,.009]],C.st,6);}
+      for(let q=0;q<4;q++)for(let i=0;i<M;i++){const c=CL[q];decal([g(KS[q],i),g(KS[q],i+1),g(KS[q+1],i+1),g(KS[q+1],i)],[1,0,0],c[(i+(q===2?i>>2:0))%c.length],0);}
+      decal([...Array(M).keys()].map(i=>g(.14,i)),[1,0,0],'#fff2c4',0);
+      // 左上の白い光と、右下の淡い照り返し
+      for(const [a,b,k0,k1,c]of[[-1.25,-.35,.88,.7,'#ffffff'],[-1.0,-.6,.62,.5,'#ffffff'],[1.9,2.7,.9,.8,'#b9d3dc']]){const m=5,f=(k,t)=>[p[0]+h(k),p[1]+Math.cos(t)*r*k,p[2]+Math.sin(t)*r*k];for(let i=0;i<m;i++){const A=lerp(a,b,i/m),E=lerp(a,b,(i+1)/m);decal([f(k0,A),f(k0,E),f(k1,E),f(k1,A)],[1,0,0],c,.004+r*.02);}}});};
   // 塗り分け：当てはまる面の色だけを替える（形は変えない）
   X.tint=(f,c)=>{const q=typeof c==='string'&&c.startsWith('#')?hx(c):c;for(const o of base)if(paint(o)){const m=[0,1,2].map(i=>o.v.reduce((t,v)=>t+v[i],0)/o.v.length);if(f(mp(m[0],nb[0],nb[1],sb[0],sb[1]),mp(m[1],nb[2],nb[3],sb[2],sb[3]),Math.abs(m[2])*sb[4]/nb[4],o))o.c=q;}};
   // 目の形の灯り・のぞき窓：輪を重ねた丸い窓
