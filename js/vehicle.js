@@ -3375,13 +3375,13 @@ function selWinBind(ab){const q=s=>ab.querySelectorAll(s);
     else if(v==='gu')selMove(0,0,1);else if(v==='gd')selMove(0,0,-1);
     else if(v.startsWith('f:')){const [a,y,c]=v.slice(2).split(',').map(Number);pushHist();for(const o of its){const nx=clamp((o.ox||0)+a*FRONT*SELSTEP,-2,2),ny=clamp((o.oy||0)+y*SELSTEP,-1,oyMax(o)),nz=clamp((o.oz||0)+c*FRONT*SELSTEP,-2,2);
         if(nx)o.ox=r3(nx);else delete o.ox;if(ny)o.oy=r3(ny);else delete o.oy;if(nz)o.oz=r3(nz);else delete o.oz;}changed(true);}
-    else if(v.startsWith('hy:')||v==='hy0'){const dy=v==='hy0'?null:+v.slice(3);pushHist();const h0=its.map(o=>o.oy||0).join();for(const o of its){const ny=dy==null?0:clamp(r3((o.oy||0)+dy),-1,oyMax(o));if(ny)o.oy=ny;else delete o.oy;}changed(true);if(dy&&its.map(o=>o.oy||0).join()===h0){history.pop();toast(dy>0?'天井に当たるので、これより上げられません':'これより下げられません');}}
+    else if(v.startsWith('hy:')||v==='hy0'){const dy=v==='hy0'?null:+v.slice(3);pushHist();const h0=its.map(o=>[o.oy||0,o.sc||1]);for(const o of its){const ny=dy==null?0:clamp(r3((o.oy||0)+dy),-1,oyMax(o));if(ny)o.oy=ny;else delete o.oy;}changed(true);if(dy&&its.every((o,n)=>((o.oy||0)-h0[n][0])*dy<=1e-6)){history.pop();itBack(its,h0);toast(dy>0?'天井に当たるので、これより上げられません':'これより下げられません');}}
     else if(v==='f0'){pushHist();for(const o of its){delete o.ox;delete o.oy;delete o.oz;}changed(true);}
     else if(v==='fx0'||v==='fz0'){pushHist();for(const o of its)delete o[v==='fx0'?'ox':'oz'];changed(true);}
     else if(v.startsWith('tf')||v.startsWith('ts')){if(!editable()){toast('改造は都市の中でだけできます');return;}const f=v.slice(0,2);pushHist();for(const o of its){let a=v.endsWith('0')&&v.length===3?0:(o[f]||0)+ +v.slice(3);a=clamp(a,-180,180);if(a)o[f]=a;else delete o[f];}changed(true);}
     else if(v.startsWith('st:')){SELSTEP=+v.slice(3);selWinRender();}
     else if(v==='s+'||v==='s-'){pushHist();for(const o of its){let i=SELSC.indexOf(o.sc||1);if(i<0)i=4;const s=SELSC[clamp(i+(v==='s+'?1:-1),0,SELSC.length-1)];if(s===1)delete o.sc;else o.sc=s;}changed(true);}
-    else if(v.startsWith('sc:')){if(!editable()){toast('改造は都市の中でだけできます');return;}const d=v==='sc:r'?null:+v.slice(3);pushHist();const s0=its.map(o=>o.sc||1).join();for(const o of its){const s=d==null?1:r3(clamp((o.sc||1)+d,.1,5));if(s===1)delete o.sc;else o.sc=s;}changed(true);if(d&&its.map(o=>o.sc||1).join()===s0){history.pop();toast(d>0?'天井に当たるか、いちばん大きいので、これより大きくできません':'これより小さくできません');}}
+    else if(v.startsWith('sc:')){if(!editable()){toast('改造は都市の中でだけできます');return;}const d=v==='sc:r'?null:+v.slice(3);pushHist();const s0=its.map(o=>[o.oy||0,o.sc||1]);for(const o of its){const s=d==null?1:r3(clamp((o.sc||1)+d,.1,5));if(s===1)delete o.sc;else o.sc=s;}changed(true);if(d&&its.every((o,n)=>((o.sc||1)-s0[n][1])*d<=1e-6)){history.pop();itBack(its,s0);toast(d>0?'天井に当たるか、いちばん大きいので、これより大きくできません':'これより小さくできません');}}
     else if(v==='s1'){pushHist();for(const o of its)delete o.sc;changed(true);}});}
 // 選んだ物があるときは、小窓に選んだ物の調整だけを出す（下の帯の吹き出しの中身も小窓へ移す）
 function selWinRender(){const pal=document.getElementById('pal');if(!pal)return;const aw=adjWinEnsure(),ab=document.getElementById('adjBody');if(!ab)return;
@@ -4804,6 +4804,8 @@ function itemH0(o){const k=[o.t,o.tier,o.sz,o.el,o.n].join('|');if(H0C[k]!=null)
   try{buildItemParts({id:-9,t:o.t,i:0,j:0,r:0,lv:0,tier:o.tier,sz:o.sz,el:o.el,n:o.n},P);let my=-1e9;for(const p of P)if(p.faces)for(const f of p.faces)for(const v of f.v)my=Math.max(my,v[1]);h=Math.max(0,my-lvY(0));}catch(e){}
   CRANES.length=0;CRANES.push(...sc);if(ROTSINK)ROTSINK.length=rl;return H0C[k]=h;}
 // 天井に当たるなら、まず上げた高さを下げ、それでも当たれば倍率を下げる。変えたら true
+// 上げる・大きくするのを天井が止めたとき、押す前の高さと倍率に戻す（高さだけ下がって残らないように）
+function itBack(its,A){its.forEach((o,n)=>{const[y,z]=A[n];if(y)o.oy=y;else delete o.oy;if(z!==1)o.sc=z;else delete o.sc;});changed(true);}
 function fitCeil(o){if(!ceilOn(o))return false;if(rhFlex(o)&&ceilLim(o.lv||0,tilesOf(o))<LH-CEILGAP-1e-6)return false;const h0=itemH0(o);if(h0<=0.05)return false;const lim=ceilLim(o.lv||0,tilesOf(o)),sc=o.sc||1;let oy=o.oy||0;
   if(oy+h0*sc<=lim+1e-6)return false;
   if(oy>0)oy=Math.max(0,Math.floor((lim-h0*sc)*8)/8);
