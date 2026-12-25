@@ -63,9 +63,12 @@ function kzDiscMesh(){const F=[],E=[],R0=KCB.RD,TK=6,C=(a,r,y)=>[Math.cos(a)*r,y
 const kzCabMesh=()=>kzWh().flatMap(a=>[-1.1,1.1].map(l=>{const x=Math.cos(a)*102.5-Math.sin(a)*l,z=Math.sin(a)*102.5+Math.cos(a)*l;return beamPart([x,0,z],[x,1,z],.34,KZL.bk);}));
 /* ---- 動き ---- */
 // 円盤の行き先：車両が乗って止まっていれば下、近くにいれば上、だれもいなければ行ったり来たり
-function kzLiftStep(dt){const c=KLZ.c,Q=KLZ.LF||(KLZ.LF={v:0,t:0,go:1,seen:null});if(KLZ.ly==null)KLZ.ly=KCB.Y;const dx=VEH.x-c.x,dz=VEH.z-c.z,d=Math.hypot(dx,dz),top=KLZ.ly>KCB.Y-.02,bot=KLZ.ly<KCB.LO+.02,[hx_,hz_]=vehHalf(),dr=DRIVE.on&&!TOURMODE,on=dr&&d<KCB.RD&&Math.abs(VEH.y-(c.h+KLZH+KLZ.ly))<12,ex=d<1?0:Math.abs(Math.cos(VEH.h)*dx+Math.sin(VEH.h)*dz)/d*hx_+Math.abs(-Math.sin(VEH.h)*dx+Math.cos(VEH.h)*dz)/d*hz_,near=dr&&d<klzTab(KLZ.RP,Math.atan2(dz,dx))+60,
-    still=on&&d+ex<KCB.RD-1.5&&Math.abs(VEH.v)<.4&&!VEH.tip,wide=dr&&!on&&d-Math.max(hx_,hz_)<KCB.RD;
-  if(on){if(top){if(!still||wide){Q.t=0;if(Math.abs(VEH.v)>=.4)Q.seen=null;}else if(Q.seen&&Math.hypot(VEH.x-Q.seen[0],VEH.z-Q.seen[1])<3)Q.t=0;/* 上がってきたばかり：1度動くまで下りない */else if((Q.t+=dt)>=KZL.wait){Q.go=-1;Q.t=0;}}else if(bot&&Q.go<0){if((Q.t+=dt)>=KZL.low){Q.go=1;Q.t=0;Q.seen=[VEH.x,VEH.z];}}}
+function kzLiftStep(dt){const c=KLZ.c,Q=KLZ.LF||(KLZ.LF={v:0,t:0,go:1,seen:null});if(KLZ.ly==null)KLZ.ly=KCB.Y;const dx=VEH.x-c.x,dz=VEH.z-c.z,d=Math.hypot(dx,dz),top=KLZ.ly>KCB.Y-.02,bot=KLZ.ly<KCB.LO+.02,[hx_,hz_]=vehHalf(),dr=DRIVE.on&&!TOURMODE,on=KLZ.rd=!TOURMODE&&d<KCB.RD&&Math.abs(VEH.y-(c.h+KLZH+KLZ.ly))<(KLZ.rd?12:1.5),ex=d<1?0:Math.abs(Math.cos(VEH.h)*dx+Math.sin(VEH.h)*dz)/d*hx_+Math.abs(-Math.sin(VEH.h)*dx+Math.cos(VEH.h)*dz)/d*hz_,near=!TOURMODE&&d<klzTab(KLZ.RP,Math.atan2(dz,dx))+60,
+    still=dr&&on&&d+ex<KCB.RD-1.5&&Math.abs(VEH.v)<.4&&!VEH.tip,wide=dr&&!on&&d-Math.max(hx_,hz_)<KCB.RD;
+  if(!on&&!TOURMODE&&d<KCB.RD&&VEH.y>c.h+KLZH-6){KLZ.ly=KCB.Y;Q.v=0;Q.go=1;Q.t=0;KLZ.rd=true;return;} // 床が下にあるのに車両が穴の上にいる（保存から始めたときなど）：床を上に戻して受ける
+  if(on&&!top&&Q.go<0&&(!dr||d+ex>KCB.RD-1))Q.go=1; // 運転をやめたとき・下り始めにふちへ動いたときは、上へ戻す
+  if(on&&!dr){Q.t=0;Q.seen=[VEH.x,VEH.z];}
+  else if(on){if(top){if(!still||wide){Q.t=0;if(Math.abs(VEH.v)>=.4)Q.seen=null;}else if(Q.seen&&Math.hypot(VEH.x-Q.seen[0],VEH.z-Q.seen[1])<3)Q.t=0;/* 上がってきたばかり：1度動くまで下りない */else if((Q.t+=dt)>=KZL.wait){Q.go=-1;Q.t=0;}}else if(bot&&Q.go<0){if((Q.t+=dt)>=KZL.low){Q.go=1;Q.t=0;Q.seen=[VEH.x,VEH.z];}}}
   else if(near){Q.go=1;Q.t=0;Q.seen=null;}
   else{Q.seen=null;if(top&&Q.go>0||bot&&Q.go<0){if((Q.t+=dt)>=(top?18:KZL.low)){Q.go=-Q.go;Q.t=0;}}}
   const y1=Q.go>0?KCB.Y:KCB.LO,L=y1-KLZ.ly;if(Math.abs(L)<1e-4){Q.v=0;return;}
