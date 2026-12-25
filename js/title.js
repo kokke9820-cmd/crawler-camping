@@ -54,7 +54,7 @@ const TFONTUSE=0;
   const J=k=>{try{return JSON.parse(localStorage.getItem(k)||'null');}catch(e){return null;}};
   const paint=(src,host,sun)=>new Promise(r=>{const im=new Image();im.onerror=()=>r(null);im.onload=()=>{const w=im.width,h=im.height>>1,c=document.createElement('canvas');if(!w||!h)return r(null);c.width=w;c.height=h;const g=c.getContext('2d');
       g.drawImage(im,0,h,w,h,0,0,w,h);const m=g.getImageData(0,0,w,h),d=m.data;g.drawImage(im,0,0,w,h,0,0,w,h);const q=g.getImageData(0,0,w,h),e=q.data;
-      for(let i=0;i<e.length;i+=4){if(sun){const x=(i/4%w)/w,y=(i/4/w|0)/h,k=(.62+.5*x)*(1.06-.34*y);const n=.46,g=Math.max(0,x-.5)*.5;e[i]=e[i]*k*1.05*n+24+60*g;e[i+1]=e[i+1]*k*.95*n+10+38*g;e[i+2]=e[i+2]*k*.8*n+5+16*g;}e[i+3]=d[i];}// 砂ぼこりの逆光：暗い影になり、右の端だけ明るい
+      for(let i=0;i<e.length;i+=4){if(sun){const x=(i/4%w)/w,y=(i/4/w|0)/h,k=(.62+.5*x)*(1.06-.34*y);const n=.46,g=Math.max(0,x-.5)*.5;e[i]=e[i]*k*1.14*n+30+66*g;e[i+1]=e[i+1]*k*.9*n+11+36*g;e[i+2]=e[i+2]*k*.66*n+4+12*g;}e[i+3]=d[i];}// 砂ぼこりの逆光：暗い影になり、右の端だけ明るい
       g.putImageData(q,0,0);c.setAttribute('aria-hidden','true');host.append(c);r(c);};im.src=src;});
   const save=has('crawlerFortress_v2'),card=J('crawlerCard')||{},old=J('crawlerOldTrip');
   paint(save&&card.img||'img/title/car0.jpg',$('tCar'),true);
