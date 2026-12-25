@@ -12,12 +12,32 @@ function rvInit(){if(RVST.B)return true;if(RVST.busy||!MAP.rg||typeof RIVD==='un
       let hw=b?i<14?12.5:12.5-2.8*smooth01((i-14)/40)+1.4*smooth01(i/n):i<=fk?4.4+8.1*smooth01(i/90):12.5-2.6*smooth01((i-fk)/40);hw*=1+.16*Math.sin(p.s/97+b*2)*Math.sin(p.s/41)*(b&&i<30||!b&&(i<40||Math.abs(i-fk)<30)?0:1);
       hw*=1+1.1*smooth01((i-n+34)/30);p.hw=hw;
       const e=P[Math.max(0,i-3)],g=P[Math.min(n-1,i+3)];p.sl=(e.w-g.w)/Math.max(1,g.s-e.s);p.rp=smooth01((p.sl-.035)/.12)*.8;}
-    for(const[i,H]of D.K){for(let k=-6;k<=9;k++){const p=P[i+k];if(!p)continue;const q=1-smooth01((Math.abs(k)-2)/5);p.st=Math.max(p.st,q*Math.min(1,H/30+.35));p.rp=Math.max(p.rp,k<0?q*.7:1-smooth01((k-3)/6));}for(let k=-3;k<=3;k++)if(P[i+k])P[i+k].hw*=1-.05*(4-Math.abs(k));}
+    for(const[i,H]of D.K){for(let k=-6;k<=9;k++){const p=P[i+k];if(!p)continue;const q=1-smooth01((Math.abs(k)-2)/5);p.st=Math.max(p.st,q*Math.min(1,H/22+.3));p.rp=Math.max(p.rp,k<0?q*.35:.5*(1-smooth01((k-1)/4)));}}rvFalls(P,D.K,b);
     for(const i of D.F)for(let k=-6;k<=6;k++){const p=P[i+k];if(!p)continue;const q=1-smooth01((Math.abs(k)-2.6)/2.4);p.fd=Math.max(p.fd,q);p.hw*=1+.22*q;}
-    for(const p of P)p.dp=lerp(lerp(2.7,7,p.st),.38,p.fd);return P;});
+    for(const p of P)p.dp=lerp(2.7,.38,p.fd);return P;});
   // ます目ごとに、効く範囲の番号（枝ごとに初め・終わりの区間を分けて持つ）
   const C=new Map();B.forEach((P,b)=>{P.forEach((p,i)=>{const r=Math.ceil(RVR/RVCEL),X=Math.floor(p.x/RVCEL),Z=Math.floor(p.z/RVCEL);for(let a=-r;a<=r;a++)for(let c=-r;c<=r;c++){const k=(X+a)*4096+Z+c;let l=C.get(k);if(!l)C.set(k,l=[]);const e=l[l.length-1];if(e&&e[0]===b&&i-e[2]<=9)e[2]=i;else l.push([b,i,i]);}});});
   RVST.C=C;RVST.B=B;rvBridges();RVST.busy=0;return true;}
+/* ---------- 滝：水がまだ岩を削りきれていない姿（作者の指示 2026-12-26） ----------
+   川の線の z-1 番と z 番の間で落ちる。落ち口の線は、真ん中ほど上手へ食いこみ、岩の割れ目ごとにでこぼこ。落ち方は3つの段で、段の高さと奥行きは横の位置で変わる。
+   落ち口には削り残しの岩が立って流れを分け、下には滝つぼ。地面（rvGround）・岩の形（rvFallMesh）・落ちる水（rvFallWater）は、同じ rvLip・rvLed から作るので、ずれない */
+function rvFalls(P,K,b){const L=[];P.F=L;K.forEach(([z],j)=>{const a=P[z-1],c=P[z],H=a.w-c.w;if(H<2.5)return;L.push({b,z,s:(a.s+c.s)/2,H,t:a.w,u:c.w,hw:a.hw,sd:(z*37+b*911)%977,k:clamp(H/9,.6,2.2),x:(a.x+c.x)/2,y:c.w,zz:(a.z+c.z)/2});});
+  L.forEach((f,j)=>{const p=L[j-1],n=L[j+1],a=p?(p.s+f.s)/2+1.5:-1e9,e=n?(f.s+n.s)/2+1.5:1e9;f.s0=Math.max(a,f.s-22,.1);f.s1=Math.min(e,f.s+30);f.j0=f.s0===a;f.j1=f.s1===e;for(let i=f.z-4;i<=f.z+4;i++){const q=P[i];if(q&&q.s<f.s1&&q.s+8>f.s0)(q.f||(q.f=[])).push(f);}for(let i=f.z-2;i<=f.z;i++)P[i].fz=1;P[f.z-1].fw=f;});}
+const rvNo=(o,s,k)=>vnoise(o,s*.731+k*17.3,7131);
+function rvLip(f,o){const c=o/2.7+rvNo(o/9,f.sd,1)*.8,i=Math.floor(c),u=smooth01((c-i-.36)/.28),jt=lerp(rvNo(i*3.7,f.sd,2),rvNo(i*3.7+3.7,f.sd,2),u);return clamp(-Math.min(4.6,f.hw*.42)*Math.exp(-(o*o)/(f.hw*f.hw)*1.7)+1.2+jt*1.5+rvNo(o/8,f.sd,3)*2.4,-6.2,6);}
+// 段：[1段目の割合, 2段目, 3段目, 2段目の始まり, 3段目の始まり]
+const RVLD=[0,0,0,0,0];
+function rvLed(f,o){const e=clamp((Math.abs(o)-f.hw)/10,0,1),a=.1+.34*clamp(.5+rvNo(o/6,f.sd,4)*1.1,0,1),c=.08+.3*clamp(.5+rvNo(o/5,f.sd,5)*1.1,0,1);RVLD[0]=a;RVLD[1]=1-a-c;RVLD[2]=c;RVLD[3]=(.7+1.5*clamp(.5+rvNo(o/4.5,f.sd,6),0,1)+e*2.2)*f.k;RVLD[4]=RVLD[3]+(.7+1.7*clamp(.5+rvNo(o/5.5,f.sd,7),0,1)+e*2.4)*f.k;return RVLD;}
+// 滝のそばの [水面の高さ, 川底の深さ, 落ち口からの長さ]。滝のない所は null
+const RVFA=[0,0,0];
+function rvFallAt(r,x,z){const P=RVST.B[r[0]],p=P[r[2]];if(!p.f)return null;const q=P[r[2]+1],s=p.s+(q.s-p.s)*r[3];let f=null;for(const g of p.f)if(s>=g.s0&&s<g.s1)f=g;if(!f)return null;
+  const o=-(x-p.x)*p.tz+(z-p.z)*p.tx,t=s-f.s-rvLip(f,o),L=rvLed(f,o),l4=L[4],w0=p.w+(q.w-p.w)*r[3];let w,d;const st=v=>smooth01(v/.5);
+  if(t<0){w=Math.max(f.t,s<P[f.z-1].s?w0:f.t);d=lerp(.6,2.7,clamp(-t/15,0,1));}else{w=f.t-f.H*(L[0]*st(t)+L[1]*st(t-L[3])+L[2]*st(t-l4));if(t>l4+.5&&s>P[f.z].s)w=Math.min(w,w0);const a=(t-l4)/(6+f.k*5);d=t<l4+.4?.45:.7+Math.min(4.6,1+f.H*.3)*Math.sin(Math.PI*clamp(a,0,1))+2*clamp(a-.4,0,1);}
+  if(t>-8&&t<l4+1.5){const n=rvNo(o/2.3,f.sd+Math.floor(t/60),8)+.35*rvNo(o/1.1+t/4,f.sd,9);d-=Math.max(0,n-.08)*4.2*smooth01((t+8)/5)*smooth01((l4+1.5-t)/1.5);}/* 削り残しの岩 */
+  RVFA[0]=w;RVFA[1]=d;RVFA[2]=t;return RVFA;}
+// いちばん近くの細かい地面は、滝の岩（rvFallMesh）の下へ沈める（4mおきの点では段をなぞれず、水をかくして滝が切れて見えた）
+function rvSink(x,z,h){const L=rvQ(x,z);if(!L)return h;for(const r of L){const P=RVST.B[r[0]],p=P[r[2]];if(!p.f)continue;const s=p.s+(P[r[2]+1].s-p.s)*r[3];for(const f of p.f)if(s>=f.s0+(f.j0?0:5)&&s<f.s1-(f.j1?0:5)&&r[1]<f.hw+rvFW(f)-6)return Math.min(h-2.6,s<f.s-7||s>f.s+4+f.k*7?h-2.6:Math.max(h-f.H-1.5,f.u-7));}return h;}
+const rvFW=f=>17+f.k*6; // 滝の岩を作る、岸からの幅
 // いちばん近い所：枝ごとに [枝, 距離, 番号, 端数]（なければ null）
 const RVQ=[[0,0,0,0],[1,0,0,0]],RVE=[];
 function rvQ(x,z){if(!RVST.B&&!rvInit())return null;const L=RVST.C.get(Math.floor(x/RVCEL)*4096+Math.floor(z/RVCEL));if(!L)return null;RVE.length=0;
@@ -32,8 +52,8 @@ function rvSD(x,z){const L=rvQ(x,z);if(!L)return 1e9;let m=1e9;for(const r of L)
 const rvKeep=(x,z,rr)=>rvSD(x,z)<rr+9||rvFords().some(p=>Math.hypot(p.x-x,p.z-z)<rr+62);
 const rvMin=(a,b,k)=>{const h=Math.max(0,k-Math.abs(a-b))/k;return Math.min(a,b)-h*h*k/4;};
 function rvGround(x,z,h){const L=rvQ(x,z);if(!L)return h;const n1=fbm(x/64,z/64,7101,2),n2=fbm(x/23,z/23,7103,2),lk=lakeSDw(x,z);let G=null;
-  for(const r of L){const w=rvP(r,'w'),hw=rvP(r,'hw'),st=rvP(r,'st'),fd=rvP(r,'fd'),e=r[1]-hw-n2*1.6*(1-fd),k=(1-smooth01((e-45)/30))*(1-st)*smooth01((lk+20)/60)*(r[0]||r[2]||r[3]?1:0)/* 川の始まりより上手（ガルナの川の中）は持ち上げない */,lv=w+1.3-Math.max(0,e-14)*.1;if(k>0&&lv>h)h+=(lv-h)*k;
-    const s0=lerp(.34,.14,fd),q=lerp(6,10,fd);let g;if(e<=q)g=w+Math.max(-rvP(r,'dp'),e*s0);else{const f=(5+16*clamp(.5+n1,0,1))*(1-fd)*(1-st),a=e-q;g=w+q*s0+Math.min(a,f)*.05+Math.max(0,a-f)*lerp(lerp(.40+.22*n1+.1*n2,1.45,st),.15,fd);}
+  for(const r of L){const fa=rvFallAt(r,x,z),w=fa?fa[0]:rvP(r,'w'),dp=fa?fa[1]:rvP(r,'dp'),hw=rvP(r,'hw'),st=rvP(r,'st'),fd=rvP(r,'fd'),e=r[1]-hw-n2*1.6*(1-fd),k=(1-smooth01((e-45)/30))*(1-st)*smooth01((lk+20)/60)*(r[0]||r[2]||r[3]?1:0)/* 川の始まりより上手（ガルナの川の中）は持ち上げない */,lv=w+1.3-Math.max(0,e-14)*.1;if(k>0&&lv>h)h+=(lv-h)*k;
+    const s0=lerp(.34,.14,fd),q=lerp(6,10,fd);let g;if(e<=q)g=w+Math.max(-dp,e*s0);else{const f=(5+16*clamp(.5+n1,0,1))*(1-fd)*(1-st),a=e-q;g=w+q*s0+Math.min(a,f)*.05+Math.max(0,a-f)*lerp(lerp(.40+.22*n1+.1*n2,1.45,st),.15,fd);}
     G=G===null?g:rvMin(G,g,1.5);}
   return G>h+3?h:rvMin(h,G,Math.min(3,Math.abs(G-h)+1.2));}
 // 粗い地面は、川の帯のまわりを水面より下に敷く（点が川幅より粗いと、水面が地面にかくれるため）
@@ -77,9 +97,38 @@ function rvFords(){if(!RVST.B&&!rvInit())return[];return RVST.FL||(RVST.FL=['A',
 const RVN=60; // 1つの区画の点の数（約480m）
 // 水面の帯。vTx.x＝流れにそった長さ＋100、vTx.y＝横の位置（game.js の riverCol が、流れる水として描く）、kind＝.49 静か〜.42 白い急流
 function rvWaterMesh(b,k){const P=RVST.B[b],i0=k*RVN,i1=Math.min(P.length-1,i0+RVN),T=[],OF=[-1,-.55,0,.55,1],dn=b?-.06:0;
-  const V=(i,o)=>{const p=P[i],w=p.hw+1.8,x=p.x-p.tz*o*w,z=p.z+p.tx*o*w,lk=smooth01((i-P.length+46)/42)/* 湖の色へなじませる */,c=[Math.max(p.fd*.85,smooth01((Math.abs(o)-.45)/.55)),w/40,b?-lk:lk]/* 色ではなく、浅さ・幅・湖へのなじみ（色は game.js の riverCol が作る） */,sl=Math.max(p.sl,.02)/* 平らでも、流れの向きを面の向きに残す */,l=Math.hypot(sl,1),q=p.st>.2&&p.sl>.2?1:0;return[x+p.tx*q*1.1,p.w+dn+q*.5+(b?0:.3*smooth01((i-P.length+16)/8))-(P.length-1-i<[1,1,2][Math.round((Math.abs(o)-.1)*2)]?.9:0)/* 湖へ舌の形で消える */,z+p.tz*q*1.1,p.tx*sl/l,1/l,p.tz*sl/l,c[0],c[1],c[2],.49-.07*p.rp,p.L+100,.24+o*.08];};
-  for(let i=i0;i<i1;i++)for(let j=0;j<4;j++){const a=V(i,OF[j]),c=V(i,OF[j+1]),d=V(i+1,OF[j+1]),e=V(i+1,OF[j]);T.push(a,d,c,a,e,d);}
+  const V=(i,o)=>{const p=P[i],w=p.hw+1.8,x=p.x-p.tz*o*w,z=p.z+p.tx*o*w,lk=smooth01((i-P.length+46)/42)/* 湖の色へなじませる */,c=[Math.max(p.fd*.85,smooth01((Math.abs(o)-.45)/.55)),w/40,b?-lk:lk]/* 色ではなく、浅さ・幅・湖へのなじみ（色は game.js の riverCol が作る） */,sl=Math.max(p.sl,.02)/* 平らでも、流れの向きを面の向きに残す */,l=Math.hypot(sl,1),q=0;return[x+p.tx*q*1.1,p.w+dn+q*.5+(b?0:.3*smooth01((i-P.length+16)/8))-(P.length-1-i<[1,1,2][Math.round((Math.abs(o)-.1)*2)]?.9:0)/* 湖へ舌の形で消える */,z+p.tz*q*1.1,p.tx*sl/l,1/l,p.tz*sl/l,c[0],c[1],c[2],.49-.07*p.rp,p.L+100,.24+o*.08];};
+  for(let i=i0;i<i1;i++)if(P[i].fw)rvFallWater(P,P[i].fw,T);for(let i=i0;i<i1;i++)if(!P[i].fz)for(let j=0;j<4;j++){const a=V(i,OF[j]),c=V(i,OF[j+1]),d=V(i+1,OF[j+1]),e=V(i+1,OF[j]);T.push(a,d,c,a,e,d);}
   const f={n:[0,1,0],c:[90,130,130],s:1,fc:[P[i0].x,P[i0].w,P[i0].z],rv:T,v:[]};return{faces:[f],cx:f.fc[0],cy:f.fc[1],cz:f.fc[2]};}
+// 川の線にそった長さ s・横の位置 o の [x, z, 流れの向きx, 流れの向きz, 川の半分の幅, 番号, 端数]
+function rvPos(P,f,s,o){let i=clamp(f.z-1+Math.floor((s-P[f.z-1].s)/8),0,P.length-2);while(i>0&&P[i].s>s)i--;while(i<P.length-2&&P[i+1].s<=s)i++;const a=P[i],c=P[i+1],t=(s-a.s)/(c.s-a.s||1);let u=a.tx+(c.tx-a.tx)*t,v=a.tz+(c.tz-a.tz)*t;const l=Math.hypot(u,v)||1;u/=l;v/=l;return[a.x+(c.x-a.x)*t-v*o,a.z+(c.z-a.z)*t+u*o,u,v,a.hw+(c.hw-a.hw)*t,i,t];}
+const rvGy=(x,z)=>{const t=TERDRAW;TERDRAW=true;const h=groundH(x,z);TERDRAW=t;return h;};
+// 落ちる水：上の川の面から、岩の段をなぞって滝つぼまで、切れ目のない1枚の布にする
+function rvFallWater(P,f,T){const A=P[f.z-2],B=P[f.z+1],N=18,n=[],L0=A.L+100,LL=B.L-A.L;for(let j=0;j<=N;j++){const u=j/N*2-1,ow=u*(f.hw+1.2),lp=f.s+rvLip(f,ow),L=rvLed(f,ow).slice(),c=[],ad=(s,y,rp)=>{const e=rvPos(P,f,s,0),en=smooth01((s-A.s)/5)*smooth01((B.s-s)/5),g=1-en*(f.H>14?.3:.12)*clamp(.5+rvNo(y/9,f.sd,21)*1.3,0,1),w=(e[4]+1.8)*g,q=rvPos(P,f,s,u*w+en*rvNo(y/13,f.sd,22)*f.hw*(f.H>14?.3:.1));c.push([q[0],y,q[1],q[2],q[3],rp,w,s]);};
+    const dn=f.b?-.06:0,y1=f.t-f.H*L[0],y2=y1-f.H*L[1],y3=f.u,th=.32,b=P[f.z-1];ad(A.s,A.w+dn,A.rp);ad((A.s+lp)/2,Math.max(f.t,Math.min(A.w,(A.w+f.t)/2)),.25);ad(lp-1.4,f.t,.55);ad(lp-.2,f.t-.04,.7);ad(lp+.45,f.t-.22,.9);
+    const leap=(s0,ya,yb,run,last)=>{const h=ya-yb;run+=.55;for(const k of[.3,.62,.86])ad(s0+run*(.25+.75*Math.sqrt(k)),ya-h*k+.1,1);if(!last)ad(s0+run+.15,yb+th,1);};
+    leap(lp,f.t,y1,.45+.25*u*u,0);ad(lp+L[3]-.1,y1+th*.8,1);leap(lp+L[3],y1,y2,.75,0);ad(lp+L[4]-.1,y2+th*.8,1);leap(lp+L[4],y2,y3,.6,1);
+    const sb=lp+L[4]+1.25;ad(sb,y3-.05,1);ad(sb+1.8,y3+.12,.95);ad(sb+(Math.max(B.s,sb+3)-sb)*.5,y3+.02,.6);ad(Math.max(B.s,sb+2.4),B.w+dn,B.rp);if(c[c.length-1][7]>B.s+.01){for(const q of c)if(q[7]>B.s-.05&&q!==c[c.length-1]){}}
+    const e=c[c.length-1];{const q=rvPos(P,f,B.s,u*(B.hw+1.8));e[0]=q[0];e[2]=q[1];}n.push(c);}
+  const M=n[0].length;for(const c of n){c.l=[0];for(let k=1;k<M;k++)c.l.push(c.l[k-1]+Math.hypot(c[k][0]-c[k-1][0],c[k][1]-c[k-1][1],c[k][2]-c[k-1][2]));}
+  const V=(j,k)=>{const c=n[j],q=c[k],a=c[Math.max(0,k-1)],e=c[Math.min(M-1,k+1)],ds=Math.max(.15,(e[0]-a[0])*q[3]+(e[2]-a[2])*q[4]),sl=clamp((a[1]-e[1])/ds,.02,5),l=Math.hypot(sl,1),u=j/N*2-1;return[q[0],q[1],q[2],q[3]*sl/l,1/l,q[4]*sl/l,smooth01((Math.abs(u)-.45)/.55),q[6]/40,0,.49-.07*q[5],L0+LL*c.l[k]/c.l[M-1],.24+u*.08];};
+  for(let j=0;j<N;j++)for(let k=0;k+1<M;k++){const a=V(j,k),c=V(j+1,k),d=V(j+1,k+1),e=V(j,k+1);T.push(a,d,c,a,e,d);}}
+// 滝の岩：段の崖・棚・削り残しの岩・滝つぼ・崩れた角石。まわりの地面には、ふちを少し沈めてつなぐ
+function rvFallMesh(f){const P=RVST.B[f.b],R=rng(f.sd*131+f.z),W=f.hw+rvFW(f),O=[],T=[],k=f.k;for(let o=0;o<W;){O.push(o);o+=o<f.hw+4?1.05:o<f.hw+10?1.6:2.6;}O.push(W,W+.6);const os=O.slice(1).reverse().map(v=>-v).concat(O),nf=f.H>16?7:5,G=[];
+  const px=ldCol(f.x,f.zz,surfAt(f.x,f.zz),f.t,.95,4).map(v=>v*255),pw=ldCol(f.x,f.zz,surfAt(f.x,f.zz),f.t,.45,4).map(v=>v*255),rc=['#8f6a4b','#b58a60','#7c5a42','#a87a54','#94704f'].map(RKa);
+  for(const o of os){const ed=Math.abs(o)>W,oo=ed?Math.sign(o)*W:o,lp=f.s+rvLip(f,oo),L=rvLed(f,oo).slice(),c=[],wet=1-smooth01((Math.abs(o)-f.hw-1)/7),ad=(s,y,z,ph)=>{const q=rvPos(P,f,s,oo);c.push({x:q[0]-(ed?0:0),y:ed?y-9:y,z:q[1],tx:q[2],tz:q[3],s,ph,wet,o});return q;},gy=s=>{const q=rvPos(P,f,s,oo);return rvGy(q[0],q[1]);};
+    const fade=s=>Math.min(1,f.j0?9:(s-f.s0)/7,f.j1?9:(f.s1-s)/7,(W-Math.abs(oo))/7),bm=(s,q)=>{const e=clamp(fade(s),0,1),n=rvNo(oo/2.1+s/3.3,f.sd,11)*.5+rvNo(oo/5-s/6,f.sd,12)*.6;const iw=1-smooth01((Math.abs(oo)-f.hw+1.5)/3)/* 川の中では、岩の凹凸を水より上へ出さない（出すと、落ち口で水が切れて見えた） */;return lerp(f.H>14?-1.7:-.4,.12*(1-iw)+Math.min(n,iw>.4?.1:9)*(.35+.55*q)-iw*.12,smooth01(e));};
+    const u=lp-.2-f.s0;for(const a of[0,.22,.42,.6,.75,.87,.95,1]){const s=f.s0+u*a;ad(s,gy(s)+bm(s,a),0,0);}
+    let e0=lp;[[0,L[3]],[L[3],L[4]],[L[4],null]].forEach(([a,nx],j)=>{const s0=lp+a,ya=gy(s0-.12)+bm(s0-.1,1),yb0=gy(s0+.62),yb=yb0+bm(s0+.7,.6)*.6,h=Math.max(0,ya-yb),rn=.55;for(let i=1;i<=nf;i++){const v=i/nf,s=s0+rn*v,q=rvPos(P,f,s,oo),y=ya-h*v,ly=Math.floor(y/1.35+rvNo(oo/14,f.sd,13)*1.3),hd=rvNo(ly*2.9,f.sd,14),iw=1-smooth01((Math.abs(oo)-f.hw+1.5)/3),bg=h>1?(hd*.75+rvNo(oo/1.6,f.sd+ly*3,15)*.55-.55*smooth01((v-.62)/.3)*smooth01((h-2)/3)+(v<.25?.25:0))*smooth01((h-1)/2.5)*(i===nf?.3:1)*(1-.55*iw)+iw*(v>.12?1:.2)*smooth01((h-1.5)/3)*2.3*smooth01((rvNo(oo/3.1,f.sd,23)+.25*rvNo(oo/1.2,f.sd+ly*5,24)-.13)/.2)/* 滝の中に張り出す岩の柱：水が幾すじにも分かれる */*clamp((W-Math.abs(oo))/6,0,1):0;c.push({x:q[0]+q[2]*bg,y,z:q[1]+q[3]*bg,tx:q[2],tz:q[3],s,ph:h>1.8?1:0,wet,o,ly});if(ed)c[c.length-1].y-=9;}
+      e0=s0+rn;if(nx!=null){const s=lp+nx-.18;ad(Math.max(e0+.05,(e0+s)/2),gy((e0+s)/2)+bm((e0+s)/2,.8),0,0);ad(Math.max(e0+.1,s),gy(s)+bm(s,.9)+.1,0,0);}});
+    const v=f.s1-e0;for(const a of[.05,.12,.2,.3,.42,.56,.72,.87,1]){const s=e0+v*a;ad(s,gy(s)+bm(s,1-a),0,0);}G.push(c);}
+  const n=G.length,m=G[0].length;for(let j=0;j<n;j++)for(let i=0;i<m;i++){const a=G[Math.max(0,j-1)][i],b=G[Math.min(n-1,j+1)][i],c=G[j][Math.max(0,i-1)],d=G[j][Math.min(m-1,i+1)],u=[d.x-c.x,d.y-c.y,d.z-c.z],v=[b.x-a.x,b.y-a.y,b.z-a.z];let N=[u[2]*v[1]-u[1]*v[2],u[0]*v[2]-u[2]*v[0],u[1]*v[0]-u[0]*v[1]];if(N[1]<0&&!G[j][i].ph)N=N.map(q=>-q);const l=Math.hypot(...N)||1;G[j][i].n=N.map(q=>q/l);}
+  const col=(p,ny)=>{const e=1-smooth01((Math.abs(p.o)-f.hw-5)/(rvFW(f)-11)),y=p.y/1.35+rvNo(p.o/14,f.sd,13)*1.3,i=Math.floor(y),r=rc[((i*7+f.sd)%5+5)%5],q=lerp3(lerp3(r,rc[1],.3+.3*rvNo(p.x/7,p.z/7,16)),pw,.3),st=smooth01((.86-ny)/.25),rk=clamp(Math.max(st,p.ph?1:0,(e-.25)*1.1+rvNo(p.x/6,p.z/6,17)*.7),0,1),c=lerp3(lerp3(px,pw,st),q,rk*smooth01(e*1.6)),w=p.wet*(p.y<f.t+1.2?1:.4);return[c.map(v=>v/255*(1-.42*w)*(p.ph?.93:1)),rk,w];};
+  const tri=(a,b,c)=>{const u=[b.x-a.x,b.y-a.y,b.z-a.z],v=[c.x-a.x,c.y-a.y,c.z-a.z];let N=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];const l=Math.hypot(...N);if(l<1e-4)return;N=N.map(q=>q/l);if(N[1]<-.0&&!(a.ph||b.ph||c.ph))N=N.map(q=>-q);for(const p of[a,b,c]){const g=a.ph||b.ph||c.ph?.25:.55,M=[0,1,2].map(q=>N[q]*(1-g)+p.n[q]*g),m=Math.hypot(...M)||1,[C,rk,w]=col(p,N[1]),gr=rk<.45&&N[1]>.8;T.push([p.x,p.y,p.z,M[0]/m,M[1]/m,M[2]/m,C[0],C[1],C[2],gr?.36+.05*w:.25,0,gr?.2:0]);}};
+  for(let j=0;j+1<n;j++)for(let i=0;i+1<m;i++){const a=G[j][i],b=G[j][i+1],c=G[j+1][i+1],d=G[j+1][i];if((i+j)&1){tri(a,d,b);tri(d,c,b);}else{tri(a,d,c);tri(a,c,b);}}
+  // 崩れた角石：滝つぼの両わきと落ち口、岸の棚の下にたまる
+  const F=[],nb=Math.round(16+k*12);for(let i=0;i<nb;i++){const sd=R()<.5?-1:1,o=sd*(R()<.72?f.hw*(.55+R()*.75):R()*f.hw*.8),lp=f.s+rvLip(f,o),L=rvLed(f,o),s=i%5===0?lp-1-R()*6:Math.min(f.s1-1.5,lp+L[4]+.8+Math.pow(R(),1.5)*(9+k*6)),q=rvPos(P,f,s,o),z=(.35+Math.pow(R(),2)*1.7)*Math.min(1.7,.7+k*.45);cgBlock(F,R,q[0],rvGy(q[0],q[1])+z*.1,q[1],z,RKmul(rc[i%5],.72+R()*.3));}
+  return[{faces:[{n:[0,1,0],c:[120,100,80],s:1,fc:[f.x,f.y,f.zz],rv:T,v:[]}],cx:f.x,cy:f.y,cz:f.zz},partOf(F)];}
 // 橋：鋼の桁とトラスの手すり、石を積んだ橋台、太い橋脚
 function rvBridgeMesh(o){const K=rkKit(4100+o.i),R=(K.sync=true,K.R),D=o.D,n=D.length-1,H=RVHW,ru='#8a4a34',st='#5b524b',sl='#8d8478',wd='#7d6650';const P=(q,v,y)=>{const p=D[q];return[p[0]-p[4]*v,p[2]+y,p[1]+p[3]*v];},ax=q=>{const p=D[q];return[[p[3],0,p[4]],[0,1,0],[-p[4],0,p[3]]];},gy=(x,z)=>{const t=TERDRAW;TERDRAW=true;const h=groundH(x,z);TERDRAW=t;return h;};
   for(let q=0;q<n;q++){const u=[D[q][0],-9e3,D[q][1]],c=RKmul(q%2?'#94836c':'#8c7b66',.92+R()*.14);
@@ -102,7 +151,7 @@ function rvRock(K,c,s,fl,col){const R=K.R,n=7,a0=R()*6.2832,ex=.7+R()*.5,P=[[.92
 // ほとりの岩・草・浅瀬のくい（近くだけ）
 function* rvBankG(b,k){const P=RVST.B[b],i0=k*RVN,i1=Math.min(P.length-1,i0+RVN),K=rkKit(5200+b*400+k),R=(K.sync=true,K.R),F=K.F,sa=b?1-smooth01((i0-P.length+500)/420):1,gy=(x,z)=>{const t=TERDRAW;TERDRAW=true;const h=groundH(x,z);TERDRAW=t;return h;},on=(x,z)=>roadDist(x,z)<15||rvOn(x,z,18);
   for(let i=Math.max(i0,b?14:1);i<i1;i++){if(!(i&1))yield;const p=P[i],W=o=>[p.x-p.tz*o+p.tx*(R()-.5)*8,p.z+p.tx*o+p.tz*(R()-.5)*8];if(p.fd>.05){if(p.fd>.9&&R()<.8)for(let e=0;e<5;e++){const[x,z]=W((R()*2-1)*(p.hw+3));rvRock(K,[x,gy(x,z),z],.2+R()*.35,.5,RKmul('#a08c72',.8+R()*.35));}continue;}
-    if(!b&&i<5)continue;const nr=p.st>.2?5:p.rp>.4?3:1;for(let e=0;e<nr;e++){const s=R()<.5?-1:1,o=s*(p.rp>.35&&R()<.6?R()*p.hw*.95:p.hw-2+R()*9),[x,z]=W(o);if(on(x,z))continue;const q=.3+Math.pow(R(),3)*(p.st>.2?4.2:p.rp>.35?2.4:1.3)*Math.min(1,p.hw/12);rvRock(K,[x,gy(x,z),z],q,.55+R()*.35,RKmul(R()<.3?'#8a6f58':'#a5886a',.8+R()*.3));}
+    if(!b&&i<5||p.fz)continue;const nr=p.st>.2?5:p.rp>.4?3:1;for(let e=0;e<nr;e++){const s=R()<.5?-1:1,o=s*(p.rp>.35&&R()<.6?R()*p.hw*.95:p.hw-2+R()*9),[x,z]=W(o);if(on(x,z))continue;const q=.3+Math.pow(R(),3)*(p.st>.2?4.2:p.rp>.35?2.4:1.3)*Math.min(1,p.hw/12);rvRock(K,[x,gy(x,z),z],q,.55+R()*.35,RKmul(R()<.3?'#8a6f58':'#a5886a',.8+R()*.3));}
     if(p.st>.2)continue;const ng=Math.round(2.4*(sa*.8+.12));for(let e=0;e<ng;e++){const s=R()<.5?-1:1,o=s*(p.hw+1.2+Math.pow(R(),1.6)*20),[x,z]=W(o),g=gy(x,z);if(on(x,z)||rvSD(x,z)<.8)continue;const t=Math.abs(o)-p.hw;const y=t<6?R()<.75?0:2:R()<.45?3:R()<.5?1:0;STPL[y](F,R,x,g,z,y===1?1.4+R()*.8:t<6?1.7+R()*1.2:1.5+R()*1.1,gy);}}
   for(const i of RIVD[b?'S':'A'].F)if(i>=i0&&i<i1){const p=P[i];for(const s of[-1,1])for(let o=-p.hw-14;o<=p.hw+14;o+=7){const x=p.x-p.tz*o+p.tx*17*s,z=p.z+p.tx*o+p.tz*17*s,g=gy(x,z),h=Math.max(g,p.w-.2)+2.1+R()*.35,l=(R()-.5)*.35;K.tube([[x,g-1,z],[x+l,h,z+l*.6]],.13,7,2,'#ece4d2');K.box([x+l,h-.32,z+l*.6],[1,0,0],[0,1,0],[0,0,1],.16,.13,.16,'#c2452f');}}
   for(const j of K.jobs)j();return[partOf(F)];}
@@ -122,6 +171,7 @@ function rvDraw(WM){if(!rvInit())return;const LQ=[1,.8,.6][2-(LAND.q!=null?LAND.
       if(d<340*LQ){if(!m.d&&job){job=0;const j=m.j||(m.j=rvBankG(b,k)),t0=performance.now();let r;do r=j.next();while(!r.done&&performance.now()-t0<3);if(r.done){m.j=null;m.d=fillMesh(mkMesh(),r.value,{});}}}else if(m.d&&d>700){freeMesh(m.d);m.d=null;}
       if(m.d&&d<420*LQ)drawMesh(m.d,WM);}}
   NW.sort((a,b)=>a[0]-b[0]);for(const[d,b,k,id]of NW){if(bud<=0&&d>900)break;bud--;const q=rvWaterMesh(b,k),m={w:q?fillMesh(mkMesh(),[q],{}):null};RVST.M.set(id,m);if(m.w)WL.push(m.w);}
+  for(const P of RVST.B)for(const f of P.F){const d=Math.hypot(f.x-VEH.x,f.zz-VEH.z);if(d>(f.H>16?3400:2300)*LQ){if(f.m&&d>4000){freeMesh(f.m);f.m=null;}continue;}if(!f.m){if(!job&&d>500)continue;job=0;f.m=fillMesh(mkMesh(),rvFallMesh(f),{});}drawMesh(f.m,WM);}
   rvWaterDraw(WL,WM);
   for(const o of RVST.BR){const d=Math.hypot(o.x-VEH.x,o.z-VEH.z);if(d>4200){if(o.m){freeMesh(o.m);o.m=null;}continue;}if(d<4000){if(!o.m){if(bud<=0)continue;bud=0;o.m=fillMesh(mkMesh(),rvBridgeMesh(o),{});LAND.dirty=1;}drawMesh(o.m,WM);}}}
-function rvCast(dr,R){for(const o of RVST.BR)if(o.m&&Math.hypot(o.x-VEH.x,o.z-VEH.z)<R+o.L)dr(o.m);}
+function rvCast(dr,R){if(RVST.B)for(const P of RVST.B)for(const f of P.F)if(f.m&&Math.hypot(f.x-VEH.x,f.zz-VEH.z)<R+40)dr(f.m);for(const o of RVST.BR)if(o.m&&Math.hypot(o.x-VEH.x,o.z-VEH.z)<R+o.L)dr(o.m);}
