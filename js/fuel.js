@@ -4,7 +4,7 @@
 /* ---- 電気：使った電気の分だけ燃料を減らす。足りないと、大事でない機器から止まる ---- */
 const POW={off:{},fuel:false,use:0};
 // 止まる順。[印, 名前, その機器か]
-const POWCUT=[['ref','精製装置',o=>o.t==='refinery'],['cold','冷蔵庫と冷凍庫',o=>!!(FOODT.cold[o.t]||FOODT.freeze[o.t])],['water','浄水器',o=>o.t==='purifier']];
+const POWCUT=[['shop','店の設備',o=>/^shp_/.test(o.t)&&ITEMS[o.t].pw>0],['ref','精製装置',o=>o.t==='refinery'],['cold','冷蔵庫と冷凍庫',o=>!!(FOODT.cold[o.t]||FOODT.freeze[o.t])],['water','浄水器',o=>o.t==='purifier']];
 // 燃料で作る電気（エンジンと、置く発電機）と、燃料のいらない電気（蓄電池・重油の機関・原子炉）に分ける
 function powNow(){const s=STATS;let f=0;for(const e of engList()){const d=ENGINES[e.t];if(d.fuel==='fuel'&&d.gen>0)f+=d.gen;}for(const o of items)if(o.t==='generator')f+=8;
   f=Math.min(f,s.sup);const free=s.sup-f-engList().reduce((a,e)=>a+(ENGINES[e.t].gen>0&&ENGINES[e.t].fuel!=='fuel'&&!engFueled(e)?ENGINES[e.t].gen:0),0);return{f,free:Math.max(0,free),dem:s.dem};}

@@ -7,7 +7,8 @@
    設備の形は js/shop-parts.js。いちばん後（town-prop-ui.js のあと）に読む */
 {const NM=[['all','どの店でも使う'],['food','食べ物の店'],['meat','肉の店'],['cook','食堂'],['water','水の店'],['ore','鉱石の店']];
  const g=PGROUPS.ext.find(x=>x[1].includes('採掘'));if(g)g[1].push('店の設備');TABS.ext.push('店の設備');
- EXTTABS['店の設備']=()=>NM.map(([s,n])=>SEP(n)+Object.keys(SHPK).filter(k=>SHPK[k]===s).map(k=>itemBtn(k,ITEMS[k])).join('')).join('')+'<div style="padding:4px 10px;color:var(--dim);font-size:12px;max-width:240px">置いたあと、選んだ窓の「見た目 1〜5」で等級を変えられます。背が高いので、屋上や甲板、天井の高い建物に置きます</div>';}
+ const gi=PGROUPS.int.find(x=>x[1].includes('設備'));if(gi)gi[1].push('店の設備');TABS.int.splice(TABS.int.indexOf('設備')+1,0,'店の設備');
+ EXTTABS['店の設備']=()=>NM.map(([s,n])=>SEP(n)+Object.keys(SHPK).filter(k=>SHPK[k]===s).map(k=>itemBtn(k,ITEMS[k])).join('')).join('')+'<div style="padding:4px 10px;color:var(--dim);font-size:12px;max-width:240px">置いたあと、選んだ窓の「見た目 1〜5」で等級を変えられます。車両に載せると、街で止まっている間だけ商売ができます（会計台・会話の窓口・回し窓のどれか1つと、品物の設備が要ります）。電気を使います。部屋の中では、天井に入る大きさまで縮みます</div>';}
 const SHM={L:null,H:null,ok:false,open:false,job:null,cut:2.5,name:{food:'食べ物の店',meat:'肉の店',cook:'食堂',water:'水の店',ore:'鉱石の店'}};
 /* ---- 並べ方：[部品,x,z,向き（度）,等級] x＝正面へ、z＝横。家の真ん中が 0。奥の仕切りは x=-2.5。
    家具は、使う側が正面を向くように -90 度 ---- */
