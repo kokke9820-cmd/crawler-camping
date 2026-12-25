@@ -17,7 +17,7 @@ afterLoad(()=>{
     if(!nb.length&&!nk.length)return null;
     return{sig:J([nb,nk]),make(){const bs=CFG.bs,bk=CFG.bk,S=[VS_BK,BSW,ROOMBOX,WPNROT,WPNINFO,BSLAD,BSLADK,rebuildOcc],ids=new Set(nb.filter(s=>s.id!=null).map(s=>s.id)),ref=K.filter(q=>q&&ids.has(q.id));
       try{rebuildOcc=()=>{};CFG.bs=nb;CFG.bk=ref.concat(nk);const go=()=>{VS_BK=[];BSW=[];WPNROT=[];WPNINFO=[];blocksAll([]);};go();if(nb.length>1&&bsMxFix())go();
-        return{P:VS_BK.filter(p=>p.bsq!=null||p.bk>=ref.length),R:WPNROT};}finally{CFG.bs=bs;CFG.bk=bk;[VS_BK,BSW,ROOMBOX,WPNROT,WPNINFO,BSLAD,BSLADK,rebuildOcc]=S;}}};}
+        return{P:VS_BK.filter(p=>p.bsq!=null||p.bk>=ref.length).map(bkStill),R:WPNROT.filter(e=>!e.bgw||-300000-e.id>=ref.length)};}finally{CFG.bs=bs;CFG.bk=bk;[VS_BK,BSW,ROOMBOX,WPNROT,WPNINFO,BSLAD,BSLADK,rebuildOcc]=S;}}};}
   /* ---- 窓・扉・ハッチ・柵・壁・外壁の材質 ---- */
   function edgePut(k,key,o,DP){const [i,j,d]=key.split(',').map(Number),[[a,b],[c,e]]=edgeCells(i,j,d),y0=lvY(k),v=EDG[k].get(key),n0=o.length,r1=isRoom(k,a,b),r2=isRoom(k,c,e),kk=k+':'+key;
     if(v&&v.t==='door'&&v.m)return;let h=CABH;

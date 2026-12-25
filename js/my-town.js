@@ -20,7 +20,7 @@ function mtTouch(){MT.ver++;for(const p of MT.P)p.g=null;if(typeof LAND!=='undef
 /* ---- 形を作る：今組み立ててある建物（VS）から、外から見える部品だけを集める。家の中の家具は入れない ---- */
 function mtParts(){const skip=new Set(),out=[];for(const o of items){const G=ITG.get(o.id),c=tilesOf(o)[0];if(G&&c&&surf(o.lv||0,c[0],c[1])===1&&!ITEMS[o.t].place)for(const p of G.a)skip.add(p);}
   const add=(P,M)=>{for(const p of P||[])if(!skip.has(p)&&p.faces&&p.faces.length&&!p._hpx)out.push([p,M]);};
-  add(VS.base);for(const l of VS.lv){add(l.nw);add(l.wf);}add(VS.bk);for(const P of VS.dpan||[]){const M=P.xf?M4.mul(P.xf,panelMat(P,0)):panelMat(P,0);add(P.parts,M);add(P.gparts,M);}for(const e of VS.rot||[]){const c=e.cur;e.cur=0;add(e.parts,rotMat(e));e.cur=c;}
+  add(VS.base);for(const l of VS.lv){add(l.nw);add(l.wf);}add((VS.bk||[]).map(bkStill));for(const P of VS.dpan||[]){const M=P.xf?M4.mul(P.xf,panelMat(P,0)):panelMat(P,0);add(P.parts,M);add(P.gparts,M);}for(const e of VS.rot||[]){const c=e.cur;e.cur=0;add(e.parts,rotMat(e));e.cur=c;}
   return out;}
 // 部品の大きさと、面ごとの広さは1度だけ測って覚える（保存のたびに待たせないため）
 const mtSz=new WeakMap();

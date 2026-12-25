@@ -13,8 +13,8 @@ function bgFormQ(){const d=bgDim(),S=bgShape(d),W_=(tireMode()?tirePts():[]).fil
   return[d.xr,d.xc0,d.xA,d.xn,d.hb,d.nz,d.rz,d.top,d.fy,d.cl,bgWy(d,d.xr),bgWy(d,d.xc0),bgWy(d,d.xA),bgWy(d,d.xn),S.hr,S.xF,S.xR,f.x,f.R,f.i,f.o,r.x,r.R,r.i,r.o,S.roofOn?d.top:lerp(bgWy(d,S.xR),d.top,.86)].map(r3);}
 function bgFormB(k){if(!bgOn())return null;const q=bgFormQ(),[x0,x1,y0,y1,w]=BGFM[k][2](bgFormD(q));return{s:'bg_'+k,o:[(x0+x1)/2*FRONT+L/2,y0-FY,W/2].map(r3),n:[0,1,0],t:[FRONT,0,0],a:r3(x1-x0),b:r3(w*2),h:r3(y1-y0),f:FRONT<0,q};}
 // 描き手：車両の中の座標で描いてから、部品の中の座標へ移す
-const bgFormFn=k=>E=>{const D=bgFormD(E.q&&E.q.length>=26?E.q:null),[x0,x1,y0,y1,w]=BGFM[k][2](D),P=[],B=bgKit(P),Q=bgaQ({B,K:B.K,P,a:x1-x0,b:w*2,h:y1-y0,q:[]});BGFM[k][3](bgFormZ({Q,B,K:B.K,P,D,U:D.U}));
-  const sx=E.a/(x1-x0),sy=E.h/(y1-y0),sz=E.b/(w*2),cx=(x0+x1)/2,m=v=>[(v[0]-cx)*sx,(v[1]-y0)*sy,v[2]*sz];for(const p of P){for(const f of p.faces||[]){f.v=f.v.map(m);f.fc=m(f.fc);}E.P.push(p);}};
+const bgFormFn=k=>E=>{const D=bgFormD(E.q&&E.q.length>=26?E.q:null),[x0,x1,y0,y1,w]=BGFM[k][2](D),P=[],B=bgKit(P),Q=bgaQ({B,K:B.K,P,a:x1-x0,b:w*2,h:y1-y0,q:[]});BGFM[k][3](bgFormZ({Q,B,K:B.K,P,D,U:D.U}));bgGunTag(k,D,P);
+  const sx=E.a/(x1-x0),sy=E.h/(y1-y0),sz=E.b/(w*2),cx=(x0+x1)/2,m=v=>[(v[0]-cx)*sx,(v[1]-y0)*sy,v[2]*sz];for(const p of P){for(const f of p.faces||[]){f.v=f.v.map(m);f.fc=m(f.fc);}E.P.push(p);}if(P.guns)E.P.guns=P.guns.map(g=>({p:m(g.p),m:g.m&&m(g.m)}));};
 /* 角ばった板の車体 fb：断面の列。S＝[x, [[横,高さ],…上の真ん中から下の真ん中へ]]（x の小さい順）。面 (i,j)＝断面 i〜i+1 の、角 j〜j+1 */
 function bgFormZ(Z){const {Q,B,K,P}=Z,V=v3,DK=Q.DK;Z.two=f=>{f(1);f(-1);};
   Z.fb=(S,c)=>{const ring=([x,p])=>[...p.map(([z,y])=>[x,y,z]),...p.slice().reverse().filter(([z])=>z>1e-4).map(([z,y])=>[x,y,-z])];K.rings(S.map(ring),c||bgc_(1));
@@ -77,7 +77,7 @@ fc_hump:[5,'斜めの厚い装甲の鼻',D=>[D.xA-.35,D.xn+.34,D.U*.36,D.U*1.56,
   // 下の機械と太い巻き棒
   Z.mc(fx-U*.2,U*.34,-n*.8,xn+.12,U*.5,n*.8,1,18);Q.nt(()=>{const x=xn+.2,y=U*.3,r=U*.075;Q.la([x,y,-n],'z',[[0,r*.6],[.03,r],[n*2-.03,r],[n*2,r*.6]],BGG2,16);for(let i=0;i<7;i++){const z=lerp(-n*.86,n*.86,i/6);Q.la([x,y,z-.02],'z',[[0,r*1.05],[.004,r*1.3],[.036,r*1.3],[.04,r*1.05]],i%3===1?'#7a6a58':BGC.P2,14);}Z.two(s=>{K.cbox(xn-.2,y-.05,s*(n+.0)-.05,x+.06,y+.09,s*(n+.0)+.05,.02,'#66707a');K.tube([xn-.1,y+.05,s*n*.85],[xn-.1,U*.5,s*n*.85],.03,BGC.P2,10);});});
   Q.wear(3,1.2);},{fc:2,kg:88}],
-b_hull:[1,'角の甲羅の車体と段の塔',D=>[D.xr-.36,D.xA-.33,D.U*.4,Math.max(D.U*1.5,D.hp+.06)+D.U*.82,Math.max(D.fo,D.hb+.2)],Z=>{const {Q,B,K,D,U}=Z,{xA,rx,xr}=D,w=Math.max(D.fo-.02,D.hb+.18),yd=Math.max(U*1.5,D.hp+.06),xj=xA-.33,n=Math.min(D.ri-.06,w*.9),wh=D.rR*2+.1,a=Math.min(rx+D.rR+.2,xj-.4),b=rx-D.rR-.06,xe=Math.min(xr-.26,b-.06);
+b_hull:[1,'角の甲羅の車体と大砲の塔',D=>[D.xr-.36,D.xA-.33,D.U*.4,Math.max(D.U*1.5,D.hp+.06)+D.U*.82,Math.max(D.fo,D.hb+.2)],Z=>{const {Q,B,K,D,U}=Z,{xA,rx,xr}=D,w=Math.max(D.fo-.02,D.hb+.18),yd=Math.max(U*1.5,D.hp+.06),xj=xA-.33,n=Math.min(D.ri-.06,w*.9),wh=D.rR*2+.1,a=Math.min(rx+D.rR+.2,xj-.4),b=rx-D.rR-.06,xe=Math.min(xr-.26,b-.06);
   const pr=(t,s,y,e,l,g)=>[[0,y],[w*t,y],[w*s,y-U*.25],[w*s,e],[l,e-.02],[l,g],[0,g]],m=(a+xj)/2,xw=clamp(D.fx-U*.5-.1,m+.15,xj-.03);
   const S=[[xe,pr(.52,.86,yd-U*.2,wh+.06,n*.95,U*.66)],[b,pr(.58,.98,yd-U*.05,wh+.04,n,U*.55)],[a-.1,pr(.62,1,yd,wh+.04,n,U*.5)],[a,pr(.62,1,yd,U*.62,w*.97,U*.5)],[m,pr(.62,1,yd,U*.62,w*.97,U*.5)],[xw,pr(.62,1,yd,U*.62,w*.97,U*.5)],[xw+.02,pr(.62,1,yd,U*1.08,Math.min(D.fi-.07,w*.97),U*.5)],[xj,pr(.62,1,yd,U*1.08,Math.min(D.fi-.07,w*.97),U*.5)]];
   const H=Z.fb(S);H.ed(1,0,7,.02,bgc_(1.04));H.ed(2,0,7,.018);H.ed(3,0,2,.026,bgc_(1.02));H.st(0,.05,.016);H.st(3,.05,.016,0,[0,4]);H.sm(4,2,.02);
@@ -100,7 +100,7 @@ b_hull:[1,'角の甲羅の車体と段の塔',D=>[D.xr-.36,D.xA-.33,D.U*.4,Math.
   // 後ろの荷掛けの柱
   Q.nt(()=>{for(const [z,h]of[[-.7,.2],[-.3,.26],[.25,.18],[.66,.28]]){const X=S[0][0]+.1,Y=yd-U*.2;Q.la([X,Y-.03,z*w*.8],'y',[[0,.04],[h*.5,.036],[h*.55,.055],[h*.85,.055],[h,.03]],bgc_(.9),12);}K.tube([S[0][0]+.1,yd-U*.2+.1,-w*.6],[S[0][0]+.1,yd-U*.2+.1,w*.6],.018,BGC.P2,8);});Q.wear(11,1.3);},{sl:'b',kg:150}],
 /* ---------- 絵2：縦に高い農機の鼻 ---------- */
-fc_snout:[5,'縦に高い樽の鼻と両脇の灯り',D=>[D.xA-.42,D.xn+.2,D.U*.46,D.U*1.72,Math.max(D.U*.5,D.hb)],Z=>{const {Q,B,K,D,U}=Z,{xn,xA,fx}=D,xb=xA-.4,w=Math.max(U*.33,D.nz+.05),wb=Math.max(w*1.12,D.hb+.02),x=t=>lerp(xb,xn+.1,t),yb=Math.min(D.wA-.05,U*.9);
+fc_snout:[5,'縦に高い樽の鼻と機銃',D=>[D.xA-.42,D.xn+.2,D.U*.46,D.U*1.72,Math.max(D.U*.5,D.hb)],Z=>{const {Q,B,K,D,U}=Z,{xn,xA,fx}=D,xb=xA-.4,w=Math.max(U*.33,D.nz+.05),wb=Math.max(w*1.12,D.hb+.02),x=t=>lerp(xb,xn+.1,t),yb=Math.min(D.wA-.05,U*.9);
   const H=Q.sh([[x(0),yb+.06,U*1.42,wb*.9],[x(.05),yb,U*1.5,wb],[x(.4),yb-.02,U*1.6,wb*.99],[x(.66),U*.6,U*1.6,w*1.06],[x(.88),U*.5,U*1.53,w],[x(.96),U*.5,U*1.46,w*.95],[x(1),U*.54,U*1.36,w*.84]],bgc_(1),{e:.62,n:30});
   H.rim(x(.9),.045,.016);H.rim(x(.05),.05,.018);H.seam(x(.5));for(const d of[-.03,.03])H.rv(x(.5)+d,.1,BGPI-.1,12);H.rv(x(.83),.0,BGPI,11);H.rv(x(.12),.3,BGPI-.3,9);
   H.lid(x(.12),x(.42),1.15,BGPI-1.15,.024,bgc_(.93));H.lid(x(.56),x(.76),1.2,BGPI-1.2,.02,bgc_(1.05));H.lid(x(.16),x(.4),.12,.6,.018,'#7f7a5c');H.lid(x(.16),x(.38),BGPI-.62,BGPI-.1,.018,bgc_(1.05));
@@ -115,7 +115,7 @@ fc_snout:[5,'縦に高い樽の鼻と両脇の灯り',D=>[D.xA-.42,D.xn+.2,D.U*.
   // 口：縦の格子と、下へ突き出す機械の腕
   Q.nt(()=>{const X=xn+.1,g=w*.42;K.cbox(X-.02,U*.72,-g-.02,X+.02,U*1.12,g+.02,.02,BGC.P2);K.cbox(X+.01,U*.74,-g,X+.026,U*1.1,g,.012,'#161712');for(let i=0;i<7;i++){const z=lerp(-g*.88,g*.88,i/6);K.cbox(X+.02,U*.75,z-.01,X+.04,U*1.09,z+.01,.003,BGC.G);}});
   Z.mc(fx-U*.2,U*.42,-w*.95,xn+.06,U*.6,w*.95,21,16);K.cbox(xn-.02,U*.3,-.12,xn+.18,U*.52,.12,.03,bgc_(.95));Z.lr([[xn-.1,U*.62,w*.9],[xn+.12,U*.56,w*.7],[xn+.15,U*.34,.14]],.028,BGK2);Q.wear(5,1.2);},{fc:2,kg:62}],
-b_farm:[1,'厚い縁の胴と、背の高い機械の背負い',D=>[D.xr-.12,D.xA-.4,D.U*.5,D.U*2.42,Math.max(D.hb+.2,D.U*.62)],Z=>{const {Q,B,K,D,U}=Z,{xA,xc0,xr,rx}=D,w=D.hb+.05,x1=xA-.42,x0=Math.min(xc0+.05,rx+D.rR+.15),y1=Math.max(D.wa+.06,U*1.08),m=(x0+x1)/2;
+b_farm:[1,'厚い縁の胴と、背負いの機械の機銃',D=>[D.xr-.12,D.xA-.4,D.U*.5,D.U*2.42,Math.max(D.hb+.2,D.U*.62)],Z=>{const {Q,B,K,D,U}=Z,{xA,xc0,xr,rx}=D,w=D.hb+.05,x1=xA-.42,x0=Math.min(xc0+.05,rx+D.rR+.15),y1=Math.max(D.wa+.06,U*1.08),m=(x0+x1)/2;
   // 胴の横：太い鋲の縁をまわした板
   Z.two(s=>{const O=[[x0,U*.56],[x1-.1,U*.56],[x1,U*.72],[x1-.06,y1+.02],[lerp(x0,x1,.45),y1-.06],[x0-.02,y1+U*.22]],z=s*w;K.plate(O.map(([x,y])=>[x,y,z]),[0,0,s*.07],bgc_(.97));K.loftW([...O,O[0]].map(([x,y])=>[x,y,z+s*.07]),.032,BGK2,8);Q.nt(()=>{for(let i=0;i<O.length;i++){const a=O[i],b=O[(i+1)%O.length],n=Math.max(2,Math.round(Math.hypot(a[0]-b[0],a[1]-b[1])/.13));for(let k=0;k<n;k++)Q.bolt([lerp(a[0],b[0],(k+.5)/n),lerp(a[1],b[1],(k+.5)/n),z+s*.1],[0,0,s],.014);}});
     Z.bx(m-.2,U*.64,z+s*.06,m+.16,U*.92,z+s*.15,s>0?'#5a5d58':bgc_(1.05),{lid:s>0?'#7a5a4a':1});Z.mc(x0+.02,y1-.1,z+s*.05,m-.15,y1+U*.1,z+s*.17,s>0?31:32,9);});

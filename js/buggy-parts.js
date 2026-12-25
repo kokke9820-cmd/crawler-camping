@@ -13,7 +13,7 @@ function bgc_(k){return'#0101'+('0'+clamp(Math.round(k*100),5,250).toString(16))
 const BGG=['バギーの前','バギーの横','バギーの屋根と窓','バギーの後ろ','バギーの荷物と小物','バギーの正面の顔'],BGIR='#3a3d40';
 const BGLC={f:p=>[p[0],p[1],p[2]],r:p=>[-p[0],p[1],p[2]],s:p=>[p[2],p[1],p[0]],t:p=>[p[1],-p[2],p[0]]};
 function bgBlkM(D,V){const [,,def,o,f,O]=V,S=O&&O.fx?{a:def[0],b:def[1],h:def[2]}:D,P=[],B=bgKit(P),F=[],m=BGLC[o],{a,b,h}=S,U=p=>{const q=m(p);return[q[2]/a+.5,q[1]/b+.5,(q[0]+.02)/h];};f({B,K:B.K,G:bgGoods(B),a,b,h,q:D.q||[],P,t:clamp(.86+Math.max(a,b)*.12,.9,1.3)});
-  P.forEach((p,pi)=>{for(const q of p.faces||[]){const c=q.c,g={q:q.v.map(U),r:U(q.fc.map((v,i)=>v-q.n[i]*.03))};if(c[0]===1&&c[1]===1&&c[2]>4)g.k=c[2]/100;else{g.c=c;g.fx=1;if(p.em||q.em)g.ek=1;}if(p.sm)g.sm=1;g.pi=pi;F.push(g);}});return F;}
+  P.forEach((p,pi)=>{for(const q of p.faces||[]){const c=q.c,g={q:q.v.map(U),r:U(q.fc.map((v,i)=>v-q.n[i]*.03))};if(c[0]===1&&c[1]===1&&c[2]>4)g.k=c[2]/100;else{g.c=c;g.fx=1;if(p.em||q.em)g.ek=1;}if(p.sm)g.sm=1;if(p.gw||q.gw)g.gw=1;g.pi=pi;F.push(g);}});if(P.guns)F.guns=P.guns.map(g=>({p:U(g.p),m:g.m&&U(g.m)}));return F;}
 const bgp=(x,y,z)=>[x,y,z],bg0=(q,i,v)=>q[i]==null?v:q[i];
 /* ---- 横の板：q＝[下の後ろ, 下の前, 上の後ろ, 上の前]（縦の割合 0〜1）, 明るさ ---- */
 function bgPan(E,o){const {B,K,a,b,q}=E,L_=[bg0(q,0,0),bg0(q,1,0)],U=[bg0(q,2,1),bg0(q,3,1)],k=(o.k||1)*bg0(q,4,1),c=bgc_(k),y=(x,v)=>{const u=x/a+.5;return(lerp(lerp(L_[0],L_[1],u),lerp(U[0],U[1],u),v)-.5)*b;},p=(x,v,e)=>[x,y(x,v),.018+(e||0)],x0=-a/2+.007,x1=a/2-.007,g=.008;

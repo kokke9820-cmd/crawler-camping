@@ -11,7 +11,7 @@ const shpTop=()=>{let t=0;for(let k=0;k<MAXLV;k++)if(LV[k].some(v=>v))t=k;return
 // 少しずつ進められるように書いてある（大きな車両でも画面が止まらない）。2000枚の面ごとに一息つく
 function*shpGen(){
   const F=FRONT,w=W,P=[],add=(ps,M)=>{for(const p of ps||[])if(p.faces&&!p._hpx)P.push([p.faces,M]);};
-  add(VS.base);for(const l of VS.lv){add(l.nw);add(l.wf);}add(VS.bk);
+  add(VS.base);for(const l of VS.lv){add(l.nw);add(l.wf);}add((VS.bk||[]).map(bkStill));
   for(const d of VS.dpan||[]){const M=d.xf?M4.mul(d.xf,panelMat(d,0)):panelMat(d,0);add(d.parts,M);add(d.gparts,M);}
   for(const e of VS.rot||[]){const c=e.cur,dv=e.dv;e.cur=0;e.dv=null;try{add(e.parts,rotMat(e));}finally{e.cur=c;e.dv=dv;}} // 砲塔などは正面を向けた姿で測る
   const tl=shpTop(),top=lvY(tl)+(LV[tl].some(v=>v===1)?CABH:0)+.35;let y1=0,hw=0,n=0;

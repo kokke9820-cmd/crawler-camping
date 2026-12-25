@@ -1299,8 +1299,8 @@ function bkFaces(B,col){const n=norm(B.n),t=norm(B.t),v=norm(v3.cross(n,t)),o=[B
   const L1=DF&&(B.tw||B.pc||B.tu||B.tv)?L0.flatMap(f=>{const q=f.q;if(q.length!==4)return[f];const dw=(a,b)=>Math.abs(a[2]-b[2]);
       const n1=clamp(Math.ceil(Math.max(dw(q[0],q[1]),dw(q[3],q[2]))/0.17),1,8),n2=clamp(Math.ceil(Math.max(dw(q[1],q[2]),dw(q[0],q[3]))/0.17),1,8);if(n1*n2===1)return[f];
       const Q=(a,b)=>lerp3(lerp3(q[0],q[1],a),lerp3(q[3],q[2],a),b),o=[];for(let x=0;x<n1;x++)for(let y=0;y<n2;y++){const g=[Q(x/n1,y/n2),Q((x+1)/n1,y/n2),Q((x+1)/n1,(y+1)/n2),Q(x/n1,(y+1)/n2)];
-        const c=lerp3(lerp3(q[0],q[1],(x+0.5)/n1),lerp3(q[3],q[2],(x+0.5)/n1),(y+0.5)/n2);o.push({c:f.c,k:f.k,fx:f.fx,ek:f.ek,q:g,r:[c[0]+(f.r[0]-(q[0][0]+q[2][0])/2),c[1]+(f.r[1]-(q[0][1]+q[2][1])/2),c[2]+(f.r[2]-(q[0][2]+q[2][2])/2)]});}return o;}):L0;
-  return L1.map(f=>{const g=polyFace(f.q.map(P),f.c||(f.k&&f.k!==1?shadeHex(col,f.k):col),P(f.r));if(f.fx)g.fx=1;if(f.ek)g.ek=f.ek;if(f.sm)g.sm=1;return g;});}
+        const c=lerp3(lerp3(q[0],q[1],(x+0.5)/n1),lerp3(q[3],q[2],(x+0.5)/n1),(y+0.5)/n2);o.push({c:f.c,k:f.k,fx:f.fx,ek:f.ek,gw:f.gw,q:g,r:[c[0]+(f.r[0]-(q[0][0]+q[2][0])/2),c[1]+(f.r[1]-(q[0][1]+q[2][1])/2),c[2]+(f.r[2]-(q[0][2]+q[2][2])/2)]});}return o;}):L0;
+  return L1.map(f=>{const g=polyFace(f.q.map(P),f.c||(f.k&&f.k!==1?shadeHex(col,f.k):col),P(f.r));if(f.fx)g.fx=1;if(f.ek)g.ek=f.ek;if(f.sm)g.sm=1;if(f.gw)g.gw=1;return g;});}
 // ブロックの見た目（装甲の模様）：面ごとに、面の上へ板・タイル・格子を並べる
 const BKK={plain:'無地',bolt:'ボルト留めの装甲板',era:'反応装甲のタイル',slat:'すのこの格子',rib:'波板',patch:'つぎはぎの鉄板',rivet:'リベットの継ぎ目',panel:'パネル',vent:'通気グリル',pipes:'配管',hex:'六角',checker:'滑り止めの縞鋼板',weld:'溶接の継ぎ目',perf:'穴あき板',wood:'木の板張り',rubber:'ゴムのマット',tile:'セラミックのタイル',tin:'さびたトタンの重ね張り',tire:'古タイヤの張り合わせ',cage:'鉄筋かごの石積み',mech:'メカの多層装甲',fin:'放熱フィンと発光溝',bone:'むき出しの内部骨格'};
 function obox(F,c,e1,e2,n,x0,x1,y0,y1,z0,z1,col){const P=(x,y,z)=>[c[0]+e1[0]*x+e2[0]*y+n[0]*z,c[1]+e1[1]*x+e2[1]*y+n[1]*z,c[2]+e1[2]*x+e2[2]*y+n[2]*z];
@@ -1755,8 +1755,8 @@ function calcStats(){
      for(let k=0;k<NLV;k++){let has_=false,ok=false;for(let j=0;j<W;j++)for(let i=0;i<L;i++){if(!walkable(k,i,j))continue;if(k>0&&surf(k,i,j)===3&&!items.some(o=>o.lv===k))continue;has_=true;if(seen[NID(k,i,j)])ok=true;}
        if(has_&&!ok)unreach.push(k);}}}
   // 火器管制：火器は火器管制席（部屋の中）からまとめて操作する。1席で2門まで。席が多いほど補正が付く
-  const WEAP=Object.keys(ITEMS).filter(k=>ITEMS[k].tab==='武装');let weapons=items.filter(o=>WEAP.includes(o.t)).length;ARM.forEach(m=>m.forEach(v=>{if(v.st==='sponson')weapons++;}));if(CFG.arms&&Array.isArray(CFG.arms.P))weapons+=CFG.arms.P.filter(p=>['gatling','cannon','missile'].includes(p.k)).length;if(Array.isArray(CFG.bs))weapons+=CFG.bs.filter(isWpnS).length;
-  const seats=items.filter(o=>o.t==='gunner').length,ctrl=Math.min(weapons,seats*2);
+  const WEAP=Object.keys(ITEMS).filter(k=>ITEMS[k].tab==='武装');let weapons=items.filter(o=>WEAP.includes(o.t)).length;ARM.forEach(m=>m.forEach(v=>{if(v.st==='sponson')weapons++;}));if(CFG.arms&&Array.isArray(CFG.arms.P))weapons+=CFG.arms.P.filter(p=>['gatling','cannon','missile'].includes(p.k)).length;if(Array.isArray(CFG.bs))weapons+=CFG.bs.filter(isWpnS).length;const drvW=bgGuns(CFG.bk).length;weapons+=drvW;
+  const seats=items.filter(o=>o.t==='gunner').length,ctrl=Math.min(weapons,seats*2+Math.min(2,drvW));
   const fire={seats,weapons,ctrl,bonus:seats?Math.min(40,(seats-1)*10)+(weapons&&ctrl>=weapons?5:0)+Math.round(10*jobE('gunner')):0,rate:weapons?ctrl/weapons:0};
   // 積載：コンテナの数が積める量。大型（コンテナ級）はクレーンが無いと積めない
   const CR={crane:[20,1.0],kcrane:[8,1.2],tcrane:[15,1.0],gcrane:[6,1.4],pcrane:[30,0.8],dcrane:[10,1.7],tower:[25,1.0],derrick:[35,0.7],aframe:[40,0.6],luffer:[30,0.9],...CKLIFT};
@@ -1798,8 +1798,8 @@ function renderSide(){
   if((s.cargo.drills||s.cargo.arms)&&!s.cargo.bulk)warns.push('鉱石箱がないので、袋に'+s.cargo.bag+'tしか積めません（「積荷」の鉱石箱か、「採掘」の鉱石ホッパーを置きましょう）');
   if(s.cargo.drills&&s.cargo.outr<2*s.cargo.drills)warns.push(`アウトリガーが足りず、掘る速さが落ちています（ドリル1基に2基が目安。いま${s.cargo.outr}基）`);
   if(s.cargo.bulk&&!s.cargo.hoppers&&!s.cargo.cranes)warns.push('鉱石を積み下ろしするコンベア（鉱石ホッパー）かクレーンがありません');
-  if(s.fire.weapons&&!s.fire.seats)warns.push('火器を操作する火器管制席がありません（持ち場のタブ）');
-  else if(s.fire.ctrl<s.fire.weapons)warns.push(`火器管制席が足りません（${s.fire.seats}席で操作できるのは${s.fire.seats*2}門まで。火器は${s.fire.weapons}門）`);
+  if(s.fire.weapons&&!s.fire.ctrl)warns.push('火器を操作する火器管制席がありません（持ち場のタブ）');
+  else if(s.fire.ctrl<s.fire.weapons)warns.push(`火器管制席が足りません（${s.fire.seats}席で操作できるのは${s.fire.ctrl}門まで。火器は${s.fire.weapons}門）`);
   for(const k of s.unreach)warns.push(`${LVNAME(k)}へ行く手段がありません（階段・昇降機・扉・ハッチ）`);
   const vis=VIS.v||0,spd=Math.round(vehSpeed());const E=s.eng||{n:0,hp:0,hpNow:0,gen:0,tow:0};
   if(!E.n)warns.push('エンジンがありません。外観の「車体」→「エンジン」で車体の下に置けます');
@@ -1817,7 +1817,7 @@ function renderSide(){
   <div class="row"><span>燃料</span><b>${qtyS('fuel',INV.fuel||0)} / ${qtyS('fuel',fuelCap())}${typeof fuelOver==='function'&&fuelOver()>.0005?`（うち積荷 ${qtyS('fuel',fuelOver())}）`:''}</b></div>
   <div class="row"><span>進む向き</span><b>${FRONT>0?'前向き':'後ろ向き（操縦室に合わせて逆走）'}</b></div>
   <div class="row"><span>視界</span><b>${Math.round(vis*100)}%${VIS.side?'（横向き）':''}</b></div><div class="bar"><i style="width:${Math.round(vis*100)}%;background:${vis<0.4?'#e05a4a':vis<0.7?'#f0a24a':'#6ac07a'}"></i></div>
-  <div class="row"><span>火器管制</span><b>${s.fire.seats}席・火器 ${s.fire.ctrl}/${s.fire.weapons}門</b></div>${s.fire.weapons?`<div class="bar"><i style="width:${Math.round(s.fire.rate*100)}%;background:${s.fire.rate<1?'#f0a24a':'#6ac07a'}"></i></div>`:''}
+  <div class="row"><span>火器管制</span><b>${s.fire.seats||!s.fire.ctrl?s.fire.seats+'席':'運転席から'}・火器 ${s.fire.ctrl}/${s.fire.weapons}門</b></div>${s.fire.weapons?`<div class="bar"><i style="width:${Math.round(s.fire.rate*100)}%;background:${s.fire.rate<1?'#f0a24a':'#6ac07a'}"></i></div>`:''}
   <div class="row"><span>火器管制の補正</span><b>${s.fire.bonus?'+'+s.fire.bonus+'%':'なし'}</b></div>
   <div class="row"><span>重心</span><b>${balTxt}</b></div>
   <canvas id="com" width="420" height="${Math.round(420*W/L*0.9)+28}"></canvas>
@@ -4992,8 +4992,10 @@ function cbHasDmg(D){if(!D)return false;return Object.values(D.z||{}).some(v=>v>
 function cbMe(){if(CB.meVer!==CB.ver||!CB.me){try{CB.me=cbAnalyze();}catch(e){CB.me=null;}CB.meVer=CB.ver;}return CB.me;}
 // 火器管制：壊れていない火器管制席1つで2門まで。強い武装から受け持つ
 function cbCtrl(V,D,bonusIn){const seats=V.comps.filter(c=>c.kind==='seat'&&!cbBroken(D,c)).length;const ok=V.weaps.filter(w=>!cbBroken(D,w));
-  const srt=ok.slice().sort((a,b)=>cbW(b).d*cbW(b).f-cbW(a).d*cbW(a).f);const n=Math.min(srt.length,seats*2);
-  const bonus=bonusIn!=null?bonusIn:(seats?Math.min(40,(seats-1)*10)+(n>=srt.length&&n?5:0):0);return{seats,list:srt.slice(0,n),all:V.weaps.length,alive:ok.length,bonus};}
+  const srt=ok.slice().sort((a,b)=>cbW(b).d*cbW(b).f-cbW(a).d*cbW(a).f);const n=Math.min(srt.length,seats*2),list=srt.slice(0,n);
+  // バギーの部品に付いた武器は、火器管制席がなくても、運転席から2門まで撃てる（js/buggy-gun.js）
+  const cab=V.comps.filter(c=>c.kind==='cab');if(!cab.length||cab.some(c=>!cbBroken(D,c)))list.push(...srt.slice(n).filter(w=>w.drv).slice(0,2));
+  const bonus=bonusIn!=null?bonusIn:(seats?Math.min(40,(seats-1)*10)+(n>=srt.length&&n?5:0):0);return{seats,list,all:V.weaps.length,alive:ok.length,bonus};}
 function cbFreeOpp(o){if(!o||!o.GM)return;const seen=new Set();const fr=m=>{if(m&&m.tri&&m.lin&&!seen.has(m)){seen.add(m);freeMesh(m);}};
   const walk=v=>{if(!v||typeof v!=='object')return;if(v.tri&&v.lin){fr(v);return;}if(v instanceof Map){v.forEach(walk);return;}if(Array.isArray(v))v.forEach(walk);else for(const k in v)if(k!=='parts')walk(v[k]);};
   walk(o.GM);if(o.VS){freePanels(o.VS.dpan);for(const e of o.VS.rot||[])fr(e.mesh);}if(o.LEGM)walk(o.LEGM);o.GM=null;o.ops=[];o.frames=null;}
@@ -5005,7 +5007,7 @@ function cbBuildOpp(src){
     if(src.sample)SAMPLEV[src.sample].f();else restore(JSON.parse(src.data));
     rebuildOcc();try{migrateDoors();sanitizeEdges();rebuildOcc();sanitizeItems();rebuildOcc();}catch(e){}
     buildVehicle();calcStats();
-    buildRunningGear();GM.base=fillMesh(mkMesh(),VS.base,{});GM.bk=[];for(let q=0;q<=NLV;q++)GM.bk[q]=fillMesh(mkMesh(),(VS.bk||[]).filter(p=>p.lvk+1===q),{});
+    buildRunningGear();GM.base=fillMesh(mkMesh(),VS.base,{});GM.bk=[];for(let q=0;q<=NLV;q++)GM.bk[q]=fillMesh(mkMesh(),(VS.bk||[]).filter(p=>p.lvk+1===q).map(bkStill),{});
     GM.lv=[];for(let k=0;k<NLV;k++){GM.lv[k]={nw:fillMesh(mkMesh(),VS.lv[k].nw,{}),wf:fillMesh(mkMesh(),VS.lv[k].wf,{}),pf:fillMesh(mkMesh(),VS.lv[k].pf,{})};}
     panelMeshes(VS.dpan);GM.dpan=VS.dpan;for(const e of VS.rot||[])e.mesh=fillMesh(mkMesh(),e.parts,{});GM.rot=VS.rot||[];
     mode='out';editMode='view';
@@ -5086,7 +5088,7 @@ function cbStep(dt){const O=CB.opp;if(!O||!DRIVE.on)return;const me=cbMe();if(!m
   const now=performance.now();if(now-CB.uiT>350){CB.uiT=now;cbPanelUpd();}
   if(now-CB.saveT>4000&&cbHasDmg(CFG.dmg)){CB.saveT=now;try{save();}catch(e){}}}
 function cbShoot(V,D,S,yaw,TV,TD,TS,dt,mine,bonusIn){const C=cbCtrl(V,D,bonusIn);if(cbWreck(V,D))return;
-  if(mine&&!C.seats&&V.weaps.length){const now=performance.now();if(now-CB.warnT>6000){CB.warnT=now;cbLog('火器管制席がないので撃てません（持ち場のタブで置けます）');}}
+  if(mine&&!C.seats&&!C.list.length&&V.weaps.length){const now=performance.now();if(now-CB.warnT>6000){CB.warnT=now;cbLog('火器管制席がないので撃てません（持ち場のタブで置けます）');}}
   const tc=cbToW(TS,[0,(TV.H+TV.cl)/2,0]),sp=Math.hypot(VEH.v||0,0);
   for(const w of V.weaps){const k=w.key;if(yaw[k]==null)yaw[k]=0;if(!C.list.includes(w)){continue;}
     const W_=cbW(w),mw=cbToW(S,w.pos),dW=[tc[0]-mw[0],tc[1]-mw[1],tc[2]-mw[2]],dist=Math.hypot(dW[0],dW[2]);
