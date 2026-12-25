@@ -5,7 +5,7 @@
    ・跳べる高さは、脚の長さ・勢い・足回りにかかる重さで決まる。家・壁・大岩・水・町の境は跳び越えない
    ・履帯の足の二足は歩かないので、対象にしない */
 const BJK={g:36,a0:.5,a1:1.6,h0:.3,h1:.75,see:.5,min:22,cool:.35,fol:14};
-const BJ={air:false,y:0,vy:0,t:0,mo:0,land:0,cd:0,scan:0,flt:null,drv:false,ph:0,T:1,n:0,top:0};
+const BJ={air:false,y:0,vy:0,t:0,mo:0,land:0,cd:0,scan:0,flt:null,drv:false,ph:0,T:1,n:0,top:0,want:0};
 const bjOn=()=>!!bipWalk()&&!VEH.tip;
 function bjReset(){Object.assign(BJ,{air:false,vy:0,t:0,mo:0,land:0,cd:0,scan:0,flt:null,n:0,top:0});}
 const bjLen=()=>{const G=legGeom();return G.len[0]+G.len[1]+(G.lm||0);};
@@ -43,8 +43,8 @@ mobBlock=function(nx,nz,dir){const b=mobBlock0(nx,nz,dir);if(!BJ.drv)return b;
 // 空中で前がふさがったときは、その場に落ちるだけ（1コマごとに当たった傷みが積もらないように）
 {const _s=mobStuck;mobStuck=function(){if(BJ.drv&&BJ.air)return;return _s.apply(this,arguments);};}
 {const _s=driveStep;driveStep=function(dt,last){if(!bjOn()){if(BJ.air||BJ.mo)bjReset();return _s.apply(this,arguments);}
-  const M=mvState(),r=Math.abs(VEH.v)/MVW/Math.max(1,M.v(1)),m=clamp((r-.2)/.45,0,1);BJ.mo+=(m-BJ.mo)*Math.min(1,dt*(m>BJ.mo?2:2.5));BJ.cd-=dt;BJ.land=Math.max(0,BJ.land-dt*2.6);
-  if(!BJ.air){if(HELD.has('jump')&&BJ.cd<=0&&!CITYUI.open)bjGo(bjV0());else if((BJ.scan-=dt)<=0){BJ.scan=.05;bjLook();}}
+  const M=mvState(),r=Math.abs(VEH.v)/MVW/Math.max(1,M.v(1)),m=clamp((r-.2)/.45,0,1);BJ.mo+=(m-BJ.mo)*Math.min(1,dt*(m>BJ.mo?2:2.5));BJ.cd-=dt;BJ.want-=dt;BJ.land=Math.max(0,BJ.land-dt*2.6);
+  if(!BJ.air){if((HELD.has('jump')||BJ.want>0)&&BJ.cd<=0&&!CITYUI.open){BJ.want=0;bjGo(bjV0());}else if((BJ.scan-=dt)<=0){BJ.scan=.05;bjLook();}}
   BJ.drv=true;if(BJ.air)BJ.flt=BJ.y+bjTuck();
   const v1=VEH.v;let R;try{R=_s.apply(this,arguments);}finally{BJ.drv=false;BJ.flt=null;}
   // 二脚は脚で地面を追うので、速く走っても体が地面から遅れて浮いて見えないよう、高さを早く合わせる（ほかの車両は今までどおり）
@@ -66,3 +66,22 @@ KEYACTS.splice(KEYACTS.findIndex(a=>a[0]==='strR')+1,0,['jump','ジャンプ（�
 {const _s=startDrive;startDrive=function(){if(!DRIVE.on)bjReset();return _s.apply(this,arguments);};}
 {const _s=stopDrive;stopDrive=function(){bjReset();return _s.apply(this,arguments);};}
 {const _v=vehUiReset;vehUiReset=function(){bjReset();return _v.apply(this,arguments);};}
+
+/* ---- 丸いジャンプボタン（配置案1を作者が選択 2026-12-25）。二脚で運転しているときだけ、右の親指の所（カメラのボタンの上）に出す。文字なし。空中では暗くする ---- */
+{const b=document.createElement('button');b.id='bJump';b.type='button';b.title='ジャンプ';b.setAttribute('aria-label','ジャンプ');b.hidden=true;
+  b.innerHTML='<svg viewBox="0 0 64 64" aria-hidden="true"><path class="f" d="M20 10h18l8 6v8H20z"/><path d="M27 24l-2 11-11 6-6-5M39 24l11 8-2 11h9"/><path class="g" d="M20 56h24"/></svg>';document.body.appendChild(b);
+  const go=()=>{BJ.want=.3;},up=()=>{HELD.delete('jump');b.classList.remove('on');};
+  b.addEventListener('pointerdown',e=>{if(e.button)return;e.preventDefault();e.stopPropagation();try{b.setPointerCapture(e.pointerId);}catch(x){}go();b.classList.add('on');});
+  for(const n of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(n,up);
+  b.addEventListener('click',e=>{if(!e.detail)go();});b.addEventListener('contextmenu',e=>e.preventDefault());
+  let k='';setInterval(()=>{const s=DRIVE.on&&bjOn()&&!CITYUI.open?(BJ.air?2:1):0;if(s===k)return;k=s;b.hidden=!s;b.classList.toggle('air',s===2);if(!s)up();},80);
+  const st=document.createElement('style');st.textContent=`
+#bJump{position:fixed;right:14px;bottom:268px;width:72px;height:72px;min-height:0;padding:0;border-radius:50%;z-index:5;background:rgba(24,20,17,.88);border:3px solid #ffb04a;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#bJump[hidden]{display:none}#bJump svg{display:block;width:100%;height:100%;pointer-events:none}#bJump path{fill:none;stroke:#ffb04a;stroke-width:6;stroke-linejoin:round;stroke-linecap:round}#bJump .f{fill:#ffb04a;stroke-width:3}#bJump .g{stroke-width:4}
+#bJump.on{background:#ffb04a}#bJump.on path{stroke:#2a1a08}#bJump.on .f{fill:#2a1a08}#bJump.air{opacity:.45}#bJump:focus-visible{outline:3px solid #ffd24a}
+body.short #bJump{width:66px;height:66px;bottom:176px}
+@media (max-width:560px){body.drv:not(.tst) #bJump{width:68px;height:68px;bottom:192px}}
+@media (max-width:385px){body.drv:not(.tst) #bJump{bottom:230px}}
+/* 試験場の縦画面は、下が試験の小窓なので上に出す。射撃の試験の縦画面は場所がないので出さない */
+@media (max-width:560px){body.tst #bJump{width:68px;height:68px;bottom:auto;top:236px}body.cbt #bJump{display:none}}
+body.basing #bJump,body:has(#hudCam.op,#hudSky.op) #bJump{visibility:hidden}`;document.head.appendChild(st);}
