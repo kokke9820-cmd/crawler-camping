@@ -34,5 +34,9 @@ function wmTick(box){if(wmKey(wmMe())!==sig){wmMake(box);dmFit();}else if(P.leng
 const wmSt=document.createElement('style');wmSt.textContent=`.wpM{position:relative;width:${BW}px;margin:0 auto}.wpM .bd{position:absolute;inset:0;width:100%;height:100%}.wpM .b{fill:#6a5e50}.wpM .g{fill:#40382f}.wpM .f{fill:#ffd99a}.wpM .l{stroke:#ffd99a;stroke-width:2}.wpM .p{fill:#ffd99a}
 .wpB{position:absolute;width:${S}px;height:${S}px;min-height:0;padding:0;margin:0;border:2px solid #221a12;border-radius:6px;background:#ffb24a;cursor:pointer}.wpB svg{display:block;width:100%;height:100%}.wpB .i{fill:#1c140c}.wpB .x,.wpB .z{display:none;fill:none;stroke-width:5;stroke-linecap:round}
 .wpB.off{background:#1b1714;border:2px dashed #b3a48e}.wpB.off .i{fill:#8d8171}.wpB.off .x{display:block;stroke:#f6e8cf}.wpB.br{background:#1b1714;border-color:#ff7a4a}.wpB.br .i{fill:#6b5f52}.wpB.br .z{display:block;stroke:#ff7a4a}.wpB:focus-visible{outline:3px solid #fff;outline-offset:1px}
+/* 射撃の試験では、ほかのアイコンは隠れるが、武器は出す */
+body.tst.cbt #diWeap{display:block!important}body.tst.cbt:has(#diWeap.on) #diTree:not([hidden]){display:block!important}
+/* スマホでは、上と下の小窓の間に置き、図は開いている間だけ小窓の上に重ねる（空きが図より狭いため） */
+@media (max-width:560px){body:not(.short).tst.cbt #diWeap{bottom:auto;top:354px;z-index:60}body.tst.cbt:has(#diWeap.on) #diTree{z-index:60}}
 .wpT{min-height:22px;margin-top:6px;text-align:center;font-size:15px;line-height:22px}`;document.head.appendChild(wmSt);
 dmAdd({id:'diWeap',name:'武器',svg:'<path d="M6 33h34l-4 9H10zM10 22h20l4 9H8zM14 14h12l3 6H13zM30 22h15v5H32z"/>',view:{w:BW+18,make:wmMake,tick:wmTick}});}
