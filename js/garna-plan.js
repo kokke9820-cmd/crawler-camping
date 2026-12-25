@@ -47,8 +47,8 @@ function gnTown0(u,v){const L=gnLv(u);let k=smooth01((garMainD(u,v)-16)/20);if(k
   const x=(L+5*fbm(u/110,v/75,811,2)+1.2*Math.sin(v/23+u/60))/5,i=Math.floor(x),f=x-i;return L+k*((i+smooth01((f-.7)/.3))-x+.35)*5*.9;}
 // 講堂の船の奥の半分を、崖の岩がかぶさって埋める：船の真ん中より手前（u 860 あたり）から切り立ち、船の頂より高く上る。戻り値＝足す高さ（街の床から）
 function gnShipRock(u,v){const S=GNZ.SH,b=Math.abs(v-S.v);if(u<790||b>330||u>1300)return 0;const w=14*fbm(v/38,u/60,851,3)+7*Math.sin(v/19),e=(b/S.b)**2,x=u-868+w+26*Math.min(1.6,e);return (225+40*fbm(v/70,u/70,853,2))*Math.pow(smooth01(x/58),.7)*(1-smooth01((b-190)/130));}
-// 講堂の左右のかたまりが立つ、崖のくぼみ：中は0（街の床の高さ）、外は1（崖のまま）
-function gnBay(u,v){if(u<600||u>1100)return 1;return smooth01((Math.sqrt(Math.sqrt(((u-790)/150)**4+((v-45)/395)**4))-1)*2.6);}
+// 講堂の左右の岩が立つ、崖のくぼみ：中は0（街の床の高さ）、外は1（崖のまま）。崖は岩の背中とわきまで寄せ、岩が山肌から続いて見えるようにする（作者の指示 2026-12-25）
+function gnBay(u,v){if(u<600||u>1300)return 1;const x=v-GNZ.SH.v,b=Math.abs(x),f=smooth01((u-600)/50),n=16*fbm(u/46,v/46,857,3),bk=smooth01((u-(b<190?900:846)+n-14*Math.sin(x/37))/125),sd=smooth01((b-(x<0?322:384)+n*1.3+12*Math.sin(u/29))/150);return 1-f*(1-bk)*(1-sd);}
 function garGround(x,z,h){const l=garL(x,z),u=l[0],v=l[1];if(u<-880&&u>-1430){/* 街へ上る街道の坂を、どこも9度までにならす */const dv=v-garRoadV(u),/* 右の段々畑の下は、道のわきまで谷を広げて畑が見えるようにする */A=dv>0?32+230*smooth01((u+1290)/250):32,w=(1-smooth01((Math.abs(dv)-A)/150))*smooth01((u+1430)/50)*(1-smooth01((u+1010)/130));if(w>0)h+=(gnFoot0(u,v)-h)*w;}if(u<GNU0+30||u>1800||v<-1090||v>1190)return h;const q=gnAt(u,v);if(!q)return h;const d1=q[0],d2=q[1],s=q[3];const kk=smooth01((u+1010)/260);if(kk<=0)return h;
   const fe=gfAt(u,v)[0],fk=1-smooth01((-fe-4)/26);/* 段々畑の近くは、すそまで畑の高さをそのまま使う */
   if(d1<=0){const e=Math.max(smooth01((u+1010)/130),fk);return h+(gnTown(u,v)+gnShipRock(u,v)-h)*e;}
@@ -112,4 +112,4 @@ function garOut(){if(!GRN.c||typeof VEH==='undefined'||!garHit(VEH.x,VEH.z))retu
 // 地面の種類：街の中＝4、まわりの崖＝6（山脈と同じ岩）、それ以外＝0
 function garSurf(x,z){const l=garL(x,z);if(l[0]<-1000||l[0]>1700||l[1]<-1080||l[1]>1180)return 0;const q=gnAt(l[0],l[1]);if(!q)return 0;if(q[0]<=0)return 4;return q[1]<120&&l[0]>-900+100*fbm(l[0]/60,l[1]/60,831,2)?6:0;}
 // 街の土の色（ふちは崖の岩の色へなじませる。段の急な所は土の濃い色）
-function garCol(x,z,base){const l=garL(x,z);if(l[0]<-1000||l[0]>1000||Math.abs(l[1])>470)return base;const q=gnAt(l[0],l[1]);if(!q||q[0]>0)return base;const n=fbm(x/60,z/60,833,3),m=fbm(x/17,z/17,835,2);let c=lerp3([188,142,98],[212,170,122],clamp(.5+n*.9+m*.35,0,1));c=lerp3(c,[150,108,76],smooth01((q[0]+22+n*18)/22)*.7);{const f=gfAt(l[0],l[1])[0];if(f>-10)c=lerp3(c,[158,146,82],smooth01((f+10+m*8)/14)*.8);}return lerp3(base,c,smooth01((l[0]+1000)/140));}
+function garCol(x,z,base){const l=garL(x,z);{const k=gnStain(l[0],l[1]);if(k>0)base=lerp3(base,[206,112,72],k);}if(l[0]<-1000||l[0]>1000||Math.abs(l[1])>470)return base;const q=gnAt(l[0],l[1]);if(!q||q[0]>0)return base;const n=fbm(x/60,z/60,833,3),m=fbm(x/17,z/17,835,2);let c=lerp3([188,142,98],[212,170,122],clamp(.5+n*.9+m*.35,0,1));c=lerp3(c,[150,108,76],smooth01((q[0]+22+n*18)/22)*.7);{const f=gfAt(l[0],l[1])[0];if(f>-10)c=lerp3(c,[158,146,82],smooth01((f+10+m*8)/14)*.8);}{const k=gnStain(l[0],l[1]);if(k>0)c=lerp3(c,[206,120,78],k*.8);}return lerp3(base,c,smooth01((l[0]+1000)/140));}
