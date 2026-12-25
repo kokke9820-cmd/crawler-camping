@@ -972,7 +972,7 @@ function siteTick(hours,dt){jobTick();RADAR.t-=dt;if(RADAR.t<=0){RADAR.t=1;RADAR
 function siteHud(){const s=SITE.cur;if(!s)return'';const st=siteSt(s);const u=RES[s.res]?RES[s.res].unit:'t';const what=s.yields?Object.keys(s.yields).map(k=>RES[k].name).join('・'):RES[s.res].name;
   const ok=oreKind(s);return`<br><span style="font-size:12px;color:#9fe0c0">${s.name}（${what}・${ok<0?'':OREKN[ok]+'・'}${TIERN[s.tier]}）${st.k?`　残り${RES[s.res]&&RES[s.res].liquid?qtyS(s.res,st.rem):(st.rem<10?Math.round(st.rem*10)/10:Math.round(st.rem))+u}`:'　量はレーダーで調べられます'}</span><br><span style="font-size:12px;color:var(--dim)">${s.yields?'':'売値の目安 '+PRICE[s.res]+'Cr/'+u}</span>${SITE.msg?`<br><span style="font-size:12px;color:#f0c060">${SITE.msg}</span>`:''}`;}
 // 大きな地図（作者の希望 2026-12-18「高度が見えるマップ・通行可能ルート」「マップのオンオフ」「ファストトラベルがオンの時はクリックで飛べる」）
-// 小さな地図の上の「🗺 地図」か小さな地図を押すと開く。高さの色・等高線・通れない所・道と自然の坂・見つけた場所を表示／非表示で選べる
+// 小さな地図の横の「🗺 地図」を押すと開く。高さの色・等高線・通れない所・道と自然の坂・見つけた場所を表示／非表示で選べる
 const BIGMAP={G:256,H:null,B:null,img:null,busy:false,o:{pic:1,col:1,cont:1,block:1,road:1,site:1},ft:false,open:false};
 // 地図の絵：ゲームの土地と街を真上から写した物（作者の指示 2026-12-24「最新の土地にマップを更新」。地形・街・道を変えたら voxel-tools/map_bake で写し直す）。st：0＝まだ・1＝読んでいる・2＝ある・3＝読めない（高さの色の地図で代わりにする）
 const MAPPIC={img:null,st:0,cb:[]};
@@ -1053,7 +1053,7 @@ function bmClose(){const w=document.getElementById('bigMap');if(w)w.style.displa
 function bmTravel(x,z,inf){const b=bmBlock(x,z);if(b||x<20||z<20||x>MAPS-20||z>MAPS-20){inf.textContent='そこへは飛べません：'+bmInfo(x,z);BIGMAP.pick=[x,z];bmDraw();return;}
   VEH.x=x;VEH.z=z;VEH.v=0;VEH.y=groundH(x,z);hshOut();recenterTerrain();const c=cityAt(VEH.x,VEH.z);toast(`${c?c.name:'高さ '+Math.round(VEH.y)+'m の所'}へ飛びました`);bmClose();}
 afterLoad(()=>{const mm=document.getElementById('minimap');if(!mm)return;const b=document.createElement('button');b.id='bmMapBtn';b.textContent='🗺 地図';b.style.cssText='position:fixed;right:10px;bottom:196px;z-index:5;background:#3a2e24;color:#f1e6d4;border:1px solid #6a5440;border-radius:7px;padding:5px 10px;font-size:14px';b.onclick=bmOpen;mm.parentNode.appendChild(b);
-  mm.style.cursor='pointer';mm.addEventListener('click',bmOpen);
+  mm.style.cursor='pointer';/* 小さな地図を押したときは、映る広さが替わる（js/mini-map.js） */
   setInterval(()=>{const mr=mm.getBoundingClientRect();b.style.display=getComputedStyle(mm).display==='none'||mr.width<10?'none':'';if(mr.width>=10){b.style.right=(innerWidth-mr.left+6)+'px';b.style.bottom=(innerHeight-mr.top-32)+'px';}if(BIGMAP.open&&BIGMAP.H)bmDraw();},500);});
 // ===== ハルシャ（作者の絵 2026-12-18「平地にある大地を壁で覆って、内部に密な街。巨大な宇宙船の残骸が街に残され、それを囲む。高い建物は少ないが、見晴らしの塔や宇宙船の残骸に造られた足場が周囲を警戒する」）
 // 街は壁で囲んだ一段高い大地の上（まわりの砂は壁のすそで約16m低い。門は坂で上る）。斜めに横たわる赤さびの宇宙船は、低い端が壁の外の砂に埋まり、壁を押しつぶして街の上へ伸びる

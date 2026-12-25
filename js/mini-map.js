@@ -2,6 +2,7 @@
 /* ==== 運転中の右下の地図の、映る広さ3段階（作者の指示 2026-12-25「三段階で大きさを選び、最小は周囲50mになる」） ====
    ・MMR：車両からの半径（m）。50＝まわり、1000＝近くの道と場所、0＝クレーター全体（前からの地図。js/map.js の drawMinimap）
    ・まわりの2段階は、地面を小さな四角（タイル）に分けて少しずつ作り、覚えておく。1回に使う時間を MMT で止めるので、走っていても引っかからない
+   ・地図を押すたびに 50m → 1km → 全体 と替わる（作者が案1を選択 2026-12-25）。右下すみの重なった四角の、塗った所が今の広さ。大きな地図は「🗺 地図」のボタンで開く
    ・上がいつも北。車両がまん中。車両は実際の長さと幅で描く（小さすぎるときは矢印だけ） */
 const MMR=[50,1000,0],MMT=2,MMN=[14,20],MMAP={r:(()=>{try{const v=localStorage.getItem('crawlerMiniMap');return v===null?2:clamp(+v|0,0,2);}catch(e){return 2;}})(),T:new Map(),z:null,ms:0};
 function mmSet(i){MMAP.r=clamp(i|0,0,2);try{localStorage.setItem('crawlerMiniMap',String(MMAP.r));}catch(e){}drawMinimap();}
@@ -42,4 +43,13 @@ function mmNear(){const c=document.getElementById('minimap');if(!c)return;const 
   // 車両：実際の大きさの四角と、向きの矢印
   const[fx,fz]=fwdW(),[hl,hw]=vehHalf(),a=Math.atan2(fz,fx);g.save();g.translate(S/2,S/2);g.rotate(a);g.lineJoin='round';const bl=hl*k,bw=hw*k;if(bl>7*f){g.fillStyle='rgba(122,255,138,.4)';g.strokeStyle='#0a280e';g.lineWidth=3*f;g.strokeRect(-bl,-bw,bl*2,bw*2);g.fillRect(-bl,-bw,bl*2,bw*2);g.strokeStyle='#7aff8a';g.lineWidth=1.4*f;g.strokeRect(-bl,-bw,bl*2,bw*2);}
   const e=Math.min(8*f,Math.max(5*f,bw*1.1));g.beginPath();g.moveTo(e,0);g.lineTo(-e*.7,e*.65);g.lineTo(-e*.35,0);g.lineTo(-e*.7,-e*.65);g.closePath();g.strokeStyle='#0a280e';g.lineWidth=2.4*f;g.stroke();g.fillStyle='#7aff8a';g.fill();g.restore();MMAP.ms=performance.now()-T0;}
-{const all=drawMinimap;drawMinimap=function(){return MMR[MMAP.r]?mmNear():all();};}
+// 右下すみの印（重なった四角。内側ほどせまい）と、替えた直後だけ左下に出す広さの字
+const MMTX=['50m','1km','全体'];
+function mmMark(){const c=document.getElementById('minimap'),w=c&&c.offsetWidth;if(!w)return;const S=180,f=S/w,u=c.width/S,g=c.getContext('2d'),q=w<150?20:26;g.setTransform(u,0,0,u,0,0);g.save();g.translate(S-7*f,S-7*f);g.scale(f,f);g.translate(-q/2,-q/2);g.lineJoin='round';
+  const h=[q*.14,q*.31,q*.5];g.fillStyle='rgba(24,14,8,.82)';g.fillRect(-h[2]-3,-h[2]-3,q+6,q+6);const r=MMAP.r;g.fillStyle='#ffb04a';g.fillRect(-h[r],-h[r],h[r]*2,h[r]*2);if(r){g.fillStyle='#180e08';g.fillRect(-h[r-1]-1.6,-h[r-1]-1.6,h[r-1]*2+3.2,h[r-1]*2+3.2);}
+  g.lineWidth=1.5;for(let i=0;i<3;i++)if(i!==r){g.strokeStyle='rgba(255,240,214,.75)';g.strokeRect(-h[i],-h[i],h[i]*2,h[i]*2);}g.restore();
+  if(performance.now()<(MMAP.tx||0)){g.font=`800 ${15*f}px "Hiragino Sans","Noto Sans JP",sans-serif`;const t=MMTX[r],a=g.measureText(t).width;g.fillStyle='rgba(24,14,8,.82)';g.fillRect(5*f,S-31*f,a+14*f,26*f);g.fillStyle='#ffd99a';g.fillText(t,12*f,S-12.5*f);}}
+{const all=drawMinimap;drawMinimap=function(){if(MMR[MMAP.r])mmNear();else all();mmMark();};}
+afterLoad(()=>{const c=document.getElementById('minimap');if(!c)return;const lab=()=>c.setAttribute('aria-label',`地図の広さ：${['周囲50m','周囲1km','クレーター全体'][MMAP.r]}。押すと替わる`);
+  const nx=()=>{MMAP.tx=performance.now()+1600;mmSet((MMAP.r+1)%3);lab();setTimeout(drawMinimap,1650);};c.setAttribute('role','button');c.tabIndex=0;c.style.touchAction='manipulation';lab();
+  c.addEventListener('click',nx);c.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();nx();}});});
