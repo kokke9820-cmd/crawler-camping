@@ -3059,8 +3059,8 @@ function adjWinEnsure(){let w=document.getElementById('adjWin');if(w)return w;co
   w.querySelector('.ax').onclick=e=>{e.stopPropagation();ADJ.open=false;adjSave();buildPalette();};
   const pos=adjPos;pos();
   let dr=null;const hd=w.querySelector('.ah');
-  hd.addEventListener('pointerdown',w._grab=e=>{if(e.target.closest('.ax'))return;const f=PD.fix.adjWin;if(f){ADJ.dx+=f[0];ADJ.dy+=f[1];delete PD.fix.adjWin;pdApply();pos();}dr={x:e.clientX,y:e.clientY,dx:ADJ.dx,dy:ADJ.dy,id:e.pointerId,r:w.getBoundingClientRect(),tap:!!e.target.closest('.ah')};hd.setPointerCapture(e.pointerId);e.preventDefault();});
-  hd.addEventListener('pointermove',e=>{if(!dr||e.pointerId!==dr.id)return;if(!dr.mv){if(Math.hypot(e.clientX-dr.x,e.clientY-dr.y)<PDTAP)return;dr.mv=true;}const p=UIL.on?{top:innerHeight+2,bottom:0}:pal.getBoundingClientRect(),r=dr.r,up=UIL.on||r.bottom<=p.top+2;/* 画面の中で、パレットに重ならない所まで */ADJ.dx=dr.dx+clamp(e.clientX-dr.x,Math.min(0,WM_-r.left),Math.max(0,innerWidth-WM_-r.right));ADJ.dy=dr.dy+clamp(e.clientY-dr.y,Math.min(0,(up?WM_:p.bottom+8)-r.top),Math.max(0,(up?p.top-8:innerHeight-WM_)-r.bottom));pos();});
+  hd.addEventListener('pointerdown',w._grab=e=>{if(e.target.closest('.ax'))return;const f=!w.dataset.lay&&PD.fix.adjWin;if(f){ADJ.dx+=f[0];ADJ.dy+=f[1];delete PD.fix.adjWin;pdApply();pos();}dr={x:e.clientX,y:e.clientY,dx:ADJ.dx,dy:ADJ.dy,id:e.pointerId,r:w.getBoundingClientRect(),tap:!!e.target.closest('.ah')};hd.setPointerCapture(e.pointerId);e.preventDefault();});
+  hd.addEventListener('pointermove',e=>{if(!dr||e.pointerId!==dr.id)return;if(!dr.mv){if(Math.hypot(e.clientX-dr.x,e.clientY-dr.y)<PDTAP)return;dr.mv=true;}if(w.dataset.lay)return;/* 配置の画面で置いた物は、引いても動かさない */const p=UIL.on?{top:innerHeight+2,bottom:0}:pal.getBoundingClientRect(),r=dr.r,up=UIL.on||r.bottom<=p.top+2;/* 画面の中で、パレットに重ならない所まで */ADJ.dx=dr.dx+clamp(e.clientX-dr.x,Math.min(0,WM_-r.left),Math.max(0,innerWidth-WM_-r.right));ADJ.dy=dr.dy+clamp(e.clientY-dr.y,Math.min(0,(up?WM_:p.bottom+8)-r.top),Math.max(0,(up?p.top-8:innerHeight-WM_)-r.bottom));pos();});
   const end=e=>{if(dr&&e.pointerId===dr.id){const tap=dr.tap&&!dr.mv&&e.type==='pointerup';dr=null;if(tap){adjSave();winTap('adjWin',e);return;}if(UIL.on&&Math.abs(ADJ.dx)<30&&Math.abs(ADJ.dy)<30){ADJ.dx=ADJ.dy=0;pos();}adjSave();}};hd.addEventListener('pointerup',end);hd.addEventListener('pointercancel',end);
   return w;}
 function palPost(){const pal=document.getElementById('pal'),its=document.getElementById('items'),op=document.getElementById('opts'),hb=document.getElementById('palHelp');if(!its||!op)return;
@@ -5556,7 +5556,7 @@ afterLoad(()=>{
     if(v.startsWith('st:')){SELSTEP=+v.slice(3);selWinRender();return;}
     if(v.startsWith('fk:')){const t=v.slice(3);SELE=null;showSel();ADJ.open=true;adjSave();if(palTab.ext!==t)switchTab(t);else buildPalette();return;}
     if(fpIs(v))fpEdit(v);});};}
-  {const _f=floorMarkParts;floorMarkParts=function(){const out=_f();if(!SELE||(VS&&VS.base||[]).some(p=>p.endK===SELE.K))return out;const b=fpBox(partsOf(SELE.K));if(!b)return out;const c='#ffd84a',w=0.04,[x0,y0,z0,x1,y1,z1]=b,B=(...a)=>out.push(boxPart(...a,c,{em:1}));
+  {const _f=floorMarkParts;floorMarkParts=function(){const out=_f();if(!SELE||!frOn()||(VS&&VS.base||[]).some(p=>p.endK===SELE.K))return out;const b=fpBox(partsOf(SELE.K));if(!b)return out;const c='#ffd84a',w=0.04,[x0,y0,z0,x1,y1,z1]=b,B=(...a)=>out.push(boxPart(...a,c,{em:1}));
     for(const y of[y0,y1]){for(const z of[z0,z1])B(x0,y-w,z-w,x1,y+w,z+w);for(const x of[x0,x1])B(x-w,y-w,z0,x+w,y+w,z1);}for(const x of[x0,x1])for(const z of[z0,z1])B(x-w,y0,z-w,x+w,y1,z+w);return out;};}
   /* ---- 足回り（履帯・タイヤ・脚・腕）：小窓に同じ行を足し、1本ずつ動かして描く ---- */
   const gearT=()=>{if(SELG.kind==='track')return(selgT()||{}).fx;const S=selgP();return S&&S.P[S.k].fx;};

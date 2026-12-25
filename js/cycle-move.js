@@ -48,7 +48,7 @@ afterLoad(()=>{
   // 選ぶ：いちばん手前の区切り。つかめるのは、選んである物だけ（カメラを回すつもりで動かさないように）
   {const _e=endHit;endHit=function(x,y){let best=_e.apply(this,arguments);if(!VS||gearView()||DRIVE.on||!cyCan()||!catFx('ytank'))return best;const [O,D]=bkRay(x,y);
     for(const a in CYSL){const K='y'+a;if(FPX.grab&&!(SELE&&SELE.K===K)||!cyAlive(K))continue;const s=cySlotParts(a);if(!cyRayBox(s.b,O,D))continue;const h=rayHit(s.P,O,D);if(h&&(!best||h.t<best.t)){best=h;best.K=K;ENDN[K]=fpName(K);}}return best;};}
-  {const _f=floorMarkParts;floorMarkParts=function(){const out=_f.apply(this,arguments),b=SELE&&SELE.K[0]==='y'&&cenBox(SELE.K);if(!b)return out;const w=.01,g=.02,c='#ffd84a',[x0,y0,z0,x1,y1,z1]=b.map((v,i)=>i<3?v-g:v+g),B=(...a)=>out.push(boxPart(...a,c,{em:1}));
+  {const _f=floorMarkParts;floorMarkParts=function(){const out=_f.apply(this,arguments),b=SELE&&SELE.K[0]==='y'&&frOn()&&cenBox(SELE.K);if(!b)return out;const w=.01,g=.02,c='#ffd84a',[x0,y0,z0,x1,y1,z1]=b.map((v,i)=>i<3?v-g:v+g),B=(...a)=>out.push(boxPart(...a,c,{em:1}));
     for(const y of[y0,y1]){for(const z of[z0,z1])B(x0,y-w,z-w,x1,y+w,z+w);for(const x of[x0,x1])B(x-w,y-w,z0,x+w,y+w,z1);}for(const x of[x0,x1])for(const z of[z0,z1])B(x-w,y0,z-w,x+w,y1,z+w);return out;};}
   // つなぎの棒は、引き終わってから・押し終わってから作り直す
   {const _e=sgrabEnd;sgrabEnd=function(){const d=CYM.drag;clearTimeout(CYM.tm);const r=_e.apply(this,arguments);CYM.drag=false;if(d){changed(true);selWinRender();}return r;};}

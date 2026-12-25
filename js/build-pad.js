@@ -178,9 +178,15 @@ afterLoad(()=>{
   function menu(){for(const [b,s]of MB){const d=!DRIVE.on&&s()?'':'none';if(b.style.display!==d)b.style.display=d;}for(const i of['bDrvLay','bStats'])if($(i))$(i).style.display=CFG.tb?'none':'';$('bpLv').style.display=CFG.tb?'none':'';}
   $('bMenu').addEventListener('click',()=>{if(!document.body.classList.contains('bpt'))return;for(const b of $('topMenu').querySelectorAll('button')){const n=b.firstChild;if(n&&n.nodeType===3){const t=n.data.replace(/^[^\p{L}\p{N}？（]+/u,'');if(t&&t!==n.data)n.data=t;}}});
   /* ---- 棚：開いている分類のすぐ下に、小さい分類を並べる ---- */
-  let gs=0;{const _b=buildPalette;buildPalette=function(){const g0=document.querySelector('#tabs .tg');if(g0)gs=g0.scrollTop;const r=_b.apply(this,arguments);if(!BPAD.on)return r;
-    const tg=document.querySelector('#tabs .tg'),ts=document.querySelector('#tabs .ts'),on=tg&&tg.querySelector('button.on');if(tg&&ts&&on&&UIL.on){on.after(ts);}if(tg){tg.scrollTop=gs;if(on&&UIL.on){const e=ts&&ts.querySelector('.on')||on,y=e.offsetTop-tg.offsetTop;if(y<tg.scrollTop||y+e.offsetHeight>tg.scrollTop+tg.clientHeight)tg.scrollTop=Math.max(0,on.offsetTop-tg.offsetTop-52);}}
-    how();draw();return r;};}
+  // 棚の部品を押しても、棚と分類の列を動かさない（作者の指示 2026-12-26「部品をタップするとタブ内で勝手に上下する」）：
+  // 分類の列は、分類を替えたときだけ見える所へ送る。棚は、押した物が画面の同じ高さに残るように合わせる（上に行が増えても、ずれない）
+  let gs=0,gk='',hit=null;const sigs=()=>{const n={};return[...$('items').querySelectorAll('button,.it,label')].map(e=>{const d=Object.entries(e.dataset).filter(q=>q[0]!=='keep').join(';'),k=d||(e.querySelector('b,.nm')||e).textContent.replace(/[0-9.]+/g,'');n[k]=(n[k]||0)+1;return[k+'#'+n[k],e];});};
+  const back=()=>{if(!hit)return;const I=$('items');if(performance.now()-hit.t>1500||hit.g!==editMode+':'+palTab[editMode]){hit=null;return;}const f=sigs().find(q=>q[0]===hit.k);if(!f)return;const d=f[1].getBoundingClientRect().top-I.getBoundingClientRect().top-hit.y;if(Math.abs(d)>1){I.scrollTop+=d/winK('pal');if(typeof itScrollUpd==='function')itScrollUpd();}};
+  pal.addEventListener('click',e=>{const I=e.target.closest('#items');hit=null;if(!I||!BPAD.on)return;const f=sigs().filter(q=>q[1].contains(e.target)).pop();if(f)hit={k:f[0],y:f[1].getBoundingClientRect().top-I.getBoundingClientRect().top,t:performance.now(),g:editMode+':'+palTab[editMode]};},true);
+  for(const ev of['wheel','touchmove'])pal.addEventListener(ev,()=>{hit=null;},{passive:true,capture:true});
+  {const _b=buildPalette;buildPalette=function(){const g0=document.querySelector('#tabs .tg');if(g0)gs=g0.scrollTop;const r=_b.apply(this,arguments);if(!BPAD.on)return r;const nk=editMode+':'+palTab[editMode],nw=nk!==gk;gk=nk;
+    const tg=document.querySelector('#tabs .tg'),ts=document.querySelector('#tabs .ts'),on=tg&&tg.querySelector('button.on');if(tg&&ts&&on&&UIL.on){on.after(ts);}if(tg){tg.scrollTop=gs;if(on&&UIL.on&&nw){const e=ts&&ts.querySelector('.on')||on,y=e.offsetTop-tg.offsetTop;if(y<tg.scrollTop||y+e.offsetHeight>tg.scrollTop+tg.clientHeight)tg.scrollTop=Math.max(0,on.offsetTop-tg.offsetTop-52);}}
+    how();draw();back();return r;};}
   // 置き方の切り替え（左右対称・マス・自由に動かす・使い方）は棚の下。左右対称のほかは「形と色」の小窓の中
   const F_=mk('div',{id:'bpF'});pal.append(F_);
   function how(){F_.innerHTML='';{const t=document.querySelector('#tabs .ts');if(!UIL.on&&t)t.append(F_);else pal.append(F_);}const op=$('opts');if(!op)return;const m=op.querySelector('[data-snp="mir"]'),q=op.querySelector('.qh');if(m)F_.append(m);if(!UIL.on){const b=mk('button',{className:'it',textContent:'この分類の設定'});b.onclick=e=>{e.stopPropagation();$('bpLook').click();};F_.append(b);}if(q){q.innerHTML='使い方';F_.append(q);}

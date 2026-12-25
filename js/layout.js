@@ -59,8 +59,7 @@ function layFree(id){const D=LAY.D[LAY.key()],o=D&&D[id];if(!o||!o.p)return;cons
  const _w=winScale;winScale=function(){const r=_w.apply(this,arguments);laySolve();return r;};
  const _p=pdApply;pdApply=function(){const r=_p.apply(this,arguments);laySolve();return r;};
  WRK.push('crawlerLay');const _r=winReset0;winReset0=function(){const r=_r.apply(this,arguments);LAY.any=true;layLoad();laySolve();return r;};const _u=winUndoReset;winUndoReset=function(){const r=_u.apply(this,arguments);LAY.any=true;layLoad();laySolve();return r;};}
-afterLoad(()=>{const w=document.getElementById('adjWin');if(w&&w._grab){const hd=w.querySelector('.ah');hd.addEventListener('pointerdown',e=>{if(!e.target.closest('.ax'))layFree('adjWin');},true);const g=w._grab;w._grab=e=>{layFree('adjWin');return g(e);};}
-  new MutationObserver(()=>laySolve()).observe(document.body,{attributes:true,attributeFilter:['class']});addEventListener('resize',()=>{laySolve();setTimeout(laySolve,130);});setInterval(()=>{if(!document.hidden)laySolve();},100);laySolve();});
+afterLoad(()=>{new MutationObserver(()=>laySolve()).observe(document.body,{attributes:true,attributeFilter:['class']});addEventListener('resize',()=>{laySolve();setTimeout(laySolve,130);});setInterval(()=>{if(!document.hidden)laySolve();},100);laySolve();});
 /* ---- 配置を変える画面 ---- */
 function layEdit(on){if(on===!!LAY.ed)return;const C=document.body.classList;
   if(!on){const E=LAY.ed;LAY.ed=DMENU.ed=null;E.el.remove();C.remove('dmed');if(E.ts)setTS(E.ts);DMENU.pl=null;laySave();pdSave();laySolve();winFitAll();if(DRIVE.on&&DMENU.open)dmShow(),dmFit();return;}
