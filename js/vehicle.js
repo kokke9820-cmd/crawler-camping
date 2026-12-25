@@ -5840,7 +5840,7 @@ const catMode=()=>!DRIVE.on&&(editMode==='ext'||editMode==='int');
 const catTmpl=()=>catMode()&&palTab[editMode]==='型';
 // いまの大分類に、そのタブが入っているか（T＝{ext:[タブ],int:[タブ]}）
 const catIn=T=>{if(!catMode())return true;const g=grpOf(editMode,palTab[editMode]);return !!g&&(T[editMode]||[]).some(t=>g[1].includes(t));};
-function catItemT(o){const d=ITEMS[o.t];if(!d)return{};if(d.cockpit)return{ext:['正面操縦席'],int:['操縦室']};if(d.tab)return{ext:[d.tab]};
+function catItemT(o){const d=ITEMS[o.t];if(!d)return{};if(d.cockpit)return{ext:['正面操縦席'],int:['操縦室']};if(d.shop)return{ext:[d.tab],int:[d.tab]};if(d.tab)return{ext:[d.tab]};
   if(d.cat==='屋外'||d.cat==='装備')return{ext:['装備']};if(d.cat==='支え')return{ext:['支え']};return{ext:d.ext?['装備']:[],int:[d.cat||'構造']};}
 const CATW={arm:'壁の装甲',part:'壁のパーツ',hatch:'壁のハッチ',lift:'昇降部',rack:'ケースの棚',acc:'付属品'};
 const catWarmT=id=>{const w=WARM[id]||{},b=WARM[w.base]||{};return{ext:[CATW[w.cat||b.cat||'arm']||'壁の装甲']};};

@@ -20,13 +20,13 @@ function klzLat(dx,dz){let m=1e9;for(const a of klzCB()){const c=Math.cos(a),s=M
 // 広場のまん中の滑車の台（車両は、まわりを回る）
 const klzCore=(dx,dz)=>klzPZ().some(p=>Math.hypot(dx-p[0],dz-p[1])<10.5);
 // 橋・円盤の上の高さ。h＝もとの地面。観光モードでは橋の下をくぐれるよう、地面のまま
-function klzDeck(x,z,h){const c=KLZ.c;if(!KLZ.RP||!KLZ.G||TOURMODE)return h;const dx=x-c.x,dz=z-c.z,d2=dx*dx+dz*dz;if(d2>4.6e5)return h;const d=Math.sqrt(d2),Y=c.h+KLZH;if(d<KCB.RD)return Y+(KLZ.ly==null?KCB.Y:KLZ.ly);if(d<KCB.RQ)return Y+KCB.Y;const rp=klzTab(KLZ.RP,Math.atan2(dz,dx));if(d>rp+18||klzLat(dx,dz)>KCB.DW+.8)return h;const k=smooth01((d-rp-9)/9);return Math.max(h,Y+KCB.Y)*(1-k)+h*k;}
+function klzDeck(x,z,h){const c=KLZ.c;if(!KLZ.RP||!KLZ.G||TOURMODE)return h;const dx=x-c.x,dz=z-c.z,d2=dx*dx+dz*dz;if(d2>4.6e5)return h;const d=Math.sqrt(d2),Y=c.h+KLZH;if(d<KCB.RD)return Y+(KLZ.ly==null||!KLZ.rd&&VEH.y>Y-6?KCB.Y:KLZ.ly);/* 床に乗っていない車両（KLZ.rd が偽）には、下にある床を地面として渡さない。渡すと、穴に少し重なっただけで空中を下りる（作者の指摘 2026-12-25） */if(d<KCB.RQ)return Y+KCB.Y;const rp=klzTab(KLZ.RP,Math.atan2(dz,dx));if(d>rp+18)return h;if(klzLat(dx,dz)>KCB.DW+.8){/* 手すりや円盤のふちからはみ出した車体・脚の下も、橋と同じ高さとみなす。穴の底を地面にすると、幅の広い車両が大きく傾く */if(h>-1e8&&d<rp+9&&VEH.y>Y-6&&Math.abs(x-VEH.x)<45&&Math.abs(z-VEH.z)<45&&(Math.hypot(VEH.x-c.x,VEH.z-c.z)<KCB.RQ||klzLat(VEH.x-c.x,VEH.z-c.z)<KCB.DW))return Math.max(h,Y+KCB.Y);return h;}const k=smooth01((d-rp-9)/9);return Math.max(h,Y+KCB.Y)*(1-k)+h*k;}
 // カメラがもぐってはいけない高さ（橋と円盤の上・塔の冠の上）
 function klzCam(x,z){const c=KLZ.c,dx=x-c.x,dz=z-c.z,d=Math.hypot(dx,dz);if(d>720||!KLZ.RP||!KLZ.G)return -1e9;const Y=c.h+KLZH,l=klzLat(dx,dz);if(d>KCB.RQ-1&&d<208&&l>KCB.G-1.5)return Y+(d<130?10:d<156?26:d<186?44:23);const k=klzDeck(x,z,-1e9);return k>-1e8&&VEH.y>k-4?k:-1e9;}
 // 橋の手すりと円盤のふちから、車両がはみ出す量（0以下なら乗っている）
 function klzOver(x,z,h,hx,hz){const c=KLZ.c;if(!c||!KLZ.RP)return -9;const dx=x-c.x,dz=z-c.z,d=Math.hypot(dx,dz);if(d>klzTab(KLZ.RP,Math.atan2(dz,dx))+10)return -9;const ca=Math.cos(h),sa=Math.sin(h),ex=(u,v)=>Math.abs(ca*u+sa*v)*hx+Math.abs(-sa*u+ca*v)*hz,top=KLZ.ly==null||KLZ.ly>KCB.Y-.02;let o=d<1?-8:d+Math.min(ex(dx/d,dz/d),KCB.RD*.8)-(top?KCB.RQ-1:KCB.RD-1);if(top||d>KCB.RD)for(const a of klzCB()){const u=Math.cos(a),v=Math.sin(a);if(dx*u+dz*v>0)o=Math.min(o,Math.abs(-dx*v+dz*u)+Math.min(ex(-v,u),KCB.DW-2)-(KCB.DW-.8));}return o;}
 // 渡し橋と昇降床で止まるわけ。止まらないなら null
-function klzCbHit(x,z,h,hx,hz){const c=KLZ.c;if(!c||!KLZ.RP)return null;const dx=x-c.x,dz=z-c.z,d=Math.hypot(dx,dz)||1;if(d>klzTab(KLZ.RP,Math.atan2(dz,dx))+10)return null;const top=KLZ.ly==null||KLZ.ly>KCB.Y-.02;if(!top){const d0=Math.hypot(VEH.x-c.x,VEH.z-c.z),e=Math.abs(Math.cos(h)*dx+Math.sin(h)*dz)/d*hx+Math.abs(-Math.sin(h)*dx+Math.cos(h)*dz)/d*hz;if(d0>KCB.RD&&d-e<KCB.RD+2&&d<d0)return'クラーゾの昇降床の口（上がってくるまで、橋の上で待ってください）';}
+function klzCbHit(x,z,h,hx,hz){const c=KLZ.c;if(!c||!KLZ.RP)return null;const dx=x-c.x,dz=z-c.z,d=Math.hypot(dx,dz)||1;if(d>klzTab(KLZ.RP,Math.atan2(dz,dx))+10)return null;const top=KLZ.ly==null||KLZ.ly>KCB.Y-.02;if(!top){const in_=(X,Z,H)=>{const D=Math.hypot(X,Z)||1;return D-Math.abs(Math.cos(H)*X+Math.sin(H)*Z)/D*hx-Math.abs(-Math.sin(H)*X+Math.cos(H)*Z)/D*hz;},vx=VEH.x-c.x,vz=VEH.z-c.z,e=in_(dx,dz,h);/* 進むときも、その場で回るときも、車体の先が穴へ入らないように */if(Math.hypot(vx,vz)>KCB.RD-(KLZ.rd?0:2)&&e<KCB.RD+2&&e<in_(vx,vz,VEH.h||0)-.005)return'クラーゾの昇降床の口（上がってくるまで、橋の上で待ってください）';}
   return klzOver(x,z,h,hx,hz)>Math.max(0,klzOver(VEH.x,VEH.z,VEH.h||0,hx,hz)+.005)?top?'クラーゾの渡し橋の手すり':'クラーゾの昇降床のふち（上に着くまで待ってください）':null;}
 // 穴の中の黒さ（0＝ふち、1＝底）。作者の指示 2026-12-25「中央の陥没は下に行くほど黒く変色していくように」
 const klzDark=y=>Math.pow(clamp((-y-4)/(KLZ.D-14),0,1),.62);
@@ -74,10 +74,10 @@ const KLZQ=20,klzMG=e=>10+14*smooth01((e-12)/24)-9*Math.sin(Math.PI*clamp(e/26,0
 function* klzMoatG(){if(KLZ.MT)return KLZ.MT;const P=yield*klzPlanG(),R=rng(612025),TAU=Math.PI*2,ro=t=>klzTab(KLZ.RO,t),ok=(t,m)=>klzGate(t,ro(t))>126+(m||0),B=[],S=[],V=[],C=[],L=[],wB=[11,11,8.5,8.5],df=(a,b)=>Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)));
   // 脇道の先に大きな橋12本、そのあいだに小さな橋8本。石造りと鉄橋を交互に
   let k=0;const LA=P.LK.slice().sort((a,b)=>a-b).filter(a=>ok(a,22)),MD=LA.map((a,i)=>i+1<LA.length?(a+LA[i+1])/2:0).filter((m,i)=>i+1<LA.length&&ok(m,30));while(MD.length>8)MD.splice(MD.length>9?2:MD.length-3,1);for(const a of LA)B.push([a,k++%2,R()]);k=0;for(const a of MD)B.push([a,k++%2?2:3,R()]);yield;
-  // 斜面：段の家を群れにして並べ、あいだに階段・段の畑・荷を上げる線路
+  // 斜面：段の家を群れにして並べ、あいだに階段・段の畑・土の斜面
   const SW=[11,14,12,16,10,13];
   const free=(t,w)=>B.every(b=>df(b[0],t)*(ro(t)+22)>w/2+wB[b[1]]/2+.8);
-  let a=0;while(a<TAU){const r=ro(a)+22,g=fbm(Math.cos(a)*7+5,Math.sin(a)*7,1711,2),h=g>-.12,i=(R()*6)|0,w=h?SW[i]:R()<.78?9:5,t=a+w/2/r;if(!ok(t,w/2)||!free(t,w)){a+=1.5/r;continue;}if(h)S.push([t,w,i,R()]);else V.push([t,w>6?1:[0,0,2][(R()*3)|0],R()]);a+=(w+(R()<.55?.15:1+R()*3.5))/r;}yield;
+  let a=0;while(a<TAU){const r=ro(a)+22,g=fbm(Math.cos(a)*7+5,Math.sin(a)*7,1711,2),h=g>-.12,i=(R()*6)|0,w=h?SW[i]:R()<.78?9:5,t=a+w/2/r;if(!ok(t,w/2)||!free(t,w)){a+=1.5/r;continue;}if(h)S.push([t,w,i,R()]);else{const v=w>6?1:R()<2/3?0:-1,q=R();if(v>=0)V.push([t,v,q]);/* −1 は何も置かない土の斜面。前は荷上げの線路と小屋とトロッコ（作者の指示 2026-12-25 で消した） */}a+=(w+(R()<.55?.15:1+R()*3.5))/r;}yield;
   // 頂：バリケードの内側に、見張りの小屋・蔵・水の塔。橋の口はあける
   a=0;while(a<TAU){const r=ro(a)+42,w=5.5+R()*7,t=a+w/2/r,g=fbm(Math.cos(a)*9,Math.sin(a)*9+3,1713,2);if(!ok(t,w/2+4)||!B.every(b=>df(b[0],t)*r>w/2+wB[b[1]]/2+1.6)||g<-.2){a+=2/r;continue;}const q=R();C.push([t,42.2,6+R()*2,w,q<.6?1:2,q>.93?4:q>.8?3:w>8.5?0:2,R()]);a+=(w+(R()<.4?.3:2+R()*9))/r;}yield;
   // 堀の底：小さな家・屋台・木・物干し

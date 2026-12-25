@@ -6,6 +6,7 @@
      幅と奥行きは等級で変えない（置き直さずに替えられるように）
    ・売る物は、プレイヤーが売れる物だけ
    形は x＝前（客の側）、y＝上、z＝横。寸法は m。道具は ends-kit.js の enKit と rv-kit.js。車両の組み立てで使うので start.js の前に読む */
+let SHPT=null;// 看板（js/shop-sign.js）が使う、このファイルの道具
 const SHPK={};// 部品の名前 → 店（js/shop-mock.js も使う）
 (()=>{
 let sd=7,GR=2,LI=0,BX=-.6;const R=()=>{sd=(sd*16807)%2147483647;return sd/2147483647;},rr=(a,b)=>a+(b-a)*R(),TA=Math.PI*2,S2=shadeHex;
@@ -206,6 +207,11 @@ const TPL=new Map(),hash=s=>[...s].reduce((a,q)=>(a*31+q.charCodeAt(0))%99991,7)
 function shape(k,col,g){const h=k+col+g;let P=TPL.get(h);if(P)return P;const S=SPEC[k],[,,w,d,ox,q]=S,sv=[sd,GR,LI,BX];P=[];sd=hash(k);GR=g;LI=0;BX=S[10];const c=gcol(col);
  try{withCol(c,()=>{const K=enKit(P,p=>[p[0]*q-ox,p[1]*q,p[2]*q]);G[k](K,c);dress(K,k,c,[(-w/2+ox)/q,(w/2+ox)/q,-d/2/q,d/2/q]);});}finally{[sd,GR,LI,BX]=sv;}
  if(TPL.size>160)TPL.clear();TPL.set(h,P);return P;}
-for(const k in SPEC){const [st,n,w,d,,,c,wt,,h]=SPEC[k],id='shp_'+k;SHPK[id]=st;ITEMS[id]={tab:'店の設備',name:n,cat:'屋外',w,d,col:c,wt,pw:0,cf:0,h,tint:1,tiers:1,shop:st,turn:{fn:id}};
- TURNFN[id]=(cx,cz,top,B,U,it)=>{for(const p of shape(k,colOf(it,c),Math.max(-1,Math.min(3,tierOf(it)))+1)){const q=Object.assign({},p,{faces:p.faces.map(f=>{const o=Object.assign({},f,{v:f.v.map(v=>[v[0]+cx,v[1]+top,v[2]+cz])});if(f.fc)o.fc=[f.fc[0]+cx,f.fc[1]+top,f.fc[2]+cz];return o;})});if(p.cx!=null){q.cx+=cx;q.cy+=top;q.cz+=cz;}B.push(q);}};}
+// 使う電気（車両に載せたとき）。冷やす・温める・動かす物ほど多い。柵だけは使わない。止まり方と商売は js/shop-van.js
+const PWR={crop:2,pod:1,salt:1,desk:1,rail:2,cold:3,dry:2,cut:1,pots:2,boil:2,serve:1,filt:3,arm:1,taps:2,hop:2,weigh:1,assay:1,vault:1,talk:1,cash:1,rate:1,line:0,pass:1};
+const reg=k=>{const [st,n,w,d,,,c,wt,,h]=SPEC[k],id='shp_'+k;ITEMS[id]={tab:'店の設備',name:n,cat:'屋外',w,d,col:c,wt,pw:PWR[k],cf:0,h,tint:1,tiers:1,shop:st,turn:{fn:id}};
+ TURNFN[id]=(cx,cz,top,B,U,it)=>{for(const p of shape(k,colOf(it,c),Math.max(-1,Math.min(3,tierOf(it)))+1)){const q=Object.assign({},p,{faces:p.faces.map(f=>{const o=Object.assign({},f,{v:f.v.map(v=>[v[0]+cx,v[1]+top,v[2]+cz])});if(f.fc)o.fc=[f.fc[0]+cx,f.fc[1]+top,f.fc[2]+cz];return o;})});if(p.cx!=null){q.cx+=cx;q.cy+=top;q.cz+=cz;}B.push(q);}};};
+for(const k in SPEC){SHPK['shp_'+k]=SPEC[k][0];reg(k);}
+SHPT={D,I1,I2,ST,PALE,S2,mix,R,rr,lit,gl,at,clut,truss,jack,loom,hose,gauge,armor,hwheel,get GR(){return GR;},
+ add(k,fn,spec,pw,face,crown){G[k]=fn;SPEC[k]=spec;PWR[k]=pw;if(face)FACE[k]=face;if(crown)CROWN[k]=crown;reg(k);}};
 })();

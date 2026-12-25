@@ -48,7 +48,7 @@ TABL['床・幌の色']='装甲床・幌';
   pal.querySelectorAll('[data-afc]').forEach(b=>b.onclick=()=>{AFC.c=b.dataset.afc||null;pickTool('afPaint');buildPalette();toast('装甲床をドラッグで囲むと塗ります');});
   pal.querySelectorAll('[data-afpat]').forEach(b=>b.onclick=()=>{AFC.pat=b.dataset.afpat;pickTool('afPaint');buildPalette();});
   const ci=document.getElementById('afcIn');if(ci)ci.onchange=()=>{AFC.c=ci.value;pickTool('afPaint');buildPalette();};};}
-const ceilOn=o=>{const d=ITEMS[o.t];return !!d&&!d.ext&&d.cat!=='屋外'&&!d.cockpit&&o.t!=='stairs'&&!riserOK(o);};
+const ceilOn=o=>{const d=ITEMS[o.t];return !!d&&!d.ext&&(d.cat!=='屋外'||!!d.shop&&tilesOf(o).some(([a,b])=>isRoom(o.lv||0,a,b)))&&!d.cockpit&&o.t!=='stairs'&&!riserOK(o);};// 店の設備は、部屋の中に置いたときだけ天井に合わせる
 {const _ch=changed;changed=function(q){let n=0;for(const o of items)if(fitCeil(o))n++;const r=_ch(q);if(n&&!q)toast(`天井に当たるので、${n}個の高さ・倍率を天井の下に収まるまで下げました`);return r;};}
 {const _pa=preApply;preApply=function(it){_pa(it);fitCeil(it);return it;};}
 
