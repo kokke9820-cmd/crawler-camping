@@ -29,11 +29,11 @@ const PADA={u:0,key:'',B:null,leg:null,a:0,W:0};
     // まん中：アクセル。今の動きの向きを指す
     g.beginPath();g.arc(X,Y,HB,0,7);g.fillStyle=md?{back:'rgba(60,120,170,.9)',side:'rgba(40,130,108,.9)'}[md]||'rgba(240,150,50,.9)':DK(.62);g.fill();line(g,2.6,md?'#fff1d6':AM);const c=md?'#fff6e4':AM;g.save();g.translate(X,Y);
     if(md==='spin'){g.scale(e,1);g.beginPath();g.arc(0,0,14,-2.6,1.5);g.moveTo(8,14.5);g.lineTo(-1,14);g.lineTo(3,6);line(g,4,c);}
-    else{g.rotate(md==='side'?e*Math.PI/2:md==='back'?Math.PI:0);g.beginPath();g.moveTo(0,-17);g.lineTo(16,11);g.lineTo(-16,11);g.closePath();g.fillStyle=c;g.fill();}g.restore();}
+    else{g.rotate(md==='side'?e*Math.PI/2:md==='back'?Math.PI:0);g.beginPath();if(CRAWL){/* 徐行：矢印の先に止め板 */g.moveTo(0,-7);g.lineTo(13,14);g.lineTo(-13,14);g.closePath();g.fillStyle=c;g.fill();g.beginPath();g.moveTo(-14,-15);g.lineTo(14,-15);line(g,5,c);}else{g.moveTo(0,-17);g.lineTo(16,11);g.lineTo(-16,11);g.closePath();g.fillStyle=c;g.fill();}}g.restore();}
   let chk=0,last=0;function tick(now){requestAnimationFrame(tick);if(!DRIVE.on||pad.style.display==='none'||CITYUI.open){chk=0;return;}const dt=Math.min(.05,(now-last)/1000);last=now;
     if(now-chk>400){chk=now;const u=parseFloat(getComputedStyle(pad).getPropertyValue('--fu'))||.9,leg=pad.querySelector('[data-dp="sl"]').style.display!=='none';if(u!==PADA.u||leg!==PADA.leg||PADA.dp!==devicePixelRatio){PADA.u=u;PADA.leg=leg;PADA.dp=devicePixelRatio;PADA.W=W*u;build();}}
     const[t,s]=driveInput(),hv=(...k)=>k.some(v=>DPAD.has(v)||HELD.has(v)),q=PADA.leg?(hv('sr','strR')?1:0)-(hv('sl','strL')?1:0):0,md=t>0?'go':t<0?'back':q?'side':s?'spin':'',to=FANG.ta!=null?FANG.ta:md==='back'?s*B:s*A,e=(md==='side'?q:s)<0?-1:1;PADA.a=md!==PADA.md&&!PADA.md?to:PADA.a+(to-PADA.a)*(1-Math.exp(-dt*20));if(Math.abs(to-PADA.a)<.004)PADA.a=to;PADA.md=md;
-    const key=md+e+(md?PADA.a.toFixed(3):'');if(key!==PADA.key){PADA.key=key;draw(md,PADA.a,e);}}
+    const key=(CRAWL?'c':'')+md+e+(md?PADA.a.toFixed(3):'');if(key!==PADA.key){PADA.key=key;draw(md,PADA.a,e);}}
   afterLoad(()=>requestAnimationFrame(tick));
   const st=document.createElement('style');st.textContent=`
 #dpad{--fu:.92;--gh:42px;display:block;width:calc(${W}px*var(--fu));height:calc(${H}px*var(--fu) + 6px + var(--gh));left:84px;bottom:14px;isolation:isolate;pointer-events:none}

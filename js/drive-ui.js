@@ -43,9 +43,9 @@ const gauCol=f=>f>.75?'#7fcf78':f>.35?'#f0b83c':f>0?'#f2553a':'#ff2413';
     else{g.font=ft(16,800);g.fillStyle=gauCol(GAU.all);g.fillText(Math.round(GAU.all*100)+'%',tx,y+26);}}
   function tick(force){const vis=DRIVE.on&&pad.style.display!=='none'&&getComputedStyle(pad).display!=='none'&&!CITYUI.open;document.body.classList.toggle('gon',vis);if(!vis||!PADA.B)return;const now=performance.now();
     if(force===true||now-GAU.t>400){GAU.t=now;look();cards();const e=engineHpAll()>0&&!(enginePower()>0);if(fu.hidden===e)fu.hidden=!e;}
-    const v=Math.round(Math.hypot(VEH.v,VEH.vs||0)/MVW*10)/10,lim=VEH._mv?VEH._mv.v*TN.drvV:GAU.top,fl=Object.keys(GAU.fl).filter(z=>GAU.fl[z]>now).join(''),bk=VEH.v<-.15?1:0,key=GAU.open?[PADA.W,v,bk,Math.round(lim*2),Math.round(GAU.top*5),ZK.map(z=>Math.round(GAU.z[z]*50)).join(),Math.round(GAU.all*100),GAU.st,fl].join('|'):[PADA.W,'',GAU.st,GAU.weak&&gauCol(GAU.z[GAU.weak])].join('|');
+    const v=Math.round(Math.hypot(VEH.v,VEH.vs||0)/MVW*10)/10,lim=Math.min(VEH._mv?VEH._mv.v*TN.drvV:GAU.top,CRAWL?CRAWLV:1e9),fl=Object.keys(GAU.fl).filter(z=>GAU.fl[z]>now).join(''),bk=VEH.v<-.15?1:0,key=GAU.open?[PADA.W,v,bk,Math.round(lim*2),Math.round(GAU.top*5),ZK.map(z=>Math.round(GAU.z[z]*50)).join(),Math.round(GAU.all*100),GAU.st,fl].join('|'):[PADA.W,'',GAU.st,GAU.weak&&gauCol(GAU.z[GAU.weak])].join('|');
     // 走れないほど傷んでいるのに進もうとしたら、理由を伝える
-    if((GAU.st==='大破'||GAU.st==='走れない')&&now-(GAU.tt||0)>6000&&driveInput()[0]){GAU.tt=now;toast((GAU.st==='大破'?'車体が大破していて走れません。':'足回りが壊れていて走れません。')+'街の「🛠 修理」か、修理台と整備士と予備部品で直してください');}
+    if((GAU.st==='大破'||GAU.st==='走れない')&&now-(GAU.tt||0)>6000&&driveInput()[0]){GAU.tt=now;toast((GAU.st==='大破'?'車体が大破していて走れません。':'足回りが壊れていて走れません。')+'救助を呼ぶか、修理台と整備士と予備部品で直してください');}
     if(key===GAU.key)return;GAU.key=key;draw(v,lim,now);const lb=GAU.open?`時速${v}キロ。車体の耐久${Math.round(GAU.all*100)}パーセント${GAU.weak?'。'+ZN[GAU.weak]+'が弱っています':''}${GAU.st?'。'+GAU.st:''}。押すとしまう`:`時速${v}キロ。車体の耐久${Math.round(GAU.all*100)}パーセント。押すと計器を広げる`;
     if(!GAU.lt||now-GAU.lt>1000||force===true){GAU.lt=now;hit.setAttribute('aria-label',lb);}}
   // 警告と仕事の札は、運転のカードのすぐ下に出す（スマホでカードが2段になっても、ボタンに重ならない）

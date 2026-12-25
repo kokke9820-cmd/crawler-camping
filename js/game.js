@@ -1270,7 +1270,7 @@ addEventListener('keydown',e=>{
   if(DRIVE.on)id=find(true,n)||(n.startsWith('Shift+')&&(KEYACTS.find(a=>a[4]&&KEYMAP[a[0]]===n.slice(6))||[])[0])||null;if(!id)id=find(false,n); // 運転中は Shift を押したままでも走れる
   if(!id&&n==='Ctrl+Shift+z')id='redo';if(!id&&n==='Backspace'&&KEYMAP.del==='Delete')id='del';
   if(!id)return;e.preventDefault();const A=KEYACTS.find(a=>a[0]===id);
-  if(A[4]){HELD.add(id);return;}if(e.repeat&&!['lvUp','lvDown','angL','angR','undo','redo'].includes(id))return;keyAction(id);});
+  if(A[4]){if(id==='panF'&&DRIVE.on&&!e.repeat)crawlTap(e);HELD.add(id);return;}if(e.repeat&&!['lvUp','lvDown','angL','angR','undo','redo'].includes(id))return;keyAction(id);});
 addEventListener('keyup',e=>{const n=keyName(e);const base=n&&n.replace(/^(Ctrl\+|Alt\+|Shift\+)+/,'');for(const a of KEYACTS)if(a[4]&&KEYMAP[a[0]]&&KEYMAP[a[0]].replace(/^(Ctrl\+|Alt\+|Shift\+)+/,'')===base)HELD.delete(a[0]);});
 addEventListener('blur',()=>HELD.clear());
 // キー設定の画面
@@ -1324,8 +1324,8 @@ function updateWorld(dt){
 let DRIVE={on:false,cam:'chase'};
 let VEH={x:MAP.cities[0].x+45,z:MAP.cities[0].z,h:0,v:0,y:0,pitch:0,roll:0};
 const STICK={x:0,y:0,id:null};let bumpT=0;
-try{const s=JSON.parse(localStorage.getItem('crawlerWorld')||'null');if(s&&isFinite(s.x)&&s.v===MAPV)Object.assign(VEH,{x:s.x,z:s.z,h:s.h||0});}catch(e){}
-function saveWorld(){try{localStorage.setItem('crawlerWorld',JSON.stringify({x:VEH.x,z:VEH.z,h:VEH.h,v:MAPV}))}catch(e){}}
+try{const s=JSON.parse(localStorage.getItem('crawlerWorld')||'null');if(s&&isFinite(s.x)&&s.v===MAPV)Object.assign(VEH,{x:s.x,z:s.z,h:s.h||0},s.o?{tip:{s:1,ax:'r',over:true},roll:Math.PI*.9}:null);}catch(e){}
+function saveWorld(){try{localStorage.setItem('crawlerWorld',JSON.stringify({x:VEH.x,z:VEH.z,h:VEH.h,v:MAPV,o:VEH.tip&&VEH.tip.over&&!TC.on?1:0}))}catch(e){}}
 const fwdW=()=>[FRONT*Math.cos(VEH.h),FRONT*Math.sin(VEH.h)];
 const toLocal=(x,z)=>{const dx=x-VEH.x,dz=z-VEH.z,c=Math.cos(VEH.h),s=Math.sin(VEH.h);return[c*dx+s*dz,-s*dx+c*dz];};
 const toWorld=(lx,lz)=>{const c=Math.cos(VEH.h),s=Math.sin(VEH.h);return[VEH.x+c*lx-s*lz,VEH.z+s*lx+c*lz];};
@@ -1340,19 +1340,22 @@ function driveInput(){let t=0,s=0;if(CITYUI.open)return[0,0];const k=x=>DPAD.has
 const DRIVE_TEST=2.2; // 試験用：移動を速めにする倍率
 function driveUpdate(dt){if(!DRIVE.on)return;siteTick(dt*GAMESPEED()/60,timeScale?dt:0);const tot=dt*(typeof timeScale!=='undefined'?timeScale:1);const n=Math.max(1,Math.ceil(tot/0.05),Math.min(40,Math.ceil(Math.abs(VEH.v||0)*tot/4)));/* 速いときは細かく分けて、岩をすり抜けないようにする */for(let q=0;q<n;q++)driveStep(tot/n,q===n-1);}
 let mvBurn=()=>{}; // 走った分の燃料。中身は js/drive.js が入れる
-function driveStep(dt,last){const h0=VEH.h,[t0,s0]=driveInput();let t=t0,s=s0,q0=lwInput();DEP.busy=false;if((t0||s0||q0)&&(DEP.v>0.02||DEP.dig||DEP.arms)){for(const G of Object.values(DEP.g))G.on=false;if(DEP.dig||DEP.arms){DEP.dig=false;DEP.arms=false;funcRender();}if(DEP.v>0.02){t=0;s=0;q0=0;DEP.busy=true;}}
+let CRAWL=false; // 徐行（アクセルを2回押すと入る・もう一度で戻る。作者の指示 2026-12-25）
+const CRAWLV=10;let crawlT=0;
+function crawlTap(e){const n=e.timeStamp;if(n-crawlT<350){crawlT=0;CRAWL=!CRAWL;toast(CRAWL?`徐行：時速${CRAWLV}kmまで`:'徐行をやめました');}else crawlT=n;}
+function driveStep(dt,last){const h0=VEH.h,[t0,s0]=driveInput();if(FA.on){faStep(dt);if(!FA.on)FA.ax=null;return driveEnd(dt,last,SURF[surfAt(VEH.x,VEH.z)]);}/* 宙にいる間（js/crash.js） */let t=t0,s=s0,q0=lwInput();DEP.busy=false;if((t0||s0||q0)&&(DEP.v>0.02||DEP.dig||DEP.arms)){for(const G of Object.values(DEP.g))G.on=false;if(DEP.dig||DEP.arms){DEP.dig=false;DEP.arms=false;funcRender();}if(DEP.v>0.02){t=0;s=0;q0=0;DEP.busy=true;}}
   const st=SURF[surfAt(VEH.x,VEH.z)];const [fx,fz]=fwdW();
   const L2=L/2,gF=groundH(VEH.x+fx*L2,VEH.z+fz*L2),gB=groundH(VEH.x-fx*L2,VEH.z-fz*L2);const grade=(gF-gB)/L;
   if(last||VEH._rg==null)VEH._rg=mvRough(VEH.x,VEH.z);const mv=mvDrive(t,grade,VEH._rg,surfAt(VEH.x,VEH.z)),vmax=mv.vmax*TN.drvV;mvBurn(Math.abs(VEH.v)*dt,VEH.v,VEH._mv.d,VEH._rg,surfAt(VEH.x,VEH.z)); // 走りの仕組み（js/drive.js）
   if(VEH.tip){t=0;s=0;}
   const br=!TC.on&&HELD.has('brake')&&!CITYUI.open;if(br)t=0;if(br||VEH.tip||DEP.busy)VEH.rb=VEH.rf=0;else[t,s]=mvBackInput(dt,t,s); // ブレーキ（スペース）
-  const lk=mvLock(dt,s),tgt=VEH.rb>0?-VEH.rbD*13*MVW:t>=0?t*mvScrub(vmax,lk):t*vmax*0.45;{const spdUp=Math.abs(tgt)>Math.abs(VEH.v)&&tgt*VEH.v>=0,a=(spdUp?mv.acc*TN.drvA:mv.dec*TN.drvB*(br?TN.drvK:1))*dt;VEH.v+=clamp(tgt-VEH.v,-a,a);}
+  const lk=mvLock(dt,s),tgt=VEH.rb>0?-VEH.rbD*13*MVW:t>=0?t*Math.min(mvScrub(vmax,lk),CRAWL?CRAWLV*MVW:1e9):t*Math.min(vmax*0.45,CRAWL?CRAWLV*MVW:1e9);{const spdUp=Math.abs(tgt)>Math.abs(VEH.v)&&tgt*VEH.v>=0,a=(spdUp?mv.acc*TN.drvA:mv.dec*TN.drvB*(br?TN.drvK:1))*dt;VEH.v+=clamp(tgt-VEH.v,-a,a);}
   {const om=!mv.piv&&performance.now()-(VEH.jam||0)<900?Math.max(.22,mv.yaw(lk)):mv.yaw(lk);/* 曲がる速さ（js/drive.js の M.yaw） */const w=s*om*TN.drvT*(VEH.v<-0.2||(t<0&&VEH.v<=0.2)?-1:1),a=Math.max(.35,om)*TN.drvT*3.6*dt;VEH.om=(VEH.om||0)+clamp(w-(VEH.om||0),-a,a);if(VEH.tip)VEH.om=0;}const nh=VEH.h+VEH.om*dt; // 曲がり始めと終わりはなめらかに
   const nx=VEH.x+fx*VEH.v*dt,nz=VEH.z+fz*VEH.v*dt;
   const mdir=Math.abs(VEH.v)>0.05?Math.sign(VEH.v):Math.sign(t),gy=groundH(VEH.x,VEH.z);MVU=mvU();const mb=VEH.tip?null:mobBlock(nx,nz,mdir);
-  const hit=mb?null:hitRock(nx,nz,nh);if((mb&&mb.k!=='over'||hit)&&(t||Math.abs(VEH.v)>1)&&mvSlide(dt,nh,s,mdir,mb&&mb.k)){/* 止まらずに壁沿いへ流れた（js/drive.js） */if(hit&&hit.includes('（')){bumpT-=dt;if(bumpT<=0){toast(hit);bumpT=4;}}}
-  else if(mb){mvJam(mdir);mobStuck(mb,Math.abs(VEH.v),mdir);VEH.h=nh;VEH.v=-mdir*Math.min(0.4,Math.abs(VEH.v)*0.2);}
-  else if(hit){const h2=hitRock(VEH.x,VEH.z,nh);if(!h2)VEH.h=nh;VEH.v*=-0.15;bumpT-=dt;if(bumpT<=0){toast(`${hit}にぶつかりました`);bumpT=2.5;}}
+  const hit=mb?null:hitRock(nx,nz,nh);if((mb&&mb.k!=='over'||hit)&&(t||Math.abs(VEH.v)>1)&&mvSlide(dt,nh,s,mdir,mb&&mb.k,hit)){/* 止まらずに壁沿いへ流れた（js/drive.js） */if(hit&&hit.includes('（')){bumpT-=dt;if(bumpT<=0){toast(hit);bumpT=4;}}}
+  else if(mb){faHit(Math.abs(VEH.v)/MVW,mdir,0,mb.k);mvJam(mdir);mobStuck(mb,Math.abs(VEH.v),mdir);VEH.h=nh;VEH.v=-mdir*Math.min(0.4,Math.abs(VEH.v)*0.2);}
+  else if(hit){faHit(Math.abs(VEH.v)/MVW,mdir,0,null,hit);const h2=hitRock(VEH.x,VEH.z,nh);if(!h2)VEH.h=nh;VEH.v*=-0.15;bumpT-=dt;if(bumpT<=0){toast(`${hit}にぶつかりました`);bumpT=2.5;}}
   else{VEH.x=nx;VEH.z=nz;VEH.h=nh;mvClimb(gy,groundH(nx,nz));}MVU=null;
   lwStrafe(dt,q0); // 4本以上の脚の平行移動（js/legwalk.js）
   // 地面に合わせた高さと傾き
@@ -1362,9 +1365,11 @@ function driveStep(dt,last){const h0=VEH.h,[t0,s0]=driveInput();let t=t0,s=s0,q0
   let pt=Math.atan((f-b)/L),rl=-Math.atan((zp-zn)/(2*hw));if(!VEH.tip&&cyKind()==='two')rl=cyLean(rl); // 二輪は地面に合わせず、曲がる内側へ傾く
   // 脚は、曲げ伸ばしが届く間は車体を水平に保つ（荷の偏りの傾きも打ち消す。js/legwalk.js）
   if(lw){pt=lw.pt-(STATS.pitch||0);rl=lw.rl-(STATS.roll||0);}
-  if(VEH.tip){if(VEH.tip.ax==='r')rl=VEH.tip.s*1.35;else{pt=Math.sign(pt||1)*0.9;}}
-  bodyFit(dt,ty,pt,rl); // 高さと傾きを地面に合わせる（js/drive.js）
+  if(VEH.tip){if(VEH.tip.over)rl=VEH.tip.s*Math.PI*.93;else if(VEH.tip.ax==='r')rl=VEH.tip.s*1.35;else{pt=Math.sign(pt||1)*0.9;}}
+  faStuckTick(dt,t0||s0);if(!faLook())bodyFit(dt,ty,pt,rl); // 高さと傾きを地面に合わせる（js/drive.js）
   speedNow=Math.hypot(VEH.v,VEH.vs||0);travel+=VEH.v*dt*FRONT;travelH+=Math.atan2(Math.sin(VEH.h-h0),Math.cos(VEH.h-h0));driving=speedNow>0.05||q0!==0||Math.abs(t0)>0.05||Math.abs(s0)>0.05;
+  driveEnd(dt,last,st);}
+function driveEnd(dt,last,st){
   if(last&&((TER.cx==null)||Math.hypot(VEH.x-TER.cx,VEH.z-TER.cz)>(timeScale>=20?360:timeScale>=10?220:100)))recenterTerrain();
   DRIVE.saveT=(DRIVE.saveT||0)+dt;if(DRIVE.saveT>3){DRIVE.saveT=0;saveWorld();}
   if(last)updateHud(st);}
@@ -1443,13 +1448,13 @@ const FANG={W:248,H:260,X:124,Y:140,R:134,r0:47,HB:36,RB:116,A:62*Math.PI/180,B:
     if(m==='side')return o([dx<0?'sl':'sr'],{ta:0});
     if(m==='back'){const v=clamp((Math.PI-b)*(a<0?-1:1)/B,-1,1)*w;return o(['d'],{s:ease(v),ta:v*B});}
     const v=clamp(a/A,-1,1)*w;return o(['u'],{s:ease(v),ta:v*A});};
-  hit.addEventListener('pointerdown',e=>{if(e.button)return;e.preventDefault();e.stopPropagation();try{hit.setPointerCapture(e.pointerId);}catch(x){}touch.set(e.pointerId,at(e));upd();});
+  hit.addEventListener('pointerdown',e=>{if(e.button)return;e.preventDefault();e.stopPropagation();try{hit.setPointerCapture(e.pointerId);}catch(x){}const v=at(e);touch.set(e.pointerId,v);if(v.m==='go')crawlTap(e);upd();});
   hit.addEventListener('pointermove',e=>{const t=touch.get(e.pointerId);if(!t)return;touch.set(e.pointerId,at(e,t));upd();});
   const end=e=>{if(touch.delete(e.pointerId))upd();};for(const n of['pointerup','pointercancel'])addEventListener(n,end,true);hit.addEventListener('lostpointercapture',end);
   pad.addEventListener('contextmenu',e=>e.preventDefault());
   const AK={ArrowUp:'u',ArrowDown:'d',ArrowLeft:'l',ArrowRight:'r'},ak=e=>AK[e.key]||AK[e.code];
   const HK={u:'arU',d:'arD',l:'arL',r:'arR'},busy=()=>document.body.classList.contains('titling')||CITYUI.open||[...document.querySelectorAll('.modal,#help')].some(m=>!m.querySelector(':scope>.pfold')&&(m.offsetParent!==null||getComputedStyle(m).display!=='none'));
-  addEventListener('keydown',e=>{const k=ak(e);if(!k||keyBinding||e.ctrlKey||e.altKey||e.metaKey||typing())return;if(!DRIVE.on&&busy())return;e.preventDefault();if(DRIVE.on){keys.add(k);upd();}else HELD.add(HK[k]);},true);
+  addEventListener('keydown',e=>{const k=ak(e);if(!k||keyBinding||e.ctrlKey||e.altKey||e.metaKey||typing())return;if(!DRIVE.on&&busy())return;e.preventDefault();if(DRIVE.on){if(k==='u'&&!e.repeat&&!keys.has(k))crawlTap(e);keys.add(k);upd();}else HELD.add(HK[k]);},true);
   addEventListener('keyup',e=>{const k=ak(e);if(!k)return;HELD.delete(HK[k]);if(keys.delete(k))upd();},true);
   addEventListener('blur',()=>{keys.clear();touch.clear();upd();});
   // 運転中に押したボタンが、次のスペースや Enter でもう一度押されないようにする
@@ -1512,10 +1517,10 @@ const CITYUI={open:false,city:null,page:'top'};
 @media (max-width:760px){#cityui .cpanel{left:10px;right:10px;top:auto;height:58%;width:auto}}
 #bCity{background:var(--ac)!important;color:#2a1a08!important;font-weight:700}`;document.head.appendChild(st);
   const d=document.createElement('div');d.id='cityui';d.innerHTML='<canvas id="citycv"></canvas><div class="cpanel"><div class="ctitle" id="cyTitle"></div><div class="cdesc" id="cyDesc"></div><div class="cmoney" id="cyMoney"></div><div class="cbody" id="cyBody"></div><div class="cfoot" id="cyFoot"></div></div>';document.body.appendChild(d);
-  const b=document.createElement('button');b.id='bCity';b.style.display='none';document.getElementById('hudTop').appendChild(b);b.onclick=()=>{const c=cityAt(VEH.x,VEH.z);if(c&&Math.abs(VEH.v)<0.3)openCity(c);};
+  const b=document.createElement('button');b.id='bCity';b.style.display='none';document.getElementById('hudTop').appendChild(b);b.onclick=()=>{const c=cityAt(VEH.x,VEH.z);if(c&&!FA.on)openCity(c);};
   window.addEventListener('resize',()=>{if(CITYUI.open)paintCity();});})();
-// 都市に止まっているときだけ「入る」ボタンを出す
-function cityBtnTick(){const b=document.getElementById('bCity');if(!b)return;const c=DRIVE.on&&!CITYUI.open?cityAt(VEH.x,VEH.z):null;const show=c&&Math.abs(VEH.v)<0.3;b.style.display=show?'':'none';if(show){b.textContent=`🏙 ${c.name}に入る`;cartLoad(c.name);}}
+// 都市に入れる所では、走っている間も「入る」ボタンを出す（作者の指示 2026-12-25）。走ったまま押すと、止まって入る
+function cityBtnTick(){const b=document.getElementById('bCity');if(!b)return;const c=DRIVE.on&&!CITYUI.open?cityAt(VEH.x,VEH.z):null;const show=!!c;b.style.display=show?'':'none';if(show){b.textContent=`🏙 ${c.name}に入る`;cartLoad(c.name);}}
 function openCity(c){for(const q of quitters()){dismissCrew(q);toast(`${q.name}は気分が悪く、車両を降りてしまいました`);}CITYUI.open=true;CITYUI.city=c;arriveJobs(c);CITYUI.page='top';DPAD.clear();VEH.v=0;document.getElementById('cityui').style.display='block';document.getElementById('drivehud').style.display='none';saveWorld();paintCity();renderCity();}
 function closeCity(){CITYUI.open=false;document.getElementById('cityui').style.display='none';if(DRIVE.on)document.getElementById('drivehud').style.display='block';saveInv();saveCr();}
 // ---- 積める量の残り（種類ごと） ----
@@ -1820,9 +1825,11 @@ function guildBox(c){const g=guildSt(),r=guildRank(),nx=GRANKN[r+1];
   let h=`<div style="margin-bottom:8px">🏷 流れ者ギルドのランク：<b style="color:#ffe08a">${GRANK[r]}</b>${nx!=null?`<span class="note">　あと${nx-g.pts}件の依頼で「${GRANK[r+1]}」</span>`:''}</div>`;
   if(JOBST.loan>0){const here=GUILDC.includes(c.name);h+=`<div style="margin-bottom:8px">💰 ギルドへの借金（小型運搬車の代金）：<b style="color:#f0b08a">${Math.round(JOBST.loan).toLocaleString()}Cr</b>`+
     (here?` <button data-loan="500" ${CR<1?'disabled':''} style="padding:3px 8px">500Cr返す</button> <button data-loan="all" ${CR<1?'disabled':''} style="padding:3px 8px">返せるだけ返す</button>`:'<span class="note">　ギルドのある街（ハルシャ・鉄塔市ヴァラ・チャルカム）で返せます</span>')+'</div>';}
+  if(JOBST.resc>0)h+=`<div style="margin-bottom:8px">救助の立て替え：<b style="color:#f0b08a">${Math.round(JOBST.resc).toLocaleString()}Cr</b> <button data-loan="r500" ${CR<1?'disabled':''} style="padding:3px 8px">500Cr返す</button> <button data-loan="rall" ${CR<1?'disabled':''} style="padding:3px 8px">返せるだけ返す</button></div>`;
   if(JOBST.tut===1)h+=`<div class="note" style="margin-bottom:8px">📻 最初の配送（${TUTTO}への郵便）を届けるまで、掲示板の仕事は受けられません。</div>`;
   return h;}
-function payLoan(k){const v=Math.min(JOBST.loan||0,Math.floor(CR),k==='all'?1e9:500);if(v<=0)return;CR-=v;JOBST.loan-=v;saveCr();saveJobs();
+function payLoan(k){if(k[0]==='r'){const v=Math.min(JOBST.resc||0,Math.floor(CR),k==='rall'?1e9:500);if(v<=0)return;CR-=v;JOBST.resc-=v;saveCr();saveJobs();toast(JOBST.resc>0?`救助の立て替えを${v}Cr返しました（のこり${Math.round(JOBST.resc)}Cr）`:'救助の立て替えを返し終えました');return;}
+  const v=Math.min(JOBST.loan||0,Math.floor(CR),k==='all'?1e9:500);if(v<=0)return;CR-=v;JOBST.loan-=v;saveCr();saveJobs();
   toast(JOBST.loan>0?`借金を${v}Cr返しました（のこり${Math.round(JOBST.loan)}Cr）`:'借金を返し終えました！ 小型運搬車は、これであなたの物です');}
 // 依頼を果たすとランクの点が増える。最初の配送を果たしたら付き添いは終わり
 {const f0=finishJob;finishJob=function(j,ok){const r0=guildRank();f0(j,ok);if(!ok)return;guildSt().pts++;if(j.tut)JOBST.tut=2;saveJobs();
@@ -1866,7 +1873,7 @@ function ngGuild(){const H=MAP.cities[0];if(!DRIVE.on)startDrive();openCity(H);C
 function ngBoot(){if(!NEWGAME)return;
   SAMPLEV.hauler.f();ecStart();setCurSlot(null);curLv=0;changed(true);if(typeof buildPalette==='function')buildPalette();if(!DRIVE.on)startDrive();
   crew.length=1;const h=crew[0];Object.assign(h,{name:'ナガレ',hero:true,job:'driver',best:'driver',xp:{},pay:0,owed:0,health:100,mood:80});h.look=randomLook((Math.random()*1e6)|0);h.col=LOOKOPT.top[h.look.top];crewSave();
-  CR=PX.start.cr;saveCr();JOBST.guild={pts:0};JOBST.loan=PX.start.loan;JOBST.tut=0;saveJobs();
+  CR=PX.start.cr;saveCr();JOBST.guild={pts:0};JOBST.loan=PX.start.loan;JOBST.resc=0;VEH.tip=null;JOBST.tut=0;saveJobs();
   ngCreate();}
 afterLoad(()=>setTimeout(ngBoot,300));
 

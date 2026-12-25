@@ -135,16 +135,16 @@ const mvFree=(x,z,h,dir)=>{const h0=VEH.h;VEH.h=h;try{return !mobBlock(x,z,dir);
 // 横の傾きが、倒れる傾きの7割を超える向きへは流さない
 const mvLevel=(x,z,h)=>{const w=Math.max(W/2,mobHalf()),s=Math.sin(h)*w,c=Math.cos(h)*w;return Math.abs(Math.atan((groundH(x-s,z+c)-groundH(x+s,z-c))/(2*w)))*180/Math.PI<mobLimits().tip*.72-Math.abs(STATS.roll||0)*57.3;};
 // 進めないときに呼ぶ。流せたら true（場所・向き・速さを変える）
-function mvSlide(dt,nh,s,dir,k){const V=Math.abs(VEH.v)/MVW,now=performance.now(),old=now-(VEH.slT||0)<700?VEH.slS:0;
+function mvSlide(dt,nh,s,dir,k,n){const V=Math.abs(VEH.v)/MVW,now=performance.now(),old=now-(VEH.slT||0)<700?VEH.slS:0;
   const sd=old||Math.sign(s)||(VEH.slS||1),R=Math.PI/180,go=(a,q)=>{const h=nh+a*q*R,ca=Math.cos(a*R),d=Math.max(Math.abs(VEH.v)*ca,8*MVW)*dt;let x=VEH.x+Math.cos(h)*dir*d,z=VEH.z+Math.sin(h)*dir*d;
     if(!mvFree(x,z,h,dir)||!mvLevel(x,z,h))return false;
     const t=clamp(.6+V/18,.6,2.6)*dt,hs=[nh+q*Math.min(a*R,t),VEH.h,VEH.h-q*t],ok=(X,Z)=>hs.find(b=>!hitRock(X,Z,b)&&mvLevel(X,Z,b)&&(k!=='step'||mvFree(X,Z,b,dir)));let h2=ok(x,z);
     if(h2==null&&k!=='step')return false;if(h2==null){/* 段差で鼻先がまだつかえている：先に向きだけ変え、空いてから進む（段差に乗り上げないように） */x=VEH.x;z=VEH.z;h2=hs[0];if(hitRock(x,z,h2)||!mvLevel(x,z,h2))return false;}
-    VEH.h=h2;/* 岩に沿うときは、向きを変える余地がなければ車体ごと横へ */
+    faHit(V*Math.sin(a*R),dir,q,k,n);VEH.h=h2;/* 岩に沿うときは、向きを変える余地がなければ車体ごと横へ */
     VEH.x=x;VEH.z=z;VEH.slS=q;VEH.slT=now;const lo=Math.max(9*MVW,Math.abs(VEH.v)*ca*.96);if(Math.abs(VEH.v)>lo)VEH.v=dir*Math.max(lo,Math.abs(VEH.v)*(1-Math.min(1,dt*5)));return true;};
   for(const a of MVSL.a)for(const q of[sd,-sd])if((q===sd||!old||a<60)&&go(a,q))return true;
   // 行き止まり：進む向きを押したままでも、少し下がりながら鼻先を振る（自動の切り返し）
-  if(mvBack(dir)){VEH.rbN=now-(VEH.rbT||0)<4000?Math.min(4,(VEH.rbN||0)+1):0;VEH.rbT=now;/* 続けて行き止まりなら、くり返すほど大きく切り返す */VEH.rb=.7+.35*VEH.rbN;VEH.rbD=dir;VEH.rbS=Math.sign(s)||(VEH.rbN?VEH.rbS:old||mvSide1(dir));VEH.rf=0;VEH.v=-dir*Math.min(V*.15,4)*MVW;return true;}
+  if(mvBack(dir)){faHit(V,dir,0,k,n);VEH.rbN=now-(VEH.rbT||0)<4000?Math.min(4,(VEH.rbN||0)+1):0;VEH.rbT=now;/* 続けて行き止まりなら、くり返すほど大きく切り返す */VEH.rb=.7+.35*VEH.rbN;VEH.rbD=dir;VEH.rbS=Math.sign(s)||(VEH.rbN?VEH.rbS:old||mvSide1(dir));VEH.rf=0;VEH.v=-dir*Math.min(V*.15,4)*MVW;return true;}
   return false;}
 const mvBack=dir=>{const x=VEH.x-Math.cos(VEH.h)*dir*.5,z=VEH.z-Math.sin(VEH.h)*dir*.5;return !hitRock(x,z,VEH.h)&&!mobBlock(x,z,-dir);};
 // 鼻先を振る側：左右のななめ前の、低い方
@@ -154,6 +154,8 @@ function mvBackInput(dt,t,s){if(!(VEH.rb>0)){/* 下がったあと、ハンド�
   const steep=Math.abs(VEH.pitch)*180/Math.PI>mobLimits().slope*.75;VEH.rb-=steep?dt*.4:dt;VEH.rf=.5+.2*VEH.rbN;VEH.rbT=performance.now();if(!mvBack(VEH.rbD)){VEH.rb=0;return[t,s];}
   const q=Math.sign(s)||VEH.rbS,x=VEH.x-Math.cos(VEH.h)*VEH.rbD*2,z=VEH.z-Math.sin(VEH.h)*VEH.rbD*2,g=[q,0,-q].find(a=>mvLevel(x,z,VEH.h+a*.35))||0;
   MOBT.grace=Math.max(MOBT.grace||0,performance.now()+400);/* 自分で操作していない間は倒れない */return[-VEH.rbD*.6,-g*(steep?.3:1)];}
+// 鼻先が崖や段の縁から出ていく所（先が落ちている）。縁に引っかけず、前へ出す
+const mvEdge=(x,z,dir)=>{const c=Math.cos(VEH.h)*dir,s=Math.sin(VEH.h)*dir,u=L*.45,g=a=>groundH(x+c*a,z+s*a),m=g(u),p=g(u+2.5);return p<m&&p+g(u-2.5)<2*m;};
 // 勢いでいつもの限界を超えている間は、登った高さの分だけ速さを失う
 function mvClimb(h0,h1){const o=VEH._ov;if(!o||!VEH.v)return;const v=Math.abs(VEH.v)/MVW;let q=v*v;if(o==='slope')q-=MVSL.up*Math.max(0,h1-h0);else if(v>22)q*=.985;VEH.v=Math.sign(VEH.v)*Math.sqrt(Math.max(0,q))*MVW;}
 // 進む先を調べる：段差が高すぎる・坂が急すぎる・凹凸が大きすぎる・重すぎるとスタック。下りと、凹凸が小さくなる向きへは動ける
@@ -170,12 +172,12 @@ mobBlock=function(nx,nz,dir){if(!dir)return null;const ex=Math.cos(VEH.h)*dir,ez
   let bal=mobLimits().slope/MOB[mobKind()].slope;if(M.k==='leg'||M.k==='biped'||M.k==='lroll'||M.k==='lwalk')bal=1-(1-bal)*.35;const lim=M.G.cs[s.c]*TN.drvC*bal,pw=M.pow(s.c,s.k);
   if(grade>Math.min(lim,pw)+MVSL.sl*u)return{k:'slope',grade,lim:Math.min(lim,pw),pw:pw<lim,s:s.c};if(grade>Math.min(lim,pw))VEH._ov='slope';
   // 大きな凹凸：乗り越えられる高さを超える所へは進めない（道の上では遅くなるだけ。抜け出す向きへは動ける）
-  if(!road){const h=mvRough(nx,nz,dir);if(h>M.step&&!VEH._ov)VEH._ov='bump';if(h>M.step*(MVU==null?1:MVSL.b0+MVSL.bp*u)&&h>mvRough(VEH.x,VEH.z,dir)+.002)return{k:'bump',h};}
+  if(!road&&!mvEdge(nx,nz,dir)){const h=mvRough(nx,nz,dir);if(h>M.step&&!VEH._ov)VEH._ov='bump';if(h>M.step*(MVU==null?1:MVSL.b0+MVSL.bp*u)&&h>mvRough(VEH.x,VEH.z,dir)+.002)return{k:'bump',h};}
   return null;};
 // 道の上では、地面の継ぎ目の段のせいで転倒しない
 {const _t=mobTipCheck;mobTipCheck=function(){if(mvSurf(surfAt(VEH.x,VEH.z)).c===0&&!(TC.on))return;return _t.apply(this,arguments);};}
 const _mvStuck=mobStuck;
-mobStuck=function(b,spd,dir){if(b.k!=='slope'&&b.k!=='over'&&b.k!=='bump')return _mvStuck(b,Math.min(spd,18),dir);/* 速くなった分、段差に1回ぶつかっただけで大破しないよう、傷みは時速約10kmでぶつかった分まで */const now=performance.now();VEH.stuck={k:b.k,t:now};if(now-(MOBT.msg||0)<3000)return;MOBT.msg=now;const n=mvState().G.n;
+mobStuck=function(b,spd,dir){if(b.k!=='slope'&&b.k!=='over'&&b.k!=='bump')return _mvStuck(b,0,dir);/* 傷みは js/crash.js の faHit がつける */const now=performance.now();VEH.stuck={k:b.k,t:now};if(now-(MOBT.msg||0)<3000)return;MOBT.msg=now;const n=mvState().G.n;
   toast(b.k==='bump'?`凹凸が大きすぎて車体の下がつかえます（${n}で越えられるのは約${mvState().step.toFixed(1)}mまで）。後ろへ下がって回り道してください`:b.k==='over'?'重すぎて足回りが支えられず、動けません。荷を減らすか、足回りを大きくしてください':b.pw?`馬力が足りず登れません（約${Math.round(b.grade)}°。今の重さで登れるのは約${Math.round(b.lim)}°まで）`:`坂が急すぎて登れません（約${Math.round(b.grade)}°。${n}が${MVSF[b.s]}で登れるのは約${Math.round(b.lim)}°まで）`);};
 {const _h=mobHud;mobHud=function(){if(!VEH.tip&&VEH.stuck&&(VEH.stuck.k==='over'||VEH.stuck.k==='bump')&&performance.now()-VEH.stuck.t<1500)return`<span style="color:#f0c060">⚠ ${VEH.stuck.k==='over'?'重すぎて動けません':'スタック：凹凸が大きすぎる'}</span>`;return _h();};}
 // ---- 画面：右の車両データの「走り」と、注意 ----
@@ -211,7 +213,7 @@ function bodyTrav(){if(BTRC&&BTRC.st===STATS&&BTRC.s===CFG.susp)return BTRC.v;co
 bodyFit=(dt,ty,pt,rl)=>{const v=Math.abs(VEH.v),kr=Math.min(1,dt*(VEH.tip?1.6:suspR()*TN.drvS)),two=cyKind()==='two';
   if(VEH.pitch!==VEH._vp||VEH.roll!==VEH._vr){VEH._sp=VEH.pitch;VEH._sr=VEH.roll;} // ほかの所で置き直されたとき
   const p0=VEH.pitch,r0=VEH.roll;VEH.pitch=VEH._sp+=(pt-VEH._sp)*kr;VEH.roll=VEH._sr+=(rl-VEH._sr)*kr;mobTipCheck();
-  if(VEH.tip){VEH.y+=(ty-VEH.y)*Math.min(1,dt*6);VEH._vp=VEH.pitch;VEH._vr=VEH.roll;return;}
+  if(VEH.tip){VEH.y+=(ty+faTipY()-VEH.y)*Math.min(1,dt*6);VEH._vp=VEH.pitch;VEH._vr=VEH.roll;return;}
   const T=bodyTrav(),q=v/Math.max(3,L*(legMode()?.8:.5)),k=Math.min(1,dt*Math.max(6,q)),a=Math.max(kr,Math.min(1,dt*q)),pm=Math.atan(T.dn/(L/2)),rm=Math.atan(T.dn/Math.max(1,W/2));
   {const y=VEH.y+(ty-VEH.y)*k,c=clamp(y,ty-T.up,ty+T.dn);VEH.y=legMode()?y+(c-y)*Math.min(1,dt*25):c;} // 脚は、足先が伸び縮みして受けるので、少しだけ遅らせて段にならないようにする
   VEH.pitch=clamp(p0+(pt-p0)*a,pt-pm,pt+pm);if(!two)VEH.roll=clamp(r0+(rl-r0)*a,rl-rm,rl+rm); // 二輪の左右は、曲がるときの傾き

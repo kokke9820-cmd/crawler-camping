@@ -98,7 +98,10 @@ smelt:{ore:{iron:{g:.65,fuel:.18,fee:60},copper:{g:.35,fuel:.1,fee:50},silver:{g
    power 電気1が1時間に使う燃料(kL)・low 走るために残す燃料（タンクの何割。ここまで減ると発電機が止まる）・can 燃料缶の棚1つに入る燃料(kL)・wreck 残骸を1t発掘するごとに抜き取れる燃料(kL) */
 refine:{out:{hi:{fuel:.45,heavy:.5},own:{fuel:.38,heavy:.5},town:{fuel:.36,heavy:.5}},fee:60,rate:.025,power:.00015,low:.1,can:.06,wreck:.01,
  hi:['ハルシャ','鉄塔市ヴァラ','チャルカム'],towns:['ドレン交易所','南の検問所','クラーゾ','ルーメ']},
-fix:{hp:3,part:40},hire:{min:15,add:12,rare:8},start:{cr:300,loan:6000}}; // 修理（耐久1・部品1つ）、乗組員の日給（いちばん安い・ばらつき・めずらしい腕前の上乗せ）、旅の始まりの所持金と借金
+fix:{hp:3,part:40},
+/* 動けなくなった車両を街へ運ぶ費用（作者の指示 2026-12-25）：tow レッカー車・team 救助隊。base 基本・km 街まで1kmごと・ton 車両1tごと・h と hkm かかる時間（基本・1kmごと）・fix 運んだあとの応急の直し（どの場所も、ここまでは直す） */
+resc:{tow:{base:150,km:30,ton:3,h:3,hkm:.6,fix:.25},team:{base:400,km:60,ton:6,h:1,hkm:.2,fix:.5}},
+hire:{min:15,add:12,rare:8},start:{cr:300,loan:6000}}; // 修理（耐久1・部品1つ）、乗組員の日給（いちばん安い・ばらつき・めずらしい腕前の上乗せ）、旅の始まりの所持金と借金
 /* ---- 値段の計算 ---- */
 const PXF={
  mul:(c,k)=>{const g=PX.goods[k],i=PX.towns.indexOf(c);return!g?1:i<0?1:g.m[i];},

@@ -155,6 +155,8 @@ function rmTouch(O,dt){const me=cbMe();if(!me||!O||dt<=0)return;const T=RMC0;T.c
 {const _s=cbStep;cbStep=function(dt){_s.apply(this,arguments);if(!CB.opp||!DRIVE.on)return;const me=cbMe(),D=cbD(CFG.dmg||{});for(const r of me&&me.rams||[])r.st.brk=cbBroken(D,r.c);for(const r of CB.opp.rams||[])r.st.brk=cbBroken(CB.opp.dmg,r.c);if(CB.opp.cr)rmTouch(CB.opp,dt);};}
 // 前から突進されたとき・段差に前からぶつかったときも、ラムが受け止める
 {const _r=cbResolve;cbResolve=function(s,hit){const T_=s&&s.to;if(T_&&T_.rmF)rmArm(T_,T_===CB.opp?T_.dmg:cbD(CFG.dmg||{}));if(s&&!s.mine&&s.w&&s.w.name==='突進')RMC0.sk=ANIMT+.6;if(s&&!s.mine&&s.w&&s.w.name==='突進'&&hit.ax===0){const me=cbMe(),D=cbD(CFG.dmg||{}),r=rmLive(me,D).sort((a,b)=>b.g-a.g)[0];if(r&&Math.sign(hit.pl[0])===me.front){rmWear(me,D,r,s.W.d*.25,hit.TS);s=Object.assign({},s,{W:Object.assign({},s.W,{d:s.W.d*(1-r.g)})});}}return _r.call(this,s,hit);};}
+// 前からぶつかった傷み a を、いちばん強いラムが受ける（js/crash.js）。残る割合を返す
+const rmSave=(V,D,a)=>{const r=rmLive(V,D).sort((p,q)=>q.g-p.g)[0];if(!r)return 1;rmWear(V,D,r,a*.22,cbMeS());return 1-r.g;};
 {const _m=mobStuck,_h=mobHurt;let g=null;mobStuck=function(){g=rmLive(cbMe(),cbD(CFG.dmg||{})).sort((a,b)=>b.g-a.g)[0]||null;try{return _m.apply(this,arguments);}finally{g=null;}};mobHurt=function(z,a){if(!g||z!=='F'||a<=0)return _h.call(this,z,a);const r=g;g=null;rmWear(cbMe(),cbD(CFG.dmg||(CFG.dmg={z:{},c:{}})),r,a*.22,cbMeS());return _h.call(this,z,a*(1-r.g));};}
 // 「自動で動く」：撃てる火器がないラムの車両は、下がって間を取り、向きを合わせて突っ込む
 const RMA={back:0,dir:0,b:0,t:0,rate:0};

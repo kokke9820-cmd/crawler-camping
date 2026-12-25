@@ -6,7 +6,7 @@
    ・履帯の足の二足は歩かないので、対象にしない */
 const BJK={g:36,a0:.5,a1:1.6,h0:.3,h1:.75,see:.5,min:22,cool:.35,tw:.18,ta:.14,tp:.13};
 const BJ={air:false,y:0,vy:0,t:0,mo:0,land:0,cd:0,scan:0,flt:null,drv:false,ph:0,T:1,n:0,top:0,want:0,w:0,wt:.18,wv:0,ph0:0,ph1:0,lk:0};
-const bjOn=()=>!!bipWalk()&&!VEH.tip;
+const bjOn=()=>!!bipWalk()&&!VEH.tip&&!FA.on;
 function bjReset(){Object.assign(BJ,{air:false,vy:0,t:0,mo:0,land:0,cd:0,scan:0,flt:null,n:0,top:0,w:0,lk:0});}
 const bjLen=()=>{const G=legGeom();return G.len[0]+G.len[1]+(G.lm||0);};
 // 跳べる高さ(m)
@@ -58,7 +58,7 @@ mobBlock=function(nx,nz,dir){const b=mobBlock0(nx,nz,dir);if(!BJ.drv)return b;
   VEH.y0=BJ.y;BJ.t+=dt;BJ.vy-=BJK.g*dt;BJ.y+=BJ.vy*dt;const p=lwPose(),g=p?p.y:groundH(VEH.x,VEH.z);BJ.top=Math.max(BJ.top,BJ.y-g);
   if(BJ.y<=g&&BJ.vy<=g-BJ.y+8){
     if(hitRock(VEH.x,VEH.z,VEH.h)&&BJ.vy<0&&bjRock()){BJ.y=g;BJ.vy=bjV0()*.7;BJ.t=0;VEH.v=Math.max(VEH.v,MVW*20);} // 岩の上に落ちたら、踏んでもう一度跳ぶ
-    else{const k=clamp(-BJ.vy/36,0,1);BJ.air=false;BJ.cd=BJK.cool;BJ.land=.35+.65*k;VEH.v*=1-.1*k;BJ.y=g;bjSound(k);bjPuff(8+14*k,0);}}
+    else{const k=clamp(-BJ.vy/36,0,1);BJ.air=false;BJ.cd=BJK.cool;BJ.land=.35+.65*k;VEH.v*=1-.1*k;BJ.y=g;bjSound(k);bjPuff(8+14*k,0);if(-BJ.vy>Math.sqrt(2*BJK.g*bjH(1))*1.1)faLand(-BJ.vy);}}/* 自分で跳べる高さより上から落ちたときだけ傷む */
   {const d=BJ.y-VEH.y0;for(const p of dust)if(p.bj)p.y-=d;}VEH.y=BJ.y;const e=Math.min(1,dt*5);VEH.pitch+=(0-VEH.pitch)*e;VEH.roll+=(0-VEH.roll)*e;return R;};}
 const bjRock=()=>{const a=hitRock(VEH.x,VEH.z,VEH.h);return a==='岩'||a==='残骸';};
 function bjSound(k){try{const N=SND.N;if(SND.on&&N&&N.ac.state==='running'&&N.B.step)sndHit(N.B.step,N.eng,.6+.6*k,.62);}catch(e){}}

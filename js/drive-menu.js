@@ -49,7 +49,7 @@ const DMR={
     A.forEach((j,i)=>{const left=j.due?j.due-dayNow():null,to=j.type==='survey'?MAP.sites.find(q=>q.id===j.site):cityByName(j.to||j.from);
       R.push({k:'j'+i,n:'依頼：'+(j.type==='survey'?'調査':j.type==='supply'?'納品':j.type==='pass'?'送迎':'運送'),v:left!=null?'あと'+ecDays(left):j.type==='survey'&&j.done?j.from+'へ報告':j.to||j.from||'',w:left!=null&&left<.5,s:[['内容',jobTitle(j)],...(to?[['届け先まで',dmDir(j.type==='survey'&&j.done?cityByName(j.from)||to:to)]]:[]),...(j.type==='supply'?[['いま',qtyS(j.res,INV[j.res]||0)+' ／ '+qtyS(j.res,j.amt)]]:[]),['報酬',j.reward+' Cr']]});});
     if(!A.length)R.push({k:'j',n:'受けた依頼',v:'なし'});
-    if(!BUILDMODE){const ow=crew.reduce((a,q)=>a+q.owed,0);R.push({k:'cr',n:'所持金',v:Math.floor(CR).toLocaleString()+' Cr',s:[['給料の未払い',Math.round(ow)+' Cr'],...(JOBST.loan>0?[['ギルドへの借金',Math.round(JOBST.loan).toLocaleString()+' Cr']]:[])]});R.push({k:'gr',n:'ギルドのランク',v:GRANK[guildRank()]});}
+    if(!BUILDMODE){const ow=crew.reduce((a,q)=>a+q.owed,0);R.push({k:'cr',n:'所持金',v:Math.floor(CR).toLocaleString()+' Cr',s:[['給料の未払い',Math.round(ow)+' Cr'],...(JOBST.loan>0?[['ギルドへの借金',Math.round(JOBST.loan).toLocaleString()+' Cr']]:[]),...(JOBST.resc>0?[['救助の立て替え',Math.round(JOBST.resc).toLocaleString()+' Cr']]:[])]});R.push({k:'gr',n:'ギルドのランク',v:GRANK[guildRank()]});}
     R.push({k:'tm',n:'時刻',v:Math.floor(dayNow())+1+'日目 '+String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')});R.push({k:'wx',n:'空',v:wxName()});return R;}};
 /* ---- アイコン：物の輪郭を黒く塗った絵（線画と絵文字は使わない） ---- */
 let dmAdd;
