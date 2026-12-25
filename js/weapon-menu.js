@@ -4,7 +4,7 @@
    ・印どうしが重なる所は、いちばん近い空きへずらし、線で元の場所とつなぐ。壊れた武器は赤い×で、押せない
    ・撃たない武器の記憶は js/recoil.js の wpSet（CFG.wpnOff）。別の車両に替えると消える */
 { // 名前は wm で始める（ここの function は外からも見えるので、ほかのファイルの名前と重ねない）
-const S=44,GAP=4,BW=222,PAD=10;let sig='',P=[],last='';
+ const S=44,GAP=4,BW=222,PAD=10;let sig='',P=[],last='';
 // 上から見た武器の絵（48×48。砲が上。塗りだけ）
 const G={he:'<path d="M21 3h6v20h-6zM20 2h8v5h-8zM12 21h24l3 7-3 13H12L9 28z"/>',rail:'<path d="M18 2h4v22h-4zM26 2h4v22h-4zM22 9h4v3h-4zM22 16h4v3h-4zM13 23h22v18H13z"/>',mg:'<path d="M18 6h3v18h-3zM27 6h3v18h-3zM14 22h20v12H14zM20 34h8v8h-8zM34 25h6v7h-6z"/>',ac:'<path d="M16 5h4v18h-4zM28 5h4v18h-4zM15 5h6v5h-6zM27 5h6v5h-6zM11 22h26v18H11z"/>',
  mortar:'<path d="M17 8h14v18H17zM15 7h18v5H15zM10 28h28v5H10zM14 34h20v6H14z"/>',missile:'<path d="M12 14l4-9 4 9v20h-8zM28 14l4-9 4 9v20h-8zM9 36h30v6H9z"/>',laser:'<path d="M21 4h6v6h-6zM18 11h12v5H18zM20 17h8v5h-8zM12 23h24v18H12z"/>'};
