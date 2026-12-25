@@ -2652,7 +2652,7 @@ const fuelCan=()=>{let n=0;ARM.forEach(m=>m.forEach(v=>{if(v.st==='jerry')n++;})
 const fuelCap=()=>{const E=engList().reduce((a,e)=>a+ENGINES[e.t].tank,0);return Math.round((E+(E&&typeof PX!=='undefined'?fuelCan()*PX.refine.can:0))*1000)/1000;};
 // 重油の機関は、重油がなければ原油をそのまま燃やす
 const engKey=e=>{const f=ENGINES[e.t].fuel;return f==='heavy'&&!((INV.heavy||0)>.0005)?'oil':f;};
-const engFueled=e=>{const f=engKey(e);return f==='none'||(INV[f]||0)>0.0005;};
+const engFueled=e=>{const f=engKey(e);return BUILDMODE||f==='none'||(INV[f]||0)>0.0005;};
 let motPow=()=>1; // 中身は js/fuel.js が入れる
 const enginePower=()=>engList().reduce((a,e)=>a+(engFueled(e)?ENGINES[e.t].hp*(e.t==='motor'?motPow():1):0),0); // 蓄電モーターは、電気が足りない分だけ力が落ちる（js/fuel.js）
 // 1時間に使う燃料(kL。放射性物質は t)：使った馬力＋空回しの分
@@ -2663,7 +2663,7 @@ function vehSpeed(extra){const P=enginePower(),wt=STATS.weight+(extra||0);if(P<=
   let v=Math.min(90,5.2*P/(wt+60))*(0.5+0.5*(VIS.v||0));if(wt>P*0.6)v*=0.5;return Math.max(2,v);}
 // 走った分と、止まっていても発電する分の燃料を使う
 // fr＝全部の馬力のうち使っている割合、h＝走った時間（どちらも js/drive.js の mvBurn から）。hours＝発電の分の時間
-function burnFuel(fr,h,hours){for(const e of engList()){const d=ENGINES[e.t];if(d.fuel==='none'||!engFueled(e))continue;const k=engKey(e),a=(h?engBurn(d,fr)*h:0)+(k==='fuel'||!hours?0:d.idle*hours);/* 燃料のエンジンの発電の分は、使った電気から計算する（js/fuel.js） */if(a>0){INV[k]=Math.max(0,(INV[k]||0)-a);}}}
+function burnFuel(fr,h,hours){if(BUILDMODE){INV.fuel=Math.max(INV.fuel||0,.3,fuelCap()*.5);return;}/* 自由制作には燃料を買う所がないので、切れないようにする */for(const e of engList()){const d=ENGINES[e.t];if(d.fuel==='none'||!engFueled(e))continue;const k=engKey(e),a=(h?engBurn(d,fr)*h:0)+(k==='fuel'||!hours?0:d.idle*hours);/* 燃料のエンジンの発電の分は、使った電気から計算する（js/fuel.js） */if(a>0){INV[k]=Math.max(0,(INV[k]||0)-a);}}}
 // 古い「機関室」は、その位置の床下のエンジンに置き換える。エンジンが1つも無い車両には標準の1基を付ける
 function engineMigrate(){let ch=false;if(!Array.isArray(CFG.engines)){CFG.engines=[];ch=true;
     if(!items.some(o=>o.t==='engine')){const t=L>=20?'v12':L>=11?'v8':'i6',d=ENGINES[t];CFG.engines.push({t,i:Math.max(0,Math.floor(L*0.25-d.w/2)),j:Math.floor(W/2-d.d/2),r:0});}}
