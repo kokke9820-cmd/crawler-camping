@@ -90,7 +90,9 @@ afterLoad(()=>{
   const S_=mk('div',{id:'bpS'},'<button id="bpLv"></button><button id="bpVw">視点</button><button id="bpHide">隠す</button>');
   document.body.append(L_,R_,S_);
   const ic=(id,p,n)=>{const b=mk('button',{id,title:n},`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${p}"/></svg>`);b.setAttribute('aria-label',n);return b;};
-  const uB=ic('bpUndo','M9 5 4 10l5 5M4 10h10a5 5 0 0 1 0 10h-4','元に戻す'),rB=ic('bpRedo','M15 5l5 5-5 5M20 10H10a5 5 0 0 0 0 10h4','やり直す');uB.onclick=()=>undo();rB.onclick=()=>redo();
+  const uB=ic('bpUndo','M9 5 4 10l5 5M4 10h10a5 5 0 0 1 0 10h-4','元に戻す'),rB=ic('bpRedo','M15 5l5 5-5 5M20 10H10a5 5 0 0 0 0 10h4','やり直す');
+  // 戻しても、選んでいた家具は選んだまま（続けて動かせるように）
+  const keep=f=>()=>{const I=[...selSet];f();if(I.length&&!cenKind()&&editMode==='int'){const L=I.filter(i=>items.some(o=>o.id===i));if(L.length){selSet=new Set(L);showSel();}}};uB.onclick=keep(()=>undo());rB.onclick=keep(()=>redo());
   top.append(uB,rB);
   for(const [id,n]of[['bpL','動かす・回すのボタン'],['bpR','外す・増やす・形と色']]){WINS.push(id);if(typeof EDGEW!=='undefined')EDGEW.push(id);WNAME[id]=n;WORG[id]=id==='bpL'?'0 100%':'100% 100%';WFKEEP.add(id);}winScale();
   /* ---- 押す（長押しで続けて動く。続けた分は、1回の「戻す」で戻る） ---- */
@@ -114,7 +116,7 @@ afterLoad(()=>{
   R_.querySelectorAll('[data-rmv]').forEach(b=>b.onclick=()=>{BPAD.ask=false;rmDo(b.dataset.rmv==='both');draw();});
   const canAdd=()=>{const k=cenKind();return k==='item'||k==='bk'||k==='bs'&&!!document.querySelector('#adjSel [data-atn]');};
   $('bpAdd').onclick=()=>{const k=cenKind();if(!k){toast('増やしたい部品を、先に押して選んでください');return;}if(!canAdd()){toast('この部品は、棚から選んで付けてください');return;}
-    if(k==='item'){const c=$('sCopy');if(c)c.click();}else if(k==='bk')press('data-sx','bdup');else document.querySelector('#adjSel [data-atn]').click();draw();};
+    if(k==='item'){if(!$('sCopy'))showSel();const c=$('sCopy');if(c)c.click();}else if(k==='bk')press('data-sx','bdup');else document.querySelector('#adjSel [data-atn]').click();draw();};
   $('bpLook').onclick=()=>{if(cenKind()){BPAD.win=!BPAD.win;if(BPAD.win&&!UIL.on)shelf(false);selWinRender();}else{const n=$('adjBody').querySelectorAll('button,label,input').length;if(!n&&!ADJ.open){toast('この分類には、変えられる所がありません。部品を選ぶと変えられます');return;}ADJ.open=!ADJ.open;ADJ.auto=false;adjSave();if(ADJ.open&&!UIL.on)shelf(false);buildPalette();}draw();};
   $('bpLv').onclick=()=>{BPAD.lv=!BPAD.lv;save_();draw();};$('bpVw').onclick=()=>{BPAD.vw=!BPAD.vw;save_();draw();};
   $('bpHide').onclick=()=>{BPAD.hide=!BPAD.hide;draw();};
