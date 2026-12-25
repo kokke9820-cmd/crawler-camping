@@ -106,10 +106,11 @@ function* rvBankG(b,k){const P=RVST.B[b],i0=k*RVN,i1=Math.min(P.length-1,i0+RVN)
     if(p.st>.2)continue;const ng=Math.round(2.4*(sa*.8+.12));for(let e=0;e<ng;e++){const s=R()<.5?-1:1,o=s*(p.hw+1.2+Math.pow(R(),1.6)*20),[x,z]=W(o),g=gy(x,z);if(on(x,z)||rvSD(x,z)<.8)continue;const t=Math.abs(o)-p.hw;const y=t<6?R()<.75?0:2:R()<.45?3:R()<.5?1:0;STPL[y](F,R,x,g,z,y===1?1.4+R()*.8:t<6?1.7+R()*1.2:1.5+R()*1.1,gy);}}
   for(const i of RIVD[b?'S':'A'].F)if(i>=i0&&i<i1){const p=P[i];for(const s of[-1,1])for(let o=-p.hw-14;o<=p.hw+14;o+=7){const x=p.x-p.tz*o+p.tx*17*s,z=p.z+p.tx*o+p.tz*17*s,g=gy(x,z),h=Math.max(g,p.w-.2)+2.1+R()*.35,l=(R()-.5)*.35;K.tube([[x,g-1,z],[x+l,h,z+l*.6]],.13,7,2,'#ece4d2');K.box([x+l,h-.32,z+l*.6],[1,0,0],[0,1,0],[0,0,1],.16,.13,.16,'#c2452f');}}
   for(const j of K.jobs)j();return[partOf(F)];}
-function rvDraw(WM){if(!rvInit())return;const LQ=[1,.8,.6][2-(LAND.q!=null?LAND.q:2)]||1;let bud=2,job=1;for(let b=0;b<2;b++){const P=RVST.B[b],N=Math.ceil((P.length-1)/RVN);for(let k=0;k<N;k++){const a=P[k*RVN],c=P[Math.min(P.length-1,(k+.5)*RVN|0)],d=Math.max(0,Math.hypot(c.x-VEH.x,c.z-VEH.z)-250),id=b*1000+k;let m=RVST.M.get(id);
+function rvDraw(WM){if(!rvInit())return;const LQ=[1,.8,.6][2-(LAND.q!=null?LAND.q:2)]||1;let bud=2,job=1;const NW=[];/* まだ形のない所は、近い順に作る（遠い所から作ると、そばの川が乾いて見えた） */for(let b=0;b<2;b++){const P=RVST.B[b],N=Math.ceil((P.length-1)/RVN);for(let k=0;k<N;k++){const a=P[k*RVN],c=P[Math.min(P.length-1,(k+.5)*RVN|0)],d=Math.max(0,Math.hypot(c.x-VEH.x,c.z-VEH.z)-250),id=b*1000+k;let m=RVST.M.get(id);
       if(d>7200){if(m&&d>8000){if(m.w)freeMesh(m.w);if(m.d)freeMesh(m.d);RVST.M.delete(id);}continue;}
-      if(!m){if(bud--<=0)continue;const q=rvWaterMesh(b,k);RVST.M.set(id,m={w:q?fillMesh(mkMesh(),[q],{}):null});}if(m.w)drawMesh(m.w,WM);
+      if(!m){NW.push([d,b,k,id]);continue;}if(m.w)drawMesh(m.w,WM);
       if(d<340*LQ){if(!m.d&&job){job=0;const j=m.j||(m.j=rvBankG(b,k)),t0=performance.now();let r;do r=j.next();while(!r.done&&performance.now()-t0<3);if(r.done){m.j=null;m.d=fillMesh(mkMesh(),r.value,{});}}}else if(m.d&&d>700){freeMesh(m.d);m.d=null;}
       if(m.d&&d<420*LQ)drawMesh(m.d,WM);}}
+  NW.sort((a,b)=>a[0]-b[0]);for(const[d,b,k,id]of NW){if(bud<=0&&d>900)break;bud--;const q=rvWaterMesh(b,k),m={w:q?fillMesh(mkMesh(),[q],{}):null};RVST.M.set(id,m);if(m.w)drawMesh(m.w,WM);}
   for(const o of RVST.BR){const d=Math.hypot(o.x-VEH.x,o.z-VEH.z);if(d>4200){if(o.m){freeMesh(o.m);o.m=null;}continue;}if(d<4000){if(!o.m){if(bud<=0)continue;bud=0;o.m=fillMesh(mkMesh(),rvBridgeMesh(o),{});LAND.dirty=1;}drawMesh(o.m,WM);}}}
 function rvCast(dr,R){for(const o of RVST.BR)if(o.m&&Math.hypot(o.x-VEH.x,o.z-VEH.z)<R+o.L)dr(o.m);}
