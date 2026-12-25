@@ -19,7 +19,7 @@ function enEar(A){const s=Math.sign(enArea(A))||1,I=A.map((_,i)=>i),T=[],cr=(a,b
 function enKit(P,T,lim){const K=cyKit(P,T),{X,G,G2,S,Y,LT,AM,RD,GL}=ENC;
   // 車体の厚みで全体の大きさが変わるとき、管や灯りの太さも同じ倍率にする（しないと、すき間ができる）
   {const o=T([0,0,0]),x=T([1,0,0]),q=Math.hypot(x[0]-o[0],x[1]-o[1],x[2]-o[2]);if(Math.abs(q-1)>.004){const lw=K.loftW;K.tube=(p,e,r,c,n)=>{P.push(cyTube(T(p),T(e),r*q,c,n||8));};K.glow=(p,e,r,c,n)=>{P.push(cyGlow(cyTube(T(p),T(e),r*q,c,n||16)));};K.loftW=(A,r,c,n)=>lw.call(K,A,typeof r==='function'?u=>r(u)*q:r*q,c,n);}}
-  const sub=f=>enKit(P,p=>T(f(p)));K.sub=sub;
+  const sub=f=>enKit(P,p=>T(f(p)));K.sub=sub;K.T=T;
   // 面の上で描く道具を返す。その中では x＝面から外へ、y＝面に沿って上へ、z＝横
   K.face=(b0,y0,b1,y1)=>{const L=Math.hypot(b1-b0,y1-y0),u=[(b1-b0)/L,(y1-y0)/L],F=sub(p=>[b0+u[0]*p[1]+u[1]*p[0],y0+u[1]*p[1]-u[0]*p[0],p[2]]);F.L=L;return F;};
   // 横の面（s＝±1）：x＝外へ、y＝上へ、z＝前へ
