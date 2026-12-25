@@ -264,7 +264,7 @@ function groundH(x,z){let h=rawH(x,z);
   if(MAP.mkg)h=rkPad(x,z,h); // 大きな残骸と埋もれた街の足元（ruins.js）
   if(HAM.L.length)h=hamPad(x,z,h); // 街道の集落の足元（js/hamlets.js）
   h=siteH(x,z,h);
-  if(HSH.c)h-=hshDrop(x,z);if(MAP.rg)h=roadGrade(x,z,h); /* 道の勾配 */if(GRN.c&&MAP.rg)h=garRiver(x,z,h); /* ガルナの川 */ // ハルシャのまわりの砂は壁のすそで低い
+  if(HSH.c)h-=hshDrop(x,z);if(MAP.rg)h=roadGrade(x,z,h); /* 道の勾配 */if(GRN.c&&MAP.rg)h=garRiver(x,z,h); /* ガルナの川 */if(MAP.rg&&!(GNQ&&GNQ.busy)){h=rvGround(x,z,h);if(!TERDRAW&&RVST.BR.length){const y=rvDeck(x,z);if(y>h)h=y;}} /* 荒野の川と橋（js/river.js） */ // ハルシャのまわりの砂は壁のすそで低い
   if(TAL.on&&!TERDRAW){const dk=talDeck(x,z);if(dk>h)h=dk;} // タリアリの橋の上
   if(KLZ.c&&!TERDRAW)h=klzDeck(x,z,h); // クラーゾの渡し橋と昇降床の上
   return h;}
@@ -332,18 +332,18 @@ function rocksIn(cx,cz){const key=cx+','+cz;let r=MAP.rockCells.get(key);if(r)re
     for(let q=0;q<n;q++){const x=cx*RCELL+R()*RCELL,z=cz*RCELL+R()*RCELL;const b=bioMain(x,z);const big=R()<(b==='rock'?0.2:b==='salt'||b==='dune'?0.04:0.12);let rr=big?18+R()*30:2.5+Math.pow(R(),1.6)*9;
       let st=b==='rock'?(big?'mesa':R()<0.4?'hoodoo':'boulder'):b==='dune'?'buried':b==='salt'?(R()<0.75?'saltm':'boulder'):b==='crack'?(R()<0.6?'slab':'boulder'):'boulder';
       if(st==='hoodoo')rr=Math.max(3,rr*0.8);
-      if(roadDist(x,z)<rr+28||trailDist(x,z)<rr+16)continue;if(MAP.cities.some(c=>Math.hypot(x-c.x,z-c.z)<c.r+rr+60))continue;if(lakeSDw(x,z)<rr+25||garKeep(x,z,rr)||skpKeep(x,z,rr)||vgaKeep(x,z,rr-60)||arcKeep(x,z,rr)||trsKeep(x,z,rr))continue;{const q=rkAt(x,z);if(q&&q[1]<q[0].ext+rr+12)continue;}if(sitesNear(x,z,rr+10).length)continue;
+      if(roadDist(x,z)<rr+28||trailDist(x,z)<rr+16)continue;if(MAP.cities.some(c=>Math.hypot(x-c.x,z-c.z)<c.r+rr+60))continue;if(lakeSDw(x,z)<rr+25||rvKeep(x,z,rr)||garKeep(x,z,rr)||skpKeep(x,z,rr)||vgaKeep(x,z,rr-60)||arcKeep(x,z,rr)||trsKeep(x,z,rr))continue;{const q=rkAt(x,z);if(q&&q[1]<q[0].ext+rr+12)continue;}if(sitesNear(x,z,rr+10).length)continue;
       if(r.some(o=>Math.hypot(x-o.x,z-o.z)<o.r+rr+6))continue;
       const h=big?14+R()*26:rr*(0.8+R()*0.9);r.push({x,z,r:rr,h:st==='hoodoo'?h*1.9+4:st==='saltm'?h*0.35:st==='slab'?h*0.4:st==='buried'?h*0.55:h,big,s:R(),st,b,rot:R()*6.28});if(CHL.c&&Math.hypot(x-CHL.c.x,z-CHL.c.z)<1700){const l=chkL(x,z);if(l[0]<500&&chzE(l[0],l[1])<1.05)r.pop();}/* 街の壁の中の岩は置かない（壁ぞいの道をふさぐ） */}
     // 小さなかけら（ruins.js の RKJ）
-    {const Q=rng((cx*3571+cz*9341)%2147483646+7);for(let q=0;q<3;q++){const x=cx*RCELL+Q()*RCELL,z=cz*RCELL+Q()*RCELL,rr=3+Q()*3.5,s=Q(),rot=Q()*6.28;if(Q()<0.72)continue;if(roadDist(x,z)<rr+28||trailDist(x,z)<rr+16||MAP.cities.some(c=>Math.hypot(x-c.x,z-c.z)<c.r+rr+60)||lakeSDw(x,z)<rr+25||garKeep(x,z,rr)||skpKeep(x,z,rr)||vgaKeep(x,z,rr-60)||arcKeep(x,z,rr)||trsKeep(x,z,rr)||sitesNear(x,z,rr+10).length||r.some(o=>Math.hypot(x-o.x,z-o.z)<o.r+rr+6))continue;const k=rkAt(x,z);if(k&&k[1]<k[0].ext+rr+12)continue;r.push({x,z,r:rr,h:rr,big:false,s,st:'junk',rot});}}
+    {const Q=rng((cx*3571+cz*9341)%2147483646+7);for(let q=0;q<3;q++){const x=cx*RCELL+Q()*RCELL,z=cz*RCELL+Q()*RCELL,rr=3+Q()*3.5,s=Q(),rot=Q()*6.28;if(Q()<0.72)continue;if(roadDist(x,z)<rr+28||trailDist(x,z)<rr+16||MAP.cities.some(c=>Math.hypot(x-c.x,z-c.z)<c.r+rr+60)||lakeSDw(x,z)<rr+25||rvKeep(x,z,rr)||garKeep(x,z,rr)||skpKeep(x,z,rr)||vgaKeep(x,z,rr-60)||arcKeep(x,z,rr)||trsKeep(x,z,rr)||sitesNear(x,z,rr+10).length||r.some(o=>Math.hypot(x-o.x,z-o.z)<o.r+rr+6))continue;const k=rkAt(x,z);if(k&&k[1]<k[0].ext+rr+12)continue;r.push({x,z,r:rr,h:rr,big:false,s,st:'junk',rot});}}
     // 鉱脈の岩肌：鉱脈のまわりに、中身の色の岩が顔を出す
     for(const v of sitesNear(cx*RCELL+RCELL/2,cz*RCELL+RCELL/2,RCELL)){if(v.kind!=='vein'||Math.floor(v.x/RCELL)!==cx||Math.floor(v.z/RCELL)!==cz)continue;
       const k=4+Math.floor(R()*4);for(let q=0;q<k;q++){const a=R()*6.28,d=(stMineP(v)||v).r*(1.12+R()*0.3),rr=2+R()*3.5,x=v.x+Math.cos(a)*d,z=v.z+Math.sin(a)*d;
         if(roadDist(x,z)<rr+28||trailDist(x,z)<rr+16)continue;if(r.some(o=>Math.hypot(x-o.x,z-o.z)<o.r+rr+3))continue;r.push({x,z,r:rr,h:rr*(1.1+R()*0.9),big:false,s:R(),st:'vein',res:v.res,rot:R()*6.28});}}}
   // 崖や急な斜面に顔を出す鉱石の岩（見た目だけ。作者の指示 2026-12-22「鉱石はランダムに既存の岩や崖にも出現するように」）
   if(cx>=0&&cz>=0&&cx*RCELL<MAPS&&cz*RCELL<MAPS){const Q=rng((cx*5023+cz*6367)%2147483646+19);let n=0;for(let q=0;q<8&&n<2;q++){const x=cx*RCELL+Q()*RCELL,z=cz*RCELL+Q()*RCELL,s=Q(),rr=2.8+Q()*4,t=Q(),e=5;if(crtR(x,z)>24200)continue;const a=rawH(x+e,z)-rawH(x-e,z),b=rawH(x,z+e)-rawH(x,z-e),g=Math.hypot(a,b)/(2*e);if(g<0.62||g>1.7)continue;
-    if(roadDist(x,z)<rr+28||trailDist(x,z)<rr+16||MAP.cities.some(c=>Math.hypot(x-c.x,z-c.z)<c.r+rr+60)||lakeSDw(x,z)<rr+25||garKeep(x,z,rr)||skpKeep(x,z,rr)||vgaKeep(x,z,rr-60)||arcKeep(x,z,rr)||trsKeep(x,z,rr)||sitesNear(x,z,rr+10).length||r.some(o=>Math.hypot(x-o.x,z-o.z)<o.r+rr+4))continue;const k=rkAt(x,z);if(k&&k[1]<k[0].ext+rr+12)continue;n++;r.push({x,z,r:rr,h:rr*(0.9+Q()*0.7),big:false,s,st:'orec',b:bioMain(x,z),rot:Q()*6.28,ore:t<0.5?'iron':t<0.88?'copper':'silver',dn:Math.atan2(-b,-a)});}}
+    if(roadDist(x,z)<rr+28||trailDist(x,z)<rr+16||MAP.cities.some(c=>Math.hypot(x-c.x,z-c.z)<c.r+rr+60)||lakeSDw(x,z)<rr+25||rvKeep(x,z,rr)||garKeep(x,z,rr)||skpKeep(x,z,rr)||vgaKeep(x,z,rr-60)||arcKeep(x,z,rr)||trsKeep(x,z,rr)||sitesNear(x,z,rr+10).length||r.some(o=>Math.hypot(x-o.x,z-o.z)<o.r+rr+4))continue;const k=rkAt(x,z);if(k&&k[1]<k[0].ext+rr+12)continue;n++;r.push({x,z,r:rr,h:rr*(0.9+Q()*0.7),big:false,s,st:'orec',b:bioMain(x,z),rot:Q()*6.28,ore:t<0.5?'iron':t<0.88?'copper':'silver',dn:Math.atan2(-b,-a)});}}
   // D と E は岩を約5分の1に（大岩は置かない。作者の指示 2026-12-22「障害物を減らして、バイクやタイヤで通行しやすく」）
   r=r.filter(o=>{if(stMineWay(o.x,o.z,o.r)||hamAt(o.x,o.z,215+o.r)||chkField(o.x,o.z)||chzStain(o.x,o.z))return false;/* 集落・畑・チャルカムの街の中は岩を置かない *//* 採掘場の入口の前は空ける */if(o.st!=='vein'&&flatK(o.x,o.z)>0.4&&(o.big||o.r>9||o.s>0.24))return false;if(o.r<5||o.st==='vein'||o.st==='orec')return true;const e=o.r,t=TERDRAW;TERDRAW=true;let a=1e9,b=-1e9;for(const[i,j]of[[0,0],[1,0],[-1,0],[0,1],[0,-1]]){const g=groundH(o.x+i*e,o.z+j*e);a=Math.min(a,g);b=Math.max(b,g);}TERDRAW=t;return b-a<e*(o.big?0.62:1.1);}); // 急な崖に刺さる大岩は置かない
   MAP.rockCells.set(key,r);return r;}
@@ -901,7 +901,7 @@ function hshGate(x,z){const c=HSH.c;const dx=x-c.x,dz=z-c.z,d=Math.hypot(dx,dz),
 // 車両が街の中（壁の内側）にいたら、門の前へ出す（前のセーブ・地図で飛んだとき）
 // 山稜の中（無くした谷など）に車両がいたら、ふもとへ出す（前の旅のセーブで閉じこめられないように。2026-12-22）
 function ridgeOut(){if(typeof VEH==='undefined')return;const r=crtR(VEH.x,VEH.z),f=ridgeFoot(VEH.x,VEH.z);if(r<f+330||talPass(VEH.x,VEH.z))return;const k=(f-250)/r;VEH.x=CRT.cx+(VEH.x-CRT.cx)*k;VEH.z=CRT.cz+(VEH.z-CRT.cz)*k;VEH.v=0;VEH.tip=null;VEH.stuck=null;VEH.y=groundH(VEH.x,VEH.z);if(typeof recenterTerrain==='function')recenterTerrain();}
-function hshOut(){ridgeOut();valOut();garOut();chkOut();klzOut();talOut();drnOut();lumOut();kelOut();skpOut();arcOut();trsOut();rkOut();const c=HSH&&HSH.c;if(!c||!HSH.gates||!HSH.gates.length||typeof VEH==='undefined')return false;if(!hshIn(VEH.x,VEH.z,-40))return false;
+function hshOut(){ridgeOut();valOut();garOut();chkOut();klzOut();talOut();drnOut();lumOut();kelOut();rvOut();skpOut();arcOut();trsOut();rkOut();const c=HSH&&HSH.c;if(!c||!HSH.gates||!HSH.gates.length||typeof VEH==='undefined')return false;if(!hshIn(VEH.x,VEH.z,-40))return false;
   let g=HSH.gates[0],bd=9;for(const q of HSH.gates){const a=Math.atan2(VEH.z-c.z,VEH.x-c.x),e=Math.abs(Math.atan2(Math.sin(a-q),Math.cos(a-q)));if(e<bd){bd=e;g=q;}}
   VEH.x=c.x+Math.cos(g)*(HSH.rE(g)+95);VEH.z=c.z+Math.sin(g)*(HSH.rE(g)+95);VEH.h=g+Math.PI;VEH.v=0;VEH.y=groundH(VEH.x,VEH.z);if(typeof recenterTerrain==='function')try{recenterTerrain();}catch(e){}return true;}
 afterLoad(()=>{hshOut();setInterval(()=>{try{if(!(typeof TC!=='undefined'&&TC.loc))hshOut();}catch(e){}},1500);});
@@ -920,6 +920,7 @@ function hitRock(x,z,h){const c=Math.cos(h),s=Math.sin(h);const [hx_,hz_]=vehHal
   if(TAL.on){const a=talDeck(x,z),b=talDeck(VEH.x,VEH.z);if(b>-1e8&&a<-1e8&&groundH(x,z)<VEH.y-3)return'タリアリの橋の端';if(a>-1e8&&b>-1e8&&talOver(x,z,h,hx_,hz_)>Math.max(0,talOver(VEH.x,VEH.z,VEH.h||0,hx_,hz_)+.005))return'タリアリの橋の手すり';if(a>-1e8&&b<-1e8&&VEH.y<a-4)return'タリアリの橋の下（橋脚があって通れません）';if(talHill(x,z)&&!talHill(VEH.x,VEH.z))return'タリアリの家並み（「入る」を押すと街に入れます）';}
   if(chkWater(x,z)&&!chkWater(VEH.x,VEH.z))return'チャルカムの湖（水の中へは入れません）';
   if(kelWater(x,z)&&!kelWater(VEH.x,VEH.z))return kelL(x,z)[0]>4300?'塩湖（水の中へは入れません。セレスへは、向こう岸から白いくいの並ぶ浅瀬を渡れます）':'塩湖（水の中へは入れません）';
+  {const r=rvHit(x,z,h,hx_,hz_);if(r)return r;}
   if(kelHit(x,z)&&!kelHit(VEH.x,VEH.z))return'ケルの家並み（道を通ってください）';
   if(cerHit(x,z)&&!cerHit(VEH.x,VEH.z))return'セレスの廃墟（がれきで通れません）';
   {const s=skpHit(x,z);if(s&&!skpHit(VEH.x,VEH.z))return s===2?'昔の防壁（道の所の大門を通ってください）':'検問所の家並み（道を通ってください）';}
@@ -941,6 +942,7 @@ function miniNames(g,S,k,w){const f=S/w,sm=w<150,h=(sm?11:10.5)*f,D=p=>Math.hypo
 function drawMinimap(){const c=document.getElementById('minimap');if(!c)return;const w=c.offsetWidth||180,S=180,k=S/MAPS,R0=Math.round(w*Math.min(3,window.devicePixelRatio||1)),g=c.getContext('2d');if(c.width!==R0)c.width=c.height=R0;g.setTransform(R0/S,0,0,R0/S,0,0);g.clearRect(0,0,S,S);g.fillStyle='rgba(30,24,20,0.85)';g.fillRect(0,0,S,S);
   g.fillStyle='rgba(74,58,44,0.95)';g.beginPath();g.arc(CRT.cx*k,CRT.cz*k,CRT.rim*k,0,7);g.fill();g.fillStyle='rgba(60,46,34,0.95)';g.beginPath();for(let q=0;q<=180;q++){const a=q/180*Math.PI*2,x=CRT.cx+Math.cos(a)*CRT.foot,z=CRT.cz+Math.sin(a)*CRT.foot,f=ridgeFoot(x,z);const px=(CRT.cx+Math.cos(a)*f)*k,pz=(CRT.cz+Math.sin(a)*f)*k;if(!q)g.moveTo(px,pz);else g.lineTo(px,pz);}g.fill();
   g.fillStyle=zoneOpen()?'rgba(110,80,140,0.6)':'rgba(70,40,90,0.85)';g.beginPath();g.arc(CRT.cx*k,CRT.cz*k,CRT.zone*k,0,7);g.fill();g.strokeStyle='rgba(200,150,255,0.7)';g.setLineDash([3,3]);g.lineWidth=1;g.stroke();g.setLineDash([]);
+  g.strokeStyle='#5fb4cc';g.lineWidth=1.8;for(const L of rvLines()){g.beginPath();L.forEach((s,i)=>{if(!i)g.moveTo(s[0]*k,s[1]*k);g.lineTo(s[2]*k,s[3]*k);});g.stroke();}/* 川 */
   g.strokeStyle='rgba(230,200,150,0.55)';g.lineWidth=1.5;for(const road of mapRoads()){g.beginPath();road.forEach((s,i)=>{if(!i)g.moveTo(s[0]*k,s[1]*k);g.lineTo(s[2]*k,s[3]*k);});g.stroke();}
   for(const s of MAP.sites){const st=SITEST[s.id];if(!st||!st.f)continue;if(s.kind==='ruin'){g.fillStyle='#c8c0b0';g.fillRect(s.x*k-4,s.z*k-4,8,8);g.fillStyle='#3a342c';g.fillRect(s.x*k-2,s.z*k-2,4,4);}
     else{const c=s.kind==='wreck'?'#9aa0a8':RES[s.res].col;g.fillStyle=c;g.beginPath();g.arc(s.x*k,s.z*k,s.kind==='crater'?3:2.2,0,7);g.fill();if(st.rem<1){g.strokeStyle='#000';g.lineWidth=1;g.stroke();}}}
@@ -976,7 +978,7 @@ function siteHud(){const s=SITE.cur;if(!s)return'';const st=siteSt(s);const u=RE
 const BIGMAP={G:256,H:null,B:null,img:null,busy:false,o:{pic:1,col:1,cont:1,block:1,road:1,site:1},ft:false,open:false};
 // 地図の絵：ゲームの土地と街を真上から写した物（作者の指示 2026-12-24「最新の土地にマップを更新」。地形・街・道を変えたら voxel-tools/map_bake で写し直す）。st：0＝まだ・1＝読んでいる・2＝ある・3＝読めない（高さの色の地図で代わりにする）
 const MAPPIC={img:null,st:0,cb:[]};
-function mapPic(done){const P=MAPPIC;if(P.st>1){done();return;}P.cb.push(done);if(P.st)return;P.st=1;const i=new Image(),e=k=>()=>{P.st=k;const L=P.cb;P.cb=[];for(const f of L)f();};i.onload=()=>{P.img=i;e(2)();};i.onerror=e(3);i.src='img/map/land.webp?20261225j';}
+function mapPic(done){const P=MAPPIC;if(P.st>1){done();return;}P.cb.push(done);if(P.st)return;P.st=1;const i=new Image(),e=k=>()=>{P.st=k;const L=P.cb;P.cb=[];for(const f of L)f();};i.onload=()=>{P.img=i;e(2)();};i.onerror=e(3);i.src='img/map/land.webp?20261226r';}
 const HAMNM={fort:'壁の町',oasis:'泉の町',rock:'岩山の町',babel:'段の塔',rings:'輪の壁の町',maze:'迷路の都市',mech:'砲の丸い要塞',rift:'裂け目の都市',gorge:'谷の都市',spire:'青い塔'}; // 絵の街の仮の呼び名（形から。名前は作者が決める）
 try{const s=JSON.parse(localStorage.getItem('crawlerBigMap')||'{}');if(s.o)Object.assign(BIGMAP.o,s.o);if(BIGMAP.o.pic)BIGMAP.o.col=0;BIGMAP.ft=!!s.ft;}catch(e){}
 function bmSave(){try{localStorage.setItem('crawlerBigMap',JSON.stringify({o:BIGMAP.o,ft:BIGMAP.ft}));}catch(e){}}
@@ -1010,6 +1012,7 @@ function bmImage(hi){const o=hi?{col:1,cont:1,block:0}:BIGMAP.o,PC=!hi&&o.pic&&M
   out.key=key;if(!hi)BIGMAP.img=out;else BIGMAP.imh=out;return out;}
 function bmDraw(){const cv=document.getElementById('bmCanvas');if(!cv||!BIGMAP.H)return;const g=cv.getContext('2d'),S=cv.width,k=S/MAPS,o=BIGMAP.o;g.clearRect(0,0,S,S);
   g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(bmImage(),0,0,S,S);
+  {g.lineCap=g.lineJoin='round';for(const[w,cl]of[[5,'rgba(20,50,66,.75)'],[3,'#62b8d2']]){g.strokeStyle=cl;g.lineWidth=w;for(const L of rvLines()){g.beginPath();L.forEach((s,i)=>{if(!i)g.moveTo(s[0]*k,s[1]*k);g.lineTo(s[2]*k,s[3]*k);});g.stroke();}}}/* 川（js/river.js） */
   if(o.road){g.lineCap='round';g.setLineDash([2.5,3.5]);for(const[w,cl]of[[3.4,'rgba(30,24,20,.75)'],[1.5,'#ffe2a0']]){g.strokeStyle=cl;g.lineWidth=w;for(const L of TRL){g.beginPath();L.forEach((s,i)=>{if(!i)g.moveTo(s[0]*k,s[1]*k);g.lineTo(s[2]*k,s[3]*k);});g.stroke();}}g.setLineDash([]);g.lineJoin='round';for(const [w,cl] of[[6,'#1e1814'],[2.6,'#fffae6']]){g.strokeStyle=cl;g.lineWidth=w;for(const road of mapRoads()){g.beginPath();road.forEach((s,i)=>{if(!i)g.moveTo(s[0]*k,s[1]*k);g.lineTo(s[2]*k,s[3]*k);});g.stroke();}}
     for(const s of BOWL.S)for(const p of s.pass){const R=bowlR(s,p),x=(CRT.cx+Math.cos(p)*R)*k,z=(CRT.cz+Math.sin(p)*R)*k,ux=Math.cos(p)*S*0.016,uz=Math.sin(p)*S*0.016;
       for(const [w,cl] of[[6,'#145a1e'],[2.6,'#78f078']]){g.strokeStyle=cl;g.lineWidth=w;g.beginPath();g.moveTo(x-ux,z-uz);g.lineTo(x+ux,z+uz);g.stroke();}}}
@@ -1385,7 +1388,7 @@ function* chkHousesG(){if(CHL.HS||!CHL.c)return;yield;const c=CHL.c,R=rng(9091),
   yield;for(let u=CHD.u-400;u<CHD.u+400;u+=8)for(let v=CHD.v-728;v<CHD.v+728;v+=8){yield;if(Math.hypot((u-CHD.u)/0.82,(v-CHD.v)/1.5)<CHD.r*1.8)occ.add(Math.floor(u/8)+','+Math.floor(v/8));}
   chzOcc(occ);
   // 岸の外の土の盛り上がり（洞穴の口）
-  CHL.MD=[];for(let k=0;k<3000&&CHL.MD.length<36;k++){yield;const t=R()*Math.PI*2;let r=chkRad(t)+40+R()*120,u=CHL.LU+Math.cos(t)*r,v=CHL.LV+Math.sin(t)*r;if(chzBeach(u-Math.cos(t)*60,v-Math.sin(t)*60)>.02){/* 浜辺をふさがないよう、砂浜の奥へ下げる */r=chkRad(t)+chzBW(v)+85+(r-chkRad(t))*.3;u=CHL.LU+Math.cos(t)*r;v=CHL.LV+Math.sin(t)*r;}if(chkE(u,v)<1.2||chkSD(u,v)<30)continue;const w=chkW(u,0,v);if(Math.abs(groundH(w[0],w[2])-CHL.W)>20)continue;if(roadDist(w[0],w[2])<40||chzE(u,v)<1.12||chzSt(u,v)<39||chzPadIn(u,v))continue;if(CHL.MD.some(q=>Math.hypot(q[0]-u,q[1]-v)<120))continue;if(CHCN.some(q=>q.p.some((b,i)=>{if(!i)return false;const a=q.p[i-1],x=b[0]-a[0],y=b[1]-a[1],t=clamp(((u-a[0])*x+(v-a[1])*y)/(x*x+y*y||1),0,1);return Math.hypot(u-a[0]-x*t,v-a[1]-y*t)<72;})))continue;/* 水路にかぶせない */if(CHFD.some(f=>Math.hypot(f[0]-u,f[1]-v)<Math.max(f[2],f[3])*0.6+58))continue;CHL.MD.push([u,v,t+Math.PI,26+R()*30,9+R()*16,R()]);}
+  CHL.MD=[];for(let k=0;k<3000&&CHL.MD.length<36;k++){yield;const t=R()*Math.PI*2;let r=chkRad(t)+40+R()*120,u=CHL.LU+Math.cos(t)*r,v=CHL.LV+Math.sin(t)*r;if(chzBeach(u-Math.cos(t)*60,v-Math.sin(t)*60)>.02){/* 浜辺をふさがないよう、砂浜の奥へ下げる */r=chkRad(t)+chzBW(v)+85+(r-chkRad(t))*.3;u=CHL.LU+Math.cos(t)*r;v=CHL.LV+Math.sin(t)*r;}if(chkE(u,v)<1.2||chkSD(u,v)<30)continue;const w=chkW(u,0,v);if(Math.abs(groundH(w[0],w[2])-CHL.W)>20)continue;if(roadDist(w[0],w[2])<40||chzE(u,v)<1.12||chzSt(u,v)<39||chzPadIn(u,v))continue;if(CHL.MD.some(q=>Math.hypot(q[0]-u,q[1]-v)<120))continue;if(CHCN.some(q=>q.p.some((b,i)=>{if(!i)return false;const a=q.p[i-1],x=b[0]-a[0],y=b[1]-a[1],t=clamp(((u-a[0])*x+(v-a[1])*y)/(x*x+y*y||1),0,1);return Math.hypot(u-a[0]-x*t,v-a[1]-y*t)<72;})))continue;/* 水路にかぶせない */if(CHFD.some(f=>Math.hypot(f[0]-u,f[1]-v)<Math.max(f[2],f[3])*0.6+58))continue;CHL.MD.push([u,v,t+Math.PI,26+R()*30,9+R()*16,R()]);}CHL.MD=CHL.MD.filter(m=>{const w=chkW(m[0],0,m[1]);return rvSD(w[0],w[2])>m[3]*1.6+12;});if(CHL.TR)CHL.TR=CHL.TR.filter(m=>{const w=chkW(m[0],0,m[1]);return rvSD(w[0],w[2])>4;});/* 荒野の川の上には置かない */
   // 内陸のふちの畑・岸の畑：場所は js/field-data.js の表が正しい（地面の色と作物が必ず重なるように、ここでは決めない）
   for(const f of CHFD){yield;if(!f[5])FD.push(f);}
   // 岸の木（オアシスの緑）

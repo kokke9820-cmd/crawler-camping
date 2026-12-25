@@ -42,7 +42,7 @@ function tlvH(x,z,h){const q=tlvAt(x,z);if(!q)return h;const t=q[3],o=q[2],nw=o>
 function tlvFloor(x,z){const q=tlvAt(x,z);return !!q&&q[1]<770;}
 
 // 橋の真下とそのわき（谷の地面に、橋の上の道の色やわだちを描かない）
-function tlvUnder(x,z){if(!TAL.on||!TAL.B)return false;const B=TAL.B,dx=x-B.ax,dz=z-B.az,t=dx*B.ux+dz*B.uz;return t>20&&t<B.L-15&&Math.abs(-dx*B.uz+dz*B.ux)<110;}
+function tlvUnder(x,z){if(rvUnder(x,z))return true;/* 荒野の川の橋（js/river.js） */if(!TAL.on||!TAL.B)return false;const B=TAL.B,dx=x-B.ax,dz=z-B.az,t=dx*B.ux+dz*B.uz;return t>20&&t<B.L-15&&Math.abs(-dx*B.uz+dz*B.ux)<110;}
 // ---- 大きなアーチの橋：約110mごとの高い橋脚。上に大きなアーチ、深い所は中ほどにもう1段 ----
 function* talBridge(c,face,ghT){const B=TAL.B,L=B.L,bx=B.ax-c.x,bz=B.az-c.z,ux=B.ux,uz=B.uz,vx=-uz,vz=ux,HW=TALB.DW,DB=-6,P=(s,v,y)=>[bx+ux*s+vx*v,y,bz+uz*s+vz*v];
   const ST=hx('#bca68c'),DK=hx('#9a8670'),mu=(a,k)=>a.map(v=>clamp(v*k,0,255)),gm=(s,v)=>{const p=P(s,v,0);return ghT(p[0],p[2]);};

@@ -36,7 +36,7 @@ function baRedraw(q){BA.ver=(BA.ver||0)+1;for(const g of LAND.G){if(!g.live||g.i
  LAND.dirty=1;if(typeof recenterTerrain==='function')recenterTerrain();}
 /* ---- 建てられる場所か。だめなら短い理由 ---- */
 function baWhy(x,z){for(const c of MAP.draws||MAP.cities){const m=(c.r||300)+(MAP.cities.includes(c)?2000:300);if(Math.hypot(c.x-x,c.z-z)<m)return MAP.cities.includes(c)?'街に近すぎます':'ほかの建物に近すぎます';}
-  const r=crtR(x,z);if(r<CRT.zone+300)return'不可侵地域です';if(r>CRT.foot-300)return'山が近すぎます';if(roadDist(x,z)<18)return'道の上です';if(MAP.ruins.some(s=>Math.hypot(s.x-x,s.z-z)<(s.r||200)+300))return'遺跡に近すぎます';if(lakeSDw(x,z)<25)return'水の上です';
+  const r=crtR(x,z);if(r<CRT.zone+300)return'不可侵地域です';if(r>CRT.foot-300)return'山が近すぎます';if(roadDist(x,z)<18)return'道の上です';if(MAP.ruins.some(s=>Math.hypot(s.x-x,s.z-z)<(s.r||200)+300))return'遺跡に近すぎます';if(lakeSDw(x,z)<25)return'水の上です';if(rvSD(x,z)<25)return'川に近すぎます';
   if(MAP.sites.some(s=>s.kind!=='wreck'&&Math.hypot(s.x-x,s.z-z)<s.r+15))return'資源の真上です';if(BA.L.some(b=>Math.hypot(b.x-x,b.z-z)<800))return'前の基地に近すぎます';
   const e=12,a=[[e,0],[-e,0],[0,e],[0,-e]].map(q=>baRaw(x+q[0],z+q[1]));return Math.hypot(a[0]-a[1],a[2]-a[3])/(2*e)>.45?'坂が急すぎます':'';}
 const baSites=(x,z)=>MAP.sites.filter(s=>s.kind!=='wreck'&&s.kind!=='ruin'&&s.res&&Math.hypot(s.x-x,s.z-z)<BA.R);

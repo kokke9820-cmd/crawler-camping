@@ -2740,6 +2740,7 @@ function buildVehicle0(){
   fpApply(base,lv);   // 選んで自由に動かした物（前後・左右・高さ・3つの軸の回転・大きさ）
   blocksAll(base);
   VS={hpx:lfTake(base),base,lv,cut:[],cutKey:'',dpan:DP,cutPan:[],rot:RT_,bk:VS_BK};
+  {const N=lv[0].nw,S=N.filter(p=>p.endK==='S');if(S.length){lv[0].nw=N.filter(p=>p.endK!=='S');for(const p of S)VS.base.push(p);}} // 車体を丸ごと包む一体の殻は、部屋の中の物と分ける（車内を見るときに切り取るため。js/vehicle.js の inCut）
   if(typeof markGL==='function')markGL();
 }
 // 視点に応じた「切り取り壁」（編集中の階）

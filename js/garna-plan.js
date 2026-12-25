@@ -62,8 +62,8 @@ function gnRivers(){const q=gnInit();if(q.R||!MAP.rg||q.busy)return q.R;q.busy=1
   const C=GNZ.RV.map(P=>gnDens(gnCurve(P,8),7));q.R=C.map(P=>{const H=P.map(p=>G(p[0],p[1]));for(let i=1;i<H.length;i++)H[i]=Math.min(H[i],H[i-1]-.04);for(let t=0;t<3;t++)for(let i=1;i<H.length-1;i++)H[i]=(H[i-1]+H[i]*2+H[i+1])/4;return P.map((p,i)=>[p[0],p[1],H[i]]);});
   // 支流の終わりは本流の高さに合わせる
   for(const B of q.R.slice(1)){const e=B[B.length-1],m=q.R[0].reduce((a,b)=>Math.hypot(a[0]-e[0],a[1]-e[1])<Math.hypot(b[0]-e[0],b[1]-e[1])?a:b),D=m[2]-e[2];e[0]=m[0];e[1]=m[1];for(let i=0;i<B.length;i++)B[i][2]+=D*smooth01((i-(B.length-10))/9);}
-  // 池：湧き水（左の支流の始まり）と、砂にしみこむ終わり
-  q.P=[[q.R[2][0][0],q.R[2][0][1],13,q.R[2][0][2]],[q.R[0][q.R[0].length-1][0],q.R[0][q.R[0].length-1][1],19,q.R[0][q.R[0].length-1][2]]];
+  // 池：湧き水（左の支流の始まり）。本流の終わりは、荒野の川（js/river.js）へつながる
+  q.P=[[q.R[2][0][0],q.R[2][0][1],13,q.R[2][0][2]]];
   q.C=new Map();q.R.forEach((P,b)=>{for(let i=0;i+1<P.length;i++){const a=P[i],c=P[i+1];for(let x=Math.floor((Math.min(a[0],c[0])-20)/20);x<=Math.floor((Math.max(a[0],c[0])+20)/20);x++)for(let y=Math.floor((Math.min(a[1],c[1])-20)/20);y<=Math.floor((Math.max(a[1],c[1])+20)/20);y++){const k=x*4096+y;let l=q.C.get(k);if(!l)q.C.set(k,l=[]);l.push([a,c,b,i]);}}});
   TERDRAW=o;q.busy=0;return q.R;}
 // いちばん近い川：[距離, 岸の高さ, 川の番号, 何番目]（20mより遠ければ null）

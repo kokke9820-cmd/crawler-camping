@@ -8,7 +8,7 @@ const MMR=[50,1000,0],MMT=2,MMN=[14,20],MMAP={r:(()=>{try{const v=localStorage.g
 function mmSet(i){MMAP.r=clamp(i|0,0,2);try{localStorage.setItem('crawlerMiniMap',String(MMAP.r));}catch(e){}drawMinimap();}
 // 入れない所：1＝急な斜面・崖、2＝家や壁、3＝不可侵地域、4＝水
 function mmBlk(x,z){const b=bmBlock(x,z);if(b)return b===2?1:b;
-  return hshWall(x,z)||garBlk(x,z,0)||klzBlk(x,z)||lumWallHit(x,z,0)||lumBlkHit(x,z)||drnIn(x,z,-3)||chkHit(x,z)||valWallHit(x,z,0)||valSlumHit(x,z)||kelHit(x,z)||cerHit(x,z)||skpHit(x,z)?2:0;}
+  return hshWall(x,z)||garBlk(x,z,0)||klzBlk(x,z)||lumWallHit(x,z,0)||lumBlkHit(x,z)||drnIn(x,z,-3)||chkHit(x,z)||valWallHit(x,z,0)||valSlumHit(x,z)||kelHit(x,z)||cerHit(x,z)||skpHit(x,z)?2:rvSD(x,z)<0&&rvDeck(x,z)<-1e8?4:0;}
 // 1枚を1行ずつ作る（t.b＝次の行）。ふちに1マス余分に作り、つなぎ目に線が出ないようにする
 function mmTile(R,i,j){const s=R/2,n=MMN[R>200?1:0]+2,c=s/(n-2),x0=i*s-c,z0=j*s-c,st=R>200?20:2,H=new Float32Array((n+1)*(n+1)),cv=document.createElement('canvas');cv.width=cv.height=n;
   const g=cv.getContext('2d'),im=g.createImageData(n,n),D=im.data,hr=b=>{for(let a=0;a<=n;a++)H[b*(n+1)+a]=groundH(x0+a*c,z0+b*c);};
@@ -28,7 +28,7 @@ function mmNear(){const c=document.getElementById('minimap');if(!c)return;const 
   if(MMAP.T.size>150)for(const key of MMAP.T.keys()){const[q,i,j]=key.split(',').map(Number);if(q!==R||Math.abs(i-i0)>4||Math.abs(j-j0)>4)MMAP.T.delete(key);}
   const inn=(x,z,r)=>Math.abs(x-vx)<R+r&&Math.abs(z-vz)<R+r,seg=(q,p)=>Math.max(q[0],q[2])>vx-R-p&&Math.min(q[0],q[2])<vx+R+p&&Math.max(q[1],q[3])>vz-R-p&&Math.min(q[1],q[3])<vz+R+p;
   const line=(A,W,cl)=>{g.lineCap='round';g.lineWidth=W;g.strokeStyle=cl;g.beginPath();for(const r of A)for(const q of r)if(seg(q,40)){g.moveTo(q[0]*k,q[1]*k);g.lineTo(q[2]*k,q[3]*k);}g.stroke();};
-  if(R>200){g.setLineDash([3,4]);line(TRL,1.6*f,'rgba(255,226,160,.75)');g.setLineDash([]);const M=mapRoads();line(M,4.6*f,'#1e1814');line(M,2.4*f,'#fff0c8');}
+  if(R>200){line(rvLines(),5*f,'#1d3c48');line(rvLines(),3.2*f,'#62b8d2');g.setLineDash([3,4]);line(TRL,1.6*f,'rgba(255,226,160,.75)');g.setLineDash([]);const M=mapRoads();line(M,4.6*f,'#1e1814');line(M,2.4*f,'#fff0c8');}
   else{line(mapRoads(),((RDK?16:10)+2)*k,'rgb(112,89,68)');// 岩と残骸：実際の当たりの大きさ
     const O=rocksNear(vx,vz,R*1.1).concat(obstNear(vx,vz,R*1.1)).filter(o=>inn(o.x,o.z,o.r));/* 先にふちだけ、次に中を塗る（重なる岩が1つの形に見える） */for(const e of[1.2*f,0])for(const o of O){g.fillStyle=e?'#1c130d':o.ore?RES[o.ore].col:o.st==='junk'?'#9aa0a8':'#6d5a4b';g.beginPath();g.arc(o.x*k,o.z*k,Math.max(1.4*f,o.r*k)+e,0,7);g.fill();}}
   for(const o of MAP.sites){const t=SITEST[o.id];if(!t||!t.f||!inn(o.x,o.z,o.r))continue;const ru=o.kind==='ruin',cl=ru?'#96e6dc':o.kind==='wreck'?'#9aa0a8':RES[o.res].col;if(R<200){g.setLineDash([4,3]);g.lineWidth=1.6*f;g.strokeStyle=cl;g.beginPath();g.arc(o.x*k,o.z*k,o.r*k,0,7);g.stroke();g.setLineDash([]);continue;}

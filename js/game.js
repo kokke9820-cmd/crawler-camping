@@ -642,6 +642,13 @@ const float uHu=0.;
 #endif
 bool rmAt(int i,int j,int k){return texelFetch(uRoom,ivec2(i+1,k*(int(uRG.y)+2)+j+1),0).r>0.1;}
 float rmH(int i,int j,int k){return texelFetch(uRoom,ivec2(i+1,k*(int(uRG.y)+2)+j+1),0).r;}
+uniform vec4 uCE;
+// 車内を見るとき：この点の奥に、今の階の部屋の中（低い手前の壁より上、天井より下）が見えるか。uCE＝視点（車両の中の位置）と今の階
+bool inCut(vec3 q){vec3 e=uCE.xyz,d=q-e,h=vec3(uRG.x*.5,0.,uRG.y*.5);float y0=uRG.w+uCE.w*uRH.x;vec3 a=vec3(-h.x,y0,-h.z),b=vec3(h.x,y0+uRH.y,h.z);
+  d+=vec3(equal(d,vec3(0.)))*1e-5;vec3 u=(a-e)/d,v=(b-e)/d,m=min(u,v),M=max(u,v);float t0=max(1.,max(m.x,max(m.y,m.z))),t1=min(M.x,min(M.y,M.z));if(t1<=t0)return false;
+  int n=int(clamp(ceil(length(d.xz)*(t1-t0)*4.),1.,64.)),k=int(uCE.w+.5);
+  for(int s=0;s<n;s++){vec3 p=e+d*mix(t0,t1,(float(s)+.5)/float(n));int i=int(floor(p.x+h.x)),j=int(floor(p.z+h.z));float r=rmH(i,j,k);if(r>.1&&p.y>y0+.5*r&&p.y<y0+uRH.y*r)return true;}
+  return false;}
 float h3(vec3 p){p=fract(p*0.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
   return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
@@ -730,6 +737,11 @@ vec3 landCol(vec3 n,float vk){float d=distance(vWorld,uEye);vec3 c;vec3 nl=norma
   else if(vk>.5){c=vCol;if(vk<.8&&abs(abs(vTx.y)-.3)<.03)c=arcWall(c,nl,d);if(vk<.8){float nl=dot(n,uSun);c*=min(uLight,vec3(1.))*mix(1.,mix(.76,1.03,nl>.001?landSh(vWorld,n)*smoothstep(0.,.25,nl):0.),uShK.x)*mix(1.,.9+.2*texture(uN1,vLoc.xz/40.+vLoc.y/31.).g,.8);}}
   else{vec3 a=vCol;float ao=mix(1.,landAO(vWorld,n,d),smoothstep(.3,.8,n.y));
     if(vKind<-.5){if(nl.y<0.)nl=-nl;vec3 N=nl;a=landGround(vLoc.xz-uOrg,vLoc.y,N,a,vec4(.3,.2,0.,0.),vec2(200.),vec4(0.,0.,200.,200.),4.,d);c=landLit(a,n,normalize(mat3(uModel)*N),vWorld,d,ao);}
+    // 流れる川（js/river.js）：vTx.x＝流れにそった長さ、vTx.y＝横の位置、vk＝.49 静か〜.42 白い急流。時刻の値は8192で一回りするので、模様の長さは割り切れる数にする
+    else if(vk>.355&&vTx.x>90.&&vTx.y>.1&&vTx.y<.34){float s=vTx.x,u=(vTx.y-.24)/.08,rp=clamp((.49-vk)/.07,0.,1.),t=uCn.y,kn=1.-smoothstep(120.,700.,d),kf=1.-smoothstep(30.,160.,d),e=smoothstep(.62,.98,abs(u));
+      vec4 A=texture(uN1,vec2((s-t*.5)/64.,u*.55+.1)),B=texture(uN1,vec2((s-t*.75)/32.,u*1.3+.4)),C=texture(uN1,vec2((s-t)/8.,u*3.1));float st=A.g*.5+B.r*.35+C.b*.15*kf;
+      float fm=smoothstep(.74-.34*rp,.98-.22*rp,st+.12*rp+.10*e)*mix(.35,.92,rp)*mix(.7,1.,kn);{float sf=1.-smoothstep(.35,.8,abs(nl.y));if(sf>0.){vec4 E=texture(uN1,vec2((s-t*7.)/128.,u*1.9)),G=texture(uN1,vec2((s-t*10.)/64.,u*4.3+.3));fm=mix(fm,.35+.65*smoothstep(.34,.60,E.g*.55+G.r*.45),sf);}}vec2 rr=((vec2(B.b,B.r)-.5)*.10*kn+(vec2(C.r,C.g)-.5)*.10*kf)*(1.+1.6*rp);vec3 N=normalize(nl+vec3(rr.x,0.,rr.y)),q=normalize(mat3(uModel)*N);a=vCol*(1.+(A.a-.5)*.35);a=mix(a,vec3(.86,.92,.92),fm);c=landLit(a,n,q,vWorld,d,1.);
+      vec3 V=normalize(uEye-vWorld),R=reflect(-V,q);float fr=.10+.80*pow(1.-clamp(dot(V,q),0.,1.),3.4);vec3 sky=mix(uFog,vec3(.36,.52,.74)*min(uLight,vec3(1.1)),smoothstep(-.05,.24,R.y)*.85);c=mix(c,sky,clamp(fr,0.,.78)*(1.-fm*.8)*(1.-.6*rp));c+=uSC*pow(max(dot(R,uSun),0.),220.)*(1.-fm)*.9*landSh(vWorld,n)*step(.001,dot(n,uSun));}
     // ぬれた地面・水・油（js/sites.js の stSkin）：0.36＝乾いた地面〜0.49＝液。vTx.x が1.5より上なら油（固まった所は細かくひび割れ、割れ目に油が光る）
     else if(vk>.355&&(vTx.y>.1||vTx.y<-.35&&vTx.y>-.5)){/* 印（vTx.y＝0.2か−0.4）のある面だけ。印がないと、街のつやのある面（0.4）まで水になる */float g=clamp((vk-.36)/.13,0.,1.),tar=step(1.5,vTx.x),kn=1.-smoothstep(25.,110.,d);vec2 p=vLoc.xz-uOrg;vec3 N=nl;a=landGround(p,vLoc.y,N,a,vec4(.25,.25,0.,0.),vec2(200.),vec4(0.,0.,200.,200.),4.,d);
       vec4 T1=texture(uN1,p/7.),T2=texture(uN1,p/23.);if(tar<.5&&g>.3)g=clamp(g+((T1.g-.5)*.34+(texture(uN1,p/2.3).b-.5)*.2*kn)*smoothstep(.3,.6,g)*(1.-smoothstep(.95,1.,g)),0.,1.);/* 水ぎわを、網の目でなく細かい模様で崩す */float wt=smoothstep(.05,.7,g),lq=smoothstep(.86,.97,g);vec3 b=vCol*(1.+(T1.g-.5)*.5*kn*(1.-lq)+(T2.a-.5)*.3*(1.-.6*lq));
@@ -768,7 +780,9 @@ void main(){
   vec2 tdx=dFdx(vTx),tdy=dFdy(vTx);
   // 脚・腕などは部屋の中に入る部分を描かない（作者の指示 2026-12-16）
 #ifdef K_VEH
-  if(uClip>0.5){vec3 q=(uVInv*vec4(vWorld,1.)).xyz;float fx=q.x+uRG.x*.5,fz=q.z+uRG.y*.5,fy=(q.y-uRG.w)/uRH.x;
+  if(uClip>1.5){vec3 q=(uVInv*vec4(vWorld,1.)).xyz;int i=int(floor(q.x+uRG.x*.5)),j=int(floor(q.z+uRG.y*.5));int k=int(uCE.w+.5);float y=q.y-uRG.w-uCE.w*uRH.x;
+    if(!(uClip>2.5&&y>-.02&&i>=0&&j>=0&&float(i)<uRG.x&&float(j)<uRG.y&&rmAt(i,j,k)&&y<uRH.y*rmH(i,j,k)-.02)&&inCut(q))discard;}
+  else if(uClip>0.5){vec3 q=(uVInv*vec4(vWorld,1.)).xyz;float fx=q.x+uRG.x*.5,fz=q.z+uRG.y*.5,fy=(q.y-uRG.w)/uRH.x;
     int i=int(floor(fx)),j=int(floor(fz)),k=int(floor(fy));
     if(i>=0&&j>=0&&k>=0&&float(i)<uRG.x&&float(j)<uRG.y&&float(k)<uRG.z){float yy=q.y-uRG.w-float(k)*uRH.x;
       if(yy>0.01&&rmAt(i,j,k)&&yy<uRH.y*rmH(i,j,k)-0.01){float e=0.085,ax=fx-float(i),az=fz-float(j);
@@ -846,8 +860,17 @@ uniform float uClip;uniform mat4 uVInv;uniform highp sampler2D uRoom;uniform vec
 out vec4 o;
 bool rmAt(int i,int j,int k){return texelFetch(uRoom,ivec2(i+1,k*(int(uRG.y)+2)+j+1),0).r>0.1;}
 float rmH(int i,int j,int k){return texelFetch(uRoom,ivec2(i+1,k*(int(uRG.y)+2)+j+1),0).r;}
+uniform vec4 uCE;
+// 車内を見るとき：この点の奥に、今の階の部屋の中（低い手前の壁より上、天井より下）が見えるか。uCE＝視点（車両の中の位置）と今の階
+bool inCut(vec3 q){vec3 e=uCE.xyz,d=q-e,h=vec3(uRG.x*.5,0.,uRG.y*.5);float y0=uRG.w+uCE.w*uRH.x;vec3 a=vec3(-h.x,y0,-h.z),b=vec3(h.x,y0+uRH.y,h.z);
+  d+=vec3(equal(d,vec3(0.)))*1e-5;vec3 u=(a-e)/d,v=(b-e)/d,m=min(u,v),M=max(u,v);float t0=max(1.,max(m.x,max(m.y,m.z))),t1=min(M.x,min(M.y,M.z));if(t1<=t0)return false;
+  int n=int(clamp(ceil(length(d.xz)*(t1-t0)*4.),1.,64.)),k=int(uCE.w+.5);
+  for(int s=0;s<n;s++){vec3 p=e+d*mix(t0,t1,(float(s)+.5)/float(n));int i=int(floor(p.x+h.x)),j=int(floor(p.z+h.z));float r=rmH(i,j,k);if(r>.1&&p.y>y0+.5*r&&p.y<y0+uRH.y*r)return true;}
+  return false;}
 void main(){
-  if(uClip>0.5){vec3 q=(uVInv*vec4(vWorld,1.)).xyz;float fx=q.x+uRG.x*.5,fz=q.z+uRG.y*.5,fy=(q.y-uRG.w)/uRH.x;
+  if(uClip>1.5){vec3 q=(uVInv*vec4(vWorld,1.)).xyz;int i=int(floor(q.x+uRG.x*.5)),j=int(floor(q.z+uRG.y*.5));int k=int(uCE.w+.5);float y=q.y-uRG.w-uCE.w*uRH.x;
+    if(!(uClip>2.5&&y>-.02&&i>=0&&j>=0&&float(i)<uRG.x&&float(j)<uRG.y&&rmAt(i,j,k)&&y<uRH.y*rmH(i,j,k)-.02)&&inCut(q))discard;}
+  else if(uClip>0.5){vec3 q=(uVInv*vec4(vWorld,1.)).xyz;float fx=q.x+uRG.x*.5,fz=q.z+uRG.y*.5,fy=(q.y-uRG.w)/uRH.x;
     int i=int(floor(fx)),j=int(floor(fz)),k=int(floor(fy));
     if(i>=0&&j>=0&&k>=0&&float(i)<uRG.x&&float(j)<uRG.y&&float(k)<uRG.z){float yy=q.y-uRG.w-float(k)*uRH.x;
       if(yy>0.01&&rmAt(i,j,k)&&yy<uRH.y*rmH(i,j,k)-0.01){float e=0.085,ax=fx-float(i),az=fz-float(j);
@@ -918,6 +941,7 @@ function geomFromParts(parts,opt){
     const SN=p.sm?smoothN(p.faces):null;let fi=0;
     const kind0=p.em?1:p.sun?0.7:p.win?2:p.glass?3:0;const wx0=p.wrapX!=null?p.wrapX:0,wf0=p.wrapX!=null?1:p.wl?0.3:0;
     for(const f of p.faces){
+      if(f.rv){for(const a of f.rv)gT(...a);continue;}/* 川の水面（js/river.js） */
       const c=f.tp||f.c,cr=c[0]/255,cg=c[1]/255,cb=c[2]/255,n=f.n,v=f.v;
       // 色の付いた面は塗り替えられる印（0.25）。灰色・黒（ゴムや鉄）はそのまま
       let kind=kind0;if(!kind){const mx=Math.max(cr,cg,cb),mn=Math.min(cr,cg,cb);if(mx>0.16&&(mx-mn)/mx>0.17)kind=p.gl?0.4:0.25;else if(p.gl)kind=0.07;}{const dd=f.dt!=null?f.dt:p.dirt;if(!kind0&&dd)kind+=10*dd;}if(f.uv){const dd=p.dirt||0;kind=(f.tp?(p.ga?0.3:0.25):0)+10*dd;}if(f.ek)kind=f.ek;if(f.wk)kind=f.wk;/* wk＝地面と同じ描き方（0.36）〜ぬれた面（0.49） */if(f.gd)kind=-1-kind0; // 街の粗い地面の印（近くでは描かない）
@@ -1164,7 +1188,7 @@ function glFrame(sky){if(BAYH.on())sky=Object.assign({},sky,{light:BAYH.light(sk
   if(DRIVE.on){if(!GM.roadl)GM.roadl=fillMesh(mkMesh(),roadLineParts(),{});GM.city=GM.city||[];GM.ruin=GM.ruin||[];
     if(LN&&!landTC())TER.dirty=false;else if(TER.dirty||!GM.rocks||(!LN&&!GM.terrain)){GM.rocks=fillMesh(GM.rocks||mkMesh(),rockParts(TER.cx,TER.cz,720),{});if(!LN||landTC())GM.marks=fillMesh(GM.marks||mkMesh(),markParts(TER.cx,TER.cz,1150),{});if(!LN){const T=buildTerrainArrays(TER.cx,TER.cz);GM.terrain=GM.terrain||mkMesh();gl.bindBuffer(gl.ARRAY_BUFFER,GM.terrain.tri.buf);gl.bufferData(gl.ARRAY_BUFFER,T,gl.STATIC_DRAW);GM.terrain.tri.count=T.length/STRIDE;}TER.dirty=false;}
     const WM=worldMatrix();useMain(sky.light,true);gl.uniform1f(PM.u.uTravel,0);const vgN=(MAP.draws||[]).find(q=>(q.own&&Math.hypot(q.x-VEH.x,q.z-VEH.z)<1500)||(q===TAL.c&&Math.hypot(q.x-VEH.x,q.z-VEH.z)<2600));const rkF=vgN?null:rkFog();{const fd=vgN?[0,1e4]:rkF||fogD(),ew=eyeWorld();gl.uniform4f(PM.u.uHole,TER.cx,TER.cz,TER.RAD-TER.STEP,fd[0]+fd[1]*0.8775-8);gl.uniform2f(PM.u.uHoleE,ew[0],ew[1]);}if(vgN)gl.uniform2fv(PM.u.uFogD,[(vgN.f0||420)-(WX.fk||0)*((vgN.f0||420)+1250),(vgN.f1||vgN.far*2.4)*(1-0.93*(WX.fk||0))]);if(LN){const g0=LAND.G[0].live;gl.uniform4f(PM.u.uHole,g0[0],g0[1],g0[2]-LAND.G[0].S,1e9);landTerrain(sky,WM);}if(rkF)gl.uniform2fv(PM.u.uFogD,rkF);if(!LN)drawMesh(GM.terrain,WM);if(vgN||rkF){gl.useProgram(PM.p);gl.uniform2fv(PM.u.uFogD,fogD());}if(typeof courseDraw==='function')courseDraw(WM);if(LN&&!landTC())rocksDraw(WM);else drawMesh(GM.rocks,WM);if(LN&&!landTC()){debDraw(sky,WM);marksDraw(WM);}else if(GM.marks&&PM.u.uFogD){const wk=WX.fk||0;gl.useProgram(PM.p);gl.uniform1f(PM.u.uFogOn,1);gl.uniform2fv(PM.u.uFogD,[150-wk*1400,MARKFOG[1]*(1-0.9*wk)*1.35/0.88]);drawMesh(GM.marks,WM);gl.useProgram(PM.p);gl.uniform1f(PM.u.uFogOn,CURFOG);gl.uniform2fv(PM.u.uFogD,fogD());}if(PM.u.uFogD)rkDraw(WM);if(!LN)drawMesh(GM.roadl,WM);
-    const FE=fogEnd()+20;cityStep();(MAP.draws||MAP.cities).forEach((c,n)=>{if(c.fd?c.fd(VEH.x,VEH.z)>c.far:Math.hypot(c.x-VEH.x,c.z-VEH.z)>c.r+(c.far||Math.min(1400,FE)))return;if(!GM.city[n]){if(!CTJ.c)CTJ.want=CTJ.want&&CTJ.want[2]<Math.hypot(c.x-VEH.x,c.z-VEH.z)-c.r?CTJ.want:[c,n,Math.hypot(c.x-VEH.x,c.z-VEH.z)-c.r];return;}/* 形は cityStep（js/seat.js）が少しずつ作る */if(c===HSH.c)hshUni();if(c.far){gl.useProgram(PM.p);gl.uniform2fv(PM.u.uFogD,[(c.f0||420)-(WX.fk||0)*((c.f0||420)+1250),(c.f1||c.far*2.4)*(1-0.93*(WX.fk||0))]);}drawMesh(GM.city[n],WM);if(c.far){gl.useProgram(PM.p);gl.uniform2fv(PM.u.uFogD,fogD());}});hsDraw(sky,WM);if(LN&&!landTC())signsDraw(WM);/* 街の家と木（js/house.js） */
+    const FE=fogEnd()+20;cityStep();(MAP.draws||MAP.cities).forEach((c,n)=>{if(c.fd?c.fd(VEH.x,VEH.z)>c.far:Math.hypot(c.x-VEH.x,c.z-VEH.z)>c.r+(c.far||Math.min(1400,FE)))return;if(!GM.city[n]){if(!CTJ.c)CTJ.want=CTJ.want&&CTJ.want[2]<Math.hypot(c.x-VEH.x,c.z-VEH.z)-c.r?CTJ.want:[c,n,Math.hypot(c.x-VEH.x,c.z-VEH.z)-c.r];return;}/* 形は cityStep（js/seat.js）が少しずつ作る */if(c===HSH.c)hshUni();if(c.far){gl.useProgram(PM.p);gl.uniform2fv(PM.u.uFogD,[(c.f0||420)-(WX.fk||0)*((c.f0||420)+1250),(c.f1||c.far*2.4)*(1-0.93*(WX.fk||0))]);}drawMesh(GM.city[n],WM);if(c.far){gl.useProgram(PM.p);gl.uniform2fv(PM.u.uFogD,fogD());}});hsDraw(sky,WM);if(!landTC())rvDraw(WM);/* 荒野の川（js/river.js） */if(LN&&!landTC())signsDraw(WM);/* 街の家と木（js/house.js） */
     GM.site=GM.site||new Map();if(TER.dirty===false&&GM.siteGC!==TER.cx+','+TER.cz){GM.siteGC=TER.cx+','+TER.cz;for(const [id,m] of GM.site){const s=MAP.sites[id];if(Math.hypot(s.x-VEH.x,s.z-VEH.z)>s.r+2600){freeMesh(m);GM.site.delete(id);}}}
     let nb=0;for(const s of sitesNear(VEH.x,VEH.z,1300)){const d=Math.hypot(s.x-VEH.x,s.z-VEH.z),lim=Math.min(s.kind==='ruin'?s.r+1200:s.kind==='wreck'?520:s.r+780,s.r+FE);if(d>lim)continue;
       let m=GM.site.get(s.id);if(!m){if(nb++)continue;/* 1コマに1つずつ、少しずつ作る */const j=s.jb||(s.jb=siteG(s)),t0=performance.now();let r;do r=j.next();while(!r.done&&performance.now()-t0<6);if(!r.done)continue;s.jb=null;m=fillMesh(mkMesh(),r.value,{});LAND.dirty=1;GM.site.set(s.id,m);}drawMesh(m,WM);}if(LN){if(!landTC())bilDraw(sky);arcTexBind();landDone();}gl.useProgram(PM.p);gl.uniform1f(PM.u.uTravel,travel);}
