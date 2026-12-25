@@ -115,7 +115,7 @@ function bgEnds(base,d){const S=bgShape(d),go=(K,fn,x,hz,y0,y1)=>{const T=CFG.en
     const B=bgKit(base),D=K==='N'?1:-1,xi=x-D*.32,ym=lerp(y0,y1,.45);if(hz>bgHf(d,x)+.06)B.lr([[xi,lerp(bgLy(d,xi),bgWy(d,xi),.5),bgHf(d,xi)],[x+D*.03,ym,hz*.86]],S.R2*1.1);
     const R=base.slice(n);for(const p of R)p.endK=K;if(typeof endM==='function'){const m=endM(K,[x,(y0+y1)/2,0]);if(m)xfParts(R,m);}};
   const mid=(a,b,h)=>{const m=(a+b)/2;return[m-h/2,m+h/2];};
-  if(CFG.nose||CFG.bon){const [a,b]=mid(bgLy(d,d.xn),bgWy(d,d.xn),Math.max(.4,bgWy(d,d.xn)-bgLy(d,d.xn)+.08));go('N',CFG.nose?noseParts:(...q)=>typeof bonParts==='function'&&bonParts(...q)/* 起動の組み立てではまだ無い。ボンネットだけのときは、バンパーを足さない */,d.xn-.02,Math.max(d.nz+.08,d.hb*.86),a,b);}
+  if(CFG.nose||CFG.bon){const [a,b]=mid(bgLy(d,d.xn),bgWy(d,d.xn),Math.max(.4,bgWy(d,d.xn)-bgLy(d,d.xn)+.08));go('N',CFG.nose?noseParts:(...q)=>typeof bonParts==='function'&&bonParts(...q)/* 起動の組み立てではまだ無い。ボンネットだけのときは、バンパーを足さない */,Math.max(d.xn-.02,typeof bmTip==='function'?(bmTip()||-1e9)-.05:-1e9),Math.max(d.nz+.08,d.hb*.86),a,b);}
   if(CFG.rear&&accOn('grille')){const [a,b]=mid(bgLy(d,d.xr),bgWy(d,d.xr),Math.max(.4,bgWy(d,d.xr)-bgLy(d,d.xr)));go('R',rearParts,d.xr+.02,Math.max(d.rz,d.hb*.7),a,b);}}
 
 /* ---- 車体 ---- */
