@@ -154,7 +154,7 @@ function bgFrame(base,cl){const d=bgDim(),{T,xc0,xc1,xA,xn,xr,hb,nz,rz,top}=d,B=
   }else{// 桶形：前の窓枠と、輪の後ろの支え
     const h=fy+T.wA+.42;B.t([p(xA-.02,wy(xA),-hb+.05),p(xA-.3,h,-hb+.12),p(xA-.3,h,hb-.12),p(xA-.02,wy(xA),hb-.05)],R1*.9,0,.14);B.lr([p(xA-.17,lerp(wy(xA),h,.55),hb-.09),p(xA+.22,wy(xA+.22)+.03,hf(xA+.22)-.1)],R2,BGC.P2);}
   B.lr([p(xR,wy(xR),hb-.05),p(xR,top-.03,hr*.2)],R2,BGC.P2);B.x(xR,fy+Math.min(1.0,bgHt()*.68),lerp(hb,hr,.6)-.01,R2*1.1,BGC.P2); // 後ろの輪の筋交いと、肩の帯を留める横の管
-  for(const s of[1,-1]){gus(xR+R1,top-R1,s*(hr-.02),.11,-.11,s);gus(xR+R1,wy(xR)+R1*.6,s*(hb-.006),.1,.12,s);if(roofOn){gus(xF-R1,top-R1,s*(hr-.03),-.1,-.09,s);gus(xA-.05,wy(xA)+.012,s*(hb-.006),-.13,.09,s);}weld(p(xR,wy(xR),s*hb),p(xR,ym,s*(hb-.02)),R1*1.22);}
+  for(const s of[1,-1]){if(roofOn)gus(xR+R1,top-R1,s*(hr-.02),.11,-.11,s);gus(xR+R1,wy(xR)+R1*.6,s*(hb-.006),.1,.12,s);if(roofOn){gus(xF-R1,top-R1,s*(hr-.03),-.1,-.09,s);gus(xA-.05,wy(xA)+.012,s*(hb-.006),-.13,.09,s);}weld(p(xR,wy(xR),s*hb),p(xR,ym,s*(hb-.02)),R1*1.22);}
   // --- ばねの付け根の塔（車輪の場所に）
   for(const x of X){const [tx,ty_,tz]=bgTop(d,x);if(x>mid){B.lr([p(tx,ly(tx),hf(tx)),p(tx,wy(tx),hf(tx)),p(tx,ty_+.02,tz-.01)],R2*1.25,0,.02);B.x(tx,wy(tx)+.015,hf(tx),R2);}
     else{B.x(tx,ty_,tz,R2*1.2);const zd=Math.max(.12,(hf(x)-.01)*.45);for(const s of[1,-1])B.nt(()=>K.cbox(x-.05,ly(x)-.02,s*(zd-.05),x+.05,fy+.1,s*(zd+.02),.012,BGC.G));} /* 動力の軸を受ける箱 */
@@ -274,10 +274,10 @@ const BGSMP={bug1:{L:4,W:1,b:'',rm:[2,2],col:'#a8532c',s:[['bgseat',2,0]],e:['i4
   bug5:{L:5,W:3,b:'trail',rm:[2,3],col:'#8a6f42',s:[['bgseat',3,0],['bgseat2',3,2]],e:['v8',0,0,1],T:[[4,1.3,.46,.38,'mud','hole'],[0,1.3,.46,.16,'mud','hole']],o:{}},
   bug6:{L:4,W:2,b:'tub',rm:[2,2],col:'#7d8f86',s:[['bgseat',2,0],['bgseat2',2,1]],e:['boxer',0,0,0],T:[[3,.8,.3,.18,'military','dish'],[0,.92,.44,0,'desert','dish']],o:{}},
   bug7:{L:8,W:3,b:'big',rm:[3,5],col:'#a58d66',s:[['bgseat',5,0],['bgseat2',5,2],['bgseat2',4,0],['bgseat2',4,2]],e:['v8',0,0,1],T:[[7,1.36,.46,.36,'military','lug'],[1,1.42,.54,.14,'military','lug']],o:{bgt:'rack',bgs:'nerf'}},
-  // 絵の形の見本10台（作者の絵 2026-12-25）。pk＝付ける部品、li＝車高。部品は js/buggy-form.js・buggy-form2.js
+  // 絵の形の見本10台（作者の絵 2026-12-25）。pk＝付ける部品（*.78 は大きさの倍率）、li＝車高。部品は js/buggy-form.js・buggy-form2.js
   bgp1:{L:5,W:2,b:'tub',rm:[2,3],col:'#aba270',s:[['bgseat',3,0],['bgseat2',3,1]],e:['boxer',0,0,0],T:[[4,1.12,0.44,0.12,'bk_blob','bk_drum'],[0,1.12,0.44,0.12,'bk_blob','bk_drum']],o:{},li:0,pk:['fc_hump','b_hull']},
-  bgp2:{L:4,W:1,b:'tub',rm:[1,2],col:'#80976a',s:[['bgseat',2,0]],e:['boxer',0,0,0],T:[[3,1.2,0.42,0.3,'bk_vee','bk_wave'],[0,1.2,0.42,0.25,'bk_vee','bk_wave']],o:{},li:0,pk:['fc_snout','b_farm','f_snake']},
-  bgp4:{L:4,W:1,b:'tub',rm:[1,2],col:'#d9a062',s:[['bgseat',2,0]],e:['boxer',0,0,0],T:[[3,1.25,0.54,0.34,'bk_vee','bk_bowl'],[0,1.25,0.54,0.3,'bk_vee','bk_bowl']],o:{},li:0,pk:['fc_beetle','b_beet','t_pods']},
+  bgp2:{L:3,W:1,b:'tub',rm:[1,1],col:'#80976a',s:[['bgseat',1,0]],e:['boxer',0,0,0],T:[[2,0.92,0.32,0.23,'bk_vee','bk_wave'],[0,0.92,0.32,0.19,'bk_vee','bk_wave']],o:{bgh:'low'},li:0,pk:['fc_snout','b_farm','f_snake']},
+  bgp4:{L:3,W:1,b:'tub',rm:[1,1],col:'#d9a062',s:[['bgseat',1,0]],e:['boxer',0,0,0],T:[[2,0.96,0.41,0.26,'bk_vee','bk_bowl'],[0,0.96,0.41,0.23,'bk_vee','bk_bowl']],o:{bgh:'low'},li:0,pk:['fc_beetle','b_beet','t_pods*.78']},
   bgp5:{L:4,W:1,b:'tub',rm:[2,2],col:'#e88a48',s:[['bgseat',2,0]],e:['boxer',0,0,0],T:[[3,1.25,0.56,0.22,'bk_blob','bk_ring'],[0,1.25,0.56,0.22,'bk_blob','bk_ring']],o:{},li:0,pk:['fc_flow','b_tail']},
   bgp6:{L:5,W:2,b:'tub',rm:[1,2],col:'#86966c',s:[['bgseat',2,0],['bgseat2',2,1]],e:['boxer',0,0,0],T:[[4,1.35,0.52,0.2,'bk_blob','bk_dome'],[0,1.35,0.52,0.2,'bk_blob','bk_dome']],o:{},li:0.1,pk:['fc_frog','b_tall','b_can']},
   bgp7:{L:4,W:2,b:'trail',rm:[1,2],col:'#bfa670',s:[['bgseat',2,0],['bgseat2',2,1]],e:['boxer',0,0,0],T:[[3,1.55,0.62,0.14,'bk_blob','bk_axle'],[0,1.55,0.62,0.14,'bk_blob','bk_axle']],o:{},li:0,pk:['fc_muz','b_box','f_step']},

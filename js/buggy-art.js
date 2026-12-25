@@ -289,7 +289,7 @@ const BGAP={
     // 縦の主管に付けた灯り（片方は網つき）
     for(const s of[1,-1]){const y=lerp(y0,y1,.66),p=[X(y)-.1,y-.02,s*w*.6];B.t([[X(y)-.015,y-.02,s*w*.82],[p[0]-.045,y-.02,p[2]]],.022,BGC.P2);Q.hl(p[0]+.05,y-.02,p[2],.075,BGC.G);}},{sk:1,rf:4,ry:.5,kg:14,dc:'#857d60'}],
   // ---- 横：泥よけ ----
-  f_snake:[1,'前後をつなぐ太い管の泥よけ',[3.6,1.1,.62],'s',E=>{const Q=bgaQ(E),{B,K}=E,[fx,fy,fR,fz,fw,rx,ry,rR,rz,rw,sy,sz,bf,br,yf,yr]=bgaSpan(E),cf=fR+.22,cr=rR+.23,m=(fx+rx)/2,g0=Math.min(rx+cr*1.12+.4,m-.06),g1=Math.max(fx-cf*1.12-.4,m+.06),kn=(X,Y,c,z,s)=>[[X+s*c*1.0,Y+c*.36,lerp(z,sz,.26)],[X+s*c*1.2,lerp(Y+c*.36,sy,.55),lerp(z,sz,.72)]];
+  f_snake:[1,'前後をつなぐ太い管の泥よけ',[3.6,1.1,.62],'s',E=>{const Q=bgaQ(E),{B,K}=E,[fx,fy,fR,fz,fw,rx,ry,rR,rz,rw,sy0,sz,bf,br,yf,yr]=bgaSpan(E),cf=fR+.22,cr=rR+.23,m=(fx+rx)/2,sh=clamp((.46-((fx-rx)/2-Math.max(cf,cr)*1.2))/.46,0,1),sy=sy0+sh*.13,kq=1-sh*.14,/* 前後の車輪が近いときは、底を平らに残して少し上げる（くの字に折れるのを防ぐ） */g0=Math.min(rx+cr*1.12+.4,m-.06-sh*.13),g1=Math.max(fx-cf*1.12-.4,m+.06+sh*.13),kn=(X,Y,c,z,s)=>[[X+s*c*1.0*kq,Y+c*.36,lerp(z,sz,.26)],[X+s*c*1.2*kq,lerp(Y+c*.36,sy,.55),lerp(z,sz,.72)]];
     const A=[...bgaArc(rx,ry,cr,[150,128,104,78,52],rz),...kn(rx,ry,cr,rz,1),[g0,sy+.01,sz],[m,sy-.01,sz],[g1,sy+.01,sz],...kn(fx,fy,cf,fz,-1).reverse(),...bgaArc(fx,fy,cf,[128,104,78,54,36],fz)],n=A.length-1,k=t=>{const i=t*n;return i<4?1-Math.max(0,1-i)*.12:i<7.4?lerp(1,0,Math.pow((i-4)/3.4,1.3)):i<=8.6?0:i<12?lerp(0,1,1-Math.pow((12-i)/3.4,1.3)):1-Math.max(0,i-n+1)*.1;};
     const H=Q.sw(A,t=>lerp(.14,.085,k(t)),t=>lerp(.11,(t<.5?rw:fw)*.96,k(t)),bgc_(1),{e:.82,n:20,cap:.02});
     // 帯金と、曲がりのしわの継ぎ・色の違う一節・上の当て板
