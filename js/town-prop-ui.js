@@ -17,7 +17,7 @@
  const info=mk('div','tpInfo'),to=mk('button','tpTo'),cr=mk('div','tpCr');to.type='button';to.className=cr.className='tpT';bar.insertBefore(info,bar.firstChild);ui.append(to,cr);
  const NM={s:'小',m:'中',l:'大'},m2=o=>Math.round(o.l*o.w)+'㎡',own=()=>BA.T.filter(p=>p.c===U.c.name),sale=()=>tpSale(U.c.name),t1=v=>Math.round(v*10)/10;
  const has=(n,b)=>{const d=PX.prop.size[n];return['寝床'+(b!=null?b:d[3]),'倉庫'+d[4]+'t',d[5]?'店番':'',n==='l'?`車両${PX.prop.cars}台`:''].filter(Boolean).join('・');};
- const title=o=>(o.tp?tpDone(o)?'':'直している ':o.r?'廃屋・':'')+NM[o.n]+' '+m2(o);
+ const title=o=>(o.tp?tpDone(o)?'':'直している ':o.r?'廃屋・':'')+NM[o.n]+' '+m2(o)+(typeof smAt==='function'&&smAt(o.id)?'　'+SHM.name[smAt(o.id).k]+'の見本':'');
  const idOf=o=>o.tp?o.b||tpTag(o.y,o.l,o.w):tpTag(o.y,o.l,o.w)+(o.r?':r':'');
  /* ---- 開く・閉じる ---- */
  function open(c){if(BU.on||!DRIVE.on||TC.on||CB.on)return;closeCity();BU.on=true;BU.step='town';BU.b=BU.tp=null;BU.D=[];BU.hist=[];BU.sel=BU.line=null;U.c=c;U.sel=U.pick=null;U.buy=false;U.ready=false;VEH.v=0;driving=false;DPAD.clear();document.body.classList.add('basing');ui.classList.remove('look');ui.classList.add('twn');if(innerWidth>700)BU.sideOn(true);ui.style.display='block';

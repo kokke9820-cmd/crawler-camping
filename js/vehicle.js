@@ -1517,9 +1517,9 @@ function bkMirror(B){const M=JSON.parse(JSON.stringify(B));M.o[2]=r3(W-B.o[2]);M
 function bkSame(A,B){return A.s===B.s&&Math.hypot(A.o[0]-B.o[0],A.o[1]-B.o[1],A.o[2]-B.o[2])<0.05&&Math.hypot(A.n[0]-B.n[0],A.n[1]-B.n[1],A.n[2]-B.n[2])<0.05;}
 function bkTap(x,y){if(!editable()){toast('改造は都市の中でだけできます');return;}
   if(tool==='blkAdd'){const h=bkHit(x,y);if(!h){toast('車両の壁・屋根・ブロックの面をタップしてください');return;}
-    pushHist();if(!Array.isArray(CFG.bk))CFG.bk=[];const B=bkMake(h.P,h.n);CFG.bk.push(B);let two=false;
+    pushHist();if(!Array.isArray(CFG.bk))CFG.bk=[];const B=bkMake(h.P,h.n);CFG.bk.push(B);const fcx=typeof bgFaceSwap==='function'?bgFaceSwap(B):0;let two=false;
     if(BKS.mir){const M=bkMirror(B);if(!bkSame(M,B)){CFG.bk.push(M);two=true;}}
-    if(CFG.bk.length>400)CFG.bk.splice(0,CFG.bk.length-400);changed(true);toast(`「${BKT[B.s].n}」を${two?'左右に':''}貼りました（横${B.a}×縦${B.b}×厚み${B.h}m）`);return;}
+    if(CFG.bk.length>400)CFG.bk.splice(0,CFG.bk.length-400);changed(true);toast(`「${BKT[B.s].n}」を${two?'左右に':''}貼りました（横${B.a}×縦${B.b}×厚み${B.h}m）${fcx?`。同じ所にあった前の部品${fcx}個と入れ替えました（「戻す」で戻せます）`:''}`);return;}
   const h=bkPick(x,y);if(!h){toast('ブロックをタップしてください');return;}const B=CFG.bk[h.k];pushHist();
   const mi=BKS.mir?CFG.bk.findIndex((o,k)=>k!==h.k&&bkSame(o,bkMirror(B))):-1;const ks=[h.k].concat(mi>=0?[mi]:[]);
   if(tool==='blkDel'){CFG.bk=CFG.bk.filter((o,k)=>!ks.includes(k));toast('ブロックを外しました');}
@@ -1566,7 +1566,7 @@ function drawVehBody(sky,t,main){
   {let ui=0;for(const R of TKV)for(const U of R.units){const GX=GTR(R),GTm=m=>GX===MODEL_ID?m:M4.mul(GX,m),sp=U.spr;drawMesh(GM['spr'+(!CBREC&&trkLod(R)&&trkFar(sp.x,sp.y,R.zc)?'F':'')+R.s],GTm(M4.mul(M4.tr(sp.x,sp.y,R.zc),M4.mul(SZ((R.tw||CFG.tw)/CFG.tw),M4.rz(phases[ui++])))),{paint:pv(R.T&&R.T.pc)});}}
   // ---- 車体 ----
   VT.on=true;VT.bob=driving?(Math.sin(t*9)*0.025+Math.sin(t*3.1)*0.02)*TN.drvH:0;if(legMode())VT.bob+=legOffUpdate();
-  if(DRIVE.on){VT.rx=STATS.roll+VEH.roll;VT.rz=STATS.pitch+VEH.pitch;}else if(mode==='out'&&editMode==='view'&&!legMode()){VT.rx=STATS.roll;VT.rz=STATS.pitch;}else{VT.rx=0;VT.rz=0;}
+  if(DRIVE.on){VT.rx=STATS.roll+VEH.roll;VT.rz=STATS.pitch+VEH.pitch+bjNose();}else if(mode==='out'&&editMode==='view'&&!legMode()){VT.rx=STATS.roll;VT.rz=STATS.pitch;}else{VT.rx=0;VT.rz=0;}
   if(legMode()&&GGF)GGF=ggMake(VEH,VT.rz,VT.rx,typeof mudSink==='function'?mudSink():0); // 荷の偏りの傾きも入れた面から測る
   const VM=vehMatrix();
   // 降着（作者の希望）：脚のときはエンジンなど車体の下の物も車体と一緒に上下させる
@@ -1770,7 +1770,7 @@ function calcStats(){
   const bigLoad=cranes?big:0,full=(bigLoad*CAPX.box+small*CAPX.small+bulk+liquid*0.9+radCap);
   const cargo={radCap,bulk:Math.round(bulk*10)/10,liquid:Math.round(liquid*100)/100,drills,outr,hoppers,mineRate,arms,armDig,bag:ltFrame()?.2:1,big:Math.round(big*10)/10,small:Math.round(small*10)/10,cranes,lift,rate:Math.round(rate*10)/10,loadMin:(cranes?Math.round((big*4+small)/Math.max(0.5,rate)):Math.round(small*3))+Math.round(bulk*(hoppers?0.4:cranes?1.2:3)+liquid*3),fullWt:Math.round(full*10)/10};
   // 重心は上のもとの数字のまま。車両の重さは WTK の割合を掛けた物（細い骨組みの二輪・トライクは、もとから軽いのでそのまま）
-  const K=WTK,szN=L*W*.5+rooms+balc*.3+(Array.isArray(CFG.bk)?CFG.bk.reduce((a,b)=>a+Math.abs((b.a||0)*(b.b||0)*(b.h||0)),0)*K.bk:0),wSz=ltFrame()?wBase+wRm+wDk:K.size*Math.pow(szN,K.pow),wReal=ltFrame()?wt:wSz+wIt*K.item+(wt-wBase-wRm-wDk-wIt)*K.arm;
+  const K=WTK,szN=L*W*.5+rooms+balc*.3+(Array.isArray(CFG.bk)?CFG.bk.reduce((a,b)=>a+Math.abs((b.a||0)*(b.b||0)*(b.h||0)),0)*K.bk:0),wSz=ltFrame()?wBase+wRm+wDk:K.size*Math.pow(szN,K.pow),wReal=ltFrame()?wt+(bgOn()?bgBkT():0)/* バギーに付けた部品（js/buggy-parts.js） */:wSz+wIt*K.item+(wt-wBase-wRm-wDk-wIt)*K.arm;
   STATS={cargo,fire,defense,armF,weight:wReal,wSz,szN,cx,cz,nx,nz,pitch:-nx*0.09,roll:nz*0.12,sup,dem,cf,beds,has,rooms,balc,floors,unreach};
 }
 const LVNAME=k=>k>=MAXLV?'屋上':(k+1)+'F';
@@ -2156,10 +2156,10 @@ function buildPalette(){
     pal.querySelectorAll('[data-legn]').forEach(b=>b.onclick=()=>setLeg(g=>{g.n=+b.dataset.legn;g.P=null;},`脚を ${b.dataset.legn}本にしました`));
     pal.querySelectorAll('[data-legl]').forEach(b=>b.onclick=()=>{const [i,k]=b.dataset.legl.split(':').map(Number);setLeg(g=>{g.L=g.L.slice();g.L[i]=k;},`${['太もも','すね','足先'][i]}を「${LEGLENL[k]}」にしました`);});}
   pal.querySelectorAll('[data-trk]').forEach(b=>b.onclick=()=>{if((CFG.trk||'std')===b.dataset.trk)return;pushHist();CFG.trk=b.dataset.trk;changed(true);buildPalette();toast(`履帯を「${TRK[CFG.trk].n}」の形にしました（見た目だけの違いです）`);});
-  pal.querySelectorAll('[data-nose]').forEach(b=>b.onclick=()=>{pushHist();offClear('N');CFG.nose=b.dataset.nose;changed(true);buildPalette();toast(`バンパーを「${NOSES[CFG.nose]}」にしました`);});
+  pal.querySelectorAll('[data-nose]').forEach(b=>b.onclick=()=>{pushHist();offClear('N');CFG.nose=b.dataset.nose;const bgx=bgOn()?bgSwap('N'):0;changed(true);buildPalette();toast(`バンパーを「${NOSES[CFG.nose]}」にしました${bgx?`。重なる前の守りなど${bgx}個を外しました（「戻す」で戻せます）`:''}`);});
   pal.querySelectorAll('[data-cabf]').forEach(b=>b.onclick=()=>{CABFSEL=b.dataset.cabf;pickTool('cabfSet');buildPalette();toast(`「${CABFS[CABFSEL]}」を選びました。付けたい操縦室をタップしてください（操縦室ごとに別の形にできます）`);});
   pal.querySelectorAll('[data-cabfall]').forEach(b=>b.onclick=()=>{const cs=items.filter(o=>ITEMS[o.t]&&ITEMS[o.t].cockpit);pushHist();CFG.cabf=CABFSEL;cs.forEach(o=>delete o.cf);changed(true);buildPalette();toast(`すべての操縦室（${cs.length}室）の正面を「${CABFS[CABFSEL]}」にしました`);});
-  pal.querySelectorAll('[data-rear]').forEach(b=>b.onclick=()=>{pushHist();CFG.rear=b.dataset.rear;if(!accOn('grille')){CFG.acc=Object.assign({},CFG.acc);CFG.acc.grille=true;}changed(true);buildPalette();toast(`後部を「${REARS[CFG.rear]}」にしました`);});
+  pal.querySelectorAll('[data-rear]').forEach(b=>b.onclick=()=>{pushHist();CFG.rear=b.dataset.rear;const bgx=bgOn()?bgSwap('R'):0;if(!accOn('grille')){CFG.acc=Object.assign({},CFG.acc);CFG.acc.grille=true;}changed(true);buildPalette();toast(`後部を「${REARS[CFG.rear]}」にしました${bgx?`。重なる後ろの部品${bgx}個を外しました（「戻す」で戻せます）`:''}`);});
   {const e=document.getElementById('bDW2');if(e)e.onclick=()=>{doorW=doorW%3+1;buildPalette();toast(`降車ハッチの幅を ${doorW}マスにしました`);};}
   pal.querySelectorAll('[data-acc]').forEach(b=>b.onclick=()=>{pushHist();const k=b.dataset.acc;offClear({boxes:'X',pipes:'P',marker:'M',lights:'L',ant:'A'}[k]);if(k==='glacis')CFG.glacis=CFG.glacis!==true;else if(k==='marker')CFG.marker=CFG.marker===false;else{CFG.acc=Object.assign({},CFG.acc);CFG.acc[k]=!accOn(k);}
     syncCfgUI();changed(true);buildPalette();const n=ACCS.find(x=>x[0]===k)[1];const on=k==='glacis'?CFG.glacis===true:k==='marker'?CFG.marker!==false:accOn(k);toast(`「${n}」を${on?'付けました':'外しました'}`);});
@@ -2652,7 +2652,7 @@ const fuelCan=()=>{let n=0;ARM.forEach(m=>m.forEach(v=>{if(v.st==='jerry')n++;})
 const fuelCap=()=>{const E=engList().reduce((a,e)=>a+ENGINES[e.t].tank,0);return Math.round((E+(E&&typeof PX!=='undefined'?fuelCan()*PX.refine.can:0))*1000)/1000;};
 // 重油の機関は、重油がなければ原油をそのまま燃やす
 const engKey=e=>{const f=ENGINES[e.t].fuel;return f==='heavy'&&!((INV.heavy||0)>.0005)?'oil':f;};
-const engFueled=e=>{const f=engKey(e);return f==='none'||(INV[f]||0)>0.0005;};
+const engFueled=e=>{const f=engKey(e);return BUILDMODE||f==='none'||(INV[f]||0)>0.0005;};
 let motPow=()=>1; // 中身は js/fuel.js が入れる
 const enginePower=()=>engList().reduce((a,e)=>a+(engFueled(e)?ENGINES[e.t].hp*(e.t==='motor'?motPow():1):0),0); // 蓄電モーターは、電気が足りない分だけ力が落ちる（js/fuel.js）
 // 1時間に使う燃料(kL。放射性物質は t)：使った馬力＋空回しの分
@@ -2663,7 +2663,7 @@ function vehSpeed(extra){const P=enginePower(),wt=STATS.weight+(extra||0);if(P<=
   let v=Math.min(90,5.2*P/(wt+60))*(0.5+0.5*(VIS.v||0));if(wt>P*0.6)v*=0.5;return Math.max(2,v);}
 // 走った分と、止まっていても発電する分の燃料を使う
 // fr＝全部の馬力のうち使っている割合、h＝走った時間（どちらも js/drive.js の mvBurn から）。hours＝発電の分の時間
-function burnFuel(fr,h,hours){for(const e of engList()){const d=ENGINES[e.t];if(d.fuel==='none'||!engFueled(e))continue;const k=engKey(e),a=(h?engBurn(d,fr)*h:0)+(k==='fuel'||!hours?0:d.idle*hours);/* 燃料のエンジンの発電の分は、使った電気から計算する（js/fuel.js） */if(a>0){INV[k]=Math.max(0,(INV[k]||0)-a);}}}
+function burnFuel(fr,h,hours){if(BUILDMODE){INV.fuel=Math.max(INV.fuel||0,.3,fuelCap()*.5);return;}/* 自由制作には燃料を買う所がないので、切れないようにする */for(const e of engList()){const d=ENGINES[e.t];if(d.fuel==='none'||!engFueled(e))continue;const k=engKey(e),a=(h?engBurn(d,fr)*h:0)+(k==='fuel'||!hours?0:d.idle*hours);/* 燃料のエンジンの発電の分は、使った電気から計算する（js/fuel.js） */if(a>0){INV[k]=Math.max(0,(INV[k]||0)-a);}}}
 // 古い「機関室」は、その位置の床下のエンジンに置き換える。エンジンが1つも無い車両には標準の1基を付ける
 function engineMigrate(){let ch=false;if(!Array.isArray(CFG.engines)){CFG.engines=[];ch=true;
     if(!items.some(o=>o.t==='engine')){const t=L>=20?'v12':L>=11?'v8':'i6',d=ENGINES[t];CFG.engines.push({t,i:Math.max(0,Math.floor(L*0.25-d.w/2)),j:Math.floor(W/2-d.d/2),r:0});}}
@@ -3387,7 +3387,7 @@ function selWinRender(){const pal=document.getElementById('pal');if(!pal)return;
     aw.querySelector('.at').textContent='⚙ 調整：'+((TABL[palTab[editMode]]||palTab[editMode])||'');return;}
   if(!box){box=document.createElement('div');box.id='adjSel';ab.prepend(box);}
   const st=box.innerHTML?ab.scrollTop:0;box.innerHTML=selWinHtml();ab.classList.add('selm');aw.classList.add('selw');aw.style.display='flex';
-  const B=selbB();aw.querySelector('.at').textContent='⚙ 選んだ物：'+(B?(BKT[B.s]||{n:'ブロック'}).n:(()=>{const its=items.filter(o=>selSet.has(o.id));return its.length===1?ITEMS[its[0].t].name:its.length+'個';})());
+  const B=selbB();aw.querySelector('.at').textContent='⚙ 選んだ物：'+(B?(BKT[B.s]||{n:'ブロック'}).n+((BKT[B.s]||{}).dk?'（飾り）':''):(()=>{const its=items.filter(o=>selSet.has(o.id));return its.length===1?ITEMS[its[0].t].name:its.length+'個';})());
   const sp=document.getElementById('selp'),pin=document.getElementById('selpIn');if(sp&&pin&&sp.style.display!=='none'){[...sp.children].forEach(c=>{if(c.tagName==='SPAN'&&c===sp.firstElementChild)return;pin.appendChild(c);});sp.style.display='none';}
   selWinBind(box);ab.scrollTop=st;}
 {const _s=showSel;showSel=function(){_s();if(document.getElementById('adjBody'))selWinRender();};}
@@ -3651,7 +3651,7 @@ function roomHEdit(k,i0,i1,j0,j1,quiet){if(k>=MAXLV){toast('屋上には部屋�
   else if(n)toast(`部屋の高さを${RHN[v]}にしました（${n}マス）`);else toast(`もう${RHN[v]}です`);return n>0;}
 const RHBLOCK=new Set();
 // 壁の区切り（'i,j,d'）の高さ：両側のうち部屋の方の天井（2つとも部屋なら高い方）
-function edgeRH(k,key){if(!RHT[k]||!RHT[k].size)return CABH;const [i,j,d]=String(key).split(',').map(Number);let h=0;for(const [a,b] of[[i,j],d===0?[i+1,j]:[i,j+1]])if(isRoom(k,a,b))h=Math.max(h,roomH(k,a,b));return h||CABH;}
+function edgeRH(k,key){if(!(k===0&&bgOn()))if(!RHT[k]||!RHT[k].size)return CABH;const [i,j,d]=String(key).split(',').map(Number);let h=0;for(const [a,b] of[[i,j],d===0?[i+1,j]:[i,j+1]])if(isRoom(k,a,b))h=Math.max(h,roomH(k,a,b));return h||CABH;}
 function rhClean(){RHT.forEach((m,k)=>{for(const key of [...m.keys()]){const [i,j,d]=key.split(',').map(Number);if(d>=6?!(k===0&&hullAt(i,j)):!isRoom(k,i,j))m.delete(key);}});}
 {const _c=changed;changed=function(q){rhClean();return _c(q);};}
 function paintRect(){
@@ -4510,7 +4510,8 @@ function asRenderKeeps(){const el=document.getElementById('gKeeps');if(!el)retur
   }).catch(()=>{el.innerHTML='<div style="color:var(--dim);padding:6px 10px;font-size:13px">この端末では控えの保存場所が使えません</div>';});}
 // ---- 凹凸の追従（製造面の更新リストの7つ目 2026-12-18。作者が1B・2B・3Bを選択）----
 // GGF(x,z)：足回りの面（車体と一緒に傾いた地面の面）から見た、車両の中の位置 x,z の地面の高さ。運転中でなければ null
-let GGF=null;
+let bodyFit=()=>{}; // 車体の高さと傾きを地面に合わせる（js/drive.js が入れる）
+let GGF=null,bjNose=()=>0; // bjNose＝二脚が跳ぶときの、車体の前の上げ下げ（js/biped-jump.js が入れる）
 const SUSP={soft:{n:'柔らかい',k:1.45,r:2.4},std:{n:'ふつう',k:1,r:4},hard:{n:'固い',k:0.6,r:6.5}};
 function suspK(){return(SUSP[CFG.susp]||SUSP.std).k;}
 function suspR(){return(SUSP[CFG.susp]||SUSP.std).r;}
@@ -4926,7 +4927,7 @@ function tcEnd(){TC.on=false;TC.mv=null;tcPanel();const d=document.getElementByI
 // ---- 今の車両（大域の値）を調べて、5か所の装甲・耐久と武装・部品の一覧を作る ----
 function cbAnalyze(){
   let top=0;for(let k=0;k<NLV;k++)if(LV[k].some(v=>v===1||v===2))top=k;
-  const cl=effClear(),H=lvY(top)+LH*0.95;let hw=W/2+0.1;for(const R of (TK.rows||[]))hw=Math.max(hw,Math.abs(R.zc||0)+(R.tw||CFG.tw||0.7)/2);
+  const cl=effClear(),H=top===0&&bgOn()?bgDim().top+0.1:lvY(top)+LH*0.95;/* バギーは籠の高さまで（空の所に弾が当たらない） */let hw=W/2+0.1;for(const R of (TK.rows||[]))hw=Math.max(hw,Math.abs(R.zc||0)+(R.tw||CFG.tw||0.7)/2);
   if(tireMode&&tireMode())hw=Math.max(hw,W/2+1.2);if(legMode&&legMode())hw=Math.max(hw,W/2+1.5);
   const hl=L/2+0.5,Hb=Math.max(1,H-cl),fr=FRONT;
   const Z={};const area={F:2*hw*Hb,L:2*hl*Hb,R:2*hl*Hb,B:2*hw*Hb,T:4*hl*hw,GL:2*hl*Math.max(0.6,FY),GR:2*hl*Math.max(0.6,FY)};

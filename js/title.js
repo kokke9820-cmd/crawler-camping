@@ -9,6 +9,7 @@ window.GAMEREADY=new Promise(r=>GAMELOAD.ok=r); // 遊べるようになった�
    ・TFONTUSE＝ふだん使う番号。アドレスに ?font=1 を付けて開くと、画面の札で見くらべて選べる（選んだ字はその端末が覚える）
    ・t＝題名、b＝板と札。左から順に、端末にある字を使う。字のファイルを足すときは file:'font/名前.woff2' と書く（t と b の先頭に自動で入る） */
 const TFONT=[
+  {n:'古い看板の字',file:'font/wdxl-title.woff2',t:'"Hiragino Sans","Noto Sans JP","Yu Gothic UI",sans-serif'}, // WDXL Lubrifont JP N（作者が選んだ 2026-12-25）。使う433字だけ。足りない字は後ろの字で出る
   {n:'太いゴシック',t:'"Hiragino Sans","Noto Sans JP","Yu Gothic UI",sans-serif'},
   {n:'明朝',t:'"Hiragino Mincho ProN","Yu Mincho Demibold","Yu Mincho","Noto Serif CJK JP",serif'},
   {n:'丸ゴシック',t:'"Hiragino Maru Gothic ProN","JK丸ゴシック Medium","BIZ UDPGothic",sans-serif'},
@@ -18,7 +19,7 @@ const TFONTUSE=0;
 (function(){
   const $=id=>document.getElementById(id),T=$('title'),wait=ms=>new Promise(r=>setTimeout(r,ms)),raf=()=>new Promise(r=>{const t=setTimeout(r,120);requestAnimationFrame(()=>{clearTimeout(t);r();});});
   const get=k=>{try{return sessionStorage.getItem(k);}catch(e){return null;}},put=(k,v)=>{try{v==null?sessionStorage.removeItem(k):sessionStorage.setItem(k,v);}catch(e){}},has=k=>{try{return!!localStorage.getItem(k);}catch(e){return false;}};
-  const FK='crawlerTitleFont',fontSet=i=>{const f=TFONT[i]||TFONT[TFONTUSE];let t=f.t;if(f.file){const u='tfont'+i;if(!f.on){f.on=1;const x=new FontFace(u,`url(${f.file})`,{display:'swap'});document.fonts.add(x);x.load().catch(()=>{});}t=`"${u}",${t}`;}T.style.setProperty('--ft',t);T.style.setProperty('--fb',f.b||t);};
+  const FK='crawlerTitleFont',fontSet=i=>{const f=TFONT[i]||TFONT[TFONTUSE];let t=f.t;if(f.file){const u='tfont'+i;if(!f.on){f.on=1;const x=new FontFace(u,`url(${f.file})`,{display:'block'});document.fonts.add(x);x.load().catch(()=>{});}t=`"${u}",${t}`;if(!f.b)f.b=t;}T.style.setProperty('--ft',t);T.style.setProperty('--fb',f.b||t);};
   let fi=TFONTUSE;try{const v=localStorage.getItem(FK);if(v!=null&&TFONT[+v])fi=+v;}catch(e){}fontSet(fi);
   document.body.classList.add('titling');
   const Q=new URLSearchParams(location.search),FILES=[...$('gameFiles').content.querySelectorAll('script[src]')].map(s=>s.getAttribute('src')).filter(s=>!s.includes('js/debug.js')||Q.get('debug')==='1');
@@ -53,10 +54,10 @@ const TFONTUSE=0;
   const J=k=>{try{return JSON.parse(localStorage.getItem(k)||'null');}catch(e){return null;}};
   const paint=(src,host,sun)=>new Promise(r=>{const im=new Image();im.onerror=()=>r(null);im.onload=()=>{const w=im.width,h=im.height>>1,c=document.createElement('canvas');if(!w||!h)return r(null);c.width=w;c.height=h;const g=c.getContext('2d');
       g.drawImage(im,0,h,w,h,0,0,w,h);const m=g.getImageData(0,0,w,h),d=m.data;g.drawImage(im,0,0,w,h,0,0,w,h);const q=g.getImageData(0,0,w,h),e=q.data;
-      for(let i=0;i<e.length;i+=4){if(sun){const x=(i/4%w)/w,y=(i/4/w|0)/h,k=(.62+.5*x)*(1.06-.34*y);e[i]*=k*1.08;e[i+1]*=k*.93;e[i+2]*=k*.76;}e[i+3]=d[i];}// 夕方の光：右から当たり、下ほど暗い
+      for(let i=0;i<e.length;i+=4){if(sun){const x=(i/4%w)/w,y=(i/4/w|0)/h,k=(.62+.5*x)*(1.06-.34*y);const n=.46,g=Math.max(0,x-.5)*.5;e[i]=e[i]*k*1.05*n+24+60*g;e[i+1]=e[i+1]*k*.95*n+10+38*g;e[i+2]=e[i+2]*k*.8*n+5+16*g;}e[i+3]=d[i];}// 砂ぼこりの逆光：暗い影になり、右の端だけ明るい
       g.putImageData(q,0,0);c.setAttribute('aria-hidden','true');host.append(c);r(c);};im.src=src;});
   const save=has('crawlerFortress_v2'),card=J('crawlerCard')||{},old=J('crawlerOldTrip');
-  paint(save&&card.img||'img/title/car0.jpg',$('tCar'),true).then(c=>{if(!c)return;const s=document.createElement('i');s.className='sd';$('tCar').prepend(s);const f=()=>{const k=Math.min(c.clientWidth/c.width,c.clientHeight/c.height)*c.width;s.style.width=k*1.08+'px';s.style.height=k*.25+'px';s.style.bottom=k*.055+'px';};f();addEventListener('resize',f);});
+  paint(save&&card.img||'img/title/car0.jpg',$('tCar'),true);
   const wh=J('crawlerWhere');if(save&&wh&&wh.place){const m=wh.min%1440,z=v=>String(v|0).padStart(2,'0');$('tTown').innerHTML='<span></span><time></time>';$('tTown').children[0].textContent=wh.place;$('tTown').children[1].textContent=z(m/60)+':'+z(m%60);$('tTown').hidden=false;}
   $('tMenu').addEventListener('click',e=>{const b=e.target.closest('.bd');if(b&&!going){for(const x of T.querySelectorAll('.pk'))x.classList.remove('pk');b.classList.add('pk');}},true);
   if(save)$('tPlay').hidden=false;else $('tNew').classList.add('top'); // 続ける旅がないときは「始める」がいちばん大きい板になる

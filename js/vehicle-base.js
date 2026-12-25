@@ -1103,7 +1103,7 @@ const isFrontEdge=(i,d)=>d===0&&i===(FRONT>0?L-1:-1);
 const isGlacisEdge=(k,i,j,d)=>CFG.glacis===true&&k===0&&isFrontEdge(i,d)&&isRoom(0,frontCell(),j);
 function edgeWhy(k,i,j,d,t){const [[a,b],[c,e]]=edgeCells(i,j,d);const s1=surf(k,a,b),s2=surf(k,c,e);
   if(t==='wall')return s1===1&&s2===1?'':'仕切り壁は、部屋と部屋の境に置きます';
-  if(t==='window'){if(s1!==1&&s2!==1)return'窓は、部屋の壁（外壁か仕切り）に置きます';if(isGlacisEdge(k,i,j,d))return'1階の前面には、操縦用の窓がもとからあります';return'';}
+  if(t==='window'){if(s1!==1&&s2!==1)return'窓は、部屋の壁（外壁か仕切り）に置きます';if(k===0&&s1!==s2&&bgOn())return'バギーの籠には壁が無いので、窓は付きません。「バギーの屋根と窓」のガラスや金網の風よけを使ってください';if(isGlacisEdge(k,i,j,d))return'1階の前面には、操縦用の窓がもとからあります';return'';}
   if(s1===1&&s2===1)return'';if((s1===1&&(s2===2||s2===3))||(s2===1&&(s1===2||s1===3)))return'';
   return'扉は、部屋と部屋の境か、部屋と外（バルコニー・甲板）の境に置きます';}
 const sideClass=(k,i,j,d)=>{const [[a,b],[c,e]]=edgeCells(i,j,d);return(surf(k,a,b)===1?'R':'O')+(surf(k,c,e)===1?'R':'O')};
@@ -2678,10 +2678,12 @@ function buildVehicle0(){
       if(k>0&&s&&!hole){if(s===3&&!fm)G.nw.push(boxPart(x0,y0-SLAB,z0,x0+1,y0,z0+1,CABT,{top:ROOF}));else G.nw.push(floorPart(k,i,j,s,y0-SLAB,y0,CABT));
         // 低い部屋の上に床（部屋・デッキ）があるときは、低い天井から上の床までを車体で埋める
         if(_gap>0&&s!==3){const ex=(a,b)=>isRoom(k-1,a,b)?0:0.14;G.nw.push(boxPart(x0-ex(i-1,j),y0-SLAB-_gap,z0-ex(i,j-1),x0+1+ex(i+1,j),y0-SLAB,z0+1+ex(i,j+1),CAB,{top:CABT}));}}
-      if(s===1){const _h=roomH(k,i,j),_w0=G.wf.length,_d0=DP.length;for(const [dx,dz] of DIR4){if(isRoom(k,i+dx,j+dz))continue;const g=edgeGeo(i,j,dx,dz);
+      if(s===1){const _h=roomH(k,i,j),_w0=G.wf.length,_d0=DP.length,bgWf=[];for(const [dx,dz] of DIR4){if(isRoom(k,i+dx,j+dz))continue;const g=edgeGeo(i,j,dx,dz);
           const e=edgeAt(k,i,j,i+dx,j+dz);if(e&&e.t==='door'){if(!e.m)doorDesign(G.wf,spanG(g,e.w||1),y0,e.st,'full',null,DP,k+':'+ekey(i,j,i+dx,j+dz));}
-          else if(!bg||k){const sk_=SKIN[k].get(ekey(i,j,i+dx,j+dz));extWall(G.wf,i,j,k,g,R,winAt(k,i,j,i+dx,j+dz),sk_);if(sk_&&(sk_.ws||sk_.wa))wallShapeAt(G.wf,k,i,j,dx,dz,g,sk_);}}
+          else if(!bg||k){const sk_=SKIN[k].get(ekey(i,j,i+dx,j+dz));extWall(G.wf,i,j,k,g,R,winAt(k,i,j,i+dx,j+dz),sk_);if(sk_&&(sk_.ws||sk_.wa))wallShapeAt(G.wf,k,i,j,dx,dz,g,sk_);}
+          else{const kk_=ekey(i,j,i+dx,j+dz),sk_=SKIN[0].get(kk_);if(sk_&&(sk_.ws||sk_.wa)){const q0=G.wf.length;wallShapeAt(G.wf,k,i,j,dx,dz,g,sk_);bgWf.push([kk_,G.wf.splice(q0)]);}}}
         ySquash(G.wf,_w0,y0,_h);dpSquash(DP,_d0,y0,_h);
+        for(const [kk_,P_] of bgWf){bgWallFit(P_,0,armGeo(0,kk_),'room',CABH,.14);G.wf.push(...P_);} // バギー：壁の部品を籠の面に
         for(const [dx,dz] of[[1,0],[0,1]]){if(!isRoom(k,i+dx,j+dz))continue;const e=edgeAt(k,i,j,i+dx,j+dz);const g=edgeGeo(i,j,dx,dz);const _nh=roomH(k,i+dx,j+dz),_hm=Math.min(_h,_nh),_p0=G.pf.length,_d1=DP.length;
           if(e){if(e.t==='door'){if(!e.m)doorDesign(G.pf,spanG(g,e.w||1),y0,e.st,'full',[-0.07,0.07],DP,k+':'+ekey(i,j,i+dx,j+dz));}else if(e.t==='wall'&&e.st&&WALLSTYLES[e.st])wallStyle(G.pf,g,y0,CABH,e.st);else partWall(G.pf,g,y0,CABH,e.t==='window'?e.st:null);}
           if(e&&e.fx&&e.t==='wall')edgeFx(G.pf,_p0,g,y0,e.fx);
@@ -2701,8 +2703,8 @@ function buildVehicle0(){
   for(let k=0;k<NLV;k++){afloorMasses(k,lv[k].nw);horoParts(k,lv[k].nw);}
   roofShapesAll(lv);   // 屋根の形（形状の多様性）
   // 増加装甲
-  ARM.forEach((m,k)=>m.forEach((v,key)=>{const a=lv[k].wf.length,b=lv[k].nw.length,c=base.length;armorAt(k,key,v,lv[k].wf,lv[k].nw,base,false);{const eh=edgeRH(k,key);if(eh<CABH){ySquash(lv[k].wf,a,lvY(k),eh);ySquash(lv[k].nw,b,lvY(k),eh);}}ARMPARTS.set(k+':'+key,lv[k].wf.slice(a).concat(lv[k].nw.slice(b),base.slice(c)));}));
-  armorCorners(lv,base);
+  ARM.forEach((m,k)=>m.forEach((v,key)=>{const a=lv[k].wf.length,b=lv[k].nw.length,c=base.length;armorAt(k,key,v,lv[k].wf,lv[k].nw,base,false);{const eh=edgeRH(k,key);if(eh<CABH){ySquash(lv[k].wf,a,lvY(k),eh);ySquash(lv[k].nw,b,lvY(k),eh);}}if(bg&&k===0)bgArmFit(key,v,lv[0].wf,a,lv[0].nw,b,base,c);ARMPARTS.set(k+':'+key,lv[k].wf.slice(a).concat(lv[k].nw.slice(b),base.slice(c)));}));
+  if(!bg)armorCorners(lv,base);
   attachAll(lv,base);
   // 車台の側面の塗装・デザイン
   SKIN[0].forEach((v,key)=>{const A=armGeo(0,key);if(!A||!A.hull)return;withCol(v.col,()=>{const c=v.body==='camo'?shadeHex(HULL,0.85):HULL;const o=A.hoff;
@@ -2742,13 +2744,14 @@ function buildVehicle0(){
 function buildCutWalls(key){
   const k=curLv,out=[],CP=[];
   if(k<MAXLV){const y0=lvY(k);
-    for(let j=0;j<W;j++)for(let i=0;i<L;i++){if(surf(k,i,j)!==1)continue;const _h=planView?CABH:roomH(k,i,j),_o0=out.length,_c0=CP.length;
+    for(let j=0;j<W;j++)for(let i=0;i<L;i++){if(surf(k,i,j)!==1)continue;const _h=planView?CABH:roomH(k,i,j),_o0=out.length,_c0=CP.length,bgA=[];
       for(const [dx,dz] of DIR4){if(isRoom(k,i+dx,j+dz))continue;const g=edgeGeo(i,j,dx,dz);
         const e=edgeAt(k,i,j,i+dx,j+dz);const sg=e&&e.t==='door'?spanG(g,e.w||1):g;
         const cx=(sg.a[0]+sg.b[0])/2,cz=(sg.a[1]+sg.b[1])/2;const far=!planView&&(eye[0]-cx)*g.n[0]+(eye[2]-cz)*g.n[2]<0;
         if(e&&e.t==='door'){if(!e.m)doorDesign(out,sg,y0,e.st,far?'full':'low',null,CP,k+':'+ekey(i,j,i+dx,j+dz));continue;}
         if(k||!bgOn())cutWall(out,i,j,k,g,far,winAt(k,i,j,i+dx,j+dz));
-        const ak=ekey(i,j,i+dx,j+dz),a=ARM[k].get(ak);if(a)armorAt(k,ak,a,out,[],[],!far);}
+        const ak=ekey(i,j,i+dx,j+dz),a=ARM[k].get(ak);if(a){const o1=out.length;armorAt(k,ak,a,out,[],[],!far);if(!k&&bgOn())bgA.push([ak,a,out.splice(o1)]);}}
+      for(const [ak,a,P] of bgA){bgArmFit(ak,a,P,0,[],0,[],0,CABH);out.push(...P);}
       ySquash(out,_o0,y0,_h);dpSquash(CP,_c0,y0,_h);
       // 部屋どうしの仕切り壁・扉・窓（外壁と同じ高さ。真上の視点では低く）
       for(const [dx,dz] of[[1,0],[0,1]]){if(!isRoom(k,i+dx,j+dz))continue;const e=edgeAt(k,i,j,i+dx,j+dz);const g=edgeGeo(i,j,dx,dz);
@@ -3786,16 +3789,16 @@ function attWhy(k,i,j,d){const [[a,b],[c,e]]=edgeCells(i,j,d);const s1=surf(k,a,
   if(!room&&!deck&&!hull)return'後付け装置は、外壁・装甲・甲板の縁・車台の側面に付けます';return'';}
 // 取り付け面の座標系：S＝面に沿う（傾いた装甲なら傾く）、H＝水平（灯りの向き）
 function attFrame(k,key,band){const A=armGeo(k,key);if(!A)return null;const g=A.g,y0=lvY(k),cl=effClear();
-  const room=A.room,deck=A.deck,hullOnly=!room&&!deck;
+  const room=A.room,deck=A.deck,hullOnly=!room&&!deck,bgh=k===0&&bgOn()?bgAttHit(key,band,A):null;
   const y=hullOnly?{top:FY-0.16,mid:(cl+FY)/2,low:cl+0.16}[band]:room?{top:y0+CABH-0.3,mid:y0+1.25,low:y0+0.42}[band]:{top:y0+0.92,mid:y0+0.6,low:y0+0.22}[band];
   const n0=[g.n[0],0,g.n[2]],e=norm([g.b[0]-g.a[0],0,g.b[1]-g.a[1]]);const tm=band==='mid'?0.5:band==='top'?0.5:0.5;
   const mid=[g.a[0]+(g.b[0]-g.a[0])*tm,y,g.a[1]+(g.b[1]-g.a[1])*tm];
   const parts=ARMPARTS.get(k+':'+key)||[];const O=v3.add(mid,v3.mul(n0,4)),D=v3.mul(n0,-1);
-  let hit=parts.length?rayHit(parts,O,D):null;let o,n;
+  let hit=bgh||(parts.length?rayHit(parts,O,D):null);let o,n;
   if(hit&&hit.t<4.0){o=hit.P;n=norm(hit.n);if(v3.dot(n,n0)<0.05)n=n0;}
   else{const off=room?0.142:hullOnly?A.hoff+0.005:0.005;o=v3.add(mid,v3.mul(n0,off));n=n0;}
   let u=v3.sub([0,1,0],v3.mul(n,n[1]));if(Math.hypot(...u)<0.2)u=v3.cross(n,e);u=norm(u);let t=norm(v3.cross(u,n));if(v3.dot(t,e)<0)t=v3.mul(t,-1);
-  return{S:mkFrame(o,t,u,n),H:mkFrame(o,e,[0,1,0],n0),room,deck,hullOnly};}
+  return{S:mkFrame(o,t,u,n),H:mkFrame(o,e,[0,1,0],n0),room,deck,hullOnly,bgh};}
 // 1か所ぶんの装置を作る（S・H は座標系、lc は灯りの色）
 function attBuild(out,ty,S,H,lc){const dark='#2a2a28',mid='#3a3a36',body=shadeHex(CAB,0.82),col=lcHex(lc||(ATTS[ty]||{}).lc);const lit=mixHex(col,'#ffffff',0.25);
   const P=p=>{out.push(p);return p;};const beam=(p,g)=>{p.beam=H.n;p.gc=hx(col).join(',');p.glow=g||0.9;return p;};
@@ -3837,7 +3840,7 @@ function attBuild(out,ty,S,H,lc){const dark='#2a2a28',mid='#3a3a36',body=shadeHe
   else if(ty==='step'){for(const x of[-0.18,0.18])P(S.box(x-0.02,x+0.02,-0.1,0.02,0,0.18,dark));P(H.sub(0,0,0).box(-0.22,0.22,-0.1,-0.07,0.05,0.2,'#8a8e90'));for(let q=0;q<4;q++)P(H.box(-0.2+q*0.13,-0.18+q*0.13,-0.07,-0.065,0.06,0.19,'#5a5e60'));}
 }
 function attachAll(lv,base){ATT.forEach((m,k)=>m.forEach((v,key)=>{for(const band of['top','mid','low']){const a=v[band];if(!a||!ATTS[a.t])continue;const F=attFrame(k,key,band);if(!F)continue;
-  const out=F.hullOnly?base:F.room?lv[k].wf:lv[k].nw;const n0=out.length;attBuild(out,a.t,F.S,F.H,a.lc);if(F.room){const eh=edgeRH(k,key);if(eh<CABH)ySquash(out,n0,lvY(k),eh);}for(let q=n0;q<out.length;q++)out[q].att=1;const pc=wpcFor(k,key,attIsArm(a.t));if(pc)paintApply(out.slice(n0),pc);}}));}
+  const out=F.hullOnly?base:F.room?lv[k].wf:lv[k].nw;const n0=out.length;attBuild(out,a.t,F.S,F.H,a.lc);if(F.bgh){if(F.bgh.bar)bgKit(out).t(F.bgh.bar,.013);}else if(F.room){const eh=edgeRH(k,key);if(eh<CABH)ySquash(out,n0,lvY(k),eh);}for(let q=n0;q<out.length;q++)out[q].att=1;const pc=wpcFor(k,key,attIsArm(a.t));if(pc)paintApply(out.slice(n0),pc);}}));}
 /* ================= 窓・柵・外の装備の追加 ================= */
 Object.assign(WINSTYLES,{twin:'二連窓',tall:'縦長窓',louver:'鎧戸の窓',grille:'格子窓',porthole2:'二つ丸窓'});
 Object.assign(WSHAPE,{twin:{t:[0.1,0.9],y:[1.12,1.7],mull:1},tall:{t:[0.33,0.67],y:[0.72,2.02]},louver:{t:[0.2,0.8],y:[1.1,1.7]},grille:{t:[0.18,0.82],y:[1.08,1.72]},porthole2:{t:[0.14,0.86],y:[1.25,1.6]}});
