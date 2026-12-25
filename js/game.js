@@ -1345,14 +1345,15 @@ function driveStep(dt,last){const h0=VEH.h,[t0,s0]=driveInput();let t=t0,s=s0,q0
   const L2=L/2,gF=groundH(VEH.x+fx*L2,VEH.z+fz*L2),gB=groundH(VEH.x-fx*L2,VEH.z-fz*L2);const grade=(gF-gB)/L;
   if(last||VEH._rg==null)VEH._rg=mvRough(VEH.x,VEH.z);const mv=mvDrive(t,grade,VEH._rg,surfAt(VEH.x,VEH.z)),vmax=mv.vmax*TN.drvV;mvBurn(Math.abs(VEH.v)*dt,VEH.v,VEH._mv.d,VEH._rg,surfAt(VEH.x,VEH.z)); // 走りの仕組み（js/drive.js）
   if(VEH.tip){t=0;s=0;}
-  const br=!TC.on&&HELD.has('brake')&&!CITYUI.open;if(br)t=0; // ブレーキ（スペース）
-  const lk=mvLock(dt,s),tgt=t>=0?t*mvScrub(vmax,lk):t*vmax*0.45;{const spdUp=Math.abs(tgt)>Math.abs(VEH.v)&&tgt*VEH.v>=0,a=(spdUp?mv.acc*TN.drvA:mv.dec*TN.drvB*(br?TN.drvK:1))*dt;VEH.v+=clamp(tgt-VEH.v,-a,a);}
+  const br=!TC.on&&HELD.has('brake')&&!CITYUI.open;if(br)t=0;if(br||VEH.tip||DEP.busy)VEH.rb=VEH.rf=0;else[t,s]=mvBackInput(dt,t,s); // ブレーキ（スペース）
+  const lk=mvLock(dt,s),tgt=VEH.rb>0?-VEH.rbD*13*MVW:t>=0?t*mvScrub(vmax,lk):t*vmax*0.45;{const spdUp=Math.abs(tgt)>Math.abs(VEH.v)&&tgt*VEH.v>=0,a=(spdUp?mv.acc*TN.drvA:mv.dec*TN.drvB*(br?TN.drvK:1))*dt;VEH.v+=clamp(tgt-VEH.v,-a,a);}
   {const om=!mv.piv&&performance.now()-(VEH.jam||0)<900?Math.max(.22,mv.yaw(lk)):mv.yaw(lk);/* 曲がる速さ（js/drive.js の M.yaw） */const w=s*om*TN.drvT*(VEH.v<-0.2||(t<0&&VEH.v<=0.2)?-1:1),a=Math.max(.35,om)*TN.drvT*3.6*dt;VEH.om=(VEH.om||0)+clamp(w-(VEH.om||0),-a,a);if(VEH.tip)VEH.om=0;}const nh=VEH.h+VEH.om*dt; // 曲がり始めと終わりはなめらかに
   const nx=VEH.x+fx*VEH.v*dt,nz=VEH.z+fz*VEH.v*dt;
-  const mdir=Math.abs(VEH.v)>0.05?Math.sign(VEH.v):Math.sign(t),mb=VEH.tip?null:mobBlock(nx,nz,mdir);
-  let hit=mb?null:hitRock(nx,nz,nh);if(mb){mvJam(mdir);mobStuck(mb,Math.abs(VEH.v),mdir);VEH.h=nh;VEH.v=-mdir*Math.min(0.4,Math.abs(VEH.v)*0.2);}
+  const mdir=Math.abs(VEH.v)>0.05?Math.sign(VEH.v):Math.sign(t),gy=groundH(VEH.x,VEH.z);MVU=mvU();const mb=VEH.tip?null:mobBlock(nx,nz,mdir);
+  const hit=mb?null:hitRock(nx,nz,nh);if((mb&&mb.k!=='over'||hit)&&(t||Math.abs(VEH.v)>1)&&mvSlide(dt,nh,s,mdir,mb&&mb.k)){/* 止まらずに壁沿いへ流れた（js/drive.js） */if(hit&&hit.includes('（')){bumpT-=dt;if(bumpT<=0){toast(hit);bumpT=4;}}}
+  else if(mb){mvJam(mdir);mobStuck(mb,Math.abs(VEH.v),mdir);VEH.h=nh;VEH.v=-mdir*Math.min(0.4,Math.abs(VEH.v)*0.2);}
   else if(hit){const h2=hitRock(VEH.x,VEH.z,nh);if(!h2)VEH.h=nh;VEH.v*=-0.15;bumpT-=dt;if(bumpT<=0){toast(`${hit}にぶつかりました`);bumpT=2.5;}}
-  else{VEH.x=nx;VEH.z=nz;VEH.h=nh;}
+  else{VEH.x=nx;VEH.z=nz;VEH.h=nh;mvClimb(gy,groundH(nx,nz));}MVU=null;
   lwStrafe(dt,q0); // 4本以上の脚の平行移動（js/legwalk.js）
   // 地面に合わせた高さと傾き
   const ex=Math.cos(VEH.h),ez=Math.sin(VEH.h),hl=L/2,hw=W<3?Math.max(W/2,mobHalf()):W/2; // 細い車体は、足回りが着いている幅で横の傾きを見る
