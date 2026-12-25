@@ -1568,7 +1568,7 @@ function drawVehBody(sky,t,main){
   {let ui=0;for(const R of TKV)for(const U of R.units){const GX=GTR(R),GTm=m=>GX===MODEL_ID?m:M4.mul(GX,m),sp=U.spr;drawMesh(GM['spr'+(!CBREC&&trkLod(R)&&trkFar(sp.x,sp.y,R.zc)?'F':'')+R.s],GTm(M4.mul(M4.tr(sp.x,sp.y,R.zc),M4.mul(SZ((R.tw||CFG.tw)/CFG.tw),M4.rz(phases[ui++])))),{paint:pv(R.T&&R.T.pc)});}}
   // ---- 車体 ----
   VT.on=true;VT.bob=driving?(Math.sin(t*9)*0.025+Math.sin(t*3.1)*0.02)*TN.drvH:0;if(legMode())VT.bob+=legOffUpdate();
-  if(DRIVE.on){VT.rx=STATS.roll+VEH.roll;VT.rz=STATS.pitch+VEH.pitch+bjNose();}else if(mode==='out'&&editMode==='view'&&!legMode()){VT.rx=STATS.roll;VT.rz=STATS.pitch;}else{VT.rx=0;VT.rz=0;}
+  if(DRIVE.on){const q=rcTilt();VT.rx=STATS.roll+VEH.roll+q[1];VT.rz=STATS.pitch+VEH.pitch+bjNose()+q[0];}else if(mode==='out'&&editMode==='view'&&!legMode()){VT.rx=STATS.roll;VT.rz=STATS.pitch;}else{VT.rx=0;VT.rz=0;}
   if(legMode()&&GGF)GGF=ggMake(VEH,VT.rz,VT.rx,typeof mudSink==='function'?mudSink():0); // 荷の偏りの傾きも入れた面から測る
   const VM=vehMatrix();
   // 降着（作者の希望）：脚のときはエンジンなど車体の下の物も車体と一緒に上下させる
@@ -1818,6 +1818,7 @@ function renderSide(){
   <div class="row"><span>進む向き</span><b>${FRONT>0?'前向き':'後ろ向き（操縦室に合わせて逆走）'}</b></div>
   <div class="row"><span>視界</span><b>${Math.round(vis*100)}%${VIS.side?'（横向き）':''}</b></div><div class="bar"><i style="width:${Math.round(vis*100)}%;background:${vis<0.4?'#e05a4a':vis<0.7?'#f0a24a':'#6ac07a'}"></i></div>
   <div class="row"><span>火器管制</span><b>火器${s.fire.weapons}門・席の受け持ち ${s.fire.ctrl}門</b></div>${s.fire.weapons?`<div class="bar"><i style="width:${Math.round(s.fire.rate*100)}%;background:${s.fire.rate<1?'#f0a24a':'#6ac07a'}"></i></div>`:''}
+  ${RCX.side(s)}
   <div class="row"><span>火器管制の補正</span><b>${s.fire.bonus?'+'+s.fire.bonus+'%':'なし'}</b></div>
   <div class="row"><span>重心</span><b>${balTxt}</b></div>
   <canvas id="com" width="420" height="${Math.round(420*W/L*0.9)+28}"></canvas>
@@ -3315,7 +3316,7 @@ function selWinHtml(){const B=selbB();let h='';
     const od=ITEMS[one.t];
     if(od.turn)h+=`<div class="ahd">向き（いま ${((one.a||0)*15)%360}°）</div>`+SB('ya:1','⟲','左へ','15°')+SB('ya:23','⟳','右へ','15°')+SB('ya:6','⤺','左へ','90°')+SB('ya:18','⤻','右へ','90°')+SB('ya0','↺','元の向き','0°');
     if(od.cockpit)h+=CKUI.rows(one);   // 大きさ・席の数・正面の大きさ・塗装（js/cab-ui.js）
-    if(od.wsz)h+='<div class="ahd">大きさ</div>'+[1,2,3].map(z=>SB('wz:'+z,['▫','◻','⬜'][z-1],WSZN[z],null,(one.sz||1)===z)).join('');
+    if(od.wsz)h+='<div class="ahd">大きさ</div>'+[1,2,3].map(z=>SB('wz:'+z,['▫','◻','⬜'][z-1],WSZN[z],null,(one.sz||1)===z)).join('')+RCX.sel(one);
     if(elevOK(one)){const e=+one.el||0;h+=`<div class="ahd">${od.turn.fn?'腕の先の角度':'砲身の角度'}（上げ下げ）</div>`+SV('角度',(e>0?'+':'')+e+'°')+SB('el:5','▲','上げる','5°')+SB('el:-5','▼','下げる','5°')+SB('el0','↺','元の角度','0°');}}
   else h+=STEPROW()+`<div class="ahd">細かく動かす（${SELSTEP}mずつ・見た目だけ）</div>`+SB('f:1,0,0','↑','前へ',null)+SB('f:-1,0,0','↓','後ろへ',null)+SB('f:0,0,-1','←','左へ',null)+SB('f:0,0,1','→','右へ',null)+SB('f:0,1,0','⤒','高く',null)+SB('f:0,-1,0','⤓','低く',null)+SB('f0','↺','位置を戻す',null)
     +SCROW('sc',its[0].sc)+ROTROWS(null);
@@ -4524,7 +4525,7 @@ function asRenderKeeps(){const el=document.getElementById('gKeeps');if(!el)retur
 // ---- 凹凸の追従（製造面の更新リストの7つ目 2026-12-18。作者が1B・2B・3Bを選択）----
 // GGF(x,z)：足回りの面（車体と一緒に傾いた地面の面）から見た、車両の中の位置 x,z の地面の高さ。運転中でなければ null
 let bodyFit=()=>{}; // 車体の高さと傾きを地面に合わせる（js/drive.js が入れる）
-let GGF=null,bjNose=()=>0; // bjNose＝二脚が跳ぶときの、車体の前の上げ下げ（js/biped-jump.js が入れる）
+let GGF=null,bjNose=()=>0,rcTilt=()=>[0,0];const RCX={opp:()=>[0,0],step(){},sel:()=>'',side:()=>''}; // rcTilt・RCX＝砲の反動の揺れと案内（中身は js/recoil.js が入れる）。 bjNose＝二脚が跳ぶときの、車体の前の上げ下げ（js/biped-jump.js が入れる）
 const SUSP={soft:{n:'柔らかい',k:1.45,r:2.4},std:{n:'ふつう',k:1,r:4},hard:{n:'固い',k:0.6,r:6.5}};
 function suspK(){return(SUSP[CFG.susp]||SUSP.std).k;}
 function suspR(){return(SUSP[CFG.susp]||SUSP.std).r;}
@@ -5011,7 +5012,7 @@ function cbBuildOpp(src){
     GM.lv=[];for(let k=0;k<NLV;k++){GM.lv[k]={nw:fillMesh(mkMesh(),VS.lv[k].nw,{}),wf:fillMesh(mkMesh(),VS.lv[k].wf,{}),pf:fillMesh(mkMesh(),VS.lv[k].pf,{})};}
     panelMeshes(VS.dpan);GM.dpan=VS.dpan;for(const e of VS.rot||[])e.mesh=fillMesh(mkMesh(),e.parts,{});GM.rot=VS.rot||[];
     mode='out';editMode='view';
-    R=cbAnalyze();R.name=src.name;R.dmg={z:{},c:{}};
+    R=cbAnalyze();R.wt=STATS.weight;R.name=src.name;R.dmg={z:{},c:{}};
     // 履帯・タイヤ・脚が動いて見えるよう、動きの途中を何コマか記録しておき、相手が進んだ分だけコマを進めて描く（作者の指示 2026-12-18）
     const pVP=VPm;if(!VPm)VPm=M4.id();if(!MODEL_ID)MODEL_ID=M4.id();
     const lg=legMode(),tr=!lg&&tireMode(),N=12,sTr=travel,sLS=Object.assign({},LEGST),sDr=driving;let P=TK.p||0.19,cyc=1;
@@ -5075,7 +5076,7 @@ function cbStep(dt){const O=CB.opp;if(!O||!DRIVE.on)return;const me=cbMe();if(!m
     let pt=Math.atan((f-b)/(2*hl)),rl=-Math.atan((zp-zn)/(2*hw));
     if(O.lg){const lv=O.lev||0,ry=O.ry||1,mp=Math.max(0,Math.abs(pt)-Math.atan(ry/hl)),mr=Math.max(0,Math.abs(rl)-Math.atan(ry/hw));pt=Math.sign(pt)*Math.max(Math.abs(pt)*(1-lv),mp);rl=Math.sign(rl)*Math.max(Math.abs(rl)*(1-lv),mr);}
     const k=Math.min(1,dt*(O.sr||4));O.pt=(O.pt||0)+(pt-(O.pt||0))*k;O.rl=(O.rl||0)+(rl-(O.rl||0))*k;}
-  }
+  RCX.step(O,dt);}
   // 撃つ
   const OS={x:O.x,y:O.y,z:O.z,h:O.h},MS=cbMeS();
   if(CB.fire)cbShoot(me,MD,MS,CB.yaw,O,OD,OS,dt,true,STATS.fire&&STATS.fire.bonus);
@@ -5157,7 +5158,7 @@ function cbResolve(s,hit){const T=s.to,TD=T===CB.opp?T.dmg:cbD(CFG.dmg||(CFG.dmg
 
 // ---- 描く：相手の車両・弾・火花・煙 ----
 function cbDraw(sky){const O=CB.opp;if(!O||!O.ops)return;const WM=worldMatrix();
-  const OM=M4.mul(WM,M4.mul(M4.tr(O.x,O.y,O.z),M4.mul(M4.ry(-O.h),M4.mul(M4.rz((O.pt||0)+(O.cr?O.cr.px:0)),M4.rx(O.rl||0)))));
+  const OM=M4.mul(WM,M4.mul(M4.tr(O.x,O.y,O.z),M4.mul(M4.ry(-O.h),M4.mul(M4.rz((O.pt||0)+(O.cr?O.cr.px:0)+RCX.opp(O)[0]),M4.rx((O.rl||0)+RCX.opp(O)[1])))));
   setMainCommon(sky);useMain(sky.light,true);GHOSTA=1;const gls=[];const dOn=dmgSet(O,cbD(O.dmg),OM);
   // 凹凸の追従：相手の転輪・履帯の下側・タイヤも地面に沿わせる
   const pGG=GGF,gg=ggMake(O,O.pt||0,O.rl||0,0);GGF=gg;

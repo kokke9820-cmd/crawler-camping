@@ -210,8 +210,8 @@ const cbToW=(S,p)=>{const r=rotVec(p,-S.h);return[S.x+r[0],S.y+r[1],S.z+r[2]];};
 const cbToL=(S,p)=>rotVec([p[0]-S.x,p[1]-S.y,p[2]-S.z],S.h);
 const cbDirL=(S,d)=>rotVec(d,S.h),cbDirW=(S,d)=>rotVec(d,-S.h);
 let _cbVehSpeed=null;
-// 武装の数字を大きさで変える（大きいほど強いが、撃つ間隔は少し長い）
-const cbW=w=>{const s=w.sk-1,t=w.st;return{r:t.r*(1+0.2*s),d:t.d*(1+0.8*s),p:t.p*(1+0.4*s),f:t.f*(1-0.1*Math.min(3,s)),v:t.v,s:t.s,k:t.k};};
+// 武装の数字を大きさで変える。威力は大きさの倍率そのまま（中2倍・大3倍。反動も同じ。作者の指示 2026-12-25）。撃つ間隔は少し長い
+const cbW=w=>{const s=w.sk-1,t=w.st;return{r:t.r*(1+0.2*s),d:t.d*w.sk,p:t.p*(1+0.4*s),f:t.f*(1-0.1*Math.min(3,s)),v:t.v,s:t.s,k:t.k};};
 // 傷みの状態
 const cbD=D=>{D.z=D.z||{};D.c=D.c||{};for(const [o,a,b] of[['S','L','R'],['G','GL','GR']])if(D.z[o]){D.z[a]=(D.z[a]||0)+D.z[o]/2;D.z[b]=(D.z[b]||0)+D.z[o]/2;delete D.z[o];}return D;};
 const cbZf0=(V,D,z)=>Math.max(0,1-((D.z||{})[z]||0)/V.zones[z].hp);
