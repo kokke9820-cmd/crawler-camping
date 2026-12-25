@@ -64,7 +64,7 @@ const TFONTUSE=0;
   // 始めると今の旅は控えに移る（「控え」で戻せるので聞かない）。前の控えが消えるときだけ、取り消せないので確かめる
   $('tNew').onclick=()=>{if(!(save&&old))return go(null,'wipe');$('tAskMsg').innerHTML='今の旅は控えになります。<br>この控えの旅は消えます。<br>元に戻せません。';$('tMenu').hidden=true;$('tAsk').hidden=false;$('tNo').focus({preventScroll:true});};
   $('tYes').onclick=()=>{$('tAsk').hidden=true;$('tMenu').hidden=false;go(null,'wipe');};$('tNo').onclick=()=>{$('tAsk').hidden=true;$('tMenu').hidden=false;$('tNew').focus({preventScroll:true});};
-  if(old){$('tOld').hidden=false;$('tOld').onclick=()=>go(null,'swap');let oc=null;try{oc=JSON.parse(old.d.crawlerCard).img;}catch(e){}if(oc){paint(oc,$('tOld'));paint(oc,$('tAsk'));}}
+  if(old){T.classList.add('old');$('tOld').hidden=false;$('tOld').onclick=()=>go(null,'swap');let oc=null;try{oc=JSON.parse(old.d.crawlerCard).img;}catch(e){}if(oc){paint(oc,$('tOld'));paint(oc,$('tAsk'));}}
   if(Q.get('font')==='1'){const d=document.createElement('div');d.className='fp';d.innerHTML='<button aria-label="前の字">◀</button><span></span><button aria-label="次の字">▶</button>';T.append(d);const[a,z]=d.querySelectorAll('button'),mv=k=>{fi=(fi+k+TFONT.length)%TFONT.length;fontSet(fi);d.children[1].textContent=TFONT[fi].n;try{localStorage.setItem(FK,fi);}catch(e){}};mv(0);a.onclick=()=>mv(-1);z.onclick=()=>mv(1);}
   addEventListener('keydown',e=>{if(e.key==='Escape'&&!going&&!$('tAsk').hidden)$('tNo').click();});
   if(document.readyState==='complete')prefetch();else addEventListener('load',()=>setTimeout(prefetch,200),{once:true});
