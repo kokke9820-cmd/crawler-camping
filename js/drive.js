@@ -150,3 +150,19 @@ function mvSide(){const M=mvState(),f=STATS.cargo?STATS.cargo.fullWt:0,F=M.load,
   const m=VEH._mv,s=`${MVSF[m.c]}・坂 ${Math.round(m.d)}°（${Math.round(m.climb)}°まで）・凹凸 ${m.rough.toFixed(1)}m（${m.step.toFixed(1)}mまで）・出せる速さ ${m.v.toFixed(1)}km/h`;if(d.textContent!==s)d.textContent=s;};}
 // 起動のときに、足回りの重さを入れて数え直す
 afterLoad(()=>{calcStats();renderSide();});
+
+/* ---- 車体の高さと傾きを地面に合わせる（作者の指示 2026-12-25「先に車両の加速時の描写の問題を」） ----
+   ・前は速さに関係なく決まった早さで追いついていたので、速く走ると車体が地面から数m浮いたり、もぐったりして見えた
+   ・速いほど早く追いつかせ、ずれは足回りのばねが届く分（bodyTrav）までに収める。遅いときのやわらかい動きは前と同じ
+   ・倒れるかどうかは、前と同じ早さで追う傾き（VEH._sp・_sr）で決める。倒れやすさは変えない */
+let BTRC=null;
+function bodyTrav(){if(BTRC&&BTRC.st===STATS&&BTRC.s===CFG.susp)return BTRC.v;const k=suspK();let r=.45;try{if(legMode()){const R=lwRange(),m=clamp(Math.min(R.dn,R.up)*.5,.15,1.2);BTRC={st:STATS,s:CFG.susp,v:{dn:m,up:m}};return BTRC.v;}else if(tireMode()){const P=tirePts();if(P.length)r=P.reduce((a,q)=>a+q.R,0)/P.length;}}catch(e){}
+  const v={dn:clamp(r*.3*k,.08,.8),up:clamp(r*.22*k,.06,.6)};BTRC={st:STATS,s:CFG.susp,v};return v;}
+function bodyFit(dt,ty,pt,rl){const v=Math.abs(VEH.v),kr=Math.min(1,dt*(VEH.tip?1.6:suspR()*TN.drvS)),two=cyKind()==='two';
+  if(VEH.pitch!==VEH._vp||VEH.roll!==VEH._vr){VEH._sp=VEH.pitch;VEH._sr=VEH.roll;} // ほかの所で置き直されたとき
+  const p0=VEH.pitch,r0=VEH.roll;VEH.pitch=VEH._sp+=(pt-VEH._sp)*kr;VEH.roll=VEH._sr+=(rl-VEH._sr)*kr;mobTipCheck();
+  if(VEH.tip){VEH.y+=(ty-VEH.y)*Math.min(1,dt*6);VEH._vp=VEH.pitch;VEH._vr=VEH.roll;return;}
+  const T=bodyTrav(),q=v/Math.max(3,L*(legMode()?.8:.5)),k=Math.min(1,dt*Math.max(6,q)),a=Math.max(kr,Math.min(1,dt*q)),pm=Math.atan(T.dn/(L/2)),rm=Math.atan(T.dn/Math.max(1,W/2));
+  {const y=VEH.y+(ty-VEH.y)*k,c=clamp(y,ty-T.up,ty+T.dn);VEH.y=legMode()?y+(c-y)*Math.min(1,dt*25):c;} // 脚は、足先が伸び縮みして受けるので、少しだけ遅らせて段にならないようにする
+  VEH.pitch=clamp(p0+(pt-p0)*a,pt-pm,pt+pm);if(!two)VEH.roll=clamp(r0+(rl-r0)*a,rl-rm,rl+rm); // 二輪の左右は、曲がるときの傾き
+  VEH._vp=VEH.pitch;VEH._vr=VEH.roll;}
