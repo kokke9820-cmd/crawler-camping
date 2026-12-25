@@ -74,10 +74,10 @@ const KLZQ=20,klzMG=e=>10+14*smooth01((e-12)/24)-9*Math.sin(Math.PI*clamp(e/26,0
 function* klzMoatG(){if(KLZ.MT)return KLZ.MT;const P=yield*klzPlanG(),R=rng(612025),TAU=Math.PI*2,ro=t=>klzTab(KLZ.RO,t),ok=(t,m)=>klzGate(t,ro(t))>126+(m||0),B=[],S=[],V=[],C=[],L=[],wB=[11,11,8.5,8.5],df=(a,b)=>Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)));
   // 脇道の先に大きな橋12本、そのあいだに小さな橋8本。石造りと鉄橋を交互に
   let k=0;const LA=P.LK.slice().sort((a,b)=>a-b).filter(a=>ok(a,22)),MD=LA.map((a,i)=>i+1<LA.length?(a+LA[i+1])/2:0).filter((m,i)=>i+1<LA.length&&ok(m,30));while(MD.length>8)MD.splice(MD.length>9?2:MD.length-3,1);for(const a of LA)B.push([a,k++%2,R()]);k=0;for(const a of MD)B.push([a,k++%2?2:3,R()]);yield;
-  // 斜面：段の家を群れにして並べ、あいだに階段・段の畑・荷を上げる線路
+  // 斜面：段の家を群れにして並べ、あいだに階段・段の畑・土の斜面
   const SW=[11,14,12,16,10,13];
   const free=(t,w)=>B.every(b=>df(b[0],t)*(ro(t)+22)>w/2+wB[b[1]]/2+.8);
-  let a=0;while(a<TAU){const r=ro(a)+22,g=fbm(Math.cos(a)*7+5,Math.sin(a)*7,1711,2),h=g>-.12,i=(R()*6)|0,w=h?SW[i]:R()<.78?9:5,t=a+w/2/r;if(!ok(t,w/2)||!free(t,w)){a+=1.5/r;continue;}if(h)S.push([t,w,i,R()]);else V.push([t,w>6?1:[0,0,2][(R()*3)|0],R()]);a+=(w+(R()<.55?.15:1+R()*3.5))/r;}yield;
+  let a=0;while(a<TAU){const r=ro(a)+22,g=fbm(Math.cos(a)*7+5,Math.sin(a)*7,1711,2),h=g>-.12,i=(R()*6)|0,w=h?SW[i]:R()<.78?9:5,t=a+w/2/r;if(!ok(t,w/2)||!free(t,w)){a+=1.5/r;continue;}if(h)S.push([t,w,i,R()]);else{const v=w>6?1:R()<2/3?0:-1,q=R();if(v>=0)V.push([t,v,q]);/* −1 は何も置かない土の斜面。前は荷上げの線路と小屋とトロッコ（作者の指示 2026-12-25 で消した） */}a+=(w+(R()<.55?.15:1+R()*3.5))/r;}yield;
   // 頂：バリケードの内側に、見張りの小屋・蔵・水の塔。橋の口はあける
   a=0;while(a<TAU){const r=ro(a)+42,w=5.5+R()*7,t=a+w/2/r,g=fbm(Math.cos(a)*9,Math.sin(a)*9+3,1713,2);if(!ok(t,w/2+4)||!B.every(b=>df(b[0],t)*r>w/2+wB[b[1]]/2+1.6)||g<-.2){a+=2/r;continue;}const q=R();C.push([t,42.2,6+R()*2,w,q<.6?1:2,q>.93?4:q>.8?3:w>8.5?0:2,R()]);a+=(w+(R()<.4?.3:2+R()*9))/r;}yield;
   // 堀の底：小さな家・屋台・木・物干し
