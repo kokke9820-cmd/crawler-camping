@@ -5,13 +5,13 @@
    ・気をつける事があると、アイコンの角に「!」が付く。中身は 0.5秒ごとに、変わった字だけを書きかえる（押している最中に行が作り直されないように）
    ==== 運転画面の配置を変える画面（作者の指示 2026-12-25「薄いグレーのオーバーレイを重ねた画面でアイコンの位置を動かせる」「細かくマス目を表示してスナップするか選べる」） ====
    ・「≡」→「▦ 運転画面の配置を変える」。開いている間は時間を止める。場所は今までの小窓と同じ所（PD.off）に、横長と縦長で別々に覚える
-   ・運転画面に新しい物を足したら、DM.L に id と名前を足す。運転中だけ動かす物（DM.S）は、車両を作る画面では元の場所のまま */
-const DM={V:{},open:null,ex:{},pl:null,h:'',sig:'',t:0,ed:null,undo:[],sel:null,g:10,
+   ・運転画面に新しい物を足したら、DMENU.L に id と名前を足す。運転中だけ動かす物（DMENU.S）は、車両を作る画面では元の場所のまま */
+const DMENU={V:{},open:null,ex:{},pl:null,h:'',sig:'',t:0,ed:null,undo:[],sel:null,g:10,
   L:{top:'上のバー',hudTop:'運転のカード',hudCards:'知らせ',lvbar:'階',viewbar:'視点',diBag:'荷物',diCrew:'乗組員',diCar:'車体',diNote:'旅の手帳',bJump:'ジャンプ',hudSky:'天気と時間',hudCam:'カメラ',bmMapBtn:'地図を開く',minimap:'地図',dpad:'移動と計器'},
   I:['diBag','diCrew','diCar','diNote'],S:new Set(['top','hudCards','diBag','diCrew','diCar','diNote','bJump','bmMapBtn','minimap','dpad']),
   set:Object.assign({snap:1,grp:0},(()=>{try{return JSON.parse(localStorage.getItem('crawlerDrvMenu')||'{}');}catch(e){return{};}})())};
-DM.open=DM.I.includes(DM.set.open)?DM.set.open:null;DM.ex=DM.set.ex||{};
-const dmSave=()=>{DM.set.open=DM.open;DM.set.ex=DM.ex;try{localStorage.setItem('crawlerDrvMenu',JSON.stringify(DM.set));}catch(e){}};
+DMENU.open=DMENU.I.includes(DMENU.set.open)?DMENU.set.open:null;DMENU.ex=DMENU.set.ex||{};
+const dmSave=()=>{DMENU.set.open=DMENU.open;DMENU.set.ex=DMENU.ex;try{localStorage.setItem('crawlerDrvMenu',JSON.stringify(DMENU.set));}catch(e){}};
 const dmE=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 /* ---- 一覧の中身。行＝{k:覚える名前, n:見出し, v:値, f:満ち具合0〜1, w:気をつける, s:[[見出し,値,気をつける]…]} ---- */
 const dmDay=d=>d>99?'十分':'あと'+Math.max(0,Math.floor(d))+'日',dmT=v=>(v<10?Math.round(v*10)/10:Math.round(v))+'t';
@@ -58,13 +58,13 @@ let dmAdd;
   diCar:'<path d="M5 14h24v-5h5v5h3l6 8v7H5zM31 17v6h8l-4-6z" fill-rule="evenodd"/><path d="M9 31h30a6 6 0 0 1 0 12H9a6 6 0 0 1 0-12zm2 3.500a2.500 2.500 0 1 0 .01 0zm8.500 0a2.500 2.500 0 1 0 .01 0zm9 0a2.500 2.500 0 1 0 .01 0zm8.500 0a2.500 2.500 0 1 0 .01 0z" fill-rule="evenodd"/>',
   diNote:'<path d="M11 4h27a2 2 0 0 1 2 2v36a2 2 0 0 1-2 2H11zm6 8v4h17v-4zm0 9v3h17v-3zm0 8v3h11v-3z" fill-rule="evenodd"/><path d="M6 9h7v4H6zM6 18h7v4H6zM6 27h7v4H6zM6 36h7v4H6z"/>'};
  const hud=document.getElementById('drivehud');
- const col=()=>DM.I.forEach((id,i)=>{const e=document.getElementById(id);if(e){e.style.setProperty('--i',DM.I.length-1-i);e.style.setProperty('--c',(DM.I.length-1-i)%2);e.style.setProperty('--w',Math.floor((DM.I.length-1-i)/2));}});
- const icon=(id,v)=>{const b=document.createElement('button');b.id=id;b.type='button';b.className='dic';b.title=DM.L[id];b.setAttribute('aria-label',DM.L[id]);b.setAttribute('aria-expanded','false');b.innerHTML=`<svg viewBox="0 0 48 48" aria-hidden="true">${v}</svg>`;hud.appendChild(b);b.addEventListener('click',()=>dmToggle(id));};
- for(const id of DM.I)icon(id,SV[id]);col();
+ const col=()=>DMENU.I.forEach((id,i)=>{const e=document.getElementById(id);if(e){e.style.setProperty('--i',DMENU.I.length-1-i);e.style.setProperty('--c',(DMENU.I.length-1-i)%2);e.style.setProperty('--w',Math.floor((DMENU.I.length-1-i)/2));}});
+ const icon=(id,v)=>{const b=document.createElement('button');b.id=id;b.type='button';b.className='dic';b.title=DMENU.L[id];b.setAttribute('aria-label',DMENU.L[id]);b.setAttribute('aria-expanded','false');b.innerHTML=`<svg viewBox="0 0 48 48" aria-hidden="true">${v}</svg>`;hud.appendChild(b);b.addEventListener('click',()=>dmToggle(id));};
+ for(const id of DMENU.I)icon(id,SV[id]);col();
  /* アイコンを後から足す：ほかのファイルから dmAdd({id:'diXxx',name:'名前',svg:'48×48の中身（塗りだけ）',rows:()=>[行…]}) と呼ぶ（このファイルより後に読む）。
     並び・一覧・「!」・配置を変える画面・覚える場所は、これだけで付く。行の go は押したときの働き、s の4番目に働きを入れると枝の行も押せる。
     行の代わりに自前の絵を出すときは、rows の代わりに view:{w:幅, make(箱){…}, tick(箱){…}, warn(){…}} を渡す。make＝開いたときに1回（中身と、押したときの働きを入れる）、tick＝開いている間 0.5秒ごと（変わった所だけ書きかえる）、warn＝「!」を出すとき true（どの画面でも2〜3秒ごと）。w・tick・warn はなくてよい。大きさが変わったら dmFit() を呼ぶ */
- dmAdd=o=>{if(DM.I.includes(o.id))return;const L=Object.entries(DM.L),k=L.findIndex(e=>e[0]===DM.I[DM.I.length-1])+1;L.splice(k,0,[o.id,o.name]);DM.L=Object.fromEntries(L);DM.I.push(o.id);DM.S.add(o.id);DMR[o.id]=o.rows||(()=>[]);if(o.view)DM.V[o.id]=o.view;WINS.push(o.id);icon(o.id,o.svg);col();if(DM.set.open===o.id)DM.open=o.id;pdApply();};
+ dmAdd=o=>{if(DMENU.I.includes(o.id))return;const L=Object.entries(DMENU.L),k=L.findIndex(e=>e[0]===DMENU.I[DMENU.I.length-1])+1;L.splice(k,0,[o.id,o.name]);DMENU.L=Object.fromEntries(L);DMENU.I.push(o.id);DMENU.S.add(o.id);DMR[o.id]=o.rows||(()=>[]);if(o.view)DMENU.V[o.id]=o.view;WINS.push(o.id);icon(o.id,o.svg);col();if(DMENU.set.open===o.id)DMENU.open=o.id;pdApply();};
  hud.insertAdjacentHTML('beforeend','<i class="dln" id="dlnA"></i><i class="dln" id="dlnB"></i><div id="diTree" hidden></div>');
  const at=(b,s)=>`bottom:calc(${b}px + var(--i)*${s}px)`,J='body:has(#bJump:not([hidden])) .dic';
  const st=document.createElement('style');st.textContent=`
@@ -96,34 +96,34 @@ body:has(#hudCam.op,#hudSky.op) .dic,body:has(#hudCam.op,#hudSky.op) #diTree,bod
 #dmBar .gp{height:26px;margin:0 -12px;cursor:grab;touch-action:none;position:relative}#dmBar .gp::before{content:'';position:absolute;left:50%;top:11px;width:44px;height:5px;margin-left:-22px;border-radius:3px;background:#e8a23a}
 #dmBar .rw{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}#dmBar button{min-height:44px;padding:4px 8px;font-size:15px;margin:0}#dmBar button.on{background:var(--ac);color:#2a1a08}#dmBar .nm{text-align:center;min-height:22px;line-height:22px}
 #dmBar [data-m]{font-size:18px}body.dmed #hudCards:empty{width:220px;height:36px}`;document.head.appendChild(st);}
-function dmToggle(id){DM.open=DM.open===id?null:id;DM.pl=null;DM.sig='';dmSave();dmShow();}
-function dmRows(id){try{return DMR[id]();}catch(e){if(!DM.er){DM.er=1;console.warn('運転中の一覧',id,e);}return[];}}
-function dmShow(){const T=document.getElementById('diTree'),id=DM.open;for(const i of DM.I){const b=document.getElementById(i);b.classList.toggle('on',i===id);b.setAttribute('aria-expanded',String(i===id));}
+function dmToggle(id){DMENU.open=DMENU.open===id?null:id;DMENU.pl=null;DMENU.sig='';dmSave();dmShow();}
+function dmRows(id){try{return DMR[id]();}catch(e){if(!DMENU.er){DMENU.er=1;console.warn('運転中の一覧',id,e);}return[];}}
+function dmShow(){const T=document.getElementById('diTree'),id=DMENU.open;for(const i of DMENU.I){const b=document.getElementById(i);b.classList.toggle('on',i===id);b.setAttribute('aria-expanded',String(i===id));}
   if(!id){T.hidden=true;dmLine();return;}
-  const V=DM.V[id];if(V){T.hidden=false;try{if(DM.sig!=='view:'+id){DM.sig='view:'+id;T.setAttribute('role','group');T.setAttribute('aria-label',DM.L[id]);T.innerHTML='<div class="in"><div class="g"><div class="vw"></div></div></div>';T.firstChild.style.setProperty('--tb','22px');T.scrollTop=0;V.make(T.querySelector('.vw'));dmFit();}if(V.tick)V.tick(T.querySelector('.vw'));}catch(e){if(!DM.er){DM.er=1;console.warn('運転中の一覧',id,e);}}return;}
-  const R=dmRows(id),op=r=>!!DM.ex[id+r.k],sig=id+R.map(r=>r.k+'/'+r.n+(r.s&&r.s.length?'+':'')+(r.f!=null?'f':'')+(op(r)&&r.s?r.s.map(q=>q[0]).join():'')).join('|');T.hidden=false;
-  if(sig!==DM.sig){const y=T.scrollTop,fc=T.contains(document.activeElement)?document.activeElement.dataset.k:null;DM.sig=sig;T.setAttribute('role','group');T.setAttribute('aria-label',DM.L[id]);
+  const V=DMENU.V[id];if(V){T.hidden=false;try{if(DMENU.sig!=='view:'+id){DMENU.sig='view:'+id;T.setAttribute('role','group');T.setAttribute('aria-label',DMENU.L[id]);T.innerHTML='<div class="in"><div class="g"><div class="vw"></div></div></div>';T.firstChild.style.setProperty('--tb','22px');T.scrollTop=0;V.make(T.querySelector('.vw'));dmFit();}if(V.tick)V.tick(T.querySelector('.vw'));}catch(e){if(!DMENU.er){DMENU.er=1;console.warn('運転中の一覧',id,e);}}return;}
+  const R=dmRows(id),op=r=>!!DMENU.ex[id+r.k],sig=id+R.map(r=>r.k+'/'+r.n+(r.s&&r.s.length?'+':'')+(r.f!=null?'f':'')+(op(r)&&r.s?r.s.map(q=>q[0]).join():'')).join('|');T.hidden=false;
+  if(sig!==DMENU.sig){const y=T.scrollTop,fc=T.contains(document.activeElement)?document.activeElement.dataset.k:null;DMENU.sig=sig;T.setAttribute('role','group');T.setAttribute('aria-label',DMENU.L[id]);
     T.innerHTML='<div class="in">'+R.map(r=>{const s=r.s&&r.s.length,t=s||r.go?'button':'div';return`<div class="g"><${t} class="r${s&&op(r)?' op':''}" ${t==='button'?`type="button" data-k="${dmE(r.k)}"${s?` aria-expanded="${op(r)}"`:''}`:''}><span>${dmE(r.n)}</span><b></b>${r.f!=null?'<i><u></u></i>':''}</${t}>${s&&op(r)?r.s.map((q,n)=>q[3]?`<button type="button" class="s" data-k="${dmE(r.k)}" data-n="${n}"><span>${dmE(q[0])}</span><b></b></button>`:`<div class="s"><span>${dmE(q[0])}</span><b></b></div>`).join(''):''}</div>`;}).join('')+'</div>';
     if(fc){const f=T.querySelector(`[data-k="${fc}"]`);if(f)f.focus({preventScroll:true});}
     {const l=T.firstChild.lastElementChild;T.firstChild.style.setProperty('--tb',l?l.offsetHeight-24+'px':'22px');}T.scrollTop=y;dmFit();}
   const G=T.querySelectorAll('.g'),put=(e,v)=>{v=String(v);if(e.textContent!==v)e.textContent=v;};
   R.forEach((r,i)=>{const e=G[i];if(!e)return;const h=e.firstChild;put(h.querySelector('b'),r.v);h.classList.toggle('w',!!r.w);const u=h.querySelector('u');if(u){const w=Math.round(clamp(r.f||0,0,1)*100)+'%';if(u.style.width!==w)u.style.width=w;}
     if(op(r)&&r.s)e.querySelectorAll('.s').forEach((q,n)=>{const v=r.s[n];if(v){put(q.querySelector('b'),v[1]);q.classList.toggle('w',!!v[2]);}});});}
-document.getElementById('diTree').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b||DM.V[DM.open])return;const id=DM.open,r=dmRows(id).find(q=>q.k===b.dataset.k);if(!r)return;if(b.dataset.n!=null){r.s[b.dataset.n][3]();dmShow();return;}if(r.go){r.go();dmShow();return;}const k=id+r.k;if(DM.ex[k])delete DM.ex[k];else DM.ex[k]=1;dmSave();dmShow();});
+document.getElementById('diTree').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b||DMENU.V[DMENU.open])return;const id=DMENU.open,r=dmRows(id).find(q=>q.k===b.dataset.k);if(!r)return;if(b.dataset.n!=null){r.s[b.dataset.n][3]();dmShow();return;}if(r.go){r.go();dmShow();return;}const k=id+r.k;if(DMENU.ex[k])delete DMENU.ex[k];else DMENU.ex[k]=1;dmSave();dmShow();});
 for(const ev of['pointerdown','wheel','touchstart'])document.getElementById('diTree').addEventListener(ev,e=>e.stopPropagation(),{passive:true});
 /* ---- 一覧を出す向きと場所 ---- */
 const dmBox=id=>{const e=document.getElementById(id);if(!e||!e.getClientRects().length)return null;const r=e.getBoundingClientRect();return r.width>2&&r.height>2&&getComputedStyle(e).visibility!=='hidden'?r:null;};
-function diPlace(b,w,h){const W=innerWidth,H=innerHeight,m=8,g=17,O=Object.keys(DM.L).filter(i=>i!==DM.open).map(i=>[dmBox(i),i==='dpad'?30:9]).filter(q=>q[0]),cw=clamp(W*.2,200,300),car={left:(W-cw)/2,right:(W+cw)/2,top:H*.41,bottom:H*.69},cx=(b.left+b.right)/2,cy=(b.top+b.bottom)/2;let B=null;
+function diPlace(b,w,h){const W=innerWidth,H=innerHeight,m=8,g=17,O=Object.keys(DMENU.L).filter(i=>i!==DMENU.open).map(i=>[dmBox(i),i==='dpad'?30:9]).filter(q=>q[0]),cw=clamp(W*.2,200,300),car={left:(W-cw)/2,right:(W+cw)/2,top:H*.41,bottom:H*.69},cx=(b.left+b.right)/2,cy=(b.top+b.bottom)/2;let B=null;
   const ov=(x,y,q,r)=>Math.max(0,Math.min(x+w,r.right)-Math.max(x,r.left))*Math.max(0,Math.min(y+q,r.bottom)-Math.max(y,r.top));
   const tryP=(d,x,y,q,sd,far)=>{if(x<m-1||x+w>W-m+1||y<m-1||y+q>H-m+1)return;const s=O.reduce((a,r)=>a+ov(x,y,q,r[0])*r[1],0)+ov(x,y,q,car)+(h-q)*w*.35+far*40;if(!B||s<B.s-1)B={s,d,x,y,h:q,sd};};
   for(const d of['l','r']){const x=d==='l'?b.left-g-w:b.right+g;for(let q=h;q===h||q>=130;q-=16)for(let y=m;y<=H-m-q+.5;y+=Math.max(4,Math.min(12,H-m-q-y||4)))tryP(d,x,y,q,d==='l'?'tr':'tl',Math.max(0,y+22-cy,cy-(y+q-22)));}
   for(const d of['u','d']){const room=d==='u'?b.top-g-m:H-m-b.bottom-g;for(const k of[1,.75,.5]){const q=Math.min(h,room*k);if(q<Math.min(h,130))continue;const y=d==='u'?b.top-g-q:b.bottom+g;tryP(d,cx-2.5,y,q,'tl',0);tryP(d,cx+2.5-w,y,q,'tr',0);}}
   return B||{d:'u',x:clamp(cx-w/2,m,Math.max(m,W-m-w)),y:m,h:Math.min(h,H-2*m),sd:'tl'};}
-function dmFit(){const T=document.getElementById('diTree'),b=DM.open&&dmBox(DM.open);if(!b||T.hidden)return;const w=Math.min(DM.V[DM.open]&&DM.V[DM.open].w||272,innerWidth-24);T.style.width=w+'px';T.style.maxHeight='none';const h=Math.ceil(T.firstChild.offsetHeight);
-  const key=[DM.open,Math.round(b.left),Math.round(b.top),innerWidth,innerHeight].join();let p=DM.pl;
+function dmFit(){const T=document.getElementById('diTree'),b=DMENU.open&&dmBox(DMENU.open);if(!b||T.hidden)return;const w=Math.min(DMENU.V[DMENU.open]&&DMENU.V[DMENU.open].w||272,innerWidth-24);T.style.width=w+'px';T.style.maxHeight='none';const h=Math.ceil(T.firstChild.offsetHeight);
+  const key=[DMENU.open,Math.round(b.left),Math.round(b.top),innerWidth,innerHeight].join();let p=DMENU.pl;
   // 向きは開いたときに決め、行を開け閉めしただけでは変えない。伸びる分は、空いている側へ伸ばす
-  if(!p||p.key!==key){p=DM.pl=diPlace(b,w,h);p.key=key;p.top=p.y;p.bot=p.y+p.h;}
-  else{const O=Object.keys(DM.L).filter(i=>i!==DM.open).map(dmBox).filter(r=>r&&r.right>p.x&&r.left<p.x+w),hi=Math.max(8,...O.filter(r=>r.bottom<=p.top+1).map(r=>r.bottom+6)),lo=Math.min(innerHeight-8,...O.filter(r=>r.top>=p.bot-1).map(r=>r.top-6));
+  if(!p||p.key!==key){p=DMENU.pl=diPlace(b,w,h);p.key=key;p.top=p.y;p.bot=p.y+p.h;}
+  else{const O=Object.keys(DMENU.L).filter(i=>i!==DMENU.open).map(dmBox).filter(r=>r&&r.right>p.x&&r.left<p.x+w),hi=Math.max(8,...O.filter(r=>r.bottom<=p.top+1).map(r=>r.bottom+6)),lo=Math.min(innerHeight-8,...O.filter(r=>r.top>=p.bot-1).map(r=>r.top-6));
     if(p.d==='u'){p.h=Math.min(h,Math.max(130,p.bot-hi));p.y=p.bot-p.h;}else{p.h=Math.min(h,Math.max(130,lo-p.top));p.y=p.top;if(p.d!=='d'&&p.h<h){p.h=Math.min(h,Math.max(130,lo-hi));p.y=lo-p.h;}}}
   T.className=p.sd;T.style.left=p.x+'px';T.style.top=p.y+'px';T.style.maxHeight=p.h+'px';dmMore();dmLine(b,p,w);}
 // まだ下に続きがあるときは、下の端をうすくする
@@ -132,47 +132,47 @@ function dmLine(b,p,w){const A=document.getElementById('dlnA'),B=document.getEle
   const cx=(b.left+b.right)/2,cy=(b.top+b.bottom)/2,tx=p.sd==='tl'?p.x+1:p.x+w-4;
   if(p.d==='u')s(A,tx,p.y+p.h-2,3,b.top-p.y-p.h+2),s(B);else if(p.d==='d')s(A,tx,b.bottom,3,p.y+24-b.bottom),s(B);
   else{const e=clamp(cy,p.y+22,p.y+p.h-22);if(p.d==='l')s(A,tx,cy-1.5,b.left-tx,3);else s(A,b.right,cy-1.5,tx+3-b.right,3);s(B,tx,Math.min(cy,e)-1.5,3,Math.abs(cy-e)>1?Math.abs(cy-e)+3:0);}}
-afterLoad(()=>{let n=0;setInterval(()=>{if(!DRIVE.on||DM.ed||document.hidden||!dmBox('diBag'))return;if(DM.open){dmShow();const b=dmBox(DM.open),p=DM.pl;if(b&&(!p||p.key!==[DM.open,Math.round(b.left),Math.round(b.top),innerWidth,innerHeight].join()))dmFit();}
-    const id=DM.I[n++%DM.I.length],w=DM.V[id]?!!(DM.V[id].warn&&DM.V[id].warn()):dmRows(id).some(r=>r.w);document.getElementById(id).classList.toggle('wr',w);document.getElementById(id).setAttribute('aria-label',DM.L[id]+(w?'（気をつける事があります）':''));},500);
-  addEventListener('resize',()=>{DM.pl=null;setTimeout(()=>{if(DM.open&&DRIVE.on)dmFit();},180);});});
+afterLoad(()=>{let n=0;setInterval(()=>{if(!DRIVE.on||DMENU.ed||document.hidden||!dmBox('diBag'))return;if(DMENU.open){dmShow();const b=dmBox(DMENU.open),p=DMENU.pl;if(b&&(!p||p.key!==[DMENU.open,Math.round(b.left),Math.round(b.top),innerWidth,innerHeight].join()))dmFit();}
+    const id=DMENU.I[n++%DMENU.I.length],w=DMENU.V[id]?!!(DMENU.V[id].warn&&DMENU.V[id].warn()):dmRows(id).some(r=>r.w);document.getElementById(id).classList.toggle('wr',w);document.getElementById(id).setAttribute('aria-label',DMENU.L[id]+(w?'（気をつける事があります）':''));},500);
+  addEventListener('resize',()=>{DMENU.pl=null;setTimeout(()=>{if(DMENU.open&&DRIVE.on)dmFit();},180);});});
 /* ---- 置き場所：運転中だけ動かす物は、運転の画面のときだけずらす ---- */
-WINS.push(...[...DM.S].filter(i=>!WINS.includes(i)));
-{const _p=pdApply;pdApply=function(){const k={};for(const id of DM.S)if(PD.off[id]){k[id]=PD.off[id];delete PD.off[id];}try{_p();}finally{Object.assign(PD.off,k);}
+WINS.push(...[...DMENU.S].filter(i=>!WINS.includes(i)));
+{const _p=pdApply;pdApply=function(){const k={};for(const id of DMENU.S)if(PD.off[id]){k[id]=PD.off[id];delete PD.off[id];}try{_p();}finally{Object.assign(PD.off,k);}
   let s='';for(const id in k){const f=PD.fix[id]||[0,0];s+=`\nbody.drv:not(.tst) #${id}{translate:${Math.round(k[id][0]+f[0])}px ${Math.round(k[id][1]+f[1])}px !important}`;}if(s)PD.css.textContent+=s;};pdApply();}
 /* ---- 配置を変える画面 ---- */
-const dmIds=()=>Object.keys(DM.L).filter(dmBox);
+const dmIds=()=>Object.keys(DMENU.L).filter(dmBox);
 function dmHold(id){const f=PD.fix[id],q=PD.off[id]||[0,0],e=document.getElementById(id);
   // 「知らせ」は運転のカードの下に付いて動くので、初めて動かすときに、今の場所で切り離す
   if(id==='hudCards'&&!PD.off.hudCards){const a=e.getBoundingClientRect();PD.off[id]=[0,0];e.style.top='';pdApply();const b=e.getBoundingClientRect();PD.off[id]=[Math.round(a.left-b.left),Math.round(a.top-b.top)];pdApply();return PD.off[id].slice();}
   if(f)delete PD.fix[id];return PD.off[id]=[q[0]+(f?f[0]:0),q[1]+(f?f[1]:0)];}
-function dmMove(ids,R,O,dx,dy,sn){const G=DM.g,W=innerWidth,H=innerHeight,r=R[0];
+function dmMove(ids,R,O,dx,dy,sn){const G=DMENU.g,W=innerWidth,H=innerHeight,r=R[0];
   if(sn){dx=Math.round((r.left+dx)/G)*G-r.left;dy=Math.round((r.top+dy)/G)*G-r.top;}
   let x0=-1e9,x1=1e9,y0=-1e9,y1=1e9;for(const q of R){x0=Math.max(x0,WM_-q.left);x1=Math.min(x1,W-WM_-q.right);y0=Math.max(y0,WM_-q.top);y1=Math.min(y1,H-WM_-q.bottom);}
   const cl=(d,a,b,p)=>{if(a>b)return a;if(d<a)d=sn?Math.ceil((p+a)/G)*G-p:a;if(d>b)d=sn?Math.floor((p+b)/G)*G-p:b;return clamp(d,a,b);};dx=cl(dx,x0,x1,r.left);dy=cl(dy,y0,y1,r.top);
   ids.forEach((id,i)=>{PD.off[id]=[Math.round(O[i][0]+dx),Math.round(O[i][1]+dy)];});pdApply();}
-const dmGrp=id=>DM.set.grp&&DM.I.includes(id)?[id,...DM.I.filter(i=>i!==id&&dmBox(i))]:[id];
-const dmMark=()=>{DM.undo.push(JSON.stringify(PD.off));if(DM.undo.length>30)DM.undo.shift();};
+const dmGrp=id=>DMENU.set.grp&&DMENU.I.includes(id)?[id,...DMENU.I.filter(i=>i!==id&&dmBox(i))]:[id];
+const dmMark=()=>{DMENU.undo.push(JSON.stringify(PD.off));if(DMENU.undo.length>30)DMENU.undo.shift();};
 function dmPut(s){PD.off=JSON.parse(s);PD.fix={};pdApply();pdSave();}
-function dmEdit(on){if(on===!!DM.ed)return;if(!on){const E=DM.ed;DM.ed=null;E.el.remove();document.body.classList.remove('dmed');if(E.ts)setTS(E.ts);DM.pl=null;pdSave();winFitAll();if(DM.open)dmShow(),dmFit();return;}
+function dmEdit(on){if(on===!!DMENU.ed)return;if(!on){const E=DMENU.ed;DMENU.ed=null;E.el.remove();document.body.classList.remove('dmed');if(E.ts)setTS(E.ts);DMENU.pl=null;pdSave();winFitAll();if(DMENU.open)dmShow(),dmFit();return;}
   if(!DRIVE.on||document.body.classList.contains('tst')){toast('配置は、運転を始めてから変えられます');return;}
   const el=document.createElement('div');el.id='dmEd';el.setAttribute('role','dialog');el.setAttribute('aria-label','運転画面の配置');el.innerHTML=`<div id="dmBar"><div class="gp"></div><div class="nm" aria-live="polite"></div><div class="rw"><button data-m="-1,0" aria-label="左へ">←</button><button data-m="1,0" aria-label="右へ">→</button><button data-m="0,-1" aria-label="上へ">↑</button><button data-m="0,1" aria-label="下へ">↓</button></div><div class="rw"><button data-a="snap">マス目にそろえる</button><button data-a="grp">アイコンを一緒に</button></div><div class="rw"><button data-a="undo">もどす</button><button data-a="reset">最初の配置</button></div><button data-a="ok" class="on">できた</button></div>`;
-  document.body.appendChild(el);document.body.classList.add('dmed');DM.ed={el,ts:timeScale,H:{}};DM.undo=[];DM.sel=null;if(timeScale)setTS(0);DPAD.clear();
+  document.body.appendChild(el);document.body.classList.add('dmed');DMENU.ed={el,ts:timeScale,H:{}};DMENU.undo=[];DMENU.sel=null;if(timeScale)setTS(0);DPAD.clear();
   const bar=el.querySelector('#dmBar'),q=s=>bar.querySelector(`[data-a="${s}"]`);
-  const ui=()=>{for(const k of['snap','grp']){q(k).classList.toggle('on',!!DM.set[k]);q(k).setAttribute('aria-pressed',String(!!DM.set[k]));}el.classList.toggle('sn',!!DM.set.snap);q('undo').disabled=!DM.undo.length;bar.querySelectorAll('[data-m]').forEach(b=>b.disabled=!DM.sel);bar.querySelector('.nm').textContent=DM.sel?DM.L[DM.sel]:'動かす物を引く';};
-  const nudge=(id,x,y)=>{const ids=dmGrp(id);dmMark();const O=ids.map(i=>dmHold(i).slice());pdApply();const R=ids.map(dmBox),s=DM.set.snap;dmMove(ids,R,O,x*(s?DM.g:1),y*(s?DM.g:1),s);pdSave();ui();};
-  bar.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.a;if(b.dataset.m){const[x,y]=b.dataset.m.split(',').map(Number);if(DM.sel)nudge(DM.sel,x,y);return;}
-    if(a==='ok'){dmEdit(false);return;}if(a==='undo'){const s=DM.undo.pop();if(s)dmPut(s);}else if(a==='reset'){dmMark();for(const id in DM.L){delete PD.off[id];delete PD.fix[id];}pdApply();pdSave();}else{DM.set[a]=DM.set[a]?0:1;dmSave();}ui();});
+  const ui=()=>{for(const k of['snap','grp']){q(k).classList.toggle('on',!!DMENU.set[k]);q(k).setAttribute('aria-pressed',String(!!DMENU.set[k]));}el.classList.toggle('sn',!!DMENU.set.snap);q('undo').disabled=!DMENU.undo.length;bar.querySelectorAll('[data-m]').forEach(b=>b.disabled=!DMENU.sel);bar.querySelector('.nm').textContent=DMENU.sel?DMENU.L[DMENU.sel]:'動かす物を引く';};
+  const nudge=(id,x,y)=>{const ids=dmGrp(id);dmMark();const O=ids.map(i=>dmHold(i).slice());pdApply();const R=ids.map(dmBox),s=DMENU.set.snap;dmMove(ids,R,O,x*(s?DMENU.g:1),y*(s?DMENU.g:1),s);pdSave();ui();};
+  bar.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.a;if(b.dataset.m){const[x,y]=b.dataset.m.split(',').map(Number);if(DMENU.sel)nudge(DMENU.sel,x,y);return;}
+    if(a==='ok'){dmEdit(false);return;}if(a==='undo'){const s=DMENU.undo.pop();if(s)dmPut(s);}else if(a==='reset'){dmMark();for(const id in DMENU.L){delete PD.off[id];delete PD.fix[id];}pdApply();pdSave();}else{DMENU.set[a]=DMENU.set[a]?0:1;dmSave();}ui();});
   let D=null;el.addEventListener('pointerdown',e=>{if(e.button||D)return;const h=e.target.closest('.h'),g=e.target.closest('.gp');if(!h&&!g)return;e.preventDefault();if(g){const r=bar.getBoundingClientRect();D={p:e.pointerId,bar:r,x:e.clientX,y:e.clientY};}
-    else{const id=h.dataset.i;DM.sel=id;el.append(h);h.focus({preventScroll:true});D={p:e.pointerId,id,x:e.clientX,y:e.clientY};ui();}try{el.setPointerCapture(e.pointerId);}catch(_){}});
+    else{const id=h.dataset.i;DMENU.sel=id;el.append(h);h.focus({preventScroll:true});D={p:e.pointerId,id,x:e.clientX,y:e.clientY};ui();}try{el.setPointerCapture(e.pointerId);}catch(_){}});
   el.addEventListener('pointermove',e=>{if(!D||e.pointerId!==D.p)return;const dx=e.clientX-D.x,dy=e.clientY-D.y;if(D.bar){const r=D.bar;bar.style.transform='none';bar.style.left=clamp(r.left+dx,6,Math.max(6,innerWidth-6-r.width))+'px';bar.style.top=clamp(r.top+dy,6,Math.max(6,innerHeight-6-r.height))+'px';return;}
-    if(!D.ids){if(Math.hypot(dx,dy)<4)return;dmMark();D.ids=dmGrp(D.id);D.O=D.ids.map(i=>dmHold(i).slice());pdApply();D.R=D.ids.map(dmBox);}dmMove(D.ids,D.R,D.O,dx,dy,DM.set.snap);});
+    if(!D.ids){if(Math.hypot(dx,dy)<4)return;dmMark();D.ids=dmGrp(D.id);D.O=D.ids.map(i=>dmHold(i).slice());pdApply();D.R=D.ids.map(dmBox);}dmMove(D.ids,D.R,D.O,dx,dy,DMENU.set.snap);});
   for(const ev of['pointerup','pointercancel'])el.addEventListener(ev,e=>{if(D&&e.pointerId===D.p){if(D.ids)pdSave();D=null;ui();}});
-  el.addEventListener('keydown',e=>{const k={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(k&&e.target.dataset.i){DM.sel=e.target.dataset.i;nudge(DM.sel,...k);e.preventDefault();}else if(e.key==='Escape')dmEdit(false);e.stopPropagation();});
-  el.addEventListener('focusin',e=>{if(e.target.dataset.i&&DM.sel!==e.target.dataset.i){DM.sel=e.target.dataset.i;ui();}});
+  el.addEventListener('keydown',e=>{const k={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(k&&e.target.dataset.i){DMENU.sel=e.target.dataset.i;nudge(DMENU.sel,...k);e.preventDefault();}else if(e.key==='Escape')dmEdit(false);e.stopPropagation();});
+  el.addEventListener('focusin',e=>{if(e.target.dataset.i&&DMENU.sel!==e.target.dataset.i){DMENU.sel=e.target.dataset.i;ui();}});
   // 枠を、実物の場所に合わせ続ける。重なっている物は、枠が赤い点線になる
-  const H=DM.ed.H,tick=()=>{if(!DM.ed||DM.ed.el!==el)return;if(!DRIVE.on){dmEdit(false);return;}const L=dmIds(),R=L.map(dmBox);for(const id in H)if(!L.includes(id)){H[id].remove();delete H[id];}
-    L.forEach((id,i)=>{let h=H[id];const r=R[i];if(!h){h=H[id]=document.createElement('button');h.type='button';h.className='h';h.dataset.i=id;h.setAttribute('aria-label',DM.L[id]);el.append(h);}
-      const hit=R.some((o,j)=>j!==i&&Math.min(o.right,r.right)-Math.max(o.left,r.left)>3&&Math.min(o.bottom,r.bottom)-Math.max(o.top,r.top)>3),s=`left:${r.left-3}px;top:${r.top-3}px;width:${r.width+6}px;height:${r.height+6}px`;if(h._s!==s){h._s=s;h.style.cssText=s;}{const x=id==='hudCards'&&!document.getElementById(id).firstChild?DM.L[id]:'';if(h.textContent!==x)h.textContent=x;}h.classList.toggle('hit',hit);h.classList.toggle('on',dmGrp(DM.sel).includes(id));});requestAnimationFrame(tick);};
+  const H=DMENU.ed.H,tick=()=>{if(!DMENU.ed||DMENU.ed.el!==el)return;if(!DRIVE.on){dmEdit(false);return;}const L=dmIds(),R=L.map(dmBox);for(const id in H)if(!L.includes(id)){H[id].remove();delete H[id];}
+    L.forEach((id,i)=>{let h=H[id];const r=R[i];if(!h){h=H[id]=document.createElement('button');h.type='button';h.className='h';h.dataset.i=id;h.setAttribute('aria-label',DMENU.L[id]);el.append(h);}
+      const hit=R.some((o,j)=>j!==i&&Math.min(o.right,r.right)-Math.max(o.left,r.left)>3&&Math.min(o.bottom,r.bottom)-Math.max(o.top,r.top)>3),s=`left:${r.left-3}px;top:${r.top-3}px;width:${r.width+6}px;height:${r.height+6}px`;if(h._s!==s){h._s=s;h.style.cssText=s;}{const x=id==='hudCards'&&!document.getElementById(id).firstChild?DMENU.L[id]:'';if(h.textContent!==x)h.textContent=x;}h.classList.toggle('hit',hit);h.classList.toggle('on',dmGrp(DMENU.sel).includes(id));});requestAnimationFrame(tick);};
   ui();tick();}
 {const b=document.createElement('button');b.id='bDrvLay';b.textContent='▦ 運転画面の配置を変える';b.onclick=()=>dmEdit(true);const k=document.getElementById('wkBox');if(k)k.after(b);else document.getElementById('topMenu').prepend(b);}
 {const _s=stopDrive;stopDrive=function(){dmEdit(false);return _s.apply(this,arguments);};}
