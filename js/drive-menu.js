@@ -119,10 +119,12 @@ function diPlace(b,w,h){const W=innerWidth,H=innerHeight,m=8,g=17,O=Object.keys(
   for(const d of['l','r']){const x=d==='l'?b.left-g-w:b.right+g;for(let q=h;q===h||q>=130;q-=16)for(let y=m;y<=H-m-q+.5;y+=Math.max(4,Math.min(12,H-m-q-y||4)))tryP(d,x,y,q,d==='l'?'tr':'tl',Math.max(0,y+22-cy,cy-(y+q-22)));}
   for(const d of['u','d']){const room=d==='u'?b.top-g-m:H-m-b.bottom-g;for(const k of[1,.75,.5]){const q=Math.min(h,room*k);if(q<Math.min(h,130))continue;const y=d==='u'?b.top-g-q:b.bottom+g;tryP(d,cx-2.5,y,q,'tl',0);tryP(d,cx+2.5-w,y,q,'tr',0);}}
   return B||{d:'u',x:clamp(cx-w/2,m,Math.max(m,W-m-w)),y:m,h:Math.min(h,H-2*m),sd:'tl'};}
+// 一覧が重なっている物の数。開いたあとに「街に入る」などが出て新しく重なったら、場所を決め直す（押せなくなるため）
+const dmHits=(p,w)=>Object.keys(DMENU.L).filter(i=>{const r=i!==DMENU.open&&dmBox(i);return r&&Math.min(r.right,p.x+w)-Math.max(r.left,p.x)>2&&Math.min(r.bottom,p.y+p.h)-Math.max(r.top,p.y)>2;}).length;
 function dmFit(){const T=document.getElementById('diTree'),b=DMENU.open&&dmBox(DMENU.open);if(!b||T.hidden)return;const w=Math.min(DMENU.V[DMENU.open]&&DMENU.V[DMENU.open].w||272,innerWidth-24);T.style.width=w+'px';T.style.maxHeight='none';const h=Math.ceil(T.firstChild.offsetHeight);
   const key=[DMENU.open,Math.round(b.left),Math.round(b.top),innerWidth,innerHeight].join();let p=DMENU.pl;
   // 向きは開いたときに決め、行を開け閉めしただけでは変えない。伸びる分は、空いている側へ伸ばす
-  if(!p||p.key!==key){p=DMENU.pl=diPlace(b,w,h);p.key=key;p.top=p.y;p.bot=p.y+p.h;}
+  if(!p||p.key!==key){p=DMENU.pl=diPlace(b,w,h);p.key=key;p.n=dmHits(p,w);p.top=p.y;p.bot=p.y+p.h;}
   else{const O=Object.keys(DMENU.L).filter(i=>i!==DMENU.open).map(dmBox).filter(r=>r&&r.right>p.x&&r.left<p.x+w),hi=Math.max(8,...O.filter(r=>r.bottom<=p.top+1).map(r=>r.bottom+6)),lo=Math.min(innerHeight-8,...O.filter(r=>r.top>=p.bot-1).map(r=>r.top-6));
     if(p.d==='u'){p.h=Math.min(h,Math.max(130,p.bot-hi));p.y=p.bot-p.h;}else{p.h=Math.min(h,Math.max(130,lo-p.top));p.y=p.top;if(p.d!=='d'&&p.h<h){p.h=Math.min(h,Math.max(130,lo-hi));p.y=lo-p.h;}}}
   T.className=p.sd;T.style.left=p.x+'px';T.style.top=p.y+'px';T.style.maxHeight=p.h+'px';dmMore();dmLine(b,p,w);}
@@ -132,7 +134,7 @@ function dmLine(b,p,w){const A=document.getElementById('dlnA'),B=document.getEle
   const cx=(b.left+b.right)/2,cy=(b.top+b.bottom)/2,tx=p.sd==='tl'?p.x+1:p.x+w-4;
   if(p.d==='u')s(A,tx,p.y+p.h-2,3,b.top-p.y-p.h+2),s(B);else if(p.d==='d')s(A,tx,b.bottom,3,p.y+24-b.bottom),s(B);
   else{const e=clamp(cy,p.y+22,p.y+p.h-22);if(p.d==='l')s(A,tx,cy-1.5,b.left-tx,3);else s(A,b.right,cy-1.5,tx+3-b.right,3);s(B,tx,Math.min(cy,e)-1.5,3,Math.abs(cy-e)>1?Math.abs(cy-e)+3:0);}}
-afterLoad(()=>{let n=0;setInterval(()=>{if(!DRIVE.on||DMENU.ed||document.hidden||!dmBox('diBag'))return;if(DMENU.open){dmShow();const b=dmBox(DMENU.open),p=DMENU.pl;if(b&&(!p||p.key!==[DMENU.open,Math.round(b.left),Math.round(b.top),innerWidth,innerHeight].join()))dmFit();}
+afterLoad(()=>{let n=0;setInterval(()=>{if(!DRIVE.on||DMENU.ed||document.hidden||!dmBox('diBag'))return;if(DMENU.open){dmShow();const b=dmBox(DMENU.open),p=DMENU.pl;if(b&&(!p||p.key!==[DMENU.open,Math.round(b.left),Math.round(b.top),innerWidth,innerHeight].join()))dmFit();else if(b&&dmHits(p,document.getElementById('diTree').offsetWidth)>p.n){DMENU.pl=null;dmFit();}}
     const id=DMENU.I[n++%DMENU.I.length],w=DMENU.V[id]?!!(DMENU.V[id].warn&&DMENU.V[id].warn()):dmRows(id).some(r=>r.w);document.getElementById(id).classList.toggle('wr',w);document.getElementById(id).setAttribute('aria-label',DMENU.L[id]+(w?'（気をつける事があります）':''));},500);
   addEventListener('resize',()=>{DMENU.pl=null;setTimeout(()=>{if(DMENU.open&&DRIVE.on)dmFit();},180);});});
 /* ---- 置き場所：運転中だけ動かす物は、運転の画面のときだけずらす ---- */
