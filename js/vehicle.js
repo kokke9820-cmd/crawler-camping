@@ -1770,7 +1770,7 @@ function calcStats(){
   const bigLoad=cranes?big:0,full=(bigLoad*CAPX.box+small*CAPX.small+bulk+liquid*0.9+radCap);
   const cargo={radCap,bulk:Math.round(bulk*10)/10,liquid:Math.round(liquid*100)/100,drills,outr,hoppers,mineRate,arms,armDig,bag:ltFrame()?.2:1,big:Math.round(big*10)/10,small:Math.round(small*10)/10,cranes,lift,rate:Math.round(rate*10)/10,loadMin:(cranes?Math.round((big*4+small)/Math.max(0.5,rate)):Math.round(small*3))+Math.round(bulk*(hoppers?0.4:cranes?1.2:3)+liquid*3),fullWt:Math.round(full*10)/10};
   // 重心は上のもとの数字のまま。車両の重さは WTK の割合を掛けた物（細い骨組みの二輪・トライクは、もとから軽いのでそのまま）
-  const K=WTK,szN=L*W*.5+rooms+balc*.3+(Array.isArray(CFG.bk)?CFG.bk.reduce((a,b)=>a+Math.abs((b.a||0)*(b.b||0)*(b.h||0)),0)*K.bk:0),wSz=ltFrame()?wBase+wRm+wDk:K.size*Math.pow(szN,K.pow),wReal=ltFrame()?wt:wSz+wIt*K.item+(wt-wBase-wRm-wDk-wIt)*K.arm;
+  const K=WTK,szN=L*W*.5+rooms+balc*.3+(Array.isArray(CFG.bk)?CFG.bk.reduce((a,b)=>a+Math.abs((b.a||0)*(b.b||0)*(b.h||0)),0)*K.bk:0),wSz=ltFrame()?wBase+wRm+wDk:K.size*Math.pow(szN,K.pow),wReal=ltFrame()?wt+(bgOn()?bgBkT():0)/* バギーに付けた部品（js/buggy-parts.js） */:wSz+wIt*K.item+(wt-wBase-wRm-wDk-wIt)*K.arm;
   STATS={cargo,fire,defense,armF,weight:wReal,wSz,szN,cx,cz,nx,nz,pitch:-nx*0.09,roll:nz*0.12,sup,dem,cf,beds,has,rooms,balc,floors,unreach};
 }
 const LVNAME=k=>k>=MAXLV?'屋上':(k+1)+'F';
@@ -2156,10 +2156,10 @@ function buildPalette(){
     pal.querySelectorAll('[data-legn]').forEach(b=>b.onclick=()=>setLeg(g=>{g.n=+b.dataset.legn;g.P=null;},`脚を ${b.dataset.legn}本にしました`));
     pal.querySelectorAll('[data-legl]').forEach(b=>b.onclick=()=>{const [i,k]=b.dataset.legl.split(':').map(Number);setLeg(g=>{g.L=g.L.slice();g.L[i]=k;},`${['太もも','すね','足先'][i]}を「${LEGLENL[k]}」にしました`);});}
   pal.querySelectorAll('[data-trk]').forEach(b=>b.onclick=()=>{if((CFG.trk||'std')===b.dataset.trk)return;pushHist();CFG.trk=b.dataset.trk;changed(true);buildPalette();toast(`履帯を「${TRK[CFG.trk].n}」の形にしました（見た目だけの違いです）`);});
-  pal.querySelectorAll('[data-nose]').forEach(b=>b.onclick=()=>{pushHist();offClear('N');CFG.nose=b.dataset.nose;changed(true);buildPalette();toast(`バンパーを「${NOSES[CFG.nose]}」にしました`);});
+  pal.querySelectorAll('[data-nose]').forEach(b=>b.onclick=()=>{pushHist();offClear('N');CFG.nose=b.dataset.nose;const bgx=bgOn()?bgSwap('N'):0;changed(true);buildPalette();toast(`バンパーを「${NOSES[CFG.nose]}」にしました${bgx?`。重なる前の守りなど${bgx}個を外しました（「戻す」で戻せます）`:''}`);});
   pal.querySelectorAll('[data-cabf]').forEach(b=>b.onclick=()=>{CABFSEL=b.dataset.cabf;pickTool('cabfSet');buildPalette();toast(`「${CABFS[CABFSEL]}」を選びました。付けたい操縦室をタップしてください（操縦室ごとに別の形にできます）`);});
   pal.querySelectorAll('[data-cabfall]').forEach(b=>b.onclick=()=>{const cs=items.filter(o=>ITEMS[o.t]&&ITEMS[o.t].cockpit);pushHist();CFG.cabf=CABFSEL;cs.forEach(o=>delete o.cf);changed(true);buildPalette();toast(`すべての操縦室（${cs.length}室）の正面を「${CABFS[CABFSEL]}」にしました`);});
-  pal.querySelectorAll('[data-rear]').forEach(b=>b.onclick=()=>{pushHist();CFG.rear=b.dataset.rear;if(!accOn('grille')){CFG.acc=Object.assign({},CFG.acc);CFG.acc.grille=true;}changed(true);buildPalette();toast(`後部を「${REARS[CFG.rear]}」にしました`);});
+  pal.querySelectorAll('[data-rear]').forEach(b=>b.onclick=()=>{pushHist();CFG.rear=b.dataset.rear;const bgx=bgOn()?bgSwap('R'):0;if(!accOn('grille')){CFG.acc=Object.assign({},CFG.acc);CFG.acc.grille=true;}changed(true);buildPalette();toast(`後部を「${REARS[CFG.rear]}」にしました${bgx?`。重なる後ろの部品${bgx}個を外しました（「戻す」で戻せます）`:''}`);});
   {const e=document.getElementById('bDW2');if(e)e.onclick=()=>{doorW=doorW%3+1;buildPalette();toast(`降車ハッチの幅を ${doorW}マスにしました`);};}
   pal.querySelectorAll('[data-acc]').forEach(b=>b.onclick=()=>{pushHist();const k=b.dataset.acc;offClear({boxes:'X',pipes:'P',marker:'M',lights:'L',ant:'A'}[k]);if(k==='glacis')CFG.glacis=CFG.glacis!==true;else if(k==='marker')CFG.marker=CFG.marker===false;else{CFG.acc=Object.assign({},CFG.acc);CFG.acc[k]=!accOn(k);}
     syncCfgUI();changed(true);buildPalette();const n=ACCS.find(x=>x[0]===k)[1];const on=k==='glacis'?CFG.glacis===true:k==='marker'?CFG.marker!==false:accOn(k);toast(`「${n}」を${on?'付けました':'外しました'}`);});
@@ -3387,7 +3387,7 @@ function selWinRender(){const pal=document.getElementById('pal');if(!pal)return;
     aw.querySelector('.at').textContent='⚙ 調整：'+((TABL[palTab[editMode]]||palTab[editMode])||'');return;}
   if(!box){box=document.createElement('div');box.id='adjSel';ab.prepend(box);}
   const st=box.innerHTML?ab.scrollTop:0;box.innerHTML=selWinHtml();ab.classList.add('selm');aw.classList.add('selw');aw.style.display='flex';
-  const B=selbB();aw.querySelector('.at').textContent='⚙ 選んだ物：'+(B?(BKT[B.s]||{n:'ブロック'}).n:(()=>{const its=items.filter(o=>selSet.has(o.id));return its.length===1?ITEMS[its[0].t].name:its.length+'個';})());
+  const B=selbB();aw.querySelector('.at').textContent='⚙ 選んだ物：'+(B?(BKT[B.s]||{n:'ブロック'}).n+((BKT[B.s]||{}).dk?'（飾り）':''):(()=>{const its=items.filter(o=>selSet.has(o.id));return its.length===1?ITEMS[its[0].t].name:its.length+'個';})());
   const sp=document.getElementById('selp'),pin=document.getElementById('selpIn');if(sp&&pin&&sp.style.display!=='none'){[...sp.children].forEach(c=>{if(c.tagName==='SPAN'&&c===sp.firstElementChild)return;pin.appendChild(c);});sp.style.display='none';}
   selWinBind(box);ab.scrollTop=st;}
 {const _s=showSel;showSel=function(){_s();if(document.getElementById('adjBody'))selWinRender();};}
@@ -3651,7 +3651,7 @@ function roomHEdit(k,i0,i1,j0,j1,quiet){if(k>=MAXLV){toast('屋上には部屋�
   else if(n)toast(`部屋の高さを${RHN[v]}にしました（${n}マス）`);else toast(`もう${RHN[v]}です`);return n>0;}
 const RHBLOCK=new Set();
 // 壁の区切り（'i,j,d'）の高さ：両側のうち部屋の方の天井（2つとも部屋なら高い方）
-function edgeRH(k,key){if(!RHT[k]||!RHT[k].size)return CABH;const [i,j,d]=String(key).split(',').map(Number);let h=0;for(const [a,b] of[[i,j],d===0?[i+1,j]:[i,j+1]])if(isRoom(k,a,b))h=Math.max(h,roomH(k,a,b));return h||CABH;}
+function edgeRH(k,key){if(!(k===0&&bgOn()))if(!RHT[k]||!RHT[k].size)return CABH;const [i,j,d]=String(key).split(',').map(Number);let h=0;for(const [a,b] of[[i,j],d===0?[i+1,j]:[i,j+1]])if(isRoom(k,a,b))h=Math.max(h,roomH(k,a,b));return h||CABH;}
 function rhClean(){RHT.forEach((m,k)=>{for(const key of [...m.keys()]){const [i,j,d]=key.split(',').map(Number);if(d>=6?!(k===0&&hullAt(i,j)):!isRoom(k,i,j))m.delete(key);}});}
 {const _c=changed;changed=function(q){rhClean();return _c(q);};}
 function paintRect(){
@@ -4926,7 +4926,7 @@ function tcEnd(){TC.on=false;TC.mv=null;tcPanel();const d=document.getElementByI
 // ---- 今の車両（大域の値）を調べて、5か所の装甲・耐久と武装・部品の一覧を作る ----
 function cbAnalyze(){
   let top=0;for(let k=0;k<NLV;k++)if(LV[k].some(v=>v===1||v===2))top=k;
-  const cl=effClear(),H=lvY(top)+LH*0.95;let hw=W/2+0.1;for(const R of (TK.rows||[]))hw=Math.max(hw,Math.abs(R.zc||0)+(R.tw||CFG.tw||0.7)/2);
+  const cl=effClear(),H=top===0&&bgOn()?bgDim().top+0.1:lvY(top)+LH*0.95;/* バギーは籠の高さまで（空の所に弾が当たらない） */let hw=W/2+0.1;for(const R of (TK.rows||[]))hw=Math.max(hw,Math.abs(R.zc||0)+(R.tw||CFG.tw||0.7)/2);
   if(tireMode&&tireMode())hw=Math.max(hw,W/2+1.2);if(legMode&&legMode())hw=Math.max(hw,W/2+1.5);
   const hl=L/2+0.5,Hb=Math.max(1,H-cl),fr=FRONT;
   const Z={};const area={F:2*hw*Hb,L:2*hl*Hb,R:2*hl*Hb,B:2*hw*Hb,T:4*hl*hw,GL:2*hl*Math.max(0.6,FY),GR:2*hl*Math.max(0.6,FY)};

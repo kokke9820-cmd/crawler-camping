@@ -114,7 +114,14 @@ const BGP={
   c_ant:[4,'長い線のアンテナ',[.42,.08,.96],'t',({B,K,h})=>{B.t([[.19,-.02,0],[.06,h*.5,-.01],[-.18,h-.04,-.02]],.006,BGC.K,.4);K.tube([.19,-.02,0],[.18,.06,0],.018,bgc_(1),8);K.tube([-.18,h-.04,-.02],[-.19,h-.03,-.02],.012,bgc_(1),6);},{fx:1,dc:'#1d1e20'}]};
 const bgIs=s=>/^bg_/.test(s||'');
 for(const g of BGG)BKGROUPS.push(g);
-for(const [k,V] of Object.entries(BGP)){const s='bg_'+k;BKT[s]={g:BGG[V[0]],n:V[1],def:V[2],dr:0,bg:V[3],sk:V[5]&&V[5].sk,dc:V[5]&&V[5].dc,M:D=>bgBlkM(D,V)};BKNOK.add(s);}
+// 見た目だけの部品（積める量・燃料・電気は増えない）。一覧と小窓に「飾り」と出す。働きのある物は、今までの積荷・燃料・設備にある
+const BGDK=['tank','batt','t_shelf','c_can','c_box','c_roll','c_bag','c_rope','c_shov','c_lad'];
+// 部品の重さ（標準の大きさのとき。kg）。バギーは車台が軽いので、付けた分がそのまま重さになる（js/vehicle.js の calcStats）
+const BGKG={nose:5,hood:6,scp:1.5,grh:2,grv:3,lamp:1.2,lpost:1.5,lrow:5,bar:9,hoop:6,bull:22,winch:28,skid:5,tank:16,batt:20,p_pl:6,p_lou:5,p_num:5,p_bead:8,p_door:14,p_pat:8,p_cl:2.5,p_sill:3,p_net:1,pod:6,nerf:14,pipe:10,f_flat:7,f_body:9,f_cyc:6,
+  r_plate:11,r_net:2,r_cloth:2.5,r_rack:9,w_glass:12,w_net:3,t_cowl:7,t_spare:30,t_wlo:8,t_whi:12,t_rad:12,t_lamp:.6,t_tow:2,t_shelf:5,t_int:2,c_can:5,c_box:8,c_roll:4,c_bag:5,c_rope:4,c_shov:2,c_lad:8,c_mir:1,c_flag:1,c_ant:1};
+// 付けた部品の重さ（t）。板は広さ、小物はかさに合わせて変わる。ほかの大型ブロックは、ふつうの車両で増える分と同じくらい（1㎥で 0.058t）
+function bgBkT(){let w=0;for(const B of Array.isArray(CFG.bk)?CFG.bk:[]){const k=bgIs(B.s)&&B.s.slice(3),a=Math.abs(B.a||0),b=Math.abs(B.b||0),h=Math.abs(B.h||0);if(k&&BGKG[k]){const V=BGP[k],D=V[2];w+=BGKG[k]/1000*(V[5]&&V[5].fx?a*b*h/(D[0]*D[1]*D[2]):a*b/(D[0]*D[1]));}else w+=a*b*h*.058;}return w;}
+for(const [k,V] of Object.entries(BGP)){const s='bg_'+k;BKT[s]={g:BGG[V[0]],n:V[1],def:V[2],dr:0,bg:V[3],sk:V[5]&&V[5].sk,dc:V[5]&&V[5].dc,dk:BGDK.includes(k),M:D=>bgBlkM(D,V)};BKNOK.add(s);}
 // 塗らないときの色・管のなめらかさ
 {const _p=bkPart;bkPart=function(B,k){const T=BKT[B.s];if(!T||!T.bg)return _p.apply(this,arguments);if(!B.c&&T.dc)B=Object.assign({},B,{c:T.dc});const p=_p.call(this,B,k);if(p.faces.some(f=>f.sm)){p.sm=1;for(const f of p.faces)if(!f.sm)f.hd=1;}return p;};}
 // 絵：載せる部品は上から、横や前の部品は正面から
@@ -211,6 +218,9 @@ function bgKitSet(O){const d=bgDim(),{T,xc0,xc1,xA,xn,xr,hb,nz,rz,top}=d,ty=CFG.
 function bgToParts(){if(CFG.bgv>=2)return;const O=bgPick,K=bgKitSet(O),bare=O('bgp')==='bare';if(bare!==(CFG.bgb==='sand'))CFG.bgc=bare?'body':'iron';CFG.bk=K.concat(Array.isArray(CFG.bk)?CFG.bk:[]);for(const k of Object.keys(BGO))if(k!=='bgd'&&k!=='bgh')delete CFG[k];CFG.bgv=2;bkIds();}
 // ひとそろい付ける（今付いているバギーの部品と入れ替え）・全部外す
 const bgStrip=()=>{const n=(CFG.bk||[]).length,ids=new Set((CFG.bk||[]).filter(B=>bgIs(B.s)).map(B=>B.id));CFG.bk=(CFG.bk||[]).filter(B=>!bgIs(B.s));if(Array.isArray(CFG.bs))CFG.bs=CFG.bs.filter(s=>s.id==null||!ids.has(s.id));return n-CFG.bk.length;};
+// 今までのバンパー（N）・後部（R）を選んだとき：フレームの端より外にある部品を外す（重ならないように）。外した数を返す
+function bgSwap(K){const d=bgDim(),out=(CFG.bk||[]).filter(B=>{if(!bgIs(B.s))return false;const u=(B.o[0]-L/2)*FRONT;return K==='N'?u>d.xn-.03:u<d.xr+.0;}),ids=new Set(out.map(B=>B.id));if(!out.length)return 0;
+  CFG.bk=CFG.bk.filter(B=>!out.includes(B));if(Array.isArray(CFG.bs))CFG.bs=CFG.bs.filter(s=>s.id==null||!ids.has(s.id));return out.length;}
 function bgFit(){bgStrip();CFG.bk=bgKitSet(k=>bgT().o[k]||'std').concat(CFG.bk);bkIds();}
 /* 型・細かい幅・高さを変えたとき、付いている部品も新しいフレームの面へ動かす（消さない） */
 function bgRefit(f){const d0=bgDim(),s0=bgShape(d0);f();const d1=bgDim(),s1=bgShape(d1);if(!Array.isArray(CFG.bk))return;

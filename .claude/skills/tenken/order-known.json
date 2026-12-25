@@ -3,6 +3,8 @@
  "body-blocks.js → v0（paint-cat.js）",
  "buggy-parts.js → HUBN（vehicle-late.js）",
  "buggy-parts.js → hubTire（vehicle-late.js）",
+ "buggy.js → bonParts（vehicle-late.js）",
+ "buggy.js → endM（vehicle-late.js）",
  "crane-mine.js → PX（price.js）",
  "cycle-move.js → ENDN（vehicle-late.js）",
  "cycle-move.js → SELE（vehicle-late.js）",
