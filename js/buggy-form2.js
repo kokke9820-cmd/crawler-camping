@@ -132,7 +132,7 @@ b_step:[1,'段の箱の胴と背の高い荷箱',D=>[D.xr-.12,D.xA-.48,D.U*.5,D.
   const P='#767470';for(const [X,y,z]of[[xk+.06,U*2.32,w*.98],[e-.0,U*2.26,w*.84]])Z.tb([[X,U*1.0,-z],[X,y,-z],[X,y,z],[X,U*1.0,z]],.034,P,.16);Z.two(s=>{Q.nt(()=>{for(const y of[1.2,1.7,2.05])K.cbox(xk+.02,U*y-.03,s*w*.98-.045,xk+.1,U*y+.03,s*w*.98+.045,.01,BGC.P2);});});Z.tb([[xk+.06,U*1.3,w*.98],[e+.0,U*1.34,w*1.02],[e-.02,U*1.76,w*1.08],[e-.02,U*1.82,w*1.36],[e-.02,U*1.68,w*1.44]].map(p=>[p[0],p[1],Math.min(p[2],zo-.02)]),.03,P,.1);
   Z.ft([e+.3,xm+.1,x1-.2],D.hb*.98,D.wr-.12,D.wr+.1);Q.wear(41,1.3);},{sl:'b',kg:110}],
 /* ---------- 絵11：積み重ねた箱の鼻と網の口 ---------- */
-fc_deck:[5,'積み重ねた箱の高い鼻と網の口',D=>[D.xA-.62,D.fx+D.U*.84,D.U*.3,D.U*2.26,Math.max(D.hb+.2,D.U*.66)+.05],Z=>{const {Q,B,K,D,U}=Z,{xn,xA,fx}=D,xb=xA-.5,w=Math.max(D.hb+.17,U*.64),xf=fx+U*.42,T='#b8975c',SD='#a99e7c',GN='#5c7354',PB='#8d97a8',Rc=U*.2;
+fc_deck:[5,'積み重ねた箱の高い鼻と網の口',D=>[D.xA-.62,D.fx+D.U*.84,D.U*.3,D.U*2.26,Math.max(D.hb+.2,D.U*.66)+.05],Z=>{const {Q,B,K,D,U}=Z,{xn,xA,fx}=D,xb=xA-.5,w=Math.max(D.hb+.17,U*.64),xf=fx+U*.42,T='#b8975c',SD='#cfc4a0',GN='#5c7354',PB='#8d97a8',Rc=U*.2;
   // 上から見て前の角が丸く、縁も丸い、厚い箱。後ろ寄りの面を平らにする
   const box=(x0,x1,a,b,k,c)=>{const S=[],r=.055,p=(x,e,z)=>S.push([x,[[0,b-e],[z*.6,b-e],[z-r,b-e],[z-.012,b-e-r*.45],[z,b-e-r],[z,a+e+r],[z-.012,a+e+r*.45],[z-r,a+e],[z*.6,a+e],[0,a+e]]]);p(x0,.03,k-.03);p(x0+.035,0,k);p(lerp(x0,x1,.36),0,k);p(lerp(x0,x1,.62),0,k);for(const t of[0,.4,.72,.92,1])p(x1-Rc+Rc*Math.sin(t*1.5708),t>.99?.02:0,k-Rc+Rc*Math.cos(t*1.5708));const H=Z.fb(S,c);return H;};
   const A=box(xb-.04,xf+.03,U*.985,U*1.215,w,bgc_(1)),C=box(xb,xf-.07,U*1.255,U*1.53,w*.97,bgc_(.98));

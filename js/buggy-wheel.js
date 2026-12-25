@@ -5,7 +5,7 @@
 Object.assign(TIRET,{bk_blob:{n:'丸い肩の不ぞろいな山',sm:'バギーの太いタイヤ',rim:'#8f8a68'},bk_vee:{n:'浅いV溝の風船タイヤ',sm:'なめらかな丸い肩',rim:'#b8a47a'}});
 Object.assign(HUBF,{bk_blob:.53,bk_vee:.55});
 Object.assign(HUBN,{bk_drum:'青い太鼓の砂色の皿',bk_wave:'波うつ窓の鉄板',bk_bowl:'なめらかな深皿',bk_ring:'鋲の輪と灰緑の皿',bk_dome:'丸いふたの赤茶の皿',bk_axle:'突き出た軸の深皿',bk_eight:'八つ穴の深皿',bk_studs:'大きなナットの皿',bk_step:'段の深い鉄の輪',bk_vent:'黒い窓の鉄の輪'});
-const BKTH={bk_blob:'bk_ring',bk_vee:'bk_bowl'},BKR=['#515358','#5d5f64','#696b6f','#3b3c40','#2c2d30'],bkIsH=k=>typeof k==='string'&&k.slice(0,3)==='bk_';
+const BKTH={bk_blob:'bk_ring',bk_vee:'bk_bowl'},BKR=['#666b7a','#737887','#828796','#484c59','#343742'],bkIsH=k=>typeof k==='string'&&k.slice(0,3)==='bk_';
 /* ---- ホイール ---- */
 function bkHub(P,R,h,rr,kind,lv){const n0=P.length,H=ckOn(p=>{P.push(p);},p=>[p[2]*rr,p[1]*rr,h+p[0]*rr],1),T=6.28319,DM=Math.min(h*1.5/rr,.7),dk='#1b1c1c',st='#8d969e',S=shadeHex,
   ring=(n,r,f,a0)=>{for(let i=0;i<n;i++){const a=(a0||0)+i/n*T;f(Math.cos(a)*r,Math.sin(a)*r,a,i);}},
@@ -42,13 +42,13 @@ function bkTire(P,t,R,w){const h=w/2,T=6.28319,ro=HUBF[t],rn=t9Rn(t.length*11+5)
   SP=vee?[[0,.985],[.35,.975],[.66,.945],[.9,.875],[1.03,.78],[1.06,.7]]:[[0,.955],[.36,.945],[.68,.91],[.92,.84],[1.05,.75],[1.08,.68]],
   sp=s=>{const g=s<0?-1:1,q=Math.min(.9999,Math.abs(s))*(SP.length-1),i=Math.floor(q),f=q-i;return[g*lerp(SP[i][0],SP[i+1][0],f)*h,lerp(SP[i][1],SP[i+1][1],f)*R];},
   pt=(a,s,e)=>{const p=sp(s),u=sp(s+.02),v=sp(s-.02),l=Math.hypot(u[0]-v[0],u[1]-v[1])||1,z=p[0]-(u[1]-v[1])/l*e,r=p[1]+(u[0]-v[0])/l*e;return[Math.sin(a)*r,Math.cos(a)*r,z];};
-  const S=[];for(let i=SP.length-1;i>0;i--)S.push([-SP[i][0],SP[i][1]]);S.push(...SP);iaRev(O,[[-.94,ro*.98],[-1.0,ro*1.05],...S,[1.0,ro*1.05],[.94,ro*.98]].map(([z,r])=>[z*h,r*R]),i=>i<3||i>S.length-2?BKR[2]:i<5||i>S.length-4?BKR[1]:vee?BKR[0]:BKR[3],40,'z');
+  const S=[];for(let i=SP.length-1;i>0;i--)S.push([-SP[i][0],SP[i][1]]);S.push(...SP);iaRev(O,[[-.94,ro*.98],[-1.0,ro*1.05],...S,[1.0,ro*1.05],[.94,ro*.98]].map(([z,r])=>[z*h,r*R]),i=>i<3||i>S.length-2?BKR[2]:i<5||i>S.length-4?BKR[1]:BKR[3],40,'z');
   // 塊：角の並び A＝[角度, s]、高さ e
   const lug=(A,e,c,k)=>{const n=A.length,ca=A.reduce((q,p)=>q+p[0],0)/n,cs=A.reduce((q,p)=>q+p[1],0)/n,b=A.map(p=>pt(p[0],p[1],-.01*R)),q=A.map(p=>pt(ca+(p[0]-ca)*k,cs+(p[1]-cs)*k,e)),ref=pt(ca,cs,-.03*R),f=[];for(let i=0;i<n;i++){const j=(i+1)%n;f.push(polyFace([b[i],b[j],q[j],q[i]],BKR[3],ref));}
     // 上の面は、真ん中へ寄せた三角の集まりにせず一枚で
     f.push(polyFace(q,c,ref));P.push(partOf(f));};
   if(vee){const n=22,G=T/n;for(const g of[1,-1])for(let i=0;i<n;i++){const a=(i+(g>0?0:.5))*G,A=(s,u)=>[a+u*G+s*.3,g*s];// 斜めの長い帯を、3つに切り分ける
-      for(const [s0,s1,j]of[[.03,.24,0],[.27,.47,1],[.5,.66,2]]){const d=(rn()-.5)*.1;lug([A(s0,.06+d),A(s1,.08),A(s1,.84+d*.5),A(s0,.86)],.017*R,(i*2+j)%5===0?BKR[2]:BKR[(i+j)%2],.93);}if(i%2)lug([A(.69,.1),A(.78,.2),A(.78,.7),A(.69,.8)],.01*R,BKR[1],.9);}}
+      for(const [s0,s1,j]of[[.03,.24,0],[.27,.47,1],[.5,.66,2]]){const d=(rn()-.5)*.1;lug([A(s0,.06+d),A(s1,.08),A(s1,.84+d*.5),A(s0,.86)],.026*R,(i*2+j)%5===0?BKR[2]:BKR[(i+j)%2],.93);}if(i%2)lug([A(.69,.1),A(.78,.2),A(.78,.7),A(.69,.8)],.01*R,BKR[1],.9);}}
   else{// 絵：大きさも形も不ぞろいな塊。まん中に2〜3列、肩に大きな塊、横へ回り込む小さな塊
     const n=19,G=T/n,q=(a,s,wa,ws,m,c,e)=>{const A=[],r0=rn()*.5;for(let i=0;i<m;i++){const b=(i+r0)/m*T,l=.82+rn()*.36,x=Math.cos(b),y=Math.sin(b),sq=1/Math.pow(Math.pow(Math.abs(x),4)+Math.pow(Math.abs(y),4),.25);A.push([a+x*sq*wa*l,s+y*sq*ws*l]);}lug(A,e,c,.84);};
     for(let i=0;i<n;i++){const a=i*G,cc=()=>BKR[rn()<.25?2:rn()<.5?1:0];for(const [s,o,wa,ws,m]of[[-.09,.0,.36,.085,6],[.1,.45,.37,.085,7]])q(a+o*G,s,G*wa,ws,m,cc(),.04*R);for(const g of[1,-1]){q(a+(g>0?.22:.72)*G,g*.3,G*.4,.088,7,cc(),.04*R);q(a+(g>0?.72:.22)*G,g*.5,G*.37,.095,6,cc(),.038*R);q(a+(g>0?.2:.7)*G,g*.655,G*(i%2?.33:.25),.052,5,cc(),.024*R);if(i%2)q(a+.75*G,g*.76,G*.2,.028,5,BKR[1],.012*R);}}}
