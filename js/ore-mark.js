@@ -54,7 +54,7 @@ function omkDraw(){let q=omkState();if(q&&q.on&&q.full){omkPress();return;}/* �
   const vx=[V[0]*sx+k.left,V[2]*sx+k.left],vy=[V[1]*sy+k.top,V[3]*sy+k.top];
   if(x+34>vx[0]&&x-34<vx[1]&&y>vy[0]&&y-84<vy[1]){const l=vx[0]-40,r=vx[1]+40;if(r<innerWidth-hw&&(x>=(vx[0]+vx[1])/2||l<hw))x=r;else if(l>=hw)x=l;else y=vy[0]-74;}
   x=clamp(x,hw,innerWidth-hw);y=clamp(y,lo,innerHeight-16);
-  for(const id of['dpad','minimap','bSky','bCamV','bDriveCam','bmMapBtn']){const e=document.getElementById(id),r=e&&e.getBoundingClientRect();if(!r||!r.width||x+hw+8<=r.left||x-hw-8>=r.right||y+8<=r.top||y-92>=r.bottom)continue;
+  for(const id of['dpad','minimap','bSky','bCamV','bJump','bDriveCam','bmMapBtn']){const e=document.getElementById(id),r=e&&e.getBoundingClientRect();if(!r||!r.width||x+hw+8<=r.left||x-hw-8>=r.right||y+8<=r.top||y-92>=r.bottom)continue;
     if(r.top-10>=lo)y=r.top-10;else x=clamp(r.left+r.width/2<innerWidth/2?r.right+hw+10:r.left-hw-10,hw,innerWidth-hw);}/* 上へよける。スマホの横のように上が足りないときは、まん中の側へ */
   OMK.pin.style.transform=`translate(${Math.round(x)}px,${Math.round(y)}px)`;OMK.at=[x,y];
   let bx=clamp((vx[0]+vx[1])/2,64,innerWidth-64),by=Math.max(top+70,vy[0]-6);if(Math.abs(bx-x)<hw+66&&by>y-116&&by-62<y)bx=x>bx?Math.max(64,x-hw-68):Math.min(innerWidth-64,x+hw+68);

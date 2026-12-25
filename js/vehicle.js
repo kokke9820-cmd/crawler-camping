@@ -1297,7 +1297,7 @@ function bkFaces(B,col){const n=norm(B.n),t=norm(B.t),v=norm(v3.cross(n,t)),o=[B
       const n1=clamp(Math.ceil(Math.max(dw(q[0],q[1]),dw(q[3],q[2]))/0.17),1,8),n2=clamp(Math.ceil(Math.max(dw(q[1],q[2]),dw(q[0],q[3]))/0.17),1,8);if(n1*n2===1)return[f];
       const Q=(a,b)=>lerp3(lerp3(q[0],q[1],a),lerp3(q[3],q[2],a),b),o=[];for(let x=0;x<n1;x++)for(let y=0;y<n2;y++){const g=[Q(x/n1,y/n2),Q((x+1)/n1,y/n2),Q((x+1)/n1,(y+1)/n2),Q(x/n1,(y+1)/n2)];
         const c=lerp3(lerp3(q[0],q[1],(x+0.5)/n1),lerp3(q[3],q[2],(x+0.5)/n1),(y+0.5)/n2);o.push({c:f.c,k:f.k,fx:f.fx,ek:f.ek,q:g,r:[c[0]+(f.r[0]-(q[0][0]+q[2][0])/2),c[1]+(f.r[1]-(q[0][1]+q[2][1])/2),c[2]+(f.r[2]-(q[0][2]+q[2][2])/2)]});}return o;}):L0;
-  return L1.map(f=>{const g=polyFace(f.q.map(P),f.c||(f.k&&f.k!==1?shadeHex(col,f.k):col),P(f.r));if(f.fx)g.fx=1;if(f.ek)g.ek=f.ek;return g;});}
+  return L1.map(f=>{const g=polyFace(f.q.map(P),f.c||(f.k&&f.k!==1?shadeHex(col,f.k):col),P(f.r));if(f.fx)g.fx=1;if(f.ek)g.ek=f.ek;if(f.sm)g.sm=1;return g;});}
 // ブロックの見た目（装甲の模様）：面ごとに、面の上へ板・タイル・格子を並べる
 const BKK={plain:'無地',bolt:'ボルト留めの装甲板',era:'反応装甲のタイル',slat:'すのこの格子',rib:'波板',patch:'つぎはぎの鉄板',rivet:'リベットの継ぎ目',panel:'パネル',vent:'通気グリル',pipes:'配管',hex:'六角',checker:'滑り止めの縞鋼板',weld:'溶接の継ぎ目',perf:'穴あき板',wood:'木の板張り',rubber:'ゴムのマット',tile:'セラミックのタイル',tin:'さびたトタンの重ね張り',tire:'古タイヤの張り合わせ',cage:'鉄筋かごの石積み',mech:'メカの多層装甲',fin:'放熱フィンと発光溝',bone:'むき出しの内部骨格'};
 function obox(F,c,e1,e2,n,x0,x1,y0,y1,z0,z1,col){const P=(x,y,z)=>[c[0]+e1[0]*x+e2[0]*y+n[0]*z,c[1]+e1[1]*x+e2[1]*y+n[1]*z,c[2]+e1[2]*x+e2[2]*y+n[2]*z];
@@ -3214,7 +3214,7 @@ function selbB(){return SELB&&Array.isArray(CFG.bk)?CFG.bk[SELB.k]:null;}
 function selbPick(k){const B=CFG.bk[k];if(B)bk0(B);const m=CFG.bk.findIndex((o,q)=>q!==k&&bkSame(o,bkMirror(B)));SELB={k,m:m>=0?m:null};}
 // 最初の状態（全ての編集に個別の「最初に戻す」。作者の指示 2026-12-18）：置いたとき（古いブロックは初めて選んだとき）の形・大きさ・向き・位置・見た目を _0 に残す
 function bk0(B){if(!B._0)B._0={s:B.s,f:!!B.f,a:B.a,b:B.b,h:B.h,o:B.o.slice(),n:B.n.slice(),t:B.t.slice(),k:B.k||null};return B._0;}
-function bkReset0(B,w){const Z=bk0(B),cen=(o,n,h)=>[0,1,2].map(i=>o[i]+norm(n)[i]*(h||0)/2);
+function bkReset0(B,w){if((BKT[B.s]||{}).bg&&(w==='h'||w==='z')){const Z=bk0(B);B.h=Z.h;if(w==='z'){B.a=Z.a;B.b=Z.b;delete B.zr;}return;}/* バギーの部品は、貼った面から離さない */const Z=bk0(B),cen=(o,n,h)=>[0,1,2].map(i=>o[i]+norm(n)[i]*(h||0)/2);
   if(w==='s'){B.s=Z.s;if(Z.f)B.f=true;else delete B.f;}
   else if(w==='a'||w==='b'||w==='h'){const c=cen(B.o,B.n,B.h);B[w]=Z[w];if(w==='h'){const n=norm(B.n);B.o=[0,1,2].map(i=>r3(c[i]-n[i]*B.h/2));}}
   else if(w==='z'){const c=cen(B.o,B.n,B.h);B.a=Z.a;B.b=Z.b;B.h=Z.h;const n=norm(B.n);B.o=[0,1,2].map(i=>r3(c[i]-n[i]*B.h/2));}
@@ -3347,8 +3347,8 @@ function selWinBind(ab){const q=s=>ab.querySelectorAll(s);
     if(B){if(v.startsWith('b0')){selbEdit(B=>bkReset0(B,v.slice(2)),'最初に戻しました');return;}
       if(v.startsWith('df:')){const [,p_,s_]=v.split(':');selbEdit(B=>bkDeform(B,p_,s_));return;}
       if(v==='flip')selbEdit(B=>{B.f=!B.f;});
-      else if(v.startsWith('z')&&v[1]!=='x'){const k=v[2];selbEdit(B=>{let i=BKSZ.indexOf(B[k]);if(i<0)i=BKSZ.findIndex(s=>s>=B[k]);if(i<0)i=BKSZ.length-1;B[k]=BKSZ[clamp(i+(v[1]==='+'?1:-1),0,BKSZ.length-1)];});}
-      else if(v.startsWith('zx')){const f=+v.slice(2);selbEdit(B=>{for(const k of['a','b','h'])B[k]=Math.round(clamp(B[k]*f,0.25,8)*100)/100;},`大きさを ×${f} にしました`);}
+      else if(v.startsWith('z')&&v[1]!=='x'){const k=v[2];selbEdit(B=>{if((BKT[B.s]||{}).bg){B[k]=r3(clamp(B[k]*(v[1]==='+'?1.1:1/1.1),.02,8));return;}/* バギーの部品は薄い物が多いので、1割ずつ */let i=BKSZ.indexOf(B[k]);if(i<0)i=BKSZ.findIndex(s=>s>=B[k]);if(i<0)i=BKSZ.length-1;B[k]=BKSZ[clamp(i+(v[1]==='+'?1:-1),0,BKSZ.length-1)];});}
+      else if(v.startsWith('zx')){const f=+v.slice(2);selbEdit(B=>{for(const k of['a','b','h'])B[k]=(BKT[B.s]||{}).bg?r3(clamp(B[k]*f,.02,8)):Math.round(clamp(B[k]*f,0.25,8)*100)/100;},`大きさを ×${f} にしました`);}
       else if(v.startsWith('ry')||v.startsWith('rx')){const d=+v.slice(2);selbEdit(B=>bkRot2(B,v[1],d));}
       else if(v[0]==='r'){const a=+v.slice(1)*Math.PI/180;selbEdit(B=>{const n=norm(B.n),t=norm(B.t),c=v3.cross(n,t),cs=Math.cos(a),sn=Math.sin(a);B.t=[0,1,2].map(i=>r3(t[i]*cs+c[i]*sn));});}
       else if(v[0]==='m'){const ax=v[1],am=v.includes(':')?+v.split(':')[1]:0.25,sg=v[2]==='+'?am:-am;selbEdit(B=>{const n=norm(B.n),t=norm(B.t),vv=norm(v3.cross(n,t));const D=ax==='t'?t:ax==='v'?(B.f?vv.map(x=>-x):vv):n;B.o=B.o.map((x,i)=>r3(x+D[i]*sg));});}
@@ -5851,7 +5851,7 @@ function catFxT(K){const c=K[0];if(/[NRBS]/.test(c))return{ext:['バンパー']}
   const o=fpHold(K);return{ext:[o&&String(o.s).includes('_')?'付属品':'装甲床']};}
 const catItem=o=>{if(!catMode())return true;if(palTab[editMode]==='最近')return RECENT.includes(o.t);return catIn(catItemT(o));};
 const CFXM={s:'',m:{}};
-const catBs=s=>!!s&&catIn(catBsT(s)),catEdge=v=>catIn(catEdgeT(v)),catFx=K=>{const c=K[0];if(c!=='w'&&c!=='f'&&c!=='a')return catIn(catFxT(K));const s=editMode+palTab[editMode]+catMode();if(CFXM.s!==s){CFXM.s=s;CFXM.m={};}return c in CFXM.m?CFXM.m[c]:(CFXM.m[c]=catIn(catFxT(K)));},catBlk=()=>catIn({ext:['ブロック']});
+const catBs=s=>!!s&&catIn(catBsT(s)),catEdge=v=>catIn(catEdgeT(v)),catFx=K=>{const c=K[0];if(c!=='w'&&c!=='f'&&c!=='a')return catIn(catFxT(K));const s=editMode+palTab[editMode]+catMode();if(CFXM.s!==s){CFXM.s=s;CFXM.m={};}return c in CFXM.m?CFXM.m[c]:(CFXM.m[c]=catIn(catFxT(K)));},catBlk=()=>catIn({ext:['ブロック'].concat(bgOn()?['形']:[])})/* バギーの部品は車台の画面にも並ぶので、そこでも選べる */;
 
 /* ==== 左右対称に動かすときのねじれをなくす（作者の指示 2026-12-19「左右対称に動かすときは角度や回転を反転して、ねじれないように」） ====
    家具・設備・武装：1マスずつ・ドラッグ・90°回す・最初の場所／向きも、「左右対称」がオンなら反対側の同じ物が鏡写しで動く。両方を選んで回すときは、片方を逆向きに回す。

@@ -5355,7 +5355,7 @@ afterLoad(()=>{
   /* ---- 倍率 ---- */
   const scNew=(s,d)=>d==null?1:r3(clamp((s||1)+d,.1,5));
   window.freeScale=function(d){const k=cenKind();if(k==='bs'){bsFineEdit(q0(),s=>{const v=scNew(s.sc,d);if(v===1)delete s.sc;else s.sc=v;});showSel();}
-    else if(k==='bk')selbEdit(B=>{const a=B.zr||1,v=scNew(a,d),f=v/a,c=v3.add(B.o,v3.mul(norm(B.n),B.h/2));for(const n of['a','b','h','su','sv','rr'])if(B[n])B[n]=Math.round(B[n]*f*1e4)/1e4;if(B.pc)B.pc=B.pc.map(x=>Math.round(x*f*1e4)/1e4);if(B.re)B.re=B.re.map(x=>Math.round(x*f*1e4)/1e4);B.o=v3.sub(c,v3.mul(norm(B.n),B.h/2)).map(r3);if(v===1)delete B.zr;else B.zr=v;});};
+    else if(k==='bk')selbEdit(B=>{const a=B.zr||1,v=scNew(a,d),f=v/a,c=v3.add(B.o,v3.mul(norm(B.n),B.h/2));for(const n of['a','b','h','su','sv','rr'])if(B[n])B[n]=Math.round(B[n]*f*1e4)/1e4;if(B.pc)B.pc=B.pc.map(x=>Math.round(x*f*1e4)/1e4);if(B.re)B.re=B.re.map(x=>Math.round(x*f*1e4)/1e4);if(!(BKT[B.s]||{}).bg)B.o=v3.sub(c,v3.mul(norm(B.n),B.h/2)).map(r3);if(v===1)delete B.zr;else B.zr=v;});};
   const cut=(h,t,add)=>{const i=h.indexOf('<div class="ahd">'+t);if(i<0)return h;const j=h.indexOf('<div class="ahd"',i+5);return h.slice(0,i)+(add||'')+(j<0?'':h.slice(j));};
   const ar=(ax,g,ic,n)=>SB('fv:'+ax+','+g,ic,n,SELSTEP+'m');
   const six=()=>'<div class="ahd">動かす（車両の向き。面には沿いません）</div>'+ar(0,FRONT,'⬆','前へ')+ar(0,-FRONT,'⬇','後ろへ')+ar(2,-FRONT,'⬅','左へ')+ar(2,FRONT,'➡','右へ')+ar(1,1,'⤒','上へ')+ar(1,-1,'⤓','下へ');
