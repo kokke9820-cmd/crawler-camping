@@ -1345,7 +1345,7 @@ function driveStep(dt,last){const h0=VEH.h,[t0,s0]=driveInput();let t=t0,s=s0,q0
   const L2=L/2,gF=groundH(VEH.x+fx*L2,VEH.z+fz*L2),gB=groundH(VEH.x-fx*L2,VEH.z-fz*L2);const grade=(gF-gB)/L;
   if(last||VEH._rg==null)VEH._rg=mvRough(VEH.x,VEH.z);const mv=mvDrive(t,grade,VEH._rg,surfAt(VEH.x,VEH.z)),vmax=mv.vmax*TN.drvV;mvBurn(Math.abs(VEH.v)*dt,VEH.v,VEH._mv.d,VEH._rg,surfAt(VEH.x,VEH.z)); // 走りの仕組み（js/drive.js）
   if(VEH.tip){t=0;s=0;}
-  const br=!TC.on&&HELD.has('brake')&&!CITYUI.open;if(br)t=0;else if(!VEH.tip&&!DEP.busy)[t,s]=mvBackInput(dt,t,s); // ブレーキ（スペース）
+  const br=!TC.on&&HELD.has('brake')&&!CITYUI.open;if(br)t=0;if(br||VEH.tip||DEP.busy)VEH.rb=VEH.rf=0;else[t,s]=mvBackInput(dt,t,s); // ブレーキ（スペース）
   const lk=mvLock(dt,s),tgt=VEH.rb>0?-VEH.rbD*13*MVW:t>=0?t*mvScrub(vmax,lk):t*vmax*0.45;{const spdUp=Math.abs(tgt)>Math.abs(VEH.v)&&tgt*VEH.v>=0,a=(spdUp?mv.acc*TN.drvA:mv.dec*TN.drvB*(br?TN.drvK:1))*dt;VEH.v+=clamp(tgt-VEH.v,-a,a);}
   {const om=!mv.piv&&performance.now()-(VEH.jam||0)<900?Math.max(.22,mv.yaw(lk)):mv.yaw(lk);/* 曲がる速さ（js/drive.js の M.yaw） */const w=s*om*TN.drvT*(VEH.v<-0.2||(t<0&&VEH.v<=0.2)?-1:1),a=Math.max(.35,om)*TN.drvT*3.6*dt;VEH.om=(VEH.om||0)+clamp(w-(VEH.om||0),-a,a);if(VEH.tip)VEH.om=0;}const nh=VEH.h+VEH.om*dt; // 曲がり始めと終わりはなめらかに
   const nx=VEH.x+fx*VEH.v*dt,nz=VEH.z+fz*VEH.v*dt;
