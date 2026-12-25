@@ -175,7 +175,9 @@ const MUDI=SURF.push({name:'泥地',spd:0.35,col:[96,72,50]})-1;
 {const _r=rocksNear;rocksNear=function(x,z,rad){const o=_r(x,z,rad);if(!TC.loc||!BUILDMODE)return o;const L0=TC.loc,m=TC.M+6;return o.filter(r=>!(r.x>L0.x0-m&&r.z>L0.z0-m&&r.x<L0.x0+TC.LEN+m&&r.z<L0.z0+TC.WID+m));};}
 {const _b=buildTerrainArrays;buildTerrainArrays=function(cx,cz){TC.low=!!TC.loc;try{return _b(cx,cz);}finally{TC.low=false;}};}
 // 自動の動き：選んだ動きを続ける（十字キーの代わり）
-{const _i=driveInput;driveInput=function(){if(TC.on){if(CITYUI.open)return[0,0];const a=typeof cbDodgeInput==='function'?cbDodgeInput():null;if(a)return a;if(!TC.mv)return[0,0];return TCM[TC.mv][1].slice();}return _i();};}
+// 自動の操作が「その場で向きを変える」を選んだとき、タイヤの車両は前へ（相手が近ければ後ろへ）動きながら向きを変える
+const tcNoPiv=a=>{if(a[0]||Math.abs(a[1])<.5||mvPivot())return a;const O=CB.opp;return O&&Math.hypot(O.x-VEH.x,O.z-VEH.z)<L+9?[-1,-a[1]]:[1,a[1]];};
+{const _i=driveInput;driveInput=function(){if(TC.on){if(CITYUI.open)return[0,0];const a=typeof cbDodgeInput==='function'?cbDodgeInput():null;if(a)return tcNoPiv(a);if(!TC.mv)return[0,0];return TCM[TC.mv][1].slice();}return _i();};}
 {const _d=driveStep;driveStep=function(dt,last){_d(dt,last);if(!TC.on||!TC.loc)return;const L0=TC.loc,m=TC.E-3,span=TC.LEN-m*2;
   let u=VEH.x-L0.x0,v=VEH.z-L0.z0,w=false;if(u<m){u+=span;w=true;}else if(u>TC.LEN-m){u-=span;w=true;}if(v<m){v+=span;w=true;}else if(v>TC.WID-m){v-=span;w=true;}
   if(w){VEH.x=L0.x0+u;VEH.z=L0.z0+v;}};}
@@ -1951,8 +1953,9 @@ function drawBiped(VM){const G=legGeom(),BM=bipMeshes(G),M=buildLegMeshes(),{T,l
   const now=ANIMT,dt=Math.min(.1,LEGST.t?now-LEGST.t:0);LEGST.t=now;
   const dTr=LEGST.tr==null?0:travel-LEGST.tr;LEGST.tr=travel;
   const hh=DRIVE.on?VEH.h:0,dH=LEGST.h==null?0:Math.atan2(Math.sin(hh-LEGST.h),Math.cos(hh-LEGST.h));LEGST.h=hh;
-  const mv=Math.hypot(Math.abs(dTr)+Math.abs(dH)*W*.4,lwGait(dTr,dH,dt)),kf=LEGST.kf==null?1:LEGST.kf,kl=LEGST.kl||0;if(Math.abs(dTr)>1e-5)LEGST.dir=Math.sign(dTr)*FRONT;
-  const trk=T.foot==='track',lm=G.lm||0,S=(lm?0.24:0.3)*(len[0]+len[1]+lm),duty=.6;LEGST.ph+=trk?0:legCad(mv/(2*S/duty),dt,2.5);LEGST.tsp=(LEGST.tsp||0)+dTr*FRONT;
+  const trk=T.foot==='track',lm=G.lm||0,S=(lm?0.24:0.3)*(len[0]+len[1]+lm),duty=.6;
+  const mv=Math.hypot(Math.abs(dTr)+Math.abs(dH)*Math.max(W*.4,S*2.6)/* その場で回るときは、小さく速く足踏みする */,lwGait(dTr,dH,dt)),kf=LEGST.kf==null?1:LEGST.kf,kl=LEGST.kl||0;if(Math.abs(dTr)>1e-5)LEGST.dir=Math.sign(dTr)*FRONT;
+  LEGST.ph+=trk?0:legCad(mv/(2*S/duty),dt,2.5);LEGST.tsp=(LEGST.tsp||0)+dTr*FRONT;
   LEGST.amp+=((mv/Math.max(dt,1e-3)>.05?1:0)-LEGST.amp)*Math.min(1,dt*5);const amp=trk?0:LEGST.amp;
   const [a0,a1,a2]=G.bang,kd=T.ang[1]<0?1:-1,ts=G.toeS||1,VMS=VM0;
   const ex=len[2]*Math.cos(a2),ey=len[2]*Math.sin(a2);
@@ -1971,7 +1974,7 @@ function drawBiped(VM){const G=legGeom(),BM=bipMeshes(G),M=buildLegMeshes(),{T,l
     // 交互に踏み出す：踏んでいる間は足が後ろへ、上げている間は前へ戻す
     const u=((LEGST.ph+((q.r+(s>0?0:1))%2)*.5)%1+1)%1;let dx,lift;
     if(u<duty){dx=S*(1-2*u/duty);lift=0;}else{const k=(u-duty)/(1-duty);dx=S*(-1+2*k*k*(3-2*k));lift=Math.sin(Math.PI*k)*(lm?0.16:0.22)*(len[0]+len[1]+lm);}
-    const dz=dx*amp*kl*.7;dx*=amp*LEGST.dir*F*kf;lift*=amp; // dz＝横歩きで足を出す量
+    const rt=lwRot(q.x,Hl[2]+s*G.spr),dz=dx*amp*clamp(kl+rt[1]*.6,-1,1)*.7;dx*=amp*clamp(LEGST.dir*F*kf+rt[0]*.6,-1,1);lift*=amp*(1-.35*Math.min(1,Math.abs(LEGST.kr||0))); // dz＝横歩きで足を出す量
     const kick=!!J&&u>.2&&u<=.62; // 踏み切る側の脚
     if(J){dx*=J.wide;lift*=1-J.k;} // 空中：前の足と後ろの足を大きく開く
     const fx=Hl[0]+F*(A0x+ex)+dx*cp+dz*sp,fz=Hl[2]+s*G.spr-dx*sp+dz*cp;
@@ -2003,9 +2006,9 @@ function drawBiped(VM){const G=legGeom(),BM=bipMeshes(G),M=buildLegMeshes(),{T,l
       const VMT=(()=>{const g0=fy-G.fh,k=(K[2]-FT[2])/Math.max(.1,K[1]-g0);if(Math.abs(k)<1e-4)return VM0;const Z=M4.id();Z[6]=k;Z[14]=-k*g0;return M4.mul(VM0,Z);})();const q=w[2]*ts,gy=fy-G.fh*ts/(G.toeS||1),rK=w[1]*.95,r2=q*.62,La=q*1.9,zt=FT[2];
       const Cs=[[K[0],K[1],rK],[A[0]-F*r2*.6,gy+r2,r2],[A[0]+F*La*.45,gy+r2*.8,r2*.8],[A[0]+F*La,gy+r2,r2]];
       // 通り道の順：ひざ→後ろ下→前下（前へ向かう）。F が負のときも同じ順で外側を選ぶ
-      const LP=bipLoop([Cs[0],Cs[1],Cs[3]]),N=Math.max(16,Math.round(LP.tot/(q*.34))),off=(-(LEGST.tsp||0)/ts)*(F>0?1:-1);
+      const LP=bipLoop([Cs[0],Cs[1],Cs[3]]),N=Math.max(16,Math.round(LP.tot/(q*.34))),tsp=(LEGST.tsp||0)+(trvAt(Hl[2]+s*G.spr)-travel)*F,off=(-tsp/ts)*(F>0?1:-1);
       for(let i=0;i<N;i++){const [px,py,ta]=LP.at(i*LP.tot/N+off);const Sp=M4.id();Sp[0]=Sp[5]=Sp[10]=ts;drawMesh(BM.plate,M4.mul(VMT,M4.mul(M4.tr(px,py,zt),M4.mul(M4.rz(ta+(F>0?Math.PI:0)),Sp))),po);}
-      const spin=(LEGST.tsp||0)/ts;for(const C3 of Cs){const Sw=M4.id();Sw[0]=Sw[5]=C3[2]*.92;drawMesh(BM.twh,M4.mul(VMT,M4.mul(M4.tr(C3[0],C3[1],zt),M4.mul(Sw,M4.rz(-spin/C3[2])))),po);}
+      const spin=tsp/ts;for(const C3 of Cs){const Sw=M4.id();Sw[0]=Sw[5]=C3[2]*.92;drawMesh(BM.twh,M4.mul(VMT,M4.mul(M4.tr(C3[0],C3[1],zt),M4.mul(Sw,M4.rz(-spin/C3[2])))),po);}
       // 履帯を覆う装甲（作者の指示 2026-12-19）：外の横の板・上と前後のどろよけ・縁の黄色い帯・ボルト
       {const cx=(Cs[0][0]+Cs[1][0]+Cs[3][0])/3,cy=(Cs[0][1]+Cs[1][1]+Cs[3][1])/3,zo=zt+s*q*.66,th=q*.12,gap=q*.14,BX=(m,x,y,ang,l,h,z0,z1)=>{const Sc=M4.id();Sc[0]=l;Sc[5]=h;Sc[10]=Math.abs(z1-z0);drawMesh(m,M4.mul(VMT,M4.mul(M4.tr(x,y,(z0+z1)/2),M4.mul(M4.rz(ang),Sc))),po);};
         for(const g of LP.seg){if(g.t!=='l')continue;const [x0,y0]=g.p0,[x1,y1]=g.p1,L=Math.hypot(x1-x0,y1-y0);if(L<q*.3)continue;const ang=Math.atan2(y1-y0,x1-x0);

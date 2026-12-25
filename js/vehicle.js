@@ -185,7 +185,7 @@ function drawLegs(VM){const G=legGeom(),M=buildLegMeshes(),{T,len,w,f}=G,D=Math.
   for(const q of G.pts){const s=q.s,x=q.x,pp=q.p||{},po={paint:pv(pp.pc)},ao={paint:pv(pp.ac)},kz=n=>lzK(q,n);LQ=q;LQ2=0;
     const u=((LEGST.ph+((q.r+(s>0?0:1))%2)*.5)%1+1)%1;let sw,lift;
     if(u<duty){sw=SW*(1-2*u/duty);lift=0;}else{const k=(u-duty)/(1-duty);sw=SW*(-1+2*k*k*(3-2*k));lift=Math.sin(Math.PI*k);}
-    const dzf=sw/SW*SA*amp*kl;sw*=amp*LEGST.dir*kf;lift*=amp; // dzf＝横歩きで足を出す量（車両の中の z）
+    const rt=lwRot(x,q.z+s*(G.ro+G.rl+G.reach)),dzf=sw/SW*SA*amp*clamp(kl+rt[1],-1,1);sw*=amp*clamp(LEGST.dir*kf+rt[0]*FRONT,-1,1);lift*=amp; // dzf＝横歩きで足を出す量（車両の中の z）
     const dm=s<0?(m,X,o)=>drawMesh(m,M4.mul(X,M4.mz()),o):drawMesh; // 左の脚は鏡に映した形にする（装甲や灯りの前後をそろえる）
     const base=M4.mul(VM,M4.mul(M4.tr(x,y+G.rh,q.z+s*G.ro+(G.under?0:s*G.out)),M4.ry(-s*Math.PI/2)));
     dm(M.mount,G.under?base:M4.mul(base,M4.ry(Math.PI/2)),po);if(G.ro>0.01||Math.abs(G.rh)>0.01)legStrut(VM,G,M,x,y,q,s,po);
@@ -887,12 +887,15 @@ function tBeam(VM,m,a,b,th,tv){const d=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],Ln=Math.h
   let u=Math.abs(x[1])<.9?[0,1,0]:[1,0,0];const z=norm([x[1]*u[2]-x[2]*u[1],x[2]*u[0]-x[0]*u[2],x[0]*u[1]-x[1]*u[0]]);u=[z[1]*x[2]-z[2]*x[1],z[2]*x[0]-z[0]*x[2],z[0]*x[1]-z[1]*x[0]];
   const tvv=tv==null?th:tv;drawMesh(m,M4.mul(VM,new Float32Array([x[0]*Ln,x[1]*Ln,x[2]*Ln,0,u[0]*tvv,u[1]*tvv,u[2]*tvv,0,z[0]*th,z[1]*th,z[2]*th,0,a[0],a[1],a[2],1])));}
 const tArmX=(x,R)=>x+R*0.5*FRONT;
-function drawTires(VM){const c=tireCfg(),U=tireUnit(),cl=effClear(),sp=travel*FRONT;
+// ふつうのタイヤの切れ角（作者の指示 2026-12-25 に合わせて足した）：いちばん後ろの車輪は切れず、前の車輪ほど大きく切れる。三角の履帯は左右の回り方の差で曲がるので切らない
+function strMat(VM,q,P){if(typeof strAng!=='function'||q.under||mvTri())return VM;let a=strAng();if(Math.abs(a)<1e-3)return VM;/* 車体や隣の車輪に当たらない所まで */const m=clamp((Math.abs(q.zc-q.s*q.w/2-q.edge)+.12)/q.R,.14,.36);a=clamp(a,-m,m);let lo=1e9,hi=-1e9;for(const p of P){const X=p.x*FRONT;lo=Math.min(lo,X);hi=Math.max(hi,X);}const u=(q.x*FRONT-lo)/Math.max(.1,hi-lo);if(u<.5)return VM;
+  return M4.mul(VM,M4.mul(M4.tr(q.x,0,q.zc),M4.mul(M4.ry(-a*u),M4.tr(-q.x,0,-q.zc))));}
+function drawTires(VM){const c=tireCfg(),U=tireUnit(),cl=effClear();
   const TPS=tirePts(),LG=typeof mvLong==='function'?mvLong()/.75:0; // 長い腕の車輪は、越えられる凹凸の計算と同じ mvLong の分だけ余計に動く
-  for(const q of TPS){const {x,zc,s,w}=q,R=q.R,pp=q.p||{},tt=TIRET[pp.t]?pp.t:c.t,M=typeof cySymQ!=='undefined'&&cySymQ(q)?cySymMesh(tt,R,w,q):tireMesh(tt,R,w,pp.hb),po={paint:pv(pp.pc)};
+  for(const q of TPS){const {x,zc,s,w}=q,sp=trvAt(zc)*FRONT,R=q.R,pp=q.p||{},tt=TIRET[pp.t]?pp.t:c.t,M=typeof cySymQ!=='undefined'&&cySymQ(q)?cySymMesh(tt,R,w,q):tireMesh(tt,R,w,pp.hb),po={paint:pv(pp.pc)};
     // 凹凸の追従：タイヤ1本ずつ、地面に合わせて上下する（上へ半径の0.4倍・下へ0.35倍まで。ばねのかたさで変わる）
     const dy=GGF?clamp(Math.max(GGF(x,zc-w*0.3),GGF(x,zc+w*0.3))-VT.bob,-R*0.35*suspK()-LG*.35,R*0.4*suspK()+LG*.4):0,Y=R+dy;
-    const SM=q.mnt?cyMat(VM,q):bgOn()&&!q.under?bgMat(VM,q):VM,base=M4.mul(cyWM(SM,q),M4.mul(M4.tr(x,Y,zc),s<0?M4.mz():M4.id())); // 左側は鏡に映して描く（半回転だと灯りや模様が後ろを向く）
+    const SM=q.mnt?cyMat(VM,q):bgOn()&&!q.under?bgMat(VM,q):strMat(VM,q,TPS),base=M4.mul(cyWM(SM,q),M4.mul(M4.tr(x,Y,zc),s<0?M4.mz():M4.id())); // 左側は鏡に映して描く（半回転だと灯りや模様が後ろを向く）
     if(M.tri)triDraw(VM,base,po,sp,R,w,{x,z:zc,w,R,k:suspK()});else drawMesh(M.wheel,M4.mul(base,M4.rz(-sp/R)),po);if(CBREC&&CBREC.length)CBREC[CBREC.length-1].gt={x,z:zc,w,R,k:suspK()};
     const fa=GEARC.FA[pp.fa]?pp.fa:null;if(fa&&fdOn(fa))fdDraw(VM,q,TPS,pv(pp.ac),dy);else if(fa){drawMesh(faMesh(fa,R,w,q.under?0.3:Math.abs(zc-s*w/2-q.edge)),base,{paint:pv(pp.ac)});if(CBREC&&CBREC.length)CBREC[CBREC.length-1].gt={x,z:zc,w,R,k:suspK()};}
     const zi=zc-s*w/2,ax=R*0.13+0.05;
@@ -1535,10 +1538,9 @@ function drawVehBody(sky,t,main){
   const GT=DRIVE.on&&!CBREC?M4.mul(M4.rz(VEH.pitch),M4.rx(VEH.roll)):MODEL_ID;const GTR=R=>{const X=fpTrackM(R);return X?M4.mul(GT,X):GT;}; // 1本ずつ自由に動かした履帯
   GGF=DRIVE.on&&!CBREC?ggMake(VEH,VEH.pitch,VEH.roll,typeof mudSink==='function'?mudSink():0):null;
   if(!legMode())drawMesh(GM.inner,GT);
-  const ang=-travel;
   const SZ=k=>{const m=M4.id();m[10]=k;return m};
   TK.rows.forEach((R,k)=>{const T=R.T||{},GT=GTR(R);if(GM.innerR&&GM.innerR[k]&&!T.hid)drawMesh((!CBREC&&trkRowFar(R,k)?GM.innerF:GM.innerR)[k],GT,{paint:pv(T.pc)});if(GM.coverR&&GM.coverR[k])drawMesh(GM.coverR[k],GT,{paint:pv(T.ac)});});
-  for(const R of TK.rows)if(!(R.T&&R.T.hid))for(const U of R.units){const GX=GTR(R),GTm=m=>GX===MODEL_ID?m:M4.mul(GX,m),lod=!CBREC&&trkLod(R),S=(x,y)=>(lod&&trkFar(x,y,R.zc)?'F':'')+R.s,z=R.zc,zs=SZ((R.tw||CFG.tw)/CFG.tw),po={paint:pv(R.T&&R.T.pc)};
+  for(const R of TK.rows)if(!(R.T&&R.T.hid))for(const U of R.units){const GX=GTR(R),GTm=m=>GX===MODEL_ID?m:M4.mul(GX,m),ang=-trvAt(R.zc),lod=!CBREC&&trkLod(R),S=(x,y)=>(lod&&trkFar(x,y,R.zc)?'F':'')+R.s,z=R.zc,zs=SZ((R.tw||CFG.tw)/CFG.tw),po={paint:pv(R.T&&R.T.pc)};
     for(const r of U.rollers)drawMesh(GM['roller'+S(r.x,r.y)],GTm(M4.mul(M4.tr(r.x,r.y,z),M4.mul(zs,M4.rz(ang/r.r)))),po);
     // 左右の履帯で同じ転輪の組を使い回しているので、上下の量は履帯ごとに持つ
     const WO=R._wo||(R._wo=new Map()),wo=trkWheelOff(U,z,R.tw||CFG.tw,0,WO.get(U));WO.set(U,wo);
@@ -1550,12 +1552,12 @@ function drawVehBody(sky,t,main){
   const inst=new Float32Array(NI*8),FI=[];let k8=0;const phases=[],LG=[]; // LG：同じ動かし方の履板のまとまり {X,o:始まり,n}
   for(const R of TKV)for(const U of R.units){const sp=U.spr;let sprPhase=null;const lod=!CBREC&&trkLod(R),k0=k8,X=fpTrackM(R);
     {const zc=R.zc,s=R.s,wo=GGF&&R._wo?R._wo.get(U):null;
-      for(let k=0;k<U.N;k++){let sv=(k*U.pitch-travel)%U.Lt;if(sv<0)sv+=U.Lt;const q=trackAt(U,sv);if(wo)trkBend(U,q,wo);
+      for(let k=0,tv=trvAt(zc);k<U.N;k++){let sv=(k*U.pitch-tv)%U.Lt;if(sv<0)sv+=U.Lt;const q=trackAt(U,sv);if(wo)trkBend(U,q,wo);
         if(lod&&trkFar(q[0],q[1],zc))FI.push(q[0],q[1],q[2],q[3],zc,s*(R.tw||CFG.tw)/CFG.tw,hash(k),hash(k+7)); // 遠い履板は軽い形で
         else{inst[k8++]=q[0];inst[k8++]=q[1];inst[k8++]=q[2];inst[k8++]=q[3];inst[k8++]=zc;inst[k8++]=s*(R.tw||CFG.tw)/CFG.tw;inst[k8++]=hash(k);inst[k8++]=hash(k+7);}
         if(sprPhase===null&&q[0]>sp.x+0.05){const dx=q[0]-sp.x,dy=q[1]-sp.y;if(Math.abs(Math.hypot(dx,dy)-sp.rp)<0.03)sprPhase=Math.atan2(dy,dx)+(U.pitch/2)/sp.rp;}}}
     {const n=(k8-k0)/8,g=LG[LG.length-1];if(!n);else if(g&&!g.X&&!X)g.n+=n;else LG.push({X,o:k0/8,n});}
-    phases.push(sprPhase!==null?sprPhase:ang/sp.rp);}
+    phases.push(sprPhase!==null?sprPhase:-trvAt(R.zc)/sp.rp);}
   gl.useProgram(PN.p);gl.uniformMatrix4fv(PN.u.uVP,false,GT===MODEL_ID?VPm:M4.mul(VPm,GT));gl.uniform3fv(PN.u.uLight,sky.light);gl.uniform3fv(PN.u.uLD,LDC);gl.uniform1f(PN.u.uFogOn,fogAmt(false));if(PN.u.uFogD)gl.uniform2fv(PN.u.uFogD,fogD());gl.uniform1f(PN.u.uAlpha,1);gl.uniform4fv(PN.u.uTint,[0,0,0,0]);
   gl.uniform3fv(PN.u.uRust,C_RUST.map(v=>v/255));gl.uniform1f(PN.u.uNight,NIGHT);gl.uniform3fv(PN.u.uGlass,GLASS.map(v=>v/255));gl.uniform3fv(PN.u.uEye,eye);gl.uniform3fv(PN.u.uFog,HAZE.map(v=>v/255));
   if(FI.length){inst.set(FI,k8);LG.push({X:null,o:k8/8,n:FI.length/8,F:true});}const LG1=LG;
@@ -5039,7 +5041,7 @@ function cbDodgeInput(){const O=CB.opp;if(!CB.on||!CB.dodge||!O||!DRIVE.on)retur
   const [fx,fz]=fwdW();const ml=Math.hypot(mx,mz)||1;mx/=ml;mz/=ml;
   // 前へ進むか、後ろ向きのまま下がるか：近い方
   const dotF=fx*mx+fz*mz,crs=fx*mz-fz*mx;if(G.back){if(dotF>0.3)G.back=false;}else if(dotF<-0.5)G.back=true;const back=!!G.back;const err=back?Math.atan2(-crs,-dotF):Math.atan2(crs,dotF);
-  const st=clamp(err*CB_STEER*1.6,-1,1),th=Math.abs(err)>1.1?0:(back?-1:1);return[th,st];}
+  const st=clamp(err*CB_STEER*1.6,-1,1),th=Math.abs(err)>1.1&&mvPivot()?0:(back?-1:1);return[th,st];}
 function cbStep(dt){const O=CB.opp;if(!O||!DRIVE.on)return;const me=cbMe();if(!me)return;const MD=cbD(CFG.dmg||(CFG.dmg={z:{},c:{}}));
   // 相手の動き：武装の射程の半分ほどの距離を保ち、まわりを回る
   const OD=O.dmg,om=cbSpeedMul(O,OD),dx=VEH.x-O.x,dz=VEH.z-O.z,dist=Math.hypot(dx,dz)||1;

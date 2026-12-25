@@ -1332,7 +1332,7 @@ const toWorld=(lx,lz)=>{const c=Math.cos(VEH.h),s=Math.sin(VEH.h);return[VEH.x+c
 // 車体の大きさ（岩に当たる範囲）
 function vehHalf(){if(legMode())return[L/2+1.3,W/2+legReach()];if(tireMode())return tireHalf();let ex=0.3;if(TK.units&&TK.units.length)ex=Math.max(0.3,Math.max(...TK.units.map(u=>Math.max(Math.abs(u.spr.x)+u.spr.rp,Math.abs(u.idl.x)+u.idl.r)))-L/2);
   let ez=W/2+0.2;for(const R of TK.rows||[])ez=Math.max(ez,Math.abs(R.zc)+(R.tw||CFG.tw)/2);return[L/2+Math.max(1.3,ex),ez];}
-// 十字キー：上下で前進・後退、左右だけならその場で旋回、上下と一緒なら進みながら曲がる
+// 十字キー：上下で前進・後退、左右だけならその場で旋回（履帯と脚だけ。タイヤは止まったままでは向きが変わらない）、上下と一緒なら進みながら曲がる
 const DPAD=new Set();let DPS=null; // DPS＝移動コントローラーで前進・後退しながら左右へすべらせた量（−1〜1。すべらせていないときは null）
 function driveInput(){let t=0,s=0;if(CITYUI.open)return[0,0];const k=x=>DPAD.has(x);
   if(k('u')||HELD.has('panF'))t+=1;if(k('d')||HELD.has('panB'))t-=1;if(k('l')||HELD.has('panL'))s-=1;if(k('r')||HELD.has('panR'))s+=1;if(DPS!=null)s+=DPS;return[clamp(t,-1,1),clamp(s,-1,1)];}
@@ -1340,17 +1340,17 @@ function driveInput(){let t=0,s=0;if(CITYUI.open)return[0,0];const k=x=>DPAD.has
 const DRIVE_TEST=2.2; // 試験用：移動を速めにする倍率
 function driveUpdate(dt){if(!DRIVE.on)return;siteTick(dt*GAMESPEED()/60,timeScale?dt:0);const tot=dt*(typeof timeScale!=='undefined'?timeScale:1);const n=Math.max(1,Math.ceil(tot/0.05),Math.min(40,Math.ceil(Math.abs(VEH.v||0)*tot/4)));/* 速いときは細かく分けて、岩をすり抜けないようにする */for(let q=0;q<n;q++)driveStep(tot/n,q===n-1);}
 let mvBurn=()=>{}; // 走った分の燃料。中身は js/drive.js が入れる
-function driveStep(dt,last){const [t0,s0]=driveInput();let t=t0,s=s0,q0=lwInput();DEP.busy=false;if((t0||s0||q0)&&(DEP.v>0.02||DEP.dig||DEP.arms)){for(const G of Object.values(DEP.g))G.on=false;if(DEP.dig||DEP.arms){DEP.dig=false;DEP.arms=false;funcRender();}if(DEP.v>0.02){t=0;s=0;q0=0;DEP.busy=true;}}
+function driveStep(dt,last){const h0=VEH.h,[t0,s0]=driveInput();let t=t0,s=s0,q0=lwInput();DEP.busy=false;if((t0||s0||q0)&&(DEP.v>0.02||DEP.dig||DEP.arms)){for(const G of Object.values(DEP.g))G.on=false;if(DEP.dig||DEP.arms){DEP.dig=false;DEP.arms=false;funcRender();}if(DEP.v>0.02){t=0;s=0;q0=0;DEP.busy=true;}}
   const st=SURF[surfAt(VEH.x,VEH.z)];const [fx,fz]=fwdW();
   const L2=L/2,gF=groundH(VEH.x+fx*L2,VEH.z+fz*L2),gB=groundH(VEH.x-fx*L2,VEH.z-fz*L2);const grade=(gF-gB)/L;
   if(last||VEH._rg==null)VEH._rg=mvRough(VEH.x,VEH.z);const mv=mvDrive(t,grade,VEH._rg,surfAt(VEH.x,VEH.z)),vmax=mv.vmax*TN.drvV;mvBurn(Math.abs(VEH.v)*dt,VEH.v,VEH._mv.d,VEH._rg,surfAt(VEH.x,VEH.z)); // 走りの仕組み（js/drive.js）
   if(VEH.tip){t=0;s=0;}
   const br=!TC.on&&HELD.has('brake')&&!CITYUI.open;if(br)t=0; // ブレーキ（スペース）
-  const tgt=t>=0?t*vmax:t*vmax*0.45;{const spdUp=Math.abs(tgt)>Math.abs(VEH.v)&&tgt*VEH.v>=0,a=(spdUp?mv.acc*TN.drvA:mv.dec*TN.drvB*(br?TN.drvK:1))*dt;VEH.v+=clamp(tgt-VEH.v,-a,a);}
-  const pivot=t===0;const om=pivot?mv.pivot:mv.turn*(1-0.35*Math.min(1,Math.abs(VEH.v)/Math.max(1,vmax)));{const w=s*om*TN.drvT*(VEH.v<-0.2||(t<0&&VEH.v<=0.2)?-1:1),a=om*TN.drvT*3.2*dt;VEH.om=(VEH.om||0)+clamp(w-(VEH.om||0),-a,a);if(VEH.tip)VEH.om=0;}const nh=VEH.h+VEH.om*dt; // 曲がり始めと終わりはなめらかに
+  const lk=mvLock(dt,s),tgt=t>=0?t*mvScrub(vmax,lk):t*vmax*0.45;{const spdUp=Math.abs(tgt)>Math.abs(VEH.v)&&tgt*VEH.v>=0,a=(spdUp?mv.acc*TN.drvA:mv.dec*TN.drvB*(br?TN.drvK:1))*dt;VEH.v+=clamp(tgt-VEH.v,-a,a);}
+  {const om=!mv.piv&&performance.now()-(VEH.jam||0)<900?Math.max(.22,mv.yaw(lk)):mv.yaw(lk);/* 曲がる速さ（js/drive.js の M.yaw） */const w=s*om*TN.drvT*(VEH.v<-0.2||(t<0&&VEH.v<=0.2)?-1:1),a=Math.max(.35,om)*TN.drvT*3.6*dt;VEH.om=(VEH.om||0)+clamp(w-(VEH.om||0),-a,a);if(VEH.tip)VEH.om=0;}const nh=VEH.h+VEH.om*dt; // 曲がり始めと終わりはなめらかに
   const nx=VEH.x+fx*VEH.v*dt,nz=VEH.z+fz*VEH.v*dt;
   const mdir=Math.abs(VEH.v)>0.05?Math.sign(VEH.v):Math.sign(t),mb=VEH.tip?null:mobBlock(nx,nz,mdir);
-  let hit=mb?null:hitRock(nx,nz,nh);if(mb){mobStuck(mb,Math.abs(VEH.v),mdir);VEH.h=nh;VEH.v=-mdir*Math.min(0.4,Math.abs(VEH.v)*0.2);}
+  let hit=mb?null:hitRock(nx,nz,nh);if(mb){mvJam(mdir);mobStuck(mb,Math.abs(VEH.v),mdir);VEH.h=nh;VEH.v=-mdir*Math.min(0.4,Math.abs(VEH.v)*0.2);}
   else if(hit){const h2=hitRock(VEH.x,VEH.z,nh);if(!h2)VEH.h=nh;VEH.v*=-0.15;bumpT-=dt;if(bumpT<=0){toast(`${hit}にぶつかりました`);bumpT=2.5;}}
   else{VEH.x=nx;VEH.z=nz;VEH.h=nh;}
   lwStrafe(dt,q0); // 4本以上の脚の平行移動（js/legwalk.js）
@@ -1363,7 +1363,7 @@ function driveStep(dt,last){const [t0,s0]=driveInput();let t=t0,s=s0,q0=lwInput(
   if(lw){pt=lw.pt-(STATS.pitch||0);rl=lw.rl-(STATS.roll||0);}
   if(VEH.tip){if(VEH.tip.ax==='r')rl=VEH.tip.s*1.35;else{pt=Math.sign(pt||1)*0.9;}}
   bodyFit(dt,ty,pt,rl); // 高さと傾きを地面に合わせる（js/drive.js）
-  speedNow=Math.hypot(VEH.v,VEH.vs||0);travel+=VEH.v*dt*FRONT;driving=speedNow>0.05||q0!==0||Math.abs(t0)>0.05||Math.abs(s0)>0.05;
+  speedNow=Math.hypot(VEH.v,VEH.vs||0);travel+=VEH.v*dt*FRONT;travelH+=Math.atan2(Math.sin(VEH.h-h0),Math.cos(VEH.h-h0));driving=speedNow>0.05||q0!==0||Math.abs(t0)>0.05||Math.abs(s0)>0.05;
   if(last&&((TER.cx==null)||Math.hypot(VEH.x-TER.cx,VEH.z-TER.cz)>(timeScale>=20?360:timeScale>=10?220:100)))recenterTerrain();
   DRIVE.saveT=(DRIVE.saveT||0)+dt;if(DRIVE.saveT>3){DRIVE.saveT=0;saveWorld();}
   if(last)updateHud(st);}
@@ -1425,7 +1425,7 @@ function updateHud(st){const el=document.getElementById('hudTxt');if(!el)return;
   drawMinimap();}
 // 移動コントローラー「光の扇」（左下）と矢印キー（作者が選択 2026-12-23）
 //  まん中を押すと前進。離さずにすべらせた先で動きが決まる：上の扇＝その向きへ曲がりながら前進、下＝後退（左右へずらすと曲がりながら）、左右＝横移動（横に歩ける脚の車両だけ）
-//  まん中を通らずに、扇の左右の端を直接押すと、その場で向きを変える。まん中の近くでは、必ずまっすぐ。形の寸法は FANG（絵は js/pad-art.js も同じ数字を使う）
+//  まん中を通らずに、扇の左右の端を直接押すと、その場で向きを変える（タイヤの車両は、いっぱいに切って前へ進む）。まん中の近くでは、必ずまっすぐ。形の寸法は FANG（絵は js/pad-art.js も同じ数字を使う）
 const FANG={W:248,H:260,X:124,Y:140,R:134,r0:47,HB:36,RB:116,A:62*Math.PI/180,B:40*Math.PI/180,ta:null}; // ta＝指の向き（触っている間だけ）
 (function(){const pad=document.getElementById('dpad');if(!pad)return;const touch=new Map(),keys=new Set(),DIR=['u','d','l','r'],SIDE=['sl','sr'],{A,B,r0,HB}=FANG;
   const hit=document.createElement('div');hit.className='fhit';pad.prepend(hit);
@@ -1435,7 +1435,7 @@ const FANG={W:248,H:260,X:124,Y:140,R:134,r0:47,HB:36,RB:116,A:62*Math.PI/180,B:
   // 指の場所 → 動き。p＝1つ前の動き（境目で行ったり来たりしないよう、今の動きを6°ぶん広く取る）
   const at=(e,p)=>{const q=hit.getBoundingClientRect(),k=FANG.W/q.width,dx=(e.clientX-q.left)*k-FANG.X,dy=(e.clientY-q.top)*k-FANG.Y,d=Math.hypot(dx,dy),a=Math.atan2(dx,-dy),b=Math.abs(a),g=.105,leg=pad.querySelector('[data-dp="sl"]').style.display!=='none';
     let m=p&&p.m;const o=(v,x)=>Object.assign(v,{m},x);
-    if(!p&&d>r0&&b<A&&b>A*.45)m='spin';
+    if(!p&&d>r0&&b<A&&b>A*.45&&mvPivot())m='spin';
     else if(m!=='spin'){if(d<22)m=!p||d<12?'go':m;else if(leg){const u=A+(m==='go'?g:m==='side'?-g:0),v=Math.PI-B+(m==='back'?-g:m==='side'?g:0);m=b<=u?'go':b>=v?'back':'side';}else m=b>(m==='back'?1.95:2.16)?'back':'go';}
     const w=clamp((d-14)/32,0,1);
     if(m==='spin'){const l=Math.abs(dx)<8&&p?p[0]:dx<0?'l':'r';return o([l],{ta:(l==='l'?-1:1)*A*.85});}

@@ -68,9 +68,11 @@ function lwStrafe(dt,q){if(!q&&!VEH.vs){VEH.vs=0;return;}if(VEH.tip||!lwCan()){V
   if(mb){mobStuck(mb,0,1);VEH.vs=0;return;}
   if(hit){VEH.vs*=-.15;if(performance.now()-(MOBT.side||0)>2500){MOBT.side=performance.now();toast(`${hit}にぶつかりました`);}return;}
   VEH.x=nx;VEH.z=nz;travelS+=VEH.vs*dt*FRONT;mvBurn(Math.abs(VEH.vs)*dt,VEH.vs,d,VEH._rg||0,surfAt(VEH.x,VEH.z));}
+// 向きを変えるときの足の運び（作者の指示 2026-12-25「その場足踏み」）：左右の足は逆向きに、前後の足は横へ踏み出す。x・z＝足の場所。返すのは [前後（車両の中の x の向き）, 横（z の向き）] に足す割合
+const lwRot=(x,z)=>{const k=(LEGST.kr||0)/Math.max(1,W*.5);return[clamp(-k*z,-1,1),clamp(k*x,-1,1)];};
 // 足の運び：進んだ向きの割合（kf＝前後、kl＝横。向きの符号つき）
-function lwGait(dTr,dH,dt){const d=LEGST.trs==null?0:travelS-LEGST.trs;LEGST.trs=travelS;if(typeof CBREC!=='undefined'&&CBREC){const g=LEGST.rk;LEGST.kf=g?g[0]:1;LEGST.kl=g?g[1]:0;return 0;}
-  const t=Math.abs(dTr)+Math.abs(dH)*W*.5,n=Math.hypot(t,d);if(n>1e-5){const e=Math.min(1,dt*8),kf=t/n,kl=d/n;LEGST.kf=LEGST.kf==null?kf:LEGST.kf+(kf-LEGST.kf)*e;LEGST.kl=(LEGST.kl||0)+(kl-(LEGST.kl||0))*e;}
+function lwGait(dTr,dH,dt){const d=LEGST.trs==null?0:travelS-LEGST.trs;LEGST.trs=travelS;if(typeof CBREC!=='undefined'&&CBREC){const g=LEGST.rk;LEGST.kr=0;LEGST.kf=g?g[0]:1;LEGST.kl=g?g[1]:0;return 0;}
+  const r=dH*W*.5,t=Math.abs(dTr)+Math.abs(r),n=Math.hypot(t,d);if(n>1e-5){const e=Math.min(1,dt*8),kf=Math.abs(dTr)/n,kl=d/n;LEGST.kr=(LEGST.kr||0)+(r/n-(LEGST.kr||0))*e;LEGST.kf=LEGST.kf==null?kf:LEGST.kf+(kf-LEGST.kf)*e;LEGST.kl=(LEGST.kl||0)+(kl-(LEGST.kl||0))*e;}
   return Math.abs(d);}
 
 /* ---- 画面：移動コントローラーの横移動・キー・試験場・小窓 ---- */
@@ -79,4 +81,4 @@ function lwUi(){const on=DRIVE.on&&lwCan();document.querySelectorAll('#dpad [dat
 {const _s=startDrive;startDrive=function(){const was=DRIVE.on,r=_s.apply(this,arguments);VEH.vs=0;if(lwUi()&&!was&&!TC.on)toast('左下の扇（キーボードは矢印キーかW/A/S/D）で運転します。まん中から左右へすべらせると（キーはJとL）、向きを変えずに横へ歩きます');return r;};}
 {const _s=stopDrive;stopDrive=function(){VEH.vs=0;const r=_s.apply(this,arguments);lwUi();return r;};}
 Object.assign(TCM,{sl:['左へ横歩き',[0,0]],sr:['右へ横歩き',[0,0]]});
-{const _t=tcPanel;tcPanel=function(){if(!lwCan()&&(TC.mv==='sl'||TC.mv==='sr'))TC.mv=null;const r=_t.apply(this,arguments);if(!lwCan())document.querySelectorAll('#tcPanel [data-tcm="sl"],#tcPanel [data-tcm="sr"]').forEach(b=>b.remove());return r;};}
+{const _t=tcPanel;tcPanel=function(){if((TC.mv==='pl'||TC.mv==='pr')&&!mvPivot())TC.mv=null;if(!lwCan()&&(TC.mv==='sl'||TC.mv==='sr'))TC.mv=null;const r=_t.apply(this,arguments);if(!mvPivot())document.querySelectorAll('#tcPanel [data-tcm="pl"],#tcPanel [data-tcm="pr"]').forEach(b=>b.remove());/* タイヤは、その場で向きを変えられない */if(!lwCan())document.querySelectorAll('#tcPanel [data-tcm="sl"],#tcPanel [data-tcm="sr"]').forEach(b=>b.remove());return r;};}

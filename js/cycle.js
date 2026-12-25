@@ -120,7 +120,9 @@ function cyEngineAt(e,P1){const hr=cyCan()&&ybCell(e.i)&&(cyBd()||cyMixed()),eo=
 const CYG=[48,43,32,24,17],CYSIDE=[34,32,28,24,20];
 {const _l=mobLimits;mobLimits=function(){const q=cyBd()?tirePts().find(t=>t.mnt==='arm'):null,y=FY;let r;try{if(q){CYLO=1;FY=Math.min(y,effClear()+.35);}r=_l();}finally{FY=y;CYLO=0;}if(cyKind()==='two')r.tip=CYSIDE[1];return r;};} // 車体6種類・短い骨格は見た目だけ：高くなった分で、登れる坂を変えない
 // 1コマの傾き。side＝横の坂（rad）。返す値＝車体の傾き（曲がる内側へ）
-function cyLean(side){const c=mvSurf(surfAt(VEH.x,VEH.z)).c,v=VEH.v*FRONT/MVW/3.6*1.1,a=Math.atan(v*(VEH.om||0)/9.8*TN.cyL),lim=(TN.cyG*CYG[c])*Math.PI/180;VEH.cy={side,a,lim,c};return clamp(a,-lim*1.08,lim*1.08)+side*.12;}
+// 曲がりと傾きの釣り合い：本物の約6割5分の傾きで曲がれる（小回りのため。作者の指示 2026-12-25）
+const CYLN=.72;
+function cyLean(side){const c=mvSurf(surfAt(VEH.x,VEH.z)).c,v=VEH.v*FRONT/MVW/3.6*CYLN,a=Math.atan(v*(VEH.om||0)/9.8*TN.cyL),lim=(TN.cyG*CYG[c])*Math.PI/180;VEH.cy={side,a,lim,c};return clamp(a,-lim*1.08,lim*1.08)+side*.12;}
 function cyFall(s,why){VEH.tip={s:s||1,ax:'r'};VEH.v=0;mobHurt(s>0?'L':'R',12);toast(`二輪が倒れました（${why}）。「起こす」で起こせます`);}
 {const _t=mobTipCheck;mobTipCheck=function(){if(cyKind()!=='two')return _t();const q=VEH.cy,now=performance.now();if(VEH.tip||!DRIVE.on||!q||now<(MOBT.grace||0)){CYOV=0;return;}const D=180/Math.PI,sd=Math.abs(q.side)*D,sl=CYSIDE[q.c];
   if(Math.abs(VEH.pitch)*D>MOB.tire.slope+26){cyFall(1,'前後の坂が急すぎました');return;}if(sd>sl){cyFall(Math.sign(q.side),'横向きの坂が急すぎました');return;}

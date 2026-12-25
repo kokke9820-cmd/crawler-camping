@@ -19,13 +19,13 @@ function mmTile(R,i,j){const s=R/2,n=MMN[R>200?1:0]+2,c=s/(n-2),x0=i*s-c,z0=j*s-
     if(this.b>=n){g.putImageData(im,0,0);this.ok=true;}}};}
 function mmNear(){const c=document.getElementById('minimap');if(!c)return;const w=c.offsetWidth;if(!w)return;const R=MMR[MMAP.r],S=180,k=S/(R*2),f=S/w,px=Math.round(w*Math.min(3,window.devicePixelRatio||1)),g=c.getContext('2d'),T0=performance.now(),vx=VEH.x,vz=VEH.z;
   if(c.width!==px)c.width=c.height=px;g.setTransform(px/S,0,0,px/S,0,0);g.fillStyle='#3a3029';g.fillRect(0,0,S,S);
-  const zk=R+'|'+(zoneOpen()?1:0);if(MMAP.z!==zk){MMAP.z=zk;MMAP.T.clear();}
+  const zk=zoneOpen()?1:0,MT=MMT*(performance.now()<(MMAP.tx||0)?5:1);/* 広さを替えた直後だけ、早く埋まるよう長めに作る */if(MMAP.z!==zk){MMAP.z=zk;MMAP.T.clear();}
   // 地面：まん中に近い所から作る。まわり1枚ぶん先まで作っておく
   const s=R/2,i0=Math.floor(vx/s),j0=Math.floor(vz/s),L=[];for(let j=-3;j<=3;j++)for(let i=-3;i<=3;i++)L.push([i0+i,j0+j,Math.hypot((i0+i+.5)*s-vx,(j0+j+.5)*s-vz)]);L.sort((a,b)=>a[2]-b[2]);
   const ox=S/2-vx*k,oz=S/2-vz*k,u=px/S;g.save();g.translate(ox,oz);g.imageSmoothingEnabled=true;
-  for(const[i,j]of L){const key=i+','+j;let t=MMAP.T.get(key);if(!t||!t.ok){if(performance.now()-T0>MMT)continue;if(!t)MMAP.T.set(key,t=mmTile(R,i,j));while(!t.ok&&performance.now()-T0<MMT)t.row();if(!t.ok)continue;}
+  for(const[i,j]of L){const key=R+','+i+','+j;let t=MMAP.T.get(key);if(!t||!t.ok){if(performance.now()-T0>MT)continue;if(!t)MMAP.T.set(key,t=mmTile(R,i,j));while(!t.ok&&performance.now()-T0<MT)t.row();if(!t.ok)continue;}
     const X0=Math.round((i*s*k+ox)*u)/u-ox,Z0=Math.round((j*s*k+oz)*u)/u-oz,X1=Math.round(((i+1)*s*k+ox)*u)/u-ox,Z1=Math.round(((j+1)*s*k+oz)*u)/u-oz;g.drawImage(t.cv,1,1,t.n-2,t.n-2,X0,Z0,X1-X0,Z1-Z0);}
-  if(MMAP.T.size>150)for(const key of MMAP.T.keys()){const[i,j]=key.split(',').map(Number);if(Math.abs(i-i0)>4||Math.abs(j-j0)>4)MMAP.T.delete(key);}
+  if(MMAP.T.size>150)for(const key of MMAP.T.keys()){const[q,i,j]=key.split(',').map(Number);if(q!==R||Math.abs(i-i0)>4||Math.abs(j-j0)>4)MMAP.T.delete(key);}
   const inn=(x,z,r)=>Math.abs(x-vx)<R+r&&Math.abs(z-vz)<R+r,seg=(q,p)=>Math.max(q[0],q[2])>vx-R-p&&Math.min(q[0],q[2])<vx+R+p&&Math.max(q[1],q[3])>vz-R-p&&Math.min(q[1],q[3])<vz+R+p;
   const line=(A,W,cl)=>{g.lineCap='round';g.lineWidth=W;g.strokeStyle=cl;g.beginPath();for(const r of A)for(const q of r)if(seg(q,40)){g.moveTo(q[0]*k,q[1]*k);g.lineTo(q[2]*k,q[3]*k);}g.stroke();};
   if(R>200){g.setLineDash([3,4]);line(TRL,1.6*f,'rgba(255,226,160,.75)');g.setLineDash([]);const M=mapRoads();line(M,4.6*f,'#1e1814');line(M,2.4*f,'#fff0c8');}
