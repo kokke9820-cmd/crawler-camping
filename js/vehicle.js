@@ -176,7 +176,7 @@ function drawLegs(VM){const G=legGeom(),M=buildLegMeshes(),{T,len,w,f}=G,D=Math.
   const now=ANIMT,dt=Math.min(.1,LEGST.t?now-LEGST.t:0);LEGST.t=now;
   const dTr=LEGST.tr==null?0:travel-LEGST.tr;LEGST.tr=travel;
   const h=DRIVE.on?VEH.h:0,dH=LEGST.h==null?0:Math.atan2(Math.sin(h-LEGST.h),Math.cos(h-LEGST.h));LEGST.h=h;
-  const wheel=wlOn(),wk=wheel?wlSet(G,dTr,LEGST.trs==null?0:travelS-LEGST.trs,dH,dt):1; // wk＝歩く割合（0＝車輪で走る、1＝脚で歩く）
+  const wheel=wlOn(),wk=wheel?wlSet(G,dTr,dH,dt):1; // wk＝歩く割合（0＝車輪で走る、1＝脚で歩く）
   const mv=Math.hypot(Math.abs(dTr)+Math.abs(dH)*W*.5,lwGait(dTr,dH,dt));if(Math.abs(dTr)>1e-5)LEGST.dir=Math.sign(dTr)*FRONT;
   const kf=LEGST.kf==null?1:LEGST.kf,kl=LEGST.kl||0,SW=22*D,SA=Math.min(SW*Math.max(1,G.reach+W*.25),Math.max(.2,G.reach*.3)),duty=.5,cyc=Math.max(.5,2*(SW*Math.max(1,G.reach+W*.25)*(1-Math.abs(kl))+SA*Math.abs(kl))/duty);
   LEGST.ph+=legCad(mv/cyc,dt,5);
