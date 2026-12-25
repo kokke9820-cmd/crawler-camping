@@ -5727,7 +5727,7 @@ function cenBox(K){const c=K[0];if(c==='e')return fpBox(FPX.eng&&FPX.eng[+K.slic
 function cenFx(ax){const K=SELE.K,A=ax==='z'?2:0;
   if(runOn(K)){const F=fenceRun(K),B=F.map(cenBox).filter(Boolean);if(!B.length)return;const d=cenW(ax)-(Math.min(...B.map(b=>b[A]))+Math.max(...B.map(b=>b[A+3])))/2;if(Math.abs(d)<0.001){toast(`もう${CENN(ax)}の中央です`);return;}
     const S=new Set(F);if(ax!=='z')for(const k of F){const m=fpMate(k);if(m)S.add(m);}pushHist();for(const k of S){const T=Object.assign({},fpT(k)||{}),o=(T.o||[0,0,0]).slice();o[A]=r3(clamp(o[A]+d,-24,24));T.o=o;fpSet(k,T);}changed(true);toast(`並びの${K[0]==='f'?'柵':'物'}を${CENN(ax)}の中央にそろえました`);return;}
-  const b=cenBox(K),m=ax==='z'?null:fpMate(K);if(!b)return;const d=cenW(ax)-(b[A]+b[A+3])/2;if(Math.abs(d)<0.001){toast(`もう${CENN(ax)}の中央です`);return;}
+  const b=cenBox(K),m=ax==='z'?null:fpMate(K);if(!b){toast('この部品は、中央を決められません');return;}const d=cenW(ax)-(b[A]+b[A+3])/2;if(Math.abs(d)<0.001){toast(`もう${CENN(ax)}の中央です`);return;}
   pushHist();for(const k of[K,m])if(k){const T=Object.assign({},fpT(k)||{}),o=(T.o||[0,0,0]).slice();o[A]=r3(clamp(o[A]+d,-24,24));T.o=o;fpSet(k,T);}changed(true);toast(`「${fpName(K)}」を${CENN(ax)}の中央にそろえました`);}
 // 足回り：置くマスを動かし、残りの半端は「自由に動かす」のずれで合わせる
 function cenGear(ax){const A=ax==='z'?2:0,T0=cenW(ax),done=`${CENN(ax)}の中央にそろえました`;

@@ -112,7 +112,7 @@ afterLoad(()=>{
   L_.querySelector('[data-a=area]').onclick=()=>{pickTool('boxsel');draw();};
   L_.querySelector('[data-a=turn]').onclick=()=>{const b=$('bRot');if(b)b.click();draw();};
   const clear=()=>{rmClear();if(SELD)SELD=null;showSel();};
-  $('bpDel').onclick=()=>{if(cenKind()){const r=rmInfo();if(r&&r.both){BPAD.ask=!BPAD.ask;draw();return;}rmDo(false);}else{const er=armed()==='del';if(er)pickTool('select');else{const b=$('bErase');if(b)b.click();}buildPalette();}draw();};
+  $('bpDel').onclick=()=>{if(cenKind()){const r=rmInfo();if(r&&r.both){BPAD.ask=!BPAD.ask;draw();return;}if(!r)toast(SELE&&SELE.K[0]==='y'?'走るのに要る部品なので、外せません。「形と色」で、別の形に替えられます':'この部品は外せません');else rmDo(false);}else{const er=armed()==='del';if(er)pickTool('select');else{const b=$('bErase');if(b)b.click();}buildPalette();}draw();};
   R_.querySelectorAll('[data-rmv]').forEach(b=>b.onclick=()=>{BPAD.ask=false;rmDo(b.dataset.rmv==='both');draw();});
   const canAdd=()=>{const k=cenKind();return k==='item'||k==='bk'||k==='bs'&&!!document.querySelector('#adjSel [data-atn]');};
   $('bpAdd').onclick=()=>{const k=cenKind();if(!k){toast('増やしたい部品を、先に押して選んでください');return;}if(!canAdd()){toast('この部品は、棚から選んで付けてください');return;}
