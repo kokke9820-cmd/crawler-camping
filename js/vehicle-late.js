@@ -1045,7 +1045,7 @@ EXTTABS['ボンネット']=()=>{const b=bonOf(),cur=b?b.k:'';
   return h+'<div style="padding:4px 10px;color:var(--dim);font-size:12px;max-width:280px">ボンネットは車台の前に突き出すエンジンの箱です。付けるとバンパーはボンネットの先へ移ります。長さと大きさは「⚙ 調整」で選びます（見た目だけ）。</div>';};
 {const _bp=buildPalette;buildPalette=function(){_bp.apply(this,arguments);
   const ed=fn=>{if(!editable()){toast('改造は都市の中でだけできます');return;}pushHist();fn();changed(true);buildPalette();};
-  document.querySelectorAll('[data-bon]').forEach(e=>e.onclick=ev=>{ev.stopPropagation();const k=e.dataset.bon;ed(()=>{if(!k)delete CFG.bon;else CFG.bon=Object.assign({l:1,s:1},CFG.bon||{},{k});if(k&&bgOn())bgSwap('N');});toast(k?'ボンネットを「'+BONK[k][0]+'」にしました':'ボンネットを外しました');});
+  document.querySelectorAll('[data-bon]').forEach(e=>e.onclick=ev=>{ev.stopPropagation();const k=e.dataset.bon;ed(()=>{if(!k)delete CFG.bon;else{if(typeof bmKeep==='function')bmKeep();CFG.bon=Object.assign({l:1,s:1},CFG.bon||{},{k});}if(k&&bgOn())bgSwap('N');});toast(k?'ボンネットを「'+BONK[k][0]+'」にしました':'ボンネットを外しました');});
   document.querySelectorAll('[data-bonl]').forEach(e=>e.onclick=ev=>{ev.stopPropagation();if(!bonOf()){toast('先にボンネットの形を選んでください');return;}ed(()=>CFG.bon.l=+e.dataset.bonl);toast('ボンネットの長さを「'+BONLN[CFG.bon.l]+'」にしました');});
   document.querySelectorAll('[data-bons]').forEach(e=>e.onclick=ev=>{ev.stopPropagation();if(!bonOf()){toast('先にボンネットの形を選んでください');return;}const d=e.dataset.bons;
     ed(()=>{const b=CFG.bon;b.s=d==='r'?1:Math.round(Math.max(0.5,Math.min(2,(b.s||1)+(+d)))*100)/100;});toast('ボンネットの大きさを×'+CFG.bon.s.toFixed(2)+'にしました');});};}

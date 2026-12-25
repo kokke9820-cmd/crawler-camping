@@ -7,6 +7,8 @@
    作者が選んだときだけ付ける（bmOn）。見本や前の車両の、はじめの「傾斜」が急に出て姿が変わるのを防ぐため。選んだ印は CFG.nb。
    この仕組みの前に作者が自分で前後に動かしたバンパー（CFG.endT.N.o があり、nb の無い物）は、置いた所のままにする */
 const bmOn=()=>CFG.nb===1||!!CFG.nose&&CFG.nose!=='slope'&&CFG.nose!=='none';
+// ボンネットを選んだとき：見えているバンパー（はじめの「傾斜」も）を、消さずに先へ付ける（作者の指示 2026-12-26「ボンネットを選んでもバンパーが表示されるようにする」）
+function bmKeep(){if(!bgOn()&&!cyFrame()&&CFG.nose!=='none'&&!bmOff())CFG.nb=1;}
 const bmOff=()=>{const T=CFG.endT&&CFG.endT.N;return!!(T&&T.off);},bmMoved=()=>{const T=CFG.endT&&CFG.endT.N;return CFG.nb!==1&&!!(T&&T.o&&T.o[0]);};
 const bmFull=k=>isT9(k)||isTA(k)||isTB(k)||isUF(k)||isIAN(k)||isRVF(k)||isTKF(k);// 車台の幅いっぱいの、車体の前の形
 // 面の集まりを正面から見た、ます目ごとの一番前（x）。sx＝前の向き
