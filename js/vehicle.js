@@ -1577,7 +1577,7 @@ function drawVehBody(sky,t,main){
   drawArms(VM);
   GHOSTA=baseOn()&&mode==='out'?0.28:1;
   PERF.cat='車体・部屋';
-  drawMesh(GM.base,VM);
+  inCut(VM,1,()=>drawMesh(GM.base,VM));
   const dyn=[];
   // 昇降機のかご
   for(const o of items){if(o.t!=='elevator')continue;const y=FY+(ELEVY.has(o.id)?ELEVY.get(o.id):o.lv*LH);if(mode==='in'&&y>lvY(curLv)+0.1)continue;const x0=o.i-L/2,z0=o.j-W/2;
@@ -1593,7 +1593,7 @@ function drawVehBody(sky,t,main){
     useMain(vl,false);
     const ck=cutKeyNow();if(VS.cutKey!==ck)buildCutWalls(ck);if(GLwallKey!==VS.cutKey){GM.cut=fillMesh(GM.cut||mkMesh(),VS.cut,{});freePanels(GM.cutPan);panelMeshes(VS.cutPan);GM.cutPan=VS.cutPan;GLwallKey=VS.cutKey;}
     drawMesh(GM.cut,VM);
-    PERF.cat='設置物・扉・窓';{const gls=[];useMain(sky.light,false);drawRot(VM,e=>e.lv<=curLv);drawPanels(VS.dpan,VM,P=>lvOfKey(P.key)<curLv,gls);useMain(vl,false);drawPanels(VS.cutPan,VM,null,gls);drawGlass(gls);}
+    PERF.cat='設置物・扉・窓';{const gls=[];useMain(sky.light,false);inCut(VM,1,()=>drawRot(VM,e=>e.lv<=curLv));drawPanels(VS.dpan,VM,P=>lvOfKey(P.key)<curLv,gls);useMain(vl,false);drawPanels(VS.cutPan,VM,null,gls);drawGlass(gls);}
     PERF.cat='乗組員・動く物';if(main)drawGrid(VM);
     const cp=[];crew.forEach(c=>{if(Math.abs(c.wy-curLv*LH)<LH*0.75)crewParts(c,cp);else c._head=null;});cp.push(...dyn);drawMesh(dynMesh('crew',cp),VM);
     if(main)drawFloorEdit(VM);
@@ -1615,7 +1615,7 @@ function drawVehBody(sky,t,main){
     drawMesh(dynMesh('extdyn',dyn),VM);
     if(fe&&top<NLV-1){gl.depthMask(false);for(let k=top+1;k<NLV;k++){drawMesh(GM.lv[k].nw,VM,{alpha:0.16,noLines:true});drawMesh(GM.lv[k].wf,VM,{alpha:0.16,noLines:true});}gl.depthMask(true);}
   }
-  PERF.cat='大型ブロック';drawBlocks(VM);PERF.cat='';
+  PERF.cat='大型ブロック';inCut(VM,0,()=>drawBlocks(VM));PERF.cat='';
 }
 // 大型ブロック：制作画面では左の「ブロック」の滑りで透かせる（作者の希望）。車内の表示では今の階より上の階のブロックは描かない
 let BKALPHA=1;try{const v=parseFloat(localStorage.getItem('crawlerBkAlpha'));if(v>=0&&v<=1)BKALPHA=v;}catch(e){}
@@ -4845,7 +4845,9 @@ function apAll(g){if(!editable()){toast('改造は都市の中でだけできま
   if(g!=='bs'){CFG.wpc=Object.assign({},CFG.wpc||{});for(let k=0;k<NLV;k++){const keys=new Set([...(ARM[k]||new Map()).keys(),...(ATT[k]||new Map()).keys(),...(SKIN[k]||new Map()).keys()]);for(const key of keys){if(!apHas(k,key))continue;if(APC)CFG.wpc[k+'|'+key]=ptKeep(APC,CFG.wpc[k+'|'+key]);else delete CFG.wpc[k+'|'+key];n++;}}}
   if(g!=='wall'&&Array.isArray(CFG.bs))for(const s of CFG.bs){if(APC)s.pc=ptKeep(APC,s.pc);else delete s.pc;n++;}
   if(!n){toast('装甲・灯り・装置がありません');return;}changed(true);buildPalette();toast(`${n}か所を${APC?'塗りました':'元の色に戻しました'}`);}
-function limbClip(VM,on){if(!gl||!PM)return;
+// 車内を見るとき、部屋の手前と上にかぶる物を、手前の壁と同じ高さで切り取る（作者の指示 2026-12-26）。st＝1：部屋の中にある物は残す（回る部品・車体の前後）。選ぶときの当たりは js/in-cut.js
+function inCut(VM,st,f){if(mode!=='in'||CBREC||curLv>=MAXLV){f();return;}limbClip(VM,true,st?3:2);try{f();}finally{limbClip(VM,false);}}
+function limbClip(VM,on,kind){if(!gl||!PM)return;
   if(!on){for(const P of[PM,PL])if(P&&P.u.uClip){gl.useProgram(P.p);gl.uniform1f(P.u.uClip,0);}return;}
   const w=L+2,h=(W+2)*NLV,d=new Uint8Array(w*h);for(let k=0;k<NLV;k++)for(let j=0;j<W;j++)for(let i=0;i<L;i++)if(isRoom(k,i,j))d[(k*(W+2)+j+1)*w+i+1]=Math.round(255*roomH(k,i,j)/CABH);
   if(!ROOMTEX)ROOMTEX=gl.createTexture();gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,ROOMTEX);gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);
@@ -4853,7 +4855,7 @@ function limbClip(VM,on){if(!gl||!PM)return;
   gl.activeTexture(gl.TEXTURE0);
   // 車体の行列（回転＋移動）の逆
   const m=VM,I=M4.id();for(let r=0;r<3;r++)for(let c=0;c<3;c++)I[c*4+r]=m[r*4+c];for(let r=0;r<3;r++)I[12+r]=-(I[r]*m[12]+I[4+r]*m[13]+I[8+r]*m[14]);
-  for(const P of[PM,PL]){const u=P&&P.u;if(!u||!u.uClip)continue;gl.useProgram(P.p);gl.uniform1i(u.uRoom,3);gl.uniformMatrix4fv(u.uVInv,false,I);gl.uniform4fv(u.uRG,[L,W,NLV,FY]);gl.uniform2fv(u.uRH,[LH,CABH]);gl.uniform1f(u.uClip,1);}}
+  for(const P of[PM,PL]){const u=P&&P.u;if(!u||!u.uClip)continue;gl.useProgram(P.p);gl.uniform1i(u.uRoom,3);gl.uniformMatrix4fv(u.uVInv,false,I);gl.uniform4fv(u.uRG,[L,W,NLV,FY]);gl.uniform2fv(u.uRH,[LH,CABH]);gl.uniform1f(u.uClip,kind||1);if(u.uCE)gl.uniform4f(u.uCE,I[0]*eye[0]+I[4]*eye[1]+I[8]*eye[2]+I[12],I[1]*eye[0]+I[5]*eye[1]+I[9]*eye[2]+I[13],I[2]*eye[0]+I[6]*eye[1]+I[10]*eye[2]+I[14],curLv);}}
 
 // ---- 脚の付け根：首の筒の長さ・胴体からの箱桁（作者の希望 2026-12-16） ----
 function lgSx(l){const m=M4.id();m[0]=l;return m;}

@@ -642,6 +642,13 @@ const float uHu=0.;
 #endif
 bool rmAt(int i,int j,int k){return texelFetch(uRoom,ivec2(i+1,k*(int(uRG.y)+2)+j+1),0).r>0.1;}
 float rmH(int i,int j,int k){return texelFetch(uRoom,ivec2(i+1,k*(int(uRG.y)+2)+j+1),0).r;}
+uniform vec4 uCE;
+// 車内を見るとき：この点の奥に、今の階の部屋の中（低い手前の壁より上、天井より下）が見えるか。uCE＝視点（車両の中の位置）と今の階
+bool inCut(vec3 q){vec3 e=uCE.xyz,d=q-e,h=vec3(uRG.x*.5,0.,uRG.y*.5);float y0=uRG.w+uCE.w*uRH.x;vec3 a=vec3(-h.x,y0,-h.z),b=vec3(h.x,y0+uRH.y,h.z);
+  d+=vec3(equal(d,vec3(0.)))*1e-5;vec3 u=(a-e)/d,v=(b-e)/d,m=min(u,v),M=max(u,v);float t0=max(1.,max(m.x,max(m.y,m.z))),t1=min(M.x,min(M.y,M.z));if(t1<=t0)return false;
+  int n=int(clamp(ceil(length(d.xz)*(t1-t0)*4.),1.,64.)),k=int(uCE.w+.5);
+  for(int s=0;s<n;s++){vec3 p=e+d*mix(t0,t1,(float(s)+.5)/float(n));int i=int(floor(p.x+h.x)),j=int(floor(p.z+h.z));float r=rmH(i,j,k);if(r>.1&&p.y>y0+.5*r&&p.y<y0+uRH.y*r)return true;}
+  return false;}
 float h3(vec3 p){p=fract(p*0.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
   return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
@@ -773,7 +780,9 @@ void main(){
   vec2 tdx=dFdx(vTx),tdy=dFdy(vTx);
   // 脚・腕などは部屋の中に入る部分を描かない（作者の指示 2026-12-16）
 #ifdef K_VEH
-  if(uClip>0.5){vec3 q=(uVInv*vec4(vWorld,1.)).xyz;float fx=q.x+uRG.x*.5,fz=q.z+uRG.y*.5,fy=(q.y-uRG.w)/uRH.x;
+  if(uClip>1.5){vec3 q=(uVInv*vec4(vWorld,1.)).xyz;int i=int(floor(q.x+uRG.x*.5)),j=int(floor(q.z+uRG.y*.5));int k=int(uCE.w+.5);float y=q.y-uRG.w-uCE.w*uRH.x;
+    if(!(uClip>2.5&&y>-.02&&i>=0&&j>=0&&float(i)<uRG.x&&float(j)<uRG.y&&rmAt(i,j,k)&&y<uRH.y*rmH(i,j,k)-.02)&&inCut(q))discard;}
+  else if(uClip>0.5){vec3 q=(uVInv*vec4(vWorld,1.)).xyz;float fx=q.x+uRG.x*.5,fz=q.z+uRG.y*.5,fy=(q.y-uRG.w)/uRH.x;
     int i=int(floor(fx)),j=int(floor(fz)),k=int(floor(fy));
     if(i>=0&&j>=0&&k>=0&&float(i)<uRG.x&&float(j)<uRG.y&&float(k)<uRG.z){float yy=q.y-uRG.w-float(k)*uRH.x;
       if(yy>0.01&&rmAt(i,j,k)&&yy<uRH.y*rmH(i,j,k)-0.01){float e=0.085,ax=fx-float(i),az=fz-float(j);
@@ -851,8 +860,17 @@ uniform float uClip;uniform mat4 uVInv;uniform highp sampler2D uRoom;uniform vec
 out vec4 o;
 bool rmAt(int i,int j,int k){return texelFetch(uRoom,ivec2(i+1,k*(int(uRG.y)+2)+j+1),0).r>0.1;}
 float rmH(int i,int j,int k){return texelFetch(uRoom,ivec2(i+1,k*(int(uRG.y)+2)+j+1),0).r;}
+uniform vec4 uCE;
+// 車内を見るとき：この点の奥に、今の階の部屋の中（低い手前の壁より上、天井より下）が見えるか。uCE＝視点（車両の中の位置）と今の階
+bool inCut(vec3 q){vec3 e=uCE.xyz,d=q-e,h=vec3(uRG.x*.5,0.,uRG.y*.5);float y0=uRG.w+uCE.w*uRH.x;vec3 a=vec3(-h.x,y0,-h.z),b=vec3(h.x,y0+uRH.y,h.z);
+  d+=vec3(equal(d,vec3(0.)))*1e-5;vec3 u=(a-e)/d,v=(b-e)/d,m=min(u,v),M=max(u,v);float t0=max(1.,max(m.x,max(m.y,m.z))),t1=min(M.x,min(M.y,M.z));if(t1<=t0)return false;
+  int n=int(clamp(ceil(length(d.xz)*(t1-t0)*4.),1.,64.)),k=int(uCE.w+.5);
+  for(int s=0;s<n;s++){vec3 p=e+d*mix(t0,t1,(float(s)+.5)/float(n));int i=int(floor(p.x+h.x)),j=int(floor(p.z+h.z));float r=rmH(i,j,k);if(r>.1&&p.y>y0+.5*r&&p.y<y0+uRH.y*r)return true;}
+  return false;}
 void main(){
-  if(uClip>0.5){vec3 q=(uVInv*vec4(vWorld,1.)).xyz;float fx=q.x+uRG.x*.5,fz=q.z+uRG.y*.5,fy=(q.y-uRG.w)/uRH.x;
+  if(uClip>1.5){vec3 q=(uVInv*vec4(vWorld,1.)).xyz;int i=int(floor(q.x+uRG.x*.5)),j=int(floor(q.z+uRG.y*.5));int k=int(uCE.w+.5);float y=q.y-uRG.w-uCE.w*uRH.x;
+    if(!(uClip>2.5&&y>-.02&&i>=0&&j>=0&&float(i)<uRG.x&&float(j)<uRG.y&&rmAt(i,j,k)&&y<uRH.y*rmH(i,j,k)-.02)&&inCut(q))discard;}
+  else if(uClip>0.5){vec3 q=(uVInv*vec4(vWorld,1.)).xyz;float fx=q.x+uRG.x*.5,fz=q.z+uRG.y*.5,fy=(q.y-uRG.w)/uRH.x;
     int i=int(floor(fx)),j=int(floor(fz)),k=int(floor(fy));
     if(i>=0&&j>=0&&k>=0&&float(i)<uRG.x&&float(j)<uRG.y&&float(k)<uRG.z){float yy=q.y-uRG.w-float(k)*uRH.x;
       if(yy>0.01&&rmAt(i,j,k)&&yy<uRH.y*rmH(i,j,k)-0.01){float e=0.085,ax=fx-float(i),az=fz-float(j);
