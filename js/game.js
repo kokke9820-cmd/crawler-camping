@@ -738,7 +738,7 @@ vec3 riverCol(vec3 n,vec3 nl,float vk,float d){float s=vTx.x,u=(vTx.y-.24)/.08,a
   float k0=1.-smoothstep(25.,140.,d),k1=1.-smoothstep(140.,900.,d);vec2 T=nl.xz/max(length(nl.xz),1e-4),S=vec2(-T.y,T.x);
   vec4 M=texture(uN1,vec2((s-t*.5)/64.,cr/27.+.1)),L=texture(uN1,vec2((s-t*.75)/96.,(cr+(M.r-.5)*5.)/7.5+.3)); // M＝流れて行く大きなうねりと渦、L＝流れにのびる細い筋
   vec2 Q=vec2(textureLod(uN1,vec2(s/900.,.37),3.).g,textureLod(uN1,vec2(s/900.,.71),3.).g); // 動かない瀬と淵のくり返し・片寄る浅瀬
-  float rf=clamp(smoothstep(.48,.66,Q.x)*.45+rp,0.,1.),v=mix(.42,1.25,rf)*(1.-.62*u*u),Z=texture(uN1,vec2(s,cr)/53.).g,h=t/16.+Q.y*2.+Z*.9/* 所ごとに入れ替わる時をずらし、いっせいに脈打って見えないようにする */,p0=fract(h),p1=fract(h+.5),w=abs(1.-2.*p0);
+  float rf=clamp(smoothstep(.48,.66,Q.x)*.45+rp,0.,1.),v=mix(.42,1.25,rf)*(1.-.62*u*u),Z=texture(uN1,vec2(s,cr)/53.).g,h=t/16.+Q.y*2.+textureLod(uN1,vec2(s,cr)/190.+.2,4.5).g*1.6/* なめらかな模様だけを使う（細かい模様だと、水が大理石のようにゆがむ）。所ごとに入れ替わる時をずらし、いっせいに脈打って見えないようにする */,p0=fract(h),p1=fract(h+.5),w=abs(1.-2.*p0);
   vec2 a0=vec2(s-v*16.*(p0-.5),cr+(M.r-.5)*2.6),a1=vec2(s-v*16.*(p1-.5),a0.y),j0=vec2(.37,.61)*floor(h),j1=vec2(.37,.61)*floor(h+.5)+.5;
   vec4 W=mix(texture(uN3,a0/24.+j0),texture(uN3,a1/24.+j1),w),X=vec4(.5);if(uQ>.5)X=mix(texture(uN3,a0/7.3+j0.yx),texture(uN3,a1/7.3+j1.yx),w);else X=W;
   vec2 g=W.rg*2.-1.,f=(X.rg*2.-1.)*k0,r=(g*(.30+.42*rf)+f*(.17+.20*rf)+(vec2(M.b,M.a)-.5)*.16)*(.4+.6*k1)*(.45+1.1*M.g);
