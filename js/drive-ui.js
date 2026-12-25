@@ -49,7 +49,7 @@ const gauCol=f=>f>.75?'#7fcf78':f>.35?'#f0b83c':f>0?'#f2553a':'#ff2413';
     if(key===GAU.key)return;GAU.key=key;draw(v,lim,now);const lb=GAU.open?`時速${v}キロ。車体の耐久${Math.round(GAU.all*100)}パーセント${GAU.weak?'。'+ZN[GAU.weak]+'が弱っています':''}${GAU.st?'。'+GAU.st:''}。押すとしまう`:`時速${v}キロ。車体の耐久${Math.round(GAU.all*100)}パーセント。押すと計器を広げる`;
     if(!GAU.lt||now-GAU.lt>1000||force===true){GAU.lt=now;hit.setAttribute('aria-label',lb);}}
   // 警告と仕事の札は、運転のカードのすぐ下に出す（スマホでカードが2段になっても、ボタンに重ならない）
-  function cards(){const h=document.getElementById('hudTop'),c=document.getElementById('hudCards'),r=h.getBoundingClientRect(),t=r.height&&r.top<innerHeight*.3?Math.round(r.bottom+6)+'px':'';if(c&&c.style.top!==t)c.style.top=t;toastTop();/* あとから「街に入る」が出てカードが伸びても、お知らせを下へよける */}
+  function cards(){const h=document.getElementById('hudTop'),c=document.getElementById('hudCards'),r=h.getBoundingClientRect(),t=!PD.off.hudCards&&r.height&&r.top<innerHeight*.3?Math.round(r.bottom+6)+'px':''/* 自分で動かした「知らせ」（js/drive-menu.js）は、その場所のまま */;if(c&&c.style.top!==t)c.style.top=t;toastTop();/* あとから「街に入る」が出てカードが伸びても、お知らせを下へよける */}
   const loop=()=>{tick();requestAnimationFrame(loop);};afterLoad(()=>{lay();requestAnimationFrame(loop);});
   GAU.set=set;GAU.tick=tick;
   const st=document.createElement('style');st.textContent=`
