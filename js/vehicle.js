@@ -2114,7 +2114,7 @@ function buildPalette(){
    const ob=document.getElementById('bErase');if(ob){ob.dataset.tool=ek;const nm=ek==='erase'?'家具・装備':ek==='engDel'?'エンジン':((PAINT[ek]||EDGET[ek]||{}).name||'').replace(/^(.*?)(の撤去|を外す|を消す|撤去|を削る)$/,'$1')||'外す';ob.innerHTML=`<div class="sw" style="background:#c44"></div>撤去<small>${nm}</small>`;}}
   pal.querySelectorAll('[data-tool]').forEach(b=>{b.onclick=()=>pickTool(b.dataset.tool);if(ITEMS[b.dataset.tool])b.addEventListener('pointerdown',e=>paletteDragStart(e,b.dataset.tool));});
   pal.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
-  pal.querySelectorAll('[data-grp]').forEach(b=>b.onclick=()=>{const g=(PGROUPS[editMode]||[]).find(x=>x[0]===b.dataset.grp);if(!g)return;const n=PSUB[editMode+g[0]]||g[1][0];if(n===palTab[editMode]){pal.classList.toggle('collapsed');buildPalette();return;}switchTab(n);});
+  pal.querySelectorAll('[data-grp]').forEach(b=>b.onclick=()=>{const g=(PGROUPS[editMode]||[]).find(x=>x[0]===b.dataset.grp);if(!g)return;const n=PSUB[editMode+g[0]]||g[1][0];if(n===palTab[editMode]){if(UIL.bp)return;pal.classList.toggle('collapsed');buildPalette();return;}switchTab(n);});
   pal.querySelectorAll('[data-tmpl]').forEach(b=>b.onclick=e=>{if(e.target.dataset.del!=null){const n=+e.target.dataset.del;TEMPLATES.splice(n,1);saveTemplates();buildPalette();return;}
     tool='template';pending={kind:'tmpl',tm:TEMPLATES[+b.dataset.tmpl],i:null,j:null};updPal();toast('床をタップして「'+TEMPLATES[+b.dataset.tmpl].name+'」を置く場所を選びます');});
   const r=document.getElementById('bRot');if(r)r.onclick=()=>{rotNext=(rotNext+1)&3;if(pending&&pending.kind==='item')pendTurn(rotNext);buildPalette();};

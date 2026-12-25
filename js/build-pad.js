@@ -75,7 +75,7 @@ afterLoad(()=>{
       if(k==='fx'){const b=cenBox(SELE.K);if(b)return fpMid(b);}if(k==='edge'){const [i,j]=parseKey(SELD.key);return[i+.5-L/2,lvY(SELD.k)+1,j+.5-W/2];}}catch(e){}return[0,FY+1,0];}
   /* ---- 十字の矢印：いまのカメラで見た向きへ回す ---- */
   const DR=[['前',0,1],['右',2,1],['後ろ',0,-1],['左',2,-1]],MINA=54;
-  function angles(){const P=mid(),a=projPt(vtx(P));if(!a)return null;const A=DR.map(([,d,s],n)=>{const b=projPt(vtx(v3.add(P,v3.mul(dirV(d),s*.4))));if(!b)return n*90;return Math.atan2(b[1]-a[1],b[0]-a[0])/D2R;});
+  function angles(P=mid()){const a=projPt(vtx(P));if(!a)return null;const A=DR.map(([,d,s],n)=>{const b=projPt(vtx(v3.add(P,v3.mul(dirV(d),s*.4))));if(!b)return n*90;return Math.atan2(b[1]-a[1],b[0]-a[0])/D2R;});
     // 近すぎる矢印どうしは、指で押し分けられるだけ離す（並ぶ順番は変えない）
     const B=A.slice(),o=[0,1,2,3].sort((x,y)=>A[x]-A[y]);for(let t=0;t<40;t++){let mv=false;for(let i=0;i<4;i++){const x=o[i],y=o[(i+1)%4],g=B[y]-B[x]+(i===3?360:0);if(g<MINA-.1){const h=(MINA-g)/2;B[x]-=h;B[y]+=h;mv=true;}}if(!mv)break;}return{A,B};}
   const ARW='<svg viewBox="-14 -14 28 28" aria-hidden="true"><path d="M9 0-5-12V12Z"/></svg>';
@@ -127,6 +127,7 @@ afterLoad(()=>{
   /* ---- 画面の状態を合わせる ---- */
   function draw(){const bt=!DRIVE.on&&!document.body.classList.contains('titling')&&!document.body.classList.contains('basing'),on=bt&&editMode!=='view'&&!pal.classList.contains('hidden'),C=document.body.classList;
     if(BPAD.on!==on||UIL.bp!==on){BPAD.on=UIL.bp=on;if(on&&!BPAD.s1){BPAD.s1=1;ADJ.open=false;}if(on&&!UIL.on&&!BPAD.st0){BPAD.st0=1;pal.classList.remove('collapsed');if(CW<1100)$('side').classList.add('hide');}dispatchEvent(new Event('resize'));buildPalette();}
+    if(on&&UIL.on&&pal.classList.contains('collapsed')){pal.classList.remove('collapsed');buildPalette();return;}
     C.toggle('bpt',bt);C.toggle('bp',on);const k=on?cenKind():'',a=on?armed():'';if(k!==BPAD.k){BPAD.k=k;BPAD.ask=false;}
     const st=k?'sel':a?'arm':'idle';C.toggle('bphide',on&&BPAD.hide);for(const s of['sel','arm','idle'])C.toggle('bp-'+s,on&&s===st);C.toggle('bplv',on&&BPAD.lv&&!BPAD.hide);C.toggle('bpvw',on&&BPAD.vw&&!BPAD.hide);
     if(!bt)return;const u=history.length,r=redoStack.length;uB.disabled=!u;rB.disabled=!r;menu();if(!on)return;
@@ -142,8 +143,8 @@ afterLoad(()=>{
     const o=!pal.classList.contains('collapsed');txt($('bpPal'),o?'部品 ▼':'部品 ▲');$('bpPal').classList.toggle('on',o);
     $('bpDel').classList.toggle('on',a==='del'&&!k||BPAD.ask);$('bpQ').style.display=BPAD.ask&&R&&R.both?'':'none';$('bpAdd').classList.toggle('off',!k||!canAdd());$('bpLook').classList.toggle('on',$('adjWin').style.display!=='none');
     txt($('bpLv'),baseOn()?'基礎':LVNAME(curLv));$('bpLv').classList.toggle('on',BPAD.lv);$('bpVw').classList.toggle('on',BPAD.vw);txt($('bpHide'),BPAD.hide?'戻す':'隠す');
-    aim();place();}
-  let ak='';function aim(){if(!BPAD.on||!cenKind()||BPAD.md==='size')return;const c=[cam.yaw,cam.pitch,cam.dist,cam.tx,cam.ty,cam.tz,CW,CH,BPAD.md,SELSTEP,...mid()].map(v=>typeof v==='number'?v.toFixed(3):v).join();if(c===ak)return;const q=angles();if(!q)return;ak=c;
+    if(k&&BPAD.md!=='size')mc=mid();aim();place();}
+  let ak='',mc=[0,0,0];/* 真ん中は大きい車両だと求めるのが重いので、1秒に5回だけ求め直す */function aim(){if(!BPAD.on||!cenKind()||BPAD.md==='size')return;const c=[cam.yaw,cam.pitch,cam.dist,cam.tx,cam.ty,cam.tz,CW,CH,BPAD.md,SELSTEP,...mc].map(v=>typeof v==='number'?v.toFixed(3):v).join();if(c===ak)return;const q=angles(mc);if(!q)return;ak=c;
     L_.querySelectorAll('.bpd').forEach((b,n)=>{const w=q.B[n]*D2R;b.style.transform=`translate(${(Math.cos(w)*62).toFixed(1)}px,${(Math.sin(w)*62).toFixed(1)}px)`;const fl=BPAD.md==='rot'&&Math.cos(w)<0;b.firstElementChild.style.transform=`rotate(${q.B[n].toFixed(1)}deg) translateX(33px)${fl?' scaleY(-1)':''}`;b.dataset.ang=q.A[n].toFixed(1);});}
   BPAD.angles=angles;BPAD.draw=draw;BPAD.do={move,rot,size,getP,getR:()=>{const R=getR();return R&&mR(R);},getS};
   // 左上から開く「階」「視点」「車両データ」を、重ならないように左から並べる
@@ -213,7 +214,9 @@ afterLoad(()=>{
     if(BPAD.on&&k===tool&&k!=='select'&&BPAD.tap){BPAD.tap=false;return _p.call(this,'select');}const r=_p.apply(this,arguments);draw();return r;};}
   pal.addEventListener('click',e=>{const b=e.target.closest('#items [data-tool]');BPAD.tap=!!b&&b.dataset.tool===tool;setTimeout(()=>BPAD.tap=false,0);},true);
   $('adjWin').querySelector('.ax').onclick=e=>{e.stopPropagation();if(BPAD.on&&cenKind()){BPAD.win=false;selWinRender();return;}if(!BPAD.on&&selActive()){clear();return;}ADJ.open=false;adjSave();buildPalette();};
-  const loop=()=>{aim();requestAnimationFrame(loop);};requestAnimationFrame(loop);setInterval(draw,200);
+  const loop=()=>{aim();requestAnimationFrame(loop);};requestAnimationFrame(loop);
+  // 見回り：前と同じ状態なら何もしない（大きい車両で draw が重く、1秒に5回コマが落ちたため）
+  let tk='';setInterval(()=>{const D=document.body.classList,p=pending,c=[editMode,mode,tool,DRIVE.on,D.contains('titling'),D.contains('basing'),pal.className,UIL.on,CW,CH,curLv,palTab[editMode],history.length,redoStack.length,p&&p.kind,cenKind(),SELE&&SELE.K,SELB&&SELB.k,bsQ(),SELG&&[SELG.kind,SELG.i,SELG.j],SELD&&SELD.key,[...selSet].join(),$('adjWin').style.display,$('side').className,!!CFG.tb,!!CFG.bldg].join('|');if(c===tk)return;tk=c;draw();},200);
   {const _d=stopDrive;stopDrive=function(){const on=DRIVE.on,r=_d.apply(this,arguments);if(on&&BUILDMODE&&editMode==='view'&&cityAt(VEH.x,VEH.z)){setEditMode('ext');setView('iso');}draw();return r;};}
   {const _d=startDrive;startDrive=function(){const r=_d.apply(this,arguments);draw();return r;};}
   /* ---- 見た目（感覚重視：飾らない。だいだい＝いま選んでいる物だけ） ---- */
