@@ -1972,10 +1972,14 @@ function drawBiped(VM){const G=legGeom(),BM=bipMeshes(G),M=buildLegMeshes(),{T,l
     const u=((LEGST.ph+((q.r+(s>0?0:1))%2)*.5)%1+1)%1;let dx,lift;
     if(u<duty){dx=S*(1-2*u/duty);lift=0;}else{const k=(u-duty)/(1-duty);dx=S*(-1+2*k*k*(3-2*k));lift=Math.sin(Math.PI*k)*(lm?0.16:0.22)*(len[0]+len[1]+lm);}
     const dz=dx*amp*kl*.7;dx*=amp*LEGST.dir*F*kf;lift*=amp; // dz＝横歩きで足を出す量
+    const kick=!!J&&u>.2&&u<=.62; // 踏み切る側の脚
     if(J){dx*=J.wide;lift*=1-J.k;} // 空中：前の足と後ろの足を大きく開く
     const fx=Hl[0]+F*(A0x+ex)+dx*cp+dz*sp,fz=Hl[2]+s*G.spr-dx*sp+dz*cp;
-    let gd=0;if(GGF){const lx=fx-Hl[0],lz=fz-Hl[2];gd=GGF(Hl[0]+lx*cp-lz*sp,Hl[2]+lx*sp+lz*cp);if(J)gd=Math.max(gd,J.y*(dx*F*LEGST.dir>0?1:.55));gd=clamp(gd,-ry.dnD,ry.upD);LEGST.gd=LEGST.gd||{};const kk='b'+q.x+','+q.z;gd=LEGST.gd[kk]=(LEGST.gd[kk]==null?gd:LEGST.gd[kk]+(gd-LEGST.gd[kk])*(timeScale?Math.min(1,dt*35):0));}
+    let gd=0;if(GGF){const lx=fx-Hl[0],lz=fz-Hl[2];gd=GGF(Hl[0]+lx*cp-lz*sp,Hl[2]+lx*sp+lz*cp);if(J)gd=Math.max(gd,kick?J.yr:J.yf);gd=clamp(gd,-ry.dnD,ry.upD);LEGST.gd=LEGST.gd||{};const kk='b'+q.x+','+q.z;gd=LEGST.gd[kk]=(LEGST.gd[kk]==null?gd:LEGST.gd[kk]+(gd-LEGST.gd[kk])*(timeScale?Math.min(1,dt*35):0));}
     const fy=gd-(VT.bob||0)+G.fh+(G.sink||0)+dts+lift,Ft=[fx,fy,fz],At=[fx-F*ex,fy-ey,fz];
+    // 蹴り出し：つま先を地面に残して、かかとを上げる
+    const fa=J?-F*(kick?J.toe:-J.toe*.25):0,fc=Math.cos(fa),fs=Math.sin(fa),ox=F*(ex*fc)-ey*fs,oy=F*ex*fs+ey*fc;
+    if(fa){const tl=w[2]*ts*1.1*(kick?1:-.6)*F,tx=fx+tl,ty=fy-G.fh;Ft[0]=tx-tl*fc-G.fh*fs;Ft[1]=ty-tl*fs+G.fh*fc;At[0]=Ft[0]-ox;At[1]=Ft[1]-oy;}
     // 2つの節で付け根から足首へ届かせる（ひざは前、逆関節は後ろ）
     let d=v3s(At,H),Dd=Math.hypot(...d);const u3=v3n(d),Dm=lm?0:clamp(Dd,Math.abs(len[0]-len[1])*1.02+.01,(len[0]+len[1])*.999);
     const aa=(len[0]*len[0]-len[1]*len[1]+Dm*Dm)/(2*Dm),hk=Math.sqrt(Math.max(0,len[0]*len[0]-aa*aa));
@@ -1985,14 +1989,14 @@ function drawBiped(VM){const G=legGeom(),BM=bipMeshes(G),M=buildLegMeshes(),{T,l
       const [b,h]=G.bend,far=k=>Math.hypot(...bipChain(len[0],lm,len[1],b*k,h*k)[2]);let lo=0,hi=2.6/Math.max(Math.abs(b),h);for(let i=0;i<18;i++){const m=(lo+hi)/2;if(far(m)>Dd)lo=m;else hi=m;}
       const C=bipChain(len[0],lm,len[1],b*lo,h*lo),e=Math.atan2(C[2][1],C[2][0]),ce=Math.cos(e),se=Math.sin(e),at=p=>v3a(v3a(H,u3,p[0]*ce+p[1]*se),pv3,p[1]*ce-p[0]*se);K=at(C[0]);N=at(C[1]);A=at(C[2]);}
     else{K=v3a(v3a(H,u3,aa),pv3,hk);A=v3a(H,u3,Dm);N=K;}
-    const FT=[A[0]+F*ex,A[1]+ey,A[2]];
+    const FT=[A[0]+ox,A[1]+oy,A[2]];
     const x0=v3n(v3s(K,H)),x1=v3n(v3s(A,N)),x2=v3n(v3s(FT,A)),M0=bipFrame(H,x0,sF),M1=bipFrame(N,x1,sF),M2=bipFrame(A,x2,sF);
     const W0=M4.mul(VM0,M0),W1=M4.mul(VM0,M1),W2=M4.mul(VM0,M2);
     drawMesh(BM.hip,W0,po);drawMesh(c.S[0]!=='armor'?M.s0:BM.s0,W0,po);drawMesh(BM.j1,W1,po);drawMesh(c.S[1]!=='armor'?M.s1:BM.s1,W1,po);drawMesh(BM.j2,W2,po);drawMesh(c.S[2]!=='armor'?M.s2:BM.s2,W2,po);
     const Wm=lm?M4.mul(VM0,bipFrame(K,v3n(v3s(N,K)),sF)):null;if(lm){drawMesh(BM.jk,Wm,po);drawMesh(BM.sm,Wm,po);}
     {const k0=laSeg(pp,0),k1=laSeg(pp,1),k2=laSeg(pp,2),k3=lm?laSeg(pp,3):null;if(k0)drawMesh(laFit(c.S[0]!=='armor'?M.s0:BM.s0,k0,0,len[0],w[0]),W0,ao);if(k3)drawMesh(laFit(BM.sm,k3,3,lm,w[1]),Wm,ao);if(k1)drawMesh(laFit(c.S[1]!=='armor'?M.s1:BM.s1,k1,1,len[1],w[1]),W1,ao);if(k2)drawMesh(laFit(c.S[2]!=='armor'?M.s2:BM.s2,k2,2,len[2],w[2]),W2,ao);}
     // 足：水平に前を向ける
-    const MF=new Float32Array([F,0,0,0,0,1,0,0,0,0,s,0,FT[0],FT[1],FT[2],1]);let Wf=M4.mul(VM0,MF);if(ts!==1){const Sc=M4.id();Sc[0]=Sc[5]=Sc[10]=ts;Wf=M4.mul(Wf,Sc);}
+    const MF=new Float32Array([F*fc,F*fs,0,0,-fs,fc,0,0,0,0,s,0,FT[0],FT[1],FT[2],1]);let Wf=M4.mul(VM0,MF);if(ts!==1){const Sc=M4.id();Sc[0]=Sc[5]=Sc[10]=ts;Wf=M4.mul(Wf,Sc);}
     drawMesh(c.toe!=='std'?M.foot:BM.foot,Wf,po);
     if(trk&&c.toe==='std'&&BM.plate){// 履帯はひざ→すね→足首の後ろ→地面の先へ折れて回る（作者の指示 2026-12-19）
       // 足を開いたときは、履帯ごとひざの方へ斜めに倒す

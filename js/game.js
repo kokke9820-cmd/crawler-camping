@@ -1357,12 +1357,12 @@ function driveStep(dt,last){const [t0,s0]=driveInput();let t=t0,s=s0,q0=lwInput(
   // 地面に合わせた高さと傾き
   const ex=Math.cos(VEH.h),ez=Math.sin(VEH.h),hl=L/2,hw=W<3?Math.max(W/2,mobHalf()):W/2; // 細い車体は、足回りが着いている幅で横の傾きを見る
   const f=groundH(VEH.x+ex*hl,VEH.z+ez*hl),b=groundH(VEH.x-ex*hl,VEH.z-ez*hl),zp=groundH(VEH.x-ez*hw,VEH.z+ex*hw),zn=groundH(VEH.x+ez*hw,VEH.z-ex*hw);
-  const gc=groundH(VEH.x,VEH.z);const lw=legMode()&&!VEH.tip?lwPose():null;const ty=lw?lw.y:Math.max(gc,(f+b+zp+zn)/4)-(typeof mudSink==='function'?mudSink():0)+(VEH.tip?(VEH.tip.ax==='r'?W*0.5*Math.abs(Math.sin(VEH.roll)):L*0.3*Math.abs(Math.sin(VEH.pitch))):0);VEH.y+=(ty-VEH.y)*Math.min(1,dt*6);
+  const gc=groundH(VEH.x,VEH.z);const lw=legMode()&&!VEH.tip?lwPose():null;const ty=lw?lw.y:Math.max(gc,(f+b+zp+zn)/4)-(typeof mudSink==='function'?mudSink():0)+(VEH.tip?(VEH.tip.ax==='r'?W*0.5*Math.abs(Math.sin(VEH.roll)):L*0.3*Math.abs(Math.sin(VEH.pitch))):0);
   let pt=Math.atan((f-b)/L),rl=-Math.atan((zp-zn)/(2*hw));if(!VEH.tip&&cyKind()==='two')rl=cyLean(rl); // 二輪は地面に合わせず、曲がる内側へ傾く
   // 脚は、曲げ伸ばしが届く間は車体を水平に保つ（荷の偏りの傾きも打ち消す。js/legwalk.js）
   if(lw){pt=lw.pt-(STATS.pitch||0);rl=lw.rl-(STATS.roll||0);}
   if(VEH.tip){if(VEH.tip.ax==='r')rl=VEH.tip.s*1.35;else{pt=Math.sign(pt||1)*0.9;}}
-  const kr=Math.min(1,dt*(VEH.tip?1.6:suspR()*TN.drvS));VEH.pitch+=(pt-VEH.pitch)*kr;VEH.roll+=(rl-VEH.roll)*kr;mobTipCheck();
+  bodyFit(dt,ty,pt,rl); // 高さと傾きを地面に合わせる（js/drive.js）
   speedNow=Math.hypot(VEH.v,VEH.vs||0);travel+=VEH.v*dt*FRONT;driving=speedNow>0.05||q0!==0||Math.abs(t0)>0.05||Math.abs(s0)>0.05;
   if(last&&((TER.cx==null)||Math.hypot(VEH.x-TER.cx,VEH.z-TER.cz)>(timeScale>=20?360:timeScale>=10?220:100)))recenterTerrain();
   DRIVE.saveT=(DRIVE.saveT||0)+dt;if(DRIVE.saveT>3){DRIVE.saveT=0;saveWorld();}

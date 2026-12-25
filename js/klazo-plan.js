@@ -9,14 +9,36 @@ const klzP=(t,r)=>[Math.cos(t)*r,Math.sin(t)*r];
 // 広場：門の向きの、大通りの上。[x,z,半径,門の向き]
 function klzPZ(){return KLZ.PZ||(KLZ.PZ=KLZ.G.map(g=>[...klzP(g,klzM(g)),Math.cos(g)<0?86:80,g]));}
 // 車両が走れる所：街道・広場・一周する大通り
-function klzOpen(x,z,m){const dx=x-KLZ.c.x,dz=z-KLZ.c.z,d=Math.hypot(dx,dz),t=Math.atan2(dz,dx);m=m||0;for(const p of klzPZ())if(Math.hypot(dx-p[0],dz-p[1])<p[2]-5+m)return true;const r=klzM(t);if(d>r&&klzGate(t,d)<11+m)return true;return Math.abs(d-r)<5.5+m;}
+function klzOpen(x,z,m){const dx=x-KLZ.c.x,dz=z-KLZ.c.z,d=Math.hypot(dx,dz),t=Math.atan2(dz,dx);m=m||0;if(klzCore(dx,dz))return false;if(d<860&&(d<KCB.RQ||klzLat(dx,dz)<(d<klzTab(KLZ.RP,t)+12?KCB.DW:11.5)&&d<klzM(t)))return true;for(const p of klzPZ())if(Math.hypot(dx-p[0],dz-p[1])<p[2]-5+m)return true;const r=klzM(t);if(d>r&&klzGate(t,d)<11+m)return true;return Math.abs(d-r)<5.5+m;}
+// 中央への渡し橋3本と昇降床（作者の指示 2026-12-25「中央の採掘場への渡し橋を車両が通れる大きさ頑強さにし、中央には昇降式の巨大な円盤床にする」）
+// DW＝橋の道の幅の半分、G＝塔の冠を切り通す幅の半分、RD＝円盤の半径、RQ＝円盤のまわりの固定の床の外、Y＝橋と円盤（上）の高さ、LO＝円盤が下りきった高さ（街の台から）
+const KCB={DW:13,G:16.5,RD:104,RQ:110,Y:1.2,LO:-249};
+// 渡し橋の向き：門の広場2つの先と、いちばん広い側のまん中の脇道の先
+function klzCB(){if(KLZ.CB)return KLZ.CB;const T=Math.PI*2,g=KLZ.G.slice().sort((a,b)=>a-b);let w=0,m=0;g.forEach((a,i)=>{const b=i+1<g.length?g[i+1]:g[0]+T;if(b-a>w){w=b-a;m=a+w/2;}});let o=null;for(let i=0;i<13;i++){const a=KLZ.G[0]+(i+.5)/13*T,d=Math.abs(Math.atan2(Math.sin(a-m),Math.cos(a-m)));if(!o||d<o[1])o=[a,d];}return KLZ.CB=[...KLZ.G,o[0]];}
+// 渡し橋のまん中の線からの、横のへだたり（m）。橋の向きの側だけ
+function klzLat(dx,dz){let m=1e9;for(const a of klzCB()){const c=Math.cos(a),s=Math.sin(a);if(dx*c+dz*s>0)m=Math.min(m,Math.abs(-dx*s+dz*c));}return m;}
+// 広場のまん中の滑車の台（車両は、まわりを回る）
+const klzCore=(dx,dz)=>klzPZ().some(p=>Math.hypot(dx-p[0],dz-p[1])<10.5);
+// 橋・円盤の上の高さ。h＝もとの地面。観光モードでは橋の下をくぐれるよう、地面のまま
+function klzDeck(x,z,h){const c=KLZ.c;if(!KLZ.RP||!KLZ.G||TOURMODE)return h;const dx=x-c.x,dz=z-c.z,d2=dx*dx+dz*dz;if(d2>4.6e5)return h;const d=Math.sqrt(d2),Y=c.h+KLZH;if(d<KCB.RD)return Y+(KLZ.ly==null?KCB.Y:KLZ.ly);if(d<KCB.RQ)return Y+KCB.Y;const rp=klzTab(KLZ.RP,Math.atan2(dz,dx));if(d>rp+18||klzLat(dx,dz)>KCB.DW+.8)return h;const k=smooth01((d-rp-9)/9);return Math.max(h,Y+KCB.Y)*(1-k)+h*k;}
+// カメラがもぐってはいけない高さ（橋と円盤の上・塔の冠の上）
+function klzCam(x,z){const c=KLZ.c,dx=x-c.x,dz=z-c.z,d=Math.hypot(dx,dz);if(d>720||!KLZ.RP||!KLZ.G)return -1e9;const Y=c.h+KLZH,l=klzLat(dx,dz);if(d>KCB.RQ-1&&d<208&&l>KCB.G-1.5)return Y+(d<130?10:d<156?26:d<186?44:23);const k=klzDeck(x,z,-1e9);return k>-1e8&&VEH.y>k-4?k:-1e9;}
+// 橋の手すりと円盤のふちから、車両がはみ出す量（0以下なら乗っている）
+function klzOver(x,z,h,hx,hz){const c=KLZ.c;if(!c||!KLZ.RP)return -9;const dx=x-c.x,dz=z-c.z,d=Math.hypot(dx,dz);if(d>klzTab(KLZ.RP,Math.atan2(dz,dx))+10)return -9;const ca=Math.cos(h),sa=Math.sin(h),ex=(u,v)=>Math.abs(ca*u+sa*v)*hx+Math.abs(-sa*u+ca*v)*hz,top=KLZ.ly==null||KLZ.ly>KCB.Y-.02;let o=d<1?-8:d+Math.min(ex(dx/d,dz/d),KCB.RD*.8)-(top?KCB.RQ-1:KCB.RD-1);if(top||d>KCB.RD)for(const a of klzCB()){const u=Math.cos(a),v=Math.sin(a);if(dx*u+dz*v>0)o=Math.min(o,Math.abs(-dx*v+dz*u)+Math.min(ex(-v,u),KCB.DW-2)-(KCB.DW-.8));}return o;}
+// 渡し橋と昇降床で止まるわけ。止まらないなら null
+function klzCbHit(x,z,h,hx,hz){const c=KLZ.c;if(!c||!KLZ.RP)return null;const dx=x-c.x,dz=z-c.z,d=Math.hypot(dx,dz)||1;if(d>klzTab(KLZ.RP,Math.atan2(dz,dx))+10)return null;const top=KLZ.ly==null||KLZ.ly>KCB.Y-.02;if(!top){const d0=Math.hypot(VEH.x-c.x,VEH.z-c.z),e=Math.abs(Math.cos(h)*dx+Math.sin(h)*dz)/d*hx+Math.abs(-Math.sin(h)*dx+Math.cos(h)*dz)/d*hz;if(d0>KCB.RD&&d-e<KCB.RD+2&&d<d0)return'クラーゾの昇降床の口（上がってくるまで、橋の上で待ってください）';}
+  return klzOver(x,z,h,hx,hz)>Math.max(0,klzOver(VEH.x,VEH.z,VEH.h||0,hx,hz)+.005)?top?'クラーゾの渡し橋の手すり':'クラーゾの昇降床のふち（上に着くまで待ってください）':null;}
+// 穴の中の黒さ（0＝ふち、1＝底）。作者の指示 2026-12-25「中央の陥没は下に行くほど黒く変色していくように」
+const klzDark=y=>Math.pow(clamp((-y-4)/(KLZ.D-14),0,1),.62);
+// 地面の仕上げの色：岩の色を混ぜたあとにも、深さの黒を重ねる（js/land.js の ldCol）
+function klzInk(x,z,b){const c=KLZ.c;if(!KLZ.RO)return b;const dx=x-c.x,dz=z-c.z,d=Math.hypot(dx,dz);if(d>720)return b;const t=Math.atan2(dz,dx);if(d>=klzTab(KLZ.RP,t))return b;return lerp3(b,[13,11,11],klzDark(klzProf0(d,t,dx,dz))*.96);}
 // 車両が入れない所：バリケードの内側（走れる所はのぞく）
 function klzBlk(x,z){const c=KLZ.c;if(!c||!KLZ.RO)return false;const dx=x-c.x,dz=z-c.z,d2=dx*dx+dz*dz;if(d2>9.4e5)return false;const d=Math.sqrt(d2),t=Math.atan2(dz,dx),ro=klzTab(KLZ.RO,t),g=klzGate(t,d);return d<ro+(g<118?14:KLZE.E1)&&!klzOpen(x,z);}
 // 街に入れる所：門の前・街道・広場・大通り
-function klzAt(x,z){const c=KLZ.c;if(!c||!KLZ.RO)return false;const dx=x-c.x,dz=z-c.z,d=Math.hypot(dx,dz);if(d>1000)return false;const t=Math.atan2(dz,dx);return d<klzTab(KLZ.RO,t)+90&&(klzGate(t,d)<48||klzOpen(x,z,2));}
+function klzAt(x,z){const c=KLZ.c;if(!c||!KLZ.RO)return false;const dx=x-c.x,dz=z-c.z,d=Math.hypot(dx,dz);if(d>1000)return false;const t=Math.atan2(dz,dx);return d>klzTab(KLZ.RP,t)+4&&d<klzTab(KLZ.RO,t)+90&&(klzGate(t,d)<48||klzOpen(x,z,2));}
 // 地面の色：穴の底は暗い鉱石くずの輪の段、壁のすそへ赤茶。街の中は赤みのある土（イラストの色）
 function klzCol(x,z,b){const c=KLZ.c;if(!KLZ.RO)return b;const dx=x-c.x,dz=z-c.z,d2=dx*dx+dz*dz;if(d2>9.6e5)return b;const d=Math.sqrt(d2),t=Math.atan2(dz,dx),rp=klzTab(KLZ.RP,t);
-  if(d<rp){const n=fbm(x/38,z/38,1631,3),f=1-smooth01((d/rp-.55+n*.08)/.2),w=.5+.5*Math.sin(d/6.2+n*2.5),k=lerp3([84,68,58],[122,100,80],w*.7+n*.4);return lerp3(lerp3(b,[178,112,72],.45),k,f*.92);}
+  if(d<rp){const n=fbm(x/38,z/38,1631,3),f=1-smooth01((d/rp-.55+n*.08)/.2),w=.5+.5*Math.sin(d/6.2+n*2.5),k=lerp3([84,68,58],[122,100,80],w*.7+n*.4);return lerp3(lerp3(lerp3(b,[178,112,72],.45),k,f*.92),[13,11,11],klzDark(klzProf0(d,t,dx,dz))*.96);}
   const ro=klzTab(KLZ.RO,t);return lerp3(b,[204,142,94],.55*(1-smooth01((d-ro+20)/90)));}
 // 通りと家の場所。{S:[{p,w,k,n}], H:[[x,z,向き,奥行き,幅,階,種類,たね]…], LK:[見晴らし台の向き]}
 function* klzPlanG(){if(KLZ.PL)return KLZ.PL;const R=rng(20261225),rr=(a,b)=>a+(b-a)*R(),TAU=Math.PI*2,rp=t=>klzTab(KLZ.RP,t),ro=t=>klzTab(KLZ.RO,t),PZ=klzPZ(),S=[],LK=[],da=(a,b)=>Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)));
@@ -24,8 +46,8 @@ function* klzPlanG(){if(KLZ.PL)return KLZ.PL;const R=rng(20261225),rr=(a,b)=>a+(
   const rim=t=>rp(t)+13,inn=t=>rim(t)+(klzM(t)-rim(t))*.5,o1=t=>klzM(t)+(ro(t)-klzM(t))*.33,o2=t=>klzM(t)+(ro(t)-klzM(t))*.66;
   add(arc(klzM,540),14,'stone','main');add(arc(rim,720),6,'stone','rim');add(arc(inn,540),4,'earth','lane');add(arc(o1,540),4,'earth','lane');add(arc(o2,540),4,'earth','lane');
   for(const q of PZ)add([[q[0],q[1]],klzP(q[3],ro(q[3])+10),klzP(q[3],905)],18,'stone','road');
-  const big=[];for(let i=0;i<13;i++){const a=KLZ.G[0]+(i+.5)/13*TAU;if(KLZ.G.some(g=>da(a,g)<.2))continue;big.push(a);LK.push(a);add([klzP(a,rim(a)),klzP(a,klzM(a)),klzP(a,ro(a)-6)],7,'stone','br');}
-  const al=(f0,f1,st,of)=>{const N=Math.floor(TAU*690/st);for(let i=0;i<N;i++){const a=(i+of+rr(-.18,.18))/N*TAU;if(big.some(b=>da(a,b)*690<22))continue;add([klzP(a,f0(a)),klzP(a,f1(a))],2.6,'alley','al');}};
+  const big=[];for(let i=0;i<13;i++){const a=KLZ.G[0]+(i+.5)/13*TAU;if(KLZ.G.some(g=>da(a,g)<.2))continue;big.push(a);LK.push(a);const cb=klzCB().includes(a);add(cb?[klzP(a,klzM(a)),klzP(a,ro(a)-6)]:[klzP(a,rim(a)),klzP(a,klzM(a)),klzP(a,ro(a)-6)],7,'stone','br');}for(const a of klzCB())add([klzP(a,rp(a)+10),klzP(a,klzM(a))],24,'stone','road');
+  const al=(f0,f1,st,of)=>{const N=Math.floor(TAU*690/st);for(let i=0;i<N;i++){const a=(i+of+rr(-.18,.18))/N*TAU;if(big.some(b=>da(a,b)*690<22)||klzCB().some(b=>da(a,b)*690<24))continue;add([klzP(a,f0(a)),klzP(a,f1(a))],2.6,'alley','al');}};
   al(rim,inn,58,0);al(inn,klzM,58,.5);al(klzM,o1,54,.2);al(o1,o2,54,.7);al(o2,t=>ro(t)-5,54,.1);yield;
   // 広場の中には通りを引かない
   const inP=(x,z,m)=>PZ.some(q=>Math.hypot(x-q[0],z-q[1])<q[2]+m);{const N=[];for(const s of S){let p=[];const end=()=>{if(p.length>1)N.push({...s,p});p=[];};for(const q of stSample(s.p,3,1)){if(inP(q[0],q[1],-1.5))end();else p.push(q);}end();yield;}S.length=0;S.push(...N);}
@@ -48,16 +70,16 @@ function* klzPlanG(){if(KLZ.PL)return KLZ.PL;const R=rng(20261225),rr=(a,b)=>a+(
 // ---- 街と盛り土のあいだ（作者の指示 2026-12-25「街と城壁の間も建築物や渡しの橋などを作って装飾する」） ----
 // e＝家並みの外のふち（KLZ.RO）からの外向きの距離。堀の底は e 12 あたり、盛り土の頂は e 36 から。高さは堀の底の台（街の台から＋KLZQ）から：通り 10・頂 24
 const KLZQ=20,klzMG=e=>10+14*smooth01((e-12)/24)-9*Math.sin(Math.PI*clamp(e/26,0,1));
-// B＝橋[向き,種類（0 鉄のアーチ・1 石のアーチ・2 家をのせた橋・3 吊り橋・4 段の家へ渡る板橋・5 管の橋）,たね]、S＝斜面の段の家[向き,幅,形,たね]、V＝斜面の小物[向き,種類,たね]、C＝頂の家[向き,e,奥行き,幅,階,種類,たね]、L＝堀の底の物[向き,e,種類,たね]
-function* klzMoatG(){if(KLZ.MT)return KLZ.MT;const P=yield*klzPlanG(),R=rng(612025),TAU=Math.PI*2,ro=t=>klzTab(KLZ.RO,t),ok=(t,m)=>klzGate(t,ro(t))>126+(m||0),B=[],S=[],V=[],C=[],L=[],wB=[11,11,12,5,5,6],df=(a,b)=>Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)));
-  let k=0;for(const a of P.LK.slice().sort((a,b)=>a-b))if(ok(a,22))B.push([a,k++%3,R()]);
-  const far=(t,m)=>B.every(b=>df(b[0],t)*(ro(t)+20)>m+wB[b[1]]/2);k=0;for(let i=0;i<64;i++){const t=(i+.5+(R()-.5)*.5)/64*TAU;if(!ok(t,12)||!far(t,23))continue;B.push([t,[4,3,4,5,4,3][k++%6],R()]);}yield;
+// B＝橋[向き,種類（0 大きなトラス鉄橋・1 大きな石造り・2 小さなトラス鉄橋・3 小さな石造り。作者の指示 2026-12-25「端に渡す橋は種類を石造りとトラス鉄橋だけにし、橋の数を今の三分の一にする」＝61本から20本へ）,たね]、S＝斜面の段の家[向き,幅,形,たね]、V＝斜面の小物[向き,種類,たね]、C＝頂の家[向き,e,奥行き,幅,階,種類,たね]、L＝堀の底の物[向き,e,種類,たね]
+function* klzMoatG(){if(KLZ.MT)return KLZ.MT;const P=yield*klzPlanG(),R=rng(612025),TAU=Math.PI*2,ro=t=>klzTab(KLZ.RO,t),ok=(t,m)=>klzGate(t,ro(t))>126+(m||0),B=[],S=[],V=[],C=[],L=[],wB=[11,11,8.5,8.5],df=(a,b)=>Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)));
+  // 脇道の先に大きな橋12本、そのあいだに小さな橋8本。石造りと鉄橋を交互に
+  let k=0;const LA=P.LK.slice().sort((a,b)=>a-b).filter(a=>ok(a,22)),MD=LA.map((a,i)=>i+1<LA.length?(a+LA[i+1])/2:0).filter((m,i)=>i+1<LA.length&&ok(m,30));while(MD.length>8)MD.splice(MD.length>9?2:MD.length-3,1);for(const a of LA)B.push([a,k++%2,R()]);k=0;for(const a of MD)B.push([a,k++%2?2:3,R()]);yield;
   // 斜面：段の家を群れにして並べ、あいだに階段・段の畑・荷を上げる線路
-  const SW=[11,14,12,16,10,13];for(const b of B)if(b[1]===4)S.push([b[0],16,6,R()]);
-  const free=(t,w)=>B.every(b=>df(b[0],t)*(ro(t)+22)>w/2+(b[1]===4?8.6:wB[b[1]]/2+.8));
+  const SW=[11,14,12,16,10,13];
+  const free=(t,w)=>B.every(b=>df(b[0],t)*(ro(t)+22)>w/2+wB[b[1]]/2+.8);
   let a=0;while(a<TAU){const r=ro(a)+22,g=fbm(Math.cos(a)*7+5,Math.sin(a)*7,1711,2),h=g>-.12,i=(R()*6)|0,w=h?SW[i]:R()<.78?9:5,t=a+w/2/r;if(!ok(t,w/2)||!free(t,w)){a+=1.5/r;continue;}if(h)S.push([t,w,i,R()]);else V.push([t,w>6?1:[0,0,2][(R()*3)|0],R()]);a+=(w+(R()<.55?.15:1+R()*3.5))/r;}yield;
   // 頂：バリケードの内側に、見張りの小屋・蔵・水の塔。橋の口はあける
   a=0;while(a<TAU){const r=ro(a)+42,w=5.5+R()*7,t=a+w/2/r,g=fbm(Math.cos(a)*9,Math.sin(a)*9+3,1713,2);if(!ok(t,w/2+4)||!B.every(b=>df(b[0],t)*r>w/2+wB[b[1]]/2+1.6)||g<-.2){a+=2/r;continue;}const q=R();C.push([t,42.2,6+R()*2,w,q<.6?1:2,q>.93?4:q>.8?3:w>8.5?0:2,R()]);a+=(w+(R()<.4?.3:2+R()*9))/r;}yield;
   // 堀の底：小さな家・屋台・木・物干し
-  a=0;while(a<TAU){const r=ro(a)+10,t=a;a+=(5+R()*7)/r;if(!ok(t,3)||!B.every(b=>df(b[0],t)*r>(b[1]<3?8:3)))continue;const q=R();L.push([t,q<.3?7.6:12.6,q<.3?0:q<.5?1:q<.8?2:3,R()]);}
+  a=0;while(a<TAU){const r=ro(a)+10,t=a;a+=(5+R()*7)/r;if(!ok(t,3)||!B.every(b=>df(b[0],t)*r>(b[1]<2?8:6)))continue;const q=R();L.push([t,q<.3?7.6:12.6,q<.3?0:q<.5?1:q<.8?2:3,R()]);}
   return KLZ.MT={B,S,V,C,L};}
