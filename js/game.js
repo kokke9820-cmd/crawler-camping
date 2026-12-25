@@ -731,17 +731,36 @@ vec3 arcWall(vec3 a,vec3 nl,float d){float up=abs(nl.y),wl=1.-smoothstep(.35,.7,
     vec3 pane=h<.12?a*1.25:mix(vec3(.028,.027,.034),vec3(.06,.058,.066),F.r);a=mix(a,pane,w*k1);float sill=(1.-smoothstep(0.,.02,abs(f.y-.225)-.02))*(1.-smoothstep(0.,.03,abs(f.x-.5)-.34))*zone*step(h,.72);a=mix(a,vec3(.42,.44,.49),sill*k1*.7);}} // 小さな窓と、灰の積もった窓台
   a=mix(a,a*vec3(1.35,.86,.62),wl*smoothstep(.6,.75,M.b)*.55); // さび
   a*=mix(mix(.62,1.,smoothstep(.3,.7,M.r*.6+F.g*.4)),.8,wl);return a;}
+// 流れる川（js/river.js）。vTx.x＝流れにそった長さ、vTx.y＝横の位置、vk＝.49 静か〜.42 白い急流、vCol＝(浅さ, 水面の半分の幅÷40, 湖へのなじみ。−は塩湖)、面の向きの横の成分＝流れの向き
+// 流れは「同じ模様を半周期ずらして2枚重ね、流れにそって引きのばしては入れ替える」やり方（Valve の Flow Map）。真ん中ほど速く、岸ほど遅い。時刻の値は8192で一回りするので、周期と模様の長さは割り切れる数にする
+// 水を描く間だけ、uN3 は水の模様（rvTex：RG＝波の傾き、B＝波の高さ、A＝泡のレース）に替わっている
+vec3 riverCol(vec3 n,vec3 nl,float vk,float d){float s=vTx.x,u=(vTx.y-.24)/.08,au=abs(u),cr=u*vCol.y*40.,t=uCn.y,rp=clamp((.49-vk)/.07,0.,1.),sf=max(1.-smoothstep(.62,.90,nl.y),smoothstep(.55,.95,rp)*.75);
+  float k0=1.-smoothstep(25.,140.,d),k1=1.-smoothstep(140.,900.,d);vec2 T=nl.xz/max(length(nl.xz),1e-4),S=vec2(-T.y,T.x);
+  vec4 M=texture(uN1,vec2((s-t*.5)/64.,cr/27.+.1)),L=texture(uN1,vec2((s-t*.75)/96.,(cr+(M.r-.5)*5.)/7.5+.3)); // M＝流れて行く大きなうねりと渦、L＝流れにのびる細い筋
+  vec2 Q=vec2(textureLod(uN1,vec2(s/900.,.37),3.).g,textureLod(uN1,vec2(s/900.,.71),3.).g); // 動かない瀬と淵のくり返し・片寄る浅瀬
+  float rf=clamp(smoothstep(.48,.66,Q.x)*.45+rp,0.,1.),v=mix(.42,1.25,rf)*(1.-.62*u*u),Z=texture(uN1,vec2(s,cr)/53.).g,h=t/16.+Q.y*2.+Z*.9/* 所ごとに入れ替わる時をずらし、いっせいに脈打って見えないようにする */,p0=fract(h),p1=fract(h+.5),w=abs(1.-2.*p0);
+  vec2 a0=vec2(s-v*16.*(p0-.5),cr+(M.r-.5)*2.6),a1=vec2(s-v*16.*(p1-.5),a0.y),j0=vec2(.37,.61)*floor(h),j1=vec2(.37,.61)*floor(h+.5)+.5;
+  vec4 W=mix(texture(uN3,a0/24.+j0),texture(uN3,a1/24.+j1),w),X=vec4(.5);if(uQ>.5)X=mix(texture(uN3,a0/7.3+j0.yx),texture(uN3,a1/7.3+j1.yx),w);else X=W;
+  vec2 g=W.rg*2.-1.,f=(X.rg*2.-1.)*k0,r=(g*(.30+.42*rf)+f*(.17+.20*rf)+(vec2(M.b,M.a)-.5)*.16)*(.4+.6*k1)*(.45+1.1*M.g);
+  vec3 N=normalize(nl+vec3(T.x*r.x+S.x*r.y,0.,T.y*r.x+S.y*r.y)),q=normalize(mat3(uModel)*N);
+  // 水の色：浅い所は底の砂が透け、深いほど赤から先に消える。底の模様は動かさず、波でゆらす
+  float sh=clamp(max(vCol.x*.6,smoothstep(.25,.95,abs(u-(Q.y-.5)*1.3)))+(Z-.5)*.5,0.,1.),B=texture(uN1,(vec2(s,cr)+r*4.)/9.).b,H=(W.b-.5)+(X.b-.5)*.5*k0;
+  vec3 a=mix(vec3(.045,.185,.20)*(.55+.6*M.a+.6*L.g),vec3(.47,.37,.25)*(.55+.9*B),exp(-(1.-sh)*2.6*vec3(1.75,.62,.70)));a*=1.+H*.7;a+=vec3(.05,.13,.11)*smoothstep(.12,.5,H)*(.4+.6*rf);
+  a=mix(a,(vCol.z<0.?vec3(.36,.55,.55):vec3(.25,.66,.57))*(.9+.2*M.a),abs(vCol.z));
+  // 泡：急な所と瀬は多く、岸ぎわは寄せては引く細い筋、静かな所は流れにのびる薄い筋
+  float lc=W.a*.6+X.a*.4,lap=1.-smoothstep(.02,.10,abs(au-.86+(M.r-.5)*.22)),fa=clamp(rf*.30+rp*.35+lap*.34+smoothstep(.50,.72,L.g)*.26+(M.g-.5)*.5,0.,.85),fm=smoothstep(.95-fa*.8,1.25-fa*.8,lc+(L.a-.5)*.4+H*.25)*mix(.6,.92,rp);
+  if(sf>0.){vec4 E=texture(uN1,vec2((s-t*3.)/96.,cr/9.)),G=texture(uN1,vec2((s-t*4.)/32.,cr/3.3+.3));fm=mix(fm,.12+.86*smoothstep(.36,.66,E.g*.45+G.r*.38+X.a*.17),sf);} // 急な流れと滝は、落ちる向きにのびた白い筋
+  vec3 c=landLit(mix(a,vec3(.88,.93,.93)*(.82+.18*X.a),fm),n,q,vWorld,d,1.),V=normalize(uEye-vWorld),R=reflect(-V,q);
+  float fr=.03+.97*pow(1.-clamp(dot(V,q),0.,1.),4.),lit=landSh(vWorld,n)*step(.001,dot(n,uSun)),rs=max(dot(R,uSun),0.);
+  vec3 sky=mix(uFog*.82,vec3(.30,.49,.76)*min(uLight,vec3(1.1)),smoothstep(-.04,.38,R.y)*.9);c=mix(c,sky,clamp(fr,0.,.86)*(1.-fm*.85)*(1.-sf*.6));
+  return c+uSC*(pow(rs,260.)*1.5+pow(rs,36.)*.10)*(1.-fm)*lit;}
 vec3 landCol(vec3 n,float vk){float d=distance(vWorld,uEye);vec3 c;vec3 nl=normalize(transpose(mat3(uModel))*n);
   if(vk>2.5)c=uGlass;else if(vk>1.5)c=uNight>.3?uTn[8].rgb:landLit(vCol,n,n,vWorld,d,1.);
   else if(vk>.5&&vk<.65)c=vCol*mix(vec3(1.),min(uLight*1.4,vec3(1.)),smoothstep(.2,.6,uNight)); // 0.6＝昼は塗った色のまま、夜は暗くなる白い外殻（タリアリの白い建物）
   else if(vk>.5){c=vCol;if(vk<.8&&abs(abs(vTx.y)-.3)<.03)c=arcWall(c,nl,d);if(vk<.8){float nl=dot(n,uSun);c*=min(uLight,vec3(1.))*mix(1.,mix(.76,1.03,nl>.001?landSh(vWorld,n)*smoothstep(0.,.25,nl):0.),uShK.x)*mix(1.,.9+.2*texture(uN1,vLoc.xz/40.+vLoc.y/31.).g,.8);}}
   else{vec3 a=vCol;float ao=mix(1.,landAO(vWorld,n,d),smoothstep(.3,.8,n.y));
     if(vKind<-.5){if(nl.y<0.)nl=-nl;vec3 N=nl;a=landGround(vLoc.xz-uOrg,vLoc.y,N,a,vec4(.3,.2,0.,0.),vec2(200.),vec4(0.,0.,200.,200.),4.,d);c=landLit(a,n,normalize(mat3(uModel)*N),vWorld,d,ao);}
-    // 流れる川（js/river.js）：vTx.x＝流れにそった長さ、vTx.y＝横の位置、vk＝.49 静か〜.42 白い急流。時刻の値は8192で一回りするので、模様の長さは割り切れる数にする
-    else if(vk>.355&&vTx.x>90.&&vTx.y>.1&&vTx.y<.34){float s=vTx.x,u=(vTx.y-.24)/.08,rp=clamp((.49-vk)/.07,0.,1.),t=uCn.y,kn=1.-smoothstep(120.,700.,d),kf=1.-smoothstep(30.,160.,d),e=smoothstep(.62,.98,abs(u));
-      vec4 A=texture(uN1,vec2((s-t*.5)/64.,u*.55+.1)),B=texture(uN1,vec2((s-t*.75)/32.,u*1.3+.4)),C=texture(uN1,vec2((s-t)/8.,u*3.1));float st=A.g*.5+B.r*.35+C.b*.15*kf;
-      float fm=smoothstep(.74-.34*rp,.98-.22*rp,st+.12*rp+.10*e)*mix(.35,.92,rp)*mix(.7,1.,kn);{float sf=1.-smoothstep(.35,.8,abs(nl.y));if(sf>0.){vec4 E=texture(uN1,vec2((s-t*7.)/128.,u*1.9)),G=texture(uN1,vec2((s-t*10.)/64.,u*4.3+.3));fm=mix(fm,.35+.65*smoothstep(.34,.60,E.g*.55+G.r*.45),sf);}}vec2 rr=((vec2(B.b,B.r)-.5)*.10*kn+(vec2(C.r,C.g)-.5)*.10*kf)*(1.+1.6*rp);vec3 N=normalize(nl+vec3(rr.x,0.,rr.y)),q=normalize(mat3(uModel)*N);a=vCol*(1.+(A.a-.5)*.35);a=mix(a,vec3(.86,.92,.92),fm);c=landLit(a,n,q,vWorld,d,1.);
-      vec3 V=normalize(uEye-vWorld),R=reflect(-V,q);float fr=.10+.80*pow(1.-clamp(dot(V,q),0.,1.),3.4);vec3 sky=mix(uFog,vec3(.36,.52,.74)*min(uLight,vec3(1.1)),smoothstep(-.05,.24,R.y)*.85);c=mix(c,sky,clamp(fr,0.,.78)*(1.-fm*.8)*(1.-.6*rp));c+=uSC*pow(max(dot(R,uSun),0.),220.)*(1.-fm)*.9*landSh(vWorld,n)*step(.001,dot(n,uSun));}
+    else if(vk>.355&&vTx.x>90.&&vTx.y>.1&&vTx.y<.34)c=riverCol(n,nl,vk,d); // 流れる川（js/river.js）
     // ぬれた地面・水・油（js/sites.js の stSkin）：0.36＝乾いた地面〜0.49＝液。vTx.x が1.5より上なら油（固まった所は細かくひび割れ、割れ目に油が光る）
     else if(vk>.355&&(vTx.y>.1||vTx.y<-.35&&vTx.y>-.5)){/* 印（vTx.y＝0.2か−0.4）のある面だけ。印がないと、街のつやのある面（0.4）まで水になる */float g=clamp((vk-.36)/.13,0.,1.),tar=step(1.5,vTx.x),kn=1.-smoothstep(25.,110.,d);vec2 p=vLoc.xz-uOrg;vec3 N=nl;a=landGround(p,vLoc.y,N,a,vec4(.25,.25,0.,0.),vec2(200.),vec4(0.,0.,200.,200.),4.,d);
       vec4 T1=texture(uN1,p/7.),T2=texture(uN1,p/23.);if(tar<.5&&g>.3)g=clamp(g+((T1.g-.5)*.34+(texture(uN1,p/2.3).b-.5)*.2*kn)*smoothstep(.3,.6,g)*(1.-smoothstep(.95,1.,g)),0.,1.);/* 水ぎわを、網の目でなく細かい模様で崩す */float wt=smoothstep(.05,.7,g),lq=smoothstep(.86,.97,g);vec3 b=vCol*(1.+(T1.g-.5)*.5*kn*(1.-lq)+(T2.a-.5)*.3*(1.-.6*lq));

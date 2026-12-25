@@ -131,7 +131,7 @@ function ldTex(){const N=512,n2=N*N;let sd=4711;const R=()=>{sd=(Math.imul(sd,16
   const mk=F=>{const D=new Uint8Array(n2*4);for(let i=0;i<n2;i++)for(let c=0;c<4;c++)D[i*4+c]=clamp(F[c][i],0,1)*255;const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,N,N,0,gl.RGBA,gl.UNSIGNED_BYTE,D);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
     const ex=gl.getExtension('EXT_texture_filter_anisotropic');if(ex)gl.texParameterf(gl.TEXTURE_2D,ex.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(8,gl.getParameter(ex.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));return t;};
   const gr=(F,k)=>{const X=new Float32Array(n2),Y=new Float32Array(n2);for(let y=0;y<N;y++)for(let x=0;x<N;x++){X[y*N+x]=0.5+(F[wr(x+1,y)]-F[wr(x-1+N,y)])*k;Y[y*N+x]=0.5+(F[wr(x,y+1)]-F[wr(x,y-1+N)])*k;}return[X,Y];};
-  const ri=gr(rp,2.2),gi=gr(pb.map((v,i)=>v+a2[i]*0.28),1.6);gl.activeTexture(gl.TEXTURE8);LAND.n1=mk([a0,a1,a2,a3]);LAND.n2=mk([cr,pb,rp,sk]);LAND.n3=mk([ri[0],ri[1],gi[0],gi[1]]);gl.activeTexture(gl.TEXTURE0);}
+  const ri=gr(rp,2.2),gi=gr(pb.map((v,i)=>v+a2[i]*0.28),1.6);gl.activeTexture(gl.TEXTURE8);LAND.n1=mk([a0,a1,a2,a3]);LAND.n2=mk([cr,pb,rp,sk]);LAND.n3=mk([ri[0],ri[1],gi[0],gi[1]]);LAND.wt=rvTex();/* 川の水の模様（js/river.js） */gl.activeTexture(gl.TEXTURE0);}
 /* ---------- 地面のシェーダー（共通の部分 GL_LAND は js/game.js の FS_MAIN の前） ---------- */
 const VS_LAND=`#version 300 es
 in vec3 aPos;in vec3 aNor;in vec3 aCol;in vec4 aMat;in vec2 aRd;in float aSk;in vec4 aRe;
