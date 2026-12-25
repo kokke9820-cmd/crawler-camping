@@ -37,7 +37,7 @@ window.b9T=parts=>new Float32Array(geomFromParts(parts,{}).T);
 window.b9top=(Ls,b)=>{let m=0;for(const T of Ls)for(let i=0;i<T.length;i+=12)if(T[i+9]>-.9&&Math.hypot(T[i]-b.x,T[i+2]-b.z)<b.W)m=Math.max(m,T[i+1]-b.y);return m;};
 window.OFF9={hsh:1400,val:2000,chk:1300,klz:900,drn:750,lum:1300,tal:800,ser:900,skp:1200,vga:900,arc:900,trs:800,gar:900};
 window.b9sites=()=>{const D=MAP.draws||MAP.cities,L=bilList().filter(b=>!b.o&&b.k!=='ガルナ').map(b=>({...b}));for(const b of L){b.c=D.find(c=>c.name===b.k)||(b.k==='セレスの塔'?SKL.c:null);b.id=B9K[b.k]||(b.c===VGA.c?'vga':b.c===ARC.c?'arc':b.c===TRS.c?'trs':null);}
- L.push({k:'ガルナ',c:GRN.c,id:'gar',x:GRN.c.x,z:GRN.c.z,y:GRN.c.h,W:1200,H0:-170,H1:460});return L;};
+ L.push({k:'ガルナ',c:GRN.c,id:'gar',x:GRN.c.x,z:GRN.c.z,y:GRN.c.h,W:1200,H0:-170,H1:480});return L;};
 window.bake9=async(ids,n,pw,I)=>{const R={};for(const b of b9sites()){if(ids&&!ids.includes(b.id))continue;const Ls=b9city(b.c);b.H1=Math.max(b.id==='gar'?0:b.H1,b.id==='val'?1850:0,Math.ceil(b9top(Ls,b)+10));let sz=0;for(let i=0;i<n;i++){if(I&&!I.includes(i))continue;const cv=b9ras(Ls,b,i/n*Math.PI*2,pw);if(b.id==='val')puff(cv,b,i/n*Math.PI*2);sz+=await b9save(cv,b.id+'_'+i+'.webp');}R[b.id]=[b.W,b.H0,b.H1,OFF9[b.id],Math.round(sz/1024)+'KB'];}return R;};
 // 岩山・残骸：8方向を1枚に（4×2）
 const sheet9=async(Ls,P,off,pw,name)=>{let S=null,g;for(let i=0;i<8;i++){const c=b9ras(Ls,P,i/8*Math.PI*2+off,pw);if(!S){S=document.createElement('canvas');S.width=pw*4;S.height=c.height*2;g=S.getContext('2d');}g.drawImage(c,i%4*pw,(i>>2)*c.height);}return b9save(S,name,.7);};

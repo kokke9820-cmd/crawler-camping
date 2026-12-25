@@ -35,7 +35,7 @@ function* gnRiverParts(PL,T){const{Y,face,gh,mix,mul}=T,R=rng(9091),W=GNZ.W,WC=[
     let wt=null;for(let i=0;i+1<N;i++){yield;const dy=P[i][2]-P[i+1][2],l=Math.hypot(P[i+1][0]-P[i][0],P[i+1][1]-P[i][1]),sl=dy/l,cl=(q=>q&&q[0]>-2)(gnAt(P[i][0],P[i][1])),ref=[P[i][0],P[i][2]-Y-60,P[i][1]];if(l<.3)continue;
       const y0=-1.15,wd=cl?W+.6:W+.35;
       if(sl>.42){// 崖を落ちる滝：白い筋の束と、わきの水の筋
-        for(let k=0;k<5;k++){const a=-wd+k*wd*2/5,e=a+wd*2/5,o=.25+((k*7+i)%3)*.22;face([at(i,a,y0+o),at(i,e,y0+o),at(i+1,e,y0+o),at(i+1,a,y0+o)],k%2?FM:mix('#9fd0d6',FM,.3+R()*.5),ref);}
+        const wd=(cl?W+.6:W+.35)*(b?1:1.35);/* 本流の滝は、遠くからも見えるように太い */for(let k=0;k<5;k++){const a=-wd+k*wd*2/5,e=a+wd*2/5,o=(b?.25:.7)+((k*7+i)%3)*.22;face([at(i,a,y0+o),at(i,e,y0+o),at(i+1,e,y0+o),at(i+1,a,y0+o)],k%2?FM:mix('#9fd0d6',FM,.45+R()*.45),ref);}
       }else{// ふだんの流れ：3本の帯で、真ん中が明るい。急な所ほど白い
         const w=clamp((sl-.1)/.3,0,1);for(let k=0;k<3;k++){const a=[-wd,-wd*.45,wd*.45][k],e=[-wd*.45,wd*.45,wd][k];face([at(i,a,y0),at(i,e,y0),at(i+1,e,y0),at(i+1,a,y0)],mix(WC[(i+k)%3],FM,w*.55+(k===1?.05+.05*Math.sin(i*.7):0)),ref);}
         if(i%13===3&&!cl){/* 石の段と白い泡 */face([at(i,-wd,y0+.12),at(i,wd,y0+.12),at(i+1,wd,y0+.06),at(i+1,-wd,y0+.06)].map((p,j)=>j<2?p:[P[i][0]+(p[0]-P[i][0])*1,p[1],p[2]]),mix(WC[1],FM,.38),ref);for(let k=0;k<4;k++){const o=-wd+1+k*(wd*2-2)/3;T.box(at(i,o,0)[0],at(i,o,0)[2],R()*3,1.1,1.4,at(i,o,y0-1.4)[1],at(i,o,y0+.22+R()*.2)[1],GZC.S2);}}}
@@ -90,4 +90,4 @@ function* gnDress(c,PL,T){const{Y,face,box,beam,gh,mul}=T,R=rng(6101),free=GNQ.f
   for(const p of PL.P)for(let i=0;i<14;i++){const a=i/14*6.2832+R()*.3,d=p[2]*1.25+3+R()*5,u=p[0]+Math.cos(a)*d,v=p[1]+Math.sin(a)*d;if(R()<.75&&!(garRvAt(u,v)||[99])[0]<8&&garMainD(u,v)>13)tr([0,4,6,2,4][Math.floor(R()*5)],u,v,.7+R()*.5);}
   for(const s of GNZ.SQ)for(let i=0;i<9;i++){const a=(i+.2)/9*6.2832,u=s[0]+Math.cos(a)*(s[2]+3.4),v=s[1]+Math.sin(a)*(s[2]+3.4);if(u<s[0]+30&&garMainD(u,v)>13&&free(u,v,1.5)&&!PL.H.some(h=>Math.abs(h[0]-u)<8&&Math.abs(h[1]-v)<8))tr([1,1,0][i%3],u,v,.8+R()*.3);}
   // 崖のすその岩くず
-  for(let i=0;i<GNQ.B.length;i+=1){if(!(i&15))yield;const b=GNQ.B[i];if(b[0]<-960||R()<.45)continue;const u=b[0]+(R()-.5)*14,v=b[1]+(R()-.5)*14,q=gnAt(u,v);if(!q||q[0]<-9||garMainD(u,v)<22||(garRvAt(u,v)||[99])[0]<10||((u-GNZ.SH.u)/200)**2+((v-GNZ.SH.v)/180)**2<1)continue;const s=1.2+R()*R()*5;gnRock(T,u,gh(u,v),v,s,R,'#a87a5a');}}
+  for(let i=0;i<GNQ.B.length;i+=1){if(!(i&15))yield;const b=GNQ.B[i];if(b[0]<-960||R()<.45)continue;const u=b[0]+(R()-.5)*14,v=b[1]+(R()-.5)*14,q=gnAt(u,v);if(!q||q[0]<-9||garMainD(u,v)<22||(garRvAt(u,v)||[99])[0]<10||gnFoot(u,v,10))continue;const s=1.2+R()*R()*5;gnRock(T,u,gh(u,v),v,s,R,'#a87a5a');}}
