@@ -2330,7 +2330,7 @@ const EXTTABS={
   '前後':()=>{let h='';
     const NB=(k,n)=>`<button class="it" data-nose="${k}"${(CFG.nose||'slope')===k?' style="outline:2px solid var(--ac)"':''}><div style="font-size:15px;line-height:18px;margin-bottom:2px">${NOSEIC[k]||'◣'}</div>${n}</button>`;
     {const cs=items.filter(o=>ITEMS[o.t]&&ITEMS[o.t].cockpit),sel=tool==='cabfSet'?CABFSEL:null;
-     h+=SEP('正面操縦席（操縦室ごと）')+`<div style="padding:4px 8px;font-size:13px;line-height:1.5;max-width:150px">形を選んで、操縦室をタップ<br>操縦室 ${cs.length}室${cs.length?'：'+[...new Set(cs.map(o=>CABFS[o.cf!=null?o.cf:(CFG.cabf||'none')]||'なし'))].join('・'):''}</div>`+(sel?`<button class="it" data-cabfall="1"><div style="font-size:15px;line-height:18px;margin-bottom:2px">⇶</div>全部の操縦室に<small>「${CABFS[sel]}」</small></button>`:'');}
+     h+=SEP('正面操縦席（操縦室ごと）')+`<div style="padding:4px 8px;font-size:13px;line-height:1.5;max-width:150px">${bgOn()&&!cs.length?'形を押すと、バギーの正面に付きます':'形を選んで、操縦室をタップ<br>操縦室 '+cs.length+'室'}${cs.length?'：'+[...new Set(cs.map(o=>CABFS[o.cf!=null?o.cf:(CFG.cabf||'none')]||'なし'))].join('・'):''}</div>`+(sel?`<button class="it" data-cabfall="1"><div style="font-size:15px;line-height:18px;margin-bottom:2px">⇶</div>全部の操縦室に<small>「${CABFS[sel]}」</small></button>`:'');}
     h+=Object.entries(CABFS).map(([k,n])=>`<button class="it${(tool==='cabfSet'&&CABFSEL===k)?' on':''}" data-cabf="${k}"><div style="font-size:15px;line-height:18px;margin-bottom:2px">${CABFIC[k]}</div>${n}</button>`).join('');
     h+=SEP('バンパー（車台の正面）')+ENDSN.map(k=>NB(k,NOSES[k])).join('');
     h+=SEP('簡単な形（前からある物）')+Object.entries(NOSES).filter(([k])=>!ENDSC.N[k]).map(([k,n])=>NB(k,n)).join('');
@@ -3092,7 +3092,7 @@ function palPost(){const pal=document.getElementById('pal'),its=document.getElem
   op.querySelectorAll('.qh').forEach(x=>x.remove());if(txt){const q=document.createElement('button');q.className='it qh';q.innerHTML='？<small>使い方</small>';q.onclick=e=>{e.stopPropagation();hb.classList.toggle('show');};op.appendChild(q);}
   // 部品の絵を付ける（バンパー・後部・正面操縦席）
   its.querySelectorAll('[data-nose],[data-rear],[data-cabf]').forEach(b=>{const gk=b.dataset.nose!=null?'N':b.dataset.rear!=null?'R':'C',st=b.dataset.nose||b.dataset.rear||b.dataset.cabf;
-    if(!ENDSC[gk][st])return;const u=endsThumb(gk,st);const ic=b.querySelector('div');if(u&&ic)ic.outerHTML=`<img src="${u}">`;});
+    if(!ENDSC[gk][st]&&!(typeof ENX==='object'&&ENX[gk]&&ENX[gk][st]))return;const u=endsThumb(gk,st);const ic=b.querySelector('div');if(u&&ic)ic.outerHTML=`<img src="${u}">`;});
   // 脚の形と履帯の種類の絵（横から見た形）
   its.querySelectorAll('[data-legt]').forEach(b=>{const T=LEGT[b.dataset.legt];if(!T||b.querySelector('svg'))return;let a=0,x=0,y=0;const pts=[[0,0]];T.ang.forEach((d,q)=>{a+=d;x+=Math.cos(a*Math.PI/180)*T.len[q];y+=Math.sin(a*Math.PI/180)*T.len[q];pts.push([x,y]);});
     const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),mnx=Math.min(...xs,-0.6),mxx=Math.max(...xs),mny=Math.min(...ys),mxy=Math.max(...ys,0.4),k=Math.min(46/(mxx-mnx),30/(mxy-mny));
