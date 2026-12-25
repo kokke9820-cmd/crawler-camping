@@ -5336,7 +5336,7 @@ afterLoad(()=>{
   {const _b=bsBuild;bsBuild=function(s){const u0=UT;UT=s&&s.ut||null;LAST=null;try{const r=_b.apply(this,arguments);if(s&&LAST)UTS.set(s,LAST.map(r3));return r;}finally{UT=u0;}};}
   const q0=()=>selwS()?SELW.q:selsS()?SELS.q:null;
   // 付いている面・ブロックから離して、車両に固定する
-  function loose(q){const s=CFG.bs[q];if(!s)return null;if(s.wl)return s;const w=BSW.find(x=>x.q===q);if(!w)return null;const u=UTS.get(s),o0=s.o0||atPos(s);for(const k of['id','u','v','w','nl','af','k'])delete s[k];
+  function loose(q){const s=CFG.bs[q];if(!s)return null;if(s.wl){if(!s.o0)s.o0=atPos(s);/* 初めて動かすときに元の場所を覚える */return s;}const w=BSW.find(x=>x.q===q);if(!w)return null;const u=UTS.get(s),o0=s.o0||atPos(s);for(const k of['id','u','v','w','nl','af','k'])delete s[k];
     s.wl=1;s.P=w.P.map(r3);s.N=norm(w.N).map(r3);s.fy=r3(FY);if(u&&Math.abs(s.N[1])>.9)s.ut=u;s.o0=o0;return s;}
   const put=(q,m,P)=>{const s=CFG.bs[q];s.P=P.map(r3);if(m!=null&&CFG.bs[m])CFG.bs[m].P=[s.P[0],s.P[1],r3(-s.P[2])];};
   const mateOf=q=>{let m=bsMate(q);if(m==null&&SELS&&SELS.mq0!=null)m=SELS.mq0;return m;};

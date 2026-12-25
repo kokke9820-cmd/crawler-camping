@@ -2631,7 +2631,7 @@ function buildVehicle0(){
   if(!rv)for(const sz of[-1,1]){const z=sz*(hw+0.003);const sg=[];for(let x=-hl+1.4;x<hl;x+=1.5)sg.push([[x,cl+0.02,z],[x,FY-0.02,z]]);sg.push([[-hl,FY-0.07,z],[hl,FY-0.07,z]]);addLines(hull,[0,0,sz],[0,FY-0.4,z],sg,'rgba(15,14,10,0.5)',1);}
   {const sg=[];for(let x=-hl+1;x<hl;x+=2)sg.push([[x,FY+0.003,-hw],[x,FY+0.003,hw]]);addLines(hull,[0,1,0],[0,FY,0],sg,'rgba(20,18,12,0.25)',1);}
   if(lfOn()){hull._hpx=1;lfParts(base,cl);}base.push(hull); // ふだんはフレーム（js/frame.js）。箱は、押した所を調べる面としてだけ使う
-  {const M=tirePts().filter(q=>q.mnt);if(!M.some(q=>q.D===FRONT))noseParts(base,hl,-hw,hw,cl);if(!M.some(q=>q.D!==FRONT))rearParts(base,-hl,-hw,hw,cl,true);} // 前フォーク・後ろの腕の付く端には、バンパーと後部を付けない
+  {const M=tirePts().filter(q=>q.mnt);if(!M.some(q=>q.D===FRONT))noseParts(base,hl,-hw,hw,cl);else if(typeof bmWheel==='function')bmWheel(base,cl);if(!M.some(q=>q.D!==FRONT))rearParts(base,-hl,-hw,hw,cl,true);} // 前フォーク・後ろの腕の付く端には、バンパーと後部を付けない
   }
   if(frm||bld);else if(maskFull()&&!anyCut(true)){
   // 車体の下に履帯があるとき：車台の縁の泥よけと装備
