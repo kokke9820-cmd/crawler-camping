@@ -5,7 +5,7 @@
 const GZC={W:['#f4ead4','#efe0c2','#fbf3e0','#e8d6b4','#f6e4c4','#ecdcc4','#f8ecd0'],A:['#a83428','#a83428','#c88a2c','#3a6a86','#7a3a2a','#5a7a44'],ST:'#a8927a',S2:'#8f7a64',S3:'#c0aa8e',WD:'#6e4c30',FL:['#3f6fae','#f2efe6','#c23c30','#4a8a4a','#e0b03a']};
 function* garaParts(c){const Y=c.h,F=[],EMF=[],PL=yield*garPlanG();
   const mix=(a,b,t)=>lerp3(Array.isArray(a)?a:hx(a),Array.isArray(b)?b:hx(b),clamp(t,0,1)),mul=(a,k)=>(Array.isArray(a)?a:hx(a)).map(v=>clamp(v*k,0,255));
-  const face=(v,col,ref)=>{const f=polyFace(v,col,ref);F.push(f);return f;},efc=(v,col,ref)=>{EMF.push(polyFace(v,col,ref));};
+  const face=(v,col,ref)=>{const f=polyFace(v,col,ref);if(T.air)f.air=1;/* 浮き止めの表に入れない物（段々畑） */F.push(f);return f;},efc=(v,col,ref)=>{EMF.push(polyFace(v,col,ref));};
   const gh=(u,v)=>{const o=TERDRAW;TERDRAW=true;const w=garW(u,0,v),h=groundH(w[0],w[2])-Y;TERDRAW=o;return h;};
   // 棒：A から B へ、幅 w・高さ h
   const beam=(A,B,w,h,col)=>{const dx=B[0]-A[0],dy=B[1]-A[1],dz=B[2]-A[2],L=Math.hypot(dx,dy,dz)||1,ux=dx/L,uy=dy/L,uz=dz/L;let sx=-uz,sz=ux,sl=Math.hypot(sx,sz);if(sl<1e-6){sx=1;sz=0;sl=1;}sx/=sl;sz/=sl;const vx=-(uy*sz),vy=uz*sx-ux*sz,vz=uy*sx,P=(p,a,b)=>[p[0]+sx*a*w/2+vx*b*h/2,p[1]+vy*b*h/2,p[2]+sz*a*w/2+vz*b*h/2],S=[[1,1],[1,-1],[-1,-1],[-1,1]],m=[(A[0]+B[0])/2,(A[1]+B[1])/2,(A[2]+B[2])/2];for(let i=0;i<4;i++){const a=S[i],b=S[(i+1)%4];face([P(A,a[0],a[1]),P(B,a[0],a[1]),P(B,b[0],b[1]),P(A,b[0],b[1])],i%2?mul(col,.86):col,m);}for(const q of[A,B])face(S.map(s=>P(q,s[0],s[1])),mul(col,.9),m);};
@@ -22,7 +22,7 @@ function* garaParts(c){const Y=c.h,F=[],EMF=[],PL=yield*garPlanG();
   // ================= 家 =================
   hsBegin(c);const GY=Math.atan2(GRN.A[1],GRN.A[0]),pk=(A,r)=>A[Math.floor(r*A.length)%A.length];let n=0;
   for(const[u,v,an,d,w,s,r]of PL.H){if(n++%8===0)yield;const p=garW(u,0,v);hsSeat(c,'gar',p[0],p[2],GY+an,d,w,s*HSH3+.3,mul(pk(GZC.W,r*7.3%1),.95+r*.08),pk(GZC.A,r*31.7%1),r,{dp:4});}
-  yield*gnRiverParts(PL,T);yield*gnBridges(PL,T);yield*gnSquares(c,PL,T);yield*gnDress(c,PL,T);yield*gnShip(c,T);
+  T.air=1;yield*gnFields(c,T);T.air=0;yield*gnRiverParts(PL,T);yield*gnBridges(PL,T);yield*gnSquares(c,PL,T);yield*gnDress(c,PL,T);yield*gnShip(c,T);
   hsEnd(c);
   // ================= 世界の向きに回して、形に分ける =================
   const A=GRN.A,B=GRN.B,rot=n=>[n[0]*A[0]+n[2]*B[0],n[1],n[0]*A[1]+n[2]*B[1]],W=f=>{f.v=f.v.map(p=>garW(p[0],p[1]+Y,p[2]));f.n=rot(f.n);if(f.vn)f.vn=f.vn.map(e=>rot(e).concat(e.slice(3)));f.s=shadeOf(f.n);f.fc=garW(f.fc[0],f.fc[1]+Y,f.fc[2]);};
