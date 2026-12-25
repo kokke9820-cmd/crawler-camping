@@ -41,7 +41,7 @@ if(TOURMODE&&window.TOUR){let edit=null;try{edit=sessionStorage.getItem('crawler
   rot:'<svg viewBox="0 0 42 42"><path d="M21 5c6 0 11 3 14 8l5-3-2 15-14-6 5-3c-2-3-5-4-8-4-6 0-10 4-10 10s4 10 10 10c4 0 7-2 9-5l6 3c-3 6-9 9-15 9C11 39 4 32 4 22S11 5 21 5z"/></svg>'};
  const bt=(k,n,i)=>{const b=mk('button','t',i+`<span>${n}</span>`);b.dataset.k=k;return b;};
  const sh=mk('div','te');sh.id='teSh';const bU=bt('undo','もどす',IC.undo),bF=bt('fine','細かく',IC.fine),bX=bt('brk','こわす',IC.brk),list=mk('div','c');sh.append(bU,list,bF,bX);
- const fo=mk('button','te');fo.id='teFo';const top=mk('div','te','<button data-k="out">書き出す</button><button data-k="x">閉じる</button>');top.id='teTo';
+ const fo=mk('button','te');fo.id='teFo';const top=mk('div','te','<button data-k="lay">配置</button><button data-k="out">書き出す</button><button data-k="x">閉じる</button>');top.id='teTo';
  const ov=document.createElementNS('http://www.w3.org/2000/svg','svg');ov.id='teOv';ov.setAttribute('class','te');ov.innerHTML='<path fill="none" stroke="#1c1916" stroke-width="7"/><path fill="none" stroke="#fff2d8" stroke-width="3"/>';
  const ro=mk('button','te',IC.rot);ro.id='teRo';ro.setAttribute('aria-label','向きを変える');const ms=mk('div','te');ms.id='teMs';ms.setAttribute('role','status');ms.hidden=ro.hidden=true;
  const mp=mk('div','te','<canvas></canvas><div id="teNu"></div>');mp.id='teMp';const cv=mp.firstChild,nu=mp.lastChild,ar=(a)=>`<svg viewBox="0 0 30 30"><path transform="rotate(${a} 15 15)" d="M15 3L27 17H19V27H11V17H3z"/></svg>`;
@@ -136,7 +136,7 @@ if(TOURMODE&&window.TOUR){let edit=null;try{edit=sessionStorage.getItem('crawler
  function setFine(on){fine=on;if(on){const c=sel||{x:T.f[0],z:T.f[2]};MV.x=c.x;MV.z=c.z;ui();MV.s=clamp(mp.clientWidth/90,3,9);mClamp();}ui();saveUi();}
  const saveUi=()=>mtTx('t',s=>s.put({id:'_ui',fine,fold})).catch(()=>{});
  bU.onclick=undo;bX.onclick=()=>sel&&kill(sel);bF.onclick=()=>setFine(!fine);fo.onclick=()=>{fold=!fold;ui();saveUi();};
- top.onclick=e=>{const k=(e.target.dataset||{}).k;if(k==='x'){try{sessionStorage.setItem('crawlerMode','build');for(const q of['crawlerTownEdit','crawlerTownPick','crawlerTour'])sessionStorage.removeItem(q);}catch(x){}location.reload();}
+ top.onclick=e=>{const k=(e.target.dataset||{}).k;if(k==='lay')layEdit(true);else if(k==='x'){try{sessionStorage.setItem('crawlerMode','build');for(const q of['crawlerTownEdit','crawlerTownPick','crawlerTour'])sessionStorage.removeItem(q);}catch(x){}location.reload();}
   else if(k==='out'){const U=new Set(MT.P.map(p=>p.b));gSaveFile(`街の建物_${MT.city}.json`,{kind:'crawler-town',v:1,city:MT.city,P:snap(),B:[...U].map(id=>{const r=MT.B.get(id).r;return{id,name:r.name,data:r.data};})});}};
  // キーは観光モードが先に受け取るので、そこから呼んでもらう。使ったときは true を返す
  T.key=e=>{const c=e.target.closest&&e.target.closest('#teSh .b');if((e.ctrlKey||e.metaKey)&&e.code==='KeyZ')undo();else if((e.code==='Delete'||e.code==='Backspace')&&sel&&!drag)kill(sel);else if(e.code==='Escape'&&drag)end({pointerId:drag.id},true);else if(c&&(e.code==='Enter'||e.code==='Space')&&!e.repeat)drop(c.dataset.b);else return false;e.preventDefault();return true;};

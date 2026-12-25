@@ -49,7 +49,7 @@ const gauCol=f=>f>.75?'#7fcf78':f>.35?'#f0b83c':f>0?'#f2553a':'#ff2413';
     if(key===GAU.key)return;GAU.key=key;draw(v,lim,now);const lb=GAU.open?`時速${v}キロ。車体の耐久${Math.round(GAU.all*100)}パーセント${GAU.weak?'。'+ZN[GAU.weak]+'が弱っています':''}${GAU.st?'。'+GAU.st:''}。押すとしまう`:`時速${v}キロ。車体の耐久${Math.round(GAU.all*100)}パーセント。押すと計器を広げる`;
     if(!GAU.lt||now-GAU.lt>1000||force===true){GAU.lt=now;hit.setAttribute('aria-label',lb);}}
   // 警告と仕事の札は、運転のカードのすぐ下に出す（スマホでカードが2段になっても、ボタンに重ならない）
-  function cards(){const h=document.getElementById('hudTop'),c=document.getElementById('hudCards'),r=h.getBoundingClientRect(),t=!PD.off.hudCards&&r.height&&r.top<innerHeight*.3?Math.round(r.bottom+6)+'px':''/* 自分で動かした「知らせ」（js/drive-menu.js）は、その場所のまま */;if(c&&c.style.top!==t)c.style.top=t;toastTop();/* あとから「街に入る」が出てカードが伸びても、お知らせを下へよける */}
+  function cards(){const h=document.getElementById('hudTop'),c=document.getElementById('hudCards'),r=h.getBoundingClientRect(),t=!PD.off.hudCards&&!(typeof LAY!=='undefined'&&LAY.has('hudCards'))&&r.height&&r.top<innerHeight*.3?Math.round(r.bottom+6)+'px':''/* 自分で動かした「知らせ」（js/drive-menu.js）は、その場所のまま */;if(c&&c.style.top!==t)c.style.top=t;toastTop();/* あとから「街に入る」が出てカードが伸びても、お知らせを下へよける */}
   const loop=()=>{tick();requestAnimationFrame(loop);};afterLoad(()=>{lay();requestAnimationFrame(loop);});
   GAU.set=set;GAU.tick=tick;
   const st=document.createElement('style');st.textContent=`
@@ -81,7 +81,7 @@ const DRF={ids:['lvbar','viewbar'],work:null,on:null};
   const _f=winFold,_s=wfSave,_b=startDrive,_e=stopDrive,_r=winReset0;const all=()=>DRF.ids;let auto=false;
   const app=()=>{auto=true;try{for(const id of all())_f(id,want(id));}finally{auto=false;}for(const t of[80,400])setTimeout(bars,t);};
   // 畳んだ階と視点のバーは、縦に並べる（自分で動かしてあるときは、そのまま）
-  const bars=()=>{if(!DRF.work||PD.off.viewbar||PD.off.lvbar||!WF.on.has('lvbar')||!WF.on.has('viewbar'))return;const a=document.getElementById('lvbar').getBoundingClientRect(),b=document.getElementById('viewbar').getBoundingClientRect();if(!a.width||!b.width)return;const h=WF.sh.viewbar||[0,0],n=[Math.round(h[0]+a.left-b.left),Math.round(h[1]+a.bottom+6-b.top)];if(n[0]!==h[0]||n[1]!==h[1]){WF.sh.viewbar=n;pdApply();}};
+  const bars=()=>{if(!DRF.work||typeof LAY!=='undefined'&&(LAY.has('viewbar')||LAY.has('lvbar'))||PD.off.viewbar||PD.off.lvbar||!WF.on.has('lvbar')||!WF.on.has('viewbar'))return;const a=document.getElementById('lvbar').getBoundingClientRect(),b=document.getElementById('viewbar').getBoundingClientRect();if(!a.width||!b.width)return;const h=WF.sh.viewbar||[0,0],n=[Math.round(h[0]+a.left-b.left),Math.round(h[1]+a.bottom+6-b.top)];if(n[0]!==h[0]||n[1]!==h[1]){WF.sh.viewbar=n;pdApply();}};
   winFold=function(id,on){const r=_f.apply(this,arguments);if(DRF.work&&!auto&&all().includes(id)){const o=load(),k=ph();(o[k]=o[k]||{})[id]=WF.on.has(id)?1:0;try{localStorage.setItem('crawlerDrvFold',JSON.stringify(o));}catch(e){}}return r;};
   // 運転中も、工房の畳み方のほうを記録に残す
   wfSave=function(){if(!DRF.work)return _s.apply(this,arguments);const on=new Set(WF.on),sh=WF.sh;WF.sh=Object.assign({},sh);for(const id of all()){WF.on.delete(id);delete WF.sh[id];if(DRF.work.has(id))WF.on.add(id);}try{_s.apply(this,arguments);}finally{WF.on.clear();for(const i of on)WF.on.add(i);WF.sh=sh;}};

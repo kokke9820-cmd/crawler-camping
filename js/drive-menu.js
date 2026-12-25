@@ -3,10 +3,9 @@
    ・荷物（リュック）・乗組員・車体・旅の手帳。押すと、線でつながった一覧が開く。▸のある行を押すと、その中身が枝分かれして出る
    ・一覧の出る向きは diPlace が決める：画面からはみ出さず、ほかのボタンと車両になるべく重ならない所。開いたとき・置き場所や画面の大きさが変わったときだけ決め直す
    ・気をつける事があると、アイコンの角に「!」が付く。中身は 0.5秒ごとに、変わった字だけを書きかえる（押している最中に行が作り直されないように）
-   ==== 運転画面の配置を変える画面（作者の指示 2026-12-25「薄いグレーのオーバーレイを重ねた画面でアイコンの位置を動かせる」「細かくマス目を表示してスナップするか選べる」） ====
-   ・「≡」→「▦ 運転画面の配置を変える」。開いている間は時間を止める。場所は今までの小窓と同じ所（PD.off）に、横長と縦長で別々に覚える
+   ・置き場所と大きさを変える画面は js/layout.js（2026-12-26 にこのファイルから移し、全部の画面で使えるようにした）
    ・運転画面に新しい物を足したら、DMENU.L に id と名前を足す。運転中だけ動かす物（DMENU.S）は、車両を作る画面では元の場所のまま */
-const DMENU={V:{},open:null,ex:{},pl:null,h:'',sig:'',t:0,ed:null,undo:[],sel:null,g:10,
+const DMENU={V:{},open:null,ex:{},pl:null,h:'',sig:'',t:0,ed:null,
   L:{top:'上のバー',hudTop:'運転のカード',hudCards:'知らせ',lvbar:'階',viewbar:'視点',diBag:'荷物',diCrew:'乗組員',diCar:'車体',diNote:'旅の手帳',bJump:'ジャンプ',hudSky:'天気と時間',hudCam:'カメラ',bmMapBtn:'地図を開く',minimap:'地図',dpad:'移動と計器'},
   I:['diBag','diCrew','diCar','diNote'],S:new Set(['top','hudCards','diBag','diCrew','diCar','diNote','bJump','bmMapBtn','minimap','dpad']),
   set:Object.assign({snap:1,grp:0},(()=>{try{return JSON.parse(localStorage.getItem('crawlerDrvMenu')||'{}');}catch(e){return{};}})())};
@@ -86,16 +85,7 @@ body:has(#hudCam.op,#hudSky.op) .dic,body:has(#hudCam.op,#hudSky.op) #diTree,bod
 #diTree .r>b,#diTree .s>b{margin-left:auto;text-align:right;font-weight:700}#diTree .r>span{flex:none}#diTree .r i{position:absolute;left:8px;right:8px;bottom:3px;height:4px;border-radius:2px;background:rgba(255,235,205,.16);overflow:hidden}#diTree .r i u{display:block;height:100%;background:#8fc98a}
 #diTree .w{color:#ffb08a}#diTree .r.w{border-color:#ff7a4a}#diTree .r.w i u{background:#ff7a4a}#diTree .w>span::after{content:' !';font-weight:800}
 #diTree button.r::before{content:'';flex:none;border:5px solid transparent;border-left:7px solid #ffc46a;border-right:0}#diTree button.r.op::before{transform:rotate(90deg)}#diTree button.r{cursor:pointer}#diTree button.r:focus-visible{outline:3px solid #ffd24a;outline-offset:-3px}
-#diTree .s{display:flex;gap:10px;align-items:center;min-height:32px;margin-left:22px;padding:3px 10px;border-radius:6px;background:rgba(44,36,29,.92);font-size:14px;line-height:1.35}#diTree .s>span{flex:none}#diTree button.s{width:calc(100% - 22px);min-height:44px;margin:0 0 0 22px;border:1px solid rgba(255,220,170,.3);color:inherit;font:inherit;font-size:14px;text-align:left}#diTree .s>b{font-weight:500}
-#dmEd{position:fixed;inset:0;z-index:1000;background:rgba(196,196,196,.55);touch-action:none;user-select:none;-webkit-user-select:none}
-#dmEd::before{content:'';position:absolute;inset:0;pointer-events:none;opacity:.22;background-image:linear-gradient(rgba(0,0,0,.42) 1px,transparent 1px),linear-gradient(90deg,rgba(0,0,0,.42) 1px,transparent 1px),linear-gradient(rgba(0,0,0,.2) 1px,transparent 1px),linear-gradient(90deg,rgba(0,0,0,.2) 1px,transparent 1px);background-size:50px 50px,50px 50px,10px 10px,10px 10px}#dmEd.sn::before{opacity:1}
-#dmEd .h{position:absolute;margin:0;padding:0;min-height:0;min-width:0;border:2px solid #1c1714;border-radius:10px;background:rgba(255,255,255,.1);box-shadow:0 0 0 1px rgba(255,255,255,.7);cursor:grab;touch-action:none}
-#dmEd .h.on{border:3px solid #ffb04a;background:rgba(255,176,74,.16)}#dmEd .h.hit{border-style:dashed;border-color:#e0401c}#dmEd .h:focus-visible{outline:3px solid #ffd24a}
-#dmBar{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(356px,calc(100vw - 24px));padding:0 12px 12px;border-radius:12px;background:#1f1a16;border:1px solid rgba(255,220,170,.35);color:#f6e8cf;font-size:15px;display:grid;gap:8px;z-index:2}
-#dmBar button:disabled{opacity:.4}@media (max-width:560px){#dmBar{left:8px;transform:translate(0,-50%);width:min(356px,calc(100vw - 90px))}}#dmEd .h{color:#1c1714;font-size:14px;font-weight:700}
-#dmBar .gp{height:26px;margin:0 -12px;cursor:grab;touch-action:none;position:relative}#dmBar .gp::before{content:'';position:absolute;left:50%;top:11px;width:44px;height:5px;margin-left:-22px;border-radius:3px;background:#e8a23a}
-#dmBar .rw{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}#dmBar button{min-height:44px;padding:4px 8px;font-size:15px;margin:0}#dmBar button.on{background:var(--ac);color:#2a1a08}#dmBar .nm{text-align:center;min-height:22px;line-height:22px}
-#dmBar [data-m]{font-size:18px}body.dmed #hudCards:empty{width:220px;height:36px}`;document.head.appendChild(st);}
+#diTree .s{display:flex;gap:10px;align-items:center;min-height:32px;margin-left:22px;padding:3px 10px;border-radius:6px;background:rgba(44,36,29,.92);font-size:14px;line-height:1.35}#diTree .s>span{flex:none}#diTree button.s{width:calc(100% - 22px);min-height:44px;margin:0 0 0 22px;border:1px solid rgba(255,220,170,.3);color:inherit;font:inherit;font-size:14px;text-align:left}#diTree .s>b{font-weight:500}`;document.head.appendChild(st);}
 function dmToggle(id){DMENU.open=DMENU.open===id?null:id;DMENU.pl=null;DMENU.sig='';dmSave();dmShow();}
 function dmRows(id){try{return DMR[id]();}catch(e){if(!DMENU.er){DMENU.er=1;console.warn('運転中の一覧',id,e);}return[];}}
 function dmShow(){const T=document.getElementById('diTree'),id=DMENU.open;for(const i of DMENU.I){const b=document.getElementById(i);b.classList.toggle('on',i===id);b.setAttribute('aria-expanded',String(i===id));}
@@ -141,43 +131,5 @@ afterLoad(()=>{let n=0;setInterval(()=>{if(!DRIVE.on||DMENU.ed||document.hidden|
 WINS.push(...[...DMENU.S].filter(i=>!WINS.includes(i)));
 {const _p=pdApply;pdApply=function(){const k={};for(const id of DMENU.S)if(PD.off[id]){k[id]=PD.off[id];delete PD.off[id];}try{_p();}finally{Object.assign(PD.off,k);}
   let s='';for(const id in k){const f=PD.fix[id]||[0,0];s+=`\nbody.drv:not(.tst) #${id}{translate:${Math.round(k[id][0]+f[0])}px ${Math.round(k[id][1]+f[1])}px !important}`;}if(s)PD.css.textContent+=s;};pdApply();}
-/* ---- 配置を変える画面 ---- */
-const dmIds=()=>Object.keys(DMENU.L).filter(dmBox);
-function dmHold(id){const f=PD.fix[id],q=PD.off[id]||[0,0],e=document.getElementById(id);
-  // 「知らせ」は運転のカードの下に付いて動くので、初めて動かすときに、今の場所で切り離す
-  if(id==='hudCards'&&!PD.off.hudCards){const a=e.getBoundingClientRect();PD.off[id]=[0,0];e.style.top='';pdApply();const b=e.getBoundingClientRect();PD.off[id]=[Math.round(a.left-b.left),Math.round(a.top-b.top)];pdApply();return PD.off[id].slice();}
-  if(f)delete PD.fix[id];return PD.off[id]=[q[0]+(f?f[0]:0),q[1]+(f?f[1]:0)];}
-function dmMove(ids,R,O,dx,dy,sn){const G=DMENU.g,W=innerWidth,H=innerHeight,r=R[0];
-  if(sn){dx=Math.round((r.left+dx)/G)*G-r.left;dy=Math.round((r.top+dy)/G)*G-r.top;}
-  let x0=-1e9,x1=1e9,y0=-1e9,y1=1e9;for(const q of R){x0=Math.max(x0,WM_-q.left);x1=Math.min(x1,W-WM_-q.right);y0=Math.max(y0,WM_-q.top);y1=Math.min(y1,H-WM_-q.bottom);}
-  const cl=(d,a,b,p)=>{if(a>b)return a;if(d<a)d=sn?Math.ceil((p+a)/G)*G-p:a;if(d>b)d=sn?Math.floor((p+b)/G)*G-p:b;return clamp(d,a,b);};dx=cl(dx,x0,x1,r.left);dy=cl(dy,y0,y1,r.top);
-  ids.forEach((id,i)=>{PD.off[id]=[Math.round(O[i][0]+dx),Math.round(O[i][1]+dy)];});pdApply();}
-const dmGrp=id=>DMENU.set.grp&&DMENU.I.includes(id)?[id,...DMENU.I.filter(i=>i!==id&&dmBox(i))]:[id];
-const dmMark=()=>{DMENU.undo.push(JSON.stringify(PD.off));if(DMENU.undo.length>30)DMENU.undo.shift();};
-function dmPut(s){PD.off=JSON.parse(s);PD.fix={};pdApply();pdSave();}
-function dmEdit(on){if(on===!!DMENU.ed)return;if(!on){const E=DMENU.ed;DMENU.ed=null;E.el.remove();document.body.classList.remove('dmed');if(E.ts)setTS(E.ts);DMENU.pl=null;pdSave();winFitAll();if(DMENU.open)dmShow(),dmFit();return;}
-  if(!DRIVE.on||document.body.classList.contains('tst')){toast('配置は、運転を始めてから変えられます');return;}
-  const el=document.createElement('div');el.id='dmEd';el.setAttribute('role','dialog');el.setAttribute('aria-label','運転画面の配置');el.innerHTML=`<div id="dmBar"><div class="gp"></div><div class="nm" aria-live="polite"></div><div class="rw"><button data-m="-1,0" aria-label="左へ">←</button><button data-m="1,0" aria-label="右へ">→</button><button data-m="0,-1" aria-label="上へ">↑</button><button data-m="0,1" aria-label="下へ">↓</button></div><div class="rw"><button data-a="snap">マス目にそろえる</button><button data-a="grp">アイコンを一緒に</button></div><div class="rw"><button data-a="undo">もどす</button><button data-a="reset">最初の配置</button></div><button data-a="ok" class="on">できた</button></div>`;
-  document.body.appendChild(el);document.body.classList.add('dmed');DMENU.ed={el,ts:timeScale,H:{}};DMENU.undo=[];DMENU.sel=null;if(timeScale)setTS(0);DPAD.clear();
-  const bar=el.querySelector('#dmBar'),q=s=>bar.querySelector(`[data-a="${s}"]`);
-  const ui=()=>{for(const k of['snap','grp']){q(k).classList.toggle('on',!!DMENU.set[k]);q(k).setAttribute('aria-pressed',String(!!DMENU.set[k]));}el.classList.toggle('sn',!!DMENU.set.snap);q('undo').disabled=!DMENU.undo.length;bar.querySelectorAll('[data-m]').forEach(b=>b.disabled=!DMENU.sel);bar.querySelector('.nm').textContent=DMENU.sel?DMENU.L[DMENU.sel]:'動かす物を引く';};
-  const nudge=(id,x,y)=>{const ids=dmGrp(id);dmMark();const O=ids.map(i=>dmHold(i).slice());pdApply();const R=ids.map(dmBox),s=DMENU.set.snap;dmMove(ids,R,O,x*(s?DMENU.g:1),y*(s?DMENU.g:1),s);pdSave();ui();};
-  bar.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.a;if(b.dataset.m){const[x,y]=b.dataset.m.split(',').map(Number);if(DMENU.sel)nudge(DMENU.sel,x,y);return;}
-    if(a==='ok'){dmEdit(false);return;}if(a==='undo'){const s=DMENU.undo.pop();if(s)dmPut(s);}else if(a==='reset'){dmMark();for(const id in DMENU.L){delete PD.off[id];delete PD.fix[id];}pdApply();pdSave();}else{DMENU.set[a]=DMENU.set[a]?0:1;dmSave();}ui();});
-  let D=null;el.addEventListener('pointerdown',e=>{if(e.button||D)return;const h=e.target.closest('.h'),g=e.target.closest('.gp');if(!h&&!g)return;e.preventDefault();if(g){const r=bar.getBoundingClientRect();D={p:e.pointerId,bar:r,x:e.clientX,y:e.clientY};}
-    else{const id=h.dataset.i;DMENU.sel=id;el.append(h);h.focus({preventScroll:true});D={p:e.pointerId,id,x:e.clientX,y:e.clientY};ui();}try{el.setPointerCapture(e.pointerId);}catch(_){}});
-  el.addEventListener('pointermove',e=>{if(!D||e.pointerId!==D.p)return;const dx=e.clientX-D.x,dy=e.clientY-D.y;if(D.bar){const r=D.bar;bar.style.transform='none';bar.style.left=clamp(r.left+dx,6,Math.max(6,innerWidth-6-r.width))+'px';bar.style.top=clamp(r.top+dy,6,Math.max(6,innerHeight-6-r.height))+'px';return;}
-    if(!D.ids){if(Math.hypot(dx,dy)<4)return;dmMark();D.ids=dmGrp(D.id);D.O=D.ids.map(i=>dmHold(i).slice());pdApply();D.R=D.ids.map(dmBox);}dmMove(D.ids,D.R,D.O,dx,dy,DMENU.set.snap);});
-  for(const ev of['pointerup','pointercancel'])el.addEventListener(ev,e=>{if(D&&e.pointerId===D.p){if(D.ids)pdSave();D=null;ui();}});
-  el.addEventListener('keydown',e=>{const k={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(k&&e.target.dataset.i){DMENU.sel=e.target.dataset.i;nudge(DMENU.sel,...k);e.preventDefault();}else if(e.key==='Escape')dmEdit(false);e.stopPropagation();});
-  el.addEventListener('focusin',e=>{if(e.target.dataset.i&&DMENU.sel!==e.target.dataset.i){DMENU.sel=e.target.dataset.i;ui();}});
-  // 枠を、実物の場所に合わせ続ける。重なっている物は、枠が赤い点線になる
-  const H=DMENU.ed.H,tick=()=>{if(!DMENU.ed||DMENU.ed.el!==el)return;if(!DRIVE.on){dmEdit(false);return;}const L=dmIds(),R=L.map(dmBox);for(const id in H)if(!L.includes(id)){H[id].remove();delete H[id];}
-    L.forEach((id,i)=>{let h=H[id];const r=R[i];if(!h){h=H[id]=document.createElement('button');h.type='button';h.className='h';h.dataset.i=id;h.setAttribute('aria-label',DMENU.L[id]);el.append(h);}
-      const hit=R.some((o,j)=>j!==i&&Math.min(o.right,r.right)-Math.max(o.left,r.left)>3&&Math.min(o.bottom,r.bottom)-Math.max(o.top,r.top)>3),s=`left:${r.left-3}px;top:${r.top-3}px;width:${r.width+6}px;height:${r.height+6}px`;if(h._s!==s){h._s=s;h.style.cssText=s;}{const x=id==='hudCards'&&!document.getElementById(id).firstChild?DMENU.L[id]:'';if(h.textContent!==x)h.textContent=x;}h.classList.toggle('hit',hit);h.classList.toggle('on',dmGrp(DMENU.sel).includes(id));});requestAnimationFrame(tick);};
-  ui();tick();}
-{const b=document.createElement('button');b.id='bDrvLay';b.textContent='▦ 運転画面の配置を変える';b.onclick=()=>dmEdit(true);const k=document.getElementById('wkBox');if(k)k.after(b);else document.getElementById('topMenu').prepend(b);}
-{const _s=stopDrive;stopDrive=function(){dmEdit(false);return _s.apply(this,arguments);};}
-/* 動かした先が画面の端でも、「≡」とカメラ・天気の一覧が画面の中に出るようにする */
-{const c=document.getElementById('bMenu'),m=document.getElementById('topMenu');c.addEventListener('click',()=>{if(m.style.display!=='flex')return;const r=c.getBoundingClientRect();if(r.top>innerHeight/2){delete PD.fix.topMenu;pdApply();m.style.top=Math.max(8,r.top-m.offsetHeight-6)+'px';}});
-  for(const[b,p]of[['bCamV','camPop'],['bSky','skyPop']]){const e=document.getElementById(p),f=()=>{e.style.translate='';if(e.hidden)return;const r=e.getBoundingClientRect(),x=r.left<8?8-r.left:r.right>innerWidth-8?innerWidth-8-r.right:0;if(x)e.style.translate=Math.round(x/winK(b==='bSky'?'hudSky':'hudCam'))+'px 0';};document.getElementById(b).addEventListener('click',f);e.addEventListener('click',()=>setTimeout(f,0));}}
+/* 動かした先が画面の端でも、カメラ・天気の一覧が画面の中に出るようにする */
+{for(const[b,p]of[['bCamV','camPop'],['bSky','skyPop']]){const e=document.getElementById(p),f=()=>{e.style.translate='';if(e.hidden)return;const r=e.getBoundingClientRect(),x=r.left<8?8-r.left:r.right>innerWidth-8?innerWidth-8-r.right:0;if(x)e.style.translate=Math.round(x/winK(b==='bSky'?'hudSky':'hudCam'))+'px 0';};document.getElementById(b).addEventListener('click',f);e.addEventListener('click',()=>setTimeout(f,0));}}
