@@ -27,9 +27,9 @@ function gnInit(){if(GNQ)return GNQ;const q=GNQ={B:gnDens(gnCurve(GNZ.BL,8),12),
   return q;}
 // 街の範囲までの距離（−は中）・崖の上の線までの距離（−は中）・崖の上の高さ・崖にそった長さ。160mのます目ごとに、初めて要るときに作る
 const GNU0=-1040,GNV0=-1100,GNT=160,GNS=10,GNC=GNT/GNS+1;
-function gnTile(i,j){const q=gnInit(),k=i*64+j;let t=q.T.get(k);if(t)return t;t=new Float32Array(GNC*GNC*4);const u0=GNU0+i*GNT,v0=GNV0+j*GNT,CU=u0+GNT/2,CV=v0+GNT/2;
+function gnTile(i,j){const q=gnInit(),k=i*64+j;let t=q.T.get(k);if(t)return t;t=new Float32Array(GNC*GNC*4);const u0=GNU0+i*GNT,vv0=GNV0+j*GNT,CU=u0+GNT/2,CV=vv0+GNT/2;
   const cut=P=>{let m=1e9;for(const p of P)m=Math.min(m,Math.hypot(p[0]-CU,p[1]-CV));const o=[];for(let i=0;i<P.length;i++)if(Math.hypot(P[i][0]-CU,P[i][1]-CV)<m+230)o.push(i);return o;},b=cut(q.B),o=cut(q.O);
-  for(let a=0;a<GNC;a++)for(let c=0;c<GNC;c++){const u=u0+a*GNS,v=v0+c*GNS;let d=1e18,s=0;for(const i of b){const x=q.B[i][0]-u,y=q.B[i][1]-v,e=x*x+y*y;if(e<d){d=e;s=i;}}let e2=1e18,A=0,W=0;for(const i of o){const x=q.O[i][0]-u,y=q.O[i][1]-v,e=x*x+y*y,w=1/((e+900)*(e+900));if(e<e2)e2=e;A+=q.H[i]*w;W+=w;}
+  for(let a=0;a<GNC;a++)for(let c=0;c<GNC;c++){const u=u0+a*GNS,v=vv0+c*GNS;let d=1e18,s=0;for(const i of b){const x=q.B[i][0]-u,y=q.B[i][1]-v,e=x*x+y*y;if(e<d){d=e;s=i;}}let e2=1e18,A=0,W=0;for(const i of o){const x=q.O[i][0]-u,y=q.O[i][1]-v,e=x*x+y*y,w=1/((e+900)*(e+900));if(e<e2)e2=e;A+=q.H[i]*w;W+=w;}
     const n=(a*GNC+c)*4;t[n]=Math.sqrt(d)*(gnIn(u,v,q.B)?-1:1);t[n+1]=Math.sqrt(e2)*(gnIn(u,v,q.O)?-1:1);t[n+2]=A/W;t[n+3]=s;}
   q.T.set(k,t);return t;}
 const GNR=[0,0,0,0];
@@ -68,7 +68,7 @@ function garRiver(x,z,h){const l=garL(x,z),u=l[0],v=l[1];if(u<-1230||u>1240||v<-
 // ---- 道・家・橋の並び（初めて要るときに作る） ----
 function* garPlanG(){const q=gnInit();if(q.PL)return q.PL;gnRivers();const R=rng(7711),rr=(a,b)=>a+(b-a)*R(),SD=(u,v)=>{const a=gnAt(u,v);return a?a[0]:99;},LN=[],MAIN=[];for(let u=-1010;u<=GNZ.END;u+=5)MAIN.push([u,garRoadV(u)]);
   // 枝の道：左右交互に少しずつずらし、横へ曲がりながら上る
-  const side=(u0,sg,rise)=>{const v0=garRoadV(u0),ph=R()*6,p=[[u0,v0]];for(let x=7;x<620;x+=7){const u=u0+rise*(1-Math.cos(Math.min(x,420)/420*Math.PI))/2+9*Math.sin(x/48+ph)-9*Math.sin(ph),v=v0+sg*x;if(SD(u,v)>-18)break;p.push([u,v]);}return p;};
+  const side=(u0,sg,rise)=>{const vv0=garRoadV(u0),ph=R()*6,p=[[u0,vv0]];for(let x=7;x<620;x+=7){const u=u0+rise*(1-Math.cos(Math.min(x,420)/420*Math.PI))/2+9*Math.sin(x/48+ph)-9*Math.sin(ph),v=vv0+sg*x;if(SD(u,v)>-18)break;p.push([u,v]);}return p;};
   const US=[[-880,-790,-700,-590,-500,-410,-325,-240,-160,-75,5,85,165,245,325,405,485,565,645],[-850,-745,-650,-545,-455,-365,-280,-200,-115,-35,45,125,205,285,365,445,525,605,680]];
   for(const sg of[-1,1]){yield;const S=US[sg<0?0:1].map(u=>side(u,sg,rr(20,75))).filter(s=>s.length>6);for(const s of S)LN.push({p:s,w:4.8,n:'lane'});
     // 段をつなぐ小道（坂と階段）
