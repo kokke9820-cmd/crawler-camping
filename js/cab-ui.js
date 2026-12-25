@@ -28,7 +28,7 @@ function ckPick(f){f(CKS);ckFix();const c=()=>CKS;if(ckOf(tool))tool=ckTo(tool,C
   const S=items.filter(o=>selSet.has(o.id)&&ckOf(o.t));if(S.length)ckResize(S,c);buildPalette();}
 const ckStep=(k,c)=>{const d=+k.slice(1);if(k[0]==='n'){[c.w,c.d,c.s]=CKN[d];}else if(k==='s0')c.s=99;else if(k[0]==='s')c.s=Math.max(1,c.s+d);else{c[k[0]]+=d;c.w=clamp(c.w,1,CKMAX.w);c.d=clamp(c.d,1,CKMAX.d);}c.s=clamp(c.s,1,c.w);return c;};
 EXTTABS['操縦室']=()=>{ckFix();const B=(k,ic,n,sm,on)=>`<button class="it${on?' on':''}" data-ckp="${k}"><div style="font-size:15px;line-height:18px;margin-bottom:2px">${ic}</div>${n}<small>${sm}</small></button>`,V=(n,v)=>`<button class="it on" style="min-width:58px;pointer-events:none">${n}<small style="font-size:13px">${v}</small></button>`;
-  let h=SEP('大きさ')+V('横の幅',CKS.w+'マス')+B('w-1','－','せまく','1マス')+B('w1','＋','広く','1マス')+V('奥行き',CKS.d+'マス')+B('d-1','－','浅く','1マス')+B('d1','＋','深く','1マス');
+  let h=bgSeatBtns()+SEP('大きさ')+V('横の幅',CKS.w+'マス')+B('w-1','－','せまく','1マス')+B('w1','＋','広く','1マス')+V('奥行き',CKS.d+'マス')+B('d-1','－','浅く','1マス')+B('d1','＋','深く','1マス');
   h+=SEP('席の数')+V('席',`${CKS.s}席`)+B('s-1','－','へらす','1席')+B('s1','＋','ふやす','1席')+B('s0','💺','いっぱいに',CKS.w+'席');
   h+=SEP('決まった大きさ')+[1,2,3,4].map(n=>B('n'+n,'●'.repeat(n),n+'人用',CKN[n][0]+'×'+CKN[n][1]+'マス',CKN[n].join()===[CKS.w,CKS.d,CKS.s].join())).join('');
   h+=SEP('種類');for(const st of Object.keys(CKSTY)){const k=ckTo(ckBaseKey(st,2),CKS),d=ITEMS[k];h+=itemBtn(k,d).replace(d.name+'<small>',CKSTY[st]+'<small>'+d.cockpit.n+'席・');}

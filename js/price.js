@@ -13,11 +13,14 @@ goods:{
   dish:{n:'合わせ料理',u:'食',g:'食べ物と水',base:20,full:60,m:[1.1,1,1,1.6,1.1,.8,1.2,.95,1.7,1.4]},
   shio:{n:'塩',u:'kg',g:'食べ物と水',base:6,full:40,m:[1,1,.3,1,.8,1.2,1.5,1.4,1.4,1.2]},
   drink:{n:'飲料水',u:'L',g:'食べ物と水',base:3,full:40,m:[1.3,.9,.45,1.6,1.1,.35,1.9,1.7,2,.9]},
-  water:{n:'ただの水',u:'kL',g:'食べ物と水',base:60,full:20,m:[1.3,.9,.45,1.6,1.1,.35,1.9,1.7,2,.9]},
+  water:{n:'ただの水',u:'kL',g:'食べ物と水',base:100,full:2,m:[1.3,.9,.45,1.6,1.1,.35,1.9,1.7,2,.9]},
   // 燃料と部品
-  fuel:{n:'燃料',u:'kL',g:'燃料と部品',base:45,full:null,m:[1,.9,1,.85,1.3,1,1,1,1,1]},
+  fuel:{n:'燃料',u:'kL',g:'燃料と部品',base:1350,full:5,m:[.9,1,1.1,.9,1.3,.9,1.3,1.3,1.1,1.05]},
+  heavy:{n:'重油',u:'kL',g:'燃料と部品',base:700,full:5,m:[1,.9,.7,1.4,.9,.8,.7,.7,1,.8]},
+  coal:{n:'石炭',u:'t',g:'燃料と部品',base:90,full:20,m:[1.3,1,.9,1.7,1,1,1.4,1.3,.4,1]},
   spare:{n:'予備部品',u:'t',g:'燃料と部品',base:60,full:null,m:[1,.9,1,1,1,1,1,1,1,1]},
-  oil:{n:'原油',u:'kL',g:'燃料と部品',base:60,full:30,m:[1,.9,1,1,1.5,1,1,1,1,1]},
+  mat:{n:'建材',u:'t',g:'燃料と部品',base:150,full:null,m:[1,.9,1.1,.85,1.1,1.1,1,1,1.2,1]},
+  oil:{n:'原油',u:'kL',g:'燃料と部品',base:600,full:3,m:[1,.9,1,1,1.3,1,1,1,1,1]},
   // 掘った物・回収した物
   iron:{n:'鉄',u:'t',g:'掘った物・回収した物',base:30,full:40,m:[1.8,1,.5,4,.7,.5,.6,.5,.2,.7]},
   copper:{n:'銅',u:'t',g:'掘った物・回収した物',base:40,full:40,m:[1.8,1,.5,4,.7,.5,.6,.5,.2,.9]},
@@ -25,9 +28,23 @@ goods:{
   alloy:{n:'合金素材',u:'t',g:'掘った物・回収した物',base:280,full:8,m:[1.1,.9,.5,1.6,.7,.5,.6,.5,.2,1.3]},
   elec:{n:'電子部品',u:'t',g:'掘った物・回収した物',base:360,full:6,m:[1,.9,1.3,1.4,1,1,1.2,1,1,1]},
   rare:{n:'レアメタル',u:'t',g:'掘った物・回収した物',base:900,full:3,m:[1,.9,.5,1.5,.7,.5,.6,.5,.2,1.5]},
-  rad:{n:'放射性物質',u:'t',g:'掘った物・回収した物',base:1200,full:3,m:[1,.9,1,1,null,1,1,1,1,1.3]},
+  rad:{n:'放射性物質',u:'t',g:'掘った物・回収した物',base:3600,full:1,m:[1,.9,1,1,null,1,1,1,1,1.3]},
+  // インゴット：炉のない街ほど、少し高い
+  ingIron:{n:'鉄インゴット',u:'t',g:'インゴット（炉で作った物。街では売っていない）',base:450,full:20,m:[1,1,1.05,.9,1.1,1.15,1.1,1.1,1,1.2],ing:1},
+  ingCopper:{n:'銅インゴット',u:'t',g:'インゴット（炉で作った物。街では売っていない）',base:1000,full:12,m:[1,1,1.05,.9,1.1,1.15,1.1,1.1,1,1.2],ing:1},
+  ingSilver:{n:'銀インゴット',u:'t',g:'インゴット（炉で作った物。街では売っていない）',base:2800,full:3,m:[1,1,1.05,.9,1.1,1.15,1.1,1.1,1,1.2],ing:1},
+  ingAlloy:{n:'合金インゴット',u:'t',g:'インゴット（炉で作った物。街では売っていない）',base:1000,full:8,m:[1,1,1.05,.9,1.1,1.15,1.1,1.1,1,1.2],ing:1},
+  ingRare:{n:'レアメタルのインゴット',u:'t',g:'インゴット（炉で作った物。街では売っていない）',base:17000,full:1,m:[1,1,1.05,.9,1.1,1.15,1.1,1.1,1,1.2],ing:1},
 },
 deal:{buy:1.25,acctSell:.05,acctBuy:.04,rep:.01,floor:.6,back:10}, // 買うときは元の1.25倍・経理1つ分の得（売る・買う。2つ分まで）・信用10ごとの値引き・金属を売ってくれる値段の下限・満額に戻る日数
+/* 荒野の基地：mat 床1マス・1階あたりの建材(t)・min いちばん少ない量・tent 天幕の割合・park 駐車場と gar 格納庫の1㎡あたりの建材(t)・hour 建材1tを建てる時間（1人で）・back 取り壊して戻る割合
+   farm 畑の1㎡あたりの建材・fur 炉の建材（値段は item.smelter と同じ）・work 残した人が1日に働く時間・haul 水をくむ量(kL/時)・drink 飲み水をためる日数・raw ただの水をためる量(kL)・plot 1人で世話できる畑(㎡)・men 1つの鉱脈・水場で働ける人数
+   store 倉庫1㎡に置ける重さ(t)・pile 倉庫がなくても置ける重さ(t)・beds 寝床の数 */
+base:{mat:.07,min:1,tent:.35,park:.012,gar:.035,hour:2,back:.5,
+ farm:.01,fur:6,work:10,haul:.08,drink:20,raw:5,plot:60,men:2,store:.5,pile:5,beds:{s_tent:2,s_hut:2,s_pod:3,s_home:4,s_two:8}},
+/* 街の物件：size 大きさごとの [名前, 廃屋の値段, すぐ使える家の値段, 寝床, 倉庫(t), 店番の人数]・area その大きさの家の床(㎡、から〜まで)・n 1つの街で売りに出る数
+   mat 廃屋を直す建材（床1㎡・1階あたり t）・back 手放すと戻る割合・day 店番が1日に売れる額(Cr)・eat 店番の1日の食費(Cr。売り上げから引く)・towns 物件を売る街 */
+prop:{size:{s:['小',3000,8000,2,5,0],m:['中',8000,20000,4,20,1],l:['大',20000,50000,8,60,1]},area:{s:[32,52],m:[90,135],l:[300,340]},n:{s:4,m:4,l:10},mat:.07,back:.5,day:600,eat:12,cars:4,towns:['ハルシャ']},
 dry:{len:8,mul:2,food:1.3,cut:.25}, // 水不足：続く日数・水の値段・食べ物の値段・売ってくれる飲料水の量
 /* 費用：wage 担当の人の日給・farm 栽培係1人が育てる1日の食数・cook 調理師1人が作る1日の食数・cold 冷蔵 と freeze 冷凍の1食1日の費用（燃料で払う）
    filter ろ材1枚・purify 街の浄化の料金（飲料水の売値の何倍か）・dry 街に干し肉を頼む料金・trip 食べ物を運ぶ日数のめやす・hunt 狩り1回にかかる燃料と手間の費用と、肉の食数のめやす */
@@ -35,8 +52,8 @@ cost:{wage:22,farm:7,cook:9,water:.0033,cold:.04,freeze:.08,filter:100,purify:{w
 /* 作る物の材料（1食分）：keep は、できる割合 */
 make:{jerky:{use:{meat:1,shio:.1},keep:.75,cook:1},dish:{use:{veg:.5,meat:.5},keep:1,cook:1}},
 // 仕事の報酬＝（基本＋1kmごと×量）×信用×ランク×急ぎ
-job:{small:[150,20],big:[300,60],liquid:[200,7],rad:[600,150],pass:[150,45],survey:[300,60],supply:1.4,urg:1.4,day:1},
-jobName:{small:'小口の荷物',big:'大きな荷物',liquid:'液体',rad:'危険物',pass:'人を乗せる',survey:'調査',supply:'納品（資源の値段の何倍か）',urg:'急ぎの倍率',day:'期限（1kmの日数）'},
+job:{small:[150,30],big:[300,60],liquid:[200,70],rad:[600,450],pass:[150,45],survey:[300,60],supply:1.4,supplyX:{water:6},urg:1.4,day:1},
+jobName:{small:'小口の荷物',big:'大きな荷物',liquid:'液体',rad:'危険物',pass:'人を乗せる',survey:'調査',supply:'納品（資源の値段の何倍か）',supplyX:'納品の上乗せ（何倍か）',urg:'急ぎの倍率',day:'期限（1kmの日数）'},
 rank:[0,1,5,15,35],mul:[1,1,1.15,1.3,1.5],near:20000,
 rankUp:['','約20kmまでの仕事','遠い街への仕事・コンテナ3個の仕事・報酬1.15倍','危険物の運送・ガルナ行き・報酬1.3倍','報酬1.5倍'],
 skill:[0,2,6,14,28,50],
@@ -44,19 +61,39 @@ skill:[0,2,6,14,28,50],
 hull:20,room:40,deck:20,bed:400,
 item:{gcrane:2300,kcrane:2500,dcrane:2600,tcrane:2700,crane:2900,tower:3100,luffer:3300,pcrane:3400,derrick:3700,
     aframe:4000,fcrane:3000,ncrane:2900,swan:3100,mastbox:3200,ganarm:2600,tri:2500,bigmast:3900,drumhead:3300,
-    cbeam:3100,drill:2400,outrig:400,hopper:1500,exbucket:1600,exbreaker:1600,excrusher:1600,exdrill:1600,engine:1000,
+    cbeam:3100,drill:2400,smelter:20000,smelter2:80000,outrig:400,hopper:1500,exbucket:1600,exbreaker:1600,excrusher:1600,exdrill:1600,engine:1000,
     medbay:2000,greenhouse:2000,coldroom:2000,garage:3000,orelab:2000,workshop:2500,commroom:2000,refinery:3000,gunner:1000,
     repair:1000,lookout:800,radarcon:1500,enginemon:1000,tradeterm:1000,weather:1000,cctv:1000,mechbench:1000,periscope:600,
-    commseat:1000,craneseat:1000,mineseat:1000,safe:800,saddle:200,saddle2:300,pillion:120,tank:500,generator:800,
+    commseat:1000,craneseat:1000,mineseat:1000,safe:800,saddle:200,bgseat:220,bgseat2:140,saddle2:300,pillion:120,tank:500,generator:800,
     rack:500,purifier:800,battery:500,coop:500,cargo:500,crates:100,shelf:500,freezer:500,toolchest:500,
     welder:500,compressor:500,partsshelf:500,radar:1500,mast:800,shipmast:800,bridgetower:1500},
-itemName:{"gcrane": "爪付きクレーン", "kcrane": "折れ腕クレーン", "dcrane": "双腕クレーン", "tcrane": "伸縮クレーン", "crane": "格子クレーン", "tower": "塔型クレーン", "luffer": "起伏ジブ付き格子クレーン", "pcrane": "塔の上のクレーン", "derrick": "デリック", "aframe": "Aフレーム", "fcrane": "箱腕の綱張りクレーン", "ncrane": "装甲砲塔のクレーン", "swan": "曲がり頭の格子クレーン", "mastbox": "二本柱の箱腕クレーン", "ganarm": "逆L字の工具クレーン", "tri": "三つ折れ腕のクレーン", "bigmast": "角塔と大頭のクレーン", "drumhead": "太鼓頭の格子クレーン", "cbeam": "梁とC形かぎのクレーン", "drill": "掘削ドリル塔", "outrig": "アウトリガー", "hopper": "鉱石ホッパー", "exbucket": "ショベルの腕", "exbreaker": "ブレーカーの腕", "excrusher": "圧砕機の腕", "exdrill": "削岩ドリルの腕", "engine": "機関室", "medbay": "医務室", "greenhouse": "温室", "coldroom": "冷凍貯蔵室", "garage": "車両の整備場", "orelab": "鉱石の分析室", "workshop": "工作室", "commroom": "通信室", "refinery": "精製装置", "gunner": "火器管制席", "repair": "修理台", "lookout": "見張り台", "radarcon": "レーダー卓", "enginemon": "機関監視卓", "tradeterm": "交易端末", "weather": "気象観測卓", "cctv": "監視カメラ卓", "mechbench": "整備士の作業台", "periscope": "潜望鏡", "commseat": "通信席", "craneseat": "クレーン操作席", "mineseat": "採掘管制卓", "safe": "金庫と帳場", "saddle": "またがる席（1人）", "saddle2": "またがる席（2人）", "pillion": "後ろの席（同乗者）", "tank": "水タンク", "generator": "発電機", "rack": "水耕栽培棚", "purifier": "浄水器", "battery": "蓄電池", "coop": "鶏小屋", "cargo": "貨物箱", "crates": "収納ケース", "shelf": "貯蔵棚", "freezer": "冷凍庫", "toolchest": "工具箱", "welder": "溶接機", "compressor": "空気圧縮機", "partsshelf": "予備部品の棚", "radar": "回るレーダー", "mast": "センサーマスト", "shipmast": "船のマスト", "bridgetower": "艦橋塔"},
+itemName:{"gcrane": "爪付きクレーン", "kcrane": "折れ腕クレーン", "dcrane": "双腕クレーン", "tcrane": "伸縮クレーン", "crane": "格子クレーン", "tower": "塔型クレーン", "luffer": "起伏ジブ付き格子クレーン", "pcrane": "塔の上のクレーン", "derrick": "デリック", "aframe": "Aフレーム", "fcrane": "箱腕の綱張りクレーン", "ncrane": "装甲砲塔のクレーン", "swan": "曲がり頭の格子クレーン", "mastbox": "二本柱の箱腕クレーン", "ganarm": "逆L字の工具クレーン", "tri": "三つ折れ腕のクレーン", "bigmast": "角塔と大頭のクレーン", "drumhead": "太鼓頭の格子クレーン", "cbeam": "梁とC形かぎのクレーン", "drill": "掘削ドリル塔", "smelter": "小さな炉", "smelter2": "大きな炉", "outrig": "アウトリガー", "hopper": "鉱石ホッパー", "exbucket": "ショベル", "exbreaker": "ブレーカー", "excrusher": "圧砕機", "exdrill": "削岩ドリル", "engine": "機関室", "medbay": "医務室", "greenhouse": "温室", "coldroom": "冷凍貯蔵室", "garage": "車両の整備場", "orelab": "鉱石の分析室", "workshop": "工作室", "commroom": "通信室", "refinery": "精製装置", "gunner": "火器管制席", "repair": "修理台", "lookout": "見張り台", "radarcon": "レーダー卓", "enginemon": "機関監視卓", "tradeterm": "交易端末", "weather": "気象観測卓", "cctv": "監視カメラ卓", "mechbench": "整備士の作業台", "periscope": "潜望鏡", "commseat": "通信席", "craneseat": "クレーン操作席", "mineseat": "採掘管制卓", "safe": "金庫と帳場", "saddle": "またがる席（1人）", "saddle2": "またがる席（2人）", "bgseat": "バギーの運転席", "bgseat2": "バギーの同乗席", "pillion": "後ろの席（同乗者）", "tank": "水タンク", "generator": "発電機", "rack": "水耕栽培棚", "purifier": "浄水器", "battery": "蓄電池", "coop": "鶏小屋", "cargo": "貨物箱", "crates": "収納ケース", "shelf": "貯蔵棚", "freezer": "冷凍庫", "toolchest": "工具箱", "welder": "溶接機", "compressor": "空気圧縮機", "partsshelf": "予備部品の棚", "radar": "回るレーダー", "mast": "センサーマスト", "shipmast": "船のマスト", "bridgetower": "艦橋塔"},
 eng:{apu:['補助発電機',300],i4:['直列4気筒ディーゼル',900],i6:['直列6気筒ディーゼル',1600],boxer:['水平対向8気筒',2000],v8:['V型8気筒ディーゼル',2800],radial:['星型9気筒',2400],v12:['V型12気筒ディーゼル',5200],marine:['重油2ストローク機関',6000],turbine:['ガスタービン',7000],x24:['X型24気筒',11000],motor:['蓄電モーター',2200],reactor:['小型原子炉',30000],cy1:['単気筒エンジン',250],cy2:['V型2気筒エンジン',500],cyE:['小型モーター',700]},
 gun:{mg:3000,ac:4000,he:5000,mortar:3000,missile:8000,rail:12000,laser:12000},gear:{track:1500,tire:1500,two:500,three:700,tri:2500,leg:4000,biped:4000,bipedT:4000},gearT:3,
 wall:{caserack:100,jerry:100,overhang:200,sponson:3000},arm:{gatling:3000,cannon:5000,missile:8000,tubes:8000,twin:5000,pods:5500,mortar:3500,rail:12000,laser:12000,fork:12000,talon:5500,pile:6000,pilel:9000},
+// ラム（前に付けてぶつかる武器）。倍率を変えると、値段は倍率の2乗
+ram:{tusk:4000,horn:5000,fang:5500,batter:5000,drill:7500,beak:4500,lance:6000,roll:6500},
 tier:{0:10,1:30,2:100,3:250},
-// 積荷の入れ物：big 大型タンク・大型の鉱石箱、tankW 横長の液体タンク、tank 液体タンク、bulk 鉱石箱、rad 遮蔽コンテナ、box 大きいコンテナ、small 小さいコンテナ、deck 荷台の1マス
-cargo:{big:12000,tankW:1400,tank:900,bulk:600,rad:5000,box:5000,small:300,deck:100,rack:100},gunX:{rws:1500,he100:9000,he70:7000},
+// 積荷の入れ物：big 大型タンク、hop 大型のばら積みホッパー（4×4）、tankW 横長の液体タンク、tank 液体タンク、rad 遮蔽コンテナ、box 大きいコンテナ、small 小さいコンテナ、deck 荷台の1マス
+cargo:{big:12000,hop:6500,tankW:1400,tank:900,rad:5000,box:5000,small:300,deck:100,rack:100},gunX:{rws:1500,he100:9000,he70:7000},
+/* 採取（作者の指示 2026-12-24）。ore 鉱石の入れ物：t 積める量・p 値段。積める量は実物に合わせる：箱の中の広さ × 砕いた鉱石の重さ（1m³で約2t。1マス＝1m）。大型のばら積みホッパーは mineX.hop（4×4の量。ほかの大きさは広さに合わせる）と cargo.hop
+   mine 道具の速さ（1時間に積める鉱石の t。小さなショベルで1時間に約10tを掘り、選り分けて3割が鉱石、と考える）：地表に転がる鉱石・岩肌の鉱脈・地下の鉱脈。drill は脚が2基あるとき（無いと半分）・hand は手掘り1人分（4人まで）
+   mineX 機械の大きさ（小・中・大）ごとの速さの倍率 z と値段の倍率 p・deep 地下の鉱脈の量の倍率・bag 箱がなくても袋に積める量・hard 手で掘れる珍しさの上限・rock 荒野の岩1つの量（いちばん小さい・大きい） */
+ore:{orebags:{n:'鉱石の袋',t:1.5,p:80},oretip:{n:'低いダンプ箱',t:2,p:120},orebin:{n:'鉱石箱',t:3,p:220},orebox:{n:'鉱石箱（まっすぐ）',t:3.3,p:260},bulkhatch:{n:'ばら積みコンテナ',t:3.6,p:300}},
+mine:{hand:[.2,.12,0],exbucket:[3,.3,0],gcrane:[2.4,0,0],excrusher:[1.6,1.4,0],exbreaker:[.6,3,0],exdrill:[.3,3.6,.4],drill:[.3,1,6]},
+mineX:{z:[1,3,6.5],p:[1,2.8,6],deep:2,bag:1,hop:65,hard:1,rock:[.5,2]},
+/* 製錬（作者の指示 2026-12-24「製錬し加工してインゴットになるまでの手順を調べ、ゲームに落とし込む」）。手順は どの金属も 砕いて選ぶ → 焼いて固める → 製錬 → 精錬 → 鋳込む の5つ。
+   ore 金属ごと：g 選り分けた鉱石1tに入っている金属(t)・fuel 自前の炉で鉱石1tに使う燃料(kL)・fee 街の炉の料金（鉱石1t）・shop 自前では工作室が要る（薬と電気で溶かし分ける金属）
+   eff 入っている金属のうち取り出せる割合：town 街の炉（ほかの人の鉱石と混ぜて溶かし、かすに残る分を炉の持ち主が取る）・own 自前の炉・shop 自前の炉＋工作室（精錬まで自分でできる）
+   rate 自前の炉が1時間に溶かす鉱石(t)・alt 燃料1kLの代わりになる石炭(t)と重油(kL)。炉は石炭、重油、燃料の順に使う・keep 走るために残す燃料（タンクの何割。ここまで減ると炉が止まる）・mat 工房で素材として渡すときの値打ち（元の値段の何倍）・max 素材で払える割合・towns 炉のある街と、溶かせる金属 */
+smelt:{ore:{iron:{g:.65,fuel:.18,fee:60},copper:{g:.35,fuel:.1,fee:50},silver:{g:.2,fuel:.1,fee:60},alloy:{g:.9,fuel:.06,fee:40},rare:{g:.15,fuel:.3,fee:150,shop:1}},
+ eff:{town:.75,own:.9,shop:1},rate:{smelter:.1,smelter2:.4},keep:.3,alt:{coal:1.35,heavy:.92},mat:1.2,max:.5,towns:{'鉄塔市ヴァラ':['iron','copper','silver','alloy','rare'],'ハルシャ':['iron','copper']}},
+/* 燃料（作者の指示 2026-12-24「燃料の採集と運搬、売買と消費」「主要都市には精製施設があるが、精製効率がいいのは産業のレベルが高いハルシャ、ヴァラ、チャルカムの三都市」）
+   out 原油1kLからできる量(kL)：hi 効率のいい3都市・own 車両の精製装置・town ほかの主要都市。残りは、精製の熱に使った分と、かす
+   fee 街の精製の料金（原油1kL）・rate 精製装置1台が1時間に通す原油(kL)・hi と towns 精製所のある街
+   power 電気1が1時間に使う燃料(kL)・low 走るために残す燃料（タンクの何割。ここまで減ると発電機が止まる）・can 燃料缶の棚1つに入る燃料(kL)・wreck 残骸を1t発掘するごとに抜き取れる燃料(kL) */
+refine:{out:{hi:{fuel:.45,heavy:.5},own:{fuel:.38,heavy:.5},town:{fuel:.36,heavy:.5}},fee:60,rate:.025,power:.00015,low:.1,can:.06,wreck:.01,
+ hi:['ハルシャ','鉄塔市ヴァラ','チャルカム'],towns:['ドレン交易所','南の検問所','クラーゾ','ルーメ']},
 fix:{hp:3,part:40},hire:{min:15,add:12,rare:8},start:{cr:300,loan:6000}}; // 修理（耐久1・部品1つ）、乗組員の日給（いちばん安い・ばらつき・めずらしい腕前の上乗せ）、旅の始まりの所持金と借金
 /* ---- 値段の計算 ---- */
 const PXF={
@@ -66,8 +103,22 @@ const PXF={
  sell:(p,a)=>p==null?null:Math.round(p*(1+PX.deal.acctSell*Math.min(2,a||0))*10)/10,
  buy:(p,base,a,r)=>p==null?null:Math.max(Math.ceil(PXF.sell(base,a)),Math.ceil(p*PX.deal.buy*(1-PX.deal.acctBuy*Math.min(2,a||0))*(1-PX.deal.rep*Math.floor((r||0)/10)))),
  metal:['iron','copper','silver','alloy','rare'],
- from:(c,k)=>{const p=PXF.at(c,k);return p!=null&&PXF.metal.includes(k)?Math.max(p,PX.goods[k].base*PX.deal.floor):p;},
- buyAt:(c,k,a,r)=>PXF.buy(PXF.from(c,k),PXF.at(c,k),a,r),
+ ing:k=>'ing'+k[0].toUpperCase()+k.slice(1),
+ // 鉱石1tからできるインゴット(t)。how＝town・own・shop
+ melt:(k,how)=>PX.smelt.ore[k].g*PX.smelt.eff[how],
+ // 鉱石1tを溶かして街 c で売ったときに残るお金（満額のうち）
+ meltGain:(k,how,c)=>PXF.melt(k,how)*PXF.at(c,PXF.ing(k))-(how==='town'?PX.smelt.ore[k].fee:PX.smelt.ore[k].fuel*PX.smelt.alt.coal*PX.goods.coal.base),
+ // 街の精製：'hi'・'town'・null（精製所がない）と、原油1kLを精製して街 c で売ったときに残るお金
+ refKind:c=>PX.refine.hi.includes(c)?'hi':PX.refine.towns.includes(c)?'town':null,
+ refGain:(how,c)=>{const o=PX.refine.out[how];return o.fuel*PXF.at(c,'fuel')+o.heavy*PXF.at(c,'heavy')-(how==='own'?0:PX.refine.fee);},
+ from:(c,k)=>{const p=PXF.at(c,k);if(PX.goods[k]&&PX.goods[k].ing||k==='oil'&&PXF.refKind(c))return null;/* 精製所のある街は、原油を自分で使うので売らない */return p!=null&&(k==='coal'||PXF.metal.includes(k))?Math.max(p,PX.goods[k].base*PX.deal.floor):p;},
+ buyAt:(c,k,a,r)=>PXF.from(c,k)==null?null:PXF.buy(PXF.from(c,k),PXF.at(c,k),a,r),
+ // 1つの街が満額で買う量。金属は、高く買う街（炉が大きい街）ほどたくさん買う（2倍まで）
+ full:(c,k)=>{const f=PX.goods[k]&&PX.goods[k].full;return f==null?null:PXF.metal.includes(k)?Math.max(1,Math.round(f*Math.max(.5,Math.min(2,PXF.mul(c,k))))):f;},
+ // 同じ物を t だけ売ったお金（満額の量を超えた分は半値）
+ lot:(c,k,t)=>{const p=PXF.at(c,k)||0,f=PXF.full(c,k),a=Math.min(t,f==null?t:f);return p*(a+(t-a)*.5);},
+ // 鉱石の入れ物を、積める量の小さい順に。[名前, 積める量, 値段]
+ box:()=>[...Object.values(PX.ore).map(o=>[o.n,o.t,o.p]),['大型のばら積みホッパー（4×4）',PX.mineX.hop,PX.cargo.hop]].sort((a,b)=>a[1]-b[1]),
  food:['veg','meat','jerky','dish'],
  // 1食を作る費用。育てる・狩る物は c によらない。加工する物は、その街で材料を買った値段で計算する
  cost:(k,c)=>{const C=PX.cost,w=PX.goods.water.base;if(k==='veg')return C.wage/C.farm+C.water*w;if(k==='meat')return C.hunt[0]/C.hunt[1];const m=PX.make[k];if(!m)return null;
@@ -83,13 +134,35 @@ const PXF={
   for(const k of['food',...PXF.food]){const q=PXF.route(k,PX.cost.trip);ok(q&&q.g>0&&q.sell-q.buy>q.store,`${nm(k)}：運ぶともうかり、冷やす費用より多く残る`+(q?`（${q.from}→${q.to} 1食 +${Math.round(q.g*10)/10}Cr）`:''));}
   for(const k of PXF.food)if(PX.goods[k].full!=null&&PX.make[k]){const L=PX.towns.filter(c=>PXF.sell(PXF.at(c,k),2)*.5>PXF.cost(k,c));ok(!L.length,`${nm(k)}：満額の量を超えて作り続けても、もうからない`);}
   ok(PX.towns.every(c=>{const s=PXF.sell(PXF.at(c,'jerky'));return s==null||s*PX.make.jerky.keep<PXF.buyAt(c,'meat')+PX.cost.dry;}),'街に頼んだ干し肉を、その街で売っても、もうからない');
+  {const B=PXF.box(),far='鉄塔市ヴァラ',m=B.map(b=>PXF.lot(far,'iron',b[1]));
+   ok(B.every((b,i)=>!i||b[2]>B[i-1][2]&&m[i]>m[i-1]),'鉱石の入れ物：高い物ほどたくさん積めて、1回のもうけも大きい');
+   const L=B.filter((b,i)=>b[2]>m[i]*3);ok(!L.length,'鉱石の入れ物：鉄を満杯にしてヴァラへ3回運べば、箱の値段を取り返せる'+(L.length?'：'+L.map(b=>b[0]).join('・'):''));
+   const h=Math.max(...['iron','copper','silver'].flatMap(k=>PX.towns.map(c=>PXF.lot(c,k,PX.mineX.bag)))),j=PX.job.small[0]+PX.job.small[1]*2*12.3;ok(h<j*.5,`手掘りで袋いっぱい（いちばん高くて${Math.round(h)}Cr）は、小口の配送1件（約${Math.round(j)}Cr）の半分より少ない`);
+   const K=['地表','岩肌','地下'],T=[0,1,2].map(i=>Object.keys(PX.mine).filter(k=>k!=='hand').sort((a,b)=>PX.mine[b][i]-PX.mine[a][i])[0]);ok(new Set(T).size===3,'鉱脈の3種類で、いちばん速い道具がちがう（'+T.map((k,i)=>K[i]+'＝'+PX.itemName[k]).join('・')+'）');}
+  {const V='鉄塔市ヴァラ',far='ルーメ',S=PX.smelt,Q=(f,t,h)=>{const L=PXF.metal.filter(k=>!f(k));ok(!L.length,'製錬：'+t+(L.length?'（ちがう物：'+L.map(nm).join('・')+'）':''));};
+   Q(k=>PXF.meltGain(k,'town',V)>PXF.at(V,k),'街の炉で溶かして売ると、そのまま一番高い街で売るより、もうかる');
+   Q(k=>PXF.meltGain(k,'own',V)>PXF.meltGain(k,'town',V)&&PXF.meltGain(k,'shop',V)>PXF.meltGain(k,'own',V),'自前の炉は街の炉より、工作室があるともっと、もうかる');
+   Q(k=>PXF.at(far,PXF.ing(k))>PXF.at(V,PXF.ing(k)),'炉のある街より、炉のない街のほうがインゴットは高い');
+   Q(k=>PXF.melt(k,'shop')<=S.ore[k].g&&S.ore[k].g<=1,'鉱石に入っている量より多くは取れない');
+   Q(k=>PX.goods[PXF.ing(k)].base*S.mat*.5<PX.goods[PXF.ing(k)].base,'素材で組んだ車両を下取りに出しても、もうからない');
+   const n=PX.item.smelter/(PXF.meltGain('alloy','own',far)-PXF.at(V,'alloy'));ok(n>0&&n<60,`製錬：小さな炉は、合金素材を約${Math.round(n)}t溶かすと元が取れる`);
+   ok(PX.item.smelter>=PX.start.loan*3,'製錬：小さな炉は、初めの借金の3倍以上の値段（借金を返したあとの、大きな目標にする）');}
+  {const T=[...PX.refine.hi,...PX.refine.towns],L=T.filter(c=>PXF.refGain(PXF.refKind(c),c)<=PXF.at(c,'oil'));ok(!L.length,'精製：精製所のある街では、原油のまま売るより、精製して売るほうがもうかる'+(L.length?'（ちがう街：'+L.join('・')+'）':''));
+   const o=PX.refine.out;ok(o.hi.fuel>o.own.fuel&&o.own.fuel>o.town.fuel,'精製：取れる燃料は、ハルシャ・ヴァラ・チャルカム、車両の精製装置、ほかの街の順に多い');
+   ok(Object.values(o).every(q=>q.fuel+q.heavy<=1),'精製：原油より多くは取れない');
+   ok(T.every(c=>PXF.buyAt(c,'oil')==null),'精製：精製所のある街では、原油を買えない（その場で精製して売る、かせぎ方を防ぐ）');
+   const g=k=>{let b=null;for(const x of PX.towns)for(const y of PX.towns){const p=PXF.buyAt(x,k),s=PXF.sell(PXF.at(y,k));if(p!=null&&s!=null&&(!b||s-p>b[2]))b=[x,y,s-p];}return b;};
+   const j=PX.job.small[0]+PX.job.small[1]*2*12.3,F=[['fuel',1.6],['heavy',1.6],['coal',8]].map(([k,n])=>[...g(k),k,n]);ok(F.every(b=>b[2]>0&&b[2]*b[4]<j),'燃料を街で買って運ぶともうかり、小口の配送1件よりは少ない（'+F.map(b=>`${nm(b[3])} ${b[0]}→${b[1]} ${b[4]}${PX.goods[b[3]].u}で+${Math.round(b[2]*b[4])}Cr`).join('・')+'）');}
+  ok(PX.goods.water.base/1000*20<PX.goods.drink.base,'ただの水は、同じ量の飲料水の20分の1より安い');
   const v=[];(function f(o,p){for(const k in o){const x=o[k];if(typeof x==='number'){if(!(x>=0&&isFinite(x)))v.push(p+k);}else if(x&&typeof x==='object')f(x,p+k+'.');}})(PX,'');ok(!v.length,'数字でない物や、マイナスの数がない'+(v.length?'：'+v.join('・'):''));
+  {const Z=Object.values(PX.prop.size);ok(Z.every(z=>z[1]<z[2]),'街の物件：廃屋は、すぐ使える家より安い');ok(PX.prop.back<=.5,'街の物件：買ってすぐ手放しても、もうからない');}
   return R;}};
 /* ---- 値段の試し：nedan.html で変えた数字（この端末だけ）を、「ゲームで試す」にしたときだけ重ねる ---- */
-const PXE={key:'crawlerPriceEdit',on:false,read:()=>{try{const o=JSON.parse(localStorage.getItem(PXE.key)||'null');return o&&o.d?o:{try:0,d:{}};}catch(e){return{try:0,d:{}};}},
+const PXE={key:'crawlerPriceEdit',on:false,read:()=>{try{const o=JSON.parse(localStorage.getItem(PXE.key)||'null');if(!o||!o.d)return{try:0,d:{}};if(o.u!==2){/* 量を実物に合わせる前（2026-12-24）に変えた数字は、単位が合わないので外す */o.u=2;for(const p in o.d)if(/^goods\.(fuel|oil|water|rad)\.(base|full)$|^job\.(small|liquid|rad)\.1$/.test(p))delete o.d[p];try{localStorage.setItem(PXE.key,JSON.stringify(o));}catch(e){}}return o;}catch(e){return{try:0,d:{}};}},
  // 名札（例 goods.veg.base）の数を読む・書く。今ある数だけを変えられる
  at:(p,v)=>{const a=p.split('.');let o=PX;for(let i=0;i<a.length-1;i++){if(!o||!Object.prototype.hasOwnProperty.call(o,a[i]))return undefined;o=o[a[i]];}const k=a[a.length-1];if(!o||typeof o[k]!=='number')return undefined;if(v!==undefined&&typeof v==='number'&&isFinite(v)&&v>=0)o[k]=v;return o[k];}};
 {const E=PXE.read();if(E.try&&typeof document!=='undefined'&&!window.PXPAGE){for(const p in E.d)PXE.at(p,E.d[p]);PXE.on=Object.keys(E.d).length>0;}}
 /* ---- ゲームに渡す ---- */
+if(typeof ITEMS!=='undefined'){for(const k in PX.ore)if(ITEMS[k])ITEMS[k].cargo.mul=PX.ore[k].t;for(const k in ITEMS){const d=ITEMS[k];if(d.bc==='hopper')d.cargo.mul=Math.round(PX.mineX.hop*d.w*d.d*d.cargo.h/38.4);}calcStats();} // 起動の組み立ては、この表を読む前に済んでいるので、積める量を計算し直す
 if(typeof PRICE!=='undefined'){for(const k in PX.goods){PRICE[k]=PX.goods[k].base;PX.towns.forEach((c,i)=>{(CITYMUL[c]=CITYMUL[c]||{})[k]=PX.goods[k].m[i];});}
  for(const c of PX.towns)delete CITYMUL[c].all;for(const k in PX.eng)if(ENGINES[k])ENGINES[k].price=PX.eng[k][1];Object.assign(TIERPRICE,PX.tier);}

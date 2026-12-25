@@ -21,7 +21,7 @@ const foWat=()=>['water','lake'].find(k=>(INV[k]||0)>=.0005);
 // 買った・もらった分は、新しい物として混ぜる（新しさ v・m・d は 1＝新しい、0＝傷んだ）
 function foMix(P){const V=INV.veg||0,M=INV.meat||0,D=INV.dish||0;if(D>P.pd+1e-6)P.d=(P.d*P.pd+(D-P.pd))/D;P.pd=D;if(V>P.pv+1e-6){const a=V-P.pv;P.v=(P.v*P.pv+a)/V;P.vd=(P.vd*P.pv+(P.new||FOODT.vegDays)*a)/V;}if(M>P.pm+1e-6)P.m=(P.m*P.pm+(M-P.pm))/M;P.pv=V;P.pm=M;}
 // 冷やすには燃料を使う（値段は js/price.js の cost.cold・freeze）。燃料のエンジンがない車両は、蓄電池や原子炉の電気で冷やす
-const foPow=()=>engList().some(e=>ENGINES[e.t]&&ENGINES[e.t].fuel==='fuel'),foOn=()=>!foPow()||(INV.fuel||0)>0;
+const foPow=()=>engList().some(e=>ENGINES[e.t]&&ENGINES[e.t].fuel==='fuel'),foOn=()=>(!foPow()||(INV.fuel||0)>0)&&!(typeof POW!=='undefined'&&POW.off.cold); // POW＝電気不足（js/fuel.js）
 // 肉・合わせ料理は冷凍庫・冷蔵庫の順に入れ、残りの冷蔵庫に作物を入れる。1日に傷む割合と、冷やす費用（1日のCr）を返す
 function foRot(P){const V=INV.veg||0,M=INV.meat||0,Q=INV.dish||0,D=FOODT.meatDays,E=FOODT.dishDays,on=foOn(),F=on?foSum(FOODT.freeze):0,C=on?foSum(FOODT.cold):0;
   const fm=Math.min(M,F),fq=Math.min(Q,F-fm),cm=Math.min(M-fm,C),cq=Math.min(Q-fq,C-cm),cv=Math.min(V,C-cm-cq);

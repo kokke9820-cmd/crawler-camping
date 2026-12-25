@@ -47,8 +47,8 @@ vec3 wallMat(vec3 a,int m,vec3 nl,float d,out vec3 dn){dn=vec3(0.);float up=nl.y
       float gone=step(.978,b.w)*wl;a=mix(a,vec3(.075,.065,.06)*(1.+F.g),gone*k*.9);a*=1.-(m==5?.55:.40)*b.x*k*(.45+.8*smoothstep(.35,.65,M.g));a*=1.+.20*k*(smoothstep(.03,.05,b.z)-smoothstep(.06,.10,b.z));}
     float ru=smoothstep(.50,.72,s2*.55+M.b*.45+.10*b.x)*wl;a=mix(a,vec3(.40,.21,.11)*(.55+lum*1.1),ru*(m==5?.46:.24)*(.7+.6*(F.r-.5)));float ch=smoothstep(.60,.66,F.b*.7+G.r*.3);a=mix(a,a*1.35+.03,ch*.35*wl);rl=.7;}
   else{ // 土：うねった厚い層と、上から下へ枝分かれしながら細る雨の溝。まっすぐな縦じまにしない
-    float w=q.y+2.6*(M.r-.5)+.9*(F.g-.5),ly=texture(uN2,vec2(w/23.,q.x/260.)).a,t=fract(w/2.9+.25*M.a);vec2 u=vec2(q.x+3.2*(texture(uN1,q/29.).b-.5)*2.+1.1*(F.r-.5)*2.,q.y);float g1=texture(uN1,vec2(u.x/31.,u.y/83.)).r,g2=texture(uN1,vec2(u.x/11.+.4,u.y/29.)).b;rl=.12;k=1.-smoothstep(.2,1.,px);
-    float gl=smoothstep(.40,.62,g1*.62+g2*.38);a*=1.+(ly-.5)*.34*wl;a*=1.-.20*k*wl*smoothstep(.4,.62,M.b)*(1.-smoothstep(.02,.12,min(t,1.-t)));a*=mix(1.,.72+.42*gl,wl*.8);a*=1.+(M.g-.5)*.34;a*=1.+(F.r-.5)*.36+(G.g-.5)*.40;a=mix(a,dst,smoothstep(.55,.75,gl*.5+F.a*.5)*.25*wl);dn+=vec3(F.r-.5,0.,F.b-.5)*.7+vec3(G.r-.5,0.,G.b-.5)*.7+vec3(e.x,0.,e.y)*(g2-.5)*.9*wl;}
+    vec3 a0=a;/* 番号の端数（7.6 など）で、むらを弱くする */float w=q.y+2.6*(M.r-.5)+.9*(F.g-.5),ly=texture(uN2,vec2(w/23.,q.x/260.)).a,t=fract(w/2.9+.25*M.a);vec2 u=vec2(q.x+3.2*(texture(uN1,q/29.).b-.5)*2.+1.1*(F.r-.5)*2.,q.y);float g1=texture(uN1,vec2(u.x/31.,u.y/83.)).r,g2=texture(uN1,vec2(u.x/11.+.4,u.y/29.)).b;rl=.12;k=1.-smoothstep(.2,1.,px);
+    float gl=smoothstep(.40,.62,g1*.62+g2*.38);a*=1.+(ly-.5)*.34*wl;a*=1.-.20*k*wl*smoothstep(.4,.62,M.b)*(1.-smoothstep(.02,.12,min(t,1.-t)));a*=mix(1.,.72+.42*gl,wl*.8);a*=1.+(M.g-.5)*.34;a*=1.+(F.r-.5)*.36+(G.g-.5)*.40;a=mix(a,dst,smoothstep(.55,.75,gl*.5+F.a*.5)*.25*wl);dn+=vec3(F.r-.5,0.,F.b-.5)*.7+vec3(G.r-.5,0.,G.b-.5)*.7+vec3(e.x,0.,e.y)*(g2-.5)*.9*wl;a=mix(a,a0*.97,clamp((8.-(vTx.y-.34)*50.)*1.5,0.,.62));}
   // 雨だれ・大きなむら・上の面の砂
   a*=1.+(M.a-.5)*.30+(F.a-.5)*.16;a*=mix(1.,(.80+.36*st)*(.90+.2*s2),wl*rl);a=mix(a,dst,clamp(smoothstep(.45,.95,up)*(.30+.55*smoothstep(.35,.7,M.r)),0.,1.)*.75);
   vec3 T=fl>.5?vec3(1.,0.,0.):vec3(e.x,0.,e.y),B=fl>.5?vec3(0.,0.,1.):vec3(0.,1.,0.);float kb=1.-smoothstep(30.,140.,d);
@@ -56,9 +56,9 @@ vec3 wallMat(vec3 a,int m,vec3 nl,float d,out vec3 dn){dn=vec3(0.);float up=nl.y
 uniform vec3 uShC,uShA,uShD,uShB; // ハルシャの船の軸：C・A＝曲がる前の点と向き、D・B＝曲がった後
 vec3 shipMat(vec3 a,int m,vec3 nl,float d,out vec3 dn){dn=vec3(0.);float up=nl.y,wl=1.-smoothstep(.5,.9,abs(up)),lum=dot(a,vec3(.333));vec3 w=abs(nl);
   vec2 q;if(m==9){float s=dot(vLoc-uShC,uShA);s=mix(s,270.+dot(vLoc-uShD,uShB),smoothstep(0.,270.,s));q=vec2(s,(vTx.x-256.)*1.6);}else q=w.y>.7?vLoc.xz-uOrg:w.x>w.z?vLoc.zy-vec2(uOrg.y,0.):vLoc.xy-vec2(uOrg.x,0.);
-  vec2 dx=dFdx(q),dy=dFdy(q);float px=max(length(dx),length(dy));vec4 M=texture(uN1,q/67.),B=texture(uN1,q/231.+.37),F=texture(uN1,q/11.3),G=texture(uN1,q/2.9+.2);float kn=1.-smoothstep(120.,520.,d),kg=1.-smoothstep(25.,110.,d);vec2 h=vec2(dot(vLoc.xz-uOrg,vec2(.63,.77)),vLoc.y); // だれの横の場所は、面の向きで変えない（丸い筒が木目に見えるため）
-  float s1=texture(uN2,(m==9?vec2(q.x,h.y):h)/vec2(37.,190.)).a,s2=texture(uN2,(m==9?vec2(q.x,h.y):h)/vec2(9.7,71.)+.3).a;vec2 g=vec2(0.);
-  if(m==9){vec2 g1,g2;vec4 b1=wlPan(q,41.,63.,px,g1),b2=wlPan(q+vec2(13.,5.),17.,25.,px,g2);float k1=1.-smoothstep(3.,12.,px),k2=1.-smoothstep(.8,3.2,px);
+  vec2 dx=dFdx(q),dy=dFdy(q);float px=max(length(dx),length(dy));vec2 tq=q;if(m==9&&q.x>700.)tq=w.y>.6?vLoc.xz-uOrg:w.x>w.z?vLoc.zy-vec2(uOrg.y,0.):vLoc.xy-vec2(uOrg.x,0.);/* 頭の先：軸にそう目盛りは1点に集まってすじになるので、平らに写す */vec4 M=texture(uN1,tq/67.),B=texture(uN1,tq/231.+.37),F=texture(uN1,tq/11.3),G=texture(uN1,tq/2.9+.2);float kn=1.-smoothstep(120.,520.,d),kg=1.-smoothstep(25.,110.,d);vec2 h=vec2(dot(vLoc.xz-uOrg,vec2(.63,.77)),vLoc.y); // だれの横の場所は、面の向きで変えない（丸い筒が木目に見えるため）
+  float hw=m==9?1.-.68*smoothstep(150.,340.,q.x):1.;float s1=texture(uN2,(m==9?vec2(q.x,h.y):h)/vec2(37.,190.)).a,s2=texture(uN2,(m==9?vec2(q.x,h.y):h)/vec2(9.7,71.)+.3).a;vec2 g=vec2(0.);
+  if(m==9){vec2 g1,g2;vec4 b1=wlPan(q,41.,63.,px,g1),b2=wlPan(q+vec2(13.,5.),17.,25.,px,g2);float k1=1.-smoothstep(3.,12.,px),k2=1.-smoothstep(.8,3.2,px);float hd=smoothstep(150.,340.,q.x);k1*=1.-.72*max(hd,.7);k2*=1.-.80*max(hd,.8); // 頭（q.x＝船の軸 810m から先）は板割りを消し、筆でぬったようなむらにする（作者のイラスト）
     // 板ごとの色の違い：濃い青・褪せた青・灰青
     a*=1.+((b1.y-.5)*.24*k1+(b2.y-.5)*.10*k2);a=mix(a,a*vec3(.62,.76,.94),step(.78,b1.w)*.62*k1);a=mix(a,vec3(lum)*vec3(.80,1.02,1.26),step(b1.w,.13)*.4*k1);a=mix(a,a*vec3(.72,.82,.94),step(.92,b2.w)*.5*k2);a=mix(a,vec3(lum)*vec3(1.02,1.14,1.26),step(b2.w,.045)*.4*k2);
     float l1=1.-smoothstep(.22,.22+max(px,.12),b1.z),l2=1.-smoothstep(.08,.08+max(px,.08),b2.z);a*=1.-.52*l1*k1*(.5+.8*M.g)-.40*l2*k2*smoothstep(.42,.62,M.g*.6+wh2(floor(b2.yw*37.))*.4);
@@ -67,12 +67,14 @@ vec3 shipMat(vec3 a,int m,vec3 nl,float d,out vec3 dn){dn=vec3(0.);float up=nl.y
     float kr=(1.-smoothstep(.10,.32,px));if(kr>0.){float on=smoothstep(.55,.65,b2.z)*(1.-smoothstep(1.35,1.5,b2.z));vec2 rv=fract(q/1.25)-.5;float r0=length(rv);a*=1.+kr*on*((1.-smoothstep(.13,.20,r0))*.40-(1.-smoothstep(.20,.33,r0))*.26);}
     g=g1*l1*k1+g2*.5*k2*step(b2.z,.6);
     // 白い飛沫のような剥げ
-    float ch=smoothstep(.62,.68,F.b*.62+G.r*.2+M.r*.2);a=mix(a,vec3(.70,.78,.86)*(.5+.7*lum),ch*.5*kn);}
+    float ch=smoothstep(.62,.68,F.b*.62+G.r*.2+M.r*.2);a=mix(a,vec3(.70,.78,.86)*(.5+.7*lum),ch*.5*kn);
+    vec4 P1=texture(uN1,tq/vec2(290.,190.)+.13),P2=texture(uN1,tq/vec2(170.,96.)+.61);float w1=smoothstep(.50,.64,P1.r*.6+P2.g*.4),w2=smoothstep(.52,.66,P1.b*.55+P2.a*.45);a=mix(a,vec3(lum)*vec3(.92,1.14,1.42),w1*.50*hd);a=mix(a,vec3(lum)*vec3(1.10,.86,.70),w2*.40*hd);a=mix(a,a*vec3(.52,.68,.92),smoothstep(.48,.62,P1.g*.6+P2.b*.4)*.70*hd);a*=1.+.16*smoothstep(610.,730.,q.x);}
   // 大きな褪せ・雨だれ・錆・すす
-  a*=1.+(m==9?(B.g-.5)*.62+(M.a-.5)*.30:(B.g-.5)*.30+(F.a-.5)*.34)+(F.g-.5)*.24*kn+(G.g-.5)*.22*kg;a*=mix(1.,.66+.62*s1,wl*(m==9?.75:.12));a*=mix(1.,.80+.40*s2,wl*.7*kn);
+  a*=1.+(m==9?(B.g-.5)*.62+(M.a-.5)*.30:(B.g-.5)*.30+(F.a-.5)*.34)+(F.g-.5)*.24*kn*hw+(G.g-.5)*.22*kg;a*=mix(1.,.66+.62*s1,wl*hw*(m==9?.75:.12));a*=mix(1.,.80+.40*s2,wl*.7*kn*hw);
   float ru=smoothstep(.56,.76,s2*.42+M.b*.38+B.r*.24)*(m==9?.40:.26);a=mix(a,vec3(.34,.20,.13)*(.45+1.1*lum),ru*(.55+.7*F.r)*(.35+.65*wl));
   if(m==9)a=mix(a,vec3(lum)*vec3(.50,.62,.98),smoothstep(.25,-.65,up)*.55);a*=mix(1.,.72+.2*M.g,smoothstep(.05,-.75,up)); // 腹の側の、すすと影
   a=mix(a,vec3(.76,.62,.45)*(.45+.75*lum+.2*F.g),smoothstep(.62,.97,up)*smoothstep(.42,.62,M.r*.6+F.a*.4)*(m==9?.24:.3)); // 背に積もった砂
   float kb=1.-smoothstep(60.,420.,d);vec3 T=normalize(cross(abs(nl.y)>.9?vec3(1.,0.,0.):vec3(0.,1.,0.),nl)),Q=cross(nl,T);if(m==9){T=uShA;Q=normalize(cross(nl,T));}
-  dn+=(T*g.x+Q*g.y)*.55*kb+(T*(M.r-.5)+Q*(M.b-.5))*.34+(T*(F.r-.5)+Q*(F.b-.5))*.42*kn+(T*(G.r-.5)+Q*(G.b-.5))*.4*kg;return max(a,vec3(0.));}
+  if(m==9){float he=smoothstep(470.,570.,q.x);dn+=((T*(M.r-.5)+Q*(M.b-.5))*.55+(T*(F.r-.5)+Q*(F.b-.5))*.5*kn)*he;a*=1.-.22*smoothstep(.5,.72,F.g*.5+M.g*.5)*he;} // 頭の鋼板の、でこぼこした打ち傷
+  dn+=(T*g.x+Q*g.y)*.55*kb+(T*(M.r-.5)+Q*(M.b-.5))*.34+(T*(F.r-.5)+Q*(F.b-.5))*.42*kn*hw+(T*(G.r-.5)+Q*(G.b-.5))*.4*kg;return max(a,vec3(0.));}
 `;

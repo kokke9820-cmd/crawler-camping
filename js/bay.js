@@ -13,7 +13,7 @@ const BAYS={
     rear:{end:['weld','store'],mid:['engine2','work','drums']},front:{door:1,end:['store','gas'],mid:['parts']}}};
 const BAY={k:'',nk:'',f:0,m:null,g:[],a:[],t:0};
 let BAYC=null,BAYCT=-1e9;// 旅では、街に止まっている間だけ出す。街かどうかは0.3秒ごとに調べる
-function bayPlace(){if(BUILDMODE)return BAYS.free;const t=performance.now();if(t-BAYCT>300){BAYCT=t;let c=null;try{c=cityAt(VEH.x,VEH.z);}catch(e){}BAYC=c?BAYS.free:null;}return BAYC;}
+function bayPlace(){if(BUILDMODE)return BAYS.free;const t=performance.now();if(t-BAYCT>300){BAYCT=t;let c=null;try{c=cityAt(VEH.x,VEH.z)||typeof baGar==="function"&&baGar();/* 自分の格納庫も（js/base-park.js） */}catch(e){}BAYC=c?BAYS.free:null;}return BAYC;}
 const bayOn=()=>!!(gl&&!DRIVE.on&&!THUMBING&&!(PERF.on&&PERF.n>1)/* 重さの試験で何台も並べるときは荒野 */&&bayPlace());
 
 /* ---- 部屋だけの軽い描き方 ----

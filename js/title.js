@@ -48,7 +48,7 @@ const TFONTUSE=0;
   $('tRetry').onclick=()=>location.reload();
   if(get('crawlerNoTitle')==='1'||Q.get('start')==='1'){run();return;} // 同じタブで開き直したときは、そのまま読み込む
   /* ---- タイトル ---- */
-  const go=(mode,ng)=>{if(going)return;put('crawlerNoTitle','1');put('crawlerMode',mode);if(ng)put('crawlerNewGame',ng);run();};
+  const go=(mode,ng)=>{if(going)return;put('crawlerNoTitle','1');put('crawlerMode',mode);try{for(const k of['crawlerTownEdit','crawlerModCity','crawlerModPick','crawlerModFrom','crawlerModEdit'])sessionStorage.removeItem(k);}catch(e){}/* 街に置く画面の印（js/town-edit.js）を残さない */if(ng)put('crawlerNewGame',ng);run();};
   // 旅の絵札（js/card.js が、遊んでいる間に残す）：車両の絵と街の名前。上半分が色、下半分が透けぐあいの1枚の絵
   const J=k=>{try{return JSON.parse(localStorage.getItem(k)||'null');}catch(e){return null;}};
   const paint=(src,host,sun)=>new Promise(r=>{const im=new Image();im.onerror=()=>r(null);im.onload=()=>{const w=im.width,h=im.height>>1,c=document.createElement('canvas');if(!w||!h)return r(null);c.width=w;c.height=h;const g=c.getContext('2d');

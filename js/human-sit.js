@@ -51,9 +51,10 @@ function hmSitPose(o,p,s){const b=HM.b,P=o.P,J=k=>b.J(P,k),Z=hmSitSize(o),hip=J(
    r['upperleg01.'+e]={to:E,at:'lowerleg01.'+e,tw:0};r['lowerleg01.'+e]={to:dn.map((v,i)=>v*dl-E[i]),at:'foot.'+e,tw:0};r['foot.'+e]={abs:[0,0,0]};for(let i=0;i<3;i++){K[i]=H[i]+E[i];}const ax2=hvN(E);for(let i=0;i<3;i++)ax[i]=ax2[i];up=hvN([0-ax[0]*ax[1],1-ax[1]*ax[1],-ax[2]*ax[1]]);}
   if(Rd&&Rd.grip){const g=Rd.grip[m>0?0:1];G=[m*g[0],g[1]+.035,g[2]-.075];hd=hvN([.12*m,-.10,1]);pn=[0,-1,0];up=[0,1,0];pole=[.7*m,-.7,-.4];}
   else if(A&&A.f>.05&&Math.abs(A.s-Math.abs(S[0]))<.22){G=[m*A.s,A.h+.034,Math.min(A.f-.07,S[2]+Math.sqrt(Math.max(.01,(U+Fo)**2*.9-(S[1]-A.h)**2)))];hd=hvN([-.10*m,-.06,1]);pn=[0,-1,0];up=[0,1,0];pole=[.35*m,-.8,-.5];}
+  else if(s&&s.bath){G=[.20*m,.10,H[2]+.24];hd=hvN([-.25*m,-.05,1]);pn=[0,-1,0];up=[0,1,0];}/* 湯の中：手を底のほうへ沈める */
   else{G=thigh(.62);G[0]+=.012*m;hd=hvN([ax[0]-.22*m,ax[1]-.10,ax[2]]);pn=up.map(v=>-v);}
   // 肩から手首まで届く所に
-  let d=G.map((v,i)=>v-S[i]),l=Math.hypot(...d),mx=(U+Fo)*.985;if(l>mx){if(!(A&&A.f>.05)&&!(Rd&&Rd.grip)){for(let t=.6;t>.2&&l>mx;t-=.03){G=thigh(t);G[0]+=.012*m;d=G.map((v,i)=>v-S[i]);l=Math.hypot(...d);}}if(l>mx){d=d.map(v=>v*mx/l);l=mx;}}
+  let d=G.map((v,i)=>v-S[i]),l=Math.hypot(...d),mx=(U+Fo)*.985;if(l>mx){if(!(A&&A.f>.05)&&!(Rd&&Rd.grip)&&!(s&&s.bath)){for(let t=.6;t>.2&&l>mx;t-=.03){G=thigh(t);G[0]+=.012*m;d=G.map((v,i)=>v-S[i]);l=Math.hypot(...d);}}if(l>mx){d=d.map(v=>v*mx/l);l=mx;}}
   const a=(U*U-Fo*Fo+l*l)/(2*l),h=Math.sqrt(Math.max(0,U*U-a*a)),dn=d.map(v=>v/l),k=hvD(pole,dn),pl=hvN(pole.map((v,i)=>v-dn[i]*k)),E=dn.map((v,i)=>v*a+pl[i]*h);
   r['clavicle.'+e]=[0,0,-2*m];r['upperarm01.'+e]={to:E,at:'lowerarm01.'+e,tw:0};r['lowerarm01.'+e]={to:d.map((v,i)=>v-E[i]),at:'wrist.'+e,tw:0};
   // 手のひらを下へ向ける。ひねりの半分は前腕で受ける
@@ -62,4 +63,8 @@ function hmSitPose(o,p,s){const b=HM.b,P=o.P,J=k=>b.J(P,k),Z=hmSitSize(o),hip=J(
   {const C=Math.cos(tw),Q=Math.sin(tw),I=1-C,[x,y,zz]=fa,X=[C+x*x*I,x*y*I-zz*Q,x*zz*I+y*Q,y*x*I+zz*Q,C+y*y*I,y*zz*I-x*Q,zz*x*I-y*Q,zz*y*I+x*Q,C+zz*zz*I],o2=[];for(let i=0;i<3;i++)for(let j=0;j<3;j++)o2.push(X[i*3]*R[j]+X[i*3+1]*R[3+j]+X[i*3+2]*R[6+j]);r['lowerarm02.'+e]={mat:o2};}
   for(let i=1;i<=5;i++)for(let j=1;j<=3;j++)if(i>1||j>1)r[`finger${i}-${j}.${e}`]={i,j,sp:.45,curl:A&&A.f>.05?[0,10,18,14][j]*(i===1?.4:1):[0,6,14,10][j]*(i===1?.4:1),m,thumb:i===1};}
  b.fk(P,r,mv,o.B);}
-{const _h=hmSeat;hmSeat=function(cr){return cyRideAt(cr,_h(cr));};} // またがる席の、手と足の場所
+// 大浴場（作者の指示 2026-12-24「服を脱いで三人までの制限にしてお互い中心に向き合うように」）：湯の底に腰を下ろし、湯船の真ん中を向く。湯の面は水の板なので、座面としては調べない
+const hmBathOf=cr=>{if(cr.pose!=='sit'||!cr.res)return null;const id=cr.res.split(':')[0],o=items.find(q=>String(q.id)===id);return o&&o.t==='bigbath'?o:null;};
+function hmBathSeat(cr,o){const [wx0,wz0]=g2w(cr.px,cr.pz),k=o.sc||1,a=-(o.ry||0)*Math.PI/180,c=Math.cos(a),s=Math.sin(a),ic=g2w(...l2g(o,1.5,1.5)),at=(x,z)=>{const u=(x-ic[0])*k,v=(z-ic[1])*k;return[ic[0]+u*c-v*s+(o.ox||0),ic[1]+u*s+v*c+(o.oz||0)];},p=at(wx0,wz0),m=at(...g2w(...l2g(o,1.5,1.6))),d=Math.hypot(m[0]-p[0],m[1]-p[1])||1;
+ return{ok:1,bath:1,dx:(m[0]-p[0])/d,dz:(m[1]-p[1])/d,h0:cr.py*k+(o.oy||0),ox:p[0]-wx0,oz:p[1]-wz0,ef:.9,eb:.3,B:[[.14,.20],[.22,.215],[.30,.23],[.38,.245],[.46,.26]],al:null,ar:null,ride:{foot:[[.13,-.03,.97],[.13,-.03,.97]]}}/* 脚は湯の底へ伸ばす */;}
+{const _h=hmSeat;hmSeat=function(cr){const g=bgSeatAt(cr);if(g)return g;const o=hmBathOf(cr);return o?hmBathSeat(cr,o):cyRideAt(cr,_h(cr));};} // またがる席の、手と足の場所

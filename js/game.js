@@ -2,6 +2,13 @@
 /* 共通（描画・乗組員・運転・都市・依頼・始まり・キー操作・ループ）
    このゲームの JavaScript は js/ の中の7つのファイルに分かれていて、index.html が決まった順に読み込む（順番を変えると動かなくなる）。 */
 // 積荷の中身（資源ごと）
+/* 前の保存データを、実物に合わせた量に直す（2026-12-24。1度だけ。印は crawlerUnit）：液体と燃料は10分の1、放射性物質は3分の1。値段が同じだけ上がったので、値打ちはほぼ変わらない */
+try{if(localStorage.getItem('crawlerUnit')!=='2'){const K={fuel:.1,oil:.1,water:.1,lake:.1,dirty:.1,salt:.1,rad:1/3},rd=v=>Math.round(v*1e4)/1e4,ed=(k,f)=>{const o=JSON.parse(localStorage.getItem(k)||'null');if(o){f(o);localStorage.setItem(k,JSON.stringify(o));}};
+  ed('crawlerInv',o=>{if(o.drink==null&&o.water!=null)o.drink=Math.min(56,Math.round(o.water*240)/10);for(const k in K)if(o[k]!=null)o[k]=rd(/^(water|lake|dirty|salt)$/.test(k)?Math.max(Math.min(o[k],.6),o[k]*K[k]):o[k]*K[k]);});
+  if(!BUILDMODE){ed('crawlerJobs',o=>{for(const j of o.active||[]){const m=j.type==='supply'?K[j.res]:j.type==='deliver'?{liquid:.1,rad:1/3}[j.size]:0;if(m)j.amt=Math.max(.1,Math.round(j.amt*m*10)/10);}});ed('crawlerEco',o=>{for(const c in o.sold||{})for(const k in o.sold[c])if(K[k])o.sold[c][k][0]*=K[k];});}
+  localStorage.setItem('crawlerUnit','2');}}catch(e){}
+// 量の書き方：液体と燃料は1kLより少なければL。qtyMin＝これより少ない残りは無いものとする、qtyStep＝1回に売り買いする量
+const qtyS=(k,v)=>RES[k].unit!=='kL'?Math.round(v*10)/10+RES[k].unit:v<.9995?Math.round(v*1000)+'L':(v<9.95?Math.round(v*100)/100:Math.round(v*10)/10)+'kL',qtyMin=k=>RES[k]&&RES[k].unit==='kL'?.005:.05,qtyStep=k=>RES[k].unit==='kL'?.1:1;
 let INV={};try{INV=JSON.parse(localStorage.getItem('crawlerInv')||'{}')||{};}catch(e){INV={};}
 const saveInv=()=>{try{localStorage.setItem('crawlerInv',JSON.stringify(INV));}catch(e){}};
 /* ================= カメラと描画 ================= */
@@ -298,8 +305,10 @@ for(const [j,ks] of [['scout',['radarcon','weather','cctv']],['mech',['enginemon
 const JOBK=Object.keys(JOBS);
 RES.food={name:'保存食',tier:0,unit:'食',food:1,col:'#d8a860'};PRICE.food=3;
 // 水の種類（作者の指示 2026-12-24）：飲めるのは飲料水だけ。ほかは浄化してから飲む。飲料水だけ数える単位がL、ほかはkL
-RES.water.name='ただの水';RES.drink={name:'飲料水',tier:0,unit:'L',food:1,col:'#bfe8ff'};RES.lake={name:'湖の水',tier:0,unit:'kL',liquid:1,col:'#4f8fa0'};RES.dirty={name:'汚れた井戸水',tier:0,unit:'kL',liquid:1,col:'#8a8a4a'};RES.salt={name:'塩湖の水',tier:0,unit:'kL',liquid:1,col:'#c8d0d0'};PRICE.drink=3;
-RES.veg={name:'作物',tier:0,unit:'食',food:1,col:'#7fb050'};RES.meat={name:'生肉',tier:0,unit:'食',food:1,col:'#c0605a'};RES.jerky={name:'干し肉',tier:0,unit:'食',food:1,col:'#8a4a34'};RES.dish={name:'合わせ料理',tier:0,unit:'食',food:1,col:'#e0a050'};RES.shio={name:'塩',tier:0,unit:'kg',food:1,col:'#e8e8e4'}; // 働きは js/food.js、値段は js/price.js
+RES.water.name='ただの水';RES.drink={name:'飲料水',tier:0,unit:'L',food:1,col:'#bfe8ff'};RES.lake={name:'湖の水',tier:0,unit:'kL',liquid:1,col:'#4f8fa0'};RES.dirty={name:'汚れた井戸水',tier:0,unit:'kL',liquid:1,col:'#8a8a4a'};RES.salt={name:'塩湖の水',tier:0,unit:'kL',liquid:1,col:'#c8d0d0'};PRICE.drink=3;RES.mat={name:'建材',tier:0,unit:'t',parts:1,col:'#b89a70'};PRICE.mat=150;/* 荒野の基地に使う（js/base-house.js） */
+RES.veg={name:'作物',tier:0,unit:'食',food:1,col:'#7fb050'};RES.meat={name:'生肉',tier:0,unit:'食',food:1,col:'#c0605a'};RES.jerky={name:'干し肉',tier:0,unit:'食',food:1,col:'#8a4a34'};RES.dish={name:'合わせ料理',tier:0,unit:'食',food:1,col:'#e0a050'};RES.shio={name:'塩',tier:0,unit:'kg',food:1,col:'#e8e8e4'};
+// インゴット（作者の指示 2026-12-24）：積む場所は鉱石と同じ箱。溶かすと必ず軽くなるので、あふれない
+for(const [k,n,c] of [['Iron','鉄インゴット','#9a9ea2'],['Copper','銅インゴット','#d98a55'],['Silver','銀インゴット','#dfe4e6'],['Alloy','合金インゴット','#8ea0ae'],['Rare','レアメタルのインゴット','#b39ccc']])RES['ing'+k]={name:n,tier:9,unit:'t',ing:1,col:c}; // 働きは js/food.js、値段は js/price.js
 Object.assign(CITYMUL['塩湖のケル'],{food:0.8});Object.assign(CITYMUL['鉄塔市ヴァラ'],{food:1.3});
 const CREWCOL=['#e0884a','#4a8ae0','#7ab04a','#c06ab0','#d0b040','#40b0b0','#b05a5a','#8a7ae0','#5ac080','#e06a8a','#a0a0a0','#c08a50'];
 const NAMES=['アキ','ボルド','カイ','ダリア','エン','フェイ','ガロ','ハナ','イオ','ジン','ケイ','ルカ','マオ','ニナ','オルガ','ピコ','リン','サヤ','トーマ','ウル','ヴェラ','ヨナ','ザック','セン','ミロ','ノア'];
@@ -322,7 +331,7 @@ function crewEff(c,job){return(0.6+0.2*skillLv(c,job))*(hasFurn(job)?1:0.5)*work
 function jobE(job){let e=0;for(const c of crew)if(c.job===job)e+=crewEff(c,job);return Math.min(2.5,e);}
 // ---- 食料・水の入れ物 ----
 function foodCap(){let n=30;for(const o of items){if(o.t==='fridge')n+=80;else if(o.t==='shelf')n+=50;else if(o.t==='cargo')n+=100;else if(o.t==='crates')n+=30;else if(o.t==='pantry')n+=60;else if(o.t==='freezer')n+=120;else if(o.t==='cooler')n+=20;}return n;}
-const waterExtra=()=>0.3+items.filter(o=>o.t==='tank').length*2;
+const waterExtra=()=>CAPX.hull+items.filter(o=>o.t==='tank').length*CAPX.wtank;
 // 1人1日：保存食1食分・水0.03kL。栽培棚1つで1日0.6食分（栽培係がいると増える）
 // 飲料水：1人1日1.2L（作者の指示 2026-12-24）。入れ物は、もつ日数が前（1日50L）と変わらない大きさ。栽培棚・鶏小屋・温室は、ただの水（なければ湖の水）を使う(kL)
 const DRINK_DAY=1.2,WATER_FARM={rack:.002,coop:.002,greenhouse:.005};
@@ -331,9 +340,7 @@ const LIFE={t:0,foodDays:0,waterDays:0,msg:''};
 // 食べる（js/food.js が、作物・肉・保存食を選んで食べる形に置き換える）。足りたら true
 let eatFood=(need,h)=>{const ok=(INV.food||0)>=need;INV.food=Math.max(0,(INV.food||0)-need);return ok;};
 function lifeTick(h){if(h<=0||!crew.length)return;{const f=farmUse()*h/24;if(f>0){const k=(INV.water||0)>=f?'water':'lake';if((INV[k]||0)>=f){INV[k]-=f;LIFE.dry=0;}else LIFE.dry=1;}else LIFE.dry=0;}const n=crew.length,cookE=jobE('cook'),docE=jobE('doc');
-  const cnt=t=>items.filter(o=>o.t===t).length;const refs=cnt('refinery');
-  // 精製装置：原油0.25kLから燃料0.2kLを1時間に作る。浄水器：js/econ.js の purify。作物・鶏小屋・料理：js/food.js
-  if(refs&&(INV.oil||0)>0.001){const room=Math.max(0,fuelCap()-(INV.fuel||0));const use=Math.min(INV.oil,refs*0.25*h,room/0.8);if(use>0){INV.oil-=use;INV.fuel=(INV.fuel||0)+use*0.8;if(INV.oil<0.001)delete INV.oil;}}
+  const cnt=t=>items.filter(o=>o.t===t).length;
   const fNeed=n*(1-0.12*Math.min(2,cookE))*h/24,wNeed=drinkUse()*h/24;
   const fOk=eatFood(fNeed,h),wOk=(INV.drink||0)>=wNeed;
   INV.drink=Math.max(0,(INV.drink||0)-wNeed);
@@ -495,7 +502,7 @@ function crewParts(cr,out){const L=lookOf(cr);const [wx,wz]=g2w(cr.px,cr.pz);con
   cr._head=[wx,y0+(cr.pose==='sleep'?0.5:(cr.pose==='sit'?1.05:1.7)),wz];}
 // 低い部屋の乗組員（作者が3Bを選択）：2.1〜1.5m はかがみ、1.2m ははう。下がった屋根の上では下げて描く
 const CRLOW=[null,{th:16,kl:0.96,sp:0.85},{th:34,kl:0.8,sp:0.7},{th:50,kl:0.62,sp:0.55},{th:74,kl:0.5,sp:0.35}];
-function crewLow(cr){const k=crewLv(cr),i=Math.floor(cr.px),j=Math.floor(cr.pz);const o={th:0,kl:1,dy:0,sp:1};if(!RHT.some(m=>m.size))return o;
+function crewLow(cr){const k=crewLv(cr),i=Math.floor(cr.px),j=Math.floor(cr.pz);const o={th:0,kl:1,dy:0,sp:1};if(!RHT.some(m=>m.size)&&!bgOn())return o;
   if(isRoom(k,i,j)){const n=rhI(k,i,j);if(n&&cr.pose!=='sleep'&&cr.pose!=='climb'){const c=CRLOW[n];if(cr.pose==='sit'){o.th=[0,0,0,14,38][n];o.dy=-(cr.py||0)*(1-Math.min(1,(RHS[n]-0.05)/2.4));}else{o.th=c.th;o.kl=c.kl;}o.sp=c.sp;}}
   else o.dy=-roofDrop(k,i,j);return o;}
 // 腰（0.84m）から上を前へ傾け、脚を縮める（前は +x）
@@ -738,9 +745,9 @@ vec3 landCol(vec3 n,float vk){float d=distance(vWorld,uEye);vec3 c;vec3 nl=norma
       float sk=mix(texture(uN2,vec2(vLoc.x/30.,vLoc.y/90.)).a,texture(uN2,vec2(vLoc.z/30.,vLoc.y/90.)).a,step(w.z,w.x)),wall=1.-smoothstep(.5,.8,nl.y);
       a*=1.+(((M.g-.5)*.46+(M.a-.5)*.24)*k1*(1.-.62*uHs)+(F.b-.5)*.34*k0*(1.-.35*uHs))*uTn[3].w;a*=mix(1.,.74+.5*sk,wall*(.35+.65*k1)*(.8-.42*uHs));
       a=mix(a,vec3(.74,.60,.44)*(.8+.4*M.r),smoothstep(.65,.95,nl.y)*smoothstep(.45,.7,M.a)*.38*k1*(1.-smoothstep(.98,1.12,a.b/max(a.r,.01))));
-      // 鉱石の筋（stSeam）：vTx.x＝鉱石の種類（1 鉄・2 銅・3 銀）。ふちはざらざらに崩し、中は母岩と鉱石のまだら
+      // 鉱石の筋（stSeam）：vTx.x＝鉱石の種類（1 鉄・2 銅・3 銀・4 石炭）。ふちはざらざらに崩し、中は母岩と鉱石のまだら
       float ob=0.;if(vTx.x>.5&&abs(vTx.y)<.1){float s=(vk-.11)/.23*24.-12.+(M.g-.5)*3.6+(M.b-.5)*1.8+(F.b-.5)*1.5*k0;s*=mix(.45,2.6,smoothstep(.3,.7,texture(uN1,vec2(vLoc.x+vLoc.y*.6,vLoc.z-vLoc.y*.6)/47.).g));/* 太い所・細い所・途切れる所 */float e=abs(s);ob=1.-smoothstep(.55,1.15,e);float pt=smoothstep(.36,.56,F.r*.55*k0+M.r*(1.-.55*k0)),ty=vTx.x;
-        vec3 lo=ty<1.5?vec3(.33,.13,.075):ty<2.5?vec3(.13,.23,.19):vec3(.36,.36,.38),hi=ty<1.5?vec3(.66,.35,.18):ty<2.5?vec3(.36,.50,.40):vec3(.86,.85,.82);
+        vec3 lo=ty<1.5?vec3(.33,.13,.075):ty<2.5?vec3(.13,.23,.19):ty<3.5?vec3(.36,.36,.38):vec3(.030,.029,.034),hi=ty<1.5?vec3(.66,.35,.18):ty<2.5?vec3(.36,.50,.40):ty<3.5?vec3(.86,.85,.82):vec3(.12,.12,.14);
         a=mix(a,a*vec3(.62,.54,.50),(1.-smoothstep(.9,3.2,e))*.8);a=mix(a,mix(a*.72,mix(lo,hi,clamp(F.g*.7+M.a*.5-.1,0.,1.)),.25+.75*pt),ob);ob*=pt;}
       vec3 q=normalize(n+mat3(uModel)*(vec3(M.r-.5,M.g-.5,M.a-.5)*.5*k1+vec3(F.b-.5,F.r-.5,F.g-.5)*.5*k0)*.6/max(.3,length(uModel[0].xyz)));
       c=landLit(a,n,q,vWorld,d,ao);if(ob>.01&&vTx.x!=2.)c+=uSC*ob*pow(max(dot(reflect(-normalize(uEye-vWorld),q),uSun),0.),22.)*.22*landSh(vWorld,n)*step(.001,dot(n,uSun));}}
@@ -1332,10 +1339,11 @@ function driveInput(){let t=0,s=0;if(CITYUI.open)return[0,0];const k=x=>DPAD.has
 // 時間の速さ（×1・×4・×15）に合わせて移動も速くする。速すぎて岩を通り抜けないよう細かく分けて進める
 const DRIVE_TEST=2.2; // 試験用：移動を速めにする倍率
 function driveUpdate(dt){if(!DRIVE.on)return;siteTick(dt*GAMESPEED()/60,timeScale?dt:0);const tot=dt*(typeof timeScale!=='undefined'?timeScale:1);const n=Math.max(1,Math.ceil(tot/0.05),Math.min(40,Math.ceil(Math.abs(VEH.v||0)*tot/4)));/* 速いときは細かく分けて、岩をすり抜けないようにする */for(let q=0;q<n;q++)driveStep(tot/n,q===n-1);}
+let mvBurn=()=>{}; // 走った分の燃料。中身は js/drive.js が入れる
 function driveStep(dt,last){const [t0,s0]=driveInput();let t=t0,s=s0,q0=lwInput();DEP.busy=false;if((t0||s0||q0)&&(DEP.v>0.02||DEP.dig||DEP.arms)){for(const G of Object.values(DEP.g))G.on=false;if(DEP.dig||DEP.arms){DEP.dig=false;DEP.arms=false;funcRender();}if(DEP.v>0.02){t=0;s=0;q0=0;DEP.busy=true;}}
   const st=SURF[surfAt(VEH.x,VEH.z)];const [fx,fz]=fwdW();
   const L2=L/2,gF=groundH(VEH.x+fx*L2,VEH.z+fz*L2),gB=groundH(VEH.x-fx*L2,VEH.z-fz*L2);const grade=(gF-gB)/L;
-  if(last||VEH._rg==null)VEH._rg=mvRough(VEH.x,VEH.z);const mv=mvDrive(t,grade,VEH._rg,surfAt(VEH.x,VEH.z)),vmax=mv.vmax*TN.drvV;burnFuel(Math.abs(VEH.v)*dt/1000*mv.fuel,0); // 走りの仕組み（js/drive.js）
+  if(last||VEH._rg==null)VEH._rg=mvRough(VEH.x,VEH.z);const mv=mvDrive(t,grade,VEH._rg,surfAt(VEH.x,VEH.z)),vmax=mv.vmax*TN.drvV;mvBurn(Math.abs(VEH.v)*dt,VEH.v,VEH._mv.d,VEH._rg,surfAt(VEH.x,VEH.z)); // 走りの仕組み（js/drive.js）
   if(VEH.tip){t=0;s=0;}
   const br=!TC.on&&HELD.has('brake')&&!CITYUI.open;if(br)t=0; // ブレーキ（スペース）
   const tgt=t>=0?t*vmax:t*vmax*0.45;{const spdUp=Math.abs(tgt)>Math.abs(VEH.v)&&tgt*VEH.v>=0,a=(spdUp?mv.acc*TN.drvA:mv.dec*TN.drvB*(br?TN.drvK:1))*dt;VEH.v+=clamp(tgt-VEH.v,-a,a);}
@@ -1454,7 +1462,7 @@ const invSum=f=>Object.entries(INV).reduce((a,[k,v])=>a+(f(RES[k])?v:0),0);
 
 // 近くの都市での買い取り値（資源の場所に居るとき）
 function cityPrices(s){const ks=s.yields?Object.keys(s.yields):[s.res];return `<br><span style="font-size:12px;color:var(--dim)">売値の目安：${ks.map(k=>RES[k].name+' '+PRICE[k]+'Cr/'+RES[k].unit).join('・')}</span>`;}
-function cityHud(){const c=cityAt(VEH.x,VEH.z);if(!c)return'';const ks=Object.keys(PRICE);
+function cityHud(){const c=cityAt(VEH.x,VEH.z);if(!c)return'';const ks=Object.keys(PRICE).filter(k=>!RES[k].ing||INV[k]);
   return`<br><span style="font-size:12px;color:#f0d0a0">${c.name}の買値：${ks.map(k=>{const p=priceAt(c.name,k);return RES[k].name+(p==null?' 禁止':' '+p);}).join('・')}（Cr）${Object.keys(INV).length?`<br>積荷を売ると約 ${invValue(c.name).toLocaleString()} Cr`:''}</span>`;}
 function jobHud(){if(!JOBST.active.length)return'';const urg=JOBST.active.filter(j=>j.due).map(j=>j.due-dayNow()).sort((a,b)=>a-b)[0];
   return`<br><span style="font-size:12px;color:#a0e0ff">依頼 ${JOBST.active.length}件${urg!=null?`・急ぎの期限まで${ecDays(urg)}`:''}（地図の緑の輪が届け先）</span>`;}
@@ -1473,7 +1481,7 @@ function funcRender(){const p=document.getElementById('funcp');if(!p||p.style.di
   h+=row('outrig','🦵 アウトリガー（脚を下ろす）',S.outr>0,DEP.g.outrig.on,st(DEP.g.outrig)+'・ドリルとクレーンが安定');
   h+=row('drill','⛏ 掘削ドリル（資源を掘る）',S.drills>0,DEP.g.drill.on,st(DEP.g.drill)+(S.outr?'':'・脚が無いと速さ半分'));
   h+=row('hopper','⇗ コンベア（鉱石の積み下ろし）',S.hoppers>0,DEP.g.hopper.on,st(DEP.g.hopper));
-  h+=row('arms','🦾 建設機械の腕（岩を掘る・砕く）',S.arms>0,DEP.arms,DEP.arms?'掘っています（毎時'+S.armMine+'t）':'止めています');
+  h+=row('arms',S.arms||oreClaw()?'🦾 建設機械と手掘り（岩を掘る・砕く）':'🦾 手掘り（乗組員がつるはしで少しだけ掘る）',S.arms>0||oreClaw()||crew.length>0,DEP.arms,DEP.arms?SITE.rate>0?'掘っています（毎時'+Math.round(SITE.rate*10)/10+'t）':'ここでは掘れる物がありません':'止めています');
   h+=row('dig','🏛 発掘（遺跡・残骸から掘り出す）',S.cranes>0||S.drills>0||S.arms>0,DEP.dig,DEP.dig?'発掘しています':'止めています');
   h+=`<div style="display:flex;gap:6px;margin-top:6px"><button data-fn="all" ${moving?'disabled':''} style="flex:1;padding:6px">すべて格納</button><button data-fn="close" style="flex:1;padding:6px">閉じる</button></div>
     <div style="font-size:12px;color:var(--dim);margin-top:4px;line-height:1.5">止まっているときだけ動かせます。走り出すと、すべて格納してから動きます。</div>`;
@@ -1510,7 +1518,10 @@ function cityBtnTick(){const b=document.getElementById('bCity');if(!b)return;con
 function openCity(c){for(const q of quitters()){dismissCrew(q);toast(`${q.name}は気分が悪く、車両を降りてしまいました`);}CITYUI.open=true;CITYUI.city=c;arriveJobs(c);CITYUI.page='top';DPAD.clear();VEH.v=0;document.getElementById('cityui').style.display='block';document.getElementById('drivehud').style.display='none';saveWorld();paintCity();renderCity();}
 function closeCity(){CITYUI.open=false;document.getElementById('cityui').style.display='none';if(DRIVE.on)document.getElementById('drivehud').style.display='block';saveInv();saveCr();}
 // ---- 積める量の残り（種類ごと） ----
-function capLeft(k){const S=STATS.cargo,r=RES[k];if(k==='drink')return drinkCap()-(INV.drink||0);if(k==='shio')return 50-(INV.shio||0);if(r.food)return foodCap()-['food','veg','meat','jerky','dish'].reduce((a,q)=>a+(INV[q]||0),0);if(r.fuelres)return fuelCap()-(INV.fuel||0);const u=jobUse();if(r.liquid)return S.liquid+waterExtra()-u.liquid-invSum(x=>x.liquid);if(r.parts)return S.small*1.5-u.small-invSum(x=>x.parts);if(r.rad)return S.radCap-u.rad-invSum(x=>x.rad);return S.bulk-invSum(x=>!x.liquid&&!x.parts&&!x.rad&&!x.food&&!x.fuelres);}
+// 液体タンクの中身。エンジンのタンクに入りきらない燃料も、ここに入る（運んで売れる）。油は、部屋の水タンクには入れない
+const fuelOver=()=>Math.max(0,(INV.fuel||0)-fuelCap()),liqSum=()=>invSum(r=>r.liquid)+fuelOver();
+function oilRoom(){const S=STATS.cargo,u=jobUse();return Math.max(0,Math.min(S.liquid+waterExtra()-u.liquid-liqSum(),S.liquid-u.liquid-(INV.oil||0)-(INV.heavy||0)-fuelOver()));}
+function capLeft(k){const S=STATS.cargo,r=RES[k];if(k==='drink')return drinkCap()-(INV.drink||0);if(k==='shio')return 50-(INV.shio||0);if(r.food)return foodCap()-['food','veg','meat','jerky','dish'].reduce((a,q)=>a+(INV[q]||0),0);const u=jobUse();if(r.fuelres)return Math.max(0,fuelCap()-(INV.fuel||0))+oilRoom();if(k==='oil'||k==='heavy')return oilRoom();if(r.liquid)return S.liquid+waterExtra()-u.liquid-liqSum();if(r.parts)return S.small*CAPX.small-u.small-invSum(x=>x.parts);if(r.rad)return S.radCap-u.rad-invSum(x=>x.rad);return oreCap()-invSum(x=>!x.liquid&&!x.parts&&!x.rad&&!x.food&&!x.fuelres);}
 const capName=k=>{const r=RES[k];if(k==='drink')return'水タンク';if(k==='shio')return'塩の袋';return r.food?'冷蔵庫・貯蔵棚':r.liquid?'液体タンク':r.parts?'小口の荷台':r.rad?'遮蔽コンテナ':'鉱石箱・ホッパー';};
 // 値引きが重なっても、同じ街で買って売るだけではもうからないよう、買う値段は売値より下げない
 const buyPrice=(city,k)=>{const p=ecBuyBase(city,k);return p==null||ecWant(city,k)?null:PXF.buy(p,priceAt(city,k),jobE('acct'),repOf(city));};
@@ -1520,14 +1531,14 @@ function renderCity(){const c=CITYUI.city,pg=CITYUI.page;document.getElementById
   if(pg==='top'){body.innerHTML=`<div class="cmenu"><button data-p="trade">⚖ 交易<small>資源を売る・買う</small></button><button data-p="mod">🔧 改造<small>工房で車両を作り変える</small></button><button data-p="crew">👥 人員<small>雇う・解雇・休む</small></button><button data-p="job">📜 依頼<small>運送の仕事・街の話</small></button></div>
       <div class="note" style="margin-top:12px">${CITYTALK[c.name]||''}</div>`;
     foot.innerHTML='<button class="go" data-p="leave">▶ 出発する</button>';}
-  else if(pg==='trade'){const ks=Object.keys(PRICE).sort((a,b)=>{const O=['food','drink','dish','veg','meat','jerky','shio','fuel'],q=k=>O.includes(k)?O.indexOf(k):99;return q(a)-q(b);});let h=(PXE.on?'<div class="note" style="color:#f0c060">値段の試し中（値段の管理表で変えた数字で動いています）</div>':'')+(EC_TOWN[c.name]?`<div class="note" style="margin-bottom:6px;color:var(--tx)">${EC_TOWN[c.name]}。${ecWaterNote(c.name)}</div>`:'')+`<table><tr><th>資源</th><th>積荷</th><th>買取</th><th>販売</th><th></th></tr>`;
-    for(const k of ks){const r=RES[k],have=INV[k]||0,sp=sellPrice(c.name,k),bp=buyPrice(c.name,k),left=k==='drink'?Math.min(capLeft(k),ecWaterLeft(c.name)):capLeft(k),fill=k==='drink'&&bp?Math.floor(Math.min(left,CR/bp)*100)/100:0;const u=r.unit;
-      h+=`<tr><td><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${r.col};margin-right:5px"></span>${r.name}${sp!=null&&EC.full[k]!=null?`<br><span class="note" style="font-size:12px;white-space:nowrap">満額あと${Math.floor(ecFull(c.name,k)*10)/10}${u}</span>`:''}${k==='drink'&&bp!=null?`<br><span class="note" style="font-size:12px;white-space:nowrap">今日あと${Math.floor(ecWaterLeft(c.name)*10)/10}${u}</span>`:''}</td><td>${have>=0.05?(Math.round(have*10)/10)+u:'—'}</td>
+  else if(pg==='trade'){const ks=Object.keys(PRICE).filter(k=>!RES[k].ing||(INV[k]||0)>=.001).sort((a,b)=>{const O=['food','drink','dish','veg','meat','jerky','shio','fuel','heavy','coal','oil'],q=k=>O.includes(k)?O.indexOf(k):99;return q(a)-q(b);});let h=(PXE.on?'<div class="note" style="color:#f0c060">値段の試し中（値段の管理表で変えた数字で動いています）</div>':'')+(EC_TOWN[c.name]?`<div class="note" style="margin-bottom:6px;color:var(--tx)">${EC_TOWN[c.name]}。${ecWaterNote(c.name)}</div>`:'')+`<table><tr><th>資源</th><th>積荷</th><th>買取</th><th>販売</th><th></th></tr>`;
+    for(const k of ks){const r=RES[k],have=INV[k]||0,sp=sellPrice(c.name,k),bp=buyPrice(c.name,k),left=k==='drink'?Math.min(capLeft(k),ecWaterLeft(c.name)):capLeft(k),kl=r.unit==='kL',st=qtyStep(k),fill=(k==='drink'||kl)&&bp?Math.floor(Math.min(left,CR/bp)*100)/100:0;const u=r.unit;
+      h+=`<tr><td><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${r.col};margin-right:5px"></span>${r.name}${sp!=null&&EC.full[k]!=null?`<br><span class="note" style="font-size:12px;white-space:nowrap">満額あと${qtyS(k,ecFull(c.name,k))}</span>`:''}${k==='drink'&&bp!=null?`<br><span class="note" style="font-size:12px;white-space:nowrap">今日あと${Math.floor(ecWaterLeft(c.name)*10)/10}${u}</span>`:''}</td><td>${have>=qtyMin(k)?qtyS(k,have):'—'}</td>
         <td>${sp==null?'<span style="color:var(--red)">禁止</span>':sp+ecMark(c.name,k)}</td><td>${bp==null?'—':bp}</td>
-        <td><button data-s="${k}" data-n="1" ${sp==null||have<0.05?'disabled':''}>売1</button><button data-s="${k}" data-n="all" ${sp==null||have<0.05?'disabled':''}>全部</button><button data-b="${k}" ${bp==null||CR<bp||left<1?'disabled':''}>買1</button>${k==='drink'?`<button data-b="drink" data-n="${fill}" ${fill<.01?'disabled':''} title="飲料水の入れ物をいっぱいにする" style="padding:4px 3px;font-size:12px">満タン</button>`:`<button data-b="${k}" data-n="10" ${bp==null||CR<bp*10||left<10?'disabled':''}>買10</button>`}</td></tr>`;}
+        <td><button data-s="${k}" data-n="1" ${kl?'style="padding:4px 0;font-size:12px;letter-spacing:-.4px"':''} ${sp==null||have<qtyMin(k)?'disabled':''}>売${kl?'100L':'1'}</button><button data-s="${k}" data-n="all" ${sp==null||have<qtyMin(k)?'disabled':''}>全部</button><button data-b="${k}" ${kl?'style="padding:4px 0;font-size:12px;letter-spacing:-.4px"':''} ${bp==null||CR<bp*st||left<st-1e-9?'disabled':''}>買${kl?'100L':'1'}</button>${k==='drink'||kl?`<button data-b="${k}" data-n="${fill}" ${fill<.01?'disabled':''} title="${r.name}を、入るだけ買う" style="padding:4px 3px;font-size:12px">満タン</button>`:`<button data-b="${k}" data-n="10" ${bp==null||CR<bp*10||left<10?'disabled':''}>買10</button>`}</td></tr>`;}
     h+='</table>';const S=STATS.cargo;
-    h+=`<div class="cap">空き：飲料水 ${Math.max(0,Math.round(capLeft('drink')))}L／燃料 ${Math.max(0,Math.round(capLeft('fuel')*10)/10)}kL／保存食 ${Math.max(0,Math.round(capLeft('food')))}食／鉱石 ${Math.max(0,Math.round(capLeft('iron')))}t／液体 ${Math.max(0,Math.round(capLeft('water')))}kL／小口 ${Math.max(0,Math.round(capLeft('elec')*10)/10)}t／遮蔽 ${Math.max(0,Math.round(capLeft('rad')*10)/10)}t</div>`;
-    h+=`<div class="note">買取＝この街が買う値段、販売＝この街で買える値段（Cr／1tか1kL）。この街が納品を頼んでいる資源は、ここでは買えません。「満額あと」を超えた分は半値になり、約10日で元に戻ります。積荷を全部売ると <b>${invValue(c.name).toLocaleString()} Cr</b>。<br>買った物は種類ごとの入れ物に入ります（鉱物は鉱石箱・ホッパー、液体は液体タンク、電子部品は小口の荷台、放射性物質は遮蔽コンテナ）。</div>`;
+    h+=`<div class="cap">空き：飲料水 ${Math.max(0,Math.round(capLeft('drink')))}L／燃料 ${qtyS('fuel',Math.max(0,capLeft('fuel')))}（液体タンクの分も入れて）／保存食 ${Math.max(0,Math.round(capLeft('food')))}食／鉱石 ${Math.max(0,Math.round(capLeft('iron')))}t／液体 ${qtyS('water',Math.max(0,capLeft('water')))}／小口 ${Math.max(0,Math.round(capLeft('elec')*10)/10)}t／遮蔽 ${Math.max(0,Math.round(capLeft('rad')*10)/10)}t</div>`;
+    h+=`<div class="note">買取＝この街が買う値段、販売＝この街で買える値段（Cr／1tか1kL）。この街が納品を頼んでいる資源は、ここでは買えません。「満額あと」を超えた分は半値になり、約10日で元に戻ります。積荷を全部売ると <b>${invValue(c.name).toLocaleString()} Cr</b>。<br>買った物は種類ごとの入れ物に入ります（鉱物とインゴットは鉱石箱・ホッパー、液体と、エンジンのタンクに入りきらない燃料は液体タンク、電子部品は小口の荷台、放射性物質は遮蔽コンテナ）。</div>`;
     body.innerHTML=h;foot.innerHTML=`<button data-p="top">◀ 戻る</button><button data-sellall="1" ${invValue(c.name)?'':'disabled'}>まとめて全部売る</button>`;}
   else if(pg==='job')renderJobs(body,foot,c);
   else{const t={crew:['👥 人員','乗組員を雇う・解雇する・休ませる場所です。次に作ります。'],job:['📜 依頼','運送の仕事を受けたり、街の話を聞いたりする場所です。次に作ります。']}[pg];
@@ -1538,9 +1549,9 @@ function renderCity(){const c=CITYUI.city,pg=CITYUI.page;document.getElementById
     if(p==='crew'){openCrewP(c);return;}
     if(p==='mod'){closeCity();stopDrive();setEditMode('ext');toast(`${c.name}の工房です。終わったら「▶運転」で出発します`);return;}
     CITYUI.page=p;renderCity();});
-  root.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const k=b.dataset.s,p=sellPrice(c.name,k);if(p==null)return;const have=INV[k]||0;const n=b.dataset.n==='all'?have:Math.min(1,have);
-    const v=ecSell(c.name,k,n,true);CR+=v;ecTrade(c.name,v);INV[k]=have-n;if(INV[k]<0.05)delete INV[k];saveInv();saveCr();renderCity();});
-  root.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{const k=b.dataset.b,p=buyPrice(c.name,k),n=+(b.dataset.n||1);if(p==null||CR<p*n||!(n>0)||capLeft(k)<n-1e-9||(k==='drink'&&ecWaterLeft(c.name)<n-1e-9))return;CR-=p*n;INV[k]=(INV[k]||0)+n;ecBought(c.name,k,n);saveInv();saveCr();renderCity();});
+  root.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const k=b.dataset.s,p=sellPrice(c.name,k);if(p==null)return;const have=INV[k]||0;const n=b.dataset.n==='all'?have:Math.min(qtyStep(k),have);
+    const v=ecSell(c.name,k,n,true);CR+=v;ecTrade(c.name,v);INV[k]=have-n;if(INV[k]<qtyMin(k))delete INV[k];saveInv();saveCr();renderCity();});
+  root.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{const k=b.dataset.b,p=buyPrice(c.name,k),n=+(b.dataset.n||qtyStep(k));if(p==null||CR<p*n||!(n>0)||capLeft(k)<n-1e-9||(k==='drink'&&ecWaterLeft(c.name)<n-1e-9))return;CR-=p*n;INV[k]=(INV[k]||0)+n;ecBought(c.name,k,n);saveInv();saveCr();renderCity();});
   root.querySelectorAll('[data-sellall]').forEach(b=>b.onclick=()=>{let got=0;for(const k of Object.keys(INV)){if(RES[k].food||k==='fuel')continue;const p=sellPrice(c.name,k);if(p==null)continue;got+=ecSell(c.name,k,INV[k],true);delete INV[k];}CR+=got;ecTrade(c.name,got);saveInv();saveCr();toast(`${Math.round(got).toLocaleString()} Cr で売りました`);renderCity();});}
 const CITYDESC={'ハルシャ':'墜落した巨大な宇宙船の残骸に根付いた街。バラックと雑多な階層ビルが並び、流れ者ギルドの本部がある','ドレン交易所':'古い塔の遺跡を中心に、荒れ谷に栄えた大きな交易所。遺物と産物、学者と商人が集まる',
   '塩湖のケル':'白い塩の湖のほとりの村。昔、船に乗らずに残った人々の子孫が、古い言い伝えを守って暮らす','鉄塔市ヴァラ':'巨大な遺跡を蝕むように建つ、黒煙に包まれた鉄塊の街。ピラミッド城の下にスラムが広がる','南の検問所':'昔の防壁の門に住みついた、半分兵隊・半分商人の町。放射性物質の持ち込みは禁止',
@@ -1713,14 +1724,14 @@ function offers(city){const day=Math.floor(dayNow());const R=rng((city.name.leng
       o={type:'pass',amt,to:to.name,who:['行商人','巡礼者','技師','家族連れ','記者','学生'][(R()*6)|0],urg,days:urg?Math.max(1,Math.round(d/6000*2*10)/10):0,reward:Math.round(d/100*12*amt*mul*(urg?1.5:1))};}
     if(o){o.key=key;o.from=city.name;out.push(o);}}
   return out.filter(o=>!JOBST.taken[o.key]);}
-function jobTitle(j){if(j.type==='deliver')return`${j.to}へ ${j.what}（${j.size==='big'?'コンテナ'+j.amt+'個':j.size==='small'?j.amt+'t':j.amt+'kL'}）`;
-  if(j.type==='supply')return`${RES[j.res].name}を${j.amt}${RES[j.res].unit}届ける`;if(j.type==='survey'){const s=MAP.sites[j.site];return`「${s.kind==='ruin'?s.name:s.kind==='crater'?'光るクレーター':'銀色の岩肌'}」を調べて報告`;}
+function jobTitle(j){if(j.type==='deliver')return`${j.to}へ ${j.what}（${j.size==='big'?'コンテナ'+j.amt+'個':j.size==='small'?j.amt+'t':qtyS('water',j.amt)}）`;
+  if(j.type==='supply')return`${RES[j.res].name}を${qtyS(j.res,j.amt)}届ける`;if(j.type==='survey'){const s=MAP.sites[j.site];return`「${s.kind==='ruin'?s.name:s.kind==='crater'?'光るクレーター':'銀色の岩肌'}」を調べて報告`;}
   return`${j.who}${j.amt}人を${j.to}へ`;}
 const JTYPE={deliver:'運送',supply:'納品',survey:'調査',pass:'人を運ぶ'};
 // 受けられるか
 function canTake(o){if(JOBST.tut===1)return'最初の配送を届けてから';if(JOBST.active.length>=3)return'受けられるのは3つまで';const S=STATS.cargo,u=jobUse();
   if(o.type==='deliver'){if(o.size==='big'){if(!S.cranes)return'クレーンが要ります';if(S.big-u.big<o.amt)return'空いたコンテナが足りません';}
-    if(o.size==='small'&&S.small*1.5-u.small-invSum(r=>r.parts)<o.amt)return'小口の荷台が足りません';if(o.size==='liquid'&&S.liquid+waterExtra()-u.liquid-invSum(r=>r.liquid)<o.amt)return'液体タンクが足りません';}
+    if(o.size==='small'&&S.small*CAPX.small-u.small-invSum(r=>r.parts)<o.amt)return'小口の荷台が足りません';if(o.size==='liquid'&&S.liquid+waterExtra()-u.liquid-liqSum()<o.amt)return'液体タンクが足りません';}
   if(o.type==='pass'&&STATS.beds-crew.length-u.pass<o.amt)return'空いた寝床が足りません';return'';}
 function takeJob(o){const j=Object.assign({},o);if(j.urg)j.due=dayNow()+j.days;JOBST.active.push(j);JOBST.taken[o.key]=1;saveJobs();}
 function finishJob(j,ok){JOBST.active=JOBST.active.filter(x=>x!==j);if(ok){CR+=j.reward;addRep(j.from,j.urg?9:6);if(j.to&&j.to!==j.from)addRep(j.to,2);saveCr();}else addRep(j.from,-10);saveJobs();}
@@ -1739,8 +1750,8 @@ const STORY=[
   {at:'ドレン交易所',who:'学者セナ',title:'記録片',intro:'「アルコの記録？ 本物なら、ぜひ読みたい。遺跡を掘れば、金属の板に刻まれた記録片が出てくるはずよ」',
     task:()=>`アルコを発掘して記録片を見つける（遺跡で5t以上掘る：いま${Math.floor(JOBST.story.dig[ruinBy('アルコ').id]||0)}t）`,need:()=>JOBST.story.f.rec1,
     done:'記録片の文字：「……第七区画。軌道塔からの補給、三十日途絶。配給を半分に……」\nセナ「補給？ あの都市は、空から何かを受け取って生きていたのね。続きを読むには、読み取り機が要るわ」'},
-  {at:'ドレン交易所',who:'学者セナ',title:'読み取り機',intro:'「記録片を全部読むには、古い型の読み取り機を組まないと。電子部品が10tあれば作れるわ」',
-    task:()=>`電子部品を10t届ける（いま${Math.floor(INV.elec||0)}t）`,need:()=>(INV.elec||0)>=10,use:()=>{INV.elec-=10;if(INV.elec<0.05)delete INV.elec;saveInv();},
+  {at:'ドレン交易所',who:'学者セナ',title:'読み取り機',intro:'「記録片を全部読むには、古い型の読み取り機を組まないと。電子部品が7tあれば作れるわ」',
+    task:()=>`電子部品を7t届ける（いま${Math.floor(INV.elec||0)}t）`,need:()=>(INV.elec||0)>=7,use:()=>{INV.elec-=7;if(INV.elec<0.05)delete INV.elec;saveInv();},
     done:'読み取り機が記録を再生した。「市民の皆さんへ。軌道塔の停止により、都市の維持はできません。セレスへの移動を開始してください……」\nセナ「セレス……もう一つの都市ね。鉄塔市ヴァラの技師が、あの辺りの古い鉄骨に詳しいと聞いたわ」'},
   {at:'鉄塔市ヴァラ',who:'技師ボルド',rep:10,title:'塔の骨組み',intro:'「セレスだと？ あそこの塔の鉄骨は、うちの鉄塔とまったく同じ造りだ。……何か知ってるなら、記録を持ってきな」',
     task:()=>`沈んだ塔の都市セレスで記録片を見つける（5t以上掘る：いま${Math.floor(JOBST.story.dig[ruinBy('セレス').id]||0)}t）`,need:()=>JOBST.story.f.rec2,
@@ -1779,7 +1790,7 @@ function renderJobs(body,foot,c){const rp=repOf(c.name);let h=guildBox(c)+`<div 
   h+=`<div style="font-weight:700;margin:6px 0 4px">受けている依頼（${JOBST.active.length}/3）</div>`;
   if(!JOBST.active.length)h+='<div class="note">なし</div>';
   for(const j of JOBST.active){const left=j.due?Math.max(0,j.due-dayNow()):null;const sup=j.type==='supply'&&j.from===c.name,rep=j.type==='survey'&&j.done&&j.from===c.name;const have=j.type==='supply'?(INV[j.res]||0):0;
-    h+=`<div style="padding:5px 0;border-bottom:1px solid rgba(255,220,170,.1)">［${JTYPE[j.type]}］${jobTitle(j)}<span class="note">　${j.from}から・報酬${j.reward}Cr${left!=null?`・<span style="color:${left<0.5?'#f08a6a':'inherit'}">期限あと${ecDays(left)}</span>`:''}${j.type==='supply'?`・いま${Math.floor(have)}${RES[j.res].unit}`:''}${j.type==='survey'?(j.done?'・調査済み':'・未調査'):''}</span>
+    h+=`<div style="padding:5px 0;border-bottom:1px solid rgba(255,220,170,.1)">［${JTYPE[j.type]}］${jobTitle(j)}<span class="note">　${j.from}から・報酬${j.reward}Cr${left!=null?`・<span style="color:${left<0.5?'#f08a6a':'inherit'}">期限あと${ecDays(left)}</span>`:''}${j.type==='supply'?`・いま${qtyS(j.res,have)}`:''}${j.type==='survey'?(j.done?'・調査済み':'・未調査'):''}</span>
       ${sup?`<button data-sup="${JOBST.active.indexOf(j)}" ${have>=j.amt?'':'disabled'} style="padding:3px 8px">納品</button>`:''}${rep?`<button data-rep="${JOBST.active.indexOf(j)}" style="padding:3px 8px">報告</button>`:''}<button data-quit="${JOBST.active.indexOf(j)}" style="padding:3px 8px;opacity:.7">やめる</button></div>`;}
   // 掲示板
   h+=`<div style="font-weight:700;margin:12px 0 4px">掲示板</div>`;const of=offers(c);if(!of.length)h+='<div class="note">今日の依頼はもうありません（明日入れ替わります）</div>';
@@ -1790,7 +1801,7 @@ function renderJobs(body,foot,c){const rp=repOf(c.name);let h=guildBox(c)+`<div 
   const R=()=>{renderCity();};
   body.querySelectorAll('[data-take]').forEach(b=>b.onclick=()=>{const o=offers(c).find(x=>x.key===b.dataset.take);if(o&&!canTake(o)){takeJob(o);toast('依頼を受けました：'+jobTitle(o));}R();});
   body.querySelectorAll('[data-quit]').forEach(b=>b.onclick=()=>{if(b.dataset.ok!=='1'){b.dataset.ok='1';b.textContent='本当に？（信用−3）';return;}const j=JOBST.active[+b.dataset.quit];JOBST.active.splice(+b.dataset.quit,1);addRep(j.from,-3);saveJobs();R();});
-  body.querySelectorAll('[data-sup]').forEach(b=>b.onclick=()=>{const j=JOBST.active[+b.dataset.sup];if((INV[j.res]||0)<j.amt)return;INV[j.res]-=j.amt;if(INV[j.res]<0.05)delete INV[j.res];saveInv();finishJob(j,true);toast(`納品しました：${j.reward}Cr`);R();});
+  body.querySelectorAll('[data-sup]').forEach(b=>b.onclick=()=>{const j=JOBST.active[+b.dataset.sup];if((INV[j.res]||0)<j.amt)return;INV[j.res]-=j.amt;if(INV[j.res]<qtyMin(j.res))delete INV[j.res];saveInv();finishJob(j,true);toast(`納品しました：${j.reward}Cr`);R();});
   body.querySelectorAll('[data-rep]').forEach(b=>b.onclick=()=>{const j=JOBST.active[+b.dataset.rep];finishJob(j,true);toast(`報告しました：${j.reward}Cr`);R();});
   body.querySelectorAll('[data-rumor]').forEach(b=>b.onclick=()=>{hearRumor(c);R();});
   body.querySelectorAll('[data-loan]').forEach(b=>b.onclick=()=>{payLoan(b.dataset.loan);R();});
@@ -1824,7 +1835,7 @@ function tutJob(){const H=MAP.cities[0],T=cityByName(TUTTO),d=Math.hypot(T.x-H.x
   document.getElementById('cyTitle').textContent=pg==='guild'?c.name+'　流れ者ギルド本部':c.name;document.getElementById('cyDesc').textContent=CITYDESC[c.name]||c.desc;
   document.getElementById('cyMoney').innerHTML=`所持金 <b>${Math.floor(CR).toLocaleString()}</b> Cr`;const body=document.getElementById('cyBody'),foot=document.getElementById('cyFoot');
   const say=t=>`<div style="margin:0 0 10px;line-height:1.75"><span style="color:var(--ac);font-weight:700">${RITA}</span><br>${t}</div>`;
-  if(pg==='tutdone'){body.innerHTML=say(`（無線）「届いたって連絡が来たよ。よくやったね、${crew.find(x=>x.hero)?.name||'あんた'}。これであんたは『駆け出し』だ。<br>今日からは、どの街の掲示板でも仕事を受けられる。仕事は3つまで抱えられるから、行き先の近い仕事をまとめて受けると稼ぎやすいよ。<br>稼いだら、街の『改造』で機材を買うといい。寝床を買えば人を、クレーンを買えばコンテナを運べるようになる。採掘の腕と鉱石箱があれば、資源を掘って売れるよ。鉄や銅は、大きな炉のある鉄塔市ヴァラがいちばん高く買う。鉱山のクラーゾじゃ捨て値さ。<br>借金はギルドのある街（ハルシャ・鉄塔市ヴァラ・チャルカム）の『依頼』の画面で返せる。……じゃあ、いい旅を」`);
+  if(pg==='tutdone'){body.innerHTML=say(`（無線）「届いたって連絡が来たよ。よくやったね、${crew.find(x=>x.hero)?.name||'あんた'}。これであんたは『駆け出し』だ。<br>今日からは、どの街の掲示板でも仕事を受けられる。仕事は3つまで抱えられるから、行き先の近い仕事をまとめて受けると稼ぎやすいよ。<br>稼いだら、街の『改造』で機材を買うといい。寝床を買えば人を、クレーンを買えばコンテナを運べるようになる。ショベルと鉱石箱があれば、資源を掘って売れるよ。鉄や銅は、大きな炉のある鉄塔市ヴァラがいちばん高く買う。鉱山のクラーゾじゃ捨て値さ。<br>借金はギルドのある街（ハルシャ・鉄塔市ヴァラ・チャルカム）の『依頼』の画面で返せる。……じゃあ、いい旅を」`);
     foot.innerHTML='<button class="go" id="ngTop">街のメニューへ</button>';foot.querySelector('#ngTop').onclick=()=>{CITYUI.page='top';renderCity();};return;}
   const hero=crew.find(x=>x.hero)||crew[0],tj=tutJob(),k=CITYUI.gk||0;
   const L=[`「流れ者ギルド、ハルシャ本部へようこそ。……見ない顔だね。登録に来たのかい？」`,
@@ -2000,7 +2011,7 @@ let last=performance.now(),listT=0,lastMin=-1;
 function loop(now){
   const dt=Math.min(0.05,(now-last)/1000);last=now;
   const wasNight=isNight(),ad=timeScale?dt:0;ANIMT+=ad; // ad＝見た目の動きに使う時間（停止中は0）
-  gameMin+=dt*GAMESPEED();lifeTick(dt*GAMESPEED()/60);burnFuel(0,dt*GAMESPEED()/60);
+  gameMin+=dt*GAMESPEED();lifeTick(dt*GAMESPEED()/60);burnFuel(0,0,dt*GAMESPEED()/60);
   driveUpdate(dt);updateWorld(ad);updateCrew(ad);updateDoors(ad);keyTick(dt);
   camTick(dt);
   wxTick(ad);
