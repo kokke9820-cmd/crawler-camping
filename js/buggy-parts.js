@@ -153,16 +153,16 @@ const BGP={
   c_flag:[4,'長い竿の旗',[.4,.1,1.38],'t',({B,K,h})=>{const y=h-.03;B.t([[.14,-.02,0],[.1,y*.5,.005],[-.02,y,0]],.007,BGC.K,.4);K.plate([[-.02,y,0],[.03,y-.2,.003],[-.19,y-.13,0]],[0,0,.004],bgc_(1));B.nt(()=>K.cbox(.115,-.02,-.02,.165,.03,.02,.006,BGC.P2));},{fx:1,dc:'#b8602c'}],
   c_ant:[4,'長い線のアンテナ',[.42,.08,.96],'t',({B,K,h})=>{B.t([[.19,-.02,0],[.06,h*.5,-.01],[-.18,h-.04,-.02]],.006,BGC.K,.4);K.tube([.19,-.02,0],[.18,.06,0],.018,bgc_(1),8);K.tube([-.18,h-.04,-.02],[-.19,h-.03,-.02],.012,bgc_(1),6);},{fx:1,dc:'#1d1e20'}]};
 const bgIs=s=>/^bg_/.test(s||'');
-Object.assign(BGP,BGAP);for(const [k,[n,O]] of Object.entries(BGFC))BGP[k]=[5,n,[.95,.5,.9],'f',bgFace(O),{sk:1,fc:O.hd?2:1}]; // fc：1＝むき出し・2＝板付き
+Object.assign(BGP,BGAP);for(const [k,[n,O]] of Object.entries(BGFC))if(!BGFM[k])BGP[k]=[5,n,[.95,.5,.9],'f',bgFace(O),{sk:1,fc:O.hd?2:1}]; // fc：1＝むき出し・2＝板付き
 for(const g of [BGG[5],...BGG.slice(0,5)])BKGROUPS.push(g);
 // 見た目だけの部品（積める量・燃料・電気は増えない）。一覧と小窓に「飾り」と出す。働きのある物は、今までの積荷・燃料・設備にある
-const BGDK=['fc_tank','tank','batt','t_shelf','c_can','c_box','c_roll','c_bag','c_rope','c_shov','c_lad','t_rail','t_tub','t_boat','t_pods','t_tower','t_snk','r_pod','r_long','x_box','x_cyl','x_door','k_scp','k_dish','k_bot','h_side','h_fore','h_back','r_dome'];
+const BGDK=['fc_tank','tank','batt','t_shelf','c_can','c_box','c_roll','c_bag','c_rope','c_shov','c_lad','t_rail','t_tub','t_boat','t_pods','t_tower','t_snk','r_pod','r_long','x_box','x_cyl','x_door','k_scp','k_dish','k_bot','h_side','h_fore','h_back','r_dome',...Object.keys(BGFM).filter(k=>BGFM[k][4].sl)];
 // 部品の重さ（標準の大きさのとき。kg）。バギーは車台が軽いので、付けた分がそのまま重さになる（js/vehicle.js の calcStats）
 const BGKG={...Object.fromEntries(Object.entries(BGAF).map(([k,v])=>[k,v[1].kg])),...Object.fromEntries(Object.entries(BGAP).map(([k,v])=>[k,v[5].kg])),fc_race:22,fc_beak:21,fc_rowh:24,fc_trail:25,fc_tub:21,fc_quad:27,fc_eye:22,fc_row:11,fc_tank:45,fc_open:29,nose:5,hood:6,scp:1.5,grh:2,grv:3,lamp:1.2,lpost:1.5,lrow:5,bar:9,hoop:6,bull:22,winch:28,skid:5,tank:16,batt:20,p_pl:6,p_lou:5,p_num:5,p_bead:8,p_door:14,p_pat:8,p_cl:2.5,p_sill:3,p_net:1,pod:6,nerf:14,pipe:10,f_flat:7,f_body:9,f_cyc:6,
   r_plate:11,r_net:2,r_cloth:2.5,r_rack:9,w_glass:12,w_net:3,t_cowl:7,t_spare:30,t_wlo:8,t_whi:12,t_rad:12,t_lamp:.6,t_tow:2,t_shelf:5,t_int:2,c_can:5,c_box:8,c_roll:4,c_bag:5,c_rope:4,c_shov:2,c_lad:8,c_mir:1,c_flag:1,c_ant:1};
 // 付けた部品の重さ（t）。板は広さ、小物はかさに合わせて変わる。ほかの大型ブロックは、ふつうの車両で増える分と同じくらい（1㎥で 0.058t）
 function bgBkT(){let w=0;for(const B of Array.isArray(CFG.bk)?CFG.bk:[]){const k=bgIs(B.s)&&B.s.slice(3),a=Math.abs(B.a||0),b=Math.abs(B.b||0),h=Math.abs(B.h||0);if(k&&BGKG[k]){const V=BGP[k],D=V[2];w+=BGKG[k]/1000*(V[5]&&V[5].fx?a*b*h/(D[0]*D[1]*D[2]):a*b/(D[0]*D[1]));}else w+=a*b*h*.058;}return w;}
-for(const [k,V] of Object.entries(BGP)){const s='bg_'+k;BKT[s]={g:BGG[V[0]],n:V[1],def:V[2],dr:0,bg:V[3],sk:V[5]&&V[5].sk,fc:V[5]&&V[5].fc,fw:V[5]&&V[5].fw,rf:V[5]&&V[5].rf,ry:V[5]&&V[5].ry,hu:V[5]&&V[5].hu,dc:V[5]&&V[5].dc,dk:BGDK.includes(k),M:D=>bgBlkM(D,V)};BKNOK.add(s);}
+for(const [k,V] of Object.entries(BGP)){const s='bg_'+k;BKT[s]={g:BGG[V[0]],n:V[1],def:V[2],dr:0,bg:V[3],sk:V[5]&&V[5].sk,fc:V[5]&&V[5].fc,fw:V[5]&&V[5].fw,rf:V[5]&&V[5].rf,ry:V[5]&&V[5].ry,hu:V[5]&&V[5].hu,fm:!!BGFM[k],sl:V[5]&&V[5].sl,dc:V[5]&&V[5].dc,dk:BGDK.includes(k),M:D=>bgBlkM(D,V)};BKNOK.add(s);}
 // 塗らないときの色・管のなめらかさ
 // 管に届く足の向き先は、塗る面と金具の面の両方が通るここで決める
 {const _f=bkFaces;bkFaces=function(B,...r){const T=BKT[B.s];if(T&&T.rf){const q=bgLive(B,T);if(q)B=Object.assign({},B,{q});}return _f.call(this,B,...r);};}
@@ -174,7 +174,7 @@ for(const [k,V] of Object.entries(BGP)){const s='bg_'+k;BKT[s]={g:BGG[V[0]],n:V[
 {const _b=blocksAll;blocksAll=function(){const r=_b.apply(this,arguments);if(bgOn()&&Array.isArray(CFG.bk))for(const p of VS_BK){const B=p.bk!=null&&CFG.bk[p.bk];if(B&&p.lvk===0&&B.n[1]>.5&&B.o[1]>bgHt()-.14){p.lvk=1;p.sd=0;}}return r;};}
 
 // 正面の顔を、今のフレームの鼻にぴったり合わせた1つ
-function bgFaceB(k,nos){const d=bgDim(),S=bgShape(d),{xA,xn}=d,ny=x=>bgWy(d,x)+S.R1*.9,T0=ny(xA),T1=ny(xn),l0=bgLy(d,xA)+S.R1*.6,l1=bgLy(d,xn)+S.R2,m=Math.min(l0,l1),b=T0-m,ty=CFG.bgb||'',w=bgHf(d,xA)+.004;
+function bgFaceB(k,nos){if(BGFM[k])return bgFormB(k);const d=bgDim(),S=bgShape(d),{xA,xn}=d,ny=x=>bgWy(d,x)+S.R1*.9,T0=ny(xA),T1=ny(xn),l0=bgLy(d,xA)+S.R1*.6,l1=bgLy(d,xn)+S.R2,m=Math.min(l0,l1),b=T0-m,ty=CFG.bgb||'',w=bgHf(d,xA)+.004;
   return{s:'bg_'+k,o:[xA*FRONT+L/2,(T0+m)/2-FY,W/2].map(r3),n:[FRONT,0,0],t:[0,0,-1],a:r3(w*2),b:r3(b),h:r3(xn-xA+.06),f:FRONT<0,q:[(bgHf(d,xn)+.004)/w,(T0-T1)/b,(l1-m)/b,Math.max(BGFC[k][1].lr*(ty==='big'?1.15:1),.05),(l0-m)/b,nos?1:0].map(r3)};}
 // 車輪に合わせる泥よけ（fw：1＝1つの車輪、2＝前後の車輪をつなぐ）。s＝左右、x＝近い車輪を選ぶ場所。車輪が無ければ null
 function bgWheelB(k,s,x){const fw=BKT['bg_'+k].fw,d=bgDim(),mid=(d.xc0+d.xc1)/2,W_=(tireMode()?tirePts():[]).filter(Q=>!Q.under&&!Q.mnt&&Q.s===s).map(Q=>({x:Q.x*FRONT,R:Q.R,z:s*Q.zc,w:Q.w/2+.02})),cl=u=>clamp(u,d.xr,d.xn),hf=u=>bgHf(d,cl(u)),wy=u=>bgWy(d,cl(u));if(!W_.length)return null;
@@ -183,14 +183,14 @@ function bgWheelB(k,s,x){const fw=BKT['bg_'+k].fw,d=bgDim(),mid=(d.xc0+d.xc1)/2,
   const F=W_.reduce((p,q)=>q.x>p.x?q:p),R=W_.reduce((p,q)=>q.x<p.x?q:p);if(F.x-R.x<F.R+R.R+.5)return null;const m=(F.x+R.x)/2,z0=hf(m),lo=bgLy(d,m)-.06,hi=Math.max(F.R,R.R)*2+.34,oy=(lo+hi)/2;
   return mk(m,oy,z0,F.x-R.x+(F.R+R.R)*1.2,hi-lo,Math.max(F.z+F.w,R.z+R.w)-z0+.02,[F.x-m,F.R-oy,F.R,F.z-z0,F.w,R.x-m,R.R-oy,R.R,R.z-z0,R.w,bgLy(d,m)+.06-oy,.13,hf(F.x)-z0,hf(R.x)-z0,wy(F.x)-.02-oy,wy(R.x)-.02-oy]);}
 // 車体をおおう殻（hu）：フレームにぴったり合わせた置き方。s＝左右（胴の横だけ）
-function bgHullB(k,s){if(!bgOn())return null;const hu=BKT['bg_'+k].hu,d=bgDim(),S=bgShape(d),{xc0,xA,xr,hb}=d,mk=(o,n,a,b,h,q,f)=>({s:'bg_'+k,o:[o[0]*FRONT+L/2,o[1]-FY,W/2+o[2]].map(r3),n,t:[FRONT,0,0],a:r3(a),b:r3(b),h:r3(h),f,q:[...q,a,b,h].map(r3)});
+function bgHullB(k,s){if(!bgOn())return null;if(BGFM[k])return bgFormB(k);const hu=BKT['bg_'+k].hu,d=bgDim(),S=bgShape(d),{xc0,xA,xr,hb}=d,mk=(o,n,a,b,h,q,f)=>({s:'bg_'+k,o:[o[0]*FRONT+L/2,o[1]-FY,W/2+o[2]].map(r3),n,t:[FRONT,0,0],a:r3(a),b:r3(b),h:r3(h),f,q:[...q,a,b,h].map(r3)});
   const wA=bgWy(d,xA),yt=S.roofOn?d.top:d.fy+d.T.wA+.42;
   if(hu==='s'){const m=(xc0+xA)/2,lo=bgLy(d,m),hi=bgWy(d,m),oy=(lo+hi)/2;return mk([m,oy,s*hb],[0,0,s],xA-xc0+.12,hi-lo+.1,.34,[bgLy(d,xc0)-oy,bgLy(d,xA)-oy,bgWy(d,xc0)-oy,wA-oy,yt-oy,(S.roofOn?S.hr:hb-.1)-hb],s*FRONT<0);}
   if(hu==='w'){const xT=S.roofOn?S.xF:xA-.3,cx=(xA+xT)/2;return mk([cx,wA,0],[0,1,0],xA-xT+.45,hb*2+.18,yt-wA+.15,[xA-cx,xT-cx,yt-wA,hb,S.roofOn?S.hr:hb-.12],FRONT<0);}
   const a=S.xR-.03,b=xr+.02,X=[0,1/3,2/3,1].map(t=>lerp(a,b,t)),cx=(a+b)/2,P=X.map(x=>S.stay(x)),y0=bgWy(d,cx);if(a-b<.35)return null;return mk([cx,y0,0],[0,1,0],a-b+.1,d.hb*2+.24,Math.max(...P.map(p=>p[1]))-y0+.25,[...X.map(x=>x-cx),...P.map(p=>p[1]-y0),...X.map(x=>bgWy(d,x)-y0),...X.map((x,i)=>Math.max(P[i][2],bgHf(d,x)))],FRONT<0);}
 const bgHuOf=B=>B&&(BKT[B.s]||{}).hu,bgHuB=B=>bgHullB(B.s.slice(3),B.n[2]<-.5?-1:1),bgHuOn=B=>{const Z=bgHuB(B);return!!Z&&v3.dot(Z.n,norm(B.n))>.9&&Math.hypot(...Z.o.map((v,i)=>v-B.o[i]))<.04;};
 // 殻の上に貼る部品は、下の管まで引き込まない（殻に埋まって見えなくなるため）
-function bgOnHull(B){if(!bgOn()||B.s==='bg_r_dome')return false;const d=bgDim(),S=bgShape(d),x=(B.o[0]-L/2)*FRONT,y=B.o[1]+FY,z=B.o[2]-W/2;return(CFG.bk||[]).some(H=>{if(H===B)return false;const hu=bgHuOf(H),X=(H.o[0]-L/2)*FRONT,i=Math.abs(x-X)<H.a/2+.05;if(!i)return false;if(hu==='s')return z*(H.o[2]-W/2)>0&&Math.abs(z)>d.hb+.07&&B.n[2]*z>0;if(hu==='r')return B.n[1]>.4&&x<S.xR&&y>S.stay(Math.max(x,d.xr))[1]+.07;if(hu==='w')return y>d.top+.09||x>S.xF&&y>bgWy(d,Math.min(x,d.xA))+.1;return H.s==='bg_r_dome'&&y>d.top+.12;});}
+function bgOnHull(B){if(!bgOn()||B.s==='bg_r_dome')return false;const d=bgDim(),S=bgShape(d),x=(B.o[0]-L/2)*FRONT,y=B.o[1]+FY,z=B.o[2]-W/2;return(CFG.bk||[]).some(H=>{if(H===B)return false;const hu=bgHuOf(H),X=(H.o[0]-L/2)*FRONT,i=Math.abs(x-X)<H.a/2+.05;if(!i)return false;if((BKT[H.s]||{}).fm){const u=clamp(x,d.xr,d.xn);return Math.abs(z)>bgHf(d,u)+.05||y>(x>S.xF||!S.roofOn?bgWy(d,u):d.top)+.08||x>d.xn+.06||x<d.xr-.06;}if(hu==='s')return z*(H.o[2]-W/2)>0&&Math.abs(z)>d.hb+.07&&B.n[2]*z>0;if(hu==='r')return B.n[1]>.4&&x<S.xR&&y>S.stay(Math.max(x,d.xr))[1]+.07;if(hu==='w')return y>d.top+.09||x>S.xF&&y>bgWy(d,Math.min(x,d.xA))+.1;return H.s==='bg_r_dome'&&y>d.top+.12;});}
 const bgWhOf=B=>B&&(BKT[B.s]||{}).fw,bgWhB=B=>bgWheelB(B.s.slice(3),B.n[2]>0?1:-1,(B.o[0]-L/2)*FRONT),bgWhOn=B=>{const Z=Math.abs(B.n[2])>.9&&bgWheelB(B.s.slice(3),B.n[2]>0?1:-1,(B.o[0]-L/2)*FRONT);return!!Z&&Math.hypot(...Z.o.map((v,i)=>v-B.o[i]))<.04;};
 /* ---- 足が車台の管まで届く部品（設定 rf：1＝後ろに載せる細い物・2＝後ろに載せる幅の広い物・3＝屋根・4＝鼻の前・5＝横） ----
    bgLive：今の置き場所から、足や受けが届く管の場所を部品の中の向きで返す（描くたびに決めるので、動かしても型を変えても管に届く）。傾けた物・管から遠い物は null（自分の幅の足だけ）
@@ -208,11 +208,12 @@ function bgRfB(B){const T=BKT[B.s];if(!T||!T.rf||T.rf>4||!bgOn())return null;con
   if(x>S.xR+.1)return null;const u=clamp(x,d.xr-.05,S.xR),r=bgRail(d,S,u);if(!r)return null;
   if(T.rf===1){if(B.b===D[1])Z.b=r3(clamp(r[2]*2-.04,.44,D[1]));return put(u,r[1]+.03);}const e=bgRail(d,S,Math.min(S.xR-.02,u+B.a*.32));return put(u,Math.min(e[1],r[1]+.24)+.05);}
 const bgRfOn=B=>{const Z=bgRfB(B);return!!Z&&Math.hypot(...Z.o.map((v,i)=>v-B.o[i]))<.04;};
-const bgFcOf=B=>B&&(BKT[B.s]||{}).fc,bgFcOn=B=>{const Z=bgFaceB(B.s.slice(3));return Math.hypot(...Z.o.map((v,i)=>v-B.o[i]))<.04;};
+const bgFcOf=B=>B&&(BKT[B.s]||{}).fc,bgFcOn=B=>{const Z=bgFaceB(B.s.slice(3));return!!Z&&Math.hypot(...Z.o.map((v,i)=>v-B.o[i]))<.04;};
 // 顔を貼ったとき：前の顔や、同じ所にある鼻・格子・灯り・鼻の横の板を外す（重ならないように）。外した数を返す
 const BGFR=/^bg_(nose|hood|scp|grh|grv|lamp|lpost|lrow|tank|batt)$/;
 function bgFaceSwap(B){if(bgOn()&&bgWhOf(B)&&bgWhOn(B)){ // 泥よけ：同じ車輪にある前の泥よけを外す（左右とも置くときは反対側も）
     const S=BKS.mir?[1,-1]:[B.n[2]>0?1:-1],out=CFG.bk.filter(O=>O!==B&&/^bg_f_/.test(O.s)&&Math.abs(O.n[2])>.7&&S.includes(O.n[2]>0?1:-1)&&(bgWhOf(B)>1||bgWhOf(O)>1||Math.abs(O.o[0]-B.o[0])<.45)),ids=new Set(out.map(O=>O.id));if(!out.length)return 0;CFG.bk=CFG.bk.filter(O=>!out.includes(O));if(Array.isArray(CFG.bs))CFG.bs=CFG.bs.filter(s=>s.id==null||!ids.has(s.id));return out.length;}
+  if(bgOn()&&(BKT[B.s]||{}).sl){const out=CFG.bk.filter(O=>O!==B&&(BKT[O.s]||{}).sl===BKT[B.s].sl&&bgHuOn(O)),ids=new Set(out.map(O=>O.id));if(!out.length)return 0;CFG.bk=CFG.bk.filter(O=>!out.includes(O));if(Array.isArray(CFG.bs))CFG.bs=CFG.bs.filter(s=>s.id==null||!ids.has(s.id));return out.length;} // 絵の車体：同じ所の車体・屋根は1つだけ
   if(!bgOn()||!bgFcOf(B)||!bgFcOn(B))return 0;const d=bgDim(),full=bgFcOf(B)>1,out=CFG.bk.filter(O=>{if(O===B||!bgIs(O.s))return false;const u=(O.o[0]-L/2)*FRONT;return bgFcOf(O)?bgFcOn(O):u>d.xA-.02&&u<d.xn+.15&&O.o[1]+FY<bgWy(d,d.xA)+.3&&(BGFR.test(O.s)||full&&/^bg_p_/.test(O.s));});
   if(!out.length)return 0;const ids=new Set(out.map(O=>O.id));CFG.bk=CFG.bk.filter(O=>!out.includes(O));if(Array.isArray(CFG.bs))CFG.bs=CFG.bs.filter(s=>s.id==null||!ids.has(s.id));return out.length;}
 
@@ -292,7 +293,7 @@ function bgKitSet(O){const d=bgDim(),{T,xc0,xc1,xA,xn,xr,hb,nz,rz,top}=d,ty=CFG.
       li=(f)=>{const u=f(m0),v=f(m1);if(body)return[u,v];const k0=.25,g=(v-u)/.5;return[u-g*k0,v+g*k0];},zz=li(u=>hf(u)-z0-.015),yy=body?[yb0-oy,yb1-oy]:li(u=>wy(u)-oy);sd(s,put(body?'f_body':'f_flat',[cx,oy,z0],[0,0,1],[1,0,0],a,b,H,{q:[zq,dir,...zz,...yy],c:col(x,s)}));}
   return out;}
 // 前の版のバギー（部品が車台と一体だったデータ）と見本を、個別の部品に置きかえる。組み立ての初めに1度だけ（js/buggy.js の bgParts から呼ぶ）
-function bgToParts(){if(CFG.bgv>=2)return;const O=bgPick,K=bgKitSet(O),bare=O('bgp')==='bare';if(bare!==(CFG.bgb==='sand'))CFG.bgc=bare?'body':'iron';CFG.bk=K.concat(Array.isArray(CFG.bk)?CFG.bk:[]);for(const k of Object.keys(BGO))if(k!=='bgd'&&k!=='bgh')delete CFG[k];CFG.bgv=2;bkIds();}
+function bgToParts(){if(BGPKW){const K=BGPKW;BGPKW=null;if(bgOn()){CFG.bk=[];for(const k of K)bgPutK(k);bkIds();}}if(CFG.bgv>=2)return;const O=bgPick,K=bgKitSet(O),bare=O('bgp')==='bare';if(bare!==(CFG.bgb==='sand'))CFG.bgc=bare?'body':'iron';CFG.bk=K.concat(Array.isArray(CFG.bk)?CFG.bk:[]);for(const k of Object.keys(BGO))if(k!=='bgd'&&k!=='bgh')delete CFG[k];CFG.bgv=2;bkIds();}
 // ひとそろい付ける（今付いているバギーの部品と入れ替え）・全部外す
 const bgStrip=()=>{const n=(CFG.bk||[]).length,ids=new Set((CFG.bk||[]).filter(B=>bgIs(B.s)).map(B=>B.id));CFG.bk=(CFG.bk||[]).filter(B=>!bgIs(B.s));if(Array.isArray(CFG.bs))CFG.bs=CFG.bs.filter(s=>s.id==null||!ids.has(s.id));return n-CFG.bk.length;};
 // 今までのバンパー（N）・後部（R）を選んだとき：フレームの端より外にある部品を外す（重ならないように）。外した数を返す
@@ -311,7 +312,7 @@ function bgRefit(f){const FC=(CFG.bk||[]).filter(B=>bgFcOf(B)&&bgFcOn(B)),FW=(CF
   // 部品の付け根（貼る面に近い所）の点
   const foot=B=>{const n=norm(B.n),o=[B.o[0]-L/2,B.o[1]+FY,B.o[2]-W/2],A=[],S=new Set();for(const f of bkFaces(B,'#888888'))for(let i=0;i<f.v.length;i++){const a=f.v[i],b=f.v[(i+1)%f.v.length],m=Math.min(12,Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2])/.08)));for(let k=0;k<m;k++){const q=[0,1,2].map(j=>a[j]+(b[j]-a[j])*k/m);if(v3.dot(v3.sub(q,o),n)>.025)continue;const c=q.map(v=>Math.round(v/.03)).join();if(!S.has(c)){S.add(c);A.push(q);}}}return A;};
   // 目盛りへそろえる仕組み（後のファイル）の、そのあとに寄せる
-  const inst=()=>{const _m=bkMake;bkMake=function(){const B=_m.apply(this,arguments);if(!bgOn()||!bgIs(B.s)||!BKT[B.s])return B;if(bgFcOf(B)){if(B.n[0]*FRONT>.5||B.n[1]>.5){const c=B.c;for(const k of Object.keys(B))delete B[k];Object.assign(B,bgFaceB(BKS.s.slice(3)));if(c)B.c=c;bk0(B);}return B;}if(bgWhOf(B)&&Math.abs(B.n[2])>.5){const c=B.c,Z=bgWheelB(BKS.s.slice(3),B.n[2]>0?1:-1,(B.o[0]-L/2)*FRONT);if(Z){for(const k of Object.keys(B))delete B[k];Object.assign(B,Z);if(c)B.c=c;bk0(B);return B;}}if(bgHuOf(B)){const c=B.c,Z=bgHuB(B);if(Z&&v3.dot(Z.n,norm(B.n))>.3){for(const k of Object.keys(B))delete B[k];Object.assign(B,Z);if(c)B.c=c;bk0(B);return B;}}if(bgOnHull(B))return B;if(BKT[B.s].rf){const Z=bgRfB(B);if(Z){delete B._0;for(const k of['o','n','t','a','b'])B[k]=Z[k];bk0(B);return B;}}const F=foot(B);if(!F.length)return B;const lo=[0,1,2].map(i=>Math.min(...F.map(p=>p[i]))-.7),hi=[0,1,2].map(i=>Math.max(...F.map(p=>p[i]))+.7);let D=.49,s=null;
+  const inst=()=>{const _m=bkMake;bkMake=function(){const B=_m.apply(this,arguments);if(!bgOn()||!bgIs(B.s)||!BKT[B.s])return B;if(bgFcOf(B)){if(BKT[B.s].fm||B.n[0]*FRONT>.5||B.n[1]>.5){const c=B.c;for(const k of Object.keys(B))delete B[k];Object.assign(B,bgFaceB(BKS.s.slice(3)));if(c)B.c=c;bk0(B);}return B;}if(bgWhOf(B)&&Math.abs(B.n[2])>.5){const c=B.c,Z=bgWheelB(BKS.s.slice(3),B.n[2]>0?1:-1,(B.o[0]-L/2)*FRONT);if(Z){for(const k of Object.keys(B))delete B[k];Object.assign(B,Z);if(c)B.c=c;bk0(B);return B;}}if(bgHuOf(B)){const c=B.c,Z=bgHuB(B);if(Z&&(BKT[B.s].fm||v3.dot(Z.n,norm(B.n))>.3)){for(const k of Object.keys(B))delete B[k];Object.assign(B,Z);if(c)B.c=c;bk0(B);return B;}}if(bgOnHull(B))return B;if(BKT[B.s].rf){const Z=bgRfB(B);if(Z){delete B._0;for(const k of['o','n','t','a','b'])B[k]=Z[k];bk0(B);return B;}}const F=foot(B);if(!F.length)return B;const lo=[0,1,2].map(i=>Math.min(...F.map(p=>p[i]))-.7),hi=[0,1,2].map(i=>Math.max(...F.map(p=>p[i]))+.7);let D=.49,s=null;
     for(const p of pts()){if(p[0]<lo[0]||p[0]>hi[0]||p[1]<lo[1]||p[1]>hi[1]||p[2]<lo[2]||p[2]>hi[2])continue;for(const q of F){const x=p[0]-q[0],y=p[1]-q[1],z=p[2]-q[2],e=x*x+y*y+z*z;if(e<D){D=e;s=[x,y,z];}}}
     if(!s||D<.0004)return B;B.o=B.o.map((c,i)=>r3(c+s[i]));if(B._0)B._0.o=B.o.slice();return B;};};afterLoad(()=>setTimeout(()=>{inst();
     // 起動の組み立てのときは、予備のタイヤの車輪の形（vehicle-late.js）がまだ無いので、読み終わってから描き直す
