@@ -80,14 +80,53 @@ function bgGoods(B){const {K,P}=B,G={
 const BGSEG=['1110111','0010010','1011101','1011011','0111010','1101011','1101111','1010010','1111111','1111011'];
 function bgDigit(K,n,q,x,y,w,h,c){const S=BGSEG[n],t=h*.17,b=(x0,y0,x1,y1)=>K.plate([q(x0,y0),q(x1,y0),q(x1,y1),q(x0,y1)],[0,0,q(0,0)[2]>0?.003:-.003],c);if(+S[0])b(x,y+h-t,x+w,y+h);if(+S[1])b(x,y+h/2,x+t,y+h);if(+S[2])b(x+w-t,y+h/2,x+w,y+h);if(+S[3])b(x,y+h/2-t/2,x+w,y+h/2+t/2);if(+S[4])b(x,y,x+t,y+h/2);if(+S[5])b(x+w-t,y,x+w,y+h/2);if(+S[6])b(x,y,x+w,y+t);}
 
+/* ---- ほかの車両と同じ部品を、バギーの籠に合わせる（作者の指摘 2026-12-25「他の既存のシステムの車両との整合性」） ----
+   ・壁に付ける物（装甲・壁の部品・縁の装甲）は、まっすぐな壁の形で作ってから、籠の面へ寄せる：外への出っぱりはそのまま、壁の面を管の面に置きかえ、上は屋根の高さまで縮める
+   ・灯りや小物（ATT）は、籠の面（貼るための見えない面 BGHP）に直接当てる
+   ・バンパーと後部は、ふつうの大きさで作ってから、フレームの端の大きさに縮めて付ける。選んだときだけ付く */
+let BGHP=null;
+// u（前が +）での、籠の上の端の高さ
+const bgTopAt=(d,S,u)=>{const t=S.roofOn?d.top:d.fy+d.T.wA+.42,xT=S.roofOn?S.xF:d.xA-.3;return u>xT?lerp(t,bgWy(d,d.xA),clamp((u-xT)/Math.max(.05,d.xA-xT),0,1)):t;};
+// kind：room＝籠の壁、deck＝鼻や後ろの縁、hull＝車体の横。H＝作った形の高さ、e0＝作った形の壁の面の出っぱり
+function bgWallFit(P,n0,A,kind,H,e0){if(n0>=P.length)return;const d=bgDim(),S=bgShape(d),nx=A.g.n[0]*FRONT,side=Math.abs(A.g.n[2])>.5,sz=Math.sign(A.g.n[2]),
+    xe=A.g.a[0],r=.03*d.T.r,xT=S.roofOn?S.xF:d.xA-.3;
+  const Q=p=>{const u=clamp(p[0]*FRONT,d.xr,d.xn);let y=p[1];const out=side?sz*(p[2]-A.g.a[1])-e0:(p[0]-xe)*A.g.n[0]-e0;
+    if(kind==='room'){if(y>d.fy)y=d.fy+(y-d.fy)/H*(bgTopAt(d,S,side?u:nx>0?xT:S.xR)-d.fy);}
+    else if(kind==='deck'){const l=bgLy(d,u),w=bgWy(d,u);y=lerp(l,w+.04,(y-d.cl)/(d.fy+H-d.cl));}
+    if(side){const w=bgWy(d,u),h=bgHf(d,u),z=kind==='room'&&y>w?lerp(h,S.hr,clamp((y-w)/Math.max(.05,d.top-w),0,1)):h;return[p[0],y,sz*(z+r+out)];}
+    let x;if(kind==='room'){const w=bgWy(d,d.xA);x=nx>0?(y>w?lerp(d.xA,xT,clamp((y-w)/Math.max(.05,bgTopAt(d,S,xT)-w),0,1)):d.xA):S.xR;}else x=nx>0?d.xn:d.xr;
+    const hw=Math.max(.05,bgHf(d,x)),z=clamp(p[2],-W/2,W/2)/(W/2)*hw+(p[2]-clamp(p[2],-W/2,W/2));return[(x+(nx>0?1:-1)*(r+out))*FRONT,y,z];};
+  for(let q=n0;q<P.length;q++){const p=P[q];for(const f of p.faces||[]){f.v=f.v.map(Q);if(f.fc)f.fc=Q(f.fc);const v=f.v;let a=0,b=0,c=0;for(let i=0;i<v.length;i++){const m=v[i],n=v[(i+1)%v.length];a+=(m[1]-n[1])*(m[2]+n[2]);b+=(m[2]-n[2])*(m[0]+n[0]);c+=(m[0]-n[0])*(m[1]+n[1]);}
+      const l=Math.hypot(a,b,c);if(l>1e-9){const k=(a*f.n[0]+b*f.n[1]+c*f.n[2]<0?-1:1)/l;f.n=[a*k,b*k,c*k];f.s=shadeOf(f.n);}}
+    if(isFinite(p.cx)){const c=Q([p.cx,p.cy,p.cz]);p.cx=c[0];p.cy=c[1];p.cz=c[2];}
+    for(const g of p.lines||[]){g.segs=g.segs.map(([a,b])=>[Q(a),Q(b)]);if(g.c)g.c=Q(g.c);}}}
+// 装甲の1か所ぶん。hr＝作ったときの壁の高さ（真上の視点は 2.4m）
+function bgArmFit(key,v,wf,a,nw,b,base,c,hr){const A=armGeo(0,key);if(!A)return;bgWallFit(wf,a,A,'room',hr||RHS[bgRI()],.14);bgWallFit(nw,b,A,'deck',DECKH[v.h==null?1:v.h]||1.05,0);bgWallFit(base,c,A,'hull',1,A.hoff);}
+// 灯り・小物の付く所：籠の面に当てる。管の間にあるときは、上下の管をつなぐ受けの棒を足す
+function bgAttHit(key,band,A){const d=bgDim(),S=bgShape(d),g=A.g,side=Math.abs(g.n[2])>.5,mx=(g.a[0]+g.b[0])/2,u=clamp(mx*FRONT,d.xr+.05,d.xn-.05),t={top:.84,mid:.56,low:.2}[band],
+    lo=bgLy(d,u),hi=A.room?bgTopAt(d,S,side?u:g.n[0]*FRONT>0?Math.min(S.xF,d.xA-.3):S.xR):bgWy(d,u),y=lerp(A.room?d.fy:lo,hi,t),o=side?[u*FRONT,y,g.n[2]*(W/2+2.5)]:[g.a[0]+g.n[0]*2.5,y,clamp((g.a[1]+g.b[1])/2,-d.nz*.7,d.nz*.7)];
+  const D=[-g.n[0],0,-g.n[2]],ap=ARMPARTS.get('0:'+key)||[],bk=A.room&&!side&&g.n[0]*FRONT<0,h=bk?(ap.length&&rayHit(ap,o,D))||{P:[(S.xR-.035*d.T.r)*FRONT,y,o[2]],n:g.n.slice(),t:1}:rayHit(ap.concat(BGHP?[BGHP]:[]),o,D);/* 籠の後ろは、斜めの支えではなく後ろの輪の面 */if(!h)return null;
+  const w=side?bgWy(d,u):g.n[0]*FRONT>0?bgWy(d,d.xA):bgWy(d,d.xc0);if(A.room&&y>w+.05&&!ap.length){const q=yy=>{const k=clamp((yy-w)/Math.max(.05,d.top-w),0,1);return side?[u*FRONT,yy,g.n[2]*lerp(d.hb,S.hr,k)]:[(g.n[0]*FRONT>0?lerp(d.xA,S.roofOn?S.xF:d.xA-.3,k):S.xR)*FRONT,yy,o[2]];};h.bar=[q(w-.01),q(Math.max(y+.12,hi))];}else if(side&&!ap.length&&y<=w+.05){const z=g.n[2]*bgHf(d,u);h.bar=[[u*FRONT,lo,z],[u*FRONT,w,z]];}return h;}
+// バンパー（N）・後部（R）
+function bgEnds(base,d){const S=bgShape(d),go=(K,fn,x,hz,y0,y1)=>{const T=CFG.endT&&CFG.endT[K];if(T&&T.off)return;const n=base.length,f0=FY,cl=d.cl,ac=CFG.acc,zN=Math.max(.95,hz*1.15),H=.95,k=hz/zN,kx=Math.min(.8,k*.9),ky=clamp((y1-y0)/H,.42,1);
+    FY=cl+H;CFG.acc=Object.assign({},ac,{ant:!!(ac&&ac.ant===true),lights:true});if(T)delete CFG.endT[K];try{fn(base,0,-zN,zN,cl,true);}finally{FY=f0;CFG.acc=ac;if(!ac)delete CFG.acc;if(T)CFG.endT[K]=T;}
+    const P=base.slice(n),M=M4.id();M[0]=kx;M[5]=ky;M[10]=k;M[12]=x;M[13]=y0-cl*ky;xfParts(P,M);
+    // フレームから出る受けの管（両端まで届かせる）
+    const B=bgKit(base),D=K==='N'?1:-1,xi=x-D*.32,ym=lerp(y0,y1,.45);if(hz>bgHf(d,x)+.06)B.lr([[xi,lerp(bgLy(d,xi),bgWy(d,xi),.5),bgHf(d,xi)],[x+D*.03,ym,hz*.86]],S.R2*1.1);
+    const R=base.slice(n);for(const p of R)p.endK=K;if(typeof endM==='function'){const m=endM(K,[x,(y0+y1)/2,0]);if(m)xfParts(R,m);}};
+  const mid=(a,b,h)=>{const m=(a+b)/2;return[m-h/2,m+h/2];};
+  if(CFG.nose||CFG.bon){const [a,b]=mid(bgLy(d,d.xn),bgWy(d,d.xn),Math.max(.4,bgWy(d,d.xn)-bgLy(d,d.xn)+.08));go('N',CFG.nose?noseParts:(...q)=>typeof bonParts==='function'&&bonParts(...q)/* 起動の組み立てではまだ無い。ボンネットだけのときは、バンパーを足さない */,d.xn-.02,Math.max(d.nz+.08,d.hb*.86),a,b);}
+  if(CFG.rear&&accOn('grille')){const [a,b]=mid(bgLy(d,d.xr),bgWy(d,d.xr),Math.max(.4,bgWy(d,d.xr)-bgLy(d,d.xr)));go('R',rearParts,d.xr+.02,Math.max(d.rz,d.hb*.7),a,b);}}
+
 /* ---- 車体 ---- */
-function bgParts(base,cl){bgToParts();const d=bgDim(),{T,xc0,xc1,xA,xn,xr,hb,nz,rz,top}=d,B=bgKit(base),K=B.K,fy=FY,wy=x=>bgWy(d,x),ly=x=>bgLy(d,x),hf=x=>bgHf(d,x),ty=CFG.bgb&&BGT0[CFG.bgb]?CFG.bgb:'race',{hr,xF,xR,roofOn,R1,R2,yE,ps,stay}=bgShape(d),R3=.0125*T.r;
+function bgParts(base,cl){bgToParts();bgFrame(base,cl);bgEnds(base,bgDim());}
+function bgFrame(base,cl){const d=bgDim(),{T,xc0,xc1,xA,xn,xr,hb,nz,rz,top}=d,B=bgKit(base),K=B.K,fy=FY,wy=x=>bgWy(d,x),ly=x=>bgLy(d,x),hf=x=>bgHf(d,x),ty=CFG.bgb&&BGT0[CFG.bgb]?CFG.bgb:'race',{hr,xF,xR,roofOn,R1,R2,yE,ps,stay}=bgShape(d),R3=.0125*T.r;
   const hp=boxPart(-L/2-.05,cl,-W/2,L/2+.1,fy+.02,W/2,HULL);hp._hpx=1;base.push(hp); // 押した所を調べる面
   const p=(x,y,z)=>[x,y,z];
   // 部品を貼るための見えない面：横・鼻の上・前・後ろ・籠の横と前・屋根・後ろの支え
   {const F=[],m=[(xc0+xA)/2,fy+.3,0],q=(...v)=>F.push(polyFace(v,HULL,m)),X_=[xr,xc0,xA,xn],h=roofOn?top:fy+T.wA+.42,xT=roofOn?xF:xA-.3,yR=ps[0][1];for(const s of[1,-1]){for(let i=0;i<3;i++){const a=X_[i],b=X_[i+1];q(p(a,ly(a),s*hf(a)),p(b,ly(b),s*hf(b)),p(b,wy(b),s*hf(b)),p(a,wy(a),s*hf(a)));}q(p(xR,wy(xR),s*hb),p(xA,wy(xA),s*hb),p(xT,h,s*hr),p(xR,top,s*hr));for(let i=0;i<ps.length-1;i++){const a=ps[i],b=ps[i+1];q(p(a[0],wy(a[0]),s*hf(a[0])),p(b[0],wy(b[0]),s*hf(b[0])),p(b[0],b[1],s*b[2]),p(a[0],a[1],s*a[2]));}}
     q(p(xA,wy(xA),-hb),p(xA,wy(xA),hb),p(xn,wy(xn),nz),p(xn,wy(xn),-nz));q(p(xn,ly(xn),-nz),p(xn,ly(xn),nz),p(xn,wy(xn),nz),p(xn,wy(xn),-nz));q(p(xr-.12,ly(xr),-rz),p(xr-.12,ly(xr),rz),p(xr-.12,yE,rz),p(xr-.12,yE,-rz));q(p(xA,wy(xA),-hb),p(xA,wy(xA),hb),p(xT,h,hr),p(xT,h,-hr));q(p(xR,top,-hr),p(xR,top,hr),p(xT,h,hr),p(xT,h,-hr));for(let i=0;i<ps.length-1;i++){const a=ps[i],b=ps[i+1];q(p(a[0],a[1],-a[2]),p(a[0],a[1],a[2]),p(b[0],b[1],b[2]),p(b[0],b[1],-b[2]));}
-    const o=partOf(F);o._hpx=1;base.push(o);}
+    const o=partOf(F);o._hpx=1;base.push(o);BGHP=o;}
   const nt=()=>{base[base.length-1].nt=1;},X=bgXs(),mid=(xc0+xc1)/2;
   // 継ぎ目：溶接の盛りと、穴のあいた当て板
   const weld=(a,b,r)=>{const l=Math.hypot(...a.map((v,i)=>b[i]-v))||1,q=k=>a.map((v,i)=>v+(b[i]-v)*k/l);const n=base.length;K.loftW([q(0),q(r*1.1),q(r*2.2)],t=>r*(1.34-.3*t),shadeHex(BGC.P2,1.12),9);base[n].sm=1;nt();};
@@ -213,7 +252,7 @@ function bgBtns(){if(!bgOn())return'';const sv=(d,f)=>`<svg width="46" height="3
   for(const k of['bgd','bgh'])h+=SEP('バギーの'+BGO[k][0])+Object.keys(BGO[k][1]).map(v=>`<button class="it${bgPick(k)===v?' on':''}" data-keep="1" data-bgk="${k}:${v}">${sv(BGIC[k][v],v==='std')}${BGO[k][1][v]}</button>`).join('');
   h+=SEP('バギーの管の色')+[['iron','黒い鉄','#34373a'],['body','車体の色',CFG.col]].map(([v,n,c])=>`<button class="it${bgTc()===v?' on':''}" data-keep="1" data-bgk="bgc:${v}"><svg width="46" height="34" viewBox="0 0 46 34"><path d="M5 27L12 9H33L41 27" fill="none" stroke="#b8b09a" stroke-width="6.5" stroke-linejoin="round" stroke-linecap="round"/><path d="M5 27L12 9H33L41 27" fill="none" stroke="${c}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/></svg>${n}</button>`).join('');
   h+=SEP('バギーの部品をまとめて')+`<button class="it" data-keep="1" data-bgset="1">${sv('M4 24L6 15L16 8H29L42 18V25H4Z M10 5H28',1)}ひとそろい付ける<small>この型の標準</small></button><button class="it" data-keep="1" data-bgset="0">${sv('M4 26L10 11H30L42 26ZM10 11L20 26L30 11')}全部外す<small>フレームだけに</small></button>`;
-  for(const g of BGG)h+=SEP(g)+Object.keys(BKT).filter(k=>BKT[k].g===g).map(k=>{const u=bkIcon(k);return`<button class="it${tool==='blkAdd'&&BKS.s===k?' on':''}" data-bks="${k}">${u?`<img src="${u}" style="width:46px;height:34px;object-fit:contain;display:block;margin:0 auto 2px">`:''}${BKT[k].n}</button>`;}).join('');
+  for(const g of [BGG[5],...BGG.slice(0,5)])h+=SEP(g)+Object.keys(BKT).filter(k=>BKT[k].g===g).map(k=>{const u=bkIcon(k);return`<button class="it${tool==='blkAdd'&&BKS.s===k?' on':''}" data-bks="${k}">${u?`<img src="${u}" style="width:46px;height:34px;object-fit:contain;display:block;margin:0 auto 2px">`:''}${BKT[k].n}${BKT[k].dk?'<small>飾り</small>':''}</button>`;}).join('');
   if(tireMode())for(const [e,n] of[['f','前'],['r','後ろ']]){const t=bgAx(e)[0],c=tireCfg().t,u=t&&TIRET[t.p.t]?t.p.t:c;if(t)h+=SEP(n+'のタイヤの種類')+Object.entries(TIRET).filter(([k])=>k!=='tritrk').map(([k,D])=>`<button class="it${u===k?' on':''}" data-keep="1" data-bgt="${e}:${k}">${tireIcon(k)}${D.n}</button>`).join('');}
   return h;}
 // 前（または後ろ）の車輪
