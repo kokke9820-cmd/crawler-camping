@@ -223,7 +223,7 @@ function bgParts(base,cl){const d=bgDim(),{T,xc0,xc1,xA,xn,xr,hb,nz,rz,top}=d,B=
   const gg=O('bgg'),many=gg==='many';if(gg!=='no'){const s=1,zo=z=>z;
     // 後ろの輪に、綱・消火器。管の外に缶
     G.rope(lerp(xr,xc0,.7),wy(lerp(xr,xc0,.7))-.02,s*(hf(lerp(xr,xc0,.7))+.024*T.r),s,.12);
-    {const x=lerp(xr,xc0,.4),z=hf(x),y=wy(x);G.shovel(xr+.02,Math.min(xc0+.5,xr+.95),wy(xr)+.05,-(hf(lerp(xr,xc0,.5))+.035),-1);B.nt(()=>{for(const u of[xr+.32,xr+.75]){if(u>xc0+.4)continue;const v=hf(u);K.cbox(u-.014,wy(u)-.02,-(v+.05),u+.014,Math.max(wy(u)+.01,wy(xr)+.075),-(v-.01),.004,'#3a2c20');}});}
+    {const x=lerp(xr,xc0,.4),z=hf(x),y=wy(x);G.shovel(xr+.02,Math.min(xc0+.5,xr+.95),wy(xr)+.05,-(hf(lerp(xr,xc0,.5))+.035),-1);B.nt(()=>{const zq=hf(lerp(xr,xc0,.5))+.035;for(const u of[xr+.32,xr+.75]){if(u>xc0+.4)continue;const v=hf(u);K.cbox(u-.014,wy(u)-.02,-Math.max(v+.05,zq+.018),u+.014,Math.max(wy(u)+.01,wy(xr)+.075),-Math.min(v-.01,zq-.01),.004,'#3a2c20');}});}
     if(many&&sk!=='bags'&&!bare&&pk!=='cloth'&&ty!=='tub'){const y=lerp(Y(mid,.2),Y(mid,1),.36),a=xc0+.04,b=xA-.06;G.ladder(a,b,y,y+.2,-(hb+.036*T.r),-1);}
     if(ty==='sand'){B.x(xR-.15,wy(xR)-.004,hf(xR-.15),R2,BGC.P2);G.roll(xR-.15,wy(xR)+.1,-hf(xR-.15)+.06,hf(xR-.15)-.06,.085,BGCV[0]);}
     if(ty==='tub'){G.roll(xr+.02,yE+.1,-rz*.8,rz*.8,.09,BGCV[1]);}
