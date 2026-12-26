@@ -1,0 +1,78 @@
+'use strict';
+/* 画面の裏で人を1人ずつ組む係（js/mh/draw.js から使う）。できた形は、この端末の中に控えておき、2回目からはすぐ出す */
+self.window=self;self.matchMedia=()=>({matches:false});
+const V=new URL(self.location.href).searchParams.get('v')||'';
+let P=null,B=null,rec=null,cur=null,fb='',progs={},busy=0;const Q=[];
+const now=()=>performance.now(),say=m=>self.postMessage(m);
+// ---- 控え（端末の中の箱）
+const DBN='mhPeople',KEEP=24;let DB=null;const db=()=>DB||(DB=new Promise(r=>{try{const q=indexedDB.open(DBN,1);q.onupgradeneeded=()=>{q.result.createObjectStore('p');q.result.createObjectStore('t');};q.onsuccess=()=>r(q.result);q.onerror=()=>r(null);}catch(e){r(null);}}));
+const tx=async(m,f)=>{const d=await db();if(!d)return null;return new Promise(r=>{try{const t=d.transaction(['p','t'],m),q=f(t);t.oncomplete=()=>r(q&&q.result);t.onerror=t.onabort=()=>r(null);}catch(e){r(null);}});};
+const getP=k=>tx('readonly',t=>t.objectStore('p').get(k)),putP=async(k,o)=>{await tx('readwrite',t=>{t.objectStore('p').put(o,k);t.objectStore('t').put(Date.now(),k);});const ks=await tx('readonly',t=>t.objectStore('t').getAllKeys()),ts=await tx('readonly',t=>t.objectStore('t').getAll());if(ks&&ts&&ks.length>KEEP){const l=ks.map((q,i)=>[ts[i],q]).sort((a,b)=>a[0]-b[0]).slice(0,ks.length-KEEP);await tx('readwrite',t=>{for(const[,q]of l){t.objectStore('p').delete(q);t.objectStore('t').delete(q);}});}};
+// ---- 組む道具を用意する（控えだけで足りる時は読まない）
+let RD=null;const ready=()=>RD||(RD=(async()=>{importScripts('eng.js?v='+V);const gz=async f=>{const r=await fetch('../../img/human/'+f+'?v='+V);if(!r.ok)throw new Error(f+' '+r.status);return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();};const[a,b]=await Promise.all([gz('mh_a.bin'),gz('mh_b.bin')]);
+ B=new Full(DATAH,a,DATA2[0],b);const none=()=>({}),gl=new Proxy({bindFramebuffer:(t,f)=>{fb=f||'';}},{get:(t,k)=>t[k]||(typeof k==='string'&&/^[A-Z_0-9]+$/.test(k)?k:none)}),st=Object.create(Studio.prototype),base=Studio.prototype.mesh;
+ Object.assign(st,{gl,pr:{},m:{},shF:'sh',nF:'n',ms:'main',cF:'c',af1:'x',af2:'x',shS:1,aw:1,ah:1,view:{yaw:-.3,pitch:.02,dist:9.5,ty:0,fov:.30},size(){},full(){}});
+ const HD='#version 300 es\nprecision highp float;precision highp int;precision highp sampler2D;\n',TS={skin:FS_SKIN_T,eye:FS_EYE_T,eyek:FS_EYEK_T,hair:FS_HAIR_T,mass:FS_MASS_T,cloth:FS_CLOTH_T};
+ st.prog=(k,v,f)=>{st.pr[k]=1;progs[k]={v:HD+v,f:HD+(TS[k]||f)};};
+ st.mesh=(k,at,ix)=>{if(k==='mass'&&at.length)ix=mhCut(MHCUT,at[0][2],ix);const m=base.call(st,k,at,ix);if(k==='floor'||k==='seat')return m;const o=rec[k]||(rec[k]={a:{}});for(const[i,n,a]of at)o.a[i]={n,a};if(ix)o.ix=ix;if(k==='kit')o.w=m.kw;else if(m.so)o.w=m.so;return m;};
+ st.use=(k,U)=>{const o={};for(const S of[st.com||{},U])for(const n in S){const v=S[n];if(typeof v==='number')o[n]=v;else if(v&&v.length!==undefined&&typeof v!=='string')o[n]=Array.from(v);}cur={p:k,u:o,pass:fb};};
+ st.dm=k=>{const m=rec[k];if(m&&m.ix&&m.ix.length)rec.D.push({m:k,p:cur.p,u:cur.u,pass:cur.pass});};
+ rec={D:[]};P=new Person(st,B,1);P.wearProg=()=>{};P.mixH=P.bake=P.lidTex=()=>{};P.CL=new Cloth(B);P.arr();P.D=[{},{}];P.eT={};P.lay=[];self.PER=P;for(const[k,v,f]of[['kit',VS_BODY,FS_KIT],['cutw',VS_BODY,FS_CUTW],['wearF',VS_BODY,FS_WEARF],['wearP',VS_BODY,FS_WEARP]])if(!st.pr[k])st.prog(k,v,f);})());
+// ---- 面を減らす：辺を畳んでいく。残る点は元の点のままなので、色や骨の値はそのまま使える
+function simp(ix,P,N,target,wt,TA){const nv=P.length/3,T=Uint32Array.from(ix);let nt=T.length/3;const Q=new Float32Array(nv*10),E3=nt*3;
+ let cap=1;while(cap<E3*2)cap<<=1;const HA=new Int32Array(cap),EA=new Int32Array(E3),EB=new Int32Array(E3),EC=new Uint8Array(E3);let ne=0;
+ const edges=()=>{ne=0;HA.fill(-1);const m=cap-1;for(let i=0;i<nt*3;i++){const k=i%3,a0=T[i],b0=T[k===2?i-2:i+1],a=a0<b0?a0:b0,b=a0<b0?b0:a0;let h=(Math.imul(a,0x9E3779B1)^Math.imul(b,0x85EBCA6B));h=(h^h>>>15)&m;for(;;){const e=HA[h];if(e<0){HA[h]=ne;EA[ne]=a;EB[ne]=b;EC[ne++]=1;break;}if(EA[e]===a&&EB[e]===b){if(EC[e]<9)EC[e]++;break;}h=h+1&m;}}};
+ const isB=(a0,b0)=>{const a=a0<b0?a0:b0,b=a0<b0?b0:a0,m=cap-1;let h=(Math.imul(a,0x9E3779B1)^Math.imul(b,0x85EBCA6B));h=(h^h>>>15)&m;for(;;){const e=HA[h];if(EA[e]===a&&EB[e]===b)return EC[e]===1;h=h+1&m;}};
+ const pl=(v,a,b,c,d,w)=>{const o=v*10;Q[o]+=w*a*a;Q[o+1]+=w*a*b;Q[o+2]+=w*a*c;Q[o+3]+=w*a*d;Q[o+4]+=w*b*b;Q[o+5]+=w*b*c;Q[o+6]+=w*b*d;Q[o+7]+=w*c*c;Q[o+8]+=w*c*d;Q[o+9]+=w*d*d;};
+ edges();for(let i=0;i<nt*3;i+=3){const a=T[i]*3,b=T[i+1]*3,c=T[i+2]*3,x=P[b]-P[a],y=P[b+1]-P[a+1],z=P[b+2]-P[a+2],u=P[c]-P[a],v=P[c+1]-P[a+1],w=P[c+2]-P[a+2];let n0=y*w-z*v,n1=z*u-x*w,n2=x*v-y*u;const l=Math.sqrt(n0*n0+n1*n1+n2*n2);if(l<1e-12)continue;n0/=l;n1/=l;n2/=l;const e=-(n0*P[a]+n1*P[a+1]+n2*P[a+2]);for(let k=0;k<3;k++)pl(T[i+k],n0,n1,n2,e,l);
+  for(let k=0;k<3;k++){const p=T[i+k],q=T[i+(k+1)%3];if(!isB(p,q))continue;const ex=P[q*3]-P[p*3],ey=P[q*3+1]-P[p*3+1],ez=P[q*3+2]-P[p*3+2];let a0=ey*n2-ez*n1,a1=ez*n0-ex*n2,a2=ex*n1-ey*n0;const m=Math.sqrt(a0*a0+a1*a1+a2*a2);if(m<1e-12)continue;a0/=m;a1/=m;a2/=m;const g=-(a0*P[p*3]+a1*P[p*3+1]+a2*P[p*3+2]),s=(ex*ex+ey*ey+ez*ez)*8;pl(p,a0,a1,a2,g,s);pl(q,a0,a1,a2,g,s);}}
+ const err=(a,b,v)=>{const x=P[v*3],y=P[v*3+1],z=P[v*3+2],p=a*10,q=b*10;return(Q[p]+Q[q])*x*x+2*(Q[p+1]+Q[q+1])*x*y+2*(Q[p+2]+Q[q+2])*x*z+2*(Q[p+3]+Q[q+3])*x+(Q[p+4]+Q[q+4])*y*y+2*(Q[p+5]+Q[q+5])*y*z+2*(Q[p+6]+Q[q+6])*y+(Q[p+7]+Q[q+7])*z*z+2*(Q[p+8]+Q[q+8])*z+Q[p+9]+Q[q+9];};
+ const K=new Int32Array(E3),G=new Int32Array(E3),C=new Uint8Array(E3),st=new Uint32Array(nv+1),fl=new Uint32Array(nv+1),ad=new Uint32Array(E3),bd=new Uint8Array(nv),lock=new Uint8Array(nv),re=new Int32Array(nv),od=new Int32Array(E3),cn=new Int32Array(257);
+ for(let pass=0;pass<60&&nt>target;pass++){if(pass)edges();st.fill(0);for(let i=0;i<nt*3;i++)st[T[i]+1]++;for(let i=0;i<nv;i++)st[i+1]+=st[i];fl.set(st);for(let i=0;i<nt*3;i++)ad[fl[T[i]]++]=i/3|0;bd.fill(0);for(let e=0;e<ne;e++)if(EC[e]===1)bd[EA[e]]=bd[EB[e]]=1;
+  let L=0;cn.fill(0);for(let e=0;e<ne;e++){const a=EA[e],d=EB[e];if(bd[a]&&bd[d]&&EC[e]!==1)continue;const A=a*3,D=d*3,x=P[A]-P[D],y=P[A+1]-P[D+1],z=P[A+2]-P[D+2],l=x*x+y*y+z*z,nd=1-(N[A]*N[D]+N[A+1]*N[D+1]+N[A+2]*N[D+2]),ea=err(a,d,a),ed=err(a,d,d);let keep=ea<=ed?a:d;if(bd[a]!==bd[d])keep=bd[a]?a:d;let c=Math.max(0,keep===a?ea:ed)+l*l*.02+Math.max(0,nd)*l*l*.6+l*1e-9+(TA?TA(a,d,l):0);if(wt)c*=Math.max(wt[a],wt[d]);
+   // 値の大きさごとの箱に入れて、小さい順に並べる
+   const q=Math.max(0,Math.min(255,(Math.log2(c+1e-20)+66)*4|0));K[L]=keep;G[L]=keep===a?d:a;C[L]=q;cn[q+1]++;L++;}
+  for(let i=0;i<256;i++)cn[i+1]+=cn[i];for(let i=0;i<L;i++)od[cn[C[i]]++]=i;lock.fill(0);re.fill(-1);let rm=0;const lim=Math.max(20,L*.35|0);
+  for(let i=0;i<lim&&i<L&&nt-rm>target;i++){const e=od[i],k=K[e],g=G[e];if(lock[k]||lock[g])continue;let ok=1,dead=0;for(let j=st[g];j<st[g+1]&&ok;j++){const t=ad[j]*3,a=T[t],b=T[t+1],c=T[t+2];if(a===k||b===k||c===k){dead++;continue;}
+     const A=a*3,B=b*3,D=c*3,x=P[B]-P[A],y=P[B+1]-P[A+1],z=P[B+2]-P[A+2],u=P[D]-P[A],v=P[D+1]-P[A+1],w=P[D+2]-P[A+2],o0=y*w-z*v,o1=z*u-x*w,o2=x*v-y*u,A1=(a===g?k:a)*3,B1=(b===g?k:b)*3,D1=(c===g?k:c)*3,x1=P[B1]-P[A1],y1=P[B1+1]-P[A1+1],z1=P[B1+2]-P[A1+2],u1=P[D1]-P[A1],v1=P[D1+1]-P[A1+1],w1=P[D1+2]-P[A1+2],m0=y1*w1-z1*v1,m1=z1*u1-x1*w1,m2=x1*v1-y1*u1,lm=Math.sqrt(m0*m0+m1*m1+m2*m2);if(lm<1e-10||o0*m0+o1*m1+o2*m2<.25*lm*Math.sqrt(o0*o0+o1*o1+o2*o2))ok=0;}if(!ok)continue;
+   re[g]=k;for(let h=0;h<2;h++){const v=h?g:k;for(let j=st[v];j<st[v+1];j++){const t=ad[j]*3;lock[T[t]]=lock[T[t+1]]=lock[T[t+2]]=1;}}for(let j=0;j<10;j++)Q[k*10+j]+=Q[g*10+j];rm+=dead;}
+  if(!rm)break;let o=0;for(let i=0;i<nt*3;i+=3){const a=re[T[i]]<0?T[i]:re[T[i]],b=re[T[i+1]]<0?T[i+1]:re[T[i+1]],c=re[T[i+2]]<0?T[i+2]:re[T[i+2]];if(a===b||b===c||a===c)continue;T[o++]=a;T[o++]=b;T[o++]=c;}nt=o/3;}
+ return T.slice(0,nt*3);}
+// 1つの大きい面を4つに割った所を、元の1枚に戻す
+function coarse(ix,C0,nQ,CQ,keep){const g=Array(nQ),o=[];for(let i=0;i<ix.length;i+=3){let f=-1;for(let k=0;k<3;k++)if(ix[i+k]>=C0&&ix[i+k]<C0+nQ)f=ix[i+k]-C0;if(f<0){o.push(ix[i],ix[i+1],ix[i+2]);continue;}(g[f]||(g[f]=[])).push(i);}
+ for(const l of g){if(!l)continue;if(l.length===8&&!keep(ix[l[0]])){const c=[ix[l[0]],ix[l[2]],ix[l[4]],ix[l[6]]];if(c.every((v,k)=>v===ix[l[k*2+1]])&&new Set(c).size===4){o.push(c[0],c[1],c[2],c[0],c[2],c[3]);continue;}}for(const i of l)o.push(ix[i],ix[i+1],ix[i+2]);}return Uint32Array.from(o);}
+// 細長い帯と管：行と列を1つおきにする
+function strips(ix,minC,minR){const out=[],R=[],v=k=>ix[k];let i=0;const n=ix.length;
+ while(i<n){const a=v(i),b=v(i+1),d=v(i+2),w=d-a;let f=0,ww=w;if(i+5<n&&b===a+1&&v(i+3)===a+1&&v(i+4)===d+1&&v(i+5)===d&&w>1){}else if(i+5<n&&d===a+1&&v(i+3)===a+1&&v(i+4)===b&&v(i+5)===b+1&&b-a>1){f=1;ww=b-a;}else{out.push(a,b,d);i+=3;continue;}
+  let c=1;while(c<ww-1&&i+c*6+5<n&&v(i+c*6)===a+c&&v(i+c*6+(f?1:2))===a+c+ww)c++;R.push({a,w:ww,c,f});i+=c*6;}
+ for(let p=0;p<R.length;){const r=R[p];let q=p+1;while(q<R.length&&R[q].w===r.w&&R[q].c===r.c&&R[q].f===r.f&&R[q].a===R[q-1].a+r.w)q++;const rows=q-p,rs=[],cs=[];for(let k=0;k<rows;k+=rows<minR?1:2)rs.push(k);rs.push(rows);for(let k=0;k<r.c;k+=r.c===r.w-1&&r.c>=minC&&rows>=minR?2:1)cs.push(k);cs.push(r.c);const id=(y,x)=>r.a+y*r.w+x;for(let y=0;y+1<rs.length;y++)for(let x=0;x+1<cs.length;x++){const A=id(rs[y],cs[x]),B=id(rs[y],cs[x+1]),D=id(rs[y+1],cs[x]),E=id(rs[y+1],cs[x+1]);if(r.f)out.push(A,D,B,B,D,E);else out.push(A,B,D,B,E,D);}p=q;}return Uint32Array.from(out);}
+// ---- 1人を組んで、描く側へ渡す形に詰める。o＝{p:値, ht:身長cm, lv0:細かい形も持つか}
+const RT={skin:[.16,.045],eye:[.16,.06],eyek:[.2,.08],hair:[.16,.05],mass:[.22,.07],kit:[.2,.05],wear:[.34,.1],cloth:[.34,.1]};
+async function make(o){const tm={},T0=now();let t0=T0;const lap=k=>{tm[k]=Math.round((tm[k]||0)+now()-t0);t0=now();};await ready();lap('読む');const q=Object.assign({},DEF,o.look?mhLook(o.look,o.sd):o.p,{shirt:1,pose:0,stance:0,armOut:0,elb:0});
+ const X={n:{},smile:{smile:1,mouthW:(q.mouthW||0)+.3,browY:(q.browY||0)+.3,browIn:(q.browIn||0)+.2},lidH:{eyeOpen:(q.eyeOpen-1.1)/2},lidC:{eyeOpen:-1.1}},R={},lid={},ev={};if(o.dr)for(const k of['smile','lidH','lidC'])delete X[k];
+ rec={D:[]};P.dn={};P.gk=null;let meta;const pull=()=>{const r={};for(const k in rec)if(k!=='D')r[k]={a:Object.assign({},rec[k].a),ix:rec[k].ix,w:rec[k].w};return r;};
+ for(const e in X){P.gk=null;const p=eff(Object.assign({},q,X[e]));P.p=p;for(const _ of P.steps(p));R[e]=pull();const E=P.sg.get(B).eye.r;lid[e]=Array.from(E.lid);ev[e]={uLX:Array.from(E.u.uLX),uGz:Array.from(E.u.uGz)};
+  if(e==='n'){let y1=-99;const G=P.G.P;for(let i=1;i<G.length;i+=3)if(G[i]>y1)y1=G[i];rec.D=[];P.draw(400,800);meta={y1,fl:B.floor-(+P.WE.sole||0),draws:rec.D.filter(d=>d.pass==='sh'||d.pass==='main').map(d=>({pass:d.pass,m:d.m,p:d.p,u:d.u})).filter(d=>d.p!=='floor')};const S=SK.pts(P);meta.X=SK.rig(P).X;meta.sz=thick(S,meta,o.ht);}
+  lap(e==='n'?'組む':'表情');}
+  const pg={};for(const d of meta.draws)pg[d.p]=progs[d.p];
+ const H={ht:o.ht,lv0:!!o.lv0,dr:!!o.dr,noise:noise3.toString(),fl:meta.fl,y1:meta.y1,lid,ev,draws:meta.draws,prog:pg,X:meta.X,sz:meta.sz,pal:SK.PAL,lv:{}},buf=[];let pos=0;const put=a=>{const r=[pos,a.length];buf.push([pos,new Uint8Array(a.buffer,a.byteOffset,a.byteLength)]);pos+=a.byteLength+3&~3;return r;};
+ const q16=(A,w)=>{const n=A.length/w,O=new Int16Array(n*4),s=[0,0,0],m=[0,0,0];for(let j=0;j<w;j++){let a=1e9,b=-1e9;for(let i=j;i<A.length;i+=w){const v=A[i];if(v<a)a=v;if(v>b)b=v;}m[j]=(a+b)/2;s[j]=Math.max(1e-9,(b-a)/65534);for(let i=0;i<n;i++)O[i*4+j]=Math.round((A[i*w+j]-m[j])/s[j]);}return{t:'s16',s,m,b:put(O)};};
+ const q10=A=>{let k=1e-9;for(const v of A){const a=v<0?-v:v;if(a>k)k=a;}const n=A.length/3,O=new Uint32Array(n),c=v=>Math.round(v/k*511)&1023;for(let i=0;i<n;i++)O[i]=c(A[i*3])|c(A[i*3+1])<<10|c(A[i*3+2])<<20;return{t:'s10',s:[k,k,k],m:[0,0,0],b:put(O)};};
+ const nT=B.uv.length/2,nC=B.can.length/3,nQ=B.s1.nf*4;const tri=[0,0,0];
+ for(const k in R.n){const m=R.n[k];if(!m.ix||!m.ix.length)continue;const A={};for(const a in m.a)A[a]=m.a[a].a;let ix=m.ix;const C=A[3],nv=A[0].length/3;
+  if(k==='skin')ix=coarse(ix,nT-nQ,nQ,0,v=>C[v*3+1]>6.6&&C[v*3+1]<7.8&&C[v*3+2]>.9&&Math.abs(C[v*3])<.66);else if(/^wear|^cloth/.test(k)&&nv>=nC)ix=coarse(ix,nC-nQ,nQ,0,()=>false);else if(k==='mass')ix=strips(ix,3,1);else if(k==='kit')ix=strips(ix,9,24);
+  const N=Float32Array.from(A[1]);for(let i=0;i<N.length;i+=3){const l=Math.sqrt(N[i]**2+N[i+1]**2+N[i+2]**2)||1;N[i]/=l;N[i+1]/=l;N[i+2]/=l;}
+  let wt=null;if(k==='skin'){wt=new Float32Array(nv);for(let v=0;v<nv;v++)wt[v]=C[v*3+1]>6.4&&C[v*3+2]>.7&&Math.abs(C[v*3])<.8?30:C[v*3+1]>6?4:1;}
+  const T_=A[4],ta=k.startsWith('wear')?(a,d,l)=>l*.25*(T_[a*3]-T_[d*3])**2:k==='kit'?(a,d,l)=>l*2*((C[a*3]-C[d*3])**2+(C[a*3+1]-C[d*3+1])**2+(C[a*3+2]-C[d*3+2])**2):null,r=RT[k.replace(/\d+/,'')],LV=[ix];for(let i=0;i<2;i++)LV.push(o.dr?LV[i]:simp(LV[i],A[0],N,ix.length/3*r[i],wt,ta));if(!o.lv0)LV[0]=LV[1];
+  const mp=new Int32Array(nv).fill(-1),use=[];for(const v of LV[0])if(mp[v]<0){mp[v]=use.length;use.push(v);}const n=use.length,tk=(a,w)=>{const O=new Float32Array(n*w);for(let i=0;i<n;i++){const v=use[i]*w;for(let j=0;j<w;j++)O[i*w+j]=a[v+j];}return O;};
+  const O=H.lv[k]={nv:n,wide:n>65535,n:[],ix:[],a:{},d:{}};let pv=null;LV.forEach((L,i)=>{if(L===pv){O.n.push(O.n[i-1]);O.ix.push(O.ix[i-1]);tri[i]+=L.length/3;return;}pv=L;const J=new(O.wide?Uint32Array:Uint16Array)(L.length);for(let j=0;j<L.length;j++)J[j]=mp[L[j]];O.n.push(J.length);O.ix.push(put(J));tri[i]+=L.length/3;});
+  for(const a in A){const w=m.a[a].n,v=tk(A[a],w);O.a[a]=+a===0?q16(v,3):+a===1?q10(v):+a===3&&(k==='skin'||k.startsWith('wear'))?q16(v,3):{t:'f',w,b:put(v)};}
+  {const I=new Uint8Array(n*4),W=new Uint8Array(n*4),w=m.w;for(let i=0;i<n;i++)for(let j=0;j<4;j++){if(w){I[i*4+j]=w[use[i]*8+j];W[i*4+j]=w[use[i]*8+4+j];}else{I[i*4+j]=j?0:5;W[i*4+j]=j?0:255;}}O.w=[put(I)[0],put(W)[0]];}
+  if(k!=='mass'&&k!=='kit'&&!/^wear|^cloth/.test(k))for(const e of['smile','lidH','lidC']){const y=R[e]&&R[e][k];if(!y||y.a[0].a.length!==A[0].length)continue;let mx=0;const D=[0,1].map(a=>{const u=tk(y.a[a].a,3),v=tk(A[a],3);for(let i=0;i<u.length;i++){u[i]-=v[i];if(!a){const z=u[i]<0?-u[i]:u[i];if(z>mx)mx=z;}}return u;});if(mx>1e-4)O.d[e]={0:q16(D[0],3),1:q10(D[1])};}}
+ const b=new ArrayBuffer(pos),u=new Uint8Array(b);for(const[p,a]of buf)u.set(a,p);lap('減らす');tm.全部=Math.round(now()-T0);H.tm=tm;H.tri=tri;return{H,b};}
+// 座る時に使う、おしり・背中・太ももの厚み（服の上から、m）
+function thick(S,M,ht){const{P:RP,W:RW}=S,X=M.X,s=(ht/100+.02)/(M.y1-M.fl),hp=X['upperleg01.L'],kn=X['lowerleg01.L'],sh=X['upperarm01.L'][1],un=[],bt=[],bc=[],R=[[],[],[],[],[]],pct=(a,p)=>{a.sort((x,y)=>x-y);return a.length?a[Math.min(a.length-1,a.length*p|0)]:0;};let skirt=0;
+ for(let q=0;q<RW.length/9;q++){const x=RP[q*3],y=RP[q*3+1],z=RP[q*3+2],b=SK.PAL[RW[q*9]],F=RW[q*9+8];if(F)skirt=1;if(/arm|wrist|clav/.test(b))continue;if(Math.abs(y-hp[1])<1&&y>hp[1]-.4)bt.push(hp[2]-z);if(Math.abs(x)<1.2&&y>hp[1]+2.4&&y<sh-.4)bc.push(hp[2]-z);if(/^upperleg0.\.L/.test(b)){const t=(hp[1]-y)/(hp[1]-kn[1]),k=Math.round(t*5),c=hp[2]+(kn[2]-hp[2])*t;if(!F&&t>.12&&t<.4)un.push(c-z);if(!F&&k>=1&&k<=5&&Math.abs(t*5-k)<.4)R[k-1].push(z-c);}}
+ return{bt:pct(bt,.985)*s,bc:pct(bc,.985)*s,un:pct(un,.95)*s*.86,R:R.map(a=>pct(a,.97)*s+.018+(skirt?.02:0))};}
+self.onmessage=e=>{const m=e.data;if(m.t==='drop'){const i=Q.findIndex(j=>j.k===m.k);if(i>=0)Q.splice(i,1);return;}if(m.t==='make'){m.top?Q.unshift(m):Q.push(m);run();}};
+async function run(){if(busy)return;busy=1;while(Q.length){const j=Q.shift();try{let r=j.nc?null:await getP(j.k);const hit=!!r;if(!r){r=await make(j.o);if(!j.nc)await putP(j.k,r);}say({t:'man',k:j.k,hit,H:r.H,b:r.b},[]);}catch(x){say({t:'err',k:j.k,m:String(x&&x.stack||x)});}}busy=0;}
