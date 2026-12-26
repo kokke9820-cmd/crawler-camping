@@ -52,7 +52,7 @@ const wldNt=()=>{const h=hour();return h<4.5||h>20.5?1:h<6.5?(6.5-h)/2:h>18.5?(h
 const WLDG=.05;
 function wldPop(q,k,sub){const P=(ECO=ECO||{v:1}).wl=ECO.wl||{},i=q+':'+k,o=P[i],n=dayNow();let v=o?Math.min(1,o[0]+Math.max(0,n-o[1])*WLDG):1;if(sub){v=Math.max(0,v-sub/WLDK[k].cap);P[i]=[Math.round(v*1000)/1000,Math.round(n*100)/100];}else if(o&&v>=1)delete P[i];return v;}
 /* ---- 読む ---- */
-function wldLoad(k){const b=WLDK[k].base||k;if(WILD.D[b])return WILD.D[b]===1?null:WILD.D[b];WILD.D[b]=1;fetch(`img/wild/${b}.bin?v=1`).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer();}).then(B=>{const n=new Uint32Array(B,0,1)[0],H=JSON.parse(new TextDecoder().decode(new Uint8Array(B,4,n)));let o=4+n;
+function wldLoad(k){const b=WLDK[k].base||k;if(WILD.D[b])return WILD.D[b]===1?null:WILD.D[b];WILD.D[b]=1;fetch(`img/wild/${b}.bin?v=2`).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer();}).then(B=>{const n=new Uint32Array(B,0,1)[0],H=JSON.parse(new TextDecoder().decode(new Uint8Array(B,4,n)));let o=4+n;
   const P=new Int16Array(B,o,H.nv*3);o+=H.nv*6;const I=new Uint16Array(B.slice(o,o+H.ni*2));o+=H.ni*2;H.I=I;H.N=new Int8Array(B,o,H.nv*3);o+=H.nv*3;H.C=new Uint8Array(B,o,H.nv*3);H.P=Float32Array.from(P,v=>v/32767*H.R);WILD.D[b]=H;}).catch(()=>{setTimeout(()=>{delete WILD.D[b];},20000);});return null;}
 /* ---- 姿勢 ---- */
 const wldV=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],wldX=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],wldAp=(m,p)=>[m[0]*p[0]+m[4]*p[1]+m[8]*p[2]+m[12],m[1]*p[0]+m[5]*p[1]+m[9]*p[2]+m[13],m[2]*p[0]+m[6]*p[1]+m[10]*p[2]+m[14]];
