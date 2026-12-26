@@ -10,7 +10,7 @@ const PLIST={open:true,g:{}};
   const pos=P=>{if(!P)return'';const x=P[0]/L,z=P[2],a=x>1/6?'前':x<-1/6?'後ろ':'',b=z>.3?'右':z<-.3?'左':'';const k=P[1]>=lvY(1)-.3?Math.floor((P[1]-lvY(0)+.3)/(lvY(1)-lvY(0)))+1+'階 ':'';return k+(b+a||'真ん中');};
   const mid=b=>b&&fpMid(b);
   PLIST.all=()=>{const R=[],add=(id,T,name,P,pick,b)=>{const t=tabOf(T);R.push({id,m:t?t[0]:'ext',tab:t?t[1]:'',name:nm(name),pos:pos(P),pick,b:b||P&&[...P.map(v=>v-.45),...P.map(v=>v+.45)]});};
-    for(const o of items){const q=fp(o);add('it'+o.id,catItemT(o),(ITEMS[o.t]||{}).name,[o.i+q[0]/2-L/2+(o.ox||0),lvY(o.lv||0)+.5+(o.oy||0),o.j+q[1]/2-W/2+(o.oz||0)],()=>{if((o.lv||0)!==curLv)setLv(o.lv||0);selSet=new Set([o.id]);});}
+    for(const o of items){const q=fp(o),F=FCAB.is(o)?FCAB.parts(o):[],fb=F.length?fpBox(F):null;/* 操縦室は、外観では正面の部品として出す */add('it'+o.id,catItemT(o),fb?FCAB.name(o):(ITEMS[o.t]||{}).name,fb?fpMid(fb):[o.i+q[0]/2-L/2+(o.ox||0),lvY(o.lv||0)+.5+(o.oy||0),o.j+q[1]/2-W/2+(o.oz||0)],()=>{if((o.lv||0)!==curLv)setLv(o.lv||0);selSet=new Set([o.id]);},fb);}
     const bb=new Map();for(const p of VS_BK){const k=p.bsq!=null?'s'+p.bsq:p.bk!=null?'b'+p.bk:'';if(k){if(!bb.has(k))bb.set(k,[]);bb.get(k).push(p);}}
     (CFG.bs||[]).forEach((s,q)=>{if(!s)return;const w=isWpnS(s);add('bs'+q,catBsT(s),w?(ITEMS[EDGET[s.e].w]||{}).name:(EDGET[s.e]||{}).name,mid(fpBox(bb.get('s'+q)||[])),()=>{if(w)SELW={q};else SELS={q};},fpBox(bb.get('s'+q)||[]));});
     (CFG.bk||[]).forEach((B,k)=>{if(B)add('bk'+k,{ext:[bkHome(B),'ブロック']},(BKT[B.s]||{}).n,mid(fpBox(bb.get('b'+k)||[])),()=>selbPick(k),fpBox(bb.get('b'+k)||[]));});
@@ -81,9 +81,9 @@ body.bp:not(.bphide) #plW{display:flex}body.dmed #plW{display:none!important}
   const ids=()=>new Map(PLIST.all().map(o=>[o.id+o.name,o])),ok=()=>BPAD.on&&mode==='out'&&editMode==='ext'&&!DRIVE.on;
   function pickNew(b0,s0,want){if(!ok()||snapshot()===s0||PLIST.cur().length)return;const A=PLIST.all();const o=(want&&want(A))||A.filter(q=>!b0.has(q.id+q.name)&&!/^ed/.test(q.id)).pop();if(!o)return;if(o.m!=='ext')return;
     const n=PLIST.cur;o.pick();if(!n().includes(o.id))return;showSel();selWinRender();buildPalette();flash(o);draw();}
-  const SH={nose:'fxN',rear:'fxR',bon:'fxB'};
-  document.getElementById('pal').addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#items button');if(!b||!ok()||tool!=='select')return;const k=b.dataset.cabf!=null?'cabf':Object.keys(SH).find(q=>b.dataset[q]!=null);if(!k||!b.dataset[k]&&k!=='nose')return;
-    const s0=snapshot(),b0=ids();setTimeout(()=>{if(tool!=='select'||snapshot()===s0)return;rmClear();pickNew(b0,s0,A=>k==='cabf'?A.filter(o=>/^bk/.test(o.id)&&o.tab==='正面操縦席').pop():A.find(o=>o.id===SH[k]));},0);},true);
+  const SH={nose:'fxN',rear:'fxR',bon:'fxB'},AC={lights:/^fxL/,ant:/^fxA/,boxes:/^fxX/,pipes:/^fxP/,marker:/^fxM/,grille:/^fxR/,glacis:/^fxG/};
+  document.getElementById('pal').addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#items button');if(!b||!ok()||tool!=='select')return;const k=b.dataset.cabf!=null?'cabf':AC[b.dataset.acc]?'acc':Object.keys(SH).find(q=>b.dataset[q]!=null);if(!k||!b.dataset[k]&&k!=='nose')return;
+    const s0=snapshot(),b0=ids();setTimeout(()=>{if(tool!=='select'||snapshot()===s0)return;if(k==='acc'&&!PLIST.all().some(o=>AC[b.dataset.acc].test(o.id))){/* 今の形には出ない小物は、付いたことにしない */undo();toast(b.dataset.acc==='lights'?'今のバンパーには、この前照灯は付きません。前の灯りは「装甲」の「灯り」から付けられます':'今の車体には、この小物は付きません');return;}rmClear();pickNew(b0,s0,A=>k==='cabf'?A.filter(o=>/^bk/.test(o.id)&&o.tab==='正面操縦席').pop():k==='acc'?A.find(o=>AC[b.dataset.acc].test(o.id)):A.find(o=>o.id===SH[k]));},0);},true);
   let T0=null;addEventListener('pointerdown',e=>{T0=e.target===cv&&ok()&&/^(eng_|(tire|leg|arm|track)Add$)/.test(tool)?{s:snapshot(),b:ids(),t:tool}:null;},true);
   addEventListener('pointerup',e=>{const t=T0;T0=null;if(!t||e.target!==cv)return;setTimeout(()=>{if(tool!==t.t)return;pickNew(t.b,t.s);},0);});
 }
