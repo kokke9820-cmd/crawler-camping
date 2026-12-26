@@ -353,7 +353,7 @@ function lifeTick(h){if(h<=0||!crew.length)return;{const f=farmUse()*h/24;if(f>0
   LIFE.t+=h;if(LIFE.t>2){LIFE.t=0;crewSave();saveInv();}}
 function quitters(){return crew.filter(c=>c.mood<=0.5&&!c.hero);}
 function hireCands(city){const day=Math.floor(gameMin/1440);const R=rng((city.name.length*131+day*7919)%2147483646+1);
-  const pref={'ハルシャ':['driver','look','cook'],'ドレン交易所':['acct','crane','scout'],'塩湖のケル':['farm','cook','doc'],'鉄塔市ヴァラ':['mech','miner','crane'],'南の検問所':['gunner','look','driver'],'チャルカム':['cook','farm','doc'],'ガルナ':['acct','scout','crane'],'タリアリ':['farm','mech','look'],'クラーゾ':['miner','crane','mech'],'ルーメ':['scout','miner','gunner'],'オルマ':['farm','cook','doc']}[city.name]||JOBK;
+  const pref={'ハルシャ':['driver','look','cook'],'ドレン交易所':['acct','crane','scout'],'塩湖のケル':['farm','cook','doc'],'鉄塔市ヴァラ':['mech','miner','crane'],'南の検問所':['gunner','look','driver'],'チャルカム':['cook','farm','doc'],'ガルナ':['acct','scout','crane'],'タリアリ':['farm','mech','look'],'クラーゾ':['miner','crane','mech'],'ルーメ':['scout','miner','gunner'],'ルディナ':['farm','cook','doc']}[city.name]||JOBK;
   const out=[];for(let q=0;q<4;q++){const best=R()<0.7?pref[(R()*pref.length)|0]:JOBK[(R()*JOBK.length)|0];const nm=NAMES[(R()*NAMES.length)|0];
     if(crew.some(c=>c.name===nm)||out.some(o=>o.name===nm))continue;const rare=['doc','acct','scout'].includes(best);out.push({name:nm,best,pay:Math.round(PX.hire.min+R()*PX.hire.add+(rare?PX.hire.rare:0)),key:day+':'+q});}return out;}
 function hireCrew(c){const used=new Set(crew.map(x=>x.col));const col=CREWCOL.find(x=>!used.has(x))||CREWCOL[crew.length%CREWCOL.length];
@@ -1610,7 +1610,7 @@ const CITYDESC={'ハルシャ':'墜落した巨大な宇宙船の残骸に根付
   '塩湖のケル':'白い塩の湖のほとりの村。昔、船に乗らずに残った人々の子孫が、古い言い伝えを守って暮らす','鉄塔市ヴァラ':'巨大な遺跡を蝕むように建つ、黒煙に包まれた鉄塊の街。ピラミッド城の下にスラムが広がる','南の検問所':'昔の防壁の門に住みついた、半分兵隊・半分商人の町。放射性物質の持ち込みは禁止',
   'チャルカム':'大きな湖のまわりに栄えたオアシス都市。人が集まり商売が盛んだが、陰謀と策謀の街でもある','ガルナ':'古代の兵器にえぐられた山脈の中腹に、こびりつくように暮らす人々の交易所。山脈を敬う信仰の土地',
   'タリアリ':'風の強い高台にある、見張りと通信の村。荒野の様子がここに集まる','クラーゾ':'大きな古い坑道が崩れてできた崖の町。採掘の熱で、古い住人と新しい住人の揉め事が絶えない','ルーメ':'中心の領域を見張り続ける厳格な街。クレーターの影に地下施設を築き、古代の遺物や珍しい資源を扱う',
-  'オルマ':'高い土の壁と水路に囲まれた、荒野の穀倉。円い畑の真ん中に立つ段の塚を、町の人は代々守っている'};
+  'ルディナ':'高い土の壁と水路に囲まれた、荒野の穀倉。円い畑の真ん中に立つ段の塚を、町の人は代々守っている'};
 const CITYTALK={'ハルシャ':'「クレーターの真ん中へ近づくほど珍しい物が眠ってるって話だ。クレーターの紫の光を見たら、レアメタルだと思え」',
   'ドレン交易所':'「うちは何でも買うよ。値は少し渋いがね。掘った鉄や銅なら、大きな炉のあるヴァラへ持っていきな。鉱山のクラーゾじゃ捨て値だ」',
   '塩湖のケル':'「わしらの先祖は、船に乗らずにここへ残った。……水と塩なら分けてやれる。代わりに、動く電子部品を頼むよ。炉がないから、鉄や銅は安くしか買えん」',
@@ -1619,14 +1619,14 @@ const CITYTALK={'ハルシャ':'「クレーターの真ん中へ近づくほど
   'チャルカム':'「水の値は組合が決める。……よそじゃ聞けない仕事を探してるなら、ここが一番さ」','ガルナ':'「山の奥には、大事な素材も古い記録も眠ってる。……ただし、山は怒らせるもんじゃない」',
   'タリアリ':'「ここからなら荒野がよく見える。……どこで何が動いてるか、調べてくれる人を探してるんだ」','クラーゾ':'「最近、いちばん下で磁石が狂うんだ。……妙な連中も増えた。水と食べ物は外から運んでもらうしかない」',
   'ルーメ':'「ここでは指導者の決まりがすべてだ。……中心の霧を見張るのが、わしらの務めさ」',
-  'オルマ':'「麦も野菜も、川の水のおかげでよく実る。よその街まで運んでくれる人は、いつでも足りないよ。農具と機械の部品は高く買おう」'};
-// 町の秘密：信用が上がると、話してくれることが変わる。[要る信用, 話]（作者の決定 2026-12-26「１と３を採用」：オルマの塚に眠る種）。種をどうするかの話の続きは、まだ決めていない
-const CITYDEEP={'オルマ':[[20,'「円い畑の真ん中の塚か。あれは町より古い。種まきの前になると、長老だけが中へ入るんだ。……何をしているのかは、よその人には言えないよ」'],
+  'ルディナ':'「麦も野菜も、川の水のおかげでよく実る。よその街まで運んでくれる人は、いつでも足りないよ。農具と機械の部品は高く買おう」'};
+// 町の秘密：信用が上がると、話してくれることが変わる。[要る信用, 話]（作者の決定 2026-12-26「１と３を採用」：ルディナの塚に眠る種）。種をどうするかの話の続きは、まだ決めていない
+const CITYDEEP={'ルディナ':[[20,'「円い畑の真ん中の塚か。あれは町より古い。種まきの前になると、長老だけが中へ入るんだ。……何をしているのかは、よその人には言えないよ」'],
   [50,'「あんたになら話してもいい。塚の下には、昔の人が残した種が眠っている。白い塔の都市が、まだ生きていたころの種だ。……この荒野にまける日が来るまで、わしらが守る」']]};
 const cityTalk=n=>{let t=CITYTALK[n]||'';for(const[v,x]of CITYDEEP[n]||[])if(repOf(n)>=v)t=x;return t;};
 /* ---- 一枚絵（都市ごとに手続きで描く） ---- */
 // 作者のイラストの題材と色を元に描き起こした絵（img/city。昼の絵と、夜に重ねる灯りの絵。道具は voxel-tools/city_art/paint9.js）。[ファイル名, 上に足した広さ, 見せたい所の横の位置0〜1, 夜の暗さ]
-const CARTK={'ハルシャ':['harsha',300,0.46],'鉄塔市ヴァラ':['vala',300,0.55],'ガルナ':['garna',300,0.5],'チャルカム':['chalkam',300,0.4],'クラーゾ':['klazo',300,0.5],'タリアリ':['tariari',300,0.52],'ドレン交易所':['dren',300,0.5],'ルーメ':['lume',300,0.5,0.7],'塩湖のケル':['kel',300,0.42],'南の検問所':['kenmon',300,0.55],'オルマ':['olma',300,0.5]},CART={};
+const CARTK={'ハルシャ':['harsha',300,0.46],'鉄塔市ヴァラ':['vala',300,0.55],'ガルナ':['garna',300,0.5],'チャルカム':['chalkam',300,0.4],'クラーゾ':['klazo',300,0.5],'タリアリ':['tariari',300,0.52],'ドレン交易所':['dren',300,0.5],'ルーメ':['lume',300,0.5,0.7],'塩湖のケル':['kel',300,0.42],'南の検問所':['kenmon',300,0.55],'ルディナ':['olma',300,0.5]},CART={};
 function cartLoad(name){const k=CARTK[name];if(!k)return null;let o=CART[name];if(o)return o;o=CART[name]={k,n:0,bad:false};const one=s=>{const im=new Image();im.onload=()=>{if(++o.n===2&&CITYUI.open&&CITYUI.city.name===name)paintCity();};im.onerror=()=>{o.bad=true;if(CITYUI.open&&CITYUI.city.name===name)paintCity();};im.src='img/city/'+k[0]+s+'.webp';return im;};o.a=one('');o.l=one('_n');return o;}
 function paintCity(){const c=CITYUI.city,o=cartLoad(c.name);if(!o||o.bad)return paintCityOld();const cv=document.getElementById('citycv'),pr=Math.min(2,devicePixelRatio||1),w=cv.clientWidth,h=cv.clientHeight,g=cv.getContext('2d');cv.width=w*pr;cv.height=h*pr;g.scale(pr,pr);
   if(o.n<2){g.fillStyle='#1c1815';g.fillRect(0,0,w,h);return;}
@@ -1756,7 +1756,7 @@ function pGate(g,W,H,hz,S,R,night,dusk){const base=hz+40*S;
 let JOBST={rep:{},active:[],taken:{},story:{ch:0,f:{},dig:{}},rum:{}};
 try{const d=JSON.parse(localStorage.getItem('crawlerJobs')||'null');if(d&&d.active)JOBST=Object.assign(JOBST,d);}catch(e){}
 // 地図が新しくなったら、場所に結びついた依頼・発掘の量・噂を消す（車両・乗組員・お金・持ち物はそのまま）
-{const RN={'泉都ミラジュ':'チャルカム','谷口のガルナ':'ガルナ','隕石跡のルーメ':'ルーメ','風車のトト':'タリアリ','坑道村ベック':'クラーゾ'};let ch=0;for(const j of JOBST.active)for(const f of['to','from'])if(RN[j[f]]){j[f]=RN[j[f]];ch=1;}for(const [o,n] of Object.entries(RN))if(JOBST.rep[o]!=null){JOBST.rep[n]=JOBST.rep[o];delete JOBST.rep[o];ch=1;}if(ch)try{localStorage.setItem('crawlerJobs',JSON.stringify(JOBST));}catch(e){}}
+{const RN={'泉都ミラジュ':'チャルカム','谷口のガルナ':'ガルナ','隕石跡のルーメ':'ルーメ','風車のトト':'タリアリ','坑道村ベック':'クラーゾ','オルマ':'ルディナ'};let ch=0;for(const j of JOBST.active)for(const f of['to','from'])if(RN[j[f]]){j[f]=RN[j[f]];ch=1;}for(const [o,n] of Object.entries(RN))if(JOBST.rep[o]!=null){JOBST.rep[n]=JOBST.rep[o];delete JOBST.rep[o];ch=1;}if(ch)try{localStorage.setItem('crawlerJobs',JSON.stringify(JOBST));}catch(e){}}
 if(JOBST.mapv!==MAPV){JOBST.active=JOBST.active.filter(j=>j.type!=='survey');JOBST.story.dig={};JOBST.rum={};JOBST.mapv=MAPV;try{localStorage.setItem('crawlerJobs',JSON.stringify(JOBST));}catch(e){}}
 const saveJobs=()=>{try{localStorage.setItem('crawlerJobs',JSON.stringify(JOBST));}catch(e){}};
 const repOf=c=>JOBST.rep[c]||0;
@@ -1831,7 +1831,7 @@ function rumorFor(city){const day=Math.floor(dayNow());const k=city.name+':'+day
   const cand=MAP.sites.filter(s=>s.kind!=='wreck'&&!(SITEST[s.id]&&SITEST[s.id].f)&&Math.hypot(s.x-city.x,s.z-city.z)<9000);let t;
   if(cand.length&&R()<0.85){const s=cand[(R()*cand.length)|0],d=Math.hypot(s.x-city.x,s.z-city.z);const what=s.kind==='ruin'?(s.sub==='ship'?'巨大な船の残骸':'白い塔の廃墟'):s.kind==='crater'?{rare:'紫に光るクレーター',rad:'青白く光るクレーター',alloy:'金属の光るクレーター',iron:'黒い隕石のクレーター'}[s.res]:s.kind==='vein'?RES[s.res].name+'の筋の入った岩山':s.kind==='basin'?'黒い油の湧く盆地':'水の湧く低地';
     t={site:s.id,text:`「ここから${DIRN(s.x-city.x,s.z-city.z)}へ${Math.round(d/100)/10}kmほど行った辺りで、${what}を見たって話だ」`};}
-  else t={text:['「最近、夜に南の空で何かが光ったらしい」','「ヴァラの鉄の値が下がってる。売るなら他の街だな」','「ケルの連中は金属に目がない」','「検問所の兵隊は放射性物質に厳しいぞ」','「荒野の真ん中ほど、珍しい物が眠ってるそうだ」','「オルマの塚には、畑より古い物が眠ってるって噂だ」'][(R()*6)|0]};
+  else t={text:['「最近、夜に南の空で何かが光ったらしい」','「ヴァラの鉄の値が下がってる。売るなら他の街だな」','「ケルの連中は金属に目がない」','「検問所の兵隊は放射性物質に厳しいぞ」','「荒野の真ん中ほど、珍しい物が眠ってるそうだ」','「ルディナの塚には、畑より古い物が眠ってるって噂だ」'][(R()*6)|0]};
   JOBST.rum[k]=t;return t;}
 function hearRumor(city){const t=rumorFor(city);if(t.site!=null){const st=siteSt(MAP.sites[t.site]);st.rum=1;saveSites();}t.heard=1;saveJobs();}
 /* ---- 都市の「依頼」ページ ---- */

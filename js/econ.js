@@ -17,7 +17,7 @@ const EC_TOWN={
   '塩湖のケル':'塩と水の村。金属は安い',
   'タリアリ':'炉のない見張りの村。金属は安い',
   'クラーゾ':'鉱山の町。金属は余っていて捨て値',
-  'オルマ':'荒野の穀倉。保存食と作物が安く、電子部品とインゴットを高く買う。炉がないので、鉱石は安い'};
+  'ルディナ':'荒野の穀倉。保存食と作物が安く、電子部品とインゴットを高く買う。炉がないので、鉱石は安い'};
 let ECO=null;
 /* ---- 水と食料（作者の指示 2026-12-24「水は非常に貴重で、各都市には独自の水源がある。湖や塩湖の周囲は手に入りやすく、山際や広い平原では、いつでも水不足が起きやすい」） ----
    街ごと：[水源の名前, 水不足の起きやすさ（8日の区切りごと）, 1日に売ってくれる飲料水(×20L)]。値段の倍率は js/price.js。1人が1日に飲む量は game.js の DRINK_DAY */
@@ -32,7 +32,7 @@ const EC_WATER={
   'タリアリ':['ふもとからくみ上げる水',.4,6],
   'ガルナ':['山はだのわずかな湧き水',.45,5],
   'クラーゾ':['坑道のにごった湧き水',.45,6],
-  'オルマ':['川から引いた水路',.06,30]};
+  'ルディナ':['川から引いた水路',.06,30]};
 const DRY=PX.dry;
 // いま水不足なら、終わるまでの日数（0＝足りている）。街ごとに区切りの日をずらす
 const ecDry=city=>{const w=EC_WATER[city];if(!w)return 0;const n=PX.towns.indexOf(city),t=dayNow()+n*1.7,b=Math.floor(t/DRY.len);return rng((b*7369+n*3571+97)%2147483646+1)()<w[1]?(b+1)*DRY.len-t:0;};
@@ -187,9 +187,9 @@ const ecTool=t=>{if(t==='paintRoom')return ecCr(EC.room)+'/マス';if(t==='hullA
 bpCost=function(data){try{const o=JSON.parse(data),C=o.CFG||{},k=C.legs&&C.legs.on?'leg':C.tires&&C.tires.on?'tire':'track';return Math.round(ecTotal(ecCount(o,[k,(o.L||8)*(o.W||4)*10]))/10)*10;}catch(e){return 0;}};
 
 /* ---- 掲示板の仕事 ---- */
-/* 街ごとの荷物：穀倉のオルマからは、食べ物を運ぶ仕事が多く出る（作者の決定 2026-12-26「荒野の穀倉」） */
-const CARGOC={'オルマ':{big:['小麦','乾燥豆','種もみ','飼い葉'],small:['小麦粉','干し野菜','漬物のつぼ','薬草'],liquid:['植物油','酢','浄水']}};
-const SUPPLYC={'オルマ':['elec','elec','iron','copper','coal','spare','mat']}; // 納品も、農具と機械に使う物を頼む
+/* 街ごとの荷物：穀倉のルディナからは、食べ物を運ぶ仕事が多く出る（作者の決定 2026-12-26「荒野の穀倉」） */
+const CARGOC={'ルディナ':{big:['小麦','乾燥豆','種もみ','飼い葉'],small:['小麦粉','干し野菜','漬物のつぼ','薬草'],liquid:['植物油','酢','浄水']}};
+const SUPPLYC={'ルディナ':['elec','elec','iron','copper','coal','spare','mat']}; // 納品も、農具と機械に使う物を頼む
 CARGON.rad=['封をした燃料棒','古い炉の部品','遮蔽した標本'];
 const ecHold=k=>{const r=RES[k],S=STATS.cargo;return r.food?foodCap():r.liquid?S.liquid+waterExtra():r.parts?S.small*CAPX.small:r.rad?S.radCap:oreCap();};
 offers=function(city){const day=Math.floor(dayNow()),R=rng((city.name.length*7907+day*104729+city.x|0)%2147483646+1),rp=repOf(city.name),rk=guildRank(),mul=(1+rp/200)*EC.mul[rk],J=EC.job,out=[];
