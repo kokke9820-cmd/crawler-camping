@@ -48,7 +48,7 @@ function lwIK(G,X,V,sg){const [a,b]=G.len,mx=(a+b)*.998,mn=Math.abs(a-b)*1.02+.0
 let travelS=0; // 横へ進んだ距離（車両の中の z の向きが正）
 const lwCan=()=>{if(!legMode())return false;const T=bipT();return!(T&&!T.quad)&&legGeom().pts.length>=4;};
 // 押している向き：左 −1・右 ＋1（運転席から見て）
-function lwInput(){if(!DRIVE.on||CITYUI.open||!lwCan())return 0;let q=0;if(TC.on){if(typeof CB!=='undefined'&&CB.opp&&CB.dodge)return 0;return TC.mv==='sl'?-1:TC.mv==='sr'?1:0;}
+function lwInput(){if(!DRIVE.on||CITYUI.open||!lwCan())return 0;let q=0;if(TC.on){if(typeof CB!=='undefined'&&CB.opp&&CB.dodge)return 0;if(TC.mv)return TC.mv==='sl'?-1:TC.mv==='sr'?1:0;/* 自動で動かしていないときは、下の自分の操作を使う */}
   if(DPAD.has('sl')||HELD.has('strL'))q--;if(DPAD.has('sr')||HELD.has('strR'))q++;return q;}
 // 横へ進む先を調べる（前後の mobBlock と同じ決まり。dz＝車両の中の z の向き）
 function lwBlock(nx,nz,dz){const ex=-Math.sin(VEH.h)*dz,ez=Math.cos(VEH.h)*dz,ux=Math.cos(VEH.h),uz=Math.sin(VEH.h),hl=W/2+.3,d=.6,M=mvState(),s=mvSurf(surfAt(nx,nz)),G=(x,z,a)=>groundH(x+ex*a,z+ez*a);
