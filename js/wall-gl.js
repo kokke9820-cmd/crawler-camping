@@ -36,7 +36,7 @@ vec3 wallMat(vec3 a,int m,vec3 nl,float d,out vec3 dn){dn=vec3(0.);float up=nl.y
     // 目地が見えない遠さ：石の列の帯だけ残す
     {float H=h*4.,k2=(1.-k)*(1.-smoothstep(H*.12,H*.5,px));if(k2>0.)a*=1.+k2*((wh2(vec2(floor(q.y/H),3.))-.5)*.12-.12*(1.-smoothstep(.0,.16,fract(q.y/H))));}}
   else if(m==3){float cr=texture(uN2,q/9.+.13).r,c2=G.r>0.&&kf>0.?textureGrad(uN2,q/2.9+.4,dx/2.9,dy/2.9).r:.5,z=M.g*.62+F.b*.38+(G.b-.5)*.10,wo=((vTx.y-.34)/.02-3.)*.22,op=smoothstep(.555+wo,.58+wo,z)*wl;/* 番号の端数（3.3 など）で、はげる広さを減らす */k=1.-smoothstep(.05,.2,px);
-    a*=1.+(F.g-.5)*.26+(M.a-.5)*.22;a*=1.-.5*(1.-op)*(1.-smoothstep(.012,.045,cr))*(1.-smoothstep(60.,240.,d));a*=1.-.35*kf*(1.-op)*(1.-smoothstep(.015,.05,c2))*smoothstep(.4,.55,M.r);
+    a*=1.+(F.g-.5)*.26+(M.a-.5)*.22;float hb=1.-.7*smoothstep(.080,.0940,wo);/* 端数が .43 より大きい街（検問所）は、ひびもうすく */a*=1.-.5*hb*(1.-op)*(1.-smoothstep(.012,.045,cr))*(1.-smoothstep(60.,240.,d));a*=1.-.35*hb*kf*(1.-op)*(1.-smoothstep(.015,.05,c2))*smoothstep(.4,.55,M.r);
     vec3 br=a*vec3(.86,.70,.56);if(k>0.&&op>0.){b=wlBlk(q,.26,.52,.02,.5,F,M,px,g);br*=(1.+(b.y-.5)*.5*k)*(1.-.5*b.x*k);g*=op;}a=mix(a,br,op*.85);float ed=smoothstep(.535+wo,.555+wo,z)*(1.-smoothstep(.555+wo,.575+wo,z))*wl;a*=1.+.22*ed;dn.y-=ed*.3;rl=wo>.02?.55:.85;}
   else if(m==4){float w=q.y+3.4*(M.r-.5)+1.3*(F.g-.5),s=texture(uN2,vec2(w/19.,q.x/210.)).a,t=fract(w/2.7+.3*M.a),v=texture(uN2,q/vec2(15.,41.)+.21).r;k=1.-smoothstep(.3,1.3,px);
     a*=1.+(s-.5)*.44+(F.r-.5)*.40*k+(G.g-.5)*.26;float ld=smoothstep(.0,.10,t)*(1.-smoothstep(.80,1.,t));a*=mix(1.,.74+.34*ld,k*wl);g.y=(t>.78?.9:t<.10?-.5:0.)*k*wl;a*=1.-.62*wl*(1.-smoothstep(.02,.085,v))*(1.-smoothstep(200.,900.,d));a=mix(a,dst,smoothstep(.62,.86,t)*.22*k*wl);dn+=vec3(F.r-.5,0.,F.b-.5)*.9*k;}
