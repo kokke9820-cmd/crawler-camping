@@ -14,7 +14,7 @@ const OMI={
 const omkArm=k=>{let b=null,v=0;for(const o of items){const m=PX.mine[o.t];if(!m||o.t==='drill')continue;const r=m[k]*(PX.mineX.z[wszOf(o)-1]||1);if(r>v){v=r;b=o.t;}}return[b,v];};
 const OMIC={exbucket:'bucket',gcrane:'bucket',excrusher:'breaker',exbreaker:'breaker',exdrill:'auger'};
 // いまの鉱脈で、何が使えて、どうなっているか。null＝印を出さない
-function omkState(){const s=SITE.cur;if(!s||s.kind==='ruin'||s.kind==='wreck'||!DRIVE.on||BUILDMODE||TC.on||CB.on||CITYUI.open||typeof TOUR!=='undefined'&&TOUR.on||Math.abs(VEH.v||0)>.5)return null;
+function omkState(){const s=SITE.cur;if(!s||SUJ&&SUJ.k!=='mine'||/* 外の人がほかの作業をしている間は出さない */s.kind==='ruin'||s.kind==='wreck'||!DRIVE.on||BUILDMODE||TC.on||CB.on||CITYUI.open||typeof TOUR!=='undefined'&&TOUR.on||Math.abs(VEH.v||0)>.5)return null;
   const st=siteSt(s),k=oreKind(s),S=STATS.cargo,liq=k<0;if(st.rem<.05)return null;
   const [a,av]=liq?[null,0]:omkArm(k),dr=S.drills?liq?1:oreRate(k,false,true):0,h=liq?0:oreHand(k,s),mode=dr>0&&dr>=Math.max(av,h)?'drill':av>0||h>0?'arms':dr>0?'drill':'';
   const cap=ecHold(s.res),left=Math.max(0,capLeft(s.res)),full=left<.001,on=mode==='drill'?DEP.g.drill.on:mode==='arms'&&DEP.arms,noBox=RES[s.res].rad?S.radCap<=0:cap<=0;
