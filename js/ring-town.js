@@ -26,11 +26,11 @@ PIC.rings={mat:8,r:470,dist:350,far:2300,rE:rntRE,pad:1,W:{n:40,h:11,th:9,bu:0.8
     const fr=(p,q,m)=>!rngIn(p,q,m*.85+2)&&PICF.every(([x,y,r])=>Math.hypot(p-x,q-y)>r*1.04+7+m*.85),inn=(p,q,m)=>Math.hypot(p,q)<rE(Math.atan2(q,p))-15-m*.8&&fr(p,q,m);
     picSpire(H,R,{n:4,R:260,gap:130,h:[15,21],r:3.2,in:(p,q,m)=>inn(p,q,m)&&Math.hypot(p,q-60)>16});
     RND.forEach((D,i)=>picFill(H,R,{cx:D[0],cz:D[1],R:190,an:D[2],wv:0.9,lane:2.9,cw:8.2,dep:8.4,st:['rin'],den:0.965,in:(p,q,m)=>{const d=Math.hypot(p-D[0],q-D[1]);if(d>190||!inn(p,q,m)||!picFree(H,p,q,m))return false;return RND.every((E,j)=>j===i||d+m*1.45<Math.hypot(p-E[0],q-E[1]));},hh:(p,q,r)=>r<0.12?1:r<0.52?2:r<0.88?3:4}));
-    picWallCol(H,rE,PIC.rings.W);for(const[x,y,r]of PICF){const n=Math.round(r*0.6);for(let i=0;i<n;i++)picCol(H,x+Math.cos(i/n*6.2832)*r*1.07,y+Math.sin(i/n*6.2832)*r*1.07,r*0.1+1);}
+    picWallCol(H,rE,PIC.rings.W);rnGateCol(H,rE(-Math.PI/2));for(const[x,y,r]of PICF){const n=Math.round(r*0.6);for(let i=0;i<n;i++)picCol(H,x+Math.cos(i/n*6.2832)*r*1.07,y+Math.sin(i/n*6.2832)*r*1.07,r*0.1+1);}
     for(let i=-3;i<=3;i++)for(let j=-1;j<=1;j++){const c=Math.cos(RNG.a),s=Math.sin(RNG.a),u=i*RNG.l/7,v=j*RNG.w/3.4;picCol(H,RNG.p+c*u-s*v,RNG.q+s*u+c*v,7);}picCol(H,-8,-152,3.4);picCol(H,22,404,3);},
   wall:['#fff8e8','#f8eedb','#fffaf0','#f0e2c8','#fbf2e0','#ead9ba'],acc:['#b5482f','#cdbf9f','#8a9a5a','#d8c8a4','#c9a878'],
   *parts(H,T){const W=PIC.rings.W,rE=rntRE,{R,rr,gh,pick,f,Q,mul,box,bar,cyl}=T;
-    {const n=620,g=W.gate/2+5.5,L=[],e=g/rE(-Math.PI/2);for(let i=0;i<=n;i++){const a=-Math.PI/2+e+(6.2832-2*e)*i/n,r=rE(a)-W.th/2-2+.8*Math.sin(i*.21+1.3*Math.sin(i*.05));L.push([Math.cos(a)*r,Math.sin(a)*r]);}picEarth(T,L,W.h,W.th-3,{step:0,rib:1,lean:2.6,er:2.5,col:[hx('#eccb9c'),hx('#8fa250')],grass:[82,116,44],sd:3});picGate(H,T,rE(-Math.PI/2),W);yield;picDress(H,T,rE,{...W,h:W.h},0.1);}yield;
+    {const n=620,g=W.gate/2+5.5,L=[],e=g/rE(-Math.PI/2);for(let i=0;i<=n;i++){const a=-Math.PI/2+e+(6.2832-2*e)*i/n,r=rE(a)-W.th/2-2+.8*Math.sin(i*.21+1.3*Math.sin(i*.05));L.push([Math.cos(a)*r,Math.sin(a)*r]);}picEarth(T,L,W.h,W.th-3,{step:0,rib:1,lean:2.6,er:2.5,col:[hx('#eccb9c'),hx('#8fa250')],grass:[82,116,44],sd:3});rnGate(H,T,rE(-Math.PI/2));yield;picDress(H,T,rE,{...W,gate:27},0.1);}yield;
     picSpires(H,T,['#efe4cf','#e2d3b4','#cdb08a']);
     for(const[x,y,r]of PICF){picDisc(H,T,x,y,r*0.97,r*0.97,PIC.rings.fld,{in:x===6||r===76?.3:.1,soil:'#c2a868',pal:['#a9bf58','#bccb68','#98b24c','#c6cf78','#b2c25c']});yield;}
     for(const[x,y,r,hub]of PICF){picRing(H,T,x,y,r,{h:r>60?8:6.5,col:'#cfa277',top:'#c2a572',grass:[96,122,52],rail:0,rib:1,res:2.1});if(hub)rnHub(H,T,x,y,r);yield;}
@@ -38,11 +38,11 @@ PIC.rings={mat:8,r:470,dist:350,far:2300,rE:rntRE,pad:1,W:{n:40,h:11,th:9,bu:0.8
     // 茂み：城壁の内がわの足元に続く帯・家のすき間・円い畑の土手の外
     const GB=new Map(),gk=(p,q)=>Math.floor(p/16)*4096+Math.floor(q/16);for(const b of H.B)for(let i=-1;i<2;i++)for(let j=-1;j<2;j++){const k=gk(b[0]+i*16,b[1]+j*16),l=GB.get(k);l?l.push(b):GB.set(k,[b]);}
     const put=(k,p,q,s)=>{if((GB.get(gk(p,q))||[]).some(b=>Math.abs(b[0]-p)<b[4]*.5+.8&&Math.abs(b[1]-q)<b[4]*.5+.8)||H.ST.some(S=>picSeg(S.q,p,q)<S.w/2+.4))return;const m=picW(H,p,q);hsTree(H,k,m[0],m[1],s,R());};
-    for(let i=0;i<900;i++){if(i%60===0)yield;const a=rr(0,6.2832),r=rE(a)-W.th-rr(3.4,6.5);if(Math.abs(Math.cos(a)*r)<12&&a>3.2)continue;if(fbm(a*5,1.3,877,2)<-.2)continue;put(pick([4,4,4,0]),Math.cos(a)*r,Math.sin(a)*r,rr(.8,1.35));}
+    for(let i=0;i<900;i++){if(i%60===0)yield;const a=rr(0,6.2832),r=rE(a)-W.th-rr(3.4,6.5);if(Math.abs(Math.cos(a)*r)<41&&a>3.2)continue;if(fbm(a*5,1.3,877,2)<-.2)continue;put(pick([4,4,4,0]),Math.cos(a)*r,Math.sin(a)*r,rr(.8,1.35));}
     for(let i=0;i<5200;i++){if(i%200===0)yield;const a=R()*6.2832,r=Math.sqrt(R())*rE(a)*.94,p=Math.cos(a)*r,q=Math.sin(a)*r;if(rngIn(p,q,3)||PICF.some(([x,y,z])=>Math.hypot(p-x,q-y)<z*1.05+9))continue;put(pick([4,4,4,4,4,0,2]),p,q,rr(.55,1.05));}
     for(const[x,y,r]of PICF)for(let i=0;i<r*.7;i++){const a=rr(0,6.28),d=r*1.04+rr(9,11.5);put(4,x+Math.cos(a)*d,y+Math.sin(a)*d,rr(.8,1.2));}
     // 水ぎわの草むらと、なつめやし
-    for(let i=0;i<560;i++){if(i%60===0)yield;const a=rr(0,6.2832);if(Math.abs(Math.sin((a+Math.PI/2)/2))<.05||fbm(a*7,4.1,879,2)<-.1)continue;const r=rE(a)+rr(4.5,9.5),z=R(),m=picW(H,Math.cos(a)*r,Math.sin(a)*r);hsTree(H,z<.62?6:z<.93?4:2,m[0],m[1],z<.93?rr(.8,1.5):rr(.8,1.1),R());}
+    for(let i=0;i<560;i++){if(i%60===0)yield;const a=rr(0,6.2832);if(Math.abs(Math.sin((a+Math.PI/2)/2))<.065||fbm(a*7,4.1,879,2)<-.1)continue;const r=rE(a)+rr(4.5,9.5),z=R(),m=picW(H,Math.cos(a)*r,Math.sin(a)*r);hsTree(H,z<.62?6:z<.93?4:2,m[0],m[1],z<.93?rr(.8,1.5):rr(.8,1.1),R());}
     // 坂道の道しるべの石
     for(let i=0;i+1<RNT.RD.length;i++){const A=rntL(...RNT.RD[i]),B=rntL(...RNT.RD[i+1]),l=Math.hypot(B[0]-A[0],B[1]-A[1]),n=Math.round(l/38);for(let k=0;k<n;k++){const t=(k+.5)/n,s=k%2?1:-1,x=A[0]+(B[0]-A[0])*t-(B[1]-A[1])/l*7.5*s,y=A[1]+(B[1]-A[1])*t+(B[0]-A[0])/l*7.5*s,g=gh(x,y);picFrus(T,x,y,k,1,.9,.7,.6,g-1,g+1.7,hx('#cdb795'));box(x,y,k,.95,.85,g+1.7,g+1.95,'#efe4cf');}}}};
 /* 段の付いた塚：岩を積んだ円い段に、アーチのくぼみと小さな部屋 */
@@ -60,14 +60,3 @@ function rnGarden(H,T){const{Q,gh,rr,mul,box,f,R}=T,G=RNG,c=Math.cos(G.a),s=Math
 function rnSquare(H,T){const{Q,gh,rr,pick,box,bar,cyl,tarp}=T,O=H.dist,t=(p,q,a,b,h,c)=>tarp([[-p-a,q+O-b],[-p+a,q+O-b],[-p+a,q+O+b],[-p-a,q+O+b]],h,c);
   for(const[p,q,r]of[[-8,-152,2.6],[22,404,2.2]]){const g=gh(p,q);cyl(p,q,r+.9,r+.8,g-1,g+.35,16,'#cdbb9c',.01);cyl(p,q,r,r*.96,g+.3,g+1.15,16,'#e6dac2');cyl(p,q,r*.82,r*.82,g+1.1,g+1.17,16,'#3f7f86',.01);for(const s of[-1,1])box(p+s*(r-.2),q,0,.5,.5,g+1,g+3.6,'#d8c6a4');bar(Q(p-r,q,g+3.6),Q(p+r,q,g+3.6),.3,'#6e5236');box(p,q,0,.9,.9,g+2.6,g+3.1,'#7d6040');}
   const C=['#b5482f','#e8dcc0','#c9a050','#7f9460','#d8cbb0'];[[-28,-162],[-20,-141],[4,-141],[13,-162],[-37,-150],[-14,-164]].forEach(([p,q],i)=>{t(p,q,2.7,2,2.7,C[i%5]);const g=gh(p,q);box(p,q+.6,0,4,1.1,g-.3,g+.95,'#8a6a48');for(let k=0;k<4;k++)box(p-1.5+k,q+.6,k,.55,.5,g+.95,g+1.25+.2*(k%2),['#c8763c','#8aa04c','#d8b860','#a84a34'][(i+k)%4]);});}
-/* 門の前の石の橋：3つのアーチ */
-function rntBridgeMesh(o){const K=rkKit(4777),R=(K.sync=true,K.R),H=o.H,D=[],st=['#cbb491','#bda37d','#d6c3a2','#b39a76'];for(let i=0;i+1<o.D.length;i++)for(let k=0;k<4;k++){const a=o.D[i],b=o.D[i+1];D.push([0,1,2,3,4,5].map(m=>a[m]+(b[m]-a[m])*k/4));}D.push(o.D[o.D.length-1]);const n=D.length-1;
-  const P=(q,v,y)=>{const p=D[q];return[p[0]-p[4]*v,y,p[1]+p[3]*v];},N=3,e0=5,sp=(o.L-e0*2)/N,sof=q=>{const l=D[q][5]-e0;if(l<=0||l>=sp*N)return o.w-5;const t=(l%sp)/sp*2-1,k=Math.abs(t)*sp/2;if(k>sp/2-1.3)return o.w-5;return Math.min(D[q][2]-1.1,o.w+.1+Math.sqrt(Math.max(0,1-Math.pow(k/(sp/2-1.3),2)))*(D[q][2]-1.25-o.w));};
-  for(let q=0;q<n;q++){const u=[D[q][0],-9e3,D[q][1]],s0=sof(q),s1=sof(q+1);
-    for(let j=0;j<6;j++){const a=-H+j*H/3,b=a+H/3,y=D[q][2]+.03,z=D[q+1][2]+.03;K.face([P(q,a,y),P(q+1,a,z),P(q+1,b,z),P(q,b,y)],RKmul(st[(q+j*2)%4],.9+R()*.12),u);}
-    for(const s of[-1,1]){const V=H+.5,rf=P(q,0,D[q][2]-1),m0=(s0+D[q][2])/2,m1=(s1+D[q+1][2])/2;K.face([P(q,s*V,s0),P(q+1,s*V,s1),P(q+1,s*V,m1),P(q,s*V,m0)],RKmul(st[(q*3)%4],.82+R()*.1),rf);K.face([P(q,s*V,m0),P(q+1,s*V,m1),P(q+1,s*V,D[q+1][2]+.05),P(q,s*V,D[q][2]+.05)],RKmul(st[(q*3+1)%4],.9+R()*.1),rf);
-      const w=(a,b,h0,h1,c)=>{for(const[x,k]of[[a,-1],[b,1]])K.face([P(q,s*x,D[q][2]+h0),P(q+1,s*x,D[q+1][2]+h0),P(q+1,s*x,D[q+1][2]+h1),P(q,s*x,D[q][2]+h1)],c,P(q,s*(x-k*9),D[q][2]));K.face([P(q,s*a,D[q][2]+h1),P(q+1,s*a,D[q+1][2]+h1),P(q+1,s*b,D[q+1][2]+h1),P(q,s*b,D[q][2]+h1)],RKmul(c,1.1),u);};w(H-.1,H+.5,0,1.15,RKmul(st[(q+1)%4],.96+R()*.08));w(H-.22,H+.64,1.15,1.4,'#e6d9bf');}
-    if(s0>o.w-4||s1>o.w-4)K.face([P(q,-H-.5,s0),P(q+1,-H-.5,s1),P(q+1,H+.5,s1),P(q,H+.5,s0)],RKmul(st[1],.6),[D[q][0],9e3,D[q][1]]);}
-  const ax=q=>{const p=D[q];return[[p[3],0,p[4]],[0,1,0],[-p[4],0,p[3]]];};for(const q of[0,n])for(const s of[-1,1]){K.box(P(q,s*(H+.3),D[q][2]+.5),...ax(q),1.1,2.2,1.1,'#d2bd98','#e8dcc4');K.box(P(q,s*(H+.3),D[q][2]+2.85),...ax(q),1.35,.18,1.35,'#efe4cf');}
-  for(let k=1;k<N;k++){const L=e0+sp*k;let q=0;while(q<n&&D[q][5]<L)q++;for(const s of[-1,1])K.box(P(q,s*(H+.9),o.w-1.6),...ax(q),1.5,3.4,1.3,'#b39a76','#cbb491');}
-  for(const j of K.jobs)j();return[partOf(K.F)];}
