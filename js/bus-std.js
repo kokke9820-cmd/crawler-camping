@@ -55,11 +55,11 @@ const BSS={
     {const D=F.on(0,b-.125);D.panel(-.045,.045,-.4,.4,.03,BSTC.DK,.008,.02);D.lampQ(-.02,.02,-.34,.34,ENC.RD,{d:.03,n:7});}
     for(const s of[-1,1]){const D=F.on(s*.86,b-.125);D.lampQ(-.022,.022,-.07,.07,ENC.RD,{d:.022,n:1});}
     bsWip(F,K,.08,.72,y0-.09,.46,Math.min(.5,(y1-y0)*.6));const D=F.on(-.5,y0-.13);D.panel(-.04,.04,-.2,.2,.02,BSTC.DK,.005,.015);D.handle(0,0,.26,.02,0,BSTC.G);bsBolts(F,-b+.05,-.95,.95,7,.012,.009);for(const s of[-.7,.7]){const H=F.on(s,b-.045);H.tube([.02,0,-.07],[.02,0,.07],.02,BSTC.G,8);H.panel(-.05,.0,-.04,.04,.026,BSTC.G,.004,.008);}},
-  v_brow(K,w,b,h,dr){const F=bsF(K,w,b,h,dr),v0=-b*.42,v1=b*.36;F.skin(bsLn(-b,b,3));F.strip(-2.5,2.5,-b+.01,b-.05,.012,BSTC.BK,.004,4);
-    for(const s of[-1,1]){const a=s>0?.12:-.8,c=a+.68;F.strip(a-.02,c+.02,v0-.02,v1+.02,.02,BSTC.DK,.005,2);const n=Math.max(3,Math.round((v1-v0)/.036));for(let i=0;i<n;i++){const y=v0+(v1-v0)*(i+.5)/n;F.band(a,c,[[y-.008,.022],[y-.012,.05],[y+.004,.046],[y+.012,.022]],BSTC.G,.01,2);}for(let i=0;i<=4;i++)F.post(a+(c-a)*i/4,v0-.005,v1+.005,.036,.008,BSTC.DK);for(const t of[a,c])for(const y of[v0,v1])F.on(t,y).nut(0,0,.024,.008,BSTC.AL);}
+  v_brow(K,w,b,h,dr){const F=bsF(K,w,b,h,dr),vL=-b*.42,v1=b*.36;F.skin(bsLn(-b,b,3));F.strip(-2.5,2.5,-b+.01,b-.05,.012,BSTC.BK,.004,4);
+    for(const s of[-1,1]){const a=s>0?.12:-.8,c=a+.68;F.strip(a-.02,c+.02,vL-.02,v1+.02,.02,BSTC.DK,.005,2);const n=Math.max(3,Math.round((v1-vL)/.036));for(let i=0;i<n;i++){const y=vL+(v1-vL)*(i+.5)/n;F.band(a,c,[[y-.008,.022],[y-.012,.05],[y+.004,.046],[y+.012,.022]],BSTC.G,.01,2);}for(let i=0;i<=4;i++)F.post(a+(c-a)*i/4,vL-.005,v1+.005,.036,.008,BSTC.DK);for(const t of[a,c])for(const y of[vL,v1])F.on(t,y).nut(0,0,.024,.008,BSTC.AL);}
     // ひさし：前へ張り出す縁と、支えの板
     F.band(-2.35,2.35,[[b-.075,.02],[b-.07,.085],[b-.045,.095],[b-.03,.02]],BAC.D,-.02,6);F.line(-2.3,2.3,b-.072,.088,.007,BSTC.RB,4,5);for(const t of[-1.5,-.9,-.03,.03,.9,1.5]){const D=F.on(t,b-.09);D.rings([[-.008],[.008]].map(([z])=>[[.01,.02,z],[.075,.02,z],[.01,-.055,z]]),BSTC.G);}
-    for(const s of[-1,1]){const D=F.on(s*1.5,(v0+v1)/2);D.panel(-.04,.04,-.075,.075,.03,BSTC.DK,.008,.02);D.lampQ(-.02,.02,-.05,.05,ENC.AM,{d:.03,n:2});}{const D=F.on(0,(v0+v1)/2);D.tube([.0,0,0],[.04,0,0],.034,BSTC.DK,14);D.glow([.038,0,0],[.046,0,0],.024,ENC.AM,12);}},
+    for(const s of[-1,1]){const D=F.on(s*1.5,(vL+v1)/2);D.panel(-.04,.04,-.075,.075,.03,BSTC.DK,.008,.02);D.lampQ(-.02,.02,-.05,.05,ENC.AM,{d:.03,n:2});}{const D=F.on(0,(vL+v1)/2);D.tube([.0,0,0],[.04,0,0],.034,BSTC.DK,14);D.glow([.038,0,0],[.046,0,0],.024,ENC.AM,12);}},
   v_panel(K,w,b,h,dr){const F=bsF(K,w,b,h,dr),G=BAC;F.skin(bsLn(-b,b,4),j=>j?G.M:G.D);
     // 折り目の筋・細い光る帯・板の継ぎ目
     F.band(-2.9,2.9,[[b*.3,.0],[b*.36,.022],[b*.52,.022],[b*.62,.0]],G.L,-.02,2);F.band(-2.95,2.95,[[-b+.03,.004],[-b+.045,.02],[-b+.095,.02],[-b+.11,.004]],G.D,-.02,2);F.line(-2.9,2.9,b*.44,.024,.007,BSTC.CH,2,6);F.line(-2.95,2.95,b-.018,.004,.008,BSTC.RB,2,5);
@@ -68,23 +68,23 @@ const BSS={
     // 真ん中の印（丸い輪と、横の3本線）
     {const D=F.on(0,b*.44);D.tube([.0,0,0],[.036,0,0],.062,BSTC.CH,22);D.tube([.034,0,0],[.04,0,0],.05,BSTC.BK,20);for(const [y,l] of[[-.022,.026],[0,.038],[.022,.026]])D.tube([.041,y,-l],[.041,y,l],.006,BSTC.CH,5);}
     for(const s of[-1,1]){const D=F.on(s*2.5,-b*.1);D.panel(-.035,.035,-.09,.09,.014,BSTC.DK,.004,.02);D.lampQ(-.02,.02,-.06,.06,ENC.AM,{d:.014,n:2});}},
-  v_grille(K,w,b,h,dr){const F=bsF(K,w,b,h,dr,{R:.01}),G=BAC,x=1-.05/w,v0=-b+.05,v1=b-.05;F.skin([-b,b]);const D=F.on(0,0),W=w-.05;D.panel(v0,v1,-W,W,.006,'#0b0c0d',.002,.02);
-    for(let z=-W+.05;z<W-.02;z+=.075)D.tube([.01,v0,z],[.01,v1,z],.0045,BSTC.DK,4);for(let y=v0+.05;y<v1;y+=.075)D.tube([.013,y,-W],[.013,y,W],.0045,BSTC.DK,4);
-    const n=Math.max(3,Math.round((v1-v0)/.062));for(let i=0;i<n;i++){const y=v0+(v1-v0)*(i+.5)/n;D.rings([-W+.01,0,W-.01].map(z=>[[.012,y+.012,z],[.05,y+.004,z],[.058,y-.006,z],[.05,y-.013,z],[.012,y-.004,z]]),i%2?BSTC.G:BSTC.AL);}
-    for(const s of[-.66,-.33,.33,.66])D.panel(v0,v1,s*W-.012,s*W+.012,.05,BSTC.DK,.005,.004);
+  v_grille(K,w,b,h,dr){const F=bsF(K,w,b,h,dr,{R:.01}),G=BAC,x=1-.05/w,vL=-b+.05,v1=b-.05;F.skin([-b,b]);const D=F.on(0,0),W=w-.05;D.panel(vL,v1,-W,W,.006,'#0b0c0d',.002,.02);
+    for(let z=-W+.05;z<W-.02;z+=.075)D.tube([.01,vL,z],[.01,v1,z],.0045,BSTC.DK,4);for(let y=vL+.05;y<v1;y+=.075)D.tube([.013,y,-W],[.013,y,W],.0045,BSTC.DK,4);
+    const n=Math.max(3,Math.round((v1-vL)/.062));for(let i=0;i<n;i++){const y=vL+(v1-vL)*(i+.5)/n;D.rings([-W+.01,0,W-.01].map(z=>[[.012,y+.012,z],[.05,y+.004,z],[.058,y-.006,z],[.05,y-.013,z],[.012,y-.004,z]]),i%2?BSTC.G:BSTC.AL);}
+    for(const s of[-.66,-.33,.33,.66])D.panel(vL,v1,s*W-.012,s*W+.012,.05,BSTC.DK,.005,.004);
     // 太い縁と、真ん中の印の台
-    const q=.026;D.panel(v1-q*.3,v1+q,-W-q,W+q,.066,BSTC.CH,.012,.02);D.panel(v0-q,v0+q*.3,-W-q,W+q,.066,G.L,.012,.02);for(const s of[-1,1])D.panel(v0,v1,s*W-q*.7,s*W+q*.7,.064,G.L,.012,.01);
+    const q=.026;D.panel(v1-q*.3,v1+q,-W-q,W+q,.066,BSTC.CH,.012,.02);D.panel(vL-q,vL+q*.3,-W-q,W+q,.066,G.L,.012,.02);for(const s of[-1,1])D.panel(vL,v1,s*W-q*.7,s*W+q*.7,.064,G.L,.012,.01);
     D.rings([[.05,1],[.078,1],[.084,.86]].map(([u,k])=>[[-1,-.55],[-.62,-1],[.62,-1],[1,-.55],[1,.55],[.62,1],[-.62,1],[-1,.55]].map(([a,c])=>[u,c*.075*k,a*.17*k])),BSTC.CH);D.rings([[.083,1],[.088,.94]].map(([u,k])=>[[-1,-.55],[-.62,-1],[.62,-1],[1,-.55],[1,.55],[.62,1],[-.62,1],[-1,.55]].map(([a,c])=>[u,c*.058*k,a*.148*k])),BSTC.BK);D.panel(-.012,.012,-.11,.11,.094,BSTC.CH,.003,.004);D.panel(-.04,.04,-.012,.012,.094,BSTC.CH,.003,.004);
-    D.bolts(v0-.006,v1+.012,-W+.02,W-.02,.062,.5,.008,BSTC.G);},
-  v_head(K,w,b,h,dr){const F=bsF(K,w,b,h,dr,{one:1}),G=BAC,v0=-b+.045,v1=b-.04,vm=(v0+v1)/2;F.skin([-b,b]);F.strip(-.95,1.9,v0,v1,.012,BSTC.DK,.004,3);
+    D.bolts(vL-.006,v1+.012,-W+.02,W-.02,.062,.5,.008,BSTC.G);},
+  v_head(K,w,b,h,dr){const F=bsF(K,w,b,h,dr,{one:1}),G=BAC,vL=-b+.045,v1=b-.04,vm=(vL+v1)/2;F.skin([-b,b]);F.strip(-.95,1.9,vL,v1,.012,BSTC.DK,.004,3);
     // 反射する奥の皿と、丸い灯り2つ
-    const r=Math.min((v1-v0)*.36,w*.32);for(const [t,k,g] of[[-.52,1,null],[.36,.86,null]]){const D=F.on(t,vm);D.panel(-r*k*1.28,r*k*1.28,-r*k*1.22,r*k*1.22,.02,BSTC.AL,.006,r*.35);D.lampR(0,0,r*k,.05,g,BSTC.CH);D.tube([.075,0,0],[.092,0,0],r*k*.34,BSTC.CH,14);D.glow([.09,0,0],[.098,0,0],r*k*.24,ENC.LT,12);}
+    const r=Math.min((v1-vL)*.36,w*.32);for(const [t,k,g] of[[-.52,1,null],[.36,.86,null]]){const D=F.on(t,vm);D.panel(-r*k*1.28,r*k*1.28,-r*k*1.22,r*k*1.22,.02,BSTC.AL,.006,r*.35);D.lampR(0,0,r*k,.05,g,BSTC.CH);D.tube([.075,0,0],[.092,0,0],r*k*.34,BSTC.CH,14);D.glow([.09,0,0],[.098,0,0],r*k*.24,ENC.LT,12);}
     // 下の細い昼の灯りの列
-    for(let i=0;i<9;i++){const t=-.86+i*.19;F.pane(t,t+.13,v0+.02,v0+.045,.03,ENC.LT,1,1);}F.strip(-.92,.92,v0+.012,v0+.052,.026,BSTC.G,.004,2);
+    for(let i=0;i<9;i++){const t=-.86+i*.19;F.pane(t,t+.13,vL+.02,vL+.045,.03,ENC.LT,1,1);}F.strip(-.92,.92,vL+.012,vL+.052,.026,BSTC.G,.004,2);
     // 角の方向指示灯：縦の筋の入った橙
-    F.strip(.98,1.84,v0+.02,v1-.02,.02,BSTC.CH,.005);F.pane(1.03,1.79,v0+.036,v1-.036,.026,ENC.AM,0,1);for(let i=1;i<8;i++)F.post(1.03+.76*i/8,v0+.036,v1-.036,.027,.0045,'#a8661a');F.pane(1.03,1.79,vm-.012,vm+.012,.03,BSTC.WH,0);
+    F.strip(.98,1.84,vL+.02,v1-.02,.02,BSTC.CH,.005);F.pane(1.03,1.79,vL+.036,v1-.036,.026,ENC.AM,0,1);for(let i=1;i<8;i++)F.post(1.03+.76*i/8,vL+.036,v1-.036,.027,.0045,'#a8661a');F.pane(1.03,1.79,vm-.012,vm+.012,.03,BSTC.WH,0);
     // 透明な覆いの縁
-    F.seal(-.94,1.88,v0,v1,.03,.013,BSTC.CH);F.seal(-.965,1.93,v0-.018,v1+.018,.006,.009,BSTC.RB);for(const [t,y] of[[-.9,v1-.02],[-.9,v0+.075],[.94,v1-.02]])F.on(t,y).nut(0,0,.014,.009,BSTC.AL);},
+    F.seal(-.94,1.88,vL,v1,.03,.013,BSTC.CH);F.seal(-.965,1.93,vL-.018,v1+.018,.006,.009,BSTC.RB);for(const [t,y] of[[-.9,v1-.02],[-.9,vL+.075],[.94,v1-.02]])F.on(t,y).nut(0,0,.014,.009,BSTC.AL);},
   v_bump(K,w,b,h){const G=BAC,B=b*2,dep=y=>{const s=y/B+.5;return h-.2*Math.pow(1-clamp(s/.75,0,1),2)-.05*clamp((s-.86)/.14,0,1);},F=bsF(K,w,b,h,0,{dep}),v=s=>-b+B*s;F.skin(bsLn(0,1,9).map(v),j=>j<1?G.D:G.M);
     // 上の踏み面の黒いゴム・真ん中の折り目・下の黒い空気口
     F.band(-2.6,2.6,[[v(.84),.0],[v(.85),.03],[v(.93),.03],[v(.94),.0]],BSTC.RB,-.02,4);for(let i=0;i<3;i++)F.line(-2.5,2.5,v(.865+i*.025),.032,.004,BSTC.G,3,4);F.line(-2.92,2.92,v(.8),.002,.006,BSTC.RB,2,5);F.line(-2.92,2.92,v(.2),.002,.006,BSTC.RB,2,5);
@@ -132,7 +132,7 @@ const BSS={
     hd(-b*.26,b,G.M,1);hd(-b,-b*.4,BSTC.DK,0);
     // 曲げ管の腕2本と、壁の台
     for(const [y,ty] of[[b*.55,b*.55],[-b*.46,-b*.36]]){K.panel(y-.055,y+.055,-Math.min(.06,w*.6),Math.min(.06,w*.6),.024,BSTC.DK,.008,.02);for(const s of[-1,1]){K.nut(y+s*.036,.03,.024,.009,BSTC.AL);K.nut(y+s*.036,-.03,.024,.009,BSTC.AL);}K.path([[.01,y,0],[x0*.5,y+.01,0],[x0+.05,ty,0]],.021,BSTC.BK,9,4);K.tube([.024,y,0],[.06,y,0],.031,BSTC.G,12);K.tube([x0-.03,ty,0],[x0+.02,ty,0],.03,BSTC.G,12);}K.tube([x0+.05,-b*.42,0],[x0+.05,-b*.2,0],.024,BSTC.BK,10);},
-  v_sig(K,w,b,h){const G=BAC,q=Math.min(w,b)*.4;K.panel(-b,b,-w,w,h*.4,BSTC.RB,.004,q);K.panel(-b+.01,b-.01,-w+.01,w-.01,h*.62,BSTC.CH,.006,q*.9);const p=K.panel(-b+.022,b-.022,-w+.022,w-.022,h,ENC.AM,.01,q*.7);cyGlow(p);const n=Math.max(3,Math.round(w*2/.03));for(let i=1;i<n;i++){const z=-w+.03+(w*2-.06)*i/n;K.tube([h,-b+.034,z],[h,b-.034,z],.0035,'#b06a16',4);}for(const s of[-1,1])K.tube([h*.5,0,s*(w-.017)],[h*.62+.006,0,s*(w-.017)],.008,BSTC.G,6);}};
+  v_sig(K,w,b,h){const G=BAC,q=Math.min(w,b)*.4;K.panel(-b,b,-w,w,h*.4,G.M,.004,q);K.panel(-b+.01,b-.01,-w+.01,w-.01,h*.62,BSTC.CH,.006,q*.9);const p=K.panel(-b+.022,b-.022,-w+.022,w-.022,h,ENC.AM,.01,q*.7);cyGlow(p);const n=Math.max(3,Math.round(w*2/.03));for(let i=1;i<n;i++){const z=-w+.03+(w*2-.06)*i/n;K.tube([h,-b+.034,z],[h,b-.034,z],.0035,'#b06a16',4);}for(const s of[-1,1])K.tube([h*.5,0,s*(w-.017)],[h*.62+.006,0,s*(w-.017)],.008,BSTC.G,6);}};
 // 裾と泥よけに共通の、黒いゴムの帯（真ん中に光る筋）と、上の雨どめの折り目
 function bsSk(F,z0,z1,b){const y=b*.2,G=BAC;F.panel(y-.045,y+.045,z0,z1,.014,BSTC.G,.004,.003);F.panel(y-.036,y+.036,z0,z1,.028,BSTC.RB,.008,.003);F.tube([.027,y,z0],[.027,y,z1],.007,BSTC.AL,6);const n=Math.max(1,Math.round((z1-z0)/.5));for(let i=0;i<n;i++)F.nut(y+.022,z0+(z1-z0)*(i+.5)/n,.027,.007,BSTC.G);F.panel(b-.05,b-.02,z0,z1,.012,G.L,.005,.003);for(const z of[z0,z1])F.panel(-b+.17,y-.05,z-(z===z1?.006:0),z+(z===z1?0:.006),.0015,BSTC.RB,.0005,.001);}
 // 肩の丸い屋根：雨どい・横の筋・鋲・換気のふた（end＝前の端を丸く下げる）
