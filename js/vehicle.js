@@ -5405,7 +5405,9 @@ function segFace(k,key,c){const [i,j,d]=parseKey(key),[[a,b],[e,f]]=edgeCells(i,
 function selsConvert(){if(!SELS||!SELS.wall)return true;const w=SELS.wall,snap0=snapshot();sgrab=null;if(w.c&&rmSegHas(w.k,w.key,w.c)){if(!w.h||!w.h.P||!w.h.n)w.h=segFace(w.k,w.key,w.c);try{sgConv({h:{k:w.k},key:w.key,c:w.c},w.h);}catch(e){console.warn(e);}}const g=sgrab;sgrab=null;
   if(!g||g.kind!=='bs'){if(snapshot()!==snap0){restore(JSON.parse(snap0));changed(true);}SELS=null;showSel();return false;}
   if(w.cf){const {C,n,flat}=w.cf;let P=v3.add(C,v3.mul(n,WSO)),N=n;{const B=bodyParts(),D=v3.mul(n,-1),cast=dy=>{const h=rayHit(B,v3.add(v3.add(C,[0,dy,0]),v3.mul(n,2.5)),D);return h&&h.t<3&&v3.dot(h.n,n)>.4?h:null;},h=cast(0);if(h&&!flat){P=h.P;N=norm(h.n);}else for(const dy of[-.36,-.2,0,.2,.36]){const g=cast(dy);if(g)P=v3.add(C,v3.mul(n,Math.max(v3.dot(v3.sub(P,C),n),2.5-g.t)));}}   // 付いていた場所のまま（手前へ飛び出さない）
-    const s=CFG.bs[g.q],m=g.mq!=null&&CFG.bs[g.mq];s.P=P.map(r3);s.N=N.map(r3);if(m){m.P=[s.P[0],s.P[1],-s.P[2]];m.N=[s.N[0],s.N[1],-s.N[2]];}changed(true);}
+    const s=CFG.bs[g.q];s.P=P.map(r3);s.N=N.map(r3);}
+  // 相手は、いつも選んだ方の鏡写しの場所に置く。左右で当たる面が少し違うと場所がずれ、組と見なされなくなって、そのあと1つしか動かなくなるため（作者の指摘 2026-12-26）
+  {const s=CFG.bs[g.q],m=g.mq!=null&&CFG.bs[g.mq];if(m&&s.P&&s.N){m.P=[s.P[0],s.P[1],-s.P[2]];m.N=[s.N[0],s.N[1],-s.N[2]];}if(w.cf||m)changed(true);}
   history.push(g.snap);if(history.length>60)history.shift();redoStack=[];SELS={q:g.q,mq0:g.mq};return true;}
 // 左右対称の相手：ずれの「横」・ひねる・横に傾けるは向きが逆になる
 function bsFineEdit(q,fn,msg){if(!editable()){toast('改造は都市の中でだけできます');return;}if(SELS&&SELS.wall){if(!selsConvert())return;q=SELS.q;}else pushHist();
