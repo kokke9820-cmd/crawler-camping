@@ -106,7 +106,7 @@ void main(){if(uFlat>.5){o=vec4(uTint.rgb,uAlpha);return;}
   if(uDet>0.){vec4 d=texture(uN1,vUv*uDet)-.5,e=texture(uN1,vUv*uDet*.31+.4)-.5;float k=1.-smoothstep(.8,.97,gl);t+=(d.rgb*.55+e.gra*.45)*k;a*=1.+(d.a*.5+e.r*.4)*k;}
   t=t.yzx;t.z*=vMi;n=normalize(vA*t.x+vB*t.y+vC*t.z);}
  else n=normalize(vNor);
- if(uPal>.5){float l=clamp((a.r*.35+a.g*.45+a.b*.2)*1.5+.12,0.,1.),q=clamp(a.r-a.b,0.,1.),d=min(1.,l/.3);a=vec3(.56+.44*l-.06*q,.7+.3*l,.86+.14*l)*vec3(.35+.65*d,.4+.6*d,.5+.5*d);}
+ if(uPal>.5){float l=clamp((a.r*.35+a.g*.45+a.b*.2)*1.5+.12,0.,1.),q=clamp(a.r-a.b,0.,1.),d=min(1.,l/.3);/* 荒野の赤い光でくすむ分、青を先に足す */a=vec3(.54+.50*l-.06*q,.82+.38*l,1.18+.22*l)*vec3(.35+.65*d,.4+.6*d,.5+.5*d);}
  else{float l=(a.r+a.g+a.b)/3.;a=clamp((l+(a-l)*uSat)*1.15,0.,1.);}
  vec3 c,V=normalize(uEye-vWorld);
  if(uLand>1.5){float nl=max(0.,dot(n,uSun)),s=nl>.001?landSh(vWorld,n):0.,k=min(uCv,1.5),k1=min(k,1.),dn=.5-.5*n.y,lo=1.-smoothstep(0.,6.,max(vWorld.y,0.)),sd=dot(n.xz,normalize(uSun.xz+vec2(1e-4)));
@@ -120,7 +120,7 @@ void main(){if(uFlat>.5){o=vec4(uTint.rgb,uAlpha);return;}
  o=vec4(mix(c,uTint.rgb,uTint.a),uAlpha);}`;
 let PW=null;glPre(VS_WLD,FS_WLD,null,1);
 // 描き方の準備は裏で進める。まだなら、生き物は出さずに待つ
-function wldProg(){if(PW)return PW;const p=GLPRE.get(humVs(VS_WLD,FS_WLD)+FS_WLD);if(!p||glWait(p))return null;PW=mkProg(VS_WLD,FS_WLD);ldSmp(PW);gl.uniform1i(PW.u.uCT,0);gl.uniform1i(PW.u.uNT,1);gl.useProgram(PM.p);return PW;}
+function wldProg(){if(PW)return PW;const w=GLBGQ.findIndex(q=>q[1]===FS_WLD);if(w>0)GLBGQ.unshift(GLBGQ.splice(w,1)[0]);/* もう出番なので、裏の準備の順番を先頭にする */const p=GLPRE.get(humVs(VS_WLD,FS_WLD)+FS_WLD);if(!p||glWait(p))return null;PW=mkProg(VS_WLD,FS_WLD);ldSmp(PW);gl.uniform1i(PW.u.uCT,0);gl.uniform1i(PW.u.uNT,1);gl.useProgram(PM.p);return PW;}
 // 1コマに1回、光・霧・影を渡す
 function wldUse(){const P=PW,sky=WILD.sky;if(WILD.fr!==sky){WILD.fr=sky;setCommon1(P,sky);gl.uniform3fv(P.u.uLight,sky.light);gl.uniform1f(P.u.uFogOn,CURFOG);const L=LAND.M?2:0;if(L)ldUni(P,2);else gl.uniform1f(P.u.uLand,0);gl.uniform1f(P.u.uFlat,0);}gl.useProgram(P.p);return P.u;}
 /* ---- 形と絵をGPUへ（少しずつ） ---- */
@@ -149,7 +149,7 @@ function wldDr(v,M){gl.uniformMatrix4fv(PW.u.uModel,false,M);gl.bindVertexArray(
 // 1頭ぶんの値を渡す。near＝1なら絵を貼る細かい形
 function wldSet(O,S,B,near){const u=wldUse(),K=O.K,H=WILD.D[S.b];gl.uniform4fv(u['uBo[0]'],B);gl.uniform1f(u.uR,H.R);gl.uniform1f(u.uSc,K.sc||1);gl.uniform1f(u.uSat,K.sat||1.15);gl.uniform1f(u.uPal,K.pal?1:0);gl.uniform1f(u.uTx,near?1:0);gl.uniform1f(u.uAlpha,1);gl.uniform4fv(u.uTint,[0,0,0,0]);if(near){gl.uniform1f(u.uDet,LAND.n1&&LAND.M?H.N/512*7:0);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D_ARRAY,S.G.tx[1]);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,S.G.tx[0]);}return u;}
 // 画面での大きさが約60点より大きければ、近く用の形
-const wldNear=(S,M,sc)=>{const R=WILD.D[S.b].R*sc,d=Math.hypot(M[12]-eye[0],M[13]-eye[1],M[14]-eye[2]);return focal*R/Math.max(.1,d-R)>38;};
+const wldNear=(S,M,sc,px=38)=>{const R=WILD.D[S.b].R*sc,d=Math.hypot(M[12]-eye[0],M[13]-eye[1],M[14]-eye[2]);return focal*R/Math.max(.1,d-R)>px;};
 function wldOne(O,WM){const S=WILD.st[O.an];if(!S||S===1)return;const K=O.K,sc=K.sc||1;if(!HU.sh){const F=[],c=[14,11,9];for(let i=0;i<16;i++){const a=i/8*Math.PI,b=(i+1)/8*Math.PI;F.push(polyFace([[0,0,0],[Math.cos(a),0,Math.sin(a)],[Math.cos(b),0,Math.sin(b)]],c,[0,-1,0]));}HU.sh=fillMesh(mkMesh(),[partOf(F)],{});}
  if(K.lv)return wldBig(O,WM,S);
  let s='walk',i=0;if(O.dead){s='die';i=O.fall*(WLDF.die-1);}else if(O.at>0&&S.set.atk){s='atk';i=(1-O.at/K.atk.t)*WLDF.atk;}else if(O.v>.12)i=O.ph*WLDF.walk;else{s='feed';i=O.fd*WLDF.feed;}
@@ -158,7 +158,7 @@ function wldOne(O,WM){const S=WILD.st[O.an];if(!S||S===1)return;const K=O.K,sc=K
  for(let q=0,A=f0.m,B=f1.m;q<A.length;q++)WLDB[q]=A[q]+(B[q]-A[q])*t; // となりのコマとの間をつないで、なめらかに動かす
  const M=M4.mul(g,M4.tr(0,-(dy+(O.dg||0)*O.H*1.3),0)),nr=wldNear(S,M,sc),u=wldSet(O,S,WLDB,nr),G=S.G;
  // 近くの生き物は、体の形そのままの影を、光の向きに地面へ倒して描く（先に奥行きだけを描き、いちばん上の1枚だけを塗る。重なりが濃くならない）。影は遠く用の軽い形で足りる
- if(near&&!(O.dg>.1)){const l=[0,4,8].map(c=>g[c]*LDC[0]+g[c+1]*LDC[1]+g[c+2]*LDC[2]),y=Math.max(.3,Math.abs(l[1]))*Math.sign(l[1]||1),q=M4.id();q[4]=-l[0]/y;q[5]=.02;q[6]=-l[2]/y;const Q=M4.mul(g,M4.mul(M4.tr(0,.05*sc,0),M4.mul(q,M4.tr(0,-dy,0))));gl.uniform1f(u.uFlat,1);gl.uniform4fv(u.uTint,[.05,.035,.03,1]);gl.uniform1f(u.uAlpha,.42*(1-NIGHT));gl.colorMask(false,false,false,false);wldDr(G.far,Q);gl.colorMask(true,true,true,true);gl.enable(gl.BLEND);gl.depthFunc(gl.EQUAL);wldDr(G.far,Q);gl.depthFunc(gl.LEQUAL);gl.uniform1f(u.uFlat,0);gl.uniform4fv(u.uTint,[0,0,0,0]);gl.uniform1f(u.uAlpha,1);}
+ if(near&&!(O.dg>.1)){const sv=nr&&wldNear(S,M,sc,170)/* 目の前の1〜3頭だけは、影も細かい形で */?G.near:G.far,l=[0,4,8].map(c=>g[c]*LDC[0]+g[c+1]*LDC[1]+g[c+2]*LDC[2]),y=Math.max(.3,Math.abs(l[1]))*Math.sign(l[1]||1),q=M4.id();q[4]=-l[0]/y;q[5]=.02;q[6]=-l[2]/y;const Q=M4.mul(g,M4.mul(M4.tr(0,.05*sc,0),M4.mul(q,M4.tr(0,-dy,0))));gl.uniform1f(u.uFlat,1);gl.uniform4fv(u.uTint,[.05,.035,.03,1]);gl.uniform1f(u.uAlpha,.42*(1-NIGHT));gl.colorMask(false,false,false,false);wldDr(sv,Q);gl.colorMask(true,true,true,true);gl.enable(gl.BLEND);gl.depthFunc(gl.EQUAL);wldDr(sv,Q);gl.depthFunc(gl.LEQUAL);gl.uniform1f(u.uFlat,0);gl.uniform4fv(u.uTint,[0,0,0,0]);gl.uniform1f(u.uAlpha,1);}
  gl.disable(gl.BLEND);wldDr(nr?G.near:G.far,M);gl.enable(gl.BLEND);gl.bindVertexArray(null);gl.useProgram(PM.p);}
 /* ---- 大きい物：足を1本ずつ世界の地面に置き、胴・脚・腕を部位ごとに描く（坂でも浮かない）。O.ft＝足ごとの今の場所 ---- */
 const wldCS=O=>[Math.cos(O.h),Math.sin(O.h)];
@@ -249,7 +249,7 @@ function wldGi(dt){if(!huWild()||HU.tc||SITE.cur)return;for(const O of HU.L)if(O
 /* ---- 試験場の敵（作者の指示 2026-12-26「攻撃するカニは試験場で敵として出るように」）。相手を選ぶ画面の「敵の生き物」に並ぶ。HU.tc＝[種類,数] ---- */
 for(const[k,n,m,t]of[['kamaashi',1,'鎌で切る・足が速い'],['kamaashi',4,'4頭でまわりから襲う','カマアシの群れ'],['iwakaburi',1,'とても硬い・遅い'],['sabikui',1,'鉄を背負った大きな体'],['sunagakure',1,'砂の中から出て挟む'],['oobasami',1,'硬い殻も割る大バサミ'],['kamaashi_w',1,'3倍の大きさ・逃げない'],['oobasami_w',1,'3倍の大きさ・逃げない']])CBFOE.push({g:'敵の生き物',name:t||WLDK[k].n,sm:m,img:`img/wild/t_${k}.jpg`,src:{wl:k,num:n,name:t||WLDK[k].n}});
 for(const k in WLDK)if(WLDK[k].atk)WLDK[k].zn={F:'顔',B:'尻',L:'左の殻',R:'右の殻',T:'甲羅',GL:'左の脚',GR:'右の脚'};
-function wldFoe(k,n,q){if(!TC.on||!CB.on)return;if(!q)cbClear();if(!wldReady(k)){if((q=(q||0)+1)<600)setTimeout(()=>wldFoe(k,n,q),30);else toast('相手を用意できませんでした。もう一度選んでください');return;}
+function wldFoe(k,n,q){if(!TC.on||!CB.on)return;if(!q)cbClear();if(!wldReady(k)){/* 初めて開いた直後は、描き方の準備に数十秒かかることがある */if(q===60&&!PW)toast('相手を用意しています。少し待ってください');if((q=(q||0)+1)<(PW?600:3000))setTimeout(()=>wldFoe(k,n,q),30);else toast('相手を用意できませんでした。もう一度選んでください');return;}
  const L0=TC.loc,[fx,fz]=fwdW(),D=k.endsWith('_w')?65:45;cbClear();HU.tc=[k,n];let x=VEH.x+fx*D,z=VEH.z+fz*D;x=clamp(x,L0.x0+15,L0.x0+TC.LEN-15);z=clamp(z,L0.z0+15,L0.z0+TC.WID-15);if(Math.hypot(x-VEH.x,z-VEH.z)<30){x=L0.x0*2+TC.LEN-x;z=L0.z0*2+TC.WID-z;}wldSpawn(k,'試験場',x,z,[n,n]);for(const O of HU.L){O.h=Math.atan2(VEH.z-O.z,VEH.x-O.x);if(O.K.md!=='amb')O.dg=0;}huPick();if(!CB.opp)CB.opp=HU.L[0];
  cbLog(`${WLDK[k].n}${n>1?`${n}頭`:''}が現れました。${CB.back?'近づいて襲ってきます':'「襲ってくる」を押すと襲ってきます'}`);cbPanel();}
 {const o=cbSetOpp;cbSetOpp=function(s){if(s&&s.wl)return wldFoe(s.wl,s.num);HU.L=[];HU.tc=null;return o(s);};const c=cbClear;cbClear=function(){HU.L=[];HU.tc=null;return c();};const f=cbFixAll;cbFixAll=function(){for(const O of HU.L)O.dmg={z:{},c:{}};f();if(HU.tc&&!HU.L.some(O=>!O.dead))wldFoe(...HU.tc);};}
