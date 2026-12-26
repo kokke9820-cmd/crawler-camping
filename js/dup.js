@@ -45,7 +45,7 @@ const DUP=(()=>{
         const hit=(a,b)=>S.P.some(q=>q.j===b&&Math.abs(q.i-a)<g||q.i===a&&q.j===b);if(hit(i,j)||m>=0&&hit(i,j2))continue;
         const add=(q,b)=>{const o=fresh(q);o.i=i;o.j=b;S.P.push(o);};add(p,j);if(m>=0)add(S.P[m],j2);selgSave(kd,S.P);return()=>{SELG={kind:kd,i,j};};}
       return`${nm}を置ける場所が、もうありません`;},
-    fx(){const K=SELE.K,c=K[0];
+    fx(){const K=SELE.K,c=K[0];if(c==='y')return cwDup(K);
       if(c==='e'){const e=fpHold(K);if(!e)return'この部品は写せません';for(const [di,dj] of steps(1,1)){const n=fresh(e);n.i+=di;n.j+=dj;if(engWhy(n))continue;CFG.engines.push(n);const k='e'+(CFG.engines.length-1);return()=>{SELE={K:k};};}return'車台の下に、もう1基置ける場所がありません';}
       if(c==='h'){const r=fpHold(K);if(!r)return'この部品は写せません';const U=horoList(),M=fpMate(K),r2=M&&fpHold(M);if(U.length+(r2?2:1)>40)return'幌は40までです';const a=Math.abs(r.i1-r.i0)+1,b=Math.abs(r.j1-r.j0)+1,B=o=>[Math.min(o.i0,o.i1),Math.max(o.i0,o.i1),Math.min(o.j0,o.j1),Math.max(o.j0,o.j1)];
         for(const [di,dj] of[[-FRONT*a,0],[FRONT*a,0],[0,b],[0,-b]]){const mk=(o,s)=>{const n=fresh(o);n.i0+=di;n.i1+=di;n.j0+=dj*s;n.j1+=dj*s;return n;},N=[mk(r,1)];if(r2)N.push(mk(r2,-1));
