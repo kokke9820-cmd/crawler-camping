@@ -2202,6 +2202,8 @@ function skpSurf(x,z){if(!SKP.c||SKP.W==null)return -1;const l=skpL(x,z),u=l[0],
 // 街の濃さ（0＝外）：防壁の前に横長に広がる
 function skpTown(u,v){const a=Math.hypot((u-150)/330,(v+60)/560),b=Math.hypot((u-120)/430,(v+260)/1000)+fbm(u/130,v/130,2641,2)*0.5;return Math.max(1-smooth01((a-0.45)/0.6),0.5*(1-smooth01((b-0.55)/0.6)));}
 // もとの道のうち、土の壁の中の所（幅を広げて街路にする）
+/* いちばん近い街道の中心までの距離（世界の座標） */
+function skpRoadD(x,z){let m=1e9;for(const rd of MAP.roads)for(const s of rd){const dx=s[2]-s[0],dz=s[3]-s[1],t=clamp(((x-s[0])*dx+(z-s[1])*dz)/(dx*dx+dz*dz||1),0,1);m=Math.min(m,Math.hypot(x-s[0]-t*dx,z-s[1]-t*dz));}return m;}
 function skpMain(){if(SKP.MN&&SKP.MN.m===MAP)return SKP.MN;const c=SKP.c,O=[];let gate=0;for(const rd of MAP.roads){const a=rd[0],b=rd[rd.length-1];if(!a)continue;const s0=Math.hypot(a[0]-c.x,a[1]-c.z)<30,s1=Math.hypot(b[2]-c.x,b[3]-c.z)<30;if(!s0&&!s1)continue;let P=rd.map(s=>skpL(s[0],s[1]));P.push(skpL(b[2],b[3]));if(!s0)P.reverse();const o=[];for(const p of P){if(p[0]>1060||p[1]<-1175||p[1]>1430)break;o.push(p);}if(o.length<3)continue;if(o[o.length-1][0]>700){if(gate)continue;gate=1;}O.push({p:o,w:SKN.RW});}O.m=MAP;return SKP.MN=O;}
 function* skpHousesG(){if(SKP.HS||!SKP.c)return;yield;const R=rng(6601),HS=[],occ=new Set(),CL=['#fffaf0','#f8f2e4','#fffdf8','#efe4cc','#e4d4b6','#f6ecd8'];
   // 通りに面した家と裏庭（js/town-lots.js）。通りは8m＝車両も通れる幅。塀のある庭は車両では入れない

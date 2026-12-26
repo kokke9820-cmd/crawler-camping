@@ -79,19 +79,25 @@ function pcatNow(t){const f=A=>{const o=(A||[]).find(x=>x&&x.pc);return o&&o.pc;
   if(!v)return null;const c=typeof v==='string'?[v]:v.c;if(!c||!c[0])return null;return{c:[c[0],c[1]||PCATD[t][1],c[2]||PCATD[t][2]],p:v.p||'solid',m:'keep',d:-1};}
 const pcatOf=t=>{if(!PB.C)PB.C=JSON.parse(JSON.stringify(CFG.pcat||{}));const s=PB.C[t];if(s&&Array.isArray(s.c))return s;return PB.C[t]=pcatNow(t)||{c:PCATD[t].slice(),p:'solid',m:'keep',d:-1};};
 function pcatLoad(){const s=pcatOf(PB.tgt);paintCols=s.c.slice();paintPat=s.p||'solid';PB.m=s.m||'keep';PB.d=s.d==null?-1:s.d;PB.now=PB.tgt;}
+/* いくつも選ぶ（作者の指示 2026-12-26「塗装する場所を複数選択できるように」）：PB.ms に選んだカテゴリの名前が入る（null＝1つだけ選ぶ、いつもの形）。
+   2つ以上選ぶと、色・模様・材質・汚れは選んだ全部に覚え、「全部塗る」で一度に塗る。1つずつ塗る道具は、カテゴリごとに触り方が違うので、1つだけ選んだときに使う */
+const pcatMs=()=>PB.ms&&PB.ms.length>1&&editMode!=='int'?PB.ms:null;
+function pcatPick(k){if(!PB.ms||k==='face'){if(PB.ms)PB.ms=null;PB.tgt=k;return;}const i=PB.ms.indexOf(k);if(i<0){PB.ms.push(k);}else if(PB.ms.length>1){PB.ms.splice(i,1);if(PB.tgt===k){PB.tgt=PB.ms[0];pcatSaveOne(PB.tgt);}}}
+const pcatSaveOne=k=>{pcatOf(k);PB.C[k]=pcatBrushNow();};
 const pcatBrushNow=()=>({c:paintCols.slice(),p:paintPat||'solid',m:PB.m,d:PB.d});
-function pcatSave(){pcatOf(PB.tgt);PB.C[PB.tgt]=pcatBrushNow();}
+function pcatSave(){for(const k of pcatMs()||[PB.tgt])pcatSaveOne(k);}
 // あるカテゴリの色に持ち替えて fn を動かす
 function pcatWith(t,fn){const b=pcatBrushNow(),g=PB.tgt;PB.tgt=t;const s=pcatOf(t);paintCols=s.c.slice();paintPat=s.p;PB.m=s.m;PB.d=s.d;try{return fn(ptBrush());}finally{PB.tgt=g;paintCols=b.c;paintPat=b.p;PB.m=b.m;PB.d=b.d;}}
-{const _v=vehUiReset;vehUiReset=function(){PB.C=null;PB.now=null;PB.erase=false;return _v.apply(this,arguments);};}
+{const _v=vehUiReset;vehUiReset=function(){PB.ms=null;PB.C=null;PB.now=null;PB.erase=false;return _v.apply(this,arguments);};}
 // まとめて塗る。how：'one'＝いまのカテゴリ、'own'＝全部のカテゴリをそれぞれの色で、'nofurn'＝家具以外すべて、'furn'＝家具だけ（今の色で）
 function pcatDo(how){if(!editable()){toast('改造は都市の中でだけできます');return;}const all=Object.keys(PCAT),er=PB.erase,v=ptBrush(),b=pcatBrushNow();pushHist();let n=0;
   if(how==='own'){for(const t of all)if(pcatCount(t))n+=pcatWith(t,x=>pcatAll(t,x));}
-  else for(const t of how==='one'?[PB.tgt]:how==='furn'?['furn']:all.filter(t=>t!=='furn')){n+=pcatAll(t,v);if(!er){pcatOf(t);PB.C[t]=JSON.parse(JSON.stringify(b));}}
-  if(!n){history.pop();toast(how==='furn'?'家具がありません':`「${PCAT[PB.tgt][0]}」の物がありません`);return;}
+  else for(const t of how==='one'?pcatMs()||[PB.tgt]:how==='furn'?['furn']:all.filter(t=>t!=='furn')){n+=t==='cab'?pcatCab(v):pcatAll(t,v);if(!er){pcatOf(t);PB.C[t]=JSON.parse(JSON.stringify(b));}}
+  if(!n){history.pop();toast(how==='furn'?'家具がありません':pcatMs()?'選んだ場所に、塗る物がありません':`「${PCAT[PB.tgt][0]}」の物がありません`);return;}
   CFG.pcat=JSON.parse(JSON.stringify(PB.C||{}));changed(true);buildPalette();
-  const w=how==='own'?'全部のカテゴリ':how==='nofurn'?'家具以外すべて':how==='furn'?'家具':`「${PCAT[PB.tgt][0]}」の全部`;toast(`${w}を${how==='own'?'それぞれの色で塗りました':er?'元の色に戻しました':'塗りました'}`);}
+  const w=how==='own'?'全部のカテゴリ':how==='nofurn'?'家具以外すべて':how==='furn'?'家具':pcatMs()?`選んだ${pcatMs().length}か所`:`「${PCAT[PB.tgt][0]}」の全部`;toast(`${w}を${how==='own'?'それぞれの色で塗りました':er?'元の色に戻しました':'塗りました'}`);}
 ptWhole=()=>pcatDo('nofurn');
+let pcatCab=()=>0;  // 操縦席を塗る（中身は cab-ui.js）
 
 /* ---- 柵・外の扉：組み立てのあとに塗る ---- */
 {const _b=buildVehicle0;buildVehicle0=function(){const r=_b.apply(this,arguments);const e=CFG.endc||{};if(VS&&(e.F||e.D))try{
@@ -102,8 +108,8 @@ ptWhole=()=>pcatDo('nofurn');
 
 /* ---- 1つずつ塗る道具：いまのカテゴリの物だけに効く ---- */
 {const _p=PTAB;PTAB=function(){return editMode==='int'?palTab.int==='塗装':_p();};}
-{const _t=ptTool;ptTool=function(){const t=PB.tgt;return editMode==='int'?'itemPaint':t==='at'?'apPaint':t==='gac'?'gearPaint':t==='etc'?'select':['wpn','crane','cargo','out','furn'].includes(t)?'itemPaint':_t();};}
-{const _s=ptSync;ptSync=function(){if(editMode==='int'&&PTAB())PB.tgt='furn';if(!PTGT[PB.tgt])PB.tgt='wall';if(PB.now!==PB.tgt||!PB.C)pcatLoad();if(PB.tgt==='gear')GPT='pc';if(PB.tgt==='gac')GPT='ac';
+{const _t=ptTool;ptTool=function(){const t=PB.tgt;return pcatMs()?'select':editMode==='int'?'itemPaint':t==='at'?'apPaint':t==='gac'?'gearPaint':t==='etc'?'select':['wpn','crane','cargo','out','furn'].includes(t)?'itemPaint':_t();};}
+{const _s=ptSync;ptSync=function(){if(editMode==='int'&&PTAB())PB.tgt='furn';else if(PB.ms&&!PB.ms.includes(PB.tgt))PB.tgt=PB.ms[0];if(!PTGT[PB.tgt])PB.tgt='wall';if(PB.now!==PB.tgt||!PB.C)pcatLoad();if(pcatMs()){if(PB.trk){PB.trk=false;leaveTrackView();}EPC=ptBrush();return;}if(PB.tgt==='gear')GPT='pc';if(PB.tgt==='gac')GPT='ac';
   if(editMode==='int'){EPC=ptBrush();return;}const g=PB.tgt;if(g==='gac')PB.tgt='gear';try{return _s.apply(this,arguments);}finally{PB.tgt=g;}};}
 let PCTAP=null;   // タップで塗っている間、ほかのカテゴリの物を素通りする
 {const _p=pickItemRay;pickItemRay=function(){if(!PCTAP)return _p.apply(this,arguments);const all=items;items=all.filter(o=>pcatItem(o)===PCTAP);try{return _p.apply(this,arguments);}finally{items=all;}};}
@@ -117,17 +123,19 @@ let PCTAP=null;   // タップで塗っている間、ほかのカテゴリの�
 {const _b=bsTap;bsTap=function(){const E=EDGET[tool];if(!(E&&E.layer==='apaint'&&PTAB()))return _b.apply(this,arguments);const all=BSW;BSW=all.filter(w=>CFG.bs[w.q]&&pcatBs(CFG.bs[w.q])===PB.tgt);const B=BSW;try{return _b.apply(this,arguments);}finally{if(BSW===B)BSW=all;}};}
 
 /* ---- 塗装の画面 ---- */
+{const st=document.createElement('style');st.textContent='.it[data-ptgt]{position:relative;min-width:82px!important}.ptck{position:absolute;top:2px;right:4px;font-style:normal;font-size:14px;font-weight:700;line-height:1}';document.head.appendChild(st);}
 const pcSw=c=>`<div class="sw" style="width:40px;background:linear-gradient(90deg,${c[0]} 0 50%,${c[1]} 50% 80%,${c[2]} 80%)"></div>`;
 EXTTABS['塗装']=()=>{ptSync();const t=PB.tgt,I=editMode==='int',B=(attr,v,on,n,sm,ic,st)=>`<button class="it${on?' on':''}" data-${attr}="${v}"${st?` style="${st}"`:''}>${ic||''}${n}${sm?`<small>${sm}</small>`:''}</button>`,em=x=>`<div style="font-size:15px;line-height:18px;margin-bottom:2px">${x}</div>`;
-  const cur=pcSw(paintCols),nm=(PTGT[t]||[''])[0];let h='';
-  if(!I)h+=SEP('① 何を塗る')+Object.entries(PTGT).map(([k,[n,sm]])=>{const c=pcatCount(k);return B('ptgt',k,t===k,n,c===0?'まだない':c>0?c+'個':sm,pcSw(k===t?paintCols:pcatOf(k).c),c===0?'opacity:.55':'');}).join('');
+  const M=pcatMs(),cur=pcSw(paintCols),nm=(PTGT[t]||[''])[0];let h='';
+  if(!I)h+=SEP('① 何を塗る')+B('ptms',1,!!PB.ms,'いくつも選ぶ',PB.ms?PB.ms.length+'か所を選択中':'まとめて同じ色に','<svg viewBox="0 0 36 24" style="width:36px;height:24px;display:block;margin:0 auto 2px" aria-hidden="true"><path d="M2 3h20v13H2z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 9h22v13H12z" fill="currentColor"/></svg>')+Object.entries(PTGT).map(([k,[n,sm]])=>{const c=pcatCount(k);const on=PB.ms?PB.ms.includes(k):t===k;return B('ptgt',k,on,n,c===0?'まだない':c>0?c+'個':sm,(PB.ms&&on?'<i class="ptck" aria-hidden="true">✓</i>':'')+pcSw(k===t?paintCols:pcatOf(k).c),c===0?'opacity:.55':'');}).join('');
   h+=SEP((I?'① ':'② ')+'色')+['主色','副色','差し色'].map((n,q)=>B('pslot',q,paintSlot===q,n,paintSlot===q?'選択中':'タップ',`<div class="sw" style="background:${paintCols[q]};width:26px"></div>`,'min-width:46px')).join('');
   h+=`<div class="it" style="display:grid;grid-template-columns:repeat(15,20px);grid-auto-rows:20px;gap:2px;padding:4px;cursor:default;width:auto;max-width:none;min-width:0">`+PCOLS.map(([c,n])=>`<button data-pcol="${c}" title="${n}" style="width:20px;height:20px;min-width:0;min-height:0;padding:0;border-radius:4px;background:${c};border:${paintCols[paintSlot]===c?'2px solid #ffd36a':'1px solid rgba(0,0,0,.45)'}"></button>`).join('')+`</div>`;
   h+=`<label class="it" style="min-width:46px"><input type="color" id="pColIn" value="${paintCols[paintSlot]}" style="width:30px;height:20px;border:0;padding:0;background:none">ほか</label>`;
   const T=(n,sm)=>`<button class="it${tool===ptTool()&&tool!=='select'?' on':''}" data-ptdo="1">${em('🖌')}${n}<small>${sm}</small></button>`,ER=B('perase',1,PB.erase,'元の色',PB.erase?'戻す道具を使用中':'塗りを消す','<div class="sw" style="background:linear-gradient(135deg,#6a6c48 50%,#c89a2a 50%)"></div>');
   h+=SEP((I?'② ':'③ ')+'塗る');const vb=PB.erase?'元に戻す':'塗る';
-  if(t!=='face')h+=B('pcdo','one',false,`${nm}を全部${vb}`,I?'全部の階':'このカテゴリの全部',PB.erase?em('↺'):cur);
-  if(t==='wall')h+=boxBtn()+T(PB.erase?'なぞって戻す':'なぞって塗る','外壁・車台の側面')+`<button class="it" id="bPaintLv">${cur}${LVNAME(curLv)}だけ<small>この階・装甲床も</small></button>`;
+  if(M)h+=B('pcdo','one',false,`選んだ${M.length}か所を${vb}`,M.map(k=>PTGT[k][0].split('・')[0]).join('・'),PB.erase?em('↺'):cur,'min-width:132px;max-width:190px');
+  else if(t!=='face')h+=B('pcdo','one',false,`${nm}を全部${vb}`,I?'全部の階':'このカテゴリの全部',PB.erase?em('↺'):cur);
+  if(M);else if(t==='wall')h+=boxBtn()+T(PB.erase?'なぞって戻す':'なぞって塗る','外壁・車台の側面')+`<button class="it" id="bPaintLv">${cur}${LVNAME(curLv)}だけ<small>この階・装甲床も</small></button>`;
   else if(t==='face')h+=T(PB.erase?'面を元に戻す':'面を塗る','ブロックの面・外壁の段をタップ');
   else if(t==='ap'||t==='at')h+=boxBtn()+T('1つずつ'+vb,'壁はなぞる・ほかはタップ');
   else if(t==='gear'||t==='gac')h+=T('1つずつ'+vb,'タップ・囲む');
@@ -138,12 +146,14 @@ EXTTABS['塗装']=()=>{ptSync();const t=PB.tgt,I=editMode==='int',B=(attr,v,on,n
   h+=ER;
   h+=SEP('まとめて塗る')+(I?'':B('pcdo','own',false,'カテゴリごとの色で全部','①に出ている色で一度に',em('🎨')))+(I?'':B('pcdo','nofurn',false,`家具以外すべて${PB.erase?'元に戻す':''}`,PB.erase?'元の色に':'いまの色1つで',PB.erase?em('🚚'):cur)+B('pcdo','furn',false,`家具だけ全部${PB.erase?'元に戻す':''}`,PB.erase?'元の色に':'いまの色で',PB.erase?em('🛏'):cur));
   h+=SEP('配色')+SCHEMES.map(([n,a,b,c],q)=>B('psch',q,false,n,'',pcSw([a,b,c]),'min-width:58px')).join('');
-  if(t!=='furn'){h+=SEP('模様')+Object.entries(PATTERNS).map(([p,n])=>B('ppat',p,(paintPat||'solid')===p,n,'',`<div class="sw" style="width:38px;${patCss(p)}"></div>`,'min-width:62px')).join('');
+  if(M||t!=='furn'){h+=SEP('模様')+Object.entries(PATTERNS).map(([p,n])=>B('ppat',p,(paintPat||'solid')===p,n,'',`<div class="sw" style="width:38px;${patCss(p)}"></div>`,'min-width:62px')).join('');
     h+=SEP('材質')+B('pmat','keep',PB.m==='keep','今のまま','質感を変えない','<div style="font-size:18px;line-height:24px">🔒</div>')+Object.entries(MATS).map(([m,n])=>{const ic=ptIcon(m);return B('pmat',m,PB.m===m,n,MATNEW.has(m)?'新しい':'',ic?`<img src="${ic}">`:'');}).join('');}
   h+=SEP('汚れ')+B('pdirt',-1,PB.d<0,'今のまま','','<div style="font-size:16px;line-height:20px">🔒</div>','min-width:54px')+DIRTN.map((n,q)=>B('pdirt',q,PB.d===q,n,'',`<div class="sw" style="width:34px;${DIRTCSS[q]}"></div>`,'min-width:54px')).join('');
-  const note=t==='furn'?'家具は主色と汚れだけ塗れます。':t==='gear'||t==='gac'||t==='arm'?'材質は、腕の武装の先だけに付きます。':t==='af'?'幌には材質は付きません。':t==='etc'?'柵と外の扉は、全部まとめて塗ります。':'';
+  const note=M?'1つずつ塗るときは、「いくつも選ぶ」をもう一度押して、場所を1つにします。家具は主色と汚れだけ塗れます。':t==='furn'?'家具は主色と汚れだけ塗れます。':t==='gear'||t==='gac'||t==='arm'?'材質は、腕の武装の先だけに付きます。':t==='af'?'幌には材質は付きません。':t==='etc'?'柵と外の扉は、全部まとめて塗ります。':'';
   return h+`<div style="padding:4px 10px;color:var(--dim);font-size:12px;max-width:300px">${I?'':'色はカテゴリごとに覚え、車両と一緒に保存されます。'}${note}黒い穴・ゴム・履板・ガラス・灯りは塗りません。</div>`;};
 {const _b=buildPalette;buildPalette=function(){_b.apply(this,arguments);if(!PTAB())return;const pal=document.getElementById('pal');if(!pal)return;
+  pal.querySelectorAll('[data-ptgt]').forEach(b=>b.onclick=()=>{pcatPick(b.dataset.ptgt);ptSync();pickTool(ptTool());buildPalette();});
+  pal.querySelectorAll('[data-ptms]').forEach(b=>b.onclick=()=>{PB.ms=PB.ms?null:[PB.tgt==='face'?'wall':PB.tgt];if(PB.ms)PB.tgt=PB.ms[0];ptSync();pickTool(ptTool());buildPalette();});
   pal.querySelectorAll('[data-pcdo]').forEach(b=>b.onclick=()=>pcatDo(b.dataset.pcdo));
   // 色・模様・材質・汚れを変えたら、いまのカテゴリの色として覚える
   for(const q of['pcol','psch','ppat','pmat','pdirt'])pal.querySelectorAll(`[data-${q}]`).forEach(b=>{const f=b.onclick;if(f)b.onclick=e=>{f.call(b,e);pcatSave();buildPalette();};});
@@ -151,7 +161,7 @@ EXTTABS['塗装']=()=>{ptSync();const t=PB.tgt,I=editMode==='int',B=(attr,v,on,n
 // 内部の工房にも「🎨 塗装」（家具だけ）
 if(!TABS.int.includes('塗装'))TABS.int.splice(TABS.int.indexOf('型'),0,'塗装');
 {const G=PGROUPS.int;if(!G.some(g=>g[0]==='🎨 塗装'))G.splice(G.findIndex(g=>g[1].includes('型')),0,['🎨 塗装',['塗装']]);}
-{const _s=switchTab;switchTab=function(n){const r=_s.apply(this,arguments);if(n==='塗装'&&editMode==='int'){ptSync();if(tool!=='itemPaint')pickTool('itemPaint');buildPalette();}else if(editMode==='int'&&tool==='itemPaint'){pickTool('select');buildPalette();}return r;};}
+{const _s=switchTab;switchTab=function(n){const r=_s.apply(this,arguments);if(n==='塗装'&&editMode==='ext'&&pcatMs()&&tool!=='select'){pickTool('select');buildPalette();}if(n==='塗装'&&editMode==='int'){ptSync();if(tool!=='itemPaint')pickTool('itemPaint');buildPalette();}else if(editMode==='int'&&tool==='itemPaint'){pickTool('select');buildPalette();}return r;};}
 
 /* ---- 簡単な形のバンパー・後部も塗れるようにする（前は車体の色のままだった） ---- */
 for(const [g,X] of [['N',NOSEX],['R',REARX]])for(const k in X){const f=X[k];if(/endsPost/.test(String(f)))continue;X[k]=function(c){const n0=c.base.length,r=f.apply(this,arguments);endsPost(g,c.base,n0);return r;};}

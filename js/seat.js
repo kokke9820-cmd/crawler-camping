@@ -106,7 +106,7 @@ function*gMap(L,f){const o=[];for(let i=0,n=L.length;i<n;i++){yield;o.push(yield
 function*gEach1(L,f){if(!Array.isArray(L)){L.forEach(f);return;}for(let i=0,n=L.length;i<n;i++){if(!(i&63))yield;f(L[i],i,L);}}
 function*gFilter(L,f){const o=[];for(let i=0,n=L.length;i<n;i++){if(!(i&63))yield;if(f(L[i],i,L))o.push(L[i]);}return o;}
 function*gSome(L,f){for(let i=0,n=L.length;i<n;i++){if(!(i&63))yield;if(f(L[i],i,L))return true;}return false;}
-function*cityJobG(n,c){const P=yield*cityGroundG(c);yield;const M=yield*ldTownMask(n,c,P);yield*gsCityG(P);const Q=yield*stCityCut(P,c);yield;const dt=Q.filter(p=>p.det)/* 近くでだけ描く細かい物（いまは南の検問所だけ。遠くの重さのため） */,m=yield*fillMeshG(dt.length?Q.filter(p=>!p.det):Q,{rg:c.arco,srt:!c.arco});if(dt.length){m.dt=yield*fillMeshG(dt,{rg:1,srt:1});m.dt.mx=900;}yield;ldTownSet(n,M);return m;}
+function*cityJobG(n,c){const P=yield*cityGroundG(c);yield;const M=yield*ldTownMask(n,c,P);yield*gsCityG(P);const Q=yield*stCityCut(P,c);yield;const dt=Q.filter(p=>p.det)/* 近くでだけ描く細かい物（いまは南の検問所だけ。遠くの重さのため） */,m=yield*fillMeshG(dt.length?Q.filter(p=>!p.det):Q,{rg:c.arco,srt:!c.arco});if(dt.length){m.dt=yield*fillMeshG(dt,{rg:1,srt:1});m.dt.mx=750;}yield;ldTownSet(n,M);return m;}
 const cityFar=c=>c.fd?c.fd(VEH.x,VEH.z)-c.far:Math.hypot(c.x-VEH.x,c.z-VEH.z)-c.r-(c.far||1400);
 // 街の形を捨てる。もう一度近づくと、同じ形を作り直す
 function cityDrop(n){const c=(MAP.draws||MAP.cities)[n];freeMesh(GM.city[n]);GM.city[n]=null;hsFree(c);ldTownSet(n,null);LAND.dirty=1;}
