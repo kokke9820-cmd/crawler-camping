@@ -2533,7 +2533,8 @@ function setMode(m,keep){mode=m; // keep：カメラはそのまま（道具・�
   const b=document.getElementById('bView');b.textContent=m==='in'?'外を見る':'車内を見る';
   if(m==='out'){planView=false;curView='iso';}
   if(!keep){camGoal=null;cam.dist=m==='in'?L*1.35+3:L*1.7+8;cam.pitch=m==='in'?0.82:0.42;cam.tx=0;cam.tz=0;cam.ty=m==='in'?lvY(curLv):FY+LH;}showSel();hoverTile=null;renderLvBar();renderViewBar();}
-function setLv(k){curLv=k;selSet.clear();selRect=null;pending=null;showSel();if(palTab[editMode]==='塗装'||palTab[editMode]==='模様')setTimeout(buildPalette,0);if(mode!=='in'&&editMode!=='ext')setMode('in',true);cam.ty=lvY(curLv);calcStats();renderSide();renderLvBar();
+/* 階を替えても視点は動かさない。視点の高さもその階へ移すのは、階のボタンを押したときだけ（go）（作者の指示 2026-12-26「視点が動いたり選択がずれる」） */
+function setLv(k,go){curLv=k;selSet.clear();selRect=null;pending=null;showSel();if(palTab[editMode]==='塗装'||palTab[editMode]==='模様')setTimeout(buildPalette,0);if(mode!=='in'&&editMode!=='ext')setMode('in',true);if(go)cam.ty=lvY(curLv);calcStats();renderSide();renderLvBar();
   if(k===MAXLV&&PAINT[tool]&&!PAINT[tool].floor&&tool!=='paintErase')toast('屋上には部屋を作れません。4Fまでの階を選んでください');}
 // 車体基礎：1Fの下。足回り（履帯・脚・タイヤ・エンジン）を真上の図で編集する
 const baseOn=()=>{try{return editMode==='ext'&&isTrackTab(palTab.ext);}catch(e){return false;}};
@@ -2547,7 +2548,7 @@ function renderLvBar(){const el=document.getElementById('lvbar');let h='<div cla
   if(false)h+=`<div class="gl" style="margin-top:4px">そろえる</div><button data-snapt="1" class="${SNAP.on?'on':''}" style="font-size:12px;line-height:1.15;padding-top:3px;padding-bottom:3px" title="目盛りと、近くの物の高さ・位置にそろえる">🧲 ${SNAP.on?SNAP.step+'m':'オフ'}</button>`;
   if(window.DMG&&CFG.dmg&&(cbHasDmg(CFG.dmg)||(CFG.dmg.h&&CFG.dmg.h.length)))h+=`<div class="gl" style="margin-top:4px">傷み</div><button data-dmgv="1" class="${DMG.show?'on':''}" style="font-size:12px;line-height:1.15;padding-top:3px;padding-bottom:3px" title="傷・焦げ・煙を見せるか隠すか（運転中はいつも見えます）">${DMG.show?'💥 見る':'🚫 隠し中'}</button>`;
   el.innerHTML=h;{const r=el.querySelector('#bkAlphaR');if(r){r.oninput=()=>{BKALPHA=+r.value;const v=el.querySelector('#bkAlphaV');if(v)v.textContent=BKALPHA>=0.99?'そのまま':BKALPHA<0.01?'100%透過（見えない）':Math.round((1-BKALPHA)*100)+'%透過';try{localStorage.setItem('crawlerBkAlpha',String(BKALPHA));}catch(e){}};
-    for(const ev of['pointerdown','touchstart','mousedown'])r.addEventListener(ev,e=>e.stopPropagation(),{passive:true});}}el.querySelectorAll('[data-lv]').forEach(b=>b.onclick=()=>{if(baseOn())switchTab('形');setLv(+b.dataset.lv);});
+    for(const ev of['pointerdown','touchstart','mousedown'])r.addEventListener(ev,e=>e.stopPropagation(),{passive:true});}}el.querySelectorAll('[data-lv]').forEach(b=>b.onclick=()=>{if(baseOn())switchTab('形');setLv(+b.dataset.lv,true);});
   el.querySelectorAll('[data-base]').forEach(b=>b.onclick=openBase);if(typeof snapBind==='function')snapBind(el);
   el.querySelectorAll('[data-dmgv]').forEach(b=>b.onclick=()=>{DMG.show=!DMG.show;try{localStorage.setItem('crawlerDmgShow',DMG.show?'1':'0');}catch(e){}if(!DMG.show)DMG.fx=[];renderLvBar();toast(DMG.show?'傷みを見せます':'傷みを隠しました（運転中は見えます）');});
   placeViewBar();}
@@ -3344,7 +3345,7 @@ function selMove(di,dj,dl){const its=items.filter(o=>selSet.has(o.id));if(!its.l
     const w=fitsWhy(o,o.i+di,o.j+sj(n),o.r,ids,nl);if(!w.ok){ok=false;why=(n<its.length?'':'反対側の同じ物が動かせません：')+(w.why||'そこには置けません');break;}}
   if(ok&&symClash(all.map((o,n)=>[o,o.i+di,o.j+sj(n),o.r,(o.lv||0)+dl]),its.length)){ok=false;why='反対側の同じ物とぶつかります';}
   if(!ok){toast(why||'そこには置けません');return;}pushHist();all.forEach((o,n)=>{o.i+=di;o.j+=sj(n);o.lv=(o.lv||0)+dl;});if(dl)setLvKeep(its[0].lv);changed();}
-function setLvKeep(k){const keep=new Set(selSet);curLv=k;cam.ty=lvY(curLv);selSet=keep;renderLvBar();}
+function setLvKeep(k){const keep=new Set(selSet);curLv=k;selSet=keep;renderLvBar();}
 function selWinBind(ab){const q=s=>ab.querySelectorAll(s);
   const sel=q('[data-sxs]')[0];if(sel)sel.onchange=()=>selbEdit(B=>{B.s=sel.value;},`形を「${BKT[sel.value].n}」にしました`);
   q('[data-sx]').forEach(b=>b.onclick=e=>{e.stopPropagation();const v=b.dataset.sx,B=selbB();

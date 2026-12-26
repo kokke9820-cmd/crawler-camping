@@ -30,15 +30,11 @@ const PLIST={open:true,g:{}};
   PLIST.pick=id=>{const o=PLIST.all().find(q=>q.id===id);if(!o)return false;if(tool!=='select')pickTool('select');if(editMode!==o.m){setMode(o.m==='int'?'in':'out',true);setEditMode(o.m);if(editMode!==o.m)return false;}
     const g=grpOf(o.m,o.tab);if(g&&(!g[1].includes(palTab[o.m])||/^(ge|tr)/.test(id)))switchTab(o.tab);rmClear();if(SELD)SELD=null;o.pick();showSel();selWinRender();buildPalette();look(o);return true;};
   /* 選んだ部品を、車両の側でも見せる（作者の指示 2026-12-26「リストでタップすると、そのパーツを選択したことになるように」）：
-     裏側にある・画面の外にある部品は、見える向きへ視点を回す。部品のまわりに黄色い枠を手前に出し、少しすると消す（枠は残さない決まり） */
+     部品のまわりに黄色い枠を手前に出し（裏側の部品でも見える）、少しすると消す（枠は残さない決まり） */
   const FR=document.createElement('canvas');FR.id='plF';FR.style.cssText='position:fixed;left:0;top:0;z-index:2;pointer-events:none;display:none';document.body.append(FR);let fl=null;
   const toS=p=>{const d=v3.sub(p,eye),z=v3.dot(d,FW);return z<.1?null:[CW/2-SCX+focal*v3.dot(d,RT)/z,CH/2-focal*v3.dot(d,UP)/z];};
-  function look(o){const b=o.b;if(!b)return;const c=[0,1,2].map(i=>(b[i]+b[i+3])/2),x=c[0]/L,z=c[2]/W;setupCam();const g={},ph=CW<700||UIL.short,
-      Z=UIL.short?[365,CW-UIL.w-110,190,CH-90]:UIL.on?[370,CW-UIL.w-40,90,CH-150]:ph?[90,CW-90,130,240]:[370,CW-60,90,CH*.5],inZ=s=>s&&s[0]>Z[0]&&s[0]<Z[1]&&s[1]>Z[2]&&s[1]<Z[3];// Z：ボタンや一覧に隠れない所
-    if(o.m==='ext'&&!rotLock&&!planView){const n=Math.abs(z)>Math.abs(x)?[0,Math.sign(z)]:[Math.sign(x),0];
-      if(Math.max(Math.abs(x),Math.abs(z))>.25&&n[0]*Math.sin(cam.yaw)+n[1]*Math.cos(cam.yaw)<.2){const a=Math.atan2(n[0],n[1]),d=Math.atan2(Math.sin(cam.yaw-a),Math.cos(cam.yaw-a));g.yaw=cam.yaw-d+(d<0?-.6:.6);}}
-    {const c0=Object.assign({},cam);Object.assign(cam,g);setupCam();for(let k=0;k<4;k++){const s=toS(c);if(!s||k===0&&inZ(s))break;panBy((Z[0]+Z[1])/2-s[0],(Z[2]+Z[3])/2-s[1]);setupCam();g.tx=cam.tx;g.tz=cam.tz;g.ty=cam.ty;}Object.assign(cam,c0);setupCam();}
-    const {ty,...G}=g;if(ty!=null&&ty!==cam.ty)cam.ty=ty;if(Object.keys(G).length)camGoal=Object.assign({k:7},G);
+  // 視点は動かさない（作者の指示 2026-12-26「視点が動いたり選択がずれる」）。画面の外にあるときだけ、言葉で知らせる
+  function look(o){const b=o.b;if(!b)return;setupCam();const s=toS([0,1,2].map(i=>(b[i]+b[i+3])/2));if(!s||s[0]<0||s[0]>CW-(SCX?UIL.w:0)||s[1]<0||s[1]>CH)toast('選んだ部品は、画面の外にあります。視点を動かすと見えます');
     flash(o);}
   function flash(o){if(!o.b)return;const n=!fl;fl={id:o.id,b:o.b,vs:VS,t:performance.now()};if(n)requestAnimationFrame(frame);}
   function frame(){const t=fl?performance.now()-fl.t:1e9,c=PLIST.cur();if(t>2200||!c.includes(fl.id)||DRIVE.on||!BPAD.on){fl=null;FR.style.display='none';return;}

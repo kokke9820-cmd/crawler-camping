@@ -10,7 +10,7 @@
    小窓（#adjWin）は「形と色」だけ。細かい直し（数字で・幅や高さ・各部の回転・最初に戻す など）は、十字の上の「細かく」（#bpFi）を押すと開く一覧（#bpFw）にまとめる（作者の選択 2026-12-26「案3」）。
    画面の言葉は build-words.js（BWORD）でそろえる。
    種類を足すとき：cenKind() の答え（item・fx・gear・edge・bk・bs）のどれかに入れば、そのまま動く。 ==== */
-const BPAD={on:false,md:'move',win:false,fi:'',fs:false,st:{item:'c',gear:'c',edge:'c',fx:.25,bs:.25,bk:.25},rot:15,sc:.05,lv:false,vw:false,al:false,hide:false,ask:false,k:''};
+const BPAD={on:false,md:'move',win:false,fi:'',st:{item:'c',gear:'c',edge:'c',fx:.25,bs:.25,bk:.25},rot:15,sc:.05,lv:false,vw:false,al:false,hide:false,ask:false,k:''};
 afterLoad(()=>{
   const $=id=>document.getElementById(id),D2R=Math.PI/180,pal=$('pal'),top=$('top'),mk=(t,p,h)=>{const e=document.createElement(t);Object.assign(e,p||{});if(h!=null)e.innerHTML=h;return e;};
   const NOED='改造は都市の中でだけできます';
@@ -139,7 +139,7 @@ afterLoad(()=>{
   $('bpC').onclick=()=>{const nx=(A,v)=>A[(A.indexOf(v)+1)%A.length];if(BPAD.md==='rot')BPAD.rot=nx([90,45,15,5,1],BPAD.rot);else if(BPAD.md==='size')BPAD.sc=nx([.25,.05,.01],BPAD.sc);else{const k=cenKind();if(k)BPAD.st[k]=nx(['item','gear','edge'].includes(k)?['c',.25,.05,.01]:[1,.25,.05,.01],BPAD.st[k]);}save_();draw();};
   cpHint=()=>BPAD.on&&BPAD.md==='size';// 大きさを変えている間は、ブロックの8つの角につまみを出す
   L_.querySelectorAll('[data-md]').forEach(b=>b.onclick=()=>{BPAD.md=b.dataset.md;draw();selWinRender();});
-  $('bpPal').onclick=()=>{if(BPAD.fi){BPAD.fs=false;fiSet('');}const w=winOn(),o=BPAD.hide||w||pal.classList.contains('collapsed');BPAD.hide=false;if(w){BPAD.win=false;ADJ.open=false;}shelf(o);selWinRender();draw();};
+  $('bpPal').onclick=()=>{if(BPAD.fi)fiSet('');const w=winOn(),o=BPAD.hide||w||pal.classList.contains('collapsed');BPAD.hide=false;if(w){BPAD.win=false;ADJ.open=false;}shelf(o);selWinRender();draw();};
   const winOn=()=>$('adjWin').style.display!=='none';
   const shelf=o=>{if(pal.classList.contains('collapsed')===!o)return;pal.classList.toggle('collapsed',!o);buildPalette();};
   L_.querySelector('[data-a=stop]').onclick=()=>{if(cenKind())clear();else{pending=null;if(typeof updateConfirm==='function')updateConfirm();pickTool('select');buildPalette();}draw();};
@@ -182,7 +182,7 @@ afterLoad(()=>{
     const w=winOn(),o=!pal.classList.contains('collapsed')&&!w&&!BPAD.hide;C.toggle('bpslot',!UIL.on&&(o||w));C.toggle('bpwin',!UIL.on&&w);$('bpPal').classList.toggle('fold',!o);txt($('bpPal'),o?'部品 ▼':'部品 ▲');$('bpPal').classList.toggle('on',o);
     $('bpDel').classList.toggle('on',a==='del'&&!k||BPAD.ask);$('bpSel').classList.toggle('on',!a);$('bpQ').style.display=BPAD.ask&&R&&R.both?'':'none';$('bpAdd').classList.toggle('off',!k||!canAdd());$('bpLook').classList.toggle('on',$('adjWin').style.display!=='none');
     txt($('bpLv'),baseOn()?'基礎':LVNAME(curLv));$('bpLv').classList.toggle('on',BPAD.lv);$('bpVw').classList.toggle('on',BPAD.vw);txt($('bpHide'),BPAD.hide?'ボタンを出す':'隠す');$('bpHide').classList.toggle('fold',BPAD.hide);
-    if(BPAD.md!=='size')mc=mid();aim();place();alDraw();$('bpFi').classList.toggle('on',!!BPAD.fi);if(BPAD.fi&&k&&!UIL.on&&!BPAD.fs){BPAD.fs=true;shelf(false);}if(!k&&FI.style.display!=='none')fiDraw(null);fiPlace();}
+    if(BPAD.md!=='size')mc=mid();aim();place();alDraw();$('bpFi').classList.toggle('on',!!BPAD.fi);if(!k&&FI.style.display!=='none')fiDraw(null);fiPlace();}
   let ak='',mc=[0,0,0];/* 真ん中は大きい車両だと求めるのが重いので、1秒に5回だけ求め直す */function aim(){if(!BPAD.on||BPAD.md==='size')return;const c=[cam.yaw,cam.pitch,cam.dist,cam.tx,cam.ty,cam.tz,CW,CH,BPAD.md,SELSTEP,...mc].map(v=>typeof v==='number'?v.toFixed(3):v).join();if(c===ak)return;const q=angles(mc);if(!q)return;ak=c;
     L_.querySelectorAll('.bpd').forEach((b,n)=>{const w=q.B[n]*D2R;b.style.transform=`translate(${(Math.cos(w)*62).toFixed(1)}px,${(Math.sin(w)*62).toFixed(1)}px)`;const fl=BPAD.md==='rot'&&Math.cos(w)<0;b.firstElementChild.style.transform=`rotate(${q.B[n].toFixed(1)}deg) translateX(33px)${fl?' scaleY(-1)':''}`;b.dataset.ang=q.A[n].toFixed(1);});}
   BPAD.angles=angles;BPAD.draw=draw;BPAD.do={move,rot,size,getP,getR:()=>{const R=getR();return R&&mR(R);},getS};
@@ -285,11 +285,11 @@ afterLoad(()=>{
     else if(c==='num')N.push(kept(numHtml()));else if(c==='zero')N.push(kept(zeroHtml()));else if(c==='lv')N.push(kept(lvHtml()));
     else{const w=mk('div',{className:'bpk'});for(const g of S)if(g.c===c&&g.n)w.append(g.h,...g.E);clean(w);words(w);BWORD.rows(w);if(w.firstChild)N.push(w);}
     if(!(B.children.length===N.length&&N.every((e,n)=>e===B.children[n])))B.replaceChildren(...N);B.scrollTop=sg===fsig?sc:0;fsig=sg;fiPlace();}
-  // 開く・閉じる。縦長の画面では、開いている間は棚をしまって、場所をあける
-  function fiSet(v){const was=BPAD.fi;BPAD.fi=v;if(v){BPAD.win=false;BPAD.al=false;if(!UIL.on&&!pal.classList.contains('collapsed')){BPAD.fs=true;shelf(false);}}else{FI.style.display='none';if(was&&BPAD.fs&&!UIL.on)shelf(true);BPAD.fs=false;}}
+  // 開く・閉じる。縦長の画面でも棚はしまわない：しまうと十字と帯が下へ動いて、一覧が下に開き、続けて押す所もずれるため（作者の指示 2026-12-26「下方向にタブが開くのを上方向にする」）
+  function fiSet(v){BPAD.fi=v;if(v){BPAD.win=false;BPAD.al=false;}else FI.style.display='none';}
   // 場所：名前の場所から上へ。左のふちの「戻す・撤去」などに重ねない。スマホの横は、棚の上に重ねる
   function fiPlace(){if(FI.style.display==='none')return;const H=$('bpH'),h=H.getBoundingClientRect(),m=$('bpM').getBoundingClientRect(),K=winK('bpL'),p=pal.getBoundingClientRect();let x,y,w,b;
-    if(UIL.short){x=p.left;w=p.width;y=p.top;b=innerHeight-8;}else{const sm=innerWidth<=560,e=E_.getBoundingClientRect();b=Math.min(h.height?h.bottom:m.top-8,innerHeight-8);x=Math.max(8,e.left<innerWidth/2?e.right+8:(S_.getBoundingClientRect().right||72)+8);w=Math.min(412*K,(sm&&e.left>innerWidth/2?e.left:innerWidth)-8-x);y=sm?120:64;}
+    if(UIL.short){x=p.left;w=p.width;y=p.top;b=innerHeight-8;}else{const sm=innerWidth<=560,e=E_.getBoundingClientRect();b=Math.min(h.height?h.bottom:m.top-8,innerHeight-8);x=Math.max(8,e.left<innerWidth/2?e.right+8:(S_.getBoundingClientRect().right||72)+8);w=Math.min(412*K,(sm&&e.left>innerWidth/2?e.left:innerWidth)-8-x);y=64;if(b-y<200)y=8;}
     FI.style.left=x+'px';FI.style.width=w/K+'px';FI.style.maxHeight=(b-y)/K+'px';FI.style.transform=K===1?'':`scale(${K})`;FI.style.bottom=innerHeight-b+'px';FI.classList.toggle('sm',w/K<340);if(!UIL.short)H.style.visibility='hidden';}
   {const _s=selWinRender;selWinRender=function(){const r=_s.apply(this,arguments);try{split();}catch(e){console.error(e);}draw();return r;};}
   {const _s=showSel;showSel=function(){const r=_s.apply(this,arguments);if(BPAD.on&&!document.getElementById('adjSel')){fiDraw(null);draw();}return r;};}
