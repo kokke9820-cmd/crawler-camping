@@ -5,7 +5,7 @@
    ・2本目の塔：高さ約185m、頂は3本の歯と竿。130m に輪。根もとの手前に、えぐれた暗いくぼみ。2本の塔は、たるんだ曲線の腕でつながる。
    ・まわり：高さ50〜90mの板のような塔の群れ。左は暗い灰色、右は明るい砂色と、1枚の大きな灰色の板。頂はぎざぎざ。根もとは溶けたような岩の塊と、小さな柱の列。
    イラストの手前（見る人の側）は南東（赤い線の大通り）。u＝イラストの右、v＝手前 */
-function* drTower(c,TL){const{face,efc,beam,cyl,gh,mix,mul}=TL,R=rng(1231),rr=(a,b)=>a+(b-a)*R(),TAU=Math.PI*2,FA=DRN.G[1],cf=Math.cos(FA),sf=Math.sin(FA),W=(u,v)=>[-sf*-1*u+cf*v,-cf*u+sf*v];
+function* drTower(c,TL){const{face,efc,beam,cyl,gh,mix,mul}=TL,R=rng(1231),rr=(a,b)=>a+(b-a)*R(),TAU=Math.PI*2,ang0=DRN.G[1],cf=Math.cos(ang0),sf=Math.sin(ang0),W=(u,v)=>[-sf*-1*u+cf*v,-cf*u+sf*v];
   const LT='#e8dcc4',MD='#cbbda2',DK='#8c8576',SH='#544c42',GR='#8b897f',GD='#6b6961';
   /* 縦の板をめぐらせた塔。ft＝輪郭 [角度の割合, 半径の倍率, 割れ目か]、lv＝段 [高さ, 幅u, 幅v, ずれu, ずれv]。jag＝頂のぎざぎざ */
   const loft=function*(cu,cv,n,lv,o){o=o||{};const sd=o.sd||1,RR=rng(sd*97+5),col=o.c||LT,sq=o.sq==null?3.2:o.sq,dp=o.dp==null?.13:o.dp,st=o.st||7,gv=[],tn=[];for(let i=0;i<n;i++){gv.push(1-(i%st===0?dp:i%st===(st>>1)?dp*.45:0)-RR()*.025);tn.push((i%st===0?.62:i%st===1?1.05:.9+RR()*.16));}
@@ -45,7 +45,7 @@ function* drTower(c,TL){const{face,efc,beam,cyl,gh,mix,mul}=TL,R=rng(1231),rr=(a
   // 根もとの手前の、えぐれたくぼみ（暗い口と、ひだの庇）
   {const n=16,cy=20,q=(a,k,e)=>V(S2[0]+Math.cos(a)*11*k,S2[1]+17.6+e-Math.abs(Math.cos(a))*3.4*k,cy+Math.sin(a)*(Math.sin(a)>0?19:16)*k);for(let i=0;i<n;i++){const a=i/n*TAU,b=(i+1)/n*TAU,ce=V(S2[0],S2[1],cy);yield;face([V(S2[0],S2[1]+17.9,cy),q(a,1,.3),q(b,1,.3)],'#2e2822',ce);face([q(a,1,.2),q(b,1,.2),q(b,1.18,3),q(a,1.18,3)],mul(LT,1.02),V(S2[0],S2[1]+60,cy));face([q(a,1.18,3),q(b,1.18,3),q(b,1.34,-1.5),q(a,1.34,-1.5)],mul(MD,1+.06*(i%2)),ce);}for(let k=0;k<4;k++)yield*beam(V(S2[0]-8,S2[1]+18.3-1.6,8+k*6),V(S2[0]+8,S2[1]+18.3-1.6,8+k*6),1.1,1.1,'#7d7464');}
   // 2本の塔をつなぐ、たるんだ曲線の腕（上の面と下の面、手すり）と、右へ下る腕
-  {const N=20,arm=function*(a,b,sag,w,h,v0,v1){let p=null;for(let i=0;i<=N;i++){const t=i/N,u=a[0]+(b[0]-a[0])*t,y=a[1]+(b[1]-a[1])*t-sag*Math.sin(Math.PI*t),v=v0+(v1-v0)*t,k=h*(1+1.3*Math.pow(Math.abs(t*2-1),2)),q=[V(u,v-w/2,y),V(u,v+w/2,y),V(u,v+w/2,y-k),V(u,v-w/2,y-k)];if(p){const ce=V(u,v,y-k/2);for(let e=0;e<4;e++){yield;const f=(e+1)%4;face([p[e],p[f],q[f],q[e]],mul(e===0?LT:e===2?DK:MD,e===0?1.05:1),ce);}for(const e of[0,1])yield*beam([p[e][0],p[e][1]+1.6,p[e][2]],[q[e][0],q[e][1]+1.6,q[e][2]],.35,.35,'#6b6356');if(i%3===0)for(const e of[0,1])yield*beam(q[e],[q[e][0],q[e][1]+1.6,q[e][2]],.3,.3,'#6b6356');}p=q;}};
+  {const N=20,arm=function*(a,b,sag,w,h,va0,v1){let p=null;for(let i=0;i<=N;i++){const t=i/N,u=a[0]+(b[0]-a[0])*t,y=a[1]+(b[1]-a[1])*t-sag*Math.sin(Math.PI*t),v=va0+(v1-va0)*t,k=h*(1+1.3*Math.pow(Math.abs(t*2-1),2)),q=[V(u,v-w/2,y),V(u,v+w/2,y),V(u,v+w/2,y-k),V(u,v-w/2,y-k)];if(p){const ce=V(u,v,y-k/2);for(let e=0;e<4;e++){yield;const f=(e+1)%4;face([p[e],p[f],q[f],q[e]],mul(e===0?LT:e===2?DK:MD,e===0?1.05:1),ce);}for(const e of[0,1])yield*beam([p[e][0],p[e][1]+1.6,p[e][2]],[q[e][0],q[e][1]+1.6,q[e][2]],.35,.35,'#6b6356');if(i%3===0)for(const e of[0,1])yield*beam(q[e],[q[e][0],q[e][1]+1.6,q[e][2]],.3,.3,'#6b6356');}p=q;}};
     yield*arm([15,118],[S2[0]-9,112],13,6.5,5,0,S2[1]);yield*arm([22,74],[S2[0]-12,70],7,8,6,4,S2[1]);}
   // ---- 塔のすその、かたまりの岩と高い台（絵の、根もとの広い段） ----
   for(const[u,v,w,d,h,s,k]of[[-37,4,26,34,66,41,GR],[-33,-14,20,24,88,42,GR],[30,12,26,32,52,43,LT],[4,34,46,20,46,44,LT],[-24,30,26,20,40,45,LT],[30,-20,28,26,70,46,MD],[-6,-34,40,20,62,47,GR]])yield*loft(u,v,20,[[-2,w*1.12,d*1.12,0,0],[h*.12,w,d,0,0],[h*.7,w*.94,d*.94,0,0],[h*.72,w*.84,d*.84,0,0,1],[h,w*.78,d*.8,0,0]],{sd:s,sq:5,st:5,jag:9,dy:7,c:k});
