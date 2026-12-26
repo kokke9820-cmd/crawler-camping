@@ -30,7 +30,7 @@ PIC.rings={mat:8,r:470,dist:350,far:2300,rE:rntRE,pad:1,W:{n:40,h:11,th:9,bu:0.8
     for(let i=-3;i<=3;i++)for(let j=-1;j<=1;j++){const c=Math.cos(RNG.a),s=Math.sin(RNG.a),u=i*RNG.l/7,v=j*RNG.w/3.4;picCol(H,RNG.p+c*u-s*v,RNG.q+s*u+c*v,7);}picCol(H,-8,-152,3.4);picCol(H,22,404,3);},
   wall:['#fff8e8','#f8eedb','#fffaf0','#f0e2c8','#fbf2e0','#ead9ba'],acc:['#b5482f','#cdbf9f','#8a9a5a','#d8c8a4','#c9a878'],
   *parts(H,T){const W=PIC.rings.W,rE=rntRE,{R,rr,gh,pick,f,Q,mul,box,bar,cyl}=T;
-    {const n=620,g=W.gate/2+5.5,L=[],e=g/rE(-Math.PI/2);for(let i=0;i<=n;i++){const a=-Math.PI/2+e+(6.2832-2*e)*i/n,r=rE(a)-W.th/2-2+.8*Math.sin(i*.21+1.3*Math.sin(i*.05));L.push([Math.cos(a)*r,Math.sin(a)*r]);}picEarth(T,L,W.h,W.th-3,{step:0,rib:1,lean:2.6,er:2.5,col:[hx('#eccb9c'),hx('#8fa250')],grass:[82,116,44],sd:3});rnGate(H,T,rE(-Math.PI/2));yield;picDress(H,T,rE,{...W,gate:27},0.1);}yield;
+    {const n=620,g=W.gate/2+5.5,L=[],e=g/rE(-Math.PI/2);for(let i=0;i<=n;i++){const a=-Math.PI/2+e+(6.2832-2*e)*i/n,r=rE(a)-W.th/2-2+.8*Math.sin(i*.21+1.3*Math.sin(i*.05));L.push([Math.cos(a)*r,Math.sin(a)*r]);}picEarth(T,L,W.h,W.th-3,{step:0,rib:1,lean:2.6,er:2.5,col:[hx('#eccb9c'),hx('#8fa250')],grass:[82,116,44],sd:3});rnGate(H,T,rE(-Math.PI/2));yield;picDress(H,T,rE,{...W,gate:42},0.1);}yield;
     picSpires(H,T,['#efe4cf','#e2d3b4','#cdb08a']);
     for(const[x,y,r]of PICF){picDisc(H,T,x,y,r*0.97,r*0.97,PIC.rings.fld,{in:x===6||r===76?.3:.1,soil:'#c2a868',pal:['#a9bf58','#bccb68','#98b24c','#c6cf78','#b2c25c']});yield;}
     for(const[x,y,r,hub]of PICF){picRing(H,T,x,y,r,{h:r>60?8:6.5,col:'#cfa277',top:'#c2a572',grass:[96,122,52],rail:0,rib:1,res:2.1});if(hub)rnHub(H,T,x,y,r);yield;}
