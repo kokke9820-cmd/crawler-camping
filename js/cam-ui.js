@@ -10,6 +10,9 @@
   VI={follow:car+cam(9,13,14)+ln('M4 35H44M40 31.500L44 35L40 38.500'),free:car+cam(11,9,30)+ln('M6 20A26 15 0 0 0 34 37A26 15 0 0 0 60 24M56.500 27L60 23.500L62.500 28'),
     side:top+cam(11,20,0),side2:top+cam(55,20,180),front:car+cam(57,20,180),top:car+cam(34,4,90)},
   VN={follow:'追従',free:'自由',side:'横',front:'前',top:'真上'},
+  // 車両の角度に追従するかのオン・オフ：真上から見た、右へ曲がった車両。オンはカメラも一緒に曲がった後ろに、オフはカメラが前のまま。右のつまみは、上がオン・下がオフ
+  ang=on=>{const v='<rect class="v" x="-6.500" y="-10" width="13" height="20" rx="2"/><path class="v w" d="M-9.500-8V8M9.500-8V8"/><path class="l" d="M0 5V-5M-3.500-1.500L0-5L3.500-1.500"/>',m='<path class="c" d="M-5 1h10v7h-10zM-2 1L-4.500-3.500h9L2 1z"/>';
+    return svg(on?`<g transform="translate(26 16) rotate(42)">${v}<g transform="translate(0 16)">${m}</g></g>`:`<g transform="translate(24 13) rotate(42) scale(.95)">${v}</g><g transform="translate(24 32)">${m}</g>`).replace('</svg>',`<rect class="v" x="50" y="6" width="12" height="29" rx="6" style="${on?'fill:var(--cc,#ffc46a)':'fill:none'}"/><circle cx="56" cy="${on?12:29}" r="4.200" fill="#f6e8cf"/></svg>`);},
   // 細かく動かす：矢印は、押したときに景色ではなくカメラが動く向き
   mag=s=>svg(`<circle class="v" cx="29" cy="18" r="11"/><path class="v w" d="M37 26l9 9"/>${ln(s)}`),fr=svg.bind(null),
   FI=[['r1','左へ回す',svg(top+ln('M49 33A20 17 0 0 1 14 31M12 36.500L13.500 30L20 31.500'))],['r-1','右へ回す',svg(top+ln('M17 33A20 17 0 0 0 52 31M54 36.500L52.500 30L46 31.500'))],
@@ -21,7 +24,7 @@
   WI=[svg(sun(24,14,5.5)+cloud+ln('M12 27A22 13 0 0 0 33 38.500A22 13 0 0 0 57 29M53 31.500L57.500 28L60 33')),svg(sun(33,20.5,8)),svg('<path class="s n" d="M12 11h34a5 5 0 1 0-5-5M9 20.500h45a5.500 5.500 0 1 1-5.500 5.500M15 30h24a4.500 4.500 0 1 1-4.500 4.500"/>')],WNM=['自動','晴れ','砂嵐'],
   slid=svg('<path class="v n" d="M13 12h40M13 28h40"/><circle class="k" cx="26" cy="12" r="5"/><circle class="k" cx="42" cy="28" r="5"/>'),back=svg(ln('M40 9L27 20.500L40 32'));
   const C=$('hudCam'),S=$('hudSky'),cb=$('bCamV'),sb=$('bSky'),cp=$('camPop'),sp=$('skyPop'),nm=(b,t)=>{b.title=t;b.setAttribute('aria-label',t);};
-  $('camList').innerHTML=Object.keys(VN).map(k=>`<button data-cv="${k}">${svg(VI[k])}</button>`).join('')+`<button class="mo" data-more="1">${slid}</button>`;
+  $('camList').innerHTML=Object.keys(VN).map(k=>`<button data-cv="${k}">${svg(VI[k])}</button>`).join('')+`<button class="ca" data-ca="1"></button><button class="mo" data-more="1">${slid}</button>`;
   $('camFine').innerHTML=FI.map(f=>`<button data-dc="${f[0]}">${f[2]}</button>`).join('')+`<button class="mo" data-more="0">${back}</button>`;
   $('camFine').querySelectorAll('[data-dc]').forEach((b,i)=>{const v=b.dataset.dc;nm(b,FI[i][1]);camHold(b,v[0],+v.slice(1));});
   $('wxRow').innerHTML=WI.map((s,i)=>`<button data-wx="${i}">${s}</button>`).join('');$('wxRow').querySelectorAll('button').forEach((b,i)=>nm(b,'天気：'+WNM[i]));
@@ -34,7 +37,7 @@
   const fine=o=>{C.classList.toggle('fine',o);if(!cp.hidden)place(C,cp);};
   const camOpen=o=>{if(o){fine(false);show(S,sp,sb,false);}show(C,cp,cb,o);},skyOpen=o=>{if(o)show(C,cp,cb,false);show(S,sp,sb,o);};
   cb.onclick=()=>camOpen(cp.hidden);sb.onclick=()=>skyOpen(sp.hidden);
-  C.addEventListener('click',e=>{const b=e.target.closest('[data-cv],[data-more]');if(!b)return;if(b.dataset.more)fine(b.dataset.more==='1');else{camMode(b.dataset.cv);camOpen(false);}});
+  C.addEventListener('click',e=>{const b=e.target.closest('[data-cv],[data-more],[data-ca]');if(!b)return;if(b.dataset.ca)camAngle(!CFA.on);/* 続けて見比べられるよう、開いたまま */else if(b.dataset.more)fine(b.dataset.more==='1');else{camMode(b.dataset.cv);camOpen(false);}});
   $('wxRow').onclick=e=>{const b=e.target.closest('button');if(b){wxSet(+b.dataset.wx);skyOpen(false);}};
   // ほかの所を押したら閉じる。細かく動かす画面だけは、景色を見ながら使うので開いたまま
   addEventListener('pointerdown',e=>{if(!sp.hidden&&!S.contains(e.target))skyOpen(false);if(!cp.hidden&&!C.classList.contains('fine')&&!C.contains(e.target))camOpen(false);},true);
@@ -42,7 +45,7 @@
   {const _e=stopDrive;stopDrive=function(){camOpen(false);skyOpen(false);return _e.apply(this,arguments);};}
   // 今の様子を絵に出す（変わったときだけ描き直す）
   let ck='',sk='';
-  camFUi=()=>{const k=CMODE.k==='side'&&CMODE.s<0?'side2':CMODE.k;if(k===ck)return;ck=k;cb.innerHTML=svg(VI[k]);nm(cb,'カメラ：'+VN[CMODE.k]);
+  camFUi=()=>{const k=CMODE.k==='side'&&CMODE.s<0?'side2':CMODE.k,a=C.querySelector('.ca');if(k+CFA.on===ck)return;ck=k+CFA.on;a.innerHTML=ang(CFA.on);a.setAttribute('role','switch');a.setAttribute('aria-checked',String(CFA.on));nm(a,CFA.on?'車両の角度に追従：オン':'車両の角度に追従：オフ（景色の向きを保つ）');cb.innerHTML=svg(VI[k]);nm(cb,'カメラ：'+VN[CMODE.k]);
     C.querySelectorAll('[data-cv]').forEach(b=>{const v=b.dataset.cv,o=v===CMODE.k;b.classList.toggle('on',o);b.setAttribute('aria-pressed',String(o));nm(b,v==='side'&&o?'横（もう一度で反対側）':VN[v]);if(v==='side')b.innerHTML=svg(VI[o&&CMODE.s<0?'side2':'side']);});};
   wxLabel=()=>{const k=WX.mode+'|'+timeScale;if(k===sk)return;sk=k;sb.innerHTML=WI[WX.mode]+(timeScale===1?'':`<b>${timeScale?'×'+timeScale:'Ⅱ'}</b>`);nm(sb,`天気：${WNM[WX.mode]}・時間：${timeScale?timeScale+'倍':'停止中'}`);
     document.querySelectorAll('#wxRow button').forEach((b,i)=>{b.classList.toggle('on',i===WX.mode);b.setAttribute('aria-pressed',String(i===WX.mode));});};
@@ -56,7 +59,7 @@
 .cpop{position:absolute;right:0;bottom:calc(100% + 6px);display:block;padding:6px;border-radius:14px;background:rgba(24,20,17,.92);border:1px solid rgba(255,220,170,.22)}.cpop[hidden]{display:none}
 .cpop.dn{bottom:auto;top:calc(100% + 6px)}.cpop.lf{bottom:0;right:calc(100% + 6px)}#camPop.lf{right:calc(100% + 72px)}/* となりの天気のボタンを隠さない */
 #camList,#camFine{display:grid;gap:5px}#camFine{display:none;grid-template-columns:60px 60px}#hudCam.fine #camList{display:none}#hudCam.fine #camFine{display:grid}
-#hudCam .mo{height:40px;background:none}#camFine .mo{grid-column:1/3;width:100%}
+#hudCam .mo{height:40px;background:none}#hudCam .ca{border-color:rgba(255,220,170,.3)}#camFine .mo{grid-column:1/3;width:100%}
 .cpop.lf #camList{grid-auto-flow:column}.cpop.lf #camList .mo{height:48px}#hudCam.fine .cpop.lf #camFine{grid-template-columns:repeat(5,60px)}.cpop.lf #camFine .mo{grid-column:5;grid-row:1/3;height:100%;width:60px}
 #wxRow{display:grid;grid-template-columns:repeat(3,60px);justify-content:space-between;gap:5px;padding-bottom:6px;margin-bottom:6px;border-bottom:1px solid rgba(255,220,170,.18)}
 #hudSky #tsRow{display:grid;grid-template-columns:repeat(4,48px);gap:5px}#hudSky #tsRow button{width:48px;height:44px}
@@ -68,6 +71,6 @@
 body.short #hudCam,body.short #hudSky{bottom:118px}body.short #wxRow button{height:42px}body.short #hudSky #tsRow button{height:40px}
 body.tst #hudCam,body.tst #hudSky{bottom:auto;top:172px}body.short.tst #hudCam,body.short.tst #hudSky{top:52px}
 @media (max-width:560px){body.drv:not(.tst) #hudCam,body.drv:not(.tst) #hudSky{bottom:130px}#hudCam button{width:54px}#hudSky button{width:54px}#hudSky{right:67px}#camFine{grid-template-columns:54px 54px}#hudSky .cpop{right:-57px}#hudSky #tsRow{grid-template-columns:repeat(4,40px);gap:4px}#hudSky #tsRow button{width:40px;padding:0}#wxRow{grid-template-columns:repeat(3,54px)}body.tst #hudCam:not(.fine) #camList{grid-template-columns:54px 54px}body.tst #hudCam:not(.fine) #camList .mo{height:48px}body.cbt #hudCam,body.cbt #hudSky{display:none}}
-/* 小さいスマホ：一覧が上のカードに届かない高さにし、開いている間は下に来る「地図」を隠す */
-@media (max-width:560px) and (max-height:720px){#camList,#camFine{gap:3px}#hudCam .cpop button{height:41px}#hudCam .cpop .mo{height:40px}}
+/* 小さいスマホ：一覧が上のカードに届かない高さにし（7つあるので2列）、開いている間は下に来る「地図」を隠す */
+@media (max-width:560px) and (max-height:720px){#hudCam:not(.fine) #camList{grid-template-columns:54px 54px}#camList .mo{height:41px!important}#camList,#camFine{gap:3px}#hudCam .cpop button{height:41px}#hudCam .cpop .mo{height:40px}}
 @media (max-width:385px){#hudSky .cpop{right:-61px;padding:6px 3px}#hudSky #tsRow{gap:2px}body:has(#hudCam.op,#hudSky.op) #bmMapBtn{visibility:hidden}}`;document.head.appendChild(st);}
