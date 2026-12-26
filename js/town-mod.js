@@ -83,7 +83,7 @@ function tmHide(){for(const box of document.querySelectorAll('#items')){let sep=
 const tmLab=t=>`${t.city||''}の${t.name||'建物'}`;
 // 部品を付ける分類だけにする（床・部屋・足回り・前後は、街の建物には使わない）
 function tmGroups(){const on=tmOn();if(on===TMG.on)return;TMG.on=on;if(on){TMG.G=PGROUPS.ext;const g=n=>(TMG.G.find(x=>x[0].endsWith(n))||[0,[]])[1],K=(n,L)=>[TMG.G.find(x=>x[0].endsWith(n))[0],L.filter(q=>g(n).includes(q))];
-    TMG.L=[['🏠 建物の形',['建物の形']],['🧱 ブロック',['ブロック']],K('取り付け',['壁のパーツ','壁のハッチ','昇降部','ケースの棚','付属品']),K('装甲',['壁の装甲']),K('武装',['武装','装備']),K('積荷・作業',['積荷','クレーン','採掘']),K('塗装',['塗装'])].filter(q=>q[1].length);PGROUPS.ext=TMG.L;palTab.ext='建物の形';}
+    TMG.L=[['🏠 建物の形',['建物の形']],['🧱 ブロック',['ブロック']],K('取り付け',['灯り','鏡・アンテナ・見張り','配管・排気','壁のパーツ','壁のハッチ','昇降部','付属品','屋外の設備']),K('装甲',['壁の装甲']),K('武装',['武装']),K('積荷・作業',['積荷','くくる荷物','ケースの棚','クレーン','採掘']),K('塗装',['塗装'])].filter(q=>q[1].length);PGROUPS.ext=TMG.L;palTab.ext='建物の形';}
   else{PGROUPS.ext=TMG.G;if(palTab.ext==='建物の形')palTab.ext='部屋';}document.body.classList.toggle('tmod',on);const b=document.getElementById('buildBadge');if(b){if(!TMG.bt)TMG.bt=b.textContent;b.textContent=on?'街の建物を作り込む画面':TMG.bt;}}
 /* ---- 形を変える（階・幅・奥行き・組み方・造り） ---- */
 // 形を変えたら、付けてある部品を新しい壁・屋根に付け直す。k＝[奥行き・幅の倍率]、top＝前の屋根の高さ、dy＝階が増えた分

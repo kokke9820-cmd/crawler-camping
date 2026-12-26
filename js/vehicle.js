@@ -1807,7 +1807,7 @@ function renderSide(){
   else if(s.fire.ctrl<s.fire.weapons)warns.push(`火器管制席が受け持てるのは${s.fire.ctrl}門までです。残りの${s.fire.weapons-s.fire.ctrl}門も撃てますが、遠くの相手への命中率が半分になります`);
   for(const k of s.unreach)warns.push(`${LVNAME(k)}へ行く手段がありません（階段・昇降機・扉・ハッチ）`);
   const vis=VIS.v||0,spd=Math.round(vehSpeed());const E=s.eng||{n:0,hp:0,hpNow:0,gen:0,tow:0};
-  if(!E.n)warns.push('エンジンがありません。外観の「車体」→「エンジン」で車体の下に置けます');
+  if(!E.n)warns.push('エンジンがありません。外観の「エンジン」で車体の下に置けます');
   else{if(E.hp&&!E.hpNow)warns.push('エンジンの燃料が切れています（のろのろとしか動けません）。都市の交易で燃料を買いましょう');else if(E.hpNow<E.hp)warns.push('燃料の切れたエンジンがあります');
     if(typeof mvWarns==='function')warns.push(...mvWarns());
     if(fuelCap()&&(INV.fuel||0)<fuelCap()*0.15)warns.push(`燃料が残り少ない（${qtyS('fuel',INV.fuel||0)}）`);}
@@ -2091,6 +2091,7 @@ const WSZN=['','小','中','大'];
 // クレーン・建設機械の腕も武装と同じく小・中・大（作者の希望）。大きさのボタンは「⚙ 調整」の小窓に出る
 const WSZBTN=()=>SEP('大きさ')+[1,2,3].map(s=>`<button class="it${WEAPSZ===s?' on':''}" data-wsz="${s}"><div style="font-size:15px;line-height:18px;margin-bottom:2px">${['▫','◻','⬜'][s-1]}</div>${WSZN[s]}<small>${2*s}×${2*s}マス</small></button>`).join('');   // 武装の大きさの呼び名（中身は sz＝1・2・3）
 function itemBtn(k,d){if(d.hide)return'';if(!THUMB[k])THUMB[k]=makeThumb(k);const z=d.wsz?WEAPSZ:1;return`<button class="it" data-tool="${k}"><img src="${THUMB[k]}">${d.name}<small>${d.w*z}×${d.d*z}${d.wsz?'・'+WSZN[z]:''}</small></button>`;}
+let shAf=h=>h,shInt=()=>'';// 分類の並べ替え（js/shelf-cat.js が入れる）
 function buildPalette(){
   const pal=document.getElementById('pal');pal.classList.toggle('hidden',editMode==='view');
   let t=`<button class="it" data-tool="select"><div class="sw" style="background:#ddd"></div>見る<small>選択・移動</small></button>
@@ -2110,10 +2111,10 @@ function buildPalette(){
     h+=SEP('屋根の付属品（いくつでも）')+Object.entries(RFX).map(([k,n])=>`<button class="it${RFXSEL.includes(k)?' on':''}" data-rfx="${k}">${n}<small>${RFXSEL.includes(k)?'付ける':'付けない'}</small></button>`).join('');
     h+=SEP('部屋の高さ')+RHS.map((v,n)=>`<button class="it${RHSEL===n?' on':''}" data-rh="${n}"><div class="sw" style="background:#b09050;height:${Math.round(8+v*8)}px"></div>${n?v.toFixed(1)+'m':'ふつう'}<small>${['2.4m','少し低い','かがむ','かがむ','はう'][n]}</small></button>`).join('');
     h+='<div style="padding:4px 10px;color:var(--dim);font-size:12px;max-width:260px">左の「階」で編集する階を選び、床をドラッグして囲みます。上の階は半透明になります。<br>「角を斜めに切る」「角を丸める」は、外に出っぱった角のある部屋のマスを囲むと切れます（「角を元に戻す」で戻ります。「全部の角」でまとめて）。「屋根の形」は、真上が屋根の部屋を囲むと、その範囲に屋根（平ら・片流れ・切妻・かまぼこ・寄せ棟）を張ります。付属品（ひさし・雨どいなど）は自動では付かず、⚙で選びます。張った屋根は「屋根を合わせる」で囲むと、今の形・傾き・向き・付属品に変わります。<br>「形と色」で高さ（ふつう2.4・2.1・1.8・1.5・1.2m）を選んでから「部屋」で囲むと、その高さの部屋が一度にできます。今ある部屋の高さを変えるときは「部屋の高さ」で囲みます。上が屋根なら屋根ごと下がり、上に部屋があれば上の階はそのままで、すき間は車体で埋まります。乗組員は低いほどかがんで（1.2mははって）ゆっくり進みます。天井に入らない家具は置けません</div>';}
-  else if(cur==='装甲床'){h+=AFTAB();}
+  else if(cur==='装甲床'){h+=shAf(AFTAB());}
   else if(cur==='床材'){for(const [k,d] of Object.entries(PAINT))if(d.floor&&!d.afloor&&!d.horo&&!d.cargo&&!d.hull&&!d.paintAF&&!d.track)h+=`<button class="it" data-tool="${k}"><div class="sw" style="background:${d.col}"></div>${d.name}<small>範囲</small></button>`;}
   else if(cur==='構造'){for(const [k,d] of Object.entries(ITEMS))if(d.cat==='構造')h+=itemBtn(k,d);}
-  else if(cur==='壁・扉')h+=edgeBtns(cur);
+  else if(cur==='壁・扉')h+=edgeBtns(cur)+shInt(cur);
   else if(cur==='型'){h+=TEMPLATES.map((tm,n)=>`<button class="it tm" data-tmpl="${n}"><div class="sw" style="background:#8a7a5a"></div>${tm.name}<small>${tm.w}×${tm.d}</small><span class="del" data-del="${n}">✕</span></button>`).join('')||'<div style="padding:10px;color:var(--dim);font-size:13px">「範囲選択」で選んでから「型に保存」を押すと、ここに並びます</div>';}
   else if(cur==='最近'){h+=RECENT.filter(k=>!['屋外','支え'].includes(ITEMS[k].cat)).map(k=>itemBtn(k,ITEMS[k])).join('')||'<div style="padding:10px;color:var(--dim);font-size:13px">使った家具がここに並びます</div>';}
   else if(EXTTABS[cur])h+=EXTTABS[cur]();
@@ -2387,7 +2388,7 @@ const EXTTABS={
     h+=SEP('範囲に積む')+`<button class="it" data-tool="cargoFill"><div class="sw" style="background:linear-gradient(90deg,#c8433a 0 33%,#3f68b8 33% 66%,#4f9a4a 66%)"></div>範囲に積む<small>ドラッグで囲む</small></button>`;
     const B=(id,ic,n,sm)=>`<button class="it" id="${id}"><div style="font-size:15px;line-height:18px;margin-bottom:2px">${ic}</div>${n}<small>${sm}</small></button>`;
     h+=B('bCgSz','▭','積む箱',ITEMS[cargoSz].name)+B('bCgN','≡','最大の段数',cargoMax+'段')+B('bCgSh',['▬','◢◣','▲'][cargoShape],'積み方',CARGOSHAPES[cargoShape])+B('bCgC','◆','色',CARGOCOL[cargoCC][1]);
-    return h+'<div style="padding:4px 10px;color:var(--dim);font-size:12px;max-width:240px">1個ずつ置くときは、同じ箱の上にもう一度置くと上に積めます。外壁に付ける荷物棚は「取り付け」の「ケースの棚」にあります</div>';},
+    return h+'<div style="padding:4px 10px;color:var(--dim);font-size:12px;max-width:240px">1個ずつ置くときは、同じ箱の上にもう一度置くと上に積めます。外壁に付ける荷物棚は「積荷・作業」の「棚・荷台」にあります</div>';},
   'クレーン':()=>{let h='';for(const [k,d] of Object.entries(ITEMS))if(d.tab==='クレーン')h+=itemBtn(k,d);h+=WSZBTN();return h+'<div style="padding:4px 10px;color:var(--dim);font-size:12px;max-width:240px">置いたあと、選んだときの窓で向き（15度刻み）と色を変えられます。「見る」で停車中はその向きを中心にゆっくり動きます</div>';},
   '採掘':()=>{let h='';for(const [k,d] of Object.entries(ITEMS))if(d.tab==='採掘')h+=itemBtn(k,d);h+=WSZBTN();return h+'<div style="padding:4px 10px;color:var(--dim);font-size:12px;max-width:260px">甲板や屋上に置き、選んだ窓の⟲⟳で外へ向けます。運転中、止まっているときに上の「⚙ 機能」から動かします（ドリルは柱を立てて掘り下げ、アウトリガーは脚を下ろし、コンベアは倒れて伸びます）。走り出すと先に格納します。液体タンクと鉱石箱は「積荷」のタブにあります</div>';},
   '武装':()=>{let h='';for(const [k,d] of Object.entries(ITEMS))if(d.tab==='武装')h+=itemBtn(k,d);h+=SEP('大きさ')+[1,2,3].map(s=>`<button class="it${WEAPSZ===s?' on':''}" data-wsz="${s}"><div style="font-size:15px;line-height:18px;margin-bottom:2px">${['▫','◻','⬜'][s-1]}</div>${WSZN[s]}<small>${s}×${s}／${2*s}×${2*s}マス</small></button>`).join('');return h+'<div style="padding:4px 10px;color:var(--dim);font-size:12px;max-width:240px">大きさ（小・中・大）は「形と色」で選んでから置きます。小・中・大で、1マスの武装は1×1・2×2・3×3、2マスの武装は2×2・4×4・6×6の広さになります。置いた武装を「見る」で選んでから大きさを押すと、その武装の大きさが変わります。大きいほど形が変わり、装甲や部品が増えます。</div>'+'<div style="padding:4px 10px;color:var(--dim);font-size:12px;max-width:240px">砲塔と銃座は、置いた向き（15度刻み）を中心に周りを見回します。側面の砲は「装甲」のタブにあります</div>';},
@@ -5935,10 +5936,11 @@ const catIn=T=>{if(!catMode())return true;const g=grpOf(editMode,palTab[editMode
 function catItemT(o){const d=ITEMS[o.t];if(!d)return{};if(d.cockpit)return{ext:['正面操縦席'],int:['操縦室']};if(d.shop)return{ext:[d.tab],int:[d.tab]};if(d.tab)return{ext:[d.tab]};
   if(d.cat==='屋外'||d.cat==='装備')return{ext:['装備']};if(d.cat==='支え')return{ext:['支え']};return{ext:d.ext?['装備']:[],int:[d.cat||'構造']};}
 const CATW={arm:'壁の装甲',part:'壁のパーツ',hatch:'壁のハッチ',lift:'昇降部',rack:'ケースの棚',acc:'付属品'};
-const catWarmT=id=>{const w=WARM[id]||{},b=WARM[w.base]||{};return{ext:[CATW[w.cat||b.cat||'arm']||'壁の装甲']};};
-const catAttT=st=>{if(/^rm_/.test(st))return{ext:['武装']};/* ラム（js/ram.js） */const r=spParse(st);return{ext:[r&&r.g&&SPG[r.g]?SPG[r.g].tab:r&&r.g&&r.g.tab||'壁の装甲']};};
+let catWarmT=id=>{const w=WARM[id]||{},b=WARM[w.base]||{};return{ext:[CATW[w.cat||b.cat||'arm']||'壁の装甲']};};
+const catAttT0=st=>{if(/^rm_/.test(st))return{ext:['武装']};/* ラム（js/ram.js） */const r=spParse(st);return{ext:[r&&r.g&&SPG[r.g]?SPG[r.g].tab:r&&r.g&&r.g.tab||'壁の装甲']};};
+let catAttT=catAttT0;
 function catBsT(s){if(isWpnS(s))return{ext:['武装']};const E=EDGET[s.e]||{};return E.warm!=null?catWarmT(E.warm):E.layer==='att'?catAttT(E.st):{ext:['壁の装甲']};}
-const catWallT=c=>c.kind==='wa'?catWarmT(c.id):c.kind==='att'?catAttT(c.v.t):{ext:['壁の装甲']};
+let catWallT=c=>c.kind==='wa'?catWarmT(c.id):c.kind==='att'?catAttT(c.v.t):{ext:['壁の装甲']};
 function catEdgeT(v){const st=String(v.st||'');if(v.t==='window')return{ext:['窓'],int:['壁・扉']};return{ext:st.startsWith('dh')?['ハッチ']:st.startsWith('wh_')?['壁のハッチ']:[],int:['壁・扉']};}
 function catFxT(K){const c=K[0];if(c==='S')return{ext:['胴体']};if(c==='B')return{ext:['ボンネット']};if(/[NGL]/.test(c))return{ext:['バンパー']};if(/[RA]/.test(c))return{ext:['後部']};if(/[XMP]/.test(c))return{ext:['小物']};if(c==='e')return{ext:['エンジン']};if(c==='c')return{ext:['積荷']};if(c==='f')return{ext:['柵']};if(c==='a')return{ext:['装甲床'],int:['装甲床']};if(c==='w')return{ext:['ブロック','付属品']};if(c==='r')return{ext:['部屋']};
   const o=fpHold(K);return{ext:[o&&String(o.s).includes('_')?'付属品':'装甲床']};}

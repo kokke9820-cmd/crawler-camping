@@ -66,7 +66,7 @@ const wBox=document.createElement('div');wBox.id='waterBox';wBox.className='moda
 const wFee=(c,k)=>Math.round((sellPrice(c.name,'drink')||0)*PX.cost.purify[k]*10)/10;
 function wDraw(){const P=wEco(),n=wPur(),c=CITYUI.open?CITYUI.city:null,here=c?null:wHere(),B=(a,t,dis,on)=>`<button data-wa="${a}" class="${on?'on':''}" style="min-height:40px;padding:4px 12px" ${dis?'disabled':''}>${t}</button>`,room=capLeft('drink');
   let h=`<div class="box" style="line-height:1.6"><h2>💧 水</h2><div>飲料水 <b style="color:#bfe8ff">${ecL(INV.drink||0)}</b>／${ecL(drinkCap())}（1日に${ecL(drinkUse())}、あと約${Math.floor((INV.drink||0)/Math.max(.001,drinkUse()))}日）</div>
-    <div>浄水器 <b>${n?n+'台':'なし'}</b>${n?`・ろ材 残り${Math.ceil(P.f*100)}%`:'<span style="color:var(--dim)">（工房の「設備」で付けられます。なければ街で浄化してもらいます）</span>'}</div>
+    <div>浄水器 <b>${n?n+'台':'なし'}</b>${n?`・ろ材 残り${Math.ceil(P.f*100)}%`:'<span style="color:var(--dim)">（工房の「水と食料」で付けられます。なければ街で浄化してもらいます）</span>'}</div>
     ${n&&c?B('filt',`ろ材を新しくする（${FILTER}Cr）`,P.f>.99||CR<FILTER):''}`;
   if(!c)h+=`<div style="margin-top:8px">${here?`ここでくめる水：<b>${RES[here].name}</b><br><span style="color:var(--dim);font-size:13px">${WSRC[here].n}</span><br>${B('draw',HAUL.go?'くむのを止める':'くむ',!HAUL.go&&(wRoom()<=.0005||Math.abs(VEH.v||0)>.5),HAUL.go)}`:'<span style="color:var(--dim)">湧き水・廃井戸・湖のほとりで止まると、水をくめます。</span>'}</div>`;
   const ks=WKEYS.filter(k=>(INV[k]||0)>=.0005);h+=`<div class="kg" style="margin-top:10px">くんだ水（空き${Math.round(wRoom()*1000)}L）</div>${ks.length?'':'<div style="color:var(--dim)">ありません</div>'}`;
