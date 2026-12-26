@@ -961,8 +961,7 @@ function gConvex(v,n){const k=v.length,o=v[0];let s=0;for(let i=0;i<k;i++){const
 // ほかの部品の中に埋まって、どこからも見えない面を集める（2026-12-27。箱を重ねて作る車両では、移動要塞の部屋で面の4分の1がこれだった）。
 // 埋めている側は、穴のない閉じた形で、へこみのない物（箱・面取りした箱・筒など）だけ。面のすべての点がその中か表面にあり、表面に重なる面は向きが反対のときだけ「見えない」とする。だから外から見た絵は変わらない。
 // 同じかたまりの中だけで調べる（別々に動く物・消える物どうしでは調べない）
-const HIDS=new WeakMap();// 部品 → 閉じた形（null＝ちがう）
-function hidSolid(p){let r=HIDS.get(p);if(r&&r.F===p.faces)return r.s;const F=p.faces,put=s=>{HIDS.set(p,{F,s});return s;};if(!F||F.length<5||F.length>40||p.em||p.glass||p.win||p.sun||p.wrapX!=null)return put(null);
+function hidSolid(p){const F=p.faces,put=s=>s;/* 結果は覚えない：部品の点を、あとからその場で動かす作りがあり、古い形で隠してしまうため */if(!F||F.length<5||F.length>40||p.em||p.glass||p.win||p.sun||p.wrapX!=null)return put(null);
   let x0=1e9,y0=1e9,z0=1e9,x1=-1e9,y1=-1e9,z1=-1e9;for(const f of F){if(!f.v||f.rv||f.ek||f.wk||f.gd)return put(null);for(const v of f.v){if(v[0]<x0)x0=v[0];if(v[0]>x1)x1=v[0];if(v[1]<y0)y0=v[1];if(v[1]>y1)y1=v[1];if(v[2]<z0)z0=v[2];if(v[2]>z1)z1=v[2];}}
   const a=x1-x0,b=y1-y0,c=z1-z0;if(!(Math.min(a,b,c)>=.02&&Math.max(a,b,c)>=.08))return put(null);
   let sx=0,sy=0,sz=0,S=0;const P=[];for(const f of F){const v=f.v,n=f.n;let nx=0,ny=0,nz=0;for(let i=0;i<v.length;i++){const p=v[i],q=v[(i+1)%v.length];nx+=(p[1]-q[1])*(p[2]+q[2]);ny+=(p[2]-q[2])*(p[0]+q[0]);nz+=(p[0]-q[0])*(p[1]+q[1]);}const A=Math.hypot(nx,ny,nz)/2;if(A<1e-9)continue;sx+=n[0]*A;sy+=n[1]*A;sz+=n[2]*A;S+=A;const d=n[0]*v[0][0]+n[1]*v[0][1]+n[2]*v[0][2];if(!P.some(q=>Math.abs(q[3]-d)<1e-4&&q[0]*n[0]+q[1]*n[1]+q[2]*n[2]>.9999))P.push([n[0],n[1],n[2],d]);}
@@ -1041,7 +1040,7 @@ function*fillMeshG(parts,opt){const L=[],N=1500;let n=0;for(const p of parts){co
   const m=mkMesh();m.pr=undefined;m.tri.count=n/STRIDE;m.rg=rg?yield*meshRgG(T):null;gl.bindBuffer(gl.ARRAY_BUFFER,m.tri.buf);gl.bufferData(gl.ARRAY_BUFFER,T.byteLength,gl.STATIC_DRAW);yield'次のコマ';const Q=524288;for(let i=0;i<n;i+=Q){gl.bindBuffer(gl.ARRAY_BUFFER,m.tri.buf);gl.bufferSubData(gl.ARRAY_BUFFER,i*4,T.subarray(i,Math.min(n,i+Q)));yield i/Q%4===3?'次のコマ':0;}/* 送るのは1コマに約8MBまで（まとめて送ると、描く側が止まる） */
   return m;}
 const GM={};
-function freeMesh(m){if(!m)return;if(m.dt){freeMesh(m.dt);m.dt=null;}for(const q of[m.tri,m.lin]){gl.deleteBuffer(q.buf);gl.deleteVertexArray(q.vao);}}
+function freeMesh(m){if(!m)return;for(const k of['dt','fine','far'])if(m[k]){freeMesh(m[k]);m[k]=null;}for(const q of[m.tri,m.lin]){gl.deleteBuffer(q.buf);gl.deleteVertexArray(q.vao);}}
 /* ---- 動く扉の板 ---- */
 const DOPEN=new Map(); // 扉ごとの開き具合 {v:0〜1, hold:手で開けたか}
 function panelMeshes(list){for(const P of list){P.mesh=fillMesh(mkMesh(),P.parts,{});P.gmesh=P.gparts.length?fillMesh(mkMesh(),P.gparts,{}):null;}}
@@ -1224,8 +1223,8 @@ function glFrame(sky){if(BAYH.on())sky=Object.assign({},sky,{light:BAYH.light(sk
   if(!GM.world)buildWorldMesh();
   const tk=[L,W,accOn('pipes'),maskFull(),cutEnds(-1)+'|'+cutEnds(1),CFG.tw,CFG.wr,CFG.wheel,CFG.trk,CFG.units,CFG.clear,FY,isUnder(),TK.key,JSON.stringify(CFG.engines||0),engShow(),CFG.cyac,CFG.cyex,CFG.cybd,JSON.stringify(CFG.cypt||0)].join(',');if(GLtrackKey!==tk){buildRunningGear();GLtrackKey=tk;}
   if(GLdirty){const _t0=performance.now(),inc={inc:1},pt=!!(VS.root&&GM.base&&GM.base.root===VS.root);/* pt＝ブロックと面の部品だけが変わった（js/light.js） */if(!pt){GM.base=fillMesh(GM.base||mkMesh(),VS.base,inc);GM.base.root=VS.root||VS;}
-    GM.bk=GM.bk||[];for(let q=0;q<=NLV;q++){GM.bk[q]=fillMesh(GM.bk[q]||mkMesh(),(VS.bk||[]).filter(p=>p.lvk+1===q&&!p.sd).map(bkStill),inc);}
-    {for(const q of GM.bkS||[])freeMesh(q.m);GM.bkS=[];const g=new Map();for(const p of VS.bk||[])if(p.sd){const k=p.lvk+':'+p.sd;(g.get(k)||g.set(k,[]).get(k)).push(p);}for(const [k,ps] of g){const [a,b]=k.split(':');GM.bkS.push({k:+a,sd:+b,m:fillMesh(mkMesh(),ps.map(bkStill),{})});}}
+    GM.bk=GM.bk||[];for(let q=0;q<=NLV;q++){GM.bk[q]=bkFill(GM.bk[q]||mkMesh(),(VS.bk||[]).filter(p=>p.lvk+1===q&&!p.sd).map(bkStill),inc);}
+    {for(const q of GM.bkS||[])freeMesh(q.m);GM.bkS=[];const g=new Map();for(const p of VS.bk||[])if(p.sd){const k=p.lvk+':'+p.sd;(g.get(k)||g.set(k,[]).get(k)).push(p);}for(const [k,ps] of g){const [a,b]=k.split(':');GM.bkS.push({k:+a,sd:+b,m:bkFill(mkMesh(),ps.map(bkStill),{})});}}
     GM.lv=GM.lv||[];if(!pt){for(let k=0;k<NLV;k++){GM.lv[k]=GM.lv[k]||{nw:mkMesh(),wf:mkMesh(),pf:mkMesh()};fillMesh(GM.lv[k].nw,VS.lv[k].nw,inc);fillMesh(GM.lv[k].wf,VS.lv[k].wf,inc);fillMesh(GM.lv[k].pf,VS.lv[k].pf,inc);}
     freePanels(GM.dpan);panelMeshes(VS.dpan);GM.dpan=VS.dpan;}
     if(GM.rot)for(const e of GM.rot){if(pt&&VS.rot.includes(e))continue;freeMesh(e.mesh);e.mesh=null;}for(const e of VS.rot||[])if(!e.mesh)e.mesh=fillMesh(mkMesh(),e.parts,{});GM.rot=VS.rot||[];
