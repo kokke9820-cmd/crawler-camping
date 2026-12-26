@@ -88,6 +88,14 @@ const shExt=k=>{for(let s=String(k||'');s;){if(SHTAB.ext[s])return SHTAB.ext[s];
   for(const t of['寝室','台所・食事','水まわり','居間・仕事','内装','設備'])E[t]=()=>Object.entries(ITEMS).filter(([k,d])=>d.cat===t&&!SHTAB.int[k]).map(([k,d])=>itemBtn(k,d)).join('')+rows('int',t);
   for(const t of['照明','壁掛け'])E[t]=function(){return drop(O[t].apply(this,arguments),'int')+rows('int',t);};}
 
+/* ---- 同じ名前の見出しを1つにまとめる ---- 貼る部品（data-bks）や小物を、前からある見出しの中へ入れる（作者の了承 2026-12-26「直してください。」。前は「貼る〇〇」「〇〇に付く小物」の見出しを別に作っていた）。
+   見出しのない分類（窓）は、はじめの並びへ入れる。バギーのときは、合う物が先に見えるよう前に出す */
+function shMerge(h){const S=sepSplit(h).map(x=>x.slice()),at=new Map(),B='</button>';let P=null;
+  const own=x=>!/data-bks=/.test(x[1]),add=(x,b)=>{const i=bgOn()?x[1].indexOf('<button'):x[1].lastIndexOf(B);x[1]=i<0?x[1]+b:bgOn()?x[1].slice(0,i)+b+x[1].slice(i):x[1].slice(0,i+B.length)+b+x[1].slice(i+B.length);};
+  S.forEach((x,q)=>{if(x[0]&&(!at.has(x[0])||!own(at.get(x[0]))&&own(x)))at.set(x[0],x);if(!q&&!x[0]&&x[1].includes('<button'))P=x;});if(P&&!at.has('窓'))at.set('窓',P);else if(P&&at.has('窓')&&!own(at.get('窓')))at.set('窓',P);
+  return S.filter(x=>{const t=x[0]&&at.get(x[0]);if(!t||t===x)return true;add(t,(x[1].match(/<button[^]*?<\/button>/g)||[]).join(''));return false;}).map(x=>x[1]).join('');}
+for(const t of['正面操縦席','ボンネット','バンパー','後部','窓','灯り','鏡・アンテナ・見張り']){const _e=EXTTABS[t];EXTTABS[t]=function(){const h=shMerge(_e.apply(this,arguments));return t==='窓'?h.replace(SEP('窓'),''):h;};}
+
 /* ---- 塗装の分け方も合わせる ---- 屋外の設備は「屋外の設備・階段」。灯り・鏡・配管は「取り付け」 */
 {Object.assign(PCBK,{'灯り':'at','鏡・アンテナ・見張り':'at','配管・排気':'at','くくる荷物':'cargo'});
   const n=(k,a,b)=>{for(const T of[PCAT,PTGT])if(T[k])T[k]=[a,b];};n('ap','装甲','壁やブロックに付けた装甲');n('at','取り付け','灯り・鏡・配管・ハッチ・棚・付属品');n('out','屋外の設備・階段','屋上の物・二輪の席・昇降機');}
