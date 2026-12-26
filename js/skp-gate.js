@@ -89,7 +89,7 @@ function* skpGateG(F,K){const{gh,mix,mul,obox}=K,R=rng(6605),Z=SKZ,U0=Z.U,TAU=Ma
 // ================= 機械の大門と、右の塔の殻、丘の上の建物 =================
 function* skpGateM(K){const{F,U0,UF,UB,FR,wallV,wallU,around,bx,qd,plate,slab,win,cap,ringf,lens,tube,beam,mach,face,gh,mix,mul,R,rr,pick,CR,DK,RD,AM,BLK,h3,obox,yB,tcol,smf}=K,Z=SKZ,TAU=Math.PI*2,B0=-8,Y1=165,Y2=207,YC=352,L0=313,L1=397,HX=236,HD=78;
   // ---- 本体のかたまり（暗い芯） ----
-  const solid=(u0,u1,v0,v1,y0,y1,c,bot)=>{const f={p:(x,y,o)=>[u1-o,y,x]};bx(f,v0,v1,y0,y1,0,u1-u0,c);face([[u1,y0,v0],[u1,y0,v1],[u1,y1,v1],[u1,y1,v0]],c,[u0,y0,(v0+v1)/2]);};
+  const solid=(u0,u1,vL,v1,y0,y1,c,bot)=>{const f={p:(x,y,o)=>[u1-o,y,x]};bx(f,vL,v1,y0,y1,0,u1-u0,c);face([[u1,y0,vL],[u1,y0,v1],[u1,y1,v1],[u1,y1,vL]],c,[u0,y0,(vL+v1)/2]);};
   solid(UF+2,UB-2,150,HX-1,B0,YC,'#2b292d');solid(UF+HD+1,UB-HD-1,HX-1,L0-1,B0,YC,'#2b292d');solid(UF+24,UB-24,L1+1,580,B0,YC,'#2b292d');solid(UF+4,UB-4,150,585,YC,380,'#4a4640');
   // 広間と道の壁の機械（奥ほど暗く沈める）
   const n0=F.length;
