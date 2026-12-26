@@ -87,12 +87,14 @@ function* skpGateG(F,K){const{gh,mix,mul,obox}=K,R=rng(6605),RC=rng(6611),Z=SKZ,
       for(let q=0;q<NA;q++)for(let m=0;m<5;m++){yield;const pt=(a,b)=>{const p=rg(a,KS[b]),v=vm+p[0],s=clamp((v-va)/(vb-va),0,1),fl=30*Math.pow(clamp(1-(hy+p[1]-yb)/120,0,1),2);return[U0+e*Math.max(0,thk(s)+OS[b]+fl*(b?1:0)),hy+p[1],v];},nn=(a,b)=>{const t=a/NA*TAU,k=[1,.7,.25,0,0,0][b];return[e*(1-k),-Math.sin(t)*k,-Math.cos(t)*k];},cc=(a,b)=>mul(cl(.5+.4*Math.sin(a*1.7)),[.42,.6,.95,1.05,1,.92][b]);const Q=[[q,m],[q+1,m],[q+1,m+1],[q,m+1]];smf(Q.map(z=>pt(...z)),Q.map(z=>nn(...z)),Q.map(z=>cc(...z)),m<2?[U0-e*200,hy+rg(q,.5)[1]*3,vm+rg(q,.5)[0]*3]:[U0-e*60,hy,vm]);}}
     // 上のふち（棚のいちばん上をつなぐ背）
     for(let k=0;k<NV;k++){const s0=k/NV,s1=(k+1)/NV,q=(s,e)=>[U0+e*(thk(s)-6),top(s)+(top(.5)-bot)/sh*.36*.4,va+(vb-va)*s];face([q(s0,-1),q(s1,-1),q(s1,1),q(s0,1)],'#c98a66',[U0,0,vm]);}
-    if(hole&&i>0){bx({p:(x,y,o)=>[U0-o,y,x],n:(a,b,c)=>[-c,b,a]},vm-rx-14,vm+rx*.55,hy-hb*.34,hy-hb*.34+4.5,8,34,'#e2d4b2');}};
+    /* 抜け穴に渡していた白い板は外した（作者の指示 2026-12-26「縦の空洞の白い部分を消す」） */};
   setWM(8);yield*web(0,-14,true,4);for(let i=1;i<4;i++)yield*web(i,-14,true,5);yield*web(4,432,false,2);setWM(0);
   yield*skpGateM({F,U0,UF,UB,FR,wallV,wallU,around,bx,qd,plate,slab,win,cap,ringf,lens,tube,beam,mach,face,smf,gh,mix,mul,R,rr,pick,CR,DK,RD,AM,BLK,h3,obox,rp,yB,tcol,smf,setWM});
+  {const K2={F,U0,UF,UB,FR,wallV,wallU,around,bx,qd,tube,beam,face,smf,gh,mix,mul,h3,rp,yB,tcol};yield*skpRuinG(K2);}
+  for(const f of F)f.wm=f.wm===8?12:f.wm||11;/* 門・塔の頭・棚の奥・殻・丘の建物の、土でない面は11番の古びた肌。土の面は12番（8番の土を、日なたの色を付けた面に描く印。js/wall-gl.js） */
   yield*skpWallG({F,bx,qd,win,cap,tube,beam,face,smf,around,gh,mix,mul,obox,h3,setWM});}
 // ================= 機械の大門と、右の塔の殻、丘の上の建物 =================
-function* skpGateM(K){const{F,U0,UF,UB,FR,wallV,wallU,around,bx,qd,plate,slab,win,cap,ringf,lens,tube,beam,mach,face,gh,mix,mul,R,rr,pick,CR,DK,RD,AM,BLK,h3,obox,yB,tcol,smf,setWM}=K,Z=SKZ,TAU=Math.PI*2,B0=-8,Y1=165,Y2=207,YC=352,L0=313,L1=397,HX=236,HD=78;
+function* skpGateM(K){const{F,U0,UF,UB,FR,wallV,wallU,around,bx,qd,plate,slab,win,cap,ringf,lens,tube,beam,mach,face,gh,mix,mul,R,rr,pick,CR,DK,RD,AM,BLK,h3,obox,yB,tcol,smf,setWM}=K,Z=SKZ,TAU=Math.PI*2,LK={bx,mul,h3,face},RL=rng(6637),B0=-8,Y1=165,Y2=207,YC=352,L0=313,L1=397,HX=236,HD=78;
   // ---- 本体のかたまり（暗い芯） ----
   const solid=(u0,u1,vL,v1,y0,y1,c,bot)=>{const f={p:(x,y,o)=>[u1-o,y,x]};bx(f,vL,v1,y0,y1,0,u1-u0,c);face([[u1,y0,vL],[u1,y0,v1],[u1,y1,v1],[u1,y1,vL]],c,[u0,y0,(vL+v1)/2]);};
   solid(UF+2,UB-2,150,HX-1,B0,YC,'#2b292d');solid(UF+HD+1,UB-HD-1,HX-1,L0-1,B0,YC,'#2b292d');solid(UF+24,UB-24,L1+1,580,B0,YC,'#2b292d');solid(UF+4,UB-4,150,585,YC,380,'#4a4640');
@@ -130,16 +132,16 @@ function* skpGateM(K){const{F,U0,UF,UB,FR,wallV,wallU,around,bx,qd,plate,slab,wi
     {const g={p:(x,y,o)=>f.p(x,y,o-22),n:f.n};yield*mach(g,L1,585,B0,YC,{red:.26,d:1.5});
       for(const[a,b]of[[428,478],[507,560]]){const m=(a+b)/2,w=(b-a);for(const[y0,y1]of[[4,Y1-10],[Y2+6,YC-26]]){const t=y0+(y1-y0)*(y0<50?.82:.6);for(const e of[-1,1]){bx(g,m+e*w*.26-1.8,m+e*w*.26+1.8,y0,t,0,15,pick(RD));bx(g,m+e*w*.26-3,m+e*w*.26+3,t-9,t-4,0,17,'#7d2420');}bx(g,m-w*.3,m+w*.3,t,t+4,0,16,'#c2453a');slab(g,m,y0,w*.3,t-y0-8,3,9,'#5f6771');plate(g,m,y0+4,w*.17,t-y0-18,9.2,'#23222a');plate(g,m-w*.02,y0+6,w*.07,t-y0-26,9.4,'#a9b4be');for(const e of[-1,1])cap(g,m+e*w*.41,y0,5.5,(y1-y0)*.9,7,e>0?CR[2]:'#77808a',{n:4});}
         // 間の帯：手すりのある渡り廊下と赤い灯の窓
-        bx(g,a-6,b+6,Y1,Y1+4,0,25,'#a59c86');bx(g,a-6,b+6,Y2-4,Y2,0,24,'#cfc09a');bx(g,a-6,b+6,Y1+4,Y2-4,0,14,'#57544f');for(let k=0;k<4;k++){const x=a+(k+.5)*w/4;if(k%2)win(g,x,Y1+10,6,18,14,{c:CR[1],g:'#7d1f1c',glass:'#d8402f'});else{cap(g,x,Y1+4,9,30,6+14,pick(CR),{n:5,sink:0,no:1});}}for(let x=a-5;x<b+5;x+=3)bx(g,x,x+.7,Y1+4,Y1+9,24,24.7,'#8b8574');bx(g,a-6,b+6,Y1+9,Y1+10,23.8,25,'#cfc09a');}}
+        bx(g,a-6,b+6,Y1,Y1+4,0,25,'#a59c86');skpLedge(LK,g,a-6,b+6,Y2-4,Y2,0,24,'#cfc09a',RL);bx(g,a-6,b+6,Y1+4,Y2-4,0,14,'#57544f');for(let k=0;k<4;k++){const x=a+(k+.5)*w/4;if(k%2)win(g,x,Y1+10,6,18,14,{c:CR[1],g:'#7d1f1c',glass:'#d8402f'});else{cap(g,x,Y1+4,9,30,6+14,pick(CR),{n:5,sink:0,no:1});}}for(let x=a-5;x<b+5;x+=3)bx(g,x,x+.7,Y1+4,Y1+9,24,24.7,'#8b8574');bx(g,a-6,b+6,Y1+9,Y1+10,23.8,25,'#cfc09a');}}
     // 広間の奥の壁の棚（絵の、暗い中に見える段）と、軒下のクリーム色の太い管
     {const g=wallU(f===FR[0]?UF+HD:UB-HD,f===FR[0]?-1:1);for(const[y,d]of[[60,12],[Y1-4,20],[Y2-2,16],[262,11]]){bx(g,HX,L0,y,y+3.4,0,d,'#6b6c6c');for(let x=HX+3;x<L0;x+=7)bx(g,x,x+.8,y+3.4,y+8,d-1.2,d-.4,'#8b8574');bx(g,HX,L0,y+8,y+8.8,d-1.4,d-.2,'#a59c86');}for(const[x,y]of[[262,Y1+6],[280,Y1+6],[258,266]])win(g,x,y,8,13,6,{c:'#5f6771',g:AM,sq:1});win(g,292,18,14,26,8,{c:'#8c2a25',g:'#2a2f3a',sq:1,b:2.6});win(g,270,70,11,20,7,{c:'#77808a',g:'#1d1b1c'});}
     for(const[a,b,y]of[[252,322,338],[262,300,331]]){bx(f,a,b,y,y+7,-14,-6,'#d9caa6');for(let x=a;x<b;x+=11)bx(f,x,x+2,y-1,y+8,-15,-5,'#8f846f');}
     // ---- 軒：棚を重ね、小さな箱と管を規則正しく並べる ----
-    for(const[y0,y1,o,c]of[[YC,YC+5,14,'#b9ad90'],[YC+5,YC+12,8,'#4a4640'],[YC+12,YC+16,17,'#d6c8a4'],[YC+16,YC+23,10,'#6a645a'],[YC+23,YC+28,15,'#e0d2ae']])bx(f,150,585,y0,y1,-4,o,c);
+    for(const[y0,y1,o,c]of[[YC,YC+5,14,'#b9ad90'],[YC+5,YC+12,8,'#4a4640'],[YC+12,YC+16,17,'#d6c8a4'],[YC+16,YC+23,10,'#6a645a'],[YC+23,YC+28,15,'#e0d2ae']])(o>13?skpLedge(LK,f,150,585,y0,y1,-4,o,c,RL):bx(f,150,585,y0,y1,-4,o,c));
     for(let x=158,k=0;x<576;k++){yield;const w=rr(9,30),y=pick([YC+1,YC+12,YC+23]),o=rr(17,24);if([221,415,492].every(q=>Math.abs(x+w/2-q)>w/2+12)&&k%2)bx(f,x,x+w,y,y+rr(4,9),6,o,pick(['#cdbd98','#b9ad90','#8f846f','#a3a39c']));x+=w+rr(2,10);}
     for(let x=154,k=0;x<582;x+=6.2,k++){yield;bx(f,x,x+3.6,YC+5.6,YC+11.4,8,11,k%7===3?pick(RD):k%3?'#8b8574':'#2a282b');cap(f,x+2,YC+16,4.6,7,3.4+10,k%5===2?'#77808a':pick(CR),{n:4,sink:0,no:1});if(k%4===0)bx(f,x,x+1.6,YC-7,YC+1,8,12,'#5a554d');}
     // ---- 上の階：左は低い壁と四角いくぼみ ----
-    const Y=380;bx(f,150,345,Y,421,-60,2,'#cbb58c');bx(f,150,345,421,425,-60,6,'#dccba4');
+    const Y=380;bx(f,150,345,Y,421,-60,2,'#cbb58c');skpLedge(LK,f,150,345,421,425,-60,6,'#dccba4',RL);
     for(let x=212,k=0;x<340;x+=8.5,k++){yield;cap(f,x,Y,8.4,rr(8,13),7,k%4===1?'#c98a74':pick(CR),{n:4,sink:0,no:1});}
     yield*tube(...(p=>[p[0],p[2]])(f.p(192,0,4)),[[Y,11,.9],[Y+50,11,1],[Y+52,13,1.05],[Y+57,13,1.05],[Y+58,8,1],[Y+72,8,1],[Y+76,3,1.1]],14,CR[0]);bx(f,176,206,Y+76,Y+82,-6,12,'#a9a08a');bx(f,183,199,Y+82,Y+98,-4,9,'#d9caa6');beam(f.p(188,Y+98,2),f.p(188,Y+132,2),2.4,'#5f6771');beam(f.p(177,Y+90,2),f.p(207,Y+90,2),1.6,'#5f6771');win(around(...(p=>[p[0],p[2]])(f.p(192,0,4)),f===FR[0]?Math.PI:0,11),0,Y+14,5,28,.1,{c:CR[0],g:'#3a434e'});
     win(f,230,Y+15,17,17,2.5,{c:'#d8c7a0',b:3.4,sq:1});for(let k=0;k<3;k++)bx(f,222.5,237.5,Y+18+k*4.5,Y+19.4+k*4.5,5,7,'#6b655a');
