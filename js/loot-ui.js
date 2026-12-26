@@ -72,7 +72,7 @@ function ltBuild(){ltCss();const e=LTW.el=document.createElement('div');e.id='lo
   e.addEventListener('click',v=>{const b=v.target.closest('button');if(b&&!b.disabled)ltAct(b.dataset.a,b.dataset.k);});
   addEventListener('keydown',v=>{if(e.style.display!=='flex')return;if(v.key==='Escape'){v.stopImmediatePropagation();ltClose();return;}const b=v.target.closest&&v.target.closest('#lootw .br');if(b&&(v.key==='ArrowLeft'||v.key==='ArrowRight')){v.stopImmediatePropagation();v.preventDefault();const k=b.dataset.k,u=v.key==='ArrowRight'?1:-1;if(b.dataset.s==='T')ltAct(u>0?'t+':'t-',k);else{ltMark(k,(LTW.X[k]||0)-u*ltStep(k,INV[k]||0));ltDraw();}}},true);}
 // q＝{O:獲物の残骸} か {s:遺跡・車両の残骸}。どちらもなければ、荷物だけ
-function ltOpen(q){q=q||{};if(LTW.el&&LTW.el.style.display==='flex')return;if(!LTW.el)ltBuild();LTW.O=q.O||null;LTW.s=q.s||null;LTW.X={};LTW.drag=null;ltFill();LTW.el.style.display='flex';ltDraw();clearInterval(LTW.tm);LTW.tm=setInterval(ltWatch,500);}
+function ltOpen(q){q=q||{};if(LTW.el&&LTW.el.style.display==='flex')return;if(!LTW.el)ltBuild();LTW.O=q.O||null;LTW.s=q.s||null;if(LTW.s)siteSt(LTW.s).k=1;/* 目の前で見たので、残りの量が分かる */LTW.X={};LTW.drag=null;ltFill();LTW.el.style.display='flex';ltDraw();clearInterval(LTW.tm);LTW.tm=setInterval(ltWatch,500);}
 function ltShut(){clearInterval(LTW.tm);LTW.el.style.display='none';LTW.O=LTW.s=null;}
 function ltClose(){ltShut();if(SUJ&&SUJ.wait)owBack('');}
 // 開いている間に、残骸がなくなる・荷物が変わる・車両が動くのを見る

@@ -19,7 +19,7 @@ oreHand=(k,s)=>{if(RES[s.res].rad||!PX.mine.hand[k])return 0;const hard=s.tier>P
 // 動かす機械のわき。車体のふちの外、機械にいちばん近い側
 function owPost(m,k){const t=m==='drill'?'drill':m==='arms'?omkArm(k)[0]:null,o=items.find(o=>t?o.t===t:PX.mine[o.t]||/crane|davit|derrick|luffer/.test(o.t));let a=0,b=1;if(o){const d=ITEMS[o.t],r=o.r%2;[a,b]=g2w(o.i+(r?d.d:d.w)/2,o.j+(r?d.w:d.d)/2);}
   let g=b<0?-1:1;const u=clamp(a,-L/2+.6,L/2-.6);for(const e of[g,-g]){const r=[u,e*(W/2+1.3)];if(!suIn(...owAbs(r)))return r;}return[u,g*(W/2+1.3)];}
-function owMine(s,m){const k=s.kind==='ruin'||s.kind==='wreck'?-1:oreKind(s),mac=m!=='arms'||omkArm(k)[1]>=oreHand(k,s),P=owPick('mine',mac?1:4);if(!P.length){owDep(0);toast('外へ出られる人がいないので、掘れません');return;}if(mac){P[0].op=1;P[0].at=owPost(m,k);}suGo({k:'mine',s,m,P,T:owRock(s)});}
+function owMine(s,m){const k=s.kind==='ruin'||s.kind==='wreck'?-1:oreKind(s),mac=m!=='arms'||omkArm(k)[1]>=oreHand(k,s),P=owPick('mine',mac?1:4);if(!P.length){owDep(0);DEP.want=null;toast('外へ出られる人がいないので、掘れません');return;}if(mac){P[0].op=1;P[0].at=owPost(m,k);}suGo({k:'mine',s,m,P,T:owRock(s)});}
 // 手掘りの立ち位置：見た目の岩は当たりの丸より少し出ているので、半歩手前
 const owRock=s=>{const T=suSpot(s.x,s.z,14),d=Math.hypot(T[0]-s.x,T[1]-s.z)||1;return[T[0]+(T[0]-s.x)/d*.55,T[1]+(T[1]-s.z)/d*.55];};
 function owWater(){const s=SITE.cur&&SITE.cur.res==='water'?SITE.cur:null,P=owPick('water',1);if(!P.length){HAUL.go=0;toast('外へ出られる人がいないので、くめません');return;}const q=owSrc(s);suGo({k:'water',s,P,T:q.T,src:q.src});}
