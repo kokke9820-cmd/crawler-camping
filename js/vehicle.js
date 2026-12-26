@@ -5404,7 +5404,9 @@ function segFace(k,key,c){const [i,j,d]=parseKey(key),[[a,b],[e,f]]=edgeCells(i,
 function selsConvert(){if(!SELS||!SELS.wall)return true;const w=SELS.wall,snap0=snapshot();sgrab=null;if(w.c&&rmSegHas(w.k,w.key,w.c)){if(!w.h||!w.h.P||!w.h.n)w.h=segFace(w.k,w.key,w.c);try{sgConv({h:{k:w.k},key:w.key,c:w.c},w.h);}catch(e){console.warn(e);}}const g=sgrab;sgrab=null;
   if(!g||g.kind!=='bs'){if(snapshot()!==snap0){restore(JSON.parse(snap0));changed(true);}SELS=null;showSel();return false;}
   if(w.cf){const {C,n,flat}=w.cf;let P=v3.add(C,v3.mul(n,WSO)),N=n;{const B=bodyParts(),D=v3.mul(n,-1),cast=dy=>{const h=rayHit(B,v3.add(v3.add(C,[0,dy,0]),v3.mul(n,2.5)),D);return h&&h.t<3&&v3.dot(h.n,n)>.4?h:null;},h=cast(0);if(h&&!flat){P=h.P;N=norm(h.n);}else for(const dy of[-.36,-.2,0,.2,.36]){const g=cast(dy);if(g)P=v3.add(C,v3.mul(n,Math.max(v3.dot(v3.sub(P,C),n),2.5-g.t)));}}   // 付いていた場所のまま（手前へ飛び出さない）
-    const s=CFG.bs[g.q],m=g.mq!=null&&CFG.bs[g.mq];s.P=P.map(r3);s.N=N.map(r3);if(m){m.P=[s.P[0],s.P[1],-s.P[2]];m.N=[s.N[0],s.N[1],-s.N[2]];}changed(true);}
+    const s=CFG.bs[g.q];s.P=P.map(r3);s.N=N.map(r3);}
+  // 相手は、いつも選んだ方の鏡写しの場所に置く。左右で当たる面が少し違うと場所がずれ、組と見なされなくなって、そのあと1つしか動かなくなるため（作者の指摘 2026-12-26）
+  {const s=CFG.bs[g.q],m=g.mq!=null&&CFG.bs[g.mq];if(m&&s.P&&s.N){m.P=[s.P[0],s.P[1],-s.P[2]];m.N=[s.N[0],s.N[1],-s.N[2]];}if(w.cf||m)changed(true);}
   history.push(g.snap);if(history.length>60)history.shift();redoStack=[];SELS={q:g.q,mq0:g.mq};return true;}
 // 左右対称の相手：ずれの「横」・ひねる・横に傾けるは向きが逆になる
 function bsFineEdit(q,fn,msg){if(!editable()){toast('改造は都市の中でだけできます');return;}if(SELS&&SELS.wall){if(!selsConvert())return;q=SELS.q;}else pushHist();
@@ -5718,13 +5720,15 @@ function cenItems(ax,room){const its=items.filter(o=>selSet.has(o.id)),z=ax==='z
   const snap=snapshot();it0(all);for(const o of all){if(z)o.j+=best;else o.i+=best;if(!hard){const v=r3((o[f]||0)+rest-mean);if(Math.abs(v)>0.0005)o[f]=v;else delete o[f];}}
   cenCommit(snap,`${nm}を${where}にそろえました${hard&&Math.abs(D-best)>0.01?'（マスの都合で0.5mずれています）':''}${z&&!room&&its.length===1&&CEN.mate?'（この1つだけ）':''}`);}
 // 表面に付けた物：付いている面に沿って動かし、面へ当て直す
-function cenBs(ax){if(SELS&&SELS.wall&&!selsConvert())return;const isW=!!selwS(),q=isW?SELW.q:SELS.q,A=ax==='z'?2:0,m=ax==='z'?null:bsMate(q),out=[];const conv=SELS&&SELS.mq0!==undefined;
+function cenBs(ax){if(SELS&&SELS.wall&&!selsConvert())return;const isW=!!selwS(),q=isW?SELW.q:SELS.q,A=ax==='z'?2:0,m=ax==='z'?null:bsMate(q),out=[];let h1=null;const conv=SELS&&SELS.mq0!==undefined;
   for(const n of[q,m])if(n!=null&&CFG.bs[n]){const s=CFG.bs[n],w=BSW.find(x=>x.q===n);if(!w)return;let N=cenBsN(n);
 const up=Math.abs(N[A])>0.9;   // 横（前後）を向いた面では、その面に中央がないので、真上の屋根・甲板の中央へ移す
     const X=bsAxes(N),fo=s.fo||[0,0,0],off=X.a1[A]*fo[0]+X.a2[A]*fo[1]+N[A]*fo[2],P=w.P.slice();P[A]=cenW(ax)-(up?0:off);const D=N.slice();D[A]=0;const dir=up?[0,-1,0]:norm(D).map(v=>-v);let hit=null;
     for(const st of up?[14]:[0.6,3]){const O=v3.add(P,v3.mul(dir,-st)),C=[];let h=rayHit(bodyParts(),O,dir);if(h)C.push(['wl',h]);for(const p of VS_BK)if(p.bk!=null&&(h=rayHit([p],O,dir))){h.k=p.bk;C.push(['bk',h]);}for(const p of AFPARTS)if(h=rayHit([p],O,dir)){h.k=p.af;C.push(['af',h]);}
       const G=C.filter(c=>c[1].t<st*2+0.6&&(!up||c[1].n[1]>.5)).sort((a,b)=>Math.abs(a[1].t-b[1].t)>0.02?a[1].t-b[1].t:(a[0]==='wl')-(b[0]==='wl'));if(G.length){hit=G[0];break;}}
     if(!hit)hit=['wl',{P,n:N,t:0}];   // 中央に面がないときは、今の高さのまま中央へ
+    // 相手が別の面に当たったときは、選んだ方の鏡写しの場所に置く（組が外れないように）
+    if(n===q)h1=hit[1];else if(h1){const M=[h1.P[0],h1.P[1],-h1.P[2]],V=norm([h1.n[0],h1.n[1],-h1.n[2]]);if(Math.hypot(...v3.sub(hit[1].P,M))>.02||v3.dot(norm(hit[1].n),V)<.999)hit=['wl',{P:M,n:V,t:h1.t}];}
     const keep=JSON.parse(JSON.stringify(s));for(const k of['id','u','v','w','nl','af','k','P','N','wl'])delete keep[k];const n0=norm(hit[1].n),h=Object.assign({},hit[1],{n:up?(hit[1].t?n0:N):v3.dot(n0,N)>0.97||v3.dot(n0,N)<0.3?N:n0});if(up)delete keep.fo;const e=bsEntry(hit[0],h,keep);if(!e)return;out.push([n,e]);}
   const cenUp=Math.abs(cenBsN(q)[A])>.9;if(!conv)pushHist();for(const [n,e] of out)CFG.bs[n]=e;if(SELS)delete SELS.mq0;changed(true);toast(`${CENN(ax)}の中央にそろえました${cenUp?'（壁には中央がないので、屋根の上へ移しました）':''}`);}
 // 面の部品の、いまの面の向き
@@ -5856,7 +5860,11 @@ afterLoad(()=>{
       else if(v==='dopen'){const dk=SELD.k+':'+SELD.key,o=DOPEN.get(dk)||{v:0,hold:false};o.hold=!o.hold;if(!timeScale)o.v=o.hold?1:0;DOPEN.set(dk,o);toast(o.hold?'扉を開けておきます':'扉を閉めます');}});};}
   buildVehicle();
 });
-function cenDo(id){if(!editable()){toast('改造は都市の中でだけできます');return;}const room=id[0]==='r',ax=room?id[1]:id,k=cenKind();
+// 一緒に動く左右対称の相手がいるか。ほかの操作（前後の中央・垂直・十字など）と同じ相手を見る＝「左右対称」のボタンがオフでも、相手のいる物はいつも一緒。
+// 組は中央をはさんで並んでいるので、片方だけを左右の中央へ動かすと対称が外れ、そのあとは1つしか動かなくなる（作者の指摘 2026-12-26）
+function cenPair(k){if(k==='item')return symMates(items.filter(o=>selSet.has(o.id))).length>0;if(k==='gear'){if(SELG.kind==='track')return!!trkMate(selgT());const S=SELG.kind==='arm'?armSelP():selgP();return!!S&&S.m>=0;}
+  const R=rmInfo();return!!(R&&R.both)&&!(k==='fx'&&(fpT(fpMate(SELE.K))||{}).off);}
+function cenDo(id){if(!editable()){toast('改造は都市の中でだけできます');return;}const room=id[0]==='r',ax=room?id[1]:id,k=cenKind();if(ax==='z'&&cenPair(k)){toast('左右対称の2つは、もう左右の中央をはさんで並んでいます。1つだけを中央に置くときは、先に反対側を撤去してください');return;}
   if(k==='item'){const its=items.filter(o=>selSet.has(o.id));CEN.mate=its.some(o=>{const m=itMate(o);return m&&!selSet.has(m.id);});cenItems(ax,room);}
   else if(k==='fx')cenFx(ax);else if(k==='gear')cenGear(ax);else if(k==='bs')cenBs(ax);else if(k==='bk')cenBlk(ax);else if(k==='edge')cenEdge(ax,room);}
 
