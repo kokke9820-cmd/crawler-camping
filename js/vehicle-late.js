@@ -1994,11 +1994,13 @@ function drawBiped(VM){const G=legGeom(),BM=bipMeshes(G),M=buildLegMeshes(),{T,l
       const [b,h]=G.bend,far=k=>Math.hypot(...bipChain(len[0],lm,len[1],b*k,h*k)[2]);let lo=0,hi=2.6/Math.max(Math.abs(b),h);for(let i=0;i<18;i++){const m=(lo+hi)/2;if(far(m)>Dd)lo=m;else hi=m;}
       const C=bipChain(len[0],lm,len[1],b*lo,h*lo),e=Math.atan2(C[2][1],C[2][0]),ce=Math.cos(e),se=Math.sin(e),at=p=>v3a(v3a(H,u3,p[0]*ce+p[1]*se),pv3,p[1]*ce-p[0]*se);K=at(C[0]);N=at(C[1]);A=at(C[2]);}
     else{K=v3a(v3a(H,u3,aa),pv3,hk);A=v3a(H,u3,Dm);N=K;}
-    const FT=[A[0]+ox,A[1]+oy,A[2]];
+    const FT=[A[0]+ox,A[1]+oy,A[2]];LEGST.sh=Ft[1]-FT[1];LEGST.lf=u<duty?0:Math.sin(Math.PI*(u-duty)/(1-duty))*amp;LEGST.lm=lift;/* 脚が届かず、足が足りない高さ（部分を動かした脚の足を地面に着ける。js/leg-part.js） */
     const x0=v3n(v3s(K,H)),x1=v3n(v3s(A,N)),x2=v3n(v3s(FT,A)),M0=bipFrame(H,x0,sF),M1=bipFrame(N,x1,sF),M2=bipFrame(A,x2,sF);
     const W0=M4.mul(VM0,M0),W1=M4.mul(VM0,M1),W2=M4.mul(VM0,M2);
-    drawMesh(BM.hip,W0,po);drawMesh(c.S[0]!=='armor'?M.s0:BM.s0,W0,po);drawMesh(BM.j1,W1,po);drawMesh(c.S[1]!=='armor'?M.s1:BM.s1,W1,po);drawMesh(BM.j2,W2,po);drawMesh(c.S[2]!=='armor'?M.s2:BM.s2,W2,po);
+    drawMesh(BM.hip,W0,po);drawMesh(c.S[0]!=='armor'?M.s0:BM.s0,W0,po);
+    // 付け根に近い部分から順に描く（部分を動かしたとき、先の部分が付いてくるため）
     const Wm=lm?M4.mul(VM0,bipFrame(K,v3n(v3s(N,K)),sF)):null;if(lm){drawMesh(BM.jk,Wm,po);drawMesh(BM.sm,Wm,po);}
+    drawMesh(BM.j1,W1,po);drawMesh(c.S[1]!=='armor'?M.s1:BM.s1,W1,po);drawMesh(BM.j2,W2,po);drawMesh(c.S[2]!=='armor'?M.s2:BM.s2,W2,po);
     {const k0=laSeg(pp,0),k1=laSeg(pp,1),k2=laSeg(pp,2),k3=lm?laSeg(pp,3):null;if(k0)drawMesh(laFit(c.S[0]!=='armor'?M.s0:BM.s0,k0,0,len[0],w[0]),W0,ao);if(k3)drawMesh(laFit(BM.sm,k3,3,lm,w[1]),Wm,ao);if(k1)drawMesh(laFit(c.S[1]!=='armor'?M.s1:BM.s1,k1,1,len[1],w[1]),W1,ao);if(k2)drawMesh(laFit(c.S[2]!=='armor'?M.s2:BM.s2,k2,2,len[2],w[2]),W2,ao);}
     // 足：水平に前を向ける
     const MF=new Float32Array([F*fc,F*fs,0,0,-fs,fc,0,0,0,0,s,0,FT[0],FT[1],FT[2],1]);let Wf=M4.mul(VM0,MF);if(ts!==1){const Sc=M4.id();Sc[0]=Sc[5]=Sc[10]=ts;Wf=M4.mul(Wf,Sc);}
@@ -2028,8 +2030,8 @@ function drawBiped(VM){const G=legGeom(),BM=bipMeshes(G),M=buildLegMeshes(),{T,l
           const nb=Math.max(2,Math.round(L/(q*.45)));for(let i=0;i<=nb;i++){const t=i/nb,bx=x0+(x1-x0)*t+nx*(gap-q*.12),by=y0+(y1-y0)*t+ny*(gap-q*.12),Sc=M4.id();Sc[0]=Sc[5]=Sc[10]=q*.09;drawMesh(BM.ubolt,M4.mul(VMT,M4.mul(M4.tr(bx,by,zo+s*th*.6),Sc)),po);}}}
       drawMesh(BM.tside,W1,po);}
     // 油圧の筒：付け根の前から、すねの真ん中へ
-    if(lm){const a=w[0]*kz('thigh'),b=w[1]*kz('thigh2'),e=w[1]*kz('shin');lgRam(M,lgPt(W0,[len[0]*.42,-a*.62,-a*.3]),lgPt(Wm,[lm*.72,-b*.46,-b*.3]));lgRam(M,lgPt(Wm,[lm*.2,b*.4,-b*.36]),lgPt(W1,[len[1]*.3,e*.5,-e*.56]));}
-    else{const a=w[0]*kz('thigh'),e=w[1]*kz('shin');lgRam(M,lgPt(W0,[-w[0]*.2,a*.85,-a*.75]),lgPt(W1,[len[1]*.45,e*.6,-e*.6]));}
+    if(lm){const a=w[0]*kz('thigh'),b=w[1]*kz('thigh2'),e=w[1]*kz('shin');lgRam(M,lqP('thigh',lgPt(W0,[len[0]*.42,-a*.62,-a*.3])),lqP('thigh2',lgPt(Wm,[lm*.72,-b*.46,-b*.3])));lgRam(M,lqP('thigh2',lgPt(Wm,[lm*.2,b*.4,-b*.36])),lqP('shin',lgPt(W1,[len[1]*.3,e*.5,-e*.56])));}
+    else{const a=w[0]*kz('thigh'),e=w[1]*kz('shin');lgRam(M,lqP('thigh',lgPt(W0,[-w[0]*.2,a*.85,-a*.75])),lqP('shin',lgPt(W1,[len[1]*.45,e*.6,-e*.6])));}
   }}
 {const _d=drawLegs;drawLegs=function(VM){if(bipT())return drawBiped(VM);return _d(VM);};}
 // 脚の形の並びに「二足」の見出し、本数に「2本」

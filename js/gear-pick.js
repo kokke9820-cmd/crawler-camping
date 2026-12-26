@@ -16,18 +16,18 @@ const GEARHIT={tri:new WeakMap(),
       else{const f=armCfg;armCfg=function(){const c=f.apply(this,arguments);c.P=c.P.filter(same);return c;};drawArms(M4.id());}}
     finally{CBREC=R;[tirePts,legGeom,armCfg,effClear]=Z;Object.assign(LEGST,S);}return ops.filter(o=>o.m&&o.m.tri&&o.m.tri.count);},
   inBox(b,O,D){let a=0,z=1e9;for(let k=0;k<3;k++){if(Math.abs(D[k])<1e-9){if(O[k]<b[k]||O[k]>b[k+3])return-1;continue;}let p=(b[k]-O[k])/D[k],q=(b[k+3]-O[k])/D[k];if(p>q)[p,q]=[q,p];if(p>a)a=p;if(q<z)z=q;}return a<=z?a:-1;},
-  ray(ops,O,D){let best=1e9;for(const o of ops){const M=o.M||M4.id(),A=GEARHIT.T(o.m);
+  ray(ops,O,D){let best=1e9;GEARHIT.op=null;for(const o of ops){const M=o.M||M4.id(),A=GEARHIT.T(o.m);
       // 形の中の座標へ、線の方を移す（裏返しと倍率も入る）
       const to=dirBack(M);if(!to)continue;
       const o_=to([O[0]-M[12],O[1]-M[13],O[2]-M[14]]),d_=to(D),t0=GEARHIT.inBox(A.b,o_,d_);if(t0<0||t0>=best)continue;const V=A.V;
       for(let q=0;q<V.length;q+=9){const x=V[q],y=V[q+1],z=V[q+2],ux=V[q+3]-x,uy=V[q+4]-y,uz=V[q+5]-z,vx=V[q+6]-x,vy=V[q+7]-y,vz=V[q+8]-z,px=d_[1]*vz-d_[2]*vy,py=d_[2]*vx-d_[0]*vz,pz=d_[0]*vy-d_[1]*vx,w=ux*px+uy*py+uz*pz;if(Math.abs(w)<1e-12)continue;
-        const sx=o_[0]-x,sy=o_[1]-y,sz=o_[2]-z,s=(sx*px+sy*py+sz*pz)/w;if(s<0||s>1)continue;const nx=sy*uz-sz*uy,ny=sz*ux-sx*uz,nz=sx*uy-sy*ux,r=(d_[0]*nx+d_[1]*ny+d_[2]*nz)/w;if(r<0||s+r>1)continue;const t=(vx*nx+vy*ny+vz*nz)/w;if(t>.01&&t<best)best=t;}}
+        const sx=o_[0]-x,sy=o_[1]-y,sz=o_[2]-z,s=(sx*px+sy*py+sz*pz)/w;if(s<0||s>1)continue;const nx=sy*uz-sz*uy,ny=sz*ux-sx*uz,nz=sx*uy-sy*ux,r=(d_[0]*nx+d_[1]*ny+d_[2]*nz)/w;if(r<0||s+r>1)continue;const t=(vx*nx+vy*ny+vz*nz)/w;if(t>.01&&t<best){best=t;GEARHIT.op=o;}}}
     return best;},
   list(){const R=[];try{for(const p of armCfg().P)R.push({kind:'arm',p,ops:GEARHIT.rec('arm',p)});if(tireMode())for(const p of tireCfg().P||tireStdCells())R.push({kind:'tire',p,ops:GEARHIT.rec('tire',p)});else if(legMode())for(const p of legCfg().P||legStdCells())R.push({kind:'leg',p,ops:GEARHIT.rec('leg',p)});
       else for(const r of TK.rows){const U=r.units;if(U.length)R.push({kind:'track',r,M:fpTrackM(r),b:[Math.min(...U.map(u=>u.idl.x-u.idl.r)),0,r.zc-r.tw/2,Math.max(...U.map(u=>u.spr.x+u.spr.rp)),Math.max(...U.map(u=>u.top||1)),r.zc+r.tw/2]});}}catch(e){console.error(e);}return R;},
   // 押した所にある足回りの物。near＝指の太さの分、まわりも探す
   at(x,y,near=true,only){let A=GEARHIT.list();if(only)A=A.filter(q=>only.includes(q.kind));if(!A.length)return null;for(const R of near?[0,7,14]:[0])for(let a=0;a<(R?8:1);a++){const [O,D]=bkRay(x+Math.cos(a*Math.PI/4)*R,y+Math.sin(a*Math.PI/4)*R);let best=null;
-      for(const q of A){const t=q.b?GEARHIT.inBox(q.b,...(q.M?rayBack(q.M,O,D):[O,D])):GEARHIT.ray(q.ops,O,D);if(t>=0&&t<1e8&&(!best||t<best.t))best=Object.assign({t,P:v3.add(O,v3.mul(D,t))},q);}if(best)return best;}return null;}};
+      for(const q of A){const t=q.b?GEARHIT.inBox(q.b,...(q.M?rayBack(q.M,O,D):[O,D])):GEARHIT.ray(q.ops,O,D);if(t>=0&&t<1e8&&(!best||t<best.t))best=Object.assign({t,P:v3.add(O,v3.mul(D,t)),op:q.b?null:GEARHIT.op},q);}if(best)return GEARHIT.last=best;}return GEARHIT.last=null;}};
 afterLoad(()=>{
   // つかんだ高さの水平な面での場所
   const flat=(x,y,h)=>{const [O,D]=bkRay(x,y);if(Math.abs(D[1])<.02)return null;const t=(h-O[1])/D[1];return t>0&&t<300?[O[0]+D[0]*t,O[2]+D[2]*t]:null;};

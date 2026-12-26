@@ -25,7 +25,7 @@ description: 荒野キャタピラー車両ゲームの点検。ゲームのフ�
 
 ## 一時ファイルの置き場所
 
-点検用のブラウザの一時ファイルは、Dドライブの `D:\Documents\crawler-camping\work\ichiji` に作る（作者が了承 2026-12-26。Cドライブが2度いっぱいになったため）。check.mjs と hayasa.mjs は自動でここを使う。確かめる道具を自分で書くときも、`--user-data-dir` をCドライブや scratchpad に置かず、ichiji.mjs の `newProf('名前')` で作り、終わりに `endProf(場所, ブラウザ)` で消す。外付けのドライブには置かない（線が抜けると点検が止まる）。
+点検用のブラウザの一時ファイル（`--user-data-dir`）は、Cドライブの `%LOCALAPPDATA%\Temp\crawler-ichiji` に作り、終わるたびに消す。Cドライブの空きが30GBを切ったら、Dドライブの `D:\Documents\crawler-camping\work\ichiji` に作る（作者が了承 2026-12-27。Dドライブは回る円盤で、点検が重なると公開ページが開くまで3分以上かかって見えた）。画像などほかの一時ファイルはDドライブのまま。check.mjs と hayasa.mjs は自動でこうする。確かめる道具を自分で書くときも、場所を自分で決めず、ichiji.mjs の `newProf('名前')` で作り、終わりに `endProf(場所, ブラウザ)` で消す。外付けのドライブには置かない（線が抜けると点検が止まる）。
 
 ## 自動ではない物
 
