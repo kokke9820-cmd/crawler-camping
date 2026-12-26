@@ -10,6 +10,7 @@ const BKH={
   '貼る正面の顔':['正面操縦席',Object.keys(BKT).filter(k=>/^bg_fc_/.test(k))],
   'バギー用の操縦席の正面':['正面操縦席',Object.keys(BKT).filter(k=>/^bg_cf_/.test(k))],
   '貼る鼻と格子':['ボンネット',BKX('v_panel','v_grille','v_nose_*','bg_nose','bg_hood','bg_scp','bg_grh','bg_grv')],
+  ...Object.fromEntries(CWG.map(g=>[g,[g,Object.keys(CWK).filter(k=>BKT[k].g===g)]])), // 二輪の部品（js/free-parts.js。棚はそちらで並べる）
   'バンパー':['バンパー',BKX('v_bump','v_bump_*','bg_bar','bg_hoop','bg_bull','bg_b_roll','bg_b_claw','bg_b_cage','bg_winch','bg_skid')],
   '貼る後ろの窓と板':['後部',BKX('v_glassb','v_gate','v_back_*','bg_t_cowl','bg_h_back')],
   '貼る後ろのバンパー':['後部',BKX('v_bumpr','v_tail_*','bg_t_tow')],
@@ -38,7 +39,7 @@ const bkTabOf=g=>{const t=BKH[g]?BKH[g][0]:'ブロック';return t==='ブロッ�
 bkHome=B=>B&&BKT[B.s]?bkTabOf(BKT[B.s].g):'ブロック';
 // 同じ物が正面操縦席の一覧にもある物は、二重に出さない：バギー（操縦室なし）では一覧を押すと鼻に付き、ほかの車両では操縦席の正面に付く
 // バンパーは、ふつうのバンパーの一覧に並ぶ（js/bump-more.js）。ここには出さない
-const bkDup=g=>g==='バンパー'?true:g==='バギー用の操縦席の正面'?!(bgOn()&&bgCk()):g==='貼る正面の顔'?bgOn()&&!bgCk():false,bgCk=()=>items.some(o=>ITEMS[o.t]&&ITEMS[o.t].cockpit);
+const bkDup=g=>CWG.includes(g)||g==='バンパー'?true:g==='バギー用の操縦席の正面'?!(bgOn()&&bgCk()):g==='貼る正面の顔'?bgOn()&&!bgCk():false,bgCk=()=>items.some(o=>ITEMS[o.t]&&ITEMS[o.t].cockpit);
 function bkShelf(t){let h='';for(const g of BKGROUPS){if(bkTabOf(g)!==t||t==='ブロック'||bkDup(g))continue;const K=Object.keys(BKT).filter(k=>BKT[k].g===g);if(!K.length)continue;if(bgOn())K.sort((a,b)=>b.startsWith('bg_')-a.startsWith('bg_'));
     h+=SEP(g)+K.map(k=>{const u=bkIcon(k),T=BKT[k];return`<button class="it${tool==='blkAdd'&&BKS.s===k?' on':''}" data-bks="${k}">${u?`<img src="${u}" style="width:46px;height:34px;object-fit:contain;display:block;margin:0 auto 2px">`:''}${T.n}<small>${(k.startsWith('v_')?'バス':'バギー')+(T.dk?'・飾り':'')}</small></button>`;}).join('');}return h;}
 // 今までの一覧のあとに続ける。バギーのときは、合う物が先に見えるよう前に出す
@@ -56,7 +57,7 @@ EXTTABS['ブロック']=(f=>function(){// 大型ブロックには、ここに�
   E['バンパー']=function(){return _n.apply(this,arguments)+SEP('前に付く小物')+but(_o(),'acc',fr)[1];};E['後部']=function(){return _r.apply(this,arguments)+SEP('後ろに付く小物')+but(_o(),'acc',re)[1];};}
 /* ---- 塗装：貼った部品も、並んでいる分類と同じ場所として塗る（作者の指示 2026-12-26「正面のパーツとして配置されているのに扱いが正面パーツとは違うものを修整」）。前は、正面に貼った顔やバンパーも全部「ブロック」で、「前後」を塗っても色が変わらなかった ----
    正面・ボンネット・バンパー・後部＝「前後」、胴体・板・屋根・窓＝「外壁・車台」、灯り・鏡・旗・吸気や排気＝「取り付け」、荷物＝「積荷」。箱などの元の形と電池は「ブロック」のまま。1つずつ塗る「ブロック」の道具は、今までどおり、貼った物なら何でも塗れる */
-const PCBK={'正面操縦席':'ends','ボンネット':'ends','バンパー':'ends','後部':'ends','胴体':'wall','車体の板':'wall','屋根':'wall','窓':'wall','壁の装甲':'ap','付属品':'at','積荷':'cargo'},pcatBk=B=>PCBK[bkHome(B)]||'bk';
+const PCBK={'正面操縦席':'ends','ボンネット':'ends','バンパー':'ends','後部':'ends','胴体':'wall','車体の板':'wall','屋根':'wall','窓':'wall','壁の装甲':'ap','付属品':'at','積荷':'cargo','二輪の部品':'at','二輪の小物':'at'},pcatBk=B=>PCBK[bkHome(B)]||'bk';
 const pcatBks=t=>(CFG.bk||[]).filter(B=>B&&pcatBk(B)===t);
 {const _a=pcatAll;pcatAll=function(t,v){let n=t==='bk'?0:_a.apply(this,arguments);if(t!=='face')for(const B of pcatBks(t)){bkSetPaint(B,v);n++;}return n;};
   const _c=pcatCount;pcatCount=function(t){if(t==='bk')return pcatBks(t).length;const n=_c.apply(this,arguments);return n<0?n:n+pcatBks(t).length;};}
