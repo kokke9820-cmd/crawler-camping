@@ -2430,6 +2430,18 @@ function patGen(sk,alongX,nx,nz,u0,u1,ya,yb,emit){let pat=PAT_ALIAS[sk.pat]||sk.
 function makeSampler(sk,alongX,nx,nz,u0,u1,ya,yb){const cols=skinCols(sk);const polys=[];patGen(sk,alongX,nx,nz,u0,u1,ya,yb,(pts,col)=>polys.push({pts,col}));
   const inside=(pts,u,y)=>{let c=false;for(let i=0,j=pts.length-1;i<pts.length;j=i++){const a=pts[i],b=pts[j];if((a[1]>y)!==(b[1]>y)&&u<(b[0]-a[0])*(y-a[1])/(b[1]-a[1]+1e-12)+a[0])c=!c;}return c;};
   return(u,y)=>{for(let q=polys.length-1;q>=0;q--)if(inside(polys[q].pts,u,y))return polys[q].col;return cols[0];};}
+// 模様を塗る面を、色が変わる所だけ細かく分ける。分けた先が全部同じ色なら、分ける前の1枚に戻す（前は同じ色でも分けたままで、迷彩の車両の面の数が何倍にもなっていた。見た目は変わらない。2026-12-27）
+// at(点,向き)＝その場所の色、k＝明るさの比、fine＝角を丸めた細長い面（長い辺だけを半分にして、模様のふちがとげとげしないようにする）
+function patSplit(f,nf,k,at,fine){const L2=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]),m=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2],mid=t=>[(t[0][0]+t[1][0]+t[2][0])/3,(t[0][1]+t[1][1]+t[2][1])/3,(t[0][2]+t[1][2]+t[2][2])/3];
+  const put=(v,fc,col)=>nf.push({v,n:f.n,c:hx(col).map(x=>Math.max(0,Math.min(255,x*k))),s:f.s,fc,noInk:f.noInk,mt:f.mt});
+  // 1つの色なら色を、混ざっていれば [三角形,色] の並びを返す
+  const join=(T,R)=>{if(R.every(r=>typeof r==='string'&&r===R[0]))return R[0];return R.flatMap((r,i)=>typeof r==='string'?[[T[i],r]]:r);};
+  const go=(t,d)=>{const E=[L2(t[0],t[1]),L2(t[1],t[2]),L2(t[2],t[0])],mx=Math.max(...E);let T;
+    if(fine&&mx>=.3&&d<9){const i=E.indexOf(mx),a=t[i],b=t[(i+1)%3],c=t[(i+2)%3],h=m(a,b);T=[[a,h,c],[h,b,c]];}
+    else if(fine||mx<.42||d>=3)return at(mid(t),f.n);
+    else{const a=m(t[0],t[1]),b=m(t[1],t[2]),c=m(t[2],t[0]);T=[[t[0],a,c],[a,t[1],b],[c,b,t[2]],[a,b,c]];}
+    return join(T,T.map(q=>go(q,d+1)));};
+  const T=[];for(let q=1;q+1<f.v.length;q++)T.push([f.v[0],f.v[q],f.v[q+1]]);const r=join(T,T.map(t=>go(t,0)));if(typeof r==='string')put(f.v,f.fc,r);else for(const [t,c] of r)put(t,mid(t),c);}
 // 部品の面を塗り直す：基準色と同じ色味の面だけ（明るさの比は保つ）。模様があれば細かく分けて塗る
 function recolorParts(parts,sk,refHex,ori,allFaces){const coordOf=ori.coord;if(!sk)return;const pat=PAT_ALIAS[sk.pat]||sk.pat,solid=!pat||pat==='solid';const ref=hx(refHex);
   // 範囲を求めて、見本取りの関数を作る
@@ -2440,14 +2452,7 @@ function recolorParts(parts,sk,refHex,ori,allFaces){const coordOf=ori.coord;if(!
   for(const p of parts){if(p.win||p.glass||p.em)continue;const nf=[];
     for(const f of p.faces){const k=ratio(f.c);if(!k){nf.push(f);continue;}
       if(solid){f.c=c1.map(v=>Math.max(0,Math.min(255,v*k)));nf.push(f);continue;}
-      // 三角形に分けて、細かくしてから塗る
-      const tris=[];for(let q=1;q+1<f.v.length;q++)tris.push([f.v[0],f.v[q],f.v[q+1]]);
-      const split=(t,d)=>{const L2=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);const mx=Math.max(L2(t[0],t[1]),L2(t[1],t[2]),L2(t[2],t[0]));
-        if(mx<0.42||d>=3){const c=[(t[0][0]+t[1][0]+t[2][0])/3,(t[0][1]+t[1][1]+t[2][1])/3,(t[0][2]+t[1][2]+t[2][2])/3];const [u,y]=coordOf(c,f.n);const col=hx(smp(u,y));
-          nf.push({v:t,n:f.n,c:col.map(v=>Math.max(0,Math.min(255,v*k))),s:f.s,fc:c,noInk:f.noInk,mt:f.mt});return;}
-        const m=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2];const ab=m(t[0],t[1]),bc=m(t[1],t[2]),ca=m(t[2],t[0]);
-        split([t[0],ab,ca],d+1);split([ab,t[1],bc],d+1);split([ca,bc,t[2]],d+1);split([ab,bc,ca],d+1);};
-      for(const t of tris)split(t,0);}
+      patSplit(f,nf,k,(c,n)=>{const q=coordOf(c,n);return smp(q[0],q[1]);});}
     p.faces=nf;}}
 // 壁に沿った座標（u＝壁の向き、y＝高さ）
 const wallOri=g=>{const alongX=!!g.n[2];return{alongX,nx:g.n[0],nz:g.n[2],coord:v=>[alongX?v[0]:v[2],v[1]]};};
@@ -3771,7 +3776,7 @@ const v3={add:(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],sub:(a,b)=>[a[0]-b[0],a[1]-
   cross:(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]};
 function oboxV(V,col,opt){const ref=[0,1,2].map(q=>V.reduce((s,v)=>s+v[q],0)/8);
   return partOf([[0,2,6,4],[1,3,7,5],[0,1,5,4],[2,3,7,6],[0,1,3,2],[4,5,7,6]].map(ix=>polyFace(ix.map(i=>V[i]),col,ref)),opt);}
-function wcyl(p0,p1,r,n,col,opt){const d=norm(v3.sub(p1,p0));const up=Math.abs(d[1])>0.9?[1,0,0]:[0,1,0];const s1=norm(v3.cross(d,up)),s2=v3.cross(d,s1);
+function wcyl(p0,p1,r,n,col,opt){n=rSeg(r,n);const d=norm(v3.sub(p1,p0));const up=Math.abs(d[1])>0.9?[1,0,0]:[0,1,0];const s1=norm(v3.cross(d,up)),s2=v3.cross(d,s1);
   const R0=[],R1=[];for(let q=0;q<n;q++){const a=q/n*Math.PI*2,o=v3.add(v3.mul(s1,Math.cos(a)*r),v3.mul(s2,Math.sin(a)*r));R0.push(v3.add(p0,o));R1.push(v3.add(p1,o));}
   const ref=v3.mul(v3.add(p0,p1),0.5),F=[];for(let q=0;q<n;q++){const q2=(q+1)%n;F.push(polyFace([R0[q],R0[q2],R1[q2],R1[q]],col,ref));}
   F.push(polyFace(R0.slice(),(opt&&opt.cap)||col,ref));F.push(polyFace(R1.slice(),(opt&&opt.cap)||col,ref));return partOf(F,opt);}

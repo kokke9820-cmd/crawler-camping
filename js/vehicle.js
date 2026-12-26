@@ -4688,13 +4688,7 @@ function patOver(P,v,fine){const pat=PAT_ALIAS[v.p]||v.p;if(!pat||pat==='solid'|
   let ua=1e9,ub=-1e9,ya=1e9,yb=-1e9,any=false;for(const p of P)if(p&&p.faces)for(const f of p.faces)if(f.pk)for(const q of f.v){const [u,y]=co(q,f.n);ua=Math.min(ua,u);ub=Math.max(ub,u);ya=Math.min(ya,y);yb=Math.max(yb,y);any=true;}
   if(!any)return;let smp;try{smp=makeSampler(sk,true,0,1,ua-0.5,ub+0.5,ya-0.5,yb+0.5);}catch(e){return;}
   for(const p of P){if(!p||!p.faces)continue;const nf=[];for(const f of p.faces){if(!f.pk){nf.push(f);continue;}const k=f.pk;
-    const tris=[];for(let q=1;q+1<f.v.length;q++)tris.push([f.v[0],f.v[q],f.v[q+1]]);
-    const split=(t,d)=>{const L2=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);const E3=[L2(t[0],t[1]),L2(t[1],t[2]),L2(t[2],t[0])],mx=Math.max(...E3);
-      // 角を丸めた細長い面は、長い辺だけを半分にして、模様のふちがとげとげしないようにする
-      if(fine&&mx>=0.3&&d<9){const i=E3.indexOf(mx),a=t[i],b=t[(i+1)%3],c=t[(i+2)%3],h=[(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2];split([a,h,c],d+1);split([h,b,c],d+1);return;}
-      if(fine||mx<0.42||d>=3){const c=[(t[0][0]+t[1][0]+t[2][0])/3,(t[0][1]+t[1][1]+t[2][1])/3,(t[0][2]+t[1][2]+t[2][2])/3];const [u,y]=co(c,f.n);nf.push({v:t,n:f.n,c:hx(smp(u,y)).map(x=>clamp(x*k,0,255)),s:f.s,fc:c,noInk:f.noInk,mt:f.mt});return;}
-      const m=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2];const ab=m(t[0],t[1]),bc=m(t[1],t[2]),ca=m(t[2],t[0]);split([t[0],ab,ca],d+1);split([ab,t[1],bc],d+1);split([ca,bc,t[2]],d+1);split([ab,bc,ca],d+1);};
-    if(tris.length>12){f.c=hx(v.c[0]).map(x=>clamp(x*k,0,255));nf.push(f);continue;}for(const t of tris)split(t,0);}p.faces=nf;}}
+    if(f.v.length>14){f.c=hx(v.c[0]).map(x=>clamp(x*k,0,255));nf.push(f);continue;}patSplit(f,nf,k,(c,n)=>{const q=co(c,n);return smp(q[0],q[1]);},fine);}p.faces=nf;}}
 // 部品に塗りをかける（色・材質・模様・汚れ）。opt.furn＝家具（色と汚れだけ）
 function paintApply(P,v,opt){if(!v||!P)return;opt=opt||{};const h=ptHex(v);if(!h)return;ptTint(P,h);if(typeof v!=='object')return;
   if(!opt.furn){if(v.m&&v.m!=='plain')for(const p of P)matOnPart(p,v.m,h);if(v.p&&v.p!=='solid')patOver(P,v);}

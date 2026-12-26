@@ -42,7 +42,7 @@ function cyMount(VM,S,U,q,Y){const {x,zc:z,R,w,D}=q,g=w/2+.06+R*.05,t=Math.max(.
 
 /* ---- 骨組みの車体 ---- */
 // p→q の管
-function cyTube(p,q,r,col,n){n=n||8;const d=norm([q[0]-p[0],q[1]-p[1],q[2]-p[2]]),u=norm(Math.abs(d[1])<.9?[d[2],0,-d[0]]:[1,0,0]),w=[d[1]*u[2]-d[2]*u[1],d[2]*u[0]-d[0]*u[2],d[0]*u[1]-d[1]*u[0]],f=[],at=(o,a)=>[0,1,2].map(i=>o[i]+(u[i]*Math.cos(a)+w[i]*Math.sin(a))*r),m=[0,1,2].map(i=>(p[i]+q[i])/2);
+function cyTube(p,q,r,col,n){n=rSeg(r,n||8);const d=norm([q[0]-p[0],q[1]-p[1],q[2]-p[2]]),u=norm(Math.abs(d[1])<.9?[d[2],0,-d[0]]:[1,0,0]),w=[d[1]*u[2]-d[2]*u[1],d[2]*u[0]-d[0]*u[2],d[0]*u[1]-d[1]*u[0]],f=[],at=(o,a)=>[0,1,2].map(i=>o[i]+(u[i]*Math.cos(a)+w[i]*Math.sin(a))*r),m=[0,1,2].map(i=>(p[i]+q[i])/2);
   for(let k=0;k<n;k++){const a=k/n*6.2832,b=(k+1)/n*6.2832;f.push(polyFace([at(p,a),at(q,a),at(q,b),at(p,b)],col,m));}for(const o of[p,q])f.push(polyFace([...Array(n).keys()].map(k=>at(o,k/n*6.2832)),col,m));return partOf(f);}
 // 骨組みの色：「外壁・車台」で側面を塗ってあればその色
 function cyCol(){let c=null;SKIN[0].forEach((v,key)=>{if(v&&v.col){const A=armGeo(0,key);if(A&&A.hull)c=v.col;}});let r=HULL;if(c)withCol(c,()=>{r=HULL;});return r;}
