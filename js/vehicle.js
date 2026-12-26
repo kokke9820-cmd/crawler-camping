@@ -5857,7 +5857,11 @@ afterLoad(()=>{
       else if(v==='dopen'){const dk=SELD.k+':'+SELD.key,o=DOPEN.get(dk)||{v:0,hold:false};o.hold=!o.hold;if(!timeScale)o.v=o.hold?1:0;DOPEN.set(dk,o);toast(o.hold?'扉を開けておきます':'扉を閉めます');}});};}
   buildVehicle();
 });
-function cenDo(id){if(!editable()){toast('改造は都市の中でだけできます');return;}const room=id[0]==='r',ax=room?id[1]:id,k=cenKind();
+// 一緒に動く左右対称の相手がいるか。ほかの操作（前後の中央・垂直・十字など）と同じ相手を見る＝「左右対称」のボタンがオフでも、相手のいる物はいつも一緒。
+// 組は中央をはさんで並んでいるので、片方だけを左右の中央へ動かすと対称が外れ、そのあとは1つしか動かなくなる（作者の指摘 2026-12-26）
+function cenPair(k){if(k==='item')return symMates(items.filter(o=>selSet.has(o.id))).length>0;if(k==='gear'){if(SELG.kind==='track')return!!trkMate(selgT());const S=SELG.kind==='arm'?armSelP():selgP();return!!S&&S.m>=0;}
+  const R=rmInfo();return!!(R&&R.both)&&!(k==='fx'&&(fpT(fpMate(SELE.K))||{}).off);}
+function cenDo(id){if(!editable()){toast('改造は都市の中でだけできます');return;}const room=id[0]==='r',ax=room?id[1]:id,k=cenKind();if(ax==='z'&&cenPair(k)){toast('左右対称の2つは、もう左右の中央をはさんで並んでいます。1つだけを中央に置くときは、先に反対側を撤去してください');return;}
   if(k==='item'){const its=items.filter(o=>selSet.has(o.id));CEN.mate=its.some(o=>{const m=itMate(o);return m&&!selSet.has(m.id);});cenItems(ax,room);}
   else if(k==='fx')cenFx(ax);else if(k==='gear')cenGear(ax);else if(k==='bs')cenBs(ax);else if(k==='bk')cenBlk(ax);else if(k==='edge')cenEdge(ax,room);}
 
