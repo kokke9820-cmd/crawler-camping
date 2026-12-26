@@ -3,7 +3,7 @@
    ・武器は 刃物・銃・大型の銃 の3つ。形はスーツのイラストから外した剣と銃（10着目の剣と丸い弾倉の銃、8着目の銃剣付きの長い銃）
    ・スーツを着て武器を持った人だけが、外で攻撃できる。性能と値段は js/price.js の PX.arm：d 1回の威力・t 間の秒・r 届く距離m・mm 貫く厚さ・cr 値段
    ・外の作業中に襲ってくる生き物は、車両より近くに人がいれば、人をねらう。武器を持つ人は手を止めて応戦する
-   ・襲われる、危険な地域にさらされると、体調と気分が下がる。体調は PX.suitX.low で止まる（人を失うのは、次の段階で作者に確認してから）
+   ・襲われる、危険な地域にさらされると、体調と気分が下がる。0になると倒れる（js/out-down.js）
    持ち物は、スーツと同じ所の A に {u 番号, t 種類, w 持つ人の番号} で入れる */
 const oaL=()=>{const D=suD();return D&&D.A||[];},oaOf=c=>oaL().find(a=>a.w===c.id)||null;
 function oaBuy(t){const A=PX.arm[t];if(!BUILDMODE){if(CR<A.cr)return null;CR-=A.cr;saveCr();}const D=suD(1),a={u:D.n++,t:+t,w:null};(D.A||(D.A=[])).push(a);suSave();return a;}
@@ -63,6 +63,6 @@ function oaNear(O){if(!SUJ||TC.on||O.K.gi)return null;let b=null,bd=1e9;for(cons
 // 生き物が人に重ならないように、体のふちの少し外で止める
 function oaPush(O){if(!SUJ||O.dead||O.gone||O.K.gi||O.dg>.3)return;for(const p of SUJ.P){const x=O.x-p.x,z=O.z-p.z,d=Math.hypot(x,z)||.01,m=oaR(O)+.9;if(d<m){O.x=p.x+x/d*m;O.z=p.z+z/d*m;O.v*=.5;}}}
 const OAW={t:0};
-function oaBite(p,O){if(!SUJ||!SUJ.P.includes(p))return;const c=p.c,g=p.s&&suE(p.s)>0?suP(p.s).g:0,lo=PX.suitX.low,h0=c.health;c.health=Math.max(Math.min(h0,lo),h0-O.K.atk.d*PX.suitX.bite*(1-.15*g));c.mood=Math.max(0,c.mood-PX.suitX.fear*(1-.1*g));CB.fx.push({x:p.x,y:groundH(p.x,p.z)+1.2,z:p.z,r:.3,gr:1.5,col:[1,.8,.45],a:.9,life:.22,max:.22,add:1});bjSound(.5);
-  if(c.health<PX.suitX.back&&!p.out){p.out=1;toast(`${c.name}がけがをして、車両へ戻ります`);if(SUJ.P.every(q=>q.out))owBack('');}
+function oaBite(p,O){if(!SUJ||!SUJ.P.includes(p))return;const c=p.c,g=p.s&&suE(p.s)>0?suP(p.s).g:0,h0=c.health;c.health=Math.max(0,h0-O.K.atk.d*PX.suitX.bite*(1-.15*g));c.mood=Math.max(0,c.mood-PX.suitX.fear*(1-.1*g));CB.fx.push({x:p.x,y:groundH(p.x,p.z)+1.2,z:p.z,r:.3,gr:1.5,col:[1,.8,.45],a:.9,life:.22,max:.22,add:1});bjSound(.5);
+  if(c.health<=0)return;/* 倒れる（js/out-down.js） */if(c.health<PX.suitX.back&&!p.out&&SUJ.k!=='save'){p.out=1;toast(`${c.name}がけがをして、車両へ戻ります`);if(SUJ.P.every(q=>q.out))owBack('');}
   else if(performance.now()-OAW.t>8000){OAW.t=performance.now();toast(`${c.name}が${O.name}に襲われています。${SUJ.P.some(q=>oaCan(q.c)&&!q.out)?'武器を持つ人が応戦しています':'印を押すと、車両へ戻ります'}`);}}
