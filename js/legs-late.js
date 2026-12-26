@@ -58,19 +58,19 @@ function lzS(n,q){const G=LZG,la=/^la(\d)/.exec(n);
   let p=LZM[n];if(!p)return null;if(LQ2)p={thigh:'thigh2',knee:'knee2'}[p]||p;if(n==='j1'&&G&&G.lm)p='knee2';const k=lzK(q,p);if(k===1)return null;
   if(n==='mount'||n==='house'){if(G.under)return lzD(k,1,k);const o=G.out;return M4.mul(M4.tr(0,0,-o),M4.mul(lzD(k,k,k),M4.tr(0,0,o)));}
   if(p==='knee'||p==='knee2'||p==='ankle'||n==='hip')return lzD(k,k,k);if(n==='pad')return lzD(k,k,1);return lzD(1,k,k);}
-let LZG=null;
-{const _d=drawMesh;drawMesh=function(m,X,o){if(!LQ||!m||!X||!m.lz&&!LZREC)return _d.apply(this,arguments);const n=m.lz||'';
+let LZG=null,lzMove=(n,X)=>X,LZRN=-1;// lzMove＝部分を動かす・回す（js/leg-part.js）
+{const _d=drawMesh;drawMesh=function(m,X,o){if(!LQ||!m||!X||!m.lz&&!LZREC)return _d.apply(this,arguments);const n=m.lz||'';X=lzMove(n,X,m);if(n==='mount')LZRN=-1;else if(n==='barrel')LZRN++;
   if(n[0]==='l'&&n[1]==='a'){const k=lzK(LQ,'la');if(k!==1)m=lzArmor(m,k);}
-  const S=lzS(n,LQ),Y=S?M4.mul(X,S):X,id=n+(LQ2?'+':'');if(LZREC){LZREC.push({m,X,Y,id});return;}
-  const r=_d.call(this,m,Y,o),b=LZB&&LZB.get(id);if(b)_d.call(this,b,X,o);return r;};}
+  const S=lzS(n,LQ),Y=S?M4.mul(X,S):X,id=n+(LQ2?'+':'')+(n==='barrel'||n==='rod'?LZRN:'');if(LZREC){LZREC.push({m,X,Y,id});return;}
+  const r=_d.call(this,m,Y,o),b=LZB&&LZB.get(id);if(typeof LP!=='undefined'&&CBREC&&CBREC.length)CBREC[CBREC.length-1].pt=LP.k;if(b)_d.call(this,b,X,o);return r;};}
 
 /* ---- すき間をつなぐ ---- */
 // 大きさ・節の形・つま先を変えた脚を、止まった姿で1回だけ調べ、離れた塊を近い所へ棒でつなぐ。棒はその部品と一緒に動く
 const LZBC=new Map();
 const lzInv=M=>{const a=M[0],b=M[4],c=M[8],d=M[1],e=M[5],f=M[9],g=M[2],h=M[6],i=M[10],A=e*i-f*h,B=f*g-d*i,C=d*h-e*g,D=a*A+b*B+c*C||1e-9;return v=>{const x=v[0]-M[12],y=v[1]-M[13],z=v[2]-M[14];return[(A*x+(c*h-b*i)*y+(b*f-c*e)*z)/D,(B*x+(a*i-c*g)*y+(c*d-a*f)*z)/D,(C*x+(b*g-a*h)*y+(a*e-b*d)*z)/D];};};
-function lzNeed(c,q){const p=q.p||{},on=z=>z&&Object.keys(z).some(k=>lzV(z[k])!==1);return !!p.t||lzBelt(c)&&c.wh<0||on(c.pz)||on(p.pz)||toeSc()!==1&&lzBelt(c)||Array.isArray(c.S)&&c.S.some(s=>s!=='armor');}
+function lzNeed(c,q){const p=q.p||{},on=z=>z&&Object.keys(z).some(k=>lzV(z[k])!==1);return !!p.t||typeof lpHas==='function'&&lpHas(p)||lzBelt(c)&&c.wh<0||on(c.pz)||on(p.pz)||toeSc()!==1&&lzBelt(c)||Array.isArray(c.S)&&c.S.some(s=>s!=='armor');}
 function lzBars(G,q,run){const c=G.c,p=q.p||{};if(!lzNeed(c,q))return null;
-  const key=JSON.stringify([c.t,c.sz,c.L,c.S,c.toe,c.ts,c.mj,c.kb,c.hb,c.sw,c.nk,c.pz,G.under?G.drop:0,c.rl,p.pz,p.ls||p.la,p.t||0,Math.min(0,c.wh||0)]);let B=LZBC.get(key);if(B!==undefined)return B;B=null;
+  const key=JSON.stringify([c.t,c.sz,c.L,c.S,c.toe,c.ts,c.mj,c.kb,c.hb,c.sw,c.nk,c.pz,G.under?G.drop:0,c.rl,p.pz,p.pm,p.pm&&[q.s,q.a],p.ls||p.la,p.t||0,Math.min(0,c.wh||0)]);let B=LZBC.get(key);if(B!==undefined)return B;B=null;
   const st=Object.assign({},LEGST),g0=GGF,bob=VT.bob,rec=LZREC=[];try{Object.assign(LEGST,{amp:0,off:Math.min(0,(c.wh||0)*.12*legClear()),ff:0,gd:{}});GGF=null;VT.bob=LEGST.off;run();}catch(e){console.warn(e);}finally{LZREC=null;Object.assign(LEGST,st);GGF=g0;VT.bob=bob;}
   try{const P=[],O=[];for(const r of rec){const ps=LZP.get(r.m);if(!ps)continue;const Y=r.Y;for(const a of ps){P.push({faces:(a.faces||[]).map(f=>({v:f.v.map(v=>lgPt(Y,v))}))});O.push(r);}}
     const g=(G.T.foot==='track'&&G.T.bip&&c.toe==='std'?.06:.035)*G.f,C=seatScan(P,i=>/^(mount|house|pad)/.test(O[i].id),g),off=C.filter(x=>!x.on&&x.pts.length>3).sort((a,b)=>b.pts.length-a.pts.length).slice(0,80);let on=[];for(const x of C)if(x.on)on=on.concat(x.pts);
