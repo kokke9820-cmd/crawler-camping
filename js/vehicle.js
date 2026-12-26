@@ -4340,8 +4340,9 @@ function renderGarage(){vnUpdate();const list=garageList().sort((a,b)=>b.t-a.t);
     nm.querySelector('button').onclick=ok;inp.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')ok();};inp.focus();inp.select();});
   // 書き出す：カードの名前の所に受け渡しのフォルダを選ぶ欄が出る
   el.querySelectorAll('[data-ge]').forEach(b=>b.onclick=async()=>{const id=b.dataset.ge,nm=el.querySelector(`[data-gnm="${id}"]`);if(!nm)return;let fs;try{fs=await shFolders();}catch(e){toast('この端末では受け渡しのフォルダが使えません');return;}
-    nm.innerHTML=`<span class="gpick"><select>${fs.map(f=>`<option value="${f.id}"${f.id===SH.cur?' selected':''}>📁 ${escH(f.name)}</option>`).join('')}</select><button class="on">入れる</button></span>`;
-    nm.querySelector('button').onclick=()=>{const v=garageList().find(x=>x.id===id);if(v)shPutVeh(nm.querySelector('select').value,v.name,v.data,v.img,v.bp).then(()=>renderGarage());};});
+    nm.innerHTML=`<span class="gpick" style="flex-wrap:wrap"><select style="min-width:90px">${fs.map(f=>`<option value="${f.id}"${f.id===SH.cur?' selected':''}>📁 ${escH(f.name)}</option>`).join('')}</select><button class="on">入れる</button><button data-gf>ファイルに保存</button></span>`;
+    nm.querySelector('button').onclick=()=>{const v=garageList().find(x=>x.id===id);if(v)shPutVeh(nm.querySelector('select').value,v.name,v.data,v.img,v.bp).then(()=>renderGarage());};
+    nm.querySelector('[data-gf]').onclick=()=>{const v=garageList().find(x=>x.id===id);if(v)gSaveFile(`荒野キャンパー_${v.name}.json`,{kind:'crawlerGarage',v:1,from:GMODE,list:[v]}).then(r=>{renderGarage();if(r)toast(`「${v.name}」を${GSV[r]}`);});};});
   el.querySelectorAll('[data-gx]').forEach(b=>b.onclick=()=>{const list=garageList();const v=list.find(x=>x.id===b.dataset.gx);if(!v)return;list.push({id:'v'+Date.now(),name:v.name+'のコピー',t:Date.now(),data:v.data,img:v.img,bp:v.bp});garageSave(list);renderGarage();});
   el.querySelectorAll('[data-gd]').forEach(b=>b.onclick=()=>{if(!confirmBtn(b,'もう一度'))return;const list=garageList().filter(x=>x.id!==b.dataset.gd);garageSave(list);if(curSlot===b.dataset.gd)setCurSlot(null);renderGarage();toast('車庫から削除しました');});
   if(gTab==='keep')asRenderKeeps();if(gTab==='file')gStoreInfo();if(gTab==='share')shRender();}
@@ -4357,8 +4358,39 @@ document.querySelectorAll('[data-gsam]').forEach(b=>b.onclick=()=>{if(!confirmBt
 document.querySelectorAll('[data-gblank]').forEach(b=>b.onclick=()=>{if(!confirmBtn(b,'もう一度押す（今の車両は控えに残ります）'))return;asBeforeSwitch();{const m=/^(\d+)x(\d+)$/.exec(b.dataset.gblank);if(m)SIZES.C={name:'自由',L:+m[1],W:+m[2],base:Math.round(m[1]*m[2]*0.17)};setSize(m?'C':b.dataset.gblank,false);}svReset();items=[];newLevels();CFG.engines=[];CFG.cabf=null;CFG.nose='slope';CFG.rear='flat';CFG.railOn=false;CFG.marker=false;CFG.acc={ant:false,boxes:false,grille:false,lights:false,pipes:false};
   rebuildOcc();setCurSlot(null);curLv=0;changed(true);setMode(mode);buildPalette();closeGarage();toast(`白紙の車台（${L}×${W}）にしました。外観の「部屋」で部屋を作り、「形」で車台の形を変えられます`);});
 document.querySelectorAll('[data-gnew]').forEach(b=>b.onclick=()=>{if(!confirmBtn(b,'もう一度押す（今の車両は控えに残ります）'))return;asBeforeSwitch();setSize(b.dataset.gnew,false);svReset();preset();setCurSlot(null);curLv=0;changed(true);setMode(mode);buildPalette();closeGarage();toast(`新しい車両（${SIZES[b.dataset.gnew].name}の見本）を作りました`);});
-function gSaveFile(name,o){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(o)],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);}
-document.getElementById('gExport').onclick=()=>{gSaveFile(BUILDMODE?'移動要塞_車庫_自由に作る.json':'移動要塞_車庫_旅.json',{kind:'crawlerGarage',v:1,from:GMODE,list:garageList()});};
+/* ---- ファイルの書き出し（作者の指示 2026-12-26「Androidでも書き出すと車両が保存されるように」）----
+   Android では、押しただけの書き出しは保存されたか分からず、アプリの中の画面では何も起きない。そこで保存のしかたを選ぶ小窓を出し、
+   保存先を選ぶ方法では書いた物を読み返して確かめる。ほかの端末は今までどおり、押すとすぐ保存。返り値は 'dl'（始めた）・'ok'（確かめた）・'share'・'copy'・null（やめた） */
+// Android のタブレットは「PC版サイト」が初めから入っていて Linux と名乗るので、指の画面の Linux も含める
+const GANDR=/Android/i.test(navigator.userAgent)||(/Linux/i.test(navigator.userAgent)&&navigator.maxTouchPoints>0),GWV=/; wv\)/.test(navigator.userAgent);
+// Android のファイル選びは .json を選べなくすることがあるので、種類で絞らない（中身は読むときに確かめる）
+if(GANDR)for(const i of['gFile','shFile'])document.getElementById(i).removeAttribute('accept');
+function gDl(name,txt){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),600000);}
+function gSaveFile(name,o){name=name.replace(/[\\/:*?"<>|]/g,'_');const txt=JSON.stringify(o);if(!GANDR){gDl(name,txt);return Promise.resolve('dl');}
+  try{if(navigator.storage&&navigator.storage.persist&&window.chrome)navigator.storage.persist().catch(()=>{});}catch(e){}
+  return gSaveAsk(name,txt,o);}
+function gSaveAsk(name,txt,o){return new Promise(res=>{document.getElementById('gOut')?.remove();const w=document.createElement('div');w.id='gOut';w.className='modal';w.style.cssText='display:flex;z-index:960';
+  const veh=/^crawler(All|Garage|Share)$/.test(o.kind),pick=!GWV&&!!window.showSaveFilePicker,sf=()=>new File([txt],name.replace(/\.json$/,'.txt'),{type:'text/plain'});let sh=false;try{sh=!!(navigator.canShare&&navigator.canShare({files:[sf()]}));}catch(e){}
+  const L_=[pick&&['pick','保存する場所を選ぶ'],!GWV&&['dl','ダウンロードに保存'],sh&&['share','ほかのアプリへ送る'],veh&&['copy','文字にしてコピー']].filter(Boolean);
+  w.innerHTML=`<div class="box" role="dialog" aria-label="書き出す"><h2>書き出す</h2><p style="margin:0 0 10px;font-size:13px;overflow-wrap:anywhere;color:var(--dim)">${escH(name)}</p>${GWV?'<p style="margin:0 0 10px">この画面からはファイルを保存できません。文字にしてコピーし、Chrome で開いたこのゲームの「文字から読み込む」に貼り付けてください。</p>':''}<div style="display:grid;gap:8px">${L_.map(([k,t],i)=>`<button data-o="${k}"${i?'':' class="on"'} style="min-height:44px;font-size:15px">${t}</button>`).join('')}</div><p data-r role="status" style="margin:10px 0;min-height:3em;line-height:1.6"></p><button data-o="x" style="min-height:44px;width:100%;font-size:15px">閉じる</button></div>`;
+  document.body.appendChild(w);let done=null;const say=t=>w.querySelector('[data-r]').textContent=t;
+  const act={x(){w.remove();res(done);},
+    async pick(){let h;try{h=await window.showSaveFilePicker({suggestedName:name,types:[{description:'車両のデータ',accept:{'application/json':['.json']}}]});const q=await h.createWritable();await q.write(txt);await q.close();const t=await(await h.getFile()).text();if(t!==txt)throw new Error('mismatch');done='ok';say('保存しました。書いた中身も読み返して確かめました。');}
+      catch(e){say(e&&e.name==='AbortError'?'保存していません。うまく選べないときは「ダウンロードに保存」を押してください。':'ここには保存できませんでした。「ダウンロードに保存」を押してください。');}},
+    dl(){gDl(name,txt);done=done||'dl';say('ダウンロードを始めました。「ファイル」アプリの「ダウンロード」に入ります。入っていないときは、ほかの方法を使ってください。');},
+    async share(){try{await navigator.share({files:[sf()],title:name});done=done||'share';say('送り先のアプリへ渡しました。このファイルも、そのまま読み込めます。');}catch(e){say(e&&e.name==='AbortError'?'送っていません。':'この端末では送れませんでした。ほかの方法を使ってください。');}},
+    async copy(){say('文字にしています…');let t;try{t=await gPack(o);}catch(e){say('文字にできませんでした。ほかの方法を使ってください。');return;}
+      if(t.length>400000){say('車両が多くて、コピーするには長すぎます。車庫のカードの「書き出す」で1台ずつ書き出してください。');return;}
+      if(await gClip(t)){done=done||'copy';say('コピーしました。メモなどに貼り付けて残せます。読み込むときは「文字から読み込む」に貼り付けます。');}else say('コピーできませんでした。ほかの方法を使ってください。');}};
+  w.addEventListener('click',e=>{const b=e.target.closest('[data-o]');if(b)act[b.dataset.o]();});});}
+async function gClip(t){try{await navigator.clipboard.writeText(t);return true;}catch(e){const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;top:0;opacity:0';document.body.appendChild(a);a.select();let ok=false;try{ok=document.execCommand('copy');}catch(x){}a.remove();return ok;}}
+// 文字での受け渡し：絵を抜いて縮めた物。頭に印を付ける
+const GPK='CRAWLER1:';
+async function gPack(o){const j=JSON.stringify(o,(k,v)=>k==='img'?undefined:v);if(!window.CompressionStream)return j;
+  const u=new Uint8Array(await new Response(new Blob([j]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());let b='';for(let i=0;i<u.length;i+=8192)b+=String.fromCharCode(...u.subarray(i,i+8192));return GPK+btoa(b);}
+async function gUnpack(t){t=t.trim();if(!t.startsWith(GPK))return t;const b=atob(t.slice(GPK.length).replace(/\s+/g,'')),u=Uint8Array.from(b,c=>c.charCodeAt(0));return new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text();}
+const GSV={ok:'ファイルに保存しました',dl:'ファイルに書き出しました',share:'ほかのアプリへ送りました',copy:'文字にしてコピーしました'};
+document.getElementById('gExport').onclick=async()=>{const r=await gSaveFile(BUILDMODE?'移動要塞_車庫_自由に作る.json':'移動要塞_車庫_旅.json',{kind:'crawlerGarage',v:1,from:GMODE,list:garageList()});gRes(r?`<b>この車庫の${garageList().length}台を${GSV[r]}。</b>`:'書き出していません。');};
 /* ---- 全ての車両を書き出す・追加で読み込む（作者の指示 2026-12-20）----
    書き出すのは、旅の車庫・自由に作る画面の車庫・受け渡しの全部のフォルダと、車庫に入れていない「今の車両」（旅・自由に作る画面・控えの旅）。
    読み込みは足すだけ。今ある記録は書き換えない（新しい番号を付け、入れ物へは put ではなく add で入れる）。 */
@@ -4379,8 +4411,8 @@ function gVehOK(d){try{const o=JSON.parse(d);return!!(o&&(o.L||SIZES[o.sizeKey])
 function gRes(h){document.getElementById('gResult').innerHTML=h;}
 document.getElementById('gExportAll').onclick=async e=>{const b=e.currentTarget;b.disabled=true;try{const o=await gAllData(),nt=o.garages.trip.length,nb=o.garages.build.length,ns=o.folders.reduce((a,f)=>a+f.list.length,0),n=nt+nb+ns;
     if(!n){gRes('書き出す車両がありません。');return;}
-    const d=new Date(),z=x=>String(x).padStart(2,'0');gSaveFile(`荒野キャンパー_全ての車両_${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}.json`,o);
-    gRes(`<b>${n}台を1つのファイルに書き出しました。</b><br>車庫（旅）${nt}台・車庫（自由に作る）${nb}台・受け渡しのフォルダ${ns}台${o.noShare?'<br>受け渡しのフォルダは、この端末では開けなかったので入っていません。':''}`);}
+    const d=new Date(),z=x=>String(x).padStart(2,'0');gSaveFile(`荒野キャンパー_全ての車両_${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}.json`,o).then(r=>{if(!r){gRes('書き出していません。');return;}
+    gRes(`<b>${n}台を1つにまとめて${GSV[r]}。</b><br>車庫（旅）${nt}台・車庫（自由に作る）${nb}台・受け渡しのフォルダ${ns}台${o.noShare?'<br>受け渡しのフォルダは、この端末では開けなかったので入っていません。':''}`);});}
   catch(err){gRes('書き出せませんでした。端末の保存場所を開けません。ページを読み込み直して、もう一度押してください。');}finally{b.disabled=false;}};
 const gImgOK=x=>typeof x==='string'&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/=]+$/.test(x)?x:undefined;
 // ファイルの中身を「どこへ・どの車両」の一覧にする。at は 'trip'・'build'・{folder:名前}
@@ -4391,7 +4423,7 @@ function gParse(txt,fname){const o=JSON.parse(txt),L_=[];
   if(o&&o.kind==='crawlerAll'){const g=o.garages||{};for(const m of['trip','build'])for(const v of Array.isArray(g[m])?g[m]:[])put(m,v);
     const F=Array.isArray(o.folders)?o.folders:[];for(const f of F)for(const v of Array.isArray(f.list)?f.list:[])put({folder:String(f.name||'受け渡し')},v,v&&v.from);}
   else if(o&&(o.kind==='crawlerGarage'||o.kind==='crawlerShare')&&Array.isArray(o.list)){for(const v of o.list){const fr=(v&&v.from)||o.from;put(GMODE,v,fr);const r=L_[L_.length-1];if(r)r.bp=bpMark(fr,r.data,r.bp);}}
-  else if(o&&o.LV&&o.items)put(GMODE,{name:fname.replace(/\.json$/i,''),data:txt});
+  else if(o&&o.LV&&o.items)put(GMODE,{name:fname.replace(/\.(json|txt)$/i,''),data:txt});
   else return null;return L_;}
 // 追加で読み込む。same＝今ある車両とまったく同じ物（名前も中身も同じ）も入れる
 async function gAddAll(L_,same){const bad=L_.filter(r=>!r).length,g=await gAllGarages(),R=[],cnt={trip:0,build:0,share:0};let dup=0,a=[];
@@ -4419,6 +4451,8 @@ async function gTake(L_,same){try{const {cnt,dup,bad,rest}=await gAddAll(L_,same
     const q=a=>document.querySelector(`#gResult [data-a="${a}"]`);if(q('car'))q('car').onclick=()=>gSetTab('car');if(q('dup'))q('dup').onclick=()=>gTake(rest,true);}
   catch(e){gRes('追加できませんでした。端末の保存場所が使えないか、いっぱいです。今までの車両は変わっていません。');}}
 document.getElementById('gImport').onclick=()=>document.getElementById('gFile').click();
+document.getElementById('gPaste').onclick=()=>{gRes('<textarea rows="5" aria-label="コピーした文字" placeholder="「文字にしてコピー」した文字を、ここに貼り付けてください" style="width:100%;box-sizing:border-box;font-size:16px;background:#151310;color:#eee;border:1px solid var(--bd);border-radius:8px;padding:8px"></textarea><button class="on" style="margin-top:6px;min-height:40px">追加する</button>');const e=document.getElementById('gResult'),a=e.querySelector('textarea');a.onkeydown=k=>k.stopPropagation();a.focus();
+  e.querySelector('button').onclick=async()=>{let L_=null;try{L_=gParse(await gUnpack(a.value),'読み込んだ車両');}catch(x){}if(!L_){toast('この文字は読み込めません。始めから終わりまで全部貼り付けてください');return;}await gTake(L_);};};
 document.getElementById('gFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;e.target.value='';let L_=null;gRes('読み込み中…');try{L_=gParse(await f.text(),f.name);}catch(err){}
   if(!L_){gRes('このファイルは読み込めません。車両を書き出したファイルを選んでください。');return;}await gTake(L_);};
 /* ================= 受け渡しのフォルダ（作者が選択 2026-12-18：1C 車庫は旅用と自由に作る画面用に分け、その間で受け渡す・2B 名前を付けたフォルダをいくつも（入れ子なし）・3B 自由に作った車両は旅では「設計図」の印） ================= */
@@ -4459,7 +4493,7 @@ async function shRender(){const fe=document.getElementById('shFolders'),bar=docu
   bar.querySelector('#shRen').onclick=()=>nameBox(cur.name,async n=>{await shWrite([Object.assign({},cur,{name:n})]).catch(()=>{});shRender();toast(`フォルダの名前を「${n}」にしました`);});
   bar.querySelector('#shDel').onclick=async e=>{if(!confirmBtn(e.currentTarget,inF.length?`もう一度（中の${inF.length}台も消えます）`:'もう一度押すと削除'))return;await shWrite([],[cur.id,...inF.map(v=>v.id)]).catch(()=>{});SH.cur=null;shRender();toast(`フォルダ「${cur.name}」を削除しました`);};
   bar.querySelector('#shOut').onclick=()=>{const list=inF.map(v=>({name:v.name,t:v.t,data:v.data,img:v.img,from:v.from,bp:v.bp}));
-    const blob=new Blob([JSON.stringify({kind:'crawlerShare',v:1,folder:cur.name,list})],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`移動要塞_フォルダ_${cur.name.replace(/[\\/:*?"<>|]/g,'_')}.json`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);};
+    gSaveFile(`移動要塞_フォルダ_${cur.name}.json`,{kind:'crawlerShare',v:1,folder:cur.name,list}).then(r=>{if(r)toast(`フォルダ「${cur.name}」を${GSV[r]}`);});};
   bar.querySelector('#shIn').onclick=()=>document.getElementById('shFile').click();
   el.innerHTML=inF.length?inF.map(v=>{let s='';try{s=vehSummary(JSON.parse(v.data))}catch(e){}const toBp=!BUILDMODE&&v.from==='build';
     return`<div class="gc"><div class="gi"${gImgCSS(v.img)}>${v.img?'':'絵なし'}</div><div class="gt" data-snm="${v.id}">${escH(v.name)}${v.bp||toBp?'<span class="gtag bp">📐 設計図</span>':''}</div>
