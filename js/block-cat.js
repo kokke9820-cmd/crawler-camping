@@ -1,0 +1,48 @@
+'use strict';
+/* ==== バギーとバスの部品を、使う場所の分類へ分ける（作者の指示 2026-12-26「バギーのパーツを適切なカテゴリに分配し直す。古いRVやバスのパーツを新しいものに置き換えて適切なカテゴリに分配し直す」） ====
+   前は全部が「外壁→大型ブロック」に車両ごとの見出しで並び、336個になっていた（バギーの物は「車台→大きさ・形」にも同じ物が並んでいた）。
+   今は、正面・ボンネット・バンパー・後部・車体の板・屋根・窓・灯り・付属品・エンジン・積荷の、同じ使い道の物が並ぶ分類に入れる。大型ブロックに残るのは、箱・傾斜・曲面などの元の形だけ。
+   BKH＝見出し：[分類, 部品の名前（v_ と bg_ を除かない）]。部品の BKT.g を見出しに書き換えるので、選んだ物の小窓の「形」の一覧も同じ分け方になる。
+   貼り方・動かし方・保存は変わらない。新しい部品（v_ か bg_）を足したら、ここにも足す（無い物は、大型ブロックの「そのほか」に出る） */
+const BKX=(...a)=>a.flatMap(k=>k.endsWith('*')?['c','g','x'].map(t=>k.slice(0,-1)+t):[k]);
+const BKH={
+  'バスの正面の窓':['正面操縦席',BKX('v_glass','v_brow','v_win_*')],
+  '貼る正面の顔':['正面操縦席',Object.keys(BKT).filter(k=>/^bg_fc_/.test(k))],
+  'バギー用の操縦席の正面':['正面操縦席',Object.keys(BKT).filter(k=>/^bg_cf_/.test(k))],
+  '貼る鼻と格子':['ボンネット',BKX('v_panel','v_grille','v_nose_*','bg_nose','bg_hood','bg_scp','bg_grh','bg_grv')],
+  '貼るバンパーと前の守り':['バンパー',BKX('v_bump','v_bump_*','bg_bar','bg_hoop','bg_bull','bg_b_roll','bg_b_claw','bg_b_cage','bg_winch','bg_skid')],
+  '貼る後ろの窓と板':['後部',BKX('v_glassb','v_gate','v_back_*','bg_t_cowl','bg_h_back')],
+  '貼る後ろのバンパー':['後部',BKX('v_bumpr','v_tail_*','bg_t_tow')],
+  '羽根と背の荷台':['後部',BKX('bg_t_wlo','bg_t_whi','bg_t_tub','bg_t_rail','bg_t_boat','bg_t_pods','bg_t_tower','bg_b_tail')],
+  '吸気・排気・冷やす物':['エンジン',BKX('bg_pipe','bg_x_muf','bg_t_twin','bg_t_int','bg_t_snk','bg_pod','bg_t_rad','bg_batt')],
+  '胴まるごと':['車体の板',BKX('bg_b_hull','bg_b_farm','bg_b_beet','bg_b_tall','bg_b_box','bg_b_line','bg_b_bar','bg_b_step','bg_b_pick')],
+  '横の板':['車体の板',BKX('v_side_*','bg_p_pl','bg_p_lou','bg_p_num','bg_p_bead','bg_p_door','bg_p_pat','bg_p_cl','bg_p_net','bg_h_side')],
+  '裾の板':['車体の板',BKX('v_skirt','v_skir_*','v_skib_*','bg_p_sill','bg_nerf')],
+  '泥よけ':['車体の板',BKX('v_arch','v_arch_*','bg_f_flat','bg_f_body','bg_f_cyc','bg_f_snake','bg_f_step','bg_f_drop','bg_f_arm')],
+  '屋根':['屋根',BKX('v_roof','v_roofe','v_roof_*','v_roofe_*','bg_r_plate','bg_r_net','bg_r_cloth','bg_b_can','bg_r_hoop')],
+  '屋根に載せる物':['屋根',BKX('v_load_*','bg_r_rack','bg_r_pod','bg_r_long','bg_r_dome')],
+  '貼る窓と風よけ':['窓',BKX('v_tri','bg_w_glass','bg_w_net','bg_h_fore')],
+  '貼る灯り':['壁の装甲',BKX('v_head','v_tail','v_sig','bg_lamp','bg_lpost','bg_lrow','bg_t_lamp','bg_k_twin','bg_k_orb','bg_x_nine')],
+  '鏡・旗・アンテナ・見張り':['付属品',BKX('v_mir','v_mirr_*','bg_c_mir','bg_k_flap','bg_c_flag','bg_c_ant','bg_k_scp','bg_k_dish','bg_k_bot')],
+  '車体にくくる荷物':['積荷',BKX('bg_tank','bg_t_spare','bg_t_shelf','bg_c_can','bg_c_box','bg_c_roll','bg_c_bag','bg_c_rope','bg_c_shov','bg_c_lad','bg_x_cyl','bg_x_box','bg_x_door','bg_x_rib')]};
+const BKHX='そのほか';
+for(const [g,[,A]] of Object.entries(BKH))for(const k of A)if(BKT[k])BKT[k].g=g;
+{const base=BKGROUPS.slice(0,7);for(const k in BKT)if(!base.includes(BKT[k].g)&&!BKH[BKT[k].g])BKT[k].g=BKHX;BKGROUPS.length=0;BKGROUPS.push(...base,...Object.keys(BKH),BKHX);}
+
+/* ---- 分類の場所 ---- 「外壁」に、車体の板と屋根を足す */
+{const g=PGROUPS.ext.find(x=>x[1].includes('ブロック'));g[1].splice(g[1].indexOf('外壁'),0,'車体の板','屋根');TABS.ext.push('車体の板','屋根');}
+// 見出しを出す分類。今の画面（街の建物・家）にその分類が無いときは、大型ブロックに出す
+const bkTabOf=g=>{const t=BKH[g]?BKH[g][0]:'ブロック';return t==='ブロック'||PGROUPS.ext.some(x=>x[1].includes(t))?t:'ブロック';};
+bkHome=B=>B&&BKT[B.s]?bkTabOf(BKT[B.s].g):'ブロック';
+// 同じ物が正面操縦席の一覧にもある物は、二重に出さない：バギー（操縦室なし）では一覧を押すと鼻に付き、ほかの車両では操縦席の正面に付く
+const bkDup=g=>g==='バギー用の操縦席の正面'?!(bgOn()&&bgCk()):g==='貼る正面の顔'?bgOn()&&!bgCk():false,bgCk=()=>items.some(o=>ITEMS[o.t]&&ITEMS[o.t].cockpit);
+function bkShelf(t){let h='';for(const g of BKGROUPS){if(bkTabOf(g)!==t||t==='ブロック'||bkDup(g))continue;const K=Object.keys(BKT).filter(k=>BKT[k].g===g);if(!K.length)continue;if(bgOn())K.sort((a,b)=>b.startsWith('bg_')-a.startsWith('bg_'));
+    h+=SEP(g)+K.map(k=>{const u=bkIcon(k),T=BKT[k];return`<button class="it${tool==='blkAdd'&&BKS.s===k?' on':''}" data-bks="${k}">${u?`<img src="${u}" style="width:46px;height:34px;object-fit:contain;display:block;margin:0 auto 2px">`:''}${T.n}<small>${(k.startsWith('v_')?'バス':'バギー')+(T.dk?'・飾り':'')}</small></button>`;}).join('');}return h;}
+// 今までの一覧のあとに続ける。バギーのときは、合う物が先に見えるよう前に出す
+for(const t of new Set(Object.values(BKH).map(v=>v[0]))){const _e=EXTTABS[t];EXTTABS[t]=function(){const a=_e?_e.apply(this,arguments):'',s=bkShelf(t);return bgOn()?s+a:a+s;};}
+EXTTABS['ブロック']=(f=>function(){// 大型ブロックには、ここに出す見出しだけを残す
+  const G=BKGROUPS.slice();BKGROUPS.length=0;BKGROUPS.push(...G.filter(g=>bkTabOf(g)==='ブロック'&&Object.keys(BKT).some(k=>BKT[k].g===g)));try{return f.apply(this,arguments);}finally{BKGROUPS.length=0;BKGROUPS.push(...G);}})(EXTTABS['ブロック']);
+// 車体を包む殻（箱形RVの裾・トラックの車体・バスの細い車台・舟形）は、ボンネットから「車体の板」へ
+{const cut=h=>{const m=SEP('車体を包む殻'),i=h.indexOf(m);return i<0?[h,'']:[h.slice(0,i),h.slice(i)];},_b=EXTTABS['ボンネット'],_p=EXTTABS['車体の板'];let keep='';
+  EXTTABS['ボンネット']=function(){const h=_b.apply(this,arguments),i=h.indexOf(SEP('貼る鼻と格子')),s=SEP('車体を包む殻'),j=h.indexOf(s);if(j<0)return h;const e=i>j?i:h.length;keep=h.slice(j,e);return h.slice(0,j)+h.slice(e);};
+  EXTTABS['車体の板']=function(){EXTTABS['ボンネット']();const p=_p.apply(this,arguments);return bgOn()?p:keep+p;};}
