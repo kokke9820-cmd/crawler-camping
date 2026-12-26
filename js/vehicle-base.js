@@ -3776,10 +3776,10 @@ const v3={add:(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],sub:(a,b)=>[a[0]-b[0],a[1]-
   cross:(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]};
 function oboxV(V,col,opt){const ref=[0,1,2].map(q=>V.reduce((s,v)=>s+v[q],0)/8);
   return partOf([[0,2,6,4],[1,3,7,5],[0,1,5,4],[2,3,7,6],[0,1,3,2],[4,5,7,6]].map(ix=>polyFace(ix.map(i=>V[i]),col,ref)),opt);}
-function wcyl(p0,p1,r,n,col,opt){n=rSeg(r,n);const d=norm(v3.sub(p1,p0));const up=Math.abs(d[1])>0.9?[1,0,0]:[0,1,0];const s1=norm(v3.cross(d,up)),s2=v3.cross(d,s1);
+function wcyl(p0,p1,r,n,col,opt){const n0=n;n=rSeg(r,n);const d=norm(v3.sub(p1,p0));const up=Math.abs(d[1])>0.9?[1,0,0]:[0,1,0];const s1=norm(v3.cross(d,up)),s2=v3.cross(d,s1);
   const R0=[],R1=[];for(let q=0;q<n;q++){const a=q/n*Math.PI*2,o=v3.add(v3.mul(s1,Math.cos(a)*r),v3.mul(s2,Math.sin(a)*r));R0.push(v3.add(p0,o));R1.push(v3.add(p1,o));}
   const ref=v3.mul(v3.add(p0,p1),0.5),F=[];for(let q=0;q<n;q++){const q2=(q+1)%n;F.push(polyFace([R0[q],R0[q2],R1[q2],R1[q]],col,ref));}
-  F.push(polyFace(R0.slice(),(opt&&opt.cap)||col,ref));F.push(polyFace(R1.slice(),(opt&&opt.cap)||col,ref));return partOf(F,opt);}
+  F.push(polyFace(R0.slice(),(opt&&opt.cap)||col,ref));F.push(polyFace(R1.slice(),(opt&&opt.cap)||col,ref));return partOf(rSt(F,n0,n),opt);}
 function mkFrame(o,t,u,n){const p=(a,b,c)=>[o[0]+t[0]*a+u[0]*b+n[0]*c,o[1]+t[1]*a+u[1]*b+n[1]*c,o[2]+t[2]*a+u[2]*b+n[2]*c];
   return{o,t,u,n,p,box(a0,a1,b0,b1,c0,c1,col,opt){const V=[];for(let i=0;i<8;i++)V.push(p(i&1?a1:a0,i&2?b1:b0,i&4?c1:c0));return oboxV(V,col,opt);},
     cyl(a0,b0,c0,a1,b1,c1,r,nn,col,opt){return wcyl(p(a0,b0,c0),p(a1,b1,c1),r,nn,col,opt);},beam(a0,b0,c0,a1,b1,c1,w,col){return beamPart(p(a0,b0,c0),p(a1,b1,c1),w,col);},

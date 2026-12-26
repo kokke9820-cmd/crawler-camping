@@ -33,12 +33,12 @@ function ckWrap(E,S,A){const sb=E.sub,o0={};for(const k of['tube','path','loftW'
   E.handle=(y,z,l,x,v,c)=>{const R=E.real(x||0,y,z);R.handle0(0,0,l,0,v,c);};E.handle0=flag('sm',o0.handle);
   E.panel=o0.panel;
   /* ---- 回した形（軸 ax に沿う長さ t と半径 r の並び） ---- */
-  E.lathe=(o,ax,pr,c,n,flat)=>{n=n||18;const F=[],pt=(t,r,a)=>{const u=Math.cos(a)*r,v=Math.sin(a)*r;return ax==='x'?[o[0]+t,o[1]+u,o[2]+v]:ax==='y'?[o[0]+u,o[1]+t,o[2]+v]:[o[0]+u,o[1]+v,o[2]+t];},T=E.T,C=typeof c==='function'?c:()=>c;{const R=Math.max(...pr.map(p=>p[1])),a=T(pt(pr[0][0],0,0)),b=T(pt(pr[0][0],R,0));n=rSeg(Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]),n);}
+  E.lathe=(o,ax,pr,c,n,flat)=>{n=n||18;const n0=n,F=[],pt=(t,r,a)=>{const u=Math.cos(a)*r,v=Math.sin(a)*r;return ax==='x'?[o[0]+t,o[1]+u,o[2]+v]:ax==='y'?[o[0]+u,o[1]+t,o[2]+v]:[o[0]+u,o[1]+v,o[2]+t];},T=E.T,C=typeof c==='function'?c:()=>c;{const R=Math.max(...pr.map(p=>p[1])),a=T(pt(pr[0][0],0,0)),b=T(pt(pr[0][0],R,0));n=rSeg(Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]),n);}
     if(pr[0][1]>1e-4)pr=[[pr[0][0],0]].concat(pr);if(pr[pr.length-1][1]>1e-4)pr=pr.concat([[pr[pr.length-1][0],0]]);
     for(let i=0;i<pr.length-1;i++){const [t0,r0]=pr[i],[t1,r1]=pr[i+1],l=Math.hypot(t1-t0,r1-r0);if(l<1e-6)continue;const nt=-(r1-r0)/l,nr=(t1-t0)/l;for(let k=0;k<n;k++){const a=k/n*6.28319,b=(k+1)/n*6.28319,m=(a+b)/2,tm=(t0+t1)/2,rm=(r0+r1)/2,q=[];
         if(r0<1e-4)q.push(pt(t0,0,a),pt(t1,r1,b),pt(t1,r1,a));else if(r1<1e-4)q.push(pt(t0,r0,a),pt(t0,r0,b),pt(t1,0,a));else q.push(pt(t0,r0,a),pt(t0,r0,b),pt(t1,r1,b),pt(t1,r1,a));
         F.push(polyFace(q.map(T),C(i),T(pt(tm-nt*.02,rm-nr*.02,m))));}}
-    const p=partOf(F);if(!flat){const s=A.sm;A.sm=1;A.push(p);A.sm=s;}else A.push(p);return p;};
+    const p=partOf(rSt(F,n0,n));if(!flat){const s=A.sm;A.sm=1;A.push(p);A.sm=s;}else A.push(p);return p;};
   // 滑車：溝・ハブ・肉抜き穴
   E.sheave=(x,y,z,r,w,c,lo)=>{c=c||CKC.G;const h=w/2;E.lathe([x,y,z],'z',lo?[[-h,r*.98],[-h*.6,r],[0,r*.84],[h*.6,r],[h,r*.98]]:[[-h,.2*r],[-h,.32*r],[-h*.4,.36*r],[-h*.4,.76*r],[-h,.82*r],[-h,.97*r],[-h*.7,r],[0,.84*r],[h*.7,r],[h,.97*r],[h,.82*r],[h*.4,.76*r],[h*.4,.36*r],[h,.32*r],[h,.2*r]],c,lo?14:18);
     if(!lo){for(let k=0;k<5;k++){const a=k*1.2566+.3,q=[x+Math.cos(a)*r*.56,y+Math.sin(a)*r*.56];o0.tube([q[0],q[1],z-h*.44],[q[0],q[1],z+h*.44],r*.11,'#121314',8);}E.tube([x,y,z-h*1.12],[x,y,z+h*1.12],r*.14,CKC.S,10);}};

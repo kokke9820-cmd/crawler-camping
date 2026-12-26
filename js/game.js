@@ -952,6 +952,8 @@ let GTb=new Float32Array(1<<20),GTn=0,GLb=new Float32Array(1<<16),GLn=0;
 const gGrow=(b,n)=>{const q=new Float32Array(b.length*2);q.set(b.subarray(0,n));return q;};
 function gT(a,b,c,d,e,f,g,h,i,j,k,l){if(GTn+12>GTb.length)GTb=gGrow(GTb,GTn);const t=GTb;let n=GTn;t[n++]=a;t[n++]=b;t[n++]=c;t[n++]=d;t[n++]=e;t[n++]=f;t[n++]=g;t[n++]=h;t[n++]=i;t[n++]=j;t[n++]=k;t[n++]=l;GTn=n;}
 function gL(a,b,c,d,e,f,g){if(GLn+7>GLb.length)GLb=gGrow(GLb,GLn);const t=GLb;let n=GLn;t[n++]=a;t[n++]=b;t[n++]=c;t[n++]=d;t[n++]=e;t[n++]=f;t[n++]=g;GLn=n;}
+// 面積（起動の組み立てでも使うので、ここに置く。塗装の js/paint-cat.js も使う）
+function ptArea(v){let x=0,y=0,z=0;const o=v[0];for(let i=1;i+1<v.length;i++){const a=v[i],b=v[i+1],p=a[0]-o[0],q=a[1]-o[1],r=a[2]-o[2],s=b[0]-o[0],t=b[1]-o[1],u=b[2]-o[2];x+=q*u-r*t;y+=r*s-p*u;z+=p*t-q*s;}return Math.hypot(x,y,z)/2;}
 // つぶれて見えない三角形か（円すいの先など、2つの点が重なる面から出る）
 const gFlat=(a,b,c)=>{const x=b[0]-a[0],y=b[1]-a[1],z=b[2]-a[2],u=c[0]-a[0],v=c[1]-a[1],w=c[2]-a[2],p=y*w-z*v,q=z*u-x*w,r=x*v-y*u;return p*p+q*q+r*r<1e-18;};
 // へこみも、ねじれもない多角形か
@@ -974,33 +976,36 @@ function hidFaces(parts){const G=new Map(),C=2,H=new Set(),e=1e-4;let any=0;
       for(const q of s.P){let on=true;for(const w of v){const d=q[0]*w[0]+q[1]*w[1]+q[2]*w[2]-q[3];if(d>e)continue next;if(d<-e)on=false;}if(on&&q[0]*f.n[0]+q[1]*f.n[1]+q[2]*f.n[2]>-.5)continue next;}
       H.add(f);break;}}}
   return H.size?H:null;}
+const gF=Math.fround;function gLost(GS,kind,wf,r,g,b,n,a,big){if(!(kind>=0&&kind<.5)||wf<-.5)return;const key=(gF(gF(r)*255)|0)*65536+(gF(gF(g)*255)|0)*256+(gF(gF(b)*255)|0);let q=GS.get(key);if(!q)GS.set(key,q={n:0,a:0,b:0});q.n+=n;q.a+=a;if(big>q.b)q.b=big;}
 function geomFromParts(parts,opt){
-  opt=opt||{};GTn=GLn=0;const ink=opt.ink||0,HD=opt.hid?hidFaces(parts):null;
+  opt=opt||{};GTn=GLn=0;const ink=opt.ink||0,HD=opt.hid?hidFaces(parts):null,GS=new Map();// GS＝送らなかった面の、色ごとの数と面積（塗装の判定 ptGpu が使う）
   for(const p of parts){
     const SN=p.sm?smoothN(p.faces):null;let fi=0;
     const kind0=p.em?1:p.sun?0.7:p.win?2:p.glass?3:0;const wx0=p.wrapX!=null?p.wrapX:0,wf0=p.wrapX!=null?1:p.wl?0.3:0;
     for(const f of p.faces){
-      if(HD&&HD.has(f)){fi++;continue;}
       if(f.rv){for(const a of f.rv)gT(...a);continue;}/* 川の水面（js/river.js） */
       const c=f.c,cr=c[0]/255,cg=c[1]/255,cb=c[2]/255,n=f.n,v=f.v;
       // 色の付いた面は塗り替えられる印（0.25）。灰色・黒（ゴムや鉄）はそのまま
       let kind=kind0;if(!kind){const mx=Math.max(cr,cg,cb),mn=Math.min(cr,cg,cb);if(mx>0.16&&(mx-mn)/mx>0.17)kind=p.gl?0.4:0.25;else if(p.gl)kind=0.07;}{const dd=f.dt!=null?f.dt:p.dirt;if(!kind0&&dd)kind+=10*dd;}if(f.ek)kind=f.ek;if(f.wk)kind=f.wk;/* wk＝地面と同じ描き方（0.36）〜ぬれた面（0.49） */if(f.gd)kind=-1-kind0; // 街の粗い地面の印（近くでは描かない）
       const wx=f.dc?f.dc:f.mt&&!kind0?20+f.mt:wx0,wf=f.dc?(f.wk?-0.4:p.wl?-0.3:-0.25):f.wk?0.2:wf0; // −0.25＝面に貼った板、0.2・−0.4＝ぬれた地面の描き方をする面（−0.4は貼った板）
-      if(SN){const m=SN[fi++],Q=i=>{const q=v[i],k=m[i];gT(q[0],q[1],q[2],k[0],k[1],k[2],cr,cg,cb,kind,wx,wf);};for(let i=1;i+1<v.length;i++){Q(0);Q(i);Q(i+1);}continue;}
+      const hd=HD&&HD.has(f),k0=GTn,fan=SN?v.length-2:v.length<5?v.length-2:v.length,was=f.nq?(SN?f.nq-2:f.nq):fan*(f.nw||1);// was＝減らす前の三角形の数
+      if(hd){fi++;let b=0;const A=ptArea(v);if(v.length<5)for(let i=1;i+1<v.length;i++)b=Math.max(b,ptArea([v[0],v[i],v[i+1]]));else b=A/v.length;gLost(GS,kind,wf,cr,cg,cb,was,A,b*2);continue;}
+      if(SN){const m=SN[fi++],Q=i=>{const q=v[i],k=m[i];gT(q[0],q[1],q[2],k[0],k[1],k[2],cr,cg,cb,kind,wx,wf);};for(let i=1;i+1<v.length;i++){Q(0);Q(i);Q(i+1);}if(was>fan)gLost(GS,kind,wf,cr,cg,cb,was-fan,0,0);continue;}
       if((f.pm||f.pc)&&!f.dc&&!f.wk){const U=f.pm?wlU(f):f.v.map(()=>wx),w=f.pm?f.pm===11?0.357:f.pm===12?0.358:f.pm>8?0.34+0.0065*(f.pm-8):0.34+0.02*f.pm:wf,Q=i=>{const q=v[i],a=f.pn?f.pn[i]:n,k=f.pc&&f.pc[i];gT(q[0],q[1],q[2],a[0],a[1],a[2],k?k[0]/255:cr,k?k[1]/255:cg,k?k[2]/255:cb,kind,U[i],w);};for(let i=1;i+1<v.length;i++){Q(0);Q(i);Q(i+1);}continue;} // 街の壁の素材（js/wall-gl.js）
       const P=(q)=>gT(q[0],q[1],q[2],n[0],n[1],n[2],cr,cg,cb,kind,wx,wf);
       if(f.ot){/* 鉱石の筋が通る面（js/mine.js の stSeam）：筋の真ん中からの遠さを点ごとに持たせ、絵は landCol が描く */for(let i=1;i+1<v.length;i++)for(const k of[0,i,i+1]){const q=v[k],a=f.vn&&f.vn[k];gT(q[0],q[1],q[2],a?a[0]:n[0],a?a[1]:n[1],a?a[2]:n[2],a?a[3]:cr,a?a[4]:cg,a?a[5]:cb,0.11+0.23*Math.max(0,Math.min(1,0.5+f.od[k]/24)),f.ot,0);}}
       else if(f.vn){/* なめらかな地面：頂点ごとの向きと色（js/land.js の ldTownMask） */for(let i=1;i+1<v.length;i++)for(const k of[0,i,i+1]){const q=v[k],a=f.vn[k];gT(q[0],q[1],q[2],a[0],a[1],a[2],a[3],a[4],a[5],f.gd||a[6]===undefined?kind:a[6]/* 街の粗い地面の7つ目は面積なので使わない */,wx,f.gd||a[6]===undefined?wf:f.dc?-0.4:0.2);}}
       else if(v.length===3){if(!gFlat(v[0],v[1],v[2])){P(v[0]);P(v[1]);P(v[2]);}}
       else if(v.length===4){if(!gFlat(v[0],v[1],v[2])){P(v[0]);P(v[1]);P(v[2]);}if(!gFlat(v[0],v[2],v[3])){P(v[0]);P(v[2]);P(v[3]);}}
-      else if(gConvex(v,n)){/* へこみの無い多角形は、真ん中の点を足さずに分ける（三角形が2つ減り、絵は同じ） */for(let i=1;i+1<v.length;i++)if(!gFlat(v[0],v[i],v[i+1])){P(v[0]);P(v[i]);P(v[i+1]);}}
+      else if(gConvex(v,n)&&ptArea(v)<.04){/* へこみの無い多角形は、真ん中の点を足さずに分ける（三角形が2つ減り、絵は同じ）。大きい面は、塗装の「大きい面」の判定が変わるので今までどおり */for(let i=1;i+1<v.length;i++)if(!gFlat(v[0],v[i],v[i+1])){P(v[0]);P(v[i]);P(v[i+1]);}}
       else{let mx=0,my=0,mz=0;for(const q of v){mx+=q[0];my+=q[1];mz+=q[2];}const m=[mx/v.length,my/v.length,mz/v.length];
         for(let i=0;i<v.length;i++){P(m);P(v[i]);P(v[(i+1)%v.length]);}}
+      if(!f.ot&&!f.vn){const d=was-(GTn-k0)/(3*STRIDE);if(d>1e-6)gLost(GS,kind,wf,cr,cg,cb,d,0,0);}
       if(ink&&!f.noInk){for(let i=0;i<v.length;i++){const a=v[i],b=v[(i+1)%v.length];gL(a[0],a[1],a[2],cr*0.4,cg*0.4,cb*0.4,ink);gL(b[0],b[1],b[2],cr*0.4,cg*0.4,cb*0.4,ink);}}
     }
     if(p.lines)for(const g of p.lines){const c=parseRGBA(g.col);for(const [a,b] of g.segs){gL(a[0],a[1],a[2],c[0],c[1],c[2],c[3]);gL(b[0],b[1],b[2],c[0],c[1],c[2],c[3]);}}
   }
-  return{T:GTb.subarray(0,GTn),Lv:GLb.subarray(0,GLn)};
+  return{T:GTb.subarray(0,GTn),Lv:GLb.subarray(0,GLn),gs:GS};
 }
 function mkVAO(prog,layout,stride){
   const vao=gl.createVertexArray();gl.bindVertexArray(vao);const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);
@@ -1023,8 +1028,8 @@ function incUp(v,D,full){const n=D.length,U=new Uint32Array(D.buffer,D.byteOffse
   const O=v.hh;v.hh=H;if(full||!O||n>v.cap||n<v.cap*.5){v.cap=Math.ceil(n*1.15);gl.bufferData(gl.ARRAY_BUFFER,v.cap*4,gl.DYNAMIC_DRAW);if(n)gl.bufferSubData(gl.ARRAY_BUFFER,0,D);return;}
   for(let k=0;k<H.length;k++){if(H[k]===O[k])continue;let e=k+1;while(e<H.length&&H[e]!==O[e])e++;gl.bufferSubData(gl.ARRAY_BUFFER,k*INCN*4,D.subarray(k*INCN,Math.min(n,e*INCN)));k=e;}}
 function fillMesh(m,parts,opt){if(!opt||!opt.ink&&!opt.dyn&&!opt.srt&&!opt.rg)opt=Object.assign({hid:1},opt);
-  if(opt&&opt.inc){const g=geomFromParts(parts,opt),F=m.pr!==undefined;m.pr=undefined;gl.bindBuffer(gl.ARRAY_BUFFER,m.tri.buf);incUp(m.tri,g.T,F);m.tri.count=g.T.length/STRIDE;m.rg=null;gl.bindBuffer(gl.ARRAY_BUFFER,m.lin.buf);incUp(m.lin,g.Lv,F);m.lin.count=g.Lv.length/7;return m;}
-  const g=geomFromParts(parts,opt);if(opt&&opt.srt&&g.T.length>STRIDE*300000){g.T=meshSort(g.T);opt.rg=1;}m.pr=undefined; // 塗るときの明るさの基準（js/paint-cat.js の ptGpu が、初めて塗るときに測る）
+  if(opt&&opt.inc){const g=geomFromParts(parts,opt),F=m.pr!==undefined;m.pr=undefined;m.gs=g.gs;gl.bindBuffer(gl.ARRAY_BUFFER,m.tri.buf);incUp(m.tri,g.T,F);m.tri.count=g.T.length/STRIDE;m.rg=null;gl.bindBuffer(gl.ARRAY_BUFFER,m.lin.buf);incUp(m.lin,g.Lv,F);m.lin.count=g.Lv.length/7;return m;}
+  const g=geomFromParts(parts,opt);if(opt&&opt.srt&&g.T.length>STRIDE*300000){g.T=meshSort(g.T);opt.rg=1;}m.pr=undefined;m.gs=g.gs; // 塗るときの明るさの基準（js/paint-cat.js の ptGpu が、初めて塗るときに測る）
   gl.bindBuffer(gl.ARRAY_BUFFER,m.tri.buf);gl.bufferData(gl.ARRAY_BUFFER,g.T,opt&&opt.dyn?gl.DYNAMIC_DRAW:gl.STATIC_DRAW);m.tri.count=g.T.length/STRIDE;m.rg=opt&&opt.rg?meshRg(g.T):null;
   gl.bindBuffer(gl.ARRAY_BUFFER,m.lin.buf);gl.bufferData(gl.ARRAY_BUFFER,g.Lv,opt&&opt.dyn?gl.DYNAMIC_DRAW:gl.STATIC_DRAW);m.lin.count=g.Lv.length/7;
   return m;

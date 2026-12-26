@@ -2370,11 +2370,11 @@ function filPath(ps,r,n){n=n||5;const O=[ps[0]],sb=(a,b)=>[a[0]-b[0],a[1]-b[1],a
     for(let q=0;q<=n;q++){const t=q/n,u=1-t;O.push([0,1,2].map(m=>u*u*A[m]+2*u*t*p[m]+t*t*B[m]));}}
   O.push(ps[ps.length-1]);return O;}
 // 線に沿って輪をつないだ、すき間のない管。M は部品の中の座標 → 車両の座標
-function sweepTube(out,M,ps,r,n,col,op){n=rSeg(typeof r==='function'?Math.max(...ps.map((_,i)=>r(i/(ps.length-1)))):r,n||10);const P=ps.map(p=>M(...p)),R=[],F=[];let s1=null;
+function sweepTube(out,M,ps,r,n,col,op){const n0=n||10;n=rSeg(typeof r==='function'?Math.max(...ps.map((_,i)=>r(i/(ps.length-1)))):r,n0);const P=ps.map(p=>M(...p)),R=[],F=[];let s1=null;
   for(let i=0;i<P.length;i++){const d=norm(v3.sub(P[Math.min(i+1,P.length-1)],P[Math.max(i-1,0)]));if(!s1)s1=norm(v3.cross(d,Math.abs(d[1])>0.9?[1,0,0]:[0,1,0]));else{const k=v3.dot(s1,d);s1=norm(v3.sub(s1,v3.mul(d,k)));}
     const s2=v3.cross(d,s1),rr=typeof r==='function'?r(i/(P.length-1)):r;R.push([...Array(n)].map((_,q)=>{const t=q/n*Math.PI*2,c=Math.cos(t)*rr,s=Math.sin(t)*rr;return[0,1,2].map(m=>P[i][m]+s1[m]*c+s2[m]*s);}));}
   for(let i=0;i+1<R.length;i++){const rf=v3.mul(v3.add(P[i],P[i+1]),0.5);for(let q=0;q<n;q++){const k=(q+1)%n;F.push(polyFace([R[i][q],R[i][k],R[i+1][k],R[i+1][q]],col,rf));}}
-  F.push(polyFace(R[0],col,P[1]),polyFace(R[R.length-1],col,P[P.length-2]));const p=partOf(F,op);out.push(p);return p;}
+  F.push(polyFace(R[0],col,P[1]),polyFace(R[R.length-1],col,P[P.length-2]));const p=partOf(rSt(F,n0,n),op);out.push(p);return p;}
 // 断面の輪（同じ点の数）をつないだ殻。cap＝両はしをふさぐ
 function skin(out,M,secs,col,cap,op){const R=secs.map(s=>s.map(p=>M(...p))),n=R[0].length,F=[],ce=r=>[0,1,2].map(m=>r.reduce((a,p)=>a+p[m],0)/r.length),C=R.map(ce);
   for(let i=0;i+1<R.length;i++){const rf=v3.mul(v3.add(C[i],C[i+1]),0.5);for(let q=0;q<n;q++){const k=(q+1)%n;F.push(polyFace([R[i][q],R[i][k],R[i+1][k],R[i+1][q]],typeof col==='function'?col(i,q):col,rf));}}
