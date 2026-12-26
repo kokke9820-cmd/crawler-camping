@@ -5187,7 +5187,7 @@ afterLoad(()=>{
   const placing=()=>{if(DRIVE.on||gearView()||!catMode()||['select','erase','boxsel','template'].includes(tool)||!editable())return false;const E=EDGET[tool]||{};
     if(E.recolor||E.retune||E.waErase||/Erase|Del|Fit|Flip|Reset|Retune|Color|Paint|Size|Shape|none$/.test(tool))return false;return !!(EDGET[tool]||PAINT[tool]||ITEMS[tool]);};
   // 窓・扉・ハッチは、壁から張り出した所やふちを押して外れたときも、近く（18ドットまで）の物を選ぶ
-  {const _t=tap;tap=function(x,y,type){const r=_t.apply(this,arguments);if(tool!=='select'||mode!=='out'||editMode!=='ext'||DRIVE.on||gearView()||SELD||cenKind()||selSet.size)return r;
+  {const _t=tap;tap=function(x,y,type){const r=_t.apply(this,arguments);if(tool!=='select'||mode!=='out'||editMode!=='ext'||DRIVE.on||gearView()||SELD||cenKind()||selSet.size||window.TAPSCAN)return r;
     const pick=(a,b)=>{CATG.on++;try{return seldPick(a,b);}finally{CATG.on--;}};for(const d of[6,12,18])for(let n=0;n<8;n++){const a=x+Math.cos(n*.785)*d,b=y+Math.sin(n*.785)*d;if(pick(a,b)){_t.call(this,a,b,type);if(SELD)return r;}}return r;};}
   let W=null;
   cv.addEventListener('pointerdown',e=>{W=null;if(e.button||!e.isPrimary||ptrs.size||!placing())return;const x=e.clientX,y=e.clientY;
@@ -5291,7 +5291,7 @@ afterLoad(()=>{
     return false;};}
   {const _m=sgrabMove;sgrabMove=function(x,y){const o=sgrab&&!RAYX&&sgrab.off;return o?_m.call(this,x+o[0],y+o[1]):_m.apply(this,arguments);};}
   // 押しただけのときも、近くの物を選ぶ
-  {const _t=tap;tap=function(x,y,type){const r=_t.apply(this,arguments);if(!inView()||cenKind()||selSet.size||SELD)return r;    for(const [a,d] of RING)if(any(x+a,y+d)){_t.call(this,x+a,y+d,type);if(cenKind())break;}return r;};}
+  {const _t=tap;tap=function(x,y,type){const r=_t.apply(this,arguments);if(!inView()||cenKind()||selSet.size||SELD||window.TAPSCAN)return r;    for(const [a,d] of RING)if(any(x+a,y+d)){_t.call(this,x+a,y+d,type);if(cenKind())break;}return r;};}
   // 面の端で、先に面がないとき：その分だけ動かす
   {const _a=atMove;atMove=function(a,g){if(SELSTEP<.2)return _a.apply(this,arguments);const T=toast;let m='';toast=s=>{m=s;};let r;try{r=_a.apply(this,arguments);}finally{toast=T;}
     if(r===false&&/付けられる面がありません/.test(m)&&(selsOn()||selwS())){bsFineEdit(selwS()?SELW.q:SELS.q!=null?SELS.q:null,(s,sg)=>bsFineSet(s,sg,'fo',a,g*SELSTEP));showSel();return true;}

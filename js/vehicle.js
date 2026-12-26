@@ -2397,7 +2397,7 @@ function pickTool(k){tool=k;selSet.clear();selRect=null;pending=null;showSel();u
   else if(PAINT[k]&&PAINT[k].shape)toast(`敷いてある装甲床をドラッグで囲むと、いま選んでいる形「${AFSHAPES[afShape]}」と高さに置き換えます（デザインはそのまま）`);
   else if(PAINT[k]&&PAINT[k].horo)toast(PAINT[k].v==='del'?'ドラッグで囲んだ所の幌を外します':PAINT[k].v==='paint'?'ドラッグで囲んだ所の幌を主色で塗ります':PAINT[k].v==='reset'?'ドラッグで囲んだ所の幌を元の色に戻します':`床をドラッグして囲むと「${PAINT[k].name}」を張ります（下に床がなくても張れます。高さと見た目は「⚙ 調整」で）`);
   else if(PAINT[k])toast(PAINT[k].afloor?(PAINT[k].v?`床をドラッグして囲むと「${PAINT[k].name}」の装甲床を敷きます（歩けなくなります）`:'床をドラッグして囲んだ装甲床を外します'):'床をドラッグして範囲を選ぶと、'+PAINT[k].name+(PAINT[k].floor?'の床を貼ります':'を置きます'));
-  if(k==='boxsel')toast('床をドラッグして囲んだ家具をまとめて選びます');
+  if(k==='boxsel')toast(editMode==='ext'&&!catTmpl()?'引いて囲んだ部品を、まとめて選びます':'床を引いて囲んだ物を、まとめて選びます');
   if(EDGET[k]){const E=EDGET[k];toast(E.layer==='arm'?(E.st?'外壁や車台の縁をタップすると付けられます。なぞると続けて付きます':'外す装甲の辺をタップします'):E.t==='window'?'部屋の壁（境）をタップすると窓を置けます。外壁に置くと外からも見えます':E.t==='door'?`マスの境をタップすると幅${doorW}マスの扉を置けます`:E.t?'マスの境をタップすると置けます。境をなぞると続けて置けます':'消したい境をタップします');}}
 function updPal(){document.querySelectorAll('#pal [data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool===tool&&(b.dataset.cutt==null||+b.dataset.cutt===CUTSEL)));}
 function noteRecent(k){RECENT=[k,...RECENT.filter(x=>x!==k)].slice(0,10);try{localStorage.setItem('crawlerRecent',JSON.stringify(RECENT))}catch(e){}}
@@ -3960,13 +3960,13 @@ cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptrs.set
     else if(PAINT[tool]&&PAINT[tool].hull){const t=pickHullTile(e.clientX,e.clientY);if(t)paint={lv:0,tool,snap:snapshot(),a:t,b:t};}
     else if(PAINT[tool]&&PAINT[tool].deck){const t=pickDeckTile(e.clientX,e.clientY,curLv);if(t)paint={lv:curLv,tool,snap:snapshot(),a:t,b:t};}
     else if(PAINT[tool]){const t=pickTile(e.clientX,e.clientY);if(t)paint={lv:curLv,tool,snap:snapshot(),a:t,b:t};}
-    else if(tool==='boxsel'){const t=pickTile(e.clientX,e.clientY);if(t)boxs={a:t,b:t};}
+    else if(tool==='boxsel'){if(!MSEL.start(e.clientX,e.clientY)){let t=pickTile(e.clientX,e.clientY);if(!t){const g=pickFloor(e.clientX,e.clientY);t=g&&clampTile(g);}/* 車両の外から引き始めてもよい */if(t)boxs={a:t,b:t};}}
     else if(tool==='select'&&gearGrabStart(e.clientX,e.clientY)){}
     else if(tool==='select'&&sgrabStart(e.clientX,e.clientY)){}
     else if(tool==='select'){const io=mode==='in'?pickItemRay(e.clientX,e.clientY):null,iv=io&&(io.lv||0)===curLv?ftItem(io):null;let t=pickTile(e.clientX,e.clientY);if(!t&&iv){const g=pickFloor(e.clientX,e.clientY);t=g&&clampTile(g);}const it=t&&(iv||ftItem(itemAt(t[0],t[1])));/* 車内でも、見えている形で選ぶ */
       if(it){if(!selSet.has(it.id)){selSet=new Set([it.id]);selRect=null;}
         const own=items.filter(o=>selSet.has(o.id)),group=own.concat(symMates(own));grab={group,n0:own.length,orig:group.map(o=>[o.i,o.j]),t0:t,snap:snapshot(),moved:false,bad:null};showSel();}}}
-  else if(ptrs.size===2){if(sgrab){if(sgrab.moved){restore(JSON.parse(sgrab.snap));changed(true);}sgrab=null;}if(ggrab){if(ggrab.moved){restore(JSON.parse(ggrab.snap));changed(true);}ggrab=null;}grab=null;paint=null;boxs=null;extBox=null;if(epaint&&epaint.changed){restore(JSON.parse(epaint.snap));changed(true);}epaint=null;const [a,b]=[...ptrs.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),mx:(a.x+b.x)/2,my:(a.y+b.y)/2,dist:cam.dist,ang:Math.atan2(b.y-a.y,b.x-a.x)};drag=null;}});
+  else if(ptrs.size===2){if(sgrab){if(sgrab.moved){restore(JSON.parse(sgrab.snap));changed(true);}sgrab=null;}if(ggrab){if(ggrab.moved){restore(JSON.parse(ggrab.snap));changed(true);}ggrab=null;}grab=null;paint=null;boxs=null;MSEL.cancel();extBox=null;if(epaint&&epaint.changed){restore(JSON.parse(epaint.snap));changed(true);}epaint=null;const [a,b]=[...ptrs.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),mx:(a.x+b.x)/2,my:(a.y+b.y)/2,dist:cam.dist,ang:Math.atan2(b.y-a.y,b.x-a.x)};drag=null;}});
 cv.addEventListener('pointermove',e=>{
   if(!ptrs.has(e.pointerId)){if(e.pointerType==='mouse')hoverWall=extTool()?wallPick(e.clientX,e.clientY):null;if(e.pointerType==='mouse'&&editable()&&!extTool())hoverEdge=EDGET[tool]?pickEdge(e.clientX,e.clientY):null;if(e.pointerType==='mouse'&&editable())hoverTile=(ITEMS[tool]||tool==='erase'||PAINT[tool]||tool==='template')?pickTile(e.clientX,e.clientY):null;return;}
   ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
@@ -3980,6 +3980,7 @@ cv.addEventListener('pointermove',e=>{
   if(paint&&PAINT[paint.tool].hull){const t=pickHullTile(e.clientX,e.clientY);if(t)paint.b=t;return;}
   if(paint&&PAINT[paint.tool].deck){const t=pickDeckTile(e.clientX,e.clientY,paint.lv);if(t)paint.b=t;return;}
   if(paint){const g=pickFloor(e.clientX,e.clientY);if(g)paint.b=clampTile(g);return;}
+  if(BOXR){MSEL.move(e.clientX,e.clientY);return;}
   if(boxs){const g=pickFloor(e.clientX,e.clientY);if(g)boxs.b=clampTile(g);return;}
   if(ggrab&&drag){if(Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)>6)drag.moved=true;if(drag.moved)gearGrabMove(e.clientX,e.clientY);return;}
   if(sgrab&&drag){if(Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)>6)drag.moved=true;if(drag.moved)sgrabMove(e.clientX,e.clientY);return;}
@@ -4003,6 +4004,7 @@ function finishPaint(){const p=paint;if(!p)return;const ch=paintRect();paint=nul
 function finishBox(){const b=boxs;boxs=null;if(!b)return;const i0=Math.min(b.a[0],b.b[0]),i1=Math.max(b.a[0],b.b[0]),j0=Math.min(b.a[1],b.b[1]),j1=Math.max(b.a[1],b.b[1]);
   selSet=new Set(items.filter(o=>ftItem(o)&&o.lv===curLv&&o.i>=i0&&o.j>=j0&&o.i+fp(o)[0]-1<=i1&&o.j+fp(o)[1]-1<=j1).map(o=>o.id));selRect={i0,j0,i1,j1};
   if(!selSet.size)toast(catTmpl()?'囲んだ所の部屋と家具を「型に保存」できます':'範囲の中に、この分類の物がありません。「型に保存」は部屋の形だけでも保存できます');
+  if(selSet.size&&!catTmpl()){const S=new Set(selSet),R=selRect;pickTool('select');selSet=S;selRect=R;}/* すぐに動かしたり、ほかの物を押したりできるように */
   showSelRect();}
 function showSelRect(){showSel();if(!selSet.size&&selRect){const p=document.getElementById('selp');p.style.display='flex';const pl=document.getElementById('pal');p.style.bottom=(pl.offsetHeight*winK('pal')+16)+'px';p.style.top='auto';p.style.transform='translateX(-50%)';p.innerHTML=`<span>範囲 ${selRect.i1-selRect.i0+1}×${selRect.j1-selRect.j0+1}</span><button id="sTmpl2">型に保存</button><button id="sX2">✕</button>`;
   document.getElementById('sTmpl2').onclick=()=>{const tm=captureTemplate('型'+(TEMPLATES.length+1));TEMPLATES.push(tm);saveTemplates();toast(`「${tm.name}」として保存しました（建築→型）`);};
@@ -4011,13 +4013,14 @@ function endPtr(e){const was=drag;ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=
   if(extBox){applyBox();if(ptrs.size===0)drag=null;return;}
   if(epaint){const ep=epaint;epaint=null;if(ep.changed){history.push(ep.snap);if(history.length>60)history.shift();redoStack=[];changed(true);edPlaced(ep);}if(ptrs.size===0)drag=null;return;}
   if(paint){finishPaint();if(ptrs.size===0)drag=null;return;}
+  if(BOXR){MSEL.end();if(ptrs.size===0)drag=null;return;}
   if(boxs){finishBox();if(ptrs.size===0)drag=null;return;}
   if(ggrab){const moved=gearGrabEnd();if(ptrs.size===0)drag=null;if(moved||(was&&was.moved))return;}
   if(sgrab){const moved=sgrabEnd();if(ptrs.size===0)drag=null;if(moved||(was&&was.moved))return;}
   if(grab){const moved=grab.moved;finishGrab();if(ptrs.size===0)drag=null;if(moved||(was&&was.moved))return;}
   if(was&&ptrs.size===0&&!was.moved&&was.btn===1){drag=null;if(DRIVE.on)setDriveCam();return;}
   if(was&&ptrs.size===0&&!was.moved)tap(e.clientX,e.clientY,was.type);if(ptrs.size===0)drag=null;}
-cv.addEventListener('pointerup',endPtr);cv.addEventListener('pointercancel',e=>{ptrs.delete(e.pointerId);if(sgrab&&sgrab.moved){restore(JSON.parse(sgrab.snap));changed(true);}sgrab=null;if(ggrab&&ggrab.moved){restore(JSON.parse(ggrab.snap));changed(true);}ggrab=null;grab=null;paint=null;boxs=null;drag=null;pinch=null;});
+cv.addEventListener('pointerup',endPtr);cv.addEventListener('pointercancel',e=>{ptrs.delete(e.pointerId);if(sgrab&&sgrab.moved){restore(JSON.parse(sgrab.snap));changed(true);}sgrab=null;if(ggrab&&ggrab.moved){restore(JSON.parse(ggrab.snap));changed(true);}ggrab=null;grab=null;paint=null;boxs=null;MSEL.cancel();drag=null;pinch=null;});
 // ホイール（作者の指示 2026-12-22「マウスホイールで視点移動」）：回すと寄る・離れる、押したまま動かすと視点が回る（工房も同じ）、運転中に押して離すだけなら車両の後ろへ戻る
 cv.addEventListener('wheel',e=>{e.preventDefault();camZoom(Math.exp(clamp(e.deltaY*(e.deltaMode?30:1)*(e.ctrlKey?6:1),-240,240)*0.0012*TN.camW));},{passive:false});
 cv.addEventListener('mousedown',e=>{if(e.button===1)e.preventDefault();}); // ブラウザの自動スクロールを出さない
@@ -5858,7 +5861,7 @@ function cenDo(id){if(!editable()){toast('改造は都市の中でだけでき�
    「塗装」「型」では何も動かせない（「型」の範囲選択は「型に保存」だけ）。「最近」は、そこに並んでいる種類の物だけ。足回りは今までどおり足回りの画面で。
    新しい種類の物を選べるようにしたら、振り分け先のタブの名前を返す関数（catItemT・catBsT・catEdgeT・catFxT）に足す ==== */
 const CATG={on:0};
-const catMode=()=>!DRIVE.on&&(editMode==='ext'||editMode==='int');
+const catMode=()=>!window.CATOFF&&!DRIVE.on&&(editMode==='ext'||editMode==='int');
 const catTmpl=()=>catMode()&&palTab[editMode]==='型';
 // いまの大分類に、そのタブが入っているか（T＝{ext:[タブ],int:[タブ]}）
 const catIn=T=>{if(!catMode())return true;const g=grpOf(editMode,palTab[editMode]);return !!g&&(T[editMode]||[]).some(t=>g[1].includes(t));};
