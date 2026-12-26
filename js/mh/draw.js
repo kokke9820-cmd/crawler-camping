@@ -146,7 +146,7 @@ const LINE=[(`#version 300 es\nprecision highp float;in vec3 aP,aN,aT,aC;uniform
   const id=sd+(bt?'b':'');if(G&&!(G.left>0)){G.use=now;LAST.set(id,G);return G;}const g=LAST.get(id);if(g&&!g.dead){g.use=now;return g;}O.pend=!BAD.has(k)&&!(o.dr&&BAD.has(keyOf(L,sd,'d')));return null;}
  // しばらく映っていない人は片付ける
  let gcT=0;const gc=()=>{const t=performance.now();if(t-gcT<4000)return;gcT=t;for(const k in PP){const G=PP[k];if(t-G.use>(k[1]==='d'?15000:45000)&&!(G.left>0)){drop(G);delete PP[k];}}for(const[k,G]of LAST)if(G.dead)LAST.delete(k);/* 表情を足した形に替わった後の、前の形 */const L=new Set(LAST.values());for(let i=OLD.length;i--;)if(!L.has(OLD[i])){drop(OLD[i]);OLD.splice(i,1);}};
- const suited=cr=>{const L=lookOf(cr);return L.suit&&cr.pose!=='sleep'&&crewLow(cr).sp>=.8&&!hmBathOf(cr);};
+ const suited=cr=>!!suOn(cr);/* 着ているかは js/suit.js が決める */
  // 組み終わるまでは描かない（名前や吹き出しの場所だけ決めておく）
  const hide=cr=>{const[x,z]=g2w(cr.px,cr.pz);cr._head=[x,FY+cr.wy+cr.py+(cr.pose==='sleep'?.5:cr.pose==='sit'?1.05:1.7),z];O.hid=(O.hid||0)+1;};
  {const _c=crewParts;crewParts=function(cr,out){if(!O.on||O.fail||suited(cr))return _c.apply(this,arguments);if(HM.st!==2||!HM.b){if(HM.st===3||lookOf(cr).chara)return _c.apply(this,arguments);hmLoad();return hide(cr);}const G=man(cr,O.dbg);if(!G)return O.pend?hide(cr):_c.apply(this,arguments);
@@ -171,7 +171,7 @@ const LINE=[(`#version 300 es\nprecision highp float;in vec3 aP,aN,aT,aC;uniform
    const pd=O.pend;if(G)shot(G,cr,cv);else if(pd)blank(cv);else _s.apply(this,arguments);if(ok||BAD.has(k)||BAD.has(kd))return;if(!sm)note(cv,1);
    if(!cv._mw){const y=HMYAW,t=HMTAB;cv._mw=setInterval(()=>{if(!cv.isConnected&&!cv._mhk||O.fail){clearInterval(cv._mw);cv._mw=0;return;}const kk=keyOf(lookOf(cr),seed(cr),LITE||sm?'l':'f'),k2=keyOf(lookOf(cr),seed(cr),'d'),g=PP[kk]||PP[k2];if(BAD.has(kk)||BAD.has(k2)){clearInterval(cv._mw);cv._mw=0;return;}if(!g){man(cr,o);return;}if(g.left>0){if(!sm)for(let i=0;i<4;i++)step();return;}clearInterval(cv._mw);cv._mw=0;if(cv._mhk){const a=HMYAW,b=HMTAB;HMYAW=y;HMTAB=t;try{hmShot(cr,cv);cv._mhk();}finally{HMYAW=a;HMTAB=b;}}else hmShot(cr,cv);},120);}};}
  // 人の形を読み込んでいる間も、前の絵は出さない
- {const _p=lookPortrait;lookPortrait=function(cv,cr){const r=_p.apply(this,arguments),L=lookOf(cr);if(O.on&&!O.fail&&!L.chara&&!(L.suit&&!HMTAB)&&HM.st<2){blank(cv);note(cv,1);}return r;};}
+ {const _p=lookPortrait;lookPortrait=function(cv,cr){const r=_p.apply(this,arguments),L=lookOf(cr);if(O.on&&!O.fail&&!L.chara&&HM.st<2){blank(cv);note(cv,1);}return r;};}
  // 店員など、車両の外に立つ人を1人描く。M＝置く物の場所、(x,y,z,a)＝その中の場所と向き
  O.folk=(cr,x,y,z,a,M)=>{if(HM.st!==2)return false;const G=man(cr,{shot:1,lo:1});if(!G)return O.pend;try{const R=rig(G),s=R.s,c=Math.cos(a),n=Math.sin(a),q=G.q={s,H:G.H,h:G.H.ht/100,M:new Float32Array([s*c,0,-s*n,0,0,s,0,0,s*n,0,s*c,0,x,y-R.fl*s,z,1])};posed(G,Object.assign({},cr,{pose:'stand',px:0,pz:0,wy:0,py:0}),q,1);q.M=M4.mul(M,q.M);G.i=cr.id|0;light(G,eye,LDC);draw([G],VPm,glc.width,glc.height);}catch(e){console.warn('店の人を描けませんでした',e);O.fail=1;return false;}return true;};
  O.man=man;O.posed=posed;O.place=place;O.PP=PP;O.wq=wq;O.busy=()=>Q.size+wq.length;O.shot=shot;

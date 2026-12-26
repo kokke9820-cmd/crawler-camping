@@ -1,119 +1,88 @@
 'use strict';
-/* ==== パワードスーツ（作者の絵9枚 IMG_1354〜1362） ====
-   2026-12-20 作り直し（作者の指示「画像と作ったモデルを重ねて一切ズレがないようにするまで作り直せ」）：
-   形は、絵の輪郭そのものから起こした部品（1着およそ25個）でできていて、表面には絵の色をそのまま貼る。立ち姿を正面から見ると絵と重なる。
-   形と絵は img/suit の中（〇〇.bin＝点と三角形、〇〇.webp＝貼る絵、〇〇_t0・_t1＝部品の絵の武器あり・なし）。使うときに初めて読む。作る道具は voxel-tools の suit_fit。
-   前が +x、上が +y、絵の右が −z。寸法は m（背の高さ2.2m）。姿勢は、立ち姿から関節のまわりに節を回して作る */
-const PSN={ps_gold:'黄金の機械鎧',ps_steel:'白鋼の鋲鎧',ps_olive:'顔なしの重鎧',ps_rock:'赤い目の岩鎧',ps_sand:'つば兜の砂鎧',ps_psi:'赤眼鏡の灰鎧',ps_mono:'一つ目の赤鎧',ps_scar:'箱肩の赤鎧',ps_hunch:'前かがみの赤鎧'};
-const PSCOL={ps_gold:'#d8a23a',ps_steel:'#8fa3b8',ps_olive:'#9c8f68',ps_rock:'#8a6a5e',ps_sand:'#a8966a',ps_psi:'#85807a',ps_mono:'#c03030',ps_scar:'#d02a34',ps_hunch:'#b83434'};
-// 部品の見出し [名前, 点の始まり, 点の数, 三角形の始まり, 数] と、関節の場所 J
-const PSH={
- ps_gold:{'g':{'faL':[['handL',0,452,0,1968],['faL',452,997,1968,4872]],'h':[['sword',1449,1588,6840,6420],['sword2',3037,240,13260,840]],'hd':[['cap',3277,726,14100,3348],['neck',4003,437,17448,1860]],'uaL':[['paulL',4440,973,19308,4788],['uaL',5413,516,24096,2412]],'to':[['chest',5929,1382,26508,6744],['belly',7311,1162,33252,5532],['pelv',8473,1479,38784,7236],['spine',9952,225,46020,876],['blade',10177,272,46896,1158],['blade2',10449,305,48054,1284],['lumb',10754,172,49338,702],['lumb2',10926,171,50040,696],['hip',11097,155,50736,600],['hip2',11252,207,51336,822],['sheath',11459,499,52158,1926]],'uaR':[['paulR',11958,528,54084,2436],['uaR',12486,366,56520,1572]],'shR':[['kneeR',12852,480,58092,2208],['kmR',13332,563,60300,2712],['shR',13895,985,63012,4920]],'shL':[['kneeL',14880,532,67932,2520],['kmL',15412,670,70452,3276],['shL',16082,1057,73728,5136]],'thR':[['thR',17139,1158,78864,5832]],'thL':[['thL',18297,1091,84696,5460]],'ftR':[['ftR',19388,756,90156,3876]],'ftL':[['ftL',20144,711,94032,3696]],'r':[['rifle',20855,1240,97728,5328]],'faR':[['faR',22095,658,103056,3036]]},'J':{'hipR':[0,1.2298,0.2628],'knR':[-0.0477,0.7463,0.2776],'anR':[-0.1019,0.18,0.2598],'shR':[-0.0109,1.862,0.329],'elR':[-0.0217,1.5365,0.3629],'hipL':[0,1.2515,-0.0956],'knL':[0.0499,0.7581,-0.2224],'anL':[0.1019,0.2594,-0.3871],'shL':[0.0217,1.8764,-0.3538],'elL':[0.1032,1.5635,-0.3659],'hd':[0.0054,1.9776,0.0347],'wa':[0,1.4253,0.0347]},'K':0.0021716,'nv':22753},
- ps_steel:{'g':{'h':[['sword',0,928,0,3660]],'r':[['gunR',928,760,3660,3204],['strap',1688,342,6864,1176]],'faR':[['handR',2030,297,8040,1248],['faR',2327,584,9288,2748]],'l':[['pistol',2911,512,12036,1944]],'hd':[['helm',3423,468,13980,2100]],'uaL':[['paulL',3891,920,16080,4536],['uaL',4811,411,20616,1908],['gap0',5222,254,22524,1080]],'to':[['chest',5476,1268,23604,6192],['cod',6744,684,29796,3204],['band',7428,764,33000,3432],['back',8192,1286,36432,6036],['pelv',9478,1026,42468,5004],['gap1',10504,198,47472,816],['lame2',10702,282,48288,1164],['lame1',10984,278,49452,1158],['shell',11262,800,50610,3912],['plate',12062,265,54522,1152],['hip',12327,195,55674,804],['hip2',12522,205,56478,846]],'uaR':[['paulR',12727,568,57324,2472],['uaR',13295,443,59796,2088]],'faL':[['faL',13738,835,61884,4056],['handL',14573,270,65940,1116]],'shR':[['kneeR',14843,640,67056,2952],['shR',15483,1428,70008,7104]],'shL':[['kneeL',16911,722,77112,3408],['shL',17633,1500,80520,7380]],'thR':[['thR',19133,855,87900,4020]],'thL':[['thL',19988,712,91920,3504]],'ftR':[['ftR',20700,481,95424,2376]],'ftL':[['ftL',21181,536,97800,2664]]},'J':{'hipR':[0,1.1827,0.2339],'knR':[-0.0309,0.865,0.285],'anR':[-0.0997,0.1369,0.2903],'shR':[0,1.8405,0.3313],'elR':[0.0548,1.4198,0.3864],'hipL':[0,1.1827,-0.1559],'knL':[0.0306,0.855,-0.2512],'anL':[0.0997,0.1347,-0.4005],'shL':[0.0195,1.9087,-0.3974],'elL':[0.0524,1.6362,-0.4899],'hd':[0.0731,2.0264,0.0143],'wa':[0,1.4507,0.039]},'K':0.0024363,'nv':21717},
- ps_olive:{'g':{'h':[['sword',0,1126,0,4332]],'faR':[['handR',1126,196,4332,780],['faR',1322,3211,5112,16608]],'r':[['spear',4533,1456,21720,5832]],'uaL':[['paulL',5989,817,27552,3996],['bandL',6806,715,31548,3456],['uaL',7521,723,35004,3348],['gap0',8244,188,38352,756]],'hd':[['hood',8432,452,39108,1944],['visor',8884,360,41052,1524]],'to':[['chest',9244,1318,42576,6408],['cod',10562,632,48984,2916],['belly',11194,1286,51900,6240],['hipL',12480,510,58140,2220],['pelv',12990,1100,60360,5436],['lame3',14090,380,65796,1608],['lame2',14470,351,67404,1470],['lame1',14821,332,68874,1428],['shell',15153,497,70302,2292],['ridge',15650,235,72594,918],['hip',15885,325,73512,1368],['hip2',16210,305,74880,1320]],'uaR':[['paulR',16515,1410,76200,6852]],'faL':[['handL',17925,422,83052,1860],['faL',18347,1039,84912,5136]],'shR':[['kneeR',19386,766,90048,3588],['shR',20152,1201,93636,6024]],'shL':[['kneeL',21353,632,99660,3024],['shL',21985,1767,102684,8724]],'thR':[['thR',23752,931,111408,4512],['gap1',24683,270,115920,1164]],'thL':[['thL',24953,845,117084,4200]],'ftR':[['ftR',25798,429,121284,2124]],'ftL':[['ftL',26227,870,123408,4392]]},'J':{'hipR':[0,1.1658,0.1819],'knR':[0.0073,0.6403,0.2054],'anR':[0.0149,0.0932,0.2527],'shR':[0,1.9077,0.3255],'elR':[0.0359,1.4977,0.417],'hipL':[0,1.1658,-0.225],'knL':[-0.0073,0.6381,-0.2974],'anL':[-0.0149,0.0841,-0.4422],'shL':[0.0174,1.9043,-0.4383],'elL':[0.0536,1.4962,-0.6225],'hd':[0.006,2.0021,-0.0573],'wa':[0,1.3572,-0.0335]},'K':0.0023935,'nv':27097},
- ps_rock:{'g':{'h':[['sword',0,566,0,2220],['scab',566,502,2220,1944],['scab2',1068,502,4164,1836]],'faL':[['handL',1570,524,6000,2328],['faL',2094,1149,8328,5700]],'r':[['blade',3243,942,14028,3984]],'hd':[['helm',4185,1098,18012,5196]],'to':[['collar',5283,1186,23208,5448],['chest',6469,968,28656,4668],['ribs',7437,622,33324,2880],['cod',8059,418,36204,1920],['waist',8477,2114,38124,10668],['gap1',10591,210,48792,864],['gap2',10801,248,49656,1044],['gap3',11049,248,50700,1044],['lame2',11297,356,51744,1500],['lame1',11653,348,53244,1488],['shell',12001,604,54732,2880],['hip',12605,295,57612,1242],['hip2',12900,280,58854,1188]],'uaL':[['paulL',13180,593,60042,2892],['uaL',13773,1011,62934,5052],['gap0',14784,188,67986,756]],'uaR':[['shR0',14972,408,68742,1812],['uaR',15380,475,70554,2172]],'shR':[['shR',15855,1684,72726,8496]],'shL':[['shL',17539,1646,81222,8208]],'thR':[['thR',19185,990,89430,4848]],'thL':[['thL',20175,1102,94278,5532]],'ftR':[['ftR',21277,445,99810,2184]],'ftL':[['ftL',21722,637,101994,3264]],'faR':[['faR',22359,689,105258,3204]]},'J':{'hipR':[0,1.0353,0.1699],'knR':[-0.0708,0.6701,0.1963],'anR':[-0.1769,0.0939,0.273],'shR':[-0.0112,1.7755,0.2826],'elR':[-0.0056,1.4384,0.3717],'hipL':[0,1.0353,-0.2101],'knL':[0.0708,0.6851,-0.2714],'anL':[0.1769,0.1882,-0.3473],'shL':[0.003,1.7947,-0.4333],'elL':[0.0909,1.4485,-0.4872],'hd':[0.0224,1.8792,-0.0533],'wa':[0,1.3036,-0.0089]},'K':0.0022356,'nv':23048},
- ps_sand:{'g':{'h':[['sword',0,1456,0,5880],['strap',1456,678,5880,2976],['bsword',2134,532,8856,1992]],'faL':[['handL',2666,650,10848,2784],['faL',3316,978,13632,4824]],'faR':[['handR',4294,538,18456,2196],['faR',4832,877,20652,4152]],'hd':[['cap',5709,429,24804,2016],['face',6138,340,26820,1596]],'uaL':[['paulL',6478,1745,28416,9168],['uaL',8223,619,37584,3024],['gap0',8842,314,40608,1404]],'uaR':[['paulR',9156,634,42012,2940],['uaR',9790,574,44952,2640]],'to':[['chest',10364,1928,47592,9468],['cod',12292,650,57060,3144],['belt',12942,1594,60204,7488],['pack',14536,592,67692,2640],['gap1',15128,254,70332,1080],['gap2',15382,288,71412,1272],['shell',15670,760,72684,3654],['packb',16430,305,76338,1320],['pouch',16735,182,77658,744],['lame1',16917,353,78402,1482],['hip',17270,326,79884,1338],['hip2',17596,307,81222,1332],['sheath',17903,608,82554,2418]],'shR':[['kneeR',18511,494,84972,2304],['shR',19005,1560,87276,7776],['gap3',20565,220,95052,924]],'shL':[['kneeL',20785,562,95976,2652],['shL',21347,1617,98628,8052]],'thR':[['thR',22964,1009,106680,4848]],'thL':[['thL',23973,960,111528,4764]],'ftR':[['ftR',24933,557,116292,2760]],'ftL':[['ftL',25490,458,119052,2232]]},'J':{'hipR':[0,1.0708,0.209],'knR':[-0.0278,0.6752,0.3206],'anR':[-0.0663,0.1147,0.3021],'shR':[0.0054,1.81,0.3608],'elR':[0.049,1.4361,0.4203],'hipL':[0,1.0708,-0.1611],'knL':[0.0256,0.7039,-0.2463],'anL':[0.0663,0.1332,-0.3712],'shL':[0.0138,1.8299,-0.3772],'elL':[0.0532,1.4999,-0.5012],'hd':[0.0381,1.9536,-0.0086],'wa':[0,1.3974,0.0131]},'K':0.0021773,'nv':25948},
- ps_psi:{'g':{'h':[['sword',0,624,0,2484],['scab',624,470,2484,1824]],'faL':[['handL',1094,502,4308,2196],['faL',1596,1250,6504,6276]],'hd':[['mask',2846,744,12780,3408]],'to':[['antenna',3590,268,16188,924],['hood',3858,556,17112,2388],['chest',4414,1152,19500,5412],['buckle',5566,168,24912,636],['ribs',5734,1374,25548,6648],['belt',7108,946,32196,4344],['cod',8054,506,36540,2376],['pelv',8560,906,38916,4296],['gap0',9466,208,43212,852],['lame2',9674,342,44064,1434],['lame1',10016,382,45498,1638],['shell',10398,614,47136,2886],['packb',11012,314,50022,1392],['hose',11326,20,51414,60],['hose2',11346,0,51474,0],['hip',11346,206,51474,852],['hip2',11552,206,52326,852]],'uaL':[['paulL',11758,887,53178,4452],['uaL',12645,489,57630,2376],['gap1',13134,210,60006,864]],'uaR':[['paulR',13344,369,60870,1632],['uaR',13713,282,62502,1248]],'r':[['gun',13995,736,63750,3012]],'faR':[['handR',14731,320,66762,1380],['faR',15051,639,68142,3012]],'shR':[['kneeR',15690,364,71154,1644],['shR',16054,1563,72798,7860]],'shL':[['kneeL',17617,402,80658,1872],['shL',18019,1621,82530,8064]],'thR':[['thR',19640,952,90594,4584]],'thL':[['thL',20592,1109,95178,5460]],'ftR':[['ftR',21701,521,100638,2568]],'ftL':[['ftL',22222,641,103206,3228]]},'J':{'hipR':[0,1.0582,0.2263],'knR':[-0.0623,0.5537,0.3502],'anR':[-0.1187,0.0821,0.3557],'shR':[-0.0059,1.8373,0.3447],'elR':[0.0177,1.4807,0.4245],'hipL':[0,1.0582,-0.1744],'knL':[0.0608,0.5726,-0.2641],'anL':[0.1187,0.1258,-0.3736],'shL':[0.0149,1.833,-0.3849],'elL':[0.1018,1.4946,-0.5128],'hd':[0.0825,2.0263,-0.0092],'wa':[0,1.3883,0.0377]},'K':0.0023572,'nv':22863},
- ps_mono:{'g':{'h':[['sword',0,2756,0,12384],['cord',2756,312,12384,1092]],'hd':[['head',3068,962,13476,4524]],'uaL':[['paulL',4030,916,18000,4476],['uaL',4946,1905,22476,9096]],'uaR':[['paulR',6851,595,31572,2664],['uaR',7446,622,34236,2928]],'to':[['chest',8068,1166,37164,5676],['buckle',9234,256,42840,1044],['strap',9490,404,43884,1632],['cod',9894,874,45516,4296],['belt',10768,968,49812,4560],['back',11736,1802,54372,9024],['pelv',13538,3108,63396,16212],['strapb',16646,351,79608,1470],['shell',16997,743,81078,3606],['rib',17740,242,84684,1050],['rib2',17982,241,85734,1044],['mid',18223,248,86778,1014],['hip',18471,503,87792,2328]],'faL':[['handL',18974,364,90120,1524],['faL',19338,1124,91644,5484]],'r':[['gun',20462,824,97128,3288]],'faR':[['faR',21286,1119,100416,5424]],'shR':[['greR',22405,1340,105840,6648],['calfR',23745,1205,112488,5928]],'shL':[['greL',24950,1625,118416,8148]],'thR':[['thR',26575,569,126564,2640],['thRb',27144,583,129204,2760]],'thL':[['thL',27727,618,131964,2988],['thLb',28345,858,134952,4236]],'ftR':[['ftR',29203,638,139188,3084]],'ftL':[['ftL',29841,509,142272,2640]]},'J':{'hipR':[0,1.0314,0.2304],'knR':[-0.0076,0.6609,0.2527],'anR':[-0.0179,0.1569,0.2973],'shR':[0,1.7922,0.3608],'elR':[0.0326,1.3977,0.3895],'hipL':[0,1.0314,-0.2043],'knL':[0.0066,0.7061,-0.2473],'anL':[0.0179,0.1453,-0.3978],'shL':[0.0272,1.7863,-0.4182],'elL':[0.0679,1.4793,-0.4768],'hd':[0.0435,1.9113,-0.0086],'wa':[0,1.4227,0.0348]},'K':0.0021737,'nv':30350},
- ps_scar:{'g':{'h':[['sword',0,1252,0,4896]],'hd':[['hat',1252,438,4896,1980],['face',1690,440,6876,1944]],'to':[['buckle',2130,218,8820,888],['cod',2348,664,9708,3144],['chest',3012,1912,12852,9600],['belt',4924,1066,22452,5172],['pack',5990,2206,27624,10692],['pelv',8196,647,38316,3036],['shell',8843,810,41352,3954],['packb',9653,411,45306,1902],['tank',10064,264,47208,1092],['tank2',10328,289,48300,1206],['hip',10617,409,49506,1836]],'uaR':[['paulR',11026,632,51342,2880],['uaR',11658,457,54222,2148],['shR',12115,364,56370,1632]],'uaL':[['paulL',12479,901,58002,4332],['uaL',13380,1106,62334,5508]],'faR':[['plR',14486,835,67842,3960],['handR',15321,534,71802,2364],['inR',15855,738,74166,3552]],'faL':[['plL',16593,1317,77718,6528],['handL',17910,702,84246,3060],['inL',18612,424,87306,2004]],'thR':[['boxR',19036,564,89310,2616],['thR',19600,929,91926,4512]],'thL':[['boxL',20529,710,96438,3348],['thL',21239,1002,99786,5040]],'shR':[['kneeR',22241,498,104826,2292],['greR',22739,1355,107118,6720],['calfR',24094,1128,113838,5424]],'shL':[['kneeL',25222,592,119262,2808],['greL',25814,3135,122070,16440]],'ftR':[['bootR',28949,660,138510,3396]],'ftL':[['bootL',29609,545,141906,2832]]},'J':{'hipR':[0,1.1559,0.2253],'knR':[-0.0192,0.7783,0.2973],'anR':[-0.0504,0.1561,0.3237],'shR':[-0.0078,1.932,0.4492],'elR':[0.0293,1.5748,0.4678],'hipL':[0,1.1559,-0.1971],'knL':[0.0199,0.7592,-0.2427],'anL':[0.0504,0.1612,-0.3678],'shL':[0.0176,1.9264,-0.4063],'elL':[0.042,1.5732,-0.473],'hd':[0.1056,1.8615,0.0364],'wa':[0,1.3906,0.0375]},'K':0.0023468,'nv':30154},
- ps_hunch:{'g':{'h':[['sword',0,3486,0,16692]],'hd':[['head',3486,562,16692,2532]],'to':[['collar',4048,1187,19224,5532],['hump',5235,754,24756,3324],['chest',5989,1162,28080,5628],['cod',7151,724,33708,3336],['side',7875,424,37044,1776],['core',8299,1900,38820,9648],['pelv',10199,2133,48468,10848],['gap0',12332,220,59316,924],['hip',12552,260,60240,1068],['hip2',12812,238,61308,990],['l5',13050,320,62298,1374],['l4',13370,381,63672,1668],['l3',13751,384,65340,1686],['l2',14135,334,67026,1440],['l1',14469,440,68466,1968]],'uaL':[['paulL',14909,808,70434,3876],['bandL',15717,1039,74310,5244],['uaL',16756,680,79554,3228]],'uaR':[['paulR',17436,683,82782,3084],['uaR',18119,407,85866,1788]],'r':[['gun',18526,1222,87654,5124]],'faR':[['stock',19748,281,92778,1212],['handR',20029,364,93990,1548]],'faL':[['handL',20393,347,95538,1404],['faL',20740,1041,96942,5076],['cuffL',21781,473,102018,2148]],'shR':[['kneeR',22254,556,104166,2568],['shR',22810,1257,106734,6288]],'shL':[['kneeL',24067,736,113022,3504],['shL',24803,1604,116526,8016],['gap1',26407,236,124542,1008]],'thR':[['thR',26643,571,125550,2700]],'thL':[['thL',27214,724,128250,3552]],'ftR':[['ftR',27938,461,131802,2352]],'ftL':[['ftL',28399,365,134154,1752]]},'J':{'hipR':[0,1.1235,0.1996],'knR':[-0.1607,0.6886,0.2088],'anR':[-0.3481,0.1326,0.2961],'shR':[0,1.7732,0.2924],'elR':[0.0348,1.3757,0.3469],'hipL':[0,1.1003,-0.1949],'knL':[0.135,0.6755,-0.2766],'anL':[0.3481,0.0746,-0.3634],'shL':[0.0387,1.7655,-0.514],'elL':[0.0445,1.352,-0.6277],'hd':[0.0812,1.9156,-0.0544],'wa':[0,1.3323,-0.0093]},'K':0.0023206,'nv':28764}};
-const PSVER='20261220r',PSTW=1024,PSTH=2048,PSUNIT=7;
-const PSA={};// 読みこんだ着 {st:1 読みこみ中・2 使える・3 失敗, P:{節:[部品]}, L:絵の番号}
-const PSLAY=[];let PSTEX=null;
-// 灰色の2着は、塗ると鎧の全部の色が変わる（ほかは色の付いた所だけ）
-const PSGREY={ps_steel:1,ps_psi:1},PSKEEP=/belt|waist|neck|pelv|buckle|uaR|uaL|strap|side|core/;
-function psTex(){ // 使っている着の絵を重ねた1枚（番号で選ぶ）
-  if(!gl)return;if(PSTEX)gl.deleteTexture(PSTEX);PSTEX=gl.createTexture();gl.activeTexture(gl.TEXTURE0+PSUNIT);gl.bindTexture(gl.TEXTURE_2D_ARRAY,PSTEX);
-  gl.texStorage3D(gl.TEXTURE_2D_ARRAY,4,gl.RGBA8,PSTW,PSTH,PSLAY.length);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.pixelStorei(gl.UNPACK_ALIGNMENT,4);
-  PSLAY.forEach((im,i)=>gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,i,PSTW,PSTH,1,gl.RGBA,gl.UNSIGNED_BYTE,im));gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
-  for(const [k,v] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D_ARRAY,k,v);
-  const an=gl.getExtension('EXT_texture_filter_anisotropic');if(an)gl.texParameteri(gl.TEXTURE_2D_ARRAY,an.TEXTURE_MAX_ANISOTROPY_EXT,4);gl.activeTexture(gl.TEXTURE0);}
-function psBuild(id,buf,im){const a=PSA[id],H=PSH[id],I=new Int16Array(buf,0,H.nv*5),U=new Uint16Array(buf,0,H.nv*5),X=new Uint16Array(buf.slice(H.nv*10));
-  const cv=document.createElement('canvas');cv.width=PSTW;cv.height=PSTH;const g=cv.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0);const D=g.getImageData(0,0,PSTW,PSTH).data;
-  PSLAY.push(im);a.L=PSLAY.length-1;psTex();a.P={};
-  for(const k in H.g)a.P[k]=H.g[k].map(([nm,v0,nv,i0,ni])=>{const F=[],V=[];for(let i=0;i<nv;i++){const o=(v0+i)*5;V.push([I[o]/1e4,I[o+1]/1e4,I[o+2]/1e4]);}
-    for(let i=i0;i<i0+ni;i+=3){const A=X[i],B=X[i+1],C=X[i+2],p=V[A],q=V[B],r=V[C],n0=[(q[1]-p[1])*(r[2]-p[2])-(q[2]-p[2])*(r[1]-p[1]),(q[2]-p[2])*(r[0]-p[0])-(q[0]-p[0])*(r[2]-p[2]),(q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0])],l=Math.hypot(...n0);if(l<1e-9)continue;const n=n0.map(v=>v/l);
-      const uv=[];for(const w of[A,B,C]){const o=(v0+w)*5;uv.push(U[o+3]/30/PSTW,U[o+4]/30/PSTH);}
-      const c=[0,0,0];for(const [x,y,z] of[[.34,.33,.33],[.6,.2,.2],[.2,.6,.2],[.2,.2,.6]]){const t=((uv[1]*x+uv[3]*y+uv[5]*z)*PSTH|0)*PSTW+((uv[0]*x+uv[2]*y+uv[4]*z)*PSTW|0);for(let m=0;m<3;m++)c[m]+=D[t*4+m]/4;}
-      F.push({v:[p,q,r],n,c,s:shadeOf(n),fc:[(p[0]+q[0]+r[0])/3,(p[1]+q[1]+r[1])/3,(p[2]+q[2]+r[2])/3],uv,noInk:1});}
-    let x=0,y=0,z=0;for(const v of V){x+=v[0];y+=v[1];z+=v[2];}return{cx:x/nv,cy:y/nv,cz:z/nv,faces:F,sm:1,tex:a.L,ga:PSGREY[id]&&!psGear(k)&&!PSKEEP.test(nm)?1:0};});
-  a.st=2;}
-function psLoad(id){let a=PSA[id];if(a&&a.st!==3)return a;a=PSA[id]={st:1,P:{}};const b='img/suit/'+id,q='?v='+PSVER;
-  Promise.all([fetch(b+'.bin'+q).then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer();}),new Promise((ok,ng)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=()=>ng(new Error('絵'));im.src=b+'.webp'+q;})])
-    .then(([buf,im])=>{psBuild(id,buf,im);for(const k in PSMESH)if(k.startsWith(id))delete PSMESH[k];try{if(items.some(o=>o.t===id)){buildVehicle();markGL();}}catch(e){console.warn(e);}})
-    .catch(e=>{console.warn('スーツの形を読めませんでした',id,e);a.st=3;a.t=Date.now();});return a;}
-const psGear=g=>g==='r'||g==='l'||g==='h';
-const PSMESH={};
-// 読みこみが終わるまでの仮の姿（灰色の人の形の箱）
-const PSTMP=id=>{const c=hx(PSCOL[id]),B=(...q)=>{const p=boxPart(...q,c);return p;};return{to:[B(-.16,.95,-.3,.16,1.75,.3)],hd:[B(-.14,1.78,-.14,.14,2.1,.14)],thR:[B(-.12,0,.06,.12,.95,.26)],thL:[B(-.12,0,-.26,.12,.95,-.06)],uaR:[B(-.1,.85,.32,.1,1.65,.5)],uaL:[B(-.1,.85,-.5,.1,1.65,-.32)]};};
-function psParts(id,g){const a=PSA[id];if(!a||a.st===3&&Date.now()-a.t>8000)psLoad(id);const b=PSA[id];if(b.st===2)return b.P[g]||[];return(b.tmp||(b.tmp=PSTMP(id)))[g]||[];}
-function psMesh(id,g){const k=id+g;if(PSMESH[k]===undefined){const P=psParts(id,g);if(PSA[id].st!==2)return P.length?(PSA[id]['m'+g]||(PSA[id]['m'+g]=fillMesh(mkMesh(),P,{}))):null;PSMESH[k]=P.length?fillMesh(mkMesh(),P,{}):null;}return PSMESH[k];}
-const psSc=(q,y,z)=>{const m=M4.id();m[0]=q;m[5]=y||q;m[10]=z||q;return m;};
-const psRz=a=>axisRot([0,0,1],a),psRx=a=>axisRot([1,0,0],a),psX=(...A)=>A.reduce((a,b)=>M4.mul(a,b));
-const psAt=(p,R)=>psX(M4.tr(...p),R,M4.tr(-p[0],-p[1],-p[2]));// 点 p を軸に回す
-const psPt=(m,v)=>[m[0]*v[0]+m[4]*v[1]+m[8]*v[2]+m[12],m[1]*v[0]+m[5]*v[1]+m[9]*v[2]+m[13],m[2]*v[0]+m[6]*v[1]+m[10]*v[2]+m[14]];
-/* 節ごとの行列の一覧 [節, 行列]。p＝{kind:'stand'（立つ＝絵の姿そのまま）|'walk'|'sit'|'work'|'ready'（構える）|'kneel'（片ひざ）, ph}。O.hip＝腰の高さ */
-function psPose(id,p){p=p||{};const H=PSH[id],J=H.J,k=p.kind||'stand',ph=p.ph||0,O=[],I=M4.id(),G=Object.keys(H.g);O.hip=(J.hipR[1]+J.hipL[1])/2;
-  if(k==='stand'){for(const g of G)O.push([g,I]);return O;}
-  const ag=(a,b)=>Math.atan2(b[0]-a[0],a[1]-b[1]),az=(a,b)=>Math.atan2(b[2]-a[2],a[1]-b[1]),sw=Math.sin(ph),M={};let up=-9;
+/* ==== パワードスーツ11着（作者の絵11枚。2026-12-26） ====
+   人が着る装備。形は img/suit/sNN.bin（近く用 約45,000面と、遠く用 約12,000面。gzip）、選ぶ絵は sNN.webp（背景なしの正面）。使うときに初めて読む。
+   作る道具は voxel-tools の suit_body（game/exp.js が書き出す）。元の形の中の場所：着る人の左が +X、上が +Y、前が +Z、1単位＝2.5mm。ゲームは前が +x、右が +z（m）。
+   体の節（腰・胸・頭・腕・手・脚・足）ごとに分けてあり、節を行列で回して歩く・座る・作業する。人の体は描かない（鎧と中の機械が全身をおおうため）。
+   色は16の部位ごとに変えられる。筆の線・くぼみの影・ふちの線は、描くときに計算で付ける（GL_SU）。描き方は人と同じく専用の物（PU）で、車両の描き方は重くしない。
+   だれが持って着るか・性能・値段・外の行動は js/suit-gear.js */
+const SUVER='20261226b',SUU=.0025,SUCOL='#c8ad7f';
+const SUPART=['かぶと','面','目とレンズ','肩当て','胸','背中','前後の垂れ','もも当て','すね当て','前腕','手','足','中の機械','鋲','中の布と管','金具'];
+const SUBN=['hp','to','hd','ua','fa','ha','th','sh','ft'];
+/* ---- 描き方 ---- */
+const VS_SU=`#version 300 es
+layout(location=0)in vec3 aP;layout(location=1)in vec3 aN;layout(location=2)in vec2 aU;layout(location=3)in vec4 aE;
+uniform mat4 uVP,uModel;out vec3 vCol,vWorld,vNor,vLoc,vSP;out float vKind,vHole;out vec2 vTx,vSU,vSE;flat out ivec2 vSI;out vec4 vHum;
+void main(){vec4 w=uModel*vec4(aP,1.);vWorld=w.xyz;vNor=mat3(uModel)*aN;vSP=aP/32.;vLoc=vSP*.0025;vSU=aU/8.;vSE=vec2(aE.x*.25,aE.y/255.);int k=int(aE.z+.5);vSI=ivec2(k&15,k>>4);
+ vCol=vec3(.5);vKind=(k>>4&2)>0?.07:.03;vHole=0.;vTx=vec2(0.);vHum=vec4(0.,0.,0.,-9.);gl_Position=uVP*w;}`;
+const GL_SU=`
+in vec3 vSP;in vec2 vSU,vSE;flat in ivec2 vSI;uniform vec3 uSuC[16];
+float suH(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+// 短い筆の線。u は面の上の長さ
+float suS(vec2 u,vec2 cell,float den,float len,float wd,float tilt,float seed,float px){float v=0.;vec2 i0=floor(u/cell);for(int a=-1;a<=1;a++)for(int b=-1;b<=1;b++){vec2 i=i0+vec2(a,b);if(suH(i+seed)>den)continue;vec2 d=u-(i+.5+(vec2(suH(i+seed+3.1),suH(i+seed+7.7))-.5)*.9)*cell;float an=tilt+(suH(i+seed+1.7)-.5)*1.1,L=len*(.5+.9*suH(i+seed+5.3));vec2 t=vec2(sin(an),cos(an));float s=dot(d,t),w=wd*(1.-.65*abs(s)/L);v=max(v,smoothstep(w+px*.7,max(w-px*.5,0.),abs(dot(d,vec2(t.y,-t.x))))*step(abs(s),L));}return v;}
+vec3 suA(inout vec3 n){int ci=vSI.x,fl=vSI.y;bool dk=(fl&1)>0,gs=(fl&2)>0,rc=(fl&8)>0;float px=max(length(dFdx(vSP)),length(dFdy(vSP))),e=vSE.x,ao=vSE.y,id=float(ci)*3.7;
+ vec3 b=uSuC[ci];float nz=vn(vSP*.05)*.6+vn(vSP*.13+7.)*.4,nf=vn(vSP*.34+3.);
+ // 打ち出しの、ゆるい凹凸
+ if(!gs&&px<3.){float h=(nf*.7+vn(vSP*.8)*.3)*(ci==13?.5:1.);vec3 X=dFdx(vWorld),Y=dFdy(vWorld),R1=cross(Y,n),R2=cross(n,X);float D=dot(X,R1);vec3 g=sign(D)*(dFdx(h)*R1+dFdy(h)*R2);n=normalize(abs(D)*n-g*.0042*(1.-smoothstep(1.2,3.,px)));}
+ vec3 a=b*(.90+.18*nz)*(.97+.06*nf);
+ // すり切れて明るいふちと、くぼみにたまった影
+ if(!rc&&!dk&&!gs)a=mix(a,min(b*1.22+.03,1.),(1.-smoothstep(1.4,4.6+px,e))*(.30+.35*nf));
+ a*=mix(vec3(1.),vec3(.40,.37,.36),smoothstep(.90,.35,ao));a=mix(a,vec3(.13,.115,.105),smoothstep(.42,.10,ao+(nf-.5)*.12)*.8);
+ if(gs){a=b*mix(.34,.75,clamp(n.y*.5+.5,0.,1.));}
+ if(dk)a*=gs?.26:.44;if(rc)a*=.55;
+ if(!gs&&!dk){float ha=0.,sf=1.-smoothstep(.45,1.5,px),oc=smoothstep(.95,.55,ao);vec2 u=vSU;
+  if(sf>.01){if(ci==12)ha=suS(u,vec2(8.,9.),.2+.3*oc,2.6,.36,.2,id,px);else if(ci!=13){float cl=smoothstep(.46,.66,vn(vec3(u*.035,id)));ha=suS(u,vec2(9.,12.),.03+.45*cl+.35*oc,3.4,.5,.25,id,px);ha=max(ha,smoothstep(px*.9+.35,0.,abs(e-7.8-1.6*(vn(vec3(u*.12,id))-.5)))*step(.4,vn(vec3(u*.09,id+3.)))*.75);}}
+  a=mix(a,vec3(.17,.15,.13),ha*.8*sf);a*=1.-.07*(1.-sf)*(ci==13?0.:1.);
+  // 部品のふちの墨の線
+  float w=max(1.1,px*.75);if(!rc&&ci!=13)a=mix(a,vec3(.10,.085,.075),(1.-smoothstep(w*.55,w*1.25,e))*min(1.,1.6/max(px,.01))*.9);}
+ return a;}`;
+const FS_SU=fsKind(FS_MAIN,'SUIT').replace('//@MTL_F',()=>GL_SU).replace(/#ifdef K_LAND\n    c=a\*sh\*uLight;/,m=>'#ifdef K_SUIT\n    a=suA(n);sh=.56+.44*max(0.,dot(n,uLD));\n#endif\n'+m);
+let suPre=0;
+function suReady(){if(PU)return true;if(!gl)return false;if(!suPre){suPre=1;glPre(VS_SU,FS_SU,null,1);}const p=GLPRE.get(VS_SU+FS_SU);if(!p||glWait(p))return false;PU=mkProg(VS_SU,FS_SU);if(LAND.s)ldSmp(PU);gl.useProgram(PM.p);return false;}
+/* ---- 形 ---- */
+const SUA={};// 読みこんだ着 {st:1 読みこみ中・2 使える・3 失敗, L:[近く用,遠く用], J}
+async function suRead(k){const r=await fetch(`img/suit/s${String(k).padStart(2,'0')}.bin?v=${SUVER}`);if(!r.ok)throw new Error(r.status);return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();}
+function suMake(k,B){const n0=new Uint32Array(B,0,1)[0],H=JSON.parse(new TextDecoder().decode(new Uint8Array(B,4,n0)));let o=4+n0;const tk=(T,n)=>{const a=new T(B,o,n);o+=Math.ceil(a.byteLength/4)*4;return a;};
+  const S=SUA[k],J={};let lo=1e9;
+  S.L=H.L.map(({nv,ni,seg})=>{const P=tk(Int16Array,nv*3),U=tk(Int16Array,nv*2),X=tk(Int32Array,ni),N=tk(Int8Array,nv*3),E=tk(Uint8Array,nv*4),D=new ArrayBuffer(nv*20),s=new Int16Array(D),b=new Int8Array(D),u=new Uint8Array(D);
+    for(let q=0;q<3;q++)for(let i=0,p=0;i<nv;i++){s[i*10+q]=p=(p+P[q*nv+i])<<16>>16;b[i*20+8+q]=N[q*nv+i];}for(let q=0;q<2;q++)for(let i=0,p=0;i<nv;i++)s[i*10+6+q]=p=(p+U[q*nv+i])<<16>>16;for(let q=0;q<4;q++)for(let i=0,p=0;i<nv;i++)u[i*20+16+q]=p=(p+E[q*nv+i])&255;
+    const I=nv>65535?new Uint32Array(ni):new Uint16Array(ni);for(let i=0,p=0;i<ni;i++)I[i]=p+=X[i];
+    for(const [g,a,n] of seg)if((g&15)===8)for(let i=a;i<a+n;i++)lo=Math.min(lo,s[I[i]*10+1]);
+    const v=gl.createVertexArray();gl.bindVertexArray(v);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,D,gl.STATIC_DRAW);[[0,3,gl.SHORT,0],[1,3,gl.BYTE,8],[2,2,gl.SHORT,12],[3,4,gl.UNSIGNED_BYTE,16]].forEach(([l,n,t,f])=>{gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,n,t,false,20,f);});
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,I,gl.STATIC_DRAW);gl.bindVertexArray(null);return{v,t:nv>65535?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT,b:nv>65535?4:2,seg:seg.map(([g,a,n])=>[SUBN[g&15]+((g&15)<3?'':g>15?'R':'L'),a,n]),ni};});
+  S.y0=lo/32;const P=(p,e)=>[p[2]*SUU,(p[1]-S.y0)*SUU,(e==='L'?-1:1)*p[0]*SUU],K=H.J;for(const e of['L','R'])for(const [a,b] of[['hip','hip'],['kn','knee'],['an','ankle'],['sh','shoulder'],['el','elbow'],['wr','wrist']])J[a+e]=P(K[b],e);
+  J.wa=P([0,K.hip[1]+55,K.hip[2]],'R');J.hd=P([0,K.shoulder[1]+22,K.shoulder[2]],'R');S.J=J;
+  const c=SUU/32;S.M=new Float32Array([0,0,-c,0, 0,c,0,0, c,0,0,0, 0,-S.y0*SUU,0,1]);S.st=2;}
+function suLoad(k){let a=SUA[k];if(a&&!(a.st===3&&Date.now()-a.t>8000))return a;a=SUA[k]={st:1};suRead(k).then(B=>suMake(k,B)).catch(e=>{console.warn('スーツの形を読めませんでした',k,e);a.st=3;a.t=Date.now();});return a;}
+const suGot=k=>suReady()&suLoad(k).st===2&&!!PU;
+/* ---- 姿勢 ---- */
+const suX=(...A)=>A.reduce((a,b)=>M4.mul(a,b)),suRz=a=>axisRot([0,0,1],a),suRx=a=>axisRot([1,0,0],a),suAt=(p,R)=>suX(M4.tr(...p),R,M4.tr(-p[0],-p[1],-p[2])); // 点 p を軸に回す
+const suPt=(m,v)=>[m[0]*v[0]+m[4]*v[1]+m[8]*v[2]+m[12],m[1]*v[0]+m[5]*v[1]+m[9]*v[2]+m[13],m[2]*v[0]+m[6]*v[1]+m[10]*v[2]+m[14]];
+const suSc=q=>{const m=M4.id();m[0]=m[5]=m[10]=q;return m;};
+/* 節ごとの行列 {節:行列}。p＝{kind:'stand'（絵の姿そのまま）|'walk'|'sit'|'work'|'ready'（身構える）|'kneel'（片ひざ）|'dig'（つるはし）, ph}。hip＝腰の高さ */
+function suPose(k,p){p=p||{};const J=SUA[k].J,kd=p.kind||'stand',ph=p.ph||0,I=M4.id(),M={};M.hip=(J.hipR[1]+J.hipL[1])/2;if(kd==='stand'){M.all=I;return M;}
+  const ag=(a,b)=>Math.atan2(b[0]-a[0],a[1]-b[1]),az=(a,b)=>Math.atan2(b[2]-a[2],a[1]-b[1]),sw=Math.sin(ph);let up=-9;
   for(const e of['R','L']){const s=e==='R'?-1:1,hp=J['hip'+e],kn=J['kn'+e],an=J['an'+e],h0=ag(hp,kn),g0=ag(kn,an),z0=az(hp,kn),sd=e==='R'?1:-1;let h,q,sp=.07,fp=0;
-    if(k==='walk'){h=s*sw*.45+.06;q=-.16-.55*Math.max(0,Math.cos(ph+(s>0?0:Math.PI)));}else if(k==='sit'){h=1.5;q=-1.5;sp=.14;}else if(k==='kneel'){h=s>0?1.4:-.1;q=s>0?-1.4:-1.42;sp=.1;if(s<0)fp=-.75;}else if(k==='ready'){h=s>0?.5:-.22;q=s>0?-.55:-.25;sp=.2;}else{h=h0;q=g0-h0;sp=z0*sd;}
-    const T=psAt(hp,psX(psRx(-(sp*sd-z0)),psRz(h-h0))),S=psX(T,psAt(kn,psRz(q+h0-g0))),F=psX(S,psAt(an,psRz(-(h+q-g0)+fp)));M['th'+e]=T;M['sh'+e]=S;M['ft'+e]=F;
-    up=Math.max(up,k==='kneel'&&s<0?.13-psPt(S,kn)[1]:an[1]-psPt(F,an)[1]);}
-  const B=M4.tr(0,k==='work'?0:up,0),ln=k==='ready'?.1:k==='walk'?.05:0,TO=psX(B,psAt(J.wa,psRz(-ln)));for(const n in M)M[n]=psX(B,M[n]);M.to=M.h=TO;M.hd=psX(TO,psAt(J.hd,psRz(ln*.8)));
-  for(const e of['R','L']){const s=e==='R'?-1:1,sd=e==='R'?1:-1,sh=J['sh'+e],el=J['el'+e],wr=[el[0]+.05,el[1]-.4,el[2]],s0=ag(sh,el),f0=ag(el,wr),a0=az(sh,el)*sd;let a,l,ab;
-    if(k==='walk'){a=-s*sw*.4;l=.4;ab=.25;}else if(k==='sit'){a=.4;l=1;ab=.2;}else if(k==='work'){a=.5+.08*Math.sin(ph+(s>0?1:0));l=1;ab=.16;}else if(k==='ready'){a=s<0?.45:.2;l=s<0?1:.6;ab=.25;}else{a=s>0?.6:.1;l=s>0?.9:.35;ab=.2;}
-    const A=psX(TO,psAt(sh,psX(psRx(-(ab-a0)*sd),psRz(a-s0)))),F=psX(A,psAt(el,psRz(l+s0-f0)));M['ua'+e]=A;M['fa'+e]=F;M[e==='R'?'r':'l']=F;}
-  for(const g of G)O.push([g,M[g]||TO]);O.hip+=B[13];return O;}
-/* ---- 車両に置くスーツ ---- */
-// 部品の組を行列で動かした写し
-function psMove(P,m,id,out){const p3=v=>psPt(m,v),n3=v=>norm([m[0]*v[0]+m[4]*v[1]+m[8]*v[2],m[1]*v[0]+m[5]*v[1]+m[9]*v[2],m[2]*v[0]+m[6]*v[1]+m[10]*v[2]]);
-  for(const p of P){const c=p3([p.cx,p.cy,p.cz]),W=new Map(),w=v=>{let q=W.get(v);if(!q)W.set(v,q=p3(v));return q;};out.push(Object.assign({},p,{item:id,cx:c[0],cy:c[1],cz:c[2],faces:p.faces.map(f=>{const n=n3(f.n);return Object.assign({},f,{v:f.v.map(w),n,s:shadeOf(n),fc:p3(f.fc)});})}));}}
-// 左右を裏返したときは、絵の貼り方の順番も裏返す
-{const _m=mirParts;mirParts=function(A){const r=_m.apply(this,arguments);for(const p of A)if(p.tex!=null)for(const f of p.faces)if(f.uv)f.uv=[f.uv[4],f.uv[5],f.uv[2],f.uv[3],f.uv[0],f.uv[1]];return r;};}
-// 塗装：絵の線と陰は残して、色だけを変える。模様は面ごとに色を選ぶ
-{const _a=paintApply;paintApply=function(P,v,opt){if(!v||!P||!P.some(p=>p&&p.tex!=null))return _a.apply(this,arguments);const S=P.filter(p=>p&&p.tex!=null),R=P.filter(p=>!p||p.tex==null);if(R.length)_a.call(this,R,v,opt);
-  const h=ptHex(v);if(!h)return;const c0=hx(h),ob=typeof v==='object';for(const p of S)for(const f of p.faces)f.tp=c0;
-  if(ob&&v.p&&v.p!=='solid'&&v.c){const Q=S.map(p=>({faces:p.faces.map(f=>({v:f.v,n:f.n,pk:1,c:c0,fc:f.fc}))}));patOver(Q,v);S.forEach((p,i)=>{if(Q[i].faces.length===p.faces.length)p.faces.forEach((f,j)=>f.tp=Q[i].faces[j].c);});}
-  for(const p of S){for(const f of p.faces){const mx=Math.max(...f.c),l=lumA(f.c)/255;if(p.ga||(mx>40&&(mx-Math.min(...f.c))/mx>.17))f.c=f.tp.map(x=>clamp(x*Math.min(l/.4,1.7),0,255));}if(ob&&v.d)p.dirt=v.d;}};}
-const PSPOSE={stand:'立つ',ready:'構える',kneel:'片ひざ'};
-for(const k in PSN)ITEMS[k]={name:PSN[k],cat:'設備',ext:1,w:1,d:1,col:PSCOL[k],wt:0.4,pw:0,cf:0,special:'suit',suit:1};
-{const _s=specialParts;specialParts=function(it,base,out){if(!ITEMS[it.t].suit)return _s.apply(this,arguments);const [fw,fd]=fp(it),w0=g2w(it.i,it.j),B=psX(M4.tr(w0[0]+fw/2,base,w0[1]+fd/2),axisRot([0,1,0],-(it.r||0)*Math.PI/2));
-  for(const [g,m] of psPose(it.t,{kind:PSPOSE[it.sp]?it.sp:'stand'}))if(!(it.nw&&psGear(g)))psMove(psParts(it.t,g),M4.mul(B,m),it.id,out);};}
-// 外に置くときは「装備」、車内では「設備」の部品の列に、見出しを付けて並べる
-{const _o=EXTTABS['装備'];EXTTABS['装備']=function(){const h=_o.apply(this,arguments),i=h.indexOf('<button class="it" data-tool="ps_gold"');return i>0?h.slice(0,i)+SEP('パワードスーツ')+h.slice(i):h;};}
-// 姿勢と武器：置く前（PRE）と、選んだスーツの小窓。左右対称の相手も一緒に変わる
-const psRow=(at,o)=>`<div class="ahd">姿勢</div>`+Object.keys(PSPOSE).map(k=>`<button class="it${(o.sp||'stand')===k?' on':''}" data-psu="${at}:sp:${k}">${PSPOSE[k]}</button>`).join('')+`<button class="it" data-psu="${at}:sp:stand"><div style="font-size:15px;line-height:18px;margin-bottom:1px">↺</div>最初に<small>立つ</small></button>`
-  +`<div class="ahd">武器</div><button class="it${o.nw?'':' on'}" data-psu="${at}:nw:0">武器あり</button><button class="it${o.nw?' on':''}" data-psu="${at}:nw:1">武器なし</button><button class="it" data-psu="${at}:nw:0"><div style="font-size:15px;line-height:18px;margin-bottom:1px">↺</div>最初に<small>武器あり</small></button>`;
-const psSet=(o,k,v)=>{if(k==='nw'){if(v==='1')o.nw=1;else delete o.nw;}else if(v==='stand')delete o.sp;else o.sp=v;};
-const psSel=()=>{if(selbB()||selwS()||SELE||selsOn())return null;const L=items.filter(o=>selSet.has(o.id));return L.length&&L.every(o=>ITEMS[o.t]&&ITEMS[o.t].suit)?L:null;};
-const psPreO=()=>pending&&pending.kind==='item'?{sp:pending.sp||PRE.sp,nw:pending.nw!=null?pending.nw:PRE.nw}:PRE;
-{const _h=preHtml;preHtml=function(){const h=_h.apply(this,arguments),k=pending&&pending.kind==='item'?pending.t:tool;return ITEMS[k]&&ITEMS[k].suit?h+psRow('pre',psPreO()):h;};}
-{const _h=selWinHtml;selWinHtml=function(){const h=_h.apply(this,arguments),L=psSel();return L?h+psRow('it',L[0]):h;};}
-{const _b=selWinBind;selWinBind=function(ab){const r=_b.apply(this,arguments);ab.querySelectorAll('[data-psu^="it:"]').forEach(b=>b.onclick=e=>{e.stopPropagation();const L=psSel();if(!L)return;if(!editable()){toast('改造は都市の中でだけできます');return;}
-  pushHist();const [,k,v]=b.dataset.psu.split(':');for(const o of L){psSet(o,k,v);const m=itMate(o);if(m&&m.t===o.t)psSet(m,k,v);}changed(true);showSel();toast(k==='nw'?(v==='1'?'武器を外しました':'武器を持たせました'):'姿勢を「'+PSPOSE[v]+'」にしました');});return r;};}
-{const _a=preApply;preApply=function(it){const r=_a.apply(this,arguments);if(r&&ITEMS[r.t]&&ITEMS[r.t].suit){if(PRE.sp)r.sp=PRE.sp;if(PRE.nw)r.nw=1;}return r;};}
-{const _v=vehUiReset;vehUiReset=function(){delete PRE.sp;delete PRE.nw;return _v.apply(this,arguments);};}
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-psu^="pre:"]');if(!b)return;const [,k,v]=b.dataset.psu.split(':');psSet(PRE,k,v);if(pending&&pending.kind==='item')psSet(pending,k,v);buildPalette();},true);
-
-/* ---- 乗組員が着る：見た目の編集の「スーツ」。眠るときと、天井が1.8m以下の部屋では脱いだ姿になる ---- */
-const PSKEY=Object.keys(PSN);
-Object.assign(LOOKOPT,{suit:['着ない',...PSKEY.map(k=>PSN[k])],suitw:['武器あり','武器なし']});Object.assign(LOOKN,{suit:'スーツ',suitw:'武器'});
-{const _l=lookOf;lookOf=function(cr){const L=_l.apply(this,arguments);if(L.suit==null){L.suit=0;L.suitw=0;}return L;};}
-const PSCR=0.93; // 車内で動けるよう、着た姿は少し小さくする（背の高さ約2.1m）
-{const _c=crewParts;crewParts=function(cr,out){const L=lookOf(cr),id=PSKEY[(L.suit|0)-1],q=id&&cr.pose!=='sleep'?crewLow(cr):null;if(!q||q.sp<0.8)return _c.apply(this,arguments);
-  const [wx,wz]=g2w(cr.px,cr.pz),sit=cr.pose==='sit',kind=sit?'sit':cr.pose==='walk'||cr.pose==='climb'?'walk':cr.pose==='work'?'work':'stand',s=PSCR*(q.sp<1?0.9:1),PO=psPose(id,{kind,ph:cr.phase||0});
-  let y0=FY+cr.wy+cr.py+(q.dy||0);if(sit)y0+=0.16-s*PO.hip;
-  const B=psX(M4.tr(wx,y0,wz),axisRot([0,1,0],Math.atan2(-cr.face[1],cr.face[0])),psSc(s)),nw=L.suitw||sit||cr.pose==='climb'||kind==='work';
-  (out._suits||(out._suits=[])).push(...PO.filter(([g])=>!(psGear(g)&&nw)).map(([g,m])=>[id,g,M4.mul(B,m)]));cr._head=[wx,y0+(sit?1.75:2.25)*s,wz];};}
-// 描くとき：乗組員の形と一緒に、スーツの節を1つずつ描く
+    if(kd==='walk'){h=s*sw*.45+.06;q=-.16-.55*Math.max(0,Math.cos(ph+(s>0?0:Math.PI)));}else if(kd==='sit'){h=1.5;q=-1.5;sp=.16;}else if(kd==='kneel'){h=s>0?1.4:-.1;q=s>0?-1.4:-1.42;sp=.1;if(s<0)fp=-.75;}else if(kd==='ready'||kd==='dig'){h=s>0?.5:-.22;q=s>0?-.55:-.25;sp=.2;}else{h=h0;q=g0-h0;sp=z0*sd;}
+    const T=suAt(hp,suX(suRx(-(sp*sd-z0)),suRz(h-h0))),S=suX(T,suAt(kn,suRz(q+h0-g0))),F=suX(S,suAt(an,suRz(-(h+q-g0)+fp)));M['th'+e]=T;M['sh'+e]=S;M['ft'+e]=F;up=Math.max(up,kd==='kneel'&&s<0?.13-suPt(S,kn)[1]:an[1]-suPt(F,an)[1]);}
+  const B=M4.tr(0,kd==='work'?0:up,0),ln=kd==='ready'?.1:kd==='walk'?.05:kd==='dig'?.22+.16*sw:0,TO=suX(B,suAt(J.wa,suRz(-ln)));for(const n in M)if(n!=='hip')M[n]=suX(B,M[n]);M.hp=B;M.to=TO;M.hd=suX(TO,suAt(J.hd,suRz(ln*.7)));
+  for(const e of['R','L']){const s=e==='R'?-1:1,sd=e==='R'?1:-1,sh=J['sh'+e],el=J['el'+e],wr=J['wr'+e],s0=ag(sh,el),f0=ag(el,wr),a0=az(sh,el)*sd;let a,l,ab;
+    if(kd==='walk'){a=-s*sw*.4;l=.4;ab=.28;}else if(kd==='sit'){a=.4;l=1;ab=.24;}else if(kd==='work'){a=.5+.08*Math.sin(ph+(s>0?1:0));l=1;ab=.2;}else if(kd==='ready'){a=s<0?.45:.2;l=s<0?1:.6;ab=.28;}else if(kd==='dig'){a=1.15-.75*sw;l=.75;ab=.12;}else{a=s>0?.6:.1;l=s>0?.9:.35;ab=.24;}
+    const A=suX(TO,suAt(sh,suX(suRx(-(ab-a0)*sd),suRz(a-s0)))),F=suX(A,suAt(el,suRz(l+s0-f0)));M['ua'+e]=A;M['fa'+e]=M['ha'+e]=F;}
+  M.hip+=B[13];return M;}
+/* ---- 描く ---- [着の番号, 色（16色ぶんの数の並び）, 置く行列, 姿勢] の一覧 */
+const SUCF=new WeakMap(),suColsOf=s=>{let f=SUCF.get(s);if(!f)SUCF.set(s,f=suCols(s.c));return f;}; // 色の並びは覚えておくだけで、保存する物には入れない
+const suCols=c=>{const a=new Float32Array(48);for(let i=0;i<16;i++)hx(c&&c[i]||SUCOL).forEach((v,j)=>a[i*3+j]=v/255);return a;};
+function suDrawGL(L,model,opt){if(!PU||!L.length)return;opt=opt||{};const u=PU.u,al=opt.alpha!=null?opt.alpha:GHOSTA;gl.useProgram(PU.p);gl.uniform1f(u.uAlpha,al);gl.uniform4fv(u.uTint,opt.tint||[0,0,0,0]);if(al>=1)gl.disable(gl.BLEND);
+  for(const [k,c,M,PO] of L){const S=SUA[k];if(!S||S.st!==2)continue;const W=M4.mul(model||MODEL_ID,M),d=Math.hypot(W[12]-eye[0],W[13]+1-eye[1],W[14]-eye[2]),G=S.L[!opt.near&&(LAND.inV||L.length>4&&d>5||d>9)?1:0];gl.uniform3fv(u['uSuC[0]'],c);gl.bindVertexArray(G.v);
+    if(PO.all){gl.uniformMatrix4fv(u.uModel,false,suX(W,PO.all,S.M));gl.drawElements(gl.TRIANGLES,G.ni,G.t,0);}
+    else for(const [g,a,n] of G.seg){gl.uniformMatrix4fv(u.uModel,false,suX(W,PO[g],S.M));gl.drawElements(gl.TRIANGLES,n,G.t,a*G.b);}
+    if(PERF.on){PERF.calls+=PO.all?1:G.seg.length;PERF.tris+=G.ni/3;if(PERF.main&&PERF.cat)PERF.byCat[PERF.cat]=(PERF.byCat[PERF.cat]||0)+G.ni/3;}}
+  if(al>=1)gl.enable(gl.BLEND);gl.useProgram(PM.p);gl.bindVertexArray(null);}
+/* ---- 乗組員が着た姿 ---- 眠るとき・入浴中・天井が1.8m以下の部屋では脱いだ姿。形がまだ届いていないときは、人のまま描く */
+const SUSC=.95; // 部屋の中で動けるよう、少し小さくする（背の高さ約1.9〜2.1m）
+let suOf=()=>null; // だれが何を着ているか：{k,c}（js/suit-gear.js）
+const suOn=cr=>{const s=suOf(cr);return s&&cr.pose!=='sleep'&&crewLow(cr).sp>=.8&&!hmBathOf(cr)&&suGot(s.k)?s:null;};
+{const _c=crewParts;crewParts=function(cr,out){const s=suOn(cr);if(!s)return _c.apply(this,arguments);const q=crewLow(cr),[wx,wz]=g2w(cr.px,cr.pz),sit=cr.pose==='sit',z=SUSC*(q.sp<1?.9:1),PO=suPose(s.k,{kind:sit?'sit':cr.pose==='walk'||cr.pose==='climb'?'walk':cr.pose==='work'?'work':'stand',ph:cr.phase||0});
+  let y0=FY+cr.wy+cr.py+(q.dy||0);if(sit)y0+=.16-z*PO.hip;(out._suits||(out._suits=[])).push([s.k,suColsOf(s),suX(M4.tr(wx,y0,wz),axisRot([0,1,0],Math.atan2(-cr.face[1],cr.face[0])),suSc(z)),PO]);cr._head=[wx,y0+(sit?1.6:2.1)*z,wz];};}
 {const _d=dynMesh;dynMesh=function(name,parts){const m=_d.apply(this,arguments);m._suits=parts._suits||null;return m;};}
-{const _m=drawMesh;drawMesh=function(m,model,opt){const r=_m.apply(this,arguments);if(m._suits)for(const [id,g,M] of m._suits){const q=psMesh(id,g);if(q)_m(q,M4.mul(model||MODEL_ID,M),opt);}return r;};}
-// 部品の絵・見た目の編集の絵：絵から切り抜いた姿（_t0＝武器あり・_t1＝武器なし）
-const PSPIC={};function psPic(id,nw,cb){const k=id+(nw?'_t1':'_t0');let o=PSPIC[k];if(!o){o=PSPIC[k]={cb:[]};const im=o.im=new Image();im.onload=()=>{o.ok=1;for(const f of o.cb.splice(0))f(im);};im.onerror=()=>{delete PSPIC[k];};im.src='img/suit/'+k+'.webp?v='+PSVER;}if(o.ok)return o.im;if(cb)o.cb.push(cb);return null;}
-const psDraw=(cv,im,m)=>{const g=cv.getContext('2d'),k=Math.min(cv.width/im.width,cv.height/im.height)*m;g.imageSmoothingQuality='high';g.drawImage(im,(cv.width-im.width*k)/2,(cv.height-im.height*k)/2,im.width*k,im.height*k);return cv;};
-{const _p=lookPortrait;lookPortrait=function(cv,cr){cv.style.alignSelf='flex-start';const b=document.querySelector('[data-lk="suit"]');if(b){b.parentElement.style.flexWrap='wrap';b.parentElement.firstElementChild.style.flex='none';}const L=lookOf(cr),id=PSKEY[(L.suit|0)-1];if(!id){delete cv._ps;return _p.apply(this,arguments);}
-  const key=cv._ps=id+(L.suitw?1:0),dr=im=>{if(cv._ps!==key)return;const g=cv.getContext('2d');g.fillStyle='#3a3530';g.fillRect(0,0,cv.width,cv.height);psDraw(cv,im,.95);},im=psPic(id,L.suitw,dr);if(im)dr(im);else{const g=cv.getContext('2d');g.fillStyle='#3a3530';g.fillRect(0,0,cv.width,cv.height);}};}
-// 部品の列の絵（読みこめたら差し替える）
-const psThumb=im=>{const c=document.createElement('canvas');c.width=184;c.height=128;return psDraw(c,im,.98).toDataURL();};
-{const _t=makeThumb;makeThumb=function(t){if(!(ITEMS[t]&&ITEMS[t].suit))return _t.apply(this,arguments);const im=psPic(t,0,q=>{THUMB[t]=psThumb(q);document.querySelectorAll('[data-tool="'+t+'"] img').forEach(e=>e.src=THUMB[t]);});return im?psThumb(im):'img/suit/'+t+'_t0.webp?v='+PSVER;};}
+{const _m=drawMesh;drawMesh=function(m,model,opt){const r=_m.apply(this,arguments);if(m._suits)suDrawGL(m._suits,model,opt);return r;};}
