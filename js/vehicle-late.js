@@ -638,10 +638,10 @@ function bkFpGroup(B,S,d){const A=bkAxes(B),w=norm(v3.add(v3.add(v3.mul(A.t,d[0]
   if(!ov.size)return _b(B,k);
   const inOv=new Set();const subs=[];
   ov.forEach((v,gi)=>{const g=G[gi],h=ptHex(v)||CAB,c2=shadeHex(h,0.97),fs=g.faces.map(o=>o.f);for(const f of fs){f.c=hx(c2);inOv.add(f);}
-    const m=typeof v==='object'&&v.m&&v.m!=='plain'?v.m:null;const lk=m?bkLook(F,Object.assign({},B,{k:m}),c2,[g]):[];
+    const m=typeof v==='object'&&v.m&&v.m!=='plain'?v.m:null;const lk=m||B.wr?bkLook(F,Object.assign({},B,{k:m||'plain'}),c2,[g]):[];
     const sp={faces:fs.concat(lk)};if(typeof v==='object'&&v.p&&v.p!=='solid'){relMark(sp.faces,c2);patOver([sp],{c:v.c,p:v.p});}
     sp.dt=typeof v==='object'&&v.d?v.d:0;subs.push(sp);});
-  const Gb=G.filter((g,gi)=>!ov.has(gi));const base={faces:F.filter(f=>!inOv.has(f)).concat(B.k&&B.k!=='plain'?bkLook(F,B,col,Gb):[])};
+  const Gb=G.filter((g,gi)=>!ov.has(gi));const base={faces:F.filter(f=>!inOv.has(f)).concat(B.k&&B.k!=='plain'||B.wr?bkLook(F,B,col,Gb):[])};
   if(B.pp&&B.pp.p&&B.pp.p!=='solid'&&B.pp.c){relMark(base.faces,col);patOver([base],B.pp);}base.dt=B.dd||0;
   const det=(B.d&&B.d.length)?bkDet(F,B,col,G):[];
   for(const sp of[base].concat(subs))for(const f of sp.faces)f.dt=sp.dt;for(const f of det)f.dt=B.dd||0;
@@ -5364,7 +5364,7 @@ afterLoad(()=>{
   /* ---- 倍率 ---- */
   const scNew=(s,d)=>d==null?1:r3(clamp((s||1)+d,.1,5));
   window.freeScale=function(d){const k=cenKind();if(k==='bs'){bsFineEdit(q0(),s=>{const v=scNew(s.sc,d);if(v===1)delete s.sc;else s.sc=v;});showSel();}
-    else if(k==='bk')selbEdit(B=>{const a=B.zr||1,v=scNew(a,d),f=v/a,c=v3.add(B.o,v3.mul(norm(B.n),B.h/2));for(const n of['a','b','h','su','sv','rr'])if(B[n])B[n]=Math.round(B[n]*f*1e4)/1e4;if(B.pc)B.pc=B.pc.map(x=>Math.round(x*f*1e4)/1e4);if(B.re)B.re=B.re.map(x=>Math.round(x*f*1e4)/1e4);if(!(BKT[B.s]||{}).bg)B.o=v3.sub(c,v3.mul(norm(B.n),B.h/2)).map(r3);if(v===1)delete B.zr;else B.zr=v;});};
+    else if(k==='bk')selbEdit(B=>{const a=B.zr||1,v=scNew(a,d),f=v/a,c=v3.add(B.o,v3.mul(norm(B.n),B.h/2));for(const n of['a','b','h','su','sv','rr'])if(B[n])B[n]=Math.round(B[n]*f*1e4)/1e4;if(B.pc)B.pc=B.pc.map(x=>Math.round(x*f*1e4)/1e4);if(B.cp)B.cp=B.cp.map(c=>c&&c.map(x=>Math.round(x*f*1e4)/1e4));if(B.re)B.re=B.re.map(x=>Math.round(x*f*1e4)/1e4);if(!(BKT[B.s]||{}).bg)B.o=v3.sub(c,v3.mul(norm(B.n),B.h/2)).map(r3);if(v===1)delete B.zr;else B.zr=v;});};
   const cut=(h,t,add)=>{const i=h.indexOf('<div class="ahd">'+t);if(i<0)return h;const j=h.indexOf('<div class="ahd"',i+5);return h.slice(0,i)+(add||'')+(j<0?'':h.slice(j));};
   const ar=(ax,g,ic,n)=>SB('fv:'+ax+','+g,ic,n,SELSTEP+'m');
   const six=()=>'<div class="ahd">動かす（車両の向き。面には沿いません）</div>'+ar(0,FRONT,'⬆','前へ')+ar(0,-FRONT,'⬇','後ろへ')+ar(2,-FRONT,'⬅','左へ')+ar(2,FRONT,'➡','右へ')+ar(1,1,'⤒','上へ')+ar(1,-1,'⤓','下へ');
