@@ -8,7 +8,13 @@ const HAM={L:[],col:[]};
 let HAMD=HAMDP;/* 絵を手本にした10か所。前の仮の集落5つに戻すときは HAMD0 */
 function hamInit(){HAM.L=[];const r=typeof ROADX!=='undefined'&&ROADX.find(q=>q[0]==='ドレン〜チャルカム');if(!r)return;const P=r[2],at=i=>[P[2*i],P[2*i+1]];HAMD.forEach(([k,i,s,st],n)=>{const fr=Array.isArray(i),a0=fr?0:at(i-3),b=fr?0:at(i+3),D0=typeof PIC!=='undefined'&&PIC[k]?PIC[k].dist:104,a=fr?i[2]:Math.atan2(b[1]-a0[1],b[0]-a0[0]),p=fr?[i[0]+Math.sin(a)*D0,i[1]-Math.cos(a)*D0]:at(i),ca=Math.cos(a),sa=Math.sin(a),K=typeof PIC!=='undefined'&&PIC[k],D=K?K.dist:104,x=p[0]-sa*s*D,z=p[1]+ca*s*D,e=K?K.r*0.8:130,h=[[0,0],[e,0],[-e,0],[0,e],[0,-e]].map(q=>rawH(x+q[0],z+q[1]));
     HAM.L.push({ham:k,name:'集落'+(n+1),x,z,h:h[0],a,s,p,st,r:K?K.r:150,far:K?K.far:0,pic:K||null,dist:D,n,h0:h.reduce((a,b)=>a+b)/5,gx:(h[1]-h[2])/(2*e),gz:(h[3]-h[4])/(2*e)});});
-  MAP.draws=(MAP.draws||MAP.cities).concat(HAM.L);for(const H of HAM.L)hamPlan(H);}
+  MAP.draws=(MAP.draws||MAP.cities).concat(HAM.L);for(const H of HAM.L)hamPlan(H);
+  const o=HAM.L.find(h=>h.ham==='rings');if(o){OLM.c=o;o.name='ルディナ';o.desc='荒野の穀倉';}}
+/* 穀倉の町ルディナ（作者の決定 2026-12-26「１と３を採用します」）：形は集落の仕組み（js/ring-*.js）のまま、入る・売り買い・仕事だけを足した町。
+   MAP.cities には入れない（地面をならす・道を引く・標識を立てる計算まで変わるため）。売り買いや仕事の相手を選ぶ所は TOWNS() を使う */
+const OLM={c:null},TOWNS=()=>OLM.c?MAP.cities.concat(OLM.c):MAP.cities;
+// 城壁の中と、門の前の橋のたもとで「入る」が出る
+const olmAt=(x,z)=>{const c=OLM.c;if(!c||Math.abs(x-RNT.x)>620||Math.abs(z-RNT.z)>620)return false;const[p,q]=rntL(x,z);return Math.hypot(p,q)<rntRE(Math.atan2(q,p))+8||Math.hypot(x-RNT.RD[0][0],z-RNT.RD[0][1])<75;};
 const hamAt=(x,z,m)=>{for(const H of HAM.L){const e=m+H.r-150;if(Math.abs(H.x-x)<e&&Math.abs(H.z-z)<e&&Math.hypot(H.x-x,H.z-z)<e)return H;}return null;};
 // 足元：小さなうねりをならし、もとのゆるい傾きは残す
 function hamPad(x,z,h){const H=hamAt(x,z,290);if(!H||H.pic&&H.pic.pad)return h;const d=Math.hypot(H.x-x,H.z-z);h+=(H.h0+H.gx*(x-H.x)+H.gz*(z-H.z)-h)*(H.pic?0.94:0.85)*smooth01((140+H.r-d)/150);if(H.pic&&H.pic.g){const l=picL(H,x,z);h=H.pic.g(H,l[0],l[1],h);}return h;}
