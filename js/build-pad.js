@@ -181,7 +181,7 @@ afterLoad(()=>{
     L_.querySelectorAll('.bpd').forEach((b,n)=>{const w=q.B[n]*D2R;b.style.transform=`translate(${(Math.cos(w)*62).toFixed(1)}px,${(Math.sin(w)*62).toFixed(1)}px)`;const fl=BPAD.md==='rot'&&Math.cos(w)<0;b.firstElementChild.style.transform=`rotate(${q.B[n].toFixed(1)}deg) translateX(33px)${fl?' scaleY(-1)':''}`;b.dataset.ang=q.A[n].toFixed(1);});}
   BPAD.angles=angles;BPAD.draw=draw;BPAD.do={move,rot,size,getP,getR:()=>{const R=getR();return R&&mR(R);},getS};
   // 左上から開く「階」「視点」「車両データ」を、重ならないように左から並べる
-  function place(){let x=8+(S_.offsetWidth||64)+8;for(const id of['lvbar','viewbar','side']){const e=$(id);if(!e||getComputedStyle(e).display==='none')continue;const w=Math.round(e.offsetWidth*winK(id));if(e.style.getPropertyValue('--bx')!==x+'px')e.style.setProperty('--bx',x+'px');x+=w+8;}}
+  function place(){let x=8+(S_.offsetWidth||64)+8;const pl=$('plW');if(pl&&CW>=700&&!UIL.short&&!pl.dataset.lay&&pl.offsetWidth)x+=pl.offsetWidth+8;/* 部品一覧に重ねない */for(const id of['lvbar','viewbar','side']){const e=$(id);if(!e||getComputedStyle(e).display==='none')continue;const w=Math.round(e.offsetWidth*winK(id));if(e.style.getPropertyValue('--bx')!==x+'px')e.style.setProperty('--bx',x+'px');x+=w+8;}}
   /* ---- しまう：十字はしまわない。縦長の画面では、棚と小窓は下のボタン（部品・形と色）で開け閉めする ---- */
   {const _f=winFold;winFold=function(id,on){if(id==='bpL'||id==='bpE'){if(!WF.on.has(id)){if(on!==false)toast('動かすボタンは、いつも出しておきます');return;}on=false;}
     if(id==='bpR'&&BPAD.on&&!UIL.on&&!WF.on.has(id))return;
