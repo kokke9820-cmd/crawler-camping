@@ -14,7 +14,7 @@ const OWJ={mine:['miner'],water:['farm','cook'],haul:['cook','gunner']};
 function owPick(k,max){const J=OWJ[k],C=crew.map(c=>({c,s:suOf(c)})).filter(p=>owFit(p.c)&&(!p.s||suE(p.s)>=.5)),v=p=>(J.includes(p.c.job)?4:0)+skillLv(p.c,J[0])*.3+(p.s?1+suP(p.s).p*.3:0)-(p.c.job==='driver'?9:0);
   return C.sort((a,b)=>v(b)-v(a)).slice(0,Math.min(max||4,Math.max(1,crew.length-1)));}
 // 手掘りの速さ：外の人（まだなら、降りる予定の人）の分を足す。珍しい鉱石は、力4以上のスーツの人だけ
-oreHand=(k,s)=>{if(RES[s.res].rad||!PX.mine.hand[k])return 0;const hard=s.tier>PX.mineX.hard;return(SUJ&&SUJ.k==='mine'?SUJ.P.filter(p=>!p.op&&!p.out):owPick('mine')).reduce((a,p)=>{const q=p.s?suP(p.s).p:0;return a+(hard&&q<4?0:PX.mine.hand[k]*(1+PX.suitX.dig*q));},0);};
+oreHand=(k,s)=>{if(RES[s.res].rad||!PX.mine.hand[k])return 0;const hard=s.tier>PX.mineX.hard;return(SUJ&&SUJ.k==='mine'?SUJ.P.filter(p=>!p.op&&!p.out&&!p.fi):owPick('mine')).reduce((a,p)=>{const q=p.s?suP(p.s).p:0;return a+(hard&&q<4?0:PX.mine.hand[k]*(1+PX.suitX.dig*q));},0);};
 /* ---- 始める ---- */
 // 動かす機械のわき。車体のふちの外、機械にいちばん近い側
 function owPost(m,k){const t=m==='drill'?'drill':m==='arms'?omkArm(k)[0]:null,o=items.find(o=>t?o.t===t:PX.mine[o.t]||/crane|davit|derrick|luffer/.test(o.t));let a=0,b=1;if(o){const d=ITEMS[o.t],r=o.r%2;[a,b]=g2w(o.i+(r?d.d:d.w)/2,o.j+(r?d.w:d.d)/2);}

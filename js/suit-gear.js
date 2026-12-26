@@ -11,7 +11,7 @@ const suSave=()=>{if(BUILDMODE)try{localStorage.setItem('crawlerSuitB',JSON.stri
 suOf=cr=>{const D=suD();return D&&D.L.find(s=>s.w===cr.id)||null;};
 const suP=s=>PX.suit[s.k],suFull=s=>suP(s).h,suE=s=>s.e==null?suFull(s):s.e;
 // いなくなった人が着ていた分は、持ち物に戻す（人の番号は使い回されるため）
-const suSync=()=>{const D=suD();if(D)for(const s of D.L)if(s.w!=null&&!crew.some(c=>c.id===s.w))s.w=null;};
+let suSync=()=>{const D=suD();if(D)for(const s of D.L)if(s.w!=null&&!crew.some(c=>c.id===s.w))s.w=null;};
 {const _d=dismissCrew;dismissCrew=function(c){const s=suOf(c);if(s){s.w=null;suSave();}return _d.apply(this,arguments);};const _h=hireCrew;hireCrew=function(){suSync();return _h.apply(this,arguments);};}
 /* 買う・売る・着る・色。画面から呼ぶ */
 function suBuy(k){if(!PX.suit[k])return null;if(!BUILDMODE){if(CR<PX.suit[k].cr)return null;CR-=PX.suit[k].cr;saveCr();}const D=suD(1),s={u:D.n++,k:+k,w:null,c:null};D.L.push(s);suSave();return s;}
@@ -25,8 +25,8 @@ const suSafe=(s,z)=>!z?1:!s||suE(s)<=0?0:[[1,.7,.3],[1,1,.7],[1,1,1]][suP(s).c][
 const suBare=z=>cyOpen()?crew.filter(c=>suSafe(suOf(c),z)<1):[]; // 人が外に出ている車両で、守りの足りない人
 const suNames=L=>L.slice(0,3).map(c=>c.name).join('・')+(L.length>3?`ほか${L.length-3}人`:'');
 function suDanger(h){const z=SUG.z=suZone(VEH.x,VEH.z),v=VEH.v||0;
-  if(z&&cyOpen())for(const c of crew){const s=suOf(c),k=1-suSafe(s,z);if(k>0)c.health=Math.max(Math.min(c.health,PX.suitX.low),c.health-PX.suitX.hurt[z]*k*h);if(s)s.e=Math.max(0,suE(s)-h*PX.suitX.ride);}
-  else{if(z&&SUJ)for(const p of SUJ.P){const c=p.c,k=1-suSafe(p.s,z);if(k>0)c.health=Math.max(Math.min(c.health,PX.suitX.low),c.health-PX.suitX.hurt[z]*k*h);if(c.health<PX.suitX.back&&SUJ.st!=='back'&&!p.out){p.out=1;toast(`${c.name}は体調が悪くなり、車両へ戻ります`);}}
+  if(z&&cyOpen())for(const c of crew){const s=suOf(c),k=1-suSafe(s,z);if(k>0){c.health=Math.max(Math.min(c.health,PX.suitX.low),c.health-PX.suitX.hurt[z]*k*h);c.mood=Math.max(0,c.mood-PX.suitX.gloom[z]*k*h);}if(s)s.e=Math.max(0,suE(s)-h*PX.suitX.ride);}
+  else{if(z&&SUJ)for(const p of SUJ.P){const c=p.c,k=1-suSafe(p.s,z);if(k>0){c.health=Math.max(Math.min(c.health,PX.suitX.low),c.health-PX.suitX.hurt[z]*k*h);c.mood=Math.max(0,c.mood-PX.suitX.gloom[z]*k*h);}if(c.health<PX.suitX.back&&SUJ.st!=='back'&&!p.out){p.out=1;toast(`${c.name}は体調が悪くなり、車両へ戻ります`);}}
   for(const s of(suD()||{L:[]}).L)if(s.e!=null&&!(SUJ&&SUJ.P.some(p=>p.s===s))){s.e+=h*PX.suitX.charge;if(s.e>=suFull(s))s.e=null;}}
   // 入る前に知らせる：進む先（約30秒ぶん、最低600m）を見る
   if((SUG.wt-=h)>0)return;SUG.wt=.05;let n=z;if(Math.abs(v)>1){const[fx,fz]=fwdW(),d=Math.max(600,Math.abs(v)*30)*Math.sign(v);for(const q of[.5,1])n=Math.max(n,suZone(VEH.x+fx*d*q,VEH.z+fz*d*q));}
@@ -41,8 +41,8 @@ function suJob(){if(!DRIVE.on||BUILDMODE||TC.on||CB.on||CITYUI.open||typeof TOUR
   if(k==='haul'){const P=owPick('haul');if(huFull(O))why='満杯';else if(!P.length)why='外へ出られる人がいません';return{k,O,s,P,on:0,ok:!why,why};}if(!C.length)return null;
   if(!k&&s){const st=siteSt(s);if(st.rem<.05||s.kind!=='ruin'&&s.kind!=='wreck')return null;k='look';}
   if(!k){const a=SUG.sc;if(a&&Math.hypot(a[0]-VEH.x,a[1]-VEH.z)<250)return null;k='scout';}
-  const P=C.filter(p=>suE(p.s)>=.5&&p.c.health>=PX.suitX.back&&(!z||suP(p.s).c>=z));
-  if(!why&&!P.length)why=z&&!C.some(p=>suP(p.s).c>=z)?'中心部で使えるスーツが要ります':C.every(p=>suE(p.s)<.5)?'スーツの電気がたまるまで待ちます':'着ている人の体調が悪く、出られません';
+  const P=C.filter(p=>suE(p.s)>=.5&&(k!=='hunt'||oaOf(p.c))&&p.c.health>=PX.suitX.back&&(!z||suP(p.s).c>=z));
+  if(!why&&!P.length)why=k==='hunt'&&!C.some(p=>oaOf(p.c))?'武器を持ったスーツの人が要ります':z&&!C.some(p=>suP(p.s).c>=z)?'中心部で使えるスーツが要ります':C.every(p=>suE(p.s)<.5)?'スーツの電気がたまるまで待ちます':'着ている人の体調が悪く、出られません';
   return{k,O,s,P,on:0,ok:!why,why};}
 // 岩や残骸の中に入らないように、外へ押し出す。押したら true
 function suPush(p,m){let k=false;for(const o of obstNear(p.x,p.z,3)){const dx=p.x-o.x,dz=p.z-o.z,d=Math.hypot(dx,dz)||.01,R=o.r+m;if(d<R){p.x=o.x+dx/d*R;p.z=o.z+dz/d*R;k=true;}}return k;}
@@ -65,7 +65,7 @@ function suDone(){const J=SUJ,s=J.s;J.st='back';
 // 1コマ：h＝ゲームの時間、dt＝秒
 function suStep(h,dt){const J=SUJ;if(!J||dt<=0)return;if(owMoved())return;owKeep(dt);
   const O=J.O;if(J.st!=='back'&&(O&&(HU.L.indexOf(O)<0||O.gone||Math.hypot(O.x-VEH.x,O.z-VEH.z)>PX.suitX.far*1.6))){J.st='back';if(!O.dead)toast(`${O.name}は、逃げていきました`);}
-  let home=1,there=0;for(const p of J.P){const q=p.s?suP(p.s):OWN;[p.hx,p.hz]=owAbs(p.r);if(p.s)p.s.e=Math.max(0,suE(p.s)-h*(J.k==='hunt'&&J.st==='do'?2:1));
+  let home=1,there=0;for(const p of J.P){const q=p.s?suP(p.s):OWN;[p.hx,p.hz]=owAbs(p.r);if(p.s)p.s.e=Math.max(0,suE(p.s)-h*(J.k==='hunt'&&J.st==='do'?2:1));if(J.st!=='back'&&!p.out&&oaAct(p,dt,O)){if(O&&!O.dead)there++;continue;}
     let tx,tz,stop=.5;if(J.st==='back'||p.out){tx=p.hx;tz=p.hz;}else if(O){tx=O.x;tz=O.z;stop=O.hl*(O.dead?.9:.8)+1.1+(p.i>>1)*.5;if(O.dead){/* 残骸のまわりに、間をあけて並ぶ */const a=Math.atan2(J.P[0].hz-O.z,J.P[0].hx-O.x)+(p.i%2?-1:1)*Math.ceil(p.i/2)*Math.min(1,1.5/stop);tx+=Math.cos(a)*stop;tz+=Math.sin(a)*stop;stop=.3;}}else if(J.k==='scout'&&J.st==='do'){const a=J.h*2.2+p.i*2.1,r=Math.max(L,W)/2+26+p.i*5;tx=VEH.x+Math.cos(a)*r;tz=VEH.z+Math.sin(a)*r;}else if(p.at0){[tx,tz]=owAbs(p.at0);}else{const a=Math.atan2(J.T[1]-VEH.z,J.T[0]-VEH.x),o=(p.i%2?-1:1)*Math.ceil(p.i/2)*1.7;tx=J.T[0]-Math.sin(a)*o;tz=J.T[1]+Math.cos(a)*o;}
     const dx=tx-p.x,dz=tz-p.z,d=Math.hypot(dx,dz),v=(2.2+.9*q.s)*(J.st==='back'?1.7:1),here=p.at&&!O&&J.k!=='scout'&&J.st!=='back'&&!p.out;if(d>stop&&!here){const m=Math.min(d-stop+.01,v*dt);let a=Math.atan2(dz,dx);const x0=p.x,z0=p.z;p.x+=Math.cos(a)*m;p.z+=Math.sin(a)*m;/* 岩に沿ってよける。進めなくなったら、そこを着いた所にする */if(suPush(p,.45)&&Math.hypot(p.x-x0,p.z-z0)<v*dt*.3)p.jam=(p.jam||0)+dt;else p.jam=0;if(p.jam>.6){if(J.st==='back'||p.out){p.x=p.hx;p.z=p.hz;}else p.at=J.st+(O?'':'x');}p.h+=clamp(cbWrap(a-p.h),-7*dt,7*dt);p.ph+=dt*v*1.75;p.kd='walk';if(J.st==='back'||p.out)home=0;}
     else{if(J.st!=='back'&&!p.out){there++;const a=O?Math.atan2(O.z-p.z,O.x-p.x):p.op?owFace(p):J.src?Math.atan2(J.src[1]-p.z,J.src[0]-p.x):Math.atan2((J.s?J.s.z:tz)-p.z,(J.s?J.s.x:tx)-p.x);p.h+=clamp(cbWrap(a-p.h),-7*dt,7*dt);p.ph+=dt*(J.k==='look'||p.op||J.k==='water'?3:6);p.kd=J.k==='mine'&&!p.op||J.k==='hunt'&&!O.dead?'dig':J.k==='scout'?'stand':'work';}else p.kd='stand';}}
@@ -74,17 +74,12 @@ function suStep(h,dt){const J=SUJ;if(!J||dt<=0)return;if(owMoved())return;owKeep
   if(J.P.every(p=>p.s&&suE(p.s)<=0||p.out)){owBack(J.P.every(p=>p.out)?'':'スーツの電気が残り少ないので、戻ります');return;}
   J.on=there>0;if(J.k==='mine'||J.k==='water')return;/* 量は siteTick（下の包み）で進む */
   if(J.k==='look'||J.k==='scout'){if(J.h>=J.need)suDone();return;}
-  if(O.dead){if(J.k==='hunt')J.k='haul';if(!J.lt&&there){J.lt=1;if(huNear()===O&&!huFull(O))HU.go=HUR.hours;else{J.st='back';toast('入れ物がいっぱいで、回収できませんでした');}}else if(J.lt&&!(HU.go>0))J.st='back';return;}
-  // 組み合い：そばまで行くと、生き物はその場で人の相手をする
-  const N=J.P.filter(p=>!p.out&&Math.hypot(p.x-O.x,p.z-O.z)<O.hl+3.6);if(!N.length)return;const K=O.K,A=K.atk,Z=['F','L','R'];if(!J.hold)J.hold=[O.x,O.z];O.x=J.hold[0];O.z=J.hold[1];O.v=0;O.md='hunt';O.st=20;O.cd=9;O.dg=Math.max(0,(O.dg||0)-dt);
-  for(const p of N){const z=Z[p.i%3],q=suP(p.s);O.dmg.z[z]=Math.min(O.zones[z].hp,(O.dmg.z[z]||0)+PX.suitX.hit*q.p*Math.min(1,q.p*PX.suitX.mm/Math.max(1,K.mm))*dt);if(Math.random()<dt*1.5)CB.fx.push({x:(p.x+O.x)/2,y:O.y+1.2,z:(p.z+O.z)/2,r:.25,gr:1.4,col:[.76,.65,.5],a:.4,life:.6,max:.6,vy:.5});}
-  O.cd2=(O.cd2==null?1:O.cd2)-dt;if(O.cd2<=0){O.cd2=A.t+1.2;O.at=A.t;const p=N[(Math.random()*N.length)|0],c=p.c;c.health=Math.max(Math.min(c.health,PX.suitX.low),c.health-A.d*PX.suitX.bite*(1-.15*suP(p.s).g));if(c.health<PX.suitX.back){p.out=1;toast(`${c.name}がけがをして、車両へ戻ります`);if(J.P.every(q=>q.out))J.st='back';}}
-  const p=N[0];O.h=O.th=Math.atan2(p.z-O.z,p.x-O.x);}
+  if(O.dead){if(J.k==='hunt')J.k='haul';if(!J.lt&&there){J.lt=1;if(huNear()===O&&!huFull(O))HU.go=HUR.hours;else{J.st='back';toast('入れ物がいっぱいで、回収できませんでした');}}else if(J.lt&&!(HU.go>0))J.st='back';return;}}
 {const _s=siteTick;siteTick=function(h,dt){const go=!BUILDMODE&&!TC.on,r=go?owTick(_s,h,dt):_s.apply(this,arguments);if(go&&h>0){suStep(h,dt);suDanger(h);if((SUG.sv+=h)>2){SUG.sv=0;if(suD())suSave();}}return r;};}
 {const _o=openCity;openCity=function(){suEnd();const D=suD();if(D)for(const s of D.L)s.e=null;return _o.apply(this,arguments);};const _s=stopDrive;stopDrive=function(){suEnd();return _s.apply(this,arguments);};}
 /* ---- 外の人を描く ---- */
 {const _c=crewParts;crewParts=function(cr){if(suOut(cr)){cr._head=null;return;}return _c.apply(this,arguments);};}
-function suDrawOut(sky){const WM=worldMatrix(),L=[],S=huSc;for(const p of SUJ.P){if(!p.s)continue;const k=p.s.k;if(!suGot(k))continue;const y=groundH(p.x,p.z);L.push([k,suColsOf(p.s),suX(M4.tr(p.x,y,p.z),M4.ry(-p.h)),suPose(k,{kind:p.kd,ph:p.ph})]);if(HU.sh)drawMesh(HU.sh,suX(WM,M4.tr(p.x,y+.05,p.z),S(.6,1,.6)),{alpha:.26,noLines:1});}
+function suDrawOut(sky){const WM=worldMatrix(),L=[],S=huSc;for(const p of SUJ.P){if(!p.s)continue;const k=p.s.k;if(!suGot(k))continue;const y=groundH(p.x,p.z);const B=suX(M4.tr(p.x,y,p.z),M4.ry(-p.h)),PO=suPose(k,{kind:p.kd,ph:p.ph,ak:p.ak}),a=oaOf(p.c);L.push([k,suColsOf(p.s),B,PO]);if(a)oaDraw(WM,B,k,PO,p.kd,a.t);if(HU.sh)drawMesh(HU.sh,suX(WM,M4.tr(p.x,y+.05,p.z),S(.6,1,.6)),{alpha:.26,noLines:1});}
   const g0=GHOSTA;GHOSTA=1;suDrawGL(L,WM,{});owDraw(WM);GHOSTA=g0;}
 {const _v=drawVehBody;drawVehBody=function(sky,t,main){_v(sky,t,main);if(main&&SUJ&&DRIVE.on&&!CBREC){setMainCommon(sky);useMain(sky.light,true);suDrawOut(sky);}};}
 /* ---- 印 ---- 鉱脈の印（js/ore-mark.js）と同じ形・色・押し方。絵はスーツの人の輪郭と、右下に行動の印 */
