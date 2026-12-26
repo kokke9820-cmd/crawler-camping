@@ -20,12 +20,12 @@ const dnPick=n=>crew.filter(c=>!dnIs(c)).sort((a,b)=>(a.job==='driver')-(b.job==
 dnJob=()=>{const L=dnL().filter(d=>dnDist(d,VEH)<PX.suitX.far).sort((a,b)=>dnDist(a,VEH)-dnDist(b,VEH));if(!L.length)return null;const P=dnPick(L.length);return P.length?{k:'save',P,T:[L[0].x,L[0].z],on:0,ok:true,why:''}:null;};
 dnDropJob=()=>{const D=dnDrop().filter(d=>dnDist(d,VEH)<PX.suitX.far).sort((a,b)=>dnDist(a,VEH)-dnDist(b,VEH))[0];if(!D)return null;const P=owPick('haul',1),why=P.length?'':'外へ出られる人がいません';return{k:'pick',D,P,T:[D.x,D.z],on:0,ok:!why,why};};
 /* ---- 助けに行く・拾いに行く ---- */
-dnStep=function(h,dt){const J=SUJ;J.v=[VEH.x,VEH.z];if(J.P.some(p=>dnDist(p,VEH)>300)){suEnd();return;}const W=J.k==='save'?dnL():dnDrop().includes(J.D)?[J.D]:[];let busy=0;J.st=J.st==='back'?'back':'do';
+dnStep=function(h,dt){const J=SUJ;J.v=[VEH.x,VEH.z];if(J.P.some(p=>dnDist(p,VEH)>300)){suEnd();return;}const W=J.k==='save'?dnL():dnDrop().includes(J.D)?[J.D]:[];let busy=0;J.st=J.st==='back'||!W.length?'back':'do';
   for(const p of J.P){const q=p.s?suP(p.s):OWN;[p.hx,p.hz]=owAbs(p.r);if(p.s)p.s.e=Math.max(0,suE(p.s)-h);
-    if(!p.car&&J.st!=='back'&&oaAct(p,dt,null)){busy=1;continue;}
     if(p.car||J.st==='back')p.go=null;else if(!p.go||!W.includes(p.go))p.go=W.filter(d=>!J.P.some(o=>o!==p&&(o.go===d||o.car===d))).sort((a,b)=>dnDist(a,p)-dnDist(b,p))[0]||null;
+    if(!p.go&&!p.car&&J.st!=='back'&&oaAct(p,dt,null)){busy=1;continue;}/* 運ぶ担当は、戦うより先に運ぶ。ほかの人は守る */
     const D=p.go,tx=D?D.x:p.hx,tz=D?D.z:p.hz,stop=D?.9:.5,dx=tx-p.x,dz=tz-p.z,d=Math.hypot(dx,dz),v=(2.2+.9*q.s)*(p.car?.75+.05*q.p:1.7);
-    if(d>stop&&!(D&&p.jam>.6&&d<4)){busy=1;const m=Math.min(d-stop+.01,v*dt),a=Math.atan2(dz,dx),x0=p.x,z0=p.z;p.x+=dx/d*m;p.z+=dz/d*m;if(suPush(p,.45)&&Math.hypot(p.x-x0,p.z-z0)<v*dt*.3)p.jam=(p.jam||0)+dt;else p.jam=0;if(p.jam>1.5){/* 岩で進めないときは、目当てのそばへ */p.x=tx-dx/d*stop;p.z=tz-dz/d*stop;p.jam=0;}p.h+=clamp(cbWrap(a-p.h),-7*dt,7*dt);p.ph+=dt*v*1.75;p.kd='walk';p.t=0;}
+    if(d>stop&&!(D&&p.jam>.6&&d<4)){busy=1;const m=Math.min(d-stop+.01,v*dt),a=Math.atan2(dz,dx),x0=p.x,z0=p.z;p.x+=dx/d*m;p.z+=dz/d*m;if(suPush(p,.45)&&Math.hypot(p.x-x0,p.z-z0)<v*dt*.3)p.jam=(p.jam||0)+dt;else p.jam=0;if(p.jam>1.5){/* 岩で進めないときは、目当てのそばへ */p.x=tx-dx/d*stop;p.z=tz-dz/d*stop;p.jam=0;}p.h+=clamp(cbWrap(a-p.h),-7*dt,7*dt);p.ph+=dt*v*1.75;p.kd=p.car?'drag':'walk';p.t=0;}
     else if(D){busy=1;p.h+=clamp(cbWrap(Math.atan2(dz,dx)-p.h),-7*dt,7*dt);p.kd='work';p.ph+=dt*4;if((p.t=(p.t||0)+dt)>1.2){p.go=null;p.t=0;if(J.k==='pick'){dnTake(D);J.st='back';}else p.car=D;}}
     else{p.kd='stand';if(p.car){const D=p.car;p.car=null;dnSaved(D);busy=1;}}
     if(p.car){p.car.x=p.x;p.car.z=p.z;p.car.h=p.h;}}
@@ -42,7 +42,7 @@ function dnLose(d){const c=dnC(d);ECO.dn=dnL().filter(q=>q!==d);if(!c)return;con
 // 救助隊：倒れている人を全員乗せて、車両ごと近くの街へ
 function dnTeam(){const q=faQuote('team'),N=dnL().map(dnC).filter(Boolean);if(SUJ)suEnd();ECO.dn=[];for(const c of N)dnUp(c);DNW.t=0;ecSave();crewSave();faCall('team');toast(`${suNames(N)}が倒れたので、救助隊が街まで運びました（${q.cost.toLocaleString()} Cr${CITYUI.open&&JOBST.resc>0?'。足りない分は、ギルドが立て替えています':''}）`);}
 const DNW={t:0};
-function dnTick(h,dt){if(SUJ)for(const p of SUJ.P.slice())if(p.c.health<=0&&SUJ)dnFall(p);const L=dnL();if(!L.length)return;
+function dnTick(h,dt){if(SUJ)for(const p of SUJ.P.slice())if(p.c.health<1&&SUJ)dnFall(p);const L=dnL();if(!L.length)return;
   for(const d of L.slice()){const c=dnC(d);if(!c){ECO.dn=dnL().filter(q=>q!==d);continue;}c.health=0;c.path=[];c.timer=1e9;if(dnCar(d))continue;d.left-=h;if(d.left<=0){if(c.hero){dnTeam();return;}dnLose(d);}}
   if(dnL().length&&crew.every(c=>dnIs(c))){if((DNW.t+=dt)>3)dnTeam();}else DNW.t=0;}
 {const _s=siteTick;siteTick=function(h,dt){const r=_s.apply(this,arguments);if(!BUILDMODE&&!TC.on&&h>0)dnTick(h,dt);return r;};}
@@ -50,10 +50,13 @@ function dnTick(h,dt){if(SUJ)for(const p of SUJ.P.slice())if(p.c.health<=0&&SUJ)
 const dnTm=d=>`あと${d.left>=1?Math.floor(d.left)+'時間':''}${Math.floor(d.left%1*6)*10}分`;
 {const _h=siteHud;siteHud=function(){const h=_h.apply(this,arguments);if(BUILDMODE||TC.on)return h;const L=dnL();return h+L.map(d=>{const c=dnC(d);return c?`<br><span style="font-size:14px;color:#ffb27a"><b>${c.name}が倒れています</b>　${dnCar(d)?'車両へ運んでいます':`${dmDir(d)}　${dnTm(d)}`}</span>`:'';}).join('');};
  const _n=DMR.diNote;DMR.diNote=()=>{const R=_n();dnDrop().forEach((D,i)=>R.push({k:'dr'+i,n:`${D.n}の${dnThing(D)}`,v:dmDir(D)}));return R;};}
+// 引いて運ぶ姿：歩きながら、両手を後ろへ伸ばす
+{const _p=hmPose;hmPose=function(b,p){if(p.kind!=='drag')return _p.apply(this,arguments);const r=_p.call(this,b,{...p,kind:'walk'});for(const e of['L','R'])hmLimb(r,e,{sh:-4,cu:55,ua:[.12,-.88,-.46],fa:[-.04,-.86,-.5]});r.spine03=[8,0,0];return r;};
+ const _s=suPose;suPose=function(k,p){return _s.call(this,k,p&&p.kind==='drag'?{...p,kind:'walk'}:p);};}
 /* ---- 描く ---- 倒れた人・運ばれる人・残った物 */
 const dnLie=y=>suX(M4.tr(.9,y,0),suRz(Math.PI/2)); // 足が前、あおむけ
 function dnDraw(){const WM=worldMatrix(),S=[],H=[];const put=(B,s,c,a)=>{if(s){if(suGot(s.k)){S.push([s.k,suColsOf(s),B,suPose(s.k,{kind:'stand'})]);}else suLoad(s.k);}else if(c){if(HM.st!==2){hmLoad();return;}const o=hmGet(c,crew.length>8?1:0);if(o){hmPlace(o,c,{kind:'lie',ab:o.ab,br:0});H.push([o,B]);}}};
-  for(const d of dnL()){const c=dnC(d);if(!c||dnDist(d,VEH)>400)continue;const p=dnCar(d),s=suOf(c),y=groundH(d.x,d.z),b=suX(M4.tr(d.x,y,d.z),M4.ry(-d.h));if(p)put(suX(b,M4.tr(p.s?-.1:.02,p.s?1.86:1.5,0),M4.ry(Math.PI/2),dnLie(0)),s,c);else{put(suX(b,dnLie(s?.36:.13)),s,c);if(HU.sh)drawMesh(HU.sh,suX(WM,b,M4.tr(0,.05,0),huSc(1.1,1,.55)),{alpha:.26,noLines:1});const a=oaOf(c);if(a)drawMesh(oaMesh(a.t),suX(WM,b,M4.tr(-.2,.07,1),suRx(Math.PI/2)),{});}}
+  for(const d of dnL()){const c=dnC(d);if(!c||dnDist(d,VEH)>400)continue;const p=dnCar(d),s=suOf(c),y=groundH(d.x,d.z),b=suX(M4.tr(d.x,y,d.z),M4.ry(-d.h));if(p)put(suX(b,M4.tr(-2.15,0,0),suRz(.24),M4.tr(.9,0,0),M4.ry(Math.PI),dnLie(s?.36:.13)),s,c);/* 肩をつかんで、引いて運ぶ */else{put(suX(b,dnLie(s?.36:.13)),s,c);if(HU.sh)drawMesh(HU.sh,suX(WM,b,M4.tr(0,.05,0),huSc(1.1,1,.55)),{alpha:.26,noLines:1});const a=oaOf(c);if(a)drawMesh(oaMesh(a.t),suX(WM,b,M4.tr(-.2,.07,1),suRx(Math.PI/2)),{});}}
   for(const D of dnDrop()){if(dnDist(D,VEH)>400)continue;const b=suX(M4.tr(D.x,groundH(D.x,D.z),D.z),M4.ry(-D.h));if(D.s)put(suX(b,dnLie(.36)),D.s);if(D.a)drawMesh(oaMesh(D.a.t),suX(WM,b,M4.tr(-.2,.07,1),suRx(Math.PI/2)),{});}
   if(S.length)suDrawGL(S,WM,{});if(H.length){hmSkinAll(H);hmDrawGL(H,WM,{});}}
 {const _v=drawVehBody;drawVehBody=function(sky,t,main){_v.apply(this,arguments);if(main&&DRIVE.on&&!CBREC&&(dnL().length||dnDrop().length)){setMainCommon(sky);useMain(sky.light,true);const g0=GHOSTA;GHOSTA=1;dnDraw();GHOSTA=g0;}};}

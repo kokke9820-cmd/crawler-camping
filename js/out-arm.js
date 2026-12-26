@@ -64,5 +64,5 @@ function oaNear(O){if(!SUJ||TC.on||O.K.gi)return null;let b=null,bd=1e9;for(cons
 function oaPush(O){if(!SUJ||O.dead||O.gone||O.K.gi||O.dg>.3)return;for(const p of SUJ.P){const x=O.x-p.x,z=O.z-p.z,d=Math.hypot(x,z)||.01,m=oaR(O)+.9;if(d<m){O.x=p.x+x/d*m;O.z=p.z+z/d*m;O.v*=.5;}}}
 const OAW={t:0};
 function oaBite(p,O){if(!SUJ||!SUJ.P.includes(p))return;const c=p.c,g=p.s&&suE(p.s)>0?suP(p.s).g:0,h0=c.health;c.health=Math.max(0,h0-O.K.atk.d*PX.suitX.bite*(1-.15*g));c.mood=Math.max(0,c.mood-PX.suitX.fear*(1-.1*g));CB.fx.push({x:p.x,y:groundH(p.x,p.z)+1.2,z:p.z,r:.3,gr:1.5,col:[1,.8,.45],a:.9,life:.22,max:.22,add:1});bjSound(.5);
-  if(c.health<=0)return;/* 倒れる（js/out-down.js） */if(c.health<PX.suitX.back&&!p.out&&SUJ.k!=='save'){p.out=1;toast(`${c.name}がけがをして、車両へ戻ります`);if(SUJ.P.every(q=>q.out))owBack('');}
+  if(c.health<1)return;/* 倒れる（js/out-down.js） */if(c.health<PX.suitX.back&&!p.out&&SUJ.k!=='save'){p.out=1;toast(`${c.name}がけがをして、車両へ戻ります`);if(SUJ.P.every(q=>q.out))owBack('');}
   else if(performance.now()-OAW.t>8000){OAW.t=performance.now();toast(`${c.name}が${O.name}に襲われています。${SUJ.P.some(q=>oaCan(q.c)&&!q.out)?'武器を持つ人が応戦しています':'印を押すと、車両へ戻ります'}`);}}
