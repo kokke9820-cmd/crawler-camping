@@ -626,7 +626,7 @@ const M4={
 // 1つに全部入れると、初めて開いたときの準備が1つ40〜50秒かかり、始まるまで1分以上待たせていた。分けると5〜10秒。新しい計算は、使う役目の #ifdef の中に入れる
 const FS_MAIN=`#version 300 es
 precision highp float;
-in vec3 vCol;in vec3 vWorld;in float vKind;in vec3 vNor;in vec3 vLoc;in float vHole;in vec2 vTx;uniform highp sampler2DArray uSuit;
+in vec3 vCol;in vec3 vWorld;in float vKind;in vec3 vNor;in vec3 vLoc;in float vHole;in vec2 vTx;
 uniform float uDirt,uDirtY,uPat;uniform vec3 uPc2,uPc3;
 uniform vec3 uLight,uFog,uEye,uGlass,uLD;uniform float uFogOn,uNight,uAlpha;uniform vec4 uTint,uPaint;uniform float uPRef;uniform vec2 uFogD;
 uniform float uClip;uniform mat4 uVInv;uniform highp sampler2D uRoom;uniform vec4 uRG;uniform vec2 uRH;
@@ -829,9 +829,6 @@ void main(){
 #endif
 #ifdef K_VEH
     if(vk>0.1&&uPaint.a>0.5){float l=dot(vCol,vec3(.3,.59,.11));vec3 pc=uPaint.rgb;if(uPat>0.5){float t=patK(vLoc);pc=t>1.5?uPc3:(t>0.5?uPc2:pc);}a=pc*(uPRef>0.?clamp(pow(l/uPRef,.4),.72,1.22):clamp(l/0.4,0.35,1.7));}
-    // スーツ：絵の色を貼る（js/suit.js の psTex）。塗ったときは、線と陰を残して色だけ変える（0.25＝色の付いた所だけ・0.3＝全部）
-    if(vTx.y<-.5){float ly=floor((-vTx.y-1.)*.5+.001);a=textureGrad(uSuit,vec3(vTx.x,-vTx.y-1.-2.*ly,ly),tdx,tdy).rgb;sh=mix(sh,1.,.5);
-      if(vk>.1){float l=dot(a,vec3(.3,.59,.11)),mx=max(a.r,max(a.g,a.b)),mn=min(a.r,min(a.g,a.b));a=mix(a,vCol*min(l/.4,1.7),vk>.28?1.:smoothstep(.12,.24,(mx-mn)/max(mx,.01)));}}
     //@MTL_C
     if(dl>0.5)a=max(vec3(0.),mix(a,grime(a,n,dl),uTn[8].w));if(uDOn>0.5)a=dmgCol(a,dq,dm,dk);
 #endif
@@ -921,8 +918,8 @@ function mkProg(vs,fs,loc){vs=humVs(vs,fs);/* 人の塗り方の値。FS_MAIN �
   if(u.uSkin){gl.useProgram(p);gl.uniform1i(u.uSkin,2);}if(u.uVN){gl.useProgram(p);gl.uniform1i(u.uVN,5);}
   tnReg(p,u);return{p,u,a};
 }
-// PM＝今の描き方。ふだんは車両（PV）、運転中の風景を描く間だけ風景（PG）に替わる（js/land.js の landBegin〜landDone）。PH＝人（js/human.js）
-let PM,PL,PN,PS,PV,PG=null,PH=null;
+// PM＝今の描き方。ふだんは車両（PV）、運転中の風景を描く間だけ風景（PG）に替わる（js/land.js の landBegin〜landDone）。PH＝人（js/human.js）。PU＝パワードスーツ（js/suit.js）
+let PM,PL,PN,PS,PV,PG=null,PH=null,PU=null;
 const VLOC={aPos:0,aNor:1,aCol:2,aKind:3,aWrap:4,aHum:5}; // 3つの描き方で同じ形を使い回すので、点の並びの番号をそろえる
 const fsKind=(s,k)=>s.replace('\n',()=>'\n#define K_'+k+' 1\n');
 // 車体の汚れ・傷のもとになる「でたらめな値」は、車両の描き方でだけ、計算の代わりに64×64×64の表（vnTex）から読む。計算だと1点で100回近くくり返し、車体の色の重さの約3分の1を占めていた（2026-12-23）
@@ -932,7 +929,7 @@ function vnTex(){const N=64,D=new Uint8Array(N*N*N);let s=12345;for(let i=0;i<D.
   gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_3D,gl.createTexture());gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);gl.texStorage3D(gl.TEXTURE_3D,1,gl.R8,N,N,N);gl.texSubImage3D(gl.TEXTURE_3D,0,0,0,0,N,N,N,gl.RED,gl.UNSIGNED_BYTE,D);for(const k of[gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_3D,k,gl.LINEAR);gl.pixelStorei(gl.UNPACK_ALIGNMENT,4);gl.activeTexture(gl.TEXTURE0);}
 const FS_CAR=fsKind(FS_VEH,'VEH'),FS_HUM=fsKind(FS_VEH,'HUM'),FS_LNK=fsKind(FS_MAIN,'VEH'),FS_LOB=fsKind(FS_MAIN,'LAND');
 glPre(VS_MAIN,FS_CAR,VLOC);glPre(VS_LINK,FS_LNK);
-function glInit(){if(!gl)return;vnTex();PM=PV=mkProg(VS_MAIN,FS_CAR,VLOC);PL=mkProg(VS_LINE,FS_LINE);PN=mkProg(VS_LINK,FS_LNK);PS=mkProg(VS_SPR,FS_SPR);for(const q of[PM,PN])if(q.u.uSuit){gl.useProgram(q.p);gl.uniform1i(q.u.uSuit,7);}}
+function glInit(){if(!gl)return;vnTex();PM=PV=mkProg(VS_MAIN,FS_CAR,VLOC);PL=mkProg(VS_LINE,FS_LINE);PN=mkProg(VS_LINK,FS_LNK);PS=mkProg(VS_SPR,FS_SPR);}
 // 人と風景の準備を裏で頼む（js/title.js が、車両の分が終わってから呼ぶ）
 function glBgGo(){if(!gl||glGo)return;glGo=true;GLBGQ.unshift([VS_MAIN,FS_LOB,VLOC],[VS_MAIN,FS_HUM,VLOC]);GLBGQ.push([VS_HS,FS_LOB],[VS_HS,FS_SHD],[VS_DEB,FS_LOB]);glPump();}
 // 一度に2つまで。全部を一緒に頼むと、始まった直後の画面が引っかかる
@@ -961,11 +958,11 @@ function geomFromParts(parts,opt){
     const kind0=p.em?1:p.sun?0.7:p.win?2:p.glass?3:0;const wx0=p.wrapX!=null?p.wrapX:0,wf0=p.wrapX!=null?1:p.wl?0.3:0;
     for(const f of p.faces){
       if(f.rv){for(const a of f.rv)gT(...a);continue;}/* 川の水面（js/river.js） */
-      const c=f.tp||f.c,cr=c[0]/255,cg=c[1]/255,cb=c[2]/255,n=f.n,v=f.v;
+      const c=f.c,cr=c[0]/255,cg=c[1]/255,cb=c[2]/255,n=f.n,v=f.v;
       // 色の付いた面は塗り替えられる印（0.25）。灰色・黒（ゴムや鉄）はそのまま
-      let kind=kind0;if(!kind){const mx=Math.max(cr,cg,cb),mn=Math.min(cr,cg,cb);if(mx>0.16&&(mx-mn)/mx>0.17)kind=p.gl?0.4:0.25;else if(p.gl)kind=0.07;}{const dd=f.dt!=null?f.dt:p.dirt;if(!kind0&&dd)kind+=10*dd;}if(f.uv){const dd=p.dirt||0;kind=(f.tp?(p.ga?0.3:0.25):0)+10*dd;}if(f.ek)kind=f.ek;if(f.wk)kind=f.wk;/* wk＝地面と同じ描き方（0.36）〜ぬれた面（0.49） */if(f.gd)kind=-1-kind0; // 街の粗い地面の印（近くでは描かない）
-      const wx=f.dc?f.dc:f.mt&&!kind0?20+f.mt:wx0,wf=f.dc?(f.wk?-0.4:p.wl?-0.3:-0.25):f.wk?0.2:wf0; // −0.25＝面に貼った板（−1以下はスーツの絵）、0.2・−0.4＝ぬれた地面の描き方をする面（−0.4は貼った板）
-      if(SN){const m=SN[fi++],Q=i=>{const q=v[i],k=m[i];gT(q[0],q[1],q[2],k[0],k[1],k[2],cr,cg,cb,kind,f.uv?f.uv[i*2]:wx,f.uv?-1-2*p.tex-f.uv[i*2+1]:wf);};for(let i=1;i+1<v.length;i++){Q(0);Q(i);Q(i+1);}continue;}
+      let kind=kind0;if(!kind){const mx=Math.max(cr,cg,cb),mn=Math.min(cr,cg,cb);if(mx>0.16&&(mx-mn)/mx>0.17)kind=p.gl?0.4:0.25;else if(p.gl)kind=0.07;}{const dd=f.dt!=null?f.dt:p.dirt;if(!kind0&&dd)kind+=10*dd;}if(f.ek)kind=f.ek;if(f.wk)kind=f.wk;/* wk＝地面と同じ描き方（0.36）〜ぬれた面（0.49） */if(f.gd)kind=-1-kind0; // 街の粗い地面の印（近くでは描かない）
+      const wx=f.dc?f.dc:f.mt&&!kind0?20+f.mt:wx0,wf=f.dc?(f.wk?-0.4:p.wl?-0.3:-0.25):f.wk?0.2:wf0; // −0.25＝面に貼った板、0.2・−0.4＝ぬれた地面の描き方をする面（−0.4は貼った板）
+      if(SN){const m=SN[fi++],Q=i=>{const q=v[i],k=m[i];gT(q[0],q[1],q[2],k[0],k[1],k[2],cr,cg,cb,kind,wx,wf);};for(let i=1;i+1<v.length;i++){Q(0);Q(i);Q(i+1);}continue;}
       if((f.pm||f.pc)&&!f.dc&&!f.wk){const U=f.pm?wlU(f):f.v.map(()=>wx),w=f.pm?f.pm===11?0.357:f.pm===12?0.358:f.pm>8?0.34+0.0065*(f.pm-8):0.34+0.02*f.pm:wf,Q=i=>{const q=v[i],a=f.pn?f.pn[i]:n,k=f.pc&&f.pc[i];gT(q[0],q[1],q[2],a[0],a[1],a[2],k?k[0]/255:cr,k?k[1]/255:cg,k?k[2]/255:cb,kind,U[i],w);};for(let i=1;i+1<v.length;i++){Q(0);Q(i);Q(i+1);}continue;} // 街の壁の素材（js/wall-gl.js）
       const P=(q)=>gT(q[0],q[1],q[2],n[0],n[1],n[2],cr,cg,cb,kind,wx,wf);
       if(f.ot){/* 鉱石の筋が通る面（js/mine.js の stSeam）：筋の真ん中からの遠さを点ごとに持たせ、絵は landCol が描く */for(let i=1;i+1<v.length;i++)for(const k of[0,i,i+1]){const q=v[k],a=f.vn&&f.vn[k];gT(q[0],q[1],q[2],a?a[0]:n[0],a?a[1]:n[1],a?a[2]:n[2],a?a[3]:cr,a?a[4]:cg,a?a[5]:cb,0.11+0.23*Math.max(0,Math.min(1,0.5+f.od[k]/24)),f.ot,0);}}
@@ -1128,8 +1125,8 @@ function buildWorldMesh(){
 let VPm=null,MODEL_ID=null;
 function fogAmt(on){return DRIVE.on?(on?3:WX.fk>0.01?2+0.45*WX.fk:0):(on?1:0);}
 let CURFOG=0;
-// 人の描き方（PH）にも同じ光・霧・目の位置を渡す。最後は必ず PM を使う状態で終わる
-function useMain(light,fogOn){CURFOG=fogAmt(fogOn);for(const P of PH?[PH,PM]:[PM]){gl.useProgram(P.p);const u=P.u;gl.uniformMatrix4fv(u.uVP,false,VPm);gl.uniform3fv(u.uLight,light);gl.uniform1f(u.uFogOn,CURFOG);}}
+// 人とスーツの描き方（PH・PU）にも同じ光・霧・目の位置を渡す。最後は必ず PM を使う状態で終わる
+function useMain(light,fogOn){CURFOG=fogAmt(fogOn);for(const P of[PH,PU,PM])if(P){gl.useProgram(P.p);const u=P.u;gl.uniformMatrix4fv(u.uVP,false,VPm);gl.uniform3fv(u.uLight,light);gl.uniform1f(u.uFogOn,CURFOG);}}
 // 重なりの多い形（南の検問所の門）は、先に奥行きだけを描く。隠れて見えない面の色を計算しないので軽くなる（2026-12-26。汚れの描き方で門の前が重くなったため）
 let DPF=1;function depthFirst(m,M){const P=LAND.PD;if(!DPF||!P||!m.tri.count||GHOSTA<1)return;const u=P.u;gl.useProgram(P.p);gl.uniformMatrix4fv(u.uVP,false,VPm);gl.uniformMatrix4fv(u.uModel,false,M);gl.uniform3f(u.uC,0,0,0);gl.uniform4f(u.uHole,0,0,1e9,0);/* 地面の面は下げて、隠す側にしない */
   gl.colorMask(false,false,false,false);gl.polygonOffset(1.8,5);const X=M4.mul(VPm,M);gl.bindVertexArray(m.tri.vao);if(m.rg)rgDraw(m,X,[0,0,0]);else gl.drawArrays(gl.TRIANGLES,0,m.tri.count);/* 細かい物（m.dt）は隠す側にならないので描かない */
@@ -1141,7 +1138,7 @@ function drawMesh(m,model,opt){
   if(m.lin.count&&!opt.noLines){gl.useProgram(PL.p);gl.uniformMatrix4fv(PL.u.uVP,false,VPm);gl.uniformMatrix4fv(PL.u.uModel,false,model);gl.uniform1f(PL.u.uAlpha,opt.alpha!=null?opt.alpha:1);if(PL.u.uLFog){const d=fogD();gl.uniform3fv(PL.u.uLEye,eye);gl.uniform3f(PL.u.uLFog,d[0],d[1],CURFOG>1.5?Math.min(1,CURFOG-2):0);}
     gl.bindVertexArray(m.lin.vao);gl.drawArrays(gl.LINES,0,m.lin.count);}
 }
-function setMainCommon(sky){if(PH)setCommon1(PH,sky);setCommon1(PM,sky);}
+function setMainCommon(sky){for(const P of[PH,PU,PM])if(P)setCommon1(P,sky);}
 function setCommon1(P,sky){
   gl.useProgram(P.p);const u=P.u;
   gl.uniformMatrix4fv(u.uVP,false,VPm);gl.uniform3fv(u.uEye,eye);gl.uniform3fv(u.uLD,LDC);gl.uniform3fv(u.uFog,HAZE.map(v=>v/255));
@@ -2019,7 +2016,7 @@ function edgeWinBtn(t,x,y,touch){const b=t&&t.closest&&t.closest('button,.it');i
   const st=document.createElement('style');st.textContent='.wedge{outline:2px solid #ffc060;outline-offset:-1px}.wedgec,.wedgec *{cursor:move!important}.modal>.box,#crewBox,#cbPickBox{position:relative}';document.head.appendChild(st);}
 /* ---- 小窓をボタンで動かす（作者の指示 2026-12-19「ドラッグでだけ動かせるものはないようにする」） ----
    「≡」→「▣ 小窓をボタンで動かす」。出ている小窓を選び、10ドットか100ドットずつ動かす。新しい小窓は WINS と WNAME に足す。 */
-const WNAME={side:'車両データ',lvbar:'階',viewbar:'視点',pal:'部品の列',adjWin:'⚙ 調整・選んだ物',selp:'選択の帯',hudTop:'運転のカード',hudCam:'カメラのボタン',hudSky:'天気と時間のボタン',funcp:'⚙ 機能',perfBox:'重さを測る',tcPanel:'歩行試験',cbPanel:'射撃の試験',garageBox:'車庫',keypBox:'キー設定',helpBox:'使い方',crewBox:'乗組員',cbPickBox:'車両を選ぶ',sndBox:'音',confirm:'置く・やめる',winMove:'小窓の設定'};
+const WNAME={side:'車両データ',lvbar:'階',viewbar:'視点',pal:'部品の列',adjWin:'⚙ 調整・選んだ物',selp:'選択の帯',hudTop:'運転のカード',hudCam:'カメラのボタン',hudSky:'天気と時間のボタン',funcp:'⚙ 機能',perfBox:'重さを測る',tcPanel:'走行試験',cbPanel:'射撃の試験',garageBox:'車庫',keypBox:'キー設定',helpBox:'使い方',crewBox:'乗組員',cbPickBox:'車両を選ぶ',sndBox:'音',confirm:'置く・やめる',winMove:'小窓の設定'};
 let WMV=null;
 const winSeen=id=>{const e=document.getElementById(id);if(!e)return false;const s=getComputedStyle(e),r=e.getBoundingClientRect();return r.width>2&&r.height>2&&s.visibility!=='hidden'&&r.right>0&&r.left<innerWidth&&r.bottom>0&&r.top<innerHeight;};
 function winNudge(id,mx,my){const el=document.getElementById(id);if(!el)return false;const r=el.getBoundingClientRect(),f=PD.fix[id]||[0,0],adj=id==='adjWin';let y0=WM_,y1=innerHeight-WM_;

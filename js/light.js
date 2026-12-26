@@ -49,7 +49,7 @@
   const lazy=(name,f,has)=>{const M=new Map();return function(){const a=[...arguments];if(!on||cur||has&&!has.apply(null,a))return f.apply(this,a);
     const id=name+'|'+a.join('|')+(name==='e'?'|'+doorW:'');let j=M.get(id);if(j&&j.done)return j.r||f.apply(this,a);
     if(!j)M.set(id,j={id,dw:doorW,run:()=>f.apply(null,a)});if(!j.url)add(j);else kick();return j.url;};};
-  makeThumb=lazy('i',makeThumb,t=>!(ITEMS[t]&&ITEMS[t].suit)); // パワードスーツは、自分で後から絵を入れる
+  makeThumb=lazy('i',makeThumb);
   edgeThumb=lazy('e',edgeThumb,k=>{const E=EDGET[k];return!!E&&!(E.layer==='rail'&&(!E.st||E.st==='none'));});
   endsThumb=lazy('n',endsThumb);bonThumb=lazy('b',bonThumb);spThumb=lazy('s',spThumb);afThumb=lazy('a',afThumb);cyIcon=lazy('c',cyIcon);bkIcon=lazy('k',bkIcon);gearIcon=lazy('g',gearIcon);cvIcon=lazy('v',cvIcon);
   {const _t=thumbFromParts;thumbFromParts=function(P,x,y,z){if(cur){cur.g=thumbGen(P,x,y,z);return cur.url;}return on?add({id:'絵',g:thumbGen(P,x,y,z)}):_t(P,x,y,z);};}
