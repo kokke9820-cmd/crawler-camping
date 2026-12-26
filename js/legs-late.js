@@ -62,7 +62,7 @@ let LZG=null,lzMove=(n,X)=>X,LZRN=-1;// lzMove＝部分を動かす・回す（j
 {const _d=drawMesh;drawMesh=function(m,X,o){if(!LQ||!m||!X||!m.lz&&!LZREC)return _d.apply(this,arguments);const n=m.lz||'';X=lzMove(n,X,m);if(n==='mount')LZRN=-1;else if(n==='barrel')LZRN++;
   if(n[0]==='l'&&n[1]==='a'){const k=lzK(LQ,'la');if(k!==1)m=lzArmor(m,k);}
   const S=lzS(n,LQ),Y=S?M4.mul(X,S):X,id=n+(LQ2?'+':'')+(n==='barrel'||n==='rod'?LZRN:'');if(LZREC){LZREC.push({m,X,Y,id});return;}
-  const r=_d.call(this,m,Y,o),b=LZB&&LZB.get(id);if(typeof LP!=='undefined'&&CBREC&&CBREC.length)CBREC[CBREC.length-1].pt=LP.k;if(b)_d.call(this,b,X,o);return r;};}
+  const r=_d.call(this,m,Y,o),b=LZB&&LZB.get(id);if(typeof LEGP!=='undefined'&&CBREC&&CBREC.length)CBREC[CBREC.length-1].pt=LEGP.k;if(b)_d.call(this,b,X,o);return r;};}
 
 /* ---- すき間をつなぐ ---- */
 // 大きさ・節の形・つま先を変えた脚を、止まった姿で1回だけ調べ、離れた塊を近い所へ棒でつなぐ。棒はその部品と一緒に動く
