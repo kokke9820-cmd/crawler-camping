@@ -80,13 +80,13 @@ function crBlend(O){const C=O.cr,S=C.sets;if(!C.ok){O.ops=S.idle[0];return;}
   O.ops=C.out;}
 /* ---- 腕を描く（cbDraw から） ---- */
 function crArms(O,OM){const C=O.cr,B=C.out&&C.body>=0?C.out[C.body].M:MODEL_ID,VM=M4.mul(OM,B),dead=C.st==='dead';
-  C.arms.forEach((o,n)=>{const X=C.P[n];if(!X)return;const p=Object.assign({},o.p,X);if(o.s<0){p.cy=-p.cy;p.cr=-p.cr;}
+  C.arms.forEach((o,n)=>{const X=C.P[n];if(!X)return;const p=Object.assign({},o.p,X);
     C.tip[n]=armDraw(VM,p,o.q,o.M,C.y,dead?0:ANIMT,X.jw);});}
 // 殴っている間だけ：ハサミの先の世界での場所を、描かずに求める
 function crTips(O){const r=CBREC;CBREC=[];try{crArms(O,M4.mul(M4.tr(O.x,O.y,O.z),M4.mul(M4.ry(-O.h),M4.mul(M4.rz((O.pt||0)+O.cr.px),M4.rx(O.rl||0)))));}finally{CBREC=r;}}
 // 腕の姿勢を、めざす姿勢へ寄せる（C.T[n]＝[姿勢の名前, 速さ]）
-function crPose(O,dt){const C=O.cr;C.arms.forEach((o,n)=>{const [k0,sp]=C.T[n],k=C.st!=='dead'&&crBroke(O,o.s)?'broken':k0,G=CRP[k],b=o.p,s=o.s;
-    const base=q=>q==='jw'?12:q==='cy'||q==='cr'?b[q]*s:b[q],P=C.P[n]||(C.P[n]=Object.fromEntries(CRPK.map(q=>[q,base(q)]))),e=1-Math.exp(-dt*sp);
+function crPose(O,dt){const C=O.cr;C.arms.forEach((o,n)=>{const [k0,sp]=C.T[n],k=C.st!=='dead'&&crBroke(O,o.s)?'broken':k0,G=CRP[k],b=o.p;
+    const base=q=>q==='jw'?12:b[q],P=C.P[n]||(C.P[n]=Object.fromEntries(CRPK.map(q=>[q,base(q)]))),e=1-Math.exp(-dt*sp);
     for(const q of CRPK){let v=G[q]==null?base(q):G[q];if(q==='jw'&&(k==='threat'||k==='rest'))v+=k==='threat'?14*Math.sin(ANIMT*9+n*2):8*Math.sin(ANIMT*1.3+n*2);P[q]+=(v-P[q])*e;}});}
 
 /* ---- 影：車両の影の絵（js/land.js の ldVehShadow）を、生き物が近いときだけ広げて、一緒に描く ---- */
