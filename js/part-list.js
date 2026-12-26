@@ -39,7 +39,8 @@ const PLIST={open:true,g:{}};
       if(Math.max(Math.abs(x),Math.abs(z))>.25&&n[0]*Math.sin(cam.yaw)+n[1]*Math.cos(cam.yaw)<.2){const a=Math.atan2(n[0],n[1]),d=Math.atan2(Math.sin(cam.yaw-a),Math.cos(cam.yaw-a));g.yaw=cam.yaw-d+(d<0?-.6:.6);}}
     {const c0=Object.assign({},cam);Object.assign(cam,g);setupCam();for(let k=0;k<4;k++){const s=toS(c);if(!s||k===0&&inZ(s))break;panBy((Z[0]+Z[1])/2-s[0],(Z[2]+Z[3])/2-s[1]);setupCam();g.tx=cam.tx;g.tz=cam.tz;g.ty=cam.ty;}Object.assign(cam,c0);setupCam();}
     const {ty,...G}=g;if(ty!=null&&ty!==cam.ty)cam.ty=ty;if(Object.keys(G).length)camGoal=Object.assign({k:7},G);
-    const n=!fl;fl={id:o.id,b,vs:VS,t:performance.now()};if(n)requestAnimationFrame(frame);}
+    flash(o);}
+  function flash(o){if(!o.b)return;const n=!fl;fl={id:o.id,b:o.b,vs:VS,t:performance.now()};if(n)requestAnimationFrame(frame);}
   function frame(){const t=fl?performance.now()-fl.t:1e9,c=PLIST.cur();if(t>2200||!c.includes(fl.id)||DRIVE.on||!BPAD.on){fl=null;FR.style.display='none';return;}
     const k=Math.min(2,devicePixelRatio||1),w=Math.round(CW*k),h=Math.round(CH*k);if(FR.width!==w||FR.height!==h){FR.width=w;FR.height=h;FR.style.width=CW+'px';FR.style.height=CH+'px';}FR.style.display='block';
     const x=FR.getContext('2d');x.setTransform(k,0,0,k,0,0);x.clearRect(0,0,CW,CH);setupCam();if(fl.vs!==VS){fl.vs=VS;const o=PLIST.all().find(q=>q.id===fl.id);if(o&&o.b)fl.b=o.b;}const b=fl.b,e=.04,P=[];for(let i=0;i<8;i++)P.push(toS([i&1?b[3]+e:b[0]-e,i&2?b[4]+e:b[1]-e,i&4?b[5]+e:b[2]-e]));
@@ -75,4 +76,14 @@ body.bp:not(.bphide) #plW{display:flex}body.dmed #plW{display:none!important}
   // 車両が変わったときだけ集め直す。画面で選んだ物も、一覧の行に映す
   let vs=null,hl='';function tick(){if(!BPAD.on)return;const s=[history.length,items.length,(CFG.bs||[]).length,(CFG.bk||[]).length,L,W].join();if(PLIST.open&&(vs!==VS||hl!==s||!sig)){vs=VS;hl=s;sig=1;A=PLIST.all();}draw();}
   PLIST.draw=()=>{sig=null;tick();};setInterval(tick,400);
+  /* 棚で押すだけで付く物（正面・ボンネット・バンパー・後部）と、押した所に付くエンジン・タイヤ・脚・腕・履帯も、付けた直後に選ぶ（作者の指示 2026-12-26「バギーに取り付けると選択されない」）。
+     面の部品・ブロック・家具は、前から付けた直後に選ばれる。道具（続けて置く）はそのまま */
+  const ids=()=>new Map(PLIST.all().map(o=>[o.id+o.name,o])),ok=()=>BPAD.on&&mode==='out'&&editMode==='ext'&&!DRIVE.on;
+  function pickNew(b0,s0,want){if(!ok()||snapshot()===s0||PLIST.cur().length)return;const A=PLIST.all();const o=(want&&want(A))||A.filter(q=>!b0.has(q.id+q.name)&&!/^ed/.test(q.id)).pop();if(!o)return;if(o.m!=='ext')return;
+    const n=PLIST.cur;o.pick();if(!n().includes(o.id))return;showSel();selWinRender();buildPalette();flash(o);draw();}
+  const SH={nose:'fxN',rear:'fxR',bon:'fxB'};
+  document.getElementById('pal').addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#items button');if(!b||!ok()||tool!=='select')return;const k=b.dataset.cabf!=null?'cabf':Object.keys(SH).find(q=>b.dataset[q]!=null);if(!k||!b.dataset[k]&&k!=='nose')return;
+    const s0=snapshot(),b0=ids();setTimeout(()=>{if(tool!=='select'||snapshot()===s0)return;rmClear();pickNew(b0,s0,A=>k==='cabf'?A.filter(o=>/^bk/.test(o.id)&&o.tab==='正面操縦席').pop():A.find(o=>o.id===SH[k]));},0);},true);
+  let T0=null;addEventListener('pointerdown',e=>{T0=e.target===cv&&ok()&&/^(eng_|(tire|leg|arm|track)Add$)/.test(tool)?{s:snapshot(),b:ids(),t:tool}:null;},true);
+  addEventListener('pointerup',e=>{const t=T0;T0=null;if(!t||e.target!==cv)return;setTimeout(()=>{if(tool!==t.t)return;pickNew(t.b,t.s);},0);});
 }

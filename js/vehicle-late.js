@@ -4047,7 +4047,7 @@ function rmInfo(){
   if(selsOn()){const s=selsS();if(s)return Object.assign({n:(EDGET[s.e]||{}).name||'部品'},cut(()=>CFG.bs,v=>{CFG.bs=v;},SELS.q,bsMate(SELS.q)));
     const w=SELS.wall;if(!w.c||!rmSegHas(w.k,w.key,w.c))return null;const mk=mirKey(w.key),m=mk!==w.key&&rmSegHas(w.k,mk,w.c);
     return{n:w.name,one:()=>rmSeg(w.k,w.key,w.c),both:m?()=>{rmSeg(w.k,w.key,w.c);rmSeg(w.k,mk,w.c);}:null};}
-  const B=selbB();if(B)return Object.assign({n:'ブロック'},cut(()=>CFG.bk,v=>{CFG.bk=v;},SELB.k,CFG.bk.findIndex((o,n)=>n!==SELB.k&&bkSame(o,bkMirror(B)))));
+  const B=selbB();if(B)return Object.assign({n:String((BKT[B.s]||{}).n||'ブロック').replace(/<.*$/,'')},cut(()=>CFG.bk,v=>{CFG.bk=v;},SELB.k,CFG.bk.findIndex((o,n)=>n!==SELB.k&&bkSame(o,bkMirror(B)))));
   const its=items.filter(o=>selSet.has(o.id));if(!its.length)return null;const ms=new Set();for(const o of its){const m=itMate(o);if(m&&!selSet.has(m.id))ms.add(m.id);}
   return{n:its.length===1?ITEMS[its[0].t].name:its.length+'個',one:()=>{items=items.filter(o=>!selSet.has(o.id));},both:ms.size?()=>{items=items.filter(o=>!selSet.has(o.id)&&!ms.has(o.id));}:null};}
 function rmClear(){SELE=null;SELW=null;SELS=null;SELB=null;SELG=null;selSet.clear();selRect=null;}
