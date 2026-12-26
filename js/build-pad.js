@@ -138,7 +138,7 @@ afterLoad(()=>{
   L_.querySelectorAll('[data-z]').forEach(b=>hold(b,()=>{if(need())size(+b.dataset.z*BPAD.sc);}));
   $('bpC').onclick=()=>{const nx=(A,v)=>A[(A.indexOf(v)+1)%A.length];if(BPAD.md==='rot')BPAD.rot=nx([90,45,15,5,1],BPAD.rot);else if(BPAD.md==='size')BPAD.sc=nx([.25,.05,.01],BPAD.sc);else{const k=cenKind();if(k)BPAD.st[k]=nx(['item','gear','edge'].includes(k)?['c',.25,.05,.01]:[1,.25,.05,.01],BPAD.st[k]);}save_();draw();};
   cpHint=()=>BPAD.on&&BPAD.md==='size';// 大きさを変えている間は、ブロックの8つの角につまみを出す
-  L_.querySelectorAll('[data-md]').forEach(b=>b.onclick=()=>{BPAD.md=b.dataset.md;draw();selWinRender();});
+  L_.querySelectorAll('[data-md]').forEach(b=>b.onclick=()=>{if(b.dataset.md!=='move'&&cenKind()==='edge'&&isWin()){toast(b.dataset.md==='size'?'窓の大きさは、棚から別の窓を選んで変えます':'窓は、壁の向きに合わせて付くので、回せません');return;}BPAD.md=b.dataset.md;draw();selWinRender();});
   $('bpPal').onclick=()=>{if(BPAD.fi)fiSet('');const w=winOn(),o=BPAD.hide||w||pal.classList.contains('collapsed');BPAD.hide=false;if(w){BPAD.win=false;ADJ.open=false;}shelf(o);selWinRender();draw();};
   const winOn=()=>$('adjWin').style.display!=='none';
   const shelf=o=>{if(pal.classList.contains('collapsed')===!o)return;pal.classList.toggle('collapsed',!o);buildPalette();};
@@ -151,7 +151,7 @@ afterLoad(()=>{
   $('bpSel').onclick=()=>{if(!armed())toast(cenKind()?'ほかの部品を押すと、選び直せます':'部品を押すと、選べます');else{pending=null;if(typeof updateConfirm==='function')updateConfirm();pickTool('select');buildPalette();}draw();};
   E_.querySelectorAll('[data-rmv]').forEach(b=>b.onclick=()=>{BPAD.ask=false;rmDo(b.dataset.rmv==='both');draw();});
   const canAdd=()=>{const k=cenKind();return k==='item'||k==='bk'||k==='bs'&&!!document.querySelector('#adjSel [data-atn]');};
-  $('bpAdd').onclick=()=>{if(MSEL.on()){toast('増やすときは、1つずつ選んでください');return;}const k=cenKind();if(!k){toast('増やしたい部品を、先に押して選んでください');return;}if(!canAdd()){toast('この部品は、棚から選んで付けてください');return;}
+  $('bpAdd').onclick=()=>{if(MSEL.on()){toast('増やすときは、1つずつ選んでください');return;}const k=cenKind();if(!k){toast('増やしたい部品を、先に押して選んでください');return;}if(!canAdd()){/* 足す棚を開いて、名前を伝える（選んだ物はそのまま） */const o=PLIST.all().find(q=>PLIST.cur().includes(q.id)),n=o&&o.tab&&catName(o.tab);if(o&&o.tab&&palTab[editMode]!==o.tab&&o.m===editMode){switchTab(o.tab);PLIST.pick(o.id);}toast(n?`同じ物を足すときは、「${n}」の棚から選んで付けます`:'この部品は、棚から選んで付けてください');return;}
     if(k==='item'){if(!$('sCopy'))showSel();const c=$('sCopy');if(c)c.click();}else if(k==='bk')press('data-sx','bdup');else document.querySelector('#adjSel [data-atn]').click();draw();};
   $('bpLook').onclick=()=>{if(MSEL.on()){toast('まとめて選んでいるときは、動かす・回す・大きさ・撤去ができます。形と色は、1つずつ選んで変えます');return;}if(cenKind()){if(BPAD.fi)fiSet('');if(WF.on.has('adjWin')&&winOn())winFold('adjWin',false);else BPAD.win=!BPAD.win;selWinRender();}else{const n=$('adjBody').querySelectorAll('button,label,input').length;if(!n&&!ADJ.open){toast('この分類には、変えられる所がありません。部品を選ぶと変えられます');return;}if(WF.on.has('adjWin')&&winOn())winFold('adjWin',false);else ADJ.open=!ADJ.open;ADJ.auto=false;adjSave();buildPalette();}draw();};
   $('bpLv').onclick=()=>{BPAD.lv=!BPAD.lv;save_();draw();};$('bpVw').onclick=()=>{BPAD.vw=!BPAD.vw;save_();draw();};
@@ -170,7 +170,7 @@ afterLoad(()=>{
     C.toggle('bpt',bt);C.toggle('bp',on);const k=on?cenKind():'',a=on?armed():'';if(k!==BPAD.k){BPAD.k=k;BPAD.ask=false;}
     const st=k?'sel':a?'arm':'idle';C.toggle('bphide',on&&BPAD.hide);for(const s of['sel','arm','idle'])C.toggle('bp-'+s,on&&s===st);C.toggle('bplv',on&&BPAD.lv&&!BPAD.hide);C.toggle('bpvw',on&&BPAD.vw&&!BPAD.hide);
     if(!bt)return;const u=history.length,r=redoStack.length;uB.disabled=!u;rB.disabled=!r;menu();if(!on)return;
-    L_.dataset.md=BPAD.md;for(const b of L_.querySelectorAll('[data-md]')){const q=b.dataset.md,no=q!=='move'&&k==='edge'&&isWin();b.classList.toggle('on',q===BPAD.md);b.disabled=no;}if(k==='edge'&&isWin()&&BPAD.md!=='move')BPAD.md='move';
+    L_.dataset.md=BPAD.md;for(const b of L_.querySelectorAll('[data-md]')){const q=b.dataset.md,no=q!=='move'&&k==='edge'&&isWin();b.classList.toggle('on',q===BPAD.md);b.classList.toggle('off',no);}if(k==='edge'&&isWin()&&BPAD.md!=='move')BPAD.md='move';
     const H=$('bpH'),R=k?rmInfo():null,hb=H.firstElementChild,hs=hb.nextElementSibling;let t='',s='';
     if(k){t=R?R.n:'';if(R&&R.both&&(k!=='item'||symMates(its()).length)&&!(k==='fx'&&(fpT(fpMate(SELE.K))||{}).off))s='反対側も動きます';}
     else if(a==='put'){t=toolName();s='付けたい所を押す';}else if(a==='del'){t='撤去';s='撤去したい物を押す';}else if(a==='box'){t='囲んで選ぶ';s='選びたい物を指で囲む';}else s=(n=>n?`「${n}」の部品を押すと、動かせます`:'部品を押すと、動かせます')(catName(palTab[editMode]));
@@ -316,7 +316,7 @@ body.bpt #topMenu{background:#1b1917!important;left:8px;right:auto!important;tra
 body.bp #bpS:not(#x){display:flex;flex-direction:column;gap:8px;position:fixed;left:8px;top:64px;z-index:4}
 #bpS button,#bpL button,#bpR button,#bpE button,#bpF .it,#bpFw button,#bpN button{min-height:48px;border-radius:6px;font-size:15px;background:#24211e;border:1px solid #5b5145;color:var(--tx);padding:4px 8px;touch-action:none;-webkit-touch-callout:none}#bpS button{width:64px}
 #bpS button.on,#bpL button.on,#bpR button.on,#bpE button.on,#bpF .it.on,#bpFw .on:not(.sv){background:var(--ac);color:#2a1a08;border-color:var(--ac)}#bpL button.hit,#bpN button.hit{background:#f6d9a8;color:#2a1a08}
-#bpL button:disabled{opacity:.5}#bpL.off #bpP button,#bpL.off #bpU small{color:#94897a}#bpL.off .bpd svg{fill:#94897a}#bpL.off .bpd[data-d="0"]:not(.hit){background:#3b352e;color:#94897a}#bpL>.pgrip::after{display:none}#bpR button.off{color:#857b6d;border-color:#40392f}
+#bpL button:disabled,#bpM button.off{opacity:.5}#bpL.off #bpP button,#bpL.off #bpU small{color:#94897a}#bpL.off .bpd svg{fill:#94897a}#bpL.off .bpd[data-d="0"]:not(.hit){background:#3b352e;color:#94897a}#bpL>.pgrip::after{display:none}#bpR button.off{color:#857b6d;border-color:#40392f}
 body.bp #bpL,body.bp #bpR{background:none;border:0;border-radius:0;z-index:4;pointer-events:none;padding-top:16px}body.bp #bpL>*,body.bp #bpR>*{pointer-events:auto}
 body.bp #bpL{display:flex;flex-direction:column;gap:8px;left:8px;bottom:8px;width:max-content}
 #bpH{display:flex;align-items:center;gap:8px;min-height:48px;background:#24211e;border:1px solid #5b5145;border-radius:6px;padding:0 0 0 12px;font-size:14px;width:max-content;max-width:min(520px,calc(100vw - 16px))}#bpH b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:220px}#bpH b:empty{display:none}#bpH span{color:#d9ccb6}#bpH span:empty{display:none}#bpA{display:flex;gap:8px;margin-left:auto}#bpL #bpA button{border-width:0 0 0 1px;border-radius:0 6px 6px 0;min-height:46px;white-space:nowrap;padding:4px 14px}

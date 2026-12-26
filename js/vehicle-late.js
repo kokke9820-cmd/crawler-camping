@@ -109,7 +109,7 @@ EXTTABS['装甲の色']=()=>{const B=(a,v,on,n,sm,ic)=>`<button class="it${on?' 
   let h=SEP('色を選ぶ')+GEARCOLS.map(([c,n])=>B('apc',c,APC===c,n,'',sw(c))).join('')+B('apc','',!APC,'元の色','塗装を消す',sw(null));
   h+=SEP('1つずつ')+`<button class="it${tool==='apPaint'?' on':''}" data-tool="apPaint"><div style="font-size:15px;line-height:18px;margin-bottom:2px">🖌</div>塗る<small>壁はなぞる・ブロックと装甲床はタップ</small></button>`;
   h+=SEP('まとめて')+B('apall','all',false,'全部','壁・ブロック・装甲床')+B('apall','wall',false,'壁の物','部屋の外壁・車台の縁')+B('apall','bs',false,'ブロック・装甲床の物','面に付けた物');
-  return h+`<div style="padding:4px 10px;color:var(--dim);font-size:12px;max-width:270px">「装甲・灯り・装置」タブで付けた物を塗ります。色の付いた部分だけ塗り替わり、黒・灰色の金属や灯りの光はそのままです。</div>`;};
+  return h+`<div style="padding:4px 10px;color:var(--dim);font-size:12px;max-width:270px">「装甲・灯り・装置」で付けた物を塗ります。色の付いた部分だけ塗り替わり、黒・灰色の金属や灯りの光はそのままです。</div>`;};
 TABL['装甲の色']='装甲・灯り・装置';
 {const g=PGROUPS.ext.find(x=>x[0]==='🎨 塗装');if(g&&!g[1].includes('装甲の色'))g[1].splice(g[1].indexOf('設置物の色')+1,0,'装甲の色');if(!TABS.ext.includes('装甲の色'))TABS.ext.push('装甲の色');}
 {const _bp=buildPalette;buildPalette=function(){_bp();const pal=document.getElementById('pal');if(!pal)return;
@@ -562,7 +562,7 @@ Object.assign(PAINT,{trackMerge:{name:'履帯をまとめる',col:'#4a4640',v:1,
    h+=SEP('外形（付ける前）')+Object.entries(CVSH).map(([k,d])=>BB('cvs',k,CVS.cs===k,d[0],d[1])).join('');
    for(const k in CVLIM){const [a,b,st]=CVLIM[k];h+=SV(CVNAME[k],(CVS[k]>0?'＋':'')+(+CVS[k].toFixed(2))+'m')+BB('cvadj',k+':-1',false,'−',st+'m')+BB('cvadj',k+':1',false,'＋',st+'m')+BB('cvadj',k+':0',false,'↺ 最初に','');}
    h+=BB('cvfit',1,false,'形を合わせる','全部のカバーを今の外形・調整に');
-   return h+HP('外形と調整は「⚙ 調整」で選んでから装甲を付けます。付けたカバーは「見る」で履帯をタップすると1本ずつ変えられます。「複数で一つ」で囲んだ履帯は、左右それぞれ1つの大きなカバーで覆います');};
+   return h+HP('外形と調整は「形と色」で選んでから装甲を付けます。付けたカバーは「見る」で履帯をタップすると1本ずつ変えられます。「複数で一つ」で囲んだ履帯は、左右それぞれ1つの大きなカバーで覆います');};
  const _bp=buildPalette;buildPalette=function(){_bp();const pal=document.getElementById('pal');if(!pal)return;
    const go=fn=>{if(!editable()){toast('改造は都市の中でだけできます');return;}pushHist();tracksToCustom();if(fn()!==false)changed(true);else history.pop();buildPalette();};
    pal.querySelectorAll('[data-trkall]').forEach(b=>b.onclick=()=>go(()=>{const v=b.dataset.trkall,A=CFG.tracks;if(!A.length){toast('履帯がありません');return false;}
@@ -1044,7 +1044,7 @@ EXTTABS['ボンネット']=()=>{const b=bonOf(),cur=b?b.k:'';
   h+=SEP('ボンネットの長さ')+BONLN.map((n,q)=>`<button class="it${(b?b.l==null?1:b.l:1)===q?' on':''}" data-bonl="${q}">${n}<small>×${BONLM[q]}</small></button>`).join('');
   const sv=b?b.s||1:1;h+=SEP('ボンネットの大きさ')+`<div class="svv" style="display:inline-block;border:1px dashed var(--dim);border-radius:6px;padding:4px 8px;margin:2px 4px;min-width:52px;text-align:center">×${sv.toFixed(2)}</div>`+
     [['-0.25','小さく'],['-0.05','少し小さく'],['0.05','少し大きく'],['0.25','大きく']].map(([d,n])=>`<button class="it" data-bons="${d}">${n}<small>${d>0?'+':''}${d}</small></button>`).join('')+`<button class="it" data-bons="r">↺ 最初に<small>×1</small></button>`;
-  return h+'<div style="padding:4px 10px;color:var(--dim);font-size:12px;max-width:280px">ボンネットは車台の前に突き出すエンジンの箱です。付けるとバンパーはボンネットの先へ移ります。長さと大きさは「⚙ 調整」で選びます（見た目だけ）。</div>';};
+  return h+'<div style="padding:4px 10px;color:var(--dim);font-size:12px;max-width:280px">ボンネットは車台の前に突き出すエンジンの箱です。付けるとバンパーはボンネットの先へ移ります。長さと大きさは「形と色」で選びます（見た目だけ）。</div>';};
 {const _bp=buildPalette;buildPalette=function(){_bp.apply(this,arguments);
   const ed=fn=>{if(!editable()){toast('改造は都市の中でだけできます');return;}pushHist();fn();changed(true);buildPalette();};
   document.querySelectorAll('[data-bon]').forEach(e=>e.onclick=ev=>{ev.stopPropagation();const k=e.dataset.bon;ed(()=>{if(!k)delete CFG.bon;else{if(typeof bmKeep==='function')bmKeep();CFG.bon=Object.assign({l:1,s:1},CFG.bon||{},{k});}if(k&&bgOn())bgSwap('N');});toast(k?'ボンネットを「'+BONK[k][0]+'」にしました':'ボンネットを外しました');});
@@ -5174,8 +5174,8 @@ afterLoad(()=>{
   // 車体の小物：付けるとすぐ選ばれる。付いている物は、ボタンを押すと選ぶ（外すのは小窓の「外す」）
   {const _b=buildPalette;buildPalette=function(){const r=_b.apply(this,arguments);document.querySelectorAll('#pal [data-acc]').forEach(b=>{const f=b.onclick,k=b.dataset.acc,K={lights:'L+',ant:'A+',boxes:'X+',pipes:'P+',marker:'M+',grille:'R',glacis:'G'}[k];
     const isOn=()=>k==='glacis'?CFG.glacis===true:k==='marker'?CFG.marker!==false:accOn(k),seen=()=>k==='pipes'?maskFull():!!(cenBox(K)||cenBox(K[0]+'-')),sel=()=>{if(k==='pipes'&&!seen())return false;let q=K;if(k==='pipes'){if((fpT(q)||{}).off)q='P-';rmClear();SELD=null;SELE={K:q};showSel();return true;}if(!cenBox(q)&&q[1]==='+')q=K[0]+'-';if(!cenBox(q))return false;rmClear();SELD=null;SELE={K:q};showSel();return true;};
-    if(isOn()&&!seen()){b.style.opacity='.45';const s=b.querySelector('small');if(s)s.textContent=k==='lights'?'今のバンパーにはない':'今の車体にはない';b.onclick=()=>toast(k==='lights'?'今のバンパーには、別に付く前照灯がありません。前の灯りは「装甲」の「丸い前照灯」などで付けられます':'今の車体の形には、この部品が付く所がありません');return;}
-    b.onclick=e=>{if(isOn()&&sel())return;f.call(b,e);if(isOn()&&!sel())toast('今の車体やバンパーの形では、「'+(ACCS.find(x=>x[0]===k)||[])[1]+'」は見えません');};});return r;};}
+    if(isOn()&&!seen()){b.style.opacity='.45';const s=b.querySelector('small');if(s)s.textContent=k==='lights'?'今のバンパーにはない':'今の車体にはない';b.onclick=()=>toast(k==='lights'?'今のバンパーには、別に付く前照灯がありません。前の灯りは「装甲」の「装甲・灯り・装置」にあります':'今の車体の形には、この部品が付く所がありません');return;}
+    b.onclick=e=>{if(isOn()&&sel())return;f.call(b,e);if(isOn()&&!sel()){/* 今の形には出ない物は、付けたことにしない */const n=(ACCS.find(x=>x[0]===k)||[])[1];undo();redoStack.pop();toast('「'+n+'」は、'+(k==='lights'?'今のバンパーには付きません。前の灯りは「装甲」の「装甲・灯り・装置」にあります':'今の車体の形には付きません'));}};});return r;};}
   {const _v=vehUiReset;vehUiReset=function(){ATCONT=false;return _v.apply(this,arguments);};}
   buildPalette();
 });

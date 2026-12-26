@@ -1798,7 +1798,7 @@ function renderSide(){
   if(typeof powWarn==='function'){const w=powWarn(s);if(w)warns.push(w);}else if(s.dem>s.sup)warns.push('電力が足りません。発電機を増やしましょう');
   if(!s.has.kitchen)warns.push('キッチンがありません');
   if(bal>=0.28)warns.push('重心が偏り、車体が傾いています');
-  if(tireMode()&&!tirePts().length)warns.push('タイヤがありません（外観の「足回り」で置けます）');if(!TK.rows.length&&!legMode()&&!tireMode())warns.push('履帯がありません（外観の「履帯」タブで置けます）');
+  if(tireMode()&&!tirePts().length)warns.push('タイヤがありません（外観の「足回り」で置けます）');if(!TK.rows.length&&!legMode()&&!tireMode())warns.push('履帯がありません（外側の「足回り」で置けます）');
   if(s.cargo.big&&!s.cargo.cranes)warns.push('大型コンテナを積み下ろしするクレーンがありません（大型の荷は積めません）');
   if((s.cargo.drills||s.cargo.arms)&&!s.cargo.bulk)warns.push('鉱石箱がないので、袋に'+s.cargo.bag+'tしか積めません（「積荷」の鉱石箱か、「採掘」の鉱石ホッパーを置きましょう）');
   if(s.cargo.drills&&s.cargo.outr<2*s.cargo.drills)warns.push(`アウトリガーが足りず、掘る速さが落ちています（ドリル1基に2基が目安。いま${s.cargo.outr}基）`);
@@ -2109,7 +2109,7 @@ function buildPalette(){
       +SEP('屋根の向き')+(RFSEL===1?RFDN:RFDN2).map((n,q)=>`<button class="it${RFDSEL===q?' on':''}" data-rfd="${q}">${n}</button>`).join('');
     h+=SEP('屋根の付属品（いくつでも）')+Object.entries(RFX).map(([k,n])=>`<button class="it${RFXSEL.includes(k)?' on':''}" data-rfx="${k}">${n}<small>${RFXSEL.includes(k)?'付ける':'付けない'}</small></button>`).join('');
     h+=SEP('部屋の高さ')+RHS.map((v,n)=>`<button class="it${RHSEL===n?' on':''}" data-rh="${n}"><div class="sw" style="background:#b09050;height:${Math.round(8+v*8)}px"></div>${n?v.toFixed(1)+'m':'ふつう'}<small>${['2.4m','少し低い','かがむ','かがむ','はう'][n]}</small></button>`).join('');
-    h+='<div style="padding:4px 10px;color:var(--dim);font-size:12px;max-width:260px">左の「階」で編集する階を選び、床をドラッグして囲みます。上の階は半透明になります。<br>「角を斜めに切る」「角を丸める」は、外に出っぱった角のある部屋のマスを囲むと切れます（「角を元に戻す」で戻ります。「全部の角」でまとめて）。「屋根の形」は、真上が屋根の部屋を囲むと、その範囲に屋根（平ら・片流れ・切妻・かまぼこ・寄せ棟）を張ります。付属品（ひさし・雨どいなど）は自動では付かず、⚙で選びます。張った屋根は「屋根を合わせる」で囲むと、今の形・傾き・向き・付属品に変わります。<br>「⚙ 調整」で高さ（ふつう2.4・2.1・1.8・1.5・1.2m）を選んでから「部屋」で囲むと、その高さの部屋が一度にできます。今ある部屋の高さを変えるときは「部屋の高さ」で囲みます。上が屋根なら屋根ごと下がり、上に部屋があれば上の階はそのままで、すき間は車体で埋まります。乗組員は低いほどかがんで（1.2mははって）ゆっくり進みます。天井に入らない家具は置けません</div>';}
+    h+='<div style="padding:4px 10px;color:var(--dim);font-size:12px;max-width:260px">左の「階」で編集する階を選び、床をドラッグして囲みます。上の階は半透明になります。<br>「角を斜めに切る」「角を丸める」は、外に出っぱった角のある部屋のマスを囲むと切れます（「角を元に戻す」で戻ります。「全部の角」でまとめて）。「屋根の形」は、真上が屋根の部屋を囲むと、その範囲に屋根（平ら・片流れ・切妻・かまぼこ・寄せ棟）を張ります。付属品（ひさし・雨どいなど）は自動では付かず、⚙で選びます。張った屋根は「屋根を合わせる」で囲むと、今の形・傾き・向き・付属品に変わります。<br>「形と色」で高さ（ふつう2.4・2.1・1.8・1.5・1.2m）を選んでから「部屋」で囲むと、その高さの部屋が一度にできます。今ある部屋の高さを変えるときは「部屋の高さ」で囲みます。上が屋根なら屋根ごと下がり、上に部屋があれば上の階はそのままで、すき間は車体で埋まります。乗組員は低いほどかがんで（1.2mははって）ゆっくり進みます。天井に入らない家具は置けません</div>';}
   else if(cur==='装甲床'){h+=AFTAB();}
   else if(cur==='床材'){for(const [k,d] of Object.entries(PAINT))if(d.floor&&!d.afloor&&!d.horo&&!d.cargo&&!d.hull&&!d.paintAF&&!d.track)h+=`<button class="it" data-tool="${k}"><div class="sw" style="background:${d.col}"></div>${d.name}<small>範囲</small></button>`;}
   else if(cur==='構造'){for(const [k,d] of Object.entries(ITEMS))if(d.cat==='構造')h+=itemBtn(k,d);}
@@ -2387,10 +2387,10 @@ const EXTTABS={
     h+=SEP('範囲に積む')+`<button class="it" data-tool="cargoFill"><div class="sw" style="background:linear-gradient(90deg,#c8433a 0 33%,#3f68b8 33% 66%,#4f9a4a 66%)"></div>範囲に積む<small>ドラッグで囲む</small></button>`;
     const B=(id,ic,n,sm)=>`<button class="it" id="${id}"><div style="font-size:15px;line-height:18px;margin-bottom:2px">${ic}</div>${n}<small>${sm}</small></button>`;
     h+=B('bCgSz','▭','積む箱',ITEMS[cargoSz].name)+B('bCgN','≡','最大の段数',cargoMax+'段')+B('bCgSh',['▬','◢◣','▲'][cargoShape],'積み方',CARGOSHAPES[cargoShape])+B('bCgC','◆','色',CARGOCOL[cargoCC][1]);
-    return h+'<div style="padding:4px 10px;color:var(--dim);font-size:12px;max-width:240px">1個ずつ置くときは、同じ箱の上にもう一度置くと上に積めます。外壁に付ける荷物棚は「装甲」のタブにあります</div>';},
+    return h+'<div style="padding:4px 10px;color:var(--dim);font-size:12px;max-width:240px">1個ずつ置くときは、同じ箱の上にもう一度置くと上に積めます。外壁に付ける荷物棚は「取り付け」の「ケースの棚」にあります</div>';},
   'クレーン':()=>{let h='';for(const [k,d] of Object.entries(ITEMS))if(d.tab==='クレーン')h+=itemBtn(k,d);h+=WSZBTN();return h+'<div style="padding:4px 10px;color:var(--dim);font-size:12px;max-width:240px">置いたあと、選んだときの窓で向き（15度刻み）と色を変えられます。「見る」で停車中はその向きを中心にゆっくり動きます</div>';},
   '採掘':()=>{let h='';for(const [k,d] of Object.entries(ITEMS))if(d.tab==='採掘')h+=itemBtn(k,d);h+=WSZBTN();return h+'<div style="padding:4px 10px;color:var(--dim);font-size:12px;max-width:260px">甲板や屋上に置き、選んだ窓の⟲⟳で外へ向けます。運転中、止まっているときに上の「⚙ 機能」から動かします（ドリルは柱を立てて掘り下げ、アウトリガーは脚を下ろし、コンベアは倒れて伸びます）。走り出すと先に格納します。液体タンクと鉱石箱は「積荷」のタブにあります</div>';},
-  '武装':()=>{let h='';for(const [k,d] of Object.entries(ITEMS))if(d.tab==='武装')h+=itemBtn(k,d);h+=SEP('大きさ')+[1,2,3].map(s=>`<button class="it${WEAPSZ===s?' on':''}" data-wsz="${s}"><div style="font-size:15px;line-height:18px;margin-bottom:2px">${['▫','◻','⬜'][s-1]}</div>${WSZN[s]}<small>${s}×${s}／${2*s}×${2*s}マス</small></button>`).join('');return h+'<div style="padding:4px 10px;color:var(--dim);font-size:12px;max-width:240px">大きさ（小・中・大）は「⚙ 調整」で選んでから置きます。小・中・大で、1マスの武装は1×1・2×2・3×3、2マスの武装は2×2・4×4・6×6の広さになります。置いた武装を「見る」で選んでから大きさを押すと、その武装の大きさが変わります。大きいほど形が変わり、装甲や部品が増えます。</div>'+'<div style="padding:4px 10px;color:var(--dim);font-size:12px;max-width:240px">砲塔と銃座は、置いた向き（15度刻み）を中心に周りを見回します。側面の砲は「装甲」のタブにあります</div>';},
+  '武装':()=>{let h='';for(const [k,d] of Object.entries(ITEMS))if(d.tab==='武装')h+=itemBtn(k,d);h+=SEP('大きさ')+[1,2,3].map(s=>`<button class="it${WEAPSZ===s?' on':''}" data-wsz="${s}"><div style="font-size:15px;line-height:18px;margin-bottom:2px">${['▫','◻','⬜'][s-1]}</div>${WSZN[s]}<small>${s}×${s}／${2*s}×${2*s}マス</small></button>`).join('');return h+'<div style="padding:4px 10px;color:var(--dim);font-size:12px;max-width:240px">大きさ（小・中・大）は「形と色」で選んでから置きます。小・中・大で、1マスの武装は1×1・2×2・3×3、2マスの武装は2×2・4×4・6×6の広さになります。置いた武装を「見る」で選んでから大きさを押すと、その武装の大きさが変わります。大きいほど形が変わり、装甲や部品が増えます。</div>'+'<div style="padding:4px 10px;color:var(--dim);font-size:12px;max-width:240px">砲塔と銃座は、置いた向き（15度刻み）を中心に周りを見回します。側面の砲は「装甲」のタブにあります</div>';},
   '装備':()=>{let h='';for(const [k,d] of Object.entries(ITEMS))if((d.cat==='屋外'&&!d.tab)||d.ext)h+=itemBtn(k,d);return h+'<div style="padding:4px 10px;color:var(--dim);font-size:12px;max-width:220px">左の「階」で置く階を選び、甲板やバルコニーをタップします</div>';},
 };
 function pickTool(k){tool=k;selSet.clear();selRect=null;pending=null;showSel();updPal();
@@ -2405,7 +2405,7 @@ function pickTool(k){tool=k;selSet.clear();selRect=null;pending=null;showSel();u
   else if(PAINT[k]&&PAINT[k].hull){if(curLv!==0)setLv(0);toast(PAINT[k].v?'地面や車台をドラッグして四角く囲むと、そこを車台にします。車体の外まで囲むと車体が広がります':'車台をドラッグして囲むと、そこを削ります。削った所の1階の部屋や家具は無くなります');}
   else if(PAINT[k]&&PAINT[k].cargo)toast(`甲板や屋上をドラッグして囲むと、${ITEMS[cargoSz].name}を最大${cargoMax}段（${CARGOSHAPES[cargoShape]}）で積みます`);
   else if(PAINT[k]&&PAINT[k].shape)toast(`敷いてある装甲床をドラッグで囲むと、いま選んでいる形「${AFSHAPES[afShape]}」と高さに置き換えます（デザインはそのまま）`);
-  else if(PAINT[k]&&PAINT[k].horo)toast(PAINT[k].v==='del'?'ドラッグで囲んだ所の幌を外します':PAINT[k].v==='paint'?'ドラッグで囲んだ所の幌を主色で塗ります':PAINT[k].v==='reset'?'ドラッグで囲んだ所の幌を元の色に戻します':`床をドラッグして囲むと「${PAINT[k].name}」を張ります（下に床がなくても張れます。高さと見た目は「⚙ 調整」で）`);
+  else if(PAINT[k]&&PAINT[k].horo)toast(PAINT[k].v==='del'?'ドラッグで囲んだ所の幌を外します':PAINT[k].v==='paint'?'ドラッグで囲んだ所の幌を主色で塗ります':PAINT[k].v==='reset'?'ドラッグで囲んだ所の幌を元の色に戻します':`床をドラッグして囲むと「${PAINT[k].name}」を張ります（下に床がなくても張れます。高さと見た目は「形と色」で）`);
   else if(PAINT[k])toast(PAINT[k].afloor?(PAINT[k].v?`床をドラッグして囲むと「${PAINT[k].name}」の装甲床を敷きます（歩けなくなります）`:'床をドラッグして囲んだ装甲床を外します'):'床をドラッグして範囲を選ぶと、'+PAINT[k].name+(PAINT[k].floor?'の床を貼ります':'を置きます'));
   if(k==='boxsel')toast(editMode==='ext'&&!catTmpl()?'引いて囲んだ部品を、まとめて選びます':'床を引いて囲んだ物を、まとめて選びます');
   if(EDGET[k]){const E=EDGET[k];toast(E.layer==='arm'?(E.st?'外壁や車台の縁をタップすると付けられます。なぞると続けて付きます':'外す装甲の辺をタップします'):E.t==='window'?'部屋の壁（境）をタップすると窓を置けます。外壁に置くと外からも見えます':E.t==='door'?`マスの境をタップすると幅${doorW}マスの扉を置けます`:E.t?'マスの境をタップすると置けます。境をなぞると続けて置けます':'消したい境をタップします');}}
@@ -2981,7 +2981,7 @@ EXTTABS['ブロック']=()=>{const B=(a,v,on,n,sm,ic)=>`<button class="it${on?' 
   h+=SEP('見た目')+Object.keys(BKK).map(k=>B('bkk',k,BKS.k===k,BKK[k],'',bkkIc(k))).join('');
   h+=SEP('細部（いくつでも）')+Object.keys(BKDT).map(k=>B('bkdt',k,BKS.d.includes(k),BKDT[k],BKS.d.includes(k)?'付ける':'なし')).join('')+B('bkdt','',false,'細部を外す','全部なし');
   h+=SEP('貼った物を変える')+T('blkPaint','🖌','塗り直す','見た目・細部')+T('blkSize','⤢','形を合わせる','今の形・大きさに')+T('blkDel','✕','外す','タップ');
-  return h+`<div style="padding:4px 10px;color:var(--dim);font-size:12px;max-width:270px">形を選んで、車両の壁・屋根・貼ったブロックの面をタップすると、そこに貼り付きます（面に沿って外へ厚みが出ます）。大きさ・向き・見た目は「⚙ 調整」の小窓で選びます。色は「🎨 塗装」の「大型ブロック」で塗ります。外すのは「撤去」です</div>`;};
+  return h+`<div style="padding:4px 10px;color:var(--dim);font-size:12px;max-width:270px">形を選んで、車両の壁・屋根・貼ったブロックの面をタップすると、そこに貼り付きます（面に沿って外へ厚みが出ます）。大きさ・向き・見た目は「形と色」の小窓で選びます。色は「塗装」で、付けた部品の分類を選んで塗ります。外すのは「撤去」です</div>`;};
 {const _bp=buildPalette;buildPalette=function(){_bp();const pal=document.getElementById('pal');if(!pal)return;
   pal.querySelectorAll('[data-bks]').forEach(b=>b.onclick=()=>{bkPickShape(b.dataset.bks);pickTool('blkAdd');buildPalette();});
   pal.querySelectorAll('[data-bkz]').forEach(b=>b.onclick=()=>{const [k,d]=b.dataset.bkz.split(',');let i=BKSZ.indexOf(BKS[k]);if(i<0){const S=+d>0?BKSZ.filter(v=>v>BKS[k]):BKSZ.filter(v=>v<BKS[k]).reverse();if(S.length)BKS[k]=S[0];}else BKS[k]=BKSZ[clamp(i+(+d),0,BKSZ.length-1)];if(!['blkSize'].includes(tool))pickTool('blkAdd');buildPalette();});
@@ -3084,7 +3084,7 @@ function palPost(){const pal=document.getElementById('pal'),its=document.getElem
      ab.appendChild(e);}
    // 中身がなくなった区切りは消す
    const ch=[...its.children];ch.forEach((e,q)=>{if(!isSep(e))return;let k=q+1;while(k<ch.length&&!isSep(ch[k])&&isHelp(ch[k]))k++;if(k>=ch.length||isSep(ch[k]))e.remove();});
-   if(!its.querySelector(':scope>:not(div)')){const m=document.createElement('div');m.className='amsg';m.textContent=UIL.bp?(palTab[editMode]==='最近'?'使った家具が、ここに並びます':'ここは「形と色」のボタンで変えます'):'このタブは「⚙ 調整」の小窓で設定します';its.prepend(m);}}
+   if(!its.querySelector(':scope>:not(div)')){const m=document.createElement('div');m.className='amsg';m.textContent=UIL.bp?(palTab[editMode]==='最近'?'使った家具が、ここに並びます':'ここは「形と色」のボタンで変えます'):'このタブは「形と色」の小窓で設定します';its.prepend(m);}}
   const nAdj=ab.querySelectorAll('button,label,input').length;
   // 部品がなく調整だけのタブ（大きさ・車高など）に移ったときは、小窓を自動で開く
   if(nAdj&&PALSCR.key!==editMode+':'+palTab[editMode]&&(UIL.bp?!its.querySelector('button,label'):!its.querySelector(':scope>button:not([data-tool]),:scope>label')))ADJ.auto=!ADJ.open||!!ADJ.auto,ADJ.open=true;
@@ -3541,7 +3541,7 @@ function armEdit(kind,i0,i1,j0,j1){const P=armCfg().P;const inR=(i,j)=>i>=i0&&i<
    if(ARMSEL.k==='claw')h+=SEP('袖の装甲（手首からハサミまでの筒）')+B('armlas','',!ARMSEL.las,'なし','装甲なし')+B('armlas','same',ARMSEL.las==='same','前腕と同じ')+Object.keys(GEARC.LA).map(k=>B('armlas',k,ARMSEL.las===k,GEARL.LA[k])).join('')+SEP('袖だけの装甲')+Object.entries(SLV).map(([k,d])=>B('armlas',k,ARMSEL.las===k,d.n,d.sm)).join('');
    else h+=SEP('先端の装甲')+B('armlat','',!ARMSEL.lat,'なし','装甲なし')+B('armlat','same',ARMSEL.lat==='same','前腕と同じ')+Object.keys(GEARC.LA).map(k=>B('armlat',k,ARMSEL.lat===k,GEARL.LA[k])).join('')+SEP('袖と先端だけの装甲')+Object.entries(SLV).map(([k,d])=>B('armlat',k,ARMSEL.lat===k,d.n,d.sm)).join('');
    h+=SEP('左右対称')+B('armsym',ARMSYM?0:1,ARMSYM,'左右対称',ARMSYM?'オン':'オフ');
-   return h+HELP('先端を選んでから「腕を付ける」で、黄色い線のすぐ外側（車体の横・前・後ろ）のマスをタップします。横の腕はカニのように上腕を上げ、前腕を前へ折り返します。大きさ（小・中・大）・節の形・装甲は「⚙ 調整」で選んでから付けます（大きいほど警告の帯・灯火・装甲・油圧などが増えます）。付けた腕は「見る」でタップすると、先端・大きさ・向きなどを変えられます。色は「🎨 塗装」の「足回り」で塗ります。履帯・脚・タイヤのどれにも付けられます。見た目だけで、性能は変わりません');};
+   return h+HELP('先端を選んでから「腕を付ける」で、黄色い線のすぐ外側（車体の横・前・後ろ）のマスをタップします。横の腕はカニのように上腕を上げ、前腕を前へ折り返します。大きさ（小・中・大）・節の形・装甲は「形と色」で選んでから付けます（大きいほど警告の帯・灯火・装甲・油圧などが増えます）。付けた腕は「見る」でタップすると、先端・大きさ・向きなどを変えられます。色は「🎨 塗装」の「足回り」で塗ります。履帯・脚・タイヤのどれにも付けられます。見た目だけで、性能は変わりません');};
  // 塗装：腕も塗る
  // 腕の塗装は脚と同じ並び（塗る・本体／装甲・色・元の色・全部に塗る）にし、色と塗る所は脚とは別に覚える（作者の指示 2026-12-16）
  const _c=EXTTABS['足回りの色'];EXTTABS['足回りの色']=()=>_c()+SEP('腕を塗る')+`<button class="it${tool==='armPaint'?' on':''}" data-tool="armPaint"><div style="font-size:15px;line-height:18px;margin-bottom:2px">🖌</div>塗る<small>タップ・囲む</small></button>`+B('agpt','pc',AGPT==='pc','本体を塗る','腕そのもの')+B('agpt','ac',AGPT==='ac','装甲を塗る','腕・袖・先端の装甲')
@@ -3749,7 +3749,7 @@ const edgePreview=edgeTargets;
 function edgeApply(e){if(!e||!epaint)return;const key=e.i+','+e.j+','+e.d;const k=e.k!=null?e.k:curLv;const dk=k+'|'+key;if(epaint.done.has(dk))return;epaint.last=e;
   const E=EDGET[tool];const T=edgeTargets(e);const warn=w=>{if(!epaint.warned){toast(w);epaint.warned=1;}};
   if(E.layer==='arm'){epaint.done.add(dk);if(E.retune){const c=ARM[k].get(key);if(c){const nv={st:c.st};if(isSlope(c.st)){if(slopeDep!==1)nv.dep=slopeDep;}else{if(armHl!==1)nv.h=armHl;if(armTl!==1)nv.t=armTl;}if(armWl&&ARMWIN_OK(c.st))nv.win=armWl;if(c.st==='sponson'&&SPSZ>1)nv.sz=SPSZ;if(JSON.stringify(c)!==JSON.stringify(nv)){ARM[k].set(key,nv);epaint.changed=true;}}}
-    else if(!E.st){if(ARM[k].delete(key))epaint.changed=true;else{const [a,b,d]=parseKey(key);if(isGlacisEdge(k,a,b,d)){CFG.glacis=false;epaint.changed=true;toast('1階前面の自動の傾斜装甲を外しました（「小物」タブで戻せます）');}}}
+    else if(!E.st){if(ARM[k].delete(key))epaint.changed=true;else{const [a,b,d]=parseKey(key);if(isGlacisEdge(k,a,b,d)){CFG.glacis=false;epaint.changed=true;toast('1階前面の自動の傾斜装甲を外しました（「前後」の「バンパー」で戻せます）');}}}
     else{if(!T.ok){warn(T.why);return;}const c=ARM[k].get(key);const nv={st:E.st};if(isSlope(E.st)){if(slopeDep!==1)nv.dep=slopeDep;}else{if(armHl!==1)nv.h=armHl;if(armTl!==1)nv.t=armTl;}if(armWl&&ARMWIN_OK(E.st))nv.win=armWl;if(E.st==='sponson'&&SPSZ>1)nv.sz=SPSZ;if(JSON.stringify(c)!==JSON.stringify(nv)){ARM[k].set(key,nv);epaint.changed=true;}}}
   else if(E.layer==='att'){epaint.done.add(dk);if(E.recolor){const v=ATT[k].get(key);if(v){const nv={};let ch=false;for(const [bd,a] of Object.entries(v)){nv[bd]=a&&ATTS[a.t]&&ATTS[a.t].light&&a.lc!==lampCol?(ch=true,Object.assign({},a,{lc:lampCol})):a;}if(ch){ATT[k].set(key,nv);epaint.changed=true;}}}
     else if(!E.st){if(ATT[k].delete(key))epaint.changed=true;}else{if(!T.ok){warn(T.why);return;}const c=Object.assign({},ATT[k].get(key)||{});const A=ATTS[E.st];const bd=wsBand==='all'?A.band:['low','mid','top'][+wsBand];const nv={t:E.st};if(A.light)nv.lc=lampCol;if(JSON.stringify(c[bd])!==JSON.stringify(nv)){c[bd]=nv;ATT[k].set(key,c);epaint.changed=true;}}}
