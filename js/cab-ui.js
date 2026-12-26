@@ -135,18 +135,19 @@ CKUI.rows=ckRows;CKUI.edit=ckEdit;
 let CZT='seat';
 {const f=PTGT.face;delete PTGT.face;Object.assign(PTGT,{cab:['操縦席','席・卓・画面・正面も'],face:f});}PCATD.cab=['#7a4a2a','#3a3c3e','#d8b030'];
 {const _c=pcatCount;pcatCount=function(t){return t==='cab'?items.filter(o=>ckOf(o.t)).length:_c.apply(this,arguments);};}
-{const _s=ptSync;ptSync=function(){if(PB.tgt!=='cab'||!PTAB())return _s.apply(this,arguments);if(PB.now!=='cab'||!PB.C)pcatLoad();EPC=ptBrush();};}
-{const _t=ptTool;ptTool=function(){return PB.tgt==='cab'?'czPaint':_t.apply(this,arguments);};}
+{const _s=ptSync;ptSync=function(){if(PB.tgt!=='cab'||!PTAB()||pcatMs())return _s.apply(this,arguments);if(PB.now!=='cab'||!PB.C)pcatLoad();EPC=ptBrush();};}
+{const _t=ptTool;ptTool=function(){return PB.tgt==='cab'&&!pcatMs()?'czPaint':_t.apply(this,arguments);};}
 const czName=()=>CZT==='all'?'全部':CZN[CZT];
-{const _d=pcatDo;pcatDo=function(how){if(how!=='one'||PB.tgt!=='cab')return _d.apply(this,arguments);if(!editable()){toast('改造は都市の中でだけできます');return;}const A=items.filter(o=>ckOf(o.t));if(!A.length){toast('操縦室がありません');return;}pushHist();const v=ptBrush();czPut(A,CZT,v);CFG.pcat=JSON.parse(JSON.stringify(PB.C||{}));changed(true);buildPalette();toast(`${A.length}個の操縦室の「${czName()}」を${v?'塗りました':'元の色に戻しました'}`);};}
+pcatCab=v=>{const A=items.filter(o=>ckOf(o.t));if(A.length)czPut(A,CZT,v);return A.length;};
+{const _d=pcatDo;pcatDo=function(how){if(how!=='one'||PB.tgt!=='cab'||pcatMs())return _d.apply(this,arguments);if(!editable()){toast('改造は都市の中でだけできます');return;}const A=items.filter(o=>ckOf(o.t));if(!A.length){toast('操縦室がありません');return;}pushHist();const v=ptBrush();czPut(A,CZT,v);CFG.pcat=JSON.parse(JSON.stringify(PB.C||{}));changed(true);buildPalette();toast(`${A.length}個の操縦室の「${czName()}」を${v?'塗りました':'元の色に戻しました'}`);};}
 {const _t=tap;tap=function(x,y,ty){if(tool!=='czPaint')return _t.apply(this,arguments);if(!editable()){toast('改造は都市の中でだけできます');return;}ptSync();const all=items;let o;items=all.filter(q=>ckOf(q.t));try{o=pickItemRay(x,y);}finally{items=all;}
   if(!o){toast('操縦室をタップしてください');return;}pushHist();const v=ptBrush();czPut(ckMates([o]),CZT,v);CFG.pcat=JSON.parse(JSON.stringify(PB.C||{}));changed(true);toast(`この操縦室の「${czName()}」を${v?'塗りました':'元の色に戻しました'}`);};}
 {const _e=EXTTABS['塗装'];EXTTABS['塗装']=function(){const I=editMode==='int';let h=_e.apply(this,arguments);const B=(a,v,on,n,sm)=>`<button class="it${on?' on':''}" data-${a}="${v}">${n}<small>${sm}</small></button>`;
   if(I)h=SEP('何を塗る')+B('ptgt','furn',PB.tgt!=='cab','家具','家具・設備')+B('ptgt','cab',PB.tgt==='cab','操縦席','場所ごとに')+h;
-  if(PB.tgt==='cab'){const z=SEP('操縦席のどこを塗る')+[['all','全部','画面・ガラス・灯り以外'],...Object.entries(CZN).map(([k,n])=>[k,n.replace(/（.*$/,''),k==='face'?'模様・材質も':'色と汚れ'])].map(([k,n,s])=>B('czt',k,CZT===k,n,s)).join(''),i=h.indexOf(SEP((I?'① ':'② ')+'色'));h=h.slice(0,i)+z+h.slice(i);h=h.replace(/黒い穴・ゴム・履板・ガラス・灯りは塗りません。/,'操縦席は、選んだ場所の面が全部塗れます。模様と材質は「正面の板」だけに付きます。');}
+  if(PB.tgt==='cab'||pcatMs()&&pcatMs().includes('cab')){const z=SEP('操縦席のどこを塗る')+[['all','全部','画面・ガラス・灯り以外'],...Object.entries(CZN).map(([k,n])=>[k,n.replace(/（.*$/,''),k==='face'?'模様・材質も':'色と汚れ'])].map(([k,n,s])=>B('czt',k,CZT===k,n,s)).join(''),i=h.indexOf(SEP((I?'① ':'② ')+'色'));h=h.slice(0,i)+z+h.slice(i);h=h.replace(/黒い穴・ゴム・履板・ガラス・灯りは塗りません。/,'操縦席は、選んだ場所の面が全部塗れます。模様と材質は「正面の板」だけに付きます。');}
   return h;};}
 {const _s=switchTab;switchTab=function(n){if(n==='塗装'&&editMode==='int'&&PB.tgt!=='cab')PB.tgt='furn';const r=_s.apply(this,arguments);if(tool==='czPaint'&&!PTAB())pickTool('select');return r;};}
-{const _b=buildPalette;buildPalette=function(){_b.apply(this,arguments);if(!PTAB())return;const pal=document.getElementById('pal');if(pal)pal.querySelectorAll('[data-czt]').forEach(b=>b.onclick=()=>{CZT=b.dataset.czt;ptSync();if(tool!=='czPaint')pickTool('czPaint');buildPalette();});};}
+{const _b=buildPalette;buildPalette=function(){_b.apply(this,arguments);if(!PTAB())return;const pal=document.getElementById('pal');if(pal)pal.querySelectorAll('[data-czt]').forEach(b=>b.onclick=()=>{CZT=b.dataset.czt;ptSync();if(tool!=='czPaint'&&!pcatMs())pickTool('czPaint');buildPalette();});};}
 
 /* ---- 6 バンパー・後部・ボンネットも、長さ・高さ・幅を別々に（endT の k＝[長さ,高さ,幅]） ---- */
 {const _m=fpM;fpM=function(T,piv){const k=T&&T.k;if(!k)return _m.apply(this,arguments);const M=_m(T,piv)||M4.id(),S=M4.id();S[0]=k[0];S[5]=k[1];S[10]=k[2];return M4.mul(M,M4.mul(M4.tr(...piv),M4.mul(S,M4.tr(-piv[0],-piv[1],-piv[2]))));};}
