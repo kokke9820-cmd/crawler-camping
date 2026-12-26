@@ -154,7 +154,7 @@ function wldOne(O,WM){const S=WILD.st[O.an];if(!S||S===1)return;const K=O.K,sc=K
  if(K.lv)return wldBig(O,WM,S);
  let s='walk',i=0;if(O.dead){s='die';i=O.fall*(WLDF.die-1);}else if(O.at>0&&S.set.atk){s='atk';i=(1-O.at/K.atk.t)*WLDF.atk;}else if(O.v>.12)i=O.ph*WLDF.walk;else{s='feed';i=O.fd*WLDF.feed;}
  const L=S.set[s],cy=s==='walk'||s==='feed',x=clamp(i,0,L.length-(cy?1e-4:1)),i0=Math.floor(x),t=x-i0,f0=L[i0],f1=L[cy?(i0+1)%L.length:Math.min(L.length-1,i0+1)],dy=f0.dy+(f1.dy-f0.dy)*t,g=M4.mul(WM,M4.mul(M4.tr(O.x,O.y,O.z),M4.mul(M4.ry(-(O.h-(K.sd&&!O.dead?Math.PI/2*(O.sg||1):0))),M4.mul(M4.rz(K.sd?0:O.pt||0),M4.rx(O.dead?.1*O.side*O.fall:0)))));
- const near=Math.hypot(O.x-VEH.x,O.z-VEH.z)<90&&NIGHT<.7;if(!(O.dg>.3))for(const[r,a]of near?[[.75,.2]]:[[1,.2],[.62,.24]])drawMesh(HU.sh,M4.mul(g,M4.mul(M4.tr(0,.03*sc+(r<1?.012:0),0),huSc(O.bl*r,1,O.bw*r))),{alpha:a,noLines:1});
+ const near=Math.hypot(O.x-VEH.x,O.z-VEH.z)<90&&NIGHT<.7;if(!(O.dg>.3))for(const[r,a]of near?(NIGHT>.1?[[.75,.2*NIGHT]]:[])/* 形の影があるときは、丸い影を重ねない */:[[1,.2],[.62,.24]])drawMesh(HU.sh,M4.mul(g,M4.mul(M4.tr(0,.03*sc+(r<1?.012:0),0),huSc(O.bl*r,1,O.bw*r))),{alpha:a,noLines:1});
  for(let q=0,A=f0.m,B=f1.m;q<A.length;q++)WLDB[q]=A[q]+(B[q]-A[q])*t; // となりのコマとの間をつないで、なめらかに動かす
  const M=M4.mul(g,M4.tr(0,-(dy+(O.dg||0)*O.H*1.3),0)),nr=wldNear(S,M,sc),u=wldSet(O,S,WLDB,nr),G=S.G;
  // 近くの生き物は、体の形そのままの影を、光の向きに地面へ倒して描く（先に奥行きだけを描き、いちばん上の1枚だけを塗る。重なりが濃くならない）。影は遠く用の軽い形で足りる
@@ -172,7 +172,7 @@ function wldBig(O,WM,S){const K=O.K,b=K.base||O.an,H=WILD.D[b],sc=K.sc||1,P=WLDP
  for(const f of O.ft){const x=f.p[0]-O.x,z=f.p[2]-O.z;wldLeg(f.J,[(x*c+z*s)/sc,(f.p[1]-y0)/sc-bob,(z*c-x*s)/sc]).forEach((M,q)=>{const i=f.i?f.i[q]:-1;if(i>=0)m[i]=M;});}
  for(const d of['R','L']){const a=H.J['arm'+d],v=d==='R'?1:-1;if(!a)continue;let o={};if(O.dead){for(const q in P.die)o[q]=P.die[q]*O.fall;}else if(O.at>0)o=wldLerp(P.atk,clamp((1-O.at/K.atk.t)*1.12-(v>0?0:.12),0,1));else if(O.v>.12){o=Object.assign({},P.run);o.sp+=2*Math.sin(O.ph*Math.PI*4+(v>0?0:1.6));}else o=wldLerp(P.feed,(O.fd+(v>0?0:.5))%1);wldArm(a,v,o).forEach((M,q)=>{const i=H.nm.indexOf('arm'+d+'_'+'MKPD'[q]);if(i>=0){m[i]=M;}});}
  O.mp=wldPk(m);}
- if(far<500){for(const f of O.ft)if(f.u>=1)drawMesh(HU.sh,M4.mul(WM,M4.mul(M4.tr(f.p[0],f.p[1]+.08,f.p[2]),huSc(.35*sc*(K.gi?7:1.6),1,.35*sc*(K.gi?7:1.6)))),{alpha:.24,noLines:1});if(Math.abs(groundH(O.x+O.bl*.6,O.z)-groundH(O.x-O.bl*.6,O.z))<O.bl*.12)drawMesh(HU.sh,M4.mul(WM,M4.mul(M4.tr(O.x,groundH(O.x,O.z)+.25+O.bl*.02,O.z),huSc(O.bl*.8,1,O.bw*.8))),{alpha:.2,noLines:1});}
+ if(far<500){for(const f of O.ft)if(f.u>=1)drawMesh(HU.sh,M4.mul(WM,M4.mul(M4.tr(f.p[0],f.p[1]+.08,f.p[2]),huSc(.35*sc*(K.gi?7:1.6),1,.35*sc*(K.gi?7:1.6)))),{alpha:.24,noLines:1});if(Math.abs(groundH(O.x+O.bl*.6,O.z)-groundH(O.x-O.bl*.6,O.z))<O.bl*.12)for(const r of[.95,.74,.52,.3])/* ふちをぼかす */drawMesh(HU.sh,M4.mul(WM,M4.mul(M4.tr(O.x,groundH(O.x,O.z)+.25+O.bl*(.024-r*.005),O.z),huSc(O.bl*r,1,O.bw*r))),{alpha:.075,noLines:1});}
  const G=M4.mul(WM,M4.mul(M4.tr(O.x,y0+bob*sc,O.z),M4.ry(-O.h))),nr=wldNear(S,G,sc);wldSet(O,S,O.mp,nr);gl.disable(gl.BLEND);wldDr(nr?S.G.near:S.G.far,G);gl.enable(gl.BLEND);gl.bindVertexArray(null);gl.useProgram(PM.p);}
 {const h=huDraw;huDraw=function(sky){WILD.sky=sky;WILD.fr=null;h(sky);};}
 {const c=cbStep;cbStep=function(dt){c(dt);if(WILD.q)wldPump();else if(WILD.want&&WILD.want.k&&!WILD.st[WILD.want.k])wldReady(WILD.want.k);};}
