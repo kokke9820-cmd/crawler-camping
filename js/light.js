@@ -74,10 +74,10 @@
    大型ブロック（CFG.bk）と面の部品（CFG.bs）だけが変わったときは、前に組んだ車体・部屋・家具をそのまま使い、ブロックと面の部品だけを作り直す（VS.root＝使い回す元の組み立て）。
    ほかの物が1つでも変わったとき、何も変わっていないのに組み直しを頼まれたとき（端末の設定が変わったときなど）は、今までどおり全部組む */
 afterLoad(()=>{let K='',KB='',W0=null,END=0;
-  const js=v=>JSON.stringify(v||0),key=()=>{const bt=bmTip()/* ブロックに合わせてバンパーの付け根が動いたら、車体から組み直す */,h=['bs','bk'].map(k=>[k,k in CFG,CFG[k]]);CFG.bs=CFG.bk=0;try{return snapshot()+[FRONT,curLv,mode,editMode,planView,FY,bt];}finally{for(const [k,q,v] of h)if(q)CFG[k]=v;else delete CFG[k];}},keyB=()=>js(CFG.bs)+js(CFG.bk);
+  const js=v=>JSON.stringify(v||0),key=()=>{const bt=bmTip()/* ブロックに合わせてバンパーの付け根が動いたら、車体から組み直す */,h=['bs','bk','nbt'].map(k=>[k,k in CFG,CFG[k]]);CFG.bs=CFG.bk=CFG.nbt=0;try{return snapshot()+[FRONT,curLv,mode,editMode,planView,FY,bt];}finally{for(const [k,q,v] of h)if(q)CFG[k]=v;else delete CFG[k];}},keyB=()=>js(CFG.bs)+js(CFG.bk);
   /* 変わっていないブロック・面の部品は、前に作った形をそのまま使う（車体が同じ間だけ。IN＝部分だけの組み直しの最中） */
   let IN=0,MS=new WeakMap(),MB=new WeakMap(),EP='';
-  const epoch=()=>{const i0=items,h=['bs','bk'].map(k=>[k,k in CFG,CFG[k]]);items=[];CFG.bs=CFG.bk=0;try{return snapshot()+FRONT;}finally{items=i0;for(const [k,q,v] of h)if(q)CFG[k]=v;else delete CFG[k];}};// 家具だけが変わったときは、ブロックの形も使い回せる
+  const epoch=()=>{const i0=items,h=['bs','bk','nbt'].map(k=>[k,k in CFG,CFG[k]]);items=[];CFG.bs=CFG.bk=CFG.nbt=0;try{return snapshot()+FRONT;}finally{items=i0;for(const [k,q,v] of h)if(q)CFG[k]=v;else delete CFG[k];}};// 家具だけが変わったときは、ブロックの形も使い回せる
   let RB=null,RK='';const rk=()=>{if(RB!==ROOMBOX){RB=ROOMBOX;RK=js(RB);}return RK+(typeof bgLK==='function'?bgLK():'');};// 部屋の形が変わったら、ブロックの切り抜きもやり直す
   {const _s=bsBuild,_k=bkPart,_c=bkClipPart;
     bsBuild=function(s,P,N,B){if(!IN||!s||typeof s!=='object')return _s.apply(this,arguments);const w=isWpnS(s),k=()=>js(s)+js([P,N,B,w?CFG.bs.indexOf(s):0]),h=MS.get(s);if(h&&h.k===k()){WPNROT.push(...h.R);WPNINFO.push(...h.I);return h.o;}
