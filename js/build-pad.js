@@ -131,6 +131,7 @@ afterLoad(()=>{
   L_.querySelectorAll('[data-u]').forEach(b=>hold(b,()=>{if(!need())return;const s=+b.dataset.u;if(BPAD.md==='rot')rot(1,-s*BPAD.rot);else move(1,s,stepOf());}));
   L_.querySelectorAll('[data-z]').forEach(b=>hold(b,()=>{if(need())size(+b.dataset.z*BPAD.sc);}));
   $('bpC').onclick=()=>{const nx=(A,v)=>A[(A.indexOf(v)+1)%A.length];if(BPAD.md==='rot')BPAD.rot=nx([90,45,15,5,1],BPAD.rot);else if(BPAD.md==='size')BPAD.sc=nx([.25,.05,.01],BPAD.sc);else{const k=cenKind();if(k)BPAD.st[k]=nx(['item','gear','edge'].includes(k)?['c',.25,.05,.01]:[1,.25,.05,.01],BPAD.st[k]);}save_();draw();};
+  cpHint=()=>BPAD.on&&BPAD.md==='size';// 大きさを変えている間は、ブロックの8つの角につまみを出す
   L_.querySelectorAll('[data-md]').forEach(b=>b.onclick=()=>{BPAD.md=b.dataset.md;draw();selWinRender();});
   $('bpPal').onclick=()=>{const w=winOn(),o=BPAD.hide||w||pal.classList.contains('collapsed');BPAD.hide=false;if(w){BPAD.win=false;ADJ.open=false;}shelf(o);selWinRender();draw();};
   const winOn=()=>$('adjWin').style.display!=='none';
