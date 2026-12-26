@@ -202,7 +202,7 @@ const oreClaw=()=>items.some(o=>o.t==='gcrane'),oreCap=()=>STATS.cargo.bulk+STAT
 // 機械で1時間に掘れる量(t)。arm 腕を動かしているか・drill ドリル塔を動かしているか
 function oreRate(k,arm,drill){let r=0,n=0,g=0;for(const o of items){const m=PX.mine[o.t];if(!m)continue;if(o.t==='drill'){if(drill){r+=m[k];n++;}}else if(arm)r+=m[k]*(PX.mineX.z[wszOf(o)-1]||1);}
   if(n){for(const o of items)if(o.t==='outrig')g++;const m=PX.mine.drill[k]*n;r-=m*.5*(1-Math.min(1,g/(2*n)));}return r;}
-const oreHand=(k,s)=>s.tier>PX.mineX.hard||RES[s.res].rad?0:PX.mine.hand[k]*Math.min(4,crew.length)/* つるはしは4人分 */;
+let oreHand=(k,s)=>s.tier>PX.mineX.hard||RES[s.res].rad?0:PX.mine.hand[k]*Math.min(4,crew.length)/* つるはしは4人分 */;
 // 止まっている車両のすぐそばの、鉱石の筋が入った岩。鉱脈と同じ形にして返す
 function oreRock(){if(Math.abs(VEH.v||0)>.5)return null;const c=SITE.rk,t=performance.now();if(c&&t-c.t<500&&Math.hypot(c.x-VEH.x,c.z-VEH.z)<1)return c.s;
   let b=null,bd=1e9;const h=Math.max(L,W)/2+10;for(const o of rocksNear(VEH.x,VEH.z,h)){const k=stRockOre(o),d=Math.hypot(o.x-VEH.x,o.z-VEH.z)-o.r;if(!k||d>h||d>=bd)continue;b=o;bd=d;}

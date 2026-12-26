@@ -51,11 +51,11 @@ const wPur=()=>items.filter(o=>o.t==='purifier').length,wEco=()=>{ECO=ECO||{v:1}
 const wKind=s=>s.res!=='water'?null:/塩湖/.test(s.name)?'salt':stIsPump(s)?'dirty':'water';
 // いま居る所でくめる水：水場、または湖・塩湖のほとり
 function wHere(){if(SITE.cur&&SITE.cur.res==='water')return wKind(SITE.cur);if(Math.abs(VEH.v||0)>.5)return null;
-  if(!HAUL.t){HAUL.t=1;HAUL.near=null;for(let q=0;q<12&&!HAUL.near;q++){const a=q*Math.PI/6,r=L/2+18,x=VEH.x+Math.cos(a)*r,z=VEH.z+Math.sin(a)*r;if(chkWater(x,z))HAUL.near='lake';else if(kelWater(x,z))HAUL.near='salt';}}return HAUL.near;}
+  if(!HAUL.t){HAUL.t=1;HAUL.near=null;for(let q=0;q<12&&!HAUL.near;q++){const a=q*Math.PI/6,r=L/2+18,x=VEH.x+Math.cos(a)*r,z=VEH.z+Math.sin(a)*r;HAUL.at=[x,z];if(chkWater(x,z))HAUL.near='lake';else if(kelWater(x,z))HAUL.near='salt';}}return HAUL.near;}
 const wRoom=()=>Math.max(0,Math.min(capLeft('water'),waterExtra()-WKEYS.reduce((a,k)=>a+(INV[k]||0),0)));
 {const t0=siteTick;siteTick=function(hours,dt){const b=INV.water||0;t0(hours,dt);HAUL.on=false;if(BUILDMODE)return;const s=SITE.cur&&SITE.cur.res==='water'?SITE.cur:null;
   if(s){const k=wKind(s),g=(INV.water||0)-b;if(k!=='water'&&g>0){INV.water=b;INV[k]=(INV[k]||0)+g;}} // ドリルでくんだ水も、水場の種類の水になる
-  if(Math.abs(VEH.v||0)>.5){HAUL.t=0;HAUL.go=0;return;}if(!HAUL.go)return;const k=wHere(),room=wRoom();if(!k||room<=.0005){HAUL.go=0;if(k){saveInv();toast('くんだ水の入れ物がいっぱいになりました');}return;}
+  if(Math.abs(VEH.v||0)>.5){HAUL.t=0;if(!(SUJ&&SUJ.k==='water'))HAUL.go=0;return;}if(!HAUL.go)return;const k=wHere(),room=wRoom();if(!k||room<=.0005){HAUL.go=0;if(k){saveInv();toast('くんだ水の入れ物がいっぱいになりました');}return;}
   let a=Math.min(room,HAUL.rate*hours);if(s){const st=siteSt(s);a=Math.min(a,st.rem);st.rem-=a;if(st.rem<=0)HAUL.go=0;}if(a>0){INV[k]=(INV[k]||0)+a;HAUL.on=true;}};}
 // 浄水器：選んだ水を、時間をかけて飲料水にする。走っている間も進む
 function purify(h){const P=wEco(),k=P.k,w=WSRC[k],n=wPur();P.on=0;if(typeof POW!=='undefined'&&POW.off.water)return;if(!w||!w.rate||!n||P.f<=0||!((INV[k]||0)>0))return;const slow=k==='dirty'&&P.slow,room=capLeft('drink');if(room<=.05)return;
