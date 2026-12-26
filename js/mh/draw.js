@@ -150,7 +150,7 @@ const LINE=[(`#version 300 es\nprecision highp float;in vec3 aP,aN,aT,aC;uniform
  // 組み終わるまでは描かない（名前や吹き出しの場所だけ決めておく）
  const hide=cr=>{const[x,z]=g2w(cr.px,cr.pz);cr._head=[x,FY+cr.wy+cr.py+(cr.pose==='sleep'?.5:cr.pose==='sit'?1.05:1.7),z];O.hid=(O.hid||0)+1;};
  {const _c=crewParts;crewParts=function(cr,out){if(!O.on||O.fail||suited(cr))return _c.apply(this,arguments);if(HM.st!==2||!HM.b){if(HM.st===3||lookOf(cr).chara)return _c.apply(this,arguments);hmLoad();return hide(cr);}const G=man(cr,O.dbg);if(!G)return O.pend?hide(cr):_c.apply(this,arguments);
-   if(cr.pose==='sleep'){const t=[];_c.call(this,cr,t);const y=FY+cr.wy+cr.py,qh=(lookOf(cr).topStyle|0)===4?1.85:1.38;for(const x of t){for(const f of x.faces||[]){f.v=f.v.map(v=>[v[0],y+(v[1]-y)*qh,v[2]]);}out.push(x);}/* 前の人の掛け布だけを、服の厚みの分だけ高くして使う */}
+   if(cr.pose==='sleep'){const t=[];_c.call(this,cr,t);const y=FY+cr.wy+cr.py,lk=lookOf(cr),qh=lk.town===1||!lk.town&&(lk.topStyle|0)===4?1.85:1.38;for(const x of t){for(const f of x.faces||[]){f.v=f.v.map(v=>[v[0],y+(v[1]-y)*qh,v[2]]);}out.push(x);}/* 前の人の掛け布だけを、服の厚みの分だけ高くして使う */}
    let h;try{const q=G.q=place(G,cr);q.H=G.H;h=posed(G,cr,q);}catch(e){console.warn('新しい人を動かせませんでした',e);O.fail=1;return cr.pose==='sleep'?undefined:_c.apply(this,arguments);}cr._head=cr.pose==='sleep'?[g2w(cr.px,cr.pz)[0],FY+cr.wy+cr.py+.5,g2w(cr.px,cr.pz)[1]]:h;G.i=cr.id|0;(out._mh||(out._mh=[])).push(G);};}
  {const _d=dynMesh;dynMesh=function(n,p){const m=_d.apply(this,arguments);m._mh=p._mh||null;return m;};}
  {const _m=drawMesh;drawMesh=function(m,model){const r=_m.apply(this,arguments);if(m._mh){for(const G of m._mh)light(G,eye,LDC);draw(m._mh,M4.mul(VPm,model||MODEL_ID),glc.width,glc.height);}return r;};}
