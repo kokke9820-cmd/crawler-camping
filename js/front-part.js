@@ -13,6 +13,8 @@ const FCAB={LIM:12,at:null,m:new Map(),is:o=>!!(o&&ITEMS[o.t]&&ITEMS[o.t].cockpi
   sel:()=>{if(editMode!=='ext'||!selSet.size)return null;const A=items.filter(o=>selSet.has(o.id));return A.length&&A.every(FCAB.is)?A:null;},
   put:(o,x,y,z)=>{const s=(k,v,a,b)=>{v=r3(clamp(v,a,b));if(v)o[k]=v;else delete o[k];};s('ox',x,-FCAB.LIM,FCAB.LIM);s('oy',y,-4,oyMax(o));s('oz',z,-FCAB.LIM,FCAB.LIM);}};
 {const _c=catItemT;catItemT=function(o){const T=_c.apply(this,arguments);return FCAB.is(o)&&o.id!=null&&!FCAB.parts(o).length?{int:T.int}:T;};}
+// 外観の操縦室は、見えている正面だけで選ぶ（窓の奥や屋根の下の席を押しても、正面は選ばれない）
+{const _g=itemGeoT;itemGeoT=function(o,O,D){const F=editMode==='ext'&&mode==='out'&&FCAB.is(o)?FCAB.parts(o):null;if(!F||!F.length)return _g.apply(this,arguments);if(!F.b)F.b=fpBox(F)||[0,0,0,0,0,0];if(!rayBox(F.b,O,D))return 1e9;const h=rayHit(F,O,D);return h?h.t:1e9;};}
 // 前の形（CFG.bon）：車台の幅いっぱいの物は「正面」、ほかは「ボンネット」。名前も、付いている形の名前にする
 {const full=()=>!!(CFG.bon&&bmFull(CFG.bon.k)),_c=catFxT,_n=fpName;catFxT=function(K){return K==='B'&&full()?{ext:['正面操縦席']}:_c.apply(this,arguments);};
   fpName=function(K){const o=K==='B'&&CFG.bon?BONK[CFG.bon.k]:null;return o?(full()?'正面：':'ボンネット：')+o[0]:_n.apply(this,arguments);};}
