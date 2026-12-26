@@ -1392,7 +1392,7 @@ function driveStep(dt,last){const h0=VEH.h,[t0,s0]=driveInput();if(FA.on){faStep
   const L2=L/2,gF=groundH(VEH.x+fx*L2,VEH.z+fz*L2),gB=groundH(VEH.x-fx*L2,VEH.z-fz*L2);const grade=(gF-gB)/L;
   if(last||VEH._rg==null)VEH._rg=mvRough(VEH.x,VEH.z);const mv=mvDrive(t,grade,VEH._rg,surfAt(VEH.x,VEH.z)),vmax=mv.vmax*TN.drvV;mvBurn(Math.abs(VEH.v)*dt,VEH.v,VEH._mv.d,VEH._rg,surfAt(VEH.x,VEH.z)); // 走りの仕組み（js/drive.js）
   if(VEH.tip){t=0;s=0;}
-  const br=!TC.on&&HELD.has('brake')&&!CITYUI.open;if(br)t=0;if(br||VEH.tip||DEP.busy)VEH.rb=VEH.rf=0;else[t,s]=mvBackInput(dt,t,s); // ブレーキ（スペース）
+  const br=HELD.has('brake')&&!CITYUI.open;if(br)t=0;if(br||VEH.tip||DEP.busy)VEH.rb=VEH.rf=0;else[t,s]=mvBackInput(dt,t,s); // ブレーキ（スペース）
   const lk=mvLock(dt,s),tgt=VEH.rb>0?-VEH.rbD*13*MVW:t>=0?t*Math.min(mvScrub(vmax,lk),CRAWL?CRAWLV*MVW:1e9):t*Math.min(vmax*0.45,CRAWL?CRAWLV*MVW:1e9);{const spdUp=Math.abs(tgt)>Math.abs(VEH.v)&&tgt*VEH.v>=0,a=(spdUp?mv.acc*TN.drvA:mv.dec*TN.drvB*(br?TN.drvK:1))*dt;VEH.v+=clamp(tgt-VEH.v,-a,a);}
   {const om=!mv.piv&&performance.now()-(VEH.jam||0)<900?Math.max(.22,mv.yaw(lk)):mv.yaw(lk);/* 曲がる速さ（js/drive.js の M.yaw） */const w=s*om*TN.drvT*(VEH.v<-0.2||(t<0&&VEH.v<=0.2)?-1:1),a=Math.max(.35,om)*TN.drvT*3.6*dt;VEH.om=(VEH.om||0)+clamp(w-(VEH.om||0),-a,a);if(VEH.tip)VEH.om=0;}const nh=VEH.h+VEH.om*dt; // 曲がり始めと終わりはなめらかに
   const nx=VEH.x+fx*VEH.v*dt,nz=VEH.z+fz*VEH.v*dt;
@@ -1442,7 +1442,7 @@ function camMode(k){if(k==='follow'||k==='free'){camFollow(k==='follow');return;
   const b=-Math.PI/2*FRONT+y;camGoal={yaw:b+Math.round((cam.yaw-b)/(2*Math.PI))*2*Math.PI,pitch:k==='top'?camPMax():k==='side'?.16:.2,dist:Math.min(d,(L*3.2+34)*TN.camD),tx:0,tz:0};}
 const camFree=()=>{if(DRIVE.on&&CMODE.k!=='follow'&&CMODE.k!=='free')camSet('free');};
 let camFUi=()=>{}; // 絵のボタンに出す（js/cam-ui.js が入れ替える）
-function cfoTick(dt){let dh=CFO.h==null?0:VEH.h-CFO.h;CFO.h=VEH.h;dh=Math.atan2(Math.sin(dh),Math.cos(dh));const on=CFO.on&&DRIVE.on&&!TC.on;
+function cfoTick(dt){let dh=CFO.h==null?0:VEH.h-CFO.h;CFO.h=VEH.h;dh=Math.atan2(Math.sin(dh),Math.cos(dh));const on=CFO.on&&DRIVE.on&&!(TC.on&&TC.mv);
   if(!on){CFO.a*=Math.exp(-dt*5);CFO.d*=Math.exp(-dt*5);if(Math.abs(CFO.a)<1e-4&&Math.abs(CFO.d)<.01)CFO.a=CFO.d=0;}
   else{if(Math.abs(dh)<.6)CFO.a=clamp((CFO.a+dh)*Math.exp(-dt*.95),-.5,.5);const v=Math.abs(VEH.v)/(DRIVE_TEST*25);CFO.d+=(cam.dist*.22*Math.min(1,v)-CFO.d)*(1-Math.exp(-dt*1.2));
     if(!camGoal&&!CAMHOLD&&performance.now()-CFO.t>2500&&(Math.abs(VEH.v)>DRIVE_TEST*.6||Math.abs(VEH.om||0)>.03)){const k=1-Math.exp(-dt*1.8),b=-Math.PI/2*FRONT,w=b-cam.yaw;cam.yaw+=Math.atan2(Math.sin(w),Math.cos(w))*k;cam.tx-=cam.tx*k;cam.tz-=cam.tz*k;}}
@@ -2016,7 +2016,7 @@ function edgeWinBtn(t,x,y,touch){const b=t&&t.closest&&t.closest('button,.it');i
   const st=document.createElement('style');st.textContent='.wedge{outline:2px solid #ffc060;outline-offset:-1px}.wedgec,.wedgec *{cursor:move!important}.modal>.box,#crewBox,#cbPickBox{position:relative}';document.head.appendChild(st);}
 /* ---- 小窓をボタンで動かす（作者の指示 2026-12-19「ドラッグでだけ動かせるものはないようにする」） ----
    「≡」→「▣ 小窓をボタンで動かす」。出ている小窓を選び、10ドットか100ドットずつ動かす。新しい小窓は WINS と WNAME に足す。 */
-const WNAME={side:'車両データ',lvbar:'階',viewbar:'視点',pal:'部品の列',adjWin:'⚙ 調整・選んだ物',selp:'選択の帯',hudTop:'運転のカード',hudCam:'カメラのボタン',hudSky:'天気と時間のボタン',funcp:'⚙ 機能',perfBox:'重さを測る',tcPanel:'歩行試験',cbPanel:'射撃の試験',garageBox:'車庫',keypBox:'キー設定',helpBox:'使い方',crewBox:'乗組員',cbPickBox:'車両を選ぶ',sndBox:'音',confirm:'置く・やめる',winMove:'小窓の設定'};
+const WNAME={side:'車両データ',lvbar:'階',viewbar:'視点',pal:'部品の列',adjWin:'⚙ 調整・選んだ物',selp:'選択の帯',hudTop:'運転のカード',hudCam:'カメラのボタン',hudSky:'天気と時間のボタン',funcp:'⚙ 機能',perfBox:'重さを測る',tcPanel:'走行試験',cbPanel:'射撃の試験',garageBox:'車庫',keypBox:'キー設定',helpBox:'使い方',crewBox:'乗組員',cbPickBox:'車両を選ぶ',sndBox:'音',confirm:'置く・やめる',winMove:'小窓の設定'};
 let WMV=null;
 const winSeen=id=>{const e=document.getElementById(id);if(!e)return false;const s=getComputedStyle(e),r=e.getBoundingClientRect();return r.width>2&&r.height>2&&s.visibility!=='hidden'&&r.right>0&&r.left<innerWidth&&r.bottom>0&&r.top<innerHeight;};
 function winNudge(id,mx,my){const el=document.getElementById(id);if(!el)return false;const r=el.getBoundingClientRect(),f=PD.fix[id]||[0,0],adj=id==='adjWin';let y0=WM_,y1=innerHeight-WM_;

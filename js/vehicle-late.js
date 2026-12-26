@@ -177,7 +177,7 @@ const MUDI=SURF.push({name:'泥地',spd:0.35,col:[96,72,50]})-1;
 // 自動の動き：選んだ動きを続ける（十字キーの代わり）
 // 自動の操作が「その場で向きを変える」を選んだとき、タイヤの車両は前へ（相手が近ければ後ろへ）動きながら向きを変える
 const tcNoPiv=a=>{if(a[0]||Math.abs(a[1])<.5||mvPivot())return a;const O=CB.opp;return O&&Math.hypot(O.x-VEH.x,O.z-VEH.z)<L+9?[-1,-a[1]]:[1,a[1]];};
-{const _i=driveInput;driveInput=function(){if(TC.on){if(CITYUI.open)return[0,0];const a=typeof cbDodgeInput==='function'?cbDodgeInput():null;if(a)return tcNoPiv(a);if(!TC.mv)return[0,0];return TCM[TC.mv][1].slice();}return _i();};}
+{const _i=driveInput;driveInput=function(){if(TC.on){if(CITYUI.open)return[0,0];const a=typeof cbDodgeInput==='function'?cbDodgeInput():null;if(a)return tcNoPiv(a);const m=_i();if(m[0]||m[1]){if(TC.mv){TC.mv=null;tcPanel();}return m;}/* 自分で動かしたら、自動の動きは止める */if(!TC.mv)return m;return TCM[TC.mv][1].slice();}return _i();};}
 {const _d=driveStep;driveStep=function(dt,last){_d(dt,last);if(!TC.on||!TC.loc)return;const L0=TC.loc,m=TC.E-3,span=TC.LEN-m*2;
   let u=VEH.x-L0.x0,v=VEH.z-L0.z0,w=false;if(u<m){u+=span;w=true;}else if(u>TC.LEN-m){u-=span;w=true;}if(v<m){v+=span;w=true;}else if(v>TC.WID-m){v-=span;w=true;}
   if(w){VEH.x=L0.x0+u;VEH.z=L0.z0+v;}};}
