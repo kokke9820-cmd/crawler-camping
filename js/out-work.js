@@ -19,7 +19,7 @@ oreHand=(k,s)=>{if(RES[s.res].rad||!PX.mine.hand[k])return 0;const hard=s.tier>P
 // 動かす機械のわき。車体のふちの外、機械にいちばん近い側
 function owPost(m,k){const t=m==='drill'?'drill':m==='arms'?omkArm(k)[0]:null,o=items.find(o=>t?o.t===t:PX.mine[o.t]||/crane|davit|derrick|luffer/.test(o.t));let a=0,b=1;if(o){const d=ITEMS[o.t],r=o.r%2;[a,b]=g2w(o.i+(r?d.d:d.w)/2,o.j+(r?d.w:d.d)/2);}
   let g=b<0?-1:1;const u=clamp(a,-L/2+.6,L/2-.6);for(const e of[g,-g]){const r=[u,e*(W/2+1.3)];if(!suIn(...owAbs(r)))return r;}return[u,g*(W/2+1.3)];}
-function owMine(s,m){const k=s.kind==='ruin'||s.kind==='wreck'?-1:oreKind(s),mac=m!=='arms'||omkArm(k)[1]>=oreHand(k,s),P=owPick('mine',mac?1:4);if(!P.length){owDep(0);toast('外へ出られる人がいないので、掘れません');return;}if(mac){P[0].op=1;P[0].at=owPost(m,k);}suGo({k:'mine',s,m,P,T:owRock(s)});}
+function owMine(s,m){const k=s.kind==='ruin'||s.kind==='wreck'?-1:oreKind(s),mac=m!=='arms'||omkArm(k)[1]>=oreHand(k,s),P=owPick('mine',mac?1:4);if(!P.length){owDep(0);DEP.want=null;toast('外へ出られる人がいないので、掘れません');return;}if(mac){P[0].op=1;P[0].at=owPost(m,k);}suGo({k:'mine',s,m,P,T:owRock(s)});}
 // 手掘りの立ち位置：見た目の岩は当たりの丸より少し出ているので、半歩手前
 const owRock=s=>{const T=suSpot(s.x,s.z,14),d=Math.hypot(T[0]-s.x,T[1]-s.z)||1;return[T[0]+(T[0]-s.x)/d*.55,T[1]+(T[1]-s.z)/d*.55];};
 function owWater(){const s=SITE.cur&&SITE.cur.res==='water'?SITE.cur:null,P=owPick('water',1);if(!P.length){HAUL.go=0;toast('外へ出られる人がいないので、くめません');return;}const q=owSrc(s);suGo({k:'water',s,P,T:q.T,src:q.src});}
@@ -30,7 +30,7 @@ function owHaul(O){if(SUJ){toast('外の人が戻ってから、回収できま�
 /* ---- 続ける・やめる ---- */
 function owDep(on,m){for(const g of['drill','outrig'])DEP.g[g].on=false;DEP.arms=DEP.dig=false;if(on){if(m==='drill'){DEP.g.drill.on=true;if(STATS.cargo.outr)DEP.g.outrig.on=true;}else if(m==='arms')DEP.arms=true;else DEP.dig=true;}funcRender();}
 const owOn=()=>DEP.g.drill.on||DEP.arms||DEP.dig;
-function owStop(){const J=SUJ;if(J.k==='mine'){if(owOn())owDep(0);saveSites();saveInv();}else if(J.k==='water'){HAUL.go=0;saveInv();}else if(J.O)HU.go=0;}
+function owStop(){const J=SUJ;if(J.k==='mine'){if(owOn())owDep(0);ltEnd();saveSites();saveInv();}else if(J.k==='water'){HAUL.go=0;saveInv();}else if(J.O)HU.go=0;}
 function owBack(t){if(!SUJ||SUJ.st==='back')return;owStop();SUJ.st='back';if(t)toast(t);}
 // 範囲の外へ動いたか。戻る途中で車両が遠くへ行ったら、追いつけたことにして乗せる。乗せたら true
 function owMoved(){const J=SUJ,d=Math.hypot(VEH.x-J.v[0],VEH.z-J.v[1]);if(d>PX.suitX.range*2.5){suEnd();return true;}if(d>PX.suitX.range)owBack('作業の場所から離れたので、外の人は車両へ戻ります');return false;}
@@ -39,11 +39,11 @@ function owKeep(dt){const J=SUJ;if(J.st==='back'||J.k!=='mine'&&J.k!=='water')re
   if(Math.abs(VEH.v||0)>.5||DEP.busy||owIn()&&(q[0]||q[1])){J.mv=1;J.mt=0;for(const p of J.P)p.at='';return;}
   if(J.mv){if((J.mt+=dt)<.8)return;J.mv=0;if(J.k==='water'){if(!wHere()){owBack('水から離れたので、戻ります');return;}const r=owSrc(J.s);J.T=r.T;J.src=r.src;J.v=[VEH.x,VEH.z];}else if(owSame()){owDep(1,J.m);J.T=owRock(J.s);J.v=[VEH.x,VEH.z];}else{owBack('鉱脈から離れたので、戻ります');return;}}
   if(J.k==='water'){if(!HAUL.go)owBack();return;}
-  const st=siteSt(J.s),lf=J.m!=='dig'&&capLeft(J.s.res)<.001;if(st.rem<.05||lf)owBack(lf?'積む場所がいっぱいなので、戻ります':'');else if(!owOn())owBack();}
+  const st=siteSt(J.s),lf=J.m!=='dig'&&capLeft(J.s.res)<.001;if(J.m==='dig'&&ltDone(J.s)){owBack('');return;}if(st.rem<.05||lf)owBack(lf?'積む場所がいっぱいなので、戻ります':'');else if(!owOn())owBack();}
 const owSame=()=>{const a=SITE.cur,b=SUJ&&SUJ.s;return!!a&&!!b&&(a===b||a.rid!=null&&a.rid===b.rid);};
 /* 1コマ：掘る・くむ量は、人が持ち場に着いている間だけ進める（着くまでは時間0で呼ぶ） */
 function owTick(f,h,dt){let J=SUJ;const s=SITE.cur;
-  if(!J&&DRIVE.on&&!CITYUI.open&&Math.abs(VEH.v||0)<=.5&&h>0){if(HAUL.go&&wHere()&&wRoom()>.0005)owWater();else if(s&&siteSt(s).rem>=.05){const w=s.kind==='ruin'||s.kind==='wreck',S=STATS.cargo,m=w?DEP.dig||DEP.g.drill.on&&S.drills?'dig':'':DEP.g.drill.on&&S.drills?'drill':DEP.arms&&oreKind(s)>=0&&Math.max(omkArm(oreKind(s))[1],oreHand(oreKind(s),s))>0&&capLeft(s.res)>=.001?'arms':'';if(m)owMine(s,m);}J=SUJ;}
+  if(!J&&DRIVE.on&&!CITYUI.open&&Math.abs(VEH.v||0)<=.5&&h>0){if(HAUL.go&&wHere()&&wRoom()>.0005)owWater();else if(s&&siteSt(s).rem>=.05){const w=s.kind==='ruin'||s.kind==='wreck',S=STATS.cargo,m=w?DEP.dig||DEP.g.drill.on&&S.drills?ltWant(s)?'dig':'pick':'':DEP.g.drill.on&&S.drills?'drill':DEP.arms&&oreKind(s)>=0&&Math.max(omkArm(oreKind(s))[1],oreHand(oreKind(s),s))>0&&capLeft(s.res)>=.001?'arms':'';if(m==='pick'){owDep(0);ltOpen({s});}/* 遺跡と車両の残骸は、先に取る物と量を選ぶ（js/loot-ui.js） */else if(m)owMine(s,m);}J=SUJ;}
   if(J&&J.k!=='mine'&&owOn())owDep(0);
   const ok=J&&J.st==='do'&&J.on&&(J.k==='water'||J.k==='mine'&&owSame()),r=f(ok?h:0,dt);
   if(!ok&&(owOn()||HAUL.go)&&J){SITE.rate=0;if(s)SITE.msg='人が持ち場へ向かっています';}return r;}

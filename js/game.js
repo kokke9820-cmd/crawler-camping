@@ -355,9 +355,10 @@ function quitters(){return crew.filter(c=>c.mood<=0.5&&!c.hero);}
 function hireCands(city){const day=Math.floor(gameMin/1440);const R=rng((city.name.length*131+day*7919)%2147483646+1);
   const pref={'ハルシャ':['driver','look','cook'],'ドレン交易所':['acct','crane','scout'],'塩湖のケル':['farm','cook','doc'],'鉄塔市ヴァラ':['mech','miner','crane'],'南の検問所':['gunner','look','driver'],'チャルカム':['cook','farm','doc'],'ガルナ':['acct','scout','crane'],'タリアリ':['farm','mech','look'],'クラーゾ':['miner','crane','mech'],'ルーメ':['scout','miner','gunner'],'ルディナ':['farm','cook','doc']}[city.name]||JOBK;
   const out=[];for(let q=0;q<4;q++){const best=R()<0.7?pref[(R()*pref.length)|0]:JOBK[(R()*JOBK.length)|0];const nm=NAMES[(R()*NAMES.length)|0];
-    if(crew.some(c=>c.name===nm)||out.some(o=>o.name===nm))continue;const rare=['doc','acct','scout'].includes(best);out.push({name:nm,best,pay:Math.round(PX.hire.min+R()*PX.hire.add+(rare?PX.hire.rare:0)),key:day+':'+q});}return out;}
+    if(crew.some(c=>c.name===nm)||out.some(o=>o.name===nm))continue;const rare=['doc','acct','scout'].includes(best);out.push({name:nm,best,pay:Math.round(PX.hire.min+R()*PX.hire.add+(rare?PX.hire.rare:0)),key:day+':'+q,town:city.name==='鉄塔市ヴァラ'?2:0});}return out;}
 function hireCrew(c){const used=new Set(crew.map(x=>x.col));const col=CREWCOL.find(x=>!used.has(x))||CREWCOL[crew.length%CREWCOL.length];
   const id=crew.reduce((a,x)=>Math.max(a,x.id),-1)+1;const n=crewMotion({id,name:c.name,col,job:c.best,best:c.best,xp:{},pay:c.pay,owed:0,health:100,mood:75,meal:c.meal},crew.length);
+  if(c.town)Object.assign(lookOf(n),{town:c.town,hat:0,glove:0,acc:0}); // ヴァラで雇う人は、ヴァラの服を着て来る（作者の指示 2026-12-26）
   const walk=[];for(let k=0;k<NLV;k++)for(let j=0;j<W;j++)for(let i=0;i<L;i++)if(walkable(k,i,j))walk.push([k,i,j]);if(walk.length){const w=walk[(Math.random()*walk.length)|0];n.wy=w[0]*LH;n.px=w[1]+0.5;n.pz=w[2]+0.5;}
   crew.push(n);crewSave();}
 function dismissCrew(c){release(c);const k=crew.indexOf(c);if(k>=0)crew.splice(k,1);crewSave();}
@@ -533,8 +534,8 @@ function openLookEditor(cr,done){const box=document.getElementById('crewBox');do
         (isCol?opts.map((c,n)=>`<button data-lk="${k}" data-v="${n}" style="width:24px;height:24px;padding:0;border-radius:6px;background:${c};${L[k]===n?'outline:2px solid var(--ac);outline-offset:1px':''}"></button>`).join(''):
           opts.map((c,n)=>`<button data-lk="${k}" data-v="${n}" style="padding:4px 8px;font-size:13px;${L[k]===n?'background:var(--ac);color:#2a1a08':''}">${c}</button>`).join(''))+'</div>';}
     h+=`</div></div><div class="row2"><button id="lookRnd">🎲 おまかせ</button><button id="lookOk" style="background:var(--ac);color:#2a1a08;font-weight:700">決定</button></div>`;box.innerHTML=h;lookPortrait(box.querySelector('#lookCv'),cr);
-    box.querySelectorAll('[data-lk]').forEach(b=>b.onclick=()=>{cr.name=box.querySelector('#lookName').value.trim()||cr.name;L[b.dataset.lk]=+b.dataset.v;if(b.dataset.lk==='top')cr.col=LOOKOPT.top[L.top];draw();});
-    box.querySelector('#lookRnd').onclick=()=>{cr.name=box.querySelector('#lookName').value.trim()||cr.name;Object.assign(L,randomLook((Math.random()*1e6)|0));cr.col=LOOKOPT.top[L.top];draw();};
+    box.querySelectorAll('[data-lk]').forEach(b=>b.onclick=()=>{cr.name=box.querySelector('#lookName').value.trim()||cr.name;L[b.dataset.lk]=+b.dataset.v;if(['top','topStyle','pants','boots'].includes(b.dataset.lk))L.town=0;/* 服を選び直したら、街の服から着替える */if(b.dataset.lk==='top')cr.col=LOOKOPT.top[L.top];draw();});
+    box.querySelector('#lookRnd').onclick=()=>{cr.name=box.querySelector('#lookName').value.trim()||cr.name;Object.assign(L,randomLook((Math.random()*1e6)|0),{town:0});cr.col=LOOKOPT.top[L.top];draw();};
     box.querySelector('#lookOk').onclick=()=>{cr.name=box.querySelector('#lookName').value.trim()||cr.name;crewSave();if(done)done();else renderCrewP();};};
   draw();}
 /* ================= 描画本体（WebGL） ================= */

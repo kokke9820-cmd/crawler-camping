@@ -137,7 +137,7 @@ const LINE=[(`#version 300 es\nprecision highp float;in vec3 aP,aN,aT,aC;uniform
   if(m.t!=='man'){console.warn('人を組めませんでした',m.m);bad(m.k);return;}try{const G=load(m.k,m.H,m.b);G.lo=!m.H.lv0;if(PP[m.k])OLD.push(PP[m.k]);PP[m.k]=G;O.info.push({k:m.k.slice(0,12),hit:m.hit,tm:m.H.tm,tri:m.H.tri,mb:+(G.mb/1e6).toFixed(1)});if(O.info.length>40)O.info.shift();warm(G);}catch(e){console.warn('人の形を読めませんでした',e);bad(m.k);}for(const f of O.on2||[])f();}
  // 見た目の値が同じなら、同じ形を使う。髪型などの細かい違いは、乗組員ごとの番号で決める
  const FK=['skin','hair','hairStyle','top','topStyle','pants','hat','beard','eyes','boots','glove','acc','sex','ht','wt','face'];
- const keyOf=(L,sd,m)=>REV+m+'|'+sd+'|'+FK.map(k=>k==='face'?JSON.stringify(L.face||{}):L[k]|0).join()+(L.bath||'');
+ const keyOf=(L,sd,m)=>REV+m+'|'+sd+'|'+FK.map(k=>k==='face'?JSON.stringify(L.face||{}):L[k]|0).join()+(L.bath||'')+(L.town?'t'+L.town:'');
  const seed=cr=>cr.mid!=null?cr.mid:cr.id|0;
  // この乗組員の新しい人。まだなら頼んで、直前の姿（あれば）を返す。null で O.pend が真なら、まだ組んでいる所（前の人の姿は出さずに待つ。作者の指示 2026-12-26）
  function man(cr,o){o=o||{};O.pend=false;if(!O.on||O.fail)return null;const L0=lookOf(cr);if(L0.chara)return null;const bt=!o.shot&&hmBathOf(cr),L=bt?hmBare(cr,L0):L0,sd=seed(cr),lt=LITE||o.lo||!o.shot&&crew.length>10,k=keyOf(L,sd,lt?'l':'f'),now=performance.now();let G=PP[k];
