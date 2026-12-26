@@ -34,20 +34,20 @@ const PLIST={open:true,g:{}};
 #plW{position:fixed;z-index:4;display:none;flex-direction:column;width:176px;background:#1b1917;border:1px solid #5b5145;border-radius:8px;overflow:hidden}
 #plW button{display:flex;align-items:center;gap:6px;width:100%;min-height:44px;padding:4px 10px;border:0;border-bottom:1px solid #37312a;border-radius:0;background:none;color:var(--tx);font-size:14px;line-height:1.25;text-align:left;touch-action:manipulation;flex:none}
 #plW #plH{background:#24211e;font-weight:700;border-bottom-color:#5b5145}#plH i,#plW .g i{margin-left:auto;font-style:normal;font-weight:400;font-size:13px;color:#d9ccb6}
-#plB{scrollbar-width:thin;scrollbar-color:#6b6052 transparent;overflow-y:auto;overscroll-behavior:contain;min-height:0;touch-action:pan-y}#plW .g{font-weight:700}#plW .r{padding-left:20px;flex-direction:column;align-items:flex-start;gap:0;background:#24211e}#plW .r span{overflow-wrap:anywhere}#plW .r small{font-size:12px;color:#d9ccb6}
+#plB{scrollbar-width:thin;scrollbar-color:#6b6052 transparent;overflow-y:auto;overscroll-behavior:contain;min-height:0;touch-action:pan-y}#plW .g{font-weight:700}#plW .r{padding-left:20px;flex-direction:column;align-items:flex-start;gap:0;background:#24211e}#plB{overflow-x:hidden}#plW .r{white-space:normal}#plW .r span{overflow-wrap:anywhere;max-width:100%}#plW .r small{font-size:12px;color:#d9ccb6}
 #plW .r.on{background:var(--ac);color:#2a1a08}#plW .r.on small{color:inherit}
 #plW.fold{width:auto;border:2px solid #12211d;background:#8fc4b6}#plW.fold #plB{display:none}#plW.fold #plH{background:none;color:#12211d;border:0;min-height:44px;width:auto}#plW.fold #plH i{color:inherit}
-body.bp.plon:not(.bphide) #plW{display:flex}body.dmed #plW{display:none!important}
-body[data-pl="1"] #plW{right:calc(var(--pw,0px) + 16px);top:64px;max-height:calc(100vh - 64px - 156px)}
-body[data-pl="2"] #plW{left:80px;top:64px;max-height:calc(100vh - 64px - 356px)}
-body[data-pl="3"] #plW{right:8px;top:64px;width:var(--pw);bottom:8px;z-index:7}body[data-pl="3"] #plW.fold{width:auto;bottom:auto;right:calc(var(--pw,0px) + 16px)}`;document.head.append(st);
+body.bp:not(.bphide) #plW{display:flex}body.dmed #plW{display:none!important}
+#plW{left:80px;top:64px;}`;document.head.append(st);
   const W_=document.createElement('div');W_.id='plW';W_.innerHTML='<button id="plH"><span></span><i></i></button><div id="plB"></div>';document.body.append(W_);const H=W_.firstChild,B=W_.lastChild;
-  // 置き場所を作者が選ぶまでは出さない（試すときだけ、端末に crawlerPartListTry＝1〜3 を入れる）
-  let try_=0;try{try_=+localStorage.getItem('crawlerPartListTry')||0;}catch(e){}document.body.dataset.pl=try_||1;document.body.classList.toggle('plon',!!try_);
-  try{const o=JSON.parse(localStorage.getItem('crawlerPartList')||'null');if(o){PLIST.open=!!o.open;PLIST.g=o.g||{};}}catch(e){}
+  try{const o=JSON.parse(localStorage.getItem('crawlerPartList')||'null');if(!o)PLIST.open=innerWidth>=700&&innerHeight>=560;/* スマホは、はじめはたたんでおく */else {PLIST.open=!!o.open;PLIST.g=o.g||{};}}catch(e){}
   const save=()=>{try{localStorage.setItem('crawlerPartList',JSON.stringify({open:PLIST.open,g:PLIST.g}));}catch(e){}};
   let A=[],sig=null,key='';const esc=s=>s.replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';'),gName=o=>{const g=grpOf(o.m,o.tab);return(g?g[0].replace(/^[^\p{L}\p{N}]+/u,''):'そのほか');};
-  function draw(){W_.classList.toggle('fold',!PLIST.open);H.firstChild.textContent='部品一覧';H.setAttribute('aria-expanded',PLIST.open);H.lastChild.textContent=PLIST.open?'たたむ':'';if(!PLIST.open)return;
+  // 左上に置き、下の十字の名札と、上の車両の名前にかからない高さにする
+  function fit(){const S=W_.style;S.left=S.right=S.width=S.zIndex='';if(LAY.has('plW')){S.top='64px';S.maxHeight='44vh';return;}/* 「画面の配置」で動かした人は、その場所のまま */
+    if(UIL.short){/* スマホの横向き：左上に空きがないので、札は上の帯、開いたら部品の棚に重ねる */const v=document.getElementById('vehName').getBoundingClientRect();if(PLIST.open){S.left='auto';S.right='8px';S.width='calc(var(--pw) - 16px)';S.zIndex=7;S.top='54px';S.maxHeight=innerHeight-62+'px';}else{S.left=Math.round(v.right+8)+'px';S.top='6px';S.maxHeight='';}return;}
+    const q=i=>{const e=document.getElementById(i),r=e&&e.getBoundingClientRect();return r&&r.width&&r.left<256&&r.right>80?r:null;},v=q('vehName'),h=q('bpH'),t=Math.max(64,v?v.bottom+6:0),m=Math.max(136,(h&&h.top>t+90?h.top-8:innerHeight-8)-t);W_.style.top=Math.round(t)+'px';W_.style.maxHeight=Math.round(m)+'px';}
+  function draw(){fit();W_.classList.toggle('fold',!PLIST.open);H.firstChild.textContent='部品一覧';H.setAttribute('aria-expanded',PLIST.open);H.lastChild.textContent=PLIST.open?'たたむ':'';if(!PLIST.open)return;
     const G=new Map();for(const o of A){const k=o.m+gName(o);if(!G.has(k))G.set(k,[]);G.get(k).push(o);}const ord=['ext','int'].flatMap(m=>PGROUPS[m].map(g=>m+g[0].replace(/^[^\p{L}\p{N}]+/u,'')));const at=k=>{const n=ord.indexOf(k);return n<0?99:n;};
     const C=new Set(PLIST.cur());let h='';for(const [k,L]of[...G].sort((a,b)=>at(a[0])-at(b[0]))){const op=!!PLIST.g[k];h+=`<button class="g" data-g="${k}" aria-expanded="${op}"><span>${op?'▾':'▸'} ${(k.startsWith('int')?'室内・':'')+k.slice(3)}</span><i>${L.length}</i></button>`;
       if(op){const N={};for(const o of L){const q=o.name+o.pos;N[q]=(N[q]||0)+1;}const S={};for(const o of L.slice().sort((a,b)=>a.name.localeCompare(b.name,'ja'))){const q=o.name+o.pos;S[q]=(S[q]||0)+1;h+=`<button class="r${C.has(o.id)?' on':''}" data-id="${esc(o.id)}"><span>${esc(o.name)}</span><small>${o.pos}${N[q]>1?S[q]:''}</small></button>`;}}}
@@ -55,6 +55,6 @@ body[data-pl="3"] #plW{right:8px;top:64px;width:var(--pw);bottom:8px;z-index:7}b
   H.onclick=()=>{PLIST.open=!PLIST.open;save();sig=null;tick();};
   B.onclick=e=>{const g=e.target.closest('[data-g]'),r=e.target.closest('[data-id]');if(g){const k=g.dataset.g;PLIST.g[k]=!PLIST.g[k];save();draw();}else if(r){PLIST.pick(r.dataset.id);draw();}};
   // 車両が変わったときだけ集め直す。画面で選んだ物も、一覧の行に映す
-  let vs=null,hl='';function tick(){if(!BPAD.on||!document.body.classList.contains('plon'))return;const s=[history.length,items.length,(CFG.bs||[]).length,(CFG.bk||[]).length,L,W].join();if(PLIST.open&&(vs!==VS||hl!==s||!sig)){vs=VS;hl=s;sig=1;A=PLIST.all();}draw();}
+  let vs=null,hl='';function tick(){if(!BPAD.on)return;const s=[history.length,items.length,(CFG.bs||[]).length,(CFG.bk||[]).length,L,W].join();if(PLIST.open&&(vs!==VS||hl!==s||!sig)){vs=VS;hl=s;sig=1;A=PLIST.all();}draw();}
   PLIST.draw=()=>{sig=null;tick();};setInterval(tick,400);
 }
