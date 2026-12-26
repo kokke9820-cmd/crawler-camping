@@ -5341,7 +5341,7 @@ function cbPanel(){let el=document.getElementById('cbPanel');if(!CB.on||!TC.on){
     if(k.startsWith('aim:')){CB.aim=k.slice(4);cbPanel();return;}if(k==='fix'){cbFixAll();return;}});
   cbPanelUpd();}
 function cbPanelUpd(){const el=document.getElementById('cbStat');if(!el)return;const me=cbMe();if(!me){el.innerHTML='';return;}
-  const Q=HU.tc?HU.tc.reduce((a,b)=>a+b[1],0):0;let h=(Q>1?`<div style="margin-top:3px;font-size:15px"><b>残り ${HU.L.filter(O=>!O.dead).length}／${Q}頭</b></div>`:'')+cbBarsHTML(me,cbD(CFG.dmg||(CFG.dmg={z:{},c:{}})),'自分');
+  const Q=HU.tc?HU.tc.reduce((a,b)=>a+b[1],0):0;let h=(Q>1||HU.wait?`<div style="margin-top:3px;font-size:15px"><b>${HU.wait?`用意しています ${HU.L.length}／${Q}頭`:`残り ${HU.L.filter(O=>!O.dead).length}／${Q}頭`}</b></div>`:'')+cbBarsHTML(me,cbD(CFG.dmg||(CFG.dmg={z:{},c:{}})),'自分');
   if(CB.opp){const d=Math.round(Math.hypot(CB.opp.x-VEH.x,CB.opp.z-VEH.z));h+=cbBarsHTML(CB.opp,CB.opp.dmg,`相手「${CB.opp.name.replace(/</g,'&lt;')}」 ${d}m`);}
   h+=`<div style="margin-top:4px;font-size:12px;line-height:1.45;opacity:.9">${CB.log.map(s=>'・'+s.replace(/</g,'&lt;')).join('<br>')}</div>`;el.innerHTML=h;}
 function cbFire(on){if(on===CB.fire)return;CB.fire=on;if(on){CB.bat0=battle;if(!battle){battle=true;try{redecideAll();}catch(e){}}}else if(!CB.bat0&&battle){battle=false;try{redecideAll();}catch(e){}}
