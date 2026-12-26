@@ -330,7 +330,7 @@ function crewEff(c,job){return(0.6+0.2*skillLv(c,job))*(hasFurn(job)?1:0.5)*work
 // 仕事ごとの効き目（担当者の合計。上限2.5）
 function jobE(job){let e=0;for(const c of crew)if(c.job===job)e+=crewEff(c,job);return Math.min(2.5,e);}
 // ---- 食料・水の入れ物 ----
-function foodCap(){let n=30;for(const o of items){if(o.t==='fridge')n+=80;else if(o.t==='shelf')n+=50;else if(o.t==='cargo')n+=100;else if(o.t==='crates')n+=30;else if(o.t==='pantry')n+=60;else if(o.t==='freezer')n+=120;else if(o.t==='cooler')n+=20;}return n;}
+function foodCap(){let n=30+(STATS&&STATS.sto?STATS.sto.f:0);for(const o of items){if(o.t==='fridge')n+=80;else if(o.t==='shelf')n+=50;else if(o.t==='cargo')n+=100;else if(o.t==='crates')n+=30;else if(o.t==='pantry')n+=60;else if(o.t==='freezer')n+=120;else if(o.t==='cooler')n+=20;}return n;}
 const waterExtra=()=>CAPX.hull+items.filter(o=>o.t==='tank').length*CAPX.wtank;
 // 1人1日：保存食1食分・水0.03kL。栽培棚1つで1日0.6食分（栽培係がいると増える）
 // 飲料水：1人1日1.2L（作者の指示 2026-12-24）。入れ物は、もつ日数が前（1日50L）と変わらない大きさ。栽培棚・鶏小屋・温室は、ただの水（なければ湖の水）を使う(kL)

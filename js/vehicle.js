@@ -1707,12 +1707,10 @@ function drawOverlay(){
     drawLabels();
   }else if(NIGHT>0.25&&!cineUse()){ // 映画の風景では、灯りは js/cine.js が奥行きを見て照らす
     ctx.globalCompositeOperation='lighter';
-    for(const s of[-1,1]){const a=projPt(vtx([FRONT*(L/2+1.4),effClear()+0.6,s*(W/2-0.2)]));if(!a)continue;const b=projPt([FRONT*(L/2+9),0,s*(W/2+1.2)]);if(!b)continue;const R=Math.hypot(b[0]-a[0],b[1]-a[1])*0.9;
-      const g=ctx.createRadialGradient(b[0],b[1],0,b[0],b[1],R);g.addColorStop(0,`rgba(255,230,170,${0.22*TN.glwK*NIGHT})`);g.addColorStop(1,'rgba(255,230,170,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(b[0],b[1],R,0,7);ctx.fill();}
+    for(const o of lampTop(8)){const a=projPt(vtx(o.p)),hb=Math.hypot(o.n[0],o.n[2]);if(!a||hb<.2)continue;const b=projPt(vtx([o.p[0]+o.n[0]/hb*7,0,o.p[2]+o.n[2]/hb*7]));if(!b)continue;const R=Math.max(8,Math.hypot(b[0]-a[0],b[1]-a[1])*.85),gc=o.c.join(',');// 灯りの部品の今の場所と向きから（js/lamp.js）
+      const g=ctx.createRadialGradient(b[0],b[1],0,b[0],b[1],R);g.addColorStop(0,`rgba(${gc},${.2*o.w*TN.glwK*NIGHT})`);g.addColorStop(1,`rgba(${gc},0)`);ctx.fillStyle=g;ctx.beginPath();ctx.arc(b[0],b[1],R,0,7);ctx.fill();}
     for(const p of VS.lv.flatMap(g=>g.wf.concat(g.nw)).concat(VS.base)){if(!p.win&&!p.glow)continue;const s=projPt(vtx([p.cx,p.cy,p.cz]));if(!s)continue;const c=camPt(p.cx,p.cy,p.cz);const r=(p.win?1.4:2.0)*focal/Math.max(1,c[2]);
       const g=ctx.createRadialGradient(s[0],s[1],0,s[0],s[1],r);const gc=p.gc||'255,190,110';g.addColorStop(0,`rgba(${gc},${(p.att?0.2:0.18)*TN.glwK*NIGHT})`);g.addColorStop(1,`rgba(${gc},0)`);ctx.fillStyle=g;ctx.fillRect(s[0]-r,s[1]-r,r*2,r*2);}
-    for(const p of VS.lv.flatMap(g=>g.wf.concat(g.nw)).concat(VS.base)){if(!p.beam)continue;const a=projPt(vtx([p.cx,p.cy,p.cz]));if(!a)continue;const hb=Math.hypot(p.beam[0],p.beam[2])||1;const gx=p.cx+p.beam[0]/hb*7,gz=p.cz+p.beam[2]/hb*7;
-      const b=projPt(vtx([gx,0,gz]));if(!b)continue;const R=Math.max(8,Math.hypot(b[0]-a[0],b[1]-a[1])*0.75);const gc=p.gc||'255,230,170';const g=ctx.createRadialGradient(b[0],b[1],0,b[0],b[1],R);g.addColorStop(0,`rgba(${gc},${0.11*TN.glwK*NIGHT})`);g.addColorStop(1,`rgba(${gc},0)`);ctx.fillStyle=g;ctx.beginPath();ctx.arc(b[0],b[1],R,0,7);ctx.fill();}
     ctx.globalCompositeOperation='source-over';
   }
   VT.on=false;
@@ -1764,16 +1762,17 @@ function calcStats(){
     else if(o.t==='crates')small+=0.5;else if(o.t==='cargo')small+=2;}
   SKIN.forEach(m=>m.forEach(v=>{if(v.wa)for(const b of v.wa)if(b)for(const id of b)if(WARM[id]&&WARM[id].cat==='rack')small+=0.5;}));
   ARM.forEach(m=>m.forEach(v=>{if(v.st==='caserack'||v.st==='jerry')small+=0.5;else if(v.st==='overhang')small+=1;}));
+  const sto=typeof stoAll==='function'?stoAll():null;if(sto){small+=sto.s/CAPX.small;liquid+=sto.lq;} // 箱・棚・袋・缶の部品（js/storage.js の表）
   let lift=0,rate=0,cranes=0;for(const o of items){const c=CR[o.t];if(!c)continue;const z=wszOf(o);cranes++;lift=Math.max(lift,c[0]*z*z);rate+=c[1]*z;}
   // 採掘：ドリル1基に6t/時。アウトリガーはドリル1基に2基が目安で、足りないと遅くなる（0基で半分）。2基以上でクレーンも安定する
   const drills=items.filter(o=>o.t==='drill').length,outr=items.filter(o=>o.t==='outrig').length,hoppers=items.filter(o=>o.t==='hopper').length;
   let arms=0,armDig=0;for(const o of items){const a=ITEMS[o.t].arm;if(a){arms++;armDig+=a[1];}}
   const mineRate=typeof PXF==='undefined'?[0,0,0]:[0,1,2].map(i=>Math.round(oreRate(i,true,true)*10)/10);if(outr>=2)lift=Math.round(lift*1.25);
   const bigLoad=cranes?big:0,full=(bigLoad*CAPX.box+small*CAPX.small+bulk+liquid*0.9+radCap);
-  const cargo={radCap,bulk:Math.round(bulk*10)/10,liquid:Math.round(liquid*100)/100,drills,outr,hoppers,mineRate,arms,armDig,bag:ltFrame()?.2:1,big:Math.round(big*10)/10,small:Math.round(small*10)/10,cranes,lift,rate:Math.round(rate*10)/10,loadMin:(cranes?Math.round((big*4+small)/Math.max(0.5,rate)):Math.round(small*3))+Math.round(bulk*(hoppers?0.4:cranes?1.2:3)+liquid*3),fullWt:Math.round(full*10)/10};
+  const cargo={radCap,bulk:Math.round(bulk*10)/10,liquid:Math.round(liquid*100)/100,drills,outr,hoppers,mineRate,arms,armDig,bag:ltFrame()?.2:1,big:Math.round(big*10)/10,small:Math.round(small*1000)/1000,cranes,lift,rate:Math.round(rate*10)/10,loadMin:(cranes?Math.round((big*4+small)/Math.max(0.5,rate)):Math.round(small*3))+Math.round(bulk*(hoppers?0.4:cranes?1.2:3)+liquid*3),fullWt:Math.round(full*10)/10};
   // 重心は上のもとの数字のまま。車両の重さは WTK の割合を掛けた物（細い骨組みの二輪・トライクは、もとから軽いのでそのまま）
   const K=WTK,szN=L*W*.5+rooms+balc*.3+(Array.isArray(CFG.bk)?CFG.bk.reduce((a,b)=>a+Math.abs((b.a||0)*(b.b||0)*(b.h||0)),0)*K.bk:0),wSz=ltFrame()?wBase+wRm+wDk:K.size*Math.pow(szN,K.pow),wReal=ltFrame()?wt+(bgOn()?bgBkT():0)/* バギーに付けた部品（js/buggy-parts.js） */:wSz+wIt*K.item+(wt-wBase-wRm-wDk-wIt)*K.arm;
-  STATS={cargo,fire,defense,armF,weight:wReal,wSz,szN,cx,cz,nx,nz,pitch:-nx*0.09,roll:nz*0.12,sup,dem,cf,beds,has,rooms,balc,floors,unreach};
+  STATS={sto,cargo,fire,defense,armF,weight:wReal,wSz,szN,cx,cz,nx,nz,pitch:-nx*0.09,roll:nz*0.12,sup,dem,cf,beds,has,rooms,balc,floors,unreach};
 }
 const LVNAME=k=>k>=MAXLV?'屋上':(k+1)+'F';
 let SIDETAB='概要';
@@ -1826,7 +1825,7 @@ function renderSide(){
   <div class="row"><span>寝床</span><b>${s.beds} / ${crew.length}</b></div>
   <div class="row"><span>居心地</span><b>${'★'.repeat(stars)}${'☆'.repeat(5-stars)}</b></div>`,
   '走り':typeof mvSide==='function'?mvSide():'',
-  '積荷':`  <div class="row"><span>積載（大型／小口）</span><b>${s.cargo.big}個（${Math.round(s.cargo.big*CAPX.box*10)/10}t）／${Math.round(s.cargo.small*CAPX.small*10)/10}t</b></div>
+  '積荷':`  <div class="row"><span>積載（大型／小口）</span><b>${s.cargo.big}個（${Math.round(s.cargo.big*CAPX.box*10)/10}t）／${Math.round(s.cargo.small*CAPX.small*100)/100}t</b></div>
   <div class="row"><span>ばら積み（鉱石）／液体</span><b>${s.cargo.bulk} t／${qtyS("water",s.cargo.liquid)}</b></div>
   ${s.cargo.radCap?`<div class="row"><span>遮蔽コンテナ（放射性物質）</span><b>${s.cargo.radCap} t</b></div>`:''}
   ${Object.keys(INV).some(k=>INV[k]>=qtyMin(k))?`<div class="row"><span>積荷の中身</span><b>${Object.entries(INV).filter(([k,v])=>RES[k]&&v>=qtyMin(k)).map(([k,v])=>RES[k].name+' '+qtyS(k,v)).join('、')}</b></div><div class="row"><span>積荷の値打ち（ハルシャで）</span><b>${invValue('ハルシャ').toLocaleString()} Cr</b></div>`:''}
@@ -2657,7 +2656,7 @@ if(INV.fuel==null)INV.fuel=.3;
 const engList=()=>Array.isArray(CFG.engines)?CFG.engines:[];
 const engFp=e=>{const d=ENGINES[e.t];return e.r?[d.d,d.w]:[d.w,d.d];};
 const fuelCan=()=>{let n=0;ARM.forEach(m=>m.forEach(v=>{if(v.st==='jerry')n++;}));return n;}; // 燃料缶の棚
-const fuelCap=()=>{const E=engList().reduce((a,e)=>a+ENGINES[e.t].tank,0);return Math.round((E+(E&&typeof PX!=='undefined'?fuelCan()*PX.refine.can:0))*1000)/1000;};
+const fuelCap=()=>{const E=engList().reduce((a,e)=>a+ENGINES[e.t].tank,0);return Math.round((E+(E&&typeof PX!=='undefined'?fuelCan()*PX.refine.can+(STATS&&STATS.sto?STATS.sto.fu:0):0))*1000)/1000;};
 // 重油の機関は、重油がなければ原油をそのまま燃やす
 const engKey=e=>{const f=ENGINES[e.t].fuel;return f==='heavy'&&!((INV.heavy||0)>.0005)?'oil':f;};
 const engFueled=e=>{const f=engKey(e);return BUILDMODE||f==='none'||(INV[f]||0)>0.0005;};

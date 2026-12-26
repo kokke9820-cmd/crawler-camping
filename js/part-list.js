@@ -37,12 +37,13 @@ const PLIST={open:true,g:{}};
 #plB{scrollbar-width:thin;scrollbar-color:#6b6052 transparent;overflow-y:auto;overscroll-behavior:contain;min-height:0;touch-action:pan-y}#plW .g{font-weight:700}#plW .r{padding-left:20px;flex-direction:column;align-items:flex-start;gap:0;background:#24211e}#plW .r span{overflow-wrap:anywhere}#plW .r small{font-size:12px;color:#d9ccb6}
 #plW .r.on{background:var(--ac);color:#2a1a08}#plW .r.on small{color:inherit}
 #plW.fold{width:auto;border:2px solid #12211d;background:#8fc4b6}#plW.fold #plB{display:none}#plW.fold #plH{background:none;color:#12211d;border:0;min-height:44px;width:auto}#plW.fold #plH i{color:inherit}
-body.bp:not(.bphide) #plW{display:flex}body.dmed #plW{display:none!important}
+body.bp.plon:not(.bphide) #plW{display:flex}body.dmed #plW{display:none!important}
 body[data-pl="1"] #plW{right:calc(var(--pw,0px) + 16px);top:64px;max-height:calc(100vh - 64px - 156px)}
 body[data-pl="2"] #plW{left:80px;top:64px;max-height:calc(100vh - 64px - 356px)}
 body[data-pl="3"] #plW{right:8px;top:64px;width:var(--pw);bottom:8px;z-index:7}body[data-pl="3"] #plW.fold{width:auto;bottom:auto;right:calc(var(--pw,0px) + 16px)}`;document.head.append(st);
   const W_=document.createElement('div');W_.id='plW';W_.innerHTML='<button id="plH"><span></span><i></i></button><div id="plB"></div>';document.body.append(W_);const H=W_.firstChild,B=W_.lastChild;
-  document.body.dataset.pl=1;
+  // 置き場所を作者が選ぶまでは出さない（試すときだけ、端末に crawlerPartListTry＝1〜3 を入れる）
+  let try_=0;try{try_=+localStorage.getItem('crawlerPartListTry')||0;}catch(e){}document.body.dataset.pl=try_||1;document.body.classList.toggle('plon',!!try_);
   try{const o=JSON.parse(localStorage.getItem('crawlerPartList')||'null');if(o){PLIST.open=!!o.open;PLIST.g=o.g||{};}}catch(e){}
   const save=()=>{try{localStorage.setItem('crawlerPartList',JSON.stringify({open:PLIST.open,g:PLIST.g}));}catch(e){}};
   let A=[],sig=null,key='';const esc=s=>s.replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';'),gName=o=>{const g=grpOf(o.m,o.tab);return(g?g[0].replace(/^[^\p{L}\p{N}]+/u,''):'そのほか');};
@@ -54,6 +55,6 @@ body[data-pl="3"] #plW{right:8px;top:64px;width:var(--pw);bottom:8px;z-index:7}b
   H.onclick=()=>{PLIST.open=!PLIST.open;save();sig=null;tick();};
   B.onclick=e=>{const g=e.target.closest('[data-g]'),r=e.target.closest('[data-id]');if(g){const k=g.dataset.g;PLIST.g[k]=!PLIST.g[k];save();draw();}else if(r){PLIST.pick(r.dataset.id);draw();}};
   // 車両が変わったときだけ集め直す。画面で選んだ物も、一覧の行に映す
-  let vs=null,hl='';function tick(){if(!BPAD.on){return;}const s=[history.length,items.length,(CFG.bs||[]).length,(CFG.bk||[]).length,L,W].join();if(PLIST.open&&(vs!==VS||hl!==s||!sig)){vs=VS;hl=s;sig=1;A=PLIST.all();}draw();}
+  let vs=null,hl='';function tick(){if(!BPAD.on||!document.body.classList.contains('plon'))return;const s=[history.length,items.length,(CFG.bs||[]).length,(CFG.bk||[]).length,L,W].join();if(PLIST.open&&(vs!==VS||hl!==s||!sig)){vs=VS;hl=s;sig=1;A=PLIST.all();}draw();}
   PLIST.draw=()=>{sig=null;tick();};setInterval(tick,400);
 }

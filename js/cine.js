@@ -100,11 +100,10 @@ void main(){vec2 v=gl_FragCoord.xy/uRes;vec4 C=textureLod(uC,v,0.);float z=lin(t
  float n=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5;B=clamp(B,0.,1.);
  vec3 k=P/max(B,.004);float mx=max(k.r,max(k.g,k.b));if(mx>1.)k=mix(k/mx,vec3(1.,.985,.95),min(.4,(mx-1.)*.35)); // 明るすぎる所は、色の割合を保って抑える（1色ずつ切れると、空に黄色い輪が出る）
  k+=n*(uG.z*(.6+.8*(1.-lum(k)))+1./255.);o=vec4(k,B);}`;
-// 夜の灯り：前の2つと、向きのある灯り（投光器など）を4つまで。[場所と強さ]・[向きと広がり]
+// 夜の灯り：車両に付いている灯りの部品から6つまで。[場所と強さ]・[向きと広がり]
 function cineLamps(){const A=new Float32Array(24),B=new Float32Array(24);let n=0;const on=VT.on,k=smooth01((NIGHT-.25)/.3);if(k<=0)return{n,A,B};VT.on=true;
   const put=(p,d,c,s)=>{if(n>5)return;const a=vtx(p),b=vtx(p.map((v,i)=>v+d[i])),q=norm(b.map((v,i)=>v-a[i]));A.set([...a,s*k],n*4);B.set([...q,c],n*4);n++;};
-  for(const s of[-1,1])put([FRONT*(L/2+1.3),effClear()+.6,s*(W/2-.3)],[FRONT,-.075,s*.05],.84,1);
-  for(const g of VS.lv)for(const L of[g.wf,g.nw])for(const p of L)if(p.beam&&n<6)put([p.cx,p.cy,p.cz],p.beam,.88,.55);for(const p of VS.base)if(p.beam&&n<6)put([p.cx,p.cy,p.cz],p.beam,.88,.55);
+  for(const o of lampTop(6))put(o.p,[o.n[0],o.n[1]-.075,o.n[2]],o.m>1||o.w>.8?.84:.87,o.w);// 場所と向きは灯りの部品から（js/lamp.js）
   VT.on=on;return{n,A,B};}
 function cineProg(fs){const p=mkProg(PEN_VS,fs);return p;}
 for(const f of[CN_VOL,CN_BLR,CN_DWN,CN_UPS,CN_FIN])glPre(PEN_VS,f,null,1); // 裏で準備しておく（運転を始めたときに固まらないように）

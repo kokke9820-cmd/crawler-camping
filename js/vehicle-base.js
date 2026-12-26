@@ -2784,7 +2784,7 @@ function xfParts(parts,M){const P=p=>[M[0]*p[0]+M[4]*p[1]+M[8]*p[2]+M[12],M[1]*p
   // 縦横の倍率が違うとき（幅・高さ・長さを別々に変えた部品）は、面の向きがずれないように、伸ばした分を逆に掛ける
   let R=M;const l2=k=>M[k]*M[k]+M[k+1]*M[k+1]+M[k+2]*M[k+2],qa=l2(0),qb=l2(4),qc=l2(8);if(Math.max(qa,qb,qc)>Math.min(qa,qb,qc)*1.002){R=Array.from(M);for(let q=0;q<3;q++){R[q]/=qa;R[4+q]/=qb;R[8+q]/=qc;}}
   const N=n=>{const v=[R[0]*n[0]+R[4]*n[1]+R[8]*n[2],R[1]*n[0]+R[5]*n[1]+R[9]*n[2],R[2]*n[0]+R[6]*n[1]+R[10]*n[2]];const l=Math.hypot(...v)||1;return v.map(x=>x/l)};
-  for(const p of parts){for(const f of p.faces){f.v=f.v.map(P);f.n=N(f.n);if(f.fc)f.fc=P(f.fc);}const c=P([p.cx,p.cy,p.cz]);p.cx=c[0];p.cy=c[1];p.cz=c[2];
+  for(const p of parts){for(const f of p.faces){f.v=f.v.map(P);f.n=N(f.n);if(f.fc)f.fc=P(f.fc);}const c=P([p.cx,p.cy,p.cz]);p.cx=c[0];p.cy=c[1];p.cz=c[2];if(p.beam)p.beam=N(p.beam);
     if(p.lines)for(const g of p.lines){g.segs=g.segs.map(([u,v])=>[P(u),P(v)]);if(g.c)g.c=P(g.c);if(g.n)g.n=N(g.n);}}}
 const mRz=(px,py,a)=>M4.mul(M4.tr(px,py,0),M4.mul(M4.rz(a),M4.tr(-px,-py,0)));
 const mRy=(px,pz,a)=>M4.mul(M4.tr(px,0,pz),M4.mul(M4.ry(a),M4.tr(-px,0,-pz)));
