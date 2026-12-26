@@ -4010,7 +4010,7 @@ const symPlace=f=>function(){const ids=new Set(items.map(o=>o.id)),r=f.apply(thi
 {const _f=floorMarkParts;floorMarkParts=function(){const out=_f();if(!BKS.mir||editMode!=='ext')return out;const pv=previewItem();if(!pv||!outItem(pv.t))return out;const m=symOf(Object.assign({},pv));if(!m)return out;
   const ok=fitsWhy(m,m.i,m.j,m.r).ok,[fw,fd]=fp(m),y=lvY(curLv);out.push(boxPart(m.i-L/2,y+0.004,m.j-W/2,m.i+fw-L/2,y+0.03,m.j+fd-W/2,ok?'#70e070':'#f0a040',{em:1}));return out;};}
 // 左右対称のボタン。足回りと腕は、それぞれの「⚙ 調整」に専用の切り替えがある
-const symTab=()=>{const g=grpOf('ext',palTab.ext);return editMode==='ext'&&!!g&&!/車台|足回り|前後|型/.test(g[0])&&!['窓','外壁の材質'].includes(palTab.ext);};
+const symTab=()=>{const g=grpOf('ext',palTab.ext);return editMode==='ext'&&!!g&&!/車台|足回り|エンジン|前後|型/.test(g[0])&&!['窓','外壁の材質','腕'].includes(palTab.ext);};
 {const _bp=buildPalette;buildPalette=function(){_bp();if(SNP.mir!==BKS.mir){SNP.mir=BKS.mir;snpSave();}if(!symTab())return;const op=document.getElementById('opts');if(!op)return;
   const b=document.createElement('button');b.className='it snp'+(BKS.mir?' on':'');b.dataset.snp='mir';b.innerHTML=`左右対称<small>${BKS.mir?'オン（両側に）':'オフ（片側だけ）'}</small>`;
   b.onclick=e=>{e.stopPropagation();BKS.mir=!BKS.mir;toast(BKS.mir?'左右対称：オン。反対側にも一緒に置きます':'左右対称：オフ。押した側だけに置きます');buildPalette();};
@@ -5174,8 +5174,8 @@ afterLoad(()=>{
   // 車体の小物：付けるとすぐ選ばれる。付いている物は、ボタンを押すと選ぶ（外すのは小窓の「外す」）
   {const _b=buildPalette;buildPalette=function(){const r=_b.apply(this,arguments);document.querySelectorAll('#pal [data-acc]').forEach(b=>{const f=b.onclick,k=b.dataset.acc,K={lights:'L+',ant:'A+',boxes:'X+',pipes:'P+',marker:'M+',grille:'R',glacis:'G'}[k];
     const isOn=()=>k==='glacis'?CFG.glacis===true:k==='marker'?CFG.marker!==false:accOn(k),seen=()=>k==='pipes'?maskFull():!!(cenBox(K)||cenBox(K[0]+'-')),sel=()=>{if(k==='pipes'&&!seen())return false;let q=K;if(k==='pipes'){if((fpT(q)||{}).off)q='P-';rmClear();SELD=null;SELE={K:q};showSel();return true;}if(!cenBox(q)&&q[1]==='+')q=K[0]+'-';if(!cenBox(q))return false;rmClear();SELD=null;SELE={K:q};showSel();return true;};
-    if(isOn()&&!seen()){b.style.opacity='.45';const s=b.querySelector('small');if(s)s.textContent=k==='lights'?'今のバンパーにはない':'今の車体にはない';b.onclick=()=>toast(k==='lights'?'今のバンパーには、別に付く前照灯がありません。前の灯りは「装甲」の「装甲・灯り・装置」にあります':'今の車体の形には、この部品が付く所がありません');return;}
-    b.onclick=e=>{if(isOn()&&sel())return;f.call(b,e);if(isOn()&&!sel()){/* 今の形には出ない物は、付けたことにしない */const n=(ACCS.find(x=>x[0]===k)||[])[1];undo();redoStack.pop();toast('「'+n+'」は、'+(k==='lights'?'今のバンパーには付きません。前の灯りは「装甲」の「装甲・灯り・装置」にあります':'今の車体の形には付きません'));}};});return r;};}
+    if(isOn()&&!seen()){b.style.opacity='.45';const s=b.querySelector('small');if(s)s.textContent=k==='lights'?'今のバンパーにはない':'今の車体にはない';b.onclick=()=>toast(k==='lights'?'今のバンパーには、別に付く前照灯がありません。前の灯りは「取り付け」の「灯り」にあります':'今の車体の形には、この部品が付く所がありません');return;}
+    b.onclick=e=>{if(isOn()&&sel())return;f.call(b,e);if(isOn()&&!sel()){/* 今の形には出ない物は、付けたことにしない */const n=(ACCS.find(x=>x[0]===k)||[])[1];undo();redoStack.pop();toast('「'+n+'」は、'+(k==='lights'?'今のバンパーには付きません。前の灯りは「取り付け」の「灯り」にあります':'今の車体の形には付きません'));}};});return r;};}
   {const _v=vehUiReset;vehUiReset=function(){ATCONT=false;return _v.apply(this,arguments);};}
   buildPalette();
 });
