@@ -4,7 +4,7 @@
    縦長の光は付けない。夜の明かりは、家と同じ窓の灯り。左右の塔は、不揃いだが近い高さ（左 44m・右 42m）。
    座標は町の座標 [p＝右, q＝奥, 高さ]。橋も同じ漆喰の、厚い板と四角い橋脚 */
 const RGC=['#fbf2e0','#f0e2c8','#fff8e8','#ead9ba'],RGD='#8a7558',RGL='#f0d6a0',RGF='#f6eedd',RGK='#b9a585',RGW='#33291f';/* 家の壁の色4つ・影の奥・細い灯り・窓の白い枠・土色の枠・窓の中 */
-function rnGate(H,T,r){const{f,Q,gh,mul,bar,rr,pick,EM}=T,g=gh(0,-r),S=7/* 赤茶の枠を入れるために、上の塊を持ち上げた高さ */,Z0=-r-8,Z1=-r+13,ZC=(Z0+Z1)/2,D=g-9;
+function rnGate(H,T,r){let sd=4777;/* 門だけの乱数。町の飾りの並びが、門を直すたびに変わって浮くのを防ぐ */const R=()=>{sd=(sd*16807)%2147483647;return sd/2147483647;},rr=(a,b)=>a+(b-a)*R(),pick=a=>a[Math.floor(R()*a.length)],{f,Q,gh,mul,bar,EM}=T,g=gh(0,-r),S=7/* 赤茶の枠を入れるために、上の塊を持ち上げた高さ */,Z0=-r-8,Z1=-r+13,ZC=(Z0+Z1)/2,D=g-9;
   const no=fn=>wlm(0,fn),P=fn=>wlm(HSMAT.rin,fn);
   // 6面の塊。t＝[左,右,手前,奥] だけ上をすぼめる。b＝下の面の色（宙に出る物だけ）
   const bk=(p0,p1,q0,q1,y0,y1,c,o)=>{o=o||{};const t=o.t||[0,0,0,0],A=[[p0,q0],[p1,q0],[p1,q1],[p0,q1]],B=[[p0+t[0],q0+t[2]],[p1-t[1],q0+t[2]],[p1-t[1],q1-t[3]],[p0+t[0],q1-t[3]]],e=Q((p0+p1)/2,(q0+q1)/2,(y0+y1)/2);for(let i=0;i<4;i++){const j=(i+1)%4;f([Q(...A[i],y0),Q(...A[j],y0),Q(...B[j],y1),Q(...B[i],y1)],mul(c,i%2?.93:1),e);}f(B.map(v=>Q(...v,y1)),mul(c,1.08),e);if(o.b!==0)f(A.map(v=>Q(...v,y0)),mul(c,.55),e);};
