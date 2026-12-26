@@ -263,8 +263,8 @@ function bgAx(e){const d=bgDim(),m=(d.xc0+d.xc1)/2;return tirePts().filter(q=>q.
   document.querySelectorAll('[data-bgt]').forEach(b=>b.onclick=()=>go(()=>{const [e,k]=b.dataset.bgt.split(':'),c=tireCfg(),S=bgAx(e).map(q=>q.p.i+','+q.p.j),P=(c.P||tireStdCells()).map(p=>S.includes(p.i+','+p.j)?Object.assign({},p,{t:k}):Object.assign({},p));CFG.tires=Object.assign({},CFG.tires,{on:true,P});}));};}
 {const _p=pickTool;pickTool=function(k){if(ITEMS[k]&&ITEMS[k].bgs&&tool!==k)rotNext=FRONT<0?3:1;return _p.apply(this,arguments);};}
 
-// 席は、内部の「操縦室」の先頭に並べる（バギーの車台のときだけ。js/cab-ui.js から呼ぶ）
-const bgSeatBtns=()=>bgOn()?SEP('バギーの席')+Object.keys(BGS).map(k=>itemBtn(k,ITEMS[k])).join(''):'';
+// 席は、内部の「操縦室」の先頭に並べる（どの車両にも置ける。作者の指示 2026-12-26。js/cab-ui.js から呼ぶ）
+const bgSeatBtns=()=>{const h=SEP('バギーの席')+Object.keys(BGS).map(k=>itemBtn(k,ITEMS[k])).join('');return h;};
 
 /* ---- 見本の車両 ---- b＝型、rm＝部屋のマス [i0,i1]、s＝席 [種類,i,j]、T＝[i,直径,幅,離す,種類,ホイール] */
 const BGSMP={bug1:{L:4,W:1,b:'',rm:[2,2],col:'#a8532c',s:[['bgseat',2,0]],e:['i4',0,0,0],T:[[3,.8,.24,.3,'slick','silver'],[0,.94,.42,.22,'desert','silver']],o:{bgw:'low'}},
