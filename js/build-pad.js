@@ -149,7 +149,7 @@ afterLoad(()=>{
     const H=$('bpH'),R=k?rmInfo():null,hb=H.firstElementChild,hs=hb.nextElementSibling;let t='',s='';
     if(k){t=R?R.n:'';if(R&&R.both&&(k!=='item'||symMates(its()).length)&&!(k==='fx'&&(fpT(fpMate(SELE.K))||{}).off))s='反対側も動きます';}
     else if(a==='put'){t=toolName();s='付けたい所を押す';}else if(a==='del'){t='撤去';s='外したい物を押す';}else if(a==='box'){t='囲んで選ぶ';s='選びたい物を指で囲む';}else s=(n=>n?`「${n}」の部品を押すと、動かせます`:'部品を押すと、動かせます')(catName(palTab[editMode]));
-    txt(hb,t);txt(hs,s);H.querySelector('[data-a=stop]').style.display=st==='idle'?'none':'';H.querySelector('[data-a=area]').style.display=st==='idle'?'':'none';H.querySelector('[data-a=turn]').style.display=a==='put'&&!k&&(ITEMS[tool]||palTab.ext==='ブロック'&&editMode==='ext')?'':'none';
+    txt(hb,t);txt(hs,s);H.querySelector('[data-a=stop]').style.display=st==='idle'?'none':'';H.querySelector('[data-a=area]').style.display=st==='idle'?'':'none';H.querySelector('[data-a=turn]').style.display=a==='put'&&!k&&(ITEMS[tool]||(tool==='blkAdd'||palTab.ext==='ブロック')&&editMode==='ext')?'':'none';
     const v=stepOf(),ro=BPAD.md==='rot';txt($('bpC'),ro?BPAD.rot+'°':BPAD.md==='size'?Math.round(BPAD.sc*100)+'%':len(v));
     const U=L_.querySelectorAll('[data-u]'),uv=len(v==='c'?.25:v);[['▲','上',uv],['▼','下',uv]].forEach((w,n)=>{const h=ro?['<span>↺</span>左回り','<span>↻</span>右回り'][n]:n?`下<small>${uv}</small><span>▼</span>`:`<span>▲</span>上<small>${uv}</small>`;if(U[n].dataset.h!==h){U[n].dataset.h=h;U[n].innerHTML=h;}});
     L_.querySelectorAll('.bpd i').forEach(e=>{if(e.dataset.h!==(ro?'1':'0')){e.dataset.h=ro?'1':'0';e.innerHTML=ro?ARC:ARW;}});

@@ -44,9 +44,9 @@ const MSEL={A:[],s:'',in:false,t:0};let BOXR=null;
   const cen=a=>{let c=null;if(a.t==='bs'){const q=CFG.bs.indexOf(a.s),b=fpBox(VS_BK.filter(p=>p.bsq===q));c=b&&fpMid(b);if(!c){const w=BSW.find(x=>x.q===q);c=w&&w.P;}}else if(a.t==='wl')c=a.w.h&&a.w.h.P;else if(a.t==='bk'){const B=CFG.bk[a.k];c=bkW(v3.add(B.o,v3.mul(norm(B.n),(B.h||0)/2)));}else if(a.t==='fx'){const b=cenBox(a.K);c=b&&fpMid(b);}else if(a.t==='item'){const o=items.find(q=>q.id===a.I[0]),q=o&&fp(o);c=o&&[o.i+q[0]/2-L/2+(o.ox||0),lvY(o.lv||0)+.5+(o.oy||0),o.j+q[1]/2-W/2+(o.oz||0)];}return c&&projPt(vtx(c));};
   function scan(x0,y0,x1,y1){const F=new Map(),NO=new Map(),t0=tool,o=[tapDoor,setLv],c0=curLv,w=x1-x0,h=y1-y0,st=Math.max(12,Math.sqrt(w*h/500)),nx=Math.max(1,Math.round(w/st)),ny=Math.max(1,Math.round(h/st)),T=performance.now();
     // 粗い順に見て、時間がかかる車両では細かい所を省く
-    const P=[],G=new Map(),blk=catBlk();const add=(k,p)=>{let q=G.get(k);if(!q)G.set(k,q=[]);q.push(p);};
+    const P=[],G=new Map(); const add=(k,p)=>{let q=G.get(k);if(!q)G.set(k,q=[]);q.push(p);};
     // 先に、見えている部品の面の真ん中を押す（小さい部品を見落とさない）
-    for(const p of VS_BK){if(p.bsq!=null){if(catBs(CFG.bs[p.bsq]))add('s'+p.bsq,p);}else if(p.bk!=null&&blk)add('b'+p.bk,p);}
+    for(const p of VS_BK){if(p.bsq!=null){if(catBs(CFG.bs[p.bsq]))add('s'+p.bsq,p);}else if(p.bk!=null&&CFG.bk[p.bk]&&catBlkT(CFG.bk[p.bk]))add('b'+p.bk,p);}
     for(const p of bodyParts())if(p.endK&&catFx(p.endK))add(p.endK,p);
     for(const Q of G.values()){const C=[];for(const p of Q)for(const f of p.faces||[]){const v=f.v,m=[0,1,2].map(i=>v.reduce((a,q)=>a+q[i],0)/v.length),e=v3.sub(m,eye),d=Math.hypot(...e);if(f.n&&v3.dot(f.n,e)>-.1*d)continue;const c=projPt(vtx(m));if(c&&c[0]>x0&&c[0]<x1&&c[1]>y0&&c[1]<y1)C.push([d,c]);}C.sort((a,b)=>a[0]-b[0]);for(const n of new Set([0,C.length>>2,C.length>>1]))if(C[n])P.push([C[n][1][0],C[n][1][1],n?1:0]);}
     for(let i=0;i<=nx;i++)for(let j=0;j<=ny;j++)P.push([x0+w*i/nx,y0+h*j/ny,(i%4||j%4)?(i%2||j%2)?2:1:0]);P.sort((a,b)=>a[2]-b[2]);
@@ -58,7 +58,7 @@ const MSEL={A:[],s:'',in:false,t:0};let BOXR=null;
   /* ---- 別の分類の部品を押したとき、どこを開けばよいかを知らせる（作者の選択 2026-12-26「2」。選ぶのは今までどおり、開いている分類の物だけ） ---- */
   // 押した所にある物を、分類の決まりを外して調べる
   const peek=(x,y)=>{const o=[tapDoor,setLv],t0=tool,c0=curLv,R=selRect;let a=null;quiet(()=>{tapDoor=()=>false;setLv=()=>{};tool='select';window.TAPSCAN=window.CATOFF=true;try{tap(x,y,'mouse');a=cap();}finally{window.TAPSCAN=window.CATOFF=false;[tapDoor,setLv]=o;tool=t0;curLv=c0;rmClear();selRect=R;}});return a;};
-  const tabs=a=>a.t==='item'?catItemT(items.find(o=>o.id===a.I[0])):a.t==='bs'?catBsT(a.s):a.t==='wl'?catWallT(a.w.c):a.t==='edge'?catEdgeT(EDG[a.D.k].get(a.D.key)):a.t==='bk'?{ext:['ブロック']}:catFxT(a.K);
+  const tabs=a=>a.t==='item'?catItemT(items.find(o=>o.id===a.I[0])):a.t==='bs'?catBsT(a.s):a.t==='wl'?catWallT(a.w.c):a.t==='edge'?catEdgeT(EDG[a.D.k].get(a.D.key)):a.t==='bk'?{ext:[bkHome(CFG.bk[a.k]),'ブロック']}:catFxT(a.K);
   // 履帯・タイヤ・脚：足回りの画面でつかめる物が、押した所にあるか
   const gear=(x,y)=>{if(editMode!=='ext'||gearView())return false;const [O,D]=bkRay(x,y),h=rayHit(VS_BK.concat(bodyParts()),O,D);if(h&&O[1]+D[1]*h.t>FY)return false;const p0=palTab.ext,g0=SELG;let r=false;palTab.ext='履帯';try{r=!!gearGrabStart(x,y);}catch(e){}palTab.ext=p0;SELG=g0;ggrab=null;return r;};
   MSEL.where=(x,y)=>{const a=peek(x,y);if(a){const t=(tabs(a)||{})[editMode]||[],s=t.find(n=>grpOf(editMode,n));return s?catName(s):'';}return gear(x,y)?catName('履帯'):'';};

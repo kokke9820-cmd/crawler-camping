@@ -113,7 +113,7 @@ function bgEnds(base,d){const S=bgShape(d),go=(K,fn,x,hz,y0,y1)=>{const T=CFG.en
     const P=base.slice(n),M=M4.id();M[0]=kx;M[5]=ky;M[10]=k;M[12]=x;M[13]=y0-cl*ky;xfParts(P,M);
     // フレームから出る受けの管（両端まで届かせる）
     const B=bgKit(base),D=K==='N'?1:-1,xi=x-D*.32,ym=lerp(y0,y1,.45);if(hz>bgHf(d,x)+.06)B.lr([[xi,lerp(bgLy(d,xi),bgWy(d,xi),.5),bgHf(d,xi)],[x+D*.03,ym,hz*.86]],S.R2*1.1);
-    const R=base.slice(n);for(const p of R)p.endK=K;if(typeof endM==='function'){const m=endM(K,[x,(y0+y1)/2,0]);if(m)xfParts(R,m);}};
+    const R=base.slice(n).filter(p=>!p.fpK);/* ボンネットは、バンパーと別に動かす */for(const p of R)p.endK=K;if(typeof endM==='function'){const m=endM(K,[x,(y0+y1)/2,0]);if(m)xfParts(R,m);}};
   const mid=(a,b,h)=>{const m=(a+b)/2;return[m-h/2,m+h/2];};
   const NO=CFG.nose&&CFG.nose!=='none'/* 二輪などから替えたときの「なし」 */;if(NO||CFG.bon){const [a,b]=mid(bgLy(d,d.xn),bgWy(d,d.xn),Math.max(.4,bgWy(d,d.xn)-bgLy(d,d.xn)+.08));go('N',NO?noseParts:(...q)=>typeof bonParts==='function'&&bonParts(...q)/* 起動の組み立てではまだ無い。ボンネットだけのときは、バンパーを足さない */,Math.max(d.xn-.02,typeof bmTip==='function'?(bmTip()||-1e9)-.05:-1e9),Math.max(d.nz+.08,d.hb*.86),a,b);}
   if(CFG.rear&&accOn('grille')){const [a,b]=mid(bgLy(d,d.xr),bgWy(d,d.xr),Math.max(.4,bgWy(d,d.xr)-bgLy(d,d.xr)));go('R',rearParts,d.xr+.02,Math.max(d.rz,d.hb*.7),a,b);}}
@@ -242,7 +242,7 @@ const bgAll=()=>bgOn()&&!LV.slice(1).some(a=>a.some(v=>v===1))&&items.some(o=>o.
 /* ---- 車台の作りを替える・形を選ぶ ---- */
 // 何も付いていない車台には、幅広の四輪を付ける（前は細め、後ろは太め）
 function bgWheels(d0){const d=d0||1,P=[],f=L-1,r=L>4?0:0;for(const j of[-1,W]){P.push({i:f,j,d,w:+(d*.3).toFixed(2),o:.16,t:'military'});P.push({i:r,j,d:+(d*1.06).toFixed(2),w:+(d*.48).toFixed(2),o:.08,t:'desert'});}return{on:true,t:'desert',P,lift:0,hb:'dish'};}
-function bgSet(){CFG.frm='bug';let m='車台をバギーにしました。部屋のマスが人の乗る籠、その後ろがエンジンの場所です。車台は管のフレームだけなので、鼻や屋根などは「バギーの部品」から1つずつ付けます';CFG.bgv=2;if(!tireMode()){CFG.tires=bgWheels(clamp(.7+W*.15,.85,2));CFG.legs=null;m+='。幅広の四輪も付けました';}return m;}
+function bgSet(){CFG.frm='bug';let m='車台をバギーにしました。部屋のマスが人の乗る籠、その後ろがエンジンの場所です。車台は管のフレームだけなので、鼻や板や屋根は「前後」「外壁」「取り付け」「積荷」の、バギーと書いた部品から1つずつ付けます';CFG.bgv=2;if(!tireMode()){CFG.tires=bgWheels(clamp(.7+W*.15,.85,2));CFG.legs=null;m+='。幅広の四輪も付けました';}return m;}
 const BGIC={
   bgd:{slim:'M18 6H28V28H18Z M5 17H14M10 13L14 17L10 21M41 17H32M36 13L32 17L36 21',std:'M14 6H32V28H14Z',wide:'M9 6H37V28H9Z M23 17H14M18 13L14 17L18 21M23 17H32M28 13L32 17L28 21'},
   bgh:{low:'M6 27L13 16H33L40 27Z',std:'M6 27L13 11H33L40 27Z',high:'M6 27L13 5H33L40 27Z'}};
@@ -252,7 +252,7 @@ function bgBtns(){if(!bgOn())return'';const sv=(d,f)=>`<svg width="46" height="3
   for(const k of['bgd','bgh'])h+=SEP('バギーの'+BGO[k][0])+Object.keys(BGO[k][1]).map(v=>`<button class="it${bgPick(k)===v?' on':''}" data-keep="1" data-bgk="${k}:${v}">${sv(BGIC[k][v],v==='std')}${BGO[k][1][v]}</button>`).join('');
   h+=SEP('バギーの管の色')+[['iron','黒い鉄','#34373a'],['body','車体の色',CFG.col]].map(([v,n,c])=>`<button class="it${bgTc()===v?' on':''}" data-keep="1" data-bgk="bgc:${v}"><svg width="46" height="34" viewBox="0 0 46 34"><path d="M5 27L12 9H33L41 27" fill="none" stroke="#b8b09a" stroke-width="6.5" stroke-linejoin="round" stroke-linecap="round"/><path d="M5 27L12 9H33L41 27" fill="none" stroke="${c}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/></svg>${n}</button>`).join('');
   h+=SEP('バギーの部品をまとめて')+`<button class="it" data-keep="1" data-bgset="1">${sv('M4 24L6 15L16 8H29L42 18V25H4Z M10 5H28',1)}ひとそろい付ける<small>この型の標準</small></button><button class="it" data-keep="1" data-bgset="0">${sv('M4 26L10 11H30L42 26ZM10 11L20 26L30 11')}全部外す<small>フレームだけに</small></button>`;
-  for(const g of [BGG[5],FSWG,...BGG.slice(0,5)])h+=SEP(g)+Object.keys(BKT).filter(k=>BKT[k].g===g).map(k=>{const u=bkIcon(k);return`<button class="it${tool==='blkAdd'&&BKS.s===k?' on':''}" data-bks="${k}">${u?`<img src="${u}" style="width:46px;height:34px;object-fit:contain;display:block;margin:0 auto 2px">`:''}${BKT[k].n}${BKT[k].dk?'<small>飾り</small>':''}</button>`;}).join('');
+  // 部品の1つずつは、使う場所の分類（前後・外壁・エンジン・取り付け・積荷。js/block-cat.js）に並ぶ
   if(tireMode())for(const [e,n] of[['f','前'],['r','後ろ']]){const t=bgAx(e)[0],c=tireCfg().t,u=t&&TIRET[t.p.t]?t.p.t:c;if(t)h+=SEP(n+'のタイヤの種類')+Object.entries(TIRET).filter(([k])=>k!=='tritrk').map(([k,D])=>`<button class="it${u===k?' on':''}" data-keep="1" data-bgt="${e}:${k}">${tireIcon(k)}${D.n}</button>`).join('');}
   return h;}
 // 前（または後ろ）の車輪
