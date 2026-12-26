@@ -5721,13 +5721,15 @@ function cenItems(ax,room){const its=items.filter(o=>selSet.has(o.id)),z=ax==='z
   const snap=snapshot();it0(all);for(const o of all){if(z)o.j+=best;else o.i+=best;if(!hard){const v=r3((o[f]||0)+rest-mean);if(Math.abs(v)>0.0005)o[f]=v;else delete o[f];}}
   cenCommit(snap,`${nm}を${where}にそろえました${hard&&Math.abs(D-best)>0.01?'（マスの都合で0.5mずれています）':''}${z&&!room&&its.length===1&&CEN.mate?'（この1つだけ）':''}`);}
 // 表面に付けた物：付いている面に沿って動かし、面へ当て直す
-function cenBs(ax){if(SELS&&SELS.wall&&!selsConvert())return;const isW=!!selwS(),q=isW?SELW.q:SELS.q,A=ax==='z'?2:0,m=ax==='z'?null:bsMate(q),out=[];const conv=SELS&&SELS.mq0!==undefined;
+function cenBs(ax){if(SELS&&SELS.wall&&!selsConvert())return;const isW=!!selwS(),q=isW?SELW.q:SELS.q,A=ax==='z'?2:0,m=ax==='z'?null:bsMate(q),out=[];let h1=null;const conv=SELS&&SELS.mq0!==undefined;
   for(const n of[q,m])if(n!=null&&CFG.bs[n]){const s=CFG.bs[n],w=BSW.find(x=>x.q===n);if(!w)return;let N=cenBsN(n);
 const up=Math.abs(N[A])>0.9;   // 横（前後）を向いた面では、その面に中央がないので、真上の屋根・甲板の中央へ移す
     const X=bsAxes(N),fo=s.fo||[0,0,0],off=X.a1[A]*fo[0]+X.a2[A]*fo[1]+N[A]*fo[2],P=w.P.slice();P[A]=cenW(ax)-(up?0:off);const D=N.slice();D[A]=0;const dir=up?[0,-1,0]:norm(D).map(v=>-v);let hit=null;
     for(const st of up?[14]:[0.6,3]){const O=v3.add(P,v3.mul(dir,-st)),C=[];let h=rayHit(bodyParts(),O,dir);if(h)C.push(['wl',h]);for(const p of VS_BK)if(p.bk!=null&&(h=rayHit([p],O,dir))){h.k=p.bk;C.push(['bk',h]);}for(const p of AFPARTS)if(h=rayHit([p],O,dir)){h.k=p.af;C.push(['af',h]);}
       const G=C.filter(c=>c[1].t<st*2+0.6&&(!up||c[1].n[1]>.5)).sort((a,b)=>Math.abs(a[1].t-b[1].t)>0.02?a[1].t-b[1].t:(a[0]==='wl')-(b[0]==='wl'));if(G.length){hit=G[0];break;}}
     if(!hit)hit=['wl',{P,n:N,t:0}];   // 中央に面がないときは、今の高さのまま中央へ
+    // 相手が別の面に当たったときは、選んだ方の鏡写しの場所に置く（組が外れないように）
+    if(n===q)h1=hit[1];else if(h1){const M=[h1.P[0],h1.P[1],-h1.P[2]],V=norm([h1.n[0],h1.n[1],-h1.n[2]]);if(Math.hypot(...v3.sub(hit[1].P,M))>.02||v3.dot(norm(hit[1].n),V)<.999)hit=['wl',{P:M,n:V,t:h1.t}];}
     const keep=JSON.parse(JSON.stringify(s));for(const k of['id','u','v','w','nl','af','k','P','N','wl'])delete keep[k];const n0=norm(hit[1].n),h=Object.assign({},hit[1],{n:up?(hit[1].t?n0:N):v3.dot(n0,N)>0.97||v3.dot(n0,N)<0.3?N:n0});if(up)delete keep.fo;const e=bsEntry(hit[0],h,keep);if(!e)return;out.push([n,e]);}
   const cenUp=Math.abs(cenBsN(q)[A])>.9;if(!conv)pushHist();for(const [n,e] of out)CFG.bs[n]=e;if(SELS)delete SELS.mq0;changed(true);toast(`${CENN(ax)}の中央にそろえました${cenUp?'（壁には中央がないので、屋根の上へ移しました）':''}`);}
 // 面の部品の、いまの面の向き
