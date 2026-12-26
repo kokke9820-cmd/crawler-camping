@@ -3278,8 +3278,8 @@ function bkDeformHtml(B){const pc=B.pc||[0,0,0,0],P=(id,n,sm)=>SB('df:'+id,'',n,
   let h='<div class="ahd">自由な変形（先＝外へ向いた面）</div>';
   const Z=(k)=>P('z_'+k+':+','↺ 最初に',null);
   if((BKT[B.s]||{}).M&&/^v_(glass|brow|panel|grille|head)/.test(B.s))h+=SV('上の縁を奥へ',fmtm(B.dr==null?BKT[B.s].dr||0:B.dr))+P('dr:-','手前へ',null)+P('dr:+','奥へ',null)+Z('dr');
-  h+=SV('先の横幅',`${100-Math.round((B.tu||0)*100)}%`)+P('tu:-','◁ 太く',null)+P('tu:+','細く ▷',null)+Z('tu');
-  h+=SV('先の縦幅',`${100-Math.round((B.tv||0)*100)}%`)+P('tv:-','◁ 太く',null)+P('tv:+','細く ▷',null)+Z('tv');
+  h+=SV('先の横幅',`${100-Math.round((B.tu||0)*100)}%`)+P('tu:+','◁ 細く',null)+P('tu:-','太く ▷',null)+Z('tu');
+  h+=SV('先の縦幅',`${100-Math.round((B.tv||0)*100)}%`)+P('tv:+','◁ 細く',null)+P('tv:-','太く ▷',null)+Z('tv');
   h+=SV('先を横へ',fmtm(B.su||0))+P('su:-','←',null)+P('su:+','→',null)+Z('su');
   h+=SV('先を縦へ',fmtm(B.sv||0))+P('sv:-','↓',null)+P('sv:+','↑',null)+Z('sv');
   h+=SV('ねじる',(B.tw||0)+'°')+P('tw:-','⟲ 15°',null)+P('tw:+','⟳ 15°',null)+Z('tw');
