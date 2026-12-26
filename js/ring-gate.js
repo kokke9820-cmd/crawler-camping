@@ -64,7 +64,7 @@ function rnGateCol(H,r){for(const s of[-1,1])for(const p of[12.4,19.5,27,33])for
 /* 門の前の橋：厚い板と、四角い橋脚 */
 function rntBridgeMesh(o){const K=rkKit(4777),R=(K.sync=true,K.R),H=o.H,D=o.D,n=D.length-1,EM=[];
   const P=(q,v,y)=>{const p=D[q];return[p[0]-p[4]*v,y,p[1]+p[3]*v];},ax=q=>{const p=D[q];return[[p[3],0,p[4]],[0,1,0],[-p[4],0,p[3]]];},yb=q=>D[q][2]-1.5;
-  for(let q=0;q<n;q++){const u=[D[q][0],-9e3,D[q][1]],t=[D[q][0],9e3,D[q][1]],c=RGC[q%3],rf=P(q,0,D[q][2]-1),qd=(v0,h0,v1,h1,k,r)=>K.face([P(q,v0,D[q][2]+h0),P(q+1,v0,D[q+1][2]+h0),P(q+1,v1,D[q+1][2]+h1),P(q,v1,D[q][2]+h1)],k,r);
+  for(let q=0;q<n;q++){const u=[D[q][0],-9e3,D[q][1]],t=[D[q][0],9e3,D[q][1]],c=RGC[q%3],rf=P(q,0,D[q][2]-1),qd=(va,h0,vb,h1,k,r)=>K.face([P(q,va,D[q][2]+h0),P(q+1,va,D[q+1][2]+h0),P(q+1,vb,D[q+1][2]+h1),P(q,vb,D[q][2]+h1)],k,r);
     for(const[a,b,k]of[[-H,-4.6,.9],[-4.6,-1,.78],[-1,1,.92],[1,4.6,.78],[4.6,H,.9]])qd(a,.03,b,.03,RKmul('#8d887f',k*(.95+R()*.08)),u);
     K.face([P(q,-H,D[q][2]+.05),P(q,H,D[q][2]+.05),[P(q,H,0)[0]+D[q][3]*.16,D[q][2]+.05,P(q,H,0)[2]+D[q][4]*.16],[P(q,-H,0)[0]+D[q][3]*.16,D[q][2]+.05,P(q,-H,0)[2]+D[q][4]*.16]],'#4a4744',u);/* 板の継ぎ目 */
     for(const s of[-1,1]){const w=H+1.1;qd(s*(H-.25),0,s*(H-.25),1.25,RKmul(c,.92),P(q,s*(H+9),D[q][2]));qd(s*(H-.25),1.25,s*w,1.25,RKmul(c,1.08),u);qd(s*w,1.25,s*w,-1.2,c,rf);qd(s*w,-1.2,s*(H-1.2),-2.6,RKmul(c,.7),rf);
