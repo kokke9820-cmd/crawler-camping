@@ -12,9 +12,9 @@ const WLDK={
  sunatsubu:{n:'スナツブ',meat:1,kara:0,hp:2,mm:0,walk:.5,run:5.5,num:[5,9],see:42,A:.075,sd:1,md:'dig',cap:60,hb:.7,rate:7},
  ashinaga:{n:'アシナガ',sc:1.36,meat:26,kara:.12,hp:34,mm:2,walk:1.3,run:11,num:[4,7],see:95,A:.85,md:'run',cap:24,rate:3},
  kamaashi:{n:'カマアシ',meat:18,kara:.15,hp:42,mm:5,walk:1.6,run:14.5,num:[1,2],nin:[3,5],see:85,A:.5,md:'atk',cap:16,rate:4.5,atk:{d:5,p:28,r:2.6,t:1.1}},
- shiofuri:{n:'シオフリ',sc:1.3,sat:1.5,meat:2,kara:0,hp:5,mm:1,walk:.5,run:5,num:[4,8],see:40,A:.12,sd:1,md:'dig',cap:50,hb:.7,rate:6,B:[.35,.55,.7],cl:.15},
+ shiofuri:{n:'シオフリ',sc:1.3,sat:1.25,meat:2,kara:0,hp:5,mm:1,walk:.5,run:5,num:[4,8],see:40,A:.12,sd:1,md:'dig',cap:50,hb:.7,rate:6,B:[.35,.55,.7],cl:.15},
  karaasari:{n:'カラアサリ',meat:2,kara:0,hp:7,mm:1,walk:.8,run:4.5,num:[4,7],see:9,A:.2,md:'sc',cap:99,hb:.7,rate:5,B:[.6,.45,.6],cl:.15},
- mizukaki:{n:'ミズカキ',sc:1.19,sat:1.75,meat:14,kara:.1,hp:34,mm:4,walk:1,run:8.5,num:[2,5],see:75,A:.42,sd:1,md:'wat',cap:20,rate:4.5,B:[.7,.85,1],cl:.5},
+ mizukaki:{n:'ミズカキ',sc:1.19,sat:1.25,meat:14,kara:.1,hp:34,mm:4,walk:1,run:8.5,num:[2,5],see:75,A:.42,sd:1,md:'wat',cap:20,rate:4.5,B:[.7,.85,1],cl:.5},
  iwakaburi:{n:'イワカブリ',sc:.9,meat:45,kara:.35,hp:110,mm:24,walk:.5,run:4.5,num:[1,3],see:13,A:.6,md:'gd',hide:.3,cap:12,rate:2.4,B:[1.6,1.7,2.4],cl:.6,atk:{d:8,p:45,r:1.5,t:1.5}},
  sabikui:{n:'サビクイ',sc:.9,meat:130,kara:1.2,hp:230,mm:28,walk:.9,run:8.5,num:[1,2],see:20,A:1.1,md:'gd',cap:5,rate:2.2,B:[2.4,3.2,5],cl:1.5,atk:{d:12,p:55,r:3.6,t:1.6}},
  sunagakure:{n:'スナガクレ',sc:1.15,meat:170,kara:1,hp:210,mm:12,walk:1.2,run:11,num:[1,1],see:32,A:1.2,md:'amb',hide:.84,cap:5,rate:2.4,B:[3,2.6,5],cl:1.4,atk:{d:16,p:70,r:7,t:1.5}},
@@ -105,7 +105,7 @@ void main(){int b=int(aB+.5);vMi=b>127?-1.:1.;b=(b&127)*3;vec4 p=vec4(aPos*uR,1.
  mat3 M=mat3(uModel)*transpose(mat3(r0.xyz,r1.xyz,r2.xyz));vA=M[0];vB=M[1];vC=M[2];vNor=uTx>.5?vec3(0.,1.,0.):M*aNor;vCol=aCol;vUv=aUv;vWorld=w.xyz;gl_Position=uVP*w;}`;
 const FS_WLD=`#version 300 es
 precision highp float;precision highp sampler2DArray;in vec3 vWorld,vCol,vNor,vLoc;in vec2 vUv;flat in vec3 vA,vB,vC;flat in float vMi;
-uniform vec3 uLight,uFog,uEye,uLD;uniform float uFogOn,uNight,uAlpha,uLand,uQ,uTx,uSat,uPal,uFlat,uDet;uniform vec4 uTint;uniform vec2 uFogD;uniform sampler2D uCT;uniform sampler2DArray uNT;
+uniform vec3 uLight,uFog,uEye,uLD;uniform float uFogOn,uNight,uAlpha,uLand,uQ,uTx,uSat,uPal,uFlat,uDet;uniform vec4 uTint,uCa;uniform vec2 uFogD;uniform sampler2D uCT;uniform sampler2DArray uNT;
 ${GL_LAND.slice(0,GL_LAND.indexOf('// 上から見た高さの絵で'))}
 out vec4 o;
 void main(){if(uFlat>.5){o=vec4(uTint.rgb,uAlpha);return;}
@@ -115,8 +115,9 @@ void main(){if(uFlat>.5){o=vec4(uTint.rgb,uAlpha);return;}
   if(uDet>0.){vec4 d=texture(uN1,vUv*uDet)-.5,e=texture(uN1,vUv*uDet*.31+.4)-.5;float k=1.-smoothstep(.8,.97,gl);t+=(d.rgb*.55+e.gra*.45)*k;a*=1.+(d.a*.5+e.r*.4)*k;}
   t=t.yzx;t.z*=vMi;n=normalize(vA*t.x+vB*t.y+vC*t.z);}
  else n=normalize(vNor);
- if(uPal>.5){float l=clamp((a.r*.35+a.g*.45+a.b*.2)*1.5+.12,0.,1.),q=clamp(a.r-a.b,0.,1.),d=min(1.,l/.3);/* 荒野の赤い光でくすむ分、青を先に足す */a=vec3(.54+.50*l-.06*q,.82+.38*l,1.18+.22*l)*vec3(.35+.65*d,.4+.6*d,.5+.5*d);}
- else{float l=(a.r+a.g+a.b)/3.;a=clamp((l+(a-l)*uSat)*1.15,0.,1.);}
+ gl*=mix(uCa.z,min(1.,uCa.z+.35),smoothstep(.88,.97,gl));/* つやを抑える。ぬれた目だけは少し残す */
+ if(uPal>.5){float l=clamp((a.r*.35+a.g*.45+a.b*.2)*1.5+.12,0.,1.),q=clamp(a.r-a.b,0.,1.),d=min(1.,l/.3);/* 荒野の赤い光でくすむ分、青を先に足す */a=vec3(.54+.50*l-.06*q,.82+.38*l,1.18+.22*l)*vec3(.35+.65*d,.4+.6*d,.5+.5*d);l=(a.r+a.g+a.b)/3.;a=(l+(a-l)*(.5+.5*uCa.x))*mix(1.,.82,step(uCa.z,.99))/* 日なたで白く飛ばないように */;}
+ else{float l=(a.r+a.g+a.b)/3.;float x=max(a.r,max(a.g,a.b)),m=x-min(a.r,min(a.g,a.b)),q=uSat*uCa.x/(1.+uCa.y*m);float e=max(0.,1.-q);a=clamp(((l+(x-l)*.5*e)*mix(vec3(1.),vec3(1.14,1.,.80),min(1.,e*1.6))+(a-l)*q)*uCa.w,0.,1.);/* 色を抜いた分だけ暗く見えるので、少し明るさを戻す。灰色でなく土の色へ寄せる */}
  vec3 c,V=normalize(uEye-vWorld);
  if(uLand>1.5){float nl=max(0.,dot(n,uSun)),s=nl>.001?landSh(vWorld,n):0.,k=min(uCv,1.5),k1=min(k,1.),dn=.5-.5*n.y,lo=1.-smoothstep(0.,6.,max(vWorld.y,0.)),sd=dot(n.xz,normalize(uSun.xz+vec2(1e-4)));
   vec3 am=uAmb*(.98+.34*n.y)+vec3(uTn[7].z),sky=uAmb*mix(vec3(.80,.80,.84),vec3(1.10,1.07,1.02),clamp(.5+.42*sd+.38*n.y,0.,1.))*(1.-.22*lo*dn);am=mix(am,sky,k1)+uSC*vec3(.62,.40,.23)*(.30+.22*max(uSun.y,0.))*dn*(.25+.75*lo)*(.75+.25*sd)*k;
@@ -156,7 +157,9 @@ function wldPump(){if(!WILD.q)return null;const k=WILD.q.k,t=performance.now();i
 const WLDB=new Float32Array(156*4);
 function wldDr(v,M){gl.uniformMatrix4fv(PW.u.uModel,false,M);gl.bindVertexArray(v.vao);gl.drawElements(gl.TRIANGLES,v.n,gl.UNSIGNED_SHORT,0);if(typeof PERF!=='undefined')WILD.tri=(WILD.tri||0)+v.n/3;}
 // 1頭ぶんの値を渡す。near＝1なら絵を貼る細かい形
-function wldSet(O,S,B,near){const u=wldUse(),K=O.K,H=WILD.D[S.b];gl.uniform4fv(u['uBo[0]'],B);gl.uniform1f(u.uR,H.R);gl.uniform1f(u.uSc,K.sc||1);gl.uniform1f(u.uSat,K.sat||1.15);gl.uniform1f(u.uPal,K.pal?1:0);gl.uniform1f(u.uTx,near?1:0);gl.uniform1f(u.uAlpha,1);gl.uniform4fv(u.uTint,[0,0,0,0]);if(near){gl.uniform1f(u.uDet,LAND.n1&&LAND.M?H.N/512*7:0);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D_ARRAY,S.G.tx[1]);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,S.G.tx[0]);}return u;}
+/* 色とつやの落ち着き（作者の指示 2026-12-26「全体に色彩と光沢を落ち着かせたい」）：色の濃さ・派手な色ほど抑える強さ・つや・明るさ */
+const WLDCA=[.78,.9,.42,1.05];
+function wldSet(O,S,B,near){const u=wldUse(),K=O.K,H=WILD.D[S.b];gl.uniform4fv(u['uBo[0]'],B);gl.uniform1f(u.uR,H.R);gl.uniform1f(u.uSc,K.sc||1);gl.uniform1f(u.uSat,K.sat||1.15);gl.uniform1f(u.uPal,K.pal?1:0);gl.uniform4fv(u.uCa,WLDCA);gl.uniform1f(u.uTx,near?1:0);gl.uniform1f(u.uAlpha,1);gl.uniform4fv(u.uTint,[0,0,0,0]);if(near){gl.uniform1f(u.uDet,LAND.n1&&LAND.M?H.N/512*7:0);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D_ARRAY,S.G.tx[1]);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,S.G.tx[0]);}return u;}
 // 画面での大きさが約60点より大きければ、近く用の形
 const wldNear=(S,M,sc,px=38)=>{const R=WILD.D[S.b].R*sc,d=Math.hypot(M[12]-eye[0],M[13]-eye[1],M[14]-eye[2]);return focal*R/Math.max(.1,d-R)>px;};
 function wldOne(O,WM){const S=WILD.st[O.an];if(!S||S===1)return;const K=O.K,sc=K.sc||1;if(!HU.sh){const F=[],c=[14,11,9];for(let i=0;i<16;i++){const a=i/8*Math.PI,b=(i+1)/8*Math.PI;F.push(polyFace([[0,0,0],[Math.cos(a),0,Math.sin(a)],[Math.cos(b),0,Math.sin(b)]],c,[0,-1,0]));}HU.sh=fillMesh(mkMesh(),[partOf(F)],{});}
