@@ -7,7 +7,7 @@
    ・右端：部品の棚（#pal）。分類の列の中に、開いている分類の小さい分類が並ぶ。縦長の画面では、いちばん下に出る引き出しで、十字はその上（作者の指示 2026-12-26）
    ・上：≡・名前・外側と室内・走らせる。ほかの物は「≡」の中。階と視点は左上の2つのボタンから開く
    動かす・回す・大きさは、新しく作らず、今までの小窓のボタンと同じ処理（selWinBind・freeMove・freeScale など）を呼ぶ＝左右対称・元に戻す・置けない理由がそのまま効く。
-   小窓（#adjWin）は「形と色」だけ。細かい直し（数字で・幅や高さ・離す・浮かせる・最初に戻す など）は、十字の上の「細かく」（#bpFi）を押すと開く一覧（#bpFw）にまとめる（作者の選択 2026-12-26「案3」）。
+   小窓（#adjWin）は「形と色」だけ。細かい直し（数字で・幅や高さ・各部の回転・最初に戻す など）は、十字の上の「細かく」（#bpFi）を押すと開く一覧（#bpFw）にまとめる（作者の選択 2026-12-26「案3」）。
    画面の言葉は build-words.js（BWORD）でそろえる。
    種類を足すとき：cenKind() の答え（item・fx・gear・edge・bk・bs）のどれかに入れば、そのまま動く。 ==== */
 const BPAD={on:false,md:'move',win:false,fi:'',fs:false,st:{item:'c',gear:'c',edge:'c',fx:.25,bs:.25,bk:.25},rot:15,sc:.05,lv:false,vw:false,al:false,hide:false,ask:false,k:''};
@@ -52,7 +52,7 @@ afterLoad(()=>{
   const mirR=(r,m)=>m?[-r[0]||0,r[1],-r[2]||0]:r.slice();
   // 角度を入れた部品の覚え（T）を返す。mir＝左右対称の相手
   const putR=(T,r,mir)=>{T=JSON.parse(JSON.stringify(T||{}));T.r=mirR(r,mir);return fpClean(T);};
-  function turn(T){const k=cenKind(),R=getR();if(!editable()){toast(NOED);return;}if(!R){toast(isWin()?'窓は、壁と同じ向きのままです':'まとめて選んでいるときは、左右に回すことだけできます');return;}
+  function turn(T){const k=cenKind(),R=getR();if(!editable()){toast(NOED);return;}if(!R){toast(isWin()?'窓は、壁と同じ向きのままです':'まとめて選んでいるときは、横回転だけできます');return;}
     if(k==='item'){const o=one(),r=mR(M4.mul(T,R));pushHist();[['ry',0],['tf',1],['ts',2]].forEach(([f,i])=>{if(r[i])o[f]=r[i];else delete o[f];});changed(true);}
     else if(k==='fx'){const r=mR(M4.mul(T,R)),K=SELE.K,m=fpMate(K);pushHist();for(const q of[K,m])if(q)fpSet(q,putR(fpT(q),r,q===m)||{});changed(true);selWinRender();}
     else if(k==='gear'){const r=mR(M4.mul(T,R)),f=(p,m)=>{const t=putR(p.fx,r,m);if(t)p.fx=t;else delete p.fx;};if(SELG.kind==='track'){const t=selgT(),m=t&&trkMate(t);if(t)selgEdit(()=>{f(t,false);if(m)f(m,true);},'');}else selgSet((p,m)=>f(p,m),'');}
@@ -60,11 +60,11 @@ afterLoad(()=>{
     else if(k==='bk')selbEdit(B=>{const n=norm(B.n),h=(B.h||0)/2,c=v3.add(B.o,v3.mul(n,h)),n2=norm(m4dir(T,n));B.t=norm(m4dir(T,norm(B.t))).map(r5);B.n=n2.map(r5);B.o=v3.sub(c,v3.mul(n2,h)).map(r3);});
     else if(k==='bs'){if(SELS&&SELS.wall){if(!selsConvert())return;history.pop();changed(true);}const q=bsQ(),s=CFG.bs[q],w=BSW.find(x=>x.q===q);if(!s||!w)return;const A=bsAxes(w.N),Q=M4.mul(T,bsC(s,A)),E=[A.N,A.a1,A.a2],m=(i,j)=>v3.dot(E[i],m4dir(Q,E[j])),gl=Math.abs(m(2,0))>.99999,b=Math.asin(clamp(-m(2,0),-1,1)),a=gl?0:Math.atan2(m(2,1),m(2,2)),c=gl?Math.atan2(-m(0,1),m(1,1)):Math.atan2(m(1,0),m(0,0)),nr=[deg(a),deg(c),deg(b)];
       bsFineEdit(q,(t,sg)=>{if(sg<0)return;const v=nr.slice();if(isWpnS(t)){if(v[0])t.a=v[0];else delete t.a;v[0]=0;}t.rt=v;});showSel();}}
-  // 傾ける・回す。d：0＝前後に倒す 1＝水平に回す 2＝左右に倒す。a＝度（正＝前へ・右回り・右へ）
+  // 横回転（上から見て回す）と縦回転（前後・左右へ起こす・倒す）。向きは、部品のある所から見た車両の前後左右。d：0＝縦回転・前後 1＝横回転 2＝縦回転・左右。a＝度（正＝前へ・右回り・右へ）
   function rot(d,a){if(MSEL.on())return MSEL.run(()=>rot(d,a));const k=cenKind();if(!k)return;const A=its();
     if(k==='item'&&d===1){if(Math.abs(a)===90)return press('data-sx',A.every(o=>ITEMS[o.t].turn)?'ya:'+(a>0?18:6):'rot:'+(a>0?1:-1));
       if(A.some(o=>ITEMS[o.t].turn))return press('data-sx','ya:'+((24-Math.sign(a)*Math.max(1,Math.round(Math.abs(a)/15)))%24));if(A.length>1)return press('data-sx','ry:'+(-a));}
-    if(k==='item'&&A.length===1&&ITEMS[A[0].t].turn){toast('この装置は、左右に回すことだけできます');return;}
+    if(k==='item'&&A.length===1&&ITEMS[A[0].t].turn){toast('この装置は、横回転だけできます');return;}
     turn(d===0?M4.rz(-FRONT*a*D2R):d===2?M4.rx(FRONT*a*D2R):M4.ry(-a*D2R));}
   function size(d){if(MSEL.on())return MSEL.run(()=>size(d));const k=cenKind();if(!k)return;if(k==='bs'||k==='bk')return freeScale(d);if(isWin()){toast('窓の大きさは、棚から別の窓を選んで変えます');return;}press('data-sx',k==='item'?'sc:'+(d==null?'r':d):d==null?'f0:s':'fs:'+d);}
   function getS(){const k=cenKind();if(k==='item'){const a=its();return a.length?a[0].sc||1:null;}if(k==='bk')return selbB().zr||1;if(k==='bs'){const q=bsQ();return q!=null&&CFG.bs[q]?CFG.bs[q].sc||1:1;}const T=k==='fx'?fpT(SELE.K):k==='gear'?gearT():k==='edge'&&!isWin()?seldV().fx:null;return k==='edge'&&isWin()?null:(T||{}).s||1;}
@@ -87,7 +87,7 @@ afterLoad(()=>{
   const ARC='<svg viewBox="-14 -14 28 28" aria-hidden="true"><path d="M-11 9C-10-3-3-8 3-6L4-12 13-1 2 6 2 0C-2-1-5 3-5 10Z"/></svg>';
   /* ---- 部品 ---- */
   const L_=mk('div',{id:'bpL',className:'panel'},`<div id="bpH"><b></b><span></span><div id="bpA"><button data-a="turn">向きを変える</button><button data-a="area">囲んで選ぶ</button><button data-a="stop">やめる</button></div></div>
-<div id="bpM"><span class="bps"><button data-md="move">動かす</button><button data-md="rot">回す</button><button data-md="size">大きさ</button></span><button id="bpAl" aria-label="中央・垂直・水平にそろえる" title="中央・垂直・水平にそろえる"></button><button id="bpFi" aria-label="細かい直し" title="細かい直し"></button><button id="bpPal">部品</button></div>
+<div id="bpM"><span class="bps"><button data-md="move">動かす</button><button data-md="rot">回転</button><button data-md="size">大きさ</button></span><button id="bpAl" aria-label="中央・垂直・水平にそろえる" title="中央・垂直・水平にそろえる"></button><button id="bpFi" aria-label="細かい直し" title="細かい直し"></button><button id="bpPal">部品</button></div>
 <div id="bpP"><div id="bpX">${DR.map((d,n)=>`<button class="bpd" data-d="${n}" aria-label="${d[0]}へ"><i></i><b>${d[0]}</b></button>`).join('')}<button id="bpC" title="押すたびに、1回に動く長さが変わります"></button><button class="bpz" data-z="1">＋<small>大きく</small></button><button class="bpz" data-z="-1">－<small>小さく</small></button></div>
 <div id="bpU"><button data-u="1"></button><button data-u="-1"></button></div></div>`);
   const R_=mk('div',{id:'bpR',className:'panel'},'<button id="bpAdd">増やす</button><button id="bpLook">形と色</button>');
@@ -175,8 +175,8 @@ afterLoad(()=>{
     if(k){t=R?R.n:'';if(R&&R.both&&(k!=='item'||symMates(its()).length)&&!(k==='fx'&&(fpT(fpMate(SELE.K))||{}).off))s='反対側も動きます';}
     else if(a==='put'){t=toolName();s='付けたい所を押す';}else if(a==='del'){t='撤去';s='撤去したい物を押す';}else if(a==='box'){t='囲んで選ぶ';s='選びたい物を指で囲む';}else s=(n=>n?`「${n}」の部品を押すと、動かせます`:'部品を押すと、動かせます')(catName(palTab[editMode]));
     txt(hb,t);txt(hs,s);H.querySelector('[data-a=stop]').style.display=st==='idle'?'none':'';H.querySelector('[data-a=area]').style.display=st==='idle'?'':'none';H.querySelector('[data-a=turn]').style.display=a==='put'&&!k&&(ITEMS[tool]||(tool==='blkAdd'||palTab.ext==='ブロック')&&editMode==='ext')?'':'none';
-    const v=stepOf(),ro=BPAD.md==='rot';txt($('bpC'),ro?BPAD.rot+'°':BPAD.md==='size'?Math.round(BPAD.sc*100)+'%':len(v));
-    const U=L_.querySelectorAll('[data-u]'),uv=len(v==='c'?.25:v);[['▲','上',uv],['▼','下',uv]].forEach((w,n)=>{const h=ro?['<span>↺</span>左回り','<span>↻</span>右回り'][n]:n?`下<small>${uv}</small><span>▼</span>`:`<span>▲</span>上<small>${uv}</small>`;if(U[n].dataset.h!==h){U[n].dataset.h=h;U[n].innerHTML=h;}});
+    const v=stepOf(),ro=BPAD.md==='rot';{const c=$('bpC');c.classList.toggle('ro',ro);}txt($('bpC'),ro?'縦回転\n'+BPAD.rot+'°':BPAD.md==='size'?Math.round(BPAD.sc*100)+'%':len(v));
+    const U=L_.querySelectorAll('[data-u]'),uv=len(v==='c'?.25:v);[['▲','上',uv],['▼','下',uv]].forEach((w,n)=>{const h=ro?['<small>横回転</small><span>↺</span>左回り','<small>横回転</small><span>↻</span>右回り'][n]:n?`下<small>${uv}</small><span>▼</span>`:`<span>▲</span>上<small>${uv}</small>`;if(U[n].dataset.h!==h){U[n].dataset.h=h;U[n].innerHTML=h;}});
     L_.querySelectorAll('.bpd i').forEach(e=>{if(e.dataset.h!==(ro?'1':'0')){e.dataset.h=ro?'1':'0';e.innerHTML=ro?ARC:ARW;}});
     L_.classList.toggle('off',!k);
     const w=winOn(),o=!pal.classList.contains('collapsed')&&!w&&!BPAD.hide;C.toggle('bpslot',!UIL.on&&(o||w));C.toggle('bpwin',!UIL.on&&w);$('bpPal').classList.toggle('fold',!o);txt($('bpPal'),o?'部品 ▼':'部品 ▲');$('bpPal').classList.toggle('on',o);
@@ -226,12 +226,12 @@ afterLoad(()=>{
   const DROP={item:/^(g:|gu$|gd$|g0$|st:|f:|f0$|fx0$|fz0$|hy|t[fs][:0]|sc:|s[+1-]$|rot|ry|ya)/,fx:/^(f[frs]:|f0:|st:)/,gear:/^(f[frs]:|f0:|st:|gm:|g0m|gdel|gx)/,edge:/^(f[frs]:|f0:|st:|d:|du$|dd$|do|dy)/,bk:/^(zx|zs:|b0z|r[xy+-]|b0r|fv:|b0o|bdel|bdup|bx|st:|m[tv])/,bs:/^(zs:|st:)/};
   const NUMK='[data-sx^="mn"],[data-sx^="dn"]';// 中央・垂直・平行は「そろえる」のアイコンの中だけに置く
   const F1=(v,u)=>v==null?'':u==='%'?Math.round(v*100):u==='°'?Math.round(v*10)/10:Math.round(v*100)/100;
-  function numHtml(){const P=getP(),R=getR(),r=R&&mR(R),s=getS(),k=cenKind();const row=(id,n,v,u,a,b)=>`<div class="bpn" data-n="${id}"><span>${n}</span><button data-g="-1" aria-label="${a}">${a}</button><label><input inputmode="decimal" value="${F1(v,u)}" aria-label="${n}"${v==null?' disabled':''}><i>${u}</i></label><button data-g="1" aria-label="${b}">${b}</button></div>`;let h='';
+  function numHtml(){const P=getP(),R=getR(),r=R&&mR(R),s=getS(),k=cenKind();const row=(id,n,v,u,a,b)=>`<div class="bpn" data-n="${id}"><span>${n}</span><button data-g="-1" aria-label="${a}">${a}</button><label><input inputmode="decimal" value="${F1(v,u)}" aria-label="${n.replace('<br>',' ')}"${v==null?' disabled':''}><i>${u}</i></label><button data-g="1" aria-label="${b}">${b}</button></div>`;let h='';
         if(P)h+=`<p>場所（${P.n}）</p>`+[['p0','前後',0,'後ろ','前'],['p2','左右',2,'左','右'],['p1','高さ',1,'下','上']].filter(q=>P.v[q[2]]!=null).map(q=>row(q[0],q[1],P.v[q[2]],'m',q[3],q[4])).join('');
-    if(r)h+='<p>向き</p>'+row('r1','回す',-r[0]||0,'°','左回り','右回り')+row('r0','前後に傾ける',r[1],'°','後ろ','前')+row('r2','左右に傾ける',r[2],'°','左','右');
+    if(r)h+='<p>回転</p>'+row('r1','横回転',-r[0]||0,'°','左回り','右回り')+row('r0','縦回転<br>前・後ろ',r[1],'°','後ろ','前')+row('r2','縦回転<br>左・右',r[2],'°','左','右');
     if(s!=null)h+='<p>大きさ</p>'+row('s','全体',s,'%','小さく','大きく');
     return h;}
-  const zeroHtml=()=>'<div class="bpz0"><button data-z0="p">場所を最初に戻す</button>'+(getR()?'<button data-z0="r">向きを最初に戻す</button>':'')+(getS()!=null?'<button data-z0="s">大きさを最初に戻す</button>':'')+'</div>';
+  const zeroHtml=()=>'<div class="bpz0"><button data-z0="p">場所を最初に戻す</button>'+(getR()?'<button data-z0="r">回転を最初に戻す</button>':'')+(getS()!=null?'<button data-z0="s">大きさを最初に戻す</button>':'')+'</div>';
   function numBind(b){b.querySelectorAll('.bpn').forEach(e=>{const id=e.dataset.n,i=e.querySelector('input');e.querySelectorAll('[data-g]').forEach(q=>hold(q,()=>{const g=+q.dataset.g;if(id==='lv')press('data-sx',cenKind()==='item'?(g>0?'gu':'gd'):g>0?'du':'dd');else if(id[0]==='p'){const v=stepOf();move(+id[1],g,v==='c'?.05:v);}else if(id==='s')size(g*BPAD.sc);else rot(+id[1],g*BPAD.rot);}));
       if(i){i.onkeydown=x=>{x.stopPropagation();if(x.key==='Enter')i.blur();};i.onfocus=()=>i.select();i.onchange=()=>typed(id,i.value);}});
     b.querySelectorAll('[data-z0]').forEach(q=>q.onclick=()=>zero(q.dataset.z0));}
@@ -246,16 +246,17 @@ afterLoad(()=>{
   function zero(w){while(history.length>54)history.shift();const k=cenKind(),n0=history.length,box=$('adjSel'),hit=s=>{const b=box&&box.querySelector(s);if(b)b.click();return!!b;};const run=A=>A.forEach(c=>press('data-sx',c));
     if(w==='s')size(null);
     else if(w==='r'){if(k==='item')run(one()&&one()._0?['rot0','ry0','tf0','ts0']:['ry0','tf0','ts0']);else if(k==='bk')run(['b0r']);else{const R=getR();if(R)turn(inv(R));}}
-    else if(k==='item')run([...(its().some(o=>o._0)?['g0']:[]),'f0']);else if(k==='bk')run(['b0o']);else if(k==='bs'){if(!hit('[data-at0]'))toast('もう最初の場所です');}else if(k==='edge'&&isWin())run(['do0','dy0']);else run([...(k==='gear'&&box.querySelector('[data-sx="g0m"]')?['g0m']:[]),'f0:o0','f0:o1','f0:o2']);
+    else if(k==='item')run([...(its().some(o=>o._0)?['g0']:[]),'f0']);else if(k==='bk')run(['b0o']);else if(k==='bs'){if(!hit('[data-at0]'))toast('もう最初の場所です');}else if(k==='edge'&&isWin())run(['do0','dy0',...(seldV().on?['dn0']:[])]);else run([...(k==='gear'&&SELG.kind==='tire'?(S=>{const p=S&&S.P[S.k];return p&&p._0&&(p._0.o||0)!==(p.o||0)?['g0o']:[];})(selgP()):[]),...[...(k==='gear'&&box.querySelector('[data-sx="g0m"]')?['g0m']:[]),'f0:o0','f0:o1','f0:o2']]);
     // まとめて1回分にする
     if(history.length>n0+1)history.length=n0+1;if(history.length>n0&&history[n0]===snapshot()){history.length=n0;draw();}selWinRender();}
   const NUM={d:null,sig:''};
   /* ---- 細かい直し（「細かく」のアイコン。作者の選択 2026-12-26「案3」） ----
      小窓の中身（selWinHtml の並び）を、見出しの言葉で仕分ける。FCAT に当たる見出しは「細かく」の一覧へ、ほかは「形と色」の小窓へ出る＝同じ操作は1か所だけ。
+     no に当たる見出し（車体からの距離、浮かせる・沈める、面の上で回す）は、どこにも出さない＝十字の「動かす」「回転」で同じことができるため（作者の指示 2026-12-26「浮かせる沈めるを無くします。離す近づけるをなくします」）。
      新しい部品に細かい直しの行を足すときは、見出しを FCAT のどれかに当たる言葉にする */
-  const FCAT=[['cor','角の形',/^①|^②|^③|(^|[^四])角を|角の丸み|自由な変形/],['seat','席の場所',/^席の場所/],['dist','離す・近づける',/距離|付け根の高さ/],['face','回す・浮かせる',/^細かく動かす/],
-    ['sz','幅・高さ・長さ',/^大きさ|別々に|高さと幅|左右の幅|パーツごとの大きさ|の大きさと席|長さ(（|$)|^高さ/],['ang','向き・角度',/向き|角度|傾き|ねじり|回転|^肩|^肘|^手首|反転|^構え/]];
-  const FIC={num:'<path d="M2 8h20v8H2zM6 8v4M10 8v3M14 8v4M18 8v3"/>',sz:'<path d="M5 9l7-4 7 4v7l-7 4-7-4zM5 9l7 4 7-4M12 13v7"/>',ang:'<circle class="s" cx="6" cy="18" r="2.6"/><path d="M8 16 19 5M19 14A13 13 0 0 0 10 5"/>',dist:'<path d="M3 3v18M21 12H8M12 8l-4 4 4 4"/><path d="M17 8l4 4-4 4"/>',face:'<path d="M3 21h18M6 16h12M12 12V3M8 7l4-4 4 4"/>',
+  const FCAT=[['cor','角の形',/^①|^②|^③|(^|[^四])角を|角の丸み|自由な変形/],['seat','席の場所',/^席の場所/],['no','',/距離|^細かく動かす|^向き（面の上で/],
+    ['sz','幅・高さ・長さ',/^大きさ|^付け根の高さ|別々に|高さと幅|左右の幅|パーツごとの大きさ|の大きさと席|長さ(（|$)|^高さ/],['ang','各部の回転',/向き|角度|傾き|ねじり|回転|^肩|^肘|^手首|反転|^構え/]];
+  const FIC={num:'<path d="M2 8h20v8H2zM6 8v4M10 8v3M14 8v4M18 8v3"/>',sz:'<path d="M5 9l7-4 7 4v7l-7 4-7-4zM5 9l7 4 7-4M12 13v7"/>',ang:'<circle class="s" cx="6" cy="18" r="2.6"/><path d="M8 16 19 5M19 14A13 13 0 0 0 10 5"/>',
     cor:'<path d="M4 20V11a7 7 0 0 1 7-7h9M4 20h16V4"/><circle class="s" cx="6.6" cy="6.6" r="2.4"/>',seat:'<path d="M7 3v10h9v5M7 13v8M16 18v3"/>',lv:'<path d="M3 21h5v-5h5v-5h5V6h4"/>',zero:'<path d="M5 9a8 8 0 1 1-1 5M5 3v6h6"/>',look:'<path d="M4 20 13 11M11 5l8 8-3 3-8-8zM13 3l8 8"/>'};
   const FI=$('bpFw'),fic=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${FIC[k]}</svg>`;
   // 小窓の中身を見出しごとに分ける。十字・右下と同じ意味のボタンは隠す
@@ -274,18 +275,15 @@ afterLoad(()=>{
     if(!n&&!box.querySelector(':scope>:not(.bpx)'))box.append(mk('div',{className:'bpe',textContent:'この部品に、変えられる形と色はありません。塗るときは、棚の「塗装」を使います'}));
     clean(box);words(box);BWORD.rows(box);}
   // 一覧に出す物（選んだ部品で使える物だけ）
-  function fiList(S){const k=cenKind(),L=[['num','数字で']],has=new Set(S.filter(g=>g.c&&g.n).map(g=>g.c));if(k==='bs'||k==='bk')has.add('face');for(const c of['sz','ang','dist','face','cor','seat'])if(has.has(c))L.push([c,c==='face'&&k!=='bs'&&k!=='bk'?'浮かせる・沈める':FCAT.find(q=>q[0]===c)[1]]);if(k==='item'||k==='edge')L.push(['lv','階を移す']);L.push(['zero','最初に戻す'],['look','形と色']);return L;}
+  function fiList(S){const k=cenKind(),L=[['num','数字で']],has=new Set(S.filter(g=>g.c&&g.n).map(g=>g.c));for(const c of['sz','ang','cor','seat'])if(has.has(c))L.push([c,FCAT.find(q=>q[0]===c)[1]]);if(k==='item'||k==='edge')L.push(['lv','階を移す']);L.push(['zero','最初に戻す'],['look','形と色']);return L;}
   // 押し続けるボタンは作り直さない（指を離した知らせが届かなくなるため）。並びが同じなら前の物を使う
-  function kept(h,after){const sig=cenKind()+BPAD.fi+h.replace(/value="[^"]*"/g,'');if(NUM.d&&NUM.sig===sig){const v=[...h.matchAll(/value="([^"]*)"/g)].map(m=>m[1]);NUM.d.querySelectorAll('input').forEach((e,n)=>{e.value=v[n];});}else{const d=mk('div',{id:'bpN'},h);NUM.d=d;NUM.sig=sig;numBind(d);if(after)after(d);}return NUM.d;}
-  // 付いている面の上で回す・浮かせる（面の部品とブロック）
-  const faceNode=k=>kept('<div class="bpz0"><p>付いている面の上で</p><button data-tw="l">左回り</button><button data-tw="r">右回り</button><button data-tw="o">浮かせる</button><button data-tw="i">沈める</button></div>',d=>d.querySelectorAll('button').forEach(b=>hold(b,()=>{const v=b.dataset.tw,st=BPAD.st[k];
-    if(v==='o'||v==='i'){if(k==='bk')press('data-sx',(v==='o'?'mn+':'mn-')+':'+st);else bsFineEdit(bsQ(),(t,sg)=>bsFineSet(t,sg,'fo',2,(v==='o'?1:-1)*st));}else{const w=k==='bs'&&BSW.find(x=>x.q===bsQ()),g=v==='l'?1:-1;turn(m4ax(k==='bk'?norm(selbB().n):w?w.N:[0,1,0],g*BPAD.rot*D2R));}showSel();})));
+  function kept(h){const sig=cenKind()+BPAD.fi+h.replace(/value="[^"]*"/g,'');if(NUM.d&&NUM.sig===sig){const v=[...h.matchAll(/value="([^"]*)"/g)].map(m=>m[1]);NUM.d.querySelectorAll('input').forEach((e,n)=>{e.value=v[n];});}else{const d=mk('div',{id:'bpN'},h);NUM.d=d;NUM.sig=sig;numBind(d);}return NUM.d;}
   function lvHtml(){const l=cenKind()==='item'?its()[0].lv||0:SELD.k;return`<div class="bpn" data-n="lv"><span>階</span><button data-g="-1">下の階</button><label><b>${LVNAME(l)}</b></label><button data-g="1">上の階</button></div>`;}
   let fsig='';function fiDraw(S){const on=!!S&&BPAD.fi&&!!cenKind();if(!on){FI.style.display='none';fsig='';return;}const k=cenKind(),L=fiList(S);if(BPAD.fi!=='menu'&&!L.some(q=>q[0]===BPAD.fi))BPAD.fi='menu';
     const c=BPAD.fi,R=rmInfo(),B=FI.lastElementChild,sc=B.scrollTop,sg=c+(R?R.n:'');FI.style.display='flex';txt(FI.querySelector('b'),(R?R.n:'')+(c==='menu'?'':'：'+L.find(q=>q[0]===c)[1]));FI.querySelector('[data-f=back]').style.display=c==='menu'?'none':'';
     const N=[];if(c==='menu'){const g=mk('div',{className:'bpg'});for(const [i,n]of L){const b=mk('button',null,fic(i)+`<span>${n}</span>`);b.dataset.fi=i;b.onclick=e=>{e.stopPropagation();if(i==='look'){fiSet('');BPAD.win=true;}else BPAD.fi=i;selWinRender();draw();};g.append(b);}N.push(g);}
     else if(c==='num')N.push(kept(numHtml()));else if(c==='zero')N.push(kept(zeroHtml()));else if(c==='lv')N.push(kept(lvHtml()));
-    else{if(c==='face'&&(k==='bs'||k==='bk'))N.push(faceNode(k));const w=mk('div',{className:'bpk'});for(const g of S)if(g.c===c&&g.n)w.append(g.h,...g.E);clean(w);words(w);BWORD.rows(w);if(w.firstChild)N.push(w);}
+    else{const w=mk('div',{className:'bpk'});for(const g of S)if(g.c===c&&g.n)w.append(g.h,...g.E);clean(w);words(w);BWORD.rows(w);if(w.firstChild)N.push(w);}
     if(!(B.children.length===N.length&&N.every((e,n)=>e===B.children[n])))B.replaceChildren(...N);B.scrollTop=sg===fsig?sc:0;fsig=sg;fiPlace();}
   // 開く・閉じる。縦長の画面では、開いている間は棚をしまって、場所をあける
   function fiSet(v){const was=BPAD.fi;BPAD.fi=v;if(v){BPAD.win=false;BPAD.al=false;if(!UIL.on&&!pal.classList.contains('collapsed')){BPAD.fs=true;shelf(false);}}else{FI.style.display='none';if(was&&BPAD.fs&&!UIL.on)shelf(true);BPAD.fs=false;}}
@@ -333,7 +331,7 @@ body.bp #bpL{display:flex;flex-direction:column;gap:8px;left:8px;bottom:8px;widt
 #bpP{display:flex;gap:12px;align-items:center}#bpX{position:relative;width:216px;height:216px;border-radius:50%;background:#1b1917;border:2px solid #5b5145;flex:none}
 #bpL .bpd{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;padding:0;border-radius:50%;border:0;background:#3b352e;will-change:transform}.bpd i{position:absolute;left:14px;top:14px;width:24px;height:24px;display:block;pointer-events:none}.bpd svg{width:100%;height:100%;fill:#f1e6d4;display:block}.bpd b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700}
 #bpL .bpd[data-d="0"]:not(.hit){background:#e9dcc3;color:#1b1917}
-#bpL #bpC{position:absolute;left:50%;top:50%;width:62px;height:62px;margin:-31px 0 0 -31px;border-radius:50%;padding:0;font-size:15px;font-weight:700;border-width:2px}
+#bpL #bpC{position:absolute;left:50%;top:50%;width:62px;height:62px;margin:-31px 0 0 -31px;border-radius:50%;padding:0;font-size:15px;font-weight:700;border-width:2px}#bpL #bpC.ro{font-size:14px;line-height:1.25;white-space:pre;width:66px;height:66px;margin:-33px 0 0 -33px}
 .bpz{display:none}#bpL[data-md=size] .bpd,#bpL[data-md=size] #bpU{display:none}#bpL[data-md=size] .bpz{display:flex;flex-direction:column;align-items:center;justify-content:center;position:absolute;left:52px;width:108px;height:58px;font-size:20px;line-height:1.1;top:10px}#bpL[data-md=size] .bpz[data-z="-1"]{top:auto;bottom:10px}.bpz small{font-size:13px}
 #bpU{display:flex;flex-direction:column;gap:12px}#bpU button{width:68px;height:84px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:16px;line-height:1.2}#bpU span{font-size:20px;line-height:1}#bpU small{font-size:13px;color:#d9ccb6}#bpU .hit small{color:inherit}
 body.bp #bpR{display:flex;flex-direction:column;gap:8px;right:calc(var(--pw,0px) + 16px);bottom:8px;width:112px}#bpR button{min-height:56px;font-size:16px}#bpQ{position:absolute;left:calc(100% + 8px);bottom:0;display:flex;gap:8px;z-index:6}body.bpt #bpE #bpQ button{white-space:nowrap;width:96px}
