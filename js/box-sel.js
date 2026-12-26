@@ -67,7 +67,7 @@ const MSEL={A:[],s:'',in:false,t:0};let BOXR=null;
       if(h)(h===2?R:T).push(q);}
     return R.length?[gearCaps(R),[]]:[[],T];}
   const gearCaps=Q=>{const S=new Set(),O=[];for(const q of Q){const g=gearOf(q),a=g&&gc(g);if(a&&!S.has(a.id)){S.add(a.id);O.push(a);}}return O;};
-  let GB={};const gearBox=id=>{if(GB.vs!==VS){GB={vs:VS,m:new Map()};for(const {q,V}of gearBoxes()){const g=q.kind==='track'&&!customTracks()?null:gearOf(q);if(g)GB.m.set(gc(g).id,[0,1,2].map(i=>Math.min(...V.map(p=>p[i]))).concat([0,1,2].map(i=>Math.max(...V.map(p=>p[i])))));}}return GB.m.get(id);};
+  let GB={};const gearBox=id=>{if(GB.vs!==VS){GB={vs:VS,m:new Map()};for(const {q,V}of gearBoxes()){const g=q.kind==='track'&&!customTracks()?null:gearOf(q);if(g)GB.m.set(gc(g).id,{pts:V});/* 張り出す脚や腕は箱だと大きすぎるので、形に沿った輪郭で囲む */}}return GB.m.get(id);};
   MSEL.scan=scan;
   /* ---- 別の分類の部品を押したとき、どこを開けばよいかを知らせる（作者の選択 2026-12-26「2」。選ぶのは今までどおり、開いている分類の物だけ） ---- */
   // 押した所にある物を、分類の決まりを外して調べる
