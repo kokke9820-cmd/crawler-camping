@@ -73,14 +73,14 @@ const faTipY=()=>{let H=4;try{const m=cbMe();H=m?m.H:4;}catch(e){}return Math.ma
 function faStuckTick(dt,t){if(FA.ax==null||Math.hypot(VEH.x-FA.ax,VEH.z-FA.az)>Math.max(4,L*.8)){FA.ax=VEH.x;FA.az=VEH.z;FA.st=0;if(FA.stuck){FA.stuck=false;FA.ask=false;}return;}if(t&&!DEP.busy&&!VEH.tip&&!FA.on&&!CITYUI.open&&(FA.st+=dt)>6)FA.stuck=true;}
 function faNeed(){if(!DRIVE.on||TC.on||FA.on)return'';if(VEH.tip&&VEH.tip.over)return'over';if(CFG.dmg&&cbHasDmg(CFG.dmg)){const V=cbMe(),D=cbD(CFG.dmg);if(V){if(cbWreck(V,D))return'wreck';if(cbSpeedMul(V,D)<=0)return'gear';}}return FA.stuck&&!VEH.tip?'stuck':'';}
 const FANM={over:'完全にひっくり返って動けません',wreck:'大破して動けません',gear:'足回りが壊れて動けません',stuck:'はまって動けません'};
-const faCity=()=>MAP.cities.slice().sort((a,b)=>Math.hypot(a.x-VEH.x,a.z-VEH.z)-Math.hypot(b.x-VEH.x,b.z-VEH.z))[0];
+const faCity=()=>TOWNS().slice().sort((a,b)=>Math.hypot(a.x-VEH.x,a.z-VEH.z)-Math.hypot(b.x-VEH.x,b.z-VEH.z))[0];
 // k＝tow レッカー車・team 救助隊
 function faQuote(k,c){c=c||faCity();const P=PX.resc[k],km=Math.hypot(c.x-VEH.x,c.z-VEH.z)/1000,w=mvState().w;return{c,km,cost:BUILDMODE?0:Math.round((P.base+P.km*km+P.ton*w)/10)*10,h:Math.max(1,Math.round(P.h+P.hkm*km)),fix:P.fix};}
 // 街の入口で、車両を置ける平らな場所を探す
-function faSpot(c){const h0=VEH.h,o=[VEH.x,VEH.z];let best=null;try{for(let r=20;r<Math.max(1300,(c.r||200)+400)&&!best;r+=22)for(let i=0;i<40;i++){const a=i/40*6.2832+r*.013,x=c.x+Math.cos(a)*r,z=c.z+Math.sin(a)*r;if(cityAt(x,z)!==c)continue;
+function faSpot(c){if(c===OLM.c)c=Object.assign(Object.create(c),{x:RNT.RD[0][0],z:RNT.RD[0][1]});/* オルマは橋のたもとへ（町の真ん中は円い畑） */const h0=VEH.h,o=[VEH.x,VEH.z];let best=null;try{for(let r=20;r<Math.max(1300,(c.r||200)+400)&&!best;r+=22)for(let i=0;i<40;i++){const a=i/40*6.2832+r*.013,x=c.x+Math.cos(a)*r,z=c.z+Math.sin(a)*r;if(cityAt(x,z)?.name!==c.name)continue;
       for(const h of[a+Math.PI,a+Math.PI/2]){VEH.h=h;if(hitRock(x,z,h))continue;const G=faG(x,z);if(faDeg(G)>9)continue;const f=(d,q)=>{VEH.x=x+Math.cos(h)*d*q;VEH.z=z+Math.sin(h)*d*q;const e=!mobBlock(VEH.x,VEH.z,q)&&!hitRock(VEH.x,VEH.z,h);VEH.x=o[0];VEH.z=o[1];return e;};if(f(3,1)||f(3,-1)){best={x,z,h};break;}}if(best)break;}}
   finally{VEH.h=h0;VEH.x=o[0];VEH.z=o[1];}return best;}
-function faCall(k){const q=faQuote(k),near=MAP.cities.slice().sort((a,b)=>Math.hypot(a.x-VEH.x,a.z-VEH.z)-Math.hypot(b.x-VEH.x,b.z-VEH.z));let p=null,c=null;for(const a of near){p=faSpot(a);if(p){c=a;break;}}if(!p)return toast('救助の車が近づける街が見つかりませんでした');
+function faCall(k){const q=faQuote(k),near=TOWNS().slice().sort((a,b)=>Math.hypot(a.x-VEH.x,a.z-VEH.z)-Math.hypot(b.x-VEH.x,b.z-VEH.z));let p=null,c=null;for(const a of near){p=faSpot(a);if(p){c=a;break;}}if(!p)return toast('救助の車が近づける街が見つかりませんでした');
   const pay=Math.min(Math.floor(CR),q.cost),owe=q.cost-pay;if(q.cost){CR-=pay;saveCr();if(owe){JOBST.resc=(JOBST.resc||0)+owe;saveJobs();}}
   if(CFG.dmg){const V=cbMe(),D=cbD(CFG.dmg);if(V)for(const z of ZK){const m=V.zones[z].hp*(1-(BUILDMODE?1:q.fix));if((D.z[z]||0)>m)D.z[z]=m;if(D.z[z]<.01)delete D.z[z];}CB.ver=(CB.ver||0)+1;}
   if(CB.opp)try{cbClear();}catch(e){}

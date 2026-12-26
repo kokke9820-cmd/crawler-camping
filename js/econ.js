@@ -16,7 +16,8 @@ const EC_TOWN={
   'チャルカム':'農業と水の街。金属は安い',
   '塩湖のケル':'塩と水の村。金属は安い',
   'タリアリ':'炉のない見張りの村。金属は安い',
-  'クラーゾ':'鉱山の町。金属は余っていて捨て値'};
+  'クラーゾ':'鉱山の町。金属は余っていて捨て値',
+  'オルマ':'荒野の穀倉。保存食と作物が安く、電子部品とインゴットを高く買う。炉がないので、鉱石は安い'};
 let ECO=null;
 /* ---- 水と食料（作者の指示 2026-12-24「水は非常に貴重で、各都市には独自の水源がある。湖や塩湖の周囲は手に入りやすく、山際や広い平原では、いつでも水不足が起きやすい」） ----
    街ごと：[水源の名前, 水不足の起きやすさ（8日の区切りごと）, 1日に売ってくれる飲料水(×20L)]。値段の倍率は js/price.js。1人が1日に飲む量は game.js の DRINK_DAY */
@@ -30,10 +31,11 @@ const EC_WATER={
   '鉄塔市ヴァラ':['工場と分け合う地下水',.35,10],
   'タリアリ':['ふもとからくみ上げる水',.4,6],
   'ガルナ':['山はだのわずかな湧き水',.45,5],
-  'クラーゾ':['坑道のにごった湧き水',.45,6]};
+  'クラーゾ':['坑道のにごった湧き水',.45,6],
+  'オルマ':['川から引いた水路',.06,30]};
 const DRY=PX.dry;
 // いま水不足なら、終わるまでの日数（0＝足りている）。街ごとに区切りの日をずらす
-const ecDry=city=>{const w=EC_WATER[city];if(!w)return 0;const n=MAP.cities.findIndex(c=>c.name===city),t=dayNow()+n*1.7,b=Math.floor(t/DRY.len);return rng((b*7369+n*3571+97)%2147483646+1)()<w[1]?(b+1)*DRY.len-t:0;};
+const ecDry=city=>{const w=EC_WATER[city];if(!w)return 0;const n=PX.towns.indexOf(city),t=dayNow()+n*1.7,b=Math.floor(t/DRY.len);return rng((b*7369+n*3571+97)%2147483646+1)()<w[1]?(b+1)*DRY.len-t:0;};
 priceAt=function(city,k){return PXF.at(city,k,ecDry(city)>0);};
 // 今日その街で買える飲料水の残り(L)。水不足でも、乗っている人の5日分は売ってくれる
 function ecWaterLeft(city){const w=EC_WATER[city];if(!w)return Infinity;const m=w[2]*20,max=ecDry(city)?Math.max(m*DRY.cut,drinkUse()*5):m,b=ECO&&ECO.wb&&ECO.wb[city];return Math.max(0,max-(b&&b[0]===Math.floor(dayNow())?b[1]:0));}
@@ -90,14 +92,14 @@ setInterval(()=>{if(wBox.style.display==='flex'&&!wDown)wDraw();},500);
 document.addEventListener('pointerdown',e=>{const b=e.target.closest&&e.target.closest('[data-w]');if(b){e.preventDefault();e.stopPropagation();openWater();}},true);
 /* 残りが少なくなったら知らせる（1回ずつ） */
 {const l0=lifeTick;lifeTick=function(h){l0(h);if(BUILDMODE||TESTMODE||!DRIVE.on||h<=0)return;for(const[k,d,nm]of[['w',LIFE.waterDays,'飲料水'],['f',LIFE.foodDays,'食べ物']]){if(d>3)LIFE['al'+k]=0;const lv=d<=.01?2:d<2?1:0;if(lv>(LIFE['al'+k]||0)){LIFE['al'+k]=lv;let to='';
-  if(k==='w'){const L=MAP.cities.map(c=>[c.name,Math.max(0,Math.hypot(c.x-VEH.x,c.z-VEH.z)-c.r)]).concat(MAP.sites.filter(s=>wPur()&&s.res==='water'&&wKind(s)!=='salt'&&SITEST[s.id]&&SITEST[s.id].f).map(s=>[s.name,Math.hypot(s.x-VEH.x,s.z-VEH.z)])).sort((a,b)=>a[1]-b[1])[0];to=`いちばん近い補給先：${L[0]}（約${(L[1]/1000).toFixed(1)}km）`;}else to='街の「交易」で買えます';
+  if(k==='w'){const L=TOWNS().map(c=>[c.name,Math.max(0,Math.hypot(c.x-VEH.x,c.z-VEH.z)-c.r)]).concat(MAP.sites.filter(s=>wPur()&&s.res==='water'&&wKind(s)!=='salt'&&SITEST[s.id]&&SITEST[s.id].f).map(s=>[s.name,Math.hypot(s.x-VEH.x,s.z-VEH.z)])).sort((a,b)=>a[1]-b[1])[0];to=`いちばん近い補給先：${L[0]}（約${(L[1]/1000).toFixed(1)}km）`;}else to='街の「交易」で買えます';
   toast(lv===2?`${nm}がなくなりました。乗組員の体調が下がります。${to}`:`${nm}が残り約${Math.max(1,Math.ceil(d))}日分です。${to}`);}}};}
 // 買うときの元の値段：安く買いたたく街でも、売ってくれる値段はふつうの6割まで（鉱山で買って炉へ運ぶだけで大もうけにならないように）
 const ecBuyBase=(city,k)=>{const p=priceAt(city,k);if(RES[k].ing||k==='oil'&&PXF.refKind(city))return null;/* 精製所のある街は、原油を自分で使うので売らない。 インゴットは街では売っていない（買って素材払いに回すだけで得になるのを防ぐ） */return p!=null&&(k==='coal'||EC_METAL.includes(k))?Math.max(p,PRICE[k]*PX.deal.floor):p;};
 // 売値の印：ふつうの値段と比べて
 const ecMark=(city,k)=>{const p=priceAt(city,k);if(p==null||!(EC_METAL.includes(k)||k==='water'||RES[k].food))return'';const m=p/PRICE[k],t=m>=1.5?['高値','#8fe08a']:m<=.3?['捨て値','#f08a6a']:m<=.75?['安値','#e0b080']:null;return t?`<br><small style="font-size:12px;color:${t[1]};white-space:nowrap">${t[0]}</small>`:'';};
 // 資源の場所に居るとき：高く売れる街2つと、いちばん安い街
-const ecWhere=k=>{const L=MAP.cities.map(c=>[c.name,priceAt(c.name,k)]).filter(x=>x[1]!=null).sort((a,b)=>b[1]-a[1]);return`高く売れる街：${L.slice(0,2).map(x=>x[0]+' '+x[1]).join('・')}Cr／安い街：${L[L.length-1].join(' ')}Cr`;};
+const ecWhere=k=>{const L=TOWNS().map(c=>[c.name,priceAt(c.name,k)]).filter(x=>x[1]!=null).sort((a,b)=>b[1]-a[1]);return`高く売れる街：${L.slice(0,2).map(x=>x[0]+' '+x[1]).join('・')}Cr／安い街：${L[L.length-1].join(' ')}Cr`;};
 {const h0=siteHud;siteHud=function(){let h=h0();const s=SITE.cur,k=BUILDMODE?null:wHere();if(h&&s){if(EC_METAL.includes(s.res)||k==='water')h=h.replace(/売値の目安 [\d.]+Cr\/[^<]+/,ecWhere(s.res));else if(k)h=h.replace(/売値の目安 [\d.]+Cr\/[^<]+/,WSRC[k].n).replace('（'+RES.water.name,'（'+RES[k].name);}
   if(k)h+=`<br><button data-w="1" style="pointer-events:auto;min-height:40px;padding:4px 12px;margin-top:4px">💧 ${HAUL.on?RES[k].name+'をくんでいます':RES[k].name+'をくむ・浄化する'}</button>`;return h;};}
 const ecOn=()=>!BUILDMODE&&!TESTMODE;
@@ -185,18 +187,21 @@ const ecTool=t=>{if(t==='paintRoom')return ecCr(EC.room)+'/マス';if(t==='hullA
 bpCost=function(data){try{const o=JSON.parse(data),C=o.CFG||{},k=C.legs&&C.legs.on?'leg':C.tires&&C.tires.on?'tire':'track';return Math.round(ecTotal(ecCount(o,[k,(o.L||8)*(o.W||4)*10]))/10)*10;}catch(e){return 0;}};
 
 /* ---- 掲示板の仕事 ---- */
+/* 街ごとの荷物：穀倉のオルマからは、食べ物を運ぶ仕事が多く出る（作者の決定 2026-12-26「荒野の穀倉」） */
+const CARGOC={'オルマ':{big:['小麦','乾燥豆','種もみ','飼い葉'],small:['小麦粉','干し野菜','漬物のつぼ','薬草'],liquid:['植物油','酢','浄水']}};
+const SUPPLYC={'オルマ':['elec','elec','iron','copper','coal','spare','mat']}; // 納品も、農具と機械に使う物を頼む
 CARGON.rad=['封をした燃料棒','古い炉の部品','遮蔽した標本'];
 const ecHold=k=>{const r=RES[k],S=STATS.cargo;return r.food?foodCap():r.liquid?S.liquid+waterExtra():r.parts?S.small*CAPX.small:r.rad?S.radCap:oreCap();};
 offers=function(city){const day=Math.floor(dayNow()),R=rng((city.name.length*7907+day*104729+city.x|0)%2147483646+1),rp=repOf(city.name),rk=guildRank(),mul=(1+rp/200)*EC.mul[rk],J=EC.job,out=[];
-  const D=c=>Math.hypot(c.x-city.x,c.z-city.z);let to_=MAP.cities.filter(c=>c!==city&&(rk>=3||c.name!=='ガルナ')).sort((a,b)=>D(a)-D(b));if(rk<2)to_=to_.filter((c,q)=>q<2||D(c)<EC.near);
+  const D=c=>Math.hypot(c.x-city.x,c.z-city.z);let to_=TOWNS().filter(c=>c!==city&&(rk>=3||c.name!=='ガルナ')).sort((a,b)=>D(a)-D(b));if(rk<2)to_=to_.filter((c,q)=>q<2||D(c)<EC.near);
   const n=5+(rp>=20?1:0)+(rp>=50?1:0),pay=(k,km,a,urg)=>Math.round((J[k][0]+km*J[k][1]*a)*mul*(urg?J.urg:1)/10)*10;
   for(let q=0;q<n;q++){const key=city.name+':'+day+':'+q,r=q?R():(R(),0),to=to_[(R()*to_.length)|0],km=D(to)/1000,sr=R(),ar=R(),ur=R()<.3&&q>0,wr=R();let o=null;
     const days=ur?Math.ceil(km*J.day*1.05)+1:0;
-    if(r<.46||!q){const size=!q?'small':rk>=3&&sr>.88?'rad':sr<.36?'big':sr<.78?'small':'liquid';
+    if(r<(CARGOC[city.name]?.56:.46)||!q){const size=!q?'small':rk>=3&&sr>.88?'rad':sr<.36?'big':sr<.78?'small':'liquid';
       const a=size==='big'?1+((ar*(rk>=2?3:2))|0):size==='small'?1+((ar*(q?4:3))|0)/2:size==='rad'?[.3,.6,1][(ar*3)|0]:(5+((ar*12)|0))/10;
-      o={type:'deliver',size,amt:a,to:to.name,what:CARGON[size][(wr*CARGON[size].length)|0],urg:ur,days,reward:pay(size,km,a,ur)};}
-    else if(r<.64){const a=1+((ar*3)|0);o={type:'pass',amt:a,to:to.name,who:['行商人','巡礼者','技師','家族連れ','記者','学生'][(wr*6)|0],urg:ur,days,reward:pay('pass',km,a,ur)};}
-    else if(r<.83){const dry=ecDry(city.name),want=dry&&sr<.45?['water']:Object.entries(CITYMUL[city.name]||{}).filter(([k,v])=>v&&v>1&&RES[k]&&!RES[k].fuelres&&!RES[k].ing&&(!RES[k].food||PXF.food.includes(k))).map(([k])=>k);let pool=want.length&&sr<.6?want:['iron','copper','water','silver','oil','alloy','elec'];
+      o={type:'deliver',size,amt:a,to:to.name,what:(N=>N[(wr*N.length)|0])((CARGOC[city.name]||CARGON)[size]||CARGON[size]),urg:ur,days,reward:pay(size,km,a,ur)};}
+    else if(r<(CARGOC[city.name]?.68:.64)){const a=1+((ar*3)|0);o={type:'pass',amt:a,to:to.name,who:['行商人','巡礼者','技師','家族連れ','記者','学生'][(wr*6)|0],urg:ur,days,reward:pay('pass',km,a,ur)};}
+    else if(r<.83){const dry=ecDry(city.name),want=dry&&sr<.45?['water']:Object.entries(CITYMUL[city.name]||{}).filter(([k,v])=>v&&v>1&&RES[k]&&!RES[k].fuelres&&!RES[k].ing&&(!RES[k].food||PXF.food.includes(k))).map(([k])=>k);let pool=SUPPLYC[city.name]||want.length&&sr<.6&&want||['iron','copper','water','silver','oil','alloy','elec'];
       pool=pool.filter(k=>RES[k].tier<=1+(rk>=2?1:0)+(rk>=3?1:0)&&priceAt(city.name,k)!=null&&!(EC_METAL.includes(k)&&priceAt(city.name,k)<PRICE[k]*.3)/* 捨て値の街は、その金属の納品を頼まない */);if(!pool.length)pool=city.name==='クラーゾ'?['water']:['iron','copper','oil'];const k=pool[(wr*pool.length)|0],a=RES[k].food?10+5*Math.round(ar*4):RES[k].liquid?Math.round(4+ar*8)/10:RES[k].rad?Math.round(6+ar*4)/10:RES[k].parts?1+Math.round(ar*4)/2:Math.round(RES[k].tier>=2?2+ar*3:4+ar*8);
       o={type:'supply',res:k,amt:a,reward:Math.round(Math.max(PRICE[k],priceAt(city.name,k)||0)*a*J.supply*(J.supplyX[k]||1)*mul/10)*10};}
     else{const near=MAP.sites.filter(s=>(s.kind==='ruin'||s.kind==='crater'||(s.kind==='vein'&&s.res==='silver'))&&!(SITEST[s.id]&&SITEST[s.id].f)).map(s=>[s,D(s)]).filter(x=>x[1]<(rk>=2?9000:6000)).sort((a,b)=>a[1]-b[1]);
