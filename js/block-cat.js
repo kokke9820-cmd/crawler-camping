@@ -14,7 +14,8 @@ const BKH={
   '貼る後ろの窓と板':['後部',BKX('v_glassb','v_gate','v_back_*','bg_t_cowl','bg_h_back')],
   '貼る後ろのバンパー':['後部',BKX('v_bumpr','v_tail_*','bg_t_tow')],
   '羽根と背の荷台':['後部',BKX('bg_t_wlo','bg_t_whi','bg_t_tub','bg_t_rail','bg_t_boat','bg_t_pods','bg_t_tower','bg_b_tail')],
-  '吸気・排気・冷やす物':['エンジン',BKX('bg_pipe','bg_x_muf','bg_t_twin','bg_t_int','bg_t_snk','bg_pod','bg_t_rad','bg_batt')],
+  '吸気・排気・冷やす物':['配管・排気',BKX('bg_pipe','bg_x_muf','bg_t_twin','bg_t_int','bg_t_snk','bg_pod','bg_t_rad')],
+  '電池':['エンジン',['bg_batt']],
   '胴まるごと':['胴体',BKX('bg_b_hull','bg_b_farm','bg_b_beet','bg_b_tall','bg_b_box','bg_b_line','bg_b_bar','bg_b_step','bg_b_pick')],
   '横の板':['車体の板',BKX('v_side_*','bg_p_pl','bg_p_lou','bg_p_num','bg_p_bead','bg_p_door','bg_p_pat','bg_p_cl','bg_p_net','bg_h_side')],
   '裾の板':['車体の板',BKX('v_skirt','v_skir_*','v_skib_*','bg_p_sill','bg_nerf')],
@@ -22,9 +23,10 @@ const BKH={
   '屋根':['屋根',BKX('v_roof','v_roofe','v_roof_*','v_roofe_*','bg_r_plate','bg_r_net','bg_r_cloth','bg_b_can','bg_r_hoop')],
   '屋根に載せる物':['屋根',BKX('v_load_*','bg_r_rack','bg_r_pod','bg_r_long','bg_r_dome')],
   '貼る窓と風よけ':['窓',BKX('v_tri','bg_w_glass','bg_w_net','bg_h_fore')],
-  '貼る灯り':['壁の装甲',BKX('v_head','v_tail','v_sig','bg_lamp','bg_lpost','bg_lrow','bg_t_lamp','bg_k_twin','bg_k_orb','bg_x_nine')],
-  '鏡・旗・アンテナ・見張り':['付属品',BKX('v_mir','v_mirr_*','bg_c_mir','bg_k_flap','bg_c_flag','bg_c_ant','bg_k_scp','bg_k_dish','bg_k_bot')],
-  '車体にくくる荷物':['積荷',BKX('bg_tank','bg_t_spare','bg_t_shelf','bg_c_can','bg_c_box','bg_c_roll','bg_c_bag','bg_c_rope','bg_c_shov','bg_c_lad','bg_x_cyl','bg_x_box','bg_x_door','bg_x_rib')]};
+  '貼る灯り':['灯り',BKX('v_head','v_tail','v_sig','bg_lamp','bg_lpost','bg_lrow','bg_t_lamp','bg_k_twin','bg_k_orb','bg_x_nine')],
+  '旗':['付属品',['bg_c_flag']],
+  '貼る鏡・アンテナ・見張り':['鏡・アンテナ・見張り',BKX('v_mir','v_mirr_*','bg_c_mir','bg_k_flap','bg_c_ant','bg_k_scp','bg_k_dish','bg_k_bot')],
+  '車体にくくる荷物':['くくる荷物',BKX('bg_tank','bg_t_spare','bg_t_shelf','bg_c_can','bg_c_box','bg_c_roll','bg_c_bag','bg_c_rope','bg_c_shov','bg_c_lad','bg_x_cyl','bg_x_box','bg_x_door','bg_x_rib')]};
 const BKHX='そのほか';
 for(const [g,[,A]] of Object.entries(BKH))for(const k of A)if(BKT[k])BKT[k].g=g;
 {const base=BKGROUPS.slice(0,7);for(const k in BKT)if(!base.includes(BKT[k].g)&&!BKH[BKT[k].g])BKT[k].g=BKHX;BKGROUPS.length=0;BKGROUPS.push(...base,...Object.keys(BKH),BKHX);}
@@ -49,10 +51,10 @@ EXTTABS['ブロック']=(f=>function(){// 大型ブロックには、ここに�
 // 棚の置き場所を、使い道に合わせる：車台の幅いっぱいの前の形（顔や舳先）は「正面操縦席」、前に付く小物は「バンパー」、後ろに付く小物は「後部」
 {const but=(h,at,ok)=>{const O=[],r=h.replace(new RegExp('<button class="it"[^>]*data-'+at+'="([^"]*)"[\\s\\S]*?<\\/button>','g'),(m,k)=>ok(k)?(O.push(m),''):m);return[r,O.join('')];},E=EXTTABS,_b=E['ボンネット'],_o=E['小物'],_f=E['正面操縦席'],_n=E['バンパー'],_r=E['後部'];
   E['ボンネット']=function(){return but(_b.apply(this,arguments),'bon',bmFull)[0];};E['正面操縦席']=function(){return _f.apply(this,arguments)+SEP('車体の前の形（車台の幅いっぱい）')+but(_b(),'bon',k=>!k||bmFull(k))[1].replace(/>なし</,'>前の形を外す<');};
-  const fr=k=>k==='lights'||k==='glacis',re=k=>k==='grille'||k==='ant';E['小物']=function(){return but(_o.apply(this,arguments),'acc',k=>fr(k)||re(k))[0];};
+  const fr=k=>k==='glacis',re=k=>k==='grille';E['小物']=function(){return but(_o.apply(this,arguments),'acc',k=>fr(k)||re(k))[0];};
   E['バンパー']=function(){return _n.apply(this,arguments)+SEP('前に付く小物')+but(_o(),'acc',fr)[1];};E['後部']=function(){return _r.apply(this,arguments)+SEP('後ろに付く小物')+but(_o(),'acc',re)[1];};}
 /* ---- 塗装：貼った部品も、並んでいる分類と同じ場所として塗る（作者の指示 2026-12-26「正面のパーツとして配置されているのに扱いが正面パーツとは違うものを修整」）。前は、正面に貼った顔やバンパーも全部「ブロック」で、「前後」を塗っても色が変わらなかった ----
-   正面・ボンネット・バンパー・後部＝「前後」、胴体・板・屋根・窓＝「外壁・車台」、灯り＝「装甲・灯り・装置」、鏡や旗＝「取り付け」、荷物＝「積荷」。箱などの元の形とエンジンまわりは「ブロック」のまま。1つずつ塗る「ブロック」の道具は、今までどおり、貼った物なら何でも塗れる */
+   正面・ボンネット・バンパー・後部＝「前後」、胴体・板・屋根・窓＝「外壁・車台」、灯り・鏡・旗・吸気や排気＝「取り付け」、荷物＝「積荷」。箱などの元の形と電池は「ブロック」のまま。1つずつ塗る「ブロック」の道具は、今までどおり、貼った物なら何でも塗れる */
 const PCBK={'正面操縦席':'ends','ボンネット':'ends','バンパー':'ends','後部':'ends','胴体':'wall','車体の板':'wall','屋根':'wall','窓':'wall','壁の装甲':'ap','付属品':'at','積荷':'cargo'},pcatBk=B=>PCBK[bkHome(B)]||'bk';
 const pcatBks=t=>(CFG.bk||[]).filter(B=>B&&pcatBk(B)===t);
 {const _a=pcatAll;pcatAll=function(t,v){let n=t==='bk'?0:_a.apply(this,arguments);if(t!=='face')for(const B of pcatBks(t)){bkSetPaint(B,v);n++;}return n;};
