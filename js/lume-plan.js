@@ -17,6 +17,7 @@ const lhW=(a,b)=>{const t=LUM.e+Math.PI,c=Math.cos(t),s=Math.sin(t);return[a*c-b
 const lhL=(x,z)=>{const t=LUM.e+Math.PI,c=Math.cos(t),s=Math.sin(t);return[x*c+z*s,-x*s+z*c];};
 // 排熱部の当たり。m＝よけい
 function lhHit(x,z,m){if(!LUM.c)return false;const q=lhL(x-LUM.c.x,z-LUM.c.z),a=q[0],b=q[1];m=m||0;if(a<760||a>1010||Math.abs(b)>500)return false;
+  if(Math.abs(a-LHD.A)<13+m){const B=LHD.B-40,t=(b+B)/(2*B/16),i=clamp(Math.round(t),0,16);if(Math.abs(b+B-i*2*B/16)<4.4+m)return true;}/* 高架の送り管の脚（js/lume-heat.js と同じ並び） */
   for(const k of LHB){const da=a-k[1],db=b-k[2];if(k[0]==='shaft'?Math.hypot(da,db)<k[3]/2+m:Math.abs(da)<k[3]/2+m&&Math.abs(db)<k[4]/2+m)return true;}return false;}
 // 岩を置かない所：外を回る道のわきと、排熱部の中
 function lhKeep(x,z,r){if(!LUM.c)return false;const X=x-LUM.c.x,Z=z-LUM.c.z,d=Math.hypot(X,Z);if(d>1250||d<700)return false;if(lhHit(x,z,r+10))return true;for(const q of lhRoads())for(let i=0;i+1<q.p.length;i++){const a=q.p[i],b=q.p[i+1],ux=b[0]-a[0],uz=b[1]-a[1],t=clamp(((X-a[0])*ux+(Z-a[1])*uz)/(ux*ux+uz*uz||1),0,1);if(Math.hypot(X-a[0]-ux*t,Z-a[1]-uz*t)<r+16)return true;}return false;}
