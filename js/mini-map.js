@@ -38,7 +38,7 @@ function mmNear(){const c=document.getElementById('minimap');if(!c)return;const 
   const X=x=>S/2+(x-vx)*k,mk=(p,cl,nm)=>{let x=X(p.x),z=S/2+(p.z-vz)*k;const e=6*f,m=e+3;if(x>m&&x<S-m&&z>m&&z<S-m){g.fillStyle=cl;g.strokeStyle='#1c130d';g.lineWidth=1.4*f;g.beginPath();g.rect(x-e*.8,z-e*.8,e*1.6,e*1.6);g.fill();g.stroke();
       if(nm){g.font=`700 ${12*f}px "Hiragino Sans","Noto Sans JP",sans-serif`;const t=g.measureText(nm).width,tx=clamp(x-t/2,3,S-t-3),ty=z>S/2?z-e-3*f:z+e+12*f;g.lineJoin='round';g.lineWidth=3*f;g.strokeStyle='rgba(30,22,16,.9)';g.strokeText(nm,tx,ty);g.fillStyle='#f1e6d4';g.fillText(nm,tx,ty);}return;}
     const a=Math.atan2(p.z-vz,p.x-vx),q=(S/2-m)/Math.max(Math.abs(Math.cos(a)),Math.abs(Math.sin(a)));x=S/2+Math.cos(a)*q;z=S/2+Math.sin(a)*q;g.save();g.translate(x,z);g.rotate(a);g.beginPath();g.moveTo(e*1.1,0);g.lineTo(-e*.8,e);g.lineTo(-e*.8,-e);g.closePath();g.fillStyle=cl;g.strokeStyle='#1c130d';g.lineWidth=1.6*f;g.stroke();g.fill();g.restore();};
-  let C=null,cd=1e9;for(const p of MAP.cities){const d=Math.hypot(p.x-vx,p.z-vz);if(d<cd){cd=d;C=p;}}if(C&&!(R<200&&cd<C.r))mk(C,'#f0a24a',R>200?C.name:'');
+  let C=null,cd=1e9;for(const p of TOWNS()){const d=Math.hypot(p.x-vx,p.z-vz);if(d<cd){cd=d;C=p;}}if(C&&!(R<200&&cd<C.r))mk(C,'#f0a24a',R>200?C.name:'');
   for(const j of JOBST.active)if(j.to)mk(cityByName(j.to),'#7aff8a','');
   // 車両：実際の大きさの四角と、向きの矢印
   const[fx,fz]=fwdW(),[hl,hw]=vehHalf(),a=Math.atan2(fz,fx);g.save();g.translate(S/2,S/2);g.rotate(a);g.lineJoin='round';const bl=hl*k,bw=hw*k;if(bl>7*f){g.fillStyle='rgba(122,255,138,.4)';g.strokeStyle='#0a280e';g.lineWidth=3*f;g.strokeRect(-bl,-bw,bl*2,bw*2);g.fillRect(-bl,-bw,bl*2,bw*2);g.strokeStyle='#7aff8a';g.lineWidth=1.4*f;g.strokeRect(-bl,-bw,bl*2,bw*2);}

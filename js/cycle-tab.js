@@ -41,8 +41,7 @@ const cyIcFY=()=>effClear()+.35;
 const cyIcT=v=>[-v[2],v[1],v[0]];
 function cyTabIcon(a,k){const key=ybIc(a,k);let P=[];try{const [s,op]=k.split('.'),mod={};
     if(a==='face'&&op)mod.cyfr=op;if(a==='eng'&&op||a==='g_eng')mod.engines=[{t:op||k,i:1,j:0,r:0}];if(a==='ac')mod.cyac=[k];if(a==='frame'&&s!=='std')mod.cybd=s;
-    const S=cyStdParts(mod),A=a==='g_frame'?['frame']:a==='g_fork'?['fork','ffen','whf','bar']:a==='g_arm'?['arm','whr']:a==='g_eng'?['eng']:a==='all'?Object.keys(S).filter(x=>x!=='_ac'):a==='ac'?({gaiter:['fork'],hguard:['bar'],lguard:['face'],skid:['_ac'],fog:['fork'],troll:['fork']}[k]||[]):[a];
-    if(a==='ac'&&(k==='fog'||k==='troll')){/* 前の脚に付く小物は、付ける前と比べて、増えた物だけを描く */const id=p=>p.faces.length+p.faces[0].v[0].map(v=>v.toFixed(3)).join(),B=new Set(cyStdParts({}).fork.map(id));S.fork=S.fork.filter(p=>!B.has(id(p)));}
+    const S=cyStdParts(mod),A=a==='g_frame'?['frame']:a==='g_fork'?['fork','ffen','whf','bar']:a==='g_arm'?['arm','whr']:a==='g_eng'?['eng']:a==='all'?Object.keys(S).filter(x=>x!=='_ac'):a==='ac'?[...({gaiter:['fork'],hguard:['bar'],lguard:['face']}[k]||[]),'a_'+k]:[a];
     for(const x of A){if(/^wh/.test(x)){const q=(S[x]||[])[0];if(q)for(const p of cyHubS(cySymm(tireParts('military',.41,.18)),.09))P.push(cyCopy([p],M4.tr(...q.wq))[0]);if(q)P.push(...cyCopy(cyDiscs([],.41,.09)||[],M4.tr(...q.wq)));}else P.push(...(S[x]||[]));}
     THUMB[key]=P.length?thumbFromParts(P.map(p=>{const q=ybTurn(p,cyIcT);if(p.sm)for(const f of q.faces)f.ns=1;/* なめらかな面は、面ごとの線を引かない */return q;}),0,0,0):'data:,';}catch(e){console.error(e);THUMB[key]='data:,';}}
 {const _i=cyIllIcon;cyIllIcon=function(a,k){return/^(g_|ac$|frame$)/.test(a)||/^std/.test(k)?cyTabIcon(a,k):_i.apply(this,arguments);};}

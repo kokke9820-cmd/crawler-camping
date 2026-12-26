@@ -391,8 +391,8 @@ function ybMount(d,VM,S,q,Y){if(q.mnt==='fork'){const [hx,hy]=cyHead(q),B=M4.mul
 const YBJ=new Map();
 function ybMain(it,at,out,back){const q=cyFork(),R=q?q.R:cyBd()?YBR:.45,b0=cyBase(),A=Object.keys(CYSL).filter(a=>!/^wh|^bar/.test(a)),P=ybPick('main',A,{R},k=>({pil:ybPil(),g:.16,at,tub:k===b0&&cySrc('eng')!==b0})),mx=cyMixed();
   if(mx){const K=cyKit(P,at),std=(a,f)=>{if(cySrc(a)!=='std')return;const i=P.length;f();for(let k=i;k<P.length;k++)P[k].sl=P[k].sl||a;},k=cyOpt('cyst');
-    std('tank',()=>{cyTank(K,cyOpt('cytk'));if(cyAc('tbag'))cyTankBag(K,cyOpt('cytk'));});std('seat',()=>cySeat(K,k,back||cySrc('tail')!=='std','seat'));std('cov',()=>cySeat(K,k,back,'cov'));if(!back)std('tail',()=>cyTailLamp(K,k));
-    if(b0!=='std')std('peg',()=>cyPegStd(K,effClear()+.05-FY,.55));if(!back)cyLuggage(K,false);if(!q){const i=P.length;cyBarDet(cyKit(P,v=>at([-v[0],v[1],v[2]])));for(let k=i;k<P.length;k++)P[k].sl='bar';}cyFxParts(P);
+    std('tank',()=>{cyTank(K,cyOpt('cytk'));if(cyAc('tbag')){const n=P.length;cyTankBag(K,cyOpt('cytk'));cyTg(P,n,'tbag');}});std('seat',()=>cySeat(K,k,back||cySrc('tail')!=='std','seat'));std('cov',()=>cySeat(K,k,back,'cov'));if(!back)std('tail',()=>cyTailLamp(K,k));
+    if(b0!=='std')std('peg',()=>cyPegStd(K,effClear()+.05-FY,.55));if(!back)cyLuggage(K,false);if(!q){const i=P.length;cyBarDet(cyKit(P,v=>at([-v[0],v[1],v[2]])));for(let k=i;k<P.length;k++)P[k].sl=P[k].sl||'bar';}cyFxParts(P);
     // 軸の管と、後ろの腕の付け根の管（部品がどれも、ここへつながる）
     const hb=cyHb(),r=tirePts().find(t=>t.mnt==='arm'),i=P.length;if(q)K.tube([hb,.22,0],[hb,.58,0],.048,YBC.D2,14);if(r){const pv=ybPv(r),b=L/2-pv[0]*FRONT,y=pv[1]-FY,g=r.w/2+.04;K.tube([b,y,-g],[b,y,g],.045,YBC.D2,14);}for(let k=i;k<P.length;k++)P[k].nt=1;
     // つなぎの棒（同じ組み合わせなら、前に調べた物を使う）

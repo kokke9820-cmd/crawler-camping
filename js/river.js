@@ -39,7 +39,7 @@ function rvFallAt(r,x,z){const P=RVST.B[r[0]],p=P[r[2]];if(!p.f)return null;cons
 function rvSink(x,z,h){const L=rvQ(x,z);if(!L)return h;for(const r of L){const P=RVST.B[r[0]],p=P[r[2]];if(!p.f)continue;const s=p.s+(P[r[2]+1].s-p.s)*r[3];for(const f of p.f)if(s>=f.s0+(f.j0?0:5)&&s<f.s1-(f.j1?0:5)&&r[1]<f.hw+rvFW(f)-6)return Math.min(h-2.6,s<f.s-7||s>f.s+4+f.k*7?h-2.6:Math.max(h-f.H-1.5,f.u-7));}return h;}
 const rvFW=f=>17+f.k*6; // 滝の岩を作る、岸からの幅
 // いちばん近い所：枝ごとに [枝, 距離, 番号, 端数]（なければ null）
-const RVQ=[[0,0,0,0],[1,0,0,0],[2,0,0,0],[3,0,0,0]],RVE=[];
+const RVQ=[[0,0,0,0],[1,0,0,0],[2,0,0,0],[3,0,0,0],[4,0,0,0],[5,0,0,0]],RVE=[];
 function rvQ(x,z){if(!RVST.B&&!rvInit())return null;const L=RVST.C.get(Math.floor(x/RVCEL)*4096+Math.floor(z/RVCEL));if(!L)return null;RVE.length=0;
   for(let b=0;b<RVST.B.length;b++){const P=RVST.B[b];let m=1e18,j=-1;for(const e of L){if(e[0]!==b)continue;for(let i=e[1];;i+=3){if(i>e[2])i=e[2];const p=P[i],q=(p.x-x)*(p.x-x)+(p.z-z)*(p.z-z);if(q<m){m=q;j=i;}if(i>=e[2])break;}}if(j<0)continue;
     let d=1e9,k=0,t=0;for(let i=Math.max(0,j-4);i<Math.min(P.length-1,j+4);i++){const a=P[i],c=P[i+1],u=c.x-a.x,v=c.z-a.z,f=clamp(((x-a.x)*u+(z-a.z)*v)/(u*u+v*v||1),0,1),e=Math.hypot(x-a.x-u*f,z-a.z-v*f);if(e<d){d=e;k=i;t=f;}}
@@ -96,8 +96,8 @@ function rvFords(){if(!RVST.B&&!rvInit())return[];return RVST.FL||(RVST.FL=['A',
 /* ---------- 形 ---------- */
 const RVN=60; // 1つの区画の点の数（約480m）
 // 水面の帯。vTx.x＝流れにそった長さ＋100、vTx.y＝横の位置（game.js の riverCol が、流れる水として描く）、kind＝.49 静か〜.42 白い急流
-function rvWaterMesh(b,k){const P=RVST.B[b],i0=k*RVN,i1=Math.min(P.length-1,i0+RVN),T=[],OF=[-1,-.55,0,.55,1],dn=-.06*b;
-  const V=(i,o)=>{const p=P[i],w=p.hw+1.8,x=p.x-p.tz*o*w,z=p.z+p.tx*o*w,lk=smooth01((i-P.length+46)/42)/* 湖の色へなじませる */,c=[Math.max(p.fd*.85,smooth01((Math.abs(o)-.45)/.55)),w/40,b>1?0:b?-lk:lk]/* 色ではなく、浅さ・幅・湖へのなじみ（色は game.js の riverCol が作る） */,sl=Math.max(p.sl,.02)/* 平らでも、流れの向きを面の向きに残す */,l=Math.hypot(sl,1),q=0;if(b>1&&c[0]>0){const L=rvQ(x,z);if(L)for(const r of L)if(r[0]!==b&&r[0]>1)c[0]*=1-smooth01((rvP(r,'hw')+1-r[1])/7);}/* 2本の水が重なる所は、浅い岸の色を出さない */return[x+p.tx*q*1.1,p.w+dn+q*.5+(b?0:.3*smooth01((i-P.length+16)/8))-(P.length-1-i<[1,1,2][Math.round((Math.abs(o)-.1)*2)]?.9:0)/* 湖へ舌の形で消える */,z+p.tz*q*1.1,p.tx*sl/l,1/l,p.tz*sl/l,c[0],c[1],c[2],.49-.07*p.rp,p.L+100,.24+o*.08];};
+function rvWaterMesh(b,k){const P=RVST.B[b],i0=k*RVN,i1=Math.min(P.length-1,i0+RVN),T=[],OF=[-1,-.55,0,.55,1],dn=b===3||b===4?-.12:b===2?-.3:-.06*b;/* 囲む水路（3・4）を、出入りの流れより上に敷く */
+  const V=(i,o)=>{const p=P[i],w=p.hw+1.8,x=p.x-p.tz*o*w,z=p.z+p.tx*o*w,lk=smooth01((i-P.length+46)/42)/* 湖の色へなじませる */,c=[Math.max(p.fd*.85,smooth01((Math.abs(o)-.45)/.55)),w/40,b>1?0:b?-lk:lk]/* 色ではなく、浅さ・幅・湖へのなじみ（色は game.js の riverCol が作る） */,sl=Math.max(p.sl,.02)/* 平らでも、流れの向きを面の向きに残す */,l=Math.hypot(sl,1),q=0;let dy=0;if(b>1){const L=rvQ(x,z),io=b===2||b===5;if(L)for(const r of L)if(r[0]!==b&&r[0]>1){const e=rvP(r,'hw')-r[1];c[0]*=1-smooth01((e+(io?6:4))/7);if(io)dy=Math.max(dy,1.1*smooth01((e-1)/4));}}/* 2本の水が重なる所は、浅い岸の色を出さず、出入りの流れを囲む水路の下へもぐらせる（波で上に出て、つぎ目が見えた） */return[x+p.tx*q*1.1,p.w+dn-dy+q*.5+(b?0:.3*smooth01((i-P.length+16)/8))-(P.length-1-i<[1,1,2][Math.round((Math.abs(o)-.1)*2)]?.9:0)/* 湖へ舌の形で消える */,z+p.tz*q*1.1,p.tx*sl/l,1/l,p.tz*sl/l,c[0],c[1],c[2],.49-.07*p.rp,p.L+100,.24+o*.08];};
   for(let i=i0;i<i1;i++)if(P[i].fw)rvFallWater(P,P[i].fw,T);for(let i=i0;i<i1;i++)if(!P[i].fz)for(let j=0;j<4;j++){const a=V(i,OF[j]),c=V(i,OF[j+1]),d=V(i+1,OF[j+1]),e=V(i+1,OF[j]);T.push(a,d,c,a,e,d);}
   const f={n:[0,1,0],c:[90,130,130],s:1,fc:[P[i0].x,P[i0].w,P[i0].z],rv:T,v:[]};return{faces:[f],cx:f.fc[0],cy:f.fc[1],cz:f.fc[2]};}
 // 川の線にそった長さ s・横の位置 o の [x, z, 流れの向きx, 流れの向きz, 川の半分の幅, 番号, 端数]

@@ -1,8 +1,8 @@
 'use strict';
 /* ==== 野生の生物（作者の指示 2026-12-26「これで実装しても進めてください」。形・生息地・採れる物の決まりは 決まり/旅と仕事と乗組員と音.md の「野生の生物12種類」） ====
-   形は作者が了承した3Dを部位ごとに分けて軽くした img/wild/名札.bin（道具は voxel-tools\wild_life\game12）。近くに出すと決まってから読む。
+   形は作者が了承した3Dを部位ごとに分けて軽くした img/wild/名札.bin と、細かい凹凸・色を写した絵 名札_c.webp・名札_n.webp（道具は voxel-tools\wild_life\game12）。近くに出すと決まってから読む。
    ・関節：脚は付け根の左右と2か所の曲げで足先を地面に留める。腕は肩・ひじ・手首・刃（指）の角度
-   ・描き方：胴は1つの形、脚と腕は動きのコマ（歩く・食べる・襲う・倒れる）を先に作っておき、1頭を2回で描く。点は番号で共有する（コマが多くても軽い）
+   ・描き方：近く用と遠く用の形を画面での大きさで替え、部位ごとの向きをGPUに渡して1頭を1回で描く。影は遠く用の形
    ・狩り・残骸・札は js/hunt.js の仕組みに乗る。HUK に足し、動きだけ wldStep に替える。中の座標：x＝前、y＝上、z＝右、m */
 /* 1種類：n 名前・meat 肉(食)・kara 甲殻(t)・rare レアメタル(t)・hp 場所ごとの耐久・mm 殻の厚さ・walk run 速さ(m/s)・num 群れ・see 気づく距離・A 歩幅の半分(m)・sd 横歩きなら1・md 気性（dig 砂へ逃げる・run 走って逃げる・wat 水へ逃げる・atk 襲う・gd 近づきすぎるか撃つと怒る・amb 砂にひそんで待つ・sc 死骸に集まる・gi 気にせず歩く）・hide ひそむ深さ・lv 足を1本ずつ地面に置いて描く（大きい物）・sat 色の強さ・B cl 体の箱（倍率の前）・base 形の元・sc 大きさ・pal 白青なら1・cap 1つの領域にいる数
    atk：d 威力・p 貫く力(mm)・r 届く距離(m)・t 1回の秒数 */
@@ -23,7 +23,7 @@ const WLDK={
  sokonushi_m:{n:'ソコヌシのオス',base:'sokonushi',sc:1.5,lv:1,gi:1,meat:6000,kara:11,rare:.8,hp:8000,mm:55,walk:1.8,run:3.4,num:[1,1],see:0,A:13,md:'gi',cap:1,rate:.3,far:2600,lost:1900,B:[14,13,56],cl:36},
  sokonushi_c:{n:'ソコヌシの子ども',base:'sokonushi',sc:.5,lv:1,gi:1,meat:400,kara:1,rare:.08,hp:500,mm:12,walk:1.8,run:3.6,num:[1,1],see:0,A:4.6,md:'gi',cap:1,rate:.5,far:1400,lost:1900,B:[14,13,56],cl:36},
  kamaashi_w:{n:'白青のカマアシ',base:'kamaashi',sc:3,pal:1,meat:160,kara:2.2,rare:.12,hp:420,mm:22,walk:2.6,run:15,num:[1,1],see:140,A:1.5,md:'atk',cap:4,rate:2.2,atk:{d:24,p:75,r:7,t:1.5}}};
-const WILD={D:{},st:{},q:null,at:{}};
+const WILD={D:{},G:{},st:{},q:null,at:{}};
 /* ---- 領域（番号は地図の A1〜F7）。湖・街の中・山は huOk が先に外す ---- */
 const WLDR={B:[[300,352,'B1'],[352,25,'B2'],[25,112,'B3'],[112,188,'B4'],[188,300,'B5']],
  C:[[262,306,'C1'],[306,340,'C2'],[340,28,'C3'],[28,60,'C5'],[60,108,'C6'],[108,140,'C7'],[140,187,'C8'],[187,218,'C9'],[218,262,'C10']],
@@ -51,9 +51,13 @@ const wldNt=()=>{const h=hour();return h<4.5||h>20.5?1:h<6.5?(6.5-h)/2:h>18.5?(h
 /* ---- 数の増減：狩ると領域ごとに減り、1日に5%ずつ戻る（ECO に覚える） ---- */
 const WLDG=.05;
 function wldPop(q,k,sub){const P=(ECO=ECO||{v:1}).wl=ECO.wl||{},i=q+':'+k,o=P[i],n=dayNow();let v=o?Math.min(1,o[0]+Math.max(0,n-o[1])*WLDG):1;if(sub){v=Math.max(0,v-sub/WLDK[k].cap);P[i]=[Math.round(v*1000)/1000,Math.round(n*100)/100];}else if(o&&v>=1)delete P[i];return v;}
-/* ---- 読む ---- */
-function wldLoad(k){const b=WLDK[k].base||k;if(WILD.D[b])return WILD.D[b]===1?null:WILD.D[b];WILD.D[b]=1;fetch(`img/wild/${b}.bin?v=2`).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer();}).then(B=>{const n=new Uint32Array(B,0,1)[0],H=JSON.parse(new TextDecoder().decode(new Uint8Array(B,4,n)));let o=4+n;
-  const P=new Int16Array(B,o,H.nv*3);o+=H.nv*6;const I=new Uint16Array(B.slice(o,o+H.ni*2));o+=H.ni*2;H.I=I;H.N=new Int8Array(B,o,H.nv*3);o+=H.nv*3;H.C=new Uint8Array(B,o,H.nv*3);H.P=Float32Array.from(P,v=>v/32767*H.R);WILD.D[b]=H;}).catch(()=>{setTimeout(()=>{delete WILD.D[b];},20000);});return null;}
+/* ---- 読む ----
+   形は2つ：近く用（約1〜3万面。色と凹凸の絵を貼る）と、遠く用（その約8分の1。点に色）。絵は、作者が了承した元の細かい形（33万〜69万面）から凹凸・すき間の暗さ・つやを写し、粒・横すじ・毛穴・ひび・すれを描き足した物（作者の指示 2026-12-26「軽量化する前よりさらに細かく、なおかつ軽いまま」）。
+   関節はGPUで動かすので、動きのコマごとに形を持たない（持つのは部位ごとの向きだけ） */
+const WLDVER=3;
+function wldLoad(k){const b=WLDK[k].base||k;if(WILD.D[b])return WILD.D[b]===1?null:WILD.D[b];WILD.D[b]=1;const g=(u,f)=>fetch(`img/wild/${b}${u}?v=${WLDVER}`).then(r=>{if(!r.ok)throw 0;return r[f]();}),im=B=>createImageBitmap(B,{premultiplyAlpha:'none',colorSpaceConversion:'none'});
+ Promise.all([g('.bin','arrayBuffer'),g('_c.webp','blob').then(im),g('_n.webp','blob').then(im).then(M=>{const n=M.width/2;return Promise.all([0,1,2,3].map(i=>createImageBitmap(M,(i&1)*n,(i>>1)*n,n,n))).then(L=>{M.close();return L;});})]).then(([B,c,n])=>{const h=new Uint32Array(B,0,1)[0],H=JSON.parse(new TextDecoder().decode(new Uint8Array(B,4,h)));let o=4+h;const t=(T,c)=>{const a=new T(B,o,c);o+=(a.byteLength+3)&~3;return a;};
+  H.near={p:t(Int16Array,H.nv*3),u:t(Uint16Array,H.nv*2),b:t(Uint8Array,H.nv),f:t(Uint16Array,H.ni)};H.far={p:t(Int16Array,H.fv*3),n:t(Int8Array,H.fv*3),c:t(Uint8Array,H.fv*3),b:t(Uint8Array,H.fv),f:t(Uint16Array,H.fi)};H.im=[c,...n];WILD.D[b]=H;}).catch(()=>{setTimeout(()=>{delete WILD.D[b];},20000);});return null;}
 /* ---- 姿勢 ---- */
 const wldV=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],wldX=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],wldAp=(m,p)=>[m[0]*p[0]+m[4]*p[1]+m[8]*p[2]+m[12],m[1]*p[0]+m[5]*p[1]+m[9]*p[2]+m[13],m[2]*p[0]+m[6]*p[1]+m[10]*p[2]+m[14]];
 const wldRo=(p,a,t)=>M4.mul(M4.tr(p[0],p[1],p[2]),M4.mul(axisRot(a,t),M4.tr(-p[0],-p[1],-p[2])));
@@ -84,34 +88,78 @@ function wldPose(H,k,set,i){const b=WLDK[k].base||k,K=WLDK[k],P=WLDP[b],m=H.nm.m
  for(const c of['R','L']){const a=H.J['arm'+c],s=c==='R'?1:-1;if(!a)continue;let o={};if(set==='walk'){o=Object.assign({},P.run);o.sp+=2.5*Math.sin(t*Math.PI*4+(s>0?0:1.6));}else if(set==='feed')o=wldLerp(P.feed,(t+(s>0?0:.5))%1);else if(set==='atk')o=wldLerp(P.atk,clamp(t*1.12-(s>0?0:.12),0,1));else{const e=smooth(t);o={};for(const q in P.die)o[q]=P.die[q]*e;}put('arm'+c,wldArm(a,s,o));}
  for(const c of['R','L']){const j=H.J['fin'+c];if(j)m[H.nm.indexOf('fin'+c)]=wldRo(j[0],[0,1,0],(c==='R'?1:-1)*(set==='walk'?.22*Math.sin(t*Math.PI*2):.05*Math.sin(t*Math.PI*2)));}
  return{m,dy};}
-/* ---- コマを作る（少しずつ） ---- */
-function wldVAO(D,ib){const v=mkVAO(PM,LAY_MAIN,STRIDE);gl.bindBuffer(gl.ARRAY_BUFFER,v.buf);gl.bufferData(gl.ARRAY_BUFFER,D,gl.STATIC_DRAW);gl.bindVertexArray(v.vao);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bindVertexArray(null);return v;}
-function*wldMake(k,H){const K=WLDK[k],sc=K.sc||1;if(!H.nm){H.nm=H.pt.map(p=>p[0]);const b=H.pt[0];let y=1e9;for(let i=0;i<b[2];i++)y=Math.min(y,H.P[i*3+1]);H.belly=Math.max(.01,y);}
- const col=new Float32Array(H.nv*3);for(let i=0;i<H.nv;i++){let r=H.C[i*3]/255,g=H.C[i*3+1]/255,b=H.C[i*3+2]/255;if(K.pal){const l=clamp((r*.35+g*.45+b*.2)*1.5+.12,0,1),q=clamp(r-b,0,1);r=.56+.44*l-.06*q;g=.7+.3*l;b=.86+.14*l;const d=l<.3?l/.3:1;r*=.35+.65*d;g*=.4+.6*d;b*=.5+.5*d;}else{/* 荒野の光と霞で色がくすむ分を、先に足す */const l=(r+g+b)/3,q=K.sat||1.15;[r,g,b]=[r,g,b].map(v=>clamp((l+(v-l)*q)*1.15,0,1));}col[i*3]=r;col[i*3+1]=g;col[i*3+2]=b;}
- const S={k,set:{},n0:H.pt[0][4],n:H.ni-H.pt[0][4],use:performance.now()},v0=H.pt[0][2],nl=H.nv-v0,mk=I=>{const b=gl.createBuffer();gl.bindVertexArray(null);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,b);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,I,gl.STATIC_DRAW);return b;};S.ib=[mk(H.I.slice(0,S.n0)),mk(Uint16Array.from(H.I.subarray(S.n0),v=>v-v0))];
- const wr=(D,o,p,n,i)=>{D[o]=p[0]*sc;D[o+1]=p[1]*sc;D[o+2]=p[2]*sc;D[o+3]=n[0];D[o+4]=n[1];D[o+5]=n[2];D[o+6]=col[i*3];D[o+7]=col[i*3+1];D[o+8]=col[i*3+2];};
- if(K.lv){const D=new Float32Array(H.nv*STRIDE);for(let i=0;i<H.nv;i++)wr(D,i*STRIDE,H.P.subarray(i*3,i*3+3),[H.N[i*3]/127,H.N[i*3+1]/127,H.N[i*3+2]/127],i);S.ib.forEach(b=>gl.deleteBuffer(b));S.ib=[mk(H.I)];S.B=wldVAO(D,S.ib[0]);return S;}
- {const D=new Float32Array(v0*STRIDE);for(let i=0;i<v0;i++)wr(D,i*STRIDE,H.P.subarray(i*3,i*3+3),[H.N[i*3]/127,H.N[i*3+1]/127,H.N[i*3+2]/127],i);S.B=wldVAO(D,S.ib[0]);}yield;
- const D=new Float32Array(nl*STRIDE);for(const s of K.atk?['walk','feed','die','atk']:['walk','feed','die']){const L=[];for(let f=0;f<WLDF[s];f++){const Q=wldPose(H,k,s,f);
-   for(let q=1;q<H.pt.length;q++){const[,o,n]=H.pt[q],M=Q.m[q]||MODEL_ID;for(let i=o;i<o+n;i++){const x=H.P[i*3],y=H.P[i*3+1],z=H.P[i*3+2],a=H.N[i*3]/127,b=H.N[i*3+1]/127,c=H.N[i*3+2]/127;wr(D,(i-v0)*STRIDE,[M[0]*x+M[4]*y+M[8]*z+M[12],M[1]*x+M[5]*y+M[9]*z+M[13],M[2]*x+M[6]*y+M[10]*z+M[14]],[M[0]*a+M[4]*b+M[8]*c,M[1]*a+M[5]*b+M[9]*c,M[2]*a+M[6]*b+M[10]*c],i);}}
-   L.push({v:wldVAO(D,S.ib[1]),dy:Q.dy*sc});yield;}S.set[s]=L;}
+/* ---- 描き方（シェーダー） ---- */
+const VS_WLD=`#version 300 es
+in vec3 aPos;in vec3 aNor;in vec3 aCol;in vec2 aUv;in float aB;uniform vec4 uBo[156];uniform mat4 uVP,uModel;uniform float uR,uSc,uTx;
+out vec3 vWorld,vCol,vNor,vLoc;out vec2 vUv;flat out vec3 vA,vB,vC;flat out float vMi;
+void main(){int b=int(aB+.5);vMi=b>127?-1.:1.;b=(b&127)*3;vec4 p=vec4(aPos*uR,1.),r0=uBo[b],r1=uBo[b+1],r2=uBo[b+2];vLoc=p.xyz*uSc;vec4 w=uModel*vec4(vec3(dot(r0,p),dot(r1,p),dot(r2,p))*uSc,1.);
+ mat3 M=mat3(uModel)*transpose(mat3(r0.xyz,r1.xyz,r2.xyz));vA=M[0];vB=M[1];vC=M[2];vNor=uTx>.5?vec3(0.,1.,0.):M*aNor;vCol=aCol;vUv=aUv;vWorld=w.xyz;gl_Position=uVP*w;}`;
+const FS_WLD=`#version 300 es
+precision highp float;precision highp sampler2DArray;in vec3 vWorld,vCol,vNor,vLoc;in vec2 vUv;flat in vec3 vA,vB,vC;flat in float vMi;
+uniform vec3 uLight,uFog,uEye,uLD;uniform float uFogOn,uNight,uAlpha,uLand,uQ,uTx,uSat,uPal,uFlat,uDet;uniform vec4 uTint;uniform vec2 uFogD;uniform sampler2D uCT;uniform sampler2DArray uNT;
+${GL_LAND.slice(0,GL_LAND.indexOf('// 上から見た高さの絵で'))}
+out vec4 o;
+void main(){if(uFlat>.5){o=vec4(uTint.rgb,uAlpha);return;}
+ vec3 a=vCol,n;float gl=.25;
+ if(uTx>.5){a=texture(uCT,vUv).rgb;vec3 t=vec3(texture(uNT,vec3(vUv,0.)).r,texture(uNT,vec3(vUv,1.)).r,texture(uNT,vec3(vUv,2.)).r)*2.-1.;gl=texture(uNT,vec3(vUv,3.)).r;
+  // すぐ近くで見たときの、さらに細かいざらつき（くり返しの模様。遠いと自然に消える）
+  if(uDet>0.){vec4 d=texture(uN1,vUv*uDet)-.5,e=texture(uN1,vUv*uDet*.31+.4)-.5;float k=1.-smoothstep(.8,.97,gl);t+=(d.rgb*.55+e.gra*.45)*k;a*=1.+(d.a*.5+e.r*.4)*k;}
+  t=t.yzx;t.z*=vMi;n=normalize(vA*t.x+vB*t.y+vC*t.z);}
+ else n=normalize(vNor);
+ if(uPal>.5){float l=clamp((a.r*.35+a.g*.45+a.b*.2)*1.5+.12,0.,1.),q=clamp(a.r-a.b,0.,1.),d=min(1.,l/.3);/* 荒野の赤い光でくすむ分、青を先に足す */a=vec3(.54+.50*l-.06*q,.82+.38*l,1.18+.22*l)*vec3(.35+.65*d,.4+.6*d,.5+.5*d);}
+ else{float l=(a.r+a.g+a.b)/3.;a=clamp((l+(a-l)*uSat)*1.15,0.,1.);}
+ vec3 c,V=normalize(uEye-vWorld);
+ if(uLand>1.5){float nl=max(0.,dot(n,uSun)),s=nl>.001?landSh(vWorld,n):0.,k=min(uCv,1.5),k1=min(k,1.),dn=.5-.5*n.y,lo=1.-smoothstep(0.,6.,max(vWorld.y,0.)),sd=dot(n.xz,normalize(uSun.xz+vec2(1e-4)));
+  vec3 am=uAmb*(.98+.34*n.y)+vec3(uTn[7].z),sky=uAmb*mix(vec3(.80,.80,.84),vec3(1.10,1.07,1.02),clamp(.5+.42*sd+.38*n.y,0.,1.))*(1.-.22*lo*dn);am=mix(am,sky,k1)+uSC*vec3(.62,.40,.23)*(.30+.22*max(uSun.y,0.))*dn*(.25+.75*lo)*(.75+.25*sd)*k;
+  // 殻のつや：日の照り返しと、ふちに映る空
+  vec3 h=normalize(V+uSun);float sp=pow(max(dot(n,h),0.),mix(10.,110.,gl*gl))*gl*(.35+.9*gl)*s,fr=pow(1.-max(dot(n,V),0.),4.);
+  c=(a*(am+uSC*.82*nl*s)+uSC*sp*.75+uAmb*fr*gl*(.35+.4*max(n.y,0.)))*uLight*uTn[7].y;}
+ else{float nl=max(0.,dot(n,uLD));vec3 h=normalize(V+uLD);c=(a*(.5+.55*nl)+vec3(pow(max(dot(n,h),0.),mix(10.,110.,gl*gl))*gl*(.3+.7*gl)*.5))*uLight;}
+ if(uFogOn>1.5){float d=distance(vWorld,uEye)*(1.-0.8*clamp((vWorld.y-uEye.y+5.)/170.,0.,1.));float t=clamp((d-uFogD.x)/max(1.,uFogD.y),0.,1.);t=1.-(1.-t)*(1.-t);if(uFogOn>2.99&&t>0.985)discard;c=mix(c,uFog,t*min(1.,uFogOn-2.));}
+ else if(uFogOn>0.5){float d=distance(vWorld,uEye);c=mix(c,uFog,clamp((d-uFogD.x)/max(1.,uFogD.y),0.,.88));}
+ o=vec4(mix(c,uTint.rgb,uTint.a),uAlpha);}`;
+let PW=null;glPre(VS_WLD,FS_WLD,null,1);
+// 描き方の準備は裏で進める。まだなら、生き物は出さずに待つ
+function wldProg(){if(PW)return PW;const w=GLBGQ.findIndex(q=>q[1]===FS_WLD);if(w>0)GLBGQ.unshift(GLBGQ.splice(w,1)[0]);/* もう出番なので、裏の準備の順番を先頭にする */const p=GLPRE.get(humVs(VS_WLD,FS_WLD)+FS_WLD);if(!p||glWait(p))return null;PW=mkProg(VS_WLD,FS_WLD);ldSmp(PW);gl.uniform1i(PW.u.uCT,0);gl.uniform1i(PW.u.uNT,1);gl.useProgram(PM.p);return PW;}
+// 1コマに1回、光・霧・影を渡す
+function wldUse(){const P=PW,sky=WILD.sky;if(WILD.fr!==sky){WILD.fr=sky;setCommon1(P,sky);gl.uniform3fv(P.u.uLight,sky.light);gl.uniform1f(P.u.uFogOn,CURFOG);const L=LAND.M?2:0;if(L)ldUni(P,2);else gl.uniform1f(P.u.uLand,0);gl.uniform1f(P.u.uFlat,0);}gl.useProgram(P.p);return P.u;}
+/* ---- 形と絵をGPUへ（少しずつ） ---- */
+function wldVAO(I,L){const v={vao:gl.createVertexArray(),b:[],n:I.length};gl.bindVertexArray(v.vao);const mk=(t,D)=>{const b=gl.createBuffer();gl.bindBuffer(t,b);gl.bufferData(t,D,gl.STATIC_DRAW);v.b.push(b);};mk(gl.ELEMENT_ARRAY_BUFFER,I);for(const[k,n,D,ty,nz]of L){const a=PW.a[k];if(a==null||a<0)continue;mk(gl.ARRAY_BUFFER,D);gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,n,ty,nz,0,0);}gl.bindVertexArray(null);return v;}
+// 絵：色は RGBA、凹凸は「向き3枚＋つや」を1色ずつ重ねた物（色つきで持つより軽く、細かさも落ちない）
+function*wldGeo(b,H){const G={near:null,far:null,tx:[]},f=H.far,q=H.near,ex=gl.getExtension('EXT_texture_filter_anisotropic'),lv=Math.log2(H.N)+1|0,on=(u,t,x)=>{gl.activeTexture(gl.TEXTURE0+u);gl.bindTexture(t,x);},off=t=>{gl.bindTexture(t,null);gl.activeTexture(gl.TEXTURE0);},st=()=>{gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.pixelStorei(gl.UNPACK_ALIGNMENT,4);};
+ G.far=wldVAO(f.f,[['aPos',3,f.p,gl.SHORT,true],['aNor',3,f.n,gl.BYTE,true],['aCol',3,f.c,gl.UNSIGNED_BYTE,true],['aB',1,f.b,gl.UNSIGNED_BYTE,false]]);yield;G.near=wldVAO(q.f,[['aPos',3,q.p,gl.SHORT,true],['aUv',2,q.u,gl.UNSIGNED_SHORT,true],['aB',1,q.b,gl.UNSIGNED_BYTE,false]]);yield;
+ const T=[[gl.TEXTURE_2D,gl.createTexture()],[gl.TEXTURE_2D_ARRAY,gl.createTexture()]];G.tx=T.map(t=>t[1]);const pr=t=>{gl.texParameteri(t,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(t,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(t,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(t,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);if(ex)gl.texParameteri(t,ex.TEXTURE_MAX_ANISOTROPY_EXT,4);};
+ on(0,...T[0]);gl.texStorage2D(gl.TEXTURE_2D,lv,gl.RGBA8,H.N,H.N);pr(gl.TEXTURE_2D);st();gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,H.im[0]);gl.generateMipmap(gl.TEXTURE_2D);off(gl.TEXTURE_2D);yield 1;
+ on(1,...T[1]);gl.texStorage3D(gl.TEXTURE_2D_ARRAY,lv,gl.R8,H.N,H.N,4);pr(gl.TEXTURE_2D_ARRAY);off(gl.TEXTURE_2D_ARRAY);
+ for(let i=0;i<4;i++){on(1,...T[1]);st();gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,i,H.N,H.N,1,gl.RED,gl.UNSIGNED_BYTE,H.im[i+1]);off(gl.TEXTURE_2D_ARRAY);yield 1;}
+ on(1,...T[1]);gl.generateMipmap(gl.TEXTURE_2D_ARRAY);off(gl.TEXTURE_2D_ARRAY);yield 1;return G;}
+// 部位の向き（行列）を、12の数字ずつ並べる
+function wldPk(m){const o=new Float32Array(m.length*12);m.forEach((M,i)=>{M=M||MODEL_ID;for(let r=0;r<3;r++)for(let c=0;c<4;c++)o[i*12+r*4+c]=M[c*4+r];});return o;}
+function*wldMake(k,H){const K=WLDK[k],b=K.base||k,sc=K.sc||1;if(!WILD.G[b])WILD.G[b]=yield*wldGeo(b,H);const S={k,b,G:WILD.G[b],set:{},use:performance.now()};if(K.lv)return S;
+ for(const s of K.atk?['walk','feed','die','atk']:['walk','feed','die']){const L=[];for(let f=0;f<WLDF[s];f++){const Q=wldPose(H,k,s,f);L.push({m:wldPk(Q.m),dy:Q.dy*sc});yield;}S.set[s]=L;}
  return S;}
-function wldFree(k){const S=WILD.st[k];if(!S||S===1)return;const d=v=>{gl.deleteBuffer(v.buf);gl.deleteVertexArray(v.vao);};d(S.B);for(const s in S.set)S.set[s].forEach(f=>d(f.v));S.ib.forEach(b=>gl.deleteBuffer(b));delete WILD.st[k];}
+function wldFree(k){const S=WILD.st[k];if(!S||S===1)return;delete WILD.st[k];if(Object.values(WILD.st).some(q=>q&&q.b===S.b)||WILD.q&&(WLDK[WILD.q.k].base||WILD.q.k)===S.b)return;const G=S.G;for(const v of[G.near,G.far]){v.b.forEach(b=>gl.deleteBuffer(b));gl.deleteVertexArray(v.vao);}G.tx.forEach(t=>gl.deleteTexture(t));delete WILD.G[S.b];const D=WILD.D[S.b];if(D&&D.im)D.im.forEach(i=>i.close());delete WILD.D[S.b];/* 絵の元も捨てる。次に出るときは読み直す */}
 // 使えるなら形を返す。まだなら読み込み・コマ作りを進める。1回に約3msまで。形は出ている物のほかに2種類まで持ち、前の物から捨てる
-function wldReady(k){const S=WILD.st[k];if(S&&S!==1){S.use=performance.now();return S;}const H=wldLoad(k);if(!H)return null;if(WILD.q&&WILD.q.k!==k){wldPump();return null;}if(!WILD.q)WILD.q={k,g:wldMake(k,H)};return wldPump();}
+function wldReady(k){const S=WILD.st[k];if(S&&S!==1){S.use=performance.now();return S;}const H=wldLoad(k);if(!H||!wldProg())return null;if(WILD.q&&WILD.q.k!==k){wldPump();return null;}if(!WILD.q)WILD.q={k,g:wldMake(k,H)};return wldPump();}
 // 作りかけの形は、誰も呼ばなくなっても毎コマ少しずつ仕上げる（途中で止まると、ほかの種類がずっと出なくなる）
-function wldPump(){if(!WILD.q)return null;const k=WILD.q.k,t=performance.now();if(WILD.pt===t)return null;WILD.pt=t;while(performance.now()-t<3){const r=WILD.q.g.next();if(r.done){WILD.st[k]=r.value;WILD.q=null;const o=Object.keys(WILD.st).filter(q=>q!==k&&!HU.L.some(O=>O.an===q)).sort((a,b)=>WILD.st[a].use-WILD.st[b].use);while(o.length>2)wldFree(o.shift());return r.value;}}return null;}
+function wldPump(){if(!WILD.q)return null;const k=WILD.q.k,t=performance.now();if(WILD.pt===t)return null;WILD.pt=t;while(performance.now()-t<3){const r=WILD.q.g.next();if(r.value===1&&!r.done)break;/* 絵を送るのは1コマに1枚 */if(r.done){WILD.st[k]=r.value;WILD.q=null;const o=Object.keys(WILD.st).filter(q=>q!==k&&!HU.L.some(O=>O.an===q)).sort((a,b)=>WILD.st[a].use-WILD.st[b].use);while(o.length>2)wldFree(o.shift());return r.value;}}return null;}
 /* ---- 描く ---- */
-function wldDr(v,n,M){gl.uniformMatrix4fv(PM.u.uModel,false,M);gl.bindVertexArray(v.vao);gl.drawElements(gl.TRIANGLES,n,gl.UNSIGNED_SHORT,0);}
+const WLDB=new Float32Array(156*4);
+function wldDr(v,M){gl.uniformMatrix4fv(PW.u.uModel,false,M);gl.bindVertexArray(v.vao);gl.drawElements(gl.TRIANGLES,v.n,gl.UNSIGNED_SHORT,0);if(typeof PERF!=='undefined')WILD.tri=(WILD.tri||0)+v.n/3;}
+// 1頭ぶんの値を渡す。near＝1なら絵を貼る細かい形
+function wldSet(O,S,B,near){const u=wldUse(),K=O.K,H=WILD.D[S.b];gl.uniform4fv(u['uBo[0]'],B);gl.uniform1f(u.uR,H.R);gl.uniform1f(u.uSc,K.sc||1);gl.uniform1f(u.uSat,K.sat||1.15);gl.uniform1f(u.uPal,K.pal?1:0);gl.uniform1f(u.uTx,near?1:0);gl.uniform1f(u.uAlpha,1);gl.uniform4fv(u.uTint,[0,0,0,0]);if(near){gl.uniform1f(u.uDet,LAND.n1&&LAND.M?H.N/512*7:0);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D_ARRAY,S.G.tx[1]);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,S.G.tx[0]);}return u;}
+// 画面での大きさが約60点より大きければ、近く用の形
+const wldNear=(S,M,sc,px=38)=>{const R=WILD.D[S.b].R*sc,d=Math.hypot(M[12]-eye[0],M[13]-eye[1],M[14]-eye[2]);return focal*R/Math.max(.1,d-R)>px;};
 function wldOne(O,WM){const S=WILD.st[O.an];if(!S||S===1)return;const K=O.K,sc=K.sc||1;if(!HU.sh){const F=[],c=[14,11,9];for(let i=0;i<16;i++){const a=i/8*Math.PI,b=(i+1)/8*Math.PI;F.push(polyFace([[0,0,0],[Math.cos(a),0,Math.sin(a)],[Math.cos(b),0,Math.sin(b)]],c,[0,-1,0]));}HU.sh=fillMesh(mkMesh(),[partOf(F)],{});}
  if(K.lv)return wldBig(O,WM,S);
  let s='walk',i=0;if(O.dead){s='die';i=O.fall*(WLDF.die-1);}else if(O.at>0&&S.set.atk){s='atk';i=(1-O.at/K.atk.t)*WLDF.atk;}else if(O.v>.12)i=O.ph*WLDF.walk;else{s='feed';i=O.fd*WLDF.feed;}
- const L=S.set[s],f=L[clamp(Math.floor(i),0,L.length-1)],g=M4.mul(WM,M4.mul(M4.tr(O.x,O.y,O.z),M4.mul(M4.ry(-(O.h-(K.sd&&!O.dead?Math.PI/2*(O.sg||1):0))),M4.mul(M4.rz(K.sd?0:O.pt||0),M4.rx(O.dead?.1*O.side*O.fall:0)))));
- const near=Math.hypot(O.x-VEH.x,O.z-VEH.z)<90&&NIGHT<.7;if(!(O.dg>.3))for(const[r,a]of near?[[.75,.2]]:[[1,.2],[.62,.24]])drawMesh(HU.sh,M4.mul(g,M4.mul(M4.tr(0,.03*sc+(r<1?.012:0),0),huSc(O.bl*r,1,O.bw*r))),{alpha:a,noLines:1});
- const M=M4.mul(g,M4.tr(0,-(f.dy+(O.dg||0)*O.H*1.3),0));gl.useProgram(PM.p);gl.uniform1f(PM.u.uAlpha,1);gl.uniform4fv(PM.u.uTint,[0,0,0,0]);gl.uniform4fv(PM.u.uPaint,[0,0,0,0]);gl.uniform1f(PM.u.uPRef,0);gl.uniform1f(PM.u.uDirt,0);gl.uniform1f(PM.u.uPat,0);
- // 近くの生き物は、体の形そのままの影を、光の向きに地面へ倒して描く（先に奥行きだけを描き、いちばん上の1枚だけを塗る。重なりが濃くならない）
- if(near&&!(O.dg>.1)){const l=[0,4,8].map(c=>g[c]*LDC[0]+g[c+1]*LDC[1]+g[c+2]*LDC[2]),y=Math.max(.3,Math.abs(l[1]))*Math.sign(l[1]||1),q=M4.id();q[4]=-l[0]/y;q[5]=.02;q[6]=-l[2]/y;const Q=M4.mul(g,M4.mul(M4.tr(0,.05*sc,0),M4.mul(q,M4.tr(0,-f.dy,0))));gl.uniform4fv(PM.u.uTint,[.05,.035,.03,1]);gl.uniform1f(PM.u.uAlpha,.42*(1-NIGHT));gl.colorMask(false,false,false,false);wldDr(S.B,S.n0,Q);wldDr(f.v,S.n,Q);gl.colorMask(true,true,true,true);gl.enable(gl.BLEND);gl.depthFunc(gl.EQUAL);wldDr(S.B,S.n0,Q);wldDr(f.v,S.n,Q);gl.depthFunc(gl.LEQUAL);gl.uniform4fv(PM.u.uTint,[0,0,0,0]);gl.uniform1f(PM.u.uAlpha,1);}
- gl.disable(gl.BLEND);wldDr(S.B,S.n0,M);wldDr(f.v,S.n,M);gl.enable(gl.BLEND);gl.bindVertexArray(null);}
+ const L=S.set[s],cy=s==='walk'||s==='feed',x=clamp(i,0,L.length-(cy?1e-4:1)),i0=Math.floor(x),t=x-i0,f0=L[i0],f1=L[cy?(i0+1)%L.length:Math.min(L.length-1,i0+1)],dy=f0.dy+(f1.dy-f0.dy)*t,g=M4.mul(WM,M4.mul(M4.tr(O.x,O.y,O.z),M4.mul(M4.ry(-(O.h-(K.sd&&!O.dead?Math.PI/2*(O.sg||1):0))),M4.mul(M4.rz(K.sd?0:O.pt||0),M4.rx(O.dead?.1*O.side*O.fall:0)))));
+ const near=Math.hypot(O.x-VEH.x,O.z-VEH.z)<90&&NIGHT<.7;if(!(O.dg>.3))for(const[r,a]of near?(NIGHT>.1?[[.75,.2*NIGHT]]:[])/* 形の影があるときは、丸い影を重ねない */:[[1,.2],[.62,.24]])drawMesh(HU.sh,M4.mul(g,M4.mul(M4.tr(0,.03*sc+(r<1?.012:0),0),huSc(O.bl*r,1,O.bw*r))),{alpha:a,noLines:1});
+ for(let q=0,A=f0.m,B=f1.m;q<A.length;q++)WLDB[q]=A[q]+(B[q]-A[q])*t; // となりのコマとの間をつないで、なめらかに動かす
+ const M=M4.mul(g,M4.tr(0,-(dy+(O.dg||0)*O.H*1.3),0)),nr=wldNear(S,M,sc),u=wldSet(O,S,WLDB,nr),G=S.G;
+ // 近くの生き物は、体の形そのままの影を、光の向きに地面へ倒して描く（先に奥行きだけを描き、いちばん上の1枚だけを塗る。重なりが濃くならない）。影は遠く用の軽い形で足りる
+ if(near&&!(O.dg>.1)){const sv=nr&&wldNear(S,M,sc,170)/* 目の前の1〜3頭だけは、影も細かい形で */?G.near:G.far,l=[0,4,8].map(c=>g[c]*LDC[0]+g[c+1]*LDC[1]+g[c+2]*LDC[2]),y=Math.max(.3,Math.abs(l[1]))*Math.sign(l[1]||1),q=M4.id();q[4]=-l[0]/y;q[5]=.02;q[6]=-l[2]/y;const Q=M4.mul(g,M4.mul(M4.tr(0,.05*sc,0),M4.mul(q,M4.tr(0,-dy,0))));gl.uniform1f(u.uFlat,1);gl.uniform4fv(u.uTint,[.05,.035,.03,1]);gl.uniform1f(u.uAlpha,.42*(1-NIGHT));gl.colorMask(false,false,false,false);wldDr(sv,Q);gl.colorMask(true,true,true,true);gl.enable(gl.BLEND);gl.depthFunc(gl.EQUAL);wldDr(sv,Q);gl.depthFunc(gl.LEQUAL);gl.uniform1f(u.uFlat,0);gl.uniform4fv(u.uTint,[0,0,0,0]);gl.uniform1f(u.uAlpha,1);}
+ gl.disable(gl.BLEND);wldDr(nr?G.near:G.far,M);gl.enable(gl.BLEND);gl.bindVertexArray(null);gl.useProgram(PM.p);}
 /* ---- 大きい物：足を1本ずつ世界の地面に置き、胴・脚・腕を部位ごとに描く（坂でも浮かない）。O.ft＝足ごとの今の場所 ---- */
 const wldCS=O=>[Math.cos(O.h),Math.sin(O.h)];
 function wldFeet(O,dt){const K=O.K,H=WILD.D[K.base||O.an];if(!H||H===1||!H.nm)return;const sc=K.sc||1,[c,s]=wldCS(O),w=f=>[O.x+(f[0]*c-f[2]*s)*sc,O.z+(f[0]*s+f[2]*c)*sc];
@@ -123,10 +171,10 @@ function wldBig(O,WM,S){const K=O.K,b=K.base||O.an,H=WILD.D[b],sc=K.sc||1,P=WLDP
  const re=!O.mm||(O.mt=(O.mt||0)+1)>=(far>250?3:2),m=re?H.nm.map(()=>null):O.mm;if(re){O.mt=O.mm?0:(O.jt*97|0)%2;O.mm=m;
  for(const f of O.ft){const x=f.p[0]-O.x,z=f.p[2]-O.z;wldLeg(f.J,[(x*c+z*s)/sc,(f.p[1]-y0)/sc-bob,(z*c-x*s)/sc]).forEach((M,q)=>{const i=f.i?f.i[q]:-1;if(i>=0)m[i]=M;});}
  for(const d of['R','L']){const a=H.J['arm'+d],v=d==='R'?1:-1;if(!a)continue;let o={};if(O.dead){for(const q in P.die)o[q]=P.die[q]*O.fall;}else if(O.at>0)o=wldLerp(P.atk,clamp((1-O.at/K.atk.t)*1.12-(v>0?0:.12),0,1));else if(O.v>.12){o=Object.assign({},P.run);o.sp+=2*Math.sin(O.ph*Math.PI*4+(v>0?0:1.6));}else o=wldLerp(P.feed,(O.fd+(v>0?0:.5))%1);wldArm(a,v,o).forEach((M,q)=>{const i=H.nm.indexOf('arm'+d+'_'+'MKPD'[q]);if(i>=0){m[i]=M;}});}
- for(let i=1;i<m.length;i++)if(m[i]){const q=m[i]=m[i].slice();q[12]*=sc;q[13]*=sc;q[14]*=sc;}}
- if(far<500){for(const f of O.ft)if(f.u>=1)drawMesh(HU.sh,M4.mul(WM,M4.mul(M4.tr(f.p[0],f.p[1]+.08,f.p[2]),huSc(.35*sc*(K.gi?7:1.6),1,.35*sc*(K.gi?7:1.6)))),{alpha:.24,noLines:1});if(Math.abs(groundH(O.x+O.bl*.6,O.z)-groundH(O.x-O.bl*.6,O.z))<O.bl*.12)drawMesh(HU.sh,M4.mul(WM,M4.mul(M4.tr(O.x,groundH(O.x,O.z)+.25+O.bl*.02,O.z),huSc(O.bl*.8,1,O.bw*.8))),{alpha:.2,noLines:1});}
- const G=M4.mul(WM,M4.mul(M4.tr(O.x,y0+bob*sc,O.z),M4.ry(-O.h)));gl.useProgram(PM.p);gl.uniform1f(PM.u.uAlpha,1);for(const u of['uTint','uPaint'])gl.uniform4fv(PM.u[u],[0,0,0,0]);for(const u of['uPRef','uDirt','uPat'])gl.uniform1f(PM.u[u],0);gl.disable(gl.BLEND);gl.bindVertexArray(S.B.vao);
- H.pt.forEach((p,i)=>{const M=m[i]?M4.mul(G,m[i]):G;gl.uniformMatrix4fv(PM.u.uModel,false,M);gl.drawElements(gl.TRIANGLES,p[4],gl.UNSIGNED_SHORT,p[3]*2);});gl.enable(gl.BLEND);gl.bindVertexArray(null);}
+ O.mp=wldPk(m);}
+ if(far<500){for(const f of O.ft)if(f.u>=1)drawMesh(HU.sh,M4.mul(WM,M4.mul(M4.tr(f.p[0],f.p[1]+.08,f.p[2]),huSc(.35*sc*(K.gi?7:1.6),1,.35*sc*(K.gi?7:1.6)))),{alpha:.24,noLines:1});if(Math.abs(groundH(O.x+O.bl*.6,O.z)-groundH(O.x-O.bl*.6,O.z))<O.bl*.12)for(const r of[.95,.74,.52,.3])/* ふちをぼかす */drawMesh(HU.sh,M4.mul(WM,M4.mul(M4.tr(O.x,groundH(O.x,O.z)+.25+O.bl*(.024-r*.005),O.z),huSc(O.bl*r,1,O.bw*r))),{alpha:.075,noLines:1});}
+ const G=M4.mul(WM,M4.mul(M4.tr(O.x,y0+bob*sc,O.z),M4.ry(-O.h))),nr=wldNear(S,G,sc);wldSet(O,S,O.mp,nr);gl.disable(gl.BLEND);wldDr(nr?S.G.near:S.G.far,G);gl.enable(gl.BLEND);gl.bindVertexArray(null);gl.useProgram(PM.p);}
+{const h=huDraw;huDraw=function(sky){WILD.sky=sky;WILD.fr=null;h(sky);};}
 {const c=cbStep;cbStep=function(dt){c(dt);if(WILD.q)wldPump();else if(WILD.want&&WILD.want.k&&!WILD.st[WILD.want.k])wldReady(WILD.want.k);};}
 {const h=huOne;huOne=function(O,WM){return O.K.wl?wldOne(O,WM):h(O,WM);};}
 /* ---- 群れを出す：いる場所の地形と領域で種類を選ぶ ---- */
@@ -162,7 +210,7 @@ function wldStep(O,dt){const K=O.K,dx=O.x-VEH.x,dz=O.z-VEH.z,d=Math.hypot(dx,dz)
   else if(O.md==='prey'){const T=O.tg;if(!T||T.gone||HU.L.indexOf(T)<0){O.md='eat';O.t=9;}else{const e=Math.hypot(T.x-O.x,T.z-O.z);O.th=Math.atan2(T.z-O.z,T.x-O.x);if(e>O.hl+K.atk.r*.8)tv=K.run*.8;else if(T.dead)O.fd=(O.fd+dt/4)%1;else{O.cd-=dt;if(O.at>0){const b=O.at;O.at-=dt;if(b>K.atk.t*.42&&O.at<=K.atk.t*.42)for(const z of['F','L','R','B','T'])T.dmg.z[z]=Math.min(T.zones[z].hp,(T.dmg.z[z]||0)+T.zones[z].hp*.3);if(O.at<0)O.at=0;}else if(O.cd<=0){O.at=K.atk.t;O.cd=K.atk.t+1;}}if(d<70&&mv||hurt)go();}}
   else if(O.md==='sc'){const T=O.tg;O.dg=Math.max(0,O.dg-dt*.6);if(!T||HU.L.indexOf(T)<0){O.md='dig';wldPuff(O,4,.25);}else{const X=T.x+Math.cos(O.sa)*(T.hl+.9),Z=T.z+Math.sin(O.sa)*(T.hw+.9),e=Math.hypot(X-O.x,Z-O.z);O.th=e>.7?Math.atan2(Z-O.z,X-O.x):Math.atan2(T.z-O.z,T.x-O.x);if(e>.7)tv=K.walk*(e>6?4:1.6);else if(T.q>.5)T.q=Math.max(.5,T.q-dt*.0003);/* 横取り：肉と甲殻が、ゆっくり半分まで減る */}}
   else if(O.md==='run'||O.md==='flee'){tv=K.run*O.wind*(1+.12*nt);O.wind=Math.max(.55,O.wind-dt*.03);O.th=O.wa!=null?O.wa:Math.atan2(dz,dx)+Math.sin(ANIMT*.7+O.side*2+O.jt*9)*.5;if(K.md==='wat'&&wldWet(O.x,O.z)){O.md='dig';O.t=9;}else if(O.md==='run'&&O.t<=0){if(d>Math.max(40,see)*1.7){O.md='eat';O.t=3;O.wa=null;}else O.t=2;}}
-  else if(O.md==='hunt'){const q=wldBox(O),A=K.atk;if(!tc)O.st-=dt;O.th=Math.atan2(-dz,-dx);const near=q.d<A.r+O.hl;if(!near){tv=K.run*(1+.12*nt);const e=HU.L.indexOf(O),k=clamp((d-12)/30,0,1);O.th+=(e%2?1:-1)*Math.ceil(e/2)*.45*k;}O.cd-=dt;
+  else if(O.md==='hunt'){const q=wldBox(O),A=K.atk;if(!tc)O.st-=dt;O.th=Math.atan2(-dz,-dx);const near=q.d<A.r+O.hl;if(!near){tv=K.run*(1+.12*nt);const e=HU.L.indexOf(O)%7/* 頭数が多くても、回り込む向きが開きすぎないように */,k=clamp((d-12)/30,0,1);O.th+=(e%2?1:-1)*Math.ceil(e/2)*.45*k;}O.cd-=dt;
    if(O.at>0){const b=O.at;O.at-=dt;tv=0;if(b>A.t*.42&&O.at<=A.t*.42&&q.d<A.r+O.hl+1){wldHit(O,q);}if(O.at<=0){O.at=0;O.cd=(.5+Math.random()*.9)*(A.t>1.4?1.5:1);}}else if(near&&O.cd<=0&&O.dg<.1&&Math.abs(cbWrap(O.th-O.h))<.7)O.at=A.t;}
   else if(O.dg>.2&&K.hide){if(K.md==='amb'&&!calm&&d<170&&d>K.see*.8&&(mv||tc)){tv=4;O.th=Math.atan2(-dz,-dx);if(Math.random()<dt*3)wldPuff(O,2,2);}/* 砂の中を近づく */}
   else{O.wind=Math.min(1,O.wind+dt*.05);O.st=Math.min(28,O.st+dt*.3);if(O.t<=0){O.md=O.md==='eat'?'walk':'eat';O.t=O.md==='eat'?(6+Math.random()*8)*(1-.6*nt):(3+Math.random()*5)*(1+nt);if(O.md==='walk')O.th=(K.md==='run'?HU.dir=HU.dir==null?Math.random()*6.28:HU.dir:O.h)+cbRnd(-.8,.8);}tv=O.md==='walk'?K.walk*(1+.7*nt):0;}
@@ -198,13 +246,18 @@ function wldGi(dt){if(!huWild()||HU.tc||SITE.cur)return;for(const O of HU.L)if(O
   WILD.hu=Math.random()<.35*(1+wldNt())?O:null;});
  // 白青のオオバサミが、ソコヌシの子どもをねらうことがある
  const M=WILD.hu;if(M&&HU.L.indexOf(M)>=0&&!HU.L.some(O=>O.an==='oobasami_w')&&Math.hypot(M.x-VEH.x,M.z-VEH.z)<800&&wldReady('oobasami_w')){WILD.hu=null;const T=HU.L.filter(O=>O.ma===M&&!O.dead).pop();if(T){const c=Math.cos(M.h),s=Math.sin(M.h),x=T.x-c*170,z=T.z-s*170;if(!wldWet(x,z)){const O=huMake('oobasami_w',x,z);O.md='prey';O.tg=T;T.pr=1;O.h=M.h;HU.L.push(O);toast('白青のオオバサミが、ソコヌシの子どもをねらっています');}}}}
-/* ---- 試験場の敵（作者の指示 2026-12-26「攻撃するカニは試験場で敵として出るように」）。相手を選ぶ画面の「敵の生き物」に並ぶ。HU.tc＝[種類,数] ---- */
-for(const[k,n,m,t]of[['kamaashi',1,'鎌で切る・足が速い'],['kamaashi',4,'4頭でまわりから襲う','カマアシの群れ'],['iwakaburi',1,'とても硬い・遅い'],['sabikui',1,'鉄を背負った大きな体'],['sunagakure',1,'砂の中から出て挟む'],['oobasami',1,'硬い殻も割る大バサミ'],['kamaashi_w',1,'3倍の大きさ・逃げない'],['oobasami_w',1,'3倍の大きさ・逃げない']])CBFOE.push({g:'敵の生き物',name:t||WLDK[k].n,sm:m,img:`img/wild/t_${k}.jpg`,src:{wl:k,num:n,name:t||WLDK[k].n}});
+/* ---- 試験場の敵（作者の指示 2026-12-26「攻撃するカニは試験場で敵として出るように」）。相手を選ぶ画面の「敵の生き物」に並ぶ。HU.tc＝[[種類,頭数],…]。頭数は選ぶ画面（vehicle.js の cbFoeUI）で決める ---- */
+for(const[k,n,m]of[['kamaashi',1,'鎌で切る・速い'],['iwakaburi',1,'とても硬い・遅い'],['sabikui',1,'鉄を背負う大物'],['sunagakure',1,'砂の中から挟む'],['oobasami',1,'硬い殻も割る'],['kamaashi_w',1,'3倍・逃げない'],['oobasami_w',1,'3倍・逃げない']])CBFOE.push({g:'敵の生き物',name:WLDK[k].n,sm:m,img:`img/wild/t_${k}.jpg`,src:{wl:k,num:n,name:WLDK[k].n}});
 for(const k in WLDK)if(WLDK[k].atk)WLDK[k].zn={F:'顔',B:'尻',L:'左の殻',R:'右の殻',T:'甲羅',GL:'左の脚',GR:'右の脚'};
-function wldFoe(k,n,q){if(!TC.on||!CB.on)return;if(!q)cbClear();if(!wldReady(k)){if((q=(q||0)+1)<600)setTimeout(()=>wldFoe(k,n,q),30);else toast('相手を用意できませんでした。もう一度選んでください');return;}
- const L0=TC.loc,[fx,fz]=fwdW(),D=k.endsWith('_w')?65:45;cbClear();HU.tc=[k,n];let x=VEH.x+fx*D,z=VEH.z+fz*D;x=clamp(x,L0.x0+15,L0.x0+TC.LEN-15);z=clamp(z,L0.z0+15,L0.z0+TC.WID-15);if(Math.hypot(x-VEH.x,z-VEH.z)<30){x=L0.x0*2+TC.LEN-x;z=L0.z0*2+TC.WID-z;}wldSpawn(k,'試験場',x,z,[n,n]);for(const O of HU.L){O.h=Math.atan2(VEH.z-O.z,VEH.x-O.x);if(O.K.md!=='amb')O.dg=0;}huPick();if(!CB.opp)CB.opp=HU.L[0];
- cbLog(`${WLDK[k].n}${n>1?`${n}頭`:''}が現れました。${CB.back?'近づいて襲ってきます':'「襲ってくる」を押すと襲ってきます'}`);cbPanel();}
-{const o=cbSetOpp;cbSetOpp=function(s){if(s&&s.wl)return wldFoe(s.wl,s.num);HU.L=[];HU.tc=null;return o(s);};const c=cbClear;cbClear=function(){HU.L=[];HU.tc=null;return c();};const f=cbFixAll;cbFixAll=function(){for(const O of HU.L)O.dmg={z:{},c:{}};f();if(HU.tc&&!HU.L.some(O=>!O.dead))wldFoe(...HU.tc);};}
+/* 試験場の敵：何種類でも同時に出す（作者の指示 2026-12-26）。L＝[[種類,頭数],…]。形がそろった種類から順に、車両の前の扇形に分けて出す（全部そろうまで待つと、先に読んだ形が捨てられることがある） */
+const WLDFM={one:10,all:20};let WLDFQ=0;
+function wldFoes(L){if(!TC.on||!CB.on)return;let r=WLDFM.all;const M=new Map();for(const[k,n]of L)if(WLDK[k]&&WLDK[k].atk&&n>0)M.set(k,(M.get(k)||0)+n);L=[...M].map(([k,n])=>{n=Math.min(n,WLDFM.one,r);r-=n;return[k,n];}).filter(a=>a[1]>0);cbClear();if(!L.length)return cbPanel();HU.tc=L;HU.wait=1;cbPanel();const id=++WLDFQ;let wait=L.map((a,i)=>[...a,i]),q=0,t0=performance.now();
+ const go=()=>{if(id!==WLDFQ||!TC.on||!CB.on||HU.tc!==L)return;for(const w of wait)wldLoad(w[0]);/* 読むのは全部いっしょに始める */const j=wait.findIndex(w=>wldReady(w[0]));if(j>=0){const w=wait.splice(j,1)[0];q=0;wldFoePut(w[0],w[1],w[2],L.length);t0=performance.now();if(!wait.length){HU.wait=0;cbLog(`${L.map(([k,n])=>WLDK[k].n+(n>1?`${n}頭`:'')).join('・')}が現れました。${CB.back?'近づいて襲ってきます':'「襲ってくる」を押すと襲ってきます'}`);cbPanel();return;}}
+  else{/* 初めて開いた直後は、描き方の準備に数十秒かかることがある */if(q===60&&!PW)toast('相手を用意しています。少し待ってください');if(q%30===20)cbPanelUpd();q++;if(performance.now()-t0>120000){/* 描き方の準備と、遅い回線での読み込みを待つ。1種類出るたびに数え直す */HU.wait=0;HU.tc=HU.L.length?L.filter(a=>!wait.some(w=>w[0]===a[0])):null;toast('相手を用意できませんでした。もう一度選んでください');cbPanel();return;}}setTimeout(go,30);};go();}
+// i 番目の群れを、前の扇形（ひと組なら正面）に置く。試験場の外へ出る所や近すぎる所は、中に入る向きを探す
+function wldFoePut(k,n,i,m){const L0=TC.loc,[fx,fz]=fwdW(),D=k.endsWith('_w')?65:45,a0=(i-(m-1)/2)*Math.min(.75,4.6/m);let x,z,bd=-1;for(const e of[0,.5,-.5,1,-1,1.6,-1.6,2.3,-2.3,3.1]){const a=a0+e,c=Math.cos(a),s=Math.sin(a),X=clamp(VEH.x+(fx*c-fz*s)*D,L0.x0+15,L0.x0+TC.LEN-15),Z=clamp(VEH.z+(fz*c+fx*s)*D,L0.z0+15,L0.z0+TC.WID-15),u=Math.min(Math.hypot(X-VEH.x,Z-VEH.z),D),v=HU.L.reduce((b,O)=>Math.min(b,Math.hypot(X-O.x,Z-O.z)-O.hw*2),25),w=u+v-Math.abs(e)*3;if(w>bd){bd=w;x=X;z=Z;}}
+ const keep=HU.L,op=CB.opp;wldSpawn(k,'試験場',x,z,[n,n]);const N=HU.L.filter(O=>keep.indexOf(O)<0);HU.L=keep.concat(N);for(const O of N){O.h=Math.atan2(VEH.z-O.z,VEH.x-O.x);if(O.K.md!=='amb')O.dg=0;}huPick();if(!CB.opp)CB.opp=op||HU.L[0];cbPanel();}
+{const o=cbSetOpp;cbSetOpp=function(s){if(s&&s.wl)return wldFoes(Array.isArray(s.wl)?s.wl:[[s.wl,s.num||1]]);HU.L=[];HU.tc=null;return o(s);};const c=cbClear;cbClear=function(){HU.L=[];HU.tc=null;HU.wait=0;return c();};const f=cbFixAll;cbFixAll=function(){for(const O of HU.L)O.dmg={z:{},c:{}};f();if(HU.tc&&!HU.L.some(O=>!O.dead))wldFoes(HU.tc);};}
 {const h=huStep;huStep=function(O,dt){return O.K.wl?wldStep(O,dt):h(O,dt);};const s=cbStep;cbStep=function(dt){wldGi(dt);wldCar(dt);if(HU.L.some(O=>O.gone)){HU.L=HU.L.filter(O=>!O.gone);if(CB.opp&&CB.opp.gone)huPick();}return s(dt);};}
 Object.assign(HUR,{day:400,gap:[18,42]}); // 生き物がいる土地では、18〜42秒ごとに次が出る（夜は約半分）。1日400群れまで（昼に使い切って夜に出なくなるのを防ぐ、念のための上限。作者が決めた生息地で、見かけるようにする。数が減るのは領域ごとの wldPop）
 // 重さを測る・試すとき用：wldTest('kamaashi',3,30) で目の前に出す

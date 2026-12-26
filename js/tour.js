@@ -99,7 +99,7 @@ if(TOURMODE){(()=>{
  const bt=(a,n,on,c)=>`<button data-${a} class="${on?'on ':''}${c||''}">${n}</button>`;
  function panel(k){open=k===open?'':k;pan.hidden=!open||open==='map';TM.show(open==='map');el.querySelectorAll('[data-p]').forEach(b=>b.classList.toggle('on',b.dataset.p===open));draw();}
  /* 行ける場所：街・遺跡など・集落。地図と「場所へ」で同じ物を使う */
- const nmOf=c=>c.ham?HAMNM[c.ham]||c.name:c.name,PLS=[...PL().map(c=>({c,name:nmOf(c),desc:c.desc,x:c.x,z:c.z,r:c.r,k:MAP.cities.includes(c)?'city':c.ham?'ham':'ruin'})),...MAP.sites.filter(s=>s.kind==='ruin'&&!PL().some(c=>c.name===s.name||Math.hypot(c.x-s.x,c.z-s.z)<300)).map(c=>({c,name:c.name,x:c.x,z:c.z,r:c.r,k:'ruin'}))];
+ const nmOf=c=>c.ham?HAMNM[c.ham]||c.name:c.name,PLS=[...PL().map(c=>({c,name:nmOf(c),desc:c.desc,x:c.x,z:c.z,r:c.r,k:TOWNS().includes(c)?'city':c.ham?'ham':'ruin'})),...MAP.sites.filter(s=>s.kind==='ruin'&&!PL().some(c=>c.name===s.name||Math.hypot(c.x-s.x,c.z-s.z)<300)).map(c=>({c,name:c.name,x:c.x,z:c.z,r:c.r,k:'ruin'}))];
  const zoneOf=(x,z)=>{const r=crtR(x,z);return r<CRT.zone?'中心の不可侵地域':r<11000?'中心に近い荒野':r<16800?'中原の荒野':r<21500?'外側の荒野':'周辺の山脈';};
  const TM=tourMap({T,go,goView,SPOT,root:el,places:PLS,lim:LIM,zone:zoneOf,close:()=>panel('')});
  function draw(){if(!open)return;const C=PLS.map((p,i)=>[p,i]),of=k=>C.filter(q=>q[0].k===k),city=of('city'),ru=of('ruin');
