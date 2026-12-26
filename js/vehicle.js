@@ -5508,7 +5508,6 @@ function fpSet(K,T0){const T=fpClean(T0);if(/^[faw]/.test(K)){fpSet2(K,T);return
   CFG.endT=CFG.endT||{};if(T)CFG.endT[K]=T;else delete CFG.endT[K];}
 function fpName(K){const o=fpOwn(K)?fpHold(K):null;if(K[0]==='h')return String((HOROS[o&&o.s]||{}).n||(typeof HOROS[o&&o.s]==='string'?HOROS[o.s]:'')||'幌・荷台').replace(/<.*$/,'');
   if(K[0]==='e')return'エンジン'+(o&&ENGINES[o.t]?'：'+String(ENGINES[o.t].name||ENGINES[o.t].n||''):'');if(K[0]==='c')return o&&!o.v?(o.h?'格納庫（空）':'搭載スペース（空）'):'載せた車両：'+(o&&o.v&&o.v.name||'');if(K[0]==='f')return(RAILSTYLES[o&&o.st]||'')+'の柵';if(K[0]==='a')return'装甲床';if(K[0]==='w')return o&&o.s&&o.s!=='flat'?'外壁の'+WSHAPES[o.s]:'外壁の出っぱり';if(K[0]==='r')return'屋根';
-  if(K==='B'&&CFG.bon&&BONK[CFG.bon.k])return(bmFull(CFG.bon.k)?'正面：':'ボンネット：')+BONK[CFG.bon.k][0];
   return (FPN[K]||FPN[K[0]]||'部品')+(K[1]==='+'?'（右）':K[1]==='-'?'（左）':'');}
 // 左右対称の相手（反対側の同じ所にある同じ物）
 function fpMate(K){if(K[1]==='+'||K[1]==='-'){if(!fpOwn(K))return K[0]+(K[1]==='+'?'-':'+');}const o=fpOwn(K)?fpHold(K):null;if(!o)return null;if(/^[faw]/.test(K))return fpMate2(K,o);
@@ -5916,7 +5915,7 @@ const catAttT=st=>{if(/^rm_/.test(st))return{ext:['武装']};/* ラム（js/ram.
 function catBsT(s){if(isWpnS(s))return{ext:['武装']};const E=EDGET[s.e]||{};return E.warm!=null?catWarmT(E.warm):E.layer==='att'?catAttT(E.st):{ext:['壁の装甲']};}
 const catWallT=c=>c.kind==='wa'?catWarmT(c.id):c.kind==='att'?catAttT(c.v.t):{ext:['壁の装甲']};
 function catEdgeT(v){const st=String(v.st||'');if(v.t==='window')return{ext:['窓'],int:['壁・扉']};return{ext:st.startsWith('dh')?['ハッチ']:st.startsWith('wh_')?['壁のハッチ']:[],int:['壁・扉']};}
-function catFxT(K){const c=K[0];if(c==='S')return{ext:['胴体']};if(c==='B')return{ext:[CFG.bon&&bmFull(CFG.bon.k)?'正面操縦席':'ボンネット']};if(/[NGL]/.test(c))return{ext:['バンパー']};if(/[RA]/.test(c))return{ext:['後部']};if(/[XMP]/.test(c))return{ext:['小物']};if(c==='e')return{ext:['エンジン']};if(c==='c')return{ext:['積荷']};if(c==='f')return{ext:['柵']};if(c==='a')return{ext:['装甲床'],int:['装甲床']};if(c==='w')return{ext:['ブロック','付属品']};if(c==='r')return{ext:['部屋']};
+function catFxT(K){const c=K[0];if(c==='S')return{ext:['胴体']};if(c==='B')return{ext:['ボンネット']};if(/[NGL]/.test(c))return{ext:['バンパー']};if(/[RA]/.test(c))return{ext:['後部']};if(/[XMP]/.test(c))return{ext:['小物']};if(c==='e')return{ext:['エンジン']};if(c==='c')return{ext:['積荷']};if(c==='f')return{ext:['柵']};if(c==='a')return{ext:['装甲床'],int:['装甲床']};if(c==='w')return{ext:['ブロック','付属品']};if(c==='r')return{ext:['部屋']};
   const o=fpHold(K);return{ext:[o&&String(o.s).includes('_')?'付属品':'装甲床']};}
 const catItem=o=>{if(!catMode())return true;if(palTab[editMode]==='最近')return RECENT.includes(o.t);return catIn(catItemT(o));};
 const CFXM={s:'',m:{}};

@@ -35,7 +35,7 @@ function lampScan(){
     let k;const out=dot(v3.sub(o.p,[0,FY+.6,0]),o.n),far=Math.abs(out)>.6?Math.sign(out)*.16:0;k=fr<9&&bk===9?-1:bk<9&&fr===9?1:(t>0?-s/t:0)+far;/* 車体の側面・前後に貼った部品の灯りは、貼った面の外側へ */const B=/^b\d/.test(o.key)?(CFG.bk||[])[+o.key.slice(1)]:null,bd=B&&B.n&&Math.abs(B.n[1])<.5?dot(o.n,B.n):0;if(Math.abs(bd)>.3)k=bd;if(k<0)o.n=o.n.map(v=>-v);o.in=!o.mg&&!B&&o.a<.012&&out*(k<0?-1:1)<.15;/* 車両の内側を向いた小さな光＝計器 */
     if(o.n[1]>0&&o.n[1]<.6)o.n=norm([o.n[0],0,o.n[2]]);/* 上へ傾いた顔に付いた前照灯は、前へ向ける */}
   // 同じ灯りの重なった面・すぐ隣の灯りは1つにまとめる
-  const J=[];for(const o of R.sort((a,b)=>b.a-a.a)){if(o.n[1]>.75||o.in)continue;if(o.n[0]*FRONT<.3&&o.a<.02&&o.c[2]<=140)continue;/* 横や後ろを向いた小さな橙＝方向指示・車幅灯・尾灯 *//* 真上を向いた物・計器 */const g=J.find(q=>q.e===o.e&&dot(q.n,o.n)>.85&&Math.hypot(q.p[0]-o.p[0],q.p[1]-o.p[1],q.p[2]-o.p[2])<.3);if(g){g.m++;continue;}J.push({p:o.p,n:o.n,a:o.a,c:o.c,m:1,k:o.key,e:o.e,w:clamp(.35+Math.sqrt(o.a)*2.6,.4,1)*(o.fix||o.c[2]>140?1:.6)});}
+  const J=[];for(const o of R.sort((a,b)=>b.a-a.a)){if(o.n[1]>.75||o.in)continue;if(o.n[0]*FRONT<.3&&o.a<.03&&o.c[2]<=140)continue;if(o.me&&o.me.cabf&&o.n[0]*FRONT<-.3)continue;/* 操縦席の正面に付いた、後ろ向きの鏡 *//* 横や後ろを向いた小さな橙＝方向指示・車幅灯・尾灯 *//* 真上を向いた物・計器 */const g=J.find(q=>q.e===o.e&&dot(q.n,o.n)>.85&&Math.hypot(q.p[0]-o.p[0],q.p[1]-o.p[1],q.p[2]-o.p[2])<.3);if(g){g.m++;continue;}J.push({p:o.p,n:o.n,a:o.a,c:o.c,m:1,k:o.key,e:o.e,w:clamp(.35+Math.sqrt(o.a)*2.6,.4,1)*(o.fix||o.c[2]>140?1:.6)});}
   return J;}
 // いまの車両の灯り（部品を変えると VS が作り直されるので、そのとき調べ直す）
 function lampList(){if(LAMPC.vs!==VS){LAMPC.vs=VS;try{LAMPC.L=lampScan();}catch(e){console.warn(e);LAMPC.L=[];}}return LAMPC.L.map(o=>{if(!o.e)return Object.assign({},o);const M=rotMat(o.e);return Object.assign({},o,{p:m4pt(M,o.p),n:norm(m4dir(M,o.n))});});}
