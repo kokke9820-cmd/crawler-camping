@@ -10,7 +10,7 @@ const BKH={
   '貼る正面の顔':['正面操縦席',Object.keys(BKT).filter(k=>/^bg_fc_/.test(k))],
   'バギー用の操縦席の正面':['正面操縦席',Object.keys(BKT).filter(k=>/^bg_cf_/.test(k))],
   '貼る鼻と格子':['ボンネット',BKX('v_panel','v_grille','v_nose_*','bg_nose','bg_hood','bg_scp','bg_grh','bg_grv')],
-  '貼るバンパーと前の守り':['バンパー',BKX('v_bump','v_bump_*','bg_bar','bg_hoop','bg_bull','bg_b_roll','bg_b_claw','bg_b_cage','bg_winch','bg_skid')],
+  'バンパー':['バンパー',BKX('v_bump','v_bump_*','bg_bar','bg_hoop','bg_bull','bg_b_roll','bg_b_claw','bg_b_cage','bg_winch','bg_skid')],
   '貼る後ろの窓と板':['後部',BKX('v_glassb','v_gate','v_back_*','bg_t_cowl','bg_h_back')],
   '貼る後ろのバンパー':['後部',BKX('v_bumpr','v_tail_*','bg_t_tow')],
   '羽根と背の荷台':['後部',BKX('bg_t_wlo','bg_t_whi','bg_t_tub','bg_t_rail','bg_t_boat','bg_t_pods','bg_t_tower','bg_b_tail')],
@@ -37,7 +37,8 @@ for(const [g,[,A]] of Object.entries(BKH))for(const k of A)if(BKT[k])BKT[k].g=g;
 const bkTabOf=g=>{const t=BKH[g]?BKH[g][0]:'ブロック';return t==='ブロック'||PGROUPS.ext.some(x=>x[1].includes(t))?t:'ブロック';};
 bkHome=B=>B&&BKT[B.s]?bkTabOf(BKT[B.s].g):'ブロック';
 // 同じ物が正面操縦席の一覧にもある物は、二重に出さない：バギー（操縦室なし）では一覧を押すと鼻に付き、ほかの車両では操縦席の正面に付く
-const bkDup=g=>g==='バギー用の操縦席の正面'?!(bgOn()&&bgCk()):g==='貼る正面の顔'?bgOn()&&!bgCk():false,bgCk=()=>items.some(o=>ITEMS[o.t]&&ITEMS[o.t].cockpit);
+// バンパーは、ふつうのバンパーの一覧に並ぶ（js/bump-more.js）。ここには出さない
+const bkDup=g=>g==='バンパー'?true:g==='バギー用の操縦席の正面'?!(bgOn()&&bgCk()):g==='貼る正面の顔'?bgOn()&&!bgCk():false,bgCk=()=>items.some(o=>ITEMS[o.t]&&ITEMS[o.t].cockpit);
 function bkShelf(t){let h='';for(const g of BKGROUPS){if(bkTabOf(g)!==t||t==='ブロック'||bkDup(g))continue;const K=Object.keys(BKT).filter(k=>BKT[k].g===g);if(!K.length)continue;if(bgOn())K.sort((a,b)=>b.startsWith('bg_')-a.startsWith('bg_'));
     h+=SEP(g)+K.map(k=>{const u=bkIcon(k),T=BKT[k];return`<button class="it${tool==='blkAdd'&&BKS.s===k?' on':''}" data-bks="${k}">${u?`<img src="${u}" style="width:46px;height:34px;object-fit:contain;display:block;margin:0 auto 2px">`:''}${T.n}<small>${(k.startsWith('v_')?'バス':'バギー')+(T.dk?'・飾り':'')}</small></button>`;}).join('');}return h;}
 // 今までの一覧のあとに続ける。バギーのときは、合う物が先に見えるよう前に出す
