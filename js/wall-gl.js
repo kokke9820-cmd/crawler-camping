@@ -4,8 +4,9 @@
    使い方：wlm(素材の番号, ()=>{…}) の中で作った面に、その素材が付く（polyFace が f.pm に番号を書く）。
      1 大きな切石　2 小さな乱積みの石　3 土壁（はげた所に日干しれんが）　4 岩の層と縦の割れ目　5 鉄の外板　6 青い小さな外板　7 赤いれんが　8 突き固めた土（層と雨の溝）
      9 ハルシャの船の外板（板割りが船の軸にそう）　10 同じ船の、板割りのない鋼（shipMat。軸の場所は uShC〜uShB。js/harsha-ship.js）
+     11 遺跡の古びた肌（検問所の大門。ruinMat。もとの色を残して汚しと欠けを重ねる）
    曲がった壁（塔・丸い城壁）は、面ごとに模様がずれないよう、WLU に点ごとの「壁にそった長さ」を入れてから面を作る（f.pu）。
-   描くのは js/game.js の landCol（点の印 vTx＝[壁にそった長さ, 0.34＋0.02×番号。9と10だけ0.3465と0.353。0.5を超える印は「動く部品」の印で、形がずれるので使わない]） */
+   描くのは js/game.js の landCol（点の印 vTx＝[壁にそった長さ, 0.34＋0.02×番号。9・10・11だけ0.3465・0.353・0.357。0.5を超える印は「動く部品」の印で、形がずれるので使わない]） */
 let WLM=0,WLU=null,WLN=null;/* WLN＝点ごとの向き（丸い筒をなめらかに見せる。f.pn） */
 const wlm=(m,fn)=>{const o=WLM;WLM=m;try{return fn();}finally{WLM=o;}};
 // 面の点ごとの「壁にそった長さ」。大きい数だと模様が荒れるので、512m ごとに戻す
@@ -53,6 +54,28 @@ vec3 wallMat(vec3 a,int m,vec3 nl,float d,out vec3 dn){dn=vec3(0.);float up=nl.y
   a*=1.+(M.a-.5)*.30+(F.a-.5)*.16;a*=mix(1.,(.80+.36*st)*(.90+.2*s2),wl*rl);a=mix(a,dst,clamp(smoothstep(.45,.95,up)*(.30+.55*smoothstep(.35,.7,M.r)),0.,1.)*.75);
   vec3 T=fl>.5?vec3(1.,0.,0.):vec3(e.x,0.,e.y),B=fl>.5?vec3(0.,0.,1.):vec3(0.,1.,0.);float kb=1.-smoothstep(30.,140.,d);
   dn+=(T*g.x+B*g.y)*.75*kb+(T*(G.r-.5)+B*(G.a-.5))*.55+(T*(F.r-.5)+B*(F.b-.5))*.34*(1.-smoothstep(60.,260.,d));return max(a,vec3(0.));}
+// 11：遺跡の古びた肌（検問所の大門。作者の指示 2026-12-26「門の全体に汚しと欠け、遺跡の雰囲気」）。もとの色を残し、雨だれ・すす・錆・はがれ・ひび・砂を重ねる
+vec3 ruinMat(vec3 a,vec3 nl,float d,out vec3 dn){float up=nl.y,wl=1.-smoothstep(.45,.85,abs(up)),lum=dot(a,vec3(.333));vec3 w=abs(nl);
+  vec2 q=w.y>.7?vLoc.xz-uOrg:w.x>w.z?vLoc.zy-vec2(uOrg.y,0.):vLoc.xy-vec2(uOrg.x,0.),h=vec2(dot(vLoc.xz-uOrg,vec2(.63,.77)),vLoc.y);vec2 dx=dFdx(q),dy=dFdy(q);
+  /* 暗い奥の機械は、むらと錆だけ */if(lum<.15){vec4 M=texture(uN1,q/31.);float r=smoothstep(.50,.64,M.g*.6+M.b*.4);dn=vec3(M.r-.5,0.,M.b-.5)*.3;a*=.72+.6*M.a;return mix(a,vec3(.30,.16,.09)*(.35+1.3*lum),r*.55*(.4+.6*wl));}/* 絵を読む回数が重さになる。遠くで見えない細かい絵は読まない */vec4 M=texture(uN1,q/47.),F=vec4(.5),G=vec4(.5);if(d<450.)F=textureGrad(uN1,q/11.9,dx/11.9,dy/11.9);if(d<80.)G=textureGrad(uN1,q/2.7+.2,dx/2.7,dy/2.7);float kn=1.-smoothstep(200.,450.,d),kg=1.-smoothstep(25.,80.,d),lt=smoothstep(.10,.42,lum);
+  float s1=texture(uN2,h/vec2(17.,150.)).a,s2=mix(s1,F.a,.35);vec4 B=vec4(M.b,s1,M.a,M.r);
+  // 色あせのむらと、上から流れた雨だれ・すす
+  a*=1.+(B.g-.5)*.46+(M.a-.5)*.40+(F.g-.5)*.26*kn+(G.g-.5)*.22*kg;a=mix(a,a*vec3(1.06,.90,.70),smoothstep(.42,.66,B.b*.6+M.r*.4)*.75*lt);
+  float so=smoothstep(.46,.72,s1*.50+s2*.34+M.b*.22);a=mix(a,a*vec3(.40,.35,.31),so*wl*.80);a*=mix(1.,.80+.40*s2,wl*.8);
+  // 錆の流れ
+  float ru=smoothstep(.54,.70,s2*.46+M.g*.34+B.r*.24);a=mix(a,vec3(.38,.19,.10)*(.40+1.05*lum),ru*(.40+.6*F.r)*(.4+.6*wl)*.78);
+  // はがれ：外側の殻が欠け、下の暗い地が出る。ふちは白く、上のふちに影
+  float z=M.g*.46+F.b*.36+B.a*.16+(G.b-.5)*.12*kg,t=.585-.035*lt,cp=smoothstep(t,t+.016,z)*wl,rm=smoothstep(t-.022,t-.004,z)*(1.-cp)*wl;
+  vec3 un=mix(vec3(.23,.17,.13),vec3(.33,.27,.21),F.a)*(.55+.75*lum)*(1.+(G.r-.5)*.7*kg);un*=1.-.30*smoothstep(.40,.5,abs(fract(q.y/1.9)-.5))*kg;a=mix(a,un,cp*.90);a=mix(a,a*1.42+.02,rm*.55*lt);
+  // ひび
+  if(d<200.){float c1=textureGrad(uN2,q/37.+.13,dx/37.,dy/37.).r;a*=1.-.60*(1.-smoothstep(.010,.042,c1))*wl*(1.-smoothstep(90.,200.,d));}
+  a*=mix(1.,.62+.25*M.g,smoothstep(.0,-.8,up));a=mix(a,vec3(.74,.57,.39)*(.42+.75*lum+.2*F.g),smoothstep(.55,.95,up)*(.45+.45*smoothstep(.4,.62,M.r*.6+F.a*.4))); // 上の面に積もった砂
+  vec3 T=normalize(cross(abs(up)>.9?vec3(1.,0.,0.):vec3(0.,1.,0.),nl)),Q=cross(nl,T);dn=(T*(M.r-.5)+Q*(M.b-.5))*.34+(T*(F.r-.5)+Q*(F.b-.5))*(.42+.7*cp)*kn+(T*(G.r-.5)+Q*(G.b-.5))*.5*kg-Q*rm*.5*kn;return max(a,vec3(0.));}
+// 検問所の土の塔と壁（12番）：8番の土と同じ見え方を、絵を読む回数を減らして描く（画面いっぱいの塔が重くならないように）
+vec3 clayMat(vec3 a,vec3 nl,float d,out vec3 dn){float up=nl.y,L=max(length(nl.xz),.001),wl=1.-step(.8,abs(up)),lum=dot(a,vec3(.333));vec2 q=mix(vLoc.xz-uOrg,vec2(vTx.x,vLoc.y),wl),dx=dFdx(q),dy=dFdy(q);
+  vec4 M=texture(uN1,q/37.),F=vec4(.5),G=vec4(.5);if(d<300.)F=mix(vec4(.5),textureGrad(uN1,q/7.1,dx/7.1,dy/7.1),1.-smoothstep(140.,300.,d));if(d<60.)G=mix(vec4(.5),textureGrad(uN1,q/1.63,dx/1.63,dy/1.63),1.-smoothstep(14.,60.,d));
+  float g1=texture(uN1,vec2(q.x+6.*(M.b-.5),q.y*.36)/27.).r,gl=smoothstep(.38,.62,g1);a*=mix(1.,.72+.42*gl,wl*.8);a*=1.+(M.g-.5)*.40+(M.a-.5)*.34+(F.r-.5)*.40+(G.g-.5)*.40;a=mix(a,vec3(.76,.61,.44)*(.35+.9*lum),smoothstep(.55,.75,gl*.5+F.a*.5)*.25*wl+smoothstep(.45,.95,up)*.42);
+  dn=vec3(F.r-.5,0.,F.b-.5)*.7+vec3(G.r-.5,0.,G.b-.5)*.7+vec3(-nl.z,0.,nl.x)/L*(g1-.5)*.9*wl;return max(a,vec3(0.));}
 uniform vec3 uShC,uShA,uShD,uShB; // ハルシャの船の軸：C・A＝曲がる前の点と向き、D・B＝曲がった後
 vec3 shipMat(vec3 a,int m,vec3 nl,float d,out vec3 dn){dn=vec3(0.);float up=nl.y,wl=1.-smoothstep(.5,.9,abs(up)),lum=dot(a,vec3(.333));vec3 w=abs(nl);
   vec2 q;if(m==9){float s=dot(vLoc-uShC,uShA);s=mix(s,270.+dot(vLoc-uShD,uShB),smoothstep(0.,270.,s));q=vec2(s,(vTx.x-256.)*1.6);}else q=w.y>.7?vLoc.xz-uOrg:w.x>w.z?vLoc.zy-vec2(uOrg.y,0.):vLoc.xy-vec2(uOrg.x,0.);

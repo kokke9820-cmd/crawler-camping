@@ -2240,7 +2240,7 @@ function* skpParts(c){(yield*skpHousesG());const R=rng(6603),Y=c.h,Z=SKZ,U0=Z.U,
     for(let i=0;i<NU-1;i++)for(let j=0;j<NV-1;j++){yield;const u=U0_+i*S,v=V0+j*S;if(skip&&skip(u+S/2,v+S/2))continue;const a=HG[i*NV+j],b=HG[(i+1)*NV+j],d=HG[(i+1)*NV+j+1],e=HG[i*NV+j+1],sl=Math.max(Math.abs(b-a),Math.abs(e-a),Math.abs(d-b),Math.abs(d-e))/S,col=landC(u+S/2,v+S/2,a,sl),rf=[u,-900,v];face([[u,a,v],[u+S,b,v],[u+S,d,v+S]],col,rf);face([[u,a,v],[u+S,d,v+S],[u,e,v+S]],mul(col,0.985),rf);}};
   const inA=(u,v)=>u>-1200&&u<1200&&v>-1600&&v<1600;(yield*grid(-1200,1200,-1600,1600,16));(yield*grid(-2100,2400,-3000,3000,60,inA));
   // ================= 塔・棚・大門・右の丘の建物（js/skp-gate.js） =================
-  LS=F;yield*skpGateG(F,{gh,mix,mul,obox});
+  LS=F;yield*skpGateG(F,{gh,mix,mul,obox});{const q=skpW(753,0,340);SKP.c.dpf=[q[0],q[2]];}/* 門に近いときは、先に奥行きだけを描く（js/game.js の depthFirst） */
   // ================= 街：白い小さな家がぎっしり =================
   const camp=[];hsBegin(c);{const SY=Math.atan2(SKP.A[1],SKP.A[0]),SA=['#b84a34','#3f7f8a','#c89a3a','#7a8a50','#8a5a40'];
   for(const[u,v,d,w,an,y0,y1,cc,r2,e]of SKP.HS){yield;const p=skpW(u,0,v),t=(r2*719.3)%1,tn=0,hi_=y1-y0>14,tall=hi_&&(r2*313.1)%1<0.3;if(hi_&&!tall){hsSeat(c,'skh',p[0],p[2],SY+an,d,w,3.4+((r2*97)%1<0.5?3.1:0),cc,SA[Math.floor(r2*SA.length)],r2,{fr:1});continue;}if(tall)hsSeat(c,'talt',p[0],p[2],SY+an,d,w,y1-y0-2.5,cc,SA[Math.floor(r2*SA.length)],r2,{fr:1});else hsSeat(c,'skh',p[0],p[2],SY+an+tn*Math.PI/2,tn%2?w:d,tn%2?d:w,Math.max(3.4,y1-y0-2.5),cc,SA[Math.floor(r2*SA.length)],r2,{fr:1});}
