@@ -100,7 +100,7 @@ function suMark(){const q=suJob();if(!q){if(SUK.el)SUK.el.style.display='none';r
   const r=cv.getBoundingClientRect(),sx=r.width/CW,sy=r.height/CH,c=Math.cos(VEH.h),n=Math.sin(VEH.h),p=q.on?J.P.find(p=>!p.out)||J.P[0]:null,X=p?p.x:VEH.x+c*(L/2+2)-n*(W/2+2.5),Z=p?p.z:VEH.z+n*(L/2+2)+c*(W/2+2.5),a=omkAt(X,groundH(X,Z)+(p?2.5:1),Z),hc=document.getElementById('hudCards').getBoundingClientRect(),lo=Math.max(hc.height?hc.bottom:0,60)+118,hw=Math.max(40,Math.min(innerWidth/2-8,tx.length*7+12));
   let x=clamp(a?a[0]*sx+r.left:innerWidth*.6,hw,innerWidth-hw),y=clamp(a?a[1]*sy+r.top:innerHeight*.5,lo,innerHeight-16);
   if(OMK.el&&OMK.el.style.display!=='none'&&OMK.at&&Math.abs(OMK.at[0]-x)<hw+40&&Math.abs(OMK.at[1]-y)<112){const e=OMK.at[0]+hw+44;x=e<innerWidth-hw?e:OMK.at[0]-hw-44;}
-  for(const id of['dpad','minimap','bSky','bCamV','bJump','bDriveCam','bmMapBtn']){const e=document.getElementById(id),b=e&&e.getBoundingClientRect();if(!b||!b.width||x+hw+8<=b.left||x-hw-8>=b.right||y+8<=b.top||y-112>=b.bottom)continue;if(b.top-10>=lo)y=b.top-10;else x=clamp(b.left+b.width/2<innerWidth/2?b.right+hw+10:b.left-hw-10,hw,innerWidth-hw);}
+  for(const id of['dpad','minimap','bSky','bCamV','bJump','bDriveCam','bmMapBtn','diBag','diCrew','diCar','diNote','diWeap']){const e=document.getElementById(id),b=e&&e.getBoundingClientRect();if(!b||!b.width||x+hw+8<=b.left||x-hw-8>=b.right||y+8<=b.top||y-112>=b.bottom)continue;if(b.top-10>=lo)y=b.top-10;else x=clamp(b.left+b.width/2<innerWidth/2?b.right+hw+10:b.left-hw-10,hw,innerWidth-hw);}
   SUK.el.style.transform=`translate(${Math.round(x)}px,${Math.round(y)}px)`;}
 {const _o=drawOverlay;drawOverlay=function(){const r=_o.apply(this,arguments);suMark();return r;};}
 /* ---- 運転中の札 ---- */
