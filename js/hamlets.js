@@ -3,7 +3,7 @@
    街ではなく、通りすぎる風景：入る・売り買いの仕組みはない。名前も付けず、地図には「集落」とだけ出す。
    見た目の言葉帳：継ぎはぎと後付け／滅んだ文明の遺物を拾って使う／乾き・砂・錆・埃。5つとも目印（遠くから分かる背の高い物）と家の種類がちがう。
    HAMD：[種類, 道の点の番号, 道の左右, 家の種類の並び]。場所は平らで、資源・残骸・遺跡から190m以上離れた所を道具で選んだ */
-const HAMDP=[['fort',20,1],['oasis',100,-1],['rock',172,1],['babel',228,1],['rings',348,1],['maze',[27080,12960,-2.401],1],['mech',[43640,17250,-1.873],1],['rift',[7530,24200,1.631],1],['gorge',[10330,12620,2.876],1],['spire',[12730,30230,-1.189],1]],HAMD0=[['scrap',36,1,['slum','slum','dren']],['wind',100,-1,['dren','slum','dren']],['caravan',160,1,['slum','skp']],['tank',216,1,['skp','slum','skp']],['farm',336,1,['chal','chal','slum']]];
+const HAMDP=[['fort',20,1],['oasis',100,-1],['rock',172,1],['babel',228,1],['rings',[RNT.x,RNT.z,RNT.a],1],['maze',[27080,12960,-2.401],1],['mech',[43640,17250,-1.873],1],['rift',[7530,24200,1.631],1],['gorge',[10330,12620,2.876],1],['spire',[12730,30230,-1.189],1]],HAMD0=[['scrap',36,1,['slum','slum','dren']],['wind',100,-1,['dren','slum','dren']],['caravan',160,1,['slum','skp']],['tank',216,1,['skp','slum','skp']],['farm',336,1,['chal','chal','slum']]];
 const HAM={L:[],col:[]};
 let HAMD=HAMDP;/* 絵を手本にした10か所。前の仮の集落5つに戻すときは HAMD0 */
 function hamInit(){HAM.L=[];const r=typeof ROADX!=='undefined'&&ROADX.find(q=>q[0]==='ドレン〜チャルカム');if(!r)return;const P=r[2],at=i=>[P[2*i],P[2*i+1]];HAMD.forEach(([k,i,s,st],n)=>{const fr=Array.isArray(i),a0=fr?0:at(i-3),b=fr?0:at(i+3),D0=typeof PIC!=='undefined'&&PIC[k]?PIC[k].dist:104,a=fr?i[2]:Math.atan2(b[1]-a0[1],b[0]-a0[0]),p=fr?[i[0]+Math.sin(a)*D0,i[1]-Math.cos(a)*D0]:at(i),ca=Math.cos(a),sa=Math.sin(a),K=typeof PIC!=='undefined'&&PIC[k],D=K?K.dist:104,x=p[0]-sa*s*D,z=p[1]+ca*s*D,e=K?K.r*0.8:130,h=[[0,0],[e,0],[-e,0],[0,e],[0,-e]].map(q=>rawH(x+q[0],z+q[1]));
@@ -11,7 +11,7 @@ function hamInit(){HAM.L=[];const r=typeof ROADX!=='undefined'&&ROADX.find(q=>q[
   MAP.draws=(MAP.draws||MAP.cities).concat(HAM.L);for(const H of HAM.L)hamPlan(H);}
 const hamAt=(x,z,m)=>{for(const H of HAM.L){const e=m+H.r-150;if(Math.abs(H.x-x)<e&&Math.abs(H.z-z)<e&&Math.hypot(H.x-x,H.z-z)<e)return H;}return null;};
 // 足元：小さなうねりをならし、もとのゆるい傾きは残す
-function hamPad(x,z,h){const H=hamAt(x,z,290);if(!H)return h;const d=Math.hypot(H.x-x,H.z-z);h+=(H.h0+H.gx*(x-H.x)+H.gz*(z-H.z)-h)*(H.pic?0.94:0.85)*smooth01((140+H.r-d)/150);if(H.pic&&H.pic.g){const l=picL(H,x,z);h=H.pic.g(H,l[0],l[1],h);}return h;}
+function hamPad(x,z,h){const H=hamAt(x,z,290);if(!H||H.pic&&H.pic.pad)return h;const d=Math.hypot(H.x-x,H.z-z);h+=(H.h0+H.gx*(x-H.x)+H.gz*(z-H.z)-h)*(H.pic?0.94:0.85)*smooth01((140+H.r-d)/150);if(H.pic&&H.pic.g){const l=picL(H,x,z);h=H.pic.g(H,l[0],l[1],h);}return h;}
 // 村の座標：u＝道にそって、v＝道から離れる向き（道の真ん中が0）
 const hamW=(H,u,v)=>{const c=Math.cos(H.a),s=Math.sin(H.a);return[H.p[0]+c*u-s*H.s*v,H.p[1]+s*u+c*H.s*v];};
 const HAMF={scrap:[],wind:[[-118,150,50,38,0.2],[-116,196,46,38,0.5],[104,196,52,40,0.72]],caravan:[],tank:[[116,70,44,62,0.3],[116,140,44,58,0.62],[-122,168,50,50,0.12]],
@@ -34,7 +34,7 @@ function* hamParts(H){const c=H,R=rng(9133+H.n*389),rr=(a,b)=>a+(b-a)*R(),pick=A
   const tarp=(P,y,col)=>{/* 4本の柱に張った布。真ん中がたるむ */const C=P.map(([u,v],i)=>[u,v,gh(u,v)+y+(i%2?0.5:-0.2)]);for(const p of C)bar(Q(p[0],p[1],p[2]-y-1),Q(p[0],p[1],p[2]+0.15),0.14,pick(WOOD));const n=4,G=(i,j)=>{const s=i/n,t=j/n,m=k=>(C[0][k]*(1-s)+C[1][k]*s)*(1-t)+(C[3][k]*(1-s)+C[2][k]*s)*t;return Q(m(0),m(1),m(2)-0.9*Math.sin(s*Math.PI)*Math.sin(t*Math.PI));};for(let i=0;i<n;i++)for(let j=0;j<n;j++)f([G(i,j),G(i+1,j),G(i+1,j+1),G(i,j+1)],mul(col,(j%2?1:0.9)*rr(0.96,1.04)),Q((C[0][0]+C[2][0])/2,(C[0][1]+C[2][1])/2,C[0][2]-9));};
   if(H.pic){const K=H.pic,O=H.dist,mz=-H.s,Qc=(p,q,y)=>Q(p*mz,q+O,y),T={F,EM,R,rr,pick,mul,f,bar,Q:Qc,gh:(p,q)=>gh(p*mz,q+O),box:(p,q,an,...a)=>{const g=box(p*mz,q+O,an*-mz*-1,...a);return(x,y)=>{const w=g(x,mz*y);return[w[0]*mz,w[1]-O];};},cyl:(p,q,...a)=>cyl(p*mz,q+O,...a),tarp};hsBegin(c);
     for(const b of H.B){yield;const p=picW(H,b[0],b[1]),e=picW(H,b[0]+Math.cos(b[2]),b[1]+Math.sin(b[2])),yw=Math.atan2(e[1]-p[1],e[0]-p[0]);hsSeat(c,b[7],p[0],p[1],yw,b[3],b[4],b[5]*HSH3+0.3,mul(pick(K.wall),rr(0.94,1.05)),pick(K.acc||CLO),b[6],b[8]!=null?{G:()=>b[8]}:{fr:1});if(b[8]==null&&R()<0.13){const q=picW(H,b[0]+Math.cos(b[2])*(b[3]/2+1.1),b[1]+Math.sin(b[2])*(b[3]/2+1.1));ydPut(c,pick(['jars','bags','bench','shade','junk']),q[0],q[1],rr(0,6.28),0,'#a08a68',pick(CLO),R());}}
-    wlm(K.mat||0,()=>K.parts(H,T));hsEnd(c);const P=[];for(let i=0;i<F.length;i+=9000){yield;P.push(partOf(F.slice(i,i+9000)));}if(EM.length){const e=partOf(EM);e.em=1;e.glow=0.8;P.push(e);}return P;}
+    {const g=wlm(K.mat||0,()=>K.parts(H,T));if(g&&g.next)while(!wlm(K.mat||0,()=>g.next()).done)yield;/* 少しずつ作る町（引っかかりを防ぐ） */}hsEnd(c);const P=[];for(let i=0;i<F.length;i+=9000){yield;P.push(partOf(F.slice(i,i+9000)));}if(EM.length){const e=partOf(EM);e.em=1;e.glow=0.8;P.push(e);}return P;}
   // 家
   hsBegin(c);const WALL=['#c4a47a','#b8946a','#cfb48c','#a98a66','#bda588'];for(const b of H.B){const p=hamW(H,b[0],b[1]),e=hamW(H,b[0]+Math.cos(b[2]),b[1]+Math.sin(b[2])),yw=Math.atan2(e[1]-p[1],e[0]-p[0]),st=b[6];hsSeat(c,st,p[0],p[1],yw,b[3],b[4],(b[5]<0.22?2:1)*HSH3+0.3,pick(WALL),pick(CLO),b[5],{fr:1});
     // 家のわきの小物
