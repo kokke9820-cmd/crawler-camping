@@ -87,5 +87,6 @@ const ltTake=(s,k,a)=>{const W=ltWant(s);if(!W)return a;return Math.min(a,W.k[k]
 function ltTook(s,k,a){const W=ltWant(s);if(!W)return;W.k[k]=Math.max(0,(W.k[k]||0)-a);W.got[k]=(W.got[k]||0)+a;const b=siteSt(s).b;if(b)b[k]=Math.max(0,(b[k]||0)-a);}
 const ltDone=s=>{const W=ltWant(s);return!!W&&Object.keys(W.k).every(k=>W.k[k]<ltMin(k)||capLeft(k)<ltMin(k));};
 function ltEnd(){const W=DEP.want;if(!W)return;DEP.want=null;const G=Object.keys(W.got).filter(k=>W.got[k]>=ltMin(k)).map(k=>`${RES[k].name} ${ltQ(k,W.got[k])}`);if(G.length)toast(`${W.s.name}から回収しました：${G.join('・')}`);}
+DEP.take=ltTake;DEP.took=ltTook; // map.js はこのファイルより前に読まれるので、ここから渡す
 /* ---- 入口：運転中の「荷物」の一覧 ---- */
 {const _d=DMR.diBag;DMR.diBag=()=>{const R=_d();if(DRIVE.on&&!BUILDMODE)R.push({k:'drop',n:'荷物を捨てる',v:'',go:()=>ltOpen()});return R;};}
