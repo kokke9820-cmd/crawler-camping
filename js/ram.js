@@ -53,8 +53,6 @@ function rmPut(P,e,keep){const s=Object.assign({wl:1,P:P.map(r3),N:[FRONT,0,0],e
 // 新しく付ける：そこが大型ブロックなら、ブロックに付ける（ブロックと一緒に動く・消える）
 let rmEnt0=null;
 function rmNew(P,e){if(rmEnt0)for(const p of VS_BK){if(p.bk==null||!CFG.bk||!CFG.bk[p.bk])continue;const h=rayHit([p],[P[0]+FRONT*.06,P[1],P[2]],[-FRONT,0,0]);if(h&&h.t<.12){const s=rmEnt0('bk',{k:p.bk,P,n:[FRONT,0,0]},{e});if(s)return s;}}return rmPut(P,e);}
-// 前が見えていないときは、正面からの視点にする
-function rmLook(){if(Math.sin(cam.yaw)*FRONT<.35)setView('front');}
 function rmPlace(P){CFG.bs=Array.isArray(CFG.bs)?CFG.bs:[];if(CFG.bs.length>=400){toast('表面の部品は400までです');return false;}
   const snap=snapshot(),k=rmTool();if(Math.abs(P[2])<.18)P=[P[0],P[1],0];CFG.bs.push(rmNew(P,tool));const two=symOn()&&P[2]!==0;if(two)CFG.bs.push(Object.assign(rmNew([P[0],P[1],-P[2]],tool),{mx:1}));
   history.push(snap);if(history.length>60)history.shift();redoStack=[];changed(true);const q=CFG.bs.length-(two?2:1);pickTool('select');SELS={q};showSel();buildPalette();toast(rmOn(CFG.bs[q])===false?`「${RMK[k].n}」を付けましたが、先が車体より前に出ていないので働きません。もっと前へ動かしてください`:`「${RMK[k].n}」を${two?'左右に':''}付けました。運転して相手にぶつかると攻撃します`);return true;}
@@ -71,8 +69,8 @@ const RMNOTE='前の面に付けて、運転でぶつかって使います。速
 const RMWHY='<br><b>⚠ 今の向きと場所では働きません（前を向き、先が車体より前に出ている必要があります）</b>',RMTRIP='<br>ぶつかる相手の車両が出るのは、今は自由制作の試験場だけです。旅では、段差にぶつかったときの傷みを減らします';
 {const _w=EXTTABS['武装'];EXTTABS['武装']=function(){const h=_w.apply(this,arguments),rm=!!rmTool(),t=SEP('ラム')+(rm?`<button class="it" data-rmc="1"><div style="font-size:15px;line-height:18px;margin-bottom:1px">⇥</div>前の真ん中<small>に付ける</small></button>`:'')+Object.keys(RMK).map(k=>edgeBtn('tAtt_rm_'+k).replace(/<small>[^<]*<\/small>/,`<small>${RMK[k].sm}</small>`)).join(''),i=h.indexOf(SEP('大きさ'));return i<0?h+t:h.slice(0,i)+t+(rm||rmK(selsS())?'':h.slice(i));/* 小・中・大はラムには使わない（倍率で変える） */};}
 afterLoad(()=>{
-  {const _b=buildPalette;buildPalette=function(){const r=_b.apply(this,arguments);document.querySelectorAll('#pal [data-rmc]').forEach(b=>b.onclick=e=>{e.stopPropagation();if(!editable()){toast('改造は都市の中でだけできます');return;}const k=rmTool();if(!k){toast('先に、下の一覧からラムの種類を選んでください');return;}const P=rmFront();if(!P){toast('前の面が見つかりません。前の面を直接押してください');return;}if(rmPlace(P))rmLook();});return r;};}
-  {const _p=pickTool;pickTool=function(k){const was=!!document.querySelector('[data-rmc]'),r=_p.apply(this,arguments);if(was!==!!rmTool()&&editMode==='ext'&&palTab.ext==='武装')buildPalette();if(rmTool()&&editMode==='ext')rmLook();if(rmTool()&&editMode==='ext')toast(`${RMK[rmTool()].n}：車両の前の面を押すか、「前の真ん中に付ける」を押してください`);return r;};}
+  {const _b=buildPalette;buildPalette=function(){const r=_b.apply(this,arguments);document.querySelectorAll('#pal [data-rmc]').forEach(b=>b.onclick=e=>{e.stopPropagation();if(!editable()){toast('改造は都市の中でだけできます');return;}const k=rmTool();if(!k){toast('先に、下の一覧からラムの種類を選んでください');return;}const P=rmFront();if(!P){toast('前の面が見つかりません。前の面を直接押してください');return;}rmPlace(P);});return r;};}
+  {const _p=pickTool;pickTool=function(k){const was=!!document.querySelector('[data-rmc]'),r=_p.apply(this,arguments);if(was!==!!rmTool()&&editMode==='ext'&&palTab.ext==='武装')buildPalette();if(rmTool()&&editMode==='ext')toast(`${RMK[rmTool()].n}：車両の前の面を押すか、「前の真ん中に付ける」を押してください`);return r;};}
   {const _h=selWinHtml;selWinHtml=function(){const r=_h.apply(this,arguments),s=selsS(),k=rmK(s);if(!k)return r;const K=RMK[k],z=s.sc||1;return`<div style="flex-basis:100%;font-size:13px;line-height:1.5;margin:0 2px 4px">${RMNOTE}<br>${K.sm}。ぶつかる威力 ${Math.round(K.d*rmZ(z))}・貫く力 ${Math.round(K.p*(.7+.3*z))}mm${K.tk?'・当て続けると削る':''}<br>自分の傷みを ${Math.round(rmG(K,z)*100)}% 減らす・重さ ${r1m(K.wt*z**2*rmWf(s))}t${rmOn(s)===false?RMWHY:''}${BUILDMODE?'':RMTRIP}</div>`+rmWdHtml(s,k)+r;};}
   // 起動の組み立ては、この読み込みより前に終わっている。ラムがあれば、動く所も入れて組み直す
   if(Array.isArray(CFG.bs)&&CFG.bs.some(rmK))buildVehicle();

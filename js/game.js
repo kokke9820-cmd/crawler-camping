@@ -1286,7 +1286,7 @@ function keyAction(id){
   const sel=items.filter(o=>selSet.has(o.id));
   switch(id){
     case'modeExt':setEditMode('ext');break;case'modeInt':setEditMode('int');break;case'modeView':setEditMode('view');break;
-    case'lvUp':if(curLv<NLV-1)setLv(curLv+1);break;case'lvDown':if(curLv>0)setLv(curLv-1);break;
+    case'lvUp':if(curLv<NLV-1)setLv(curLv+1,true);break;case'lvDown':if(curLv>0)setLv(curLv-1,true);break;
     case'toolSel':pickTool('select');break;case'toolBox':pickTool('boxsel');break;case'toolErase':pickTool('erase');break;
     case'rot':if(pending&&pending.kind==='item'&&ITEMS[pending.t].turn){pending.a=((pending.a||0)+23)%24;rotNextA=pending.a;}else if(sel.length===1&&!ITEMS[sel[0].t].turn)rotateSel();else{rotNext=(rotNext+1)&3;if(pending&&pending.kind==='item')pendTurn(rotNext);buildPalette();}break;
     case'angL':case'angR':{const dA=id==='angL'?1:23;if(pending&&pending.kind==='item'&&ITEMS[pending.t].turn){pending.a=((pending.a||0)+dA)%24;rotNextA=pending.a;}else if(sel.length===1&&ITEMS[sel[0].t].turn){pushHist();sel[0].a=((sel[0].a||0)+dA)%24;changed();}else{rotNextA=(rotNextA+dA)%24;toast(`回る装備を置くときの向き：${rotNextA*15}°`);}break;}

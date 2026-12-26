@@ -60,7 +60,7 @@ const MSEL={A:[],s:'',in:false,t:0};let BOXR=null;
   const peek=(x,y)=>{const o=[tapDoor,setLv],t0=tool,c0=curLv,R=selRect;let a=null;quiet(()=>{tapDoor=()=>false;setLv=()=>{};tool='select';window.TAPSCAN=window.CATOFF=true;try{tap(x,y,'mouse');a=cap();}finally{window.TAPSCAN=window.CATOFF=false;[tapDoor,setLv]=o;tool=t0;curLv=c0;rmClear();selRect=R;}});return a;};
   const tabs=a=>a.t==='item'?catItemT(items.find(o=>o.id===a.I[0])):a.t==='bs'?catBsT(a.s):a.t==='wl'?catWallT(a.w.c):a.t==='edge'?catEdgeT(EDG[a.D.k].get(a.D.key)):a.t==='bk'?{ext:[bkHome(CFG.bk[a.k]),'ブロック']}:catFxT(a.K);
   // 履帯・タイヤ・脚：足回りの画面でつかめる物が、押した所にあるか
-  const gear=(x,y)=>{if(editMode!=='ext'||gearView())return false;const [O,D]=bkRay(x,y),h=rayHit(VS_BK.concat(bodyParts()),O,D);if(h&&O[1]+D[1]*h.t>FY)return false;const p0=palTab.ext,g0=SELG;let r=false;palTab.ext='履帯';try{r=!!gearGrabStart(x,y);}catch(e){}palTab.ext=p0;SELG=g0;ggrab=null;return r;};
+  const gear=(x,y)=>{if(editMode!=='ext'||gearView())return false;const [O,D]=bkRay(x,y),h=rayHit(VS_BK.concat(bodyParts()),O,D),g=GEARHIT.at(x,y,false);if(g&&(!h||g.t<h.t))return true;if(h&&O[1]+D[1]*h.t>FY)return false;const p0=palTab.ext,g0=SELG;let r=false;palTab.ext='履帯';try{r=!!gearGrabStart(x,y);}catch(e){}palTab.ext=p0;SELG=g0;ggrab=null;return r;};
   // 正面の部品（「前後」の分類の物）は、どの分類を開いていても、押せばそのまま選ぶ（作者の指示 2026-12-26「正面パーツのタッチ選択と移動が制限されてできないのを出来るようにする」）
   MSEL.front=(x,y)=>{if(editMode!=='ext'||gearView()||tool!=='select')return'';const a=peek(x,y),t=a&&(tabs(a)||{}).ext||[],G=grpOf('ext','バンパー');return t.find(n=>G&&G[1].includes(n))||'';};
   MSEL.peek=peek;
