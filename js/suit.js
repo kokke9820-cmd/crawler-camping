@@ -70,6 +70,7 @@ function suPose(k,p){p=p||{};const J=SUA[k].J,kd=p.kind||'stand',ph=p.ph||0,I=M4
     const A=suX(TO,suAt(sh,suX(suRx(-(ab-a0)*sd),suRz(a-s0)))),F=suX(A,suAt(el,suRz(l+s0-f0)));M['ua'+e]=A;M['fa'+e]=M['ha'+e]=F;}
   M.hip+=B[13];return M;}
 /* ---- 描く ---- [着の番号, 色（16色ぶんの数の並び）, 置く行列, 姿勢] の一覧 */
+const SUCF=new WeakMap(),suColsOf=s=>{let f=SUCF.get(s);if(!f)SUCF.set(s,f=suCols(s.c));return f;}; // 色の並びは覚えておくだけで、保存する物には入れない
 const suCols=c=>{const a=new Float32Array(48);for(let i=0;i<16;i++)hx(c&&c[i]||SUCOL).forEach((v,j)=>a[i*3+j]=v/255);return a;};
 function suDrawGL(L,model,opt){if(!PU||!L.length)return;opt=opt||{};const u=PU.u,al=opt.alpha!=null?opt.alpha:GHOSTA;gl.useProgram(PU.p);gl.uniform1f(u.uAlpha,al);gl.uniform4fv(u.uTint,opt.tint||[0,0,0,0]);if(al>=1)gl.disable(gl.BLEND);
   for(const [k,c,M,PO] of L){const S=SUA[k];if(!S||S.st!==2)continue;const W=M4.mul(model||MODEL_ID,M),d=Math.hypot(W[12]-eye[0],W[13]+1-eye[1],W[14]-eye[2]),G=S.L[!opt.near&&(LAND.inV||L.length>4&&d>5||d>9)?1:0];gl.uniform3fv(u['uSuC[0]'],c);gl.bindVertexArray(G.v);
@@ -82,6 +83,6 @@ const SUSC=.95; // 部屋の中で動けるよう、少し小さくする（背�
 let suOf=()=>null; // だれが何を着ているか：{k,c}（js/suit-gear.js）
 const suOn=cr=>{const s=suOf(cr);return s&&cr.pose!=='sleep'&&crewLow(cr).sp>=.8&&!hmBathOf(cr)&&suGot(s.k)?s:null;};
 {const _c=crewParts;crewParts=function(cr,out){const s=suOn(cr);if(!s)return _c.apply(this,arguments);const q=crewLow(cr),[wx,wz]=g2w(cr.px,cr.pz),sit=cr.pose==='sit',z=SUSC*(q.sp<1?.9:1),PO=suPose(s.k,{kind:sit?'sit':cr.pose==='walk'||cr.pose==='climb'?'walk':cr.pose==='work'?'work':'stand',ph:cr.phase||0});
-  let y0=FY+cr.wy+cr.py+(q.dy||0);if(sit)y0+=.16-z*PO.hip;(out._suits||(out._suits=[])).push([s.k,s.f||(s.f=suCols(s.c)),suX(M4.tr(wx,y0,wz),axisRot([0,1,0],Math.atan2(-cr.face[1],cr.face[0])),suSc(z)),PO]);cr._head=[wx,y0+(sit?1.6:2.1)*z,wz];};}
+  let y0=FY+cr.wy+cr.py+(q.dy||0);if(sit)y0+=.16-z*PO.hip;(out._suits||(out._suits=[])).push([s.k,suColsOf(s),suX(M4.tr(wx,y0,wz),axisRot([0,1,0],Math.atan2(-cr.face[1],cr.face[0])),suSc(z)),PO]);cr._head=[wx,y0+(sit?1.6:2.1)*z,wz];};}
 {const _d=dynMesh;dynMesh=function(name,parts){const m=_d.apply(this,arguments);m._suits=parts._suits||null;return m;};}
 {const _m=drawMesh;drawMesh=function(m,model,opt){const r=_m.apply(this,arguments);if(m._suits)suDrawGL(m._suits,model,opt);return r;};}
