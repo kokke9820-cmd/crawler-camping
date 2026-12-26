@@ -46,7 +46,7 @@ function oaMat(k,PO,kd,t){const J=SUA[k].J,w=J.wrR,e=J.elR,d=norm([w[0]-e[0],w[1
 function oaDraw(WM,base,k,PO,kd,t){drawMesh(oaMesh(t),suX(WM,base,oaMat(k,PO,kd,t)),{});}
 /* ---- 戦う ---- */
 const oaCan=c=>{const s=suOf(c),a=oaOf(c);return s&&a&&suE(s)>0?a:null;}; // スーツと武器がそろった人の武器
-const oaD=(O,p)=>Math.max(0,Math.hypot(O.x-p.x,O.z-p.z)-O.hl*.8);
+const oaR=O=>Math.max(O.hl,O.hw)*1.25,oaD=(O,p)=>Math.max(0,Math.hypot(O.x-p.x,O.z-p.z)-oaR(O)); // 体の大きさと、体のふちから人まで
 // 相手：頼まれた獲物か、襲ってくる生き物のうち、届く所の一番近い物
 function oaFoe(p,A,O){if(O&&!O.dead&&HU.L.indexOf(O)>=0&&oaD(O,p)<A.r&&!(O.dg>.3))return O;let b=A.r,r=null;for(const q of HU.L)if(!q.dead&&!q.gone&&!q.K.gi&&q.md==='hunt'&&!(q.dg>.3)){const d=oaD(q,p);if(d<b){b=d;r=q;}}return r;}
 // 1人の1コマ。戦っている間は true（作業の手は止まる）
@@ -60,6 +60,8 @@ function oaFx(p,G,t){const c=Math.cos(p.h),n=Math.sin(p.h),y=groundH(p.x,p.z),gx
   for(let i=0;i<3;i++)CB.fx.push({x:gx+cbRnd(-.2,.2),y:gy+cbRnd(-.2,.2),z:gz+cbRnd(-.2,.2),r:.1,gr:1.1,col:[.72,.62,.5],a:.5,life:.45,max:.45,vy:.6});}
 /* ---- 襲われる ---- 生き物から見て、車両より近い外の人。js/wild.js の wldStep が使う */
 function oaNear(O){if(!SUJ||TC.on||O.K.gi)return null;let b=null,bd=1e9;for(const p of SUJ.P){const d=Math.hypot(p.x-O.x,p.z-O.z);if(d<bd){bd=d;b=p;}}return b&&bd<wldBox(O).d+1?{p:b,d:bd}:null;}
+// 生き物が人に重ならないように、体のふちの少し外で止める
+function oaPush(O){if(!SUJ||O.dead||O.gone||O.K.gi||O.dg>.3)return;for(const p of SUJ.P){const x=O.x-p.x,z=O.z-p.z,d=Math.hypot(x,z)||.01,m=oaR(O)+.9;if(d<m){O.x=p.x+x/d*m;O.z=p.z+z/d*m;O.v*=.5;}}}
 const OAW={t:0};
 function oaBite(p,O){if(!SUJ||!SUJ.P.includes(p))return;const c=p.c,g=p.s&&suE(p.s)>0?suP(p.s).g:0,lo=PX.suitX.low,h0=c.health;c.health=Math.max(Math.min(h0,lo),h0-O.K.atk.d*PX.suitX.bite*(1-.15*g));c.mood=Math.max(0,c.mood-PX.suitX.fear*(1-.1*g));CB.fx.push({x:p.x,y:groundH(p.x,p.z)+1.2,z:p.z,r:.3,gr:1.5,col:[1,.8,.45],a:.9,life:.22,max:.22,add:1});bjSound(.5);
   if(c.health<PX.suitX.back&&!p.out){p.out=1;toast(`${c.name}がけがをして、車両へ戻ります`);if(SUJ.P.every(q=>q.out))owBack('');}

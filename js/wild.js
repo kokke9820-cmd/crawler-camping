@@ -291,6 +291,7 @@ function wldStep(O,dt){const K=O.K,PP=O.dead?null:oaNear(O)/* 車両より近い
   const ra=O.rg>0,tr=ra?(K.sc===.5?.9:.55):K.gi?.12:K.lv?(K.rush?1.5:1.1):O.md==='hunt'||O.md==='run'?3.4:1.4,dh=clamp(cbWrap(O.th-O.h),-tr*dt,tr*dt);O.h=cbWrap(O.h+dh);O.v+=clamp(tv-O.v,-(ra?6:16)*dt,(ra?4:K.gi?.8:O.md==='hunt'&&K.ac||9)*dt);O.fd=(O.fd+dt/(K.pal?5:3.2))%1;if(K.lv)O.ph=(O.ph+Math.abs(dh)*O.hw*1.5/K.cyc)%1;}
  O.x+=Math.cos(O.h)*O.v*dt;O.z+=Math.sin(O.h)*O.v*dt;O.ph=(O.ph+Math.min(O.v/K.cyc,K.rate)*dt)%1;if(tc&&TC.loc){const L0=TC.loc;O.x=clamp(O.x,L0.x0+4,L0.x0+TC.LEN-4);O.z=clamp(O.z,L0.z0+4,L0.z0+TC.WID-4);}
  if(!O.dead&&O.md!=='dig'&&!K.gi&&!(O.dg>.3)){const q=wldBox(O),m=O.hl*.9+.3;if(q.d<m){const n=q.d>.01?1:0,e=(m-q.d)*Math.min(1,dt*10),vx=O.x-VEH.x,vz=O.z-VEH.z,vd=Math.hypot(vx,vz)||1;O.x+=vx/vd*e*(n?1:2);O.z+=vz/vd*e*(n?1:2);}}
+ oaPush(O);
  if(K.lv)wldFeet(O,dt);else{const e=O.hl*.9,c=Math.cos(O.h),n=Math.sin(O.h),k=Math.min(1,dt*7);O.y+=(groundH(O.x,O.z)-O.y)*Math.min(1,dt*10);O.pt+=(Math.atan((groundH(O.x+c*e,O.z+n*e)-groundH(O.x-c*e,O.z-n*e))/(2*e))-O.pt)*k;}
  if(O.v>5&&!(O.dg>.2)&&Math.random()<dt*6)CB.fx.push({x:O.x-Math.cos(O.h)*O.hl,y:O.y+.15,z:O.z-Math.sin(O.h)*O.hl,r:.25*Math.max(1,O.hl*.6),gr:1,col:[.74,.62,.46],a:.3,life:.8,max:.8,vy:.4});
  if(!O.dead&&!O.gone&&cbWreck(O,O.dmg)){O.dead=true;O.at=0;O.rs=0;O.sk=null;if(K.rage&&!calm0)wldAnger(O);O.left=HUR.keep;O.q=1-.5*clamp(O.boom/Math.max(1,O.all),0,1);cbLog(`${O.name}を倒しました`);if(tc){toast(`${O.name}を倒しました`);huPick();cbPanel();return;}
