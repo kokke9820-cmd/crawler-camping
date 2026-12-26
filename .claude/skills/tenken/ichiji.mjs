@@ -9,4 +9,6 @@ export const newProf=name=>{const R=tmpRoot();for(const n of fs.readdirSync(R))i
 // 自分が始めたブラウザを閉じきってから消す（閉じる前に消すと、使用中で残る）。消えたら true
 export const endProf=(prof,ch)=>{if(path.dirname(path.resolve(prof))!==tmpRoot()||!path.basename(prof).startsWith('p-'))throw new Error('この仕組みが作った場所ではない：'+prof);
  if(ch&&ch.exitCode===null&&ch.pid)spawnSync('taskkill',['/F','/T','/PID',String(ch.pid)],{stdio:'ignore',timeout:8000});
- try{fs.rmSync(prof,{recursive:true,force:true,maxRetries:10,retryDelay:300});}catch{}return !fs.existsSync(prof);};
+ // 閉じた直後は、Windows がまだ中のファイルをつかんでいて消せないことがある。少し待って、最長15秒やり直す
+ const t=Date.now();while(fs.existsSync(prof)&&Date.now()-t<15000){try{fs.rmSync(prof,{recursive:true,force:true});}catch(e){endProf.why=e.code+' '+e.path;Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,500);}}
+ return !fs.existsSync(prof);};
