@@ -35,13 +35,13 @@ function oaImg(t){if(OAI[t])return OAI[t];const cv=document.createElement('canva
 {const _p=suPose;suPose=function(k,p){const kd=p&&p.kind;if(kd!=='aim'&&kd!=='slash')return _p.apply(this,arguments);const M=_p.call(this,k,{kind:'ready',ph:p.ph}),J=SUA[k].J,ag=(a,b)=>Math.atan2(b[0]-a[0],a[1]-b[1]),az=(a,b)=>Math.atan2(b[2]-a[2],a[1]-b[1]),u=clamp(p.ak==null?1:p.ak,0,1);
   // 切る：u 0→.3 で振り上げ、.3→.55 で振り下ろし、あとは戻す
   const w=u<.3?smooth(u/.3):u<.55?1-1.25*smooth((u-.3)/.25):-.25+.25*smooth((u-.55)/.45),kick=kd==='aim'?Math.max(0,1-u*5)*.12:0;
-  for(const e of['R','L']){const sd=e==='R'?1:-1,sh=J['sh'+e],el=J['el'+e],wr=J['wr'+e],s0=ag(sh,el),f0=ag(el,wr),a0=az(sh,el)*sd;let a,l,ab;if(kd==='aim'){a=e==='R'?.12-kick:.62-kick;l=e==='R'?1.42:.86;ab=e==='R'?.16:-.06;}else if(e==='R'){a=.75+1.35*w;l=.55+.5*Math.max(0,w);ab=.16;}else{a=.35-.3*w;l=1;ab=.3;}
+  for(const e of['R','L']){const sd=e==='R'?1:-1,sh=J['sh'+e],el=J['el'+e],wr=J['wr'+e],s0=ag(sh,el),f0=ag(el,wr),a0=az(sh,el)*sd;let a,l,ab;if(kd==='aim'){a=e==='R'?.12-kick:.62-kick;l=e==='R'?1.42:.86;ab=e==='R'?.16:-.3;}else if(e==='R'){a=.75+1.35*w;l=.55+.5*Math.max(0,w);ab=.16;}else{a=.35-.3*w;l=1;ab=.3;}
     const A=suX(M.to,suAt(sh,suX(suRx(-(ab-a0)*sd),suRz(a-s0)))),F=suX(A,suAt(el,suRz(l+s0-f0)));M['ua'+e]=A;M['fa'+e]=M['ha'+e]=F;if(e==='R')M.fw=a+l;}
   return M;};}
 // 手の中の武器の行列。人の体から見た場所（前が +x）
 function oaMat(k,PO,kd,t){const J=SUA[k].J,w=J.wrR,e=J.elR,d=norm([w[0]-e[0],w[1]-e[1],w[2]-e[2]]),h=[w[0]+d[0]*.1,w[1]+d[1]*.1,w[2]+d[2]*.1],H=suPt(PO.haR||PO.all,h);
-  const a=kd==='aim'?Math.PI/2:kd==='slash'?PO.fw+.75:kd==='walk'||kd==='stand'?t===1?.95:.55:null;
-  if(a==null){/* 手がふさがっているときは、背中に斜めに下げる */const q=suPt(PO.to||PO.all,[J.wa[0]-.34,J.wa[1]+.42,J.wa[2]+.12]);return suX(M4.tr(...q),suRx(.45),suRz(-Math.PI/2));}
+  const a=kd==='aim'?Math.PI/2:kd==='slash'?PO.fw+.75:kd==='walk'||kd==='stand'?t===1?.95:t===3?2.45:.55:null;
+  if(a==null){/* 手がふさがっているときは、背中に斜めに下げる */const q=suPt(PO.to||PO.all,[J.wa[0]-.42,J.wa[1]+.42,J.wa[2]+.12]);return suX(M4.tr(...q),suRx(.45),suRz(-Math.PI/2));}
   return suX(M4.tr(...H),suRz(a-Math.PI/2));}
 function oaDraw(WM,base,k,PO,kd,t){drawMesh(oaMesh(t),suX(WM,base,oaMat(k,PO,kd,t)),{});}
 /* ---- 戦う ---- */
