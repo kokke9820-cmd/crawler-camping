@@ -1,0 +1,42 @@
+/* ================= ドレンの家と市場の建物（作者の指示 2026-12-26「家をディティールアップして精度を高くする」） =================
+   イラスト（IMG_1231）から拾った形：低い箱の家／厚くて張り出した平らな屋根／壁いっぱいに並ぶ細い柱と、その間の暗い窓／屋根のふちの内側だけが色（青・黄緑・橙・桃・黄）／屋根の間からのぞく緑。
+   harsha-house.js・klazo-house.js の道具（hzB・hzLip・kzTop など）を使うので、そのあとに読む。正面は +x。
+   dra＝住まい、drt＝高い家（段々）、drb＝小さな家、drp＝店の並ぶ家、drr＝ふちの橙の屋根の家、drm＝市場の館（回廊つき） */
+Object.assign(HSDEF,{
+  dra:[[9,9,1],[9.5,11,2],[9,8,2],[9,10,1],[9.5,9,2],[8.5,11,2],[9.5,8.5,1],[9,11.5,1],[8.5,8,1],[9.5,10,2],[8.5,9.5,2],[9,11,1]],
+  drt:[[9.5,10,3],[9,9,3],[9.5,11.5,4],[9,8.5,4],[9.5,11,3],[8.5,10,3]],
+  drb:[[6,6,1],[7,6,1],[6,7,2],[7.4,7,1],[5.4,5,1],[7,7.5,2],[5.4,6,1],[6.5,6.5,2]],
+  drp:[[9.5,10,2],[9,12,2],[9.5,11,3],[9,9.5,2],[9.5,12.5,2],[9,10.5,3]],
+  drr:[[8,8,1],[7,10,1],[8.5,9,1],[7.5,11,1],[8,7.5,1]],
+  drm:[[11,14,2],[11,14,2],[11,14,2],[11,14,2]]});
+const DRK={DK:'#3a2e26',WD:'#7a6046',PL:[1.1,1.09,1.05],GN:['#6f8f4e','#87a35a','#5d7c48'],FR:['#d98a42','#8aa84a','#c86a50','#dcc27a','#7f5a74']};
+// 柱と暗い窓の列。S＝面、y＝階の床、fr＝正面の一階（扉の所はあける）
+function drCols(K,S,y,o){o=o||{};const L=S.L/2-.35;if(L<1)return;const y0=y+(o.lo||.75),y1=y+2.45;if(K.q>1){K.on(S,-L,y0,L,y1,.04,DRK.DK,10);for(let u=-L+1.4;u<L-.6;u+=2.8)K.on(S,u-.5,y0,u+.5,y1,.07,1,11);return;}
+  const n=Math.max(2,Math.round(2*L/1.35)),w=2*L/n;for(let i=0;i<n;i++){const u=-L+(i+.5)*w;if(o.sk&&Math.abs(u-o.sk[0])<o.sk[1]+w*.4)continue;K.win(S,u,y0,w-.5,y1-y0,{fc:'#5a4a3c',fw:.05,k:K.R()<.3?'slit':'plain'});}
+  for(let i=0;i<=n;i++){const u=clamp(-L+i*w,-L+.12,L-.12);if(o.sk&&Math.abs(u-o.sk[0])<o.sk[1])continue;K.slab(S,u-.17,y+.08,u+.17,y1+.16,0,.26,DRK.PL,1,K.q>0);}
+  K.slab(S,-L-.2,y1+.05,L+.2,y1+.32,0,.36,DRK.PL,1,K.q>0);if(!o.lo)K.slab(S,-L-.1,y+.6,L+.1,y+.76,0,.3,DRK.PL,1,1);}
+// 張り出した厚い平屋根。ふちは壁の色、内側だけが差し色
+function drRoof(K,b,col){const o=.55,y=b.y1,x0=b.x0-o,x1=b.x1+o,z0=b.z0-o,z1=b.z1+o,h=.42;K.box(x0,y-.12,z0,x1,y+h,z1,DRK.PL,1,{bot:K.q<2});if(K.q>1){K.poly([[x0+.7,y+h+.03,z0+.7],[x1-.7,y+h+.03,z0+.7],[x1-.7,y+h+.03,z1-.7],[x0+.7,y+h+.03,z1-.7]],1,2,[0,y-5,0]);return{...b,y1:y+h};}
+  const t=.34,e=.38;for(const q of[[x0,x1,z0,z0+t],[x0,x1,z1-t,z1],[x0,x0+t,z0+t,z1-t],[x1-t,x1,z0+t,z1-t]])K.box(q[0],y+h,q[2],q[1],y+h+e,q[3],[1.05,1.04,1],1);K.poly([[x0+t,y+h+.03,z0+t],[x1-t,y+h+.03,z0+t],[x1-t,y+h+.03,z1-t],[x0+t,y+h+.03,z1-t]],1,2,[0,y-5,0]);
+  if(!K.q)for(let i=1;i<4;i++){const x=x0+t+(x1-x0-2*t)*i/4;K.box(x-.05,y+h,z0+t,x+.05,y+h+.1,z1-t,.9,2);}return{x0:x0+t,x1:x1-t,z0:z0+t,z1:z1-t,y0:b.y0,y1:y+h+.03,t:0,n:1};}
+function drTop(K,b){const D=K.D,r=D(),W=b.x1-b.x0,L=b.z1-b.z0,y=b.y1;if(r<.3){/* 屋上の植え込みの箱 */const x=b.x0+W*(.3+.4*D()),z=b.z0+L*(.3+.4*D());K.box(x-1,y,z-1.2,x+1,y+.4,z+1.2,'#9a8060',0);if(K.q<2)for(let i=0;i<4;i++)K.bush(x+(i%2-.5)*.9,y+.35,z-.9+i*.6,.55+.15*(i%3),DRK.GN[i%3]);else K.box(x-.9,y+.4,z-1.1,x+.9,y+1,z+1.1,DRK.GN[0],0);}else if(r<.5&&K.q<2){/* 天窓 */const x=(b.x0+b.x1)/2,z=(b.z0+b.z1)/2;K.box(x-.9,y,z-1.3,x+.9,y+.7,z+1.3,DRK.PL,1);K.box(x-.65,y+.7,z-1.05,x+.65,y+.74,z+1.05,'#51606a',0);}else if(r<.68)kzTop(K,b);else if(r<.82)K.line((b.x0+b.x1)/2,y,b.z0+.5,b.z1-.5,['#e4d4b4','#c98a80','#7fa0a8']);}
+function drHome(K,sp,ty){K.as=8;const R=K.R,[d,w,n]=sp,h=HSH3,x0=-d/2+.45,x1=d/2-.45,z0=-w/2+.35,z1=w/2-.35;let B=[],y=0,a=[x0,x1,z0,z1],k=n;const st=ty==='t'?n-1-(R()<.4?1:0):n>1&&R()<.42?1:n;
+  B.push(hzB(K,...a,0,st*h+.25,1,1,{n:st,sk:'#9c8a6e'}));y=st*h+.25;k=n-st;while(k>0){const e=1.3+R()*1.2,m=R();a=m<.4?[a[0],a[1]-e*1.4,a[2],a[3]]:m<.7?[a[0],a[1]-e,a[2]+(R()<.5?e:0),a[3]-(R()<.5?e:0)]:[a[0]+.4,a[1]-e,a[2]+.5,a[3]-.5];const b=hzB(K,...a,y+.42,y+.42+h,1,1,{n:1});B.push(b);y=b.y1;k--;}
+  const M=B[0],S=K.side(M,0),L=S.L/2,du=(R()-.5)*L*.9;
+  B.forEach((b,i)=>{const T=drRoof(K,b);for(let s=0;s<4;s++){const Q=K.side(b,s);for(let f=0;f<b.n;f++){if(i===0&&f===0&&s===0)continue;if(s===1&&K.q<2&&R()<.35)continue;drCols(K,Q,b.y0+f*h+(i?0:.15*(f>0)));if(f&&K.q<2)K.slab(Q,-Q.L/2-.12,b.y0+f*h-.08,Q.L/2+.12,b.y0+f*h+.14,0,.3,DRK.PL,1,1);}}
+    if(i===B.length-1)drTop(K,T);else if(K.q<2){/* 段の上のテラス */const nx=B[i+1];if(b.x1-nx.x1>1.4){K.crate(b.x1-.9,T.y1,b.z0+1,.7);K.bush(b.x1-.8,T.y1,b.z1-1,.7,DRK.GN[i%3]);if(R()<.6)K.awn(K.side(nx,0),0,nx.y0+2.6,Math.min(4,nx.z1-nx.z0-1),1.4,{dr:.35});}}});
+  if(ty==='p'){/* 店：柱の間が開いて、台と品物、しま模様の日よけ */const m=Math.max(2,Math.round(S.L/3.4)),g=S.L/m;for(let i=0;i<m;i++){const u=-L+(i+.5)*g,e=g-.7;K.on(S,u-e/2,.1,u+e/2,2.4,.05,'#2f241c',10);if(K.q<2){K.slab(S,u-e/2+.1,.05,u+e/2-.1,.85,.08,.8,DRK.WD,0,K.q>0);if(!K.q)for(let q=0;q<5;q++){const p=S.P(u-e/2+.4+q*(e-.8)/4,.85,.45);K.dome(p[0],p[1],p[2],.2,.22,.2,DRK.FR[(q+i*2)%5],0);}}K.awn(S,u,2.85,g-.25,1.6,{str:i%2===0,dr:.5});}for(let i=0;i<=m;i++){const u=clamp(-L+i*g,-L+.2,L-.2);K.slab(S,u-.22,0,u+.22,2.9,0,.4,DRK.PL,1,K.q>0);}
+    if(K.q<2){const u=-L+.6;K.slab(S,u-.08,3.5,u+.08,5,.15,1.3,1,2);}if(!K.q){K.barrel(S.P(L-.6,0,1.6)[0],0,L-.6,.8,'#8a6a4c');K.crate(S.P(0,0,1.9)[0],0,-L+.9,.7);}}
+  else{const r=R();K.door(S,du,1.15,2.15,{fc:'#8a7458'});drCols(K,S,0,{sk:[du,1]});if(r<.4)K.awn(S,du,2.75,2.8,1.4,{dr:.4});else if(r<.65&&K.q<2){/* 玄関のひさしと柱 */K.slab(S,du-1.4,2.6,du+1.4,2.85,0,1.7,DRK.PL,1);for(const e of[-1.2,1.2])K.beam(S.P(du+e,0,1.5),S.P(du+e,2.6,1.5),.2,DRK.PL,1);}if(!K.q){K.bush(S.P(0,0,.7)[0],0,(du>0?-1:1)*L*.6,.7,DRK.GN[1]);K.jar(S.P(0,0,.7)[0],0,(du>0?-1:1)*L*.3,.7);}}
+  if(n>1&&R()<.35)K.pipe(K.side(M,3),L*.2,.3,M.y1+.9,.11,'#6a5c50',{cap:1});if(ty!=='p'&&R()<.3){const Q=K.side(M,2);K.ladder(Q,Q.L*.25,0,M.y1);}
+  return B;}
+HSTY.dra=(K,sp)=>{drHome(K,sp,'a');};HSTY.drt=(K,sp)=>{drHome(K,sp,'t');};HSTY.drp=(K,sp)=>{drHome(K,sp,'p');};
+HSTY.drb=(K,sp)=>{const R=K.R,[d,w,n]=sp,b=hzB(K,-d/2+.4,d/2-.4,-w/2+.4,w/2-.4,0,n*HSH3+.2,1,1,{n,sk:'#9c8a6e'}),T=drRoof(K,b);for(let s=0;s<4;s++)for(let f=0;f<n;f++)if(s||f)drCols(K,K.side(b,s),f*HSH3);const S=K.side(b,0),du=(R()-.5)*S.L*.4;K.door(S,du,1.1,2.1,{fc:'#8a7458'});drCols(K,S,0,{sk:[du,.95]});if(R()<.5)K.awn(S,du,2.7,2.2,1.2,{dr:.35});if(R()<.7)drTop(K,T);};
+// ふちの家：橙の片流れの屋根と、柱の縁側
+HSTY.drr=(K,sp,i)=>{const R=K.R,[d,w]=sp,b=hzB(K,-d/2+.4,d/2-1.6,-w/2+.3,w/2-.3,0,2.9,1,1,{n:1,sk:'#9c8a6e'}),S=K.side(b,0),x0=b.x0-.4,x1=d/2,z0=-w/2,z1=w/2,y0=3.9,y1=2.7;K.poly([[x0,y0,z0],[x0,y0,z1],[x1,y1,z1],[x1,y1,z0]],1,2,[0,0,0]);K.poly([[x0,y0-.22,z0],[x0,y0-.22,z1],[x1,y1-.22,z1],[x1,y1-.22,z0]],.6,2,[0,9,0]);for(const z of[z0,z1])K.poly([[x0,y0,z],[x1,y1,z],[x1,y1-.22,z],[x0,y0-.22,z]],.8,2,[0,3,0]);K.poly([[x1,y1,z0],[x1,y1,z1],[x1,y1-.22,z1],[x1,y1-.22,z0]],.85,2,[0,3,0]);K.poly([[x0,y0,z0],[x0,y0,z1],[x0,2.8,z1],[x0,2.8,z0]],.9,1,[0,3,0]);for(const z of[b.z0,b.z1])K.poly([[b.x0,2.8,z],[b.x1,2.8,z],[b.x1,3.05,z],[b.x0,3.75,z]],.95,1,[0,3,0]);
+  if(K.q<2){const n=Math.round(w/.9);for(let k=1;k<n;k++){const z=z0+w*k/n;K.beam([x0,y0+.02,z],[x1,y1+.02,z],.1,.86,2);}for(let k=0;k<=3;k++)K.beam([x1-.25,-.6,z0+.3+(w-.6)*k/3],[x1-.25,y1-.1,z0+.3+(w-.6)*k/3],.18,DRK.WD);}for(const s of[1,2,3])drCols(K,K.side(b,s),0);K.door(S,0,1.1,2.1,{});if(K.q<2){K.crate(d/2-.9,0,-w*.3,.7);K.jar(d/2-.8,0,w*.3,.8);}};
+// 市場の館：両面が柱の回廊、上の階は窓の列、屋根は差し色の浅い山形
+HSTY.drm=(K,sp,i)=>{K.as=8;const R=K.R,[d,w,n]=sp,h=3.9,b=hzB(K,-d/2+1.5,d/2-1.5,-w/2,w/2,0,h,1,1,{n:1,sk:'#9c8a6e'}),u=hzB(K,-d/2+.5,d/2-.5,-w/2,w/2,h,h+3.4,1,1,{n:1});for(const s of[0,1]){const S=K.side(b,s);hzArc(K,S,0,-S.L/2+.02,S.L/2-.02,3.3,1.5,DRK.PL,1);if(K.q<2)for(let k=0;k<3;k++){const c=-S.L/2+(k+.5)*S.L/3;K.slab(S,c-1.4,.05,c+1.4,.9,.15,.8,DRK.WD,0,K.q>0);if(!K.q)for(let q=0;q<6;q++){const p=S.P(c-1.1+q*.44,.9,.45);K.dome(p[0],p[1],p[2],.19,.2,.19,DRK.FR[(q*3+k+i)%5],0);}}drCols(K,K.side(u,s),h+.35);if(K.q<2&&(i+s)%2===0)K.awn(K.side(u,s),0,h+.1,w*.5,1.5,{str:1,dr:.4});}
+  const y=u.y1,o=.6,x0=u.x0-o,x1=u.x1+o,z0=-w/2,z1=w/2,rh=1.7;K.box(x0,y-.1,z0,x1,y+.3,z1,DRK.PL,1,{bot:K.q<2});for(const g of[-1,1])K.poly([[g<0?x0+.3:x1-.3,y+.3,z0],[g<0?x0+.3:x1-.3,y+.3,z1],[0,y+.3+rh,z1],[0,y+.3+rh,z0]],1,2,[0,y-6,0]);for(const z of[z0,z1])K.poly([[x0+.3,y+.3,z],[x1-.3,y+.3,z],[0,y+.3+rh,z]],1.02,1,[0,y,0]);
+  if(K.q<2){const m=K.q?4:9;for(let k=0;k<=m;k++){const z=z0+w*k/m;for(const g of[-1,1])K.beam([g*(x1-.3),y+.33,z],[0,y+.33+rh,z],.12,.85,2);}K.box(-.9,y+rh-.2,-w*.3,.9,y+rh+1,w*.3,DRK.PL,1);K.box(-1.2,y+rh+1,-w*.33,1.2,y+rh+1.2,w*.33,1,2);if(!K.q)for(const g of[-1,1])for(let k=0;k<6;k++)K.on(K.side({x0:-.9,x1:.9,z0:-w*.3,z1:w*.3,y0:y+rh,y1:y+rh+1,t:0},g>0?0:1),-w*.27+k*w*.1,y+rh+.2,-w*.27+k*w*.1+.7,y+rh+.85,.03,DRK.DK,10);}};
+for(const k of['dra','drt','drb','drp','drr','drm'])HSNR[k]=1.8;

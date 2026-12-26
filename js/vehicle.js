@@ -1284,25 +1284,28 @@ function bkLocal(s){const T=BKT[s]||BKT.box,F=[];
     const cb=B.reduce((a,q)=>[a[0]+q[0]/n,a[1]+q[1]/n],[0,0]);F.push({q:B.map(([u,v])=>[u,v,0]),r:[cb[0],cb[1],0.2]});if(!one){const ct=Tp.reduce((a,q)=>[a[0]+q[0]/n,a[1]+q[1]/n],[0,0]);F.push({q:Tp.map(([u,v])=>[u,v,1]),r:[ct[0],ct[1],0.8]});}}
   return F;}
 const BKLOC={};
-function bkFaces(B,col){const n=norm(B.n),t=norm(B.t),v=norm(v3.cross(n,t)),o=[B.o[0]-L/2,B.o[1]+FY,B.o[2]-W/2];
-  const DF=bkDeformed(B),pc=B.pc||[0,0,0,0];
-  const P=([u,vv,w])=>{let x=(u-0.5)*B.a,y=(vv-0.5)*B.b,z=w*B.h-0.02;
+// ブロックの中の場所（0〜1）→ 車両の中の場所。変形もここで入れる
+function bkMap(B){const n=norm(B.n),t=norm(B.t),v=norm(v3.cross(n,t)),o=[B.o[0]-L/2,B.o[1]+FY,B.o[2]-W/2];
+  const DF=bkDeformed(B),pc=B.pc||[0,0,0,0],cp=B.cp;
+  return([u,vv,w])=>{let x=(u-0.5)*B.a,y=(vv-0.5)*B.b,z=w*B.h-0.02;
     // 自由な変形（形状の多様性）：先を細く・先をずらす・ねじる・先の角を引っぱる。裏返す前の向きで変形するので、左右対称の相手は鏡写しになる
     if(DF){const sx=1-(B.tu||0)*w,sy=1-(B.tv||0)*w;x=x*sx+(B.su||0)*w;y=y*sy+(B.sv||0)*w;
       if(B.tw){const a=B.tw*Math.PI/180*w,c=Math.cos(a),sn=Math.sin(a);const x2=x*c-y*sn;y=x*sn+y*c;x=x2;}
-      const uu=clamp(u,0,1),vq=clamp(vv,0,1);z+=w*((pc[0]*(1-uu)+pc[1]*uu)*(1-vq)+(pc[3]*(1-uu)+pc[2]*uu)*vq);}
-    if(B.f)y=-y;return[o[0]+t[0]*x+v[0]*y+n[0]*z,o[1]+t[1]*x+v[1]*y+n[1]*z,o[2]+t[2]*x+v[2]*y+n[2]*z];};
+      const uu=clamp(u,0,1),vq=clamp(vv,0,1);z+=w*((pc[0]*(1-uu)+pc[1]*uu)*(1-vq)+(pc[3]*(1-uu)+pc[2]*uu)*vq);
+      if(cp){const wq=clamp(w,0,1),K=[(1-uu)*(1-vq),uu*(1-vq),uu*vq,(1-uu)*vq];for(let q=0;q<8;q++){const c=cp[q];if(!c)continue;const k=K[q&3]*(q<4?wq:1-wq);x+=c[0]*k;y+=c[1]*k;z+=c[2]*k;}}}
+    if(B.f)y=-y;return[o[0]+t[0]*x+v[0]*y+n[0]*z,o[1]+t[1]*x+v[1]*y+n[1]*z,o[2]+t[2]*x+v[2]*y+n[2]*z];};}
+function bkFaces(B,col){const DF=bkDeformed(B),P=bkMap(B);
   let L0=(BKT[B.s]||{}).M?bkMesh(B):B.rr>0&&((BKT[B.s]||{}).P||(BKT[B.s]||{}).Lo)?bkLocalR(B):(BKLOC[B.s]||(BKLOC[B.s]=bkLocal(B.s)));
   if(B.re&&bkeOn(B))L0=bkeRound(L0,B); // 角ごとの丸み（js/bk-edge.js）
   // 面ごとの内側の点で外向きをそろえる（へこんだ形でも裏返らない）
   // ねじる・角を引っぱるときは、厚みの向きに面を細かく分けて、なめらかにねじれるようにする
-  const L1=DF&&(B.tw||B.pc||B.tu||B.tv)?L0.flatMap(f=>{const q=f.q;if(q.length!==4)return[f];const dw=(a,b)=>Math.abs(a[2]-b[2]);
+  const L1=DF&&(B.tw||B.pc||B.cp||B.tu||B.tv)?L0.flatMap(f=>{const q=f.q;if(q.length!==4)return[f];const dw=(a,b)=>Math.abs(a[2]-b[2]);
       const n1=clamp(Math.ceil(Math.max(dw(q[0],q[1]),dw(q[3],q[2]))/0.17),1,8),n2=clamp(Math.ceil(Math.max(dw(q[1],q[2]),dw(q[0],q[3]))/0.17),1,8);if(n1*n2===1)return[f];
       const Q=(a,b)=>lerp3(lerp3(q[0],q[1],a),lerp3(q[3],q[2],a),b),o=[];for(let x=0;x<n1;x++)for(let y=0;y<n2;y++){const g=[Q(x/n1,y/n2),Q((x+1)/n1,y/n2),Q((x+1)/n1,(y+1)/n2),Q(x/n1,(y+1)/n2)];
         const c=lerp3(lerp3(q[0],q[1],(x+0.5)/n1),lerp3(q[3],q[2],(x+0.5)/n1),(y+0.5)/n2);o.push({c:f.c,k:f.k,fx:f.fx,ek:f.ek,gw:f.gw,q:g,r:[c[0]+(f.r[0]-(q[0][0]+q[2][0])/2),c[1]+(f.r[1]-(q[0][1]+q[2][1])/2),c[2]+(f.r[2]-(q[0][2]+q[2][2])/2)]});}return o;}):L0;
-  return L1.map(f=>{const g=polyFace(f.q.map(P),f.c||(f.k&&f.k!==1?shadeHex(col,f.k):col),P(f.r));if(f.fx)g.fx=1;if(f.ek)g.ek=f.ek;if(f.sm)g.sm=1;if(f.gw)g.gw=1;return g;});}
+  return(DF&&(B.tw||B.pc||B.cp)?bkFlat(L1,P):L1).map(f=>{const g=polyFace(f.q.map(P),f.c||(f.k&&f.k!==1?shadeHex(col,f.k):col),P(f.r));if(f.fx)g.fx=1;if(f.ek)g.ek=f.ek;if(f.sm)g.sm=1;if(f.gw)g.gw=1;return g;});}
 // ブロックの見た目（装甲の模様）：面ごとに、面の上へ板・タイル・格子を並べる
-const BKK={plain:'無地',bolt:'ボルト留めの装甲板',era:'反応装甲のタイル',slat:'すのこの格子',rib:'波板',patch:'つぎはぎの鉄板',rivet:'リベットの継ぎ目',panel:'パネル',vent:'通気グリル',pipes:'配管',hex:'六角',checker:'滑り止めの縞鋼板',weld:'溶接の継ぎ目',perf:'穴あき板',wood:'木の板張り',rubber:'ゴムのマット',tile:'セラミックのタイル',tin:'さびたトタンの重ね張り',tire:'古タイヤの張り合わせ',cage:'鉄筋かごの石積み',mech:'メカの多層装甲',fin:'放熱フィンと発光溝',bone:'むき出しの内部骨格'};
+const BKK={plain:'無地',bolt:'ボルト留めの装甲板',era:'反応装甲のタイル',slat:'すのこの格子',rib:'波板',patch:'つぎはぎの鉄板',rivet:'リベットの継ぎ目',panel:'パネル',vent:'通気グリル',pipes:'配管',hex:'六角',checker:'滑り止めの縞鋼板',weld:'溶接の継ぎ目',perf:'穴あき板',wood:'木の板張り',rubber:'ゴムのマット',tile:'セラミックのタイル',tin:'トタンの重ね張り',tire:'古タイヤの張り合わせ',cage:'鉄筋かごの石積み',mech:'メカの多層装甲',fin:'放熱フィンと発光溝',bone:'むき出しの内部骨格'};
 function obox(F,c,e1,e2,n,x0,x1,y0,y1,z0,z1,col){const P=(x,y,z)=>[c[0]+e1[0]*x+e2[0]*y+n[0]*z,c[1]+e1[1]*x+e2[1]*y+n[1]*z,c[2]+e1[2]*x+e2[2]*y+n[2]*z];
   const v=[P(x0,y0,z0),P(x1,y0,z0),P(x1,y1,z0),P(x0,y1,z0),P(x0,y0,z1),P(x1,y0,z1),P(x1,y1,z1),P(x0,y1,z1)],ref=P((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);
   for(const q of[[4,5,6,7],[0,1,5,4],[1,2,6,5],[2,3,7,6],[3,0,4,7]])F.push(polyFace(q.map(i=>v[i]),col,ref));}
@@ -1424,7 +1427,7 @@ function bkDet(F0,B,col,G){const D=B.d;if(!Array.isArray(D)||!D.length)return[];
       for(let y=cy-h/2+0.06;y<cy+h/2-0.03;y+=0.08)bx(cx-w/2+0.04,cx+w/2-0.04,y-0.012,y+0.012,0.02,0.07,stl);}}
     if(has('lamp')&&vert){for(const x of[x0+0.18,x1-0.18]){const y=y1-0.15;if(IN(x,y)){bx(x-0.07,x+0.07,y-0.05,y+0.05,0,0.05,blk);bx(x-0.05,x+0.05,y-0.035,y+0.035,0.05,0.075,'#ffb030');}}}}
   return out;}
-function bkPart(B,k){const col=shadeHex(B.c||CAB,0.97);const F=bkFaces(B,col);const G=(B.k&&B.k!=='plain')||(B.d&&B.d.length)?bkGroups(F,B):null;const p=partOf(F.concat(bkLook(F,B,col,G),bkDet(F,B,col,G)));p.bk=k;return p;}
+function bkPart(B,k){const col=shadeHex(B.c||CAB,0.97);const F=bkFaces(B,col);const G=(B.k&&B.k!=='plain')||B.wr||(B.d&&B.d.length)?bkGroups(F,B):null;const p=partOf(F.concat(bkLook(F,B,col,G),bkDet(F,B,col,G)));p.bk=k;return p;}
 // ブロックは車体とは別に描く（制作画面で透かして見るため）。部屋の中へ入りこんだ所は切り取って描かない（作者の希望）
 function blocksAll(base){VS_BK=[];if(!Array.isArray(CFG.bk))return;ROOMBOX=roomBoxes();CFG.bk.forEach((B,k)=>{if(!BKT[B.s])return;const p=bkPart(B,k);bkClipPart(p);p.lvk=clamp(Math.floor((B.o[1]+0.05)/LH),-1,NLV-1);if(p.lvk>=0&&BKT[B.s].M&&Math.abs(B.n[1])<0.5){const y=B.o[1]-p.lvk*LH;if(y+B.b/2>1.05&&B.b>0.2)p.sd=Math.abs(B.n[0])>Math.abs(B.n[2])?(B.n[0]>0?1:2):(B.n[2]>0?3:4);}VS_BK.push(p);});}
 let VS_BK=[],ROOMBOX=[];
@@ -1514,7 +1517,7 @@ function bkMake(P,n){n=norm(n);
   for(let a=0;a<3;a++)if(Math.abs(n[a])>0.98)n[a]=Math.sign(n[a]);
   let t0=Math.abs(n[1])>0.7?[1,0,0]:norm(v3.cross([0,1,0],n));t0=norm(v3.sub(t0,v3.mul(n,v3.dot(t0,n))));
   const q=BKS.r*Math.PI/180,c=Math.cos(q),sn=Math.sin(q),cr=v3.cross(n,t0);const t=[0,1,2].map(a=>r3(t0[a]*c+cr[a]*sn));
-  return{s:BKS.s,o:g.map(r3),n:n.map(r3),t,a:BKS.a,b:BKS.b,h:BKS.h,f:false,c:BKS.c||undefined,k:BKS.k!=='plain'?BKS.k:undefined,d:BKS.d.length?BKS.d.slice():undefined};}
+  return{s:BKS.s,o:g.map(r3),n:n.map(r3),t,a:BKS.a,b:BKS.b,h:BKS.h,f:false,c:BKS.c||undefined,k:BKS.k!=='plain'?BKS.k:undefined,wr:BKS.wr&&BKS.wr.some(v=>v)?BKS.wr.slice():undefined,d:BKS.d.length?BKS.d.slice():undefined};}
 function bkMirror(B){const M=JSON.parse(JSON.stringify(B));M.o[2]=r3(W-B.o[2]);M.n[2]=-B.n[2];M.t[2]=-B.t[2];M.f=!B.f;
   if(B._0){const Z=M._0;Z.o[2]=r3(W-B._0.o[2]);Z.n[2]=-B._0.n[2];Z.t[2]=-B._0.t[2];Z.f=!B._0.f;}return M;}
 function bkSame(A,B){return A.s===B.s&&Math.hypot(A.o[0]-B.o[0],A.o[1]-B.o[1],A.o[2]-B.o[2])<0.05&&Math.hypot(A.n[0]-B.n[0],A.n[1]-B.n[1],A.n[2]-B.n[2])<0.05;}
@@ -1527,7 +1530,7 @@ function bkTap(x,y){if(!editable()){toast('改造は都市の中でだけでき�
   const mi=BKS.mir?CFG.bk.findIndex((o,k)=>k!==h.k&&bkSame(o,bkMirror(B))):-1;const ks=[h.k].concat(mi>=0?[mi]:[]);
   if(tool==='blkDel'){CFG.bk=CFG.bk.filter((o,k)=>!ks.includes(k));toast('ブロックを外しました');}
   else if(tool==='blkColor'){const v=PTAB()?ptBrush():BKS.c;ks.forEach(k=>bkSetPaint(CFG.bk[k],v));toast(v?'ブロックを塗りました':'ブロックを元の色に戻しました');}
-  else if(tool==='blkPaint'){ks.forEach(k=>{if(BKS.k!=='plain')CFG.bk[k].k=BKS.k;else delete CFG.bk[k].k;if(BKS.d.length)CFG.bk[k].d=BKS.d.slice();else delete CFG.bk[k].d;});toast('ブロックの見た目・細部を変えました');}
+  else if(tool==='blkPaint'){ks.forEach(k=>{if(BKS.k!=='plain')CFG.bk[k].k=BKS.k;else delete CFG.bk[k].k;if(BKS.wr&&BKS.wr.some(v=>v))CFG.bk[k].wr=BKS.wr.slice();else delete CFG.bk[k].wr;if(BKS.d.length)CFG.bk[k].d=BKS.d.slice();else delete CFG.bk[k].d;});toast('ブロックの見た目・細部を変えました');}
   else if(tool==='blkSize'){ks.forEach(k=>Object.assign(CFG.bk[k],{s:BKS.s,a:BKS.a,b:BKS.b,h:BKS.h}));toast('選んでいる形と大きさに変えました');}
   changed(true);}
 function drawVehBody(sky,t,main){
@@ -1707,7 +1710,7 @@ function drawOverlay(){
     drawLabels();
   }else if(NIGHT>0.25&&!cineUse()){ // 映画の風景では、灯りは js/cine.js が奥行きを見て照らす
     ctx.globalCompositeOperation='lighter';
-    for(const o of lampTop(8)){const a=projPt(vtx(o.p)),hb=Math.hypot(o.n[0],o.n[2]);if(!a||hb<.2)continue;const b=projPt(vtx([o.p[0]+o.n[0]/hb*7,0,o.p[2]+o.n[2]/hb*7]));if(!b)continue;const R=Math.max(8,Math.hypot(b[0]-a[0],b[1]-a[1])*.85),gc=o.c.join(',');// 灯りの部品の今の場所と向きから（js/lamp.js）
+    for(const o of lampTop(8)){const a=projPt(vtx(o.p)),hb=Math.hypot(o.n[0],o.n[2]);if(!a||hb<.2)continue;let b=null;for(const d of[7,5,3.4,2.2]){const q=[o.p[0]+o.n[0]/hb*d,0,o.p[2]+o.n[2]/hb*d];if(camPt(...vtx(q))[2]>1.5){b=projPt(vtx(q));break;}}if(!b)continue;/* 照らす先がカメラの後ろなら、手前を照らす */const R=Math.max(8,Math.hypot(b[0]-a[0],b[1]-a[1])*.85),gc=o.c.join(',');// 灯りの部品の今の場所と向きから（js/lamp.js）
       const g=ctx.createRadialGradient(b[0],b[1],0,b[0],b[1],R);g.addColorStop(0,`rgba(${gc},${.2*o.w*TN.glwK*NIGHT})`);g.addColorStop(1,`rgba(${gc},0)`);ctx.fillStyle=g;ctx.beginPath();ctx.arc(b[0],b[1],R,0,7);ctx.fill();}
     for(const p of VS.lv.flatMap(g=>g.wf.concat(g.nw)).concat(VS.base)){if(!p.win&&!p.glow)continue;const s=projPt(vtx([p.cx,p.cy,p.cz]));if(!s)continue;const c=camPt(p.cx,p.cy,p.cz);const r=(p.win?1.4:2.0)*focal/Math.max(1,c[2]);
       const g=ctx.createRadialGradient(s[0],s[1],0,s[0],s[1],r);const gc=p.gc||'255,190,110';g.addColorStop(0,`rgba(${gc},${(p.att?0.2:0.18)*TN.glwK*NIGHT})`);g.addColorStop(1,`rgba(${gc},0)`);ctx.fillStyle=g;ctx.fillRect(s[0]-r,s[1]-r,r*2,r*2);}
@@ -3039,9 +3042,9 @@ let BKLAST=null;
   BKLAST=h&&n1>n0?{P:h.P,n:h.n,ks:[...Array(n1-n0).keys()].map(k=>n0+k)}:null;};}
 // 見た目・色・細部を選んだとき、貼ったばかりのブロック（向きを決める前）にもすぐ反映する。そうでなければ「塗り直す」を案内する
 {const _bp=buildPalette;buildPalette=function(){_bp();const pal=document.getElementById('pal');if(!pal||editMode!=='ext'||palTab.ext!=='ブロック')return;
-  pal.querySelectorAll('[data-bkk],[data-bkdt]').forEach(b=>b.addEventListener('click',()=>setTimeout(()=>{
+  pal.querySelectorAll('[data-bkk],[data-bkdt],[data-bkwr]').forEach(b=>b.addEventListener('click',()=>setTimeout(()=>{
     const ks=BKLAST&&Array.isArray(CFG.bk)?BKLAST.ks.filter(k=>CFG.bk[k]):[];
-    if(ks.length){pushHist();for(const k of ks){const B=CFG.bk[k];B.k=BKS.k;if(BKS.d&&BKS.d.length)B.d=BKS.d.slice();else delete B.d;delete B._0;bk0(B);}changed(true);toast('貼ったブロックに反映しました');}
+    if(ks.length){pushHist();for(const k of ks){const B=CFG.bk[k];B.k=BKS.k;if(BKS.wr&&BKS.wr.some(v=>v))B.wr=BKS.wr.slice();else delete B.wr;if(BKS.d&&BKS.d.length)B.d=BKS.d.slice();else delete B.d;delete B._0;bk0(B);}changed(true);toast('貼ったブロックに反映しました');}
     else if(tool!=='blkPaint')toast('これから貼るブロックに使います。貼ってあるブロックを変えるときは「塗り直す」でタップしてください');},0)));};}
 function bkTurn(d){BKS.r=((BKS.r+d)%360+360)%360;if(BKLAST&&CFG.bk&&CFG.bk[BKLAST.ks[0]]){const B=CFG.bk[BKLAST.ks[0]];B.t=bkMake(BKLAST.P,BKLAST.n).t;
     if(BKLAST.ks[1]!=null&&CFG.bk[BKLAST.ks[1]])CFG.bk[BKLAST.ks[1]].t=bkMirror(B).t;for(const k of BKLAST.ks)if(CFG.bk[k]){delete CFG.bk[k]._0;bk0(CFG.bk[k]);}changed(true);}
@@ -3244,9 +3247,9 @@ function selbEdit(fn,msg){if(!editable()){toast('改造は都市の中でだけ�
   return out;};}
 // ---- 小窓の中身 ----
 // ---- 大型ブロックの自由な変形（形状の多様性 2026-12-18。作者が 1C を選択） ----
-// データ：CFG.bk の tu・tv（先を細く。0.1ずつ、−0.5〜0.9）、su・sv（先をずらす m）、tw（ねじる 度）、pc（先の面の4つの角を引っぱる m）、rr（角の丸み m。柱の形だけ）
-function bkDeformed(B){return !!(B.tu||B.tv||B.su||B.sv||B.tw||(B.pc&&B.pc.some(v=>v)));}
-let BKCOR=0;const BKRR=[0,0.1,0.25,0.5,1];
+// データ：CFG.bk の tu・tv（先を細く。0.1ずつ、−0.5〜0.9）、su・sv（先をずらす m）、tw（ねじる 度）、pc（先の面の4つの角を外へ引っぱった長さ m。2026-12-26 からは cp に入れ直す）、cp（8つの角［先の4つ・根元の4つ］を横・縦・厚みへ引っぱった長さ m。js/bk-wear.js）、rr（角の丸み m。柱の形だけ）
+function bkDeformed(B){return !!(B.tu||B.tv||B.su||B.sv||B.tw||B.cp||(B.pc&&B.pc.some(v=>v)));}
+const BKRR=[0,0.1,0.25,0.5,1];
 // 角の丸み：断面（横×厚み）の多角形の角を、決まった半径の円弧にする
 function bkFillet(P,sx,sy,r0,seg){const Q=P.map(([u,v])=>[u*sx,v*sy]),n=Q.length,out=[];
   for(let k=0;k<n;k++){const p0=Q[(k+n-1)%n],p1=Q[k],p2=Q[(k+1)%n];const d1=[p0[0]-p1[0],p0[1]-p1[1]],d2=[p2[0]-p1[0],p2[1]-p1[1]],l1=Math.hypot(...d1),l2=Math.hypot(...d2);
@@ -3264,15 +3267,12 @@ function bkLocalR(B){const T=BKT[B.s];let R;
   else return BKLOC[B.s]||(BKLOC[B.s]=bkLocal(B.s));
   BKT.__rr=R;try{return bkLocal('__rr');}finally{delete BKT.__rr;}}
 function bkDeform(B,p,sgn){const st=sgn==='+'?1:-1,r2=v=>Math.round(v*1000)/1000;
-  if(p==='reset'){for(const k of['tu','tv','su','sv','tw','pc','rr'])delete B[k];return;}
+  if(p==='reset'){for(const k of['tu','tv','su','sv','tw','pc','cp','rr'])delete B[k];return;}
   if(p.startsWith('z_')){delete B[p.slice(2)];return;}
-  if(p==='pcone'){if(!B.pc)return;const a=B.pc.slice();a[BKCOR]=0;if(a.some(v=>v))B.pc=a;else delete B.pc;return;}
   if(p==='tu'||p==='tv'){B[p]=r2(clamp((B[p]||0)+0.1*st,-0.5,0.9));if(!B[p])delete B[p];return;}
   if(p==='su'||p==='sv'){B[p]=r2(clamp((B[p]||0)+0.25*st,-4,4));if(!B[p])delete B[p];return;}
   if(p==='dr'){const T=BKT[B.s];B.dr=r2(clamp((B.dr==null?T.dr||0:B.dr)+0.02*st,0,Math.max(0,B.h-0.04)));return;}
   if(p==='tw'){B.tw=clamp((B.tw||0)+15*st,-180,180);if(!B.tw)delete B.tw;return;}
-  if(p==='pc'){const a=(B.pc||[0,0,0,0]).slice();a[BKCOR]=r2(clamp(a[BKCOR]+0.25*st,-Math.max(0.25,B.h*0.9),4));if(a.some(v=>v))B.pc=a;else delete B.pc;return;}
-  if(p==='pcall'){delete B.pc;return;}
   if(p.startsWith('rr')){const v=+p.slice(2);if(v)B.rr=v;else delete B.rr;}}
 function bkDeformHtml(B){const pc=B.pc||[0,0,0,0],P=(id,n,sm)=>SB('df:'+id,'',n,sm);
   let h='<div class="ahd">自由な変形（先＝外へ向いた面）</div>';
@@ -3283,7 +3283,7 @@ function bkDeformHtml(B){const pc=B.pc||[0,0,0,0],P=(id,n,sm)=>SB('df:'+id,'',n,
   h+=SV('先を横へ',fmtm(B.su||0))+P('su:-','←',null)+P('su:+','→',null)+Z('su');
   h+=SV('先を縦へ',fmtm(B.sv||0))+P('sv:-','↓',null)+P('sv:+','↑',null)+Z('sv');
   h+=SV('ねじる',(B.tw||0)+'°')+P('tw:-','⟲ 15°',null)+P('tw:+','⟳ 15°',null)+Z('tw');
-  h+='<div class="ahd">先の角を引っぱる（角を選んで、外へ・内へ 0.25mずつ）</div>'+['左下','右下','右上','左上'].map((n,q)=>`<button class="it${BKCOR===q?' on':''}" data-dc="${q}">${n}<small>${fmtm(pc[q])}</small></button>`).join('')+SV('この角',fmtm(pc[BKCOR]))+P('pc:+','⇱ 引っぱる','+0.25m')+P('pc:-','⇲ 縮める','−0.25m')+P('pcone:+','↺ この角を最初に',null)+P('pcall:+','↺ 4つの角を最初に',null);
+  h+=cpHtml(B);
   const rok=!!((BKT[B.s]||{}).P||(BKT[B.s]||{}).Lo);h+='<div class="ahd">角の丸み'+(rok?'':'（この形は角を丸められません）')+'</div>'+(rok?BKRR.map(v=>SB('df:rr'+v+':+','',v?v+'m':'なし',null,(B.rr||0)===v)).join(''):'');
   h+=P('reset:+','↺ 変形を全部戻す',null);return h;}
 const SB=(id,ic,n,sm,on)=>`<button class="it${on?' on':''}" data-sx="${id}">${ic?`<div style="font-size:15px;line-height:18px;margin-bottom:1px">${ic}</div>`:''}${n}${sm!=null?`<small>${sm}</small>`:''}</button>`;
@@ -3350,7 +3350,6 @@ function selMove(di,dj,dl){const its=items.filter(o=>selSet.has(o.id));if(!its.l
 function setLvKeep(k){const keep=new Set(selSet);curLv=k;cam.ty=lvY(curLv);selSet=keep;renderLvBar();}
 function selWinBind(ab){const q=s=>ab.querySelectorAll(s);
   const sel=q('[data-sxs]')[0];if(sel)sel.onchange=()=>selbEdit(B=>{B.s=sel.value;},`形を「${BKT[sel.value].n}」にしました`);
-  q('[data-dc]').forEach(b=>b.onclick=e=>{e.stopPropagation();BKCOR=+b.dataset.dc;selWinRender();});
   q('[data-sx]').forEach(b=>b.onclick=e=>{e.stopPropagation();const v=b.dataset.sx,B=selbB();
     if(B){if(v.startsWith('b0')){selbEdit(B=>bkReset0(B,v.slice(2)),'最初に戻しました');return;}
       if(v.startsWith('df:')){const [,p_,s_]=v.split(':');selbEdit(B=>bkDeform(B,p_,s_));return;}
@@ -4610,7 +4609,7 @@ var DIRTYV=0.5,DIRTYT=0;function DIRTY(){const t=performance.now();if(t-DIRTYT>7
 // 色の一覧は1つ（今までの車体の色・足回りなどの色・幌の色を合わせた物）
 const PCOLS=(()=>{const L0=[].concat(BODYCOLS,GEARCOLS,HOROCOLS),seen=new Set(),o=[];for(const [c,n] of L0){const k=c.toLowerCase();if(seen.has(k))continue;seen.add(k);o.push([c,n]);}return o;})();
 // 材質17種類（外壁の材質とブロックの見た目を合わせ、6種類を足した）
-const MATS={plain:'平板',rib:'波板',rivet:'リベット',panel:'パネル',vent:'通気グリル',pipes:'配管',hex:'六角',bolt:'ボルト留めの装甲板',era:'反応装甲',slat:'すのこ',patch:'つぎはぎ',checker:'縞鋼板',weld:'溶接の継ぎ目',perf:'穴あき板',wood:'木の板張り',rubber:'ゴムのマット',tile:'セラミックのタイル',tin:'さびたトタン',tire:'古タイヤ',cage:'鉄筋かごの石積み',mech:'メカの多層装甲',fin:'放熱フィンと発光溝',bone:'内部骨格'};
+const MATS={plain:'平板',rib:'波板',rivet:'リベット',panel:'パネル',vent:'通気グリル',pipes:'配管',hex:'六角',bolt:'ボルト留めの装甲板',era:'反応装甲',slat:'すのこ',patch:'つぎはぎ',checker:'縞鋼板',weld:'溶接の継ぎ目',perf:'穴あき板',wood:'木の板張り',rubber:'ゴムのマット',tile:'セラミックのタイル',tin:'トタン',tire:'古タイヤ',cage:'鉄筋かごの石積み',mech:'メカの多層装甲',fin:'放熱フィンと発光溝',bone:'内部骨格'};
 const MATNEW=new Set(['tin','tire','cage','mech','fin','bone']);
 const WALLNAT={plain:'plain',rib:'ribbed',rivet:'rivet',panel:'panel',vent:'vent',pipes:'pipes',hex:'hex'};   // 外壁に元からある形
 const DIRTN=['きれい','使い込み','さびだらけ'];
@@ -5404,7 +5403,9 @@ function segFace(k,key,c){const [i,j,d]=parseKey(key),[[a,b],[e,f]]=edgeCells(i,
 function selsConvert(){if(!SELS||!SELS.wall)return true;const w=SELS.wall,snap0=snapshot();sgrab=null;if(w.c&&rmSegHas(w.k,w.key,w.c)){if(!w.h||!w.h.P||!w.h.n)w.h=segFace(w.k,w.key,w.c);try{sgConv({h:{k:w.k},key:w.key,c:w.c},w.h);}catch(e){console.warn(e);}}const g=sgrab;sgrab=null;
   if(!g||g.kind!=='bs'){if(snapshot()!==snap0){restore(JSON.parse(snap0));changed(true);}SELS=null;showSel();return false;}
   if(w.cf){const {C,n,flat}=w.cf;let P=v3.add(C,v3.mul(n,WSO)),N=n;{const B=bodyParts(),D=v3.mul(n,-1),cast=dy=>{const h=rayHit(B,v3.add(v3.add(C,[0,dy,0]),v3.mul(n,2.5)),D);return h&&h.t<3&&v3.dot(h.n,n)>.4?h:null;},h=cast(0);if(h&&!flat){P=h.P;N=norm(h.n);}else for(const dy of[-.36,-.2,0,.2,.36]){const g=cast(dy);if(g)P=v3.add(C,v3.mul(n,Math.max(v3.dot(v3.sub(P,C),n),2.5-g.t)));}}   // 付いていた場所のまま（手前へ飛び出さない）
-    const s=CFG.bs[g.q],m=g.mq!=null&&CFG.bs[g.mq];s.P=P.map(r3);s.N=N.map(r3);if(m){m.P=[s.P[0],s.P[1],-s.P[2]];m.N=[s.N[0],s.N[1],-s.N[2]];}changed(true);}
+    const s=CFG.bs[g.q];s.P=P.map(r3);s.N=N.map(r3);}
+  // 相手は、いつも選んだ方の鏡写しの場所に置く。左右で当たる面が少し違うと場所がずれ、組と見なされなくなって、そのあと1つしか動かなくなるため（作者の指摘 2026-12-26）
+  {const s=CFG.bs[g.q],m=g.mq!=null&&CFG.bs[g.mq];if(m&&s.P&&s.N){m.P=[s.P[0],s.P[1],-s.P[2]];m.N=[s.N[0],s.N[1],-s.N[2]];}if(w.cf||m)changed(true);}
   history.push(g.snap);if(history.length>60)history.shift();redoStack=[];SELS={q:g.q,mq0:g.mq};return true;}
 // 左右対称の相手：ずれの「横」・ひねる・横に傾けるは向きが逆になる
 function bsFineEdit(q,fn,msg){if(!editable()){toast('改造は都市の中でだけできます');return;}if(SELS&&SELS.wall){if(!selsConvert())return;q=SELS.q;}else pushHist();
@@ -5718,13 +5719,15 @@ function cenItems(ax,room){const its=items.filter(o=>selSet.has(o.id)),z=ax==='z
   const snap=snapshot();it0(all);for(const o of all){if(z)o.j+=best;else o.i+=best;if(!hard){const v=r3((o[f]||0)+rest-mean);if(Math.abs(v)>0.0005)o[f]=v;else delete o[f];}}
   cenCommit(snap,`${nm}を${where}にそろえました${hard&&Math.abs(D-best)>0.01?'（マスの都合で0.5mずれています）':''}${z&&!room&&its.length===1&&CEN.mate?'（この1つだけ）':''}`);}
 // 表面に付けた物：付いている面に沿って動かし、面へ当て直す
-function cenBs(ax){if(SELS&&SELS.wall&&!selsConvert())return;const isW=!!selwS(),q=isW?SELW.q:SELS.q,A=ax==='z'?2:0,m=ax==='z'?null:bsMate(q),out=[];const conv=SELS&&SELS.mq0!==undefined;
+function cenBs(ax){if(SELS&&SELS.wall&&!selsConvert())return;const isW=!!selwS(),q=isW?SELW.q:SELS.q,A=ax==='z'?2:0,m=ax==='z'?null:bsMate(q),out=[];let h1=null;const conv=SELS&&SELS.mq0!==undefined;
   for(const n of[q,m])if(n!=null&&CFG.bs[n]){const s=CFG.bs[n],w=BSW.find(x=>x.q===n);if(!w)return;let N=cenBsN(n);
 const up=Math.abs(N[A])>0.9;   // 横（前後）を向いた面では、その面に中央がないので、真上の屋根・甲板の中央へ移す
     const X=bsAxes(N),fo=s.fo||[0,0,0],off=X.a1[A]*fo[0]+X.a2[A]*fo[1]+N[A]*fo[2],P=w.P.slice();P[A]=cenW(ax)-(up?0:off);const D=N.slice();D[A]=0;const dir=up?[0,-1,0]:norm(D).map(v=>-v);let hit=null;
     for(const st of up?[14]:[0.6,3]){const O=v3.add(P,v3.mul(dir,-st)),C=[];let h=rayHit(bodyParts(),O,dir);if(h)C.push(['wl',h]);for(const p of VS_BK)if(p.bk!=null&&(h=rayHit([p],O,dir))){h.k=p.bk;C.push(['bk',h]);}for(const p of AFPARTS)if(h=rayHit([p],O,dir)){h.k=p.af;C.push(['af',h]);}
       const G=C.filter(c=>c[1].t<st*2+0.6&&(!up||c[1].n[1]>.5)).sort((a,b)=>Math.abs(a[1].t-b[1].t)>0.02?a[1].t-b[1].t:(a[0]==='wl')-(b[0]==='wl'));if(G.length){hit=G[0];break;}}
     if(!hit)hit=['wl',{P,n:N,t:0}];   // 中央に面がないときは、今の高さのまま中央へ
+    // 相手が別の面に当たったときは、選んだ方の鏡写しの場所に置く（組が外れないように）
+    if(n===q)h1=hit[1];else if(h1){const M=[h1.P[0],h1.P[1],-h1.P[2]],V=norm([h1.n[0],h1.n[1],-h1.n[2]]);if(Math.hypot(...v3.sub(hit[1].P,M))>.02||v3.dot(norm(hit[1].n),V)<.999)hit=['wl',{P:M,n:V,t:h1.t}];}
     const keep=JSON.parse(JSON.stringify(s));for(const k of['id','u','v','w','nl','af','k','P','N','wl'])delete keep[k];const n0=norm(hit[1].n),h=Object.assign({},hit[1],{n:up?(hit[1].t?n0:N):v3.dot(n0,N)>0.97||v3.dot(n0,N)<0.3?N:n0});if(up)delete keep.fo;const e=bsEntry(hit[0],h,keep);if(!e)return;out.push([n,e]);}
   const cenUp=Math.abs(cenBsN(q)[A])>.9;if(!conv)pushHist();for(const [n,e] of out)CFG.bs[n]=e;if(SELS)delete SELS.mq0;changed(true);toast(`${CENN(ax)}の中央にそろえました${cenUp?'（壁には中央がないので、屋根の上へ移しました）':''}`);}
 // 面の部品の、いまの面の向き
@@ -5856,7 +5859,11 @@ afterLoad(()=>{
       else if(v==='dopen'){const dk=SELD.k+':'+SELD.key,o=DOPEN.get(dk)||{v:0,hold:false};o.hold=!o.hold;if(!timeScale)o.v=o.hold?1:0;DOPEN.set(dk,o);toast(o.hold?'扉を開けておきます':'扉を閉めます');}});};}
   buildVehicle();
 });
-function cenDo(id){if(!editable()){toast('改造は都市の中でだけできます');return;}const room=id[0]==='r',ax=room?id[1]:id,k=cenKind();
+// 一緒に動く左右対称の相手がいるか。ほかの操作（前後の中央・垂直・十字など）と同じ相手を見る＝「左右対称」のボタンがオフでも、相手のいる物はいつも一緒。
+// 組は中央をはさんで並んでいるので、片方だけを左右の中央へ動かすと対称が外れ、そのあとは1つしか動かなくなる（作者の指摘 2026-12-26）
+function cenPair(k){if(k==='item')return symMates(items.filter(o=>selSet.has(o.id))).length>0;if(k==='gear'){if(SELG.kind==='track')return!!trkMate(selgT());const S=SELG.kind==='arm'?armSelP():selgP();return!!S&&S.m>=0;}
+  const R=rmInfo();return!!(R&&R.both)&&!(k==='fx'&&(fpT(fpMate(SELE.K))||{}).off);}
+function cenDo(id){if(!editable()){toast('改造は都市の中でだけできます');return;}const room=id[0]==='r',ax=room?id[1]:id,k=cenKind();if(ax==='z'&&cenPair(k)){toast('左右対称の2つは、もう左右の中央をはさんで並んでいます。1つだけを中央に置くときは、先に反対側を撤去してください');return;}
   if(k==='item'){const its=items.filter(o=>selSet.has(o.id));CEN.mate=its.some(o=>{const m=itMate(o);return m&&!selSet.has(m.id);});cenItems(ax,room);}
   else if(k==='fx')cenFx(ax);else if(k==='gear')cenGear(ax);else if(k==='bs')cenBs(ax);else if(k==='bk')cenBlk(ax);else if(k==='edge')cenEdge(ax,room);}
 

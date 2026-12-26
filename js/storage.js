@@ -26,6 +26,7 @@ const STO={
  r:{bins:[.15],deck:[.12],fuel:[0,0,0,.06]},
  // 二輪・トライクの小物（CFG.cyac）
  c:{troll:[.003],tbag:[.01],bags:[.04],cases:[.06],rack:[.03],roll:[.01]}};
+for(const k in STO.b)if(BKT[k])delete BKT[k].dk; // 入れ物になった部品には「飾り」と出さない
 const STO0={i:{crates:[.5,30],cargo:[2,100],fridge:[0,80],shelf:[0,50],pantry:[0,60],freezer:[0,120],cooler:[0,20]},w:{caserack:[.5],jerry:[.5,0,0,.06],overhang:[1]}};
 const stoMul=(q,k)=>q?[0,1,2,3].map(i=>(q[i]||0)*k):null,stoAdd=(a,b)=>a&&b?a.map((v,i)=>v+(b[i]||0)):a||(b?stoMul(b,1):null),stoCube=s=>clamp(Math.pow(+s||1,3),.05,27);
 const stoItem=o=>stoMul(STO.i[o.t],stoCube(o.sc));
