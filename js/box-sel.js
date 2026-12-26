@@ -61,9 +61,12 @@ const MSEL={A:[],s:'',in:false,t:0};let BOXR=null;
   const tabs=a=>a.t==='item'?catItemT(items.find(o=>o.id===a.I[0])):a.t==='bs'?catBsT(a.s):a.t==='wl'?catWallT(a.w.c):a.t==='edge'?catEdgeT(EDG[a.D.k].get(a.D.key)):a.t==='bk'?{ext:[bkHome(CFG.bk[a.k]),'ブロック']}:catFxT(a.K);
   // 履帯・タイヤ・脚：足回りの画面でつかめる物が、押した所にあるか
   const gear=(x,y)=>{if(editMode!=='ext'||gearView())return false;const [O,D]=bkRay(x,y),h=rayHit(VS_BK.concat(bodyParts()),O,D);if(h&&O[1]+D[1]*h.t>FY)return false;const p0=palTab.ext,g0=SELG;let r=false;palTab.ext='履帯';try{r=!!gearGrabStart(x,y);}catch(e){}palTab.ext=p0;SELG=g0;ggrab=null;return r;};
+  // 正面の部品（「前後」の分類の物）は、どの分類を開いていても、押せばそのまま選ぶ（作者の指示 2026-12-26「正面パーツのタッチ選択と移動が制限されてできないのを出来るようにする」）
+  MSEL.front=(x,y)=>{if(editMode!=='ext'||gearView()||tool!=='select')return'';const a=peek(x,y),t=a&&(tabs(a)||{}).ext||[],G=grpOf('ext','バンパー');return t.find(n=>G&&G[1].includes(n))||'';};
+  MSEL.peek=peek;
   MSEL.where=(x,y)=>{const a=peek(x,y);if(a){const t=(tabs(a)||{})[editMode]||[],s=t.find(n=>grpOf(editMode,n));return s?catName(s):'';}return gear(x,y)?catName('履帯'):'';};
   afterLoad(()=>{const _t=tap;tap=function(x,y){const er=tool==='erase',on=!window.TAPSCAN&&!MSEL.in&&(tool==='select'||er)&&!DRIVE.on&&!pending&&(editMode==='ext'&&mode==='out'||editMode==='int'&&mode==='in'),s0=on&&er?history.length+'|'+history[history.length-1]:'',r=_t.apply(this,arguments);
-    if(!on||cenKind()||er&&history.length+'|'+history[history.length-1]!==s0)return r;let n='';try{n=MSEL.where(x,y);}catch(e){console.error(e);}
+    if(!on||cenKind()||er&&history.length+'|'+history[history.length-1]!==s0)return r;if(!er&&!frontTab()){const f=MSEL.front(x,y);if(f){switchTab(f);return _t.apply(this,arguments);}}let n='';try{n=MSEL.where(x,y);}catch(e){console.error(e);}
     if(n&&n!==catName(palTab[editMode]))toast(`この部品は、「${n}」を開くと${er?'外せます':'動かせます'}`);return r;};});
   let el=null;const show=()=>{if(!el){el=document.createElement('div');el.id='boxR';el.style.cssText='position:fixed;z-index:5;pointer-events:none;border:2px dashed #ffe080;background:rgba(255,224,128,.12);display:none';document.body.append(el);}
     const b=BOXR;el.style.display=b?'':'none';if(b)Object.assign(el.style,{left:Math.min(b.x0,b.x1)+'px',top:Math.min(b.y0,b.y1)+'px',width:Math.abs(b.x1-b.x0)+'px',height:Math.abs(b.y1-b.y0)+'px'});};
