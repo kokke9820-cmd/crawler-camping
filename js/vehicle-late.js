@@ -700,6 +700,8 @@ noseParts=endWrap('N',noseParts);rearParts=endWrap('R',rearParts);
 const ENDN={N:'バンパー',R:'後部'};
 function endHit(x,y){const [O,D]=bkRay(x,y);const ps=(VS&&VS.base||[]).filter(p=>p.endK);let best=null;for(const p of ps){const h=rayHit([p],O,D);if(h&&(!best||h.t<best.t)){best=h;best.K=p.endK;}}return best;}
 let SELE=null;
+// 選んだ物の黄色い枠は、選んだとき・動かしたときに出して、少しすると消える（作者の指示 2026-12-26「黄色い枠が残ってしまう」）。選んでいることは、左下の名前と「やめる」で分かる
+FRM.on=()=>{if(!SELE){FRM.k='';return false;}const t=performance.now(),k=SELE.K+JSON.stringify(fpT(SELE.K)||'')+[CFG.nose,CFG.rear,CFG.bon&&CFG.bon.k].join();if(k!==FRM.k){FRM.k=k;FRM.t=t;}return t-FRM.t<FRM.ms||!!sgrab;};
 function endEdit(fn,msg){if(!editable()){toast('改造は都市の中でだけできます');return;}if(!SELE)return;pushHist();CFG.endT=CFG.endT||{};const T=CFG.endT[SELE.K]=CFG.endT[SELE.K]||{};
   fn(T);if(T.o&&!T.o.some(v=>v))delete T.o;if(T.r&&!T.r.some(v=>v))delete T.r;if(T.s===1)delete T.s;if(!Object.keys(T).length)delete CFG.endT[SELE.K];
   changed(true);if(msg)toast(msg);selWinRender();}
@@ -732,7 +734,7 @@ function endEdit(fn,msg){if(!editable()){toast('改造は都市の中でだけ�
   if(v.startsWith('e0:')){const w=v.slice(3);endEdit(T=>{if(w==='all'){delete T.o;delete T.r;delete T.s;return;}if(w==='s'){delete T.s;return;}const a=+w[1];const A=(w[0]==='o'?T.o:T.r);if(A){const B=A.slice();B[a]=0;if(w[0]==='o')T.o=B;else T.r=B;}},'最初に戻しました');return;}});};}
 {const _r=selWinRender;selWinRender=function(){_r();if(!SELE)return;const aw=document.getElementById('adjWin'),t=aw&&aw.querySelector('.at');if(t)t.textContent='⚙ 選んだ物：'+ENDN[SELE.K];};}
 // 選んだ物を黄色い枠で囲む
-{const _f=floorMarkParts;floorMarkParts=function(){const out=_f();if(!SELE)return out;const b=[1e9,1e9,1e9,-1e9,-1e9,-1e9];let any=false;
+{const _f=floorMarkParts;floorMarkParts=function(){const out=_f();if(!FRM.on())return out;const b=[1e9,1e9,1e9,-1e9,-1e9,-1e9];let any=false;
   for(const p of (VS&&VS.base||[]))if(p.endK===SELE.K)for(const f of p.faces||[])for(const v of f.v||[]){any=true;for(let i=0;i<3;i++){b[i]=Math.min(b[i],v[i]);b[i+3]=Math.max(b[i+3],v[i]);}}
   if(any){const c='#ffd84a',w=0.04,[x0,y0,z0,x1,y1,z1]=b;for(const [ya] of[[y0],[y1]]){out.push(boxPart(x0,ya-w,z0-w,x1,ya+w,z0+w,c,{em:1}));out.push(boxPart(x0,ya-w,z1-w,x1,ya+w,z1+w,c,{em:1}));out.push(boxPart(x0-w,ya-w,z0,x0+w,ya+w,z1,c,{em:1}));out.push(boxPart(x1-w,ya-w,z0,x1+w,ya+w,z1,c,{em:1}));}
     for(const x of[x0,x1])for(const z of[z0,z1])out.push(boxPart(x-w,y0,z-w,x+w,y1,z+w,c,{em:1}));}
@@ -1045,7 +1047,7 @@ EXTTABS['ボンネット']=()=>{const b=bonOf(),cur=b?b.k:'';
   return h+'<div style="padding:4px 10px;color:var(--dim);font-size:12px;max-width:280px">ボンネットは車台の前に突き出すエンジンの箱です。付けるとバンパーはボンネットの先へ移ります。長さと大きさは「⚙ 調整」で選びます（見た目だけ）。</div>';};
 {const _bp=buildPalette;buildPalette=function(){_bp.apply(this,arguments);
   const ed=fn=>{if(!editable()){toast('改造は都市の中でだけできます');return;}pushHist();fn();changed(true);buildPalette();};
-  document.querySelectorAll('[data-bon]').forEach(e=>e.onclick=ev=>{ev.stopPropagation();const k=e.dataset.bon;ed(()=>{if(!k)delete CFG.bon;else CFG.bon=Object.assign({l:1,s:1},CFG.bon||{},{k});if(k&&bgOn())bgSwap('N');});toast(k?'ボンネットを「'+BONK[k][0]+'」にしました':'ボンネットを外しました');});
+  document.querySelectorAll('[data-bon]').forEach(e=>e.onclick=ev=>{ev.stopPropagation();const k=e.dataset.bon;ed(()=>{if(!k)delete CFG.bon;else{if(typeof bmKeep==='function')bmKeep();CFG.bon=Object.assign({l:1,s:1},CFG.bon||{},{k});}if(k&&bgOn())bgSwap('N');});toast(k?'ボンネットを「'+BONK[k][0]+'」にしました':'ボンネットを外しました');});
   document.querySelectorAll('[data-bonl]').forEach(e=>e.onclick=ev=>{ev.stopPropagation();if(!bonOf()){toast('先にボンネットの形を選んでください');return;}ed(()=>CFG.bon.l=+e.dataset.bonl);toast('ボンネットの長さを「'+BONLN[CFG.bon.l]+'」にしました');});
   document.querySelectorAll('[data-bons]').forEach(e=>e.onclick=ev=>{ev.stopPropagation();if(!bonOf()){toast('先にボンネットの形を選んでください');return;}const d=e.dataset.bons;
     ed(()=>{const b=CFG.bon;b.s=d==='r'?1:Math.round(Math.max(0.5,Math.min(2,(b.s||1)+(+d)))*100)/100;});toast('ボンネットの大きさを×'+CFG.bon.s.toFixed(2)+'にしました');});};}

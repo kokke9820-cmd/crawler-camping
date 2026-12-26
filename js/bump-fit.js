@@ -7,6 +7,8 @@
    作者が選んだときだけ付ける（bmOn）。見本や前の車両の、はじめの「傾斜」が急に出て姿が変わるのを防ぐため。選んだ印は CFG.nb。
    この仕組みの前に作者が自分で前後に動かしたバンパー（CFG.endT.N.o があり、nb の無い物）は、置いた所のままにする */
 const bmOn=()=>CFG.nb===1||!!CFG.nose&&CFG.nose!=='slope'&&CFG.nose!=='none';
+// ボンネットを選んだとき：見えているバンパー（はじめの「傾斜」も）を、消さずに先へ付ける（作者の指示 2026-12-26「ボンネットを選んでもバンパーが表示されるようにする」）
+function bmKeep(){if(!bgOn()&&!cyFrame()&&CFG.nose!=='none'&&!bmOff())CFG.nb=1;}
 const bmOff=()=>{const T=CFG.endT&&CFG.endT.N;return!!(T&&T.off);},bmMoved=()=>{const T=CFG.endT&&CFG.endT.N;return CFG.nb!==1&&!!(T&&T.o&&T.o[0]);};
 const bmFull=k=>isT9(k)||isTA(k)||isTB(k)||isUF(k)||isIAN(k)||isRVF(k)||isTKF(k);// 車台の幅いっぱいの、車体の前の形
 // 面の集まりを正面から見た、ます目ごとの一番前（x）。sx＝前の向き
@@ -19,9 +21,9 @@ function bmMap(P,sx,z0,z1,y0,y1,dy){const NZ=16,NY=8,m=new Float64Array(NZ*NY).f
 let BMC=['',null];
 function bmTip(){const r=bmTip0();if(r!=null&&CFG.nb!==1)CFG.nb=1;/* 前へ出したことを覚える。あとで動かしても、付け根が元へ戻らないように */return r;}
 function bmTip0(){if(!bmOn()||bmOff()||bmMoved()||!Array.isArray(CFG.bk)||!CFG.bk.length)return null;const d=bgOn()?bgDim():null,xb=d?d.xn:bmBase(),key=JSON.stringify([CFG.bk,xb,L,W,FRONT,CFG.nose,r3(FY),r3(effClear())]);if(BMC[0]===key)return BMC[1];
-  const hz=d?Math.max(d.nz+.08,d.hb*.86):W/2+.1,y1=d?bgWy(d,d.xn)-FY:-.04,y0=Math.min(y1-.3,d?bgLy(d,d.xn)-FY:Math.max(effClear()-FY,-1.1)),P=[];
+  const hz=d?Math.max(d.nz+.08,d.hb*.86):W/2+.1,ym=d?(bgLy(d,d.xn)+bgWy(d,d.xn))/2-FY:0,hh=d?Math.max(.4,bgWy(d,d.xn)-bgLy(d,d.xn)+.08)/2:0,y1=d?ym+hh:-.04,y0=d?ym-hh:Math.min(y1-.3,Math.max(effClear()-FY,-1.1)),P=[];
   for(const B of CFG.bk)if(B&&(d||(B.o[0]-L/2)*FRONT>xb-6)&&!(BKT[B.s]&&BKT[B.s].wpn))try{P.push({faces:bkFaces(B,'#888888')});}catch(e){}
-  const m=bmMap(P,FRONT,-hz,hz,y0,y1,FY),H=[...m].filter(x=>x>xb+(d?.12:.55)).sort((a,b)=>a-b),r=H.length>=m.length*.42?r3(H[Math.floor(H.length*.8)]):null;BMC=[key,r];return r;}
+  const m=bmMap(P,FRONT,-hz,hz,y0,y1,FY),H=[...m].filter(x=>x>xb+(d?.04:.55)).sort((a,b)=>a-b),r=H.length>=m.length*(d?.12:.42)?r3(H[Math.floor(H.length*(d?.92:.8))]):null;/* バギーは鼻が細く、薄いバンパーが少しの出っぱりでも埋まるので、早めに前へ出す */BMC=[key,r];return r;}
 const bmBase=()=>L/2+.25+(bonOf()&&!bmFull(CFG.bon.k)?bonLen()||0:0);// バンパーの付け根（前＝＋）
 // 縮めて付ける：幅の半分 hz、高さ y0〜y1、付け根 x
 function bmFit(base,x,hz,y0,y1,cl,ds,thin){const n=base.length,f0=FY,ac=CFG.acc,bn=CFG.bon,T=CFG.endT&&CFG.endT.N,zN=Math.max(.95,hz*1.15),H=.95,k=hz/zN,ky=(y1-y0)/H;
@@ -39,12 +41,12 @@ function bmWheel(base,cl){if(!bmOn()||bmOff()||!tireMode())return;const A=tirePt
   bmDone(base,n,[x,R,0]);}
 {const _c=cyFrameParts;cyFrameParts=function(base,cl){const r=_c.apply(this,arguments);if(cyFrame()&&!bgOn())try{bmWheel(base,cl);}catch(e){console.error(e);}return r;};}
 // ①③ ふつうの車台
-{const _n=noseParts;noseParts=function(base,x,z0,z1,cl){const b=bonOf(),full=b&&bmFull(b.k);if(bgOn()||cyFrame()||!VBN.on)return _n.apply(this,arguments);
+{const _n=noseParts;noseParts=function(base,x,z0,z1,cl){const b=bonOf(),full=b&&bmFull(b.k);if(bgOn()&&!full||cyFrame()||!VBN.on)return _n.apply(this,arguments);
   const alone=X=>{const v=CFG.bon;delete CFG.bon;try{return _n.call(this,base,X,z0,z1,cl);}finally{if(v)CFG.bon=v;}};
   if(!full){const t=x>L/2-.6?bmTip():null;if(t==null)return _n.apply(this,arguments);if(b)bonParts(base,x,z0,z1,cl);bmStay(base,bmBase()-.2,t+.05,z0,z1,cl);return alone(Math.max(t-.03,bmBase()));}
   const n0=base.length,r=_n.apply(this,arguments);if(!bmOn()||bmOff())return r;
   // 前の形の、バンパーの高さでの先と幅
-  const y1=FY-.04,y0=Math.min(y1-.3,Math.max(cl,FY-1.1)),hz=(z1-z0)/2,zc=(z0+z1)/2,m=bmMap(base.slice(n0),1,zc-hz,zc+hz,y0,y1,0),V=[...m].filter(v=>v>x-.3).sort((a,b)=>a-b),tip=Math.max(x,V.length?V[Math.floor(V.length*.85)]:x,bmTip()||-1e9);
+  const y1=FY-.04,y0=Math.min(y1-.3,Math.max(cl,FY-1.1)),hz=(z1-z0)/2,zc=(z0+z1)/2,m=bmMap(base.slice(n0),1,zc-hz,zc+hz,y0,y1,0),V=[...m].filter(v=>v>x-.3).sort((a,b)=>a-b),tip=Math.max(x,V.length?V[Math.floor(V.length*.85)]:x,bgOn()?-1e9:bmTip()||-1e9);/* バギーは、組んだあとに bgEnds が縮めて前へ動かす */
   bmStay(base,x-.1,tip+.05,z0,z1,cl);alone(tip-.03);return r;};}
 // 車台から新しい付け根までの受けの管
 function bmStay(base,xa,xb,z0,z1,cl){if(xb-xa<.35)return;const zc=(z0+z1)/2,w=(z1-z0)/2,y=cl+(FY-cl)*.45,n=base.length;for(const s of[-1,1])base.push(cyTube([xa,y,zc+s*w*.55],[xb,y,zc+s*w*.55],.06,'#34373a',12));for(const p of base.slice(n))p.endK='N';}

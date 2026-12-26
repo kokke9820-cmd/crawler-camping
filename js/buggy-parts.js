@@ -297,7 +297,7 @@ function bgToParts(){if(BGPKW){const K=BGPKW;BGPKW=null;if(bgOn()){CFG.bk=[];for
 // ひとそろい付ける（今付いているバギーの部品と入れ替え）・全部外す
 const bgStrip=()=>{const n=(CFG.bk||[]).length,ids=new Set((CFG.bk||[]).filter(B=>bgIs(B.s)).map(B=>B.id));CFG.bk=(CFG.bk||[]).filter(B=>!bgIs(B.s));if(Array.isArray(CFG.bs))CFG.bs=CFG.bs.filter(s=>s.id==null||!ids.has(s.id));return n-CFG.bk.length;};
 // 今までのバンパー（N）・後部（R）を選んだとき：フレームの端より外にある部品を外す（重ならないように）。外した数を返す
-function bgSwap(K){const d=bgDim(),out=(CFG.bk||[]).filter(B=>{if(!bgIs(B.s))return false;const u=(B.o[0]-L/2)*FRONT;return K==='N'?u>d.xn-.03:u<d.xr+.0;}),ids=new Set(out.map(B=>B.id));if(!out.length)return 0;
+function bgSwap(K){const d=bgDim(),out=(CFG.bk||[]).filter(B=>{if(!bgIs(B.s)||K==='N'&&BKT[B.s]&&BKT[B.s].fc===2/* 正面の顔は残し、バンパーをその先へ付ける */)return false;const u=(B.o[0]-L/2)*FRONT;return K==='N'?u>d.xn-.03:u<d.xr+.0;}),ids=new Set(out.map(B=>B.id));if(!out.length)return 0;
   CFG.bk=CFG.bk.filter(B=>!out.includes(B));if(Array.isArray(CFG.bs))CFG.bs=CFG.bs.filter(s=>s.id==null||!ids.has(s.id));return out.length;}
 function bgFit(){bgStrip();CFG.bk=bgKitSet(k=>bgT().o[k]||'std').concat(CFG.bk);bkIds();}
 /* 型・細かい幅・高さを変えたとき、付いている部品も新しいフレームの面へ動かす（消さない） */

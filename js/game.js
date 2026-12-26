@@ -1940,9 +1940,10 @@ function pdReset(){PD.off={};PD.fix={};pdSave();pdApply();}
 let PDR=null;
 // 少しも動かさずに離したら「押した」（tap＝上のバーのとき、小窓を畳む・開く）
 const PDTAP=6;
-function pdDragStart(el,e,tap){PDR={el,x:e.clientX,y:e.clientY,id:e.pointerId,r:el.getBoundingClientRect(),tap};}
+// 「画面の配置と大きさを変える」で置いた物（data-lay）は、バーを引いても動かさない（fx）。押して畳むのは効く
+function pdDragStart(el,e,tap){PDR={el,x:e.clientX,y:e.clientY,id:e.pointerId,r:el.getBoundingClientRect(),tap,fx:!!el.dataset.lay};}
 function pdBegin(d){d.mv=true;const id=d.el.id,f=PD.fix[id]||[0,0],q=PD.off[id]||[0,0];d.o=[q[0]+f[0],q[1]+f[1]];delete PD.fix[id];}
-addEventListener('pointermove',e=>{const d=PDR;if(!d||e.pointerId!==d.id)return;e.preventDefault();e.stopPropagation();if(!d.mv){if(Math.hypot(e.clientX-d.x,e.clientY-d.y)<PDTAP)return;pdBegin(d);}const r=d.r;
+addEventListener('pointermove',e=>{const d=PDR;if(!d||e.pointerId!==d.id)return;e.preventDefault();e.stopPropagation();if(!d.mv){if(Math.hypot(e.clientX-d.x,e.clientY-d.y)<PDTAP)return;if(d.fx){d.tap=false;return;}pdBegin(d);}const r=d.r;
   const dx=clamp(e.clientX-d.x,Math.min(0,WM_-r.left),Math.max(0,innerWidth-WM_-r.right)),dy=clamp(e.clientY-d.y,Math.min(0,WM_-r.top),Math.max(0,innerHeight-WM_-r.bottom));PD.off[d.el.id]=[d.o[0]+dx,d.o[1]+dy];pdApply();},true);
 for(const ev of['pointerup','pointercancel'])addEventListener(ev,e=>{const d=PDR;if(d&&e.pointerId===d.id){PDR=null;if(d.mv)pdSave();else if(d.tap&&ev==='pointerup')winTap(d.el.id,e);}},true);
 function pdGrip(el){if(!el.id||PD_SKIP.has(el.id)||el.tagName==='CANVAS'||el.querySelector(':scope>.pgrip'))return;const cs=getComputedStyle(el);if(cs.position==='static')return;
@@ -1976,27 +1977,31 @@ afterLoad(()=>{const soon=()=>requestAnimationFrame(()=>winFitAll());for(const e
 /* ---- 小窓の端（四方のふち）をつかんでも動かせる（作者の指示 2026-12-19） ----
    ふちの内側（ボタンなどの無い所）と、すぐ外側の少しの幅。マウスを乗せるとふちが光る。「⚙ 調整」もふちで動く。スクロールの棒の上では動かさない。 */
 const EDGEW=WINS.filter(i=>i!=='topMenu'&&i!=='palHelp');
+const FRM={k:'',t:0,ms:2200,on:()=>true};// 選んだ物の黄色い枠を、いま出すか（中身は vehicle-late.js）
+// ふちでは動かさない小窓（作者の指示 2026-12-26「スクロールすると固定した場所から動く」）：組み立て画面の小窓・「画面の配置と大きさを変える」で置いた物・中を上下に送る小窓。動かすのは、上のバーか配置の画面
+const edgeFixed=el=>{if(document.body.classList.contains('bp')||el.dataset.lay)return true;for(const e of[el,...el.querySelectorAll('*')])if(e.scrollHeight>e.clientHeight+1&&e.clientHeight>40&&/auto|scroll/.test(getComputedStyle(e).overflowY))return true;return false;};
 function edgeWin(t,x,y,touch){if(!t||!t.closest||document.body.classList.contains('titling'))return null;
   if(t===cv){const o=touch?16:8;for(const id of EDGEW){const el=document.getElementById(id);if(!el||el.style.display==='none')continue;const r=el.getBoundingClientRect();
-      if(r.width>2&&r.height>2&&x>=r.left-o&&x<=r.right+o&&y>=r.top-o&&y<=r.bottom+o&&getComputedStyle(el).visibility!=='hidden')return el;}return null;}
+      if(r.width>2&&r.height>2&&x>=r.left-o&&x<=r.right+o&&y>=r.top-o&&y<=r.bottom+o&&getComputedStyle(el).visibility!=='hidden')return edgeFixed(el)?null:el;}return null;}
   if(t.closest('button,input,select,textarea,label,a,.it,.pgrip,.ah'))return null;
-  let el=t;while(el&&!EDGEW.includes(el.id))el=el.parentElement;if(!el)return null;
+  let el=t;while(el&&!EDGEW.includes(el.id))el=el.parentElement;if(!el||edgeFixed(el))return null;
   for(let p=t;p;p=p.parentElement){if(p.scrollHeight>p.clientHeight+1&&p.offsetWidth-p.clientWidth>4){const q=p.getBoundingClientRect();if(x>q.left+p.clientLeft+p.clientWidth&&x<q.right-p.clientLeft)return null;}if(p===el)break;}
   const r=el.getBoundingClientRect(),n=touch?22:18;return x-r.left<n||r.right-x<n||y-r.top<n+12||r.bottom-y<n?el:null;}
 // ふちの近くのボタンは、押せばボタン、押したまま引けば小窓が動く（小窓の中はほとんどボタンで、ふちだけでは細くてつかめないため。作者の指摘 2026-12-19）
 // 床へ引いて運ぶ部品と、指で送る（スクロールする）所のボタンは除く
 function edgeWinBtn(t,x,y,touch){const b=t&&t.closest&&t.closest('button,.it');if(!b||document.body.classList.contains('titling')||b.closest('.pgrip,.ax')||t.closest('input,select,textarea'))return null;
   if(b.dataset.tool&&ITEMS[b.dataset.tool])return null;let el=b;
-  while(el&&!EDGEW.includes(el.id)){if(touch&&el.scrollHeight>el.clientHeight+1&&/auto|scroll/.test(getComputedStyle(el).overflowY))return null;el=el.parentElement;}if(!el)return null;
+  while(el&&!EDGEW.includes(el.id)){if(touch&&el.scrollHeight>el.clientHeight+1&&/auto|scroll/.test(getComputedStyle(el).overflowY))return null;el=el.parentElement;}if(!el||edgeFixed(el))return null;
   if(touch&&el.scrollHeight>el.clientHeight+1&&/auto|scroll/.test(getComputedStyle(el).overflowY))return null;
   const r=el.getBoundingClientRect(),n=touch?34:26;return x-r.left<n||r.right-x<n||y-r.top<n+12||r.bottom-y<n?el:null;}
 {let hot=null,eat=null,wait=null;const setHot=el=>{if(hot===el)return;if(hot)hot.classList.remove('wedge');hot=el;if(el)el.classList.add('wedge');document.documentElement.classList.toggle('wedgec',!!el);};
-  addEventListener('pointerdown',e=>{eat=null;wait=null;if(e.button||PDR||!e.isPrimary)return;const tc=e.pointerType!=='mouse',el=edgeWin(e.target,e.clientX,e.clientY,tc);
+  addEventListener('pointerdown',e=>{if(!e.isPrimary)return;/* 2本目の指で印を忘れると、光った枠が残る */eat=null;wait=null;setHot(null);if(e.button||PDR)return;const tc=e.pointerType!=='mouse',el=edgeWin(e.target,e.clientX,e.clientY,tc);
     if(!el){const q=edgeWinBtn(e.target,e.clientX,e.clientY,tc);if(q)wait={el:q,e,id:e.pointerId};return;}
     e.preventDefault();e.stopPropagation();setHot(el);eat=e.pointerId;if(el.id==='adjWin')el._grab(e);else{const y=e.clientY-el.getBoundingClientRect().top;pdDragStart(el,e,y<(tc?22:16));}},true);
   addEventListener('pointermove',e=>{const w=wait;if(w&&e.pointerId===w.id&&Math.hypot(e.clientX-w.e.clientX,e.clientY-w.e.clientY)>7){wait=null;eat=w.id;setHot(w.el);if(w.el.id==='adjWin')w.el._grab(w.e);else pdDragStart(w.el,w.e);}
     if(e.pointerType==='mouse'&&!e.buttons)setHot(edgeWin(e.target,e.clientX,e.clientY,false));},true);
-  for(const ev of['pointerup','pointercancel'])addEventListener(ev,e=>{wait=null;if(e.pointerId===eat)setHot(null);},true);
+  for(const ev of['pointerup','pointercancel'])addEventListener(ev,e=>{if(!e.isPrimary)return;wait=null;setHot(null);},true);
+  addEventListener('blur',()=>{wait=null;setHot(null);});document.addEventListener('pointerleave',()=>{if(!PDR)setHot(null);});
   addEventListener('touchmove',e=>{if((wait||eat!=null)&&e.touches.length===1&&e.cancelable)e.preventDefault();},{capture:true,passive:false});// 引いている間は画面を送らない
   addEventListener('click',e=>{if(eat!=null){eat=null;e.stopPropagation();e.preventDefault();}},true);// 動かしたあとに、下の物を押したことにしない
   addEventListener('touchstart',e=>{const t=e.touches[0];if(e.touches.length===1&&edgeWin(e.target,t.clientX,t.clientY,true)&&e.cancelable)e.preventDefault();},{capture:true,passive:false});
