@@ -1,5 +1,5 @@
 // 公開の前の自動点検。ゲームのフォルダは読むだけ。使い方は同じフォルダの SKILL.md
-import http from 'http';import fs from 'fs';import path from 'path';import {spawn,spawnSync} from 'child_process';import {fileURLToPath} from 'url';import {tmpRoot} from './ichiji.mjs';
+import http from 'http';import fs from 'fs';import path from 'path';import {spawn,spawnSync} from 'child_process';import {fileURLToPath} from 'url';import {tmpRoot,newProf,endProf} from './ichiji.mjs';
 const HERE=path.dirname(fileURLToPath(import.meta.url)),A=process.argv.slice(2),flag=n=>A.includes('--'+n);
 const ROOT=path.resolve(A.find(a=>!a.startsWith('--'))||path.join(HERE,'../../..'));
 const RESCUE=process.env.CRAWLER_BACKUP||'D:/Documents/voxel-tools/rescue_20261220/crawler_backup.json';
@@ -39,11 +39,7 @@ const ng=R.filter(r=>r[0]==='NG').length;console.log((ng?'不合格 '+ng+'件':'
 async function browser(){
  const CH=[process.env.CHROME,'C:/Program Files/Google/Chrome/Application/chrome.exe','C:/Program Files (x86)/Google/Chrome/Application/chrome.exe'].find(p=>p&&fs.existsSync(p));
  if(!CH)return ok('開く点検',false,'Chrome が見つからない');if(!fs.existsSync(RESCUE))return ok('開く点検',false,'作者の保存データの写しが見つからない：'+RESCUE);
- // 描く準備の覚えを使い回すため、作業用のプロフィールを残す。同時に動いたときは別の番号を使う
- let prof,lock;for(let i=0;i<6&&!lock;i++){prof=path.join(tmpRoot(),'crawler-tenken-'+i);fs.mkdirSync(prof,{recursive:true});const L=path.join(prof,'tenken.pid');
-  try{const p=+fs.readFileSync(L,'utf8');try{process.kill(p,0);continue;}catch{fs.unlinkSync(L);}}catch{}
-  try{fs.writeFileSync(L,String(process.pid),{flag:'wx'});lock=L;}catch{}}
- if(!lock)return ok('開く点検',false,'ほかの点検が動いている');
+ const prof=newProf('tenken');
  const MT={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json','.jpg':'image/jpeg','.png':'image/png','.webp':'image/webp','.wav':'audio/wav'};
  const serve=()=>new Promise(r=>{const s=http.createServer((q,a)=>{const u=decodeURIComponent(q.url.split('?')[0]);a.setHeader('Cache-Control','no-store');
    if(u==='/__blank'){a.setHeader('Content-Type','text/html');return a.end('<html></html>');}if(u==='/favicon.ico'){a.statusCode=204;return a.end();}
@@ -93,5 +89,5 @@ async function browser(){
   const kept="(()=>{const A=JSON.parse(sessionStorage.getItem('tenkenAll')),f=l=>A.filter(t=>!l.includes(t)),a=f(items.map(o=>o.t));save();const b=f(JSON.parse(localStorage.getItem(SAVEKEY)||localStorage.getItem('crawlerBuild_'+SAVEKEY)).items.map(o=>o.t));return a.length||b.length?'消えた部品 '+a.length+'・保存から消えた部品 '+b.length+'：'+a.slice(0,3):'';})()";
   const J=[['まっさらで開く',{k:'new'}],['作者の保存データの写しで開く',{k:'rescue',seed}],['ミニRV（そのまま）を保存して読み込み直す',{k:'minirv',act:"newSample('minirv')"}],['ミニRV（昇降の部品付き）を保存して読み込み直す',{k:'lift',act:lift,test:drawn}],...[0,1,2,3,4,5].map(q=>['全種類の部品を置いて読み込み直す（'+(q+1)+'/6）',{k:'every'+(q+1),act:every(q),test:kept}])];
   bye=()=>send('Browser.close');for(const j of J)if((ONLY||'new,rescue,lift').split(',').some(k=>k===j[1].k||k==='every'&&j[1].k.startsWith('every')))await tab(...j);   // 同時に開くと描く処理が取り合いになって進まないので、1つずつ
- }catch(e){ok('開く点検',false,e.message);}finally{if(ch){const dead=new Promise(r=>ch.exitCode!==null?r():ch.once('exit',r));if(bye)bye().catch(()=>{});await Promise.race([dead,new Promise(r=>setTimeout(r,4000))]);if(ch.exitCode===null){spawnSync('taskkill',['/F','/T','/PID',String(ch.pid)],{stdio:'ignore',timeout:8000});ch.kill();}}S.forEach(s=>{s.closeAllConnections();s.close();});try{fs.unlinkSync(lock);}catch{}}
+ }catch(e){ok('開く点検',false,e.message);}finally{if(ch){const dead=new Promise(r=>ch.exitCode!==null?r():ch.once('exit',r));if(bye)bye().catch(()=>{});await Promise.race([dead,new Promise(r=>setTimeout(r,4000))]);if(ch.exitCode===null){spawnSync('taskkill',['/F','/T','/PID',String(ch.pid)],{stdio:'ignore',timeout:8000});ch.kill();}}S.forEach(s=>{s.closeAllConnections();s.close();});if(!endProf(prof,ch))console.log('一時ファイルが消えずに残った：'+prof);}
 }
