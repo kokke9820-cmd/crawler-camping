@@ -9,7 +9,7 @@ const PLIST={open:true,g:{}};
   // 場所の呼び名：前後（車体の長さを3つに分ける）と左右
   const pos=P=>{if(!P)return'';const x=P[0]/L,z=P[2],a=x>1/6?'前':x<-1/6?'後ろ':'',b=z>.3?'右':z<-.3?'左':'';const k=P[1]>=lvY(1)-.3?Math.floor((P[1]-lvY(0)+.3)/(lvY(1)-lvY(0)))+1+'階 ':'';return k+(b+a||'真ん中');};
   const mid=b=>b&&fpMid(b);
-  PLIST.all=()=>{const R=[],add=(id,T,name,P,pick,b)=>{const t=tabOf(T);R.push({id,m:t?t[0]:'ext',tab:t?t[1]:'',name:nm(name),pos:pos(P),pick,b:b||P&&[...P.map(v=>v-.45),...P.map(v=>v+.45)]});};
+  PLIST.all=()=>{const R=[],add=(id,T,name,P,pick,b)=>{const t=tabOf(T);R.push({id,T,m:t?t[0]:'ext',tab:t?t[1]:'',name:nm(name),pos:pos(P),pick,b:b||P&&[...P.map(v=>v-.45),...P.map(v=>v+.45)]});};
     for(const o of items){const q=fp(o),F=FCAB.is(o)?FCAB.parts(o):[],fb=F.length?fpBox(F):null;/* 操縦室は、外観では正面の部品として出す */add('it'+o.id,catItemT(o),fb?FCAB.name(o):(ITEMS[o.t]||{}).name,fb?fpMid(fb):[o.i+q[0]/2-L/2+(o.ox||0),lvY(o.lv||0)+.5+(o.oy||0),o.j+q[1]/2-W/2+(o.oz||0)],()=>{if((o.lv||0)!==curLv)setLv(o.lv||0);selSet=new Set([o.id]);},fb);}
     const bb=new Map();for(const p of VS_BK){const k=p.bsq!=null?'s'+p.bsq:p.bk!=null?'b'+p.bk:'';if(k){if(!bb.has(k))bb.set(k,[]);bb.get(k).push(p);}}
     (CFG.bs||[]).forEach((s,q)=>{if(!s)return;const w=isWpnS(s);add('bs'+q,catBsT(s),w?(ITEMS[EDGET[s.e].w]||{}).name:(EDGET[s.e]||{}).name,mid(fpBox(bb.get('s'+q)||[])),()=>{if(w)SELW={q};else SELS={q};},fpBox(bb.get('s'+q)||[]));});
@@ -39,11 +39,13 @@ const PLIST={open:true,g:{}};
   function look(o){const b=o.b;if(!b)return;setupCam();const s=toS([0,1,2].map(i=>(b[i]+b[i+3])/2));if(!s||s[0]<0||s[0]>CW-(SCX?UIL.w:0)||s[1]<0||s[1]>CH)toast('選んだ部品は、画面の外にあります。視点を動かすと見えます');
     flash(o);}
   function flash(o){if(!o.b)return;const n=!fl;fl={id:o.id,b:o.b,vs:VS,t:performance.now()};if(n)requestAnimationFrame(frame);}
-  function frame(){const t=fl?performance.now()-fl.t:1e9,c=PLIST.cur();if(t>2200||!c.includes(fl.id)||DRIVE.on||!BPAD.on){fl=null;FR.style.display='none';return;}
+  // 囲んで選んだときは、選んだ物の全部に枠を出す（js/box-sel.js の MSEL.boxes）
+  PLIST.flashAll=()=>{const B=MSEL.boxes()||(selSet.size>1?items.filter(o=>selSet.has(o.id)).map(o=>{const [w,d]=fp(o),x=o.i-L/2+(o.ox||0),y=lvY(o.lv||0)+(o.oy||0),z=o.j-W/2+(o.oz||0);return[x,y,z,x+w,y+1,z+d];}):null);if(!B||!B.length)return;const n=!fl;fl={B,vs:VS,t:performance.now()};if(n)requestAnimationFrame(frame);};
+  function frame(){const t=fl?performance.now()-fl.t:1e9,c=PLIST.cur();if(t>(fl&&fl.B?3000:2200)||!(fl.B?c.length:c.includes(fl.id))||DRIVE.on||!BPAD.on){fl=null;FR.style.display='none';return;}
     const k=Math.min(2,devicePixelRatio||1),w=Math.round(CW*k),h=Math.round(CH*k);if(FR.width!==w||FR.height!==h){FR.width=w;FR.height=h;FR.style.width=CW+'px';FR.style.height=CH+'px';}FR.style.display='block';
-    const x=FR.getContext('2d');x.setTransform(k,0,0,k,0,0);x.clearRect(0,0,CW,CH);setupCam();if(fl.vs!==VS){fl.vs=VS;const o=PLIST.all().find(q=>q.id===fl.id);if(o&&o.b)fl.b=o.b;}const b=fl.b,e=.04,P=[];for(let i=0;i<8;i++)P.push(toS([i&1?b[3]+e:b[0]-e,i&2?b[4]+e:b[1]-e,i&4?b[5]+e:b[2]-e]));
-    if(P.every(Boolean)){x.globalAlpha=Math.min(1,(2200-t)/400);const M=new Path2D();for(let i=0;i<8;i++)for(const q of[1,2,4])if(!(i&q)){M.moveTo(...P[i]);M.lineTo(...P[i|q]);}
-      x.lineJoin=x.lineCap='round';x.strokeStyle='#1b1410';x.lineWidth=5;x.stroke(M);x.strokeStyle='#ffd25a';x.lineWidth=2.5;x.stroke(M);}
+    const x=FR.getContext('2d');x.setTransform(k,0,0,k,0,0);x.clearRect(0,0,CW,CH);setupCam();if(fl.vs!==VS){fl.vs=VS;if(fl.B)fl.B=MSEL.boxes()||fl.B;const o=!fl.B&&PLIST.all().find(q=>q.id===fl.id);if(o&&o.b)fl.b=o.b;}for(const b of fl.B||[fl.b]){const e=.04,P=[];for(let i=0;i<8;i++)P.push(toS([i&1?b[3]+e:b[0]-e,i&2?b[4]+e:b[1]-e,i&4?b[5]+e:b[2]-e]));
+    if(P.every(Boolean)){x.globalAlpha=Math.min(1,((fl.B?3000:2200)-t)/400);const M=new Path2D();for(let i=0;i<8;i++)for(const q of[1,2,4])if(!(i&q)){M.moveTo(...P[i]);M.lineTo(...P[i|q]);}
+      x.lineJoin=x.lineCap='round';x.strokeStyle='#1b1410';x.lineWidth=5;x.stroke(M);x.strokeStyle='#ffd25a';x.lineWidth=2.5;x.stroke(M);}}
     requestAnimationFrame(frame);}
   /* ---- 画面：分類ごとに開閉する細い一覧。見出しを押すと、青緑の札にたたむ ---- */
   const st=document.createElement('style');st.textContent=`
