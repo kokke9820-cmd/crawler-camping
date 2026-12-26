@@ -3,7 +3,7 @@
    ・タイトルの間は、ゲームの部品を動かさない（通信で取り寄せておくだけ）。だから重い処理で止まることがない
    ・ボタンを押したら、index.html の <template id="gameFiles"> の並びの順に、部品を1つずつ読む。間に画面を描く時間をはさむ
    ・動く飾り（絵・砂ぼこり・棒）は transform と opacity だけで動かす。重い処理の間も、画面を描く側だけで動き続ける */
-const GAMELOAD={after:[],done:false};window.GAMELOAD=GAMELOAD;
+const GAMELOAD={after:[],last:[],done:false};window.GAMELOAD=GAMELOAD;
 window.GAMEREADY=new Promise(r=>GAMELOAD.ok=r); // 遊べるようになったら終わる（点検の道具が待つ）
 /* タイトルの字（作者の指示 2026-12-24「フォントは入れ替えられるように」）。ここだけ直せば、題名と板の字が全部替わる
    ・TFONTUSE＝ふだん使う番号。アドレスに ?font=1 を付けて開くと、画面の札で見くらべて選べる（選んだ字はその端末が覚える）
@@ -42,7 +42,7 @@ const TFONTUSE=0;
         await load(FILES[i]);bar(i<at?.02+.58*(i+1)/at:.88+.08*(i-at+1)/(FILES.length-at));await raf();}
       while(glBusy())await wait(40); // 工房の部屋の分（js/bay.js）
       glBgGo(); // 人と風景の分は、ここから裏で準備する。先に頼むと、上の物が後回しになって始まるのが遅れる
-      GAMELOAD.done=true;for(const f of GAMELOAD.after.splice(0))try{f();}catch(e){console.error(e);}
+      GAMELOAD.done=true;for(const f of GAMELOAD.after.splice(0).concat(GAMELOAD.last.splice(0)))try{f();}catch(e){console.error(e);}
       bar(1,'出発します');await raf();await raf();await wait(60);
       document.body.classList.remove('titling');T.classList.add('bye');GAMELOAD.ok();setTimeout(()=>T.remove(),600);
     }catch(e){console.error(e);$('tMsg').textContent='読み込めませんでした。電波の良い所で、もう一度押してください';$('tRetry').hidden=false;$('tRetry').focus();}}

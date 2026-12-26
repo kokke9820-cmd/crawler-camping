@@ -119,7 +119,13 @@ const lzStep=(v,d)=>Math.round(clamp(v+d,.5,2)*100)/100;
 /* 遠くから見る脚は、鋲を省いた軽い形で描く（脚の作り込みで重くなった分をおさえる。近づくと細かい形に替わる）。
    細かい形（LEGM・BIPM）と軽い形（LGFAR）を別々に持ち、描く間だけ入れ替える。選ぶときと記録のときは入れ替えない */
 const LGFAR={on:false,L:null,B:null,D:11};
-{const _d=drawLegs;drawLegs=function(VM){if(!LEGSTD||LZREC||(typeof CBREC!=='undefined'&&CBREC)||CB.building)return _d.apply(this,arguments);
+{const _d=drawLegs;drawLegs=function(VM){if(!LEGSTD||LZREC||(typeof CBREC!=='undefined'&&CBREC)&&!GEARHIT.busy||CB.building)return _d.apply(this,arguments);
   const G=legGeom();let m=1e9;for(const q of G.pts){const a=eye[0]-q.x,b=eye[1]-G.hip,c=eye[2]-q.z;m=Math.min(m,a*a+b*b+c*c);}
   const r=LGFAR.D*Math.max(.8,G.w[0]/.95)*(LGFAR.on?.96:1.04);LGFAR.on=m>r*r;if(!LGFAR.on)return _d.apply(this,arguments);
   const L0=LEGM,B0=BIPM;LEGM=LGFAR.L;BIPM=LGFAR.B;ARLITE=true;try{return _d.apply(this,arguments);}finally{ARLITE=false;LGFAR.L=LEGM;LGFAR.B=BIPM;LEGM=L0;BIPM=B0;}};}
+/* 腕も同じ（作者の了承 2026-12-26。歩行戦車1が iPad で落ちるため）。軽い形は armMeshes の覚え（ARMMC・LAM・SLVM）に「軽」の印で別に持つ。細かい形は、近づくまで作らない */
+const ARFAR={on:false,D:11};
+{const _d=drawArms;drawArms=function(VM){if(!ARMSTD||LZREC||(typeof CBREC!=='undefined'&&CBREC)&&!GEARHIT.busy||CB.building)return _d.apply(this,arguments);
+  if(!GEARHIT.busy){let m=1e9;const y=effClear()+(FY-effClear())*.78;for(const p of armCfg().P){const q=armPose(p);if(!q)continue;const f=ARMSZF[p.sz]||1,l=f*(2*ARMLM[p.l0==null?2:p.l0]+1.6*ARMLM[p.l1==null?2:p.l1]+2);/* 腕の先まで届く長さの半分を引く */m=Math.min(m,(Math.hypot(eye[0]-q.mx,eye[1]-y,eye[2]-q.mz)-l*.5)/Math.max(.8,f));}
+    ARFAR.on=m>ARFAR.D*(ARFAR.on?.96:1.04);}
+  if(!ARFAR.on)return _d.apply(this,arguments);ARLITE=true;try{return _d.apply(this,arguments);}finally{ARLITE=false;}};}

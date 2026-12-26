@@ -200,8 +200,6 @@ function mvSide(){const M=mvState(),f=STATS.cargo?STATS.cargo.fullWt:0,F=M.load,
 // 試験場：今の坂・凹凸・出せる速さ
 {const _u=updateHud;updateHud=function(st){_u(st);const el=document.getElementById('tcPanel');if(!el||!TC.on||!VEH._mv)return;let d=el.querySelector('#tcMv');if(!d){d=document.createElement('div');d.id='tcMv';d.style.cssText='margin-top:4px;font-size:13px;font-variant-numeric:tabular-nums';el.appendChild(d);}
   const m=VEH._mv,s=`${MVSF[m.c]}・坂 ${Math.round(m.d)}°（${Math.round(m.climb)}°まで）・凹凸 ${m.rough.toFixed(1)}m（${m.step.toFixed(1)}mまで）・出せる速さ ${m.v.toFixed(1)}km/h`;if(d.textContent!==s)d.textContent=s;};}
-// 起動のときに、足回りの重さを入れて数え直す
-afterLoad(()=>{calcStats();renderSide();});
 
 /* ---- 車体の高さと傾きを地面に合わせる（作者の指示 2026-12-25「先に車両の加速時の描写の問題を」） ----
    ・前は速さに関係なく決まった早さで追いついていたので、速く走ると車体が地面から数m浮いたり、もぐったりして見えた

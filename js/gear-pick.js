@@ -10,11 +10,11 @@ const GEARHIT={tri:new WeakMap(),
   T(m){let A=GEARHIT.tri.get(m);if(A&&A.n===m.tri.count&&A.pr===m.pr)return A;const n=m.tri.count,B=new Float32Array(n*STRIDE);gl.bindBuffer(gl.ARRAY_BUFFER,m.tri.buf);gl.getBufferSubData(gl.ARRAY_BUFFER,0,B);
     const V=new Float32Array(n*3),b=[1e9,1e9,1e9,-1e9,-1e9,-1e9];for(let i=0;i<n;i++)for(let k=0;k<3;k++){const v=V[i*3+k]=B[i*STRIDE+k];if(v<b[k])b[k]=v;if(v>b[k+3])b[k+3]=v;}A={n,pr:m.pr,V,b};GEARHIT.tri.set(m,A);return A;},
   // 1つだけを、いつもの描き方で描いたことにして、使う形と置き場所を集める
-  rec(kind,p){const ops=[],R=CBREC,Z=[tirePts,legGeom,armCfg,effClear],S=Object.assign({},LEGST),same=q=>{q=q.p||q;return q.i===p.i&&q.j===p.j;};CBREC=ops;
+  rec(kind,p){const ops=[],R=CBREC,Z=[tirePts,legGeom,armCfg,effClear],S=Object.assign({},LEGST),same=q=>{q=q.p||q;return q.i===p.i&&q.j===p.j;};CBREC=ops;GEARHIT.busy=true;/* 遠くの軽い形で見えているときは、選ぶときも軽い形を使う */
     try{const cl=effClear();effClear=()=>cl;if(kind==='tire'){const f=tirePts;tirePts=function(){return f.apply(this,arguments).filter(same);};drawTires(M4.id());}
       else if(kind==='leg'){const f=legGeom;legGeom=function(){const G=f.apply(this,arguments);if(G.pts)G.pts=G.pts.filter(q=>q.p?same(q):/* 本数だけ決めた脚は、マスの番号を持たない */clamp(Math.floor(q.x+L/2),0,L-1)===p.i&&q.s===(p.j+.5<W/2?-1:1));return G;};drawLegs(M4.id());}
       else{const f=armCfg;armCfg=function(){const c=f.apply(this,arguments);c.P=c.P.filter(same);return c;};drawArms(M4.id());}}
-    finally{CBREC=R;[tirePts,legGeom,armCfg,effClear]=Z;Object.assign(LEGST,S);}return ops.filter(o=>o.m&&o.m.tri&&o.m.tri.count);},
+    finally{CBREC=R;GEARHIT.busy=false;[tirePts,legGeom,armCfg,effClear]=Z;Object.assign(LEGST,S);}return ops.filter(o=>o.m&&o.m.tri&&o.m.tri.count);},
   inBox(b,O,D){let a=0,z=1e9;for(let k=0;k<3;k++){if(Math.abs(D[k])<1e-9){if(O[k]<b[k]||O[k]>b[k+3])return-1;continue;}let p=(b[k]-O[k])/D[k],q=(b[k+3]-O[k])/D[k];if(p>q)[p,q]=[q,p];if(p>a)a=p;if(q<z)z=q;}return a<=z?a:-1;},
   ray(ops,O,D){let best=1e9;for(const o of ops){const M=o.M||M4.id(),A=GEARHIT.T(o.m);
       // 形の中の座標へ、線の方を移す（裏返しと倍率も入る）

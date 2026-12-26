@@ -234,7 +234,7 @@ const laSeg=(p,i,two)=>{const k=Array.isArray(p.ls)?p.ls[i]:i<2||i===3&&two?p.la
 const LAM={};function laMesh(k,i,len,w){const key=k+i+len.toFixed(2)+w.toFixed(2);if(LAM[key])return LAM[key];const P=[];
   endsDraw(gearOps('LA',k),P,(a,y,b)=>[a*len,y*w,b*w],w);return LAM[key]=fillMesh(mkMesh(),P,{});}
 // 腕の装甲（js/arm-std.js の armGearP）。i＝0 上腕・1 前腕・-1 袖
-function armLaMesh(k,i,len,w){if(!ARMSTD)return laMesh(k,i<0?1:i,len,w);const key='A'+k+i+len.toFixed(2)+w.toFixed(2);if(LAM[key])return LAM[key];const P=[];armGearP(P,k,len,w,i);return LAM[key]=fillMesh(mkMesh(),P,{});}
+function armLaMesh(k,i,len,w){if(!ARMSTD)return laMesh(k,i<0?1:i,len,w);const key='A'+(ARLITE?'軽':'')+k+i+len.toFixed(2)+w.toFixed(2);if(LAM[key])return LAM[key];const P=[];armGearP(P,k,len,w,i);return LAM[key]=fillMesh(mkMesh(),P,{});}
 /* ==== GEAR-END ==== */
 /* ==== ARMS-START：脚の組み立て（節ごとの部品・つま先）と腕（作者の希望 2026-12-15）。見た目だけの違いで、性能は変わらない ==== */
 // 節の形：脚の太もも・すね・足先、腕の上腕・前腕で、節ごとに選ぶ（armor＝今までの装甲板の節）
@@ -653,7 +653,7 @@ const ARMWK=new Set(['gatling','cannon','missile']);
 function armMatOf(p){const v=p&&p.pc;return v&&typeof v==='object'&&ARMWK.has(p.k)&&v.m&&v.m!=='plain'&&MATS[v.m]?v.m:'';}
 function armMatOn(P,m,col){if(!m)return;for(const q of P){if(!q||q.em||q.win||q.glass||!q.faces)continue;for(const f of q.faces){if(!Array.isArray(f.c))continue;const c=f.c.map(x=>x/255),mx=Math.max(...c),mn=Math.min(...c);
   if(mx>0.16&&(mx-mn)/mx>0.17&&lumA(f.c)<=0.72*255)f.pk=1;}matOnPart(q,m,col);}}
-function armMeshes(p){const key=[p.k,p.sz,p.st,p.la||'',p.la1||'',p.l0,p.l1,p.nl,p.o||0,ARMTV,p.k==='claw'?(p.cs||'mud')+(p.fl==null?2:p.fl)+(p.sl==null?1:p.sl)+(p.las||''):p.lat||'',armMatOf(p)].join('|');if(ARMMC[key])return ARMMC[key];
+function armMeshes(p){const key=[p.k,p.sz,p.st,p.la||'',p.la1||'',p.l0,p.l1,p.nl,p.o||0,ARMTV,p.k==='claw'?(p.cs||'mud')+(p.fl==null?2:p.fl)+(p.sl==null?1:p.sl)+(p.las||''):p.lat||'',armMatOf(p),ARLITE?'軽':''].join('|');if(ARMMC[key])return ARMMC[key];
   const f=ARMSZF[p.sz],lv=ARMLV[p.sz],col='#6a6a52',len=[2.0*f*ARMLM[p.l0==null?2:p.l0],1.6*f*ARMLM[p.l1==null?2:p.l1]],w=[.62*f,.54*f],M={len,w,f,nl:ARMNL[p.nl|0]*f},mk=fn=>{const P=[];fn(P);return fillMesh(mkMesh(),P,{});};
   M.mount=mk(P=>{if(ARMSTD)return armMount(P,p,f,col);const B=(x0,y0,z0,x1,y1,z1,c,o)=>P.push(boxPart(x0,y0,z0,x1,y1,z1,c,o));B(-.08*f,-.62*f,-.62*f,.1*f,.62*f,.62*f,shadeHex('#5e5c42',.88));
     for(const s of[-1,1])for(const t of[-1,1])B(.1*f,s*.5*f-.05*f,t*.5*f-.05*f,.14*f,s*.5*f+.05*f,t*.5*f+.05*f,LGC.bolt);
@@ -1506,7 +1506,7 @@ function bkClipPart(p){if(!ROOMBOX.length)return;const F=[];let cut=false;
   for(const f of p.faces){let a=[1e9,1e9,1e9],b=[-1e9,-1e9,-1e9];for(const v of f.v)for(let q=0;q<3;q++){a[q]=Math.min(a[q],v[q]);b[q]=Math.max(b[q],v[q]);}
     let ps=[f.v];for(const X of ROOMBOX){if(a[0]>=X[3]||b[0]<=X[0]||a[1]>=X[4]||b[1]<=X[1]||a[2]>=X[5]||b[2]<=X[2])continue;cut=true;ps=ps.flatMap(P=>bkSubBox(P,X));if(!ps.length)break;}
     if(ps.length===1&&ps[0]===f.v){F.push(f);continue;}
-    for(const P of ps){const fc=[0,0,0];P.forEach(v=>{fc[0]+=v[0]/P.length;fc[1]+=v[1]/P.length;fc[2]+=v[2]/P.length;});F.push(Object.assign({},f,{v:P,fc}));}}
+    for(const P of ps){const fc=[0,0,0];P.forEach(v=>{fc[0]+=v[0]/P.length;fc[1]+=v[1]/P.length;fc[2]+=v[2]/P.length;});F.push(Object.assign({},f,{v:P,fc,fi:0,lv:null}));}}
   if(cut){p.faces=F;}}
 // 画面の点からの光線
 // 画面の点から車両の中へ入る線。脚の車両は、止まると車体が下がる（VT.bob）。描く物と同じだけ、線もずらす（作者の指示 2026-12-26「どこを触っても操作できるように」）
@@ -1623,13 +1623,28 @@ function drawVehBody(sky,t,main){
   }
   PERF.cat='大型ブロック';inCut(VM,0,()=>drawBlocks(VM));PERF.cat='';
 }
+/* ブロックの軽い形（作者の了承 2026-12-26。歩行戦車1が iPad で落ちるため）。形を3つに分ける：いつも描く面（m）・近くでだけ描く細かい面（m.fine）・遠くでだけ描く代わりの面（m.far）。
+   細かい面＝ボルトの側面・座金・板のふちの面取りと、表面に付けた小さな部品。遠くでは、ボルトは頭だけ、板のふちは側面と面取りを1枚にした面（f.lv）で描く。印（f.fi・f.lv）は js/block-skin.js が付ける。
+   m.fine は、近づくまで作らない（開いたときの記憶を減らす）。組み直したとき、遠ければ捨てる */
+const BKFAR={on:false,D:11,box:[],small:.07};
+function bkSplit(P){const C=[],F=[],G=[],eq=(a,b)=>Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1])+Math.abs(a[2]-b[2])<.3;
+  for(const p of P){const a=[1e9,1e9,1e9],b=[-1e9,-1e9,-1e9];let mk=false;for(const f of p.faces||[]){if(f.fi||f.lv)mk=true;for(const v of f.v)for(let q=0;q<3;q++){if(v[q]<a[q])a[q]=v[q];if(v[q]>b[q])b[q]=v[q];}}
+    if(p.bsq!=null&&!p.em&&!p.lines&&Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2])<BKFAR.small){F.push(p);continue;}
+    if(!mk||p.sm){C.push(p);continue;}
+    const c=[],d=[],g=[];for(const f of p.faces){if(f.lv){d.push(f);/* 形を動かしたあとに、代わりの面だけ古い場所に残っていないか */const ok=f.lv.length===f.v.length&&f.v.every((v,i)=>eq(v,f.lv[i]));g.push(ok?Object.assign({},f,{v:f.lv},f.lf&&{n:f.lf.n,s:f.lf.s},f.lc&&{c:f.lc}):f);}else(f.fi?d:c).push(f);}
+    C.push(Object.assign({},p,{faces:c}));F.push(Object.assign({},p,{faces:d,lines:null}));if(g.length)G.push(Object.assign({},p,{faces:g,lines:null}));BKFAR.box.push([...a,...b]);}
+  return[C,F,G];}
+function bkFill(m,P,opt){if(m===GM.bk[0])BKFAR.box=[];const [C,F,G]=bkSplit(P);fillMesh(m,C,opt);m.src=F.length?F:null;m.fok=false;if(BKFAR.on&&m.fine){freeMesh(m.fine);m.fine=null;}
+  if(G.length)m.far=fillMesh(m.far||mkMesh(),G,opt);else if(m.far){freeMesh(m.far);m.far=null;}return m;}
+function bkNear(){let m=1e9;for(const b of BKFAR.box){let s=0;for(let q=0;q<3;q++){const d=Math.max(b[q]-eye[q],0,eye[q]-b[q+3]);s+=d*d;}if(s<m)m=s;}const r=BKFAR.D*(BKFAR.on?.96:1.04);BKFAR.on=m>r*r;}
+function bkDraw(m,VM,o){drawMesh(m,VM,o);if(!m.src)return;if(BKFAR.on){if(m.far)drawMesh(m.far,VM,o);return;}if(!m.fok){m.fine=fillMesh(m.fine||mkMesh(),m.src,{});m.fok=true;}drawMesh(m.fine,VM,o);}
 // 大型ブロック：制作画面では左の「ブロック」の滑りで透かせる（作者の希望）。車内の表示では今の階より上の階のブロックは描かない
 let BKALPHA=1;try{const v=parseFloat(localStorage.getItem('crawlerBkAlpha'));if(v>=0&&v<=1)BKALPHA=v;}catch(e){}
 function drawBlocks(VM){if(!GM.bk)return;const ws=!DRIVE.on&&!document.body.classList.contains('titling');let a=ws?BKALPHA:1;if(baseOn()&&mode==='out')a=Math.min(a,0.28);
   if(a<0.01)return; // 100%透過：ブロックを描かない（作者の希望 2026-12-16）
-  const lim=mode==='in'?curLv:NLV-1;if(a<0.99)gl.depthMask(false);
-  for(let q=0;q<GM.bk.length;q++){if(q-1>lim||!GM.bk[q])continue;drawMesh(GM.bk[q],VM,{alpha:a,noLines:a<0.99&&a<0.5});}
-  for(const q of GM.bkS||[]){if(q.k>lim)continue;if(mode==='in'&&(q.sd===1?eye[0]>L/2:q.sd===2?eye[0]<-L/2:q.sd===3?eye[2]>W/2:eye[2]<-W/2))continue;drawMesh(q.m,VM,{alpha:a,noLines:a<0.99&&a<0.5});}
+  const lim=mode==='in'?curLv:NLV-1;if(a<0.99)gl.depthMask(false);if(!CB.building&&GM.bk.some(m=>m&&m.src)||(GM.bkS||[]).some(q=>q.m.src))bkNear();
+  for(let q=0;q<GM.bk.length;q++){if(q-1>lim||!GM.bk[q])continue;bkDraw(GM.bk[q],VM,{alpha:a,noLines:a<0.99&&a<0.5});}
+  for(const q of GM.bkS||[]){if(q.k>lim)continue;if(mode==='in'&&(q.sd===1?eye[0]>L/2:q.sd===2?eye[0]<-L/2:q.sd===3?eye[2]>W/2:eye[2]<-W/2))continue;bkDraw(q.m,VM,{alpha:a,noLines:a<0.99&&a<0.5});}
   if(a<0.99)gl.depthMask(true);}
 /* ---- 床の編集用：マス目・印・置く前の影 ---- */
 function drawGrid(VM){
@@ -4924,7 +4939,7 @@ function slvPlate(P,x0,x1,ra0,rb0,ra1,rb1,ang,hw0,hw1,col){const c=Math.cos(ang)
   const V=[pt(x0,ra0,-hw0),pt(x0,ra0,hw0),pt(x0,rb0,hw0),pt(x0,rb0,-hw0),pt(x1,ra1,-hw1),pt(x1,ra1,hw1),pt(x1,rb1,hw1),pt(x1,rb1,-hw1)];
   const ref=[(x0+x1)/2,((ra0+rb0+ra1+rb1)/4)*c,((ra0+rb0+ra1+rb1)/4)*s],F=[[0,1,2,3],[4,7,6,5],[0,4,5,1],[3,2,6,7],[1,5,6,2],[0,3,7,4]];
   P.push(partOf(F.map(q=>polyFace(q.map(i=>V[i]),col,ref))));}
-function slvRing(P,x0,x1,r0,r1,n,col){for(let i=0;i<n;i++){const a=i/n*Math.PI*2,hw=Math.tan(Math.PI/n)*r1*1.02;slvPlate(P,x0,x1,r0,r1,r0,r1,a,hw*r0/r1,hw*r0/r1,col);}}function slvMesh(k,len,w){const key=k+len.toFixed(2)+w.toFixed(2)+ARMSTD;if(SLVM[key])return SLVM[key];const P=[];if(ARMSTD&&arSlv[k])armSlvP(P,k,len,w/2);else SLV[k].f(P,len,w/2,SLVC);return SLVM[key]=fillMesh(mkMesh(),P,{});}
+function slvRing(P,x0,x1,r0,r1,n,col){for(let i=0;i<n;i++){const a=i/n*Math.PI*2,hw=Math.tan(Math.PI/n)*r1*1.02;slvPlate(P,x0,x1,r0,r1,r0,r1,a,hw*r0/r1,hw*r0/r1,col);}}function slvMesh(k,len,w){const key=k+len.toFixed(2)+w.toFixed(2)+ARMSTD+ARLITE;if(SLVM[key])return SLVM[key];const P=[];if(ARMSTD&&arSlv[k])armSlvP(P,k,len,w/2);else SLV[k].f(P,len,w/2,SLVC);return SLVM[key]=fillMesh(mkMesh(),P,{});}
 
 // ---- ハサミの根元のふくらみ（手のひら）にも、袖の装甲と同じ種類の装甲を沿わせて付ける（作者の指示 2026-12-16） ----
 // まっすぐな筒の形で作ってから、手のひらの断面（中心・向き・幅・厚み）に合わせて曲げる
@@ -5997,7 +6012,7 @@ function bsMir(s,t){for(const f of['fo','rt'])if(Array.isArray(s[f]))t[f]=s[f].m
 const BSNOMX=/sign/;
 const bsMx=s=>!BSNOMX.test(String(s.e));
 // 部品を左右に裏返す（z の向き）
-function mirParts(A,zc=0){const V=p=>[p[0],p[1],-p[2]],Q=zc?p=>[p[0],p[1],2*zc-p[2]]:V;for(const p of A){for(const f of p.faces||[]){f.v=f.v.map(Q).reverse();f.n=V(f.n);if(f.fc)f.fc=Q(f.fc);f.s=shadeOf(f.n);}
+function mirParts(A,zc=0){const V=p=>[p[0],p[1],-p[2]],Q=zc?p=>[p[0],p[1],2*zc-p[2]]:V;for(const p of A){for(const f of p.faces||[]){f.v=f.v.map(Q).reverse();if(f.lv)f.lv=f.lv.map(Q).reverse();f.n=V(f.n);if(f.fc)f.fc=Q(f.fc);f.s=shadeOf(f.n);}
   for(const l of p.lines||[]){l.segs=l.segs.map(q=>q.map(Q));if(l.n)l.n=V(l.n);if(l.c)l.c=Q(l.c);}if(Array.isArray(p.beam))p.beam=V(p.beam);if(isFinite(p.cz))p.cz=2*zc-p.cz;}return A;}
 /* ---- 設置物の形の裏返し（作者の指示 2026-12-19「パイプなど方向性があるものは左右で反転させて、移動や回転などはすべて左右で線対称で動く」） ----
    左右の組の片方に mx:1 を付ける（置いたとき symOf、前からある組は buildVehicle のときに itMxFix）。mx の武装・クレーン・積荷は、向きを逆にして作ってから、その物の真ん中で左右に裏返す */
