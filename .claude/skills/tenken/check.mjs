@@ -1,5 +1,5 @@
 // 公開の前の自動点検。ゲームのフォルダは読むだけ。使い方は同じフォルダの SKILL.md
-import http from 'http';import fs from 'fs';import os from 'os';import path from 'path';import {spawn,spawnSync} from 'child_process';import {fileURLToPath} from 'url';
+import http from 'http';import fs from 'fs';import path from 'path';import {spawn,spawnSync} from 'child_process';import {fileURLToPath} from 'url';import {tmpRoot} from './ichiji.mjs';
 const HERE=path.dirname(fileURLToPath(import.meta.url)),A=process.argv.slice(2),flag=n=>A.includes('--'+n);
 const ROOT=path.resolve(A.find(a=>!a.startsWith('--'))||path.join(HERE,'../../..'));
 const RESCUE=process.env.CRAWLER_BACKUP||'D:/Documents/voxel-tools/rescue_20261220/crawler_backup.json';
@@ -40,7 +40,7 @@ async function browser(){
  const CH=[process.env.CHROME,'C:/Program Files/Google/Chrome/Application/chrome.exe','C:/Program Files (x86)/Google/Chrome/Application/chrome.exe'].find(p=>p&&fs.existsSync(p));
  if(!CH)return ok('開く点検',false,'Chrome が見つからない');if(!fs.existsSync(RESCUE))return ok('開く点検',false,'作者の保存データの写しが見つからない：'+RESCUE);
  // 描く準備の覚えを使い回すため、作業用のプロフィールを残す。同時に動いたときは別の番号を使う
- let prof,lock;for(let i=0;i<6&&!lock;i++){prof=path.join(os.tmpdir(),'crawler-tenken-'+i);fs.mkdirSync(prof,{recursive:true});const L=path.join(prof,'tenken.pid');
+ let prof,lock;for(let i=0;i<6&&!lock;i++){prof=path.join(tmpRoot(),'crawler-tenken-'+i);fs.mkdirSync(prof,{recursive:true});const L=path.join(prof,'tenken.pid');
   try{const p=+fs.readFileSync(L,'utf8');try{process.kill(p,0);continue;}catch{fs.unlinkSync(L);}}catch{}
   try{fs.writeFileSync(L,String(process.pid),{flag:'wx'});lock=L;}catch{}}
  if(!lock)return ok('開く点検',false,'ほかの点検が動いている');
@@ -80,7 +80,7 @@ async function browser(){
     if(o.act){step='車両を替える';await ev(o.act);sig=await ev(SIG);await ev(frames);step='読み込み直す';await go('/');await ev(frames);}
     step='調べる';const st=JSON.parse(await ev(`JSON.stringify({boot:BOOTERR&&String(BOOTERR),stuck:Object.keys(localStorage).filter(k=>k.includes('crawlerStuck_')).length,n:items.length,b:(CFG.bs||[]).length})`));
     const sg=await ev(SIG),same=sig===null||sig===sg,bad=[];if(st.boot)bad.push('起動の間違い '+st.boot);if(st.stuck)bad.push('開けない車両として残された');if(o.test){const m=await ev(o.test).catch(e=>e.message);if(m)bad.push(m);}if(!same)bad.push('保存の前後で部品が違う');if(err.length)bad.push('記録の間違い'+err.length+'件：'+[...new Set(err)].slice(0,3).join(' | '));
-    if(flag('shot')){const im=await send('Page.captureScreenshot',{format:'jpeg',quality:75},s);const f=path.join(os.tmpdir(),'tenken_'+o.k+'.jpg');fs.writeFileSync(f,Buffer.from(im.data,'base64'));bad.shot=f;}
+    if(flag('shot')){const im=await send('Page.captureScreenshot',{format:'jpeg',quality:75},s);const f=path.join(tmpRoot(),'tenken_'+o.k+'.jpg');fs.writeFileSync(f,Buffer.from(im.data,'base64'));bad.shot=f;}
     ok(name,!bad.length,(bad.join('、')||'家具・設備'+st.n+'個、表面の部品'+st.b+'個')+' '+((Date.now()-t)/1000).toFixed(0)+'秒'+(bad.shot?' '+bad.shot:''));
    })();
    return Promise.race([run,new Promise((_,b)=>setTimeout(()=>b(new Error('時間切れ（'+step+'の途中）')),LIMIT))]).catch(e=>ok(name,false,e.message)).then(()=>tid&&send('Target.closeTarget',{targetId:tid}).catch(()=>{}));};

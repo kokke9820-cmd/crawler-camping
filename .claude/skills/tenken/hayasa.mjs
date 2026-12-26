@@ -2,8 +2,8 @@
 // 前に記録した数字（hayasa.json）と比べ、1割より大きく変わった車両と、約束（四輪90km/h以上・二輪100km/h以上）に届かない車両に印を付ける。
 //   node .claude/skills/tenken/hayasa.mjs          見比べるだけ
 //   node .claude/skills/tenken/hayasa.mjs --save   今の数字を記録する（作者が了承した速さになったとき）
-import http from 'http';import fs from 'fs';import path from 'path';import os from 'os';import {spawn} from 'child_process';
-const HERE=path.dirname(path.resolve(process.argv[1])),ROOT=path.resolve(HERE,'../../..'),prof=fs.mkdtempSync(path.join(os.tmpdir(),'hayasa-')),REC=path.join(HERE,'hayasa.json');
+import http from 'http';import fs from 'fs';import path from 'path';import {spawn} from 'child_process';import {newProf,endProf} from './ichiji.mjs';
+const HERE=path.dirname(path.resolve(process.argv[1])),ROOT=path.resolve(HERE,'../../..'),prof=newProf('hayasa'),REC=path.join(HERE,'hayasa.json');
 const MT={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json','.jpg':'image/jpeg','.png':'image/png','.webp':'image/webp','.wav':'audio/wav'};
 const sv=http.createServer((q,a)=>{const u=decodeURIComponent(q.url.split('?')[0]);const f=path.resolve(ROOT,'.'+(u==='/'?'/index.html':u));if(!f.startsWith(ROOT)||!fs.existsSync(f)||!fs.statSync(f).isFile()){a.statusCode=404;return a.end();}a.setHeader('Content-Type',MT[path.extname(f)]||'application/octet-stream');fs.createReadStream(f).pipe(a);});
 await new Promise(r=>sv.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+sv.address().port;
@@ -25,4 +25,4 @@ let bad=0;try{await go();await sleep(1200);await ev(`(document.getElementById('t
     log(`${r.n} | ${r.v.join('・')} | −${r.a} −${r.b} | ${r.p} | ${r.s} | ${r.f} | ${o?o[1]:'なし'}${w.length?'  ← '+w.join('、'):''}`);}
   if(process.argv.includes('--save')){fs.writeFileSync(REC,'{\n'+Object.entries(now).map(([k,v])=>JSON.stringify(k)+':'+JSON.stringify(v)).join(',\n')+'\n}\n');log('記録しました');}
 }catch(e){console.log('NG',e.message);bad++;}
-console.log(bad||err.length?`見てほしい車両 ${bad}台、ページの間違い ${err.length}件 ${[...new Set(err)].slice(0,3)}`:'印の付いた車両はありません');ch.kill();sv.close();await sleep(500);try{fs.rmSync(prof,{recursive:true,force:true});}catch(e){}process.exit(0);
+console.log(bad||err.length?`見てほしい車両 ${bad}台、ページの間違い ${err.length}件 ${[...new Set(err)].slice(0,3)}`:'印の付いた車両はありません');sv.close();if(!endProf(prof,ch))console.log('一時ファイルが消えずに残った：'+prof);process.exit(0);
