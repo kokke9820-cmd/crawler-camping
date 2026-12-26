@@ -1,5 +1,5 @@
 /* ==== 乗組員の人の形（輪郭線と段のある影で描く人。試作は voxel-tools/human/studio） ====
-   形は画面の裏の係（js/mh/work.js）が、cr.look から1人ずつ組む。組み終わるまでは今までの人（js/human.js）を描く。
+   形は画面の裏の係（js/mh/work.js）が、cr.look から1人ずつ組む。組み終わるまでは何も描かない（今までの人 js/human.js を描くのは、この端末で組めない時だけ）。
    骨の動きと座り方は human.js・human-sit.js の計算をそのまま使う。スーツを着ている時と、姿が絵のキャラクターの時は使わない。
    距離で3段階の細かさ。いつも細かい影と服のしわを持つのは近い4人だけ。作る道具は studio/game3（mkdraw.py） */
 var MHP=(()=>{if(!gl)return{on:false};const O={on:true,auto:true,blink:0,smile:0,line:true,lod:null,cull:true,T:[1700,200],slots:2,info:[],stat:{}};const ID0=new Float32Array(28*12);for(let i=0;i<28;i++)for(let j=0;j<3;j++)ID0[i*12+j*5]=1;const x16=A=>{const o=new Int16Array(A.length*4);for(let i=0;i<A.length;i++){const v=A[i]|0;o[i*4]=(v<<22>>22)*32767/511;o[i*4+1]=(v<<12>>22)*32767/511;o[i*4+2]=(v<<2>>22)*32767/511;}return o;};const PP={},PC=new Map(),slot=[];let fvOK=false,n3=null,z1=null,foldP=null,dfn=0,mem=0;
@@ -120,23 +120,27 @@ const LINE=[(`#version 300 es\nprecision highp float;in vec3 aP,aN,aT,aC;uniform
  function step(all){if(!wq.length)return;if(all){while(wq.length)wst(wq.shift());return;}const i=wq.findIndex(j=>j.length===1?foldP.ok():j[3].ok());if(i>=0)wst(wq.splice(i,1)[0]);}
  // ---- 裏の係へ頼む・受け取る
  const VER=(document.currentScript&&document.currentScript.src.split('v=')[1])||'',REV=3,LITE=matchMedia('(pointer:coarse)').matches;O.lite=LITE;
- const MAXP=LITE?12:48;/* 一度に持つ人数。これより多い人は、前の人の姿のまま */let W=null,wt=0;const Q=new Map(),BAD=new Set(),LAST=new Map(),SEEN=new Map();
- const ask=(k,o,top)=>{if(Q.has(k)||BAD.has(k))return;Q.set(k,1);if(!W){W=new Worker('js/mh/work.js?v='+VER);W.onmessage=e=>got(e.data);W.onerror=e=>{console.warn('人を組む係が動きませんでした',e.message);O.fail=1;W=null;Q.clear();};}clearTimeout(wt);W.postMessage({t:'make',k,o,top,nc:o.dr?1:0});};
- function got(m){Q.delete(m.k);clearTimeout(wt);wt=setTimeout(()=>{if(W&&!Q.size){W.terminate();W=null;}},90000);
-  if(m.t!=='man'){console.warn('人を組めませんでした',m.m);BAD.add(m.k);return;}try{const G=load(m.k,m.H,m.b);G.lo=!m.H.lv0;PP[m.k]=G;O.info.push({k:m.k.slice(0,12),hit:m.hit,tm:m.H.tm,tri:m.H.tri,mb:+(G.mb/1e6).toFixed(1)});if(O.info.length>40)O.info.shift();warm(G);}catch(e){console.warn('人の形を読めませんでした',e);BAD.add(m.k);}for(const f of O.on2||[])f();}
+ const MAXP=LITE?40:48;/* 一度に持つ人数（乗組員は40人まで） */const NW=LITE?1:Math.max(1,Math.min(3,(navigator.hardwareConcurrency||4)>>2));/* 裏で同時に組む係の数 */const WS=[];let wt=0;const Q=new Map(),BAD=new Set(),TRY=new Map(),LAST=new Map(),SEEN=new Map();
+ const ask=(k,o,top)=>{if(Q.has(k)||BAD.has(k))return;let x=WS.slice().sort((a,b)=>a.n-b.n)[0];if(!x||x.n&&WS.length<NW){x={n:0,w:new Worker('js/mh/work.js?v='+VER)};WS.push(x);x.w.onmessage=e=>{if(!(e.data.H&&e.data.H.ne))x.n--;got(e.data);};x.w.onerror=e=>{console.warn('人を組む係が動きませんでした',e.message);O.fail=1;for(const y of WS)y.w.terminate();WS.length=0;Q.clear();for(const f of O.on2||[])f();};}Q.set(k,1);x.n++;clearTimeout(wt);x.w.postMessage({t:'make',k,o,top,nc:o.dr?1:0});};
+ // 組めなかった人は、もう1度だけ組み直す。それでもだめな時だけ、前の人の姿で出す
+ const bad=k=>{const n=(TRY.get(k)||0)+1;TRY.set(k,n);if(n>1)BAD.add(k);};
+ const OLD=[];function got(m){if(!(m.H&&m.H.ne))Q.delete(m.k);clearTimeout(wt);wt=setTimeout(()=>{if(!Q.size){for(const x of WS)x.w.terminate();WS.length=0;}},90000);
+  if(m.t!=='man'){console.warn('人を組めませんでした',m.m);bad(m.k);return;}try{const G=load(m.k,m.H,m.b);G.lo=!m.H.lv0;if(PP[m.k])OLD.push(PP[m.k]);PP[m.k]=G;O.info.push({k:m.k.slice(0,12),hit:m.hit,tm:m.H.tm,tri:m.H.tri,mb:+(G.mb/1e6).toFixed(1)});if(O.info.length>40)O.info.shift();warm(G);}catch(e){console.warn('人の形を読めませんでした',e);bad(m.k);}for(const f of O.on2||[])f();}
  // 見た目の値が同じなら、同じ形を使う。髪型などの細かい違いは、乗組員ごとの番号で決める
  const FK=['skin','hair','hairStyle','top','topStyle','pants','hat','beard','eyes','boots','glove','acc','sex','ht','wt','face'];
  const keyOf=(L,sd,m)=>REV+m+'|'+sd+'|'+FK.map(k=>k==='face'?JSON.stringify(L.face||{}):L[k]|0).join()+(L.bath||'');
  const seed=cr=>cr.mid!=null?cr.mid:cr.id|0;
- // この乗組員の新しい人。まだなら頼んで、直前の姿（あれば）を返す
- function man(cr,o){o=o||{};if(!O.on||O.fail)return null;const L0=lookOf(cr);if(L0.chara)return null;const bt=!o.shot&&hmBathOf(cr),L=bt?hmBare(cr,L0):L0,sd=seed(cr),lt=LITE||o.lo||!o.shot&&crew.length>10,k=keyOf(L,sd,lt?'l':'f'),now=performance.now();let G=PP[k];
+ // この乗組員の新しい人。まだなら頼んで、直前の姿（あれば）を返す。null で O.pend が真なら、まだ組んでいる所（前の人の姿は出さずに待つ。作者の指示 2026-12-26）
+ function man(cr,o){o=o||{};O.pend=false;if(!O.on||O.fail)return null;const L0=lookOf(cr);if(L0.chara)return null;const bt=!o.shot&&hmBathOf(cr),L=bt?hmBare(cr,L0):L0,sd=seed(cr),lt=LITE||o.lo||!o.shot&&crew.length>10,k=keyOf(L,sd,lt?'l':'f'),now=performance.now();let G=PP[k];
   if(!G&&o.dr){const kd=keyOf(L,sd,'d');G=PP[kd];if(!G)ask(kd,{look:L,sd,ht:L.ht,lv0:1,dr:1},1);}
-  else if(!G&&(o.top||Object.keys(PP).length+Q.size<MAXP))ask(k,{look:L,sd,ht:L.ht,lv0:!lt},!!o.top);
-  const id=sd+(bt?'b':'');if(G&&!(G.left>0)){G.use=now;LAST.set(id,G);return G;}const g=LAST.get(id);if(g&&!g.dead){g.use=now;return g;}return null;}
+  else if(!G&&(o.top||Object.keys(PP).length+[...Q.keys()].filter(q=>!PP[q]).length<MAXP))ask(k,{look:L,sd,ht:L.ht,lv0:!lt},!!o.top);
+  const id=sd+(bt?'b':'');if(G&&!(G.left>0)){G.use=now;LAST.set(id,G);return G;}const g=LAST.get(id);if(g&&!g.dead){g.use=now;return g;}O.pend=!BAD.has(k)&&!(o.dr&&BAD.has(keyOf(L,sd,'d')));return null;}
  // しばらく映っていない人は片付ける
- let gcT=0;const gc=()=>{const t=performance.now();if(t-gcT<4000)return;gcT=t;for(const k in PP){const G=PP[k];if(t-G.use>(k[1]==='d'?15000:45000)&&!(G.left>0)){drop(G);delete PP[k];}}for(const[k,G]of LAST)if(G.dead)LAST.delete(k);};
+ let gcT=0;const gc=()=>{const t=performance.now();if(t-gcT<4000)return;gcT=t;for(const k in PP){const G=PP[k];if(t-G.use>(k[1]==='d'?15000:45000)&&!(G.left>0)){drop(G);delete PP[k];}}for(const[k,G]of LAST)if(G.dead)LAST.delete(k);/* 表情を足した形に替わった後の、前の形 */const L=new Set(LAST.values());for(let i=OLD.length;i--;)if(!L.has(OLD[i])){drop(OLD[i]);OLD.splice(i,1);}};
  const suited=cr=>{const L=lookOf(cr);return L.suit&&cr.pose!=='sleep'&&crewLow(cr).sp>=.8&&!hmBathOf(cr);};
- {const _c=crewParts;crewParts=function(cr,out){if(HM.st!==2||!HM.b||suited(cr))return _c.apply(this,arguments);const G=man(cr,O.dbg);if(!G)return _c.apply(this,arguments);
+ // 組み終わるまでは描かない（名前や吹き出しの場所だけ決めておく）
+ const hide=cr=>{const[x,z]=g2w(cr.px,cr.pz);cr._head=[x,FY+cr.wy+cr.py+(cr.pose==='sleep'?.5:cr.pose==='sit'?1.05:1.7),z];O.hid=(O.hid||0)+1;};
+ {const _c=crewParts;crewParts=function(cr,out){if(!O.on||O.fail||suited(cr))return _c.apply(this,arguments);if(HM.st!==2||!HM.b){if(HM.st===3||lookOf(cr).chara)return _c.apply(this,arguments);hmLoad();return hide(cr);}const G=man(cr,O.dbg);if(!G)return O.pend?hide(cr):_c.apply(this,arguments);
    if(cr.pose==='sleep'){const t=[];_c.call(this,cr,t);const y=FY+cr.wy+cr.py,qh=(lookOf(cr).topStyle|0)===4?1.85:1.38;for(const x of t){for(const f of x.faces||[]){f.v=f.v.map(v=>[v[0],y+(v[1]-y)*qh,v[2]]);}out.push(x);}/* 前の人の掛け布だけを、服の厚みの分だけ高くして使う */}
    let h;try{const q=G.q=place(G,cr);q.H=G.H;h=posed(G,cr,q);}catch(e){console.warn('新しい人を動かせませんでした',e);O.fail=1;return cr.pose==='sleep'?undefined:_c.apply(this,arguments);}cr._head=cr.pose==='sleep'?[g2w(cr.px,cr.pz)[0],FY+cr.wy+cr.py+.5,g2w(cr.px,cr.pz)[1]]:h;G.i=cr.id|0;(out._mh||(out._mh=[])).push(G);};}
  {const _d=dynMesh;dynMesh=function(n,p){const m=_d.apply(this,arguments);m._mh=p._mh||null;return m;};}
@@ -153,11 +157,14 @@ const LINE=[(`#version 300 es\nprecision highp float;in vec3 aP,aN,aT,aC;uniform
   gl.bindFramebuffer(gl.READ_FRAMEBUFFER,FB.a);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,FB.b);gl.blitFramebuffer(0,0,Wd,Hh,0,0,Wd,Hh,gl.COLOR_BUFFER_BIT,gl.NEAREST);gl.bindFramebuffer(gl.FRAMEBUFFER,FB.b);const px=new Uint8Array(Wd*Hh*4);gl.readPixels(0,0,Wd,Hh,gl.RGBA,gl.UNSIGNED_BYTE,px);gl.bindFramebuffer(gl.FRAMEBUFFER,f0);gl.viewport(...vp);gl.clearColor(...cc);gl.useProgram(PM.p);
   G.key='';G.kind=pk[0]==='stand'?'stand':pk[0];G.fr=null;const im=new ImageData(w,h);for(let y=0;y<h;y++)for(let x=0;x<w;x++)for(let c=0;c<4;c++){let v=0;for(let j=0;j<k;j++)for(let i=0;i<k;i++)v+=px[((Hh-1-y*k-j)*Wd+x*k+i)*4+c];im.data[(y*w+x)*4+c]=c===3?255:v/k/k;}cv.getContext('2d').putImageData(im,0,0);}
  const note=(cv,on)=>{if(!on)return;const g=cv.getContext('2d'),cw=cv.clientWidth||cv.width,ch=cv.clientHeight||cv.height,f=Math.round(14*Math.max(cv.width/cw,cv.height/ch));g.save();g.font=f+'px sans-serif';g.textAlign='center';g.fillStyle='rgba(20,18,15,.72)';g.fillRect(0,cv.height-f*2.1,cv.width,f*2.1);g.fillStyle='#f0e6d2';g.fillText('姿を組んでいます…',cv.width/2,cv.height-f*.75);g.restore();};
+ const blank=cv=>{const g=cv.getContext('2d');g.fillStyle='rgb(76,71,64)';g.fillRect(0,0,cv.width,cv.height);};
  {const _s=hmShot;hmShot=function(cr,cv,draft){const L=lookOf(cr);if(!O.on||O.fail||L.chara||HM.st!==2)return _s.apply(this,arguments);const sm=cv.width<200,o={shot:1,dr:!sm,lo:sm,top:!sm},G=man(cr,o),L1=L,k=keyOf(L1,seed(cr),LITE||sm?'l':'f'),kd=keyOf(L1,seed(cr),'d'),ok=PP[k]&&!(PP[k].left>0)||PP[kd]&&!(PP[kd].left>0);
-   if(G)shot(G,cr,cv);else _s.apply(this,arguments);if(ok||BAD.has(k)||BAD.has(kd))return;if(!sm)note(cv,1);
+   const pd=O.pend;if(G)shot(G,cr,cv);else if(pd)blank(cv);else _s.apply(this,arguments);if(ok||BAD.has(k)||BAD.has(kd))return;if(!sm)note(cv,1);
    if(!cv._mw){const y=HMYAW,t=HMTAB;cv._mw=setInterval(()=>{if(!cv.isConnected&&!cv._mhk||O.fail){clearInterval(cv._mw);cv._mw=0;return;}const kk=keyOf(lookOf(cr),seed(cr),LITE||sm?'l':'f'),k2=keyOf(lookOf(cr),seed(cr),'d'),g=PP[kk]||PP[k2];if(BAD.has(kk)||BAD.has(k2)){clearInterval(cv._mw);cv._mw=0;return;}if(!g){man(cr,o);return;}if(g.left>0){if(!sm)for(let i=0;i<4;i++)step();return;}clearInterval(cv._mw);cv._mw=0;if(cv._mhk){const a=HMYAW,b=HMTAB;HMYAW=y;HMTAB=t;try{hmShot(cr,cv);cv._mhk();}finally{HMYAW=a;HMTAB=b;}}else hmShot(cr,cv);},120);}};}
+ // 人の形を読み込んでいる間も、前の絵は出さない
+ {const _p=lookPortrait;lookPortrait=function(cv,cr){const r=_p.apply(this,arguments),L=lookOf(cr);if(O.on&&!O.fail&&!L.chara&&!(L.suit&&!HMTAB)&&HM.st<2){blank(cv);note(cv,1);}return r;};}
  // 店員など、車両の外に立つ人を1人描く。M＝置く物の場所、(x,y,z,a)＝その中の場所と向き
- O.folk=(cr,x,y,z,a,M)=>{if(HM.st!==2)return false;const G=man(cr,{shot:1,lo:1});if(!G)return false;try{const R=rig(G),s=R.s,c=Math.cos(a),n=Math.sin(a),q=G.q={s,H:G.H,h:G.H.ht/100,M:new Float32Array([s*c,0,-s*n,0,0,s,0,0,s*n,0,s*c,0,x,y-R.fl*s,z,1])};posed(G,Object.assign({},cr,{pose:'stand',px:0,pz:0,wy:0,py:0}),q,1);q.M=M4.mul(M,q.M);G.i=cr.id|0;light(G,eye,LDC);draw([G],VPm,glc.width,glc.height);}catch(e){console.warn('店の人を描けませんでした',e);O.fail=1;return false;}return true;};
+ O.folk=(cr,x,y,z,a,M)=>{if(HM.st!==2)return false;const G=man(cr,{shot:1,lo:1});if(!G)return O.pend;try{const R=rig(G),s=R.s,c=Math.cos(a),n=Math.sin(a),q=G.q={s,H:G.H,h:G.H.ht/100,M:new Float32Array([s*c,0,-s*n,0,0,s,0,0,s*n,0,s*c,0,x,y-R.fl*s,z,1])};posed(G,Object.assign({},cr,{pose:'stand',px:0,pz:0,wy:0,py:0}),q,1);q.M=M4.mul(M,q.M);G.i=cr.id|0;light(G,eye,LDC);draw([G],VPm,glc.width,glc.height);}catch(e){console.warn('店の人を描けませんでした',e);O.fail=1;return false;}return true;};
  O.man=man;O.posed=posed;O.place=place;O.PP=PP;O.wq=wq;O.busy=()=>Q.size+wq.length;O.shot=shot;
  // 重い時に、前の人へ戻せる（この端末だけで覚える）
  try{if(localStorage.getItem('mhPeopleOff')==='1')O.on=false;}catch(e){}
