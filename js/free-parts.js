@@ -48,7 +48,7 @@ function cwDup(K){const a=K.slice(1),h=cySlotParts(a);if(!h)return'この部品�
   const B={s,a:r3(d[0]),b:r3(d[1]),h:r3(d[2]),o:[P[0]+L/2,P[1]-FY,P[2]+W/2].map(r3),n:o==='t'?[0,1,0]:o==='f'?[F,0,0]:[0,0,F],t:o==='f'?[0,0,-F]:[F,0,0]};
   if(!Array.isArray(CFG.bk))CFG.bk=[];CFG.bk.push(B);const k=CFG.bk.length-1;return Object.assign(()=>{SELB={k,m:null};},{say:'十字で、どこへでも動かせます'});}
 // 車輪のタイヤの形は後のファイルにあるので、起動のときに描いた物は、読み終わってから描き直す
-afterLoad(()=>setTimeout(()=>{CWPM.clear();if((CFG.bk||[]).some(B=>B&&CWK[B.s])){BKMC.clear();changed(true);}},0));
+GAMELOAD.last.push(()=>{CWPM.clear();BKMC.clear();}); // 起動の組み立て（js/start.js の bootEnd）の直前に、読み込みの途中で作った絵を捨てる
 /* ---- 部屋の中にも置ける ---- 貼る部品は、部屋に入り込んだ所を切り取って描く（箱の部品が壁を抜けて見えないように）。部品まるごとを部屋の中へ動かしたときは、切り取ると消えてしまうので、そのまま描く */
 {const _c=bkClipPart;bkClipPart=function(p){const B=p.bk!=null&&CFG.bk[p.bk],T=B&&BKT[B.s];if(T&&T.M&&ROOMBOX.length){const b=fpBox([p]);if(b&&ROOMBOX.some(X=>[0,1,2].every(i=>b[i]>X[i]-.15&&b[i+3]<X[i+3]+.15)))return;}return _c.apply(this,arguments);};}
 /* ---- 貼る相手を増やす ---- 二輪の車体（席・タンク・車輪など）と、外に置いてある物の上にも貼れるようにする。前は、車台と壁と屋根の面にしか付かず、二輪にはほとんど付ける所がなかった */

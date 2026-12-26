@@ -65,4 +65,4 @@ function fsBuggy(st){if(!bgOn()||items.some(o=>ITEMS[o.t]&&ITEMS[o.t].cockpit))r
 const fsCur=()=>{const B=(CFG.bk||[]).find(B=>bgFcOf(B)&&bgFcOn(B));return B?(fsIs(B.s.slice(3))?B.s.slice(6):B.s):'none';};
 {const _b=buildPalette;buildPalette=function(){_b.apply(this,arguments);if(!bgOn()||items.some(o=>ITEMS[o.t]&&ITEMS[o.t].cockpit))return;const cur=fsCur();
   document.querySelectorAll('#pal [data-cabf]').forEach(b=>{b.classList.toggle('on',b.dataset.cabf===cur);b.dataset.keep='1';b.onclick=()=>fsBuggy(b.dataset.cabf);});};}
-afterLoad(()=>setTimeout(()=>{if((CFG.bk||[]).some(B=>/^bg_cf_w4/.test(B.s))){BKMC.clear();changed(true);}},0));
+GAMELOAD.last.push(()=>BKMC.clear());
