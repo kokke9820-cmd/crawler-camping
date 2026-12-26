@@ -75,4 +75,4 @@ function bsPush(b,p,g){let k=suPush(p,.45);if(Math.hypot(p.x-g.x,p.z-g.z)<1.2)re
 {const _s=siteTick;siteTick=function(h,dt){const r=_s.apply(this,arguments);if(!BUILDMODE&&!TC.on&&!TOURMODE&&dt>0&&(BA.L.length||BSP.b))bsStep(h,dt);return r;};}
 /* ---- 描く ---- */
 const bsSee=p=>Math.hypot(p.x-VEH.x,p.z-VEH.z)<250;
-{const _v=drawVehBody;drawVehBody=function(sky,t,main){_v.apply(this,arguments);if(!main||!BSP.P.length||!DRIVE.on||CBREC||TC.on)return;const P=BSP.P.filter(p=>!p.in&&bsSee(p));if(!P.length)return;setMainCommon(sky);useMain(sky.light,true);const g0=GHOSTA;suDrawOut(sky,{k:'',st:'do',P});GHOSTA=g0;};}
+{const _v=drawVehBody;drawVehBody=function(sky,t,main){_v.apply(this,arguments);if(!main||!BSP.P.length||!DRIVE.on||CBREC||TC.on)return;const e=eyeWorld(),P=BSP.P.filter(p=>!p.in&&Math.hypot(p.x-e[0],p.z-e[1])<170&&(Math.hypot(p.x-e[0],p.z-e[1])<8||omkAt(p.x,groundH(p.x,p.z)+1,p.z)));/* 遠い人と、カメラの後ろの人は描かない */if(!P.length)return;setMainCommon(sky);useMain(sky.light,true);const g0=GHOSTA;suDrawOut(sky,{k:'',st:'do',P});GHOSTA=g0;};}
