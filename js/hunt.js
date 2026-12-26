@@ -37,10 +37,10 @@ function huOne(O,WM){const G=huMesh(O.an),K=O.K,dead=O.dead,p=O.ph*Math.PI*2,A=O
     else{U=M4.mul(M4.tr(...l.at),M4.rz(sw+f*(l.b?.35:-.35)));D=M4.mul(U,M4.mul(M4.tr(...l.kn),M4.rz(-kn-f*.4)));}
     drawMesh(l.U,M4.mul(VM,U));drawMesh(l.D,M4.mul(VM,D));}}
 const huSc=(x,y,z)=>{const m=M4.id();m[0]=x;m[5]=y;m[10]=z;return m;};
-function huDraw(sky){if(!HU.L.length)return;const WM=worldMatrix();setMainCommon(sky);useMain(sky.light,true);const g0=GHOSTA;GHOSTA=1;for(const O of HU.L)if(Math.hypot(O.x-VEH.x,O.z-VEH.z)<520)huOne(O,WM);GHOSTA=g0;}
+function huDraw(sky){if(!HU.L.length)return;const WM=worldMatrix();setMainCommon(sky);useMain(sky.light,true);const g0=GHOSTA;GHOSTA=1;for(const O of HU.L)if(Math.hypot(O.x-VEH.x,O.z-VEH.z)<(O.K.far||520))huOne(O,WM);GHOSTA=g0;}
 {const _v=drawVehBody;drawVehBody=function(sky,t,main){_v(sky,t,main);if(main&&DRIVE.on&&!CBREC&&HU.L.length)huDraw(sky);};}
 /* ---- 群れを出す・片付ける ---- */
-const huWild=()=>DRIVE.on&&!BUILDMODE&&!TC.on&&!CB.on&&!CITYUI.open&&!(typeof TOUR!=='undefined'&&TOUR.on);
+const huWild=()=>DRIVE.on&&(!!HU.tc&&TC.on&&CB.on||!TC.on&&!CB.on)&&!CITYUI.open&&!(typeof TOUR!=='undefined'&&TOUR.on);
 const huOk=(x,z)=>{if(chkWater(x,z)||rvSD(x,z)<4||MAP.cities.some(c=>Math.hypot(x-c.x,z-c.z)<c.r+260))return false;const h=groundH(x,z);return Math.max(Math.abs(groundH(x+6,z)-h),Math.abs(groundH(x-6,z)-h),Math.abs(groundH(x,z+6)-h),Math.abs(groundH(x,z-6)-h))<3;};
 function huMake(k,x,z){const K=HUK[k],Z={};for(const q of ZK)Z[q]={hp:K.hp*(q[0]==='G'?.8:1),mm:K.mm,base:K.mm,cov:.5,slope:0};
   return{an:k,K,name:K.n,x,z,y:groundH(x,z),h:Math.random()*6.28,v:0,pt:0,rl:0,L:K.hl*2,W:K.hw*2,hl:K.hl,hw:K.hw,H:K.H,FY:K.cl,cl:K.cl*.5,front:1,zones:Z,comps:[],weaps:[],seats:0,spd:0,maxR:0,wst:{},dmg:{z:{},c:{}},
@@ -48,8 +48,8 @@ function huMake(k,x,z){const K=HUK[k],Z={};for(const q of ZK)Z[q]={hp:K.hp*(q[0]
 function huSpawn(k,dist){const [fx,fz]=fwdW();for(let q=0;q<14;q++){const a=(Math.random()-.5)*1.5,d=dist||HUR.far[0]+Math.random()*(HUR.far[1]-HUR.far[0]),c=Math.cos(a),s=Math.sin(a),x=VEH.x+(fx*c-fz*s)*d,z=VEH.z+(fz*c+fx*s)*d;if(!huOk(x,z))continue;
     const K=HUK[k],n=K.num[0]+((Math.random()*(K.num[1]-K.num[0]+1))|0);HU.L=[];for(let i=0;i<n;i++){const u=x+cbRnd(-9,9)*(i?1:0),w=z+cbRnd(-9,9)*(i?1:0);if(!i||huOk(u,w))HU.L.push(huMake(k,u,w));}
     HU.k=k;huPick();toast(`前の方に、${K.n}${HU.L.length>1?'の群れ':''}がいます（約${Math.round(d/10)*10}m）`);return true;}return false;}
-function huPick(){let b=null,bd=1e9;for(const O of HU.L){if(O.dead)continue;const d=Math.hypot(O.x-VEH.x,O.z-VEH.z);if(d<bd){bd=d;b=O;}}if(CB.opp!==b&&(!CB.opp||CB.opp.an)){CB.opp=b;CB.shots=[];if(!b&&CB.fire)cbFire(false);}return b;}
-function huClear(){HU.L=[];HU.go=0;if(CB.opp&&CB.opp.an){CB.opp=null;CB.shots=[];CB.fx=[];CB.txt=[];if(CB.fire)cbFire(false);}}
+function huPick(){let b=null,bd=1e9;for(const O of HU.L){if(O.dead||O.dg>.5)continue;const d=Math.hypot(O.x-VEH.x,O.z-VEH.z);if(O.K.gi&&d>600)continue;if(d<bd){bd=d;b=O;}}if(CB.opp!==b&&(!CB.opp||CB.opp.an)){CB.opp=b;CB.shots=[];if(!b&&CB.fire)cbFire(false);}return b;}
+function huClear(){HU.L=[];HU.tc=null;HU.go=0;if(CB.opp&&CB.opp.an){CB.opp=null;CB.shots=[];CB.fx=[];CB.txt=[];if(CB.fire)cbFire(false);}}
 /* ---- 1コマの動き（逃げる・草を食べる・倒れる） ---- */
 function huStep(O,dt){const K=O.K,dx=O.x-VEH.x,dz=O.z-VEH.z,d=Math.hypot(dx,dz)||1;O.t-=dt;let s=0;for(const z in O.dmg.z)s+=O.dmg.z[z]||0;const hurt=s>O.last+.01;O.last=s;
   if(O.dead){O.fall+=(1-O.fall)*Math.min(1,dt*4);O.v*=Math.max(0,1-dt*4);O.amp*=Math.max(0,1-dt*5);O.left-=dt*GAMESPEED()/60;}
@@ -66,10 +66,10 @@ function huStep(O,dt){const K=O.K,dx=O.x-VEH.x,dz=O.z-VEH.z,d=Math.hypot(dx,dz)|
   const e=K.hl*.8,c=Math.cos(O.h),n=Math.sin(O.h),k=Math.min(1,dt*7);O.y+=(groundH(O.x,O.z)-O.y)*Math.min(1,dt*9);O.pt+=(Math.atan((groundH(O.x+c*e,O.z+n*e)-groundH(O.x-c*e,O.z-n*e))/(2*e))-O.pt)*k;
   if(O.v>6&&Math.random()<dt*7)CB.fx.push({x:O.x,y:O.y+.2,z:O.z,r:.3,gr:1.2,col:[.74,.62,.46],a:.35,life:.8,max:.8,vy:.4});
   if(!O.dead&&cbWreck(O,O.dmg)){O.dead=true;O.left=HUR.keep;O.q=1-.5*clamp(O.boom/Math.max(1,O.all),0,1);cbLog(`${O.name}を倒しました`);toast(`${O.name}を倒しました。そばで止まると、肉を回収できます`);huPick();}}
-{const _s=cbStep;cbStep=function(dt){if(HU.L.length){if(!huWild()){huClear();}else{for(const O of HU.L)huStep(O,dt);HU.L=HU.L.filter(O=>!(O.dead&&O.left<=0)&&Math.hypot(O.x-VEH.x,O.z-VEH.z)<HUR.lost);if(!CB.opp||!CB.opp.an||HU.L.indexOf(CB.opp)<0||(!CB.fire&&Math.random()<dt))huPick();
+{const _s=cbStep;cbStep=function(dt){if(HU.L.length){if(!huWild()){huClear();}else{for(const O of HU.L)huStep(O,dt);HU.L=HU.L.filter(O=>!(O.dead&&O.left<=0)&&Math.hypot(O.x-VEH.x,O.z-VEH.z)<(O.K.lost||HUR.lost));if(!CB.opp||!CB.opp.an||HU.L.indexOf(CB.opp)<0||(!CB.fire&&Math.random()<dt))huPick();
         if(!CB.opp){for(const f of CB.fx){f.life-=dt;f.y+=(f.vy||0)*dt;f.r+=(f.gr||0)*dt;}CB.fx=CB.fx.filter(f=>f.life>0);}}}
-    else if(Object.keys(HUK).length&&huWild()&&!CB.opp){HU.next-=dt*(timeScale>0?1:0)*(Math.abs(VEH.v||0)>1?1:.25);const day=Math.floor(dayNow());if(HU.day!==day){HU.day=day;HU.cnt=0;}
-      if(HU.next<=0){HU.next=HUR.gap[0]+Math.random()*(HUR.gap[1]-HUR.gap[0]);const e=jobE('look')+jobE('scout');if(HU.cnt<HUR.day+Math.round(e)&&!SITE.cur&&JOBST.tut>=3){const ks=Object.keys(HUK);let r=Math.random()*ks.reduce((a,k)=>a+(HUK[k].w||1),0);const k=ks.find(k=>(r-=HUK[k].w||1)<=0)||ks[0];if(huSpawn(k))HU.cnt++;}}}
+    if(!HU.L.some(O=>!O.K.gi)&&!HU.tc&&huWild()&&(!CB.opp||CB.opp.an)){HU.next-=dt*(timeScale>0?1:0)*(1+.9*wldNt())*(Math.abs(VEH.v||0)>1?1:.25+.3*wldNt());const day=Math.floor(dayNow());if(HU.day!==day){HU.day=day;HU.cnt=0;}
+      if(HU.next<=0){HU.next=HUR.gap[0]+Math.random()*(HUR.gap[1]-HUR.gap[0]);const e=jobE('look')+jobE('scout');if(HU.cnt<HUR.day+Math.round(e)&&!SITE.cur){const ks=Object.keys(HUK);let r=Math.random()*ks.reduce((a,k)=>a+(HUK[k].w||1),0);const k=ks.find(k=>(r-=HUK[k].w||1)<=0)||ks[0];if(huSpawn(k))HU.cnt++;}}}
     return _s(dt);};}
 // 爆ぜる弾で倒すと、肉が減る
 {const _r=cbResolve;cbResolve=function(s,hit){const T=s.to;if(!T||!T.an)return _r(s,hit);const sum=()=>Object.values(T.dmg.z).reduce((a,v)=>a+v,0),b=sum(),n=CB.txt.length,lg=CB.log.slice();_r(s,hit);const d=sum()-b;T.all+=d;if(/he|mortar|missile/.test(s.W.k))T.boom+=d;CB.log=lg;if(CB.txt.length>n){const t=CB.txt[CB.txt.length-1];t.s=d>=1?`命中 −${Math.round(d)}`:'かすった';}};}
@@ -80,7 +80,7 @@ const huNear=()=>{let b=null,bd=Math.max(L,W)/2+14;for(const O of HU.L){if(!O.de
   const G=[];let lack=0;for(const[k,a]of huLoot(O)){const n=Math.min(a,Math.max(0,capLeft(k)));if(n<(k==='meat'?.5:.001)){lack=1;continue;}if(n<a-.001)lack=1;INV[k]=(INV[k]||0)+n;G.push(k==='meat'?`肉 ${Math.round(n)}食分`:`${RES[k].name} ${huKg(n)}`);}
   if(!G.length){toast('入れ物がいっぱいで、回収できませんでした');return;}const meat=G[0].startsWith('肉');if(meat)foMix(foSt());HU.L=HU.L.filter(q=>q!==O);huPick();saveInv();ecSave();toast(`残骸から回収しました：${G.join('・')}${meat&&!(foSum(FOODT.cold)+foSum(FOODT.freeze))?'（冷蔵庫がないので、肉は1日で傷みます）':''}${lack?'。入りきらない分は残しました':''}`);};}
 /* ---- 運転中の札 ---- */
-{const h0=siteHud;siteHud=function(){let h=h0();if(!HU.L.length||!huWild())return h;const B=(a,t,on,dis)=>`<button data-hn="${a}" class="${on?'on':''}" ${dis?'disabled':''} style="pointer-events:auto;min-height:40px;padding:4px 14px;margin:4px 4px 0 0">${t}</button>`,O=CB.opp&&CB.opp.an?CB.opp:null,me=cbMe(),near=huNear();let t='';
+{const h0=siteHud;siteHud=function(){let h=h0();if(!HU.L.length||TC.on||!huWild())return h;const B=(a,t,on,dis)=>`<button data-hn="${a}" class="${on?'on':''}" ${dis?'disabled':''} style="pointer-events:auto;min-height:40px;padding:4px 14px;margin:4px 4px 0 0">${t}</button>`,O=CB.opp&&CB.opp.an?CB.opp:null,me=cbMe(),near=huNear();let t='';
   if(O){const d=Math.round(Math.hypot(O.x-VEH.x,O.z-VEH.z)),C=me?cbCtrl(me,cbD(CFG.dmg||(CFG.dmg={z:{},c:{}}))):{list:[]},n=HU.L.filter(q=>!q.dead).length,f=Math.min(...['F','L','R','B','T'].map(z=>cbZf(O,O.dmg,z)));
     t+=`🎯 <b>${O.name}</b>${n>1?` ${n}頭`:''}　${d}m${f<1?`　体力${Math.round(f*100)}%`:''}<br>`+(C.list.length?B('fire',CB.fire?'■ 撃つのをやめる':'撃つ',CB.fire)+(d>me.maxR?`<span style="color:var(--dim);font-size:13px">射程 ${Math.round(me.maxR)}m。もっと近づいてください</span>`:''):`<span style="color:var(--dim);font-size:13px">${me&&me.weaps.some(w=>w.reach)?'腕の武器は、近づくと自動で打ちます':'武器があると、撃って狩れます'}</span>`);}
   if(near)t+=`${t?'<br>':''}🍖 ${near.name}の残骸<br>`+(HU.go>0?`<span style="color:#8fe08a">回収しています（あと約${Math.max(1,Math.ceil(HU.go*60))}分）</span>`:B('get',`回収する（${huLoot(near).map(([k,a])=>k==='meat'?`肉 約${a}食分`:`${RES[k].name} ${huKg(a)}`).join('・')}）`,false,Math.abs(VEH.v||0)>.5||huFull(near))+(Math.abs(VEH.v||0)>.5?'<span style="color:var(--dim);font-size:13px">止まると回収できます</span>':huFull(near)?'<span style="color:var(--dim);font-size:13px">入れ物がいっぱいです</span>':''));

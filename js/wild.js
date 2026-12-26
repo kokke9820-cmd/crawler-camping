@@ -4,12 +4,24 @@
    ・関節：脚は付け根の左右と2か所の曲げで足先を地面に留める。腕は肩・ひじ・手首・刃（指）の角度
    ・描き方：胴は1つの形、脚と腕は動きのコマ（歩く・食べる・襲う・倒れる）を先に作っておき、1頭を2回で描く。点は番号で共有する（コマが多くても軽い）
    ・狩り・残骸・札は js/hunt.js の仕組みに乗る。HUK に足し、動きだけ wldStep に替える。中の座標：x＝前、y＝上、z＝右、m */
-/* 1種類：n 名前・meat 肉(食)・kara 甲殻(t)・rare レアメタル(t)・hp 場所ごとの耐久・mm 殻の厚さ・walk run 速さ(m/s)・num 群れ・see 気づく距離・A 歩幅の半分(m)・sd 横歩きなら1・md 気性・base 形の元・sc 大きさ・pal 白青なら1・cap 1つの領域にいる数
+/* 1種類：n 名前・meat 肉(食)・kara 甲殻(t)・rare レアメタル(t)・hp 場所ごとの耐久・mm 殻の厚さ・walk run 速さ(m/s)・num 群れ・see 気づく距離・A 歩幅の半分(m)・sd 横歩きなら1・md 気性（dig 砂へ逃げる・run 走って逃げる・wat 水へ逃げる・atk 襲う・gd 近づきすぎるか撃つと怒る・amb 砂にひそんで待つ・sc 死骸に集まる・gi 気にせず歩く）・hide ひそむ深さ・lv 足を1本ずつ地面に置いて描く（大きい物）・sat 色の強さ・B cl 体の箱（倍率の前）・base 形の元・sc 大きさ・pal 白青なら1・cap 1つの領域にいる数
    atk：d 威力・p 貫く力(mm)・r 届く距離(m)・t 1回の秒数 */
 const WLDK={
  sunatsubu:{n:'スナツブ',meat:1,kara:0,hp:2,mm:0,walk:.5,run:5.5,num:[5,9],see:42,A:.075,sd:1,md:'dig',cap:60,hb:.7,rate:7},
  ashinaga:{n:'アシナガ',sc:1.36,meat:26,kara:.12,hp:34,mm:2,walk:1.3,run:11,num:[4,7],see:95,A:.85,md:'run',cap:24,rate:3},
  kamaashi:{n:'カマアシ',meat:18,kara:.15,hp:42,mm:5,walk:1.6,run:14.5,num:[1,2],nin:[3,5],see:85,A:.5,md:'atk',cap:16,rate:4.5,atk:{d:5,p:28,r:2.6,t:1.1}},
+ shiofuri:{n:'シオフリ',sc:1.3,sat:1.5,meat:2,kara:0,hp:5,mm:1,walk:.5,run:5,num:[4,8],see:40,A:.12,sd:1,md:'dig',cap:50,hb:.7,rate:6,B:[.35,.55,.7],cl:.15},
+ karaasari:{n:'カラアサリ',meat:2,kara:0,hp:7,mm:1,walk:.8,run:4.5,num:[4,7],see:9,A:.2,md:'sc',cap:99,hb:.7,rate:5,B:[.6,.45,.6],cl:.15},
+ mizukaki:{n:'ミズカキ',sc:1.19,sat:1.75,meat:14,kara:.1,hp:34,mm:4,walk:1,run:8.5,num:[2,5],see:75,A:.42,sd:1,md:'wat',cap:20,rate:4.5,B:[.7,.85,1],cl:.5},
+ iwakaburi:{n:'イワカブリ',sc:.9,meat:45,kara:.35,hp:110,mm:24,walk:.5,run:4.5,num:[1,3],see:13,A:.6,md:'gd',hide:.3,cap:12,rate:2.4,B:[1.6,1.7,2.4],cl:.6,atk:{d:8,p:45,r:1.5,t:1.5}},
+ sabikui:{n:'サビクイ',sc:.9,meat:130,kara:1.2,hp:230,mm:28,walk:.9,run:8.5,num:[1,2],see:20,A:1.1,md:'gd',cap:5,rate:2.2,B:[2.4,3.2,5],cl:1.5,atk:{d:12,p:55,r:3.6,t:1.6}},
+ sunagakure:{n:'スナガクレ',sc:1.15,meat:170,kara:1,hp:210,mm:12,walk:1.2,run:11,num:[1,1],see:32,A:1.2,md:'amb',hide:.84,cap:5,rate:2.4,B:[3,2.6,5],cl:1.4,atk:{d:16,p:70,r:7,t:1.5}},
+ oobasami:{n:'オオバサミ',meat:220,kara:1.6,hp:300,mm:20,walk:1.3,run:11.5,num:[1,1],see:110,A:1.5,md:'atk',cap:5,rate:2,B:[2.6,4.2,6.5],cl:2,atk:{d:14,p:65,r:9.5,t:1.7}},
+ oobasami_w:{n:'白青のオオバサミ',base:'oobasami',sc:3,pal:1,lv:1,meat:1500,kara:8,rare:.25,hp:1600,mm:45,walk:2.4,run:12.5,num:[1,1],see:170,A:4.6,md:'atk',cap:1,rate:.7,far:1500,B:[2.6,4.2,6.5],cl:2,atk:{d:34,p:130,r:28,t:2.3}},
+ yamaseoi:{n:'ヤマセオイ',lv:1,gi:1,meat:6000,kara:12,hp:9000,mm:95,walk:1.5,run:2.6,num:[1,1],see:0,A:8,md:'gi',cap:1,rate:.35,far:2600,lost:1900,B:[23,23,46],cl:8},
+ sokonushi:{n:'ソコヌシのメス',base:'sokonushi',lv:1,gi:1,meat:3000,kara:6,rare:.5,hp:4500,mm:40,walk:1.8,run:3.4,num:[1,1],see:0,A:9,md:'gi',cap:1,rate:.35,far:2600,lost:1900,B:[14,13,56],cl:36},
+ sokonushi_m:{n:'ソコヌシのオス',base:'sokonushi',sc:1.5,lv:1,gi:1,meat:6000,kara:11,rare:.8,hp:8000,mm:55,walk:1.8,run:3.4,num:[1,1],see:0,A:13,md:'gi',cap:1,rate:.3,far:2600,lost:1900,B:[14,13,56],cl:36},
+ sokonushi_c:{n:'ソコヌシの子ども',base:'sokonushi',sc:.5,lv:1,gi:1,meat:400,kara:1,rare:.08,hp:500,mm:12,walk:1.8,run:3.6,num:[1,1],see:0,A:4.6,md:'gi',cap:1,rate:.5,far:1400,lost:1900,B:[14,13,56],cl:36},
  kamaashi_w:{n:'白青のカマアシ',base:'kamaashi',sc:3,pal:1,meat:160,kara:2.2,rare:.12,hp:420,mm:22,walk:2.6,run:15,num:[1,1],see:140,A:1.5,md:'atk',cap:4,rate:2.2,atk:{d:24,p:75,r:7,t:1.5}}};
 const WILD={D:{},st:{},q:null,at:{}};
 /* ---- 領域（番号は地図の A1〜F7）。湖・街の中・山は huOk が先に外す ---- */
@@ -27,20 +39,32 @@ const WLDH={
  ashinaga:(q,x,z,w)=>/^E(1|3|4|6|7|8|9|10)$/.test(q)&&w.dune<.6&&w.rock<.6?wldHerd(x,z):0,
  kamaashi:(q,x,z,w)=>/^(D8|E1|E7|E10)$/.test(q)&&w.dune<.6?.8:/^C(2|8|9)$/.test(q)?2:0,
  kamaashi_w:q=>q[0]==='B'||q==='A1'?.5:0};
+{const red=q=>/^(D3|E6|E7|C9|B2)$/.test(q);Object.assign(WLDH,{
+ shiofuri:q=>/^(C3|C5|C6|D5|B3)$/.test(q)?2:0,karaasari:()=>0,/* 死骸が出ると来る（wldCar） */
+ mizukaki:(q,x,z)=>{const d=Math.min(lakeSDw(x,z),rvSD(x,z));return d>5&&d<85?3:0;},
+ iwakaburi:(q,x,z,w)=>red(q)&&w.dune<.6?1.4:0,oobasami:(q,x,z,w)=>red(q)&&w.dune<.6?.7:0,oobasami_w:q=>q[0]==='B'||q==='A1'?.35:0,
+ sabikui:(q,x,z)=>MAP.ruins.some(u=>{if(!u.own)return false;const d=Math.hypot(u.x-x,u.z-z);return d>(u.r||80)+30&&d<(u.r||80)+1300;})?2.6:0,
+ sunagakure:(q,x,z,w)=>/^(E2|E5|E11)$/.test(q)&&w.dune>.45&&roadFar(x,z)>280?1.3:0,
+ yamaseoi:()=>0,sokonushi:()=>0,sokonushi_m:()=>0,sokonushi_c:()=>0});}
+// 夜の活発さ 0（昼）〜1（夜）。夜は多く出て、よく歩き、遠くから気づき、速い（作者の指示 2026-12-26）
+const wldNt=()=>{const h=hour();return h<4.5||h>20.5?1:h<6.5?(6.5-h)/2:h>18.5?(h-18.5)/2:0;};
 /* ---- 数の増減：狩ると領域ごとに減り、1日に5%ずつ戻る（ECO に覚える） ---- */
 const WLDG=.05;
 function wldPop(q,k,sub){const P=(ECO=ECO||{v:1}).wl=ECO.wl||{},i=q+':'+k,o=P[i],n=dayNow();let v=o?Math.min(1,o[0]+Math.max(0,n-o[1])*WLDG):1;if(sub){v=Math.max(0,v-sub/WLDK[k].cap);P[i]=[Math.round(v*1000)/1000,Math.round(n*100)/100];}else if(o&&v>=1)delete P[i];return v;}
 /* ---- 読む ---- */
-function wldLoad(k){const b=WLDK[k].base||k;if(WILD.D[b])return WILD.D[b]===1?null:WILD.D[b];WILD.D[b]=1;fetch(`img/wild/${b}.bin?v=1`).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer();}).then(B=>{const n=new Uint32Array(B,0,1)[0],H=JSON.parse(new TextDecoder().decode(new Uint8Array(B,4,n)));let o=4+n;
+function wldLoad(k){const b=WLDK[k].base||k;if(WILD.D[b])return WILD.D[b]===1?null:WILD.D[b];WILD.D[b]=1;fetch(`img/wild/${b}.bin?v=2`).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer();}).then(B=>{const n=new Uint32Array(B,0,1)[0],H=JSON.parse(new TextDecoder().decode(new Uint8Array(B,4,n)));let o=4+n;
   const P=new Int16Array(B,o,H.nv*3);o+=H.nv*6;const I=new Uint16Array(B.slice(o,o+H.ni*2));o+=H.ni*2;H.I=I;H.N=new Int8Array(B,o,H.nv*3);o+=H.nv*3;H.C=new Uint8Array(B,o,H.nv*3);H.P=Float32Array.from(P,v=>v/32767*H.R);WILD.D[b]=H;}).catch(()=>{setTimeout(()=>{delete WILD.D[b];},20000);});return null;}
 /* ---- 姿勢 ---- */
 const wldV=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],wldX=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],wldAp=(m,p)=>[m[0]*p[0]+m[4]*p[1]+m[8]*p[2]+m[12],m[1]*p[0]+m[5]*p[1]+m[9]*p[2]+m[13],m[2]*p[0]+m[6]*p[1]+m[10]*p[2]+m[14]];
 const wldRo=(p,a,t)=>M4.mul(M4.tr(p[0],p[1],p[2]),M4.mul(axisRot(a,t),M4.tr(-p[0],-p[1],-p[2])));
 // 脚：足先を T に置く。付け根で左右に向け、2本目の節の根元とひざ（2か所に分ける）を曲げて合わせる
-function wldLeg(J,T){const h=J[0],f=J[J.length-1],a0=Math.atan2(f[2]-h[2],f[0]-h[0]),a1=Math.atan2(T[2]-h[2],T[0]-h[0]),yw=cbWrap(a1-a0),M0=wldRo(h,[0,1,0],-yw),d=[Math.cos(a0),0,Math.sin(a0)],ax=[-d[2],0,d[0]],q=J.length-1,U=wldAp(wldRo(h,[0,1,0],yw),T);
- const F=(al,be)=>{const A=wldRo(J[1],ax,al),B=wldRo(J[2],ax,be*.5),C=wldRo(J[3],ax,be*.5),p=wldAp(A,wldAp(B,wldAp(C,f)));return[(p[0]-h[0])*d[0]+(p[2]-h[2])*d[2],p[1],A,B,C];},g=[(U[0]-h[0])*d[0]+(U[2]-h[2])*d[2],U[1]];let al=0,be=0,R;
- for(let i=0;i<9;i++){R=F(al,be);const e0=g[0]-R[0],e1=g[1]-R[1];if(Math.abs(e0)+Math.abs(e1)<1e-4)break;const E=1e-3,a=F(al+E,be),b=F(al,be+E),m=(a[0]-R[0])/E,n=(b[0]-R[0])/E,o=(a[1]-R[1])/E,p=(b[1]-R[1])/E,D=m*p-n*o||1e-6;al+=clamp((e0*p-n*e1)/D,-.35,.35);be+=clamp((m*e1-o*e0)/D,-.35,.35);al=clamp(al,-1.3,1.3);be=clamp(be,-1.9,1.9);}
- R=F(al,be);const m1=M4.mul(M0,R[2]),m2=M4.mul(m1,R[3]),m3=M4.mul(m2,R[4]);return[M0,m1,m2,m3,m3];}
+let WLDS=0;
+function wldLeg(J,T){const h=J[0],f=J[J.length-1],a0=Math.atan2(f[2]-h[2],f[0]-h[0]),a1=Math.atan2(T[2]-h[2],T[0]-h[0]),yw=cbWrap(a1-a0),M0=wldRo(h,[0,1,0],-yw),d=[Math.cos(a0),0,Math.sin(a0)],ax=[-d[2],0,d[0]],U=wldAp(wldRo(h,[0,1,0],yw),T);
+ // 曲げの計算は、脚の面の中（外向きの長さ r と高さ y）の2つの数字だけでする（行列で解くより10倍ほど軽い）
+ const pr=p=>[(p[0]-h[0])*d[0]+(p[2]-h[2])*d[2],p[1]],a1_=pr(J[1]),a2=pr(J[2]),a3=pr(J[3]),fp=pr(f),g=pr(U),q=WLDS||(WLDS=Math.sign(wldAp(axisRot([0,0,1],.1),[1,0,0])[1])),ro=(p,o,c,s)=>{const x=p[0]-o[0],y=p[1]-o[1];return[o[0]+x*c-y*s,o[1]+x*s+y*c];};
+ const F=(al,be)=>{const c=Math.cos(be*.5),s=q*Math.sin(be*.5);return ro(ro(ro(fp,a3,c,s),a2,c,s),a1_,Math.cos(al),q*Math.sin(al));};let al=0,be=0;
+ for(let i=0;i<9;i++){const R=F(al,be),e0=g[0]-R[0],e1=g[1]-R[1];if(Math.abs(e0)+Math.abs(e1)<1e-3)break;const E=1e-3,a=F(al+E,be),b=F(al,be+E),m=(a[0]-R[0])/E,n=(b[0]-R[0])/E,o=(a[1]-R[1])/E,p=(b[1]-R[1])/E,D=m*p-n*o||1e-6;al+=clamp((e0*p-n*e1)/D,-.35,.35);be+=clamp((m*e1-o*e0)/D,-.35,.35);al=clamp(al,-1.3,1.3);be=clamp(be,-1.9,1.9);}
+ const m1=M4.mul(M0,wldRo(J[1],ax,al)),m2=M4.mul(m1,wldRo(J[2],ax,be*.5)),m3=M4.mul(m2,wldRo(J[3],ax,be*.5));return[M0,m1,m2,m3,m3];}
 // 腕：角度（度）。sy sp 肩の左右・上下、ey ep ひじ、wy wp 手首、jw 指や刃の開き。左右は内側を＋にそろえる
 function wldArm(A,s,o){const r=Math.PI/180,ry=(p,t)=>wldRo(p,[0,1,0],s*(t||0)*r),rz=(p,t)=>wldRo(p,[0,0,1],(t||0)*r),S=M4.mul(ry(A.sh,o.sy),rz(A.sh,o.sp)),E=M4.mul(S,M4.mul(ry(A.el,o.ey),rz(A.el,o.ep))),W=M4.mul(E,M4.mul(ry(A.wr,o.wy),rz(A.wr,o.wp)));let x=A.hx?A.hx.map(v=>v*s):norm(wldX(wldV(A.hg,A.wr),wldV(A.tip,A.hg)));return[S,E,W,M4.mul(W,wldRo(A.hg,x,(o.jw||0)*r))];}
 const wldLerp=(L,t)=>{const x=clamp(t,0,1)*(L.length-1),i=Math.min(L.length-2,Math.floor(x)),u=smooth(x-i),o={};for(const k of['sy','sp','ey','ep','wy','wp','jw'])o[k]=(L[i][k]||0)*(1-u)+(L[i+1][k]||0)*u;return o;};
@@ -49,6 +73,8 @@ const WLDP={
  kamaashi:{run:{sp:6,wp:6},feed:[{},{sp:-6,wp:-10,jw:-24},{sp:2,wp:6,jw:4},{}],atk:[{},{sp:20,wp:34,jw:-60},{sp:24,wp:38,jw:-104},{sy:5,sp:-6,wp:-22,jw:-112},{sy:9,sp:-10,wp:-26,jw:-30},{}],die:{sy:10,sp:-10,wp:-12,jw:-36}},
  ashinaga:{run:{sp:4},feed:[{},{sp:-14,wp:-22,jw:12},{sp:-10,wp:-14,jw:0},{sp:8,ey:20,wp:18},{}],atk:[{},{}],die:{sy:14,sp:-8,ey:16,jw:8}},
  sunatsubu:{run:{sp:8,ey:12},feed:[{},{sp:-12,wp:-14,jw:12},{sp:6,ey:26,wp:16},{}],atk:[{},{}],die:{sy:10,sp:10,ey:20,jw:14}}};
+{const c=(o,q)=>({run:{sp:o.up,ey:o.in},feed:[{},{sp:-7,wp:-12,jw:14},{sp:3,ey:o.in+8,wp:12},{}],atk:[{},{sy:-9,sp:o.hi,wp:8,jw:26},{sy:-11,sp:o.hi+4,wp:12,jw:32},{sy:1,sp:-5,wp:-6,jw:28},{sy:2,sp:-7,wp:-6,jw:-3},{}],die:{sy:4,sp:-6,wp:-6,jw:16}});
+ Object.assign(WLDP,{shiofuri:c({up:4,in:0,hi:14}),karaasari:c({up:5,in:4,hi:14}),mizukaki:c({up:4,in:4,hi:14}),iwakaburi:c({up:4,in:0,hi:16}),sabikui:c({up:4,in:0,hi:18}),sunagakure:c({up:4,in:0,hi:18}),oobasami:c({up:5,in:0,hi:20}),sokonushi:c({up:0,in:2,hi:8})});}
 const WLDF={walk:24,feed:10,atk:12,die:7};
 function wldPose(H,k,set,i){const b=WLDK[k].base||k,K=WLDK[k],P=WLDP[b],m=H.nm.map(()=>null),n=WLDF[set],t=set==='walk'||set==='feed'?i/n:i/(n-1);let dy=0;m[0]=null;const A=K.A/(K.sc||1),dut=.56,sd=K.sd?1:0,bl=H.belly,put=(p,M)=>M.forEach((x,q)=>{const c=H.nm.indexOf(p+'_'+'MKPD'[q]);if(c>=0)m[c]=x;});
  for(const c of['R','L'])for(let g=0;H.J['leg'+c+g];g++){const J=H.J['leg'+c+g],f=J[J.length-1],T=f.slice();
@@ -56,24 +82,29 @@ function wldPose(H,k,set,i){const b=WLDK[k].base||k,K=WLDK[k],P=WLDP[b],m=H.nm.m
   else if(set==='die'){const e=smooth(t);dy=bl*.93*e;const c0=J[1],r=1-.3*e-.07*((g*7+(c==='L'?3:0))%3)*e;T[0]=c0[0]+(f[0]-c0[0])*r;T[2]=c0[2]+(f[2]-c0[2])*r;T[1]+=dy+bl*.12*((g+(c==='L'?1:0))%2)*e;}
   const M=wldLeg(J,T);M.forEach((x,q)=>{m[H.nm.indexOf('leg'+c+g+'_'+q)]=x;});}
  for(const c of['R','L']){const a=H.J['arm'+c],s=c==='R'?1:-1;if(!a)continue;let o={};if(set==='walk'){o=Object.assign({},P.run);o.sp+=2.5*Math.sin(t*Math.PI*4+(s>0?0:1.6));}else if(set==='feed')o=wldLerp(P.feed,(t+(s>0?0:.5))%1);else if(set==='atk')o=wldLerp(P.atk,clamp(t*1.12-(s>0?0:.12),0,1));else{const e=smooth(t);o={};for(const q in P.die)o[q]=P.die[q]*e;}put('arm'+c,wldArm(a,s,o));}
+ for(const c of['R','L']){const j=H.J['fin'+c];if(j)m[H.nm.indexOf('fin'+c)]=wldRo(j[0],[0,1,0],(c==='R'?1:-1)*(set==='walk'?.22*Math.sin(t*Math.PI*2):.05*Math.sin(t*Math.PI*2)));}
  return{m,dy};}
 /* ---- コマを作る（少しずつ） ---- */
 function wldVAO(D,ib){const v=mkVAO(PM,LAY_MAIN,STRIDE);gl.bindBuffer(gl.ARRAY_BUFFER,v.buf);gl.bufferData(gl.ARRAY_BUFFER,D,gl.STATIC_DRAW);gl.bindVertexArray(v.vao);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bindVertexArray(null);return v;}
 function*wldMake(k,H){const K=WLDK[k],sc=K.sc||1;if(!H.nm){H.nm=H.pt.map(p=>p[0]);const b=H.pt[0];let y=1e9;for(let i=0;i<b[2];i++)y=Math.min(y,H.P[i*3+1]);H.belly=Math.max(.01,y);}
- const col=new Float32Array(H.nv*3);for(let i=0;i<H.nv;i++){let r=H.C[i*3]/255,g=H.C[i*3+1]/255,b=H.C[i*3+2]/255;if(K.pal){const l=clamp((r*.35+g*.45+b*.2)*1.5+.12,0,1),q=clamp(r-b,0,1);r=.56+.44*l-.06*q;g=.7+.3*l;b=.86+.14*l;const d=l<.3?l/.3:1;r*=.35+.65*d;g*=.4+.6*d;b*=.5+.5*d;}else{/* 荒野の光と霞で色がくすむ分を、先に足す */const l=(r+g+b)/3;[r,g,b]=[r,g,b].map(v=>clamp((l+(v-l)*1.15)*1.15,0,1));}col[i*3]=r;col[i*3+1]=g;col[i*3+2]=b;}
+ const col=new Float32Array(H.nv*3);for(let i=0;i<H.nv;i++){let r=H.C[i*3]/255,g=H.C[i*3+1]/255,b=H.C[i*3+2]/255;if(K.pal){const l=clamp((r*.35+g*.45+b*.2)*1.5+.12,0,1),q=clamp(r-b,0,1);r=.56+.44*l-.06*q;g=.7+.3*l;b=.86+.14*l;const d=l<.3?l/.3:1;r*=.35+.65*d;g*=.4+.6*d;b*=.5+.5*d;}else{/* 荒野の光と霞で色がくすむ分を、先に足す */const l=(r+g+b)/3,q=K.sat||1.15;[r,g,b]=[r,g,b].map(v=>clamp((l+(v-l)*q)*1.15,0,1));}col[i*3]=r;col[i*3+1]=g;col[i*3+2]=b;}
  const S={k,set:{},n0:H.pt[0][4],n:H.ni-H.pt[0][4],use:performance.now()},v0=H.pt[0][2],nl=H.nv-v0,mk=I=>{const b=gl.createBuffer();gl.bindVertexArray(null);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,b);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,I,gl.STATIC_DRAW);return b;};S.ib=[mk(H.I.slice(0,S.n0)),mk(Uint16Array.from(H.I.subarray(S.n0),v=>v-v0))];
  const wr=(D,o,p,n,i)=>{D[o]=p[0]*sc;D[o+1]=p[1]*sc;D[o+2]=p[2]*sc;D[o+3]=n[0];D[o+4]=n[1];D[o+5]=n[2];D[o+6]=col[i*3];D[o+7]=col[i*3+1];D[o+8]=col[i*3+2];};
+ if(K.lv){const D=new Float32Array(H.nv*STRIDE);for(let i=0;i<H.nv;i++)wr(D,i*STRIDE,H.P.subarray(i*3,i*3+3),[H.N[i*3]/127,H.N[i*3+1]/127,H.N[i*3+2]/127],i);S.ib.forEach(b=>gl.deleteBuffer(b));S.ib=[mk(H.I)];S.B=wldVAO(D,S.ib[0]);return S;}
  {const D=new Float32Array(v0*STRIDE);for(let i=0;i<v0;i++)wr(D,i*STRIDE,H.P.subarray(i*3,i*3+3),[H.N[i*3]/127,H.N[i*3+1]/127,H.N[i*3+2]/127],i);S.B=wldVAO(D,S.ib[0]);}yield;
- const D=new Float32Array(nl*STRIDE);for(const s of K.md==='atk'?['walk','feed','die','atk']:['walk','feed','die']){const L=[];for(let f=0;f<WLDF[s];f++){const Q=wldPose(H,k,s,f);
+ const D=new Float32Array(nl*STRIDE);for(const s of K.atk?['walk','feed','die','atk']:['walk','feed','die']){const L=[];for(let f=0;f<WLDF[s];f++){const Q=wldPose(H,k,s,f);
    for(let q=1;q<H.pt.length;q++){const[,o,n]=H.pt[q],M=Q.m[q]||MODEL_ID;for(let i=o;i<o+n;i++){const x=H.P[i*3],y=H.P[i*3+1],z=H.P[i*3+2],a=H.N[i*3]/127,b=H.N[i*3+1]/127,c=H.N[i*3+2]/127;wr(D,(i-v0)*STRIDE,[M[0]*x+M[4]*y+M[8]*z+M[12],M[1]*x+M[5]*y+M[9]*z+M[13],M[2]*x+M[6]*y+M[10]*z+M[14]],[M[0]*a+M[4]*b+M[8]*c,M[1]*a+M[5]*b+M[9]*c,M[2]*a+M[6]*b+M[10]*c],i);}}
    L.push({v:wldVAO(D,S.ib[1]),dy:Q.dy*sc});yield;}S.set[s]=L;}
  return S;}
 function wldFree(k){const S=WILD.st[k];if(!S||S===1)return;const d=v=>{gl.deleteBuffer(v.buf);gl.deleteVertexArray(v.vao);};d(S.B);for(const s in S.set)S.set[s].forEach(f=>d(f.v));S.ib.forEach(b=>gl.deleteBuffer(b));delete WILD.st[k];}
-// 使えるなら形を返す。まだなら読み込み・コマ作りを進める。1回に約3msまで。形は2種類まで持ち、前の物から捨てる
-function wldReady(k){const S=WILD.st[k];if(S&&S!==1){S.use=performance.now();return S;}const H=wldLoad(k);if(!H)return null;if(WILD.q&&WILD.q.k!==k)return null;if(!WILD.q)WILD.q={k,g:wldMake(k,H)};const t=performance.now();while(performance.now()-t<3){const r=WILD.q.g.next();if(r.done){WILD.st[k]=r.value;WILD.q=null;const o=Object.keys(WILD.st).filter(q=>q!==k&&!HU.L.some(O=>O.an===q)).sort((a,b)=>WILD.st[a].use-WILD.st[b].use);while(o.length>1)wldFree(o.shift());return r.value;}}return null;}
+// 使えるなら形を返す。まだなら読み込み・コマ作りを進める。1回に約3msまで。形は出ている物のほかに2種類まで持ち、前の物から捨てる
+function wldReady(k){const S=WILD.st[k];if(S&&S!==1){S.use=performance.now();return S;}const H=wldLoad(k);if(!H)return null;if(WILD.q&&WILD.q.k!==k){wldPump();return null;}if(!WILD.q)WILD.q={k,g:wldMake(k,H)};return wldPump();}
+// 作りかけの形は、誰も呼ばなくなっても毎コマ少しずつ仕上げる（途中で止まると、ほかの種類がずっと出なくなる）
+function wldPump(){if(!WILD.q)return null;const k=WILD.q.k,t=performance.now();if(WILD.pt===t)return null;WILD.pt=t;while(performance.now()-t<3){const r=WILD.q.g.next();if(r.done){WILD.st[k]=r.value;WILD.q=null;const o=Object.keys(WILD.st).filter(q=>q!==k&&!HU.L.some(O=>O.an===q)).sort((a,b)=>WILD.st[a].use-WILD.st[b].use);while(o.length>2)wldFree(o.shift());return r.value;}}return null;}
 /* ---- 描く ---- */
 function wldDr(v,n,M){gl.uniformMatrix4fv(PM.u.uModel,false,M);gl.bindVertexArray(v.vao);gl.drawElements(gl.TRIANGLES,n,gl.UNSIGNED_SHORT,0);}
 function wldOne(O,WM){const S=WILD.st[O.an];if(!S||S===1)return;const K=O.K,sc=K.sc||1;if(!HU.sh){const F=[],c=[14,11,9];for(let i=0;i<16;i++){const a=i/8*Math.PI,b=(i+1)/8*Math.PI;F.push(polyFace([[0,0,0],[Math.cos(a),0,Math.sin(a)],[Math.cos(b),0,Math.sin(b)]],c,[0,-1,0]));}HU.sh=fillMesh(mkMesh(),[partOf(F)],{});}
+ if(K.lv)return wldBig(O,WM,S);
  let s='walk',i=0;if(O.dead){s='die';i=O.fall*(WLDF.die-1);}else if(O.at>0&&S.set.atk){s='atk';i=(1-O.at/K.atk.t)*WLDF.atk;}else if(O.v>.12)i=O.ph*WLDF.walk;else{s='feed';i=O.fd*WLDF.feed;}
  const L=S.set[s],f=L[clamp(Math.floor(i),0,L.length-1)],g=M4.mul(WM,M4.mul(M4.tr(O.x,O.y,O.z),M4.mul(M4.ry(-(O.h-(K.sd&&!O.dead?Math.PI/2*(O.sg||1):0))),M4.mul(M4.rz(K.sd?0:O.pt||0),M4.rx(O.dead?.1*O.side*O.fall:0)))));
  const near=Math.hypot(O.x-VEH.x,O.z-VEH.z)<90&&NIGHT<.7;if(!(O.dg>.3))for(const[r,a]of near?[[.75,.2]]:[[1,.2],[.62,.24]])drawMesh(HU.sh,M4.mul(g,M4.mul(M4.tr(0,.03*sc+(r<1?.012:0),0),huSc(O.bl*r,1,O.bw*r))),{alpha:a,noLines:1});
@@ -81,42 +112,100 @@ function wldOne(O,WM){const S=WILD.st[O.an];if(!S||S===1)return;const K=O.K,sc=K
  // 近くの生き物は、体の形そのままの影を、光の向きに地面へ倒して描く（先に奥行きだけを描き、いちばん上の1枚だけを塗る。重なりが濃くならない）
  if(near&&!(O.dg>.1)){const l=[0,4,8].map(c=>g[c]*LDC[0]+g[c+1]*LDC[1]+g[c+2]*LDC[2]),y=Math.max(.3,Math.abs(l[1]))*Math.sign(l[1]||1),q=M4.id();q[4]=-l[0]/y;q[5]=.02;q[6]=-l[2]/y;const Q=M4.mul(g,M4.mul(M4.tr(0,.05*sc,0),M4.mul(q,M4.tr(0,-f.dy,0))));gl.uniform4fv(PM.u.uTint,[.05,.035,.03,1]);gl.uniform1f(PM.u.uAlpha,.42*(1-NIGHT));gl.colorMask(false,false,false,false);wldDr(S.B,S.n0,Q);wldDr(f.v,S.n,Q);gl.colorMask(true,true,true,true);gl.enable(gl.BLEND);gl.depthFunc(gl.EQUAL);wldDr(S.B,S.n0,Q);wldDr(f.v,S.n,Q);gl.depthFunc(gl.LEQUAL);gl.uniform4fv(PM.u.uTint,[0,0,0,0]);gl.uniform1f(PM.u.uAlpha,1);}
  gl.disable(gl.BLEND);wldDr(S.B,S.n0,M);wldDr(f.v,S.n,M);gl.enable(gl.BLEND);gl.bindVertexArray(null);}
+/* ---- 大きい物：足を1本ずつ世界の地面に置き、胴・脚・腕を部位ごとに描く（坂でも浮かない）。O.ft＝足ごとの今の場所 ---- */
+const wldCS=O=>[Math.cos(O.h),Math.sin(O.h)];
+function wldFeet(O,dt){const K=O.K,H=WILD.D[K.base||O.an];if(!H||H===1||!H.nm)return;const sc=K.sc||1,[c,s]=wldCS(O),w=f=>[O.x+(f[0]*c-f[2]*s)*sc,O.z+(f[0]*s+f[2]*c)*sc];
+ if(!O.ft){O.ft=[];for(const d of['R','L'])for(let g=0;H.J['leg'+d+g];g++){const J=H.J['leg'+d+g],f=J[J.length-1],[x,z]=w(f);O.ft.push({i:[0,1,2,3,4].map(q=>H.nm.indexOf('leg'+d+g+'_'+q)),J,f,q:(g+(d==='L'?1:0))%2,p:[x,groundH(x,z),z],o:null,u:1});}O.y=O.ft.reduce((a,f)=>a+f.p[1],0)/O.ft.length;}
+ let y=0;for(const f of O.ft){const t=(O.ph+f.q*.5)%1,sw=!O.dead&&t<.5&&(O.v>.05||f.u<1);if(sw){if(!f.o||f.u>=1&&t<.4){f.o=f.p.slice();f.u=0;}const u=Math.max(f.u,t*2),[x,z]=w(f.f),k=K.A*Math.min(1,O.v/K.walk),X=x+c*k,Z=z+s*k,e=smooth(u);f.u=u;f.p=[f.o[0]+(X-f.o[0])*e,f.o[1]+(groundH(X,Z)-f.o[1])*e+Math.sin(u*Math.PI)*K.A*.55,f.o[2]+(Z-f.o[2])*e];}else{f.u=1;f.p[1]+=(groundH(f.p[0],f.p[2])-f.p[1])*Math.min(1,dt*8);}y+=f.u<1?groundH(f.p[0],f.p[2]):f.p[1];}
+ O.y+=(y/O.ft.length-O.y)*Math.min(1,dt*2);}
+function wldBig(O,WM,S){const K=O.K,b=K.base||O.an,H=WILD.D[b],sc=K.sc||1,P=WLDP[b],[c,s]=wldCS(O);if(!O.ft)wldFeet(O,.016);if(!O.ft)return;const far=Math.hypot(O.x-VEH.x,O.z-VEH.z),dy=(O.dead?H.belly*.9*smooth(O.fall):0)+(O.dg||0)*O.H*1.3/sc,y0=O.y-dy*sc,bob=Math.sin(O.ph*Math.PI*4)*.012*H.belly*Math.min(1,O.v);
+ // 関節の計算は重いので、2〜3コマに1回（遠いほど少なく）。頭ごとにずらす
+ const re=!O.mm||(O.mt=(O.mt||0)+1)>=(far>250?3:2),m=re?H.nm.map(()=>null):O.mm;if(re){O.mt=O.mm?0:(O.jt*97|0)%2;O.mm=m;
+ for(const f of O.ft){const x=f.p[0]-O.x,z=f.p[2]-O.z;wldLeg(f.J,[(x*c+z*s)/sc,(f.p[1]-y0)/sc-bob,(z*c-x*s)/sc]).forEach((M,q)=>{const i=f.i?f.i[q]:-1;if(i>=0)m[i]=M;});}
+ for(const d of['R','L']){const a=H.J['arm'+d],v=d==='R'?1:-1;if(!a)continue;let o={};if(O.dead){for(const q in P.die)o[q]=P.die[q]*O.fall;}else if(O.at>0)o=wldLerp(P.atk,clamp((1-O.at/K.atk.t)*1.12-(v>0?0:.12),0,1));else if(O.v>.12){o=Object.assign({},P.run);o.sp+=2*Math.sin(O.ph*Math.PI*4+(v>0?0:1.6));}else o=wldLerp(P.feed,(O.fd+(v>0?0:.5))%1);wldArm(a,v,o).forEach((M,q)=>{const i=H.nm.indexOf('arm'+d+'_'+'MKPD'[q]);if(i>=0){m[i]=M;}});}
+ for(let i=1;i<m.length;i++)if(m[i]){const q=m[i]=m[i].slice();q[12]*=sc;q[13]*=sc;q[14]*=sc;}}
+ if(far<500){for(const f of O.ft)if(f.u>=1)drawMesh(HU.sh,M4.mul(WM,M4.mul(M4.tr(f.p[0],f.p[1]+.08,f.p[2]),huSc(.35*sc*(K.gi?7:1.6),1,.35*sc*(K.gi?7:1.6)))),{alpha:.24,noLines:1});if(Math.abs(groundH(O.x+O.bl*.6,O.z)-groundH(O.x-O.bl*.6,O.z))<O.bl*.12)drawMesh(HU.sh,M4.mul(WM,M4.mul(M4.tr(O.x,groundH(O.x,O.z)+.25+O.bl*.02,O.z),huSc(O.bl*.8,1,O.bw*.8))),{alpha:.2,noLines:1});}
+ const G=M4.mul(WM,M4.mul(M4.tr(O.x,y0+bob*sc,O.z),M4.ry(-O.h)));gl.useProgram(PM.p);gl.uniform1f(PM.u.uAlpha,1);for(const u of['uTint','uPaint'])gl.uniform4fv(PM.u[u],[0,0,0,0]);for(const u of['uPRef','uDirt','uPat'])gl.uniform1f(PM.u[u],0);gl.disable(gl.BLEND);gl.bindVertexArray(S.B.vao);
+ H.pt.forEach((p,i)=>{const M=m[i]?M4.mul(G,m[i]):G;gl.uniformMatrix4fv(PM.u.uModel,false,M);gl.drawElements(gl.TRIANGLES,p[4],gl.UNSIGNED_SHORT,p[3]*2);});gl.enable(gl.BLEND);gl.bindVertexArray(null);}
+{const c=cbStep;cbStep=function(dt){c(dt);if(WILD.q)wldPump();else if(WILD.want&&WILD.want.k&&!WILD.st[WILD.want.k])wldReady(WILD.want.k);};}
 {const h=huOne;huOne=function(O,WM){return O.K.wl?wldOne(O,WM):h(O,WM);};}
 /* ---- 群れを出す：いる場所の地形と領域で種類を選ぶ ---- */
-for(const k in WLDK){const K=WLDK[k],z=K.sc||1,b=K.base||k,B={sunatsubu:[.12,.15,.2],ashinaga:[.85,1,2.6],kamaashi:[1.1,.75,1.5]}[b].map(v=>v*z),hb=K.hb||0;HUK[k]=Object.assign(K,{wl:1,hl:Math.max(hb,B[0]),hw:Math.max(hb,B[1]),H:Math.max(hb,B[2]),cl:b==='ashinaga'?1.9:b==='kamaashi'?.7*z:.1,low:1,cyc:2*K.A/.56,w:1,B});}
-function wldPick(x,z){const q=wldReg(x,z),w=bioW(x,z),L=[];let t=0;for(const k in WLDK){const v=WLDH[k](q,x,z,w)*wldPop(q,k);if(v>.01){L.push([k,v]);t+=v;}}if(!t)return null;let r=Math.random()*Math.max(1,t);for(const[k,v]of L)if((r-=v)<=0)return{k,q};return null;}
-{const m0=huMake;huMake=function(k,x,z){const O=m0(k,x,z),K=O.K;if(!K.wl)return O;const j=.88+Math.random()*.24;return Object.assign(O,{fd:Math.random(),at:0,cd:0,dg:0,sg:Math.random()<.5?1:-1,st:18+Math.random()*10,bl:K.B[0]*1.7,bw:K.B[1]*1.7,h:Math.random()*6.28,reg:WILD.reg||wldReg(x,z),jt:j});};}
-function wldSpawn(k,q,x,z,num){const K=WLDK[k],R=num||(K.nin&&q[0]==='C'?K.nin:K.num),n=R[0]+((Math.random()*(R[1]-R[0]+1))|0),g=Math.max(3,Math.max(K.B[0],K.B[1])*2.6);HU.L=[];WILD.reg=q;for(let i=0;i<n;i++)for(let t=0;t<6;t++){const a=Math.random()*6.28,d=i?g*(.8+Math.sqrt(i)*(.7+Math.random()*.6)):0,u=x+Math.cos(a)*d,w=z+Math.sin(a)*d;if(i&&(!huOk(u,w)||HU.L.some(o=>Math.hypot(o.x-u,o.z-w)<g*.8)))continue;HU.L.push(huMake(k,u,w));break;}WILD.reg=null;HU.k=k;huPick();return HU.L.length;}
+for(const k in WLDK){const K=WLDK[k],z=K.sc||1,b=K.base||k,B=(K.B||{sunatsubu:[.12,.15,.2],ashinaga:[.85,1,2.6],kamaashi:[1.1,.75,1.5]}[b]).map(v=>v*z),hb=K.hb||0;HUK[k]=Object.assign(K,{wl:1,hl:Math.max(hb,B[0]),hw:Math.max(hb,B[1]),H:Math.max(hb,B[2]),cl:K.cl?K.cl*z:b==='ashinaga'?1.9:b==='kamaashi'?.7*z:.1,low:1,cyc:K.lv?4*K.A:2*K.A/.56,w:1,B});}
+function wldPick(x,z){const q=wldReg(x,z),w=bioW(x,z),tj=JOBST.active.some(j=>j.tut)/* 最初の配送の間は、襲う物を出さない */,L=[];let t=0;for(const k in WLDK){const v=(tj&&WLDK[k].atk?0:WLDH[k](q,x,z,w))*wldPop(q,k);if(v>.01){L.push([k,v]);t+=v;}}if(!t)return null;let r=Math.random()*Math.max(.7,t);for(const[k,v]of L)if((r-=v)<=0)return{k,q};return null;}
+{const m0=huMake;huMake=function(k,x,z){const O=m0(k,x,z),K=O.K;if(!K.wl)return O;const j=.88+Math.random()*.24;return Object.assign(O,{fd:Math.random(),at:0,cd:0,dg:K.hide?K.hide*(1-(K.md==='amb'?0:1)*wldNt()):0,sg:Math.random()<.5?1:-1,st:18+Math.random()*10,ft:null,bl:K.B[0]*1.7,bw:K.B[1]*1.7,h:Math.random()*6.28,reg:WILD.reg||wldReg(x,z),jt:j});};}
+function wldSpawn(k,q,x,z,num){const K=WLDK[k],R=num||(K.nin&&q[0]==='C'?K.nin:K.num),n=Math.round((R[0]+((Math.random()*(R[1]-R[0]+1))|0))*(num||R[1]<2?1:1+.4*wldNt())),g=Math.max(3,Math.max(K.B[0],K.B[1])*2.6);HU.L=HU.L.filter(o=>o.K.gi);WILD.reg=q;for(let i=0;i<n;i++)for(let t=0;t<6;t++){const a=Math.random()*6.28,d=i?g*(.8+Math.sqrt(i)*(.7+Math.random()*.6)):0,u=x+Math.cos(a)*d,w=z+Math.sin(a)*d;if(i&&(!TC.on&&!huOk(u,w)||HU.L.some(o=>Math.hypot(o.x-u,o.z-w)<g*.8)))continue;HU.L.push(huMake(k,u,w));break;}WILD.reg=null;HU.k=k;huPick();return HU.L.filter(o=>!o.K.gi).length;}
 huSpawn=function(){const[fx,fz]=fwdW();for(let i=0;i<14;i++){const a=(Math.random()-.5)*1.5,c=Math.cos(a),s=Math.sin(a),D=WILD.want?WILD.want.d:0,d=D||140+Math.random()*130,x=VEH.x+(fx*c-fz*s)*d,z=VEH.z+(fz*c+fx*s)*d;if(!huOk(x,z))continue;const P=WILD.want&&WILD.want.k?WILD.want:wldPick(x,z);if(!P)continue;
-  if(!wldReady(P.k)){WILD.want={k:P.k,q:P.q,t:performance.now()};HU.next=.4;return false;}WILD.want=null;if(!wldSpawn(P.k,P.q,x,z))return false;const K=WLDK[P.k],n=HU.L.length;toast(K.md==='atk'?`⚠ 前の方に、${K.n}${n>1?`の群れ（${n}頭）`:''}がいます。近づくと襲ってきます（約${Math.round(d/10)*10}m）`:`前の方に、${K.n}${n>1?'の群れ':''}がいます（約${Math.round(d/10)*10}m）`);return true;}
- if(WILD.want&&performance.now()-WILD.want.t>15000)WILD.want=null;HU.next=WILD.want?1:12;return false;};
+  if(!wldReady(P.k)){WILD.want={k:P.k,q:P.q,t:performance.now()};HU.next=.4;return false;}WILD.want=null;if(!wldSpawn(P.k,P.q,x,z))return false;const K=WLDK[P.k],n=HU.L.filter(o=>!o.K.gi).length;toast(K.md==='amb'?`砂の中に、何かがひそんでいるようです（約${Math.round(d/10)*10}m）`:K.md==='atk'?`⚠ 前の方に、${K.n}${n>1?`の群れ（${n}頭）`:''}がいます。近づくと襲ってきます（約${Math.round(d/10)*10}m）`:`前の方に、${K.n}${n>1?'の群れ':''}がいます（約${Math.round(d/10)*10}m）`);return true;}
+ if(WILD.want&&performance.now()-WILD.want.t>15000)WILD.want=null;HU.next=WILD.want?1:4;return false;};
 /* ---- 1コマの動き ---- */
 function wldBox(O){const me=cbMe(),l=cbToL(cbMeS(),[O.x,0,O.z]),hl=me?me.hl:L/2,hw=me?me.hw:W/2,ex=Math.max(0,Math.abs(l[0])-hl),ez=Math.max(0,Math.abs(l[2])-hw);return{l,d:Math.hypot(ex,ez),hl,hw,me};}
 function wldHit(O,q){const K=O.K.atk,me=q.me;if(!me)return;const z=Math.abs(q.l[0])/q.hl>Math.abs(q.l[2])/q.hw?(q.l[0]*me.front>0?'F':'B'):cbSide(q.l[2],me.front),low=Math.random()<.3?'G'+cbSide(q.l[2]||.01,me.front):z,Z=me.zones[low];if(!Z)return;const mm=Math.random()<Z.cov?Z.mm:Z.base,dm=K.d*(K.p>=mm?1:K.p>=mm*.6?.4:.08)*(.8+Math.random()*.4);
- faHurt({[low]:dm/Z.hp});cbLog(`${O.name}の${O.an.startsWith('kamaashi')?'カマ':'ハサミ'}→自分の${ZN[low]} −${Math.max(1,Math.round(dm))}`);const p=[O.x+Math.cos(O.h)*O.hl*1.3,O.y+O.H*.7,O.z+Math.sin(O.h)*O.hl*1.3];CB.fx.push({x:p[0],y:p[1],z:p[2],r:.5,gr:1.6,col:[1,.8,.45],a:1,life:.25,max:.25,add:1});if(performance.now()-(WILD.wt||0)>6000){WILD.wt=performance.now();toast(`${O.name}に襲われています。撃つか、速度を上げて振り切ってください`);}}
-function wldStep(O,dt){const K=O.K,dx=O.x-VEH.x,dz=O.z-VEH.z,d=Math.hypot(dx,dz)||1;O.t-=dt;let s=0;for(const z in O.dmg.z)s+=O.dmg.z[z]||0;const hurt=s>O.last+.01;O.last=s;
- if(O.dead){O.fall=Math.min(1,O.fall+dt*1.7);O.v*=Math.max(0,1-dt*5);O.left-=dt*GAMESPEED()/60;}
- else{const weak=Math.min(...['F','L','R','B','T'].map(z=>cbZf(O,O.dmg,z)))<.3,mv=Math.abs(VEH.v||0)>.5;
-  if(hurt)for(const q of HU.L)if(!q.dead&&Math.hypot(q.x-O.x,q.z-O.z)<70){if(K.md==='atk'){if(q.md!=='flee'){q.md='hunt';q.st=Math.max(q.st,20);}}else if(q.md!=='dig'){q.md='run';q.t=9;}}
-  if(K.md==='atk'){if(O.md!=='hunt'&&O.md!=='flee'&&O.md!=='run'&&d<K.see&&O.st>8)O.md='hunt';if(O.md==='hunt'&&weak&&!K.pal)O.md='flee';if(O.md==='hunt'&&(d>K.see*2||O.st<=0)){O.at=0;O.md=O.st<=0?'run':'eat';O.t=6;}/* 疲れたら離れる */}
-  else if(K.md==='dig'){if(d<K.see&&mv&&O.md!=='run'&&O.md!=='dig'){O.md='run';O.t=1.5+Math.random()*3;}if(O.md==='run'&&(O.t<=0||d<9)||d<5&&O.md!=='dig'){O.md='dig';for(let i=0;i<4;i++)CB.fx.push({x:O.x+cbRnd(-.2,.2),y:O.y+.1,z:O.z+cbRnd(-.2,.2),r:.15,gr:.7,col:[.8,.68,.48],a:.6,life:.9,max:.9,vy:.7});}}
-  else if(d<K.see&&O.md!=='run'&&mv){O.md='run';O.t=7;}
+ faHurt({[low]:dm/Z.hp});cbLog(`${O.name}の${O.an[0]==='k'?'カマ':'ハサミ'}→自分の${ZN[low]} −${Math.max(1,Math.round(dm))}`);const p=[O.x+Math.cos(O.h)*O.hl*1.3,O.y+O.H*.7,O.z+Math.sin(O.h)*O.hl*1.3];CB.fx.push({x:p[0],y:p[1],z:p[2],r:.5,gr:1.6,col:[1,.8,.45],a:1,life:.25,max:.25,add:1});if(performance.now()-(WILD.wt||0)>6000){WILD.wt=performance.now();toast(`${O.name}に襲われています。撃つか、速度を上げて振り切ってください`);}}
+const wldWet=(x,z)=>chkWater(x,z)||lakeSDw(x,z)<-1.5||rvSD(x,z)<-.5;
+// いちばん近い水の向き
+function wldShore(O){for(const r of[25,50,80,120,170])for(let i=0;i<20;i++){const a=O.th+(i%2?1:-1)*Math.ceil(i/2)*Math.PI/10;if(wldWet(O.x+Math.cos(a)*r,O.z+Math.sin(a)*r))return a;}return null;}
+const wldPuff=(O,n,r)=>{for(let i=0;i<n;i++)CB.fx.push({x:O.x+cbRnd(-r,r),y:O.y+.1,z:O.z+cbRnd(-r,r),r:.15+r*.12,gr:.7+r*.2,col:[.8,.68,.48],a:.6,life:.9,max:.9,vy:.7});};
+function wldStep(O,dt){const K=O.K,dx=O.x-VEH.x,dz=O.z-VEH.z,d=Math.hypot(dx,dz)||1,nt=wldNt(),see=K.see*(1+.35*nt),tc=TC.on;O.t-=dt;let s=0;for(const z in O.dmg.z)s+=O.dmg.z[z]||0;const hurt=s>O.last+.01;O.last=s;
+ if(O.dead){O.fall=Math.min(1,O.fall+dt*(K.gi?.45:1.7));O.v*=Math.max(0,1-dt*5);O.left-=dt*GAMESPEED()/60;}
+ else{const weak=Math.min(...['F','L','R','B','T'].map(z=>cbZf(O,O.dmg,z)))<.3,mv=Math.abs(VEH.v||0)>.5,calm=tc&&!CB.back,free=O.md!=='hunt'&&O.md!=='flee'&&O.md!=='run'&&O.md!=='prey',go=()=>{O.md='hunt';O.mad=1;O.st=Math.max(O.st,20);};
+  if(hurt)for(const q of HU.L)if(!q.dead&&q.an===O.an&&Math.hypot(q.x-O.x,q.z-O.z)<70){if(q.K.gi)q.t=20;else if(K.atk){if(q.md!=='flee'&&!calm){q.md='hunt';q.mad=1;q.st=Math.max(q.st,20);}}else if(q.md!=='dig'){q.md='run';q.t=9;}}
+  if(K.atk){// 襲う：atk は見つけると・amb はすぐ近くを通ると・gd は近づきすぎると
+   if(free&&!calm&&O.st>8&&(K.md==='amb'?d<(O.dg>.3?K.see:see*2.4):tc||(K.md==='atk'?d<see:d<K.see&&mv)))go();
+   if(O.md==='hunt'&&weak&&!K.pal&&!tc)O.md='flee';if(O.md==='hunt'&&(calm||d>Math.max(60,see)*2.2||O.st<=0)){O.at=0;O.mad=0;O.md=O.st<=0&&!tc?'run':'eat';O.t=6;}/* 疲れたら離れる */}
+  else if(K.md==='dig'||K.md==='sc'){if(d<see&&mv&&O.md!=='run'&&O.md!=='dig'){O.md='run';O.t=1.5+Math.random()*3;}if(O.md==='run'&&(O.t<=0||d<9)||d<5&&O.md!=='dig'&&mv){O.md='dig';wldPuff(O,4,.25);}}
+  else if(K.see&&d<see&&O.md!=='run'&&O.md!=='dig'&&mv){O.md='run';O.t=7;O.wa=K.md==='wat'?wldShore(O):null;}
+  // ひそむ：昼は砂や岩にまぎれる。夜や怒ったときは出てくる
+  if(K.hide&&O.md!=='dig'){const w=O.md==='hunt'||O.md==='run'||O.md==='flee'||nt>.6&&!tc?0:K.hide,p=O.dg;O.dg+=clamp(w-O.dg,-dt*(K.md==='amb'?1.9:.7),dt*.25);if(K.md==='amb'&&p>.3&&O.dg<=.3){wldPuff(O,14,3.5);if(O.md==='hunt')toast(`${O.name}が砂の中から出てきました`);huPick();}}
   let tv=0;
-  if(O.md==='dig'){O.dg=Math.min(1,O.dg+dt*1.5);if(O.dg>=1)O.gone=1;}
-  else if(O.md==='run'||O.md==='flee'){tv=K.run*O.wind;O.wind=Math.max(.55,O.wind-dt*.03);O.th=Math.atan2(dz,dx)+Math.sin(ANIMT*.7+O.side*2+O.jt*9)*.5;if(O.md==='run'&&O.t<=0){if(d>K.see*1.7){O.md='eat';O.t=3;}else O.t=2;}}
-  else if(O.md==='hunt'){const q=wldBox(O),A=K.atk;O.st-=dt;O.th=Math.atan2(-dz,-dx);const near=q.d<A.r+O.hl;if(!near){tv=K.run;const e=HU.L.indexOf(O),k=clamp((d-12)/30,0,1);O.th+=(e%2?1:-1)*Math.ceil(e/2)*.45*k;}O.cd-=dt;
-   if(O.at>0){const b=O.at;O.at-=dt;tv=0;if(b>A.t*.42&&O.at<=A.t*.42&&q.d<A.r+O.hl+1){wldHit(O,q);}if(O.at<=0){O.at=0;O.cd=.5+Math.random()*.9;}}else if(near&&O.cd<=0&&Math.abs(cbWrap(O.th-O.h))<.7)O.at=A.t;}
-  else{O.wind=Math.min(1,O.wind+dt*.05);O.st=Math.min(28,O.st+dt*.3);if(O.t<=0){O.md=O.md==='eat'?'walk':'eat';O.t=O.md==='eat'?5+Math.random()*7:3+Math.random()*5;if(O.md==='walk')O.th=(K.md==='run'?HU.dir=HU.dir==null?Math.random()*6.28:HU.dir:O.h)+cbRnd(-.8,.8);}tv=O.md==='walk'?K.walk:0;}
-  if(O.at<=0)O.at=0;tv*=O.jt;if(cbSpeedMul(O,O.dmg)<=0)tv=0;
-  if(tv>0){for(const a of[0,.7,-.7,1.4,-1.4,2.2,-2.2]){const h=O.th+a*O.side,g=O.md==='hunt'?5:14,x=O.x+Math.cos(h)*g,z=O.z+Math.sin(h)*g;if((huOk(x,z)||O.md==='hunt'&&!chkWater(x,z))&&Math.abs(groundH(x,z)-O.y)<g*.7){O.th=h;break;}if(a===-2.2)tv*=.2;}
-   for(const q of HU.L)if(q!==O&&!q.dead){const u=O.x-q.x,w=O.z-q.z,e=Math.hypot(u,w)||1,r=(O.hw+q.hw)*1.5;if(e<r){O.x+=u/e*(r-e)*Math.min(1,dt*3);O.z+=w/e*(r-e)*Math.min(1,dt*3);}}}
-  const tr=O.md==='hunt'||O.md==='run'?3.4:1.4;O.h=cbWrap(O.h+clamp(cbWrap(O.th-O.h),-tr*dt,tr*dt));O.v+=clamp(tv-O.v,-16*dt,9*dt);O.fd=(O.fd+dt/(K.pal?5:3.2))%1;}
- O.x+=Math.cos(O.h)*O.v*dt;O.z+=Math.sin(O.h)*O.v*dt;O.ph=(O.ph+Math.min(O.v/K.cyc,K.rate)*dt)%1;
- if(!O.dead&&O.md!=='dig'){const q=wldBox(O),m=O.hl*.9+.3;if(q.d<m){const n=q.d>.01?1:0,e=(m-q.d)*Math.min(1,dt*10);O.x+=dx/d*e*(n?1:2);O.z+=dz/d*e*(n?1:2);}}
- const e=O.hl*.9,c=Math.cos(O.h),n=Math.sin(O.h),k=Math.min(1,dt*7);O.y+=(groundH(O.x,O.z)-O.y)*Math.min(1,dt*10);O.pt+=(Math.atan((groundH(O.x+c*e,O.z+n*e)-groundH(O.x-c*e,O.z-n*e))/(2*e))-O.pt)*k;
- if(O.v>5&&Math.random()<dt*6)CB.fx.push({x:O.x-c*O.hl,y:O.y+.15,z:O.z-n*O.hl,r:.25*(K.sc||1),gr:1,col:[.74,.62,.46],a:.3,life:.8,max:.8,vy:.4});
- if(!O.dead&&!O.gone&&cbWreck(O,O.dmg)){O.dead=true;O.at=0;O.left=HUR.keep;O.q=1-.5*clamp(O.boom/Math.max(1,O.all),0,1);wldPop(O.reg,O.an,1);cbLog(`${O.name}を倒しました`);toast(`${O.name}を倒しました。そばで止まると、残骸から回収できます`);huPick();}}
-{const h=huStep;huStep=function(O,dt){return O.K.wl?wldStep(O,dt):h(O,dt);};const s=cbStep;cbStep=function(dt){if(HU.L.some(O=>O.gone)){HU.L=HU.L.filter(O=>!O.gone);if(CB.opp&&CB.opp.gone)huPick();}return s(dt);};}
-Object.assign(HUR,{day:14,gap:[35,80]}); // 生き物がいる土地では、1日に14群れまで（作者が決めた生息地で、見かけるようにする。数が減るのは領域ごとの wldPop）
+  if(O.md==='dig'){O.dg=Math.min(1,O.dg+dt*(K.md==='wat'?.8:1.5));if(O.dg>=1)O.gone=1;if(K.md==='wat')tv=K.walk*2;}
+  else if(K.gi){const G=wldGiTo(O);O.th=G[0];tv=G[1];}
+  else if(O.md==='prey'){const T=O.tg;if(!T||T.gone||HU.L.indexOf(T)<0){O.md='eat';O.t=9;}else{const e=Math.hypot(T.x-O.x,T.z-O.z);O.th=Math.atan2(T.z-O.z,T.x-O.x);if(e>O.hl+K.atk.r*.8)tv=K.run*.8;else if(T.dead)O.fd=(O.fd+dt/4)%1;else{O.cd-=dt;if(O.at>0){const b=O.at;O.at-=dt;if(b>K.atk.t*.42&&O.at<=K.atk.t*.42)for(const z of['F','L','R','B','T'])T.dmg.z[z]=Math.min(T.zones[z].hp,(T.dmg.z[z]||0)+T.zones[z].hp*.3);if(O.at<0)O.at=0;}else if(O.cd<=0){O.at=K.atk.t;O.cd=K.atk.t+1;}}if(d<70&&mv||hurt)go();}}
+  else if(O.md==='sc'){const T=O.tg;O.dg=Math.max(0,O.dg-dt*.6);if(!T||HU.L.indexOf(T)<0){O.md='dig';wldPuff(O,4,.25);}else{const X=T.x+Math.cos(O.sa)*(T.hl+.9),Z=T.z+Math.sin(O.sa)*(T.hw+.9),e=Math.hypot(X-O.x,Z-O.z);O.th=e>.7?Math.atan2(Z-O.z,X-O.x):Math.atan2(T.z-O.z,T.x-O.x);if(e>.7)tv=K.walk*(e>6?4:1.6);else if(T.q>.5)T.q=Math.max(.5,T.q-dt*.0003);/* 横取り：肉と甲殻が、ゆっくり半分まで減る */}}
+  else if(O.md==='run'||O.md==='flee'){tv=K.run*O.wind*(1+.12*nt);O.wind=Math.max(.55,O.wind-dt*.03);O.th=O.wa!=null?O.wa:Math.atan2(dz,dx)+Math.sin(ANIMT*.7+O.side*2+O.jt*9)*.5;if(K.md==='wat'&&wldWet(O.x,O.z)){O.md='dig';O.t=9;}else if(O.md==='run'&&O.t<=0){if(d>Math.max(40,see)*1.7){O.md='eat';O.t=3;O.wa=null;}else O.t=2;}}
+  else if(O.md==='hunt'){const q=wldBox(O),A=K.atk;if(!tc)O.st-=dt;O.th=Math.atan2(-dz,-dx);const near=q.d<A.r+O.hl;if(!near){tv=K.run*(1+.12*nt);const e=HU.L.indexOf(O),k=clamp((d-12)/30,0,1);O.th+=(e%2?1:-1)*Math.ceil(e/2)*.45*k;}O.cd-=dt;
+   if(O.at>0){const b=O.at;O.at-=dt;tv=0;if(b>A.t*.42&&O.at<=A.t*.42&&q.d<A.r+O.hl+1){wldHit(O,q);}if(O.at<=0){O.at=0;O.cd=(.5+Math.random()*.9)*(A.t>1.4?1.5:1);}}else if(near&&O.cd<=0&&O.dg<.1&&Math.abs(cbWrap(O.th-O.h))<.7)O.at=A.t;}
+  else if(O.dg>.2&&K.hide){if(K.md==='amb'&&!calm&&d<170&&d>K.see*.8&&(mv||tc)){tv=4;O.th=Math.atan2(-dz,-dx);if(Math.random()<dt*3)wldPuff(O,2,2);}/* 砂の中を近づく */}
+  else{O.wind=Math.min(1,O.wind+dt*.05);O.st=Math.min(28,O.st+dt*.3);if(O.t<=0){O.md=O.md==='eat'?'walk':'eat';O.t=O.md==='eat'?(6+Math.random()*8)*(1-.6*nt):(3+Math.random()*5)*(1+nt);if(O.md==='walk')O.th=(K.md==='run'?HU.dir=HU.dir==null?Math.random()*6.28:HU.dir:O.h)+cbRnd(-.8,.8);}tv=O.md==='walk'?K.walk*(1+.7*nt):0;}
+  if(O.at<=0)O.at=0;tv*=K.gi?1:O.jt;if(cbSpeedMul(O,O.dmg)<=0)tv=0;
+  if(tv>0&&!K.gi&&!(O.md==='dig')){if(!tc)for(const a of[0,.7,-.7,1.4,-1.4,2.2,-2.2]){const h=O.th+a*O.side,g=O.md==='hunt'?5:14,x=O.x+Math.cos(h)*g,z=O.z+Math.sin(h)*g;if((O.wa!=null||huOk(x,z)||O.md==='hunt'&&!chkWater(x,z))&&Math.abs(groundH(x,z)-O.y)<g*.7){O.th=h;break;}if(a===-2.2)tv*=.2;}
+   for(const q of HU.L)if(q!==O&&!q.dead&&!q.K.gi){const u=O.x-q.x,w=O.z-q.z,e=Math.hypot(u,w)||1,r=(O.hw+q.hw)*1.5;if(e<r){O.x+=u/e*(r-e)*Math.min(1,dt*3);O.z+=w/e*(r-e)*Math.min(1,dt*3);}}}
+  const tr=K.gi?.12:K.lv?1.1:O.md==='hunt'||O.md==='run'?3.4:1.4,dh=clamp(cbWrap(O.th-O.h),-tr*dt,tr*dt);O.h=cbWrap(O.h+dh);O.v+=clamp(tv-O.v,-16*dt,(K.gi?.8:9)*dt);O.fd=(O.fd+dt/(K.pal?5:3.2))%1;if(K.lv)O.ph=(O.ph+Math.abs(dh)*O.hw*1.5/K.cyc)%1;}
+ O.x+=Math.cos(O.h)*O.v*dt;O.z+=Math.sin(O.h)*O.v*dt;O.ph=(O.ph+Math.min(O.v/K.cyc,K.rate)*dt)%1;if(tc&&TC.loc){const L0=TC.loc;O.x=clamp(O.x,L0.x0+4,L0.x0+TC.LEN-4);O.z=clamp(O.z,L0.z0+4,L0.z0+TC.WID-4);}
+ if(!O.dead&&O.md!=='dig'&&!K.gi&&!(O.dg>.3)){const q=wldBox(O),m=O.hl*.9+.3;if(q.d<m){const n=q.d>.01?1:0,e=(m-q.d)*Math.min(1,dt*10);O.x+=dx/d*e*(n?1:2);O.z+=dz/d*e*(n?1:2);}}
+ if(K.lv)wldFeet(O,dt);else{const e=O.hl*.9,c=Math.cos(O.h),n=Math.sin(O.h),k=Math.min(1,dt*7);O.y+=(groundH(O.x,O.z)-O.y)*Math.min(1,dt*10);O.pt+=(Math.atan((groundH(O.x+c*e,O.z+n*e)-groundH(O.x-c*e,O.z-n*e))/(2*e))-O.pt)*k;}
+ if(O.v>5&&!(O.dg>.2)&&Math.random()<dt*6)CB.fx.push({x:O.x-Math.cos(O.h)*O.hl,y:O.y+.15,z:O.z-Math.sin(O.h)*O.hl,r:.25*Math.max(1,O.hl*.6),gr:1,col:[.74,.62,.46],a:.3,life:.8,max:.8,vy:.4});
+ if(!O.dead&&!O.gone&&cbWreck(O,O.dmg)){O.dead=true;O.at=0;O.left=HUR.keep;O.q=1-.5*clamp(O.boom/Math.max(1,O.all),0,1);cbLog(`${O.name}を倒しました`);if(tc){toast(`${O.name}を倒しました`);huPick();cbPanel();return;}
+  if(O.gi!=null)wldEco()['gi'+O.gi]=[0,Math.round(dayNow()*100)/100];else if(!K.gi)wldPop(O.reg,O.an,1);if(!O.pr)toast(`${O.name}を倒しました。そばで止まると、残骸から回収できます`);if(O.reg!=='A1'&&K.meat>=14&&!WILD.car)WILD.car={O,t:14+Math.random()*16};huPick();}}
+const wldEco=()=>(ECO=ECO||{v:1}).wl=ECO.wl||{};
+/* ---- 死骸に集まるカラアサリ：倒して少したつと、まわりの地面から出てくる ---- */
+function wldCar(dt){const C=WILD.car;if(!C)return;if(HU.L.indexOf(C.O)<0){WILD.car=null;return;}if(C.n)return;C.t-=dt*(1+wldNt());if(C.t>0||!wldReady('karaasari'))return;C.n=1;const O=C.O,K=WLDK.karaasari,n=K.num[0]+((Math.random()*(K.num[1]-K.num[0]+1)*(1+.4*wldNt()))|0);
+ for(let i=0;i<n;i++){const a=i/n*6.28+Math.random()*.5,r=O.hl+5+Math.random()*7,q=huMake('karaasari',O.x+Math.cos(a)*r,O.z+Math.sin(a)*r);q.md='sc';q.dg=1;q.tg=O;q.sa=a;HU.L.push(q);wldPuff(q,3,.3);}toast('死骸に、カラアサリが集まってきました');}
+/* ---- 世界に決まった数だけいる大きな物：ヤマセオイ10頭（外の台地を約5日で一周）、ソコヌシのオス2頭・メス3頭（底の領域）。
+   いる角度は日数で決まり、近づくと出して歩かせる。離れると、歩いた分のずれを覚える。倒すと20日いなくなる ---- */
+const WLDGI=[];for(let i=0;i<10;i++)WLDGI.push({k:'yamaseoi',a:i*.628+(i*7%5)*.05,d:1});for(let i=0;i<5;i++)WLDGI.push({k:i<2?'sokonushi_m':'sokonushi',a:i*1.257+.4,d:-1});
+WILD.gi=[];WILD.giT=0;
+function wldGiXZ(g,a,i){const e=g.k==='yamaseoi',r0=e?bowlR(BOWL.S[2],a)+1500:CRT.zone+500,r1=e?CRT.foot-1300:bowlR(BOWL.S[0],a)-500,u=.5+.38*Math.sin(a*3+i*2.1);let r=r1>r0?r0+(r1-r0)*u:(r0+r1)/2,x=CRT.cx+Math.cos(a)*r,z=CRT.cz+Math.sin(a)*r;
+ for(const c of MAP.cities.concat(MAP.ruins)){if(c.kind==='ruin'&&!c.own)continue;const m=(c.r||80)+230,dx=x-c.x,dz=z-c.z,d=Math.hypot(dx,dz)||1;if(d<m){x=c.x+dx/d*m;z=c.z+dz/d*m;}}return[x,z];}
+const wldGiR=g=>g.k==='yamaseoi'?18800:6600,wldGiA=(g,i)=>g.a+g.d*dayNow()*WLDK[g.k].walk*14400/wldGiR(g)+(WILD.gi[i]||0);
+// 進む向きと速さ。親は決まった輪の上を、子どもは母親のそばを歩く
+function wldGiTo(O){const K=O.K;if(O.ma){const M=O.ma,c=Math.cos(M.h),s=Math.sin(M.h),X=M.x+c*O.of[0]-s*O.of[1],Z=M.z+s*O.of[0]+c*O.of[1],d=Math.hypot(X-O.x,Z-O.z);if(M.dead||HU.L.indexOf(M)<0)return[O.h,K.walk*.5];return[d>14?Math.atan2(Z-O.z,X-O.x):M.h,d>14?K.run:M.v];}
+ const g=WLDGI[O.gi],a=O.ga,p=wldGiXZ(g,a+g.d*90/wldGiR(g),O.gi);return[Math.atan2(p[1]-O.z,p[0]-O.x),O.t>0&&O.last>0?K.run:K.walk*(1+.5*wldNt())];}
+function wldGi(dt){if(!huWild()||HU.tc||SITE.cur)return;for(const O of HU.L)if(O.gi!=null&&!O.dead){const g=WLDGI[O.gi],a=Math.atan2(O.z-CRT.cz,O.x-CRT.cx);O.ga=a;WILD.gi[O.gi]=cbWrap((WILD.gi[O.gi]||0)+cbWrap(a-wldGiA(g,O.gi)));const d=Math.hypot(O.x-VEH.x,O.z-VEH.z);if(!O.sn&&d<900){O.sn=1;toast(`遠くに、${O.name}が歩いています（約${Math.round(d/50)*50}m）`);}}
+ if((WILD.giT-=dt)>0)return;WILD.giT=1.2;const r=Math.hypot(VEH.x-CRT.cx,VEH.z-CRT.cz);WLDGI.forEach((g,i)=>{if(Math.abs(r-wldGiR(g))>5500||HU.L.some(O=>O.gi===i))return;const o=wldEco()['gi'+i];if(o){if(dayNow()-o[1]<20)return;delete wldEco()['gi'+i];}
+  const a=wldGiA(g,i),[x,z]=wldGiXZ(g,a,i),d=Math.hypot(x-VEH.x,z-VEH.z);if(d>1500||!wldReady(g.k))return;const fam=g.k==='sokonushi';if(fam&&!wldReady('sokonushi_c'))return;
+  const O=huMake(g.k,x,z),p=wldGiXZ(g,a+g.d*.01,i);Object.assign(O,{gi:i,ga:a,md:'gi',jt:1,h:Math.atan2(p[1]-z,p[0]-x)});O.v=O.K.walk;HU.L.push(O);if(!fam)return;
+  const c=Math.cos(O.h),s=Math.sin(O.h),n=3+(i%2),F=[[-62,-34],[-70,30],[-20,66],[-24,-70]];for(let q=0;q<n;q++){const f=F[q],C=huMake('sokonushi_c',x+c*f[0]-s*f[1],z+s*f[0]+c*f[1]);Object.assign(C,{ma:O,of:f,md:'gi',h:O.h,jt:1});HU.L.push(C);}
+  WILD.hu=Math.random()<.35*(1+wldNt())?O:null;});
+ // 白青のオオバサミが、ソコヌシの子どもをねらうことがある
+ const M=WILD.hu;if(M&&HU.L.indexOf(M)>=0&&!HU.L.some(O=>O.an==='oobasami_w')&&Math.hypot(M.x-VEH.x,M.z-VEH.z)<800&&wldReady('oobasami_w')){WILD.hu=null;const T=HU.L.filter(O=>O.ma===M&&!O.dead).pop();if(T){const c=Math.cos(M.h),s=Math.sin(M.h),x=T.x-c*170,z=T.z-s*170;if(!wldWet(x,z)){const O=huMake('oobasami_w',x,z);O.md='prey';O.tg=T;T.pr=1;O.h=M.h;HU.L.push(O);toast('白青のオオバサミが、ソコヌシの子どもをねらっています');}}}}
+/* ---- 試験場の敵（作者の指示 2026-12-26「攻撃するカニは試験場で敵として出るように」）。相手を選ぶ画面の「敵の生き物」に並ぶ。HU.tc＝[種類,数] ---- */
+for(const[k,n,m,t]of[['kamaashi',1,'鎌で切る・足が速い'],['kamaashi',4,'4頭でまわりから襲う','カマアシの群れ'],['iwakaburi',1,'とても硬い・遅い'],['sabikui',1,'鉄を背負った大きな体'],['sunagakure',1,'砂の中から出て挟む'],['oobasami',1,'硬い殻も割る大バサミ'],['kamaashi_w',1,'3倍の大きさ・逃げない'],['oobasami_w',1,'3倍の大きさ・逃げない']])CBFOE.push({g:'敵の生き物',name:t||WLDK[k].n,sm:m,img:`img/wild/t_${k}.jpg`,src:{wl:k,num:n,name:t||WLDK[k].n}});
+for(const k in WLDK)if(WLDK[k].atk)WLDK[k].zn={F:'顔',B:'尻',L:'左の殻',R:'右の殻',T:'甲羅',GL:'左の脚',GR:'右の脚'};
+function wldFoe(k,n,q){if(!TC.on||!CB.on)return;if(!q)cbClear();if(!wldReady(k)){if((q=(q||0)+1)<600)setTimeout(()=>wldFoe(k,n,q),30);else toast('相手を用意できませんでした。もう一度選んでください');return;}
+ const L0=TC.loc,[fx,fz]=fwdW(),D=k.endsWith('_w')?65:45;cbClear();HU.tc=[k,n];let x=VEH.x+fx*D,z=VEH.z+fz*D;x=clamp(x,L0.x0+15,L0.x0+TC.LEN-15);z=clamp(z,L0.z0+15,L0.z0+TC.WID-15);if(Math.hypot(x-VEH.x,z-VEH.z)<30){x=L0.x0*2+TC.LEN-x;z=L0.z0*2+TC.WID-z;}wldSpawn(k,'試験場',x,z,[n,n]);for(const O of HU.L){O.h=Math.atan2(VEH.z-O.z,VEH.x-O.x);if(O.K.md!=='amb')O.dg=0;}huPick();if(!CB.opp)CB.opp=HU.L[0];
+ cbLog(`${WLDK[k].n}${n>1?`${n}頭`:''}が現れました。${CB.back?'近づいて襲ってきます':'「襲ってくる」を押すと襲ってきます'}`);cbPanel();}
+{const o=cbSetOpp;cbSetOpp=function(s){if(s&&s.wl)return wldFoe(s.wl,s.num);HU.L=[];HU.tc=null;return o(s);};const c=cbClear;cbClear=function(){HU.L=[];HU.tc=null;return c();};const f=cbFixAll;cbFixAll=function(){for(const O of HU.L)O.dmg={z:{},c:{}};f();if(HU.tc&&!HU.L.some(O=>!O.dead))wldFoe(...HU.tc);};}
+{const h=huStep;huStep=function(O,dt){return O.K.wl?wldStep(O,dt):h(O,dt);};const s=cbStep;cbStep=function(dt){wldGi(dt);wldCar(dt);if(HU.L.some(O=>O.gone)){HU.L=HU.L.filter(O=>!O.gone);if(CB.opp&&CB.opp.gone)huPick();}return s(dt);};}
+Object.assign(HUR,{day:400,gap:[18,42]}); // 生き物がいる土地では、18〜42秒ごとに次が出る（夜は約半分）。1日400群れまで（昼に使い切って夜に出なくなるのを防ぐ、念のための上限。作者が決めた生息地で、見かけるようにする。数が減るのは領域ごとの wldPop）
 // 重さを測る・試すとき用：wldTest('kamaashi',3,30) で目の前に出す
 function wldTest(k,n,d){WILD.D[k]||wldLoad(k);if(!wldReady(k))return false;const[fx,fz]=fwdW();return wldSpawn(k,wldReg(VEH.x,VEH.z),VEH.x+fx*(d||30),VEH.z+fz*(d||30),[n||1,n||1]);}
