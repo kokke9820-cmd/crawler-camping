@@ -4968,11 +4968,14 @@ function courseArrays(){const L0=TC.loc,S=0.8,x0=L0.x0-TC.M,z0=L0.z0-TC.M,NX=Mat
 function courseDraw(WM){if(!BUILDMODE||!TC.loc)return;const L0=TC.loc;if(Math.hypot(VEH.x-(L0.x0+TC.LEN/2),VEH.z-(L0.z0+TC.WID/2))>900)return;
   if(!GM.course||GM.courseK!==TC.kind){const T=courseArrays();GM.course=GM.course||mkMesh();GM.courseK=TC.kind;gl.bindBuffer(gl.ARRAY_BUFFER,GM.course.tri.buf);gl.bufferData(gl.ARRAY_BUFFER,T,gl.STATIC_DRAW);GM.course.tri.count=T.length/STRIDE;}
   drawMesh(GM.course,WM);}
+// すぐ回復（作者の指示 2026-12-26）：自分の車両の傷みと横倒しだけを、その場で元に戻す。相手はそのまま
+function tcHeal(){CFG.dmg={z:{},c:{}};VEH.tip=null;VEH.stuck=null;try{save();}catch(e){}CB.ver=(CB.ver||0)+1;cbLog('自分の車両が回復しました');toast('自分の車両が、すっかり直りました');if(CB.on)cbPanelUpd();}
 function tcPanel(){let el=document.getElementById('tcPanel');if(!TC.on){if(el)el.remove();return;}
   if(!el){el=document.createElement('div');el.id='tcPanel';el.style.cssText='position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:40;background:rgba(28,24,20,0.92);border:1px solid #6a5a40;border-radius:10px;padding:8px 10px;color:#f0e6d2;font-size:14px;max-width:96vw';document.body.appendChild(el);}
   const B=(a,v,on,n)=>`<button data-${a}="${v}" style="margin:2px;padding:7px 10px;border-radius:7px;border:1px solid #7a6a4a;background:${on?'#e8a23a':'#3a3228'};color:${on?'#201810':'#f0e6d2'};font-size:14px;touch-action:manipulation">${n}</button>`;
   el.innerHTML=`<div style="margin-bottom:3px">🏁 歩行の試験場　<b>試験場</b></div>`+Object.entries(TCK).map(([k,n])=>B('tck',k,TC.kind===k,n)).join('')
-    +`<div style="margin:5px 0 3px"><b>動き</b>（押すと自動で動き続けます）</div>`+Object.entries(TCM).map(([k,[n]])=>B('tcm',k,TC.mv===k,n)).join('')+B('tcm','',!TC.mv,'■ 止める')+B('tcx',1,false,'✕ 試験を終える');
+    +`<div style="margin:5px 0 3px"><b>動き</b>（押すと自動で動き続けます）</div>`+Object.entries(TCM).map(([k,[n]])=>B('tcm',k,TC.mv===k,n)).join('')+B('tcm','',!TC.mv,'■ 止める')+B('tcx',1,false,'✕ 試験を終える')+`<button data-tch style="margin:2px;padding:7px 12px;border-radius:7px;border:1px solid #9fd08a;background:#3f7a3a;color:#fff;font-size:14px;font-weight:700;touch-action:manipulation">❤ すぐ回復</button>`;
+  el.querySelector('[data-tch]').onclick=()=>tcHeal();
   el.querySelectorAll('[data-tck]').forEach(b=>b.onclick=()=>{TC.kind=b.dataset.tck;tcStart();});
   el.querySelectorAll('[data-tcm]').forEach(b=>b.onclick=()=>{TC.mv=b.dataset.tcm||null;tcPanel();});
   el.querySelector('[data-tcx]').onclick=()=>tcEnd();}
@@ -5305,22 +5308,23 @@ function dmgFxStep(dt){if(!dt)return;for(const f of DMG.fx){f.life-=dt;if(f.g)f.
   DMG.fx=DMG.fx.filter(f=>f.life>0);}
 
 // ---- 試験場の小窓：相手を選ぶ・撃つ／止める・撃ち返す・狙う所・全部直す ----
+const CBFOE=[]; // 試験場で選べる敵の生き物（js/wild.js が足す）：{g,name,sm,img,src}
 function cbBarsHTML(V,D,title){const C=cbCtrl(V,D,V===cbMe()&&STATS.fire?STATS.fire.bonus:null),sm=cbSpeedMul(V,D),wr=cbWreck(V,D);
   const bar=z=>{const f=cbZf(V,D,z),Q=V.zones[z];const col=f>0.6?'#7ac070':f>0.3?'#e0b040':'#e05a40';
-    return`<div style="display:flex;align-items:center;gap:5px;font-size:12px"><span style="width:4.6em;white-space:nowrap">${V.cr&&V.cr.K.zn[z]||ZN[z]}</span><span style="flex:1;height:7px;background:#3a332a;border-radius:4px;overflow:hidden"><i style="display:block;height:100%;width:${Math.round(f*100)}%;background:${col}"></i></span><span style="width:8.4em;text-align:right;opacity:.85;white-space:nowrap;font-size:12px" title="耐久 ${Math.round(f*Q.hp)}/${Q.hp}・装甲 ${Math.round(Q.mm)}mm（覆う所 ${Math.round(Q.cov*100)}%）">${Math.round(f*100)}%・装甲${Math.round(Q.mm)}mm</span></div>`;};
+    return`<div style="display:flex;align-items:center;gap:5px;font-size:12px"><span style="width:4.6em;white-space:nowrap">${V.cr&&V.cr.K.zn[z]||V.an&&V.K.zn&&V.K.zn[z]||ZN[z]}</span><span style="flex:1;height:7px;background:#3a332a;border-radius:4px;overflow:hidden"><i style="display:block;height:100%;width:${Math.round(f*100)}%;background:${col}"></i></span><span style="width:8.4em;text-align:right;opacity:.85;white-space:nowrap;font-size:12px" title="耐久 ${Math.round(f*Q.hp)}/${Q.hp}・装甲 ${Math.round(Q.mm)}mm（覆う所 ${Math.round(Q.cov*100)}%）">${Math.round(f*100)}%・装甲${Math.round(Q.mm)}mm</span></div>`;};
   const br=V.comps.filter(c=>cbBroken(D,c)).map(c=>c.name);
   return`<div style="margin:4px 0 2px"><b>${title}</b>${wr?' <span style="color:#ff7050">大破</span>':sm<=0?' <span style="color:#ff7050">動けない</span>':sm<0.99?` <span style="color:#e0b040">速さ${Math.round(sm*100)}%</span>`:''}</div>${ZK.map(bar).join('')}
-    <div style="font-size:12px;opacity:.85;margin-top:2px">${V.cr?crLine(V,D):`火器管制席 ${C.seats}・撃てる火器 ${C.list.length}/${C.all}門・席の受け持ち ${C.man.length}門${C.bonus?'・命中の補正+'+C.bonus+'%':''}`}${br.length?'<br><span style="color:#ff9070">壊れた部品：'+br.join('・')+'</span>':''}</div>`;}
+    <div style="font-size:12px;opacity:.85;margin-top:2px">${V.cr?crLine(V,D):V.an?'弱ると動きがにぶります':`火器管制席 ${C.seats}・撃てる火器 ${C.list.length}/${C.all}門・席の受け持ち ${C.man.length}門${C.bonus?'・命中の補正+'+C.bonus+'%':''}`}${br.length?'<br><span style="color:#ff9070">壊れた部品：'+br.join('・')+'</span>':''}</div>`;}
 function cbPanel(){let el=document.getElementById('cbPanel');if(!CB.on||!TC.on){if(el)el.remove();return;}
   if(!el){el=document.createElement('div');el.id='cbPanel';el.style.cssText='position:fixed;left:8px;top:150px;z-index:41;width:min(320px,48vw);max-height:calc(100vh - 400px);overflow:auto;background:rgba(28,24,20,0.92);border:1px solid #6a5a40;border-radius:10px;padding:7px 9px;color:#f0e6d2;font-size:13px;touch-action:manipulation';document.body.appendChild(el);}
   const B=(k,on,n,x)=>`<button data-cb="${k}" style="margin:2px;padding:6px 8px;border-radius:7px;border:1px solid #7a6a4a;background:${on?'#e8a23a':'#3a3228'};color:${on?'#201810':'#f0e6d2'};font-size:13px;touch-action:manipulation" ${x||''}>${n}</button>`;
   const O=CB.opp;
   el.innerHTML=`<div style="display:flex;align-items:center"><b style="flex:1">⚔ 射撃の試験</b>${B('min',CB.min,CB.min?'▸ 広げる':'▾ 小さく')}${B('x',false,'✕')}</div>
     <div>${B('pick',!O,O?'相手を替える':'相手を選ぶ')}${O?B('rm',false,'相手を下げる'):''}</div>
-    <div>${B('fire',CB.fire,CB.fire?'■ 撃つのを止める':'▶ 撃つ',O?'':'disabled')}${B('back',CB.back,O&&O.cr?(CB.back?'襲ってくる：する':'襲ってくる：しない'):CB.back?'撃ち返す：する':'撃ち返す：しない')}</div>
+    <div>${B('fire',CB.fire,CB.fire?'■ 撃つのを止める':'▶ 撃つ',O?'':'disabled')}${B('back',CB.back,O&&(O.cr||O.an)?(CB.back?'襲ってくる：する':'襲ってくる：しない'):CB.back?'撃ち返す：する':'撃ち返す：しない')}</div>
     <div>${B('dodge',CB.dodge,CB.dodge?'🌀 かわす：自動で動く':'かわす：しない（下の「動き」で動かす）')}</div>
-    <div style="margin-top:2px">狙う所 ${B('aim:auto',CB.aim==='auto','おまかせ')}${B('aim:gear',CB.aim==='gear',O&&O.cr?'脚':'足回り')}${B('aim:weap',CB.aim==='weap',O&&O.cr?'ハサミ':'武装')}</div>
-    <div>${B('fix',false,'🔧 全部直す')}</div><div id="cbStat" style="${CB.min?'display:none':''}"></div>`;
+    <div style="margin-top:2px">狙う所 ${B('aim:auto',CB.aim==='auto','おまかせ')}${B('aim:gear',CB.aim==='gear',O&&(O.cr||O.an)?'脚':'足回り')}${B('aim:weap',CB.aim==='weap',O&&(O.cr||O.an)?'ハサミ':'武装')}</div>
+    <div>${B('fix',false,'🔧 自分も相手も直す')}</div><div id="cbStat" style="${CB.min?'display:none':''}"></div>`;
   el.querySelectorAll('[data-cb]').forEach(b=>b.onclick=()=>{const k=b.dataset.cb;
     if(k==='x'){CB.on=false;cbClear();cbPanel();tcPanel();return;}if(k==='min'){CB.min=!CB.min;cbPanel();return;}
     if(k==='pick'){cbPick();return;}if(k==='rm'){cbClear();cbPanel();return;}
@@ -5338,13 +5342,13 @@ async function cbPick(){let ov=document.getElementById('cbPick');if(ov)ov.remove
   const box=document.createElement('div');box.style.cssText='background:#241e18;border:1px solid #6a5a40;border-radius:12px;padding:10px;color:#f0e6d2;width:min(560px,94vw);max-height:84vh;overflow:auto';ov.appendChild(box);
   box.innerHTML='<div style="display:flex"><b style="flex:1;font-size:15px">⚔ 相手を選ぶ</b><button data-c="x" style="min-width:40px;min-height:40px">✕</button></div><div class="note" style="opacity:.8;font-size:13px;margin:4px 0">敵の生き物・見本の車両・車庫・受け渡しフォルダから選べます。相手の車両が撃ち返すには、武装と火器管制席が要ります。</div><div id="cbPickL">読み込み中…</div>';
   box.querySelector('[data-c="x"]').onclick=()=>ov.remove();ov.onclick=e=>{if(e.target===ov)ov.remove();};
-  const L_=[];for(const [k,v] of Object.entries(CRK))L_.push({g:'敵の生き物',name:v.n,sm:v.sm,img:v.img,src:{data:CRD[k],name:v.n,cr:k}});
+  const L_=[];for(const [k,v] of Object.entries(CRK))L_.push({g:'敵の生き物',name:v.n,sm:v.sm,img:v.img,src:{data:CRD[k],name:v.n,cr:k}});L_.push(...CBFOE);
   for(const [k,v] of Object.entries(SAMPLEV))if(!CRK[k])L_.push({g:'見本の車両',name:v.n,sm:v.sm,src:{sample:k,name:v.n}});
   for(const v of garageList())if(v.data)L_.push({g:'車庫',name:v.name,img:v.img,sm:(()=>{try{return vehSummary(JSON.parse(v.data));}catch(e){return'';}})(),src:{data:v.data,name:v.name}});
   try{const a=await shAll();const fs=a.filter(x=>x.kind==='f');for(const v of a)if(v.kind==='v'&&v.data){const f=fs.find(x=>x.id===v.folder);L_.push({g:'受け渡し'+(f?'「'+f.name+'」':''),name:v.name,img:v.img,sm:SHFROM[v.from]||'',src:{data:v.data,name:v.name}});}}catch(e){}
   const el=box.querySelector('#cbPickL');let h='',g0='';L_.forEach((x,n)=>{if(x.g!==g0){g0=x.g;h+=`<div style="margin:8px 0 3px;font-weight:700">${x.g.replace(/</g,'&lt;')}</div>`;}
     h+=`<button data-n="${n}" style="display:inline-flex;flex-direction:column;align-items:center;width:156px;margin:3px;padding:5px;white-space:normal;border-radius:8px;border:1px solid #6a5a40;background:#3a3228;color:#f0e6d2;vertical-align:top">${x.img?`<img src="${x.img}" style="width:136px;height:85px;object-fit:cover;border-radius:5px">`:'<div style="width:136px;height:85px;display:flex;align-items:center;justify-content:center;opacity:.6;font-size:12px">絵なし</div>'}<span style="font-size:13px;margin-top:3px">${x.name.replace(/</g,'&lt;')}</span><small style="opacity:.7;font-size:12px">${(x.sm||'').replace(/</g,'&lt;')}</small></button>`;});
-  el.innerHTML=h||'車両がありません';el.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{const x=L_[+b.dataset.n];ov.remove();toast(x.src.cr?'相手を用意しています…':'相手の車両を組み立てています…');setTimeout(()=>cbSetOpp(x.src),30);});}
+  el.innerHTML=h||'車両がありません';el.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{const x=L_[+b.dataset.n];ov.remove();toast(x.src.cr||x.src.wl?'相手を用意しています…':'相手の車両を組み立てています…');setTimeout(()=>cbSetOpp(x.src),30);});}
 function isWpnS(s){return !!(s&&typeof s.e==='string'&&s.e.startsWith('wpn_')&&EDGET[s.e]);}
 function xfPartM(p,M){for(const f of p.faces||[]){f.v=f.v.map(q=>m4pt(M,q));if(f.fc)f.fc=m4pt(M,f.fc);if(f.n){f.n=norm(m4dir(M,f.n));f.s=shadeOf(f.n);}}
   if(p.cx!=null){const m=m4pt(M,[p.cx,p.cy,p.cz]);p.cx=m[0];p.cy=m[1];p.cz=m[2];}
