@@ -1,7 +1,7 @@
 'use strict';
 /* タイトル画面と、ゲームの部品の読み込み（いちばん先に動く。ほかのファイルの物は使わない）
    ・タイトルの間は、ゲームの部品を動かさない（通信で取り寄せておくだけ）。だから重い処理で止まることがない
-   ・ボタンを押したら、index.html の <template id="gameFiles"> の並びの順に、部品を1つずつ読む。間に画面を描く時間をはさむ
+   ・ボタンを押したら、index.html の <template id="gameFiles"> の並びの順に、部品を1つずつ読む。0.05秒ごとに画面を描く時間をはさむ
    ・動く飾り（絵・砂ぼこり・棒）は transform と opacity だけで動かす。重い処理の間も、画面を描く側だけで動き続ける */
 const GAMELOAD={after:[],done:false};window.GAMELOAD=GAMELOAD;
 window.GAMEREADY=new Promise(r=>GAMELOAD.ok=r); // 遊べるようになったら終わる（点検の道具が待つ）
@@ -37,9 +37,9 @@ const TFONTUSE=0;
     glInit();await raf();ldInit();await raf();}
   let going=false;
   async function run(){if(going)return;going=true;hurry=true;T.classList.add('go');$('tMenu').inert=true;$('tAsk').hidden=true;if(!T.querySelector('.pk'))$('tMenu').hidden=true;bar(.02,'荷物を積み込んでいます');await raf();await raf();prefetch();
-    try{const at=FILES.findIndex(f=>f.includes('js/start.js'));
+    let drew=performance.now();try{const at=FILES.findIndex(f=>f.includes('js/start.js'));
       for(let i=0;i<FILES.length;i++){if(i===at){await shaders();bar(.87,'車両を組み立てています');await raf();await raf();}
-        await load(FILES[i]);bar(i<at?.02+.58*(i+1)/at:.88+.08*(i-at+1)/(FILES.length-at));await raf();}
+        await load(FILES[i]);bar(i<at?.02+.58*(i+1)/at:.88+.08*(i-at+1)/(FILES.length-at));if(performance.now()-drew>50){await raf();drew=performance.now();}} // 小さい部品は続けて読み、0.05秒たつごとに1回だけ画面を描く（1つずつ待つと、250個で数秒のむだになる）
       while(glBusy())await wait(40); // 工房の部屋の分（js/bay.js）
       glBgGo(); // 人と風景の分は、ここから裏で準備する。先に頼むと、上の物が後回しになって始まるのが遅れる
       GAMELOAD.done=true;for(const f of GAMELOAD.after.splice(0))try{f();}catch(e){console.error(e);}
