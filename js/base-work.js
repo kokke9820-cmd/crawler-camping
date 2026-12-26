@@ -44,7 +44,7 @@ const bwSites=b=>baSites(b.x,b.z).filter(s=>!RES[s.res].liquid&&!RES[s.res].rad&
 function bwWell(b){const k=b.x+','+b.z;if(BW.Q.has(k))return BW.Q.get(k);let r=null;const W=baSites(b.x,b.z).filter(s=>s.res==='water').map(s=>({s,k:wKind(s)})).filter(o=>o.k!=='salt');r=W.find(o=>o.k==='water')||null;
   if(!r)for(let d=100;d<=BA.R&&!r;d+=100)for(let i=0;i<32;i++){const a=i*Math.PI/16;if(chkWater(b.x+Math.cos(a)*d,b.z+Math.sin(a)*d)){r={k:'lake'};break;}}
   r=r||W[0]||null;BW.Q.set(k,r);return r;}
-const bwEff=(c,j)=>.6+.2*skillLv(c,j);
+let bwEff=(c,j)=>.6+.2*skillLv(c,j);
 const bwNeed=b=>({food:(b.C||[]).length,drink:(b.C||[]).length*DRINK_DAY});// 1日に食べる数・飲む量
 const bwEat=b=>BW.FOOD.reduce((a,k)=>a+bwHas(b,k),0);
 // その仕事ができないときの理由（始める前と、止まっているとき）
