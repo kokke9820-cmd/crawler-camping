@@ -1509,7 +1509,8 @@ function bkClipPart(p){if(!ROOMBOX.length)return;const F=[];let cut=false;
     for(const P of ps){const fc=[0,0,0];P.forEach(v=>{fc[0]+=v[0]/P.length;fc[1]+=v[1]/P.length;fc[2]+=v[2]/P.length;});F.push(Object.assign({},f,{v:P,fc}));}}
   if(cut){p.faces=F;}}
 // 画面の点からの光線
-function bkRay(sx,sy){setupCam();const dx=(sx-CW/2+SCX)/focal,dy=-(sy-CH/2)/focal;return[eye.slice(),norm([FW[0]+RT[0]*dx+UP[0]*dy,FW[1]+RT[1]*dx+UP[1]*dy,FW[2]+RT[2]*dx+UP[2]*dy])];}
+// 画面の点から車両の中へ入る線。脚の車両は、止まると車体が下がる（VT.bob）。描く物と同じだけ、線もずらす（作者の指示 2026-12-26「どこを触っても操作できるように」）
+function bkRay(sx,sy){setupCam();const dx=(sx-CW/2+SCX)/focal,dy=-(sy-CH/2)/focal;return[[eye[0],eye[1]-(DRIVE.on?0:VT.bob||0),eye[2]],norm([FW[0]+RT[0]*dx+UP[0]*dy,FW[1]+RT[1]*dx+UP[1]*dy,FW[2]+RT[2]*dx+UP[2]*dy])];}
 function bkHit(sx,sy){const [O,D]=bkRay(sx,sy);const parts=VS.base.concat(VS.hpx||[],VS_BK);for(const g of VS.lv)parts.push(...g.nw,...g.wf,...g.pf);return rayHit(parts,O,D);}
 function bkPick(sx,sy){const [O,D]=bkRay(sx,sy);let best=null;for(const p of VS_BK){const h=rayHit([p],O,D);if(h&&(!best||h.t<best.t)){best=h;best.k=p.bk;}}return best;}
 const r3=x=>Math.round(x*1000)/1000;
@@ -3208,17 +3209,17 @@ const rayBox=(b,O,D)=>{let t0=0,t1=1e9;for(let a=0;a<3;a++){if(Math.abs(D[a])<1e
 // 動く部分の行列の逆へ、線を移す（長さの比はそのままなので、距離はそのまま比べられる）
 function rayInv(M,O,D){const a=M[0],b=M[4],c=M[8],d=M[1],e=M[5],f=M[9],g=M[2],h=M[6],i=M[10],A=e*i-f*h,B=f*g-d*i,C=d*h-e*g,k=1/(a*A+b*B+c*C),I=[A,c*h-b*i,b*f-c*e,B,a*i-c*g,c*d-a*f,C,b*g-a*h,a*e-b*d],m=v=>[0,3,6].map(q=>(I[q]*v[0]+I[q+1]*v[1]+I[q+2]*v[2])*k);return[m([O[0]-M[12],O[1]-M[13],O[2]-M[14]]),m(D)];}
 function itemGeoT(o,O,D){const G=ITG.get(o.id);let bt=1e9;const hit=(A,H,O,D)=>{if(!H.b)H.b=fpBox(A)||[0,0,0,0,0,0];if(!rayBox(H.b,O,D))return;const h=rayHit(A,O,D);if(h&&h.t<bt)bt=h.t;};if(G&&G.a.length)hit(G.a,G,O,D);return bt;}
-pickItemRay=function(sx,sy){setupCam();const dx=(sx-CW/2+SCX)/focal,dy=-(sy-CH/2)/focal;const d=norm([FW[0]+RT[0]*dx+UP[0]*dy,FW[1]+RT[1]*dx+UP[1]*dy,FW[2]+RT[2]*dx+UP[2]*dy]);
+pickItemRay=function(sx,sy){setupCam();const ey=[eye[0],eye[1]-(DRIVE.on?0:VT.bob||0),eye[2]];const dx=(sx-CW/2+SCX)/focal,dy=-(sy-CH/2)/focal;const d=norm([FW[0]+RT[0]*dx+UP[0]*dy,FW[1]+RT[1]*dx+UP[1]*dy,FW[2]+RT[2]*dx+UP[2]*dy]);
   // 形のある物は、見えている形だけで選ぶ。置いたマスの箱は使わない（作者の指示 2026-12-26「実際にどこにあるかではなく、見た目で今ある場所にタップして選択する」）。箱で選ぶのは、描く形のない物だけ
   const shp=new Set((VS&&VS.rot||[]).filter(e=>e.parts&&e.parts.length).map(e=>e.id));
   let best=null,bt=1e9,far=1e9;for(const o of items){if(mode==='in'&&o.lv>curLv||shp.has(o.id)||((ITG.get(o.id)||{}).a||[]).length)continue;const [fw,fd]=fp(o),X=ITEMS[o.t]&&ITEMS[o.t].cockpit?{ox:0,oy:0,oz:0,sc:1}:itemXf(o);const x0=o.i-L/2,z0=o.j-W/2,y0=lvY(o.lv),c=[x0+fw/2,y0,z0+fd/2],dd=[X.ox,X.oy,X.oz];
     const lo=xfPt([x0,y0,z0],c,X.sc,dd),hi=xfPt([x0+fw,y0+itemHeight(o),z0+fd],c,X.sc,dd);
-    let t0=0,t1=1e9,ok=true;for(let a=0;a<3;a++){if(Math.abs(d[a])<1e-9){if(eye[a]<lo[a]||eye[a]>hi[a]){ok=false;break;}continue;}let ta=(lo[a]-eye[a])/d[a],tb=(hi[a]-eye[a])/d[a];if(ta>tb)[ta,tb]=[tb,ta];t0=Math.max(t0,ta);t1=Math.min(t1,tb);if(t0>t1){ok=false;break;}}
+    let t0=0,t1=1e9,ok=true;for(let a=0;a<3;a++){if(Math.abs(d[a])<1e-9){if(ey[a]<lo[a]||ey[a]>hi[a]){ok=false;break;}continue;}let ta=(lo[a]-ey[a])/d[a],tb=(hi[a]-ey[a])/d[a];if(ta>tb)[ta,tb]=[tb,ta];t0=Math.max(t0,ta);t1=Math.min(t1,tb);if(t0>t1){ok=false;break;}}
     if(ok&&t0<bt){bt=t0;far=t1;best=o;}}
   bt=best?far:1e9;   // 箱にだけ当たったときは、箱の向こう側までの距離にする（箱の中に見えているほかの物を先に選べるように）
   // 見えている形に当たれば、そちらを選ぶ（当たらなければ、今までどおりだいたいの箱で選ぶ）
-  {let g=null,gt=1e9;const D=d,by=new Map(items.map(o=>[o.id,o]));for(const o of items){if(mode==='in'&&o.lv>curLv)continue;const t=itemGeoT(o,eye,D);if(t<gt){gt=t;g=o;}}
-    for(const e of VS&&VS.rot||[]){const o=by.get(e.id);if(!o||!e.parts||mode==='in'&&o.lv>curLv)continue;const [O2,D2]=rayInv(rotMat(e),eye,D);if(!e.pb)e.pb=fpBox(e.parts)||[0,0,0,0,0,0];if(!rayBox(e.pb,O2,D2))continue;const h=rayHit(e.parts,O2,D2);if(h&&h.t<gt){gt=h.t;g=o;}}
+  {let g=null,gt=1e9;const D=d,by=new Map(items.map(o=>[o.id,o]));for(const o of items){if(mode==='in'&&o.lv>curLv)continue;const t=itemGeoT(o,ey,D);if(t<gt){gt=t;g=o;}}
+    for(const e of VS&&VS.rot||[]){const o=by.get(e.id);if(!o||!e.parts||mode==='in'&&o.lv>curLv)continue;const [O2,D2]=rayInv(rotMat(e),ey,D);if(!e.pb)e.pb=fpBox(e.parts)||[0,0,0,0,0,0];if(!rayBox(e.pb,O2,D2))continue;const h=rayHit(e.parts,O2,D2);if(h&&h.t<gt){gt=h.t;g=o;}}
     if(g){best=g;bt=gt;}}
   PIRT=bt;return best;};
 // 今いる階の物を、見えている形で選ぶ。ちょうど当たらないときは、指の太さの分（14ドットまで）まわりを探す
@@ -3646,7 +3647,7 @@ const ptrs=new Map();let drag=null,pinch=null,grab=null,paint=null,boxs=null;
 function pickFloor(sx,sy){
   setupCam();const dx=(sx-CW/2+SCX)/focal,dy=-(sy-CH/2)/focal;
   const d=norm([FW[0]+RT[0]*dx+UP[0]*dy,FW[1]+RT[1]*dx+UP[1]*dy,FW[2]+RT[2]*dx+UP[2]*dy]);
-  if(Math.abs(d[1])<1e-4)return null;const t=(lvY(curLv)-eye[1])/d[1];if(t<0)return null;return[eye[0]+d[0]*t+L/2,eye[2]+d[2]*t+W/2];
+  if(Math.abs(d[1])<1e-4)return null;const t=(lvY(curLv)+(DRIVE.on?0:VT.bob||0)-eye[1])/d[1];if(t<0)return null;return[eye[0]+d[0]*t+L/2,eye[2]+d[2]*t+W/2];
 }
 function pickTile(sx,sy){const g=pickFloor(sx,sy);if(!g)return null;const i=Math.floor(g[0]),j=Math.floor(g[1]);if(!inB(i,j))return null;return[i,j];}
 const clampTile=g=>[clamp(Math.floor(g[0]),0,L-1),clamp(Math.floor(g[1]),0,W-1)];
@@ -4087,11 +4088,11 @@ function cargoFill(k,i0,i1,j0,j1){const d=ITEMS[cargoSz];const r=(i1-i0)>=(j1-j0
 
 // 車台の形：1階の床の高さで、車体の外も含めてマスを拾う（広げられる範囲まで）
 function pickHullTile(sx,sy){setupCam();const dx=(sx-CW/2+SCX)/focal,dy=-(sy-CH/2)/focal;
-  const d=norm([FW[0]+RT[0]*dx+UP[0]*dy,FW[1]+RT[1]*dx+UP[1]*dy,FW[2]+RT[2]*dx+UP[2]*dy]);if(Math.abs(d[1])<1e-4)return null;const t=(FY-eye[1])/d[1];if(t<0)return null;
+  const d=norm([FW[0]+RT[0]*dx+UP[0]*dy,FW[1]+RT[1]*dx+UP[1]*dy,FW[2]+RT[2]*dx+UP[2]*dy]);if(Math.abs(d[1])<1e-4)return null;const t=(FY+(DRIVE.on?0:VT.bob||0)-eye[1])/d[1];if(t<0)return null;
   const i=Math.floor(eye[0]+d[0]*t+L/2),j=Math.floor(eye[2]+d[2]*t+W/2);return[clamp(i,-(40-L),L-1+(40-L)),clamp(j,-(16-W),W-1+(16-W))];}
 // デッキ：その階の床の高さで、マス目の外も含めて拾う
 function pickDeckTile(sx,sy,k){setupCam();const dx=(sx-CW/2+SCX)/focal,dy=-(sy-CH/2)/focal;
-  const d=norm([FW[0]+RT[0]*dx+UP[0]*dy,FW[1]+RT[1]*dx+UP[1]*dy,FW[2]+RT[2]*dx+UP[2]*dy]);if(Math.abs(d[1])<1e-4)return null;const t=(lvY(k)-eye[1])/d[1];if(t<0)return null;
+  const d=norm([FW[0]+RT[0]*dx+UP[0]*dy,FW[1]+RT[1]*dx+UP[1]*dy,FW[2]+RT[2]*dx+UP[2]*dy]);if(Math.abs(d[1])<1e-4)return null;const t=(lvY(k)+(DRIVE.on?0:VT.bob||0)-eye[1])/d[1];if(t<0)return null;
   const i=Math.floor(eye[0]+d[0]*t+L/2),j=Math.floor(eye[2]+d[2]*t+W/2);return[clamp(i,-(40-L),L-1+(40-L)),clamp(j,-(16-W),W-1+(16-W))];}
 // 囲んだ四角を車台に足す（外へ広げる）／削る（空いた外周は詰める）
 function hullEdit(i0,i1,j0,j1,v){
