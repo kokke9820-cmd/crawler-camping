@@ -223,7 +223,7 @@ function ldCast(v,tgt,cas){const P=LAND.PD,u=P.u,top=cas==='top',g0=LAND.G[0].li
   gl.uniform3fv(u.uC,v.C);const R=cas===1?1500:330,dr=(m,X)=>{if(!m||!m.tri.count)return;gl.uniformMatrix4fv(u.uModel,false,X||MODEL_ID);gl.bindVertexArray(m.tri.vao);if(m.rg&&!X)m.rs=rgDraw(m,v.m,v.C,1);else gl.drawArrays(gl.TRIANGLES,0,m.tri.count);};
   if(landTC()){dr(GM.rocks);dr(GM.marks);}else{for(const c of RCM.values())if(c.d<R)dr(c.m);}if(!landTC()) for(const o of marksAll())if(o._m&&Math.hypot(o.x-VEH.x,o.z-VEH.z)<R+o.ext+200)dr(o._m);
   if(!landTC()){for(const o of marksAll())if(o.t&&Math.hypot(o.x-VEH.x,o.z-VEH.z)<R+o.ext){const m=RKM.get(o.k);if(!m||m.st!==3)continue;const S=M4.id();S[0]=S[5]=S[10]=o.sc;const X=M4.mul(M4.mul(M4.tr(o.x,o.gy,o.z),M4.ry(-o.th)),S);for(const g of m.ms)dr(g,X);}
-    (MAP.draws||MAP.cities).forEach((c,n)=>{const m=GM.city&&GM.city[n];if(m&&Math.hypot(c.x-VEH.x,c.z-VEH.z)<c.r*1.6+R)dr(m);});
+    (MAP.draws||MAP.cities).forEach((c,n)=>{const m=GM.city&&GM.city[n];if(m&&Math.hypot(c.x-VEH.x,c.z-VEH.z)<c.r*1.6+R){dr(m);if(m.dt&&cas!==1)dr(m.dt);}});
     if(GM.site)for(const[id,m]of GM.site){const s=MAP.sites[id];if(Math.hypot(s.x-VEH.x,s.z-VEH.z)<s.r+R)dr(m);}hsShadow(v,cas,R);gl.useProgram(P.p);/* 家の影は別の描き方を使うので戻す（戻さないと、標識の影が出ない） */signsCast(dr,R);rvCast(dr,R);}
   gl.bindVertexArray(null);gl.enable(gl.BLEND);gl.polygonOffset(1,1);gl.bindFramebuffer(gl.FRAMEBUFFER,null);}
 // 車両の影：車両を原点にした向きのまま描く。向きや日の角度が変わったときだけ描き直す
