@@ -1959,7 +1959,7 @@ function jawSmooth(B,P){const J=jawReg(B),{mu,r}=jawTab(B),n=J.L.length,E=1/2000
   if(!it)tot=c;if(!c)break;for(let q=0;q<D.length;q+=4){const i=D[q];P[i]-=D[q+1];P[i+1]-=D[q+2];P[i+2]-=D[q+3];}}
  return tot;}
 
-/* 顔の下半分の土台。お手本10人の寸法（ひとみの間を1とする）：目からあご先 約1.5（前の土台は約1.75）、口の高さの顔の幅 女1.35・男1.7（前は1.57・1.75）、ほおの幅 1.9（前は2.2）。
+/* 顔の下半分の土台。決めた寸法（ひとみの間を1とする）：目からあご先 約1.5（前の土台は約1.75）、口の高さの顔の幅 女1.35・男1.7（前は1.57・1.75）、ほおの幅 1.9（前は2.2）。
    あごの崩れ止めを通った形に、最後に1枚のなめらかな変形をかける。折れ目が増えず、崩れ止めにも引き戻されない */
 const LFY=[8.40,7.60,7.25,7.05,6.85,6.70,6.55,6.42,6.20,5.85];
 const lfT=(T,y)=>{if(y>=LFY[0])return T[0];for(let i=1;i<LFY.length;i++)if(y>=LFY[i])return mix(T[i-1],T[i],ss(LFY[i-1],LFY[i],y));return T[T.length-1];};
@@ -2106,7 +2106,7 @@ function unfold(B,P){unfold.n=0;if(UFOFF)return;const C=B.can1,n=C.length/3,Q=B.
   const L=[...W];for(let t=0;t<14;t++){const X=L.map(([i,w])=>{let x=0,y=0,z=0;const N=nb[i];for(const j of N){x+=P[j*3];y+=P[j*3+1];z+=P[j*3+2];}const k=N.length;return[x/k,y/k,z/k];});L.forEach(([i,w],m)=>{const q=i*3,g=w*.6;for(let c=0;c<3;c++)P[q+c]+=(X[m][c]-P[q+c])*g;});}}
  unfold.n=tot;}
 
-/* モンハンストーリーズ3の描き方を手本にした、試しの塗り：影は2段階、鼻の影なし、あごと首の境に線、まぶたの影と瞳の光 */
+/* 輪郭と段のある影の塗り：影は2段階、鼻の影なし、あごと首の境に線、まぶたの影と瞳の光 */
 const G_TOON=`
 float tt(float x,float s){return smoothstep(-s,s,x);}
 vec3 tc(vec3 c){float y=dot(c,vec3(.3,.59,.11));c=max(mix(vec3(y),c,1.06),0.);c=c*1.02/(1.+c*.10);return pow(clamp(c,0.,1.),vec3(1./2.2));}
@@ -2456,7 +2456,7 @@ class Person{
  draw(w,h){const S=this.S,gl=S.gl,p=kageP(this.p),v0=S.view,LENS=2.4,v=Object.assign({},v0,{dist:v0.dist*LENS,fov:2*Math.atan(Math.tan(v0.fov/2)/LENS)}),e=this.G.eye[0].c,c=[0,e[1]-.42+v.ty,.45];S.size(w,h);
   const cy=Math.cos(v.yaw),sy=Math.sin(v.yaw),cp=Math.cos(v.pitch),sp=Math.sin(v.pitch),E=[c[0]+v.dist*sy*cp,c[1]+v.dist*sp,c[2]+v.dist*cy*cp],asp=w/h,PO=window.POSED&&this.B.full?window.POSED(this,c,E,v):null,V=PO?M4.mul(M4.look(E,c,[0,1,0]),PO.M):M4.look(E,c,[0,1,0]),fb=this.B.full,PJ=M4.persp(v.fov,asp,Math.max(2,v.dist-(fb?9:6)),v.dist+(fb?12:9)),VP=window.GV?GV.vp:M4.mul(PJ,V);if(window.GV){for(let i=0;i<3;i++)E[i]=GV.eye[i];v.dist=GV.dist;}
   if(PO){window.PVP=VP;window.PPT=PO.pt;window.PCA={E:[...E],c:[...c],fov:v.fov};}
-  // 光は見る向きに付いてくる割合を持たせる（手本と同じく、いつも斜め上から）
+  // 光は見る向きに付いてくる割合を持たせる（いつも斜め上から）
   const lt=Object.assign({},mixL(LIGHTS[0],mixL(LIGHTS[1],LIGHTS[2],p.male),p.ideal),window.GV?{b0:GV.bg,b1:GV.bg}:{}),ry=(a,b)=>{const y=a+v.yaw*(lt.fol==null?.6:lt.fol);return[Math.sin(y)*Math.cos(b),Math.sin(b),Math.cos(y)*Math.cos(b)];},key=window.GV?GV.key:ry(lt.k[0]+p.litX*1.3,lt.k[1]+p.litY*.6),oz=fb?Math.min(10.5,v.dist*Math.tan(v.fov/2)*.42+3.2):v.dist*Math.tan(v.fov/2)*Math.max(1,asp)*.35+2.6,LV=M4.look(V3.mad(c,key,fb?20:10),V3.add(c,[0,-.1,0]),[0,1,0]),LP0=M4.mul(fb?M4.ortho(oz,oz,4,36):M4.ortho(oz,oz,3,18),LV),LP=PO?M4.mul(LP0,PO.M):LP0,hd=PO?PO.dir:x=>x;
   S.com={uW0:Math.max(0,v.dist-5),uB:PO?PO.U:SK.ID,uVP:VP,uEye:PO?PO.pt(E):E,uLVP:LP,uSh:S.sh,uAO:S.a1,uKey:hd(key),uKeyC:lt.kc.map(x=>x*(1+.55*p.litC)),uAmb:1-.62*p.litC,uKg:p.kage||0,uKe:(p.kage||0)+(p.kageE||0),uKy:mix(.35,1,ss(18,40,p.age)),uFill:hd(ry(lt.f[0],lt.f[1])),uFillC:lt.fc.map(x=>x*(1-.75*p.litC)),uRim:hd(ry(lt.r[0],lt.r[1])),uRimC:lt.rc,uRes:[w,h],uExp:lt.ex,uNT:S.nT,uHairC:hexL(p.hairC),uBg0:lt.b0,uBg1:lt.b1};
   gl.enable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);
