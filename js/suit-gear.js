@@ -38,7 +38,7 @@ const suSum=k=>SUJ.P.reduce((a,p)=>a+(p.s?suP(p.s)[k]:0),0),suBestS=P=>Math.max(
 function suJob(){if(!DRIVE.on||BUILDMODE||TC.on||CB.on||CITYUI.open||typeof TOUR!=='undefined'&&TOUR.on||Math.abs(VEH.v||0)>.5||FA.on)return null;if(SUJ)return SUJ.k==='mine'&&omkState()?null:/* 鉱脈の印が、同じ作業を出している */{k:SUJ.k,on:1,ok:1};
   let C=crew.map(c=>({c,s:suOf(c)})).filter(p=>p.s);if(cityAt(VEH.x,VEH.z))return null;const z=suZone(VEH.x,VEH.z),s=SITE.cur,m=Math.max(L,W)/2;let k='',O=null,why='';
   for(const q of HU.L){if(q.K.gi)continue;const d=Math.hypot(q.x-VEH.x,q.z-VEH.z);if(q.dead?d>m+14&&d<PX.suitX.far&&!k:q.K.atk&&!(q.dg>.3)&&d<PX.suitX.far){O=q;k=q.dead?'haul':'hunt';if(k==='hunt')break;}}
-  if(k==='haul'){const P=owPick('haul');if(huFull(O))why='満杯';else if(!P.length)why='外へ出られる人がいません';return{k,O,s,P,on:0,ok:!why,why};}if(!C.length)return null;
+  if(k==='haul'){const P=owPick('haul');if(!P.length)why='外へ出られる人がいません';return{k,O,s,P,on:0,ok:!why,why};}if(!C.length)return null;
   if(!k&&s){const st=siteSt(s);if(st.rem<.05||s.kind!=='ruin'&&s.kind!=='wreck')return null;k='look';}
   if(!k){const a=SUG.sc;if(a&&Math.hypot(a[0]-VEH.x,a[1]-VEH.z)<250)return null;k='scout';}
   const P=C.filter(p=>suE(p.s)>=.5&&(k!=='hunt'||oaOf(p.c))&&p.c.health>=PX.suitX.back&&(!z||suP(p.s).c>=z));
@@ -56,7 +56,7 @@ function suGo(q){if(SUJ||!q.P.length)return;const c=Math.cos(VEH.h),n=Math.sin(V
   for(const p of SUJ.P){release(p.c);p.c.path=[];p.c.final=null;p.c.after=null;p.c.timer=1e9;p.c.label='外で'+SUJN[q.k];}suLoads();}
 const suLoads=()=>{for(const p of SUJ.P)if(p.s)suLoad(p.s.k);};
 function suEnd(){if(!SUJ)return;const P=SUJ.P;owStop();SUJ=null;for(const p of P){p.c.pose='stand';p.c.timer=0;p.c.label='…';}suSave();crewSave();}
-function suPress(){const q=suJob();if(!q)return;if(q.on){owBack('外の人が、車両へ戻ります');return;}if(!q.ok){toast(q.why==='満杯'?'積む場所がいっぱいです。街で売るか、入れ物を増やしましょう':q.why);return;}suGo(q);}
+function suPress(){const q=suJob();if(!q)return;if(q.on){owBack('外の人が、車両へ戻ります');return;}if(!q.ok){toast(q.why);return;}if(q.k==='haul'){ltOpen({O:q.O});return;}/* 取る物と量を選んでから（js/loot-ui.js） */suGo(q);}
 // 結果
 const suGive=(ys,t)=>{const G=[];let n=0;for(const k in ys){const a=Math.min(t*ys[k],Math.max(0,capLeft(k)));if(a>=.001){INV[k]=(INV[k]||0)+a;n+=a;G.push(`${RES[k].name} ${a<1?Math.round(a*1000)+'kg':Math.round(a*10)/10+'t'}`);}}return[G,n];};
 function suDone(){const J=SUJ,s=J.s;J.st='back';
@@ -74,7 +74,7 @@ function suStep(h,dt){const J=SUJ;if(!J||dt<=0)return;if(owMoved())return;owKeep
   if(J.P.every(p=>p.s&&suE(p.s)<=0||p.out)){owBack(J.P.every(p=>p.out)?'':'スーツの電気が残り少ないので、戻ります');return;}
   J.on=there>0;if(J.k==='mine'||J.k==='water')return;/* 量は siteTick（下の包み）で進む */
   if(J.k==='look'||J.k==='scout'){if(J.h>=J.need)suDone();return;}
-  if(O.dead){if(J.k==='hunt')J.k='haul';if(!J.lt&&there){J.lt=1;if(huNear()===O&&!huFull(O))HU.go=HUR.hours;else{J.st='back';toast('入れ物がいっぱいで、回収できませんでした');}}else if(J.lt&&!(HU.go>0))J.st='back';return;}}
+  if(O.dead){if(J.k==='hunt'){J.k='haul';J.wait=1;}if(J.wait){/* 倒したら、取る物を選ぶ画面を出し、決まるまでそばで待つ。ほかに襲う生き物がいれば、いなくなってから */if(!J.ask&&there&&!HU.L.some(q=>!q.dead&&q.md==='hunt'&&!q.K.gi)){J.ask=1;ltOpen({O});}return;}if(!J.lt&&there){J.lt=1;if(huNear()===O&&!huFull(O))HU.go=HUR.hours;else{J.st='back';toast('入れ物がいっぱいで、回収できませんでした');}}else if(J.lt&&!(HU.go>0))J.st='back';return;}}
 {const _s=siteTick;siteTick=function(h,dt){const go=!BUILDMODE&&!TC.on,r=go?owTick(_s,h,dt):_s.apply(this,arguments);if(go&&h>0){suStep(h,dt);suDanger(h);if((SUG.sv+=h)>2){SUG.sv=0;if(suD())suSave();}}return r;};}
 {const _o=openCity;openCity=function(){suEnd();const D=suD();if(D)for(const s of D.L)s.e=null;return _o.apply(this,arguments);};const _s=stopDrive;stopDrive=function(){suEnd();return _s.apply(this,arguments);};}
 /* ---- 外の人を描く ---- */
