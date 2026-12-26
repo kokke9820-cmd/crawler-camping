@@ -32,7 +32,7 @@ var LUM={c:null},LMZ={RF:520,RI:468,RP:620,D:-10,LIP:110,OUT:950,DU:250,DR:195,C
 var TRS={s:null,W:null}; // 巨大輸送船の残骸（下の trsFrame）
 var ARC={s:null,W:null},ARZ={R:620,H:150,P:46,B:830,N:3},ARHOLE=-1; // 滅びた未来都市アルコ（下の arcFrame）。R＝塔の腕の基準の半径、H＝大穴の半径、P＝渦の筋の間、B＝黒い渦の半径、N＝1周で内へ入る筋の数
 var VGA={s:null,W:null},VGZ={L:980,R:105,SN:0.515,CS:0.857,LEG:[60,235]}; // 墜落した宇宙船〈ヴェガ〉（下の vgaFrame）
-var SKP={c:null},SKZ={U:760,GV:355,T:[[-1150,42,300],[-895,74,560],[-600,82,640],[-280,88,700],[60,92,745],[700,128,790]],H:[780,1130,380,235]}; // 南の検問所（下の skpInit）。T＝塔[v・太さ・高さ]、H＝右の丘
+var SKP={c:null},SKZ={U:760,GV:355,T:[[-1130,38,300],[-880,60,560],[-585,66,640],[-255,70,700],[100,72,745],[668,128,790]],H:[780,1130,380,235]}; // 南の検問所（下の skpInit）。T＝塔[v・太さ・高さ]、H＝右の丘
 var SKL={c:null},SLZ={LU:2900,LV:100,CU:5252,IU:285,IV:560, // 塩湖のケルと沈んだ塔の都市セレス（下の kelInit）
   // 湖へ突き出た陸（[u0,v0,u1,v1,太さ0,太さ1]）：ケルの半島・砂州・岬・小島・入り江の腕、セレスの向こう岸の砂州
   P:[[120,-250,560,-300,250,130],[130,-640,690,-560,85,50],[60,-1060,860,-1010,300,170],[180,235,420,250,95,48],[455,545,590,590,62,70],
@@ -2166,12 +2166,10 @@ function skpL(x,z){const c=SKP.c,dx=x-c.x,dz=z-c.z;return[dx*SKP.A[0]+dz*SKP.A[1
 function skpW(u,y,v){const c=SKP.c;return[c.x+u*SKP.A[0]+v*SKP.B[0],y,c.z+u*SKP.A[1]+v*SKP.B[1]];}
 function skpFrame(c){SKP.c=c;SKP.HS=null;const L=Math.hypot(CRT.cx-c.x,CRT.cz-c.z),a=(CRT.cx-c.x)/L,b=(CRT.cz-c.z)/L;SKP.A=[a,b];SKP.B=[-b,a];}
 // 塔の半径（i＝塔の番号、t＝高さの割合、a＝向き。u の向きが0）。すそは大きく広がり、てっぺんは丸い
-function skpR(i,t,a){const T=SKZ.T[i],s=T[1],k=1-t;let g=1;if(i===5)g=1-0.62*Math.max(0,-Math.sin(a));else if(i===4)g=1-0.6*Math.max(0,Math.sin(a));
-  let r=0.74+0.62*k+2.0*Math.pow(k,8)*g;
-  if(k>0.45){const n=fbm(Math.cos(a)*2.6+i*7,Math.sin(a)*2.6,2611,2),q=1-Math.abs(Math.sin(a*4.5+i*1.7+n*2.4));r+=Math.pow(k,4.5)*(q*0.75-0.1)*g;}
-  if(t>0.77){const e=smooth01((t-0.77)/0.03);r+=e*(0.0+0.085*Math.pow(Math.abs(Math.cos(a*6+i)),0.6))-(t>0.87?0.03:0);}
-  if(t>0.945)r*=Math.sqrt(Math.max(0.05,1-Math.pow((t-0.945)/0.055,2.6)*0.8));
-  return s*(r+fbm(Math.cos(a)*3+i*5,t*9+Math.sin(a)*3,2613,2)*0.07);}
+function skpR(i,t,a){const T=SKZ.T[i],s=T[1],k=1-t;let g=1;if(i===5)g=0.66-0.3*Math.max(0,-Math.sin(a));else if(i===4)g=1-0.6*Math.max(0,Math.sin(a));
+  let r=0.86+0.2*k+1.75*Math.pow(k,5)*g; // 細長く、すそだけが木の根のように広がる（絵の幅を測った）
+  if(k>0.45){const n=fbm(Math.cos(a)*2.6+i*7,Math.sin(a)*2.6,2611,2),q=1-Math.abs(Math.sin(a*4.5+i*1.7+n*2.4+Math.sin(t*8+i*2)*0.4));r+=(Math.pow(k,3.2)*(q*0.72-0.16))*g;}
+  return s*(r+fbm(Math.cos(a)*3+i*5,t*9+Math.sin(a)*3,2613,2)*0.05*(1-t*0.6));}
 function skpRoads(){const c=SKP.c;if(!c)return;const G=SKZ.GV;
   for(let i=0;i<MAP.roads.length;i++){const rd=MAP.roads[i];if(!rd.length)continue;const q=rd[rd.length-1],e0=Math.hypot(rd[0][0]-c.x,rd[0][1]-c.z)<30,e1=Math.hypot(q[2]-c.x,q[3]-c.z)<30;if(!e0&&!e1)continue;
     const keep=rd.filter(s=>Math.hypot(s[0]-c.x,s[1]-c.z)>2500&&Math.hypot(s[2]-c.x,s[3]-c.z)>2500);if(!keep.length)continue;const j=e0?keep[0].slice(0,2):keep[keep.length-1].slice(2),l=skpL(j[0],j[1]);
@@ -2230,68 +2228,8 @@ function* skpParts(c){(yield*skpHousesG());const R=rng(6603),Y=c.h,Z=SKZ,U0=Z.U,
   const grid=function*(U0_,U1,V0,V1,S,skip){const NU=Math.round((U1-U0_)/S)+1,NV=Math.round((V1-V0)/S)+1,HG=new Float32Array(NU*NV);for(let i=0;i<NU;i++)for(let j=0;j<NV;j++){yield;HG[i*NV+j]=gh(U0_+i*S,V0+j*S)-1.6;}
     for(let i=0;i<NU-1;i++)for(let j=0;j<NV-1;j++){yield;const u=U0_+i*S,v=V0+j*S;if(skip&&skip(u+S/2,v+S/2))continue;const a=HG[i*NV+j],b=HG[(i+1)*NV+j],d=HG[(i+1)*NV+j+1],e=HG[i*NV+j+1],sl=Math.max(Math.abs(b-a),Math.abs(e-a),Math.abs(d-b),Math.abs(d-e))/S,col=landC(u+S/2,v+S/2,a,sl),rf=[u,-900,v];face([[u,a,v],[u+S,b,v],[u+S,d,v+S]],col,rf);face([[u,a,v],[u+S,d,v+S],[u,e,v+S]],mul(col,0.985),rf);}};
   const inA=(u,v)=>u>-1200&&u<1200&&v>-1600&&v<1600;(yield*grid(-1200,1200,-1600,1600,16));(yield*grid(-2100,2400,-3000,3000,60,inA));
-  // ================= 塔 =================
-  LS=F;const yB=-14,ring=function*(i,t,N){const T=Z.T[i],o=[];for(let k=0;k<N;k++){yield;const a=k/N*6.2832,r=skpR(i,t,a);o.push([U0+Math.cos(a)*r,yB+(T[2]-yB)*t,T[0]+Math.sin(a)*r]);}return o;};
-  const tcol=(i,t,a)=>{const n=fbm(Math.cos(a)*4+i*3,t*14,2661,2),s=fbm(Math.sin(a)*3+i*9,t*3,2663,2);let k=mix('#a9634a','#8c4a3c',0.5+n*0.9);k=mix(k,'#c08258',clamp(s*1.3,0,0.45));{const b=fbm(t*46,i*11+Math.cos(a)*0.8,2665,2);if(b>0.12)k=mix(k,'#6a382e',clamp((b-0.12)*1.7,0,0.4));}k=mix(k,'#8d7a80',clamp(-Math.sin(a)*0.75-0.1,0,0.55)*(i<4?1:0.35)*(0.6+0.4*t));if(t>0.72)k=mix(k,i===5?'#cfa676':'#b08a72',0.35);if(t<0.1)k=mix('#d3a064',k,t/0.1);return k;};
-  const gcol=(i,a)=>{const q=ring1(i,0.03,a),w=skpW(q[0],0,q[2]);return typeof ldCol==='function'?ldCol(w[0],w[2],surfAt(w[0],w[2]),0,1).map(v=>clamp(v*255,0,255)):hx('#d3a064');},ring1=(i,t,a)=>{const T=Z.T[i],r=skpR(i,t,a);return[U0+Math.cos(a)*r,yB+(T[2]-yB)*t,T[0]+Math.sin(a)*r];};
-  for(let i=0;i<6;i++){yield;const T=Z.T[i],N=i===0?36:i===5?84:68,M=i===0?32:54,H=T[2],GC=Array.from({length:N},(_,k)=>gcol(i,k/N*6.2832)),vc=(t,k)=>{const a=k/N*6.2832,c=t<0.1?tcol(i,0.1,a):tcol(i,t,a);return lerp3(GC[k],Array.isArray(c)?c:hx(c),smooth01((t-0.035)/0.16));},vv=function*(t,k){const a=k/N*6.2832,e=0.05,d=0.006,p=ring1(i,t,a-e),q=ring1(i,t,a+e),b=ring1(i,Math.max(0,t-d),a),u=ring1(i,Math.min(1,t+d),a),x=[q[0]-p[0],q[1]-p[1],q[2]-p[2]],y=[u[0]-b[0],u[1]-b[1],u[2]-b[2]];let n=[y[1]*x[2]-y[2]*x[1],y[2]*x[0]-y[0]*x[2],y[0]*x[1]-y[1]*x[0]];if(n[0]*Math.cos(a)+n[2]*Math.sin(a)<0)n=n.map(v=>-v);const l=Math.hypot(...n)||1,sh=1+0.1*(fbm(k*0.9+i*31,t*60,2667,2)),c=vc(t,k);return[n[0]/l,n[1]/l,n[2]/l,clamp(c[0]*sh/255,0,1),clamp(c[1]*sh/255,0,1),clamp(c[2]*sh/255,0,1)];};let A=(yield*ring(i,0,N)),tp=0,VA=(yield*gMap(A,function*(_,k){return (yield*vv(0,k));}));
-    for(let m=1;m<=M;m++){yield;const t=m<M*0.3?0.3*Math.pow(m/M/0.3,1.7):m<M-9?m/M:1-Math.pow((M-m)/9,1.6)*9/M,B=(yield*ring(i,t,N)),VB=(yield*gMap(B,function*(_,k){return (yield*vv(t,k));})),rf=[U0,yB+(H-yB)*(t+tp)/2,T[0]];for(let k=0;k<N;k++){const j=(k+1)%N,a=(k+0.5)/N*6.2832;face([A[k],A[j],B[j],B[k]],mul(tcol(i,(t+tp)/2,a),0.965+R()*0.07),rf);const f=F[F.length-1],m4=[[A[k],VA[k]],[A[j],VA[j]],[B[j],VB[j]],[B[k],VB[k]]];f.vn=f.v.map(p=>(m4.find(e=>e[0]===p||e[0][0]===p[0]&&e[0][1]===p[1]&&e[0][2]===p[2])||m4[0])[1]);}A=B;VA=VB;tp=t;}
-    face(A,'#b98a68',[U0,0,T[0]]);
-    const pt=(a,t,o)=>{const r=skpR(i,t,a)+o;return[U0+Math.cos(a)*r,yB+(H-yB)*t,T[0]+Math.sin(a)*r];};
-    // 横の三日月のような刻み目（土の塔の肌）
-    const n=i===0?110:430;for(let q=0;q<n;q++){yield;const t=0.13+R()*0.8,a=R()*6.2832,w=(9+R()*30)/(T[1]*1.15),dt=(1.3+R()*1.8)/H,sg=(2+R()*3)/H,c0=mul(tcol(i,t,a),0.42+R()*0.16),P=[-1,0,1].map(s=>[pt(a+s*w/2,t-(s?0:sg),1.2),pt(a+s*w/2,t+(s?dt*0.2:dt),1.2)]);for(let s=0;s<2;s++)face([P[s][0],P[s+1][0],P[s+1][1],P[s][1]],c0,[U0,yB+(H-yB)*t,T[0]]);
-      if(R()<0.35){const b=pt(a,t+dt*1.4,0.5);obox(b[0],b[2],a,5,w*T[1]*0.8,b[1],b[1]+1.8,mul(tcol(i,t,a),1.12));}}
-    // 正面の青い丸い窓
-    for(let q=0;q<(i===0?1:5);q++){const t=0.4+R()*0.42,a=Math.PI+(R()-0.5)*1.5,rr=2.6+R()*3,w=rr/(T[1]*1.1);for(const[f,o,cc]of[[1.45,1.3,'#6e4a40'],[1,1.9,q%2?'#4f6c8c':'#33414e']]){const P=[];for(let k=0;k<8;k++){const b=k/8*6.2832;P.push(pt(a+Math.cos(b)*w*f,t+Math.sin(b)*rr*1.5*f/H,o));}face(P,cc,[U0,yB+(H-yB)*t,T[0]]);}}
-    // 頭の縦の切れ窓と、てっぺんの小さな突起
-    for(let k=0;k<(i===0?6:18);k++){const a=(k+0.5)/18*6.2832+R()*0.1,t=0.76+R()*0.08,w=0.028+R()*0.02,h=(12+R()*24)/H;face([pt(a-w,t,1.4),pt(a+w,t,1.4),pt(a+w,t+h,1.6),pt(a-w,t+h,1.6)],'#4e342c',[U0,yB+(H-yB)*t,T[0]]);}
-    if(i)for(let k=0;k<9;k++){const a=R()*6.28,r=T[1]*R()*0.55;obox(U0+Math.cos(a)*r,T[0]+Math.sin(a)*r,a,5+R()*9,5+R()*9,H-12,H-2+R()*7,'#b4957c');}if(i>2)for(let k=0;k<2;k++)obox(U0+(R()-0.5)*40,T[0]+(R()-0.5)*40,0,0.8,0.8,H-6,H+16+R()*16,'#4a4038');
-  }
-  // ================= 塔と塔の間の壁：横の棚の段と、下の丸い抜け穴 =================
-  const web=function*(i,yb,hole){const A=Z.T[i],B=Z.T[i+1],N=7,M=58,S=1.0,va=A[0],vb=B[0],vm=(va+A[1]+vb-B[1])/2,hA=A[2]*0.76,hB=B[2]*0.74,sag=hole?0.07*Math.min(A[2],B[2]):50,top=s=>hA+(hB-hA)*s-sag*4*s*(1-s)*(1.15-0.15*Math.cos(s*6.28)),yc=0.28*Math.min(A[2],B[2])+12,hb=66*Math.min(1,A[2]/520),ha=37*Math.min(1,A[1]/80);
-    const P=(sd,f,k,e)=>{const s0=sd<0?0:1;const y0=yb+(top(0.5)-yb)*f,w=hole&&Math.abs(y0-yc)<hb?ha*Math.sqrt(1-Math.pow((y0-yc)/hb,2)):0,ed=vm+sd*w,v=(sd<0?va:vb)+(ed-(sd<0?va:vb))*k/N,s=(v-va)/(vb-va),y=yb+(top(s)-yb)*f;
-      const z=smooth01((f-0.54)/0.05)*(1-smooth01((f-0.94)/0.05)),rb=Math.pow(Math.abs(Math.cos(y/37*Math.PI)),2.2),cv=1-Math.pow(Math.abs(s-0.5)*2,2)*0.2,th=((hole?17+13*smooth01((f-0.54)/0.05)+40*Math.pow(1-f,5):30)+z*(30*rb-15))*cv*(f>0.985?0.55:1);return[U0+e*th,y,v,z,rb];};
-    for(const e of[-1,1])for(const sd of[-1,1]){yield;for(let m=0;m<M;m++)for(let k=0;k<N;k++){const f0=m/M,f1=(m+1)/M,q=[P(sd,f0,k,e),P(sd,f0,k+1,e),P(sd,f1,k+1,e),P(sd,f1,k,e)],g=q[0];let cc=mix('#b4694c','#99533f',R()*0.6);if(g[3]>0.5)cc=mix('#43291f',mix('#c07c58','#a9644a',R()*0.6),smooth01((g[4]-0.12)/0.35));face(q.map(p=>p.slice(0,3)),cc,[U0,(g[1]+q[2][1])/2,(g[2]+q[2][2])/2]);}}
-    for(let m=0;m<M;m++)for(const sd of[-1,1]){const f0=m/M,f1=(m+1)/M,a=P(sd,f0,N,-1),b=P(sd,f1,N,-1),d=P(sd,f1,N,1),g=P(sd,f0,N,1);if(Math.abs(a[2]-vm)+Math.abs(b[2]-vm)>0.2)face([a,b,d,g].map(p=>p.slice(0,3)),'#5e382c',[U0,yc,vm+sd*90]);}
-    for(const sd of[-1,1])for(let k=0;k<N;k++)face([P(sd,1,k,-1),P(sd,1,k+1,-1),P(sd,1,k+1,1),P(sd,1,k,1)].map(p=>p.slice(0,3)),'#c8875f',[U0,0,vm]);
-    // 下の抜け穴に渡した梁
-    if(hole&&i>0)obox(U0-70,vm,0.1,4,70,yc-hb*0.7,yc-hb*0.7+4,'#d8c8a4');};
-  for(let i=0;i<4;i++)(yield*web(i,-14,true));(yield*web(4,425,false));
-  // ================= 機械の大門 =================
-  const ibox=(u,v,an,d,w,y0,y1,col,top,ts)=>{obox(u,v,an,d*0.8,w+1.5,y0-0.9,y1+0.9,'#2c2320',null,ts);obox(u,v,an,d,w,y0,y1,col,top,ts);};
-  const MC=['#d6c8a2','#c4b48a','#ab9d7c','#8f846f','#ddd0ac','#b89f70','#7d8488'],DK=['#4a3f38','#3a312c','#5a4c42','#2e2825'],RD=['#b83a2c','#a03028','#cc5238'];
-  const pillar=function*(u,v,w,h,y0){obox(u,v,0,w*0.8,w*0.8,y0,h,'#b3a484');let y=y0;while(y<h-6){const q=R(),dy=16+R()*52,k=0.9+R()*0.3;if(q<0.74){for(const s of[-1,1]){yield;for(const e of[-1,1])if(R()<0.9)ibox(u+e*w*0.36,v+s*w*0.28,0,w*(0.24+R()*0.2),w*(0.26+R()*0.16),y,Math.min(h,y+dy),pick(MC));}}else obox(u,v,0,w*k,w*k,y,Math.min(h,y+5+R()*7),pick(MC));
-      if(R()<0.4)obox(u-w*0.55,v+(R()-0.5)*w*0.7,0,3,4+R()*5,y+2,y+7+R()*8,pick(R()<0.6?RD:DK));if(R()<0.5)obox(u-w*0.52,v+(R()-0.5)*w*0.6,0,2,2+R()*2,y,y+dy*0.8,pick(DK));y+=dy*(0.55+R()*0.4);}
-    for(let k=0;k<4;k++){const y1=y0+R()*h*0.5;obox(u-w*0.6+R()*w*1.2,v+(R()<0.5?-1:1)*w*0.58,0,1.8,1.8,y1,y1+60+R()*h*0.4,R()<0.4?pick(RD):pick(MC));}};
-  const bb=-8,HG=418; // 門の高さ
-  for(const u of[U0-92,U0+58]){(yield*pillar(u,222,40,HG,bb));(yield*pillar(u,300,30,HG,bb));(yield*pillar(u,414,32,HG,bb));(yield*pillar(u,486,42,HG,bb));}
-  for(const v of[262,450])obox(U0-10,v,0,30,74,bb,HG,'#2a2320');for(const v of[178,532])obox(U0-8,v,0,60,62,bb,HG+20,'#332a25');
-  for(const[v,sg]of[[205,1],[512,-1]])for(let k=0;k<110;k++){const y=bb+R()*(HG-20);obox(U0-115+R()*190,v+sg*R()*10,0,6+R()*22,8+R()*16,y,y+8+R()*50,pick(R()<0.45?DK:R()<0.25?RD:MC));}
-  // 暗い奥の板に並ぶ細い管・棚・赤い箱
-  for(const v of[262,450])for(const e of[-1,1]){yield;for(let k=0;k<90;k++){const y=bb+R()*(HG-30),a=R();obox(U0-10+e*(16+R()*16),v+(R()-0.5)*66,0,4+R()*8,a<0.5?2+R()*3:8+R()*16,y,y+(a<0.5?30+R()*90:3+R()*9),pick(R()<0.5?DK:R()<0.3?RD:MC));}}
-  // 通り道の両側に渡る足場
-  for(let y=60;y<HG-20;y+=44+R()*16)for(const v of[262,450]){obox(U0-84,v,0,10,60,y,y+4,pick(MC));for(let k=0;k<5;k++)obox(U0-88,v-28+k*14,0,1,1,y+4,y+9,'#3a312c');}
-  // 上の梁と、その上に積み重なる機械
-  obox(U0-14,355,0,196,330,HG-6,HG+30,'#5d5348');
-  for(let k=0;k<9;k++){const v=186+k*41;obox(U0-82,v,0,46,42,HG+10,HG+46+Math.max(0,v-380)*0.72,'#54463b');} // 積み重なった機械の芯（箱が浮かないように）
-  for(let k=0;k<900;k++){yield;const fr=R()<0.78,v=176+R()*370,w=4+R()*R()*17,y=HG-20+Math.floor(Math.pow(R(),1.25)*(64+Math.max(0,v-380)*0.75)/13)*13,h=R()<0.25?3+R()*3:9+R()*20,u=fr?U0-112-R()*10+(y-HG>40?(y-HG-40)*0.35:0):U0+86+R()*8;ibox(u,v,0,8+R()*12,h<7?w*2.4:w,y,y+h,pick(R()<0.09?RD:R()<0.17?DK:MC));}
-  for(let k=0;k<70;k++){const v=200+R()*325,y=HG-24;obox(U0-118+R()*10,v,0,2.5,2.5,y-R()*R()*70,y+6,pick(DK));}
-  for(let k=0;k<11;k++){const v=215+k*29;obox(U0-112,v,0,14,11,HG+26,HG+50+R()*24,'#4a3f38','#d9cca8');}
-  // 大きな塔の上の半分をおおう機械の殻（縦長の箱とカプセル・赤い円）
-  {const T=Z.T[5],H=T[2];for(let k=0;k<1300;k++){yield;const hd=k>820,a=hd?R()*6.2832:2.15+R()*3.35,sd=hd?0:smooth01((a-3.3)/1.0),lo=hd?0.8:0.74-0.17*sd-0.05*Math.sin(a*5),t=lo+Math.pow(R(),0.9)*(0.965-lo),r=skpR(5,t,a),y=yB+(H-yB)*t,h=16+R()*46,w=8+R()*15,d=6+R()*10,cc=mix(pick(['#d8c69c','#ccb07c','#be9662','#a89a82','#c8905e','#8f948f','#dccda6']),'#b47a50',R()*0.35);
-      const u=U0+Math.cos(a)*r,v=T[0]+Math.sin(a)*r;ibox(u,v,a,d,w,y-h/2,y+h/2,cc);obox(u,v,a,d*0.9,w*0.8,y+h/2,y+h/2+w*0.32,mul(cc,1.05),null,0.55);
-      const fu=U0+Math.cos(a)*(r+d/2+0.5),fv=T[0]+Math.sin(a)*(r+d/2+0.5);if(R()<0.55)obox(fu,fv,a,1,w*(0.16+R()*0.2),y-h*0.35,y+h*(0.05+R()*0.3),pick(['#3c322c','#57606a','#4a3a30']));}
-    for(let k=0;k<15;k++){const a=3.0+R()*2.1,t=0.58+R()*0.22,r=skpR(5,t,a)+13,y=yB+(H-yB)*t,s=6+R()*9;for(const[f,o,cc]of[[1,0,'#d8c8a0'],[0.72,1.2,k%3?'#b4302a':'#4a5a68'],[0.3,2.2,'#e8d8b0']]){const P=[];for(let q=0;q<10;q++){const b=q/10*6.2832,ds=Math.cos(b)*s*f;P.push([U0+Math.cos(a)*(r+o)-Math.sin(a)*ds,y+Math.sin(b)*s*f,T[0]+Math.sin(a)*(r+o)+Math.cos(a)*ds]);}face(P,cc,[U0,y,T[0]]);}}
-    for(let k=0;k<60;k++){const a=3.6+R()*1.5,t=0.5+R()*0.2,r=skpR(5,t,a)+3,y=yB+(H-yB)*t;obox(U0+Math.cos(a)*r,T[0]+Math.sin(a)*r,a,7,2+R()*3,y-8-R()*12,y+14,pick(R()<0.3?RD:MC));}}
-  // 門の足元の崩れた台と、白い卵形の部屋
-  for(const[u,v,s]of[[U0-150,188,15],[U0-128,505,12],[U0-165,520,9]]){const g=gh(u,v);for(let k=0;k<3;k++)obox(u,v,0.3,s*(1.5-k*0.2),s*(1.5-k*0.2),g-3+k*s*0.7,g-3+(k+1)*s*0.7,mix('#e8dcc0','#c8b48e',k/3),null,0.86);}
-  for(let k=0;k<130;k++){yield;const v=180+R()*350,u=U0-125-R()*70;if(Math.abs(v-Z.GV)<48)continue;const g=gh(u,v);obox(u,v,R()*3,4+R()*11,4+R()*11,g-2,g+3+R()*R()*22,pick(R()<0.3?DK:MC));}
-  // ================= 右の丘の上の古い機械の建物 =================
-  {const H=Z.H,y0=gh(H[0],H[1])-4,BC=['#a8935e','#7b776a','#565552','#b8a168','#8e7a50','#4a545e'];let y=y0;const TR=[[104,18],[92,26],[84,24],[72,30],[62,26],[52,28],[41,24],[28,20]];
-    (yield*gEach(TR,function*([r,h],q){const N=26,P=s=>Array.from({length:N},(_,k)=>[H[0]+Math.cos(k/N*6.2832)*s,H[1]+Math.sin(k/N*6.2832)*s]),A=P(r),B=P(r*0.95);for(let k=0;k<N;k++){const j=(k+1)%N;face([[A[k][0],y,A[k][1]],[A[j][0],y,A[j][1]],[B[j][0],y+h,B[j][1]],[B[k][0],y+h,B[k][1]]],mul(BC[q%2?1:2],0.75+R()*0.1),[H[0],y,H[1]]);}face(B.map(p=>[p[0],y+h,p[1]]),'#9c9070',[H[0],y,H[1]]);
-      const n=Math.round(r*0.55);for(let k=0;k<n;k++){const a=k/n*6.2832;obox(H[0]+Math.cos(a)*r,H[1]+Math.sin(a)*r,a,5,r*0.07+3,y+1,y+h*(0.7+R()*0.35),pick(BC));if(k%2)obox(H[0]+Math.cos(a+0.06)*(r+3),H[1]+Math.sin(a+0.06)*(r+3),a,1,2.2,y+h*0.25,y+h*0.7,R()<0.2?'#e8b860':'#2e2c2a');}y+=h;}));
-    obox(H[0],H[1],0,22,22,y,y+12,'#b8a674',null,0.5);for(let k=0;k<16;k++){const a=R()*6.28,r=R()<0.4?R()*30:70+R()*45,yy=r<40?y:y0;obox(H[0]+Math.cos(a)*r,H[1]+Math.sin(a)*r,0,1.8,1.8,yy,yy+(r<40?22:60)+R()*70,'#4c4640');}
-    for(let k=0;k<26;k++){const a=k/26*6.2832+R()*0.2,r=112+R()*16,u=H[0]+Math.cos(a)*r,v=H[1]+Math.sin(a)*r,g=gh(u,v);obox(u,v,a,10+R()*12,10+R()*12,g-6,g+10+R()*26,pick(BC));}}
+  // ================= 塔・棚・大門・右の丘の建物（js/skp-gate.js） =================
+  LS=F;yield*skpGateG(F,{gh,mix,mul,obox});
   // ================= 街：白い小さな家がぎっしり =================
   const camp=[];hsBegin(c);{const SY=Math.atan2(SKP.A[1],SKP.A[0]),SA=['#b84a34','#3f7f8a','#c89a3a','#7a8a50','#8a5a40'];
   for(const[u,v,d,w,an,y0,y1,cc,r2,e]of SKP.HS){yield;const p=skpW(u,0,v),t=(r2*719.3)%1,tn=0,hi_=y1-y0>14,tall=hi_&&(r2*313.1)%1<0.3;if(hi_&&!tall){hsSeat(c,'skp',p[0],p[2],SY+an,d,w,3.4+((r2*97)%1<0.5?3.1:0),cc,SA[Math.floor(r2*SA.length)],r2,{fr:1});continue;}if(tall)hsSeat(c,'talt',p[0],p[2],SY+an,d,w,y1-y0-2.5,cc,SA[Math.floor(r2*SA.length)],r2,{fr:1});else hsSeat(c,'skp',p[0],p[2],SY+an+tn*Math.PI/2,tn%2?w:d,tn%2?d:w,Math.max(3.4,y1-y0-2.5),cc,SA[Math.floor(r2*SA.length)],r2,{fr:1});}
@@ -2306,7 +2244,7 @@ function* skpParts(c){(yield*skpHousesG());const R=rng(6603),Y=c.h,Z=SKZ,U0=Z.U,
   for(let k=0;k<360;k++){yield;const u=-1100+R()*1500,v=-1500+R()*2900,w=skpW(u,0,v),s=1.2+R()*R()*5;if(roadDist(w[0],w[2])<14+s||SKP.occ.has(Math.floor(u/6)+','+Math.floor(v/6)))continue;const g=gh(u,v);obox(u,v,R()*3,s*1.6,s*1.3,g-1,g+s,mix('#c88e5c','#a8654a',R()),null,0.6);}
   // ================= 世界の向きに回して、形に分ける =================
   const A=SKP.A,B=SKP.B,T=f=>{f.v=f.v.map(p=>skpW(p[0],p[1]+Y,p[2]));const n=f.n;f.n=[n[0]*A[0]+n[2]*B[0],n[1],n[0]*A[1]+n[2]*B[1]];if(f.vn)f.vn=f.vn.map(e=>[e[0]*A[0]+e[2]*B[0],e[1],e[0]*A[1]+e[2]*B[1],e[3],e[4],e[5]]);f.s=shadeOf(f.n);f.fc=skpW(f.fc[0],f.fc[1]+Y,f.fc[2]);};
-  {const D=[-0.72,0.42,0.55];for(const f of F){yield;const n=f.n,s=n[0]*D[0]+n[1]*D[1]+n[2]*D[2];f.c=f.c.map((v,i)=>clamp(v*(0.66+0.42*Math.max(0,s)+0.1*s)*(s<0.1?[0.96,0.98,1.1][i]:1),0,255));}}
+  {const D=[-0.72,0.42,0.55];for(const f of F){yield;const n=f.n,s=n[0]*D[0]+n[1]*D[1]+n[2]*D[2];const bk=(s,i)=>(0.66+0.42*Math.max(0,s)+0.1*s)*(s<0.1?[0.96,0.98,1.1][i]:1);f.c=f.c.map((v,i)=>clamp(v*bk(s,i),0,255));if(f.bk)f.vn=f.vn.map(e=>{const z=e[0]*D[0]+e[1]*D[1]+e[2]*D[2];return[e[0],e[1],e[2],...[3,4,5].map(i=>clamp(e[i]*bk(z,i-3)*1.04,0,1))];});}}
   (yield*gEach1(F,T));(yield*gEach1(WH,T));(yield*gEach1(GR,T));const Q=[],chunk=function*(L,o){let cur=[],n=0;for(const f of L){yield;if(n+f.v.length>60000){Q.push(partOf(cur,o));cur=[];n=0;}cur.push(f);n+=f.v.length;}if(cur.length)Q.push(partOf(cur,o));};
   (yield*chunk(GR));(yield*chunk(F,{sun:1}));(yield*chunk(WH,{sun:1}));SKP.tris=F.concat(WH,GR).reduce((s,f)=>s+f.v.length-2,0);return Q;}
 // 霧の先の影（塔の列・大門・丘の建物。約30kmまで）
@@ -2315,8 +2253,8 @@ function skpSky(c,wx,wz,fx,fz,rx,rz,yAt,lt,wk){const g=SKP.c;if(!g||SKP.W==null)
   const draw=(P,col)=>{const q=P.map(pr);if(q.some(p=>!p))return;c.fillStyle=col;c.beginPath();q.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.closePath();c.fill();};
   const m=clamp(0.2+dd/26000+wk*0.6,0,0.92),L=Math.max(0.3,lt),cl=(r,gg,b)=>rgb(lerp3([r*L,gg*L,b*L],HAZE,m)),su=rx*SKP.A[0]+rz*SKP.A[1],sv=rx*SKP.B[0]+rz*SKP.B[1],T=SKZ.T,U=SKZ.U;
   for(let i=0;i<4;i++){const a=T[i],b=T[i+1];draw([[U,90,a[0]],[U,a[2]*0.72,a[0]],[U,Math.min(a[2],b[2])*0.62,(a[0]+b[0])/2],[U,b[2]*0.7,b[0]],[U,90,b[0]]],cl(158,92,68));}
-  draw([[U,418,T[4][0]],[U,450,T[4][0]],[U,480,T[5][0]],[U,418,T[5][0]]],cl(150,132,104));for(const v of[255,455])draw([[U,-5,v-34],[U,430,v-34],[U,430,v+34],[U,-5,v+34]],cl(96,82,70));
-  for(const t of T){const s=t[1],H=t[2],P=(w,y)=>[U+su*w*s,y,t[0]+sv*w*s],E=[[2.3,-8],[1.7,H*0.08],[1.38,H*0.22],[1.2,H*0.45],[1.1,H*0.72],[1.12,H*0.88],[0.8,H*0.97],[0.35,H]];draw([...E.map(([w,y])=>P(-w,y)),...E.slice().reverse().map(([w,y])=>P(w,y))],cl(172,108,82));const ct=v=>v*0.82;/* 日の当たる側と陰の側、すその溝、横の筋 */draw([...E.map(([w,y])=>P(w*0.3,y)),...E.slice().reverse().map(([w,y])=>P(w,y))],cl(ct(160),ct(98),ct(76)));for(const q of[-0.72,-0.38,0.05,0.52]){const a=q,b=q+0.09;draw([P(a*2.3,-8),P(a*1.38,H*0.22),P(a*1.12,H*0.8),P(b*1.12,H*0.8),P(b*1.38,H*0.22),P(b*2.3,-8)],cl(124,74,58));}for(const y of[0.3,0.43,0.55,0.66,0.77,0.88]){const w=y<0.45?1.2:1.1;draw([P(-w,H*y),P(w,H*y),P(w,H*(y+0.014)),P(-w,H*(y+0.014))],cl(138,84,64));}}
+  draw([[U,-5,150],[U,356,150],[U,356,313],[U,-5,313]],cl(70,64,62));draw([[U,-5,397],[U,356,397],[U,356,585],[U,-5,585]],cl(70,64,62));for(const v of[221,415,492])draw([[U,-5,v-10],[U,356,v-10],[U,356,v+10],[U,-5,v+10]],cl(196,180,148));draw([[U,350,150],[U,424,150],[U,430,340],[U,466,350],[U,486,450],[U,520,500],[U,500,585],[U,350,585]],cl(176,156,122));
+  for(const t of T){const s=t[1],H=t[2],P=(w,y)=>[U+su*w*s,y,t[0]+sv*w*s],E=[[2.6,-8],[2.0,H*0.08],[1.45,H*0.22],[1.02,H*0.45],[0.93,H*0.72],[0.95,H*0.88],[0.8,H*0.97],[0.35,H]];draw([...E.map(([w,y])=>P(-w,y)),...E.slice().reverse().map(([w,y])=>P(w,y))],cl(172,108,82));const ct=v=>v*0.82;/* 日の当たる側と陰の側、すその溝、横の筋 */draw([...E.map(([w,y])=>P(w*0.3,y)),...E.slice().reverse().map(([w,y])=>P(w,y))],cl(ct(160),ct(98),ct(76)));for(const q of[-0.72,-0.38,0.05,0.52]){const a=q,b=q+0.09;draw([P(a*2.3,-8),P(a*1.38,H*0.22),P(a*1.12,H*0.8),P(b*1.12,H*0.8),P(b*1.38,H*0.22),P(b*2.3,-8)],cl(124,74,58));}for(const y of[0.3,0.43,0.55,0.66,0.77,0.88]){const w=y<0.45?1.2:1.1;draw([P(-w,H*y),P(w,H*y),P(w,H*(y+0.014)),P(-w,H*(y+0.014))],cl(138,84,64));}}
   {const h=SKZ.H,P=(w,y)=>[h[0]+su*w,y,h[1]+sv*w];draw([P(-330,-5),P(-100,h[3]),P(100,h[3]),P(330,-5)],cl(160,104,78));draw([P(-100,h[3]),P(-60,h[3]+110),P(-25,h[3]+195),P(25,h[3]+195),P(60,h[3]+110),P(100,h[3])],cl(128,118,94));}}
 
 // ================= 墜落した宇宙船〈ヴェガ〉：地面に座礁し、内側から青い光がもれる船（作者の絵 IMG_1237 2026-12-19） =================
