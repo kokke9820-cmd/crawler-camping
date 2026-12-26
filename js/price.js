@@ -102,6 +102,11 @@ smelt:{ore:{iron:{g:.65,fuel:.18,fee:60},copper:{g:.35,fuel:.1,fee:50},silver:{g
 refine:{out:{hi:{fuel:.45,heavy:.5},own:{fuel:.38,heavy:.5},town:{fuel:.36,heavy:.5}},fee:60,rate:.025,power:.00015,low:.1,can:.06,wreck:.01,
  hi:['ハルシャ','鉄塔市ヴァラ','チャルカム'],towns:['ドレン交易所','南の検問所','クラーゾ','ルーメ']},
 fix:{hp:3,part:40},
+/* パワードスーツ（作者の決定 2026-12-26）：g 守り・p 力・s 速さ（1〜5）・h 動ける時間・c 中心部（0 使えない・1 短い間だけ・2 使える）・cr 値段。番号と形は js/suit.js
+   suitX 働き：sell 売るときの値段（元の何倍）・hurt 危険な地域で1時間に下がる体調 [なし,黒い空,灰の嵐]・low 下がるのはここまで（死なない）・back これより下がると戻る・ride 乗っている間の電気の減り（車両から分けてもらう）・charge 安全な所で1時間にたまる電気（時間）
+   far 人だけで行ける距離(m)・scout look 偵察と調査の時間（速さ3のとき）・see 偵察で見つかる距離 [基本, 速さ1ごと]・find 調査で持ち帰る量（t、力1ごと）・dig 力1ごとの手掘りの速さの上乗せ・hit 組み合いで1秒に与える傷（力1ごと）・mm 力1ごとに割れる殻の厚さ・bite 生き物の一撃が人に当たる割合 */
+suit:{1:{n:'縦長の面と胸の筒',g:3,p:3,s:4,h:16,c:2,cr:45000},2:{n:'鋲の丸かぶと',g:5,p:4,s:1,h:8,c:0,cr:22000},3:{n:'穴あき笠と背の機関',g:3,p:4,s:3,h:18,c:0,cr:11000},4:{n:'格子の面ととげ',g:4,p:4,s:3,h:8,c:0,cr:18000},5:{n:'とんがり帽と箱の肩',g:5,p:5,s:2,h:16,c:2,cr:60000},6:{n:'ゴーグルと背の機関',g:2,p:2,s:5,h:12,c:0,cr:12000},7:{n:'くちばしの面と背負い機関',g:3,p:5,s:2,h:12,c:1,cr:15000},8:{n:'四つ目の胸と背骨の脚',g:4,p:4,s:4,h:10,c:1,cr:32000},9:{n:'ひさしのかぶとと筒の胸',g:2,p:2,s:3,h:8,c:0,cr:4000},10:{n:'目玉だらけ',g:3,p:3,s:4,h:12,c:1,cr:24000},11:{n:'三角帽と目玉の胸',g:2,p:2,s:4,h:24,c:0,cr:7000}},
+suitX:{sell:.5,hurt:[0,2,4],low:10,back:30,ride:.25,charge:3,far:110,scout:2,look:2.5,see:[400,200],find:.06,dig:.8,hit:1.6,mm:14,bite:.7},
 /* 動けなくなった車両を街へ運ぶ費用（作者の指示 2026-12-25）：tow レッカー車・team 救助隊。base 基本・km 街まで1kmごと・ton 車両1tごと・h と hkm かかる時間（基本・1kmごと）・fix 運んだあとの応急の直し（どの場所も、ここまでは直す） */
 resc:{tow:{base:150,km:30,ton:3,h:3,hkm:.6,fix:.25},team:{base:400,km:60,ton:6,h:1,hkm:.2,fix:.5}},
 hire:{min:15,add:12,rare:8},start:{cr:300,loan:6000}}; // 修理（耐久1・部品1つ）、乗組員の日給（いちばん安い・ばらつき・めずらしい腕前の上乗せ）、旅の始まりの所持金と借金
@@ -149,6 +154,7 @@ const PXF={
    const L=B.filter((b,i)=>b[2]>m[i]*3);ok(!L.length,'鉱石の入れ物：鉄を満杯にしてヴァラへ3回運べば、箱の値段を取り返せる'+(L.length?'：'+L.map(b=>b[0]).join('・'):''));
    const h=Math.max(...['iron','copper','silver'].flatMap(k=>PX.towns.map(c=>PXF.lot(c,k,PX.mineX.bag)))),j=PX.job.small[0]+PX.job.small[1]*2*12.3;ok(h<j*.5,`手掘りで袋いっぱい（いちばん高くて${Math.round(h)}Cr）は、小口の配送1件（約${Math.round(j)}Cr）の半分より少ない`);
    const K=['地表','岩肌','地下'],T=[0,1,2].map(i=>Object.keys(PX.mine).filter(k=>k!=='hand').sort((a,b)=>PX.mine[b][i]-PX.mine[a][i])[0]);ok(new Set(T).size===3,'鉱脈の3種類で、いちばん速い道具がちがう（'+T.map((k,i)=>K[i]+'＝'+PX.itemName[k]).join('・')+'）');}
+  {const L=Object.values(PX.suit),d=L.filter(a=>L.some(b=>b!==a&&b.cr<=a.cr&&b.g>=a.g&&b.p>=a.p&&b.s>=a.s&&b.h>=a.h&&b.c>=a.c));ok(!d.length,'スーツ：安いのに、どの性能も上の着がない'+(d.length?'（負けている着：'+d.map(a=>a.n).join('・')+'）':''));}
   {const V='鉄塔市ヴァラ',far='ルーメ',S=PX.smelt,Q=(f,t,h)=>{const L=PXF.metal.filter(k=>!f(k));ok(!L.length,'製錬：'+t+(L.length?'（ちがう物：'+L.map(nm).join('・')+'）':''));};
    Q(k=>PXF.meltGain(k,'town',V)>PXF.at(V,k),'街の炉で溶かして売ると、そのまま一番高い街で売るより、もうかる');
    Q(k=>PXF.meltGain(k,'own',V)>PXF.meltGain(k,'town',V)&&PXF.meltGain(k,'shop',V)>PXF.meltGain(k,'own',V),'自前の炉は街の炉より、工作室があるともっと、もうかる');

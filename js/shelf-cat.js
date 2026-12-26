@@ -19,7 +19,6 @@ const SHX={
   'ケースの棚':[['張り出した荷台とケース',['aArm_overhang','aArm_cases']],['甲板や屋上に置く荷物',SHA('','ir_roll ir_case ir_can ir_trio dv_tubes')]],
   '昇降部':[['手すり・足掛け・取っ手',['tAtt_handle','tAtt_step',...SHA('tAtt_sp_','hr_grip hr_eye hr_fold ib_truss')]],['甲板や屋上に置く物',['ladder','roofhatch','floorhatch']]],
   '屋外の設備':[['くつろぐ・風呂',['bench','tub_out','drumbath']],['機械',SHA('','dv_pump dv_drums dv_pod dv_box dv_tower dv_claw ir_cube d_dronepad d_jammer')],['塔',['bridgetower']]],
-  'パワードスーツ':[['',Object.keys(ITEMS).filter(k=>/^ps_/.test(k))]],
   '武装':[['車体の横や面に付ける武器',['aArm_sponson','tAtt_smoke','tAtt_sp_gr_ten']]]};
 const SHI={
   '壁・扉':[['床に置く仕切り',['wall']]],
@@ -29,8 +28,7 @@ const SHI={
   '収納':[['棚',SHA('','shelf rack1 rack2 rack3 partsshelf tkent')],['天井ぎわの棚',['tkcab','bsrack']],['箱',['cargo']]],
   '水と食料':[['水',SHA('','watertank tank tanks purifier watercooler')],['冷やして保存',['freezer','tkfri']],['育てる',SHA('','rack hydro1 hydro2 hydro3 garden_s garden_l coop')]],
   '仕事場':[['作業台と道具',SHA('','workbench toolchest ckf_tool welder compressor')],['通信と地図',SHA('','commdesk radio ckf_map ckf_chart')]],
-  '設備':[['火を消す物',['fireext','ckf_ext','w_ext']]],
-  'パワードスーツ':SHX['パワードスーツ']};
+  '設備':[['火を消す物',['fireext','ckf_ext','w_ext']]]};
 const SHTAB={ext:{},int:{}};
 for(const [m,T] of [['ext',SHX],['int',SHI]])for(const [t,S] of Object.entries(T))for(const [h,A] of S)for(let i=A.length-1;i>=0;i--){const k=A[i];if(!(k.startsWith('acc:')||ITEMS[k]||EDGET[k]||/^tAtt_sp_/.test(k)&&SPN[k.slice(8)])){console.warn('分類の表にない部品：'+k);A.splice(i,1);continue;}SHTAB[m][k]=t;}
 // 大きさや曲がり方の印が後ろに付いた名前（tAtt_rfog_m など）も、元の部品と同じ分類にする
@@ -40,9 +38,9 @@ const shExt=k=>{for(let s=String(k||'');s;){if(SHTAB.ext[s])return SHTAB.ext[s];
 {const E=PGROUPS.ext,g=n=>E.find(x=>x[0].endsWith(n)),no=(G,...A)=>{G[1]=G[1].filter(t=>!A.includes(t));};
   no(g('足回り'),'エンジン','腕');E.splice(E.indexOf(g('足回り'))+1,0,['⚙ エンジン',['エンジン']]);no(g('前後'),'簡単な形');
   g('取り付け')[1]=['灯り','鏡・アンテナ・見張り','配管・排気','壁のパーツ','壁のハッチ','昇降部','付属品','柵','屋外の設備'];
-  g('積荷・作業')[1]=['積荷','くくる荷物','ケースの棚','クレーン','採掘','腕'];g('武装')[1]=['武装','パワードスーツ'];
+  g('積荷・作業')[1]=['積荷','くくる荷物','ケースの棚','クレーン','採掘','腕'];g('武装')[1]=['武装'];
   const I=PGROUPS.int,h=n=>I.find(x=>x[0].endsWith(n));h('暮らし')[1]=['寝室','台所・食事','水まわり','居間・仕事','座席','内装','照明','壁掛け'];
-  h('設備')[1]=['操縦室','仕事場','収納','水と食料','設備','施設','持ち場','パワードスーツ'];
+  h('設備')[1]=['操縦室','仕事場','収納','水と食料','設備','施設','持ち場'];
   for(const [m,T] of [['ext',SHX],['int',SHI]])for(const t in T)if(!TABS[m].includes(t))TABS[m].push(t);
   for(const t of['装備','小物','簡単な形'])TABS.ext.splice(TABS.ext.indexOf(t),1);
   Object.assign(TABL,{'壁の装甲':'装甲','鏡・アンテナ・見張り':'鏡・アンテナ','ケースの棚':'棚・荷台','居間・仕事':'居間','壁のパーツ':'機械のパーツ','設備':'電気・そのほか'});
@@ -79,7 +77,7 @@ const shExt=k=>{for(let s=String(k||'');s;){if(SHTAB.ext[s])return SHTAB.ext[s];
   E['鏡・アンテナ・見張り']=function(){return band()+rows('ext','鏡・アンテナ・見張り')+O['鏡・アンテナ・見張り'].apply(this,arguments);};
   E['配管・排気']=function(){return band()+rows('ext','配管・排気')+ppAdj()+O['配管・排気'].apply(this,arguments);};
   E['くくる荷物']=function(){return band()+rows('ext','くくる荷物')+O['くくる荷物'].apply(this,arguments);};
-  for(const t of['屋外の設備','パワードスーツ'])E[t]=()=>rows(editMode==='int'?'int':'ext',t)+(editMode==='ext'?'<div style="padding:4px 10px;color:var(--dim);font-size:12px;max-width:220px">左の「階」で置く階を選び、甲板やバルコニーをタップします</div>':'');
+  for(const t of['屋外の設備'])E[t]=()=>rows(editMode==='int'?'int':'ext',t)+(editMode==='ext'?'<div style="padding:4px 10px;color:var(--dim);font-size:12px;max-width:220px">左の「階」で置く階を選び、甲板やバルコニーをタップします</div>':'');
   E['武装']=function(){const h=O['武装'].apply(this,arguments),i=h.indexOf(SEP('大きさ')),a=rows('ext','武装')+(tool==='aArm_sponson'?SEP('側面の砲の大きさ')+[1,2,3].map(z=>`<button class="it${SPSZ===z?' on':''}" data-spsz="${z}">${WSZN[z]}<small>${['ふつう','大きく張り出す','もっと大きい'][z-1]}</small></button>`).join(''):'');return i<0?h+a:h.slice(0,i)+a+h.slice(i);};
   E['バンパー']=function(){const h=O['バンパー'].apply(this,arguments);return h+O['簡単な形'].apply(this,arguments);};
   const af=()=>seg(AFTAB(),/^幌/);E['屋根']=function(){const h=O['屋根'].apply(this,arguments);return h+af();};
@@ -90,8 +88,7 @@ const shExt=k=>{for(let s=String(k||'');s;){if(SHTAB.ext[s])return SHTAB.ext[s];
   for(const t of['寝室','台所・食事','水まわり','居間・仕事','内装','設備'])E[t]=()=>Object.entries(ITEMS).filter(([k,d])=>d.cat===t&&!SHTAB.int[k]).map(([k,d])=>itemBtn(k,d)).join('')+rows('int',t);
   for(const t of['照明','壁掛け'])E[t]=function(){return drop(O[t].apply(this,arguments),'int')+rows('int',t);};}
 
-/* ---- 塗装の分け方も合わせる ---- パワードスーツは、置く場所に関係なく「武装・パワードスーツ」。屋外の設備は「屋外の設備・階段」。灯り・鏡・配管は「取り付け」 */
-{const _p=pcatItem;pcatItem=function(it){return/^ps_/.test(it.t)?'wpn':_p.apply(this,arguments);};
-  Object.assign(PCBK,{'灯り':'at','鏡・アンテナ・見張り':'at','配管・排気':'at','くくる荷物':'cargo'});
-  const n=(k,a,b)=>{for(const T of[PCAT,PTGT])if(T[k])T[k]=[a,b];};n('ap','装甲','壁やブロックに付けた装甲');n('at','取り付け','灯り・鏡・配管・ハッチ・棚・付属品');n('wpn','武装・パワードスーツ','砲塔・面の武装・スーツ');n('out','屋外の設備・階段','屋上の物・二輪の席・昇降機');}
+/* ---- 塗装の分け方も合わせる ---- 屋外の設備は「屋外の設備・階段」。灯り・鏡・配管は「取り付け」 */
+{Object.assign(PCBK,{'灯り':'at','鏡・アンテナ・見張り':'at','配管・排気':'at','くくる荷物':'cargo'});
+  const n=(k,a,b)=>{for(const T of[PCAT,PTGT])if(T[k])T[k]=[a,b];};n('ap','装甲','壁やブロックに付けた装甲');n('at','取り付け','灯り・鏡・配管・ハッチ・棚・付属品');n('out','屋外の設備・階段','屋上の物・二輪の席・昇降機');}
 buildPalette();
