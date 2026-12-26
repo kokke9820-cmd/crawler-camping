@@ -1,6 +1,5 @@
 [
  "body-blocks.js → skin（vehicle-late.js）",
- "body-blocks.js → v0（paint-cat.js）",
  "buggy-parts.js → HUBN（vehicle-late.js）",
  "buggy-parts.js → hubTire（vehicle-late.js）",
  "buggy.js → bmTip（bump-fit.js）",
@@ -112,6 +111,7 @@
  "vehicle.js → GHO（ghost.js）",
  "vehicle.js → HM（human.js）",
  "vehicle.js → MIRS（vehicle-late.js）",
+ "vehicle.js → MSEL（box-sel.js）",
  "vehicle.js → PRE（vehicle-late.js）",
  "vehicle.js → PXF（price.js）",
  "vehicle.js → PX（price.js）",
