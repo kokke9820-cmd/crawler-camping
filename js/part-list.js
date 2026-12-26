@@ -32,7 +32,7 @@ const PLIST={open:true,g:{}};
   /* 選んだ部品を、車両の側でも見せる（作者の指示 2026-12-26「リストでタップすると、そのパーツを選択したことになるように」）：
      部品のまわりに黄色い枠を手前に出し（裏側の部品でも見える）、少しすると消す（枠は残さない決まり） */
   const FR=document.createElement('canvas');FR.id='plF';FR.style.cssText='position:fixed;left:0;top:0;z-index:2;pointer-events:none;display:none';document.body.append(FR);let fl=null;
-  const toS=p=>{const d=v3.sub(p,eye),z=v3.dot(d,FW);return z<.1?null:[CW/2-SCX+focal*v3.dot(d,RT)/z,CH/2-focal*v3.dot(d,UP)/z];};
+  const toS=p=>{const d=v3.sub([p[0],p[1]+(DRIVE.on?0:VT.bob||0),p[2]],eye),z=v3.dot(d,FW);return z<.1?null:[CW/2-SCX+focal*v3.dot(d,RT)/z,CH/2-focal*v3.dot(d,UP)/z];};
   // 視点は動かさない（作者の指示 2026-12-26「視点が動いたり選択がずれる」）。画面の外にあるときだけ、言葉で知らせる
   function look(o){const b=o.b;if(!b)return;setupCam();const s=toS([0,1,2].map(i=>(b[i]+b[i+3])/2));if(!s||s[0]<0||s[0]>CW-(SCX?UIL.w:0)||s[1]<0||s[1]>CH)toast('選んだ部品は、画面の外にあります。視点を動かすと見えます');
     flash(o);}

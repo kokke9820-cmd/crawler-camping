@@ -38,7 +38,7 @@ function cpKey(k){const B=selbB();if(!B)return;const K=bkeLab(B),c=k[0],x=k.slic
 /* ---- 画面のつまみ：8つの角に丸を出し、指で引く。引いた向きに一番近い軸（横・縦・厚み）だけに動く。どちらとも取れるときは、画面で長く見えている軸を選ぶ。動いている間は、向きと長さを出す ---- */
 let CPD=null,cpHint=()=>false; // 組み立ての画面で「大きさ」を選んでいる間も出す（build-pad.js が入れる）
 const cpShow=()=>editMode==='ext'&&!DRIVE.on&&tool==='select'&&!!selbB()&&(BKCN.on||cpHint());
-const cpAt=(M,q)=>projPt(M([CPUV[q&3][0],CPUV[q&3][1],q<4?1:0]));
+const cpAt=(M,q)=>projPt(vtx(M([CPUV[q&3][0],CPUV[q&3][1],q<4?1:0])));
 // 指の下に丸が重なっているときは、一番近い丸。同じくらいなら手前の角
 function cpNear(x,y,q0){const M=bkMap(selbB());let b=q0,bd=1e9;for(let q=0;q<8;q++){const p=cpAt(M,q);if(!p)continue;const w=M([CPUV[q&3][0],CPUV[q&3][1],q<4?1:0]),d=Math.hypot(p[0]-x,p[1]-y);if(d>26)continue;const s=d+Math.hypot(w[0]-eye[0],w[1]-eye[1],w[2]-eye[2])*4;if(s<bd){bd=s;b=q;}}return b;}
 function cpDots(){const on=cpShow();if(!CPD){if(!on)return;CPD=document.createElement('div');CPD.id='cpDots';CPD.innerHTML=[0,1,2,3,4,5,6,7].map(q=>`<button data-q="${q}"></button>`).join('')+'<b></b>';document.body.append(CPD);
@@ -49,8 +49,8 @@ function cpDots(){const on=cpShow();if(!CPD){if(!on)return;CPD=document.createEl
   CPD.style.display=on?'':'none';if(!on)return;const B=selbB(),M=bkMap(B),K=bkeLab(B);CPD.querySelectorAll('button').forEach((b,q)=>{const p=cpAt(M,q);b.style.display=p?'':'none';if(!p)return;b.style.transform=`translate(${p[0].toFixed(1)}px,${p[1].toFixed(1)}px)`;const c=(q>3?'rt ':'')+(BKCN.sel.has(q)?'on':'');if(b.className!==c)b.className=c;const n=cpName(K,q)+'の角を引っぱる';if(b.getAttribute('aria-label')!==n)b.setAttribute('aria-label',n);});}
 function cpDrag(g,dx,dy){const B=selbB();if(!B)return;
   if(g.ax<0){if(Math.hypot(dx,dy)<8)return;if(!editable()){toast('改造は都市の中でだけできます');BKCN.drag=null;return;}
-    const M=bkMap(B),u=[CPUV[g.q&3][0],CPUV[g.q&3][1],g.q<4?1:0],p0=projPt(M(u));if(!p0)return;const n=norm(B.n),t=norm(B.t),v=norm(v3.cross(n,t)).map(x=>B.f?-x:x),W0=M(u);const f0=Math.max(...[t,v,n].map(d=>{const p=projPt(v3.add(W0,v3.mul(d,.1)));return p?Math.hypot(p[0]-p0[0],p[1]-p0[1])*10:1;}));let best=.2;
-    [t,v,n].forEach((d,a)=>{const p=projPt(v3.add(W0,v3.mul(d,.1)));if(!p)return;const e=[(p[0]-p0[0])*10,(p[1]-p0[1])*10],l=Math.hypot(...e);if(l<12)return;const cs=Math.abs(e[0]*dx+e[1]*dy)/l/Math.hypot(dx,dy),c=cs*Math.pow(l/f0,.35);if(cs>.35&&c>best){best=c;g.ax=a;g.e=e;g.l2=l*l;}});if(g.ax<0)return;
+    const M=bkMap(B),u=[CPUV[g.q&3][0],CPUV[g.q&3][1],g.q<4?1:0],p0=projPt(vtx(M(u)));if(!p0)return;const n=norm(B.n),t=norm(B.t),v=norm(v3.cross(n,t)).map(x=>B.f?-x:x),W0=M(u);const f0=Math.max(...[t,v,n].map(d=>{const p=projPt(vtx(v3.add(W0,v3.mul(d,.1))));return p?Math.hypot(p[0]-p0[0],p[1]-p0[1])*10:1;}));let best=.2;
+    [t,v,n].forEach((d,a)=>{const p=projPt(vtx(v3.add(W0,v3.mul(d,.1))));if(!p)return;const e=[(p[0]-p0[0])*10,(p[1]-p0[1])*10],l=Math.hypot(...e);if(l<12)return;const cs=Math.abs(e[0]*dx+e[1]*dy)/l/Math.hypot(dx,dy),c=cs*Math.pow(l/f0,.35);if(cs>.35&&c>best){best=c;g.ax=a;g.e=e;g.l2=l*l;}});if(g.ax<0)return;
     bk0(B);pushHist();g.C=cpGet(B);g.S=BKCN.sel.has(g.q)?[...BKCN.sel]:[g.q];}
   const st=BKCN.st>.05?.05:BKCN.st,d=Math.round((g.e[0]*dx+g.e[1]*dy)/g.l2/st)*st;if(d===g.d)return;g.d=d;const C=g.C.map(c=>c.slice());for(const q of g.S)C[q][g.ax]+=d;cpPut(B,C);if(SELB.m!=null&&CFG.bk[SELB.m]){const id=CFG.bk[SELB.m].id;CFG.bk[SELB.m]=bkMirror(B);CFG.bk[SELB.m].id=id;}changed(true);cpDots();
   const K=bkeLab(B),D=cpDir(K),c=C[g.q],l=g.d,n=g.ax===2?(l>0?'外へ':'内へ'):Math.abs(D.r[g.ax])?(l*D.r[g.ax]>0?'右へ':'左へ'):K.T[l*D.u[g.ax]>0?0:1]+'へ',e=CPD.querySelector('b'),p=cpAt(bkMap(B),g.q);e.textContent=n+' '+Math.round(Math.abs(l)*100)+'cm';e.style.display='block';if(p)e.style.transform=`translate(${p[0]-40}px,${p[1]-70}px)`;}
