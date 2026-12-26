@@ -1977,8 +1977,9 @@ afterLoad(()=>{const soon=()=>requestAnimationFrame(()=>winFitAll());for(const e
 /* ---- 小窓の端（四方のふち）をつかんでも動かせる（作者の指示 2026-12-19） ----
    ふちの内側（ボタンなどの無い所）と、すぐ外側の少しの幅。マウスを乗せるとふちが光る。「⚙ 調整」もふちで動く。スクロールの棒の上では動かさない。 */
 const EDGEW=WINS.filter(i=>i!=='topMenu'&&i!=='palHelp');
+const FRM={k:'',t:0,ms:2200,on:()=>true};// 選んだ物の黄色い枠を、いま出すか（中身は vehicle-late.js）
 // ふちでは動かさない小窓（作者の指示 2026-12-26「スクロールすると固定した場所から動く」）：組み立て画面の小窓・「画面の配置と大きさを変える」で置いた物・中を上下に送る小窓。動かすのは、上のバーか配置の画面
-const edgeFixed=el=>{if(typeof BPAD!=='undefined'&&BPAD.on||el.dataset.lay)return true;for(const e of[el,...el.querySelectorAll('*')])if(e.scrollHeight>e.clientHeight+1&&e.clientHeight>40&&/auto|scroll/.test(getComputedStyle(e).overflowY))return true;return false;};
+const edgeFixed=el=>{if(document.body.classList.contains('bp')||el.dataset.lay)return true;for(const e of[el,...el.querySelectorAll('*')])if(e.scrollHeight>e.clientHeight+1&&e.clientHeight>40&&/auto|scroll/.test(getComputedStyle(e).overflowY))return true;return false;};
 function edgeWin(t,x,y,touch){if(!t||!t.closest||document.body.classList.contains('titling'))return null;
   if(t===cv){const o=touch?16:8;for(const id of EDGEW){const el=document.getElementById(id);if(!el||el.style.display==='none')continue;const r=el.getBoundingClientRect();
       if(r.width>2&&r.height>2&&x>=r.left-o&&x<=r.right+o&&y>=r.top-o&&y<=r.bottom+o&&getComputedStyle(el).visibility!=='hidden')return edgeFixed(el)?null:el;}return null;}

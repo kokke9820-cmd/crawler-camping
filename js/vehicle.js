@@ -5556,7 +5556,7 @@ afterLoad(()=>{
     if(v.startsWith('st:')){SELSTEP=+v.slice(3);selWinRender();return;}
     if(v.startsWith('fk:')){const t=v.slice(3);SELE=null;showSel();ADJ.open=true;adjSave();if(palTab.ext!==t)switchTab(t);else buildPalette();return;}
     if(fpIs(v))fpEdit(v);});};}
-  {const _f=floorMarkParts;floorMarkParts=function(){const out=_f();if(!SELE||!frOn()||(VS&&VS.base||[]).some(p=>p.endK===SELE.K))return out;const b=fpBox(partsOf(SELE.K));if(!b)return out;const c='#ffd84a',w=0.04,[x0,y0,z0,x1,y1,z1]=b,B=(...a)=>out.push(boxPart(...a,c,{em:1}));
+  {const _f=floorMarkParts;floorMarkParts=function(){const out=_f();if(!SELE||!FRM.on()||(VS&&VS.base||[]).some(p=>p.endK===SELE.K))return out;const b=fpBox(partsOf(SELE.K));if(!b)return out;const c='#ffd84a',w=0.04,[x0,y0,z0,x1,y1,z1]=b,B=(...a)=>out.push(boxPart(...a,c,{em:1}));
     for(const y of[y0,y1]){for(const z of[z0,z1])B(x0,y-w,z-w,x1,y+w,z+w);for(const x of[x0,x1])B(x-w,y-w,z0,x+w,y+w,z1);}for(const x of[x0,x1])for(const z of[z0,z1])B(x-w,y0,z-w,x+w,y1,z+w);return out;};}
   /* ---- 足回り（履帯・タイヤ・脚・腕）：小窓に同じ行を足し、1本ずつ動かして描く ---- */
   const gearT=()=>{if(SELG.kind==='track')return(selgT()||{}).fx;const S=selgP();return S&&S.P[S.k].fx;};
