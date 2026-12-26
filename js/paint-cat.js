@@ -123,7 +123,7 @@ let PCTAP=null;   // タップで塗っている間、ほかのカテゴリの�
 {const _b=bsTap;bsTap=function(){const E=EDGET[tool];if(!(E&&E.layer==='apaint'&&PTAB()))return _b.apply(this,arguments);const all=BSW;BSW=all.filter(w=>CFG.bs[w.q]&&pcatBs(CFG.bs[w.q])===PB.tgt);const B=BSW;try{return _b.apply(this,arguments);}finally{if(BSW===B)BSW=all;}};}
 
 /* ---- 塗装の画面 ---- */
-{const st=document.createElement('style');st.textContent='#pal .it[data-ptgt]{position:relative}.ptck{position:absolute;top:2px;right:4px;font-style:normal;font-size:14px;font-weight:700;line-height:1}';document.head.appendChild(st);}
+{const st=document.createElement('style');st.textContent='.it[data-ptgt]{position:relative;min-width:82px!important}.ptck{position:absolute;top:2px;right:4px;font-style:normal;font-size:14px;font-weight:700;line-height:1}';document.head.appendChild(st);}
 const pcSw=c=>`<div class="sw" style="width:40px;background:linear-gradient(90deg,${c[0]} 0 50%,${c[1]} 50% 80%,${c[2]} 80%)"></div>`;
 EXTTABS['塗装']=()=>{ptSync();const t=PB.tgt,I=editMode==='int',B=(attr,v,on,n,sm,ic,st)=>`<button class="it${on?' on':''}" data-${attr}="${v}"${st?` style="${st}"`:''}>${ic||''}${n}${sm?`<small>${sm}</small>`:''}</button>`,em=x=>`<div style="font-size:15px;line-height:18px;margin-bottom:2px">${x}</div>`;
   const M=pcatMs(),cur=pcSw(paintCols),nm=(PTGT[t]||[''])[0];let h='';
