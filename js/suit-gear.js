@@ -35,14 +35,13 @@ let SUJ=null;const SUJN={dig:'採掘',look:'調査',scout:'偵察',hunt:'狩り'
 const suSum=k=>SUJ.P.reduce((a,p)=>a+suP(p.s)[k],0),suBestS=P=>Math.max(...P.map(p=>suP(p.s).s));
 // 止まっている今、何を頼めるか。null＝印を出さない
 function suJob(){if(!DRIVE.on||BUILDMODE||TC.on||CB.on||CITYUI.open||typeof TOUR!=='undefined'&&TOUR.on||Math.abs(VEH.v||0)>.5||FA.on)return null;if(SUJ)return{k:SUJ.k,on:1,ok:1};
-  const W=crew.map(c=>({c,s:suOf(c)})).filter(p=>p.s);if(!W.length||cityAt(VEH.x,VEH.z))return null;const z=suZone(VEH.x,VEH.z),s=SITE.cur,m=Math.max(L,W_())/2;let k='',O=null,why='';
+  const C=crew.map(c=>({c,s:suOf(c)})).filter(p=>p.s);if(!C.length||cityAt(VEH.x,VEH.z))return null;const z=suZone(VEH.x,VEH.z),s=SITE.cur,m=Math.max(L,W)/2;let k='',O=null,why='';
   for(const q of HU.L){if(q.K.gi)continue;const d=Math.hypot(q.x-VEH.x,q.z-VEH.z);if(q.dead?d>m+14&&d<PX.suitX.far&&!k:q.K.atk&&!(q.dg>.3)&&d<PX.suitX.far){O=q;k=q.dead?'haul':'hunt';if(k==='hunt')break;}}
-  if(!k&&s){const st=siteSt(s);if(st.rem<.05)return null;if(s.kind==='ruin'||s.kind==='wreck')k='look';else{const g=oreKind(s);if(g<0||g>1||RES[s.res].rad)return null;k='dig';if(s.tier>PX.mineX.hard&&!W.some(p=>suP(p.s).p>=4))why='力が4以上のスーツが要ります';else if(capLeft(s.res)<.001)why='満杯';}}
+  if(!k&&s){const st=siteSt(s);if(st.rem<.05)return null;if(s.kind==='ruin'||s.kind==='wreck')k='look';else{const g=oreKind(s);if(g<0||g>1||RES[s.res].rad)return null;k='dig';if(s.tier>PX.mineX.hard&&!C.some(p=>suP(p.s).p>=4))why='力が4以上のスーツが要ります';else if(capLeft(s.res)<.001)why='満杯';}}
   if(!k){const a=SUG.sc;if(a&&Math.hypot(a[0]-VEH.x,a[1]-VEH.z)<250)return null;k='scout';}
-  const P=W.filter(p=>suE(p.s)>=.5&&p.c.health>=PX.suitX.back&&(!z||suP(p.s).c>=z)&&!(k==='dig'&&s.tier>PX.mineX.hard&&suP(p.s).p<4));
-  if(!why&&!P.length)why=z&&!W.some(p=>suP(p.s).c>=z)?'中心部で使えるスーツが要ります':W.every(p=>suE(p.s)<.5)?'スーツの電気がたまるまで待ちます':'着ている人の体調が悪く、出られません';
+  const P=C.filter(p=>suE(p.s)>=.5&&p.c.health>=PX.suitX.back&&(!z||suP(p.s).c>=z)&&!(k==='dig'&&s.tier>PX.mineX.hard&&suP(p.s).p<4));
+  if(!why&&!P.length)why=z&&!C.some(p=>suP(p.s).c>=z)?'中心部で使えるスーツが要ります':C.every(p=>suE(p.s)<.5)?'スーツの電気がたまるまで待ちます':'着ている人の体調が悪く、出られません';
   return{k,O,s,P,on:0,ok:!why,why};}
-const W_=()=>W;
 function suGo(q){const c=Math.cos(VEH.h),n=Math.sin(VEH.h),at=(a,b)=>[VEH.x+c*a-n*b,VEH.z+n*a+c*b];let T;
   if(q.O)T=[q.O.x,q.O.z];else if(q.k==='scout')T=at(L/2+30,W/2+18);else{const s=q.s,dx=s.x-VEH.x,dz=s.z-VEH.z,d=Math.hypot(dx,dz),m=Math.max(L,W)/2+4,lim=q.k==='look'?m+26:m+12,r=s.rock?s.rock.r+.8:0,e=clamp(d-r,m,lim);T=d>2?[VEH.x+dx/d*e,VEH.z+dz/d*e]:at(m,W/2+3);}
   SUJ={k:q.k,O:q.O,s:q.s,T,h:0,st:'go',v:[VEH.x,VEH.z],got:0,need:q.k==='scout'?PX.suitX.scout*3/suBestS(q.P):PX.suitX.look*3/suBestS(q.P),P:q.P.map((p,i)=>{const o=at(clamp(L/2-1-i*1.3,-L/2,L/2),(i%2?-1:1)*(W/2+.9));return{c:p.c,s:p.s,x:o[0],z:o[1],hx:o[0],hz:o[1],h:VEH.h,ph:i*1.7,kd:'walk',i,cd:1};})};
@@ -61,7 +60,7 @@ function suStep(h,dt){const J=SUJ;if(!J||dt<=0)return;if(Math.abs(VEH.v||0)>.5||
   let home=1,there=0;for(const p of J.P){const q=suP(p.s);p.s.e=Math.max(0,suE(p.s)-h*(J.k==='hunt'&&J.st==='do'?2:1));
     let tx,tz,stop=.5;if(J.st==='back'||p.out){tx=p.hx;tz=p.hz;}else if(O){tx=O.x;tz=O.z;stop=O.hl*(O.dead?.9:.8)+1.1+(p.i>>1)*.5;}else if(J.k==='scout'&&J.st==='do'){const a=J.h*2.2+p.i*2.1,r=Math.max(L,W)/2+26+p.i*5;tx=VEH.x+Math.cos(a)*r;tz=VEH.z+Math.sin(a)*r;}else{const a=Math.atan2(J.T[1]-VEH.z,J.T[0]-VEH.x),o=(p.i%2?-1:1)*Math.ceil(p.i/2)*1.7;tx=J.T[0]-Math.sin(a)*o;tz=J.T[1]+Math.cos(a)*o;}
     const dx=tx-p.x,dz=tz-p.z,d=Math.hypot(dx,dz),v=2.2+.9*q.s;if(d>stop){const m=Math.min(d-stop+.01,v*dt),e=Math.max(L,W)/2;let a=Math.atan2(dz,dx);p.x+=Math.cos(a)*m;p.z+=Math.sin(a)*m;p.h+=clamp(cbWrap(a-p.h),-7*dt,7*dt);p.ph+=dt*v*1.75;p.kd='walk';if(J.st==='back'||p.out)home=0;}
-    else{if(J.st!=='back'&&!p.out){there++;const a=O?Math.atan2(O.z-p.z,O.x-p.x):Math.atan2((J.s?J.s.z:tz)-p.z,(J.s?J.s.x:tx)-p.x);p.h+=clamp(cbWrap(a-p.h),-7*dt,7*dt);p.ph+=dt*(J.k==='look'?3:6);p.kd=J.k==='dig'||J.k==='hunt'&&!O.dead?'dig':J.k==='look'||J.k==='haul'?p.i%2?'work':'kneel':'stand';}else p.kd='stand';}}
+    else{if(J.st!=='back'&&!p.out){there++;const a=O?Math.atan2(O.z-p.z,O.x-p.x):Math.atan2((J.s?J.s.z:tz)-p.z,(J.s?J.s.x:tx)-p.x);p.h+=clamp(cbWrap(a-p.h),-7*dt,7*dt);p.ph+=dt*(J.k==='look'?3:6);p.kd=J.k==='dig'||J.k==='hunt'&&!O.dead?'dig':J.k==='look'||J.k==='haul'?'work':'stand';}else p.kd='stand';}}
   if(J.st==='back'){if(home)suEnd();return;}
   if(J.st==='go'&&(there||J.k==='scout'&&J.P.every(p=>Math.hypot(p.x-p.hx,p.z-p.hz)>9)))J.st='do';if(J.st!=='do')return;J.h+=h;
   if(J.P.every(p=>suE(p.s)<=0||p.out)){J.st='back';toast('スーツの電気が残り少ないので、戻ります');return;}
