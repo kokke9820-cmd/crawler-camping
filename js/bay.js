@@ -80,7 +80,7 @@ const BYMOD={
   engine2(K){BYMOD.engine(K,'motor');},
   // メカの整備：立てた枠にパワードスーツ、となりに外した脚
   mech(K){const c='#59625e',y='#c08a2a';for(const x of[-2.35,-.55]){K.B(x-.07,0,.2,x+.07,2.75,.34,c);K.B(x-.07,0,.34,x+.07,.12,1.75,c);K.M(x,1.2,.3,x,.1,1.5,.07,c);}K.B(-2.42,2.6,.2,-.48,2.75,.34,y);K.B(-2.3,.0,.45,-.6,.1,1.7,'#6d706a');K.B(-2.3,1.35,.22,-.6,1.45,.32,y);K.B(-2.42,2.65,.34,-2.28,2.75,1.1,c);K.B(-.62,2.65,.34,-.48,2.75,1.1,c);K.B(-2.42,2.65,1.0,-.48,2.75,1.1,c);
-    for(const x of[-1.75,-1.15]){K.M(x,2.65,1.05,x,2.05,1.0,.025,'#8d8a80');}K.suit('ps_mono',-1.45,.1,1.05);
+    for(const x of[-1.75,-1.15]){K.M(x,2.65,1.05,x,2.05,1.0,.025,'#8d8a80');}K.suit(8,-1.45,.1,1.05);
     const P=[];lgSeg(P,1.25,.42,'#8a7a4a',2,true);K.add(P,.75,1.02,.95);const Q=[];lgSeg(Q,1.1,.34,'#8a7a4a',2,true);K.add(Q,.85,1.02,1.75);for(const x of[.8,1.9])for(const b of[.75,1.95]){K.B(x-.05,0,b-.05,x+.05,.78,b+.05,c);}for(const x of[.8,1.9])K.B(x-.06,.7,.6,x+.06,.8,2.1,y);K.B(.6,.2,.72,2.1,.26,1.98,'#6b5136');K.lamp(-1.45);},
   // 部屋のすみ：奥行きの浅い物だけ（となりの壁の設備とぶつからない）
   store(K){K.it('crates',-1.5,.65);K.it('pallet',-.2,.7);K.it('boxes',1,.6);K.it('fireext',2.1,.55);},
@@ -146,6 +146,7 @@ function bayBuild(B){let top=0;LV.forEach((a,k)=>{if(a.some(v=>v===1||v===2))top
   BAY.g.forEach(g=>{freeMesh(g.m);freeMesh(g.sh);freeMesh(g.sm);});BAY.g=[];
   const mk=byMesh;BAY.floor={m:mk([partOf(G)])};S.forEach((s,i)=>BAY.g.push({m:mk(s.P),n:s.n,o:s.o,su:s.su,sh:mk([partOf(s.sh)]),a:BAY.a[i]==null?1:BAY.a[i]}));BAY.g.push({m:mk(R),roof:H,a:BAY.a[4]||0});BAY.dim=[hw,hd,H];}
 
+let BAYSU=null;
 // 部屋を描く。late＝0：車両より先（すき間なく見えている壁）、1：車両の後（消えかけの壁）
 function bayDraw(late,sky){if(!BYP)BYP=mkProg(BYVS,BYFS);const B=bayPlace(),t=performance.now();
   if(!late){if(!BAY.g.length||BAY.nk!==BAY.k||!(BAY.f=(BAY.f+1)%12)){/* 大きさが変わったかは、12コマに1回だけ調べる */let top=0;LV.forEach((a,k)=>{if(a.some(v=>v===1||v===2))top=k;});const k=[Math.ceil(L/2),Math.ceil(W/2),L,W,bayExt(),top,Math.ceil(lvY(top+1)),FRONT,B.n].join();
@@ -154,10 +155,9 @@ function bayDraw(late,sky){if(!BYP)BYP=mkProg(BYVS,BYFS);const B=bayPlace(),t=pe
   const U=BYP.u,use=()=>gl.useProgram(BYP.p),SM=[];use();gl.uniformMatrix4fv(U.uVP,false,VPm);gl.uniform3fv(U.uLight,sky.light);gl.uniform3fv(U.uLD,LDC);gl.uniform3fv(U.uEye,eye);
   if(!late)byDraw(BAY.floor.m,1);
   for(const g of BAY.g){if(g.a<.02||(g.a<1)!==!!late)continue;if(g.sh){gl.depthMask(false);byDraw(g.sh,g.a*.075);gl.depthMask(true);}byDraw(g.m,g.a);
-    // パワードスーツ：形を読み終えたら、節をまとめて1つの形にして、車両と同じ描き方（絵を貼る）で描く
-    if(g.su&&g.su.length&&typeof psMove==='function'){if(!g.sm){const P=[];let ok=1;for(const [id,x,y,z,r] of g.su){const S=PSA[id];if(!S)psLoad(id);if(!S||S.st!==2){ok=0;continue;}const M=M4.mul(M4.tr(x,y,z),M4.ry(r));for(const [q,m] of psPose(id,{kind:'stand'}))if(!psGear(q))psMove(psParts(id,q),M4.mul(M,m),-9,P);}if(ok){g.sm=fillMesh(mkMesh(),P,{});use();}}
-      if(g.sm)SM.push(g);}}
-  useMain(sky.light,true);if(SM.length){gl.uniform1f(PM.u.uTravel,0);for(const g of SM)drawMesh(g.sm,MODEL_ID,{alpha:g.a,noLines:1});gl.uniform1f(PM.u.uTravel,travel);}gl.bindVertexArray(null);}
+    // パワードスーツ：壁といっしょに消える
+    if(g.su&&typeof suGot==='function')for(const [k,x,y,z,r] of g.su)if(suGot(k))SM.push([[[k,BAYSU||(BAYSU=suCols()),M4.mul(M4.tr(x,y,z),M4.ry(r)),{all:MODEL_ID}]],g.a]);use();}
+  useMain(sky.light,true);for(const [q,a] of SM)suDrawGL(q,MODEL_ID,{alpha:a});gl.bindVertexArray(null);}
 // 部屋の明るさ：昼は外の光、夜も灯りで手元が見える
 const bayLight=sky=>lerp3(sky.light,[1,.98,.95],.6);
 function bayBack(c){const B=bayPlace(),g=c.createLinearGradient(0,0,0,CH);g.addColorStop(0,B.out[0]);g.addColorStop(1,B.out[1]);c.fillStyle=g;c.fillRect(0,0,CW,CH);}
