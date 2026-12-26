@@ -19,7 +19,9 @@ oreHand=(k,s)=>{if(RES[s.res].rad||!PX.mine.hand[k])return 0;const hard=s.tier>P
 // 動かす機械のわき。車体のふちの外、機械にいちばん近い側
 function owPost(m,k){const t=m==='drill'?'drill':m==='arms'?omkArm(k)[0]:null,o=items.find(o=>t?o.t===t:PX.mine[o.t]||/crane|davit|derrick|luffer/.test(o.t));let a=0,b=1;if(o){const d=ITEMS[o.t],r=o.r%2;[a,b]=g2w(o.i+(r?d.d:d.w)/2,o.j+(r?d.w:d.d)/2);}
   let g=b<0?-1:1;const u=clamp(a,-L/2+.6,L/2-.6);for(const e of[g,-g]){const r=[u,e*(W/2+1.3)];if(!suIn(...owAbs(r)))return r;}return[u,g*(W/2+1.3)];}
-function owMine(s,m){const k=s.kind==='ruin'||s.kind==='wreck'?-1:oreKind(s),mac=m!=='arms'||omkArm(k)[1]>=oreHand(k,s),P=owPick('mine',mac?1:4);if(!P.length){owDep(0);toast('外へ出られる人がいないので、掘れません');return;}if(mac){P[0].op=1;P[0].at=owPost(m,k);}suGo({k:'mine',s,m,P});}
+function owMine(s,m){const k=s.kind==='ruin'||s.kind==='wreck'?-1:oreKind(s),mac=m!=='arms'||omkArm(k)[1]>=oreHand(k,s),P=owPick('mine',mac?1:4);if(!P.length){owDep(0);toast('外へ出られる人がいないので、掘れません');return;}if(mac){P[0].op=1;P[0].at=owPost(m,k);}suGo({k:'mine',s,m,P,T:owRock(s)});}
+// 手掘りの立ち位置：見た目の岩は当たりの丸より少し出ているので、半歩手前
+const owRock=s=>{const T=suSpot(s.x,s.z,14),d=Math.hypot(T[0]-s.x,T[1]-s.z)||1;return[T[0]+(T[0]-s.x)/d*.55,T[1]+(T[1]-s.z)/d*.55];};
 function owWater(){const s=SITE.cur&&SITE.cur.res==='water'?SITE.cur:null,P=owPick('water',1);if(!P.length){HAUL.go=0;toast('外へ出られる人がいないので、くめません');return;}const q=owSrc(s);suGo({k:'water',s,P,T:q.T,src:q.src});}
 // 水の口と、人が立つ岸：車両からまっすぐ近づき、水の手前で止まる
 function owSrc(s){let S=HAUL.at||[VEH.x,VEH.z];if(s){const L=siteLay(s);if(L.pump)S=[L.pump.x,L.pump.z];else{let b=1e9;for(const p of sitePools(s)){const d=Math.hypot(p[0]-VEH.x,p[1]-VEH.z)-p[2];if(d<b){b=d;S=p;}}}}
@@ -35,7 +37,7 @@ function owMoved(){const J=SUJ,d=Math.hypot(VEH.x-J.v[0],VEH.z-J.v[1]);if(d>PX.s
 let owRaw=()=>[0,0];
 function owKeep(dt){const J=SUJ;if(J.st==='back'||J.k!=='mine'&&J.k!=='water')return;const q=owRaw();
   if(Math.abs(VEH.v||0)>.5||DEP.busy||owIn()&&(q[0]||q[1])){J.mv=1;J.mt=0;for(const p of J.P)p.at='';return;}
-  if(J.mv){if((J.mt+=dt)<.8)return;J.mv=0;if(J.k==='water'){if(!wHere()){owBack('水から離れたので、戻ります');return;}const r=owSrc(J.s);J.T=r.T;J.src=r.src;J.v=[VEH.x,VEH.z];}else if(owSame()){owDep(1,J.m);J.T=suSpot(J.s.x,J.s.z,14);J.v=[VEH.x,VEH.z];}else{owBack('鉱脈から離れたので、戻ります');return;}}
+  if(J.mv){if((J.mt+=dt)<.8)return;J.mv=0;if(J.k==='water'){if(!wHere()){owBack('水から離れたので、戻ります');return;}const r=owSrc(J.s);J.T=r.T;J.src=r.src;J.v=[VEH.x,VEH.z];}else if(owSame()){owDep(1,J.m);J.T=owRock(J.s);J.v=[VEH.x,VEH.z];}else{owBack('鉱脈から離れたので、戻ります');return;}}
   if(J.k==='water'){if(!HAUL.go)owBack();return;}
   const st=siteSt(J.s),lf=J.m!=='dig'&&capLeft(J.s.res)<.001;if(st.rem<.05||lf)owBack(lf?'積む場所がいっぱいなので、戻ります':'');else if(!owOn())owBack();}
 const owSame=()=>{const a=SITE.cur,b=SUJ&&SUJ.s;return!!a&&!!b&&(a===b||a.rid!=null&&a.rid===b.rid);};
