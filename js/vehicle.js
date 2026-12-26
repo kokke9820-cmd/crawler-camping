@@ -2879,8 +2879,7 @@ EXTTABS['足装甲']=()=>{const md=gearKind(),g=GARMG[md],what={track:'履帯',t
   pal.querySelectorAll('[data-garmall]').forEach(b=>b.onclick=()=>all('garm'));
   pal.querySelectorAll('[data-gdist]').forEach(b=>b.onclick=()=>all(b.dataset.gdist));};}
 // 置き場所・向き：車体からの距離（履帯とタイヤ）
-{const _o=EXTTABS['置き場所'];EXTTABS['置き場所']=()=>{let h=_o();if(legMode())return h;
-  return h+SEP('車体からの距離')+`<button class="it" data-tool="gearFar"><div style="font-size:15px;line-height:18px;margin-bottom:2px">⇤⇥</div>離す<small>タップで0.25m外へ</small></button><button class="it" data-tool="gearNear"><div style="font-size:15px;line-height:18px;margin-bottom:2px">⇥⇤</div>近づける<small>タップで0.25m内へ</small></button><button class="it" data-gdist="gfar">全部を離す<small>0.25m外へ</small></button><button class="it" data-gdist="gnear">全部を近づける<small>0.25m内へ</small></button>`;};}
+// 「離す・近づける」は棚に出さない（作者の指示 2026-12-26）。離れた距離の値（o）は、保存した車両のためにそのまま使う
 {const _o=EXTTABS['脚の数・長さ'];EXTTABS['脚の数・長さ']=()=>{if(!legMode())return '';const g=legCfg(),B=(a,v,on,n,sm)=>`<button class="it${on?' on':''}" data-${a}="${v}">${n}${sm?`<small>${sm}</small>`:''}</button>`;
   return _o()+SEP('歩くときの高さ')+[-2,-1,0,1,2].map(v=>B('legwh',v,g.wh===v,['低い','やや低い','ふつう','やや高い','高い'][v+2],v?(v>0?'+':'')+v*12+'%':'標準')).join('')
     +SEP('止まったとき')+B('legfold',0,!g.fold,'そのまま','脚で立ったまま')+B('legfold',1,g.fold,'降着する','脚をたたんで下げる')+(g.fold?[1,2,3,4,5].map(v=>B('leglh',v,g.lh===v,['少し','やや','半分','深く','腹ばい'][v-1],v*20+'%下げる')).join(''):'')
@@ -2909,8 +2908,7 @@ EXTTABS['足装甲']=()=>{const md=gearKind(),g=GARMG[md],what={track:'履帯',t
  EXTTABS['置き場所']=()=>{let h='';
    if(tireMode()){const c=tireCfg();
      h+=SEP('置く')+ST(c.P?'<b style="color:var(--ac)">自由配置</b>':'標準の配置','タイヤ '+tirePts().length+'本')+T('tireAdd','＋','タイヤを置く','マスをタップ')+DEL()+B('tiresym',TIRESYM?0:1,TIRESYM,'左右対称',TIRESYM?'オン':'オフ')+(c.P?B('tirestd',1,false,'標準に戻す','前後の左右に'):'');
-     h+=SEP('車体からの距離')+T('gearFar','⇤⇥','離す','タップで0.25m外へ')+T('gearNear','⇥⇤','近づける','タップで0.25m内へ')+B('gdist','gfar',false,'全部を離す','0.25m外へ')+B('gdist','gnear',false,'全部を近づける','0.25m内へ');
-     return h+HELP('「タイヤを置く」で真上の図のマスをタップすると、車軸1本ずつ置けます（車体の下のマスなら下に、車体の外のマスなら横に付きます）。置く大きさは「大きさ・車高」で選びます。「見る」で置いたタイヤをつかんでドラッグすると動かせます。「離す・近づける」は横のタイヤだけです');}
+     return h+HELP('「タイヤを置く」で真上の図のマスをタップすると、車軸1本ずつ置けます（車体の下のマスなら下に、車体の外のマスなら横に付きます）。置く大きさは「大きさ・車高」で選びます。「見る」で置いたタイヤをつかんでドラッグすると動かせます。');}
    if(legMode()){const g=legCfg();
      h+=SEP('置く')+ST(g.P?'<b style="color:var(--ac)">自由配置</b>':'標準の配置','脚 '+legGeom().pts.length+'本')+T('legAdd','＋','脚を置く','マスをタップ')+DEL()+B('legsym',LEGSYM?0:1,LEGSYM,'左右対称',LEGSYM?'オン':'オフ')+(g.P?B('legstd',1,false,'標準に戻す','本数で並べる'):'');
      h+=SEP('標準の配置')+[4,6,8].map(n=>B('legn',n,!g.P&&g.n===n,n+'本','並べ直す')).join('');
@@ -2921,7 +2919,6 @@ EXTTABS['足装甲']=()=>{const md=gearKind(),g=GARMG[md],what={track:'履帯',t
    h+=SEP('置く')+ST(customTracks()?'<b style="color:var(--ac)">自由配置</b>':'標準の配置','履帯 '+TK.rows.length+'本')+T('trackAdd','＋','履帯を置く','ドラッグで囲む')+DEL()+T('trackCut','✂','分割する','分けたい所をタップ')+T('trackUnits','≡','等分にする','タップで1〜4');
    h+=SEP('標準の配置')+`<button class="it" id="bTrackAuto"><div style="font-size:15px;line-height:18px;margin-bottom:2px">↺</div>標準に戻す<small>自動の配置</small></button>`+B('trpos','under',!customTracks()&&CFG.under,'車体の下','標準の配置で')+B('trpos','side',!customTracks()&&!CFG.under,'車体の横','標準の配置で')
      +(!customTracks()&&CFG.under?[2,3,4,6].map(n=>B('trrows',n,CFG.rows===n,n+'列','車体の下')).join(''):'');
-   h+=SEP('車体からの距離')+T('gearFar','⇤⇥','離す','タップで0.25m外へ')+T('gearNear','⇥⇤','近づける','タップで0.25m内へ')+B('gdist','gfar',false,'全部を離す','0.25m外へ')+B('gdist','gnear',false,'全部を近づける','0.25m内へ');
    return h+HELP('「履帯を置く」で地面をドラッグして四角く囲むと、その長さ・幅の履帯が付きます。「見る」で置いた履帯をつかんでドラッグすると動かせます。「分割する」は分けたい所をタップ、分かれ目をもう一度タップでつながります。「標準の配置」は車体の大きさに合わせて自動で並べます');};
  // 凹凸の追従のばね（作者が2Bを選択 2026-12-18）：自動の上で、柔らかい・ふつう・固いを選ぶ
  const SUSPH=(B,SEP,ST)=>{const cur=SUSP[CFG.susp]?CFG.susp:'std';let h=SEP('ばね（凹凸での伸び縮み）')+ST(SUSP[cur].n,'大きさに合わせて自動＋かたさ')
@@ -2943,7 +2940,7 @@ EXTTABS['足装甲']=()=>{const md=gearKind(),g=GARMG[md],what={track:'履帯',t
      {const R=(k,lab,v,unit,steps)=>SEP(lab)+ST(v.toFixed(2)+'m',unit)+steps.map(([d,n,sm])=>B('legroot',k+':'+d,false,n,sm)).join('');
       h+=R('rh','付け根の高さ',g.rh,'ふつう＝0m（上げると車体が低くなる）',[[-1,'−1m','下げる'],[-0.25,'−0.25m','少し下げる'],[0.25,'＋0.25m','少し上げる'],[1,'＋1m','上げる'],['z','ふつう','0m']]);
       h+=R('rl','付け根の長さ',g.rl,'首の筒（0〜4m）',[[-0.25,'−0.25m','短く'],[0.25,'＋0.25m','長く'],[1,'＋1m','長く'],['z','なし','0m']]);
-      h+=R('ro','胴体との距離',g.ro,'箱桁でつなぐ（0〜4m）',[[-0.25,'−0.25m','近づける'],[0.25,'＋0.25m','離す'],[1,'＋1m','離す'],['z','くっつける','0m']]);}
+      h+=R('ro','胴体との距離',g.ro,'箱桁でつなぐ（0〜4m）',[[-0.25,'−0.25m','内へ'],[0.25,'＋0.25m','外へ'],[1,'＋1m','外へ'],['z','くっつける','0m']]);}
      h+=SUSPH(B,SEP,ST);return h+DEL()+HELP('脚の車高は、脚の大きさ・長さ・付け根の傾きで自動で決まり、「歩くときの高さ」で上げ下げできます。「降着する」にすると、止まっている間は脚をたたんで車体を下げます。ボタンを押すと、その姿勢を数秒見せます');}
    const ec=effClear(),mn=clrMin();
    h+=SEP('車高')+ST('車高 '+ec.toFixed(2)+'m','いちばん低く '+mn.toFixed(2)+'m')+B('clrset',-1,ec<=mn+0.005,'いちばん低く',mn.toFixed(2)+'m')+B('clr',-0.5,false,'−0.5m','下げる')+B('clr',-0.1,false,'−0.1m','少し下げる')+B('clr',0.1,false,'＋0.1m','少し上げる')+B('clr',0.5,false,'＋0.5m','上げる')
@@ -3278,8 +3275,8 @@ function bkDeformHtml(B){const pc=B.pc||[0,0,0,0],P=(id,n,sm)=>SB('df:'+id,'',n,
   let h='<div class="ahd">自由な変形（先＝外へ向いた面）</div>';
   const Z=(k)=>P('z_'+k+':+','↺ 最初に',null);
   if((BKT[B.s]||{}).M&&/^v_(glass|brow|panel|grille|head)/.test(B.s))h+=SV('上の縁を奥へ',fmtm(B.dr==null?BKT[B.s].dr||0:B.dr))+P('dr:-','手前へ',null)+P('dr:+','奥へ',null)+Z('dr');
-  h+=SV('先の横幅',`${100-Math.round((B.tu||0)*100)}%`)+P('tu:-','◁ 太く',null)+P('tu:+','細く ▷',null)+Z('tu');
-  h+=SV('先の縦幅',`${100-Math.round((B.tv||0)*100)}%`)+P('tv:-','◁ 太く',null)+P('tv:+','細く ▷',null)+Z('tv');
+  h+=SV('先の横幅',`${100-Math.round((B.tu||0)*100)}%`)+P('tu:+','◁ 細く',null)+P('tu:-','太く ▷',null)+Z('tu');
+  h+=SV('先の縦幅',`${100-Math.round((B.tv||0)*100)}%`)+P('tv:+','◁ 細く',null)+P('tv:-','太く ▷',null)+Z('tv');
   h+=SV('先を横へ',fmtm(B.su||0))+P('su:-','←',null)+P('su:+','→',null)+Z('su');
   h+=SV('先を縦へ',fmtm(B.sv||0))+P('sv:-','↓',null)+P('sv:+','↑',null)+Z('sv');
   h+=SV('ねじる',(B.tw||0)+'°')+P('tw:-','⟲ 15°',null)+P('tw:+','⟳ 15°',null)+Z('tw');

@@ -66,7 +66,7 @@ const MSEL={A:[],s:'',in:false,t:0};let BOXR=null;
   MSEL.peek=peek;
   MSEL.where=(x,y)=>{const a=peek(x,y);if(a){const t=(tabs(a)||{})[editMode]||[],s=t.find(n=>grpOf(editMode,n));return s?catName(s):'';}return gear(x,y)?catName('履帯'):'';};
   afterLoad(()=>{const _t=tap;tap=function(x,y){const er=tool==='erase',on=!window.TAPSCAN&&!MSEL.in&&(tool==='select'||er)&&!DRIVE.on&&!pending&&(editMode==='ext'&&mode==='out'||editMode==='int'&&mode==='in'),s0=on&&er?history.length+'|'+history[history.length-1]:'',r=_t.apply(this,arguments);
-    if(!on||cenKind()||er&&history.length+'|'+history[history.length-1]!==s0)return r;if(!er&&!frontTab()){const f=MSEL.front(x,y);if(f){switchTab(f);return _t.apply(this,arguments);}}let n='';try{n=MSEL.where(x,y);}catch(e){console.error(e);}
+    if(!on||cenKind()||er&&history.length+'|'+history[history.length-1]!==s0)return r;if(!er&&!frontTab()&&!PTAB()){const f=MSEL.front(x,y);if(f){switchTab(f);return _t.apply(this,arguments);}}let n='';try{n=MSEL.where(x,y);}catch(e){console.error(e);}
     if(n&&n!==catName(palTab[editMode]))toast(`この部品は、「${n}」を開くと${er?'外せます':'動かせます'}`);return r;};});
   let el=null;const show=()=>{if(!el){el=document.createElement('div');el.id='boxR';el.style.cssText='position:fixed;z-index:5;pointer-events:none;border:2px dashed #ffe080;background:rgba(255,224,128,.12);display:none';document.body.append(el);}
     const b=BOXR;el.style.display=b?'':'none';if(b)Object.assign(el.style,{left:Math.min(b.x0,b.x1)+'px',top:Math.min(b.y0,b.y1)+'px',width:Math.abs(b.x1-b.x0)+'px',height:Math.abs(b.y1-b.y0)+'px'});};

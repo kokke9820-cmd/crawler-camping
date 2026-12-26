@@ -19,7 +19,7 @@ const FCAB={LIM:12,at:null,m:new Map(),is:o=>!!(o&&ITEMS[o.t]&&ITEMS[o.t].cockpi
 afterLoad(()=>{
   /* ---- 指でつかんで動かす：ほかの部品と同じ、つかんだ高さの水平な面で。真横から見ているときは、見えている面で（上下にも動く） ---- */
   const hit=(g,x,y)=>{const [O,D]=bkRay(x,y);if(Math.abs(D[g.ax])<1e-4)return null;const t=(g.c-O[g.ax])/D[g.ax];return t>0&&t<400?v3.add(O,v3.mul(D,t)):null;};
-  {const _s=sgrabStart;sgrabStart=function(x,y){if(mode!=='out'||editMode!=='ext'||DRIVE.on||gearView()||tool!=='select'||!editable())return _s.apply(this,arguments);
+  {const _s=sgrabStart;sgrabStart=function(x,y){if(mode!=='out'||editMode!=='ext'||DRIVE.on||gearView()||PTAB()||tool!=='select'||!editable())return _s.apply(this,arguments);
       CATG.on++;let o;try{o=pickItemRay(x,y);}finally{CATG.on--;}const cab=FCAB.is(o)&&FCAB.parts(o).length>0,t0=cab?PIRT:0;
       // すぐそばのボンネットなどより、選んでいる正面と、押して選ばれる正面を先につかむ
       let own=cab&&selSet.has(o.id);if(cab&&!own){try{const a=MSEL.peek(x,y);own=!!a&&a.t==='item'&&a.I[0]===o.id;}catch(e){console.error(e);}}
