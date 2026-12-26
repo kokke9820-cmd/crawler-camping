@@ -1715,8 +1715,11 @@ function drawOverlay(){
     ctx.globalCompositeOperation='lighter';
     for(const o of lampTop(8)){const a=projPt(vtx(o.p)),hb=Math.hypot(o.n[0],o.n[2]);if(!a||hb<.2)continue;let b=null;for(const d of[7,5,3.4,2.2]){const q=[o.p[0]+o.n[0]/hb*d,0,o.p[2]+o.n[2]/hb*d];if(camPt(...vtx(q))[2]>1.5){b=projPt(vtx(q));break;}}if(!b)continue;/* 照らす先がカメラの後ろなら、手前を照らす */const R=Math.max(8,Math.hypot(b[0]-a[0],b[1]-a[1])*.85),gc=o.c.join(',');// 灯りの部品の今の場所と向きから（js/lamp.js）
       const g=ctx.createRadialGradient(b[0],b[1],0,b[0],b[1],R);g.addColorStop(0,`rgba(${gc},${.2*o.w*TN.glwK*NIGHT})`);g.addColorStop(1,`rgba(${gc},0)`);ctx.fillStyle=g;ctx.beginPath();ctx.arc(b[0],b[1],R,0,7);ctx.fill();}
-    for(const p of VS.lv.flatMap(g=>g.wf.concat(g.nw)).concat(VS.base)){if(!p.win&&!p.glow)continue;const s=projPt(vtx([p.cx,p.cy,p.cz]));if(!s)continue;const c=camPt(p.cx,p.cy,p.cz);const r=(p.win?1.4:2.0)*focal/Math.max(1,c[2]);
-      const g=ctx.createRadialGradient(s[0],s[1],0,s[0],s[1],r);const gc=p.gc||'255,190,110';g.addColorStop(0,`rgba(${gc},${(p.att?0.2:0.18)*TN.glwK*NIGHT})`);g.addColorStop(1,`rgba(${gc},0)`);ctx.fillStyle=g;ctx.fillRect(s[0]-r,s[1]-r,r*2,r*2);}
+    // 近くの光はひとつにまとめる。計器や小さな灯りの多い操縦室では、1つずつ足すと重なって真っ白になり、部品が見えなかった。明るさは、その中で一番強い物に合わせる
+    const GL=new Map();for(const p of VS.lv.flatMap(g=>g.wf.concat(g.nw)).concat(VS.base)){if(!p.win&&!p.glow)continue;const k=[p.cx,p.cy,p.cz].map(v=>Math.round(v/1.6)).join()+(p.win?'w':''),w=p.win?1:Math.min(1,p.glow),q=GL.get(k);if(!q)GL.set(k,{p,w,n:1,x:p.cx,y:p.cy,z:p.cz});else{q.x+=p.cx;q.y+=p.cy;q.z+=p.cz;q.n++;if(w>q.w){q.w=w;q.p=p;}}}
+    const bay=BAYH.on()?.55:1; // 工房は作業灯で明るいので、控えめにする
+    for(const {p,w,n,x,y,z} of GL.values()){const P=[x/n,y/n,z/n],s=projPt(vtx(P));if(!s)continue;const c=camPt(...P);const r=(p.win?1.4:2.0)*focal/Math.max(1,c[2]);
+      const g=ctx.createRadialGradient(s[0],s[1],0,s[0],s[1],r);const gc=p.gc||'255,190,110';g.addColorStop(0,`rgba(${gc},${(p.att?0.2:0.18)*(.4+.6*w)*bay*TN.glwK*NIGHT})`);g.addColorStop(1,`rgba(${gc},0)`);ctx.fillStyle=g;ctx.fillRect(s[0]-r,s[1]-r,r*2,r*2);}
     ctx.globalCompositeOperation='source-over';
   }
   VT.on=false;
@@ -2344,7 +2347,7 @@ const EXTTABS={
      h+=SEP('正面操縦席（操縦室ごと）')+`<div style="padding:4px 8px;font-size:13px;line-height:1.5;max-width:150px">${bgOn()&&!cs.length?'形を押すと、バギーの正面に付きます':'形を選んで、操縦室をタップ<br>操縦室 '+cs.length+'室'}${cs.length?'：'+[...new Set(cs.map(o=>CABFS[o.cf!=null?o.cf:(CFG.cabf||'none')]||'なし'))].join('・'):''}</div>`+(sel?`<button class="it" data-cabfall="1"><div style="font-size:15px;line-height:18px;margin-bottom:2px">⇶</div>全部の操縦室に<small>「${CABFS[sel]}」</small></button>`:'');}
     h+=Object.entries(CABFS).map(([k,n])=>`<button class="it${(tool==='cabfSet'&&CABFSEL===k)?' on':''}" data-cabf="${k}"><div style="font-size:15px;line-height:18px;margin-bottom:2px">${CABFIC[k]}</div>${n}</button>`).join('');
     h+=SEP('バンパー（車台の正面）')+ENDSN.map(k=>NB(k,NOSES[k])).join('');
-    h+=SEP('簡単な形（前からある物）')+Object.entries(NOSES).filter(([k])=>!ENDSC.N[k]).map(([k,n])=>NB(k,n)).join('');
+    h+=SEP('簡単な形（前からある物）')+Object.entries(NOSES).filter(([k])=>!ENDSC.N[k]&&!ENDSN.includes(k)).map(([k,n])=>NB(k,n)).join('');
     if(0)h+=SEP('正面の形')+Object.entries(NOSES).map(([k,n])=>`<button class="it" data-nose="${k}"${(CFG.nose||'slope')===k?' style="outline:2px solid var(--ac)"':''}><div style="font-size:15px;line-height:18px;margin-bottom:2px">${NOSEIC[k]}</div>${n}</button>`).join('');
     h+=SEP('後部の形')+Object.entries(REARS).map(([k,n])=>`<button class="it" data-rear="${k}"${(CFG.rear||'grille')===k?' style="outline:2px solid var(--ac)"':''}><div style="font-size:15px;line-height:18px;margin-bottom:2px">${REARIC[k]}</div>${n}</button>`).join('');
     return h;},
@@ -4982,16 +4985,16 @@ function tcHeal(){CFG.dmg={z:{},c:{}};VEH.tip=null;VEH.stuck=null;try{save();}ca
 function tcPanel(){let el=document.getElementById('tcPanel');if(!TC.on){if(el)el.remove();return;}
   if(!el){el=document.createElement('div');el.id='tcPanel';el.style.cssText='position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:40;background:rgba(28,24,20,0.92);border:1px solid #6a5a40;border-radius:10px;padding:8px 10px;color:#f0e6d2;font-size:14px;max-width:96vw';document.body.appendChild(el);}
   const B=(a,v,on,n)=>`<button data-${a}="${v}" style="margin:2px;padding:7px 10px;border-radius:7px;border:1px solid #7a6a4a;background:${on?'#e8a23a':'#3a3228'};color:${on?'#201810':'#f0e6d2'};font-size:14px;touch-action:manipulation">${n}</button>`;
-  el.innerHTML=`<div style="margin-bottom:3px">🏁 歩行の試験場　<b>試験場</b></div>`+Object.entries(TCK).map(([k,n])=>B('tck',k,TC.kind===k,n)).join('')
-    +`<div style="margin:5px 0 3px"><b>動き</b>（押すと自動で動き続けます）</div>`+Object.entries(TCM).map(([k,[n]])=>B('tcm',k,TC.mv===k,n)).join('')+B('tcm','',!TC.mv,'■ 止める')+B('tcx',1,false,'✕ 試験を終える')+`<button data-tch style="margin:2px;padding:7px 12px;border-radius:7px;border:1px solid #9fd08a;background:#3f7a3a;color:#fff;font-size:14px;font-weight:700;touch-action:manipulation">❤ すぐ回復</button>`;
+  el.innerHTML=`<div style="margin-bottom:3px"><b>走行試験</b>　地面を選ぶ</div>`+Object.entries(TCK).map(([k,n])=>B('tck',k,TC.kind===k,n)).join('')
+    +`<div style="margin:5px 0 3px"><b>自動で動かす</b>（手を離しても動き続けます）</div>`+Object.entries(TCM).map(([k,[n]])=>B('tcm',k,TC.mv===k,n)).join('')+B('tcm','',!TC.mv,'■ 止める')+B('tcx',1,false,'✕ 組み立てへ戻る')+`<button data-tch style="margin:2px;padding:7px 12px;border-radius:7px;border:1px solid #9fd08a;background:#3f7a3a;color:#fff;font-size:14px;font-weight:700;touch-action:manipulation">❤ すぐ回復</button>`;
   el.querySelector('[data-tch]').onclick=()=>tcHeal();
   el.querySelectorAll('[data-tck]').forEach(b=>b.onclick=()=>{TC.kind=b.dataset.tck;tcStart();});
   el.querySelectorAll('[data-tcm]').forEach(b=>b.onclick=()=>{TC.mv=b.dataset.tcm||null;tcPanel();});
   el.querySelector('[data-tcx]').onclick=()=>tcEnd();}
 function tcStart(){if(!BUILDMODE)return;tcLoc();if(DRIVE.on){TC.on=false;stopDrive();}const L0=TC.loc;
   VEH.x=L0.x0+(TC.kind==='slope'?TC.E-1:TC.LEN/2);VEH.z=L0.z0+TC.WID/2;VEH.h=FRONT>0?0:Math.PI;VEH.v=0;VEH.pitch=0;VEH.roll=0;VEH.tip=null;VEH.stuck=null;TC.mv=null;TER.dirty=true;
-  startDrive();TC.on=true;document.getElementById('dpad').style.display='none';tcPanel();
-  toast(`試験場「${TCK[TC.kind]}」に着きました。下の「動き」を押すと、自動で動き続けます`);}
+  startDrive();TC.on=true;tcPanel();
+  toast(`試験場「${TCK[TC.kind]}」に着きました。左下の扇で運転できます。「自動で動かす」を押すと、手を離しても動き続けます`);}
 function tcEnd(){TC.on=false;TC.mv=null;tcPanel();const d=document.getElementById('dpad');if(d)d.style.display='';if(DRIVE.on)stopDrive();}
 // ---- 今の車両（大域の値）を調べて、5か所の装甲・耐久と武装・部品の一覧を作る ----
 function cbAnalyze(){
