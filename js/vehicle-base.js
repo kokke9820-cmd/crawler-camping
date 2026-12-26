@@ -1105,7 +1105,7 @@ const isFrontEdge=(i,d)=>d===0&&i===(FRONT>0?L-1:-1);
 const isGlacisEdge=(k,i,j,d)=>CFG.glacis===true&&k===0&&isFrontEdge(i,d)&&isRoom(0,frontCell(),j);
 function edgeWhy(k,i,j,d,t){const [[a,b],[c,e]]=edgeCells(i,j,d);const s1=surf(k,a,b),s2=surf(k,c,e);
   if(t==='wall')return s1===1&&s2===1?'':'仕切り壁は、部屋と部屋の境に置きます';
-  if(t==='window'){if(s1!==1&&s2!==1)return'窓は、部屋の壁（外壁か仕切り）に置きます';if(k===0&&s1!==s2&&bgOn())return'バギーの籠には壁が無いので、窓は付きません。「バギーの屋根と窓」のガラスや金網の風よけを使ってください';if(isGlacisEdge(k,i,j,d))return'1階の前面には、操縦用の窓がもとからあります';return'';}
+  if(t==='window'){if(s1!==1&&s2!==1)return'窓は、部屋の壁（外壁か仕切り）に置きます';if(k===0&&s1!==s2&&bgOn())return'バギーの籠には壁が無いので、窓は付きません。「外壁」の「窓」にある、バギーのガラスや金網の風よけを使ってください';if(isGlacisEdge(k,i,j,d))return'1階の前面には、操縦用の窓がもとからあります';return'';}
   if(s1===1&&s2===1)return'';if((s1===1&&(s2===2||s2===3))||(s2===1&&(s1===2||s1===3)))return'';
   return'扉は、部屋と部屋の境か、部屋と外（バルコニー・甲板）の境に置きます';}
 const sideClass=(k,i,j,d)=>{const [[a,b],[c,e]]=edgeCells(i,j,d);return(surf(k,a,b)===1?'R':'O')+(surf(k,c,e)===1?'R':'O')};

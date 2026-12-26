@@ -19,10 +19,15 @@ function bmMap(P,sx,z0,z1,y0,y1,dy){const NZ=16,NY=8,m=new Float64Array(NZ*NY).f
   return m;}
 // ③ ブロックの先：バンパーの高さの正面が半分近く隠れるとき、その前の面の位置（隠れないときは null）
 let BMC=['',null];
-function bmTip(){const r=bmTip0();if(r!=null&&CFG.nb!==1)CFG.nb=1;/* 前へ出したことを覚える。あとで動かしても、付け根が元へ戻らないように */return r;}
-function bmTip0(){if(!bmOn()||bmOff()||bmMoved()||!Array.isArray(CFG.bk)||!CFG.bk.length)return null;const d=bgOn()?bgDim():null,xb=d?d.xn:bmBase(),key=JSON.stringify([CFG.bk,xb,L,W,FRONT,CFG.nose,r3(FY),r3(effClear())]);if(BMC[0]===key)return BMC[1];
+// 付ける場所は、バンパー・ボンネット・前の部品を選んだときに1度だけ決めて CFG.nbt に覚える。そのあと正面やボンネットを動かしても、バンパーは一緒に動かない（作者の指示 2026-12-26「バンパーと正面やボンネットが一緒に動くのを修整」）。
+// k＝選んだ物と車台の大きさ、i＝決めたときにあったブロックの番号、x＝場所（前へ出さないときは null）。ブロックが増えたときは増えた物だけ、減ったときは残った物で決め直す
+function bmTip(){if(!bmOn()||bmOff()||bmMoved()){return null;}const A=(Array.isArray(CFG.bk)?CFG.bk:[]).filter(Boolean),I=A.map((B,n)=>B.id==null?'n'+n:B.id),k=[CFG.nose,CFG.bon&&CFG.bon.k,L,W,FRONT,CFG.frm].join(),T=CFG.nbt;let r;
+  if(T&&T.k===k){r=T.x;const S=new Set(T.i),N=new Set(I);if(T.i.some(i=>!N.has(i))){const a=bmTip0(A);r=a==null||r==null?null:Math.min(r,a);}const D=A.filter((B,n)=>!S.has(I[n]));if(D.length){const a=bmTip0(D);if(a!=null)r=r==null?a:Math.max(r,a);}}
+  else r=bmTip0(A);
+  CFG.nbt={k,i:I,x:r};if(r!=null&&CFG.nb!==1)CFG.nb=1;/* 前へ出したことを覚える。あとで動かしても、付け根が元へ戻らないように */return r;}
+function bmTip0(BS){if(!BS.length)return null;const d=bgOn()?bgDim():null,xb=d?d.xn:bmBase(),key=JSON.stringify([BS,xb,L,W,FRONT,CFG.nose,r3(FY),r3(effClear())]);if(BMC[0]===key)return BMC[1];
   const hz=d?Math.max(d.nz+.08,d.hb*.86):W/2+.1,ym=d?(bgLy(d,d.xn)+bgWy(d,d.xn))/2-FY:0,hh=d?Math.max(.4,bgWy(d,d.xn)-bgLy(d,d.xn)+.08)/2:0,y1=d?ym+hh:-.04,y0=d?ym-hh:Math.min(y1-.3,Math.max(effClear()-FY,-1.1)),P=[];
-  for(const B of CFG.bk)if(B&&(d||(B.o[0]-L/2)*FRONT>xb-6)&&!(BKT[B.s]&&BKT[B.s].wpn))try{P.push({faces:bkFaces(B,'#888888')});}catch(e){}
+  for(const B of BS)if(B&&(d||(B.o[0]-L/2)*FRONT>xb-6)&&!(BKT[B.s]&&BKT[B.s].wpn))try{P.push({faces:bkFaces(B,'#888888')});}catch(e){}
   const m=bmMap(P,FRONT,-hz,hz,y0,y1,FY),H=[...m].filter(x=>x>xb+(d?.04:.55)).sort((a,b)=>a-b),r=H.length>=m.length*(d?.12:.42)?r3(H[Math.floor(H.length*(d?.92:.8))]):null;/* バギーは鼻が細く、薄いバンパーが少しの出っぱりでも埋まるので、早めに前へ出す */BMC=[key,r];return r;}
 const bmBase=()=>L/2+.25+(bonOf()&&!bmFull(CFG.bon.k)?bonLen()||0:0);// バンパーの付け根（前＝＋）
 // 縮めて付ける：幅の半分 hz、高さ y0〜y1、付け根 x
