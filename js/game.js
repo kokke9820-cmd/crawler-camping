@@ -355,10 +355,10 @@ function quitters(){return crew.filter(c=>c.mood<=0.5&&!c.hero);}
 function hireCands(city){const day=Math.floor(gameMin/1440);const R=rng((city.name.length*131+day*7919)%2147483646+1);
   const pref={'ハルシャ':['driver','look','cook'],'ドレン交易所':['acct','crane','scout'],'塩湖のケル':['farm','cook','doc'],'鉄塔市ヴァラ':['mech','miner','crane'],'南の検問所':['gunner','look','driver'],'チャルカム':['cook','farm','doc'],'ガルナ':['acct','scout','crane'],'タリアリ':['farm','mech','look'],'クラーゾ':['miner','crane','mech'],'ルーメ':['scout','miner','gunner'],'ルディナ':['farm','cook','doc']}[city.name]||JOBK;
   const out=[];for(let q=0;q<4;q++){const best=R()<0.7?pref[(R()*pref.length)|0]:JOBK[(R()*JOBK.length)|0];const nm=NAMES[(R()*NAMES.length)|0];
-    if(crew.some(c=>c.name===nm)||out.some(o=>o.name===nm))continue;const rare=['doc','acct','scout'].includes(best);out.push({name:nm,best,pay:Math.round(PX.hire.min+R()*PX.hire.add+(rare?PX.hire.rare:0)),key:day+':'+q,town:city.name==='鉄塔市ヴァラ'?2:0});}return out;}
+    if(crew.some(c=>c.name===nm)||out.some(o=>o.name===nm))continue;const rare=['doc','acct','scout'].includes(best);out.push({name:nm,best,pay:Math.round(PX.hire.min+R()*PX.hire.add+(rare?PX.hire.rare:0)),key:day+':'+q,town:{'ハルシャ':1,'鉄塔市ヴァラ':2}[city.name]||0});}return out;}
 function hireCrew(c){const used=new Set(crew.map(x=>x.col));const col=CREWCOL.find(x=>!used.has(x))||CREWCOL[crew.length%CREWCOL.length];
   const id=crew.reduce((a,x)=>Math.max(a,x.id),-1)+1;const n=crewMotion({id,name:c.name,col,job:c.best,best:c.best,xp:{},pay:c.pay,owed:0,health:100,mood:75,meal:c.meal},crew.length);
-  if(c.town)Object.assign(lookOf(n),{town:c.town,hat:0,glove:0,acc:0}); // ヴァラで雇う人は、ヴァラの服を着て来る（作者の指示 2026-12-26）
+  if(c.town)Object.assign(lookOf(n),{town:c.town,hat:0,glove:0,acc:0}); // ハルシャとヴァラで雇う人は、その街の服を着て来る（作者の指示 2026-12-26）
   const walk=[];for(let k=0;k<NLV;k++)for(let j=0;j<W;j++)for(let i=0;i<L;i++)if(walkable(k,i,j))walk.push([k,i,j]);if(walk.length){const w=walk[(Math.random()*walk.length)|0];n.wy=w[0]*LH;n.px=w[1]+0.5;n.pz=w[2]+0.5;}
   crew.push(n);crewSave();}
 function dismissCrew(c){release(c);const k=crew.indexOf(c);if(k>=0)crew.splice(k,1);crewSave();}
@@ -964,7 +964,7 @@ function geomFromParts(parts,opt){
       let kind=kind0;if(!kind){const mx=Math.max(cr,cg,cb),mn=Math.min(cr,cg,cb);if(mx>0.16&&(mx-mn)/mx>0.17)kind=p.gl?0.4:0.25;else if(p.gl)kind=0.07;}{const dd=f.dt!=null?f.dt:p.dirt;if(!kind0&&dd)kind+=10*dd;}if(f.ek)kind=f.ek;if(f.wk)kind=f.wk;/* wk＝地面と同じ描き方（0.36）〜ぬれた面（0.49） */if(f.gd)kind=-1-kind0; // 街の粗い地面の印（近くでは描かない）
       const wx=f.dc?f.dc:f.mt&&!kind0?20+f.mt:wx0,wf=f.dc?(f.wk?-0.4:p.wl?-0.3:-0.25):f.wk?0.2:wf0; // −0.25＝面に貼った板、0.2・−0.4＝ぬれた地面の描き方をする面（−0.4は貼った板）
       if(SN){const m=SN[fi++],Q=i=>{const q=v[i],k=m[i];gT(q[0],q[1],q[2],k[0],k[1],k[2],cr,cg,cb,kind,wx,wf);};for(let i=1;i+1<v.length;i++){Q(0);Q(i);Q(i+1);}continue;}
-      if((f.pm||f.pc)&&!f.dc&&!f.wk){const U=f.pm?wlU(f):f.v.map(()=>wx),w=f.pm?f.pm===11?0.357:f.pm===12?0.358:f.pm>8?0.34+0.0065*(f.pm-8):0.34+0.02*f.pm:wf,Q=i=>{const q=v[i],a=f.pn?f.pn[i]:n,k=f.pc&&f.pc[i];gT(q[0],q[1],q[2],a[0],a[1],a[2],k?k[0]/255:cr,k?k[1]/255:cg,k?k[2]/255:cb,kind,U[i],w);};for(let i=1;i+1<v.length;i++){Q(0);Q(i);Q(i+1);}continue;} // 街の壁の素材（js/wall-gl.js）
+      if((f.pm||f.pc)&&!f.dc&&!f.wk){const U=f.pm?wlU(f):f.v.map(()=>wx),w=f.pm?f.pm===11?0.357:f.pm===11.2?0.3566:f.pm===12?0.358:f.pm>8?0.34+0.0065*(f.pm-8):0.34+0.02*f.pm:wf,Q=i=>{const q=v[i],a=f.pn?f.pn[i]:n,k=f.pc&&f.pc[i];gT(q[0],q[1],q[2],a[0],a[1],a[2],k?k[0]/255:cr,k?k[1]/255:cg,k?k[2]/255:cb,kind,U[i],w);};for(let i=1;i+1<v.length;i++){Q(0);Q(i);Q(i+1);}continue;} // 街の壁の素材（js/wall-gl.js）
       const P=(q)=>gT(q[0],q[1],q[2],n[0],n[1],n[2],cr,cg,cb,kind,wx,wf);
       if(f.ot){/* 鉱石の筋が通る面（js/mine.js の stSeam）：筋の真ん中からの遠さを点ごとに持たせ、絵は landCol が描く */for(let i=1;i+1<v.length;i++)for(const k of[0,i,i+1]){const q=v[k],a=f.vn&&f.vn[k];gT(q[0],q[1],q[2],a?a[0]:n[0],a?a[1]:n[1],a?a[2]:n[2],a?a[3]:cr,a?a[4]:cg,a?a[5]:cb,0.11+0.23*Math.max(0,Math.min(1,0.5+f.od[k]/24)),f.ot,0);}}
       else if(f.vn){/* なめらかな地面：頂点ごとの向きと色（js/land.js の ldTownMask） */for(let i=1;i+1<v.length;i++)for(const k of[0,i,i+1]){const q=v[k],a=f.vn[k];gT(q[0],q[1],q[2],a[0],a[1],a[2],a[3],a[4],a[5],f.gd||a[6]===undefined?kind:a[6]/* 街の粗い地面の7つ目は面積なので使わない */,wx,f.gd||a[6]===undefined?wf:f.dc?-0.4:0.2);}}
@@ -1436,14 +1436,21 @@ const CFO={on:(()=>{try{return localStorage.getItem('crawlerCamF')==='1';}catch(
 // カメラの種類：follow 追従・free 自由・side 横・front 前・top 真上（作者の選択 2026-12-23）。覚えるのは追従か自由かだけ（f）。横・前・真上は、向きが決まったカメラ
 //  横・前・真上のときに自分で視点を回す・ずらすと「自由」になる。寄る・離れるだけなら、そのまま。「視点を戻す」で、追従か自由へ戻って後ろから
 const CMODE={k:CFO.on?'follow':'free',f:CFO.on,s:1};
+// 車両の角度に追従するか（作者の指示 2026-12-26「車両の角度に追従するかしないかオン・オフで選べるようにする」）。
+//  オン＝今までどおり、車両が曲がるとカメラも一緒に回る。オフ＝カメラは同じ方角を向いたままで、画面の中の車両が向きを変える。どちらも車両の場所には付いていく
+//  「追従」は後ろへ回り込むカメラなので、選ぶとオンに、オフにすると「自由」になる
+const CFA={on:(()=>{try{return localStorage.getItem('crawlerCamT')!=='0';}catch(e){return true;}})()};
+function camAngle(on){CFA.on=on;try{localStorage.setItem('crawlerCamT',on?'1':'0');}catch(e){}if(!on&&CFO.on)camFollow(false);camFUi();}
+// 車両が dh 回った分だけカメラを回し戻す（描くときの前後左右は、車両が基準のため）。ずらした分も同じだけ回す
+function cfaTick(dh){if(CFA.on||!DRIVE.on||!dh)return;const c=Math.cos(dh),n=Math.sin(dh);for(const g of[cam,camGoal]){if(!g)continue;if(g.yaw!=null)g.yaw+=dh;if(g.tx!=null&&g.tz!=null){const x=g.tx,z=g.tz;g.tx=x*c+z*n;g.tz=z*c-x*n;}}}
 function camSet(k){CMODE.k=k;CFO.on=k==='follow';CFO.t=0;camFUi();}
 function camFollow(on){CMODE.f=on;try{localStorage.setItem('crawlerCamF',on?'1':'0');}catch(e){}camSet(on?'follow':'free');if(on&&DRIVE.on)setDriveCam();}
-function camMode(k){if(k==='follow'||k==='free'){camFollow(k==='follow');return;}CMODE.s=k==='side'&&CMODE.k==='side'?-CMODE.s:1;camSet(k);dcamApply();
+function camMode(k){if(k==='follow'||k==='free'){if(k==='follow'&&!CFA.on)camAngle(true);camFollow(k==='follow');return;}CMODE.s=k==='side'&&CMODE.k==='side'?-CMODE.s:1;camSet(k);dcamApply();
   const y=k==='side'?-Math.PI/2*CMODE.s:k==='front'?Math.PI:0,fit=n=>n*focal/CW,d=k==='side'?Math.max(dcamMid(),fit(L*1.12)+W/2):k==='top'?dcamMid()*1.25:dcamMid();
   const b=-Math.PI/2*FRONT+y;camGoal={yaw:b+Math.round((cam.yaw-b)/(2*Math.PI))*2*Math.PI,pitch:k==='top'?camPMax():k==='side'?.16:.2,dist:Math.min(d,(L*3.2+34)*TN.camD),tx:0,tz:0};}
 const camFree=()=>{if(DRIVE.on&&CMODE.k!=='follow'&&CMODE.k!=='free')camSet('free');};
 let camFUi=()=>{}; // 絵のボタンに出す（js/cam-ui.js が入れ替える）
-function cfoTick(dt){let dh=CFO.h==null?0:VEH.h-CFO.h;CFO.h=VEH.h;dh=Math.atan2(Math.sin(dh),Math.cos(dh));const on=CFO.on&&DRIVE.on&&!(TC.on&&TC.mv);
+function cfoTick(dt){let dh=CFO.h==null?0:VEH.h-CFO.h;CFO.h=VEH.h;dh=Math.atan2(Math.sin(dh),Math.cos(dh));cfaTick(dh);const on=CFO.on&&DRIVE.on&&!(TC.on&&TC.mv);
   if(!on){CFO.a*=Math.exp(-dt*5);CFO.d*=Math.exp(-dt*5);if(Math.abs(CFO.a)<1e-4&&Math.abs(CFO.d)<.01)CFO.a=CFO.d=0;}
   else{if(Math.abs(dh)<.6)CFO.a=clamp((CFO.a+dh)*Math.exp(-dt*.95),-.5,.5);const v=Math.abs(VEH.v)/(DRIVE_TEST*25);CFO.d+=(cam.dist*.22*Math.min(1,v)-CFO.d)*(1-Math.exp(-dt*1.2));
     if(!camGoal&&!CAMHOLD&&performance.now()-CFO.t>2500&&(Math.abs(VEH.v)>DRIVE_TEST*.6||Math.abs(VEH.om||0)>.03)){const k=1-Math.exp(-dt*1.8),b=-Math.PI/2*FRONT,w=b-cam.yaw;cam.yaw+=Math.atan2(Math.sin(w),Math.cos(w))*k;cam.tx-=cam.tx*k;cam.tz-=cam.tz*k;}}
