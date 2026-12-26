@@ -5,7 +5,7 @@
    どの形も、近づいたときに作る */
 const SGN={L:null,SAFE:null};
 // その場所がふさがっていないか（車両を離れた道の上に置いたつもりで調べる）
-function sgFree(x,z){const a=VEH.x,b=VEH.z;if(!SGN.SAFE){const r=MAP.roads[0],s=r[r.length>>1];SGN.SAFE=[s[0],s[1]];}[VEH.x,VEH.z]=SGN.SAFE;let h;try{h=hitRock(x,z,0);}finally{VEH.x=a;VEH.z=b;}return !h;}
+function sgFree(x,z){if(SKP.c&&skpUsed(...skpL(x,z),7))return false;/* 南の検問所の街路・壁・停車場の上には立てない */const a=VEH.x,b=VEH.z;if(!SGN.SAFE){const r=MAP.roads[0],s=r[r.length>>1];SGN.SAFE=[s[0],s[1]];}[VEH.x,VEH.z]=SGN.SAFE;let h;try{h=hitRock(x,z,0);}finally{VEH.x=a;VEH.z=b;}return !h;}
 const SGCOL={oasis:['#24505a','#2f6470','#e0a13c'],trade:['#6a3426','#7c4030','#e6c474'],village:['#3f4a30','#4e5a3a','#e8dcb8']};
 // 立てる場所：道ごとに、両はしの街から外へたどって決める
 function sgList(){if(SGN.L)return SGN.L;const L=[];SGN.L=L;const ends=MAP.cities.map(()=>[]);
