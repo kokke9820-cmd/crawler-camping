@@ -1,8 +1,8 @@
 /* ================= 敵の根拠地の岩山（2026-12-27） =================
-   作者の指示「材質は設置場所の周辺の岩に似せてください」：まわりの赤い岩場の大岩と同じ作り（js/crag.js の cgBody・cgTalus）と同じ色（ROCKPAL.rock）で作る。
+   作者の指示「材質は設置場所の周辺の岩に似せてください」：まわりの大岩と同じ作り（js/crag.js の cgBody・cgTalus）で、そばの崖の肌と同じ茶色（ROCKPAL['']）にする。
    大きい岩山は2〜3段に重ね、段の肩を人の住む棚にする。できた面を覚えておき、住まい・橋・はしごを岩の本当の面に付ける（DNK.hit・top） */
 const DNK={R:[],G:null};
-function* dnRocks(H,T){DNK.R=[];DNK.G=new Map();const R=T.R;for(let i=0;i<DNR.length;i++){yield;const[p,q,r,h,n]=DNR[i],w=picW(H,p,q),F=[],g=T.gh(p,q),s=(i*7.31+3)%61,pal=ROCKPAL.rock,base=lerp3(pal[0],pal[1],.25+.5*R()),C=k=>k>0?lerp3(base,[255,240,220],k):lerp3(base,[40,30,26],-k),lod=1,th=R()*3.14,pl=lo=>cgPlan(R,6+Math.floor(R()*3),.8+R()*.16,th+R(),lo);
+function* dnRocks(H,T){DNK.R=[];DNK.G=new Map();const R=T.R;for(let i=0;i<DNR.length;i++){yield;const[p,q,r,h,n]=DNR[i],w=picW(H,p,q),F=[],g=T.gh(p,q),s=(i*7.31+3)%61,pal=ROCKPAL[''],base=lerp3(pal[0],pal[1],.25+.5*R()),C=k=>k>0?lerp3(base,[255,240,220],k):lerp3(base,[40,30,26],-k),lod=1,th=R()*3.14,pl=lo=>cgPlan(R,6+Math.floor(R()*3),.8+R()*.16,th+R(),lo);
     // 段：[半径の割合, 上の高さ, 真ん中のずれ]
     const LV=n===3?[[1,.40],[.78,.72],[.54,1]]:n===2?[[1,.56],[.7,1]]:[[1,1]],a0=R()*6.28,ht=Math.min(7,h*.13),y0=g+ht*.4-1.5;
     cgTalus(F,R,w[0],g,w[1],r*1.2,r*.8,ht,{gc:lerp3(pal[0],pal[1],.35),lod,plan:pl(.8),s,C,ct:RKmul(lerp3(base,pal[0],.45),1.02),gu:4+Math.floor(R()*4)});
