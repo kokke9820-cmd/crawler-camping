@@ -92,6 +92,8 @@ function valRing(){if(VAL.WR)return VAL.WR;const N=360,r0=[];for(let i=0;i<N;i++
         let q0=g,q1=g;for(const p of P){const d=Math.hypot(p[0]-g[0],p[1]-g[1]);if(d<60){if(f(p)<0){if(d>Math.hypot(q0[0]-g[0],q0[1]-g[1]))q0=p;}else if(d>Math.hypot(q1[0]-g[0],q1[1]-g[1]))q1=p;}}const l=Math.hypot(q1[0]-q0[0],q1[1]-q0[1])||1;GT.push({x:g[0],z:g[1],ux:(q1[0]-q0[0])/l,uz:(q1[1]-q0[1])/l,a:Math.atan2(g[1],g[0])});}}
   // 角：門の両わき（門の体の中へ入る）と、その間をおよそ150mごと
   const V=[];GT.sort((a,b)=>cgQ(a.a,0)-cgQ(b.a,0));const side=(g,s)=>[g.x-g.uz*s*78,g.z+g.ux*s*78];GT.forEach((g,i)=>{const h=GT[(i+1)%GT.length],p=side(g,1),q=side(h,-1);let a0=Math.atan2(p[1],p[0]),a1=Math.atan2(q[1],q[0]);while(a1<=a0)a1+=6.2832;const n=Math.max(1,Math.round((a1-a0)*900/150));for(let k=0;k<=n;k++){const t=a0+(a1-a0)*k/n,r=at(t),v=k===0?p:k===n?q:[Math.cos(t)*r,Math.sin(t)*r];V.push([v[0],v[1],k===0||k===n?1:0,k===n?1:0]);}});
+  // ピラミッドの角が壁に近すぎる所は、壁を外へ張り出させて、間に道の幅を空ける（道が角の下をくぐっていた。作者の指摘 2026-12-27「ピラミッドの周囲が浮いている」の直しと一緒に）
+  for(const P of VAL.PY)if(!P.y0)for(const[e,f]of[[-1,-1],[1,-1],[1,1],[-1,1]]){const c=Math.cos(P.rot),n=Math.sin(P.rot),x=P.x+P.s*(e*c-f*n),z=P.z+P.s*(e*n+f*c);for(let k=0;k<V.length;k++){const p=V[k],q=V[(k+1)%V.length];if(p[2]||q[2])continue;const dx=q[0]-p[0],dz=q[1]-p[1],L=Math.hypot(dx,dz),t=((x-p[0])*dx+(z-p[1])*dz)/L/L;if(t<0||t>1)continue;let nx=dz/L,nz=-dx/L;if((p[0]+q[0])*nx+(p[1]+q[1])*nz<0){nx=-nx;nz=-nz;}const d=(p[0]-x)*nx+(p[1]-z)*nz;if(d<0||d>=100)continue;for(const v of[p,q]){v[0]+=nx*(100-d);v[1]+=nz*(100-d);}}}
   // 当たり用：向きごとの壁の中心までの距離
   const R=new Float32Array(721);for(let i=0;i<=720;i++){const t=i/720*6.2832,dx=Math.cos(t),dz=Math.sin(t);let b=0;for(let k=0;k<V.length;k++){const p=V[k],q=V[(k+1)%V.length],ex=q[0]-p[0],ez=q[1]-p[1],D=dx*ez-dz*ex;if(Math.abs(D)<1e-6)continue;const r=(p[0]*ez-p[1]*ex)/D,s=(p[0]*dz-p[1]*dx)/D;if(r>0&&s>=-0.001&&s<=1.001)b=Math.max(b,r);}R[i]=b||at(t);}
   // ピラミッドの塔：{x,z,an 外の向き,D 奥行きの半分,W 横の半分,k 0角・1控え・2門}。街の側は道があるので、外へずらして大きくする。形・当たり・家を建てない所が、この表を使う
@@ -118,7 +120,10 @@ function valWallHit(x,z,m){if(!valOk())return false;const l=valL(x,z),d=Math.hyp
   if(valHoleIn(l[0],l[1]))return Math.abs(l[0]-W.H[0])>34-m||l[1]<W.H[1]-150;
   if(valYardIn(l[0],l[1]))return Math.abs(l[1]-W.H2[1])>VHY.w-1.5-m;
   if(valHole2In(l[0],l[1],27))return Math.abs(l[1]-W.H2[1])>19-m*0.8||l[0]<W.H2[0]-105;
+  if(valPaleIn(l[0],l[1],m*0.5))return true;
   return valRoadD(l[0],l[1])>38-m;}
+// 白いピラミッドと、そのすその石の土台の中か（低い地面ほど土台が外へ広がる。js/val-skin.js）
+function valPaleIn(x,z,m){const P=VAL.PY[1],c=Math.cos(P.rot),s=Math.sin(P.rot),dx=x-P.x,dz=z-P.z,d=Math.max(Math.abs(dx*c+dz*s),Math.abs(-dx*s+dz*c));return d<P.s+14+m&&d<P.s+4.5+Math.max(0,-valGnd(x,z))*0.22+m;}
 // 門のすぐ内側の広場：門を入ってすぐ曲がる所で、長い車両がぶつからないように空ける
 function valPlaza(x,z){let b=1e9;for(const g of valRing().GT)b=Math.min(b,Math.hypot(x-g.x+g.ux*84,z-g.z+g.uz*84));return b;}
 function valHoleIn(u,v){const H=valRing().H;return Math.abs(u-H[0])<47&&v<H[1]+4&&v>H[1]-240;}
@@ -154,14 +159,14 @@ function* valWallParts({R,face,efc}){const{V,GT,TW}=valRing(),Y=VAL.c.h,rr=(a,b)
   /* 斜面のまっすぐなピラミッド（作者の指示 2026-12-24「赤いピラミッドのような、外側が段になっていない斜め直線」）。D・W＝足元の半分、h＝高さ、tk＝てっぺんの割合、o＝{win 窓を付ける, post 灯りの柱}。
      赤いれんがの面・角のかみ合う切石・縦の細い帯・明るい帯。色は赤いピラミッド（js/val-skin.js の colAt）にそろえる：すそは砂、上はすす */
   const pyrT=(x,z,an,D,W,y0,h,tk,o={})=>{const ca=Math.cos(an),sa=Math.sin(an),A=(o,s,y)=>[x+ca*o-sa*s,y,z+sa*o+ca*s],K=cgKit(face,A),E=cgKit(efc,A),f=y=>1-(1-tk)*(y-y0)/h,big=h>70,ref=[0,0,y0+h*0.4];
-    const P=(fi,t,y,e)=>{const k=f(y);return fi<2?[(fi?-1:1)*(D*k+e),t*W*k,y]:[t*D*k,(fi>2?-1:1)*(W*k+e),y];},hw=(fi,y)=>(fi<2?W:D)*f(y),n=Math.round(h/6),Y=k=>k?y0+h*k/n:y0-22;
+    const P=(fi,t,y,e)=>{const k=f(y);return fi<2?[(fi?-1:1)*(D*k+e),t*W*k,y]:[t*D*k,(fi>2?-1:1)*(W*k+e),y];},hw=(fi,y)=>(fi<2?W:D)*f(y),n=Math.round(h/6),/* 足元：四方の一番低い地面より下まで、角の石と縦の帯も一緒に伸ばす（坂の低い側で浮いて見えた。作者の指摘 2026-12-27）。B＝足元の下の端。遠くの粗い地面でもすき間が見えないよう、深めに埋める */B=(()=>{let lo=y0;for(let a=-1.4;a<1.41;a+=.35)for(let b=-1.4;b<1.41;b+=.35)lo=Math.min(lo,gh(x+ca*a*D-sa*b*W,z+sa*a*D+ca*b*W));return Math.min(y0-22,lo-(big?16:12));})(),sr=h/(n*2),kb=-Math.ceil((y0-B)/sr),Y=k=>k?y0+h*k/n:B;
     const col=(fi,t,y)=>{const u=(y-y0)/h,z=fbm(t*2.1+fi*9+x*0.01,y/26,977,3)*2;let c=cgX('#e2403a','#c63c34',0.45+0.6*z);c=cgX(c,'#c49484',smooth01(clamp((0.1-u+0.05*z)/0.12,0,1))*0.6);return cgX(c,'#6e545a',smooth01(clamp((u-0.66+0.14*z)/0.4,0,1))*0.7);};
     const q=(V,m,fn,k)=>wlm(m,()=>{const g=K.q(V,'#888888',ref);g.pc=V.map(v=>cgM(fn(v),k||1));return g;});
     for(let fi=0;fi<4;fi++){const m=big?6:3,belt=k=>big&&(k===Math.round(n*0.36)||k===Math.round(n*0.7));for(let k=0;k<n;k++)for(let i=0;i<m;i++){const a=-1+2*i/m,b=-1+2*(i+1)/m,V=[P(fi,a,Y(k),0),P(fi,b,Y(k),0),P(fi,b,Y(k+1),0),P(fi,a,Y(k+1),0)],T4=[a,b,b,a];wlm(7,()=>{const g=K.q(V,'#888888',ref),nk=rr(0.94,1.06);g.pc=V.map((v,e)=>{const c=col(fi,T4[e],v[2]);return cgM(belt(k)?cgX(c,'#ffb09c',0.5):c,nk);});});}
       // 角の切石：長い石と短い石を、段ごとにかみ合わせる
-      for(const s of[-1,1])for(let k=0;k<n*2;k++){const ya=k?y0+h*k/(n*2):y0-3,yb=y0+h*(k+1)/(n*2)-0.12,e=0.5,L=((k+(fi>1?1:0))%2?6.4:3.6)*(big?1:0.62),T=(y,d)=>s*(1+(d?-L:e)/hw(fi,y)),c=cgM(cgX('#c8a498','#7a6260',smooth01(clamp((k/(n*2)-0.62)/0.4,0,1))*0.7),rr(0.9,1.08));wlm(1,()=>K.q([P(fi,T(ya,0),ya,e),P(fi,T(ya,1),ya,e),P(fi,T(yb,1),yb,e),P(fi,T(yb,0),yb,e)],c,ref));K.q([P(fi,T(ya,1),ya,e),P(fi,T(ya,1),ya,0),P(fi,T(yb,1),yb,0),P(fi,T(yb,1),yb,e)],cgM(c,0.7),P(fi,s*0.98,(ya+yb)/2,-1));}
+      for(const s of[-1,1])for(let k=kb;k<n*2;k++){const ya=y0+h*k/(n*2),yb=y0+h*(k+1)/(n*2)-0.12,e=0.5,L=((k+(fi>1?1:0))&1?6.4:3.6)*(big?1:0.62),T=(y,d)=>s*(1+(d?-L:e)/hw(fi,y)),c=cgM(cgX('#c8a498','#7a6260',smooth01(clamp((k/(n*2)-0.62)/0.4,0,1))*0.7),rr(0.9,1.08));wlm(1,()=>K.q([P(fi,T(ya,0),ya,e),P(fi,T(ya,1),ya,e),P(fi,T(yb,1),yb,e),P(fi,T(yb,0),yb,e)],c,ref));K.q([P(fi,T(ya,1),ya,e),P(fi,T(ya,1),ya,0),P(fi,T(yb,1),yb,0),P(fi,T(yb,1),yb,e)],cgM(c,0.7),P(fi,s*0.98,(ya+yb)/2,-1));}
       // 縦の細い帯
-      if(big)for(const s of[-0.4,0.4]){const y1=y0+h*0.97,w=1.1,e=0.9,X=(y,d)=>s+d*w/hw(fi,y),n2=5;for(let k=0;k<n2;k++){const ya=k?y0+(y1-y0)*k/n2:y0-6,yb=y0+(y1-y0)*(k+1)/n2,cf=v=>cgX(col(fi,s,v[2]),'#c8806e',0.45);q([P(fi,X(ya,-1),ya,e),P(fi,X(ya,1),ya,e),P(fi,X(yb,1),yb,e),P(fi,X(yb,-1),yb,e)],1,cf,1.05);for(const d of[-1,1])K.q([P(fi,X(ya,d),ya,e),P(fi,X(ya,d),ya,-0.2),P(fi,X(yb,d),yb,-0.2),P(fi,X(yb,d),yb,e)],cgM('#8e4038',0.8),P(fi,s,(ya+yb)/2,0));}}
+      if(big)for(const s of[-0.4,0.4]){const y1=y0+h*0.97,w=1.1,e=0.9,X=(y,d)=>s+d*w/hw(fi,y),n2=5;for(let k=0;k<n2;k++){const ya=k?y0+(y1-y0)*k/n2:B,yb=y0+(y1-y0)*(k+1)/n2,cf=v=>cgX(col(fi,s,v[2]),'#c8806e',0.45);q([P(fi,X(ya,-1),ya,e),P(fi,X(ya,1),ya,e),P(fi,X(yb,1),yb,e),P(fi,X(yb,-1),yb,e)],1,cf,1.05);for(const d of[-1,1])K.q([P(fi,X(ya,d),ya,e),P(fi,X(ya,d),ya,-0.2),P(fi,X(yb,d),yb,-0.2),P(fi,X(yb,d),yb,e)],cgM('#8e4038',0.8),P(fi,s,(ya+yb)/2,0));}}
       // 縦長の窓と、石の枠
       if(o.win)for(const[t,u]of[[0,0.3],[0,0.5],[-0.68,0.24],[0.68,0.24],[0,0.68],[-0.16,0.84],[0.16,0.84]]){const y=y0+h*u,w=0.95,g=(a,b,e)=>P(fi,t+a/hw(fi,y),y+b,e),lit=R()<0.45||u>0.8;K.q([g(-w-0.6,-0.6,0.3),g(w+0.6,-0.6,0.3),g(w+0.6,4.4,0.3),g(-w-0.6,4.4,0.3)],'#b88a7c',ref);(lit?E:K).q([g(-w,0,0.45),g(w,0,0.45),g(w,3.8,0.45),g(-w,3.8,0.45)],lit?'#ffb060':'#2a1712',ref);}}
     // すその吹きだまり：地面と同じ描き方の砂が、四角のまわりをぐるりと囲む
