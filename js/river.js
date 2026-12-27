@@ -66,7 +66,7 @@ function rvDamp(x,z){const L=rvQ(x,z);if(!L)return 0;let k=0;for(const r of L)k=
 // 車両が入れない深い水か（橋の上と浅瀬は入れる）
 function rvWater(x,z){const L=rvQ(x,z);if(!L)return false;for(const r of L)if(r[1]<rvP(r,'hw')-2&&rvP(r,'fd')<.5)return rvDeck(x,z)<-1e8&&kpDike(x,z)<-1e8;return false;}
 // 車両の前・真ん中・後ろのうち、深い水に入っている数
-function rvIn(x,z,h,hx){const c=Math.cos(h)*hx*.8,s=Math.sin(h)*hx*.8;return(rvWater(x,z)?1:0)+(rvWater(x+c,z+s)?1:0)+(rvWater(x-c,z-s)?1:0);}
+function rvIn(x,z,h,hx){if(rvDeck(x,z)>-1e8)return 0;/* 橋の真ん中に乗っていれば、横が細い橋からはみ出しても川に入っていない */const c=Math.cos(h)*hx*.8,s=Math.sin(h)*hx*.8;return(rvWater(x,z)?1:0)+(rvWater(x+c,z+s)?1:0)+(rvWater(x-c,z-s)?1:0);}
 // 水の中にいたら（古いセーブ・地図で飛んだとき・とび越えそこねたとき）、近い岸へ出す
 function rvOut(){if(typeof VEH==='undefined'||!rvWater(VEH.x,VEH.z))return false;const L=rvQ(VEH.x,VEH.z);if(!L)return false;const r=L.reduce((a,b)=>a[1]<b[1]?a:b),P=RVST.B[r[0]],p=P[r[2]],b=r[0],i=r[2];const g=(VEH.x-p.x)*-p.tz+(VEH.z-p.z)*p.tx<0?-1:1;
   for(const s of[g,-g])for(let o=p.hw+14;o<90;o+=8){const x=p.x-p.tz*o*s,z=p.z+p.tx*o*s;if(rvSD(x,z)<8)continue;VEH.x=x;VEH.z=z;VEH.v=0;VEH.tip=null;VEH.stuck=null;VEH.y=groundH(x,z);if(typeof recenterTerrain==='function')recenterTerrain();return true;}return false;}
@@ -79,7 +79,7 @@ function rvBridges(){RVST.BR=[];const o=TERDRAW;TERDRAW=true;['A','S'].forEach((
     let a=m,e=m;while(a>1&&open(a-1))a--;while(e<run.length-2&&open(e+1))e++;a=Math.max(0,a-2);e=Math.min(run.length-1,e+2);const D=run.slice(a,e+1);if(D.length<4)continue;
     // 橋の高さは、両はしを結ぶ線より下げない（少しそる）
     const n=D.length-1,y0=D[0][2],y1=D[n][2];D.forEach((p,q)=>{const t=q/n;p[2]=Math.max(p[2],y0+(y1-y0)*t)+Math.sin(t*Math.PI)*.5;});let L=0;D.forEach((p,q)=>{if(q)L+=Math.hypot(p[0]-D[q-1][0],p[1]-D[q-1][1]);const u=D[Math.max(0,q-1)],v=D[Math.min(n,q+1)],l=Math.hypot(v[0]-u[0],v[1]-u[1])||1;p[3]=(v[0]-u[0])/l;p[4]=(v[1]-u[1])/l;p[5]=L;});
-    RVST.BR.push({D,L,x:(D[0][0]+D[n][0])/2,z:(D[0][1]+D[n][1])/2,w:c.w,b,i});}});RVST.BR.push(rntBridgeRow());TERDRAW=o;}
+    RVST.BR.push({D,L,x:(D[0][0]+D[n][0])/2,z:(D[0][1]+D[n][1])/2,w:c.w,b,i});}});RVST.BR.push(rntBridgeRow(),...kelBridgeRows()/* js/kel-bridge.js */);TERDRAW=o;}
 // 橋の上の [高さ, 真ん中からの横のずれ, はしからの長さ]
 const RVB=[0,0,0,null];
 function rvOn(x,z,m){for(const b of RVST.BR){if(Math.abs(b.x-x)>b.L/2+20||Math.abs(b.z-z)>b.L/2+20)continue;const D=b.D;let d=1e9,out=0;for(let i=0;i+1<D.length;i++){const a=D[i],c=D[i+1],u=c[0]-a[0],v=c[1]-a[1],t0=((x-a[0])*u+(z-a[1])*v)/(u*u+v*v),t=clamp(t0,0,1);if(!i&&t0<-.02){out=1;continue;}if(i===D.length-2&&t0>1.02){out=2;continue;}const q=Math.hypot(x-a[0]-u*t,z-a[1]-v*t);if(q<d){d=q;RVB[0]=a[2]+(c[2]-a[2])*t;RVB[1]=(z-a[1])*u-(x-a[0])*v<0?-q:q;RVB[2]=a[5]+(c[5]-a[5])*t;RVB[3]=b;}}if(d<=m&&!(out===1&&RVB[2]<=D[1][5]+.01||out===2&&RVB[2]>=D[D.length-2][5]-.01))return RVB;}return null;}/* はしの先は、橋の上に数えない */
@@ -130,7 +130,7 @@ function rvFallMesh(f){const P=RVST.B[f.b],R=rng(f.sd*131+f.z),W=f.hw+rvFW(f),O=
   const F=[],nb=Math.round(16+k*12);for(let i=0;i<nb;i++){const sd=R()<.5?-1:1,o=sd*(R()<.72?f.hw*(.55+R()*.75):R()*f.hw*.8),lp=f.s+rvLip(f,o),L=rvLed(f,o),s=i%5===0?lp-1-R()*6:Math.min(f.s1-1.5,lp+L[4]+.8+Math.pow(R(),1.5)*(9+k*6)),q=rvPos(P,f,s,o),z=(.35+Math.pow(R(),2)*1.7)*Math.min(1.7,.7+k*.45);cgBlock(F,R,q[0],rvGy(q[0],q[1])+z*.1,q[1],z,RKmul(rc[i%5],.72+R()*.3));}
   return[{faces:[{n:[0,1,0],c:[120,100,80],s:1,fc:[f.x,f.y,f.zz],rv:T,v:[]}],cx:f.x,cy:f.y,cz:f.zz},partOf(F)];}
 // 橋：鋼の桁とトラスの手すり、石を積んだ橋台、太い橋脚
-function rvBridgeMesh(o){if(o.st)return rntBridgeMesh(o);const K=rkKit(4100+o.i),R=(K.sync=true,K.R),D=o.D,n=D.length-1,H=RVHW,ru='#8a4a34',st='#5b524b',sl='#8d8478',wd='#7d6650';const P=(q,v,y)=>{const p=D[q];return[p[0]-p[4]*v,p[2]+y,p[1]+p[3]*v];},ax=q=>{const p=D[q];return[[p[3],0,p[4]],[0,1,0],[-p[4],0,p[3]]];},gy=(x,z)=>{const t=TERDRAW;TERDRAW=true;const h=groundH(x,z);TERDRAW=t;return h;};
+function rvBridgeMesh(o){if(o.mk)return o.mk(o);if(o.st)return rntBridgeMesh(o);const K=rkKit(4100+o.i),R=(K.sync=true,K.R),D=o.D,n=D.length-1,H=RVHW,ru='#8a4a34',st='#5b524b',sl='#8d8478',wd='#7d6650';const P=(q,v,y)=>{const p=D[q];return[p[0]-p[4]*v,p[2]+y,p[1]+p[3]*v];},ax=q=>{const p=D[q];return[[p[3],0,p[4]],[0,1,0],[-p[4],0,p[3]]];},gy=(x,z)=>{const t=TERDRAW;TERDRAW=true;const h=groundH(x,z);TERDRAW=t;return h;};
   for(let q=0;q<n;q++){const u=[D[q][0],-9e3,D[q][1]],c=RKmul(q%2?'#94836c':'#8c7b66',.92+R()*.14);
     K.face([P(q,-H,.02),P(q+1,-H,.02),P(q+1,H,.02),P(q,H,.02)],c,u);// 踏み板のつぎ目と、わだちの色
     for(const v of[-4.2,4.2])K.face([P(q,v-1.1,.05),P(q+1,v-1.1,.05),P(q+1,v+1.1,.05),P(q,v+1.1,.05)],RKmul(c,.82),u);
