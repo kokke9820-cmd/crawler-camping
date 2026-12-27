@@ -53,8 +53,8 @@ Object.assign(BKT,{
   v_mir:{g:VXG,n:'張り出した大きな鏡',def:[0.3,0.62,0.5],dr:0},
   v_sig:{g:VXG,n:'四角い方向指示灯',def:[0.26,0.16,0.05],dr:0}
 });
-const BKMC=new Map();
-function bkMesh(B){const T=BKT[B.s],k=[B.s,B.a,B.b,B.h,B.dr==null?T.dr||0:B.dr,B.q||''].join();let q=BKMC.get(k);if(!q){if(BKMC.size>200)BKMC.clear();BKMC.set(k,q=T.M({a:B.a,b:B.b,h:B.h,dr:B.dr==null?T.dr||0:B.dr,q:B.q}));}return q;}
+const BKMC=new Map();let BKMN=0;// BKMN＝覚えている面の数。部品の絵を続けて描くとたまり、iPad で記憶が足りなくなるので、面の数でも区切る
+function bkMesh(B){const T=BKT[B.s],k=[B.s,B.a,B.b,B.h,B.dr==null?T.dr||0:B.dr,B.q||''].join();let q=BKMC.get(k);if(!q){if(!BKMC.size)BKMN=0;if(BKMC.size>200||BKMN>60000){BKMC.clear();BKMN=0;}BKMC.set(k,q=T.M({a:B.a,b:B.b,h:B.h,dr:B.dr==null?T.dr||0:B.dr,q:B.q}));BKMN+=q&&q.length||0;}return q;}
 // 形を選んだとき、初めの大きさにする（ほかの分類へ戻ったら、前の大きさに戻す）
 function bkPickShape(s){const T=BKT[s],P=BKT[BKS.s],sm=BKS.s===s;if(T&&T.def){if(!(P&&P.def))BKS._z=[BKS.a,BKS.b,BKS.h];if(!sm)[BKS.a,BKS.b,BKS.h]=T.def;}else if(P&&P.def&&BKS._z)[BKS.a,BKS.b,BKS.h]=BKS._z;BKS.s=s;}
 // 色の決まった面（灯り・ガラス・黒い枠）は、模様・材質・汚れを付ける前に分けておき、最後に足す

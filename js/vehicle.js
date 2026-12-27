@@ -2035,26 +2035,27 @@ function makeThumb(t){
 // 描いた絵の空白を切り落として、小さな枠いっぱいに収める（iPadでもくっきり見えるよう2倍の細かさ）
 function thumbCrop(cv){const W0=cv.width,H0=cv.height,d=cv.getContext('2d',{willReadFrequently:true}).getImageData(0,0,W0,H0).data;let x0=W0,y0=H0,x1=-1,y1=-1;
   for(let y=0;y<H0;y++)for(let x=0;x<W0;x++)if(d[(y*W0+x)*4+3]>8){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}
-  const o=document.createElement('canvas');o.width=184;o.height=128;if(x1<0)return o.toDataURL();const w=x1-x0+1,h=y1-y0+1,k=Math.min(172/w,116/h);
+  const o=THCO||(THCO=document.createElement('canvas'));o.width=184;o.height=128;if(x1<0)return o.toDataURL();const w=x1-x0+1,h=y1-y0+1,k=Math.min(172/w,116/h);
   const g=o.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.drawImage(cv,x0,y0,w,h,(184-w*k)/2,(128-h*k)/2,w*k,h*k);return o.toDataURL();}
 function thumbFromParts(parts,ox,oy,oz){const G=thumbGen(parts,ox,oy,oz);let r;do r=G.next();while(!r.done);return r.value;}
 // 面を200枚描くごとに一息入れる（js/light.js が、画面を止めずに少しずつ進める）
+let THCV=null,THCO=null;// 絵を描く下書きの紙。1枚ずつ作ると、iPad で紙の記憶がすぐ足りなくなるので使い回す
 function*thumbGen(parts,ox,oy,oz){
   const V=norm([0.8,0.75,1]);const C=Math.cos(Math.PI/6),S=Math.sin(Math.PI/6);
   const P=v=>{const x=v[0]-ox,y=v[1]-oy,z=v[2]-oz;return[(x-z)*C,(x+z)*S*0.9-y]};
   const faces=[];for(const p of parts)for(const f of p.faces){if(f.n[0]*V[0]+f.n[1]*V[1]+f.n[2]*V[2]<=0.001)continue;faces.push(f);}
   faces.sort((a,b)=>(a.fc[0]*V[0]+a.fc[1]*V[1]+a.fc[2]*V[2])-(b.fc[0]*V[0]+b.fc[1]*V[1]+b.fc[2]*V[2]));
   let mnx=1e9,mny=1e9,mxx=-1e9,mxy=-1e9;faces.forEach(f=>f.v.forEach(v=>{const q=P(v);mnx=Math.min(mnx,q[0]);mxx=Math.max(mxx,q[0]);mny=Math.min(mny,q[1]);mxy=Math.max(mxy,q[1]);}));
-  const Wc=368,Hc=256,cv2=document.createElement('canvas');cv2.width=Wc;cv2.height=Hc;const g=cv2.getContext('2d',{willReadFrequently:true});/* あとで読み取る絵なので、読み取りの速い置き方にする */
+  const Wc=368,Hc=256,cv2=THCV||document.createElement('canvas');THCV=null;/* 描いている間は借りる。同時に2つ描くときだけ、もう1枚作る */cv2.width=Wc;cv2.height=Hc;const g=cv2.getContext('2d',{willReadFrequently:true});/* あとで読み取る絵なので、読み取りの速い置き方にする */
   const sc2=Math.min((Wc-8)/(mxx-mnx||1),(Hc-8)/(mxy-mny||1));const cx=(mnx+mxx)/2,cy=(mny+mxy)/2;
   if(parts.z){ // 大きな面の上に小さな面が重なる部品は、並べ替えでは前後を間違える。点ごとに奥行きを比べて描く
     const im=g.createImageData(Wc,Hc),A=im.data,Z=new Float32Array(Wc*Hc).fill(-1e9);let k=0;for(const f of faces){if(!(++k%200))yield;const c=f.c.map(v=>Math.min(255,v*f.s*1.08|0)),Q=f.v.map(v=>{const q=P(v);return[Wc/2+(q[0]-cx)*sc2,Hc/2+(q[1]-cy)*sc2,v[0]*V[0]+v[1]*V[1]+v[2]*V[2]];});
       for(let i=1;i<Q.length-1;i++){const a=Q[0],b=Q[i],d=Q[i+1],D=(b[0]-a[0])*(d[1]-a[1])-(b[1]-a[1])*(d[0]-a[0]);if(Math.abs(D)<1e-9)continue;const x0=Math.max(0,Math.floor(Math.min(a[0],b[0],d[0]))),x1=Math.min(Wc-1,Math.ceil(Math.max(a[0],b[0],d[0]))),y0=Math.max(0,Math.floor(Math.min(a[1],b[1],d[1]))),y1=Math.min(Hc-1,Math.ceil(Math.max(a[1],b[1],d[1])));
         for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const u=((x-a[0])*(d[1]-a[1])-(y-a[1])*(d[0]-a[0]))/D,w=((b[0]-a[0])*(y-a[1])-(b[1]-a[1])*(x-a[0]))/D;if(u<-.001||w<-.001||u+w>1.001)continue;const z=a[2]+(b[2]-a[2])*u+(d[2]-a[2])*w,n=y*Wc+x;if(z<=Z[n])continue;Z[n]=z;A[n*4]=c[0];A[n*4+1]=c[1];A[n*4+2]=c[2];A[n*4+3]=255;}}}
-    g.putImageData(im,0,0);yield;return thumbCrop(cv2);}
+    g.putImageData(im,0,0);yield;const u=thumbCrop(cv2);THCV=cv2;return u;}
   let nf=0;for(const f of faces){if(!(++nf%200))yield;g.beginPath();f.v.forEach((v,k)=>{const q=P(v);const X=Wc/2+(q[0]-cx)*sc2,Y=Hc/2+(q[1]-cy)*sc2;k?g.lineTo(X,Y):g.moveTo(X,Y)});g.closePath();
     const c=f.c.map(v=>Math.min(255,v*f.s*1.08|0));g.fillStyle=`rgb(${c})`;g.strokeStyle=f.ns?g.fillStyle:'rgba(0,0,0,0.25)';g.lineWidth=1.2;g.fill();g.stroke();}
-  yield;return thumbCrop(cv2);
+  yield;const u=thumbCrop(cv2);THCV=cv2;return u;
 }
 /* ---- テンプレート（部屋の型） ---- */
 let TEMPLATES=[];
