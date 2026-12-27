@@ -5,7 +5,7 @@
    ・hsgDeck：車両から見た地面の高さ（map.js の groundH から）／hsgHit：止まるわけ（hitRock から）／hsgOpen：その場所が車両の通れる所か（hshWall から）
    ・街の中で走れるのは、大通り・広場への枝・大市場と、幅6m以上の通り。細い路地は入れない。家と屋台には当たる
    ・昇降台：全部が乗って止まると動く。着いたあとは、一度降りるまで動かない。だれも乗っていないときは、車両のいる側へ来て待つ */
-const HGZ={HW:18,S0:-26,S1:-90,PW:23.4,LIP:19.5,H:74,v:11,acc:3,wait:1.2};
+const HGZ={HW:18,S0:-26,S1:-90,PSW:23.4,LIP:19.5,H:74,v:11,acc:3,wait:1.2};
 function hsgL(){if(HSH.GL)return HSH.GL;const c=HSH.c;if(!c||!HSH.gates||!HSH.rE||!MAP.rg)return[];const o=TERDRAW;TERDRAW=true;HSH.GLB=1;
   const L=HSH.gates.map(g=>{const re=HSH.rE(g),cs=Math.cos(g),sn=Math.sin(g),gh=(u,q)=>groundH(c.x+cs*(re+q)-sn*u,c.z+sn*(re+q)+cs*u)-c.h,LO=Math.max(-HSH.PL-3,gh(0,60)-1)+2.6;return{g,re,cs,sn,LO,ly:LO,v:0,t:0,go:-1,hold:false,on:false,gh};});HSH.GLB=0;TERDRAW=o;return HSH.GL=L;}
 // いちばん近い門の座標（門から離れていれば null）
@@ -33,11 +33,11 @@ function hsgGrid(){if(HSH.GR)return HSH.GR;const M=new Map(),K=40,put=(x0,z0,x1,
 // 走れる所のふちまでの距離（中は負）。st＝家と屋台も見る
 function hsgTown(x,z,st){const c=HSH.c,X=x-c.x,Z=z-c.z,v=hsgGrid().get(Math.floor(X/40)*1000+Math.floor(Z/40));let m=(hszPl(X,Z)-1)*78;if(v)for(const s of v[0]){const d=stSegD([X,Z],s[0],s[1])-s[2];if(d<m)m=d;}m=Math.min(m,12);
   if(st){if(v)for(const b of v[1]){const p=X-b[0],r=Z-b[1],e=Math.min(b[4]-Math.abs(p*b[2]+r*b[3]),b[5]-Math.abs(-p*b[3]+r*b[2]));if(e>m)m=e;}for(const b of HSZ.OB||[]){const e=b[2]-Math.hypot(X-b[0],Z-b[1]);if(e>m)m=e;}}return m;}
-function hsgOpen(x,z){if(!HSH.GL&&!hsgL().length||typeof HSZ_S==='undefined')return false;const l=hsgLoc(x,z);if(l){const a=Math.abs(l.u);if(l.o>=HGZ.S0)return a<HGZ.PW+Math.max(0,l.o-36)*.6;if(l.o>HGZ.S1)return a<HGZ.HW;}return hshIn(x,z,8)&&hsgTown(x,z)<=0;}
+function hsgOpen(x,z){if(!HSH.GL&&!hsgL().length||typeof HSZ_S==='undefined')return false;const l=hsgLoc(x,z);if(l){const a=Math.abs(l.u);if(l.o>=HGZ.S0)return a<HGZ.PSW+Math.max(0,l.o-36)*.6;if(l.o>HGZ.S1)return a<HGZ.HW;}return hshIn(x,z,8)&&hsgTown(x,z)<=0;}
 // 車体が走れる所からはみ出す量
 function hsgOver(x,z,h,hx,hz,sd,vq){const C=Math.cos(h),S=Math.sin(h);let m=-9;const top=sd==='top'||sd==='on'&&vq.ly>-.05,low=sd==='out'||sd==='on'&&vq.ly<vq.LO+.05,w=sd==='top'?Math.min(hz,9.4):Math.min(hz,HGZ.HW-1);hx=Math.min(hx,31);
   const n=Math.max(2,Math.ceil(hx/4));for(let i=0;i<=n;i++)for(const k of i&&i<n?[-1,1]:[-1,0,1]){const a=(i/n*2-1)*hx,b=k*w,X=x+C*a-S*b,Z=z+S*a+C*b,l=hsgLoc(X,Z);let e;
-    if(l&&l.o>=HGZ.S0)e=low?Math.abs(l.u)-HGZ.PW-Math.max(0,l.o-36)*.6:l.o-HGZ.S0;
+    if(l&&l.o>=HGZ.S0)e=low?Math.abs(l.u)-HGZ.PSW-Math.max(0,l.o-36)*.6:l.o-HGZ.S0;
     else if(l&&l.o>HGZ.S1)e=sd==='on'&&vq===l.q||(low?l.q.ly<l.q.LO+.05:l.q.ly>-.05)?Math.abs(l.u)-HGZ.HW+.3:low?HGZ.S0-l.o:Math.min(l.o-HGZ.S1,40);
     else e=top?hsgTown(X,Z,1):HGZ.S1-(l?l.o:-200);
     if(e>m)m=e;}return m;}
