@@ -31,17 +31,18 @@ const GDE=(()=>{
   {n:'建材を運んで建てる',hard:1,s:'建材は街の交易で買い、車両で運びます。「建てる」を押すと使われ、近くに止まっている間に建ちます',ok:()=>{const s=bedOf(bNow());return!!s&&(s.p||0)>=1;},
    at:c=>{const b=bNow(),s=bedOf(b);if(!s)return null;const n=Math.max(0,bahNeed(s.b)-(s.m||0)),v=baHaul(b);if(c==='city'){const w=n-v;return w>.05?matAt(w):n>.05?T('建材がそろいました。基地へ戻って建てます',CITYUI.page==='top'?'#cyFoot [data-p="leave"]':null):null;}
     if(c==='drive')return n<.05?null:v>.05?flag('建材があります。旗を押して建てます'):null;if(c!=='base')return null;
-    if(n<.001)return T(`できるまで、近くに止まって待ちます　${Math.floor((s.p||0)*100)}%`,pt(s));if(v<=.001)return T(`建材が${t1(n)}t要ります。街の交易で買って来ます。線は予定として残ります`,'#baBack');if(BU.D.some(s=>s.k!=='house'))return T('先に、引いた土地をならします',BU.go);
-    return BU.sel!==s?T('この建物を押して選びます',pt(s)):T('押すと、建材を使って建て始めます',BU.go);}},
+    if(n<.001)return T(`できるまで、近くに止まって待ちます`,pt(s));if(v<=.001)return T(`建材が${t1(n)}t要ります。街の交易で買って来ます。線は予定として残ります`,'#baBack');if(BU.D.some(s=>s.k!=='house'))return T('先に、引いた土地をならします',BU.go);
+    return BU.sel!==s&&!inD(s)?T('この建物を押して選びます',pt(s)):T('押すと、建材を使って建て始めます',BU.go);}},
   {n:'荷を倉庫へ入れる',s:'「人と荷」のつまみを右へ動かすと、車両から倉庫へ移ります。残す人の食べ物と飲み水を入れます',ok:()=>{const b=bNow();return!!b&&(bwHas(b,'food')+bwHas(b,'jerky')+bwHas(b,'veg')>0&&bwHas(b,'drink')>0);},
    at:c=>{if(c==='drive')return flag('旗を押して、荷を下ろします');if(c!=='base')return null;if(!side())return T('ここで、人と荷を分けます','#baMen');const b=bNow(),k=bwHas(b,'food')+bwHas(b,'jerky')+bwHas(b,'veg')>0?'drink':'food';return(INV[k]||0)>0?T(k==='food'?'残す人の食べ物です。つまみを右へ動かします':'飲み水も入れます。つまみを右へ動かします',`#baCrew input[data-k="${k}"]`):T((k==='food'?'保存食':'飲料水')+'がありません。街で買って来ます',null);}},
   {n:'人を残して仕事を決める',s:'「残す」を押すと、その人が基地で働きます。数字の小さい仕事から先にします。主人公は残れません',ack:1,ok:g=>{const b=bNow();return!!b&&(b.C||[]).length>0&&!!g.ack;},
    at:c=>{if(c==='drive')return flag('旗を押して、人を残します');if(c!=='base')return null;if(!side())return T('ここで、残す人を決めます','#baMen');const b=bNow();if((b.C||[]).length)return T('数字の小さい仕事から先にします。押すと数字が変わります','#baCrew .r [data-p]','わかった');
     const e=$('#baCrew [data-s]:not([disabled])');return e?T('この人が基地に残って働きます',e):T('残せる人がいません。街の「人員」で雇って来ます',null);}}];
  /* ---- 街の店 ---- */
- const pNow=()=>BU.on&&BU.tp&&tpShop(BU.tp)?BU.tp:BA.T.filter(p=>tpShop(p)).pop()||null,own=(p,t)=>BU.tp!==p?T(t||'自分の店へ移ります','#tpTo'):null,towns=PX.prop.towns;
+ const shopOk=p=>tpDone(p)?tpShop(p)>0:!!PX.prop.size[p.n][5]/* 直している間は、家の大きさで見る */,pNow=()=>BU.on&&BU.tp&&shopOk(BU.tp)?BU.tp:BA.T.filter(shopOk).pop()||null,own=(p,t)=>BU.tp!==p?T(t||'自分の店へ移ります','#tpTo'):null,towns=PX.prop.towns;
  const toTown=(c,t)=>{if(c==='city')return towns.includes(CITYUI.city.name)?CITYUI.page==='top'?T(t||'店の続きは「物件」でします','#cyBody [data-prop]'):null:T(`店を出せる家は、${towns.join('・')}にあります`,null);return null;};
- const canSell=p=>Object.keys(INV).filter(k=>RES[k]&&k!=='mat'&&bwCan(k)&&(INV[k]||0)>=qtyMin(k)&&sellPrice(p.c,k)>0).sort((a,b)=>!!RES[a].food-!!RES[b].food),menu=(p,t)=>own(p)||(side()?null:T(t,'#baMen'));
+ const low=k=>RES[k].food||['water','fuel','drink'].includes(k)?1:0;/* 旅で使う物は後まわし */
+ const canSell=p=>Object.keys(INV).filter(k=>RES[k]&&k!=='mat'&&bwCan(k)&&(INV[k]||0)>=qtyMin(k)&&sellPrice(p.c,k)>0).sort((a,b)=>low(a)-low(b)||INV[b]*sellPrice(p.c,b)-INV[a]*sellPrice(p.c,a)),menu=(p,t)=>own(p)||(side()?null:T(t,'#baMen'));
  const shop=[
   {n:'「物件」を開く',s:`${towns.join('・')}に入ると、「物件」で家を買えます`,ok:()=>BU.on&&BU.step==='town'||!!pNow(),at:c=>c==='drive'?T(`${towns.join('・')}に入ると、店を出せる家を買えます`,null):toTown(c,'ここで、店にする家を買います')},
   {n:'店を出せる家を買う',hard:1,s:'店を出せるのは「中」と「大」の家です。廃屋は安いかわりに、建材で直します',ok:()=>{const p=pNow();return!!p&&tpDone(p);},
@@ -58,7 +59,7 @@ const GDE=(()=>{
   {n:'売り上げを受け取る',ack:1,s:'売り上げは店にたまり、次に街へ入ったときに受け取ります。売れる量は、街が満額で買う分までです',ok:g=>!!g.ack,at:c=>c==='town'||c==='city'||c==='drive'?T('時間がたつと売れます。次に街へ入ったときに、売り上げを受け取ります',null,'わかった'):null}];
  /* ---- 移動販売 ---- */
  const vis=e=>{if(!e||!e.getClientRects().length)return false;const r=e.getBoundingClientRect();return r.width>2&&r.height>2&&getComputedStyle(e).visibility!=='hidden';},byT=t=>[...document.querySelectorAll('button')].find(b=>vis(b)&&b.textContent.replace(/\s/g,'').endsWith(t)&&b.textContent.length<t.length+5);
- const shelf=(L,t)=>{for(const k of L){const e=document.querySelector(`[data-tool="${k}"]`);if(vis(e))return T(t,e);}const e=byT('店の設備')||byT('積荷・作業');return T(t+(e?'':'。棚の「積荷・作業」の「店の設備」にあります'),e);};
+ const shelf=(L,t)=>{for(const k of L){const e=document.querySelector(`[data-tool="${k}"]`);if(vis(e))return T(t,e);}const e=byT('店の設備')||byT('積荷・作業')||byT('外側');return T(e?t:'棚の「積荷・作業」の「店の設備」にあります',e);};
  const KS=()=>Object.keys(vanKinds()).flatMap(s=>VANG[s]),GOODS=Object.keys(SHPK).filter(k=>SHPK[k]!=='all');
  const van=[
   {n:'店の設備を載せる',hard:1,s:'街の「改造」で、品物の設備と会計台を1つずつ載せます。棚の「積荷・作業」の「店の設備」にあります',ok:()=>Object.keys(vanKinds()).length>0&&vanDesk(),
@@ -91,24 +92,26 @@ const GDE=(()=>{
  let cur='',key='',at='';
  const hide=()=>{if(at){at='';key='';R.style.display=B.style.display='none';}};
  // 吹き出しの下に隠したくない物。指す物の上・下・左・右のうち、いちばん重ならない所へ出す
- const AV=['#baBack','#baLay','#baMen','#baBar','#baPick','#baGo','#baH','#baMs','#baCrew','#tpInfo','#tpTo','#tpCr','#cityui .panel','#cyBody','#cyFoot','#bpS','#bpE','#bpM','#bpX','#bpH','#plW','#top','#hudCards'];
- function place(q){const W=innerWidth,H=innerHeight,w=B.offsetWidth,h=B.offsetHeight,L=[],A=(DRIVE.on&&!BU.on?AV.concat(Object.keys(DMENU.L).map(i=>'#'+i)):AV).map($).filter(vis).map(e=>e.getBoundingClientRect()).filter(r=>r.width*r.height<W*H*.7),ov=(x,y)=>A.reduce((a,r)=>a+Math.max(0,Math.min(x+w,r.right)-Math.max(x,r.left))*Math.max(0,Math.min(y+h,r.bottom)-Math.max(y,r.top)),0),cl=(v,a,b)=>Math.max(a,Math.min(v,b));
+ const AV=['#suMark','#smMark','#oreMark','#omPin','#baBack','#baLay','#baMen','#baBar','#baPick','#baGo','#baH','#baMs','#baCrew','#tpInfo','#tpTo','#tpCr','#cityui .panel','#pal','#cyBody','#cyFoot','#bpS','#bpE','#bpM','#bpX','#bpH','#plW','#top','#hudCards'];
+ function place(q,p0){const W=innerWidth,H=innerHeight,w=B.offsetWidth,h=B.offsetHeight,L=[],A=(DRIVE.on&&!BU.on?AV.concat(Object.keys(DMENU.L).map(i=>'#'+i)):AV).map($).filter(vis).map(e=>e.getBoundingClientRect()).filter(r=>r.width*r.height<W*H*.7),ov=(x,y)=>A.reduce((a,r)=>a+Math.max(0,Math.min(x+w,r.right)-Math.max(x,r.left))*Math.max(0,Math.min(y+h,r.bottom)-Math.max(y,r.top)),0),cl=(v,a,b)=>Math.max(a,Math.min(v,b));
   if(q){const cx=q.x+q.w/2,cy=q.y+q.h/2,g=28;L.push(['u',cl(cx-w/2,10,W-w-10),q.y-h-g],['d',cl(cx-w/2,10,W-w-10),q.y+q.h+g],['l',q.x-w-g,cl(cy-h/2,10,H-h-10)],['r',q.x+q.w+g,cl(cy-h/2,10,H-h-10)]);
+   const Y0=BU.on?side()&&p0&&p0.closest('#baCrew'):CITYUI.open?$('#cyBody'):p0&&p0.closest('#pal');if(Y0){const r=Y0.getBoundingClientRect(),x=r.x-w-28;if(x>=10)L.unshift(['',x,cl(cy-h/2,10,H-h-10)]);/* 街の画面・右の表・工房の棚では、中の字を隠さないよう、その左の外へ */}
    let b=null;for(const[d,x,y]of L){const out=Math.max(0,10-x,x+w-W+10)+Math.max(0,10-y,y+h-H+10),X=cl(x,10,W-w-10),Y=cl(y,10,H-h-10),c=out*4000+ov(X,Y);if(!b||c<b.c-200)b={c,d:out>1?'':d,x:X,y:Y};}return b;}
   for(const y of[84,140,200,H*.35,H*.5,H*.6])for(const x of[(W-w)/2,10,W-w-10])L.push(['',x,cl(y,10,H-h-10)]);let b=null;for(const[d,x,y]of L){const c=ov(x,y);if(!b||c<b.c-200)b={c,d,x,y};}return b;}
  function draw(k,p,g){const n=GDS[k].length,i=g.i,id=k+i+p.t+(p.b||'');if(id!==cur){cur=id;key='';const e=s=>s.replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
    B.innerHTML=`<div>${e(p.t)}</div><div class="f">${GDS[k].map((s,j)=>`<i class="${j<=i?'d':''}"></i>`).join('')}<span></span>${p.b?`<button type="button" class="m" data-g="ok">${p.b}</button>`:''}<button type="button" data-g="off">あとで</button></div><b id="gdT"></b>`;B.setAttribute('aria-label',`${NAME[k]} ${i+1}／${n}`);
-   B.onclick=ev=>{const b=ev.target.closest('button');if(!b)return;ev.stopPropagation();if(b.dataset.g==='off'){stop(k);toast('「旅の手帳」の「やり方の案内」から、続きを見られます');}else if(p.read)next(k);else{g.ack=1;save();}tick();};if(p.q instanceof Element)p.q.scrollIntoView({block:'nearest',inline:'nearest'});}
+   B.onclick=ev=>{const b=ev.target.closest('button');if(!b)return;ev.stopPropagation();if(b.dataset.g==='off'){stop(k);toast('「旅の手帳」の「やり方の案内」から、続きを見られます');}else if(p.read)next(k);else{g.ack=1;save();}tick();};if(p.q instanceof Element)p.q.scrollIntoView({block:p.q.closest('#cyBody,#baCrew')?'center':'nearest',inline:'nearest'});}
   let q=p.q;if(q instanceof Element){const r=q.getBoundingClientRect();q={x:r.x,y:r.y,w:r.width,h:r.height};}
   if(q&&q.pt&&(q.x<0||q.y<0||q.x+q.w>innerWidth||q.y+q.h>innerHeight))q=null;
   R.style.display=q?'block':'none';B.style.display='block';const z=q?[q.x,q.y,q.w,q.h].map(Math.round).join():'',K=id+z+innerWidth+','+innerHeight+(BU.on&&side());if(K===key)return;key=K;at=id;
-  if(q)Object.assign(R.style,{left:q.x-7+'px',top:q.y-7+'px',width:q.w+14+'px',height:q.h+14+'px'});const o=place(q);B.style.left=Math.round(o.x)+'px';B.style.top=Math.round(o.y)+'px';const t=$('#gdT');t.className=q?o.d:'';t.style.cssText=!q||!o.d?'display:none':o.d==='u'||o.d==='d'?`left:${clamp(q.x+q.w/2-o.x-16,6,B.offsetWidth-38)}px`:`top:${clamp(q.y+q.h/2-o.y-16,6,B.offsetHeight-38)}px`;}
+  if(q)Object.assign(R.style,{left:q.x-7+'px',top:q.y-7+'px',width:q.w+14+'px',height:q.h+14+'px'});const o=place(q,p.q instanceof Element?p.q:null);B.style.left=Math.round(o.x)+'px';B.style.top=Math.round(o.y)+'px';const t=$('#gdT');t.className=q?o.d:'';t.style.cssText=!q||!o.d?'display:none':o.d==='u'||o.d==='d'?`left:${clamp(q.x+q.w/2-o.x-16,6,B.offsetWidth-38)}px`:`top:${clamp(q.y+q.h/2-o.y-16,6,B.offsetHeight-38)}px`;}
  // 指す物がほかの画面の下に隠れているときは出さない
  const seen=e=>{if(!vis(e))return false;const r=e.getBoundingClientRect(),x=clamp(r.x+r.width/2,1,innerWidth-2),y=clamp(r.y+r.height/2,1,innerHeight-2),h=document.elementFromPoint(x,y);return!!h&&(e===h||e.contains(h)||h.contains(e)||!!h.closest('#gdB'));};
+ let once='';const clip=e=>{const r=e.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;for(let p=e.parentElement;p&&p!==document.body;p=p.parentElement){const o=getComputedStyle(p);if(/auto|scroll|hidden/.test(o.overflowX+o.overflowY)){const q=p.getBoundingClientRect();if(x<q.left||x>q.right||y<q.top||y>q.bottom)return true;}}return false;};
  function tick(){let c='';try{c=scene();if(!c)return hide();auto(c);
    for(const k of Object.keys(D.on).sort((a,b)=>(D.on[a].off?1:0)-(D.on[b].off?1:0))){const o=step(k);if(!o)continue;const fresh=performance.now()-t0<9000;let p=null;
     if(o.read)p={t:o.s.s,q:null,b:'つぎへ',read:1};else{p=o.s.at(c);if(p&&c==='drive'&&!p.q&&!p.b&&!fresh)p=null;/* 走る途中で止まるたびには出さない */if(!p&&fresh&&(c==='drive'||c==='work'))p={t:o.s.s,q:null};}
-    if(!p)continue;if(p.q instanceof Element&&!seen(p.q)){if(p.q.closest('#baPick,#baCrew,#cyBody')&&vis(p.q)&&cur!==k+o.g.i+p.t+(p.b||''))p.q.scrollIntoView({block:'nearest',inline:'nearest'});if(!seen(p.q))continue;}
+    if(!p)continue;if(p.q instanceof Element&&!seen(p.q)){const id=k+o.g.i+p.t+p.q.textContent.slice(0,12);if(vis(p.q)&&clip(p.q)&&once!==id){once=id;p.q.scrollIntoView({block:'center',inline:'nearest'});}if(!seen(p.q)){if(!vis(p.q)||!clip(p.q))continue;p.q=null;/* 自分で送って見えなくしたときは、囲みを消して文だけ残す */}}
     if(!p.q&&c==='drive'){const h=document.elementFromPoint(innerWidth/2,innerHeight*.5);if(h&&!h.closest('canvas,#gdB,#drivehud'))continue;}
     return draw(k,p,o.g);}
    hide();}catch(e){if(!say){say='x';console.warn('案内',c,e);}hide();}}
