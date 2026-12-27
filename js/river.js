@@ -55,7 +55,7 @@ function rvGround(x,z,h){const L=rvQ(x,z);if(!L)return h;const n1=fbm(x/64,z/64,
   for(const r of L){const fa=rvFallAt(r,x,z),w=fa?fa[0]:rvP(r,'w'),dp=fa?fa[1]:rvP(r,'dp'),hw=rvP(r,'hw'),st=rvP(r,'st'),fd=rvP(r,'fd'),e=r[1]-hw-n2*1.6*(1-fd),k=(1-smooth01((e-45)/30))*(1-st)*smooth01((lk+20)/60)*(r[0]||r[2]||r[3]?1:0)/* 川の始まりより上手（ガルナの川の中）は持ち上げない */,lv=w+1.3-Math.max(0,e-14)*.1;if(k>0&&lv>h)h+=(lv-h)*k;
     const s0=lerp(.34,.14,fd),q=lerp(6,10,fd);let g;if(e<=q)g=w+Math.max(-dp,e*s0);else{const f=(5+16*clamp(.5+n1,0,1))*(1-fd)*(1-st),a=e-q;g=w+q*s0+Math.min(a,f)*.05+Math.max(0,a-f)*lerp(lerp(.40+.22*n1+.1*n2,1.45,st),.15,fd);}
     G=G===null?g:rvMin(G,g,1.5);}
-  return G>h+3?h:rvMin(h,G,Math.min(3,Math.abs(G-h)+1.2));}
+  return G>h+3?h:Math.max(kpDike(x,z),rvMin(h,G,Math.min(3,Math.abs(G-h)+1.2)));}
 // 粗い地面は、川の帯のまわりを水面より下に敷く（点が川幅より粗いと、水面が地面にかくれるため）
 function rvLow(x,z,S,h){const L=rvQ(x,z);if(L)for(const r of L)if(r[1]<rvP(r,'hw')+S*1.45)h=Math.min(h,rvP(r,'w')-1.3-Math.min(40,S*1.1*Math.max(0,rvP(r,'sl'))));return h;}
 // 川のほとりの色：ぬれた砂と、細い緑の帯。塩湖の近くと急な谷では緑をへらす
@@ -64,7 +64,7 @@ function rvTint(x,z,c){const L=rvQ(x,z);if(!L)return c;for(const r of L){const e
 // 砂丘の風紋・ひび割れをどれだけ消すか
 function rvDamp(x,z){const L=rvQ(x,z);if(!L)return 0;let k=0;for(const r of L)k=Math.max(k,1-smooth01((r[1]-rvP(r,'hw')-12)/50));return k;}
 // 車両が入れない深い水か（橋の上と浅瀬は入れる）
-function rvWater(x,z){const L=rvQ(x,z);if(!L)return false;for(const r of L)if(r[1]<rvP(r,'hw')-2&&rvP(r,'fd')<.5)return rvDeck(x,z)<-1e8;return false;}
+function rvWater(x,z){const L=rvQ(x,z);if(!L)return false;for(const r of L)if(r[1]<rvP(r,'hw')-2&&rvP(r,'fd')<.5)return rvDeck(x,z)<-1e8&&kpDike(x,z)<-1e8;return false;}
 // 車両の前・真ん中・後ろのうち、深い水に入っている数
 function rvIn(x,z,h,hx){const c=Math.cos(h)*hx*.8,s=Math.sin(h)*hx*.8;return(rvWater(x,z)?1:0)+(rvWater(x+c,z+s)?1:0)+(rvWater(x-c,z-s)?1:0);}
 // 水の中にいたら（古いセーブ・地図で飛んだとき・とび越えそこねたとき）、近い岸へ出す
