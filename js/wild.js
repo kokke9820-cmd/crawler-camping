@@ -109,14 +109,27 @@ WLDP.oobasami.rush=[{},{sy:-20,sp:8,wp:4,jw:34},{sy:-26,sp:4,wp:2,jw:46},{sy:-24
 const WLDRU={w:.42,g:.16,h:.6,r:.42},WLDRT=WLDRU.w+WLDRU.g+WLDRU.h+WLDRU.r;
 // 突撃の時計を、上の9つの姿勢の番号（0〜1）に直す
 const wldRuT=t=>{const{w,g,h,r}=WLDRU;return(t<w?t/w*2.4:t<w+g?2.4+(t-w)/g*1:t<w+g+.08?3.4+(t-w-g)/.08*.8:t<w+g+h?4.2+(t-w-g-.08)/(h-.08)*1.8:6+Math.min(1,(t-w-g-h)/r)*2)/8;};
-const WLDF={walk:24,feed:10,atk:12,die:7,rush:25};
+/* 普段の構え（作者の指示 2026-12-27）：ハサミを体の前に横向きに構える。左右は重ねず、小さいハサミは大きいハサミの後ろ。鎌のカマアシは入れない。
+   数字は、右腕・左腕の [肩の左右,上下,ひじの左右,上下,手首の左右,上下]（左が無い種類は右と同じ）。部品どうしが当たらない角度を探して決めた物 */
+const WLDGD={sunatsubu:[[-39,-14,11,9,65,34]],ashinaga:[[-11,28,-6,5,50,-5]],shiofuri:[[-5,-8,41,13,46,3],[29,11,33,-5,20,17]],karaasari:[[19,-9,20,17,10,-2],[-37,-25,22,24,69,-12]],mizukaki:[[-35,-23,-3,17,61,11]],iwakaburi:[[-39,9,-10,-13,90,10]],sabikui:[[-13,-2,0,-7,62,26],[-42,-24,35,22,79,-1]],sunagakure:[[-43,-9,-1,-16,85,11]],oobasami:[[4,-3,19,13,53,28],[-23,13,73,32,38,5]],sokonushi:[[-45,32,2,-17,82,-16]],taue:[[-37,-1,-8,5,84,28]],hasu:[[-14,20,-4,9,42,15]],ohire:[[-16,10,16,12,35,22]],sagi:[[-24,34,-24,30,59,-25]],shioyoroi:[[-2,-18,19,28,45,5],[-34,5,28,-12,62,16]],kabe:[[-36,-1,-9,2,78,4]],kiri:[[-7,-9,23,16,29,22],[-32,7,-15,-18,94,21]],fuka:[[-18,-16,10,9,62,19],[-38,-10,-4,-20,94,5]]};
+const WLDGK=['sy','sp','ey','ep','wy','wp'];
+// 動き o に、構えを割合 w で足す。襲う・倒れるときは w を下げて腕をほどく
+function wldGd(b,v,o,w){const G=WLDGD[b];if(!G)return o;const g=v<0&&G[1]||G[0],r={jw:o.jw||0};WLDGK.forEach((k,i)=>{r[k]=(o[k]||0)+g[i]*w;});return r;}
+const wldGw=(u,a,z)=>1-smooth(clamp(u/a,0,1))+smooth(clamp((u-z)/(1-z),0,1));
+// 歩く・食べる・襲うときの腕。構えのある種類は、横に構えたまま小さく動かす
+const wldWk=(b,v,q)=>wldGd(b,v,WLDGD[b]?{sp:1+.8*Math.sin(q)}:Object.assign({},WLDP[b].run,{sp:WLDP[b].run.sp+2.5*Math.sin(q+(v>0?0:1.6))}),1);
+const wldFd=(b,v,u)=>{const o=wldLerp(WLDP[b].feed,u),G=WLDGD[b],k=G&&G[1]?.1:.3/* 前後に並べて構える種類は、すき間が狭いので小さく */;return G?wldGd(b,v,{sp:o.sp*k,wp:o.wp*k,jw:o.jw*(G[1]?.5:1)},1):o;};
+const wldAk=(b,v,u)=>wldGd(b,v,wldLerp(WLDP[b].atk,u),wldGw(u,.2,.82));
+const wldRk=(b,v,u)=>wldGd(b,v,wldLerp(WLDP[b].rush,u),wldGw(u,.2,.88));
+const wldDk=(b,v,e)=>{const o={},P=WLDP[b].die;for(const q in P)o[q]=P[q]*e;return wldGd(b,v,o,1-e);};
+const WLDF={walk:24,feed:10,atk:20,die:7,rush:25};
 function wldPose(H,k,set,i){const b=WLDK[k].base||k,K=WLDK[k],P=WLDP[b],m=H.nm.map(()=>null),n=WLDF[set],t=set==='walk'||set==='feed'?i/n:i/(n-1);let dy=0;m[0]=null;const A=K.A/(K.sc||1),dut=.56,sd=K.sd?1:0,bl=H.belly,put=(p,M)=>M.forEach((x,q)=>{const c=H.nm.indexOf(p+'_'+'MKPD'[q]);if(c>=0)m[c]=x;});
  for(const c of['R','L'])for(let g=0;H.J['leg'+c+g];g++){const J=H.J['leg'+c+g],f=J[J.length-1],T=f.slice();
   if(set==='walk'){const ph=(t+((g+(c==='L'?1:0))%2)*.5+g*.06)%1;let u,l=0;if(ph<dut)u=1-2*ph/dut;else{const v=(ph-dut)/(1-dut);u=-1+2*smooth(v);l=Math.sin(v*Math.PI);}T[sd?2:0]+=u*A;T[1]+=l*A*.75;}
   else if(set==='rush'){/* かがんで後ろへためる→前へ伸びる→踏んばる */const q=t*8,cr=q<2.4?smooth(q/2.4):q<3.4?1-.6*(q-2.4):q<6?.4:.4*(1-(q-6)/2);dy=bl*.42*cr;T[1]+=dy;T[0]+=q<2.4?A*.55*cr:q<4.2?A*(.55-1.5*smooth((q-2.4)/1.8)):-A*.95*(1-smooth(clamp((q-6)/2,0,1)));}
   else if(set==='die'){const e=smooth(t);dy=bl*.93*e;const c0=J[1],r=1-.3*e-.07*((g*7+(c==='L'?3:0))%3)*e;T[0]=c0[0]+(f[0]-c0[0])*r;T[2]=c0[2]+(f[2]-c0[2])*r;T[1]+=dy+bl*.12*((g+(c==='L'?1:0))%2)*e;}
   const M=wldLeg(J,T);M.forEach((x,q)=>{m[H.nm.indexOf('leg'+c+g+'_'+q)]=x;});}
- for(const c of['R','L']){const a=H.J['arm'+c],s=c==='R'?1:-1;if(!a)continue;let o={};if(set==='walk'){o=Object.assign({},P.run);o.sp+=2.5*Math.sin(t*Math.PI*4+(s>0?0:1.6));}else if(set==='feed')o=wldLerp(P.feed,(t+(s>0?0:.5))%1);else if(set==='atk')o=wldLerp(P.atk,clamp(t*1.12-(s>0?0:.12),0,1));else if(set==='rush')o=wldLerp(P.rush,t);else{const e=smooth(t);o={};for(const q in P.die)o[q]=P.die[q]*e;}put('arm'+c,wldArm(a,s,o));}
+ for(const c of['R','L']){const a=H.J['arm'+c],s=c==='R'?1:-1;if(!a)continue;const o=set==='walk'?wldWk(b,s,t*Math.PI*4):set==='feed'?wldFd(b,s,(t+(s>0?0:.5))%1):set==='atk'?wldAk(b,s,clamp(t*1.12-(s>0?0:.12),0,1)):set==='rush'?wldRk(b,s,t):wldDk(b,s,smooth(t));put('arm'+c,wldArm(a,s,o));}
  for(const c of['R','L']){const j=H.J['fin'+c];if(j)m[H.nm.indexOf('fin'+c)]=wldRo(j[0],[0,1,0],(c==='R'?1:-1)*(set==='walk'?.22*Math.sin(t*Math.PI*2):.05*Math.sin(t*Math.PI*2)));}
  return{m,dy};}
 /* ---- 描き方（シェーダー） ---- */
@@ -221,7 +234,7 @@ function wldBig(O,WM,S){const K=O.K,b=K.base||O.an,H=WILD.D[b],sc=K.sc||1,P=WLDP
  // 関節の計算は重いので、2〜3コマに1回（遠いほど少なく）。頭ごとにずらす
  const re=!O.mm||O.sk||O.rs>0||(O.mt=(O.mt||0)+1)>=(far>250?3:2),m=re?H.nm.map(()=>null):O.mm;if(re){O.mt=O.mm?0:(O.jt*97|0)%2;O.mm=m;
  for(const f of O.ft){const x=f.p[0]-O.x,z=f.p[2]-O.z;wldLeg(f.J,[(x*c+z*s)/sc,(f.p[1]-y0)/sc-bob,(z*c-x*s)/sc]).forEach((M,q)=>{const i=f.i?f.i[q]:-1;if(i>=0)m[i]=M;});}
- for(const d of['R','L']){const a=H.J['arm'+d],v=d==='R'?1:-1;if(!a)continue;let o={};if(O.dead){for(const q in P.die)o[q]=P.die[q]*O.fall;}else if(O.rs>0)o=wldLerp(P.rush,wldRuT(O.rs));else if(O.sk&&O.sk.k==='arm')o=wldSlamA(O,H,v);else if(O.at>0)o=wldLerp(P.atk,clamp((1-O.at/K.atk.t)*1.12-(v>0?0:.12),0,1));else if(O.v>.12){o=Object.assign({},P.run);o.sp+=2*Math.sin(O.ph*Math.PI*4+(v>0?0:1.6));}else o=wldLerp(P.feed,(O.fd+(v>0?0:.5))%1);wldArm(a,v,o).forEach((M,q)=>{const i=H.nm.indexOf('arm'+d+'_'+'MKPD'[q]);if(i>=0){m[i]=M;}});}
+ for(const d of['R','L']){const a=H.J['arm'+d],v=d==='R'?1:-1;if(!a)continue;const o=O.dead?wldDk(b,v,O.fall):O.rs>0?wldRk(b,v,wldRuT(O.rs)):O.sk&&O.sk.k==='arm'?wldGd(b,v,wldSlamA(O,H,v),wldGw(O.sk.t/O.sk.T,.3,.8)):O.at>0?wldAk(b,v,clamp((1-O.at/K.atk.t)*1.12-(v>0?0:.12),0,1)):O.v>.12?wldWk(b,v,O.ph*Math.PI*4):wldFd(b,v,(O.fd+(v>0?0:.5))%1);wldArm(a,v,o).forEach((M,q)=>{const i=H.nm.indexOf('arm'+d+'_'+'MKPD'[q]);if(i>=0){m[i]=M;}});}
  O.mp=wldPk(m);}
  if(far<500){for(const f of O.ft)if(f.u>=1)drawMesh(HU.sh,M4.mul(WM,M4.mul(M4.tr(f.p[0],f.p[1]+.08,f.p[2]),huSc(.35*sc*(K.gi?7:1.6),1,.35*sc*(K.gi?7:1.6)))),{alpha:.24,noLines:1});if(Math.abs(groundH(O.x+O.bl*.6,O.z)-groundH(O.x-O.bl*.6,O.z))<O.bl*.12)for(const r of[.95,.74,.52,.3])/* ふちをぼかす */drawMesh(HU.sh,M4.mul(WM,M4.mul(M4.tr(O.x,groundH(O.x,O.z)+.25+O.bl*(.024-r*.005),O.z),huSc(O.bl*r,1,O.bw*r))),{alpha:.075,noLines:1});}
  // 落ちてくる所の影：だんだん濃く小さくなる（よける目安）
