@@ -1872,7 +1872,7 @@ function kelRad(t){const N=720,f=((t/(Math.PI*2))%1+1)%1*N,i=Math.floor(f)%N,k=f
 function kelPenD(u,v){let m=1e9;for(const p of SLZ.P){const dx=p[2]-p[0],dz=p[3]-p[1],t=clamp(((u-p[0])*dx+(v-p[1])*dz)/(dx*dx+dz*dz),0,1),d=Math.hypot(u-p[0]-dx*t,v-p[1]-dz*t)-(p[4]+(p[5]-p[4])*t);if(d<m)m=d;}
   if(m<160)m+=fbm(u/85,v/85,2411,3)*34+fbm(u/24,v/24,2413,2)*7;return m;}
 function kelIsl(u,v){const du=(u-SLZ.CU)/SLZ.IU,dv=v/SLZ.IV,d=Math.hypot(du,dv);if(d>1.6)return (d-1)*SLZ.IU;return (d-1+fbm(u/45,v/45,2421,2)*0.13+fbm(u/140,v/140,2423,2)*0.1)*SLZ.IU;} // セレスの島（中はマイナス）
-function kelSD(u,v){const du=u-SLZ.LU,dv=v-SLZ.LV,s=Math.hypot(du,dv)-kelRad(Math.atan2(dv,du));if(s>=0)return s;return Math.max(s,-kelPenD(u,v),-kelIsl(u,v));} // 岸からの距離（湖の中はマイナス）
+function kelSD(u,v){const du=u-SLZ.LU,dv=v-SLZ.LV,s=Math.hypot(du,dv)-kelRad(Math.atan2(dv,du));if(s>240)return s;if(s>=0)return Math.max(s,-kelPenD(u,v));/* 半島の付け根で、陸の真ん中が岸と同じ低さの溝にならないように */return Math.max(s,-kelPenD(u,v),-kelIsl(u,v));} // 岸からの距離（湖の中はマイナス）
 function kelSDw(x,z){if(!SKL.c)return 1e9;const l=kelL(x,z),du=l[0]-SLZ.LU,dv=l[1]-SLZ.LV;if(du*du+dv*dv>4.2e7)return 1e9;return kelSD(l[0],l[1]);}
 function lakeSDw(x,z){return Math.min(chkSDw(x,z),kelSDw(x,z));}
 function kelPush(x,z,m){const s=kelSDw(x,z);if(s>=m)return[x,z];const l=kelL(x,z),du=l[0]-SLZ.LU,dv=l[1]-SLZ.LV,d=Math.hypot(du,dv)||1,t=Math.atan2(dv,du);let r=kelRad(t)+m;for(let k=0;k<20&&kelSD(SLZ.LU+du/d*r,SLZ.LV+dv/d*r)<m*0.8;k++)r+=40;const w=kelW(SLZ.LU+du/d*r,0,SLZ.LV+dv/d*r);return[w[0],w[2]];}
@@ -1882,11 +1882,11 @@ function kelBowl(S){if(!SKL.c)return;const N=BOWL.N,lo=new Float32Array(N).fill(
   const w=Math.PI*2/N;for(const s of[1,-1])for(let k=0;k<N*2;k++){const i=((s*k)%N+N)%N,j=((i-s)%N+N)%N;if(lo[j]<1e8)lo[i]=Math.min(lo[i],lo[j]+lo[j]*w*0.9);if(hi[j]>0)hi[i]=Math.max(hi[i],hi[j]-hi[j]*w*0.9);}
   for(let i=0;i<N;i++){S[0].r[i]=Math.min(S[0].r[i],Math.max(5750,lo[i]-420));S[1].r[i]=Math.max(S[1].r[i],hi[i]+450);}}
 // ケルの道：南の検問所への道は、赤い尾根の谷間を抜けて湖の外をまわる
+/* どちらの街道も、作者の赤い線（KPZ.S1・KPZ.E1）で街へ入る。街の中の石畳は、同じ線の上に敷く（js/kel-plan.js） */
 function kelRoads(){const c=SKL.c;for(let i=0;i<MAP.roads.length;i++){const rd=MAP.roads[i];const e0=Math.hypot(rd[0][0]-c.x,rd[0][1]-c.z)<30,q=rd[rd.length-1],e1=Math.hypot(q[2]-c.x,q[3]-c.z)<30;if(!e0&&!e1)continue;
-    const far=e0?q.slice(2):rd[0].slice(0,2),l=kelL(far[0],far[1]);if(l[1]>0)continue; // ヴァラへの道はそのまま
-    const keep=rd.filter(s=>{const a=kelL(s[0],s[1]),b=kelL(s[2],s[3]);return Math.hypot(a[0],a[1])>5400&&Math.hypot(b[0],b[1])>5400;}),P=SLZ.R,pts=[];
-    for(let k=0;k<P.length-1;k++){const p0=P[Math.max(0,k-1)],p1=P[k],p2=P[k+1],p3=P[Math.min(P.length-1,k+2)];for(let s=0;s<16;s++){const t=s/16,f=n=>0.5*(2*p1[n]+(p2[n]-p0[n])*t+(2*p0[n]-5*p1[n]+4*p2[n]-p3[n])*t*t+(3*p1[n]-p0[n]-3*p2[n]+p3[n])*t*t*t),w=kelW(f(0),0,f(1));pts.push([w[0],w[2]]);}}
-    {const w=kelW(P[P.length-1][0],0,P[P.length-1][1]);pts.push([w[0],w[2]]);}
+    const far=e0?q.slice(2):rd[0].slice(0,2),l=kelL(far[0],far[1]),E=l[1]>0,A=E?KPZ.E1:KPZ.S1,P=[...A,...(E?KPZ.EX:KPZ.SX)],lim=E?830:5400,pts=[[c.x,c.z]];
+    const keep=rd.filter(s=>{const a=kelL(s[0],s[1]),b=kelL(s[2],s[3]);return Math.hypot(a[0],a[1])>lim&&Math.hypot(b[0],b[1])>lim;});
+    for(const p of kelSpl(P,E?4:12)){const w=kelW(p[0],0,p[1]);pts.push([w[0],w[2]]);}
     const j=e0?(keep[0]?keep[0].slice(0,2):far):(keep.length?keep[keep.length-1].slice(2):far),a=pts[pts.length-1],n=Math.ceil(Math.hypot(j[0]-a[0],j[1]-a[1])/60);for(let k=1;k<=n;k++)pts.push([a[0]+(j[0]-a[0])*k/n,a[1]+(j[1]-a[1])*k/n]);
     const seg=[];for(let k=0;k+1<pts.length;k++)seg.push([pts[k][0],pts[k][1],pts[k+1][0],pts[k+1][1]]);
     MAP.roads[i]=e0?seg.concat(keep):keep.concat(seg.reverse().map(s=>[s[2],s[3],s[0],s[1]]));}}
@@ -1905,39 +1905,33 @@ function kelRidge(u,v){let h=0;
     h=Math.max(h,74*k*far*(1+fbm(u/260,v/260,2441,2)*0.4)*(1-0.55*g));}
   return h;}
 function kelGround(x,z,h){const c=SKL.c;if(!c||SKL.W==null)return h;const l=kelL(x,z),u=l[0],v=l[1],du=u-SLZ.LU,dv=v-SLZ.LV,dk=Math.hypot(u,v);if(du*du+dv*dv>4.2e7&&dk>3000)return h;const W=SKL.W,sd=kelSD(u,v);
-  if(sd<0){let y=W-Math.min(4,0.4+0.9*smooth01(-sd/30)+2.7*Math.min(1,0.5+1.1*(fbm(u/330,v/330,2449,2)+0.5))*smooth01((-sd-40)/450));/* 最大4mの浅い水場（作者の指示 2026-12-27）。所々に浅い所を残す */if(u>SLZ.CU){const f=kelFord(u,v);if(f<70)y=Math.max(y,W-0.5-12*smooth01((f-22)/48));}return y;}
+  if(sd<0){let y=W-Math.min(4,0.4+0.9*smooth01(-sd/30)+2.7*Math.min(1,0.5+1.1*(fbm(u/330,v/330,2449,2)+0.5))*smooth01((-sd-40)/450));/* 最大4mの浅い水場（作者の指示 2026-12-27）。所々に浅い所を残す */if(u>SLZ.CU){const f=kelFord(u,v);if(f<70)y=Math.max(y,W-0.5-12*smooth01((f-22)/48));}return kpGround(u,v,sd,y,W);}
   let k=1-smooth01((sd-160)/900);k=Math.max(k,1-smooth01((dk-1900)/900));
   if(k>0){let t=W+0.2+1.7*smooth01(sd/16)+Math.min(sd,700)*0.012+fbm(x/60,z/60,2443,2)*1.1*smooth01(sd/60);
     if(dk<3000)t+=26*smooth01((-u+60)/620)*smooth01(sd/200);
     h+=(t-h)*k;
     if(Math.abs(u)<1600&&v>-1800&&v<2300){const rd=roadDist(x,z),r=kelRidge(u,v);if(r>0)h+=r*smooth01(sd/26)*(0.04+0.96*smooth01((rd-18)/120));
-      for(const m of SLZ.M){const d=Math.hypot(u-m[0],v-m[1]);if(d<m[2])h+=m[3]*Math.pow(1-d/m[2],1.1)*(1+0.25*Math.sin(Math.atan2(v-m[1],u-m[0])*7))*smooth01(sd/10);}}} // 半島の先の小さな丘
+      for(const m of SLZ.M){const d=Math.hypot(u-m[0],v-m[1]);if(d<m[2])h+=m[3]*Math.pow(1-d/m[2],1.1)*(1+0.25*Math.sin(Math.atan2(v-m[1],u-m[0])*7))*smooth01(sd/10);}}h=kpGround(u,v,sd,h,W);} // 半島の先の小さな丘
   return h;}
 // 地面の種類（見た目の色と走りやすさ）。湖と岸とケルのまわりだけ
 function kelSurf(x,z){if(!SKL.c||SKL.W==null)return -1;const l=kelL(x,z),u=l[0],v=l[1],dk=Math.hypot(u,v),sd=kelSDw(x,z);if(sd>600&&dk>1900)return -1;if(kelIsl(u,v)<0)return SI('廃墟の瓦礫');if(sd<90)return 1;if(Math.abs(u)<1600&&v>-1800&&v<2300&&kelRidge(u,v)>12)return SURF_BIO.rock;return 0;}
-// ---- ケルの家並み ----
-const KELA=[[[-40,-470],[30,-420],[95,-350],[130,-250],[110,-130],[60,-20],[40,120],[45,300],[20,520],[-20,760],[-60,1040]],[[130,-250],[230,-215],[340,-250],[470,-270]],[[0,0],[-130,-60],[-260,-160]],[[60,-20],[130,30],[190,140],[230,230]]]; // 街の中の大通り
-function kelAve(u,v){let m=1e9;for(const L of KELA)for(let i=0;i+1<L.length;i++){const a=L[i],b=L[i+1],dx=b[0]-a[0],dz=b[1]-a[1],t=clamp(((u-a[0])*dx+(v-a[1])*dz)/(dx*dx+dz*dz),0,1);m=Math.min(m,Math.hypot(u-a[0]-dx*t,v-a[1]-dz*t));}return Math.min(m,Math.abs(Math.hypot(u-165,v+325)-52));}
-function kelTown(u,v){ // 街の中の濃さ（0＝外）
-  if(Math.hypot(u-522,v-567)<130)return 0; // 白い台の小島
-  const uR=-455+(v+430)*0.27+fbm(v/90,5,2451,2)*55;let e=0;if(v>-455&&v<1120&&u>uR)e=Math.min(smooth01((u-uR)/70),smooth01((v+455)/60),smooth01((1120-v)/330));
-  {const d=Math.hypot((u-345)/215,(v+285)/128);if(d<1)e=Math.max(e,smooth01((1-d)/0.2));}return e;}
-function* kelHousesG(){if(SKL.HS||!SKL.c)return;yield;const R=rng(6101),HS=[],occ=new Set();const CL=['#fff8e6','#fbeed2','#fffcf4','#f6e4c2','#eed8b0','#fdf2dc','#f4e6ca'];
-  const add=function*(u,v,d,w,an,hh,cc){const ca=Math.cos(an),sa=Math.sin(an),cor=[[-d/2,-w/2],[d/2,-w/2],[d/2,w/2],[-d/2,w/2]].map(([a,b])=>[u+a*ca-b*sa,v+a*sa+b*ca]);let lo=1e9,hi=-1e9;for(const[a,b]of cor){const q=kelW(a,0,b),g=groundH(q[0],q[2]);lo=Math.min(lo,g);hi=Math.max(hi,g);}if(hi-lo>9)return;
-    HS.push([u,v,d,w,an,lo-SKL.c.h-1.5,hi-SKL.c.h+hh,cc,R(),R()]);for(let a=-d/2;a<=d/2;a+=4)for(let b=-w/2;b<=w/2;b+=4){yield;occ.add(Math.floor((u+a*ca-b*sa)/6)+','+Math.floor((v+a*sa+b*ca)/6));}};
-  for(let v=-450;v<1120;v+=15.5)for(let u=-470;u<600;u+=15.5){const uu=u+(R()-0.5)*4,vv=v+(R()-0.5)*4,r=R(),r2=R(),r3=R(),e=kelTown(uu,vv);if(e<=0||r>0.2+0.78*e)continue;const sd=kelSD(uu,vv);if(sd<32)continue;if(Math.hypot(uu,vv)<40||kelAve(uu,vv)<13||Math.hypot(uu-522,vv-567)<120)continue;
-    if(((uu+v*0.12+900)%92)<8||((vv+900)%78)<8)continue;if(fbm(uu/70,vv/70,2453,2)>0.5)continue;const w=kelW(uu,0,vv);if(roadDist(w[0],w[2])<25)continue;
-    const big=r3<(vv<-120?0.34:0.12);(yield*add(uu,vv,big?15+r2*5:9.5+r2*5,big?14+R()*6:9+R()*5.5,(uu>200?0.35:0.12)+(R()-0.5)*0.1,big?10+R()*8:4+Math.floor(R()*2.7)*3.2+R(),CL[Math.floor(R()*CL.length)]));}
+// ---- ケルの家並み。道の網・広場・盛り土の配置は js/kel-plan.js ----
+function kelAve(u,v){return kpM(u,v)===1?0:99;} // 道の上（わきの歩道も）か
+function kelTown(u,v){return kpIn(kpGrid().TP,u,v)&&Math.hypot(u-522,v-567)>130?smooth01((kelSD(u,v)-8)/20)*smooth01((kpED(u,v)-16)/8):0;} // 街の中の濃さ（0＝外）
+function* kelHousesG(){if(SKL.HS||!SKL.c)return;yield;const R=rng(6101),HS=[],occ=new Set();const CL=['#fff8e6','#fbeed2','#fffcf4'];
+  const add=function*(u,v,d,w,an,hh,cc){const ca=Math.cos(an),sa=Math.sin(an),cor=[[-d/2,-w/2],[d/2,-w/2],[d/2,w/2],[-d/2,w/2]].map(([a,b])=>[u+a*ca-b*sa,v+a*sa+b*ca]);let lo=1e9,hi=-1e9;for(const[a,b]of cor){const q=kelW(a,0,b),g=groundH(q[0],q[2]);lo=Math.min(lo,g);hi=Math.max(hi,g);}if(hi-lo>7)return false;
+    HS.push([u,v,d,w,an,lo-SKL.c.h-1.5,hi-SKL.c.h+hh,cc,R(),R()]);for(let a=-d/2;;a=Math.min(a+1.5,d/2)){yield;for(let b=-w/2;;b=Math.min(b+1.5,w/2)){occ.add(Math.floor((u+a*ca-b*sa)/2)+','+Math.floor((v+a*sa+b*ca)/2));if(b>=w/2)break;}if(a>=d/2)break;}return true;};
+  yield*kpHousesG(R,add);yield*kpStallsG(R,add,occ);
   // 岸のずっと先の小さな集落（白い家の点々）
-  for(let k=0;k<900;k++){const t=(118+R()*22)*Math.PI/180,r=kelRad(t)+50+Math.pow(R(),1.5)*330,u=SLZ.LU+Math.cos(t)*r,v=SLZ.LV+Math.sin(t)*r;if(fbm(u/120,v/120,2455,2)<-0.05)continue;const w=kelW(u,0,v);if(roadDist(w[0],w[2])<27||occ.has(Math.floor(u/6)+','+Math.floor(v/6)))continue;(yield*add(u,v,9+R()*6,8+R()*6,R()*0.3,4+R()*5,CL[Math.floor(R()*3)]));}
+  for(let k=0;k<900;k++){const t=(118+R()*22)*Math.PI/180,r=kelRad(t)+50+Math.pow(R(),1.5)*330,u=SLZ.LU+Math.cos(t)*r,v=SLZ.LV+Math.sin(t)*r;if(fbm(u/120,v/120,2455,2)<-0.05)continue;const w=kelW(u,0,v);if(roadDist(w[0],w[2])<27||kpCD(u,v)<20||occ.has(Math.floor(u/2)+','+Math.floor(v/2)))continue;(yield*add(u,v,9+R()*6,8+R()*6,R()*0.3,4+R()*5,CL[Math.floor(R()*3)]));}
   SKL.HS=HS;SKL.occ=occ;}
 function kelHouses(...a){return gAll(kelHousesG(...a));}
 // ---- 塩田：岸に沿って並ぶ四角い囲い（作者の指示 2026-12-19）。見た目だけで、車両はそのまま通れる ----
 function* kelPansG(){if(SKL.PN||!SKL.c)return SKL.PN||[];(yield*kelHousesG());const R=rng(6407),PN=[],used=new Set(),c=SKL.c,ST=(MAP.sites||[]).filter(s=>kelSDw(s.x,s.z)<700).map(s=>[...kelL(s.x,s.z),(s.r||40)+28]);SKL.PU=used;
-  const near=function*(u,v){for(let a=-1;a<2;a++)for(let b=-1;b<2;b++){yield;if(SKL.occ.has(Math.floor(u/6)+a+','+(Math.floor(v/6)+b)))return true;}return false;};
+  const near=function*(u,v){for(let a=-3;a<4;a++)for(let b=-3;b<4;b++){if(SKL.occ.has(Math.floor(u/2)+a+','+(Math.floor(v/2)+b)))return true;}yield;return false;};
   const block=function*(u0,v0,an,nc,nr,cs,rs,wet){const ca=Math.cos(an),sa=Math.sin(an),at=(a,b)=>[u0+a*ca-b*sa,v0+a*sa+b*ca],B=[],keys=[],tone=R();
     for(let j=0;j<nr;j++)for(let i=0;i<nc;i++){yield;const r1=R(),r2=R(),r3=R();if((i===0||i===nc-1||j===nr-1)&&r3<0.16)continue;const q=[[i,j],[i+1,j],[i+1,j+1],[i,j+1]].map(([a,b])=>at(a*cs,b*rs)),m=at((i+0.5)*cs,(j+0.5)*rs);let ok=true,lo=1e9,hi=-1e9,ls=1e9,hs=-1e9;
-      for(const[u,v]of[...q,m]){const sd=kelSD(u,v);ls=Math.min(ls,sd);hs=Math.max(hs,sd);if(Math.hypot(u,v)<70||kelIsl(u,v)<220||Math.hypot(u-522,v-567)<190||kelFord(u,v)<60||Math.hypot(u-SLZ.LU-kelRad(0),v-kelFordV(1e5))<110||kelRidge(u,v)>4||(yield*near(u,v))||ST.some(s=>Math.hypot(u-s[0],v-s[1])<s[2])||(Math.hypot(u,v)<1300&&kelAve(u,v)<18)){ok=false;break;}
+      for(const[u,v]of[...q,m]){const sd=kelSD(u,v);ls=Math.min(ls,sd);hs=Math.max(hs,sd);if((u<1750&&v>-1200&&v<2700)/* 街の前は js/kel-plan.js の塩田だけにする */||kelIsl(u,v)<220||Math.hypot(u-522,v-567)<190||kpPan(u,v)||kpCD(u,v)<16||kpED(u,v)<26||kelTown(u,v)>0||kpIn(KPL.TP,u,v)||kelFord(u,v)<60||Math.hypot(u-SLZ.LU-kelRad(0),v-kelFordV(1e5))<110||kelRidge(u,v)>4||(yield*near(u,v))||ST.some(s=>Math.hypot(u-s[0],v-s[1])<s[2])||(Math.hypot(u,v)<1300&&kelAve(u,v)<18)){ok=false;break;}
         const w=kelW(u,0,v);if(roadDist(w[0],w[2])<20){ok=false;break;}const g=sd<0?SKL.W:groundH(w[0],w[2]);lo=Math.min(lo,g);hi=Math.max(hi,g);}
       if(!ok||hi-lo>2.8)continue;if(!wet)for(const[a,b]of[[0.5,0],[1,0.5],[0.5,1],[0,0.5],[0.25,0.25],[0.75,0.25],[0.75,0.75],[0.25,0.75]]){const p=at((i+a)*cs,(j+b)*rs),w=kelW(p[0],0,p[1]);hi=Math.max(hi,groundH(w[0],w[2]));}if(wet?(hs>-9||ls<-95):ls<15)continue;
       const ks=[];let cl=false;for(let a=0.15;a<1;a+=0.23)for(let b=0.15;b<1;b+=0.23){const p=at((i+a)*cs,(j+b)*rs),k=Math.floor(p[0]/7)+','+Math.floor(p[1]/7);ks.push(k);if(used.has(k))cl=true;}if(cl)continue;keys.push(...ks);
@@ -1955,7 +1949,7 @@ function* kelPansG(){if(SKL.PN||!SKL.c)return SKL.PN||[];(yield*kelHousesG());co
     t+=(len+14+R()*60*(1.2-kn))/r;}
   return SKL.PN=PN;}
 function kelPans(...a){return gAll(kelPansG(...a));}
-function kelHit(x,z){if(!SKL.c||SKL.W==null)return false;const l=kelL(x,z);if(l[0]<-520||l[0]>1900||l[1]<-480||l[1]>3200)return false;kelHouses();return SKL.occ.has(Math.floor(l[0]/6)+','+Math.floor(l[1]/6));}
+function kelHit(x,z){if(!SKL.c||SKL.W==null)return false;const l=kelL(x,z);if(l[0]<-520||l[0]>1900||l[1]<-480||l[1]>3200)return false;kelHouses();return SKL.occ.has(Math.floor(l[0]/2)+','+Math.floor(l[1]/2));}
 function kelWater(x,z){if(!SKL.c||SKL.W==null||kelSDw(x,z)>-5)return false;const l=kelL(x,z);return !(l[0]>SLZ.CU&&kelFord(l[0],l[1])<24);}
 // セレスの島の中：裏の浅瀬からの道と、塔の裏の広場のほかは廃墟で通れない
 function kelLane(u,v){const q=u-SLZ.CU;return q>60&&((q>120&&kelFord(u,v)<17)||Math.hypot(q-150,v-6)<46);}
@@ -1965,7 +1959,7 @@ function kelOut(){if(!SKL.c||SKL.W==null||typeof VEH==='undefined')return false;
   const l=kelL(VEH.x,VEH.z),cer=Math.hypot(l[0]-SLZ.CU,l[1])<1300,p=cer?kelW(SLZ.CU+150,0,6):[SKL.c.x,0,SKL.c.z];VEH.x=p[0];VEH.z=p[2];VEH.v=0;VEH.y=groundH(VEH.x,VEH.z);if(typeof recenterTerrain==='function')try{recenterTerrain();}catch(e){}return true;}
 // 塔から湖へ沈んでいく白い壁（[セレスからケルの向きの距離, 横 v, 上の高さ, 半分の幅]）と、その先の残骸の列
 const CERS=[[24,27,285,50],[33,23,240,54],[46,14,190,58],[70,5,126,62],[105,-4,82,60],[150,-11,52,57],[205,-14,34,54],[270,-12,23,51],[340,-4,16,48],[410,12,11,46],[480,36,7.2,44],[545,66,4,42],[605,100,1.2,39],[665,139,-1.6,36]];
-const KELWR=[[665,139],[760,203],[980,330],[1350,500],[1900,690],[2600,820],[3300,850],[3900,800],[4350,710],[4600,640],[4700,598]]; // 同じ向きの取り方（ケルの小島まで）
+const KELWR=[[665,139],[760,203],[980,330],[1350,500],[1900,690],[2600,820],[3300,850],[3900,800],[4330,712],[4440,690]]; // 同じ向きの取り方（ケルの塩田の外の土手まで）
 function kelSpl(P,n){const o=[];for(let k=0;k<P.length-1;k++){const p0=P[Math.max(0,k-1)],p1=P[k],p2=P[k+1],p3=P[Math.min(P.length-1,k+2)];for(let s=0;s<n;s++){const t=s/n;o.push(p1.map((_,i)=>0.5*(2*p1[i]+(p2[i]-p0[i])*t+(2*p0[i]-5*p1[i]+4*p2[i]-p3[i])*t*t+(3*p1[i]-p0[i]-3*p2[i]+p3[i])*t*t*t)));}}o.push(P[P.length-1].slice());return o;}
 function* kelParts(c){(yield*kelHousesG());const R=rng(6203),Y=c.h,W=SKL.W-Y,CU=SLZ.CU,F=[],EMF=[],WH=[];let LS=F;
   const hxa=a=>Array.isArray(a)?a:hx(a),mix=(a,b,t)=>lerp3(hxa(a),hxa(b),clamp(t,0,1)),mul=(a,k)=>hxa(a).map(v=>clamp(v*k,0,255));
@@ -1984,14 +1978,14 @@ function* kelParts(c){(yield*kelHousesG());const R=rng(6203),Y=c.h,W=SKL.W-Y,CU=
     const far=smooth01((u-3300)/1600);let k=mix(mix('#d9b282','#cda272',r),mix('#ecd9b0','#e0c898',r),Math.max(far,sd<80?0.6:0));
     if(dk<2600){const e=kelTown(u,v);if(e>0.3)k=mix('#dcc8a4','#d2bc96',r);const rg=kelRidge(u,v);
       if(rg>5){const n=fbm(u/120,v/120,2463,2);let q=mix(mix('#c48a5c','#b0704c',r),mix('#c0604a','#a8503e',r),clamp(n*1.4+0.25,0,1));k=mix('#cfa070',q,smooth01((rg-5)/22));k=mul(k,1.06-0.3*smooth01((sl-0.25)/0.7));if(sl>0.6&&((y/7+fbm(u/50,v/50,2469,2))%1+1)%1<0.3)k=mul(k,0.86);}
-      if(e>0.2&&fbm(u/70,v/70,2453,2)>0.5)k=mix('#9aac5e','#b2b86a',r);else if(sd>40&&Math.hypot(u-165,v+325)<46)k=mix('#8fa658','#a6b464',r);
-      else if(rg<8&&sd>30&&sd<260&&v>-460&&Math.hypot(u-522,v-567)>130&&fbm(u/90,v/90,2465,2)>0.28)k=mix('#a9ae68','#c0ae70',r);}
+      if(e>0.2&&fbm(u/70,v/70,2453,2)>0.5)k=mix('#9aac5e','#b2b86a',r);
+      else if(rg<8&&sd>30&&sd<260&&v>-460&&!e&&Math.hypot(u-522,v-567)>130&&fbm(u/90,v/90,2465,2)>0.28)k=mix('#a9ae68','#c0ae70',r);}
     return mul(k,0.96+R()*0.07);};
   const clip=function*(P,sg){const o=[];yield;for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length],ia=a[2]*sg>=0,ib=b[2]*sg>=0;if(ia)o.push(a.slice());if(ia!==ib){const t=a[2]/(a[2]-b[2]);o.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,0]);}}return o;};
   const grid=function*(U0,U1,V0,V1,S,land,skip){const NU=Math.round((U1-U0)/S)+1,NV=Math.round((V1-V0)/S)+1,SD=new Float32Array(NU*NV),HG=new Float32Array(NU*NV).fill(NaN);for(let i=0;i<NU;i++)for(let j=0;j<NV;j++){yield;SD[i*NV+j]=kelSD(U0+i*S,V0+j*S);}
     const hy=(i,j)=>{const q=i*NV+j;if(isNaN(HG[q]))HG[q]=gh(U0+i*S,V0+j*S)-(SD[q]<60?0.8:2.2);return HG[q];};
     for(let i=0;i<NU-1;i++)for(let j=0;j<NV-1;j++){yield;const u=U0+i*S,v=V0+j*S,um=u+S/2,vm=v+S/2;if(skip&&skip(um,vm))continue;const s4=[SD[i*NV+j],SD[(i+1)*NV+j],SD[(i+1)*NV+j+1],SD[i*NV+j+1]],mx=Math.max(...s4),mn=Math.min(...s4),sd=(s4[0]+s4[1]+s4[2]+s4[3])/4,Q=[[u,v,s4[0]],[u+S,v,s4[1]],[u+S,v+S,s4[2]],[u,v+S,s4[3]]];
-      if(mn<0){for(const[hi,lo]of[[0,-10],[-10,-34],[-34,-1e9]]){if(mn>=hi||mx<=lo)continue;let P=Q;if(mx>hi)P=(yield*clip(P.map(p=>[p[0],p[1],p[2]-hi]),-1)).map(p=>[p[0],p[1],p[2]+hi]);if(mn<lo)P=(yield*clip(P.map(p=>[p[0],p[1],p[2]-lo]),1));if(P.length>2)face(P.map(p=>[p[0],W,p[1]]),teal(um,vm,hi===0?-5:hi===-10?-20:Math.min(sd,-35)),[um,W-60,vm]);}} // 岸に沿った浅い帯
+      if(mn<0&&!(kpPan(u,v)&&kpPan(u+S,v)&&kpPan(u+S,v+S)&&kpPan(u,v+S)&&kpPan(um,vm))){/* 塩田の下には湖の面を描かない */for(const[hi,lo]of[[0,-10],[-10,-34],[-34,-1e9]]){if(mn>=hi||mx<=lo)continue;let P=Q;if(mx>hi)P=(yield*clip(P.map(p=>[p[0],p[1],p[2]-hi]),-1)).map(p=>[p[0],p[1],p[2]+hi]);if(mn<lo)P=(yield*clip(P.map(p=>[p[0],p[1],p[2]-lo]),1));if(P.length>2)face(P.map(p=>[p[0],W,p[1]]),teal(um,vm,hi===0?-5:hi===-10?-20:Math.min(sd,-35)),[um,W-60,vm]);}} // 岸に沿った浅い帯
       if(mx>0&&land(um,vm,mn)){const Yv=[[i,j],[i+1,j],[i+1,j+1],[i,j+1]].map(([a,b])=>hy(a,b)),yAt=p=>{const a=(p[0]-u)/S,b=(p[1]-v)/S;return Math.max(W-0.05,Yv[0]*(1-a)*(1-b)+Yv[1]*a*(1-b)+Yv[2]*a*b+Yv[3]*(1-a)*b);};
         const sl=Math.max(Math.abs(Yv[1]-Yv[0]),Math.abs(Yv[3]-Yv[0]),Math.abs(Yv[2]-Yv[1]),Math.abs(Yv[2]-Yv[3]))/S,col=landC(um,vm,sd,Yv[0],sl);
         if(mn>=0){const p=Q.map((q,n)=>[q[0],Yv[n],q[1]]),rf=[um,-900,vm];face([p[0],p[1],p[2]],col,rf);face([p[0],p[2],p[3]],mul(col,0.985),rf);}
@@ -2078,28 +2072,23 @@ function* kelParts(c){(yield*kelHousesG());const R=rng(6203),Y=c.h,W=SKL.W-Y,CU=
       if(i%2===0)for(const s of[-1,1])obox(a,kelFordV(a)+s*31,0,1.6,1.6,W-2,W+6.5,'#e8dcc0','#b8503e');}}
   // ================= ケル：桟橋・小島・防波堤 =================
   const arm=function*(P,w,h,pk){const S=kelSpl(P,8);for(let i=0;i+1<S.length;i++){const a=S[i],b=S[i+1];(yield*beam([a[0],W-1,a[1]],[b[0],W-1,b[1]],w*(0.85+R()*0.3),h+1+R()*0.5,mix('#f0e8d4','#dccfb2',R())));if(R()<pk){const s=R()<0.5?-1:1;obox(a[0]+(R()-0.5)*w,a[1]+s*w*0.4,R(),2+R()*4,2+R()*4,W,W+h+2+R()*R()*9,mix('#f0e8d4','#d4c2a0',R()));}}};
-  (yield*arm([[585,-190],[680,-165],[780,-120],[880,-60],[985,-20]],9,3.4,0.75));(yield*arm([[880,-60],[850,-10],[800,10]],6,2.6,0.5));(yield*arm([[790,-115],[830,-165]],6,2.6,0.4));
-  for(const[u,v]of[[985,-20],[900,-52],[730,-146]])obox(u,v,0.3,15,13,W-1,W+6,'#efe6d0');
-  (yield*arm([[225,470],[330,505],[430,530]],7,2.6,0.4));(yield*arm([[240,330],[350,400],[420,470],[460,505]],4.5,2,0.35));(yield*arm([[560,540],[700,470],[720,380],[660,330]],5,2,0.5));(yield*arm([[600,600],[520,690],[380,700],[240,640]],5,2,0.45));(yield*arm([[470,620],[440,720],[500,790]],4.5,2,0.4));
-  (yield*arm([[200,800],[330,790],[470,735],[560,750]],8,2.8,0.5));(yield*arm([[560,960],[690,930],[740,850],[700,780]],8,2.8,0.55));(yield*arm([[560,960],[700,1010],[790,1080]],8,3,0.6));(yield*arm([[690,1340],[820,1320],[900,1380]],8,2.8,0.5));(yield*arm([[250,1120],[420,1130],[560,1190]],7,2.6,0.4));(yield*arm([[820,1800],[960,1820],[1080,1900]],7,2.6,0.5));
+  (yield*arm([[815,-105],[880,-60],[985,-20]],9,3.4,0.75));(yield*arm([[880,-60],[850,-10],[800,10]],6,2.6,0.5));for(const[u,v]of[[985,-20],[900,-52]])obox(u,v,0.3,15,13,W-1,W+6,'#efe6d0'); // 黄色い線の外に残る桟橋。中の白い線は塩田の通行路になった（js/kel-plan.js）
   // 小島の上の白い台と残骸
-  for(let k=0;k<34;k++){const a=R()*6.28,d=Math.sqrt(R())*62,u=525+Math.cos(a)*d*1.2,v=567+Math.sin(a)*d;if(kelSD(u,v)<6)continue;obox(u,v,R()*0.4,5+R()*10,4+R()*8,gh(u,v)-1,gh(u,v)+1.5+R()*R()*9,mix('#f2ead6','#dccbaa',R()));}
+  for(let k=0;k<34;k++){const a=R()*6.28,d=Math.sqrt(R())*62,u=525+Math.cos(a)*d*1.2,v=567+Math.sin(a)*d;if(kelSD(u,v)<6||kpCD(u,v)<13)continue;obox(u,v,R()*0.4,5+R()*10,4+R()*8,gh(u,v)-1,gh(u,v)+1.5+R()*R()*9,mix('#f2ead6','#dccbaa',R()));}
   LS=F;
   // 小舟
-  for(let k=0;k<900;k++){yield;const u=100+R()*1000,v=-420+R()*1900,sd=kelSD(u,v);if(sd>-9||sd<-60||R()<0.7||(yield*kelPansG()).some(p=>p.wet&&Math.hypot(u-p.m[0],v-p.m[1])<24))continue;const a=R()*6.28,L=6+R()*7;obox(u,v,a,L,2.4,W-0.3,W+1.2,R()<0.6?'#f2ece0':['#b8503e','#3a7aa8','#d8a040'][Math.floor(R()*3)],'#8a6a4a');if(R()<0.4)obox(u,v,a,0.3,0.3,W,W+7,'#6a5440');}
-  // 大通り（街の中の明るい道）と、まるい交差路・まん中の広場
-  {const road=function*(P,hw){const S=kelSpl(P,8);for(let i=0;i+1<S.length;i++){yield;const a=S[i],b=S[i+1],dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz)||1,nx=-dz/L*hw,nz=dx/L*hw,y=p=>Math.max(gh(p[0],p[1]),gh(p[0]+nx,p[1]+nz),gh(p[0]-nx,p[1]-nz))+0.25;face([[a[0]+nx,y(a),a[1]+nz],[b[0]+nx,y(b),b[1]+nz],[b[0]-nx,y(b),b[1]-nz],[a[0]-nx,y(a),a[1]-nz]],mix('#f2e8d2','#e8dcc2',R()),[a[0],-900,a[1]]);}};
-    for(const L of KELA)(yield*road(L,6));const C=[];for(let k=0;k<=12;k++)C.push([165+Math.cos(k/12*6.2832)*52,-325+Math.sin(k/12*6.2832)*52]);(yield*road(C,5));
-    const n=26,y=gh(0,0)+0.3;face(Array.from({length:n},(_,i)=>[Math.cos(i/n*6.2832)*36,y,Math.sin(i/n*6.2832)*36]),'#e6dabe',[0,-900,0]);}
+  for(let k=0;k<900;k++){yield;const u=100+R()*1000,v=-420+R()*1900,sd=kelSD(u,v);if(sd>-9||sd<-60||R()<0.7||kpPan(u,v)||kpCD(u,v)<16||(yield*kelPansG()).some(p=>p.wet&&Math.hypot(u-p.m[0],v-p.m[1])<24))continue;const a=R()*6.28,L=6+R()*7;obox(u,v,a,L,2.4,W-0.3,W+1.2,R()<0.6?'#f2ece0':['#b8503e','#3a7aa8','#d8a040'][Math.floor(R()*3)],'#8a6a4a');if(R()<0.4)obox(u,v,a,0.3,0.3,W,W+7,'#6a5440');}
+  // ---- 塩田・通行路・広場と市場・盛り土と切り通し（js/kel-town.js） ----
+  yield*kelTownG({R:rng(6521),Y,W,face,mix,mul,obox,gh,set:q=>{LS=q?WH:F;}});
   // ---- 高い細い塔（四角い石の塔。先へ細く、段の帯） ----
   LS=WH;  {const tu=560,tv=-205,y=gh(tu,tv)-2;obox(tu,tv,0.2,34,34,y,y+7,'#dccbaa');obox(tu,tv,0.2,26,26,y+7,y+15,'#e8dabc');let yy=y+15,w=17;for(let k=0;k<9;k++){const h=12.5,w1=w*0.9;obox(tu,tv,0.2,w,w,yy,yy+h,k%2?'#f0e4c8':'#e6d8ba',null,[0,0,w1/w]);if(k%2===0)obox(tu,tv,0.2,w1+1.6,w1+1.6,yy+h-1,yy+h+0.6,'#cbb892');
       for(const s of[-1,1])obox(tu-Math.cos(0.2)*w*0.49,tv+s*w*0.18,0.2,0.6,1.3,yy+4,yy+8,'#4a3a30');yy+=h;w=w1;}obox(tu,tv,0.2,w,w,yy,yy+16,'#f4ead2',null,[0,0,0.12]);}
   // ---- 家（白・クリーム色の四角い家。屋上の囲い・小屋、四方に暗い窓） ----
   hsBegin(c);{const KY=Math.atan2(SKL.A[1],SKL.A[0]),KA=['#3f86a8','#4fa0a0','#c8503e','#d8b24c','#6a86a0'];
-  for(const[u,v,d,w,an,y0,y1,cc,r1,r2]of SKL.HS){yield;const p=kelW(u,0,v),e=(r2*517.3)%1,tn=e<0.6?0:e<0.75?1:e<0.9?3:2;hsSeat(c,'kel',p[0],p[2],KY+an+tn*Math.PI/2,tn%2?w:d,tn%2?d:w,Math.max(3.4,y1-y0-2.2),cc,KA[Math.floor(r1*KA.length)],r2);}}
+  for(const[u,v,d,w,an,y0,y1,cc,r1,r2]of SKL.HS){yield;const p=kelW(u,0,v),e=(r2*517.3)%1,tn=0;/* 家は道の方を向く */hsSeat(c,'kel',p[0],p[2],KY+an+tn*Math.PI/2,tn%2?w:d,tn%2?d:w,Math.max(3.4,y1-y0-2.2),cc,KA[Math.floor(r1*KA.length)],r2);}}
   LS=F;
   // ---- 街の緑（低い木と茂み） ----
-  for(let k=0;k<5200;k++){yield;const u=-560+R()*1200,v=-480+R()*1700;const g=fbm(u/70,v/70,2453,2),sd=kelSD(u,v);if(sd<18)continue;const tw=kelTown(u,v),inG=(g>0.5&&tw>0.2)||Math.hypot(u-165,v+325)<42;if(!inG&&!(R()<0.06&&tw>0.05))continue;if(SKL.occ.has(Math.floor(u/6)+','+Math.floor(v/6))||kelAve(u,v)<9)continue;const w2=kelW(u,0,v);if(roadDist(w2[0],w2[2])<22)continue;
+  for(let k=0;k<5200;k++){yield;const u=-560+R()*1200,v=-480+R()*1700;const g=fbm(u/70,v/70,2453,2),sd=kelSD(u,v);if(sd<18)continue;const tw=kelTown(u,v),inG=(g>0.5&&tw>0.2); if(!inG&&!(R()<0.06&&tw>0.05))continue;if(SKL.occ.has(Math.floor(u/2)+','+Math.floor(v/2))||kpM(u,v)||kpCD(u,v)<12||Math.hypot(u-KPZ.C[0],v-KPZ.C[1])<112)continue;const w2=kelW(u,0,v);if(roadDist(w2[0],w2[2])<22)continue;
     const e=R(),k=inG?(e<0.24?2:e<0.36?3:e<0.46?1:e<0.9?4:6):(e<0.3?4:6);hsTree(c,k,w2[0],w2[2],k===4||k===6?0.8+R()*0.8:0.6+R()*0.5,R());}
   hsEnd(c);
   // ================= 世界の向きに回して、形に分ける =================
