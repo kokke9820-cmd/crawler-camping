@@ -10,13 +10,16 @@ function hamInit(){HAM.L=[];const r=typeof ROADX!=='undefined'&&ROADX.find(q=>q[
     HAM.L.push({ham:k,name:'集落'+(n+1),x,z,h:h[0],a,s,p,st,r:K?K.r:150,far:K?K.far:0,pic:K||null,dist:D,n,h0:h.reduce((a,b)=>a+b)/5,gx:(h[1]-h[2])/(2*e),gz:(h[3]-h[4])/(2*e)});});
   MAP.draws=(MAP.draws||MAP.cities).concat(HAM.L);for(const H of HAM.L)hamPlan(H);
   const o=HAM.L.find(h=>h.ham==='rings');if(o){OLM.c=o;o.name='ルディナ';o.desc='荒野の穀倉';}
-  const f=HAM.L.find(h=>h.ham==='fort');if(f){SAR.c=f;f.name='サッリ';f.desc='地下の水を守る壁の街';}}
+  const f=HAM.L.find(h=>h.ham==='fort');if(f){SAR.c=f;f.name='サッリ';f.desc='地下の水を守る壁の街';}
+  const b=HAM.L.find(h=>h.ham==='babel');if(b){BBL.c=b;b.name='段の塔';b.desc='周辺を警戒し、ギルドの安全を守る街';}}
 /* 穀倉の町ルディナ（作者の決定 2026-12-26「１と３を採用します」）：形は集落の仕組み（js/ring-*.js）のまま、入る・売り買い・仕事だけを足した町。
    MAP.cities には入れない（地面をならす・道を引く・標識を立てる計算まで変わるため）。売り買いや仕事の相手を選ぶ所は TOWNS() を使う */
-const OLM={c:null},SAR={c:null},TOWNS=()=>MAP.cities.concat(OLM.c||[],SAR.c||[]);
+const OLM={c:null},SAR={c:null},BBL={c:null},TOWNS=()=>MAP.cities.concat(OLM.c||[],SAR.c||[],BBL.c||[]);
 /* 壁の街サッリ（作者の決定 2026-12-27）：ルディナと同じ形で足した街。街の中はどこでも（js/town-area.js）、入口は東の門の前 */
 const sarAt=(x,z)=>{const c=SAR.c;return!!c&&Math.hypot(x-c.p[0],z-c.p[1])<60;};
 // 城壁の中と、門の前の橋のたもとで「入る」が出る
+/* 段の塔の街（作者の決定 2026-12-28「街の役割は周辺の警戒とギルドの安全管理」）：入口は切り通しの中と、その外の坂の上。見回りの二脚車両は js/babel-watch.js */
+const babIn=(x,z,m)=>{const c=BBL.c;if(!c||Math.abs(x-c.x)>620||Math.abs(z-c.z)>620)return false;const[p,q]=picL(c,x,z);return Math.hypot(p,q)<blRL(Math.atan2(q,p))+m;},babAt=(x,z)=>{const c=BBL.c;if(!c)return false;const[p,q]=picL(c,x,z);return Math.abs(p)<40&&q>-420&&q<-290;};
 const olmAt=(x,z)=>{const c=OLM.c;if(!c||Math.abs(x-RNT.x)>620||Math.abs(z-RNT.z)>620)return false;const[p,q]=rntL(x,z);return Math.hypot(p,q)<rntRE(Math.atan2(q,p))+8||Math.hypot(x-RNT.RD[0][0],z-RNT.RD[0][1])<75;};
 const hamAt=(x,z,m)=>{for(const H of HAM.L){const e=m+H.r-150;if(Math.abs(H.x-x)<e&&Math.abs(H.z-z)<e&&Math.hypot(H.x-x,H.z-z)<e)return H;}return null;};
 // 足元：小さなうねりをならし、もとのゆるい傾きは残す
