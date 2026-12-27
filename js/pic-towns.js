@@ -89,6 +89,15 @@ PIC.babel={mat:1,r:300,dist:392,far:2800,rE:a=>300*(1+0.07*Math.sin(2*a+2)+0.06*
     for(const[x,y,r]of PICT)picDisc(H,T,x,y,r*0.97,r*0.97,PIC.babel.fld,{in:0.24,soil:'#c08a54',pal:['#96a45c','#aeb068','#84985a','#b8a868']});for(const[x,y,r]of PICT)picRing(H,T,x,y,r,{h:12,col:'#c08a4c',top:'#dcae6c',grass:[186,150,84],rail:0});for(const[x,y]of PICT){const m=picW(H,x,y);for(let i=0;i<12;i++){const a=rr(0,6.28),k=rr(8,32);const w=picW(H,x+Math.cos(a)*k,y+Math.sin(a)*k);hsTree(H,T.pick([4,4,0]),w[0],w[1],rr(0.6,1),R());}T.cyl(x,y,3.4,2.6,gh(x,y)-1,gh(x,y)+3.4,9,'#b0583c',1.4);}
     for(let i=0;i<520;i++){const a=rr(0,6.28),r=Math.sqrt(R())*300,p=Math.cos(a)*r,q=Math.sin(a)*r;if(r<117||fbm(p/50,q/50,899,2)<0.05||H.B.some(b=>Math.abs(b[0]-p)<6.5&&Math.abs(b[1]-q)<6.5)||H.ST.some(S=>picSeg(S.q,p,q)<S.w/2+2)||PICT.some(([x,y,k])=>Math.hypot(p-x,q-y)<k*1.24))continue;const m=picW(H,p,q);hsTree(H,T.pick([0,4,2,0]),m[0],m[1],rr(0.7,1.1),R());}}};
 
+
+/* ================= ほかの場所の5つ（絵 IMG_1268・1274〜1277） ================= */
+// 向きの自由な筒。A・B＝両はし [p,q,高さ]、rs＝[[割合,半径,色?]…]
+function picTube(T,A,B,rs,n,o){const{f,Q,rr,mul}=T,uw=6.2832/n*(rs[0][1]+rs[rs.length>>1][1])/2;o=o||{};const d=[B[0]-A[0],B[1]-A[1],B[2]-A[2]],L=Math.hypot(...d)||1,e=d.map(v=>v/L),u0=Math.abs(e[2])>0.95?[1,0,0]:[0,0,1],cr=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],nm=v=>{const l=Math.hypot(...v)||1;return v.map(q=>q/l);},u=nm(cr(e,u0)),w=cr(e,u),at=(t,a,r)=>[0,1,2].map(k=>A[k]+d[k]*t+(u[k]*Math.cos(a)+w[k]*Math.sin(a))*r);
+  for(let k=0;k+1<rs.length;k++){const[t0,r0,c]=rs[k],[t1,r1]=rs[k+1],m=at((t0+t1)/2,0,0);for(let i=0;i<n;i++){const a=i/n*6.2832,b=(i+1)/n*6.2832;if(Math.abs(t0-t1)<1e-6){const s=r1>r0?-1:1,bk=[0,1,2].map(j=>A[j]+d[j]*t0-e[j]*s*5);f([Q(...at(t0,a,r0)),Q(...at(t0,b,r0)),Q(...at(t1,b,r1)),Q(...at(t1,a,r1))],mul(c||o.col,rr(0.95,1.05)),Q(...bk));continue;}WLU=[i*uw,i*uw+uw,i*uw+uw,i*uw];if(n>=10&&!o.fl){const N=(t,g)=>{const x=Q(...at(t,g,0)),y=Q(...at(t,g,1)),sl=(r0-r1)/((t1-t0)*L||1),z=Q(...at(t+1/L,g,0));return norm([0,1,2].map(k=>y[k]-x[k]+(z[k]-x[k])*sl));};WLN=[N(t0,a),N(t0,b),N(t1,b),N(t1,a)];}f([Q(...at(t0,a,r0)),Q(...at(t0,b,r0)),Q(...at(t1,b,r1)),Q(...at(t1,a,r1))],mul(c||o.col,(o.fl?(i%2?0.84:1.05):1)*rr(0.94,1.05)),Q(...m));WLU=null;WLN=null;}}
+  const z=rs[rs.length-1],c=at(z[0],0,0),m=at(z[0]-0.05,0,0);for(let i=0;i<n;i++)f([Q(...at(z[0],i/n*6.2832,z[1])),Q(...at(z[0],(i+1)/n*6.2832,z[1])),Q(...c)],mul(o.cap||z[2]||o.col,0.9),Q(...m));return at;}
+// 丸いふくらみのある塔（しま模様）
+const picBulb=(H,T,p,q,r,h,c)=>{const g=T.gh(p,q);const L=[[0,r,c[0]]];for(let i=1;i<=9;i++){const t=i/9;L.push([t*0.8,r*(0.78+0.32*Math.sin(t*2.6)),c[i%c.length]]);}L.push([0.9,r*0.5,c[0]],[0.94,r*0.2,c[1]],[1,r*0.05,c[0]]);picTube(T,[p,q,g-4],[p,q,g+h],L,12,{col:c[0]});};
+
 /* ---- 6 大きな壁で区切られたくぼ地の都市（絵 IMG_1268） ---- */
 PIC.maze={mat:2,r:400,dist:470,far:2800,rE:a=>400*(1+0.04*Math.cos(2*a)+0.02*Math.sin(5*a+1)),W:{n:15,h:40,th:14,bu:2.5,gr:2,lean:7,rows:12,cs:8,gate:20,gh:22,cl:['#c8743a','#5a5248'],rag:17,win:0.004,col:['#bba987','#a99674','#c8b795','#988667'],top:'#d6c69e'},
   // 奥の側は、壁の上と同じ高さの台地が外につづく
