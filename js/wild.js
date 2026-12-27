@@ -109,16 +109,16 @@ WLDP.oobasami.rush=[{},{sy:-20,sp:8,wp:4,jw:34},{sy:-26,sp:4,wp:2,jw:46},{sy:-24
 const WLDRU={w:.42,g:.16,h:.6,r:.42},WLDRT=WLDRU.w+WLDRU.g+WLDRU.h+WLDRU.r;
 // 突撃の時計を、上の9つの姿勢の番号（0〜1）に直す
 const wldRuT=t=>{const{w,g,h,r}=WLDRU;return(t<w?t/w*2.4:t<w+g?2.4+(t-w)/g*1:t<w+g+.08?3.4+(t-w-g)/.08*.8:t<w+g+h?4.2+(t-w-g-.08)/(h-.08)*1.8:6+Math.min(1,(t-w-g-h)/r)*2)/8;};
-/* 普段の構え（作者の指示 2026-12-27）：ハサミを体の前に横向きに構える。左右は重ねず、小さいハサミは大きいハサミの後ろ。鎌のカマアシは入れない。
+/* 普段の構え（作者の指示 2026-12-27）：ハサミを体の前に横向きに構え、大小のハサミの種類も先を突き合わせる。左右は重ねない。鎌のカマアシは入れない。
    数字は、右腕・左腕の [肩の左右,上下,ひじの左右,上下,手首の左右,上下]（左が無い種類は右と同じ）。部品どうしが当たらない角度を探して決めた物 */
-const WLDGD={sunatsubu:[[-39,-14,11,9,65,34]],ashinaga:[[-11,28,-6,5,50,-5]],shiofuri:[[-5,-8,41,13,46,3],[29,11,33,-5,20,17]],karaasari:[[19,-9,20,17,10,-2],[-37,-25,22,24,69,-12]],mizukaki:[[-35,-23,-3,17,61,11]],iwakaburi:[[-39,9,-10,-13,90,10]],sabikui:[[-13,-2,0,-7,62,26],[-42,-24,35,22,79,-1]],sunagakure:[[-43,-9,-1,-16,85,11]],oobasami:[[4,-3,19,13,53,28],[-23,13,73,32,38,5]],sokonushi:[[-45,32,2,-17,82,-16]],taue:[[-37,-1,-8,5,84,28]],hasu:[[-14,20,-4,9,42,15]],ohire:[[-16,10,16,12,35,22]],sagi:[[-24,34,-24,30,59,-25]],shioyoroi:[[-2,-18,19,28,45,5],[-34,5,28,-12,62,16]],kabe:[[-36,-1,-9,2,78,4]],kiri:[[-7,-9,23,16,29,22],[-32,7,-15,-18,94,21]],fuka:[[-18,-16,10,9,62,19],[-38,-10,-4,-20,94,5]]};
+const WLDGD={sunatsubu:[[-39,-14,11,9,65,34]],ashinaga:[[-11,28,-6,5,50,-5]],shiofuri:[[-53,-6,2,-15,112,15],[-36,-12,26,10,64,14]],karaasari:[[-33,-19,0,12,41,6]],mizukaki:[[-35,-23,-3,17,61,11]],iwakaburi:[[-39,9,-10,-13,90,10]],sabikui:[[-34,-23,-15,-5,82,22],[-41,-15,22,-18,47,26]],sunagakure:[[-43,-9,-1,-16,85,11]],oobasami:[[-41,-17,-5,-10,96,32],[-35,-13,-24,-24,104,27]],sokonushi:[[-45,32,2,-17,82,-16]],taue:[[-37,-1,-8,5,84,28]],hasu:[[-14,20,-4,9,42,15]],ohire:[[-16,10,16,12,35,22]],sagi:[[-24,34,-24,30,59,-25]],shioyoroi:[[-41,-6,3,-13,74,13],[-35,-7,-10,-24,70,12]],kabe:[[-36,-1,-9,2,78,4]],kiri:[[-39,-24,-14,12,79,29]],fuka:[[-43,-18,-8,8,76,20]]};
 const WLDGK=['sy','sp','ey','ep','wy','wp'];
 // 動き o に、構えを割合 w で足す。襲う・倒れるときは w を下げて腕をほどく
 function wldGd(b,v,o,w){const G=WLDGD[b];if(!G)return o;const g=v<0&&G[1]||G[0],r={jw:o.jw||0};WLDGK.forEach((k,i)=>{r[k]=(o[k]||0)+g[i]*w;});return r;}
 const wldGw=(u,a,z)=>1-smooth(clamp(u/a,0,1))+smooth(clamp((u-z)/(1-z),0,1));
 // 歩く・食べる・襲うときの腕。構えのある種類は、横に構えたまま小さく動かす
 const wldWk=(b,v,q)=>wldGd(b,v,WLDGD[b]?{sp:1+.8*Math.sin(q)}:Object.assign({},WLDP[b].run,{sp:WLDP[b].run.sp+2.5*Math.sin(q+(v>0?0:1.6))}),1);
-const wldFd=(b,v,u)=>{const o=wldLerp(WLDP[b].feed,u),G=WLDGD[b],k=G&&G[1]?.1:.3/* 前後に並べて構える種類は、すき間が狭いので小さく */;return G?wldGd(b,v,{sp:o.sp*k,wp:o.wp*k,jw:o.jw*(G[1]?.5:1)},1):o;};
+const wldFd=(b,v,u)=>{const o=wldLerp(WLDP[b].feed,u),G=WLDGD[b],k=G&&G[1]?.1:.3/* 左右で角度が違う種類は、すき間が狭いので小さく */;return G?wldGd(b,v,{sp:o.sp*k,wp:o.wp*k,jw:o.jw*(G[1]?.5:1)},1):o;};
 const wldAk=(b,v,u)=>wldGd(b,v,wldLerp(WLDP[b].atk,u),wldGw(u,.2,.82));
 const wldRk=(b,v,u)=>wldGd(b,v,wldLerp(WLDP[b].rush,u),wldGw(u,.2,.88));
 const wldDk=(b,v,e)=>{const o={},P=WLDP[b].die;for(const q in P)o[q]=P[q]*e;return wldGd(b,v,o,1-e);};
