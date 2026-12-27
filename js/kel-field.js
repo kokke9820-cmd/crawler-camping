@@ -44,7 +44,7 @@ KFN.src=add=>{const K=kpGrid();K.RD.forEach(([w,p],i)=>add(w,p,{main:1,rad:w>9?1
 const kfNet=()=>lhUse(KFN,lhNet);
 /* 田の1枚1枚：道で囲まれた区画ごとに、40×30mのます目を敷き、道・岸・川・残す所にかかる分は切り落とす。[{q 角の並び, m 真ん中, y 高さ, k 種類(0 水・1 苗・2 稲・3 実った稲・4 土・5 家の庭), r, an}] */
 function* kfCellsG(){if(KPL.FC)return KPL.FC;const K=kpGrid(),G=8,U0=-40,V0=1190,NU=222,NV=268,C=new Int16Array(NU*NV),O=[],R=rng(6733),PU=40,PV=30;
-  const f=(u,v)=>Math.min(kfRD(u,v)-10.6,kelSD(u,v)-13,kfRV(u,v)-28,kfX(u,v),kpED(u,v)-24,kpCD(u,v)-12);
+  const f=(u,v)=>Math.min(kfRD(u,v)-10.6,kelSD(u,v)-13,kfRV(u,v)-28,kfX(u,v),kpED(u,v)-24,kpCD(u,v)-12,kbOver(u,v,5)?-9:99);
   for(let i=0;i<NU;i++)for(let j=0;j<NV;j++){if(j%64===0)yield;const u=U0+i*G,v=V0+j*G;if(kfIn(u,v)&&kfRD(u,v)>5.8&&f(u,v)>-5)C[i*NV+j]=-1;}
   let id=0;const Z=[null];for(let q=0;q<C.length;q++){if(C[q]!==-1)continue;id++;const z={c:[]},st=[q];C[q]=id;while(st.length){const c=st.pop(),i=Math.floor(c/NV),j=c%NV;z.c.push([U0+i*G,V0+j*G]);for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){const x=i+a,y=j+b,e=x*NV+y;if(x>=0&&y>=0&&x<NU&&y<NV&&C[e]===-1){C[e]=id;st.push(e);}}}Z.push(z);yield;}
   const cid=(u,v)=>{const i=Math.round((u-U0)/G),j=Math.round((v-V0)/G);for(const[a,b]of[[0,0],[1,0],[-1,0],[0,1],[0,-1]]){const x=i+a,y=j+b;if(x>=0&&y>=0&&x<NU&&y<NV&&C[x*NV+y]>0)return C[x*NV+y];}return 0;};
@@ -88,15 +88,15 @@ function* kfParts(t,c){const{R,W,face,mix,mul,obox,gh,set,near,air,wet}=t,K=kpGr
     if(p.k===3&&p.r<.5){near(1);for(let i=0;i<3;i++){const v=at(-9+i*9,(R()-.5)*8);if(!kpIn(I,...v))continue;const s=1.1,N=6;for(let k=0;k<N;k++){const a0=k/N*6.2832,a1=(k+1)/N*6.2832;face([[v[0]+Math.cos(a0)*s,y0,v[1]+Math.sin(a0)*s],[v[0]+Math.cos(a1)*s,y0,v[1]+Math.sin(a1)*s],[v[0],y0+2.3,v[1]]],mul('#d8bc6c',.86+.05*k),[v[0],y0,v[1]]);}}near(0);}}
   // ---- 水路：広い農道のかたわらを流れる、石で縁どった細い水路。川と湧き水の水を田へ配る ----
   for(const[w,P0]of K.RD.slice(1)){if(w<8)continue;const P=stSample(P0,5,1),o0=w/2+2.7,o1=o0+1.7,nr=P.map((_,i)=>{const a=P[Math.max(0,i-1)],b=P[Math.min(P.length-1,i+1)],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1;return[-(b[1]-a[1])/l,(b[0]-a[0])/l];}),
-      L=P.map((p,i)=>{const at=o=>[p[0]+nr[i][0]*o,p[1]+nr[i][1]*o],c=at((o0+o1)/2);return{at,y:W+kfBase(p[0],p[1],kelSD(p[0],p[1]))+.42,ok:kfRD(c[0],c[1])>(o0+o1)/2+(10-w)/2-.45&&kelSD(...c)>24&&kpCD(...c)>10&&kpED(...c)>22&&kfRV(...c)>19&&kfX(...c)>0&&kfIn(...c)};});
+      L=P.map((p,i)=>{const at=o=>[p[0]+nr[i][0]*o,p[1]+nr[i][1]*o],c=at((o0+o1)/2);return{at,y:W+kfBase(p[0],p[1],kelSD(p[0],p[1]))+.42,ok:kfRD(c[0],c[1])>(o0+o1)/2+(10-w)/2-.45&&kelSD(...c)>24&&kpCD(...c)>10&&kpED(...c)>22&&kfRV(...c)>19&&kfX(...c)>0&&kfIn(...c)&&!kbOver(...c,1)};});
     for(let i=0,k=0;i<=P.length;i++)if(i===P.length||!L[i].ok){if(i-k<5)for(let e=k;e<i;e++)L[e].ok=false;k=i+1;}/* 20mより短い切れはしは作らない */
     for(let i=0;i+1<P.length;i++){yield;const a=L[i],b=L[i+1];if(!a.ok||!b.ok)continue;const f=(o,h)=>{const p=a.at(o);return[p[0],a.y+h,p[1]];},g=(o,h)=>{const p=b.at(o);return[p[0],b.y+h,p[1]];},s=(o,h,q,k,cl,rf,F=face)=>F([f(o,h),g(o,h),g(q,k),f(q,k)],cl,rf),d=dn(P[i]);
       s(o0,-.05,o1,-.05,'#5fa0a6',d,wf);const st=mul('#b9ab8c',.92+.12*R());s(o0-.4,.2,o0,.2,st,d);s(o1,.2,o1+.4,.2,st,d);s(o1+.4,.2,o1+.7,-1.9,mul(st,.8),f(o0,-.5));near(1);s(o0,.2,o0,-.05,mul(st,.7),f(o1,0));s(o1,.2,o1,-.05,mul(st,.7),f(o0,0));near(0);
       if(i%9===4){/* 水門 */near(1);const p=a.at((o0+o1)/2),an=Math.atan2(nr[i][1],nr[i][0]);obox(p[0],p[1],an,1.7,.22,a.y-.6,a.y+.9,'#8a4f36');for(const e of[-1.05,1.05]){const q=a.at((o0+o1)/2+e);obox(q[0],q[1],an,.32,.4,a.y-.8,a.y+1.7,'#8a7a5c');}near(0);}}}
   air(0);set(0);
   // ---- 農道 ----
-  kfNet();yield*kpUseG(KFN,()=>lhDraw((v,col,ref)=>face(v,col,ref),gh,R,0,0));
+  kfNet();yield*kpUseG(KFN,()=>lhDraw((v,col,ref)=>{/* 橋の下になる所は作らない */let a=0,b=0;for(const p of v){a+=p[0];b+=p[2];}if(!kbOver(a/v.length,b/v.length,1))face(v,col,ref);},gh,R,0,0));
   // ---- 川岸の石積み（盛り土が川で切れる所）----
   for(const[E,k]of[[K.E1,K.E1.length-1],[K.E2,0]]){const p=E[k],q=E[k?k-4:4],l=Math.hypot(p[0]-q[0],p[1]-q[1]),x=(p[0]-q[0])/l,z=(p[1]-q[1])/l,an=Math.atan2(z,x);for(const s of[-1,1]){const u=p[0]-x*3-z*s*5,v=p[1]-z*3+x*s*5,y=gh(u,v);obox(u,v,an,4.4,4.4,y-3,y+3.6,'#dccca6','#efe4c6');obox(u,v,an,5.1,5.1,y+2.2,y+2.9,'#c6b388');}}
   // ---- 道ばたの木 ----
-  for(const[w,P0]of K.RD.slice(1)){const P=stSample(P0,26,1);for(let i=1;i+1<P.length;i++){yield;if(R()<.62)continue;const a=P[i-1],b=P[i+1],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,o=-(w/2+3.4),u=P[i][0]-(b[1]-a[1])/l*o,v=P[i][1]+(b[0]-a[0])/l*o;if(kfRD(u,v)<w/2+(10-w)/2+3||kpCD(u,v)<11||kpED(u,v)<24||kfRV(u,v)<22)continue;const e=kelW(u,0,v);const k=R()<.6?0:1,sz=.7+R()*.4,sd=R();FP.push(()=>hsTree(c,k,e[0],e[2],sz,sd,{dp:3}));}}}
+  for(const[w,P0]of K.RD.slice(1)){const P=stSample(P0,26,1);for(let i=1;i+1<P.length;i++){yield;if(R()<.62)continue;const a=P[i-1],b=P[i+1],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,o=-(w/2+3.4),u=P[i][0]-(b[1]-a[1])/l*o,v=P[i][1]+(b[0]-a[0])/l*o;if(kfRD(u,v)<w/2+(10-w)/2+3||kpCD(u,v)<11||kpED(u,v)<24||kfRV(u,v)<22||kbOver(u,v,7))continue;const e=kelW(u,0,v);const k=R()<.6?0:1,sz=.7+R()*.4,sd=R();FP.push(()=>hsTree(c,k,e[0],e[2],sz,sd,{dp:3}));}}}
