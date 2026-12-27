@@ -1253,7 +1253,7 @@ function glFrame(sky){if(BAYH.on())sky=Object.assign({},sky,{light:BAYH.light(sk
       const L_=[['aPos',3,0],['aCorner',2,3],['aCol',4,5],['aSize',1,9]];for(const [nm,sz,off] of L_){const l=PS.a[nm];gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,sz,gl.FLOAT,false,40,off*4);}
       gl.bindVertexArray(null);sprVAO={vao,buf};}
     const A=[];const cr=HAZE[0]/255,cg=HAZE[1]/255,cb=HAZE[2]*0.9/255;
-    for(const d of dust){const a=d.a*clamp(d.life,0,1);for(const [u,v] of[[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]])A.push(d.x,d.y,d.z,u,v,cr,cg,cb,a,d.r);}
+    for(const d of dust){const a=d.a*clamp(d.life,0,1);for(const [u,v] of[[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]])A.push(d.x,d.y,d.z,u,v,d.wet?.9:cr,d.wet?.95:cg,d.wet?.97:cb,a,d.r);}
     gl.useProgram(PS.p);gl.uniformMatrix4fv(PS.u.uVP,false,VPm);gl.uniform3fv(PS.u.uR,RT);gl.uniform3fv(PS.u.uU,UP);
     gl.bindBuffer(gl.ARRAY_BUFFER,sprVAO.buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(A),gl.DYNAMIC_DRAW);
     gl.depthMask(false);gl.bindVertexArray(sprVAO.vao);gl.drawArrays(gl.TRIANGLES,0,A.length/10);gl.depthMask(true);
@@ -1387,9 +1387,9 @@ function trackEdit(kind,i0,i1,j0,j1){setTimeout(()=>{if(isTrackTab(palTab.ext))b
 /* ================= 走行・粉じん ================= */
 function updateWorld(dt){
   if(!DRIVE.on){speedNow+=(0-speedNow)*Math.min(1,dt*0.8);travel+=speedNow*dt*FRONT;}
-  if(speedNow>0.3&&TN.dstK>0){for(const R of TK.rows)if(Math.random()<dt*speedNow*2.2*2/TK.rows.length*TN.dstK)dust.push({x:-FRONT*(L/2+0.9),y:0.3,z:R.zc+(Math.random()-0.5)*0.5,r:(0.3+Math.random()*0.4)*TN.dstR,a:TN.dstA,life:1.6});
+  if(speedNow>0.3&&wdSpray(dt)){}else if(speedNow>0.3&&TN.dstK>0){for(const R of TK.rows)if(Math.random()<dt*speedNow*2.2*2/TK.rows.length*TN.dstK)dust.push({x:-FRONT*(L/2+0.9),y:0.3,z:R.zc+(Math.random()-0.5)*0.5,r:(0.3+Math.random()*0.4)*TN.dstR,a:TN.dstA,life:1.6});
     const g=items.find(o=>o.t==='generator'&&surf(o.lv+1,o.i,o.j)===3);if(g&&mode==='out'&&Math.random()<dt*4){const w=g2w(g.i+0.5,g.j+0.5);dust.push({x:w[0],y:lvY(g.lv+1)+1.4,z:w[1],r:0.18,a:0.4,life:1.4,smoke:1});}}
-  for(const d of dust){d.life-=dt*0.6;d.x-=(d.smoke?speedNow*0.6:speedNow*0.85)*dt*FRONT;d.y+=dt*(d.smoke?0.9:0.35);d.r+=dt*(d.smoke?0.5:0.9);}
+  for(const d of dust){d.life-=dt*0.6;d.x-=(d.smoke?speedNow*0.6:speedNow*0.85)*dt*FRONT;if(d.wet){d.vy-=dt*7;d.y=Math.max(d.wet,d.y+d.vy*dt);d.r+=dt*0.25;continue;}d.y+=dt*(d.smoke?0.9:0.35);d.r+=dt*(d.smoke?0.5:0.9);}
   dust=dust.filter(d=>d.life>0);if(dust.length>220)dust.splice(0,dust.length-220);
 }
 
@@ -1416,6 +1416,7 @@ let mvBurn=()=>{}; // 走った分の燃料。中身は js/drive.js が入れる
 let CRAWL=false; // 徐行（アクセルを2回押すと入る・もう一度で戻る。作者の指示 2026-12-25）
 const CRAWLV=10;let crawlT=0;
 function crawlTap(e){const n=e.timeStamp;if(n-crawlT<350){crawlT=0;CRAWL=!CRAWL;toast(CRAWL?`徐行：時速${CRAWLV}kmまで`:'徐行をやめました');}else crawlT=n;}
+let wdSpray=()=>false; // 水の中のしぶき（js/kel-wade.js）
 function driveStep(dt,last){const h0=VEH.h,[t0,s0]=driveInput();if(FA.on){faStep(dt);if(!FA.on)FA.ax=null;return driveEnd(dt,last,SURF[surfAt(VEH.x,VEH.z)]);}/* 宙にいる間（js/crash.js） */let t=t0,s=s0,q0=lwInput();DEP.busy=false;if((t0||s0||q0)&&(DEP.v>0.02||DEP.dig||DEP.arms)){for(const G of Object.values(DEP.g))G.on=false;if(DEP.dig||DEP.arms){DEP.dig=false;DEP.arms=false;funcRender();}if(DEP.v>0.02){t=0;s=0;q0=0;DEP.busy=true;}}
   const st=SURF[surfAt(VEH.x,VEH.z)];const [fx,fz]=fwdW();
   const L2=L/2,gF=groundH(VEH.x+fx*L2,VEH.z+fz*L2),gB=groundH(VEH.x-fx*L2,VEH.z-fz*L2);const grade=(gF-gB)/L;
