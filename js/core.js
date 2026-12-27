@@ -24,6 +24,8 @@ try{const f=sessionStorage.getItem('crawlerNewGame');
     if(Object.keys(cur).length)localStorage.setItem('crawlerOldTrip',JSON.stringify({t:Date.now(),d:cur}));else if(f==='swap')localStorage.removeItem('crawlerOldTrip');
     if(f==='wipe')sessionStorage.setItem('crawlerNewGame','start');else sessionStorage.removeItem('crawlerNewGame');}
   NEWGAME=!BUILDMODE&&!TOURMODE&&sessionStorage.getItem('crawlerNewGame')==='start';}catch(e){}
+// 街の名前が「段の塔」から「ドゥルガル」に決まった（作者の決定 2026-12-28）。前の名前で保存した信用・依頼・在庫・記録・前の旅の控えも、新しい名前で続ける
+if(!TOURMODE)try{for(const k of[...TRIPKEYS.filter(k=>!/_v2$|EcoVeh|CurSlot/.test(k)),'crawlerOldTrip','crawlerPriceEdit']){const v=localStorage.getItem(k);if(v&&v.includes('段の塔'))localStorage.setItem(k,v.split('段の塔').join('ドゥルガル'));}}catch(e){}
 /* ================= 基本 ================= */
 const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 let CW=0,CH=0,DPR=1;

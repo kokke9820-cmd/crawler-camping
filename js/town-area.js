@@ -16,7 +16,7 @@ const TWA={
   'ルーメ':[1100,(x,z)=>lumIn(x,z,110)],
   'ルディナ':[620,()=>false],
   'サッリ':[290,()=>true],/* 城壁の外のすぐわきまで */
-  '段の塔':[480,(x,z)=>babIn(x,z,12)]};/* 溝の外のふちまで */
+  'ドゥルガル':[480,(x,z)=>babIn(x,z,12)]};/* 溝の外のふちまで */
 let TWAP=null;const TWAW=()=>TWAP||(TWAP=SKN.W.flat());
 const TWAC={x:NaN,z:NaN,m:null,c:null};/* 同じ場所を1コマに何度も聞かれるので、前の答えを使う */
 function cityAt(x,z){if(x===TWAC.x&&z===TWAC.z&&TWAC.m===MAP)return TWAC.c;

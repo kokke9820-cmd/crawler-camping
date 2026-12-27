@@ -1,5 +1,5 @@
 'use strict';
-/* ================= 段の塔の街の見回りと護送（2026-12-28） =================
+/* ================= ドゥルガルの見回りと護送（2026-12-28） =================
    作者の指示 2026-12-28「街の役割は周辺の警戒とギルドの安全管理で、重装の二脚車両で警戒パトロールをしています」「信用が上がると貨物輸送での護送を依頼できます」。
    形と歩き方は babel-guard.js。ここは動き：見回りの道・立ち止まって見張る・危険な生き物と戦う・頼んだ人の車両に付いていく。
    決まり：
@@ -57,7 +57,7 @@ function gwWalk(G,dt){const F=gwFoe(G,false),end=G.D[G.D.length-1],p=gwOn(G,G.d)
 const gwRep=()=>repOf(PX.escort.town),gwCost=to=>{const c=cityByName(to),a=cityByName(PX.escort.town);return c&&a?Math.round((PX.escort.base+PX.escort.km*Math.hypot(c.x-a.x,c.z-a.z)/1000)/10)*10:0;};
 // 頼めない理由（頼めるなら ''）
 function gwWhy(j){const P=PX.escort;if(!j||j.type!=='deliver')return'荷物の運送だけに付けられます';if(JOBST.esc)return JOBST.esc.to===j.to?'頼んであります':'護送は、一度に1つの行き先までです';if(gwRep()<P.rep)return`信用${P.rep}から`;if(CR<gwCost(j.to))return'お金が足りません';return'';}
-// 掲示板の「受けている依頼」に足すボタン。頼めるのは段の塔の街だけ。付いている依頼には、どの街でも「護送つき」と出す
+// 掲示板の「受けている依頼」に足すボタン。頼めるのはドゥルガルだけ。付いている依頼には、どの街でも「護送つき」と出す
 function gwBtn(j,c){if(j.type!=='deliver')return'';if(JOBST.esc&&JOBST.esc.to===j.to)return'<span style="color:#8fe08a">護送つき</span> ';if(c.name!==PX.escort.town)return'';const w=gwWhy(j);return`<button data-esc="${JOBST.active.indexOf(j)}" ${w?'disabled':''} style="padding:3px 8px">護送を頼む ${gwCost(j.to)}Cr</button>${w?`<span class="note">${w}</span> `:''}`;}
 {const r0=renderJobs;renderJobs=function(body,foot,c){r0(body,foot,c);body.querySelectorAll('[data-quit]').forEach(b=>{const j=JOBST.active[+b.dataset.quit],h=j&&gwBtn(j,c);if(h)b.insertAdjacentHTML('beforebegin',h);});
   body.querySelectorAll('[data-esc]').forEach(b=>b.onclick=()=>{const j=JOBST.active[+b.dataset.esc];if(gwAsk(j))toast(`護送を頼みました：${j.to}まで。街を出ると、二脚車両が付いてきます`);renderCity();});};}

@@ -1,7 +1,7 @@
 'use strict';
 /* ==== 警備の二脚車両の脚（説明は js/guard-parts.js）。脚の仕組み（js/vehicle-late.js）の後に読む ==== */
 /* ---- 脚 ---- */
-{const T={n:'二足・段の塔の警備',sm:'太い箱の装甲・前3本の爪',ang:[-55.6,-66.3,31.9],len:[GDJ.l1,GDJ.l2,.1],w:[1.2,1.1,.9],col:GDC.A,foot:'claw',bip:'k',fh:GDJ.ank,gd:1},O=Object.entries(LEGT);for(const[k]of O)delete LEGT[k];for(const[k,v]of O){LEGT[k]=v;if(k==='bip_t')LEGT.gd_guard=T;}}
+{const T={n:'二足・ドゥルガルの警備',sm:'太い箱の装甲・前3本の爪',ang:[-55.6,-66.3,31.9],len:[GDJ.l1,GDJ.l2,.1],w:[1.2,1.1,.9],col:GDC.A,foot:'claw',bip:'k',fh:GDJ.ank,gd:1},O=Object.entries(LEGT);for(const[k]of O)delete LEGT[k];for(const[k,v]of O){LEGT[k]=v;if(k==='bip_t')LEGT.gd_guard=T;}}
 {const _b=bipMeshes;bipMeshes=function(G){const M=_b(G),T=G.T;if(!T.gd||M.gd)return M;M.gd=1;const{len,w}=G,kx=[len[0]/GDJ.l1,len[1]/GDJ.l2],kw=w[0]/T.w[0],set=(k,P)=>{if(M[k]&&M[k].tri)freeMesh(M[k]);M[k]=fillMesh(mkMesh(),P,{});},
     seg=(f,k)=>gpMap(f(1),v=>[-v[1]*k,v[0]*kw,v[2]*kw],n=>[-n[1],n[0],n[2]]),L0=GDLITE,kit=f=>{const P=[];f(gdKit(P));return P;};GDLITE=ARLITE?1:0;
   try{set('s0',seg(gdThigh,kx[0]));set('s1',seg(gdShin,kx[1]));set('foot',gpMap(gdFoot(1),v=>v.map(c=>c*kw*(G.fh/(T.fh*G.f)||1)),n=>n));
