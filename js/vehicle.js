@@ -1603,7 +1603,7 @@ function drawVehBody(sky,t,main){
     drawMesh(GM.cut,VM);
     PERF.cat='設置物・扉・窓';{const gls=[];useMain(sky.light,false);inCut(VM,1,()=>drawRot(VM,e=>e.lv<=curLv));drawPanels(VS.dpan,VM,P=>lvOfKey(P.key)<curLv,gls);useMain(vl,false);drawPanels(VS.cutPan,VM,null,gls);drawGlass(gls);}
     PERF.cat='乗組員・動く物';if(main)drawGrid(VM);
-    const cp=[];crew.forEach(c=>{if(Math.abs(c.wy-curLv*LH)<LH*0.75)crewParts(c,cp);else c._head=null;});cp.push(...dyn);drawMesh(dynMesh('crew',cp),VM);
+    const cp=[],mk=makeOn();/* 制作画面では人を描かない（作者の指示 2026-12-27） */crew.forEach(c=>{if(!mk&&Math.abs(c.wy-curLv*LH)<LH*0.75)crewParts(c,cp);else c._head=null;});cp.push(...dyn);drawMesh(dynMesh('crew',cp),VM);
     if(main)drawFloorEdit(VM);
   }else{
     // 外観編集で床を使う道具（部屋・装備・選択）のとき：編集中の階より上は半透明にして、マス目を出す
@@ -1616,7 +1616,7 @@ function drawVehBody(sky,t,main){
     if(main&&extTool()&&!(typeof GHO!=='undefined'&&GHO.on)){const ws=extBox?boxTargets():[epaint&&epaint.last||hoverWall].filter(Boolean);const hp=[];for(const w of ws){const A=armGeo(w.k,w.i+','+w.j+','+w.d);if(A){const ok=edgeTargets(w).ok;const E=EDGET[tool];const col=ok?(E.st&&E.st!=='none'||E.paint||E.body||E.wshape!=null||E.warm?'#70e070':'#f0a040'):'#ff3020';const y0=lvY(w.k);
       const mk=toolMask();if(A.room&&mk.includes('r'))hp.push(edgeBox(A.g,0.15,0.2,y0,y0+CABH,col,{em:1}));if(A.deck&&mk.includes('d'))hp.push(edgeBox(A.g,0.01,0.06,y0,y0+1.05,col,{em:1}));if(A.hull&&mk.includes('h'))hp.push(edgeBox(A.g,A.hoff+0.01,A.hoff+0.06,effClear(),FY,col,{em:1}));}}
       if(hp.length){gl.depthMask(false);drawMesh(dynMesh('whl',hp),VM,{alpha:0.45,noLines:true});gl.depthMask(true);}}
-    for(const c of crew){const [k,i,j]=decN(crewNode(c));
+    const mkc=makeOn();for(const c of crew){if(mkc){c._head=null;continue;}const [k,i,j]=decN(crewNode(c));
       if(c.pose==='climb'&&!c.path.length&&!c.final){const lk=items.find(o=>o.t==='lookout'&&o.lv===k&&o.i===i&&o.j===j);
         if(lk&&surf(k+1,i,j)===3){crewParts(Object.assign({},c,{px:lk.i+0.5,pz:lk.j+0.5,wy:(k+1)*LH+2.5,py:0,pose:'stand',face:[1,0]}),dyn);continue;}}
       if(k===0&&bgOn()||isOut(k,i,j)||c.path.length&&c.path[0][3]!=='walk')crewParts(c,dyn);else c._head=null;}
@@ -4913,8 +4913,9 @@ function inCut(VM,st,f){if(mode!=='in'||CBREC||curLv>=MAXLV){f();return;}limbCli
 function limbClip(VM,on,kind){if(!gl||!PM)return;
   if(!on){for(const P of[PM,PL])if(P&&P.u.uClip){gl.useProgram(P.p);gl.uniform1f(P.u.uClip,0);}return;}
   const w=L+2,h=(W+2)*NLV,d=new Uint8Array(w*h);for(let k=0;k<NLV;k++)for(let j=0;j<W;j++)for(let i=0;i<L;i++)if(isRoom(k,i,j))d[(k*(W+2)+j+1)*w+i+1]=Math.round(255*roomH(k,i,j)/CABH);
-  if(!ROOMTEX)ROOMTEX=gl.createTexture();gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,ROOMTEX);gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);
-  gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,w,h,0,gl.RED,gl.UNSIGNED_BYTE,d);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
+  if(!ROOMTEX)ROOMTEX=gl.createTexture();gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,ROOMTEX);
+  // 部屋の形が変わったときだけ送る。前は脚と腕を描くたびに毎コマ作り直していて、iPad で外側の編集を開いたままにすると落ちる原因になりえた（作者の報告 2026-12-27）
+  if(ROOMW!==w||!ROOMD||ROOMD.length!==d.length||d.some((v,i)=>v!==ROOMD[i])){ROOMW=w;ROOMD=d;gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,w,h,0,gl.RED,gl.UNSIGNED_BYTE,d);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);}
   gl.activeTexture(gl.TEXTURE0);
   // 車体の行列（回転＋移動）の逆
   const m=VM,I=M4.id();for(let r=0;r<3;r++)for(let c=0;c<3;c++)I[c*4+r]=m[r*4+c];for(let r=0;r<3;r++)I[12+r]=-(I[r]*m[12]+I[4+r]*m[13]+I[8+r]*m[14]);

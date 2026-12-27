@@ -125,7 +125,7 @@ TABL['装甲の色']='装甲・灯り・装置';
  document.addEventListener('change',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.cszr){cszHist=false;if(t.dataset.cszr==='sel')changed(true);toast('ハサミの大きさを ×'+(+t.value).toFixed(2)+' にしました');}});}
 
 // ---- 脚・腕の根元が部屋の中に描かれないよう、部屋のマスを小さな画像にして描くときに切り取る（作者の指示 2026-12-16） ----
-let ROOMTEX=null;
+let ROOMTEX=null,ROOMD=null,ROOMW=0;// ROOMD・ROOMW＝いま入っている部屋の形（同じなら送り直さない）
 {const _l=drawLegs;drawLegs=function(VM){limbClip(VM,true);try{return _l(VM);}finally{limbClip(VM,false);}};}
 {const _a=drawArms;drawArms=function(VM){limbClip(VM,true);try{return _a(VM);}finally{limbClip(VM,false);}};}
 
