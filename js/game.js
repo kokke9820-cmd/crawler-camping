@@ -1604,7 +1604,7 @@ const CITYUI={open:false,city:null,page:'top'};
   const d=document.createElement('div');d.id='cityui';d.innerHTML='<canvas id="citycv"></canvas><div class="cpanel"><div class="ctitle" id="cyTitle"></div><div class="cdesc" id="cyDesc"></div><div class="cmoney" id="cyMoney"></div><div class="cbody" id="cyBody"></div><div class="cfoot" id="cyFoot"></div></div>';document.body.appendChild(d);
   const b=document.createElement('button');b.id='bCity';b.style.display='none';document.getElementById('hudTop').appendChild(b);b.onclick=()=>{const c=cityAt(VEH.x,VEH.z);if(c&&!FA.on)openCity(c);};
   window.addEventListener('resize',()=>{if(CITYUI.open)paintCity();});})();
-// 都市に入れる所では、走っている間も「入る」ボタンを出す（作者の指示 2026-12-25）。走ったまま押すと、止まって入る
+// 都市の範囲の中では、どこでも、走っている間も「入る」ボタンを出す（作者の指示 2026-12-25・12-27。範囲は js/town-area.js）。走ったまま押すと、止まって入る
 function cityBtnTick(){const b=document.getElementById('bCity');if(!b)return;const c=DRIVE.on&&!CITYUI.open?cityAt(VEH.x,VEH.z):null;const show=!!c;b.style.display=show?'':'none';if(show){b.textContent=`🏙 ${c.name}に入る`;cartLoad(c.name);}}
 function openCity(c){for(const q of quitters()){dismissCrew(q);toast(`${q.name}は気分が悪く、車両を降りてしまいました`);}CITYUI.open=true;CITYUI.city=c;arriveJobs(c);CITYUI.page='top';DPAD.clear();VEH.v=0;document.getElementById('cityui').style.display='block';document.getElementById('drivehud').style.display='none';saveWorld();paintCity();renderCity();}
 function closeCity(){CITYUI.open=false;document.getElementById('cityui').style.display='none';if(DRIVE.on)document.getElementById('drivehud').style.display='block';saveInv();saveCr();}
@@ -1950,7 +1950,7 @@ function tutJob(){const H=MAP.cities[0],T=cityByName(TUTTO),d=Math.hypot(T.x-H.x
 {const d=document.createElement('div');d.id='tutHint';d.style.cssText='position:fixed;left:50%;top:140px;transform:translateX(-50%);max-width:min(560px,92vw);padding:7px 12px;border-radius:10px;background:rgba(30,22,14,.82);border:1px solid rgba(240,162,74,.6);color:#f3e6cf;font-size:14px;line-height:1.5;z-index:40;pointer-events:none;display:none';document.body.appendChild(d);
   setInterval(()=>{const on=JOBST.tut===1&&DRIVE.on&&!(CITYUI&&CITYUI.open)&&!BUILDMODE;d.style.display=on?'block':'none';if(!on)return;
     const T=cityByName(TUTTO);if(!T)return;const dx=T.x-VEH.x,dz=T.z-VEH.z,dist=Math.hypot(dx,dz);const dir=['北','北東','東','南東','南','南西','西','北西'][Math.round(((Math.atan2(dx,-dz)*180/Math.PI+360)%360)/45)%8];
-    d.innerHTML=`📻 <b style="color:var(--ac)">${RITA}</b>：`+(dist<T.r?`「着いたね。止まって『入る』を押して、${TUTTO}に入るんだよ」`:`「${TUTTO}は${dir}へ約${(dist/1000).toFixed(1)}km。右下の小地図を見て、道に沿って進むんだよ」`);},500);}
+    d.innerHTML=`📻 <b style="color:var(--ac)">${RITA}</b>：`+(dist<T.r||cityAt(VEH.x,VEH.z)===T?`「着いたね。止まって『入る』を押して、${TUTTO}に入るんだよ」`:`「${TUTTO}は${dir}へ約${(dist/1000).toFixed(1)}km。右下の小地図を見て、道に沿って進むんだよ」`);},500);}
 // キャラ作成：名前・見た目（乗組員の編集）→ 得意な仕事。出自と最初の仲間はなし
 function ngCreate(){window.__ngLock=true;const box=document.getElementById('crewBox');document.getElementById('crewp').style.display='flex';const h=crew[0];
   box.innerHTML=`<h3>🧭 流れ者の旅立ち</h3><div style="line-height:1.8;margin:6px 0 12px">巨大なクレーターの底に、オアシス都市ハルシャがある。墜落した宇宙船の残骸に根付いたこの街の、流れ者ギルドで、あなたの旅が始まる。<br>まずは、あなたの名前と見た目を決めましょう。</div><div class="row2"><button id="ngLook" style="background:var(--ac);color:#2a1a08;font-weight:700">決める ▶</button></div>`;

@@ -140,12 +140,12 @@ const LINE=[(`#version 300 es\nprecision highp float;in vec3 aP,aN,aT,aC;uniform
  const keyOf=(L,sd,m)=>REV+m+'|'+sd+'|'+FK.map(k=>k==='face'?JSON.stringify(L.face||{}):L[k]|0).join()+(L.bath||'')+(L.town?'t'+L.town:'');
  const seed=cr=>cr.mid!=null?cr.mid:cr.id|0;
  // この乗組員の新しい人。まだなら頼んで、直前の姿（あれば）を返す。null で O.pend が真なら、まだ組んでいる所（前の人の姿は出さずに待つ。作者の指示 2026-12-26）
- function man(cr,o){o=o||{};O.pend=false;if(!O.on||O.fail)return null;const L0=lookOf(cr);if(L0.chara)return null;const bt=!o.shot&&hmBathOf(cr),L=bt?hmBare(cr,L0):L0,sd=seed(cr),lt=LITE||o.lo||!o.shot&&crew.length>10,k=keyOf(L,sd,lt?'l':'f'),now=performance.now();let G=PP[k];
+ let manT=0;/* 最後に人の姿を求められた時刻 */function man(cr,o){manT=performance.now();o=o||{};O.pend=false;if(!O.on||O.fail)return null;const L0=lookOf(cr);if(L0.chara)return null;const bt=!o.shot&&hmBathOf(cr),L=bt?hmBare(cr,L0):L0,sd=seed(cr),lt=LITE||o.lo||!o.shot&&crew.length>10,k=keyOf(L,sd,lt?'l':'f'),now=performance.now();let G=PP[k];
   if(!G&&o.dr){const kd=keyOf(L,sd,'d');G=PP[kd];if(!G)ask(kd,{look:L,sd,ht:L.ht,lv0:1,dr:1},1);}
   else if(!G&&(o.top||Object.keys(PP).length+[...Q.keys()].filter(q=>!PP[q]).length<MAXP))ask(k,{look:L,sd,ht:L.ht,lv0:!lt},!!o.top);
   const id=sd+(bt?'b':'');if(G&&!(G.left>0)){G.use=now;LAST.set(id,G);return G;}const g=LAST.get(id);if(g&&!g.dead){g.use=now;return g;}O.pend=!BAD.has(k)&&!(o.dr&&BAD.has(keyOf(L,sd,'d')));return null;}
  // しばらく映っていない人は片付ける
- let gcT=0,mk0=false;const gc=()=>{const t=performance.now(),mk=makeOn();/* 制作画面（外側・室内）に入ったら、人を組む係をすぐ止めて記憶を返す。係は1人で数百MB使い、iPad で外側を開いて少しすると落ちる原因になりえた（2026-12-27）。頼み直しは、次に人を描く時に自分でかかる */if(mk&&!mk0){for(const x of WS)x.w.terminate();WS.length=0;Q.clear();clearTimeout(wt);}mk0=mk;if(t-gcT<4000)return;gcT=t;for(const k in PP){const G=PP[k];if(t-G.use>(mk||k[1]==='d'?15000:45000)&&!(G.left>0)){drop(G);delete PP[k];}}for(const[k,G]of LAST)if(G.dead)LAST.delete(k);/* 表情を足した形に替わった後の、前の形 */const L=new Set(LAST.values());for(let i=OLD.length;i--;)if(!L.has(OLD[i])){drop(OLD[i]);OLD.splice(i,1);}};
+ let gcT=0,mk0=false;const gc=()=>{const t=performance.now(),mk=makeOn();/* 制作画面（外側・室内）に入ったら、人を組む係をすぐ止めて記憶を返す。係は1人で数百MB使い、iPad で外側を開いて少しすると落ちる原因になりえた（2026-12-27）。頼み直しは、次に人を描く時に自分でかかる *//* 描く人がいなくなって3秒たったときも止める（車内を見てすぐ走らせた・試験場へ行ったなど） */if(mk&&!mk0||Q.size&&t-manT>3000){for(const x of WS)x.w.terminate();WS.length=0;Q.clear();clearTimeout(wt);}mk0=mk;if(t-gcT<4000)return;gcT=t;for(const k in PP){const G=PP[k];if(t-G.use>(mk||k[1]==='d'?15000:45000)&&!(G.left>0)){drop(G);delete PP[k];}}for(const[k,G]of LAST)if(G.dead)LAST.delete(k);/* 表情を足した形に替わった後の、前の形 */const L=new Set(LAST.values());for(let i=OLD.length;i--;)if(!L.has(OLD[i])){drop(OLD[i]);OLD.splice(i,1);}};
  const suited=cr=>!!suOn(cr);/* 着ているかは js/suit.js が決める */
  // 組み終わるまでは描かない（名前や吹き出しの場所だけ決めておく）
  const hide=cr=>{const[x,z]=g2w(cr.px,cr.pz);cr._head=[x,FY+cr.wy+cr.py+(cr.pose==='sleep'?.5:cr.pose==='sit'?1.05:1.7),z];O.hid=(O.hid||0)+1;};
