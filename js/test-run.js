@@ -9,10 +9,10 @@ body.tst #bCourse{order:98;background:var(--ac)!important;color:#201810!importan
 body.tst #bDrive,body.tst #modeSeg,body.tst #bView,body.tst #bBattle,body.tst #hudTop,body.tst #buildBadge{display:none!important}
 body.tst #bMenu{box-shadow:none!important}#tcPanel [data-tcx="1"]{display:none}/* 戻るボタンは、上の帯の1つだけ */
 /* 試験の小窓は、左下の扇（自分で運転する）と右下の地図の間。縦長の画面では、車両の上（空の所）。せまい画面では、地面と動きを1行ずつにして、横へ送る */
-body.land.tst:not(.short) #tcPanel{left:326px!important;max-width:min(640px,calc(100vw - 326px - 200px))!important;max-height:46vh;overflow-y:auto}
+body.land.tst:not(.short) #tcPanel{left:372px!important;max-width:min(640px,calc(100vw - 372px - 200px))!important;max-height:46vh;overflow-y:auto}
 body.tst:not(.land):not(.short) #tcPanel{top:222px!important;bottom:auto!important}
-body.short.tst #tcPanel{left:236px!important;max-width:calc(100vw - 236px - 120px)!important}
-@media (max-width:560px),(max-height:480px){body.tst #tcPanel{width:calc(100vw - 16px);box-sizing:border-box;padding:12px 6px 6px!important}body.tst.short #tcPanel{width:calc(100vw - 356px)}body.tst #tcPanel>.tch{display:none}body.tst #tcPanel .tcr{display:flex;overflow-x:auto;scrollbar-width:none}body.tst #tcPanel .tcr button{flex:none;min-height:40px;white-space:nowrap}#tcPanel #tcMv{white-space:nowrap;overflow-x:auto;scrollbar-width:none}body.tst #bSpeed{display:none}}`;document.head.appendChild(css);
+body.short.tst #tcPanel{left:276px!important;max-width:calc(100vw - 276px - 120px)!important}
+@media (max-width:560px),(max-height:480px){body.tst #tcPanel{width:calc(100vw - 16px);box-sizing:border-box;padding:12px 6px 6px!important}body.tst.short #tcPanel{width:calc(100vw - 396px)}body.tst #tcPanel>.tch{display:none}body.tst #tcPanel .tcr{display:flex;overflow-x:auto;scrollbar-width:none}body.tst #tcPanel .tcr button{flex:none;min-height:40px;white-space:nowrap}#tcPanel #tcMv{white-space:nowrap;overflow-x:auto;scrollbar-width:none}body.tst #bSpeed{display:none}}`;document.head.appendChild(css);
   const ui=()=>{const on=TC.on,ok=on||!DRIVE.on&&!CFG.tb&&!CFG.bldg,t=on?'組み立てへ戻る':'走行試験';b.style.display=ok?'':'none';if(b.textContent!==t)b.textContent=t;b.classList.toggle('on',on);};
   b.onclick=()=>{if(TC.on){tcEnd();return;}TRUN.v={cam:Object.assign({},cam),mode,editMode,curLv};tcStart();ui();};
   // 地面の列と、動きの列に分ける（せまい画面で、1行ずつ横へ送れるように）

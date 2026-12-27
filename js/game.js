@@ -1347,7 +1347,7 @@ addEventListener('keydown',e=>{
   if(DRIVE.on)id=find(true,n)||(n.startsWith('Shift+')&&(KEYACTS.find(a=>a[4]&&KEYMAP[a[0]]===n.slice(6))||[])[0])||null;if(!id)id=find(false,n); // 運転中は Shift を押したままでも走れる
   if(!id&&n==='Ctrl+Shift+z')id='redo';if(!id&&n==='Backspace'&&KEYMAP.del==='Delete')id='del';
   if(!id)return;e.preventDefault();const A=KEYACTS.find(a=>a[0]===id);
-  if(A[4]){if(id==='panF'&&DRIVE.on&&!e.repeat)crawlTap(e);HELD.add(id);return;}if(e.repeat&&!['lvUp','lvDown','angL','angR','undo','redo'].includes(id))return;keyAction(id);});
+  if(A[4]){HELD.add(id);return;}if(e.repeat&&!['lvUp','lvDown','angL','angR','undo','redo'].includes(id))return;keyAction(id);});
 addEventListener('keyup',e=>{const n=keyName(e);const base=n&&n.replace(/^(Ctrl\+|Alt\+|Shift\+)+/,'');for(const a of KEYACTS)if(a[4]&&KEYMAP[a[0]]&&KEYMAP[a[0]].replace(/^(Ctrl\+|Alt\+|Shift\+)+/,'')===base)HELD.delete(a[0]);});
 addEventListener('blur',()=>HELD.clear());
 // キー設定の画面
@@ -1417,9 +1417,9 @@ function driveInput(){let t=0,s=0;if(CITYUI.open)return[0,0];const k=x=>DPAD.has
 const DRIVE_TEST=2.2; // 試験用：移動を速めにする倍率
 function driveUpdate(dt){if(!DRIVE.on)return;siteTick(dt*GAMESPEED()/60,timeScale?dt:0);const tot=dt*(typeof timeScale!=='undefined'?timeScale:1);const n=Math.max(1,Math.ceil(tot/0.05),Math.min(40,Math.ceil(Math.abs(VEH.v||0)*tot/4)));/* 速いときは細かく分けて、岩をすり抜けないようにする */for(let q=0;q<n;q++)driveStep(tot/n,q===n-1);}
 let mvBurn=()=>{}; // 走った分の燃料。中身は js/drive.js が入れる
-let CRAWL=false; // 徐行（アクセルを2回押すと入る・もう一度で戻る。作者の指示 2026-12-25）
-const CRAWLV=10;let crawlT=0;
-function crawlTap(e){const n=e.timeStamp;if(n-crawlT<350){crawlT=0;CRAWL=!CRAWL;toast(CRAWL?`徐行：時速${CRAWLV}kmまで`:'徐行をやめました');}else crawlT=n;}
+// 最高速度を抑える割合（0.1〜1。1＝制限なし。スライドは js/speed-limit.js。作者の指示 2026-12-28）。割合は、固い平らな地面で今の車両が出せる速さに掛ける。前も後ろも横も同じ上限
+let SPL=(()=>{try{const v=+localStorage.getItem('crawlerSpLim');return v>=.1&&v<=1?v:1;}catch(e){return 1;}})();
+const SPLMIN=3,spTop=()=>VEH._mv&&VEH._mv.top?VEH._mv.top*TN.drvV:90/* 走り出す前の1コマだけ */,spCap=()=>SPL<1?Math.max(SPLMIN,spTop()*SPL):1e9; // どれも時速km。遅すぎて「動けない」と間違えないよう、時速3kmは残す
 let wdSpray=()=>false; // 水の中のしぶき（js/kel-wade.js）
 function driveStep(dt,last){const h0=VEH.h,[t0,s0]=driveInput();if(FA.on){faStep(dt);if(!FA.on)FA.ax=null;return driveEnd(dt,last,SURF[surfAt(VEH.x,VEH.z)]);}/* 宙にいる間（js/crash.js） */let t=t0,s=s0,q0=lwInput();DEP.busy=false;if((t0||s0||q0)&&(DEP.v>0.02||DEP.dig||DEP.arms)){for(const G of Object.values(DEP.g))G.on=false;if(DEP.dig||DEP.arms){DEP.dig=false;DEP.arms=false;funcRender();}if(DEP.v>0.02){t=0;s=0;q0=0;DEP.busy=true;}}
   const st=SURF[surfAt(VEH.x,VEH.z)];const [fx,fz]=fwdW();
@@ -1427,7 +1427,7 @@ function driveStep(dt,last){const h0=VEH.h,[t0,s0]=driveInput();if(FA.on){faStep
   if(last||VEH._rg==null)VEH._rg=mvRough(VEH.x,VEH.z);const mv=mvDrive(t,grade,VEH._rg,surfAt(VEH.x,VEH.z)),vmax=mv.vmax*TN.drvV;mvBurn(Math.abs(VEH.v)*dt,VEH.v,VEH._mv.d,VEH._rg,surfAt(VEH.x,VEH.z)); // 走りの仕組み（js/drive.js）
   if(VEH.tip){t=0;s=0;}
   const br=HELD.has('brake')&&!CITYUI.open;if(br)t=0;if(br||VEH.tip||DEP.busy)VEH.rb=VEH.rf=0;else[t,s]=mvBackInput(dt,t,s); // ブレーキ（スペース）
-  const lk=mvLock(dt,s),tgt=VEH.rb>0?-VEH.rbD*13*MVW:t>=0?t*Math.min(mvScrub(vmax,lk),CRAWL?CRAWLV*MVW:1e9):t*Math.min(vmax*0.45,CRAWL?CRAWLV*MVW:1e9);{const spdUp=Math.abs(tgt)>Math.abs(VEH.v)&&tgt*VEH.v>=0,a=(spdUp?mv.acc*TN.drvA:mv.dec*TN.drvB*(br?TN.drvK:1))*dt;VEH.v+=clamp(tgt-VEH.v,-a,a);}
+  const lk=mvLock(dt,s),tgt=VEH.rb>0?-VEH.rbD*13*MVW:t>=0?t*Math.min(mvScrub(vmax,lk),spCap()*MVW):t*Math.min(vmax*0.45,spCap()*MVW);{const spdUp=Math.abs(tgt)>Math.abs(VEH.v)&&tgt*VEH.v>=0,a=(spdUp?mv.acc*TN.drvA:mv.dec*TN.drvB*(br?TN.drvK:1))*(!br&&!spdUp&&SPL<1&&tgt*VEH.v>0?Math.min(1,(8+(Math.abs(VEH.v)-Math.abs(tgt))/MVW*1.2)*MVW/mv.dec):1)*dt;/* 走りながら上限を下げたときは、急ブレーキにしない */VEH.v+=clamp(tgt-VEH.v,-a,a);}
   {const om=!mv.piv&&performance.now()-(VEH.jam||0)<900?Math.max(.22,mv.yaw(lk)):mv.yaw(lk);/* 曲がる速さ（js/drive.js の M.yaw） */const w=s*om*TN.drvT*(VEH.v<-0.2||(t<0&&VEH.v<=0.2)?-1:1),a=Math.max(.35,om)*TN.drvT*3.6*dt;VEH.om=(VEH.om||0)+clamp(w-(VEH.om||0),-a,a);if(VEH.tip)VEH.om=0;}const nh=VEH.h+VEH.om*dt; // 曲がり始めと終わりはなめらかに
   const nx=VEH.x+fx*VEH.v*dt,nz=VEH.z+fz*VEH.v*dt;
   const mdir=Math.abs(VEH.v)>0.05?Math.sign(VEH.v):Math.sign(t),gy=groundH(VEH.x,VEH.z);MVU=mvU();const mb=VEH.tip?null:mobBlock(nx,nz,mdir);
@@ -1533,13 +1533,13 @@ const FANG={W:248,H:260,X:124,Y:140,R:134,r0:47,HB:36,RB:116,A:62*Math.PI/180,B:
     if(m==='side')return o([dx<0?'sl':'sr'],{ta:0});
     if(m==='back'){const v=clamp((Math.PI-b)*(a<0?-1:1)/B,-1,1)*w;return o(['d'],{s:ease(v),ta:v*B});}
     const v=clamp(a/A,-1,1)*w;return o(['u'],{s:ease(v),ta:v*A});};
-  hit.addEventListener('pointerdown',e=>{if(e.button)return;e.preventDefault();e.stopPropagation();try{hit.setPointerCapture(e.pointerId);}catch(x){}const v=at(e);touch.set(e.pointerId,v);if(v.m==='go')crawlTap(e);upd();});
+  hit.addEventListener('pointerdown',e=>{if(e.button)return;e.preventDefault();e.stopPropagation();try{hit.setPointerCapture(e.pointerId);}catch(x){}const v=at(e);touch.set(e.pointerId,v);upd();});
   hit.addEventListener('pointermove',e=>{const t=touch.get(e.pointerId);if(!t)return;touch.set(e.pointerId,at(e,t));upd();});
   const end=e=>{if(touch.delete(e.pointerId))upd();};for(const n of['pointerup','pointercancel'])addEventListener(n,end,true);hit.addEventListener('lostpointercapture',end);
   pad.addEventListener('contextmenu',e=>e.preventDefault());
   const AK={ArrowUp:'u',ArrowDown:'d',ArrowLeft:'l',ArrowRight:'r'},ak=e=>AK[e.key]||AK[e.code];
   const HK={u:'arU',d:'arD',l:'arL',r:'arR'},busy=()=>document.body.classList.contains('titling')||CITYUI.open||[...document.querySelectorAll('.modal,#help')].some(m=>!m.querySelector(':scope>.pfold')&&(m.offsetParent!==null||getComputedStyle(m).display!=='none'));
-  addEventListener('keydown',e=>{const k=ak(e);if(!k||keyBinding||e.ctrlKey||e.altKey||e.metaKey||typing())return;if(!DRIVE.on&&busy())return;e.preventDefault();if(DRIVE.on){if(k==='u'&&!e.repeat&&!keys.has(k))crawlTap(e);keys.add(k);upd();}else HELD.add(HK[k]);},true);
+  addEventListener('keydown',e=>{const k=ak(e);if(!k||keyBinding||e.ctrlKey||e.altKey||e.metaKey||typing())return;if(!DRIVE.on&&busy())return;e.preventDefault();if(DRIVE.on){keys.add(k);upd();}else HELD.add(HK[k]);},true);
   addEventListener('keyup',e=>{const k=ak(e);if(!k)return;HELD.delete(HK[k]);if(keys.delete(k))upd();},true);
   addEventListener('blur',()=>{keys.clear();touch.clear();upd();});
   // 運転中に押したボタンが、次のスペースや Enter でもう一度押されないようにする
