@@ -4,7 +4,7 @@
    上に乗る高さ・欄干の当たり・近くでだけ形を作る仕組みは js/river.js の RVST.BR を使う（mk＝形を作る関数、H＝道の幅の半分）。
    見た目：古錆びた鋼の角ばった組み立てと、白っぽい石の大きな塊。光る飾りは付けない */
 const KBR=[
-  {k:'a',H:6.6,up:3.1,P:[[741,2928],[758,2932],[797,2942],[837,2956],[853,2961.6]]},
+  {k:'a',H:8.6,up:3.1,P:[[741,2928],[758,2932],[797,2942],[837,2956],[853,2961.6]]},
   {k:'b',H:4.6,up:2.2,P:[[888.5,2610],[986.5,2610]]}];
 function kelBridgeRows(){if(!SKL.c||SKL.W==null)return[];return KBR.map((B,j)=>{const S=stSample(kelSpl(B.P,8),4,1),n=S.length-1,D=S.map(p=>{const w=kelW(p[0],0,p[1]);return[w[0],w[2],0,0,0,0];});const y0=groundH(D[0][0],D[0][1]),y1=groundH(D[n][0],D[n][1]);let L=0;
     D.forEach((p,q)=>{if(q)L+=Math.hypot(p[0]-D[q-1][0],p[1]-D[q-1][1]);p[5]=L;const u=D[Math.max(0,q-1)],v=D[Math.min(n,q+1)],l=Math.hypot(v[0]-u[0],v[1]-u[1])||1;p[3]=(v[0]-u[0])/l;p[4]=(v[1]-u[1])/l;});
