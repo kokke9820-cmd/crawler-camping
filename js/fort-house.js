@@ -9,7 +9,7 @@ HSTY.fst=(K,sp,i)=>{const R=K.R,q=K.q,m=hsMass(K,sp,{t:.2,sk:'#a8957a'}),M=m.M,T
   // 階の境の細い石の帯・控え壁
   for(const b of m.B)if(q<2&&b.n>1)for(let k=1;k<b.n;k++)if(R()<.6)K.band(b,b.y0+k*HSH3+.1,b.y0+k*HSH3+.32,.08,1.06,1);
   if(q<2)for(const g of[-1,1]){const Q=K.side(M,1),u=g*(Q.L/2-.5);if(R()<.55){K.poly([Q.P(u-.4,0,.75),Q.P(u+.4,0,.75),Q.P(u+.4,2.6,0),Q.P(u-.4,2.6,0)],.97,1,Q.P(u,1,-1));for(const e of[-.4,.4])K.poly([Q.P(u+e,0,.75),Q.P(u+e,2.6,0),Q.P(u+e,0,0)],.9,1,Q.P(u,.5,.2));K.slab(Q,u-.4,-1,u+.4,0,0,.75,'#a8957a',0);}}
-  const y=T.y1;K.para(T,.85,.34,1,1,{cap:CP,cr:sol?1:0});const[x,z]=hsIn(T,R,1.3);K.box(x-.85,y,z-.85,x+.85,y+1.9,z+.85,.98,1);if(q<2){K.box(x-1,y+1.9,z-1,x+1,y+2.08,z+1,CP);K.on(K.side({x0:x-.85,x1:x+.85,z0:z-.85,z1:z+.85,y0:y,y1:y+1.9},0),-.4,y+.05,.4,y+1.55,.04,WD,10);}
+  const y=T.y1;K.para(T,.85,.34,1,1,{cap:CP,cr:0});const[x,z]=hsIn(T,R,1.3);K.box(x-.85,y,z-.85,x+.85,y+1.9,z+.85,.98,1);if(q<2){K.box(x-1,y+1.9,z-1,x+1,y+2.08,z+1,CP);K.on(K.side({x0:x-.85,x1:x+.85,z0:z-.85,z1:z+.85,y0:y,y1:y+1.9},0),-.4,y+.05,.4,y+1.55,.04,WD,10);}
   if(m.W)K.para(m.W,.5,.24,1,1,{cap:CP});
   if(!q){const r=R();if(r<.3)K.line(T.x0+1,y,T.z0+.8,T.z1-.8,['#e0d4bc','#b8604a','#8ea6b4','#c8a04a']);else if(r<.55){K.jar(T.x1-.9,y,T.z0+.9,.9,'#b08058');K.jar(T.x1-.9,y,T.z0+1.7,.75,'#9a6c48');}else if(r<.7)K.tank(T.x0+1.2,y,T.z1-1.2,.9,'#8a7a66');}
   if(R()<.4)K.awn(S,M.du,2.95,2.3,.85,{});if(!q)K.jar(M.x1+.45,0,M.z0+.55,.7,'#b8845a');};
