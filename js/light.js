@@ -58,15 +58,18 @@
   function end(j,r){const u=j.url;j.done=1;j.r=r;j.g=null;J.delete(u);if(r)D.set(u,r);
     for(const T of[THUMB,BKICON])for(const k in T)if(T[k]===u){if(r)T[k]=r;else delete T[k];}
     for(const q of imgs())if(q.getAttribute('src')===u){if(r)q.src=r;else q.removeAttribute('src');}}
+  // すべらせる入れ物（棚）の見えている枠に、入っているか。m＝枠の先まで広げる割合
+  const sees=(q,r,m)=>{for(let p=q.parentElement;p&&p!==document.body;p=p.parentElement){if(p.scrollWidth<=p.clientWidth+1&&p.scrollHeight<=p.clientHeight+1)continue;const o=getComputedStyle(p);if(!/auto|scroll|hidden/.test(o.overflowX+o.overflowY))continue;const b=p.getBoundingClientRect(),w=b.width*m,h=b.height*m;if(r.right<b.left-w||r.left>b.right+w||r.bottom<b.top-h||r.top>b.bottom+h)return false;}return true;};
+  for(const e of['scroll','resize','click','transitionend'])addEventListener(e,()=>{if(J.size)kick();},{capture:true,passive:true});
   let now=null;// 描きかけの物
   function step(){tm=0;if(ptrs.size||pinch){tm=setTimeout(step,120);return;}// 車両を回している間は待つ
-    if(!now){const L=[...imgs()].filter(q=>J.has(q.getAttribute('src')));if(!L.length)return;// 今の一覧に出ている物だけ描く。ほかは、その一覧を開いたとき
-      const B=document.getElementById('items').getBoundingClientRect(),e=L.find(q=>{const r=q.getBoundingClientRect();return r.bottom>B.top&&r.top<B.bottom&&r.right>B.left&&r.left<B.right;})||L[0];now=J.get(e.getAttribute('src'));}
+    if(!now){const L=[...imgs()].filter(q=>J.has(q.getAttribute('src')));if(!L.length)return;// 今の一覧で見えている所と、そのすぐ先だけ描く。続きは、すべらせて近づいたとき（一覧を開くたびに全部描くと、iPad で記憶が足りなくなって落ちる。作者の報告 2026-12-27）
+      const R=L.map(q=>[q,q.getBoundingClientRect()]).filter(([q,r])=>r.width>0),n=(m)=>{const w=innerWidth*m,h=innerHeight*m,f=R.find(([q,r])=>r.bottom>-h&&r.top<innerHeight+h&&r.right>-w&&r.left<innerWidth+w&&sees(q,r,m));return f&&f[0];},e=n(0)||n(.4);if(!e)return;now=J.get(e.getAttribute('src'));}
     const j=now,t=performance.now();try{
-      if(!j.g){const dw=doorW;cur=j;let r;try{doorW=j.dw;r=j.run();}finally{doorW=dw;cur=null;}if(!j.g||r!==j.url){now=null;end(j,r);}}
+      if(!j.g){const dw=doorW,n0=BKMC.size,k0=BKMN;cur=j;let r;try{doorW=j.dw;r=j.run();}finally{doorW=dw;cur=null;/* 絵のためだけに作った形は覚えておかない */if(BKMN>k0&&BKMC.size>n0){[...BKMC.keys()].slice(n0).forEach(k=>BKMC.delete(k));j.big=BKMN-k0;BKMN=k0;}}if(!j.g||r!==j.url){now=null;end(j,r);}}
       else{let r;do r=j.g.next();while(!r.done&&performance.now()-t<8);if(r.done){now=null;end(j,r.value);}}
     }catch(x){console.warn('部品の絵を描けません：'+j.id,x);now=null;end(j,null);}
-    tm=setTimeout(step,8);}
+    tm=setTimeout(step,!now&&j.big>3000?160:8);/* 面の多い絵のあとは少し休み、使い終わった記憶が片付くのを待つ */}
   LITEH.thumbs=J;}
 
 /* ---- 置く・動かすときの組み直しを軽くする（作者の指示 2026-12-23「置いたり、置いたものを動かすときとてつもなく重くなる」） ----
