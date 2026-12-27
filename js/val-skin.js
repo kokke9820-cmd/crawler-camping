@@ -8,6 +8,9 @@ const VSD=[[0,-1],[1,0],[0,1],[-1,0]];
 const valSty=(P,fi)=>P.kind==='pale'?'slab':P.kind==='red'?(fi===2?'stair':'crag'):'stair';
 // 縦の仕切りの場所：stair の赤い正面は横の長さで、slab は幅の割合で
 const VRIB={red:[-296,-238,-176,-66,80,206,262,322],pale:[-0.86,-0.6,-0.34,-0.08,0.18,0.44,0.7,0.9]};
+// 街の土台の高さ（0）から見た、本当の地面の高さ
+function valGnd(x,z){const w=valW(x,0,z),o=TERDRAW;TERDRAW=true;const g=groundH(w[0],w[2])-VAL.c.h;TERDRAW=o;return g;}
+const valFoot=(x,z)=>{const y=valSurf(x,z);return y>0?y:Math.min(0,valGnd(x,z));}; // すその岩を置く高さ
 function* valSkin(P,G,T,cave){const{R,face,mul,mix}=T,n=P.n,top=G.top,dh=G.dh,Wp=G.Wp,st=P.s/n,red=P.kind==='red',pale=P.kind==='pale',sd=P.s*0.37,s=k=>P.s*(1-k/n),H=top*dh,rr=(a,b)=>a+(b-a)*R();
   const X=(fi,t,y,q)=>{const[a,b]=VSD[fi];return Wp(a*q-b*t,y,b*q+a*t);},sm=x=>smooth01(clamp(x,0,1));
   // 色：高さとむらで決める（点ごと）。赤い正面は上ほどすすで黒ずむ
@@ -41,6 +44,8 @@ function* valSkin(P,G,T,cave){const{R,face,mul,mix}=T,n=P.n,top=G.top,dh=G.dh,Wp
       // 上下の段で切り口の幅がちがう所：床と天井
       for(const[I,up]of[[(yield*sub(C,Cp)),1],[(yield*sub(Cp,C)),0]])for(const[t0,t1]of I)if(k)quad(fi,[[t0,y0,qt-0.4],[t1,y0,qt-0.4],[t1,y0,qb+dAt(Lb,t1)],[t0,y0,qb+dAt(Lb,t0)]],Wp(0,up?-999:9999,0),up?0.85:0.5,2,1);
       Lb=Lt;Cp=C;}}
+  // すその石の土台：まわりの地面が低い側で、ピラミッドの角が宙に浮いていた（作者の指摘 2026-12-27）。いちばん下の線から、地面の下まで石積みで受ける
+  if(!P.y0)for(let fi=0;fi<4;fi++){const q0=P.s+st,m=Math.round(2*q0/9),gd=i=>{const p=X(fi,(i/m*2-1)*(q0+4),0,q0+4),r=X(fi,(i/m*2-1)*q0,0,q0);return Math.min(valGnd(p[0],p[2]),valGnd(r[0],r[2]));};let ga=gd(0);for(let i=0;i<m;i++){yield;const gb=gd(i+1),lo=Math.min(ga,gb);ga=gb;if(lo>-0.25)continue;const nr=Math.ceil((5-lo)/3.4),V=(e,j)=>{const y=-j*3.4,q=q0-0.3+j*3.4*0.22;return[(e/m*2-1)*q,y,q];};for(let j=0;j<nr;j++)quad(fi,[V(i,j+1),V(i+1,j+1),V(i+1,j),V(i,j)],Wp(0,0,0),(j?0.86:1.04)+0.05*(((i*7+j*5)%5)/2-1),1);}}
   valRibs(P,G,T,{X,colAt,cuts,quad,s,st});}
 // 縦の仕切り（斜面を下りる低い石の壁。ところどころに太い柱と灯り）と、頂のくずれた手すり
 function valRibs(P,G,T,K){const{R,face,efc,mul}=T,{X,colAt,cuts,s,st}=K,n=P.n,top=G.top,dh=G.dh,red=P.kind==='red',pale=P.kind==='pale',rr=(a,b)=>a+(b-a)*R(),Wp=G.Wp;
@@ -69,9 +74,9 @@ function valDeco(P,G,T,free,pt,bx){const{R,face,efc,mul}=T,n=P.n,top=G.top,dh=G.
       if(R()<0.6){const W=w*1.9;for(let i=0;i<6;i++)bx(fi,k,t0-W/2+i*W/6,t0-W/2+(i+0.94)*W/6,y-0.3,y,o+3.6,mul(pick(['#7a5c40','#8a6a4a','#6a4e36']),rr(0.85,1.1)));for(const e of[-0.46,0,0.46])T.stick(pt(fi,k,t0+e*W,y-0.2,o+3.3),pt(fi,k,t0+e*W,y-4.5,o-1),0.22,'#5a4432');T.stick(pt(fi,k,t0-W/2,y+1.1,o+3.4),pt(fi,k,t0+W/2,y+1.1,o+3.4),0.1,'#6a4e36');for(const e of[-0.48,-0.16,0.16,0.48])T.stick(pt(fi,k,t0+e*W,y-0.1,o+3.4),pt(fi,k,t0+e*W,y+1.1,o+3.4),0.1,'#6a4e36');}
       else if(k>1){for(const e of[-0.4,0.4])T.stick(pt(fi,k,t0+e,y+0.4,o+0.8),pt(fi,k-2,t0+e,(k-2)*dh,st*2+3),0.12,'#6a4e36');for(let i=1;i<14;i++){const u=i/14,a=pt(fi,k,t0-0.4,y+0.4,o+0.8),b=pt(fi,k-2,t0-0.4,(k-2)*dh,st*2+3),c=pt(fi,k,t0+0.4,y+0.4,o+0.8),d=pt(fi,k-2,t0+0.4,(k-2)*dh,st*2+3),l=(p,q)=>p.map((v,j)=>v+(q[j]-v)*u);T.stick(l(a,b),l(c,d),0.08,'#7a5c40');}}}}
   // 赤い正面のすそ：くずれて落ちた大岩を寄せ集める（道と穴の前は空ける）
-  if(red)for(let i=0;i<54;i++){const t=rr(-1,1)*P.s;if(!free(2,0,t-14,t+14)||Math.abs(t+206)<74)continue;const r=rr(4,10)*(R()<0.3?1.35:0.8),p=pt(2,0,t,0,st+r*0.2);T.rock(p[0],valSurf(p[0],p[2])-r*0.35,p[2],r,rr(0.7,1.2),mul(pick(['#b87464','#a88a7a','#9c8272','#c08a78']),rr(0.85,1.08)));}
+  if(red)for(let i=0;i<54;i++){const t=rr(-1,1)*P.s;if(!free(2,0,t-14,t+14)||Math.abs(t+206)<74)continue;const r=rr(4,10)*(R()<0.3?1.35:0.8),p=pt(2,0,t,0,st+r*0.2);T.rock(p[0],valFoot(p[0],p[2])-r*0.35,p[2],r,rr(0.7,1.2),mul(pick(['#b87464','#a88a7a','#9c8272','#c08a78']),rr(0.85,1.08)));}
   // ふもとの岩くず・くずれ落ちた石の山
-  if(P.kind!=='top'&&!P.y0){const N=red?300:pale?220:60;for(let i=0;i<N;i++){const fi=red?(R()<0.72?(R()<0.6?1:3):2):FS[Math.floor(R()*3)],t=rr(-1.02,1.02)*P.s;if(!free(fi,0,t-7,t+7)||red&&fi===2&&Math.abs(t+206)<62)continue;const o=st+rr(-1,9)*(R()<0.5?0.5:1.2),p=pt(fi,0,t,0,o),r=rr(0.8,2.4)*(R()<0.12?2.4:1),c=mul(red&&fi===2?pick(['#b8584c','#a88a7a','#c49a86']):red?'#a4907e':pale?'#e0c8a4':'#bc8070',rr(0.82,1.08));T.rock(p[0],valSurf(p[0],p[2])-r*0.3,p[2],r,rr(0.6,1),c);}}}
+  if(P.kind!=='top'&&!P.y0){const N=red?300:pale?220:60;for(let i=0;i<N;i++){const fi=red?(R()<0.72?(R()<0.6?1:3):2):FS[Math.floor(R()*3)],t=rr(-1.02,1.02)*P.s;if(!free(fi,0,t-7,t+7)||red&&fi===2&&Math.abs(t+206)<62)continue;const o=st+rr(-1,9)*(R()<0.5?0.5:1.2),p=pt(fi,0,t,0,o),r=rr(0.8,2.4)*(R()<0.12?2.4:1),c=mul(red&&fi===2?pick(['#b8584c','#a88a7a','#c49a86']):red?'#a4907e':pale?'#e0c8a4':'#bc8070',rr(0.82,1.08));T.rock(p[0],valFoot(p[0],p[2])-r*0.3,p[2],r,rr(0.6,1),c);}}}
 /* ================= 家の山（段の壁・岩の張り出し・大きな石段・木の台） =================
    絵：下の方は砂色、上ほど赤みがかる。段の壁は無地の土の帯でなく、石積み・めくらアーチの擁壁・むき出しの岩が入れかわる。岩の張り出しと大きな石段が、家の並びを切る */
 const VTC={wall:[['#eccea2','#debb90','#f0d6ae'],['#e6ae8c','#d8a07e','#eebc98'],['#d8866c','#c8745c','#e29678']],rock:['#dcc9aa','#cda68c','#b97e6c'],house:[['#ffdfb2','#f2c998','#ffe6c0','#ecbc8c','#f6bf96','#e0c8a0','#ffd6a8'],['#ffc6a0','#f2aa86','#ffd6b2','#dcc6a2','#f8b092','#e89a7c','#ffceaa'],['#f89c80','#ea8468','#ffb296','#d87058','#f2927a','#fcae90','#e07e66']]};
