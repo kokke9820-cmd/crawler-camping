@@ -2031,7 +2031,7 @@ function drawBiped(VM){const G=legGeom(),BM=bipMeshes(G),M=buildLegMeshes(),{T,l
       drawMesh(BM.tside,W1,po);}
     // 油圧の筒：付け根の前から、すねの真ん中へ
     if(lm){const a=w[0]*kz('thigh'),b=w[1]*kz('thigh2'),e=w[1]*kz('shin');lgRam(M,lqP('thigh',lgPt(W0,[len[0]*.42,-a*.62,-a*.3])),lqP('thigh2',lgPt(Wm,[lm*.72,-b*.46,-b*.3])));lgRam(M,lqP('thigh2',lgPt(Wm,[lm*.2,b*.4,-b*.36])),lqP('shin',lgPt(W1,[len[1]*.3,e*.5,-e*.56])));}
-    else{const a=w[0]*kz('thigh'),e=w[1]*kz('shin');lgRam(M,lqP('thigh',lgPt(W0,[-w[0]*.2,a*.85,-a*.75])),lqP('shin',lgPt(W1,[len[1]*.45,e*.6,-e*.6])));}
+    else if(!T.gd){/* 警備の二脚は、油圧が脚の形の中にある */const a=w[0]*kz('thigh'),e=w[1]*kz('shin');lgRam(M,lqP('thigh',lgPt(W0,[-w[0]*.2,a*.85,-a*.75])),lqP('shin',lgPt(W1,[len[1]*.45,e*.6,-e*.6])));}
   }}
 {const _d=drawLegs;drawLegs=function(VM){if(bipT())return drawBiped(VM);return _d(VM);};}
 // 脚の形の並びに「二足」の見出し、本数に「2本」
