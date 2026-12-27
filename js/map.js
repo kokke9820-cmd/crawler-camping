@@ -950,7 +950,7 @@ function drawMinimap(){const c=document.getElementById('minimap');if(!c)return;c
     else{const c=s.kind==='wreck'?'#9aa0a8':RES[s.res].col;g.fillStyle=c;g.beginPath();g.arc(s.x*k,s.z*k,s.kind==='crater'?3:2.2,0,7);g.fill();if(st.rem<1){g.strokeStyle='#000';g.lineWidth=1;g.stroke();}}}
   for(const p of TOWNS()){g.fillStyle='#f0a24a';g.fillRect(p.x*k-4,p.z*k-4,8,8);}miniNames(g,S,k,w);
   g.setLineDash([3,3]);g.strokeStyle='rgba(255,230,140,.8)';g.lineWidth=1;for(const s of MAP.sites){const st=SITEST[s.id];if(st&&st.rum&&!st.f){const R=rng(s.id+3);g.beginPath();g.arc((s.x+(R()-0.5)*600)*k,(s.z+(R()-0.5)*600)*k,5,0,7);g.stroke();}}g.setLineDash([]);
-  for(const j of JOBST.active){if(j.to){const c=cityByName(j.to);g.strokeStyle='#7aff8a';g.lineWidth=1.5;g.beginPath();g.arc(c.x*k,c.z*k,7,0,7);g.stroke();}if(j.type==='survey'&&!j.done){const s=MAP.sites[j.site];g.strokeStyle='#ffe08a';g.lineWidth=1.5;g.beginPath();g.arc(s.x*k,s.z*k,5,0,7);g.stroke();g.beginPath();g.moveTo(s.x*k-3,s.z*k);g.lineTo(s.x*k+3,s.z*k);g.moveTo(s.x*k,s.z*k-3);g.lineTo(s.x*k,s.z*k+3);g.stroke();}}
+  for(const j of JOBST.active){if(j.to){const c=cityByName(j.to);g.strokeStyle='#7aff8a';g.lineWidth=1.5;g.beginPath();g.arc(c.x*k,c.z*k,7,0,7);g.stroke();}if((j.type==='survey'||j.type==='hunt')&&!j.done){const s=j.type==='hunt'?j:MAP.sites[j.site];g.strokeStyle='#ffe08a';g.lineWidth=1.5;g.beginPath();g.arc(s.x*k,s.z*k,5,0,7);g.stroke();g.beginPath();g.moveTo(s.x*k-3,s.z*k);g.lineTo(s.x*k+3,s.z*k);g.moveTo(s.x*k,s.z*k-3);g.lineTo(s.x*k,s.z*k+3);g.stroke();}}
   const [fx,fz]=fwdW();const x=VEH.x*k,z=VEH.z*k;g.fillStyle='#7aff8a';g.beginPath();g.moveTo(x+fx*8,z+fz*8);g.lineTo(x-fx*5-fz*4,z-fz*5+fx*4);g.lineTo(x-fx*5+fz*4,z-fz*5-fx*4);g.fill();}
 function radarRange(){let r=0;for(const o of items){if(o.t==='radar')r=Math.max(r,900);else if(o.t==='mast'||o.t==='shipmast'||o.t==='bridgetower')r=Math.max(r,500);}return r;}
 function siteTick(hours,dt){jobTick();RADAR.t-=dt;if(RADAR.t<=0){RADAR.t=1;RADAR.r=radarRange();const se=jobE('scout');RADAR.r=RADAR.r?RADAR.r*(1+0.35*se):250*se;}
@@ -980,7 +980,7 @@ function siteHud(){const s=SITE.cur;if(!s)return'';const st=siteSt(s);const u=RE
 const BIGMAP={G:256,H:null,B:null,img:null,busy:false,o:{pic:1,col:1,cont:1,block:1,road:1,site:1},ft:false,open:false};
 // 地図の絵：ゲームの土地と街を真上から写した物（作者の指示 2026-12-24「最新の土地にマップを更新」。地形・街・道を変えたら voxel-tools/map_bake で写し直す）。st：0＝まだ・1＝読んでいる・2＝ある・3＝読めない（高さの色の地図で代わりにする）
 const MAPPIC={img:null,st:0,cb:[]};
-function mapPic(done){const P=MAPPIC;if(P.st>1){done();return;}P.cb.push(done);if(P.st)return;P.st=1;const i=new Image(),e=k=>()=>{P.st=k;const L=P.cb;P.cb=[];for(const f of L)f();};i.onload=()=>{P.img=i;e(2)();};i.onerror=e(3);i.src='img/map/land.webp?20261227zs';}
+function mapPic(done){const P=MAPPIC;if(P.st>1){done();return;}P.cb.push(done);if(P.st)return;P.st=1;const i=new Image(),e=k=>()=>{P.st=k;const L=P.cb;P.cb=[];for(const f of L)f();};i.onload=()=>{P.img=i;e(2)();};i.onerror=e(3);i.src='img/map/land.webp?20261227zzd';}
 const HAMNM={fort:'壁の町',oasis:'泉の町',rock:'岩山の町',babel:'段の塔',rings:'ルディナ',maze:'迷路の都市',mech:'砲の丸い要塞',rift:'裂け目の都市',gorge:'谷の都市',spire:'青い塔'}; // 絵の街の仮の呼び名（形から。名前は作者が決める）
 try{const s=JSON.parse(localStorage.getItem('crawlerBigMap')||'{}');if(s.o)Object.assign(BIGMAP.o,s.o);if(BIGMAP.o.pic)BIGMAP.o.col=0;BIGMAP.ft=!!s.ft;}catch(e){}
 function bmSave(){try{localStorage.setItem('crawlerBigMap',JSON.stringify({o:BIGMAP.o,ft:BIGMAP.ft}));}catch(e){}}
