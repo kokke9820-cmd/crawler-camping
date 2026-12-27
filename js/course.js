@@ -87,8 +87,8 @@ function tcGo(k){const P=TC.path||(TC.path=tcPath(90)),n=P.length;let f=-1;for(l
 function tcHeal(){CFG.dmg={z:{},c:{}};VEH.tip=null;VEH.stuck=null;try{save();}catch(e){}CB.ver=(CB.ver||0)+1;toast('車両が、すっかり直りました');}
 function tcPanel(){if(typeof trUi==='function')trUi();}
 // 試験の前の、車両のいた所と傷み。やめたら戻す（試験の間は、いる所を保存しない）
-function tcKeep(){TC.P={x:VEH.x,z:VEH.z,h:VEH.h,y:VEH.y,tip:VEH.tip,dmg:JSON.stringify(CFG.dmg||null)};}
-function tcBack(){const p=TC.P;if(!p)return;TC.P=null;Object.assign(VEH,{x:p.x,z:p.z,h:p.h,y:p.y,v:0,tip:p.tip,stuck:null});if(JSON.stringify(CFG.dmg||null)!==p.dmg){CFG.dmg=JSON.parse(p.dmg);CB.ver=(CB.ver||0)+1;try{save();}catch(e){}}}
+function tcKeep(){if(!TC.P)TC.P={x:VEH.x,z:VEH.z,h:VEH.h,y:VEH.y,tip:VEH.tip,dmg:JSON.stringify(CFG.dmg||null)};}
+function tcBack(){const p=TC.P;if(!p)return;TC.P=null;Object.assign(VEH,{x:p.x,z:p.z,h:p.h,y:p.y,v:0,tip:p.tip,stuck:null});if(JSON.stringify(CFG.dmg||null)!==p.dmg){const d=JSON.parse(p.dmg);if(d)CFG.dmg=d;else delete CFG.dmg;CB.ver=(CB.ver||0)+1;try{save();}catch(e){}}}
 {const _w=saveWorld;saveWorld=function(){if(TC.P)return;return _w.apply(this,arguments);};}
-function tcStart(){if(!BUILDMODE)return;TC.kind='run';tcLoc();if(DRIVE.on){TC.on=false;stopDrive();}tcKeep();TC.path=null;tcGo('flat');startDrive();TC.on=true;tcAutoOn(false);TER.dirty=true;tcPanel();}
+function tcStart(){if(!BUILDMODE)return;TC.kind='run';tcLoc();if(DRIVE.on){/* 大空洞から戻るときなど、試験の中での入れ替え。組み立てやタイトルへは戻さない */TC.on=false;TRUN.busy=true;try{stopDrive();}finally{TRUN.busy=false;}}tcKeep();TC.path=null;tcGo('flat');startDrive();TC.on=true;tcAutoOn(false);TER.dirty=true;tcPanel();}
 function tcEnd(){tcBack();TC.on=false;TC.mv=null;tcPanel();const d=document.getElementById('dpad');if(d)d.style.display='';if(DRIVE.on)stopDrive();}

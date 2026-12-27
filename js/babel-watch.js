@@ -7,7 +7,7 @@
    ・二脚車両は壊れない（壊れる・失う仕組みは、敵の設定と一緒に決める）。車両の道をふさがない（近づくと、よける）
    ・弾は、荒野の基地の武器の台と同じやり方（js/base-wall.js の fwWith）で、車両の撃つ仕組みを使う
    ・護送は1台・1つの行き先まで。JOBST.esc＝{to 行き先, pay 払ったお金} に入り、保存される */
-const GWT={L:null,S:[],E:null,T:[],tr:null,near:1700,see:150,hold:75,lod:85,t:0};
+const GWT={L:null,S:[],E:null,T:[],tr:null,near:1700,see:150,hold:75,lod:60,t:0};
 const GWG=[/* 武器：[名札, 撃つ物（vehicle-late.js の WSTAT）, 付け根の横, 銃口までの長さ, 上下] */['R','w_twin',2.1,3.9,6.65],['L','gatling',-2.1,2.8,6.6]];
 const gwMk=(P,d,dir,v,k)=>({P,D:gwLen(P),d,dir,v0:v,k,x:0,y:0,z:0,h:0,ph:Math.random(),amp:0,ty:0,el:0,rc:0,v:0,st:GDJ.st,fy:[0,0],md:'walk',t:20+Math.random()*30,cd:[0,0]});
 function gwLen(P){const D=[0];for(let i=1;i<P.length;i++)D.push(D[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]));return D;}

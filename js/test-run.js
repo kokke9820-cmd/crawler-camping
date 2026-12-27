@@ -13,33 +13,34 @@ function trialBack(){ // やめる
 let trUi=()=>{};
 if(BUILDMODE)afterLoad(()=>{const $=id=>document.getElementById(id),mk=(t,id,h)=>{const e=document.createElement(t);e.id=id;e.innerHTML=h||'';document.body.append(e);return e;};
   const css=document.createElement('style');css.textContent=`#bCourse{white-space:nowrap}
-body.tst #top,body.tst #hudTop,body.tst #buildBadge,body.tst #minimap,body.tst #bmMapBtn,body.tst #lvbar,body.tst #viewbar{display:none!important}
+body.tst #top,body.tst #hudTop,body.tst #buildBadge,body.tst:not(.trd) #minimap,body.tst #bmMapBtn,body.tst #lvbar,body.tst #viewbar{display:none!important}
 .trb{position:fixed;z-index:6;box-sizing:border-box;min-width:96px;height:52px;padding:0 18px;border:2px solid rgba(255,240,214,.75);border-radius:10px;background:rgba(28,22,17,.88);color:#fff1d6;font:700 18px/1 inherit;font-family:inherit;white-space:nowrap;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none;display:none}
 .trb:active{background:#5a4630}.trb:focus-visible,#trMap:focus-visible{outline:3px solid #ffd24a}.trb.on{background:#ffb04a;border-color:#fff1d6;color:#2a1a08}
-body.trr .trb{display:block}#trEnd{left:max(12px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top))}#trFix{right:max(12px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom))}
+body.trr .trb,body.trd #trEnd{display:block}#trEnd{left:max(12px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top))}#trFix{right:max(12px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom))}
 #trAuto{height:62px;padding:0 14px 0 12px;align-items:center;gap:10px}body.trr #trAuto{display:flex}#trAuto svg{width:34px;height:34px;flex:none}
 #trMap{position:fixed;z-index:5;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));width:252px;display:none;-webkit-user-select:none;user-select:none}body.trr #trMap{display:block}
 #trMap canvas{display:block;width:100%;aspect-ratio:1;border:2px solid rgba(255,240,214,.75);border-radius:8px;box-sizing:border-box;cursor:pointer;touch-action:manipulation}
 #trInf{margin-top:6px;padding:7px 10px;border-radius:8px;background:rgba(28,22,17,.82);color:#fff1d6;font-size:14px;line-height:1.5;font-variant-numeric:tabular-nums}#trInf b{font-size:17px}#trInf .ng{color:#ff9a78}
-body.tst #hudCam,body.tst #hudSky{bottom:82px}
-body.short.tst #trMap{width:150px}body.short.tst #trInf{font-size:14px;padding:4px 8px}body.short.tst #hudCam,body.short.tst #hudSky{bottom:76px;right:180px}body.short.tst #hudSky{right:248px}body.short.tst #hudCam,body.short.tst #hudSky{bottom:14px}
-@media (max-width:560px){#trMap{width:190px}#trInf{padding:5px 8px}body.tst #hudCam,body.tst #hudSky{bottom:80px}#trAuto{padding:0 10px;font-size:16px}#trAuto svg{width:28px;height:28px}}`;document.head.append(css);
+body.trr #hudCam,body.trr #hudSky{bottom:82px}
+body.short.tst #trMap{width:150px}body.short.tst #trInf{font-size:14px;padding:4px 8px}body.short.trr #hudCam,body.short.trr #hudSky{bottom:14px;right:180px}body.short.trr #hudSky{right:248px}
+@media (max-width:560px){#trMap{width:190px}#trInf{padding:5px 8px}body.trr #hudCam,body.trr #hudSky{bottom:80px}#trAuto{padding:0 10px;font-size:16px}#trAuto svg{width:28px;height:28px}}`;document.head.append(css);
   const end=mk('button','trEnd','やめる'),fix=mk('button','trFix','直す'),au=mk('button','trAuto','<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="9" width="28" height="22" rx="10"/><path d="M15 4l6 5-6 5M25 26l-6 5 6 5" /></svg><span>自動運転</span>'),box=mk('div','trMap','<canvas role="img" aria-label="コースの地図。行きたい地面を押すと移ります"></canvas><div id="trInf"></div>');
   for(const b of[end,fix,au]){b.className='trb';b.type='button';}
   end.onclick=()=>tcEnd();fix.onclick=()=>tcHeal();au.onclick=()=>{tcAutoOn(TC.mv!=='auto');trUi();};
   /* ---- 地図 ---- 下絵は、実際の地面の色と起伏から1回だけ描く */
   const cv=box.querySelector('canvas'),g=cv.getContext('2d'),inf=box.querySelector('#trInf'),N=400;let base=null;
   const mkBase=()=>{base=document.createElement('canvas');base.width=base.height=N;const c=base.getContext('2d'),D=c.createImageData(N,N),s=TC.LEN/N;for(let j=0;j<N;j++)for(let i=0;i<N;i++){const u=(i+.5)*s,v=(j+.5)*s,h=tcH(u,v),dx=h-tcH(u-2,v),dz=h-tcH(u,v-2),l=clamp(1+(dx+dz)*.28,.55,1.4),q=tcCol(u,v,1),o=(j*N+i)*4;for(let k=0;k<3;k++)D.data[o+k]=q[k]*255*l;D.data[o+3]=255;}c.putImageData(D,0,0);c.fillStyle='#4a3a30';for(const r of TC.rk){c.beginPath();c.arc(r.u/s,r.v/s,Math.max(1.5,r.r/s),0,7);c.fill();}};
-  let hit=null;
+  // まん中の空きますは、クラーゾの大空洞の入口（js/deep-play.js）
+  let hit=null;const TZ=Object.assign({mid:{n:'大空洞',c:[1,1]}},TCZ);
   function map(){if(!base)mkBase();const w=Math.round(cv.clientWidth*Math.min(2,devicePixelRatio||1));if(!w)return;if(cv.width!==w)cv.width=cv.height=w;const k=w/cv.clientWidth,G=w/3,u=VEH.x-TC.loc.x0,v=VEH.z-TC.loc.z0,me=tcZone(u,v);g.drawImage(base,0,0,w,w);g.textAlign='center';g.textBaseline='middle';
     g.strokeStyle='rgba(40,26,16,.55)';g.lineWidth=1.5*k;for(let i=1;i<3;i++){g.beginPath();g.moveTo(G*i,0);g.lineTo(G*i,w);g.moveTo(0,G*i);g.lineTo(w,G*i);g.stroke();}
-    const big=cv.clientWidth>220;for(const id in TCZ){const z=TCZ[id],x=(z.c[0]+.5)*G,y=(z.c[1]+.5)*G,on=id===me,L_=z.s&&cv.clientWidth>170?[z.n,z.s]:[z.n],f=big?16:14,lh=f*1.25*k;g.font=`700 ${f*k}px ${getComputedStyle(document.body).fontFamily}`;const tw=Math.max(...L_.map(t=>g.measureText(t).width))+12*k,th=lh*L_.length+6*k;
+    const big=cv.clientWidth>220;for(const id in TZ){const z=TZ[id],x=(z.c[0]+.5)*G,y=(z.c[1]+.5)*G,on=id===me,L_=z.s&&cv.clientWidth>170?[z.n,z.s]:[z.n],f=big?16:14,lh=f*1.25*k;g.font=`700 ${f*k}px ${getComputedStyle(document.body).fontFamily}`;const tw=Math.max(...L_.map(t=>g.measureText(t).width))+12*k,th=lh*L_.length+6*k;
       if(hit===id){g.fillStyle='rgba(255,176,74,.6)';g.fillRect(z.c[0]*G,z.c[1]*G,G,G);}g.fillStyle=on?'#1a120c':'rgba(255,244,224,.86)';g.beginPath();g.roundRect(x-tw/2,y-th/2,tw,th,5*k);g.fill();g.fillStyle=on?'#ffd28a':'#2a1a10';L_.forEach((t,i)=>g.fillText(t,x,y+(i-(L_.length-1)/2)*lh));}
     const s=w/TC.LEN,h=VEH.h+(FRONT>0?0:Math.PI);g.save();g.translate(u*s,v*s);g.rotate(h);g.beginPath();g.moveTo(11*k,0);g.lineTo(-8*k,8*k);g.lineTo(-4*k,0);g.lineTo(-8*k,-8*k);g.closePath();g.fillStyle='#ff7a1e';g.strokeStyle='#fff6e4';g.lineWidth=2.4*k;g.stroke();g.fill();g.restore();
     const m=VEH._mv;if(m){const s=`坂 <b class="${Math.abs(m.d)>m.climb?'ng':''}">${Math.abs(Math.round(m.d))}°</b>（登れるのは${Math.round(m.climb)}°まで）<br>出せる速さ <b>${Math.round(m.v)}</b> km/h`;if(inf._s!==s){inf._s=s;inf.innerHTML=s;}}}
-  cv.addEventListener('pointerup',e=>{e.preventDefault();const r=cv.getBoundingClientRect(),z=tcZone((e.clientX-r.left)/r.width*TC.LEN,(e.clientY-r.top)/r.height*TC.LEN);if(!TCZ[z])return;const a=TC.mv==='auto';tcGo(z);if(a)tcAutoOn(true);hit=z;map();setTimeout(()=>{hit=null;},300);});
+  cv.addEventListener('pointerup',e=>{e.preventDefault();const r=cv.getBoundingClientRect(),z=tcZone((e.clientX-r.left)/r.width*TC.LEN,(e.clientY-r.top)/r.height*TC.LEN);if(z==='mid')return void dpEnter();if(!TCZ[z])return;const a=TC.mv==='auto';tcGo(z);if(a)tcAutoOn(true);hit=z;map();setTimeout(()=>{hit=null;},300);});
   const place=()=>{const r=$('dpad').getBoundingClientRect();if(!r.width)return;const x=r.right+14,w=au.offsetWidth;let l=x,b=innerHeight-r.bottom+46;if(x+w>innerWidth-(innerWidth<560?100:12)){l=Math.min(r.left,innerWidth-w-12);b=innerHeight-r.top+12;}au.style.left=Math.max(12,l)+'px';au.style.bottom=b+'px';};
-  trUi=function(){const on=TC.on&&TC.kind==='run';document.body.classList.toggle('trr',on);ui();if(!on)return;au.classList.toggle('on',TC.mv==='auto');au.setAttribute('aria-pressed',TC.mv==='auto');place();map();};
+  trUi=function(){const on=TC.on&&TC.kind==='run';document.body.classList.toggle('trr',on);document.body.classList.toggle('trd',TC.on&&TC.kind==='deep');ui();if(!on)return;au.classList.toggle('on',TC.mv==='auto');au.setAttribute('aria-pressed',TC.mv==='auto');place();map();};
   setInterval(()=>{if(TC.on&&TC.kind==='run'&&!document.hidden){place();map();}},120);
   /* ---- 組み立て画面の入口 ---- */
   const b=$('bCourse'),pop=mk('div','trPick','<button type="button" data-t="run">走行試験</button><button type="button" data-t="fight">戦闘試験</button>');

@@ -43,7 +43,7 @@ body.arr #trMap,body.arr #dpad,body.arr #hudCam,body.arr #hudSky,body.arr #spdL,
   const book=()=>{const car={},atk={},calm={};for(const g of garageList())car['g:'+g.name]={name:g.name,img:g.img,src:{data:g.data,name:g.name}};
     {const n=CFG.name||'';let d=null;try{d=TRUN.title?null:snapshot();}catch(e){}if(d&&!TRUN.title){car.now={name:'いま作っている車両',img:B&&B.car.now&&B.car.now.img||null,src:{data:d,name:'いま作っている車両'}};}}
     for(const [k,v] of Object.entries(SAMPLEV))car['s:'+k]={name:v.n,img:`img/arena/${k}.jpg`,src:CRK[k]?{data:CRD[k],name:v.n,cr:k}:{sample:k,name:v.n}};
-    for(const [k,K] of Object.entries(WLDK))(K.atk||K.rage&&K.zn?atk:calm)['w:'+k]={name:K.n,img:`img/wild/t_${k.replace(/_[mc]$/,"")}.jpg`,wl:k};return{car,atk,calm};};
+    for(const [k,K] of Object.entries(WLDK))if(!K.deep)(K.atk||K.rage&&K.zn?atk:calm)['w:'+k]={name:K.n,img:`img/wild/t_${k.replace(/_[mc]$/,"")}.jpg`,wl:k};return{car,atk,calm};};
   const item=k=>B.car[k]||B.atk[k]||B.calm[k],isCar=k=>!!B.car[k],cnt=c=>S.reduce((a,s)=>a+Object.entries(s).reduce((b,[k,n])=>b+(isCar(k)===c?n:0),0),0);
   const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify({S:S.map(s=>Object.fromEntries(Object.entries(s).filter(([k])=>k!=='now')))}));}catch(e){}};
   const load=()=>{S=[{},{},{}];try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o&&o.S)for(let f=0;f<3;f++)for(const k in o.S[f])if(item(k)&&(f||!isCar(k)))S[f][k]=Math.min(30,o.S[f][k]|0);}catch(e){}for(let f=0;f<3;f++)for(const k in S[f])if(!item(k)||!S[f][k])delete S[f][k];};

@@ -42,7 +42,7 @@ function legGeom(){const c=legCfg(),T=LEGT[c.t],f=LEGSZ[c.sz]/2.3,D=Math.PI/180;
   const fh=T.foot==='wheel'?0.62*f:T.foot==='pad'?0.22*f:0.14*f;
   // 車体の下に付けるとき：付け根を車体の縁から少し内側に入れ、太ももが車体の底に当たらない分だけ首を下げる
   const under=c.at==='under',pts=legPts(c,f),ins=under?Math.max(0,...pts.map(q=>q.ins)):0,tmax=Math.max(0,...pts.map(q=>q.t||0));
-  const drop=under?Math.max(1.0*f,ins*Math.tan(Math.min(a0+(22+tmax)*D,78*D))+w[0]*0.62):0;
+  const drop=under?T.gd?1.0*f/* 警備の二脚は、胴の下の腰が専用の形で、太ももが当たらない */:Math.max(1.0*f,ins*Math.tan(Math.min(a0+(22+tmax)*D,78*D))+w[0]*0.62):0;
   // 付け根の高さ rh・付け根の長さ rl・胴体との距離 ro（作者の希望 2026-12-16）。付け根を上げたぶん車体は低くなる
   return{c,T,f,len,w,footY,reach,fh,hip:-footY+fh-c.rh,rh:c.rh,rl:c.rl,ro:c.ro,out:0.38*f,under,ins,drop,pts};}
 // 脚の付け根の一覧。自由配置（c.P：真上の図で選んだマス）か、本数から決める標準の配置

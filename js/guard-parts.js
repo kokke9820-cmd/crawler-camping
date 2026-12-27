@@ -11,6 +11,8 @@ function gpMap(P,m,d){return P.map(p=>{const q=partOf(p.faces.map(f=>{const v=f.
 /* ---- 貼る部品 ---- 向き：t＝下の面を付ける、f＝後ろの面を付ける、r＝前の面を付ける、s＝横の面を付ける（右側の形。左は左右を返す） */
 const GPDN={hull:['二脚の警備車の胴','t'],front:['二脚の警備車の前の装甲とのぞき窓','f'],hip:['二脚の警備車の腰','t'],side:['厚い鋲の装甲板','s'],eng:['機関の箱と2本の排気管','r'],eye:['探照灯と望遠の見張り台','t'],ant:['長い2本のアンテナ','t'],
   smoke:['三連の発煙筒','s'],can:['燃料の缶2つ','s'],roll:['丸めた布','t'],gunr:['二脚の右腕の機関砲','s'],gunl:['二脚の左腕の6本銃身','s'],mis:['8連のミサイルの箱','s']},GPDM=new Map(),GPARC=.45;
+// 部品の大きさの枠（最初に公開した形の寸法）。形を作り込んでも枠は変えない：前に置いた部品と、保存した車両の位置と比率がずれないように。細部が少しはみ出すのはよい
+const GPBX={"hull":[[-1.937,-1.55,-0.28],[2.314,1.55,3.146]],"front":[[-1.36,0.166,1.391],[1.36,2.42,2.478]],"hip":[[-1.116,-1,-1.411],[1.136,1,0.18]],"side":[[-1.62,0.3,1.488],[1.5,2.5,1.645]],"eng":[[-1.144,0.55,1.75],[1.144,3.332,2.692]],"eye":[[0.01,-1.135,2.6],[0.855,-0.1,3.85]],"ant":[[-1.914,-1.376,2.6],[-1.56,-1.035,5.703]],"smoke":[[1.15,2.42,1.22],[1.895,2.949,1.653]],"can":[[-2.2,1.42,1.14],[-1.76,1.96,1.42]],"roll":[[-2.075,-0.95,2.565],[-1.645,0.95,2.995]],"gunr":[[-1.042,0.8,1.5],[3.955,2.45,2.731]],"gunl":[[-0.845,0.93,1.5],[2.775,2.45,2.711]],"mis":[[-1.046,2.15,1.88],[0.98,3.349,2.818]]};
 let GPSRC=null;
 // 元の形を1度だけ組み、名札で分ける。座標は胴の回る所が原点（x＝前、y＝上、z＝右）
 function gpSrc(){if(GPSRC)return GPSRC;const S={},add=(k,p)=>(S[k]=S[k]||[]).push(p),L0=GDLITE;GDLITE=0;try{for(const p of gdBody()){const t=p.gt;if(/-1$/.test(t))continue;add(t.replace(/1$/,''),p);}for(const p of gdHip())add('hip',p);
@@ -20,8 +22,7 @@ function gpSrc(){if(GPSRC)return GPSRC;const S={},add=(k,p)=>(S[k]=S[k]||[]).pus
 const GPDG={gunr:{p:[.15,1.85,2.26],m:[3.95,1.85,2.26]},gunl:{p:[.15,1.79,2.26],m:[2.78,1.79,2.26]},mis:{p:[-.05,2.7,2.32],m:[.95,2.9,2.32]}};
 const gpHex=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)),gpLum=c=>c[0]*.3+c[1]*.59+c[2]*.11,gpNear=(a,b)=>{const s=a[0]+a[1]+a[2]||1,t=b[0]+b[1]+b[2]||1;return Math.abs(a[0]/s-b[0]/t)+Math.abs(a[1]/s-b[1]/t)+Math.abs(a[2]/s-b[2]/t)<.025;};
 // 0〜1の割合の面。砂色の装甲は塗れる面、緑の板も塗ったときは一緒に色が変わる（c0＝塗らないときの色）
-function gpMesh(k,painted){const key=k+(painted?1:0);let m=GPDM.get(key);if(m)return m;const P=gpSrc()[k],o=GPDN[k][1],Q=o==='t'?p=>[p[0],-p[2],p[1]]:o==='f'?p=>[-p[2],p[1],p[0]]:o==='r'?p=>[p[2],p[1],-p[0]]:p=>[p[0],p[1],p[2]],lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9];
-  for(const p of P)for(const f of p.faces)for(const w of f.v){const q=Q(w);for(let i=0;i<3;i++){lo[i]=Math.min(lo[i],q[i]);hi[i]=Math.max(hi[i],q[i]);}}
+function gpMesh(k,painted){const key=k+(painted?1:0);let m=GPDM.get(key);if(m)return m;const P=gpSrc()[k],o=GPDN[k][1],Q=o==='t'?p=>[p[0],-p[2],p[1]]:o==='f'?p=>[-p[2],p[1],p[0]]:o==='r'?p=>[p[2],p[1],-p[0]]:p=>[p[0],p[1],p[2]],[lo,hi]=GPBX[k];
   const d=lo.map((l,i)=>hi[i]-l),U=p=>Q(p).map((c,i)=>(c-lo[i])/d[i]),F=[],A=gpHex(GDC.A),B=gpHex(GDC.B),lA=gpLum(A);
   P.forEach((p,pi)=>{for(const f of p.faces){const g={q:f.v.map(U),r:U(f.fc.map((c,i)=>c-f.n[i]*.02)),pi},em=p.em||f.em;if(!em&&gpNear(f.c,A))g.k=clamp(gpLum(f.c)/lA,.15,1.7);else if(!em&&painted&&gpNear(f.c,B))g.k=clamp(gpLum(f.c)/lA*1.02,.15,1.7);else{g.c=f.c;g.fx=1;if(em)g.ek=1;}if(p.sm)g.sm=1;if(p.gw)g.gw=1;F.push(g);}});
   const G=GPDG[k];if(G)F.guns=[{p:U(G.p),m:U(G.m)}];m={F,d:d.map(r3),lo,hi};GPDM.set(key,m);return m;}

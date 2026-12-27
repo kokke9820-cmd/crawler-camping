@@ -175,7 +175,7 @@ const MUDI=SURF.push({name:'泥地',spd:0.35,col:[96,72,50]})-1;
 // 自動の操作が「その場で向きを変える」を選んだとき、タイヤの車両は前へ（相手が近ければ後ろへ）動きながら向きを変える
 const tcNoPiv=a=>{if(a[0]||Math.abs(a[1])<.5||mvPivot())return a;const O=CB.opp;return O&&Math.hypot(O.x-VEH.x,O.z-VEH.z)<L+9?[-1,-a[1]]:[1,a[1]];};
 {const _i=driveInput;driveInput=function(){if(!TC.on)return _i();if(CITYUI.open)return[0,0];const m=_i();if(m[0]||m[1]){if(TC.mv){tcAutoOn(false);tcPanel();}return m;}/* 自分で動かしたら、自動運転は切れる */return TC.mv==='auto'?tcNoPiv(tcAuto()):m;};}
-{const _d=driveStep;driveStep=function(dt,last){_d(dt,last);if(!TC.on||!TC.loc)return;const L0=TC.loc,m=TC.E-3,x=clamp(VEH.x,L0.x0+m,L0.x0+TC.LEN-m),z=clamp(VEH.z,L0.z0+m,L0.z0+TC.WID-m);if(x!==VEH.x||z!==VEH.z){VEH.x=x;VEH.z=z;VEH.v*=.9;}tcAutoStuck(dt);};}
+{const _d=driveStep;driveStep=function(dt,last){_d(dt,last);if(!TC.on||!TC.loc||TC.kind==='deep')return;const L0=TC.loc,m=TC.E-3,x=clamp(VEH.x,L0.x0+m,L0.x0+TC.LEN-m),z=clamp(VEH.z,L0.z0+m,L0.z0+TC.WID-m);if(x!==VEH.x||z!==VEH.z){VEH.x=x;VEH.z=z;VEH.v*=.9;}tcAutoStuck(dt);};}
 {const _s=stopDrive;stopDrive=function(){const was=TC.on;if(was)tcBack();TC.on=false;TC.mv=null;tcPanel();const d=document.getElementById('dpad');if(d)d.style.display='';_s();if(was)TER.dirty=true;};}
 /* ==== 火器管制とダメージ（製造面の更新リストの5つ目 2026-12-18。作者が 1A・2C・3C・4C・5は全部 を選択） ====
    1A 自動で撃つ：席も人もなしで、射程の中の相手を武装が自分で狙って撃つ（作者の指示 2026-12-25）。火器管制席は1つで2門まで受け持ち、遠くの命中率を保つ。こちらは「撃つ／止める」と「狙う所」を選ぶ。
@@ -2020,7 +2020,7 @@ function drawBiped(VM){const G=legGeom(),BM=bipMeshes(G),M=buildLegMeshes(),{T,l
       drawMesh(BM.tside,W1,po);}
     // 油圧の筒：付け根の前から、すねの真ん中へ
     if(lm){const a=w[0]*kz('thigh'),b=w[1]*kz('thigh2'),e=w[1]*kz('shin');lgRam(M,lqP('thigh',lgPt(W0,[len[0]*.42,-a*.62,-a*.3])),lqP('thigh2',lgPt(Wm,[lm*.72,-b*.46,-b*.3])));lgRam(M,lqP('thigh2',lgPt(Wm,[lm*.2,b*.4,-b*.36])),lqP('shin',lgPt(W1,[len[1]*.3,e*.5,-e*.56])));}
-    else{const a=w[0]*kz('thigh'),e=w[1]*kz('shin');lgRam(M,lqP('thigh',lgPt(W0,[-w[0]*.2,a*.85,-a*.75])),lqP('shin',lgPt(W1,[len[1]*.45,e*.6,-e*.6])));}
+    else if(!T.gd){/* 警備の二脚は、油圧が脚の形の中にある */const a=w[0]*kz('thigh'),e=w[1]*kz('shin');lgRam(M,lqP('thigh',lgPt(W0,[-w[0]*.2,a*.85,-a*.75])),lqP('shin',lgPt(W1,[len[1]*.45,e*.6,-e*.6])));}
   }}
 {const _d=drawLegs;drawLegs=function(VM){if(bipT())return drawBiped(VM);return _d(VM);};}
 // 脚の形の並びに「二足」の見出し、本数に「2本」
