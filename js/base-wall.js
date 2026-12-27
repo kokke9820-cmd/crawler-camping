@@ -126,10 +126,13 @@ function fwMan(b){const S=b.A.filter(s=>fwGun(s)&&s.p>=1),L=S.map(s=>[s,fwFoe(s)
  for(const[s]of L.sort((x,y)=>Math.hypot(x[0].x-x[1].x,x[0].z-x[1].z)-Math.hypot(y[0].x-y[1].x,y[0].z-y[1].z))){if(BSP.P.some(p=>p.gs===s))continue;const F=BSP.P.filter(p=>!p.gs&&!p.go&&!p.car&&!bsOff(p.c)).sort((x,y)=>(oaCan(x.c)?1:0)-(oaCan(y.c)?1:0)||Math.hypot(x.x-s.x,x.z-s.z)-Math.hypot(y.x-s.x,y.z-s.z))[0];if(!F)break;F.gs=s;F.in=false;}}
 /* ---- 壁の上 ---- つながった壁の歩廊を1本の道 r にする。P＝点 [x,y,z,壁]、D＝始まりからの長さ、L＝掛かっているはしご */
 const FWR=new WeakMap();
-function fwRuns(b){const t=performance.now();let o=FWR.get(b);if(o&&t-o.t<500&&o.A===b.A)return o.R;const R=[],H=b.A.filter(s=>fwLad(s)&&s.p>=1);if(H.length)for(const C of fwChains(b.A.filter(s=>fwIs(s)&&!fwGate(s)&&s.p>=.98))){let r=null;const end=()=>{if(r&&r.L.length)R.push(r);r=null;};
-  for(const{s,f}of C){const q=fwSeat(s),w=fwWalk(fwT(s.b)),zc=(FWW.z0+FWW.z1)/2,pt=u=>{const[x,z]=bsAt(s,u,zc);return[x,q.y+q.g*u+w,z,s];},a=pt(-f*s.l/2),e=pt(f*s.l/2);if(r&&Math.abs(r.P[r.P.length-1][1]-a[1])>1.2)end();if(!r)r={P:[],D:[],L:[],loop:false};for(const p of[a,e]){const l=r.P[r.P.length-1];r.D.push(l?r.D[r.D.length-1]+Math.hypot(p[0]-l[0],p[2]-l[2]):0);r.P.push(p);}
-   for(const h of H){const g=fwLadAt(h,b.A);if(g&&g.h===s)r.L.push({s:h,Y:g.Y,g:g.g,d:r.D[r.D.length-1]-s.l/2+f*((h.x-s.x)*Math.cos(s.a)+(h.z-s.z)*Math.sin(s.a))});}}
-  if(r&&C.loop&&r.P.length===C.length*2)r.loop=true;end();}
+function fwRuns(b){const t=performance.now();let o=FWR.get(b);if(o&&t-o.t<500&&o.A===b.A)return o.R;const R=[],H=b.A.filter(s=>fwLad(s)&&s.p>=1);if(H.length)for(const C of fwChains(b.A.filter(s=>fwIs(s)&&!fwGate(s)&&s.p>=.98))){let r=null;
+  // 壁どうしは少し重なっているので、となりとの継ぎ目を1点にそろえる（そろえないと、道が折り返して人が進めなくなる）。角は、歩廊のまん中の線が交わる所
+  const join=(A,B)=>{const e=A.e,a=B.a,ux=Math.cos(A.s.a),uz=Math.sin(A.s.a),vx=Math.cos(B.s.a),vz=Math.sin(B.s.a),k=ux*vz-uz*vx;let x=(e[0]+a[0])/2,z=(e[2]+a[2])/2;if(Math.abs(k)>.1){const u=((a[0]-e[0])*vz-(a[2]-e[2])*vx)/k;if(Math.abs(u)<2.5){x=e[0]+ux*u;z=e[2]+uz*u;}}e[0]=a[0]=x;e[2]=a[2]=z;};
+  const end=()=>{if(r&&r.L.length){const S=r.S;for(let i=1;i<S.length;i++)join(S[i-1],S[i]);if(r.loop)join(S[S.length-1],S[0]);for(const o of S)for(const p of[o.a,o.e]){const l=r.P[r.P.length-1];r.D.push(l?r.D[r.D.length-1]+Math.hypot(p[0]-l[0],p[2]-l[2]):0);r.P.push(p);}for(const l of r.L)l.d=fwBy(r,l.s.x,l.s.z)[0];R.push(r);}r=null;};
+  for(const{s,f}of C){const q=fwSeat(s),w=fwWalk(fwT(s.b)),zc=(FWW.z0+FWW.z1)/2,pt=u=>{const[x,z]=bsAt(s,u,zc);return[x,q.y+q.g*u+w,z,s];},a=pt(-f*s.l/2),e=pt(f*s.l/2);if(r&&Math.abs(r.S[r.S.length-1].e[1]-a[1])>1.2)end();if(!r)r={P:[],D:[],L:[],S:[],loop:false};r.S.push({s,a,e});
+   for(const h of H){const g=fwLadAt(h,b.A);if(g&&g.h===s)r.L.push({s:h,Y:g.Y,g:g.g,d:0});}}
+  if(r&&C.loop&&r.S.length===C.length)r.loop=true;end();}
  FWR.set(b,{t,A:b.A,R});return R;}
 const fwOn=(r,d)=>{const n=r.D.length;let i=1;while(i<n-1&&r.D[i]<d)i++;const a=r.P[i-1],c=r.P[i],l=r.D[i]-r.D[i-1],u=l?clamp((d-r.D[i-1])/l,0,1):1;return[a[0]+(c[0]-a[0])*u,a[1]+(c[1]-a[1])*u,a[2]+(c[2]-a[2])*u,c[3]];};
 // (x,z) にいちばん近い所 → [道のり, 離れ]
