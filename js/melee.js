@@ -6,7 +6,7 @@
    ・腕は1本ずつ壊れ、壊れた腕は垂れて動かない。相手がいないときは、前と同じ動き
    数字（d 威力・p 貫く力 mm・cd 次までの秒）は全部仮。腕の大きさで変わる */
 const MLK={claw:{d:16,p:90,cd:.7},hookarm:{d:14,p:80,cd:.6},hand5:{d:12,p:55,cd:.5},fist:{d:22,p:60,cd:.8},sword:{d:20,p:70,cd:.6},saw:{d:18,p:75,cd:.7},drill:{d:14,p:130,cd:.9},talon:{d:28,p:125,cd:.8},pile:{d:34,p:230,cd:2.2},pilel:{d:40,p:270,cd:2.8}};
-const MLQ=['a','t','b','e'],ML={ver:-1,opp:null,A:[],rn:{}};
+const MLQ=['a','t','b','e'],ML={ver:-1,opp:null,A:[]};
 const mlSc=p=>ARMSZF[p.sz]*(p.k==='claw'?p.csz||1:1),mlHit=p=>{const K=MLK[p.k],s=mlSc(p);return{d:K.d*(.5+.5*s),p:K.p*(.7+.2*s)};};
 const mlY=()=>effClear()+(FY-effClear())*.78;
 // 近接の腕も、壊れる部品として数える
@@ -31,13 +31,13 @@ function mlStrike(o,O,OS,MS){const t=mlTip(o,o.X),l=cbToL(OS,cbToW(MS,t)),m=.5+.
   const P=cbToW(OS,pl),W_=mlHit(o.p);cbResolve({w:{name:ARMK[o.p.k].n},W:{k:'claw',d:W_.d,p:W_.p},mine:true,from:cbMe(),to:O},{pl,ax,dl,p:P,TS:OS});
   try{const N=SND.N;if(N){sndFx('hatch',N.eng,.9,.7,0);sndFx('cannon',N.eng,.25,1.6,0,900);}}catch(e){}
   for(let i=0;i<6;i++)CB.fx.push({x:P[0]+cbRnd(-.5,.5),y:P[1]+cbRnd(-.4,.5),z:P[2]+cbRnd(-.5,.5),r:.1,gr:.3,col:[1,.8,.4],a:1,life:.3,max:.3,vy:cbRnd(-1,3),add:1});return true;}
-function mlSync(){const O=CB.opp;if(ML.opp===O&&ML.ver===CB.ver)return;ML.opp=O;ML.ver=CB.ver;ML.A=[];ML.rn={};if(!O)return;
+function mlSync(){const O=CB.opp;if(ML.opp===O&&ML.ver===CB.ver)return;ML.opp=O;ML.ver=CB.ver;ML.A=[];ARMRN={};if(!O)return;
   armCfg().P.forEach((p,n)=>{if(!MLK[p.k])return;const q=armPose(p);if(!q)return;const M=armMeshes(p);
     ML.A.push({n,p,q,M,st:'idle',t:0,cd:.3+Math.random()*.5,X:null,G:null,sp:6,reach:p.o+.42*M.f+M.nl+M.len[0]+M.len[1]+(M.tip||M.f*2)*(p.k==='claw'?p.csz||1:1)});});}
 const mlRest=p=>({a:p.a,t:p.t,b:p.b,e:p.e,w:p.w,jw:15});
 function mlStep(dt){mlSync();const O=CB.opp;if(!O||!ML.A.length||dt<=0)return;const me=cbMe();if(!me)return;const MD=cbD(CFG.dmg||(CFG.dmg={z:{},c:{}})),OS={x:O.x,y:O.y,z:O.z,h:O.h},MS=cbMeS();
   const live=!cbWreck(me,MD)&&!cbWreck(O,O.dmg)&&!VEH.tip;let solved=false;
-  for(const o of ML.A){o.t-=dt;o.cd-=dt;if(o.X&&o.st!=='idle'&&o.st!=='broken')ML.rn[o.n]=(ML.rn[o.n]||0)+dt;/* ドリルなどが回るのは、打つ間だけ */const c=me.comps.find(c=>c.arm===o.n),R=mlRest(o.p);
+  for(const o of ML.A){o.t-=dt;o.cd-=dt;if(o.X&&o.st!=='idle'&&o.st!=='broken')ARMRN[o.n]=(ARMRN[o.n]||0)+dt*3;/* ドリルなどが回るのは、打つ間だけ */const c=me.comps.find(c=>c.arm===o.n),R=mlRest(o.p);
     if(c&&cbBroken(MD,c)||cbWreck(me,MD)){o.st='broken';o.X=o.X||R;o.G=Object.assign({},R,{t:-52+(o.p.t<0?0:-10),e:0,w:4,jw:30});o.sp=4;}
     else if(o.st==='broken'){o.st='idle';o.G=R;o.sp=4;}
     if(o.st==='idle'&&live&&o.cd<=0&&!solved){const T=mlAim(o,O,OS,MS);if(T.d<o.reach+.6){solved=true;const S=mlSolveN(o,T.g);
@@ -46,9 +46,9 @@ function mlStep(dt){mlSync();const O=CB.opp;if(!O||!ML.A.length||dt<=0)return;co
     else if(o.st==='hit'){if(!o.hit&&live&&o.t<.17&&mlStrike(o,O,OS,MS)){o.hit=true;o.G.jw=0;o.t=Math.max(o.t,.12);}if(o.t<=0){o.st='rec';o.t=.45;o.G=R;o.sp=7;}}
     else if(o.st==='rec'&&o.t<=0){o.st='idle';o.cd=MLK[o.p.k].cd*(.8+Math.random()*.5);}
     if(o.X){const e=1-Math.exp(-dt*o.sp),G=o.G||R;for(const k in o.X)if(G[k]!=null)o.X[k]+=(G[k]-o.X[k])*e;if(o.st==='idle'&&o.cd<-1.5)o.X=null;}}}
-{const _s=cbStep;cbStep=function(dt){_s(dt);if(CB.opp&&DRIVE.on)mlStep(dt);};}
+{const _s=cbStep;cbStep=function(dt){_s(dt);if(CB.opp&&DRIVE.on){mlStep(dt);/* 腕の機関砲は、撃っている間だけ回す */if(CB.fire&&dt>0)armCfg().P.forEach((p,n)=>{if(p.k==='gatling'&&CB.yaw['a'+n]!=null)ARMRN[n]=(ARMRN[n]||0)+dt*20;});}};}
 {const _d=drawArms;drawArms=function(VM){const A=CB.opp&&DRIVE.on&&!CB.building&&!CBREC&&ML.opp===CB.opp&&ML.ver===CB.ver?ML.A.filter(o=>o.X):[];if(!A.length)return _d(VM);
-  const c=armCfg(),y=mlY();c.P.forEach((p,n)=>{const q=armPose(p);if(!q)return;const o=A.find(o=>o.n===n);armDraw(VM,o?Object.assign({},p,{a:o.X.a,t:o.X.t,b:o.X.b,e:o.X.e,w:o.X.w}):p,q,armMeshes(p),y,null,o?o.X.jw:undefined,ML.rn[n]);});};}
+  const c=armCfg(),y=mlY();c.P.forEach((p,n)=>{const q=armPose(p);if(!q)return;const o=A.find(o=>o.n===n);armDraw(VM,o?Object.assign({},p,{a:o.X.a,t:o.X.t,b:o.X.b,e:o.X.e,w:o.X.w}):p,q,armMeshes(p),y,null,o?o.X.jw:undefined,ARMRN[n]);});};}
 // 「自動で動く」：撃てる火器がなく、近接の腕だけのときは、離れて回らず、腕が届く所まで近づく
 {const _i=cbDodgeInput;cbDodgeInput=function(){const r=_i();if(!r||!CB.opp)return r;const me=cbMe(),D=cbD(CFG.dmg||{});if(!me||me.weaps.some(w=>!cbBroken(D,w)))return r;const A=ML.A.filter(o=>o.st!=='broken');if(!A.length||cbSpeedMul(me,D)<=0)return r;
   const O=CB.opp,l=cbToL(cbMeS(),[O.x,O.y,O.z]),gap=Math.hypot(Math.max(0,Math.abs(l[0])-me.hl),Math.max(0,Math.abs(l[2])-me.hw))-Math.min(O.hl,O.hw),[fx,fz]=fwdW(),dx=O.x-VEH.x,dz=O.z-VEH.z,er=Math.atan2(fx*dz-fz*dx,fx*dx+fz*dz),R=Math.max(...A.map(o=>o.reach));
