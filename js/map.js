@@ -347,7 +347,7 @@ function rocksIn(cx,cz){const key=cx+','+cz;let r=MAP.rockCells.get(key);if(r)re
   if(cx>=0&&cz>=0&&cx*RCELL<MAPS&&cz*RCELL<MAPS){const Q=rng((cx*5023+cz*6367)%2147483646+19);let n=0;for(let q=0;q<8&&n<2;q++){const x=cx*RCELL+Q()*RCELL,z=cz*RCELL+Q()*RCELL,s=Q(),rr=2.8+Q()*4,t=Q(),e=5;if(crtR(x,z)>24200)continue;const a=rawH(x+e,z)-rawH(x-e,z),b=rawH(x,z+e)-rawH(x,z-e),g=Math.hypot(a,b)/(2*e);if(g<0.62||g>1.7)continue;
     if(roadDist(x,z)<rr+28||trailDist(x,z)<rr+16||MAP.cities.some(c=>Math.hypot(x-c.x,z-c.z)<c.r+rr+60)||lakeSDw(x,z)<rr+25||rvKeep(x,z,rr)||garKeep(x,z,rr)||skpKeep(x,z,rr)||kpKeep(x,z,rr)||vgaKeep(x,z,rr-60)||arcKeep(x,z,rr)||trsKeep(x,z,rr)||sitesNear(x,z,rr+10).length||r.some(o=>Math.hypot(x-o.x,z-o.z)<o.r+rr+4))continue;const k=rkAt(x,z);if(k&&k[1]<k[0].ext+rr+12)continue;n++;r.push({x,z,r:rr,h:rr*(0.9+Q()*0.7),big:false,s,st:'orec',b:bioMain(x,z),rot:Q()*6.28,ore:t<0.5?'iron':t<0.88?'copper':'silver',dn:Math.atan2(-b,-a)});}}
   // D と E は岩を約5分の1に（大岩は置かない。作者の指示 2026-12-22「障害物を減らして、バイクやタイヤで通行しやすく」）
-  r=r.filter(o=>{if(stMineWay(o.x,o.z,o.r)||hamAt(o.x,o.z,215+o.r)||chkField(o.x,o.z)||chzStain(o.x,o.z)||lhKeep(o.x,o.z,o.r))return false;/* 集落・畑・チャルカムの街の中は岩を置かない *//* 採掘場の入口の前は空ける */if(o.st!=='vein'&&flatK(o.x,o.z)>0.4&&(o.big||o.r>9||o.s>0.24))return false;if(o.r<5||o.st==='vein'||o.st==='orec')return true;const e=o.r,t=TERDRAW;TERDRAW=true;let a=1e9,b=-1e9;for(const[i,j]of[[0,0],[1,0],[-1,0],[0,1],[0,-1]]){const g=groundH(o.x+i*e,o.z+j*e);a=Math.min(a,g);b=Math.max(b,g);}TERDRAW=t;return b-a<e*(o.big?0.62:1.1);}); // 急な崖に刺さる大岩は置かない
+  r=r.filter(o=>{if(stMineWay(o.x,o.z,o.r)||hamAt(o.x,o.z,215+o.r)||chkField(o.x,o.z)||chzStain(o.x,o.z)||lhKeep(o.x,o.z,o.r)||valInWall(o.x,o.z,-95-o.r))return false;/* 集落・畑・チャルカムとヴァラの街の中は岩を置かない *//* 採掘場の入口の前は空ける */if(o.st!=='vein'&&flatK(o.x,o.z)>0.4&&(o.big||o.r>9||o.s>0.24))return false;if(o.r<5||o.st==='vein'||o.st==='orec')return true;const e=o.r,t=TERDRAW;TERDRAW=true;let a=1e9,b=-1e9;for(const[i,j]of[[0,0],[1,0],[-1,0],[0,1],[0,-1]]){const g=groundH(o.x+i*e,o.z+j*e);a=Math.min(a,g);b=Math.max(b,g);}TERDRAW=t;return b-a<e*(o.big?0.62:1.1);}); // 急な崖に刺さる大岩は置かない
   MAP.rockCells.set(key,r);return r;}
 function rocksNear(x,z,rad){const out=[];const a=Math.floor((x-rad)/RCELL),b=Math.floor((x+rad)/RCELL),c=Math.floor((z-rad)/RCELL),d=Math.floor((z+rad)/RCELL);
   for(let i=a;i<=b;i++)for(let j=c;j<=d;j++)for(const o of rocksIn(i,j))if(Math.abs(o.x-x)<rad+o.r&&Math.abs(o.z-z)<rad+o.r)out.push(o);
@@ -439,7 +439,7 @@ function buildTerrainArrays(cx,cz){const S=TER.STEP,N=Math.round(TER.RAD*2/S),x0
 function*cityGroundG(c){const g0=groundH,M=new Map(),gm=(x,z)=>{const k=(TERDRAW?35184372088832:0)+Math.round(x*64)*4194304+Math.round(z*64);let v=M.get(k);if(v===undefined){v=g0(x,z);M.set(k,v);}return v;};
   const it=cityMakeG(c);let S=[TERDRAW,0,null,null,CTN.off];const sw=()=>{const o=[TERDRAW,WLM,WLU,WLN,CTN.off];[TERDRAW,WLM,WLU,WLN,CTN.off]=S;S=o;};/* 壁の模様の印（WLM など）も、休んでいる間にほかの部品へ付かないように入れ替える */
   for(;;){const g=groundH;groundH=gm;sw();let r;try{r=it.next();}finally{groundH=g;sw();}if(r.done)return r.value;yield r.value;}}
-function*cityMakeG(c){if(VAL.c===c)c.STO=null;c.TRM=null;const P0=yield*cityParts(c);yield*stRun(c,P0);if(TAL.c===c)talPipeClear(c);yield*roadTrim(c);yield;const P=yield*markGround(P0);yield;yield*gsTabG(c.name,gsFlat(P),(x,z)=>{const o=TERDRAW;TERDRAW=true;const h=groundH(x,z);TERDRAW=o;return h;});yield;yield*trimGround(P,c);return P;}
+function*cityMakeG(c){if(VAL.c===c)c.STO=null;c.TRM=null;const P0=yield*cityParts(c);yield*stRun(c,P0);if(VAL.c===c)yield*valGridG(c,P0);if(TAL.c===c)talPipeClear(c);yield*roadTrim(c);yield;const P=yield*markGround(P0);yield;yield*gsTabG(c.name,gsFlat(P),(x,z)=>{const o=TERDRAW;TERDRAW=true;const h=groundH(x,z);TERDRAW=o;return h;});yield;yield*trimGround(P,c);return P;}
 function cityGround(c){const g=cityGroundG(c);let r;do r=g.next();while(!r.done);return r.value;}// 一度に全部（道具 float9・bake が使う）
 // 街の粗い地面のうち、崖をまたいで本当の地面より上に飛び出す面は描かない（そこは本物の遠い地面が見える）
 function* trimGround(P,c){const TM=c?(c.TRM=c.TRM||[]):[];/* 外した面。この近くでは遠い地面を沈めない（js/land.js の ldTownMask） */if(GST.off||typeof landOn!=='function'||!landOn())return 0;let n=0;
@@ -913,7 +913,7 @@ function hitRock(x,z,h){const c=Math.cos(h),s=Math.sin(h);const [hx_,hz_]=vehHal
   if(x<10||z<10||x>MAPS-10||z>MAPS-10)return'マップの端';
   {const cr=crtR(x,z),c0=crtR(VEH.x,VEH.z);if(cr>ridgeFoot(x,z)+260&&cr>c0+0.01&&!talPass(x,z))return'山稜の急な斜面';if(cr<CRT.zone&&cr<c0-0.01&&!zoneOpen())return'不可侵地域の境界（物語を進めると入れます）';}
   if(hshHit(x,z,Math.max(hx_,hz_))&&!hshHit(VEH.x,VEH.z,0))return'宇宙船の残骸';if(hshWall(x,z)&&!hshWall(VEH.x,VEH.z)&&!hshIn(VEH.x,VEH.z,-40))return hshGateAt(x,z)?'ハルシャの門の柱（真ん中を通ってください）':'街の壁';{const g=hsgHit(x,z,h,hx_,hz_);if(g)return g;}
-  if(valWallHit(x,z,hz_)&&!valWallHit(VEH.x,VEH.z,hz_))return'ヴァラの城壁や家並み（門から入り、道の先の赤いピラミッドの穴の中で止まると街に入れます）';
+  if(valWallHit(x,z,hz_,hx_)&&!valWallHit(VEH.x,VEH.z,hz_,hx_))return'ヴァラの城壁や山の街（門から入り、道の先の赤いピラミッドの穴の中で止まると街に入れます）';
   {const b=garBlk(x,z,hz_);if(b&&!garBlk(VEH.x,VEH.z,hz_))return b===2?'ガルナの崖':b===3?'講堂の船（広場で「入る」を押すと街に入れます）':b===4?'ガルナの段々畑（中央の道は走れます）':'ガルナの家並み（「入る」を押すと街に入れます）';}
   {const k=klzCbHit(x,z,h,hx_,hz_);if(k)return k;}if(klzBlk(x,z)&&!klzBlk(VEH.x,VEH.z))return klzCore(x-KLZ.c.x,z-KLZ.c.z)?'広場の滑車の台（まわりを回ってください）':klzIn(x,z,0)?'クラーゾの家並み（「入る」を押すと街に入れます）':'クラーゾのバリケード（街道のアーチの門から入れます）';
   if(lumWallHit(x,z,hz_)&&!lumWallHit(VEH.x,VEH.z,hz_))return'ルーメの壁（街道の門の所で「入る」を押すと街に入れます）';
@@ -928,7 +928,7 @@ function hitRock(x,z,h){const c=Math.cos(h),s=Math.sin(h);const [hx_,hz_]=vehHal
   {const s=skpHit(x,z);if(s&&!skpHit(VEH.x,VEH.z))return s===2?'昔の防壁（道の所の大門を通ってください）':s===3?'検問所の土の壁（道の所の切れ目を通ってください）':s===4?'兵舎の敷地（中へは入れません）':'検問所の家並み（道を通ってください）';}
   if(chkTunHit(x,z,hz_)>0&&!(chkTunHit(VEH.x,VEH.z,hz_)>0))return'地下道の壁（口の中で「入る」を押すと街に入れます）';
   if(chkHit(x,z)&&!chkHit(VEH.x,VEH.z))return'チャルカムの家並み（道を通ってください）';
-  if(valSlumHit(x,z)&&!valSlumHit(VEH.x,VEH.z))return'ヴァラのスラム（家が建てこんでいて通れません。道を通ってください）';
+  if(valSlumHit(x,z,h,hx_,hz_)&&!valSlumHit(VEH.x,VEH.z,VEH.h,hx_,hz_))return'ヴァラの家並み（通りを走れます）';
   if(signHit(x,z,hx_,hz_,h)&&!signHit(VEH.x,VEH.z,hx_,hz_,VEH.h))return'標識';
   for(const o of rocksNear(x,z,hx_+hz_+60)){const dx=o.x-x,dz=o.z-z;if(Math.abs(dx)>o.r+hx_+hz_||Math.abs(dz)>o.r+hx_+hz_)continue;
     const lx=c*dx+s*dz,lz=-s*dx+c*dz;const qx=clamp(lx,-hx_,hx_),qz=clamp(lz,-hz_,hz_);if(Math.hypot(lx-qx,lz-qz)<o.r*0.92)return o.m||(o.big?'崖':o.st==='junk'?'残骸':'岩');}
@@ -980,7 +980,7 @@ function siteHud(){const s=SITE.cur;if(!s)return'';const st=siteSt(s);const u=RE
 const BIGMAP={G:256,H:null,B:null,img:null,busy:false,o:{pic:1,col:1,cont:1,block:1,road:1,site:1},ft:false,open:false};
 // 地図の絵：ゲームの土地と街を真上から写した物（作者の指示 2026-12-24「最新の土地にマップを更新」。地形・街・道を変えたら voxel-tools/map_bake で写し直す）。st：0＝まだ・1＝読んでいる・2＝ある・3＝読めない（高さの色の地図で代わりにする）
 const MAPPIC={img:null,st:0,cb:[]};
-function mapPic(done){const P=MAPPIC;if(P.st>1){done();return;}P.cb.push(done);if(P.st)return;P.st=1;const i=new Image(),e=k=>()=>{P.st=k;const L=P.cb;P.cb=[];for(const f of L)f();};i.onload=()=>{P.img=i;e(2)();};i.onerror=e(3);i.src='img/map/land.webp?20261227zzd';}
+function mapPic(done){const P=MAPPIC;if(P.st>1){done();return;}P.cb.push(done);if(P.st)return;P.st=1;const i=new Image(),e=k=>()=>{P.st=k;const L=P.cb;P.cb=[];for(const f of L)f();};i.onload=()=>{P.img=i;e(2)();};i.onerror=e(3);i.src='img/map/land.webp?20261227zzj';}
 const HAMNM={fort:'サッリ',oasis:'泉の町',rock:'岩山の町',babel:'段の塔',rings:'ルディナ',maze:'迷路の都市',mech:'砲の丸い要塞',rift:'裂け目の都市',gorge:'谷の都市',spire:'青い塔'}; // 絵の街の仮の呼び名（形から。名前は作者が決める）
 try{const s=JSON.parse(localStorage.getItem('crawlerBigMap')||'{}');if(s.o)Object.assign(BIGMAP.o,s.o);if(BIGMAP.o.pic)BIGMAP.o.col=0;BIGMAP.ft=!!s.ft;}catch(e){}
 function bmSave(){try{localStorage.setItem('crawlerBigMap',JSON.stringify({o:BIGMAP.o,ft:BIGMAP.ft}));}catch(e){}}
@@ -1182,11 +1182,10 @@ function valFP(t){t=((t%(2*Math.PI))+2*Math.PI)%(2*Math.PI);const f=t/(2*Math.PI
 // 街の土台（高さは一定）の下の地面を同じ高さにし、外へ約320mかけて元の地面へ戻す。前は手前で地面が最大27m低く、すその小屋が宙に浮き、土台のふちが崖のように切れて見えた（2026-12-23）
 function valGround(x,z,h){const c=VAL.c,l=valL(x,z),d=Math.hypot(l[0],l[1]);if(d>1240)return h;const fp=valFP(Math.atan2(l[1],l[0])),k=1-smooth01((d-fp-12)/320);return k>0?h+(c.h-h)*k:h;}
 function valIn(x,z,m){if(typeof VAL==='undefined'||!VAL||!VAL.c||!VAL.FP)return false;const l=valL(x,z);return Math.hypot(l[0],l[1])<valFP(Math.atan2(l[1],l[0]))-(m||0);}
-// ふもとのスラム（作者の指示 2026-12-18「街の周囲全体に街の二倍ほどの大きさで広げる。道には置かない」）：街のすそから外へ、街の広さと同じだけ（中心から街の約2倍まで）。道のまわり VSLR m はあける
+// ふもとのスラム：街のすそから、城壁の内側まで（作者の指示 2026-12-27「城壁を大きく広げて、スラムを中に描き直して」）。道のまわり VSLR m はあける
 var VSLR=30;
-function valSlumOut(t){return valFP(t)*(1.95+0.1*Math.sin(t*5+1.3)+0.06*Math.sin(t*11+0.4));}
-function valSlumIn(x,z){if(typeof VAL==='undefined'||!VAL||!VAL.c||!VAL.FP)return false;const l=valL(x,z),d=Math.hypot(l[0],l[1]),t=Math.atan2(l[1],l[0]);return d>=valFP(t)-5&&d<valSlumOut(t);}
-function valSlumHit(x,z){if(!valSlumIn(x,z)||roadDist(x,z)<VSLR)return false;const l=valL(x,z);return Math.hypot(l[0],l[1])>(valRing(),valRingR(Math.atan2(l[1],l[0])))+20&&!VAL.WR.GT.some(g=>{const q=valGateL(g,l[0],l[1]);return Math.abs(q[0])<60&&Math.abs(q[1])<VWL.HW;});}
+function valSlumIn(x,z){return valInWall(x,z,30)&&!valIn(x,z,5);}
+function valSlumHit(x,z,h,hx,hz){return valHouseHit(x,z,h,hx,hz);} // 家・塀のある所（js/city-gates.js の valGridG の表）
 // 車両が街の中にいたら（前のセーブ・地図で飛んだとき）、すその外へ出す
 function valOut(){if(!valOk()||typeof VEH==='undefined')return false;if(!valWallHit(VEH.x,VEH.z,0)&&!valSlumHit(VEH.x,VEH.z))return false;
   // 赤いピラミッドの穴の中（街に入れる所）へ。穴の奥を向く
@@ -1293,11 +1292,11 @@ function* valaParts(c){const R=rng(9901),Y=c.h,F=[],EMF=[];
     for(const[x,z,an,d,w,r]of L.H){yield;const p=valW(x,0,z);hsAdd(c,'slum',p[0],Y,p[2],an+VY,d,w,2.6+r*3.4,Y-5,mul(SPAL[Math.floor(R()*SPAL.length)],0.92+R()*0.14),VAC[Math.floor(R()*VAC.length)],R());}
     for(const p of L.P){yield;const q=valW(p[0],0,p[1]);ydPut(c,ydRole('slum',p),q[0],q[2],p[2]+VY,p[4],'#c4826e',VAC[Math.floor(p[5]*77)%VAC.length],p[5],{G});}}
   // ================= 白い塔（縦の筋とラッパのように開いた先） =================
-  // ================= ふもとのスラム（街のまわり全体に、街の約2倍の広さまで。道はあける） =================
+  // ================= ふもとのスラム（街のすそから城壁の内側まで。道と通りはあける） =================
   {const GH=(x,z)=>{const w=valW(x,0,z);return groundH(w[0],w[2])-3.5-Y;},CL=['#c89a86','#b88874','#d4a892','#a87a68','#c08e7a','#9c8070','#b49484','#8e7464'],RF=['#8c867a','#7a6e62','#a0907c','#6e665c','#b08a74','#94582e','#5e6670'];
     // 街を囲む輪の通りに沿って、小屋・庭・塀をかたまりで並べる（js/town-lots.js の lotRows）
-    let nh=0;const rows=[];for(let r=260;r<1800;r+=25)rows.push([r,r*6.2832]);const wp=(x,z)=>[x+26*fbm(x/150,z/150,79,2),z+26*fbm(x/150+9,z/150,81,2)],sl=(x,z)=>{const d=Math.hypot(x,z),t=Math.atan2(z,x),fp=valFP(t),so=valSlumOut(t);return d<fp+9||d>so?-1:(d-fp)/(so-fp);};
-    const L=(yield*lotRowsG({c,w:(x,z)=>{const p=valW(x,0,z);return[p[0],p[2]];},R,rows,map:(s,t,t0)=>wp(Math.cos(s/t0)*t,Math.sin(s/t0)*t),lane:5.5,dep:[4.4,7],wid:[4.6,8],back:7,cross:46,alley:5,att:0.5,keep:(x,z)=>{const u=sl(x,z);return u>=0&&0.53*(1-Math.pow(u,3))>lotClump(x,z,75,83);},ok:(x,z)=>{if(valClear(x,z))return false;const w=valW(x,0,z);return roadDist(w[0],w[2])>=VSLR;}}));
+    let nh=0;const rows=[];for(let r=600;r<1440;r+=25)rows.push([r,r*6.2832]);const wp=(x,z)=>[x+26*fbm(x/150,z/150,79,2),z+26*fbm(x/150+9,z/150,81,2)],sl=(x,z)=>{const d=Math.hypot(x,z),t=Math.atan2(z,x),fp=valFP(t),so=valRingR(t)-40;return d<fp+9||d>so?-1:(d-fp)/(so-fp);};
+    const L=(yield*lotRowsG({c,w:(x,z)=>{const p=valW(x,0,z);return[p[0],p[2]];},R,rows,map:(s,t,t0)=>wp(Math.cos(s/t0)*t,Math.sin(s/t0)*t),lane:5.5,dep:[4.4,7],wid:[4.6,8],back:7,cross:46,alley:5,att:0.5,keep:(x,z)=>{const u=sl(x,z);return u>=0&&.58-.1*u>lotClump(x,z,75,83);},ok:(x,z)=>{if(valClear(x,z))return false;const w=valW(x,0,z);return roadDist(w[0],w[2])>=VSLR;}}));
     for(const[x,z,an,d,w,r]of L.H){yield;const w0=valW(x,0,z),u=sl(x,z);nh++;hsSeat(c,'slum',w0[0],w0[2],an+VY,d,w,2.6+r*(u<0.35?4.5:2.2),mul(CL[Math.floor(R()*CL.length)],0.9+R()*0.16),RF[Math.floor(R()*RF.length)],R(),{dp:7,fr:1});}
     for(const p of L.P){yield;const w0=valW(p[0],0,p[1]);if(sl(p[0],p[1])<0)continue;if(p[3]==='yard'&&p[5]>0.95){hsTree(c,R()<0.5?5:4,w0[0],w0[2],0.8+R()*0.5,R(),{dp:6});continue;}ydPut(c,ydRole('slum',p),w0[0],w0[2],p[2]+VY,p[4],CL[Math.floor(p[5]*77)%CL.length],RF[Math.floor(p[5]*91)%RF.length],p[5]);}
     hsEnd(c);    VAL.slum=nh;}
