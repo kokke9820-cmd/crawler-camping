@@ -4,7 +4,9 @@
    入口は街の画面と、乗組員の画面。買う・売るは街だけ（自由制作はいつでも無料）。着る・脱ぐ・色はどこでも */
 const SUW={el:null,cr:null,k:9,arm:0,yaw:.35,col:0,part:-1,sell:0,face:new Map(),f:{w:0,h:0,rb:[]}};
 const SUWU={9:'最初の1着',11:'砂漠を長く歩く',3:'砂漠と荷運び',6:'遠くまで偵察',7:'鉱石を掘る',4:'生き物と組み合う',2:'とにかく硬い',10:'見張り',8:'狩りの主力',1:'中心部の調査',5:'中心部の作業'};
-const suwKs=()=>Object.keys(PX.suit).map(Number).sort((a,b)=>PX.suit[a].cr-PX.suit[b].cr),suwTown=()=>BUILDMODE||CITYUI.open;
+// サッリだけの強いスーツは、ほかの場所では一覧に出さない（作者の指示 2026-12-27）。もう持っている着は、着られるように出す
+const suwHid=k=>!BUILDMODE&&PX.suitShop.rep[k]!=null&&!(CITYUI.open&&CITYUI.city.name===PX.suitShop.town);
+const suwKs=()=>Object.keys(PX.suit).map(Number).filter(k=>!suwHid(k)||suwMine(k)).sort((a,b)=>PX.suit[a].cr-PX.suit[b].cr),suwTown=()=>BUILDMODE||CITYUI.open;
 // この人が着る番の1着：自分が着ている物、空いている物、ほかの人が着ている物の順
 // 荒野の基地に残した人が身につけている物は、ここでは触れない（乗せると外せる）
 const suwFar=s=>typeof s.w==='string',suwArmL=()=>oaL().filter(a=>!suwFar(a));
@@ -52,7 +54,7 @@ function suwCss(){const s=document.createElement('style');s.textContent=`
 @media(max-width:460px){#suitw .bd{grid-template-rows:auto minmax(200px,31dvh) auto}#suitw .rt{gap:10px}#suitw .gg{gap:3px 10px}#suitw h2{font-size:19px}}
 @media(max-height:560px) and (min-width:861px){#suitw .rt{gap:8px;padding:10px 16px}#suitw .gg{gap:3px 10px}}`;document.head.appendChild(s);}
 const suwBar=(n,v,now,t)=>{const p=x=>Math.round(clamp(x,0,1)*100)+'%',d=now==null?0:v-now;return`<span>${n}</span><i class="${d>.001?'up':d<-.001?'dn':''}" style="--v:${p(now==null?v:Math.min(v,now))};--a:${p(Math.min(v,now||0))};--b:${p(Math.abs(d))};--n:${p(now||0)}">${now==null?'':'<u></u>'}</i><span>${t}</span>`;};
-function suwRender(){const E=SUW.el,c=SUW.cr,k=SUW.k,P=PX.suit[k],now=suOf(c),N=now&&PX.suit[now.k],D=suD(),s=suwMine(k),town=suwTown(),mine=s&&s.w===c.id,ow=s&&s.w!=null&&!mine?crew.find(x=>x.id===s.w):null,no1=suNo(k),poor=!BUILDMODE&&CR<P.cr,pr=BUILDMODE?'もらう':P.cr.toLocaleString()+' Cr で買う',f=q=>N?q(N):null;
+function suwRender(){{const L=suwKs();if(!L.includes(SUW.k))SUW.k=L[0];}const E=SUW.el,c=SUW.cr,k=SUW.k,P=PX.suit[k],now=suOf(c),N=now&&PX.suit[now.k],D=suD(),s=suwMine(k),town=suwTown(),mine=s&&s.w===c.id,ow=s&&s.w!=null&&!mine?crew.find(x=>x.id===s.w):null,no1=suNo(k),poor=!BUILDMODE&&CR<P.cr,pr=BUILDMODE?'もらう':P.cr.toLocaleString()+' Cr で買う',f=q=>N?q(N):null;
   const wt=SUW.arm,AL=suwArmL(),ha=oaOf(c),F=E.querySelector('.pp');F.querySelectorAll('[data-c]').forEach(b=>{const x=crew.find(q=>q.id==b.dataset.c),w=suOf(x);b.classList.toggle('on',x===c);b.setAttribute('aria-pressed',x===c);b.querySelector('small').innerHTML=[w?'着ている':'',oaOf(x)?PX.arm[oaOf(x).t].n:''].filter(Boolean).join('<br>');});
   const cnt=q=>D?D.L.filter(x=>x.k===q&&!suwFar(x)).length:0,bar=[['守り',q=>q.g/5,P.g+' / 5'],['力',q=>q.p/5,P.p+' / 5'],['速さ',q=>q.s/5,P.s+' / 5'],['時間',q=>q.h/24,P.h+'時間'],['中心部',q=>q.c/2,['使えない','短い間','使える'][P.c]]];
   const R=E.querySelector('.rt'),st=R.scrollTop;let h=`<div><h2>${P.n}</h2><div class="us">${SUWU[k]||''}${mine?`<b>${c.name}が着ている</b>`:ow?`<b>${ow.name}が着ている</b>`:s?'<b>空いている</b>':''}</div></div>`;
@@ -63,7 +65,7 @@ function suwRender(){const E=SUW.el,c=SUW.cr,k=SUW.k,P=PX.suit[k],now=suOf(c),N=
     h+=`${a&&town&&!out?`<button data-a="amore" ${no?'disabled':''}>もう1つ</button><button data-a="asell">${SUW.sell?'本当に手放す？':BUILDMODE?'手放す':'売る '+oaSellP(a).toLocaleString()+' Cr'}</button>`:''}<button data-a="aback">スーツを見る</button></div>`;}
   else{h+=`<div class="gg">${bar.map(([n,q,t])=>suwBar(n,q(P),f(q),t)).join('')}</div><div class="th">${suwKs().map(q=>`<button data-k="${q}" class="${cnt(q)?'':'no'} ${q===k?'on':''}" aria-label="${PX.suit[q].n}${cnt(q)?'（持っている）':''}" aria-pressed="${q===k}" style="--u:url(img/suit/s${String(q).padStart(2,'0')}.webp?v=${SUVER})">${cnt(q)?`<em>${cnt(q)}着</em>`:''}</button>`).join('')}</div>${suwArms(c)}<div class="bt">`;
     const out=SUJ?'外の人が戻ってから':'';h+=out?`<button class="go" disabled>${out}</button>`:mine?'<button class="go" data-a="off">脱ぐ</button>':s?`<button class="go" data-a="on">${ow?ow.name+'から受け取って着る':'着る'}</button>`:no1?`<button class="go" disabled>${P.cr.toLocaleString()} Cr・${no1}</button>`:town?`<button class="go" data-a="buy" ${poor?'disabled':''}>${pr}${poor?'（お金が足りない）':''}</button>`:`<button class="go" disabled>${P.cr.toLocaleString()} Cr・街で買えます</button>`;
-    h+=`<button data-a="col" ${s?'':'disabled'}>色</button>${s&&town&&!out?`<button data-a="more" ${poor||no1?'disabled':''}>もう1着</button><button data-a="sell">${SUW.sell?'本当に手放す？':BUILDMODE?'手放す':'売る '+suSellP(s).toLocaleString()+' Cr'}</button>`:''}</div>`;}
+    h+=`<button data-a="col" ${s?'':'disabled'}>色</button>${s&&town&&!out?`${suwHid(k)?'':`<button data-a="more" ${poor||no1?'disabled':''}>もう1着</button>`}<button data-a="sell">${SUW.sell?'本当に手放す？':BUILDMODE?'手放す':'売る '+suSellP(s).toLocaleString()+' Cr'}</button>`:''}</div>`;}
   h+=`<div class="fo"><b>${BUILDMODE?'':'所持金 '+Math.floor(CR).toLocaleString()+' Cr'}</b><button data-a="x">戻る</button></div>`;R.innerHTML=h;R.scrollTop=st;suwLater();}
 const suwArms=c=>{const h=oaOf(c);return`<div class="wp">${[1,2,3].map(t=>{const n=suwArmL().filter(a=>a.t===t).length;return`<button data-w="${t}" class="${n?'':'no'} ${SUW.arm===t?'on':''}" aria-pressed="${SUW.arm===t}" style="--u:url(${oaImg(t)})">${PX.arm[t].n}${h&&h.t===t?'<em>持っている</em>':n?`<em>${n}つ</em>`:''}</button>`;}).join('')}</div>`;};
 function suwStep(d){SUW.arm=0;const L=suwKs();SUW.k=L[(L.indexOf(SUW.k)+d+L.length)%L.length];SUW.sell=0;SUW.col=0;suwRender();}
