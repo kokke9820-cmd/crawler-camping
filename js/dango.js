@@ -7,13 +7,13 @@
    ・狩り・残骸・札・試験場は js/hunt.js と js/wild.js の仕組みに乗る。中の座標：x＝前、y＝上、z＝右。u＝形の元の単位（体の長さが46） */
 /* K の追加の値：bug 1・num [少,多]・ba 丸まったときの殻の厚さ(mm)・ti 追われて疲れきるまでの秒・lv_ 生け捕りの名札・lw 1頭の重さ(t)・eat 食べる相手・hold かぶさっている秒・sh 振り落とすのに要る走り */
 const DGK={
- tsuchi:{n:'ツチダマ',meat:2,kara:.004,mnr:.004,hp:6,mm:16,ba:40,walk:.35,run:10.5,ti:34,num:[20,30],see:60,cap:120,md:'roll',live:'liveTsuchi',lw:.03},
- kana:{n:'カナマル',meat:20,kara:.12,mnr:.06,hp:60,mm:24,ba:62,walk:.6,run:12.5,ti:50,num:[10,15],see:75,cap:60,md:'roll',live:'liveKana',lw:.5},
- iwa:{n:'イワダマ',meat:220,kara:1,mnr:.6,hp:260,mm:45,ba:95,walk:.8,run:11,ti:75,num:[4,6],see:80,cap:18,md:'roll',live:'liveIwa',lw:6,far:750},
- mure:{n:'ムレツツミ',meat:10,kara:.1,hp:58,mm:12,walk:1.2,run:15,num:[4,7],see:90,cap:21,md:'atk',eat:['kana','tsuchi'],hold:6,sh:1.6,atk:{d:4,p:34,r:1.6,t:1}},
- hari:{n:'ハリダキ',meat:90,kara:.9,hp:230,mm:26,walk:1.2,run:14,num:[1,2],see:95,cap:6,md:'atk',eat:['iwa','kana'],hold:8,sh:2.4,atk:{d:11,p:70,r:2.4,t:1}},
- fuse:{n:'スナフセ',meat:150,kara:1.3,hp:300,mm:22,walk:1,run:14.5,num:[1,1],see:26,cap:4,md:'amb',hide:.8,eat:['tsuchi','kana'],hold:8,sh:2.8,far:750,atk:{d:14,p:80,r:3.5,t:1}},
- machi:{n:'マチクイ',meat:1800,kara:7,hp:2600,mm:62,walk:1.8,run:12.5,num:[1,1],see:170,cap:1,md:'atk',eat:['iwa'],hold:11,sh:4.5,far:1500,lost:1300,atk:{d:36,p:150,r:7,t:1}}};
+ tsuchi:{n:'ツチダマ',meat:2,kara:.004,mnr:.004,hp:6,mm:16,ba:40,walk:.35,run:12.5,ti:34,num:[20,30],see:60,cap:120,md:'roll',live:'liveTsuchi',lw:.03},
+ kana:{n:'カナマル',meat:20,kara:.12,mnr:.06,hp:60,mm:24,ba:62,walk:.6,run:11.1,ti:50,num:[10,15],see:75,cap:60,md:'roll',live:'liveKana',lw:.5},
+ iwa:{n:'イワダマ',meat:220,kara:1,mnr:.6,hp:260,mm:45,ba:95,walk:.8,run:8.35,ti:75,num:[4,6],see:80,cap:18,md:'roll',live:'liveIwa',lw:6,far:750},
+ mure:{n:'ムレツツミ',meat:10,kara:.1,hp:58,mm:12,walk:1.2,run:16.7,num:[4,7],see:90,cap:21,md:'atk',eat:['kana','tsuchi'],hold:6,sh:1.6,atk:{d:4,p:34,r:1.6,t:1}},
+ hari:{n:'ハリダキ',meat:90,kara:.9,hp:230,mm:26,walk:1.2,run:12.5,num:[1,2],see:95,cap:6,md:'atk',eat:['iwa','kana'],hold:8,sh:2.4,atk:{d:11,p:70,r:2.4,t:1}},
+ fuse:{n:'スナフセ',meat:150,kara:1.3,hp:300,mm:22,walk:1,run:19.45,slow:6.95,num:[1,1],see:26,cap:4,md:'amb',hide:.8,eat:['tsuchi','kana'],hold:8,sh:2.8,far:750,atk:{d:14,p:80,r:3.5,t:1}},
+ machi:{n:'マチクイ',meat:1800,kara:7,hp:2600,mm:62,walk:1.8,run:9.75,num:[1,1],see:170,cap:1,md:'atk',eat:['iwa'],hold:11,sh:4.5,far:1500,lost:1300,atk:{d:36,p:150,r:7,t:1}}};
 // 形の数字（voxel-tools\wild_life\dango\sp.js と同じ）：m 体の長さ(m)・w 半分の幅・h 背の高さ・R 丸まった半径・cl 腹の高さ・ll 脚の長さ
 const DGS={tsuchi:[.8,11.6,20,10.5,1.3,.72],kana:[2,13.4,22,11.55,1.6,.85],iwa:[4.5,14.6,26,13.65,1.6,.8],mure:[2.6,11,12.4,6.51,2.6,1.15],hari:[5.6,12.6,18,9.45,2.6,1.12],fuse:[9.6,17.5,5.6,5.88,1.5,.95],machi:[22,15,22.4,11.76,2.4,1.05]};
 for(const k in DGK){const K=DGK[k],[m,w,h,R,cl]=DGS[k],u=m/46;WLDK[k]=HUK[k]=Object.assign(K,{wl:1,bug:1,u,B:[23*u,w*1.08*u,(h+cl)*u],hl:Math.max(.35,23*u),hw:Math.max(.35,w*1.08*u),H:Math.max(.4,(h+cl)*u),cl:cl*u,low:1,cyc:7*u,w:1,rate:3,A:3.5*u,far:K.far||520});if(K.atk)K.zn={F:'顔',B:'尻',L:'左の殻',R:'右の殻',T:'背中',GL:'左の脚',GR:'右の脚'};}
@@ -189,17 +189,18 @@ function dgPred(O,dt,d,nt,mv,calm){const K=O.K,P=O.ps,A=K.atk,tc=TC.on,rest=k=>{
  if(O.md==='hunt'&&(calm||!tc&&(twnMe()/* 街の中では武器が使えないので、追ってこない */||O.st<=0||d>K.see*2.4))){O.md='walk';O.t=8;O.fu=0;}
  if(O.md==='hunt'&&!tc&&!O.mz&&dgHp(O)<.25){O.md='flee';O.t=14;}
  if(K.hide){const w=O.md==='hunt'||O.md==='prey'||O.md==='flee'||nt>.6?0:K.hide,p=O.dg;O.dg=dgTo(O.dg,w,dt*(w?.25:2.2));if(p>.3&&O.dg<=.3){wldPuff(O,16,4);if(O.md==='hunt')toast(`${O.name}が砂の中から出てきました`);huPick();}}
- rest();let tv=0;O.th=O.th||O.h;
- if(O.md==='flee'){O.th=Math.atan2(O.z-VEH.z,O.x-VEH.x);tv=K.run*.8;if(O.t<=0)O.md='walk';}
+ rest();let tv=0;O.th=O.th||O.h;/* 全速。スナフセは、近くから飛び出す3秒だけ速く、あとは遅い（作者の決定 2026-12-27）。砂にもぐるか、25秒たつと、また飛び出せる */
+ let R=K.run;if(K.slow){const T=O.md==='prey'&&O.tg,e=O.md==='hunt'?d:T?dgDist(T,O):1e9;if(O.dg>.6)O.bu=0;else if(O.bu>0||e<45)O.bu=(O.bu||0)+dt;if(O.bu>28)O.bu=0;R=O.bu>0&&O.bu<=3?K.run:K.slow;}
+ if(O.md==='flee'){O.th=Math.atan2(O.z-VEH.z,O.x-VEH.x);tv=R*.8;if(O.t<=0)O.md='walk';}
  else if(O.md==='hunt'){if(!tc)O.st-=dt;const q=wldBox(O),r=A.r+O.hl*.9;if(q.me){const p=dgSlot(O,q,dt),P1=dgOut(p.l),n=dgOut(p.n,1),bk=O.hl+A.r*.6,X=P1[0]-n[0]*bk,Z=P1[1]-n[1]*bk,e=Math.hypot(X-O.x,Z-O.z),nr=e<O.hl*.7+1.2;/* まず、かぶさる面の正面へ回りこむ */
-   const side=(q.l[0]-p.l[0])*p.n[0]+(q.l[2]-p.l[1])*p.n[1]<0;O.th=nr?Math.atan2(VEH.z-O.z,VEH.x-O.x):Math.atan2(Z-O.z,X-O.x);tv=nr?0:e>8?K.run*(1+.1*nt):Math.max(K.walk*2.5,Math.min(K.run,Math.abs(VEH.v)+3));
+   const side=(q.l[0]-p.l[0])*p.n[0]+(q.l[2]-p.l[1])*p.n[1]<0;O.th=nr?Math.atan2(VEH.z-O.z,VEH.x-O.x):Math.atan2(Z-O.z,X-O.x);tv=nr?0:e>8?R*(1+.1*nt):Math.max(K.walk*2.5,Math.min(R,Math.abs(VEH.v)+3));
    if(O.cd<=0&&side&&(nr||q.d<r&&Math.hypot(P1[0]-O.x,P1[1]-O.z)<bk*1.7+1)){O.pa={car:1,s:0,t:0};}}}
  else{// 獲物をさがす
   if(O.md!=='prey'&&!(O.fu>0)&&(O.lk=(O.lk||0)-dt)<0){O.lk=1;let b=null,m=140;for(const q of HU.L)if(q.K.bug&&!q.dead&&!q.gone&&!q.hd&&K.eat.indexOf(q.an)>=0){const e=dgDist(q,O)*(q.md==='tire'?.5:1);if(e<m){m=e;b=q;}}if(b){O.md='prey';O.tg=b;}}
   if(O.md==='prey'){let T=O.tg;if(!T||T.dead||T.gone||T.hd||HU.L.indexOf(T)<0){T=O.tg=null;let m=140;for(const q of HU.L)if(q.K.bug&&!q.dead&&!q.gone&&!q.hd&&K.eat.indexOf(q.an)>=0&&dgDist(q,O)<m){m=dgDist(q,O);O.tg=q;}if(!O.tg){O.md='walk';O.t=6;}}
-   else{const e=dgDist(T,O);O.th=Math.atan2(T.z-O.z,T.x-O.x);tv=K.run;if(e<O.hl+T.hw+A.r*.6&&O.cd<=0){O.pa={T,s:0,t:0};T.hd=null;}}}
+   else{const e=dgDist(T,O);O.th=Math.atan2(T.z-O.z,T.x-O.x);tv=R;if(e<O.hl+T.hw+A.r*.6&&O.cd<=0){O.pa={T,s:0,t:0};T.hd=null;}}}
   else{if(O.t<=0){O.md=O.md==='walk'?'eat':'walk';O.t=5+Math.random()*7;O.th=O.h+cbRnd(-1,1);}tv=O.md==='walk'&&!(O.dg>.2)?K.walk*(1+.6*nt):0;if(O.mz)tv=O.md==='walk'?K.walk:0;}}
- dgGo(O,dt,tv,O.md==='hunt'||O.md==='prey'?3.2/Math.max(1,K.u*3.4):1.2,8);}
+ dgGo(O,dt,tv,O.md==='hunt'||O.md==='prey'?3.2/Math.max(1,K.u*3.4):1.2,K.slow&&R===K.run?24:8);}
 // かぶさる動き。s 0 起き上がる・1 倒れこむ・2 包んで刺す・3 離れる
 function dgHug(O,dt,calm){const K=O.K,P=O.ps,A=K.atk,H=O.pa,T=H.T,q=wldBox(O),big=1+K.u*.9;H.t+=dt;O.v=0;const face=(x,z,k)=>{O.h=cbWrap(O.h+clamp(cbWrap(Math.atan2(z-O.z,x-O.x)-O.h),-k*dt,k*dt));};
  const end=()=>{H.s=3;H.t=0;if(T&&T.hd===O)T.hd=null;};
