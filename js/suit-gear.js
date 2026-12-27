@@ -40,7 +40,7 @@ let dnIs=()=>false,dnJob=()=>null,dnDropJob=()=>null,dnStep=null;
 const suSum=k=>SUJ.P.reduce((a,p)=>a+(p.s?suP(p.s)[k]:0),0),suBestS=P=>Math.max(...P.map(p=>suP(p.s).s));
 // 止まっている今、何を頼めるか。null＝印を出さない
 function suJob(){if(!DRIVE.on||BUILDMODE||TC.on||CB.on||CITYUI.open||typeof TOUR!=='undefined'&&TOUR.on||Math.abs(VEH.v||0)>.5||FA.on)return null;if(SUJ)return SUJ.k==='mine'&&omkState()?null:/* 鉱脈の印が、同じ作業を出している */{k:SUJ.k,on:1,ok:1};
-  let C=crew.map(c=>({c,s:suOf(c)})).filter(p=>p.s);if(cityAt(VEH.x,VEH.z))return null;const z=suZone(VEH.x,VEH.z),s=SITE.cur,m=Math.max(L,W)/2;let k='',O=null,why='';const dq=dnJob();if(dq)return dq;
+  let C=crew.map(c=>({c,s:suOf(c)})).filter(p=>p.s);if(cityDoor(VEH.x,VEH.z))return null;/* 街の範囲の端にある鉱脈や湧き水では、降りて働ける */const z=suZone(VEH.x,VEH.z),s=SITE.cur,m=Math.max(L,W)/2;let k='',O=null,why='';const dq=dnJob();if(dq)return dq;
   for(const q of HU.L){if(q.K.gi)continue;const d=Math.hypot(q.x-VEH.x,q.z-VEH.z);if(q.dead?d>m+14&&d<PX.suitX.far&&!k:q.K.atk&&!(q.dg>.3)&&d<PX.suitX.far){O=q;k=q.dead?'haul':'hunt';if(k==='hunt')break;}}
   if(k==='haul'){const P=owPick('haul');if(!P.length)why='外へ出られる人がいません';return{k,O,s,P,on:0,ok:!why,why};}if(!k){const q=dnDropJob();if(q)return q;}if(!C.length)return null;
   if(!k&&s){const st=siteSt(s);if(st.rem<.05||s.kind!=='ruin'&&s.kind!=='wreck')return null;k='look';}
