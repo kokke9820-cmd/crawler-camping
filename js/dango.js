@@ -157,6 +157,9 @@ function dgStep(O,dt){const K=O.K,P=O.ps,dx=O.x-VEH.x,dz=O.z-VEH.z,d=Math.hypot(
 // 倒した草食から採れる、体の色と同じ鉱物（1番目の色が6割、まだらが2割ずつ）。塩はkg
 function dgMin(O){if(!O.mx)return;const m={};O.mx.forEach((q,i)=>{const k=DGRES[q];if(k)m[k]=(m[k]||0)+O.K.mnr*Math.pow(O.sz,3)*(i?.2:.6)*(k==='shio'?100:1);});O.mn=Object.entries(m);}
 /* 草食：食べる・歩く → 危ないと丸まる → 転がって逃げる（追われるほど疲れて遅くなる） → 疲れきると広がって動けない */
+// 群れの真ん中と、そこまでの距離、ふだんの広がり
+const DGCN={t:-1,m:{}};
+function dgMid(O){if(DGCN.t!==ANIMT||!DGCN.m[O.an]){if(DGCN.t!==ANIMT)DGCN.m={};DGCN.t=ANIMT;let x=0,z=0,n=0;for(const q of HU.L)if(q.an===O.an&&!q.dead&&q.md!=='tire'){x+=q.x;z+=q.z;n++;}DGCN.m[O.an]=n?[x/n,z/n,n]:[O.x,O.z,1];}const M=DGCN.m[O.an];return[M[0],M[1],Math.hypot(M[0]-O.x,M[1]-O.z)||.01,O.K.B[0]*(3+Math.sqrt(M[2])*2.2)+3];}
 function dgHerb(O,dt,d,nt,mv,calm){const K=O.K,P=O.ps;let T=null,td=1e9;if(O.hd){/* 包まれている */if(HU.L.indexOf(O.hd)<0||O.hd.dead||!O.hd.pa||O.hd.pa.T!==O)O.hd=null;else{O.v=0;P.cu=dgTo(P.cu,1,dt*2);dgArm(O);return;}}
  if(mv&&d<K.see*(1+.2*nt)){T=VEH;td=d;}for(const q of HU.L)if(q.K.bug&&q.K.atk&&!q.dead&&!(q.dg>.3)&&(q.md==='prey'||q.md==='hunt')){const e=dgDist(q,O)-q.hl;if(e<48&&e<td){T=q;td=e;}}
  if(T){O.al=5;O.tx=T;}
@@ -164,14 +167,21 @@ function dgHerb(O,dt,d,nt,mv,calm){const K=O.K,P=O.ps;let T=null,td=1e9;if(O.hd)
  if(O.al>0){O.al-=dt;const X=O.tx||VEH;if(O.md!=='roll'){O.md='roll';O.dl=Math.random()*.5;}if((O.dl-=dt)<0)P.cu=dgTo(P.cu,1,dt*2.2);
   const e=dgDist(X,O);if(e<K.see*1.5)O.se-=dt/(K.ti*(dgKid(O)?.7:1));if(O.se<=0){O.se=0;O.md='tire';if(!O.by&&performance.now()-(WILD.tt||0)>9000){WILD.tt=performance.now();toast(`${O.name}が疲れて動けなくなりました。そばで止まると、生け捕りにできます`);}return;}
   // 群れはだいたい同じ向きへ、少しずつ散って逃げる
-  O.th=Math.atan2(O.z-X.z,O.x-X.x)+Math.sin(ANIMT*.6+O.jt*40)*.35+(O.jt-1)*2.2;dgGo(O,dt,P.cu>.9?K.run*O.jt*(.45+.55*Math.sqrt(O.se)):0,2.6,7);}
- else{if(O.v>1.2)dgGo(O,dt,0,1,5);else P.cu=dgTo(P.cu,0,dt*(P.ro?0:1.3));if(P.cu>.75&&O.v<=1.2){const w=Math.round(P.ro/6.2832)*6.2832;P.ro=dgTo(P.ro,w,dt*4);if(Math.abs(P.ro-w)<.001)P.ro=0;}
+  {const C=dgMid(O),n=clamp((e-6)/14,0,1),fx=(O.x-X.x)/e*(1-n)+(C[0]-X.x)/Math.max(1,Math.hypot(C[0]-X.x,C[1]-X.z))*n,fz=(O.z-X.z)/e*(1-n)+(C[1]-X.z)/Math.max(1,Math.hypot(C[0]-X.x,C[1]-X.z))*n,g=clamp((C[2]-C[3])/C[3],0,1.2)*n;O.th=Math.atan2(fz+(C[1]-O.z)/C[2]*g,fx+(C[0]-O.x)/C[2]*g)+Math.sin(ANIMT*.6+O.jt*40)*.3+(O.jt-1)*1.6;}dgGo(O,dt,P.cu>.9?K.run*O.jt*(.45+.55*Math.sqrt(O.se)):0,2.6,7);}
+ else{if(P.cu>.05)dgGo(O,dt,0,1,5);if(O.v<.4)P.cu=dgTo(P.cu,0,dt*(P.ro?0:1.3));if(P.cu>.75&&O.v<.4){const w=Math.round(P.ro/6.2832)*6.2832;P.ro=dgTo(P.ro,w,dt*4);if(Math.abs(P.ro-w)<.001)P.ro=0;}
   O.se=Math.min(1,O.se+dt/60);if(O.md==='roll'){O.md='eat';O.t=3+Math.random()*4;}
   if(P.cu<.05){if(O.t<=0){O.md=O.md==='eat'?'walk':'eat';O.t=(O.md==='eat'?6+Math.random()*9:4+Math.random()*6)*(O.md==='eat'?1-.5*nt:1+nt);HU.dir=HU.dir==null?Math.random()*6.28:HU.dir+cbRnd(-.15,.15);O.th=HU.dir+cbRnd(-.5,.5);}
-   let tv=O.md==='walk'?K.walk*(1+.6*nt):0;const M=O.ma;if(M&&!M.dead&&!M.gone){const e=dgDist(M,O);if(e>K.B[0]*4.5){O.th=Math.atan2(M.z-O.z,M.x-O.x);tv=K.walk*2.2;}}dgGo(O,dt,tv,1.3,3);}}
+   let tv=O.md==='walk'?K.walk*(1+.6*nt):0;const M=O.ma;if(M&&!M.dead&&!M.gone){const e=dgDist(M,O);if(e>K.B[0]*4.5){O.th=Math.atan2(M.z-O.z,M.x-O.x);tv=K.walk*2.2;}}if(!M||M.gone||M.dead){const C=dgMid(O);if(C[2]>C[3]*1.3){O.th=Math.atan2(C[1]-O.z,C[0]-O.x);tv=K.walk*2.6;}}/* はぐれたら、群れへ戻る */dgGo(O,dt,tv,1.3,3);}}
  dgArm(O);}
 // 丸まっている間は、殻が厚くなる（ふつうの機銃では通らない）
 function dgArm(O){const b=O.ps.cu>.6;if(b===!!O.bm)return;O.bm=b;const m=(b?O.K.ba:O.K.mm)*(dgKid(O)?.6:1);for(const z in O.zones)O.zones[z].mm=O.zones[z].base=m;}
+// 車両から見た場所（向き）を、世界の場所（向き）に直す
+function dgOut(l,dir){const S=cbMeS(),o=cbToL(S,[S.x,S.y,S.z]),a=cbToL(S,[S.x+1,S.y,S.z]),b=cbToL(S,[S.x,S.y,S.z+1]),x=l[0]*(a[0]-o[0])+l[1]*(a[2]-o[2]),z=l[0]*(b[0]-o[0])+l[1]*(b[2]-o[2]);return dir?[x,z]:[S.x+x,S.z+z];}
+/* かぶさる場所：車両の4つの面を体の幅ごとに区切り、空いているうちで一番近い所を選ぶ（同じ所に重ならないように）。1秒ごとに選び直す */
+function dgSlot(O,q,dt){if(O.sl&&(O.slt-=dt)>0)return O.sl;O.slt=.8+Math.random()*.5;const w=O.hw*2.1,hl=q.hl,hw=q.hw,L=[],row=(h,f)=>{const n=Math.max(1,Math.floor(2*h/w));for(let i=0;i<n;i++)f((i+.5-n/2)*Math.min(w*1.05,2*h/n));};
+ for(const e of[1,-1]){row(hl,x=>L.push([x,e*hw,0,-e]));if(O.hl<hl*2.5)row(hw,z=>L.push([e*hl,z,-e,0]));}
+ let b=null,m=1e9;for(const c of L){let d=Math.hypot(c[0]-q.l[0],c[1]-q.l[2]);for(const o of HU.L)if(o!==O&&!o.dead&&o.sl&&(o.md==='hunt'))if(Math.hypot(o.sl.l[0]-c[0],o.sl.l[1]-c[1])<(O.hw+o.hw)*.95)d+=o.pa?40:12;if(d<m){m=d;b=c;}}
+ const p={l:[b[0],b[1]],n:[b[2],b[3]]};p.z=wldZone({l:[b[0],0,b[1]],hl:hl*1.001,hw:hw*1.001,me:q.me});return O.sl=p;}
 /* 捕食：歩く → ねらう（草食・車両） → 体を起こす → かぶさって毒針 → 離れる。人はねらわない */
 function dgPred(O,dt,d,nt,mv,calm){const K=O.K,P=O.ps,A=K.atk,tc=TC.on,rest=k=>{for(const q of['re','la','wr','nd'])if(q!==k)P[q]=dgTo(P[q],0,dt*2.4);};if(O.fu>0)O.fu-=dt;O.cd-=dt;
  if(O.pa)return dgHug(O,dt,calm);
@@ -181,7 +191,9 @@ function dgPred(O,dt,d,nt,mv,calm){const K=O.K,P=O.ps,A=K.atk,tc=TC.on,rest=k=>{
  if(K.hide){const w=O.md==='hunt'||O.md==='prey'||O.md==='flee'||nt>.6?0:K.hide,p=O.dg;O.dg=dgTo(O.dg,w,dt*(w?.25:2.2));if(p>.3&&O.dg<=.3){wldPuff(O,16,4);if(O.md==='hunt')toast(`${O.name}が砂の中から出てきました`);huPick();}}
  rest();let tv=0;O.th=O.th||O.h;
  if(O.md==='flee'){O.th=Math.atan2(O.z-VEH.z,O.x-VEH.x);tv=K.run*.8;if(O.t<=0)O.md='walk';}
- else if(O.md==='hunt'){if(!tc)O.st-=dt;const q=wldBox(O),e=HU.L.indexOf(O)%5,k=clamp((d-10)/25,0,1);O.th=Math.atan2(VEH.z-O.z,VEH.x-O.x)+(e%2?1:-1)*Math.ceil(e/2)*.45*k;const r=A.r+O.hl*.9;if(q.d>r)tv=K.run*(1+.1*nt);else{tv=q.d>r*.7?K.walk*2:0;if(O.cd<=0&&q.me&&Math.abs(cbWrap(O.th-O.h))<.6)O.pa={car:1,s:0,t:0};}}
+ else if(O.md==='hunt'){if(!tc)O.st-=dt;const q=wldBox(O),r=A.r+O.hl*.9;if(q.me){const p=dgSlot(O,q,dt),P1=dgOut(p.l),n=dgOut(p.n,1),bk=O.hl+A.r*.6,X=P1[0]-n[0]*bk,Z=P1[1]-n[1]*bk,e=Math.hypot(X-O.x,Z-O.z),nr=e<O.hl*.7+1.2;/* まず、かぶさる面の正面へ回りこむ */
+   const side=(q.l[0]-p.l[0])*p.n[0]+(q.l[2]-p.l[1])*p.n[1]<0;O.th=nr?Math.atan2(VEH.z-O.z,VEH.x-O.x):Math.atan2(Z-O.z,X-O.x);tv=nr?0:e>8?K.run*(1+.1*nt):Math.max(K.walk*2.5,Math.min(K.run,Math.abs(VEH.v)+3));
+   if(O.cd<=0&&side&&(nr||q.d<r&&Math.hypot(P1[0]-O.x,P1[1]-O.z)<bk*1.7+1)){O.pa={car:1,s:0,t:0};}}}
  else{// 獲物をさがす
   if(O.md!=='prey'&&!(O.fu>0)&&(O.lk=(O.lk||0)-dt)<0){O.lk=1;let b=null,m=140;for(const q of HU.L)if(q.K.bug&&!q.dead&&!q.gone&&!q.hd&&K.eat.indexOf(q.an)>=0){const e=dgDist(q,O)*(q.md==='tire'?.5:1);if(e<m){m=e;b=q;}}if(b){O.md='prey';O.tg=b;}}
   if(O.md==='prey'){let T=O.tg;if(!T||T.dead||T.gone||T.hd||HU.L.indexOf(T)<0){T=O.tg=null;let m=140;for(const q of HU.L)if(q.K.bug&&!q.dead&&!q.gone&&!q.hd&&K.eat.indexOf(q.an)>=0&&dgDist(q,O)<m){m=dgDist(q,O);O.tg=q;}if(!O.tg){O.md='walk';O.t=6;}}
@@ -193,11 +205,11 @@ function dgHug(O,dt,calm){const K=O.K,P=O.ps,A=K.atk,H=O.pa,T=H.T,q=wldBox(O),bi
  const end=()=>{H.s=3;H.t=0;if(T&&T.hd===O)T.hd=null;};
  if(H.car?calm||!q.me:!T||T.gone||HU.L.indexOf(T)<0){if(H.s!==3)end();}
  if(H.s===0){P.re=dgTo(P.re,1,dt*2.6/big);P.nd=dgTo(P.nd,1,dt*3);face(T?T.x:VEH.x,T?T.z:VEH.z,3);if(H.t>.55*big){H.s=1;H.t=0;H.x=O.x;H.z=O.z;H.h=O.h;
-   if(H.car){// かぶさる面：今いる側の壁
-    const l=q.l,e=Math.abs(l[0])/q.hl>Math.abs(l[2])/q.hw,sg=Math.sign(e?l[0]:l[2])||1,pad=O.hw*.6;H.l=e?[sg*q.hl,clamp(l[2],-Math.max(0,q.hw-pad),Math.max(0,q.hw-pad))]:[clamp(l[0],-Math.max(0,q.hl-pad),Math.max(0,q.hl-pad)),sg*q.hw];H.n=e?[-sg,0]:[0,-sg];H.zn=wldZone(q);const u=1/(K.u*O.sz);P.dr={hw:Math.max(4,q.me.H*.92*u),wd:(e?q.hl:q.hw)*2*u};bjSound(.6);}}
+   if(H.car){// かぶさる面
+    const p=O.sl||dgSlot(O,q,9),e=p.n[0]!==0;H.l=p.l;H.n=p.n;H.zn=p.z;const u=1/(K.u*O.sz);P.dr={hw:Math.max(4,q.me.H*.92*u),wd:(e?q.hl:q.hw)*2*u};bjSound(.6);}}
   return;}
  if(H.car&&(H.s===1||H.s===2)){// 車両といっしょに動く：車両から見た場所を、世界の場所に直す
-  const S=cbMeS(),o=cbToL(S,[S.x,S.y,S.z]),a=cbToL(S,[S.x+1,S.y,S.z]),b=cbToL(S,[S.x,S.y,S.z+1]),W=(x,z)=>[x*(a[0]-o[0])+z*(a[2]-o[2]),x*(b[0]-o[0])+z*(b[2]-o[2])],p=W(H.l[0],H.l[1]),n=W(H.n[0],H.n[1]),X=S.x+p[0],Z=S.z+p[1],h=Math.atan2(n[1],n[0]);
+  const S=cbMeS(),p=dgOut(H.l),n=dgOut(H.n,1),X=p[0],Z=p[1],h=Math.atan2(n[1],n[0]);
   if(H.s===1){const u=Math.min(1,H.t/(.3*big)),e=u*u*(3-2*u);if(dgDist(O,{x:X,z:Z})>O.hl*1.3+A.r*2.2+(1-u)*3){end();wldPuff(O,10,O.hw*2);O.cd=1.5;return;}P.la=e;P.re=1-e;O.x=H.x+(X-H.x)*e;O.z=H.z+(Z-H.z)*e;O.h=cbWrap(H.h+cbWrap(h-H.h)*e);if(u>=1){H.s=2;H.t=0;H.k=0;H.sh=0;wldDmg(O,q.me,H.zn,A.d*.8,A.p,'のしかかり');dmgBurst([X,S.y+q.me.H*.6,Z],1);bjSound(.9);wldSay(O);if(performance.now()-(WILD.th||0)>20000){WILD.th=performance.now();toast(`${O.name}が車両にかぶさりました。速く走って振り落とすか、撃ってください`);}}return;}
   O.x=X;O.z=Z;O.h=h;O.y+=(VEH.y-O.y)*Math.min(1,dt*12);O.pt*=1-Math.min(1,dt*6);P.la=1;P.re=0;P.nd=1;const v=Math.abs(VEH.v);VEH.v*=Math.max(0,1-dt*1.1*clamp(O.K.B[0]*O.K.B[1]*60/Math.max(12,STATS.weight||30),.03,.5));/* 重い体がのって、進みにくい */
   H.k+=dt;if(H.k>=1){H.k-=1;const sol=H.t>4;/* 4秒たつと、殻まで溶かす液になる */wldDmg(O,q.me,sol&&Math.random()<.5?'T':H.zn,A.d*(sol?.8:.55),sol?999:A.p,sol?'溶かす液':'毒針');for(let i=0;i<3;i++)CB.fx.push({x:X+cbRnd(-1,1)*O.hw,y:S.y+q.me.H*Math.random(),z:Z+cbRnd(-1,1)*O.hw,r:.2*big,gr:.9,col:[.72,.74,.4],a:.45,life:.9,max:.9,vy:.6});wldSay(O);}
