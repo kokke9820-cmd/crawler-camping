@@ -22,7 +22,7 @@ function rcSlide(R,dt,o){if(!R||Math.abs(R.s)<.02)return;const d=R.s*dt,c=Math.c
 function rcStep(R,dt){if(!R)return;for(let t=dt;t>1e-6;t-=.01){const s=Math.min(t,.01);for(const [a,v] of[['p','vp'],['r','vr']]){R[v]+=(-RCO*RCO*R[a]-2*RCZ*RCO*R[v])*s;R[a]+=R[v]*s;}}}
 const rcShow=R=>[clamp(R.p,-.21,.21),clamp(R.r,-.21,.21)];
 rcTilt=()=>DRIVE.on&&!CBREC&&!VEH.tip?rcShow(RC):[0,0];
-{const _f=cbFireShot;cbFireShot=function(w,W_,V,S,yw,TV,TS,mine){const A=arguments,R=mine?RC:CB.opp&&(CB.opp.rc=CB.opp.rc||rcNew());
+{const _f=cbFireShot;cbFireShot=function(w,W_,V,S,yw,TV,TS,mine){const A=arguments,R=mine?w.fw?null/* 基地の武器の台 */:RC:CB.opp&&(CB.opp.rc=CB.opp.rc||rcNew());
   if(!R||!RCK[W_.k])return _f.apply(this,A);
   const rk=Math.min(.35,Math.hypot(R.p,R.r));if(rk>.01&&W_.s>0)A[1]=Object.assign({},W_,{s:W_.s+rk*.12}); // 揺れている間は狙いがぶれる
   const r=_f.apply(this,A);

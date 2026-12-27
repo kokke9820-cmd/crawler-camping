@@ -47,8 +47,9 @@ function oaDraw(WM,base,k,PO,kd,t){drawMesh(oaMesh(t),suX(WM,base,oaMat(k,PO,kd,
 /* ---- 戦う ---- */
 const oaCan=c=>{const s=suOf(c),a=oaOf(c);return s&&a&&suE(s)>0?a:null;}; // スーツと武器がそろった人の武器
 const oaR=O=>Math.max(O.hl,O.hw)*1.25,oaD=(O,p)=>Math.max(0,Math.hypot(O.x-p.x,O.z-p.z)-oaR(O)); // 体の大きさと、体のふちから人まで
+let oaBar=()=>false; // 間に基地の壁があるか（js/base-wall.js）
 // 相手：頼まれた獲物か、襲ってくる生き物のうち、届く所の一番近い物
-function oaFoe(p,A,O){if(O&&!O.dead&&HU.L.indexOf(O)>=0&&oaD(O,p)<A.r&&!(O.dg>.3))return O;let b=A.r,r=null;for(const q of HU.L)if(!q.dead&&!q.gone&&!q.K.gi&&q.md==='hunt'&&!(q.dg>.3)){const d=oaD(q,p);if(d<b){b=d;r=q;}}return r;}
+function oaFoe(p,A,O){if(O&&!O.dead&&HU.L.indexOf(O)>=0&&oaD(O,p)<A.r&&!(O.dg>.3)&&!oaBar(p.x,p.z,O.x,O.z))return O;let b=A.r,r=null;for(const q of HU.L)if(!q.dead&&!q.gone&&!q.K.gi&&q.md==='hunt'&&!(q.dg>.3)){const d=oaD(q,p);if(d<b&&!oaBar(p.x,p.z,q.x,q.z)){b=d;r=q;}}return r;}
 // 1人の1コマ。戦っている間は true（作業の手は止まる）
 function oaAct(p,dt,O){const a=p.s&&oaCan(p.c);p.fi=0;if(!a)return false;const A=PX.arm[a.t],F=oaFoe(p,A,O);p.wc=Math.max(0,(p.wc||0)-dt);if(!F){p.ak=null;return false;}
   const w=Math.atan2(F.z-p.z,F.x-p.x),bl=a.t===1,q=suP(p.s).p;p.h+=clamp(cbWrap(w-p.h),-7*dt,7*dt);p.fi=1;p.kd=bl?'slash':'aim';p.ak=clamp((p.ak==null?1:p.ak)+dt/(bl?.75:.6),0,1);

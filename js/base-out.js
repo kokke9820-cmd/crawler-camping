@@ -24,7 +24,7 @@ const bsHp=c=>c.health==null?100:c.health,bsOff=c=>{if(dnIs(c))return true;const
 /* ---- 立つ場所 ---- */
 // 建物の中の場所 [長さの向き, 奥行きの向き] → 地図の場所
 const bsAt=(s,u,v)=>{const c=Math.cos(s.a),n=Math.sin(s.a);return[s.x+c*u-n*v,s.z+n*u+c*v];};
-const bsWall=s=>s.k==='house'&&s.b&&s.p>0&&!s.b.startsWith('w_farm')&&baPk(s)!=='park',bsBad=(b,x,z)=>suIn(x,z)||b.A.some(s=>bsWall(s)&&mtIn(baRect(s),x,z,.4));
+const bsWall=s=>s.k==='house'&&s.b&&s.p>0&&!baPass(s)&&baPk(s)!=='park',bsBad=(b,x,z)=>suIn(x,z)||b.A.some(s=>bsWall(s)&&mtIn(baRect(s),x,z,.4));
 const bsBeds=b=>b.A.filter(s=>s.k==='house'&&s.b&&s.p>=1&&bwBeds(s.b));
 // 家の前。i 人目ごとに、横へずらす。ふさがっていれば、ほかの面
 function bsDoor(b,i){const L=bsBeds(b),s=L[i%Math.max(1,L.length)];if(!s)return{x:b.x+i,z:b.z,a:0,s:null};const o=((i/L.length|0)%3-1)*1.3;for(const[u,v]of[[o,s.w/2+1.5],[s.l/2+1.5,o],[-s.l/2-1.5,o],[o,-s.w/2-1.5]]){const[x,z]=bsAt(s,u,v);if(!bsBad(b,x,z))return{x,z,a:Math.atan2(z-s.z,x-s.x),s};}const[x,z]=bsAt(s,o,s.w/2+1.5);return{x,z,a:0,s};}
@@ -51,18 +51,21 @@ bsLose=(d,c)=>{const b=bsBase(d);if(b)b.C=b.C.filter(q=>q!==c);BSP.P=BSP.P.filte
 function bsBit(p,O){const c=p.c;if(c.health<PX.suitX.back){if(!c.rs){c.rs=1;toast(`基地の${c.name}がけがをして、家へ戻ります`);}}else if(performance.now()-OAW.t>8000){OAW.t=performance.now();toast(`基地の${c.name}が${O.name}に襲われています`);}}
 oaPs=(f=>()=>BSP.T.length?f().concat(BSP.T):f())(oaPs);
 /* ---- 1コマ ---- */
+// js/base-wall.js が替える：門を通る道順・武器の台に登って撃つ（true＝撃っている、場所＝そこへ向かう）
+let bsVia=(b,p,g)=>g,bsGun=()=>null;
 function bsShut(){for(const p of BSP.P)if(p.car)p.car=null;BSP.b=null;BSP.P=[];BSP.T=[];}
 function bsStep(h,dt){if((BSP.t-=dt)<=0){BSP.t=.5;let b=null,m=BA.R+300;for(const q of BA.L)if(q.C&&q.C.length){const d=Math.hypot(q.x-VEH.x,q.z-VEH.z);if(d<m){m=d;b=q;}}if(b!==BSP.b){bsShut();BSP.b=b;}
     if(b){BSP.on=m<BA.reach;const f=Math.floor(gameMin/45),L=b.C.filter(c=>c.bk||(c.bk='b'+c.id+'_'+b.id+'_'+Date.now().toString(36)+(BSP.n++)));BSP.P=BSP.P.filter(p=>L.includes(p.c)&&!dnIs(p.c));
       L.forEach((c,i)=>{if(dnIs(c))return;let p=BSP.P.find(p=>p.c===c);const s=suOf(c),k=[bsOff(c),b.no||'',c.w&&c.w.j,c.w&&c.w.s,c.w&&c.w.j==='grow'?f:'',b.A.length].join();if(!p){const g=bsGoal(b,c,i,f);p={bs:1,c,i,v:bsView(c),x:g.x,z:g.z,h:g.a,ph:i*1.7,kd:g.kd,g,gk:k,in:!!g.hide};BSP.P.push(p);}else if(p.gk!==k){p.gk=k;p.g=bsGoal(b,c,i,f);p.jam=0;}if(p.s!==s)p.s=s;if(s&&!suGot(s.k)&&bsSee(p))suLoad(s.k);});}}
   const b=BSP.b;BSP.T=[];if(!b)return;const on=BSP.on;
-  for(const p of BSP.P.slice()){const c=p.c;if(on&&!p.in&&bsHp(c)<1&&!dnIs(c)){bsFall(p);continue;}const q=p.s?suP(p.s):OWN;let g=p.g,stop=.35,run=1;
+  for(const p of BSP.P.slice()){const c=p.c;if(on&&!p.in&&bsHp(c)<1&&!dnIs(c)){bsFall(p);continue;}const q=p.s?suP(p.s):OWN;let g=p.g,stop=.35,run=1,u=null;
     if(on&&!p.car){/* 動ける人が、いちばん近い倒れた人を助ける */if(p.go&&(!dnL().includes(p.go)||dnCar(p.go)))p.go=null;if(!p.go&&!c.rs)p.go=dnL().filter(d=>d.b===b.id&&!dnCar(d)&&!BSP.P.some(o=>o!==p&&o.go===d)).sort((x,y)=>dnDist(x,p)-dnDist(y,p))[0]||null;}else if(!on)p.go=null;
     if(p.car){g=bsDoor(b,p.i);run=.75+.05*q.p;}else if(p.go){p.in=false;g=p.go;stop=.9;run=1.7;}
+    else if(on&&!c.rs&&(u=bsGun(b,p,dt))){if(u===true)continue;g=u;run=1.7;}
     else if(on&&!c.rs&&oaAct(p,dt,null)){p.in=false;BSP.T.push(p);continue;}
-    else if(on&&!c.rs&&oaCan(c)){/* 武器のある人は、襲ってくる生き物へ向かう */let F=null,m=70;for(const O of HU.L)if(!O.dead&&!O.gone&&!O.K.gi&&O.md==='hunt'&&!(O.dg>.3)){const d=oaD(O,p);if(d<m){m=d;F=O;}}if(F){g={x:F.x,z:F.z};stop=oaR(F)+Math.max(1,PX.arm[oaOf(c).t].r*.8);run=1.7;}}
+    else if(on&&!c.rs&&oaCan(c)){/* 武器のある人は、襲ってくる生き物へ向かう */let F=null,m=70;for(const O of HU.L)if(!O.dead&&!O.gone&&!O.K.gi&&O.md==='hunt'&&!(O.dg>.3)){const d=oaD(O,p);if(d<m&&!oaBar(p.x,p.z,O.x,O.z)){m=d;F=O;}}if(F){g={x:F.x,z:F.z};stop=oaR(F)+Math.max(1,PX.arm[oaOf(c).t].r*.8);run=1.7;}}
     if(c.rs)run=1.7;if(p.in&&g.hide)continue;p.in=false;
-    const dx=g.x-p.x,dz=g.z-p.z,d=Math.hypot(dx,dz),v=(2.2+.9*q.s)*run;
+    {const v=bsVia(b,p,g);if(v!==g){g=v;stop=.3;}}const dx=g.x-p.x,dz=g.z-p.z,d=Math.hypot(dx,dz),v=(2.2+.9*q.s)*run;
     if(d>stop){/* 遠くて見えない移動は、着いたことにする */if(!p.go&&!p.car&&!bsSee(p)&&Math.hypot(g.x-VEH.x,g.z-VEH.z)>200){p.x=g.x;p.z=g.z;}else{const m=Math.min(d-stop+.01,v*dt),x0=p.x,z0=p.z;p.x+=dx/d*m;p.z+=dz/d*m;const k=bsPush(b,p,g);if(k&&Math.hypot(p.x-x0,p.z-z0)<v*dt*.3)p.jam=(p.jam||0)+dt;else p.jam=0;if(p.jam>1.2){p.x=g.x-dx/d*stop;p.z=g.z-dz/d*stop;p.jam=0;}const a=Math.hypot(p.x-x0,p.z-z0)>.001?Math.atan2(p.z-z0,p.x-x0):Math.atan2(dz,dx);p.h+=clamp(cbWrap(a-p.h),-7*dt,7*dt);p.ph+=dt*v*1.75;p.kd=p.car?'drag':'walk';p.t=0;}}
     else if(p.go){p.kd='work';p.ph+=dt*4;if((p.t=(p.t||0)+dt)>1.2){p.car=p.go;p.go=null;p.t=0;}}
     else if(p.car){const D=p.car;p.car=null;bsSaved(D,bsRec(D));}

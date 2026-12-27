@@ -69,7 +69,7 @@ function owMesh(k){if(OWM[k])return OWM[k];const wd=hx('#7a5a38'),ir=hx('#6b6e70
 // 手の場所（人の向きは +x）
 const owHand=(o,e)=>{const b=HM.b,k='finger3-1.'+e,v=b.J(o.P,k),i=b.bi[k]*12,B=o.B,q=n=>B[i+n]*v[0]+B[i+n+1]*v[1]+B[i+n+2]*v[2]+B[i+n+3];return[q(8),q(4),-q(0)];};
 function owDraw(WM,J=SUJ){if(!J)return;const L=[],X=[];if(J.P.some(p=>!p.s)&&HM.st!==2){hmLoad();return;}
-  for(const p of J.P){const y=groundH(p.x,p.z);if(p.s){continue;}const vc=p.v||p.c/* 基地の人は、見た目だけの写し */,o=hmGet(vc,crew.length>8?1:0);if(!o)continue;hmPlace(o,vc,{kind:p.kd,ph:p.ph,ab:o.ab,br:Math.sin(ANIMT*1.5+p.i)});const M=suX(M4.tr(p.x,y,p.z),M4.ry(-p.h));L.push([o,M]);if(HU.sh)drawMesh(HU.sh,suX(WM,M4.tr(p.x,y+.05,p.z),huSc(.5,1,.5)),{alpha:.26,noLines:1});
+  for(const p of J.P){const y=p.up||groundH(p.x,p.z);if(p.s){continue;}const vc=p.v||p.c/* 基地の人は、見た目だけの写し */,o=hmGet(vc,crew.length>8?1:0);if(!o)continue;hmPlace(o,vc,{kind:p.kd,ph:p.ph,ab:o.ab,br:Math.sin(ANIMT*1.5+p.i)});const M=suX(M4.tr(p.x,y,p.z),M4.ry(-p.h));L.push([o,M]);if(HU.sh)drawMesh(HU.sh,suX(WM,M4.tr(p.x,y+.05,p.z),huSc(.5,1,.5)),{alpha:.26,noLines:1});
     if(J.st==='do'&&p.kd==='dig'){const a=owHand(o,'L'),b=owHand(o,'R'),d=norm([b[0]-a[0],b[1]-a[1],b[2]-a[2]]),f=norm([d[1],-d[0],0]),z=[f[1]*d[2]-f[2]*d[1],f[2]*d[0]-f[0]*d[2],f[0]*d[1]-f[1]*d[0]];X.push(['pick',suX(M,new Float32Array([...f,0,...d,0,...z,0,...b,1]))]);}
     else if(p.op&&p.kd==='work'){const a=owHand(o,'L'),b=owHand(o,'R');X.push(['box',suX(M,M4.tr((a[0]+b[0])/2+.06,(a[1]+b[1])/2,0))]);}
     if(J.k==='water'&&J.st==='do'&&J.on)p.hand=suPt(M,owHand(o,'R'));}

@@ -83,7 +83,7 @@ function suStep(h,dt){const J=SUJ;if(!J||dt<=0)return;if(J.k==='save'||J.k==='pi
 {const _o=openCity;openCity=function(){suEnd();const D=suD();if(D)for(const s of D.L)s.e=null;return _o.apply(this,arguments);};const _s=stopDrive;stopDrive=function(){suEnd();return _s.apply(this,arguments);};}
 /* ---- 外の人を描く ---- */
 {const _c=crewParts;crewParts=function(cr){if(suOut(cr)){cr._head=null;return;}return _c.apply(this,arguments);};}
-function suDrawOut(sky,J=SUJ){const WM=worldMatrix(),L=[],S=huSc;for(const p of J.P){if(!p.s)continue;const k=p.s.k;if(!suGot(k))continue;const y=groundH(p.x,p.z);const B=suX(M4.tr(p.x,y,p.z),M4.ry(-p.h)),PO=suPose(k,{kind:p.kd,ph:p.ph,ak:p.ak}),a=oaOf(p.c);L.push([k,suColsOf(p.s),B,PO]);if(a)oaDraw(WM,B,k,PO,p.kd,a.t);if(HU.sh)drawMesh(HU.sh,suX(WM,M4.tr(p.x,y+.05,p.z),S(.6,1,.6)),{alpha:.26,noLines:1});}
+function suDrawOut(sky,J=SUJ){const WM=worldMatrix(),L=[],S=huSc;for(const p of J.P){if(!p.s)continue;const k=p.s.k;if(!suGot(k))continue;const y=p.up||groundH(p.x,p.z)/* up＝武器の台の上の高さ */;const B=suX(M4.tr(p.x,y,p.z),M4.ry(-p.h)),PO=suPose(k,{kind:p.kd,ph:p.ph,ak:p.ak}),a=oaOf(p.c);L.push([k,suColsOf(p.s),B,PO]);if(a)oaDraw(WM,B,k,PO,p.kd,a.t);if(HU.sh)drawMesh(HU.sh,suX(WM,M4.tr(p.x,y+.05,p.z),S(.6,1,.6)),{alpha:.26,noLines:1});}
   const g0=GHOSTA;GHOSTA=1;suDrawGL(L,WM,{});owDraw(WM,J);GHOSTA=g0;}
 {const _v=drawVehBody;drawVehBody=function(sky,t,main){_v(sky,t,main);if(main&&SUJ&&DRIVE.on&&!CBREC){setMainCommon(sky);useMain(sky.light,true);suDrawOut(sky);}};}
 /* ---- 印 ---- 鉱脈の印（js/ore-mark.js）と同じ形・色・押し方。絵はスーツの人の輪郭と、右下に行動の印 */
