@@ -56,10 +56,10 @@ function* lmDome(E){const Z=E.Z,[cx,cz]=E.L(Z.DU,0),DR=Z.DR,y0=-Z.D+Z.CH,FL=-Z.D
   const lobe=a=>Math.pow(Math.abs(Math.sin(a*LDL/2)),.6),PT=(h,a)=>{const f=1-sm(clamp((h-20)/72,0,1)),r=DR*prof(h)*(1-.017*f*(1-lobe(a)));return[cx+Math.cos(a)*r,y0+h,cz+Math.sin(a)*r];};
   const nrm=(h,a)=>{const d=.004,A=PT(h,a-d),B=PT(h,a+d),C=PT(h-1,a),D=PT(Math.min(99.4,h+1),a),u=[0,1,2].map(i=>B[i]-A[i]),v=[0,1,2].map(i=>D[i]-C[i]);let n=lmN([u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]]);if(n[0]*Math.cos(a)+n[1]*.8+n[2]*Math.sin(a)<0)n=n.map(v=>-v);return n;};
   const col=(h,a)=>{const l=lobe(a);let c=lmX('#8593bf','#aab7da',clamp(h/95,0,1)*.7+fbm(a*9,h/60,3151,2)*.7+.12);c=lmX(c,'#c3cbe2',clamp((fbm(a*6.5,h/260,3153,2)-.1)*2.6,0,.55));c=lmX(c,'#56628a',(1-l)*.5*(1-clamp(h/100,0,1)));c=lmX(c,'#5b6590',clamp((4-h)/20,0,.45));return lmX(c,'#6d5650',clamp((fbm(a*23,h/60,3157,2)-.27)*1.4,0,.16));};
-  const skin=function*(AG,f0,f1){for(let i=0;i<AG.length;i++){const a=AG[i],b=i+1<AG.length?AG[i+1]:AG[0]+TP;if(b-a<1e-5)continue;yield;const h=[[f0(a),a],[f0(b),b],[f1(b),b],[f1(a),a]];lmF(E,h.map(q=>PT(...q)),[cx,y0-10,cz],h.map(q=>nrm(...q)),h.map(q=>col(...q)),10);}};
+  const shel=function*(AG,f0,f1){for(let i=0;i<AG.length;i++){const a=AG[i],b=i+1<AG.length?AG[i+1]:AG[0]+TP;if(b-a<1e-5)continue;yield;const h=[[f0(a),a],[f0(b),b],[f1(b),b],[f1(a),a]];lmF(E,h.map(q=>PT(...q)),[cx,y0-10,cz],h.map(q=>nrm(...q)),h.map(q=>col(...q)),10);}};
   const AG=[];AR.forEach((A,i)=>{AG.push(i*PI2);for(const x of A.pn?[-1,-.5,0,.5,1]:[-1,-.985,-.92,-.78,-.55,-.28,0,.28,.55,.78,.92,.985,1])AG.push(A.c+A.w*x);});
-  const HB=26;for(let k=0;k<4;k++)yield*skin(AG,a=>hem(a)+(HB-hem(a))*k/4,a=>hem(a)+(HB-hem(a))*(k+1)/4);
-  {const U=Array.from({length:LDL*6},(_,i)=>i*PI2/6),HS=[26,34,42,51,60,68.5,76,83,89,94,97.4,99.3];for(let k=0;k+1<HS.length;k++)yield*skin(U,()=>HS[k],()=>HS[k+1]);}
+  const HB=26;for(let k=0;k<4;k++)yield*shel(AG,a=>hem(a)+(HB-hem(a))*k/4,a=>hem(a)+(HB-hem(a))*(k+1)/4);
+  {const U=Array.from({length:LDL*6},(_,i)=>i*PI2/6),HS=[26,34,42,51,60,68.5,76,83,89,94,97.4,99.3];for(let k=0;k+1<HS.length;k++)yield*shel(U,()=>HS[k],()=>HS[k+1]);}
   const RD=(a,q,y)=>[cx+Math.cos(a)*DR*q,y,cz+Math.sin(a)*DR*q],AX=y=>[cx,y,cz];
   // すその二重のふちどりと、内がわへ折れる暗い裏の面（アーチの奥は筒のように続く）
   {const n=AG.length,H=AG.map(a=>PT(hem(a),a)),ED=(k)=>{const a=H[(k-1+n)%n],b=H[(k+1)%n],p=H[k],t=lmN([b[0]-a[0],b[1]-a[1],b[2]-a[2]]),o=[Math.cos(AG[k]),0,Math.sin(AG[k])],s=lmN([t[1]*o[2]-t[2]*o[1],t[2]*o[0]-t[0]*o[2],t[0]*o[1]-t[1]*o[0]]);const u=s[1]<0||Math.abs(s[1])<.02&&0?s.map(v=>-v):s;return(w,q)=>[0,1,2].map(e=>p[e]+u[e]*w+o[e]*q);};

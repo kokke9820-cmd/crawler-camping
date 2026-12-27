@@ -1648,6 +1648,8 @@ function lumGround(x,z,h){const c=LUM.c;if(!c)return h;const dx=x-c.x,dz=z-c.z;c
 function lumCut(x,z){if(!LUM.CUT){if(LUM.cutBusy||typeof MAP==='undefined'||!MAP.roads||!MAP.roads.length)return null;LUM.cutBusy=true;LUM.CUT=lumRamp().map(q=>q.P.slice(0,q.LN+5));LUM.cutBusy=false;}
   let b=1e9,y=0;for(const P of LUM.CUT){if(Math.abs(x-P[0][0])>150||Math.abs(z-P[0][2])>150)continue;for(let i=0;i+1<P.length;i++){const a=P[i],e=P[i+1],ux=e[0]-a[0],uz=e[2]-a[2],t=clamp(((x-a[0])*ux+(z-a[2])*uz)/(ux*ux+uz*uz||1),0,1),d=Math.hypot(x-a[0]-ux*t,z-a[2]-uz*t);if(d<b){b=d;y=a[1]+(e[1]-a[1])*t;}}}
   return b<24?[y-0.35,1-smooth01((b-9)/15),1-smooth01((b-4)/2.5)]:null;}
+// 坂の上の道の近くの崖だけ、荒野の地面を街の壁の面より深く沈める量（目の粗い砂の面が、壁の前へ三角にはみ出したため。見た目だけ）
+function lumSink(x,z){const c=LUM.c,X=x-c.x,Z=z-c.z;if(Math.abs(X)>760||Math.abs(Z)>760)return 0;const d=lumD(X,Z);if(d<LMZ.RF+12||d>LMZ.RP+4||!LUM.CUT)return 0;let b=1e9;for(const P of LUM.CUT)for(const p of P)b=Math.min(b,Math.hypot(p[0]-X,p[2]-Z));if(b>75)return 0;const l=Math.hypot(X,Z)||1,k=clamp((groundH(x,z)-groundH(x-X/l*7,z-Z/l*7)-2)/3,0,1);return 7*k*(1-smooth01((b-45)/30))*clamp((LMZ.RP+4-d)/8,0,1);}
 // 坂と、坂の下から環状道路までの道の、真ん中までの距離
 function lumRampD(x,z){let b=1e9;for(const q of lumRamp())for(const L of[q.P.map(p=>[p[0],p[2]]),q.B])for(let i=0;i+1<L.length;i++){const a=L[i],e=L[i+1],ux=e[0]-a[0],uz=e[1]-a[1],t=clamp(((x-a[0])*ux+(z-a[1])*uz)/(ux*ux+uz*uz||1),0,1);b=Math.min(b,Math.hypot(x-a[0]-ux*t,z-a[1]-uz*t));}return b;}
 // 荒野の地面にも、穴の床と壁の色を塗る（街の地面の下から、砂の色がまだらにのぞかないように）
@@ -1720,7 +1722,7 @@ function* lumParts(c){const R=rng(3101),Y=c.h,F=[],EMF=[],Z=LMZ,K=lumK;
   yield;for(const{P,LN}of lumRamp()){const W=5,at=(i,o,h)=>[P[i][0]+P[i][3]*o,P[i][1]+h,P[i][2]+P[i][4]*o],CN='#a9a498';
     for(let i=0;i+1<P.length;i++){const q=(o0,h0,o1,h1,col,ref)=>face([at(i,o0,h0),at(i,o1,h1),at(i+1,o1,h1),at(i+1,o0,h0)],col,ref||at(i,0,-50)),k=0.93+R()*0.12;
       q(-W,0.2,-0.13,0.2,(yield*mul('#5f5d5c',k)));q(-0.13,0.2,0.13,0.2,i%3<2?'#cfc6a8':'#5a595a');q(0.13,0.2,W,0.2,(yield*mul('#5b5a5c',k*(R()<0.12?1.18:1))));q(-W+0.35,0.215,-W+0.5,0.215,'#cbc3b2');q(W-0.5,0.215,W-0.35,0.215,'#cbc3b2');
-      const a=at(i,-W,0),b=at(i+1,-W,0),lo=p=>Math.min(p[1]-1,ghT(p[0]-P[i][3]*1.5,p[2]-P[i][4]*1.5)-1.5),wo=k=>1.5,low=(p,k)=>{const w=wo(k);let m=lo(p);for(let d=2;d<=w;d+=1)m=Math.min(m,ghT(p[0]-P[k][3]*d,p[2]-P[k][4]*d)-1.5);return m;},A=[a[0]-P[i][3]*wo(i),low(a,i),a[2]-P[i][4]*wo(i)],B=[b[0]-P[i+1][3]*wo(i+1),low(b,i+1),b[2]-P[i+1][4]*wo(i+1)],ref=at(i,6,-8);
+      const a=at(i,-W,0),b=at(i+1,-W,0),lo=p=>Math.min(p[1]-1,ghT(p[0]-P[i][3]*1.5,p[2]-P[i][4]*1.5)-1.5),wo=k=>1.5,low=(p,k)=>{const w=wo(k);let m=lo(p)-9*(1-smooth01((k-LN-10)/10))*smooth01((k-5)/5)/* 上の区間は、沈めた地面（lumSink）の下まで下ろす */;for(let d=2;d<=w;d+=1)m=Math.min(m,ghT(p[0]-P[k][3]*d,p[2]-P[k][4]*d)-1.5);return m;},A=[a[0]-P[i][3]*wo(i),low(a,i),a[2]-P[i][4]*wo(i)],B=[b[0]-P[i+1][3]*wo(i+1),low(b,i+1),b[2]-P[i+1][4]*wo(i+1)],ref=at(i,6,-8);
       face([[a[0]-P[i][3]*0.5,a[1]+0.1,a[2]-P[i][4]*0.5],[b[0]-P[i+1][3]*0.5,b[1]+0.1,b[2]-P[i+1][4]*0.5],B,A],(yield*mul(CN,0.82+0.1*(i%2)+R()*0.06)),ref);
       for(const[o0,h0,o1,h1,m]of[[-W-0.5,0.1,-W-0.5,1.15,0.95],[-W-0.5,1.15,-W,1.15,1.1]])q(o0,h0,o1,h1,(yield*mul(CN,m)),h0===h1?at(i,0,-50):at(i,0,0.6));face([at(i,-W,0.2),at(i,-W,1.15),at(i+1,-W,1.15),at(i+1,-W,0.2)],(yield*mul(CN,0.86)),at(i,-W-3,0.6));
       if(i%4===0&&a[1]-A[1]>3){const an=Math.atan2(P[i][4],P[i][3]);(yield*obox(A[0]+P[i][3]*0.6,A[2]+P[i][4]*0.6,an,2.6,1.1,A[1]-1,a[1]-1.2,(yield*mul(CN,0.74))));}
