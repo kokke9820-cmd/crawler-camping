@@ -920,7 +920,6 @@ function hitRock(x,z,h){const c=Math.cos(h),s=Math.sin(h);const [hx_,hz_]=vehHal
   if(drnRampHit(x,z)&&!drnRampHit(VEH.x,VEH.z))return'ドレンの白い土塁（街道の坂を通ってください）';
   if(TAL.on){const a=talDeck(x,z),b=talDeck(VEH.x,VEH.z);if(b>-1e8&&a<-1e8&&groundH(x,z)<VEH.y-3)return'タリアリの橋の端';if(a>-1e8&&b>-1e8&&talOver(x,z,h,hx_,hz_)>Math.max(0,talOver(VEH.x,VEH.z,VEH.h||0,hx_,hz_)+.005))return'タリアリの橋の手すり';if(a>-1e8&&b<-1e8&&VEH.y<a-4)return'タリアリの橋の下（橋脚があって通れません）';if(talHill(x,z)&&!talHill(VEH.x,VEH.z))return'タリアリの家並み（「入る」を押すと街に入れます）';}
   if(chkWater(x,z)&&!chkWater(VEH.x,VEH.z))return'チャルカムの湖（水の中へは入れません）';
-  if(kelWater(x,z)&&!kelWater(VEH.x,VEH.z))return kelL(x,z)[0]>4300?'塩湖（水の中へは入れません。セレスへは、向こう岸から白いくいの並ぶ浅瀬を渡れます）':'塩湖（水の中へは入れません）';
   {const r=rvHit(x,z,h,hx_,hz_);if(r)return r;}
   if(kelHit(x,z)&&!kelHit(VEH.x,VEH.z))return'ケルの家並み（道を通ってください）';
   if(cerHit(x,z)&&!cerHit(VEH.x,VEH.z))return'セレスの廃墟（がれきで通れません）';
@@ -1034,7 +1033,7 @@ function bmDraw(){const cv=document.getElementById('bmCanvas');if(!cv||!BIGMAP.H
 function bmUi(){const ft=BIGMAP.ft,o=BIGMAP.o,b=(k,n)=>`<button data-o="${k}" class="${o[k]?'on':''}">${o[k]?'☑':'☐'} ${n}</button>`;
   document.getElementById('bmBar').innerHTML=`<b>🗺 地図</b>${b('pic','土地の絵')}${b('col','高さの色')}${b('cont','等高線')}${b('block','通れない所')}${b('road','道と坂')}${b('site','見つけた場所')}
     <button id="bmFt" class="${ft?'on':''}">✈ ファストトラベル：${ft?'オン':'オフ'}</button><button id="bmClose">✕ 閉じる</button>`;}
-function bmInfo(x,z){const b=bmBlock(x,z),h=Math.round(rawH(x,z)),c=cityAt(x,z);return `${c?c.name+'　':''}高さ ${h}m　${['通れる','山稜の急な斜面（通れない）','崖（通れない）','不可侵地域（物語を進めると入れる）','湖（通れない）'][b]}`;}
+function bmInfo(x,z){const b=bmBlock(x,z),h=Math.round(rawH(x,z)),c=cityAt(x,z);return `${c?c.name+'　':''}高さ ${h}m　${['通れる','山稜の急な斜面（通れない）','崖（通れない）','不可侵地域（物語を進めると入れる）',kelWater(x,z)?'塩湖（車両の高さによって通れる）':'湖（通れない）'][b]}`;}
 function bmOpen(){let w=document.getElementById('bigMap');
   if(!w){w=document.createElement('div');w.id='bigMap';w.innerHTML=`<div id="bmBar"></div><div id="bmWrap"><canvas id="bmCanvas"></canvas><div id="bmMsg"></div></div>
       <div id="bmLeg"><span><i style="background:linear-gradient(90deg,${BMCOL.map(q=>`rgb(${q[1].join()})`).join()})"></i>−400m〜1500m</span><span><i class="rd"></i>道（崖を横切る所はゆるい坂）</span><span><i class="ps"></i>自然の坂</span><span><i class="cl"></i>崖（通れない）</span><span><i class="rg"></i>山稜の急な斜面（通れない）</span></div><div id="bmInfo"></div>`;
@@ -1901,7 +1900,7 @@ function kelRidge(u,v){let h=0;
     h=Math.max(h,74*k*far*(1+fbm(u/260,v/260,2441,2)*0.4)*(1-0.55*g));}
   return h;}
 function kelGround(x,z,h){const c=SKL.c;if(!c||SKL.W==null)return h;const l=kelL(x,z),u=l[0],v=l[1],du=u-SLZ.LU,dv=v-SLZ.LV,dk=Math.hypot(u,v);if(du*du+dv*dv>4.2e7&&dk>3000)return h;const W=SKL.W,sd=kelSD(u,v);
-  if(sd<0){let y=W-0.4-Math.min(26,3*smooth01(-sd/40)+(-sd)*0.03);if(u>SLZ.CU){const f=kelFord(u,v);if(f<70)y=Math.max(y,W-0.5-12*smooth01((f-22)/48));}return y;}
+  if(sd<0){let y=W-Math.min(4,0.4+0.9*smooth01(-sd/30)+2.7*Math.min(1,0.5+1.1*(fbm(u/330,v/330,2449,2)+0.5))*smooth01((-sd-40)/450));/* 最大4mの浅い水場（作者の指示 2026-12-27）。所々に浅い所を残す */if(u>SLZ.CU){const f=kelFord(u,v);if(f<70)y=Math.max(y,W-0.5-12*smooth01((f-22)/48));}return y;}
   let k=1-smooth01((sd-160)/900);k=Math.max(k,1-smooth01((dk-1900)/900));
   if(k>0){let t=W+0.2+1.7*smooth01(sd/16)+Math.min(sd,700)*0.012+fbm(x/60,z/60,2443,2)*1.1*smooth01(sd/60);
     if(dk<3000)t+=26*smooth01((-u+60)/620)*smooth01(sd/200);
@@ -1956,7 +1955,8 @@ function kelWater(x,z){if(!SKL.c||SKL.W==null||kelSDw(x,z)>-5)return false;const
 // セレスの島の中：裏の浅瀬からの道と、塔の裏の広場のほかは廃墟で通れない
 function kelLane(u,v){const q=u-SLZ.CU;return q>60&&((q>120&&kelFord(u,v)<17)||Math.hypot(q-150,v-6)<46);}
 function cerHit(x,z){if(!SKL.c||SKL.W==null)return false;const l=kelL(x,z);if(Math.abs(l[0]-SLZ.CU)>SLZ.IU*1.5||Math.abs(l[1])>SLZ.IV*1.5)return false;return kelIsl(l[0],l[1])<-6&&!kelLane(l[0],l[1]);}
-function kelOut(){if(!SKL.c||SKL.W==null||typeof VEH==='undefined')return false;if(!kelWater(VEH.x,VEH.z)&&!kelHit(VEH.x,VEH.z)&&!cerHit(VEH.x,VEH.z))return false;
+let kelDeep=()=>false; // 車両が水に入れない深さか。中身は js/kel-wade.js
+function kelOut(){if(!SKL.c||SKL.W==null||typeof VEH==='undefined')return false;if(!kelDeep(VEH.x,VEH.z)&&!kelHit(VEH.x,VEH.z)&&!cerHit(VEH.x,VEH.z))return false;
   const l=kelL(VEH.x,VEH.z),cer=Math.hypot(l[0]-SLZ.CU,l[1])<1300,p=cer?kelW(SLZ.CU+150,0,6):[SKL.c.x,0,SKL.c.z];VEH.x=p[0];VEH.z=p[2];VEH.v=0;VEH.y=groundH(VEH.x,VEH.z);if(typeof recenterTerrain==='function')try{recenterTerrain();}catch(e){}return true;}
 // 塔から湖へ沈んでいく白い壁（[セレスからケルの向きの距離, 横 v, 上の高さ, 半分の幅]）と、その先の残骸の列
 const CERS=[[24,27,285,50],[33,23,240,54],[46,14,190,58],[70,5,126,62],[105,-4,82,60],[150,-11,52,57],[205,-14,34,54],[270,-12,23,51],[340,-4,16,48],[410,12,11,46],[480,36,7.2,44],[545,66,4,42],[605,100,1.2,39],[665,139,-1.6,36]];
@@ -1966,10 +1966,12 @@ function* kelParts(c){(yield*kelHousesG());const R=rng(6203),Y=c.h,W=SKL.W-Y,CU=
   const hxa=a=>Array.isArray(a)?a:hx(a),mix=(a,b,t)=>lerp3(hxa(a),hxa(b),clamp(t,0,1)),mul=(a,k)=>hxa(a).map(v=>clamp(v*k,0,255));
   const face=(v,col,ref)=>{LS.push(polyFace(v,col,ref));},efc=(v,col,ref)=>{EMF.push(polyFace(v,col,ref));};
   const gh=(u,v)=>{const q=kelW(u,0,v);return groundH(q[0],q[2])-Y;};
-  const obox=(u,v,an,d,w,y0,y1,col,top,lean)=>{const ca=Math.cos(an),sa=Math.sin(an),lx=lean?lean[0]:0,lz=lean?lean[1]:0,ts=lean?lean[2]:1,ref=[u+lx/2,(y0+y1)/2,v+lz/2],C=[[-d/2,-w/2],[d/2,-w/2],[d/2,w/2],[-d/2,w/2]],B=C.map(([a,b])=>[u+a*ca-b*sa,y0,v+a*sa+b*ca]),T=C.map(([a,b])=>[u+lx+(a*ca-b*sa)*ts,y1,v+lz+(a*sa+b*ca)*ts]);
+  // 水から0.9mより高く出ている物の場所を覚える（車両が通り抜けないように。js/kel-wade.js）
+  const OB=SKL.ob=new Set(),mark=(u,v,an,d,w,y0,y1)=>{if(y1<W+0.9||y0>W+1||kelSD(u,v)>0)return;const c=Math.cos(an),s=Math.sin(an);for(let a=-d/2;;a=Math.min(a+2,d/2)){for(let b=-w/2;;b=Math.min(b+2,w/2)){OB.add(Math.floor((u+a*c-b*s)/3)+','+Math.floor((v+a*s+b*c)/3));if(b>=w/2)break;}if(a>=d/2)break;}};
+  const obox=(u,v,an,d,w,y0,y1,col,top,lean)=>{mark(u,v,an,d,w,y0,y1);const ca=Math.cos(an),sa=Math.sin(an),lx=lean?lean[0]:0,lz=lean?lean[1]:0,ts=lean?lean[2]:1,ref=[u+lx/2,(y0+y1)/2,v+lz/2],C=[[-d/2,-w/2],[d/2,-w/2],[d/2,w/2],[-d/2,w/2]],B=C.map(([a,b])=>[u+a*ca-b*sa,y0,v+a*sa+b*ca]),T=C.map(([a,b])=>[u+lx+(a*ca-b*sa)*ts,y1,v+lz+(a*sa+b*ca)*ts]);
     for(let i=0;i<4;i++){const j=(i+1)%4;face([B[i],B[j],T[j],T[i]],i%2?mul(col,0.84):col,ref);}face(T,top||mul(col,1.05),ref);};
   // 傾いた梁（a から b へ、太さ w×h）
-  const beam=function*(a,b,w,h,col){const dx=b[0]-a[0],dz=b[2]-a[2],L=Math.hypot(dx,dz)||1,nx=-dz/L*w/2,nz=dx/L*w/2,q=(p,s,y)=>[p[0]+nx*s,p[1]+y,p[2]+nz*s],ref=[(a[0]+b[0])/2,(a[1]+b[1])/2+h/2,(a[2]+b[2])/2];
+  const beam=function*(a,b,w,h,col){mark((a[0]+b[0])/2,(a[2]+b[2])/2,Math.atan2(b[2]-a[2],b[0]-a[0]),Math.hypot(b[0]-a[0],b[2]-a[2]),w,Math.min(a[1],b[1]),Math.max(a[1],b[1])+h);const dx=b[0]-a[0],dz=b[2]-a[2],L=Math.hypot(dx,dz)||1,nx=-dz/L*w/2,nz=dx/L*w/2,q=(p,s,y)=>[p[0]+nx*s,p[1]+y,p[2]+nz*s],ref=[(a[0]+b[0])/2,(a[1]+b[1])/2+h/2,(a[2]+b[2])/2];
     face([q(a,1,h),q(b,1,h),q(b,-1,h),q(a,-1,h)],mul(col,1.04),ref);for(const s of[1,-1])face([q(a,s,0),q(b,s,0),q(b,s,h),q(a,s,h)],mul(col,s>0?0.9:0.76),ref);face([q(a,1,0),q(a,-1,0),q(a,-1,h),q(a,1,h)],mul(col,0.8),ref);yield;face([q(b,1,0),q(b,-1,0),q(b,-1,h),q(b,1,h)],mul(col,0.8),ref);};
   // ================= 湖と陸（岸の線で切り分けるので、遠くでもちらつかない） =================
   const teal=(u,v,sd)=>{const k=smooth01((u-1500)/2900),d=Math.sqrt(clamp(-sd/420,0,1)),n=fbm(u/420,v/420,2461,2)*0.5+0.5;let a=mix(mix('#6fb9ae','#4f9f9e',d),mix('#5f8cc4','#37609f',d),k);a=mul(a,0.95+n*0.1);if(sd>-10)a=mix(a,mix('#cfeadb','#b4d0e2',k),0.62);else if(sd>-34)a=mix(a,mix('#a8d8cc','#8fb6d8',k),0.4);return a;};

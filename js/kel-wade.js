@@ -1,0 +1,31 @@
+/* ==== 塩湖の浅い水場を、車両で渡る（作者の指示 2026-12-27「塩湖自体は最大で水深4mくらいの浅い水場にする」。渡り方は作者が A を選択） ====
+   ・進める深さは、いちばん下の床の高さ＋WDK.up。床が高い車両・脚の長い車両ほど深い所まで行ける
+   ・水の中では遅くなり、燃料も多く使う。脚は水を受ける面が小さいので、遅くなり方が小さい
+   ・湖の底の形は map.js の kelGround。水から出ている残骸・杭・小舟の場所は、街の形を作るときに SKL.ob へ入る（kelParts の mark） */
+const WDK={up:.5,min:.7,slow:.6,leg:.35};
+const wdLim=()=>Math.max(WDK.min,lvY(0)+WDK.up);
+const wdDep=(x,z)=>SKL.c&&SKL.W!=null&&kelSDw(x,z)<0?Math.max(0,SKL.W-groundH(x,z)):0;
+// 車両の前・真ん中・後ろのうち、いちばん深い所
+const wdMax=(x,z,h)=>{const m=wdDep(x,z);if(!m&&(!SKL.c||kelSDw(x,z)>60))return 0;const q=vehHalf()[0]*.8,c=Math.cos(h)*q,s=Math.sin(h)*q;return Math.max(m,wdDep(x+c,z+s),wdDep(x-c,z-s));};
+// 水の中の物：残骸・杭・小舟と、塔から沈んでいく白い壁
+function wdObs(x,z){if(!SKL.c||SKL.W==null||kelSDw(x,z)>0)return false;const[u,v]=kelL(x,z),q=SLZ.CU-u;if(SKL.ob&&SKL.ob.has(Math.floor(u/3)+','+Math.floor(v/3)))return true;
+  if(q>0&&q<610)for(let i=1;i<CERS.length;i++)if(q<=CERS[i][0]){const a=CERS[i-1],b=CERS[i],t=(q-a[0])/(b[0]-a[0]);return a[2]+(b[2]-a[2])*t>.9&&Math.abs(v-a[1]-(b[1]-a[1])*t)<a[3];}return false;}
+const wdObsV=(x,z,h)=>{if(!SKL.c||kelSDw(x,z)>60)return 0;const[a,b]=vehHalf(),c=Math.cos(h),s=Math.sin(h);let n=0;for(let i=-a;;i=Math.min(i+2.5,a)){for(const j of[-b,0,b])if(wdObs(x+c*i-s*j,z+s*i+c*j))n++;if(i>=a)break;}return n;};
+{const _h=hitRock;hitRock=function(x,z,h){const r=_h.apply(this,arguments);if(r)return r;if(!SKL.c||SKL.W==null||kelSDw(x,z)>60)return r;const a=h==null?VEH.h||0:h,d=wdMax(x,z,a),L=wdLim();
+  if(d>L&&d>wdMax(VEH.x,VEH.z,VEH.h||0)+1e-4)return`塩湖の深い所（この車両が水の中を進めるのは、深さ${L.toFixed(1)}mまで）`;
+  const n=wdObsV(x,z,a);return n&&n>wdObsV(VEH.x,VEH.z,VEH.h||0)?'水の中の残骸':r;};}
+kelDeep=(x,z)=>wdDep(x,z)>wdLim()+.4;
+// 水の中の速さ：進める限りの深さで、いちばん遅い
+const wdMul=()=>{const d=wdDep(VEH.x,VEH.z);if(d<=.05)return 1;const k=clamp(d/wdLim(),0,1);return 1-(legMode()?WDK.leg:WDK.slow)*Math.pow(k,.8);};
+{const _d=mvDrive;mvDrive=function(){const r=_d.apply(this,arguments),k=wdMul();if(k<1){r.vmax*=k;if(VEH._mv)VEH._mv.v*=k;}return r;};
+ const _b=mvBurn;mvBurn=function(m,...a){return _b(m/wdMul(),...a);};
+ const _s=mvSide;mvSide=function(){return`<div class="row"><span>進める水の深さ</span><b>${wdLim().toFixed(1)} mまで</b></div>`+_s.apply(this,arguments);};}
+// 水面より下へ、カメラを入れない
+{const _t=terTop;terTop=function(x,z){const t=_t(x,z);return SKL.W!=null&&t<SKL.W&&kelSDw(x,z)<0?SKL.W:t;};}
+// 深い水の中では、人は外へ出ない
+{const _j=suJob;suJob=function(){return !SUJ&&wdDep(VEH.x,VEH.z)>1?null:_j.apply(this,arguments);};}
+// しぶき：鼻先の左右と、後ろの白い泡。水の中では砂ぼこりの代わりに出す
+wdSpray=dt=>{const d=wdDep(VEH.x,VEH.z);if(d<=.05)return false;const y=SKL.W-VEH.y+.08,v=Math.min(speedNow,30),n=dt*v*4,R=Math.random;
+  for(const s of[-1,1]){if(R()<n)dust.push({x:FRONT*(L/2-.2-R()*1.6),y,z:s*(W/2+R()*.7),r:.05+R()*.13,a:.55,life:.55+R()*.3,wet:y,vy:1+R()*(1.2+v*.12)});if(R()<n*.7)dust.push({x:-FRONT*(L/2+R()*1.2),y,z:s*R()*W*.55,r:.07+R()*.16,a:.3,life:.7+R()*.5,wet:y,vy:.4+R()*1.2});}return true;};
+// 脚の横歩きも、水の中では同じだけ遅くする
+{const _l=lwStrafe;lwStrafe=function(dt,q){return _l(dt,q*wdMul());};}
