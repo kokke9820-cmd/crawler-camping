@@ -94,7 +94,7 @@ function shMerge(h){const S=sepSplit(h).map(x=>x.slice()),at=new Map(),B='</butt
   const own=x=>!/data-bks=/.test(x[1]),add=(x,b)=>{const i=bgOn()?x[1].indexOf('<button'):x[1].lastIndexOf(B);x[1]=i<0?x[1]+b:bgOn()?x[1].slice(0,i)+b+x[1].slice(i):x[1].slice(0,i+B.length)+b+x[1].slice(i+B.length);};
   S.forEach((x,q)=>{if(x[0]&&(!at.has(x[0])||!own(at.get(x[0]))&&own(x)))at.set(x[0],x);if(!q&&!x[0]&&x[1].includes('<button'))P=x;});if(P&&!at.has('窓'))at.set('窓',P);else if(P&&at.has('窓')&&!own(at.get('窓')))at.set('窓',P);
   return S.filter(x=>{const t=x[0]&&at.get(x[0]);if(!t||t===x)return true;add(t,(x[1].match(/<button[^]*?<\/button>/g)||[]).join(''));return false;}).map(x=>x[1]).join('');}
-for(const t of['正面操縦席','ボンネット','バンパー','後部','窓','灯り','鏡・アンテナ・見張り']){const _e=EXTTABS[t];EXTTABS[t]=function(){const h=shMerge(_e.apply(this,arguments));return t==='窓'?h.replace(SEP('窓'),''):h;};}
+for(const t of['正面操縦席','ボンネット','バンパー','後部','窓','灯り','鏡・アンテナ・見張り','武装']){const _e=EXTTABS[t];EXTTABS[t]=function(){const h=shMerge(_e.apply(this,arguments));return t==='窓'?h.replace(SEP('窓'),''):h;};}
 
 /* ---- 塗装の分け方も合わせる ---- 屋外の設備は「屋外の設備・階段」。灯り・鏡・配管は「取り付け」 */
 {Object.assign(PCBK,{'灯り':'at','鏡・アンテナ・見張り':'at','配管・排気':'at','くくる荷物':'cargo'});
