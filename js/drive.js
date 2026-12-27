@@ -110,7 +110,7 @@ const MVW=3*DRIVE_TEST/3.6; // 画面の時速 → 世界の秒速
 function mvDrive(t,grade,rough,surf){const M=mvState(),s=mvSurf(surf),dir=Math.sign(VEH.v||t),d=Math.atan(grade*dir)*180/Math.PI;
   const base=vehSpeed(M.load)*(0.7+0.25*Math.min(1.4,jobE('driver'))),f=M.v(1);const k=f>0?base/f:0; // 視界・傷み・運転の腕前をまとめた倍率
   const vmax=M.v(s.c,d,rough,s.k)*k*MVW,top=Math.max(.5,f*k*MVW);const V=Math.abs(VEH.v)/MVW,ov=V-vmax/MVW,acc=M.pull(V,vmax/MVW)*MVW,dec=(t*VEH.v>0&&ov>0?Math.min(M.brk,8+ov*1.2):M.brk)*MVW; // 進む間に小さな坂やでこぼこで上限が下がったときは、惰性でゆっくり遅くなる
-  VEH._mv={d,rough,c:s.c,v:vmax/MVW,climb:M.climb(s.c,s.k),step:M.step};
+  VEH._mv={top:base,d,rough,c:s.c,v:vmax/MVW,climb:M.climb(s.c,s.k),step:M.step};
   return{vmax,acc,dec,piv:M.G.pv>0,yaw:e=>M.yaw(V,e,s.c),turn:M.yaw(Math.max(V,8),1,s.c)};}
 // ハンドルを端まで引いた分（0〜1）。指は端の2割から効く。キーと自動の操作は0か1しかないので、押し続けた長さで端まで切れる（ちょっと押すだけなら、ゆるく曲がる）
 function mvLock(dt,s){const x=clamp((Math.abs(s)-.78)/.2,0,1),t=x*x*(3-2*x),h=VEH.lk||0;VEH.sa=(VEH.sa||0)+(s*(.18+.26*h)-(VEH.sa||0))*Math.min(1,dt*9);/* 車輪の見た目の切れ角 */return VEH.lk=h+clamp(t-h,-dt*6,dt*(DPS!=null?7:2.4));}
