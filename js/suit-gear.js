@@ -16,7 +16,9 @@ const suP=s=>PX.suit[s.k],suFull=s=>suP(s).h,suE=s=>s.e==null?suFull(s):s.e;
 let suSync=()=>{const D=suD();if(D)for(const s of D.L)if(s.w!=null&&!suHas(s.w))s.w=null;};
 {const _d=dismissCrew;dismissCrew=function(c){const s=suOf(c);if(s){s.w=null;suSave();}return _d.apply(this,arguments);};const _h=hireCrew;hireCrew=function(){suSync();return _h.apply(this,arguments);};}
 /* 買う・売る・着る・色。画面から呼ぶ */
-function suBuy(k){if(!PX.suit[k])return null;if(!BUILDMODE){if(CR<PX.suit[k].cr)return null;CR-=PX.suit[k].cr;saveCr();}const D=suD(1),s={u:D.n++,k:+k,w:null,c:null};D.L.push(s);suSave();return s;}
+// 今いる所で買えない理由（買えるなら ''）。強いスーツはサッリだけ、信用が上がってから。自由制作はどこでも
+function suNo(k){const S=PX.suitShop,r=S.rep[k];if(BUILDMODE||r==null)return'';if(!CITYUI.open||CITYUI.city.name!==S.town)return S.town+'だけで買えます';const v=Math.floor(repOf(S.town));return v<r?`信用${r}から（いま${v}）`:'';}
+function suBuy(k){if(!PX.suit[k]||suNo(k))return null;if(!BUILDMODE){if(CR<PX.suit[k].cr)return null;CR-=PX.suit[k].cr;saveCr();}const D=suD(1),s={u:D.n++,k:+k,w:null,c:null};D.L.push(s);suSave();return s;}
 const suSellP=s=>Math.round(suP(s).cr*PX.suitX.sell);
 function suSell(s){const D=suD();if(!D||!D.L.includes(s))return;D.L=D.L.filter(q=>q!==s);if(!BUILDMODE){CR+=suSellP(s);saveCr();}suSave();}
 function suWear(cr,s){const D=suD();if(!D)return;suSync();for(const q of D.L)if(q.w===cr.id)q.w=null;if(s)s.w=cr.id;suSave();}

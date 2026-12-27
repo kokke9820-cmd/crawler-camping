@@ -14,7 +14,8 @@ const TWA={
   'タリアリ':[540,()=>true],
   'クラーゾ':[1100,(x,z)=>klzIn(x,z,90)],
   'ルーメ':[1100,(x,z)=>lumIn(x,z,110)],
-  'ルディナ':[620,()=>false]};
+  'ルディナ':[620,()=>false],
+  'サッリ':[290,()=>true]};/* 城壁の外のすぐわきまで */
 let TWAP=null;const TWAW=()=>TWAP||(TWAP=SKN.W.flat());
 const TWAC={x:NaN,z:NaN,m:null,c:null};/* 同じ場所を1コマに何度も聞かれるので、前の答えを使う */
 function cityAt(x,z){if(x===TWAC.x&&z===TWAC.z&&TWAC.m===MAP)return TWAC.c;
