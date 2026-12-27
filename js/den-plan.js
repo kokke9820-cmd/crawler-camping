@@ -20,7 +20,7 @@ const dnRE=a=>{const t=(a/6.2831853%1+1)%1*72,i=Math.floor(t)%72,u=t-Math.floor(
 const dnGap=a=>{const r=dnRE(a);return Math.sin(a)<0&&Math.abs(Math.cos(a)*r)<DNX.W/2+9;};/* 門の柱の岩の間 */
 // 崖際の地面：もとの崖は縁が丸く、壁の外に砂地が残る。壁の足元までは平らに上げ、壁のすぐ外から切り立てて、城壁が崖際に立つようにする（作者の指示 2026-12-27）
 function dnCliffG(H,p,q,h){const r=Math.hypot(p,q);if(r<60||r>285)return h;const a=Math.atan2(q,p),t=(a/6.2831853%1+1)%1*360,w=smooth01((t-50)/14)*smooth01((180-t)/16);if(w<=0)return h;
-  const d=r-dnRE(a),L=H.h0-2;let y=h;if(d<4)y=h+(Math.max(h,L)-h)*smooth01((r-60)/45);else{const u=Math.max(h,L-(d-4)*2.2);y=Math.max(Math.min(u,L-(d-4)*1.35),Math.min(u,h-16));}/* 掘るのは16mまで（崖でない所に穴を作らない） */
+  const d=r-dnRE(a),L=H.h0-2;let y=h;if(d<4)y=h+(Math.max(h,L)-h)*smooth01((r-60)/45);else{const u=Math.max(h,L-(d-4)*2.2);y=Math.max(Math.min(u,L-(d-4)*1.35),Math.min(u,h-16-60*smooth01((t-58)/12)*smooth01((162-t)/12)));}/* 両端で掘るのは16mまで（崖でない所に穴を作らない）。真ん中は深く掘って、途中に棚を残さない */
   return h+(y-h)*w*smooth01((120-d)/50);}
 // 道：門からの大通りと、岩の間の通り
 const DNWY=[{q:[[0,-146],[0,-128],[-2,-90],[-4,-54],[2,-20],[-14,6],[-16,20]],w:9,k:'earth'},{q:[[-4,-54],[-32,-26],[-34,2],[-71,24],[-70.5,40],[-68.3,48],[-62,66],[-46,70]],w:5,k:'earth'},{q:[[2,-20],[30,-30],[70,-32],[104,-26],[112,10],[92,36]],w:5,k:'earth'},{q:[[92,36],[88,66],[82,98],[54,110],[24,109],[-8,122]],w:4,k:'earth'}];
