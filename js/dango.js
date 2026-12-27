@@ -239,3 +239,5 @@ function dgMzWon(){const M=dgMzAt();if(!M)return;let n=0;for(const j of JOBST.ac
 JTYPE.hunt='討伐';
 {const o0=offers;offers=function(c){const L=o0(c),M=dgMzAt(),k=M&&'mz:'+M.c+':'+Math.floor(M.d*100);if(M&&M.c===c.name&&!JOBST.taken[k]&&JOBST.tut!==1&&!JOBST.active.some(j=>j.type==='hunt'))L.unshift({type:'hunt',x:M.x,z:M.z,reward:Math.round(PX.job.hunt*EC.mul[guildRank()]/10)*10,key:k,from:c.name});return L;};
  const t0=jobTitle;jobTitle=function(j){return j.type==='hunt'?`${j.from}の近くに現れたマチクイを倒す`:t0(j);};}
+/* ---- 試験場の敵に、捕食する4種類を足す ---- */
+for(const[k,m]of[['mure','群れで囲んでかぶさる'],['hari','抱えこんで毒針を刺す'],['fuse','砂の中で待ちぶせる'],['machi','車両ごと包む・最大']]){CBFOE.push({g:'敵の生き物',name:WLDK[k].n,sm:m,img:`img/wild/t_${k}.jpg`,src:{wl:k,num:1,name:WLDK[k].n}});WLDK[k].zn=WLDK[k].zn||{F:'顔',B:'尻',L:'左の殻',R:'右の殻',T:'背中',GL:'左の脚',GR:'右の脚'};}
