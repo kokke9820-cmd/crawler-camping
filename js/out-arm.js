@@ -5,13 +5,13 @@
    ・外の作業中に襲ってくる生き物は、車両より近くに人がいれば、人をねらう。武器を持つ人は手を止めて応戦する
    ・襲われる、危険な地域にさらされると、体調と気分が下がる。0になると倒れる（js/out-down.js）
    持ち物は、スーツと同じ所の A に {u 番号, t 種類, w 持つ人の番号} で入れる */
-const oaL=()=>{const D=suD();return D&&D.A||[];},oaOf=c=>oaL().find(a=>a.w===c.id)||null;
+const oaL=()=>{const D=suD();return D&&D.A||[];},oaOf=c=>oaL().find(a=>a.w===suKey(c))||null;
 function oaBuy(t){const A=PX.arm[t];if(!BUILDMODE){if(CR<A.cr)return null;CR-=A.cr;saveCr();}const D=suD(1),a={u:D.n++,t:+t,w:null};(D.A||(D.A=[])).push(a);suSave();return a;}
 const oaSellP=a=>Math.round(PX.arm[a.t].cr*PX.suitX.sell);
 function oaSell(a){const D=suD();if(!D||!oaL().includes(a))return;D.A=D.A.filter(q=>q!==a);if(!BUILDMODE){CR+=oaSellP(a);saveCr();}suSave();}
 function oaTake(c,a){suSync();for(const q of oaL())if(q.w===c.id)q.w=null;if(a)a.w=c.id;suSave();}
 // いなくなった人の分は、持ち物に戻す
-{const _s=suSync;suSync=()=>{_s();for(const a of oaL())if(a.w!=null&&!crew.some(c=>c.id===a.w))a.w=null;};const _d=dismissCrew;dismissCrew=function(c){const a=oaOf(c);if(a){a.w=null;suSave();}return _d.apply(this,arguments);};}
+{const _s=suSync;suSync=()=>{_s();for(const a of oaL())if(a.w!=null&&!suHas(a.w))a.w=null;};const _d=dismissCrew;dismissCrew=function(c){const a=oaOf(c);if(a){a.w=null;suSave();}return _d.apply(this,arguments);};}
 /* ---- 形 ---- 握る所が原点、先が +x、上が +y（m） */
 const OAM={};
 function oaParts(t){const st=hx('#5d6b7a'),dk=hx('#39434e'),bl=hx('#c3cbd0'),go=hx('#b8963f'),gr=hx('#4a3a4c'),T=(P,c,s)=>huTube(P,s||10,2,()=>c),B=(x0,y0,x1,y1,w,c)=>boxPart(x0,y0,-w,x1,y1,w,c,{top:c.map(v=>Math.min(255,v*1.14))}),R=(x,y,r,z,c)=>huTube([[x,y,-z-.004,.004,.004],[x,y,-z,r,r],[x,y,z,r,r],[x,y,z+.004,.004,.004]],14,1,()=>c);
@@ -59,10 +59,12 @@ function oaFx(p,G,t){const c=Math.cos(p.h),n=Math.sin(p.h),y=groundH(p.x,p.z),gx
     const d=Math.hypot(gx-m[0],gy-m[1],gz-m[2]),N=Math.min(10,Math.ceil(d/2.2));for(let i=1;i<=N;i++){const u=i/N;CB.fx.push({x:m[0]+(gx-m[0])*u,y:m[1]+(gy-m[1])*u,z:m[2]+(gz-m[2])*u,r:.035*s,gr:.1,col:[1,.86,.55],a:.8,life:.05+.05*u,max:.1,add:1});}bjSound(t===3?.9:.35);}
   for(let i=0;i<3;i++)CB.fx.push({x:gx+cbRnd(-.2,.2),y:gy+cbRnd(-.2,.2),z:gz+cbRnd(-.2,.2),r:.1,gr:1.1,col:[.72,.62,.5],a:.5,life:.45,max:.45,vy:.6});}
 /* ---- 襲われる ---- 生き物から見て、車両より近い外の人。js/wild.js の wldStep が使う */
-function oaNear(O){if(!SUJ||TC.on||O.K.gi)return null;let b=null,bd=1e9;for(const p of SUJ.P){const d=Math.hypot(p.x-O.x,p.z-O.z);if(d<bd){bd=d;b=p;}}return b&&bd<wldBox(O).d+1?{p:b,d:bd}:null;}
+// 外にいて襲われうる人。荒野の基地の人は js/base-out.js が足す
+let oaPs=()=>SUJ?SUJ.P:[];
+function oaNear(O){if(TC.on||O.K.gi)return null;let b=null,bd=1e9;for(const p of oaPs()){const d=Math.hypot(p.x-O.x,p.z-O.z);if(d<bd){bd=d;b=p;}}return b&&bd<wldBox(O).d+1?{p:b,d:bd}:null;}
 // 生き物が人に重ならないように、体のふちの少し外で止める
-function oaPush(O){if(!SUJ||O.dead||O.gone||O.K.gi||O.dg>.3)return;for(const p of SUJ.P){const x=O.x-p.x,z=O.z-p.z,d=Math.hypot(x,z)||.01,m=oaR(O)+.9;if(d<m){O.x=p.x+x/d*m;O.z=p.z+z/d*m;O.v*=.5;}}}
+function oaPush(O){if(O.dead||O.gone||O.K.gi||O.dg>.3)return;for(const p of oaPs()){const x=O.x-p.x,z=O.z-p.z,d=Math.hypot(x,z)||.01,m=oaR(O)+.9;if(d<m){O.x=p.x+x/d*m;O.z=p.z+z/d*m;O.v*=.5;}}}
 const OAW={t:0};
-function oaBite(p,O){if(!SUJ||!SUJ.P.includes(p))return;const c=p.c,g=p.s&&suE(p.s)>0?suP(p.s).g:0,h0=c.health;c.health=Math.max(0,h0-O.K.atk.d*PX.suitX.bite*(1-.15*g));c.mood=Math.max(0,c.mood-PX.suitX.fear*(1-.1*g));CB.fx.push({x:p.x,y:groundH(p.x,p.z)+1.2,z:p.z,r:.3,gr:1.5,col:[1,.8,.45],a:.9,life:.22,max:.22,add:1});bjSound(.5);
-  if(c.health<1)return;/* 倒れる（js/out-down.js） */if(c.health<PX.suitX.back&&!p.out&&SUJ.k!=='save'){p.out=1;toast(`${c.name}がけがをして、車両へ戻ります`);if(SUJ.P.every(q=>q.out))owBack('');}
+function oaBite(p,O){if(!oaPs().includes(p))return;const c=p.c,g=p.s&&suE(p.s)>0?suP(p.s).g:0,h0=c.health;c.health=Math.max(0,h0-O.K.atk.d*PX.suitX.bite*(1-.15*g));c.mood=Math.max(0,c.mood-PX.suitX.fear*(1-.1*g));CB.fx.push({x:p.x,y:groundH(p.x,p.z)+1.2,z:p.z,r:.3,gr:1.5,col:[1,.8,.45],a:.9,life:.22,max:.22,add:1});bjSound(.5);
+  if(c.health<1)return;/* 倒れる（js/out-down.js） */if(p.bs){bsBit(p,O);return;}if(c.health<PX.suitX.back&&!p.out&&SUJ.k!=='save'){p.out=1;toast(`${c.name}がけがをして、車両へ戻ります`);if(SUJ.P.every(q=>q.out))owBack('');}
   else if(performance.now()-OAW.t>8000){OAW.t=performance.now();toast(`${c.name}が${O.name}に襲われています。${SUJ.P.some(q=>oaCan(q.c)&&!q.out)?'武器を持つ人が応戦しています':'印を押すと、車両へ戻ります'}`);}}

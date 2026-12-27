@@ -21,7 +21,11 @@ function owPost(m,k){const t=m==='drill'?'drill':m==='arms'?omkArm(k)[0]:null,o=
   let g=b<0?-1:1;const u=clamp(a,-L/2+.6,L/2-.6);for(const e of[g,-g]){const r=[u,e*(W/2+1.3)];if(!suIn(...owAbs(r)))return r;}return[u,g*(W/2+1.3)];}
 function owMine(s,m){const k=s.kind==='ruin'||s.kind==='wreck'?-1:oreKind(s),mac=m!=='arms'||omkArm(k)[1]>=oreHand(k,s),P=owPick('mine',mac?1:4);if(!P.length){owDep(0);DEP.want=null;toast('外へ出られる人がいないので、掘れません');return;}if(mac){P[0].op=1;P[0].at=owPost(m,k);}suGo({k:'mine',s,m,P,T:owRock(s)});}
 // 手掘りの立ち位置：見た目の岩は当たりの丸より少し出ているので、半歩手前
-const owRock=s=>{const T=suSpot(s.x,s.z,14),d=Math.hypot(T[0]-s.x,T[1]-s.z)||1;return[T[0]+(T[0]-s.x)/d*.55,T[1]+(T[1]-s.z)/d*.55];};
+// 採掘場（js/mine.js）の岩山は、見た目が当たりの丸より外にある。来る側に近い切り羽の前に立つ。露天掘りは、底の壁ぎわ。採掘場でなければ null
+function owFront(s,x,z,i){if(s.kind!=='vein')return null;const L=siteLay(s),p=L.p,h=((i||0)%2?-1:1)*Math.ceil((i||0)/2);if(!p)return null;
+  if(p.pit){for(let k=0;k<8;k++){const a=2.3+(h+k)*.35,g=stWarp(p,a)*p.a-1.3,X=s.x+Math.cos(p.an+a)*g,Z=s.z+Math.sin(p.an+a)*g;if(!suIn(X,Z))return[X,Z,p.an+a];}return null;}
+  if(!L.o)return null;const w=cbWrap(Math.atan2(z-L.o[1],x-L.o[0])-p.an),a0=clamp(w,-1,1);for(let k=0;k<9;k++){const a=a0+h*.07+(k%2?-1:1)*Math.ceil(k/2)*.12,r=Math.abs(a)<1.15?L.q*1.02+1.1:L.q*1.22+1,X=L.o[0]+Math.cos(p.an+a)*r,Z=L.o[1]+Math.sin(p.an+a)*r;if(!suIn(X,Z))return[X,Z,p.an+a+Math.PI];}return null;}
+const owRock=s=>{const F=owFront(s,VEH.x,VEH.z,0);if(F&&Math.hypot(F[0]-VEH.x,F[1]-VEH.z)<45)return F;const T=suSpot(s.x,s.z,14),d=Math.hypot(T[0]-s.x,T[1]-s.z)||1;return[T[0]+(T[0]-s.x)/d*.55,T[1]+(T[1]-s.z)/d*.55];};
 function owWater(){const s=SITE.cur&&SITE.cur.res==='water'?SITE.cur:null,P=owPick('water',1);if(!P.length){HAUL.go=0;toast('外へ出られる人がいないので、くめません');return;}const q=owSrc(s);suGo({k:'water',s,P,T:q.T,src:q.src});}
 // 水の口と、人が立つ岸：車両からまっすぐ近づき、水の手前で止まる
 function owSrc(s){let S=HAUL.at||[VEH.x,VEH.z];if(s){const L=siteLay(s);if(L.pump)S=[L.pump.x,L.pump.z];else{let b=1e9;for(const p of sitePools(s)){const d=Math.hypot(p[0]-VEH.x,p[1]-VEH.z)-p[2];if(d<b){b=d;S=p;}}}}
@@ -64,8 +68,8 @@ function owMesh(k){if(OWM[k])return OWM[k];const wd=hx('#7a5a38'),ir=hx('#6b6e70
   return OWM[k]=fillMesh(mkMesh(),F,{});}
 // 手の場所（人の向きは +x）
 const owHand=(o,e)=>{const b=HM.b,k='finger3-1.'+e,v=b.J(o.P,k),i=b.bi[k]*12,B=o.B,q=n=>B[i+n]*v[0]+B[i+n+1]*v[1]+B[i+n+2]*v[2]+B[i+n+3];return[q(8),q(4),-q(0)];};
-function owDraw(WM){const J=SUJ;if(!J)return;const L=[],X=[];if(J.P.some(p=>!p.s)&&HM.st!==2){hmLoad();return;}
-  for(const p of J.P){const y=groundH(p.x,p.z);if(p.s){continue;}const o=hmGet(p.c,crew.length>8?1:0);if(!o)continue;hmPlace(o,p.c,{kind:p.kd,ph:p.ph,ab:o.ab,br:Math.sin(ANIMT*1.5+p.i)});const M=suX(M4.tr(p.x,y,p.z),M4.ry(-p.h));L.push([o,M]);if(HU.sh)drawMesh(HU.sh,suX(WM,M4.tr(p.x,y+.05,p.z),huSc(.5,1,.5)),{alpha:.26,noLines:1});
+function owDraw(WM,J=SUJ){if(!J)return;const L=[],X=[];if(J.P.some(p=>!p.s)&&HM.st!==2){hmLoad();return;}
+  for(const p of J.P){const y=groundH(p.x,p.z);if(p.s){continue;}const vc=p.v||p.c/* 基地の人は、見た目だけの写し */,o=hmGet(vc,crew.length>8?1:0);if(!o)continue;hmPlace(o,vc,{kind:p.kd,ph:p.ph,ab:o.ab,br:Math.sin(ANIMT*1.5+p.i)});const M=suX(M4.tr(p.x,y,p.z),M4.ry(-p.h));L.push([o,M]);if(HU.sh)drawMesh(HU.sh,suX(WM,M4.tr(p.x,y+.05,p.z),huSc(.5,1,.5)),{alpha:.26,noLines:1});
     if(J.st==='do'&&p.kd==='dig'){const a=owHand(o,'L'),b=owHand(o,'R'),d=norm([b[0]-a[0],b[1]-a[1],b[2]-a[2]]),f=norm([d[1],-d[0],0]),z=[f[1]*d[2]-f[2]*d[1],f[2]*d[0]-f[0]*d[2],f[0]*d[1]-f[1]*d[0]];X.push(['pick',suX(M,new Float32Array([...f,0,...d,0,...z,0,...b,1]))]);}
     else if(p.op&&p.kd==='work'){const a=owHand(o,'L'),b=owHand(o,'R');X.push(['box',suX(M,M4.tr((a[0]+b[0])/2+.06,(a[1]+b[1])/2,0))]);}
     if(J.k==='water'&&J.st==='do'&&J.on)p.hand=suPt(M,owHand(o,'R'));}

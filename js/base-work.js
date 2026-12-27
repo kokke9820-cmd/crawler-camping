@@ -4,7 +4,7 @@
    ・人は、車両か基地のどちらか片方にだけいる。移すときは旅の保存をまとめて書き、書けなければ元へ戻す（pvCommit）
    ・仕事は4つ：mine 掘る・water 水をくむ・grow 育てる・smelt 溶かす。
      どこで働くかは、数字の小さい順に空きを探して自動で決める（作者の指示 2026-12-24「空いてるところに優先度順で、空いていなければ次の優先度で」。bwAssign）。進むのは、ゲームの中の時間が進んだ分だけ（閉じている間は進まない）
-   ・食べ物か飲み水が切れると止まる。水をくむ人と育てる人だけは続ける（止めると、二度と動き出せないため）。人は死なない
+   ・食べ物か飲み水が切れると止まる。水をくむ人と育てる人だけは続ける（止めると、二度と動き出せないため）。人は飢えでは死なない（襲われて失うことは js/base-out.js）
    ・数字は js/price.js の PX.base。溶かす燃料は bwHeat・bwBurn だけで決める（車両の炉 js/smelt.js と同じ決まり） */
 const BW={t:null,sv:0,J:{mine:'掘る',water:'水をくむ',grow:'育てる',smelt:'溶かす'},Q:new Map(),FOOD:['veg','jerky','food'],RAW:['water','lake'],KEEP:['id','name','col','look','job','best','xp','pay','owed','health','mood','meal','mw']};
 // 炉の燃料：倉庫の石炭、重油、燃料の順に使う。bwHeat＝燃料に直して何kL分あるか
@@ -44,7 +44,7 @@ const bwSites=b=>baSites(b.x,b.z).filter(s=>!RES[s.res].liquid&&!RES[s.res].rad&
 function bwWell(b){const k=b.x+','+b.z;if(BW.Q.has(k))return BW.Q.get(k);let r=null;const W=baSites(b.x,b.z).filter(s=>s.res==='water').map(s=>({s,k:wKind(s)})).filter(o=>o.k!=='salt');r=W.find(o=>o.k==='water')||null;
   if(!r)for(let d=100;d<=BA.R&&!r;d+=100)for(let i=0;i<32;i++){const a=i*Math.PI/16;if(chkWater(b.x+Math.cos(a)*d,b.z+Math.sin(a)*d)){r={k:'lake'};break;}}
   r=r||W[0]||null;BW.Q.set(k,r);return r;}
-const bwEff=(c,j)=>.6+.2*skillLv(c,j);
+let bwEff=(c,j)=>.6+.2*skillLv(c,j);
 const bwNeed=b=>({food:(b.C||[]).length,drink:(b.C||[]).length*DRINK_DAY});// 1日に食べる数・飲む量
 const bwEat=b=>BW.FOOD.reduce((a,k)=>a+bwHas(b,k),0);
 // その仕事ができないときの理由（始める前と、止まっているとき）

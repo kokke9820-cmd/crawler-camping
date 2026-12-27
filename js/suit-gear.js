@@ -8,10 +8,12 @@ const SUG={b:null,z:0,warn:'',wt:0,sv:0};
 const suN=k=>PX.suit[k].n;
 const suD=mk=>{if(BUILDMODE){if(!SUG.b){try{SUG.b=JSON.parse(localStorage.getItem('crawlerSuitB')||'null');}catch(e){}SUG.b=SUG.b||{n:1,L:[]};}return SUG.b;}if(!ECO){if(!mk)return null;ECO={v:1};}return ECO.su||(mk?ECO.su={n:1,L:[]}:null);};
 const suSave=()=>{if(BUILDMODE)try{localStorage.setItem('crawlerSuitB',JSON.stringify(SUG.b));}catch(e){}else ecSave();};
-suOf=cr=>{const D=suD();return D&&D.L.find(s=>s.w===cr.id)||null;};
+// 持ち物の w：車両の人は人の番号、荒野の基地の人は基地での番号 bk（文字。js/base-out.js）
+const suKey=c=>c.bk||c.id;let suHas=w=>crew.some(c=>c.id===w);
+suOf=cr=>{const D=suD();return D&&D.L.find(s=>s.w===suKey(cr))||null;};
 const suP=s=>PX.suit[s.k],suFull=s=>suP(s).h,suE=s=>s.e==null?suFull(s):s.e;
 // いなくなった人が着ていた分は、持ち物に戻す（人の番号は使い回されるため）
-let suSync=()=>{const D=suD();if(D)for(const s of D.L)if(s.w!=null&&!crew.some(c=>c.id===s.w))s.w=null;};
+let suSync=()=>{const D=suD();if(D)for(const s of D.L)if(s.w!=null&&!suHas(s.w))s.w=null;};
 {const _d=dismissCrew;dismissCrew=function(c){const s=suOf(c);if(s){s.w=null;suSave();}return _d.apply(this,arguments);};const _h=hireCrew;hireCrew=function(){suSync();return _h.apply(this,arguments);};}
 /* 買う・売る・着る・色。画面から呼ぶ */
 function suBuy(k){if(!PX.suit[k])return null;if(!BUILDMODE){if(CR<PX.suit[k].cr)return null;CR-=PX.suit[k].cr;saveCr();}const D=suD(1),s={u:D.n++,k:+k,w:null,c:null};D.L.push(s);suSave();return s;}
@@ -81,8 +83,8 @@ function suStep(h,dt){const J=SUJ;if(!J||dt<=0)return;if(J.k==='save'||J.k==='pi
 {const _o=openCity;openCity=function(){suEnd();const D=suD();if(D)for(const s of D.L)s.e=null;return _o.apply(this,arguments);};const _s=stopDrive;stopDrive=function(){suEnd();return _s.apply(this,arguments);};}
 /* ---- 外の人を描く ---- */
 {const _c=crewParts;crewParts=function(cr){if(suOut(cr)){cr._head=null;return;}return _c.apply(this,arguments);};}
-function suDrawOut(sky){const WM=worldMatrix(),L=[],S=huSc;for(const p of SUJ.P){if(!p.s)continue;const k=p.s.k;if(!suGot(k))continue;const y=groundH(p.x,p.z);const B=suX(M4.tr(p.x,y,p.z),M4.ry(-p.h)),PO=suPose(k,{kind:p.kd,ph:p.ph,ak:p.ak}),a=oaOf(p.c);L.push([k,suColsOf(p.s),B,PO]);if(a)oaDraw(WM,B,k,PO,p.kd,a.t);if(HU.sh)drawMesh(HU.sh,suX(WM,M4.tr(p.x,y+.05,p.z),S(.6,1,.6)),{alpha:.26,noLines:1});}
-  const g0=GHOSTA;GHOSTA=1;suDrawGL(L,WM,{});owDraw(WM);GHOSTA=g0;}
+function suDrawOut(sky,J=SUJ){const WM=worldMatrix(),L=[],S=huSc;for(const p of J.P){if(!p.s)continue;const k=p.s.k;if(!suGot(k))continue;const y=groundH(p.x,p.z);const B=suX(M4.tr(p.x,y,p.z),M4.ry(-p.h)),PO=suPose(k,{kind:p.kd,ph:p.ph,ak:p.ak}),a=oaOf(p.c);L.push([k,suColsOf(p.s),B,PO]);if(a)oaDraw(WM,B,k,PO,p.kd,a.t);if(HU.sh)drawMesh(HU.sh,suX(WM,M4.tr(p.x,y+.05,p.z),S(.6,1,.6)),{alpha:.26,noLines:1});}
+  const g0=GHOSTA;GHOSTA=1;suDrawGL(L,WM,{});owDraw(WM,J);GHOSTA=g0;}
 {const _v=drawVehBody;drawVehBody=function(sky,t,main){_v(sky,t,main);if(main&&SUJ&&DRIVE.on&&!CBREC){setMainCommon(sky);useMain(sky.light,true);suDrawOut(sky);}};}
 /* ---- 印 ---- 鉱脈の印（js/ore-mark.js）と同じ形・色・押し方。絵はスーツの人の輪郭と、右下に行動の印 */
 const SUMI='<path d="M24 2C29 2 32 5 32 10V14H37L43 19V30L39 33V24L36 22L35 31L38 46H28L25 34H23L20 46H10L13 31L12 22L9 24V33L5 30V19L11 14H16V10C16 5 19 2 24 2ZM19 8V11H29V8Z" fill-rule="evenodd"/>';

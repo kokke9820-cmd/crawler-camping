@@ -43,7 +43,7 @@ deal:{buy:1.25,acctSell:.05,acctBuy:.04,rep:.01,floor:.6,back:10}, // 買うと�
    farm 畑の1㎡あたりの建材・fur 炉の建材（値段は item.smelter と同じ）・work 残した人が1日に働く時間・haul 水をくむ量(kL/時)・drink 飲み水をためる日数・raw ただの水をためる量(kL)・plot 1人で世話できる畑(㎡)・men 1つの鉱脈・水場で働ける人数
    store 倉庫1㎡に置ける重さ(t)・pile 倉庫がなくても置ける重さ(t)・beds 寝床の数 */
 base:{mat:.07,min:1,tent:.35,park:.012,gar:.035,hour:2,back:.5,
- farm:.01,fur:6,work:10,haul:.08,drink:20,raw:5,plot:60,men:2,store:.5,pile:5,beds:{s_tent:2,s_hut:2,s_pod:3,s_home:4,s_two:8}},
+ farm:.01,fur:6,work:10,haul:.08,drink:20,raw:5,plot:60,men:2,store:.5,pile:5,rest:45,beds:{s_tent:2,s_hut:2,s_pod:3,s_home:4,s_two:8}},
 /* 街の物件：size 大きさごとの [名前, 廃屋の値段, すぐ使える家の値段, 寝床, 倉庫(t), 店番の人数]・area その大きさの家の床(㎡、から〜まで)・n 1つの街で売りに出る数
    mat 廃屋を直す建材（床1㎡・1階あたり t）・back 手放すと戻る割合・day 店番が1日に売れる額(Cr)・eat 店番の1日の食費(Cr。売り上げから引く)・towns 物件を売る街 */
 prop:{size:{s:['小',3000,8000,2,5,0],m:['中',8000,20000,4,20,1],l:['大',20000,50000,8,60,1]},area:{s:[32,52],m:[90,135],l:[300,340]},n:{s:4,m:4,l:10},mat:.07,back:.5,day:600,eat:12,cars:4,towns:['ハルシャ']},
