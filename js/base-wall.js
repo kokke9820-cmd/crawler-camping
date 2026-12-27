@@ -104,18 +104,27 @@ const fwBig=O=>!!O.K.atk&&O.K.atk.d>=PX.base.brk;
 function fwGuard(O,dt,go){const b=!TC.on&&!O.dead&&!O.gone&&BA.L.length?fwB(O.x,O.z,560):null;if(!b)return go();const L=fwL(b);
  if(O.K.gi){go();/* 巨大な物：足の下の壁と台を踏みつぶす */const F=O.ft?O.ft.map(f=>[f.p[0],f.p[2]]):[[O.x,O.z]],r=O.K.A*.3*(O.K.sc||1)+1;for(const s of b.A)if((fwIs(s)||fwGun(s))&&fwUp(s)){const[p,q]=fwEnds(s);if(F.some(f=>fwSeg(f[0],f[1],p,q)<r)){s.hu=1;fwHurt(b,s,PX.wallB[fwGun(s)?'k':fwT(s.b)].hp*1.6*dt);}}return;}
  const hunt=O.md==='hunt',P=hunt?oaNear(O):null,T=P?P.p:VEH,bar=hunt?fwX(L,O.x,O.z,T.x,T.z):null,x0=O.x,z0=O.z,r=Math.max(O.hl,O.hw)*.9;
- if(bar){O.at=0;O.cd=Math.max(O.cd||0,.3);O.rc=Math.max(O.rc||0,.6);O.rs=0;}else if(O.fw){O.at=0;O.fw=null;}
+ if(bar||O.fw&&O.fw.t>0){O.at=0;O.cd=Math.max(O.cd||0,.3);O.rc=Math.max(O.rc||0,.6);O.rs=0;}else if(O.fw){O.at=0;O.fw=null;}
  go();if(O.gone)return;
  // 中心が壁を越えたら戻し、体の幅だけ外へ押し出す
  if(fwX(L,x0,z0,O.x,O.z)){O.x=x0;O.z=z0;O.v*=.3;}let hit=null;for(const w of L){if(w.g&&fwOpen(w.s))continue;const ex=w.q[0]-w.p[0],ez=w.q[1]-w.p[1],t=clamp(((O.x-w.p[0])*ex+(O.z-w.p[1])*ez)/(ex*ex+ez*ez||1),0,1),dx=O.x-w.p[0]-ex*t,dz=O.z-w.p[1]-ez*t,d=Math.hypot(dx,dz)||.01,m=r+w.r;if(d<m){O.x+=dx/d*(m-d);O.z+=dz/d*(m-d);if(!hit||d<hit.d)hit={w,d,nx:dx/d,nz:dz/d};}}
- if(!hit){if(!bar)O.fwT=0;return;}if(!hunt){O.th=Math.atan2(hit.nz,hit.nx)+O.side*.6;return;}if(!bar)return;
+ if(!hit){O.fwS=0;if(!bar)O.fwT=0;return;}if(!hunt){O.th=Math.atan2(hit.nz,hit.nx)+O.side*.6;return;}
+ // 大きい物は、穴が体より狭ければ、となりも壊す
+ if(!bar&&!(fwBig(O)&&(O.fwS=Math.hypot(O.x-x0,O.z-z0)<O.K.run*.15*dt?(O.fwS||0)+dt:0)>.4))return;
  if(fwBig(O)){/* 向き直って、たたく */const A=O.K.atk,w=hit.w.s,a=Math.atan2(-hit.nz,-hit.nx);O.v=0;O.h=cbWrap(O.h+clamp(cbWrap(a-O.h),-2.2*dt,2.2*dt));if(!O.fw)O.fw={t:0,c:.4};const f=O.fw;if(f.t>0){const q=f.t;f.t-=dt;if(q>A.t*.42&&f.t<=A.t*.42){w.hu=1;fwHurt(b,w,A.d,A.p);const x=O.x-hit.nx*r,z=O.z-hit.nz*r,y=groundH(x,z)+O.H*.45;CB.fx.push({x,y,z,r:.5,gr:1.8,col:[1,.8,.45],a:1,life:.22,max:.22,add:1});for(let i=0;i<4;i++)CB.fx.push({x:x+cbRnd(-1,1),y:y+cbRnd(-.8,.8),z:z+cbRnd(-1,1),r:.3,gr:1.6,col:[.7,.62,.5],a:.6,life:.8,max:.8,vy:.3});bjSound(.8);}if(f.t<=0){f.t=0;f.c=.6+Math.random()*.6;}}else if((f.c-=dt)<=0&&Math.abs(cbWrap(a-O.h))<.6)f.t=A.t;O.at=Math.max(0,f.t);}
  else{/* すき間を探して、壁沿いに回る。角で進めなくなったら逆へ */const sd=O.fs||(O.fs=O.side),tx=-hit.nz*sd,tz=hit.nx*sd,v=O.K.run*.45*dt,X=O.x+tx*v,Z=O.z+tz*v;if(!fwX(L,O.x,O.z,X,Z)){O.x=X;O.z=Z;}O.h=cbWrap(O.h+clamp(cbWrap(Math.atan2(tz,tx)-O.h),-6*dt,6*dt));O.ph=(O.ph+Math.min(O.K.run*.45/O.K.cyc,O.K.rate||9)*dt)%1;if(Math.hypot(O.x-x0,O.z-z0)<v*.25){if((O.fwT=(O.fwT||0)+dt)>.7){O.fs=-sd;O.fwT=0;}}else O.fwT=0;}}
 {const h=huStep;huStep=function(O,dt){return fwGuard(O,dt,()=>h(O,dt));};}
 /* ---- 人の通り道 ---- 壁があれば、門か壁の切れ目を通る */
+// 通る点：門のまん中と前後、曲がり角の内と外、切れ目の先。点どうしが見通せるかを調べておき、いちばん近い道順の次の点へ向かう
+const FWN=new WeakMap();
+function fwNet(b,L){const k=L.map(w=>w.s.x.toFixed(1)+','+w.s.z.toFixed(1)).join('|');let o=FWN.get(b);if(o&&o.k===k)return o;const N=[],near=(a,c)=>Math.hypot(a[0]-c[0],a[1]-c[1])<1.8;
+ for(const w of L){const c=Math.cos(w.s.a),n=Math.sin(w.s.a);if(w.g)N.push([w.s.x,w.s.z],[w.s.x-n*4,w.s.z+c*4],[w.s.x+n*4,w.s.z-c*4]);
+  for(const[e,f]of[[w.p,w.q],[w.q,w.p]]){const v=L.find(v=>v!==w&&(near(v.p,e)||near(v.q,e))),d=w.s.l||1,ux=(e[0]-f[0])/d,uz=(e[1]-f[1])/d;if(!v)N.push([e[0]+ux*1.8,e[1]+uz*1.8]);else{const o=near(v.p,e)?v.q:v.p,h=Math.hypot(o[0]-e[0],o[1]-e[1])||1,vx=(o[0]-e[0])/h-ux,vz=(o[1]-e[1])/h-uz,m=Math.hypot(vx,vz);if(m<1.9&&m>.01)for(const r of[2.6,-2.6]){const q=[e[0]+vx/m*r,e[1]+vz/m*r];if(!N.some(z=>near(z,q)))N.push(q);}}}}
+ const E=N.map((p,i)=>N.map((q,j)=>i===j||fwX(L,p[0],p[1],q[0],q[1],1)?0:Math.hypot(p[0]-q[0],p[1]-q[1])));FWN.set(b,o={k,N,E});return o;}
 bsVia=(b,p,g)=>{const L=fwL(b);if(!L.length||!fwX(L,p.x,p.z,g.x,g.z,1)){p.vi=null;return g;}const t=performance.now();if(p.vi&&t-p.vi.t<500&&Math.hypot(p.vi.x-p.x,p.vi.z-p.z)>.6)return p.vi;
- const C=[];for(const w of L){if(w.g){const n=[-Math.sin(w.s.a),Math.cos(w.s.a)];C.push([w.s.x,w.s.z],[w.s.x+n[0]*4,w.s.z+n[1]*4],[w.s.x-n[0]*4,w.s.z-n[1]*4]);}else for(const[e,o]of[[w.p,w.q],[w.q,w.p]])if(!L.some(v=>v!==w&&(Math.hypot(v.p[0]-e[0],v.p[1]-e[1])<1.6||Math.hypot(v.q[0]-e[0],v.q[1]-e[1])<1.6))){const d=w.s.l||1;C.push([e[0]+(e[0]-o[0])/d*1.8,e[1]+(e[1]-o[1])/d*1.8]);}}
- let r=null,m=1e9;for(const c of C){const d=Math.hypot(c[0]-p.x,c[1]-p.z);if(d<.7||fwX(L,p.x,p.z,c[0],c[1],1))continue;const e=d+Math.hypot(c[0]-g.x,c[1]-g.z)+(fwX(L,c[0],c[1],g.x,g.z,1)?90:0);if(e<m){m=e;r=c;}}p.vi=r?{x:r[0],z:r[1],t}:null;return p.vi||g;};
+ // 行き先の側から、点ごとの残りの道のりを広げる
+ const{N,E}=fwNet(b,L),n=N.length,D=N.map(c=>fwX(L,c[0],c[1],g.x,g.z,1)?1e9:Math.hypot(c[0]-g.x,c[1]-g.z)),K=new Uint8Array(n);for(let q=0;q<n;q++){let i=-1;for(let j=0;j<n;j++)if(!K[j]&&(i<0||D[j]<D[i]))i=j;if(D[i]>=1e9)break;K[i]=1;for(let j=0;j<n;j++)if(E[i][j]&&D[i]+E[i][j]<D[j])D[j]=D[i]+E[i][j];}
+ let r=null,m=1e9;N.forEach((c,i)=>{const d=Math.hypot(c[0]-p.x,c[1]-p.z);if(d<.7||D[i]+d>=m||fwX(L,p.x,p.z,c[0],c[1],1))return;m=D[i]+d;r=c;});p.vi=r&&{x:r[0],z:r[1],t};return p.vi||g;};
 /* ---- 門 ---- 開き具合 0〜1 */
 const FWO=new WeakMap();
 function fwGates(dt){for(const b of BA.L){if(Math.hypot(b.x-VEH.x,b.z-VEH.z)>700)continue;for(const s of b.A)if(fwGate(s)){const[p,q]=fwEnds(s),R=vehHalf()[0],w=(s.p||0)>=1&&(fwSeg(VEH.x,VEH.z,p,q)<R+16||BSP.b===b&&BSP.P.some(o=>!o.in&&fwSeg(o.x,o.z,p,q)<4)||!!SUJ&&SUJ.P.some(o=>fwSeg(o.x,o.z,p,q)<4))?1:0,v=FWO.get(s)||0;if(v!==w){if(!v||v===1)bjSound(.25);FWO.set(s,clamp(v+(w?1:-1)*dt/1.3,0,1));}}}}
