@@ -63,32 +63,7 @@ function picLong(H,T,L,h,th,col){const{f,Q,gh,rr,mul,pick}=T;const P=[];for(let 
 
 /* ---- 3 円い畑を抱えた白い箱の家の街（絵 IMG_1271） ----  js/ring-plan.js（場所と水）・js/ring-town.js（形）へ移した */
 
-/* ---- 4 巨大な塔のふもとの街（絵 IMG_1272） ---- */
-const PICT=[[-116,-258,46],[46,-296,58],[190,-232,44]];
-PIC.babel={mat:1,r:300,dist:392,far:2800,rE:a=>300*(1+0.07*Math.sin(2*a+2)+0.06*Math.sin(3*a)),
-  g(H,p,q,h){const d=Math.hypot(p,q),a=Math.atan2(q,p),e=d-300*(1+0.07*Math.sin(2*a+2)+0.06*Math.sin(3*a)),nt=smooth01((Math.abs(Math.sin((a+Math.PI/2)/2))-0.42)/0.16);/* 道の側は開ける */
-    if(nt>0){const w=e+14*Math.sin(a*9)+9*Math.sin(a*17+1);h+=nt*(14*smooth01((w-19+5*Math.abs(fbm(p/12,q/12,935,2))*3)/7)+11*smooth01((w-58+5*Math.abs(fbm(p/12,q/12,937,2))*3)/7))*smooth01((190-e)/110);}return h+9*smooth01(1-d/150);},
-  fld(H,p,q){for(const[x,y,r]of PICT){const d=Math.hypot(p-x,q-y);if(d<r*0.98){const k=d/r;return[k<0.24?[186,120,72]:k<0.34?[150,160,88]:k<0.46?[196,160,92]:k<0.72?[134,158,92]:[172,176,104],0.9];}}return null;},
-  plan(H,R){const rE=PIC.babel.rE;H.ST.push({q:[[0,-H.dist+1],[-36,-352],[-42,-300],[-24,-226],[0,-170],[-4,-112]],w:9,k:'stone'},{q:Array.from({length:33},(_,i)=>[Math.cos(i/32*6.2832-1.571)*112,Math.sin(i/32*6.2832-1.571)*112]),w:7,k:'stone'},{q:[[110,20],[180,40],[262,30]],w:5,k:'earth'},{q:[[-111,10],[-190,-10],[-270,20]],w:5,k:'earth'},{q:[[20,110],[40,190],[20,270]],w:5,k:'earth'},{q:[[0,-170],[80,-160],[160,-120],[230,-110]],w:5,k:'earth'},{q:[[0,-170],[-90,-170],[-170,-120]],w:5,k:'earth'});
-    const fr=(p,q,m)=>PICT.every(([x,y,r])=>Math.hypot(p-x,q-y)>r*1.24+m);
-    for(const[an,k]of[[0.15,0],[1.2,1],[2.2,2]])picFill(H,R,{R:330,an,wv:2.2,lane:4.4,cw:9.6,dep:9,st:['skp','kel','tal','skp'],den:0.96,in:(p,q,m)=>{const d=Math.hypot(p,q),a=Math.atan2(q,p);return((Math.floor((a+7)/2.0944))%3)===k&&d>117+m&&d<rE(a)-8-m-14*Math.max(0,fbm(a*3,1,881,2))*4&&fr(p,q,m)&&fbm(p/46,q/46,887,2)<0.7;},hh:(p,q,r)=>r<0.4?1:r<0.76?2:r<0.93?3:5});
-    for(let i=0;i<16;i++)picCol(H,Math.cos(i/16*6.2832)*72,Math.sin(i/16*6.2832)*72,22);for(const[x,y,r]of PICT){const n=Math.round(r*0.6);for(let i=0;i<n;i++)picCol(H,x+Math.cos(i/n*6.2832)*r*1.07,y+Math.sin(i/n*6.2832)*r*1.07,r*0.11);}},
-  wall:['#dcc8a2','#cdb48a','#e6d6b6','#c4a67a','#c08660'],
-  parts(H,T){const{f,Q,gh,rr,R,mul,box,bar}=T,COL=['#e2cda8','#d4bc94','#ecdab8','#c6ae88'],g=gh(0,0);
-    // 塔：すその支え壁→アーチの段→溝のある胴→崩れた頂
-    picTower(H,T,0,0,{n:88,rp:4,lv:[[0,96],[9,85],[20,76],[34,69],[45,66],[46,61],[62,58],[80,56],[100,54],[120,50],[138,47],[150,46],[158,45.6]],col:COL,win:0.5,wh:4.6,wz:0.6,wy:1.05,rag:20,dish:6,sd:3,dig:9,rb:(i,k)=>{const r=i%4===0;return k<5?(r?6.5-k*0.8:-2.2):r?3.2-0.12*k:-1.1;}});
-    for(let i=0;i<22;i++){const a=(i*4+2)/88*6.2832,ca=Math.cos(a),sa=Math.sin(a),at=(s,y,r)=>Q(ca*r-sa*s,sa*r+ca*s,g+y);for(const[y0,y1,w,r0,r1]of[[12,31,2.8,81.6,68.6],[35,43,1.8,67.4,65]]){const n=6,P=[at(-w,y0,r0),at(w,y0,r0)];for(let k=0;k<=n;k++){const t=k/n*Math.PI,y=y1-w+Math.sin(t)*w,u=(y-y0)/(y1-y0);P.push(at(Math.cos(t)*w,y,r0+(r1-r0)*u));}for(let k=1;k+1<P.length;k++)f([P[0],P[k],P[k+1]],'#2c2622',Q(0,0,g+(y0+y1)/2));}}
-    // 胴を回る石の帯と、上の段のアーチ
-    for(const[h,e]of[[46,61.4],[80,55.9],[120,50.2],[149,46.2]])picTube(T,[0,0,g+h],[0,0,g+h+2.4],[[0,e],[0.3,e+0.7],[0.75,e+0.7],[1,e]],66,{col:'#e6d3b0'});
-    for(const[y0,y1,rr0]of[[84,94,56.4],[124,133,50.4]])for(let i=0;i<22;i++){const a=(i*4+2)/88*6.2832,ca=Math.cos(a),sa=Math.sin(a),w=1.7,at=(s,y)=>Q(ca*rr0-sa*s,sa*rr0+ca*s,g+y),P=[at(-w,y0),at(w,y0)];for(let k=0;k<=6;k++){const t=k/6*Math.PI;P.push(at(Math.cos(t)*w,y1-w+Math.sin(t)*w));}wlm(0,()=>{for(let k=1;k+1<P.length;k++)f([P[0],P[k],P[k+1]],'#2c2622',Q(0,0,g+(y0+y1)/2));});}
-    // 段の上の小さな塔、頂のがれきと折れた柱
-    for(let i=0;i<22;i++){const a=i/22*6.2832+0.02,r=65;picTower(H,T,Math.cos(a)*r,Math.sin(a)*r,{n:6,lv:[[30,3.4],[46,3],[rr(50,56),2.7],[rr(57,62),1.2]],col:COL,win:0.3,wh:4,wz:0.35,wy:0.7,sd:i,dig:-28});}
-    for(let i=0;i<70;i++){const a=rr(0,6.28),r=Math.sqrt(R())*48,h=g+147+10*(1-r/48);box(Math.cos(a)*r,Math.sin(a)*r,rr(0,3),rr(2,8),rr(2,6),h-6,h+rr(1,6),mul(T.pick(COL),rr(0.85,1.12)));}for(let i=0;i<11;i++){const a=i*0.9,r=rr(18,40);bar(Q(Math.cos(a)*r,Math.sin(a)*r,g+146),Q(Math.cos(a)*r+rr(-7,7),Math.sin(a)*r+rr(-7,7),g+rr(163,182)),rr(1,2),T.pick(['#a89478','#8c7a66','#c4b294']));}
-    // すその岩がかった土台と、まわりの丸い塔
-    for(let i=0;i<30;i++){const a=i/30*6.2832+rr(-0.05,0.05),r=rr(90,102),h=rr(9,28);if(Math.abs(Math.sin((a+1.571)/2))<0.07)continue;picTower(H,T,Math.cos(a)*r,Math.sin(a)*r,{n:7,lv:[[0,rr(5,8)],[h*0.5,rr(4,5.4)],[h,rr(3,4.4)]],col:COL,jag:0.12,win:0.3,wh:4,wz:0.45,wy:0.7,sd:i});}
-    for(const[x,y,r]of PICT)picDisc(H,T,x,y,r*0.97,r*0.97,PIC.babel.fld,{in:0.24,soil:'#c08a54',pal:['#96a45c','#aeb068','#84985a','#b8a868']});for(const[x,y,r]of PICT)picRing(H,T,x,y,r,{h:12,col:'#c08a4c',top:'#dcae6c',grass:[186,150,84],rail:0});for(const[x,y]of PICT){const m=picW(H,x,y);for(let i=0;i<12;i++){const a=rr(0,6.28),k=rr(8,32);const w=picW(H,x+Math.cos(a)*k,y+Math.sin(a)*k);hsTree(H,T.pick([4,4,0]),w[0],w[1],rr(0.6,1),R());}T.cyl(x,y,3.4,2.6,gh(x,y)-1,gh(x,y)+3.4,9,'#b0583c',1.4);}
-    for(let i=0;i<520;i++){const a=rr(0,6.28),r=Math.sqrt(R())*300,p=Math.cos(a)*r,q=Math.sin(a)*r;if(r<117||fbm(p/50,q/50,899,2)<0.05||H.B.some(b=>Math.abs(b[0]-p)<6.5&&Math.abs(b[1]-q)<6.5)||H.ST.some(S=>picSeg(S.q,p,q)<S.w/2+2)||PICT.some(([x,y,k])=>Math.hypot(p-x,q-y)<k*1.24))continue;const m=picW(H,p,q);hsTree(H,T.pick([0,4,2,0]),m[0],m[1],rr(0.7,1.1),R());}}};
-
+/* ---- 4 巨大な塔のふもとの街（絵 IMG_1272） ---- js/babel-plan.js（場所と道）・js/babel-town.js（形）へ移した */
 
 /* ================= ほかの場所の5つ（絵 IMG_1268・1274〜1277） ================= */
 // 向きの自由な筒。A・B＝両はし [p,q,高さ]、rs＝[[割合,半径,色?]…]
