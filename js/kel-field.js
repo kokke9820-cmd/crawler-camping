@@ -37,7 +37,7 @@ const kfRD=(u,v)=>{kpGrid();return kpAt(KPL.C,u,v);},kfRV=(u,v)=>u>560&&u<1200&&
 // 田の面の高さ（水面から）：岸と川から離れるほど、ゆるく上がる
 const kfBase=(u,v,sd)=>1.9+.014*Math.min(330,sd,Math.max(0,kfRV(u,v)-14));
 // 地面：囲いの中をならす。田は泥の分だけ低く、農道は田より少し高い。盛り土の線の前後20mで、外の地面へつなぐ
-function kfGround(u,v,sd,h,W){if(u<-90||v<1130||u>1770||sd<-14)return h;const rd=kfRD(u,v);const K=KPL,e=Math.min(12,kpED(u,v)),F0=u>K.U0&&v<K.V0+K.G*(K.NV-2)?kpAt(K.F,u,v):0,cd=kpCD(u,v),rm=Math.min(rd,cd);let f=smooth01(.5+(F0*2-1)*e/24);if(rd<24&&f<1)for(const g of K.GT)if(g.v>2000)f=Math.max(f,(1-smooth01((Math.hypot(u-g.u,v-g.v)-16)/75))*(1-smooth01((rd-9)/14)));/* 切り通しの外は、道にそってゆるく下りる */if(!f)return h;f*=Math.max(smooth01((sd-4)/12),(1-smooth01((rm-7)/7))*smooth01((sd+14)/18))*smooth01((kfX(u,v)+14)/14);if(!f)return h;
+function kfGround(u,v,sd,h,W){if(u<-90||v<1130||u>1770||sd<-20)return h;const rd=kfRD(u,v);const K=KPL,e=Math.min(12,kpED(u,v)),F0=u>K.U0&&v<K.V0+K.G*(K.NV-2)?kpAt(K.F,u,v):0,cd=kpCD(u,v),rm=Math.min(rd,cd);let f=smooth01(.5+(F0*2-1)*e/24);if(rd<24&&f<1)for(const g of K.GT)if(g.v>2000)f=Math.max(f,(1-smooth01((Math.hypot(u-g.u,v-g.v)-16)/75))*(1-smooth01((rd-9)/14)));/* 切り通しの外は、道にそってゆるく下りる */if(!f)return h;const rw=1-smooth01((rm-7)/7),s0=smooth01((sd-4)/12);h+=(Math.max(h,W+KPZ.ch)-h)*rw*f;/* 岸ぎわの道は、塩田の道の高さから50mかけてゆるく上げる。急だと、道の板の間から砂がのぞく */f*=(s0+(smooth01((sd+20)/50)-s0)*rw)*smooth01((kfX(u,v)+14)/14);if(!f)return h;
   const y=kfBase(u,v,Math.max(0,sd))-KFZ.sp+1.3*(1-smooth01((rm-6.8)/5.5));
   return h+(W+y-h)*f;}
 KFN.src=add=>{const K=kpGrid();K.RD.forEach(([w,p],i)=>add(w,p,{main:1,rad:w>9?1:0,ramp:i===0?2:KFR.includes(i-1)?1:0}));};
@@ -48,14 +48,14 @@ function* kfCellsG(){if(KPL.FC)return KPL.FC;const K=kpGrid(),G=8,U0=-40,V0=1190
   for(let i=0;i<NU;i++)for(let j=0;j<NV;j++){if(j%64===0)yield;const u=U0+i*G,v=V0+j*G;if(kfIn(u,v)&&kfRD(u,v)>5.8&&f(u,v)>-5)C[i*NV+j]=-1;}
   let id=0;const Z=[null];for(let q=0;q<C.length;q++){if(C[q]!==-1)continue;id++;const z={c:[]},st=[q];C[q]=id;while(st.length){const c=st.pop(),i=Math.floor(c/NV),j=c%NV;z.c.push([U0+i*G,V0+j*G]);for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){const x=i+a,y=j+b,e=x*NV+y;if(x>=0&&y>=0&&x<NU&&y<NV&&C[e]===-1){C[e]=id;st.push(e);}}}Z.push(z);yield;}
   const cid=(u,v)=>{const i=Math.round((u-U0)/G),j=Math.round((v-V0)/G);for(const[a,b]of[[0,0],[1,0],[-1,0],[0,1],[0,-1]]){const x=i+a,y=j+b;if(x>=0&&y>=0&&x<NU&&y<NV&&C[x*NV+y]>0)return C[x*NV+y];}return 0;};
-  for(let n=1;n<=id;n++){const z=Z[n];if(z.c.length<8)continue;const cu=z.c.reduce((s,p)=>s+p[0],0)/z.c.length,cv=z.c.reduce((s,p)=>s+p[1],0)/z.c.length;let bd=1e9,an=0;for(const[,p]of K.RD){const e=kpDP(p,cu,cv);if(e[0]<bd){bd=e[0];const i=clamp(Math.floor(e[1]),4,p.length-6),a=p[i-4],b=p[i+5];an=Math.atan2(b[1]-a[1],b[0]-a[0]);}}
+  for(let n=1;n<=id;n++){const z=Z[n];if(z.c.length<36)continue;/* 1〜2枚だけ離れた田は作らない */const cu=z.c.reduce((s,p)=>s+p[0],0)/z.c.length,cv=z.c.reduce((s,p)=>s+p[1],0)/z.c.length;let bd=1e9,an=0;for(const[,p]of K.RD){const e=kpDP(p,cu,cv);if(e[0]<bd){bd=e[0];const i=clamp(Math.floor(e[1]),4,p.length-6),a=p[i-4],b=p[i+5];an=Math.atan2(b[1]-a[1],b[0]-a[0]);}}
     const c=Math.cos(an),s=Math.sin(an),W=(x,y)=>[cu+x*c-y*s,cv+x*s+y*c];let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const p of z.c){const x=(p[0]-cu)*c+(p[1]-cv)*s,y=-(p[0]-cu)*s+(p[1]-cv)*c;x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);}
     const nx=Math.max(1,Math.round((x1-x0)/PU)),ny=Math.max(1,Math.round((y1-y0)/PV)),dx=(x1-x0+8)/nx,dy=(y1-y0+8)/ny,tn=R();
     for(let i=0;i<nx;i++)for(let j=0;j<ny;j++){yield;/* ふちを5mごとに割り、外へ出た点を真ん中の側へ寄せる */const q=[],cr=[[i,j],[i+1,j],[i+1,j+1],[i,j+1]];for(let k=0;k<4;k++){const a=cr[k],b=cr[(k+1)%4],m=6;for(let t=0;t<m;t++)q.push(W(x0-4+(a[0]+(b[0]-a[0])*t/m)*dx,y0-4+(a[1]+(b[1]-a[1])*t/m)*dy));}
       const in1=p=>f(p[0],p[1])>0&&cid(p[0],p[1])===n;let m=[0,0],mc=0;for(let a=.1;a<1;a+=.2)for(let b=.1;b<1;b+=.2){const p=W(x0-4+(i+a)*dx,y0-4+(j+b)*dy);if(in1(p)){m[0]+=p[0];m[1]+=p[1];mc++;}}if(mc<5)continue;m=[m[0]/mc,m[1]/mc];if(!in1(m))continue;
       let P=q.map(p=>{if(in1(p))return p;let a=0,b=1;for(let k=0;k<12;k++){const t=(a+b)/2;in1([m[0]+(p[0]-m[0])*t,m[1]+(p[1]-m[1])*t])?a=t:b=t;}return[m[0]+(p[0]-m[0])*a,m[1]+(p[1]-m[1])*a];});
       for(let go=1;go;){go=0;for(let k=0;k<P.length&&P.length>4;k++){const a=P[(k+P.length-1)%P.length],b=P[k],e=P[(k+1)%P.length],l=Math.hypot(e[0]-a[0],e[1]-a[1])||1;if(Math.abs((e[0]-a[0])*(b[1]-a[1])-(e[1]-a[1])*(b[0]-a[0]))/l<.7){P.splice(k,1);go=1;break;}}}
-      let A=0;for(let k=0;k<P.length;k++){const a=P[k],b=P[(k+1)%P.length];A+=a[0]*b[1]-b[0]*a[1];}if(Math.abs(A)/2<170)continue;
+      let A=0;for(let k=0;k<P.length;k++){const a=P[k],b=P[(k+1)%P.length];A+=a[0]*b[1]-b[0]*a[1];}if(Math.abs(A)/2<170||m[0]>1560&&m[1]<2700&&kelSD(m[0],m[1])<45&&kpCD(m[0],m[1])<45)continue;/* 後ろは、岸の道の湖側に1枚だけ残る田 */
       const r=R(),g=clamp(.5+fbm(m[0]/170,m[1]/170,2503,2)*.8+(r-.5)*.95,0,1);let k=g<.24?0:g<.42?1:g<.76?2:g<.93?3:4;const rd=kfRD(m[0],m[1]);if(rd<34&&KFZ.V.some(e=>Math.hypot(m[0]-e[0],m[1]-e[1])<e[2])&&R()<.62)k=5;
       O.push({q:P,m,y:kfBase(m[0],m[1],kelSD(m[0],m[1])),k,r,an,id:n,A:Math.abs(A)/2});}}
   KPL.fz=id;return KPL.FC=O;}
@@ -88,9 +88,10 @@ function* kfParts(t,c){const{R,W,face,mix,mul,obox,gh,set,near,air,wet}=t,K=kpGr
     if(p.k===3&&p.r<.5){near(1);for(let i=0;i<3;i++){const v=at(-9+i*9,(R()-.5)*8);if(!kpIn(I,...v))continue;const s=1.1,N=6;for(let k=0;k<N;k++){const a0=k/N*6.2832,a1=(k+1)/N*6.2832;face([[v[0]+Math.cos(a0)*s,y0,v[1]+Math.sin(a0)*s],[v[0]+Math.cos(a1)*s,y0,v[1]+Math.sin(a1)*s],[v[0],y0+2.3,v[1]]],mul('#d8bc6c',.86+.05*k),[v[0],y0,v[1]]);}}near(0);}}
   // ---- 水路：広い農道のかたわらを流れる、石で縁どった細い水路。川と湧き水の水を田へ配る ----
   for(const[w,P0]of K.RD.slice(1)){if(w<8)continue;const P=stSample(P0,5,1),o0=w/2+2.7,o1=o0+1.7,nr=P.map((_,i)=>{const a=P[Math.max(0,i-1)],b=P[Math.min(P.length-1,i+1)],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1;return[-(b[1]-a[1])/l,(b[0]-a[0])/l];}),
-      L=P.map((p,i)=>{const at=o=>[p[0]+nr[i][0]*o,p[1]+nr[i][1]*o],c=at((o0+o1)/2);return{at,y:W+kfBase(p[0],p[1],kelSD(p[0],p[1]))+.42,ok:kfRD(c[0],c[1])>(o0+o1)/2+(10-w)/2-.45&&kelSD(...c)>9&&kpCD(...c)>10&&kpED(...c)>22&&kfRV(...c)>19&&kfX(...c)>0&&kfIn(...c)};});
+      L=P.map((p,i)=>{const at=o=>[p[0]+nr[i][0]*o,p[1]+nr[i][1]*o],c=at((o0+o1)/2);return{at,y:W+kfBase(p[0],p[1],kelSD(p[0],p[1]))+.42,ok:kfRD(c[0],c[1])>(o0+o1)/2+(10-w)/2-.45&&kelSD(...c)>24&&kpCD(...c)>10&&kpED(...c)>22&&kfRV(...c)>19&&kfX(...c)>0&&kfIn(...c)};});
+    for(let i=0,k=0;i<=P.length;i++)if(i===P.length||!L[i].ok){if(i-k<5)for(let e=k;e<i;e++)L[e].ok=false;k=i+1;}/* 20mより短い切れはしは作らない */
     for(let i=0;i+1<P.length;i++){yield;const a=L[i],b=L[i+1];if(!a.ok||!b.ok)continue;const f=(o,h)=>{const p=a.at(o);return[p[0],a.y+h,p[1]];},g=(o,h)=>{const p=b.at(o);return[p[0],b.y+h,p[1]];},s=(o,h,q,k,cl,rf,F=face)=>F([f(o,h),g(o,h),g(q,k),f(q,k)],cl,rf),d=dn(P[i]);
-      s(o0,-.05,o1,-.05,'#5fa0a6',d,wf);const st=mul('#b9ab8c',.92+.12*R());s(o0-.4,.2,o0,.2,st,d);s(o1,.2,o1+.4,.2,st,d);s(o1+.4,.2,o1+.7,-1.2,mul(st,.8),f(o0,-.5));near(1);s(o0,.2,o0,-.05,mul(st,.7),f(o1,0));s(o1,.2,o1,-.05,mul(st,.7),f(o0,0));near(0);
+      s(o0,-.05,o1,-.05,'#5fa0a6',d,wf);const st=mul('#b9ab8c',.92+.12*R());s(o0-.4,.2,o0,.2,st,d);s(o1,.2,o1+.4,.2,st,d);s(o1+.4,.2,o1+.7,-1.9,mul(st,.8),f(o0,-.5));near(1);s(o0,.2,o0,-.05,mul(st,.7),f(o1,0));s(o1,.2,o1,-.05,mul(st,.7),f(o0,0));near(0);
       if(i%9===4){/* 水門 */near(1);const p=a.at((o0+o1)/2),an=Math.atan2(nr[i][1],nr[i][0]);obox(p[0],p[1],an,1.7,.22,a.y-.6,a.y+.9,'#8a4f36');for(const e of[-1.05,1.05]){const q=a.at((o0+o1)/2+e);obox(q[0],q[1],an,.32,.4,a.y-.8,a.y+1.7,'#8a7a5c');}near(0);}}}
   air(0);set(0);
   // ---- 農道 ----
