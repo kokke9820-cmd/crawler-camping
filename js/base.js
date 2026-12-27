@@ -8,7 +8,8 @@
 const BA={L:[],T:[],max:3,R:1500,reach:260,slope:1.5};
 const baNum=v=>typeof v==='number'&&isFinite(v),baPt=p=>Array.isArray(p)&&p.length>1&&p.every(baNum);
 const baOk=s=>s&&(s.k==='area'?Array.isArray(s.P)&&s.P.length>2&&s.P.every(baPt)&&baNum(s.h):s.k==='road'?Array.isArray(s.P)&&s.P.length>1&&s.P.every(p=>baPt(p)&&p.length>2)&&baNum(s.w):s.k==='house'&&[s.x,s.z,s.a,s.l,s.w].every(baNum)&&(s.b==null||typeof s.b==='string'&&[s.m||0,s.p||0].every(baNum))&&(s.v==null||Array.isArray(s.v)&&s.v.every(v=>v&&typeof v.id==='string'&&baNum(v.u))));
-const baJson=()=>JSON.stringify({v:1,T:BA.T.length?BA.T.map(p=>Object.assign({},p)):undefined,L:BA.L.map(b=>({id:b.id,x:b.x,z:b.z,st:b.st||0,C:b.C&&b.C.length?b.C:undefined,P:b.P,off:b.off&&b.off.length?b.off:undefined,S:b.S&&Object.keys(b.S).length?b.S:undefined,A:b.A.map(s=>{const o=Object.assign({},s);delete o.bb;return o;})}))});
+const baCp=s=>{const o=Object.assign({},s);delete o.bb;return o;};
+const baJson=()=>JSON.stringify({v:1,T:BA.T.length?BA.T.map(p=>Object.assign({},p)):undefined,L:BA.L.map(b=>({id:b.id,x:b.x,z:b.z,st:b.st||0,C:b.C&&b.C.length?b.C:undefined,P:b.P,off:b.off&&b.off.length?b.off:undefined,S:b.S&&Object.keys(b.S).length?b.S:undefined,A:b.A.map(baCp),D:b.D&&b.D.length?b.D.map(baCp):undefined/* 予定の線。まだ建材を使っていない */}))});
 const baSave=()=>{if(BUILDMODE||TESTMODE)return;try{localStorage.setItem('crawlerBase',baJson());}catch(e){saveWarn('基地を保存できませんでした（端末の保存場所がいっぱいです）');}};
 /* ---- 形と高さ ---- */
 // 点から多角形のふちまで。中はマイナス
@@ -16,7 +17,7 @@ function baSd(P,x,z){let d=1e18,c=false;for(let i=0,j=P.length-1;i<P.length;j=i+
 // 道：[ふちまで, そこの道の高さ]
 function baRd(s,x,z){let d=1e18,h=0;const P=s.P;for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i],ex=b[0]-a[0],ez=b[1]-a[1],t=clamp(((x-a[0])*ex+(z-a[1])*ez)/(ex*ex+ez*ez||1),0,1),q=(a[0]+ex*t-x)**2+(a[1]+ez*t-z)**2;if(q<d){d=q;h=a[2]+(b[2]-a[2])*t;}}return[Math.sqrt(d)-s.w,h];}
 function baBB(s){if(s.bb)return s.bb;const b=[1e9,1e9,-1e9,-1e9];for(const p of s.P){b[0]=Math.min(b[0],p[0]);b[1]=Math.min(b[1],p[1]);b[2]=Math.max(b[2],p[0]);b[3]=Math.max(b[3],p[1]);}const m=60+(s.w||0);return s.bb=[b[0]-m,b[1]-m,b[2]+m,b[3]+m];}
-function baShape(s,x,z,h){if(s.k==='house')return h;const b=baBB(s);if(x<b[0]||z<b[1]||x>b[2]||z>b[3])return h;let d,y;if(s.k==='area'){d=baSd(s.P,x,z);y=s.h;}else[d,y]=baRd(s,x,z);const e=Math.max(0,d)/BA.slope;return clamp(h,y-e,y+e);}
+function baShape(s,x,z,h){if(s.k==='house')return h;const b=baBB(s);if(x<b[0]||z<b[1]||x>b[2]||z>b[3])return h;let d,y;if(s.k==='area'){d=baSd(s.P,x,z);y=s.h;}else[d,y]=baRd(s,x,z);const o=Math.max(0,d),e=s.sm?o<5?o*o/25:(o-2.5)/2.5/* スロープ：ふちを丸めて、ゆるくつなぐ */:o/BA.slope;return clamp(h,y-e,y+e);}
 const baNear=(b,x,z)=>Math.abs(b.x-x)<420&&Math.abs(b.z-z)<420;
 function baH(x,z,h){for(const b of BA.L)if(baNear(b,x,z)){for(const k of['area','road'])for(const s of b.A)if(s.k===k)h=baShape(s,x,z,h);}return h;}
 // 造成した平らな所か（m＝ふちからの余り）
@@ -40,4 +41,4 @@ function baWhy(x,z){for(const c of MAP.draws||MAP.cities){const m=(c.r||300)+(MA
   if(MAP.sites.some(s=>s.kind!=='wreck'&&Math.hypot(s.x-x,s.z-z)<s.r+15))return'資源の真上です';if(BA.L.some(b=>Math.hypot(b.x-x,b.z-z)<800))return'前の基地に近すぎます';
   const e=12,a=[[e,0],[-e,0],[0,e],[0,-e]].map(q=>baRaw(x+q[0],z+q[1]));return Math.hypot(a[0]-a[1],a[2]-a[3])/(2*e)>.45?'坂が急すぎます':'';}
 const baSites=(x,z)=>MAP.sites.filter(s=>s.kind!=='wreck'&&s.kind!=='ruin'&&s.res&&Math.hypot(s.x-x,s.z-z)<BA.R);
-if(!BUILDMODE)try{const o=JSON.parse(localStorage.getItem('crawlerBase')||'null');BA.T0=o&&Array.isArray(o.T)?o.T:[];/* 街の物件。中身を確かめて BA.T に入れるのは js/town-prop.js */BA.T=BA.T0;if(o&&Array.isArray(o.L))BA.L=o.L.filter(b=>b&&baNum(b.x)&&baNum(b.z)&&Array.isArray(b.A)).slice(0,BA.max).map(b=>Object.assign(b,{st:baNum(b.st)?Math.max(0,b.st):0,A:b.A.filter(baOk),C:Array.isArray(b.C)?b.C.filter(c=>c&&typeof c.name==='string'&&baNum(c.id)&&baNum(c.pay)).map(c=>Object.assign(c,{pr:c.pr&&typeof c.pr==='object'?c.pr:{},w:null})):[],off:Array.isArray(b.off)?b.off.filter(baNum):[],P:b.P&&typeof b.P==='object'?b.P:undefined,S:Object.fromEntries(Object.entries(b.S||{}).filter(([k,v])=>RES[k]&&baNum(v)&&v>0))}));}catch(e){}
+if(!BUILDMODE)try{const o=JSON.parse(localStorage.getItem('crawlerBase')||'null');BA.T0=o&&Array.isArray(o.T)?o.T:[];/* 街の物件。中身を確かめて BA.T に入れるのは js/town-prop.js */BA.T=BA.T0;if(o&&Array.isArray(o.L))BA.L=o.L.filter(b=>b&&baNum(b.x)&&baNum(b.z)&&Array.isArray(b.A)).slice(0,BA.max).map(b=>Object.assign(b,{st:baNum(b.st)?Math.max(0,b.st):0,A:b.A.filter(baOk),D:Array.isArray(b.D)?b.D.filter(baOk):[],C:Array.isArray(b.C)?b.C.filter(c=>c&&typeof c.name==='string'&&baNum(c.id)&&baNum(c.pay)).map(c=>Object.assign(c,{pr:c.pr&&typeof c.pr==='object'?c.pr:{},w:null})):[],off:Array.isArray(b.off)?b.off.filter(baNum):[],P:b.P&&typeof b.P==='object'?b.P:undefined,S:Object.fromEntries(Object.entries(b.S||{}).filter(([k,v])=>RES[k]&&baNum(v)&&v>0))}));}catch(e){}
