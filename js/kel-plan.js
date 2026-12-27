@@ -8,7 +8,7 @@ const KPZ={C:[-6,26],RO:104,RI:34,PY:5.2,hb:9,ec:3.5,er:15.5,cw:10.5,ch:1.6,
   E:[[168,1182],[120,1186],[0,1180],[-62,1135],[-96,1000],[-158,800],[-212,600],[-266,400],[-320,200],[-374,0],[-428,-200],[-455,-285],[-418,-330],[-360,-395],[-280,-452],[-180,-484],[0,-490],[120,-486]],
   D:[[620,-528],[690,-492],[765,-440],[822,-345],[803,-255],[764,-165],[700,-92],[628,-40],[592,30],[596,110],[612,200],[662,300],[706,400],[724,505],[746,625],[783,742],[826,860],[868,970],[922,1098],[1005,1240],[1095,1375],[1235,1580],[1420,1810],[1517,1953],[1558,2075],[1582,2172],[1604,2269],[1608,2370],[1602,2460],[1600,2535]],
   S:[[130,-620],[110,-540],[180,-480],[235,-390],[220,-300],[200,-200],[170,-110],[140,-40],[130,30],[140,110],[150,200],[165,300],[165,400],[165,505],[170,625],[165,742],[165,850],[165,950],[165,1070],[165,1190],[170,1310],[190,1490],[330,1690],[520,1850],[700,2000],[790,2190],[850,2330],[930,2440],[1150,2530],[1400,2555],[1585,2555]],
-  N:[[15,50.8],[43,84],[62,130],[70,186],[79,246],[83,307],[76,370],[67,433],[55,497],[38,561],[28,624],[25,686],[22,749],[19,811],[15,873],[14,935],[8,1040],[1,1120],[0,1180],[14,1236],[58,1276],[125,1288]],
+  N:[[15,50.8],[43,84],[62,130],[70,186],[79,246],[83,307],[76,370],[67,433],[55,497],[38,561],[28,624],[25,686],[22,749],[19,811],[15,873],[14,935],[8,1040],[1,1120],[2,1180],[11,1228]],
   W:[[26,15],[95,-7],[177,-25],[258,-54],[338,-82],[418,-114],[490,-146],[540,-163],[604,-171]],
   E1:[[-37,39],[-80,56],[-125,76],[-164,108],[-204,139],[-244,166],[-284,194],[-323,223],[-363,252],[-410,282]],
   S1:[[-34,7],[-94,-33],[-154,-72],[-217,-110],[-285,-184],[-352,-263],[-427,-339],[-495,-417]],
@@ -22,14 +22,14 @@ const KPL={},KPT=[1,2,3,5,6,13];
 function kpDP(P,u,v){let m=1e9,s=0;for(let i=0;i+1<P.length;i++){const a=P[i],b=P[i+1],dx=b[0]-a[0],dz=b[1]-a[1],t=clamp(((u-a[0])*dx+(v-a[1])*dz)/(dx*dx+dz*dz||1),0,1),d=Math.hypot(u-a[0]-dx*t,v-a[1]-dz*t);if(d<m){m=d;s=i+t;}}return[m,s];}
 const kpIn=(P,u,v)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++)if((P[i][1]>v)!==(P[j][1]>v)&&u<(P[j][0]-P[i][0])*(v-P[i][1])/(P[j][1]-P[i][1])+P[i][0])c=!c;return c;};
 /* 高さの表（4mのます）：A 塩田の通行路の線までの距離、B 盛り土の線までの距離、I 塩田の中か。地面の高さを何度も聞かれるので先に作っておく */
-function kpGrid(){if(KPL.A)return KPL;const Z=KPZ,G=4,U0=-640,V0=-720,NU=590,NV=840,A=new Float32Array(NU*NV).fill(99),B=new Float32Array(NU*NV).fill(99),I=new Uint8Array(NU*NV);
-  const st=(T,P,r)=>{for(let k=0;k+1<P.length;k++){const a=P[k],b=P[k+1],dx=b[0]-a[0],dz=b[1]-a[1],L=dx*dx+dz*dz||1;for(let i=Math.max(0,Math.floor((Math.min(a[0],b[0])-r-U0)/G));i<=Math.min(NU-1,Math.ceil((Math.max(a[0],b[0])+r-U0)/G));i++)for(let j=Math.max(0,Math.floor((Math.min(a[1],b[1])-r-V0)/G));j<=Math.min(NV-1,Math.ceil((Math.max(a[1],b[1])+r-V0)/G));j++){const u=U0+i*G-a[0],v=V0+j*G-a[1],t=clamp((u*dx+v*dz)/L,0,1),d=Math.hypot(u-dx*t,v-dz*t),q=i*NV+j;if(d<T[q])T[q]=d;}}};
+function kpGrid(){if(KPL.A)return KPL;const Z=KPZ,G=4,U0=-640,V0=-720,NU=604,NV=1036,A=new Float32Array(NU*NV).fill(99),B=new Float32Array(NU*NV).fill(99),I=new Uint8Array(NU*NV);
+  const st=(T,P,r,o=0)=>{for(let k=0;k+1<P.length;k++){const a=P[k],b=P[k+1],dx=b[0]-a[0],dz=b[1]-a[1],L=dx*dx+dz*dz||1;for(let i=Math.max(0,Math.floor((Math.min(a[0],b[0])-r-U0)/G));i<=Math.min(NU-1,Math.ceil((Math.max(a[0],b[0])+r-U0)/G));i++)for(let j=Math.max(0,Math.floor((Math.min(a[1],b[1])-r-V0)/G));j<=Math.min(NV-1,Math.ceil((Math.max(a[1],b[1])+r-V0)/G));j++){const u=U0+i*G-a[0],v=V0+j*G-a[1],t=clamp((u*dx+v*dz)/L,0,1),d=Math.hypot(u-dx*t,v-dz*t)+o,q=i*NV+j;if(d<T[q])T[q]=d;}}};
   KPL.DS=kelSpl(Z.D,6);KPL.SS=kelSpl(Z.S,6);/* 街から出る通行路は、岸の道から始める。陸の間（CL）は街の石畳、水の上（CS）は塩の道 */KPL.CL=[];KPL.CS=Z.CW.map((p,i)=>{if(!KPT.includes(i))return kelSpl(p,6);let q=p.slice();while(q.length>3&&kelSD(q[1][0],q[1][1])>30)q.shift();let b=null,m=1e9;for(const l of kpShore())for(const e of l){const d=Math.hypot(e[0]-q[0][0],e[1]-q[0][1]);if(d<m){m=d;b=e;}}if(kelSD(q[0][0],q[0][1])>24||m<34)q.shift();const l=Math.hypot(q[0][0]-b[0],q[0][1]-b[1])||1,e=i===13?[[-9,1150],[60,1156],[130,1157]]:i===2?[[b[0]-(q[0][0]-b[0])/l*5,b[1]-(q[0][1]-b[1])/l*5]]:[-340,-200,-60,70].filter(u=>u<b[0]-30).map(u=>[u,b[1]+(b[0]-u)*.07]),S=kelSpl([...e,b,...q],8);let k=e.length*8;while(k<S.length-9&&kelSD(S[k][0],S[k][1])>12)k++;KPL.CL.push(S.slice(0,k+1));return S.slice(k);});KPL.ES=kelSpl(Z.E,6);KPL.RG=[...KPL.DS,...[...KPL.SS].reverse()];KPL.TP=[...KPL.ES,[1300,-486],[1300,1182]];
-  for(const p of[KPL.DS,...KPL.CS,...KPL.CL])st(A,p,22);st(B,KPL.ES,30);
+  for(const p of[KPL.DS,...KPL.CS,...KPL.CL,...KFZ.ST.map(p=>kelSpl(p,6))])st(A,p,22);st(B,KPL.ES,30);Object.assign(KPL,{G,U0,V0,NU,NV,A,B,I});kfGrid(st,KPL);
   for(let j=0;j<NV;j++){const v=V0+j*G,X=[],P=KPL.RG;for(let i=0,k=P.length-1;i<P.length;k=i++)if((P[i][1]>v)!==(P[k][1]>v))X.push((P[k][0]-P[i][0])*(v-P[i][1])/(P[k][1]-P[i][1])+P[i][0]);X.sort((a,b)=>a-b);for(let q=0;q+1<X.length;q+=2)for(let i=Math.max(0,Math.ceil((X[q]-U0)/G));i<=Math.min(NU-1,Math.floor((X[q+1]-U0)/G));i++)I[i*NV+j]=1;}
   // 盛り土を道が抜ける所（切り通し）：場所・道の向き
-  KPL.GT=[Z.N,Z.E1,Z.S1].map(p=>{const P=kelSpl(p,8);let b=null,m=1e9;for(let i=1;i+1<P.length;i++){const d=kpDP(KPL.ES,P[i][0],P[i][1])[0];if(d<m){m=d;b=i;}}const a=P[b-1],c=P[b+1],l=Math.hypot(c[0]-a[0],c[1]-a[1]);return{u:P[b][0],v:P[b][1],x:(c[0]-a[0])/l,z:(c[1]-a[1])/l,P};});
-  Object.assign(KPL,{G,U0,V0,NU,NV,A,B,I});return KPL;}
+  KPL.GT=[[Z.N,KPL.ES],[Z.E1,KPL.ES],[Z.S1,KPL.ES],[KFZ.D,KPL.E1],[KFZ.D,KPL.E2]].map(([p,E],gi)=>{const P=gi?kelSpl(p,8):kelSpl([...p,[28,1290]],8);let b=null,m=1e9;for(let i=1;i+1<P.length;i++){const d=kpDP(E,P[i][0],P[i][1])[0];if(d<m){m=d;b=i;}}const a=P[b-1],c=P[b+1],l=Math.hypot(c[0]-a[0],c[1]-a[1]);return{u:P[b][0],v:P[b][1],x:(c[0]-a[0])/l,z:(c[1]-a[1])/l,P};});
+  return KPL;}
 const kpAt=(T,u,v)=>{const K=KPL,x=(u-K.U0)/K.G,y=(v-K.V0)/K.G,i=Math.floor(x),j=Math.floor(y);if(i<0||j<0||i>=K.NU-1||j>=K.NV-1)return 99;const a=x-i,b=y-j,q=i*K.NV+j;return(T[q]*(1-a)+T[q+K.NV]*a)*(1-b)+(T[q+1]*(1-a)+T[q+K.NV+1]*a)*b;};
 const kpPan=(u,v)=>{const K=kpGrid(),i=Math.round((u-K.U0)/K.G),j=Math.round((v-K.V0)/K.G);return i>=0&&j>=0&&i<K.NU&&j<K.NV&&K.I[i*K.NV+j]===1;}; // 塩田の範囲の中か
 const kpCD=(u,v)=>{kpGrid();return kpAt(KPL.A,u,v);},kpED=(u,v)=>{kpGrid();return kpAt(KPL.B,u,v);};
@@ -37,19 +37,19 @@ const kpCD=(u,v)=>{kpGrid();return kpAt(KPL.A,u,v);},kpED=(u,v)=>{kpGrid();retur
 const kpGap=(u,v)=>{let m=1e9;for(const g of kpGrid().GT){if(Math.hypot(u-g.u,v-g.v)>70)continue;m=Math.min(m,kpDP(g.P,u,v)[0]);}return m;};
 const kpBankH=(u,v)=>KPZ.hb*clamp((KPZ.ec+KPZ.er-kpED(u,v))/KPZ.er,0,1),kpBank=(u,v)=>{const h=kpBankH(u,v);return h?h*smooth01((kpGap(u,v)-KPZ.cw-3)/6):0;}; // 地面は石積みの壁の少し奥から盛り上げる（粗い地面の角が壁を突き抜けるため）。壁ぎわの見た目は kelTownG の面でうめる
 // 地面の高さへの足し引き：sd＝岸からの距離、W＝水面
-function kpGround(u,v,sd,h,W){if(u<-640||u>1720||v<-720||v>2630)return h;const Z=KPZ;
-  if(sd>0&&sd<900&&u<320&&u>-560&&v<1260){const r=Math.hypot(u-Z.C[0],v-Z.C[1]);if(r<175)h+=(W+Z.PY-h)*(1-smooth01((r-Z.RO-6)/62));h+=kpBank(u,v);}
+function kpGround(u,v,sd,h,W){if(u<-640||u>1768||v<-720||v>3416)return h;const Z=KPZ;
+  h=kfGround(u,v,sd,h,W);if(sd>0&&(sd<900&&u<320&&u>-560&&v<1260||kpED(u,v)<29)){const r=Math.hypot(u-Z.C[0],v-Z.C[1]);if(r<175)h+=(W+Z.PY-h)*(1-smooth01((r-Z.RO-6)/62));h+=kpBank(u,v);}
   if(sd<60){if(sd<0&&kpPan(u,v))h=Math.max(h,W-.3);const d=kpCD(u,v);if(d<16){const w=6.4,c=W+Z.ch-Math.max(0,d-w)*.62;if(c>h)h=c;}}
   return h;}
 // 塩田の通行路の高さ（通行路でない所は -1e9）。川の口を横切る所で、川に掘られて沈まないように（js/river.js から聞く）
 function kpDike(x,z){if(!SKL.c||SKL.W==null)return -1e9;const[u,v]=kelL(x,z);if(u<150||u>1720||v<-720||v>2630||kelSD(u,v)>60)return -1e9;const d=kpCD(u,v);return d<16?SKL.W+KPZ.ch-Math.max(0,d-6.4)*.62:-1e9;}
 // 荒野の岩と残骸を置かない所：街の中・盛り土・塩田・通行路のわき（m＝岩の半径）
-function kpKeep(x,z,m){if(!SKL.c||SKL.W==null||Math.hypot(x-SKL.c.x,z-SKL.c.z)>3200)return false;const[u,v]=kelL(x,z);return u<1300&&kelTown(u,v)>0||kpPan(u,v)||kpCD(u,v)<m+10||kpED(u,v)<Math.min(29,m+20);}
+function kpKeep(x,z,m){if(!SKL.c||SKL.W==null||Math.hypot(x-SKL.c.x,z-SKL.c.z)>3900)return false;const[u,v]=kelL(x,z);return u<1300&&kelTown(u,v)>0||kpPan(u,v)||kfIn(u,v)||kpCD(u,v)<m+10||kpED(u,v)<Math.min(29,m+20);}
 // ---- 道の網 ----
 const KNT={pal:{a:'#cbb994',b:'#dac9a6',walk:'#cfc0a0',curb:'#e8dcc2',rise:'#a99a7c',skirt:'#a4926f',plain:1},W:p=>{const w=kelW(p[0],0,p[1]);return[w[0],w[2]];}};
 const KSN={W:KNT.W};
 const kpNear=(u,v)=>Math.hypot(u-522,v-567)>130&&kelSD(u,v)>33&&kelRidge(u,v)<9&&kpED(u,v)>24&&kpIn(kpGrid().TP,u,v);
-KSN.src=add=>{const K=kpGrid();add(10,K.DS,{main:1,rad:1,ramp:2});K.CS.forEach((p,i)=>{const L=KPZ.CW[i][0],b=i===4||i===7?0:i===3||i===2?1:1;add(10,p,{main:1,ramp:b});});};
+KSN.src=add=>{const K=kpGrid();add(10,K.DS,{main:1,rad:1,ramp:2});K.CS.forEach((p,i)=>{const L=KPZ.CW[i][0],b=i===4||i===7?0:i===3||i===2?1:1;add(10,p,{main:1,ramp:b});});for(const p of KFZ.ST)add(8,kfExt(kelSpl([...p].reverse(),6),1),{main:1,ramp:1});};
 KNT.src=add=>{const Z=KPZ,C=Z.C,P=(a,r)=>[C[0]+Math.cos(a*Math.PI/180)*r,C[1]+Math.sin(a*Math.PI/180)*r];
   const WL=kelSpl(Z.W,6),wN=(u,v)=>{const e=kpDP(WL,u,v),i=Math.min(WL.length-2,Math.floor(e[1])),t=e[1]-i,a=WL[i],b=WL[i+1],x=a[0]+(b[0]-a[0])*t,y=a[1]+(b[1]-a[1])*t,l=Math.hypot(x-u,y-v)||1;return[e[0],x+(x-u)/l*3,y+(y-v)/l*3,y>v];}; // いちばん近い赤い線の道の点（3m 先まで）
   const cut=(w,p,o)=>{const sh=o.sh;let q=[],was=false;const end=()=>{if(q.length>4)add(w,q,o);q=[];};for(let i=0;i+1<p.length;i++){const a=p[i],b=p[i+1],n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/3));for(let k=0;k<n;k++){const x=a[0]+(b[0]-a[0])*k/n,y=a[1]+(b[1]-a[1])*k/n;if(sh){/* 赤い線の道のそばへ来たら、並んで走らず、まっすぐ突き当たる（二重の道にしない） */const e=x>100?wN(x,y):[99],nw=e[0]<46;if(nw&&!was){if(q.length)q.push([e[1],e[2]]);end();}else if(!nw&&was)q.push([e[1],e[2]]);was=nw;if(nw)continue;}else if(!kpNear(x,y)&&kelSD(x,y)>3&&x>90&&kpED(x,y)>24){const e=wN(x,y);if(e[0]<48&&e[3]||e[0]<5){q.push([x,y]);continue;}}
@@ -104,5 +104,5 @@ function* kpPansG(){if(KPL.PN)return KPL.PN;const K=kpGrid(),D=KPL.DS,O=[],G=8,U
 function kpSoil(x,z,t){if(!SKL.c||SKL.W==null||!(t<4||t===SURF_DSOFT||t===SURF_BIO.dune||t===SURF_BIO.rock||t===SURF_BIO.crack||t===SURF_BIO.salt))return null;const D=Math.hypot(x-SKL.c.x,z-SKL.c.z);if(D>4600)return null;
   const[u,v]=kelL(x,z),sd=kelSDw(x,z);if(kelIsl(u,v)<40)return null;const k=1-smooth01((D-3500)/1100),n=fbm(x/210,z/210,2497,3),w=bioW(x,z),m=(a,b,q)=>lerp3(a,b,clamp(q,0,1));
   const near=Math.max(1-smooth01((sd-120+n*260)/620),1-smooth01((D-950+n*420)/850)),rg=Math.abs(u)<1600&&v>-1800&&v<2300?smooth01((kelRidge(u,v)-4)/26):0,sh=1-smooth01((sd-25+n*40)/110);
-  let c=[190,152,108];c=m(c,[226,184,118],w.dune);c=m(c,[168,108,74],w.rock);c=m(c,[188,166,134],w.crack);c=m(c,[236,226,206],w.salt);c=m(c,m([212,184,142],[226,208,172],.5+n*1.6),near*.92);c=m(c,[176,120,84],rg*.85);c=m(c,[230,206,160],sh);
-  return[c,lerp(Math.max(w.dune,.18),.3+.3*sh,near),lerp(w.rock,.8*rg,near),w.crack*(1-near*.8),w.salt*(1-near*.7)*(1-rg),k];}
+  let c=[190,152,108];c=m(c,[226,184,118],w.dune);c=m(c,[168,108,74],w.rock);c=m(c,[188,166,134],w.crack);c=m(c,[236,226,206],w.salt);c=m(c,m([212,184,142],[226,208,172],.5+n*1.6),near*.92);c=m(c,[176,120,84],rg*.85);c=m(c,[230,206,160],sh);const fd=v>1130&&kfIn(u,v)?smooth01((sd-8)/20)*smooth01((kpED(u,v)-12)/6):0;if(fd)c=m(c,[150,134,86],.85*fd);const bd=1-smooth01((kpED(u,v)-17)/7);if(bd)c=m(c,[196,162,116],bd);
+  return[c,lerp(Math.max(w.dune,.18),.3+.3*sh,near),lerp(w.rock,.8*rg,near),w.crack*(1-near*.8)*(1-fd)*(1-bd),w.salt*(1-near*.7)*(1-rg)*(1-fd)*(1-bd),k];}
