@@ -28,8 +28,6 @@
 #spdL.lim b{background:#ffb04a;border-color:#fff1d6;color:#2a1a08}#spdL.on b{box-shadow:0 0 0 3px rgba(255,210,74,.6)}
 #spdL span{position:absolute;left:50%;translate:-50% 0;top:-36px;height:30px;padding:0 8px;border-radius:8px;background:rgba(24,14,8,.85);color:#ffd99a;font:800 16px/30px "Hiragino Sans","Noto Sans JP",-apple-system,sans-serif;pointer-events:none;display:none}#spdL.on span{display:block}
 #spdL:focus-visible{outline:3px solid #ffd24a}
-/* 射撃の試験：上の小窓の下から */
-body.cbt.land #spdL{top:32px;height:calc(232px*var(--fu) - 32px)}body.cbt.short #spdL{top:84px;height:calc(232px*var(--fu) - 84px)}
 /* スマホ：コントローラーを少し右へ寄せて、左にスライドの場所を空ける */
 body.drv.short #dpad{left:60px}@media (max-width:560px){body.drv:not(.short) #dpad{left:54px}body.drv:not(.short) #spdL:not(.right){right:calc(100% + 4px)}body.drv #bmMapBtn{padding:5px 6px!important}body.drv:not(.short) #gaugeFuel:not(.shut){left:auto;right:1px;bottom:43px;width:36px;height:34px}}
 @media (max-width:385px){body.drv:not(.short) #dpad{left:48px}body.drv:not(.short) #spdL{width:40px}body.drv:not(.short) #spdL b{left:0;width:40px;font-size:15px}}`;document.head.appendChild(st);})();

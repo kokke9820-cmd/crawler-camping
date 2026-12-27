@@ -49,7 +49,7 @@ const TFONTUSE=0;
   $('tRetry').onclick=()=>location.reload();
   if(get('crawlerNoTitle')==='1'||Q.get('start')==='1'){run();return;} // 同じタブで開き直したときは、そのまま読み込む
   /* ---- タイトル ---- */
-  const go=(mode,ng)=>{if(going)return;put('crawlerNoTitle','1');put('crawlerMode',mode);try{for(const k of['crawlerTownEdit','crawlerModCity','crawlerModPick','crawlerModFrom','crawlerModEdit'])sessionStorage.removeItem(k);}catch(e){}/* 街に置く画面の印（js/town-edit.js）を残さない */if(ng)put('crawlerNewGame',ng);run();};
+  const go=(mode,ng,tr)=>{if(going)return;put('crawlerNoTitle','1');put('crawlerMode',mode);try{for(const k of['crawlerTownEdit','crawlerModCity','crawlerModPick','crawlerModFrom','crawlerModEdit','crawlerTrial'])sessionStorage.removeItem(k);}catch(e){}/* 街に置く画面の印（js/town-edit.js）を残さない */if(ng)put('crawlerNewGame',ng);if(tr)put('crawlerTrial',tr);run();};
   // 旅の絵札（js/card.js が、遊んでいる間に残す）：車両の絵と街の名前。上半分が色、下半分が透けぐあいの1枚の絵
   const J=k=>{try{return JSON.parse(localStorage.getItem(k)||'null');}catch(e){return null;}};
   const paint=(src,host,sun)=>new Promise(r=>{const im=new Image();im.onerror=()=>r(null);im.onload=()=>{const w=im.width,h=im.height>>1,c=document.createElement('canvas');if(!w||!h)return r(null);c.width=w;c.height=h;const g=c.getContext('2d');
@@ -59,14 +59,16 @@ const TFONTUSE=0;
   const save=has('crawlerFortress_v2'),card=J('crawlerCard')||{},old=J('crawlerOldTrip');
   paint(save&&card.img||'img/title/car0.jpg',$('tCar'),true);
   const wh=J('crawlerWhere');if(save&&wh&&wh.place){const m=wh.min%1440,z=v=>String(v|0).padStart(2,'0');$('tTown').innerHTML='<span></span><time></time>';$('tTown').children[0].textContent=wh.place;$('tTown').children[1].textContent=z(m/60)+':'+z(m%60);$('tTown').hidden=false;}
-  $('tMenu').addEventListener('click',e=>{const b=e.target.closest('.bd');if(b&&!going){for(const x of T.querySelectorAll('.pk'))x.classList.remove('pk');b.classList.add('pk');}},true);
+  for(const m of[$('tMenu'),$('tTry')])m.addEventListener('click',e=>{const b=e.target.closest('.bd');if(b&&!going){for(const x of T.querySelectorAll('.pk'))x.classList.remove('pk');b.classList.add('pk');}},true);
   if(save)$('tPlay').hidden=false;else $('tNew').classList.add('top'); // 続ける旅がないときは「始める」がいちばん大きい板になる
   $('tPlay').onclick=()=>go(null);$('tBuild').onclick=()=>go('build');$('tTour').onclick=()=>go('tour');
+  // 試験場：同じ場所が「走行試験」「戦闘試験」「戻る」に替わる
+  const tryOn=on=>{$('tMenu').hidden=on;$('tTry').hidden=!on;$(on?'tRun':'tTest').focus({preventScroll:true});};$('tTest').onclick=()=>tryOn(true);$('tBack').onclick=()=>tryOn(false);$('tRun').onclick=()=>go('build',null,'run');$('tFight').onclick=()=>go('build',null,'fight');
   // 始めると今の旅は控えに移る（「控え」で戻せるので聞かない）。前の控えが消えるときだけ、取り消せないので確かめる
   $('tNew').onclick=()=>{if(!(save&&old))return go(null,'wipe');$('tAskMsg').innerHTML='今の旅は控えになります。<br>この控えの旅は消えます。<br>元に戻せません。';$('tMenu').hidden=true;$('tAsk').hidden=false;$('tNo').focus({preventScroll:true});};
   $('tYes').onclick=()=>{$('tAsk').hidden=true;$('tMenu').hidden=false;go(null,'wipe');};$('tNo').onclick=()=>{$('tAsk').hidden=true;$('tMenu').hidden=false;$('tNew').focus({preventScroll:true});};
   if(old){T.classList.add('old');$('tOld').hidden=false;$('tOld').onclick=()=>go(null,'swap');let oc=null;try{oc=JSON.parse(old.d.crawlerCard).img;}catch(e){}if(oc){paint(oc,$('tOld'));paint(oc,$('tAsk'));}}
   if(Q.get('font')==='1'){const d=document.createElement('div');d.className='fp';d.innerHTML='<button aria-label="前の字">◀</button><span></span><button aria-label="次の字">▶</button>';T.append(d);const[a,z]=d.querySelectorAll('button'),mv=k=>{fi=(fi+k+TFONT.length)%TFONT.length;fontSet(fi);d.children[1].textContent=TFONT[fi].n;try{localStorage.setItem(FK,fi);}catch(e){}};mv(0);a.onclick=()=>mv(-1);z.onclick=()=>mv(1);}
-  addEventListener('keydown',e=>{if(e.key==='Escape'&&!going&&!$('tAsk').hidden)$('tNo').click();});
+  addEventListener('keydown',e=>{if(e.key==='Escape'&&!going&&!$('tAsk').hidden)$('tNo').click();else if(e.key==='Escape'&&!going&&!$('tTry').hidden)$('tBack').click();});
   if(document.readyState==='complete')prefetch();else addEventListener('load',()=>setTimeout(prefetch,200),{once:true});
 })();

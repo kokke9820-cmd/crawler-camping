@@ -11,7 +11,7 @@ const WLDHC={far:130,rate:.6,rest:150,car:50};
 const wldDs=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const wldHq=(O,s)=>{O.md='walk';O.t=5;O.tg=null;O.sx=0;O.hn=0;O.ch=0;O.at=0;O.fu=Math.max(O.fu||0,s||0);O.lk=1;};
 // 獲物を探す（1秒に1回）
-function wldSeek(O,dt,d,mv,calm){const H=WLDHN[O.an];if(!H||TC.on||calm||O.md!=='eat'&&O.md!=='walk')return;if((O.fu=(O.fu||0)-dt)>0||(O.lk=(O.lk||0)-dt)>0)return;O.lk=1;if(mv&&d<WLDHC.car)return;
+function wldSeek(O,dt,d,mv,calm){const H=WLDHN[O.an];if(!H||(TC.on||calm)&&!AR.on||O.md!=='eat'&&O.md!=='walk')return;if((O.fu=(O.fu||0)-dt)>0||(O.lk=(O.lk||0)-dt)>0)return;O.lk=1;if(mv&&d<WLDHC.car)return;
  let b=null,m=WLDHC.far;for(const q of HU.L)if(H.eat.includes(q.an)&&!q.dead&&!q.gone&&!q.hd&&q.md!=='dig'&&!HU.L.some(o=>o!==O&&o.md==='prey'&&o.tg===q)){const e=wldDs(q,O)*(q.md==='tire'?.5:1);if(e<m){m=e;b=q;}}
  if(b){O.md='prey';O.tg=b;O.sx=0;O.ch=0;}}
 // かみつく・挟む。丸まったダンゴムシは2回、ほかは1回で倒れる

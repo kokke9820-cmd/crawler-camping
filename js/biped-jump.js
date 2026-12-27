@@ -100,8 +100,7 @@ KEYACTS.splice(KEYACTS.findIndex(a=>a[0]==='strR')+1,0,['jump','ジャンプ（�
 #bJump[hidden]{display:none}#bJump svg{display:block;width:100%;height:100%;pointer-events:none}#bJump path{fill:none;stroke:#ffb04a;stroke-width:6;stroke-linejoin:round;stroke-linecap:round}#bJump .f{fill:#ffb04a;stroke-width:3}#bJump .g{stroke-width:4}
 #bJump.on{background:#ffb04a}#bJump.on path{stroke:#2a1a08}#bJump.on .f{fill:#2a1a08}#bJump.air{opacity:.45}#bJump:focus-visible{outline:3px solid #ffd24a}
 body.short #bJump{width:66px;height:66px;bottom:176px}
-@media (max-width:560px){body.drv:not(.tst) #bJump{width:68px;height:68px;bottom:192px}}
-@media (max-width:385px){body.drv:not(.tst) #bJump{bottom:230px}}
+@media (max-width:560px){body.drv #bJump{width:68px;height:68px;bottom:192px}}
+@media (max-width:385px){body.drv #bJump{bottom:230px}}
 /* 試験場の縦画面は、下が試験の小窓なので上に出す。射撃の試験の縦画面は場所がないので出さない */
-@media (max-width:560px){body.tst #bJump{width:68px;height:68px;bottom:auto;top:236px}body.cbt #bJump{display:none}}
 body.basing #bJump,body:has(#hudCam.op,#hudSky.op) #bJump{visibility:hidden}`;document.head.appendChild(st);}

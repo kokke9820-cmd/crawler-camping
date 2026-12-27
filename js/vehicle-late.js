@@ -160,30 +160,23 @@ const SLV={
 };
 const SLVM={};
 
-// ==== 歩行の試験場（作者の希望 2026-12-16）：自由に車両を作る画面で、手で運転せず「前進・後退・左カーブ・右カーブ」を選ぶと自動で動く。
-// 試験場は5種類（平地・細かい起伏・上り坂と下り坂・大きな凸凹・脚を取られる泥地）。広さ160m四方で、端まで行くと反対の端へ戻る
-const TC={LEN:160,WID:160,M:14,E:12,loc:null,hb:0,low:false,kind:'flat',mv:null,on:false};
-const TCK={flat:'平地',fine:'細かい起伏',slope:'上り坂と下り坂',steep:'急な坂',big:'大きな凸凹',rock:'岩場',sand:'砂地',mud:'泥地'};
-const TCM={f:['前進',[1,0]],b:['後退',[-1,0]],l:['左カーブ',[1,-1]],r:['右カーブ',[1,1]],pl:['その場で左',[0,-1]],pr:['その場で右',[0,1]]};
-{const _g=groundH;groundH=function(x,z){const h=_g(x,z);if(!TC.loc||!BUILDMODE)return h;const L0=TC.loc,u=x-L0.x0,v=z-L0.z0;
-  if(u<-TC.M||v<-TC.M||u>TC.LEN+TC.M||v>TC.WID+TC.M)return h;const d=Math.max(-u,-v,u-TC.LEN,v-TC.WID,0),k=smooth01(1-d/TC.M);
-  if(TC.low&&d<TC.M-1)return TC.hb-0.6; // 粗い地形は試験場の下へ下げる（細かい地形で覆う）
-  const inn=u>=0&&v>=0&&u<=TC.LEN&&v<=TC.WID?tcH(u,v):0;return h+(TC.hb+inn-h)*k;};}
+// ==== 試験場（作者の指示 2026-12-28）：800m四方。形・道・自動運転は js/course.js、画面は js/test-run.js、闘技場は js/arena.js
+// kind：run＝走行コース、arena＝闘技場。mv：auto＝自動運転、null＝自分で運転
+const TC={LEN:800,WID:800,M:50,E:12,loc:null,hb:0,low:false,kind:'run',mv:null,on:false,rk:[]};
+{const _g=groundH;groundH=function(x,z){const L0=TC.loc;if(!L0||!BUILDMODE)return _g(x,z);const u=x-L0.x0,v=z-L0.z0;
+  if(u<-TC.M||v<-TC.M||u>TC.LEN+TC.M||v>TC.WID+TC.M)return _g(x,z);const d=Math.max(-u,-v,u-TC.LEN,v-TC.WID,0);
+  if(!d)return TC.hb+tcH(u,v)-(TC.low?4:0); // 粗い地面は試験場の下へ下げる（細かい板で覆う）
+  const h=_g(x,z);return h+(TC.hb-h)*smooth01(1-d/TC.M)-(TC.low&&d<TC.M-5?.9:0);};}
 // 泥地：遅くなり、車体が沈んで脚や履帯が泥に埋まる
 const MUDI=SURF.push({name:'泥地',spd:0.35,col:[96,72,50]})-1;
-{const _s=surfAt;surfAt=function(x,z){if(TC.loc&&BUILDMODE){const u=x-TC.loc.x0,v=z-TC.loc.z0;if(u>-TC.M&&v>-TC.M&&u<TC.LEN+TC.M&&v<TC.WID+TC.M)return !tcIn(x,z)?0:TC.kind==='mud'?MUDI:TC.kind==='sand'?1:TC.kind==='rock'?2:0;}return _s(x,z);};}
-{const _r=rocksNear;rocksNear=function(x,z,rad){const o=_r(x,z,rad);if(!TC.loc||!BUILDMODE)return o;const L0=TC.loc,m=TC.M+6;return o.filter(r=>!(r.x>L0.x0-m&&r.z>L0.z0-m&&r.x<L0.x0+TC.LEN+m&&r.z<L0.z0+TC.WID+m));};}
+{const _s=surfAt;surfAt=function(x,z){if(TC.loc&&BUILDMODE){const u=x-TC.loc.x0,v=z-TC.loc.z0;if(u>-TC.M&&v>-TC.M&&u<TC.LEN+TC.M&&v<TC.WID+TC.M)return tcIn(x,z)?tcSurf(u,v):0;}return _s(x,z);};}
+{const _r=rocksNear;rocksNear=function(x,z,rad){const o=_r(x,z,rad);if(!TC.loc||!BUILDMODE)return o;const L0=TC.loc,m=TC.M+6,r=o.filter(r=>!(r.x>L0.x0-m&&r.z>L0.z0-m&&r.x<L0.x0+TC.LEN+m&&r.z<L0.z0+TC.WID+m));if(TC.kind==='run')for(const q of TC.rk)if(Math.abs(q.x-x)<rad+q.r&&Math.abs(q.z-z)<rad+q.r)r.push(q);return r;};}
 {const _b=buildTerrainArrays;buildTerrainArrays=function(cx,cz){TC.low=!!TC.loc;try{return _b(cx,cz);}finally{TC.low=false;}};}
-// 自動の動き：選んだ動きを続ける（十字キーの代わり）
 // 自動の操作が「その場で向きを変える」を選んだとき、タイヤの車両は前へ（相手が近ければ後ろへ）動きながら向きを変える
 const tcNoPiv=a=>{if(a[0]||Math.abs(a[1])<.5||mvPivot())return a;const O=CB.opp;return O&&Math.hypot(O.x-VEH.x,O.z-VEH.z)<L+9?[-1,-a[1]]:[1,a[1]];};
-{const _i=driveInput;driveInput=function(){if(TC.on){if(CITYUI.open)return[0,0];const a=typeof cbDodgeInput==='function'?cbDodgeInput():null;if(a)return tcNoPiv(a);const m=_i();if(m[0]||m[1]){if(TC.mv){TC.mv=null;tcPanel();}return m;}/* 自分で動かしたら、自動の動きは止める */if(!TC.mv)return m;return TCM[TC.mv][1].slice();}return _i();};}
-{const _d=driveStep;driveStep=function(dt,last){_d(dt,last);if(!TC.on||!TC.loc)return;const L0=TC.loc,m=TC.E-3,span=TC.LEN-m*2;
-  let u=VEH.x-L0.x0,v=VEH.z-L0.z0,w=false;if(u<m){u+=span;w=true;}else if(u>TC.LEN-m){u-=span;w=true;}if(v<m){v+=span;w=true;}else if(v>TC.WID-m){v-=span;w=true;}
-  if(w){VEH.x=L0.x0+u;VEH.z=L0.z0+v;}};}
-{const _s=stopDrive;stopDrive=function(){const was=TC.on;TC.on=false;TC.mv=null;tcPanel();const d=document.getElementById('dpad');if(d)d.style.display='';_s();if(was)toast('試験を終えました');};}
-if(BUILDMODE){const b=document.getElementById('bCourse');if(b){b.style.display='';b.onclick=()=>{if(TC.on)tcEnd();else tcStart();};}
-  setTimeout(()=>{try{tcLoc();TER.dirty=true;}catch(e){}},0);}
+{const _i=driveInput;driveInput=function(){if(!TC.on)return _i();if(CITYUI.open)return[0,0];const m=_i();if(m[0]||m[1]){if(TC.mv){tcAutoOn(false);tcPanel();}return m;}/* 自分で動かしたら、自動運転は切れる */return TC.mv==='auto'?tcNoPiv(tcAuto()):m;};}
+{const _d=driveStep;driveStep=function(dt,last){_d(dt,last);if(!TC.on||!TC.loc)return;const L0=TC.loc,m=TC.E-3,x=clamp(VEH.x,L0.x0+m,L0.x0+TC.LEN-m),z=clamp(VEH.z,L0.z0+m,L0.z0+TC.WID-m);if(x!==VEH.x||z!==VEH.z){VEH.x=x;VEH.z=z;VEH.v*=.9;}tcAutoStuck(dt);};}
+{const _s=stopDrive;stopDrive=function(){const was=TC.on;if(was)tcBack();TC.on=false;TC.mv=null;tcPanel();const d=document.getElementById('dpad');if(d)d.style.display='';_s();if(was)TER.dirty=true;};}
 /* ==== 火器管制とダメージ（製造面の更新リストの5つ目 2026-12-18。作者が 1A・2C・3C・4C・5は全部 を選択） ====
    1A 自動で撃つ：席も人もなしで、射程の中の相手を武装が自分で狙って撃つ（作者の指示 2026-12-25）。火器管制席は1つで2門まで受け持ち、遠くの命中率を保つ。こちらは「撃つ／止める」と「狙う所」を選ぶ。
    2C 傷み方：車両は前・横・後ろ・上・足回りの5か所ごとに耐久を持つ。貫通すると、その場所にある部品（武装・エンジン・操縦室・火器管制席）がときどき巻き込まれて壊れる。
@@ -292,10 +285,6 @@ const dmgRate=(r,dt)=>{const x=r*dt;return Math.floor(x)+(Math.random()<x%1?1:0)
     foot.querySelector('[data-p="top"]').onclick=()=>{CITYUI.page='top';renderCity();};
     foot.querySelector('[data-cbpay]').onclick=()=>{CR-=Ls.cost;saveCr();CFG.dmg={z:{},c:{}};save();toast(`${c.name}の工房で全部直しました（${Ls.cost} Cr）`);renderCity();};
     foot.querySelector('[data-cbpart]').onclick=()=>{const hp=Math.floor(CR/3);const got=cbFixAmt(V,D,hp);CR-=Math.ceil(got*3);saveCr();save();toast(`耐久を${Math.round(got)}直しました`);renderCity();};};}
-// 試験場の小窓に「⚔ 射撃の試験」を足す。試験を終えたら相手を下げる
-{const _p=tcPanel;tcPanel=function(){_p();const el=document.getElementById('tcPanel');if(!el||!TC.on){if(!TC.on){CB.on=false;if(CB.opp)cbClear();cbPanel();}return;}
-  const b=document.createElement('button');b.textContent=CB.on?'⚔ 射撃の試験を閉じる':'⚔ 射撃の試験';b.style.cssText=`margin:2px;padding:7px 10px;border-radius:7px;border:1px solid #7a6a4a;background:${CB.on?'#e8a23a':'#3a3228'};color:${CB.on?'#201810':'#f0e6d2'};font-size:14px;touch-action:manipulation`;
-  b.onclick=()=>{CB.on=!CB.on;if(!CB.on)cbClear();cbPanel();tcPanel();if(CB.on&&!CB.opp)cbPick();};el.appendChild(b);};}
 // 塗装の大分類は「塗装」1つだけ（あとから足された小分類も外す）
 {const g=PGROUPS.ext.find(x=>x[0]==='🎨 塗装');if(g)g[1]=['塗装'];}
 /* ==== 武装を側面・ブロック・装甲床にも置く（製造面の更新リストの10個目 2026-12-18。作者が 1A・2A・3B を選択） ====
