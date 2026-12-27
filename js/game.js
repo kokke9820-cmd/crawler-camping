@@ -1873,6 +1873,8 @@ function rumorFor(city){const day=Math.floor(dayNow());const k=city.name+':'+day
   if(cand.length&&R()<0.85){const s=cand[(R()*cand.length)|0],d=Math.hypot(s.x-city.x,s.z-city.z);const what=s.kind==='ruin'?(s.sub==='ship'?'巨大な船の残骸':'白い塔の廃墟'):s.kind==='crater'?{rare:'紫に光るクレーター',rad:'青白く光るクレーター',alloy:'金属の光るクレーター',iron:'黒い隕石のクレーター'}[s.res]:s.kind==='vein'?RES[s.res].name+'の筋の入った岩山':s.kind==='basin'?'黒い油の湧く盆地':'水の湧く低地';
     t={site:s.id,text:`「ここから${DIRN(s.x-city.x,s.z-city.z)}へ${Math.round(d/100)/10}kmほど行った辺りで、${what}を見たって話だ」`};}
   else t={text:['「最近、夜に南の空で何かが光ったらしい」','「ヴァラの鉄の値が下がってる。売るなら他の街だな」','「ケルの連中は金属に目がない」','「検問所の兵隊は放射性物質に厳しいぞ」','「荒野の真ん中ほど、珍しい物が眠ってるそうだ」','「ルディナの塚には、畑より古い物が眠ってるって噂だ」','「西の山のふもとのサッリは、水を売ってくれる。ただし、よそ者はなかなか信用されないぞ」'][(R()*7)|0]};
+  // サッリの強いスーツは、買えるようになるまで画面に出さず、噂だけで匂わせる（作者の指示 2026-12-27）。サッリでは半分、ほかの街では5日に1日ほど
+  {const S=PX.suitShop,H=rng((day*6151+(city.x|0)+77)%2147483646+1),me=city.name===S.town;H();if(repOf(S.town)<Math.max(...Object.values(S.rep))&&H()<(me?.5:.2)){const L=me?['「鍛冶場の音？……気のせいだろう。よそ者に見せる物は無いよ」','「あの鍛冶場に通されるのは、長いあいだ荷を運び続けた者だけさ」','「水の番が着ている鎧か。……聞かないでくれ。よその者に話すと叱られる」']:['「サッリの鍛冶場には、よその街に無いスーツがあるらしい。よそ者には、無いと言い張るそうだがな」','「見たこともないスーツを着た奴とすれ違った。どこで買ったか聞いたら、サッリの方を見て笑うだけだった」','「サッリの連中は、荷を運び続けた相手にだけ、奥の鍛冶場を見せるんだとさ」'];t={text:L[(H()*L.length)|0]};}}
   JOBST.rum[k]=t;return t;}
 function hearRumor(city){const t=rumorFor(city);if(t.site!=null){const st=siteSt(MAP.sites[t.site]);st.rum=1;saveSites();}t.heard=1;saveJobs();}
 /* ---- 都市の「依頼」ページ ---- */
