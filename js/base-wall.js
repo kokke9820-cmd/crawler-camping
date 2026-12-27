@@ -104,7 +104,7 @@ const fwBig=O=>!!O.K.atk&&O.K.atk.d>=PX.base.brk;
 function fwGuard(O,dt,go){const b=!TC.on&&!O.dead&&!O.gone&&BA.L.length?fwB(O.x,O.z,560):null;if(!b)return go();const L=fwL(b);
  if(O.K.gi){go();/* 巨大な物：足の下の壁と台を踏みつぶす */const F=O.ft?O.ft.map(f=>[f.p[0],f.p[2]]):[[O.x,O.z]],r=O.K.A*.3*(O.K.sc||1)+1;for(const s of b.A)if((fwIs(s)||fwGun(s))&&fwUp(s)){const[p,q]=fwEnds(s);if(F.some(f=>fwSeg(f[0],f[1],p,q)<r)){s.hu=1;fwHurt(b,s,PX.wallB[fwGun(s)?'k':fwT(s.b)].hp*1.6*dt);}}return;}
  const hunt=O.md==='hunt',P=hunt?oaNear(O):null,T=P?P.p:VEH,bar=hunt?fwX(L,O.x,O.z,T.x,T.z):null,x0=O.x,z0=O.z,r=Math.max(O.hl,O.hw)*.9;
- if(bar||O.fw&&O.fw.t>0){O.at=0;O.cd=Math.max(O.cd||0,.3);O.rc=Math.max(O.rc||0,.6);O.rs=0;}else if(O.fw){O.at=0;O.fw=null;}
+ if(bar||O.fw&&O.fw.t>0){O.at=0;O.cd=Math.max(O.cd||0,.3);O.rc=Math.max(O.rc||0,.6);O.rs=0;}else if(O.fw&&!O.fwS){O.at=0;O.fw=null;}
  go();if(O.gone)return;
  // 中心が壁を越えたら戻し、体の幅だけ外へ押し出す
  if(fwX(L,x0,z0,O.x,O.z)){O.x=x0;O.z=z0;O.v*=.3;}let hit=null;for(const w of L){if(w.g&&fwOpen(w.s))continue;const ex=w.q[0]-w.p[0],ez=w.q[1]-w.p[1],t=clamp(((O.x-w.p[0])*ex+(O.z-w.p[1])*ez)/(ex*ex+ez*ez||1),0,1),dx=O.x-w.p[0]-ex*t,dz=O.z-w.p[1]-ez*t,d=Math.hypot(dx,dz)||.01,m=r+w.r;if(d<m){O.x+=dx/d*(m-d);O.z+=dz/d*(m-d);if(!hit||d<hit.d)hit={w,d,nx:dx/d,nz:dz/d};}}
@@ -160,3 +160,5 @@ const FWLM=new Map(),fwLeafM=w=>{let m=FWLM.get(w);if(!m)FWLM.set(w,m=fillMesh(m
    else if(fwGun(s)){const y=fwYaw.get(s)||0;for(const r of fwGunB(s.b.slice(2)).R){if(!r.mesh)r.mesh=fillMesh(mkMesh(),r.parts,{});const[px,py,pz]=r.pv;drawMesh(r.mesh,M4.mul(M,M4.mul(r.xf,M4.mul(M4.tr(px,py,pz),M4.mul(M4.ry(y),M4.tr(-px,-py,-pz))))));}}}}};
  const _s=hsShadow;hsShadow=function(v,cas,R){_s(v,cas,R);if(!BA.L.length||landTC())return;const P=LAND.PD;gl.useProgram(P.p);for(const b of BA.L){const o=FWD.get(b.id);if(!o||Math.hypot(b.x-VEH.x,b.z-VEH.z)>R+200)continue;gl.uniformMatrix4fv(P.u.uModel,false,M4.tr(b.x,0,b.z));gl.bindVertexArray(o.m.tri.vao);gl.drawArrays(gl.TRIANGLES,0,o.m.tri.count);}};
  const _c=cbSprites;cbSprites=function(WM,SH,FX){if(!SH&&FWGN.S.length&&DRIVE.on)return _c.call(this,WM,CB.shots.concat(FWGN.S),FX);return _c.apply(this,arguments);};}
+/* ---- 選ぶときの絵 ---- 武器は台を省いて、武器だけを大きく描く */
+function fwPic(id,cv){if(id[0]!=='g')return bahPic(id,cv);const k='q'+id;if(!BAB.S.has(k)){const G=fwGunB(id.slice(2)),P=G.out.slice();for(const r of G.R)for(const p of r.parts){const q=Object.assign({},p,{faces:p.faces.map(f=>Object.assign({},f,{v:f.v.map(v=>m4pt(r.xf,v)),n:f.n&&norm(m4dir(r.xf,f.n))}))});P.push(q);}const T=geomFromParts(P,{}).T.slice();for(let i=1;i<T.length;i+=STRIDE)T[i]-=FWS.y;BAB.S.set(k,{r:{g:[T,T,T]},m:[]});}bahPic(k,cv);}
