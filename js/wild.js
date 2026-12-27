@@ -25,6 +25,17 @@ const WLDK={
  sokonushi_m:{n:'ソコヌシのオス',base:'sokonushi',sc:1.5,lv:1,gi:1,meat:6000,kara:11,rare:.8,hp:8000,mm:55,walk:1.8,run:3.4,num:[1,1],see:0,A:13,md:'gi',cap:1,rate:.3,far:2600,lost:1900,B:[14,13,56],cl:36,rage:{v:11,leg:64,arm:80,p:170,t:2.9,cd:1.5}},
  sokonushi_c:{n:'ソコヌシの子ども',base:'sokonushi',sc:.5,lv:1,gi:1,meat:400,kara:1,rare:.08,hp:500,mm:12,walk:1.8,run:3.6,num:[1,1],see:0,A:4.6,md:'gi',cap:1,rate:.5,far:1400,lost:1900,B:[14,13,56],cl:36,rage:{v:9,leg:15,arm:19,p:50,t:1.7,cd:.9}},
  kamaashi_w:{n:'白青のカマアシ',base:'kamaashi',sc:3,pal:1,ex:.45,meat:160,kara:2.2,rare:.12,hp:420,mm:22,walk:2.6,run:15,num:[1,1],see:140,A:1.5,md:'atk',cap:4,rate:2.2,atk:{d:24,p:75,r:7,t:1.5}}};
+/* 水辺の8種類（作者のイラスト 2026-12-27）。チャルカムの4種は湖の岸にいて、水へ逃げるだけ。塩湖の4種は遺跡セレスのまわりの水の中だけにいて、襲う
+   ok 出る・歩ける場所（ないときは huOk）・dp いられる水の深さ(m)・hid ひそむ所・mist 背中の筒から吐く塩の霧（r 届く距離(m)・d 1秒の威力） */
+Object.assign(WLDK,{
+ taue:{n:'タウエ',meat:1,kara:0,hp:4,mm:1,walk:.5,run:4.5,num:[4,8],see:38,A:.12,sd:1,md:'wat',cap:50,hb:.7,rate:6,B:[.2,.2,.38],cl:.1},
+ hasu:{n:'ハスカブリ',meat:14,kara:.12,hp:40,mm:8,walk:.45,run:4.6,num:[1,4],see:55,A:.42,md:'wat',cap:16,rate:3,B:[.95,.95,2.2],cl:.5},
+ ohire:{n:'オオヒレ',meat:60,kara:.4,hp:95,mm:10,walk:1,run:10,num:[1,3],see:85,A:.7,md:'wat',cap:10,rate:3.4,B:[1.5,1.6,2.4],cl:.6},
+ sagi:{n:'サギアシ',meat:6,kara:0,hp:14,mm:1,walk:.9,run:9.5,num:[3,6],see:90,A:.42,md:'wat',cap:24,rate:3.6,B:[.5,.5,2],cl:1},
+ shioyoroi:{n:'シオヨロイ',meat:50,kara:.5,rare:.01,hp:160,mm:26,walk:.7,run:8,num:[1,2],see:30,A:.65,md:'amb',hide:.42,hid:'塩の中',dp:1.9,cap:8,rate:3,B:[2,1.9,3.6],cl:.7,atk:{d:11,p:60,r:3.6,t:1.4}},
+ kabe:{n:'カベハシリ',meat:32,kara:.25,rare:.008,hp:75,mm:8,walk:2,run:16,num:[4,6],see:90,A:1.1,md:'atk',dp:2,cap:18,rate:3.4,B:[1.6,1.6,3.4],cl:.8,atk:{d:4,p:30,r:4,t:.9}},
+ kiri:{n:'キリハキ',meat:150,kara:1.3,rare:.03,hp:270,mm:26,walk:1,run:9.5,num:[1,1],see:85,A:1.3,md:'atk',dp:2.9,cap:4,rate:2.4,B:[3,2.8,5.4],cl:1.3,mist:{r:30,d:1.1},atk:{d:16,p:75,r:5.4,t:1.7}},
+ fuka:{n:'フカヅメ',lv:1,meat:480,kara:3,rare:.1,hp:720,mm:32,walk:1.8,run:13,num:[1,1],see:45,A:3.4,md:'amb',hide:.62,hid:'水の中',dp:4.4,cap:2,rate:1.4,far:900,B:[4,3.8,6],cl:1.6,atk:{d:26,p:110,r:13.5,t:1.9}}});
 const WILD={D:{},G:{},st:{},q:null,at:{}};
 /* ---- 領域（番号は地図の A1〜F7）。湖・街の中・山は huOk が先に外す ---- */
 const WLDR={B:[[300,352,'B1'],[352,25,'B2'],[25,112,'B3'],[112,188,'B4'],[188,300,'B5']],
@@ -48,6 +59,14 @@ const WLDH={
  sabikui:(q,x,z)=>MAP.ruins.some(u=>{if(!u.own)return false;const d=Math.hypot(u.x-x,u.z-z);return d>(u.r||80)+30&&d<(u.r||80)+1300;})?2.6:0,
  sunagakure:(q,x,z,w)=>/^(E2|E5|E11)$/.test(q)&&w.dune>.45&&roadFar(x,z)>280?1.3:0,
  yamaseoi:()=>0,sokonushi:()=>0,sokonushi_m:()=>0,sokonushi_c:()=>0});}
+/* 水辺の8種類の場所。チャルカム＝湖の岸で、街の外（街の中では武器を使えないので、狩れる所だけ）。塩湖＝遺跡セレスの島のふちから500mまでの水の中（作者の指示 2026-12-27「塩湖のカニは遺跡周辺だけ」） */
+const wldFlat=(x,z)=>{const h=groundH(x,z);return Math.max(Math.abs(groundH(x+6,z)-h),Math.abs(groundH(x-6,z)-h),Math.abs(groundH(x,z+6)-h),Math.abs(groundH(x,z-6)-h))<3;};
+const wldChk=(x,z)=>{const d=chkSDw(x,z);if(!(d>4&&d<75)||chkWater(x,z)||chkHit(x,z))return false;const c=MAP.cities.find(q=>q.name==='チャルカム');return !!c&&Math.hypot(x-c.x,z-c.z)>c.r+60&&wldFlat(x,z);};
+const wldSalt=(x,z,dp)=>{if(!SKL.c||SKL.W==null||kelSDw(x,z)>-6)return false;const l=kelL(x,z),i=kelIsl(l[0],l[1]);return i>14&&i<500&&wdDep(x,z)<=dp&&!wdObs(x,z)&&!cerHit(x,z);};
+const wldSpc=(x,z)=>wldChk(x,z)||wldSalt(x,z,4.4);
+for(const k of['taue','hasu','ohire','sagi'])WLDK[k].ok=wldChk;for(const k of['shioyoroi','kabe','kiri','fuka']){const D=WLDK[k].dp;WLDK[k].ok=(x,z)=>wldSalt(x,z,D);WLDK[k].salt=1;}
+{const w={taue:2.2,hasu:1.7,ohire:1.2,sagi:1.5,shioyoroi:1.3,kabe:1.5,kiri:.9,fuka:.45};for(const k in w)WLDH[k]=(q,x,z)=>WLDK[k].ok(x,z)?w[k]:0;}
+const wldOk=(K,x,z)=>K.ok?K.ok(x,z):huOk(x,z);
 // 夜の活発さ 0（昼）〜1（夜）。夜は多く出て、よく歩き、遠くから気づき、速い（作者の指示 2026-12-26）
 const wldNt=()=>{const h=hour();return h<4.5||h>20.5?1:h<6.5?(6.5-h)/2:h>18.5?(h-18.5)/2:0;};
 /* ---- 数の増減：狩ると領域ごとに減り、1日に5%ずつ戻る（ECO に覚える） ---- */
@@ -80,7 +99,7 @@ const WLDP={
  ashinaga:{run:{sp:4},feed:[{},{sp:-14,wp:-22,jw:12},{sp:-10,wp:-14,jw:0},{sp:8,ey:20,wp:18},{}],atk:[{},{}],die:{sy:14,sp:-8,ey:16,jw:8}},
  sunatsubu:{run:{sp:8,ey:12},feed:[{},{sp:-12,wp:-14,jw:12},{sp:6,ey:26,wp:16},{}],atk:[{},{}],die:{sy:10,sp:10,ey:20,jw:14}}};
 {const c=(o,q)=>({run:{sp:o.up,ey:o.in},feed:[{},{sp:-7,wp:-12,jw:14},{sp:3,ey:o.in+8,wp:12},{}],atk:[{},{sy:-9,sp:o.hi,wp:8,jw:26},{sy:-11,sp:o.hi+4,wp:12,jw:32},{sy:1,sp:-5,wp:-6,jw:28},{sy:2,sp:-7,wp:-6,jw:-3},{}],die:{sy:4,sp:-6,wp:-6,jw:16}});
- Object.assign(WLDP,{shiofuri:c({up:4,in:0,hi:14}),karaasari:c({up:5,in:4,hi:14}),mizukaki:c({up:4,in:4,hi:14}),iwakaburi:c({up:4,in:0,hi:16}),sabikui:c({up:4,in:0,hi:18}),sunagakure:c({up:4,in:0,hi:18}),oobasami:c({up:5,in:0,hi:20}),sokonushi:c({up:0,in:2,hi:8})});}
+ Object.assign(WLDP,{taue:c({up:4,in:4,hi:14}),hasu:c({up:4,in:0,hi:16}),ohire:c({up:4,in:2,hi:14}),sagi:c({up:3,in:0,hi:10}),shioyoroi:c({up:3,in:0,hi:16}),kabe:c({up:5,in:0,hi:18}),kiri:c({up:4,in:0,hi:18}),fuka:c({up:3,in:0,hi:16}),shiofuri:c({up:4,in:0,hi:14}),karaasari:c({up:5,in:4,hi:14}),mizukaki:c({up:4,in:4,hi:14}),iwakaburi:c({up:4,in:0,hi:16}),sabikui:c({up:4,in:0,hi:18}),sunagakure:c({up:4,in:0,hi:18}),oobasami:c({up:5,in:0,hi:20}),sokonushi:c({up:0,in:2,hi:8})});}
 // 突撃の腕：腕を外へ大きく開いて身をかがめる → 開いたまま飛び出す → 両側から強く挟む → 開く。時間の割合は WLDRU とそろえる
 WLDP.oobasami.rush=[{},{sy:-20,sp:8,wp:4,jw:34},{sy:-26,sp:4,wp:2,jw:46},{sy:-24,sp:-4,jw:46},{sy:13,sp:-7,wp:-5,jw:-4},{sy:15,sp:-7,wp:-6,jw:-6},{sy:12,sp:-5,wp:-4,jw:-4},{sy:-6,sp:4,jw:22},{}];
 // 突撃の時間(秒)：w かがむ・g 飛び出す・h 挟みつける・r 離れる
@@ -210,11 +229,11 @@ function wldBig(O,WM,S){const K=O.K,b=K.base||O.an,H=WILD.D[b],sc=K.sc||1,P=WLDP
 {const h=huOne;huOne=function(O,WM){return O.K.wl?wldOne(O,WM):h(O,WM);};}
 /* ---- 群れを出す：いる場所の地形と領域で種類を選ぶ ---- */
 for(const k in WLDK){const K=WLDK[k],z=K.sc||1,b=K.base||k,B=(K.B||{sunatsubu:[.12,.15,.2],ashinaga:[.85,1,2.6],kamaashi:[1.1,.75,1.5]}[b]).map(v=>v*z),hb=K.hb||0;HUK[k]=Object.assign(K,{wl:1,hl:Math.max(hb,B[0]),hw:Math.max(hb,B[1]),H:Math.max(hb,B[2]),cl:K.cl?K.cl*z:b==='ashinaga'?1.9:b==='kamaashi'?.7*z:.1,low:1,cyc:K.lv?4*K.A:2*K.A/.56,w:1,B});}
-function wldPick(x,z){const q=wldReg(x,z),w=bioW(x,z),tj=JOBST.active.some(j=>j.tut)/* 最初の配送の間は、襲う物を出さない */,L=[];let t=0;for(const k in WLDK){const v=(tj&&WLDK[k].atk?0:WLDH[k](q,x,z,w))*wldPop(q,k);if(v>.01){L.push([k,v]);t+=v;}}if(!t)return null;let r=Math.random()*Math.max(.7,t);for(const[k,v]of L)if((r-=v)<=0)return{k,q};return null;}
+function wldPick(x,z){const q=wldReg(x,z),w=bioW(x,z),hk=huOk(x,z)/* 水の中や街の近くは、専用の種類だけ */,tj=JOBST.active.some(j=>j.tut)/* 最初の配送の間は、襲う物を出さない */,L=[];let t=0;for(const k in WLDK){const v=(tj&&WLDK[k].atk||!hk&&!WLDK[k].ok?0:WLDH[k](q,x,z,w))*wldPop(q,k);if(v>.01){L.push([k,v]);t+=v;}}if(!t)return null;let r=Math.random()*Math.max(.7,t);for(const[k,v]of L)if((r-=v)<=0)return{k,q};return null;}
 {const m0=huMake;huMake=function(k,x,z){const O=m0(k,x,z),K=O.K;if(!K.wl)return O;const j=.88+Math.random()*.24;return Object.assign(O,{fd:Math.random(),at:0,cd:0,dg:K.hide?K.hide*(1-(K.md==='amb'?0:1)*wldNt()):0,sg:Math.random()<.5?1:-1,st:18+Math.random()*10,ft:null,bl:K.B[0]*1.7,bw:K.B[1]*1.7,h:Math.random()*6.28,reg:WILD.reg||wldReg(x,z),jt:j});};}
-function wldSpawn(k,q,x,z,num){const K=WLDK[k],R=num||(K.nin&&q[0]==='C'?K.nin:K.num),n=Math.round((R[0]+((Math.random()*(R[1]-R[0]+1))|0))*(num||R[1]<2?1:1+.4*wldNt())),g=Math.max(3,Math.max(K.B[0],K.B[1])*2.6);HU.L=HU.L.filter(o=>o.K.gi);WILD.reg=q;for(let i=0;i<n;i++)for(let t=0;t<6;t++){const a=Math.random()*6.28,d=i?g*(.8+Math.sqrt(i)*(.7+Math.random()*.6)):0,u=x+Math.cos(a)*d,w=z+Math.sin(a)*d;if(i&&(!TC.on&&!huOk(u,w)||HU.L.some(o=>Math.hypot(o.x-u,o.z-w)<g*.8)))continue;HU.L.push(huMake(k,u,w));break;}WILD.reg=null;HU.k=k;huPick();return HU.L.filter(o=>!o.K.gi).length;}
-huSpawn=function(){const[fx,fz]=fwdW();for(let i=0;i<14;i++){const a=(Math.random()-.5)*1.5,c=Math.cos(a),s=Math.sin(a),D=WILD.want?WILD.want.d:0,d=D||140+Math.random()*130,x=VEH.x+(fx*c-fz*s)*d,z=VEH.z+(fz*c+fx*s)*d;if(!huOk(x,z))continue;const P=WILD.want&&WILD.want.k?WILD.want:wldPick(x,z);if(!P)continue;
-  if(!wldReady(P.k)){WILD.want={k:P.k,q:P.q,t:performance.now()};HU.next=.4;return false;}WILD.want=null;if(!wldSpawn(P.k,P.q,x,z))return false;const K=WLDK[P.k],n=HU.L.filter(o=>!o.K.gi).length;toast(K.md==='amb'?`砂の中に、何かがひそんでいるようです（約${Math.round(d/10)*10}m）`:K.md==='atk'?`⚠ 前の方に、${K.n}${n>1?`の群れ（${n}頭）`:''}がいます。近づくと襲ってきます（約${Math.round(d/10)*10}m）`:`前の方に、${K.n}${n>1?'の群れ':''}がいます（約${Math.round(d/10)*10}m）`);return true;}
+function wldSpawn(k,q,x,z,num){const K=WLDK[k],R=num||(K.nin&&q[0]==='C'?K.nin:K.num),n=Math.round((R[0]+((Math.random()*(R[1]-R[0]+1))|0))*(num||R[1]<2?1:1+.4*wldNt())),g=Math.max(3,Math.max(K.B[0],K.B[1])*2.6);HU.L=HU.L.filter(o=>o.K.gi);WILD.reg=q;for(let i=0;i<n;i++)for(let t=0;t<6;t++){const a=Math.random()*6.28,d=i?g*(.8+Math.sqrt(i)*(.7+Math.random()*.6)):0,u=x+Math.cos(a)*d,w=z+Math.sin(a)*d;if(i&&(!TC.on&&!wldOk(K,u,w)||HU.L.some(o=>Math.hypot(o.x-u,o.z-w)<g*.8)))continue;HU.L.push(huMake(k,u,w));break;}WILD.reg=null;HU.k=k;huPick();return HU.L.filter(o=>!o.K.gi).length;}
+huSpawn=function(){const[fx,fz]=fwdW();for(let i=0;i<14;i++){const a=(Math.random()-.5)*1.5,c=Math.cos(a),s=Math.sin(a),D=WILD.want?WILD.want.d:0,d=D||140+Math.random()*130,x=VEH.x+(fx*c-fz*s)*d,z=VEH.z+(fz*c+fx*s)*d;if(!huOk(x,z)&&!wldSpc(x,z))continue;const P=WILD.want&&WILD.want.k?WILD.want:wldPick(x,z);if(!P||!wldOk(WLDK[P.k],x,z))continue;
+  if(!wldReady(P.k)){WILD.want={k:P.k,q:P.q,t:performance.now()};HU.next=.4;return false;}WILD.want=null;if(!wldSpawn(P.k,P.q,x,z))return false;const K=WLDK[P.k],n=HU.L.filter(o=>!o.K.gi).length;toast(K.md==='amb'?`${K.hid||'砂の中'}に、何かがひそんでいるようです（約${Math.round(d/10)*10}m）`:K.md==='atk'?`⚠ 前の方に、${K.n}${n>1?`の群れ（${n}頭）`:''}がいます。近づくと襲ってきます（約${Math.round(d/10)*10}m）`:`前の方に、${K.n}${n>1?'の群れ':''}がいます（約${Math.round(d/10)*10}m）`);return true;}
  if(WILD.want&&performance.now()-WILD.want.t>15000)WILD.want=null;HU.next=WILD.want?1:4;return false;};
 /* ---- 1コマの動き ---- */
 function wldBox(O){const me=cbMe(),l=cbToL(cbMeS(),[O.x,0,O.z]),hl=me?me.hl:L/2,hw=me?me.hw:W/2,ex=Math.max(0,Math.abs(l[0])-hl),ez=Math.max(0,Math.abs(l[2])-hw);return{l,d:Math.hypot(ex,ez),hl,hw,me};}
@@ -222,7 +241,7 @@ function wldBox(O){const me=cbMe(),l=cbToL(cbMeS(),[O.x,0,O.z]),hl=me?me.hl:L/2,
 function wldDmg(O,me,z,d,p,nm){const Z=me.zones[z];if(!Z)return;const mm=Math.random()<Z.cov?Z.mm:Z.base,dm=d*(p>=mm?1:p>=mm*.6?.4:.08)*(.8+Math.random()*.4);faHurt({[z]:dm/Z.hp});cbLog(`${O.name}の${nm}→自分の${ZN[z]} −${Math.max(1,Math.round(dm))}`);}
 const wldSay=O=>{if(performance.now()-(WILD.wt||0)>6000){WILD.wt=performance.now();toast(`${O.name}に襲われています。撃つか、速度を上げて振り切ってください`);}};
 const wldZone=q=>Math.abs(q.l[0])/q.hl>Math.abs(q.l[2])/q.hw?(q.l[0]*q.me.front>0?'F':'B'):cbSide(q.l[2],q.me.front);
-function wldHit(O,q){const K=O.K.atk,me=q.me;if(!me)return;wldDmg(O,me,Math.random()<.3?'G'+cbSide(q.l[2]||.01,me.front):wldZone(q),K.d,K.p,O.an[0]==='k'?'カマ':'ハサミ');
+function wldHit(O,q){const K=O.K.atk,me=q.me;if(!me)return;wldDmg(O,me,Math.random()<.3?'G'+cbSide(q.l[2]||.01,me.front):wldZone(q),K.d,K.p,O.an.startsWith('kamaashi')?'カマ':'ハサミ');
  const p=[O.x+Math.cos(O.h)*O.hl*1.3,O.y+O.H*.7,O.z+Math.sin(O.h)*O.hl*1.3];CB.fx.push({x:p[0],y:p[1],z:p[2],r:.5,gr:1.6,col:[1,.8,.45],a:1,life:.25,max:.25,add:1});wldSay(O);}
 /* ---- 突撃（オオバサミ。作者の指示 2026-12-26「一瞬でさらに早く距離を詰めて腕で強く挟みつく。突撃は身体一つくらいの距離で一瞬で」）：
    かがんで狙う → 体1つ分（rush.go）を0.16秒で飛び出す → 両側から挟む。挟まれている間は車両が遅くなる。飛び出す向きは始めに決まるので、横へよけられる ---- */
@@ -277,6 +296,10 @@ const wldWet=(x,z)=>chkWater(x,z)||lakeSDw(x,z)<-1.5||rvSD(x,z)<-.5;
 // いちばん近い水の向き
 function wldShore(O){for(const r of[25,50,80,120,170])for(let i=0;i<20;i++){const a=O.th+(i%2?1:-1)*Math.ceil(i/2)*Math.PI/10;if(wldWet(O.x+Math.cos(a)*r,O.z+Math.sin(a)*r))return a;}return null;}
 const wldPuff=(O,n,r)=>{for(let i=0;i<n;i++)CB.fx.push({x:O.x+cbRnd(-r,r),y:O.y+.1,z:O.z+cbRnd(-r,r),r:.15+r*.12,gr:.7+r*.2,col:[.8,.68,.48],a:.6,life:.9,max:.9,vy:.7});};
+/* キリハキの霧：襲うとき、背中の筒から塩の霧を吹く。霧の中（mist.r m以内）にいる車両は、少しずつ傷む（上がいちばん傷む）。離れれば止まる */
+function wldMist(O,dt,PP){const U=O.K.mist,hn=O.md==='hunt'&&!O.dead;if(O.dead)return;const c=Math.cos(O.h),s=Math.sin(O.h);
+ if(Math.random()<dt*(hn?16:1.2)){const b=-O.hl*.55,w=cbRnd(-1.1,1.1),x=O.x+c*b-s*w,z=O.z+s*b+c*w,a=Math.atan2(VEH.z-z,VEH.x-x),f=hn?Math.random()*U.r*.8:0;CB.fx.push({x:x+Math.cos(a)*f+cbRnd(-1,1)*f*.25,y:O.y+(O.H-(O.dg||0)*O.H)*(1-f/U.r*.55),z:z+Math.sin(a)*f+cbRnd(-1,1)*f*.25,r:hn?1.1+f*.06:.5,gr:hn?1.8:.9,col:[.93,.95,.95],a:hn?.3:.22,life:2.2,max:2.2,vy:hn?-.15:.8});}
+ if(!hn||PP)return;const q=wldBox(O);if(q.d>U.r||!q.me)return;O.mi=(O.mi||0)+dt;if(O.mi<2)return;O.mi-=2;wldDmg(O,q.me,Math.random()<.6?'T':wldZone(q),U.d*2,999,'塩の霧');wldSay(O);}
 function wldStep(O,dt){const K=O.K,PP=O.dead?null:oaNear(O)/* 車両より近い、外の人（js/out-arm.js） */,dx=O.x-(PP?PP.p.x:VEH.x),dz=O.z-(PP?PP.p.z:VEH.z),d=Math.hypot(dx,dz)||1,nt=wldNt(),see=K.see*(1+.35*nt),tc=TC.on;O.t-=dt;let s=0;for(const z in O.dmg.z)s+=O.dmg.z[z]||0;const hurt=s>O.last+.01,calm0=tc&&!CB.back||O.nr;O.last=s;
  if(O.dead){O.fall=Math.min(1,O.fall+dt*(K.gi?.45:1.7));O.v*=Math.max(0,1-dt*5);O.left-=dt*GAMESPEED()/60;}
  else{const weak=Math.min(...['F','L','R','B','T'].map(z=>cbZf(O,O.dmg,z)))<.3,mv=Math.abs(VEH.v||0)>.5||!!PP&&PP.d<PX.suitX.see0,calm=tc&&!CB.back,free=O.md!=='hunt'&&O.md!=='flee'&&O.md!=='run'&&O.md!=='prey',go=()=>{O.md='hunt';O.mad=1;O.st=Math.max(O.st,20);};
@@ -289,7 +312,7 @@ function wldStep(O,dt){const K=O.K,PP=O.dead?null:oaNear(O)/* 車両より近い
   else if(K.md==='dig'||K.md==='sc'){if(d<see&&mv&&O.md!=='run'&&O.md!=='dig'){O.md='run';O.t=1.5+Math.random()*3;}if(O.md==='run'&&(O.t<=0||d<9)||d<5&&O.md!=='dig'&&mv){O.md='dig';wldPuff(O,4,.25);}}
   else if(K.see&&d<see&&O.md!=='run'&&O.md!=='dig'&&mv){O.md='run';O.t=7;O.wa=K.md==='wat'?wldShore(O):null;}
   // ひそむ：昼は砂や岩にまぎれる。夜や怒ったときは出てくる
-  if(K.hide&&O.md!=='dig'){const w=O.md==='hunt'||O.md==='run'||O.md==='flee'||nt>.6&&!tc?0:K.hide,p=O.dg;O.dg+=clamp(w-O.dg,-dt*(K.md==='amb'?1.9:.7),dt*.25);if(K.md==='amb'&&p>.3&&O.dg<=.3){wldPuff(O,14,3.5);if(O.md==='hunt')toast(`${O.name}が砂の中から出てきました`);huPick();}}
+  if(K.hide&&O.md!=='dig'){const w=O.md==='hunt'||O.md==='run'||O.md==='flee'||nt>.6&&!tc?0:K.hide,p=O.dg;O.dg+=clamp(w-O.dg,-dt*(K.md==='amb'?1.9:.7),dt*.25);if(K.md==='amb'&&p>.3&&O.dg<=.3){wldPuff(O,14,3.5);if(O.md==='hunt')toast(`${O.name}が${K.hid||'砂の中'}から出てきました`);huPick();}}
   let tv=0;
   if(O.md==='dig'){O.dg=Math.min(1,O.dg+dt*(K.md==='wat'?.8:1.5));if(O.dg>=1)O.gone=1;if(K.md==='wat')tv=K.walk*2;}
   else if(K.gi){const G=(O.rg>0||O.sk)&&wldRage(O,dt,d)||(tc?[O.h,0]:wldGiTo(O));O.th=G[0];tv=G[1];}
@@ -303,14 +326,17 @@ function wldStep(O,dt){const K=O.K,PP=O.dead?null:oaNear(O)/* 車両より近い
   else if(O.dg>.2&&K.hide){if(K.md==='amb'&&!calm&&d<170&&d>K.see*.8&&(mv||tc)){tv=4;O.th=Math.atan2(-dz,-dx);if(Math.random()<dt*3)wldPuff(O,2,2);}/* 砂の中を近づく */}
   else{O.wind=Math.min(1,O.wind+dt*.05);O.st=Math.min(28,O.st+dt*.3);if(O.t<=0){O.md=O.md==='eat'?'walk':'eat';O.t=O.md==='eat'?(6+Math.random()*8)*(1-.6*nt):(3+Math.random()*5)*(1+nt);if(O.md==='walk')O.th=(K.md==='run'?HU.dir=HU.dir==null?Math.random()*6.28:HU.dir:O.h)+cbRnd(-.8,.8);}tv=O.md==='walk'?K.walk*(1+.7*nt):0;}
   if(O.rs>0&&O.md!=='hunt')O.rs=0;if(O.at<=0)O.at=0;if(O.rg>0&&!O.sk)for(const q of HU.L)if(q!==O&&q.K.rage&&!q.dead){const u=O.x-q.x,w=O.z-q.z,e=Math.hypot(u,w)||1,r=26*((K.sc||1)+(q.K.sc||1));if(e<r&&tv>0){O.x+=u/e*2.4*dt;O.z+=w/e*2.4*dt;}}/* 怒って集まるとき、重ならないように */tv*=K.gi?1:O.jt;if(cbSpeedMul(O,O.dmg)<=0)tv=0;
-  if(tv>0&&!K.gi&&!(O.md==='dig')){if(!tc)for(const a of[0,.7,-.7,1.4,-1.4,2.2,-2.2]){const h=O.th+a*O.side,g=O.md==='hunt'?5:14,x=O.x+Math.cos(h)*g,z=O.z+Math.sin(h)*g;if((O.wa!=null||huOk(x,z)||O.md==='hunt'&&!chkWater(x,z))&&Math.abs(groundH(x,z)-O.y)<g*.7){O.th=h;break;}if(a===-2.2)tv*=.2;}
+  if(tv>0&&!K.gi&&!(O.md==='dig')){if(!tc)for(const a of[0,.7,-.7,1.4,-1.4,2.2,-2.2]){const h=O.th+a*O.side,g=O.md==='hunt'?5:14,x=O.x+Math.cos(h)*g,z=O.z+Math.sin(h)*g;if((O.wa!=null||wldOk(K,x,z)||O.md==='hunt'&&!K.ok&&!chkWater(x,z))&&Math.abs(groundH(x,z)-O.y)<g*.7){O.th=h;break;}if(a===-2.2)tv*=K.salt?0:.2;/* 塩湖の種類は、遺跡のまわりから出ない */}
    for(const q of HU.L)if(q!==O&&!q.dead&&!q.K.gi){const u=O.x-q.x,w=O.z-q.z,e=Math.hypot(u,w)||1,r=(O.hw+q.hw)*1.5;if(e<r){O.x+=u/e*(r-e)*Math.min(1,dt*3);O.z+=w/e*(r-e)*Math.min(1,dt*3);}}}
   const ra=O.rg>0,tr=ra?(K.sc===.5?.9:.55):K.gi?.12:K.lv?(K.rush?1.5:1.1):O.md==='hunt'||O.md==='run'?3.4:1.4,dh=clamp(cbWrap(O.th-O.h),-tr*dt,tr*dt);O.h=cbWrap(O.h+dh);O.v+=clamp(tv-O.v,-(ra?6:16)*dt,(ra?4:K.gi?.8:O.md==='hunt'&&K.ac||9)*dt);O.fd=(O.fd+dt/(K.pal?5:3.2))%1;if(K.lv)O.ph=(O.ph+Math.abs(dh)*O.hw*1.5/K.cyc)%1;}
  O.x+=Math.cos(O.h)*O.v*dt;O.z+=Math.sin(O.h)*O.v*dt;O.ph=(O.ph+Math.min(O.v/K.cyc,K.rate)*dt)%1;if(tc&&TC.loc){const L0=TC.loc;O.x=clamp(O.x,L0.x0+4,L0.x0+TC.LEN-4);O.z=clamp(O.z,L0.z0+4,L0.z0+TC.WID-4);}
  if(!O.dead&&O.md!=='dig'&&!K.gi&&!(O.dg>.3)){const q=wldBox(O),m=O.hl*.9+.3;if(q.d<m){const n=q.d>.01?1:0,e=(m-q.d)*Math.min(1,dt*10),vx=O.x-VEH.x,vz=O.z-VEH.z,vd=Math.hypot(vx,vz)||1;O.x+=vx/vd*e*(n?1:2);O.z+=vz/vd*e*(n?1:2);}}
  oaPush(O);
  if(K.lv)wldFeet(O,dt);else{const e=O.hl*.9,c=Math.cos(O.h),n=Math.sin(O.h),k=Math.min(1,dt*7);O.y+=(groundH(O.x,O.z)-O.y)*Math.min(1,dt*10);O.pt+=(Math.atan((groundH(O.x+c*e,O.z+n*e)-groundH(O.x-c*e,O.z-n*e))/(2*e))-O.pt)*k;}
- if(O.v>5&&!(O.dg>.2)&&Math.random()<dt*6)CB.fx.push({x:O.x-Math.cos(O.h)*O.hl,y:O.y+.15,z:O.z-Math.sin(O.h)*O.hl,r:.25*Math.max(1,O.hl*.6),gr:1,col:[.74,.62,.46],a:.3,life:.8,max:.8,vy:.4});
+ const wd=K.salt&&!tc?wdDep(O.x,O.z):0;
+ if(wd>.05){if(!O.dead&&O.v>.6&&Math.random()<dt*Math.min(14,3+O.v*1.5))/* 水しぶき */CB.fx.push({x:O.x+cbRnd(-O.hl,O.hl),y:SKL.W+.1,z:O.z+cbRnd(-O.hw,O.hw),r:.12*Math.max(1.5,O.hl),gr:1.1,col:[.86,.93,.95],a:.45,life:.7,max:.7,vy:1.1});}
+ else if(O.v>5&&!(O.dg>.2)&&Math.random()<dt*6)CB.fx.push({x:O.x-Math.cos(O.h)*O.hl,y:O.y+.15,z:O.z-Math.sin(O.h)*O.hl,r:.25*Math.max(1,O.hl*.6),gr:1,col:[.74,.62,.46],a:.3,life:.8,max:.8,vy:.4});
+ if(K.mist)wldMist(O,dt,PP);
  if(!O.dead&&!O.gone&&cbWreck(O,O.dmg)){O.dead=true;O.at=0;O.rs=0;O.sk=null;if(K.rage&&!calm0)wldAnger(O);O.left=HUR.keep;O.q=1-.5*clamp(O.boom/Math.max(1,O.all),0,1);cbLog(`${O.name}を倒しました`);if(tc){toast(`${O.name}を倒しました`);huPick();cbPanel();return;}
   if(O.gi!=null)wldEco()['gi'+O.gi]=[0,Math.round(dayNow()*100)/100];else if(!K.gi)wldPop(O.reg,O.an,1);if(!O.pr)toast(`${O.name}を倒しました。そばで止まると、残骸から回収できます`);if(O.reg!=='A1'&&K.meat>=14&&!WILD.car)WILD.car={O,t:14+Math.random()*16};huPick();}}
 const wldEco=()=>(ECO=ECO||{v:1}).wl=ECO.wl||{};
@@ -336,15 +362,15 @@ function wldGi(dt){if(!huWild()||HU.tc||SITE.cur)return;for(const O of HU.L)if(O
  // 白青のオオバサミが、ソコヌシの子どもをねらうことがある
  const M=WILD.hu;if(M&&HU.L.indexOf(M)>=0&&!HU.L.some(O=>O.an==='oobasami_w')&&Math.hypot(M.x-VEH.x,M.z-VEH.z)<800&&wldReady('oobasami_w')){WILD.hu=null;const T=HU.L.filter(O=>O.ma===M&&!O.dead).pop();if(T){const c=Math.cos(M.h),s=Math.sin(M.h),x=T.x-c*170,z=T.z-s*170;if(!wldWet(x,z)){const O=huMake('oobasami_w',x,z);O.md='prey';O.tg=T;T.pr=1;O.h=M.h;HU.L.push(O);toast('白青のオオバサミが、ソコヌシの子どもをねらっています');}}}}
 /* ---- 試験場の敵（作者の指示 2026-12-26「攻撃するカニは試験場で敵として出るように」）。相手を選ぶ画面の「敵の生き物」に並ぶ。HU.tc＝[[種類,頭数],…]。頭数は選ぶ画面（vehicle.js の cbFoeUI）で決める ---- */
-for(const[k,n,m]of[['kamaashi',1,'鎌で切る・速い'],['iwakaburi',1,'とても硬い・遅い'],['sabikui',1,'鉄を背負う大物'],['sunagakure',1,'砂の中から挟む'],['oobasami',1,'硬い殻も割る'],['kamaashi_w',1,'3倍・逃げない'],['oobasami_w',1,'3倍・逃げない'],['sokonushi_m',1,'上から踏む・最大'],['sokonushi',1,'上から踏みつける'],['sokonushi_c',1,'親の半分の大きさ']])CBFOE.push({g:'敵の生き物',name:WLDK[k].n,sm:m,img:`img/wild/t_${WLDK[k].rage?'sokonushi':k}.jpg`,src:{wl:k,num:n,name:WLDK[k].n}});
+for(const[k,n,m]of[['kamaashi',1,'鎌で切る・速い'],['iwakaburi',1,'とても硬い・遅い'],['sabikui',1,'鉄を背負う大物'],['sunagakure',1,'砂の中から挟む'],['oobasami',1,'硬い殻も割る'],['kamaashi_w',1,'3倍・逃げない'],['oobasami_w',1,'3倍・逃げない'],['shioyoroi',1,'塩の殻・大きいハサミ'],['kabe',1,'速い・群れで囲む'],['kiri',1,'塩の霧を吐く'],['fuka',1,'とても長いハサミ'],['sokonushi_m',1,'上から踏む・最大'],['sokonushi',1,'上から踏みつける'],['sokonushi_c',1,'親の半分の大きさ']])CBFOE.push({g:'敵の生き物',name:WLDK[k].n,sm:m,img:`img/wild/t_${WLDK[k].rage?'sokonushi':k}.jpg`,src:{wl:k,num:n,name:WLDK[k].n}});
 for(const k in WLDK)if(WLDK[k].atk||WLDK[k].rage)WLDK[k].zn={F:'顔',B:'尻',L:'左の殻',R:'右の殻',T:'甲羅',GL:'左の脚',GR:'右の脚'};
 /* 試験場の敵：何種類でも同時に出す（作者の指示 2026-12-26）。L＝[[種類,頭数],…]。形がそろった種類から順に、車両の前の扇形に分けて出す（全部そろうまで待つと、先に読んだ形が捨てられることがある） */
-const WLDFM={one:10,all:20},wldFmax=k=>WLDK[k].rage&&k!=='sokonushi_c'?2:WLDFM.one;/* ソコヌシの大人は、試験場の広さ（160m）に合わせて2頭まで */let WLDFQ=0;
+const WLDFM={one:10,all:20},wldFmax=k=>WLDK[k].rage&&k!=='sokonushi_c'||k==='fuka'?2:k==='kiri'?5:WLDFM.one;/* ソコヌシの大人は、試験場の広さ（160m）に合わせて2頭まで */let WLDFQ=0;
 function wldFoes(L){if(!TC.on||!CB.on)return;let r=WLDFM.all;const M=new Map();for(const[k,n]of L)if(WLDK[k]&&(WLDK[k].atk||WLDK[k].rage)&&n>0)M.set(k,(M.get(k)||0)+n);L=[...M].map(([k,n])=>{n=Math.min(n,wldFmax(k),r);r-=n;return[k,n];}).filter(a=>a[1]>0);cbClear();if(!L.length)return cbPanel();HU.tc=L;HU.wait=1;cbPanel();const id=++WLDFQ;let wait=L.map((a,i)=>[...a,i]),q=0,t0=performance.now();
  const go=()=>{if(id!==WLDFQ||!TC.on||!CB.on||HU.tc!==L)return;for(const w of wait)wldLoad(w[0]);/* 読むのは全部いっしょに始める */const j=wait.findIndex(w=>wldReady(w[0]));if(j>=0){const w=wait.splice(j,1)[0];q=0;wldFoePut(w[0],w[1],w[2],L.length);t0=performance.now();if(!wait.length){HU.wait=0;cbLog(`${L.map(([k,n])=>WLDK[k].n+(n>1?`${n}頭`:'')).join('・')}が現れました。${CB.back?'近づいて襲ってきます':'「襲ってくる」を押すと襲ってきます'}`);cbPanel();return;}}
   else{/* 初めて開いた直後は、描き方の準備に数十秒かかることがある */if(q===60&&!PW)toast('相手を用意しています。少し待ってください');if(q%30===20)cbPanelUpd();q++;if(performance.now()-t0>120000){/* 描き方の準備と、遅い回線での読み込みを待つ。1種類出るたびに数え直す */HU.wait=0;HU.tc=HU.L.length?L.filter(a=>!wait.some(w=>w[0]===a[0])):null;toast('相手を用意できませんでした。もう一度選んでください');cbPanel();return;}}setTimeout(go,30);};go();}
 // i 番目の群れを、前の扇形（ひと組なら正面）に置く。試験場の外へ出る所や近すぎる所は、中に入る向きを探す
-function wldFoePut(k,n,i,m){const L0=TC.loc,[fx,fz]=fwdW(),D=WLDK[k].rage?60*(WLDK[k].sc||1)+10:k.endsWith('_w')?65:45,a0=(i-(m-1)/2)*Math.min(.75,4.6/m);let x,z,bd=-1;for(const e of[0,.5,-.5,1,-1,1.6,-1.6,2.3,-2.3,3.1]){const a=a0+e,c=Math.cos(a),s=Math.sin(a),X=clamp(VEH.x+(fx*c-fz*s)*D,L0.x0+15,L0.x0+TC.LEN-15),Z=clamp(VEH.z+(fz*c+fx*s)*D,L0.z0+15,L0.z0+TC.WID-15),u=Math.min(Math.hypot(X-VEH.x,Z-VEH.z),D),v=HU.L.reduce((b,O)=>Math.min(b,Math.hypot(X-O.x,Z-O.z)-O.hw*2),25),w=u+v-Math.abs(e)*3;if(w>bd){bd=w;x=X;z=Z;}}
+function wldFoePut(k,n,i,m){const L0=TC.loc,[fx,fz]=fwdW(),D=WLDK[k].rage?60*(WLDK[k].sc||1)+10:k.endsWith('_w')||k==='fuka'?65:45,a0=(i-(m-1)/2)*Math.min(.75,4.6/m);let x,z,bd=-1;for(const e of[0,.5,-.5,1,-1,1.6,-1.6,2.3,-2.3,3.1]){const a=a0+e,c=Math.cos(a),s=Math.sin(a),X=clamp(VEH.x+(fx*c-fz*s)*D,L0.x0+15,L0.x0+TC.LEN-15),Z=clamp(VEH.z+(fz*c+fx*s)*D,L0.z0+15,L0.z0+TC.WID-15),u=Math.min(Math.hypot(X-VEH.x,Z-VEH.z),D),v=HU.L.reduce((b,O)=>Math.min(b,Math.hypot(X-O.x,Z-O.z)-O.hw*2),25),w=u+v-Math.abs(e)*3;if(w>bd){bd=w;x=X;z=Z;}}
  const keep=HU.L,op=CB.opp;HU.L=[];wldSpawn(k,'試験場',x,z,[n,n]);const N=HU.L.filter(O=>keep.indexOf(O)<0);HU.L=keep.concat(N);for(const O of N){O.h=Math.atan2(VEH.z-O.z,VEH.x-O.x);if(O.K.md!=='amb')O.dg=0;}huPick();if(!CB.opp)CB.opp=op||HU.L[0];cbPanel();}
 {const o=cbSetOpp;cbSetOpp=function(s){if(s&&s.wl)return wldFoes(Array.isArray(s.wl)?s.wl:[[s.wl,s.num||1]]);HU.L=[];HU.tc=null;return o(s);};const c=cbClear;cbClear=function(){HU.L=[];HU.tc=null;HU.wait=0;return c();};const f=cbFixAll;cbFixAll=function(){for(const O of HU.L)O.dmg={z:{},c:{}};f();if(HU.tc&&!HU.L.some(O=>!O.dead))wldFoes(HU.tc);};}
 {const h=huStep;huStep=function(O,dt){return O.K.wl?wldStep(O,dt):h(O,dt);};const s=cbStep;cbStep=function(dt){wldGi(dt);wldCar(dt);if(HU.L.some(O=>O.gone)){HU.L=HU.L.filter(O=>!O.gone);if(CB.opp&&CB.opp.gone)huPick();}return s(dt);};}
