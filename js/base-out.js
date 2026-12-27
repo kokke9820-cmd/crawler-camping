@@ -4,7 +4,7 @@
    ・スーツと武器は、身につけたまま残れる。持ち物の w に、基地での番号 c.bk（文字）を書く。乗せると、人の番号に戻る
    ・車両が基地のそば（BA.reach）にいる間、襲ってくる生き物は、車両より近い基地の人をねらう。戦い方・けが・倒れ方は車両の人と同じ（out-arm.js・out-down.js）
    ・けがをした人（体調が PX.suitX.back より下）は家に入り、PX.base.rest まで休む。家の中では襲われない
-   ・失うのは、車両が基地のそばにいる間だけ。離れると、倒れた人は基地の家で助かったことにする
+   ・失うのは、車両が基地のそばにいる間だけ。離れている間は時計が止まり、倒れたまま待つ。戻ると続きから数える（作者の了承 2026-12-27）
    BSP＝いま見せている基地と人（保存しない）。p は SUJ の P と同じ形で、bs:1・v 見た目の写し・g 行き先・in 家の中 */
 const BSP={b:null,P:[],T:[],on:0,t:0,n:0};
 suHas=(h=>w=>h(w)||typeof w==='string'&&BA.L.some(b=>(b.C||[]).some(c=>c.bk===w)))(suHas);
@@ -52,8 +52,7 @@ function bsBit(p,O){const c=p.c;if(c.health<PX.suitX.back){if(!c.rs){c.rs=1;toas
 oaPs=(f=>()=>BSP.T.length?f().concat(BSP.T):f())(oaPs);
 /* ---- 1コマ ---- */
 function bsShut(){for(const p of BSP.P)if(p.car)p.car=null;BSP.b=null;BSP.P=[];BSP.T=[];}
-function bsStep(h,dt){for(const d of dnL().filter(d=>d.b)){const b=bsBase(d),c=dnC(d);if(b&&c&&!dnCar(d)&&Math.hypot(b.x-VEH.x,b.z-VEH.z)>BA.reach*2)bsSaved(d,c,`${c.name}は助かり、基地の家で休んでいます`);}
-  if((BSP.t-=dt)<=0){BSP.t=.5;let b=null,m=BA.R+300;for(const q of BA.L)if(q.C&&q.C.length){const d=Math.hypot(q.x-VEH.x,q.z-VEH.z);if(d<m){m=d;b=q;}}if(b!==BSP.b){bsShut();BSP.b=b;}
+function bsStep(h,dt){if((BSP.t-=dt)<=0){BSP.t=.5;let b=null,m=BA.R+300;for(const q of BA.L)if(q.C&&q.C.length){const d=Math.hypot(q.x-VEH.x,q.z-VEH.z);if(d<m){m=d;b=q;}}if(b!==BSP.b){bsShut();BSP.b=b;}
     if(b){BSP.on=m<BA.reach;const f=Math.floor(gameMin/45),L=b.C.filter(c=>c.bk||(c.bk='b'+c.id+'_'+b.id+'_'+Date.now().toString(36)+(BSP.n++)));BSP.P=BSP.P.filter(p=>L.includes(p.c)&&!dnIs(p.c));
       L.forEach((c,i)=>{if(dnIs(c))return;let p=BSP.P.find(p=>p.c===c);const s=suOf(c),k=[bsOff(c),b.no||'',c.w&&c.w.j,c.w&&c.w.s,c.w&&c.w.j==='grow'?f:'',b.A.length].join();if(!p){const g=bsGoal(b,c,i,f);p={bs:1,c,i,v:bsView(c),x:g.x,z:g.z,h:g.a,ph:i*1.7,kd:g.kd,g,gk:k,in:!!g.hide};BSP.P.push(p);}else if(p.gk!==k){p.gk=k;p.g=bsGoal(b,c,i,f);p.jam=0;}if(p.s!==s)p.s=s;if(s&&!suGot(s.k)&&bsSee(p))suLoad(s.k);});}}
   const b=BSP.b;BSP.T=[];if(!b)return;const on=BSP.on;

@@ -76,7 +76,13 @@ function partOf(faces,opt){
   opt=opt||{};let cx=0,cy=0,cz=0;faces.forEach(f=>{cx+=f.fc[0];cy+=f.fc[1];cz+=f.fc[2]});
   const k=faces.length||1;return{faces,cx:cx/k,cy:cy/k,cz:cz/k,em:!!opt.em,sun:!!opt.sun,glow:opt.glow||0,win:!!opt.win};
 }
-function prismY(cx,cz,r,y0,y1,n,col,opt){
+// 丸い物の角の数。半径 r（m）で、本当の円とのずれが 0.5mm より小さくなる数まで減らす（それより多くしても、近くで見ても変わらない。2026-12-27）。
+// 8より少なくはしない（丸く見せる smoothN は約46°まで。8角より粗いと、管が角ばって見える）。もとの数より増やすこともない
+const RSEG=.0005;
+function rSeg(r,n){if(!(n>8)||!(r>0))return n;const k=r<=RSEG*2?8:Math.PI/Math.acos(1-RSEG/r);return Math.min(n,Math.max(8,2*Math.ceil(k/2)));}
+// 角を減らした面に、もとの面の数の印を付ける（nw＝1枚が何枚分か、nq＝ふたのもとの三角形の数）。塗装の「塗る面」の判定（js/paint-cat.js）が面の数を見るので、減らしても塗り方が変わらないようにする
+function rSt(F,n0,n){if(n0>n)for(const f of F){if(f.v.length>=n)f.nq=n0;else f.nw=n0/n;}return F;}
+function prismY(cx,cz,r,y0,y1,n,col,opt){const n0=n;n=rSeg(r,n);
   const f=[],ref=[cx,(y0+y1)/2,cz],top=[];
   for(let i=0;i<n;i++){
     const a0=i/n*Math.PI*2+Math.PI/n,a1=(i+1)/n*Math.PI*2+Math.PI/n;
@@ -85,10 +91,11 @@ function prismY(cx,cz,r,y0,y1,n,col,opt){
     top.push([p0[0],y1,p0[1]]);
   }
   f.push(polyFace(top,(opt&&opt.top)||col,ref));
-  return partOf(f,opt);
+  return partOf(rSt(f,n0,n),opt);
 }
 function prismZ(cx,cy,r,z0,z1,n,col,capCol){
   // z方向の円柱（外側のフタ付き）
+  const n0=n;n=rSeg(r,n);
   const f=[],ref=[cx,cy,(z0+z1)/2],cap0=[],cap1=[];
   for(let i=0;i<n;i++){
     const a0=i/n*Math.PI*2,a1=(i+1)/n*Math.PI*2;
@@ -97,5 +104,5 @@ function prismZ(cx,cy,r,z0,z1,n,col,capCol){
     cap0.push([p0[0],p0[1],z0]);cap1.push([p0[0],p0[1],z1]);
   }
   f.push(polyFace(cap0,capCol||col,ref));f.push(polyFace(cap1,capCol||col,ref));
-  return partOf(f);
+  return partOf(rSt(f,n0,n));
 }

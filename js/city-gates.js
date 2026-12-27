@@ -43,7 +43,7 @@ function* lumWallParts({R,face,efc,ghT,K}){const Z=LMZ,GT=lumGates(),BC=hx('#dcd
         else if(R()<0.6){/* 水抜きの太い管と錆の筋 */for(const s of[-6,0,6]){const y=rr(2,9);KT.box(-16,5.5+rr(0,1.5),s-1,s+1,y-10,y-8,'#6d7684','#7d8694',1);KT.box(-16,1.4,s-1.8,s+1.8,y-10.8,y-7.2,'#a4a9ac','#b8bcbc',1);}}
         else{/* つぎ当ての板 */const j0=5+Math.floor(R()*4),S=1+Math.floor(R()*2);for(let q=0;q<S;q++){const a=at(i+q,j0),b=at(i+q+1,j0),c=at(i+q+1,j0+2),d=at(i+q,j0+2),up=(p,n)=>[p[0]+n[0]*0.8,p[1]+n[1]*0.8,p[2]+n[2]*0.8],V=[up(a,N[(i+q)%NS][j0]),up(b,N[(i+q+1)%NS][j0]),up(c,N[(i+q+1)%NS][j0+2]),up(d,N[(i+q)%NS][j0+2])];if(gin(a)||gin(b))continue;const cl=['#7f8f9c','#8c5a3e','#97a0a8'][Math.floor(R()*3)];face(V,cl,[a[0],a[1]-60,a[2]]);const M=V.reduce((s,p)=>[s[0]+p[0]/4,s[1]+p[1]/4,s[2]+p[2]/4],[0,0,0]);for(let e=0;e<4;e++){const u=V[e],v=V[(e+1)%4],dn=p=>[p[0],p[1]-2.2,p[2]];face([u,v,dn(v),dn(u)],cgM(cl,0.6),M);}}}}
   }
-  for(const g of GT){yield;lumGatePart(g,{R,face,efc});}return fc;}
+  for(const g of GT){yield;wlm(11.2,()=>lumGatePart(g,{R,face,efc:(...a)=>wlm(0,()=>efc(...a))}));}return fc;}
 function cgPost(face,efc,x,y,z,h){for(const[a,b]of[[1,0],[0,1],[-1,0],[0,-1]])face([[x+(a-b)*0.16,y,z+(b+a)*0.16],[x+(a+b)*0.16,y,z+(b-a)*0.16],[x+(a+b)*0.16,y+h,z+(b-a)*0.16],[x+(a-b)*0.16,y+h,z+(b+a)*0.16]],'#59616c',[x,y+h/2,z]);for(const[a,b]of[[1,0],[0,1],[-1,0],[0,-1]])efc([[x+a*0.6-b*0.6,y+h,z+b*0.6+a*0.6],[x+a*0.6+b*0.6,y+h,z+b*0.6-a*0.6],[x+a*0.6+b*0.6,y+h+0.9,z+b*0.6-a*0.6],[x+a*0.6-b*0.6,y+h+0.9,z+b*0.6+a*0.6]],'#ffe0a0',[x,y+h+0.4,z]);}
 // 門：丸屋根の軒のアーチ（まん中が平らで、両はしが急に下がる曲線）・2本ずつの柱・継ぎ目のある丸い屋根・丸い窓
 function lumGatePart(g,{R,face,efc}){const A=(o,s,y)=>[g.x+g.ux*o-g.uz*s,g.y+y,g.z+g.uz*o+g.ux*s],{q,box,oct}=cgKit(face,A),E=cgKit(efc,A),hw=LUW.hw,D=LUW.GO,W=64,H0=54,ys=H0-17,hs=50,N=24;
@@ -58,8 +58,8 @@ function lumGatePart(g,{R,face,efc}){const A=(o,s,y)=>[g.x+g.ux*o-g.uz*s,g.y+y,g
     const F=3.4,o2=o+sd*3;for(let i=0;i<N;i++){const a=op(i/N),b=op((i+1)/N),u=[a[0]*(1+F/hw),a[1]+F],v=[b[0]*(1+F/hw),b[1]+F],cl=cgM('#c4c8c9',i%3?1:0.9);q([[o2,...a],[o2,...b],[o2,...v],[o2,...u]],cl,ref);q([[o,...u],[o,...v],[o2,...v],[o2,...u]],cgM(cl,1.1),[o,0,10]);q([[o,...a],[o,...b],[o2,...b],[o2,...a]],cgM(cl,0.55),[o,0,H0+30]);}
     for(const s of[-1,1])box(Math.min(o,o2),Math.max(o,o2),s>0?hw:-hw-F,s>0?hw+F:-hw,-6,ys+F,'#c4c8c9');
     // 軒の帯（灯りの列）と、丸い窓
-    {const o0=sd>0?D:-D-6,y0=H0+7;box(o0,o0+6,-W*0.93,W*0.93,y0,y0+5,'#a4a9ac','#c8cbcb',1);const of=sd>0?D+6.1:-D-6.1;for(let s=-W*0.88;s<W*0.86;s+=9)if(R()<0.85)E.q([[of,s,y0+1.6],[of,s+4.5,y0+1.6],[of,s+4.5,y0+3.2],[of,s,y0+3.2]],'#ffd890',ref);
-      for(const[s,y,r]of[[0,y0+14,4],[-17,y0+12.5,3.4],[17,y0+12.5,3.4],[-33,y0+9.6,2.8],[33,y0+9.6,2.8]]){oct(o+sd*0.35,s,y,r*1.35,'#6a7488',sd);R()<0.4?E.oct(o+sd*0.6,s,y,r,'#ffd890',sd):oct(o+sd*0.6,s,y,r,'#232936',sd);}}}
+    {const o0=sd>0?D:-D-6,y0=H0+7;box(o0,o0+6,-W*0.93,W*0.93,y0,y0+5,'#a4a9ac','#c8cbcb',1);const of=sd>0?D+6.1:-D-6.1;for(let s=-W*0.88;s<W*0.86;s+=9)if(R()<0.3)E.q([[of,s,y0+1.6],[of,s+4.5,y0+1.6],[of,s+4.5,y0+3.2],[of,s,y0+3.2]],'#ffd890',ref);
+      for(const[s,y,r]of[[0,y0+14,4],[-17,y0+12.5,3.4],[17,y0+12.5,3.4],[-33,y0+9.6,2.8],[33,y0+9.6,2.8]]){oct(o+sd*0.35,s,y,r*1.35,'#6a7488',sd);R()<0.15?E.oct(o+sd*0.6,s,y,r,'#e2b56c',sd):oct(o+sd*0.6,s,y,r,'#232936',sd);}}}
   // 丸い屋根（1つおきに高い継ぎ目）、軒の出、横の壁
   const OS=[-D-5,-D+4,-D*0.4,0,D*0.4,D-4,D+5];for(let k=0;k+1<OS.length;k++)for(let i=0;i<N;i++){const r=k%2?1.035:1.0,a=ou(i/N,r),b=ou((i+1)/N,r);q([[OS[k],...a],[OS[k],...b],[OS[k+1],...b],[OS[k+1],...a]],cgX(DM,DL,(i%2?0.2:0.5)+0.35*Math.sin(i/N*Math.PI)),[0,0,10]);for(const e of[k,k+1]){const c=ou(i/N,0.93),d=ou((i+1)/N,0.93);q([[OS[e],...a],[OS[e],...b],[OS[e],...d],[OS[e],...c]],'#a4a9ac',[(OS[k]+OS[k+1])/2,0,hs]);}}
   for(const s of[-1,1])q([[-D,s*W,-8],[D,s*W,-8],[D,s*W,hs],[-D,s*W,hs]],CO,[0,0,20]);

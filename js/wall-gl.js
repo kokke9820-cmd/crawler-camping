@@ -4,6 +4,7 @@
    使い方：wlm(素材の番号, ()=>{…}) の中で作った面に、その素材が付く（polyFace が f.pm に番号を書く）。
      1 大きな切石　2 小さな乱積みの石　3 土壁（はげた所に日干しれんが）　4 岩の層と縦の割れ目　5 鉄の外板　6 青い小さな外板　7 赤いれんが　8 突き固めた土（層と雨の溝）
      9 ハルシャの船の外板（板割りが船の軸にそう）　10 同じ船の、板割りのない鋼（shipMat。軸の場所は uShC〜uShB。js/harsha-ship.js）
+     11.2 同じ肌の、はがれが少なく、下地が灰色の物（ルーメの排熱部・門・底の街）
      11 遺跡の古びた肌（検問所の大門。ruinMat。もとの色を残して汚しと欠けを重ねる）
    曲がった壁（塔・丸い城壁）は、面ごとに模様がずれないよう、WLU に点ごとの「壁にそった長さ」を入れてから面を作る（f.pu）。
    描くのは js/game.js の landCol（点の印 vTx＝[壁にそった長さ, 0.34＋0.02×番号。9・10・11だけ0.3465・0.353・0.357。0.5を超える印は「動く部品」の印で、形がずれるので使わない]） */
@@ -57,16 +58,16 @@ vec3 wallMat(vec3 a,int m,vec3 nl,float d,out vec3 dn){dn=vec3(0.);float up=nl.y
 // 11：遺跡の古びた肌（検問所の大門。作者の指示 2026-12-26「門の全体に汚しと欠け、遺跡の雰囲気」）。もとの色を残し、雨だれ・すす・錆・はがれ・ひび・砂を重ねる
 vec3 ruinMat(vec3 a,vec3 nl,float d,out vec3 dn){float up=nl.y,wl=1.-smoothstep(.45,.85,abs(up)),lum=dot(a,vec3(.333));vec3 w=abs(nl);
   vec2 q=w.y>.7?vLoc.xz-uOrg:w.x>w.z?vLoc.zy-vec2(uOrg.y,0.):vLoc.xy-vec2(uOrg.x,0.),h=vec2(dot(vLoc.xz-uOrg,vec2(.63,.77)),vLoc.y);vec2 dx=dFdx(q),dy=dFdy(q);
-  /* 暗い奥の機械は、むらと錆だけ */if(lum<.15){vec4 M=texture(uN1,q/31.);float r=smoothstep(.50,.64,M.g*.6+M.b*.4);dn=vec3(M.r-.5,0.,M.b-.5)*.3;a*=.72+.6*M.a;return mix(a,vec3(.30,.16,.09)*(.35+1.3*lum),r*.55*(.4+.6*wl));}/* 絵を読む回数が重さになる。遠くで見えない細かい絵は読まない */vec4 M=texture(uN1,q/47.),F=vec4(.5),G=vec4(.5);if(d<450.)F=textureGrad(uN1,q/11.9,dx/11.9,dy/11.9);if(d<80.)G=textureGrad(uN1,q/2.7+.2,dx/2.7,dy/2.7);float kn=1.-smoothstep(200.,450.,d),kg=1.-smoothstep(25.,80.,d),lt=smoothstep(.10,.42,lum);
+  /* 暗い奥の機械は、むらと錆だけ */if(lum<.15){vec4 M=texture(uN1,q/31.);float r=smoothstep(.50,.64,M.g*.6+M.b*.4);dn=vec3(M.r-.5,0.,M.b-.5)*.3;a*=.72+.6*M.a;return mix(a,vec3(.30,.16,.09)*(.35+1.3*lum),r*.55*(.4+.6*wl));}/* 絵を読む回数が重さになる。遠くで見えない細かい絵は読まない */vec4 M=texture(uN1,q/47.),F=vec4(.5),G=vec4(.5);if(d<450.)F=textureGrad(uN1,q/11.9,dx/11.9,dy/11.9);if(d<80.)G=textureGrad(uN1,q/2.7+.2,dx/2.7,dy/2.7);float kn=1.-smoothstep(200.,450.,d),kg=1.-smoothstep(25.,80.,d),lt=smoothstep(.10,.42,lum),mi=step(vTx.y,.3569);
   float s1=texture(uN2,h/vec2(17.,150.)).a,s2=mix(s1,F.a,.35);vec4 B=vec4(M.b,s1,M.a,M.r);
   // 色あせのむらと、上から流れた雨だれ・すす
-  a*=1.+(B.g-.5)*.46+(M.a-.5)*.40+(F.g-.5)*.26*kn+(G.g-.5)*.22*kg;a=mix(a,a*vec3(1.06,.90,.70),smoothstep(.42,.66,B.b*.6+M.r*.4)*.75*lt);
-  float so=smoothstep(.46,.72,s1*.50+s2*.34+M.b*.22);a=mix(a,a*vec3(.40,.35,.31),so*wl*.80);a*=mix(1.,.80+.40*s2,wl*.8);
+  a*=1.+(B.g-.5)*.46+(M.a-.5)*.40+(F.g-.5)*.26*kn+(G.g-.5)*.22*kg;a=mix(a,a*vec3(1.06,.90,.70),smoothstep(.42,.66,B.b*.6+M.r*.4)*.75*lt*(1.-.7*mi));
+  float so=smoothstep(.46,.72,s1*.50+s2*.34+M.b*.22);a=mix(a,a*vec3(.40,.35,.31),so*wl*mix(.80,.62,mi));if(mi>.5)a=mix(a,vec3(dot(a,vec3(.333)))*vec3(1.01,1.,.97),.45);a*=mix(1.,.80+.40*s2,wl*.8);
   // 錆の流れ
-  float ru=smoothstep(.54,.70,s2*.46+M.g*.34+B.r*.24);a=mix(a,vec3(.38,.19,.10)*(.40+1.05*lum),ru*(.40+.6*F.r)*(.4+.6*wl)*.78);
+  float ru=smoothstep(.54,.70,s2*.46+M.g*.34+B.r*.24);a=mix(a,vec3(.38,.19,.10)*(.40+1.05*lum),ru*(.40+.6*F.r)*(.4+.6*wl)*mix(.78,.30,mi));
   // はがれ：外側の殻が欠け、下の暗い地が出る。ふちは白く、上のふちに影
-  float z=M.g*.46+F.b*.36+B.a*.16+(G.b-.5)*.12*kg,t=.585-.035*lt,cp=smoothstep(t,t+.016,z)*wl,rm=smoothstep(t-.022,t-.004,z)*(1.-cp)*wl;
-  vec3 un=mix(vec3(.23,.17,.13),vec3(.33,.27,.21),F.a)*(.55+.75*lum)*(1.+(G.r-.5)*.7*kg);un*=1.-.30*smoothstep(.40,.5,abs(fract(q.y/1.9)-.5))*kg;a=mix(a,un,cp*.90);a=mix(a,a*1.42+.02,rm*.55*lt);
+  float z=M.g*.46+F.b*.36+B.a*.16+(G.b-.5)*.12*kg,t=.585-.035*lt+.078*mi,cp=smoothstep(t,t+.016,z)*wl,rm=smoothstep(t-.022,t-.004,z)*(1.-cp)*wl;
+  vec3 un=mix(vec3(.23,.17,.13),vec3(.33,.27,.21),F.a)*(.55+.75*lum)*(1.+(G.r-.5)*.7*kg);un=mix(un,vec3(.21,.20,.19)*(.5+.8*lum),mi*.8);un*=1.-.30*smoothstep(.40,.5,abs(fract(q.y/1.9)-.5))*kg;a=mix(a,un,cp*.90);a=mix(a,a*1.42+.02,rm*.55*lt);
   // ひび
   if(d<200.){float c1=textureGrad(uN2,q/37.+.13,dx/37.,dy/37.).r;a*=1.-.60*(1.-smoothstep(.010,.042,c1))*wl*(1.-smoothstep(90.,200.,d));}
   a*=mix(1.,.62+.25*M.g,smoothstep(.0,-.8,up));a=mix(a,vec3(.74,.57,.39)*(.42+.75*lum+.2*F.g),smoothstep(.55,.95,up)*(.45+.45*smoothstep(.4,.62,M.r*.6+F.a*.4))); // 上の面に積もった砂

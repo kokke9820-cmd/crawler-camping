@@ -10,7 +10,7 @@
    小窓（#adjWin）は「形と色」だけ。細かい直し（数字で・幅や高さ・各部の回転・最初に戻す など）は、十字の上の「細かく」（#bpFi）を押すと開く一覧（#bpFw）にまとめる（作者の選択 2026-12-26「案3」）。
    画面の言葉は build-words.js（BWORD）でそろえる。
    種類を足すとき：cenKind() の答え（item・fx・gear・edge・bk・bs）のどれかに入れば、そのまま動く。 ==== */
-const BPAD={on:false,md:'move',win:false,fi:'',st:{item:'c',gear:'c',edge:'c',fx:.25,bs:.25,bk:.25},rot:15,sc:.05,lv:false,vw:false,al:false,hide:false,ask:false,k:''};
+const BPAD={on:false,md:'move',win:false,fi:'',st:{item:'c',gear:'c',edge:'c',part:.25,fx:.25,bs:.25,bk:.25},rot:15,sc:.05,lv:false,vw:false,al:false,hide:false,ask:false,k:''};
 afterLoad(()=>{
   const $=id=>document.getElementById(id),D2R=Math.PI/180,pal=$('pal'),top=$('top'),mk=(t,p,h)=>{const e=document.createElement(t);Object.assign(e,p||{});if(h!=null)e.innerHTML=h;return e;};
   const NOED='改造は都市の中でだけできます';
@@ -130,13 +130,13 @@ afterLoad(()=>{
     b.addEventListener('pointerdown',e=>{if(e.button)return;e.preventDefault();if(holdStop)holdStop();on=true;id=e.pointerId;holdStop=stop;b.classList.add('hit');for(const v of UP)addEventListener(v,ups,true);addEventListener('pointermove',mv,true);for(const v of TU)b.addEventListener(v,stop);addEventListener('blur',stop);document.addEventListener('visibilitychange',stop);f();if(on)later(465);});
     b.addEventListener('contextmenu',e=>e.preventDefault());b.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();f();}});}
   document.addEventListener('pointerdown',e=>{if(BPAD.ask&&!e.target.closest('#bpQ,#bpDel')){BPAD.ask=false;draw();}},true);
-  const stepOf=()=>BPAD.st[cenKind()]||.25;
+  const stK=()=>{const k=cenKind();return k==='gear'&&SELG.pt?'part':k;}/* 脚の部分は小さいので、幅を別に覚える */,stepOf=()=>BPAD.st[stK()]||.25;
   // 十字はいつも出しておく。何も選んでいないときは、押すと理由を出す
   const need=()=>{if(cenKind())return true;toast('動かす部品を、先に押して選んでください');return false;};
   L_.querySelectorAll('.bpd').forEach((b,n)=>hold(b,()=>{if(!need())return;const [,d,s]=DR[n];if(BPAD.md==='rot')rot(d,s*Math.min(45,BPAD.rot));else{const v=stepOf();move(d,s,v);}}));
   L_.querySelectorAll('[data-u]').forEach(b=>hold(b,()=>{if(!need())return;const s=+b.dataset.u;if(BPAD.md==='rot')rot(1,-s*BPAD.rot);else move(1,s,stepOf());}));
   L_.querySelectorAll('[data-z]').forEach(b=>hold(b,()=>{if(need())size(+b.dataset.z*BPAD.sc);}));
-  $('bpC').onclick=()=>{const nx=(A,v)=>A[(A.indexOf(v)+1)%A.length];if(BPAD.md==='rot')BPAD.rot=nx([90,45,15,5,1],BPAD.rot);else if(BPAD.md==='size')BPAD.sc=nx([.25,.05,.01],BPAD.sc);else{const k=cenKind();if(k)BPAD.st[k]=nx(['item','gear','edge'].includes(k)?['c',.25,.05,.01]:[1,.25,.05,.01],BPAD.st[k]);}save_();draw();};
+  $('bpC').onclick=()=>{const nx=(A,v)=>A[(A.indexOf(v)+1)%A.length];if(BPAD.md==='rot')BPAD.rot=nx([90,45,15,5,1],BPAD.rot);else if(BPAD.md==='size')BPAD.sc=nx([.25,.05,.01],BPAD.sc);else{const k=stK();if(k)BPAD.st[k]=nx(['item','gear','edge'].includes(k)?['c',.25,.05,.01]:[1,.25,.05,.01],BPAD.st[k]);}save_();draw();};
   cpHint=()=>BPAD.on&&BPAD.md==='size';// 大きさを変えている間は、ブロックの8つの角につまみを出す
   L_.querySelectorAll('[data-md]').forEach(b=>b.onclick=()=>{if(b.dataset.md!=='move'&&cenKind()==='edge'&&isWin()){toast(b.dataset.md==='size'?'窓の大きさは、棚から別の窓を選んで変えます':'窓は、壁の向きに合わせて付くので、回せません');return;}BPAD.md=b.dataset.md;draw();selWinRender();});
   $('bpPal').onclick=()=>{if(BPAD.fi)fiSet('');const w=winOn(),o=BPAD.hide||w||pal.classList.contains('collapsed');BPAD.hide=false;if(w){BPAD.win=false;ADJ.open=false;}shelf(o);selWinRender();draw();};
@@ -253,9 +253,9 @@ afterLoad(()=>{
      小窓の中身（selWinHtml の並び）を、見出しの言葉で仕分ける。FCAT に当たる見出しは「細かく」の一覧へ、ほかは「形と色」の小窓へ出る＝同じ操作は1か所だけ。
      no に当たる見出し（車体からの距離、浮かせる・沈める、面の上で回す）は、どこにも出さない＝十字の「動かす」「回転」で同じことができるため（作者の指示 2026-12-26「浮かせる沈めるを無くします。離す近づけるをなくします」）。
      新しい部品に細かい直しの行を足すときは、見出しを FCAT のどれかに当たる言葉にする */
-  const FCAT=[['cor','角の形',/^①|^②|^③|(^|[^四])角を|角の丸み|自由な変形/],['seat','席の場所',/^席の場所/],['no','',/距離|^細かく動かす|^向き（面の上で/],
+  const FCAT=[['leg','脚の部分',/^脚の部分/],['cor','角の形',/^①|^②|^③|(^|[^四])角を|角の丸み|自由な変形/],['seat','席の場所',/^席の場所/],['no','',/距離|^細かく動かす|^向き（面の上で/],
     ['sz','幅・高さ・長さ',/^大きさ|^付け根の高さ|別々に|高さと幅|左右の幅|パーツごとの大きさ|の大きさと席|長さ(（|$)|^高さ/],['ang','各部の回転',/向き|角度|傾き|ねじり|回転|^肩|^肘|^手首|反転|^構え/]];
-  const FIC={num:'<path d="M2 8h20v8H2zM6 8v4M10 8v3M14 8v4M18 8v3"/>',sz:'<path d="M5 9l7-4 7 4v7l-7 4-7-4zM5 9l7 4 7-4M12 13v7"/>',ang:'<circle class="s" cx="6" cy="18" r="2.6"/><path d="M8 16 19 5M19 14A13 13 0 0 0 10 5"/>',
+  const FIC={leg:'<path d="M3 6h6l6 5v7M12 21h8"/><circle class="s" cx="9" cy="6" r="2.4"/><circle class="s" cx="15" cy="11.5" r="2.4"/>',num:'<path d="M2 8h20v8H2zM6 8v4M10 8v3M14 8v4M18 8v3"/>',sz:'<path d="M5 9l7-4 7 4v7l-7 4-7-4zM5 9l7 4 7-4M12 13v7"/>',ang:'<circle class="s" cx="6" cy="18" r="2.6"/><path d="M8 16 19 5M19 14A13 13 0 0 0 10 5"/>',
     cor:'<path d="M4 20V11a7 7 0 0 1 7-7h9M4 20h16V4"/><circle class="s" cx="6.6" cy="6.6" r="2.4"/>',seat:'<path d="M7 3v10h9v5M7 13v8M16 18v3"/>',lv:'<path d="M3 21h5v-5h5v-5h5V6h4"/>',zero:'<path d="M5 9a8 8 0 1 1-1 5M5 3v6h6"/>',look:'<path d="M4 20 13 11M11 5l8 8-3 3-8-8zM13 3l8 8"/>'};
   const FI=$('bpFw'),fic=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${FIC[k]}</svg>`;
   // 小窓の中身を見出しごとに分ける。十字・右下と同じ意味のボタンは隠す
@@ -274,7 +274,7 @@ afterLoad(()=>{
     if(!n&&!box.querySelector(':scope>:not(.bpx)'))box.append(mk('div',{className:'bpe',textContent:'この部品に、変えられる形と色はありません。塗るときは、棚の「塗装」を使います'}));
     clean(box);words(box);BWORD.rows(box);}
   // 一覧に出す物（選んだ部品で使える物だけ）
-  function fiList(S){const k=cenKind(),L=[['num','数字で']],has=new Set(S.filter(g=>g.c&&g.n).map(g=>g.c));for(const c of['sz','ang','cor','seat'])if(has.has(c))L.push([c,FCAT.find(q=>q[0]===c)[1]]);if(k==='item'||k==='edge')L.push(['lv','階を移す']);L.push(['zero','最初に戻す'],['look','形と色']);return L;}
+  function fiList(S){const k=cenKind(),has=new Set(S.filter(g=>g.c&&g.n).map(g=>g.c)),L=has.has('leg')?[['leg','脚の部分'],['num','数字で']]:[['num','数字で']];for(const c of['sz','ang','cor','seat'])if(has.has(c))L.push([c,FCAT.find(q=>q[0]===c)[1]]);if(k==='item'||k==='edge')L.push(['lv','階を移す']);L.push(['zero','最初に戻す'],['look','形と色']);return L;}
   // 押し続けるボタンは作り直さない（指を離した知らせが届かなくなるため）。並びが同じなら前の物を使う
   function kept(h){const sig=cenKind()+BPAD.fi+h.replace(/value="[^"]*"/g,'');if(NUM.d&&NUM.sig===sig){const v=[...h.matchAll(/value="([^"]*)"/g)].map(m=>m[1]);NUM.d.querySelectorAll('input').forEach((e,n)=>{e.value=v[n];});}else{const d=mk('div',{id:'bpN'},h);NUM.d=d;NUM.sig=sig;numBind(d);}return NUM.d;}
   function lvHtml(){const l=cenKind()==='item'?its()[0].lv||0:SELD.k;return`<div class="bpn" data-n="lv"><span>階</span><button data-g="-1">下の階</button><label><b>${LVNAME(l)}</b></label><button data-g="1">上の階</button></div>`;}
@@ -298,7 +298,7 @@ afterLoad(()=>{
   $('adjWin').querySelector('.ax').onclick=e=>{e.stopPropagation();if(BPAD.on&&cenKind()){BPAD.win=false;selWinRender();return;}if(!BPAD.on&&selActive()){clear();return;}ADJ.open=false;adjSave();buildPalette();};
   const loop=()=>{aim();requestAnimationFrame(loop);};requestAnimationFrame(loop);
   // 見回り：前と同じ状態なら何もしない（大きい車両で draw が重く、1秒に5回コマが落ちたため）
-  let tk='';setInterval(()=>{const D=document.body.classList,p=pending,c=[editMode,mode,tool,DRIVE.on,D.contains('titling'),D.contains('basing'),D.contains('dmed'),BPAD.on&&(BPAD.al||BPAD.fi)?Object.values($('bpM').getBoundingClientRect().toJSON()).map(Math.round):'',pal.className,UIL.on,CW,CH,curLv,palTab[editMode],history.length,redoStack.length,p&&p.kind,cenKind(),SELE&&SELE.K,SELB&&SELB.k,bsQ(),SELG&&[SELG.kind,SELG.i,SELG.j],SELD&&SELD.key,[...selSet].join(),$('adjWin').style.display,$('side').className,!!CFG.tb,!!CFG.bldg].join('|');if(c===tk)return;tk=c;draw();},200);
+  let tk='';setInterval(()=>{const D=document.body.classList,p=pending,c=[editMode,mode,tool,DRIVE.on,D.contains('titling'),D.contains('basing'),D.contains('dmed'),BPAD.on&&(BPAD.al||BPAD.fi)?Object.values($('bpM').getBoundingClientRect().toJSON()).map(Math.round):'',pal.className,UIL.on,CW,CH,curLv,palTab[editMode],history.length,redoStack.length,p&&p.kind,cenKind(),SELE&&SELE.K,SELB&&SELB.k,bsQ(),SELG&&[SELG.kind,SELG.i,SELG.j,SELG.pt],SELD&&SELD.key,[...selSet].join(),$('adjWin').style.display,$('side').className,!!CFG.tb,!!CFG.bldg].join('|');if(c===tk)return;tk=c;draw();},200);
   {const _d=stopDrive;stopDrive=function(){const on=DRIVE.on,r=_d.apply(this,arguments);if(on&&BUILDMODE&&editMode==='view'&&cityAt(VEH.x,VEH.z)){setEditMode('ext');setView('iso');}draw();return r;};}
   {const _d=startDrive;startDrive=function(){const r=_d.apply(this,arguments);draw();return r;};}
   /* ---- 見た目（感覚重視：飾らない。だいだい＝いま選んでいる物だけ） ---- */

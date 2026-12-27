@@ -16,7 +16,7 @@ function cyKit(P,T){T=T||(p=>p);const mid=A=>{const m=[0,0,0];for(const p of A)f
     path(A,r,c,n,sub){sub=sub||4;const g=i=>A[Math.max(0,Math.min(A.length-1,i))],pt=[];for(let i=0;i<A.length-1;i++)for(let s=0;s<sub;s++){const t=s/sub,a=g(i-1),b=g(i),d=g(i+1),e=g(i+2);pt.push([0,1,2].map(k=>.5*(2*b[k]+(d[k]-a[k])*t+(2*a[k]-5*b[k]+4*d[k]-e[k])*t*t+(3*b[k]-a[k]-3*d[k]+e[k])*t*t*t)));}pt.push(A[A.length-1]);
       K.loftW(pt.map(T),r,c,n||6);return pt;},
     // 折れ目のない管（輪をつなぐ）
-    loftW(A,r,c,n){const R=[];let u=null;for(let i=0;i<A.length;i++){const a=A[Math.max(0,i-1)],b=A[Math.min(A.length-1,i+1)],d=norm([b[0]-a[0],b[1]-a[1],b[2]-a[2]]);if(!u)u=Math.abs(d[1])<.9?[0,1,0]:[1,0,0];const k=u[0]*d[0]+u[1]*d[1]+u[2]*d[2];u=norm([u[0]-d[0]*k,u[1]-d[1]*k,u[2]-d[2]*k]);const w=[d[1]*u[2]-d[2]*u[1],d[2]*u[0]-d[0]*u[2],d[0]*u[1]-d[1]*u[0]],rr=typeof r==='function'?r(i/(A.length-1)):r;
+    loftW(A,r,c,n){n=rSeg(typeof r==='function'?Math.max(...A.map((_,i)=>r(i/(A.length-1||1)))):r,n);const R=[];let u=null;for(let i=0;i<A.length;i++){const a=A[Math.max(0,i-1)],b=A[Math.min(A.length-1,i+1)],d=norm([b[0]-a[0],b[1]-a[1],b[2]-a[2]]);if(!u)u=Math.abs(d[1])<.9?[0,1,0]:[1,0,0];const k=u[0]*d[0]+u[1]*d[1]+u[2]*d[2];u=norm([u[0]-d[0]*k,u[1]-d[1]*k,u[2]-d[2]*k]);const w=[d[1]*u[2]-d[2]*u[1],d[2]*u[0]-d[0]*u[2],d[0]*u[1]-d[1]*u[0]],rr=typeof r==='function'?r(i/(A.length-1)):r;
         R.push([...Array(n).keys()].map(j=>{const t=j/n*6.2832;return[0,1,2].map(q=>A[i][q]+(u[q]*Math.cos(t)+w[q]*Math.sin(t))*rr);}));}
       K.rings(R,c,true);},
     // 輪の列を面でつなぐ（raw＝もう車両の中の場所）

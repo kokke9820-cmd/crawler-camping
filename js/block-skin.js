@@ -17,7 +17,7 @@ function bsKit(g,out,M,lite){const xs=g.x0+g.x1,mx=p=>M?[xs-p[0],p[1]]:p;
   if(g.faces.length>1&&!g.mit){g.mit=1;const E=new Map();for(const o of g.faces){o.sm=[];const n=o.P2.length;for(let k=0;k<n;k++){if(!g.inner.has(o.i+':'+k))continue;const p=o.P2[k],q=o.P2[(k+1)%n],K=[p,q].map(v=>v.map(t=>Math.round(t*500)).join()).sort().join('|'),e={o,p,q};if(E.has(K)){const f=E.get(K),a=f.o.f.n,b=o.f.n,c=1+a[0]*b[0]+a[1]*b[1]+a[2]*b[2],m=[0,1,2].map(i=>(a[i]+b[i])/Math.max(.6,c));o.sm.push([p,q,m]);f.o.sm.push([f.p,f.q,m]);}else E.set(K,e);}}}
   const to3=(o,q,z)=>{const a=q[0]-o.a2[0],b=q[1]-o.a2[1],u=a*o.d2[0]+b*o.d2[1],w=a*o.p2[0]+b*o.p2[1];let n=o.f.n;if(z&&o.sm)for(const [p,e,m] of o.sm){const x=e[0]-p[0],y=e[1]-p[1];if(Math.abs(x*(q[1]-p[1])-y*(q[0]-p[0]))<1e-4*Math.hypot(x,y)){n=m;break;}}return[o.A[0]+o.d[0]*u+o.s[0]*w+n[0]*z,o.A[1]+o.d[1]*u+o.s[1]*w+n[1]*z,o.A[2]+o.d[2]*u+o.s[2]*w+n[2]*z];};
   const mid=C=>{let x=0,y=0;for(const q of C){x+=q[0];y+=q[1];}return[x/C.length,y/C.length];};
-  const rk=(g.wk||0)/16&3,face=(v,col,ref,mt,o,ek)=>{const f=polyFace(v,rk&&mt===2?mixHex(col,BSHC.RU,.2*rk):col,ref);/* 塗っていない鉄（針金・帯・番線）は、サビを付けると全体が赤くなる */if(mt)f.mt=bsMt(mt+(g.wk||0),o);if(ek)f.ek=ek;out.push(f);};
+  const rk=(g.wk||0)/16&3,face=(v,col,ref,mt,o,ek)=>{const f=polyFace(v,rk&&mt===2?mixHex(col,BSHC.RU,.2*rk):col,ref);/* 塗っていない鉄（針金・帯・番線）は、サビを付けると全体が赤くなる */if(mt)f.mt=bsMt(mt+(g.wk||0),o);if(ek)f.ek=ek;out.push(f);return f;};
   const parts=P=>{let a=1e9,b=-1e9,c=1e9,d=-1e9;for(const q of P){a=Math.min(a,q[0]);b=Math.max(b,q[0]);c=Math.min(c,q[1]);d=Math.max(d,q[1]);}const R=[];
     for(const o of g.faces){if(b<o.bb[0]+1e-6||a>o.bb[1]-1e-6||d<o.bb[2]+1e-6||c>o.bb[3]-1e-6)continue;const C=bkClip(o.P2,P),D=[];for(const q of C){const l=D[D.length-1];if(!l||Math.hypot(q[0]-l[0],q[1]-l[1])>1e-4)D.push(q);}if(D.length>1&&Math.hypot(D[0][0]-D[D.length-1][0],D[0][1]-D[D.length-1][1])<1e-4)D.pop();if(D.length>=3&&bkArea(D)>2e-6)R.push([o,D]);}return R;};
   // となりの面へ続く辺か
@@ -27,7 +27,7 @@ function bsKit(g,out,M,lite){const xs=g.x0+g.x1,mx=p=>M?[xs-p[0],p[1]]:p;
   K.skin=(P,z,col,mt,ek)=>{const zf=typeof z==='function'?z:()=>z;for(const [o,C] of parts(P.map(mx)))face(C.map(q=>to3(o,q,zf(M?xs-q[0]:q[0],q[1]))),col,to3(o,mid(C),-3),mt,o,ek);};
   // 面取りした板。z0〜z1、ふちを b だけ斜めに落とす。cs＝側面の色
   K.plate=(P,z0,z1,b,col,mt,cs)=>{if(lite)b=0;for(const [o,C] of parts(P.map(mx))){const n=C.length,sm=C.map((a,i)=>seam(o,a,C[(i+1)%n]));let I=null,bb=b;for(let t=0;t<3&&!I&&bb>.001;t++,bb*=.5)I=bsInset(C,sm.map(s=>s?0:bb));if(I)bb*=2;else bb=0;const T=I||C,ref=to3(o,mid(C),-1),c2=cs||col,h=Math.max(z0,z1-Math.max(bb,b?.004:0)),lo=C.map(q=>to3(o,q,z0)),md=C.map(q=>to3(o,q,h)),hi=T.map(q=>to3(o,q,z1));
-      face(hi,col,ref,mt,o);const rf=to3(o,mid(C),(z0+z1)/2);for(let i=0;i<n;i++){if(sm[i])continue;const j=(i+1)%n;if(h<z1-1e-5)face([md[i],md[j],hi[j],hi[i]],c2,rf,mt,o);if(h>z0+1e-4)face([lo[i],lo[j],md[j],md[i]],c2,rf,mt,o);}}};
+      face(hi,col,ref,mt,o);const rf=to3(o,mid(C),(z0+z1)/2);for(let i=0;i<n;i++){if(sm[i])continue;const j=(i+1)%n,fb=h<z1-1e-5&&face([md[i],md[j],hi[j],hi[i]],c2,rf,mt,o);if(h>z0+1e-4){const fs=face([lo[i],lo[j],md[j],md[i]],c2,rf,mt,o);if(fb){fs.fi=1;if(h-z0>bb*1.5)fb.lf=fs;/* 遠くの面は、側面の向き（暗い継ぎ目に見える）で描く */fb.lv=fb.v.map(v=>v===md[i]?lo[i]:v===md[j]?lo[j]:v);}}}}};
   K.box=(x0,x1,y0,y1,z0,z1,b,col,mt,cs)=>{if(x1-x0>.002&&y1-y0>.002)K.plate([[x0,y0],[x1,y0],[x1,y1],[x0,y1]],z0,z1,b,col,mt,cs);};
   const at=(x,y)=>{const p=mx([x,y]);for(const o of g.faces)if(p[0]>=o.bb[0]-1e-6&&p[0]<=o.bb[1]+1e-6&&p[1]>=o.bb[2]-1e-6&&p[1]<=o.bb[3]+1e-6&&inPoly(o.P2,p[0],p[1]))return[o,p];return null;};
   K.in=(x,y)=>!!at(x,y);
@@ -35,7 +35,7 @@ function bsKit(g,out,M,lite){const xs=g.x0+g.x1,mx=p=>M?[xs-p[0],p[1]]:p;
   // 丸い物：n 角形の台（r0→r1、z0→z1）。r1＝0 はびょう
   K.knob=(x,y,z0,z1,r0,r1,col,mt,n,c2,open)=>{const q=at(x,y);if(!q)return;const [o,p]=q,nn=lite?4:n||6,P=(r,z,i)=>to3(o,[p[0]+Math.cos(i/nn*6.28319+.26)*r,p[1]+Math.sin(i/nn*6.28319+.26)*r],z),rf=to3(o,p,z0-.05);
     if(r1<=0){for(let i=0;i<nn;i++)face([P(r0,z0,i),P(r0,z0,i+1),to3(o,p,z1)],col,rf,mt,o);return;}
-    const T=[];for(let i=0;i<nn;i++){face([P(r0,z0,i),P(r0,z0,i+1),P(r1,z1,i+1),P(r1,z1,i)],col,to3(o,p,(z0+z1)/2),mt,o);T.push(P(r1,z1,i));}if(!open)face(T,c2||col,rf,mt,o);};
+    const T=[];for(let i=0;i<nn;i++){const f=face([P(r0,z0,i),P(r0,z0,i+1),P(r1,z1,i+1),P(r1,z1,i)],col,to3(o,p,(z0+z1)/2),mt,o);if(r0<=.06)f.fi=1;T.push(P(r1,z1,i));}if(!open){const f=face(T,c2||col,rf,mt,o);if(r0<=.06){/* 遠くでは、座金の分まで広げた暗めの1枚 */const k=r0*1.4/Math.max(r1,.001),c=f.fc;f.lv=f.v.map(v=>[c[0]+(v[0]-c[0])*k,c[1]+(v[1]-c[1])*k,c[2]+(v[2]-c[2])*k]);f.lc=f.c.map(v=>v*.72);}}};
   K.rivet=(x,y,z,r)=>K.knob(x,y,z,z+(r||.018)*.75,r||.018,0,BSHC.S,2,6);
   K.bolt=(x,y,z,r,c)=>{r=r||.026;K.knob(x,y,z-.012,z+r*.8,r,r*.86,c||BSHC.G2,2,6);};
   // 棒：(x0,y0)→(x1,y1)、中心の高さ z。n＝面の数。all＝裏側も描く
