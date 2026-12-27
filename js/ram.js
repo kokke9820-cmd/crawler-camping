@@ -39,14 +39,14 @@ afterLoad(()=>{const _b=bsBuild;bsBuild=function(s,P,N,B){const k=rmK(s);if(!k)r
   ent('',[0,0,0],[],1);for(const m of L_)ent(m.kind,m.ax,m.parts,0);return o;};});// 鏡写しの包み（vehicle.js の後の組）より外側に置くため、読み終わってから包む
 // 動きの行列（部品の中の座標：横・上・前）
 function rmMat(r){const s=r.st,[ax,ay]=r.ax,at=R=>M4.mul(M4.tr(0,ay,ax),M4.mul(R,M4.tr(0,-ay,-ax)));if(r.kind==='spin'||r.kind==='spinL'){const z=r.ax[2]||0,R=M4.rz(r.kind==='spin'?-s.a:s.a)/* 刃が、削りくずを後ろへ送る向き */;return z?M4.mul(M4.tr(z,0,0),M4.mul(R,M4.tr(-z,0,0))):R;}if(r.kind==='rollS')return at(M4.rx(s.a));if(r.kind==='jawU')return at(M4.rx(-s.j));if(r.kind==='jawL')return at(M4.rx(s.j));if(r.kind==='ram')return M4.tr(0,0,s.r);return M4.id();}
-// 動きを進める。go＝0〜1（走っている・相手が近い）
-function rmAnim(L_,dt,go,view){const seen=new Set();for(const e of L_||[]){if(!e.rm||seen.has(e.rm.st))continue;seen.add(e.rm.st);const s=e.rm.st,q=1-Math.exp(-dt*6);s.hit=Math.max(0,s.hit-dt);const g=s.brk?0:go;
-  s.sp+=((s.brk?0:Math.max(g*15,view?1.6:0))-s.sp)*(1-Math.exp(-dt*(g?4:1.6)));s.a=(s.a+s.sp*dt)%TAU;
+// 動きを進める。go＝0〜1（相手が近い）。相手がいないときは、走っていても止まったまま（作者の指示 2026-12-27）
+function rmAnim(L_,dt,go){const seen=new Set();for(const e of L_||[]){if(!e.rm||seen.has(e.rm.st))continue;seen.add(e.rm.st);const s=e.rm.st,q=1-Math.exp(-dt*6);s.hit=Math.max(0,s.hit-dt);const g=s.brk?0:go;
+  s.sp+=((s.brk?0:g*15)-s.sp)*(1-Math.exp(-dt*(g?4:1.6)));s.a=(s.a+s.sp*dt)%TAU;
   if(s.hit>.32)s.j+=(-.19-s.j)*(1-Math.exp(-dt*40));else s.j+=((s.brk?-.2:g*.14)-s.j)*q;
   if(s.hit>.32)s.r+=(.4-s.r)*(1-Math.exp(-dt*45));else s.r+=(-g*.34-s.r)*(1-Math.exp(-dt*4));}}
 let RMT0=0;
 {const _u=updRot;updRot=function(t){_u.apply(this,arguments);const dt=clamp(t-RMT0,0,.1);RMT0=t;const O=CB.opp,on=DRIVE.on;let near=0;if(on&&O&&!cbWreck(O,O.dmg)){const d=Math.hypot(O.x-VEH.x,O.z-VEH.z);near=clamp((70-d)/20,0,1);}
-  rmAnim(VS.rot,dt,on?Math.max(near,clamp((VEH.v/MVW-12)/15,0,1)):0,!on&&editMode==='view');if(O&&O.VS)rmAnim(O.VS.rot,dt,on?near:0,0);};}
+  rmAnim(VS.rot,dt,on?near:0);if(O&&O.VS)rmAnim(O.VS.rot,dt,on?near:0);};}
 /* ---- 付ける：前を向いた面だけ。向きはいつも車両の前 ---- */
 const rmFwd=n=>norm(n)[0]*FRONT>.25;
 function rmPut(P,e,keep){const s=Object.assign({wl:1,P:P.map(r3),N:[FRONT,0,0],e},keep||{});s.e=e;return s;}

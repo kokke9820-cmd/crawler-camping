@@ -1060,20 +1060,14 @@ function drawGlass(glass){if(!glass.length)return;gl.depthMask(false);for(const 
 let ROT_T=0;
 function rotMat(e){const R=rotMat0(e);return e.xf?M4.mul(e.xf,R):R;}
 function rotMat0(e){const [px,py,pz]=e.pivot;if(e.mf){const Y=M4.mul(M4.tr(px,py,pz),M4.mul(M4.ry(e.yaw),M4.tr(-px,-py,-pz)));return M4.mul(Y,e.mf((DEP.g[e.grp]||DEP).v,DEP));}return M4.mul(M4.tr(px,py,pz),M4.mul(M4.ry(e.cur),M4.tr(-px,-py,-pz)));}
+// 決まり：クレーン・砲塔・投光器・レーダーなどは、自分では動かない（作者の指示 2026-12-27）。動くのは「機能」で展開した採掘装置と、戦いで相手を狙う砲塔（js/vehicle-late.js）だけ
 function updRot(t){const dt=Math.min(0.1,Math.max(0,t-ROT_T));ROT_T=t;const live=editMode==='view'&&!driving;
   // 採掘装置：止まって少し待つと展開、動く・編集すると格納
   // 採掘装置：「機能」で選んだものだけ、止まっているときに展開する
   DEP.has=(VS.rot||[]).some(e=>e.anim==='dep');const ok=live&&!battle;let mx=0;
   for(const [k,G] of Object.entries(DEP.g)){if(!items.some(o=>o.t===k))G.on=false;G.v=clamp(G.v+(G.on&&ok?dt/5:-dt/1.6),0,1);mx=Math.max(mx,G.v);}DEP.v=mx;
   DEP.spin=(DEP.spin+dt*4.5*clamp((DEP.g.drill.v-0.6)/0.3,0,1))%(Math.PI*2);DEP.belt=(DEP.belt+dt*0.6*clamp((DEP.g.hopper.v-0.6)/0.3,0,1))%3;
-  for(const e of VS.rot||[]){const ph=e.ph;if(e.anim==='dep')continue;
-    if(e.anim==='spin'){e.cur=(e.cur+dt*1.4)%(Math.PI*2);continue;}
-    let tg=0;if(live){
-      if(e.anim==='crane')tg=0.7*Math.sin(t*0.11+ph)+0.15*Math.sin(t*0.37+ph*3);
-      else if(e.anim==='rws')tg=1.0*Math.sin(t*0.33+ph)+0.25*Math.sin(t*1.1+ph);
-      else if(e.anim==='light')tg=0.8*Math.sin(t*0.27+ph);
-      else tg=0.55*Math.sin(t*0.19+ph)+0.12*Math.sin(t*0.8+ph*2);}
-    let d=tg-e.cur;e.cur+=d*Math.min(1,dt*(live?1.2:2.2));}}
+  for(const e of VS.rot||[]){if(e.anim==='dep'||e.rm)continue;e.cur=e.anim==='spin'?0:e.cur-e.cur*Math.min(1,dt*2.2);}}// 狙い終わった砲塔は、正面へ戻る
 function drawRot(VM,filter){for(const e of GM.rot||[]){if(!e.mesh||(filter&&!filter(e)))continue;drawMesh(e.mesh,M4.mul(VM,rotMat(e)));}}
 const lvOfKey=key=>+key.slice(0,key.indexOf(':'));
 let GLdirty=true,GLtrackKey='',GLwallKey=-1;
