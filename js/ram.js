@@ -3,9 +3,9 @@
    「車両の前方に追加して敵にぶつかって攻撃する。自分からぶつかることで衝突ダメージを与え、自分はダメージが減少する装甲＆攻撃手段。腕がない車両でも近接戦ができるように」
    ・形は js/ram-art.js（RMART）。CFG.bs の表面の部品（e＝'tAtt_rm_<種類>'）なので、選ぶ・動かす・回す・倍率・鏡写し・撤去・塗装・透けた姿は前からの仕組みのまま
    ・いつも車両の前を向く。前を向いた面だけに付く。動く所（ドリル・あご・槌・ローラー）は VS.rot の1つとして描く（e.rm）
-   ・ぶつかる働き：相手の車両との当たり判定を、丸から箱に変えた（rmTouch）。威力は、ぶつかる速さ×ラムの強さ×重さの差。ラムがないとお互いに傷む
+   ・ぶつかる働き：相手の車両との当たり判定を、丸から箱に変えた（rmTouch）。威力は、ラムの強さ×重さ×速さの2乗（rmPow）。ラムがないとお互いに傷む
    ・働くのは、前を向いていて、先が車体より前に出ているラムだけ（rmOn）。小さくしたラムは、守りも小ささに合わせて減る（rmG）
-   ・数字（d 威力・p 貫く力 mm・g 自分の傷みを減らす割合・kb はね飛ばす強さ・hp 耐久・wt 重さ t・arm 前の装甲に足す厚さ mm・tk 当て続けたときの威力）は全部仮。35km/h でぶつかったときを1倍とする */
+   ・数字（d 威力・p 貫く力 mm・g 自分の傷みを減らす割合・kb はね飛ばす強さ・hp 耐久・wt 重さ t・arm 前の装甲に足す厚さ mm・tk 当て続けたときの威力）は全部仮。重さ36t・35km/h でぶつかったときを1倍とする */
 const RMK={
  tusk:{n:'機械の象の牙',sm:'つり合い型',d:44,p:140,g:.65,kb:1.15,hp:110,wt:1.3,arm:18},
  horn:{n:'三本角の飾り盾',sm:'守りが固い',d:36,p:120,g:.8,kb:1,hp:150,wt:1.8,arm:40},
@@ -65,13 +65,14 @@ function rmFront(){const ps=bodyParts().concat(VS_BK.filter(p=>p.bk!=null));let 
 // 動く所を押しても選べる
 {const _s=sgRay;sgRay=function(x,y){let b=_s.apply(this,arguments);if(!Array.isArray(CFG.bs))return b;for(const e of VS.rot||[]){if(!e.rm||!e.parts.length)continue;const s=e.rm.st,I=(VS.rot.find(o=>o.rm&&o.rm.st===s&&o.rm.I)||{}).rm,q=I?CFG.bs.indexOf(I.I.s):-1;if(q<0||CATG.on&&!catBs(CFG.bs[q]))continue;const [O,D]=bkRay(x,y),[O2,D2]=rayInv(rotMat(e),O,D),h=rayHit(e.parts,O2,D2);if(h&&(!b||h.t<b.t)){const M=rotMat(e);b={t:h.t,P:m4pt(M,h.P),n:norm(m4dir(M,h.n)),q};}}return b;};}
 /* ---- 一覧：「武装」の中 ---- */
-const RMNOTE='前の面に付けて、運転でぶつかって使います。速いほど強く、ぶつかった自分の傷みを減らし、前の装甲にもなります。腕や火器がなくても戦えます。';
-const RMWHY='<br><b>⚠ 今の向きと場所では働きません（前を向き、先が車体より前に出ている必要があります）</b>',RMTRIP='<br>ぶつかる相手の車両が出るのは、今は自由制作の試験場だけです。旅では、段差にぶつかったときの傷みを減らします';
+const RMNOTE='前の面に付けて、運転でぶつかって使います。車両が重いほど、速いほど強くなります。野生の生物にも効きます。ぶつかった自分の傷みを減らし、前の装甲にもなります。腕や火器がなくても戦えます。';
+const rmMyT=()=>Math.max(.1,(STATS.weight||20)+invWeight()),rmN=v=>v<10?r1m(v):Math.round(v);
+const RMWHY='<br><b>⚠ 今の向きと場所では働きません（前を向き、先が車体より前に出ている必要があります）</b>',RMTRIP='<br>街の中では効きません';
 {const _w=EXTTABS['武装'];EXTTABS['武装']=function(){const h=_w.apply(this,arguments),rm=!!rmTool(),t=SEP('ラム')+(rm?`<button class="it" data-rmc="1"><div style="font-size:15px;line-height:18px;margin-bottom:1px">⇥</div>前の真ん中<small>に付ける</small></button>`:'')+Object.keys(RMK).map(k=>edgeBtn('tAtt_rm_'+k).replace(/<small>[^<]*<\/small>/,`<small>${RMK[k].sm}</small>`)).join(''),i=h.indexOf(SEP('大きさ'));return i<0?h+t:h.slice(0,i)+t+(rm||rmK(selsS())?'':h.slice(i));/* 小・中・大はラムには使わない（倍率で変える） */};}
 afterLoad(()=>{
   {const _b=buildPalette;buildPalette=function(){const r=_b.apply(this,arguments);document.querySelectorAll('#pal [data-rmc]').forEach(b=>b.onclick=e=>{e.stopPropagation();if(!editable()){toast('改造は都市の中でだけできます');return;}const k=rmTool();if(!k){toast('先に、下の一覧からラムの種類を選んでください');return;}const P=rmFront();if(!P){toast('前の面が見つかりません。前の面を直接押してください');return;}rmPlace(P);});return r;};}
   {const _p=pickTool;pickTool=function(k){const was=!!document.querySelector('[data-rmc]'),r=_p.apply(this,arguments);if(was!==!!rmTool()&&editMode==='ext'&&palTab.ext==='武装')buildPalette();if(rmTool()&&editMode==='ext')toast(`${RMK[rmTool()].n}：車両の前の面を押すか、「前の真ん中に付ける」を押してください`);return r;};}
-  {const _h=selWinHtml;selWinHtml=function(){const r=_h.apply(this,arguments),s=selsS(),k=rmK(s);if(!k)return r;const K=RMK[k],z=s.sc||1;return`<div style="flex-basis:100%;font-size:13px;line-height:1.5;margin:0 2px 4px">${RMNOTE}<br>${K.sm}。ぶつかる威力 ${Math.round(K.d*rmZ(z))}・貫く力 ${Math.round(K.p*(.7+.3*z))}mm${K.tk?'・当て続けると削る':''}<br>自分の傷みを ${Math.round(rmG(K,z)*100)}% 減らす・重さ ${r1m(K.wt*z**2*rmWf(s))}t${rmOn(s)===false?RMWHY:''}${BUILDMODE?'':RMTRIP}</div>`+rmWdHtml(s,k)+r;};}
+  {const _h=selWinHtml;selWinHtml=function(){const r=_h.apply(this,arguments),s=selsS(),k=rmK(s);if(!k)return r;const K=RMK[k],z=s.sc||1;return`<div style="flex-basis:100%;font-size:13px;line-height:1.5;margin:0 2px 4px">${RMNOTE}<br>${K.sm}。この車両でぶつかる威力：時速35kmで ${rmN(K.d*rmZ(z)*rmPow(rmMyT(),35))}・70kmで ${rmN(K.d*rmZ(z)*rmPow(rmMyT(),70))}${K.tk?'・当て続けると削る':''}<br>自分の傷みを ${Math.round(rmG(K,z)*100)}% 減らす・重さ ${r1m(K.wt*z**2*rmWf(s))}t${rmOn(s)===false?RMWHY:''}${BUILDMODE?'':RMTRIP}</div>`+rmWdHtml(s,k)+r;};}
   // 起動の組み立ては、この読み込みより前に終わっている。ラムがあれば、動く所も入れて組み直す
   if(Array.isArray(CFG.bs)&&CFG.bs.some(rmK))buildVehicle();
 });
@@ -112,11 +113,24 @@ function rmHurt(V,D,z,a){const Q=V.zones[z];if(!Q||a<=0)return 0;const w=cbWreck
 function rmWear(V,D,r,a,TS){const was=cbBroken(D,r.c);D.c[r.c.key]=Math.min(r.c.hp,(D.c[r.c.key]||0)+a);if(!was&&cbBroken(D,r.c)){cbLog(`${V===CB.opp?'相手':'自分'}の${r.c.name}が壊れた`);dmgBurst(cbToW(TS,r.c.pos),1);}}
 function rmSpark(P,n,s){for(let i=0;i<n;i++)CB.fx.push({x:P[0]+cbRnd(-.6,.6)*s,y:P[1]+cbRnd(-.4,.6)*s,z:P[2]+cbRnd(-.6,.6)*s,r:.1*s,gr:.35,col:[1,.78,.38],a:1,life:.35,max:.35,vy:cbRnd(-1,4),add:1});}
 const rmSnd=(k,v,r,lp)=>{try{if(SND.N)sndFx(k,SND.N.eng,v,r,0,lp);}catch(e){}};
-// 速さの倍率：時速35kmで1倍、90kmで約1.5倍。どれだけ速くても1.8倍を超えない（車両を速くしても強くなりすぎないように。2026-12-24）
-const rmSpd=k=>{const x=Math.pow(Math.max(0,k)/35,1.3);return 1.8*x/(x+.8);};
+/* 威力の倍率（作者の指示 2026-12-27「威力の計算は速度と重量で計算して差を出す」）：ぶつかる勢い＝重さ×速さの2乗。重さ36t（ミニRV）・時速35kmで1倍。
+   速さが2倍なら4倍、重さが2倍なら2倍。貫く力は、勢いの4乗根で増える */
+const RMP={t:36,v:35},rmPow=(t,k)=>Math.max(0,t)/RMP.t*Math.pow(Math.max(0,k)/RMP.v,2),rmPen=e=>clamp(Math.pow(e,.25),.4,2.4);
+// 自分に返る傷みは、軽い方の重さと速さで決まる（相手が軽ければ小さく、自分が軽ければ自分の勢いの分だけ）。1回で終わってしまわないように6倍まで
+const rmBack=(t,k)=>Math.min(6,rmPow(t,k));
 // arm＝離れてから当たったか（くっついたまま何度も当たらないように）、kv＝相手がはね飛ばされている速さ
 const RMC0={opp:null,arm:true,tk:0,kx:0,kz:0,gap:99};
-const rmWt=(V)=>V===CB.opp?Math.max(1,V.wt||20):Math.max(1,(STATS.weight||20)+invWeight());
+// 野生の生物の重さ（t）：体の箱の大きさから決める（脚が多く、すき間が多いので箱の8%）
+const rmWtW=K=>K.wtT||(K.wtT=Math.max(.02,4*K.hl*K.hw*K.H*.08));
+const rmWt=(V)=>V&&V.an?rmWtW(V.K):V===CB.opp?Math.max(1,V.wt||20):Math.max(1,(STATS.weight||20)+invWeight());
+// 当て続けて削る力：重い車両ほど強く押しつけられる
+const rmPress=t=>clamp(Math.sqrt(t/RMP.t),.3,3);
+/* 相手に傷みを与える。大きな生き物では、先が当たる高さは脚なので、勢いの6割を体（顔・横・尻）へ、4割を脚へ分ける（脚だけでは倒せないため。2026-12-27） */
+function rmBlow(O,me,nm,d,p,H){const go=(d,H)=>cbResolve({w:{name:nm},W:{k:'claw',d,p},mine:true,from:me,to:O},H);
+  if(!(O.cr||O.an)||H.pl[1]>=O.FY-.1){go(d,H);return;}
+  const n=CB.txt.length,sum=()=>Object.values(O.dmg.z).reduce((a,v)=>a+v,0),b=sum(),pl=H.pl.slice();pl[1]=Math.min(O.H*.85,O.FY+.5);go(d*.6,Object.assign({},H,{pl,p:cbToW(H.TS,pl)}));go(d*.4,H);
+  // 文字は1つにまとめる
+  if(CB.txt.length>n){const a=sum()-b,t=CB.txt[n];CB.txt.length=n+1;t.s=a>=1?`命中 −${Math.round(a)}`:'装甲で止まった';}}
 /* 相手との当たり。離れていれば何もしない。重なったら押し離し、ぶつかった瞬間に両方の傷みを決める。cbStep から毎コマ呼ぶ */
 function rmTouch(O,dt){const me=cbMe();if(!me||!O||dt<=0)return;const T=RMC0;T.cd=Math.max(0,(T.cd||0)-dt);T.tk=Math.max(0,T.tk-dt);if(T.opp!==O)Object.assign(T,{opp:O,arm:true,tk:0,kx:0,kz:0,gap:99});
   const MD=cbD(CFG.dmg||(CFG.dmg={z:{},c:{}})),OD=O.dmg,m1=rmWt(me),m2=rmWt(O),mr=m1/(m1+m2);
@@ -133,34 +147,66 @@ function rmTouch(O,dt){const me=cbMe();if(!me||!O||dt<=0)return;const T=RMC0;T.c
   T.gap=hit?0:gap;if(!hit){if(gap>2.5&&T.cd<=0)T.arm=true;return;}
   const n=hit.n,f=fwdW(),dead=cbWreck(O,OD),ov=O.cr?O.cr.vf:(O.v||0)*O.front,os=O.cr?O.cr.vs:0,vc=(f[0]*VEH.v-Math.cos(O.h)*ov+Math.sin(O.h)*os-T.kx)*n[0]+(f[1]*VEH.v-Math.sin(O.h)*ov-Math.cos(O.h)*os-T.kz)*n[1],kmh=vc/MVW,r=hit.r,OS={x:O.x,y:O.y,z:O.z,h:O.h};
   const tip=r?cbToW(MS,[fr>0?r.b[3]:r.b[0],(r.b[1]+r.b[4])/2,(r.b[2]+r.b[5])/2]):[(VEH.x+O.x)/2,O.y+Math.min(1.4,(O.H||4)*.5),(VEH.z+O.z)/2],bn=[-n[0],-n[1]],H=rmHit(OS,O,tip,bn);
-  if(T.arm&&kmh>7){T.arm=false;T.cd=.9;const e=rmSpd(kmh),km=clamp(Math.pow(m1/m2,.3),.55,1.7),K=r&&r.K,ol=rmSide(O,rmDir(OS,bn)),ml=r?'F':rmSide(me,rmDir(MS,n)),or=ol==='F'?rmLive(O,OD)[0]:null;
+  if(T.arm&&kmh>7){T.arm=false;T.cd=.9;const e=rmPow(m1,kmh),K=r&&r.K,ol=rmSide(O,rmDir(OS,bn)),ml=r?'F':rmSide(me,rmDir(MS,n)),or=ol==='F'?rmLive(O,OD)[0]:null;
     // 相手へ
-    const d=(K?K.d*rmZ(r.z):13)*e*km*(or?1-or.g*.6:1),p=(K?K.p*(.7+.3*r.z):50)*(.6+.4*e);cbResolve({w:{name:K?K.n:'体当たり'},W:{k:'claw',d,p},mine:true,from:me,to:O},H);
+    const d=(K?K.d*rmZ(r.z):13)*e*(or?1-or.g*.6:1),p=(K?K.p*(.7+.3*r.z):50)*rmPen(e);rmBlow(O,me,K?K.n:'体当たり',d,p,H);
     // 自分へ：重い相手ほど、速いほど大きい。ラムが受け止めた分は減り、一部はラムが傷む
-    const raw=(or?or.K.d*rmZ(or.z):16)*e*clamp(Math.pow(m2/m1,.3),.55,1.7),mine=ANIMT<(T.sk||0)?0:raw*(1-(K?r.g:0));/* 突進を受けた直後は、突進の分だけを数える */rmHurt(me,MD,ml,mine);if(r){rmWear(me,MD,r,raw*.22,MS);r.st.hit=.5;}if(or){rmWear(O,OD,or,d*.2,OS);or.st.hit=.5;}
+    const raw=(or?or.K.d*rmZ(or.z):16)*rmBack(Math.min(m1,m2),kmh),mine=ANIMT<(T.sk||0)?0:raw*(1-(K?r.g:0));/* 突進を受けた直後は、突進の分だけを数える */rmHurt(me,MD,ml,mine);if(r){rmWear(me,MD,r,raw*.22,MS);r.st.hit=.5;}if(or){rmWear(O,OD,or,d*.2,OS);or.st.hit=.5;}
     if(mine>0)CB.txt.push({p:[tip[0],tip[1]+1.2,tip[2]],s:K?`自分 −${Math.round(mine)}（${Math.round(raw-mine)} 受け止めた）`:`自分 −${Math.round(mine)}`,c:K?'#a8d8ff':'#ffb080',life:1.6});if(mine>0)cbLog(K?`${K.n}で時速${Math.round(kmh)}kmの体当たり。自分の傷み −${Math.round(mine)}（${Math.round(raw-mine)} を受け止めた）`:`ラムなしで時速${Math.round(kmh)}kmの体当たり。自分も −${Math.round(mine)}`);
     // 勢い：相手ははね飛び、自分は遅くなる
     const kv=Math.min(34,vc*mr*1.05*(K?K.kb:.8));T.kx+=n[0]*kv;T.kz+=n[1]*kv;O.v*=.25;if(O.cr){O.cr.vf*=.25;O.cr.vs*=.25;}VEH.v*=clamp(mr*(K?1-.25*K.kb/2:.45),.08,.7);
     const s=clamp(e,.5,1.8);rmSpark(H.p,Math.round(8+14*s),.8+.5*s);for(let i=0;i<5;i++)CB.fx.push({x:H.p[0]+cbRnd(-1,1),y:O.y+.3,z:H.p[2]+cbRnd(-1,1),r:.7,gr:2.2,col:[.68,.58,.44],a:.5,life:1.1,max:1.1,vy:.7});
     rmSnd('cannon',.35+.4*s,.7,900);rmSnd('hatch',.6+.4*s,.55);if(K)rmSnd('hatch',.5,1.25);T.tk=.25;return;}
   // ドリル・ローラー：当てたまま前へ押している間、削り続ける
-  if(r&&r.K.tk&&!dead&&VEH.v>.2&&(f[0]*n[0]+f[1]*n[1])>.5){r.st.sp=Math.max(r.st.sp,17);if(T.tk<=0){T.tk=.35;const tx=CB.txt.slice(),lg=CB.log.slice();cbResolve({w:{name:r.K.n},W:{k:'claw',d:r.K.tk*rmZ(r.z),p:r.K.tp*(.7+.3*r.z)},mine:true,from:me,to:O},H);
+  if(r&&r.K.tk&&!dead&&VEH.v>.2&&(f[0]*n[0]+f[1]*n[1])>.5){r.st.sp=Math.max(r.st.sp,17);if(T.tk<=0){T.tk=.35;const tx=CB.txt.slice(),lg=CB.log.slice();rmBlow(O,me,r.K.n,r.K.tk*rmZ(r.z)*rmPress(m1),r.K.tp*(.7+.3*r.z),H);
       // 削っている間の文字と記録は、重ならないように最後の1つだけ残す
       {const nt=CB.txt.filter(x=>!tx.includes(x)),nl=CB.log.filter(x=>!lg.includes(x));CB.txt=tx.filter(x=>!(T.tt||[]).includes(x)).concat(nt);T.tt=nt;if(T.tl)CB.log=CB.log.filter(x=>nl.includes(x)||!T.tl.includes(x));T.tl=nl.slice(0,1);if(CB.log[0]===CB.log[1])CB.log.splice(1,1);}rmWear(me,MD,r,.5,MS);rmSpark(H.p,6,.8);rmSnd('hatch',.3,1.7+Math.random()*.3);}}
   // 押している間は、重い相手ほど進めない
   const lim=6*MVW*(.3+mr);if(VEH.v*(f[0]*n[0]+f[1]*n[1])>lim)VEH.v+=(Math.sign(VEH.v)*lim-VEH.v)*(1-Math.exp(-dt*8));}
+/* ---- 野生の生物に当たる（作者の指示 2026-12-27「効くようにして」） ----
+   ラムの箱が生き物に届き、自分が前へ進んでいるときだけ。止まっているときや、ラムのない車両では、前と同じ（カニの方から走ってきても、体当たりには数えない）。
+   傷みと、はね飛ぶ速さは、自分の速さと、おたがいの重さで決まる。ソコヌシ・ヤマセオイは、地面に着いている足にだけ当たり、動かない */
+function rmWild(O,dt,me,MS,MD,R){const T=O.rmT||(O.rmT={arm:true,cd:0,tk:0,kx:0,kz:0,gap:99}),gi=!!O.K.gi;T.cd=Math.max(0,T.cd-dt);T.tk=Math.max(0,T.tk-dt);
+  if(T.kx||T.kz){rmShift(O,T.kx*dt,T.kz*dt);const k=Math.exp(-dt*3.2);T.kx*=k;T.kz*=k;if(Math.hypot(T.kx,T.kz)<.3)T.kx=T.kz=0;}
+  T.gap=99;if(Math.hypot(O.x-VEH.x,O.z-VEH.z)>me.hl+me.hw+(gi?70*(O.K.sc||1):O.hl+O.hw)+12){if(T.cd<=0)T.arm=true;return;}
+  const sc=O.K.sc||1,Q=gi?(O.ft||[]).filter(f=>f.u>=1).map(f=>({x:f.p[0],z:f.p[2],y:f.p[1],h:0,hl:1.1*sc,hw:1.1*sc})):[O],fr=me.front;let w=null,gap=1e9;
+  for(const o of Q)for(const r of R){if(r.b[1]+VEH.y>o.y+O.H)continue;const b=r.b.slice(),d=(b[3]-b[0])*.2;if(fr>0)b[3]=Math.max(b[3]-d,me.hl+.05);else b[0]=Math.min(b[0]+d,-me.hl-.05);
+    const s=rmSat(rmQuad(MS,b),rmQuad(o,[-o.hl,0,-o.hw,o.hl,0,o.hw]));gap=Math.min(gap,-s.d);if(s.d>0&&(!w||s.d>w.d))w={d:s.d,n:s.n,r,o};}
+  T.gap=w?0:gap;if(!w){if(gap>2.5&&T.cd<=0)T.arm=true;return;}
+  const n=w.n,r=w.r,K=r.K,f=fwdW(),al=f[0]*n[0]+f[1]*n[1],v=VEH.v*al;if(v<.2)return;
+  const m1=rmWt(me),m2=rmWt(O),mr=m1/(m1+m2),kmh=(v+Math.max(0,-(Math.cos(O.h)*n[0]+Math.sin(O.h)*n[1])*O.v))/MVW;// 向かってくる相手なら、近づき合う速さ
+  // 押し離し：軽い方が多く下がる。自分が下がるのは、進んだ分まで（カニに押されて車両が飛ばないように）
+  {const b=Math.min(gi?w.d:w.d*(1-mr),v*dt);if(!gi)rmShift(O,n[0]*(w.d-b),n[1]*(w.d-b));VEH.x-=n[0]*b;VEH.z-=n[1]*b;MS.x=VEH.x;MS.z=VEH.z;}
+  const tip=cbToW(MS,[fr>0?r.b[3]:r.b[0],(r.b[1]+r.b[4])/2,(r.b[2]+r.b[5])/2]),bn=[-n[0],-n[1]],H=rmHit({x:O.x,y:O.y,z:O.z,h:O.h},O,tip,bn);
+  if(gi){H.p=[w.o.x,Math.max(w.o.y+.5,tip[1]),w.o.z];H.pl[1]=Math.min(H.pl[1],O.FY*.5);}
+  const sum=()=>Object.values(O.dmg.z).reduce((a,q)=>a+q,0),hit=(d,p)=>{const o=CB.opp,b=sum();CB.opp=O;try{if(gi)cbResolve({w:{name:K.n},W:{k:'claw',d,p},mine:true,from:me,to:O},H);else rmBlow(O,me,K.n,d,p,H);}finally{CB.opp=o;}return sum()-b;};
+  if(T.arm&&v/MVW>7){T.arm=false;T.cd=.9;const e=rmPow(m1,kmh),a=hit(K.d*rmZ(r.z)*e,K.p*(.7+.3*r.z)*rmPen(e)),raw=16*rmBack(Math.min(m1,m2),kmh),mine=raw*(1-r.g);rmHurt(me,MD,'F',mine);rmWear(me,MD,r,raw*.22,MS);r.st.hit=.5;
+    cbLog(`${K.n}で時速${Math.round(kmh)}kmの体当たり→${O.name} −${Math.round(a)}${mine>=1?`。自分も −${Math.round(mine)}`:''}`);
+    // はね飛ばす。飛ばされた生き物は、攻撃が途切れる
+    if(!gi){const kv=Math.min(26,v*mr*1.05*K.kb);T.kx+=n[0]*kv;T.kz+=n[1]*kv;O.v*=.25;if(kv>3){O.at=0;O.rs=0;O.rk=false;O.cd=Math.max(O.cd||0,.7);}}
+    VEH.v*=clamp(1-(1-mr)*.95,.08,1);const s=clamp(Math.sqrt(e),.5,1.8);rmSpark(H.p,Math.round(6+10*s),.7+.4*s);for(let i=0;i<5;i++)CB.fx.push({x:H.p[0]+cbRnd(-1,1),y:O.y+.3,z:H.p[2]+cbRnd(-1,1),r:.7,gr:2.2,col:[.68,.58,.44],a:.5,life:1.1,max:1.1,vy:.7});
+    rmSnd('cannon',.3+.35*s,.7,900);rmSnd('hatch',.5+.4*s,.6);T.tk=.25;return;}
+  if(K.tk&&al>.5){r.st.sp=Math.max(r.st.sp,17);if(T.tk<=0){T.tk=.35;const n0=CB.txt.length;hit(K.tk*rmZ(r.z)*rmPress(m1),K.tp*(.7+.3*r.z));CB.txt=CB.txt.filter((x,i)=>i>=n0||x!==T.tt);T.tt=CB.txt.length>n0-1?CB.txt[CB.txt.length-1]:null;rmWear(me,MD,r,.5,MS);rmSpark(H.p,6,.8);rmSnd('hatch',.3,1.7+Math.random()*.3);}}
+  // 重い相手は、押しても少しずつしか進まない
+  const lim=6*MVW*(.3+mr)/Math.max(.05,1-mr*.9);if(v>lim)VEH.v+=(Math.sign(VEH.v)*lim-VEH.v)*(1-Math.exp(-dt*8*(1-mr)));}
+// 生き物を動かす。水の中や急な段へは押し込まない。大きい物は、足もいっしょに動かす
+function rmShift(O,x,z){const X=O.x+x,Z=O.z+z,l=Math.hypot(x,z);if(l<1e-6)return;if(!TC.on){const q=groundH(X+x/l*1.5,Z+z/l*1.5)-groundH(O.x,O.z);if(Math.abs(q)>(l+1.5)*1.2||!O.K.salt&&chkWater(X,Z)&&!chkWater(O.x,O.z)){if(O.rmT)O.rmT.kx=O.rmT.kz=0;return;}}
+  O.x=X;O.z=Z;if(O.ft)for(const f of O.ft){f.p[0]+=x;f.p[2]+=z;f.p[1]=groundH(f.p[0],f.p[2]);if(f.o){f.o[0]+=x;f.o[2]+=z;}}}
+{const _s=cbStep;cbStep=function(dt){_s.apply(this,arguments);if(dt<=0||!DRIVE.on||!HU.L.length||!(VS.rot||[]).some(e=>e.rm))return;const me=cbMe();if(!me||!me.rams||!me.rams.length||!TC.on&&!CB.on&&typeof cityAt==='function'&&cityAt(VEH.x,VEH.z)/* 街の中では使えない */)return;
+  const MD=cbD(CFG.dmg||(CFG.dmg={z:{},c:{}})),R=rmLive(me,MD);for(const r of me.rams)r.st.brk=cbBroken(MD,r.c);if(!R.length||cbWreck(me,MD))return;const MS=cbMeS();
+  for(const O of HU.L.slice())if(O.K.wl&&!O.dead&&!O.gone&&O.md!=='dig'&&!(O.dg>.3))rmWild(O,dt,me,MS,MD,R);};}
 // 壊れたラムは、回らず、あごも閉じたまま
 {const _s=cbStep;cbStep=function(dt){_s.apply(this,arguments);if(!CB.opp||!DRIVE.on)return;const me=cbMe(),D=cbD(CFG.dmg||{});for(const r of me&&me.rams||[])r.st.brk=cbBroken(D,r.c);for(const r of CB.opp.rams||[])r.st.brk=cbBroken(CB.opp.dmg,r.c);if(CB.opp.cr)rmTouch(CB.opp,dt);};}
-// 前から突進されたとき・段差に前からぶつかったときも、ラムが受け止める
-{const _r=cbResolve;cbResolve=function(s,hit){const T_=s&&s.to;if(T_&&T_.rmF)rmArm(T_,T_===CB.opp?T_.dmg:cbD(CFG.dmg||{}));if(s&&!s.mine&&s.w&&s.w.name==='突進')RMC0.sk=ANIMT+.6;if(s&&!s.mine&&s.w&&s.w.name==='突進'&&hit.ax===0){const me=cbMe(),D=cbD(CFG.dmg||{}),r=rmLive(me,D).sort((a,b)=>b.g-a.g)[0];if(r&&Math.sign(hit.pl[0])===me.front){rmWear(me,D,r,s.W.d*.25,hit.TS);s=Object.assign({},s,{W:Object.assign({},s.W,{d:s.W.d*(1-r.g)})});}}return _r.call(this,s,hit);};}
+// 前から突進・ハサミの攻撃を受けたとき、段差に前からぶつかったときも、ラムが受け止める
+{const _r=cbResolve;cbResolve=function(s,hit){const T_=s&&s.to;if(T_&&T_.rmF)rmArm(T_,T_===CB.opp?T_.dmg:cbD(CFG.dmg||{}));if(s&&!s.mine&&s.w&&s.w.name==='突進')RMC0.sk=ANIMT+.6;if(s&&!s.mine&&s.W&&s.W.k==='claw'&&hit.ax===0){/* 突進も、ハサミで殴る・挟むのも、前から来た分は受け止める */const me=cbMe(),D=cbD(CFG.dmg||{}),r=rmLive(me,D).sort((a,b)=>b.g-a.g)[0];if(r&&Math.sign(hit.pl[0])===me.front){rmWear(me,D,r,s.W.d*.25,hit.TS);s=Object.assign({},s,{W:Object.assign({},s.W,{d:s.W.d*(1-r.g)})});}}return _r.call(this,s,hit);};}
 // 前からぶつかった傷み a を、いちばん強いラムが受ける（js/crash.js）。残る割合を返す
 const rmSave=(V,D,a)=>{const r=rmLive(V,D).sort((p,q)=>q.g-p.g)[0];if(!r)return 1;rmWear(V,D,r,a*.22,cbMeS());return 1-r.g;};
 {const _m=mobStuck,_h=mobHurt;let g=null;mobStuck=function(){g=rmLive(cbMe(),cbD(CFG.dmg||{})).sort((a,b)=>b.g-a.g)[0]||null;try{return _m.apply(this,arguments);}finally{g=null;}};mobHurt=function(z,a){if(!g||z!=='F'||a<=0)return _h.call(this,z,a);const r=g;g=null;rmWear(cbMe(),cbD(CFG.dmg||(CFG.dmg={z:{},c:{}})),r,a*.22,cbMeS());return _h.call(this,z,a*(1-r.g));};}
 // 「自動で動く」：撃てる火器がないラムの車両は、下がって間を取り、向きを合わせて突っ込む
 const RMA={back:0,dir:0,b:0,t:0,rate:0};
 {const _i=cbDodgeInput;cbDodgeInput=function(){const r=_i.apply(this,arguments);if(!r||!CB.opp)return r;const me=cbMe(),D=cbD(CFG.dmg||{});if(!me||cbSpeedMul(me,D)<=0||cbCtrl(me,D).list.length)return r;const A=rmLive(me,D);if(!A.length||cbWreck(CB.opp,CB.opp.dmg))return r;
-  const O=CB.opp,[fx,fz]=fwdW(),lt=Math.min(1.6,Math.hypot(O.x-VEH.x,O.z-VEH.z)/Math.max(14,Math.abs(VEH.v)*1.1)),ov=O.cr||O.an?0:(O.v||0)*O.front,dx=O.x+Math.cos(O.h)*ov*lt-VEH.x,dz=O.z+Math.sin(O.h)*ov*lt-VEH.z,/* 相手の行く先を狙う */er=Math.atan2(fx*dz-fz*dx,fx*dx+fz*dz),gap=RMC0.opp===O?RMC0.gap:99,cont=A.some(q=>q.K.tk);
-  if(RMA.back>0){RMA.back=gap>15||ANIMT>RMA.end?0:1;}else if(!RMC0.arm&&!cont||gap<9&&Math.abs(er)>.6){RMA.back=1;RMA.end=ANIMT+5;}
+  const O=CB.opp,[fx,fz]=fwdW(),lt=Math.min(1.6,Math.hypot(O.x-VEH.x,O.z-VEH.z)/Math.max(14,Math.abs(VEH.v)*1.1)),ov=O.cr?0:O.an?O.v:(O.v||0)*O.front,dx=O.x+Math.cos(O.h)*ov*lt-VEH.x,dz=O.z+Math.sin(O.h)*ov*lt-VEH.z,/* 相手の行く先を狙う */er=Math.atan2(fx*dz-fz*dx,fx*dx+fz*dz),C=O.an?O.rmT||{arm:true,gap:99}:RMC0,gap=O.an||RMC0.opp===O?C.gap:99,cont=A.some(q=>q.K.tk);
+  if(RMA.back>0){RMA.back=gap>15||ANIMT>RMA.end?0:1;}else if(!C.arm&&!cont||gap<9&&Math.abs(er)>.6){RMA.back=1;RMA.end=ANIMT+5;}
   // 相手がまわりを回っていて追いつけないときは、反対回りで迎えにいく
   const br=Math.atan2(dz,dx),dt=ANIMT-RMA.t;if(dt>.2){if(dt<1)RMA.rate+=(cbWrap(br-RMA.b)/dt-RMA.rate)*.3;RMA.b=br;RMA.t=ANIMT;const w=Math.max(.05,mvDrive(1,0,0,surfAt(VEH.x,VEH.z)).turn),s=Math.sign(er)||1,q=RMA.rate*s;
     if(Math.abs(er)<.4)RMA.dir=0;else if(!RMA.dir&&Math.abs(er)>.7&&w+q>.02&&Math.abs(er)/Math.max(.01,w-q)>(TAU-Math.abs(er))/(w+q)+2)RMA.dir=-s;}
