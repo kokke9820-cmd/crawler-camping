@@ -61,7 +61,7 @@ function bsStep(h,dt){if((BSP.t-=dt)<=0){BSP.t=.5;let b=null,m=BA.R+300;for(cons
   for(const p of BSP.P.slice()){const c=p.c;if(on&&!p.in&&bsHp(c)<1&&!dnIs(c)){bsFall(p);continue;}const q=p.s?suP(p.s):OWN;let g=p.g,stop=.35,run=1,u=null;
     if(on&&!p.car){/* 動ける人が、いちばん近い倒れた人を助ける */if(p.go&&(!dnL().includes(p.go)||dnCar(p.go)))p.go=null;if(!p.go&&!c.rs)p.go=dnL().filter(d=>d.b===b.id&&!dnCar(d)&&!BSP.P.some(o=>o!==p&&o.go===d)).sort((x,y)=>dnDist(x,p)-dnDist(y,p))[0]||null;}else if(!on)p.go=null;
     if(p.car){g=bsDoor(b,p.i);run=.75+.05*q.p;}else if(p.go){p.in=false;g=p.go;stop=.9;run=1.7;}
-    else if(on&&!c.rs&&(u=bsGun(b,p,dt))){if(u===true)continue;g=u;run=1.7;}
+    else if(on&&!c.rs&&(u=bsGun(b,p,dt))){if(u===true)continue;g=u;run=u.run||1.7;}
     else if(on&&!c.rs&&oaAct(p,dt,null)){p.in=false;BSP.T.push(p);continue;}
     else if(on&&!c.rs&&oaCan(c)){/* 武器のある人は、襲ってくる生き物へ向かう */let F=null,m=70;for(const O of HU.L)if(!O.dead&&!O.gone&&!O.K.gi&&O.md==='hunt'&&!(O.dg>.3)){const d=oaD(O,p);if(d<m&&!oaBar(p.x,p.z,O.x,O.z)){m=d;F=O;}}if(F){g={x:F.x,z:F.z};stop=oaR(F)+Math.max(1,PX.arm[oaOf(c).t].r*.8);run=1.7;}}
     if(c.rs)run=1.7;if(p.in&&g.hide)continue;p.in=false;

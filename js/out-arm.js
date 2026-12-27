@@ -49,14 +49,14 @@ const oaCan=c=>{const s=suOf(c),a=oaOf(c);return s&&a&&suE(s)>0?a:null;}; // ス
 const oaR=O=>Math.max(O.hl,O.hw)*1.25,oaD=(O,p)=>Math.max(0,Math.hypot(O.x-p.x,O.z-p.z)-oaR(O)); // 体の大きさと、体のふちから人まで
 let oaBar=()=>false; // 間に基地の壁があるか（js/base-wall.js）
 // 相手：頼まれた獲物か、襲ってくる生き物のうち、届く所の一番近い物
-function oaFoe(p,A,O){if(O&&!O.dead&&HU.L.indexOf(O)>=0&&oaD(O,p)<A.r&&!(O.dg>.3)&&!oaBar(p.x,p.z,O.x,O.z))return O;let b=A.r,r=null;for(const q of HU.L)if(!q.dead&&!q.gone&&!q.K.gi&&q.md==='hunt'&&!(q.dg>.3)){const d=oaD(q,p);if(d<b&&!oaBar(p.x,p.z,q.x,q.z)){b=d;r=q;}}return r;}
+function oaFoe(p,A,O){if(O&&!O.dead&&HU.L.indexOf(O)>=0&&oaD(O,p)<A.r&&!(O.dg>.3)&&(p.up||!oaBar(p.x,p.z,O.x,O.z)))return O;let b=A.r,r=null;for(const q of HU.L)if(!q.dead&&!q.gone&&!q.K.gi&&q.md==='hunt'&&!(q.dg>.3)){const d=oaD(q,p);if(d<b&&(p.up||!oaBar(p.x,p.z,q.x,q.z))){b=d;r=q;}}return r;}
 // 1人の1コマ。戦っている間は true（作業の手は止まる）
 function oaAct(p,dt,O){const a=p.s&&oaCan(p.c);p.fi=0;if(!a)return false;const A=PX.arm[a.t],F=oaFoe(p,A,O);p.wc=Math.max(0,(p.wc||0)-dt);if(!F){p.ak=null;return false;}
   const w=Math.atan2(F.z-p.z,F.x-p.x),bl=a.t===1,q=suP(p.s).p;p.h+=clamp(cbWrap(w-p.h),-7*dt,7*dt);p.fi=1;p.kd=bl?'slash':'aim';p.ak=clamp((p.ak==null?1:p.ak)+dt/(bl?.75:.6),0,1);
   if(p.wc<=0&&Math.abs(cbWrap(w-p.h))<.35){p.wc=A.t*(.9+Math.random()*.2);p.ak=0;p.hw=bl?.33:0;p.hf=F;}
   if(p.hf&&(p.hw-=dt)<=0){const G=p.hf;p.hf=null;if(!G.dead){const miss=!bl&&Math.random()>1-.4*clamp(oaD(G,p)/A.r,0,1);oaFx(p,G,a.t);if(!miss)oaHit(G,p,A,bl?.55+.15*q:1);}}return true;}
 function oaHit(G,p,A,k){const l=cbToL({x:G.x,y:G.y,z:G.z,h:G.h},[p.x,0,p.z]),z=Math.abs(l[0])/G.hl>Math.abs(l[2])/Math.max(.1,G.hw)?l[0]>0?'F':'B':l[2]>0?'R':'L',Z=G.zones[z]?z:'F',mm=G.K.mm||1,pr=A.mm*(k<1.4?k:1.4);G.dmg.z[Z]=Math.min(G.zones[Z].hp,(G.dmg.z[Z]||0)+A.d*k*(pr>=mm?1:Math.max(.12,pr/mm*.6))*(.85+Math.random()*.3));}
-function oaFx(p,G,t){const c=Math.cos(p.h),n=Math.sin(p.h),y=groundH(p.x,p.z),gx=G.x-c*G.hl*.6,gz=G.z-n*G.hl*.6,gy=G.y+G.H*.55;if(t>1){const L=t===3?1.35:.95,m=[p.x+c*L-n*.3,y+1.36,p.z+n*L+c*.3],s=t===3?1.6:1;CB.fx.push({x:m[0],y:m[1],z:m[2],r:.09*s,gr:2.2*s,col:[1,.82,.45],a:1,life:.08,max:.08,add:1});
+function oaFx(p,G,t){const c=Math.cos(p.h),n=Math.sin(p.h),y=p.up||groundH(p.x,p.z),gx=G.x-c*G.hl*.6,gz=G.z-n*G.hl*.6,gy=G.y+G.H*.55;if(t>1){const L=t===3?1.35:.95,m=[p.x+c*L-n*.3,y+1.36,p.z+n*L+c*.3],s=t===3?1.6:1;CB.fx.push({x:m[0],y:m[1],z:m[2],r:.09*s,gr:2.2*s,col:[1,.82,.45],a:1,life:.08,max:.08,add:1});
     const d=Math.hypot(gx-m[0],gy-m[1],gz-m[2]),N=Math.min(10,Math.ceil(d/2.2));for(let i=1;i<=N;i++){const u=i/N;CB.fx.push({x:m[0]+(gx-m[0])*u,y:m[1]+(gy-m[1])*u,z:m[2]+(gz-m[2])*u,r:.035*s,gr:.1,col:[1,.86,.55],a:.8,life:.05+.05*u,max:.1,add:1});}bjSound(t===3?.9:.35);}
   for(let i=0;i<3;i++)CB.fx.push({x:gx+cbRnd(-.2,.2),y:gy+cbRnd(-.2,.2),z:gz+cbRnd(-.2,.2),r:.1,gr:1.1,col:[.72,.62,.5],a:.5,life:.45,max:.45,vy:.6});}
 /* ---- 襲われる ---- 生き物から見て、車両より近い外の人。js/wild.js の wldStep が使う */
