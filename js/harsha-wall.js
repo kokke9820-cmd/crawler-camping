@@ -1,6 +1,6 @@
 /* ハルシャの壁と門（作者の指示 2026-12-24「城壁と門も再度イラストを詳細にチェックして参照して」）
    絵から読み取った形：なめらかな黄土色の分厚い土の壁／太い控え壁の間に、角の丸い背の高い深いくぼみ（奥は青灰色の影）／くぼみの中の小さなくぼみ・くずれて積もった土／丸いふちと、ふちの短い縦の筋、区切りごとの小さな段／
-   ふちの下にぶら下がる黒い破れ／ひび割れて外へ傾いた巨大な1枚と、そこから砂へ垂れる索／門は壁より低く、丸い角の太い枠がせり出し、黒い格子の扉が上下2段。枠にびょう。塔や胸壁の歯はない
+   ふちの下にぶら下がる黒い破れ／ひび割れて外へ傾いた巨大な1枚と、そこから砂へ垂れる索／門は壁より低く、丸い角の太い枠がせり出し、黒い格子の扉が上下2段（いまは両わきへ開いている。js/harsha-gate.js）。枠にびょう。塔や胸壁の歯はない
    壁は前と同じ区切り（SEG：長さ・出っぱり・高さが違う）。外の面は下 34m・上 4m の、まっすぐな斜面
    T：harshaParts の道具。S(u,h,o)＝区切りの真ん中から横へ u m、高さ h、面から外へ o m の所 */
 const HWR={a:.93,w:62};// 崩れて傾いた1枚の向き（街の中心から）と、幅の半分
@@ -11,7 +11,7 @@ function* hshWallBuild(T){const{c,y,SEG,RE,WB,WT,gates,mul,P,gh,gapAt}=T,R=rng(2
   // 1つの区切り。L＝横の長さ、dr＝出っぱり、top＝上の高さ、bt＝[すそ, 上]の出っぱり
   const seg=function*(am,L,dr,top,bt,o){o=o||{};const r0=RE(am),A=u=>am+u/r0,ri=a=>RE(a)-8,ro=h=>dr+bt[0]+(bt[1]-bt[0])*(h-WB)/(top-WB),S=(u,h,k)=>at(A(u),RE(A(u))+ro(h)+(k||0),h),U0=(am*r0%512+512)%512+600,I=(u,h)=>at(A(u),RE(A(u))-300,h),tan=TAN[o.k%4],x0=-L/2,x1=L/2;
     const q=(a,b,h0,h1,k,col,ref)=>f([S(a,h0,k),S(b,h0,k),S(b,h1,k),S(a,h1,k)],col,ref||I((a+b)/2,(h0+h1)/2),7.6,[U0+a,U0+b,U0+b,U0+a]);
-    const wall=(a,b,h0,h1,n)=>{/* 横は14mごと、縦は n 段。少しずつ色を変え、下ほど砂の色に */if(b-a<.05||h1-h0<.05)return;const m=Math.max(1,Math.round((b-a)/14));n=n||Math.max(1,Math.round((h1-h0)/20));for(let i=0;i<m;i++)for(let j=0;j<n;j++){const t=(h0+(h1-h0)*(j+.5)/n-WB)/(top-WB);q(a+(b-a)*i/m,a+(b-a)*(i+1)/m,h0+(h1-h0)*j/n,h0+(h1-h0)*(j+1)/n,0,mul(mixc('#cfa873',tan,.35+t),rr(.97,1.03)));}};
+    const wall=(a,b,h0,h1,n)=>{/* 横は14mごと、縦は n 段。少しずつ色を変え、下ほど砂の色に */if(b-a<.05||h1-h0<.05)return;const m=Math.max(1,Math.round((b-a)/14));n=n||Math.max(1,Math.round((h1-h0)/20));for(let i=0;i<m;i++)for(let j=0;j<n;j++){const t=(h0+(h1-h0)*(j+.5)/n-WB)/(top-WB),ua=a+(b-a)*i/m,ub=a+(b-a)*(i+1)/m,ha=h0+(h1-h0)*j/n,hb=h0+(h1-h0)*(j+1)/n,cl=mul(mixc('#cfa873',tan,.35+t),rr(.97,1.03)),H=o.hole;if(!H||ub<=-H[0]||ua>=H[0]||hb<=H[1]||ha>=H[2]){q(ua,ub,ha,hb,0,cl);continue;}/* 開いた門の口：壁をくり抜く */if(ua<-H[0])q(ua,-H[0],ha,hb,0,cl);if(ub>H[0])q(H[0],ub,ha,hb,0,cl);const xa=Math.max(ua,-H[0]),xb=Math.min(ub,H[0]);if(ha<H[1])q(xa,xb,ha,H[1],0,cl);if(hb>H[2])q(xa,xb,H[2],hb,0,cl);}};
     // くぼみの割り付け
     const N=o.flat?0:Math.max(0,Math.round((L-8)/rr(38,47))),NC=[];if(N){const pt=L/N;for(let i=0;i<N;i++){const um=x0+pt*(i+.5)+rr(-2,2),w=clamp(pt*rr(.46,.7),13,33)/2,kd=['plain','plain','nest','slump','plain','broken','blank','nest'][Math.floor(R()*8)];if(kd==='blank'||um-w<x0+4||um+w>x1-4||nearR(A(um),HWR.w+w+4)&&!o.r)continue;NC.push({u:um,w,kd,b:WB+rr(4,9),t:top-(top-WB)*rr(.12,.2)});}}
     let u=x0;for(const n of NC){yield;const{w,b,t}=n,a0=n.u-w,a1=n.u+w,rc=Math.min(w*rr(.5,.95),12),sp=t-rc,sl=1.0;/* すそが少し広い */const H=[b,...[.33,.66].map(k=>b+(sp-b)*k),sp],jx=(g,h)=>n.u+g*w*(1+.1*(sp-h)/(sp-b));
@@ -76,7 +76,7 @@ function* hshWallBuild(T){const{c,y,SEG,RE,WB,WT,gates,mul,P,gh,gapAt}=T,R=rng(2
   }
   yield;for(let i=0;i<F.length;i+=9000)P.push(partOf(F.slice(i,i+9000)));const p=partOf(EM);p.em=1;p.glow=.8;P.push(p);return F.length;}
 // 門：壁より低い、丸い角の太い枠がせり出す。黒い格子の扉が上下2段（真ん中に太い横木）。前の石畳と番小屋
-function* hshGateBuild(T){const{c,g,RE,WB,WT,seg,f,e,bar,at,rr,pick,R,mul,mixc,HULL,RUST,IRON,TAN,gh}=T,rg=RE(g),k=1/rg,A=u=>g+u*k,PI=Math.PI,gb=Math.max(WB,gh(...(p=>[p[0],p[2]])(at(g,rg+60,0)))-1),b0=gb+2.6,X=(yield*seg(g,170,-2,WT+5,[16,8],{k:2,clr:(a,m)=>Math.abs(a)<52+m,flat:1})),G=(u,h,o)=>at(A(u),rg+16+(o||0),h),I=(u,h)=>G(u,h,-60);
+function* hshGateBuild(T){const{c,g,RE,WB,WT,seg,f,e,bar,at,rr,pick,R,mul,mixc,HULL,RUST,IRON,TAN,gh}=T,rg=RE(g),k=1/rg,A=u=>g+u*k,PI=Math.PI,gb=Math.max(WB,gh(...(p=>[p[0],p[2]])(at(g,rg+60,0)))-1),b0=gb+2.6,X=(yield*seg(g,170,-2,WT+5,[16,8],{k:2,clr:(a,m)=>Math.abs(a)<52+m,flat:1,hole:[25.4,b0,b0+74]})),G=(u,h,o)=>at(A(u),rg+16+(o||0),h),I=(u,h)=>G(u,h,-60);
   // 枠の形：内の口（半幅 wi・高さ hi）から外の輪郭（半幅 wo・高さ ho）まで、丸い角
   const RR=(w,h,r,n)=>{const o=[[-w,0]];for(let i=0;i<=n;i++){const a=i/n*PI/2;o.push([-w+r-Math.cos(a)*r,h-r+Math.sin(a)*r]);}for(let i=n;i>=0;i--){const a=i/n*PI/2;o.push([w-r+Math.cos(a)*r,h-r+Math.sin(a)*r]);}o.push([w,0]);return o;},n=7;
   // 断面：[半幅, 高さ, 角の丸み, 外へ]。土の壁の面から、ふくらんで、内の口へ巻きこむ
@@ -86,15 +86,7 @@ function* hshGateBuild(T){const{c,g,RE,WB,WT,seg,f,e,bar,at,rr,pick,R,mul,mixc,H
   for(const s of[-1,1])for(let h=5;h<76;h+=rr(4.4,6.4)){const l=s>0?1:rr(.3,.9);f([[29+8*(1-l),0],[40.6,0],[40.6,.35],[29+8*(1-l),.35]].map((p,i)=>G(s*p[0],b0+h+p[1],(i===0||i===3?16.3:13.7)+.15)),'#6f5145',I(0,h));}
   const bolt=(u,h,r,o)=>{const N=12,q=(a,rd,d)=>G(u+Math.cos(a)*rd,b0+h+Math.sin(a)*rd,o+d);for(let i=0;i<N;i++){const a=i/N*6.2832,b=(i+1)/N*6.2832;f([q(a,r,0),q(b,r,0),q(b,r*.86,.9),q(a,r*.86,.9)],'#7d6256',G(u,b0+h,o-1));f([q(a,r*.86,.9),q(b,r*.86,.9),q(b,r*.5,.9),q(a,r*.5,.9)],'#c0a08a',G(u,b0+h,o-1));}f(Array.from({length:N},(_,i)=>q(i/N*6.2832,r*.52,.95)),'#3a2e2a',G(u,b0+h,o-1));};
   for(const s of[-1,1]){bolt(s*34,76,3.2,16);bolt(s*35.4,64,2.1,15.6);bolt(s*35.4,9,2.4,15.6);bolt(s*35.4,38,1.5,15.6);}for(const u of[-14,0,14])bolt(u,83.5,1.5,15.6);
-  // 扉：いちばん奥は黒。上の段は細かい格子、下の段は縦の棒。間の太い横木
-  const DR=RR(25.4,74,9.6,6),inn=(u,h)=>{const r=9.6;if(Math.abs(u)>25.4||h>74||h<0)return false;const x=Math.abs(u)-(25.4-r),v=h-(74-r);return!(x>0&&v>0&&x*x+v*v>r*r);};f(DR.map(p=>G(p[0],b0+p[1],3)),'#17141a',I(0,30));
-  const vb=(u,h0,h1,w,o,col)=>{while(h1>h0+1&&!inn(u,h1))h1-=.6;f([[-w,h0],[w,h0],[w,h1],[-w,h1]].map(p=>G(u+p[0],b0+p[1],o)),col,I(u,30));f([[h0,o-1.4],[h1,o-1.4],[h1,o],[h0,o]].map(p=>G(u+w,b0+p[0],p[1])),mul(col,.6),G(u,b0+30,o-1));},hb=(h,w,o,col,L0)=>{let L=L0||25;while(L>4&&!inn(L,h+w))L-=.5;f([[-L,h-w],[L,h-w],[L,h+w],[-L,h+w]].map(p=>G(p[0],b0+p[1],o)),col,I(0,h));f([[-L,o-1.4],[L,o-1.4],[L,o],[-L,o]].map(p=>G(p[0],b0+h+w,p[1])),mul(col,1.25),G(0,b0+h-9,o));};
-  for(let u=-22.5,i=0;u<=22.6;u+=3.75,i++)vb(u,39,74,i%3?.42:.75,5.2,i%3?'#4a4246':'#5d5150');for(let h=44;h<72;h+=4.6)hb(h,.42,4.6,'#4a4246');
-  for(let u=-23.4,i=0;u<=23.5;u+=2.34,i++)vb(u,1.5,33,i%5?.5:.85,5.4,i%5?'#453c3d':'#64534c');for(const h of[7,20,31])hb(h,.8,6,'#5b4c47');
-  hb(36.4,2.8,8.4,'#a8948a');hb(36.4,1.9,8.9,'#8f7a70');for(let u=-22;u<=22;u+=4.4)bolt(u,36.4,.7,8.9);hb(1.2,1.2,7,'#6f5d52');
-  for(const u of[0])vb(u,1.5,33,1.1,6.4,'#6b5850');{/* 奥の灯りと、横木の上の見張りの通路 */for(const[u,h]of[[-15,25],[-9,51],[12,60],[17,14],[4,47]])e([[-.8,0],[.8,0],[.8,1.3],[-.8,1.3]].map(p=>G(u+p[0],b0+h+p[1],3.3)),'#ffb868',I(u,h));}
-  // 人の通る小さな扉（大きさの手がかり）、上のふちの灯り、枠の上の通路と小屋
-  {const u=-17;f([[-2.2,0],[2.2,0],[2.2,4.4],[-2.2,4.4]].map(p=>G(u+p[0],b0+p[1],7.2)),'#8f8876',I(u,2));f([[-.8,.1],[.8,.1],[.8,2.5],[-.8,2.5]].map(p=>G(u+p[0],b0+p[1],7.35)),'#2b2420',I(u,2));e([[-.7,3],[.7,3],[.7,3.5],[-.7,3.5]].map(p=>G(u+p[0],b0+p[1],7.4)),'#ffd48a',I(u,2));}
+  // 口の中は開いている：開いた扉・通路・昇降台は js/harsha-gate.js（作者の指示 2026-12-27）
   for(const s of[-1,1]){const u=s*29.6,h=52;bar(G(u,b0+h,15),G(u,b0+h+1.4,19),.4,'#4a443e');f([[-1,0],[1,0],[1,1.5],[-1,1.5]].map(p=>G(u+p[0],b0+h+.6+p[1],19.2)),'#4c443c',G(u,b0+h,16));e([[-.8,.2],[.8,.2],[.8,1.3],[-.8,1.3]].map(p=>G(u+p[0],b0+h+.6+p[1],19.35)),'#fff0c8',G(u,b0+h,16));}
   {const h=b0+95,W=30;for(let u=-W;u<W;u+=5){f([G(u,h,-3),G(u+5,h,-3),G(u+5,h,6),G(u,h,6)],mul('#7d6144',rr(.9,1.1)),G(u,h-9,2));f([G(u,h-.5,6),G(u+5,h-.5,6),G(u+5,h,6),G(u,h,6)],'#5a4630',G(u,h,0));bar(G(u,h-.3,5.4),G(u,h-5,-1),.35,'#4c443c');bar(G(u,h,5.8),G(u,h+1.3,5.8),.14,'#4a443e');}for(const q of[.7,1.3])bar(G(-W,h+q,5.8),G(W,h+q,5.8),.11,'#4a443e');const b=(u0,u1,h1,o,col)=>{const r=G((u0+u1)/2,h+1,-2);f([G(u0,h,o),G(u1,h,o),G(u1,h+h1,o),G(u0,h+h1,o)],col,r);for(const u of[u0,u1])f([G(u,h,-3),G(u,h,o),G(u,h+h1,o),G(u,h+h1,-3)],mul(col,.82),r);f([G(u0-.6,h+h1,-3),G(u1+.6,h+h1,-3),G(u1+.6,h+h1-.3,o+1),G(u0-.6,h+h1-.3,o+1)],'#7d4a33',r);for(let u=u0+.8;u<u1-1.4;u+=2.4)e([G(u,h+1.4,o+.1),G(u+1.4,h+1.4,o+.1),G(u+1.4,h+2.8,o+.1),G(u,h+2.8,o+.1)],'#ffcf86',r);};b(-12,-2,4.6,3,'#8693a0');b(8,15,3.8,3,'#c9b088');}
   // 枠の下のふくらんだ根石と、両わきのすその砂
