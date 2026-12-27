@@ -9,7 +9,7 @@ window.GAMEREADY=new Promise(r=>GAMELOAD.ok=r); // 遊べるようになった�
    ・TFONTUSE＝ふだん使う番号。アドレスに ?font=1 を付けて開くと、画面の札で見くらべて選べる（選んだ字はその端末が覚える）
    ・t＝題名、b＝板と札。左から順に、端末にある字を使う。字のファイルを足すときは file:'font/名前.woff2' と書く（t と b の先頭に自動で入る） */
 const TFONT=[
-  {n:'古い看板の字',file:'font/wdxl-title.woff2',t:'"Hiragino Sans","Noto Sans JP","Yu Gothic UI",sans-serif'}, // WDXL Lubrifont JP N（作者が選んだ 2026-12-25）。使う433字だけ。足りない字は後ろの字で出る
+  {n:'古い看板の字',file:'font/wdxl-title.woff2',t:'"Hiragino Sans","Noto Sans JP","Yu Gothic UI",sans-serif'}, // WDXL Lubrifont JP N（作者が選んだ 2026-12-25）。使う435字だけ。足りない字は後ろの字で出る
   {n:'太いゴシック',t:'"Hiragino Sans","Noto Sans JP","Yu Gothic UI",sans-serif'},
   {n:'明朝',t:'"Hiragino Mincho ProN","Yu Mincho Demibold","Yu Mincho","Noto Serif CJK JP",serif'},
   {n:'丸ゴシック',t:'"Hiragino Maru Gothic ProN","JK丸ゴシック Medium","BIZ UDPGothic",sans-serif'},
