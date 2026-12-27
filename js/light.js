@@ -36,7 +36,7 @@
     const moving=t-S.mv<160;LITEH.k=moving?Math.min(1,Math.max(LV[S.lv],1/DPR)):1;
     const sharp=!moving&&S.k!==LITEH.k; // 手を止めた直後の1回は、必ず元の細かさで描く
     const busy=mv||moving||sharp||GLdirty||t-S.in<600||camGoal||CAMHOLD||HELD.size||ptrs.size;
-    if(!busy&&now-S.dr<(timeScale?30:190))return true;
+    if(!busy&&now-S.dr<(timeScale&&!(makeOn()&&!dust.length)?30:190))return true;/* 制作画面は、部品も人も動かないので、さわっていない間は1秒に約5回でよい */
     S.dr=now;S.k=LITEH.k;return false;};
   {const _v=vehThumb;vehThumb=function(){LITEH.k=1;return _v.apply(this,arguments);};}// 車庫の小さな絵は、いつも元の細かさで撮る
   LITEH.S=S;}

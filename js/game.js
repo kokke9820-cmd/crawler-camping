@@ -1265,7 +1265,7 @@ function glFrame(sky){if(BAYH.on())sky=Object.assign({},sky,{light:BAYH.light(sk
   gl.bindVertexArray(null);cineEnd(sky);// 映画の風景の仕上げ（js/cine.js）
 }
 function renderCrewList(){const el=document.getElementById('crewList');if(!el)return;
-  el.innerHTML=crew.map(c=>`<div class="crew"><i style="background:${c.col}"></i>${c.name}<span>${c.job?JOBS[c.job].name:'休み'}・${LVNAME(crewLv(c))}・${c.label||'…'}</span></div>`).join('')+`<button style="margin-top:6px;width:100%" onclick="openCrewP(CITYUI.open?CITYUI.city:null)">👥 仕事を振り分ける</button>`;}
+  const h=crew.map(c=>`<div class="crew"><i style="background:${c.col}"></i>${c.name}<span>${c.job?JOBS[c.job].name:'休み'}・${LVNAME(crewLv(c))}・${c.label||'…'}</span></div>`).join('')+`<button style="margin-top:6px;width:100%" onclick="openCrewP(CITYUI.open?CITYUI.city:null)">👥 仕事を振り分ける</button>`;if(el._h!==h){el._h=h;el.innerHTML=h;}/* 変わったときだけ書き直す */}
 /* ================= UI ================= */
 function toastTop(){/* 運転中は、上のカードと警告の下に出す */const t=document.getElementById('toast'),h=DRIVE.on&&Math.max(...['hudTop','hudCards'].map(i=>{const r=document.getElementById(i).getBoundingClientRect();return r.height&&r.top<innerHeight*.4?r.bottom:0;}));t.style.top=h?Math.round(h+8)+'px':'';}
 function toast(m){const t=document.getElementById('toast');t.textContent=m;toastTop();t.style.opacity=1;clearTimeout(toast._t);toast._t=setTimeout(()=>t.style.opacity=0,TN.uiT*1000);}
@@ -2105,10 +2105,10 @@ pdApply();pdScan();afterLoad(()=>setInterval(pdScan,600));
   document.addEventListener('pointerdown',e=>{if(menu.style.display==='flex'&&!menu.contains(e.target)&&e.target!==bm)close();});})();
 /* ================= ループ ================= */
 // 乗組員が近づくと扉が開く
-function updateDoors(dt){const seen=new Set();
+function updateDoors(dt){const seen=new Set(),mk=makeOn();/* 制作画面では人を描かないので、扉も自動では開けない */
   for(const P of VS.dpan||[]){if(seen.has(P.key))continue;seen.add(P.key);const k=lvOfKey(P.key);let near=false;
     const ax=P.a[0],az=P.a[1],vx=P.b[0]-ax,vz=P.b[1]-az,vv=vx*vx+vz*vz||1;
-    for(const c of crew){if(Math.abs(c.wy-k*LH)>1.2)continue;const x=c.px-L/2,z=c.pz-W/2;const t=clamp(((x-ax)*vx+(z-az)*vz)/vv,0,1);if(Math.hypot(x-ax-vx*t,z-az-vz*t)<1.15){near=true;break;}}
+    if(!mk)for(const c of crew){if(Math.abs(c.wy-k*LH)>1.2)continue;const x=c.px-L/2,z=c.pz-W/2;const t=clamp(((x-ax)*vx+(z-az)*vz)/vv,0,1);if(Math.hypot(x-ax-vx*t,z-az-vz*t)<1.15){near=true;break;}}
     let o=DOPEN.get(P.key);if(!o){o={v:0,hold:false};DOPEN.set(P.key,o);}
     const tg=(near&&!P.manual)||o.hold?1:0;o.v=tg>o.v?Math.min(1,o.v+dt*2.2):Math.max(0,o.v-dt*1.6);}}
 let last=performance.now(),listT=0,lastMin=-1;

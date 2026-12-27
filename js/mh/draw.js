@@ -133,7 +133,7 @@ const LINE=[(`#version 300 es\nprecision highp float;in vec3 aP,aN,aT,aC;uniform
  const ask=(k,o,top)=>{if(Q.has(k)||BAD.has(k))return;let x=WS.slice().sort((a,b)=>a.n-b.n)[0];if(!x||x.n&&WS.length<NW){x={n:0,w:new Worker('js/mh/work.js?v='+VER)};WS.push(x);x.w.onmessage=e=>{if(!(e.data.H&&e.data.H.ne))x.n--;got(e.data);};x.w.onerror=e=>{console.warn('人を組む係が動きませんでした',e.message);O.fail=1;for(const y of WS)y.w.terminate();WS.length=0;Q.clear();for(const f of O.on2||[])f();};}Q.set(k,1);x.n++;clearTimeout(wt);x.w.postMessage({t:'make',k,o,top,nc:o.dr?1:0});};
  // 組めなかった人は、もう1度だけ組み直す。それでもだめな時だけ、前の人の姿で出す
  const bad=k=>{const n=(TRY.get(k)||0)+1;TRY.set(k,n);if(n>1)BAD.add(k);};
- const OLD=[];function got(m){if(!(m.H&&m.H.ne))Q.delete(m.k);clearTimeout(wt);wt=setTimeout(()=>{if(!Q.size){for(const x of WS)x.w.terminate();WS.length=0;}},90000);
+ const OLD=[];function got(m){if(!(m.H&&m.H.ne))Q.delete(m.k);clearTimeout(wt);wt=setTimeout(()=>{if(!Q.size){for(const x of WS)x.w.terminate();WS.length=0;}},5000);/* 用が済んだら早く返す（iPad の記憶のため。前は90秒） */
   if(m.t!=='man'){console.warn('人を組めませんでした',m.m);bad(m.k);return;}try{const G=load(m.k,m.H,m.b);G.lo=!m.H.lv0;if(PP[m.k])OLD.push(PP[m.k]);PP[m.k]=G;O.info.push({k:m.k.slice(0,12),hit:m.hit,tm:m.H.tm,tri:m.H.tri,mb:+(G.mb/1e6).toFixed(1)});if(O.info.length>40)O.info.shift();warm(G);}catch(e){console.warn('人の形を読めませんでした',e);bad(m.k);}for(const f of O.on2||[])f();}
  // 見た目の値が同じなら、同じ形を使う。髪型などの細かい違いは、乗組員ごとの番号で決める
  const FK=['skin','hair','hairStyle','top','topStyle','pants','hat','beard','eyes','boots','glove','acc','sex','ht','wt','face'];
@@ -145,7 +145,7 @@ const LINE=[(`#version 300 es\nprecision highp float;in vec3 aP,aN,aT,aC;uniform
   else if(!G&&(o.top||Object.keys(PP).length+[...Q.keys()].filter(q=>!PP[q]).length<MAXP))ask(k,{look:L,sd,ht:L.ht,lv0:!lt},!!o.top);
   const id=sd+(bt?'b':'');if(G&&!(G.left>0)){G.use=now;LAST.set(id,G);return G;}const g=LAST.get(id);if(g&&!g.dead){g.use=now;return g;}O.pend=!BAD.has(k)&&!(o.dr&&BAD.has(keyOf(L,sd,'d')));return null;}
  // しばらく映っていない人は片付ける
- let gcT=0;const gc=()=>{const t=performance.now();if(t-gcT<4000)return;gcT=t;for(const k in PP){const G=PP[k];if(t-G.use>(k[1]==='d'?15000:45000)&&!(G.left>0)){drop(G);delete PP[k];}}for(const[k,G]of LAST)if(G.dead)LAST.delete(k);/* 表情を足した形に替わった後の、前の形 */const L=new Set(LAST.values());for(let i=OLD.length;i--;)if(!L.has(OLD[i])){drop(OLD[i]);OLD.splice(i,1);}};
+ let gcT=0,mk0=false;const gc=()=>{const t=performance.now(),mk=makeOn();/* 制作画面（外側・室内）に入ったら、人を組む係をすぐ止めて記憶を返す。係は1人で数百MB使い、iPad で外側を開いて少しすると落ちる原因になりえた（2026-12-27）。頼み直しは、次に人を描く時に自分でかかる */if(mk&&!mk0){for(const x of WS)x.w.terminate();WS.length=0;Q.clear();clearTimeout(wt);}mk0=mk;if(t-gcT<4000)return;gcT=t;for(const k in PP){const G=PP[k];if(t-G.use>(mk||k[1]==='d'?15000:45000)&&!(G.left>0)){drop(G);delete PP[k];}}for(const[k,G]of LAST)if(G.dead)LAST.delete(k);/* 表情を足した形に替わった後の、前の形 */const L=new Set(LAST.values());for(let i=OLD.length;i--;)if(!L.has(OLD[i])){drop(OLD[i]);OLD.splice(i,1);}};
  const suited=cr=>!!suOn(cr);/* 着ているかは js/suit.js が決める */
  // 組み終わるまでは描かない（名前や吹き出しの場所だけ決めておく）
  const hide=cr=>{const[x,z]=g2w(cr.px,cr.pz);cr._head=[x,FY+cr.wy+cr.py+(cr.pose==='sleep'?.5:cr.pose==='sit'?1.05:1.7),z];O.hid=(O.hid||0)+1;};
