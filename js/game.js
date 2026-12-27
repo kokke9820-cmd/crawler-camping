@@ -353,7 +353,7 @@ function lifeTick(h){if(h<=0||!crew.length)return;{const f=farmUse()*h/24;if(f>0
   LIFE.t+=h;if(LIFE.t>2){LIFE.t=0;crewSave();saveInv();}}
 function quitters(){return crew.filter(c=>c.mood<=0.5&&!c.hero);}
 function hireCands(city){const day=Math.floor(gameMin/1440);const R=rng((city.name.length*131+day*7919)%2147483646+1);
-  const pref={'ハルシャ':['driver','look','cook'],'ドレン交易所':['acct','crane','scout'],'塩湖のケル':['farm','cook','doc'],'鉄塔市ヴァラ':['mech','miner','crane'],'南の検問所':['gunner','look','driver'],'チャルカム':['cook','farm','doc'],'ガルナ':['acct','scout','crane'],'タリアリ':['farm','mech','look'],'クラーゾ':['miner','crane','mech'],'ルーメ':['scout','miner','gunner'],'ルディナ':['farm','cook','doc'],'サッリ':['mech','gunner','look']}[city.name]||JOBK;
+  const pref={'ハルシャ':['driver','look','cook'],'ドレン交易所':['acct','crane','scout'],'塩湖のケル':['farm','cook','doc'],'鉄塔市ヴァラ':['mech','miner','crane'],'南の検問所':['gunner','look','driver'],'チャルカム':['cook','farm','doc'],'ガルナ':['acct','scout','crane'],'タリアリ':['farm','mech','look'],'クラーゾ':['miner','crane','mech'],'ルーメ':['scout','miner','gunner'],'ルディナ':['farm','cook','doc'],'サッリ':['mech','gunner','look'],'ドゥルガル':['gunner','look','driver']}[city.name]||JOBK;
   const out=[];for(let q=0;q<4;q++){const best=R()<0.7?pref[(R()*pref.length)|0]:JOBK[(R()*JOBK.length)|0];const nm=NAMES[(R()*NAMES.length)|0];
     if(crew.some(c=>c.name===nm)||out.some(o=>o.name===nm))continue;const rare=['doc','acct','scout'].includes(best);out.push({name:nm,best,pay:Math.round(PX.hire.min+R()*PX.hire.add+(rare?PX.hire.rare:0)),key:day+':'+q,town:{'ハルシャ':1,'鉄塔市ヴァラ':2}[city.name]||0});}return out;}
 function hireCrew(c){const used=new Set(crew.map(x=>x.col));const col=CREWCOL.find(x=>!used.has(x))||CREWCOL[crew.length%CREWCOL.length];
@@ -1347,7 +1347,7 @@ addEventListener('keydown',e=>{
   if(DRIVE.on)id=find(true,n)||(n.startsWith('Shift+')&&(KEYACTS.find(a=>a[4]&&KEYMAP[a[0]]===n.slice(6))||[])[0])||null;if(!id)id=find(false,n); // 運転中は Shift を押したままでも走れる
   if(!id&&n==='Ctrl+Shift+z')id='redo';if(!id&&n==='Backspace'&&KEYMAP.del==='Delete')id='del';
   if(!id)return;e.preventDefault();const A=KEYACTS.find(a=>a[0]===id);
-  if(A[4]){if(id==='panF'&&DRIVE.on&&!e.repeat)crawlTap(e);HELD.add(id);return;}if(e.repeat&&!['lvUp','lvDown','angL','angR','undo','redo'].includes(id))return;keyAction(id);});
+  if(A[4]){HELD.add(id);return;}if(e.repeat&&!['lvUp','lvDown','angL','angR','undo','redo'].includes(id))return;keyAction(id);});
 addEventListener('keyup',e=>{const n=keyName(e);const base=n&&n.replace(/^(Ctrl\+|Alt\+|Shift\+)+/,'');for(const a of KEYACTS)if(a[4]&&KEYMAP[a[0]]&&KEYMAP[a[0]].replace(/^(Ctrl\+|Alt\+|Shift\+)+/,'')===base)HELD.delete(a[0]);});
 addEventListener('blur',()=>HELD.clear());
 // キー設定の画面
@@ -1417,9 +1417,9 @@ function driveInput(){let t=0,s=0;if(CITYUI.open)return[0,0];const k=x=>DPAD.has
 const DRIVE_TEST=2.2; // 試験用：移動を速めにする倍率
 function driveUpdate(dt){if(!DRIVE.on)return;siteTick(dt*GAMESPEED()/60,timeScale?dt:0);const tot=dt*(typeof timeScale!=='undefined'?timeScale:1);const n=Math.max(1,Math.ceil(tot/0.05),Math.min(40,Math.ceil(Math.abs(VEH.v||0)*tot/4)));/* 速いときは細かく分けて、岩をすり抜けないようにする */for(let q=0;q<n;q++)driveStep(tot/n,q===n-1);}
 let mvBurn=()=>{}; // 走った分の燃料。中身は js/drive.js が入れる
-let CRAWL=false; // 徐行（アクセルを2回押すと入る・もう一度で戻る。作者の指示 2026-12-25）
-const CRAWLV=10;let crawlT=0;
-function crawlTap(e){const n=e.timeStamp;if(n-crawlT<350){crawlT=0;CRAWL=!CRAWL;toast(CRAWL?`徐行：時速${CRAWLV}kmまで`:'徐行をやめました');}else crawlT=n;}
+// 最高速度を抑える割合（0.1〜1。1＝制限なし。スライドは js/speed-limit.js。作者の指示 2026-12-28）。割合は、固い平らな地面で今の車両が出せる速さに掛ける。前も後ろも横も同じ上限
+let SPL=(()=>{try{const v=+localStorage.getItem('crawlerSpLim');return v>=.1&&v<=1?v:1;}catch(e){return 1;}})();
+const SPLMIN=3,spTop=()=>VEH._mv&&VEH._mv.top?VEH._mv.top*TN.drvV:90/* 走り出す前の1コマだけ */,spCap=()=>SPL<1?Math.max(SPLMIN,spTop()*SPL):1e9; // どれも時速km。遅すぎて「動けない」と間違えないよう、時速3kmは残す
 let wdSpray=()=>false; // 水の中のしぶき（js/kel-wade.js）
 function driveStep(dt,last){const h0=VEH.h,[t0,s0]=driveInput();if(FA.on){faStep(dt);if(!FA.on)FA.ax=null;return driveEnd(dt,last,SURF[surfAt(VEH.x,VEH.z)]);}/* 宙にいる間（js/crash.js） */let t=t0,s=s0,q0=lwInput();DEP.busy=false;if((t0||s0||q0)&&(DEP.v>0.02||DEP.dig||DEP.arms)){for(const G of Object.values(DEP.g))G.on=false;if(DEP.dig||DEP.arms){DEP.dig=false;DEP.arms=false;funcRender();}if(DEP.v>0.02){t=0;s=0;q0=0;DEP.busy=true;}}
   const st=SURF[surfAt(VEH.x,VEH.z)];const [fx,fz]=fwdW();
@@ -1427,7 +1427,7 @@ function driveStep(dt,last){const h0=VEH.h,[t0,s0]=driveInput();if(FA.on){faStep
   if(last||VEH._rg==null)VEH._rg=mvRough(VEH.x,VEH.z);const mv=mvDrive(t,grade,VEH._rg,surfAt(VEH.x,VEH.z)),vmax=mv.vmax*TN.drvV;mvBurn(Math.abs(VEH.v)*dt,VEH.v,VEH._mv.d,VEH._rg,surfAt(VEH.x,VEH.z)); // 走りの仕組み（js/drive.js）
   if(VEH.tip){t=0;s=0;}
   const br=HELD.has('brake')&&!CITYUI.open;if(br)t=0;if(br||VEH.tip||DEP.busy)VEH.rb=VEH.rf=0;else[t,s]=mvBackInput(dt,t,s); // ブレーキ（スペース）
-  const lk=mvLock(dt,s),tgt=VEH.rb>0?-VEH.rbD*13*MVW:t>=0?t*Math.min(mvScrub(vmax,lk),CRAWL?CRAWLV*MVW:1e9):t*Math.min(vmax*0.45,CRAWL?CRAWLV*MVW:1e9);{const spdUp=Math.abs(tgt)>Math.abs(VEH.v)&&tgt*VEH.v>=0,a=(spdUp?mv.acc*TN.drvA:mv.dec*TN.drvB*(br?TN.drvK:1))*dt;VEH.v+=clamp(tgt-VEH.v,-a,a);}
+  const lk=mvLock(dt,s),tgt=VEH.rb>0?-VEH.rbD*13*MVW:t>=0?t*Math.min(mvScrub(vmax,lk),spCap()*MVW):t*Math.min(vmax*0.45,spCap()*MVW);{const spdUp=Math.abs(tgt)>Math.abs(VEH.v)&&tgt*VEH.v>=0,a=(spdUp?mv.acc*TN.drvA:mv.dec*TN.drvB*(br?TN.drvK:1))*(!br&&!spdUp&&SPL<1&&tgt*VEH.v>0?Math.min(1,(8+(Math.abs(VEH.v)-Math.abs(tgt))/MVW*1.2)*MVW/mv.dec):1)*dt;/* 走りながら上限を下げたときは、急ブレーキにしない */VEH.v+=clamp(tgt-VEH.v,-a,a);}
   {const om=!mv.piv&&performance.now()-(VEH.jam||0)<900?Math.max(.22,mv.yaw(lk)):mv.yaw(lk);/* 曲がる速さ（js/drive.js の M.yaw） */const w=s*om*TN.drvT*(VEH.v<-0.2||(t<0&&VEH.v<=0.2)?-1:1),a=Math.max(.35,om)*TN.drvT*3.6*dt;VEH.om=(VEH.om||0)+clamp(w-(VEH.om||0),-a,a);if(VEH.tip)VEH.om=0;}const nh=VEH.h+VEH.om*dt; // 曲がり始めと終わりはなめらかに
   const nx=VEH.x+fx*VEH.v*dt,nz=VEH.z+fz*VEH.v*dt;
   const mdir=Math.abs(VEH.v)>0.05?Math.sign(VEH.v):Math.sign(t),gy=groundH(VEH.x,VEH.z);MVU=mvU();const mb=VEH.tip?null:mobBlock(nx,nz,mdir);
@@ -1533,13 +1533,13 @@ const FANG={W:248,H:260,X:124,Y:140,R:134,r0:47,HB:36,RB:116,A:62*Math.PI/180,B:
     if(m==='side')return o([dx<0?'sl':'sr'],{ta:0});
     if(m==='back'){const v=clamp((Math.PI-b)*(a<0?-1:1)/B,-1,1)*w;return o(['d'],{s:ease(v),ta:v*B});}
     const v=clamp(a/A,-1,1)*w;return o(['u'],{s:ease(v),ta:v*A});};
-  hit.addEventListener('pointerdown',e=>{if(e.button)return;e.preventDefault();e.stopPropagation();try{hit.setPointerCapture(e.pointerId);}catch(x){}const v=at(e);touch.set(e.pointerId,v);if(v.m==='go')crawlTap(e);upd();});
+  hit.addEventListener('pointerdown',e=>{if(e.button)return;e.preventDefault();e.stopPropagation();try{hit.setPointerCapture(e.pointerId);}catch(x){}const v=at(e);touch.set(e.pointerId,v);upd();});
   hit.addEventListener('pointermove',e=>{const t=touch.get(e.pointerId);if(!t)return;touch.set(e.pointerId,at(e,t));upd();});
   const end=e=>{if(touch.delete(e.pointerId))upd();};for(const n of['pointerup','pointercancel'])addEventListener(n,end,true);hit.addEventListener('lostpointercapture',end);
   pad.addEventListener('contextmenu',e=>e.preventDefault());
   const AK={ArrowUp:'u',ArrowDown:'d',ArrowLeft:'l',ArrowRight:'r'},ak=e=>AK[e.key]||AK[e.code];
   const HK={u:'arU',d:'arD',l:'arL',r:'arR'},busy=()=>document.body.classList.contains('titling')||CITYUI.open||[...document.querySelectorAll('.modal,#help')].some(m=>!m.querySelector(':scope>.pfold')&&(m.offsetParent!==null||getComputedStyle(m).display!=='none'));
-  addEventListener('keydown',e=>{const k=ak(e);if(!k||keyBinding||e.ctrlKey||e.altKey||e.metaKey||typing())return;if(!DRIVE.on&&busy())return;e.preventDefault();if(DRIVE.on){if(k==='u'&&!e.repeat&&!keys.has(k))crawlTap(e);keys.add(k);upd();}else HELD.add(HK[k]);},true);
+  addEventListener('keydown',e=>{const k=ak(e);if(!k||keyBinding||e.ctrlKey||e.altKey||e.metaKey||typing())return;if(!DRIVE.on&&busy())return;e.preventDefault();if(DRIVE.on){keys.add(k);upd();}else HELD.add(HK[k]);},true);
   addEventListener('keyup',e=>{const k=ak(e);if(!k)return;HELD.delete(HK[k]);if(keys.delete(k))upd();},true);
   addEventListener('blur',()=>{keys.clear();touch.clear();upd();});
   // 運転中に押したボタンが、次のスペースや Enter でもう一度押されないようにする
@@ -1649,7 +1649,8 @@ const CITYDESC={'ハルシャ':'墜落した巨大な宇宙船の残骸に根付
   'チャルカム':'大きな湖のまわりに栄えたオアシス都市。人が集まり商売が盛んだが、陰謀と策謀の街でもある','ガルナ':'古代の兵器にえぐられた山脈の中腹に、こびりつくように暮らす人々の交易所。山脈を敬う信仰の土地',
   'タリアリ':'風の強い高台にある、見張りと通信の村。荒野の様子がここに集まる','クラーゾ':'大きな古い坑道が崩れてできた崖の町。採掘の熱で、古い住人と新しい住人の揉め事が絶えない','ルーメ':'中心の領域を見張り続ける厳格な街。クレーターの影に地下施設を築き、古代の遺物や珍しい資源を扱う',
   'ルディナ':'高い土の壁と水路に囲まれた、荒野の穀倉。円い畑の真ん中に立つ段の塚を、町の人は代々守っている',
-  'サッリ':'川からも湖からも遠い、山のふもとの壁の街。古い塔が吸い上げる地下の水を守り、よそ者には口が重い'};
+  'サッリ':'川からも湖からも遠い、山のふもとの壁の街。古い塔が吸い上げる地下の水を守り、よそ者には口が重い',
+  'ドゥルガル':'段になった古い塔を、石の盛り土と深い溝で囲んだ街。重装の二脚車両が周辺を見回り、ギルドの荷と人の安全を守っている'};
 const CITYTALK={'ハルシャ':'「クレーターの真ん中へ近づくほど珍しい物が眠ってるって話だ。クレーターの紫の光を見たら、レアメタルだと思え」',
   'ドレン交易所':'「うちは何でも買うよ。値は少し渋いがね。掘った鉄や銅なら、大きな炉のあるヴァラへ持っていきな。鉱山のクラーゾじゃ捨て値だ」',
   '塩湖のケル':'「わしらの先祖は、船に乗らずにここへ残った。……水と塩なら分けてやれる。代わりに、動く電子部品を頼むよ。炉がないから、鉄や銅は安くしか買えん」',
@@ -1659,15 +1660,17 @@ const CITYTALK={'ハルシャ':'「クレーターの真ん中へ近づくほど
   'タリアリ':'「ここからなら荒野がよく見える。……どこで何が動いてるか、調べてくれる人を探してるんだ」','クラーゾ':'「最近、いちばん下で磁石が狂うんだ。……妙な連中も増えた。水と食べ物は外から運んでもらうしかない」',
   'ルーメ':'「ここでは指導者の決まりがすべてだ。……中心の霧を見張るのが、わしらの務めさ」',
   'ルディナ':'「麦も野菜も、川の水のおかげでよく実る。よその街まで運んでくれる人は、いつでも足りないよ。農具と機械の部品は高く買おう」',
-  'サッリ':'「……水が欲しいなら売る。値切るなよ。食べ物と燃料を運んで来るなら、門は開けてやる。だが、信用したわけじゃない」'};
+  'サッリ':'「……水が欲しいなら売る。値切るなよ。食べ物と燃料を運んで来るなら、門は開けてやる。だが、信用したわけじゃない」',
+  'ドゥルガル':'「街道の見回りは、うちの二脚の仕事だ。止めないためには、部品も建材も食い物も要る。物資を運んでくれるなら、いつでも歓迎する」'};
 // 町の秘密：信用が上がると、話してくれることが変わる。[要る信用, 話]（作者の決定 2026-12-26「１と３を採用」：ルディナの塚に眠る種）。種をどうするかの話の続きは、まだ決めていない
 const CITYDEEP={'ルディナ':[[20,'「円い畑の真ん中の塚か。あれは町より古い。種まきの前になると、長老だけが中へ入るんだ。……何をしているのかは、よその人には言えないよ」'],
   [50,'「あんたになら話してもいい。塚の下には、昔の人が残した種が眠っている。白い塔の都市が、まだ生きていたころの種だ。……この荒野にまける日が来るまで、わしらが守る」']],
-  'サッリ':[[20,'「あんたの荷は、数も中身も合っている。……そういう運び屋は、めったに来ない。奥の鍛冶場のスーツを、1着だけ見せてやる」'],[50,'「水の番の者も、あんたの車両の音は覚えたそうだ。門で長く待たせることは、もうない。鍛冶場も、あんたには上等のスーツを売ると言っている」'],[80,'「あんたは、もうこの街の者だ。いちばん奥の炉で鍛えたスーツも、あんたになら渡せる」']]};
+  'サッリ':[[20,'「あんたの荷は、数も中身も合っている。……そういう運び屋は、めったに来ない。奥の鍛冶場のスーツを、1着だけ見せてやる」'],[50,'「水の番の者も、あんたの車両の音は覚えたそうだ。門で長く待たせることは、もうない。鍛冶場も、あんたには上等のスーツを売ると言っている」'],[80,'「あんたは、もうこの街の者だ。いちばん奥の炉で鍛えたスーツも、あんたになら渡せる」']],
+  'ドゥルガル':[[15,'「あんたの荷は、見回りの者にも評判がいい。もう少し続けてくれたら、こちらも力を貸せる」'],[30,'「あんたの荷なら、守る値打ちがある。大事な荷を運ぶときは言ってくれ。二脚を1台、護送に付けよう」']]};
 const cityTalk=n=>{let t=CITYTALK[n]||'';for(const[v,x]of CITYDEEP[n]||[])if(repOf(n)>=v)t=x;return t;};
 /* ---- 一枚絵（都市ごとに手続きで描く） ---- */
 // 作者のイラストの題材と色を元に描き起こした絵（img/city。昼の絵と、夜に重ねる灯りの絵。道具は voxel-tools/city_art/paint9.js）。[ファイル名, 上に足した広さ, 見せたい所の横の位置0〜1, 夜の暗さ]
-const CARTK={'ハルシャ':['harsha',300,0.46],'鉄塔市ヴァラ':['vala',300,0.55],'ガルナ':['garna',300,0.5],'チャルカム':['chalkam',300,0.4],'クラーゾ':['klazo',300,0.5],'タリアリ':['tariari',300,0.52],'ドレン交易所':['dren',300,0.5],'ルーメ':['lume',300,0.5,0.7],'塩湖のケル':['kel',300,0.42],'南の検問所':['kenmon',300,0.55],'ルディナ':['olma',300,0.5],'サッリ':['sari',300,0.5]},CART={};
+const CARTK={'ハルシャ':['harsha',300,0.46],'鉄塔市ヴァラ':['vala',300,0.55],'ガルナ':['garna',300,0.5],'チャルカム':['chalkam',300,0.4],'クラーゾ':['klazo',300,0.5],'タリアリ':['tariari',300,0.52],'ドレン交易所':['dren',300,0.5],'ルーメ':['lume',300,0.5,0.7],'塩湖のケル':['kel',300,0.42],'南の検問所':['kenmon',300,0.55],'ルディナ':['olma',300,0.5],'サッリ':['sari',300,0.5],'ドゥルガル':['dan',300,0.5]},CART={};
 function cartLoad(name){const k=CARTK[name];if(!k)return null;let o=CART[name];if(o)return o;o=CART[name]={k,n:0,bad:false};const one=s=>{const im=new Image();im.onload=()=>{if(++o.n===2&&CITYUI.open&&CITYUI.city.name===name)paintCity();};im.onerror=()=>{o.bad=true;if(CITYUI.open&&CITYUI.city.name===name)paintCity();};im.src='img/city/'+k[0]+s+'.webp';return im;};o.a=one('');o.l=one('_n');return o;}
 function paintCity(){const c=CITYUI.city,o=cartLoad(c.name);if(!o||o.bad)return paintCityOld();const cv=document.getElementById('citycv'),pr=Math.min(2,devicePixelRatio||1),w=cv.clientWidth,h=cv.clientHeight,g=cv.getContext('2d');cv.width=w*pr;cv.height=h*pr;g.scale(pr,pr);
   if(o.n<2){g.fillStyle='#1c1815';g.fillRect(0,0,w,h);return;}
@@ -1872,7 +1875,7 @@ function rumorFor(city){const day=Math.floor(dayNow());const k=city.name+':'+day
   const cand=MAP.sites.filter(s=>s.kind!=='wreck'&&!(SITEST[s.id]&&SITEST[s.id].f)&&Math.hypot(s.x-city.x,s.z-city.z)<9000);let t;
   if(cand.length&&R()<0.85){const s=cand[(R()*cand.length)|0],d=Math.hypot(s.x-city.x,s.z-city.z);const what=s.kind==='ruin'?(s.sub==='ship'?'巨大な船の残骸':'白い塔の廃墟'):s.kind==='crater'?{rare:'紫に光るクレーター',rad:'青白く光るクレーター',alloy:'金属の光るクレーター',iron:'黒い隕石のクレーター'}[s.res]:s.kind==='vein'?RES[s.res].name+'の筋の入った岩山':s.kind==='basin'?'黒い油の湧く盆地':'水の湧く低地';
     t={site:s.id,text:`「ここから${DIRN(s.x-city.x,s.z-city.z)}へ${Math.round(d/100)/10}kmほど行った辺りで、${what}を見たって話だ」`};}
-  else t={text:['「最近、夜に南の空で何かが光ったらしい」','「ヴァラの鉄の値が下がってる。売るなら他の街だな」','「ケルの連中は金属に目がない」','「検問所の兵隊は放射性物質に厳しいぞ」','「荒野の真ん中ほど、珍しい物が眠ってるそうだ」','「ルディナの塚には、畑より古い物が眠ってるって噂だ」','「西の山のふもとのサッリは、水を売ってくれる。ただし、よそ者はなかなか信用されないぞ」'][(R()*7)|0]};
+  else t={text:['「最近、夜に南の空で何かが光ったらしい」','「ヴァラの鉄の値が下がってる。売るなら他の街だな」','「ケルの連中は金属に目がない」','「検問所の兵隊は放射性物質に厳しいぞ」','「荒野の真ん中ほど、珍しい物が眠ってるそうだ」','「ルディナの塚には、畑より古い物が眠ってるって噂だ」','「西の山のふもとのサッリは、水を売ってくれる。ただし、よそ者はなかなか信用されないぞ」','「ドゥルガルの二脚が見回っている街道は、危ない生き物が寄りつかないらしい」'][(R()*8)|0]};
   // サッリの強いスーツは、買えるようになるまで画面に出さず、噂だけで匂わせる（作者の指示 2026-12-27）。サッリでは半分、ほかの街では5日に1日ほど
   {const S=PX.suitShop,H=rng((day*6151+(city.x|0)+77)%2147483646+1),me=city.name===S.town;H();if(repOf(S.town)<Math.max(...Object.values(S.rep))&&H()<(me?.5:.2)){const L=me?['「鍛冶場の音？……気のせいだろう。よそ者に見せる物は無いよ」','「あの鍛冶場に通されるのは、長いあいだ荷を運び続けた者だけさ」','「水の番が着ている鎧か。……聞かないでくれ。よその者に話すと叱られる」']:['「サッリの鍛冶場には、よその街に無いスーツがあるらしい。よそ者には、無いと言い張るそうだがな」','「見たこともないスーツを着た奴とすれ違った。どこで買ったか聞いたら、サッリの方を見て笑うだけだった」','「サッリの連中は、荷を運び続けた相手にだけ、奥の鍛冶場を見せるんだとさ」'];t={text:L[(H()*L.length)|0]};}}
   JOBST.rum[k]=t;return t;}

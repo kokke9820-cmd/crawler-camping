@@ -62,7 +62,7 @@ function lwBlock(nx,nz,dz){const ex=-Math.sin(VEH.h)*dz,ez=Math.cos(VEH.h)*dz,ux
 function lwStrafe(dt,q){if(!q&&!VEH.vs){VEH.vs=0;return;}if(VEH.tip||!lwCan()){VEH.vs=0;return;}
   const M=mvState(),s=mvSurf(surfAt(VEH.x,VEH.z)),dir=Math.sign(VEH.vs||q),zx=-Math.sin(VEH.h)*FRONT,zz=Math.cos(VEH.h)*FRONT; // 右の向き
   const hw=Math.max(W/2,2),d=Math.atan((groundH(VEH.x+zx*hw,VEH.z+zz*hw)-groundH(VEH.x-zx*hw,VEH.z-zz*hw))/(2*hw)*dir)*180/Math.PI;
-  const f=M.v(1),base=vehSpeed(M.load)*(0.7+0.25*Math.min(1.4,jobE('driver'))),k=f>0?base/f:0,top=Math.max(.5,f*k*MVW)*LWS,vmax=M.v(s.c,d,VEH._rg||0,s.k)*k*MVW*TN.drvV*LWS,tg=q*vmax,acc=top/M.acc*TN.drvA,a=(Math.abs(tg)>Math.abs(VEH.vs||0)&&tg*(VEH.vs||0)>=0?acc:acc/M.G.stop)*dt;
+  const f=M.v(1),base=vehSpeed(M.load)*(0.7+0.25*Math.min(1.4,jobE('driver'))),k=f>0?base/f:0,top=Math.max(.5,f*k*MVW)*LWS,vmax=M.v(s.c,d,VEH._rg||0,s.k)*k*MVW*TN.drvV*LWS,tg=q*Math.min(vmax,spCap()*MVW),acc=top/M.acc*TN.drvA,a=(Math.abs(tg)>Math.abs(VEH.vs||0)&&tg*(VEH.vs||0)>=0?acc:acc/M.G.stop)*dt;
   VEH.vs=(VEH.vs||0)+clamp(tg-(VEH.vs||0),-a,a);if(Math.abs(VEH.vs)<1e-4&&!q){VEH.vs=0;return;}
   const nx=VEH.x+zx*VEH.vs*dt,nz=VEH.z+zz*VEH.vs*dt,dz=Math.sign(VEH.vs)*FRONT,mb=lwBlock(nx,nz,dz),hit=mb?null:hitRock(nx,nz,VEH.h);
   if(mb){mobStuck(mb,0,1);VEH.vs=0;return;}

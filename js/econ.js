@@ -18,7 +18,8 @@ const EC_TOWN={
   'タリアリ':'炉のない見張りの村。金属は安い',
   'クラーゾ':'鉱山の町。金属は余っていて捨て値',
   'ルディナ':'荒野の穀倉。保存食と作物が安く、電子部品とインゴットを高く買う。炉がないので、鉱石は安い',
-  'サッリ':'地下の水を守る壁の街。水を売り、食べ物と燃料を高く買う。よそ者をなかなか信用しない'};
+  'サッリ':'地下の水を守る壁の街。水を売り、食べ物と燃料を高く買う。よそ者をなかなか信用しない',
+  'ドゥルガル':'周辺の警戒とギルドの安全管理を受け持つ街。部品・建材・燃料などの物資を高く買う'};
 let ECO=null;
 /* ---- 水と食料（作者の指示 2026-12-24「水は非常に貴重で、各都市には独自の水源がある。湖や塩湖の周囲は手に入りやすく、山際や広い平原では、いつでも水不足が起きやすい」） ----
    街ごと：[水源の名前, 水不足の起きやすさ（8日の区切りごと）, 1日に売ってくれる飲料水(×20L)]。値段の倍率は js/price.js。1人が1日に飲む量は game.js の DRINK_DAY */
@@ -34,7 +35,8 @@ const EC_WATER={
   'ガルナ':['山はだのわずかな湧き水',.45,5],
   'クラーゾ':['坑道のにごった湧き水',.45,6],
   'ルディナ':['川から引いた水路',.06,30],
-  'サッリ':['中央の塔が吸い上げる地下の水',.2,20]};
+  'サッリ':['中央の塔が吸い上げる地下の水',.2,20],
+  'ドゥルガル':['溝の外から引いた水',.25,12]};
 const DRY=PX.dry;
 // いま水不足なら、終わるまでの日数（0＝足りている）。街ごとに区切りの日をずらす
 const ecDry=city=>{const w=EC_WATER[city];if(!w)return 0;const n=PX.towns.indexOf(city),t=dayNow()+n*1.7,b=Math.floor(t/DRY.len);return rng((b*7369+n*3571+97)%2147483646+1)()<w[1]?(b+1)*DRY.len-t:0;};
@@ -191,11 +193,14 @@ bpCost=function(data){try{const o=JSON.parse(data),C=o.CFG||{},k=C.legs&&C.legs.
 /* ---- 掲示板の仕事 ---- */
 /* 街ごとの荷物：穀倉のルディナからは、食べ物を運ぶ仕事が多く出る（作者の決定 2026-12-26「荒野の穀倉」） */
 const CARGOC={'ルディナ':{big:['小麦','乾燥豆','種もみ','飼い葉'],small:['小麦粉','干し野菜','漬物のつぼ','薬草'],liquid:['植物油','酢','浄水']},
-  'サッリ':{big:['水の樽','石のかめ'],small:['水の小びん','ろ過の砂','封をした手紙'],liquid:['地下の水','飲み水','飲み水']}};
+  'サッリ':{big:['水の樽','石のかめ'],small:['水の小びん','ろ過の砂','封をした手紙'],liquid:['地下の水','飲み水','飲み水']},
+  'ドゥルガル':{big:['交換用の装甲板','警備の機材','詰め所の建材'],small:['弾薬の箱','修理の部品','薬の箱'],liquid:['燃料','潤滑油','飲み水']}};
 /* サッリへ届ける荷物は、食べ物と燃料（作者の指示 2026-12-27「食品や燃料を配達する依頼が多く」）。CARGOT＝届け先ごとの荷物、JOBP＝仕事の種類の割合［運送・人・納品（それぞれ、ここまで）・大きな荷物・小口の荷物（ここまで。残りは液体）］ */
-const CARGOT={'サッリ':{big:['保存食の箱','小麦','乾燥豆'],small:['保存食','干し肉','干し野菜'],liquid:['燃料','燃料','重油']}};
-const JOBP={'ルディナ':[.56,.68,.83,.36,.78],'サッリ':[.2,.25,.95,.25,.5]};
-const SUPPLYC={'ルディナ':['elec','elec','iron','copper','coal','spare','mat'],'サッリ':['veg','jerky','dish','meat','heavy','heavy','coal','coal']/* 燃料と保存食は頼まない：頼んでいる物は街で買えなくなり、水から遠いこの街で動けなくなるため。燃料と保存食は、ほかの街からの運送で届ける */}; // 納品も、農具と機械に使う物を頼む
+const CARGOT={'サッリ':{big:['保存食の箱','小麦','乾燥豆'],small:['保存食','干し肉','干し野菜'],liquid:['燃料','燃料','重油']},
+  /* ドゥルガルへも、警備に使う物資の運送が出る（作者の指示 2026-12-28「依頼は物資が主」） */
+  'ドゥルガル':{big:['装甲板','建材','保存食の箱'],small:['弾薬の箱','修理の部品','保存食'],liquid:['燃料','燃料','飲み水']}};
+const JOBP={'ルディナ':[.56,.68,.83,.36,.78],'サッリ':[.2,.25,.95,.25,.5],'ドゥルガル':[.45,.47,.97,.45,.85]};
+const SUPPLYC={'ルディナ':['elec','elec','iron','copper','coal','spare','mat'],'サッリ':['veg','jerky','dish','meat','heavy','heavy','coal','coal']/* 燃料と保存食は頼まない：頼んでいる物は街で買えなくなり、水から遠いこの街で動けなくなるため。燃料と保存食は、ほかの街からの運送で届ける */,'ドゥルガル':['spare','spare','mat','mat','iron','alloy','jerky','veg','coal']/* 燃料は同じ理由で頼まない */}; // 納品も、農具と機械に使う物を頼む
 CARGON.rad=['封をした燃料棒','古い炉の部品','遮蔽した標本'];
 const ecHold=k=>{const r=RES[k],S=STATS.cargo;return r.food?foodCap():r.liquid?S.liquid+waterExtra():r.parts?S.small*CAPX.small:r.rad?S.radCap:oreCap();};
 offers=function(city){const day=Math.floor(dayNow()),R=rng((city.name.length*7907+day*104729+city.x|0)%2147483646+1),rp=repOf(city.name),rk=guildRank(),mul=(1+rp/200)*EC.mul[rk],J=EC.job,out=[],JP=JOBP[city.name]||[.46,.64,.83,.36,.78];
@@ -213,8 +218,8 @@ offers=function(city){const day=Math.floor(dayNow()),R=rng((city.name.length*790
     else{const near=MAP.sites.filter(s=>(s.kind==='ruin'||s.kind==='crater'||(s.kind==='vein'&&s.res==='silver'))&&!(SITEST[s.id]&&SITEST[s.id].f)).map(s=>[s,D(s)]).filter(x=>x[1]<(rk>=2?9000:6000)).sort((a,b)=>a[1]-b[1]);
       if(!near.length)continue;const [s,d]=near[(ar*Math.min(6,near.length))|0];if(out.some(x=>x.site===s.id))continue;o={type:'survey',site:s.id,reward:pay('survey',d/1000,1,false)};}
     o.key=key;o.from=city.name;out.push(o);}
-  // サッリから頼まれた、食べ物か燃料を届ける運送を、届く範囲の街に1日おきくらいで1つ足す
-  for(const to of to_)if(CARGOT[to.name]&&R()<.6){const km=D(to)/1000,size=R()<.5?'small':'liquid',a=size==='small'?1+((R()*4)|0)/2:(5+((R()*8)|0))/10,N=CARGOT[to.name][size];out.push({type:'deliver',size,amt:a,to:to.name,what:N[(R()*N.length)|0],urg:false,days:0,reward:pay(size,km,a,false),key:city.name+':'+day+':t',from:city.name});}
+  // サッリとドゥルガルから頼まれた物を届ける運送を、届く範囲の街に1日おきくらいで1つ足す
+  for(const to of to_)if(CARGOT[to.name]&&R()<.6){const km=D(to)/1000,size=R()<.5?'small':'liquid',a=size==='small'?1+((R()*4)|0)/2:(5+((R()*8)|0))/10,N=CARGOT[to.name][size];out.push({type:'deliver',size,amt:a,to:to.name,what:N[(R()*N.length)|0],urg:false,days:0,reward:pay(size,km,a,false),key:city.name+':'+day+':t'+(to.name==='サッリ'?'':to.name),from:city.name});}
   return out.filter(o=>!JOBST.taken[o.key]);};
 {const t0=jobTitle;jobTitle=function(j){return j.type==='deliver'&&j.size==='rad'?`${j.to}へ ${j.what}（危険物${j.amt}t）`:t0(j);};}
 {const u0=jobUse;jobUse=function(){const u=u0();u.rad=u.rad||0;return u;};}

@@ -27,9 +27,9 @@ vec3 wallMat(vec3 a,int m,vec3 nl,float d,out vec3 dn){dn=vec3(0.);float up=nl.y
   vec4 M=texture(uN1,q/37.),F=texture(uN1,q/7.1),G=vec4(.5);float kf=1.-smoothstep(14.,60.,d);if(kf>0.)G=textureGrad(uN1,q/1.63,dx/1.63,dy/1.63);G=mix(vec4(.5),G,kf);
   float st=texture(uN2,vec2(q.x/17.,vLoc.y/80.)).a,s2=texture(uN2,vec2(q.x/5.3+.3,vLoc.y/36.)).a,lum=dot(a,vec3(.333)),wl=1.-fl;vec2 g=vec2(0.);vec4 b=vec4(0.,.5,1.,.5);float k,rl=1.;
   vec3 dst=vec3(.76,.61,.44)*(.35+.9*lum);
-  if(m==1||m==2||m==7){float h=m==1?1.25:m==2?.62:.46,w=m==1?2.5:m==2?1.05:1.25,ir=m==1?.35:m==2?1.25:.3,mf=m==2?(vTx.y-.34)*50.-2.:0.,sf=step(.2,mf),sg=step(.05,mf);/* 2.1：石の大きさはそのままで、目地だけ細く浅く（壁の町の城壁と塔） *//* 番号の端数（2.3）：家の壁。石を小さく、目地を細く浅くする（城壁と同じ大きさだと、家では石が大きすぎた 2026-12-27） */h=mix(h,.34,sf);w=mix(w,.66,sf);k=1.-smoothstep(h*.10,h*.42,px);rl=.45;
+  if(m==1||m==2||m==7){float h=m==1?1.25:m==2?.62:.46,w=m==1?2.5:m==2?1.05:1.25,ir=m==1?.35:m==2?1.25:.3,mf=m==2?(vTx.y-.34)*50.-2.:0.,sf=step(.2,mf),sg=step(.05,mf);/* 2.1：石の大きさはそのままで、目地だけ細く浅く（壁の町の城壁と塔） *//* 番号の端数（2.3）：家の壁。石を小さく、目地を細く浅くする（城壁と同じ大きさだと、家では石が大きすぎた 2026-12-27） */if(m==1&&(vTx.y-.34)*50.>1.15){h=.52;w=1.05;}/* 1.3：ドゥルガルの家。塔と同じ切石を、家の大きさに合わせて小さく積む */h=mix(h,.34,sf);w=mix(w,.66,sf);k=1.-smoothstep(h*.10,h*.42,px);rl=.45;
     if(fl>.5){h*=1.4;w=h*1.35;}
-    if(k>0.){b=wlBlk(q,h,w,m==1?.035:m==2?mix(mix(.05,.026,sg),.014,sf):.022,ir,F,M,px,g);
+    if(k>0.){b=wlBlk(q,h,w,m==1?(h<.9?.013:.035):m==2?mix(mix(.05,.026,sg),.014,sf):.022,ir,F,M,px,g);
       float tn=(b.y-.5)*(m==2?mix(.46,.34,sf):.30);a*=1.+tn*k;a=mix(a,a*vec3(1.10,.96,.80),step(.62,b.w)*.55*k);a=mix(a,a*vec3(.86,.93,1.02),step(b.w,.16)*.6*k);
       float ms=step(.965,b.w)*step(M.r,.56)*wl;a=mix(a,a*.60*(1.+.8*(G.r-.5)),ms*k);g*=1.-2.2*ms; // 抜け落ちた石
       float wr=smoothstep(.10,.0,b.z-.05)*smoothstep(.46,.66,F.b+.35*(G.g-.5));a=mix(a,a*1.28,wr*k*.6); // 角の白くすれた所

@@ -898,7 +898,7 @@ function hshSky(c,wx,wz,fx,fz,rx,rz,yAt,lt,wk){if(HSH.c){const hc=HSH.c,dd=Math.
       quad(hshW(s0,r0*0.7,r0*0.7),hshW(s1,r1*0.7,r1*0.7),hshW(s1,-r1*0.7,-r1*0.7),hshW(s0,-r0*0.7,-r0*0.7),cc);quad(hshW(s0,r0*0.7,-r0*0.7),hshW(s1,r1*0.7,-r1*0.7),hshW(s1,-r1*0.7,r1*0.7),hshW(s0,-r0*0.7,r0*0.7),cc);}
     const top=[pr(hshW(HSH.L*0.05,hshRad(HSH.L*0.05),0)),pr(hshW(HSH.L*0.85,hshRad(HSH.L*0.85),0))];if(top[0]&&top[1]){c.strokeStyle=col(1.25);c.lineWidth=Math.max(1,focal*RR*0.15/dd);c.beginPath();c.moveTo(top[0][0],top[0][1]);c.lineTo(top[1][0],top[1][1]);c.stroke();}}}}
 // 街の入口（門・穴・道の上など）。街の範囲のどこでもよいかは js/town-area.js の cityAt
-function cityDoor(x,z){if(olmAt(x,z))return OLM.c;if(sarAt(x,z))return SAR.c;const h=HSH&&HSH.c;if(typeof DRN!=='undefined'&&DRN.c&&drnAt(x,z))return DRN.c;if(h&&HSH.gates&&(hshIn(x,z,0)||hshGate(x,z)))return h;if(valAtHole(x,z))return VAL.c;if(lumAtGate(x,z))return LUM.c;if(chkAtTun(x,z))return CHL.c;if(klzAt(x,z))return KLZ.c;if(garAt(x,z))return GRN.c;/* 4つの街は、門・穴・地下道の口でだけ入れる（js/city-gates.js。作者の指示 2026-12-23） */return MAP.cities.find(c=>c!==VAL.c&&c!==LUM.c&&c!==CHL.c&&c!==KLZ.c&&c!==GRN.c&&c!==DRN.c&&Math.hypot(x-c.x,z-c.z)<c.r+20)||null;}
+function cityDoor(x,z){if(olmAt(x,z))return OLM.c;if(sarAt(x,z))return SAR.c;if(babAt(x,z))return BBL.c;const h=HSH&&HSH.c;if(typeof DRN!=='undefined'&&DRN.c&&drnAt(x,z))return DRN.c;if(h&&HSH.gates&&(hshIn(x,z,0)||hshGate(x,z)))return h;if(valAtHole(x,z))return VAL.c;if(lumAtGate(x,z))return LUM.c;if(chkAtTun(x,z))return CHL.c;if(klzAt(x,z))return KLZ.c;if(garAt(x,z))return GRN.c;/* 4つの街は、門・穴・地下道の口でだけ入れる（js/city-gates.js。作者の指示 2026-12-23） */return MAP.cities.find(c=>c!==VAL.c&&c!==LUM.c&&c!==CHL.c&&c!==KLZ.c&&c!==GRN.c&&c!==DRN.c&&Math.hypot(x-c.x,z-c.z)<c.r+20)||null;}
 // ハルシャの門の前と通路（ここでも街の中でも「入る」が出る。門は開いていて、車両で中へ入れる。作者の指示 2026-12-27。js/harsha-gate.js）
 function hshGate(x,z){const c=HSH.c;const dx=x-c.x,dz=z-c.z,d=Math.hypot(dx,dz),a=Math.atan2(dz,dx),re=HSH.rE?HSH.rE(a):c.r;if(d<re-30||d>re+220)return null;for(const g of HSH.gates)if(Math.cos(a-g)>0&&Math.abs(Math.sin(a-g))*d<70)return g;return null;}
 // 車両が街の中（壁の内側）にいたら、門の前へ出す（前のセーブ・地図で飛んだとき）
@@ -980,8 +980,8 @@ function siteHud(){const s=SITE.cur;if(!s)return'';const st=siteSt(s);const u=RE
 const BIGMAP={G:256,H:null,B:null,img:null,busy:false,o:{pic:1,col:1,cont:1,block:1,road:1,site:1},ft:false,open:false};
 // 地図の絵：ゲームの土地と街を真上から写した物（作者の指示 2026-12-24「最新の土地にマップを更新」。地形・街・道を変えたら voxel-tools/map_bake で写し直す）。st：0＝まだ・1＝読んでいる・2＝ある・3＝読めない（高さの色の地図で代わりにする）
 const MAPPIC={img:null,st:0,cb:[]};
-function mapPic(done){const P=MAPPIC;if(P.st>1){done();return;}P.cb.push(done);if(P.st)return;P.st=1;const i=new Image(),e=k=>()=>{P.st=k;const L=P.cb;P.cb=[];for(const f of L)f();};i.onload=()=>{P.img=i;e(2)();};i.onerror=e(3);i.src='img/map/land.webp?20261227zzm';}
-const HAMNM={fort:'サッリ',rock:'岩山の町',babel:'段の塔',rings:'ルディナ',maze:'迷路の都市',mech:'砲の丸い要塞',rift:'裂け目の都市',gorge:'谷の都市',spire:'青い塔'}; // 絵の街の仮の呼び名（形から。名前は作者が決める）
+function mapPic(done){const P=MAPPIC;if(P.st>1){done();return;}P.cb.push(done);if(P.st)return;P.st=1;const i=new Image(),e=k=>()=>{P.st=k;const L=P.cb;P.cb=[];for(const f of L)f();};i.onload=()=>{P.img=i;e(2)();};i.onerror=e(3);i.src='img/map/land.webp?20261228e';}
+const HAMNM={fort:'サッリ',den:'敵の根拠地',babel:'ドゥルガル',rings:'ルディナ',maze:'迷路の都市',mech:'敵の根拠地',rift:'裂け目の都市',gorge:'谷の都市',spire:'青い塔'}; // 絵の街の仮の呼び名（形から。名前は作者が決める）
 try{const s=JSON.parse(localStorage.getItem('crawlerBigMap')||'{}');if(s.o)Object.assign(BIGMAP.o,s.o);if(BIGMAP.o.pic)BIGMAP.o.col=0;BIGMAP.ft=!!s.ft;}catch(e){}
 function bmSave(){try{localStorage.setItem('crawlerBigMap',JSON.stringify({o:BIGMAP.o,ft:BIGMAP.ft}));}catch(e){}}
 // 通れない所：1＝山稜の急な斜面・2＝崖・3＝不可侵地域（閉じているとき）
@@ -1023,13 +1023,13 @@ function bmDraw(){const cv=document.getElementById('bmCanvas');if(!cv||!BIGMAP.H
     for(const j of JOBST.active){if(j.to){const c=cityByName(j.to);g.strokeStyle='#7aff8a';g.lineWidth=2.5;g.beginPath();g.arc(c.x*k,c.z*k,12,0,7);g.stroke();}}}
   const fs=Math.max(12*(cv.width/(parseFloat(cv.style.width)||cv.width)),Math.round(S/62));g.font=`bold ${fs}px sans-serif`;g.lineJoin='round';
   // 名前は右・左・下・上の順に空いた所へ置く（重なりと、地図の外へのはみ出しを防ぐ）。街は必ず出し、集落は場所がなければ印だけにする
-  const LB=[],f2=Math.max(12*(cv.width/(parseFloat(cv.style.width)||cv.width)),Math.round(fs*0.8)),MK=[...TOWNS().map(p=>[p,fs*0.45,'#f07828']),...HAM.L.filter(p=>p!==OLM.c&&p!==SAR.c).map(p=>[p,fs*0.3,'#e0c088'])];
+  const LB=[],f2=Math.max(12*(cv.width/(parseFloat(cv.style.width)||cv.width)),Math.round(fs*0.8)),MK=[...TOWNS().map(p=>[p,fs*0.45,'#f07828']),...HAM.L.filter(p=>p!==OLM.c&&p!==SAR.c&&p!==BBL.c).map(p=>[p,fs*0.3,'#e0c088'])];
   for(const[p,r,cl]of MK){const x=p.x*k,z=p.z*k;g.fillStyle=cl;g.strokeStyle='#1e140a';g.lineWidth=2;g.beginPath();g.arc(x,z,r,0,7);g.fill();g.stroke();LB.push([x-r,z-r,x+r,z+r]);}
   const nmPut=(p,ts,f,r,cl,must)=>{g.font=`bold ${f}px sans-serif`;const x=p.x*k,z=p.z*k;let b=null;for(const t of ts){const w=g.measureText(t).width,h=f*0.55;for(const[lx,lz]of[[x+r+3,z],[x-r-3-w,z],[x-w/2,z+r+h+2],[x-w/2,z-r-h-2]]){if(lx<2||lx+w>S-2||lz-h<2||lz+h>S-2)continue;const q=[lx-1,lz-h,lx+w+1,lz+h];if(!LB.some(o=>o[0]<q[2]&&o[2]>q[0]&&o[1]<q[3]&&o[3]>q[1])){b=[t,lx,lz,q];break;}}if(b)break;}
     if(!b){if(!must)return;const t=ts[ts.length-1],w=g.measureText(t).width,lx=clamp(x+r+3,2,S-w-2);b=[t,lx,z,[lx,z-f/2,lx+w,z+f/2]];}
     LB.push(b[3]);g.lineWidth=4;g.strokeStyle='rgba(250,245,235,.95)';g.strokeText(b[0],b[1],b[2]+f*0.35);g.fillStyle=cl;g.fillText(b[0],b[1],b[2]+f*0.35);};
   for(const p of TOWNS())nmPut(p,[`${p.name} ${Math.round(p.h)}m`,p.name],fs,fs*0.45,'#1e140c',1);
-  for(const p of HAM.L)if(p!==OLM.c&&p!==SAR.c)nmPut(p,[HAMNM[p.ham]||'集落'],f2,fs*0.3,'#3a2a1a',0);
+  for(const p of HAM.L)if(p!==OLM.c&&p!==SAR.c&&p!==BBL.c)nmPut(p,[HAMNM[p.ham]||'集落'],f2,fs*0.3,'#3a2a1a',0);
   const [fx,fz]=fwdW(),x=VEH.x*k,z=VEH.z*k,a=fs*0.9;g.fillStyle='#7aff8a';g.strokeStyle='#0a280e';g.lineWidth=2;g.beginPath();g.moveTo(x+fx*a,z+fz*a);g.lineTo(x-fx*a*0.6-fz*a*0.5,z-fz*a*0.6+fx*a*0.5);g.lineTo(x-fx*a*0.6+fz*a*0.5,z-fz*a*0.6-fx*a*0.5);g.closePath();g.fill();g.stroke();
   if(BIGMAP.pick){const [px,pz]=BIGMAP.pick;g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.arc(px*k,pz*k,8,0,7);g.stroke();}}
 function bmUi(){const ft=BIGMAP.ft,o=BIGMAP.o,b=(k,n)=>`<button data-o="${k}" class="${o[k]?'on':''}">${o[k]?'☑':'☐'} ${n}</button>`;

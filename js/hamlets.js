@@ -3,20 +3,23 @@
    街ではなく、通りすぎる風景：入る・売り買いの仕組みはない。名前も付けず、地図には「集落」とだけ出す。
    見た目の言葉帳：継ぎはぎと後付け／滅んだ文明の遺物を拾って使う／乾き・砂・錆・埃。5つとも目印（遠くから分かる背の高い物）と家の種類がちがう。
    HAMD：[種類, 道の点の番号, 道の左右, 家の種類の並び]。場所は平らで、資源・残骸・遺跡から190m以上離れた所を道具で選んだ */
-const HAMDP=[['fort',[5500,31000,1.5708],1],0/* 泉の町は消した（作者の指示 2026-12-27）。番号は家の合わせの表（seat-data）と種に使うので、空けておく */,['rock',172,1],['babel',228,1],['rings',[RNT.x,RNT.z,RNT.a],1],['maze',[27080,12960,-2.401],1],['mech',[43640,17250,-1.873],1],['rift',[7530,24200,1.631],1],['gorge',[10330,12620,2.876],1],['spire',[12730,30230,-1.189],1]],HAMD0=[['scrap',36,1,['slum','slum','dren']],['wind',100,-1,['dren','slum','dren']],['caravan',160,1,['slum','skp']],['tank',216,1,['skp','slum','skp']],['farm',336,1,['chal','chal','slum']]];
+const HAMDP=[['fort',[5500,31000,1.5708],1],0/* 泉の町は消した（作者の指示 2026-12-27）。番号は家の合わせの表（seat-data）と種に使うので、空けておく */,['den',[DNX.x,DNX.z,DNX.a],1],['babel',[BLZ.x,BLZ.z,BLZ.a],1],['rings',[RNT.x,RNT.z,RNT.a],1],['maze',[27080,12960,-2.401],1],['mech',[43640,17250,-1.873],1],['rift',[7530,24200,1.631],1],['gorge',[10330,12620,2.876],1],['spire',[12730,30230,-1.189],1]],HAMD0=[['scrap',36,1,['slum','slum','dren']],['wind',100,-1,['dren','slum','dren']],['caravan',160,1,['slum','skp']],['tank',216,1,['skp','slum','skp']],['farm',336,1,['chal','chal','slum']]];
 const HAM={L:[],col:[]};
 let HAMD=HAMDP;/* 絵を手本にした10か所。前の仮の集落5つに戻すときは HAMD0 */
 function hamInit(){HAM.L=[];const r=typeof ROADX!=='undefined'&&ROADX.find(q=>q[0]==='ドレン〜チャルカム');if(!r)return;const P=r[2],at=i=>[P[2*i],P[2*i+1]];HAMD.forEach((e0,n)=>{if(!e0)return;const[k,i,s,st]=e0;const fr=Array.isArray(i),a0=fr?0:at(i-3),b=fr?0:at(i+3),D0=typeof PIC!=='undefined'&&PIC[k]?PIC[k].dist:104,a=fr?i[2]:Math.atan2(b[1]-a0[1],b[0]-a0[0]),p=fr?[i[0]+Math.sin(a)*D0,i[1]-Math.cos(a)*D0]:at(i),ca=Math.cos(a),sa=Math.sin(a),K=typeof PIC!=='undefined'&&PIC[k],D=K?K.dist:104,x=p[0]-sa*s*D,z=p[1]+ca*s*D,e=K?K.r*0.8:130,h=[[0,0],[e,0],[-e,0],[0,e],[0,-e]].map(q=>rawH(x+q[0],z+q[1]));
     HAM.L.push({ham:k,name:'集落'+(n+1),x,z,h:h[0],a,s,p,st,r:K?K.r:150,far:K?K.far:0,pic:K||null,dist:D,n,h0:h.reduce((a,b)=>a+b)/5,gx:(h[1]-h[2])/(2*e),gz:(h[3]-h[4])/(2*e)});});
   MAP.draws=(MAP.draws||MAP.cities).concat(HAM.L);for(const H of HAM.L)hamPlan(H);
   const o=HAM.L.find(h=>h.ham==='rings');if(o){OLM.c=o;o.name='ルディナ';o.desc='荒野の穀倉';}
-  const f=HAM.L.find(h=>h.ham==='fort');if(f){SAR.c=f;f.name='サッリ';f.desc='地下の水を守る壁の街';}}
+  const f=HAM.L.find(h=>h.ham==='fort');if(f){SAR.c=f;f.name='サッリ';f.desc='地下の水を守る壁の街';}
+  const b=HAM.L.find(h=>h.ham==='babel');if(b){BBL.c=b;b.name='ドゥルガル';b.desc='周辺を警戒し、ギルドの安全を守る街';}}
 /* 穀倉の町ルディナ（作者の決定 2026-12-26「１と３を採用します」）：形は集落の仕組み（js/ring-*.js）のまま、入る・売り買い・仕事だけを足した町。
    MAP.cities には入れない（地面をならす・道を引く・標識を立てる計算まで変わるため）。売り買いや仕事の相手を選ぶ所は TOWNS() を使う */
-const OLM={c:null},SAR={c:null},TOWNS=()=>MAP.cities.concat(OLM.c||[],SAR.c||[]);
+const OLM={c:null},SAR={c:null},BBL={c:null},TOWNS=()=>MAP.cities.concat(OLM.c||[],SAR.c||[],BBL.c||[]);
 /* 壁の街サッリ（作者の決定 2026-12-27）：ルディナと同じ形で足した街。街の中はどこでも（js/town-area.js）、入口は東の門の前 */
 const sarAt=(x,z)=>{const c=SAR.c;return!!c&&Math.hypot(x-c.p[0],z-c.p[1])<60;};
 // 城壁の中と、門の前の橋のたもとで「入る」が出る
+/* ドゥルガル（作者の決定 2026-12-28「街の役割は周辺の警戒とギルドの安全管理」）：入口は切り通しの中と、その外の坂の上。見回りの二脚車両は js/babel-watch.js */
+const babIn=(x,z,m)=>{const c=BBL.c;if(!c||Math.abs(x-c.x)>620||Math.abs(z-c.z)>620)return false;const[p,q]=picL(c,x,z);return Math.hypot(p,q)<blRL(Math.atan2(q,p))+m;},babAt=(x,z)=>{const c=BBL.c;if(!c)return false;const[p,q]=picL(c,x,z);return Math.abs(p)<40&&q>-420&&q<-290;};
 const olmAt=(x,z)=>{const c=OLM.c;if(!c||Math.abs(x-RNT.x)>620||Math.abs(z-RNT.z)>620)return false;const[p,q]=rntL(x,z);return Math.hypot(p,q)<rntRE(Math.atan2(q,p))+8||Math.hypot(x-RNT.RD[0][0],z-RNT.RD[0][1])<75;};
 const hamAt=(x,z,m)=>{for(const H of HAM.L){const e=m+H.r-150;if(Math.abs(H.x-x)<e&&Math.abs(H.z-z)<e&&Math.hypot(H.x-x,H.z-z)<e)return H;}return null;};
 // 足元：小さなうねりをならし、もとのゆるい傾きは残す
