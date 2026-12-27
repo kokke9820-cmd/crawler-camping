@@ -112,4 +112,4 @@ function bwParts(k,l,w){const P=[],B=(x0,y0,z0,x1,y1,z1,c)=>P.push(boxPart(x0,y0
   for(let i=0;i<9;i++){const x=X-1.3+(H(i,1)-.5)*1.4,z=-Z+1.1+(H(i,2)-.5)*1.4,h=.3+H(i,3)*.5;B(x-.32,.14,z-.32,x+.32,.14+h,z+.32,i%3?'#6b4a3c':'#7d6a58');}return P;}
 {const o0=bahOf;bahOf=function(id){if(!id.startsWith('w_'))return o0(id);let B=BAB.S.get(id);if(B)return B;let[k,l,w]=id.slice(2).split(':');if(k==='fur')l=w=7;else if(k!=='farm'||!(l>=4&&l<=80&&w>=4&&w<=60))return null;const T=geomFromParts(bwParts(k,+l,+w),{}).T.slice();B={r:{id,name:k==='farm'?'畑':'炉',g:[T,T,T],box:[-l/2,0,-w/2,l/2,k==='farm'?.5:4,w/2],L:+l,W:+w},m:[]};BAB.S.set(id,B);return B;};
  const n0=bahNeed;bahNeed=function(id){if(!id.startsWith('w_'))return n0(id);if(id==='w_fur')return PX.base.fur;const[,l,w]=id.slice(2).split(':');return Math.max(.5,Math.round(l*w*PX.base.farm*10)/10);};}
-const bahCost=id=>id==='w_fur'?PX.item.smelter:0;
+let bahCost=id=>id==='w_fur'?PX.item.smelter:0;

@@ -6,6 +6,7 @@ const WFC={k:'',man:false,set:null,base:0};
 /* 操作盤が手前（b＝0）にあり、椅子が奥にある持ち場。操作盤の側を壁に付けて、座る側を部屋へ向ける */
 const WFDESK=new Set(['gunner','radarcon','enginemon','weather','cctv','navtable','commseat','craneseat','mineseat']);
 const wfOk=k=>{const d=ITEMS[k];return !!d&&k!=='driver'&&!d.cockpit&&!d.place&&!d.turn&&!d.ride&&!d.bgs&&mountOf(d)!=='walk'&&mountOf(d)!=='ceil'&&!outItem(k);};
+thumbR=(t,d)=>wfOk(t)&&d.cat!=='屋外'&&!WFDESK.has(t)?2:0;
 // 部屋のマス (i,j) の、となり (ni,nj) との境が壁か（窓も壁。扉は壁に数えない）
 function wfWall(lv,i,j,ni,nj){const e=edgeAt(lv,i,j,ni,nj);if(e)return e.t!=='door';return surf(lv,ni,nj)!==1;}
 // その向きで置いたとき、辺が壁に付いている割合。sd：b＝背中、f＝正面、l・r＝左右

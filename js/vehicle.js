@@ -2026,8 +2026,10 @@ let camGoal=null,editMode='int',palTab={ext:'形',int:'寝室'},redoStack=[],sel
 let RECENT=[];try{RECENT=JSON.parse(localStorage.getItem('crawlerRecent')||'[]').filter(k=>ITEMS[k])}catch(e){}
 /* ---- 家具の小さな立体アイコン ---- */
 const THUMB={};
+// 棚の絵の向き。家具は背中でなく正面を見せる（js/wall-face.js が決める）
+let thumbR=()=>0;
 function makeThumb(t){
-  const d=ITEMS[t];const it={id:-9,t,i:0,j:0,r:0,lv:0};const parts=[];const sc=CRANES.slice();buildItemParts(it,parts);CRANES.length=0;CRANES.push(...sc);
+  const d=ITEMS[t];const it={id:-9,t,i:0,j:0,r:thumbR(t,d),lv:0};const parts=[];const sc=CRANES.slice();buildItemParts(it,parts);CRANES.length=0;CRANES.push(...sc);
   const o=g2w(0,0);return thumbFromParts(parts,o[0]+d.w/2,FY,o[1]+d.d/2);}
 // 描いた絵の空白を切り落として、小さな枠いっぱいに収める（iPadでもくっきり見えるよう2倍の細かさ）
 function thumbCrop(cv){const W0=cv.width,H0=cv.height,d=cv.getContext('2d',{willReadFrequently:true}).getImageData(0,0,W0,H0).data;let x0=W0,y0=H0,x1=-1,y1=-1;
