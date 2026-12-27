@@ -115,7 +115,7 @@ const lzStep=(v,d)=>Math.round(clamp(v+d,.5,2)*100)/100;
   box.querySelectorAll('[data-sx^="ld:"]').forEach(b=>b.onclick=e=>{e.stopPropagation();const d=b.dataset.sx.slice(3),k=lzNow(1),S=selgP();if(!S)return;const v=lzStep(lzK({p:S.P[S.k]},k),+d||0);
     // 「最初に」＝全部の脚の大きさに合わせる
     selgSet(p=>{if(d==='R')delete p.pz;else lzPut(p,k,d==='r'||v===lzK(null,k)?null:v);},d==='R'?'この脚のパーツを全部、最初に戻しました':d==='r'?lzName(k)+'を最初に戻しました':`${lzName(k)}を${lzTxt(v)}にしました`);showSel();});return r;};}
-{const _v=vehUiReset;vehUiReset=function(){LZSEL='thigh';return _v.apply(this,arguments);};}
+{const _v=vehUiReset;vehUiReset=function(){LZSEL='thigh';LEGST.pv=null;return _v.apply(this,arguments);};}
 /* 遠くから見る脚は、鋲を省いた軽い形で描く（脚の作り込みで重くなった分をおさえる。近づくと細かい形に替わる）。
    細かい形（LEGM・BIPM）と軽い形（LGFAR）を別々に持ち、描く間だけ入れ替える。選ぶときと記録のときは入れ替えない */
 const LGFAR={on:false,L:null,B:null,D:11};

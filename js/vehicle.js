@@ -165,10 +165,10 @@ function lgRam(M,a,b){const d=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],Ln=Math.hypot(...d
   const m=(f0,f1)=>new Float32Array([x[0]*Ln*(f1-f0),x[1]*Ln*(f1-f0),x[2]*Ln*(f1-f0),0,u[0],u[1],u[2],0,z[0],z[1],z[2],0,a[0]+x[0]*Ln*f0,a[1]+x[1]*Ln*f0,a[2]+x[2]*Ln*f0,1]);
   drawMesh(M.barrel,m(0,.58));drawMesh(M.rod,m(.5,1));}
 // 歩くときの高さと、止まったときの降着（折りたたんで車体を下げる）。off＝車体の上下（上がプラス）、ff＝たたみ具合 0〜1
-function legOffUpdate(){const c=legCfg(),base=legClear(),now=performance.now()/1000,dt=!timeScale&&!(LEGST.pv&&now<LEGST.pv.t)?0:Math.min(.1,LEGST.ot?now-LEGST.ot:0);LEGST.ot=now; // 停止中は、姿勢を見せる数秒だけ動かす
-  const fl=legFloor(base),raise=c.wh*0.12*base,land=c.fold?-(c.lh/5)*Math.max(0,base-fl):raise,pvw=LEGST.pv&&now<LEGST.pv.t?LEGST.pv.k:null;
+function legOffUpdate(){const c=legCfg(),base=legClear(),now=performance.now()/1000,dt=!timeScale?0:Math.min(.1,LEGST.ot?now-LEGST.ot:0);LEGST.ot=now; // 上げ下げの動きは運転中だけ。組み立てと見る画面では、すぐその姿勢になる
+  const fl=legFloor(base),raise=c.wh*0.12*base,land=c.fold?-(c.lh/5)*Math.max(0,base-fl):raise,pvw=LEGST.pv&&!DRIVE.on?LEGST.pv.k:null;if(DRIVE.on)LEGST.pv=null;/* 高さを変えたら、その姿勢のまま止める（前は4秒で勝手に戻った） */
   const moving=LEGST.amp>0.05||(DRIVE.on&&Math.abs(speedNow||0)>0.05);const tg=pvw==='walk'||moving||baseOn()?raise:pvw==='land'?land:land;
-  LEGST.off=LEGST.off==null?tg:LEGST.off+(tg-LEGST.off)*Math.min(1,dt*1.6);LEGST.ff=c.fold&&base>0.2?clamp(-LEGST.off/Math.max(0.2,base-0.15),0,1):0;return LEGST.off;}
+  LEGST.off=LEGST.off==null||!DRIVE.on?tg:LEGST.off+(tg-LEGST.off)*Math.min(1,dt*1.6);LEGST.ff=c.fold&&base>0.2?clamp(-LEGST.off/Math.max(0.2,base-0.15),0,1):0;return LEGST.off;}
 // 降着でいちばん下げたときの車台の底の高さ：車体の下のエンジンが地面にめりこまない所まで（エンジンも車体と一緒に下がる）
 function legFloor(base){let h=0;try{for(const e of engList()){const d=ENGINES[e.t];if(d)h=Math.max(h,Math.min(d.h,base-0.2));}}catch(err){}return Math.max(0.15,h>0?h+0.22:0);}
 // 足の運びの速さ（1秒の周の数）に上限 c をつける。速く走っても足がちらつかず、大股で走って見えるように（作者の指示 2026-12-23 で脚が速くなったため）
@@ -691,13 +691,13 @@ function armMeshes(p){const key=[p.k,p.sz,p.st,p.la||'',p.la1||'',p.l0,p.l1,p.nl
   return ARMMC[key]=M;}
 function armPose(p){const d=armDir(p.i,p.j);if(!d)return null;const mx=d[0]>0?p.i-L/2:d[0]<0?p.i+1-L/2:p.i+.5-L/2,mz=d[1]>0?p.j-W/2:d[1]<0?p.j+1-W/2:p.j+.5-W/2;
   const th=Math.atan2(-d[1],d[0]),Zw=[Math.sin(th),0,Math.cos(th)],side=d[1]!==0,Tv=side?[FRONT,0,0]:[0,0,mz>=0?1:-1],ys=(Tv[0]*Zw[0]+Tv[2]*Zw[2])>0?-1:1;return{d,mx,mz,th,ys,es:side?ys:-ys};}
-function drawArms(VM){const c=armCfg();if(!c.P.length)return;const now=ANIMT,y=effClear()+(FY-effClear())*.78;
-  for(const p of c.P){const q=armPose(p);if(q)armDraw(VM,p,q,armMeshes(p),y,now);}}
-// 腕1本を描く。y＝付け根の高さ、jw＝ハサミの開き（度。無ければ、ゆっくり開け閉めする）。戻り値はハサミの先の位置（敵の生き物 js/creature.js も使う）
-function armDraw(VM,p,q,M,y,now,jw){const D=Math.PI/180;{const Zw=[Math.sin(q.th),0,Math.cos(q.th)],mr=q.d[1]!==0?Zw[0]*FRONT>0:Zw[2]*(q.mz>=0?1:-1)>0,dm=mr?(m,X,o)=>drawMesh(m,M4.mul(X,M4.mz()),o):drawMesh; // 反対側の腕は鏡に映した形にする
+function drawArms(VM){const c=armCfg();if(!c.P.length)return;const y=effClear()+(FY-effClear())*.78;
+  for(const p of c.P){const q=armPose(p);if(q)armDraw(VM,p,q,armMeshes(p),y,null);}}
+// 腕1本を描く。y＝付け根の高さ、now＝ゆらす時計（敵の生き物だけ。車両の腕は null で、自分では動かない。作者の指示 2026-12-27）、jw＝ハサミの開き（度。無ければ 15 で止める）、rn＝ドリル・機関砲・刃の回り（攻撃の間だけ進める）。戻り値はハサミの先の位置（敵の生き物 js/creature.js も使う）
+function armDraw(VM,p,q,M,y,now,jw,rn){const sk=now==null?0:1;rn=rn==null?now||0:rn;const D=Math.PI/180;{const Zw=[Math.sin(q.th),0,Math.cos(q.th)],mr=q.d[1]!==0?Zw[0]*FRONT>0:Zw[2]*(q.mz>=0?1:-1)>0,dm=mr?(m,X,o)=>drawMesh(m,M4.mul(X,M4.mz()),o):drawMesh; // 反対側の腕は鏡に映した形にする
     const f=M.f,po={paint:pv(p.pc)},ao={paint:pv(p.ac)};
     const base=M4.mul(VM,M4.mul(M4.tr(q.mx,Math.max(.4,y+(p.mh||0)),q.mz),M4.mul(M4.ry(q.th),M4.tr(p.o||0,0,0))));dm(M.mount,base,po);if(M.strut)dm(M.strut,base,po);if(M.neck)dm(M.neck,base,po);
-    const ph=p.i*1.7+p.j*.9,sw=Math.sin(now*.6+ph)*3*D,nd=Math.sin(now*.45+ph)*2*D,A0=(50+p.t)*D+nd;
+    const ph=p.i*1.7+p.j*.9,sw=sk*Math.sin(now*.6+ph)*3*D,nd=sk*Math.sin(now*.45+ph)*2*D,A0=(50+p.t)*D+nd;
     const Ms=M4.mul(base,M4.mul(M4.tr(.42*f+M.nl,0,0),M4.mul(M4.ry(q.ys*(p.a*D+sw)),M4.rz(A0))));dm(M.s0,Ms,po);dm(M.j1,Ms,po);
     const Me=M4.mul(Ms,M4.mul(M4.tr(M.len[0],0,0),M4.mul(M4.rz(-A0),M4.mul(M4.ry(q.es*p.b*D),M4.rz((p.e-20)*D-nd)))));dm(M.s1,Me,po);dm(M.j1,Me,po);
     if(M.la){if(M.la[0])dm(M.la[0],Ms,ao);if(M.la[1])dm(M.la[1],Me,ao);}
@@ -708,12 +708,12 @@ function armDraw(VM,p,q,M,y,now,jw){const D=Math.PI/180;{const Zw=[Math.sin(q.th
     const FS=p.fz||p.fy?M4.id():null;if(FS){if(p.fy)FS[5]=-1;if(p.fz)FS[10]=-1;}const fl=X=>FS?M4.mul(X,FS):X,Mwf=fl(Mws);if(M.base)dm(M.base,Mwf,po);
     // 先端（ハサミ）の根元の関節：上下・左右・ねじり（左右とねじりは、反対側の腕では逆に回して鏡写しにする）
     const Mw=M4.mul(Mws,M4.mul(M4.tr(M.jx,0,0),M4.mul(M4.ry(q.ys*p.cy*D),M4.mul(M4.rx(q.ys*p.cr*D),M4.mul(M4.rz(p.cp*D),M4.mul(M4.tr(-M.jx,0,0),FS||M4.id()))))));const Mc=Mw;dm(M.tool,Mc,po);if(M.lap)dm(M.lap,Mc,ao);if(M.las)dm(M.las,M4.mul(M.lasPre?Mwf:Mw,M4.tr(M.lasX,0,0)),ao);
-    if(M.rot)dm(M.rot,M4.mul(Mw,M4.rx(q.ys*(p.k==='drill'?now*2.5:now*.4))),po);
-    if(M.jaw)dm(M.jaw,M4.mul(Mc,M4.mul(M4.tr(M.jp[0],M.jp[1],0),M4.rz((jw==null?(Math.sin(now*.9+ph)*.5+.5)*30:jw)*D))),po);
+    if(M.rot)dm(M.rot,M4.mul(Mw,M4.rx(q.ys*(p.k==='drill'?rn*2.5:rn*.4))),po);
+    if(M.jaw)dm(M.jaw,M4.mul(Mc,M4.mul(M4.tr(M.jp[0],M.jp[1],0),M4.rz((jw==null?(sk*Math.sin(now*.9+ph)*.5+.5)*30:jw)*D))),po);
     // 杭：打った瞬間（jw→0）に飛び出し、構えるとき（jw＞15）は少し引く。ふだんは収まっている
     if(M.slide){const e=jw==null?0:jw<15?1-jw/15:-(jw-15)/19*.12;dm(M.slide,M4.mul(Mw,M4.tr(M.st[0]+(M.st[1]-M.st[0])*e,0,0)),po);}
-    if(M.chain)dm(M.chain[(now*6|0)%2],Mw,po);
-    if(M.hook){const tp=lgPt(Mw,[M.tip,-.15*f,0]),sg=Math.sin(now*1.3+ph)*.05;dm(M.hook,M4.mul(M4.tr(tp[0],tp[1],tp[2]),M4.mul(M4.rz(sg),p.fz?M4.mz():M4.id())),po);}
+    if(M.chain)dm(M.chain[(rn*6|0)%2],Mw,po);
+    if(M.hook){const tp=lgPt(Mw,[M.tip,-.15*f,0]),sg=sk*Math.sin(now*1.3+ph)*.05;dm(M.hook,M4.mul(M4.tr(tp[0],tp[1],tp[2]),M4.mul(M4.rz(sg),p.fz?M4.mz():M4.id())),po);}
     if(ARMSTD){// 肩の油圧2本・肘の油圧1本と、肩・肘・手首をまたぐ管（js/arm-std.js）
       const g=mr?-1:1,w0=M.w[0],w1=M.w[1],L0=M.len[0],L1=M.len[1];for(const s of[-1,1])armRam(M,M.barrel2,lgPt(base,[.18*f,.5*f,s*.155*f]),lgPt(Ms,[L0*.6,w0*.62,s*w0*.25]));armRam(M,M.barrel,lgPt(Ms,[L0*.5,w0*.58,0]),lgPt(Me,[L1*.42,w1*.55,0]));
       if(!M.neck)armHose(M,lgPt(base,[.25*f,.46*f,g*.355*f]),lgPt(Ms,[.62*w0-.07*f,w0*.52,g*w0*.27]),lgPt(Ms,[0,0,0]));armHose(M,lgPt(Ms,[L0-.62*w0+.07*f,w0*.52,g*w0*.27]),lgPt(Me,[.62*w1-.07*f,w1*.52,g*w1*.27]),lgPt(Me,[0,0,0]));return lgPt(Mw,[M.tip,0,0]);}
@@ -1592,7 +1592,7 @@ function drawVehBody(sky,t,main){
   // クレーンのフック
   updRot(t);
   for(const c of CRANES){if(mode==='in'&&c.lv>curLv)continue;let tipX=c.tipX,tipZ=c.tipZ;if(c.rot&&c.piv){const q=rotPt([c.tipX,0,c.tipZ],c.piv[0],c.piv[2],c.rot.cur);tipX=q[0];tipZ=q[2];}
-    if(mode==='out'&&editMode==='ext'&&!extTool()&&c.lv>curLv)continue;const sw=Math.sin(t*1.7+c.id)*(0.04+speedNow*0.012)+Math.sin(t*0.6)*0.02,Lc=c.Lc||2.1;const hxp=tipX+Math.sin(sw)*Lc,hyp=c.tipY-Math.cos(sw)*Lc,z=tipZ;
+    if(mode==='out'&&editMode==='ext'&&!extTool()&&c.lv>curLv)continue;const Lc=c.Lc||2.1,hxp=tipX,hyp=c.tipY-Lc,z=tipZ;/* フックはまっすぐ下げ、揺らさない */
     const hn=dyn.length;hookParts(hxp,hyp,z,c.hs||1,[tipX-0.03,c.tipY,z],dyn);const hi=items.find(o=>o.id===c.id);if(hi&&hi.pc)ptTint(dyn.slice(hn),typeof hi.pc==='string'?hi.pc:hi.pc.c[0]);}
   if(mode==='in'){
     const vl=vehLight();
@@ -2911,7 +2911,7 @@ EXTTABS['足装甲']=()=>{const md=gearKind(),g=GARMG[md],what={track:'履帯',t
     +SEP('止まったとき')+B('legfold',0,!g.fold,'そのまま','脚で立ったまま')+B('legfold',1,g.fold,'降着する','脚をたたんで下げる')+(g.fold?[1,2,3,4,5].map(v=>B('leglh',v,g.lh===v,['少し','やや','半分','深く','腹ばい'][v-1],v*20+'%下げる')).join(''):'')
     +'<div style="padding:4px 10px;color:var(--dim);font-size:12px;max-width:250px">「降着する」にすると、止まっている間は脚を折りたたんで車体を下げ、走り出すと立ち上がります。「歩くときの高さ」は走るときの車高です。ボタンを押すと、その姿勢を数秒見せます</div>';};}
 {const _bp=buildPalette;buildPalette=function(){_bp();const pal=document.getElementById('pal');if(!pal)return;
-  const set=(fn,msg,k)=>{pushHist();const g=legCfg();CFG.legs=Object.assign({on:legMode()},g);fn(CFG.legs);LEGST.pv={k,t:performance.now()/1000+4};changed(true);buildPalette();toast(msg);};
+  const set=(fn,msg,k)=>{pushHist();const g=legCfg();CFG.legs=Object.assign({on:legMode()},g);fn(CFG.legs);LEGST.pv={k};changed(true);buildPalette();toast(msg);};
   pal.querySelectorAll('[data-legwh]').forEach(b=>b.onclick=()=>set(g=>g.wh=+b.dataset.legwh,'歩くときの高さを変えました','walk'));
   pal.querySelectorAll('[data-legfold]').forEach(b=>b.onclick=()=>set(g=>g.fold=b.dataset.legfold==='1',b.dataset.legfold==='1'?'止まると脚をたたんで車体を下げます':'止まっても脚で立ったままにします','land'));
   pal.querySelectorAll('[data-leglh]').forEach(b=>b.onclick=()=>set(g=>g.lh=+b.dataset.leglh,'降着の深さを変えました','land'));
