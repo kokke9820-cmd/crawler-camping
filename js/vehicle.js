@@ -4385,8 +4385,10 @@ document.getElementById('gSave').onclick=()=>{const i=document.getElementById('g
 document.getElementById('gClose').onclick=closeGarage;
 document.getElementById('bGarage').onclick=()=>openGarage();
 document.getElementById('vehName').onclick=()=>openGarage('car');vnUpdate();
-document.getElementById('gSamples').innerHTML=Object.entries(SAMPLEV).map(([k,v])=>`<button data-gsam="${k}" style="text-align:left;line-height:1.3">${v.n}<br><small style="opacity:.75">${v.sm}</small></button>`).join('');
-document.querySelectorAll('[data-gsam]').forEach(b=>b.onclick=()=>{if(!confirmBtn(b,'もう一度押す（今の車両は控えに残ります）'))return;newSample(b.dataset.gsam);});
+// 後のファイルで見本を足したときは、もう一度 gsBuild() を呼ぶ（呼ばないと一覧に出ない）
+function gsBuild(){document.getElementById('gSamples').innerHTML=Object.entries(SAMPLEV).map(([k,v])=>`<button data-gsam="${k}" style="text-align:left;line-height:1.3">${v.n}<br><small style="opacity:.75">${v.sm}</small></button>`).join('');
+document.querySelectorAll('[data-gsam]').forEach(b=>b.onclick=()=>{if(!confirmBtn(b,'もう一度押す（今の車両は控えに残ります）'))return;newSample(b.dataset.gsam);});}
+gsBuild();
 {const r=document.getElementById('gBlankRow');if(r&&!BUILDMODE)r.style.display='none';}
 document.querySelectorAll('[data-gblank]').forEach(b=>b.onclick=()=>{if(!confirmBtn(b,'もう一度押す（今の車両は控えに残ります）'))return;asBeforeSwitch();{const m=/^(\d+)x(\d+)$/.exec(b.dataset.gblank);if(m)SIZES.C={name:'自由',L:+m[1],W:+m[2],base:Math.round(m[1]*m[2]*0.17)};setSize(m?'C':b.dataset.gblank,false);}svReset();items=[];newLevels();CFG.engines=[];CFG.cabf=null;CFG.nose='slope';CFG.rear='flat';CFG.railOn=false;CFG.marker=false;CFG.acc={ant:false,boxes:false,grille:false,lights:false,pipes:false};
   rebuildOcc();setCurSlot(null);curLv=0;changed(true);setMode(mode);buildPalette();closeGarage();toast(`白紙の車台（${L}×${W}）にしました。外観の「部屋」で部屋を作り、「形」で車台の形を変えられます`);});
