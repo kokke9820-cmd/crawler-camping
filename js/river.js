@@ -71,14 +71,25 @@ function rvIn(x,z,h,hx){if(rvDeck(x,z)>-1e8)return 0;/* 橋の真ん中に乗っ
 function rvOut(){if(typeof VEH==='undefined'||!rvWater(VEH.x,VEH.z))return false;const L=rvQ(VEH.x,VEH.z);if(!L)return false;const r=L.reduce((a,b)=>a[1]<b[1]?a:b),P=RVST.B[r[0]],p=P[r[2]],b=r[0],i=r[2];const g=(VEH.x-p.x)*-p.tz+(VEH.z-p.z)*p.tx<0?-1:1;
   for(const s of[g,-g])for(let o=p.hw+14;o<90;o+=8){const x=p.x-p.tz*o*s,z=p.z+p.tx*o*s;if(rvSD(x,z)<8)continue;VEH.x=x;VEH.z=z;VEH.v=0;VEH.tip=null;VEH.stuck=null;VEH.y=groundH(x,z);if(typeof recenterTerrain==='function')recenterTerrain();return true;}return false;}
 // ---- 街道の橋 ----
+/* 街道が川の水面より低い所を通るとき（作者の指示 2026-12-28「水が橋に重なったり…」）：床を水面から3.6m上げ、坂（約8度）で地面まで下ろす。
+   run＝道の点（約4mごと）、a〜e＝橋の範囲。上げた所は run.up＝新しい範囲 */
+function rvLift(run,a,e){const N=run.length,nr=q=>{const o=run[Math.max(0,q-1)],c=run[Math.min(N-1,q+1)],l=Math.hypot(c[0]-o[0],c[1]-o[1])||1;return[-(c[1]-o[1])/l,(c[0]-o[0])/l];},GH=[],W=[];
+  for(let q=0;q<N;q++){const p=run[q],m=nr(q);let g=-1e9,lo=1e9,w=-1e9;for(const v of[-13,-9,-4.5,0,4.5,9,13]){const x=p[0]+m[0]*v,z=p[1]+m[1]*v,h=groundH(x,z),L=rvQ(x,z);if(Math.abs(v)<13){g=Math.max(g,h);lo=Math.min(lo,h);}if(L)for(const r of L)if(r[1]<rvP(r,'hw')+2)w=Math.max(w,rvP(r,'w'));}GH.push([g,lo]);W.push(w);}
+  let bad=0;for(let q=a;q<=e;q++)if(W[q]>-1e8&&run[q][2]<W[q]+3)bad=1;if(!bad)return;
+  const Y=run.map((p,q)=>Math.max(GH[q][0]+.05,W[q]>-1e8?W[q]+3.6:-1e9)),S=.56/* 4mで下がる量 */;for(let q=1;q<N;q++)Y[q]=Math.max(Y[q],Y[q-1]-S);for(let q=N-2;q>=0;q--)Y[q]=Math.max(Y[q],Y[q+1]-S);
+  const T=Y.map((_,q)=>{let s=0,k=0;for(let d=-3;d<=3;d++){const w=4-Math.abs(d);s+=Y[clamp(q+d,0,N-1)]*w;k+=w;}return s/k;});let A=run.findIndex((_,q)=>W[q]>-1e8),E=N-1;while(E>0&&W[E]<-1e8)E--;
+  const at=q=>T[q]-GH[q][0]<.14&&W[q]<-1e8;while(A>0&&!at(A))A--;while(E<N-1&&!at(E))E++;for(let q=A;q<=E;q++)run[q][2]=Math.max(T[q],GH[q][0]+.04);run.up=[A,E];}
 function rvBridges(){RVST.BR=[];const o=TERDRAW;TERDRAW=true;['A','S'].forEach((k,b)=>{for(const[i,ri,si]of RIVD[k].X){const R=MAP.roads[ri],P=RVST.B[b],c=P[i],run=[],F=[];
     // 道にそって、川の両がわへ約110mずつたどる
     const walk=(j,d)=>{let l=0;const L=[];while(l<130&&R[j]){const s=R[j];L.push(d>0?[s[2],s[3],s[5]]:[s[0],s[1],s[4]]);l+=Math.hypot(s[2]-s[0],s[3]-s[1]);j+=d;}return L;};const Q=walk(si-1,-1).reverse();Q.push([R[si][0],R[si][1],R[si][4]]);Q.push(...walk(si,1));
     for(let q=0;q+1<Q.length;q++){const a=Q[q],e=Q[q+1],n=Math.max(1,Math.round(Math.hypot(e[0]-a[0],e[1]-a[1])/4));for(let u=0;u<n;u++)run.push([0,1,2].map(m=>a[m]+(e[m]-a[m])*u/n));}
     let m=0,md=1e9;run.forEach((p,q)=>{const d=Math.hypot(p[0]-c.x,p[1]-c.z);if(d<md){md=d;m=q;}});const open=q=>{const p=run[q],a=run[Math.max(0,q-1)],e=run[Math.min(run.length-1,q+1)],l=Math.hypot(e[0]-a[0],e[1]-a[1])||1,nx=-(e[1]-a[1])/l,nz=(e[0]-a[0])/l;return[-9,0,9].some(v=>groundH(p[0]+nx*v,p[1]+nz*v)<p[2]-.7);};
-    let a=m,e=m;while(a>1&&open(a-1))a--;while(e<run.length-2&&open(e+1))e++;a=Math.max(0,a-2);e=Math.min(run.length-1,e+2);const D=run.slice(a,e+1);if(D.length<4)continue;
+    let a=m,e=m;while(a>1&&open(a-1))a--;while(e<run.length-2&&open(e+1))e++;a=Math.max(0,a-2);e=Math.min(run.length-1,e+2);
+    if(RVST.BR.some(o=>o.b===b&&Math.abs(o.i-i)<4&&Math.hypot(o.x-(run[a][0]+run[e][0])/2,o.z-(run[a][1]+run[e][1])/2)<25))continue;/* 同じ道を2本の街道が共に使う所には、1つだけ架ける */
+    rvLift(run,a,e);if(run.up){a=run.up[0];e=run.up[1];}
+    const D=run.slice(a,e+1);if(D.length<4)continue;
     // 橋の高さは、両はしを結ぶ線より下げない（少しそる）
-    const n=D.length-1,y0=D[0][2],y1=D[n][2];D.forEach((p,q)=>{const t=q/n;p[2]=Math.max(p[2],y0+(y1-y0)*t)+Math.sin(t*Math.PI)*.5;});let L=0;D.forEach((p,q)=>{if(q)L+=Math.hypot(p[0]-D[q-1][0],p[1]-D[q-1][1]);const u=D[Math.max(0,q-1)],v=D[Math.min(n,q+1)],l=Math.hypot(v[0]-u[0],v[1]-u[1])||1;p[3]=(v[0]-u[0])/l;p[4]=(v[1]-u[1])/l;p[5]=L;});
+    const n=D.length-1,y0=D[0][2],y1=D[n][2];if(!run.up)D.forEach((p,q)=>{const t=q/n;p[2]=Math.max(p[2],y0+(y1-y0)*t)+Math.sin(t*Math.PI)*.5;});let L=0;D.forEach((p,q)=>{if(q)L+=Math.hypot(p[0]-D[q-1][0],p[1]-D[q-1][1]);const u=D[Math.max(0,q-1)],v=D[Math.min(n,q+1)],l=Math.hypot(v[0]-u[0],v[1]-u[1])||1;p[3]=(v[0]-u[0])/l;p[4]=(v[1]-u[1])/l;p[5]=L;});
     RVST.BR.push({D,L,x:(D[0][0]+D[n][0])/2,z:(D[0][1]+D[n][1])/2,w:c.w,b,i});}});RVST.BR.push(rntBridgeRow(),...kelBridgeRows()/* js/kel-bridge.js */,...dgnBridgeRows()/* js/valley.js */);TERDRAW=o;}
 // 橋の上の [高さ, 真ん中からの横のずれ, はしからの長さ]
 const RVB=[0,0,0,null];

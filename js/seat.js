@@ -45,7 +45,7 @@ function*gsApplyG(F,t,gnd,nm){if(!t)return F;if(t[0]!==F.length){GSW.push(nm);co
 function gsApply(...a){return gAll(gsApplyG(...a));}
 // 部品のすその角を、その場の地面の少し下まで伸ばす
 // 湖の水面は「すそ」ではない（湖の底まで曲げてしまうと、岸の近くの水が消えて見える）
-const gsWater=f=>{const y=f.v[0][1];let ok=false;if(typeof TAL!=='undefined'&&TAL.on&&TAL.B&&Math.abs(y-TAL.c.h-0.05)<0.02&&f.v.every(q=>Math.abs(q[1]-y)<0.03)&&talDeck((f.v[0][0]+f.v[2][0])/2,(f.v[0][2]+f.v[2][2])/2)>-1e8)return true;/* タリアリの橋の道も、地面まで伸ばさない */for(const W of[typeof CHL!=='undefined'?CHL.W:null,typeof SKL!=='undefined'?SKL.W:null])if(W!=null&&Math.abs(y-W)<0.09)ok=true;if(ok)for(const q of f.v)if(Math.abs(q[1]-y)>0.03)return false;return ok;};
+const gsWater=f=>{if(f.wtr)return true;/* 水面と印を付けた面（ドレンの堀） */const y=f.v[0][1];let ok=false;if(typeof TAL!=='undefined'&&TAL.on&&TAL.B&&Math.abs(y-TAL.c.h-0.05)<0.02&&f.v.every(q=>Math.abs(q[1]-y)<0.03)&&talDeck((f.v[0][0]+f.v[2][0])/2,(f.v[0][2]+f.v[2][2])/2)>-1e8)return true;/* タリアリの橋の道も、地面まで伸ばさない */for(const W of[typeof CHL!=='undefined'?CHL.W:null,typeof SKL!=='undefined'?SKL.W:null])if(W!=null&&Math.abs(y-W)<0.09)ok=true;if(ok)for(const q of f.v)if(Math.abs(q[1]-y)>0.03)return false;return ok;};
 const GSF=9; // これより高く地面から離れた角は、穴や谷をまたぐ梁や橋なので伸ばさない（伸ばすと巨大な壁になる）
 function gsFoot(...a){return gAll(gsFootG(...a));}
 function*gsFootG(L,gnd,sl,tc,mx){sl=sl||0.2; // sl＝すそと見なす高さの幅、tc＝どこかが地面からこの高さより下にある部品だけ
