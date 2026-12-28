@@ -1,9 +1,9 @@
 'use strict';
 /* ==== 巨大ムカデを鎮める・脱皮殻（作者が案を了承 2026-12-28） ====
    ・4つの大きな遺跡（アルコ・セレス・ヴェガ・輸送船）で5tずつ掘ると、信号の記録が1つずつ見つかる。前に掘った分も数える
-   ・4つそろうと、ドレンの学者セナが送信機を作る。音がしている間か、追われている間に「信号を送る」と、ムカデは止まって頭を下げ、地面へもどる。その種類は、そのあとずっと襲わない
+   ・4つそろうと、ドレンの学者セナが読み解く。信号そのものは、別の重要な物として手に入れる（作者の決定 2026-12-28。入手の方法は作者が設定する。それまでは手に入らない）。持っていれば（mkMem().tx）、音がしている間か、追われている間に「信号を送る」と、ムカデは止まって頭を下げ、地面へもどる。その種類は、そのあとずっと襲わない
    ・脱皮殻：山の上と中心のふちに、ときどき1つずつ落ちている。人が降りて、1つの殻から3tまで切り出せる。売れるのは5つの街だけ（値段は js/price.js の slough）
-   覚える物：JOBST.mk＝{r 見つけた記録, s 音を聞いた, tx 送信機, ok 鎮めた種類}、ECO.sh[種類]＝{x,z,h 場所と向き, d 落ちた日, g 切り出した量, s 見つけた} か {n 次に落ちる日} */
+   覚える物：JOBST.mk＝{r 見つけた記録, s 音を聞いた, tx 信号を持っている, ok 鎮めた種類}、ECO.sh[種類]＝{x,z,h 場所と向き, d 落ちた日, g 切り出した量, s 見つけた} か {n 次に落ちる日} */
 const MKC={ruin:['アルコ','セレス','ヴェガ','輸送船'],dig:5,max:3,stay:8,gap:[3,7],seg:6,sink:-15,see:1300,far:2600,r:22,towns:['ドレン交易所','鉄塔市ヴァラ','ガルナ','タリアリ','ルーメ']};
 const mkMem=()=>JOBST.mk||(JOBST.mk={r:{},ok:{}}),mkOk=k=>!!(JOBST.mk&&JOBST.mk.ok[k]),mkRn=()=>MKC.ruin.filter(n=>mkMem().r[n]).length;
 /* ---- 遺跡の記録 ---- */
@@ -11,17 +11,17 @@ function mkRec(say){const M=mkMem(),N=[];for(const n of MKC.ruin){if(M.r[n])cont
  if(!N.length)return;saveJobs();if(!say)return;const c=mkRn();setTimeout(()=>toast(`${N.join('・')}で、古い信号の記録を見つけました（${c}/4）。${c<4?'同じ物が、ほかの大きな遺跡にもありそうです':'4つそろいました。ドレン交易所の学者セナに見せましょう'}`),JOBST.story.ch>0?3800:0);/* 物語の記録片の知らせと重ならないように */}
 {const d=storyDig;storyDig=function(){const r=d.apply(this,arguments);mkRec(1);return r;};}
 /* ---- 学者セナ（ドレンの「依頼」のページ） ---- */
+// 学者セナは、高齢の男性（作者の設定 2026-12-28）
 const MKSN={
- ask:'「山の上と、荒野の真ん中で、ギギギって音を聞いた人がいるの。あれの正体は、体の長さが600mもあるムカデ。撃っても倒せないわ。\nでもね、大昔の人たちは、あれに襲われずに暮らしていたらしいの。大きな遺跡には、そのとき使った信号の記録が残っているはず。4つ全部そろえば、同じ信号を送れるかもしれない」',
- got:'「4つともそろったのね！ ……やっぱり。ばらばらの記録が、1つの長い信号になってる。送信機なら、うちの部品で組めるわ。車両に積んで持っていって」',
- done:'セナは一晩かけて、4つの記録をつないだ送信機を組み上げた。\n「あの音が聞こえたら、送ってみて。追われている間でも届くはずよ。1度聞かせれば、その相手はもう、あなたを追わない。……たぶんね。\n山の上のと、真ん中のと、2匹いるから、それぞれに1度ずつよ」',
- end:'「2匹とも応えてくれたの？ 頭を下げた、ですって……。あの信号は、いったい誰のためのものだったのかしら」'};
+ ask:'「山の上と、荒野の真ん中で、ギギギという音を聞いた者がおる。あれの正体は、体の長さが600mもあるムカデだ。撃っても倒せん。\nだがな、大昔の人々は、あれに襲われずに暮らしていたらしい。大きな遺跡には、そのころ使われた信号の記録が残っているはずだ。4つ全部そろえば、何か分かるかもしれん」',
+ got:'「4つともそろえたのか！ ……ふむ。ここにあるのは、信号の送り方の記録だな。肝心の信号そのものは、どこにも入っておらん。\nよほど大事な物だったんだろう。別の所に、しまわれているのかもしれん」',
+ tx:'「信号の具合はどうだね」',
+ end:'「2匹とも応えたか。頭を下げた、だと……。長生きはしてみるものだな」'};
 {const j=renderJobs;renderJobs=function(body,foot,c){j.apply(this,arguments);if(c.name!=='ドレン交易所')return;mkRec(0);const M=mkMem(),n=mkRn(),B=(t,x)=>`<div id="mkSena" style="border:1px solid rgba(240,162,74,.5);border-radius:10px;padding:8px 10px;margin-bottom:10px;background:rgba(240,162,74,.08)"><div style="color:var(--ac);font-weight:700">📖 街の話：ギギギと鳴く音（学者セナ）</div><div class="note" style="color:var(--tx);white-space:pre-wrap;margin:4px 0">${t}</div>${x}</div>`;
-  const h=M.tx?mkOk('beni')&&mkOk('yoi')?B(MKSN.end,''):B('「送信機の調子はどう？」',`<div class="note">目的：音が聞こえたら、画面の上の「信号を送る」を押す（山の上：${mkOk('beni')?'済み':'まだ'}　中心部：${mkOk('yoi')?'済み':'まだ'}）</div>`)
-   :n>=4?B(MKSN.got,'<button data-mksena="1" style="margin-top:6px;padding:6px 14px;min-height:44px">送信機を作ってもらう</button>')
+  const h=M.tx?mkOk('beni')&&mkOk('yoi')?B(MKSN.end,''):B(MKSN.tx,`<div class="note">目的：音が聞こえたら、画面の上の「信号を送る」を押す（山の上：${mkOk('beni')?'済み':'まだ'}　中心部：${mkOk('yoi')?'済み':'まだ'}）</div>`)
+   :n>=4?B(MKSN.got,'')
    :B(MKSN.ask,`<div class="note">目的：4つの大きな遺跡で、信号の記録を見つける（それぞれ${MKC.dig}t以上掘る）<br>${MKC.ruin.map(r=>{const s=MAP.ruins.find(q=>q.name.includes(r));return M.r[r]?`${r}：見つけた`:`${r}：${Math.floor(s&&JOBST.story.dig[s.id]||0)}t`;}).join('　')}</div>`);
-  const at=[...body.children].find(e=>e.textContent.startsWith('👂'));if(at)at.insertAdjacentHTML('beforebegin',h);else body.insertAdjacentHTML('beforeend',h);
-  const b=body.querySelector('[data-mksena]');if(b)b.onclick=()=>{M.tx=1;addRep(c.name,8);saveJobs();body.innerHTML=`<div style="color:var(--ac);font-weight:700;margin-bottom:6px">📖 信号の送信機</div><div style="white-space:pre-wrap;line-height:1.7">${MKSN.done}</div>`;foot.innerHTML='<button data-p="jobpage">続ける</button>';foot.querySelector('button').onclick=()=>{CITYUI.page='job';renderCity();};};};}
+  const at=[...body.children].find(e=>e.textContent.startsWith('👂'));if(at)at.insertAdjacentHTML('beforebegin',h);else body.insertAdjacentHTML('beforeend',h);};}
 /* ---- 信号を送る ---- */
 const mkFoe=()=>!TC.on&&!AR.on&&DRIVE.on?MKG.A&&!MKG.A.calm&&MKG.A.st!=='leave'?MKG.A.an:MKG.w&&!MKG.w.sig&&MKG.w.n?MKG.w.k:null:null;
 function mkSend(){const k=mkFoe(),M=mkMem();if(!k||!M.tx)return;M.ok[k]=1;saveJobs();mkSigSnd();if(CB.fire)cbFire(false);const O=MKG.A;if(O){O.calm=1;if(MKG.hold)mkDrop(O,0);if(O.st!=='rise'){O.st='greet';O.t=0;O.gb=0;}}else MKG.w.sig=1;toast('信号を送りました……');}
@@ -76,6 +76,6 @@ function shTick(dt){const e=SHD.e;if(e&&e.got&&e.got.slough){e.sq.g=(e.sq.g||0)+
   if(!mkMem().tx&&H()<.15)return JOBST.rum[k]={text:'「山の上でギギギって音がしたら、すぐ下りな。ドレンの学者セナが、あの音のことを調べてるらしい」'};return t;};
  const h=hearRumor;hearRumor=function(c){const t=rumorFor(c),r=h(c);if(t.sh){const s=shSt()[t.sh];if(s&&s.n==null){s.s=1;ecSave();}}return r;};}
 function mkNote(){const R=[],M=JOBST.mk;if(ECO&&ECO.sh)for(const k in MKD){const q=ECO.sh[k];if(q&&q.n==null&&q.s&&(q.g||0)<MKC.max-.0005)R.push({k:'sh'+k,n:'脱皮殻',v:k==='beni'?'山の上':'中心のふち',s:[['方角と距離',dmDir(q)],['切り出せる量',huKg(MKC.max-(q.g||0))]]});}
- if(M&&!(mkOk('beni')&&mkOk('yoi'))&&(M.s||mkRn()))R.push({k:'mk',n:M.tx?'信号の送信機':'信号の記録',v:M.tx?'積んである':mkRn()+' ／ 4',s:M.tx?[['山の上',mkOk('beni')?'鎮めた':'まだ'],['中心部',mkOk('yoi')?'鎮めた':'まだ']]:MKC.ruin.map(n=>[n,M.r[n]?'見つけた':'まだ']).concat(mkRn()>3?[['次は','ドレンの学者セナ']]:[])});return R;}
+ if(M&&!(mkOk('beni')&&mkOk('yoi'))&&(M.s||mkRn()))R.push({k:'mk',n:M.tx?'鎮める信号':'信号の記録',v:M.tx?'持っている':mkRn()+' ／ 4',s:M.tx?[['山の上',mkOk('beni')?'鎮めた':'まだ'],['中心部',mkOk('yoi')?'鎮めた':'まだ']]:MKC.ruin.map(n=>[n,M.r[n]?'見つけた':'まだ']).concat(mkRn()>3?[['次は','ドレンの学者セナ']]:[])});return R;}
 // 横向きのスマホでは、札が移動の扇に重ならないよう、右へ寄せる
 {const st=document.createElement('style');st.textContent='body.short:not(.tst) #hudCards:has([data-mksig]){left:calc(228px + env(safe-area-inset-left));right:auto;transform:none;max-width:calc(100vw - 350px)}';document.head.appendChild(st);}
