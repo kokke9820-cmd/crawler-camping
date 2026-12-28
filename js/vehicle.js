@@ -1785,9 +1785,7 @@ function calcStats(){
   // 積載：コンテナの数が積める量。大型（コンテナ級）はクレーンが無いと積めない
   const CR={crane:[20,1.0],kcrane:[8,1.2],tcrane:[15,1.0],gcrane:[6,1.4],pcrane:[30,0.8],dcrane:[10,1.7],tower:[25,1.0],derrick:[35,0.7],aframe:[40,0.6],luffer:[30,0.9],...CKLIFT};
   let big=0,small=0,bulk=0,liquid=0,radCap=0;for(const o of items){const d=ITEMS[o.t];if(d.cargo&&d.cargo.kind==='liquid')liquid+=(d.cargo.mul||(d.w>=3?CAPX.tank3:CAPX.tank2))*cargoN(o);else if(d.cargo&&d.cargo.kind==='bulk')bulk+=(d.cargo.mul||8)*cargoN(o);else if(d.cargo&&d.cargo.kind==='rad')radCap+=CAPX.rad*cargoN(o);else if(o.t==='hopper')bulk+=12;else if(d.cargo){const n=cargoN(o)*(d.cargo.h/0.96);if(o.t==='container'||o.t==='container2'||o.t==='cargo3'||d.cargo.look)big+=(d.cargo.mul||d.w/2)*n;else small+=d.w*d.d*n;}
-    else if(o.t==='crates')small+=0.5;else if(o.t==='cargo')small+=2;}
-  SKIN.forEach(m=>m.forEach(v=>{if(v.wa)for(const b of v.wa)if(b)for(const id of b)if(WARM[id]&&WARM[id].cat==='rack')small+=0.5;}));
-  ARM.forEach(m=>m.forEach(v=>{if(v.st==='caserack'||v.st==='jerry')small+=0.5;else if(v.st==='overhang')small+=1;}));
+    else if(o.t==='crates')small+=0.5;else if(o.t==='cargo')small+=CAPX.cbox;}
   const sto=typeof stoAll==='function'?stoAll():null;if(sto){small+=sto.s/CAPX.small;liquid+=sto.lq;} // 箱・棚・袋・缶の部品（js/storage.js の表）
   let lift=0,rate=0,cranes=0;for(const o of items){const c=CR[o.t];if(!c)continue;const z=wszOf(o);cranes++;lift=Math.max(lift,c[0]*z*z);rate+=c[1]*z;}
   // 採掘：ドリル1基に6t/時。アウトリガーはドリル1基に2基が目安で、足りないと遅くなる（0基で半分）。2基以上でクレーンも安定する
@@ -1806,7 +1804,7 @@ function renderSide(){
   const s=STATS,el=document.getElementById('side');
   const bal=Math.max(Math.abs(s.nx),Math.abs(s.nz));
   const balTxt=bal<0.12?'<span class="ok">良好</span>':bal<0.28?'やや偏り':'<span class="warn" style="display:inline">偏りが大きい</span>';
-  const pr=clamp(s.dem/Math.max(1,s.sup),0,1.5);
+  const pv=typeof powView==='function'?powView():{dem:s.dem,sup:s.sup,cap:0},pr=clamp(pv.dem/Math.max(1,pv.sup),0,1.5);
   const stars=clamp(Math.round(1+s.cf/2.5),1,5);
   const warns=[];
   if(!items.some(o=>isStation(o,'運転')))warns.push('操縦室（運転の持ち場）がありません');
@@ -1815,7 +1813,7 @@ function renderSide(){
   if(crew.length&&LIFE.waterDays<3)warns.push(`飲料水が残り少ない（約${Math.floor(LIFE.waterDays)}日分）。都市で買うか、くんだ水を浄水器で浄化しましょう`);
   {const ow=crew.reduce((a,c)=>a+c.owed,0),pay=crew.reduce((a,c)=>a+c.pay,0);if(ow>pay*3)warns.push(`給料の未払いが${Math.round(ow)}Crあります。都市の「人員」で払いましょう`);}
   for(const c of crew)if(c.mood<20)warns.push(`${c.name}の気分が悪く、辞めそうです`);
-  if(typeof powWarn==='function'){const w=powWarn(s);if(w)warns.push(w);}else if(s.dem>s.sup)warns.push('電力が足りません。発電機を増やしましょう');
+  if(typeof powWarn==='function'){const w=powWarn(s);if(w)warns.push(w);}
   if(!s.has.kitchen)warns.push('キッチンがありません');
   if(bal>=0.28)warns.push('重心が偏り、車体が傾いています');
   if(tireMode()&&!tirePts().length)warns.push('タイヤがありません（外観の「足回り」で置けます）');if(!TK.rows.length&&!legMode()&&!tireMode())warns.push('履帯がありません（外側の「足回り」で置けます）');
@@ -1826,12 +1824,11 @@ function renderSide(){
   if(s.fire.weapons&&!s.fire.ctrl)warns.push('火器管制席がないので、火器は撃てますが、遠くの相手への命中率が半分になります（席は「持ち場」のタブ）');
   else if(s.fire.ctrl<s.fire.weapons)warns.push(`火器管制席が受け持てるのは${s.fire.ctrl}門までです。残りの${s.fire.weapons-s.fire.ctrl}門も撃てますが、遠くの相手への命中率が半分になります`);
   for(const k of s.unreach)warns.push(`${LVNAME(k)}へ行く手段がありません（階段・昇降機・扉・ハッチ）`);
-  const vis=VIS.v||0,spd=Math.round(vehSpeed());const E=s.eng||{n:0,hp:0,hpNow:0,gen:0,tow:0};
+  const spd=Math.round(vehSpeed());const E=s.eng||{n:0,hp:0,hpNow:0,gen:0,tow:0};
   if(!E.n)warns.push('エンジンがありません。外観の「エンジン」で車体の下に置けます');
   else{if(E.hp&&!E.hpNow)warns.push('エンジンの燃料が切れています（のろのろとしか動けません）。都市の交易で燃料を買いましょう');else if(E.hpNow<E.hp)warns.push('燃料の切れたエンジンがあります');
     if(typeof mvWarns==='function')warns.push(...mvWarns());
     if(fuelCap()&&(INV.fuel||0)<fuelCap()*0.15)warns.push(`燃料が残り少ない（${qtyS('fuel',INV.fuel||0)}）`);}
-  if(items.some(o=>ITEMS[o.t].cockpit)&&vis<0.6)warns.push(`前が見えにくく、速度が落ちます（${VIS.why||'操縦窓が小さい'}）。操縦室を外に面した壁に向けるか、センサーマスト・見張り台で補えます`);
   if(bldOn())warns.splice(0,warns.length,...s.unreach.map(k=>`${LVNAME(k)}へ行く手段がありません（階段・昇降機・扉・ハッチ）`)); // 建物に、運転や燃料の知らせは出さない
   const SEC={'概要':`  <div class="row"><span>重量</span><b>${s.weight.toFixed(1)} t</b></div>
   <div class="row"><span>うち車体の大きさの分</span><b>${s.wSz.toFixed(1)} t（${Math.round(s.wSz/Math.max(.01,s.weight)*100)}%）</b></div>
@@ -1841,13 +1838,13 @@ function renderSide(){
   <div class="row"><span>エンジン</span><b>${E.n}基・${E.hp}馬力（1tあたり${(E.hp/Math.max(1,s.weight)).toFixed(1)}）</b></div>
   <div class="row"><span>燃料</span><b>${qtyS('fuel',INV.fuel||0)} / ${qtyS('fuel',fuelCap())}${typeof fuelOver==='function'&&fuelOver()>.0005?`（うち積荷 ${qtyS('fuel',fuelOver())}）`:''}</b></div>
   <div class="row"><span>進む向き</span><b>${FRONT>0?'前向き':'後ろ向き（操縦室に合わせて逆走）'}</b></div>
-  <div class="row"><span>視界</span><b>${Math.round(vis*100)}%${VIS.side?'（横向き）':''}</b></div><div class="bar"><i style="width:${Math.round(vis*100)}%;background:${vis<0.4?'#e05a4a':vis<0.7?'#f0a24a':'#6ac07a'}"></i></div>
   <div class="row"><span>火器管制</span><b>火器${s.fire.weapons}門・席の受け持ち ${s.fire.ctrl}門</b></div>${s.fire.weapons?`<div class="bar"><i style="width:${Math.round(s.fire.rate*100)}%;background:${s.fire.rate<1?'#f0a24a':'#6ac07a'}"></i></div>`:''}
   ${RCX.side(s)}
   <div class="row"><span>火器管制の補正</span><b>${s.fire.bonus?'+'+s.fire.bonus+'%':'なし'}</b></div>
   <div class="row"><span>重心</span><b>${balTxt}</b></div>
   <canvas id="com" width="420" height="${Math.round(420*W/L*0.9)+28}"></canvas>
-  <div class="row"><span>電力</span><b>${s.dem} / ${s.sup}</b></div><div class="bar"><i style="width:${Math.min(100,pr*100)}%;background:${s.dem>s.sup?'#e05a4a':'#f0a24a'}"></i></div>
+  <div class="row"><span>電力（使う／作る）</span><b>${pv.dem} / ${pv.sup}</b></div><div class="bar"><i style="width:${Math.min(100,pr*100)}%;background:${pv.dem>pv.sup?'#e05a4a':'#f0a24a'}"></i></div>${pv.cap?`
+  <div class="row"><span>蓄電池にたまった電気</span><b>${pv.bat} / ${pv.cap}</b></div><div class="bar"><i style="width:${Math.round(pv.bat/pv.cap*100)}%;background:#6ac07a"></i></div>`:''}
   <div class="row"><span>寝床</span><b>${s.beds} / ${crew.length}</b></div>
   <div class="row"><span>居心地</span><b>${'★'.repeat(stars)}${'☆'.repeat(5-stars)}</b></div>`,
   '走り':typeof mvSide==='function'?mvSide():'',
@@ -2666,28 +2663,28 @@ function leaveTrackView(){const s=trackViewSave;if(!s)return;trackViewSave=null;
 document.querySelectorAll('#cFree button').forEach(b=>b.onclick=()=>{CFG.freeEdit=b.dataset.v==='1';syncCfgUI();save();toast(CFG.freeEdit?'試作モード：どこでも改造できます':'改造は都市の中でだけできます');});
 /* ================= エンジンブロック（車体の下に、真上の図で置く） ================= */
 // low=粘り（坂と発進の力）、up=吹け上がり（加速の早さ）（走りの仕組み js/drive.js 2026-12-19）
-// hp=出力（馬力）、gen=発電、fuel=燃料の種類（fuel=燃料 / oil=原油そのまま / rad=放射性物質 / none=不要）
+// lim=出せる速さの限界(km/h。エンジンの回転の限界。js/drive.js の mvEngLim)、hp=出力（馬力）、gen=発電、fuel=燃料の種類（fuel=燃料 / oil=原油そのまま / rad=放射性物質 / none=不要）
 // burn=1馬力を1時間使うのに要る量（L。放射性物質だけ t）、spin=空回しの分（全部の馬力の何割ぶんを、いつも燃やすか）。使い方は js/drive.js の M.burn、tank=内蔵タンク（kL。燃料だけ）、wt=重さ(t)、price=値段(Cr)
 const ENGINES={
   apu:{name:'補助発電機',w:1,d:1,hp:0,gen:8,fuel:'fuel',burn:0,spin:0,idle:0.0004,tank:0.05,wt:0.3,price:300,h:0.5,kind:'apu',col:'#c8a030',desc:'走る力は無いが、小さくて電気を作れる'},
-  i4:{name:'直列4気筒ディーゼル',w:2,d:1,hp:320,low:1,up:1.1,gen:6,fuel:'fuel',burn:0.18,spin:0.05,idle:0.0003,tank:0.2,wt:0.6,price:900,h:0.7,kind:'inline',cyl:4,col:'#4a6a8a',desc:'小さな車両向け。軽くて燃費が良い'},
-  i6:{name:'直列6気筒ディーゼル',w:3,d:1,hp:520,low:1.25,up:1,gen:10,fuel:'fuel',burn:0.172,spin:0.05,idle:0.0004,tank:0.3,wt:0.9,price:1600,h:0.75,kind:'inline',cyl:6,col:'#4a7a5a',desc:'粘り強く、荷運びの標準。履帯の間に収めやすい'},
-  boxer:{name:'水平対向8気筒',w:2,d:2,hp:600,low:0.95,up:1.25,gen:10,fuel:'fuel',burn:0.19,spin:0.06,idle:0.0005,tank:0.3,wt:1,price:2000,h:0.5,kind:'boxer',cyl:4,col:'#8a8a84',desc:'背が低く、加速が良い。車高の低い車両でも地面に当たらない'},
-  v8:{name:'V型8気筒ディーゼル',w:3,d:2,hp:800,low:1.05,up:1.05,gen:20,fuel:'fuel',burn:0.18,spin:0.07,idle:0.0006,tank:0.4,wt:1.5,price:2800,h:0.8,kind:'vee',cyl:4,col:'#8a6a3a',desc:'何でもこなし、発電も多い中型車両の定番'},
-  radial:{name:'星型9気筒',w:2,d:2,hp:700,low:0.9,up:1.4,gen:8,fuel:'fuel',burn:0.23,spin:0.08,idle:0.0006,tank:0.3,wt:0.9,price:2400,h:0.9,kind:'radial',cyl:9,col:'#7a5a4a',desc:'軽くて加速が鋭い。燃料をよく食う'},
-  v12:{name:'V型12気筒ディーゼル',w:4,d:2,hp:1500,low:1.15,up:0.9,gen:30,fuel:'fuel',burn:0.165,spin:0.07,idle:0.0008,tank:0.8,wt:2.6,price:5200,h:0.85,kind:'vee',cyl:6,col:'#a04a3a',desc:'大型車両向け。重い荷の長旅で燃費が良い'},
-  marine:{name:'重油2ストローク機関',w:5,d:2,hp:2200,low:1.6,up:0.5,gen:26,fuel:'heavy',burn:0.14,spin:0.04,idle:0.001,tank:0,wt:9,price:6000,h:1.0,kind:'marine',cyl:5,col:'#5a6a52',desc:'船の機関。とても重く出足が鈍いが、坂に最も強く燃費も良い。重油がなければ、掘った原油をそのまま燃やせる'},
-  turbine:{name:'ガスタービン',w:4,d:1,hp:1800,low:0.8,up:0.8,gen:14,fuel:'fuel',burn:0.25,spin:0.25,idle:0.002,tank:0.6,wt:1.2,price:7000,h:0.6,kind:'turbine',col:'#b8bcc0',desc:'細くて軽く大出力。ただし、ゆっくり走っても燃料を大量に使う'},
-  x24:{name:'X型24気筒',w:4,d:3,hp:3000,low:1.3,up:0.8,gen:40,fuel:'fuel',burn:0.175,spin:0.1,idle:0.0012,tank:1.2,wt:5.5,price:11000,h:0.95,kind:'vee',cyl:6,x4:1,col:'#3a3a40',desc:'巨大車両用。4列の気筒を持つ怪物。小さな車両では燃料の無駄が多い'},
-  motor:{name:'蓄電モーター',w:2,d:1,hp:260,low:1.4,up:1.5,gen:-8,fuel:'none',burn:0,spin:0,idle:0,tank:0,wt:0.9,price:2200,h:0.55,kind:'motor',col:'#c87a3a',desc:'燃料が要らず、出足が鋭い。代わりに電力を8使い、足りない分だけ力が落ちる'},
-  reactor:{name:'小型原子炉',w:4,d:3,hp:4000,low:1.2,up:0.8,gen:60,fuel:'rad',burn:3e-06,spin:0.05,idle:0.000017,tank:0,wt:12,price:30000,h:1.0,kind:'reactor',col:'#6a7a80',desc:'放射性物質をほんの少し使うだけで、莫大な力と電気を生む（遮蔽コンテナの放射性物質を使う）'}};
+  batt:{name:'蓄電池',w:1,d:1,hp:0,gen:0,bat:1,fuel:'none',burn:0,spin:0,idle:0,tank:0,wt:0.9,price:500,h:0.5,kind:'batt',col:'#3a4a54',desc:'余った電気をため、足りないときに出す。小さなレーザーなら、1つで約60秒撃てる'},
+  i4:{name:'直列4気筒ディーゼル',w:2,d:1,hp:320,lim:140,low:1,up:1.1,gen:6,fuel:'fuel',burn:0.18,spin:0.05,idle:0.0003,tank:0.2,wt:0.6,price:900,h:0.7,kind:'inline',cyl:4,col:'#4a6a8a',desc:'小さな車両向け。軽くて燃費が良い'},
+  i6:{name:'直列6気筒ディーゼル',w:3,d:1,hp:520,lim:130,low:1.25,up:1,gen:10,fuel:'fuel',burn:0.172,spin:0.05,idle:0.0004,tank:0.3,wt:0.9,price:1600,h:0.75,kind:'inline',cyl:6,col:'#4a7a5a',desc:'粘り強く、荷運びの標準。履帯の間に収めやすい'},
+  boxer:{name:'水平対向8気筒',w:2,d:2,hp:600,lim:160,low:0.95,up:1.25,gen:10,fuel:'fuel',burn:0.19,spin:0.06,idle:0.0005,tank:0.3,wt:1,price:2000,h:0.5,kind:'boxer',cyl:4,col:'#8a8a84',desc:'背が低く、加速が良い。車高の低い車両でも地面に当たらない'},
+  v8:{name:'V型8気筒ディーゼル',w:3,d:2,hp:800,lim:150,low:1.05,up:1.05,gen:20,fuel:'fuel',burn:0.18,spin:0.07,idle:0.0006,tank:0.4,wt:1.5,price:2800,h:0.8,kind:'vee',cyl:4,col:'#8a6a3a',desc:'何でもこなし、発電も多い中型車両の定番'},
+  radial:{name:'星型9気筒',w:2,d:2,hp:700,lim:180,low:0.9,up:1.4,gen:8,fuel:'fuel',burn:0.23,spin:0.08,idle:0.0006,tank:0.3,wt:0.9,price:2400,h:0.9,kind:'radial',cyl:9,col:'#7a5a4a',desc:'軽くて加速が鋭い。燃料をよく食う'},
+  v12:{name:'V型12気筒ディーゼル',w:4,d:2,hp:1500,lim:130,low:1.15,up:0.9,gen:30,fuel:'fuel',burn:0.165,spin:0.07,idle:0.0008,tank:0.8,wt:2.6,price:5200,h:0.85,kind:'vee',cyl:6,col:'#a04a3a',desc:'大型車両向け。重い荷の長旅で燃費が良い'},
+  marine:{name:'重油2ストローク機関',w:5,d:2,hp:2200,lim:90,low:1.6,up:0.5,gen:26,fuel:'heavy',burn:0.14,spin:0.04,idle:0.001,tank:0,wt:9,price:6000,h:1.0,kind:'marine',cyl:5,col:'#5a6a52',desc:'船の機関。とても重く出足が鈍いが、坂に最も強く燃費も良い。重油がなければ、掘った原油をそのまま燃やせる'},
+  turbine:{name:'ガスタービン',w:4,d:1,hp:1800,lim:200,low:0.8,up:0.8,gen:14,fuel:'fuel',burn:0.25,spin:0.25,idle:0.002,tank:0.6,wt:1.2,price:7000,h:0.6,kind:'turbine',col:'#b8bcc0',desc:'細くて軽く大出力。ただし、ゆっくり走っても燃料を大量に使う'},
+  x24:{name:'X型24気筒',w:4,d:3,hp:3000,lim:120,low:1.3,up:0.8,gen:40,fuel:'fuel',burn:0.175,spin:0.1,idle:0.0012,tank:1.2,wt:5.5,price:11000,h:0.95,kind:'vee',cyl:6,x4:1,col:'#3a3a40',desc:'巨大車両用。4列の気筒を持つ怪物。小さな車両では燃料の無駄が多い'},
+  motor:{name:'蓄電モーター',w:2,d:1,hp:260,lim:150,low:1.4,up:1.5,gen:-8,fuel:'none',burn:0,spin:0,idle:0,tank:0,wt:0.9,price:2200,h:0.55,kind:'motor',col:'#c87a3a',desc:'燃料が要らず、出足が鋭い。代わりに電力を8使い、足りない分だけ力が落ちる'},
+  reactor:{name:'小型原子炉',w:4,d:3,hp:4000,lim:130,low:1.2,up:0.8,gen:60,fuel:'rad',burn:3e-06,spin:0.05,idle:0.000017,tank:0,wt:12,price:30000,h:1.0,kind:'reactor',col:'#6a7a80',desc:'放射性物質をほんの少し使うだけで、莫大な力と電気を生む（遮蔽コンテナの放射性物質を使う）'}};
 RES.fuel={name:'燃料',tier:1,unit:'kL',fuelres:1,col:'#d0a040'};PRICE.fuel=45;
 Object.assign(CITYMUL['鉄塔市ヴァラ'],{fuel:0.85});Object.assign(CITYMUL['南の検問所'],{fuel:1.3});
 if(INV.fuel==null)INV.fuel=.3;
 const engList=()=>Array.isArray(CFG.engines)?CFG.engines:[];
 const engFp=e=>{const d=ENGINES[e.t];return e.r?[d.d,d.w]:[d.w,d.d];};
-const fuelCan=()=>{let n=0;ARM.forEach(m=>m.forEach(v=>{if(v.st==='jerry')n++;}));return n;}; // 燃料缶の棚
-const fuelCap=()=>{const E=engList().reduce((a,e)=>a+ENGINES[e.t].tank,0);return Math.round((E+(E&&typeof PX!=='undefined'?fuelCan()*PX.refine.can+(STATS&&STATS.sto?STATS.sto.fu:0):0))*1000)/1000;};
+const fuelCap=()=>{const E=engList().reduce((a,e)=>a+ENGINES[e.t].tank,0);return Math.round((E+(E&&STATS&&STATS.sto?STATS.sto.fu:0))*1000)/1000;};
 // 重油の機関は、重油がなければ原油をそのまま燃やす
 const engKey=e=>{const f=ENGINES[e.t].fuel;return f==='heavy'&&!((INV.heavy||0)>.0005)?'oil':f;};
 const engFueled=e=>{const f=engKey(e);return BUILDMODE||typeof TC!=='undefined'&&TC.kind==='deep'||f==='none'||(INV[f]||0)>0.0005;};
@@ -2698,7 +2695,7 @@ const engBurn=(d,fr)=>(d.burn||0)*d.hp*(fr+d.spin)*(d.fuel==='rad'?1:.001);
 const engineHpAll=()=>engList().reduce((a,e)=>a+ENGINES[e.t].hp,0);
 // 速さ（km/h）：出力÷重さ。引ける重さ（出力×0.6t）を超えると半分
 function vehSpeed(extra){const P=enginePower(),wt=STATS.weight+(extra||0);if(P<=0)return engList().length?3:0;
-  let v=Math.min(90,5.2*P/(wt+60))*(0.5+0.5*(VIS.v||0));if(wt>P*0.6)v*=0.5;return Math.max(2,v);}
+  let v=Math.min(90,5.2*P/(wt+60));if(wt>P*0.6)v*=0.5;return Math.max(2,v);}
 // 走った分と、止まっていても発電する分の燃料を使う
 // fr＝全部の馬力のうち使っている割合、h＝走った時間（どちらも js/drive.js の mvBurn から）。hours＝発電の分の時間
 function burnFuel(fr,h,hours){if(BUILDMODE){INV.fuel=Math.max(INV.fuel||0,.3,fuelCap()*.5);return;}/* 自由制作には燃料を買う所がないので、切れないようにする */for(const e of engList()){const d=ENGINES[e.t];if(d.fuel==='none'||!engFueled(e))continue;const k=engKey(e),a=(h?engBurn(d,fr)*h:0)+(k==='fuel'||!hours?0:d.idle*hours);/* 燃料のエンジンの発電の分は、使った電気から計算する（js/fuel.js） */if(a>0){INV[k]=Math.max(0,(INV[k]||0)-a);}}}
@@ -2708,9 +2705,11 @@ function engineMigrate(){let ch=false;if(!Array.isArray(CFG.engines)){CFG.engine
   for(let n=items.length-1;n>=0;n--){const o=items[n];if(o.t!=='engine')continue;const [fw,fd]=fp(o);CFG.engines.push({t:'v8',i:o.i,j:o.j,r:fw<fd?1:0});items.splice(n,1);ch=true;}
   return ch;}
 ITEMS.engine.hide=1;
-{const _cs=calcStats;calcStats=function(){const mig=engineMigrate();_cs();const E=engList();let wt=0,gen=0;for(const e of E){const d=ENGINES[e.t];wt+=d.wt;gen+=d.gen;}
-    STATS.weight+=wt;if(gen>=0)STATS.sup+=gen;else STATS.dem+=-gen;for(const e of E)if(ENGINES[e.t].gen<0&&gen>=0){}
-    STATS.eng={n:E.length,hp:engineHpAll(),hpNow:enginePower(),gen,wt,tow:Math.round(engineHpAll()*0.6),price:E.reduce((a,e)=>a+ENGINES[e.t].price,0)};
+// レール砲の電力（作者の指示 2026-12-28「少し上げる」。前は種類によって1か4、腕は0）
+const RAILPW=5;
+{const _cs=calcStats;calcStats=function(){if(!calcStats.rl){calcStats.rl=1;for(const k in WSTAT)if(WSTAT[k].k==='rail'&&ITEMS[k])ITEMS[k].pw=RAILPW;}const mig=engineMigrate();_cs();const E=engList();let wt=0,gen=0;for(const e of E){const d=ENGINES[e.t];wt+=d.wt;gen+=d.gen;}
+    STATS.weight+=wt;for(const p of CFG.arms&&Array.isArray(CFG.arms.P)?CFG.arms.P:[])if(WSTAT['arm_'+p.k]&&WSTAT['arm_'+p.k].k==='rail')STATS.dem+=RAILPW;STATS.pw0={sup:STATS.sup,dem:STATS.dem};/* エンジンを除いた分（js/fuel.js の powSum） */for(const e of E){const g=ENGINES[e.t].gen;if(g>=0)STATS.sup+=g;else STATS.dem-=g;}
+    STATS.eng={n:E.filter(e=>!ENGINES[e.t].bat).length,hp:engineHpAll(),hpNow:enginePower(),gen,wt,tow:Math.round(engineHpAll()*0.6),price:E.reduce((a,e)=>a+ENGINES[e.t].price,0)};
     if(mig){GLdirty=true;GLtrackKey='';}};}
 {const _hf=hasFurn;hasFurn=job=>job==='mech'?(_hf(job)||engList().length>0):_hf(job);}
 // 置けるか
@@ -2722,11 +2721,11 @@ function engWhy(e,skip){const [fw,fd]=engFp(e);for(let a=0;a<fw;a++)for(let b=0;
 const engAt=(i,j)=>engList().find(e=>{const [fw,fd]=engFp(e);return i>=e.i&&i<e.i+fw&&j>=e.j&&j<e.j+fd;});
 function engEdit(P,p){setTimeout(()=>{if(palTab.ext==='エンジン')buildPalette();},0);engineMigrate();const E=CFG.engines;
   if(P.eng==='del'){const i0=Math.min(p.a[0],p.b[0]),i1=Math.max(p.a[0],p.b[0]),j0=Math.min(p.a[1],p.b[1]),j1=Math.max(p.a[1],p.b[1]);const n0=E.length;
-    CFG.engines=E.filter(e=>{const [fw,fd]=engFp(e);return!(e.i<=i1&&e.i+fw>i0&&e.j<=j1&&e.j+fd>j0);});if(CFG.engines.length===n0){toast('そこにエンジンはありません');return false;}toast(`エンジンを${n0-CFG.engines.length}基外しました`);return true;}
+    CFG.engines=E.filter(e=>{const [fw,fd]=engFp(e);return!(e.i<=i1&&e.i+fw>i0&&e.j<=j1&&e.j+fd>j0);});if(CFG.engines.length===n0){toast('そこにエンジンはありません');return false;}toast(`${n0-CFG.engines.length}基外しました`);return true;}
   if(P.eng==='move'){const e=engAt(p.a[0],p.a[1]);if(!e){toast('動かすエンジンの上から引っ張ってください');return false;}const di=p.b[0]-p.a[0],dj=p.b[1]-p.a[1];
-    if(!di&&!dj){e.r=e.r?0:1;const w=engWhy(e,e);if(w){e.r=e.r?0:1;toast('ここでは向きを変えられません：'+w);return false;}toast('エンジンの向きを変えました');return true;}
-    const n={t:e.t,i:e.i+di,j:e.j+dj,r:e.r};const w=engWhy(n,e);if(w){toast(w);return false;}e.i=n.i;e.j=n.j;toast('エンジンを動かしました');return true;}
-  const d=ENGINES[P.eng];const old=engAt(p.b[0],p.b[1]);const r=rotNext&1;const fw=r?d.d:d.w,fd=r?d.w:d.d;
+    if(!di&&!dj){e.r=e.r?0:1;const w=engWhy(e,e);if(w){e.r=e.r?0:1;toast('ここでは向きを変えられません：'+w);return false;}toast('向きを変えました');return true;}
+    const n={t:e.t,i:e.i+di,j:e.j+dj,r:e.r};const w=engWhy(n,e);if(w){toast(w);return false;}e.i=n.i;e.j=n.j;toast('動かしました');return true;}
+  const d=ENGINES[P.eng];const old=engAt(p.b[0],p.b[1]);if(old&&d.bat&&!ENGINES[old.t].bat){toast('ここにはエンジンがあります。蓄電池は、空いた所に置いてください');return false;}const r=rotNext&1;const fw=r?d.d:d.w,fd=r?d.w:d.d;
   const n=old?{t:P.eng,i:old.i,j:old.j,r:old.r}:{t:P.eng,i:p.b[0]-Math.floor(fw/2),j:p.b[1]-Math.floor(fd/2),r};
   let w=engWhy(n,old);if(w&&old){n.i=p.b[0]-Math.floor(fw/2);n.j=p.b[1]-Math.floor(fd/2);n.r=r;w=engWhy(n,old);}if(w){toast(w);return false;}
   if(old)E.splice(E.indexOf(old),1);E.push(n);toast(old?`「${d.name}」に載せ替えました`:`「${d.name}」を置きました`);return true;}
@@ -2749,8 +2748,8 @@ const FUELN={fuel:'燃料',heavy:'重油（なければ原油）',oil:'原油',r
 EXTTABS['エンジン']=()=>{const S=STATS.eng||{n:0,hp:0,gen:0,wt:0,tow:0};const cur=PAINT[tool]&&ENGINES[PAINT[tool].eng]?ENGINES[PAINT[tool].eng]:null;
   let h=`<div style="padding:4px 8px;font-size:13px;line-height:1.55;min-width:120px">エンジン <b style="color:var(--ac)">${S.n}基</b><br>出力 ${S.hp}馬力<br>発電 ${S.gen}・重さ ${Math.round(S.wt*10)/10}t</div>`;
   h+=`<button class="it" data-tool="engMove"><div style="font-size:15px;line-height:18px;margin-bottom:2px">✥</div>動かす<small>引く／タップで向き</small></button><button class="it" data-tool="engDel"><div class="sw" style="background:#c44"></div>外す<small>タップ・囲む</small></button>`;
-  for(const [k,d] of Object.entries(ENGINES))if(d.kind!=='cy')h+=`<button class="it" data-tool="eng_${k}"><svg width="34" height="20" viewBox="0 0 34 20"><rect x="${17-d.w*3.6}" y="${10-d.d*2.6}" width="${d.w*7.2}" height="${d.d*5.2}" rx="1.5" fill="${d.col}" stroke="#111"/>${d.kind==='reactor'?'<circle cx="13" cy="10" r="4" fill="#9affea"/>':d.kind==='turbine'?'<circle cx="28" cy="10" r="2.4" fill="#222"/>':d.kind==='radial'?'<circle cx="17" cy="10" r="3.4" fill="none" stroke="#222"/>':''}</svg>${d.name}<small>${d.hp?d.hp+'馬力':'発電'+d.gen}・${d.w}×${d.d}</small></button>`;
-  h+=`<div style="padding:4px 10px;color:var(--dim);font-size:12px;max-width:330px;line-height:1.5">${cur?`<b style="color:var(--tx)">${cur.name}</b>：${cur.desc}<br>出力${cur.hp}馬力${cur.hp?`（粘り×${cur.low}・吹け上がり×${cur.up}）`:''}・発電${cur.gen}・重さ${cur.wt}t・${cur.price.toLocaleString()}Cr<br>燃料：${FUELN[cur.fuel]}${cur.burn?`（全力で1時間に${cur.fuel==='rad'?Math.round(engBurn(cur,1)*1e6)+'g':qtyS('fuel',engBurn(cur,1))}）`:''}${cur.tank?`・内蔵タンク${qtyS('fuel',cur.tank)}`:''}`:
+  for(const [k,d] of Object.entries(ENGINES))if(d.kind!=='cy')h+=`<button class="it" data-tool="eng_${k}"><svg width="34" height="20" viewBox="0 0 34 20"><rect x="${17-d.w*3.6}" y="${10-d.d*2.6}" width="${d.w*7.2}" height="${d.d*5.2}" rx="1.5" fill="${d.col}" stroke="#111"/>${d.kind==='reactor'?'<circle cx="13" cy="10" r="4" fill="#9affea"/>':d.kind==='turbine'?'<circle cx="28" cy="10" r="2.4" fill="#222"/>':d.kind==='radial'?'<circle cx="17" cy="10" r="3.4" fill="none" stroke="#222"/>':''}</svg>${d.name}<small>${d.hp?d.hp+'馬力':d.bat?'ためる'+PX.refine.bat.cap:'発電'+d.gen}・${d.w}×${d.d}</small></button>`;
+  h+=`<div style="padding:4px 10px;color:var(--dim);font-size:12px;max-width:330px;line-height:1.5">${cur?`<b style="color:var(--tx)">${cur.name}</b>：${cur.desc}<br>${cur.bat?`ためる量${PX.refine.bat.cap}`:`出力${cur.hp}馬力${cur.hp?`（粘り×${cur.low}・吹け上がり×${cur.up}）・速さの限界${cur.lim||150}km/h`:''}・発電${cur.gen}`}・重さ${cur.wt}t・${cur.price.toLocaleString()}Cr<br>燃料：${FUELN[cur.fuel]}${cur.burn?`（全力で1時間に${cur.fuel==='rad'?Math.round(engBurn(cur,1)*1e6)+'g':qtyS('fuel',engBurn(cur,1))}）`:''}${cur.tank?`・内蔵タンク${qtyS('fuel',cur.tank)}`:''}`:
     '真上の視点になります。種類を選び、車台の下（履帯の間）をタップすると置けます。エンジンの上をタップすると載せ替え、「動かす」で引っ張ると移動、タップで向きが変わります。↻向き で置く向きを選べます'}</div>`;return h;};
 const isTrackTab=n=>n==='腕'||n==='履帯'||n==='エンジン'||n==='脚の数・長さ'||n==='置き場所'||n==='足装甲'||n==='足回りの色';
 // 真上の図に重ねて見せる
@@ -4212,7 +4211,7 @@ const SAMPLEV={
   busx:{n:'遠征のマイクロバス',sm:'10×3・大きな送風機と水タンクの住めるバス',f(){baSample('x');}},
   // 敵の生き物を、自分の車両として使う（作者の指示 2026-12-23「自分の車庫の新規のところにも出るようにして」）。形は敵と同じ js/creature-data.js の CRD
   hamagani:{n:'機械のハマガニ',sm:'6×5・脚8本と丸太バサミ2本・敵の生き物と同じ形',f(){const o=JSON.parse(CRD.hamagani);delete o.CFG.freeEdit;setSize('S',false);svReset();restore(o);rebuildOcc();}},
-  hauler:{n:'小型運搬車',sm:'8×4・色とりどりのコンテナ',f(){setSize('S',false);svReset();preset();CFG.trk='excavator';CFG.col='#a8883a';CFG.skirt='plate';
+  hauler:{n:'小型運搬車',sm:'8×4・色とりどりのコンテナ',f(){setSize('S',false);svReset();preset();CFG.trk='excavator';CFG.col='#a8883a';CFG.horo=[{s:'rk_cage',k:1,i0:4,i1:7,j0:0,j1:1,hm:0.85}];/* 旅の始まりの車両。棚の量を大きさで決めて減った分を、屋根の荷台で補う（初めの配送が受けられるように） */CFG.skirt='plate';
     wpApplyAll('p_wedge');svWall('r_colorful',{face:['side'],bands:[0],every:2});svWall('p_lights',{face:['front'],bands:[2]});svWall('x_cable',{face:['back'],bands:[0]});
     items=items.filter(i=>!['crates','container'].includes(i.t));rebuildOcc();svAdd('kcrane',[[0,1,0],[0,0,0]]);svAdd('container',[[2,2,0],[2,0,0]],1);svAdd('container2',[[4,2,0],[4,0,0]],1);svAdd('container',[[2,0,0],[4,0,0]],1);}},
   spider:{n:'多脚戦車',sm:'12×6・クモ型の脚6本',f(){setSize('M',false);svReset();preset();CFG.legs={on:true,t:'spider',sz:3,n:6,L:[2,2,2]};CFG.col='#5a5a44';
@@ -4236,7 +4235,7 @@ function presetExtras(){const k=sizeKey;
   else if(k==='L'){side(0,0,14,['plate','block','wedge','cases','plate','spare','plate','block','cases','plate','sensor','wedge','plate','block','cases']);side(1,0,9,['slat','plate','wedge','cases','plate','sensor','slat','plate','block','wedge']);rear(0,'spare');
     add('rws',15,2,0,1);add('mast',15,4,0,1);add('kcrane',12,6,0,1);add('crates',13,0,0,1);add('cannon',3,3,0,3);}
   else{side(0,0,29,['plate','block','wedge','cases','plate','spare','block','plate','cases','sensor']);side(1,0,21,['slat','plate','wedge','cases','plate','block','sensor']);rear(0,'spare');
-    add('cannon',28,2,0,1);add('rws',31,2,0,1);add('kcrane',23,7,0,1);add('mast',31,10,0,1);add('crates',25,10,0,1);add('crates',25,11,0,1);add('searchlight',31,4,0,1);add('cannon',4,6,0,3);}
+    add('cannon',28,2,0,1);add('rws',31,2,0,1);add('kcrane',23,7,0,1);add('mast',31,10,0,1);add('crates',25,10,0,1);add('crates',25,11,0,1);add('searchlight',31,4,0,1);add('cannon',8,6,0,4);/* 屋根の上の前寄り。4階の部屋の中に置くと、壁でどこにも撃てない（作者が了承 2026-12-29） */}
 }
 function presetInner(){
   items=[];newLevels();const k=sizeKey;
@@ -4825,7 +4824,7 @@ function ptWhole(){if(!editable()){toast('改造は都市の中でだけでき�
   changed(true);buildPalette();toast('車両の外側を全部塗りました（家具はそのまま）');}
 function preApply(it){const d=ITEMS[it.t];if(!d)return it;
   if(PRE.ox)it.ox=PRE.ox;if(PRE.oz)it.oz=PRE.oz;if(PRE.oy){const y=clamp(PRE.oy,-1,oyMax(it));if(y)it.oy=y;}if(PRE.sc!==1)it.sc=PRE.sc;
-  if(PRE.ry&&!d.turn)it.ry=PRE.ry;if(PRE.el&&elevOK(it))it.el=PRE.el;return it;}
+  if(PRE.ry&&!d.turn)it.ry=PRE.ry;if(PRE.cn>1&&d.cargo&&d.cargo.max>1)it.n=Math.min(PRE.cn,d.cargo.max);if(PRE.el&&elevOK(it))it.el=PRE.el;return it;}
 function preHtml(){const k=pending&&pending.kind==='item'?pending.t:tool,d=ITEMS[k];if(!d)return'';const r=pending&&pending.kind==='item'?pending.r:rotNext,a=pending&&pending.kind==='item'?pending.a||0:rotNextA||0;
   let h=`<div class="ahd" style="color:var(--ac)">置く前の調整：${d.name}（これから置く物に使います）</div>`;
   if(d.turn)h+=`<div class="ahd">向き（いま ${(a*15)%360}°）</div>`+SB('pa:1','⟲','左へ','15°')+SB('pa:23','⟳','右へ','15°')+SB('pa:6','⤺','左へ','90°')+SB('pa:18','⤻','右へ','90°')+SB('pa0','↺','元の向き','0°');
@@ -5007,13 +5006,13 @@ function cbAnalyze(){
     weaps.push(Object.assign(c,{st:WSTAT.sponson,sk,base:face,rotId:null,reach:0.6*sk,arc:Math.PI/3}));}));
   const ap=CFG.arms&&CFG.arms.P;if(Array.isArray(ap))ap.forEach((p,n)=>{const st=WSTAT['arm_'+p.k];if(!st)return;const w=g2w(p.i+0.5,p.j+0.5),sk=1+(p.sz||0)*0.5;
     const c=mk('a'+n,(ARMK[p.k]||{}).n||'腕の武装','weap',[w[0],FY+1+(p.mh||0),w[1]],Math.round(40*sk*sk));weaps.push(Object.assign(c,{st,sk,base:[fr,0,0],rotId:null,reach:1,arc:Math.PI}));});
-  engList().forEach((e,n)=>mk('e'+n,(ENGINES[e.t]||{}).name||'エンジン','eng',[0,Math.max(0.3,FY-0.4),0],80));
+  engList().forEach((e,n)=>mk('e'+n,(ENGINES[e.t]||{}).name||'エンジン','eng',[0,Math.max(0.3,FY-0.4),0],80,{nohp:!((ENGINES[e.t]||{}).hp>0)}));
   for(const c of comps)if(c.kind==='eng')c.zone='G'; // エンジンは左右どちらの足回りに当たっても巻き込まれる
   const seats=comps.filter(c=>c.kind==='seat').length;
   let spd=0;try{spd=(_cbVehSpeed||vehSpeed)(0)/3.6*3*DRIVE_TEST;}catch(e){}
   return{L,W,FY,hl,hw,H,cl,front:fr,zones:Z,comps,weaps,seats,spd,maxR:weaps.reduce((a,w)=>Math.max(a,w.st.r),0)};}
 function cbSpeedMul(V,D){if(!D)return 1;if(cbWreck(V,D))return 0;const g=Math.min(cbZf(V,D,'GL'),cbZf(V,D,'GR'));if(g<=0)return 0;let m=0.25+0.75*g;
-  const E=V.comps.filter(c=>c.kind==='eng');if(E.length){const b=E.filter(c=>cbBroken(D,c)).length;m*=b>=E.length?0.15:1-0.6*b/E.length;}
+  const E=V.comps.filter(c=>c.kind==='eng'&&!c.nohp);if(E.length){const b=E.filter(c=>cbBroken(D,c)).length;m*=b>=E.length?0.15:1-0.6*b/E.length;}
   const C=V.comps.filter(c=>c.kind==='cab');if(C.length&&C.every(c=>cbBroken(D,c)))m*=0.5;return m;}
 function cbHasDmg(D){if(!D)return false;return Object.values(D.z||{}).some(v=>v>0.01)||Object.values(D.c||{}).some(v=>v>0.01);}
 // 今の車両の調べた結果（車両を作り直すたびに調べ直す）
@@ -5068,7 +5067,7 @@ function cbDodgeInput(){const O=CB.opp;if(!CB.on||!CB.dodge||!O||!DRIVE.on)retur
   const D=cbD(CFG.dmg||(CFG.dmg={z:{},c:{}}));if(cbSpeedMul(me,D)<=0)return[0,0];
   const now=ANIMT,G=CB.dg;if(now>G.t){G.t=now+3+Math.random()*4;if(Math.random()<0.55)G.side=-G.side;G.surge=Math.random()<0.5?(Math.random()<0.5?-1:1):0;}
   const dx=O.x-VEH.x,dz=O.z-VEH.z,dist=Math.hypot(dx,dz)||1,ux=dx/dist,uz=dz/dist;
-  const want=clamp(0.5*(me.maxR||200),30,70);let mx=-uz*G.side,mz=ux*G.side;
+  const want=Math.max(clamp(0.5*(me.maxR||200),30,70),waKeep(me,O));let mx=-uz*G.side,mz=ux*G.side;
   const k=clamp((dist-want)/20,-1,1)+(G.surge||0)*0.35;mx+=ux*k;mz+=uz*k;
   const L0=TC.loc;if(L0){const cx=L0.x0+TC.LEN/2,cz=L0.z0+TC.WID/2,e=Math.max(Math.abs(VEH.x-cx)/(TC.LEN/2),Math.abs(VEH.z-cz)/(TC.WID/2));if(e>0.7){const w=(e-0.7)*6;mx+=(cx-VEH.x)/(TC.LEN/2)*w;mz+=(cz-VEH.z)/(TC.WID/2)*w;}}
   const [fx,fz]=fwdW();const ml=Math.hypot(mx,mz)||1;mx/=ml;mz/=ml;
@@ -5079,7 +5078,7 @@ function cbStep(dt){const O=CB.opp;if(!O||!DRIVE.on)return;const me=cbMe();if(!m
   // 相手の動き：武装の射程の半分ほどの距離を保ち、まわりを回る
   const OD=O.dmg,om=cbSpeedMul(O,OD),dx=VEH.x-O.x,dz=VEH.z-O.z,dist=Math.hypot(dx,dz)||1;
   if(O.cr)crStep(O,dt,me,MD,om);else if(!O.an){/* an＝狩りの獲物。動きは js/hunt.js */
-  if(om>0&&O.spd>0){const des=clamp(0.5*(O.maxR||200),30,65);let mx,mz;const ux=dx/dist,uz=dz/dist;
+  if(om>0&&O.spd>0){const des=Math.max(clamp(0.5*(O.maxR||200),30,65),waKeep(O,me));let mx,mz;const ux=dx/dist,uz=dz/dist;
     if(dist>des+8){mx=ux;mz=uz;}else if(dist<des-8){mx=-ux;mz=-uz;}else{mx=-uz*O.orbit;mz=ux*O.orbit;}
     const L0=TC.loc;if(L0){const cx=L0.x0+TC.LEN/2,cz=L0.z0+TC.WID/2,e=Math.max(Math.abs(O.x-cx),Math.abs(O.z-cz))/(TC.LEN/2);if(e>0.7){mx+=(cx-O.x)/TC.LEN*4*(e-0.7)*3;mz+=(cz-O.z)/TC.LEN*4*(e-0.7)*3;}}
     const hd=Math.atan2(mz*O.front,mx*O.front),dh=cbWrap(hd-O.h);O.h+=clamp(dh,-0.5*dt,0.5*dt);
@@ -5108,16 +5107,17 @@ function cbStep(dt){const O=CB.opp;if(!O||!DRIVE.on)return;const me=cbMe();if(!m
   const now=performance.now();
   if(now-CB.saveT>4000&&cbHasDmg(CFG.dmg)){CB.saveT=now;try{save();}catch(e){}}}
 function cbShoot(V,D,S,yaw,TV,TD,TS,dt,mine,bonusIn){const C=cbCtrl(V,D,bonusIn);if(cbWreck(V,D))return;
-  const tc=cbToW(TS,[0,(TV.H+TV.cl)/2,0]),sp=Math.hypot(VEH.v||0,0);
-  for(const w of V.weaps){const k=w.key;if(yaw[k]==null)yaw[k]=0;if(!C.list.includes(w)){continue;}
+  const tc=cbToW(TS,[0,(TV.H+TV.cl)/2,0]),dh=waHull(yaw,S);
+  for(const w of V.weaps){const k=w.key;if(yaw[k]==null)yaw[k]=0;w._why='';w._wt=ANIMT;if(!C.list.includes(w)){continue;}
     const W_=cbW(w),mw=cbToW(S,w.pos),dW=[tc[0]-mw[0],tc[1]-mw[1],tc[2]-mw[2]],dist=Math.hypot(dW[0],dW[2]);
-    const dl=cbDirL(S,dW);let al=cbWrap(cbAng(dl)-cbAng(w.base));if(w.nrm){const n_=cbNorm(dl);if(Math.abs(w.nrm[1])<0.97&&v3.dot(n_,w.nrm)<-0.05)continue;al=Math.atan2(-v3.dot(n_,w.zax),v3.dot(n_,w.fwd));}
-    if(w.arc<Math.PI&&Math.abs(al)>w.arc){continue;}if(w.blk&&w.blk[cbBin(cbAng(dl))]){continue;}
-    if(w.rotId!=null){const dy=cbWrap(al-yaw[k]);yaw[k]+=clamp(dy,-1.6*dt,1.6*dt);}else yaw[k]=al;
-    const st=(w._st=w._st||{cd:Math.random()/W_.f});st.cd-=W_.k==='laser'?dt*wkLas(V,C,mine,dist<=W_.r):dt;
-    if(w.st.sub&&Math.abs(cbWrap(al-yaw[k]))<=.12)wkSub(w,st,dt,dist,yaw[k],(q,Q)=>{const mn=C.man.includes(w);cbFireShot(q,Q,V,S,yaw[k],TV,TS,mine,mn?C.bonus:0,dist,!mn&&Math.random()>cbFarK(dist));});
-    if(dist>W_.r||Math.abs(cbWrap(al-yaw[k]))>0.12||st.cd>0)continue;
-    st.cd=1/W_.f*(0.85+0.3*Math.random());const mn=C.man.includes(w);cbFireShot(w,W_,V,S,yaw[k],TV,TS,mine,mn?C.bonus:0,dist,!mn&&Math.random()>cbFarK(dist));}}
+    const dl=cbDirL(S,dW);let al=cbWrap(cbAng(dl)-cbAng(w.base));if(w.nrm){const n_=cbNorm(dl);if(Math.abs(w.nrm[1])<0.97&&v3.dot(n_,w.nrm)<-0.05){w._why='side';continue;}al=Math.atan2(-v3.dot(n_,w.zax),v3.dot(n_,w.fwd));}
+    if(w.arc<Math.PI&&Math.abs(al)>w.arc){w._why='side';continue;}if(w.blk&&w.blk[cbBin(cbAng(dl))]){w._why='body';continue;}
+    const why=dist>W_.r?'far':waWhy(V,S,w,W_.k,mw,TV,TS,dist),los=WAI.los;w._why=why;/* 上下の角度・近すぎる・地形（js/weapon-aim.js） */
+    yaw[k]=waTurn(yaw[k],al,w,dh,dt);
+    const st=(w._st=w._st||{cd:Math.random()/W_.f});st.cd-=W_.k==='laser'?dt*wkLas(V,C,mine,!why,w,dt):dt;
+    if(w.st.sub&&Math.abs(cbWrap(al-yaw[k]))<=.12)wkSub(w,st,dt,dist,yaw[k],(q,Q)=>{if(waWhy(V,S,q,Q.k,mw,TV,TS,dist))return;const mn=C.man.includes(w);waFire(Q.k,dist,()=>cbFireShot(q,Q,V,S,yaw[k],TV,TS,mine,mn?C.bonus:0,dist,!mn&&Math.random()>cbFarK(dist)));});
+    if(why||Math.abs(cbWrap(al-yaw[k]))>0.12||st.cd>0)continue;WAI.los=los;
+    st.cd=1/W_.f*(0.85+0.3*Math.random());const mn=C.man.includes(w);waFire(W_.k,dist,()=>cbFireShot(w,W_,V,S,yaw[k],TV,TS,mine,mn?C.bonus:0,dist,!mn&&Math.random()>cbFarK(dist)));}}
 function cbAimPt(TV,TD,mode){const r=()=>Math.random()*2-1;
   if(mode==='gear')return[r()*TV.hl*0.8,cbRnd(0.3,Math.max(0.4,TV.FY-0.2)),(Math.random()<0.5?-1:1)*TV.hw*0.9];
   if(mode==='weap'){const a=(TV.cr?TV.comps:TV.weaps).filter(w=>!cbBroken(TD,w));if(a.length){const p=a[(Math.random()*a.length)|0].pos;return[p[0]+r()*0.5,p[1]+r()*0.3,p[2]+r()*0.5];}}
@@ -5126,7 +5126,7 @@ function cbFireShot(w,W_,V,S,yw,TV,TS,mine,bonus,dist,off){ // off＝席のな�
   const dir0=w.nrm?[w.fwd[0]*Math.cos(yw)-w.zax[0]*Math.sin(yw),w.fwd[1]*Math.cos(yw)-w.zax[1]*Math.sin(yw),w.fwd[2]*Math.cos(yw)-w.zax[2]*Math.sin(yw)]:rotVec(w.base,yw),muzL=[w.pos[0]+dir0[0]*w.reach,w.pos[1]+(w.nrm?dir0[1]*w.reach:0),w.pos[2]+dir0[2]*w.reach],mu=cbToW(S,muzL);
   const TD=mine?CB.opp.dmg:CFG.dmg;let aim=cbToW(TS,cbAimPt(TV,TD,mine?CB.aim:'auto'));
   const tvel=mine?[CB.opp.front*Math.cos(CB.opp.h)*CB.opp.v,0,CB.opp.front*Math.sin(CB.opp.h)*CB.opp.v]:(()=>{const f=fwdW();return[f[0]*VEH.v,0,f[1]*VEH.v];})();
-  if(W_.v>0&&(W_.k!=='mortar'||dist>W_.r/2)){const tf=W_.k==='mortar'?1.4+dist/70:dist/W_.v;/* 迫撃砲も、遠くへ撃つときは相手の動く先をねらう */aim=[aim[0]+tvel[0]*tf,aim[1],aim[2]+tvel[2]*tf];}
+  if(W_.v>0){const tf=W_.k==='mortar'?waTf(dist):dist/W_.v;/* 迫撃砲も、着くまでに相手が動く先をねらう */aim=[aim[0]+tvel[0]*tf,aim[1],aim[2]+tvel[2]*tf];}
   if(off){const r=(Math.hypot(TV.hl,TV.hw)+1.2+Math.random()*2)*(Math.random()<.5?-1:1),dx=TS.x-mu[0],dz=TS.z-mu[2],l=Math.hypot(dx,dz)||1,tf=W_.v>0&&W_.k!=='mortar'?dist/W_.v:0;aim=[TS.x+tvel[0]*tf-dz/l*r,TS.y+.3,TS.z+tvel[2]*tf+dx/l*r];}
   let d=cbNorm([aim[0]-mu[0],aim[1]-mu[1],aim[2]-mu[2]]);
   const moving=Math.abs(mine?VEH.v:(CB.opp.v||0))>0.5?1.6:1,spr=W_.s*(1-(bonus||0)/100)*moving;
@@ -5135,7 +5135,7 @@ function cbFireShot(w,W_,V,S,yw,TV,TS,mine,bonus,dist,off){ // off＝席のな�
   const s={x:mu[0],y:mu[1],z:mu[2],w,W:W_,mine,from:V,to:TV,life:W_.r/Math.max(1,W_.v||1)*1.4+0.5,sm:0};
   if(W_.k==='laser'){const hit=cbRay(s,[mu[0]+d[0]*W_.r,mu[1]+d[1]*W_.r,mu[2]+d[2]*W_.r]);if(hit)cbResolve(s,hit);const e=hit?hit.p:[mu[0]+d[0]*W_.r,mu[1]+d[1]*W_.r,mu[2]+d[2]*W_.r];
     CB.fx.push({beam:[mu,e],col:[0.45,0.8,1],a:1,life:0.14,max:0.14,add:1,r:0.12*Math.sqrt(w.sk)});return;}
-  if(W_.k==='mortar'){const g=9.8,tf=1.4+dist/70;s.vx=(aim[0]-mu[0])/tf+cbG()*spr*20;s.vz=(aim[2]-mu[2])/tf+cbG()*spr*20;s.vy=(aim[1]-mu[1]+0.5*g*tf*tf)/tf;s.g=g;s.life=tf+2;}
+  if(W_.k==='mortar'){const g=9.8,tf=waTf(dist);s.vx=(aim[0]-mu[0])/tf+cbG()*spr*20;s.vz=(aim[2]-mu[2])/tf+cbG()*spr*20;s.vy=(aim[1]-mu[1]+0.5*g*tf*tf)/tf;s.g=g;s.life=tf+2;}
   else if(W_.k==='missile'){const up=cbNorm([d[0],d[1]+0.5,d[2]]);s.vx=up[0]*W_.v*0.6;s.vy=up[1]*W_.v*0.6;s.vz=up[2]*W_.v*0.6;s.home=1;s.tgt=off?aim:null;}
   else{s.vx=d[0]*W_.v;s.vy=d[1]*W_.v;s.vz=d[2]*W_.v;}
   CB.shots.push(s);if(CB.shots.length>400)CB.shots.shift();}
@@ -5316,8 +5316,8 @@ function wpnMuzzleY(w){if(w.surf)return w.pos[1];const e=w.rotId!=null&&(VS.rot|
   const M=e.xf||M4.id(),b=m4pt(M,e.pivot)[1],t=m4pt(M,[e.pivot[0],y,e.pivot[2]])[1];return t>b?b+0.8*(t-b):w.pos[1]+0.05;}   // 撃つ高さ＋0.6mより低い物は、砲身を上げて越えて撃てる
 function wpnOcclude(V){const parts=(VS.base||[]).concat(VS.hpx||[]);for(const g of VS.lv||[])parts.push(...g.nw,...g.wf,...g.pf);parts.push(...(VS.bk||[]));
   for(const w of V.weaps){if(w.key[0]==='a'||w.key.startsWith('sp')||w.st.k==='mortar'||w.st.k==='missile'){w.blk=null;continue;}
-    const O=[w.pos[0],wpnMuzzleY(w),w.pos[2]],own=w.pid,ownQ=w.bq;
-    const cand=parts.filter(p=>{if(p.rail||(own!=null&&p.item===own))return false;if(ownQ!=null&&p.bsq===ownQ)return false;const b=wpnBB(p);return b[1]-0.01<=O[1]&&b[4]>=O[1]+WLOW&&b[0]<O[0]+30&&b[3]>O[0]-30&&b[2]<O[2]+30&&b[5]>O[2]-30;});
+    const O=[w.pos[0],w.my=wpnMuzzleY(w),w.pos[2]],own=w.pid,ownQ=w.bq,ownB=w.key.startsWith('bg')?(CFG.bk||[]).findIndex(B=>'bg'+B.id===w.key):-1;/* ブロックの銃は、自分のブロックにはさえぎられない（2026-12-29。二脚の右腕の機関砲が、どこにも撃てなかった） */
+    const cand=parts.filter(p=>{if(p.rail||(own!=null&&p.item===own))return false;if(ownQ!=null&&p.bsq===ownQ||ownB>=0&&p.bk===ownB)return false;const b=wpnBB(p);return b[1]-0.01<=O[1]&&b[4]>=O[1]+WLOW&&b[0]<O[0]+30&&b[3]>O[0]-30&&b[2]<O[2]+30&&b[5]>O[2]-30;});
     const blk=new Array(WBIN).fill(false);
     for(let n=0;n<WBIN;n++){const a=(n+0.5)/WBIN*Math.PI*2,D=[Math.cos(a),0,-Math.sin(a)];
       for(const p of cand){const b=p._bb;let t0=0,t1=30;for(const i of[0,2]){if(Math.abs(D[i])<1e-9){if(O[i]<b[i]||O[i]>b[i+3]){t0=2;t1=1;break;}continue;}let ta=(b[i]-O[i])/D[i],tb=(b[i+3]-O[i])/D[i];if(ta>tb)[ta,tb]=[tb,ta];t0=Math.max(t0,ta);t1=Math.min(t1,tb);}
@@ -5452,7 +5452,7 @@ function fpClean(T){if(T.o&&!T.o.some(v=>v))delete T.o;if(T.r&&!T.r.some(v=>v))d
 function fpSet(K,T0){const T=fpClean(T0);if(/^[faw]/.test(K)){fpSet2(K,T);return;}if(fpOwn(K)){const o=fpHold(K);if(!o)return;if(T)o.fx=T;else delete o.fx;return;}
   CFG.endT=CFG.endT||{};if(T)CFG.endT[K]=T;else delete CFG.endT[K];}
 function fpName(K){const o=fpOwn(K)?fpHold(K):null;if(K[0]==='h')return String((HOROS[o&&o.s]||{}).n||(typeof HOROS[o&&o.s]==='string'?HOROS[o.s]:'')||'幌・荷台').replace(/<.*$/,'');
-  if(K[0]==='e')return'エンジン'+(o&&ENGINES[o.t]?'：'+String(ENGINES[o.t].name||ENGINES[o.t].n||''):'');if(K[0]==='c')return o&&!o.v?(o.h?'格納庫（空）':'搭載スペース（空）'):'載せた車両：'+(o&&o.v&&o.v.name||'');if(K[0]==='f')return(RAILSTYLES[o&&o.st]||'')+'の柵';if(K[0]==='a')return'装甲床';if(K[0]==='w')return o&&o.s&&o.s!=='flat'?'外壁の'+WSHAPES[o.s]:'外壁の出っぱり';if(K[0]==='r')return'屋根';
+  if(K[0]==='e')return o&&(ENGINES[o.t]||{}).bat?'蓄電池':'エンジン'+(o&&ENGINES[o.t]?'：'+String(ENGINES[o.t].name||ENGINES[o.t].n||''):'');if(K[0]==='c')return o&&!o.v?(o.h?'格納庫（空）':'搭載スペース（空）'):'載せた車両：'+(o&&o.v&&o.v.name||'');if(K[0]==='f')return(RAILSTYLES[o&&o.st]||'')+'の柵';if(K[0]==='a')return'装甲床';if(K[0]==='w')return o&&o.s&&o.s!=='flat'?'外壁の'+WSHAPES[o.s]:'外壁の出っぱり';if(K[0]==='r')return'屋根';
   return (FPN[K]||FPN[K[0]]||'部品')+(K[1]==='+'?'（右）':K[1]==='-'?'（左）':'');}
 // 左右対称の相手（反対側の同じ所にある同じ物）
 function fpMate(K){if(K[1]==='+'||K[1]==='-'){if(!fpOwn(K))return K[0]+(K[1]==='+'?'-':'+');}const o=fpOwn(K)?fpHold(K):null;if(!o)return null;if(/^[faw]/.test(K))return fpMate2(K,o);

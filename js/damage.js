@@ -37,9 +37,9 @@ function cargoNear(z){const N={big:0,small:0,bulk:0,liquid:0,rad:0,food:0,fuel:0
     sto=q=>{if(!q)return;N.small+=q[0]/CAPX.small;N.food+=q[1];N.liquid+=q[2];N.fuel+=q[3];},edge=key=>{const[i,j,d]=parseKey(key);return d===0?(Math.sign(i+1-L/2)*fr>0?'F':'B'):cbSide(j+1-W/2,fr);};
   for(const o of items){const d=ITEMS[o.t];if(!d)continue;const w0=l2g(o,d.w/2,d.d/2),w=g2w(w0[0],w0[1]);if(at(w[0]+(o.ox||0),w[1]+(o.oz||0))!==z)continue;const c=d.cargo;
     if(c){const n=cargoN(o);if(c.kind==='liquid')N.liquid+=(c.mul||(d.w>=3?CAPX.tank3:CAPX.tank2))*n;else if(c.kind==='bulk')N.bulk+=(c.mul||8)*n;else if(c.kind==='rad')N.rad+=CAPX.rad*n;else{const m=n*(c.h/.96);if(/^(container2?|cargo3)$/.test(o.t)||c.look)N.big+=(c.mul||d.w/2)*m;else N.small+=d.w*d.d*m;}}
-    else if(o.t==='hopper')N.bulk+=12;else if(o.t==='crates'){N.small+=.5;N.food+=30;}else if(o.t==='cargo'){N.small+=2;N.food+=100;}else if(o.t==='tank'){N.liquid+=CAPX.wtank;N.drink+=48;}else if(d.cat==='屋外')sto(stoItem(o));}
-  ARM.forEach(m=>m.forEach((v,key)=>{if(edge(key)!==z)return;if(v.st==='caserack'||v.st==='jerry')N.small+=.5;else if(v.st==='overhang')N.small+=1;sto(stoMul(STO.w[v.st],1));}));
-  SKIN.forEach(m=>m.forEach((v,key)=>{if(v.wa&&edge(key)===z)for(const b of v.wa)if(b)for(const id of b)if(WARM[id]&&WARM[id].cat==='rack')N.small+=.5;}));
+    else if(o.t==='hopper')N.bulk+=12;else if(o.t==='crates'){N.small+=.5;N.food+=30;}else if(o.t==='cargo'){N.small+=CAPX.cbox;N.food+=100;}else if(o.t==='tank'){N.liquid+=CAPX.wtank;N.drink+=48;}else if(d.cat==='屋外')sto(stoItem(o));}
+  ARM.forEach(m=>m.forEach((v,key)=>{if(edge(key)===z)sto(stoArm(v.st,v.h));}));
+  SKIN.forEach(m=>m.forEach((v,key)=>{if(v.wa&&edge(key)===z)for(const b of v.wa)if(b)for(const id of b)sto(stoWarm(id));}));
   ATT.forEach(m=>m.forEach((v,key)=>{if(edge(key)===z)for(const b in v||{})if(v[b]&&v[b].t)sto(stoAtt(v[b].t,v[b].sc));}));
   (CFG.bs||[]).forEach((s,q)=>{const e=stoBs(s);if(!e)return;const b=BSW.find(b=>b.q===q),P=b&&b.P||s.P;if(P&&at(P[0],P[2])===z)sto(e);});
   for(const B of CFG.bk||[])if(B&&B.o&&at(B.o[0],B.o[2])===z)sto(stoBk(B));

@@ -45,5 +45,5 @@ wlYaw=q=>{if(wlRec()){const G=legGeom();return[0,LZREC?0:travel/((G.fh||1)*(G.to
 
 /* ---- 右の車両データ：表は車輪で走るときの値。歩くときの値を下に足す ---- */
 {const _m=mvSide;mvSide=function(){if(!wlOn())return _m.apply(this,arguments);const w=WLEG.walk,c=MVC;WLEG.walk=false;MVC=null;let h;try{h=_m.apply(this,arguments);}finally{WLEG.walk=w;MVC=c;}
-  const B=wlM(true),v=mvVis(),row=(a,b)=>`<div class="row"><span>${a}</span><b>${b}</b></div>`;
-  return h+row('歩くときの速さ',[1,2,4].map(i=>Math.round(B.v(i)*v)).join('・')+' km/h')+row('歩いて越えられる凹凸',B.step.toFixed(1)+' mまで')+row('歩いて登れる坂',Math.round(B.climb(1))+'°')+'<div style="color:var(--dim);font-size:12px;margin:2px 0">・歩く速さは、固い地面・岩場・泥の順。タイヤで進めない所だけ歩きます</div>';};}
+  const B=wlM(true),row=(a,b)=>`<div class="row"><span>${a}</span><b>${b}</b></div>`;
+  return h+row('歩くときの速さ',[1,2,4].map(i=>Math.round(B.v(i))).join('・')+' km/h')+row('歩いて越えられる凹凸',B.step.toFixed(1)+' mまで')+row('歩いて登れる坂',Math.round(B.climb(1))+'°')+'<div style="color:var(--dim);font-size:12px;margin:2px 0">・歩く速さは、固い地面・岩場・泥の順。タイヤで進めない所だけ歩きます</div>';};}

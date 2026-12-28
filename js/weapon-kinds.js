@@ -16,13 +16,16 @@ const WKB={k:.4,arm:.3};
 function wkBlast(T,TD,z,pl,W_){if(T.K&&T.K.mk||cbWreck(T,TD))return'';const x=pl[0]*T.front,s=cbSide(pl[2],T.front),o=s==='L'?'R':'L',a=Math.abs(pl[2]),up=Math.max(0,pl[1]-T.FY),R={F:T.hl-x,B:T.hl+x,[s]:T.hw-a,[o]:T.hw+a,T:T.H-pl[1],['G'+s]:up+T.hw-a,['G'+o]:up+T.hw+a};if(T.an||T.cr)delete R.F;delete R[z];
   const L=Object.keys(R).filter(k=>T.zones[k]&&cbZf0(T,TD,k)>0).sort((p,q)=>R[p]-R[q]).slice(0,2),N=[];for(const k of L){if(cbWreck(T,TD))break;const d=cbHurt(T,TD,k,W_.d*WKB.k*(W_.p>=cbPlate(T,TD,k).mm?1:WKB.arm));if(d>=1)N.push((T.cr&&T.cr.K.zn[k]||T.an&&T.K.zn&&T.K.zn[k]||ZN[k])+' −'+Math.round(d));}
   if(N.length)CB.txt.push({p:cbToW(T===CB.opp?{x:T.x,y:T.y,z:T.z,h:T.h}:cbMeS(),[pl[0],pl[1]+1,pl[2]]),s:'爆風 '+N.join('・'),c:'#ffc080',life:1.3});return N.length?`、爆風で${N.join('・')}`:'';}
+/* 自分の車両が撃つのに使える電気：蓄電池に残りがあれば足りる。なければ、作る電気の余り */
+const wkPw=()=>{if(batGet()>.01)return 1e9;const P=powSum();return powGen(P)-P.life-P.mot*motDrv();};
 /* ---- レーザー ---- 撃つ間、とても大きな電力を使う（要る電力＝1秒の威力。冷蔵庫の約20台分）。余った電力が足りない分だけ、撃つ間かくがのび、1割もないと撃てない */
-const wkNeed=w=>w.st.k==='laser'?Math.round((w.st.d0||w.st.d)*w.st.f*w.sk):0,wkFree=V=>V===CB.me?STATS.sup-STATS.dem-(!BUILDMODE&&powLow()?powNow().f:0):V.pwr==null?1e9:V.pwr;
+const wkNeed=w=>w.st.k==='laser'?Math.round((w.st.d0||w.st.d)*w.st.f*w.sk):0,wkFree=V=>V===CB.me&&!(typeof AR!=='undefined'&&AR.on)?wkPw():V.bat>0?1e9:V.pwr==null?1e9:V.pwr;
 const wkRate=(V,L)=>{const n=L.reduce((a,w)=>a+wkNeed(w),0),r=n?clamp(wkFree(V)/n,0,1):1;return[r<.1?0:r,n];};
-function wkLas(V,C,mine,on){const[r,n]=wkRate(V,C.list);if(on&&mine&&V===CB.me){POW.lt=ANIMT;POW.las=n*r;}return r;}
-{const _a=cbAnalyze;cbAnalyze=function(){const R=_a.apply(this,arguments);if(R)R.pwr=STATS.sup-STATS.dem;return R;};}
-{const _p=powWarn;powWarn=function(s){const t=_p(s);if(t)return t;const V=!CB.building&&cbMe();if(!V)return'';const L=V.weaps.filter(w=>!wpOff(w)),[r,n]=wkRate(V,L);return n&&r<1?`レーザーを撃つ電力が足りません（要る ${n}・余り ${Math.max(0,Math.floor(wkFree(V)))}）。${r?`撃つ速さが${Math.round(r*100)}%に落ちます`:'撃てません'}`:'';};}
+// 自分の車両は js/fuel.js の powTick が電池を減らす。戦闘試験と相手の車両は、1台ずつの電池（V.bat）をここで減らす
+function wkLas(V,C,mine,on,w,dt){const[r,n]=wkRate(V,C.list);if(!on)return r;if(mine&&V===CB.me&&!(typeof AR!=='undefined'&&AR.on)){POW.lt=ANIMT;POW.las=n*r;}else if(V.bat>0&&n)V.bat-=wkNeed(w)*Math.max(0,1-Math.max(0,V.pwr||0)/n)*dt*.1/* 1秒＝0.1時間 */;return r;}
+{const _a=cbAnalyze;cbAnalyze=function(){const R=_a.apply(this,arguments);if(R){R.pwr=STATS.sup-STATS.dem;R.bat=batCap();}return R;};}
+{const _p=powWarn;powWarn=function(s){const t=_p(s);if(t)return t;const V=!CB.building&&cbMe();if(!V)return'';const L=V.weaps.filter(w=>!wpOff(w)),[r,n]=wkRate(V,L);return n&&r<1?`レーザーを撃つ電力が足りません（要る ${n}・余り ${Math.max(0,Math.floor(wkFree(V)))}）。蓄電池を足すと、ためた分だけ撃てます。${r?`撃つ速さが${Math.round(r*100)}%に落ちます`:'撃てません'}`:'';};}
 /* ---- 工房での案内 ---- */
-const wkTxt=(st,z)=>[st.sub?'複合：'+[WKN[st.k]==='砲弾'?'大砲':WKN[st.k]==='レール弾'?'レール砲':WKN[st.k],...st.sub.map(q=>q.n)].join('＋'):'',st.k==='laser'?`撃つ電力 ${wkNeed({st,sk:z||1})}`:'',st.k==='missile'?'3つの面を傷める':'',st.k==='mortar'?`射程 ${st.r}m`:''].filter(Boolean).join('・');
+const wkTxt=(st,z)=>[st.sub?'複合：'+[WKN[st.k]==='砲弾'?'大砲':WKN[st.k]==='レール弾'?'レール砲':WKN[st.k],...st.sub.map(q=>q.n)].join('＋'):'',st.k==='laser'?`撃つ電力 ${wkNeed({st,sk:z||1})}`:'',st.k==='rail'?`電力 ${RAILPW}`:'',st.k==='missile'?'3つの面を傷める':'',st.k==='mortar'?`射程 ${st.r}m`:''].filter(Boolean).join('・');
 {const _n=rcNote;rcNote=function(w){const t=wkTxt(w.st,w.sk);return _n(w)+(t?`<br>${t}`:'');};}
 {const _b=buildPalette;buildPalette=function(){const r=_b.apply(this,arguments);try{document.querySelectorAll('#items button[data-tool]').forEach(b=>{const st=WSTAT[b.dataset.tool.replace(WPN_PRE,'')];if(!st||b.querySelector('.wkq'))return;const t=wkTxt(st);if(!t)return;const e=document.createElement('small');e.className='wkq';e.textContent=t;b.appendChild(e);});}catch(e){console.warn(e);}return r;};}

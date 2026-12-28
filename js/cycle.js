@@ -97,12 +97,12 @@ for(const [k,d] of Object.entries(CYSD))ITEMS[k]={name:d.name,cat:'屋外',tab:'
 for(const k in CYSD)FDOFF.add(k);
 {const _b=buildItemParts;buildItemParts=function(it,out){if(!ITEMS[it.t]||!ITEMS[it.t].ride)return _b.apply(this,arguments);const n=out.length,pc=it.pc;let r;it.pc=null;try{r=_b.apply(this,arguments);}finally{if(pc)it.pc=pc;else delete it.pc;}cyRideParts(it,out);{const A=[HULL,shadeHex(HULL,.82)].map(c=>hx(c).join());for(let q=n;q<out.length;q++){const f=out[q].faces&&out[q].faces[0];if(f&&!out[q].cb&&!A.includes([].concat(f.c).join()))out[q].nt=1;}}if(pc)paintApply(out.slice(n),pc);return r;};}
 // むき出しの席は、前がよく見える。操縦室が別にあるときは、見える方を使う
-{const _c=calcBridgeWin;calcBridgeWin=function(){_c.apply(this,arguments);const o=items.find(o=>ITEMS[o.t]&&ITEMS[o.t].ride&&!ITEMS[o.t].pil);if(!o||items.some(q=>ITEMS[q.t].cockpit)&&VIS.v>=.8)return;const p=l2g(o,.5,.5),q=l2g(o,.5,-.5),fx=Math.round(q[0]-p[0]),side=!fx;if(fx)FRONT=fx;VIS={v:side?.55:1,front:FRONT,why:side?'またがる席が横を向いています':'',side,aid:0};};}
+{const _c=calcBridgeWin;calcBridgeWin=function(){_c.apply(this,arguments);const o=items.find(o=>ITEMS[o.t]&&ITEMS[o.t].ride&&!ITEMS[o.t].pil);if(!o||items.some(q=>ITEMS[q.t].cockpit)&&CKF.v>=.8)return;const p=l2g(o,.5,.5),q=l2g(o,.5,-.5),fx=Math.round(q[0]-p[0]);if(fx)FRONT=fx;CKF={v:1};};}
 
 /* ---- 小さいエンジン ---- */
-Object.assign(ENGINES,{cy1:{name:'単気筒エンジン',w:1,d:1,hp:45,low:.9,up:1.5,gen:1,fuel:'fuel',burn:.22,spin:.08,idle:0.00005,tank:0.015,wt:.12,price:250,h:.55,kind:'cy',cyl:1,col:'#8a8a84',desc:'二輪とトライク向け。軽くて燃料をほとんど使わない'},
-  cy2:{name:'V型2気筒エンジン',w:1,d:1,hp:95,low:1.15,up:1.25,gen:1,fuel:'fuel',burn:.22,spin:.08,idle:0.00008,tank:0.02,wt:.24,price:500,h:.6,kind:'cy',cyl:2,col:'#6a6c70',desc:'二輪とトライク向けの力持ち。坂に強い'},
-  cyE:{name:'小型モーター',w:1,d:1,hp:50,low:1.4,up:1.8,gen:-1,fuel:'none',burn:0,spin:0,idle:0,tank:0,wt:.2,price:700,h:.5,kind:'cy',cyl:0,col:'#c87a3a',desc:'燃料が要らない。代わりに電力を1使う'}});
+Object.assign(ENGINES,{cy1:{name:'単気筒エンジン',w:1,d:1,hp:45,lim:170,low:.9,up:1.5,gen:1,fuel:'fuel',burn:.22,spin:.08,idle:0.00005,tank:0.015,wt:.12,price:250,h:.55,kind:'cy',cyl:1,col:'#8a8a84',desc:'二輪とトライク向け。軽くて燃料をほとんど使わない'},
+  cy2:{name:'V型2気筒エンジン',w:1,d:1,hp:95,lim:200,low:1.15,up:1.25,gen:1,fuel:'fuel',burn:.22,spin:.08,idle:0.00008,tank:0.02,wt:.24,price:500,h:.6,kind:'cy',cyl:2,col:'#6a6c70',desc:'二輪とトライク向けの力持ち。坂に強い'},
+  cyE:{name:'小型モーター',w:1,d:1,hp:50,lim:150,low:1.4,up:1.8,gen:-1,fuel:'none',burn:0,spin:0,idle:0,tank:0,wt:.2,price:700,h:.5,kind:'cy',cyl:0,col:'#c87a3a',desc:'燃料が要らない。代わりに電力を1使う'}});
 for(const k of['cy1','cy2','cyE'])PAINT['eng_'+k]={name:ENGINES[k].name,col:ENGINES[k].col,v:1,floor:1,track:'eng',eng:k};
 // 形：クランクの丸い箱・冷却のひだの筒・点火の線・排気管と消音器・空気清浄器
 // 絵の骨格に今までのエンジンを積むときは、骨格の真ん中へ寄せて大きくする
@@ -120,8 +120,8 @@ function cyEngineAt(e,P1){const hr=cyCan()&&ybCell(e.i)&&(cyBd()||cyMixed()),eo=
 const CYG=[48,43,32,24,17],CYSIDE=[34,32,28,24,20];
 {const _l=mobLimits;mobLimits=function(){const q=cyBd()?tirePts().find(t=>t.mnt==='arm'):null,y=FY;let r;try{if(q){CYLO=1;FY=Math.min(y,effClear()+.35);}r=_l();}finally{FY=y;CYLO=0;}if(cyKind()==='two')r.tip=CYSIDE[1];return r;};} // 車体6種類・短い骨格は見た目だけ：高くなった分で、登れる坂を変えない
 // 1コマの傾き。side＝横の坂（rad）。返す値＝車体の傾き（曲がる内側へ）
-// 曲がりと傾きの釣り合い：本物の約6割5分の傾きで曲がれる（小回りのため。作者の指示 2026-12-25）
-const CYLN=.72;
+// 曲がりと傾きの釣り合い：本物の約3割の傾きで曲がれる（二輪を四輪より小回りが利くようにするため。作者が了承 2026-12-28）
+const CYLN=.36;
 function cyLean(side){const c=mvSurf(surfAt(VEH.x,VEH.z)).c,v=VEH.v*FRONT/MVW/3.6*CYLN,a=Math.atan(v*(VEH.om||0)/9.8*TN.cyL),lim=(TN.cyG*CYG[c])*Math.PI/180;VEH.cy={side,a,lim,c};return clamp(a,-lim*1.08,lim*1.08)+side*.12;}
 function cyFall(s,why){VEH.tip={s:s||1,ax:'r'};VEH.v=0;mobHurt(s>0?'L':'R',12);toast(`二輪が倒れました（${why}）。「起こす」で起こせます`);}
 {const _t=mobTipCheck;mobTipCheck=function(){if(cyKind()!=='two')return _t();const q=VEH.cy,now=performance.now();if(VEH.tip||!DRIVE.on||!q||now<(MOBT.grace||0)){CYOV=0;return;}const D=180/Math.PI,sd=Math.abs(q.side)*D,sl=CYSIDE[q.c];

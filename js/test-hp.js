@@ -54,7 +54,7 @@ if(BUILDMODE)afterLoad(()=>{const css=document.createElement('style');css.textCo
     if(A.length>1)h+=`<h5>出ている全部（押すと見る）</h5>`+A.map((a,i)=>`<button type="button" data-i="${i}" class="${a===q?'on':''}">${hpSvg(a)}<span>${TC.kind==='arena'?['●','■','▲'][a.O.side]+' ':''}${esc(a.n)}</span>${a.dead?`<em>${a.O.car||a.self?'大破':'倒れた'}</em>`:''}</button>`).join('');return h;};
   let last=[];
   // 小窓の置き場所：「耐久」の下・右・左のうち、ほかのボタンや操作に重ならずに、いちばん縦に長く取れる所
-  const OB=['tsHeal','trEnd','trFix','trAuto','trMap','dpad','spdL','gaugeHit','minimap','bCamV','bSky','diWeap','tcPanel','cbPanel','rcN','rcLk','arN','arPs','arSp','arLk'],PW=268;
+  const OB=['tsHeal','trEnd','trFix','trAuto','trMap','dpad','spdL','gearL','gaugeHit','minimap','bCamV','bSky','diWeap','tcPanel','cbPanel','rcN','rcLk','arN','arPs','arSp','arLk'],PW=268;
   function place(){const r=B.getBoundingClientRect(),R=[r];for(const i of OB){const e=document.getElementById(i),q=e&&e.getClientRects().length&&e.getBoundingClientRect();if(q&&q.width>2&&getComputedStyle(e).visibility!=='hidden')R.push(q);}
     let b=null;for(const[x,y]of[[r.left,r.bottom+8],[r.right-PW,r.bottom+8],[r.right+8,12],[r.left-PW-8,12],[(innerWidth-PW)/2,12],[8,12],[innerWidth-PW-8,12]]){if(x<6||x+PW>innerWidth-6)continue;const S=R.filter(q=>q.left<x+PW+6&&q.right>x-6).sort((a,c)=>a.top-c.top);let t=y;for(let i=0;i<=S.length;i++){const e=S[i]?S[i].top-8:innerHeight-12,h=e-t;if(h>60&&(!b||h>b[2]&&b[2]<420))b=[x,t,h];if(S[i])t=Math.max(t,S[i].bottom+8);}}
     if(!b)b=[clamp(r.left,8,innerWidth-PW-8),r.bottom+8,150];P.style.left=b[0]+'px';P.style.top=b[1]+'px';P.style.maxHeight=b[2]+'px';}

@@ -32,7 +32,7 @@ const DMR={
   diCrew(){const R=crew.map(c=>{const low=c.health<50||c.mood<30;return{k:'c'+c.id,n:c.name,v:c.job?JOBS[c.job].name:'休み',f:c.health/100,w:low,s:[['体調',Math.round(c.health)+'%',c.health<50],['気分',Math.round(c.mood)+'%',c.mood<30],...(c.job?[['腕前',stars(skillLv(c,c.job))]]:[]),['得意',JOBS[c.best]?JOBS[c.best].name:'—'],...(BUILDMODE?[]:[['日給',c.pay+' Cr'],['未払い',Math.round(c.owed)+' Cr',c.owed>c.pay*3]])]};});
     if(!R.length)R.push({k:'none',n:'乗組員',v:'0 人'});const b=STATS.beds||0;R.push({k:'bed',n:'寝床',v:crew.length+' ／ '+b+' 人',f:b?crew.length/b:1,w:!BUILDMODE&&b<crew.length});
     R.push({k:'go',n:'仕事を変える',v:'',go:()=>openCrewP(null)});return R;},
-  diCar(){const M=mvState(),vis=mvVis(),s=STATS,R=[],E=engList(),kmh=c=>Math.round(M.v(c)*vis)+' km/h';let V=null,D=null;try{if(CFG.dmg&&cbHasDmg(CFG.dmg)){V=cbMe();D=cbD(CFG.dmg);}}catch(e){}
+  diCar(){const M=mvState(),s=STATS,R=[],E=engList(),kmh=c=>Math.round(M.v(c))+' km/h';let V=null,D=null;try{if(CFG.dmg&&cbHasDmg(CFG.dmg)){V=cbMe();D=cbD(CFG.dmg);}}catch(e){}
     let a=0,b=0;const Z=ZK.map(z=>{const f=V?clamp(cbZf(V,D,z),0,1):1;let t='';if(V){const Q=V.zones[z];a+=Math.max(0,Q.hp-(D.z[z]||0));b+=Q.hp;if(Q.ar)t='・装甲 '+Math.round(cbArL(V,D,z)/Q.ar*100)+'%';}return[ZN[z],Math.round(f*100)+'%'+t,f<.36];}),all=b?a/b:1;
     R.push({k:'hp',n:'車体の装甲と耐久',v:Math.round(all*100)+'%',f:all,w:Z.some(z=>z[2]),s:Z});
     R.push({k:'wt',n:'総重量',v:dmT(M.w)+' ／ '+dmT(M.w/M.over),f:M.over,w:M.over>1,s:[['車体',dmT(M.W0)],['荷',dmT(M.load)]]});
@@ -40,7 +40,7 @@ const DMR={
     R.push({k:'cl',n:'登れる坂',v:Math.round(M.climb(1))+'°',s:MVSF.map((n,c)=>[n,Math.round(M.climb(c))+'°'])});
     R.push({k:'en',n:'エンジン',v:Math.round(M.hp)+' 馬力',w:E.length>0&&M.hp<=0,s:E.length?[['数',E.length+' 基'],['移動装置',M.G.n]]:[['数','なし']]});
     {const p=M.crawl?0:M.perKm(1);if(p>0)R.push({k:'km',n:'燃料で走れる',v:'約 '+Math.round((INV.fuel||0)*1000/p)+' km',s:[['1 kmに使う燃料',(p<10?p.toFixed(1):Math.round(p))+' L']]});}
-    R.push({k:'pw',n:'電力',v:s.dem+' ／ '+s.sup,f:s.sup?s.dem/s.sup:s.dem?1:0,w:s.dem>s.sup});
+    {const p=powView();R.push({k:'pw',n:'電力',v:p.dem+' ／ '+p.sup,f:p.sup?p.dem/p.sup:p.dem?1:0,w:p.dem>p.sup,s:[['使う電力',p.dem],['作る電力',p.sup],...(p.dead?[['壊れて止まった発電',p.dead,1]]:[])]});if(p.cap)R.push({k:'bt',n:'蓄電池',v:Math.round(p.bat/p.cap*100)+'%',f:p.bat/p.cap,w:p.bat<p.cap*.1,s:[['たまった電気',p.bat+' ／ '+p.cap]]});}
     if(s.fire&&s.fire.weapons)R.push({k:'fi',n:'武装',v:s.fire.weapons+' 門',s:[['火器管制席の受け持ち',s.fire.ctrl+' 門'],['防護力',s.defense]]});else R.push({k:'df',n:'防護力',v:s.defense});
     return R;},
   diNote(){const R=[],c=cityAt(VEH.x,VEH.z),[p]=nearestPlace(),m=Math.floor(gameMin)%1440,A=JOBST.active;
@@ -104,7 +104,7 @@ document.getElementById('diTree').addEventListener('click',e=>{const b=e.target.
 for(const ev of['pointerdown','wheel','touchstart'])document.getElementById('diTree').addEventListener(ev,e=>e.stopPropagation(),{passive:true});
 /* ---- 一覧を出す向きと場所 ---- */
 const dmBox=id=>{const e=document.getElementById(id);if(!e||!e.getClientRects().length)return null;const r=e.getBoundingClientRect();return r.width>2&&r.height>2&&getComputedStyle(e).visibility!=='hidden'?r:null;};
-function diPlace(b,w,h){const W=innerWidth,H=innerHeight,m=8,g=17,O=Object.keys(DMENU.L).filter(i=>i!==DMENU.open).map(i=>[dmBox(i),i==='dpad'?30:9]).filter(q=>q[0]),cw=clamp(W*.2,200,300),car={left:(W-cw)/2,right:(W+cw)/2,top:H*.41,bottom:H*.69},cx=(b.left+b.right)/2,cy=(b.top+b.bottom)/2;let B=null;
+function diPlace(b,w,h){const W=innerWidth,H=innerHeight,m=8,g=17,O=Object.keys(DMENU.L).filter(i=>i!==DMENU.open).map(i=>[dmBox(i),i==='dpad'?30:9]).concat([[dmBox('gearL'),30]]).filter(q=>q[0]),cw=clamp(W*.2,200,300),car={left:(W-cw)/2,right:(W+cw)/2,top:H*.41,bottom:H*.69},cx=(b.left+b.right)/2,cy=(b.top+b.bottom)/2;let B=null;
   const ov=(x,y,q,r)=>Math.max(0,Math.min(x+w,r.right)-Math.max(x,r.left))*Math.max(0,Math.min(y+q,r.bottom)-Math.max(y,r.top));
   const tryP=(d,x,y,q,sd,far)=>{if(x<m-1||x+w>W-m+1||y<m-1||y+q>H-m+1)return;const s=O.reduce((a,r)=>a+ov(x,y,q,r[0])*r[1],0)+ov(x,y,q,car)+(h-q)*w*.35+far*40;if(!B||s<B.s-1)B={s,d,x,y,h:q,sd};};
   for(const d of['l','r']){const x=d==='l'?b.left-g-w:b.right+g;for(let q=h;q===h||q>=130;q-=16)for(let y=m;y<=H-m-q+.5;y+=Math.max(4,Math.min(12,H-m-q-y||4)))tryP(d,x,y,q,d==='l'?'tr':'tl',Math.max(0,y+22-cy,cy-(y+q-22)));}

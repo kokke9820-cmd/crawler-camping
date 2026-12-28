@@ -7,7 +7,7 @@
 // pow が1より大きいので、大きい車体ほど1マスあたりも重くなる（大きいほど太い骨組みが要る）。base・room・deck は細い車体の重心の計算（smallCG）だけに使う
 /* 入れ物に入る量。実物の寸法に合わせる（作者の指示 2026-12-24「全て実物に合わせて」。1マス＝1m）：
    box コンテナ1個分（2×1×0.96m）の荷 t・small 小口の荷台1マス t・tank2／tank3 液体タンク（2×1・3×1）kL・tankL 大型の液体タンク（コンテナ1個分の広さごと）kL・rad 遮蔽コンテナ1つ t（箱のほとんどが鉛）・wtank 部屋の水タンク1つ kL・hull 車両についている水の入れ物 kL。鉱石の箱は js/price.js の ore */
-const CAPX={box:2,small:1,tank2:1.6,tank3:2.6,tankL:1.6,rad:1,wtank:.7,hull:.05};
+const CAPX={box:2,small:1,tank2:1.6,tank3:2.4,tankL:1.6,rad:1,wtank:.7,hull:.05,cbox:2.5};
 const WTK={size:.15,pow:1.2,bk:.2,base:.4,room:.275,deck:.35,item:.4,arm:.45,gear:.5};
 const SIZES={S:{name:'小型',L:8,W:4,base:7},M:{name:'中型',L:12,W:6,base:13},L:{name:'大型',L:16,W:8,base:22},X:{name:'巨大',L:32,W:14,base:70},C:{name:'自由',L:12,W:6,base:13}};
 let FY=1.4;const CABH=2.4,SLAB=0.25,LH=CABH+SLAB,LOWW=0.5,MAXLV=4,NLV=MAXLV+1;
@@ -341,7 +341,7 @@ const ITEMS={
     use:{on:false,kind:'look',slots:[0],pose:'stand'},
     build(B){for(const a of[0.05,1.9])B(a,0,0.3,a+0.05,1.9,0.95,'#4a4a4a');for(const y of[0.3,0.95,1.6]){B(0.05,y,0.3,1.95,y+0.06,0.95,'#7a7a7a');B(0.1,y+0.06,0.35,1.9,y+0.12,0.9,'#3a5a7a');
       for(let k=0;k<6;k++)B(0.15+k*0.29,y+0.12,0.45,0.35+k*0.29,y+0.3+((k*37)%10)/50,0.8,k%2?'#5aa04a':'#7ac05a');B(0.1,y+0.5,0.5,1.9,y+0.53,0.75,'#c070ff',{em:1,glow:0.4});}}},
-  cargo:{name:'貨物箱',cat:'設備',w:2,d:2,col:'#a0623a',wt:3.0,pw:0,cf:0,
+  cargo:{name:'貨物箱',cat:'設備',w:2,d:2,col:'#a0623a',wt:1.5,pw:0,cf:0,
     build(B){B(0.08,0,0.08,1.92,1.5,1.92,'#a0623a',{top:'#b8784a'});B(0.04,0.1,0.04,1.96,0.22,1.96,'#6a3e24');B(0.04,1.25,0.04,1.96,1.37,1.96,'#6a3e24');B(0.3,0.5,0.06,0.9,0.9,0.08,'#e0d8c0');B(0.04,0,0.95,1.96,1.52,1.05,'#6a3e24');}},
   tank:{name:'水タンク',cat:'設備',w:1,d:1,col:'#4a7a9a',wt:2.0,pw:0,cf:0,
     use:{on:false,kind:'work',slots:[0],pose:'work'},
@@ -377,14 +377,14 @@ const ITEMS={
   shieldbox:{name:'遮蔽コンテナ',cat:'屋外',tab:'積荷',w:2,d:1,col:'#6a6e70',wt:4.5,pw:0,cf:0,special:'container',cargo:{h:0.96,max:2,kind:'rad'}},
   orebin:{name:'鉱石箱',cat:'屋外',tab:'積荷',w:2,d:1,col:'#7a5a3a',wt:1.6,pw:0,cf:0,special:'container',cargo:{h:0.9,max:1,kind:'bulk'}},
   orebox:{name:'鉱石箱（まっすぐ）',cat:'屋外',tab:'積荷',w:2,d:1,col:'#5e6a3c',wt:1.6,pw:0,cf:0,special:'container',cargo:{h:0.9,max:1,kind:'bulk',look:'box'}},
-  oretip:{name:'低いダンプ箱',cat:'屋外',tab:'積荷',w:2,d:1,col:'#a8642a',wt:1.6,pw:0,cf:0,special:'container',cargo:{h:0.52,max:1,kind:'bulk',look:'tip'}},
-  orebags:{name:'鉱石の袋',cat:'屋外',tab:'積荷',w:2,d:1,col:'#d8d2bc',wt:1.6,pw:0,cf:0,special:'container',cargo:{h:0.92,max:1,kind:'bulk',look:'bags'}},
+  oretip:{name:'低いダンプ箱',cat:'屋外',tab:'積荷',w:2,d:1,col:'#a8642a',wt:1.0,pw:0,cf:0,special:'container',cargo:{h:0.52,max:1,kind:'bulk',look:'tip'}},
+  orebags:{name:'鉱石の袋',cat:'屋外',tab:'積荷',w:2,d:1,col:'#d8d2bc',wt:0.3,pw:0,cf:0,special:'container',cargo:{h:0.92,max:1,kind:'bulk',look:'bags'}},
   bulkhatch:{name:'ばら積みコンテナ',cat:'屋外',tab:'積荷',w:2,d:1,col:'#4a6e8a',wt:1.6,pw:0,cf:0,special:'container',cargo:{h:0.96,max:1,kind:'bulk',look:'hatch'}},
-  creefer:{name:'冷凍コンテナ',cat:'屋外',tab:'積荷',w:2,d:1,col:'#e2e2dc',wt:2.0,pw:0,cf:0,special:'container',cargo:{h:0.96,max:4,look:'reefer'}},
-  copentop:{name:'屋根なしコンテナ',cat:'屋外',tab:'積荷',w:2,d:1,col:'#3f68b8',wt:2.0,pw:0,cf:0,special:'container',cargo:{h:0.96,max:4,look:'opentop'}},
-  cvent:{name:'通気孔付きコンテナ',cat:'屋外',tab:'積荷',w:2,d:1,col:'#8a5a3a',wt:2.0,pw:0,cf:0,special:'container',cargo:{h:0.96,max:4,look:'vent'}},
-  cflatrack:{name:'フラットラック',cat:'屋外',tab:'積荷',w:2,d:1,col:'#c9a13a',wt:2.0,pw:0,cf:0,special:'container',cargo:{h:0.96,max:4,look:'flatrack'}},
-  csidedoor:{name:'横開きコンテナ',cat:'屋外',tab:'積荷',w:2,d:1,col:'#2f6e5a',wt:2.0,pw:0,cf:0,special:'container',cargo:{h:0.96,max:4,look:'sidedoor'}},
+  creefer:{name:'冷凍コンテナ',cat:'屋外',tab:'積荷',w:2,d:1,col:'#e2e2dc',wt:0.9,pw:0,cf:0,special:'container',cargo:{h:0.96,max:4,look:'reefer'}},
+  copentop:{name:'屋根なしコンテナ',cat:'屋外',tab:'積荷',w:2,d:1,col:'#3f68b8',wt:0.9,pw:0,cf:0,special:'container',cargo:{h:0.96,max:4,look:'opentop'}},
+  cvent:{name:'通気孔付きコンテナ',cat:'屋外',tab:'積荷',w:2,d:1,col:'#8a5a3a',wt:0.9,pw:0,cf:0,special:'container',cargo:{h:0.96,max:4,look:'vent'}},
+  cflatrack:{name:'フラットラック',cat:'屋外',tab:'積荷',w:2,d:1,col:'#c9a13a',wt:0.9,pw:0,cf:0,special:'container',cargo:{h:0.96,max:4,look:'flatrack'}},
+  csidedoor:{name:'横開きコンテナ',cat:'屋外',tab:'積荷',w:2,d:1,col:'#2f6e5a',wt:0.9,pw:0,cf:0,special:'container',cargo:{h:0.96,max:4,look:'sidedoor'}},
   drill:{tab:'採掘',name:'掘削ドリル塔',cat:'屋外',w:3,d:2,col:'#e0b43a',wt:6.5,pw:3,cf:-1,turn:{fn:'drill',anim:'dep'},tint:1,h:2.0},
   outrig:{tab:'採掘',name:'アウトリガー',cat:'屋外',w:1,d:1,col:'#e0b43a',wt:0.9,pw:0,cf:0,turn:{fn:'outrig',anim:'dep'},tint:1,h:1.1},
   hopper:{tab:'採掘',name:'鉱石ホッパー',cat:'屋外',w:2,d:2,col:'#c87a2e',wt:4.0,pw:1,cf:-1,turn:{fn:'hopper',anim:'dep'},tint:1,h:2.7},
@@ -415,7 +415,7 @@ const ITEMS={
       B(1.7,0.58,0.26,1.78,0.68,0.36,'#ffa040',{em:1,glow:0.25});B(1.7,0.58,1.64,1.78,0.68,1.74,'#ffa040',{em:1,glow:0.25});
       B(0.25,0.9,1.45,0.28,2.3,1.48,'#2a2924');B(0.4,0.9,0.42,0.43,1.9,0.45,'#2a2924');
       for(let k=0;k<4;k++){B(1.5,0.74,0.32+k*0.1,1.72,0.82,0.39+k*0.1,'#3a3a32');B(1.5,0.74,1.32+k*0.1,1.72,0.82,1.39+k*0.1,'#3a3a32');}}},
-  crates:{name:'収納ケース',cat:'屋外',tab:'積荷',w:1,d:1,col:'#3f68b8',wt:0.8,pw:0,cf:0,
+  crates:{name:'収納ケース',cat:'屋外',tab:'積荷',w:1,d:1,col:'#3f68b8',wt:0.4,pw:0,cf:0,
     build(B){B(0.04,0,0.04,0.96,0.05,0.96,'#3a3830');
       for(const [c,y0,y1] of[['#3f68b8',0.05,0.55],['#c8433a',0.57,1.02],['#4f9a4a',1.04,1.42]]){B(0.08,y0,0.1,0.92,y1,0.9,c,{top:mixHex(c,'#ffffff',0.12)});
         for(let a=0.15;a<0.86;a+=0.12){B(a,y0+0.04,0.08,a+0.04,y1-0.04,0.1,shadeHex(c,0.75));B(a,y0+0.04,0.9,a+0.04,y1-0.04,0.92,shadeHex(c,0.75));}
@@ -901,7 +901,7 @@ const NEWEQ={
   purifier:{name:'浄水器',cat:'設備',w:1,d:1,col:'#8ab0c8',wt:0.6,pw:1,cf:1,use:{on:false,kind:'work',slots:[0],pose:'work'},
     build(B,P,C,M){B(0.08,0,0.4,0.92,0.06,0.95,'#3a3e40');B(0.1,0.06,0.44,0.9,0.5,0.92,'#8a8e90');for(let k=0;k<3;k++){P(0.24+k*0.26,0.68,0.1,0.5,1.3,10,['#e8ecec','#8ab0c8','#3a6a8a'][k]);P(0.24+k*0.26,0.68,0.11,0.56,0.6,10,'#5a5e60');P(0.24+k*0.26,0.68,0.11,1.2,1.24,10,'#5a5e60');P(0.24+k*0.26,0.68,0.04,1.3,1.4,6,'#5a5e60');if(k<2)C(0.24+k*0.26,0.68,0.5+k*0.26,0.68,1.38,0.025,6,'#5a8ab0');}
       B(0.14,0.14,0.425,0.6,0.44,0.44,'#2a3a44');B(0.18,0.3,0.42,0.38,0.4,0.425,'#7ad0e0',{em:1,glow:0.2});P(0.5,0.42,0.025,0.18,0.24,6,'#7aff8a');B(0.66,0.2,0.4,0.84,0.24,0.44,'#c8c8c0');B(0.74,0.14,0.38,0.76,0.2,0.4,'#c8c8c0');P(0.76,0.3,0.05,0.06,0.2,8,'#c8e0f0');P(0.76,0.68,0.03,1.4,2.0,6,'#5a8ab0');}},
-  battery:{name:'蓄電池',cat:'設備',w:1,d:1,col:'#3a4a54',wt:0.9,pw:-4,cf:0,gen:1,use:{on:false,kind:'work',slots:[0],pose:'work'},
+  battery:{name:'蓄電池',cat:'設備',w:1,d:1,col:'#3a4a54',wt:0.9,pw:0,bat:1,cf:0,gen:1,use:{on:false,kind:'work',slots:[0],pose:'work'},
     build(B,P,C,M){for(const [a,b] of[[0.08,0.42],[0.88,0.42],[0.08,0.9],[0.88,0.9]])B(a,0,b,a+0.04,1.5,b+0.04,'#5a5e60');for(let r=0;r<3;r++){const y=0.06+r*0.48;B(0.08,y,0.42,0.92,y+0.03,0.94,'#5a5e60');for(let k=0;k<3;k++){const a=0.13+k*0.26;B(a,y+0.03,0.48,a+0.22,y+0.34,0.9,'#3a4a54');B(a,y+0.34,0.48,a+0.22,y+0.37,0.9,'#2a343c');P(a+0.06,0.58,0.022,y+0.37,y+0.41,6,'#c03030');P(a+0.16,0.58,0.022,y+0.37,y+0.41,6,'#2a2a2a');B(a+0.04,y+0.1,0.475,a+0.18,y+0.2,0.48,'#e2b21e');}
         C(0.19,0.58,0.71,0.58,y+0.42,0.012,4,'#c03030');}
       B(0.3,1.5,0.5,0.7,1.8,0.86,'#2a3a44');B(0.34,1.6,0.495,0.5,1.74,0.5,'#7aff8a',{em:1,glow:0.3});for(let k=0;k<4;k++)B(0.54+k*0.035,1.6,0.495,0.56+k*0.035,1.64+k*0.03,0.5,'#7aff8a',{em:1});M(0.5,1.5,0.7,0.5,1.4,0.9,0.03,'#e2b21e');}},
@@ -1152,10 +1152,10 @@ function sanitizeEdges(){
   ATT.forEach((m,k)=>{for(const key of [...m.keys()]){const [i,j,d]=parseKey(key);if(attWhy(k,i,j,d))m.delete(key);}});
   ARM.forEach((m,k)=>{for(const key of [...m.keys()]){const [i,j,d]=parseKey(key);{const st_=m.get(key).st;if(armWhy(k,i,j,d,ARMSTYLES[st_]&&ARMSTYLES[st_].front?null:st_))m.delete(key);}}});}
 // 窓：置かれた窓と、1階前面の操縦窓だけ。操縦室の前の壁に自動で窓を出すのはやめた（作者の指示 2026-12-22）。窓は「窓」で置く
-let VIS={v:0,front:1,why:'',side:false};
-// 操縦室の見通し（VIS）と、車両の前の向き（FRONT）を求める
+let CKF={v:0}; // 正面を決めるために選んだ操縦席の、前の開き具合（0〜1）。速さには使わない（見通しの設定は、作者の指示 2026-12-28 で消した）
+// 車両の前の向き（FRONT）を、操縦室の向きから求める
 function calcBridgeWin(){
-  // 操縦室ごとに、正面（コンソール側）に接する壁＝操縦面を調べ、見通しを点数にする
+  // 操縦室ごとに、正面（コンソール側）に接する壁＝操縦面を調べ、前がいちばん開いている操縦室を選ぶ
   let best=null;
   for(const o of items){if(!ITEMS[o.t].cockpit)continue;const d=ITEMS[o.t];let sum=0,n=0,fx=0,fz=0;const cells=[];
     for(let a=0;a<d.w;a++){const t=l2g(o,a+0.5,0.5),q=l2g(o,a+0.5,-0.5);const ti=Math.floor(t[0]),tj=Math.floor(t[1]),ni=Math.floor(q[0]),nj=Math.floor(q[1]);fx=ni-ti;fz=nj-tj;cells.push([ti,tj,ni,nj]);}
@@ -1167,11 +1167,7 @@ function calcBridgeWin(){
     const face=n?sum/n:0,side=fx===0;const score=face*(side?0.55:1)*(1+0.12*o.lv);
     if(!best||score>best.score)best={o,score,fx,side,face,cells};}
   FRONT=best&&best.fx<0&&best.face>0?-1:1;
-  // 補助：センサーマスト・見張り台・遠隔銃座
-  let aid=0;const has=t=>items.some(o=>o.t===t);if(has('mast'))aid+=0.2;if(has('lookout'))aid+=0.15;aid+=Math.min(0.1,items.filter(o=>o.t==='rws').length*0.05);
-  const v=best?clamp(best.score+aid,0,1):0;
-  let why='';if(!best)why='操縦室がありません';else if(best.face===0)why='操縦室の正面が部屋の内側を向いています';else if(best.side)why='操縦室が横を向いています';else if(best.face<0.6)why='操縦室の前が装甲や扉でふさがれています';
-  VIS={v,front:FRONT,why,side:best?best.side:false,aid};}
+  CKF={v:best?clamp(best.score,0,1):0};}
 function winAt(k,i,j,ni,nj){const key=ekey(i,j,ni,nj);const e=EDG[k]&&EDG[k].get(key);if(e&&e.t==='window')return e.st;
   {const [a,b,d]=parseKey(key);if(isGlacisEdge(k,a,b,d))return ARM[0]&&ARM[0].has(key)?null:'glacis';}return null;}
 // 以前の「窓の形」設定（外壁に自動で並ぶ窓）を、置かれた窓に置き換える
