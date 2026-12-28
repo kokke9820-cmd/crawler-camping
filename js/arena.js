@@ -72,15 +72,15 @@ function arKeep(O,m){const[u,v]=arC(O),[d,n]=arOct(u,v),lim=ARE.R-m;if(d<=lim)re
   const dr=(O.front||1)*(O.v<0?-1:1),hx=Math.cos(O.h)*dr,hz=Math.sin(O.h)*dr;if(hx*n[0]+hz*n[1]>.05&&!O.car&&!O.dead){const s=hz*n[0]-hx*n[1]>=0?1:-1;O.h=Math.atan2(n[0]*s-n[1]*.12,-n[1]*s-n[0]*.12);}else if(O.car&&hx*n[0]+hz*n[1]>.3)O.v*=.9;}
 /* ---------- ねらう相手 ---------- */
 const arAll=()=>AR.U.concat(HU.L);
-function arPick(O,A){let b=null,m=1e9;const foe=q=>q!==O&&arLive(q)&&!(q.dg>.5&&!q.K.atk);
-  if(O.side){for(const q of A){if(!foe(q))continue;if(q.side===3-O.side||!q.side&&q.K&&(q.K.atk||q.K.rage)&&q.T===O&&arD(q,O)<45){const d=Math.max(0,arD(q,O)-q.hl)+(O.car&&O.guns?12*A.filter(w=>w!==O&&w.T===q&&w.side===O.side).length:0)+(q===O.T?-10:0);if(d<m){m=d;b=q;}}}return b;}
+function arPick(O,A){let b=null,m=1e9;if(O.K&&O.K.mk&&!O.side){/* 野生のムカデは、いちばん近い物を襲う */for(const q of A)if(q!==O&&arLive(q)&&!(q.dg>.5)&&arD(q,O)<m){m=arD(q,O);b=q;}return b;}const foe=q=>q!==O&&arLive(q)&&!(q.dg>.5&&!q.K.atk);
+  if(O.side){for(const q of A){if(!foe(q))continue;if(q.side===3-O.side||!q.side&&q.K&&(q.K.atk||q.K.rage||q.K.mk)&&(q.K.mk||q.T===O&&arD(q,O)<45)){const d=Math.max(0,arD(q,O)-q.hl)+(O.car&&O.guns?12*A.filter(w=>w!==O&&w.T===q&&w.side===O.side).length:0)+(q===O.T?-10:0);if(d<m){m=d;b=q;}}}return b;}
   // 野生：襲う種類は、近くに来た車両をおそう。おとなしい種類は、近くの車両と、襲ってくる物から逃げる
   const K=O.K,see=Math.max(30,K.see||0);if(K.gi)return null;for(const q of AR.U){if(!foe(q)||!K.atk&&Math.abs(q.v)<.5)continue;const d=arD(q,O);if(d<(K.atk?Math.min(70,see):see)&&d<m){m=d;b=q;}}return b;}
 /* ---------- 車両の動き ---------- */
 const arGuns=U=>U.weaps.filter(w=>!cbBroken(U.dmg,w)),arBoxD=(U,T)=>{const l=cbToL(U,[T.x,T.y,T.z]);return Math.hypot(Math.max(0,Math.abs(l[0])-U.hl),Math.max(0,Math.abs(l[2])-U.hw))-Math.min(T.hl,T.hw);};
-function arCar(U,dt){if(U.cr){/* 機械のハマガニは、動きも攻撃も js/creature.js */const T=U.T;if(T)U.hurtT=1;/* 闘技場では、遠くの相手にも向かっていく */U.y+=(groundH(U.x,U.z)-U.y)*Math.min(1,dt*8);arAs(T,U,me=>crStep(U,dt,me,me.dmg,cbSpeedMul(U,U.dmg)));{/* 背の低い相手には、ハサミの先が上を通ってしまう。届く近さなら当てる */const C=U.cr,K=C.K;if(T&&arLive(T)&&C.st==='hit'&&!C.hit&&C.t<.08&&Math.max(0,arD(U,T)-Math.min(T.hl,T.K&&T.K.gi?30:99))<K.reach+1){C.hit=true;const q=C.kd==='S'?K.slam:K.pinch;arBlow(U,T,C.arms[C.n].s>0?'右のハサミ':'左のハサミ',q.d,q.p);}}arKeep(U,U.hl+2);return;}
-  const D=U.dmg,om=cbSpeedMul(U,D),T=U.T;U.guns=arGuns(U).length;const mel=U.mel.filter(m=>!cbBroken(D,m.c)),ram=!U.guns&&!mel.length||!!(U.rams&&U.rams.length&&rmLive(U,D).length&&!U.guns);let tv=0,rev=1;
-  if(om>0&&U.spd>0&&(T||U.v)){const[u,v]=arC(U),e=arOct(u,v)[0]/ARE.R;let mx=0,mz=0,sp=Math.min(U.spd,17);
+function arCar(U,dt){if(U.cr){if(mkArHeld(U,dt))return;/* 機械のハマガニは、動きも攻撃も js/creature.js */const T=U.T;if(T)U.hurtT=1;/* 闘技場では、遠くの相手にも向かっていく */U.y+=(groundH(U.x,U.z)-U.y)*Math.min(1,dt*8);arAs(T,U,me=>crStep(U,dt,me,me.dmg,cbSpeedMul(U,U.dmg)));{/* 背の低い相手には、ハサミの先が上を通ってしまう。届く近さなら当てる */const C=U.cr,K=C.K;if(T&&arLive(T)&&C.st==='hit'&&!C.hit&&C.t<.08&&Math.max(0,arD(U,T)-Math.min(T.hl,T.K&&T.K.gi?30:99))<K.reach+1){C.hit=true;const q=C.kd==='S'?K.slam:K.pinch;arBlow(U,T,C.arms[C.n].s>0?'右のハサミ':'左のハサミ',q.d,q.p);}}arKeep(U,U.hl+2);return;}
+  const D=U.dmg,om=cbSpeedMul(U,D),T=U.T,hd=mkArHeld(U,dt);U.guns=arGuns(U).length;const mel=U.mel.filter(m=>!cbBroken(D,m.c)),ram=!U.guns&&!mel.length||!!(U.rams&&U.rams.length&&rmLive(U,D).length&&!U.guns);let tv=0,rev=1;
+  if(!hd){if(om>0&&U.spd>0&&(T||U.v)){const[u,v]=arC(U),e=arOct(u,v)[0]/ARE.R;let mx=0,mz=0,sp=Math.min(U.spd,17);
     if(T){const dx=T.x-U.x,dz=T.z-U.z,d=Math.hypot(dx,dz)||1,ux=dx/d,uz=dz/d,gap=d-U.hl*.7-Math.min(T.hl,T.K&&T.K.gi?30:99);
       if(U.guns){const r=Math.max(...arGuns(U).map(w=>cbW(w).r)),des=clamp(.42*r,26,85)+(T.K&&T.K.gi?25:0);if((U.jt-=dt)<0){U.jt=3+Math.random()*4;if(Math.random()<.45)U.orbit*=-1;}const k=clamp((d-des)/22,-1,1);mx=-uz*U.orbit*(1-Math.abs(k)*.7)+ux*k;mz=ux*U.orbit*(1-Math.abs(k)*.7)+uz*k;}
       else if(ram){/* 体当たり：助走をつけて突っこみ、当たったら下がる */if(U.bk>0){U.bk-=dt;mx=-ux;mz=-uz;if(gap>34)U.bk=0;}else{mx=ux;mz=uz;sp=Math.min(U.spd,48);if(gap<1.2){U.hitT=(U.hitT||0)+dt;if(U.hitT>.45){U.bk=2.4;U.hitT=0;}}}}
@@ -92,7 +92,7 @@ function arCar(U,dt){if(U.cr){/* 機械のハマガニは、動きも攻撃も j
   U.v+=clamp(tv-U.v,-(om>0?14:6)*dt,(ram&&!U.bk?15:8)*dt);U.x+=U.front*Math.cos(U.h)*U.v*dt;U.z+=U.front*Math.sin(U.h)*U.v*dt;arKeep(U,U.hl+2);
   if(U.frames){const dh=U._h0==null?0:cbWrap(U.h-U._h0);U._h0=U.h;const mv=U.v*dt,tn=Math.abs(dh)*U.W*.5;U.trav+=mv*U.front;if(U.lg){U.ph+=(Math.abs(mv)+tn)/U.cyc*(mv<-1e-4?-1:1);U.still=Math.abs(mv)+tn>.06*dt?0:U.still+dt;}
     const k=U.lg?(U.still>.4?U.N:Math.floor(((U.ph%1)+1)%1*U.N)%U.N):Math.floor((((U.trav/U.P)%1)+1)%1*U.N)%U.N;U.ops=U.frames[k];}
-  U.y+=(groundH(U.x,U.z)-U.y)*Math.min(1,dt*8);{const ex=Math.cos(U.h),ez=Math.sin(U.h),hl=U.hl,hw=U.hw,k=Math.min(1,dt*4),l=U.lg?1-(U.lev||0):1,g=(a,b)=>groundH(U.x+a,U.z+b);U.pt+=(Math.atan((g(ex*hl,ez*hl)-g(-ex*hl,-ez*hl))/(2*hl))*l-U.pt)*k;U.rl+=(-Math.atan((g(-ez*hw,ex*hw)-g(ez*hw,-ex*hw))/(2*hw))*l-U.rl)*k;}
+  U.y+=(groundH(U.x,U.z)-U.y)*Math.min(1,dt*8);{const ex=Math.cos(U.h),ez=Math.sin(U.h),hl=U.hl,hw=U.hw,k=Math.min(1,dt*4),l=U.lg?1-(U.lev||0):1,g=(a,b)=>groundH(U.x+a,U.z+b);U.pt+=(Math.atan((g(ex*hl,ez*hl)-g(-ex*hl,-ez*hl))/(2*hl))*l-U.pt)*k;U.rl+=(-Math.atan((g(-ez*hw,ex*hw)-g(ez*hw,-ex*hw))/(2*hw))*l-U.rl)*k;}}
   RCX.step(U,dt);
   if(om<=0&&cbWreck(U,D))return;
   // 撃つ
@@ -115,7 +115,7 @@ function arHit(dt){const U=AR.U;for(let i=0;i<U.length;i++)for(let j=i+1;j<U.len
 /* ---------- 1コマ ---------- */
 function arTick(dt){AR.t+=dt;const A=arAll(),me=O=>{if((O.tt=(O.tt||0)-dt)>0&&O.T&&arLive(O.T)&&A.indexOf(O.T)>=0)return;O.tt=.7+Math.random()*.4;O.T=arPick(O,A);};
   for(const U of AR.U){if(arLive(U))me(U);else U.T=null;arCar(U,dt);}arHit(dt);
-  for(const O of HU.L.slice()){if(!O.dead){me(O);
+  for(const O of HU.L.slice()){if(O.K.mk){me(O);mkArStep(O,A,dt);continue;}if(mkArHeld(O,dt)){if(cbWreck(O,O.dmg))arAs(null,O,()=>huStep(O,0));continue;}if(!O.dead){me(O);
       // 勢力の生き物も、近くに獲物がいて敵が遠ければ、食べに行く
       let T=O.T;const E=WLDHN[O.an]?WLDHN[O.an].eat:O.K.bug&&O.K.atk?O.K.eat:null;if(E&&T&&O.side){const d=arD(T,O);if(O.md==='prey'?d>26:d>45&&!(O.fu>0)&&HU.L.some(q=>!q.dead&&!q.gone&&q.side!==O.side&&E.includes(q.an)&&arD(q,O)<70))T=null;}
       if(T&&O.K.md==='amb'&&O.md!=='hunt'&&AR.t>22){O.md='hunt';O.mad=1;}if(T)O.st=24;
@@ -132,7 +132,7 @@ const arCount=()=>{const n=[0,0,0];for(const O of arAll())if(arLive(O))n[O.side]
 /* ---------- 見る所 ---------- VEH は、見ている所に置く目印として使う（地面や影は VEH のまわりを細かく描くため） */
 function arFocus(dt){const L=arAll().filter(arLive),w=AR.look>=0?AR.see:null;if(w&&(!arLive(w)||arAll().indexOf(w)<0)&&(AR.seeT=(AR.seeT||0)+dt)>2.5){AR.look=-1;AR.see=null;AR.seeT=0;arUi();}
   let x=0,z=0,n=0;if(AR.see){x=AR.see.x;z=AR.see.z;n=1;}else{for(const O of L)if(O.side||!AR.n0[1]&&!AR.n0[2]){x+=O.x;z+=O.z;n++;}}if(!n){const q=AR.f;x=q[0];z=q[1];n=1;}x/=n;z/=n;const k=dt?1-Math.exp(-dt*(AR.see?5:.9)):1;AR.f[0]+=(x-AR.f[0])*k;AR.f[1]+=(z-AR.f[1])*k;
-  VEH.x=AR.f[0];VEH.z=AR.f[1];VEH.h=0;VEH.v=0;VEH.pitch=VEH.roll=0;VEH.y=groundH(VEH.x,VEH.z);if(!AR.see&&AR.auto&&dt){/* 全体を見ている間は、散らばりに合わせて寄り引きする。自分で寄り引きしたら、まかせる */let q=0;for(const O of L)if(O.side||!AR.n0[1]&&!AR.n0[2])q=Math.max(q,arD(O,VEH)+O.hl);cam.dist+=(clamp(q*1.35+22,40,210)-cam.dist)*(1-Math.exp(-dt*.8));}
+  VEH.x=AR.f[0];VEH.z=AR.f[1];VEH.h=0;VEH.v=0;VEH.pitch=VEH.roll=0;VEH.y=groundH(VEH.x,VEH.z);if(!AR.see&&AR.auto&&dt){/* 全体を見ている間は、散らばりに合わせて寄り引きする。自分で寄り引きしたら、まかせる */let q=0;for(const O of L)if(O.side||!AR.n0[1]&&!AR.n0[2])q=Math.max(q,arD(O,VEH)+O.hl);const mk=HU.L.some(O=>O.K.mk);cam.dist+=(clamp(q*1.35+22,mk?190:40,mk?270:210)-cam.dist)*(1-Math.exp(-dt*.8));}
   cam.ty=AR.see?clamp((AR.see.H||3)*.55,1.2,40):3;if(TER.cx==null||Math.hypot(VEH.x-TER.cx,VEH.z-TER.cz)>100)recenterTerrain();}
 function arFrame(dt){if(AR.st==='fight'&&!AR.pause){const n=Math.max(1,Math.ceil(dt*AR.sp/.034));for(let q=0;q<n;q++)try{arTick(dt*AR.sp/n);}catch(e){/* 1コマの間違いで、画面ごと止まらないように */console.error(e);break;}}arFocus(dt);}
 /* ---------- 描く ---------- */
@@ -163,11 +163,12 @@ const arWait=ms=>new Promise(r=>setTimeout(r,ms));
 async function arLoad(S,say){const id=AR.id=(AR.id||0)+1,C=[],kinds=[...new Set(S.flat().filter(q=>q.wl).map(q=>q.wl))],cars=[...new Map(S.flat().filter(q=>!q.wl).map(q=>[q.src.sample||q.src.data,q])).values()],all=kinds.length+cars.length;let k=0;arWipe();AR.st='load';HU.tc=kinds.map(k=>[k,1]);/* 使う種類の形を、途中で捨てない */
   for(const q of AR.M.keys())if(!cars.some(c=>(c.src.sample||'d:'+c.src.data)===q)){cbFreeOpp(AR.M.get(q));AR.M.delete(q);}
   if(cars.some(q=>!AR.M.has(q.src.sample||'d:'+q.src.data))){for(const q of cars){say(++k,all,q.name);await arWait(40);if(AR.id!==id)return false;CB.hold=1;try{arModel(q.src);}finally{CB.hold=0;}}buildVehicle();calcStats();GLdirty=true;GLtrackKey='';VEH.y=groundH(VEH.x,VEH.z);}else k=cars.length;
-  HU.wait=1;for(const w of kinds){say(++k,all,WLDK[w].n);const t0=performance.now();while(!wldReady(w)){await arWait(30);if(AR.id!==id){HU.wait=0;return false;}if(performance.now()-t0>120000){HU.wait=0;toast(`${WLDK[w].n}を読み込めませんでした`);break;}}}HU.wait=0;
-  const W=[];for(let s=0;s<3;s++){const A=[];for(const q of S[s])if(q.wl){if(!wldReady(q.wl))continue;HU.L=[];wldSpawn(q.wl,'試験場',TC.loc.x0+ARE.c,TC.loc.z0+ARE.c,[q.n,q.n]);let L=HU.L.slice(0,q.n);while(L.length<q.n){const O=WLDK[q.wl].bug?dgMk(q.wl,0,0,1):huMake(q.wl,0,0);if(L[0]&&L[0].mx)O.mx=L[0].mx.slice();else if(WLDK[q.wl].bug&&!WLDK[q.wl].atk)O.mx=dgMix(q.wl,TC.loc.x0,TC.loc.z0);L.push(O);}for(const O of L){O.side=s;O.T=null;O.h=Math.random()*6.28;O.ma=null;O.gi=null;W.push(O);A.push(O);}}
+  HU.wait=1;for(const w of kinds){say(++k,all,WLDK[w].n);const t0=performance.now();while(!arReady(w)){await arWait(30);if(AR.id!==id){HU.wait=0;return false;}if(performance.now()-t0>120000){HU.wait=0;toast(`${WLDK[w].n}を読み込めませんでした`);break;}}}HU.wait=0;
+  const W=[];for(let s=0;s<3;s++){const A=[];for(const q of S[s])if(q.wl){if(!arReady(q.wl))continue;if(WLDK[q.wl].mk){if(!W.some(O=>O.K.mk)){const O=mkArSpawn(q.wl,s);O.side=s;O.T=null;W.push(O);}continue;}HU.L=[];wldSpawn(q.wl,'試験場',TC.loc.x0+ARE.c,TC.loc.z0+ARE.c,[q.n,q.n]);let L=HU.L.slice(0,q.n);while(L.length<q.n){const O=WLDK[q.wl].bug?dgMk(q.wl,0,0,1):huMake(q.wl,0,0);if(L[0]&&L[0].mx)O.mx=L[0].mx.slice();else if(WLDK[q.wl].bug&&!WLDK[q.wl].atk)O.mx=dgMix(q.wl,TC.loc.x0,TC.loc.z0);L.push(O);}for(const O of L){O.side=s;O.T=null;O.h=Math.random()*6.28;O.ma=null;O.gi=null;W.push(O);A.push(O);}}
     else{const R=AR.M.get(q.src.sample||'d:'+q.src.data);if(R)for(let i=0;i<q.n;i++){const U=arUnit(R,s);AR.U.push(U);A.push(U);}}arPlace(A,s);}
-  HU.L=W;WILD.hx=null;DGE.on=false;for(const O of arAll()){O.y=groundH(O.x,O.z);if(O.K&&O.side)O.md='walk';}AR.n0=arCount();return true;}
-function arWipe(){AR.U=[];HU.L=[];CB.shots=[];CB.fx=[];CB.txt=[];CB.log=[];ARRM.clear();AR.t=0;AR.win=null;AR.look=-1;AR.see=null;AR.pause=false;AR.auto=true;}
+  HU.L=W;AR.W0=W.slice();WILD.hx=null;DGE.on=false;for(const O of arAll())if(!(O.K&&O.K.mk)){O.y=groundH(O.x,O.z);if(O.K&&O.side)O.md='walk';}AR.n0=arCount();return true;}
+const arReady=k=>WLDK[k].mk?mkReady(k):wldReady(k);
+function arWipe(){if(MKG.A)mkEnd(0);AR.U=[];HU.L=[];AR.W0=[];CB.shots=[];CB.fx=[];CB.txt=[];CB.log=[];ARRM.clear();AR.t=0;AR.win=null;AR.look=-1;AR.see=null;AR.pause=false;AR.auto=true;}
 /* ---------- 出入り ---------- 荒野の仕組みのうち、自分の車両に関わる物を、闘技場にいる間だけ止める */
 function arEnter(){if(AR.on)return;AR.on=true;TC.kind='arena';tcLoc();CB.on=false;cbClear();const P={x:VEH.x,z:VEH.z,h:VEH.h,y:VEH.y,cam:Object.assign({},cam),gm:gameMin,wx:WX.mode};
   VEH.x=TC.loc.x0+ARE.c;VEH.z=TC.loc.z0+ARE.c;VEH.h=0;TC.mv=null;startDrive();TC.on=true;TER.dirty=true;AR.f=[VEH.x,VEH.z];camSet('free');camGoal=null;Object.assign(cam,{yaw:.5,pitch:.42,dist:170,tx:0,tz:0,ty:3});AR.shR=60;gameMin=Math.floor(gameMin/1440)*1440+9.4*60;WX.mode=1;wxTick(30);
@@ -176,8 +177,10 @@ function arEnter(){if(AR.on)return;AR.on=true;TC.kind='arena';tcLoc();CB.on=fals
   crShadow=()=>{AR.shR=clamp(cam.dist*.9,28,95);return AR.U.length?{c:[0,3,0],q:AR.shR,k:(ANIMT*20|0)+''/* 影は1秒に20回まで描き直す */}:null;};crShadowDraw=()=>{};
   fogD=()=>[150,900];camZoom=m=>{AR.auto=false;const g=camG();g.dist=clamp(g.dist*m,AR.see?clamp(AR.see.hl*1.6,3,60):12,330);};huPick=()=>null;toast=()=>{};save=()=>{};saveWorld=()=>{};dcamApply=()=>{};setDriveCam=()=>{};bjSound=v=>{const n=performance.now();if(n-(AR.bj||0)>90){AR.bj=n;K.bjSound(v*.7);}};
   sndState=function(){return Object.assign(K.sndState.apply(this,arguments),{run:false,sp:0,ld:0});};ldUni=function(p,l){K.ldUni(p,l);if(p.u.uVB)gl.uniform2f(p.u.uVB,-60,-60);};LAND.dirty=1;}
-function arLeave(){if(!AR.on)return;HU.tc=null;HU.wait=0;AR.id=(AR.id||0)+1;arWipe();for(const R of AR.M.values())cbFreeOpp(R);AR.M.clear();const K=AR.keep;
+function arLeave(){if(!AR.on)return;HU.tc=null;HU.wait=0;AR.id=(AR.id||0)+1;arWipe();mkFree('beni');mkFree('yoi');for(const R of AR.M.values())cbFreeOpp(R);AR.M.clear();const K=AR.keep;
   driveUpdate=K.driveUpdate;drawVehBody=K.drawVehBody;crShadow=K.crShadow;crShadowDraw=K.crShadowDraw;camZoom=K.camZoom;huPick=K.huPick;toast=K.toast;save=K.save;saveWorld=K.saveWorld;sndState=K.sndState;ldUni=K.ldUni;dcamApply=K.dcamApply;bjSound=K.bjSound;setDriveCam=K.setDriveCam;fogD=K.fogD;
   AR.on=false;AR.st='';VEH.x=K.P.x;VEH.z=K.P.z;VEH.h=K.P.h;VEH.y=K.P.y;gameMin=K.P.gm;WX.mode=K.P.wx;wxTick(30);if(AR.mesh){freeMesh(AR.mesh);AR.mesh=null;}LAND.dirty=1;tcEnd();}
+// 見る相手を替える
+function arLook(O){AR.see=O;AR.look=1;AR.seeT=0;cam.dist=O.K&&O.K.mk?190:clamp(O.hl*5+12,16,230);arUi();}
 let arUi=()=>{};
 let arOpen=()=>{};

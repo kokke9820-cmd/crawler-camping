@@ -24,7 +24,7 @@ body.trr .trb,body.trd #trEnd{display:block}#trEnd{left:max(12px,env(safe-area-i
 body.trr #hudCam,body.trr #hudSky{bottom:82px}
 body.short.tst #trMap{width:150px}body.short.tst #trInf{font-size:14px;padding:4px 8px}body.short.trr #hudCam,body.short.trr #hudSky{bottom:14px;right:180px}body.short.trr #hudSky{right:248px}
 @media (max-width:560px){#trMap{width:190px}#trInf{padding:5px 8px}body.trr #hudCam,body.trr #hudSky{bottom:80px}#trAuto{padding:0 10px;font-size:16px}#trAuto svg{width:28px;height:28px}}`;document.head.append(css);
-  const end=mk('button','trEnd','やめる'),fix=mk('button','trFix','直す'),au=mk('button','trAuto','<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="9" width="28" height="22" rx="10"/><path d="M15 4l6 5-6 5M25 26l-6 5 6 5" /></svg><span>自動運転</span>'),box=mk('div','trMap','<canvas role="img" aria-label="コースの地図。行きたい地面を押すと移ります"></canvas><div id="trInf"></div>');
+  const end=mk('button','trEnd','やめる'),fix=mk('button','trFix','全部直す'),au=mk('button','trAuto','<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="9" width="28" height="22" rx="10"/><path d="M15 4l6 5-6 5M25 26l-6 5 6 5" /></svg><span>自動運転</span>'),box=mk('div','trMap','<canvas role="img" aria-label="コースの地図。行きたい地面を押すと移ります"></canvas><div id="trInf"></div>');
   for(const b of[end,fix,au]){b.className='trb';b.type='button';}
   end.onclick=()=>tcEnd();fix.onclick=()=>tcHeal();au.onclick=()=>{tcAutoOn(TC.mv!=='auto');trUi();};
   /* ---- 地図 ---- 下絵は、実際の地面の色と起伏から1回だけ描く */
