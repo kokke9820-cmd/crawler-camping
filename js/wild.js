@@ -254,7 +254,7 @@ huSpawn=function(){const[fx,fz]=fwdW();for(let i=0;i<14;i++){const a=(Math.rando
 /* ---- 1コマの動き ---- */
 function wldBox(O){const me=cbMe(),l=cbToL(cbMeS(),[O.x,0,O.z]),hl=me?me.hl:L/2,hw=me?me.hw:W/2,ex=Math.max(0,Math.abs(l[0])-hl),ez=Math.max(0,Math.abs(l[2])-hw);return{l,d:Math.hypot(ex,ez),hl,hw,me};}
 // 1か所を傷つける。z 場所・d 威力・p 貫く力・nm 何で
-function wldDmg(O,me,z,d,p,nm){const Z=me.zones[z];if(!Z)return;const mm=Math.random()<Z.cov?Z.mm:Z.base,dm=d*(p>=mm?1:p>=mm*.6?.4:.08)*(.8+Math.random()*.4);const D=cbD(CFG.dmg||(CFG.dmg={z:{},c:{}}));/* 傷みだけを足す。車両の形は変わらないので、組み立て直さない（組み立て直すと1回に約0.2秒止まり、群れに襲われるとがたつく） */D.z[z]=Math.min(Z.hp,(D.z[z]||0)+dm*(z==='F'?rmSave(me,D,dm):1));cbLog(`${O.name}の${nm}→自分の${ZN[z]} −${Math.max(1,Math.round(dm))}`);}
+function wldDmg(O,me,z,d,p,nm){const Z=me.zones[z];if(!Z)return;const D=cbD(CFG.dmg||(CFG.dmg={z:{},c:{}})),mm=cbPlate(me,D,z).mm,dm=d*(p>=mm?1:p>=mm*.6?.4:.08)*(.8+Math.random()*.4);/* 傷みだけを足す。車両の形は変わらないので、組み立て直さない（組み立て直すと1回に約0.2秒止まり、群れに襲われるとがたつく） */cbHurt(me,D,z,dm*(z==='F'?rmSave(me,D,dm):1));cbLog(`${O.name}の${nm}→自分の${ZN[z]} −${Math.max(1,Math.round(dm))}`);}
 const wldSay=O=>{if(performance.now()-(WILD.wt||0)>6000){WILD.wt=performance.now();toast(`${O.name}に襲われています。撃つか、速度を上げて振り切ってください`);}};
 const wldZone=q=>Math.abs(q.l[0])/q.hl>Math.abs(q.l[2])/q.hw?(q.l[0]*q.me.front>0?'F':'B'):cbSide(q.l[2],q.me.front);
 function wldHit(O,q){const K=O.K.atk,me=q.me;if(!me)return;wldDmg(O,me,Math.random()<.3?'G'+cbSide(q.l[2]||.01,me.front):wldZone(q),K.d,K.p,O.an.startsWith('kamaashi')?'カマ':'ハサミ');
@@ -318,7 +318,7 @@ function wldMist(O,dt,PP){const U=O.K.mist,hn=O.md==='hunt'&&!O.dead;if(O.dead)r
  if(!hn||PP)return;const q=wldBox(O);if(q.d>U.r||!q.me)return;O.mi=(O.mi||0)+dt;if(O.mi<2)return;O.mi-=2;wldDmg(O,q.me,Math.random()<.6?'T':wldZone(q),U.d*2,999,'塩の霧');wldSay(O);}
 function wldStep(O,dt){const K=O.K,PP=O.dead?null:oaNear(O)/* 車両より近い、外の人（js/out-arm.js） */,dx=O.x-(PP?PP.p.x:VEH.x),dz=O.z-(PP?PP.p.z:VEH.z),d=Math.hypot(dx,dz)||1,nt=wldNt(),see=K.see*(1+.35*nt),tc=TC.on;O.t-=dt;let s=0;for(const z in O.dmg.z)s+=O.dmg.z[z]||0;const hurt=s>O.last+.01&&!O.nr/* ほかの生き物にやられた傷は、車両のせいにしない */,calm0=tc&&!CB.back||O.nr;O.last=s;
  if(O.dead){O.fall=Math.min(1,O.fall+dt*(K.gi?.45:1.7));O.v*=Math.max(0,1-dt*5);O.left-=dt*GAMESPEED()/60;}
- else{const weak=Math.min(...['F','L','R','B','T'].map(z=>cbZf(O,O.dmg,z)))<.3,mv=Math.abs(VEH.v||0)>.5||!!PP&&PP.d<PX.suitX.see0,calm=tc&&!CB.back,free=O.md!=='hunt'&&O.md!=='flee'&&O.md!=='run'&&O.md!=='prey'&&O.md!=='esc',go=()=>{O.md='hunt';O.mad=1;O.st=Math.max(O.st,20);};
+ else{const weak=cbLife(O,O.dmg)<.3,mv=Math.abs(VEH.v||0)>.5||!!PP&&PP.d<PX.suitX.see0,calm=tc&&!CB.back,free=O.md!=='hunt'&&O.md!=='flee'&&O.md!=='run'&&O.md!=='prey'&&O.md!=='esc',go=()=>{O.md='hunt';O.mad=1;O.st=Math.max(O.st,20);};
   if(hurt&&K.rage&&!O.nr&&!calm)wldAnger(O);O.nr=0;
   if(hurt)for(const q of HU.L)if(!q.dead&&q.an===O.an&&Math.hypot(q.x-O.x,q.z-O.z)<70){if(q.K.gi)q.t=20;else if(K.atk){if(q.md!=='flee'&&!calm){q.md='hunt';q.mad=1;q.st=Math.max(q.st,20);}}else if(q.md!=='dig'){q.md='run';q.t=9;}}
   if(K.gi&&tc&&K.rage&&!calm&&!(O.rg>0))wldAnger(O);if(calm)O.rg=0;

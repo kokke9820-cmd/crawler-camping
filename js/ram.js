@@ -94,7 +94,7 @@ function rmOn(s){const e=(VS.rot||[]).find(o=>o.rm&&o.rm.I&&o.rm.I.s===s);return
   for(const x of[0,I.x])for(const y of[I.y0,I.y1])for(const w of[-I.w,I.w]){const p=rmPt(e.xf,x,y,w);for(let i=0;i<3;i++){b[i]=Math.min(b[i],p[i]);b[i+3]=Math.max(b[i+3],p[i]);}}
   const fr=V.front,to=e.xf[8]*fr/Math.hypot(e.xf[8],e.xf[9],e.xf[10]),on=rmWork(e,V.hl);
   const c={key:'r'+q,name:K.n,kind:'ram',pos:rmPt(e.xf,I.x*.45,0,0),hp:Math.max(1,Math.round(K.hp*z*z)),zone:to<-.7?'B':'F'};V.comps.push(c);if(!on)continue;
-  const F=V.zones.F;V.rams.push({k:I.k,K,z,b,c,st:e.rm.st,g:rmG(K,z),a:clamp((I.w*2*z)*(I.y1-I.y0)*z/F.area,0,.8),mm:K.arm*z*Math.min(1,z)*.6});F.mass+=K.wt*z*z*rmWf(I.s);F.hp+=Math.round(25*K.wt*z*z);}
+  const F=V.zones.F;V.rams.push({k:I.k,K,z,b,c,st:e.rm.st,g:rmG(K,z),a:clamp((I.w*2*z)*(I.y1-I.y0)*z/F.area,0,.8),mm:K.arm*z*Math.min(1,z)*.6});F.mass+=K.wt*z*z*rmWf(I.s);{const h=Math.round(25*K.wt*z*z);F.hp+=h;F.ar=(F.ar||0)+h;}}
   if(V.rams.length)V.rmF={cov:V.zones.F.cov,mm:V.zones.F.mm};rmArm(V,V===CB.opp?null:cbD(CFG.dmg||{}));return V;};}
 // 前の装甲に足す分：壊れたラムは数えない。いくつ付けても、足す厚さは一番厚い1つの1.5倍まで
 function rmArm(V,D){if(!V||!V.rmF)return;const F=V.zones.F,A=V.rams.filter(r=>!D||!cbBroken(D,r.c)),mx=Math.max(0,...A.map(r=>r.mm));F.cov=1-A.reduce((a,r)=>a*(1-r.a),1-V.rmF.cov);F.mm=V.rmF.mm+Math.min(mx*1.5,A.reduce((a,r)=>a+r.mm,0));}
@@ -109,7 +109,7 @@ const rmDir=(S,n)=>cbToL(S,[S.x+n[0],S.y,S.z+n[1]]);
 function rmHit(TS,T,P,from){const l=cbToL(TS,P),H=T.H||4,pl=[clamp(l[0],-T.hl,T.hl),clamp(l[1],.3,H),clamp(l[2],-T.hw,T.hw)],s=rmDir(TS,from),ax=Math.abs(s[0])>=Math.abs(s[2])?0:2,g=Math.sign(s[ax])||1,dl=[0,0,0];pl[ax]=g*(ax?T.hw:T.hl);dl[ax]=-g;return{pl,ax,dl,p:cbToW(TS,pl),TS};}
 const rmSide=(V,l)=>Math.abs(l[0])>=Math.abs(l[2])?(l[0]*V.front>0?'F':'B'):cbSide(l[2],V.front);
 // 自分に傷みを足す（場所 z）。戻り値＝実際の量
-function rmHurt(V,D,z,a){const Q=V.zones[z];if(!Q||a<=0)return 0;const w=cbWreck(V,D);D.z[z]=Math.min(Q.hp,(D.z[z]||0)+a);if(!w&&cbWreck(V,D)&&V!==CB.opp){cbLog('自分の車両が大破しました（動けず、撃てません）');toast('自分の車両が大破しました。「全部直す」で直せます');}return a;}
+function rmHurt(V,D,z,a){const Q=V.zones[z];if(!Q||a<=0)return 0;const w=cbWreck(V,D);cbHurt(V,D,z,a);if(!w&&cbWreck(V,D)&&V!==CB.opp){cbLog('自分の車両が大破しました（動けず、撃てません）');toast('自分の車両が大破しました。「全部直す」で直せます');}return a;}
 function rmWear(V,D,r,a,TS){const was=cbBroken(D,r.c);D.c[r.c.key]=Math.min(r.c.hp,(D.c[r.c.key]||0)+a);if(!was&&cbBroken(D,r.c)){cbLog(`${V===CB.opp?'相手':'自分'}の${r.c.name}が壊れた`);dmgBurst(cbToW(TS,r.c.pos),1);}}
 function rmSpark(P,n,s){for(let i=0;i<n;i++)CB.fx.push({x:P[0]+cbRnd(-.6,.6)*s,y:P[1]+cbRnd(-.4,.6)*s,z:P[2]+cbRnd(-.6,.6)*s,r:.1*s,gr:.35,col:[1,.78,.38],a:1,life:.35,max:.35,vy:cbRnd(-1,4),add:1});}
 const rmSnd=(k,v,r,lp)=>{try{if(SND.N)sndFx(k,SND.N.eng,v,r,0,lp);}catch(e){}};

@@ -207,11 +207,14 @@ let _cbVehSpeed=null;
 const cbW=w=>{const s=w.sk-1,t=w.st;return{r:t.r*(1+0.2*s),d:t.d*w.sk,p:t.p*(1+0.4*s),f:t.f*(1-0.1*Math.min(3,s)),v:t.v,s:t.s,k:t.k};};
 // 傷みの状態
 const cbD=D=>{D.z=D.z||{};D.c=D.c||{};for(const [o,a,b] of[['S','L','R'],['G','GL','GR']])if(D.z[o]){D.z[a]=(D.z[a]||0)+D.z[o]/2;D.z[b]=(D.z[b]||0)+D.z[o]/2;delete D.z[o];}return D;};
-const cbZf0=(V,D,z)=>Math.max(0,1-((D.z||{})[z]||0)/V.zones[z].hp);
+const cbZf0=(V,D,z)=>{const Q=V.zones[z],r=Q.ar||0;return clamp(1-(((D.z||{})[z]||0)-r)/(Q.hp-r),0,1);}; // 耐久の残り。はじめの Q.ar は装甲が受ける（js/damage.js）
 // 上の耐久は、前・左・右・後ろの傷みの平均と連動して下がる（作者の指示 2026-12-18）。上に直接当たった傷みと、どちらか大きい方
 const cbZf=(V,D,z)=>{const f=cbZf0(V,D,z);if(z!=='T')return f;const a=(cbZf0(V,D,'F')+cbZf0(V,D,'L')+cbZf0(V,D,'R')+cbZf0(V,D,'B'))/4;return Math.min(f,a);};
 const cbBroken=(D,c)=>((D.c||{})[c.key]||0)>=c.hp;
-const cbWreck=(V,D)=>['F','L','R','B','T'].some(z=>cbZf(V,D,z)<=0);
+const DMK3=['L','R','B','T','GL','GR'];
+const cbArL=(V,D,z)=>Math.max(0,(V.zones[z].ar||0)-((D&&D.z||{})[z]||0)); // 残っている装甲
+const cbDown=(V,D)=>DMK3.filter(z=>cbZf(V,D,z)<=0).length;
+const cbWreck=(V,D)=>cbZf(V,D,'F')<=0||cbDown(V,D)>=3; // 前（顔）は1か所、ほかは3か所で破壊（作者の指示 2026-12-28）
 {const _b=buildVehicle;buildVehicle=function(){CB.ver++;return _b.apply(this,arguments);};}
 {_cbVehSpeed=vehSpeed;vehSpeed=function(x){const v=_cbVehSpeed(x);if(!CFG.dmg||CB.building)return v;const V=cbMe();if(!V)return v;return v*cbSpeedMul(V,cbD(CFG.dmg));};}
 

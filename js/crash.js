@@ -10,7 +10,7 @@ const FAK={hold:50,up:14,look:.35,min:14,v0:14,hk:.22,he:1.4,free:1.5,lk:.005,le
 const FA={on:false,y:0,vx:0,vy:0,vz:0,wp:0,wr:0,t:0,still:0,n:0,cd:0,hT:0,hF:0,st:0,ax:null,az:0,stuck:false,ask:false,last:null,msg:0};
 function faReset(){Object.assign(FA,{on:false,vx:0,vy:0,vz:0,wp:0,wr:0,t:0,still:0,cd:0,hT:0,hF:0,st:0,ax:null,stuck:false,ask:false});}
 // 傷みを場所ごとの割合（0〜1）で足す。前のラムは、受けた分を減らす
-function faHurt(o){try{const me=cbMe();if(!me)return;const D=cbD(CFG.dmg||(CFG.dmg={z:{},c:{}}));{const k=o.F?rmSave(me,D,me.zones.F.hp*o.F):1;for(const z in o){const Q=me.zones[z];if(Q&&o[z]>0)D.z[z]=Math.min(Q.hp,(D.z[z]||0)+Q.hp*o[z]*(z==='F'?k:1));}}CB.ver=(CB.ver||0)+1;changed(false);}catch(e){console.error(e);}}
+function faHurt(o){try{const me=cbMe();if(!me)return;const D=cbD(CFG.dmg||(CFG.dmg={z:{},c:{}}));{const k=o.F?rmSave(me,D,me.zones.F.hp*o.F):1;for(const z in o){const Q=me.zones[z];if(Q&&o[z]>0)cbHurt(me,D,z,Q.hp*o[z]*(z==='F'?k:1));}}CB.ver=(CB.ver||0)+1;changed(false);}catch(e){console.error(e);}}
 const FAHK={step:.8,slope:.35,bump:.3,over:0},FANO=/端|不可侵|水の中|急な斜面/;
 // 当たった。V＝当たった向きの速さ(km/h)、dir＝進む向き、q＝当たった側（−1・0・1）、k＝mobBlock の種類、n＝当たった物の名前
 function faHit(V,dir,q,k,n){const now=performance.now();if(now-FA.hT>700)FA.hF=0;FA.hT=now;if(n&&FANO.test(n))return;
@@ -21,7 +21,9 @@ function faLand(vn,o){o=o||{};const h=vn*vn/(2*BJK.g),f=Math.min(1,FAK.lk*Math.p
   const now=performance.now();if(f>.1&&now-FA.msg>2500){FA.msg=now;toast(`激しく落ちました（足回りの耐久 −${Math.round(f*100)}%）`);}return f;}
 // 今の場所の地面：車体を置く高さ・前後と左右の坂（tan）
 function faG(x,z){const c=Math.cos(VEH.h),s=Math.sin(VEH.h),hl=L/2,hw=W<3?Math.max(W/2,mobHalf()):W/2,g=(a,b)=>groundH(x+c*a-s*b,z+s*a+c*b),f=g(hl,0),b=g(-hl,0),p=g(0,hw),n=g(0,-hw);return{y:Math.max(g(0,0),(f+b+p+n)/4),gx:(f-b)/L,gz:(p-n)/(2*hw)};}
-const faHold=()=>{const M=mvState();return Math.max(FAK.hold,Math.min(65,M.climb(1)+FAK.up));};
+const faHold=()=>{const M=mvState();return Math.max(FAK.hold,Math.min(mvLeg4(M.k)?70:65,M.climb(1)+FAK.up));};
+// 多脚は、登れる急な坂では、足で岩をつかんで止まっていられる（作者の指示 2026-12-28 登坂能力）。返すのは、足でつかまれる急さ(°)。ほかの足回りは0
+const faGrip=()=>{const M=mvState();return mvLeg4(M.k)?M.climb(1):0;};
 const faDeg=G=>Math.atan(Math.hypot(G.gx,G.gz))*57.3;
 // 宙に出るか。game.js の driveStep が、動いたあとに毎回呼ぶ
 function faLook(){if(FA.on||VEH.tip||BJ.air||performance.now()<FA.cd)return false;const now=surfAt(VEH.x,VEH.z);if(mvSurf(now).c===0&&!TC.on)return false;
@@ -29,7 +31,7 @@ function faLook(){if(FA.on||VEH.tip||BJ.air||performance.now()<FA.cd)return fals
   // 崖の縁：車体が乗っていられない急な斜面。低い方へすべり出し、遅いほど大きく回りながら落ちる
   const dg=faDeg(G),hd=Math.max(38,Math.min(faHold(),mobLimits().slope+21));let fall=dg>hd;const c=Math.cos(VEH.h),s=Math.sin(VEH.h),n=Math.hypot(G.gx,G.gz)||1,dx=-(c*G.gx-s*G.gz)/n,dz=-(s*G.gx+c*G.gz)/n;
   // まだ傾きかけでも、低い側のすぐ先が崖なら、縁で倒れて止まらずに落とす
-  if(!fall&&dg>14){const e=Math.abs(G.gx)/n*L/2+Math.abs(G.gz)/n*W/2+4;fall=groundH(VEH.x+dx*e,VEH.z+dz*e)<groundH(VEH.x,VEH.z)-Math.max(6,e*1.25)&&Math.abs(v)<45;}
+  if(!fall&&dg>14){const e=Math.abs(G.gx)/n*L/2+Math.abs(G.gz)/n*W/2+4,gp=faGrip();fall=groundH(VEH.x+dx*e,VEH.z+dz*e)<groundH(VEH.x,VEH.z)-Math.max(6,e*Math.max(1.25,gp?Math.tan((gp+6)/57.3):0))&&Math.abs(v)<45;}
   if(fall){let vx=fx*v,vz=fz*v;const d=vx*dx+vz*dz,k=1-clamp(Math.hypot(vx,vz)/45,0,.85);
     if(d<5){vx+=dx*(5-d);vz+=dz*(5-d);}go(vx,0,vz);FA.wp=G.gx/n*FAK.turn*k;FA.wr=-G.gz/n*FAK.turn*k;FA.free=1;return true;}
   FA.free=0;if(Math.abs(v)<FAK.min*MVW||TC.on&&!tcIn(VEH.x+fx*v*.35,VEH.z+fz*v*.35))return false;
@@ -52,7 +54,7 @@ function faSub(dt){FA.t+=dt;FA.vy-=BJK.g*dt;const nx=VEH.x+FA.vx*dt,nz=VEH.z+FA.
   const rock=!hit&&hitRock(VEH.x,VEH.z,VEH.h);FA.y=G.y;
   // 飛び出す前：縁を車体が離れるまでは、向きを保ったまま地面の上を走る
   if(!rock&&(vn<=0&&FA.t<3||!FA.free&&FA.t<FAK.roll&&vn<9&&dg<38)){if(vn>0){FA.vx+=n[0]*vn;FA.vy+=n[1]*vn;FA.vz+=n[2]*vn;}return;}
-  if(FA.t<14&&dg>Math.min(faHold(),48)&&(FA.still<.5)){ // 急な斜面：止まらずに、そのまますべり落ちる
+  if(FA.t<14&&dg>Math.min(faHold(),Math.max(48,faGrip()))&&(FA.still<.5)){ // 急な斜面：止まらずに、そのまますべり落ちる
     if(vn>0){if(vn>16)faLand(vn*.7,{nose:VEH.pitch<0});FA.vx+=n[0]*vn;FA.vy+=n[1]*vn;FA.vz+=n[2]*vn;}FA.still=Math.hypot(FA.vx,FA.vy,FA.vz)<2.5?FA.still+dt:0;
     if(th<70){const e=Math.min(1,dt*4);VEH.pitch+=(Math.atan(G.gx)-VEH.pitch)*e;VEH.roll+=(-Math.atan(G.gz)-VEH.roll)*e;FA.wp*=1-e;FA.wr*=1-e;}return;}
   if(rock&&FA.t<14&&!FANO.test(rock)&&/^(岩|残骸|残骸や岩|岩肌|崖|標識)$/.test(rock)){ // 岩の上に落ちた：はねて、岩の外へ出る
