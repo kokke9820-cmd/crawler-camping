@@ -19,9 +19,12 @@ function dtNear(x,z){DTF[0]=DTF[3]=1e9;DTF[2]=null;if(!DTZ.G)dtInit();const L=DT
 /* 地面の高さ。f＝道のふちからの距離。4m までは平ら、その外の約4m で約8m の段（擁壁の後ろ・下に隠れる）、さらに外は、上は切り立った切土、下は盛土の斜面。
    高さの違う道が近い所は、近い道ほど強く効かせる */
 const DTW={a:3.2,b:6.2,H:7},dtUp=f=>f<4?0:f<7.6?(f-4)*2.2:7.9+(f-7.6)*2.7,dtDn=f=>f<3.2?0:f<6.6?(f-3.2)*2.3:7.8+(f-6.6)*1.9;
+/* 道と道にはさまれて残った、とがった土の山 [x, z, まわりのいちばん高い所]：そこまで削る（道具 toshi/koyama.mjs で探す） */
+const DTNB=[[9077,14092,402.6],[9081,14100,402.7],[9169,14196,401.2],[9225,14132,403.4],[9229,14140,404.2],[9301,14096,599.4],[9309,14269,412.8],[9345,14136,606],[9425,14314,486],[9481,14088,578.8],[9633,14572,458.9],[9637,14628,435.6],[7065,22227,395.5],[7077,22231,395.9],[7103,22235,396.4],[7173,22387,391.2],[7181,22391,391],[7557,22707,397.3],[7573,22719,398.2],[7639,22887,482]];
 function dtnH(x,z,h){if(DTZ.off)return h;if(!DTZ.G)dtInit();if(x<DTZ.X0||x>DTZ.X1||z<DTZ.Z0||z>DTZ.Z1)return h;const L=DTZ.G.get(Math.floor(x/40)*4096+Math.floor(z/40));if(!L)return h;
   let a=0,b=0,cd=1e9,rd=1e9,m=0;for(const n of L){const s=DTZ.S[n],q=s[2]*s[2]+s[3]*s[3],t=q?clamp(((x-s[0])*s[2]+(z-s[1])*s[3])/q,0,1):0,d=Math.hypot(x-s[0]-s[2]*t,z-s[1]-s[3]*t),f=Math.max(0,d-s[6]);if(s[8])cd=Math.min(cd,d);else rd=Math.min(rd,d-s[6]);if(f>DTZ.R)continue;const y=s[4]+s[5]*t,g=clamp(h,y-dtDn(f),y+dtUp(f)),e=smooth01((DTZ.R-f)/14),w=e/((f+.35)*(f+.35)*(f+.35));a+=g*w;b+=w;m=Math.max(m,e);}
   if(b){const g=a/b;h+=(g-h)*m;}
+  for(const q of DTNB){const u=x-q[0],v=z-q[1];if(u*u+v*v<324&&h>q[2])h=q[2]+Math.min(.8,(h-q[2])*.12);}
   if(cd<11)h-=DTZ.CD*(1-smooth01((cd-DTZ.CW-.2)/3.4))*smooth01((rd-1.2)/4.4);
   return h;}
 // 遠くの粗い地面が、道の面や石の壁の前へ突き出さないよう、街の近くだけ低い方へ寄せる

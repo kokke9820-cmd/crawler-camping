@@ -71,7 +71,7 @@ function dtTower(H,T,k,x,z,r,h,i){const{Q,gh,rr,R,mul,bar}=T,c=DGR,g=Math.min(gh
   const L=ftLoft(T,x,z,g,K,{a,n:r>7?26:20,cap:0,st:3.6,sh:ftRib([9,7,11,8][v],.12,a)}),y=Z(.88),C=L.C(y),re=L.rad(y);
   ftBand(T,C,g+y,1.7,re*1.02,re,{n:20,np:9,a});const q=h-y,U=ftLoft(T,C[0],C[1],g,[[[y+1.7,re*1.06],[y+q*.3,re*1.12],[y+q*.55,re*.98],[y+q*.8,re*.66],[Z(1),re*.5],[Z(1)+.6,re*.2]],[[y+1.7,re*1.05],[y+q*.25,re*.96],[y+q*.34,re*.74],[y+q*.7,re*.84],[Z(1),re*.72],[Z(1)+.5,re*.3]],[[y+1.7,re*1.08],[y+q*.4,re*1.3],[y+q*.7,re*1.22],[y+q*.95,re*.8],[Z(1)+1,re*.35]],[[y+1.7,re*1.04],[y+q*.3,re*.9],[y+q*.42,re*.6],[Z(1)+q*.15,re*.52],[Z(1)+q*.3,re*.62],[Z(1)+q*.36,re*.3]]][v],{a,n:20,st:1.4,sh:(e)=>-.07*Math.abs(Math.sin((e-a)*3.5))});ftShell(T,U,y+q*.12,y+q*.62,.9,{n:16,a,w:3,ph:i,gap:2,sc:1.05});
   for(const[b,t,fl,gp]of[[.1,.2,1.1,2],[.3,.41,.9,3],[.5,.58,.7,2]])if(h>42||b<.4)ftShell(T,L,Z(b)+(v%2)*2,Z(t)+(v%2)*2,fl,{n:18,a,w:3,ph:i,gap:gp,sc:1.1});
-  for(let j=0;j<5;j++){const e=a+j/5*6.2832+.3,o=j===0?1.35:1;ftFin(T,L.C,g,e,[[-8,r*.8,r*2.15*o,2.1],[Z(.08),r*.7,r*1.62*o,1.8],[Z(.2),r*.6,r*1.12*o,1.3],[Z(j===0?.8:.32),r*.5,r*(j===0?1.12:.95),.9]],c[j&3]);}
+  for(let j=0;j<5;j++){const e=a+j/5*6.2832+.3,o=j===0?1.35:1;const lo=Math.min(-8,gh(x+Math.cos(e)*r*2.1*o,z+Math.sin(e)*r*2.1*o)-g-6);ftFin(T,L.C,g,e,[[lo,r*.6,r*(2.15*o-lo*.012),2.3],[-3,r*.8,r*2*o,2.1],[Z(.08),r*.7,r*1.62*o,1.8],[Z(.2),r*.6,r*1.12*o,1.3],[Z(j===0?.8:.32),r*.5,r*(j===0?1.12:.95),.9]],c[j&3]);}
   ftFin(T,U.C,g,a+Math.PI,[[y-3,re*.6,re*1.2,1.1],[y+4,re*.5,re*1.45,1.1],[Z(1)+3+h*.05,re*.2,re*.9,.7]],c[2]);
   const n=Math.max(8,Math.round(h/3.4));for(let j=0;j<n;j++){const yy=7+(y-14)*(j+.5)/n;ftSlot(T,L,a+j*2.4,yy,j%3?.7:1,rr(2.4,5.2));if(j%2)ftSlot(T,L,a+j*2.4+3.1,yy+1,.6,rr(1.8,3));}
   for(const[e,t]of[[.7,.24],[3.6,.47],[5.1,.66]])ftPort(T,L,a+e,Z(t),r*.17+.35,{d:1.1});
@@ -108,7 +108,7 @@ function* dtParts(H,T0,k){const T=dtTools(T0),{gh,rr,R,mul,pick}=T,D=DTH[k];
   for(const[i,t]of DTTW[k].entries()){yield;dtSwap(()=>dtTower(H,T,k,...t,i));}
   for(const w of DTWALL[k])yield*dtGate(H,T,k,w);for(const[i,r]of DTROCK[k].entries()){yield;dtRock(T,r,i);}
   yield;dtSquare(H,T,k);dtMark(H,T,k,DTD[k].find(r=>r.n===(k==='g'?'down':'main')));
-  for(const[x,z,s]of D.y){const v=Math.floor(s*10);if(v<5)hsTree(H,[4,6,5,2,4][v],x,z,rr(.6,1.1),s);else ydPut(H,['jars','bags','bench','junk','shade'][v-5],x,z,s*40,0,'#a07a58',pick(DGCL),R());}}
+  for(const[x,z,s]of D.y){const v=Math.min(9,Math.floor(s*10));if(v<5)hsTree(H,[4,6,5,2,4][v],x,z,rr(.6,1.1),s);else ydPut(H,['jars','bags','bench','junk','shade'][v-5],x,z,s*40,0,'#a07a58',pick(DGCL),R());}}
 const dtPic=k=>{const C=DTC[k],N={pal:{a:'#9c7656',b:'#b18a66',walk:'#c09a74',curb:'#cfa980',rise:'#8d694a',skirt:'#8a6648',plain:1},W:p=>p};N.src=add=>{if(!DTZ.G)dtInit();for(const r of DTD[k])add(r.w,r.P.map(p=>[p[0],p[1]]),{main:r.main,rad:r.rad,ramp:r.ramp});};
   return{mat:4.3,r:C.r+230,dist:0,far:2600,rE:()=>C.r,pad:1,NT:N,net:()=>lhUse(N,lhNet).map(q=>({w:q.w,main:q.main,p:q.p.map(p=>dtPQ(k,p[0],p[1]))})),wall:DGR.map((c,i)=>['#c99a70','#bd8d64','#d3a57a','#b5855d'][i]),acc:DGCL,
     fld(H,p,q){const f=dtNear(C.x-p,C.z+q);return f[0]<16?[[166,122,86],.55*smooth01((16-f[0])/10)]:null;},
