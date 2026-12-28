@@ -4614,7 +4614,7 @@ function legReachY(){try{const G=legGeom();return(G.len[1]*0.55+G.len[0]*0.25)*s
 // ---- 乗り越える力・スタック・転倒（作者の指示 2026-12-18）----
 // 乗り越えられるかは足回りの種類・バランス・車体の長さで決まる。履帯はある程度まで、脚は急な坂や段差にも合わせられ、
 // タイヤは転倒やスタックしやすい。その分、平らな所の速さと荒れた所での速さに差を付ける（数字は仮）
-const MOB={track:{n:'履帯',slope:32,tip:38,flat:1.0,rough:0.35},leg:{n:'脚',slope:48,tip:50,flat:0.85,rough:0.1},tire:{n:'タイヤ',slope:24,tip:28,flat:1.2,rough:0.7}};
+const MOB={track:{n:'履帯',slope:32,tip:38,flat:1.0,rough:0.35},leg:{n:'脚',slope:62,tip:50,flat:0.85,rough:0.1},tire:{n:'タイヤ',slope:24,tip:28,flat:1.2,rough:0.7}};
 function mobKind(){return legMode()?'leg':tireMode()?'tire':'track';}
 // 越えられる段差の高さ（m）：履帯は転輪の大きさと車体の長さ、タイヤは直径、脚は届く量
 function mobStepCap(){const k=mobKind();if(k==='leg')return legReachY()*0.9+0.2;

@@ -13,9 +13,13 @@ const MVG={
   three:{n:'トライク',eff:.82,D:5.6e-6,sc:[0,0,85,75,42],R:[2.4,4,12.5,16,39],T:.7,stop:.55,pv:0,rm:1.1,gp:.95,tn:1.15,sp:.75,cs:[25,24,20,12,7],slip:.6,bl:.88},
   track:{n:'履帯',eff:.70,sc:[115,105,78,84,62],R:[4.5,6,9,9,14],T:1,stop:.5,pv:1,gp:.9,tn:.95,sp:.6,cs:[32,32,30,24,18],slip:.4,bl:.7},
   tri:{n:'三角の履帯',eff:.65,sc:[108,100,78,82,62],R:[5,6.5,8,8,12],T:1,stop:.5,pv:.9,gp:.95,tn:1,sp:.6,cs:[32,32,31,26,20],slip:.4,bl:.6},
-  leg:{n:'脚',eff:.80,sc:[100,100,92,88,80],R:[5,5,6,7,10],T:.7,stop:.35,pv:1.15,gp:1.05,tn:1.05,sp:.3,cs:[48,48,46,34,28],slip:.15,bl:.3},
+  leg:{n:'脚',eff:.80,sc:[100,100,92,88,80],R:[5,5,6,7,10],T:.7,stop:.35,pv:1.15,gp:1.05,tn:1.05,sp:.16,cs:[62,62,60,46,38],slip:.08,bl:.3},
   biped:{n:'二足',eff:.90,sc:[190,180,105,95,72],R:[2.5,4,11.5,14.5,21],T:.8,stop:.45,pv:1.4,gp:1.05,tn:1.15,sp:.38,cs:[40,40,38,27,20],slip:.2,bl:.4},
   bipedT:{n:'履帯の足の二足',eff:.90,sc:[190,180,102,95,70],R:[2.5,4,12.5,13.5,21],T:.8,stop:.5,pv:1.15,gp:.95,tn:1.05,sp:.5,cs:[34,34,31,26,20],slip:.35,bl:.55}};
+// 多脚（4本以上の脚）の登坂（作者の指示 2026-12-28「二脚はジャンプ、四輪は速度と安定性で優れているので、多脚のメリットを追加したい。登坂能力を上げたい」）：
+// 登れる坂を 48°→62° に、坂で失う速さを約半分にした。MVLG.old＝大きな段の崖と街の中だけで使う、前の限界（崖の段は道か崩れた斜面で越える決まりと、街の壁を守る）。bal＝重心の高さ・荷の偏りで減る分の効き
+const MVLG={old:[48,48,46,34,28],bal:.15},mvLeg4=k=>k==='leg'||k==='lwalk';
+const mvOldHill=(x,z)=>!TC.on&&(bowlCliff(x,z)||MAP.cities.some(c=>Math.hypot(c.x-x,c.z-z)<c.r));
 // 足先が車輪の脚（作者の指示 2026-12-25）：平地は車輪で走り（lroll＝タイヤと同じ数字）、タイヤで進めない所は脚で歩く（lwalk＝ふつうの多脚と同じ数字で、速さだけ sk 倍に落とす）。切り替えは js/wheel-leg.js
 MVG.lroll=Object.assign({},MVG.tire,{n:'車輪の脚（車輪で走行）',pv:1});MVG.lwalk=Object.assign({},MVG.leg,{n:'車輪の脚（脚で歩行）',sk:.8});
 // 1tあたりの馬力をゆるめる。重い・非力な車両ほど大きく底上げするが、馬力を足す・軽くするほど速い関係は残る
@@ -58,6 +62,12 @@ function mvJobWt(){try{const u=jobUse();return u.big*CAPX.box+u.small+u.liquid*.
 // 地面の種類を5つに分ける。k は同じ分類の中での走りにくさの差
 const mvSand=/砂/,mvRock=/岩|瓦礫/;
 function mvSurf(i){const s=SURF[i]||SURF[0];if(s._mv)return s._mv;const c=s.mv!=null?s.mv:s.name==='道'?0:s.name==='泥地'?4:mvSand.test(s.name)?3:mvRock.test(s.name)?2:1;return s._mv={c,k:clamp(MVSPD[c]/s.spd,.7,2.5)};}
+// 重心の高さ・車体の長さ・荷の偏りで変わる、登れる坂の倍率
+const mvBal=k=>{const b=mobLimits().slope/MOB[mobKind()].slope;return k==='biped'||k==='lroll'?1-(1-b)*.35:b;};
+// 多脚は胴体を水平に保てるので、減る分は MVLG.bal だけ（試験場の自動運転・競争・標識も、この数字で道を選ぶ）
+{const _l=mobLimits;mobLimits=function(){const r=_l.apply(this,arguments);if(mobKind()==='leg'){const m=MOB.leg.slope;r.slope=m-(m-r.slope)*MVLG.bal;}return r;};}
+// その場所で足回りが登れる坂(°)。grade＝今の坂（ゆるいときは場所を調べない）
+const mvHill=(M,c,grade,x,z)=>(mvLeg4(M.k)&&grade>MVLG.old[c]*.8&&mvOldHill(x,z)?MVLG.old[c]*.92:M.G.cs[c]*mvBal(M.k))*TN.drvC;
 // 今の車両の走りの値。load＝荷の重さ(t)。同じ1コマの中では使い回す
 let MVC=null;
 // 積める荷の目安：車両の重さの何倍か（実物の鉱山用ダンプで約1.4倍）。足回りが強くても、これを超えると遅くなる。二輪・トライクは足回りだけで決まる
@@ -74,7 +84,8 @@ function mvState(load){if(load==null)load=invWeight()+mvJobWt();const hp=engineP
   M.R=(c,m)=>G.R[c]/100*(m||1)*(c>=3?clamp(Math.sqrt(pr/10),.7,2):1);
   // 登れる坂(°)：装置と地面の限界と、馬力で時速1kmを保てる坂の低い方。燃料切れのときは、のろのろと登れる（動けなくならないように）
   M.pow=(c,m)=>{if(M.crawl)return 90;const x=(.274*F*hpt*low*G.eff-M.R(c,m))/G.sp;return x>=1?90:x<=0?0:Math.asin(x)*180/Math.PI;};
-  M.climb=(c,m)=>Math.min(G.cs[c]*TN.drvC,M.pow(c,m));
+  // 脚は、重心の高さ・車体の長さ・荷の偏りで減る分も入れて出す（画面の数字と、本当に登れる坂をそろえる）
+  M.climb=(c,m)=>Math.min(G.cs[c]*TN.drvC*(mvLeg4(k)?M.bal==null?M.bal=mvBal(k):M.bal:1),M.pow(c,m));
   M.P=u=>.274*F*hpt*(1+(low-1)*Math.min(1,u/10))*G.eff;
   M.bump=h=>h<=0?1:1-G.bl*Math.pow(Math.min(1,h/step),.8);
   // o＝画面で「風で」「背の高さで」遅くなる分を出すときだけ使う（1＝風の抵抗が半分で安定なし、2＝安定なし）
@@ -168,8 +179,8 @@ mobBlock=function(nx,nz,dir){if(!dir)return null;const ex=Math.cos(VEH.h)*dir,ez
   // 道の坂は、継ぎ目の段を坂と数えないよう、長い区間（前後に約20m）でならして見る
   if(road){const g=hl+16;grade=Math.min(grade,Math.atan((groundH(nx+ex*g,nz+ez*g)-groundH(nx-ex*g,nz-ez*g))/(2*g))*180/Math.PI);}
   // 車体の高さ・長さ・荷の偏りでの増減は今までどおり（mobLimits の坂÷装置の値）
-  // 脚は胴体を水平に保てるので、増減は3割5分だけ
-  let bal=mobLimits().slope/MOB[mobKind()].slope;if(M.k==='leg'||M.k==='biped'||M.k==='lroll'||M.k==='lwalk')bal=1-(1-bal)*.35;const lim=M.G.cs[s.c]*TN.drvC*bal,pw=M.pow(s.c,s.k);
+  // 脚は胴体を水平に保てるので、増減は3割5分だけ。4本以上なら1割5分だけ（mvBal・mobLimits）
+  const lim=mvHill(M,s.c,grade,nx+ex*hl,nz+ez*hl),pw=M.pow(s.c,s.k);
   if(grade>Math.min(lim,pw)+MVSL.sl*u)return{k:'slope',grade,lim:Math.min(lim,pw),pw:pw<lim,s:s.c};if(grade>Math.min(lim,pw))VEH._ov='slope';
   // 大きな凹凸：乗り越えられる高さを超える所へは進めない（道の上では遅くなるだけ。抜け出す向きへは動ける）
   if(!road&&!mvEdge(nx,nz,dir)){const h=mvRough(nx,nz,dir);if(h>M.step&&!VEH._ov)VEH._ov='bump';if(h>M.step*(MVU==null?1:MVSL.b0+MVSL.bp*u)&&h>mvRough(VEH.x,VEH.z,dir)+.002)return{k:'bump',h};}

@@ -55,7 +55,7 @@ function lwBlock(nx,nz,dz){const ex=-Math.sin(VEH.h)*dz,ez=Math.cos(VEH.h)*dz,ux
   if(M.om<=0)return{k:'over'};const road=s.c===0||mvSurf(surfAt(nx+ex*hl,nz+ez*hl)).c===0,far=Math.max(hl,4)+(road?16:0);
   const grade=Math.atan((G(nx,nz,far)-G(nx,nz,-far))/(2*far))*180/Math.PI,step=G(nx,nz,hl)-G(nx,nz,hl-d)-d*Math.tan(Math.max(0,grade)*Math.PI/180);
   if(step>(road?Math.max(6,M.step):M.step))return{k:'step',step};
-  const lim=M.G.cs[s.c]*TN.drvC,pw=M.pow(s.c,s.k);if(grade>Math.min(lim,pw))return{k:'slope',grade,lim:Math.min(lim,pw),pw:pw<lim,s:s.c};
+  const lim=mvHill(M,s.c,grade,nx+ex*hl,nz+ez*hl),pw=M.pow(s.c,s.k);if(grade>Math.min(lim,pw))return{k:'slope',grade,lim:Math.min(lim,pw),pw:pw<lim,s:s.c};
   if(!road){const h=(x,z)=>{let m=0;for(const q of[-.45,0,.45]){const X=x+ux*q*L+ex*W*.45,Z=z+uz*q*L+ez*W*.45;m=Math.max(m,Math.abs(groundH(X,Z)-(G(X,Z,2.5)+G(X,Z,-2.5))/2));}return m;},v=h(nx,nz);if(v>M.step&&v>h(VEH.x,VEH.z)+.002)return{k:'bump',h:v};}
   return null;}
 // 1コマ分、横へ動かす（game.js の driveStep から。q＝押している向き）
