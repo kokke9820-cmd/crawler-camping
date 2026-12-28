@@ -14,7 +14,9 @@ const RMK={
  drill:{n:'大きなドリル',sm:'当て続けて貫く',d:20,p:180,g:.6,kb:.35,hp:120,wt:2.1,arm:18,tk:5,tp:240},
  beak:{n:'くさびの衝角',sm:'一番守りが固い',d:30,p:90,g:.88,kb:1.3,hp:190,wt:2.2,arm:60},
  lance:{n:'一角の槍',sm:'一番深く貫く',d:58,p:290,g:.4,kb:.6,hp:75,wt:.9,arm:8},
- roll:{n:'とげのローラー',sm:'当て続けて削る',d:18,p:75,g:.7,kb:.5,hp:130,wt:1.7,arm:24,tk:6,tp:80}};
+ roll:{n:'とげのローラー',sm:'当て続けて削る',d:18,p:75,g:.7,kb:.5,hp:130,wt:1.7,arm:24,tk:6,tp:80},
+ // 軽い車両のための近接装備（作者の指示 2026-12-28「基本のバギーに近接装備を追加」）。ほかのラムは1t前後あって、2tほどのバギーには重すぎる
+ thorn:{n:'とげの前枠',sm:'軽い車両向き',d:34,p:120,g:.4,kb:.6,hp:50,wt:.16,arm:6}};
 const rmK=s=>{const m=/^tAtt_rm_(\w+)$/.exec(s&&s.e||'');return m&&RMK[m[1]]?m[1]:null;},rmTool=()=>rmK({e:tool});
 for(const k in RMK){const hid=(o,n,v)=>Object.defineProperty(o,n,{value:v,enumerable:false,writable:true,configurable:true});hid(ATTS,'rm_'+k,{name:RMK[k].n,band:'mid',wt:0});hid(EDGET,'tAtt_rm_'+k,{name:RMK[k].n,layer:'att',st:'rm_'+k,tabs:[],ext:1});}
 // 傷みを減らす割合：小さくすると減る。大きくしても元の割合まで

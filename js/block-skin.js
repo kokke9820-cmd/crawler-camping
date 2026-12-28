@@ -151,6 +151,33 @@ const BSK={
       if(t===0){jt(A+iw*.2,C+ih*.68,Math.min(.13,ih*.24));cy1(A+iw*.32,C+ih*.68,B-.02,C+ih*.68,Math.min(.05,ih*.1));jt(B-iw*.08,C+ih*.68,Math.min(.075,ih*.14));cab(C+ih*.24,4);}
       else if(t===1){for(const s of[0,1]){const p=s?[A+.02,D-.03]:[A+.02,C+.03],q=s?[B-.02,C+.03]:[B-.02,D-.03],l=Math.hypot(q[0]-p[0],q[1]-p[1]),n=[-(q[1]-p[1])/l*.034,(q[0]-p[0])/l*.034];K.plate([[p[0]+n[0],p[1]+n[1]],[p[0]-n[0],p[1]-n[1]],[q[0]-n[0],q[1]-n[1]],[q[0]+n[0],q[1]+n[1]]],0,.05+s*.014,.012,s?md:dk,8);}jt(cx,cy,Math.min(.15,ih*.24,iw*.2));for(const s of[-1,1])K.rod(cx+s*iw*.36,C+.02,cx+s*iw*.36,D-.02,.05,.026,s>0?BSHC.CH:'#3a2c26',s>0?2:5,5);}
       else{for(let k=0;k<3;k++)cy1(A+iw*(.17+k*.17),D-.02,A+iw*(.17+k*.17),C+.03,Math.min(.042,iw*.06));K.box(A+iw*.64,B-iw*.05,C+ih*.14,D-ih*.14,0,.06,.016,lt,8);for(let k=0;k<4;k++)K.box(A+iw*.69,B-iw*.1,C+ih*(.24+k*.145),C+ih*(.3+k*.145),.06,.061,0,BSHC.K,0);for(const x of[A+iw*.67,B-iw*.08])K.rivet(x,D-ih*.18,.06,.013);}});},
+  /* ---- 新しい素材：寄せ集めの鉄（作者の指示 2026-12-28「塗装の質感にくず鉄とトゲのある鉄板を追加する」）。サビと欠けは初めから入れない（B.wr で別に付ける） ---- */
+  // くず鉄：大きさも出どころも違う鉄の切れ端を、ずらして重ね、溶接とボルトで留める。歯車・管・鉄筋の切れ端も混ざる
+  scrap(a){const {K,c,rnd,x0,x1,y0,y1,W,H,s,col}=a;a.base(.34,2);const nx=Math.max(1,Math.round(W/(.62*s))),ny=Math.max(1,Math.round(H/(.5*s))),w=W/nx,h=H/ny,T=['#7d8182','#6a6e70','#8d8e88','#5b5f62'];
+    for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){if(a.full())return;const q=rnd(),v=rnd(),r=(rnd()-.5)*.26,ex=.56+rnd()*.12,ey=.56+rnd()*.12,k=.8+rnd()*.34,cx=x0+(i+.5)*w,cy=y0+(j+.5)*h;if(K.cov(cx-w/2,cx+w/2,cy-h/2,cy+h/2)<.12)continue;
+      const z=.008+((i*2+j*3)%4)*.013,cs=Math.cos(r),sn=Math.sin(r),A=w*ex,B=h*ey,T0=(x,y)=>[cx+x*cs-y*sn,cy+x*sn+y*cs],t=(x,y)=>{const p=T0(x,y);return[clamp(p[0],x0,x1),clamp(p[1],y0,y1)];},cc=v<.55?c(k):mixHex(col,T[Math.floor(rnd()*4)],.72),mt=[1,2,12,2,7][Math.floor(q*5)],n=Math.min(A,B)*(.2+rnd()*.35),cut=Math.floor(rnd()*4);
+      // 切れ端：四すみのうち1つか2つを、斜めに切り落とした板
+      let P=[[-A,-B],[A,-B],[A,B],[-A,B]];P=P.flatMap((p,e)=>e===cut||e===(cut+2)%4&&v<.4?(e%2===0?[[p[0],p[1]-Math.sign(p[1])*n],[p[0]-Math.sign(p[0])*n,p[1]]]:[[p[0]-Math.sign(p[0])*n,p[1]],[p[0],p[1]-Math.sign(p[1])*n]]):[p]);
+      P=P.map(p=>T0(p[0],p[1]));
+      K.plate(P,0,z+.02,.006,cc,mt,shadeHex(cc,.72));const Z=z+.02,ins=(x,y)=>K.in(x,y),sm=Math.min(w,h);
+      for(const [u,o] of[[-.76,-.7],[.76,-.7],[.76,.7],[-.76,.7]]){const p=t(A*u,B*o);if(rnd()<.8&&ins(...p))K.bolt(p[0],p[1],Z,Math.min(.018,sm*.07));}
+      if(sm<.2)continue;const m=t(A*(rnd()-.5)*.5,B*(rnd()-.5)*.5),R=Math.min(.13,sm*.3),d=shadeHex(cc,.7);
+      if(q<.16){// 歯車
+        const N=10;K.knob(m[0],m[1],Z-.004,Z+.022,R*.86,R*.82,BSHC.S,2,14);for(let e=0;e<N;e++){const g=e/N*TAU,f=(l,o)=>[m[0]+Math.cos(g)*l-Math.sin(g)*o,m[1]+Math.sin(g)*l+Math.cos(g)*o];K.plate([f(R*.78,-R*.13),f(R*1.08,-R*.09),f(R*1.08,R*.09),f(R*.78,R*.13)],Z-.004,Z+.02,.003,BSHC.S,2);}K.knob(m[0],m[1],Z+.022,Z+.034,R*.42,R*.38,BSHC.G,2,10);K.knob(m[0],m[1],Z+.034,Z+.0345,R*.2,R*.2,BSHC.K,0,8);}
+      else if(q<.36){// 溶接した管か鉄筋
+        const L_=A*.8,f=v<.5?1:3;for(let e=0;e<f;e++){const o=(e-(f-1)/2)*R*.5,b=t(-L_,o),g=t(L_,o*1.2);K.rod(b[0],b[1],g[0],g[1],Z+.008,f>1?.011:.026,f>1?BSHC.G:d,2,4);}}
+      else if(q<.52){// 打ち抜きの穴の列
+        for(const o of[-.32,.32])for(let e=0;e<4;e++){const p=t(A*(-.54+e*.36),B*o);if(ins(...p))K.knob(p[0],p[1],Z,Z+.001,R*.2,R*.2,BSHC.K,0,8);}}
+      else if(q<.7){// 当て板と溶接の筋
+        const G=[[-.42,-.36],[.4,-.42],[.46,.34],[-.36,.4]].map(([u,o])=>t(A*u,B*o));K.plate(G,Z-.004,Z+.012,.004,shadeHex(cc,1.14),mt===12?2:12);for(let e=0;e<4;e++){const b=G[e],g=G[(e+1)%4];K.rod(b[0],b[1],g[0],g[1],Z+.002,.008,BSHC.G,10,3);}}
+      else if(q<.84){// 折り目
+        for(const o of[-.3,0,.3]){const b=t(-A*.72,B*o),g=t(A*.72,B*o);K.rod(b[0],b[1],g[0],g[1],Z-.004,.017,cc,mt,4);}}}},
+  // トゲのある鉄板：ふちを鋲で留めた厚い板に、削り出しの太いトゲを互い違いに並べる
+  spike(a){const {K,c,rnd,s}=a;a.base(.4,2);a.grid(1.1,.9,(x0,x1,y0,y1)=>{const g=a.mg(x0,x1,y0,y1,.01,.04),X0=x0+g,X1=x1-g,Y0=y0+g,Y1=y1-g,w=X1-X0,h=Y1-Y0,k=.94+rnd()*.12,mn=Math.min(w,h),z=.028;K.box(X0,X1,Y0,Y1,0,z,.01,c(k),7);
+    const m=Math.min(.05,mn*.16),r=Math.min(.013,m*.3);if(mn>.22)for(const [A,B,C,D] of[[X0+m,Y0+m,X1-m,Y0+m],[X0+m,Y1-m,X1-m,Y1-m]]){const n=Math.max(1,Math.round((C-A)/.24));for(let i=0;i<=n;i++)K.rivet(A+(C-A)*i/n,B,z,r);}
+    const p=.25*s,ny=Math.max(1,Math.round((h-m*2)/(p*.86))),nx=Math.max(1,Math.round((w-m*2)/p)),R=Math.min(.044*s,mn*.2),px=(w-m*2)/nx,py=(h-m*2)/ny;
+    for(let j=0;j<ny;j++)for(let i=0;i<nx-(j%2&&nx>1?1:0);i++){if(a.full())return;const x=X0+m+(i+.5+(j%2&&nx>1?.5:0))*px,y=Y0+m+(j+.5)*py,l=R*(2.9+rnd()*.5);if(!K.in(x-R,y)||!K.in(x+R,y)||!K.in(x,y-R)||!K.in(x,y+R))continue;
+      K.knob(x,y,z-.002,z+.012,R*1.42,R*1.3,c(k*.72),2,8);K.knob(x,y,z+.01,z+l*.62,R,R*.46,mixHex(a.col,BSHC.S,.7),2,8,0,1);K.knob(x,y,z+l*.62,z+l,R*.46,0,BSHC.CH,2,8);}});},
 };
 // 浮かせた格子・管は、丸い形や穴のふちで切れ端が残る。元の面からつながっていない面を捨てる（浮いた部品を出さない決まり）
 const BSTRIM=new Set(['slat','cage','pipes','bone']);

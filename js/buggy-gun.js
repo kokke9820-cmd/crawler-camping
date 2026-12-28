@@ -5,7 +5,7 @@
    ・動く部分の印 gw を、部品（p.gw）か面（f.gw）に付ける。機銃は描く所（js/buggy-detail3.js の X.gun）、塔は下の BGGT で付ける
      ブロックの形そのもの（VS_BK）には動く部分も残し、選ぶ・寸法・浮きの調べは今までどおり。絵にするときだけ、止まった部分（bkStill）と回る部分（WPNROT）に分ける
  */
-const BGWN={bg_b_hull:['塔の大砲','cannon'],bg_fc_snout:['鼻の上の機銃','rws'],bg_b_farm:['背負いの上の機銃','rws']};
+const BGWN={bg_b_hull:['塔の大砲','cannon'],bg_fc_snout:['鼻の上の機銃','rws'],bg_b_farm:['背負いの上の機銃','rws'],bg_k_mg:['機関銃座','rws']};
 const bgGuns=bk=>(Array.isArray(bk)?bk:[]).filter(B=>B&&BGWN[B.s]),bkStill=p=>p.gst||p;
 // 絵1の塔：車体の上面より上で、塔の広さの中にある面と、前へ長く出る砲身
 const BGGT={b_hull(D,P){const U=D.U,yd=Math.max(U*1.5,D.hp+.06),xj=D.xA-.33,b=D.rx-D.rR-.06,a=Math.min(D.rx+D.rR+.2,xj-.4),tx=lerp(a,xj,.42),w=Math.max(D.fo-.02,D.hb+.18);let far=null;

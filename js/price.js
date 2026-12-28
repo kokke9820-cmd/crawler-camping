@@ -91,7 +91,7 @@ gun:{mg:3000,ac:4000,he:5000,mortar:3000,missile:8000,rail:12000,laser:12000},ge
 sto:{t:200,food:.5,kL:500}, // 収納の部品：荷物1tあたり・食べ物1食あたり・液体や燃料1kLあたり（荷物棚・コンテナと同じ割合）
 wall:{sponson:3000}/* 壁の荷物棚・ケースの棚は、入る量で決まる（上の sto） */,arm:{gatling:3000,cannon:5000,missile:8000,tubes:8000,twin:5000,pods:5500,mortar:3500,rail:12000,laser:12000,fork:12000,talon:5500,pile:6000,pilel:9000},
 // ラム（前に付けてぶつかる武器）。倍率を変えると、値段は倍率の2乗
-ram:{tusk:4000,horn:5000,fang:5500,batter:5000,drill:7500,beak:4500,lance:6000,roll:6500},
+ram:{tusk:4000,horn:5000,fang:5500,batter:5000,drill:7500,beak:4500,lance:6000,roll:6500,thorn:1800},
 tier:{0:10,1:30,2:100,3:250},
 // 積荷の入れ物：big 大型タンク、hop 大型のばら積みホッパー（4×4）、tankW 横長の液体タンク、tank 液体タンク、rad 遮蔽コンテナ、box 大きいコンテナ、small 小さいコンテナ、deck 荷台の1マス
 cargo:{big:12000,hop:6500,tankW:1400,tank:900,rad:5000,box:5000,small:300,deck:100},gunX:{rws:1500,he100:9000,he70:7000},

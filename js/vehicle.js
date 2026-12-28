@@ -1309,7 +1309,7 @@ function bkFaces(B,col){const DF=bkDeformed(B),P=bkMap(B);
         const c=lerp3(lerp3(q[0],q[1],(x+0.5)/n1),lerp3(q[3],q[2],(x+0.5)/n1),(y+0.5)/n2);o.push({c:f.c,k:f.k,fx:f.fx,ek:f.ek,gw:f.gw,q:g,r:[c[0]+(f.r[0]-(q[0][0]+q[2][0])/2),c[1]+(f.r[1]-(q[0][1]+q[2][1])/2),c[2]+(f.r[2]-(q[0][2]+q[2][2])/2)]});}return o;}):L0;
   return(DF&&(B.tw||B.pc||B.cp)?bkFlat(L1,P):L1).map(f=>{const g=polyFace(f.q.map(P),f.c||(f.k&&f.k!==1?shadeHex(col,f.k):col),P(f.r));if(f.fx)g.fx=1;if(f.ek)g.ek=f.ek;if(f.sm)g.sm=1;if(f.gw)g.gw=1;return g;});}
 // ブロックの見た目（装甲の模様）：面ごとに、面の上へ板・タイル・格子を並べる
-const BKK={plain:'無地',bolt:'ボルト留めの装甲板',era:'反応装甲のタイル',slat:'すのこの格子',rib:'波板',patch:'つぎはぎの鉄板',rivet:'リベットの継ぎ目',panel:'パネル',vent:'通気グリル',pipes:'配管',hex:'六角',checker:'滑り止めの縞鋼板',weld:'溶接の継ぎ目',perf:'穴あき板',wood:'木の板張り',rubber:'ゴムのマット',tile:'セラミックのタイル',tin:'トタンの重ね張り',tire:'古タイヤの張り合わせ',cage:'鉄筋かごの石積み',mech:'メカの多層装甲',fin:'放熱フィンと発光溝',bone:'むき出しの内部骨格'};
+const BKK={plain:'無地',bolt:'ボルト留めの装甲板',era:'反応装甲のタイル',slat:'すのこの格子',rib:'波板',patch:'つぎはぎの鉄板',rivet:'リベットの継ぎ目',panel:'パネル',vent:'通気グリル',pipes:'配管',hex:'六角',checker:'滑り止めの縞鋼板',weld:'溶接の継ぎ目',perf:'穴あき板',wood:'木の板張り',rubber:'ゴムのマット',tile:'セラミックのタイル',tin:'トタンの重ね張り',tire:'古タイヤの張り合わせ',cage:'鉄筋かごの石積み',mech:'メカの多層装甲',fin:'放熱フィンと発光溝',bone:'むき出しの内部骨格',scrap:'くず鉄',spike:'トゲのある鉄板'};
 function obox(F,c,e1,e2,n,x0,x1,y0,y1,z0,z1,col){const P=(x,y,z)=>[c[0]+e1[0]*x+e2[0]*y+n[0]*z,c[1]+e1[1]*x+e2[1]*y+n[1]*z,c[2]+e1[2]*x+e2[2]*y+n[2]*z];
   const v=[P(x0,y0,z0),P(x1,y0,z0),P(x1,y1,z0),P(x0,y1,z0),P(x0,y0,z1),P(x1,y0,z1),P(x1,y1,z1),P(x0,y1,z1)],ref=P((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);
   for(const q of[[4,5,6,7],[0,1,5,4],[1,2,6,5],[2,3,7,6],[3,0,4,7]])F.push(polyFace(q.map(i=>v[i]),col,ref));}
@@ -4191,6 +4191,7 @@ const SAMPLEV={
   bug4:{n:'四人乗りのバギー',sm:'7×2・大柄の型・屋根の荷台',f(){bgSample('bug4');}},
   bug5:{n:'荒れ地のバギー',sm:'5×3・幅広で背の高い安定型',f(){bgSample('bug5');}},
   bug6:{n:'桶形のバギー',sm:'4×2・泥よけ一体の短い車体',f(){bgSample('bug6');}},
+  bug8:{n:'武装バギー',sm:'5×2・とげの前枠と機関銃座',f(){bgSample('bug8');}},
   bug7:{n:'長旅の大きなバギー',sm:'8×3・大柄の型・後ろの荷台',f(){bgSample('bug7');}},
   // 絵の形のバギー10台（作者の絵 2026-12-25）
   bgp1:{n:'装甲の甲羅のバギー',sm:'4×2・全体をおおう装甲と二段の塔',f(){bgSample('bgp1');}},
@@ -4673,8 +4674,8 @@ var DIRTYV=0.5,DIRTYT=0;function DIRTY(){const t=performance.now();if(t-DIRTYT>7
 // 色の一覧は1つ（今までの車体の色・足回りなどの色・幌の色を合わせた物）
 const PCOLS=(()=>{const L0=[].concat(BODYCOLS,GEARCOLS,HOROCOLS),seen=new Set(),o=[];for(const [c,n] of L0){const k=c.toLowerCase();if(seen.has(k))continue;seen.add(k);o.push([c,n]);}return o;})();
 // 材質17種類（外壁の材質とブロックの見た目を合わせ、6種類を足した）
-const MATS={plain:'平板',rib:'波板',rivet:'リベット',panel:'パネル',vent:'通気グリル',pipes:'配管',hex:'六角',bolt:'ボルト留めの装甲板',era:'反応装甲',slat:'すのこ',patch:'つぎはぎ',checker:'縞鋼板',weld:'溶接の継ぎ目',perf:'穴あき板',wood:'木の板張り',rubber:'ゴムのマット',tile:'セラミックのタイル',tin:'トタン',tire:'古タイヤ',cage:'鉄筋かごの石積み',mech:'メカの多層装甲',fin:'放熱フィンと発光溝',bone:'内部骨格'};
-const MATNEW=new Set(['tin','tire','cage','mech','fin','bone']);
+const MATS={plain:'平板',rib:'波板',rivet:'リベット',panel:'パネル',vent:'通気グリル',pipes:'配管',hex:'六角',bolt:'ボルト留めの装甲板',era:'反応装甲',slat:'すのこ',patch:'つぎはぎ',checker:'縞鋼板',weld:'溶接の継ぎ目',perf:'穴あき板',wood:'木の板張り',rubber:'ゴムのマット',tile:'セラミックのタイル',tin:'トタン',tire:'古タイヤ',cage:'鉄筋かごの石積み',mech:'メカの多層装甲',fin:'放熱フィンと発光溝',bone:'内部骨格',scrap:'くず鉄',spike:'トゲのある鉄板'};
+const MATNEW=new Set(['scrap','spike']);
 const WALLNAT={plain:'plain',rib:'ribbed',rivet:'rivet',panel:'panel',vent:'vent',pipes:'pipes',hex:'hex'};   // 外壁に元からある形
 const DIRTN=['きれい','使い込み','さびだらけ'];
 const PTGT={wall:['外壁','部屋の壁・車台'],bk:['ブロック','貼った大型ブロック'],ap:['装甲・灯り・装置','付けた物'],gear:['足回り','履帯・脚・タイヤ'],arm:['腕','脚の一種の腕'],ends:['前後','バンパー・操縦席・後部'],item:['設置物','武装・クレーン・家具'],af:['装甲床・幌','囲んで塗る']};
@@ -4982,7 +4983,7 @@ function cbAnalyze(){
     let wa=0;try{wa=wsArmMass(v.wa,'arm')||0;}catch(e){}if(wa){const n=(v.wa||[]).filter(b=>b&&b.length).length||1;add(z,wa,LH*Math.min(1,n/3),(v.wa||[]).some(b=>b&&b.some(id=>/slope|wedge/.test(id)))?0.6:0);}
     let ws=0;try{ws=wsMass(v.ws)||0;}catch(e){}if(ws)add(z,ws,LH*0.6,0.5);}));
   for(let k=0;k<MAXLV;k++)for(let j=0;j<W;j++)for(let i=0;i<L;i++)if(AFD[k]&&AFD[k][j*L+i]&&surf(k,i,j)){const f=[0.6,1,1.8][AFR[k][j*L+i]]||1;add('T',0.6*f,1,0);}
-  const BKARM=new Set(['bolt','bolted','era','slat','patch','hex','tile','tire','cage','mech']);
+  const BKARM=new Set(['bolt','bolted','era','slat','patch','hex','tile','tire','cage','mech','scrap','spike']);
   if(Array.isArray(CFG.bk))for(const b of CFG.bk){if(!b||!BKARM.has(b.k)||!b.n)continue;const n=b.n,a=Math.abs((b.a||1)*(b.b||1));let z;
     if(Math.abs(n[1])>0.7)z=n[1]>0?'T':'G'+cbSide(n[2],fr);else z=Math.abs(n[0])>=Math.abs(n[2])?(Math.sign(n[0])*fr>0?'F':'B'):cbSide(n[2],fr);add(z,a*0.2,a,0.3);}
   if(CFG.glacis)add('F',0.8,2*hw*0.8,1);if(CFG.nose&&/wedge|slope|prow|plow|glacis/.test(CFG.nose))Z.F.slope+=Z.F.mass*0.3+0.2;

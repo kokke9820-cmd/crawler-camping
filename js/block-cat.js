@@ -29,7 +29,7 @@ const BKH={
   '鏡':['鏡・アンテナ・見張り',BKX('v_mir','v_mirr_*','bg_c_mir','bg_k_flap')],
   'アンテナ':['鏡・アンテナ・見張り',BKX('gd_ant','bg_c_ant','bg_k_dish')],
   'カメラと見張り':['鏡・アンテナ・見張り',BKX('gd_eye','bg_k_scp','bg_k_bot')],
-  '車体の横や面に付ける武器':['武装',['gd_gunr','gd_gunl','gd_mis','gd_smoke']], // 警備の二脚車両（js/guard-parts.js）
+  '車体の横や面に付ける武器':['武装',BKX('bg_k_mg','gd_gunr','gd_gunl','gd_mis','gd_smoke')], // 警備の二脚車両（js/guard-parts.js）
   '車体にくくる荷物':['くくる荷物',BKX('gd_can','gd_roll','bg_tank','bg_t_spare','bg_t_shelf','bg_c_can','bg_c_box','bg_c_roll','bg_c_bag','bg_c_rope','bg_c_shov','bg_c_lad','bg_x_cyl','bg_x_box','bg_x_door','bg_x_rib')]};
 const BKHX='そのほか';
 for(const [g,[,A]] of Object.entries(BKH))for(const k of A)if(BKT[k])BKT[k].g=g;

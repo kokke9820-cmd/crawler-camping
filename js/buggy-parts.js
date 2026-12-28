@@ -170,7 +170,8 @@ for(const [k,V] of Object.entries(BGP)){const s='bg_'+k;BKT[s]={g:BGG[V[0]],n:V[
 // 絵：載せる部品は上から、横や前の部品は正面から
 {const _i=bkIcon;bkIcon=function(k){const T=BKT[k];if(!T||!T.bg||BKICON[k]!==undefined)return _i(k);const [a,b,h]=T.def,up=T.bg==='t',side=T.bg==='s',B={s:k,o:[L/2,-FY,W/2],n:up?[0,1,0]:side?[0,0,1]:[T.bg==='r'?-1:1,0,0],t:up||side?[1,0,0]:[0,0,T.bg==='r'?1:-1],a,b,h,f:false};let u=null;try{const p=bkPart(B,0);delete p.bk;u=thumbFromParts([p],0,0,0);}catch(e){console.warn(e);}return BKICON[k]=u;};}
 // 籠は開いているので、フレームの中へ入った所も切り取らない。屋根より上の部品は、中を見るときに屋根と一緒に隠す
-{const _c=bkClipPart;bkClipPart=function(p){if(bgOn()&&p.bk!=null&&CFG.bk[p.bk]&&bgIs(CFG.bk[p.bk].s))return;return _c.apply(this,arguments);};}
+// 薄い板（厚み15cmまで）のブロックも切り取らない：フレームに貼った鉄板が、籠の内側に少し入るだけで消えていた
+{const _c=bkClipPart;bkClipPart=function(p){const B=bgOn()&&p.bk!=null&&CFG.bk[p.bk];if(B&&(bgIs(B.s)||Math.abs(B.h)<=.15&&!items.some(o=>ITEMS[o.t]&&ITEMS[o.t].cockpit)))return;return _c.apply(this,arguments);};}
 {const _b=blocksAll;blocksAll=function(){const r=_b.apply(this,arguments);if(bgOn()&&Array.isArray(CFG.bk))for(const p of VS_BK){const B=p.bk!=null&&CFG.bk[p.bk];if(B&&p.lvk===0&&B.n[1]>.5&&B.o[1]>bgHt()-.14){p.lvk=1;p.sd=0;}}return r;};}
 
 // 正面の顔を、今のフレームの鼻にぴったり合わせた1つ
@@ -293,7 +294,7 @@ function bgKitSet(O){const d=bgDim(),{T,xc0,xc1,xA,xn,xr,hb,nz,rz,top}=d,ty=CFG.
       li=(f)=>{const u=f(m0),v=f(m1);if(body)return[u,v];const k0=.25,g=(v-u)/.5;return[u-g*k0,v+g*k0];},zz=li(u=>hf(u)-z0-.015),yy=body?[yb0-oy,yb1-oy]:li(u=>wy(u)-oy);sd(s,put(body?'f_body':'f_flat',[cx,oy,z0],[0,0,1],[1,0,0],a,b,H,{q:[zq,dir,...zz,...yy],c:col(x,s)}));}
   return out;}
 // 前の版のバギー（部品が車台と一体だったデータ）と見本を、個別の部品に置きかえる。組み立ての初めに1度だけ（js/buggy.js の bgParts から呼ぶ）
-function bgToParts(){if(BGPKW){const K=BGPKW;BGPKW=null;if(bgOn()){CFG.bk=[];for(const e of K){const [k,m]=e.split('*'),n=CFG.bk.length;bgPutK(k);if(m)for(const B of CFG.bk.slice(n))for(const q of['a','b','h'])B[q]=r3(B[q]*m);}bkIds();}}if(CFG.bgv>=2)return;const O=bgPick,K=bgKitSet(O),bare=O('bgp')==='bare';if(bare!==(CFG.bgb==='sand'))CFG.bgc=bare?'body':'iron';CFG.bk=K.concat(Array.isArray(CFG.bk)?CFG.bk:[]);for(const k of Object.keys(BGO))if(k!=='bgd'&&k!=='bgh')delete CFG[k];CFG.bgv=2;bkIds();}
+function bgToParts(){if(BGPKW){const K=BGPKW;BGPKW=null;if(bgOn()){CFG.bk=[];for(const e of K){const [k,m]=e.split('*'),n=CFG.bk.length;bgPutK(k);if(m)for(const B of CFG.bk.slice(n))for(const q of['a','b','h'])B[q]=r3(B[q]*m);}bkIds();}}if(CFG.bgv>=2)return;const O=bgPick,K=bgKitSet(O),bare=O('bgp')==='bare';if(bare!==(CFG.bgb==='sand'))CFG.bgc=bare?'body':'iron';CFG.bk=K.concat(Array.isArray(CFG.bk)?CFG.bk:[]);for(const k of Object.keys(BGO))if(k!=='bgd'&&k!=='bgh')delete CFG[k];CFG.bgv=2;if(BGPEX){const f=BGEX[BGPEX];BGPEX=null;if(f&&bgOn())f();}bkIds();}
 // ひとそろい付ける（今付いているバギーの部品と入れ替え）・全部外す
 const bgStrip=()=>{const n=(CFG.bk||[]).length,ids=new Set((CFG.bk||[]).filter(B=>bgIs(B.s)).map(B=>B.id));CFG.bk=(CFG.bk||[]).filter(B=>!bgIs(B.s));if(Array.isArray(CFG.bs))CFG.bs=CFG.bs.filter(s=>s.id==null||!ids.has(s.id));return n-CFG.bk.length;};
 // 今までのバンパー（N）・後部（R）を選んだとき：フレームの端より外にある部品を外す（重ならないように）。外した数を返す

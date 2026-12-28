@@ -416,5 +416,21 @@ const RMART={
       // 座：胴に溶接した厚い板と、四隅のボルト
       X.cbox(-.01,-.085,-.056,.032,.085,.056,.007,lo?RMC.sd:RMC.sl);for(const e of[-.066,.066])X.tube([.03,e,0],[.047,e,0],.0135,RMC.sl,6);
       X.rings([rmOct(-.0,0,.078,.05,.5),rmOct(.05,0,.066,.046,.5),rmOct(.07,.0,.05,.038,.5)],RMC.st);X.rings([rmStar(.06,.052*v,.72,4),rmStar(.1,.054*v,.62,4),rmStar(l*.56,.037*v,.6,4)],RMC.sl);X.rings([rmOct(l*.53,0,.036*v,.036*v,.45),rmOct(l*.55,0,.046*v,.046*v,.45),rmOct(l*.61,0,.046*v,.046*v,.45)],RMC.st);X.rings([rmStar(l*.6,.041*v,.8,4),rmStar(l*.7,.036*v,.66,4),rmStar(l+.012,.002,.8,4)],RMC.ed);if(!lo)for(const e of[-1,1])X.pl([[.03,e*.03],[.125,e*.03],[.125,e*.05],[.03,e*.084]],-.013,.013,RMC.st,.003,.003);}}});
-  return[1.46,hw+.48,-.62,.5];}
+  return[1.46,hw+.48,-.62,.5];},
+ // とげの前枠：軽い車両の鼻に付ける、鋼管の枠と太いとげ。広げると、枠が横へ伸びてとげの数が増える（作者の指示 2026-12-28）
+ thorn(E,mv,g){const C=E.C,hw=.7+g,xb=.36,xe=.2,Z=hw*.72,bx=z=>{const a=Math.abs(z);return a<Z?xb:lerp(xb,xe,(a-Z)/(hw-Z));},bow=(y,r,c,b)=>wmTb(E,[-hw,-Z-.04,-Z+.04,0,Z-.04,Z+.04,hw].map(z=>[bx(z)-b,y,z]),()=>r,c,12);
+  // 車体から出る2本の角管と、斜めの控え
+  const zs=Math.min(.2,hw*.4);for(const s of[-1,1]){E.cbox(-.3,-.055,s*zs-.035,xb-.02,.045,s*zs+.035,.01,RMC.st);E.cbox(-.02,-.13,s*zs-.07,.03,.12,s*zs+.07,.008,RMC.sd);for(const y of[-.095,.085])for(const z of[-.045,.045])rmBo(E,[.03,y,s*zs+z],[1,0,0],.012);
+   for(const y of[-.17,.17])E.tube([-.02,y*.3,s*zs],[xb-.06,y,s*(zs+.12)],.018,RMC.st,8);E.tube([-.02,0,s*zs],[bx(hw*.8)-.02,0,s*hw*.8],.02,RMC.st,8);}
+  // 枠：上下の細い管と、真ん中の太い管、つなぐ縦の棒
+  bow(0,.045,C.c,0);bow(.18,.026,C.hi,.04);bow(-.18,.026,C.hi,.04);const m=Math.max(4,Math.round(hw*2/.34));for(let i=0;i<=m;i++){const z=-hw+.03+(hw*2-.06)*i/m,x=bx(z);E.tube([x-.04,-.18,z],[x-.04,.18,z],.017,RMC.st,8);}
+  // 裏の当て板：太い管の上と下に渡した、鋲留めの帯
+  const np=Math.max(2,Math.round(Z*2/.3)),dp=Z*2/np;for(let i=0;i<np;i++){const a=-Z+dp*i+.02,b=a+dp-.04;for(const s of[-1,1]){const y0=s>0?.045:-.16,y1=s>0?.16:-.045;E.cbox(xb-.055,y0,a,xb-.04,y1,b,.004,(i+(s>0))%2?C.lo:C.c);for(const z of[a+.025,b-.025])rmBo(E,[xb-.04,(y0+y1)/2,z],[1,0,0],.01);}}
+  // とげ：溶接した受けの輪から、磨いた鋼の先が出る
+  const sp=(x,y,z,l,r,d)=>{const X=rmAim(E,[x,y,z],d);X.rings([rmOct(-.02,0,r*1.25,r*1.25,.45),rmOct(.03,0,r*1.25,r*1.25,.45),rmOct(.045,0,r,r,.45)],RMC.sd);X.rings([rmOct(.04,0,r*.94,r*.94,.45),rmOct(l*.55,0,r*.56,r*.56,.45)],RMC.sl);X.rings([rmOct(l*.55,0,r*.56,r*.56,.45),rmOct(l,0,.003,.003,.45)],RMC.ed);};
+  const n=Math.max(5,Math.round(hw*2/.23)|1);for(let i=0;i<n;i++){const u=i/(n-1)*2-1,z=u*(hw-.07),o=Math.abs(u)>.72?Math.sign(u)*.45:u*.1;sp(bx(z)+.025,0,z,i%2?.27:.38,.036,[1,.02,o]);}
+  for(let i=0;i<n-1;i++){const z=((i+.5)/(n-1)*2-1)*(hw-.07);for(const s of[-1,1])sp(bx(z)-.03,s*.18,z,.2,.024,[1,s*.35,z/hw*.3]);}
+  // 両わき：後ろへ流れる刃
+  for(const s of[-1,1]){const a=[s*(hw-.02),s*(hw+.0)].sort((p,q)=>p-q);E.pl([[-.02,-.05],[.24,-.07],[.24,.07],[-.02,.05]],a[0],a[1],RMC.st,.004,.003);const k=[[.2,0],[.12,.14],[-.02,.2]];rmPl(E,[[.23,-.012,s*hw],[.0,-.012,s*hw],[-.08,-.012,s*(hw+.19)],[.05,-.012,s*(hw+.13)]],[0,1,0],.022,RMC.sl,.008);rmPl(E,[[.2,.0,s*(hw+.03)],[.05,.0,s*(hw+.125)],[-.08,.0,s*(hw+.19)],[.02,.0,s*(hw+.09)]],[0,1,0],.014,RMC.ed,.005);}
+  return[xb+.4,hw+.1,-.24,.24];}
 };
