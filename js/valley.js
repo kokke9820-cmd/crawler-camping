@@ -127,7 +127,9 @@ KP:[[10330,12620,460],[7530,24200,480],[13953,16501,900],[5330,16760,120]]};
 /* 谷を刻んだ高さ。h＝もとの高さ（これより高くはしない） */
 /* 谷の底や棚にできた、かこまれた落とし穴（深さ4〜138m、956か所）を、砂がたまった形に埋める（2026-12-28。落ちると出られないため）。表は js/valley-pit.js */
 const DGPM={M:null,off:0};
-function dgnPit(x,z,h){if(DGPM.off)return h;let M=DGPM.M;if(!M){M=DGPM.M=new Map();for(const p of DGPD){let a=0,b=0;for(let i=1;i<p.length;i+=3){a+=p[i];b+=p[i+1];for(let j=0;j<p[i+2];j++)M.set((b+j)*8192+a,p[0]/10);}}}
+/* 2つの街のまわりの、針のようにとがった岩 [x, z, まわりの高さ]：丸い岩山にならす（道具 toshi/toge.mjs で探す） */
+const DGNK=[[9143,14466,496],[9161,14682,530],[9390,14841,419],[6696,22304,465],[6879,22467,528],[7143,22515,540],[7320,22272,428],[7480,22715,482],[7488,22304,486],[7500,22386,493],[7919,22768,486]];
+function dgnPit(x,z,h){if(DGPM.off)return h;for(const q of DGNK){const u=x-q[0],v=z-q[1];if(h>q[2]&&u*u+v*v<1024)h=q[2]+9*(1-Math.exp((q[2]-h)/9));}let M=DGPM.M;if(!M){M=DGPM.M=new Map();for(const p of DGPD){let a=0,b=0;for(let i=1;i<p.length;i+=3){a+=p[i];b+=p[i+1];for(let j=0;j<p[i+2];j++)M.set((b+j)*8192+a,p[0]/10);}}}
   const L=M.get(Math.round(x/8)*8192+Math.round(z/8));if(L===undefined)return h;const y=L-.8+.5*fbm(x/23,z/23,67,2),d=h-y;return d>4?h:d<-4?y:y+(d+4)*(d+4)/16;}
 function dgnH(x,z,h){if(x<DGN.X0||x>DGN.X1||z<DGN.Z0||z>DGN.Z1)return h;const L=DGN.G.get(Math.floor(x/200)*1024+Math.floor(z/200));if(!L)return h;
   let kp=1;for(const k of DGN.KP){const d=Math.hypot(x-k[0],z-k[1]);if(d<k[2]+260)kp=Math.min(kp,smooth01((d-k[2])/260));}if(kp<=0)return h;
