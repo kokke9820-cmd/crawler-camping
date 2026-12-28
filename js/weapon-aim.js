@@ -32,8 +32,10 @@ const WASC=/見張り台|マスト|レーダー/,waName=(a,b)=>{const n=a&&(a.na
 function waScout(){for(const o of items)if(waName(ITEMS[o.t]))return true;for(const s of CFG.bs||[])if(waName(EDGET[s.e]))return true;for(const b of CFG.bk||[]){const d=BKT[b.s];if(waName(d))return true;}return false;}
 {const _a=cbAnalyze;cbAnalyze=function(){const R=_a.apply(this,arguments);if(R)try{R.scout=waScout();}catch(e){console.warn(e);}return R;};}
 /* ---- 下へ撃つとき、自分の車体に当たらないか ---- 撃つときにだけ調べて覚える（10°×3°ごと） */
+const WAP=new WeakMap();/* 車体の部品を1列に並べた物。車両を組み直すまで使い回す */
+function waParts(X){let o=WAP.get(X);if(!o||o.bk!==X.bk||o.base!==X.base){const P=(X.base||[]).concat(X.hpx||[],X.bk||[]);for(const g of X.lv||[])P.push(...g.nw,...g.wf,...g.pf);WAP.set(X,o={P,bk:X.bk,base:X.base});}return o.P;}
 function waDown(V,w,a,e){if(w.fw||w.key[0]==='a'||w.key.startsWith('sp')||w.key.startsWith('bg'))return false;const b=cbBin(a),q=Math.round(e/3),k=b+':'+q,M=w._dn||(w._dn=new Map());if(M.has(k))return M.get(k);const X=V===CB.me?VS:V.VS;let r=false;
-  if(X){const A=(b+.5)/WBIN*Math.PI*2,E=q*3*waR,c=Math.cos(E),O=[w.pos[0],w.my!=null?w.my:w.pos[1]+.05,w.pos[2]],D=[Math.cos(A)*c,Math.sin(E),-Math.sin(A)*c],P=(X.base||[]).concat(X.hpx||[],X.bk||[]);for(const g of X.lv||[])P.push(...g.nw,...g.wf,...g.pf);
+  if(X){const A=(b+.5)/WBIN*Math.PI*2,E=q*3*waR,c=Math.cos(E),O=[w.pos[0],w.my!=null?w.my:w.pos[1]+.05,w.pos[2]],D=[Math.cos(A)*c,Math.sin(E),-Math.sin(A)*c],P=waParts(X);
     for(const p of P){if(p.rail||w.pid!=null&&p.item===w.pid||w.bq!=null&&p.bsq===w.bq)continue;const B=wpnBB(p);let t0=0,t1=30;for(let i=0;i<3&&t0<=t1;i++){if(Math.abs(D[i])<1e-9){if(O[i]<B[i]||O[i]>B[i+3])t1=-1;continue;}let u=(B[i]-O[i])/D[i],v=(B[i+3]-O[i])/D[i];if(u>v)[u,v]=[v,u];t0=Math.max(t0,u);t1=Math.min(t1,v);}
       if(t0>t1)continue;const h=rayHit([p],O,D);if(h&&h.t>.35&&h.t<30){r=true;break;}}}
   M.set(k,r);return r;}
@@ -52,7 +54,7 @@ const waStuck=()=>{const V=cbMe(),D=CFG.dmg||{};if(!V)return false;const A=V.wea
 /* 自動で動く車両が保つ距離：いちばん強い武器が、相手を下向きの角度の中に入れられる遠さ（高い所の砲ほど遠く。120mまで） */
 function waKeep(V,T){let b=null,m=0;for(const w of V.weaps){if(cbBroken(V===CB.me?CFG.dmg||{}:V.dmg||{},w)||V===CB.me&&wpOff(w))continue;const p=wkPow(w);if(p>m){m=p;b=w;}}if(!b||b.st.k==='missile')return 0;if(b.st.k==='mortar')return WAX.near+12;const lo=-waSpec(b)[0];if(lo<=0||lo>=80)return 0;
   return Math.min(120,Math.max(0,b.pos[1]-(T.H||2)*.6)/Math.tan(lo*waR)*1.1+Math.abs(b.pos[0])+(T.hl||0));}
-/* ---- 文字での案内 ---- 画面の見せ方（扇の図・アイコンの印）は、配置案を作者が選んでから作る */
+/* ---- 文字での案内 ---- 扇の図は js/weapon-fan.js、運転中の印は js/weapon-menu.js */
 const WAT={side:'向けられない側にいる',body:'自分の車体がじゃま',up:'相手が高すぎる',down:'相手が低すぎる',near:'近すぎる',far:'遠すぎる',hill:'地形に隠れている',lost:'隠れた相手の位置が分からない'};
 const waNote=w=>{const k=w.st.k,s=waSpec(w),v=Math.round(waSpd(w));return'<br>'+(k==='mortar'?`${WAX.near}mより近い相手は撃てません。丘を越えて撃てます（見張り台・センサーマスト・レーダー卓のどれかが要ります）`:k==='missile'?'上下はどこへでも撃てます。丘を越えて撃てます（見張り台・センサーマスト・レーダー卓のどれかが要ります）':`上下の角度：下へ${Math.round(-s[0])}°・上へ${Math.round(s[1])}°`)+`<br>回る速さ：1秒に${v}°`;};
 {const _n=rcNote;rcNote=function(w){return _n(w)+waNote(w);};}

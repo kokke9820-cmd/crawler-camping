@@ -5316,8 +5316,8 @@ function wpnMuzzleY(w){if(w.surf)return w.pos[1];const e=w.rotId!=null&&(VS.rot|
   const M=e.xf||M4.id(),b=m4pt(M,e.pivot)[1],t=m4pt(M,[e.pivot[0],y,e.pivot[2]])[1];return t>b?b+0.8*(t-b):w.pos[1]+0.05;}   // 撃つ高さ＋0.6mより低い物は、砲身を上げて越えて撃てる
 function wpnOcclude(V){const parts=(VS.base||[]).concat(VS.hpx||[]);for(const g of VS.lv||[])parts.push(...g.nw,...g.wf,...g.pf);parts.push(...(VS.bk||[]));
   for(const w of V.weaps){if(w.key[0]==='a'||w.key.startsWith('sp')||w.st.k==='mortar'||w.st.k==='missile'){w.blk=null;continue;}
-    const O=[w.pos[0],w.my=wpnMuzzleY(w),w.pos[2]],own=w.pid,ownQ=w.bq;
-    const cand=parts.filter(p=>{if(p.rail||(own!=null&&p.item===own))return false;if(ownQ!=null&&p.bsq===ownQ)return false;const b=wpnBB(p);return b[1]-0.01<=O[1]&&b[4]>=O[1]+WLOW&&b[0]<O[0]+30&&b[3]>O[0]-30&&b[2]<O[2]+30&&b[5]>O[2]-30;});
+    const O=[w.pos[0],w.my=wpnMuzzleY(w),w.pos[2]],own=w.pid,ownQ=w.bq,ownB=w.key.startsWith('bg')?(CFG.bk||[]).findIndex(B=>'bg'+B.id===w.key):-1;/* ブロックの銃は、自分のブロックにはさえぎられない（2026-12-29。二脚の右腕の機関砲が、どこにも撃てなかった） */
+    const cand=parts.filter(p=>{if(p.rail||(own!=null&&p.item===own))return false;if(ownQ!=null&&p.bsq===ownQ||ownB>=0&&p.bk===ownB)return false;const b=wpnBB(p);return b[1]-0.01<=O[1]&&b[4]>=O[1]+WLOW&&b[0]<O[0]+30&&b[3]>O[0]-30&&b[2]<O[2]+30&&b[5]>O[2]-30;});
     const blk=new Array(WBIN).fill(false);
     for(let n=0;n<WBIN;n++){const a=(n+0.5)/WBIN*Math.PI*2,D=[Math.cos(a),0,-Math.sin(a)];
       for(const p of cand){const b=p._bb;let t0=0,t1=30;for(const i of[0,2]){if(Math.abs(D[i])<1e-9){if(O[i]<b[i]||O[i]>b[i+3]){t0=2;t1=1;break;}continue;}let ta=(b[i]-O[i])/D[i],tb=(b[i+3]-O[i])/D[i];if(ta>tb)[ta,tb]=[tb,ta];t0=Math.max(t0,ta);t1=Math.min(t1,tb);}
