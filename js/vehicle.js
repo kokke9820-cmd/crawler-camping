@@ -1826,12 +1826,11 @@ function renderSide(){
   if(s.fire.weapons&&!s.fire.ctrl)warns.push('火器管制席がないので、火器は撃てますが、遠くの相手への命中率が半分になります（席は「持ち場」のタブ）');
   else if(s.fire.ctrl<s.fire.weapons)warns.push(`火器管制席が受け持てるのは${s.fire.ctrl}門までです。残りの${s.fire.weapons-s.fire.ctrl}門も撃てますが、遠くの相手への命中率が半分になります`);
   for(const k of s.unreach)warns.push(`${LVNAME(k)}へ行く手段がありません（階段・昇降機・扉・ハッチ）`);
-  const vis=VIS.v||0,spd=Math.round(vehSpeed());const E=s.eng||{n:0,hp:0,hpNow:0,gen:0,tow:0};
+  const spd=Math.round(vehSpeed());const E=s.eng||{n:0,hp:0,hpNow:0,gen:0,tow:0};
   if(!E.n)warns.push('エンジンがありません。外観の「エンジン」で車体の下に置けます');
   else{if(E.hp&&!E.hpNow)warns.push('エンジンの燃料が切れています（のろのろとしか動けません）。都市の交易で燃料を買いましょう');else if(E.hpNow<E.hp)warns.push('燃料の切れたエンジンがあります');
     if(typeof mvWarns==='function')warns.push(...mvWarns());
     if(fuelCap()&&(INV.fuel||0)<fuelCap()*0.15)warns.push(`燃料が残り少ない（${qtyS('fuel',INV.fuel||0)}）`);}
-  if(items.some(o=>ITEMS[o.t].cockpit)&&vis<0.6)warns.push(`前が見えにくく、速度が落ちます（${VIS.why||'操縦窓が小さい'}）。操縦室を外に面した壁に向けるか、センサーマスト・見張り台で補えます`);
   if(bldOn())warns.splice(0,warns.length,...s.unreach.map(k=>`${LVNAME(k)}へ行く手段がありません（階段・昇降機・扉・ハッチ）`)); // 建物に、運転や燃料の知らせは出さない
   const SEC={'概要':`  <div class="row"><span>重量</span><b>${s.weight.toFixed(1)} t</b></div>
   <div class="row"><span>うち車体の大きさの分</span><b>${s.wSz.toFixed(1)} t（${Math.round(s.wSz/Math.max(.01,s.weight)*100)}%）</b></div>
@@ -1841,7 +1840,6 @@ function renderSide(){
   <div class="row"><span>エンジン</span><b>${E.n}基・${E.hp}馬力（1tあたり${(E.hp/Math.max(1,s.weight)).toFixed(1)}）</b></div>
   <div class="row"><span>燃料</span><b>${qtyS('fuel',INV.fuel||0)} / ${qtyS('fuel',fuelCap())}${typeof fuelOver==='function'&&fuelOver()>.0005?`（うち積荷 ${qtyS('fuel',fuelOver())}）`:''}</b></div>
   <div class="row"><span>進む向き</span><b>${FRONT>0?'前向き':'後ろ向き（操縦室に合わせて逆走）'}</b></div>
-  <div class="row"><span>視界</span><b>${Math.round(vis*100)}%${VIS.side?'（横向き）':''}</b></div><div class="bar"><i style="width:${Math.round(vis*100)}%;background:${vis<0.4?'#e05a4a':vis<0.7?'#f0a24a':'#6ac07a'}"></i></div>
   <div class="row"><span>火器管制</span><b>火器${s.fire.weapons}門・席の受け持ち ${s.fire.ctrl}門</b></div>${s.fire.weapons?`<div class="bar"><i style="width:${Math.round(s.fire.rate*100)}%;background:${s.fire.rate<1?'#f0a24a':'#6ac07a'}"></i></div>`:''}
   ${RCX.side(s)}
   <div class="row"><span>火器管制の補正</span><b>${s.fire.bonus?'+'+s.fire.bonus+'%':'なし'}</b></div>
@@ -2698,7 +2696,7 @@ const engBurn=(d,fr)=>(d.burn||0)*d.hp*(fr+d.spin)*(d.fuel==='rad'?1:.001);
 const engineHpAll=()=>engList().reduce((a,e)=>a+ENGINES[e.t].hp,0);
 // 速さ（km/h）：出力÷重さ。引ける重さ（出力×0.6t）を超えると半分
 function vehSpeed(extra){const P=enginePower(),wt=STATS.weight+(extra||0);if(P<=0)return engList().length?3:0;
-  let v=Math.min(90,5.2*P/(wt+60))*(0.5+0.5*(VIS.v||0));if(wt>P*0.6)v*=0.5;return Math.max(2,v);}
+  let v=Math.min(90,5.2*P/(wt+60));if(wt>P*0.6)v*=0.5;return Math.max(2,v);}
 // 走った分と、止まっていても発電する分の燃料を使う
 // fr＝全部の馬力のうち使っている割合、h＝走った時間（どちらも js/drive.js の mvBurn から）。hours＝発電の分の時間
 function burnFuel(fr,h,hours){if(BUILDMODE){INV.fuel=Math.max(INV.fuel||0,.3,fuelCap()*.5);return;}/* 自由制作には燃料を買う所がないので、切れないようにする */for(const e of engList()){const d=ENGINES[e.t];if(d.fuel==='none'||!engFueled(e))continue;const k=engKey(e),a=(h?engBurn(d,fr)*h:0)+(k==='fuel'||!hours?0:d.idle*hours);/* 燃料のエンジンの発電の分は、使った電気から計算する（js/fuel.js） */if(a>0){INV[k]=Math.max(0,(INV[k]||0)-a);}}}

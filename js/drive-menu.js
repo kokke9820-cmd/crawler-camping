@@ -32,7 +32,7 @@ const DMR={
   diCrew(){const R=crew.map(c=>{const low=c.health<50||c.mood<30;return{k:'c'+c.id,n:c.name,v:c.job?JOBS[c.job].name:'休み',f:c.health/100,w:low,s:[['体調',Math.round(c.health)+'%',c.health<50],['気分',Math.round(c.mood)+'%',c.mood<30],...(c.job?[['腕前',stars(skillLv(c,c.job))]]:[]),['得意',JOBS[c.best]?JOBS[c.best].name:'—'],...(BUILDMODE?[]:[['日給',c.pay+' Cr'],['未払い',Math.round(c.owed)+' Cr',c.owed>c.pay*3]])]};});
     if(!R.length)R.push({k:'none',n:'乗組員',v:'0 人'});const b=STATS.beds||0;R.push({k:'bed',n:'寝床',v:crew.length+' ／ '+b+' 人',f:b?crew.length/b:1,w:!BUILDMODE&&b<crew.length});
     R.push({k:'go',n:'仕事を変える',v:'',go:()=>openCrewP(null)});return R;},
-  diCar(){const M=mvState(),vis=mvVis(),s=STATS,R=[],E=engList(),kmh=c=>Math.round(M.v(c)*vis)+' km/h';let V=null,D=null;try{if(CFG.dmg&&cbHasDmg(CFG.dmg)){V=cbMe();D=cbD(CFG.dmg);}}catch(e){}
+  diCar(){const M=mvState(),s=STATS,R=[],E=engList(),kmh=c=>Math.round(M.v(c))+' km/h';let V=null,D=null;try{if(CFG.dmg&&cbHasDmg(CFG.dmg)){V=cbMe();D=cbD(CFG.dmg);}}catch(e){}
     let a=0,b=0;const Z=ZK.map(z=>{const f=V?clamp(cbZf(V,D,z),0,1):1;let t='';if(V){const Q=V.zones[z];a+=Math.max(0,Q.hp-(D.z[z]||0));b+=Q.hp;if(Q.ar)t='・装甲 '+Math.round(cbArL(V,D,z)/Q.ar*100)+'%';}return[ZN[z],Math.round(f*100)+'%'+t,f<.36];}),all=b?a/b:1;
     R.push({k:'hp',n:'車体の装甲と耐久',v:Math.round(all*100)+'%',f:all,w:Z.some(z=>z[2]),s:Z});
     R.push({k:'wt',n:'総重量',v:dmT(M.w)+' ／ '+dmT(M.w/M.over),f:M.over,w:M.over>1,s:[['車体',dmT(M.W0)],['荷',dmT(M.load)]]});

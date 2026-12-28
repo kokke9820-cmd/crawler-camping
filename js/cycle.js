@@ -97,7 +97,7 @@ for(const [k,d] of Object.entries(CYSD))ITEMS[k]={name:d.name,cat:'屋外',tab:'
 for(const k in CYSD)FDOFF.add(k);
 {const _b=buildItemParts;buildItemParts=function(it,out){if(!ITEMS[it.t]||!ITEMS[it.t].ride)return _b.apply(this,arguments);const n=out.length,pc=it.pc;let r;it.pc=null;try{r=_b.apply(this,arguments);}finally{if(pc)it.pc=pc;else delete it.pc;}cyRideParts(it,out);{const A=[HULL,shadeHex(HULL,.82)].map(c=>hx(c).join());for(let q=n;q<out.length;q++){const f=out[q].faces&&out[q].faces[0];if(f&&!out[q].cb&&!A.includes([].concat(f.c).join()))out[q].nt=1;}}if(pc)paintApply(out.slice(n),pc);return r;};}
 // むき出しの席は、前がよく見える。操縦室が別にあるときは、見える方を使う
-{const _c=calcBridgeWin;calcBridgeWin=function(){_c.apply(this,arguments);const o=items.find(o=>ITEMS[o.t]&&ITEMS[o.t].ride&&!ITEMS[o.t].pil);if(!o||items.some(q=>ITEMS[q.t].cockpit)&&VIS.v>=.8)return;const p=l2g(o,.5,.5),q=l2g(o,.5,-.5),fx=Math.round(q[0]-p[0]),side=!fx;if(fx)FRONT=fx;VIS={v:side?.55:1,front:FRONT,why:side?'またがる席が横を向いています':'',side,aid:0};};}
+{const _c=calcBridgeWin;calcBridgeWin=function(){_c.apply(this,arguments);const o=items.find(o=>ITEMS[o.t]&&ITEMS[o.t].ride&&!ITEMS[o.t].pil);if(!o||items.some(q=>ITEMS[q.t].cockpit)&&CKF.v>=.8)return;const p=l2g(o,.5,.5),q=l2g(o,.5,-.5),fx=Math.round(q[0]-p[0]);if(fx)FRONT=fx;CKF={v:1};};}
 
 /* ---- 小さいエンジン ---- */
 Object.assign(ENGINES,{cy1:{name:'単気筒エンジン',w:1,d:1,hp:45,low:.9,up:1.5,gen:1,fuel:'fuel',burn:.22,spin:.08,idle:0.00005,tank:0.015,wt:.12,price:250,h:.55,kind:'cy',cyl:1,col:'#8a8a84',desc:'二輪とトライク向け。軽くて燃料をほとんど使わない'},
