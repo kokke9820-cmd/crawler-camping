@@ -153,8 +153,8 @@ function mkBite(O,me){const x=O.hx+Math.cos(O.h)*MKV.reach,z=O.hz+Math.sin(O.h)*
  O.hit++;const Z=e<2?'T':wldZone({l,hl:me.hl,hw:me.hw,me});wldDmg(O,me,Z,MKV.bite[0],MKV.bite[1],'大あご');wldDmg(O,me,'T',MKV.bite[0]*.4,MKV.bite[1],'大あご');VEH.v*=.35;for(let i=0;i<4;i++)dmgBurst([VEH.x+cbRnd(-2,2),VEH.y+me.H*(.4+.5*Math.random()),VEH.z+cbRnd(-2,2)],1);wldSayMk(O);
  if(me.hl<=MKV.maxL&&e<4&&(O.nx==='lift'||!O.nx&&Math.random()<.65)&&!FA.on){O.nx=0;O.last='lift';O.st='lift';O.t=0;O.ch=.7;mkHold(O,'lift');toast(`${O.name}の顎に掴まれました。撃ってひるませると、放します`);}}
 /* ---- 捕まえる・放す ---- hold：m＝lift 顎・crush 胴 */
-function mkHold(O,m){if(FA.on)FA.on=false;bjReset();if(m==='lift')VEH.tip=null;MKG.hold={m,t:0,o:mkInv(O,[VEH.x,VEH.y,VEH.z]),p:VEH.pitch,r:VEH.roll,y:VEH.y,x:VEH.x,z:VEH.z};VEH.v=0;VEH.om=0;}
-function mkDrop(O,fling){const H=MKG.hold;MKG.hold=null;if(!H)return;Object.assign(VEH,{_vp:VEH.pitch,_vr:VEH.roll,_sp:VEH.pitch,_sr:VEH.roll,v:0,om:0});MOBT.grace=performance.now()+1500;if(H.m!=='lift'||!O)return;const c=Math.cos(O.h),s=Math.sin(O.h);Object.assign(FA,{on:true,y:VEH.y,vx:fling?c*9-s*7:0,vy:fling?3:0,vz:fling?s*9+c*7:0,wp:-VEH.pitch*.9,wr:-VEH.roll*.9,t:0,still:0,free:1});FA.n++;}
+function mkHold(O,m){bjReset();FA.on=true;FA.free=0;if(m==='lift')VEH.tip=null;MKG.hold={m,t:0,o:mkInv(O,[VEH.x,VEH.y,VEH.z]),p:VEH.pitch,r:VEH.roll,y:VEH.y,x:VEH.x,z:VEH.z};VEH.v=0;VEH.om=0;}
+function mkDrop(O,fling){const H=MKG.hold;MKG.hold=null;if(!H)return;FA.on=false;Object.assign(VEH,{_vp:VEH.pitch,_vr:VEH.roll,_sp:VEH.pitch,_sr:VEH.roll,v:0,om:0});MOBT.grace=performance.now()+1500;if(H.m!=='lift'||!O)return;const c=Math.cos(O.h),s=Math.sin(O.h);Object.assign(FA,{on:true,y:VEH.y,vx:fling?c*9-s*7:0,vy:fling?3:0,vz:fling?s*9+c*7:0,wp:-VEH.pitch*.9,wr:-VEH.roll*.9,t:0,still:0,free:1});FA.n++;}
 const mkJ={beni:[21,-16,0],yoi:[33,-12,0]}; // 顎でくわえる場所（頭の付け根から。前・上・横）
 function mkCarry(dt){const H=MKG.hold,O=MKG.A,me=cbMe();H.t+=dt;VEH.v=0;VEH.om=0;VEH.vs=0;
  if(H.m==='lift'){const k=mkS(0,.5,H.t),J=mkJ[O.an],o=H.o.map((v,i)=>lerp(v,J[i]-(i===1&&me?me.H*.5:0),k)),p=mkJaw(O,o);VEH.x=p[0];VEH.z=p[2];VEH.y=Math.max(p[1],groundH(p[0],p[2]));const w=mkS(.3,1.4,H.t);VEH.roll=H.r*(1-w)+w*(.16+.13*Math.sin(H.t*7.3));VEH.pitch=H.p*(1-w)+w*(-.12+.12*Math.sin(H.t*5.1+1));}
@@ -204,7 +204,7 @@ function mkCamIn(O){const D=MKD[O.an],t=[cam.tx,cam.ty,cam.tz],e=eye,B=[];for(co
 {const h=huStep;huStep=function(O,dt){return O.K.mk?(dt>0&&O===MKG.A?mkStep(O,dt):0):h(O,dt);};const o=huOne;huOne=function(O,WM){return O.K.mk?mkPaint(O,WM):o(O,WM);};
  const s=cbStep;cbStep=function(dt){mkTick(dt);return s(dt);};
  // 捕まっている間は、車両は自分では動けない
- const v=driveStep;driveStep=function(dt,last){if(MKG.hold&&MKG.A){mkCarry(dt);return driveEnd(dt,last,SURF[surfAt(VEH.x,VEH.z)]);}return v.apply(this,arguments);};
+ const v=faStep;faStep=function(dt){return MKG.hold&&MKG.A?mkCarry(dt):v(dt);};/* driveStep ごと差し替えると、戦いの時間（cbStep）まで止まる。宙に出る動き（FA）として扱う */
  const e=stopDrive;stopDrive=function(){if(MKG.A||MKG.w)mkEnd(20);return e.apply(this,arguments);};
  const c=setupCam;setupCam=function(){c();mkCam();if(DRIVE.on&&MKG.sk>.02&&(MKG.A||MKG.w)){const k=Math.min(1.6,MKG.sk)*.14,t=ANIMT*31;eye=[eye[0]+Math.sin(t*1.3)*k,eye[1]+Math.sin(t*1.7+1)*k,eye[2]+Math.sin(t*1.1+2)*k];}};}
 // ためす：いる場所ですぐに出す（test＝範囲の外でも追い続ける）
