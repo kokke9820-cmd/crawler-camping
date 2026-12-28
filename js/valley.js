@@ -115,8 +115,13 @@ const DGN={CV:[
 [[7322,19776,35,413],[7434,19805,29,429],[7531,19869,24,457],[7611,19953,18,494],[7673,20051,13,537]],
 [[7231,20370,26,447],[7309,20473,23,461],[7415,20545,20,487],[7533,20598,16,520],[7651,20647,13,560]],
 [[9314,14762,26,426],[9259,14884,23,444],[9180,14993,19,478],[9118,15111,16,521],[9087,15241,13,572]],
-[[9222,16899,29,407],[9238,17031,25,425],[9245,17164,21,458],[9277,17294,17,500],[9316,17421,13,550]]],
-KP:[[10330,12620,460],[7530,24200,480],[13953,16501,900]]};
+[[9222,16899,29,407],[9238,17031,25,425],[9245,17164,21,458],[9277,17294,17,500],[9316,17421,13,550]],
+/* タリアリの橋の下へ届く谷と、西の3つの枝（作者の印 2026-12-28「谷筋は一部をタリアリの橋の下まで届かせる」） */
+[[7300,19450,98,400],[6835,19150,140,425],[6395,18787,130,455],[5900,18215,130,495],[5350,17698,130,535],[4998,17335,110,570],[4932,17038,75,600],[4888,16796,28,655]],
+[[7300,19450,98,400],[6604,19997,90,445],[6120,19832,110,490],[5570,19458,125,530],[5075,19095,90,570],[4745,18930,40,625]],
+[[5570,19458,138,530],[4965,19865,138,565],[4745,20250,138,590],[4690,20547,56,625]],
+[[7275,20415,102,450],[7000,20745,144,472],[6670,20932,162,500],[6120,21042,144,535],[5680,21185,94,572],[5350,21317,41,605]]],
+KP:[[10330,12620,460],[7530,24200,480],[13953,16501,900],[5330,16760,120]]};
 {let a=1e9,b=-1e9,c=1e9,d=-1e9;DGN.S=[];for(const q of DGN.CV)for(let i=0;i+1<q.length;i++){const A=q[i],B=q[i+1];DGN.S.push([A[0],A[1],B[0]-A[0],B[1]-A[1],A[2],B[2]-A[2],A[3],B[3]-A[3]]);for(const p of[A,B]){a=Math.min(a,p[0]);b=Math.max(b,p[0]);c=Math.min(c,p[1]);d=Math.max(d,p[1]);}}DGN.X0=a-600;DGN.X1=b+600;DGN.Z0=c-600;DGN.Z1=d+600;
 /* 200mのます目ごとに、形に効く線だけを持つ（遠い線まで見ると重い） */DGN.G=new Map();DGN.S.forEach((s,n)=>{const R=Math.max(s[4],s[4]+s[5])+600;for(let i=Math.floor((Math.min(s[0],s[0]+s[2])-R)/200);i<=Math.floor((Math.max(s[0],s[0]+s[2])+R)/200);i++)for(let j=Math.floor((Math.min(s[1],s[1]+s[3])-R)/200);j<=Math.floor((Math.max(s[1],s[1]+s[3])+R)/200);j++){const X=(i+.5)*200,Z=(j+.5)*200,t=clamp(((X-s[0])*s[2]+(Z-s[1])*s[3])/(s[2]*s[2]+s[3]*s[3]),0,1);if(Math.hypot(X-s[0]-s[2]*t,Z-s[1]-s[3]*t)>R)continue;const k=i*1024+j;let l=DGN.G.get(k);if(!l)DGN.G.set(k,l=[]);l.push(n);}});}
 /* 谷を刻んだ高さ。h＝もとの高さ（これより高くはしない） */
@@ -133,7 +138,9 @@ function dgnH(x,z,h){if(x<DGN.X0||x>DGN.X1||z<DGN.Z0||z>DGN.Z1)return h;const L=
   return f+D*a;}
 const dgnNear=(x,z)=>DGN.G.has(Math.floor(x/200)*1024+Math.floor(z/200));
 // 谷にかかる所か（もとの高さを決めずに、形だけで見る）
-const dgnCut=(x,z)=>dgnNear(x,z)&&dgnH(x,z,600)<590;
+// タリアリのふもとは台地より高いので、西の端だけ、もとの高さを坂なりに見る
+const dgnH0=(x,z)=>x<6600&&z<20600&&z>16500?690-(x-4200)*.036:600;
+const dgnCut=(x,z)=>dgnNear(x,z)&&dgnH(x,z,dgnH0(x,z))<dgnH0(x,z)-10;
 // 鉱脈・残骸など、谷にかかる物は、いちばん近い台地の上へずらす（記録は番号なので、場所が動いても残る）
 function dgnPush(x,z,r){const ok=(u,v)=>{for(let i=0;i<8;i++)if(dgnCut(u+Math.cos(i*.785)*r,v+Math.sin(i*.785)*r))return false;return!dgnCut(u,v);};if(!dgnNear(x,z)||ok(x,z))return[x,z];for(let d=40;d<1400;d+=40)for(let i=0;i<16;i++){const u=x+Math.cos(i*.3927)*d,v=z+Math.sin(i*.3927)*d;if(ok(u,v)&&(typeof roadDist!=='function'||roadDist(u,v)>r+40))return[Math.round(u),Math.round(v)];}return[x,z];}
 
@@ -146,7 +153,7 @@ const DGNB={sp:12,H:11.4,pier:78};
 function dgnBridgeRows(){const O=[],ds=DGNB.sp;MAP.roads.forEach((R,ri)=>{if(!R.length||!R.some(s=>dgnNear(s[0],s[1])))return;
     // 道を2mおきにたどり、谷へ落ちこむ所を探す（間が50mより短い所はつなげる）
     const P=[];let l=0;for(const s of R){const L=Math.hypot(s[2]-s[0],s[3]-s[1]),n=Math.max(1,Math.round(L/2));for(let q=0;q<n;q++){const t=q/n;P.push([s[0]+(s[2]-s[0])*t,s[1]+(s[3]-s[1])*t,s[4]+(s[5]-s[4])*t,(s[2]-s[0])/L,(s[3]-s[1])/L,l+L*t]);}l+=L;}
-    const open=p=>dgnNear(p[0],p[1])&&[-10,0,10].some(v=>groundH(p[0]-p[4]*v,p[1]+p[3]*v)<p[2]-(v?.8:.25));let a=-1,e=-1;const run=[];P.forEach((p,i)=>{if(!open(p))return;if(a>=0&&p[5]-P[e][5]>50){run.push([a,e]);a=i;}if(a<0)a=i;e=i;});if(a>=0)run.push([a,e]);
+    const open=p=>dgnNear(p[0],p[1])&&!(TAL.on&&TAL.c&&Math.hypot(p[0]-TAL.c.x,p[1]-TAL.c.z)<TALB.RB+60)/* タリアリの大きなアーチの橋がある所には、もう1本架けない */&&[-10,0,10].some(v=>groundH(p[0]-p[4]*v,p[1]+p[3]*v)<p[2]-(v?.8:.25));let a=-1,e=-1;const run=[];P.forEach((p,i)=>{if(!open(p))return;if(a>=0&&p[5]-P[e][5]>50){run.push([a,e]);a=i;}if(a<0)a=i;e=i;});if(a>=0)run.push([a,e]);
     for(let[i,j]of run){i=Math.max(0,i-3);j=Math.min(P.length-1,j+3);const L=P[j][5]-P[i][5];const mx=(P[i][0]+P[j][0])/2,mz=(P[i][1]+P[j][1])/2;if(L<60||!P.slice(i,j).some(p=>dgnCut(p[0],p[1]))||O.some(b=>Math.hypot(b.x-mx,b.z-mz)<120))continue;/* 2本の道が重なる所 */
       const n=Math.max(2,Math.round(L/ds)),D=[];let k=i;for(let q=0;q<=n;q++){const s=P[i][5]+L*q/n;while(k<j&&P[k+1][5]<=s)k++;const c=P[k],g=P[Math.min(P.length-1,k+1)],t=g[5]>c[5]?clamp((s-c[5])/(g[5]-c[5]),0,1):0;D.push([c[0]+(g[0]-c[0])*t,c[1]+(g[1]-c[1])*t,0,0,0,L*q/n]);}
       const y0=P[i][2],y1=P[j][2];D.forEach((p,q)=>{const u=D[Math.max(0,q-1)],v=D[Math.min(n,q+1)],m=Math.hypot(v[0]-u[0],v[1]-u[1])||1;p[3]=(v[0]-u[0])/m;p[4]=(v[1]-u[1])/m;p[2]=y0+(y1-y0)*q/n+.06+Math.min(5,L*.009)*Math.sin(q/n*Math.PI);});
@@ -192,9 +199,7 @@ function dgnBridgeMesh(o){const K=rkKit(o.i*3+41),R=(K.sync=true,K.R),D=o.D,n=D.
   for(const j of K.jobs)j();return[partOf(K.F)];}
 
 /* ---------- 生き物 ----------
-   谷底と谷のまわり（橋のそば）に、今いる襲う生き物を多く出す。出やすさは js/wild.js の WLDH に足す（最後に読むファイルから dgnWild を呼ぶ） */
-const dgnK=(x,z)=>!dgnNear(x,z)?0:dgnCut(x,z)?1:.45;
+   谷だけの新しい生き物は、これから作る（作者 2026-12-28「危険な生物は新しく作ります」）。今いる種類は、もとの出やすさのまま */
 // 車両と高さの違う所（谷底にいるときの台地の上など）には出さない
 const dgnFar=(x,z)=>dgnNear(x,z)&&Math.abs(groundH(x,z)-VEH.y)>32;
-function dgnWild(){const A={kamaashi:3.6,iwakaburi:4,oobasami:2.6};for(const k in A){const f=WLDH[k];WLDH[k]=(q,x,z,w)=>Math.max(f(q,x,z,w),A[k]*dgnK(x,z));}
- const h=huStep;huStep=function(O,dt){DGNO=dgnNear(O.x,O.z)?O:null;try{return h(O,dt);}finally{DGNO=null;}};}
+function dgnWild(){const h=huStep;huStep=function(O,dt){DGNO=dgnNear(O.x,O.z)?O:null;try{return h(O,dt);}finally{DGNO=null;}};}

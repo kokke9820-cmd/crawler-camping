@@ -265,7 +265,7 @@ function groundH(x,z){let h=rawH(x,z);
   if(HAM.L.length){h=hamPad(x,z,h);h=rntGround(x,z,h);} // 街道の集落の足元（js/hamlets.js）
   h=siteH(x,z,h);
   if(HSH.c)h-=hshDrop(x,z);if(MAP.rg)h=roadGrade(x,z,h); /* 道の勾配 */if(GRN.c&&MAP.rg)h=garRiver(x,z,h); /* ガルナの川 */if(MAP.rg&&!(GNQ&&GNQ.busy)){h=rvGround(x,z,h);h=dgnH(x,z,h);/* 西の谷の地域（js/valley.js） */if(!TERDRAW&&RVST.BR.length){const y=rvDeck(x,z);if(y>h)h=y;}} /* 荒野の川と橋（js/river.js） */ // ハルシャのまわりの砂は壁のすそで低い
-  if(TAL.on&&!TERDRAW){const dk=talDeck(x,z);if(dk>h)h=dk;} // タリアリの橋の上
+  if(TAL.on&&!TERDRAW){const dk=talDeck(x,z);if(dk>h&&!(DGNO&&DGNO.y<dk-20)/* 橋の下を歩く生き物 */)h=dk;} // タリアリの橋の上
   if(KLZ.c&&!TERDRAW)h=klzDeck(x,z,h); // クラーゾの渡し橋と昇降床の上
   if(HSH.c&&typeof hsgDeck==='function')h=hsgDeck(x,z,h); // ハルシャの門の通路と昇降台（js/harsha-gate.js）
   return h;}
