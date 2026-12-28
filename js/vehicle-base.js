@@ -1152,10 +1152,10 @@ function sanitizeEdges(){
   ATT.forEach((m,k)=>{for(const key of [...m.keys()]){const [i,j,d]=parseKey(key);if(attWhy(k,i,j,d))m.delete(key);}});
   ARM.forEach((m,k)=>{for(const key of [...m.keys()]){const [i,j,d]=parseKey(key);{const st_=m.get(key).st;if(armWhy(k,i,j,d,ARMSTYLES[st_]&&ARMSTYLES[st_].front?null:st_))m.delete(key);}}});}
 // 窓：置かれた窓と、1階前面の操縦窓だけ。操縦室の前の壁に自動で窓を出すのはやめた（作者の指示 2026-12-22）。窓は「窓」で置く
-let VIS={v:0,front:1,why:'',side:false};
-// 操縦室の見通し（VIS）と、車両の前の向き（FRONT）を求める
+let CKF={v:0}; // 正面を決めるために選んだ操縦席の、前の開き具合（0〜1）。速さには使わない（見通しの設定は、作者の指示 2026-12-28 で消した）
+// 車両の前の向き（FRONT）を、操縦室の向きから求める
 function calcBridgeWin(){
-  // 操縦室ごとに、正面（コンソール側）に接する壁＝操縦面を調べ、見通しを点数にする
+  // 操縦室ごとに、正面（コンソール側）に接する壁＝操縦面を調べ、前がいちばん開いている操縦室を選ぶ
   let best=null;
   for(const o of items){if(!ITEMS[o.t].cockpit)continue;const d=ITEMS[o.t];let sum=0,n=0,fx=0,fz=0;const cells=[];
     for(let a=0;a<d.w;a++){const t=l2g(o,a+0.5,0.5),q=l2g(o,a+0.5,-0.5);const ti=Math.floor(t[0]),tj=Math.floor(t[1]),ni=Math.floor(q[0]),nj=Math.floor(q[1]);fx=ni-ti;fz=nj-tj;cells.push([ti,tj,ni,nj]);}
@@ -1167,11 +1167,7 @@ function calcBridgeWin(){
     const face=n?sum/n:0,side=fx===0;const score=face*(side?0.55:1)*(1+0.12*o.lv);
     if(!best||score>best.score)best={o,score,fx,side,face,cells};}
   FRONT=best&&best.fx<0&&best.face>0?-1:1;
-  // 補助：センサーマスト・見張り台・遠隔銃座
-  let aid=0;const has=t=>items.some(o=>o.t===t);if(has('mast'))aid+=0.2;if(has('lookout'))aid+=0.15;aid+=Math.min(0.1,items.filter(o=>o.t==='rws').length*0.05);
-  const v=best?clamp(best.score+aid,0,1):0;
-  let why='';if(!best)why='操縦室がありません';else if(best.face===0)why='操縦室の正面が部屋の内側を向いています';else if(best.side)why='操縦室が横を向いています';else if(best.face<0.6)why='操縦室の前が装甲や扉でふさがれています';
-  VIS={v,front:FRONT,why,side:best?best.side:false,aid};}
+  CKF={v:best?clamp(best.score,0,1):0};}
 function winAt(k,i,j,ni,nj){const key=ekey(i,j,ni,nj);const e=EDG[k]&&EDG[k].get(key);if(e&&e.t==='window')return e.st;
   {const [a,b,d]=parseKey(key);if(isGlacisEdge(k,a,b,d))return ARM[0]&&ARM[0].has(key)?null:'glacis';}return null;}
 // 以前の「窓の形」設定（外壁に自動で並ぶ窓）を、置かれた窓に置き換える

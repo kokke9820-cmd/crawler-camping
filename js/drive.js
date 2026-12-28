@@ -29,14 +29,22 @@ const MVFAST=2.6,MVFAST2=1.3,mvFast=G=>G.D?MVFAST2:MVFAST;
 const mvTop=(x,c)=>x/Math.sqrt(1+(x/c)**2);
 // 車体の形（作者が選択 2026-12-25「3にします」：細かい形は風、全体の体つきは安定）。形を測るのは js/shape.js。測る前は、幅と階数からの見当を使う
 let mvShape=()=>null;
-// 安定で決まる速さの上限(km/h)＝MVST[足回り]×(.33+.64×足回りの幅の半分÷正面から見た形のまん中の高さ)。近づくほど伸びにくい。二輪・トライクは下の mvTall で決める
-const MVST={tire:180,tri:125,track:125,leg:120,biped:180,bipedT:180,lroll:180,lwalk:120};
+// 二足の、ふらつきによる頭打ち。c に近づくほど伸びにくい
 const mvStab=(v,c)=>v/Math.pow(1+Math.pow(v/c,4),.25);
 // 二輪・トライクは、背が高いほどバランスが悪くなって遅い（作者の指示 2026-12-25「高さ次第でバランスの悪化を見て速度を落とす」）。返すのは速さの倍率
 // 形のまん中の高さ1.3m・重心の高さ0.95mまでは影響なし（見本の二輪は全部この中）。トライクは車輪の幅が広いほど高くまでよい
-const mvTall=(k,sh)=>{if(k!=='two'&&k!=='three')return 1;const q=k==='three'?Math.sqrt(Math.max(1,mobHalf()/.5)):1,b=Math.max(sh?sh.y/1.3:0,smallCG()/.95)/q;return b<=1?1:1/(1+1.2*(b-1));};
+const mvTall=(k,sh)=>{if(k!=='two'&&k!=='three')return 1;const q=k==='three'?Math.sqrt(Math.max(1,mobHalf()/.5)):1,b=Math.max(sh?sh.y/1.3:0,smallCG()/.95)/q;return b<=1?1:1/(1+1.8*(b-1));};
 // 最高の速さは風の抵抗 D で決める（二輪は作者の了承、全部の車両は作者の指示 2026-12-23）。二輪・トライクの D は決まった値、ほかは 風を受ける広さ（幅×高さ m2。脚の長さは細いので数えない）×MVAIR。sc＝足回りが耐えられる速さ（近づくほど伸びにくい。0＝なし）。力＝速さ×進みにくさ＋D×速さの3乗÷重さ、を解く。
 const MVAIR=.35e-5;
+/* ---- 速さを決める3つの重み（作者の指示 2026-12-28「重心のバランスとエンジンの馬力、空力の重みを強く。操縦席の見通しの設定は消す」） ----
+   ・馬力：装置ごとの、ふつうの馬力（1tあたり。ref）を1とし、それより強いほど余計に速く、弱いほど余計に遅い。登れる坂の限界には掛けない
+   ・空力：風の抵抗そのものを強くし、正面の傾き（受けやすさ c）の違いも余計に効かせる
+   ・重心：本当の重さから求めた重心の高さと足回りの幅の比（r。装置ごとのふつうを1とする）で、速さそのものを増減する。左右・前後の偏りでも遅くなる
+   前は「ふらつきで頭打ち」の形だったので、頭打ちの車両は馬力を足しても軽くしても速くならなかった。3つを掛け算にして、どれも必ず効くようにした
+   （二足だけは、平らな所で四輪より遅く、でこぼこ・泥・坂で速い性格を残すため、頭打ちのまま。頭打ちの高さが馬力と重心で動く） */
+const MVK={ref:{tire:24,tri:14,track:13,leg:14,biped:35,bipedT:35,lroll:24,lwalk:14,two:130,three:62},hi:.4,lo:.25,top:1.35,sc:[.3,.3,.2,.2,.2],pw:{tire:1.4,lroll:1.4,tri:1.15,track:1.15,leg:1.2,lwalk:1.2,biped:1.2,bipedT:1.2},air:3.2,air2:1.15,form:1.6,
+  r:{tire:.72,tri:.65,track:.65,leg:1,lroll:1,lwalk:1,biped:.14,bipedT:.14},be:.6,bcap:92,fu:.82,dz:.06,dx:{leg:.4,lroll:.4,lwalk:.4,biped:.55,bipedT:.55,two:.55,three:.8},off:[1.6,.7]};
+const mvPw=(k,h)=>{const x=h/(MVK.ref[k]||20);return clamp(Math.pow(x,x>1?MVK.hi:MVK.lo),.7,MVK.top);};
 const mvAir=(P,x,k)=>{let v=Math.min(P/x,Math.cbrt(P/k));for(let i=0;i<7;i++)v-=(x*v+k*v*v*v-P)/(x+3*k*v*v);return v;};
 const MVMAN=.08; // またがって乗る人1人の重さ(t)
 const mvMen=()=>cyKind()&&cyOpen()?Math.min(crew.length,cySeats().length)*MVMAN:0;
@@ -77,23 +85,23 @@ function mvState(load){if(load==null)load=invWeight()+mvJobWt();const hp=engineP
   const k=mvKind(),G=MVG[k]||MVG.track,q=STATS.gear||mvGear(),w=W0+load;let low=1,up=1;
   if(hp>0){low=up=0;for(const e of engList()){const d=ENGINES[e.t];if(!engFueled(e)||!d.hp)continue;low+=(d.low||1)*d.hp/hp;up+=(d.up||1)*d.hp/hp;}}
   const hpt=mvHpt(hp/w),pr=w/q.area,cap=k==='two'||k==='three'?q.cap:Math.min(q.cap,W0*(1+MVLOAD)),over=w/cap,om=over<=1?1:Math.max(BUILDMODE?0:.15,1-(over-1)*2),step=Math.max(.1,mobStepCap());
-  const F=mvFast(G),M={key,st:STATS,k,G,w,W0,load,hp,hpt,pr,over,om,low,up,step,crawl:hp<=0,sh,
+  const F=mvFast(G),cg=mvCG(),pw=mvPw(k,hpt),frm=sh?Math.pow(sh.c/SHPC0,MVK.form):1,M={cg,pw,key,st:STATS,k,G,w,W0,load,hp,hpt,pr,over,om,low,up,step,crawl:hp<=0,sh,
     // 風：二輪・トライクは、またがる人の分(0.5㎡)を足した広さで決まった値を増減する
-    D:G.D?G.D*(sh?clamp((sh.S+.5)/(k==='two'?.85:1.3),.6,2.5):1):MVAIR*(sh?sh.S:W*(Math.max(1,STATS.floors||0)*LH+Math.min(FY,1.5))),
-    cap2:MVST[k]?MVST[k]*(.33+.64*(sh?mobHalf()/Math.max(.5,sh.y):.75)):0,tall:mvTall(k,sh)};
+    D:G.D?G.D*MVK.air2*(sh?clamp((sh.S*frm+.5)/(k==='two'?.85:1.3),.6,2.5):1):MVAIR*MVK.air*(sh?sh.S*frm:W*(Math.max(1,STATS.floors||0)*LH+Math.min(FY,1.5))),
+    bal:mvBalV(k,cg),cap2:k==='biped'||k==='bipedT'?MVK.bcap*mvBalV(k,cg)*Math.pow(pw,.6):0,off:mvOff(k,cg),tall:mvTall(k,sh)};
   M.R=(c,m)=>G.R[c]/100*(m||1)*(c>=3?clamp(Math.sqrt(pr/10),.7,2):1);
   // 登れる坂(°)：装置と地面の限界と、馬力で時速1kmを保てる坂の低い方。燃料切れのときは、のろのろと登れる（動けなくならないように）
   M.pow=(c,m)=>{if(M.crawl)return 90;const x=(.274*F*hpt*low*G.eff-M.R(c,m))/G.sp;return x>=1?90:x<=0?0:Math.asin(x)*180/Math.PI;};
   // 脚は、重心の高さ・車体の長さ・荷の偏りで減る分も入れて出す（画面の数字と、本当に登れる坂をそろえる）
   M.climb=(c,m)=>Math.min(G.cs[c]*TN.drvC*(mvLeg4(k)?M.bal==null?M.bal=mvBal(k):M.bal:1),M.pow(c,m));
-  M.P=u=>.274*F*hpt*(1+(low-1)*Math.min(1,u/10))*G.eff;
+  M.P=u=>.274*F*(MVK.pw[k]||1)*pw*hpt*(1+(low-1)*Math.min(1,u/10))*G.eff;
   M.bump=h=>h<=0?1:1-G.bl*Math.pow(Math.min(1,h/step),.8);
   // o＝画面で「風で」「背の高さで」遅くなる分を出すときだけ使う（1＝風の抵抗が半分で安定なし、2＝安定なし）
   M.v=(c,d,h,m,o)=>{if(!engList().length)return 0;if(M.crawl)return 3*om;d=d||0;const up_=Math.max(0,d),P=M.P(up_),r=M.R(c,m),x=Math.max(r*.7,r+G.sp*Math.sin(d*Math.PI/180));
-    let v=mvAir(P,x,(o===1?.5:1)*M.D/w);if(G.sc[c])v=mvTop(v,G.sc[c]*(d<0?1.1:1));if(!o)v=(M.cap2?mvStab(v,M.cap2):v)*M.tall*(G.sk||1);
+    let v=mvAir(P,x,(o===1?.5:1)*M.D/w);if(G.sc[c])v=mvTop(v,G.sc[c]*Math.pow(pw,MVK.sc[c])*(d<0?1.1:1));if(!o)v=(M.cap2?mvStab(v,M.cap2):v*M.bal)*M.tall*M.off;v*=G.sk||1;
     return Math.max(om>0?1:0,v*(1-G.slip*Math.min(1,up_/G.cs[c])**2)*M.bump(h||0)*om);};
   // 加速と止まる強さ（km/h毎秒）。重い車両ほど、力があってもゆっくり
-  M.pull=(v,top)=>clamp(3.4*Math.sqrt(hpt*low)*Math.pow(up,.4),6,55)*(G.D?1.1:1.45/G.T/(1+w/500))*(1.05-Math.pow(clamp(v/Math.max(1,top),0,1),1.5));
+  M.pull=(v,top)=>clamp(3.4*Math.pow(pw,.6)*Math.sqrt(hpt*low)*Math.pow(up,.4),6,55)*(G.D?1.1:1.45/G.T/(1+w/500))*(1.05-Math.pow(clamp(v/Math.max(1,top),0,1),1.5));
   M.brk=G.D?80:62/(1+w/140);
   {const top=M.v(1);let t=0,v=0;while(top>1&&v<top*.95&&t<60){v+=M.pull(v,top)*.05;t+=.05;}M.acc=Math.max(.1,t);M.stop=Math.max(.1,top/M.brk);} // 最高の速さの95%までの秒
   // 曲がる速さ(rad/秒)。v＝今の時速、e＝端まで引いた分(0〜1)、c＝地面。車体が長いほど小回りが利かない（作者の指示 2026-12-25）
@@ -105,13 +113,13 @@ function mvState(load){if(load==null)load=invWeight()+mvJobWt();const hp=engineP
     let r=1/Math.pow(Math.pow(w,-4)+Math.pow(g,-4),.25);if(G.rm)r=Math.min(r,v*MVW/M.rmin(e));return r;};
   // 時速 v で走るときに使う馬力の割合（0〜1）：地面・坂・凹凸の抵抗×速さ＋風。燃料はこの割合で決まる（作者が了承 2026-12-25）
   M.use=(c,d,h,m,v)=>{if(M.crawl)return 0;const x=M.R(c,m)*(1+.6*G.bl*Math.min(1,(h||0)/step))+G.sp*Math.sin((d||0)*Math.PI/180);return clamp((Math.max(0,x)*v+M.D/w*v*v*v)/M.P(Math.max(0,d||0)),0,1);};
-  M.F=F;
+  M.F=F*pw*MVK.fu; // fu＝前の版と、同じ距離でだいたい同じ燃料になるように合わせる割合
+  
   // 1km走るときの燃料の合計(L)。画面と点検用
   M.perKm=(c,v,d,h)=>{v=v||M.v(c,d,h);const f=M.use(c,d,h,1,v);return v>0?engList().reduce((a,e)=>a+(engFueled(e)&&ENGINES[e.t].fuel!=='rad'?engBurn(ENGINES[e.t],f):0),0)*1000*F/v:0;};
   return MVC=M;}
-const mvVis=()=>.5+.5*(VIS.v||0);
 // 速さの目安(km/h)：固い平らな地面。傷みの分は vehicle-late.js の包みが掛ける
-_cbVehSpeed=function(extra){return mvState(extra||0).v(1)*mvVis();};
+_cbVehSpeed=function(extra){return mvState(extra||0).v(1);};
 // 走った分の燃料を減らす。m＝進んだ長さ（世界のm）、sp＝今の速さ（世界の秒速）、grade＝進む向きの坂(°)
 mvBurn=function(m,sp,d,rough,surf){const v=Math.abs(sp)/MVW;if(!(m>0)||v<.05)return;const M=mvState(),s=mvSurf(surf);burnFuel(M.use(s.c,d,rough,s.k,v),m/1000/v*M.F,0);};
 // 曲がり方の数字（仮）：w＝基本の速さ e＝端まで引いたときに足す割合 g＝踏ん張り s＝地面ごとの踏ん張り v・q＝端まで引いたときに落とす先の時速（v＋出せる速さ×q）
@@ -119,7 +127,7 @@ const MVTN={w:1.08,e:.75,g:1.1,s:[1,.95,.85,.72,.6],v:34,q:.08};
 // 運転の1コマ（game.js の driveStep から呼ぶ）：出せる速さ(m/s)・加速・減速・曲がる速さ
 const MVW=3*DRIVE_TEST/3.6; // 画面の時速 → 世界の秒速
 function mvDrive(t,grade,rough,surf){const M=mvState(),s=mvSurf(surf),dir=Math.sign(VEH.v||t),d=Math.atan(grade*dir)*180/Math.PI;
-  const base=vehSpeed(M.load)*(0.7+0.25*Math.min(1.4,jobE('driver'))),f=M.v(1);const k=f>0?base/f:0; // 視界・傷み・運転の腕前をまとめた倍率
+  const base=vehSpeed(M.load)*(0.7+0.25*Math.min(1.4,jobE('driver'))),f=M.v(1);const k=f>0?base/f:0; // 傷み・運転の腕前をまとめた倍率
   const vmax=M.v(s.c,d,rough,s.k)*k*MVW,top=Math.max(.5,f*k*MVW);const V=Math.abs(VEH.v)/MVW,ov=V-vmax/MVW,acc=M.pull(V,vmax/MVW)*MVW,dec=(t*VEH.v>0&&ov>0?Math.min(M.brk,8+ov*1.2):M.brk)*MVW; // 進む間に小さな坂やでこぼこで上限が下がったときは、惰性でゆっくり遅くなる
   VEH._mv={top:base,d,rough,c:s.c,v:vmax/MVW,climb:M.climb(s.c,s.k),step:M.step};
   return{vmax,acc,dec,piv:M.G.pv>0,yaw:e=>M.yaw(V,e,s.c),turn:M.yaw(Math.max(V,8),1,s.c)};}
@@ -197,17 +205,39 @@ function mvWarns(){const r=[],M=mvState();if(motPow()<.995)r.push(`電気が足�
   else if(M.over>1)r.push(`足回りに重さがかかりすぎて遅くなっています（支えられるのは${Math.round(M.w/M.over)}t）`);
   if(M.climb(1)<15)r.push(`馬力が足りません（固い地面で登れる坂は約${Math.round(M.climb(1))}°まで）。エンジンを足すか、軽くしましょう`);return r;}
 // 形で遅くなる分（固い平らな地面・今の荷）と、どこを直せば速くなるか
-function mvShapeRows(M,vis){const s=M.sh;if(!s||M.crawl)return'';const a=M.v(1,0,0,1,1),b=M.v(1,0,0,1,2),c=M.v(1),n=x=>x*vis<.5?'影響なし':'−'+Math.round(x*vis)+' km/h',row=(p,q)=>`<div class="row"><span>${p}</span><b>${q}</b></div>`,T=[];
-  if(s.c>.85&&(a-b)*vis>=3)T.push('正面が平らです。鼻先や前の壁を傾けると、風を逃がせます');if(s.up>.12)T.push(`風の${Math.round(s.up*100)}%は、屋根より上の物が受けています`);if(s.side>.12)T.push(`風の${Math.round(s.side*100)}%は、横に張り出した物が受けています`);
-  if(M.tall<1)T.push('重心が高く、バランスが悪くなっています。上の物を減らすか、低く積むと速くなります');else if((b-c)*vis>=12)T.push('幅のわりに背が高く、ふらつきます。上の物を減らすか、足回りの幅を広げると速くなります');
-  return row('風で遅くなる分',n(a-b))+row('背の高さで遅くなる分',n(b-c))+row('正面の広さ',`${s.A<10?s.A.toFixed(1):Math.round(s.A)} ㎡`)+row('風の受けやすさ',Math.round(s.c*100)+'%')+[...T,'「風で」は、風の抵抗が半分の形と比べた差です'].map(t=>`<div style="color:var(--dim);font-size:12px;margin:2px 0">・${t}</div>`).join('');}
-function mvSide(){const M=mvState(),f=STATS.cargo?STATS.cargo.fullWt:0,F=M.load,N=mvState(f),vis=mvVis(),kmh=v=>Math.round(v*vis*10)/10,row=(a,b)=>`<div class="row"><span>${a}</span><b>${b}</b></div>`,g=STATS.gear;MVC=null;
+function mvShapeRows(M){const s=M.sh;if(!s||M.crawl)return'';const a=M.v(1,0,0,1,1),b=M.v(1,0,0,1,2),c=M.v(1),n=x=>x<.5?'影響なし':'−'+Math.round(x)+' km/h',row=(p,q)=>`<div class="row"><span>${p}</span><b>${q}</b></div>`,T=[],g=M.cg;
+  if(s.c>.85&&a-b>=3)T.push('正面が平らです。鼻先や前の壁を傾けると、風を逃がせます');if(s.up>.12)T.push(`風の${Math.round(s.up*100)}%は、屋根より上の物が受けています`);if(s.side>.12)T.push(`風の${Math.round(s.side*100)}%は、横に張り出した物が受けています`);
+  if(M.off<.985)T.push(g.z-MVK.dz[0]>(g.x-MVK.dz[1])*.4?'重さが左右に偏っています。反対側へ物を移すと速くなります':'重さが前後に偏っています。まん中へ物を移すと速くなります');
+  if(M.tall<1)T.push('重心が高く、バランスが悪くなっています。上の物を減らすか、低く積むと速くなります');else if(M.bal<.92)T.push('足回りの幅のわりに重心が高く、ふらつきます。重い物を低く置くか、足回りの幅を広げると速くなります');
+  return row('馬力の強さ（同じ装置のふつうを100%）',Math.round(M.hpt/(MVK.ref[M.k]||20)*100)+'%')+row('風で遅くなる分',n(a-b))+row('重心の良し悪しで',Math.abs(c-b)<.5?'影響なし':(c>b?'＋':'−')+Math.round(Math.abs(c-b))+' km/h')+row('重心の高さ',g.h.toFixed(1)+' m')+row('正面の広さ',`${s.A<10?s.A.toFixed(1):Math.round(s.A)} ㎡`)+row('風の受けやすさ',Math.round(s.c*100)+'%')+[...T,'「風で」は、風の抵抗が半分の形と比べた差です'].map(t=>`<div style="color:var(--dim);font-size:12px;margin:2px 0">・${t}</div>`).join('');}
+function mvSide(){const M=mvState(),f=STATS.cargo?STATS.cargo.fullWt:0,F=M.load,N=mvState(f),kmh=v=>Math.round(v*10)/10,row=(a,b)=>`<div class="row"><span>${a}</span><b>${b}</b></div>`,g=STATS.gear;MVC=null;
   const td='style="text-align:right;padding:3px 4px"';
   return row('移動装置',M.G.n)+row('総重量（積んだ荷）',`${M.w<10?M.w.toFixed(1):Math.round(M.w)} t（${Math.round(F*10)/10} t）`)+row('うち足回り',g.wt.toFixed(1)+' t')+(STATS.men?row('うち乗る人',STATS.men.toFixed(2)+' t'):'')
     +row('支えられる重さのうち',`${Math.round(M.over*100)}% 使用`)+`<div class="bar"><i style="width:${Math.min(100,M.over*100)}%;background:${M.over>1?'#e05a4a':M.over>.85?'#f0a24a':'#6ac07a'}"></i></div>`
     +row('地面にかかる重さ',M.pr.toFixed(1)+' t/㎡')+row('越えられる凹凸',M.step.toFixed(1)+' mまで')
-    +mvShapeRows(M,vis)+row('最高の速さの95%まで',M.acc.toFixed(1)+' 秒')+row('止まるまで',M.stop.toFixed(1)+' 秒')+(M.G.pv?row('その場で1回転',Math.round(6.283/Math.max(.01,M.yaw(0,1,1)))+' 秒'):row('その場で転回','できない')+row('いちばん小さく回れる半径',Math.round(M.rmin(1))+' m'))
+    +mvShapeRows(M)+row('最高の速さの95%まで',M.acc.toFixed(1)+' 秒')+row('止まるまで',M.stop.toFixed(1)+' 秒')+(M.G.pv?row('その場で1回転',Math.round(6.283/Math.max(.01,M.yaw(0,1,1)))+' 秒'):row('その場で転回','できない')+row('いちばん小さく回れる半径',Math.round(M.rmin(1))+' m'))
     +`<table style="width:100%;font-size:13px;margin-top:6px;border-collapse:collapse"><tr style="color:var(--dim)"><td>地面</td><td ${td}>今の荷</td><td ${td}>満載</td><td ${td}>坂</td></tr>${MVSF.map((n,c)=>`<tr><td>${n}</td><td ${td}>${kmh(M.v(c))}</td><td ${td}>${kmh(N.v(c))}</td><td ${td}>${Math.round(M.climb(c))}°</td></tr>`).join('')}</table><div style="color:var(--dim);font-size:12px;margin-top:4px">速さはkm/h、坂は登れる限界。満載は荷${f}t</div>`;}
+/* ---- 重心：高さ(m)と、足回りのまん中からの偏り ---- */
+// 高さは、足回り・エンジン・車体の大きさ・部屋・載せた物・装甲・外壁の重さから。どれも車両の総重量に入れている重さと同じ割合で数える
+let MVCG=null;
+function mvCG(){if(MVCG&&MVCG.st===STATS&&MVCG.y0===FY)return MVCG;let h=1,x=0,z=0;try{
+  const cl=effClear();if(ltFrame())h=smallCG();else{let w=0,m=0;const add=(t,y)=>{w+=t;m+=t*y;},g=STATS.gear;
+    if(g)add(g.wt,legMode()?cl*.8:tireMode()?Math.max(.2,...tirePts().map(q=>q.R)):TK.top*.5);for(const e of engList())add(ENGINES[e.t].wt,cl);
+    let n=L*W*.5,q=n*(cl+FY)/2;for(let k=0;k<MAXLV;k++)for(const v of LV[k])if(v){const u=v===1?1:.3;n+=u;q+=u*(lvY(k)+(v===1?1:0));}add(STATS.wSz||0,q/n);
+    for(const o of items)add(ITEMS[o.t].wt*WTK.item*cargoN(o)*wszOf(o)**2,lvY(o.lv)+(o.oy||0)+.5);
+    ARM.forEach((M,k)=>M.forEach(v=>{const a=ARMSTYLES[v.st];if(a)add(a.wt*armMul(v)*WTK.arm,lvY(k)+1);}));
+    SKIN.forEach((M,k)=>M.forEach(v=>add((wsMass(v.ws)+wsArmMass(v.wa))*WTK.arm,lvY(k)+1)));
+    for(let k=0;k<MAXLV;k++)for(let i=0;i<L*W;i++)if(AFD[k][i]&&LV[k][i])add(.6*([.6,1,1.8][AFR[k][i]]||1)*WTK.arm,lvY(k));
+    if(Array.isArray(CFG.bs))for(const s of CFG.bs)if(isWpnS(s))add(ITEMS[EDGET[s.e].w].wt*(s.sz||1)**2*WTK.item,(s.P||[0,FY])[1]);
+    h=w>0?m/w:1;}
+  // 偏り（0＝まん中、1＝足回りの端）。前後は、足回りの着いている所のまん中から数える（トライクや、前後にずらした足回りのため）
+  const P=mobFeet();if(P.length){const X=P.map(p=>p[0]),a=Math.min(...X),b=Math.max(...X);x=bipT()?(STATS.cx||0)/(L/2):((STATS.cx||0)-(a+b)/2)/Math.max(L*.35,(b-a)/2);}z=(STATS.cz||0)/Math.max(.5,mobHalf());
+  }catch(e){console.warn('重心を測れません',e);}
+  return MVCG={st:STATS,y0:FY,h:Math.max(.2,h),x:Math.abs(x),z:Math.abs(z)};}
+// 偏りで遅くなる倍率。少しの偏りは影響なし
+const mvOff=(k,q)=>1/(1+MVK.off[0]*Math.max(0,q.z-MVK.dz)+MVK.off[1]*Math.max(0,q.x-(MVK.dx[k]||.25)));
+// 重心の高さと足回りの幅による倍率。ふつうより良いときは1.12倍まで
+const mvBalV=(k,q)=>{const a=MVK.r[k];if(!a)return 1;const b=clamp(Math.pow(mobHalf()/Math.max(.2,q.h*1.33)/a,MVK.be),.45,3);return b<=1?b:1+.12*(1-Math.exp(-(b-1)/.12));};
 /* ---- 車体の高さと傾きを地面に合わせる（作者の指示 2026-12-25「先に車両の加速時の描写の問題を」） ----
    ・前は速さに関係なく決まった早さで追いついていたので、速く走ると車体が地面から数m浮いたり、もぐったりして見えた
    ・速いほど早く追いつかせ、ずれは足回りのばねが届く分（bodyTrav）までに収める。遅いときのやわらかい動きは前と同じ
