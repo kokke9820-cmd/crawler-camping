@@ -8,7 +8,7 @@
    ・弾は、荒野の基地の武器の台と同じやり方（js/base-wall.js の fwWith）で、車両の撃つ仕組みを使う
    ・護送は1台・1つの行き先まで。JOBST.esc＝{to 行き先, pay 払ったお金} に入り、保存される */
 const GWT={L:null,S:[],E:null,T:[],tr:null,near:1700,see:150,hold:75,lod:60,t:0};
-const GWG=[/* 武器：[名札, 撃つ物（vehicle-late.js の WSTAT）, 付け根の横, 銃口までの長さ, 上下] */['R','w_twin',2.1,3.9,6.65],['L','gatling',-2.1,2.8,6.6]];
+const GWG=[/* 武器：[名札, 撃つ物（vehicle-late.js の WSTAT）, 付け根の横, 銃口までの長さ, 上下] */['R','w_twin',2.1,3.9,6.65+GDJ.up],['L','gatling',-2.1,2.8,6.6+GDJ.up]];
 const gwMk=(P,d,dir,v,k)=>({P,D:gwLen(P),d,dir,v0:v,k,x:0,y:0,z:0,h:0,ph:Math.random(),amp:0,ty:0,el:0,rc:0,v:0,st:GDJ.st,fy:[0,0],md:'walk',t:20+Math.random()*30,cd:[0,0]});
 function gwLen(P){const D=[0];for(let i=1;i<P.length;i++)D.push(D[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]));return D;}
 const gwOn=(G,d)=>{const D=G.D,P=G.P;let i=1;while(i<D.length-1&&D[i]<d)i++;const l=D[i]-D[i-1]||1,u=clamp((d-D[i-1])/l,0,1);return[P[i-1][0]+(P[i][0]-P[i-1][0])*u,P[i-1][1]+(P[i][1]-P[i-1][1])*u];};
@@ -27,9 +27,9 @@ function gwInit(){const H=BBL.c;if(!H)return GWT.L=[];const L=[],loop=[];for(let
 const gwFoe=(G,esc)=>{let b=null,m=GWT.see;for(const O of HU.L){if(O.dead||O.gone||O.dg>.3||O.K.gi||!O.K.atk||O.mz&&!esc)continue;if(esc&&O.md!=='hunt')continue;/* 護送は、襲ってくる物だけを撃つ */if(babIn(O.x,O.z,-20))continue;const d=Math.hypot(O.x-G.x,O.z-G.z)-O.hl;if(d<m){m=d;b=O;}}return b;};
 const GWVH={weaps:[],comps:[],front:1,hl:1,hw:1,wt:40,zones:{}},GWW={};
 // 地面に隠れず見えているか（見えないと、弾が手前の土に当たる）
-function gwClear(G,O){const y0=G.y+6.6,y1=O.y+(O.H+O.cl)/2;for(let i=1;i<10;i++){const u=i/10;if(groundH(G.x+(O.x-G.x)*u,G.z+(O.z-G.z)*u)>y0+(y1-y0)*u-.1)return false;}return true;}
+function gwClear(G,O){const y0=G.y+6.6+GDJ.up,y1=O.y+(O.H+O.cl)/2;for(let i=1;i<10;i++){const u=i/10;if(groundH(G.x+(O.x-G.x)*u,G.z+(O.z-G.z)*u)>y0+(y1-y0)*u-.1)return false;}return true;}
 function gwFire(G,O,dt){const TS={x:O.x,y:O.y,z:O.z,h:O.h},S={x:G.x,y:G.y,z:G.z,h:G.h},c=cbToW(TS,[0,(O.H+O.cl)/2,0]),dx=c[0]-G.x,dz=c[2]-G.z,dist=Math.hypot(dx,dz)||1,al=cbWrap(G.h-Math.atan2(dz,dx))/* 車体から見た左への角（銃の向きと同じ数え方） */;
-  G.ty+=clamp(cbWrap(-al-G.ty),-1.5*dt,1.5*dt);const el=clamp(Math.atan2(c[1]-G.y-6.6,dist),-.7,.5);G.el+=clamp(el-G.el,-1.2*dt,1.2*dt);if(Math.abs(cbWrap(-al-G.ty))>.1||Math.abs(el-G.el)>.1||!(G.see=gwClear(G,O)))return;
+  G.ty+=clamp(cbWrap(-al-G.ty),-1.5*dt,1.5*dt);const el=clamp(Math.atan2(c[1]-G.y-6.6-GDJ.up,dist),-.7,.5);G.el+=clamp(el-G.el,-1.2*dt,1.2*dt);if(Math.abs(cbWrap(-al-G.ty))>.1||Math.abs(el-G.el)>.1||!(G.see=gwClear(G,O)))return;
   GWG.forEach(([k,t,z,l,y],i)=>{const W0=WSTAT[t];if(dist>Math.min(W0.r,220)||(G.cd[i]-=dt)>0)return;const w=GWW[k]||(GWW[k]={key:'bw'+k,name:'警備の二脚車両の武器',st:W0,sk:1,base:[1,0,0],rotId:null,reach:l,arc:Math.PI,pos:[0,y,0],fw:1}),W_=cbW(w);G.cd[i]=1/W_.f*(.85+.3*Math.random());
     const a=-G.ty,p=rotVec([.15,0,z],a);w.pos=[p[0],y+Math.sin(G.el)*l,p[2]];if(i===0)G.rc=1;
     fwWith(O,()=>{const q=CB.shots;CB.shots=[];try{cbFireShot(w,W_,GWVH,S,a,O,TS,true,0,dist,false);GWT.S.push(...CB.shots);}finally{CB.shots=q;}});O.nr=1;/* 車両の攻撃ではないので、怒りの相手にしない */if(GWT.S.length>160)GWT.S.splice(0,GWT.S.length-160);});}
