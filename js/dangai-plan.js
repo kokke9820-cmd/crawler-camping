@@ -9,6 +9,7 @@ const dtPts=(a,w)=>{const o=[];for(let i=0;i<a.length;i+=w)o.push(a.slice(i,i+w)
 function dtInit(){const S=DTZ.S=[],C=DTZ.C=[];for(const k of['g','s','v'])for(const r of DTD[k]){const P=r.P||(r.P=dtPts(r.p,3));for(let i=0;i+1<P.length;i++)S.push([P[i][0],P[i][1],P[i+1][0]-P[i][0],P[i+1][1]-P[i][1],P[i][2],P[i+1][2]-P[i][2],r.w/2+(k==='v'?1:1.5),r]);
     if(/^(nl|wl|bl)$/.test(r.n)){let x=0,z=0,y=0;const n=P.length-1;for(let i=0;i<n;i++){x+=P[i][0]/n;z+=P[i][1]/n;y+=P[i][2]/n;}S.push([x,z,0,0,y,0,Math.hypot(P[0][0]-x,P[0][1]-z),r]);}}
   for(const k of['g','s']){const q=DTC[k].sq,P=DTD[k].find(r=>r.n==='ring').P;S.push([q[0],q[1],0,0,P.reduce((a,p)=>a+p[2],0)/P.length,0,q[2],null]);}
+  S.push([9388,14496,0,0,390.6,0,13,null]);/* 谷の都市の南東の角：内側が5mの段差で、曲がりそこねると転倒したので、平らな広場にする */
   for(const c of DTD.cn){const P=c.P||(c.P=dtPts(c.p,3));for(let i=0;i+1<P.length;i++){const s=[P[i][0],P[i][1],P[i+1][0]-P[i][0],P[i+1][1]-P[i][1],P[i][2],P[i+1][2]-P[i][2],11.5,null,1];S.push(s);}}
   const G=DTZ.G=new Map(),R=DTZ.R;DTZ.X0=DTZ.Z0=1e9;DTZ.X1=DTZ.Z1=-1e9;S.forEach((s,n)=>{const m=s[6]+R,x0=Math.min(s[0],s[0]+s[2])-m,x1=Math.max(s[0],s[0]+s[2])+m,z0=Math.min(s[1],s[1]+s[3])-m,z1=Math.max(s[1],s[1]+s[3])+m;DTZ.X0=Math.min(DTZ.X0,x0);DTZ.X1=Math.max(DTZ.X1,x1);DTZ.Z0=Math.min(DTZ.Z0,z0);DTZ.Z1=Math.max(DTZ.Z1,z1);
     for(let i=Math.floor(x0/40);i<=Math.floor(x1/40);i++)for(let j=Math.floor(z0/40);j<=Math.floor(z1/40);j++){const k=i*4096+j;let l=G.get(k);if(!l)G.set(k,l=[]);l.push(n);}});}
