@@ -9,7 +9,7 @@ const MVSF=['道','固い地面','岩場','砂・砂丘','泥'],MVSPD=[1.35,1,0.
 const MVG={
   tire:{n:'タイヤ',eff:.80,sc:[190,180,105,95,60],R:[2.5,4,12,14,35],T:.8,stop:.6,pv:0,rm:1,gp:1,tn:1.1,sp:.75,cs:[24,24,20,13,8],slip:.6,bl:.85},
   // 二輪・トライク（作者の指示 2026-12-23「二輪車で100kmを超えるように」。荷は少なく、砂と泥に弱い）
-  two:{n:'二輪',eff:.85,D:4e-6,sc:[0,0,95,85,48],R:[2.2,4,13,19,44],T:.6,stop:.55,pv:0,rm:1.1,gp:1,tn:1.25,sp:.75,cs:[26,25,19,11,6],slip:.6,bl:.9},
+  two:{n:'二輪',eff:.85,D:4e-6,sc:[0,0,95,85,48],R:[2.2,4,13,19,44],T:.6,stop:.55,pv:0,rm:1.1,gp:1,tn:1.6,sp:.75,cs:[26,25,19,11,6],slip:.6,bl:.9},
   three:{n:'トライク',eff:.82,D:5.6e-6,sc:[0,0,85,75,42],R:[2.4,4,12.5,16,39],T:.7,stop:.55,pv:0,rm:1.1,gp:.95,tn:1.15,sp:.75,cs:[25,24,20,12,7],slip:.6,bl:.88},
   track:{n:'履帯',eff:.70,sc:[115,105,78,84,62],R:[4.5,6,9,9,14],T:1,stop:.5,pv:1,gp:.9,tn:.95,sp:.6,cs:[32,32,30,24,18],slip:.4,bl:.7},
   tri:{n:'三角の履帯',eff:.65,sc:[108,100,78,82,62],R:[5,6.5,8,8,12],T:1,stop:.5,pv:.9,gp:.95,tn:1,sp:.6,cs:[32,32,31,26,20],slip:.4,bl:.6},
@@ -122,8 +122,8 @@ function mvState(load){if(load==null)load=invWeight()+mvJobWt();const hp=engineP
 _cbVehSpeed=function(extra){return mvState(extra||0).v(1);};
 // 走った分の燃料を減らす。m＝進んだ長さ（世界のm）、sp＝今の速さ（世界の秒速）、grade＝進む向きの坂(°)
 mvBurn=function(m,sp,d,rough,surf){const v=Math.abs(sp)/MVW;if(!(m>0)||v<.05)return;const M=mvState(),s=mvSurf(surf);burnFuel(M.use(s.c,d,rough,s.k,v),m/1000/v*M.F,0);};
-// 曲がり方の数字（仮）：w＝基本の速さ e＝端まで引いたときに足す割合 g＝踏ん張り s＝地面ごとの踏ん張り v・q＝端まで引いたときに落とす先の時速（v＋出せる速さ×q）
-const MVTN={w:1.08,e:.75,g:1.1,s:[1,.95,.85,.72,.6],v:34,q:.08};
+// 曲がり方の数字（仮）：w＝基本の速さ e＝端まで引いたときに足す割合 g＝踏ん張り s＝地面ごとの踏ん張り v・q＝端まで引いたときに落とす先の時速（v＋出せる速さ×q） a・p＝引いた分の効き始めと効き方（作者が了承 2026-12-28「引いた分だけ、なめらかに強く曲がり、減速もする」）
+const MVTN={w:1.08,e:.75,g:1.1,s:[1,.95,.85,.72,.6],v:24,q:.06,a:.2,p:1.3};
 // 運転の1コマ（game.js の driveStep から呼ぶ）：出せる速さ(m/s)・加速・減速・曲がる速さ
 const MVW=3*DRIVE_TEST/3.6; // 画面の時速 → 世界の秒速
 function mvDrive(t,grade,rough,surf){const M=mvState(),s=mvSurf(surf),dir=Math.sign(VEH.v||t),d=Math.atan(grade*dir)*180/Math.PI;
@@ -131,9 +131,9 @@ function mvDrive(t,grade,rough,surf){const M=mvState(),s=mvSurf(surf),dir=Math.s
   const vmax=M.v(s.c,d,rough,s.k)*k*MVW,top=Math.max(.5,f*k*MVW);const V=Math.abs(VEH.v)/MVW,ov=V-vmax/MVW,acc=M.pull(V,vmax/MVW)*MVW,dec=(t*VEH.v>0&&ov>0?Math.min(M.brk,8+ov*1.2):M.brk)*MVW; // 進む間に小さな坂やでこぼこで上限が下がったときは、惰性でゆっくり遅くなる
   VEH._mv={top:base,d,rough,c:s.c,v:vmax/MVW,climb:M.climb(s.c,s.k),step:M.step};
   return{vmax,acc,dec,piv:M.G.pv>0,yaw:e=>M.yaw(V,e,s.c),turn:M.yaw(Math.max(V,8),1,s.c)};}
-// ハンドルを端まで引いた分（0〜1）。指は端の2割から効く。キーと自動の操作は0か1しかないので、押し続けた長さで端まで切れる（ちょっと押すだけなら、ゆるく曲がる）
-function mvLock(dt,s){const x=clamp((Math.abs(s)-.78)/.2,0,1),t=x*x*(3-2*x),h=VEH.lk||0;VEH.sa=(VEH.sa||0)+(s*(.18+.26*h)-(VEH.sa||0))*Math.min(1,dt*9);/* 車輪の見た目の切れ角 */return VEH.lk=h+clamp(t-h,-dt*6,dt*(DPS!=null?7:2.4));}
-// 端まで切ったまま速く走るときは、自然に速さを落として回り込む（まっすぐに戻すとまた加速する）。遅いときは落とさない
+// ハンドルを深く引いた分（0〜1）。引いた量が2割を超えた所から、端まで少しずつ増える。キーと自動の操作は0か1しかないので、押し続けた長さで端まで切れる（ちょっと押すだけなら、ゆるく曲がる）
+function mvLock(dt,s){const t=Math.pow(clamp((Math.abs(s)-MVTN.a)/(.98-MVTN.a),0,1),MVTN.p),h=VEH.lk||0;VEH.sa=(VEH.sa||0)+(s*(.18+.26*h)-(VEH.sa||0))*Math.min(1,dt*9);/* 車輪の見た目の切れ角 */return VEH.lk=h+clamp(t-h,-dt*6,dt*(DPS!=null?7:2.4));}
+// 深く切ったまま速く走るときは、切った分だけ自然に速さを落として回り込む（まっすぐに戻すとまた加速する）。遅いときは落とさない
 const mvScrub=(vmax,e)=>{const lo=Math.min(vmax,MVTN.v*MVW+vmax*MVTN.q);return Math.max(vmax*.2,vmax+(lo-vmax)*e*TN.drvE);};
 const strAng=()=>DRIVE.on&&!(typeof CBREC!=='undefined'&&CBREC)?VEH.sa||0:0;
 // その場で向きを変えられる足回りか（履帯・脚。タイヤはできない）
