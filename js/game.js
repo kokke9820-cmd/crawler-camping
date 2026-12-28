@@ -2123,7 +2123,7 @@ let last=performance.now(),listT=0,lastMin=-1;
 function loop(now){
   const dt=Math.min(0.05,(now-last)/1000);last=now;
   const wasNight=isNight(),ad=timeScale?dt:0;ANIMT+=ad; // ad＝見た目の動きに使う時間（停止中は0）
-  gameMin+=dt*GAMESPEED();lifeTick(dt*GAMESPEED()/60);burnFuel(0,0,dt*GAMESPEED()/60);
+  if(!(typeof DPZ!=='undefined'&&DPZ.on&&!BUILDMODE)/* 大空洞にいる間は、旅の時間を止める（js/klazo-deep.js） */)gameMin+=dt*GAMESPEED();lifeTick(dt*GAMESPEED()/60);burnFuel(0,0,dt*GAMESPEED()/60);
   driveUpdate(dt);updateWorld(ad);updateCrew(ad);updateDoors(ad);keyTick(dt);
   camTick(dt);
   wxTick(ad);

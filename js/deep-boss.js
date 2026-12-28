@@ -92,7 +92,7 @@ function dpBoss(O,dt){O.dg=O.st==='sleep'||O.st==='pass'?1:0;
   if(O.spd>5&&dpLvl(O)===2&&Math.random()<dt*(O.nst?1:.45))dpRock(O.c[0]+cbRnd(-6,6),O.c[2]+cbRnd(-6,6),cbRnd(.35,.8));}
  dpSync(O);dpFrame(O);dpFeet(O,dt);}
 function dpHurt(O,d,part,p){if(O.dead||O.dg)return;const h0=O.hp/DPB.hp;O.hp-=d;const h=O.hp/DPB.hp;DPZ.dealt=(DPZ.dealt||0)+d;if(part==='leg')O.lgd+=d;
- if(O.hp<=0){O.hp=0;O.dead=true;O.left=1e9;O.q=1;DPZ.won=true;dpDrop(O,'クラガリワタリを倒しました');cbFire(false);if(dpLvl(O)===0&&!O.back)O.vy=0;cbPanel();return;}
+ if(O.hp<=0){O.hp=0;O.dead=true;O.left=1e9;O.q=1;DPZ.won=true;dpNote('won');dpDrop(O,'クラガリワタリを倒しました');cbFire(false);if(dpLvl(O)===0&&!O.back)O.vy=0;cbPanel();return;}
  const ns=h>2/3?0:h>1/3?1:2;if(ns>O.nst){O.nst=ns;if(ns===2&&!/fall|down|flip/.test(O.st)){dpDrop(O,'クラガリワタリが床へ落ちました。腹が狙えます');return;}toast('クラガリワタリの動きが速くなりました。柱と壁を渡って突いてきます');}
  if(O.lgd>DPB.leg&&!/fall|down|flip/.test(O.st))dpDrop(O,'脚が傷み、クラガリワタリが落ちました。腹が狙えます');}
 {const h=huStep;huStep=function(O,dt){return O.K.deep?(DPZ.on&&dt>0?dpBoss(O,dt):0):h(O,dt);};const o=huOne;huOne=function(O,WM){return O.K.deep?dpFoeDraw(O,WM):o(O,WM);};

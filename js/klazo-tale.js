@@ -1,7 +1,7 @@
 'use strict';
 /* ==== クラーゾの章：4人の会話と頼みごと4つ（作者の決定 2026-12-28。決まりは 決まり/旅と仕事と乗組員と音.md の「クラーゾの章」） ====
    ・出る所は、街の「依頼」の画面の「街の話」。新しい画面は作らない
-   ・進み具合は JOBST.klz：s 場面（0 話を聞く・1 頼みごと・2 空洞の知らせ・3 集会・4 ハルシャへ・5 装備の支度）、t 聞いた話、d 終えた頼みごと、g 渡した量
+   ・進み具合は JOBST.klz：s 場面（0 話を聞く・1 頼みごと・2 空洞の知らせ・3 集会・4 ハルシャへ・5 装備の支度。6〜8 は js/klazo-deep.js）、t 聞いた話、d 終えた頼みごと、g 渡した量
    ・頼みごとは、ふつうの依頼と同じ JOBST.active に入れる（印は kz）。量と報酬は js/price.js の klazo
    ・せりふは KZT。人の名前と役目は KZP
    econ.js・drive.js・mine.js のあとに読む */
@@ -65,7 +65,7 @@ const KZT={
  daru:[['','船の解体場のわき。火花の向こうから、大きな体の若い男が手をふる。'],
   ['daru','「あんたがクラーゾの調査役か！ 待ってたぞ。大深度用の車両の装備と、スーツだ。調査の間は、ただで貸す」'],
   ['daru','「なぜただかって？ 使わない技術は、ただの鉄くずだ。壊れた所だけ、必ず教えてくれ！」'],
-  ['daru','「……白状すると、そんなに深い所で試したことは、まだない。だから今、もう一度全部ばらして組み直してる。仕上がったら、すぐ知らせる」']]};
+  ['daru','「……白状すると、そんなに深い所で試したことは、まだない。だからゆうべ、もう一度全部ばらして組み直した。さあ、持っていってくれ」']]};
 const KZTT={grem:'鉱山の事務所',nadi:'坑夫長屋の集会所',tiri:'駐在所',tiri2:'駐在官の頼み',find:'空洞の知らせ',meet:'広場の集会',daru:'大深度の装備'};
 function kzS(){const k=JOBST.klz=JOBST.klz||{s:0};k.t=k.t||{};k.d=k.d||{};k.g=k.g||{};return k;}
 const KZH='クラーゾ',kzJob=id=>JOBST.active.find(j=>j.kz===id),kzLeft=id=>Math.max(0,Math.round((PX.klazo.job[id].a-(kzS().g[id]||0))*100)/100);
@@ -73,7 +73,7 @@ const KZH='クラーゾ',kzJob=id=>JOBST.active.find(j=>j.kz===id),kzLeft=id=>Ma
 const kzImg=(p,w)=>`<img src="img/klazo/${p}.webp" alt="${KZP[p].n}" style="width:${w}px;height:${w}px;flex:none;border-radius:10px;border:1px solid rgba(240,162,74,.45);object-fit:cover;background:#4a4743">`;
 /* ---- 話の画面 ---- */
 function kzTalk(k,next,btn){const body=document.getElementById('cyBody'),foot=document.getElementById('cyFoot'),w=innerWidth<600?56:84;let last='',h=`<div style="color:var(--ac);font-weight:700;margin-bottom:8px">📖 ${KZTT[k]||KZJ[k.slice(0,2)].b}</div>`;
- for(const[p,t0]of KZT[k]){const t=t0.replace('{pay}',PX.klazo.survey.toLocaleString()+'Cr');if(!p)h+=`<div style="color:var(--dim);line-height:1.8;margin:0 0 12px">${t}</div>`;else h+=`<div style="display:flex;gap:12px;align-items:flex-start;margin-bottom:12px">${p===last?`<div style="width:${w}px;flex:none"></div>`:kzImg(p,w)}<div style="flex:1;min-width:0;line-height:1.8">${p===last?'':`<div style="color:var(--ac);font-weight:700">${KZP[p].n}<span class="note">　${KZP[p].r}</span></div>`}${t}</div></div>`;last=p;}
+ for(const[p,t0,when]of KZT[k]){if(when&&!when())continue;const t=t0.replace('{pay}',PX.klazo.survey.toLocaleString()+'Cr');if(!p)h+=`<div style="color:var(--dim);line-height:1.8;margin:0 0 12px">${t}</div>`;else h+=`<div style="display:flex;gap:12px;align-items:flex-start;margin-bottom:12px">${p===last?`<div style="width:${w}px;flex:none"></div>`:kzImg(p,w)}<div style="flex:1;min-width:0;line-height:1.8">${p===last?'':`<div style="color:var(--ac);font-weight:700">${KZP[p].n}<span class="note">　${KZP[p].r}</span></div>`}${t}</div></div>`;last=p;}
  body.innerHTML=h;body.scrollTop=0;foot.innerHTML=`<button data-kzn="1">${btn||'続ける'}</button>`;foot.querySelector('[data-kzn]').onclick=()=>{next&&next();saveJobs();CITYUI.page='job';renderCity();};}
 /* ---- 頼みごと ---- */
 function kzOffer(id){const q=PX.klazo.job[id],o={kz:id,key:'kz:'+id,from:KZH,urg:false,days:0},l=kzLeft(id);
@@ -88,7 +88,7 @@ function kzWhy(id){const o=kzOffer(id);if(JOBST.tut===1)return'最初の配送�
 {const w0=ecWant;ecWant=function(city,k){return city===KZH&&kzS().s===1&&Object.entries(PX.klazo.job).some(([id,q])=>!q.to&&q.res===k&&!kzS().d[id])||w0.apply(this,arguments);};}
 /* ---- 噂：話を聞く前は、クラーゾと近い街で「白い手」の話が出る ---- */
 {const r0=rumorFor;rumorFor=function(city){const k=city.name+':'+Math.floor(dayNow());if(JOBST.rum[k]||kzS().s>0&&kzS().s<3)return r0.apply(this,arguments);const h=cityByName(KZH),d=h?Math.hypot(h.x-city.x,h.z-city.z):1e9,q=((Math.floor(dayNow())*37+city.name.length*11+(city.x|0))%10+10)%10;
- if(d<PX.klazo.near&&(city.name===KZH?q<6:q<3)){const L=kzS().s?['「クラーゾの下に、でかい空洞が見つかったそうだ。白い手の住みかだって、年寄りはふるえてるよ」']:['「クラーゾの鉱山じゃ、深く掘りすぎると白い手に掴まれるんだとさ」','「クラーゾの若いのは、白い手なんて作り話だと言ってる。年寄りは、その名を聞くだけで黙るがな」'];return JOBST.rum[k]={text:L[q%L.length]};}
+ if(d<PX.klazo.near&&(city.name===KZH?q<6:q<3)){const L=kzS().s>=8?['「クラーゾの白い手な、あれは迷信じゃなくて、先祖の警告だったんだとさ」','「クラーゾは、危ないと言われたら掘るのを止めるそうだ。買い手が何と言ってもな」']:kzS().s?['「クラーゾの下に、でかい空洞が見つかったそうだ。白い手の住みかだって、年寄りはふるえてるよ」']:['「クラーゾの鉱山じゃ、深く掘りすぎると白い手に掴まれるんだとさ」','「クラーゾの若いのは、白い手なんて作り話だと言ってる。年寄りは、その名を聞くだけで黙るがな」'];return JOBST.rum[k]={text:L[q%L.length]};}
  return r0.apply(this,arguments);};}
 /* ---- 「依頼」の画面に足す ---- */
 const kzRow=(p,t,b)=>`<div style="display:flex;gap:10px;align-items:center;margin-top:8px">${kzImg(p,56)}<div style="flex:1;min-width:0"><b>${KZP[p].n}</b><span class="note">　${KZP[p].r}</span><div class="note" style="color:var(--tx)">${t}</div></div>${b||''}</div>`;
