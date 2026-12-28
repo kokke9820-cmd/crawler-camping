@@ -93,6 +93,7 @@
  "seat.js → v0（paint-cat.js）",
  "signs.js → TC（vehicle-late.js）",
  "town-lots.js → PX（price.js）",
+ "valley.js → WLDH（wild.js）",
  "vehicle-base.js → C0（vehicle-late.js）",
  "vehicle-base.js → CBREC（vehicle-late.js）",
  "vehicle-base.js → CB（vehicle-late.js）",

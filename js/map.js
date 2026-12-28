@@ -76,7 +76,7 @@ function roadDist(x,z){const g=MAP.grid;if(!g)return 1e9;if(x===RDX&&z===RDZ&&g=
 // わだちの残る道（街道ではない、通りやすい所。崖を越えられる坂や大きな遺跡へ向かう。js/trail-data.js）からの距離
 let TRG=null,TRC=null,TRX=NaN,TRZ=NaN,TRB=1e9,TRS1=1;
 const TRL=[];
-function trailInit(){TRG=new Map();TRC=new Map();TRX=NaN;TRL.length=0;if(typeof TRAILS==='undefined')return;for(const P0 of TRAILS){const P=kfTrail(P0),L=[];for(let i=0;i+3<P.length;i+=2)L.push([P[i],P[i+1],P[i+2],P[i+3]]);TRL.push(L);for(const s of L)for(let gx=Math.floor(Math.min(s[0],s[2])/100);gx<=Math.floor(Math.max(s[0],s[2])/100);gx++)for(let gz=Math.floor(Math.min(s[1],s[3])/100);gz<=Math.floor(Math.max(s[1],s[3])/100);gz++){const k=gx*65536+gz;let l=TRG.get(k);if(!l)TRG.set(k,l=[]);l.push(s);}}}
+function trailInit(){TRG=new Map();TRC=new Map();TRX=NaN;TRL.length=0;if(typeof TRAILS==='undefined')return;for(const P0 of TRAILS){if(dgnTrail(P0))continue;const P=kfTrail(P0),L=[];for(let i=0;i+3<P.length;i+=2)L.push([P[i],P[i+1],P[i+2],P[i+3]]);TRL.push(L);for(const s of L)for(let gx=Math.floor(Math.min(s[0],s[2])/100);gx<=Math.floor(Math.max(s[0],s[2])/100);gx++)for(let gz=Math.floor(Math.min(s[1],s[3])/100);gz<=Math.floor(Math.max(s[1],s[3])/100);gz++){const k=gx*65536+gz;let l=TRG.get(k);if(!l)TRG.set(k,l=[]);l.push(s);}}}
 function trailDist(x,z){if(!TRG)trailInit();if(x===TRX&&z===TRZ)return TRB;const cx=Math.floor(x/100),cz=Math.floor(z/100),k=cx*65536+cz;let L=TRC.get(k);
   if(L===undefined){L=[];for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const l=TRG.get((cx+a)*65536+cz+b);if(l)for(const s of l)if(!L.includes(s))L.push(s);}if(!L.length)L=null;if(TRC.size>60000)TRC.clear();TRC.set(k,L);}
   let best=1e9;if(L)for(const s of L){const vx=s[2]-s[0],vz=s[3]-s[1],t=clamp(((x-s[0])*vx+(z-s[1])*vz)/(vx*vx+vz*vz||1),0,1),px=x-s[0]-vx*t,pz=z-s[1]-vz*t,d=Math.hypot(px,pz);if(d<best){best=d;TRS1=vx*pz-vz*px<0?-1:1;}}
@@ -264,7 +264,7 @@ function groundH(x,z){let h=rawH(x,z);
   if(MAP.mkg)h=rkPad(x,z,h); // 大きな残骸と埋もれた街の足元（ruins.js）
   if(HAM.L.length){h=hamPad(x,z,h);h=rntGround(x,z,h);} // 街道の集落の足元（js/hamlets.js）
   h=siteH(x,z,h);
-  if(HSH.c)h-=hshDrop(x,z);if(MAP.rg)h=roadGrade(x,z,h); /* 道の勾配 */if(GRN.c&&MAP.rg)h=garRiver(x,z,h); /* ガルナの川 */if(MAP.rg&&!(GNQ&&GNQ.busy)){h=rvGround(x,z,h);if(!TERDRAW&&RVST.BR.length){const y=rvDeck(x,z);if(y>h)h=y;}} /* 荒野の川と橋（js/river.js） */ // ハルシャのまわりの砂は壁のすそで低い
+  if(HSH.c)h-=hshDrop(x,z);if(MAP.rg)h=roadGrade(x,z,h); /* 道の勾配 */if(GRN.c&&MAP.rg)h=garRiver(x,z,h); /* ガルナの川 */if(MAP.rg&&!(GNQ&&GNQ.busy)){h=rvGround(x,z,h);h=dgnH(x,z,h);/* 西の谷の地域（js/valley.js） */if(!TERDRAW&&RVST.BR.length){const y=rvDeck(x,z);if(y>h)h=y;}} /* 荒野の川と橋（js/river.js） */ // ハルシャのまわりの砂は壁のすそで低い
   if(TAL.on&&!TERDRAW){const dk=talDeck(x,z);if(dk>h)h=dk;} // タリアリの橋の上
   if(KLZ.c&&!TERDRAW)h=klzDeck(x,z,h); // クラーゾの渡し橋と昇降床の上
   if(HSH.c&&typeof hsgDeck==='function')h=hsgDeck(x,z,h); // ハルシャの門の通路と昇降台（js/harsha-gate.js）
@@ -512,7 +512,7 @@ const NOS=[];function sitesAt(x,z){return MAP.sgrid.get(Math.floor(x/SGC)*4096+M
     const a=deg*Math.PI/180,p=[CRT.cx+Math.cos(a)*km*1000,CRT.cz+Math.sin(a)*km*1000];const s={kind:'ruin',sub:sub==='ceres'?'city':sub,lake:sub==='ceres',own:name.includes('ヴェガ')||name.includes('アルコ')||name.includes('輸送船'),name,x:p[0],z:p[1],r,h:rawH(p[0],p[1]),ang:R()*Math.PI*2,tier:2,q:0.5+R()*0.5,
       yields:sub!=='ship'?{elec:0.45,alloy:0.3,copper:0.25}:{elec:0.4,alloy:0.3,rare:0.18,rad:0.04}};s.amt=amt(2,5);put(s);MAP.ruins.push(s);if(s.own)(s.name.includes('ヴェガ')?vgaFrame:s.name.includes('アルコ')?arcFrame:trsFrame)(s);}
   // ほかの資源の場所・小さな残骸は、決まった表（js/place-data.js）から置く。前は地形を見てその場で決めていたので、地形を変えると全部の場所が動き、見つけた場所の記録とずれた（2026-12-22）
-  for(const [kind,res,sub,x,z,r,tier,q,amt_,name,ang,y] of SITE0){const s={kind,x,z,r,tier,q,amt:amt_,name:name.replace('（岩肌）','')/* 岩肌か地下かは、行くと札に出る（js/mine.js の OREKN） */};if(res)s.res=res;if(sub)s.sub=sub;if(ang!=null)s.ang=ang;if(y)s.yields={elec:0.65,alloy:0.35};if(stIsPump(s))s.name='廃井戸のポンプ';reg(s);}
+  for(let [kind,res,sub,x,z,r,tier,q,amt_,name,ang,y] of SITE0){[x,z]=dgnPush(x,z,r+50);const s={kind,x,z,r,tier,q,amt:amt_,name:name.replace('（岩肌）','')/* 岩肌か地下かは、行くと札に出る（js/mine.js の OREKN） */};if(res)s.res=res;if(sub)s.sub=sub;if(ang!=null)s.ang=ang;if(y)s.yields={elec:0.65,alloy:0.35};if(stIsPump(s))s.name='廃井戸のポンプ';reg(s);}
 })();
 // ---- 地形への影響（クレーターのくぼみと縁、盆地、低地、遺跡のならし） ----
 // 中の段と外の台地のクレーターは、浅くふちをなだらかにする（バイクやタイヤで上り下りできるように。作者の指示 2026-12-22）
@@ -992,7 +992,7 @@ const BMCOL=[[-450,[70,60,140]],[-200,[90,130,170]],[0,[110,170,120]],[250,[190,
 function bmCol(v){for(let i=1;i<BMCOL.length;i++){const [a,ca]=BMCOL[i-1],[b,cb]=BMCOL[i];if(v<=b){const t=clamp((v-a)/(b-a),0,1);return ca.map((c,k)=>c+(cb[k]-c)*t);}}return BMCOL[BMCOL.length-1][1];}
 // 高さを少しずつ調べる（重いので、開いたときに1回だけ。iPadでも止まらないよう小分けにする）
 function bmBuild(done){if(BIGMAP.H){done();return;}if(BIGMAP.busy)return;BIGMAP.busy=true;const G=BIGMAP.G,c=MAPS/G,H=new Float32Array(G*G),B=new Uint8Array(G*G);let j=0;
-  const step=()=>{const t0=performance.now();while(j<G&&performance.now()-t0<30){for(let i=0;i<G;i++){const x=(i+0.5)*c,z=(j+0.5)*c,r=crtR(x,z);H[j*G+i]=r<25600?rawH(x,z):1600;B[j*G+i]=r<25600?bmBlock(x,z):1;}j++;}
+  const step=()=>{const t0=performance.now();while(j<G&&performance.now()-t0<30){for(let i=0;i<G;i++){const x=(i+0.5)*c,z=(j+0.5)*c,r=crtR(x,z);H[j*G+i]=r<25600?dgnH(x,z,rawH(x,z)):1600;B[j*G+i]=r<25600?bmBlock(x,z):1;}j++;}
     const p=document.getElementById('bmMsg');if(p)p.textContent=`地図を作っています… ${Math.round(j/G*100)}%`;
     if(j<G)setTimeout(step,0);else{BIGMAP.H=H;BIGMAP.B=B;BIGMAP.busy=false;BIGMAP.img=null;done();}};step();}
 // 地面の絵（高さの色と陰・等高線・通れない所）を作っておく

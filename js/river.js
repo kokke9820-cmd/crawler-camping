@@ -79,16 +79,16 @@ function rvBridges(){RVST.BR=[];const o=TERDRAW;TERDRAW=true;['A','S'].forEach((
     let a=m,e=m;while(a>1&&open(a-1))a--;while(e<run.length-2&&open(e+1))e++;a=Math.max(0,a-2);e=Math.min(run.length-1,e+2);const D=run.slice(a,e+1);if(D.length<4)continue;
     // 橋の高さは、両はしを結ぶ線より下げない（少しそる）
     const n=D.length-1,y0=D[0][2],y1=D[n][2];D.forEach((p,q)=>{const t=q/n;p[2]=Math.max(p[2],y0+(y1-y0)*t)+Math.sin(t*Math.PI)*.5;});let L=0;D.forEach((p,q)=>{if(q)L+=Math.hypot(p[0]-D[q-1][0],p[1]-D[q-1][1]);const u=D[Math.max(0,q-1)],v=D[Math.min(n,q+1)],l=Math.hypot(v[0]-u[0],v[1]-u[1])||1;p[3]=(v[0]-u[0])/l;p[4]=(v[1]-u[1])/l;p[5]=L;});
-    RVST.BR.push({D,L,x:(D[0][0]+D[n][0])/2,z:(D[0][1]+D[n][1])/2,w:c.w,b,i});}});RVST.BR.push(rntBridgeRow(),...kelBridgeRows()/* js/kel-bridge.js */);TERDRAW=o;}
+    RVST.BR.push({D,L,x:(D[0][0]+D[n][0])/2,z:(D[0][1]+D[n][1])/2,w:c.w,b,i});}});RVST.BR.push(rntBridgeRow(),...kelBridgeRows()/* js/kel-bridge.js */,...dgnBridgeRows()/* js/valley.js */);TERDRAW=o;}
 // 橋の上の [高さ, 真ん中からの横のずれ, はしからの長さ]
 const RVB=[0,0,0,null];
 function rvOn(x,z,m){for(const b of RVST.BR){if(Math.abs(b.x-x)>b.L/2+20||Math.abs(b.z-z)>b.L/2+20)continue;const D=b.D;let d=1e9,out=0;for(let i=0;i+1<D.length;i++){const a=D[i],c=D[i+1],u=c[0]-a[0],v=c[1]-a[1],t0=((x-a[0])*u+(z-a[1])*v)/(u*u+v*v),t=clamp(t0,0,1);if(!i&&t0<-.02){out=1;continue;}if(i===D.length-2&&t0>1.02){out=2;continue;}const q=Math.hypot(x-a[0]-u*t,z-a[1]-v*t);if(q<d){d=q;RVB[0]=a[2]+(c[2]-a[2])*t;RVB[1]=(z-a[1])*u-(x-a[0])*v<0?-q:q;RVB[2]=a[5]+(c[5]-a[5])*t;RVB[3]=b;}}if(d<=m&&!(out===1&&RVB[2]<=D[1][5]+.01||out===2&&RVB[2]>=D[D.length-2][5]-.01))return RVB;}return null;}/* はしの先は、橋の上に数えない */
-function rvDeck(x,z){if(!RVST.B)return -1e9;const r=rvOn(x,z,RVHW);return r&&!(r[3].H&&Math.abs(r[1])>r[3].H)?r[0]:-1e9;}
+function rvDeck(x,z){if(!RVST.B)return -1e9;const r=rvOn(x,z,RVHW);return r&&!(r[3].H&&Math.abs(r[1])>r[3].H)&&!(r[3].hi&&dgnLow(r[3]))?r[0]:-1e9;}
 function rvUnder(x,z){if(!RVST.B||!RVST.BR.length)return false;const r=rvOn(x,z,30);return !!r&&r[2]>9&&r[2]<r[3].L-9;}
 // 欄干：橋の上から横へはみ出す量（橋の外なら null）
-function rvRail(x,z,h,hx,hz){const r=rvOn(x,z,RVHW);if(!r||r[2]<3||r[2]>r[3].L-3||r[3].H&&Math.abs(r[1])>r[3].H+1)return null;const lat=r[1],b=r[3],HW=b.H||RVHW;const q=b.D[clamp(Math.round(r[2]/4),0,b.D.length-1)],c=Math.cos(h),s=Math.sin(h),e=Math.abs(-c*q[4]+s*q[3])*hx+Math.abs(s*q[4]+c*q[3])*hz;return Math.abs(lat)+Math.min(e,HW-2)-(HW-.5);}
+function rvRail(x,z,h,hx,hz){const r=rvOn(x,z,RVHW);if(!r||r[3].hi&&dgnLow(r[3])||r[2]<3||r[2]>r[3].L-3||r[3].H&&Math.abs(r[1])>r[3].H+1)return null;const lat=r[1],b=r[3],HW=b.H||RVHW;const q=b.D[clamp(Math.round(r[2]/(b.sp||4)),0,b.D.length-1)],c=Math.cos(h),s=Math.sin(h),e=Math.abs(-c*q[4]+s*q[3])*hx+Math.abs(s*q[4]+c*q[3])*hz;return Math.abs(lat)+Math.min(e,HW-2)-(HW-.5);}
 function rvHit(x,z,h,hx,hz){if(!RVST.B&&!rvInit())return null;if(!rvQ(x,z)&&!RVST.BR.some(b=>Math.hypot(b.x-x,b.z-z)<b.L))return null;const a=rvIn(x,z,h,hx);if(a&&a>rvIn(VEH.x,VEH.z,VEH.h||0,hx))return'川（深くて入れません。街道の橋か、白いくいの並ぶ浅瀬を渡れます）';
-  const r=rvRail(x,z,h,hx,hz);if(r!==null&&r>0){const o=rvRail(VEH.x,VEH.z,VEH.h||0,hx,hz);if(o!==null&&r>Math.max(0,o)+.005)return'橋の欄干';if(o===null&&VEH.y<rvDeck(x,z)-3)return'橋の下（低くて通れません）';}return null;}
+  {const p=dgnHit(x,z,h,hx,hz);if(p)return p;}const r=rvRail(x,z,h,hx,hz);if(r!==null&&r>0){const o=rvRail(VEH.x,VEH.z,VEH.h||0,hx,hz);if(o!==null&&r>Math.max(0,o)+.005)return'橋の欄干';if(o===null&&VEH.y<rvDeck(x,z)-3)return'橋の下（低くて通れません）';}return null;}
 // 地図に描く線 [x0,z0,x1,z1]
 function rvLines(){if(!RVST.B&&!rvInit())return[];return RVST.LN||(RVST.LN=RVST.B.map(P=>{const L=[];for(let i=0;i+5<P.length;i+=5){const a=P[i],b=P[Math.min(P.length-1,i+5)];L.push([a.x,a.z,b.x,b.z]);}return L;}));}
 function rvFords(){if(!RVST.B&&!rvInit())return[];return RVST.FL||(RVST.FL=['A','S'].flatMap((k,b)=>RIVD[k].F.map(i=>RVST.B[b][i])));}
