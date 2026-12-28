@@ -5126,7 +5126,7 @@ function cbFireShot(w,W_,V,S,yw,TV,TS,mine,bonus,dist,off){ // off＝席のな�
   const dir0=w.nrm?[w.fwd[0]*Math.cos(yw)-w.zax[0]*Math.sin(yw),w.fwd[1]*Math.cos(yw)-w.zax[1]*Math.sin(yw),w.fwd[2]*Math.cos(yw)-w.zax[2]*Math.sin(yw)]:rotVec(w.base,yw),muzL=[w.pos[0]+dir0[0]*w.reach,w.pos[1]+(w.nrm?dir0[1]*w.reach:0),w.pos[2]+dir0[2]*w.reach],mu=cbToW(S,muzL);
   const TD=mine?CB.opp.dmg:CFG.dmg;let aim=cbToW(TS,cbAimPt(TV,TD,mine?CB.aim:'auto'));
   const tvel=mine?[CB.opp.front*Math.cos(CB.opp.h)*CB.opp.v,0,CB.opp.front*Math.sin(CB.opp.h)*CB.opp.v]:(()=>{const f=fwdW();return[f[0]*VEH.v,0,f[1]*VEH.v];})();
-  if(W_.v>0&&(W_.k!=='mortar'||dist>W_.r/2)){const tf=W_.k==='mortar'?1.4+dist/70:dist/W_.v;/* 迫撃砲も、遠くへ撃つときは相手の動く先をねらう */aim=[aim[0]+tvel[0]*tf,aim[1],aim[2]+tvel[2]*tf];}
+  if(W_.v>0){const tf=W_.k==='mortar'?1.4+dist/70:dist/W_.v;/* 迫撃砲も、着くまでに相手が動く先をねらう */aim=[aim[0]+tvel[0]*tf,aim[1],aim[2]+tvel[2]*tf];}
   if(off){const r=(Math.hypot(TV.hl,TV.hw)+1.2+Math.random()*2)*(Math.random()<.5?-1:1),dx=TS.x-mu[0],dz=TS.z-mu[2],l=Math.hypot(dx,dz)||1,tf=W_.v>0&&W_.k!=='mortar'?dist/W_.v:0;aim=[TS.x+tvel[0]*tf-dz/l*r,TS.y+.3,TS.z+tvel[2]*tf+dx/l*r];}
   let d=cbNorm([aim[0]-mu[0],aim[1]-mu[1],aim[2]-mu[2]]);
   const moving=Math.abs(mine?VEH.v:(CB.opp.v||0))>0.5?1.6:1,spr=W_.s*(1-(bonus||0)/100)*moving;
