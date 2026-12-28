@@ -1,10 +1,10 @@
 'use strict';
 /* ==== ドゥルガルの警備の二脚車両を、自分の車両として組める部品にする（作者の指示 2026-12-28「これを自由制作の見本に加えてください。手直しして再度送ります。」） ====
-   形の元は js/babel-guard.js（街を見回る二脚と同じ物）。ここでは、それを1つずつ動かせる部品に分ける。元の形を直すと、こちらも変わる。
+   形の元は js/guard-form.js。ここでは、それを1つずつ動かせる部品に分ける。
    ・脚：js/guard-legs.js。LEGT の gd_guard（「足回り」→「脚」の二足の並び）。太もも・すね・足首・足は bipMeshes の M に入れるので、部分ごとに動かす・歩く・跳ぶ・塗るは、ほかの二足と同じ仕組みがそのまま効く
    ・胴と武器：貼る部品 BKT の gd_〇〇（GPDN の表）。選ぶ・動かす・回す・大きさ・左右対称・塗る・撤去は、貼る部品の仕組みのまま。棚の場所は js/block-cat.js の BKH（前からある見出しに入れた）
    ・武器3つは BGWN に入れて撃てる。強さと値段は手本の武装と同じ。腕の先に付く武器なので、左右に振れる角度は GPARC まで（それより回すと胴にめり込む）
-   ・見本は js/guard-legs.js の gpSample。3×2 の小さな車台を胴の中に隠し、操縦席と機関を入れてある
+   ・見本は js/guard-legs.js の GUARDV（作者の機体）
    babel-guard.js のすぐ後、start.js の前に読む（保存した車両の、起動の組み立てで使うため） */
 // 部品の列を、m で写して作り直す（面の向きも。kx,ky,kz＝伸び縮み）
 function gpMap(P,m,d){return P.map(p=>{const q=partOf(p.faces.map(f=>{const v=f.v.map(m),r=m(f.fc.map((c,i)=>c-f.n[i]*.02)),g=polyFace(v,f.c,r);for(const k of['em','sm','ns','hd'])if(f[k])g[k]=f[k];if(f.pn)g.pn=f.pn.map(d);return g;}),p);for(const k of['sm','nsm','dirt','gt'])if(p[k])q[k]=p[k];return q;});}
@@ -29,8 +29,3 @@ function gpMesh(k,painted){const key=k+(painted?1:0);let m=GPDM.get(key);if(m)re
 for(const[k,[n,o]]of Object.entries(GPDN)){const s='gd_'+k;BKT[s]={g:'警備の二脚車両',n,dr:0,bg:o,gd:k,dc:GDC.A,M:()=>gpMesh(k,0).F,get def(){return gpMesh(k,0).d;}};BKNOK.add(s);}
 {const _m=bkMesh;bkMesh=function(B){const T=BKT[B.s];if(!T||!T.gd)return _m.apply(this,arguments);return gpMesh(T.gd,!!(B.c&&B.c!==T.dc)).F;};}
 Object.assign(BGWN,{gd_gunr:['二脚の右腕の機関砲','w_twin',GPARC],gd_gunl:['二脚の左腕の6本銃身','gatling',GPARC],gd_mis:['8連のミサイルの箱','w_mpod',GPARC]});
-
-/* ---- 見本 ---- 胴の回る所（元の形の原点）を、車両の中の [x,y,z]（床から）に置く。s＝-1 は左（左右を返す） */
-function gpBlk(k,w,s){const{d,lo,hi}=gpMesh(k,0),o=GPDN[k][1],F=FRONT,mid=i=>(lo[i]+hi[i])/2;let p,n,t;
-  if(o==='t'){p=[mid(0),lo[2],-mid(1)];n=[0,1,0];t=[F,0,0];}else if(o==='f'){p=[lo[2],mid(1),-mid(0)];n=[F,0,0];t=[0,0,-F];}else if(o==='r'){p=[-lo[2],mid(1),mid(0)];n=[-F,0,0];t=[0,0,F];}else{p=[mid(0),mid(1),lo[2]*s];n=[0,0,s*F];t=[F,0,0];}
-  return{s:'gd_'+k,o:[p[0]*F+w[0]+L/2,p[1]+w[1],p[2]*F+w[2]+W/2].map(r3),n,t,a:d[0],b:d[1],h:d[2],f:o==='s'&&s<0};}

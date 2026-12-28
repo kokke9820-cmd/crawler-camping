@@ -34,6 +34,20 @@ function lpStore(p,k,v){v=v||{};const {Q,s}=lpWorld(p,k),one=lpSame(Q),Qi=lpInv(
 // 撤去：装甲はその節だけ外す。ほかの部分は、ないと歩けないので外さない
 {const _r=rmInfo;rmInfo=function(){const k=lpPt();if(!k||!selgOn())return _r.apply(this,arguments);const n='脚の'+lpName(k);if(!k.startsWith('la'))return{n,one:()=>{},both:null};const S=selgP();if(!S)return null;const f=A=>()=>{const T=selgP();for(const q of A)if(q>=0)laPut(T.P[q],+k[2],'none');selgSave('leg',T.P);};return{n,one:f([S.k]),both:S.m>=0?f([S.k,S.m]):null};};}
 {const _r=rmDo;rmDo=function(){const k=lpPt();if(k&&selgOn()&&!k.startsWith('la')){toast(`脚の${lpName(k)}だけを撤去することはできません。脚ごと撤去するときは、もう一度押して脚全体を選びます`);return true;}return _r.apply(this,arguments);};}
+/* 足首を垂直に戻す（二脚。作者の指示 2026-12-28「姿勢変更で直らなくなった足首を垂直に戻せるようにして」）：脚全体・付け根・ひざなどを傾けると、足首と足の裏も一緒に傾く。
+   足首を回しても、つま先の向きは作者が決めたとおりのままなので、足の裏は傾いたまま残っていた。ここで足首・足先の節・つま先の傾きだけを消し（水平の向きは残す）、足の裏を、傾ける前の地面の高さに置き直す */
+const lpUpR=Q=>{const f=m4dir(Q,[1,0,0]),s=m4dir(Q,[0,0,1]),a=Math.hypot(f[0],f[2])>.3?Math.atan2(-f[2],f[0]):Math.atan2(s[0],s[2]);return M4.ry(a);};
+function lpLow(p){let y=1e9;for(const o of GEARHIT.rec('leg',p))if(o.pt==='toe'){const V=GEARHIT.T(o.m).V,M=o.M||M4.id();for(let i=0;i<V.length;i+=3){const v=M[1]*V[i]+M[5]*V[i+1]+M[9]*V[i+2]+M[13];if(v<y)y=v;}}return y;}
+function lpUp(){const pt=SELG.pt;delete SELG.pt;
+  selgSet(p=>{const put=(k,f)=>{const T=Object.assign({},p.pm&&p.pm[k]);f(T);const pm=Object.assign({},p.pm);if(Object.keys(T).length)pm[k]=T;else delete pm[k];if(Object.keys(pm).length)p.pm=pm;else delete p.pm;},
+      save=()=>{const g=legCfg();CFG.legs=Object.assign({on:true},g,{P:(g.P||[]).map(q=>q.i===p.i&&q.j===p.j?p:q)});};
+    const wd=(p,k)=>lpWorld(Object.assign({},p,{_fx:p.fx||{},_pt:0}),k);/* 脚全体の傾きも入れて見る */
+    if(!legCfg().P)selgSave('leg',selgP().P);
+    // 傾きのない姿の足の裏の高さ
+    const old=[p.fx,p.pm];delete p.fx;delete p.pm;save();const y0=lpLow(p);if(old[0])p.fx=old[0];if(old[1])p.pm=old[1];
+    for(const k of['ankle','end','toe']){const Q=wd(p,k).Q,W=M4.mul(Q,lpAng(p.pm&&p.pm[k]&&p.pm[k].r||[0,0,0])),r=lpDeg(M4.mul(lpInv(Q,1),lpUpR(W))).map(lpR3);put(k,T=>{if(r.some(v=>Math.abs(v)>.01))T.r=r;else delete T.r;if(k==='toe'&&T.o)delete T.o;});}
+    for(let i=0;i<3;i++){save();const e=y0-lpLow(p);if(!(Math.abs(e)>.004&&Math.abs(e)<9))break;const{Q,s}=wd(p,'toe'),d=m4dir(lpInv(Q,1),[0,e/s,0]);put('toe',T=>{T.o=(T.o||[0,0,0]).map((v,j)=>lpR3(v+d[j]));});}},'足首を垂直に戻しました');
+  if(pt){SELG.pt=pt;selWinRender();}}
 // 部分を選ぶ。'' で脚全体
 function lpPick(k){if(!SELG||SELG.kind!=='leg')return;if(k)SELG.pt=k;else delete SELG.pt;showSel();selWinRender();lpFlash();}
 // 選んだ部分を、少しの間、線で囲む
@@ -51,10 +65,11 @@ afterLoad(()=>{
   // 小窓：「脚の部分」の一覧と、部分を選んでいるときの行
   {const _h=selgHtml;selgHtml=function(){const k=lpPt();if(!SELG||SELG.kind!=='leg')return _h.apply(this,arguments);const S=selgP();if(!S)return _h.apply(this,arguments);const A=lpList();if(k&&!A.includes(k)){delete SELG.pt;return selgHtml();}const p=S.P[S.k],ch=n=>{const T=p.pm&&p.pm[n];return T&&(T.o||T.r)?'動かした':null;};
       let h='<div class="ahd">脚の部分</div>'+SB('lp:','','脚全体',null,!k)+A.map(n=>SB('lp:'+n,'',lpName(n),ch(n),n===k)).join('');
-      if(k){const T=p.fx||{};if(!/^(la|ram|toe|strut)/.test(k))h+='<div class="ahd">脚の部分：先の部分</div>'+SB('lu:0','','いっしょに動かす',null,!T.u)+SB('lu:1','','動かさない',null,!!T.u);
+      if(k){const T=p.fx||{};if(bipT()&&/^(ankle|end|toe)$/.test(k))h+=SB('lpv','⊥','足首を垂直に戻す');if(!/^(la|ram|toe|strut)/.test(k))h+='<div class="ahd">脚の部分：先の部分</div>'+SB('lu:0','','いっしょに動かす',null,!T.u)+SB('lu:1','','動かさない',null,!!T.u);
         return h+'<div class="ahd" style="color:var(--ac)">自由に動かす・回す（見た目だけ）</div>'+fpRows(T,true);}
-      return h+(S.P.some(q=>q.pm||q.pz)?SB('lp0','↺','この脚の部分を全部、最初に'):'')+_h.apply(this,arguments);};}
+      return h+(bipT()?SB('lpv','⊥','足首を垂直に戻す'):'')+(S.P.some(q=>q.pm||q.pz)?SB('lp0','↺','この脚の部分を全部、最初に'):'')+_h.apply(this,arguments);};}
   {const _b=selgBind;selgBind=function(box){const r=_b.apply(this,arguments);if(!SELG||SELG.kind!=='leg')return r;const on=(s,f)=>box.querySelectorAll(s).forEach(b=>b.onclick=e=>{e.stopPropagation();f(b.dataset.sx.slice(3));});
       on('[data-sx^="lp:"]',lpPick);on('[data-sx^="lu:"]',v=>selgSet(p=>{const T=Object.assign({},p.fx);if(+v)T.u=1;else delete T.u;if(Object.keys(T).length)p.fx=T;else delete p.fx;},+v?'この部分だけが動きます':'先の部分もいっしょに動きます'));
+      on('[data-sx="lpv"]',lpUp);
       on('[data-sx="lp0"]',()=>selgSet(p=>{delete p.pm;delete p.pz;},'この脚の部分を全部、最初に戻しました'));return r;};}
 });
