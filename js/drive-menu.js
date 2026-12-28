@@ -104,7 +104,7 @@ document.getElementById('diTree').addEventListener('click',e=>{const b=e.target.
 for(const ev of['pointerdown','wheel','touchstart'])document.getElementById('diTree').addEventListener(ev,e=>e.stopPropagation(),{passive:true});
 /* ---- 一覧を出す向きと場所 ---- */
 const dmBox=id=>{const e=document.getElementById(id);if(!e||!e.getClientRects().length)return null;const r=e.getBoundingClientRect();return r.width>2&&r.height>2&&getComputedStyle(e).visibility!=='hidden'?r:null;};
-function diPlace(b,w,h){const W=innerWidth,H=innerHeight,m=8,g=17,O=Object.keys(DMENU.L).filter(i=>i!==DMENU.open).map(i=>[dmBox(i),i==='dpad'?30:9]).filter(q=>q[0]),cw=clamp(W*.2,200,300),car={left:(W-cw)/2,right:(W+cw)/2,top:H*.41,bottom:H*.69},cx=(b.left+b.right)/2,cy=(b.top+b.bottom)/2;let B=null;
+function diPlace(b,w,h){const W=innerWidth,H=innerHeight,m=8,g=17,O=Object.keys(DMENU.L).filter(i=>i!==DMENU.open).map(i=>[dmBox(i),i==='dpad'?30:9]).concat([[dmBox('gearL'),30]]).filter(q=>q[0]),cw=clamp(W*.2,200,300),car={left:(W-cw)/2,right:(W+cw)/2,top:H*.41,bottom:H*.69},cx=(b.left+b.right)/2,cy=(b.top+b.bottom)/2;let B=null;
   const ov=(x,y,q,r)=>Math.max(0,Math.min(x+w,r.right)-Math.max(x,r.left))*Math.max(0,Math.min(y+q,r.bottom)-Math.max(y,r.top));
   const tryP=(d,x,y,q,sd,far)=>{if(x<m-1||x+w>W-m+1||y<m-1||y+q>H-m+1)return;const s=O.reduce((a,r)=>a+ov(x,y,q,r[0])*r[1],0)+ov(x,y,q,car)+(h-q)*w*.35+far*40;if(!B||s<B.s-1)B={s,d,x,y,h:q,sd};};
   for(const d of['l','r']){const x=d==='l'?b.left-g-w:b.right+g;for(let q=h;q===h||q>=130;q-=16)for(let y=m;y<=H-m-q+.5;y+=Math.max(4,Math.min(12,H-m-q-y||4)))tryP(d,x,y,q,d==='l'?'tr':'tl',Math.max(0,y+22-cy,cy-(y+q-22)));}
