@@ -600,7 +600,7 @@ function* siteG(s){if(s.lake||s.own)return[];const P=[],L=siteLay(s),R=rng(s.id*
         // にじみ出る水：割れ目から下がぬれて黒ずみ、根元はこけの色
         for(const f of G){const a=Math.atan2(f.fc[2]-z,f.fc[0]-x),t=(f.fc[1]-yb)/hh,w=rkn(Math.cos(a)*2.6+q0,Math.sin(a)*2.6,4191),k=Math.max(smooth01((0.17+0.5*rkn(Math.cos(a)*4+q0,Math.sin(a)*4+t*2,4193)-t)*4),f.n[1]<0.6&&w>0.52?smooth01((w-0.52)*9)*smooth01((0.95-t)*5):0);if(k>0.45)f.wk=0.36+0.13*(0.35+0.4*k);if(k>0.02)f.c=RKmul(lerp3(f.c,t<0.25&&w>0.45?[66,62,42]:[66,54,42],k*0.85),1);RK.push(f);}}});
       for(let i=0;i<46;i++){const x=lerp(q.b[0],q.b[2],R()),z=lerp(q.b[1],q.b[3],R()),u=stU(q,x,z),e=0.12+Math.pow(R(),2.4)*0.6;if(u<0.9||u>4&&R()<0.7)continue;ob.push([x,z,e]);stRock(RK,x,gl(x,z,e),z,e,e*(0.5+R()*0.5),R()*50,u<1.7?'#5a4c3e':'#8a745a',u<1.7?'#7e6c58':'#b8a080');}
-      stPlants(PL,s,q,gy,R,ob);}}
+      if(rvSal(s.x,s.z)<.1)stPlants(PL,s,q,gy,R,ob);}}
   else if(s.kind==='wreck')wreckParts(s,P,R,B,PY,BM,chunk,gy);
   else if(s.kind==='ruin'&&s.sub==='city')cityRuinParts(s,L,P,R,B,PY,BM,chunk,gy);
   else if(s.kind==='ruin'&&s.sub==='ship')shipParts(s,L,P,R,B,PY,BM,chunk,gy);
