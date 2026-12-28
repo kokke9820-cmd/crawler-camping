@@ -119,7 +119,7 @@ function ecItem(t,sz,n){const d=ITEMS[t];if(!d)return 0;const z=sz||1;n=n||1;
     return Math.round(EC.cargo.deck*d.w*d.d*h/10)*10*n;}
   if(EC.item[t]!=null)return Math.round(EC.item[t]*(d.tab==='クレーン'?z*z:d.tab==='採掘'?PX.mineX.p[z-1]||1:1)/10)*10;
   if(d.use&&d.use.kind==='sleep')return EC.bed*d.use.slots.length;
-  const w=typeof WSTAT!=='undefined'&&WSTAT[t];if(w)return(t==='rws'?EC.gunX.rws:w.k==='he'&&w.d>=100?EC.gunX.he100:w.k==='he'&&w.d>=70?EC.gunX.he70:EC.gun[w.k]||3000)*z*z;
+  const w=typeof WSTAT!=='undefined'&&WSTAT[t];if(w)return(t==='rws'?EC.gunX.rws:w.k==='he'&&(w.d0||w.d)>=100?EC.gunX.he100:w.k==='he'&&(w.d0||w.d)>=70?EC.gunX.he70:EC.gun[w.k]||3000)*z*z;
   return 0;}
 // 車両の働きのある物を数える。o＝保存の形（snapshot）、gear＝[足回りの種類,支えられる重さ]。{名札:[数,1つの値段,名前]}
 function ecCount(o,gear){const R={},add=(k,n,p,nm)=>{if(!n||!p)return;const e=R[k]||(R[k]=[0,p,nm]);e[0]+=n;};const C=o.CFG||{};

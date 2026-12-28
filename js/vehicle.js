@@ -5020,7 +5020,7 @@ function cbMe(){if(CB.meVer!==CB.ver||!CB.me){try{CB.me=cbAnalyze();}catch(e){CB
 // 受け持つ席のない武装は、遠い相手への命中率が下がる：CBFAR[0] m までは同じ、そこから下がって CBFAR[1] m より遠くでは半分（数字は仮）
 const CBFAR=[30,60],cbFarK=d=>1-.5*clamp((d-CBFAR[0])/(CBFAR[1]-CBFAR[0]),0,1);
 function cbCtrl(V,D,bonusIn){const seats=V.comps.filter(c=>c.kind==='seat'&&!cbBroken(D,c)).length;const ok=V.weaps.filter(w=>!cbBroken(D,w));
-  const srt=ok.slice().sort((a,b)=>cbW(b).d*cbW(b).f-cbW(a).d*cbW(a).f);const n=Math.min(srt.length,seats*2);
+  const srt=ok.slice().sort((a,b)=>wkPow(b)-wkPow(a));const n=Math.min(srt.length,seats*2);
   const bonus=bonusIn!=null?bonusIn:(seats?Math.min(40,(seats-1)*10)+(n>=srt.length&&n?5:0):0);return{seats,list:srt,man:srt.slice(0,n),all:V.weaps.length,alive:ok.length,bonus};}
 function cbFreeOpp(o){if(!o||!o.GM)return;const seen=new Set();const fr=m=>{if(m&&m.tri&&m.lin&&!seen.has(m)){seen.add(m);freeMesh(m);}};
   const walk=v=>{if(!v||typeof v!=='object')return;if(v.tri&&v.lin){fr(v);return;}if(v instanceof Map){v.forEach(walk);return;}if(Array.isArray(v))v.forEach(walk);else for(const k in v)if(k!=='parts')walk(v[k]);};
@@ -5112,7 +5112,8 @@ function cbShoot(V,D,S,yaw,TV,TD,TS,dt,mine,bonusIn){const C=cbCtrl(V,D,bonusIn)
     const dl=cbDirL(S,dW);let al=cbWrap(cbAng(dl)-cbAng(w.base));if(w.nrm){const n_=cbNorm(dl);if(Math.abs(w.nrm[1])<0.97&&v3.dot(n_,w.nrm)<-0.05)continue;al=Math.atan2(-v3.dot(n_,w.zax),v3.dot(n_,w.fwd));}
     if(w.arc<Math.PI&&Math.abs(al)>w.arc){continue;}if(w.blk&&w.blk[cbBin(cbAng(dl))]){continue;}
     if(w.rotId!=null){const dy=cbWrap(al-yaw[k]);yaw[k]+=clamp(dy,-1.6*dt,1.6*dt);}else yaw[k]=al;
-    const st=(w._st=w._st||{cd:Math.random()/W_.f});st.cd-=dt;
+    const st=(w._st=w._st||{cd:Math.random()/W_.f});st.cd-=W_.k==='laser'?dt*wkLas(V,C,mine,dist<=W_.r):dt;
+    if(w.st.sub&&Math.abs(cbWrap(al-yaw[k]))<=.12)wkSub(w,st,dt,dist,yaw[k],(q,Q)=>{const mn=C.man.includes(w);cbFireShot(q,Q,V,S,yaw[k],TV,TS,mine,mn?C.bonus:0,dist,!mn&&Math.random()>cbFarK(dist));});
     if(dist>W_.r||Math.abs(cbWrap(al-yaw[k]))>0.12||st.cd>0)continue;
     st.cd=1/W_.f*(0.85+0.3*Math.random());const mn=C.man.includes(w);cbFireShot(w,W_,V,S,yaw[k],TV,TS,mine,mn?C.bonus:0,dist,!mn&&Math.random()>cbFarK(dist));}}
 function cbAimPt(TV,TD,mode){const r=()=>Math.random()*2-1;
@@ -5123,7 +5124,7 @@ function cbFireShot(w,W_,V,S,yw,TV,TS,mine,bonus,dist,off){ // off＝席のな�
   const dir0=w.nrm?[w.fwd[0]*Math.cos(yw)-w.zax[0]*Math.sin(yw),w.fwd[1]*Math.cos(yw)-w.zax[1]*Math.sin(yw),w.fwd[2]*Math.cos(yw)-w.zax[2]*Math.sin(yw)]:rotVec(w.base,yw),muzL=[w.pos[0]+dir0[0]*w.reach,w.pos[1]+(w.nrm?dir0[1]*w.reach:0),w.pos[2]+dir0[2]*w.reach],mu=cbToW(S,muzL);
   const TD=mine?CB.opp.dmg:CFG.dmg;let aim=cbToW(TS,cbAimPt(TV,TD,mine?CB.aim:'auto'));
   const tvel=mine?[CB.opp.front*Math.cos(CB.opp.h)*CB.opp.v,0,CB.opp.front*Math.sin(CB.opp.h)*CB.opp.v]:(()=>{const f=fwdW();return[f[0]*VEH.v,0,f[1]*VEH.v];})();
-  if(W_.v>0&&W_.k!=='mortar'){const tf=dist/W_.v;aim=[aim[0]+tvel[0]*tf,aim[1],aim[2]+tvel[2]*tf];}
+  if(W_.v>0&&(W_.k!=='mortar'||dist>W_.r/2)){const tf=W_.k==='mortar'?1.4+dist/70:dist/W_.v;/* 迫撃砲も、遠くへ撃つときは相手の動く先をねらう */aim=[aim[0]+tvel[0]*tf,aim[1],aim[2]+tvel[2]*tf];}
   if(off){const r=(Math.hypot(TV.hl,TV.hw)+1.2+Math.random()*2)*(Math.random()<.5?-1:1),dx=TS.x-mu[0],dz=TS.z-mu[2],l=Math.hypot(dx,dz)||1,tf=W_.v>0&&W_.k!=='mortar'?dist/W_.v:0;aim=[TS.x+tvel[0]*tf-dz/l*r,TS.y+.3,TS.z+tvel[2]*tf+dx/l*r];}
   let d=cbNorm([aim[0]-mu[0],aim[1]-mu[1],aim[2]-mu[2]]);
   const moving=Math.abs(mine?VEH.v:(CB.opp.v||0))>0.5?1.6:1,spr=W_.s*(1-(bonus||0)/100)*moving;
@@ -5163,14 +5164,14 @@ function cbResolve(s,hit){const T=s.to,TD=T===CB.opp?T.dmg:cbD(CFG.dmg||(CFG.dmg
   else if(W_.p>=eff){res='貫通';dmg=W_.d;if(!arm&&Math.random()<0.45){const cs=T.comps.filter(c=>(c.zone===z||(c.zone==='G'&&z[0]==='G'))&&!cbBroken(TD,c));if(cs.length){comp=cs[(Math.random()*cs.length)|0];}}}
   else if(W_.p>=eff*0.6){res='傷めた';dmg=W_.d*0.35;}
   else{res=/he|missile/.test(W_.k)?'装甲で止まった（爆風）':'装甲で止まった';dmg=W_.d*(/he|missile/.test(W_.k)?0.12:0.04);}
-  const wasW=cbWreck(T,TD);dmg=cbHurt(T,TD,z,dmg)||0;
+  const wasW=cbWreck(T,TD);dmg=cbHurt(T,TD,z,dmg)||0;const more=W_.k==='missile'?wkBlast(T,TD,z,pl,W_):'';
   if(comp){const was=cbBroken(TD,comp);TD.c[comp.key]=Math.min(comp.hp,(TD.c[comp.key]||0)+W_.d*0.8);if(!was&&cbBroken(TD,comp)){cbLog(`${T===CB.opp?'相手':'自分'}の${comp.name}が壊れた`);dmgBurst(cbToW(hit.TS,comp.pos),1);}}
   try{dmgAddHit(TD,hit,W_,res,z,T);}catch(e){}
   const he=/he|mortar|missile/.test(W_.k),P=hit.p;
   CB.fx.push({x:P[0],y:P[1],z:P[2],r:res==='はじいた'?0.4:he?1.4:0.6,gr:he?3:1.2,col:res==='はじいた'?[1,0.95,0.7]:[1,0.55,0.2],a:1,life:he?0.5:0.25,max:he?0.5:0.25,add:1});
   if(he||res==='貫通')CB.fx.push({x:P[0],y:P[1],z:P[2],r:0.8,gr:2,col:[0.3,0.28,0.26],a:0.6,life:2,max:2,vy:1.2});
   if(W_.d>=10||res!=='はじいた'||Math.random()<0.2)CB.txt.push({p:P,s:res==='貫通'?`${ZN[z]} 貫通 −${Math.round(dmg)}`:res==='傷めた'?`${ZN[z]} −${Math.round(dmg)}`:res,c:res==='貫通'?'#ff7050':res==='はじいた'?'#fff0b0':'#ffc080',life:1.3});
-  if(W_.d>=20||comp)cbLog(`${s.mine?'自分':'相手'}の${s.w.name}→${s.mine?'相手':'自分'}の${ZN[z]}：${res}${dmg>=1?' −'+Math.round(dmg):''}${comp?'（'+comp.name+'に被害）':''}`);
+  if(W_.d>=20||comp)cbLog(`${s.mine?'自分':'相手'}の${s.w.name}→${s.mine?'相手':'自分'}の${ZN[z]}：${res}${dmg>=1?' −'+Math.round(dmg):''}${more}${comp?'（'+comp.name+'に被害）':''}`);
   if(!wasW&&!T.an&&cbWreck(T,TD)){cbLog(T.cr?`${T.name}を倒しました`:T===CB.opp?'相手は大破しました（動けず、撃てません）':'自分の車両が大破しました（動けず、撃てません）');toast(T.cr?`${T.name}を倒しました`:T===CB.opp?'相手を大破させました':'自分の車両が大破しました。「全部直す」で直せます');}}
 
 // ---- 描く：相手の車両・弾・火花・煙 ----

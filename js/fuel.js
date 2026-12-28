@@ -7,7 +7,7 @@ const POW={off:{},fuel:false,use:0};
 const POWCUT=[['shop','店の設備',o=>/^shp_/.test(o.t)&&ITEMS[o.t].pw>0],['ref','精製装置',o=>o.t==='refinery'],['cold','冷蔵庫と冷凍庫',o=>!!(FOODT.cold[o.t]||FOODT.freeze[o.t])],['water','浄水器',o=>o.t==='purifier']];
 // 燃料で作る電気（エンジンと、置く発電機）と、燃料のいらない電気（蓄電池・重油の機関・原子炉）に分ける
 function powNow(){const s=STATS;let f=0;for(const e of engList()){const d=ENGINES[e.t];if(d.fuel==='fuel'&&d.gen>0)f+=d.gen;}for(const o of items)if(o.t==='generator')f+=8;
-  f=Math.min(f,s.sup);const free=s.sup-f-engList().reduce((a,e)=>a+(ENGINES[e.t].gen>0&&ENGINES[e.t].fuel!=='fuel'&&!engFueled(e)?ENGINES[e.t].gen:0),0);return{f,free:Math.max(0,free),dem:s.dem};}
+  f=Math.min(f,s.sup);const free=s.sup-f-engList().reduce((a,e)=>a+(ENGINES[e.t].gen>0&&ENGINES[e.t].fuel!=='fuel'&&!engFueled(e)?ENGINES[e.t].gen:0),0);return{f,free:Math.max(0,free),dem:s.dem+(ANIMT-(POW.lt||-9)<1.5?POW.las||0:0)/* 撃っているレーザーの分（js/weapon-kinds.js） */};}
 // 蓄電モーターの力（0〜1）：生活の電気を先に使い、残りで回す。足りないときに止められる機器（POWCUT）よりは先
 motPow=function(){const E=engList(),n=E.filter(e=>e.t==='motor').length;if(!n)return 1;const s=STATS,need=-ENGINES.motor.gen*n,net=E.reduce((a,e)=>a+ENGINES[e.t].gen,0),low=powLow();
   // STATS の供給と需要には、エンジンの発電とモーターの分が差し引きで入っているので、いったん外して数え直す
