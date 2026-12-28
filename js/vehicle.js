@@ -4648,7 +4648,7 @@ function mobBlock(nx,nz,dir){if(!dir)return null;const ex=Math.cos(VEH.h)*dir,ez
   if(TC.loc&&TC.kind==='run'&&tcIn(nx,nz)&&tcZone(nx-TC.loc.x0,nz-TC.loc.z0)==='mud'&&mobKind()==='tire'&&grade>lim.slope*0.6)return{k:'mud',grade};
   if(step>mobStepCap())return{k:'step',step};if(grade>lim.slope)return{k:'slope',grade};return null;}
 // 自分の車両に傷みを足す（場所 z、量 a）
-function mobHurt(z,a){if(a<=0)return;try{const me=cbMe(),D=cbD(CFG.dmg||(CFG.dmg={z:{},c:{}})),Q=me&&me.zones[z];if(!Q)return;D.z[z]=Math.min(Q.hp,(D.z[z]||0)+a);CB.ver=(CB.ver||0)+1;changed(false);}catch(e){}}
+function mobHurt(z,a){if(a<=0)return;try{const me=cbMe(),D=cbD(CFG.dmg||(CFG.dmg={z:{},c:{}})),Q=me&&me.zones[z];if(!Q)return;cbHurt(me,D,z,a);CB.ver=(CB.ver||0)+1;changed(false);}catch(e){}}
 function mobStuck(b,spd,dir){const now=performance.now();VEH.stuck={k:b.k,t:now};
   if(b.k==='step'&&spd>2.5){const a=(spd-2.5)*5;mobHurt(dir>0===(FRONT>0)?'F':'B',a);mobHurt('GL',a*0.6);mobHurt('GR',a*0.6);if(now-(MOBT.hit||0)>1500){MOBT.hit=now;toast(`段差にぶつかりました（前と足回りが傷みました）`);}}
   if(now-(MOBT.msg||0)>3000){MOBT.msg=now;toast(b.k==='step'?`段差が高すぎて越えられません（${MOB[mobKind()].n}で越えられるのは約${mobStepCap().toFixed(1)}mまで）`:b.k==='mud'?'タイヤが泥にはまって登れません':`坂が急すぎて登れません（約${Math.round(b.grade)}°。${MOB[mobKind()].n}で登れるのは約${Math.round(mobLimits().slope)}°まで）`);}}
@@ -4991,7 +4991,7 @@ function cbAnalyze(){
     const tp=CFG.tires&&CFG.tires.P;if(Array.isArray(tp))tp.forEach(t=>{n++;if(t.fa)c++;});const lp=CFG.legs&&CFG.legs.P;if(Array.isArray(lp))lp.forEach(t=>{n++;if(t.la)c++;});
     if(n&&c)for(const g of['GL','GR']){Z[g].cov=c/n;Z[g].mm=30;Z[g].slope=0;}}
   for(const z of ZK){const Q=Z[z];if(z[0]!=='G'||!Q.mm){if(Q.arm>0){Q.cov=Math.min(1,Q.arm/Q.area);Q.mm=Q.base+127*Q.mass/Q.arm;Q.slope=Math.min(1,Q.slope/Math.max(0.01,Q.mass));}else{Q.cov=0;Q.mm=Q.base;Q.slope=0;}}
-    Q.hp=Math.round(60+6*Q.area+25*Q.mass);}
+    Q.hp=Math.round(60+6*Q.area+25*Q.mass);Q.ar=Q.mass>0?Math.min(Q.hp*.7,Math.round(25*Q.mass)):Q.cov>0?Math.round(Q.hp*.2*Q.cov):0;/* hp のうち、装甲が受ける分（js/damage.js） */}
   // 部品：武装・エンジン・操縦室・火器管制席
   const comps=[],weaps=[];const rot=new Map((VS.rot||[]).map(e=>[e.id,e]));
   const mk=(key,name,kind,pos,hp,x)=>{const c=Object.assign({key,name,kind,pos,hp,zone:zoneOf(pos[0],pos[1],pos[2])},x||{});comps.push(c);return c;};
@@ -5157,15 +5157,15 @@ function cbShotStep(s,dt){s.life-=dt;if(s.life<=0)return false;const W_=s.W;
   return true;}
 // 当たったとき：当たった場所の装甲と傾き、武装の貫く力で結果を決める（3C）
 function cbResolve(s,hit){const T=s.to,TD=T===CB.opp?T.dmg:cbD(CFG.dmg||(CFG.dmg={z:{},c:{}})),W_=s.W;
-  let z;const pl=hit.pl;const gs='G'+cbSide(pl[2],T.front);if(W_.k==='mortar'||hit.ax===1)z=pl[1]<T.FY-0.1?gs:'T';else if(pl[1]<T.FY-0.1)z=gs;else if(hit.ax===0)z=Math.sign(pl[0])*T.front>0?'F':'B';else z=cbSide(pl[2],T.front);
-  const Q=T.zones[z],cov=Math.random()<Q.cov,mm=cov?Q.mm:Q.base,sl=cov?Q.slope:0;
+  let z;const pl=hit.pl;const gs='G'+cbSide(pl[2],T.front);if(W_.k==='mortar'||hit.ax===1)z=pl[1]<T.FY-0.1?gs:'T';else if(pl[1]<T.FY-0.1)z=gs;else if(hit.ax===0)z=Math.sign(pl[0])*T.front>0?'F':'B';else z=cbSide(pl[2],T.front);z=faceZone(T,z,hit,W_);
+  const {mm,sl}=cbPlate(T,TD,z),arm=cbArL(T,TD,z)>0;
   const cosI=W_.k==='mortar'?1:Math.max(0.05,Math.abs(hit.dl[hit.ax]));const eff=mm/Math.max(0.3,cosI)*(1+0.3*sl);
   const ang=Math.acos(Math.min(1,cosI))*180/Math.PI;let res,dmg=0,comp=null;
   if(W_.k!=='laser'&&W_.k!=='mortar'&&ang>70-sl*15&&W_.p<eff*2){res='はじいた';}
-  else if(W_.p>=eff){res='貫通';dmg=W_.d;if(Math.random()<0.45){const cs=T.comps.filter(c=>(c.zone===z||(c.zone==='G'&&z[0]==='G'))&&!cbBroken(TD,c));if(cs.length){comp=cs[(Math.random()*cs.length)|0];}}}
+  else if(W_.p>=eff){res='貫通';dmg=W_.d;if(!arm&&Math.random()<0.45){const cs=T.comps.filter(c=>(c.zone===z||(c.zone==='G'&&z[0]==='G'))&&!cbBroken(TD,c));if(cs.length){comp=cs[(Math.random()*cs.length)|0];}}}
   else if(W_.p>=eff*0.6){res='傷めた';dmg=W_.d*0.35;}
   else{res=/he|missile/.test(W_.k)?'装甲で止まった（爆風）':'装甲で止まった';dmg=W_.d*(/he|missile/.test(W_.k)?0.12:0.04);}
-  const wasW=cbWreck(T,TD);TD.z[z]=Math.min(Q.hp,(TD.z[z]||0)+dmg);
+  const wasW=cbWreck(T,TD);dmg=cbHurt(T,TD,z,dmg)||0;
   if(comp){const was=cbBroken(TD,comp);TD.c[comp.key]=Math.min(comp.hp,(TD.c[comp.key]||0)+W_.d*0.8);if(!was&&cbBroken(TD,comp)){cbLog(`${T===CB.opp?'相手':'自分'}の${comp.name}が壊れた`);dmgBurst(cbToW(hit.TS,comp.pos),1);}}
   try{dmgAddHit(TD,hit,W_,res,z,T);}catch(e){}
   const he=/he|mortar|missile/.test(W_.k),P=hit.p;
@@ -5238,7 +5238,7 @@ function dmgLoc(P){if(!P._dl){const g=n=>gl.getUniformLocation(P.p,n);P._dl={on:
 function dmgInv(m){const I=M4.id();for(let r=0;r<3;r++)for(let c=0;c<3;c++)I[c*4+r]=m[r*4+c];for(let r=0;r<3;r++)I[12+r]=-(I[r]*m[12]+I[4+r]*m[13]+I[8+r]*m[14]);return I;}
 // シェーダーに傷みを渡す。M＝車両を描く行列（車両の中の位置→描く位置）
 function dmgSet(V,D,M){if(!gl||!PM||!dmgVis()||!dmgAny(V,D)){dmgOff();return false;}D=cbD(D);
-  for(let k=0;k<7;k++)DMG.Z[k]=1-cbZf(V,D,ZK[k]);
+  for(let k=0;k<7;k++){const z=ZK[k],r=V.zones[z].ar||0;DMG.Z[k]=Math.max(1-cbZf(V,D,z),r?.28*(1-cbArL(V,D,z)/r):0);}
   const H=DMG.H;H.fill(0);let n=0;const put=(x,y,z,ty,dx,dy,dz,s)=>{if(n>=24)return;const o=n*8;H[o]=x;H[o+1]=y;H[o+2]=z;H[o+3]=ty;H[o+4]=dx;H[o+5]=dy;H[o+6]=dz;H[o+7]=s;n++;};
   for(const c of V.comps)if(cbBroken(D,c)&&c.kind!=='eng')put(c.pos[0],c.pos[1],c.pos[2],c.kind==='cab'?4:3,0,0,0,c.kind==='weap'?1.1*Math.sqrt(c.sk||1):1.2);
   const hs=D.h||[];for(let i=hs.length-1;i>=0&&n<24;i--){const q=hs[i];put(q[0],q[1],q[2],q[6],q[3],q[4],q[5],q[7]);}
@@ -5283,7 +5283,7 @@ function dmgFxStep(dt){if(!dt)return;for(const f of DMG.fx){f.life-=dt;if(f.g)f.
 // ---- 車両の傷みの表（修理の画面） ----
 function cbBarsHTML(V,D,title){const C=cbCtrl(V,D,V===cbMe()&&STATS.fire?STATS.fire.bonus:null),sm=cbSpeedMul(V,D),wr=cbWreck(V,D);
   const bar=z=>{const f=cbZf(V,D,z),Q=V.zones[z];const col=f>0.6?'#7ac070':f>0.3?'#e0b040':'#e05a40';
-    return`<div style="display:flex;align-items:center;gap:5px;font-size:12px"><span style="width:4.6em;white-space:nowrap">${V.cr&&V.cr.K.zn[z]||V.an&&V.K.zn&&V.K.zn[z]||ZN[z]}</span><span style="flex:1;height:7px;background:#3a332a;border-radius:4px;overflow:hidden"><i style="display:block;height:100%;width:${Math.round(f*100)}%;background:${col}"></i></span><span style="width:8.4em;text-align:right;opacity:.85;white-space:nowrap;font-size:12px" title="耐久 ${Math.round(f*Q.hp)}/${Q.hp}・装甲 ${Math.round(Q.mm)}mm（覆う所 ${Math.round(Q.cov*100)}%）">${Math.round(f*100)}%・装甲${Math.round(Q.mm)}mm</span></div>`;};
+    return`<div style="display:flex;align-items:center;gap:5px;font-size:12px"><span style="width:4.6em;white-space:nowrap">${V.cr&&V.cr.K.zn[z]||V.an&&V.K.zn&&V.K.zn[z]||ZN[z]}</span><span style="flex:1;height:7px;background:#3a332a;border-radius:4px;overflow:hidden"><i style="display:block;height:100%;width:${Math.round(f*100)}%;background:${col}"></i></span><span style="width:11em;text-align:right;opacity:.85;white-space:nowrap;font-size:12px" title="耐久 ${Math.round(f*(Q.hp-(Q.ar||0)))}/${Math.round(Q.hp-(Q.ar||0))}・装甲 ${Math.round(cbArL(V,D,z))}/${Math.round(Q.ar||0)}・厚さ ${Math.round(Q.mm)}mm（覆う所 ${Math.round(Q.cov*100)}%）">耐久${Math.round(f*100)}%・装甲${Q.ar?Math.round(cbArL(V,D,z)/Q.ar*100)+'%':'なし'}</span></div>`;};
   const br=V.comps.filter(c=>cbBroken(D,c)).map(c=>c.name);
   return`<div style="margin:4px 0 2px"><b>${title}</b>${wr?' <span style="color:#ff7050">大破</span>':sm<=0?' <span style="color:#ff7050">動けない</span>':sm<0.99?` <span style="color:#e0b040">速さ${Math.round(sm*100)}%</span>`:''}</div>${ZK.map(bar).join('')}
     <div style="font-size:12px;opacity:.85;margin-top:2px">${V.cr?crLine(V,D):V.an?'弱ると動きがにぶります':`火器管制席 ${C.seats}・撃てる火器 ${C.list.length}/${C.all}門・席の受け持ち ${C.man.length}門${C.bonus?'・命中の補正+'+C.bonus+'%':''}`}${br.length?'<br><span style="color:#ff9070">壊れた部品：'+br.join('・')+'</span>':''}</div>`;}

@@ -33,7 +33,7 @@ function crRec(k,R){const K=CRK[k],pVP=VPm,sTr=travel,sLS=Object.assign({},LEGST
   if(ok){const B=new Set(GM.bk),I=sets.idle[0].map((o,i)=>B.has(o.m)&&o.m.tri.count?i:-1).filter(i=>i>=0);let M=null;try{M=I.length&&crTrim(I.map(i=>sets.idle[0][i].m));}catch(e){console.warn('見えない面を省けません',e);}
     if(M){const dr=new Set(I.slice(1)),fix=o=>{o[I[0]].m=M;return o.filter((x,i)=>!dr.has(i));};sets.walk=sets.walk.map(F=>F.map(fix));sets.idle=sets.idle.map(fix);sets.low=sets.low.map(fix);GM.bk.forEach(freeMesh);GM.bk=[];GM.crm=M;}}
   // 場所ごとの耐久・装甲とハサミを、生き物の値に置き換える
-  for(const z of ZK){const Q=R.zones[z];Q.hp=K.hp[z];Q.mm=K.mm[z];Q.base=K.gap[z];Q.cov=.65;Q.slope=z==='T'||z==='F'?.6:.3;}
+  for(const z of ZK){const Q=R.zones[z];Q.hp=K.hp[z]*(z==='F'?1:z[0]==='G'?DMX.leg/.8:DMX.side);Q.ar=Q.hp*DMX.ar;Q.mm=K.mm[z];Q.base=K.gap[z];Q.cov=.65;Q.slope=z==='T'||z==='F'?.6:.3;}
   R.comps=[];for(const [key,n_,s] of[['cL','左のハサミ',-1],['cR','右のハサミ',1]])R.comps.push({key,name:n_,kind:'claw',pos:[4.2,3.8,s*3],hp:K.claw,zone:'F'});
   Object.assign(R,{weaps:[],seats:0,maxR:0,FY:K.fy,hl:K.hl,hw:K.hw,spd:K.run});
   const G=legGeom(),SW=22*Math.PI/180*Math.max(1,G.reach+W*.25);

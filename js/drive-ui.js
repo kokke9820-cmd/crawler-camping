@@ -17,8 +17,8 @@ const gauCol=f=>f>.75?'#7fcf78':f>.35?'#f0b83c':f>0?'#f2553a':'#ff2413';
   // 耐久を調べる（0.4秒ごと）。全体＝残りの耐久の合計÷もとの合計
   function look(){let V=null;const has=CFG.dmg&&cbHasDmg(CFG.dmg);try{V=has?cbMe():null;}catch(e){}
     if(!V){GAU.z={F:1,L:1,R:1,B:1,T:1,GL:1,GR:1};GAU.all=1;GAU.weak=null;GAU.st=VEH.tip?'転倒':'';}
-    else{const D=cbD(CFG.dmg),n={};let a=0,b=0,w=null;for(const z of ZK){const f=n[z]=clamp(cbZf(V,D,z),0,1);a+=f*V.zones[z].hp;b+=V.zones[z].hp;if(!w||f<n[w])w=z;if(GAU.z&&f<GAU.z[z]-.002)GAU.fl[z]=performance.now()+450;}
-      GAU.z=n;GAU.all=b?a/b:1;GAU.weak=n[w]<.9?w:null;GAU.st=VEH.tip?'転倒':cbWreck(V,D)?'大破':cbSpeedMul(V,D)<=0?'走れない':'';}
+    else{const D=cbD(CFG.dmg),n={};let b=0,c=0,w=null;for(const z of ZK){const f=n[z]=clamp(cbZf(V,D,z),0,1);b+=V.zones[z].hp;if(!w||f<n[w])w=z;const dz=D.z[z]||0;c+=Math.max(0,V.zones[z].hp-dz);if(GAU.dz&&dz>(GAU.dz[z]||0)+.5)GAU.fl[z]=performance.now()+450;}GAU.dz=Object.assign({},D.z);
+      GAU.z=n;GAU.all=b?c/b:1;/* 装甲と耐久を合わせた残り */GAU.weak=n[w]<.9?w:null;GAU.st=VEH.tip?'転倒':cbWreck(V,D)?'大破':cbSpeedMul(V,D)<=0?'走れない':'';}
     try{const M=mvState();GAU.top=Math.max(3,vehSpeed(M.load)*(0.7+0.25*Math.min(1.4,jobE('driver')))*TN.drvV);}catch(e){}}
   const rr=(x,y,w,h,r)=>{g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath();};
   const poly=a=>{g.beginPath();for(let i=0;i<a.length;i+=2)g.lineTo(a[i],a[i+1]);g.closePath();};

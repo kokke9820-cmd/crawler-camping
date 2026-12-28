@@ -123,7 +123,7 @@ function dgSh(){const F=[],c=[14,11,9];for(let i=0;i<16;i++){const a=i/8*Math.PI
 /* ---- 群れを出す ---- 出やすさ：山側から平地に多い（作者の決定）。スナフセは砂の多い所 */
 {const pl=(q,w)=>/^[CDE]\d/.test(q)&&w.rock<.7?(q[0]==='E'?1.25:q[0]==='D'?1:.6):0;Object.assign(WLDH,{tsuchi:(q,x,z,w)=>pl(q,w)*(w.dune<.7?1.3:.6),kana:(q,x,z,w)=>w.dune<.6?pl(q,w)*1.1:0,iwa:(q,x,z,w)=>w.dune<.5?pl(q,w)*.6:0,mure:(q,x,z,w)=>w.dune<.6?pl(q,w)*.4:0,hari:(q,x,z,w)=>w.dune<.6?pl(q,w)*.3:0,fuse:(q,x,z,w)=>w.dune>.3&&roadFar(x,z)>120?pl(q,w)*.5:0,machi:(q,x,z,w)=>w.dune<.5?pl(q,w)*.04:0});}
 const dgKid=O=>O.sz<.75;
-function dgMk(k,x,z,sz){const O=huMake(k,x,z),K=O.K;O.sz=sz;O.hl=K.hl*sz;O.hw=K.hw*sz;O.H=K.H*sz;O.W=O.hw*2;O.L=O.hl*2;const f=Math.pow(sz,1.6);for(const z in O.zones)O.zones[z].hp*=f;
+function dgMk(k,x,z,sz){const O=huMake(k,x,z),K=O.K;O.sz=sz;O.hl=K.hl*sz;O.hw=K.hw*sz;O.H=K.H*sz;O.W=O.hw*2;O.L=O.hl*2;const f=Math.pow(sz,1.6);for(const z in O.zones){O.zones[z].hp*=f;O.zones[z].ar*=f;}
  Object.assign(O,{ps:{cu:0,ro:0,re:0,wr:0,la:0,ph:Math.random(),am:0,nd:0,dd:0},se:1,al:0,cd:1+Math.random(),fu:K.atk?0:1,dg:K.hide&&wldNt()<.6?K.hide:0});return O;}
 {const w0=wldSpawn;wldSpawn=function(k,q,x,z,num){const K=WLDK[k];if(!K.bug)return w0.apply(this,arguments);const b=num||K.num,n=b[0]+((Math.random()*(b[1]-b[0]+1))|0),ad=K.atk?n:Math.max(2,Math.round(n*.38)),mx=K.atk?null:dgMix(k,x,z),g=K.B[0]*2.1+.5;HU.L=HU.L.filter(o=>o.K.gi);WILD.reg=q;const h=Math.random()*6.28,A=[];
   for(let i=0;i<n;i++)for(let t=0;t<8;t++){const kid=i>=ad,M=kid?A[(i-ad)%A.length]:null,a=Math.random()*6.28,d=M?g*(.8+Math.random()*.9):i?g*(.9+Math.sqrt(i)*(.9+Math.random()*.5)):0,u=(M?M.x:x)+Math.cos(a)*d,w=(M?M.z:z)+Math.sin(a)*d,s=kid?.32+Math.random()*.33:.9+Math.random()*.2;if(i&&(!TC.on&&!wldOk(K,u,w)||HU.L.some(o=>Math.hypot(o.x-u,o.z-w)<(o.sz+s)*K.B[0]*.8)))continue;
@@ -135,7 +135,7 @@ function dgFoeCome(dt){if(!DGE.on||TC.on||!HU.L.length)return;const k=HU.k;if(!D
  for(let i=0;i<8;i++){const a=a0+cbRnd(-1.3,1.3),x=M.x+Math.cos(a)*95,z=M.z+Math.sin(a)*95;if(!huOk(x,z))continue;const n=p==='mure'?3+(Math.random()*3|0):1;for(let j=0;j<n;j++){const O=dgMk(p,x+cbRnd(-6,6)*(j?1:0),z+cbRnd(-6,6)*(j?1:0),.9+Math.random()*.2);O.h=a+Math.PI;O.md='prey';HU.L.push(O);}toast(`${K.n}が、${WLDK[k].n}の群れをねらっています`);return;}}
 /* ---- 1コマの動き ---- */
 const dgDist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),dgTo=(v,w,s)=>v+clamp(w-v,-s,s);
-const dgHp=O=>Math.min(...['F','L','R','B','T'].map(z=>cbZf(O,O.dmg,z)));
+const dgHp=O=>cbLife(O,O.dmg);
 // 進む：行けない所をよけ、向きと速さを変え、ほかの個体と重ならないようにする
 function dgGo(O,dt,tv,tr,ac){const K=O.K;if(tv>0&&!TC.on)for(const a of[0,.6,-.6,1.2,-1.2,2,-2,2.8]){const h=O.th+a*O.side,g=6+O.v*.9,x=O.x+Math.cos(h)*g,z=O.z+Math.sin(h)*g;if((wldOk(K,x,z)||O.mz&&!chkWater(x,z))&&Math.abs(groundH(x,z)-O.y)<g*.65){O.th=h;break;}if(a===2.8)tv*=.2;}
  O.h=cbWrap(O.h+clamp(cbWrap(O.th-O.h),-tr*dt,tr*dt));O.v=dgTo(O.v,tv,(tv>O.v?ac:ac*1.6)*dt);O.x+=Math.cos(O.h)*O.v*dt;O.z+=Math.sin(O.h)*O.v*dt;

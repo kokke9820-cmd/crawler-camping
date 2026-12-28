@@ -227,4 +227,4 @@ function mkArStep(O,A,dt){const H=MKG.hold;if(H&&A.indexOf(H.T)<0)MKG.hold=null;
 // 捕まっている・落ちている間。true のあいだは、自分では動けない
 function mkArHeld(U,dt){const H=MKG.hold;if(H&&H.T===U){let y,p,r;arAs(U,MKG.A,()=>{mkCarry(dt);y=VEH.y;p=VEH.pitch;r=VEH.roll;});VEH.pitch=VEH.roll=0;U.y=y;U.pt=p;U.rl=r;U.v=0;return true;}
  const F=U.mkF;if(!F)return false;F.vy-=BJK.g*dt;U.x+=F.vx*dt;U.z+=F.vz*dt;U.y+=F.vy*dt;U.pt+=F.wp*dt;U.rl+=F.wr*dt;U.v=0;const g=groundH(U.x,U.z);if(U.y>g)return true;U.y=g;U.mkF=null;
- const f=Math.min(1,FAK.lk*Math.pow(Math.max(0,F.vy*F.vy/(2*BJK.g)-FAK.free),FAK.le)),D=U.dmg.z;for(const[z,k]of[['GL',1],['GR',1],['B',.5]])D[z]=Math.min(U.zones[z].hp,(D[z]||0)+U.zones[z].hp*f*k);mkDust(U.x,U.z,10,5);bjSound(1);return true;}
+ const f=Math.min(1,FAK.lk*Math.pow(Math.max(0,F.vy*F.vy/(2*BJK.g)-FAK.free),FAK.le)),D=U.dmg.z;for(const[z,k]of[['GL',1],['GR',1],['B',.5]])cbHurt(U,U.dmg,z,U.zones[z].hp*f*k);mkDust(U.x,U.z,10,5);bjSound(1);return true;}

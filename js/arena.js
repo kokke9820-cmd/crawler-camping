@@ -61,7 +61,7 @@ function arBuild(){const V=[],R=rng(5150),H=Math.tan(Math.PI/8)*ARE.R,NS=8;let n
 const arWM=()=>M4.tr(TC.loc.x0,TC.loc.hb,TC.loc.z0);
 {const _c=courseDraw;courseDraw=function(WM){_c.apply(this,arguments);if(TC.on&&TC.kind==='arena'){if(!AR.mesh)AR.mesh=arBuild();drawMesh(AR.mesh,M4.mul(WM,arWM()),{noLines:1});}};}
 /* ---------- 置き替え ---------- */
-const arDum={an:'',front:1,zones:Object.fromEntries(ZK.map(k=>[k,{hp:1,arm:0}])),comps:[],weaps:[],hl:2,hw:1,H:2,cl:.5,FY:1,wt:20,dmg:{z:{},c:{}}};
+const arDum={an:'',front:1,zones:Object.fromEntries(ZK.map(k=>[k,{hp:1,ar:0,arm:0}])),comps:[],weaps:[],hl:2,hw:1,H:2,cl:.5,FY:1,wt:20,dmg:{z:{},c:{}}};
 // T＝VEH の代わりにする物（無ければ、遠くに何もないことにする）、o＝CB.opp の代わりにする物
 function arAs(T,o,f){const V=VEH,s=[V.x,V.y,V.z,V.h,V.v,V.om,V.tip,CB.me,CB.meVer,CFG.dmg,CB.opp,FRONT,STATS.weight,CB.back],Q=T||arDum;
   if(T){V.x=T.x;V.y=T.y;V.z=T.z;V.h=T.h;V.v=T.v||0;}else{V.x+=6000;V.v=0;}V.om=0;V.tip=null;CB.me=Q;CB.meVer=CB.ver;CFG.dmg=Q.dmg;CB.opp=o;FRONT=Q.front;STATS.weight=Q.wt||(Q.an?rmWt(Q):20);CB.back=!!T;
