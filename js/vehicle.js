@@ -5067,7 +5067,7 @@ function cbDodgeInput(){const O=CB.opp;if(!CB.on||!CB.dodge||!O||!DRIVE.on)retur
   const D=cbD(CFG.dmg||(CFG.dmg={z:{},c:{}}));if(cbSpeedMul(me,D)<=0)return[0,0];
   const now=ANIMT,G=CB.dg;if(now>G.t){G.t=now+3+Math.random()*4;if(Math.random()<0.55)G.side=-G.side;G.surge=Math.random()<0.5?(Math.random()<0.5?-1:1):0;}
   const dx=O.x-VEH.x,dz=O.z-VEH.z,dist=Math.hypot(dx,dz)||1,ux=dx/dist,uz=dz/dist;
-  const want=clamp(0.5*(me.maxR||200),30,70);let mx=-uz*G.side,mz=ux*G.side;
+  const want=Math.max(clamp(0.5*(me.maxR||200),30,70),waKeep(me,O));let mx=-uz*G.side,mz=ux*G.side;
   const k=clamp((dist-want)/20,-1,1)+(G.surge||0)*0.35;mx+=ux*k;mz+=uz*k;
   const L0=TC.loc;if(L0){const cx=L0.x0+TC.LEN/2,cz=L0.z0+TC.WID/2,e=Math.max(Math.abs(VEH.x-cx)/(TC.LEN/2),Math.abs(VEH.z-cz)/(TC.WID/2));if(e>0.7){const w=(e-0.7)*6;mx+=(cx-VEH.x)/(TC.LEN/2)*w;mz+=(cz-VEH.z)/(TC.WID/2)*w;}}
   const [fx,fz]=fwdW();const ml=Math.hypot(mx,mz)||1;mx/=ml;mz/=ml;
@@ -5078,7 +5078,7 @@ function cbStep(dt){const O=CB.opp;if(!O||!DRIVE.on)return;const me=cbMe();if(!m
   // 相手の動き：武装の射程の半分ほどの距離を保ち、まわりを回る
   const OD=O.dmg,om=cbSpeedMul(O,OD),dx=VEH.x-O.x,dz=VEH.z-O.z,dist=Math.hypot(dx,dz)||1;
   if(O.cr)crStep(O,dt,me,MD,om);else if(!O.an){/* an＝狩りの獲物。動きは js/hunt.js */
-  if(om>0&&O.spd>0){const des=clamp(0.5*(O.maxR||200),30,65);let mx,mz;const ux=dx/dist,uz=dz/dist;
+  if(om>0&&O.spd>0){const des=Math.max(clamp(0.5*(O.maxR||200),30,65),waKeep(O,me));let mx,mz;const ux=dx/dist,uz=dz/dist;
     if(dist>des+8){mx=ux;mz=uz;}else if(dist<des-8){mx=-ux;mz=-uz;}else{mx=-uz*O.orbit;mz=ux*O.orbit;}
     const L0=TC.loc;if(L0){const cx=L0.x0+TC.LEN/2,cz=L0.z0+TC.WID/2,e=Math.max(Math.abs(O.x-cx),Math.abs(O.z-cz))/(TC.LEN/2);if(e>0.7){mx+=(cx-O.x)/TC.LEN*4*(e-0.7)*3;mz+=(cz-O.z)/TC.LEN*4*(e-0.7)*3;}}
     const hd=Math.atan2(mz*O.front,mx*O.front),dh=cbWrap(hd-O.h);O.h+=clamp(dh,-0.5*dt,0.5*dt);
@@ -5107,16 +5107,17 @@ function cbStep(dt){const O=CB.opp;if(!O||!DRIVE.on)return;const me=cbMe();if(!m
   const now=performance.now();
   if(now-CB.saveT>4000&&cbHasDmg(CFG.dmg)){CB.saveT=now;try{save();}catch(e){}}}
 function cbShoot(V,D,S,yaw,TV,TD,TS,dt,mine,bonusIn){const C=cbCtrl(V,D,bonusIn);if(cbWreck(V,D))return;
-  const tc=cbToW(TS,[0,(TV.H+TV.cl)/2,0]),sp=Math.hypot(VEH.v||0,0);
-  for(const w of V.weaps){const k=w.key;if(yaw[k]==null)yaw[k]=0;if(!C.list.includes(w)){continue;}
+  const tc=cbToW(TS,[0,(TV.H+TV.cl)/2,0]),dh=waHull(yaw,S);
+  for(const w of V.weaps){const k=w.key;if(yaw[k]==null)yaw[k]=0;w._why='';w._wt=ANIMT;if(!C.list.includes(w)){continue;}
     const W_=cbW(w),mw=cbToW(S,w.pos),dW=[tc[0]-mw[0],tc[1]-mw[1],tc[2]-mw[2]],dist=Math.hypot(dW[0],dW[2]);
-    const dl=cbDirL(S,dW);let al=cbWrap(cbAng(dl)-cbAng(w.base));if(w.nrm){const n_=cbNorm(dl);if(Math.abs(w.nrm[1])<0.97&&v3.dot(n_,w.nrm)<-0.05)continue;al=Math.atan2(-v3.dot(n_,w.zax),v3.dot(n_,w.fwd));}
-    if(w.arc<Math.PI&&Math.abs(al)>w.arc){continue;}if(w.blk&&w.blk[cbBin(cbAng(dl))]){continue;}
-    if(w.rotId!=null){const dy=cbWrap(al-yaw[k]);yaw[k]+=clamp(dy,-1.6*dt,1.6*dt);}else yaw[k]=al;
-    const st=(w._st=w._st||{cd:Math.random()/W_.f});st.cd-=W_.k==='laser'?dt*wkLas(V,C,mine,dist<=W_.r,w,dt):dt;
-    if(w.st.sub&&Math.abs(cbWrap(al-yaw[k]))<=.12)wkSub(w,st,dt,dist,yaw[k],(q,Q)=>{const mn=C.man.includes(w);cbFireShot(q,Q,V,S,yaw[k],TV,TS,mine,mn?C.bonus:0,dist,!mn&&Math.random()>cbFarK(dist));});
-    if(dist>W_.r||Math.abs(cbWrap(al-yaw[k]))>0.12||st.cd>0)continue;
-    st.cd=1/W_.f*(0.85+0.3*Math.random());const mn=C.man.includes(w);cbFireShot(w,W_,V,S,yaw[k],TV,TS,mine,mn?C.bonus:0,dist,!mn&&Math.random()>cbFarK(dist));}}
+    const dl=cbDirL(S,dW);let al=cbWrap(cbAng(dl)-cbAng(w.base));if(w.nrm){const n_=cbNorm(dl);if(Math.abs(w.nrm[1])<0.97&&v3.dot(n_,w.nrm)<-0.05){w._why='side';continue;}al=Math.atan2(-v3.dot(n_,w.zax),v3.dot(n_,w.fwd));}
+    if(w.arc<Math.PI&&Math.abs(al)>w.arc){w._why='side';continue;}if(w.blk&&w.blk[cbBin(cbAng(dl))]){w._why='body';continue;}
+    const why=dist>W_.r?'far':waWhy(V,S,w,W_.k,mw,TV,TS,dist),los=WAI.los;w._why=why;/* 上下の角度・近すぎる・地形（js/weapon-aim.js） */
+    yaw[k]=waTurn(yaw[k],al,w,dh,dt);
+    const st=(w._st=w._st||{cd:Math.random()/W_.f});st.cd-=W_.k==='laser'?dt*wkLas(V,C,mine,!why,w,dt):dt;
+    if(w.st.sub&&Math.abs(cbWrap(al-yaw[k]))<=.12)wkSub(w,st,dt,dist,yaw[k],(q,Q)=>{if(waWhy(V,S,q,Q.k,mw,TV,TS,dist))return;const mn=C.man.includes(w);waFire(Q.k,dist,()=>cbFireShot(q,Q,V,S,yaw[k],TV,TS,mine,mn?C.bonus:0,dist,!mn&&Math.random()>cbFarK(dist)));});
+    if(why||Math.abs(cbWrap(al-yaw[k]))>0.12||st.cd>0)continue;WAI.los=los;
+    st.cd=1/W_.f*(0.85+0.3*Math.random());const mn=C.man.includes(w);waFire(W_.k,dist,()=>cbFireShot(w,W_,V,S,yaw[k],TV,TS,mine,mn?C.bonus:0,dist,!mn&&Math.random()>cbFarK(dist)));}}
 function cbAimPt(TV,TD,mode){const r=()=>Math.random()*2-1;
   if(mode==='gear')return[r()*TV.hl*0.8,cbRnd(0.3,Math.max(0.4,TV.FY-0.2)),(Math.random()<0.5?-1:1)*TV.hw*0.9];
   if(mode==='weap'){const a=(TV.cr?TV.comps:TV.weaps).filter(w=>!cbBroken(TD,w));if(a.length){const p=a[(Math.random()*a.length)|0].pos;return[p[0]+r()*0.5,p[1]+r()*0.3,p[2]+r()*0.5];}}
@@ -5125,7 +5126,7 @@ function cbFireShot(w,W_,V,S,yw,TV,TS,mine,bonus,dist,off){ // off＝席のな�
   const dir0=w.nrm?[w.fwd[0]*Math.cos(yw)-w.zax[0]*Math.sin(yw),w.fwd[1]*Math.cos(yw)-w.zax[1]*Math.sin(yw),w.fwd[2]*Math.cos(yw)-w.zax[2]*Math.sin(yw)]:rotVec(w.base,yw),muzL=[w.pos[0]+dir0[0]*w.reach,w.pos[1]+(w.nrm?dir0[1]*w.reach:0),w.pos[2]+dir0[2]*w.reach],mu=cbToW(S,muzL);
   const TD=mine?CB.opp.dmg:CFG.dmg;let aim=cbToW(TS,cbAimPt(TV,TD,mine?CB.aim:'auto'));
   const tvel=mine?[CB.opp.front*Math.cos(CB.opp.h)*CB.opp.v,0,CB.opp.front*Math.sin(CB.opp.h)*CB.opp.v]:(()=>{const f=fwdW();return[f[0]*VEH.v,0,f[1]*VEH.v];})();
-  if(W_.v>0){const tf=W_.k==='mortar'?1.4+dist/70:dist/W_.v;/* 迫撃砲も、着くまでに相手が動く先をねらう */aim=[aim[0]+tvel[0]*tf,aim[1],aim[2]+tvel[2]*tf];}
+  if(W_.v>0){const tf=W_.k==='mortar'?waTf(dist):dist/W_.v;/* 迫撃砲も、着くまでに相手が動く先をねらう */aim=[aim[0]+tvel[0]*tf,aim[1],aim[2]+tvel[2]*tf];}
   if(off){const r=(Math.hypot(TV.hl,TV.hw)+1.2+Math.random()*2)*(Math.random()<.5?-1:1),dx=TS.x-mu[0],dz=TS.z-mu[2],l=Math.hypot(dx,dz)||1,tf=W_.v>0&&W_.k!=='mortar'?dist/W_.v:0;aim=[TS.x+tvel[0]*tf-dz/l*r,TS.y+.3,TS.z+tvel[2]*tf+dx/l*r];}
   let d=cbNorm([aim[0]-mu[0],aim[1]-mu[1],aim[2]-mu[2]]);
   const moving=Math.abs(mine?VEH.v:(CB.opp.v||0))>0.5?1.6:1,spr=W_.s*(1-(bonus||0)/100)*moving;
@@ -5134,7 +5135,7 @@ function cbFireShot(w,W_,V,S,yw,TV,TS,mine,bonus,dist,off){ // off＝席のな�
   const s={x:mu[0],y:mu[1],z:mu[2],w,W:W_,mine,from:V,to:TV,life:W_.r/Math.max(1,W_.v||1)*1.4+0.5,sm:0};
   if(W_.k==='laser'){const hit=cbRay(s,[mu[0]+d[0]*W_.r,mu[1]+d[1]*W_.r,mu[2]+d[2]*W_.r]);if(hit)cbResolve(s,hit);const e=hit?hit.p:[mu[0]+d[0]*W_.r,mu[1]+d[1]*W_.r,mu[2]+d[2]*W_.r];
     CB.fx.push({beam:[mu,e],col:[0.45,0.8,1],a:1,life:0.14,max:0.14,add:1,r:0.12*Math.sqrt(w.sk)});return;}
-  if(W_.k==='mortar'){const g=9.8,tf=1.4+dist/70;s.vx=(aim[0]-mu[0])/tf+cbG()*spr*20;s.vz=(aim[2]-mu[2])/tf+cbG()*spr*20;s.vy=(aim[1]-mu[1]+0.5*g*tf*tf)/tf;s.g=g;s.life=tf+2;}
+  if(W_.k==='mortar'){const g=9.8,tf=waTf(dist);s.vx=(aim[0]-mu[0])/tf+cbG()*spr*20;s.vz=(aim[2]-mu[2])/tf+cbG()*spr*20;s.vy=(aim[1]-mu[1]+0.5*g*tf*tf)/tf;s.g=g;s.life=tf+2;}
   else if(W_.k==='missile'){const up=cbNorm([d[0],d[1]+0.5,d[2]]);s.vx=up[0]*W_.v*0.6;s.vy=up[1]*W_.v*0.6;s.vz=up[2]*W_.v*0.6;s.home=1;s.tgt=off?aim:null;}
   else{s.vx=d[0]*W_.v;s.vy=d[1]*W_.v;s.vz=d[2]*W_.v;}
   CB.shots.push(s);if(CB.shots.length>400)CB.shots.shift();}
@@ -5315,7 +5316,7 @@ function wpnMuzzleY(w){if(w.surf)return w.pos[1];const e=w.rotId!=null&&(VS.rot|
   const M=e.xf||M4.id(),b=m4pt(M,e.pivot)[1],t=m4pt(M,[e.pivot[0],y,e.pivot[2]])[1];return t>b?b+0.8*(t-b):w.pos[1]+0.05;}   // 撃つ高さ＋0.6mより低い物は、砲身を上げて越えて撃てる
 function wpnOcclude(V){const parts=(VS.base||[]).concat(VS.hpx||[]);for(const g of VS.lv||[])parts.push(...g.nw,...g.wf,...g.pf);parts.push(...(VS.bk||[]));
   for(const w of V.weaps){if(w.key[0]==='a'||w.key.startsWith('sp')||w.st.k==='mortar'||w.st.k==='missile'){w.blk=null;continue;}
-    const O=[w.pos[0],wpnMuzzleY(w),w.pos[2]],own=w.pid,ownQ=w.bq;
+    const O=[w.pos[0],w.my=wpnMuzzleY(w),w.pos[2]],own=w.pid,ownQ=w.bq;
     const cand=parts.filter(p=>{if(p.rail||(own!=null&&p.item===own))return false;if(ownQ!=null&&p.bsq===ownQ)return false;const b=wpnBB(p);return b[1]-0.01<=O[1]&&b[4]>=O[1]+WLOW&&b[0]<O[0]+30&&b[3]>O[0]-30&&b[2]<O[2]+30&&b[5]>O[2]-30;});
     const blk=new Array(WBIN).fill(false);
     for(let n=0;n<WBIN;n++){const a=(n+0.5)/WBIN*Math.PI*2,D=[Math.cos(a),0,-Math.sin(a)];

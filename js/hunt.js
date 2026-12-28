@@ -49,7 +49,9 @@ function huMake(k,x,z){const K=HUK[k],Z={};for(const q of ZK)Z[q]=huZ(K.hp*(q===
 function huSpawn(k,dist){const [fx,fz]=fwdW();for(let q=0;q<14;q++){const a=(Math.random()-.5)*1.5,d=dist||HUR.far[0]+Math.random()*(HUR.far[1]-HUR.far[0]),c=Math.cos(a),s=Math.sin(a),x=VEH.x+(fx*c-fz*s)*d,z=VEH.z+(fz*c+fx*s)*d;if(!huOk(x,z))continue;
     const K=HUK[k],n=K.num[0]+((Math.random()*(K.num[1]-K.num[0]+1))|0);HU.L=[];for(let i=0;i<n;i++){const u=x+cbRnd(-9,9)*(i?1:0),w=z+cbRnd(-9,9)*(i?1:0);if(!i||huOk(u,w))HU.L.push(huMake(k,u,w));}
     HU.k=k;huPick();toast(`前の方に、${K.n}${HU.L.length>1?'の群れ':''}がいます（約${Math.round(d/10)*10}m）`);return true;}return false;}
-function huPick(){let b=null,bd=1e9;for(const O of HU.L){if(O.dead||O.dg>.5)continue;const d=Math.hypot(O.x-VEH.x,O.z-VEH.z);if(O.K.gi&&d>600)continue;if(d<bd){bd=d;b=O;}}if(CB.opp!==b&&(!CB.opp||CB.opp.an)){CB.opp=b;CB.shots=[];if(!b&&CB.fire)cbFire(false);}return b;}
+// 地形に隠れた相手は後回しにする
+function huHid(O,d){const V=d<900&&HU.L.length>1&&cbMe();return V&&!waLos(V,[VEH.x,VEH.y+(V.H||3)*.8,VEH.z],O,{x:O.x,y:O.y,z:O.z},V.hl).vis?600:0;}
+function huPick(){let b=null,bd=1e9;for(const O of HU.L){if(O.dead||O.dg>.5)continue;const d=Math.hypot(O.x-VEH.x,O.z-VEH.z);if(O.K.gi&&d>600)continue;const q=d+huHid(O,d);if(q<bd){bd=q;b=O;}}if(CB.opp!==b&&(!CB.opp||CB.opp.an)){CB.opp=b;CB.shots=[];if(!b&&CB.fire)cbFire(false);}return b;}
 function huClear(){HU.L=[];HU.tc=null;HU.go=0;if(CB.opp&&CB.opp.an){CB.opp=null;CB.shots=[];CB.fx=[];CB.txt=[];if(CB.fire)cbFire(false);}}
 /* ---- 1コマの動き（逃げる・草を食べる・倒れる） ---- */
 function huStep(O,dt){const K=O.K,dx=O.x-VEH.x,dz=O.z-VEH.z,d=Math.hypot(dx,dz)||1;O.t-=dt;let s=0;for(const z in O.dmg.z)s+=O.dmg.z[z]||0;const hurt=s>O.last+.01;O.last=s;
@@ -69,7 +71,7 @@ function huStep(O,dt){const K=O.K,dx=O.x-VEH.x,dz=O.z-VEH.z,d=Math.hypot(dx,dz)|
   if(!O.dead&&cbWreck(O,O.dmg)){O.dead=true;O.left=HUR.keep;O.q=1-.5*clamp(O.boom/Math.max(1,O.all),0,1);cbLog(`${O.name}を倒しました`);toast(`${O.name}を倒しました。そばで止まると、肉を回収できます`);huPick();}}
 // 迫撃砲を載せていれば、撃っている相手だけは迫撃砲の射程まで見失わない（倒したあとの残骸も。ほかの武器や、撃っていない相手は HUR.lost のまま。2026-12-28）
 function huMort(O){if(CB.fire&&CB.opp===O&&!O.dead){const V=cbMe(),D=CFG.dmg||{};let r=0;if(V)for(const w of V.weaps)if(w.st.k==='mortar'&&!cbBroken(D,w)&&!wpOff(w))r=Math.max(r,cbW(w).r);O.mt=r;}return(O.dead||CB.fire&&CB.opp===O)&&O.mt||0;}
-{const _s=cbStep;cbStep=function(dt){if(HU.L.length){if(!huWild()){huClear();}else{for(const O of HU.L)huStep(O,dt);HU.L=HU.L.filter(O=>!(O.dead&&O.left<=0)&&Math.hypot(O.x-VEH.x,O.z-VEH.z)<Math.max(O.K.lost||HUR.lost,huMort(O)));if(!CB.opp||!CB.opp.an||HU.L.indexOf(CB.opp)<0||(!CB.fire&&Math.random()<dt))huPick();
+{const _s=cbStep;cbStep=function(dt){if(HU.L.length){if(!huWild()){huClear();}else{for(const O of HU.L)huStep(O,dt);HU.L=HU.L.filter(O=>!(O.dead&&O.left<=0)&&Math.hypot(O.x-VEH.x,O.z-VEH.z)<Math.max(O.K.lost||HUR.lost,huMort(O)));if(!CB.opp||!CB.opp.an||HU.L.indexOf(CB.opp)<0||Math.random()<dt&&(!CB.fire||waStuck()))huPick();
         if(!CB.opp){for(const f of CB.fx){f.life-=dt;f.y+=(f.vy||0)*dt;f.r+=(f.gr||0)*dt;}CB.fx=CB.fx.filter(f=>f.life>0);}}}
     if(!HU.L.some(O=>!O.K.gi)&&!HU.tc&&huWild()&&(!CB.opp||CB.opp.an)){HU.next-=dt*(timeScale>0?1:0)*(1+.9*wldNt())*(Math.abs(VEH.v||0)>1?1:.25+.3*wldNt());const day=Math.floor(dayNow());if(HU.day!==day){HU.day=day;HU.cnt=0;}
       if(HU.next<=0){HU.next=HUR.gap[0]+Math.random()*(HUR.gap[1]-HUR.gap[0]);const e=jobE('look')+jobE('scout');if(HU.cnt<HUR.day+Math.round(e)&&!SITE.cur){const ks=Object.keys(HUK);let r=Math.random()*ks.reduce((a,k)=>a+(HUK[k].w||1),0);const k=ks.find(k=>(r-=HUK[k].w||1)<=0)||ks[0];if(huSpawn(k))HU.cnt++;}}}

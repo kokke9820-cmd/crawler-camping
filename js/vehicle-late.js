@@ -346,7 +346,7 @@ const selwS=()=>SELW&&Array.isArray(CFG.bs)&&isWpnS(CFG.bs[SELW.q])?CFG.bs[SELW.
   h+='<div class="ahd">大きさ</div>'+SV('大きさ',['','小','中','大'][s.sz||1])+[1,2,3].map(v=>`<button class="it${(s.sz||1)===v?' on':''}" data-wx="sz${v}">${['','小','中','大'][v]}<small>${v*d.w}×${v*d.d}</small></button>`).join('')+WB('r0sz','↺','最初に',null);
   h+='<div class="ahd">向き（面の上で回す。0°は車両の前寄り）</div>'+SV('向き',(s.a||0)+'°')+WB('a-90','⤺','左へ','90°')+WB('a-15','↶','左へ','15°')+WB('a15','↷','右へ','15°')+WB('a90','⤻','右へ','90°')+WB('r0a','↺','最初に',null);
   h+='<div class="ahd">砲身の角度</div>'+SV('角度',(s.el||0)+'°')+WB('el-5','▼','下げる','5°')+WB('el5','▲','上げる','5°')+WB('r0el','↺','最初に',null);
-  h+='<div class="ahd">撃てる向き</div>'+SV('撃てる向き',w?('約'+wpnOpenDeg(w)+'°'):'—')+`<div style="flex-basis:100%;font-size:12px;opacity:.8;margin:2px 0">面の外側の半分（平らな上の面は全周）のうち、自分の車体・ブロックにさえぎられない向きだけ撃ちます。撃つ高さより0.6mまで高い低い壁・柵は越えて撃てます。迫撃砲・ミサイルは山なり・上へ撃つので、さえぎられません。</div>`;
+  h+='<div class="ahd">撃てる向き</div>'+SV('撃てる向き',w?('約'+wpnOpenDeg(w)+'°'):'—')+`<div style="flex-basis:100%;font-size:12px;opacity:.8;margin:2px 0">面の外側の半分（平らな上の面は全周）のうち、自分の車体・ブロックにさえぎられない向きだけ撃ちます。撃つ高さより0.6mまで高い低い壁・柵は越えて撃てます。迫撃砲・ミサイルは山なり・上へ撃つので、さえぎられません。${w?waNote(w):''}</div>`;
   h+='<div class="ahd">位置</div>'+`<div style="flex-basis:100%;font-size:12px;opacity:.8;margin:2px 0">「見る」でつかんでドラッグすると、面に沿って動きます（左右対称の相手も）。</div>`+WB('del','🗑','外す',BKS&&BKS.mir?'左右とも':null);
   return h;};}
 {const _b=selWinBind;selWinBind=function(ab){if(!selwS())return _b(ab);ab.querySelectorAll('[data-wx]').forEach(b=>b.onclick=e=>{e.stopPropagation();const v=b.dataset.wx;

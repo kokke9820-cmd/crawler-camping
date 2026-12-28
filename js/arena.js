@@ -82,7 +82,7 @@ function arCar(U,dt){if(U.cr){if(mkArHeld(U,dt))return;/* 機械のハマガニ�
   const D=U.dmg,om=cbSpeedMul(U,D),T=U.T,hd=mkArHeld(U,dt);U.guns=arGuns(U).length;const mel=U.mel.filter(m=>!cbBroken(D,m.c)),ram=!U.guns&&!mel.length||!!(U.rams&&U.rams.length&&rmLive(U,D).length&&!U.guns);let tv=0,rev=1;
   if(!hd){if(om>0&&U.spd>0&&(T||U.v)){const[u,v]=arC(U),e=arOct(u,v)[0]/ARE.R;let mx=0,mz=0,sp=Math.min(U.spd,17);
     if(T){const dx=T.x-U.x,dz=T.z-U.z,d=Math.hypot(dx,dz)||1,ux=dx/d,uz=dz/d,gap=d-U.hl*.7-Math.min(T.hl,T.K&&T.K.gi?30:99);
-      if(U.guns){const r=Math.max(...arGuns(U).map(w=>cbW(w).r)),des=clamp(.42*r,26,85)+(T.K&&T.K.gi?25:0);if((U.jt-=dt)<0){U.jt=3+Math.random()*4;if(Math.random()<.45)U.orbit*=-1;}const k=clamp((d-des)/22,-1,1);mx=-uz*U.orbit*(1-Math.abs(k)*.7)+ux*k;mz=ux*U.orbit*(1-Math.abs(k)*.7)+uz*k;}
+      if(U.guns){const r=Math.max(...arGuns(U).map(w=>cbW(w).r)),des=Math.max(clamp(.42*r,26,85),waKeep(U,T))+(T.K&&T.K.gi?25:0);if((U.jt-=dt)<0){U.jt=3+Math.random()*4;if(Math.random()<.45)U.orbit*=-1;}const k=clamp((d-des)/22,-1,1);mx=-uz*U.orbit*(1-Math.abs(k)*.7)+ux*k;mz=ux*U.orbit*(1-Math.abs(k)*.7)+uz*k;}
       else if(ram){/* 体当たり：助走をつけて突っこみ、当たったら下がる */if(U.bk>0){U.bk-=dt;mx=-ux;mz=-uz;if(gap>34)U.bk=0;}else{mx=ux;mz=uz;sp=Math.min(U.spd,48);if(gap<1.2){U.hitT=(U.hitT||0)+dt;if(U.hitT>.45){U.bk=2.4;U.hitT=0;}}}}
       else{const R=Math.max(...mel.map(m=>m.r));mx=ux;mz=uz;sp=gap>R*.6?Math.min(U.spd,24):0;}}
     if(e>.8){const w=(e-.8)*7,l=Math.hypot(u,v)||1;mx-=u/l*w;mz-=v/l*w;}
