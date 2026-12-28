@@ -137,8 +137,8 @@ const dgnCut=(x,z)=>dgnNear(x,z)&&dgnH(x,z,600)<590;
 // 鉱脈・残骸など、谷にかかる物は、いちばん近い台地の上へずらす（記録は番号なので、場所が動いても残る）
 function dgnPush(x,z,r){const ok=(u,v)=>{for(let i=0;i<8;i++)if(dgnCut(u+Math.cos(i*.785)*r,v+Math.sin(i*.785)*r))return false;return!dgnCut(u,v);};if(!dgnNear(x,z)||ok(x,z))return[x,z];for(let d=40;d<1400;d+=40)for(let i=0;i<16;i++){const u=x+Math.cos(i*.3927)*d,v=z+Math.sin(i*.3927)*d;if(ok(u,v)&&(typeof roadDist!=='function'||roadDist(u,v)>r+40))return[Math.round(u),Math.round(v)];}return[x,z];}
 
-// 谷で切れてしまう、わだちだけの道（街道に重なる道は、橋を渡るので残す）
-function dgnTrail(P){let c=0;for(let i=0;i<P.length;i+=2)if(dgnCut(P[i],P[i+1]))c++;return c>P.length/2*.25;}
+// 谷で切れてしまう、わだちだけの道は出さない（通れないので）
+function dgnTrail(P){let c=0;for(let i=0;i<P.length;i+=2)if(dgnCut(P[i],P[i+1]))c++;return c>0;}
 
 /* ---------- 街道の橋 ----------
    上に乗る高さ・欄干・近くでだけ形を作る仕組みは js/river.js の RVST.BR を使う（mk＝形を作る関数、sp＝点の間隔、hi＝下の谷底も通れる高い橋） */
@@ -157,7 +157,8 @@ function dgnPiers(b){const n=b.D.length-1,m=Math.max(1,Math.round(b.L/DGNB.pier)
 const DGNF=[0,0];
 function dgnFoot(b,x,z,m){if(Math.abs(b.x-x)>b.L/2+m||Math.abs(b.z-z)>b.L/2+m)return null;const D=b.D;let d=m,r=null;for(let i=0;i+1<D.length;i++){const a=D[i],c=D[i+1],u=c[0]-a[0],v=c[1]-a[1],t=clamp(((x-a[0])*u+(z-a[1])*v)/(u*u+v*v),0,1),q=Math.hypot(x-a[0]-u*t,z-a[1]-v*t);if(q<d){d=q;DGNF[0]=q;DGNF[1]=a[2]+(c[2]-a[2])*t;r=DGNF;}}return r;}
 /* 車両が橋の下（谷底）にいるか。橋の外にいる間に高さで決め、橋の真下・真上に入ったら、そのまま変えない（地面の高さは場所だけで決まるので、これがないと、下をくぐるときに橋の上へ飛び出す） */
-function dgnLow(b){if(typeof VEH==='undefined')return false;if(b.px===VEH.x&&b.pz===VEH.z)return b.lo;b.px=VEH.x;b.pz=VEH.z;if(Math.hypot(b.x-VEH.x,b.z-VEH.z)>b.L/2+160)return b.lo=false;const f=dgnFoot(b,VEH.x,VEH.z,40);
+let DGNO=null; // 生き物を1つ動かす間だけ、その生き物。橋の上か下かを、車両ではなく生き物の高さで見分ける（橋の上に車両がいると、谷底の生き物が橋の上へ飛び上がった）
+function dgnLow(b){if(DGNO){const f=dgnFoot(b,DGNO.x,DGNO.z,40);return!!f&&DGNO.y<f[1]-5;}if(typeof VEH==='undefined')return false;if(b.px===VEH.x&&b.pz===VEH.z)return b.lo;b.px=VEH.x;b.pz=VEH.z;if(Math.hypot(b.x-VEH.x,b.z-VEH.z)>b.L/2+160)return b.lo=false;const f=dgnFoot(b,VEH.x,VEH.z,40);
   if(!f)return b.lo=VEH.y<b.D[b.D.length>>1][2]-30;if(f[0]>b.H+5)b.lo=VEH.y<f[1]-14;return b.lo;}
 // 谷底で、橋脚と橋台に当たる
 function dgnHit(x,z,h,hx,hz){for(const b of RVST.BR){if(!b.hi||Math.hypot(b.x-x,b.z-z)>b.L/2+60||!dgnLow(b))continue;const t=(X,Z)=>{const c=Math.cos(h),s=Math.sin(h);for(const[q]of b.PR){const p=b.D[q],dx=p[0]-X,dz=p[1]-Z;if(dx*dx+dz*dz>3600)continue;const u=dx*p[3]+dz*p[4],v=-dx*p[4]+dz*p[3],ca=Math.abs(c*p[3]+s*p[4]),sa=Math.abs(-c*p[4]+s*p[3]);if(Math.abs(u)<4.6+hx*ca+hz*sa&&Math.abs(v)<12.5+hx*sa+hz*ca)return true;}return false;};
@@ -195,4 +196,5 @@ function dgnBridgeMesh(o){const K=rkKit(o.i*3+41),R=(K.sync=true,K.R),D=o.D,n=D.
 const dgnK=(x,z)=>!dgnNear(x,z)?0:dgnCut(x,z)?1:.45;
 // 車両と高さの違う所（谷底にいるときの台地の上など）には出さない
 const dgnFar=(x,z)=>dgnNear(x,z)&&Math.abs(groundH(x,z)-VEH.y)>32;
-function dgnWild(){const A={kamaashi:3.6,iwakaburi:4,oobasami:2.6};for(const k in A){const f=WLDH[k];WLDH[k]=(q,x,z,w)=>Math.max(f(q,x,z,w),A[k]*dgnK(x,z));}}
+function dgnWild(){const A={kamaashi:3.6,iwakaburi:4,oobasami:2.6};for(const k in A){const f=WLDH[k];WLDH[k]=(q,x,z,w)=>Math.max(f(q,x,z,w),A[k]*dgnK(x,z));}
+ const h=huStep;huStep=function(O,dt){DGNO=dgnNear(O.x,O.z)?O:null;try{return h(O,dt);}finally{DGNO=null;}};}
