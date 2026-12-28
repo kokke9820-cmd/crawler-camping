@@ -4235,7 +4235,7 @@ function presetExtras(){const k=sizeKey;
   else if(k==='L'){side(0,0,14,['plate','block','wedge','cases','plate','spare','plate','block','cases','plate','sensor','wedge','plate','block','cases']);side(1,0,9,['slat','plate','wedge','cases','plate','sensor','slat','plate','block','wedge']);rear(0,'spare');
     add('rws',15,2,0,1);add('mast',15,4,0,1);add('kcrane',12,6,0,1);add('crates',13,0,0,1);add('cannon',3,3,0,3);}
   else{side(0,0,29,['plate','block','wedge','cases','plate','spare','block','plate','cases','sensor']);side(1,0,21,['slat','plate','wedge','cases','plate','block','sensor']);rear(0,'spare');
-    add('cannon',28,2,0,1);add('rws',31,2,0,1);add('kcrane',23,7,0,1);add('mast',31,10,0,1);add('crates',25,10,0,1);add('crates',25,11,0,1);add('searchlight',31,4,0,1);add('cannon',4,6,0,3);}
+    add('cannon',28,2,0,1);add('rws',31,2,0,1);add('kcrane',23,7,0,1);add('mast',31,10,0,1);add('crates',25,10,0,1);add('crates',25,11,0,1);add('searchlight',31,4,0,1);add('cannon',8,6,0,4);/* 屋根の上の前寄り。4階の部屋の中に置くと、壁でどこにも撃てない（作者が了承 2026-12-29） */}
 }
 function presetInner(){
   items=[];newLevels();const k=sizeKey;
