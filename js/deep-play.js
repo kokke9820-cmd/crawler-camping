@@ -4,18 +4,20 @@
    車両の制限：長さ12×幅4マス・高さ5.5m・45tまで（採掘装備と武器と重さの釣り合いを考えて組ませるため。作者の決定） */
 const DPL={L:12,W:4,H:5.5,t:45};
 // 入れない理由。入れるときは空
-function dpWhy(){const m=cbMe(),H=m?m.H:0,t=STATS.weight||0,A=[];if(CFG.L>DPL.L)A.push(`長さ${CFG.L}マス（${DPL.L}まで）`);if(CFG.W>DPL.W)A.push(`幅${CFG.W}マス（${DPL.W}まで）`);if(H>DPL.H+.02)A.push(`高さ${H.toFixed(1)}m（${DPL.H}mまで）`);if(t>DPL.t)A.push(`重さ${Math.round(t)}t（${DPL.t}tまで）`);return A.join('・');}
+function dpWhy(){const m=cbMe(),H=m?m.H:0,t=STATS.weight||0,A=[];if(L>DPL.L)A.push(`長さ${L}マス（${DPL.L}まで）`);if(W>DPL.W)A.push(`幅${W}マス（${DPL.W}まで）`);if(H>DPL.H+.02)A.push(`高さ${H.toFixed(1)}m（${DPL.H}mまで）`);if(t>DPL.t)A.push(`重さ${Math.round(t)}t（${DPL.t}tまで）`);return A.join('・');}
+/* 旅の中で入ったとき（js/klazo-deep.js）は、DPZ.st にこれまでの調べの記録 {box,hall,crack,won,ore} が入る。走行試験からは null */
+let dpNote=()=>{};
 const DPA={start:[22,0,'古い坑道'],hall:[104,0,'柱の間'],boss:[291,-9,'結晶の大広間']}; // 始める所
-function dpPut(k){const[u,v]=DPA[k],p=dpW(u,v);VEH.x=p[0];VEH.z=p[1];VEH.h=FRONT>0?0:Math.PI;VEH.v=0;VEH.om=0;VEH.pitch=VEH.roll=0;VEH.tip=null;VEH.stuck=null;VEH.y=dpY(VEH.x,VEH.z);if(k==='boss')DPZ.door=1;DPZ.at=k;}
+function dpPut(k){const[u,v]=DPA[k],p=dpW(u,v);VEH.x=p[0];VEH.z=p[1];VEH.h=FRONT>0?0:Math.PI;VEH.v=0;VEH.om=0;VEH.pitch=VEH.roll=0;VEH.tip=null;VEH.stuck=null;VEH.y=dpY(VEH.x,VEH.z);if(k==='boss'||DPZ.st&&DPZ.st.crack)DPZ.door=1;DPZ.at=k;}
 function dpEnter(k='start'){const why=dpWhy();if(why){toast(`この車両は大空洞に入れません：${why}`);if(TC.on)tcPanel();return false;}
- const go=()=>{TRUN.busy=true;try{if(DPZ.on)dpLeave();if(DRIVE.on){TC.on=false;stopDrive();}tcLoc();}finally{TRUN.busy=false;}
+ const go=()=>{TRUN.busy=true;try{if(DPZ.on)dpLeave();if(DRIVE.on){TC.on=false;stopDrive();}tcLoc();}finally{TRUN.busy=false;}if(CITYUI.open)closeCity();if(!BUILDMODE)tcKeep();
   DPZ.sv={loc:TC.loc,LEN:TC.LEN,WID:TC.WID};DPZ.x0=TC.loc.x0;DPZ.z0=TC.loc.z0+DPZ.WID/2;TC.LEN=DPZ.LEN;TC.WID=DPZ.WID;TC.loc={x0:DPZ.x0,z0:DPZ.z0-DPZ.WID/2};TC.kind='deep';TC.mv=null;DPZ.door=0;DPZ.on=true;
   dpPut(k);dpReset();TER.dirty=true;startDrive();TC.on=true;CB.on=true;CB.dodge=false;MMAP.T.clear();tcPanel();cbPanel();
   toast(k==='boss'?'結晶の大広間の手前です。奥に、何かがいます':k==='hall'?'柱の間に入りました':'大空洞の、いちばん上の古い坑道に着きました。奥へ進めます');};
  if(DPZ.ok){go();return true;}if(DPZ.bld)return true;
  // 岩の形は、画面が固まらないよう少しずつ作る（iPad で長く止まると、開き直しになるため）
  const G=dpBuild(),on=DRIVE.on;let pc=-1;DPZ.bld=true;const step=()=>{let q;try{const t=performance.now();do q=G.next();while(!q.done&&performance.now()-t<24);}catch(e){DPZ.bld=false;dpFree();console.error('大空洞を作れません',e);toast('大空洞を作れませんでした');return;}
-  if(DRIVE.on!==on||!BUILDMODE||dpWhy()){DPZ.bld=false;dpFree();return;}/* 待っている間に、ほかのことを始めた */
+  if(DRIVE.on!==on||!BUILDMODE&&!CITYUI.open||dpWhy()){DPZ.bld=false;dpFree();return;}/* 待っている間に、ほかのことを始めた */
   if(q.done){DPZ.bld=false;go();return;}const n=Math.floor(q.value*10)*10;if(n!==pc){pc=n;toast(`大空洞を用意しています… ${n}%`);}setTimeout(step,0);};setTimeout(step,30);return true;}
 function dpLeave(){if(!DPZ.on)return;dpStack(1);DPZ.on=false;const s=DPZ.sv;TC.loc=s.loc;TC.LEN=s.LEN;TC.WID=s.WID;if(TC.kind==='deep')TC.kind='run';if(TC.P){/* やめたときは、試験の前にいた所へもう戻っている（js/course.js の tcBack） */VEH.x=s.loc.x0+s.LEN/2;VEH.z=s.loc.z0+s.WID/2;}VEH.y=groundH(VEH.x,VEH.z);HU.L=[];HU.tc=null;CB.on=false;CB.dodge=true;cbClear();cbPanel();dpFree();LAND.dirty=1;LAND.vk=null;TER.dirty=true;CAMUP=0;CAMK=1;MMAP.T.clear();GM.rocks=null;try{recenterTerrain();}catch(e){}}
 let dpReset=()=>{DPZ.rk=[];DPZ.pt=[];DPZ.stake=null;for(const p of DPP)p.hp=1;};
@@ -60,11 +62,11 @@ function dpPlan(){if(DPZ.plan)return DPZ.plan;const c=document.createElement('ca
 /* ---- 小窓 ---- 空洞にいる間だけ出す2つ：始める場所・回復・撃つ・狙う所・相手の体力 */
 const dpBtn=(a,v,on,n,x='')=>`<button data-${a}="${v}" style="margin:2px;padding:7px 12px;min-height:40px;border-radius:7px;border:1px solid #7a6a4a;background:${on?'#e8a23a':'#3a3228'};color:${on?'#201810':'#f0e6d2'};font-size:14px;touch-action:manipulation" ${x}>${n}</button>`;
 function dpBox(id){let el=document.getElementById(id);if(!DPZ.on||!TC.on){if(el)el.remove();return null;}if(!el){el=document.createElement('div');el.id=id;el.className='dpBox';document.body.appendChild(el);}return el;}
-{const _t=tcPanel;tcPanel=function(){const r=_t.apply(this,arguments),el=dpBox('tcPanel');if(!el)return r;el.innerHTML='<div class="tcr">'+Object.entries(DPA).map(([k,a])=>dpBtn('dpa',k,DPZ.at===k,a[2])).join('')+dpBtn('dpf',1,false,'直してやり直す')+'</div><div class="tcr">'+dpBtn('dpg',1,false,'走行コースへ')+'</div>';
-  el.querySelectorAll('[data-dpa]').forEach(b=>b.onclick=()=>dpGo(b.dataset.dpa));el.querySelector('[data-dpf]').onclick=()=>dpGo(DPZ.at||'start');el.querySelector('[data-dpg]').onclick=()=>tcStart();return r;};}
+{const _t=tcPanel;tcPanel=function(){const r=_t.apply(this,arguments),el=dpBox('tcPanel');if(!el)return r;el.innerHTML='<div class="tcr">'+Object.entries(DPA).filter(([k])=>!DPZ.st||k==='start'||DPZ.st[k==='hall'?'hall':'crack']).map(([k,a])=>dpBtn('dpa',k,DPZ.at===k,a[2])).join('')+dpBtn('dpf',1,false,'直してやり直す')+'</div><div class="tcr">'+dpBtn('dpg',1,false,DPZ.st?'街へ戻る':'走行コースへ')+'</div>';
+  el.querySelectorAll('[data-dpa]').forEach(b=>b.onclick=()=>dpGo(b.dataset.dpa));el.querySelector('[data-dpf]').onclick=()=>dpGo(DPZ.at||'start');el.querySelector('[data-dpg]').onclick=()=>DPZ.st?kzUp():tcStart();return r;};}
 // 同じ空洞の中で、傷みを直して、選んだ場所から始める
 function dpGo(k){CFG.dmg={z:{},c:{}};CB.ver=(CB.ver||0)+1;try{save();}catch(e){}DPZ.door=0;dpPut(k);dpReset();tcPanel();cbPanel();toast(`${DPA[k][2]}から始めます`);}
-function cbPanel(){const el=dpBox('cbPanel');if(!el)return;const A=[['auto','おまかせ'],['gear','脚'],['weap','ハサミ']];
+function cbPanel(){const el=dpBox('cbPanel');if(!el)return;const A=[['auto','おまかせ'],['gear','脚'],['weap','ハサミ']];el.style.display=DPZ.st&&DPZ.won?'none':'';
   el.innerHTML=`<div>${dpBtn('dpc','fire',CB.fire,CB.fire?'■ 撃つのを止める':'▶ 撃つ',CB.opp?'':'disabled')}</div><div style="margin-top:2px;font-size:14px">狙う所<br>${A.map(([k,n])=>dpBtn('dpc',k,CB.aim===k,n)).join('')}</div><div id="cbStat"></div>`;
   el.querySelectorAll('[data-dpc]').forEach(b=>b.onclick=()=>{const k=b.dataset.dpc;if(k==='fire')cbFire(!CB.fire);else CB.aim=k;cbPanel();});cbPanelUpd();}
 function cbPanelUpd(){const el=document.getElementById('cbStat');if(!el)return;const O=HU.L[0],f=el.closest('#cbPanel').querySelector('[data-dpc=fire]');if(f){if(f.disabled!==!CB.opp)f.disabled=!CB.opp;const t=CB.fire?'■ 撃つのを止める':'▶ 撃つ';if(f.textContent!==t)cbPanel();}const h=DPZ.fight&&O&&O.hp!=null?`<div style="margin-top:6px;font-size:14px">${O.name}</div><div style="height:9px;margin-top:3px;background:#3a3228;border-radius:5px;overflow:hidden"><div style="height:100%;width:${Math.max(0,O.hp/O.K.hp*100)}%;background:#cbb6ff"></div></div>`:'';if(el._h!==h){el._h=h;el.innerHTML=h;}}
@@ -85,24 +87,27 @@ dpBang=function(s,q){if(s.W.d<DPPH.d)return;const u=q[0]-DPZ.x0,v=q[2]-DPZ.z0,p=
 /* ---- 負けたとき ---- 救助隊に引き上げられ、傷みを直して、その場所の手前からやり直す。物語は止まらない（作者の決定） */
 function dpFail(t){if(DPZ.fail)return;DPZ.fail=2.6;cbFire(false);DPZ.failT=t;toast(t);}
 /* ---- 人に頼むこと ---- 道具箱を調べる・割れ目の奥へ行って石の扉を開ける・音の杭を打つ。印は、荒野で人に頼むときと同じ形 */
-const DPJ={box:['調べる','look'],crack:['割れ目へ','scout'],stake:['音の杭','hunt']};
+const DPJ={box:['調べる','look'],crack:['割れ目へ','scout'],stake:['音の杭','hunt'],vein:['鉱脈へ','mine']};
 const DPSTK={on:26,cd:16,far:24}; // 杭が鳴る秒・次までの秒・打つ場所までの距離
-function dpJob(){if(!DPZ.on||!TC.on||DPZ.J||DPZ.fail||Math.abs(VEH.v||0)>.5)return null;const u=VEH.x-DPZ.x0,v=VEH.z-DPZ.z0,n=(p,r)=>Math.hypot(p[0]-u,p[1]-v)<r;if(!DPZ.box&&n(DPSP.box,16))return'box';if(DPZ.door<=0&&(n(DPSP.crack,26)||n([246,-18],20)))return'crack';if(DPZ.fight&&!DPZ.won&&!DPZ.stake&&(DPZ.scd||0)<=0)return'stake';return null;}
-const dpWho=()=>{const L=crew.map(c=>[c,suOf(c)]),q=L.find(a=>a[1])||L[0]||[{id:-1,name:'乗組員',col:'#c8b48a'},null];return{c:q[0],s:q[1]||{k:3,c:null}};};/* スーツがない車両には、調査の間だけ貸し出す形で見せる */
+function dpJob(){if(!DPZ.on||!TC.on||DPZ.J||DPZ.fail||Math.abs(VEH.v||0)>.5)return null;const u=VEH.x-DPZ.x0,v=VEH.z-DPZ.z0,n=(p,r)=>Math.hypot(p[0]-u,p[1]-v)<r;if(!DPZ.box&&n(DPSP.box,16))return'box';if(DPZ.door<=0&&(n(DPSP.crack,26)||n([246,-18],20)))return'crack';if(DPZ.fight&&!DPZ.won&&!DPZ.stake&&(DPZ.scd||0)<=0)return'stake';if(DPZ.won&&u>300&&kzVein()&&dpWall())return'vein';return null;}
+// 鉱脈：車両から人が歩いて行ける、いちばん近い壁
+function dpWall(){let b=null,m=30;for(let i=0;i<16;i++){const a=i/16*6.283,c=Math.cos(a),s=Math.sin(a);for(let q=2;q<m;q+=1){const x=VEH.x+c*q,z=VEH.z+s*q;if(dpD(x,dpY(x,z)+1.2,z)<.9){if(q>7){m=q;b=[x-c*.6,z-s*.6];}break;}}}return b;}
+const dpWho=()=>{const L=crew.map(c=>[c,suOf(c)]),q=L.find(a=>a[1])||L[0]||[{id:-1,name:'乗組員',col:'#c8b48a'},null];return{c:q[0],s:q[1]||{k:typeof kzSuit==='function'&&kzSuit()||3,c:null}};};/* スーツがない車両には、調査の間だけ貸し出す形で見せる */
 function dpSend(k){const{c,s}=dpWho(),co=Math.cos(VEH.h),si=Math.sin(VEH.h),out=[VEH.x-si*(W/2+1.2),VEH.z+co*(W/2+1.2)],w=(u,v)=>dpW(u,v);let R;
- if(k==='box')R=[w(DPSP.box[0]+.4,DPSP.box[1]-1.7)];else if(k==='crack')R=[w(212,17),...DPT[3][0].slice(0,4).map(p=>w(...p)),w(DPSP.lever[0]-.6,DPSP.lever[1]+1)];
+ if(k==='box')R=[w(DPSP.box[0]+.4,DPSP.box[1]-1.7)];else if(k==='vein'){const q=dpWall();if(!q)return;R=[q];}else if(k==='crack')R=[w(212,17),...DPT[3][0].slice(0,4).map(p=>w(...p)),w(DPSP.lever[0]-.6,DPSP.lever[1]+1)];
  else{let b=null,m=-1;const O=HU.L[0];for(let i=0;i<16;i++){const a=i/16*6.283,x=VEH.x+Math.cos(a)*DPSTK.far,z=VEH.z+Math.sin(a)*DPSTK.far,y=dpY(x,z);let ok=true;for(let q=2;q<=DPSTK.far+3;q+=2)if(dpD(VEH.x+Math.cos(a)*q,y+1.2,VEH.z+Math.sin(a)*q)<.9){ok=false;break;}if(!ok)continue;const e=(x-O.c[0])**2+(z-O.c[2])**2;if(e>m&&e<3600||!b){m=e;b=[x,z];}}if(!b)return toast('近くに、杭を打てる場所がありません');R=[b];}
  if(!s.mk)suLoad(s.k);DPZ.J={k,P:[{c,s,x:out[0],z:out[1],h:VEH.h,ph:0,kd:'walk',i:0}],R,i:0,t:0,st:'go',cam:k!=='stake'};}
 function dpMan(dt){const J=DPZ.J;if(!J)return;const p=J.P[0],go=(t,v)=>{const dx=t[0]-p.x,dz=t[1]-p.z,d=Math.hypot(dx,dz);if(d<.7)return true;const m=Math.min(d,v*dt),a=Math.atan2(dz,dx);p.x+=dx/d*m;p.z+=dz/d*m;p.h+=clamp(cbWrap(a-p.h),-8*dt,8*dt);p.ph+=dt*v*1.75;p.kd='walk';return false;};p.up=dpY(p.x,p.z);
  if(J.st==='go'){if(J.wait>0){J.wait-=dt;p.kd='stand';p.ph+=dt;return;}if(go(J.R[J.i],J.k==='stake'?6.5:J.k==='crack'?5:3.6)){if(J.k==='crack'&&J.i===3&&!J.seen){J.seen=1;J.wait=5;p.h=.2;toast('壁いっぱいに、白い手の絵があります。その横に、「この先を閉じる」と刻まれています');return;}if(++J.i>=J.R.length){J.st='do';J.t=J.k==='stake'?1.6:J.k==='box'?2.4:2;}}return;}
- if(J.st==='do'){p.kd='dig';p.ph+=dt*6;if((J.t-=dt)>0)return;J.st='back';if(J.k==='box'){J.hold=2.2;DPZ.box=1;toast('道具箱の中に、崩落の危険を知らせる報告の控えと、グレムの署名がある採掘停止の命令書がありました');}
-  if(J.k==='crack'){DPZ.opening=1;J.R=[dpW(DPDOOR.u+7,-10),dpW(DPDOOR.u+3,-20),dpW(DPDOOR.u-5,-17)];J.i=0;J.hold=5.5;bjSound(1);dpShake(.8);toast('石のおもりが外れ、扉が下がっていきます。車両の道が開きました');}
+ if(J.st==='do'){p.kd='dig';p.ph+=dt*6;if((J.t-=dt)>0)return;J.st='back';if(J.k==='box'){J.hold=2.2;DPZ.box=1;dpNote('box');toast('道具箱の中に、崩落の危険を知らせる報告の控えと、グレムの署名がある採掘停止の命令書がありました');}
+  if(J.k==='vein'){J.hold=1;dpNote('ore');}
+  if(J.k==='crack'){DPZ.opening=1;dpNote('crack');J.R=[dpW(DPDOOR.u+7,-10),dpW(DPDOOR.u+3,-20),dpW(DPDOOR.u-5,-17)];J.i=0;J.hold=5.5;bjSound(1);dpShake(.8);toast('石のおもりが外れ、扉が下がっていきます。車両の道が開きました');}
   if(J.k==='stake'){DPZ.stake={x:p.x+Math.cos(p.h)*.9,z:p.z+Math.sin(p.h)*.9,on:DPSTK.on,t:0};toast('音の杭が鳴り始めました。注意がそれているうちに撃ちましょう');}return;}
  if(J.hold>0){J.hold-=dt;p.kd='stand';return;}if(J.k==='crack'&&J.i<J.R.length){if(go(J.R[J.i],5))J.i++;if(J.i>=2)J.cam=false;return;}
  const c=Math.cos(VEH.h),s=Math.sin(VEH.h);if(go([VEH.x-s*(W/2+.9),VEH.z+c*(W/2+.9)],7))DPZ.J=null;}
 /* ---- 1コマ ---- */
-dpReset=()=>{DPZ.rk=[];DPZ.pt=[];DPZ.stake=null;DPZ.J=null;DPZ.fail=0;DPZ.fight=false;DPZ.won=false;DPZ.opening=0;DPZ.scd=0;DPZ.t=0;DPZ.seen=true;DPZ.seen1=DPZ.at!=='start'&&DPZ.at!=='hall';DPZ.hits=DPZ.dealt=DPZ.stabs=0;for(const p of DPP)p.hp=1;CB.shots=[];CB.fx=[];HU.L=[];CB.opp=null;cbFire(false);if(typeof dpFoe==='function')dpFoe(412,6);};
-function dpTick(dt){DPZ.t+=dt;const O=HU.L[0],u=VEH.x-DPZ.x0;wldReady('kudo');
+dpReset=()=>{DPZ.rk=[];DPZ.pt=[];DPZ.stake=null;DPZ.J=null;DPZ.fail=0;DPZ.fight=false;DPZ.won=false;DPZ.opening=0;DPZ.scd=0;DPZ.t=0;DPZ.seen=true;DPZ.seen1=DPZ.at!=='start'&&DPZ.at!=='hall';DPZ.hits=DPZ.dealt=DPZ.stabs=0;for(const p of DPP)p.hp=1;CB.shots=[];CB.fx=[];HU.L=[];CB.opp=null;cbFire(false);if(DPZ.st&&DPZ.st.won){DPZ.won=true;DPZ.seen1=2;}else if(typeof dpFoe==='function')dpFoe(412,6);};
+function dpTick(dt){DPZ.t+=dt;const O=HU.L[0],u=VEH.x-DPZ.x0;wldReady('kudo');if(DPZ.st&&u>100&&!DPZ.st.hall){dpNote('hall');tcPanel();}
  if(DPZ.opening&&DPZ.door<1){DPZ.door=Math.min(1,DPZ.door+dt/5.5);if(Math.random()<dt*8)CB.fx.push({x:DPZ.x0+DPDOOR.u-1.4,y:DPZ.h0+dpBase(DPDOOR.u)+.3,z:DPZ.z0+DPDOOR.v+cbRnd(-6,6),r:.6,gr:1.6,col:[.45,.42,.4],a:.6,life:1.4,max:1.4,vy:.5});dpShake(.12);}
  // 柱の間で、1度だけ天井を横切る
  if(!DPZ.seen1&&O&&O.st==='sleep'&&u>128&&u<205){DPZ.seen1=2;const P=dpFoe(clamp(u+34,150,206),-24);P.st='pass';P.f=[0,0,1];const g=dpSeat([VEH.x+26,0,DPZ.z0+30],2,[0,6],1);P.wp=g?[g]:[];const w=dpSeat([DPZ.x0+214,0,DPZ.z0+26],2,[0,8],1);if(w)P.wp.push(w);toast('天井を、白く大きな物が横切っていきます');bjSound(.7);for(let i=0;i<5;i++)dpRock(VEH.x+cbRnd(10,30),VEH.z+cbRnd(-14,14),cbRnd(.3,.6),Math.random()*2);}
@@ -134,7 +139,7 @@ function dpBossCam(_c){const O=HU.L[0],on=DPZ.fight&&!DPZ.won&&O&&O.K.deep&&DRIV
   const q=cv.getBoundingClientRect(),c=Math.cos(VEH.h),s=Math.sin(VEH.h),X=VEH.x+c*(L/2)-s*(W/2+2.6),Z=VEH.z+s*(L/2)+c*(W/2+2.6),a=omkAt(X,dpY(X,Z)+1.2,Z),x=clamp(a?a[0]*q.width/CW+q.left:innerWidth*.6,60,innerWidth-90),y=clamp(a?a[1]*q.height/CH+q.top:innerHeight*.5,200,innerHeight-190);E.el.style.transform=`translate(${Math.round(x)}px,${Math.round(y)}px)`;return r;};}
 function suMarkCss(){const st=document.createElement('style');st.textContent='#dpMark{position:fixed;left:0;top:0;width:0;height:0;z-index:3}#dpMark button{position:absolute;left:-32px;top:-84px;width:64px;height:84px;min-height:0;margin:0;padding:0;border:0;background:none;cursor:pointer;touch-action:manipulation}#dpMark svg{display:block;overflow:visible}#dpMark button:active svg{transform:translateY(3px)}#dpMark button:focus-visible{outline:3px solid #ffd24a;outline-offset:2px}#dpMark span{position:absolute;left:0;top:-110px;transform:translateX(-50%);pointer-events:none;white-space:nowrap;font-size:14px;line-height:20px;padding:0 8px;background:#1c1712;color:#f4ead6}';document.head.appendChild(st);}
 /* ---- 小窓の置き場所 ---- 左上は「やめる」（走行試験と同じ）、その下に撃つ・狙う所、右上に始める所。地図は右下、武器のアイコンはいつもの所 */
-if(BUILDMODE){const st=document.createElement('style');st.textContent=`.dpBox{position:fixed;z-index:6;box-sizing:border-box;padding:8px;border-radius:10px;background:rgba(28,22,17,.86);border:1px solid rgba(255,240,214,.4);color:#fff1d6;font-size:14px;overflow-y:auto}.dpBox button{min-height:44px!important;margin:3px!important;font-size:15px!important}
+{const st=document.createElement('style');st.textContent=`.dpBox{position:fixed;z-index:6;box-sizing:border-box;padding:8px;border-radius:10px;background:rgba(28,22,17,.86);border:1px solid rgba(255,240,214,.4);color:#fff1d6;font-size:14px;overflow-y:auto}.dpBox button{min-height:44px!important;margin:3px!important;font-size:15px!important}
 #cbPanel.dpBox{left:12px;top:76px;width:min(280px,calc(100vw - 24px));max-height:calc(100vh - 420px)}#tcPanel.dpBox{right:12px;top:12px;max-width:min(520px,calc(100vw - 340px))}
 @media (orientation:portrait){#tcPanel.dpBox{right:auto;left:12px;top:220px;max-width:calc(100vw - 24px)}}
 body.short.land #cbPanel.dpBox{left:120px;top:12px;width:calc(50vw - 90px);max-height:none;display:flex;flex-wrap:wrap;padding:6px}body.short.land #cbPanel>div:nth-child(2){font-size:0!important;margin:0!important}body.short.land #cbPanel br{display:none}body.short.land #cbPanel button{padding:6px 9px!important}body.short.land #cbStat{flex-basis:100%}body.short.land #tcPanel.dpBox{max-width:calc(50vw - 60px);max-height:calc(100vh - 150px)}

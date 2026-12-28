@@ -29,7 +29,7 @@ function tcH(u,v){if(TC.kind==='arena')return arenaH(u,v);
   if(k==='big'){const r=smooth01((tcRoad(u,v)-7)/8);return base+e*(tcBump(u,v)*r+(1-r)*Math.sin(u*.45)*Math.sin(v*.3+u*.05)*.5);}
   return base;}
 const tcSurf=(u,v)=>{if(TC.kind==='arena')return 1;const k=tcZone(u,v);return k==='mud'?MUDI:k==='sand'?1:k==='rock'?2:0;};
-function tcIn(x,z){if(!TC.loc||!BUILDMODE)return false;const u=x-TC.loc.x0,v=z-TC.loc.z0;return u>=0&&v>=0&&u<=TC.LEN&&v<=TC.WID;}
+function tcIn(x,z){if(!TC.loc||!BUILDMODE&&TC.kind!=='deep')return false;const u=x-TC.loc.x0,v=z-TC.loc.z0;return u>=0&&v>=0&&u<=TC.LEN&&v<=TC.WID;}
 function mudSink(){return TC.kind==='run'&&tcIn(VEH.x,VEH.z)&&tcZone(VEH.x-TC.loc.x0,VEH.z-TC.loc.z0)==='mud'?.55+.15*Math.sin(ANIMT/.7):0;}
 // 場所：街・遺跡から離れた、まわりの高さのそろった平らな所
 function tcLoc(){if(TC.loc)return TC.loc;const c0=MAPS/2,h=TC.LEN/2+TC.M;let best=null,bd=1e9;

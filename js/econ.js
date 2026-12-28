@@ -177,7 +177,7 @@ function ecBill(go){ecGo=go||null;const L=ecDiff(),s=ecSum(L),buy=L.filter(x=>x.
     if(k==='undo'){let o=null;try{o=JSON.parse(localStorage.getItem('crawlerEcoVeh'));}catch(e){}if(!o)return;pushHist();restore(o);selSet.clear();changed(true);ecBox.style.display='none';toast('前に払った姿に戻しました（「戻す」で取り消せます）');return;}
     ecBox.style.display='none';if(k!=='pay')return;const D=ecDiff(),s0=ecSum(D),M=ECO&&ECO.mat?ecMats(D,s0):[],s2=M.length?Math.max(0,Math.round(s0-ecMatSum(M))):s0;if(CR<s2)return;CR-=s2;for(const x of M){INV[x.k]-=x.t;if(INV[x.k]<.001)delete INV[x.k];}if(M.length)saveInv();saveCr();ecSettle();if(s2)toast(s2>0?`工房に${ecCr(s2)}払いました`:`下取りで${ecCr(-s2)}受け取りました`);const f=ecGo;ecGo=null;if(f)f();});}
 ecBox.addEventListener('pointerdown',e=>{if(e.target===ecBox)ecBox.style.display='none';});
-{const s0=startDrive;startDrive=function(){if(DRIVE.on||BUILDMODE)return s0();if(TESTMODE||!ECO||!ECO.base){ecSettle();return s0();}
+{const s0=startDrive;startDrive=function(){if(DRIVE.on||BUILDMODE||TC.P)return s0();if(TESTMODE||!ECO||!ECO.base){ecSettle();return s0();}
   if(ecDiff().length){ecBill(()=>s0());return;}return s0();};}
 // 上のバーの「🧾」：工房で変えている間、出発のときに払うお金を出す
 const ecB=document.createElement('button');ecB.id='bBill';ecB.title='工房の会計（出発するときに払うお金）';ecB.style.cssText='display:none;white-space:nowrap';document.getElementById('bDrive').after(ecB);ecB.onclick=()=>ecBill(null);
@@ -186,7 +186,7 @@ function ecBtn(){const on=ecOn()&&ECO&&ECO.base&&!DRIVE.on;let t='';if(on){const
 {const e0=setEditMode;setEditMode=function(){const r=e0.apply(this,arguments);ecBtn();return r;};}
 {const s0=stopDrive;stopDrive=function(){const r=s0.apply(this,arguments);ecBtn();return r;};}
 // 部品のボタンに値段を出す
-const ecTool=t=>{if(t==='paintRoom')return ecCr(EC.room)+'/マス';if(t==='hullAdd')return ecCr(EC.hull)+'/マス';const v=ITEMS[t]?ecItem(t,ITEMS[t].wsz?WEAPSZ:1):EC.ram[rmK({e:t})]||0;return v?ecCr(v):'';};
+const ecTool=t=>{if(typeof kzLent==='function'&&kzLent(t))return'借り物';if(t==='paintRoom')return ecCr(EC.room)+'/マス';if(t==='hullAdd')return ecCr(EC.hull)+'/マス';const v=ITEMS[t]?ecItem(t,ITEMS[t].wsz?WEAPSZ:1):EC.ram[rmK({e:t})]||0;return v?ecCr(v):'';};
 {const b0=buildPalette;buildPalette=function(){const r=b0.apply(this,arguments);if(ecOn())document.querySelectorAll('#items button[data-tool]').forEach(b=>{const t=b.dataset.tool,v=t.startsWith('eng_')&&ENGINES[t.slice(4)]?ecCr(ENGINES[t.slice(4)].price):ecTool(t);if(!v||b.querySelector('.ecp'))return;const s=document.createElement('small');s.className='ecp';s.style.color='#ffe08a';s.textContent=v;b.appendChild(s);});return r;};}
 bpCost=function(data){try{const o=JSON.parse(data),C=o.CFG||{},k=C.legs&&C.legs.on?'leg':C.tires&&C.tires.on?'tire':'track';return Math.round(ecTotal(ecCount(o,[k,(o.L||8)*(o.W||4)*10]))/10)*10;}catch(e){return 0;}};
 
