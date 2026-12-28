@@ -34,6 +34,6 @@ let BGPEX=null;const BGEX={
     CFG.bk=CFG.bk.filter(B=>!/^bg_p_(lou|num|pl|pat)$/.test(B.s)); // 鉄板と重なる横の板は外す
     // 横：席のわきにトゲのある鉄板、後ろの機械のわきにくず鉄の板
     const pl=(k,x0,x1,c)=>{const m=(x0+x1)/2,l=bgLy(d,m)+(k==='spike'?.12:.03),u=bgWy(d,m)-.0,za=bgHf(d,x0),zb=bgHf(d,x1),n=norm([-(zb-za)*FRONT,0,x1-x0]);for(const s of[1,-1])add({s:'box',o:V(m,(l+u)/2,s*((za+zb)/2+R1*.8)),n:[n[0],0,n[2]*s].map(r3),t:norm([(x1-x0)*FRONT,0,s*(zb-za)]).map(r3),a:r3(Math.hypot(x1-x0,zb-za)),b:r3(u-l),h:.06,f:s*FRONT<0,k,c});};
-    pl('spike',d.xc0+.03,d.xA-.03,'#6f7470');pl('scrap',lerp(d.xr,d.xc0,.52),d.xc0-.05,'#8a7f63');
+    pl('spike',d.xc0+.03,d.xA-.03,'#7d7358');pl('scrap',lerp(d.xr,d.xc0,.52),d.xc0-.05,'#8a7f63');
     // 前：とげの前枠（近接装備）。フレームの鼻の先に付ける
     CFG.bs=Array.isArray(CFG.bs)?CFG.bs:[];CFG.bs.push({wl:1,P:[d.xn*FRONT,(bgLy(d,d.xn)+bgWy(d,d.xn))/2,0].map(r3),N:[FRONT,0,0],e:'tAtt_rm_thorn'});}};
