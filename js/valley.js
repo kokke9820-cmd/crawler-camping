@@ -125,6 +125,10 @@ KP:[[10330,12620,460],[7530,24200,480],[13953,16501,900],[5330,16760,120]]};
 {let a=1e9,b=-1e9,c=1e9,d=-1e9;DGN.S=[];for(const q of DGN.CV)for(let i=0;i+1<q.length;i++){const A=q[i],B=q[i+1];DGN.S.push([A[0],A[1],B[0]-A[0],B[1]-A[1],A[2],B[2]-A[2],A[3],B[3]-A[3]]);for(const p of[A,B]){a=Math.min(a,p[0]);b=Math.max(b,p[0]);c=Math.min(c,p[1]);d=Math.max(d,p[1]);}}DGN.X0=a-600;DGN.X1=b+600;DGN.Z0=c-600;DGN.Z1=d+600;
 /* 200mのます目ごとに、形に効く線だけを持つ（遠い線まで見ると重い） */DGN.G=new Map();DGN.S.forEach((s,n)=>{const R=Math.max(s[4],s[4]+s[5])+600;for(let i=Math.floor((Math.min(s[0],s[0]+s[2])-R)/200);i<=Math.floor((Math.max(s[0],s[0]+s[2])+R)/200);i++)for(let j=Math.floor((Math.min(s[1],s[1]+s[3])-R)/200);j<=Math.floor((Math.max(s[1],s[1]+s[3])+R)/200);j++){const X=(i+.5)*200,Z=(j+.5)*200,t=clamp(((X-s[0])*s[2]+(Z-s[1])*s[3])/(s[2]*s[2]+s[3]*s[3]),0,1);if(Math.hypot(X-s[0]-s[2]*t,Z-s[1]-s[3]*t)>R)continue;const k=i*1024+j;let l=DGN.G.get(k);if(!l)DGN.G.set(k,l=[]);l.push(n);}});}
 /* 谷を刻んだ高さ。h＝もとの高さ（これより高くはしない） */
+/* 谷の底や棚にできた、かこまれた落とし穴（深さ4〜138m、956か所）を、砂がたまった形に埋める（2026-12-28。落ちると出られないため）。表は js/valley-pit.js */
+const DGPM={M:null,off:0};
+function dgnPit(x,z,h){if(DGPM.off)return h;let M=DGPM.M;if(!M){M=DGPM.M=new Map();for(const p of DGPD){let a=0,b=0;for(let i=1;i<p.length;i+=3){a+=p[i];b+=p[i+1];for(let j=0;j<p[i+2];j++)M.set((b+j)*8192+a,p[0]/10);}}}
+  const L=M.get(Math.round(x/8)*8192+Math.round(z/8));if(L===undefined)return h;const y=L-.8+.5*fbm(x/23,z/23,67,2),d=h-y;return d>4?h:d<-4?y:y+(d+4)*(d+4)/16;}
 function dgnH(x,z,h){if(x<DGN.X0||x>DGN.X1||z<DGN.Z0||z>DGN.Z1)return h;const L=DGN.G.get(Math.floor(x/200)*1024+Math.floor(z/200));if(!L)return h;
   let kp=1;for(const k of DGN.KP){const d=Math.hypot(x-k[0],z-k[1]);if(d<k[2]+260)kp=Math.min(kp,smooth01((d-k[2])/260));}if(kp<=0)return h;
   // ふちの線をゆらす：大きなうねり・岩のひだ・細かい割れ
@@ -135,7 +139,7 @@ function dgnH(x,z,h){if(x<DGN.X0||x>DGN.X1||z<DGN.Z0||z>DGN.Z1)return h;const L=
   // 底・崩れた斜面・下の壁・棚・上の壁。浅い所ほど幅を縮める
   const T=Math.max(14,Math.min(D*.5,cw*.5)),b1=.42+.14*vnoise(x/260,z/260,57),sh=(22+26*vnoise(x/180,z/180,59))*sc,u=Math.max(3,16*sc);let a;
   if(e<-T)a=0;else if(e<0)a=.24*Math.pow((e+T)/T,1.7);else if(e<u)a=.24+(b1-.24)*smooth01(e/u);else if(e<u+sh)a=b1+.05*(e-u)/sh;else if(e<2*u+sh)a=b1+.05+(.93-b1-.05)*smooth01((e-u-sh)/u);else a=.93+.07*smooth01((e-2*u-sh)/70);
-  return f+D*a;}
+  return dgnPit(x,z,f+D*a);}
 const dgnNear=(x,z)=>DGN.G.has(Math.floor(x/200)*1024+Math.floor(z/200));
 // 谷にかかる所か（もとの高さを決めずに、形だけで見る）
 // タリアリのふもとは台地より高いので、西の端だけ、もとの高さを坂なりに見る
