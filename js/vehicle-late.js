@@ -6,7 +6,7 @@ const PRE={ox:0,oy:0,oz:0,sc:1,ry:0,el:0,tier:null};
 const preOn=()=>!!(ITEMS[tool]&&editable()&&editMode!=='view'&&!(typeof selActive==='function'&&selActive()));
 // 小窓に「置く前の調整」を足す
 {const _bp=buildPalette;buildPalette=function(){_bp();if(!preOn())return;const pal=document.getElementById('pal'),aw=adjWinEnsure(),ab=document.getElementById('adjBody'),op=document.getElementById('opts');if(!pal||!ab)return;
-  const box=document.createElement('div');box.id='adjPre';box.style.cssText='display:flex;flex-wrap:wrap;gap:4px;align-items:flex-start';box.innerHTML=preHtml();ab.appendChild(box);
+  const box=document.createElement('div');box.id='adjPre';box.style.cssText='display:flex;flex-wrap:wrap;gap:4px;align-items:flex-start';box.innerHTML=preHtml();if((ITEMS[tool]||{}).cargo)ab.prepend(box);else ab.appendChild(box);
   box.querySelectorAll('[data-sx]').forEach(b=>b.onclick=e=>{e.stopPropagation();preClick(b.dataset.sx);});
   if(op&&!op.querySelector('.qa')){const t=document.createElement('button');t.className='it qa'+(ADJ.open?' on':'');t.innerHTML=`⚙ 調整<small>${ADJ.open?'小窓を閉じる':'置く前の調整'}</small>`;t.onclick=e=>{e.stopPropagation();ADJ.open=!ADJ.open;adjSave();buildPalette();};op.appendChild(t);}
   aw.style.display=ADJ.open&&!pal.classList.contains('hidden')?'flex':'none';};}
@@ -870,9 +870,13 @@ const BCSZ=[[4,4,2.4],[4,8,2.6],[6,8,2.9],[8,8,2.9]],BCSZN=['4×4','4×8','6×8'
 const BCK={dry:['大型コンテナ','#c8433a',''],reefer:['大型の冷凍コンテナ','#e2e2dc',''],opentop:['大型の屋根なしコンテナ','#3f68b8',''],vent:['大型の通気孔付きコンテナ','#8a5a3a',''],
   flatrack:['大型のフラットラック','#c9a13a',''],sidedoor:['大型の横開きコンテナ','#2f6e5a',''],module:['貨物モジュール','#d8d4c4',''],canvas:['幌付きの大型荷台','#5a6a48',''],
   tank:['大型の液体タンク','#c8c8c0','liquid'],hopper:['大型のばら積みホッパー','#4a6e8a','bulk']};
-for(const [lk,[n,col,kind]] of Object.entries(BCK))BCSZ.forEach(([w,d,h],z)=>{const a=w*d/2*(h/0.96);
-  const C={h,max:1,big:1,mul:kind==='liquid'?CAPX.tankL*a:kind==='bulk'?8*a:a};if(kind)C.kind=kind;else C.look=lk;if(kind==='bulk')C.look='hatch';
-  ITEMS['bc_'+lk+'_'+z]={name:n,cat:'屋外',tab:'積荷',w,d,col,wt:(kind==='liquid'?1.6:kind==='bulk'?2:.9)*a/2.5,pw:0,cf:0,special:'container',cargo:C,hide:z?1:0,bc:lk,bcz:z};});
+// 高さは1〜3階分（作者の指示 2026-12-28）。2階分・3階分は、1階分の高さに床から床までの高さ（LH）を足す＝上の端が、となりの階の天井とそろう。名前は bc_形_大きさ（1階分）・bc_形_大きさh2・h3
+// 入る量は、どの形も「幅×奥行き×高さ」だけで決まる（量の決まりは js/storage.js の先頭）。大型の荷は w*d/2 に、数える所で高さ（h/.96）を掛ける。ここでも高さを掛けると二重になる
+const BCHN=['1階分','2階分','3階分'],bcH=(z,f)=>Math.round((BCSZ[z][2]+LH*(f-1))*100)/100,bcId=(lk,z,f)=>'bc_'+lk+'_'+z+(f>1?'h'+f:'');let BCF=1;
+function bcAdd(lk){const [n,col,kind]=BCK[lk];BCSZ.forEach(([w,d],z)=>{for(let f=1;f<=3;f++){const h=bcH(z,f),a=w*d/2*(h/0.96),C={h,max:1,big:1,mul:kind==='liquid'?CAPX.tankL*a:kind==='bulk'?8*a:w*d/2};
+  if(kind)C.kind=kind;else C.look=lk;if(kind==='bulk')C.look='hatch';
+  ITEMS[bcId(lk,z,f)]={name:n,cat:'屋外',tab:'積荷',w,d,col,wt:(kind==='liquid'?1.6:kind==='bulk'?2:.9)*a/2.5,pw:0,cf:0,special:'container',cargo:C,hide:z||f>1?1:0,bc:lk,bcz:z,bcf:f};}});}
+for(const lk in BCK)bcAdd(lk);
 const bcOf=t=>{const d=ITEMS[t];return d&&d.bc?d:null;};
 // 描き方：形ごと。ほかの形は今の箱の描き方を大きさに合わせて使う
 {const _s=specialParts;specialParts=function(it,base,out){const d=bcOf(it.t);if(!d)return _s.apply(this,arguments);
@@ -882,16 +886,34 @@ const bcOf=t=>{const d=ITEMS[t];return d&&d.bc?d:null;};
     else if(d.bc==='canvas')bcCanvas(...a,col,out,it.id);else cargoParts(d.bc,...a,col,out,it.id);}finally{CGFLIP=0;}};}
 // 大型だけの4種類の形（bcTank・bcHopper・bcModule・bcCanvas）は js/cargo-std.js
 // 大きさの選び方（「⚙ 調整」）と、置いた物の大きさを変える（場所が足りないときは変わらない）
-const bcTool=t=>{const d=bcOf(t);return d?'bc_'+d.bc+'_'+BCZ:t;};
-{const _w=EXTTABS['積荷'];EXTTABS['積荷']=function(){const h=_w.apply(this,arguments);const r=SEP('大型コンテナの大きさ')+BCSZ.map(([w,d,hh],z)=>`<button class="it${BCZ===z?' on':''}" data-bcz="${z}"><div style="font-size:14px;line-height:18px;margin-bottom:2px">▭</div>${BCSZN[z]}<small>高さ${hh}m</small></button>`).join('');
+const bcTool=t=>{const d=bcOf(t);return d?bcId(d.bc,BCZ,BCF):t;};
+const bcSelOne=()=>items.filter(o=>selSet.has(o.id)&&bcOf(o.t));
+{const _w=EXTTABS['積荷'];EXTTABS['積荷']=function(){const h=_w.apply(this,arguments),one=bcSelOne();if(!one.length)return h;const d=bcOf(one[0].t),b=(k,v,on,ic,n,sm)=>`<button class="it${on?' on':''}" data-${k}="${v}"><div style="font-size:14px;line-height:18px;margin-bottom:2px">${ic}</div>${n}<small>${sm}</small></button>`;
+  const r=SEP('大型コンテナの大きさ')+BCSZ.map((q,z)=>b('bcz',z,d.bcz===z,'▭',BCSZN[z],'高さ'+bcH(z,d.bcf)+'m')).join('')+SEP('大型コンテナの高さ')+[1,2,3].map(f=>b('bcf',f,d.bcf===f,'▯',BCHN[f-1],bcH(d.bcz,f)+'m')).join('');
   const i=h.lastIndexOf('<div style="padding:4px 10px');return i>0?h.slice(0,i)+r+h.slice(i):h+r;};}
+// 2階分・3階分は、上の階に部屋や床のある所には置けない
+{const _f=fitsWhy;fitsWhy=function(it,i,j,r,ig,lvA){const w=_f.apply(this,arguments),d=ITEMS[it.t];if(!w.ok||!d||!(d.bcf>1))return w;const lv=lvA!=null?lvA:it.lv!=null?it.lv:curLv,bad=[];
+  for(const [a,b] of tilesOf({t:it.t,i,j,r,lv}))for(let q=1;q<d.bcf;q++)if(lv+q<NLV&&surf(lv+q,a,b)){bad.push([a,b]);break;}return bad.length?{ok:false,why:'上の階の部屋や床に当たります。高さを低くするか、上に何もない所に置きます',bad}:w;};}
+// 置く前に選ぶ（作者の指示 2026-12-28「コンテナ類の大きさ、向きなどを設置前に選べるようにする」）：「置く前の調整」のいちばん上に、大きさ・高さ・段数と入る量を出す。向きはそのすぐ下
+const CTSZ=[['cargo1','1×1'],['container','2×1'],['cargo3','3×1']],LTSZ=[['ltank2','2×1'],['ltank','3×1']];
+{const _h=preHtml;preHtml=function(){const h=_h(),k=pending&&pending.kind==='item'?pending.t:tool,d=ITEMS[k];if(!h||!d||!d.cargo)return h;let r='';const A=t=>`<div class="ahd">${t}</div>`;
+  if(d.bc)r=A('大きさ（幅×長さ）')+BCSZ.map((q,z)=>SB('pbz:'+z,'',BCSZN[z],q[0]+'m×'+q[1]+'m',d.bcz===z)).join('')+A('高さ')+[1,2,3].map(f=>SB('pbf:'+f,'',BCHN[f-1],bcH(d.bcz,f)+'m',d.bcf===f)).join('');
+  else{const G=[CTSZ,LTSZ].find(g=>g.some(q=>q[0]===k));if(G)r=A('大きさ（長さ×幅）')+G.map(([t,n])=>SB('pct:'+t,'',n,ITEMS[t].name,t===k)).join('');
+    if(d.cargo.max>1)r+=A('積む段数')+[...Array(d.cargo.max).keys()].map(i=>SB('pcn:'+(i+1),'',(i+1)+'段',Math.round((i+1)*d.cargo.h*100)/100+'m',Math.min(PRE.cn||1,d.cargo.max)===i+1)).join('');}
+  const q=stoTxt(stoItemAll({t:k,n:d.cargo.max>1?Math.min(PRE.cn||1,d.cargo.max):1}));if(q)r+=`<div class="ahd" style="color:#a9d6c8">入る量：${q}</div>`;
+  const i=h.indexOf('</div>')+6;return h.slice(0,i)+r+h.slice(i);};
+ // 選んだ大きさに替える。もう床の上に出ている透けた姿は、真ん中をそろえて車体の中に収める
+ const swap=t=>{const p=pending&&pending.kind==='item'?pending:null;if(p&&p.i!=null){const [w0,d0]=fp({t:p.t,r:p.r}),[w1,d1]=fp({t,r:p.r});p.i=clamp(Math.floor(p.i+(w0-w1)/2),0,Math.max(0,L-w1));p.j=clamp(Math.floor(p.j+(d0-d1)/2),0,Math.max(0,W-d1));delete p._c;}if(p)p.t=t;tool=t;};
+ const _c=preClick;preClick=function(v){const m=/^(pbz|pbf|pct|pcn):(\w+)$/.exec(v);if(!m){_c(v);if(v==='p0'&&PRE.cn){PRE.cn=1;buildPalette();}return;}const d=ITEMS[pending&&pending.kind==='item'?pending.t:tool];if(!d||!d.cargo)return;
+  if(m[1]==='pct')swap(m[2]);else if(m[1]==='pcn')PRE.cn=+m[2];else if(d.bc){if(m[1]==='pbz')BCZ=+m[2];else BCF=+m[2];swap(bcId(d.bc,BCZ,BCF));}buildPalette();updPal();};
+ // コンテナを選んだら、置く前の小窓を開く。閉じられたら、そのあとは開かない
+ let au=0;const _p=pickTool;pickTool=function(k){const d=ITEMS[k],r=_p.apply(this,arguments);if(d&&d.cargo){if(au===1&&!ADJ.open)au=2;if(!au){au=1;ADJ.open=true;}}if(d&&ADJ.open)buildPalette();return r;};}
 {const _p=pickTool;pickTool=function(k){const r=_p.apply(this,arguments);const t2=bcTool(k);if(t2!==k)tool=t2;return r;};}
 {const _u=updPal;updPal=function(){_u();const d=bcOf(tool);if(d)document.querySelectorAll('#pal [data-tool="bc_'+d.bc+'_0"]').forEach(b=>b.classList.add('on'));};}
-{const _bp=buildPalette;buildPalette=function(){_bp.apply(this,arguments);document.querySelectorAll('[data-bcz]').forEach(b=>b.onclick=e=>{e.stopPropagation();BCZ=+b.dataset.bcz;
-  if(bcOf(tool))tool=bcTool(tool);const one=items.filter(o=>selSet.has(o.id));let ch=0,ng=0;
-  if(one.length){const sn=snapshot();for(const o of one){const d=bcOf(o.t);if(!d||d.bcz===BCZ)continue;const t0=o.t;o.t='bc_'+d.bc+'_'+BCZ;const w=fitsWhy(o,o.i,o.j,o.r);if(w.ok)ch++;else{o.t=t0;ng++;}}
-    if(ch){history.push(sn);redoStack=[];changed();}}
-  buildPalette();toast(ng?'場所が足りないので変えられませんでした':ch?'大きさを「'+BCSZN[BCZ]+'」に変えました':'大型コンテナの大きさを「'+BCSZN[BCZ]+'」にしました');});updPal();};}
+{const _bp=buildPalette;buildPalette=function(){_bp.apply(this,arguments);document.querySelectorAll('[data-bcz],[data-bcf]').forEach(b=>b.onclick=e=>{e.stopPropagation();const z=b.dataset.bcz,f=b.dataset.bcf;let ch=0,ng='',nm='';
+  const sn=snapshot();for(const o of bcSelOne()){const d=bcOf(o.t),z1=z!=null?+z:d.bcz,f1=f!=null?+f:d.bcf;if(z1===d.bcz&&f1===d.bcf)continue;const t0=o.t;o.t=bcId(d.bc,z1,f1);nm=BCSZN[z1]+'・'+BCHN[f1-1];const w=fitsWhy(o,o.i,o.j,o.r,o.id);if(w.ok)ch++;else{o.t=t0;ng=w.why;}}
+  if(ch){history.push(sn);redoStack=[];changed();}
+  buildPalette();if(ng)toast('変えられませんでした：'+ng);else if(ch)toast('大きさを「'+nm+'」に変えました');});updPal();};}
 // 大型コンテナの上に小さい積荷を置ける（作者が4Aを選択）：積荷（大型コンテナ以外）を、置く所が全部1つの大型コンテナの上なら、その上に載せる（it.on＝コンテナの番号）
 function bcUnder(it,i,j,r,lv){const d=ITEMS[it.t];if(!d||!d.cargo||d.bc)return null;const tmp={t:it.t,i,j,r,lv};if(it.sz)tmp.sz=it.sz;const ts=tilesOf(tmp);
   for(const o of items){if(o.id===it.id||(o.lv||0)!==lv||!bcOf(o.t))continue;const S=new Set(tilesOf(o).map(([a,b])=>a+','+b));if(ts.every(([a,b])=>S.has(a+','+b)))return{o,ts};}return null;}
@@ -3848,11 +3870,13 @@ function dsFoot(P,b,q,fh,col){const G=qdG(P),C=dsC(col),{DK,GY,BK}=W4,L2=(S,r,c,
 {const _o=EXTTABS['履帯'];EXTTABS['履帯']=function(){let h=_o.apply(this,arguments);if(legMode())h=h.replace(/<button class="it[^"]*" data-legt="ds_box"/,m=>SEP('砂漠の絵の脚')+m);return h;};}
 /* ---- その3 21〜23 大型コンテナ3種類（「積荷・作業」→「積荷」。大きさは 4×4〜8×8。積載量は今の大型コンテナと同じ） ---- */
 Object.assign(BCK,{rib:['緑の骨付きコンテナ','#76845c',''],flute:['縦溝の丸いタンク形コンテナ','#b0a45c',''],band:['灰色の帯コンテナ','#ab9b82','']});
-for(const lk of['rib','flute','band']){const [n,col]=BCK[lk];BCSZ.forEach(([w,d,h],z)=>{const a=w*d/2*(h/0.96);ITEMS['bc_'+lk+'_'+z]={name:n,cat:'屋外',tab:'積荷',w,d,col,wt:2*a/2.5,pw:0,cf:0,special:'container',cargo:{h,max:1,big:1,mul:a,look:lk},hide:z?1:0,bc:lk,bcz:z};});}
+for(const lk of['rib','flute','band'])bcAdd(lk);
 const BC3={};
 {const _s=specialParts;specialParts=function(it,base,out){const d=bcOf(it.t);if(!d||!BC3[d.bc])return _s.apply(this,arguments);if(it.on!=null){const o=items.find(x=>x.id===it.on);if(o&&bcOf(o.t))base+=ITEMS[o.t].cargo.h;}
-  const [fw,fd]=fp(it),w0=g2w(it.i,it.j),xc=w0[0]+fw/2,zc=w0[1]+fd/2,ax=fw>=fd,hl=(ax?fw:fd)/2-0.05,hw=(ax?fd:fw)/2-0.05,P=[],G=Object.assign(T8K(xc,zc,base,P,1,0,0,0),{cx0:xc,cz0:zc,top0:base}),col=it.cc==null?d.col:cargoCol(it,0);
-  BC3[d.bc](G,hl,hw,d.cargo.h-0.02,dsC(col),d.bcz);const a=(ax?0:Math.PI/2)+(fw===fd?-(it.r&3)*Math.PI/2:(it.r&3)>=2?Math.PI:0);if(a)rotParts(P,xc,zc,a);for(const p of P){p.item=it.id;out.push(p);}};}
+  const [fw,fd]=fp(it),w0=g2w(it.i,it.j),xc=w0[0]+fw/2,zc=w0[1]+fd/2,ax=fw>=fd,hl=(ax?fw:fd)/2-0.05,hw=(ax?fd:fw)/2-0.05,P=[],col=it.cc==null?d.col:cargoCol(it,0),nf=d.bcf||1,hf=(d.cargo.h-0.02)/nf;
+  for(let f=0;f<nf;f++){const y=base+hf*f;BC3[d.bc](Object.assign(T8K(xc,zc,y,P,1,0,0,0),{cx0:xc,cz0:zc,top0:y}),hl,hw,hf,dsC(col),d.bcz);}const a=(ax?0:Math.PI/2)+(fw===fd?-(it.r&3)*Math.PI/2:(it.r&3)>=2?Math.PI:0);if((d.bcf||1)>1)bc3Tall(P,xc,base,zc,hl,hw,d.cargo.h-0.02,d.bc);if(a)rotParts(P,xc,zc,a);for(const p of P){p.item=it.id;out.push(p);}};}
+// 2階分・3階分：殻を段の数だけ重ね、外から支える骨組み（角の柱・段ごとの桁・はしご・斜めの棒）。x の向きが長いまま作り、あとで一緒に回す
+function bc3Tall(P,xc,y0,zc,hl,hw,H,bc){const F=CGFLIP;CGFLIP=0;try{const Q=[];cgBuild(xc-hl,y0,zc-hw,xc+hl,y0+H,zc+hw,Q,0,g=>{const D=cgDim(g);D.p=.1;D.hl-=.01;D.hw-=.01;cgTall(cgE(g),D,'#6a6e70',{post:1,lad:bc==='rib'?'side':'back'});});for(const p of Q)P.push(p);}finally{CGFLIP=F;}}
 // 下の枠：角の固定金具とフォークの穴
 function bc3Base(G,hl,hw,c,c2){for(const e of[-1,1]){G.hu([[-hl,0.09,0,0.16],[hl,0.09,0,0.16]],0.03,0.03,c,e*(hw-0.1));for(const x of[-0.35,0.35])G.sd(e,hw-0.01).pan(x*hl-0.2,x*hl+0.2,0.03,0.13,0.03,-0.02,0.006,W4.BK);}for(let q=0;q<=Math.round(hl*1.5);q++){const x=-hl+0.08+(2*hl-0.16)*q/Math.round(hl*1.5);G.hu([[x-0.06,hw-0.1,0.02,0.14],[x+0.06,hw-0.1,0.02,0.14]],0.02,0.02,c2);}for(const a of[-1,1])for(const e of[-1,1])G.hu([[a*hl-0.1,0.1,0,0.2],[a*hl+0.0,0.1,0,0.2],[a*hl+0.03*a,0.09,0.01,0.19]].sort((p,q)=>p[0]-q[0]),0.03,0.02,'#5a5e62',e*(hw-0.08));}
 // 21（絵 1330）：太い丸い縁の管、縦の管と締め金具の列、下に垂れた鉤

@@ -7,7 +7,7 @@
 // pow が1より大きいので、大きい車体ほど1マスあたりも重くなる（大きいほど太い骨組みが要る）。base・room・deck は細い車体の重心の計算（smallCG）だけに使う
 /* 入れ物に入る量。実物の寸法に合わせる（作者の指示 2026-12-24「全て実物に合わせて」。1マス＝1m）：
    box コンテナ1個分（2×1×0.96m）の荷 t・small 小口の荷台1マス t・tank2／tank3 液体タンク（2×1・3×1）kL・tankL 大型の液体タンク（コンテナ1個分の広さごと）kL・rad 遮蔽コンテナ1つ t（箱のほとんどが鉛）・wtank 部屋の水タンク1つ kL・hull 車両についている水の入れ物 kL。鉱石の箱は js/price.js の ore */
-const CAPX={box:2,small:1,tank2:1.6,tank3:2.6,tankL:1.6,rad:1,wtank:.7,hull:.05};
+const CAPX={box:2,small:1,tank2:1.6,tank3:2.4,tankL:1.6,rad:1,wtank:.7,hull:.05,cbox:2.5};
 const WTK={size:.15,pow:1.2,bk:.2,base:.4,room:.275,deck:.35,item:.4,arm:.45,gear:.5};
 const SIZES={S:{name:'小型',L:8,W:4,base:7},M:{name:'中型',L:12,W:6,base:13},L:{name:'大型',L:16,W:8,base:22},X:{name:'巨大',L:32,W:14,base:70},C:{name:'自由',L:12,W:6,base:13}};
 let FY=1.4;const CABH=2.4,SLAB=0.25,LH=CABH+SLAB,LOWW=0.5,MAXLV=4,NLV=MAXLV+1;
@@ -341,7 +341,7 @@ const ITEMS={
     use:{on:false,kind:'look',slots:[0],pose:'stand'},
     build(B){for(const a of[0.05,1.9])B(a,0,0.3,a+0.05,1.9,0.95,'#4a4a4a');for(const y of[0.3,0.95,1.6]){B(0.05,y,0.3,1.95,y+0.06,0.95,'#7a7a7a');B(0.1,y+0.06,0.35,1.9,y+0.12,0.9,'#3a5a7a');
       for(let k=0;k<6;k++)B(0.15+k*0.29,y+0.12,0.45,0.35+k*0.29,y+0.3+((k*37)%10)/50,0.8,k%2?'#5aa04a':'#7ac05a');B(0.1,y+0.5,0.5,1.9,y+0.53,0.75,'#c070ff',{em:1,glow:0.4});}}},
-  cargo:{name:'貨物箱',cat:'設備',w:2,d:2,col:'#a0623a',wt:3.0,pw:0,cf:0,
+  cargo:{name:'貨物箱',cat:'設備',w:2,d:2,col:'#a0623a',wt:1.5,pw:0,cf:0,
     build(B){B(0.08,0,0.08,1.92,1.5,1.92,'#a0623a',{top:'#b8784a'});B(0.04,0.1,0.04,1.96,0.22,1.96,'#6a3e24');B(0.04,1.25,0.04,1.96,1.37,1.96,'#6a3e24');B(0.3,0.5,0.06,0.9,0.9,0.08,'#e0d8c0');B(0.04,0,0.95,1.96,1.52,1.05,'#6a3e24');}},
   tank:{name:'水タンク',cat:'設備',w:1,d:1,col:'#4a7a9a',wt:2.0,pw:0,cf:0,
     use:{on:false,kind:'work',slots:[0],pose:'work'},
@@ -377,14 +377,14 @@ const ITEMS={
   shieldbox:{name:'遮蔽コンテナ',cat:'屋外',tab:'積荷',w:2,d:1,col:'#6a6e70',wt:4.5,pw:0,cf:0,special:'container',cargo:{h:0.96,max:2,kind:'rad'}},
   orebin:{name:'鉱石箱',cat:'屋外',tab:'積荷',w:2,d:1,col:'#7a5a3a',wt:1.6,pw:0,cf:0,special:'container',cargo:{h:0.9,max:1,kind:'bulk'}},
   orebox:{name:'鉱石箱（まっすぐ）',cat:'屋外',tab:'積荷',w:2,d:1,col:'#5e6a3c',wt:1.6,pw:0,cf:0,special:'container',cargo:{h:0.9,max:1,kind:'bulk',look:'box'}},
-  oretip:{name:'低いダンプ箱',cat:'屋外',tab:'積荷',w:2,d:1,col:'#a8642a',wt:1.6,pw:0,cf:0,special:'container',cargo:{h:0.52,max:1,kind:'bulk',look:'tip'}},
-  orebags:{name:'鉱石の袋',cat:'屋外',tab:'積荷',w:2,d:1,col:'#d8d2bc',wt:1.6,pw:0,cf:0,special:'container',cargo:{h:0.92,max:1,kind:'bulk',look:'bags'}},
+  oretip:{name:'低いダンプ箱',cat:'屋外',tab:'積荷',w:2,d:1,col:'#a8642a',wt:1.0,pw:0,cf:0,special:'container',cargo:{h:0.52,max:1,kind:'bulk',look:'tip'}},
+  orebags:{name:'鉱石の袋',cat:'屋外',tab:'積荷',w:2,d:1,col:'#d8d2bc',wt:0.3,pw:0,cf:0,special:'container',cargo:{h:0.92,max:1,kind:'bulk',look:'bags'}},
   bulkhatch:{name:'ばら積みコンテナ',cat:'屋外',tab:'積荷',w:2,d:1,col:'#4a6e8a',wt:1.6,pw:0,cf:0,special:'container',cargo:{h:0.96,max:1,kind:'bulk',look:'hatch'}},
-  creefer:{name:'冷凍コンテナ',cat:'屋外',tab:'積荷',w:2,d:1,col:'#e2e2dc',wt:2.0,pw:0,cf:0,special:'container',cargo:{h:0.96,max:4,look:'reefer'}},
-  copentop:{name:'屋根なしコンテナ',cat:'屋外',tab:'積荷',w:2,d:1,col:'#3f68b8',wt:2.0,pw:0,cf:0,special:'container',cargo:{h:0.96,max:4,look:'opentop'}},
-  cvent:{name:'通気孔付きコンテナ',cat:'屋外',tab:'積荷',w:2,d:1,col:'#8a5a3a',wt:2.0,pw:0,cf:0,special:'container',cargo:{h:0.96,max:4,look:'vent'}},
-  cflatrack:{name:'フラットラック',cat:'屋外',tab:'積荷',w:2,d:1,col:'#c9a13a',wt:2.0,pw:0,cf:0,special:'container',cargo:{h:0.96,max:4,look:'flatrack'}},
-  csidedoor:{name:'横開きコンテナ',cat:'屋外',tab:'積荷',w:2,d:1,col:'#2f6e5a',wt:2.0,pw:0,cf:0,special:'container',cargo:{h:0.96,max:4,look:'sidedoor'}},
+  creefer:{name:'冷凍コンテナ',cat:'屋外',tab:'積荷',w:2,d:1,col:'#e2e2dc',wt:0.9,pw:0,cf:0,special:'container',cargo:{h:0.96,max:4,look:'reefer'}},
+  copentop:{name:'屋根なしコンテナ',cat:'屋外',tab:'積荷',w:2,d:1,col:'#3f68b8',wt:0.9,pw:0,cf:0,special:'container',cargo:{h:0.96,max:4,look:'opentop'}},
+  cvent:{name:'通気孔付きコンテナ',cat:'屋外',tab:'積荷',w:2,d:1,col:'#8a5a3a',wt:0.9,pw:0,cf:0,special:'container',cargo:{h:0.96,max:4,look:'vent'}},
+  cflatrack:{name:'フラットラック',cat:'屋外',tab:'積荷',w:2,d:1,col:'#c9a13a',wt:0.9,pw:0,cf:0,special:'container',cargo:{h:0.96,max:4,look:'flatrack'}},
+  csidedoor:{name:'横開きコンテナ',cat:'屋外',tab:'積荷',w:2,d:1,col:'#2f6e5a',wt:0.9,pw:0,cf:0,special:'container',cargo:{h:0.96,max:4,look:'sidedoor'}},
   drill:{tab:'採掘',name:'掘削ドリル塔',cat:'屋外',w:3,d:2,col:'#e0b43a',wt:6.5,pw:3,cf:-1,turn:{fn:'drill',anim:'dep'},tint:1,h:2.0},
   outrig:{tab:'採掘',name:'アウトリガー',cat:'屋外',w:1,d:1,col:'#e0b43a',wt:0.9,pw:0,cf:0,turn:{fn:'outrig',anim:'dep'},tint:1,h:1.1},
   hopper:{tab:'採掘',name:'鉱石ホッパー',cat:'屋外',w:2,d:2,col:'#c87a2e',wt:4.0,pw:1,cf:-1,turn:{fn:'hopper',anim:'dep'},tint:1,h:2.7},
@@ -415,7 +415,7 @@ const ITEMS={
       B(1.7,0.58,0.26,1.78,0.68,0.36,'#ffa040',{em:1,glow:0.25});B(1.7,0.58,1.64,1.78,0.68,1.74,'#ffa040',{em:1,glow:0.25});
       B(0.25,0.9,1.45,0.28,2.3,1.48,'#2a2924');B(0.4,0.9,0.42,0.43,1.9,0.45,'#2a2924');
       for(let k=0;k<4;k++){B(1.5,0.74,0.32+k*0.1,1.72,0.82,0.39+k*0.1,'#3a3a32');B(1.5,0.74,1.32+k*0.1,1.72,0.82,1.39+k*0.1,'#3a3a32');}}},
-  crates:{name:'収納ケース',cat:'屋外',tab:'積荷',w:1,d:1,col:'#3f68b8',wt:0.8,pw:0,cf:0,
+  crates:{name:'収納ケース',cat:'屋外',tab:'積荷',w:1,d:1,col:'#3f68b8',wt:0.4,pw:0,cf:0,
     build(B){B(0.04,0,0.04,0.96,0.05,0.96,'#3a3830');
       for(const [c,y0,y1] of[['#3f68b8',0.05,0.55],['#c8433a',0.57,1.02],['#4f9a4a',1.04,1.42]]){B(0.08,y0,0.1,0.92,y1,0.9,c,{top:mixHex(c,'#ffffff',0.12)});
         for(let a=0.15;a<0.86;a+=0.12){B(a,y0+0.04,0.08,a+0.04,y1-0.04,0.1,shadeHex(c,0.75));B(a,y0+0.04,0.9,a+0.04,y1-0.04,0.92,shadeHex(c,0.75));}

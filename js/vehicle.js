@@ -1785,7 +1785,7 @@ function calcStats(){
   // 積載：コンテナの数が積める量。大型（コンテナ級）はクレーンが無いと積めない
   const CR={crane:[20,1.0],kcrane:[8,1.2],tcrane:[15,1.0],gcrane:[6,1.4],pcrane:[30,0.8],dcrane:[10,1.7],tower:[25,1.0],derrick:[35,0.7],aframe:[40,0.6],luffer:[30,0.9],...CKLIFT};
   let big=0,small=0,bulk=0,liquid=0,radCap=0;for(const o of items){const d=ITEMS[o.t];if(d.cargo&&d.cargo.kind==='liquid')liquid+=(d.cargo.mul||(d.w>=3?CAPX.tank3:CAPX.tank2))*cargoN(o);else if(d.cargo&&d.cargo.kind==='bulk')bulk+=(d.cargo.mul||8)*cargoN(o);else if(d.cargo&&d.cargo.kind==='rad')radCap+=CAPX.rad*cargoN(o);else if(o.t==='hopper')bulk+=12;else if(d.cargo){const n=cargoN(o)*(d.cargo.h/0.96);if(o.t==='container'||o.t==='container2'||o.t==='cargo3'||d.cargo.look)big+=(d.cargo.mul||d.w/2)*n;else small+=d.w*d.d*n;}
-    else if(o.t==='crates')small+=0.5;else if(o.t==='cargo')small+=2;}
+    else if(o.t==='crates')small+=0.5;else if(o.t==='cargo')small+=CAPX.cbox;}
   SKIN.forEach(m=>m.forEach(v=>{if(v.wa)for(const b of v.wa)if(b)for(const id of b)if(WARM[id]&&WARM[id].cat==='rack')small+=0.5;}));
   ARM.forEach(m=>m.forEach(v=>{if(v.st==='caserack'||v.st==='jerry')small+=0.5;else if(v.st==='overhang')small+=1;}));
   const sto=typeof stoAll==='function'?stoAll():null;if(sto){small+=sto.s/CAPX.small;liquid+=sto.lq;} // 箱・棚・袋・缶の部品（js/storage.js の表）
@@ -4827,7 +4827,7 @@ function ptWhole(){if(!editable()){toast('改造は都市の中でだけでき�
   changed(true);buildPalette();toast('車両の外側を全部塗りました（家具はそのまま）');}
 function preApply(it){const d=ITEMS[it.t];if(!d)return it;
   if(PRE.ox)it.ox=PRE.ox;if(PRE.oz)it.oz=PRE.oz;if(PRE.oy){const y=clamp(PRE.oy,-1,oyMax(it));if(y)it.oy=y;}if(PRE.sc!==1)it.sc=PRE.sc;
-  if(PRE.ry&&!d.turn)it.ry=PRE.ry;if(PRE.el&&elevOK(it))it.el=PRE.el;return it;}
+  if(PRE.ry&&!d.turn)it.ry=PRE.ry;if(PRE.cn>1&&d.cargo&&d.cargo.max>1)it.n=Math.min(PRE.cn,d.cargo.max);if(PRE.el&&elevOK(it))it.el=PRE.el;return it;}
 function preHtml(){const k=pending&&pending.kind==='item'?pending.t:tool,d=ITEMS[k];if(!d)return'';const r=pending&&pending.kind==='item'?pending.r:rotNext,a=pending&&pending.kind==='item'?pending.a||0:rotNextA||0;
   let h=`<div class="ahd" style="color:var(--ac)">置く前の調整：${d.name}（これから置く物に使います）</div>`;
   if(d.turn)h+=`<div class="ahd">向き（いま ${(a*15)%360}°）</div>`+SB('pa:1','⟲','左へ','15°')+SB('pa:23','⟳','右へ','15°')+SB('pa:6','⤺','左へ','90°')+SB('pa:18','⤻','右へ','90°')+SB('pa0','↺','元の向き','0°');

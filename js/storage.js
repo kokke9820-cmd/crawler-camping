@@ -4,17 +4,21 @@
    ・量は [小口の荷物(t), 食べ物(食), 液体(kL), 燃料(kL)]。燃料はエンジンのある車両だけ。前から量のあった物（コンテナ・鉱石箱・液体タンク・荷物棚・ケースの棚・冷蔵庫など）は、
      今までの計算（calcStats・foodCap・fuelCan）のままで、二重に数えない。STO0 は、その量を画面に出すためだけの表。
    ・置いた物と、面に付けた部品・ブロックは、大きさを変えると体積の割合で量も変わる。
+   ・量の決まり（作者の指示 2026-12-28「積荷パーツの容量を統一的に考えてバランスを整える」）：外の大きさ（m³）× 種類ごとの割合。新しい部品もこの割合で決める。
+     コンテナ・荷箱 1m³に約1t／液体のタンク 0.83kL／鉱石の箱 中の広さ×2t／むき出しで積む荷（ケース・パレット・シート・缶）0.5t／面に付ける閉じた物入れ 0.3t／車内の棚・机 0.1〜0.2t（人が使う隙間があるため）
    ・値段は js/price.js の PX.sto（旅のときだけ）。econ.js のすぐ後に読む ==== */
+// 面に付ける閉じた物入れは、小・中・大の外の大きさ（SPG の z。幅×高さ×奥行き）から決める。1m³に0.3t（荷箱の3分の1。薄くて棚や仕切りがあるため）。樽は丸い分を引いて、中に0.83kL/m³
+function stoVol(k,z){const g=Object.values(SPG).find(g=>g.k[k]),q=g&&g.z['sml'.indexOf(z)];if(!q)return[0];const v=q[0]*q[1]*q[2],R=x=>x>=1?Math.round(x*20)/20:Math.round(x*100)/100||Math.round(x*1000)/1000;return k==='uz_keg'?[0,0,R(v*.67*.83)]:[R(v*.3)];}
 const STO={
  // 置いた物（ITEMS）
  i:{armory:[.4],tkfri:[0,80],shelf:[.1],locker:[.12],wardrobe:[.15],nightstand:[.02],footlocker:[.1],dresser:[.05],desk:[.05],bookshelf:[.1],appl:[.06],cupboard:[.1,10],counter:[.1],stereo:[.03],tv:[.03],
   shoerack:[.04],boxes:[.1],chest:[.15],organizer:[.02],micro:[.04,5],prep1:[.05,5],prep2:[.1,10],prep3:[.15,15],sinkc1:[.04],sinkc2:[.08],sinkc3:[.12],cook1:[.04],cook2:[.08],cook3:[.12],aio_s:[.05,10],aio_l:[.1,20],
-  wallrack:[.04],book_low:[.06],book_tall:[.12],book_wide:[.24],book_wall:[.4],rack1:[.2],rack2:[.4],rack3:[.6],workbench:[.15],mechbench:[.15],gamedesk:[.04],boardgames:[.06],coldroom:[0,200],partsshelf:[.3],
+  wallrack:[.04],book_low:[.06],book_tall:[.12],book_wide:[.24],book_wall:[.4],rack1:[.2],rack2:[.4],rack3:[.6],workbench:[.15],mechbench:[.15],gamedesk:[.04],boardgames:[.06],coldroom:[0,400],partsshelf:[.3],
   toolchest:[.15],ckf_tool:[.15],ckf_chart:[.06],ckf_shell:[.2],ammo:[.2],safe:[.1],lf_lantern:[.03],drum:[0,0,0,.2],w_shelf:[.03],w_shelf2:[.06],w_cab:[.12],w_pegs:[.04],w_med:[.01],w_spice:[0,5],
   tkcab:[.12],bsrack:[.1],tkgal:[.08,10],tkent:[.08],tkwash:[.05],ham_rack:[.03],
-  drumrack:[0,0,.8],tarp:[.5],pallet:[.4],ir_roll:[.1],ir_case:[.2],ir_can:[.5],ir_cube:[.2],ir_trio:[.5],dv_tubes:[.4],shp_pod:[0,60],shp_cold:[0,150],shp_vault:[2]},
- // 壁や屋根の面に付ける小物（ATTS）。大きさ（小・中・大）のある物は「大」の量
- a:{box:[.04],jerry:[0,0,0,.02],tools:[.02],sp_lk_three:[.4],sp_lk_wide:[.4],sp_lk_drop:[.4],sp_gb_small:[.05],sp_gb_big:[.2],sp_bp_slab:[.2],sp_uz_keg:[0,0,.12],sp_ib_cube:[.2],sp_ib_rear:[.3],sp_ib_under:[.2],sp_ia_bulge:[.15]},
+  drumrack:[0,0,.8],tarp:[1],pallet:[.4],ir_roll:[.1],ir_case:[.25],ir_can:[.9],ir_cube:[.2],ir_trio:[1],dv_tubes:[.5],shp_pod:[0,60],shp_cold:[0,150],shp_vault:[2]},
+ // 壁や屋根の面に付ける小物（ATTS）。大きさ（小・中・大）のある物（sp_）は stoVol が大きさごとに決める
+ a:{box:[.04],jerry:[0,0,0,.02],tools:[.02],...Object.fromEntries(['lk_three','lk_wide','lk_drop','gb_small','gb_big','bp_slab','uz_keg','ib_cube','ib_rear','ib_under','ia_bulge'].map(k=>['sp_'+k,stoVol(k,'l')]))},
  // 外壁（ARM）
  w:{cases:[.3],mesh:[.3],toolrack:[.1]},
  // 大型ブロック・バス・バギーの部品（BKT）。初めの大きさの量
@@ -27,11 +31,11 @@ const STO={
  // 二輪・トライクの小物（CFG.cyac）
  c:{troll:[.003],tbag:[.01],bags:[.04],cases:[.06],rack:[.03],roll:[.01]}};
 for(const k in STO.b)if(BKT[k])delete BKT[k].dk; // 入れ物になった部品には「飾り」と出さない
-const STO0={i:{crates:[.5,30],cargo:[2,100],fridge:[0,80],shelf:[0,50],pantry:[0,60],freezer:[0,120],cooler:[0,20]},w:{caserack:[.5],jerry:[.5,0,0,.06],overhang:[1]}};
+const STO0={i:{crates:[.5,30],cargo:[CAPX.cbox,100],fridge:[0,80],shelf:[0,50],pantry:[0,60],freezer:[0,120],cooler:[0,20]},w:{caserack:[.5],jerry:[.5,0,0,.06],overhang:[1]}};
 const stoMul=(q,k)=>q?[0,1,2,3].map(i=>(q[i]||0)*k):null,stoAdd=(a,b)=>a&&b?a.map((v,i)=>v+(b[i]||0)):a||(b?stoMul(b,1):null),stoCube=s=>clamp(Math.pow(+s||1,3),.05,27);
 const stoItem=o=>stoMul(STO.i[o.t],stoCube(o.sc));
 // 面の小物：名前の終わりの _s・_m・_l が大きさ。量は、重さと同じ割合で小さくする
-function stoAtt(id,sc){const m=/^(sp_\w+?)(?:_([sml]))?$/.exec(id),r=m?m[1]:id,q=STO.a[r];if(!q)return null;const A=ATTS[id],B=ATTS[r+'_l'];return stoMul(q,(m&&A&&B&&B.wt?clamp(A.wt/B.wt,.05,1):1)*stoCube(sc));}
+function stoAtt(id,sc){const m=/^(sp_\w+?)(?:_([sml]))?$/.exec(id),r=m?m[1]:id,q=STO.a[r];if(!q)return null;if(r.startsWith('sp_')&&r!=='sp_')return stoMul(stoVol(r.slice(3),m&&m[2]||'m'),stoCube(sc));const A=ATTS[id],B=ATTS[r+'_l'];return stoMul(q,(m&&A&&B&&B.wt?clamp(A.wt/B.wt,.05,1):1)*stoCube(sc));}
 const stoBs=s=>{const E=s&&EDGET[s.e];if(!E)return null;if(E.layer==='att')return stoAtt(E.st,s.sc);if(E.warm!=null&&WARM[E.warm]&&WARM[E.warm].cat==='rack')return stoMul([CAPX.small*.5],stoCube(s.sc));return null;};
 function stoBk(B){const q=B&&STO.b[B.s],d=q&&BKT[B.s].def;return q?stoMul(q,d?clamp(Math.abs(B.a*B.b*B.h)/(d[0]*d[1]*d[2])||1,.05,27):1):null;}
 const stoHoro=r=>stoMul(STO.h[r.s],Math.max(1,(r.i1-r.i0+1)*(r.j1-r.j0+1)));
@@ -66,7 +70,10 @@ function stoTool(t){const h=/^(?:horo|rk|fg)_(\w+)$/.exec(t),E=EDGET[t];if(h&&ST
 {const _s=selWinRender;selWinRender=function(){const r=_s.apply(this,arguments);const box=document.getElementById('adjSel');if(!box)return r;const o=box.querySelector('.stl'),s=stoTxt(stoSel());if(o)o.remove();if(s){const e=document.createElement('div');e.className='stl';e.textContent='入る量：'+s;box.prepend(e);}return r;};}
 document.head.append(Object.assign(document.createElement('style'),{textContent:'.stq{color:#a9d6c8!important}#adjSel .stl{flex:1 0 100%;font-size:14px;line-height:1.5;padding:4px 2px;color:#a9d6c8}'}));
 /* ---- 値段（旅のときだけ）：前から値段のある物は、今までの値段のまま ---- */
-{const _c=ecCount;ecCount=function(o){const R=_c.apply(this,arguments),P=PX.sto;stoEach({items:o.items,CFG:o.CFG,A:o.A,T:o.T,W:o.W,cy:o.CFG&&o.CFG.frm},(q,n,id,it)=>{if(it&&ecItem(it,1))return;const p=Math.round((q[0]*P.t+q[1]*P.food+(q[2]+q[3])*P.kL)/5)*5;if(!p)return;const k='st:'+id+':'+p;(R[k]||(R[k]=[0,p,String(n).replace(/<.*$/,'')]))[0]++;});R._sto=[0,0,''];return R;};}
+{const _c=ecCount;ecCount=function(o){const R=_c.apply(this,arguments),P=PX.sto;stoEach({items:o.items,CFG:o.CFG,A:o.A,T:o.T,W:o.W,cy:o.CFG&&o.CFG.frm},(q,n,id,it)=>{if(it&&ecItem(it,1))return;const p=Math.round((q[0]*P.t+q[1]*P.food+(q[2]+q[3])*P.kL)/5)*5;if(!p)return;const k='st:'+id+':'+p;(R[k]||(R[k]=[0,p,String(n).replace(/<.*$/,'')]))[0]++;});R._sto=[0,0,''];R._sto2=[0,0,''];return R;};}
 // 収納量が付く前から載せていた物の代金は取らない（下取りもしない）
-{const _d=ecDiff;ecDiff=function(now){const b=ECO&&ECO.base;now=now||ecNow();if(b&&!b._sto){b._sto=[0,0,''];for(const k in now)if(k.startsWith('st:')&&!b[k])b[k]=now[k].slice();}return _d.call(this,now);};}
+{const _d=ecDiff;ecDiff=function(now){const b=ECO&&ECO.base;now=now||ecNow();if(b&&!b._sto){b._sto=[0,0,''];for(const k in now)if(k.startsWith('st:')&&!b[k])b[k]=now[k].slice();}
+  // 量をそろえ直した 2026-12-28：値段が名札に入っているので、前から載せていた物を1度だけ新しい名札に付け替える（代金も下取りも無し）
+  if(b&&!b._sto2){const G=ECO.guild||{},id=k=>k.slice(0,k.lastIndexOf(':'));b._sto2=[0,0,''];for(const k in b)if(k.startsWith('st:')&&!now[k]){const n=Object.keys(now).find(q=>id(q)===id(k));delete b[k];if(n&&G[k]){G[n]=(G[n]||0)+G[k];delete G[k];}}for(const k in now)if(k.startsWith('st:'))b[k]=now[k].slice();}
+  return _d.call(this,now);};}
 calcStats();
