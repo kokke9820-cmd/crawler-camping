@@ -48,7 +48,7 @@ function lwIK(G,X,V,sg){const [a,b]=G.len,mx=(a+b)*.998,mn=Math.abs(a-b)*1.02+.0
 let travelS=0; // 横へ進んだ距離（車両の中の z の向きが正）
 const lwCan=()=>{if(!legMode())return false;const T=bipT();return!(T&&!T.quad)&&legGeom().pts.length>=4;};
 // 押している向き：左 −1・右 ＋1（運転席から見て）
-function lwInput(){if(!DRIVE.on||CITYUI.open||!lwCan())return 0;let q=0;if(TC.on){if(typeof CB!=='undefined'&&CB.opp&&CB.dodge)return 0;if(TC.mv)return TC.mv==='sl'?-1:TC.mv==='sr'?1:0;/* 自動で動かしていないときは、下の自分の操作を使う */}
+function lwInput(){if(!DRIVE.on||CITYUI.open||!lwCan())return 0;let q=0;if(TC.on){if(typeof CB!=='undefined'&&CB.opp&&CB.dodge)return 0;if(TC.mv)return 0;/* 自動で動かしていないときは、下の自分の操作を使う */}
   if(DPAD.has('sl')||HELD.has('strL'))q--;if(DPAD.has('sr')||HELD.has('strR'))q++;return q;}
 // 横へ進む先を調べる（前後の mobBlock と同じ決まり。dz＝車両の中の z の向き）
 function lwBlock(nx,nz,dz){const ex=-Math.sin(VEH.h)*dz,ez=Math.cos(VEH.h)*dz,ux=Math.cos(VEH.h),uz=Math.sin(VEH.h),hl=W/2+.3,d=.6,M=mvState(),s=mvSurf(surfAt(nx,nz)),G=(x,z,a)=>groundH(x+ex*a,z+ez*a);
@@ -80,5 +80,3 @@ KEYACTS.splice(KEYACTS.findIndex(a=>a[0]==='drive')+1,0,['strL','左へ平行移
 function lwUi(){const on=DRIVE.on&&lwCan();document.querySelectorAll('#dpad [data-dp="sl"],#dpad [data-dp="sr"]').forEach(b=>{b.style.display=on?'':'none';});if(!on){DPAD.delete('sl');DPAD.delete('sr');}return on;}
 {const _s=startDrive;startDrive=function(){const was=DRIVE.on,r=_s.apply(this,arguments);VEH.vs=0;if(lwUi()&&!was&&!TC.on)toast('左下の扇（キーボードは矢印キーかW/A/S/D）で運転します。まん中から左右へすべらせると（キーはJとL）、向きを変えずに横へ歩きます');return r;};}
 {const _s=stopDrive;stopDrive=function(){VEH.vs=0;const r=_s.apply(this,arguments);lwUi();return r;};}
-Object.assign(TCM,{sl:['左へ横歩き',[0,0]],sr:['右へ横歩き',[0,0]]});
-{const _t=tcPanel;tcPanel=function(){if((TC.mv==='pl'||TC.mv==='pr')&&!mvPivot())TC.mv=null;if(!lwCan()&&(TC.mv==='sl'||TC.mv==='sr'))TC.mv=null;const r=_t.apply(this,arguments);if(!mvPivot())document.querySelectorAll('#tcPanel [data-tcm="pl"],#tcPanel [data-tcm="pr"]').forEach(b=>b.remove());/* タイヤは、その場で向きを変えられない */if(!lwCan())document.querySelectorAll('#tcPanel [data-tcm="sl"],#tcPanel [data-tcm="sr"]').forEach(b=>b.remove());return r;};}

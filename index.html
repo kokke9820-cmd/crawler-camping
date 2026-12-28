@@ -186,11 +186,13 @@ body.titling>*:not(#title){visibility:hidden!important}
 #title #tTown time{margin-left:1em}
 /* 砂丘の上の文字。右手の親指に近い順（右から）に、よく押す物を並べる */
 #title .sg{position:absolute;left:max(calc(20*var(--p)),env(safe-area-inset-left));right:max(calc(20*var(--p)),env(safe-area-inset-right));bottom:max(calc(30*var(--p)),env(safe-area-inset-bottom));height:calc(108*var(--p))}
-#title #tMenu{position:absolute;inset:0;display:flex;flex-direction:row-reverse;align-items:center;gap:max(8px,calc(12*var(--p)));transition:opacity .3s}
-#title .bd{position:relative;flex:none;display:flex;align-items:center;justify-content:center;gap:.55em;margin:0;padding:0 calc(14*var(--p));min-width:calc(172*var(--p));height:max(44px,calc(80*var(--p)));border:0;border-radius:0;background:none;color:var(--ink);font:400 calc(32*var(--p))/1.1 var(--fb,inherit);cursor:pointer;touch-action:manipulation;transition:transform .16s,color .16s;-webkit-tap-highlight-color:transparent}
+#title .tm{position:absolute;inset:0;display:flex;flex-direction:row-reverse;align-items:center;gap:max(8px,calc(12*var(--p)));transition:opacity .3s}
+#title .bd{position:relative;flex:none;display:flex;align-items:center;justify-content:center;gap:.55em;margin:0;padding:0 calc(10*var(--p));min-width:calc(132*var(--p));height:max(44px,calc(80*var(--p)));border:0;border-radius:0;background:none;color:var(--ink);font:400 calc(28*var(--p))/1.1 var(--fb,inherit);cursor:pointer;touch-action:manipulation;transition:transform .16s,color .16s;-webkit-tap-highlight-color:transparent}
 #title .bd>svg{height:1.25em;fill:currentColor;flex:none}#title .bd>b{font-weight:400;letter-spacing:.2em;margin-right:-.2em;white-space:nowrap}
 #title .bd::after{content:"";position:absolute;left:calc(14*var(--p));right:calc(14*var(--p));bottom:calc(6*var(--p));height:2px;background:currentColor;transform:scaleX(0);transform-origin:0 50%;transition:transform .2s} /* 押した・選んだ印の線 */
-#title .b1,#title .top{height:calc(104*var(--p));min-width:calc(312*var(--p));font-size:calc(58*var(--p));color:var(--lit)}
+/* 「試験場」を押すと、同じ場所がこの3つに替わる（作者の選択 2026-12-28） */
+#title #tTry .bd{font-size:calc(40*var(--p));padding:0 calc(20*var(--p))}#title #tTry .bk{font-size:calc(28*var(--p))}
+#title .b1,#title .top{height:calc(104*var(--p));min-width:calc(286*var(--p));font-size:calc(58*var(--p));color:var(--lit)}
 #title .b5>canvas{height:calc(46*var(--p));max-width:calc(84*var(--p));object-fit:contain;filter:brightness(1.25)}
 @media (hover:hover){#title .bd:hover::after{transform:none}}#title .bd:active{transform:translateY(calc(3*var(--p)))}#title .bd:active::after,#title .pk::after{transform:none}
 #title .bd:focus-visible,#title .pl:focus-visible{outline:2px solid #fff3d8;outline-offset:2px}
@@ -202,19 +204,19 @@ body.titling>*:not(#title){visibility:hidden!important}
 #title #tYes,#title #tRetry{color:var(--lit)}#title .pl:active{background:rgba(255,180,94,.25)}
 /* 読み込み：メニューが消え、砂丘の上の細い線に明かりが満ちる */
 #title .tl{display:none;position:absolute;inset:0;flex-direction:column;justify-content:center;align-items:center;gap:calc(20*var(--p))}#title.go .tl{display:flex}
-#title.go #tMenu{opacity:0;pointer-events:none}
+#title.go .tm{opacity:0;pointer-events:none}
 #title #tMsg{font-size:max(16px,calc(26*var(--p)));letter-spacing:.12em;line-height:1.4;text-align:center;color:var(--ink)}
 #title #tLoad{width:min(86%,calc(760*var(--p)));height:3px;background:rgba(248,228,196,.22);overflow:hidden}#title #tBar{display:block;height:100%;background:var(--lit);transform:scaleX(0);transform-origin:0 50%;transition:transform .35s ease-out}
 /* 字を選ぶ小さな札（アドレスに ?font=1 を付けたときだけ） */
 #title .fp{position:absolute;left:12px;top:calc(140*var(--p));display:flex;align-items:center;gap:8px;font-size:16px;background:#2a1d15;padding:6px 8px}#title .fp button{width:48px;height:48px;border:0;background:#b05221;color:#fff1d2;font-size:20px;cursor:pointer}#title .fp span{min-width:150px;text-align:center}
-@media (orientation:landscape){#title{--p:clamp(.5px,min(calc(100vh/790),calc(100vw/1130)),1.9px)}}
-@media (orientation:landscape) and (max-height:520px){#title{--p:min(calc(100vh/540),calc(100vw/1110));--d:calc(196*var(--p))}#title .cr{height:calc(170*var(--p))}#title .sg{bottom:max(calc(8*var(--p)),env(safe-area-inset-bottom))}#title .tt{top:calc(30*var(--p))}}
+@media (orientation:landscape){#title{--p:clamp(.5px,min(calc(100vh/790),calc(100vw/1180)),1.9px)}}
+@media (orientation:landscape) and (max-height:520px){#title{--p:min(calc(100vh/540),calc(100vw/1160));--d:calc(196*var(--p))}#title .cr{height:calc(170*var(--p))}#title .sg{bottom:max(calc(8*var(--p)),env(safe-area-inset-bottom))}#title .tt{top:calc(30*var(--p))}}
 @media (orientation:portrait){#title{--p:clamp(.7px,min(calc(100vw/390),calc(100vh/830)),1.9px);--d:calc(336*var(--p))}#title.old{--d:calc(392*var(--p))}#title .tp img{object-position:0 0}
 #title .dn{background-image:url(img/title/dune-t.svg)}#title .tt{top:max(calc(36*var(--p)),env(safe-area-inset-top));font-size:calc(38*var(--p));letter-spacing:.42em;text-indent:.42em}
 #title .cr{left:30%;width:68%;height:calc(150*var(--p));bottom:calc(var(--d)*.945 - 5*var(--p))}#title.old .cr{height:calc(134*var(--p))}
 #title #tTown{right:0;left:0;margin:0;text-indent:.2em;text-align:center;bottom:calc(var(--d) - 56*var(--p));font-size:max(15px,calc(18*var(--p)));color:var(--ink)}
 #title .sg{left:calc(50% - 180*var(--p));right:auto;width:calc(360*var(--p));bottom:max(calc(26*var(--p)),env(safe-area-inset-bottom));height:calc(var(--d) - 96*var(--p))}
-#title #tMenu{flex-flow:row wrap;justify-content:center;align-content:center;gap:max(8px,calc(10*var(--p)))}#title .bd{flex-direction:column;gap:calc(8*var(--p));min-width:calc(110*var(--p));height:calc(88*var(--p));padding:0;font-size:calc(25*var(--p))}
+#title .tm{flex-flow:row wrap;justify-content:center;align-content:center;gap:max(8px,calc(10*var(--p)))}#title .bd{flex-direction:column;gap:calc(8*var(--p));min-width:calc(82*var(--p));height:calc(88*var(--p));padding:0;font-size:calc(21*var(--p))}#title .tm{column-gap:calc(8*var(--p))}#title #tTry .bd{flex-direction:row;width:100%;height:calc(74*var(--p));gap:.6em;font-size:calc(30*var(--p))}#title #tTry .bk{height:max(44px,calc(56*var(--p)));font-size:calc(22*var(--p))}
 #title .b1,#title .top{flex-direction:row;width:100%;height:calc(86*var(--p));gap:.5em;font-size:calc(46*var(--p));border-bottom:1px solid rgba(248,228,196,.35)}
 #title .b5{flex-direction:row;width:100%;height:max(44px,calc(52*var(--p)));gap:.6em}
 #title #tAsk{flex-wrap:wrap;justify-content:center;align-content:center;gap:calc(14*var(--p))}#title #tAsk p{width:100%;text-align:center;font-size:max(15px,calc(20*var(--p)))}#title #tAsk>canvas{height:calc(60*var(--p))}#title .pl{min-width:calc(150*var(--p));height:calc(58*var(--p));font-size:calc(26*var(--p))}#title #tMsg{font-size:max(16px,calc(20*var(--p)))}}
@@ -295,13 +297,11 @@ body.short #tabs .tsr{gap:4px}body.short #tabs .ts button,body.short #opts .it{m
 @media (max-width:900px){body:not(.land) #tabs .tg em,body:not(.land) #tabs .tg i{display:none}}
 /* スマホで運転中：視点は指でなぞるか、右のカメラのボタンで動かせるので、階と視点の小窓は出さない。地図は小さく */
 body.short.drv #lvbar,body.short.drv #viewbar{display:none}body.short #minimap{width:104px;height:104px;bottom:6px}body.short #bmMapBtn{bottom:76px!important}body.short #hudTop{top:50px;left:10px;transform:none;max-width:calc(100vw - 262px);padding:8px 10px 4px}body.short #buildBadge{display:none!important}body.short #hudCards{left:calc((100vw - 250px)/2);top:112px}
-body.short.tst #hudTop{display:none}body.short #tcPanel{left:10px!important;bottom:6px!important;transform:none!important;max-width:calc(100vw - 268px)!important;max-height:44vh;overflow-y:auto}body.short #cbPanel{left:10px!important;top:50px!important;max-height:calc(56vh - 62px)!important;width:calc(100vw - 268px)!important}
+body.short.tst #hudTop{display:none}
 @media (max-width:560px){body.drv #lvbar,body.drv #viewbar{display:none}body.drv #minimap{width:110px;height:110px}#buildBadge{display:none!important}}
 body.drv:not(.short) #hudTop{top:72px}
-body.cbt #lvbar,body.cbt #viewbar{display:none}body.cbt:not(.short) #cbPanel{top:72px!important;max-height:calc(100vh - 350px)!important}/* 射撃の試験：視点は右のカメラで動かせるので、階と視点の小窓の所に試験の小窓を出す */
-body.tst #bmMapBtn{display:none!important}body:not(.land).cbt #cbPanel{top:172px!important}
-body:not(.short) #tcPanel{left:8px!important;transform:none!important;max-width:min(640px,calc(100vw - 296px))!important}
-@media (max-width:560px){body:not(.land) #tcPanel{max-width:calc(100vw - 16px)!important}body.tst #minimap,body.tst #bmMapBtn{display:none!important}body.drv #hudTop{flex-wrap:wrap;justify-content:center;width:calc(100vw - 16px);gap:4px 10px;padding:8px 8px 4px}body.cbt #hudTop{display:none}body:not(.land).cbt #cbPanel{top:62px!important;width:calc(100vw - 16px)!important;max-height:calc(42vh - 70px)!important}}
+body.tst #bmMapBtn{display:none!important}
+@media (max-width:560px){body.tst #minimap,body.tst #bmMapBtn{display:none!important}body.drv #hudTop{flex-wrap:wrap;justify-content:center;width:calc(100vw - 16px);gap:4px 10px;padding:8px 8px 4px}}
 body:not(.land) #pal{padding-top:13px}
 /* 縦長：階と視点の小窓は、下のメニューに隠れない高さまで（足りないときは中を送る） */
 body:not(.land) #lvbar,body:not(.land) #viewbar{max-height:var(--bh,none);overflow-y:auto;scrollbar-width:none}
@@ -417,7 +417,8 @@ body:not(.land) #lvbar,body:not(.land) #viewbar{max-height:var(--bh,none);overfl
   <h1 class="tt">荒野キャンパー</h1>
   <!-- 砂丘（作者が選んだ案C 2026-12-25）。右手の親指に近い順に、よく押す物を右から並べる -->
   <div class="sg">
-  <div id="tMenu"><button id="tPlay" class="bd b1" hidden><svg viewBox="0 0 130 100" aria-hidden="true"><path fill-rule="evenodd" d="M8 66V38h7V18h50v18h42v30zM22 25v8h9v-8zM37 25v8h9v-8zM52 25v8h9v-8zM16 46v8h9v-8zM34 46v8h9v-8zM52 46v8h9v-8zM70 46v8h9v-8zM88 46v8h9v-8zM71 33V22h24v11zM76 22l34-19 2 3v19h-3V9L82 22zM14 70h94c17 0 17 24 0 24H14C-3 94-3 70 14 70zM18 76a6 6 0 1 0 .1 0zM39 76a6 6 0 1 0 .1 0zM61 76a6 6 0 1 0 .1 0zM83 76a6 6 0 1 0 .1 0zM104 76a6 6 0 1 0 .1 0z"/></svg><b>続ける</b></button><button id="tNew" class="bd"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M12 96V44h14v52zM74 96V44h14v52zM4 44v-9l7-6h78l7 6v9zM40 96V72a10 10 0 0 1 20 0v24zM47 30V4h4v2l27 8-27 9v7z"/></svg><b>始める</b></button><button id="tBuild" class="bd"><svg viewBox="0 0 120 100" aria-hidden="true"><path d="M2 22v-9h116v9zM8 96l3-74h7l3 74zM99 96l3-74h7l3 74zM50 13V5h20v8zM58 22h4v15h-4zM38 37h44v14H38zM30 74h60v12H30zM44 58h4v16h-4zM72 58h4v16h-4z"/><circle cx="42" cy="90" r="6"/><circle cx="60" cy="90" r="6"/><circle cx="78" cy="90" r="6"/></svg><b>作る</b></button><button id="tTour" class="bd"><svg viewBox="0 0 84 100" aria-hidden="true"><path fill-rule="evenodd" d="M42 3C68 3 80 21 77 40 74 55 60 64 55 73H29C24 64 10 55 7 40 4 21 16 3 42 3zM31 11C20 24 22 50 35 68h1.500C27 48 27 26 36 9.500zM53 11C64 24 62 50 49 68h-1.500C57 48 57 26 48 9.500zM31 76h3l2 8h-3zM50 76h3l-2 8h-3zM30 84h24l-2 13H32z"/></svg><b>眺める</b></button><button id="tOld" class="bd b5" hidden><b>控え</b></button></div>
+  <div id="tMenu" class="tm"><button id="tPlay" class="bd b1" hidden><svg viewBox="0 0 130 100" aria-hidden="true"><path fill-rule="evenodd" d="M8 66V38h7V18h50v18h42v30zM22 25v8h9v-8zM37 25v8h9v-8zM52 25v8h9v-8zM16 46v8h9v-8zM34 46v8h9v-8zM52 46v8h9v-8zM70 46v8h9v-8zM88 46v8h9v-8zM71 33V22h24v11zM76 22l34-19 2 3v19h-3V9L82 22zM14 70h94c17 0 17 24 0 24H14C-3 94-3 70 14 70zM18 76a6 6 0 1 0 .1 0zM39 76a6 6 0 1 0 .1 0zM61 76a6 6 0 1 0 .1 0zM83 76a6 6 0 1 0 .1 0zM104 76a6 6 0 1 0 .1 0z"/></svg><b>続ける</b></button><button id="tNew" class="bd"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M12 96V44h14v52zM74 96V44h14v52zM4 44v-9l7-6h78l7 6v9zM40 96V72a10 10 0 0 1 20 0v24zM47 30V4h4v2l27 8-27 9v7z"/></svg><b>始める</b></button><button id="tBuild" class="bd"><svg viewBox="0 0 120 100" aria-hidden="true"><path d="M2 22v-9h116v9zM8 96l3-74h7l3 74zM99 96l3-74h7l3 74zM50 13V5h20v8zM58 22h4v15h-4zM38 37h44v14H38zM30 74h60v12H30zM44 58h4v16h-4zM72 58h4v16h-4z"/><circle cx="42" cy="90" r="6"/><circle cx="60" cy="90" r="6"/><circle cx="78" cy="90" r="6"/></svg><b>作る</b></button><button id="tTest" class="bd" aria-haspopup="true"><svg viewBox="0 0 120 100" aria-hidden="true"><path fill-rule="evenodd" d="M3 95V34H20V24H44V11H72V19H90V37H103V50H117V95zM12 95h14V76a7 7 0 0 0-14 0zM35 95h14V76a7 7 0 0 0-14 0zM58 95h14V76a7 7 0 0 0-14 0zM81 95h14V76a7 7 0 0 0-14 0zM14 58h11V47a5.500 5.500 0 0 0-11 0zM37 58h11V42a5.500 5.500 0 0 0-11 0zM59 58h11V42a5.500 5.500 0 0 0-11 0zM81 58h11V52a5.500 5.500 0 0 0-11 0z"/></svg><b>試験場</b></button><button id="tTour" class="bd"><svg viewBox="0 0 84 100" aria-hidden="true"><path fill-rule="evenodd" d="M42 3C68 3 80 21 77 40 74 55 60 64 55 73H29C24 64 10 55 7 40 4 21 16 3 42 3zM31 11C20 24 22 50 35 68h1.500C27 48 27 26 36 9.500zM53 11C64 24 62 50 49 68h-1.500C57 48 57 26 48 9.500zM31 76h3l2 8h-3zM50 76h3l-2 8h-3zM30 84h24l-2 13H32z"/></svg><b>眺める</b></button><button id="tOld" class="bd b5" hidden><b>控え</b></button></div>
+  <div id="tTry" class="tm" hidden><button id="tRun" class="bd"><svg viewBox="0 0 120 100" aria-hidden="true"><path d="M0 98H120V42z"/><g transform="translate(56 71) rotate(-25)"><path d="M-36-17V-42H8L20-29H34V-17z"/><circle cx="-21" cy="-10" r="10"/><circle cx="19" cy="-10" r="10"/></g></svg><b>走行試験</b></button><button id="tFight" class="bd"><svg viewBox="0 0 150 100" aria-hidden="true"><path d="M2 80V66h8l6-20h26v6h32v7H43v7h14v14zM10 83h42a7.500 7.500 0 0 1 0 15H10a7.500 7.500 0 0 1 0-15zM150 98H124L117 84C98 80 86 66 86 47 86 26 101 9 126 4L121 15 113 19 115 26 107 30 110 37 104 43 108 50C113 40 122 33 138 31L134 40 127 42 129 49 123 52C134 57 140 66 140 78L150 84z"/></svg><b>戦闘試験</b></button><button id="tBack" class="bd bk"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M44 14v22h52v28H44v22L6 50z"/></svg><b>戻る</b></button></div>
   <div id="tAsk" role="alertdialog" aria-labelledby="tAskMsg" hidden><p id="tAskMsg"></p><button id="tNo" class="pl">やめる</button><button id="tYes" class="pl">始める</button></div>
   <div class="tl"><div id="tMsg" role="status"></div><div id="tLoad" role="progressbar" aria-label="読み込み" aria-valuemin="0" aria-valuemax="100"><i id="tBar"></i></div><button id="tRetry" class="pl" hidden>読み直す</button></div></div></div>
 <div id="buildBadge">自由に車両を作る画面</div>
@@ -445,96 +446,96 @@ body:not(.land) #lvbar,body:not(.land) #viewbar{max-height:var(--bh,none);overfl
 
 <!-- ゲームの部品。ここに書いた順に js/title.js が読み込む（template の中なので、開いただけでは動かない） -->
 <template id="gameFiles">
-<script src="js/tune-fix.js?v=20261228m"></script>
-<script src="js/tune.js?v=20261228m"></script>
-<script src="js/core.js?v=20261228m"></script>
-<script src="js/vehicle-base.js?v=20261228m"></script>
-<script src="js/truck-room.js?v=20261228m"></script>
-<script src="js/bus-room.js?v=20261228m"></script>
-<script src="js/furn-seat.js?v=20261228m"></script>
-<script src="js/furn-detail.js?v=20261228m"></script>
-<script src="js/furn-home.js?v=20261228m"></script>
-<script src="js/furn-gear.js?v=20261228m"></script><script src="js/wreck.js?v=20261228m"></script>
-<script src="js/ruins.js?v=20261228m"></script><script src="js/ruins-kit.js?v=20261228m"></script><script src="js/town-walls.js?v=20261228m"></script><script src="js/val-skin.js?v=20261228m"></script><script src="js/city-gates.js?v=20261228m"></script><script src="js/lume-plan.js?v=20261228m"></script><script src="js/lume-core.js?v=20261228m"></script><script src="js/lume-heat.js?v=20261228m"></script><script src="js/crag.js?v=20261228m"></script><script src="js/sites.js?v=20261228m"></script><script src="js/mine.js?v=20261228m"></script>
-<script src="js/arco.js?v=20261228m"></script>
-<script src="js/seat.js?v=20261228m"></script>
-<script src="js/seat-data.js?v=20261228m"></script>
-<script src="js/trail-data.js?v=20261228m"></script><script src="js/road-data.js?v=20261228m"></script><script src="js/pic-kit.js?v=20261228m"></script><script src="js/pic-towns.js?v=20261228m"></script><script src="js/den-plan.js?v=20261228m"></script><script src="js/den-rock.js?v=20261228m"></script><script src="js/den-town.js?v=20261228m"></script><script src="js/mech-plan.js?v=20261228m"></script><script src="js/mech-town.js?v=20261228m"></script><script src="js/fort-plan.js?v=20261228m"></script><script src="js/fort-town.js?v=20261228m"></script><script src="js/fort-spire.js?v=20261228m"></script><script src="js/babel-plan.js?v=20261228m"></script><script src="js/babel-town.js?v=20261228m"></script><script src="js/ring-water.js?v=20261228m"></script><script src="js/ring-plan.js?v=20261228m"></script><script src="js/ring-town.js?v=20261228m"></script><script src="js/ring-gate.js?v=20261228m"></script><script src="js/hamlets.js?v=20261228m"></script><script src="js/town-area.js?v=20261228m"></script>
-<script src="js/place-data.js?v=20261228m"></script>
-<script src="js/mars-data.js?v=20261228m"></script>
-<script src="js/mars.js?v=20261228m"></script>
-<script src="js/tariari.js?v=20261228m"></script><script src="js/tariari-town.js?v=20261228m"></script><script src="js/tariari-pipes.js?v=20261228m"></script><script src="js/chalkam-plan.js?v=20261228m"></script><script src="js/chalkam-roads.js?v=20261228m"></script><script src="js/chalkam-town.js?v=20261228m"></script><script src="js/klazo-plan.js?v=20261228m"></script><script src="js/dren-plan.js?v=20261228m"></script><script src="js/river-data.js?v=20261228m"></script><script src="js/river.js?v=20261228m"></script><script src="js/garna-field.js?v=20261228m"></script><script src="js/garna-plan.js?v=20261228m"></script><script src="js/skp-plan.js?v=20261228m"></script><script src="js/kel-plan.js?v=20261228m"></script><script src="js/kel-field.js?v=20261228m"></script><script src="js/kel-bridge.js?v=20261228m"></script><script src="js/map.js?v=20261228m"></script>
-<script src="js/human-gl.js?v=20261228m"></script><script src="js/wall-gl.js?v=20261228m"></script><script src="js/block-gl.js?v=20261228m"></script>
-<script src="js/game.js?v=20261228m"></script>
-<script src="js/land.js?v=20261228m"></script><script src="js/far.js?v=20261228m"></script><script src="js/lamp.js?v=20261228m"></script><script src="js/cine.js?v=20261228m"></script>
-<script src="js/house.js?v=20261228m"></script><script src="js/ring-house.js?v=20261228m"></script><script src="js/fort-house.js?v=20261228m"></script><script src="js/babel-house.js?v=20261228m"></script><script src="js/town-lots.js?v=20261228m"></script><script src="js/lume-house.js?v=20261228m"></script><script src="js/kel-house.js?v=20261228m"></script><script src="js/chalkam-house.js?v=20261228m"></script><script src="js/skp-house.js?v=20261228m"></script><script src="js/chalkam-hill.js?v=20261228m"></script><script src="js/harsha-plan.js?v=20261228m"></script><script src="js/harsha-house.js?v=20261228m"></script><script src="js/harsha-town.js?v=20261228m"></script><script src="js/harsha-yard.js?v=20261228m"></script><script src="js/klazo-house.js?v=20261228m"></script><script src="js/klazo-town.js?v=20261228m"></script><script src="js/klazo-moat.js?v=20261228m"></script><script src="js/klazo-lift.js?v=20261228m"></script><script src="js/garna-town.js?v=20261228m"></script><script src="js/garna-ship.js?v=20261228m"></script><script src="js/dren-house.js?v=20261228m"></script><script src="js/dren-tower.js?v=20261228m"></script><script src="js/dren-town.js?v=20261228m"></script><script src="js/skp-clay.js?v=20261228m"></script><script src="js/skp-wall.js?v=20261228m"></script><script src="js/skp-ruin.js?v=20261228m"></script><script src="js/skp-gate.js?v=20261228m"></script><script src="js/kel-town.js?v=20261228m"></script><script src="js/streets.js?v=20261228m"></script><script src="js/harsha-wall.js?v=20261228m"></script><script src="js/harsha-ship.js?v=20261228m"></script>
-<script src="js/harsha-gate.js?v=20261228m"></script>
-<script src="js/signs.js?v=20261228m"></script>
-<script src="js/field-data.js?v=20261228m"></script>
-<script src="js/sample-data.js?v=20261228m"></script><script src="js/sample-own.js?v=20261228m"></script>
-<script src="js/vehicle.js?v=20261228m"></script>
-<script src="js/win-ui.js?v=20261228m"></script><script src="js/pad-art.js?v=20261228m"></script>
-<script src="js/body-blocks.js?v=20261228m"></script>
-<script src="js/cycle-parts.js?v=20261228m"></script><script src="js/cycle-body.js?v=20261228m"></script><script src="js/cycle-illust.js?v=20261228m"></script><script src="js/cycle-std.js?v=20261228m"></script><script src="js/cycle.js?v=20261228m"></script><script src="js/cycle-move.js?v=20261228m"></script><script src="js/cycle-tab.js?v=20261228m"></script>
-<script src="js/ends-kit.js?v=20261228m"></script><script src="js/rv-kit.js?v=20261228m"></script><script src="js/bus-arr.js?v=20261228m"></script>
-<script src="js/bus-std.js?v=20261228m"></script>
-<script src="js/ends-bumper.js?v=20261228m"></script>
-<script src="js/ends-rear.js?v=20261228m"></script>
-<script src="js/ends-cab.js?v=20261228m"></script><script src="js/frame.js?v=20261228m"></script><script src="js/buggy.js?v=20261228m"></script><script src="js/buggy-art.js?v=20261228m"></script><script src="js/buggy-form.js?v=20261228m"></script><script src="js/buggy-form2.js?v=20261228m"></script><script src="js/buggy-detail.js?v=20261228m"></script><script src="js/buggy-detail2.js?v=20261228m"></script><script src="js/buggy-detail3.js?v=20261228m"></script><script src="js/buggy-parts.js?v=20261228m"></script><script src="js/buggy-gun.js?v=20261228m"></script><script src="js/free-parts.js?v=20261228m"></script>
-<script src="js/crane-kit.js?v=20261228m"></script><script src="js/crane-std.js?v=20261228m"></script><script src="js/crane-mine.js?v=20261228m"></script><script src="js/crane-art.js?v=20261228m"></script><script src="js/cab-art.js?v=20261228m"></script><script src="js/front-swap.js?v=20261228m"></script><script src="js/dev-art.js?v=20261228m"></script><script src="js/smelt-parts.js?v=20261228m"></script><script src="js/shop-parts.js?v=20261228m"></script><script src="js/shop-sign.js?v=20261228m"></script>
-<script src="js/cab-sys.js?v=20261228m"></script><script src="js/cab-furn.js?v=20261228m"></script>
-<script src="js/bk-edge.js?v=20261228m"></script><script src="js/bk-wear.js?v=20261228m"></script><script src="js/block-skin.js?v=20261228m"></script>
-<script src="js/ladder.js?v=20261228m"></script>
-<script src="js/track-std.js?v=20261228m"></script>
-<script src="js/wall-kit.js?v=20261228m"></script>
-<script src="js/wall-arm.js?v=20261228m"></script>
-<script src="js/wall-open.js?v=20261228m"></script>
-<script src="js/warm-std.js?v=20261228m"></script>
-<script src="js/att-std.js?v=20261228m"></script>
-<script src="js/front-std.js?v=20261228m"></script>
-<script src="js/room-std.js?v=20261228m"></script>
-<script src="js/worn-std.js?v=20261228m"></script>
-<script src="js/wall-std.js?v=20261228m"></script>
-<script src="js/plate-std.js?v=20261228m"></script>
-<script src="js/weap-std.js?v=20261228m"></script><script src="js/claw-std.js?v=20261228m"></script><script src="js/arm-std.js?v=20261228m"></script><script src="js/arm-tips.js?v=20261228m"></script><script src="js/arm-guns.js?v=20261228m"></script><script src="js/arm-legs.js?v=20261228m"></script><script src="js/cargo-std.js?v=20261228m"></script><script src="js/engine-std.js?v=20261228m"></script><script src="js/outdoor-std.js?v=20261228m"></script>
-<script src="js/bump-more.js?v=20261228m"></script>
-<script src="js/babel-guard.js?v=20261228m"></script><script src="js/guard-vis.js?v=20261228m"></script><script src="js/guard-form.js?v=20261228m"></script><script src="js/guard-parts.js?v=20261228m"></script>
-<script src="js/start.js?v=20261228m"></script>
-<script src="js/vehicle-late.js?v=20261228m"></script><script src="js/guard-legs.js?v=20261228m"></script><script src="js/test-run.js?v=20261228m"></script><script src="js/side-art.js?v=20261228m"></script><script src="js/sample-art.js?v=20261228m"></script>
-<script src="js/ill-kit.js?v=20261228m"></script>
-<script src="js/ill-gun.js?v=20261228m"></script>
-<script src="js/ill-nose.js?v=20261228m"></script>
-<script src="js/ill-side.js?v=20261228m"></script>
-<script src="js/ill-wheel.js?v=20261228m"></script><script src="js/buggy-wheel.js?v=20261228m"></script><script src="js/buggy-fire.js?v=20261228m"></script>
-<script src="js/rv-parts.js?v=20261228m"></script>
-<script src="js/rv-truck.js?v=20261228m"></script>
-<script src="js/bon-std.js?v=20261228m"></script><script src="js/bump-fit.js?v=20261228m"></script>
-<script src="js/bus-late.js?v=20261228m"></script>
-<script src="js/creature-data.js?v=20261228m"></script><script src="js/creature.js?v=20261228m"></script><script src="js/melee.js?v=20261228m"></script>
-<script src="js/ram-art.js?v=20261228m"></script>
-<script src="js/ram.js?v=20261228m"></script>
-<script src="js/drive.js?v=20261228m"></script><script src="js/shape.js?v=20261228m"></script><script src="js/recoil.js?v=20261228m"></script>
-<script src="js/legwalk.js?v=20261228m"></script><script src="js/wheel-leg.js?v=20261228m"></script><script src="js/biped-jump.js?v=20261228m"></script><script src="js/crash.js?v=20261228m"></script><script src="js/drive-ui.js?v=20261228m"></script><script src="js/speed-limit.js?v=20261228m"></script><script src="js/cam-ui.js?v=20261228m"></script>
-<script src="js/suit.js?v=20261228m"></script>
-<script src="js/human.js?v=20261228m"></script>
-<script src="js/human-sit.js?v=20261228m"></script>
-<script src="js/human-hair.js?v=20261228m"></script>
-<script src="js/human-chara.js?v=20261228m"></script><script src="js/mh/draw.js?v=20261228m"></script>
-<script src="js/legs-late.js?v=20261228m"></script><script src="js/leg-part.js?v=20261228m"></script>
-<script src="js/ui.js?v=20261228m"></script>
-<script src="js/ghost.js?v=20261228m"></script><script src="js/in-cut.js?v=20261228m"></script>
-<script src="js/ladder-ui.js?v=20261228m"></script>
-<script src="js/paint-cat.js?v=20261228m"></script>
-<script src="js/cab-ui.js?v=20261228m"></script>
-<script src="js/sound.js?v=20261228m"></script>
-<script src="js/price.js?v=20261228m"></script><script src="js/econ.js?v=20261228m"></script><script src="js/storage.js?v=20261228m"></script>
-<script src="js/food.js?v=20261228m"></script><script src="js/hunt.js?v=20261228m"></script><script src="js/wild.js?v=20261228m"></script><script src="js/dango.js?v=20261228m"></script><script src="js/babel-watch.js?v=20261228m"></script><script src="js/wild-eat.js?v=20261228m"></script><script src="js/ore-mark.js?v=20261228m"></script><script src="js/suit-gear.js?v=20261228m"></script><script src="js/out-work.js?v=20261228m"></script><script src="js/out-arm.js?v=20261228m"></script><script src="js/mini-map.js?v=20261228m"></script><script src="js/drive-menu.js?v=20261228m"></script><script src="js/loot-ui.js?v=20261228m"></script><script src="js/out-down.js?v=20261228m"></script><script src="js/weapon-menu.js?v=20261228m"></script><script src="js/town-arms.js?v=20261228m"></script><script src="js/kel-wade.js?v=20261228m"></script><script src="js/smelt.js?v=20261228m"></script><script src="js/fuel.js?v=20261228m"></script><script src="js/refine.js?v=20261228m"></script>
-<script src="js/bay.js?v=20261228m"></script>
-<script src="js/block-cat.js?v=20261228m"></script>
-<script src="js/light.js?v=20261228m"></script><script src="js/my-town.js?v=20261228m"></script><script src="js/town-mod.js?v=20261228m"></script><script src="js/base.js?v=20261228m"></script><script src="js/base-house.js?v=20261228m"></script><script src="js/base-park.js?v=20261228m"></script><script src="js/base-work.js?v=20261228m"></script><script src="js/base-ui.js?v=20261228m"></script><script src="js/base-crew.js?v=20261228m"></script><script src="js/base-out.js?v=20261228m"></script>
-<script src="js/base-wall-form.js?v=20261228m"></script>
-<script src="js/base-wall.js?v=20261228m"></script><script src="js/town-prop.js?v=20261228m"></script><script src="js/town-prop-ui.js?v=20261228m"></script><script src="js/card.js?v=20261228m"></script><script src="js/box-sel.js?v=20261228m"></script><script src="js/build-words.js?v=20261228m"></script><script src="js/shelf-cat.js?v=20261228m"></script><script src="js/dup.js?v=20261228m"></script><script src="js/build-pad.js?v=20261228m"></script><script src="js/part-list.js?v=20261228m"></script><script src="js/front-part.js?v=20261228m"></script><script src="js/gear-pick.js?v=20261228m"></script><script src="js/leg-part-ui.js?v=20261228m"></script><script src="js/wall-face.js?v=20261228m"></script><script src="js/layout.js?v=20261228m"></script><script src="js/suit-ui.js?v=20261228m"></script><script src="js/suit-rack.js?v=20261228m"></script><script src="js/fit-text.js?v=20261228m"></script><script src="js/shop-mock.js?v=20261228m"></script><script src="js/shop-van.js?v=20261228m"></script><script src="js/guide.js?v=20261228m"></script><script src="js/tour-map.js?v=20261228m"></script><script src="js/tour.js?v=20261228m"></script><script src="js/town-edit.js?v=20261228m"></script><script src="js/town-pick.js?v=20261228m"></script><script src="js/deep-map.js?v=20261228m"></script><script src="js/deep-boss.js?v=20261228m"></script><script src="js/deep-play.js?v=20261228m"></script><script src="js/debug.js?v=20261228m"></script><!-- 調整パネル：アドレスの最後に ?debug=1 を付けたときだけ読む -->
+<script src="js/tune-fix.js?v=20261228o"></script>
+<script src="js/tune.js?v=20261228o"></script>
+<script src="js/core.js?v=20261228o"></script>
+<script src="js/vehicle-base.js?v=20261228o"></script>
+<script src="js/truck-room.js?v=20261228o"></script>
+<script src="js/bus-room.js?v=20261228o"></script>
+<script src="js/furn-seat.js?v=20261228o"></script>
+<script src="js/furn-detail.js?v=20261228o"></script>
+<script src="js/furn-home.js?v=20261228o"></script>
+<script src="js/furn-gear.js?v=20261228o"></script><script src="js/wreck.js?v=20261228o"></script>
+<script src="js/ruins.js?v=20261228o"></script><script src="js/ruins-kit.js?v=20261228o"></script><script src="js/town-walls.js?v=20261228o"></script><script src="js/val-skin.js?v=20261228o"></script><script src="js/city-gates.js?v=20261228o"></script><script src="js/lume-plan.js?v=20261228o"></script><script src="js/lume-core.js?v=20261228o"></script><script src="js/lume-heat.js?v=20261228o"></script><script src="js/crag.js?v=20261228o"></script><script src="js/sites.js?v=20261228o"></script><script src="js/mine.js?v=20261228o"></script>
+<script src="js/arco.js?v=20261228o"></script>
+<script src="js/seat.js?v=20261228o"></script>
+<script src="js/seat-data.js?v=20261228o"></script>
+<script src="js/trail-data.js?v=20261228o"></script><script src="js/road-data.js?v=20261228o"></script><script src="js/pic-kit.js?v=20261228o"></script><script src="js/pic-towns.js?v=20261228o"></script><script src="js/den-plan.js?v=20261228o"></script><script src="js/den-rock.js?v=20261228o"></script><script src="js/den-town.js?v=20261228o"></script><script src="js/mech-plan.js?v=20261228o"></script><script src="js/mech-town.js?v=20261228o"></script><script src="js/fort-plan.js?v=20261228o"></script><script src="js/fort-town.js?v=20261228o"></script><script src="js/fort-spire.js?v=20261228o"></script><script src="js/babel-plan.js?v=20261228o"></script><script src="js/babel-town.js?v=20261228o"></script><script src="js/ring-water.js?v=20261228o"></script><script src="js/ring-plan.js?v=20261228o"></script><script src="js/ring-town.js?v=20261228o"></script><script src="js/ring-gate.js?v=20261228o"></script><script src="js/hamlets.js?v=20261228o"></script><script src="js/town-area.js?v=20261228o"></script>
+<script src="js/place-data.js?v=20261228o"></script>
+<script src="js/mars-data.js?v=20261228o"></script>
+<script src="js/mars.js?v=20261228o"></script>
+<script src="js/tariari.js?v=20261228o"></script><script src="js/tariari-town.js?v=20261228o"></script><script src="js/tariari-pipes.js?v=20261228o"></script><script src="js/chalkam-plan.js?v=20261228o"></script><script src="js/chalkam-roads.js?v=20261228o"></script><script src="js/chalkam-town.js?v=20261228o"></script><script src="js/klazo-plan.js?v=20261228o"></script><script src="js/dren-plan.js?v=20261228o"></script><script src="js/river-data.js?v=20261228o"></script><script src="js/river.js?v=20261228o"></script><script src="js/garna-field.js?v=20261228o"></script><script src="js/garna-plan.js?v=20261228o"></script><script src="js/skp-plan.js?v=20261228o"></script><script src="js/kel-plan.js?v=20261228o"></script><script src="js/kel-field.js?v=20261228o"></script><script src="js/kel-bridge.js?v=20261228o"></script><script src="js/map.js?v=20261228o"></script>
+<script src="js/human-gl.js?v=20261228o"></script><script src="js/wall-gl.js?v=20261228o"></script><script src="js/block-gl.js?v=20261228o"></script>
+<script src="js/game.js?v=20261228o"></script>
+<script src="js/land.js?v=20261228o"></script><script src="js/far.js?v=20261228o"></script><script src="js/lamp.js?v=20261228o"></script><script src="js/cine.js?v=20261228o"></script>
+<script src="js/house.js?v=20261228o"></script><script src="js/ring-house.js?v=20261228o"></script><script src="js/fort-house.js?v=20261228o"></script><script src="js/babel-house.js?v=20261228o"></script><script src="js/town-lots.js?v=20261228o"></script><script src="js/lume-house.js?v=20261228o"></script><script src="js/kel-house.js?v=20261228o"></script><script src="js/chalkam-house.js?v=20261228o"></script><script src="js/skp-house.js?v=20261228o"></script><script src="js/chalkam-hill.js?v=20261228o"></script><script src="js/harsha-plan.js?v=20261228o"></script><script src="js/harsha-house.js?v=20261228o"></script><script src="js/harsha-town.js?v=20261228o"></script><script src="js/harsha-yard.js?v=20261228o"></script><script src="js/klazo-house.js?v=20261228o"></script><script src="js/klazo-town.js?v=20261228o"></script><script src="js/klazo-moat.js?v=20261228o"></script><script src="js/klazo-lift.js?v=20261228o"></script><script src="js/garna-town.js?v=20261228o"></script><script src="js/garna-ship.js?v=20261228o"></script><script src="js/dren-house.js?v=20261228o"></script><script src="js/dren-tower.js?v=20261228o"></script><script src="js/dren-town.js?v=20261228o"></script><script src="js/skp-clay.js?v=20261228o"></script><script src="js/skp-wall.js?v=20261228o"></script><script src="js/skp-ruin.js?v=20261228o"></script><script src="js/skp-gate.js?v=20261228o"></script><script src="js/kel-town.js?v=20261228o"></script><script src="js/streets.js?v=20261228o"></script><script src="js/harsha-wall.js?v=20261228o"></script><script src="js/harsha-ship.js?v=20261228o"></script>
+<script src="js/harsha-gate.js?v=20261228o"></script>
+<script src="js/signs.js?v=20261228o"></script>
+<script src="js/field-data.js?v=20261228o"></script>
+<script src="js/sample-data.js?v=20261228o"></script><script src="js/sample-own.js?v=20261228o"></script>
+<script src="js/vehicle.js?v=20261228o"></script>
+<script src="js/win-ui.js?v=20261228o"></script><script src="js/pad-art.js?v=20261228o"></script>
+<script src="js/body-blocks.js?v=20261228o"></script>
+<script src="js/cycle-parts.js?v=20261228o"></script><script src="js/cycle-body.js?v=20261228o"></script><script src="js/cycle-illust.js?v=20261228o"></script><script src="js/cycle-std.js?v=20261228o"></script><script src="js/cycle.js?v=20261228o"></script><script src="js/cycle-move.js?v=20261228o"></script><script src="js/cycle-tab.js?v=20261228o"></script>
+<script src="js/ends-kit.js?v=20261228o"></script><script src="js/rv-kit.js?v=20261228o"></script><script src="js/bus-arr.js?v=20261228o"></script>
+<script src="js/bus-std.js?v=20261228o"></script>
+<script src="js/ends-bumper.js?v=20261228o"></script>
+<script src="js/ends-rear.js?v=20261228o"></script>
+<script src="js/ends-cab.js?v=20261228o"></script><script src="js/frame.js?v=20261228o"></script><script src="js/buggy.js?v=20261228o"></script><script src="js/buggy-art.js?v=20261228o"></script><script src="js/buggy-form.js?v=20261228o"></script><script src="js/buggy-form2.js?v=20261228o"></script><script src="js/buggy-detail.js?v=20261228o"></script><script src="js/buggy-detail2.js?v=20261228o"></script><script src="js/buggy-detail3.js?v=20261228o"></script><script src="js/buggy-parts.js?v=20261228o"></script><script src="js/buggy-gun.js?v=20261228o"></script><script src="js/free-parts.js?v=20261228o"></script>
+<script src="js/crane-kit.js?v=20261228o"></script><script src="js/crane-std.js?v=20261228o"></script><script src="js/crane-mine.js?v=20261228o"></script><script src="js/crane-art.js?v=20261228o"></script><script src="js/cab-art.js?v=20261228o"></script><script src="js/front-swap.js?v=20261228o"></script><script src="js/dev-art.js?v=20261228o"></script><script src="js/smelt-parts.js?v=20261228o"></script><script src="js/shop-parts.js?v=20261228o"></script><script src="js/shop-sign.js?v=20261228o"></script>
+<script src="js/cab-sys.js?v=20261228o"></script><script src="js/cab-furn.js?v=20261228o"></script>
+<script src="js/bk-edge.js?v=20261228o"></script><script src="js/bk-wear.js?v=20261228o"></script><script src="js/block-skin.js?v=20261228o"></script>
+<script src="js/ladder.js?v=20261228o"></script>
+<script src="js/track-std.js?v=20261228o"></script>
+<script src="js/wall-kit.js?v=20261228o"></script>
+<script src="js/wall-arm.js?v=20261228o"></script>
+<script src="js/wall-open.js?v=20261228o"></script>
+<script src="js/warm-std.js?v=20261228o"></script>
+<script src="js/att-std.js?v=20261228o"></script>
+<script src="js/front-std.js?v=20261228o"></script>
+<script src="js/room-std.js?v=20261228o"></script>
+<script src="js/worn-std.js?v=20261228o"></script>
+<script src="js/wall-std.js?v=20261228o"></script>
+<script src="js/plate-std.js?v=20261228o"></script>
+<script src="js/weap-std.js?v=20261228o"></script><script src="js/claw-std.js?v=20261228o"></script><script src="js/arm-std.js?v=20261228o"></script><script src="js/arm-tips.js?v=20261228o"></script><script src="js/arm-guns.js?v=20261228o"></script><script src="js/arm-legs.js?v=20261228o"></script><script src="js/cargo-std.js?v=20261228o"></script><script src="js/engine-std.js?v=20261228o"></script><script src="js/outdoor-std.js?v=20261228o"></script>
+<script src="js/bump-more.js?v=20261228o"></script>
+<script src="js/babel-guard.js?v=20261228o"></script><script src="js/guard-vis.js?v=20261228o"></script><script src="js/guard-form.js?v=20261228o"></script><script src="js/guard-parts.js?v=20261228o"></script>
+<script src="js/start.js?v=20261228o"></script>
+<script src="js/vehicle-late.js?v=20261228o"></script><script src="js/course.js?v=20261228o"></script><script src="js/arena.js?v=20261228o"></script><script src="js/guard-legs.js?v=20261228o"></script><script src="js/test-run.js?v=20261228o"></script><script src="js/arena-ui.js?v=20261228o"></script><script src="js/side-art.js?v=20261228o"></script><script src="js/sample-art.js?v=20261228o"></script>
+<script src="js/ill-kit.js?v=20261228o"></script>
+<script src="js/ill-gun.js?v=20261228o"></script>
+<script src="js/ill-nose.js?v=20261228o"></script>
+<script src="js/ill-side.js?v=20261228o"></script>
+<script src="js/ill-wheel.js?v=20261228o"></script><script src="js/buggy-wheel.js?v=20261228o"></script><script src="js/buggy-fire.js?v=20261228o"></script>
+<script src="js/rv-parts.js?v=20261228o"></script>
+<script src="js/rv-truck.js?v=20261228o"></script>
+<script src="js/bon-std.js?v=20261228o"></script><script src="js/bump-fit.js?v=20261228o"></script>
+<script src="js/bus-late.js?v=20261228o"></script>
+<script src="js/creature-data.js?v=20261228o"></script><script src="js/creature.js?v=20261228o"></script><script src="js/melee.js?v=20261228o"></script>
+<script src="js/ram-art.js?v=20261228o"></script>
+<script src="js/ram.js?v=20261228o"></script>
+<script src="js/drive.js?v=20261228o"></script><script src="js/shape.js?v=20261228o"></script><script src="js/recoil.js?v=20261228o"></script>
+<script src="js/legwalk.js?v=20261228o"></script><script src="js/wheel-leg.js?v=20261228o"></script><script src="js/biped-jump.js?v=20261228o"></script><script src="js/crash.js?v=20261228o"></script><script src="js/drive-ui.js?v=20261228o"></script><script src="js/speed-limit.js?v=20261228o"></script><script src="js/cam-ui.js?v=20261228o"></script>
+<script src="js/suit.js?v=20261228o"></script>
+<script src="js/human.js?v=20261228o"></script>
+<script src="js/human-sit.js?v=20261228o"></script>
+<script src="js/human-hair.js?v=20261228o"></script>
+<script src="js/human-chara.js?v=20261228o"></script><script src="js/mh/draw.js?v=20261228o"></script>
+<script src="js/legs-late.js?v=20261228o"></script><script src="js/leg-part.js?v=20261228o"></script>
+<script src="js/ui.js?v=20261228o"></script>
+<script src="js/ghost.js?v=20261228o"></script><script src="js/in-cut.js?v=20261228o"></script>
+<script src="js/ladder-ui.js?v=20261228o"></script>
+<script src="js/paint-cat.js?v=20261228o"></script>
+<script src="js/cab-ui.js?v=20261228o"></script>
+<script src="js/sound.js?v=20261228o"></script>
+<script src="js/price.js?v=20261228o"></script><script src="js/econ.js?v=20261228o"></script><script src="js/storage.js?v=20261228o"></script>
+<script src="js/food.js?v=20261228o"></script><script src="js/hunt.js?v=20261228o"></script><script src="js/wild.js?v=20261228o"></script><script src="js/dango.js?v=20261228o"></script><script src="js/babel-watch.js?v=20261228o"></script><script src="js/wild-eat.js?v=20261228o"></script><script src="js/ore-mark.js?v=20261228o"></script><script src="js/suit-gear.js?v=20261228o"></script><script src="js/out-work.js?v=20261228o"></script><script src="js/out-arm.js?v=20261228o"></script><script src="js/mini-map.js?v=20261228o"></script><script src="js/drive-menu.js?v=20261228o"></script><script src="js/loot-ui.js?v=20261228o"></script><script src="js/out-down.js?v=20261228o"></script><script src="js/weapon-menu.js?v=20261228o"></script><script src="js/town-arms.js?v=20261228o"></script><script src="js/kel-wade.js?v=20261228o"></script><script src="js/smelt.js?v=20261228o"></script><script src="js/fuel.js?v=20261228o"></script><script src="js/refine.js?v=20261228o"></script>
+<script src="js/bay.js?v=20261228o"></script>
+<script src="js/block-cat.js?v=20261228o"></script>
+<script src="js/light.js?v=20261228o"></script><script src="js/my-town.js?v=20261228o"></script><script src="js/town-mod.js?v=20261228o"></script><script src="js/base.js?v=20261228o"></script><script src="js/base-house.js?v=20261228o"></script><script src="js/base-park.js?v=20261228o"></script><script src="js/base-work.js?v=20261228o"></script><script src="js/base-ui.js?v=20261228o"></script><script src="js/base-crew.js?v=20261228o"></script><script src="js/base-out.js?v=20261228o"></script>
+<script src="js/base-wall-form.js?v=20261228o"></script>
+<script src="js/base-wall.js?v=20261228o"></script><script src="js/town-prop.js?v=20261228o"></script><script src="js/town-prop-ui.js?v=20261228o"></script><script src="js/card.js?v=20261228o"></script><script src="js/box-sel.js?v=20261228o"></script><script src="js/build-words.js?v=20261228o"></script><script src="js/shelf-cat.js?v=20261228o"></script><script src="js/dup.js?v=20261228o"></script><script src="js/build-pad.js?v=20261228o"></script><script src="js/part-list.js?v=20261228o"></script><script src="js/front-part.js?v=20261228o"></script><script src="js/gear-pick.js?v=20261228o"></script><script src="js/leg-part-ui.js?v=20261228o"></script><script src="js/wall-face.js?v=20261228o"></script><script src="js/layout.js?v=20261228o"></script><script src="js/suit-ui.js?v=20261228o"></script><script src="js/suit-rack.js?v=20261228o"></script><script src="js/fit-text.js?v=20261228o"></script><script src="js/shop-mock.js?v=20261228o"></script><script src="js/shop-van.js?v=20261228o"></script><script src="js/guide.js?v=20261228o"></script><script src="js/tour-map.js?v=20261228o"></script><script src="js/tour.js?v=20261228o"></script><script src="js/town-edit.js?v=20261228o"></script><script src="js/town-pick.js?v=20261228o"></script><script src="js/deep-map.js?v=20261228o"></script><script src="js/deep-boss.js?v=20261228o"></script><script src="js/deep-play.js?v=20261228o"></script><script src="js/debug.js?v=20261228o"></script><!-- 調整パネル：アドレスの最後に ?debug=1 を付けたときだけ読む -->
 </template>
-<script src="js/title.js?v=20261228m"></script>
+<script src="js/title.js?v=20261228o"></script>
 </body>
 </html>

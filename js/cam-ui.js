@@ -69,8 +69,7 @@
 #hudCam .cpop button.on,#hudSky .cpop button.on{background:var(--ac);color:#2a1a08;--cc:#2a1a08;--cl:#2a1a08;--cf:rgba(42,26,8,.22)}
 #hudCam button:focus-visible,#hudSky button:focus-visible{outline:3px solid #ffd24a}
 body.short #hudCam,body.short #hudSky{bottom:118px}body.short #wxRow button{height:42px}body.short #hudSky #tsRow button{height:40px}
-body.tst #hudCam,body.tst #hudSky{bottom:auto;top:172px}body.short.tst #hudCam,body.short.tst #hudSky{top:52px}
-@media (max-width:560px){body.drv:not(.tst) #hudCam,body.drv:not(.tst) #hudSky{bottom:130px}#hudCam button{width:54px}#hudSky button{width:54px}#hudSky{right:67px}#camFine{grid-template-columns:54px 54px}#hudSky .cpop{right:-57px}#hudSky #tsRow{grid-template-columns:repeat(4,40px);gap:4px}#hudSky #tsRow button{width:40px;padding:0}#wxRow{grid-template-columns:repeat(3,54px)}body.tst #hudCam:not(.fine) #camList{grid-template-columns:54px 54px}body.tst #hudCam:not(.fine) #camList .mo{height:48px}body.cbt #hudCam,body.cbt #hudSky{display:none}}
+@media (max-width:560px){body.drv #hudCam,body.drv #hudSky{bottom:130px}#hudCam button{width:54px}#hudSky button{width:54px}#hudSky{right:67px}#camFine{grid-template-columns:54px 54px}#hudSky .cpop{right:-57px}#hudSky #tsRow{grid-template-columns:repeat(4,40px);gap:4px}#hudSky #tsRow button{width:40px;padding:0}#wxRow{grid-template-columns:repeat(3,54px)}}
 /* 小さいスマホ：一覧が上のカードに届かない高さにし（7つあるので2列）、開いている間は下に来る「地図」を隠す */
 @media (max-width:560px) and (max-height:720px){#hudCam:not(.fine) #camList{grid-template-columns:54px 54px}#camList .mo{height:41px!important}#camList,#camFine{gap:3px}#hudCam .cpop button{height:41px}#hudCam .cpop .mo{height:40px}}
 @media (max-width:385px){#hudSky .cpop{right:-61px;padding:6px 3px}#hudSky #tsRow{gap:2px}body:has(#hudCam.op,#hudSky.op) #bmMapBtn{visibility:hidden}}`;document.head.appendChild(st);}

@@ -152,7 +152,7 @@ function dgStep(O,dt){const K=O.K,P=O.ps,dx=O.x-VEH.x,dz=O.z-VEH.z,d=Math.hypot(
  // 足の運びと転がり
  if(!O.dead){P.am=dgTo(P.am,O.v>.08&&P.cu<.5||P.cu>.5&&O.v>1?1:0,dt*4);P.ph=(P.ph+Math.min(O.v/(12.5*K.u*O.sz),K.u<.05?7:4.5)*dt)%1;if(P.cu>.75){P.ro-=O.v*dt/((DGS[O.an][3]+.7)*K.u*O.sz);}else if(P.ro){const w=Math.round(P.ro/6.2832)*6.2832;P.ro=dgTo(P.ro,w,dt*5);if(Math.abs(P.ro-w)<.001)P.ro=0;}}
  if(P.cu>.6&&O.v>4&&Math.random()<dt*7||O.v>7&&Math.random()<dt*5)CB.fx.push({x:O.x-Math.cos(O.h)*rr,y:O.y+.12,z:O.z-Math.sin(O.h)*rr,r:.22*Math.max(1,rr*.8),gr:1.1,col:[.74,.62,.46],a:.3,life:.8,max:.8,vy:.45});
- if(!O.dead&&!O.gone&&cbWreck(O,O.dmg)){O.dead=true;O.v*=.5;O.left=HUR.keep;O.q=(1-.5*clamp(O.boom/Math.max(1,O.all),0,1))*Math.pow(O.sz,3);dgMin(O);if(!O.by)cbLog(`${O.name}を倒しました`);if(tc){toast(`${O.name}を倒しました`);huPick();cbPanel();return;}
+ if(!O.dead&&!O.gone&&cbWreck(O,O.dmg)){O.dead=true;O.v*=.5;O.left=HUR.keep;O.q=(1-.5*clamp(O.boom/Math.max(1,O.all),0,1))*Math.pow(O.sz,3);dgMin(O);if(!O.by)cbLog(`${O.name}を倒しました`);if(tc){toast(`${O.name}を倒しました`);huPick();return;}
   if(!O.by){wldPop(O.reg,O.an,1);toast(`${O.name}を倒しました。そばで止まると、残骸から回収できます`);if(O.mz)dgMzWon();}huPick();}}
 // 倒した草食から採れる、体の色と同じ鉱物（1番目の色が6割、まだらが2割ずつ）。塩はkg
 function dgMin(O){if(!O.mx)return;const m={};O.mx.forEach((q,i)=>{const k=DGRES[q];if(k)m[k]=(m[k]||0)+O.K.mnr*Math.pow(O.sz,3)*(i?.2:.6)*(k==='shio'?100:1);});O.mn=Object.entries(m);}
@@ -240,5 +240,4 @@ function dgMzWon(){const M=dgMzAt();if(!M)return;let n=0;for(const j of JOBST.ac
 JTYPE.hunt='討伐';
 {const o0=offers;offers=function(c){const L=o0(c),M=dgMzAt(),k=M&&'mz:'+M.c+':'+Math.floor(M.d*100);if(M&&M.c===c.name&&!JOBST.taken[k]&&JOBST.tut!==1&&!JOBST.active.some(j=>j.type==='hunt'))L.unshift({type:'hunt',x:M.x,z:M.z,reward:Math.round(PX.job.hunt*EC.mul[guildRank()]/10)*10,key:k,from:c.name});return L;};
  const t0=jobTitle;jobTitle=function(j){return j.type==='hunt'?`${j.from}の近くに現れたマチクイを倒す`:t0(j);};}
-/* ---- 試験場の敵に、捕食する4種類を足す ---- */
-for(const[k,m]of[['mure','群れで囲んでかぶさる'],['hari','抱えこんで毒針を刺す'],['fuse','砂の中で待ちぶせる'],['machi','車両ごと包む・最大']]){CBFOE.push({g:'敵の生き物',name:WLDK[k].n,sm:m,img:`img/wild/t_${k}.jpg`,src:{wl:k,num:1,name:WLDK[k].n}});WLDK[k].zn=WLDK[k].zn||{F:'顔',B:'尻',L:'左の殻',R:'右の殻',T:'背中',GL:'左の脚',GR:'右の脚'};}
+for(const k of['mure','hari','fuse','machi'])WLDK[k].zn=WLDK[k].zn||{F:'顔',B:'尻',L:'左の殻',R:'右の殻',T:'背中',GL:'左の脚',GR:'右の脚'};

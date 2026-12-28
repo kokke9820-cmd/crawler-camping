@@ -197,10 +197,6 @@ function mvSide(){const M=mvState(),f=STATS.cargo?STATS.cargo.fullWt:0,F=M.load,
     +row('地面にかかる重さ',M.pr.toFixed(1)+' t/㎡')+row('越えられる凹凸',M.step.toFixed(1)+' mまで')
     +mvShapeRows(M,vis)+row('最高の速さの95%まで',M.acc.toFixed(1)+' 秒')+row('止まるまで',M.stop.toFixed(1)+' 秒')+(M.G.pv?row('その場で1回転',Math.round(6.283/Math.max(.01,M.yaw(0,1,1)))+' 秒'):row('その場で転回','できない')+row('いちばん小さく回れる半径',Math.round(M.rmin(1))+' m'))
     +`<table style="width:100%;font-size:13px;margin-top:6px;border-collapse:collapse"><tr style="color:var(--dim)"><td>地面</td><td ${td}>今の荷</td><td ${td}>満載</td><td ${td}>坂</td></tr>${MVSF.map((n,c)=>`<tr><td>${n}</td><td ${td}>${kmh(M.v(c))}</td><td ${td}>${kmh(N.v(c))}</td><td ${td}>${Math.round(M.climb(c))}°</td></tr>`).join('')}</table><div style="color:var(--dim);font-size:12px;margin-top:4px">速さはkm/h、坂は登れる限界。満載は荷${f}t</div>`;}
-// 試験場：今の坂・凹凸・出せる速さ
-{const _u=updateHud;updateHud=function(st){_u(st);const el=document.getElementById('tcPanel');if(!el||!TC.on||!VEH._mv)return;let d=el.querySelector('#tcMv');if(!d){d=document.createElement('div');d.id='tcMv';d.style.cssText='margin-top:4px;font-size:13px;font-variant-numeric:tabular-nums';el.appendChild(d);}
-  const m=VEH._mv,s=`${MVSF[m.c]}・坂 ${Math.round(m.d)}°（${Math.round(m.climb)}°まで）・凹凸 ${m.rough.toFixed(1)}m（${m.step.toFixed(1)}mまで）・出せる速さ ${m.v.toFixed(1)}km/h`;if(d.textContent!==s)d.textContent=s;};}
-
 /* ---- 車体の高さと傾きを地面に合わせる（作者の指示 2026-12-25「先に車両の加速時の描写の問題を」） ----
    ・前は速さに関係なく決まった早さで追いついていたので、速く走ると車体が地面から数m浮いたり、もぐったりして見えた
    ・速いほど早く追いつかせ、ずれは足回りのばねが届く分（bodyTrav）までに収める。遅いときのやわらかい動きは前と同じ

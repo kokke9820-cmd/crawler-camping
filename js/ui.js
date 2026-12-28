@@ -8,7 +8,7 @@
     aw.classList.toggle('out',out);aw.classList.toggle('fl',fl);
     if(L&&!out&&!fl){const pr=document.getElementById('palR'),its=document.getElementById('items'),lc=its.lastElementChild,av=pal.clientHeight-6-pr.offsetTop,ih=lc?lc.offsetTop+lc.offsetHeight-its.firstElementChild.offsetTop+10:0,m=Math.max(150,Math.round(av-Math.min(!its.querySelector('button')?72:aw.classList.contains('selw')?96:172,ih)-6))+'px';if(pal.style.getPropertyValue('--am')!==m)pal.style.setProperty('--am',m);}
     const h=L&&!out&&!fl&&aw.style.display!=='none'?aw.offsetHeight+6:0,v=h+'px';if(pal.style.getPropertyValue('--ah')!==v)pal.style.setProperty('--ah',v);}
-  function lay(){document.body.classList.toggle('drv',!!DRIVE.on);document.body.classList.toggle('tst',!!(typeof TC!=='undefined'&&TC.on));document.body.classList.toggle('cbt',!!(typeof CB!=='undefined'&&CB.on&&DRIVE.on));document.body.classList.toggle('palon',UIL.on&&!pal.classList.contains('hidden')&&!document.body.classList.contains('titling'));
+  function lay(){document.body.classList.toggle('drv',!!DRIVE.on);document.body.classList.toggle('tst',!!(typeof TC!=='undefined'&&TC.on));document.body.classList.toggle('palon',UIL.on&&!pal.classList.contains('hidden')&&!document.body.classList.contains('titling'));
     const c=document.getElementById('bCol');if(c){const k=pal.classList.contains('collapsed'),t=UIL.on?(k?'◀ 開く':'▶ 畳む'):(k?'▲ 開く':'▼ 畳む');if(c.textContent!==t)c.textContent=t;}adj();
     const pt=UIL.on||pal.classList.contains('hidden')?innerHeight:pal.getBoundingClientRect().top,bh=Math.max(150,Math.round(pt-76))+'px',bs=document.body.style;if(bs.getPropertyValue('--bh')!==bh){bs.setProperty('--bh',bh);placeViewBar();}}
   // 横長と縦長が入れ替わったら、その向きで覚えている小窓の場所にする

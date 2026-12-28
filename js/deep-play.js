@@ -7,7 +7,7 @@ const DPL={L:12,W:4,H:5.5,t:45};
 function dpWhy(){const m=cbMe(),H=m?m.H:0,t=STATS.weight||0,A=[];if(CFG.L>DPL.L)A.push(`長さ${CFG.L}マス（${DPL.L}まで）`);if(CFG.W>DPL.W)A.push(`幅${CFG.W}マス（${DPL.W}まで）`);if(H>DPL.H+.02)A.push(`高さ${H.toFixed(1)}m（${DPL.H}mまで）`);if(t>DPL.t)A.push(`重さ${Math.round(t)}t（${DPL.t}tまで）`);return A.join('・');}
 const DPA={start:[22,0,'古い坑道'],hall:[104,0,'柱の間'],boss:[291,-9,'結晶の大広間']}; // 始める所
 function dpPut(k){const[u,v]=DPA[k],p=dpW(u,v);VEH.x=p[0];VEH.z=p[1];VEH.h=FRONT>0?0:Math.PI;VEH.v=0;VEH.om=0;VEH.pitch=VEH.roll=0;VEH.tip=null;VEH.stuck=null;VEH.y=dpY(VEH.x,VEH.z);if(k==='boss')DPZ.door=1;DPZ.at=k;}
-function dpEnter(k='start'){const why=dpWhy();if(why){TC.kind='flat';toast(`この車両は大空洞に入れません：${why}`);if(TC.on)tcPanel();return false;}
+function dpEnter(k='start'){const why=dpWhy();if(why){toast(`この車両は大空洞に入れません：${why}`);if(TC.on)tcPanel();return false;}
  const go=()=>{TRUN.busy=true;try{if(DPZ.on)dpLeave();if(DRIVE.on){TC.on=false;stopDrive();}tcLoc();}finally{TRUN.busy=false;}
   DPZ.sv={loc:TC.loc,LEN:TC.LEN,WID:TC.WID};DPZ.x0=TC.loc.x0;DPZ.z0=TC.loc.z0+DPZ.WID/2;TC.LEN=DPZ.LEN;TC.WID=DPZ.WID;TC.loc={x0:DPZ.x0,z0:DPZ.z0-DPZ.WID/2};TC.kind='deep';TC.mv=null;DPZ.door=0;DPZ.on=true;
   dpPut(k);dpReset();TER.dirty=true;startDrive();TC.on=true;CB.on=true;CB.dodge=false;MMAP.T.clear();tcPanel();cbPanel();
@@ -17,10 +17,9 @@ function dpEnter(k='start'){const why=dpWhy();if(why){TC.kind='flat';toast(`こ�
  const G=dpBuild(),on=DRIVE.on;let pc=-1;DPZ.bld=true;const step=()=>{let q;try{const t=performance.now();do q=G.next();while(!q.done&&performance.now()-t<24);}catch(e){DPZ.bld=false;dpFree();console.error('大空洞を作れません',e);toast('大空洞を作れませんでした');return;}
   if(DRIVE.on!==on||!BUILDMODE||dpWhy()){DPZ.bld=false;dpFree();return;}/* 待っている間に、ほかのことを始めた */
   if(q.done){DPZ.bld=false;go();return;}const n=Math.floor(q.value*10)*10;if(n!==pc){pc=n;toast(`大空洞を用意しています… ${n}%`);}setTimeout(step,0);};setTimeout(step,30);return true;}
-function dpLeave(){if(!DPZ.on)return;dpStack(1);DPZ.on=false;const s=DPZ.sv;TC.loc=s.loc;TC.LEN=s.LEN;TC.WID=s.WID;if(TC.kind==='deep')TC.kind='flat';VEH.x=s.loc.x0+s.LEN/2;VEH.z=s.loc.z0+s.WID/2;VEH.y=groundH(VEH.x,VEH.z);HU.L=[];HU.tc=null;CB.on=false;CB.dodge=true;cbClear();cbPanel();dpFree();LAND.dirty=1;LAND.vk=null;TER.dirty=true;CAMUP=0;CAMK=1;MMAP.T.clear();GM.rocks=null;try{recenterTerrain();}catch(e){}}
+function dpLeave(){if(!DPZ.on)return;dpStack(1);DPZ.on=false;const s=DPZ.sv;TC.loc=s.loc;TC.LEN=s.LEN;TC.WID=s.WID;if(TC.kind==='deep')TC.kind='run';if(TC.P){/* やめたときは、試験の前にいた所へもう戻っている（js/course.js の tcBack） */VEH.x=s.loc.x0+s.LEN/2;VEH.z=s.loc.z0+s.WID/2;}VEH.y=groundH(VEH.x,VEH.z);HU.L=[];HU.tc=null;CB.on=false;CB.dodge=true;cbClear();cbPanel();dpFree();LAND.dirty=1;LAND.vk=null;TER.dirty=true;CAMUP=0;CAMK=1;MMAP.T.clear();GM.rocks=null;try{recenterTerrain();}catch(e){}}
 let dpReset=()=>{DPZ.rk=[];DPZ.pt=[];DPZ.stake=null;for(const p of DPP)p.hp=1;};
-TCK.deep='大空洞';
-{const _t=tcStart;tcStart=function(){if(TC.kind==='deep'&&BUILDMODE)return void dpEnter();if(DPZ.on){const k=TC.kind;dpLeave();TC.kind=k;}return _t.apply(this,arguments);};}
+{const _t=tcStart;tcStart=function(){if(DPZ.on)dpLeave();return _t.apply(this,arguments);};}
 {const _s=stopDrive;stopDrive=function(){const on=DPZ.on;if(on)dpLeave();return _s.apply(this,arguments);};}
 /* ---- 地面・壁 ---- */
 {const _g=groundH;groundH=function(x,z){return DPZ.on?dpY(x,z):_g(x,z);};const _s=surfAt;surfAt=function(x,z){return DPZ.on?0:_s(x,z);};const _r=rocksNear;rocksNear=function(){return DPZ.on?[]:_r.apply(this,arguments);};const _b=buildTerrainArrays;buildTerrainArrays=function(){return DPZ.on?new Float32Array(0):_b.apply(this,arguments);};const _m=markParts;markParts=function(){return DPZ.on?[]:_m.apply(this,arguments);};}
@@ -58,16 +57,17 @@ function dpPlan(){if(DPZ.plan)return DPZ.plan;const c=document.createElement('ca
   const O=HU.L[0];if(O&&O.K.deep&&DPZ.fight){g.fillStyle='#e9f1ff';g.beginPath();g.arc(O.x-DPZ.x0,O.z-DPZ.z0+DPZ.WID/2,5,0,7);g.fill();g.strokeStyle='#7a4fd0';g.lineWidth=1.5;g.stroke();}
   const[fx,fz]=fwdW(),e=Math.max(3.4,9/k*px/w*1);g.setTransform(1,0,0,1,px/2,px/2);g.rotate(Math.atan2(fz,fx));g.scale(k*e/3,k*e/3);g.beginPath();g.moveTo(3,0);g.lineTo(-2.2,2);g.lineTo(-1,0);g.lineTo(-2.2,-2);g.closePath();g.fillStyle='#7aff8a';g.strokeStyle='#0a280e';g.lineWidth=.8;g.stroke();g.fill();};}
 {const _n=nearestPlace;nearestPlace=function(){return DPZ.on?[null,0]:_n.apply(this,arguments);};}
-/* ---- 小窓 ---- 走行試験と射撃の試験の小窓を、空洞にいる間は要る物だけにする：始める場所・回復・撃つ・狙う所・相手の体力 */
+/* ---- 小窓 ---- 空洞にいる間だけ出す2つ：始める場所・回復・撃つ・狙う所・相手の体力 */
 const dpBtn=(a,v,on,n,x='')=>`<button data-${a}="${v}" style="margin:2px;padding:7px 12px;min-height:40px;border-radius:7px;border:1px solid #7a6a4a;background:${on?'#e8a23a':'#3a3228'};color:${on?'#201810':'#f0e6d2'};font-size:14px;touch-action:manipulation" ${x}>${n}</button>`;
-{const _t=tcPanel;tcPanel=function(){const r=_t.apply(this,arguments);if(!DPZ.on||!TC.on)return r;const el=document.getElementById('tcPanel');if(!el)return r;el.innerHTML='<div class="tcr">'+Object.entries(DPA).map(([k,a])=>dpBtn('dpa',k,DPZ.at===k,a[2])).join('')+dpBtn('dpf',1,false,'直してやり直す')+'</div><div class="tcr">'+dpBtn('dpg',1,false,'平地の試験へ')+'</div>';
-  el.querySelectorAll('[data-dpa]').forEach(b=>b.onclick=()=>dpGo(b.dataset.dpa));el.querySelector('[data-dpf]').onclick=()=>dpGo(DPZ.at||'start');el.querySelector('[data-dpg]').onclick=()=>{TC.kind='flat';tcStart();};return r;};}
+function dpBox(id){let el=document.getElementById(id);if(!DPZ.on||!TC.on){if(el)el.remove();return null;}if(!el){el=document.createElement('div');el.id=id;el.className='dpBox';document.body.appendChild(el);}return el;}
+{const _t=tcPanel;tcPanel=function(){const r=_t.apply(this,arguments),el=dpBox('tcPanel');if(!el)return r;el.innerHTML='<div class="tcr">'+Object.entries(DPA).map(([k,a])=>dpBtn('dpa',k,DPZ.at===k,a[2])).join('')+dpBtn('dpf',1,false,'直してやり直す')+'</div><div class="tcr">'+dpBtn('dpg',1,false,'走行コースへ')+'</div>';
+  el.querySelectorAll('[data-dpa]').forEach(b=>b.onclick=()=>dpGo(b.dataset.dpa));el.querySelector('[data-dpf]').onclick=()=>dpGo(DPZ.at||'start');el.querySelector('[data-dpg]').onclick=()=>tcStart();return r;};}
 // 同じ空洞の中で、傷みを直して、選んだ場所から始める
 function dpGo(k){CFG.dmg={z:{},c:{}};CB.ver=(CB.ver||0)+1;try{save();}catch(e){}DPZ.door=0;dpPut(k);dpReset();tcPanel();cbPanel();toast(`${DPA[k][2]}から始めます`);}
-{const _c=cbPanel;cbPanel=function(){const r=_c.apply(this,arguments);if(!DPZ.on||!CB.on||!TC.on)return r;const el=document.getElementById('cbPanel');if(!el)return r;const A=[['auto','おまかせ'],['gear','脚'],['weap','ハサミ']];
+function cbPanel(){const el=dpBox('cbPanel');if(!el)return;const A=[['auto','おまかせ'],['gear','脚'],['weap','ハサミ']];
   el.innerHTML=`<div>${dpBtn('dpc','fire',CB.fire,CB.fire?'■ 撃つのを止める':'▶ 撃つ',CB.opp?'':'disabled')}</div><div style="margin-top:2px;font-size:14px">狙う所<br>${A.map(([k,n])=>dpBtn('dpc',k,CB.aim===k,n)).join('')}</div><div id="cbStat"></div>`;
-  el.querySelectorAll('[data-dpc]').forEach(b=>b.onclick=()=>{const k=b.dataset.dpc;if(k==='fire')cbFire(!CB.fire);else CB.aim=k;cbPanel();});cbPanelUpd();return r;};
- const _u=cbPanelUpd;cbPanelUpd=function(){if(!DPZ.on)return _u.apply(this,arguments);const el=document.getElementById('cbStat');if(!el)return;const O=HU.L[0],f=el.closest('#cbPanel').querySelector('[data-dpc=fire]');if(f&&f.disabled!==!CB.opp)f.disabled=!CB.opp;const h=DPZ.fight&&O&&O.hp!=null?`<div style="margin-top:6px;font-size:14px">${O.name}</div><div style="height:9px;margin-top:3px;background:#3a3228;border-radius:5px;overflow:hidden"><div style="height:100%;width:${Math.max(0,O.hp/O.K.hp*100)}%;background:#cbb6ff"></div></div>`:'';if(el._h!==h){el._h=h;el.innerHTML=h;}};}
+  el.querySelectorAll('[data-dpc]').forEach(b=>b.onclick=()=>{const k=b.dataset.dpc;if(k==='fire')cbFire(!CB.fire);else CB.aim=k;cbPanel();});cbPanelUpd();}
+function cbPanelUpd(){const el=document.getElementById('cbStat');if(!el)return;const O=HU.L[0],f=el.closest('#cbPanel').querySelector('[data-dpc=fire]');if(f){if(f.disabled!==!CB.opp)f.disabled=!CB.opp;const t=CB.fire?'■ 撃つのを止める':'▶ 撃つ';if(f.textContent!==t)cbPanel();}const h=DPZ.fight&&O&&O.hp!=null?`<div style="margin-top:6px;font-size:14px">${O.name}</div><div style="height:9px;margin-top:3px;background:#3a3228;border-radius:5px;overflow:hidden"><div style="height:100%;width:${Math.max(0,O.hp/O.K.hp*100)}%;background:#cbb6ff"></div></div>`:'';if(el._h!==h){el._h=h;el.innerHTML=h;}}
 /* ---- 落石・ゆれ ---- 影で知らせてから落ちる。車両にも、クラガリワタリにも当たる */
 let DPSK=0;const dpShake=k=>{DPSK=Math.max(DPSK,k);};
 function dpRock(x,z,r,t=1){if((DPZ.rk||[]).length>24)return;const y=dpY(x,z);if(dpD(x,y+3,z)<1.5)return;const q=dpRay([x,y+3,z],[0,1,0],45);if(!q)return;DPZ.rk.push({x,z,y:q[1]-r,r,t,vy:0,a:Math.random()*6});}
@@ -113,7 +113,7 @@ function dpTick(dt){DPZ.t+=dt;const O=HU.L[0],u=VEH.x-DPZ.x0;wldReady('kudo');
  DPSK=Math.max(0,DPSK-dt*1.6);
  // 目のすぐ前の砂ぼこりは、画面をおおうので消す
  if(CB.fx.length){const e=dpWld(eye);CB.fx=CB.fx.filter(f=>f.beam||f.add||Math.hypot(f.x-e[0],f.y-e[1],f.z-e[2])>(f.r||0)+2.5);}
- if((DPZ.ui=(DPZ.ui||0)-dt)<0){DPZ.ui=.4;dpStack();}}
+ if((DPZ.ui=(DPZ.ui||0)-dt)<0){DPZ.ui=.4;cbPanelUpd();dpStack();}}
 // 縦長の画面では、2つの小窓が重ならないよう上下に並べる
 function dpStack(off){const a=document.getElementById('cbPanel'),b=document.getElementById('tcPanel');if(!b)return;if(off||!a||innerWidth>innerHeight){if(b._dp){b.style.removeProperty('top');b._dp=0;}return;}b._dp=1;const q=Math.round(a.getBoundingClientRect().bottom+6)+'px';if(b.style.top!==q)b.style.setProperty('top',q,'important');}
 {const _s=cbStep;cbStep=function(dt){if(DPZ.on&&DRIVE.on&&dt>0)dpTick(Math.min(dt,.1));return _s.apply(this,arguments);};}
@@ -133,3 +133,10 @@ function dpBossCam(_c){const O=HU.L[0],on=DPZ.fight&&!DPZ.won&&O&&O.K.deep&&DRIV
   E.el.style.display='';const[tx,ic]=DPJ[k];if(E.k!==k){E.k=k;E.el.firstChild.innerHTML=`<svg width="64" height="84" viewBox="0 0 64 84" aria-hidden="true"><path d="M32 82L20 58A30 30 0 1 1 44 58Z" fill="#f4ead6" stroke="#1c1712" stroke-width="4" stroke-linejoin="round"/><g transform="translate(14 12) scale(.75)" fill="#1c1712">${SUMI}</g><rect x="42" y="42" width="24" height="24" fill="#1c1712"/><g transform="translate(44.500 44.500) scale(.82)" fill="#f4ead6" fill-rule="evenodd"><path d="${k==='stake'?'M10 1H14V5H18V9H14V22L12 24L10 22V9H6V5H10ZM1 8L4 10V16L1 18ZM23 8L20 10V16L23 18Z':SUMK[ic]}"/></g></svg>`;E.el.lastChild.textContent=tx;E.el.firstChild.setAttribute('aria-label',`スーツの人に頼む：${tx}`);}
   const q=cv.getBoundingClientRect(),c=Math.cos(VEH.h),s=Math.sin(VEH.h),X=VEH.x+c*(L/2)-s*(W/2+2.6),Z=VEH.z+s*(L/2)+c*(W/2+2.6),a=omkAt(X,dpY(X,Z)+1.2,Z),x=clamp(a?a[0]*q.width/CW+q.left:innerWidth*.6,60,innerWidth-90),y=clamp(a?a[1]*q.height/CH+q.top:innerHeight*.5,200,innerHeight-190);E.el.style.transform=`translate(${Math.round(x)}px,${Math.round(y)}px)`;return r;};}
 function suMarkCss(){const st=document.createElement('style');st.textContent='#dpMark{position:fixed;left:0;top:0;width:0;height:0;z-index:3}#dpMark button{position:absolute;left:-32px;top:-84px;width:64px;height:84px;min-height:0;margin:0;padding:0;border:0;background:none;cursor:pointer;touch-action:manipulation}#dpMark svg{display:block;overflow:visible}#dpMark button:active svg{transform:translateY(3px)}#dpMark button:focus-visible{outline:3px solid #ffd24a;outline-offset:2px}#dpMark span{position:absolute;left:0;top:-110px;transform:translateX(-50%);pointer-events:none;white-space:nowrap;font-size:14px;line-height:20px;padding:0 8px;background:#1c1712;color:#f4ead6}';document.head.appendChild(st);}
+/* ---- 小窓の置き場所 ---- 左上は「やめる」（走行試験と同じ）、その下に撃つ・狙う所、右上に始める所。地図は右下、武器のアイコンはいつもの所 */
+if(BUILDMODE){const st=document.createElement('style');st.textContent=`.dpBox{position:fixed;z-index:6;box-sizing:border-box;padding:8px;border-radius:10px;background:rgba(28,22,17,.86);border:1px solid rgba(255,240,214,.4);color:#fff1d6;font-size:14px;overflow-y:auto}.dpBox button{min-height:44px!important;margin:3px!important;font-size:15px!important}
+#cbPanel.dpBox{left:12px;top:76px;width:min(280px,calc(100vw - 24px));max-height:calc(100vh - 420px)}#tcPanel.dpBox{right:12px;top:12px;max-width:min(520px,calc(100vw - 340px))}
+@media (orientation:portrait){#tcPanel.dpBox{right:auto;left:12px;top:220px;max-width:calc(100vw - 24px)}}
+body.short.land #cbPanel.dpBox{left:120px;top:12px;width:calc(50vw - 90px);max-height:none;display:flex;flex-wrap:wrap;padding:6px}body.short.land #cbPanel>div:nth-child(2){font-size:0!important;margin:0!important}body.short.land #cbPanel br{display:none}body.short.land #cbPanel button{padding:6px 9px!important}body.short.land #cbStat{flex-basis:100%}body.short.land #tcPanel.dpBox{max-width:calc(50vw - 60px);max-height:calc(100vh - 150px)}
+body.trd #diWeap{display:block!important}body.trd:has(#diWeap.on) #diTree:not([hidden]){display:block!important;z-index:60}
+@media (max-width:560px){body.trd:not(.short) #diWeap{z-index:7}}`;document.head.appendChild(st);}
