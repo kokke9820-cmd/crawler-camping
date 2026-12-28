@@ -10,7 +10,7 @@ function dtInit(){const S=DTZ.S=[],C=DTZ.C=[];for(const k of['g','s','v'])for(co
     if(/^(nl|wl|bl)$/.test(r.n)){let x=0,z=0,y=0;const n=P.length-1;for(let i=0;i<n;i++){x+=P[i][0]/n;z+=P[i][1]/n;y+=P[i][2]/n;}S.push([x,z,0,0,y,0,Math.hypot(P[0][0]-x,P[0][1]-z),r]);}}
   for(const k of['g','s']){const q=DTC[k].sq,P=DTD[k].find(r=>r.n==='ring').P;S.push([q[0],q[1],0,0,P.reduce((a,p)=>a+p[2],0)/P.length,0,q[2],null]);}
   S.push([9388,14496,0,0,390.6,0,13,null]);/* 谷の都市の南東の角：内側が5mの段差で、曲がりそこねると転倒したので、平らな広場にする */
-  for(const c of DTD.cn){const P=c.P||(c.P=dtPts(c.p,3));for(let i=0;i+1<P.length;i++){const s=[P[i][0],P[i][1],P[i+1][0]-P[i][0],P[i+1][1]-P[i][1],P[i][2],P[i+1][2]-P[i][2],11.5,null,1];S.push(s);}}
+  for(const c of DTD.cn){const P=c.P||(c.P=dtPts(c.p,3));for(let i=0;i+1<P.length;i++){const s=[P[i][0],P[i][1],P[i+1][0]-P[i][0],P[i+1][1]-P[i][1],P[i][2],P[i+1][2]-P[i][2],11.5,null,1,i===0,i===P.length-2];S.push(s);}}
   const G=DTZ.G=new Map(),R=DTZ.R;DTZ.X0=DTZ.Z0=1e9;DTZ.X1=DTZ.Z1=-1e9;S.forEach((s,n)=>{const m=s[6]+R,x0=Math.min(s[0],s[0]+s[2])-m,x1=Math.max(s[0],s[0]+s[2])+m,z0=Math.min(s[1],s[1]+s[3])-m,z1=Math.max(s[1],s[1]+s[3])+m;DTZ.X0=Math.min(DTZ.X0,x0);DTZ.X1=Math.max(DTZ.X1,x1);DTZ.Z0=Math.min(DTZ.Z0,z0);DTZ.Z1=Math.max(DTZ.Z1,z1);
     for(let i=Math.floor(x0/40);i<=Math.floor(x1/40);i++)for(let j=Math.floor(z0/40);j<=Math.floor(z1/40);j++){const k=i*4096+j;let l=G.get(k);if(!l)G.set(k,l=[]);l.push(n);}});}
 /* いちばん近い道まで [道のふちからの距離（道の上は0以下）, そこの高さ, 道の表, 水路の真ん中からの距離] */
@@ -22,7 +22,7 @@ const DTW={a:3.2,b:6.2,H:7},dtUp=f=>f<4?0:f<7.6?(f-4)*2.2:7.9+(f-7.6)*2.7,dtDn=f
 /* 道と道にはさまれて残った、とがった土の山 [x, z, まわりのいちばん高い所]：そこまで削る（道具 toshi/koyama.mjs で探す） */
 const DTNB=[[9077,14092,402.6],[9081,14100,402.7],[9169,14196,401.2],[9225,14132,403.4],[9229,14140,404.2],[9301,14096,599.4],[9309,14269,412.8],[9345,14136,606],[9425,14314,486],[9481,14088,578.8],[9633,14572,458.9],[9637,14628,435.6],[7065,22227,395.5],[7077,22231,395.9],[7103,22235,396.4],[7173,22387,391.2],[7181,22391,391],[7557,22707,397.3],[7573,22719,398.2],[7639,22887,482]];
 function dtnH(x,z,h){if(DTZ.off)return h;if(!DTZ.G)dtInit();if(x<DTZ.X0||x>DTZ.X1||z<DTZ.Z0||z>DTZ.Z1)return h;const L=DTZ.G.get(Math.floor(x/40)*4096+Math.floor(z/40));if(!L)return h;
-  let a=0,b=0,cd=1e9,rd=1e9,m=0;for(const n of L){const s=DTZ.S[n],q=s[2]*s[2]+s[3]*s[3],t=q?clamp(((x-s[0])*s[2]+(z-s[1])*s[3])/q,0,1):0,d=Math.hypot(x-s[0]-s[2]*t,z-s[1]-s[3]*t),f=Math.max(0,d-s[6]);if(s[8])cd=Math.min(cd,d);else rd=Math.min(rd,d-s[6]);if(f>DTZ.R)continue;const y=s[4]+s[5]*t,g=clamp(h,y-dtDn(f),y+dtUp(f)),e=smooth01((DTZ.R-f)/14),w=e/((f+.35)*(f+.35)*(f+.35));a+=g*w;b+=w;m=Math.max(m,e);}
+  let a=0,b=0,cd=1e9,rd=1e9,m=0;for(const n of L){const s=DTZ.S[n],q=s[2]*s[2]+s[3]*s[3],t=q?clamp(((x-s[0])*s[2]+(z-s[1])*s[3])/q,0,1):0,d=Math.hypot(x-s[0]-s[2]*t,z-s[1]-s[3]*t),f=Math.max(0,d-s[6]);if(s[8]){/* 水路の両はしは、まっすぐ切る（丸く余分に掘ると、角を曲がる車両の車輪が落ちて転倒した） */const l=Math.sqrt(q)||1,u=((x-s[0])*s[2]+(z-s[1])*s[3])/l;cd=Math.min(cd,d+4*(s[9]&&u<0?-u:s[10]&&u>l?u-l:0));}else rd=Math.min(rd,d-s[6]);if(f>DTZ.R)continue;const y=s[4]+s[5]*t,g=clamp(h,y-dtDn(f),y+dtUp(f)),e=smooth01((DTZ.R-f)/14),w=e/((f+.35)*(f+.35)*(f+.35));a+=g*w;b+=w;m=Math.max(m,e);}
   if(b){const g=a/b;h+=(g-h)*m;}
   for(const q of DTNB){const u=x-q[0],v=z-q[1];if(u*u+v*v<324&&h>q[2])h=q[2]+Math.min(.8,(h-q[2])*.12);}
   if(cd<11)h-=DTZ.CD*(1-smooth01((cd-DTZ.CW-.2)/3.4))*smooth01((rd-1.2)/4.4);

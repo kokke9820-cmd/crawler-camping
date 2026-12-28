@@ -2852,7 +2852,7 @@ vec3 landGround(vec2 p,float y,inout vec3 N,vec3 a,vec4 m,vec2 rd,vec4 re,float 
   vec3 sc=mix(vec3(.44,.35,.28),vec3(.70,.60,.49),C.r);{float dk=dot(a,vec3(.333));sc=mix(vec3(dot(sc,vec3(.333)))*.42,sc,smoothstep(.2,.4,dk));} /* 黒い土の上の小石は黒っぽく（アルコ） */a=mix(a,mix(a,sc,.72)*(.74+.5*C.g),max(k0,k1)*.85);
   a*=1.-.10*pm*(1.-k1)*smoothstep(.55,.8,C.b)*f1;a*=.94+.12*C.b;
   // ひび割れ（約3mと約20mの多角形）
-  float ck=max(m.z,hard*.22*smoothstep(.5,.66,A.a))*uTn[1].z;if(ck>.02){float c0=texture(uN2,p/32.).r,c1=texture(uN2,p/256.+.17).r;vec2 e=vec2(1./512.,0.);
+  float ck=max(m.z,hard*.22*smoothstep(.5,.66,A.a))*uTn[1].z*(1.-smoothstep(.16,.42,st));/* 切り立った面では、ひびが縦に伸びて太い線になるので消す */if(ck>.02){float c0=texture(uN2,p/32.).r,c1=texture(uN2,p/256.+.17).r;vec2 e=vec2(1./512.,0.);
     float l0=(1.-smoothstep(.02,.13,c0))*(1.-smoothstep(40.,230.,d)),l1=(1.-smoothstep(.01,.03+.02*B.a,c1))*(1.-smoothstep(500.,2600.,d))*mix(.4,1.,smoothstep(20.,120.,d));
     g-=(vec2(texture(uN2,p/32.+e.xy).r,texture(uN2,p/32.+e.yx).r)-c0)*(1.-smoothstep(.1,.35,c0))*5.*ck*f0;
     a*=1.-ck*(l0*.5+l1*.5);a=mix(a,a*1.14,ck*smoothstep(.1,.5,c0)*.5);}
