@@ -187,7 +187,7 @@ const tcNoPiv=a=>{if(a[0]||Math.abs(a[1])<.5||mvPivot())return a;const O=CB.opp;
 const WSTAT={ // r＝射程m d＝威力 p＝貫く力（mm） f＝1秒に撃つ数 v＝弾の速さm/s s＝ばらつき k＝弾の種類（数字はすべて仮）
   rws:{r:300,d:4,p:20,f:8,v:600,s:0.012,k:'mg'},gatling:{r:350,d:6,p:35,f:12,v:700,s:0.015,k:'mg'},w_ciws:{r:250,d:5,p:25,f:15,v:800,s:0.018,k:'mg'},
   w_twin:{r:450,d:12,p:45,f:4,v:650,s:0.008,k:'ac'},deckgun:{r:500,d:30,p:70,f:0.5,v:500,s:0.006,k:'he'},cannon:{r:650,d:60,p:120,f:0.25,v:600,s:0.004,k:'he'},
-  turret2:{r:600,d:45,p:100,f:0.45,v:600,s:0.005,k:'he'},mortar:{r:700,d:50,p:40,f:0.2,v:80,s:0.025,k:'mortar'},missile:{r:900,d:80,p:150,f:0.1,v:110,s:0,k:'missile'},
+  turret2:{r:600,d:45,p:100,f:0.45,v:600,s:0.005,k:'he'},mortar:{r:1400,d:50,p:40,f:0.2,v:80,s:0.025,k:'mortar'},missile:{r:900,d:80,p:150,f:0.1,v:110,s:0,k:'missile'},
   w_mpod:{r:700,d:35,p:90,f:0.4,v:130,s:0,k:'missile'},railgun:{r:1000,d:70,p:220,f:0.15,v:2500,s:0.002,k:'rail'},w_lcannon:{r:1100,d:90,p:260,f:0.12,v:2800,s:0.002,k:'rail'},
   w_laser:{r:600,d:10,p:60,f:2,v:0,s:0.003,k:'laser'},sponson:{r:450,d:30,p:70,f:0.4,v:550,s:0.007,k:'he'},
   arm_gatling:{r:350,d:6,p:35,f:12,v:700,s:0.016,k:'mg'},arm_cannon:{r:500,d:40,p:90,f:0.35,v:550,s:0.006,k:'he'},arm_missile:{r:700,d:35,p:90,f:0.4,v:130,s:0,k:'missile'}};
@@ -4391,7 +4391,7 @@ Object.assign(ARMK,{hookarm:{n:'曲がった腕の鉤の手',sm:'近接・つか
 ARMWK.add('tubes');WSTAT.arm_tubes=WSTAT.arm_missile;
 // 設置する武装から作り替えた6つ（js/arm-guns.js。2026-12-23）。性能は元の武装と同じ系統で、腕の先に載る分だけ少しひかえめ（数字は全部仮）
 for(const k of['twin','rail','laser','mortar','fork','pods'])ARMWK.add(k);
-Object.assign(WSTAT,{arm_twin:{r:420,d:11,p:45,f:3.6,v:650,s:0.01,k:'ac'},arm_rail:{r:900,d:55,p:200,f:0.16,v:2500,s:0.003,k:'rail'},arm_laser:{r:550,d:9,p:55,f:1.8,v:0,s:0.004,k:'laser'},arm_mortar:{r:600,d:42,p:40,f:0.22,v:80,s:0.028,k:'mortar'},arm_fork:{r:600,d:13,p:75,f:1.4,v:0,s:0.004,k:'laser'},arm_pods:{r:600,d:22,p:85,f:1.2,v:850,s:0.006,k:'ac'}});
+Object.assign(WSTAT,{arm_twin:{r:420,d:11,p:45,f:3.6,v:650,s:0.01,k:'ac'},arm_rail:{r:900,d:55,p:200,f:0.16,v:2500,s:0.003,k:'rail'},arm_laser:{r:550,d:9,p:55,f:1.8,v:0,s:0.004,k:'laser'},arm_mortar:{r:1200,d:42,p:40,f:0.22,v:80,s:0.028,k:'mortar'},arm_fork:{r:600,d:13,p:75,f:1.4,v:0,s:0.004,k:'laser'},arm_pods:{r:600,d:22,p:85,f:1.2,v:850,s:0.006,k:'ac'}});
 // 1本の指：節を順に曲げてつなぐ。o＝根元[x,y,z]、a0＝最初の向き、bend＝節ごとの曲がり（度）、L＝節の長さ、r＝太さ
 function txFinger(G,o,a0,bend,L,r,c1,c2,tipc){const {DK,GY}=W4;let x=o[0],y=o[1],a=a0*Math.PI/180;const z=o[2];for(let i=0;i<L.length;i++){const ca=Math.cos(a),sa=Math.sin(a),k=1-i*0.1,R=r*k,l=L[i],M=(u,v,w)=>G.M(x+ca*u-sa*v,y+sa*u+ca*v,z+w),last=i===L.length-1;
     G.cy([x,y,z-R*1.02],[x,y,z+R*1.02],R*0.74,c2,14);for(const e of[-1,1])G.cy([x,y,z+e*R*1.02],[x,y,z+e*R*1.14],R*0.34,GY,8);

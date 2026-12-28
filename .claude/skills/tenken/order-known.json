@@ -228,6 +228,10 @@
  "vehicle.js → trkMate（vehicle-late.js）",
  "vehicle.js → v0（paint-cat.js）",
  "vehicle.js → wcIsArm（vehicle-late.js）",
+ "vehicle.js → wkBlast（weapon-kinds.js）",
+ "vehicle.js → wkLas（weapon-kinds.js）",
+ "vehicle.js → wkPow（weapon-kinds.js）",
+ "vehicle.js → wkSub（weapon-kinds.js）",
  "vehicle.js → wpnParts（vehicle-late.js）",
  "vehicle.js → wsWinRect（vehicle-late.js）"
 ]
