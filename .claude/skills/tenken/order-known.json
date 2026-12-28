@@ -206,6 +206,7 @@
  "vehicle.js → mvSide（drive.js）",
  "vehicle.js → mvTri（drive.js）",
  "vehicle.js → mvWarns（drive.js）",
+ "vehicle.js → powView（fuel.js）",
  "vehicle.js → powWarn（fuel.js）",
  "vehicle.js → rmClear（vehicle-late.js）",
  "vehicle.js → rmInfo（vehicle-late.js）",

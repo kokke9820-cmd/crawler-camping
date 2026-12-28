@@ -40,7 +40,7 @@ const DMR={
     R.push({k:'cl',n:'登れる坂',v:Math.round(M.climb(1))+'°',s:MVSF.map((n,c)=>[n,Math.round(M.climb(c))+'°'])});
     R.push({k:'en',n:'エンジン',v:Math.round(M.hp)+' 馬力',w:E.length>0&&M.hp<=0,s:E.length?[['数',E.length+' 基'],['移動装置',M.G.n]]:[['数','なし']]});
     {const p=M.crawl?0:M.perKm(1);if(p>0)R.push({k:'km',n:'燃料で走れる',v:'約 '+Math.round((INV.fuel||0)*1000/p)+' km',s:[['1 kmに使う燃料',(p<10?p.toFixed(1):Math.round(p))+' L']]});}
-    R.push({k:'pw',n:'電力',v:s.dem+' ／ '+s.sup,f:s.sup?s.dem/s.sup:s.dem?1:0,w:s.dem>s.sup});
+    {const p=powView();R.push({k:'pw',n:'電力',v:p.dem+' ／ '+p.sup,f:p.sup?p.dem/p.sup:p.dem?1:0,w:p.dem>p.sup,s:[['使う電力',p.dem],['作る電力',p.sup],...(p.dead?[['壊れて止まった発電',p.dead,1]]:[])]});if(p.cap)R.push({k:'bt',n:'蓄電池',v:Math.round(p.bat/p.cap*100)+'%',f:p.bat/p.cap,w:p.bat<p.cap*.1,s:[['たまった電気',p.bat+' ／ '+p.cap]]});}
     if(s.fire&&s.fire.weapons)R.push({k:'fi',n:'武装',v:s.fire.weapons+' 門',s:[['火器管制席の受け持ち',s.fire.ctrl+' 門'],['防護力',s.defense]]});else R.push({k:'df',n:'防護力',v:s.defense});
     return R;},
   diNote(){const R=[],c=cityAt(VEH.x,VEH.z),[p]=nearestPlace(),m=Math.floor(gameMin)%1440,A=JOBST.active;
