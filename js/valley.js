@@ -150,7 +150,7 @@ function dgnTrail(P){let c=0;for(let i=0;i<P.length;i+=2)if(dgnCut(P[i],P[i+1]))
 /* ---------- 街道の橋 ----------
    上に乗る高さ・欄干・近くでだけ形を作る仕組みは js/river.js の RVST.BR を使う（mk＝形を作る関数、sp＝点の間隔、hi＝下の谷底も通れる高い橋） */
 const DGNB={sp:12,H:11.4,pier:78};
-function dgnBridgeRows(){const O=[],ds=DGNB.sp;MAP.roads.forEach((R,ri)=>{if(!R.length||!R.some(s=>dgnNear(s[0],s[1])))return;
+function dgnBridgeRows(){const O=[],ds=DGNB.sp;MAP.roads.forEach((R,ri)=>{if(R.tani||!R.length||!R.some(s=>dgnNear(s[0],s[1])))return;
     // 道を2mおきにたどり、谷へ落ちこむ所を探す（間が50mより短い所はつなげる）
     const P=[];let l=0;for(const s of R){const L=Math.hypot(s[2]-s[0],s[3]-s[1]),n=Math.max(1,Math.round(L/2));for(let q=0;q<n;q++){const t=q/n;P.push([s[0]+(s[2]-s[0])*t,s[1]+(s[3]-s[1])*t,s[4]+(s[5]-s[4])*t,(s[2]-s[0])/L,(s[3]-s[1])/L,l+L*t]);}l+=L;}
     const open=p=>dgnNear(p[0],p[1])&&!(TAL.on&&TAL.c&&Math.hypot(p[0]-TAL.c.x,p[1]-TAL.c.z)<TALB.RB+60)/* タリアリの大きなアーチの橋がある所には、もう1本架けない */&&[-10,0,10].some(v=>groundH(p[0]-p[4]*v,p[1]+p[3]*v)<p[2]-(v?.8:.25));let a=-1,e=-1;const run=[];P.forEach((p,i)=>{if(!open(p))return;if(a>=0&&p[5]-P[e][5]>50){run.push([a,e]);a=i;}if(a<0)a=i;e=i;});if(a>=0)run.push([a,e]);

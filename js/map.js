@@ -264,7 +264,7 @@ function groundH(x,z){let h=rawH(x,z);
   if(MAP.mkg)h=rkPad(x,z,h); // 大きな残骸と埋もれた街の足元（ruins.js）
   if(HAM.L.length){h=hamPad(x,z,h);h=rntGround(x,z,h);} // 街道の集落の足元（js/hamlets.js）
   h=siteH(x,z,h);
-  if(HSH.c)h-=hshDrop(x,z);if(MAP.rg)h=roadGrade(x,z,h); /* 道の勾配 */if(GRN.c&&MAP.rg)h=garRiver(x,z,h); /* ガルナの川 */if(MAP.rg&&!(GNQ&&GNQ.busy)){h=rvGround(x,z,h);h=dgnH(x,z,h);/* 西の谷の地域（js/valley.js） */if(!TERDRAW&&RVST.BR.length){const y=rvDeck(x,z);if(y>h)h=y;}} /* 荒野の川と橋（js/river.js） */ // ハルシャのまわりの砂は壁のすそで低い
+  if(HSH.c)h-=hshDrop(x,z);if(MAP.rg)h=roadGrade(x,z,h); /* 道の勾配 */if(GRN.c&&MAP.rg)h=garRiver(x,z,h); /* ガルナの川 */if(MAP.rg&&!(GNQ&&GNQ.busy)){h=rvGround(x,z,h);h=dgnH(x,z,h);/* 西の谷の地域（js/valley.js） */h=dtnH(x,z,h);/* 谷底の2つの街（js/dangai-plan.js） */if(!TERDRAW&&RVST.BR.length){const y=rvDeck(x,z);if(y>h)h=y;}} /* 荒野の川と橋（js/river.js） */ // ハルシャのまわりの砂は壁のすそで低い
   if(TAL.on&&!TERDRAW){const dk=talDeck(x,z);if(dk>h&&!(DGNO&&DGNO.y<dk-20)/* 橋の下を歩く生き物 */)h=dk;} // タリアリの橋の上
   if(KLZ.c&&!TERDRAW)h=klzDeck(x,z,h); // クラーゾの渡し橋と昇降床の上
   if(HSH.c&&typeof hsgDeck==='function')h=hsgDeck(x,z,h); // ハルシャの門の通路と昇降台（js/harsha-gate.js）
@@ -276,7 +276,7 @@ function cityOf(x,z){if(GRN.c&&garIn(x,z,0))return GRN.c;for(const c of MAP.citi
 var SURF_TRAIL;
 // 山稜の岩肌の始まり（ふもとの線からのずれm）。まっすぐな境目にならないよう、谷の出口では奥へ、尾根の先では手前へうねらせる（2026-12-22）
 function rimEdge(x,z){return 110+fbm(x/520,z/520,1221,3)*330+fbm(x/90,z/90,1223,2)*60;}
-function surfAt(x,z){if(roadDist(x,z)<(RDK?8:5)&&!(TERDRAW&&tlvUnder(x,z)))return 3;/* 橋の下の谷には道を描かない */{const q=cityOf(x,z);if(q&&q!==SKL.c&&q!==SKP.c)return 4;}if(SURF_TRAIL&&!TERDRAW&&trailDist(x,z)<4.5)return SURF_TRAIL;if(GRN.c&&garSurf(x,z)===6)return 6;const cr=crtR(x,z);if(cr<CRT.zone+(fbm(x/120,z/120,97,2)*40))return 5;if(cr>21700){const f=ridgeFoot(x,z);if(cr>f+(MG?rimEdge(x,z):60)&&!(TAL.on&&tlvFloor(x,z)))return 6;}const ss=siteSurf(x,z);if(ss>=0)return ss;
+function surfAt(x,z){if(!TERDRAW&&dtRoadAt(x,z))return 4;if(roadDist(x,z)<(RDK?8:5)&&!(TERDRAW&&tlvUnder(x,z)))return 3;/* 橋の下の谷には道を描かない */{const q=cityOf(x,z);if(q&&q!==SKL.c&&q!==SKP.c)return 4;}if(SURF_TRAIL&&!TERDRAW&&trailDist(x,z)<4.5)return SURF_TRAIL;if(GRN.c&&garSurf(x,z)===6)return 6;const cr=crtR(x,z);if(cr<CRT.zone+(fbm(x/120,z/120,97,2)*40))return 5;if(cr>21700){const f=ridgeFoot(x,z);if(cr>f+(MG?rimEdge(x,z):60)&&!(TAL.on&&tlvFloor(x,z)))return 6;}const ss=siteSurf(x,z);if(ss>=0)return ss;
   {const mw=MG?mgW(x,z):0;if(mw>0.5?mgA(1,x,z)>0.5&&cr<ridgeFoot(x,z):cr>CRT.zone+400&&cr<CRT.foot-600&&riverK(x,z)>0.55)return SURF_RIVER;}
   const bm=bioMain(x,z);if(bm)return bm==='dune'&&flatK(x,z)>0.5?SURF_DSOFT:SURF_BIO[bm];
   const a=fbm(x/180,z/180,41,3),b=fbm(x/140,z/140,57,3);if(b>0.28)return 2;if(a<-0.18)return 1;return 0;}
@@ -316,6 +316,7 @@ function surfAt(x,z){if(roadDist(x,z)<(RDK?8:5)&&!(TERDRAW&&tlvUnder(x,z)))retur
   MAP.roadPush=0;for(const road of MAP.roads)for(const q of road){for(const o of[0,2]){let p=chkPush(q[o],q[o+1],70);p=kelPush(p[0],p[1],60);if(p[0]!==q[o]||p[1]!==q[o+1]){q[o]=p[0];q[o+1]=p[1];MAP.roadPush++;}}}
   // 街を回る街道と村の道（js/road-data.js）
   if(typeof ROADX!=='undefined')for(const[,b,p]of ROADX){const r=[];for(let i=0;i+3<p.length;i+=2)r.push([p[i],p[i+1],p[i+2],p[i+3]]);r.big=b;MAP.roads.push(r);}
+  dtRoads(); // 谷底の2つの街をつなぐ道（js/dangai-plan.js）
   // 2本の道が重なる所は1本分だけ入れる（向きが逆の道が重なると、わだちの左右が入れ替わって模様が乱れる）
   drnRoads(); // ドレンのまわりの街道を引き直す（js/dren-plan.js）
   // 道の大きさ：街と街を結ぶ太い街道（1）と、山や穴の町へ行く小さな道（0）。s[10]・s[11]＝道にそった長さ

@@ -1,0 +1,38 @@
+/* ================= 谷底の2つの街（谷の都市・裂け目の都市）の配置と地形（2026-12-28） =================
+   作者の指示「崖の岩と同じ材料から切り出して作った住宅で、崖にこびりつくような建築物が作られ、細かく橋や護岸、法面が作られている。
+   街道からの道と、谷を通り街同士をつなげる道それぞれを整備し、接続しない道や二重な道、角が閉じない道が無いよう」。
+   道の線と高さは js/dangai-data.js の表。ここでは、その表に合わせて崖をけずり（切土）、土を盛り（盛土）、大通りのわきに水路を掘る。
+   決まり：台地の標高は変えない。道の面から外は、道の高さを頂点にした急な斜面で、もとの崖へもどす。その斜面と段差は js/dangai-town.js の擁壁・法面・護岸でおおう */
+const DTC={g:{ham:'gorge',x:9283,z:14170,r:470,sq:[9240,14236,46]},s:{ham:'rift',x:7321,z:22435,r:520,sq:[7440,22555,46]}};
+const DTZ={off:0,G:null,X0:0,X1:0,Z0:0,Z1:0,R:62,CW:6.4,CD:4.6};/* CW＝水路の半分の幅、CD＝深さ */
+const dtPts=(a,w)=>{const o=[];for(let i=0;i<a.length;i+=w)o.push(a.slice(i,i+w));return o;};
+function dtInit(){const S=DTZ.S=[],C=DTZ.C=[];for(const k of['g','s','v'])for(const r of DTD[k]){const P=r.P||(r.P=dtPts(r.p,3));for(let i=0;i+1<P.length;i++)S.push([P[i][0],P[i][1],P[i+1][0]-P[i][0],P[i+1][1]-P[i][1],P[i][2],P[i+1][2]-P[i][2],r.w/2+(k==='v'?1:1.5),r]);
+    if(/^(nl|wl|bl)$/.test(r.n)){let x=0,z=0,y=0;const n=P.length-1;for(let i=0;i<n;i++){x+=P[i][0]/n;z+=P[i][1]/n;y+=P[i][2]/n;}S.push([x,z,0,0,y,0,Math.hypot(P[0][0]-x,P[0][1]-z),r]);}}
+  for(const k of['g','s']){const q=DTC[k].sq,P=DTD[k].find(r=>r.n==='ring').P;S.push([q[0],q[1],0,0,P.reduce((a,p)=>a+p[2],0)/P.length,0,q[2],null]);}
+  for(const c of DTD.cn){const P=c.P||(c.P=dtPts(c.p,3));for(let i=0;i+1<P.length;i++){const s=[P[i][0],P[i][1],P[i+1][0]-P[i][0],P[i+1][1]-P[i][1],P[i][2],P[i+1][2]-P[i][2],11.5,null,1];S.push(s);}}
+  const G=DTZ.G=new Map(),R=DTZ.R;DTZ.X0=DTZ.Z0=1e9;DTZ.X1=DTZ.Z1=-1e9;S.forEach((s,n)=>{const m=s[6]+R,x0=Math.min(s[0],s[0]+s[2])-m,x1=Math.max(s[0],s[0]+s[2])+m,z0=Math.min(s[1],s[1]+s[3])-m,z1=Math.max(s[1],s[1]+s[3])+m;DTZ.X0=Math.min(DTZ.X0,x0);DTZ.X1=Math.max(DTZ.X1,x1);DTZ.Z0=Math.min(DTZ.Z0,z0);DTZ.Z1=Math.max(DTZ.Z1,z1);
+    for(let i=Math.floor(x0/40);i<=Math.floor(x1/40);i++)for(let j=Math.floor(z0/40);j<=Math.floor(z1/40);j++){const k=i*4096+j;let l=G.get(k);if(!l)G.set(k,l=[]);l.push(n);}});}
+/* いちばん近い道まで [道のふちからの距離（道の上は0以下）, そこの高さ, 道の表, 水路の真ん中からの距離] */
+const DTF=[0,0,null,0];
+function dtNear(x,z){DTF[0]=DTF[3]=1e9;DTF[2]=null;if(!DTZ.G)dtInit();const L=DTZ.G.get(Math.floor(x/40)*4096+Math.floor(z/40));if(L)for(const n of L){const s=DTZ.S[n],q=s[2]*s[2]+s[3]*s[3],t=q?clamp(((x-s[0])*s[2]+(z-s[1])*s[3])/q,0,1):0,d=Math.hypot(x-s[0]-s[2]*t,z-s[1]-s[3]*t);if(s[8]){if(d<DTF[3])DTF[3]=d;continue;}if(d-s[6]<DTF[0]){DTF[0]=d-s[6];DTF[1]=s[4]+s[5]*t;DTF[2]=s[7];}}return DTF;}
+/* 地面の高さ。f＝道のふちからの距離。4m までは平ら、その外の約4m で約8m の段（擁壁の後ろ・下に隠れる）、さらに外は、上は切り立った切土、下は盛土の斜面。
+   高さの違う道が近い所は、近い道ほど強く効かせる */
+const DTW={a:3.2,b:6.2,H:7},dtUp=f=>f<4?0:f<7.6?(f-4)*2.2:7.9+(f-7.6)*2.7,dtDn=f=>f<3.2?0:f<6.6?(f-3.2)*2.3:7.8+(f-6.6)*1.9;
+function dtnH(x,z,h){if(DTZ.off)return h;if(!DTZ.G)dtInit();if(x<DTZ.X0||x>DTZ.X1||z<DTZ.Z0||z>DTZ.Z1)return h;const L=DTZ.G.get(Math.floor(x/40)*4096+Math.floor(z/40));if(!L)return h;
+  let a=0,b=0,cd=1e9,rd=1e9,m=0;for(const n of L){const s=DTZ.S[n],q=s[2]*s[2]+s[3]*s[3],t=q?clamp(((x-s[0])*s[2]+(z-s[1])*s[3])/q,0,1):0,d=Math.hypot(x-s[0]-s[2]*t,z-s[1]-s[3]*t),f=Math.max(0,d-s[6]);if(s[8])cd=Math.min(cd,d);else rd=Math.min(rd,d-s[6]);if(f>DTZ.R)continue;const y=s[4]+s[5]*t,g=clamp(h,y-dtDn(f),y+dtUp(f)),e=smooth01((DTZ.R-f)/14),w=e/((f+.35)*(f+.35)*(f+.35));a+=g*w;b+=w;m=Math.max(m,e);}
+  if(b){const g=a/b;h+=(g-h)*m;}
+  if(cd<11)h-=DTZ.CD*(1-smooth01((cd-DTZ.CW-.2)/3.4))*smooth01((rd-1.2)/4.4);
+  return h;}
+// 遠くの粗い地面が、道の面や石の壁の前へ突き出さないよう、街の近くだけ低い方へ寄せる
+function dtLow(x,z,S,h){if(!DTZ.G||x<DTZ.X0||x>DTZ.X1||z<DTZ.Z0||z>DTZ.Z1||S>100)return h;if(!DTZ.G.has(Math.floor(x/40)*4096+Math.floor(z/40)))return h;dtNear(x,z);const f=DTF[0],y=DTF[1];if(f<S*1.3)h=Math.min(h,y-1.5-S*.06);return h;}
+// 街の中の道の上か（地面の種類を「道」にする）
+const dtRoadAt=(x,z)=>{if(!DTZ.G||x<DTZ.X0||x>DTZ.X1||z<DTZ.Z0||z>DTZ.Z1)return false;const q=dtNear(x,z);return q[0]<0&&q[2]&&q[2].n!=='tani';};
+// 谷を通って2つの街をつなぐ道を、街道の表に足す（谷の上に橋を架けない印 tani を付ける）
+function dtRoads(){for(const r of DTD.v){const P=dtPts(r.p,3),R=[];for(let i=0;i+1<P.length;i++)R.push([P[i][0],P[i][1],P[i+1][0],P[i+1][1]]);R.big=0;R.tani=1;MAP.roads.push(R);}}
+/* 塔 [x, z, 半径, 高さ]、家を置く範囲、谷をふさぐ壁（真ん中の門 g）、自然の岩の橋（a・b＝両はし、w＝幅） */
+const DTTW={g:[[9195,14205,9,64],[9330,14150,8,52],[9322,14285,10,78],[9222,14330,7,46],[9150,14110,7,40],[9352,14335,6,38],[9296,14330,6,50],[9285,14175,7,44],[9318,14420,6,34],[9110,14075,5,30]],
+  s:[[7190,22190,10,122],[7228,22212,8,84],[7150,22172,7,72],[7262,22262,8,92],[7118,22208,6,76],[7302,22296,9,104],[7345,22330,7,96],[7088,22300,6,66],[7520,22600,6,58],[7600,22480,8,70],[7238,22340,6,64],[7612,22590,6,46],[7010,22200,6,44],[7392,22400,6,50]]};
+const DTPOLY={g:[[8960,13940],[9240,13935],[9300,14110],[9420,14190],[9460,14250],[9400,14300],[9470,14400],[9500,14570],[9225,14580],[9190,14430],[9120,14260],[9040,14140]],
+  s:[[6950,22130],[7060,22120],[7200,22150],[7300,22230],[7420,22330],[7500,22420],[7500,22140],[7580,22140],[7600,22330],[7680,22420],[7760,22470],[7740,22640],[7600,22690],[7440,22690],[7330,22590],[7230,22480],[7100,22420],[6950,22400]]};
+const DTWALL={g:[{p:[[8968,13928],[9054,13938],[9215,13938]],g:[9054,13938],w:26},{p:[[9235,14592],[9390,14588],[9500,14566]],g:[9390,14588],w:26}],s:[]};
+const DTROCK={g:[],s:[{a:[7320,22625],b:[7775,22825],w:38},{a:[7030,23195],b:[7235,23285],w:11},{a:[7225,22950],b:[7510,23150],w:9},{a:[7385,22745],b:[7700,22950],w:12},{a:[6930,21985],b:[6955,22525],w:14},{a:[7705,22240],b:[7800,22865],w:16},{a:[7400,22140],b:[7690,22130],w:12}]};
