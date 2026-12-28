@@ -4179,6 +4179,7 @@ const SAMPLEV={
   minirv:{n:'ミニRV',sm:'8×4・6輪の白いキャンピングカー',f(){setSize('S',false);svReset();restore(JSON.parse(MINIRV));rebuildOcc();}},
   ...OWNSV, // 作者の自作車両12台（js/sample-own.js）
   guard:{n:'ドゥルガル二脚哨戒戦車',sm:'3×2・ドゥルガルの見回りと同じ機体',f:null}, // 組み立ては js/guard-legs.js が入れる
+  guardl:{n:'ドゥルガル軽二脚遊撃戦車',sm:'3×1・護衛に付く機体。連装砲塔と大きな爪',f:null}, // これも js/guard-legs.js
   rv6wd:{n:'6輪オフロードRV',sm:'11×4・鉄板と守りの格子の6輪の家',f(){setSize('S',false);svReset();restore(JSON.parse(RV6WD));rebuildOcc();}},
   tk4x4:{n:'4輪の居住トラック',sm:'11×4・装甲の運転台と居住の箱',f(){setSize('S',false);svReset();restore(JSON.parse(TK4X4));rebuildOcc();}},
   moto:{n:'荷台付きの二輪',sm:'2×1・1人乗り・単気筒',f(){cySample('moto');}},
