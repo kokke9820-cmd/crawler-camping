@@ -171,31 +171,32 @@ function dgnLow(b){if(DGNO){const f=dgnFoot(b,DGNO.x,DGNO.z,40);return!!f&&DGNO.
 function dgnHit(x,z,h,hx,hz){for(const b of RVST.BR){if(!b.hi||Math.hypot(b.x-x,b.z-z)>b.L/2+60||!dgnLow(b))continue;const t=(X,Z)=>{const c=Math.cos(h),s=Math.sin(h);for(const[q]of b.PR){const p=b.D[q],dx=p[0]-X,dz=p[1]-Z;if(dx*dx+dz*dz>3600)continue;const u=dx*p[3]+dz*p[4],v=-dx*p[4]+dz*p[3],ca=Math.abs(c*p[3]+s*p[4]),sa=Math.abs(-c*p[4]+s*p[3]);if(Math.abs(u)<4.6+hx*ca+hz*sa&&Math.abs(v)<12.5+hx*sa+hz*ca)return true;}return false;};
     if(t(x,z)&&!t(VEH.x,VEH.z))return'橋脚（谷の橋の足）';const f=dgnFoot(b,x,z,b.H+hz);if(f){const g=TERDRAW;TERDRAW=true;const y=groundH(x,z);TERDRAW=g;if(f[1]-y<9&&!dgnFoot(b,VEH.x,VEH.z,b.H))return'橋のたもと（低くて通れません）';}}return null;}
 /* 橋の形：錆びた鋼の桁とトラス、白っぽい石の高い橋脚。長年の風で、手すりはところどころ欠け、継ぎ当てが残る。光る物は付けない */
-function dgnBridgeMesh(o){const K=rkKit(o.i*3+41),R=(K.sync=true,K.R),D=o.D,n=D.length-1,H=o.H,RU=['#7c4a34','#6c4030','#885640','#5e3c30'],CN=['#c4baa6','#b4a994','#d0c7b5','#9f947f'],DK='#3c3532',pk=A=>A[Math.floor(R()*A.length)],DT=Math.min(9.5,o.L*.03+1.5);
+// far＝1：離れて見る用。同じ形と色で、遠くでは見えない小さな物（びょう・つぎ目・細い棒・はがれ）だけを省く
+function dgnBridgeMesh(o,far){const K=rkKit(o.i*3+41),R=(K.sync=true,K.R),D=o.D,n=D.length-1,H=o.H,RU=['#7c4a34','#6c4030','#885640','#5e3c30'],CN=['#c4baa6','#b4a994','#d0c7b5','#9f947f'],DK='#3c3532',pk=A=>A[Math.floor(R()*A.length)],DT=Math.min(9.5,o.L*.03+1.5);
   const at=(s,v,y)=>{const q=clamp(Math.floor(s),0,n-1),f=s-q,a=D[q],b=D[q+1],m=k=>a[k]+(b[k]-a[k])*f;return[m(0)-m(4)*v,m(2)+y,m(1)+m(3)*v];},ax=q=>{const p=D[clamp(Math.round(q),0,n)];return[[p[3],0,p[4]],[0,1,0],[-p[4],0,p[3]]];},gy=(x,z)=>{const t=TERDRAW;TERDRAW=true;const h=groundH(x,z);TERDRAW=t;return h;};
   const PQ=o.PR.map(p=>p[0]);
   for(let q=0;q<n;q++){const u=[D[q][0],-9e3,D[q][1]],sky=[D[q][0],9e3,D[q][1]],F=(s0,s1,a,h0,b,h1,c,r)=>K.face([at(s0,a,h0),at(s1,a,h0),at(s1,b,h1),at(s0,b,h1)],c,r),t=.94+R()*.1;
     // 床：石の板と、鋼のわだち板。2つに分けて、つぎ目を見せる
-    for(let j=0;j<2;j++){const s0=q+j/2,s1=q+(j+1)/2,w=.95+R()*.09;for(const[a,b,k]of[[-H,-H*.66,'#a89a80'],[-H*.66,-H*.26,'#94846c'],[-H*.26,H*.26,'#ab9f88'],[H*.26,H*.66,'#94846c'],[H*.66,H,'#a89a80']])F(s0,s1,a,.02,b,.02,RKmul(k,t*w*(.97+R()*.06)),u);F(s0,s0+.03,-H,.04,H,.04,'#5e5346',u);
+    for(let j=0;j<2;j++){const s0=q+j/2,s1=q+(j+1)/2,w=.95+R()*.09;for(const[a,b,k]of[[-H,-H*.66,'#a89a80'],[-H*.66,-H*.26,'#94846c'],[-H*.26,H*.26,'#ab9f88'],[H*.26,H*.66,'#94846c'],[H*.66,H,'#a89a80']])F(s0,s1,a,.02,b,.02,RKmul(k,t*w*(.97+R()*.06)),u);if(!far)F(s0,s0+.03,-H,.04,H,.04,'#5e5346',u);
       if(R()<.16){const v=(R()*1.4-.7)*H,e=1.2+R()*1.6;F(s0+.08,s0+.3,v-e,.06,v+e,.06,RKmul(pk(RU),.95),u);}/* 穴をふさいだ鉄板 */}
     // 両わきの桁
     for(const s of[-1,1]){const c=RKmul(pk(RU),t),out=at(q+.5,s*(H+9),0),inn=at(q+.5,s*(H-6),0);F(q,q+1,s*H,0,s*H,.7,RKmul(c,.9),inn);F(q,q+1,s*H,.7,s*(H+.7),.7,RKmul(c,1.15),u);F(q,q+1,s*(H+.7),.7,s*(H+.7),-1.9,c,out);F(q,q+1,s*(H+.7),-1.9,s*(H-.4),-1.9,RKmul(c,.55),sky);
-      for(const f of[.02,.27,.52,.77])K.box(at(q+f,s*(H+.8),-.6),...ax(q),.12,1.25,.13,RKmul(c,.82));
+      if(!far)for(const f of[.02,.27,.52,.77])K.box(at(q+f,s*(H+.8),-.6),...ax(q),.12,1.25,.13,RKmul(c,.82));
       // 手すり：ところどころ欠けて曲がる
-      const br=R(),lean=br<.1?.9:0;if(br>.05){for(const f of[.04,.37,.7])K.bar(at(q+f,s*(H+.35),.6),at(q+f,s*(H+.35+lean),2.5-lean*.4),.24,.24,RKmul(c,.95));K.bar(at(q,s*(H+.35),2.5),at(q+1,s*(H+.35+lean),2.5-lean*.4),.26,.3,RKmul(c,1.08));K.bar(at(q,s*(H+.35),1.55),at(q+1,s*(H+.35+lean*.6),1.55),.12,.16,RKmul(c,.8));if(br>.82)K.box(at(q+.5,s*(H+.55),1.6),...ax(q),4.6,.95,.06,RKmul(pk(CN),.85));}
+      const br=R(),lean=br<.1?.9:0;if(br>.05){if(!far)for(const f of[.04,.37,.7])K.bar(at(q+f,s*(H+.35),.6),at(q+f,s*(H+.35+lean),2.5-lean*.4),.24,.24,RKmul(c,.95));K.bar(at(q,s*(H+.35),2.5),at(q+1,s*(H+.35+lean),2.5-lean*.4),.26,.3,RKmul(c,1.08));if(!far)K.bar(at(q,s*(H+.35),1.55),at(q+1,s*(H+.35+lean*.6),1.55),.12,.16,RKmul(c,.8));if(br>.82)K.box(at(q+.5,s*(H+.55),1.6),...ax(q),4.6,.95,.06,RKmul(pk(CN),.85));}
       // 下のトラス
-      if(q>0&&q<n-1&&D[q][2]-gy(D[q][0],D[q][1])>DT+3){const v=s*H*.72;K.bar(at(q,v,-DT),at(q+1,v,-DT),.6,.7,RKmul(c,.8));K.bar(at(q,v,-1.9),at(q,v,-DT),.42,.42,RKmul(c,.86));K.bar(at(q+(q%2),v,-1.9),at(q+1-(q%2),v,-DT),.44,.44,RKmul(c,.92));K.box(at(q,v,-DT),...ax(q),.8,.75,.42,RKmul(c,.7));if(s>0){K.bar(at(q,-v,-DT),at(q,v,-DT),.3,.36,RKmul(c,.7));K.bar(at(q,-v,-DT),at(q+1,v,-DT),.2,.2,RKmul(c,.62));}}}
+      if(q>0&&q<n-1&&D[q][2]-gy(D[q][0],D[q][1])>DT+3){const v=s*H*.72;K.bar(at(q,v,-DT),at(q+1,v,-DT),.6,.7,RKmul(c,.8));K.bar(at(q,v,-1.9),at(q,v,-DT),.42,.42,RKmul(c,.86));K.bar(at(q+(q%2),v,-1.9),at(q+1-(q%2),v,-DT),.44,.44,RKmul(c,.92));if(!far)K.box(at(q,v,-DT),...ax(q),.8,.75,.42,RKmul(c,.7));if(s>0&&!far){K.bar(at(q,-v,-DT),at(q,v,-DT),.3,.36,RKmul(c,.7));K.bar(at(q,-v,-DT),at(q+1,v,-DT),.2,.2,RKmul(c,.62));}}}
     F(q,q+1,-H+.4,-1.3,H-.4,-1.3,'#463c36',sky);}
   // 橋脚：上ほど細い2本の足と、段ごとの横のはり。足元は岩に食いこむ広い塊
   for(const[q,g]of o.PR){const a=ax(q),p=D[q],top=p[2]-(D[q][2]-g>DT+3?DT:1.9),y0=g-7,h=top-y0,w=H*.62,X=a[0],Z=a[2],c0=pk(CN),B=(y,v,a0,b0,d0,c,c2)=>K.box([p[0]+Z[0]*v,y,p[1]+Z[2]*v],X,[0,1,0],Z,a0,b0,d0,c,c2);
     B(top-.7,0,3.1,.7,H*.86,CN[2],CN[2]);B(top-2,0,2.5,.7,H*.8,CN[1]);const m=Math.max(1,Math.round(h/24)),sh=(h-2.7)/m;
-    for(let k=0;k<m;k++){const yb=y0+k*sh,f=1-k/m,e=1.75+1.5*f*Math.min(1,h/150),d=1.9+1.2*f*Math.min(1,h/150),v=w+2.6*f*Math.min(1,h/150);for(const s of[-1,1]){const c=RKmul(pk(CN),.9+R()*.14);B(yb+sh/2,s*v,e,sh/2,d,c);B(yb+sh-.6,s*v,e+.35,.6,d+.35,RKmul(c,1.08),RKmul(c,1.12));for(let j=0;j<3;j++)if(R()<.7)B(yb+sh*(.15+R()*.6),s*(v+d+.02)*1,e*(.3+R()*.4),sh*(.05+R()*.1),.12,RKmul(c,.78));/* はがれた面 */B(yb+sh*.45,s*v,.5,sh*.44,d+.1,RKmul(c,.8));/* 縦のみぞ */}
+    for(let k=0;k<m;k++){const yb=y0+k*sh,f=1-k/m,e=1.75+1.5*f*Math.min(1,h/150),d=1.9+1.2*f*Math.min(1,h/150),v=w+2.6*f*Math.min(1,h/150);for(const s of[-1,1]){const c=RKmul(pk(CN),.9+R()*.14);B(yb+sh/2,s*v,e,sh/2,d,c);B(yb+sh-.6,s*v,e+.35,.6,d+.35,RKmul(c,1.08),RKmul(c,1.12));for(let j=0;j<3;j++)if(R()<.7){if(far){R();R();R();}else B(yb+sh*(.15+R()*.6),s*(v+d+.02)*1,e*(.3+R()*.4),sh*(.05+R()*.1),.12,RKmul(c,.78));}/* はがれた面 */B(yb+sh*.45,s*v,.5,sh*.44,d+.1,RKmul(c,.8));/* 縦のみぞ */}
       if(k<m-1||m===1)B(yb+sh-1.6,0,1.15,1.15,v,RKmul(CN[3],.94),CN[1]);if(m>1&&k<m-1&&(k+q)%2===0){K.bar([p[0]-Z[0]*v,yb+3,p[1]-Z[2]*v],[p[0]+Z[0]*v,yb+sh-3,p[1]+Z[2]*v],.6,.6,RKmul(pk(RU),.9));K.bar([p[0]+Z[0]*v,yb+3,p[1]+Z[2]*v],[p[0]-Z[0]*v,yb+sh-3,p[1]-Z[2]*v],.6,.6,RKmul(pk(RU),.9));}}
     B(g-1.5,0,4.6,4.2,w+5.6,CN[3],CN[1]);for(let j=0;j<7;j++){const u=(R()*2-1)*8,v=(R()<.5?-1:1)*(w+5+R()*6),x=p[0]+X[0]*u+Z[0]*v,z=p[1]+X[2]*u+Z[2]*v;K.chunk([x,gy(x,z)+.3,z],1+R()*2,.6,pk(CN));}}
   // 橋台と、入口の門：段に積んだ石、縞の柱、鋼のはり
   for(const q of[0,n]){const s=q?1:-1,a=ax(q);for(let r=0;r<6;r++)K.box(RKadd(at(q,0,-1.6-r*2.6),a[0],-s*(1.6-r*.5)),...a,2.6,1.28,H+1.2+r*.3,RKmul(pk(CN),.9),CN[1]);
     for(const v of[-H-2.1,H+2.1]){const c=RKadd(at(q,v,3.4),a[0],s*.6);K.box(c,...a,1.5,5.4,1.35,CN[0],CN[2]);K.box(RKadd(c,[0,5.7,0]),...a,1.75,.5,1.6,CN[3],CN[2]);for(let i=0;i<4;i++)K.box(RKadd(c,[0,-2.6+i*1.1,0]),...a,1.54,.55,1.39,i%2?'#b98f3a':'#2e2926');}
-    const y=9.6;K.bar(RKadd(at(q,-H-1.6,y),a[0],s*.6),RKadd(at(q,H+1.6,y),a[0],s*.6),1,1.2,RU[0],RU[2]);K.bar(RKadd(at(q,-H-1.6,y-1.9),a[0],s*.6),RKadd(at(q,H+1.6,y-1.9),a[0],s*.6),.5,.5,RU[1]);for(let i=0;i<8;i++){const w0=-H+i*H/4,w1=w0+H/4;K.bar(RKadd(at(q,i%2?w0:w1,y-.4),a[0],s*.6),RKadd(at(q,i%2?w1:w0,y-1.8),a[0],s*.6),.26,.26,RU[3]);}}
+/* 柱の上に横のはりは渡さない：後ろから見る画面で車両が隠れ、背の高い車両は突き抜ける */}
   for(const j of K.jobs)j();return[partOf(K.F)];}
 
 /* ---------- 生き物 ----------

@@ -130,7 +130,7 @@ function rvFallMesh(f){const P=RVST.B[f.b],R=rng(f.sd*131+f.z),W=f.hw+rvFW(f),O=
   const F=[],nb=Math.round(16+k*12);for(let i=0;i<nb;i++){const sd=R()<.5?-1:1,o=sd*(R()<.72?f.hw*(.55+R()*.75):R()*f.hw*.8),lp=f.s+rvLip(f,o),L=rvLed(f,o),s=i%5===0?lp-1-R()*6:Math.min(f.s1-1.5,lp+L[4]+.8+Math.pow(R(),1.5)*(9+k*6)),q=rvPos(P,f,s,o),z=(.35+Math.pow(R(),2)*1.7)*Math.min(1.7,.7+k*.45);cgBlock(F,R,q[0],rvGy(q[0],q[1])+z*.1,q[1],z,RKmul(rc[i%5],.72+R()*.3));}
   return[{faces:[{n:[0,1,0],c:[120,100,80],s:1,fc:[f.x,f.y,f.zz],rv:T,v:[]}],cx:f.x,cy:f.y,cz:f.zz},partOf(F)];}
 // 橋：鋼の桁とトラスの手すり、石を積んだ橋台、太い橋脚
-function rvBridgeMesh(o){if(o.mk)return o.mk(o);if(o.st)return rntBridgeMesh(o);const K=rkKit(4100+o.i),R=(K.sync=true,K.R),D=o.D,n=D.length-1,H=RVHW,ru='#8a4a34',st='#5b524b',sl='#8d8478',wd='#7d6650';const P=(q,v,y)=>{const p=D[q];return[p[0]-p[4]*v,p[2]+y,p[1]+p[3]*v];},ax=q=>{const p=D[q];return[[p[3],0,p[4]],[0,1,0],[-p[4],0,p[3]]];},gy=(x,z)=>{const t=TERDRAW;TERDRAW=true;const h=groundH(x,z);TERDRAW=t;return h;};
+function rvBridgeMesh(o,far){if(o.mk)return o.mk(o,far);if(o.st)return rntBridgeMesh(o);const K=rkKit(4100+o.i),R=(K.sync=true,K.R),D=o.D,n=D.length-1,H=RVHW,ru='#8a4a34',st='#5b524b',sl='#8d8478',wd='#7d6650';const P=(q,v,y)=>{const p=D[q];return[p[0]-p[4]*v,p[2]+y,p[1]+p[3]*v];},ax=q=>{const p=D[q];return[[p[3],0,p[4]],[0,1,0],[-p[4],0,p[3]]];},gy=(x,z)=>{const t=TERDRAW;TERDRAW=true;const h=groundH(x,z);TERDRAW=t;return h;};
   for(let q=0;q<n;q++){const u=[D[q][0],-9e3,D[q][1]],c=RKmul(q%2?'#94836c':'#8c7b66',.92+R()*.14);
     K.face([P(q,-H,.02),P(q+1,-H,.02),P(q+1,H,.02),P(q,H,.02)],c,u);// 踏み板のつぎ目と、わだちの色
     for(const v of[-4.2,4.2])K.face([P(q,v-1.1,.05),P(q+1,v-1.1,.05),P(q+1,v+1.1,.05),P(q,v+1.1,.05)],RKmul(c,.82),u);
@@ -173,5 +173,5 @@ function rvDraw(WM){if(TC.on||!rvInit())return;/* 試験場では、荒野の川
   NW.sort((a,b)=>a[0]-b[0]);for(const[d,b,k,id]of NW){if(bud<=0&&d>900)break;bud--;const q=rvWaterMesh(b,k),m={w:q?fillMesh(mkMesh(),[q],{}):null};RVST.M.set(id,m);if(m.w)WL.push(m.w);}
   for(const P of RVST.B)for(const f of P.F){const d=Math.hypot(f.x-VEH.x,f.zz-VEH.z);if(d>(f.H>16?3400:2300)*LQ){if(f.m&&d>4000){freeMesh(f.m);f.m=null;}continue;}if(!f.m){if(!job&&d>500)continue;job=0;f.m=fillMesh(mkMesh(),rvFallMesh(f),{});}drawMesh(f.m,WM);}
   rvWaterDraw(WL,WM);
-  for(const o of RVST.BR){const d=Math.hypot(o.x-VEH.x,o.z-VEH.z);if(d>4200){if(o.m){freeMesh(o.m);o.m=null;}continue;}if(d<4000){if(!o.m){if(bud<=0)continue;bud=0;o.m=fillMesh(mkMesh(),rvBridgeMesh(o),{});LAND.dirty=1;}drawMesh(o.m,WM);}}}
+  for(const o of RVST.BR){const d=Math.hypot(o.x-VEH.x,o.z-VEH.z);const fr=o.hi&&d>o.L/2+(o.fr?260:340)?1:0;/* 谷の高い橋は、離れたら軽い形（js/valley.js） */if(d>4200||o.m&&o.hi&&o.fr!==fr&&bud>0){if(o.m){freeMesh(o.m);o.m=null;}if(d>4200)continue;}if(d<4000){if(!o.m){if(bud<=0)continue;bud=0;o.fr=fr;o.m=fillMesh(mkMesh(),rvBridgeMesh(o,fr),{});LAND.dirty=1;}drawMesh(o.m,WM);}}}
 function rvCast(dr,R){if(RVST.B)for(const P of RVST.B)for(const f of P.F)if(f.m&&Math.hypot(f.x-VEH.x,f.zz-VEH.z)<R+40)dr(f.m);for(const o of RVST.BR)if(o.m&&Math.hypot(o.x-VEH.x,o.z-VEH.z)<R+o.L)dr(o.m);}
