@@ -12,12 +12,13 @@ function hpOf(O){if(O.K&&O.K.mk)return{O,n:O.name,one:clamp(1-O.fl/mkFlin(O),0,1
   const D=O.dmg,f={};for(const z of ZK)f[z]=cbZf(O,D,z);return{O,n:O.car?O.name:O.name||O.K.n,f,D,dead:O.dead||cbWreck(O,D)};}
 function hpAll(){if(!BUILDMODE||!TC.on)return[];if(TC.kind==='arena')return AR.st==='fight'?arAll().map(hpOf):[];
   const me=cbMe(),A=[];if(me){const D=cbD(CFG.dmg||(CFG.dmg={z:{},c:{}})),f={};for(const z of ZK)f[z]=cbZf(me,D,z);A.push({O:me,self:1,n:'自分の車両',f,D,dead:cbWreck(me,D)});}
+  if(RCE.on){/* 競争：自分の車両がないときは、出ている車両だけ */const m=A[0];if(m&&RCE.me){m.O=Object.assign(Object.create(m.O),{});m.n=RCE.me.name+'（自分）';}else A.length=0;for(const U of RCE.U)if(U!==RCE.me)A.push(hpOf(U));}
   if(TC.kind==='deep')for(const O of HU.L)A.push(hpOf(O));return A;}
 /* ---- 全部をすぐ直す ---- */
 function arHeal(){const live=arAll(),fix=O=>{O.dmg={z:{},c:{}};O.hurtT=0;if(O.car){if(O.cr&&O.cr.st==='dead')crStart(O);return;}Object.assign(O,{last:0,all:0,boom:0});if(O.K.mk){O.fl=0;O.rage=0;return;}
     if(O.dead||O.gone||live.indexOf(O)<0){Object.assign(O,{dead:false,gone:false,fall:0,left:0,dg:0,at:0,rs:0,sk:null,rg:0,md:O.side?'walk':'eat',t:2,v:0,got:null,tg:null});O.y=groundH(O.x,O.z);if(live.indexOf(O)<0)HU.L.push(O);}};
   for(const O of AR.U)fix(O);for(const O of AR.W0||[])fix(O);AR.win=null;arUi();}
-function testHeal(){if(!BUILDMODE||!TC.on)return;if(TC.kind==='arena'){arHeal();return;}tcHeal();
+function testHeal(){if(!BUILDMODE||!TC.on)return;if(TC.kind==='arena'){arHeal();return;}tcHeal();if(RCE.on)for(const U of RCE.U)U.dmg={z:{},c:{}};
   if(TC.kind==='deep'){const O=HU.L[0];if(DPZ.won||!O||O.dead){DPZ.won=false;DPZ.fight=false;HU.L=[];CB.opp=null;dpFoe(412,6);}else{O.hp=O.K.hp;O.lgd=0;}DPZ.fail=0;cbPanel();toast('車両とクラガリワタリが、すっかり直りました');}}
 /* ---- 印の形 ---- 34×40。[x,y,幅,高さ,縦か] */
 const HPG={F:[7,0,20,7,0],B:[7,33,20,7,0],L:[7,9,5,22,1],R:[22,9,5,22,1],T:[14,9,6,22,1],GL:[0,3,5,34,1],GR:[29,3,5,34,1]};
@@ -25,7 +26,7 @@ const hpC=f=>f>.6?'#f4e2b8':f>.3?'#ffb04a':'#ff5a3c';
 const hpR=(z,f)=>{const[x,y,w,h,v]=HPG[z];return v?[x,y+h*(1-f),w,h*f]:[x,y,w*f,h];};
 const hpSvg=q=>q.f?`<svg viewBox="-1 -1 36 42" width="26" height="30" aria-hidden="true">${ZK.map(z=>{const[x,y,w,h]=HPG[z],r=hpR(z,q.f[z]);return`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#120d09" stroke="#7d6b55" stroke-width=".8"/>${q.f[z]>0?`<rect x="${r[0].toFixed(1)}" y="${r[1].toFixed(1)}" width="${r[2].toFixed(1)}" height="${r[3].toFixed(1)}" fill="${hpC(q.f[z])}"/>`:''}`;}).join('')}</svg>`:`<svg viewBox="-1 -1 36 42" width="26" height="30" aria-hidden="true"><rect x="0" y="15" width="34" height="10" fill="#120d09" stroke="#7d6b55" stroke-width=".8"/><rect x="0" y="15" width="${(34*q.one).toFixed(1)}" height="10" fill="${hpC(q.one)}"/></svg>`;
 /* ---- 実物の上の印 ---- */
-function hpMarks(){if(!BUILDMODE||!TC.on||TC.kind==='run'&&typeof RCE==='undefined')return;const A=hpAll();if(!A.length)return;const WM=worldMatrix(),P=[];ctx.save();ctx.setLineDash([]);
+function hpMarks(){if(!BUILDMODE||!TC.on||TC.kind==='run'&&!RCE.on)return;const A=hpAll();if(!A.length)return;const WM=worldMatrix(),P=[];ctx.save();ctx.setLineDash([]);
   for(const q of A){if(q.self)continue;const O=q.O;if(O.dg>.5||O.gone)continue;let p=[O.x,O.y+(O.H||3)+1.2,O.z];if(O.K&&O.K.deep&&O.c)p=[O.c[0],O.c[1]+6,O.c[2]];
     const v=[WM[0]*p[0]+WM[4]*p[1]+WM[8]*p[2]+WM[12],WM[1]*p[0]+WM[5]*p[1]+WM[9]*p[2]+WM[13],WM[2]*p[0]+WM[6]*p[1]+WM[10]*p[2]+WM[14]],s=projPt(v);if(!s||s[0]<-30||s[1]<-30||s[0]>innerWidth+30||s[1]>innerHeight+40)continue;P.push([Math.hypot(v[0]-eye[0],v[1]-eye[1],v[2]-eye[2]),q,s]);}
   P.sort((a,b)=>b[0]-a[0]);for(const[d,q,s]of P){const k=clamp(75/d,.5,1.05),x=s[0]-17*k,y=s[1]-46*k;ctx.setTransform(1,0,0,1,0,0);const r=DPR;ctx.setTransform(k*r,0,0,k*r,x*r,y*r);ctx.globalAlpha=q.dead?.45:1;ctx.fillStyle='rgba(18,13,9,.72)';
@@ -53,13 +54,13 @@ if(BUILDMODE)afterLoad(()=>{const css=document.createElement('style');css.textCo
     if(A.length>1)h+=`<h5>出ている全部（押すと見る）</h5>`+A.map((a,i)=>`<button type="button" data-i="${i}" class="${a===q?'on':''}">${hpSvg(a)}<span>${TC.kind==='arena'?['●','■','▲'][a.O.side]+' ':''}${esc(a.n)}</span>${a.dead?`<em>${a.O.car||a.self?'大破':'倒れた'}</em>`:''}</button>`).join('');return h;};
   let last=[];
   // 小窓の置き場所：「耐久」の下・右・左のうち、ほかのボタンや操作に重ならずに、いちばん縦に長く取れる所
-  const OB=['tsHeal','trEnd','trFix','trAuto','trMap','dpad','spdL','gaugeHit','minimap','bCamV','bSky','diWeap','tcPanel','cbPanel','arN','arPs','arSp','arLk'],PW=268;
+  const OB=['tsHeal','trEnd','trFix','trAuto','trMap','dpad','spdL','gaugeHit','minimap','bCamV','bSky','diWeap','tcPanel','cbPanel','rcN','rcLk','arN','arPs','arSp','arLk'],PW=268;
   function place(){const r=B.getBoundingClientRect(),R=[r];for(const i of OB){const e=document.getElementById(i),q=e&&e.getClientRects().length&&e.getBoundingClientRect();if(q&&q.width>2&&getComputedStyle(e).visibility!=='hidden')R.push(q);}
     let b=null;for(const[x,y]of[[r.left,r.bottom+8],[r.right-PW,r.bottom+8],[r.right+8,12],[r.left-PW-8,12],[(innerWidth-PW)/2,12],[8,12],[innerWidth-PW-8,12]]){if(x<6||x+PW>innerWidth-6)continue;const S=R.filter(q=>q.left<x+PW+6&&q.right>x-6).sort((a,c)=>a.top-c.top);let t=y;for(let i=0;i<=S.length;i++){const e=S[i]?S[i].top-8:innerHeight-12,h=e-t;if(h>60&&(!b||h>b[2]&&b[2]<420))b=[x,t,h];if(S[i])t=Math.max(t,S[i].bottom+8);}}
     if(!b)b=[clamp(r.left,8,innerWidth-PW-8),r.bottom+8,150];P.style.left=b[0]+'px';P.style.top=b[1]+'px';P.style.maxHeight=b[2]+'px';}
   function draw(){const C=document.body.classList,show=C.contains('trr')||C.contains('trd')||C.contains('arf'),A=show&&HPT.on?hpAll():[];B.classList.toggle('on',HPT.on);B.setAttribute('aria-expanded',HPT.on);P.classList.toggle('on',A.length>0);last=A;
     if(C.contains('trd')){/* 大空洞では、上の左右の小窓の下に置く */const t=document.getElementById('tcPanel'),r=t&&t.getBoundingClientRect();if(r){const po=innerHeight>innerWidth||innerHeight<500;B.style.cssText=`top:${Math.round(r.bottom+8)}px;left:${po?Math.round(r.left):innerWidth-108}px`;H.style.cssText=`top:${Math.round(r.bottom+8)}px;bottom:auto;height:46px;left:${po?Math.round(r.left)+104:innerWidth-236}px`;}}else if(B.style.cssText)B.style.cssText=H.style.cssText='';
     if(!A.length)return;place();
-    const see=A.find(a=>a.O===(TC.kind==='arena'?AR.see:HPT.pick))||A[0],h=body(A,see);if(h!==HPT.h){const y=P.scrollTop;HPT.h=h;P.innerHTML=h;P.scrollTop=y;}}
-  P.addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(!b)return;const q=last[+b.dataset.i];if(!q)return;if(TC.kind==='arena')arLook(q.O);else HPT.pick=q.O;P.scrollTop=0;draw();});
+    const see=A.find(a=>a.O===(TC.kind==='arena'?AR.see:RCE.on?RCE.see:HPT.pick))||A[0],h=body(A,see);if(h!==HPT.h){const y=P.scrollTop;HPT.h=h;P.innerHTML=h;P.scrollTop=y;}}
+  P.addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(!b)return;const q=last[+b.dataset.i];if(!q)return;if(TC.kind==='arena')arLook(q.O);else if(RCE.on)rcLook(q.self?RCE.me:q.O);else HPT.pick=q.O;P.scrollTop=0;draw();});
   setInterval(()=>{if(!document.hidden&&(TC.on||P.classList.contains('on')))draw();},250);});

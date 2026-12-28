@@ -150,7 +150,7 @@ function arUnit(R,side){const st=new Map(),C=R.comps.map(c=>{const q=Object.assi
   if(R.cr){U.cr=Object.assign({},R.cr);U.mel=[];crStart(U);return U;}
   U.mel=C.filter(c=>c.kind==='claw'&&c.ml).map(c=>Object.assign({c,cd:Math.random(),hit:0},c.ml));return U;}
 // 組み立ての中で、近接の腕の届く長さと、打つ姿（引く・打つ）の形も取っておく（cbBuildOpp から呼ばれる）
-function arBuilt(R,rec){const A=armCfg().P,ps=[];A.forEach((p,n)=>{const K=MLK[p.k],c=R.comps.find(c=>c.kind==='claw'&&c.arm===n);if(!K||!c)return;const q=armPose(p);if(!q)return;const M=armMeshes(p),h=mlHit(p),o={n,p,q,M};o.r=Math.min(24,p.o+.42*M.f+M.nl+M.len[0]+M.len[1]+Math.min(M.tip||9,M.f*3));c.ml={k:p.k,d:h.d,p:h.p,t:K.cd,r:o.r*.85};
+function arBuilt(R,rec){if(typeof rcCapture==='function')R.rv=rcCapture();/* 走行試験の競争で使う、走りの表（js/race.js） */const A=armCfg().P,ps=[];A.forEach((p,n)=>{const K=MLK[p.k],c=R.comps.find(c=>c.kind==='claw'&&c.arm===n);if(!K||!c)return;const q=armPose(p);if(!q)return;const M=armMeshes(p),h=mlHit(p),o={n,p,q,M};o.r=Math.min(24,p.o+.42*M.f+M.nl+M.len[0]+M.len[1]+Math.min(M.tip||9,M.f*3));c.ml={k:p.k,d:h.d,p:h.p,t:K.cd,r:o.r*.85};
     const s=mlSolveN(o,[c.pos[0]+FRONT*o.r*.78,Math.max(1,c.pos[1]*.7),c.pos[2]*.8]).P,r={};for(const k of MLQ)r[k]=p[k]+clamp((p[k]-s[k])*.45,-35,35);ps.push({n,wd:Object.assign({},p,r,{jw:34}),ht:Object.assign({},p,s,{jw:4})});});
   if(!ps.length)return;const _d=drawArms;try{R.strike=['wd','ht'].map(k=>{drawArms=function(VM){const y=mlY();armCfg().P.forEach((p,n)=>{const q=armPose(p);if(!q)return;const o=ps.find(o=>o.n===n);armDraw(VM,o?o[k]:p,q,armMeshes(p),y,null,o?o[k].jw:undefined,0);});};return rec();});}finally{drawArms=_d;}}
 // 出す場所：勢力1は西、勢力2は東の半分に、列を作って並べる。野生は真ん中
