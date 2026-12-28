@@ -8,8 +8,8 @@
    ・弾は、荒野の基地の武器の台と同じやり方（js/base-wall.js の fwWith）で、車両の撃つ仕組みを使う
    ・護送は1台・1つの行き先まで。JOBST.esc＝{to 行き先, pay 払ったお金} に入り、保存される */
 const GWT={L:null,S:[],E:null,T:[],tr:null,near:1700,see:150,hold:75,lod:60,t:0};
-const GWG=[/* 武器：[名札, 撃つ物（vehicle-late.js の WSTAT）, 付け根の横, 銃口までの長さ, 上下] */['R','w_twin',2.1,3.9,6.65+GDJ.up],['L','gatling',-2.1,2.8,6.6+GDJ.up]];
-const gwMk=(P,d,dir,v,k)=>({P,D:gwLen(P),d,dir,v0:v,k,x:0,y:0,z:0,h:0,ph:Math.random(),amp:0,ty:0,el:0,rc:0,v:0,st:GDJ.st,fy:[0,0],md:'walk',t:20+Math.random()*30,cd:[0,0]});
+const GWG=[/* 武器：[名札, 撃つ物（vehicle-late.js の WSTAT）, 付け根, 銃口までの長さ] */['R','w_twin',GWJ.gR,3.8],['L','gatling',GWJ.gL,2.63]];
+const gwMk=(P,d,dir,v,k)=>({P,D:gwLen(P),d,dir,v0:v,k,x:0,y:0,z:0,h:0,ph:Math.random(),amp:0,ty:0,el:0,rc:0,v:0,st:GWJ.st,fy:[0,0],md:'walk',t:20+Math.random()*30,cd:[0,0]});
 function gwLen(P){const D=[0];for(let i=1;i<P.length;i++)D.push(D[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]));return D;}
 const gwOn=(G,d)=>{const D=G.D,P=G.P;let i=1;while(i<D.length-1&&D[i]<d)i++;const l=D[i]-D[i-1]||1,u=clamp((d-D[i-1])/l,0,1);return[P[i-1][0]+(P[i][0]-P[i-1][0])*u,P[i-1][1]+(P[i][1]-P[i-1][1])*u];};
 // 見回りの道：溝の外を一周・引き込みの道・街道のわき。立ち番は切り通しの両わき
@@ -27,11 +27,11 @@ function gwInit(){const H=BBL.c;if(!H)return GWT.L=[];const L=[],loop=[];for(let
 const gwFoe=(G,esc)=>{let b=null,m=GWT.see;for(const O of HU.L){if(O.dead||O.gone||O.dg>.3||O.K.gi||!O.K.atk||O.mz&&!esc)continue;if(esc&&O.md!=='hunt')continue;/* 護送は、襲ってくる物だけを撃つ */if(babIn(O.x,O.z,-20))continue;const d=Math.hypot(O.x-G.x,O.z-G.z)-O.hl;if(d<m){m=d;b=O;}}return b;};
 const GWVH={weaps:[],comps:[],front:1,hl:1,hw:1,wt:40,zones:{}},GWW={};
 // 地面に隠れず見えているか（見えないと、弾が手前の土に当たる）
-function gwClear(G,O){const y0=G.y+6.6+GDJ.up,y1=O.y+(O.H+O.cl)/2;for(let i=1;i<10;i++){const u=i/10;if(groundH(G.x+(O.x-G.x)*u,G.z+(O.z-G.z)*u)>y0+(y1-y0)*u-.1)return false;}return true;}
+function gwClear(G,O){const y0=G.y+GWJ.eye,y1=O.y+(O.H+O.cl)/2;for(let i=1;i<10;i++){const u=i/10;if(groundH(G.x+(O.x-G.x)*u,G.z+(O.z-G.z)*u)>y0+(y1-y0)*u-.1)return false;}return true;}
 function gwFire(G,O,dt){const TS={x:O.x,y:O.y,z:O.z,h:O.h},S={x:G.x,y:G.y,z:G.z,h:G.h},c=cbToW(TS,[0,(O.H+O.cl)/2,0]),dx=c[0]-G.x,dz=c[2]-G.z,dist=Math.hypot(dx,dz)||1,al=cbWrap(G.h-Math.atan2(dz,dx))/* 車体から見た左への角（銃の向きと同じ数え方） */;
-  G.ty+=clamp(cbWrap(-al-G.ty),-1.5*dt,1.5*dt);const el=clamp(Math.atan2(c[1]-G.y-6.6-GDJ.up,dist),-.7,.5);G.el+=clamp(el-G.el,-1.2*dt,1.2*dt);if(Math.abs(cbWrap(-al-G.ty))>.1||Math.abs(el-G.el)>.1||!(G.see=gwClear(G,O)))return;
-  GWG.forEach(([k,t,z,l,y],i)=>{const W0=WSTAT[t];if(dist>Math.min(W0.r,220)||(G.cd[i]-=dt)>0)return;const w=GWW[k]||(GWW[k]={key:'bw'+k,name:'警備の二脚車両の武器',st:W0,sk:1,base:[1,0,0],rotId:null,reach:l,arc:Math.PI,pos:[0,y,0],fw:1}),W_=cbW(w);G.cd[i]=1/W_.f*(.85+.3*Math.random());
-    const a=-G.ty,p=rotVec([.15,0,z],a);w.pos=[p[0],y+Math.sin(G.el)*l,p[2]];if(i===0)G.rc=1;
+  G.ty+=clamp(clamp(cbWrap(-al),-GWJ.arc,GWJ.arc)-G.ty,-1.5*dt,1.5*dt);/* 武器は左右に少ししか振れないので、残りは体ごと向く */const el=clamp(Math.atan2(c[1]-G.y-GWJ.eye,dist),-.7,.5);G.el+=clamp(el-G.el,-1.2*dt,1.2*dt);if(Math.abs(cbWrap(-al-G.ty))>.1||Math.abs(el-G.el)>.1||!(G.see=gwClear(G,O)))return;
+  GWG.forEach(([k,t,g,l],i)=>{const W0=WSTAT[t];if(dist>Math.min(W0.r,220)||(G.cd[i]-=dt)>0)return;const w=GWW[k]||(GWW[k]={key:'bw'+k,name:'警備の二脚車両の武器',st:W0,sk:1,base:[1,0,0],rotId:null,reach:l,arc:Math.PI,pos:g.slice(),fw:1}),W_=cbW(w);G.cd[i]=1/W_.f*(.85+.3*Math.random());
+    const a=-G.ty;w.pos=[g[0],g[1]+Math.sin(G.el)*l,g[2]];if(i===0)G.rc=1;
     fwWith(O,()=>{const q=CB.shots;CB.shots=[];try{cbFireShot(w,W_,GWVH,S,a,O,TS,true,0,dist,false);GWT.S.push(...CB.shots);}finally{CB.shots=q;}});O.nr=1;/* 車両の攻撃ではないので、怒りの相手にしない */if(GWT.S.length>160)GWT.S.splice(0,GWT.S.length-160);});}
 function gwShots(dt){if(GWT.S.length)GWT.S=GWT.S.filter(s=>{let r=false;if(HU.L.includes(s.to)&&!s.to.dead)fwWith(s.to,()=>{r=cbShotStep(s,dt);s.to.nr=1;});return r;});}
 /* ---- 動く ---- G を、向き th・速さ tv へ */
@@ -40,15 +40,15 @@ function gwMove(G,th,tv,dt,turn){const dh=clamp(cbWrap(th-G.h),-turn*dt,turn*dt)
   const q=cbToL(cbMeS(),[G.x,0,G.z]),[hw,hl]=(()=>{const h=vehHalf();return[Math.min(...h),Math.max(...h)];})(),ex=Math.max(0,Math.abs(q[0])-L/2-.4),ez=Math.max(0,Math.abs(q[2])-W/2-.4),e=Math.hypot(ex,ez);if(e<2.4&&Math.abs(VEH.y-G.y)<9){const s=(q[2]<0?-1:1)*(2.4-e)*Math.min(1,dt*6)*2,r=cbDirW(cbMeS(),[0,0,s]);G.x+=r[0];G.z+=r[2];}
   G.st=clamp(1.05+G.v*.17,1.1,2.5);const cyc=2*G.st/.58,o=G.ph;G.amp+=clamp((G.v>.15||Math.abs(dh)>.002?1:0)-G.amp,-1.6*dt,1.6*dt);G.ph=(G.ph+(G.v+Math.abs(dh)/Math.max(dt,.001)*1.6)/cyc*dt)%1;
   // 足音と砂ぼこり：足が着いたとき
-  const lit=u=>(G.ph+u)%1<(o+u)%1;for(const[u,s]of[[0,1],[.5,-1]])if(G.amp>.6&&lit(u)){const x=G.x+Math.cos(G.h)*G.st-Math.sin(G.h)*s*1.3,z=G.z+Math.sin(G.h)*G.st+Math.cos(G.h)*s*1.3,d=Math.hypot(x-VEH.x,z-VEH.z);if(d<120)for(let i=0;i<3;i++)CB.fx.push({x:x+cbRnd(-.8,.8),y:groundH(x,z)+.2,z:z+cbRnd(-.8,.8),r:.45,gr:1.3,col:[.76,.64,.48],a:.32,life:.9,max:.9,vy:.35});if(d<60)bjSound(.55*(1-d/60));}
+  const lit=u=>(G.ph+u)%1<(o+u)%1;for(const[u,s]of[[0,1],[.5,-1]])if(G.amp>.6&&lit(u)){const x=G.x+Math.cos(G.h)*G.st-Math.sin(G.h)*s*GWJ.hip[2],z=G.z+Math.sin(G.h)*G.st+Math.cos(G.h)*s*GWJ.hip[2],d=Math.hypot(x-VEH.x,z-VEH.z);if(d<120)for(let i=0;i<3;i++)CB.fx.push({x:x+cbRnd(-.8,.8),y:groundH(x,z)+.2,z:z+cbRnd(-.8,.8),r:.45,gr:1.3,col:[.76,.64,.48],a:.32,life:.9,max:.9,vy:.35});if(d<60)bjSound(.55*(1-d/60));}
   // 高さは、両足の地面。体は低い方の足に合わせ、もう片方は曲げる
-  const g=s=>{const[a]=gdLeg(G,s);return groundH(G.x+Math.cos(G.h)*a-Math.sin(G.h)*s*1.3,G.z+Math.sin(G.h)*a+Math.cos(G.h)*s*1.3);},a=g(1),b=g(-1),m=Math.min(a,b)+Math.min(.5,Math.abs(a-b)*.35);G.y+=(m-G.y)*Math.min(1,dt*9);for(const[i,v]of[[0,a],[1,b]])G.fy[i]+=(clamp(v-G.y,-.7,1.2)-G.fy[i])*Math.min(1,dt*14);
+  const g=s=>{const[a]=gdLeg(G,s);return groundH(G.x+Math.cos(G.h)*a-Math.sin(G.h)*s*GWJ.hip[2],G.z+Math.sin(G.h)*a+Math.cos(G.h)*s*GWJ.hip[2]);},a=g(1),b=g(-1),m=Math.min(a,b)+Math.min(.5,Math.abs(a-b)*.35);G.y+=(m-G.y)*Math.min(1,dt*9);for(const[i,v]of[[0,a],[1,b]])G.fy[i]+=(clamp(v-G.y,-.7,1.2)-G.fy[i])*Math.min(1,dt*14);
   G.lean=clamp(-G.v*.006,-.1,0);G.rc=Math.max(0,G.rc-dt*7);}
 function gwWalk(G,dt){const F=gwFoe(G,false),end=G.D[G.D.length-1],p=gwOn(G,G.d);
   if(F){const d=Math.hypot(F.x-G.x,F.z-G.z),th=Math.atan2(F.z-G.z,F.x-G.x),far=Math.hypot(p[0]-G.x,p[1]-G.z)>45;gwMove(G,th,G.v0&&d>(G.see===false?18:GWT.hold)&&!far?G.v0*1.8:0,dt,1);gwFire(G,F,dt);G.md='look';G.t=5;return;}
   G.t-=dt;
-  if(G.k==='post'){const e=Math.hypot(p[0]-G.x,p[1]-G.z),back=e>1.5;gwMove(G,back?Math.atan2(p[1]-G.z,p[0]-G.x):G.h0,back?1.6:0,dt,.8);G.ty+=(Math.sin(ANIMT*.16+p[0])*.7-G.ty)*Math.min(1,dt*.8);G.el+=(0-G.el)*Math.min(1,dt);return;}
-  if(G.md==='look'){gwMove(G,G.h,0,dt,.8);const u=clamp(G.t/7,0,1);G.ty+=(Math.sin((1-u)*6.283)*.9-G.ty)*Math.min(1,dt*1.6);G.el+=(0-G.el)*Math.min(1,dt);if(G.t<=0){G.md='walk';G.t=30+Math.random()*40;}return;}
+  if(G.k==='post'){const e=Math.hypot(p[0]-G.x,p[1]-G.z),back=e>1.5;gwMove(G,back?Math.atan2(p[1]-G.z,p[0]-G.x):G.h0,back?1.6:0,dt,.8);G.ty+=(Math.sin(ANIMT*.16+p[0])*.42-G.ty)*Math.min(1,dt*.8);G.el+=(0-G.el)*Math.min(1,dt);return;}
+  if(G.md==='look'){const u=clamp(G.t/7,0,1);if(G.lh==null)G.lh=G.h;gwMove(G,G.lh-Math.sin((1-u)*6.283)*.5/* 足踏みして、体ごと見回す */,0,dt,.45);G.ty+=(Math.sin((1-u)*6.283)*GWJ.arc-G.ty)*Math.min(1,dt*1.6);G.el+=(0-G.el)*Math.min(1,dt);if(G.t<=0){G.md='walk';G.lh=null;G.t=30+Math.random()*40;}return;}
   if(G.t<=0){G.md='look';G.t=7;}
   // 道の少し先を目あてに歩く
   const loop=G.k==='loop',e=Math.hypot(p[0]-G.x,p[1]-G.z);if(e<9)G.d+=G.dir*G.v0*dt*(e<6?1.15:.6);if(loop)G.d=(G.d+end)%end;else if(G.d<=0||G.d>=end){G.d=clamp(G.d,0,end);G.dir*=-1;}
@@ -73,7 +73,7 @@ function gwEsc(dt){if(!JOBST.esc){GWT.E=null;return;}const T=GWT.T,t=T[T.length-
   // 車両の通った跡をたどる。広い所では、そのままだと後ろに付く
   while(T.length>1&&Math.hypot(T[0][0]-G.x,T[0][1]-G.z)<5)T.shift();let i=0,m=1e9;for(let k=0;k<T.length;k++){const e=Math.hypot(T[k][0]-G.x,T[k][1]-G.z);if(e<m){m=e;i=k;}}if(m<9&&i>0)T.splice(0,i);
   const q=T[Math.min(1,T.length-1)]||[VEH.x,VEH.z],tv=dv>gap?Math.min(Math.max(26,sp+6),sp+(dv-gap)*.6+.6):0;gwMove(G,tv>.2?Math.atan2(q[1]-G.z,q[0]-G.x):G.h,tv,dt,2);
-  if(F)gwFire(G,F,dt);else{G.ty+=(Math.sin(ANIMT*.3)*(sp<1?.6:.2)-G.ty)*Math.min(1,dt);G.el+=(0-G.el)*Math.min(1,dt);}}
+  if(F)gwFire(G,F,dt);else{G.ty+=(Math.sin(ANIMT*.3)*(sp<1?.42:.2)-G.ty)*Math.min(1,dt);G.el+=(0-G.el)*Math.min(1,dt);}}
 /* ---- 1コマ ---- */
 const gwLive=()=>DRIVE.on&&!TC.on&&!CITYUI.open;
 function gwTick(dt){if(!BBL.c||!gwLive())return;dt=Math.min(.05,dt);const c=BBL.c,near=Math.hypot(VEH.x-c.x,VEH.z-c.z)<GWT.near;if(near){for(const G of GWT.L||gwInit())if(Math.hypot(G.x-VEH.x,G.z-VEH.z)<900)gwWalk(G,dt);else if(G.k!=='post'){/* 遠い物は、道の上を進めるだけ */const e=G.D[G.D.length-1];G.d+=G.dir*G.v0*dt;if(G.k==='loop')G.d=(G.d+e)%e;else if(G.d<=0||G.d>=e){G.d=clamp(G.d,0,e);G.dir*=-1;}const p=gwOn(G,G.d);G.x=p[0];G.z=p[1];G.y=groundH(...p);}}
