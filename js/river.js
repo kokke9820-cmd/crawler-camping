@@ -204,6 +204,6 @@ function rvDraw(WM){if(TC.on||!rvInit())return;/* 試験場では、荒野の川
       if(m.d&&d<420*LQ)drawMesh(m.d,WM);}}
   NW.sort((a,b)=>a[0]-b[0]);for(const[d,b,k,id]of NW){if(bud<=0&&d>900)break;bud--;const q=rvWaterMesh(b,k),m={w:q?fillMesh(mkMesh(),[q],{}):null};RVST.M.set(id,m);if(m.w)WL.push(m.w);}
   for(const P of RVST.B)for(const f of P.F){const d=Math.hypot(f.x-VEH.x,f.zz-VEH.z);if(d>(f.H>16?3400:2300)*LQ){if(f.m&&d>4000){freeMesh(f.m);f.m=null;}continue;}if(!f.m){if(!job&&d>500)continue;job=0;f.m=fillMesh(mkMesh(),rvFallMesh(f),{});}drawMesh(f.m,WM);}
-  rvWaterDraw(WL,WM);
+  kflDraw(WM,WL);rvWaterDraw(WL,WM);
   for(const o of RVST.BR){const d=Math.hypot(o.x-VEH.x,o.z-VEH.z);const fr=o.hi&&d>o.L/2+(o.fr?260:340)?1:0;/* 谷の高い橋は、離れたら軽い形（js/valley.js） */if(d>4200||o.m&&o.hi&&o.fr!==fr&&bud>0){if(o.m){freeMesh(o.m);o.m=null;}if(d>4200)continue;}if(d<4000){if(!o.m){if(bud<=0)continue;bud=0;o.fr=fr;o.m=fillMesh(mkMesh(),rvBridgeMesh(o,fr),{});LAND.dirty=1;}drawMesh(o.m,WM);}}}
 function rvCast(dr,R){if(RVST.B)for(const P of RVST.B)for(const f of P.F)if(f.m&&Math.hypot(f.x-VEH.x,f.zz-VEH.z)<R+40)dr(f.m);for(const o of RVST.BR)if(o.m&&Math.hypot(o.x-VEH.x,o.z-VEH.z)<R+o.L)dr(o.m);}

@@ -56,3 +56,5 @@ wdSpray=dt=>{const d=wdAt(VEH.x,VEH.z);if(d<=.05)return false;const y=groundH(VE
   for(const s of[-1,1]){if(R()<n)dust.push({x:FRONT*(L/2-.2-R()*1.6),y,z:s*(W/2+R()*.7),r:.05+R()*.13,a:.55,life:.55+R()*.3,wet:y,vy:1+R()*(1.2+v*.12)});if(R()<n*.7)dust.push({x:-FRONT*(L/2+R()*1.2),y,z:s*R()*W*.55,r:.07+R()*.16,a:.3,life:.7+R()*.5,wet:y,vy:.4+R()*1.2});}return true;};
 // 脚の横歩きも、水の中では同じだけ遅くする
 {const _l=lwStrafe;lwStrafe=function(dt,q){return _l(dt,q*wdMul());};}
+// 大きな滝の水煙（js/kel-fall.js）
+{const h=huDraw;huDraw=function(sky){h(sky);if(!TC.on)kflMist(sky,worldMatrix());};}
