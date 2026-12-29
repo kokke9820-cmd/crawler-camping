@@ -29,7 +29,7 @@ function lpStore(p,k,v){v=v||{};const {Q,s}=lpWorld(p,k),one=lpSame(Q),Qi=lpInv(
 {const _p=selgP;selgP=function(){const S=_p.apply(this,arguments),k=lpPt();if(!S||!k)return S;for(const n of[S.k,S.m])if(n>=0){const p=S.P[n];if(p._pt)continue;p._fx=p.fx;p._pt=k;const v=lpView(p,k);if(v)p.fx=v;else delete p.fx;p._v=v?JSON.stringify(v):'';}return S;};}
 {const _s=selgSave;selgSave=function(kind,P){for(const p of P)if(p._pt){const v=p.fx,k=p._pt;if((v?JSON.stringify(v):'')!==p._v)lpStore(p,k,v);if(p._fx)p.fx=p._fx;else delete p.fx;delete p._fx;delete p._pt;delete p._v;}return _s.apply(this,arguments);};}
 // 1マスの幅で動かすとき・中央へのそろえ
-{const _m=selgMove;selgMove=function(di,dj){if(!lpPt())return _m.apply(this,arguments);selgSet((p,mir)=>{const T=JSON.parse(JSON.stringify(p.fx||{})),o=(T.o||[0,0,0]).slice();o[0]=r3(clamp(o[0]+di,-12,12));o[2]=r3(clamp(o[2]+(mir?-dj:dj),-12,12));T.o=o;const c=fpClean(T);if(c)p.fx=c;else delete p.fx;},'');};}
+{const _m=selgMove;selgMove=function(di,dj){if(!lpPt())return _m.apply(this,arguments);selgSet((p,mir)=>{const T=JSON.parse(JSON.stringify(p.fx||{})),o=(T.o||[0,0,0]).slice();o[0]=r3(clamp(o[0]+di,-200,200));o[2]=r3(clamp(o[2]+(mir?-dj:dj),-200,200));T.o=o;const c=fpClean(T);if(c)p.fx=c;else delete p.fx;},'');};}
 {const _c=cenGear;cenGear=function(){if(lpPt()){toast('脚の部分は、車体の中央にはそろえられません。脚全体を選ぶと、そろえられます');return;}return _c.apply(this,arguments);};}
 // 撤去：装甲はその節だけ外す。ほかの部分は、ないと歩けないので外さない
 {const _r=rmInfo;rmInfo=function(){const k=lpPt();if(!k||!selgOn())return _r.apply(this,arguments);const n='脚の'+lpName(k);if(!k.startsWith('la'))return{n,one:()=>{},both:null};const S=selgP();if(!S)return null;const f=A=>()=>{const T=selgP();for(const q of A)if(q>=0)laPut(T.P[q],+k[2],'none');selgSave('leg',T.P);};return{n,one:f([S.k]),both:S.m>=0?f([S.k,S.m]):null};};}
@@ -89,7 +89,7 @@ afterLoad(()=>{
       // 選んである部分をつかんで引くと、その部分だけが水平に動く
       if(g0.pt&&g0.pt===pt&&editable()){const S=selgP(),o=n=>n>=0?((S.P[n].fx||{}).o||[0,0,0]).slice():null;ggrab.lpd={h:h.P[1],s:flat(x,y,h.P[1]),a:o(S.k),b:o(S.m)};}return r;};}
   {const _m=gearGrabMove;gearGrabMove=function(x,y){const g=ggrab,d=g&&g.lpd;if(!d)return _m.apply(this,arguments);const q=d.s&&flat(x,y,d.h);if(!q)return;const st=SNSTEP(),G=v=>Math.round(v/st)*st,X=G(q[0]-d.s[0]),Z=G(q[1]-d.s[1]);if(d.X===X&&d.Z===Z||d.X==null&&!X&&!Z)return;d.X=X;d.Z=Z;g.moved=true;const S=selgP();if(!S)return;
-      const put=(p,o,m)=>{const T=JSON.parse(JSON.stringify(p.fx||{}));T.o=[r3(clamp(o[0]+X,-12,12)),o[1],r3(clamp(o[2]+(m?-Z:Z),-12,12))];const c=fpClean(T);if(c)p.fx=c;else delete p.fx;};put(S.P[S.k],d.a,0);if(S.m>=0)put(S.P[S.m],d.b,1);selgSave('leg',S.P);};}
+      const put=(p,o,m)=>{const T=JSON.parse(JSON.stringify(p.fx||{}));T.o=[r3(clamp(o[0]+X,-200,200)),o[1],r3(clamp(o[2]+(m?-Z:Z),-200,200))];const c=fpClean(T);if(c)p.fx=c;else delete p.fx;};put(S.P[S.k],d.a,0);if(S.m>=0)put(S.P[S.m],d.b,1);selgSave('leg',S.P);};}
   {const _e=gearGrabEnd;gearGrabEnd=function(){const g=ggrab,c=g&&g.lp;if(g&&g.lpd&&g.moved){ggrab=null;history.push(g.snap);if(history.length>60)history.shift();redoStack=[];changed(true);selWinRender();return true;}
       const r=_e.apply(this,arguments);if(c&&!r&&SELG&&SELG.kind==='leg')lpPick(c.pt===c.was?'':c.pt);else if(g&&g.kind==='leg'&&!r&&!lpTold){lpTold=1;toast('同じ脚をもう一度押すと、押した所の部分だけを選べます');}return r;};}
   // 小窓：「脚の部分」の一覧と、部分を選んでいるときの行
