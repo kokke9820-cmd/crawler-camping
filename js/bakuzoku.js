@@ -12,11 +12,11 @@ const BKZ={
     CFG['endT']={R:{off:1}};const B=[],K=CNC.K,o=Math.max(...TK.rows.map(r=>Math.abs(r.zc)+r.tw/2),2);for(const s of[1,-1]){for(let i=0;i<7;i++)twAt(B,'cn_rib',W/2,s,{d:[.02+i*1.42,0,0]});for(let i=0;i<6;i++)twAt(B,'cn_skt',W/2,s,{d:[.2+i*1.6,-.12,o-2.05]});twAt(B,'vl_exh',W/2,s,{d:[.6,-.1,.2]},K);}
     for(const i of[0,1,2,3,9,10,11])twAt(B,'cn_vrt',W/2,1,{d:[.3+i*.78,-.02,0]});twAt(B,'cn_tail',W/2,1,{d:[0,-.05,0]},K);
     CFG.bk=B;for(const s of[1,-1])BKZ.side('bg_m_pl_black',-3.1,-.55,s,.86,.86,.08,'#b9ae96',o-1.62);BKZ.top('bg_m_fl_black',-4.1,2.45,1.25,1.8,.2,3.2);BKZ.ram('beak',1.35,-.72,.5);},
-  // 土蜘蛛漠族：丸い鋳物の横腹を並べた、8本脚の機械のカニ。腹の下に機械の帯、前に大ばさみ、背に機関銃座（作り直し。作者の指示 2026-12-29）
+  // 土蜘蛛漠族：丸い鋳物の横腹を並べた、8本脚の機械のカニ。腹の下に機械の帯、前半分は大きくふくらむ、背に機関銃座（作り直し。作者の指示 2026-12-29）
   spider(){const c={c:[CNC.S,'#80483c',TGI.c],p:'solid'};svArt({L:9,W:4,col:CNC.S,rm:[[0,0,8,3,2]],nn:1,it:[['bridge4',7,0,1,{cf:'a_kani'}],['bed',0,0,0],['crates',2,0,0],['crates',4,3,0]]});
-    CFG['endT']={N:{off:1},R:{off:1}};CFG.nose='none';const B=[],h=roomH(0,5,0);for(const s of[1,-1]){for(let i=0;i<4;i++)twAt(B,'cn_flk',W/2,s,{d:[-.2+i*2.3,0,0]});twAt(B,'cn_end',W/2,s,{d:[8.95,0,0]});twAt(B,'cn_end',W/2,s,{ex:-1,d:[-.15,0,0]});for(let i=0;i<4;i++)twAt(B,'vl_mech',W/2,s,{d:[-.2+i*2.35,0,0]});twAt(B,'vl_exh',W/2,s,{d:[.2,.05,.1]});}
-    for(let i=0;i<4;i++)twAt(B,'cn_roof',W/2,1,{d:[-.2+i*2.3,.02,0]});twAt(B,'cn_tail',W/2,1,{d:[-.85,0,0]});twAt(B,'vl_jaw',W/2,1,{d:[2.0,-.1,0]},CNC.S);for(const s of[1,-1])twAt(B,'vl_rail',W/2,s,{d:[3.4,.12,1.3]});twWa(['plates','plates','scrap']);
-    CFG.bk=B;BKZ.top('bg_k_mg',1.3,2.92,0,2.1,1.4,1.2,CNC.S);BKZ.top('bg_k_mg',-2.6,2.92,0,2.1,1.4,1.2,CNC.S);BKZ.top('bg_m_fl_spider',-4.2,2.85,1.1,1.8,.2,3.0);for(const s of[1,-1])BKZ.side('bg_m_pl_spider',-1.25,1.45,s,1.2,1.2,.1,null,.76);
+    CFG['endT']={N:{off:1},R:{off:1}};CFG.nose='none';const B=[],h=roomH(0,5,0);for(const s of[1,-1]){for(let i=0;i<4;i++)twAt(B,['cn_flk','cn_flk','cn_fl2','cn_fl3'][i],W/2,s,{d:[-.2+i*2.3,0,0]});twAt(B,'cn_en2',W/2,s,{d:[9,0,0]});twAt(B,'cn_end',W/2,s,{ex:-1,d:[-.15,0,0]});for(let i=0;i<4;i++)twAt(B,'vl_mech',W/2,s,{d:[-.2+i*2.35,0,0]});twAt(B,'vl_exh',W/2,s,{d:[.2,.05,.1]});}
+    for(let i=0;i<4;i++)twAt(B,['cn_roof','cn_roof','cn_ro2','cn_ro3'][i],W/2,1,{d:[-.2+i*2.3,.02,0]});twAt(B,'cn_tail',W/2,1,{d:[-.85,0,0]});twAt(B,'vl_jaw',W/2,1,{d:[2.0,-.1,0]},CNC.S);for(const s of[1,-1])twAt(B,'vl_rail',W/2,s,{d:[3.4,.12,1.3]});twWa(['plates','plates','scrap']);
+    CFG.bk=B;BKZ.top('bg_k_mg',1.3,3.16,0,2.1,1.4,1.2,CNC.S);BKZ.top('bg_k_mg',-2.6,2.92,0,2.1,1.4,1.2,CNC.S);BKZ.top('bg_m_fl_spider',-4.2,2.85,1.1,1.8,.2,3.0);for(const s of[1,-1])BKZ.side('bg_m_pl_spider',-1.25,1.45,s,1.2,1.2,.1,null,.76);
     // 足回りは「高く長い脚」。前の8輪の配置は残さない（床の高さが変わるので、前枠は脚に替えてから付ける）
     CFG.legs={on:true,t:'ua_tsuchi',sz:2,n:8,at:'side',P:[[8,44],[5,25],[3,-25],[0,-44]].flatMap(([i,a])=>[-1,4].map(j=>({i,j,a})))};/* 幅広の盾が、歩いても隣と重ならない間隔と向き */CFG.tires&&(CFG.tires.on=false);buildTrack();FY=isUnder()?effClear()+.9:Math.max(effClear()+.9,TK.top+.12);rebuildOcc();}};
 // 死海漠族：塩の湖を走る白い鋳物の舟。車体は fc_salt・b_salt（js/clan-face.js）
@@ -39,7 +39,7 @@ Object.assign(BKZ,{
   pt:(k,x,y,z,a,b,h,c)=>BKZ.top(k,x-L/2,y,z,a,b,h,c),
   // 土蜘蛛の軽四脚：小さな胴に、甲羅の殻を前後2枚。腹は機械がむき出し
   quad(){svArt({L:4,W:2,col:CNC.S,rm:[[0,0,3,1,1]],nn:1,it:[['bridge2',3,0,1],['bed',0,0,0]]});BKZ.off();const B=[],a=(k,s,q,c)=>twAt(B,k,W/2,s||1,q,c);
-    a('cn_cpf');a('cn_cpb');a('cn_bly');a('cn_hed');a('cn_stk');a('cn_lgn');CFG.bk=B;BKZ.pt('bg_m_fl_spider',.1,2.6,-.95,1.2,.14,2.2);
+    a('cn_cpf');a('cn_cpb');a('cn_bly');a('cn_hed');a('cn_stk',1,{d:[0,.34,0]});a('cn_lgn',1,{d:[0,.12,0]});CFG.bk=B;BKZ.pt('bg_m_fl_spider',.1,2.6,-.95,1.2,.14,2.2);
     CFG.legs={on:true,t:'ua_tsulit',sz:2,at:'side',P:[[0,-1,-38],[0,2,-38],[3,-1,38],[3,2,38]].map(([i,j,a])=>({i,j,a}))};BKZ.end();},
   // 黒の四輪戦車：くさびの低い車体に、骸骨の砲塔。前の2輪を骨の手がつかむ
   four(){svArt({L:8,W:4,col:'#3b3c3e',rm:[[0,0,7,3,2]],nn:1,ti:{t:'military',ac:'#3b3c3e',lift:-1.0,P:[[6,3.1,1.25,-.4],[1,3.1,1.25,-.4]]},it:[['bridge4',7,0,1],['bed',4,0,0],['gunner',3,2,1],['lamp',2,3]].filter(q=>ITEMS[q[0]])});BKZ.off();const B=[],K=CNC.K,a=(k,s,q,c)=>twAt(B,k,W/2,s||1,q,c);
