@@ -554,7 +554,7 @@ Object.assign(PAINT,{trackMerge:{name:'履帯をまとめる',col:'#4a4640',v:1,
    h+=SEP('外形（付ける前）')+Object.entries(CVSH).map(([k,d])=>BB('cvs',k,CVS.cs===k,d[0],d[1])).join('');
    for(const k in CVLIM){const [a,b,st]=CVLIM[k];h+=SV(CVNAME[k],(CVS[k]>0?'＋':'')+(+CVS[k].toFixed(2))+'m')+BB('cvadj',k+':-1',false,'−',st+'m')+BB('cvadj',k+':1',false,'＋',st+'m')+BB('cvadj',k+':0',false,'↺ 最初に','');}
    h+=BB('cvfit',1,false,'形を合わせる','全部のカバーを今の外形・調整に');
-   return h+HP('外形と調整は「形と色」で選んでから装甲を付けます。付けたカバーは「見る」で履帯をタップすると1本ずつ変えられます。「複数で一つ」で囲んだ履帯は、左右それぞれ1つの大きなカバーで覆います');};
+   return h+HP('外形と調整は「細かく」で選んでから装甲を付けます。付けたカバーは「見る」で履帯をタップすると1本ずつ変えられます。「複数で一つ」で囲んだ履帯は、左右それぞれ1つの大きなカバーで覆います');};
  const _bp=buildPalette;buildPalette=function(){_bp();const pal=document.getElementById('pal');if(!pal)return;
    const go=fn=>{if(!editable()){toast('改造は都市の中でだけできます');return;}pushHist();tracksToCustom();if(fn()!==false)changed(true);else history.pop();buildPalette();};
    pal.querySelectorAll('[data-trkall]').forEach(b=>b.onclick=()=>go(()=>{const v=b.dataset.trkall,A=CFG.tracks;if(!A.length){toast('履帯がありません');return false;}
@@ -1058,7 +1058,7 @@ EXTTABS['ボンネット']=()=>{const b=bonOf(),cur=b?b.k:'';
   h+=SEP('ボンネットの長さ')+BONLN.map((n,q)=>`<button class="it${(b?b.l==null?1:b.l:1)===q?' on':''}" data-bonl="${q}">${n}<small>×${BONLM[q]}</small></button>`).join('');
   const sv=b?b.s||1:1;h+=SEP('ボンネットの大きさ')+`<div class="svv" style="display:inline-block;border:1px dashed var(--dim);border-radius:6px;padding:4px 8px;margin:2px 4px;min-width:52px;text-align:center">×${sv.toFixed(2)}</div>`+
     [['-0.25','小さく'],['-0.05','少し小さく'],['0.05','少し大きく'],['0.25','大きく']].map(([d,n])=>`<button class="it" data-bons="${d}">${n}<small>${d>0?'+':''}${d}</small></button>`).join('')+`<button class="it" data-bons="r">↺ 最初に<small>×1</small></button>`;
-  return h+'<div style="padding:4px 10px;color:var(--dim);font-size:12px;max-width:280px">ボンネットは車台の前に突き出すエンジンの箱です。付けるとバンパーはボンネットの先へ移ります。長さと大きさは「形と色」で選びます（見た目だけ）。</div>';};
+  return h+'<div style="padding:4px 10px;color:var(--dim);font-size:12px;max-width:280px">ボンネットは車台の前に突き出すエンジンの箱です。付けるとバンパーはボンネットの先へ移ります。長さと大きさは「細かく」で選びます（見た目だけ）。</div>';};
 {const _bp=buildPalette;buildPalette=function(){_bp.apply(this,arguments);
   const ed=fn=>{if(!editable()){toast('改造は都市の中でだけできます');return;}pushHist();fn();changed(true);buildPalette();};
   document.querySelectorAll('[data-bon]').forEach(e=>e.onclick=ev=>{ev.stopPropagation();const k=e.dataset.bon;ed(()=>{if(!k)delete CFG.bon;else{if(typeof bmKeep==='function')bmKeep();CFG.bon=Object.assign({l:1,s:1},CFG.bon||{},{k});}if(k&&bgOn())bgSwap('N');});toast(k?'ボンネットを「'+BONK[k][0]+'」にしました':'ボンネットを外しました');});
