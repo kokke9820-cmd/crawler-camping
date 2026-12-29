@@ -899,7 +899,7 @@ function hshSky(c,wx,wz,fx,fz,rx,rz,yAt,lt,wk){if(HSH.c){const hc=HSH.c,dd=Math.
       quad(hshW(s0,r0*0.7,r0*0.7),hshW(s1,r1*0.7,r1*0.7),hshW(s1,-r1*0.7,-r1*0.7),hshW(s0,-r0*0.7,-r0*0.7),cc);quad(hshW(s0,r0*0.7,-r0*0.7),hshW(s1,r1*0.7,-r1*0.7),hshW(s1,-r1*0.7,r1*0.7),hshW(s0,-r0*0.7,r0*0.7),cc);}
     const top=[pr(hshW(HSH.L*0.05,hshRad(HSH.L*0.05),0)),pr(hshW(HSH.L*0.85,hshRad(HSH.L*0.85),0))];if(top[0]&&top[1]){c.strokeStyle=col(1.25);c.lineWidth=Math.max(1,focal*RR*0.15/dd);c.beginPath();c.moveTo(top[0][0],top[0][1]);c.lineTo(top[1][0],top[1][1]);c.stroke();}}}}
 // 街の入口（門・穴・道の上など）。街の範囲のどこでもよいかは js/town-area.js の cityAt
-function cityDoor(x,z){if(olmAt(x,z))return OLM.c;if(sarAt(x,z))return SAR.c;if(babAt(x,z))return BBL.c;const h=HSH&&HSH.c;if(typeof DRN!=='undefined'&&DRN.c&&drnAt(x,z))return DRN.c;if(h&&HSH.gates&&(hshIn(x,z,0)||hshGate(x,z)))return h;if(valAtHole(x,z))return VAL.c;if(lumAtGate(x,z))return LUM.c;if(chkAtTun(x,z))return CHL.c;if(klzAt(x,z))return KLZ.c;if(garAt(x,z))return GRN.c;/* 4つの街は、門・穴・地下道の口でだけ入れる（js/city-gates.js。作者の指示 2026-12-23） */return MAP.cities.find(c=>c!==VAL.c&&c!==LUM.c&&c!==CHL.c&&c!==KLZ.c&&c!==GRN.c&&c!==DRN.c&&Math.hypot(x-c.x,z-c.z)<c.r+20)||null;}
+function cityDoor(x,z){if(olmAt(x,z))return OLM.c;if(sarAt(x,z))return SAR.c;if(babAt(x,z))return BBL.c;if(uriAt(x,z))return URG.c;const h=HSH&&HSH.c;if(typeof DRN!=='undefined'&&DRN.c&&drnAt(x,z))return DRN.c;if(h&&HSH.gates&&(hshIn(x,z,0)||hshGate(x,z)))return h;if(valAtHole(x,z))return VAL.c;if(lumAtGate(x,z))return LUM.c;if(chkAtTun(x,z))return CHL.c;if(klzAt(x,z))return KLZ.c;if(garAt(x,z))return GRN.c;/* 4つの街は、門・穴・地下道の口でだけ入れる（js/city-gates.js。作者の指示 2026-12-23） */return MAP.cities.find(c=>c!==VAL.c&&c!==LUM.c&&c!==CHL.c&&c!==KLZ.c&&c!==GRN.c&&c!==DRN.c&&Math.hypot(x-c.x,z-c.z)<c.r+20)||null;}
 // ハルシャの門の前と通路（ここでも街の中でも「入る」が出る。門は開いていて、車両で中へ入れる。作者の指示 2026-12-27。js/harsha-gate.js）
 function hshGate(x,z){const c=HSH.c;const dx=x-c.x,dz=z-c.z,d=Math.hypot(dx,dz),a=Math.atan2(dz,dx),re=HSH.rE?HSH.rE(a):c.r;if(d<re-30||d>re+220)return null;for(const g of HSH.gates)if(Math.cos(a-g)>0&&Math.abs(Math.sin(a-g))*d<70)return g;return null;}
 // 車両が街の中（壁の内側）にいたら、門の前へ出す（前のセーブ・地図で飛んだとき）
@@ -1024,13 +1024,13 @@ function bmDraw(){const cv=document.getElementById('bmCanvas');if(!cv||!BIGMAP.H
     for(const j of JOBST.active){if(j.to){const c=cityByName(j.to);g.strokeStyle='#7aff8a';g.lineWidth=2.5;g.beginPath();g.arc(c.x*k,c.z*k,12,0,7);g.stroke();}}}
   const fs=Math.max(12*(cv.width/(parseFloat(cv.style.width)||cv.width)),Math.round(S/62));g.font=`bold ${fs}px sans-serif`;g.lineJoin='round';
   // 名前は右・左・下・上の順に空いた所へ置く（重なりと、地図の外へのはみ出しを防ぐ）。街は必ず出し、集落は場所がなければ印だけにする
-  const LB=[],f2=Math.max(12*(cv.width/(parseFloat(cv.style.width)||cv.width)),Math.round(fs*0.8)),MK=[...TOWNS().map(p=>[p,fs*0.45,'#f07828']),...HAM.L.filter(p=>p!==OLM.c&&p!==SAR.c&&p!==BBL.c).map(p=>[p,fs*0.3,'#e0c088'])];
+  const LB=[],f2=Math.max(12*(cv.width/(parseFloat(cv.style.width)||cv.width)),Math.round(fs*0.8)),MK=[...TOWNS().map(p=>[p,fs*0.45,'#f07828']),...HAM.L.filter(p=>p!==OLM.c&&p!==SAR.c&&p!==BBL.c&&p!==URG.c&&p.ham!=='mazo').map(p=>[p,fs*0.3,'#e0c088'])];
   for(const[p,r,cl]of MK){const x=p.x*k,z=p.z*k;g.fillStyle=cl;g.strokeStyle='#1e140a';g.lineWidth=2;g.beginPath();g.arc(x,z,r,0,7);g.fill();g.stroke();LB.push([x-r,z-r,x+r,z+r]);}
   const nmPut=(p,ts,f,r,cl,must)=>{g.font=`bold ${f}px sans-serif`;const x=p.x*k,z=p.z*k;let b=null;for(const t of ts){const w=g.measureText(t).width,h=f*0.55;for(const[lx,lz]of[[x+r+3,z],[x-r-3-w,z],[x-w/2,z+r+h+2],[x-w/2,z-r-h-2]]){if(lx<2||lx+w>S-2||lz-h<2||lz+h>S-2)continue;const q=[lx-1,lz-h,lx+w+1,lz+h];if(!LB.some(o=>o[0]<q[2]&&o[2]>q[0]&&o[1]<q[3]&&o[3]>q[1])){b=[t,lx,lz,q];break;}}if(b)break;}
     if(!b){if(!must)return;const t=ts[ts.length-1],w=g.measureText(t).width,lx=clamp(x+r+3,2,S-w-2);b=[t,lx,z,[lx,z-f/2,lx+w,z+f/2]];}
     LB.push(b[3]);g.lineWidth=4;g.strokeStyle='rgba(250,245,235,.95)';g.strokeText(b[0],b[1],b[2]+f*0.35);g.fillStyle=cl;g.fillText(b[0],b[1],b[2]+f*0.35);};
   for(const p of TOWNS())nmPut(p,[`${p.name} ${Math.round(p.h)}m`,p.name],fs,fs*0.45,'#1e140c',1);
-  for(const p of HAM.L)if(p!==OLM.c&&p!==SAR.c&&p!==BBL.c&&p.ham!=='mazo')nmPut(p,[HAMNM[p.ham]||'集落'],f2,fs*0.3,'#3a2a1a',0);
+  for(const p of HAM.L)if(p!==OLM.c&&p!==SAR.c&&p!==BBL.c&&p!==URG.c&&p.ham!=='mazo')nmPut(p,[HAMNM[p.ham]||'集落'],f2,fs*0.3,'#3a2a1a',0);
   const [fx,fz]=fwdW(),x=VEH.x*k,z=VEH.z*k,a=fs*0.9;g.fillStyle='#7aff8a';g.strokeStyle='#0a280e';g.lineWidth=2;g.beginPath();g.moveTo(x+fx*a,z+fz*a);g.lineTo(x-fx*a*0.6-fz*a*0.5,z-fz*a*0.6+fx*a*0.5);g.lineTo(x-fx*a*0.6+fz*a*0.5,z-fz*a*0.6-fx*a*0.5);g.closePath();g.fill();g.stroke();
   if(BIGMAP.pick){const [px,pz]=BIGMAP.pick;g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.arc(px*k,pz*k,8,0,7);g.stroke();}}
 function bmUi(){const ft=BIGMAP.ft,o=BIGMAP.o,b=(k,n)=>`<button data-o="${k}" class="${o[k]?'on':''}">${o[k]?'☑':'☐'} ${n}</button>`;

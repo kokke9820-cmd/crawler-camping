@@ -11,10 +11,13 @@ function hamInit(){HAM.L=[];const r=typeof ROADX!=='undefined'&&ROADX.find(q=>q[
   MAP.draws=(MAP.draws||MAP.cities).concat(HAM.L);for(const H of HAM.L)hamPlan(H);
   const o=HAM.L.find(h=>h.ham==='rings');if(o){OLM.c=o;o.name='ルディナ';o.desc='荒野の穀倉';}
   const f=HAM.L.find(h=>h.ham==='fort');if(f){SAR.c=f;f.name='サッリ';f.desc='地下の水を守る壁の街';}
-  const b=HAM.L.find(h=>h.ham==='babel');if(b){BBL.c=b;b.name='ドゥルガル';b.desc='周辺を警戒し、ギルドの安全を守る街';}}
+  const b=HAM.L.find(h=>h.ham==='babel');if(b){BBL.c=b;b.name='ドゥルガル';b.desc='周辺を警戒し、ギルドの安全を守る街';}
+  const u=HAM.L.find(h=>h.ham==='maze');if(u){URG.c=u;u.name='ウリガリ';u.desc='地下の水で畑を耕す壁の街';}}
 /* 穀倉の町ルディナ（作者の決定 2026-12-26「１と３を採用します」）：形は集落の仕組み（js/ring-*.js）のまま、入る・売り買い・仕事だけを足した町。
    MAP.cities には入れない（地面をならす・道を引く・標識を立てる計算まで変わるため）。売り買いや仕事の相手を選ぶ所は TOWNS() を使う */
-const OLM={c:null},SAR={c:null},BBL={c:null},TOWNS=()=>MAP.cities.concat(OLM.c||[],SAR.c||[],BBL.c||[]);
+const OLM={c:null},SAR={c:null},BBL={c:null},URG={c:null},TOWNS=()=>MAP.cities.concat(OLM.c||[],SAR.c||[],BBL.c||[],URG.c||[]);
+/* 外壁と耕地の街ウリガリ（作者の決定 2026-12-29「農作物が重要産出品で、地下から組み上げる水で暮らします」）：同じ形で足した街。入口は、街の壁の門の前と外の門。外壁の中ならどこでも「入る」が出る（js/town-area.js） */
+const uriAt=(x,z)=>!!URG.c&&[[0,-40],[-3,-880]].some(([p,q])=>{const w=mzoW(p,q);return Math.hypot(x-w[0],z-w[1])<60;});
 /* 壁の街サッリ（作者の決定 2026-12-27）：ルディナと同じ形で足した街。街の中はどこでも（js/town-area.js）、入口は東の門の前 */
 const sarAt=(x,z)=>{const c=SAR.c;return!!c&&Math.hypot(x-c.p[0],z-c.p[1])<60;};
 // 城壁の中と、門の前の橋のたもとで「入る」が出る
