@@ -11,7 +11,7 @@ const cfB={c:'#c9bfa4',hi:'#d7ccaf',lo:'#ada489',dk:'#4a3d2e'};
 const cfMul=(p,q,t)=>[0,1,2].map(i=>p[i]+(q[i]-p[i])*t);
 
 // 車両の外の座標で描いた部品を、正面の置き場所へ移す（塗装・跡の印も写す）
-const cfOut=(K,P)=>{const o=K.T([0,0,0]);gpMap(P,v=>K.T(v),n=>K.T(n).map((v,i)=>v-o[i])).forEach((q,i)=>{for(const k of['kb','nt','wr','iaD','em','win','glass','dirt'])if(P[i][k]!=null)q[k]=P[i][k];K.P.push(q);});};
+let cfOut=(K,P)=>{const o=K.T([0,0,0]);gpMap(P,v=>K.T(v),n=>K.T(n).map((v,i)=>v-o[i])).forEach((q,i)=>{for(const k of['kb','nt','wr','iaD','em','win','glass','dirt'])if(P[i][k]!=null)q[k]=P[i][k];K.P.push(q);});};
 /* ---- 黒漠族：骸骨の正面（2回目。作者の指示 2026-12-29） ---- x＝壁から外へ、y＝床0〜天井2.4、z＝横、w＝幅の半分
    頭は、暗い鉄の鋳物の大きな丸い額と、斜めに落ちる眉・深くくぼんだ目・頬骨・歯の並ぶあごの大きな塊で作る。細かい物は、目の奥・鼻・歯・手に集める。
    骨の手は、武器（骨の手の連装砲）と同じ骨。左右から4本の指が段にそろって、こめかみと頬をつかむ */
