@@ -84,9 +84,9 @@ function wrAt(x,z,h,px,pz){if(valAtHole(px,pz))return['',0];/* 街に入れる�
   // 崖かどうかは、その先の約45mの高さの差で決める（細かい段ごとに名前が変わらないように）
   const ry=()=>{let a=1e9,b=-1e9;for(let q=0;q<=45;q+=9){const g=groundH(x+Math.cos(h)*q,z+Math.sin(h)*q)-g0;a=Math.min(a,g);b=Math.max(b,g);}return bowlCliff(x,z,0)?(-a>b?-1:1):-a>22&&-a>b?-1:b>24?1:0;};
   if(dr<-Math.min(lm.slope+12,42))return[ry()<0||g0-g1>14?'崖（落ちます）':'急な下り坂',0];
-  const h0=VEH.h;VEH.h=h;let b;try{b=mobBlock(x,z,1);}finally{VEH.h=h0;}if(!b||b.k==='over')return null;const c=ry();return c?[c<0?'崖（落ちます）':'崖',0]:b.k==='slope'?['急な坂',0]:['大きな段差',1];}
+  const h0=VEH.h;VEH.h=h;let b;try{b=mobBlock(x,z,FRONT);}finally{VEH.h=h0;}if(!b||b.k==='over')return null;const c=ry();return c?[c<0?'崖（落ちます）':'崖',0]:b.k==='slope'?['急な坂',0]:['大きな段差',1];}
 // 動く向き：1＝前、-1＝後ろ、2＝右へ横歩き、-2＝左へ横歩き
-const wrDir=d=>VEH.h+(d===1?0:d===-1?Math.PI:Math.PI/2*Math.sign(d)*FRONT);
+const wrDir=d=>VEH.h+(d===1||d===-1?d*FRONT>0?0:Math.PI:Math.PI/2*Math.sign(d)*FRONT);
 function wrStart(dir,v){const hd=wrDir(dir),R=clamp(v*Math.max(TN.wrnT,2.4*(timeScale||1)),55,900);return{ph:0,x:VEH.x,z:VEH.z,h:hd,k:Math.abs(dir)<2&&Math.abs(WRN.k)>.0012?WRN.k*dir:0,turn:0,s:0,R,dir,v,x0:VEH.x,z0:VEH.z,on:0,hl:Math.abs(dir)>1?W/2:Math.max(L,W)/2};}
 function wrStep(S){if(S.ph===0){const px=S.x,pz=S.z,q=clamp(7+(S.s-60)/14,7,S.on?9:18);/* 近くは細かく、遠くは粗く（時間を速めても手前の崖をとばさない） */S.x+=Math.cos(S.h)*q;S.z+=Math.sin(S.h)*q;S.s+=q;const rd=wrRoad(S);if(rd){S.on=1;S.k=0;}else if(S.k&&Math.abs(S.turn)<1.5){S.h+=S.k*q;S.turn+=S.k*q;}
     const b=wrAt(S.x,S.z,S.h,px,pz);if(b){const d=Math.max(0,S.s-S.hl);if(!b[0]||b[1]&&d>S.v*2.6+12)return b[0]?(S.s>=S.R?{w:null}:null):{w:null};if(S.on&&d>S.v*3.2+20)return S.s>=S.R?{w:null}:null;S.hit={n:b[0],d,small:b[1]};S.ph=1;S.pi=0;S.ok=[];/* 前にあいていた側から先に調べる */S.A=[.38,-.38,.75,-.75,1.15,-1.15,1.57,-1.57];if(WRN.w&&WRN.w.side)S.A.sort((a,b)=>(a*WRN.w.side<0)-(b*WRN.w.side<0)||Math.abs(a)-Math.abs(b));return null;}return S.s>=S.R?{w:null}:null;}
