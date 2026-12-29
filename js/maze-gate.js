@@ -30,21 +30,20 @@ function* mzGate(H,T){const{f,Q,gh,rr,R,mul}=T,c=MZC.col,G=-Math.PI/2,r=mzRW(G),
 /* 街ぜんたい */
 PIC.maze={mat:MZK,NT:MZNT,r:400,dist:470,far:2800,rE:mzRE,net:()=>mzNet(),
   // 街の中の地面：踏み固めた、壁と同じ土の色（まわりの赤い地面のままだと、道と家が浮いて見えた）。石も置かない
-  fld(H,p,q){const e=mzRE(Math.atan2(q,p))-7-Math.hypot(p,q),n=fbm(p/38,q/38,873,3);return e<-16?null:[lerp3([168,136,98],[194,166,124],clamp(.5+n,0,1)),.86*smooth01((e+16)/14)];},ns:(p,q)=>Math.hypot(p,q)<mzRE(Math.atan2(q,p))+6||Math.abs(p)<9&&q<0&&q>-500,
-  // 奥の側は、壁の上に近い高さの台地が外につづく（絵のとおり、くぼ地の街）
-  g(H,p,q,h){const d=Math.hypot(p,q),a=Math.atan2(q,p),e=d-mzRE(a),k=smooth01((Math.sin(a)+.8)/.35);return h+35*k*smooth01((e+9)/13)*smooth01((190-e)/170);},
+  fld(H,p,q){const e=mzRE(Math.atan2(q,p))-7-Math.hypot(p,q),n=fbm(p/38,q/38,873,3);return e<-16?mzoFld(MZO.H,p,q+430):[lerp3([168,136,98],[194,166,124],clamp(.5+n,0,1)),.86*smooth01((e+16)/14)];},ns:(p,q)=>Math.hypot(p,q)<mzRE(Math.atan2(q,p))+6||mzoNs(p,q+430),pad:1,
   // 近くでは、先に奥行きだけを描く（js/game.js の depthFirst）。塔と塀が何重にも重なり、隠れる所まで塗ると約2割重かった
   plan(H,R){mzPlan(H,R);H.dpf=picW(H,0,0);H.hid=()=>mzHid(H);},wall:['#c9c0b0','#bdb09c','#d3cab8','#c4a888','#b89a7c','#c0b096'],acc:['#c4683c','#b4523c','#5f7a8a','#c39a50','#7d8468','#a86a58'],
   *parts(H,T){yield*mzOuter(H,T);yield*mzInner(H,T);yield*mzTowers(H,T);yield*mzSwapG(mzGate(H,T));yield*mzSwapG(mzSpires(H,T));yield*mzYard(H,T);}};
 // 塔の道具（js/fort-spire.js）は FTC の色を読むので、少しずつ作る間だけ、この街の色に替える
 /* 外から見たとき、城壁に隠れて見えない区画を描かないための見きわめ（2026-12-29。門の前で車両に乗ると、見えない家と塀まで描いて約12%重かった）。
    目が壁の外の低い所にあるときだけ効く。区画の箱の四すみの上の端へ目から線を引き、4本とも壁の一番低いふち（26m）より下を通れば隠れている。門の口から見える所は、必ず描く。 */
-const MZRT=new Float32Array(1440);/* 壁までの長さの表（毎コマ何千回も引くので） */
-function mzHid(H){if(!MZRT[0])for(let i=0;i<1440;i++)MZRT[i]=mzRE((i+.5)/1440*6.28318531);const RI=(p,q)=>MZRT[Math.floor((Math.atan2(q,p)+6.28318531)*229.183118)%1440];
-  const ew=eyeWorld(),ey=eye[1]+VEH.y,E=picL(H,ew[0],ew[1]),rO=mzRE(Math.atan2(E[1],E[0]));if(Math.hypot(E[0],E[1])<rO+4)return null;
-  if(!H.hidY){const t=TERDRAW;TERDRAW=true;const g=Array.from({length:360},(_,i)=>{const a=i/360*6.28318531,r=mzRW(a)-20,w=picW(H,Math.cos(a)*r,Math.sin(a)*r);return groundH(w[0],w[1]);});TERDRAW=t;H.hidY=g.map((_,i)=>Math.min(g[(i+358)%360],g[(i+359)%360],g[i],g[(i+1)%360],g[(i+2)%360])+26);}
+/* o＝{T 壁までの長さの表, re(角) 壁の外の面, ins 壁のふちまで, y 台地からの壁の低いふち, gw 門の口} 。外壁（js/mazeo-town.js）も同じ見きわめを使う */
+const MZHI={t:new Float32Array(1440),re:mzRE,c:7,top:26,gw:15};
+function mzHid(H,O){O=O||MZHI;const T=O.t;if(!T[0])for(let i=0;i<1440;i++)T[i]=O.re((i+.5)/1440*6.28318531);const RI=(p,q)=>T[Math.floor((Math.atan2(q,p)+6.28318531)*229.183118)%1440];
+  const ew=eyeWorld(),ey=eye[1]+VEH.y,E=picL(H,ew[0],ew[1]),rO=RI(E[0],E[1]);if(Math.hypot(E[0],E[1])<rO+4)return null;
+  if(!H.hidY){const t=TERDRAW;TERDRAW=true;const g=Array.from({length:360},(_,i)=>{const a=i/360*6.28318531,r=O.re(a)-O.c-20,w=picW(H,Math.cos(a)*r,Math.sin(a)*r);return groundH(w[0],w[1]);});TERDRAW=t;H.hidY=g.map((_,i)=>Math.min(g[(i+358)%360],g[(i+359)%360],g[i],g[(i+1)%360],g[(i+2)%360])+O.top);}
   if(ey>Math.max(...H.hidY)+30)return null;
-  return(x0,z0,x1,z1,y1)=>{let lo=1e9,hi=-1e9,ft=false;for(let i=0;i<4;i++){const C=picL(H,i&1?x1:x0,i&2?z1:z0);if(C[0]*C[0]+C[1]*C[1]>(RI(C[0],C[1])-14)**2)return false;let a=0,b=1,p=0,q=0;for(let k=0;k<9;k++){const m=(a+b)/2;p=E[0]+(C[0]-E[0])*m;q=E[1]+(C[1]-E[1])*m;if(p*p+q*q>(RI(p,q)-7)**2)a=m;else b=m;}
-    const an=Math.atan2(q,p);if(ey+(y1-ey)*b>H.hidY[Math.floor((an+6.28318531)/6.28318531*360)%360])return false;if(q<0){ft=true;if(Math.abs(p)<15)return false;}lo=Math.min(lo,p);hi=Math.max(hi,p);}return !(ft&&lo<0&&hi>0);};}
+  return(x0,z0,x1,z1,y1)=>{let lo=1e9,hi=-1e9,ft=false;for(let i=0;i<4;i++){const C=picL(H,i&1?x1:x0,i&2?z1:z0);if(C[0]*C[0]+C[1]*C[1]>(RI(C[0],C[1])-O.c-7)**2)return false;let a=0,b=1,p=0,q=0;for(let k=0;k<9;k++){const m=(a+b)/2;p=E[0]+(C[0]-E[0])*m;q=E[1]+(C[1]-E[1])*m;if(p*p+q*q>(RI(p,q)-O.c)**2)a=m;else b=m;}
+    const an=Math.atan2(q,p);if(ey+(y1-ey)*b>H.hidY[Math.floor((an+6.28318531)/6.28318531*360)%360])return false;if(q<0){ft=true;if(Math.abs(p)<O.gw)return false;}lo=Math.min(lo,p);hi=Math.max(hi,p);}return !(ft&&lo<0&&hi>0);};}
 function* mzSwapG(g){for(;;){const r=mzSwap(()=>g.next());if(r.done)return;yield;}}
 function* mzYard(H,T){const{rr}=T,CL=['#a34f3a','#4d7a80','#bd9448','#cdbf9f'];yield*H.fdG();let n=0;for(const[p,q,an,d,wd,r]of H.FD){if(n++%6===0)yield;const w=picW(H,p,q),e=picW(H,p+Math.cos(an),q+Math.sin(an));hsCrop(H,w[0],w[1],Math.atan2(e[1]-w[1],e[0]-w[0]),d/4,3,r,wd/4);}for(const[p,q,a,b]of H.YD){yield;const w=picW(H,p,q);if(a<.4)hsTree(H,a<.12?2:a<.2?3:4,w[0],w[1],a<.2?rr(.6,.85):rr(.7,1.1),b);else ydPut(H,['jars','bags','bench','shade','junk','line','jars'][Math.floor(b*7)],w[0],w[1],b*6.28,b*7>=5&&b*7<6?3:0,'#a08a68',CL[Math.floor(a*97)%4],b);}}

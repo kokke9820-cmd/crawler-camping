@@ -14,14 +14,14 @@ function mzWall(T,L,o){const{gh,Q,f,mul,rr}=T,cl=o.closed,P=L,n=P.length,N=picNo
   const pos=u=>{if(cl)u=((u%len)+len)%len;else u=clamp(u,0,len);let a=0,b=U.length-1;while(b-a>1){const m=(a+b)>>1;U[m]<=u?a=m:b=m;}const t=(u-U[a])/(U[a+1]-U[a]||1),i=a,j=cl?(a+1)%n:Math.min(n-1,a+1),mx=(A,k)=>k==null?A[i]+(A[j]-A[i])*t:A[i][k]+(A[j][k]-A[i][k])*t;return{p:[mx(P,0),mx(P,1)],n:[mx(N,0),mx(N,1)],y:mx(Y),h:mx(Hh)};};
   const gu=(u,t,s)=>er*picGul(u+(s>0?300:0)+5*(1-t),sd+s)*(t>.95?.5:t<.08?.6:1),W={U,len,P,N,pos,cl,Y,Hh,o,sd,
     // s＝側（1＝N の側）、u＝壁にそった長さ、y＝足元からの高さ、d＝面から外へ
-    at(s,u,y,d){const q=pos(u),t=clamp(y/q.h,0,1),e=s*(o.th/2+pf(t,s)+(d||0));return[q.p[0]+q.n[0]*e,q.p[1]+q.n[1]*e,q.y+y];},
+    at(s,u,y,d){const q=pos(u),t=clamp(y/q.h,0,1),e=s*(o.th/2+pf(t,s,u)+(d||0));return[q.p[0]+q.n[0]*e,q.p[1]+q.n[1]*e,q.y+y];},
     hole:(u,m)=>HO.find(h=>Math.abs(h[0]-u)<h[1]+m),
     // 何がどこに付いているかの表 [側, 長さ, 高さの下, 高さの上, 半分の幅]。通気口（切れこみ・丸い口）は、ここを見て、板・ひれ・管と重ならない所にだけ開ける（作者の指示 2026-12-29）
     oc:HO.flatMap(h=>[-1,1].map(s=>[s,h[0],-9,h[2]+4.4,h[1]+3.4])),
     put(s,u,y0,y1,w){W.oc.push([s,u,y0,y1,w]);},
     free(s,u,y0,y1,w){if(!cl&&(u-w<1||u+w>len-1))return false;for(const o of W.oc){if(o[0]!==s||y1<o[2]||y0>o[3])continue;let d=Math.abs(u-o[1]);if(cl)d=Math.min(d%len,len-d%len);if(d<w+o[4])return false;}return y1<Math.min(pos(u-w).h,pos(u).h,pos(u+w).h)-2;}};
   const fr=o.rows||[0,.1,.24,.4,.56,.7,.8,.88,.95,1],A=hx(MZE[0]),B=hx(MZE[1]),J=P.map((_,j)=>j);
-  const sec=(s,j,t,lo)=>{const top=Y[j]+Hh[j],p=P[j],m=N[j];let l=lo;if(l==null){const e=s*(o.th/2+pf(0,s));l=Math.min(gh(p[0]+m[0]*e,p[1]+m[1]*e),Y[j])-2.5;}const z=l+(top-l)*t,tt=clamp((z-Y[j])/Hh[j],0,1),e=s*(o.th/2+pf(tt,s)+gu(U[j],tt,s));return[p[0]+m[0]*e,p[1]+m[1]*e,z];};
+  const sec=(s,j,t,lo)=>{const top=Y[j]+Hh[j],p=P[j],m=N[j];let l=lo;if(l==null){const e=s*(o.th/2+pf(0,s,U[j]));l=Math.min(gh(p[0]+m[0]*e,p[1]+m[1]*e),Y[j])-2.5;}const z=l+(top-l)*t,tt=clamp((z-Y[j])/Hh[j],0,1),e=s*(o.th/2+pf(tt,s,U[j])+gu(U[j],tt,s));return[p[0]+m[0]*e,p[1]+m[1]*e,z];};
   const piece=(I,lo,c)=>{for(const s of[-1,1]){const G=fr.map(t=>I.map((j,i)=>sec(s,j,t,lo&&lo[i])));picSkin(T,G,{closed:c,m:o.m||MZK,ref:(k,i)=>[P[I[i]][0],P[I[i]][1],Y[I[i]]+Hh[I[i]]*fr[k]],col:(k,i)=>{const j=I[i],t=fr[k],q=picGul(U[j]+(s>0?300:0)+5*(1-t),sd+s),w=clamp(.14+fbm(j/6,k/2+s*3+sd,949,2)*.8,0,.42)*(1-t*.6);return mul(lerp3(A,MZG,w),(.78+.22*t)*(1+.26*q)*(1+.10*fbm(j/3,k,951,1))*(o.dk&&s>0?.62:1));}});}
     const tp=[-1,-.5,0,.5,1];picSkin(T,tp.map(t=>I.map((j,i)=>{const a=sec(-1,j,1),b=sec(1,j,1),k=(t+1)/2;return[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k,a[2]+(1-t*t)*(.5+.5*Math.sin(j*1.3+t*2))*Math.min(1.2,o.th*.12)];})),{closed:c,m:o.m||MZK,ref:(k,i)=>[P[I[i]][0],P[I[i]][1],Y[I[i]]+Hh[I[i]]-30],col:(k,i)=>mul(lerp3(B,MZG,clamp(.12+.8*fbm(I[i]/5,k/2+sd,953,2),0,.45)),.95+.16*fbm(I[i]/2,k,955,1))});
     if(!c)for(const e of[0,I.length-1]){const j=I[e],k=I[e?e-1:1],l=lo&&lo[e],rf=Q(P[k][0],P[k][1],Y[k]+Hh[k]/2);for(let i=0;i+1<fr.length;i++)f([Q(...sec(-1,j,fr[i],l)),Q(...sec(1,j,fr[i],l)),Q(...sec(1,j,fr[i+1],l)),Q(...sec(-1,j,fr[i+1],l))],mul(A,.62+.03*i),rf);}

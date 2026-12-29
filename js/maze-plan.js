@@ -31,7 +31,7 @@ const MZTR=[-140,-109,-78,-47,-16,15,46,77,108,139,170];
 const MZNT={pal:{a:'#a8977a',b:'#bca985',walk:'#b4a283',curb:'#cbb994',rise:'#8f7f63',skirt:'#877759',plain:1},W:p=>picW(MZ.H,p[0],p[1])};
 MZNT.src=add=>{const clip=(w,L,o)=>{let p=[];const end=()=>{if(p.length>2)add(w,p,o);p=[];};for(let i=0;i<L.length;i++){const v=L[i],k=mzIn(v[0],v[1],MZRG);if(k){if(!p.length&&i)p.push(L[i-1]);p.push(v);}else if(p.length){p.push(v);end();}}end();};
   // 門からの大通り
-  {const p=[],q1=MZ.PZ[1]-MZ.PZ[2]+1;for(let q=-MZ.H.dist+1;q<q1;q+=3)p.push([mzWp(0,q)[0]*smooth01((q+196)/60)*smooth01((q1-q)/50),q]);p.push([0,q1]);add(10,p,{main:1,rad:1,ramp:1});}
+  {const p=[],q1=MZ.PZ[1]-MZ.PZ[2]+1;for(let q=-404;q<q1;q+=3)p.push([mzWp(0,q)[0]*smooth01((q+196)/60)*smooth01((q1-q)/50),q]);p.push([0,q1]);add(10,p,{main:1,rad:1,ramp:1});}
   add(7,MZRG,{main:1});
   {const[x,y,r]=MZ.PZ;add(7,Array.from({length:61},(_,i)=>[x+Math.cos(.7+i/60*6.28318531)*r,y+Math.sin(.7+i/60*6.28318531)*r]),{main:1});add(6,mzCr([[0,y+r-1],[0,306]]),{});for(const s of[-1,1])add(6,mzCr([[s*(r-1),y],[s*66,y+1],[s*106,y-5]]),{});}
   // 中心の街の通り：横の通りと、段ごとに互いちがいの縦の通り
