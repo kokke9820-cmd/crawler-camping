@@ -417,22 +417,44 @@ const RMART={
       X.cbox(-.01,-.085,-.056,.032,.085,.056,.007,lo?RMC.sd:RMC.sl);for(const e of[-.066,.066])X.tube([.03,e,0],[.047,e,0],.0135,RMC.sl,6);
       X.rings([rmOct(-.0,0,.078,.05,.5),rmOct(.05,0,.066,.046,.5),rmOct(.07,.0,.05,.038,.5)],RMC.st);X.rings([rmStar(.06,.052*v,.72,4),rmStar(.1,.054*v,.62,4),rmStar(l*.56,.037*v,.6,4)],RMC.sl);X.rings([rmOct(l*.53,0,.036*v,.036*v,.45),rmOct(l*.55,0,.046*v,.046*v,.45),rmOct(l*.61,0,.046*v,.046*v,.45)],RMC.st);X.rings([rmStar(l*.6,.041*v,.8,4),rmStar(l*.7,.036*v,.66,4),rmStar(l+.012,.002,.8,4)],RMC.ed);if(!lo)for(const e of[-1,1])X.pl([[.03,e*.03],[.125,e*.03],[.125,e*.05],[.03,e*.084]],-.013,.013,RMC.st,.003,.003);}}});
   return[1.46,hw+.48,-.62,.5];},
- // 長い棘のバンパー：塩の結晶のように、角のある長く鋭い棘が前へ放射状に伸びる。長さも向きもばらばらで、左右はそろえない（作者の指示 2026-12-29「死海の鋭く長い棘のバンパー」）。広げると棘の数が増える
- spine(E,mv,g){const C=E.C,hw=.72+g,xb=.26,W0=mixHex(C.c,'#ffffff',.42),W1=mixHex(C.c,'#ffffff',.75),zs=Math.min(.22,hw*.42),bx=z=>xb-.2*Math.pow(Math.abs(z)/hw,3);
-  // 車体から出る2本の角管と控え
-  for(const s of[-1,1]){E.cbox(-.3,-.06,s*zs-.04,xb-.02,.05,s*zs+.04,.01,RMC.st);E.cbox(-.02,-.14,s*zs-.08,.03,.13,s*zs+.08,.008,RMC.sd);for(const y of[-.1,.09])for(const z of[-.05,.05])rmBo(E,[.03,y,s*zs+z],[1,0,0],.013);E.tube([-.02,0,s*zs],[bx(hw*.82)-.02,0,s*hw*.82],.026,RMC.st,8);}
-  // 梁：角ばった結晶の母岩のような、面の荒い太い桁
-  let sd=11;const rn=()=>{const v=Math.sin(++sd*91.7+5.3)*24634.6345;return v-Math.floor(v);},m=Math.max(5,Math.round(hw*2/.2)),R=[];for(let i=0;i<=m;i++){const z=-hw+hw*2*i/m,e=i===0||i===m?.45:1,x=bx(z);R.push([...Array(6)].map((_,k)=>{const a=k*TAU/6+.3,r=(.085+rn()*.035)*e;return[x-.02+Math.cos(a)*r*.8,Math.sin(a)*r*1.25,z];}));}E.rings(R,C.c);
-  // 棘1本：不ぞろいな5角の結晶。根元は太く、途中の稜で折れて、先は針のように細い。根元に短い結晶が寄りそう
-  const cry=(P,d,l,r,sub)=>{const X=rmAim(E,P,d),n=5,a0=rn()*6,q=[...Array(n)].map(()=>.72+rn()*.5),ring=(x,k,oy,oz)=>[...Array(n)].map((_,i)=>{const a=a0+i*TAU/n;return[x,Math.cos(a)*r*k*q[i]+(oy||0),Math.sin(a)*r*k*q[i]+(oz||0)];}),b=(rn()-.5)*r*.5;
-   X.rings([ring(-.06,.95),ring(l*.1,1.12),ring(l*.42,.8,b*.4)],C.c);X.rings([ring(l*.42,.8,b*.4),ring(l*.74,.44,b*.8)],W0);X.rings([ring(l*.74,.44,b*.8),ring(l,.012,b)],W1);
-   if(!sub)for(let i=0;i<3;i++){const a=rn()*TAU,e=.35+rn()*.35;cry([0,1,2].map(k=>P[k]+(k?[0,Math.cos(a),Math.sin(a)][k]*r*.7:0)),[1,d[1]/d[0]+Math.cos(a)*e,d[2]/d[0]+Math.sin(a)*e],l*(.16+rn()*.16),r*(.45+rn()*.2),1);}};
-  const n=Math.max(5,Math.round(hw*2/.29)|1);let far=0;for(let i=0;i<n;i++){const u=i/(n-1)*2-1,z=u*(hw-.08),big=i%2===0,l=(big?1.05:.72)*(.86+rn()*.38)*(1-.22*Math.abs(u)),dy=(rn()-.42)*.34,dz=u*.5+(rn()-.5)*.16;cry([bx(z)+.02,(rn()-.5)*.05,z],[1,dy,dz],l,(big?.062:.05)*(.9+rn()*.25));far=Math.max(far,l/Math.hypot(1,dy,dz));}
-  // 上と下の列：少し短い棘
-  for(let i=0;i<n-1;i++){const z=((i+.5)/(n-1)*2-1)*(hw-.1);for(const s of[-1,1]){if(s<0&&i%2)continue;cry([bx(z)-.03,s*.07,z+(rn()-.5)*.06],[1,s*(.42+rn()*.4),z/hw*.45+(rn()-.5)*.3],.42+rn()*.34,.036+rn()*.014,1);}}
-  // 両わき：横へ張り出す棘
-  for(const s of[-1,1]){cry([bx(hw*.96)-.02,.01,s*(hw-.04)],[.75,(rn()-.3)*.3,s],.5+rn()*.16,.045);cry([bx(hw*.96)-.05,-.03,s*(hw-.05)],[.2,-.2-rn()*.2,s],.3,.036,1);}
-  return[xb+far,hw+.3,-.3,.42];},
+ // 長い棘のバンパー（作り直し。作者の指示 2026-12-29「イラストから参照して作ったデザインを参照して武器を徹底的にブラッシュアップ」）：
+ // 鋼の箱桁と継ぎ板の装甲を、塩の結晶の母岩がのみこみ、そこから長く鋭い結晶の棘が前へ放射状に伸びる。棘は鋼の口金と針金でしばって留める。左右はそろえない。広げると棘の数が増える
+ spine(E,mv,g){const C=E.C,I=RMC,hw=.74+g,xb=.2,W0=mixHex(C.c,'#ffffff',.3),W1=mixHex(C.c,'#ffffff',.58),W2=mixHex(C.c,'#ffffff',.86),Dk=mixHex(C.c,'#4a5a5e',.42),zs=Math.min(.24,hw*.42),bx=z=>xb-.2*Math.pow(Math.abs(z)/hw,2.4),got=[],A=E.A,op=A.push;A.push=function(){got.push(...arguments);return op.apply(A,arguments);};
+  let sd=11;const rn=()=>{const v=Math.sin(++sd*91.7+5.3)*24634.6345;return v-Math.floor(v);};
+  // 車体から出る押し桁：根元の板・箱桁・太い緩衝器・斜めの控え
+  for(const s of[-1,1]){const z=s*zs;E.cbox(-.03,-.17,z-.1,.02,.16,z+.1,.008,I.sd);for(const y of[-.13,.12])for(const q of[-.07,.07])rmBo(E,[.02,y,z+q],[1,0,0],.015);E.cbox(-.3,-.07,z-.045,xb-.06,.05,z+.045,.012,I.st);E.cyl([-.02,.115,z],[xb-.02,.09,z],.034,{f:.6});
+   E.tube([-.02,-.1,z*1.1],[bx(hw*.8)-.05,-.08,s*hw*.8],.024,I.st,10);E.tube([-.02,.06,z*1.1],[bx(hw*.82)-.05,.09,s*hw*.82],.02,I.sl,10);}
+  // 箱桁：曲がった六角の太い鋼。前の上下の斜めの面に、色のちがう継ぎ板と鋲。間から機械がのぞく
+  const m=Math.max(4,Math.round(hw*2/.3)),Z=i=>-hw+hw*2*i/m,sec=(z,k)=>[[-.13,-.13],[-.02,-.2],[.05,-.17],[.1,-.05],[.1,.05],[.05,.17],[-.02,.2],[-.13,.13]].map(([x,y])=>[bx(z)+x*k,y*k,z]);E.rings([...Array(m+1)].map((_,i)=>sec(Z(i),i===0||i===m?.72:1)),I.sd);
+  for(let i=0;i<m;i++){const a=Z(i)+.012,b=Z(i+1)-.012,k0=i===0?.72:1,k1=i===m-1?.72:1;for(const s of[1,-1]){const p=(z,k,q)=>{const t=[[.05,.17],[.1,.05]][q];return[bx(z)+t[0]*k,s*t[1]*k,z];},F=iaFacet(E,p(a,k0,0),p(b,k1,0),p(b,k1,1),p(a,k0,1),[bx((a+b)/2)-.1,0,(a+b)/2]);const c=[C.c,C.lo,C.hi,mixHex(C.c,'#6d5a48',.5)][Math.floor(rn()*4)];F.panel(.004,F.H-.004,.004,F.L-.004,.022,c,.006,.018);iaBox4(F,.004,F.H-.004,.004,F.L-.004,.024,.011,I.sl,.022);if(rn()<.6)F.panel(F.H*.3,F.H*.7,F.L*.3,F.L*.7,.032,C.lo,.004,.012);}
+   iaMach(E.at(bx((a+b)/2)+.092,0,0),-.045,.045,a+.01,b-.01,31+i,{c:'#5b5f60',hi:'#8b9091',lo:'#3b3e3f',dk:'#1d1f20'},{t:.075,h:.035});
+   // 桁をまたぐ締め帯
+   if(i){const z=Z(i),q=k=>sec(z,k).map(v=>[v[0],v[1],0]);const R=(dz,k)=>q(k).map(v=>[v[0],v[1],z+dz]);E.rings([R(-.02,1.02),R(-.02,1.1),R(.02,1.1),R(.02,1.02)],I.st);for(const s of[1,-1])rmBo(E,[bx(z)+.088,s*.122,z],[.8,s*.6,0],.013);}}
+  // 下のすべり管と、上の守りの管・灯り・鎖・牽引の輪
+  const bow=(y,x,r,c,k)=>{const P=[...Array(13)].map((_,i)=>{const z=(-1+i/6)*hw*k;return[bx(z)+x,y,z];});wmTb(E,P,()=>r,c,10);return P;};bow(-.27,-.03,.03,I.st,.86);bow(.29,-.07,.024,I.st,.8);const nr=Math.max(3,Math.round(hw*2/.36));for(let i=0;i<=nr;i++){const z=(-1+2*i/nr)*hw*.78;E.tube([bx(z)-.03,-.27,z],[bx(z)-.04,-.17,z],.02,I.st,8);E.tube([bx(z)-.07,.29,z],[bx(z)-.05,.17,z],.018,I.st,8);}
+  for(const [z,c,r] of[[-hw*.5,'#e8dcae',.062],[hw*.58,'#e09a3a',.05]]){const F=E.at(bx(z)-.09,0,0);E.cbox(bx(z)-.17,.285,z-.03,bx(z)-.05,.34,z+.03,.006,I.sd);F.lathe([-.08,.38,z],'x',[[0,r*.6],[.03,r*1.05],[.1,r*1.1]],I.sd,16);iaEye(F.at(.015,0,0),.38,z,r*.72,c,{c:C.lo,ring:1});}
+  for(const s of[-1,1]){E.at(bx(s*hw*.3)+.09,0,0).shackle(-.13,s*hw*.3,.8);}
+  {const P=[];for(let i=0;i<=14;i++){const u=i/14,z=-hw*.62+u*hw*1.0;P.push([bx(z)+.03,-.27-.13*Math.sin(Math.PI*u)-.02*Math.sin(u*9),z]);}for(let i=0;i<14;i++){const a=P[i],b=P[i+1],k=i%2;for(const s of[1,-1])E.tube([a[0]+(k?s*.014:0),a[1]+(k?0:s*.014),a[2]],[b[0]+(k?s*.014:0),b[1]+(k?0:s*.014),b[2]],.0065,'#6a5a4c',5);}}
+  // 棘：不ぞろいな結晶。段のついた成長の跡・寄りそう小さな双子・針の先
+  const cry=(P,d,l,r,o)=>{o=o||{};const g0=got.length,X=rmAim(E,P,d),n=o.n||6,a0=rn()*6,q=[...Array(n)].map(()=>.74+rn()*.46),bd=(rn()-.5)*r*.9,ring=(x,k,oy)=>[...Array(n)].map((_,i)=>{const a=a0+i*TAU/n;return[x,Math.cos(a)*r*k*q[i]+(oy||0),Math.sin(a)*r*k*q[i]];}),s1=.3+rn()*.1,s2=.56+rn()*.1;
+    X.rings([ring(-.1,.9),ring(l*.05,1.1),ring(l*s1,.95,bd*.2)],C.c);X.rings([ring(l*s1-.002,.86,bd*.2),ring(l*s2,.58,bd*.5)],W0);X.rings([ring(l*s2-.002,.52,bd*.5),ring(l*.8,.25,bd*.8)],W1);X.rings([ring(l*.8,.25,bd*.8),ring(l,.008,bd)],W2);
+    // 筋：面に沿う細い線
+    if(l>.45)for(let i=0;i<4;i++){const e=Math.floor(rn()*n),t0=.08+rn()*.3,t1=t0+.12+rn()*.2,g=(t)=>{const k=(t<s1?1.02:t<s2?.8:.55),u=ring(l*t,k*1.0,bd*t),v=u[e],w=u[(e+1)%n],f=.3+rn()*.1;return[0,1,2].map(j=>(v[j]*(1-f)+w[j]*f)*(j?1.0:1));};wmTb(X,[g(t0),g(t1)],()=>.0032,Dk,4);}
+    if(o.tw!==0){const k=o.tw||2;for(let i=0;i<k;i++){const a=rn()*TAU,e=.1+rn()*.16,dd=[1,Math.cos(a)*e,Math.sin(a)*e],Y=X.sub(p=>p);cry2(Y,[-.03,Math.cos(a)*r*.75,Math.sin(a)*r*.75],dd,l*(.34+rn()*.3),r*(.5+rn()*.18));}}
+    // 口金：八角の鋼の輪・締めボルト・針金の巻き
+    if(o.cl){const t=o.cl,k=1.2,O=(x,h)=>[...Array(8)].map((_,i)=>{const a=i*TAU/8+.39;return[x,Math.cos(a)*r*h,Math.sin(a)*r*h];});X.rings([O(t-.03,1.12*k),O(t-.024,1.3*k),O(t+.024,1.3*k),O(t+.03,1.12*k)],I.st);for(let i=0;i<4;i++){const a=i*TAU/4+a0;rmBo(X,[t,Math.cos(a)*r*1.24*k,Math.sin(a)*r*1.24*k],[0,Math.cos(a),Math.sin(a)],.012);}
+      if(o.wr)for(let i=0;i<5;i++){const x=t+.07+i*.017,q=r*(1.13-.05*i);wmTb(X,[...Array(11)].map((_,j)=>{const a=j*TAU/10;return[x+j*.0017,Math.cos(a)*q,Math.sin(a)*q];}),()=>.0065,i%2?'#7a6a58':'#8f8a80',5);}}for(let i=g0;i<got.length;i++)got[i].sio=1;},
+   cry2=(X,P,d,l,r)=>{const Y=rmAim(X,P,d),n=5,a0=rn()*6,R=(x,k)=>[...Array(n)].map((_,i)=>[x,Math.cos(a0+i*TAU/n)*r*k,Math.sin(a0+i*TAU/n)*r*k]);Y.rings([R(-.06,.95),R(l*.3,1.05),R(l*.62,.7)],W0);Y.rings([R(l*.62,.7),R(l,.02)],W2);};
+  // 母岩：桁の前にはえた、角ばった結晶のかたまり
+  const nk=Math.round(hw*2/.085);for(let i=0;i<nk;i++){const z=(-1+2*(i+.5)/nk)*(hw-.06)+(rn()-.5)*.05,y=(rn()-.5)*.2;if(rn()<.2)continue;cry([bx(z)+.05,y,z],[1,y*4+(rn()-.5)*.9,z*.5+(rn()-.5)*.9],.1+rn()*.13,.035+rn()*.03,{tw:0,n:5});}
+  // 主の棘：前へ放射状
+  const n=Math.max(5,Math.round(hw*2/.27)|1);let far=0;for(let i=0;i<n;i++){const u=i/(n-1)*2-1,z=u*(hw-.09),big=i%2===0,l=(big?1.5:.98)*(.84+rn()*.36)*(1-.2*Math.abs(u)),dy=(rn()-.4)*.32,dz=u*.52+(rn()-.5)*.18;cry([bx(z)+.05,(rn()-.5)*.06,z],[1,dy,dz],l,(big?.07:.055)*(.92+rn()*.25),{cl:.09,wr:big,tw:big?3:2});far=Math.max(far,l/Math.hypot(1,dy,dz)+.05);}
+  // 上と下の列
+  for(let i=0;i<n-1;i++){const z=((i+.5)/(n-1)*2-1)*(hw-.1);for(const s of[-1,1]){if(s<0&&i%2)continue;cry([bx(z)+.02,s*.12,z+(rn()-.5)*.06],[1,s*(.5+rn()*.45),z/hw*.5+(rn()-.5)*.35],.46+rn()*.4,.042+rn()*.014,{cl:rn()<.6?.07:0,tw:1});}}
+  // 両わき：横へ張り出す棘と、端の板
+  for(const s of[-1,1]){const z=s*hw;E.cbox(bx(hw)-.11,-.17,Math.min(z-s*.02,z+s*.025),bx(hw)+.09,.17,Math.max(z-s*.02,z+s*.025),.012,C.lo);iaBox4(E.side(s,hw+.025).sub(p=>[p[0],p[1],p[2]+bx(hw)]),-.14,.14,-.085,.065,.0,.013,I.sl,0);cry([bx(hw*.96),.02,s*(hw-.03)],[.8,(rn()-.3)*.3,s],.56+rn()*.2,.056,{cl:.09,wr:1,tw:2});cry([bx(hw*.96)-.05,-.07,s*(hw-.03)],[.25,-.25-rn()*.2,s],.34,.042,{tw:1});cry([bx(hw*.96)-.05,.1,s*(hw-.03)],[.3,.5+rn()*.2,s*.9],.36,.04,{tw:1});}
+  A.push=op;const W=got.filter(p=>!p.sio),k=W.length;iaWear(W,0,811,{q:.55,k:.9});for(const p of W.slice(k))E.A.push(p);
+  return[xb+far,hw+.32,-.42,.5];},
  // とげの前枠：軽い車両の鼻に付ける、鋼管の枠と太いとげ。広げると、枠が横へ伸びてとげの数が増える（作者の指示 2026-12-28）
  thorn(E,mv,g){const C=E.C,hw=.7+g,xb=.36,xe=.2,Z=hw*.72,bx=z=>{const a=Math.abs(z);return a<Z?xb:lerp(xb,xe,(a-Z)/(hw-Z));},bow=(y,r,c,b)=>wmTb(E,[-hw,-Z-.04,-Z+.04,0,Z-.04,Z+.04,hw].map(z=>[bx(z)-b,y,z]),()=>r,c,12);
   // 車体から出る2本の角管と、斜めの控え

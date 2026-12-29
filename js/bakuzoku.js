@@ -20,7 +20,7 @@ const BKZ={
     BKZ.top('bg_k_mg',2.4,h+.12,0,1.9,1.26,1.09,C[0]);BKZ.top('box',-1.8,0,0,1.3,1.3,1,C[3],'scrap');BKZ.top('bg_k_mg',-1.8,1,0,2.1,1.4,1.2,C[4]);
     BKZ.top('bg_m_fl_spider',-4.7,.1,1.6,1.8,.2,3.4);for(const s of[1,-1])BKZ.side('bg_m_pl_spider',2.3,h*.5-.05,s,1.35,1.35,.1,null,.12);BKZ.top('bg_c_flag',.8,.1,-1.7,.9,.2,4.4,C[2]);
     // 足回りは「高く長い脚」（作者の指示 2026-12-29）。前の8輪の配置は CFG.tires に残してあり、足回りの棚で「大型タイヤ」を選ぶと戻る。床の高さが変わるので、前枠は脚に替えてから付ける
-    CFG.legs={on:true,t:'ua_tsuchi',sz:2,n:8,at:'side'};CFG.tires.on=false;buildTrack();FY=isUnder()?effClear()+.9:Math.max(effClear()+.9,TK.top+.12);BKZ.ram('thorn',1.5,-.62);CFG.bs[CFG.bs.length-1].wd=.75;rebuildOcc();}};
+    CFG.legs={on:true,t:'ua_tsuchi',sz:2,n:8,at:'side'};CFG.tires.on=false;buildTrack();FY=isUnder()?effClear()+.9:Math.max(effClear()+.9,TK.top+.12);BKZ.ram('thorn',1.02,-.62);CFG.bs[CFG.bs.length-1].wd=.75;rebuildOcc();}};
 // 死海漠族：武装バギーが元。塩で白い車体・布張り・細い旗2本
 BGSMP.bkz_sea=Object.assign({},BGSMP.bug8,{col:'#d6d0c0',ex:'salt'});
 BGEX.salt=function(){BGEX.raid();for(const s of CFG.bs||[])if(s.e==='tAtt_rm_thorn')s.e='tAtt_rm_spine';for(const b of CFG.bk){if(b.k==='spike')b.c='#b9b4a6';else if(b.k==='scrap'){b.s='bg_p_cl';delete b.k;b.c='#8d8262';}if(b.s==='bg_k_mg')b.c='#c9c3b2';}
