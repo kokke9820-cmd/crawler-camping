@@ -2462,7 +2462,7 @@ function arcSky(c,wx,wz,fx,fz,rx,rz,yAt,lt,wk){if(ARC.W==null)return;const g=ARC
 SURF.push({name:'黒い土',spd:0.8,col:[72,68,68]},{name:'輸送船のまわりの荒れ地',spd:0.85,col:[128,108,92]});
 const TRSURF=SURF.length-2;
 function trsFrame(s){const L=Math.hypot(CRT.cx-s.x,CRT.cz-s.z),a=(CRT.cx-s.x)/L,b=(CRT.cz-s.z)/L;TRS.A=[a,b];TRS.B=[-b,a];TRS.s=s;TRS.W=s.h;
-  TRS.c={name:s.name,x:s.x,z:s.z,h:s.h,r:600,far:2600,fa:5600,trs:1,own:1,f0:900,f1:10000};MAP.draws=(MAP.draws||MAP.cities).concat([TRS.c]);}
+  TRS.c={name:s.name,x:s.x,z:s.z,h:s.h,r:600,far:2600,fa:5600,trs:1,own:1,dtm:360,rgd:1,f0:900,f1:10000};MAP.draws=(MAP.draws||MAP.cities).concat([TRS.c]);}
 function trsL(x,z){const dx=x-TRS.s.x,dz=z-TRS.s.z;return[dx*TRS.A[0]+dz*TRS.A[1],dx*TRS.B[0]+dz*TRS.B[1]];}
 function trsW(u,y,v){return[TRS.s.x+u*TRS.A[0]+v*TRS.B[0],y,TRS.s.z+u*TRS.A[1]+v*TRS.B[1]];}
 function trsKeep(x,z,m){return !!TRS.s&&Math.hypot(x-TRS.s.x,z-TRS.s.z)<760+m;}
@@ -2473,7 +2473,7 @@ const trsLane=(u,v)=>u<0?1-smooth01((Math.abs(v-25)-62-Math.max(0,-u-380)*0.5)/5
 function trsProf(u,v){const ru=u>0?285:350,rv=v>0?570:505,q=Math.hypot(u/ru,v/rv),d=Math.hypot(u,v),a=Math.atan2(v,-u),ca=Math.cos(a),sa=Math.sin(a);if(d<1)return 0;
   const R0=d/q,nz=fbm(ca*2.2+7,sa*2.2,2901,3),s=(q-1-nz*0.16)*R0,jag=0.55+0.75*vnoise(ca*5+20,sa*5,2903)+0.35*fbm(ca*14,sa*14,2905,2);
   const cr=(s,wi,wo)=>Math.pow(Math.max(0,1-(s<0?-s/wi:s/wo)),1.7);
-  let h=cr(s,78,130)*64*jag*(1-trsLane(u,v))*(1-0.95*Math.exp(-Math.pow((a+1.75)/0.13,2)));
+  let h=cr(s,78,130)*64*jag*(1-trsLane(u,v))*(1-0.95*Math.exp(-Math.pow((a+1.75)/0.13,2)))*(1-0.97*Math.exp(-Math.pow((a-1.4)/0.1,2)))*(1-0.97*Math.exp(-Math.pow((a-2.18)/0.12,2)));/* 船尾・船首の先・奥の右の門の所は、尾根を切って通れる峠にする（js/trs-base.js の門と同じ向き） */
   for(const p of TRPIT){const du=u-p[0],dv=v-p[1],e=Math.hypot(du,dv);if(e>p[2]*2.4)continue;const b=Math.atan2(dv,du),n=0.5+0.8*vnoise(Math.cos(b)*2+p[0],Math.sin(b)*2,2907),k=cr(e-p[2]*(0.9+0.25*vnoise(Math.cos(b)*1.5,Math.sin(b)*1.5+p[1],2909)),p[2]*0.75,p[2]*0.9)*p[3]*1.35*n*(1-trsLane(u,v));h=Math.max(h,k)+Math.min(h,k)*0.25;}
   return h+fbm(u/38,v/38,2911,3)*3.2*smooth01((d-150)/150);}
 function trsE(u,v){return Math.hypot(u*(u>0?2:1.15),v);}
@@ -2504,13 +2504,13 @@ function* trsHutsG(){if(TRS.H)return TRS.H;const R=rng(8301),H=[];TRS.O=[];
   // 小さなたまり場：列になった天幕
   let n=0;for(let k=0;k<900&&n<30;k++){yield;const u=-620+R()*860,v=-620+R()*1260,h=trsProf(u,v),q=Math.hypot(u/(u>0?285:350),v/(v>0?570:505));if(h>7||TRS.O.some(o=>Math.hypot(o[0]-u,o[1]-v)<o[2]+34))continue;if(trsHull(u,v,30))continue;if(trsLane(u,v)>0.05&&Math.abs(v-25)<48||Math.hypot(u+300,v-25)<70)continue;n++;
     const an=R()*3.14,rows=2+Math.floor(R()*3),len=12+R()*13;for(let r=0;r<rows;r++){yield;for(let x=-len;x<len;x+=3+R()*2.5){if(R()<0.2)continue;const y=(r-(rows-1)/2)*5.5+R()*1.5;H.push([u+Math.cos(an)*x-Math.sin(an)*y,v+Math.sin(an)*x+Math.cos(an)*y,1.6+R()*2.4,1+R()*1.6,an,0]);}}TRS.O.push([u,v,len*0.8+3,1]);}
-  return TRS.H=H;}
+  {const q=tgsClear(H,TRS.O);TRS.O=q[1];return TRS.H=q[0];}/* 土蜘蛛の壁と門の所はあける（js/trs-base.js） */}
 function trsHuts(...a){return gAll(trsHutsG(...a));}
 function trsHull(u,v,m){for(const L of TRH)for(let k=0;k<=16;k++){const s=trsSec(L,k/16),p=trsAC(s[0],s[1]);if(Math.hypot(p[0]-u,p[1]-v)<s[3]*0.95+m)return true;}return false;}
 function trsObs(){trsHuts();const O=[];for(const L of TRH)for(let k=0;k<=L.n/3;k++){const s=trsSec(L,k/(L.n/3)),p=trsAC(s[0],s[1]);O.push([p[0],p[1],s[3]*0.96,0]);}
-  return O.concat(TRS.O).map(o=>{const w=trsW(o[0],0,o[1]);return{x:w[0],z:w[2],r:o[2],m:o[3]?'漠族の小屋':'輸送船の残骸'};});}
+  return O.concat(TRS.O,tgsObs()).map(o=>{const w=trsW(o[0],0,o[1]);return{x:w[0],z:w[2],r:o[2],m:typeof o[3]==='string'?o[3]:o[3]?'漠族の小屋':'輸送船の残骸'};});}
 // 船の中にいたら、手前の広場へ出す（前のセーブ・地図で飛んだとき）
-function trsOut(){if(!TRS.s||typeof VEH==='undefined')return false;const l=trsL(VEH.x,VEH.z);if(Math.hypot(l[0],l[1])>560||!trsObs.L&&!(trsObs.L=trsObs()))return false;if(!trsObs.L.some(o=>Math.hypot(o.x-VEH.x,o.z-VEH.z)<o.r-4))return false;
+function trsOut(){if(!TRS.s||typeof VEH==='undefined')return false;const l=trsL(VEH.x,VEH.z);if(Math.hypot(l[0],l[1])>660||!trsObs.L&&!(trsObs.L=trsObs()))return false;if(!trsObs.L.some(o=>Math.hypot(o.x-VEH.x,o.z-VEH.z)<o.r-4))return false;
   const w=trsW(-300,0,25);VEH.x=w[0];VEH.z=w[2];VEH.v=0;VEH.y=groundH(w[0],w[2]);if(typeof recenterTerrain==='function')try{recenterTerrain();}catch(e){}return true;}
 function* trsParts(){const R=rng(8303),Y=TRS.W,GR=[],F=[],EM=[];let LS=GR;
   const hxa=a=>Array.isArray(a)?a:hx(a),mix=(a,b,t)=>lerp3(hxa(a),hxa(b),clamp(t,0,1)),mul=(a,k)=>hxa(a).map(v=>clamp(v*k,0,255)),pick=A=>A[Math.floor(R()*A.length)],add=(a,b,k)=>a.map((q,i)=>q+b[i]*(k==null?1:k)),sub=(a,b)=>a.map((q,i)=>q-b[i]),crs=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
@@ -2594,13 +2594,15 @@ function* trsParts(){const R=rng(8303),Y=TRS.W,GR=[],F=[],EM=[];let LS=GR;
     if(R()<0.13){LS=EM;box([u-X[0]*0-(w+0.3)*0.7,g+1+R()*Math.max(1,hh-2),v],[1,0,0],[0,1,0],[0,0,1],0.35,0.5,0.6,pick(['#ffb35a','#ff7a3a','#ffd48a','#ff4a36']));LS=F;}}
   // まわりに落ちた外板と部品
   for(let k=0;k<620;k++){yield;const a=R()*6.283,d=110+R()*440,u=Math.sin(a)*d*0.62-30,v=Math.cos(a)*d;if(trsProf(u,v)>12||u<-240&&trsLane(u,v)>0.2)continue;const s=0.6+R()*R()*4,X=norm([R()-0.5,(R()-0.5)*0.6,R()-0.5]),N=norm(crs(X,[R()-0.5,0.1,1]));box([u,gh(u,v)+s*0.15,v],X,N,crs(X,N),s*(0.6+R()),s*(0.15+R()*0.4),s*(0.4+R()*0.6),R()<0.35?mul(CR(),0.8):DK());}
+  // 土蜘蛛漠族の本拠地：壁・門・家・旗（js/trs-base.js）
+  const DT=[];yield*tgsBase({F,DT,EM,gh,near,sf});
   // 塔と船体の灯り
   LS=EM;for(let k=0;k<60;k++){const L=TRH[k%2],t=0.1+R()*0.8,f=sf(L,t,(10+R()*110)*D2);box(add(f[0],f[2],1.6),f[1],f[2],f[3],0.7,0.3,0.5,pick(['#ff5a40','#ffb35a','#ff3a30']));}LS=F;
   // ================= 陰影と世界の向き =================
-  {const D=norm([-0.5,0.78,0.2]);for(const f of F){yield;const n=f.n,s=n[0]*D[0]+n[1]*D[1]+n[2]*D[2];f.c=f.c.map(v=>clamp(v*(0.5+0.62*Math.max(0,s)+0.12*Math.max(0,n[1])),0,255));}}
+  {const D=norm([-0.5,0.78,0.2]);for(const f of F.concat(DT)){yield;const n=f.n,s=n[0]*D[0]+n[1]*D[1]+n[2]*D[2];f.c=f.c.map(v=>clamp(v*(0.5+0.62*Math.max(0,s)+0.12*Math.max(0,n[1])),0,255));}}
   const A=TRS.A,B=TRS.B,T=f=>{f.v=f.v.map(p=>trsW(p[0],p[1]+Y,p[2]));const n=f.n;f.n=[n[0]*A[0]+n[2]*B[0],n[1],n[0]*A[1]+n[2]*B[1]];if(f.vn)f.vn=f.vn.map(e=>[e[0]*A[0]+e[2]*B[0],e[1],e[0]*A[1]+e[2]*B[1],e[3],e[4],e[5]]);f.s=shadeOf(f.n);f.fc=trsW(f.fc[0],f.fc[1]+Y,f.fc[2]);};
-  (yield*gEach1(GR,T));(yield*gEach1(F,T));(yield*gEach1(EM,T));const Q=[],chunk=function*(L,o){let cur=[],n=0;for(const f of L){yield;if(n+f.v.length>60000){Q.push(partOf(cur,o));cur=[];n=0;}cur.push(f);n+=f.v.length;}if(cur.length)Q.push(partOf(cur,o));};
-  (yield*chunk(GR));(yield*chunk(F,{sun:1}));(yield*chunk(EM,{em:1,glow:0.35}));TRS.tris=GR.concat(F,EM).reduce((s,f)=>s+f.v.length-2,0);return Q;}
+  (yield*gEach1(GR,T));(yield*gEach1(F,T));(yield*gEach1(DT,T));(yield*gEach1(EM,T));const Q=[],chunk=function*(L,o){let cur=[],n=0;for(const f of L){yield;if(n+f.v.length>60000){Q.push(partOf(cur,o));cur=[];n=0;}cur.push(f);n+=f.v.length;}if(cur.length)Q.push(partOf(cur,o));};
+  (yield*chunk(GR));(yield*chunk(F,{sun:1}));{const n=Q.length;(yield*chunk(DT,{sun:1}));for(let i=n;i<Q.length;i++)Q[i].det=1;/* 近くでだけ描く（js/seat.js の cityJobG） */}(yield*chunk(EM,{em:1,glow:0.35}));TRS.tris=GR.concat(F,EM).reduce((s,f)=>s+f.v.length-2,0);TRS.trd=DT.reduce((s,f)=>s+f.v.length-2,0);return Q;}
 // 霧の先の影：船体と塔（約30kmまで）
 function trsSky(c,wx,wz,fx,fz,rx,rz,yAt,lt,wk){if(TRS.W==null)return;const g=TRS.c,dd=Math.hypot(g.x-wx,g.z-wz);if(dd<=g.r+g.far-30||dd>30000)return;
   const pr=p=>{const q=trsW(p[0],0,p[2]),ddx=q[0]-wx,ddz=q[2]-wz,qz=ddx*fx+ddz*fz;if(qz<200)return null;return[CW/2+focal*(ddx*rx+ddz*rz)/qz,yAt(TRS.W+p[1],qz)];};
