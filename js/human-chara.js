@@ -31,13 +31,11 @@ function chPose(r,p){const br=p.br||0,f=(k,o)=>hmLimb(r,k,Object.assign({sh:-3+b
  const b=document.querySelector('#crewBox [data-lk="chara"]');if(b&&!document.querySelector('[data-chn]'))b.parentElement.insertAdjacentHTML('afterend','<div data-chn="1" style="display:flex;font-size:12px;color:var(--dim);margin:-2px 0 6px 0"><span>「'+CHNAME[1]+'」にすると、体と服がまるごと替わります（身長だけ変えられます）</span></div>');return r;};}
 {const _l=lookOf;lookOf=function(){const L=_l.apply(this,arguments);if(L.chara==null||!CHNAME[L.chara])L.chara=0;return L;};}
 /* ==== ハルシャのギルドの受付（作者の指示 2026-12-22「ハルシャのギルド受付の固有NPCにします。」） ====
-   受付のリタの姿は「赤い髪の流れ者」。ひとりだけの人なので、見た目の編集では選べない（前に選んだ乗組員はそのまま）。
-   ギルドの会話・最初の配送の無線・ハルシャの「依頼」の画面に顔が出る。絵はゲームの形から1度だけ撮る */
-const NPCR={id:-901,name:'受付のリタ',job:'cook',look:{chara:1}};let NPCRI='',NPCRT=0;
-function npcRita(){if(NPCRI)return NPCRI;if(!gl)return'';if(!NPCR.look.sex){NPCR.look=Object.assign(randomLook(7),{chara:1,sex:1,ht:170,wt:0,suit:0,face:{}});}
- if(HM.st!==2||!chReady(NPCR.look)){hmLoad();if(!NPCRT)NPCRT=setInterval(()=>{if(HM.st===2&&chReady(NPCR.look)){clearInterval(NPCRT);NPCRT=0;npcRita();document.querySelectorAll('img[data-rita]').forEach(e=>{e.src=NPCRI;e.style.visibility='';});}},300);return'';}
- const t=HMTAB,y=HMYAW,c=document.createElement('canvas');c.width=c.height=520;try{HMTAB=1;HMYAW=-.38;hmShot(NPCR,c);NPCRI=c.toDataURL('image/jpeg',.9);}catch(e){console.warn('受付の絵を撮れませんでした',e);}HMTAB=t;HMYAW=y;return NPCRI;}
-const npcImg=(w,st)=>{const u=npcRita();return`<img data-rita="1" alt="${NPCR.name}" ${u?`src="${u}"`:''} style="width:${w}px;height:${w}px;flex:none;border-radius:10px;border:1px solid rgba(240,162,74,.55);object-fit:cover;${u?'':'visibility:hidden;'}${st||''}">`;};
+   受付のリタの姿は、作者が「人物とポーズづくり」のページで決めた物（2026-12-30）。絵は img/harsha/rita.webp。
+   前の姿「赤い髪の流れ者」は、見た目の編集では選べない（前に選んだ乗組員はそのまま）。
+   ギルドの会話・最初の配送の無線・ハルシャの「依頼」の画面に顔が出る */
+const NPCR={name:'受付のリタ',src:'img/harsha/rita.webp'};
+const npcImg=(w,st)=>`<img data-rita="1" alt="${NPCR.name}" src="${NPCR.src}" style="width:${w}px;height:${w}px;flex:none;border-radius:10px;border:1px solid rgba(240,162,74,.55);object-fit:cover;${st||''}">`;
 {const _r=renderCity;renderCity=function(){const r=_r.apply(this,arguments),pg=CITYUI.page,b=document.getElementById('cyBody');if(!b||!CITYUI.city)return r;
  if(pg==='guild'||pg==='tutdone'){const w=innerWidth<600?104:150,y=b.scrollTop,d=document.createElement('div');d.style.cssText='display:flex;gap:12px;align-items:flex-start';d.innerHTML=npcImg(w,'position:sticky;top:0;');const m=document.createElement('div');m.style.cssText='flex:1;min-width:0';while(b.firstChild)m.appendChild(b.firstChild);d.appendChild(m);b.appendChild(d);b.scrollTop=pg==='guild'?1e9:y;}
  return r;};}
