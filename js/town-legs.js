@@ -77,10 +77,10 @@ const twPc=(a,b,c)=>({c:[a,b,c],p:'solid'});
 const twWa=A=>{for(let j=-1;j<=W;j++)for(let i=-1;i<=L;i++)for(const d of[0,1]){const w=wpFace(0,i,j,d);if(w)SKIN[0].set(i+','+j+','+d,Object.assign({},SKIN[0].get(i+','+j+','+d),{wa:[0,1,2].map(()=>A.slice())}));}};
 // ヴァラの六脚戦車
 function twVala(){const c=twPc(VLC.R,'#b9a88a',TFI.c);svArt({L:7,W:4,col:VLC.R,rm:[[0,0,6,3,2]],nn:1,it:[['bridge4',5,0,1,{pc:c}],['gunner',3,1,1,{pc:c}],['bed',1,0,0,{pc:twPc('#8a6a5e','#b9a88a','#5a4a42')}],['repair',2,0,2],['kitchen',2,3,0],['generator',0,3,0],['lamp',4,3],['tank',3,2,0]].filter(q=>ITEMS[q[0]])});
-  CFG['endT']={N:{off:1},R:{off:1}};CFG.nose='none';CFG.marker=false;const B=[];for(const k of['vl_slope','vl_wall','vl_pipe'])for(const s of[1,-1])twAt(B,k,2,s);twAt(B,'vl_tow',2,1);for(const k of['vl_gate','vl_deck','vl_visor','vl_gun','vl_stack','vl_stair'])twAt(B,k,2,1);
+  CFG['endT']={N:{off:1},R:{off:1}};CFG.nose='none';CFG.marker=false;const B=[];for(const k of['vl_slope','vl_wall','vl_pipe'])for(const s of[1,-1])twSet(B,k,2,s);twSet(B,'vl_tow',2,1);for(const k of['vl_gate','vl_deck','vl_visor','vl_gun','vl_stack','vl_stair'])twSet(B,k,2,1);
   twWa(['plates','plates','scrap']);CFG.bk=B;CFG.legs={on:true,t:'vl_tower',sz:2,n:6,at:'side'};buildTrack();FY=isUnder()?effClear()+.9:Math.max(effClear()+.9,TK.top+.12);rebuildOcc();}
 // チャルカムの二脚車両
 function twHeron(){const c=twPc(CKH.H,CKH.W,TFI.c);svArt({L:4,W:2,col:CKH.W,rm:[[0,0,3,1,2]],nn:1,it:[['bridge2',3,0,1,{pc:c}],['bed',0,0,0,{pc:twPc('#a89a7c',CKH.H,'#5a4a42')}],['lamp',2,1]].filter(q=>ITEMS[q[0]])});
-  CFG['endT']={N:{off:1},R:{off:1}};CFG.nose='none';CFG.marker=false;const B=[];for(const k of['ck_hull','ck_net','ck_dome','ck_cab','ck_roof','ck_gun','ck_stern','ck_light','ck_spire'])twAt(B,k,1,1);for(const s of[1,-1]){twAt(B,'ck_side',1,s);twAt(B,s>0?'ck_load':'ck_fend',1,s);}
+  CFG['endT']={N:{off:1},R:{off:1}};CFG.nose='none';CFG.marker=false;const B=[];for(const k of['ck_hull','ck_net','ck_dome','ck_cab','ck_roof','ck_gun','ck_stern','ck_light','ck_spire'])twSet(B,k,1,1);for(const s of[1,-1]){twSet(B,'ck_side',1,s);twSet(B,s>0?'ck_load':'ck_fend',1,s);}
   twWa(['plates','scrap']);CFG.bk=B;CFG.legs={on:true,t:'ck_heron',sz:2,n:2,at:'under',ro:.75};buildTrack();FY=isUnder()?effClear()+.9:Math.max(effClear()+.9,TK.top+.12);rebuildOcc();}
 SAMPLEV.vl_six.f=twVala;SAMPLEV.ck_two.f=twHeron;
