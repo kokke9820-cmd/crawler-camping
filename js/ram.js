@@ -16,7 +16,9 @@ const RMK={
  lance:{n:'一角の槍',sm:'一番深く貫く',d:58,p:290,g:.4,kb:.6,hp:75,wt:.9,arm:8},
  roll:{n:'とげのローラー',sm:'当て続けて削る',d:18,p:75,g:.7,kb:.5,hp:130,wt:1.7,arm:24,tk:6,tp:80},
  // 軽い車両のための近接装備（作者の指示 2026-12-28「基本のバギーに近接装備を追加」）。ほかのラムは1t前後あって、2tほどのバギーには重すぎる
- thorn:{n:'とげの前枠',sm:'軽い車両向き',d:34,p:120,g:.4,kb:.6,hp:50,wt:.16,arm:6}};
+ thorn:{n:'とげの前枠',sm:'軽い車両向き',d:34,p:120,g:.4,kb:.6,hp:50,wt:.16,arm:6},
+ // 死海漠族の特徴の武器（作者の指示 2026-12-29「死海の鋭く長い棘のバンパー」）。前へ遠くまで届き、深く刺さる。細いので守りは弱い
+ spine:{n:'長い棘のバンパー',sm:'軽くて遠くへ届く',d:42,p:220,g:.3,kb:.45,hp:45,wt:.24,arm:5}};
 const rmK=s=>{const m=/^tAtt_rm_(\w+)$/.exec(s&&s.e||'');return m&&RMK[m[1]]?m[1]:null;},rmTool=()=>rmK({e:tool});
 for(const k in RMK){const hid=(o,n,v)=>Object.defineProperty(o,n,{value:v,enumerable:false,writable:true,configurable:true});hid(ATTS,'rm_'+k,{name:RMK[k].n,band:'mid',wt:0});hid(EDGET,'tAtt_rm_'+k,{name:RMK[k].n,layer:'att',st:'rm_'+k,tabs:[],ext:1});}
 // 傷みを減らす割合：小さくすると減る。大きくしても元の割合まで

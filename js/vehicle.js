@@ -4214,9 +4214,7 @@ const SAMPLEV={
   busx:{n:'遠征のマイクロバス',sm:'10×3・大きな送風機と水タンクの住めるバス',f(){baSample('x');}},
   // 敵の生き物を、自分の車両として使う（作者の指示 2026-12-23「自分の車庫の新規のところにも出るようにして」）。形は敵と同じ js/creature-data.js の CRD
   hamagani:{n:'機械のハマガニ',sm:'6×5・脚8本と丸太バサミ2本・敵の生き物と同じ形',f(){const o=JSON.parse(CRD.hamagani);delete o.CFG.freeEdit;setSize('S',false);svReset();restore(o);rebuildOcc();}},
-  hauler:{n:'小型運搬車',sm:'8×4・色とりどりのコンテナ',f(){setSize('S',false);svReset();preset();CFG.trk='excavator';CFG.col='#a8883a';CFG.horo=[{s:'rk_cage',k:1,i0:4,i1:7,j0:0,j1:1,hm:0.85}];/* 旅の始まりの車両。棚の量を大きさで決めて減った分を、屋根の荷台で補う（初めの配送が受けられるように） */CFG.skirt='plate';
-    wpApplyAll('p_wedge');svWall('r_colorful',{face:['side'],bands:[0],every:2});svWall('p_lights',{face:['front'],bands:[2]});svWall('x_cable',{face:['back'],bands:[0]});
-    items=items.filter(i=>!['crates','container'].includes(i.t));rebuildOcc();svAdd('kcrane',[[0,1,0],[0,0,0]]);svAdd('container',[[2,2,0],[2,0,0]],1);svAdd('container2',[[4,2,0],[4,0,0]],1);svAdd('container',[[2,0,0],[4,0,0]],1);}},
+  hauler:{n:'小型運搬車',sm:'8×4・ハルシャの軽車両',f(){hsHauler();}}, // 旅の始まりの車両。中身は js/harsha-car.js
   spider:{n:'多脚戦車',sm:'12×6・クモ型の脚6本',f(){setSize('M',false);svReset();preset();CFG.legs={on:true,t:'spider',sz:3,n:6,L:[2,2,2]};CFG.col='#5a5a44';
     wpApplyAll('p_wedge');svWall('era',{face:['front'],bands:[1]});svWall('p_beacon',{face:['side'],bands:[2],every:4});svWall('p_antenna',{face:['back'],bands:[2]});svWall('x_net',{face:['side'],bands:[0],every:3});}},
   fortress:{n:'重装甲の移動要塞',sm:'32×14・4階建て',f(){setSize('X',false);svReset();preset();CFG.trk='tank';CFG.col='#4f5238';CFG.skirt='panels';CFG.rows=4;CFG.wr=0.55;CFG.tw=1.4;

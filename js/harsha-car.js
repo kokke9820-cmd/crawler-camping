@@ -11,8 +11,8 @@ const HSC={EA:'#d9c9a2',BL:'#8badc2',TE:'#b5877a',WH:'#cfcabb',CL:'#d8cdb0',ST:'
 const hsFlat=x=>(u,v,e)=>[x+e,v,u];
 // baShell と同じ、角の丸い前の面
 const hsBull=(A,hw,R)=>{const X=baX(A),f=hw-R,S=(u,v,e)=>{const a=Math.abs(u),s=Math.sign(u)||1;if(a<=f)return[X(v)+e,v,u];const t=(a-f)/R;if(t>Math.PI/2)return[X(v)-R-(a-f-R*Math.PI/2),v,s*(hw+e)];return[X(v)-R+(R+e)*Math.cos(t),v,s*(f+(R+e)*Math.sin(t))];};S.f=f;S.U=f+R*Math.PI/2+Math.max(0,Math.min(...A.map(p=>p[0]).slice(1,-2))-R+.08);S.R=R;return S;};
-// 船の外板：不ぞろいに割った板を1枚ずつ高さを変えて持ち上げ、すき間を溝にする。no＝よける所 [u0,u1,v0,v1]、kv＝折れ目の高さ
-function hsTiles(K,S,u0,u1,v0,v1,o){o=o||{};let q=o.q||1;const rn=()=>rvH(q++,o.q||1),G=[BAC.M,BAC.M,BAC.L,BAC.M,BAC.D],mx=o.mx||.62,g=o.g||.011,no=o.no||[],kv=o.kv||[];
+// 船の外板：不ぞろいに割った板を1枚ずつ高さを変えて持ち上げ、すき間を溝にする。no＝よける所 [u0,u1,va,vb]、kv＝折れ目の高さ
+function hsTiles(K,S,u0,u1,va,vb,o){o=o||{};let q=o.q||1;const rn=()=>rvH(q++,o.q||1),G=[BAC.M,BAC.M,BAC.L,BAC.M,BAC.D],mx=o.mx||.62,g=o.g||.011,no=o.no||[],kv=o.kv||[];
   const hit=(a,b,c,d)=>no.some(n=>a<n[1]&&b>n[0]&&c<n[3]&&d>n[2]);
   const put=(a,b,c,d)=>{const w=b-a,h=d-c;if(w<.035||h<.035)return;const e=.012+.013*rn(),cc=G[Math.floor(rn()*5)],cu=S.f!=null&&(Math.abs(a)>S.f-.01||Math.abs(b)>S.f-.01)?Math.max(1,Math.ceil(w/.16)):1,R=[],bv=.008;
     for(let i=0;i<=cu;i++){const u=a+g/2+(w-g)*i/cu;R.push([S(u,c+g/2,-.01),S(u,c+g/2+bv,e),S(u,d-g/2-bv,e),S(u,d-g/2,-.01)]);}K.rings(R,cc);
@@ -22,7 +22,7 @@ function hsTiles(K,S,u0,u1,v0,v1,o){o=o||{};let q=o.q||1;const rn=()=>rvH(q++,o.
       else if(k<.62)for(const [i,j] of[[.12,.16],[.88,.16],[.12,.84],[.88,.84]])K.tube(S(a+w*i,c+h*j,e-.004),S(a+w*i,c+h*j,e+.009),.011,RVC.PL,6);}};
   const go=(a,b,c,d,n)=>{const w=b-a,h=d-c;for(const y of kv)if(c<y-.02&&d>y+.02){go(a,b,c,y,n);go(a,b,y,d,n);return;}
     const H=hit(a,b,c,d);if(H&&(w<.1&&h<.1||n>9))return;if(!H&&n>0&&(w<mx&&h<mx*.62&&rn()<.75||n>7||w<.2&&h<.2)){put(a,b,c,d);return;}
-    if(w>h*1.25){const m=a+w*(.34+.32*rn());go(a,m,c,d,n+1);go(m,b,c,d,n+1);}else{const m=c+h*(.34+.32*rn());go(a,b,c,m,n+1);go(a,b,m,d,n+1);}};go(u0,u1,v0,v1,0);}
+    if(w>h*1.25){const m=a+w*(.34+.32*rn());go(a,m,c,d,n+1);go(m,b,c,d,n+1);}else{const m=c+h*(.34+.32*rn());go(a,b,c,m,n+1);go(a,b,m,d,n+1);}};go(u0,u1,va,vb,0);}
 // 角の丸い四角の輪かく（u,v の列）
 const hsRR=(cu,cv,w,h,r,n)=>{const P=[];n=n||5;r=Math.min(r,w/2,h/2);for(const [x,y,s] of[[cu+w/2-r,cv-h/2+r,-1],[cu+w/2-r,cv+h/2-r,0],[cu-w/2+r,cv+h/2-r,1],[cu-w/2+r,cv-h/2+r,2]])for(let k=0;k<=n;k++){const t=(s+k/n)*Math.PI/2;P.push([x+r*Math.cos(t),y+r*Math.sin(t)]);}return P;};
 // 船の丸い角の窓：太い枠・内側の黒いゴム・ガラス・映り込み・びょう。S の面に沿って曲がる
@@ -117,10 +117,10 @@ const HST={
  hs_tarp:['縞の布の幌（骨と低い板の囲い）',[2.2,4.3,2.5],(K,w,b,h)=>{const R=baTop(K),y0=.62,hb=b-.1,n=Math.max(2,Math.round(w*2/.72)),N=22;
    // 囲いの板
    for(const s of[-1,1]){const S=R.sub(p=>[p[2],p[1],s*(b-.1+p[0])]);S.panel(0,y0,-w,w,.05,BAC.D,.008,.02);S.prof([[-.03,y0-.08],[.08,y0-.08,.02],[.08,y0+.02,.02],[-.03,y0+.02]],-w,w,BAC.L,.012,.01);hsTiles(S,hsFlat(.05),-w+.03,w-.03,.04,y0-.1,{q:s>0?41:47,mx:.7});}
-   rvFix(R,()=>{const P=hsHoop(hb,h,y0,N);for(let i=0;i<=n;i++){const x=-w+.05+(w*2-.1)*i/n;R.path(P.map(([z,y])=>[x,y-.035,z*.985]),.024,RVC.IR,7,1);for(const s of[-1,1])R.tube([x,.05,s*hb*.985],[x,y0+.03,s*hb*.985],.03,RVC.IR2,8);}
+   rvFix(R,()=>{const P=hsHoop(hb,h,y0,N);for(let i=0;i<=n;i++){const x=-w+.05+(w*2-.1)*i/n;R.path(P.map(([z,y])=>[x,y-.075,z*.972]),.024,RVC.IR,7,1);for(const s of[-1,1])R.tube([x,.05,s*hb*.985],[x,y0+.03,s*hb*.985],.03,RVC.IR2,8);}
      // 布：骨の間でたるむ。すその少し上まで。青い縞2本
      const M=n*4,i0=2,i1=N-2,at=(k,i)=>{const [z,y]=P[i],t=k/M,x=-w+w*2*t,q=Math.sin(((t*n)%1)*Math.PI),d=.055*q*(.4+.6*Math.sin(i/N*Math.PI)),l=Math.hypot(z/hb,(y-y0)/(h-y0))||1;return[x,y-d*(y-y0)/(h-y0)/l*1.2+.012*Math.sin(i*1.9+k*.7),z-d*z/hb/l*.6];};
-     const col=i=>i===4||i===5||i===N-6||i===N-5?HSC.ST:i===7||i===N-8?HSC.TE:HSC.CL,F=[];for(let k=0;k<M;k++)for(let i=i0;i<i1;i++){const v=[at(k,i),at(k+1,i),at(k+1,i+1),at(k,i+1)],r=[v[0][0],y0,0],c=shadeHex(col(i),.96+.06*rvH(k>>2,i));const q=v.map(R.T),z=R.T(r);F.push(polyFace([q[0],q[1],q[2]],c,z),polyFace([q[0],q[2],q[3]],c,z));const u=v.map(p=>[p[0],p[1]-.03,p[2]*.985]);F.push(polyFace(u.map(R.T),shadeHex(col(i),.62),R.T([v[0][0],h*4,v[0][2]*4])));}
+     const col=i=>i===4||i===5||i===N-6||i===N-5?HSC.ST:i===7||i===N-8?HSC.TE:HSC.CL,F=[];for(let k=0;k<M;k++)for(let i=i0;i<i1;i++){const v=[at(k,i),at(k+1,i),at(k+1,i+1),at(k,i+1)],r=[v[0][0],y0,0],c=shadeHex(col(i),.96+.06*rvH(k>>2,i));const q=v.map(R.T),z=R.T(r);F.push(polyFace([q[0],q[1],q[2]],c,z),polyFace([q[0],q[2],q[3]],c,z));const u=v.map(p=>R.T([p[0],p[1]-.03,p[2]*.985])),o=R.T([v[0][0],h*4,v[0][2]*4]),d=shadeHex(col(i),.62);F.push(polyFace([u[0],u[1],u[2]],d,o),polyFace([u[0],u[2],u[3]],d,o));}
      const p=partOf(F);p.sm=1;R.P.push(p);
      // すその巻きと、縛る縄
      for(const s of[-1,1]){const [z,y]=P[s<0?i0:i1];rvRoll(R.sub(p=>[p[2],p[1],s*p[0]]),Math.abs(z)+.015,y-.03,-w+.03,w-.03,.07,HSC.CL);for(let i=0;i<=n;i++){const x=clamp(-w+w*2*i/n,-w+.08,w-.08);R.path([[x,y-.08,z*1.02],[x+.02,y0+.14,s*(b-.03)],[x,y0-.05,s*(b+.0)]],.0085,RVC.RP,4,2);}}});}],
@@ -136,12 +136,13 @@ for(const [k,[n,def,f]] of Object.entries(HST)){BKT[k]={g:'車の外装',n,def,d
 /* ================= 最初に借りる車両（SAMPLEV.hauler。js/vehicle.js が呼ぶ） =================
    車台は前と同じ 8×4。部屋・持ち場・家具・足回りの働きは前と同じ物を残し、外側と並べ方を替える。
    履帯は車体の横へ出して床を低くする（前は履帯の上に車体が載り、背の高い箱に見えた） */
-const hsPc=(a,b,c)=>({c:[a,b,c],p:'solid'}),HSP={rws:hsPc('#7d8a92','#4a5258','#b5877a'),lookout:hsPc('#cfc09a','#8badc2','#b5877a'),container:hsPc('#b5877a','#8f6a5f','#d8cdb0'),generator:hsPc('#8badc2','#5d6b74','#d8cdb0'),tank:hsPc('#e0d8c2','#8badc2','#b5877a')};
+const hsPc=(a,b,c)=>({c:[a,b,c],p:'solid'}),HSP={rws:hsPc('#7d8a92','#4a5258','#b5877a'),lookout:hsPc('#cfc09a','#8badc2','#b5877a'),container2:hsPc('#b5877a','#8f6a5f','#d8cdb0'),generator:hsPc('#8badc2','#5d6b74','#d8cdb0'),tank:hsPc('#e0d8c2','#8badc2','#b5877a'),
+  sofa:hsPc('#7d9bb0','#d8cdb0','#b5877a'),rug:hsPc('#56738a','#d8cdb0','#a87d69'),bed:hsPc('#d8cdb0','#7d9bb0','#a87d69'),kitchen:hsPc('#d5c8a6','#8badc2','#a87d69')};
 function hsHauler(){setSize('S',false);svReset();items=[];newLevels();rect(0,2,0,7,3,1);frect(0,2,0,7,3,2);rebuildOcc();
-  Object.assign(CFG,{trk:'rubber',under:false,clear:.45,tw:.66,wr:.38,col:HSC.EA,body:'plain',nose:'none',rear:'flat',railOn:false,marker:false,acc:{ant:false,boxes:false,grille:false,lights:false,pipes:false},paint:{col:HSC.EA},endT:{N:{off:1},R:{off:1}}});
-  add('bed',2,0,0);add('kitchen',2,3,0);add('door',2,2);add('repair',4,0,2);add('sofa',4,3,0);add('lamp',6,3);add('bridge',6,0,1);add('gunner',5,1,1);add('lookout',7,3,0);
+  Object.assign(CFG,{trk:'rubber',under:false,clear:.45,tw:.66,wr:.38,col:HSC.EA,body:'plain',nose:'none',rear:'flat',railOn:false,marker:false,acc:{ant:false,boxes:false,grille:false,lights:false,pipes:false},paint:{col:HSC.EA}});CFG['endT']={N:{off:1},R:{off:1}}; // 前と後ろの標準の形は出さず、下の部品で組む
+  add('bed',2,0,0);add('kitchen',2,3,0);add('door',2,2);add('repair',4,0,2);add('sofa',4,3,0);add('lamp',6,3);add('bridge',6,0,1);add('gunner',5,1,1);add('lookout',7,3,0);add('rug',3,1);
   add('generator',0,0,0);add('tank',0,3,0);
-  add('container',0,1,0);
+  add('container2',0,1,0);
   add('rws',7,1,0,1);
   for(const o of items)if(HSP[o.t])o.pc=JSON.parse(JSON.stringify(HSP[o.t]));
   for(const [i,j] of[[3,-1],[4,-1],[6,-1],[7,-1],[3,3],[4,3],[5,3],[7,3]])EDG[0].set(i+','+j+',1',{t:'window',st:'tall'});
@@ -153,6 +154,8 @@ function hsHauler(){setSize('S',false);svReset();items=[];newLevels();rect(0,2,0
     for(const [a,c] of[[.35,2.9],[2.95,5.45],[5.5,7.9]])q('hs_skir',a,c,-.44,.46,.08,HSC.BL,.88);}
   F('hs_tarp',[1.0,0,2],...up,2.1,4.24,2.45);F('hs_gate',[-.08,1.12,2],...bk,4.4,2.6,.42,HSC.TE);
   F('hs_load',[4.0,2.9,2],...up,3.6,2.95,.74);F('hs_fin',[2.45,2.9,3.55],...up,.9,.36,1.5,HSC.BL);F('hs_fin',[2.45,2.9,.45],...up,.9,.36,1.5,HSC.BL,true);
-  F('hs_skir',[-.1,-.5,2],...bk,4.0,.55,.08,HSC.BL);
+  F('hs_skir',[-.36,-.62,2],...bk,4.0,.55,.08,HSC.BL);
   F('hs_pipe',[2.02,1.3,4.42],[0,0,1],[1,0,0],.5,2.1,.42,HSC.BL);
-  CFG.bk=B;rebuildOcc();buildTrack();pcatGear(u=>{u.pc=hsPc('#74736c','#4a4b4a','#b5877a');});}
+  // 装甲：土の壁と船の外板の裏に、薄い装甲板を入れる（外の形は変えずに、前の車両と同じくらいの防護力にする。貼った部品だけでは防護力にならない）。奥の見えるくぼみと、荷台側の壁には入れない
+  for(let j=-1;j<=W;j++)for(let i=-1;i<=L;i++)for(const d of[0,1]){const w=wpFace(0,i,j,d);if(w&&w.face!=='back'&&(w.face==='front'||EDG[0].has(i+','+j+',1')))SKIN[0].set(i+','+j+','+d,Object.assign({},SKIN[0].get(i+','+j+','+d),{wa:[0,1,2].map(()=>w.face==='front'?['plates','scrap','ledp']:['plates','scrap'])}));}
+  CFG.bk=B;rebuildOcc();buildTrack();tracksToCustom();for(const u of CFG.tracks)u.pc=hsPc('#74736c','#4a4b4a','#b5877a');}
