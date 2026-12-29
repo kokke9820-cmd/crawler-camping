@@ -2983,6 +2983,14 @@ EXTTABS['足装甲']=()=>{const md=gearKind(),g=GARMG[md],what={track:'履帯',t
        if(side){if(c<0){T.z0=T.z1-v;}else{T.z1=T.z0+v;}}else{T.z0=c-v/2;T.z1=c+v/2;}
        }}},null);
      toast(`全部の履帯の幅を ${v}m にしました`+(skip?`（${skip}本は隣の履帯に当たるのでそのまま）`:''));});};}
+/* 車高のボタンの行（押したときの動きは js/free-height.js） */
+const hfRow=()=>{const h=effClear(),B=(v,n,sm,on)=>`<button class="it${on?' on':''}" data-hfs="${v}">${n}<small>${sm}</small></button>`;
+  return SEP('車高')+`<div class="it"><b>車高 ${h.toFixed(2)}m</b><small>車台の底から地面まで</small></div>`+[[-1,'下げる'],[-.5,'下げる'],[-.1,'少し下げる'],[.1,'少し上げる'],[.5,'上げる'],[1,'上げる']].map(([d,s])=>B('d'+d,(d<0?'−':'＋')+Math.abs(d)+'m',s)).join('')
+    +[0,.25,.5,1,1.5,2,3,4,6,8,10,15].map(v=>B('='+v,v+'m',v?'この高さに':'地面に着く',Math.abs(h-v)<.005)).join('')+B('a','↺ 最初に','最初の高さ');};
+/* 足回りと腕：マスの外や、ほかの物があるマスへも動かせる。マスで置けない所は、今のマスから離れた分（fx.o）で持つ */
+function freeShift(di,dj){const n0=history.length;selgSet((p,mir)=>{const T=JSON.parse(JSON.stringify(p.fx||{})),o=(T.o||[0,0,0]).slice();o[0]=r3(o[0]+di);o[2]=r3(o[2]+(mir?-dj:dj));T.o=o;const c=fpClean(T);if(c)p.fx=c;else delete p.fx;});return history.length>n0;}
+// 1マスだけ押して、そこに付けられないとき：いちばん近い付けられるマスと、そこからの離れた分
+function freeCell(ok,P,a,b){let r=null,D=1e9;for(let j=-1;j<=W;j++)for(let i=-1;i<=L;i++){if(!ok(i,j)||P.some(p=>p.i===i&&p.j===j))continue;const d=Math.hypot(i-a,j-b);if(d<D){D=d;r=[i,j];}}return r&&{i:r[0],j:r[1],fx:{o:[a-r[0],0,b-r[1]]}};}
 // ---- 大型ブロックのタブ ----
 const BKICON={};function bkIcon(k){if(BKICON[k]!==undefined)return BKICON[k];const IT={qcol:[0,0,1],tcol:[0,0,1],qsph:[0,0,1],ifil:[0,0,1],icol:[0,0,-1],icorner:[0,0,-1]};const cg=BKT[k]&&BKT[k].g==='円・扇・カーブ';const B={s:k,o:[L/2,-FY,W/2],n:[0,1,0],t:cg?[0,0,1]:(IT[k.replace(/_r$/,'').replace(/_h$/,'')]||[1,0,0]),a:1,b:1,h:cg?0.4:1,f:false};let u=null;
   try{u=thumbFromParts([partOf(bkFaces(B,'#9a9470'))],0,cg?0.3:0.5,0);}catch(e){}return BKICON[k]=u;}
