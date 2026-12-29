@@ -7,7 +7,7 @@
    ・右端：部品の棚（#pal）。分類の列の中に、開いている分類の小さい分類が並ぶ。縦長の画面では、いちばん下に出る引き出しで、十字はその上（作者の指示 2026-12-26）
    ・上：≡・名前・外側と室内・走らせる。ほかの物は「≡」の中。階と視点は左上の2つのボタンから開く
    動かす・回す・大きさは、新しく作らず、今までの小窓のボタンと同じ処理（selWinBind・freeMove・freeScale など）を呼ぶ＝左右対称・元に戻す・置けない理由がそのまま効く。
-   小窓（#adjWin）は「形と色」だけ。細かい直し（数字で・幅や高さ・各部の回転・最初に戻す など）は、十字の上の「細かく」（#bpFi）を押すと開く一覧（#bpFw）にまとめる（作者の選択 2026-12-26「案3」）。
+   小窓（#adjWin）は、何も選んでいないときの「これから付ける物・分類の設定」だけ。選んだ部品の設定は、形と色も含めて全部「細かく」の中（作者の指示 2026-12-29）。細かい直し（数字で・幅や高さ・各部の回転・最初に戻す など）は、十字の上の「細かく」（#bpFi）を押すと開く一覧（#bpFw）にまとめる（作者の選択 2026-12-26「案3」）。
    画面の言葉は build-words.js（BWORD）でそろえる。
    種類を足すとき：cenKind() の答え（item・fx・gear・edge・bk・bs）のどれかに入れば、そのまま動く。 ==== */
 const BPAD={on:false,md:'move',win:false,fi:'',st:{item:'c',gear:'c',edge:'c',part:.25,fx:.25,bs:.25,bk:.25},rot:15,sc:.05,lv:false,vw:false,al:false,hide:false,ask:false,k:''};
@@ -152,7 +152,7 @@ afterLoad(()=>{
   E_.querySelectorAll('[data-rmv]').forEach(b=>b.onclick=()=>{BPAD.ask=false;rmDo(b.dataset.rmv==='both');draw();});
   // 複製：部品の種類ごとの写し方は js/dup.js
   $('bpDup').onclick=()=>{DUP.sel();draw();};
-  $('bpLook').onclick=()=>{if(MSEL.on()){toast('まとめて選んでいるときは、動かす・回す・大きさ・撤去ができます。形と色は、1つずつ選んで変えます');return;}if(cenKind()){if(BPAD.fi)fiSet('');if(WF.on.has('adjWin')&&winOn())winFold('adjWin',false);else BPAD.win=!BPAD.win;selWinRender();}else{const n=$('adjBody').querySelectorAll('button,label,input').length;if(!n&&!ADJ.open){toast('この分類には、変えられる所がありません。部品を選ぶと変えられます');return;}if(WF.on.has('adjWin')&&winOn())winFold('adjWin',false);else ADJ.open=!ADJ.open;ADJ.auto=false;adjSave();buildPalette();}draw();};
+  $('bpLook').onclick=()=>{if(MSEL.on()){toast('まとめて選んでいるときは、動かす・回す・大きさ・撤去ができます。形と色は、1つずつ選んで変えます');return;}if(cenKind()){/* 選んだ部品の形と色は「細かく」の中にある。ここは近道 */if(BPAD.fi==='look')fiSet('');else{fiSet('look');selWinRender();if(BPAD.fi!=='look'){fiSet('');toast('この部品に、変えられる形と色はありません。塗るときは、棚の「塗装」を使います');}}selWinRender();}else{const n=$('adjBody').querySelectorAll('button,label,input').length;if(!n&&!ADJ.open){toast('この分類には、変えられる所がありません。部品を選ぶと変えられます');return;}if(WF.on.has('adjWin')&&winOn())winFold('adjWin',false);else ADJ.open=!ADJ.open;ADJ.auto=false;adjSave();buildPalette();}draw();};
   $('bpLv').onclick=()=>{BPAD.lv=!BPAD.lv;save_();draw();};$('bpVw').onclick=()=>{BPAD.vw=!BPAD.vw;save_();draw();};
   $('bpHide').onclick=()=>{BPAD.hide=!BPAD.hide;draw();};
   const save_=()=>{try{localStorage.setItem('crawlerBuildPad',JSON.stringify({st:BPAD.st,rot:BPAD.rot,sc:BPAD.sc,lv:BPAD.lv,vw:BPAD.vw,al:BPAD.al}));}catch(e){}};
@@ -179,7 +179,7 @@ afterLoad(()=>{
     L_.querySelectorAll('.bpd i').forEach(e=>{if(e.dataset.h!==(ro?'1':'0')){e.dataset.h=ro?'1':'0';e.innerHTML=ro?ARC:ARW;const p=e.parentNode,m=DR[+p.dataset.d][0],w=/^[前後]/.test(m)?'縦回転':'横回転';p.lastElementChild.innerHTML=ro?`<small>${w}</small>${m}`:m;p.setAttribute('aria-label',ro?w+' '+m+'へ':m+'へ');}});
     L_.classList.toggle('off',!k);
     const w=winOn(),o=!pal.classList.contains('collapsed')&&!w&&!BPAD.hide;C.toggle('bpslot',!UIL.on&&(o||w));C.toggle('bpwin',!UIL.on&&w);$('bpPal').classList.toggle('fold',!o);txt($('bpPal'),o?'部品 ▼':'部品 ▲');$('bpPal').classList.toggle('on',o);
-    $('bpDel').classList.toggle('on',a==='del'&&!k||BPAD.ask);$('bpSel').classList.toggle('on',!a);$('bpQ').style.display=BPAD.ask&&R&&R.both?'':'none';$('bpDup').classList.toggle('off',!k);$('bpLook').classList.toggle('on',$('adjWin').style.display!=='none');
+    $('bpDel').classList.toggle('on',a==='del'&&!k||BPAD.ask);$('bpSel').classList.toggle('on',!a);$('bpQ').style.display=BPAD.ask&&R&&R.both?'':'none';$('bpDup').classList.toggle('off',!k);$('bpLook').classList.toggle('on',k?BPAD.fi==='look':$('adjWin').style.display!=='none');
     txt($('bpLv'),baseOn()?'基礎':LVNAME(curLv));$('bpLv').classList.toggle('on',BPAD.lv);$('bpVw').classList.toggle('on',BPAD.vw);txt($('bpHide'),BPAD.hide?'ボタンを出す':'隠す');$('bpHide').classList.toggle('fold',BPAD.hide);
     if(BPAD.md!=='size')mc=mid();aim();place();alDraw();$('bpFi').classList.toggle('on',!!BPAD.fi);if(!k&&FI.style.display!=='none')fiDraw(null);fiPlace();}
   let ak='',mc=[0,0,0];/* 真ん中は大きい車両だと求めるのが重いので、1秒に5回だけ求め直す */function aim(){if(!BPAD.on||BPAD.md==='size')return;const c=[cam.yaw,cam.pitch,cam.dist,cam.tx,cam.ty,cam.tz,CW,CH,BPAD.md,SELSTEP,...mc].map(v=>typeof v==='number'?v.toFixed(3):v).join();if(c===ak)return;const q=angles(mc);if(!q)return;ak=c;
@@ -231,10 +231,14 @@ afterLoad(()=>{
     if(s!=null)h+='<p>大きさ</p>'+row('s','全体',s,'%','小さく','大きく');
     return h;}
   const zeroHtml=()=>'<div class="bpz0"><button data-z0="p">場所を最初に戻す</button>'+(getR()?'<button data-z0="r">回転を最初に戻す</button>':'')+(getS()!=null?'<button data-z0="s">大きさを最初に戻す</button>':'')+'</div>';
-  function numBind(b){b.querySelectorAll('.bpn').forEach(e=>{const id=e.dataset.n,i=e.querySelector('input');e.querySelectorAll('[data-g]').forEach(q=>hold(q,()=>{const g=+q.dataset.g;if(id==='lv')press('data-sx',cenKind()==='item'?(g>0?'gu':'gd'):g>0?'du':'dd');else if(id[0]==='p'){const v=stepOf();move(+id[1],g,v==='c'?.05:v);}else if(id==='s')size(g*BPAD.sc);else rot(+id[1],g*BPAD.rot);}));
+  function numBind(b){b.querySelectorAll('.bpn').forEach(e=>{const id=e.dataset.n,i=e.querySelector('input');e.querySelectorAll('[data-g]').forEach(q=>hold(q,()=>{const g=+q.dataset.g;if(id[0]==='j')jntPut(id,g);else if(id==='lv')press('data-sx',cenKind()==='item'?(g>0?'gu':'gd'):g>0?'du':'dd');else if(id[0]==='p'){const v=stepOf();move(+id[1],g,v==='c'?.05:v);}else if(id==='s')size(g*BPAD.sc);else rot(+id[1],g*BPAD.rot);}));
       if(i){i.onkeydown=x=>{x.stopPropagation();if(x.key==='Enter')i.blur();};i.onfocus=()=>i.select();i.onchange=()=>typed(id,i.value);}});
-    b.querySelectorAll('[data-z0]').forEach(q=>q.onclick=()=>zero(q.dataset.z0));}
-  function typed(id,t){const v=parseFloat(String(t).replace(/[０-９．－]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/[ー−]/g,'-'));if(!isFinite(v)){selWinRender();return;}
+    b.querySelectorAll('[data-z0]').forEach(q=>q.onclick=()=>q.dataset.z0==='j'?lpjSet():zero(q.dataset.z0));}
+  // 脚の節の角度（js/leg-part-ui.js の lpjRows）。−＋は5°ずつ、細かい角度は数字を打つ
+  function jntHtml(){const R=lpjRows();if(!R)return'';const row=(id,n,v,[a,b])=>`<div class="bpn" data-n="${id}"><span>${n}</span><button data-g="-1" aria-label="${n}を${a}">${a}</button><label><input inputmode="decimal" value="${F1(v,'°')}" aria-label="${n}"><i>°</i></label><button data-g="1" aria-label="${n}を${b}">${b}</button></div>`;
+    return'<p>曲げる（0°＝水平、−90°＝真下）</p>'+R.A.map(q=>row('jb'+q.k,q.n,q.b,q.bl)).join('')+'<p>水平回転（0°＝もとの向き）</p>'+R.A.map(q=>row('jy'+q.k,q.n,q.y,q.yl)).join('')+'<div class="bpz0"><button data-z0="j">節の角度を最初に戻す</button></div>';}
+  function jntPut(id,g,v){const R=lpjRows(),q=R&&R.A.find(q=>q.k===id.slice(2));if(!q)return;if(!editable()){toast(NOED);return;}lpjSet(q.k,id[1],v==null?Math.round((q[id[1]]+g*5)*10)/10:v);}
+  function typed(id,t){const v=parseFloat(String(t).replace(/[０-９．－]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/[ー−]/g,'-'));if(!isFinite(v)){selWinRender();return;}if(id[0]==='j'){jntPut(id,0,v);return;}
     if(id[0]==='p'){const d=+id[1],g=v-getP().v[d];if(Math.abs(g)>.0005)move(d,g>0?1:-1,Math.abs(g));}else if(id==='s')sizeTo(v/100);
     else{const R=getR(),r=mR(R),i=id==='r1'?0:id==='r0'?1:2;r[i]=i?v:-v;turn(M4.mul(rM(r),inv(R)));}selWinRender();}
   // 倍率を打ったとき：いくつ選んでいても、全部をその倍率にする。そこまで変えられないときは理由を出す
@@ -250,12 +254,12 @@ afterLoad(()=>{
     if(history.length>n0+1)history.length=n0+1;if(history.length>n0&&history[n0]===snapshot()){history.length=n0;draw();}selWinRender();}
   const NUM={d:null,sig:''};
   /* ---- 細かい直し（「細かく」のアイコン。作者の選択 2026-12-26「案3」） ----
-     小窓の中身（selWinHtml の並び）を、見出しの言葉で仕分ける。FCAT に当たる見出しは「細かく」の一覧へ、ほかは「形と色」の小窓へ出る＝同じ操作は1か所だけ。
+     小窓の中身（selWinHtml の並び）を、見出しの言葉で仕分ける。FCAT に当たる見出しはそれぞれの項目へ、ほかは「形と色」の項目へ出る（どれも「細かく」の中）＝同じ操作は1か所だけ。
      no に当たる見出し（車体からの距離、浮かせる・沈める、面の上で回す）は、どこにも出さない＝十字の「動かす」「回転」で同じことができるため（作者の指示 2026-12-26「浮かせる沈めるを無くします。離す近づけるをなくします」）。
      新しい部品に細かい直しの行を足すときは、見出しを FCAT のどれかに当たる言葉にする */
   const FCAT=[['leg','脚の部分',/^脚の部分/],['cor','角の形',/^①|^②|^③|(^|[^四])角を|角の丸み|自由な変形/],['seat','席の場所',/^席の場所/],['no','',/距離|^細かく動かす|^向き（面の上で/],
     ['sz','幅・高さ・長さ',/^大きさ|^付け根の高さ|別々に|高さと幅|左右の幅|パーツごとの大きさ|の大きさと席|長さ(（|$)|^高さ/],['ang','各部の回転',/向き|角度|傾き|ねじり|回転|^肩|^肘|^手首|反転|^構え/]];
-  const FIC={leg:'<path d="M3 6h6l6 5v7M12 21h8"/><circle class="s" cx="9" cy="6" r="2.4"/><circle class="s" cx="15" cy="11.5" r="2.4"/>',up:'<path d="M12 2v11M4 20h16M7 20v-4h10v4"/><circle class="s" cx="12" cy="14" r="2.6"/>',num:'<path d="M2 8h20v8H2zM6 8v4M10 8v3M14 8v4M18 8v3"/>',sz:'<path d="M5 9l7-4 7 4v7l-7 4-7-4zM5 9l7 4 7-4M12 13v7"/>',ang:'<circle class="s" cx="6" cy="18" r="2.6"/><path d="M8 16 19 5M19 14A13 13 0 0 0 10 5"/>',
+  const FIC={jnt:'<path d="M3 20 9 7l10 5"/><path d="M13 15a7 7 0 0 0 1-5"/><circle class="s" cx="9" cy="7" r="2.4"/>',leg:'<path d="M3 6h6l6 5v7M12 21h8"/><circle class="s" cx="9" cy="6" r="2.4"/><circle class="s" cx="15" cy="11.5" r="2.4"/>',up:'<path d="M12 2v11M4 20h16M7 20v-4h10v4"/><circle class="s" cx="12" cy="14" r="2.6"/>',num:'<path d="M2 8h20v8H2zM6 8v4M10 8v3M14 8v4M18 8v3"/>',sz:'<path d="M5 9l7-4 7 4v7l-7 4-7-4zM5 9l7 4 7-4M12 13v7"/>',ang:'<circle class="s" cx="6" cy="18" r="2.6"/><path d="M8 16 19 5M19 14A13 13 0 0 0 10 5"/>',
     cor:'<path d="M4 20V11a7 7 0 0 1 7-7h9M4 20h16V4"/><circle class="s" cx="6.6" cy="6.6" r="2.4"/>',seat:'<path d="M7 3v10h9v5M7 13v8M16 18v3"/>',lv:'<path d="M3 21h5v-5h5v-5h5V6h4"/>',zero:'<path d="M5 9a8 8 0 1 1-1 5M5 3v6h6"/>',look:'<path d="M4 20 13 11M11 5l8 8-3 3-8-8zM13 3l8 8"/>'};
   const FI=$('bpFw'),fic=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${FIC[k]}</svg>`;
   // 小窓の中身を見出しごとに分ける。十字・右下と同じ意味のボタンは隠す
@@ -267,22 +271,17 @@ afterLoad(()=>{
     for(const e of box.children)if(e.tagName==='DIV'&&!e.firstChild&&(!e.nextElementSibling||e.nextElementSibling.matches('.bpx,.ahd')))hid(e);else if(k==='fx'&&/^つかんで/.test(e.textContent))hid(e);return S;}
   function split(){const aw=$('adjWin'),box=$('adjSel');if(!aw||!BPAD.on)return;const k=cenKind();
     if(!k||!box){const g=TABL[palTab[editMode]]||palTab[editMode];txt(aw.querySelector('.at'),armed()==='put'&&toolName()!==g?'これから付ける：'+toolName():g+'の設定');fiDraw(null);return;}
-    if(BPAD.fi)BPAD.win=false;aw.style.display=BPAD.win?'flex':'none';{const r=rmInfo();if(r)txt(aw.querySelector('.at'),r.n);}
-    if(!BPAD.win&&!BPAD.fi){fiDraw(null);return;}const S=sects(box,k);
-    if(BPAD.fi){fiDraw(S);return;}
-    let n=0;for(const g of S)if(g.c)for(const e of[g.h,...g.E])e.classList.add('bpx');else n+=g.n;
-    if(!n&&!box.querySelector(':scope>:not(.bpx)'))box.append(mk('div',{className:'bpe',textContent:'この部品に、変えられる形と色はありません。塗るときは、棚の「塗装」を使います'}));
-    clean(box);words(box);BWORD.rows(box);}
+    aw.style.display='none';if(!BPAD.fi){fiDraw(null);return;}fiDraw(sects(box,k));}
   // 一覧に出す物（選んだ部品で使える物だけ）
-  function fiList(S){const k=cenKind(),has=new Set(S.filter(g=>g.c&&g.n).map(g=>g.c)),L=has.has('leg')?[['leg','脚の部分'],...(bipT()?[['up','足首を垂直に']]:[]),['num','数字で']]:[['num','数字で']];for(const c of['sz','ang','cor','seat'])if(has.has(c))L.push([c,FCAT.find(q=>q[0]===c)[1]]);if(k==='item'||k==='edge')L.push(['lv','階を移す']);L.push(['zero','最初に戻す'],['look','形と色']);return L;}
+  function fiList(S){const k=cenKind(),has=new Set(S.filter(g=>g.c&&g.n).map(g=>g.c)),L=has.has('leg')?[...(lpjRows()?[['jnt','節の角度']]:[]),['leg','脚の部分'],...(bipT()?[['up','足首を垂直に']]:[]),['num','数字で']]:[['num','数字で']];for(const c of['sz','ang','cor','seat'])if(has.has(c))L.push([c,FCAT.find(q=>q[0]===c)[1]]);if(k==='item'||k==='edge')L.push(['lv','階を移す']);if(S.some(g=>!g.c&&g.n))L.push(['look','形と色']);L.push(['zero','最初に戻す']);return L;}
   // 押し続けるボタンは作り直さない（指を離した知らせが届かなくなるため）。並びが同じなら前の物を使う
   function kept(h){const sig=cenKind()+BPAD.fi+h.replace(/value="[^"]*"/g,'');if(NUM.d&&NUM.sig===sig){const v=[...h.matchAll(/value="([^"]*)"/g)].map(m=>m[1]);NUM.d.querySelectorAll('input').forEach((e,n)=>{e.value=v[n];});}else{const d=mk('div',{id:'bpN'},h);NUM.d=d;NUM.sig=sig;numBind(d);}return NUM.d;}
   function lvHtml(){const l=cenKind()==='item'?its()[0].lv||0:SELD.k;return`<div class="bpn" data-n="lv"><span>階</span><button data-g="-1">下の階</button><label><b>${LVNAME(l)}</b></label><button data-g="1">上の階</button></div>`;}
   let fsig='';function fiDraw(S){const on=!!S&&BPAD.fi&&!!cenKind();if(!on){FI.style.display='none';fsig='';return;}const k=cenKind(),L=fiList(S);if(BPAD.fi!=='menu'&&!L.some(q=>q[0]===BPAD.fi))BPAD.fi='menu';
     const c=BPAD.fi,R=rmInfo(),B=FI.lastElementChild,sc=B.scrollTop,sg=c+(R?R.n:'');FI.style.display='flex';txt(FI.querySelector('b'),(R?R.n:'')+(c==='menu'?'':'：'+L.find(q=>q[0]===c)[1]));FI.querySelector('[data-f=back]').style.display=c==='menu'?'none':'';
-    const N=[];if(c==='menu'){const g=mk('div',{className:'bpg'});for(const [i,n]of L){const b=mk('button',null,fic(i)+`<span>${n}</span>`);b.dataset.fi=i;b.onclick=e=>{e.stopPropagation();if(i==='up'){lpUp();return;}if(i==='look'){fiSet('');BPAD.win=true;}else BPAD.fi=i;selWinRender();draw();};g.append(b);}N.push(g);}
-    else if(c==='num')N.push(kept(numHtml()));else if(c==='zero')N.push(kept(zeroHtml()));else if(c==='lv')N.push(kept(lvHtml()));
-    else{const w=mk('div',{className:'bpk'});for(const g of S)if(g.c===c&&g.n)w.append(g.h,...g.E);clean(w);words(w);BWORD.rows(w);if(w.firstChild)N.push(w);}
+    const N=[];if(c==='menu'){const g=mk('div',{className:'bpg'});for(const [i,n]of L){const b=mk('button',null,fic(i)+`<span>${n}</span>`);b.dataset.fi=i;b.onclick=e=>{e.stopPropagation();if(i==='up'){lpUp();return;}BPAD.fi=i;selWinRender();draw();};g.append(b);}N.push(g);}
+    else if(c==='num')N.push(kept(numHtml()));else if(c==='jnt')N.push(kept(jntHtml()));else if(c==='zero')N.push(kept(zeroHtml()));else if(c==='lv')N.push(kept(lvHtml()));
+    else{const w=mk('div',{className:'bpk'});for(const g of S)if(c==='look'?!g.c&&g.n:g.c===c&&g.n)w.append(...(g.h?[g.h]:[]),...g.E);clean(w);words(w);BWORD.rows(w);if(w.firstChild)N.push(w);}
     if(!(B.children.length===N.length&&N.every((e,n)=>e===B.children[n])))B.replaceChildren(...N);B.scrollTop=sg===fsig?sc:0;fsig=sg;fiPlace();}
   // 開く・閉じる。縦長の画面でも棚はしまわない：しまうと十字と帯が下へ動いて、一覧が下に開き、続けて押す所もずれるため（作者の指示 2026-12-26「下方向にタブが開くのを上方向にする」）
   function fiSet(v){BPAD.fi=v;if(v){BPAD.win=false;BPAD.al=false;}else FI.style.display='none';}

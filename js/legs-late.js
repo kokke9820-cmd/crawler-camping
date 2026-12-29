@@ -81,7 +81,7 @@ function lzBars(G,q,run){const c=G.c,p=q.p||{};if(!lzNeed(c,q))return null;
   if(LZREC||!G.pts.some(q=>lzNeed(c,q)))try{return _d.apply(this,arguments);}finally{LQ=null;LQ2=0;}
   // 脚ごとにつなぎが違うので、1本ずつ調べてから、まとめて描く
   const BS=new Map(),one=q=>{const _g=legGeom;legGeom=function(){const H=_g.apply(this,arguments);H.pts=[q];return H;};try{_d(VM);}finally{legGeom=_g;LQ=null;LQ2=0;}};
-  for(const q of G.pts)BS.set(q.x+','+q.z,lzBars(G,q,()=>one(q)));LZPICK=BS;
+  if(typeof LPJB==='undefined'||!LPJB)for(const q of G.pts)BS.set(q.x+','+q.z,lzBars(G,q,()=>one(q)));LZPICK=BS;
   try{return _d.apply(this,arguments);}finally{LQ=null;LQ2=0;LZB=null;LZPICK=null;}};}
 let LZPICK=null;
 {const _d=drawMesh;drawMesh=function(){if(LZPICK&&LQ)LZB=LZPICK.get(LQ.x+','+LQ.z)||null;return _d.apply(this,arguments);};}

@@ -71,6 +71,8 @@ const tlE=P=>ckOn(p=>{P.push(p);},p=>p,1);
    return M;};}
 // 油圧の筒：標準の黄土色でなく、機械の鉄の色に合わせる
 {const _b=buildLegMeshes;buildLegMeshes=function(){const M=_b();if(M._hr)return M;const G=legGeom();M._hr=1;if(!G.T.hr)return M;if(G.under){const P=[],E=arMk(P),f=G.f,d=G.drop;E.lathe([0,0,0],'y',[[.12*f,.5*f],[.0,.62*f],[-.12*f,.62*f],[-.15*f,.5*f],[-d*.7,.42*f],[-d,.3*f]],i=>i===1?TFI.hi:TFI.c,24);iaRiv(E.up(-.13*f),[...Array(10)].map((_,i)=>[Math.cos(i*.628)*.56*f,Math.sin(i*.628)*.56*f]),0,.03*f,TFI.dk);if(M.mount&&M.mount.tri)freeMesh(M.mount);M.mount=fillMesh(mkMesh(),P,{});}const f=G.f,mk=(n,g)=>{const P=[];g(tlE(P));if(M[n]&&M[n].tri)freeMesh(M[n]);M[n]=fillMesh(mkMesh(),P,{});};mk('barrel',E=>E.lathe([0,0,0],'x',[[0,.06*f],[.05,.1*f],[.88,.1*f],[.9,.125*f],[1,.125*f]],i=>i>2?TFI.hi:TFI.c,14));mk('rod',E=>E.tube([0,0,0],[1,0,0],.05*f,'#a9aaa2',10));return M;};}
+// ここで取り替えた形にも、部分の名前（lz）を付ける。名前がないと、部分ごとの大きさ・動き・角度が効かず、脚を選んだときに止まる（2026-12-29 に、街の車両の脚で起きた）
+{const tag=f=>function(){LZKEEP++;let M;try{M=f.apply(this,arguments);}finally{LZKEEP--;}if(M&&!M._lt){M._lt=1;for(const k in M)if(M[k]&&M[k].tri!=null&&!M[k].lz)M[k].lz=k;}return M;};buildLegMeshes=tag(buildLegMeshes);bipMeshes=tag(bipMeshes);}
 /* ================= 見本の組み立て ================= */
 const twPc=(a,b,c)=>({c:[a,b,c],p:'solid'});
 // 貼った部品だけでは防護力にならないので、壁の裏に装甲板を入れる（ハルシャの軽車両と同じ）

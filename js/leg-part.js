@@ -46,7 +46,7 @@ function lpRest(c0,q){const p=q.p||{},key=JSON.stringify([c0,q.x,q.z,q.s,q.a,q.t
   const S=Object.assign({},LEGST),g0=GGF,b0=VT.bob,r0=LZREC,l0=legGeom,sv=[LEGP.rest,LEGP.re,LEGP.y0,LEGP.st,LEGP.vm,LZG,LQ,LQ2,LEGP.ram,LEGP.k],off=(legCfg().wh||0)*.12*legClear(),mx=(LZG?LZG.len[0]+LZG.len[1]:4)*1.5;let st=null,fin=0;
   legGeom=function(){const G=l0.apply(this,arguments);G.pts=G.pts.filter(o=>o.x===q.x&&o.z===q.z);return G;};LEGP.rest=true;LEGP.re=0;LEGP.y0=null;LEGP.vm=M4.id();GGF=null;
   try{for(let i=0;i<8;i++){Object.assign(LEGST,{amp:0,off,ff:0,gd:{}});VT.bob=off;LZREC=[];lpDraw(LEGP.vm);st=LEGP.st;if(!st||!st.P0)break;if(LEGP.y0==null)LEGP.y0=st.P0[1];const er=st.yr-LEGP.y0,e=LEGP.y0-st.P0[1];if(fin)break;if(Math.abs(e-LEGP.re)>.01&&Math.abs(er)>=.004){LEGP.re=e;fin=1;continue;}/* 脚が届かない分は、届いた所までにする */if(Math.abs(er)<.004||i>=6)break;LEGP.re=clamp(LEGP.re+er,-mx,mx);}
-    R={L:st.L,Q:st.Q,ty:st.ty||0,dy:st.dy||0,sh:LEGST.sh||0,e:LEGP.re,ks:Object.keys(st.C)};}
+    R=!st?{L:{},Q:{},ty:0,dy:0,sh:0,e:0,ks:[]}:{L:st.L,Q:st.Q,ty:st.ty||0,dy:st.dy||0,sh:LEGST.sh||0,e:LEGP.re,ks:Object.keys(st.C)};}
   finally{legGeom=l0;Object.assign(LEGST,S);GGF=g0;VT.bob=b0;LZREC=r0;[LEGP.rest,LEGP.re,LEGP.y0,LEGP.st,LEGP.vm,LZG,LQ,LQ2,LEGP.ram,LEGP.k]=sv;}
   if(LEGP.mem.size>200)LEGP.mem.clear();LEGP.mem.set(key,R);return R;}
 const lpC0=c=>Object.assign({},c,{P:0});
