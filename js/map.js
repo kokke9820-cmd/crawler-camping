@@ -2249,7 +2249,7 @@ function vgaKeep(x,z,m){return !!VGA.s&&Math.hypot(x-VGA.s.x,z-VGA.s.z)<900+m;}
 function vgaObs(){const O=[],put=(u,v,r)=>{const w=vgaW(u,0,v);O.push({x:w[0],z:w[2],r});};
   for(let s=0;s<0.5;s+=0.02){const c=vgaC(s),r=vgaR(s),q=c[1]-18;if(q>0&&q>r*0.9)continue;const h=q>0?Math.sqrt(Math.max(0,r*r-q*q/0.7)):r;if(h>6)put(c[0],c[2],h);}
   for(const[u,v,r]of[[...VGZ.LEG,13],[40,120,15],[70,215,15],[-40,70,13],[-25,-330,13],[130,330,15]])put(u,v,r);
-  for(const q of vgaRuinObs())put(...q);return O;}
+  for(const q of vgaRuinObs())put(...q);for(const k of vgaKuda())put(k[0],k[1],1.3*k[3]);return O;}
 function vgaGround(x,z,h){if(VGA.W==null)return h;const l=vgaL(x,z),u=l[0],v=l[1],d=Math.hypot(u,v);if(d>1300)return h;const k=1-smooth01((d-850)/450);let t=VGA.W+fbm(x/110,z/110,2721,2)*3.2*smooth01((d-40)/160);
   // 手前の砂の丘
   const f=smooth01((-330-u)/160)*(1-smooth01((-900-u)/250)),n=fbm(u/190,v/230,2723,3);t+=f*(Math.max(0,n+0.12)*52*(0.35+0.65*smooth01((Math.abs(v+40)-170)/120)));
@@ -2292,11 +2292,12 @@ function* vgaParts(){const R=rng(7707),Y=VGA.W,Z=VGZ,GR=[],F=[],EM=[],DT=[];let 
   // ================= 船体（js/vega-ship.js） =================
   yield*vgaHull(K);
   // ================= まわりに散ったがれき =================
-  const rub=(u,v,s)=>{const g=gh(u,v),X=norm([R()-0.5,(R()-0.5)*0.7,R()-0.5]),Nn=norm(crs(X,[R()-0.5,0.1,1]));box([u,g+s*0.15,v],X,Nn,norm(crs(X,Nn)),s*(0.6+R()*1.3),s*(0.12+R()*0.45),s*(0.35+R()*0.6),R()<0.22?mix('#8d8a88','#6c6a6c',R()):mix('#33282a','#7a5240',R()));};
+  const DB=[],/* 大きめのかけらの場所。生き物がめりこまないように使う（js/vega-life.js） */rub=(u,v,s)=>{if(s>1)DB.push([u,v,s]);const g=gh(u,v),X=norm([R()-0.5,(R()-0.5)*0.7,R()-0.5]),Nn=norm(crs(X,[R()-0.5,0.1,1]));box([u,g+s*0.15,v],X,Nn,norm(crs(X,Nn)),s*(0.6+R()*1.3),s*(0.12+R()*0.45),s*(0.35+R()*0.6),R()<0.22?mix('#8d8a88','#6c6a6c',R()):mix('#33282a','#7a5240',R()));};
   for(let k=0;k<520;k++){yield;const t=R(),v=-470+t*560,u=(t<0.25?120:55)-(R()+R())*55-(R()<0.15?R()*120:0);if(Math.hypot(u,v)<34)continue;rub(u,v,0.8+R()*R()*4.2);}
   for(let k=0;k<240;k++){yield;const a=R()*6.28,d=60+R()*R()*560;rub(150+Math.cos(a)*d*0.8,20+Math.sin(a)*d,0.8+R()*R()*4);}
   for(const[cu,cv,n]of[[40,120,26],[70,215,22],[-40,70,20],[-25,-330,14],[130,330,20],[-90,-120,8]])for(let k=0;k<n;k++){const u=cu+(R()+R()-1)*17,v=cv+(R()+R()-1)*19;if(Math.hypot(u,v)<34)continue;const s=2.5+R()*5,g=gh(u,v);{const X=norm([R()-0.5,(R()-0.5)*0.9,R()-0.5]),N=norm(crs(X,[R()-0.5,0.15,R()]));box([u,g+s*0.35,v],X,N,crs(X,N),s*rr(0.8,2.1),s*rr(0.12,0.5),s*rr(0.4,1.2),pick(['#6b4a3e','#7d5644','#5a4038','#9a7a62','#3a2d2c']));if(R()<0.4)box([u,g+s*0.8,v],norm([R()-0.5,rr(-0.8,0.8),R()-0.5]),N,norm(crs(X,N)),s*rr(1,2.4),0.5,0.5,'#33262a');}}
   // 奥の黒い平原に、遠い残骸
+  VGA.DB=DB;
   for(const[cu,cv]of[[520,430],[430,-420],[760,640],[600,160],[820,-150]]){const g=gh(cu,cv);for(let k=0;k<16;k++){yield;const v=cv+(R()+R()-1)*70,u=cu+(R()-0.5)*20;ub(u,v,R()*0.4,6+R()*8,8+R()*22,g-2,g+2+R()*6,mix('#4a3a38','#8a6a58',R()));}(yield*bar([cu,g,cv],[cu+4,g+34+R()*12,cv-8],4,5,'#7a5f52'));}
   // ================= まわりを取り巻く白い街の跡（js/vega-ruins.js） =================
   yield*vgaRuinsG();yield*vgaRuinForm(K);
