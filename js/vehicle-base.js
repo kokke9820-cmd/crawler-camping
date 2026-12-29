@@ -2732,7 +2732,7 @@ function buildVehicle0(){
       if(o.t==='lookout')rmLookTop(p=>{p.item=o.id;G.push(p);},wp[0],wp[1],top);   // 屋根の上の見張り台は js/room-std.js
       if(o.t==='engine'){for(const dz of[-0.3,0.3]){G.push(prismY(wp[0]+0.6,wp[1]+dz,0.18,top,top+1.8,8,'#3e3c34'));G.push(prismY(wp[0]+0.6,wp[1]+dz,0.22,top+1.6,top+1.8,8,'#2e2c26'));}G.push(boxPart(wp[0]-1.2,top,wp[1]-0.7,wp[0]+0.1,top+0.35,wp[1]+0.7,'#5a5a4c'));}
       if(o.t==='generator'){G.push(prismY(wp[0],wp[1],0.14,top,top+1.3,8,'#3e3c34'));G.push(prismY(wp[0],wp[1],0.18,top+1.15,top+1.3,8,'#2e2c26'));}
-      if(o.t==='tank'){G.push(prismY(wp[0],wp[1],0.38,top,top+0.55,10,'#4a7a9a',{top:'#5a8aaa'}));}
+      if(o.t==='tank'&&!o.nr/* nr＝屋根の丸い台を出さない */){G.push(prismY(wp[0],wp[1],0.38,top,top+0.55,10,'#4a7a9a',{top:'#5a8aaa'}));}
     }
     if(_pn)paintApply(lv.flatMap((l,q)=>l.nw.slice(_pn[q]).filter(p=>!p.rail)),o.pc); // 昇降機の枠・ハッチの蓋・屋根に出る物も、本体と同じ色に
     if(_up)yShift(_up,_u0,-roofDrop(o.lv+1,o.i,o.j));   // 低い部屋の屋根に出る物は、屋根と一緒に下げる
