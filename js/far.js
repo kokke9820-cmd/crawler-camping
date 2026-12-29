@@ -6,11 +6,11 @@
    js/land.js のあとに読む */
 const FAR={n:16,I:new Map(),ok:true};
 // 名前 → [絵の名前, 半分の幅, 下, 上, 手前へ寄せる長さ（街の前の坂に隠れないように。−は奥へ）]
-const FARM={hsh:[1700,-160,690,1400],arc:[1000,-60,440,900],trs:[900,-40,460,800],val:[2700,-60,1850,2000],klz:[1100,-90,460,900],tal:[900,-330,627,800],vga:[1100,-60,537,900],gar:[1200,-170,468,1300],chk:[1500,-60,690,1300],drn:[900,-60,500,750],lum:[1500,-60,690,1300],ser:[1600,-60,740,900],skp:[1700,-60,846,1200]};
+const FARM={hsh:[1700,-160,690,1400],arc:[1000,-60,440,900],trs:[900,-40,460,800],val:[2700,-60,1850,2000],klz:[1100,-90,460,900],tal:[900,-330,627,800],vga:[1100,-60,537,900],gar:[1200,-170,468,1300],chk:[1500,-60,690,1300],drn:[900,-60,500,750],lum:[1500,-60,690,1300],ser:[1600,-60,740,900],skp:[1700,-60,846,1200],spr:[640,-40,682,500]};
 // 残骸の型 → [広さ1倍のときの半分の幅, 下, 上]
 const FARK={longred:[244,-20,82],broadred:[238,-20,115],wedge:[240,-20,82],roots:[260,-20,148],needle:[261,-20,111],bundle:[263,-20,221],redark:[265,-20,102],squid:[253,-20,206],greenlean:[210,-20,185],panel:[234,-20,224],lattice:[246,-20,176],hill:[251,-20,244],adobe:[255,-20,36],pancake:[284,-20,84],court:[234,-20,93],twin:[243,-20,160]};
 function farImg(k){let q=FAR.I.get(k);if(!q){q={im:new Image(),ok:0};q.im.onload=()=>{q.ok=1;};q.im.onerror=()=>{q.ok=-1;};q.im.src='img/far/'+k+'.webp?v='+FARV;FAR.I.set(k,q);if(FAR.I.size>70){let o=null,ot=1e18;for(const[a,b]of FAR.I)if((b.u||0)<ot&&a!==k){ot=b.u||0;o=a;}FAR.I.delete(o);}}q.u=performance.now();return q;}
-const FARV=33;
+const FARV=34;
 // その物の、今の向きの絵：{k＝絵の名前, v＝何番目, sx・sy・sw・sh＝1枚に並んでいるときの場所（割合）}
 function farPick(b,ex,ez){const a=Math.atan2(ez-b.z,ex-b.x),T=Math.PI*2;
   if(b.o){const o=b.o,i=((Math.round((a-(o.t?o.th:0))/T*8)%8)+8)%8;return{k:o.t?'k_'+o.k:'m_'+Math.round(o.x)+'_'+Math.round(o.z),v:i,sx:(i%4)/4,sy:(i>>2)/2,sw:.25,sh:.5};}
@@ -36,6 +36,7 @@ function farSet(L){const add=(n,id)=>{const m=FARM[id];if(!m)return;const b=L.fi
   for(const[c,id]of[[VGA.c,'vga'],[ARC.c,'arc'],[TRS.c,'trs']])if(c)add(c.name,id);
   for(const b of L)if(!b.o)b.c=(MAP.draws||MAP.cities).find(c=>c.name===b.k)||(b.id==='ser'?SKL.c:null);
   if(GRN.c&&FARM.gar)L.push({k:GRN.c.name,c:GRN.c,id:'gar',x:GRN.c.x,z:GRN.c.z,y:GRN.c.h,W:FARM.gar[0],H0:FARM.gar[1],H1:FARM.gar[2],off:FARM.gar[3],big:1,f(){}});
+  {/* 青い巨塔の遺跡（2026-12-29） */const c=HAM.L.find(h=>h.ham==='spire'),m=FARM.spr;if(c)L.push({k:c.name,c,id:'spr',x:c.x,z:c.z,y:c.h0,W:m[0],H0:m[1],H1:m[2],off:m[3],big:1,f(){}});}
   for(const b of L)if(b.o){if(b.o.t){const m=FARK[b.o.k];if(!m)continue;const s=b.o.sc;b.W=m[0]*s;b.H0=m[1]*s;b.H1=m[2]*s;}b.off=b.o.ext*0.8;b.id='m';}
   return L;}
 // 中心の嵐の向こう側は、遠い地面と同じだけ隠す（0〜1。js/land.js の uCtr と同じ計算）
