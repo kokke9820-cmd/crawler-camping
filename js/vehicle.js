@@ -4180,6 +4180,7 @@ const SAMPLEV={
   guard:{n:'ドゥルガル二脚哨戒戦車',sm:'3×2・ドゥルガルの見回りと同じ機体',f:null}, // 組み立ては js/guard-legs.js が入れる
   guardl:{n:'ドゥルガル軽二脚遊撃戦車',sm:'3×1・護衛に付く機体。連装砲塔と大きな爪',f:null}, // これも js/guard-legs.js
   // 漠族の車両3台の下書き（作者が改造する）。組み立ては js/bakuzoku.js
+  vl_six:{n:'ヴァラの六脚戦車',sm:'8×4・赤いピラミッドの胴と帯の大砲',f:null},ck_two:{n:'チャルカムの二脚車両',sm:'5×2・小舟の船体と水鳥の脚',f:null}, // js/town-legs.js
   bkz_sea:{n:'死海漠族のバギー',sm:'5×2・塩で白い車体と細い旗',f:null},bkz_black:{n:'黒漠族の装甲車',sm:'10×4・履帯と長い大砲、くさびの衝角',f:null},bkz_spider:{n:'土蜘蛛漠族のトラック',sm:'10×4・くず鉄とトゲで囲んだ荷台',f:null},
   rv6wd:{n:'6輪オフロードRV',sm:'11×4・鉄板と守りの格子の6輪の家',f(){setSize('S',false);svReset();restore(JSON.parse(RV6WD));rebuildOcc();}},
   tk4x4:{n:'4輪の居住トラック',sm:'11×4・装甲の運転台と居住の箱',f(){setSize('S',false);svReset();restore(JSON.parse(TK4X4));rebuildOcc();}},
