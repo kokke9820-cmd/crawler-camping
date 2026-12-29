@@ -7,30 +7,30 @@
 const BKX=(...a)=>a.flatMap(k=>k.endsWith('*')?['c','g','x'].map(t=>k.slice(0,-1)+t):[k]);
 // 見出しは、前からある物を使う（同じ名前の見出しは、js/shelf-cat.js の最後で1つにまとめる）。新しい見出しを作るときは、必ず先に作者に聞く（作者の指示 2026-12-26「作るときは必ず聞いてからにして」）
 const BKH={
-  'バスの正面の窓':['正面操縦席',BKX('hs_cab','vl_visor','ck_cab','v_glass','v_brow','v_win_*')],
+  'バスの正面の窓':['正面操縦席',BKX('hs_win','hs_vis','hs_pil','vl_visor','ck_win','v_glass','v_brow','v_win_*')],
   '正面操縦席（操縦室ごと）':['正面操縦席',Object.keys(BKT).filter(k=>/^bg_fc_/.test(k))],
   'バギー用の操縦席の正面':['正面操縦席',Object.keys(BKT).filter(k=>/^bg_cf_/.test(k))],
-  'ボンネットの形':['ボンネット',BKX('hs_nose','vl_gate','v_panel','v_grille','v_nose_*','bg_nose','bg_hood','bg_scp','bg_grh','bg_grv')],
+  'ボンネットの形':['ボンネット',BKX('hs_nose','vl_beak','ck_nose','ck_bow','vl_jaw','v_panel','v_grille','v_nose_*','bg_nose','bg_hood','bg_scp','bg_grh','bg_grv')],
   ...Object.fromEntries(CWG.map(g=>[g,[g,Object.keys(CWK).filter(k=>BKT[k].g===g)]])), // 二輪の部品（js/free-parts.js。棚はそちらで並べる）
-  'バンパー':['バンパー',BKX('hs_bump','v_bump','v_bump_*','bg_bar','bg_hoop','bg_bull','bg_b_roll','bg_b_claw','bg_b_cage','bg_winch','bg_skid')],
-  '後部の形':['後部',BKX('hs_gate','vl_stair','ck_stern','v_glassb','v_gate','v_back_*','bg_t_cowl','bg_h_back','v_bumpr','v_tail_*','bg_t_tow')],
+  'バンパー':['バンパー',BKX('hs_bpc','hs_bpe','v_bump','v_bump_*','bg_bar','bg_hoop','bg_bull','bg_b_roll','bg_b_claw','bg_b_cage','bg_winch','bg_skid')],
+  '後部の形':['後部',BKX('hs_gt','hs_rbm','vl_rear','ck_jet','v_glassb','v_gate','v_back_*','bg_t_cowl','bg_h_back','v_bumpr','v_tail_*','bg_t_tow')],
   '羽根と背の荷台':['後部',BKX('bg_t_wlo','bg_t_whi','bg_t_tub','bg_t_rail','bg_t_boat','bg_t_pods','bg_t_tower','bg_b_tail')],
-  '吸気・排気・冷やす物':['配管・排気',BKX('hs_pipe','hs_fin','vl_stack','vl_pipe','gd_eng','bg_pipe','bg_x_muf','bg_t_twin','bg_t_int','bg_t_snk','bg_pod','bg_t_rad')],
+  '吸気・排気・冷やす物':['配管・排気',BKX('hs_pipe','hs_fin','vl_exh','vl_pipe','hs_cyl','hs_dsc','hs_fan','ck_vent','ck_stb','gd_eng','bg_pipe','bg_x_muf','bg_t_twin','bg_t_int','bg_t_snk','bg_pod','bg_t_rad')],
   '電池':['エンジン',['bg_batt']],
-  '胴まるごと':['胴体',BKX('gd_hull','gd_front','gd_hip','bg_b_hull','bg_b_farm','bg_b_beet','bg_b_tall','bg_b_box','bg_b_line','bg_b_bar','bg_b_step','bg_b_pick')],
-  '横の板':['車体の板',BKX('hs_side','vl_slope','ck_side','ck_net','hs_nich','hs_rim','gd_side','v_side_*','bg_p_pl','bg_p_lou','bg_p_num','bg_p_bead','bg_p_door','bg_p_pat','bg_p_cl','bg_p_net','bg_h_side')],
-  '裾の板':['車体の板',BKX('hs_skir','vl_wall','ck_hull','ck_fend','v_skirt','v_skir_*','v_skib_*','bg_p_sill','bg_nerf')],
+  '胴まるごと':['胴体',BKX('ck_hlf','ck_hlm','ck_hle','ck_shl','ck_she','gd_hull','gd_front','gd_hip','bg_b_hull','bg_b_farm','bg_b_beet','bg_b_tall','bg_b_box','bg_b_line','bg_b_bar','bg_b_step','bg_b_pick')],
+  '横の板':['車体の板',BKX('hs_wdr','hs_wpl','hs_frm','hs_cag','hs_cgs','vl_arm','vl_armw','ck_rec','ck_hat','ck_strp','ck_gap','gd_side','v_side_*','bg_p_pl','bg_p_lou','bg_p_num','bg_p_bead','bg_p_door','bg_p_pat','bg_p_cl','bg_p_net','bg_h_side')],
+  '裾の板':['車体の板',BKX('hs_skp','hs_ske','hs_stp','vl_mech','ck_net','ck_ring','ck_flt','v_skirt','v_skir_*','v_skib_*','bg_p_sill','bg_nerf')],
   '泥よけ':['車体の板',BKX('v_arch','v_arch_*','bg_f_flat','bg_f_body','bg_f_cyc','bg_f_snake','bg_f_step','bg_f_drop','bg_f_arm')],
-  '屋根':['屋根',BKX('hs_tarp','vl_deck','ck_roof','ck_dome','v_roof','v_roofe','v_roof_*','v_roofe_*','bg_r_plate','bg_r_net','bg_r_cloth','bg_b_can','bg_r_hoop')],
-  '屋根に載せる物':['屋根',BKX('hs_load','vl_tow','ck_load','v_load_*','bg_r_rack','bg_r_pod','bg_r_long','bg_r_dome')],
+  '屋根':['屋根',BKX('hs_cgt','hs_bem','vl_dkg','vl_dkl','vl_rail','ck_roof','ck_lid','v_roof','v_roofe','v_roof_*','v_roofe_*','bg_r_plate','bg_r_net','bg_r_cloth','bg_b_can','bg_r_hoop')],
+  '屋根に載せる物':['屋根',BKX('hs_rck','hs_cas','hs_bx1','hs_rol','ck_sbx','v_load_*','bg_r_rack','bg_r_pod','bg_r_long','bg_r_dome')],
   '窓':['窓',BKX('v_tri','bg_w_glass','bg_w_net','bg_h_fore')],
-  '壁や面に付ける灯り':['灯り',BKX('v_head','v_tail','v_sig','bg_lamp','bg_lpost','bg_lrow','bg_t_lamp','bg_k_twin','bg_k_orb','bg_x_nine')],
+  '壁や面に付ける灯り':['灯り',BKX('vl_eye','hs_wlt','ck_light','v_head','v_tail','v_sig','bg_lamp','bg_lpost','bg_lrow','bg_t_lamp','bg_k_twin','bg_k_orb','bg_x_nine')],
   '旗':['付属品',['bg_c_flag',...['sea','black','spider'].flatMap(k=>['bg_m_fl_'+k,'bg_m_pl_'+k])]],
-  '鏡':['鏡・アンテナ・見張り',BKX('v_mir','v_mirr_*','bg_c_mir','bg_k_flap')],
-  'アンテナ':['鏡・アンテナ・見張り',BKX('ck_spire','ck_light','gd_ant','bg_c_ant','bg_k_dish')],
+  '鏡':['鏡・アンテナ・見張り',BKX('hs_mir','v_mir','v_mirr_*','bg_c_mir','bg_k_flap')],
+  'アンテナ':['鏡・アンテナ・見張り',BKX('ck_spire','gd_ant','bg_c_ant','bg_k_dish')],
   'カメラと見張り':['鏡・アンテナ・見張り',BKX('gd_eye','bg_k_scp','bg_k_bot')],
   '車体の横や面に付ける武器':['武装',BKX('vl_gun','ck_gun','bg_k_mg','gd_gunr','gd_gunl','gd_mis','gd_smoke')], // 警備の二脚車両（js/guard-parts.js）
-  '車体にくくる荷物':['くくる荷物',BKX('gd_can','gd_roll','bg_tank','bg_t_spare','bg_t_shelf','bg_c_can','bg_c_box','bg_c_roll','bg_c_bag','bg_c_rope','bg_c_shov','bg_c_lad','bg_x_cyl','bg_x_box','bg_x_door','bg_x_rib')]};
+  '車体にくくる荷物':['くくる荷物',BKX('vl_tbox','vl_cans','hs_can','ck_load','vl_rope','vl_ring','ck_wch','hs_lad','gd_can','gd_roll','bg_tank','bg_t_spare','bg_t_shelf','bg_c_can','bg_c_box','bg_c_roll','bg_c_bag','bg_c_rope','bg_c_shov','bg_c_lad','bg_x_cyl','bg_x_box','bg_x_door','bg_x_rib')]};
 const BKHX='そのほか';
 for(const [g,[,A]] of Object.entries(BKH))for(const k of A)if(BKT[k])BKT[k].g=g;
 {const base=BKGROUPS.slice(0,7);for(const k in BKT)if(!base.includes(BKT[k].g)&&!BKH[BKT[k].g])BKT[k].g=BKHX;BKGROUPS.length=0;BKGROUPS.push(...base,...Object.keys(BKH),BKHX);}
@@ -44,7 +44,7 @@ bkHome=B=>B&&BKT[B.s]?bkTabOf(BKT[B.s].g):'ブロック';
 // バンパーは、ふつうのバンパーの一覧に並ぶ（js/bump-more.js）。ここには出さない
 const bkDup=g=>CWG.includes(g)||g==='バンパー'?true:g==='バギー用の操縦席の正面'?!(bgOn()&&bgCk()):g==='正面操縦席（操縦室ごと）'?bgOn()&&!bgCk():false,bgCk=()=>items.some(o=>ITEMS[o.t]&&ITEMS[o.t].cockpit);
 function bkShelf(t){let h='';for(const g of BKGROUPS){if(bkTabOf(g)!==t||t==='ブロック'||bkDup(g))continue;const K=Object.keys(BKT).filter(k=>BKT[k].g===g);if(!K.length)continue;if(bgOn())K.sort((a,b)=>b.startsWith('bg_')-a.startsWith('bg_'));
-    h+=SEP(g)+K.map(k=>{const u=bkIcon(k),T=BKT[k];return`<button class="it${tool==='blkAdd'&&BKS.s===k?' on':''}" data-bks="${k}">${u?`<img src="${u}" style="width:46px;height:34px;object-fit:contain;display:block;margin:0 auto 2px">`:''}${T.n}<small>${(k.startsWith('v_')?'バス':k.startsWith('hs_')?'ハルシャ':k.startsWith('vl_')?'ヴァラ':k.startsWith('ck_')?'チャルカム':k.startsWith('gd_')?'二脚':k.startsWith('bg_m_')?'漠族':'バギー')+(T.dk?'・飾り':'')+(BGWN[k]?'・'+ecItem(BGWN[k][1],1).toLocaleString()+'Cr':'')}</small></button>`;}).join('');}return h;}
+    h+=SEP(g)+K.map(k=>{const u=bkIcon(k),T=BKT[k];return`<button class="it${tool==='blkAdd'&&BKS.s===k?' on':''}" data-bks="${k}">${u?`<img src="${u}" style="width:46px;height:34px;object-fit:contain;display:block;margin:0 auto 2px">`:''}${T.n}<small>${(k.startsWith('v_')?'バス':BKT[k].tw?'':k.startsWith('gd_')?'二脚':k.startsWith('bg_m_')?'漠族':'バギー')+(T.dk?'・飾り':'')+(BGWN[k]?'・'+ecItem(BGWN[k][1],1).toLocaleString()+'Cr':'')}</small></button>`;}).join('');}return h;}
 // 今までの一覧のあとに続ける。バギーのときは、合う物が先に見えるよう前に出す
 for(const t of new Set(Object.values(BKH).map(v=>v[0]))){const _e=EXTTABS[t];EXTTABS[t]=function(){const a=_e?_e.apply(this,arguments):'',s=bkShelf(t);return bgOn()?s+a:a+s;};}
 EXTTABS['ブロック']=(f=>function(){// 大型ブロックには、ここに出す見出しだけを残す

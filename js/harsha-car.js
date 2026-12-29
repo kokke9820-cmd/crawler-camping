@@ -15,7 +15,7 @@ function hsHauler(){setSize('S',false);svReset();items=[];newLevels();rect(0,2,0
   add('rws',7,1,0,1);
   for(const o of items)if(HSP[o.t])o.pc=JSON.parse(JSON.stringify(HSP[o.t]));
   for(const [i,j] of[[6,-1],[7,-1],[5,3],[7,3]])EDG[0].set(i+','+j+',1',{t:'window',st:'tall'});
-  const B=[];for(const k of['hs_nose','hs_cab','hs_bump','hs_tarp','hs_gate','hs_load'])twAt(B,k,2,1);for(const s of[1,-1])for(const k of['hs_nich','hs_side','hs_rim','hs_skir'])twAt(B,k,2,s);twAt(B,'hs_fin',2,1);twAt(B,'hs_pipe',2,1);
+  const B=[];for(const k of['hs_nose','hs_cab','hs_bump','hs_tarp','hs_gate','hs_load'])twSet(B,k,2,1);for(const s of[1,-1])for(const k of['hs_nich','hs_side','hs_rim','hs_skir'])twSet(B,k,2,s);twAt(B,'hs_fin',2,1);twAt(B,'hs_pipe',2,1);
   // 装甲：外側の鉄板の裏に、薄い装甲板を入れる（外の形は変えずに、前の車両と同じくらいの防護力にする。貼った部品だけでは防護力にならない）。奥の見えるくぼみと、荷台側の壁には入れない
   for(let j=-1;j<=W;j++)for(let i=-1;i<=L;i++)for(const d of[0,1]){const w=wpFace(0,i,j,d);if(w&&w.face!=='back'&&(w.face==='front'||EDG[0].has(i+','+j+',1')||d===1&&(i===3||i===4)))SKIN[0].set(i+','+j+','+d,Object.assign({},SKIN[0].get(i+','+j+','+d),{wa:[0,1,2].map(()=>w.face==='front'?['plates','scrap','ledp']:['plates','scrap'])}));}
   CFG.bk=B;rebuildOcc();buildTrack();tracksToCustom();for(const u of CFG.tracks)u.pc=hsPc('#6a665a','#454746','#8f8059');}
