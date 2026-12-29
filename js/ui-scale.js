@@ -26,6 +26,7 @@ const UIS={V:[1,.9,.8,.7,.6],R:'#pal,#adjWin,#bpS,#bpE,#bpL,#bpR,#bpFw,#bpAw,#pl
     if(L!==1)o.push(`body.bp:not(.land) #bpL:not(#x){right:auto;width:calc(100vw/${L})}body.bp:not(.land) #bpR:not(#x){bottom:calc(var(--lo) + ${Math.round(65*L)}px)}`);
     const c=o.join('\n');if(UIS.css.textContent!==c)UIS.css.textContent=c;};
   {const _w=winScale;winScale=function(){UIS.text();UIS.box();return _w.apply(this,arguments);};}
+  for(const f of[()=>{const _r=winReset0;winReset0=function(){const r=_r.apply(this,arguments);UIS.refit();return r;};},()=>{const _u=winUndoReset;winUndoReset=function(){const r=_u.apply(this,arguments);UIS.refit();return r;};}])f();
   // 組み立て画面に入った・出たときに、掛け直す（運転中や街の小窓には掛けない）
   let was=null;new MutationObserver(()=>{const v=document.body.classList.contains('bpt');if(v===was)return;was=v;if((+WK.bk||1)===1)return;winScale();resize();adjPos();if(typeof buildPalette==='function')buildPalette();placeViewBar();pdApply();}).observe(document.body,{attributes:true,attributeFilter:['class']});
   /* ---- 「≡」のいちばん上 ---- */
