@@ -25,7 +25,7 @@ const BKH={
   '屋根に載せる物':['屋根',BKX('v_load_*','bg_r_rack','bg_r_pod','bg_r_long','bg_r_dome')],
   '窓':['窓',BKX('v_tri','bg_w_glass','bg_w_net','bg_h_fore')],
   '壁や面に付ける灯り':['灯り',BKX('v_head','v_tail','v_sig','bg_lamp','bg_lpost','bg_lrow','bg_t_lamp','bg_k_twin','bg_k_orb','bg_x_nine')],
-  '旗':['付属品',['bg_c_flag']],
+  '旗':['付属品',['bg_c_flag',...['sea','black','spider'].flatMap(k=>['bg_m_fl_'+k,'bg_m_pl_'+k])]],
   '鏡':['鏡・アンテナ・見張り',BKX('v_mir','v_mirr_*','bg_c_mir','bg_k_flap')],
   'アンテナ':['鏡・アンテナ・見張り',BKX('gd_ant','bg_c_ant','bg_k_dish')],
   'カメラと見張り':['鏡・アンテナ・見張り',BKX('gd_eye','bg_k_scp','bg_k_bot')],
@@ -44,7 +44,7 @@ bkHome=B=>B&&BKT[B.s]?bkTabOf(BKT[B.s].g):'ブロック';
 // バンパーは、ふつうのバンパーの一覧に並ぶ（js/bump-more.js）。ここには出さない
 const bkDup=g=>CWG.includes(g)||g==='バンパー'?true:g==='バギー用の操縦席の正面'?!(bgOn()&&bgCk()):g==='正面操縦席（操縦室ごと）'?bgOn()&&!bgCk():false,bgCk=()=>items.some(o=>ITEMS[o.t]&&ITEMS[o.t].cockpit);
 function bkShelf(t){let h='';for(const g of BKGROUPS){if(bkTabOf(g)!==t||t==='ブロック'||bkDup(g))continue;const K=Object.keys(BKT).filter(k=>BKT[k].g===g);if(!K.length)continue;if(bgOn())K.sort((a,b)=>b.startsWith('bg_')-a.startsWith('bg_'));
-    h+=SEP(g)+K.map(k=>{const u=bkIcon(k),T=BKT[k];return`<button class="it${tool==='blkAdd'&&BKS.s===k?' on':''}" data-bks="${k}">${u?`<img src="${u}" style="width:46px;height:34px;object-fit:contain;display:block;margin:0 auto 2px">`:''}${T.n}<small>${(k.startsWith('v_')?'バス':k.startsWith('gd_')?'二脚':'バギー')+(T.dk?'・飾り':'')+(BGWN[k]?'・'+ecItem(BGWN[k][1],1).toLocaleString()+'Cr':'')}</small></button>`;}).join('');}return h;}
+    h+=SEP(g)+K.map(k=>{const u=bkIcon(k),T=BKT[k];return`<button class="it${tool==='blkAdd'&&BKS.s===k?' on':''}" data-bks="${k}">${u?`<img src="${u}" style="width:46px;height:34px;object-fit:contain;display:block;margin:0 auto 2px">`:''}${T.n}<small>${(k.startsWith('v_')?'バス':k.startsWith('gd_')?'二脚':k.startsWith('bg_m_')?'漠族':'バギー')+(T.dk?'・飾り':'')+(BGWN[k]?'・'+ecItem(BGWN[k][1],1).toLocaleString()+'Cr':'')}</small></button>`;}).join('');}return h;}
 // 今までの一覧のあとに続ける。バギーのときは、合う物が先に見えるよう前に出す
 for(const t of new Set(Object.values(BKH).map(v=>v[0]))){const _e=EXTTABS[t];EXTTABS[t]=function(){const a=_e?_e.apply(this,arguments):'',s=bkShelf(t);return bgOn()?s+a:a+s;};}
 EXTTABS['ブロック']=(f=>function(){// 大型ブロックには、ここに出す見出しだけを残す
