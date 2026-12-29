@@ -7,25 +7,24 @@ const BKZ={
   side:(k,x,y,s,a,b,h,c,z)=>CFG.bk.push({s:/^bg_/.test(k)?k:'box',o:[x+L/2,y,W/2+s*(W/2+.1+(z||0))].map(r3),n:[0,0,s],t:[1,0,0],a,b,h,f:s<0,...(c?{k,c}:{})}),
   top:(q,x,y,z,a,b,h,c,k)=>CFG.bk.push(Object.assign({s:q,o:[x+L/2,y,W/2+z].map(r3),n:[0,1,0],t:[1,0,0],a,b,h,f:false},c?{c}:{},k?{k}:{})),
   ram:(e,x,y,g)=>{CFG.bs=CFG.bs||[];CFG.bs.push({wl:1,P:[L/2+x,FY+y,0].map(r3),N:[1,0,0],e:'tAtt_rm_'+e,g});},
-  // 黒漠族：履帯の装甲車。長い大砲・箱形の装甲・くさびの衝角
-  black(){svArt({L:10,W:4,col:'#3b3c3e',rm:[[3,0,9,3,2],[0,0,2,3]],tk:{trk:'tank',wr:.55,tw:1.1,rows:2,skirt:'plate'},it:[['bridge4',8,0,1,{cf:'a_skull'}],['bed',5,0,0],['w_kbone',4,1,0,{sc:1.25,pc:{c:['#c6bba2','#5a5248','#6a3a30'],p:'solid',m:'plain',d:1}},1],['dv_box',0,0,0],['dv_box',0,3,0]],an:[[-4.4,1.6,'an_whip_m'],[-4.4,-1.6,'an_whip_m']]});
-    CFG.bk=[];const h=roomH(0,5,0);for(const s of[1,-1]){for(let i=0;i<4;i++)BKZ.side('era',-1.2+i*1.5,h*.5,s,1.42,r3(h*.78),.18,i%2?'#303134':'#46474a');for(let i=0;i<2;i++)BKZ.side('bolt',-4.2+i*1.5,.6,s,1.42,1.1,.12,'#38393b');}
-    for(const s of[1,-1])BKZ.side('bg_m_pl_black',-3.45,.55,s,1.35,1.35,.1,'#b9ae96',.12);BKZ.top('bg_m_fl_black',-4.1,h+.2,1.35,1.8,.2,3.4);
-    BKZ.ram('beak',1.35,-.35,.5);},
-  // 土蜘蛛漠族：荷台を、くず鉄とトゲの鉄板で囲んだ改造トラック。機関銃座は屋根と荷台
-  spider(){svArt({L:10,W:4,col:'#7a5c42',rm:[[6,0,9,3,2]],ti:{t:'mining',lift:-.6,P:[[8,2.1,.8],[4,1.8,.7],[2,1.8,.7],[0,1.8,.7]]},it:[['bridge4',8,0,1,{cf:'a_kani'}],['crates',2,0,0],['crates',5,3,0]]});
-    CFG.bk=[];const h=roomH(0,8,0),C=['#94482c','#6b7a5a','#b09a62','#5d6a74','#a57a44'];
-    for(const s of[1,-1]){for(let i=0;i<4;i++)BKZ.side(i%2?'spike':'scrap',-4.3+i*1.4,.72+i%3*.12,s,1.42,1.45+i%3*.24,.1,C[(i+(s>0?0:2))%5]);BKZ.side('scrap',2.3,h*.5,s,1.7,r3(h*.8),.09,C[s>0?3:1]);}
-    CFG.bk.push({s:'box',o:[-.1,.95,W/2],n:[-1,0,0],t:[0,0,1],a:3.8,b:1.9,h:.1,f:false,k:'spike',c:C[0]});
-    BKZ.top('bg_k_mg',2.4,h+.12,0,1.9,1.26,1.09,C[0]);BKZ.top('box',-1.8,0,0,1.3,1.3,1,C[3],'scrap');BKZ.top('bg_k_mg',-1.8,1,0,2.1,1.4,1.2,C[4]);
-    BKZ.top('bg_m_fl_spider',-4.7,.1,1.6,1.8,.2,3.4);for(const s of[1,-1])BKZ.side('bg_m_pl_spider',2.3,h*.5-.05,s,1.35,1.35,.1,null,.12);BKZ.top('bg_c_flag',.8,.1,-1.7,.9,.2,4.4,C[2]);
-    // 足回りは「高く長い脚」（作者の指示 2026-12-29）。前の8輪の配置は CFG.tires に残してあり、足回りの棚で「大型タイヤ」を選ぶと戻る。床の高さが変わるので、前枠は脚に替えてから付ける
-    CFG.legs={on:true,t:'ua_tsuchi',sz:2,n:8,at:'side'};CFG.tires.on=false;buildTrack();FY=isUnder()?effClear()+.9:Math.max(effClear()+.9,TK.top+.12);BKZ.ram('thorn',1.02,-.62);CFG.bs[CFG.bs.length-1].wd=.75;rebuildOcc();}};
-// 死海漠族：武装バギーが元。塩で白い車体・布張り・細い旗2本
-BGSMP.bkz_sea=Object.assign({},BGSMP.bug8,{col:'#d6d0c0',ex:'salt'});
-BGEX.salt=function(){BGEX.raid();CFG.bk=CFG.bk.map(b=>/^bg_fc_/.test(b.s)?bgFaceB('fc_salt'):b);for(const s of CFG.bs||[])if(s.e==='tAtt_rm_thorn')s.e='tAtt_rm_spine';for(const b of CFG.bk){if(b.k==='spike')b.c='#b9b4a6';else if(b.k==='scrap'){b.s='bg_p_cl';delete b.k;b.c='#8d8262';}if(b.s==='bg_k_mg')b.c='#c9c3b2';}
-  const g=CFG.bk.find(b=>b.s==='bg_k_mg');const F=(s,z,a,b,h,c)=>CFG.bk.push(Object.assign({s,o:[g.o[0]-1.55*FRONT,g.o[1]-.55,W/2+z].map(r3),n:[0,1,0],t:[FRONT,0,0],a,b,h,f:FRONT<0},c?{c}:{}));F('bg_m_fl_sea',-.62,1.05,.12,1.95);F('bg_c_flag',.62,.5,.12,1.9,'#4f6a72');
-  // 横の布張りの上に、マークのプレート
-  for(const b of CFG.bk.filter(b=>b.s==='bg_p_cl'&&Math.abs(b.n[1])<.2&&b.a>.5))CFG.bk.push({s:'bg_m_pl_sea',o:b.o.map((v,i)=>r3(v+b.n[i]*.05)),n:b.n.slice(),t:b.t.slice(),a:.44,b:.44,h:.037,f:b.f});};
+  // 黒漠族：履帯の装甲車。骸骨の頭から、背骨とあばらの鋳物が後ろへ続く（作り直し。作者の指示 2026-12-29）。骨の手の連装砲とくさびの衝角はそのまま
+  black(){svArt({L:10,W:4,col:'#3b3c3e',rm:[[0,0,9,3,2]],tk:{trk:'excavator',wr:.55,tw:1.1,rows:2},it:[['bridge4',8,0,1,{cf:'a_skull'}],['bed',5,0,0],['w_kbone',4,1,0,{sc:1.25,pc:{c:['#c6bba2','#5a5248','#6a3a30'],p:'solid',m:'plain',d:1}},1],['dv_box',0,0,0],['dv_box',0,3,0]],an:[[-4.4,1.6,'an_whip_m'],[-4.4,-1.6,'an_whip_m']]});
+    CFG['endT']={R:{off:1}};const B=[],K=CNC.K,o=Math.max(...TK.rows.map(r=>Math.abs(r.zc)+r.tw/2),2);for(const s of[1,-1]){for(let i=0;i<7;i++)twAt(B,'cn_rib',W/2,s,{d:[.02+i*1.42,0,0]});for(let i=0;i<6;i++)twAt(B,'cn_skt',W/2,s,{d:[.2+i*1.6,-.12,o-2.05]});twAt(B,'vl_exh',W/2,s,{d:[.6,-.1,.2]},K);}
+    for(const i of[0,1,2,3,9,10,11])twAt(B,'cn_vrt',W/2,1,{d:[.3+i*.78,-.02,0]});twAt(B,'cn_tail',W/2,1,{d:[0,-.05,0]},K);
+    CFG.bk=B;for(const s of[1,-1])BKZ.side('bg_m_pl_black',-3.1,-.55,s,.86,.86,.08,'#b9ae96',o-1.62);BKZ.top('bg_m_fl_black',-4.1,2.45,1.25,1.8,.2,3.2);BKZ.ram('beak',1.35,-.72,.5);},
+  // 土蜘蛛漠族：丸い鋳物の横腹を並べた、8本脚の機械のカニ。腹の下に機械の帯、前に大ばさみ、背に機関銃座（作り直し。作者の指示 2026-12-29）
+  spider(){const c={c:[CNC.S,'#80483c',TGI.c],p:'solid'};svArt({L:9,W:4,col:CNC.S,rm:[[0,0,8,3,2]],nn:1,it:[['bridge4',7,0,1,{cf:'a_kani'}],['bed',0,0,0],['crates',2,0,0],['crates',4,3,0]]});
+    CFG['endT']={N:{off:1},R:{off:1}};CFG.nose='none';const B=[],h=roomH(0,5,0);for(const s of[1,-1]){for(let i=0;i<4;i++)twAt(B,'cn_flk',W/2,s,{d:[-.2+i*2.3,0,0]});twAt(B,'cn_end',W/2,s,{d:[8.95,0,0]});twAt(B,'cn_end',W/2,s,{ex:-1,d:[-.15,0,0]});for(let i=0;i<4;i++)twAt(B,'vl_mech',W/2,s,{d:[-.2+i*2.35,0,0]});twAt(B,'vl_exh',W/2,s,{d:[.2,.05,.1]});}
+    for(let i=0;i<4;i++)twAt(B,'cn_roof',W/2,1,{d:[-.2+i*2.3,.02,0]});twAt(B,'cn_tail',W/2,1,{d:[-.85,0,0]});twAt(B,'vl_jaw',W/2,1,{d:[2.0,-.1,0]},CNC.S);for(const s of[1,-1])twAt(B,'vl_rail',W/2,s,{d:[3.4,.12,1.3]});twWa(['plates','plates','scrap']);
+    CFG.bk=B;BKZ.top('bg_k_mg',1.3,2.92,0,2.1,1.4,1.2,CNC.S);BKZ.top('bg_k_mg',-2.6,2.92,0,2.1,1.4,1.2,CNC.S);BKZ.top('bg_m_fl_spider',-4.2,2.85,1.1,1.8,.2,3.0);for(const s of[1,-1])BKZ.side('bg_m_pl_spider',-1.25,1.45,s,1.2,1.2,.1,null,.76);
+    // 足回りは「高く長い脚」。前の8輪の配置は残さない（床の高さが変わるので、前枠は脚に替えてから付ける）
+    CFG.legs={on:true,t:'ua_tsuchi',sz:2,n:8,at:'side'};CFG.tires&&(CFG.tires.on=false);buildTrack();FY=isUnder()?effClear()+.9:Math.max(effClear()+.9,TK.top+.12);rebuildOcc();}};
+// 死海漠族：塩の湖を走る白い鋳物の舟。車体は fc_salt・b_salt（js/clan-face.js）
+BGSMP.bkz_sea={L:4,W:2,b:'tub',rm:[1,2],col:'#cfc8b6',s:[['bgseat',2,0],['bgseat2',2,1]],e:['boxer',0,0,0],T:[[3,1.0,.36,.14,'bk_vee','bk_ring'],[0,1.12,.46,.1,'bk_vee','bk_ring']],o:{bgh:'low',bgd:'slim'},li:0,pk:['fc_salt','b_salt'],ex:'salt'};
+BGEX.salt=function(){const d=bgDim(),D=bgFormD(bgFormQ()),V=(x,y,z)=>[x*FRONT+L/2,y-FY,W/2+z].map(r3),F=(s,x,y,z,a,b,h,c)=>CFG.bk.push(Object.assign({s,o:V(x,y,z),n:[0,1,0],t:[FRONT,0,0],a,b,h,f:FRONT<0},c?{c}:{})),y=Math.max(D.top,D.U*1.95)+.05;
+  // 座席の上の覆いに機関銃座、右の背に旗、舟べりにマークのプレート、舳先に棘のバンパー
+  F('bg_k_mg',(D.xF+D.xR)/2,y+.1,0,1.4,.95,.82,'#b9b19c');F('bg_m_fl_sea',D.xR-.3,D.U*1.95,D.hb*.55,1.05,.12,1.7);
+  for(const s of[1,-1])CFG.bk.push({s:'bg_m_pl_sea',o:V(lerp(D.xR-.04,D.xA-.3,.5),D.U*1.06,s*(D.hb+.305)),n:[0,0,s],t:[FRONT,0,0],a:.44,b:.44,h:.037,f:s*FRONT<0});
+  CFG.bs=Array.isArray(CFG.bs)?CFG.bs:[];CFG.bs.push({wl:1,P:[d.xn*FRONT,D.U*.6,0].map(r3),N:[FRONT,0,0],e:'tAtt_rm_spine'});};
 // 名前と並ぶ場所は js/vehicle.js の SAMPLEV
 SAMPLEV.bkz_sea.f=()=>bgSample('bkz_sea');SAMPLEV.bkz_black.f=()=>BKZ.black();SAMPLEV.bkz_spider.f=()=>BKZ.spider();
