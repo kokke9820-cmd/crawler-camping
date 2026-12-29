@@ -90,4 +90,4 @@ function sfaStep(dt){const g=JOBST.chk&&JOBST.chk.guard;if(!g){if(SFA.k&&!SFA.w)
   const U=SFA.U,[sx,sz]=sfaSlot(U),dx=sx-U.x,dz=sz-U.z,d=Math.hypot(dx,dz);if(d>260)sfaPut(U);sfGo(U,d>3?dx:0,d>3?dz:0,Math.min(150,Math.abs(VEH.v||0)*.9+d*1.2),1,dt,90);RCX.step(U,dt);
   let T=null,m=170;for(const O of SF.st==='fight'?sfLive():HU.L){if(!O.sf&&(O.dead||O.gone||O.K.gi||O.md!=='hunt'||O.dg>.3))continue;const q=Math.hypot(O.x-U.x,O.z-U.z),e=q<32?q+90/* 近すぎる相手は、大砲を下へ向けられない */:q;if(e<m){m=e;T=O;}}
   if(T)arAs(T,U,()=>cbShoot(U,U.dmg,{x:U.x,y:U.y,z:U.z,h:U.h},U.wst,T,T.dmg,{x:T.x,y:T.y,z:T.z,h:T.h},dt,false,null));}
-{const o0=openCity;openCity=function(c){const K=JOBST.chk;if(K&&K.guard&&c.name!==K.guard.from){K.guard=null;saveJobs();sfaEnd();toast('運び屋の護衛は、ここまでです');}return o0.apply(this,arguments);};}
+{const o0=openCity;openCity=function(c){const K=JOBST.chk;if(K&&K.guard&&c.name!==K.guard.from){K.guard=null;saveJobs();sfaEnd();toast('マシルの護衛は、ここまでです');}return o0.apply(this,arguments);};}
