@@ -983,7 +983,7 @@ function siteHud(){const s=SITE.cur;if(!s)return'';const st=siteSt(s);const u=RE
 const BIGMAP={G:256,H:null,B:null,img:null,busy:false,o:{pic:1,col:1,cont:1,block:1,road:1,site:1},ft:false,open:false};
 // 地図の絵：ゲームの土地と街を真上から写した物（作者の指示 2026-12-24「最新の土地にマップを更新」。地形・街・道を変えたら voxel-tools/map_bake で写し直す）。st：0＝まだ・1＝読んでいる・2＝ある・3＝読めない（高さの色の地図で代わりにする）
 const MAPPIC={img:null,st:0,cb:[]};
-function mapPic(done){const P=MAPPIC;if(P.st>1){done();return;}P.cb.push(done);if(P.st)return;P.st=1;const i=new Image(),e=k=>()=>{P.st=k;const L=P.cb;P.cb=[];for(const f of L)f();};i.onload=()=>{P.img=i;e(2)();};i.onerror=e(3);i.src='img/map/land.webp?20261230m';}
+function mapPic(done){const P=MAPPIC;if(P.st>1){done();return;}P.cb.push(done);if(P.st)return;P.st=1;const i=new Image(),e=k=>()=>{P.st=k;const L=P.cb;P.cb=[];for(const f of L)f();};i.onload=()=>{P.img=i;e(2)();};i.onerror=e(3);i.src='img/map/land.webp?20261230n';}
 const HAMNM={fort:'サッリ',den:'敵の根拠地',babel:'ドゥルガル',rings:'ルディナ',maze:'ウリガリ',mazo:'ウリガリ',mech:'敵の根拠地',rift:'ビダラ',gorge:'カンダラ',spire:'青い塔'}; // 絵の街の仮の呼び名（形から。名前は作者が決める）
 try{const s=JSON.parse(localStorage.getItem('crawlerBigMap')||'{}');if(s.o)Object.assign(BIGMAP.o,s.o);if(BIGMAP.o.pic)BIGMAP.o.col=0;BIGMAP.ft=!!s.ft;}catch(e){}
 function bmSave(){try{localStorage.setItem('crawlerBigMap',JSON.stringify({o:BIGMAP.o,ft:BIGMAP.ft}));}catch(e){}}
@@ -2248,7 +2248,7 @@ function vgaKeep(x,z,m){return !!VGA.s&&Math.hypot(x-VGA.s.x,z-VGA.s.z)<900+m;}
 // 船の軸と太さ・裂け目のふち・船体の形は js/vega-ship.js、まわりの白い街の跡は js/vega-ruins.js
 function vgaObs(){const O=[],put=(u,v,r)=>{const w=vgaW(u,0,v);O.push({x:w[0],z:w[2],r});};
   for(let s=0;s<0.5;s+=0.02){const c=vgaC(s),r=vgaR(s),q=c[1]-18;if(q>0&&q>r*0.9)continue;const h=q>0?Math.sqrt(Math.max(0,r*r-q*q/0.7)):r;if(h>6)put(c[0],c[2],h);}
-  for(const[u,v,r]of[[262,-285,46],[...VGZ.LEG,13],[40,120,15],[70,215,15],[-40,70,13],[-25,-330,13],[130,330,15]])put(u,v,r);
+  for(const[u,v,r]of[[...VGZ.LEG,13],[40,120,15],[70,215,15],[-40,70,13],[-25,-330,13],[130,330,15]])put(u,v,r);
   for(const q of vgaRuinObs())put(...q);return O;}
 function vgaGround(x,z,h){if(VGA.W==null)return h;const l=vgaL(x,z),u=l[0],v=l[1],d=Math.hypot(u,v);if(d>1300)return h;const k=1-smooth01((d-850)/450);let t=VGA.W+fbm(x/110,z/110,2721,2)*3.2*smooth01((d-40)/160);
   // 手前の砂の丘
@@ -2308,8 +2308,8 @@ function* vgaParts(){const R=rng(7707),Y=VGA.W,Z=VGZ,GR=[],F=[],EM=[],DT=[];let 
 // 霧の先の影：斜めに突き立った船と、すその青い光（約30kmまで）
 function vgaSky(c,wx,wz,fx,fz,rx,rz,yAt,lt,wk){if(VGA.W==null)return;const g=VGA.c,dd=Math.hypot(g.x-wx,g.z-wz);if(dd<=g.r+g.far-30||dd>30000)return;
   const pr=p=>{const q=vgaW(p[0],0,p[2]),ddx=q[0]-wx,ddz=q[2]-wz,qz=ddx*fx+ddz*fz;if(qz<200)return null;return[CW/2+focal*(ddx*rx+ddz*rz)/qz,yAt(VGA.W+p[1],qz)];},poly=(q,col)=>{if(q.some(p=>!p))return;c.fillStyle=col;c.beginPath();q.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.closePath();c.fill();};
-  const m=clamp(0.2+dd/26000+wk*0.6,0,0.92),L=Math.max(0.3,lt),cl=(r,gg,b)=>rgb(lerp3([r*L,gg*L,b*L],HAZE,m)),S=[];for(let i=0;i<=18;i++){const s=0.05+0.95*i/18,o=vgaC(s),p=pr(o),q=pr([o[0],o[1]+100,o[2]]);if(!p||!q)return;S.push([p[0],p[1],vgaR(s)*Math.abs(q[1]-p[1])/100]);}
-  poly([pr([262,-5,-305]),pr([250,262,-398]),pr([245,360,-420]),pr([250,262,-362]),pr([262,-5,-232])],cl(104,66,52));
+  const m=clamp(0.2+dd/26000+wk*0.6,0,0.92),L=Math.max(0.3,lt),cl=(r,gg,b)=>rgb(lerp3([r*L,gg*L,b*L],HAZE,m)),S=[];for(let i=0;i<=18;i++){const s=0.05+(VGT-0.05)*i/18,o=vgaC(s),p=pr(o),q=pr([o[0],o[1]+100,o[2]]);if(!p||!q)return;S.push([p[0],p[1],vgaR(s)*Math.abs(q[1]-p[1])/100]);}
+  poly([pr([157,0,-360]),pr([158,224,-426]),pr([158,322,-443]),pr([158,224,-382]),pr([157,0,-262])],cl(104,66,52));
   const a=S[0],b=S[S.length-1];let nx=-(b[1]-a[1]),ny=b[0]-a[0];const nl=Math.hypot(nx,ny)||1;if(nl>2){nx/=nl;ny/=nl;poly([...S.map(p=>[p[0]+nx*p[2],p[1]+ny*p[2]]),...S.slice().reverse().map(p=>[p[0]-nx*p[2],p[1]-ny*p[2]])],cl(112,68,54));}
   const o=pr([70,12,-175]);if(o){const r=Math.max(2,focal*95/dd),gd=c.createRadialGradient(o[0],o[1],0,o[0],o[1],r*1.8);gd.addColorStop(0,`rgba(120,220,255,${0.95*(1-m*0.6)})`);gd.addColorStop(0.35,`rgba(40,140,255,${0.6*(1-m*0.6)})`);gd.addColorStop(1,'rgba(30,110,240,0)');c.fillStyle=gd;c.fillRect(o[0]-r*1.8,o[1]-r*1.8,r*3.6,r*3.6);}}
 
