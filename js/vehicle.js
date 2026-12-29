@@ -4226,7 +4226,7 @@ const SAMPLEV={
     wpApplyAll('p_step');svWall('x_laundry',{face:['side'],bands:[2],every:4,lv:1});svWall('x_plant',{face:['side'],bands:[1],every:3,lv:[0,2]});svWall('x_flag',{face:['front'],bands:[2],lv:2});
     svWall('r_crates',{face:['back'],bands:[0]});svWall('x_sign',{face:['front'],bands:[0]});svWall('l_rope',{face:['side'],every:11});svEngines('v12',1);}},
 };
-function newSample(id){const S=SAMPLEV[id];if(!S)return;asBeforeSwitch();S.f();setCurSlot(null);curLv=0;changed(true);setMode(mode);buildPalette();closeGarage();toast(`見本の車両「${S.n}」を作りました。気に入ったら車庫で名前を付けて保存できます`);}
+function newSample(id){const S=SAMPLEV[id];if(!S)return;asBeforeSwitch();const fe=CFG.freeEdit;S.f();if(fe===undefined)delete CFG.freeEdit;else CFG.freeEdit=fe;/* 「どこでも改造」は車両でなく遊び方の設定なので、見本のデータで変えない */setCurSlot(null);curLv=0;changed(true);setMode(mode);buildPalette();closeGarage();toast(`見本の車両「${S.n}」を作りました。気に入ったら車庫で名前を付けて保存できます`);}
 function preset(){presetInner();rebuildOcc();migrateDoors();presetExtras();rebuildOcc();}
 // 窓・増加装甲・屋外の装備（イラストの要素）
 function presetExtras(){const k=sizeKey;
