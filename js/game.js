@@ -353,7 +353,7 @@ function lifeTick(h){if(h<=0||!crew.length)return;{const f=farmUse()*h/24;if(f>0
   LIFE.t+=h;if(LIFE.t>2){LIFE.t=0;crewSave();saveInv();}}
 function quitters(){return crew.filter(c=>c.mood<=0.5&&!c.hero);}
 function hireCands(city){const day=Math.floor(gameMin/1440);const R=rng((city.name.length*131+day*7919)%2147483646+1);
-  const pref={'ハルシャ':['driver','look','cook'],'ドレン交易所':['acct','crane','scout'],'塩湖のケル':['farm','cook','doc'],'鉄塔市ヴァラ':['mech','miner','crane'],'南の検問所':['gunner','look','driver'],'チャルカム':['cook','farm','doc'],'ガルナ':['acct','scout','crane'],'タリアリ':['farm','mech','look'],'クラーゾ':['miner','crane','mech'],'ルーメ':['scout','miner','gunner'],'ルディナ':['farm','cook','doc'],'サッリ':['mech','gunner','look'],'ドゥルガル':['gunner','look','driver'],'ウリガリ':['farm','mech','look']}[city.name]||JOBK;
+  const pref={'ハルシャ':['driver','look','cook'],'ドレン交易所':['acct','crane','scout'],'塩湖のケル':['farm','cook','doc'],'鉄塔市ヴァラ':['mech','miner','crane'],'南の検問所':['gunner','look','driver'],'チャルカム':['cook','farm','doc'],'ガルナ':['acct','scout','crane'],'タリアリ':['farm','mech','look'],'クラーゾ':['miner','crane','mech'],'ルーメ':['scout','miner','gunner'],'ルディナ':['farm','cook','doc'],'サッリ':['mech','gunner','look'],'ドゥルガル':['gunner','look','driver'],'ウリガリ':['farm','mech','look'],'カンダラ':['miner','mech','crane'],'ビダラ':['miner','scout','doc']}[city.name]||JOBK;
   const out=[];for(let q=0;q<4;q++){const best=R()<0.7?pref[(R()*pref.length)|0]:JOBK[(R()*JOBK.length)|0];const nm=NAMES[(R()*NAMES.length)|0];
     if(crew.some(c=>c.name===nm)||out.some(o=>o.name===nm))continue;const rare=['doc','acct','scout'].includes(best);out.push({name:nm,best,pay:Math.round(PX.hire.min+R()*PX.hire.add+(rare?PX.hire.rare:0)),key:day+':'+q,town:{'ハルシャ':1,'鉄塔市ヴァラ':2}[city.name]||0});}return out;}
 function hireCrew(c){const used=new Set(crew.map(x=>x.col));const col=CREWCOL.find(x=>!used.has(x))||CREWCOL[crew.length%CREWCOL.length];
@@ -1651,7 +1651,9 @@ const CITYDESC={'ハルシャ':'墜落した巨大な宇宙船の残骸に根付
   'ルディナ':'高い土の壁と水路に囲まれた、荒野の穀倉。円い畑の真ん中に立つ段の塚を、町の人は代々守っている',
   'サッリ':'川からも湖からも遠い、山のふもとの壁の街。古い塔が吸い上げる地下の水を守り、よそ者には口が重い',
   'ドゥルガル':'段になった古い塔を、石の盛り土と深い溝で囲んだ街。重装の二脚車両が周辺を見回り、ギルドの荷と人の安全を守っている',
-  'ウリガリ':'東の高地の、いびつな壁に囲まれた街。塔がくみ上げる地下の水で、壁の外の広い畑を耕して暮らす'};
+  'ウリガリ':'東の高地の、いびつな壁に囲まれた街。塔がくみ上げる地下の水で、壁の外の広い畑を耕して暮らす',
+  'カンダラ':'深い谷の崖に現れた、古い工場の遺跡の街。採掘人が崖を掘り、出てきた機械を修理工が直して売る',
+  'ビダラ':'谷の裂け目の奥に現れた、古い研究所の遺跡の街。採掘人が掘り出した物を、研究者が調べている'};
 const CITYTALK={'ハルシャ':'「クレーターの真ん中へ近づくほど珍しい物が眠ってるって話だ。クレーターの紫の光を見たら、レアメタルだと思え」',
   'ドレン交易所':'「うちは何でも買うよ。値は少し渋いがね。掘った鉄や銅なら、大きな炉のあるヴァラへ持っていきな。鉱山のクラーゾじゃ捨て値だ」',
   '塩湖のケル':'「わしらの先祖は、船に乗らずにここへ残った。……水と塩なら分けてやれる。代わりに、動く電子部品を頼むよ。炉がないから、鉄や銅は安くしか買えん」',
@@ -1663,7 +1665,9 @@ const CITYTALK={'ハルシャ':'「クレーターの真ん中へ近づくほど
   'ルディナ':'「麦も野菜も、川の水のおかげでよく実る。よその街まで運んでくれる人は、いつでも足りないよ。農具と機械の部品は高く買おう」',
   'サッリ':'「……水が欲しいなら売る。値切るなよ。食べ物と燃料を運んで来るなら、門は開けてやる。だが、信用したわけじゃない」',
   'ドゥルガル':'「街道の見回りは、うちの二脚の仕事だ。止めないためには、部品も建材も食い物も要る。物資を運んでくれるなら、いつでも歓迎する」',
-  'ウリガリ':'「作物なら、どこよりも安く出せる。足りないのは、壁とくみ上げ機を直す物だ。建材と部品を積んで来て、帰りに畑の物を積んで行ってくれ」'};
+  'ウリガリ':'「作物なら、どこよりも安く出せる。足りないのは、壁とくみ上げ機を直す物だ。建材と部品を積んで来て、帰りに畑の物を積んで行ってくれ」',
+  'カンダラ':'「崖の中は、まだ半分も掘れていない。合金と部品なら安く出す。谷底に畑はないから、食べ物と燃料を持って来てくれ」',
+  'ビダラ':'「電子部品とレアメタルは、ここで掘れる。何に使う物だったかは、まだ調べている途中だ。水と食べ物は高く買う」'};
 // 町の秘密：信用が上がると、話してくれることが変わる。[要る信用, 話]（作者の決定 2026-12-26「１と３を採用」：ルディナの塚に眠る種）。種をどうするかの話の続きは、まだ決めていない
 const CITYDEEP={'ルディナ':[[20,'「円い畑の真ん中の塚か。あれは町より古い。種まきの前になると、長老だけが中へ入るんだ。……何をしているのかは、よその人には言えないよ」'],
   [50,'「あんたになら話してもいい。塚の下には、昔の人が残した種が眠っている。白い塔の都市が、まだ生きていたころの種だ。……この荒野にまける日が来るまで、わしらが守る」']],
@@ -1672,7 +1676,7 @@ const CITYDEEP={'ルディナ':[[20,'「円い畑の真ん中の塚か。あれ�
 const cityTalk=n=>{let t=CITYTALK[n]||'';for(const[v,x]of CITYDEEP[n]||[])if(repOf(n)>=v)t=x;return t;};
 /* ---- 一枚絵（都市ごとに手続きで描く） ---- */
 // 作者のイラストの題材と色を元に描き起こした絵（img/city。昼の絵と、夜に重ねる灯りの絵。道具は voxel-tools/city_art/paint9.js）。[ファイル名, 上に足した広さ, 見せたい所の横の位置0〜1, 夜の暗さ]
-const CARTK={'ハルシャ':['harsha',300,0.46],'鉄塔市ヴァラ':['vala',300,0.55],'ガルナ':['garna',300,0.5],'チャルカム':['chalkam',300,0.4],'クラーゾ':['klazo',300,0.5],'タリアリ':['tariari',300,0.52],'ドレン交易所':['dren',300,0.5],'ルーメ':['lume',300,0.5,0.7],'塩湖のケル':['kel',300,0.42],'南の検問所':['kenmon',300,0.55],'ルディナ':['olma',300,0.5],'サッリ':['sari',300,0.5],'ドゥルガル':['dan',300,0.5],'ウリガリ':['uri',300,0.5]},CART={};
+const CARTK={'ハルシャ':['harsha',300,0.46],'鉄塔市ヴァラ':['vala',300,0.55],'ガルナ':['garna',300,0.5],'チャルカム':['chalkam',300,0.4],'クラーゾ':['klazo',300,0.5],'タリアリ':['tariari',300,0.52],'ドレン交易所':['dren',300,0.5],'ルーメ':['lume',300,0.5,0.7],'塩湖のケル':['kel',300,0.42],'南の検問所':['kenmon',300,0.55],'ルディナ':['olma',300,0.5],'サッリ':['sari',300,0.5],'ドゥルガル':['dan',300,0.5],'ウリガリ':['uri',300,0.5],'カンダラ':['kan',300,0.5],'ビダラ':['bid',300,0.5]},CART={};
 function cartLoad(name){const k=CARTK[name];if(!k)return null;let o=CART[name];if(o)return o;o=CART[name]={k,n:0,bad:false};const one=s=>{const im=new Image();im.onload=()=>{if(++o.n===2&&CITYUI.open&&CITYUI.city.name===name)paintCity();};im.onerror=()=>{o.bad=true;if(CITYUI.open&&CITYUI.city.name===name)paintCity();};im.src='img/city/'+k[0]+s+'.webp';return im;};o.a=one('');o.l=one('_n');return o;}
 function paintCity(){const c=CITYUI.city,o=cartLoad(c.name);if(!o||o.bad)return paintCityOld();const cv=document.getElementById('citycv'),pr=Math.min(2,devicePixelRatio||1),w=cv.clientWidth,h=cv.clientHeight,g=cv.getContext('2d');cv.width=w*pr;cv.height=h*pr;g.scale(pr,pr);
   if(o.n<2){g.fillStyle='#1c1815';g.fillRect(0,0,w,h);return;}

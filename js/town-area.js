@@ -17,9 +17,11 @@ const TWA={
   'ルディナ':[620,()=>false],
   'サッリ':[290,()=>true],/* 城壁の外のすぐわきまで */
   'ドゥルガル':[480,(x,z)=>babIn(x,z,12)],/* 溝の外のふちまで */
-  'ウリガリ':[1500,(x,z)=>mzoE(...mzoL(x,z))<25]};/* 外壁のすぐ外まで（耕地も） */
+  'ウリガリ':[1500,(x,z)=>mzoE(...mzoL(x,z))<25],/* 外壁のすぐ外まで（耕地も） */
+  'カンダラ':[700,(x,z)=>dgtIn('g',x,z),1],'ビダラ':[760,(x,z)=>dgtIn('s',x,z),1]};/* 谷底だけ。3つ目の1＝街の広さ r の丸は使わない（上の台地まで入ってしまうため） */
+const dgtIn=(k,x,z)=>{if(groundH(x,z)>=DGTH)return false;const q=DTPOLY[k];let r=false,m=1e9;for(let i=0,j=q.length-1;i<q.length;j=i++){const[a,b]=q[i],[c,d]=q[j],u=c-a,v=d-b;if(b>z!==d>z&&x<(z-b)/v*u+a)r=!r;const t=clamp(((x-a)*u+(z-b)*v)/(u*u+v*v),0,1);m=Math.min(m,Math.hypot(x-a-u*t,z-b-v*t));}return r||m<90;};
 let TWAP=null;const TWAW=()=>TWAP||(TWAP=SKN.W.flat());
 const TWAC={x:NaN,z:NaN,m:null,c:null};/* 同じ場所を1コマに何度も聞かれるので、前の答えを使う */
 function cityAt(x,z){if(x===TWAC.x&&z===TWAC.z&&TWAC.m===MAP)return TWAC.c;
-  let r=cityDoor(x,z);if(!r)for(const c of TOWNS()){const T=TWA[c.name],a=x-c.x,b=z-c.z,d=a*a+b*b,R=c.r||200;if(d<R*R||T&&d<T[0]*T[0]&&T[1](x,z,c)){r=c;break;}}
+  let r=cityDoor(x,z);if(!r)for(const c of TOWNS()){const T=TWA[c.name],a=x-c.x,b=z-c.z,d=a*a+b*b,R=c.r||200;if(d<R*R&&!(T&&T[2])||T&&d<T[0]*T[0]&&T[1](x,z,c)){r=c;break;}}
   TWAC.x=x;TWAC.z=z;TWAC.m=MAP;return TWAC.c=r||null;}
