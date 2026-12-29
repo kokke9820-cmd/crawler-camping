@@ -79,12 +79,12 @@ function dpRocks(dt){for(const k of DPZ.rk){if(k.t>0){k.t-=dt;continue;}k.vy+=17
    else if(k.y<dpY(k.x,k.z)+k.r*.4)k.hit=1;
    if(k.hit){bjSound(Math.min(1,k.r*.6));for(let i=0;i<6;i++)CB.fx.push({x:k.x+cbRnd(-1,1)*k.r,y:k.y+.2,z:k.z+cbRnd(-1,1)*k.r,r:k.r*.6,gr:2.4,col:[.42,.4,.4],a:.6,life:1.2,max:1.2,vy:.7});}}
  DPZ.rk=DPZ.rk.filter(k=>!k.hit);}
-/* ---- 柱 ---- 街を支えている。威力の高い弾が当たると傷み、限りを超えると崩れ始めて、救助隊に引き上げられる */
+/* ---- 柱 ---- 街を支えている。威力の高い弾が当たると傷み、限りを超えると崩れて、負けになる */
 const DPPH={d:35,hp:700}; // d＝柱が傷む弾の威力、hp＝柱1本の強さ
 dpBang=function(s,q){if(s.W.d<DPPH.d)return;const u=q[0]-DPZ.x0,v=q[2]-DPZ.z0,p=DPP.find(p=>Math.hypot(p.u-u,p.v-v)<p.r*1.65+2);if(!p||DPZ.fail)return;const a=p.hp;p.hp=Math.max(0,a-s.W.d/DPPH.hp);const g=h=>h>.7?0:h>.4?1:h>.15?2:3;
  if(g(p.hp)>g(a)){const w=dpW(p.u,p.v);dpShake(.9);for(let i=0;i<4+g(p.hp)*2;i++){const e=Math.random()*6.283,r=p.r+3+Math.random()*8;dpRock(w[0]+Math.cos(e)*r,w[1]+Math.sin(e)*r,cbRnd(.6,1.5),.8+Math.random()*1.4);}toast(g(p.hp)===1?'柱にひびが入りました。街を支えている柱です':'柱が崩れかけています。柱の近くでは、強い武器を止めてください');}
- if(p.hp<=0)dpFail('柱が崩れ始めたので、救助隊が急いで引き上げました');};
-/* ---- 負けたとき ---- 救助隊に引き上げられ、傷みを直して、その場所の手前からやり直す。物語は止まらない（作者の決定） */
+ if(p.hp<=0)dpFail(DPZ.st?'柱が崩れ、天井が落ちてきました':'柱が崩れ始めたので、救助隊が急いで引き上げました');};
+/* ---- 負けたとき ---- 旅の中ではゲームオーバー（作者の指示 2026-12-29。js/trip-save.js）。走行試験からの試しでは、傷みを直して、その場所の手前からやり直す */
 function dpFail(t){if(DPZ.fail)return;DPZ.fail=2.6;cbFire(false);DPZ.failT=t;toast(t);}
 /* ---- 人に頼むこと ---- 道具箱を調べる・割れ目の奥へ行って石の扉を開ける・音の杭を打つ。印は、荒野で人に頼むときと同じ形 */
 const DPJ={box:['調べる','look'],crack:['割れ目へ','scout'],stake:['音の杭','hunt'],vein:['鉱脈へ','mine']};
@@ -114,7 +114,7 @@ function dpTick(dt){DPZ.t+=dt;const O=HU.L[0],u=VEH.x-DPZ.x0;wldReady('kudo');if
  if(!DPZ.fight&&!DPZ.won&&O&&O.st==='sleep'&&u>300){DPZ.fight=true;O.st='hunt';O.dg=0;O.gap=4;O.hear=[VEH.x,VEH.y+1.5,VEH.z];dpGoal(O);huPick();cbPanel();dpShake(.8);bjSound(1);toast('クラガリワタリが動き出しました。目はなく、音と振動をたどってきます');}
  if(DPZ.stake){const S=DPZ.stake;S.on-=dt;S.t-=dt;if(S.t<=0){S.t=.8;bjSound(.35);CB.fx.push({x:S.x,y:dpY(S.x,S.z)+.3,z:S.z,r:.5,gr:9,col:[1,.75,.4],a:.35,life:.7,max:.7,add:1});}if(S.on<=0){DPZ.stake=null;DPZ.scd=DPSTK.cd;}}else if(DPZ.scd>0)DPZ.scd-=dt;
  dpMan(dt);dpRocks(dt);DPZ.pt=[];if(DPZ.J)DPZ.pt.push([DPZ.J.P[0].x,dpY(DPZ.J.P[0].x,DPZ.J.P[0].z)+2.1,DPZ.J.P[0].z,1.5]);if(DPZ.stake)DPZ.pt.push([DPZ.stake.x,dpY(DPZ.stake.x,DPZ.stake.z)+2.2,DPZ.stake.z,1.1]);
- const me=cbMe();if(DPZ.fail>0){DPZ.fail-=dt;if(DPZ.fail<=0){DPZ.fail=0;const k=DPZ.at==='boss'||u>285?'boss':u>100?'hall':'start',t=DPZ.failT;dpGo(k);toast(`${t}。傷みを直して、${DPA[k][2]}の手前からやり直します`);}}else if(me&&(cbWreck(me,cbD(CFG.dmg||(CFG.dmg={z:{},c:{}})))||cbSpeedMul(me,CFG.dmg)<=0||VEH.tip&&VEH.tip.over))dpFail('車両が動けなくなり、救助隊が引き上げました');
+ const me=cbMe();if(DPZ.fail>0){DPZ.fail-=dt;if(DPZ.fail<=0){DPZ.fail=0;const k=DPZ.at==='boss'||u>285?'boss':u>100?'hall':'start',t=DPZ.failT;const again=()=>{dpGo(k);toast(`${t?t+'。':''}傷みを直して、${DPA[k][2]}の手前からやり直します`);};if(DPZ.st&&!BUILDMODE)tsOver({retry:again});/* 旅の中では、ゲームオーバー（作者の指示 2026-12-29）。走行試験からの試しは、すぐやり直す */else again();}}else if(me&&(cbWreck(me,cbD(CFG.dmg||(CFG.dmg={z:{},c:{}})))||cbSpeedMul(me,CFG.dmg)<=0||VEH.tip&&VEH.tip.over))dpFail(DPZ.st?'車両が動けなくなりました':'車両が動けなくなり、救助隊が引き上げました');
  DPSK=Math.max(0,DPSK-dt*1.6);
  // 目のすぐ前の砂ぼこりは、画面をおおうので消す
  if(CB.fx.length){const e=dpWld(eye);CB.fx=CB.fx.filter(f=>f.beam||f.add||Math.hypot(f.x-e[0],f.y-e[1],f.z-e[2])>(f.r||0)+2.5);}

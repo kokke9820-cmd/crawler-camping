@@ -25,7 +25,7 @@ function bahBeds(d){try{return JSON.parse(d).items.reduce((a,o)=>{const u=ITEMS[
 function bahCopy(id){if(!id.startsWith('u_'))return id;const o=bahOf(id);if(!o)return null;const n='b_'+o.r.id+'_'+(o.r.t||0);if(!BAB.U.has(n)){const r={id:n,name:o.r.name,g:o.r.g,box:o.r.box,L:o.r.L,W:o.r.W,img:o.r.img,beds:bahBeds(o.r.data)};BAB.U.set(n,{r,m:[]});baTx(s=>s.put(r)).catch(()=>saveWarn('基地の建物を保存できませんでした（端末の保存場所がいっぱいです）'));}return n;}
 async function baLoadB(){try{const L=await asReq((await baDB()).transaction('b','readonly').objectStore('b').getAll());for(const r of L)if(!BAB.U.has(r.id))BAB.U.set(r.id,{r,m:[]});
   // どの旅（控えの旅も）でも使っていない写しは片づける
-  const use=(localStorage.getItem('crawlerBase')||'')+(localStorage.getItem('crawlerOldTrip')||''),D=BUILDMODE||TOURMODE?[]:L.filter(r=>!use.includes(r.id)&&!(r.k==='v'&&Date.now()-r.t<BAV.keep)/* 停めた車両の写しは、使わなくなっても3日は残す */);if(D.length){for(const r of D)BAB.U.delete(r.id);await baTx(s=>D.forEach(r=>s.delete(r.id)));}}catch(e){console.warn('base',e);}BAB.ok=true;LAND.dirty=1;}
+  const use=(localStorage.getItem('crawlerBase')||'')+(localStorage.getItem('crawlerOldTrip')||'')+await tsBases()/* セーブの中の基地（js/trip-save.js） */,D=BUILDMODE||TOURMODE?[]:L.filter(r=>!use.includes(r.id)&&!(r.k==='v'&&Date.now()-r.t<BAV.keep)/* 停めた車両の写しは、使わなくなっても3日は残す */);if(D.length){for(const r of D)BAB.U.delete(r.id);await baTx(s=>D.forEach(r=>s.delete(r.id)));}}catch(e){console.warn('base',e);}BAB.ok=true;LAND.dirty=1;}
 afterLoad(()=>{if(!BUILDMODE)baLoadB();});
 /* ---- 建材と、建てる進み ---- */
 const baMax=s=>{const n=bahNeed(s.b);return n?Math.min(1,(s.m||0)/n):0;};
