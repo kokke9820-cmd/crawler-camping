@@ -1982,7 +1982,9 @@ afterLoad(()=>setTimeout(ngBoot,300));
 /* 小窓の大きさ（WK）と、バーだけに畳んだ小窓（WF）。画面と操作は js/win-ui.js（作者の指示 2026-12-22）。
    all＝小窓ぜんぶの倍率、id＝1つだけ変えた倍率、pad＝移動リモコン。「⚙ 調整」はメニュー（pal）の中にあるので、いつもメニューと同じ倍率 */
 const WKV=[1,.9,.8,.7],WK=(()=>{const r={all:1,pad:1,id:{}};try{Object.assign(r,JSON.parse(localStorage.getItem('crawlerUiSize')||'{}'));}catch(e){}return r;})();
-const winK=id=>{if(id==='adjWin')id='pal';return clamp(+(WK.id[id]||WK.all)||1,.5,1.5);};
+const winK1=id=>{if(id==='adjWin')id='pal';return clamp(+(WK.id[id]||WK.all)||1,.5,1.5);};
+// 組み立て画面の小窓には、ボタンの大きさ（WK.bk。js/ui-scale.js）も掛かる
+const WKBLD=new Set(['pal','adjWin','lvbar','viewbar','side','selp','confirm','bpS','bpE','bpL','bpR','plW']),winK=id=>winK1(id)*(WK.bk&&WKBLD.has(id)&&document.body.classList.contains('bpt')?WK.bk:1);
 const WF={on:new Set(),sh:{}};
 const PD={off:(()=>{try{return JSON.parse(localStorage.getItem(UIL.on?'crawlerPanelOffL':'crawlerPanelOff')||'{}');}catch(e){return{};}})(),fix:{},css:null};
 const PD_SEL='.panel[id],#perfBox,#funcp,#garageBox,#keypBox,#helpBox,#crewBox,#cbPickBox,#sndBox',PD_SKIP=new Set(['top','hudCam','hudSky','topMenu','adjWin','toast','bkConf','cfgp']);

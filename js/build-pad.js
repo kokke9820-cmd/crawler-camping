@@ -121,7 +121,7 @@ afterLoad(()=>{
   // 戻しても、選んでいた家具は選んだまま（続けて動かせるように）
   const keep=f=>()=>{const I=[...selSet];f();if(I.length&&!cenKind()&&editMode==='int'){const L=I.filter(i=>items.some(o=>o.id===i));if(L.length){selSet=new Set(L);showSel();}}};uB.onclick=keep(()=>undo());rB.onclick=keep(()=>redo());
   E_.prepend(uB,rB);
-  for(const [id,n]of[['bpL','動かす・回すのボタン'],['bpR','形と色のボタン'],['bpE','戻す・やり直す・選択・複製・撤去']]){WINS.push(id);if(typeof EDGEW!=='undefined')EDGEW.push(id);WNAME[id]=n;WORG[id]=id==='bpL'?'0 100%':id==='bpE'?'0 0':'100% 100%';WFKEEP.add(id);}winScale();
+  for(const [id,n]of[['bpL','動かす・回すのボタン'],['bpR','形と色のボタン'],['bpE','戻す・やり直す・選択・複製・撤去']]){WINS.push(id);if(typeof EDGEW!=='undefined')EDGEW.push(id);WNAME[id]=n;WORG[id]=id==='bpL'?'0 100%':id==='bpE'?'0 0':'100% 100%';WFKEEP.add(id);}WORG.bpS=WORG.plW='0 0';winScale();
   /* ---- 押す（長押しで続けて動く。続けた分は、1回の「戻す」で戻る） ---- */
   // 指を離したことは、ボタンではなく画面全体で受け取る。押すたびに小窓を作り直すので、ボタンが画面から外れると、離した知らせがボタンに届かず動き続けたため（作者の指摘 2026-12-26）
   let holdStop=null;
@@ -186,7 +186,7 @@ afterLoad(()=>{
     L_.querySelectorAll('.bpd').forEach((b,n)=>{const w=q.B[n]*D2R;b.style.transform=`translate(${(Math.cos(w)*62).toFixed(1)}px,${(Math.sin(w)*62).toFixed(1)}px)`;const fl=BPAD.md==='rot'&&Math.cos(w)<0;b.firstElementChild.style.transform=`rotate(${q.B[n].toFixed(1)}deg) translateX(33px)${fl?' scaleY(-1)':''}`;b.dataset.ang=q.A[n].toFixed(1);});}
   BPAD.angles=angles;BPAD.draw=draw;BPAD.do={move,rot,size,getP,getR:()=>{const R=getR();return R&&mR(R);},getS};
   // 左上から開く「階」「視点」「車両データ」を、重ならないように左から並べる
-  function place(){let x=8+(S_.offsetWidth||64)+8;const pl=$('plW');if(pl&&CW>=700&&!UIL.short&&!pl.dataset.lay&&pl.offsetWidth)x+=pl.offsetWidth+8;/* 部品一覧に重ねない */for(const id of['lvbar','viewbar','side']){const e=$(id);if(!e||getComputedStyle(e).display==='none')continue;const w=Math.round(e.offsetWidth*winK(id));if(e.style.getPropertyValue('--bx')!==x+'px')e.style.setProperty('--bx',x+'px');x+=w+8;}}
+  function place(){let x=8+(Math.round(S_.getBoundingClientRect().width)||64)+8;const pl=$('plW');if(pl&&CW>=700&&!UIL.short&&!pl.dataset.lay&&pl.offsetWidth)x+=Math.round(pl.getBoundingClientRect().width)+8;/* 部品一覧に重ねない */for(const id of['lvbar','viewbar','side']){const e=$(id);if(!e||getComputedStyle(e).display==='none')continue;const w=Math.round(e.offsetWidth*winK(id));if(e.style.getPropertyValue('--bx')!==x+'px')e.style.setProperty('--bx',x+'px');x+=w+8;}}
   /* ---- しまう：十字はしまわない。縦長の画面では、棚と小窓は下のボタン（部品・形と色）で開け閉めする ---- */
   {const _f=winFold;winFold=function(id,on){if(id==='bpL'||id==='bpE'){if(!WF.on.has(id)){if(on!==false)toast('動かすボタンは、いつも出しておきます');return;}on=false;}
     if(id==='bpR'&&BPAD.on&&!UIL.on&&!WF.on.has(id))return;
@@ -214,7 +214,7 @@ afterLoad(()=>{
   // 置き方の切り替え（左右対称・マス・自由に動かす・使い方）は棚の下。左右対称のほかは「形と色」の小窓の中
   const F_=mk('div',{id:'bpF'});pal.append(F_);
   function how(){F_.innerHTML='';{const t=document.querySelector('#tabs .ts');if(!UIL.on&&t)t.append(F_);else pal.append(F_);}const op=$('opts');if(!op)return;const m=op.querySelector('[data-snp="mir"]'),q=op.querySelector('.qh');if(m)F_.append(m);if(!UIL.on){const b=mk('button',{className:'it',textContent:'この分類の設定'});b.onclick=e=>{e.stopPropagation();$('bpLook').click();};F_.append(b);}if(q){q.innerHTML='使い方';F_.append(q);}
-    pal.style.setProperty('--bc',CW>=1400?2:1);
+    /* 中のボタンを小さくしたら、空いた所にもう1列 */pal.style.setProperty('--bc',Math.max(CW>=1400?2:1,WK.bk?Math.floor((UIL.w/winK('pal')-116)/104):1));
     const rest=[...op.querySelectorAll('[data-snp]')],ab=$('adjBody');ab.querySelectorAll('.bphow').forEach(e=>e.remove());if(rest.length&&ab){const w=mk('div',{className:'bphow'});w.append(mk('div',{className:'ahd',textContent:'つかんで動かすとき'}),...rest);ab.append(w);}clean(ab);clean($('items'));for(const e of[ab,$('items'),$('palR'),$('palHelp')])words(e);}
   // 前の画面の呼び名を使っている案内は、出す直前に今の呼び名へ直す（文は車両のファイルのあちこちにあるため、ここ1か所で直す）
   const WD=[[/「(⟲ )?見る」のまま、?/g,''],[/「見る」で、?/g,''],[/「見る」に(して|戻して)、?/g,'部品を手から離して、'],[/[（(]「?↶ 戻す」?で元に戻せます[）)]/g,'（「戻す」で元に戻せます）'],[/「↶ 戻す」/g,'「戻す」'],[/「⚙\uFE0F? 調整」(の小窓)?/g,'「形と色」'],[/⚙\uFE0F? 調整(の小窓)?/g,'「形と色」'],[/左の「回す」/g,'左上の「視点」'],[/外観/g,'外側'],[/小窓の「(撤去|外す)」/g,'小窓の「撤去」'],[/小窓のボタンで/g,'左下の十字で'],[/小窓の「続けて付ける」/g,'「形と色」の「続けて付ける」'],[/下の部品を/g,'棚の部品を'],[/「✓ ?置く」/g,'「置く」'],[/タップ/g,'']],WR=t=>{const v=WD.reduce((a,[x,y])=>x.source==='タップ'?a.replace(/タップする/g,'押す').replace(/タップして/g,'押して').replace(/タップした/g,'押した').replace(/をタップ$/,'を押す'):a.replace(x,y),t);return BWORD.text(v);};

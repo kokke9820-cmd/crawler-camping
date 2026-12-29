@@ -20,7 +20,7 @@ function winScale(){const o=[];
   {const k=winK('side');if(k!==1)o.push(`#side{max-height:calc((100% - 190px)/${k})}body.land.palon #side{max-height:calc((100% - 80px)/${k})}`);}
   {const k=winK('hudTop');o.push(`#hudTop{width:max-content;max-width:calc((100vw - 16px)/${k})}`);if(k!==1)o.push(`@media(max-width:560px){body.drv #hudTop{width:calc((100vw - 16px)/${k})}}`);}
   // 部品のメニュー：横長は右のふちに沿って上から下まで、縦長は下のふちに沿って左から右まで。縮めた分だけ、部品がたくさん見える
-  {const k=winK('pal');UIL.k=k;if(k!==1)o.push(`#pal{--wk:${k};scale:${k};transform-origin:0 100%;right:auto;width:calc((100vw - 16px)/${k})}body.land #pal{transform-origin:100% 0;right:8px;width:calc(var(--pw)/${k});height:calc((100vh - 74px)/${k});bottom:auto}body.land #pal.collapsed{width:88px;height:auto;max-height:calc((100vh - 76px)/${k})}body.land #adjWin.out{width:min(400px,calc((100vw - var(--pw) - 204px)/${k}))}`);}
+  {const k=winK('pal');UIL.k=winK1('pal');/* 棚の幅は小窓の大きさだけで決まる */if(k!==1)o.push(`#pal{--wk:${k};scale:${k};transform-origin:0 100%;right:auto;width:calc((100vw - 16px)/${k})}body.land #pal{transform-origin:100% 0;right:8px;width:calc(var(--pw)/${k});height:calc((100vh - 74px)/${k});bottom:auto}body.land #pal.collapsed{width:88px;height:auto;max-height:calc((100vh - 76px)/${k})}body.land #adjWin.out{width:min(400px,calc((100vw - var(--pw) - 204px)/${k}))}`);}
   WSCSS.textContent=o.join('\n');
   {const d=document.getElementById('dpad');if(d){d.style.scale=WK.pad===1?'':WK.pad;d.style.transformOrigin='0 100%';}}}
 // 変えたあとに、場所を合わせ直す
@@ -58,14 +58,14 @@ function winFoldTidy(){for(const id of[...WF.on]){const el=document.getElementBy
 // 全部元に戻す（横長と縦長の両方の記憶）。戻す前の姿を取っておき、もう一度押すと戻せる
 const WRK=['crawlerPanelOff','crawlerPanelOffL','crawlerAdjWin','crawlerAdjWinL','crawlerUiSize','crawlerUiFold'];let WUNDO=null;
 function winUndoReset(){const u=WUNDO;if(!u)return;WUNDO=null;winResetLbl();for(const k of WRK)if(u[k]==null)localStorage.removeItem(k);else localStorage.setItem(k,u[k]);const g=(k,d)=>JSON.parse(u[k]||'null')||d,L=UIL.on?'L':'';
-  Object.assign(WK,{all:1,pad:1,id:{}},g('crawlerUiSize',{}));PD.off=g('crawlerPanelOff'+L,{});PD.fix={};Object.assign(ADJ,{dx:0,dy:0},g('crawlerAdjWin'+L,{}));const f=g('crawlerUiFold',{});WF.sh=f.l===UIL.on&&f.sh||{};for(const i of f.on||[])WF.on.add(i);winSized();dispatchEvent(new Event('resize'));}
+  Object.assign(WK,{all:1,pad:1,id:{},bk:1,bt:1},g('crawlerUiSize',{}));PD.off=g('crawlerPanelOff'+L,{});PD.fix={};Object.assign(ADJ,{dx:0,dy:0},g('crawlerAdjWin'+L,{}));const f=g('crawlerUiFold',{});WF.sh=f.l===UIL.on&&f.sh||{};for(const i of f.on||[])WF.on.add(i);winSized();dispatchEvent(new Event('resize'));}
 // 取り消せるのは、戻した直後だけ。そのあと小窓を動かす・畳む・大きさを変えると、ボタンは「元に戻す」へ戻る
 let WRB=false;const winResetLbl=()=>{const b=document.getElementById('bWinReset');if(b)b.textContent=WUNDO?'↩ 小窓を戻したのを取り消す':'▣ 小窓の大きさ・場所・畳みを全部元に戻す';};
 const winTouched=()=>{if(WUNDO&&!WRB){WUNDO=null;winResetLbl();}};
 {const _p=pdSave,_a=adjSave;pdSave=function(){winTouched();return _p.apply(this,arguments);};adjSave=function(){winTouched();return _a.apply(this,arguments);};}
 function winResetAll(){WRB=true;try{winReset0();}finally{WRB=false;}winResetLbl();}
 function winReset0(){WUNDO={};for(const k of WRK)WUNDO[k]=localStorage.getItem(k);for(const k of WRK)if(!/AdjWin/.test(k))localStorage.removeItem(k);for(const k of['crawlerAdjWin','crawlerAdjWinL']){try{const o=JSON.parse(localStorage.getItem(k)||'null');if(o){o.dx=o.dy=0;localStorage.setItem(k,JSON.stringify(o));}}catch(e){}}
-  for(const id of[...WF.on]){const el=document.getElementById(id);if(el)el.classList.remove('pfold');}WF.on.clear();WF.sh={};wfSave();ADJ.dx=ADJ.dy=0;adjSave();pdReset();WK.all=1;WK.pad=1;WK.id={};winSized();dispatchEvent(new Event('resize'));}
+  for(const id of[...WF.on]){const el=document.getElementById(id);if(el)el.classList.remove('pfold');}WF.on.clear();WF.sh={};wfSave();ADJ.dx=ADJ.dy=0;adjSave();pdReset();WK.all=1;WK.pad=1;WK.id={};delete WK.bk;delete WK.bt;winSized();dispatchEvent(new Event('resize'));}
 addEventListener('pointerdown',e=>{const el=e.target.closest&&e.target.closest('#hudTop,#hudCam,#hudSky,#lvbar,#viewbar,#funcp,#side,#perfBox');if(!el||el.classList.contains('wtop'))return;document.querySelectorAll('.wtop').forEach(x=>x.classList.remove('wtop'));el.classList.add('wtop');},true);
 /* ---- 小窓の中身が作り直されても、バーが消えないようにする ---- */
 {const _g=pdGrip,seen=new WeakSet();pdGrip=function(el){_g(el);if(!el.id||seen.has(el)||!el.querySelector(':scope>.pgrip'))return;seen.add(el);new MutationObserver(()=>{if(!el.querySelector(':scope>.pgrip'))_g(el);}).observe(el,{childList:true});};}
