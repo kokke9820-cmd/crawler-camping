@@ -6,6 +6,7 @@
      9 ハルシャの船の外板（板割りが船の軸にそう）　10 同じ船の、板割りのない鋼（shipMat。軸の場所は uShC〜uShB。js/harsha-ship.js）
      11.2 同じ肌の、はがれが少なく、下地が灰色の物（ルーメの排熱部・門・底の街）
      11 遺跡の古びた肌（検問所の大門。ruinMat。もとの色を残して汚しと欠けを重ねる）
+     13 ヴェガの外板　14 ヴェガのまわりの白い残骸（vegaMat。日なたの色をあらかじめ付けた面だけ。軸の場所は uVgC〜uVgU。js/vega-ship.js の vgaUni）
      4.45 谷をまたぐ自然の岩の橋。のみの跡はなく、崖と同じ縦の流れ筋（js/dangai-rock.js）
      4.3 崖の岩を切り出してならした面（谷底の2つの街の家と石の構造物）
    曲がった壁（塔・丸い城壁）は、面ごとに模様がずれないよう、WLU に点ごとの「壁にそった長さ」を入れてから面を作る（f.pu）。
@@ -81,6 +82,31 @@ vec3 clayMat(vec3 a,vec3 nl,float d,out vec3 dn){float up=nl.y,L=max(length(nl.x
   vec4 M=texture(uN1,q/37.),F=vec4(.5),G=vec4(.5);if(d<300.)F=mix(vec4(.5),textureGrad(uN1,q/7.1,dx/7.1,dy/7.1),1.-smoothstep(140.,300.,d));if(d<60.)G=mix(vec4(.5),textureGrad(uN1,q/1.63,dx/1.63,dy/1.63),1.-smoothstep(14.,60.,d));
   float g1=texture(uN1,vec2(q.x+6.*(M.b-.5),q.y*.36)/27.).r,gl=smoothstep(.38,.62,g1);a*=mix(1.,.72+.42*gl,wl*.8);a*=1.+(M.g-.5)*.40+(M.a-.5)*.34+(F.r-.5)*.40+(G.g-.5)*.40;a=mix(a,vec3(.76,.61,.44)*(.35+.9*lum),smoothstep(.55,.75,gl*.5+F.a*.5)*.25*wl+smoothstep(.45,.95,up)*.42);
   dn=vec3(F.r-.5,0.,F.b-.5)*.7+vec3(G.r-.5,0.,G.b-.5)*.7+vec3(-nl.z,0.,nl.x)/L*(g1-.5)*.9*wl;return max(a,vec3(0.));}
+uniform vec3 uVgC,uVgA,uVgU; // ヴェガの船の軸：埋まった端・向き・上
+// 13：ヴェガの外板。板の継ぎ目・短い刻み目・錆だれを、船の軸にそって描く（色には日の当たり方が入っている）。14：まわりの白い残骸
+float vgTick(vec2 q,vec2 c,float w,float on,float px){vec2 u=q/c,i=floor(u),f=(u-i-.5)*c;float h=wh2(i),h2=wh2(i+17.),l=c.y*(.16+.26*h2);f-=(vec2(h2,wh2(i+41.))-.5)*c*vec2(.7,.35);vec2 e=vec2(abs(f.x)-w,abs(f.y)-l);return step(on,h)*(1.-smoothstep(-px*.5,px*.7+.05,max(e.x,e.y)))*min(1.,2.4*w/max(px,.01));}
+vec3 vegaMat(vec3 a,int m,vec3 nl,float d,out vec3 dn){dn=vec3(0.);if(m==14&&d>420.){vec4 M=texture(uN1,vLoc.xz/53.+vLoc.y/31.);return a*(1.+(M.g-.5)*.4)*mix(vec3(1.),vec3(.80,.77,.74),smoothstep(.45,.7,M.b)*step(abs(nl.y),.7));} // 遠くの白い残骸は、むらだけ
+  float up=nl.y,wl=1.-smoothstep(.5,.9,abs(up)),lum=dot(a,vec3(.333));vec3 w=abs(nl);vec2 h=vec2(dot(vLoc.xz-uOrg,vec2(.63,.77)),vLoc.y);
+  vec2 t=w.y>.7?vLoc.xz-uOrg:w.x>w.z?vLoc.zy-vec2(uOrg.y,0.):vLoc.xy-vec2(uOrg.x,0.);vec2 tx=dFdx(t),ty=dFdy(t);float px=max(length(dFdx(vLoc)),length(dFdy(vLoc)));float kn=1.-smoothstep(90.,380.,d),kg=1.-smoothstep(20.,90.,d);
+  vec4 M=texture(uN1,t/53.),F=vec4(.5),G=vec4(.5);if(d<380.)F=textureGrad(uN1,t/9.7,tx/9.7,ty/9.7);if(d<90.)G=textureGrad(uN1,t/2.3+.2,tx/2.3,ty/2.3);
+  if(m==14){ // 白い残骸：打ち継ぎの筋、欠け、ひび、下からの土
+    float s1=texture(uN2,h/vec2(13.,90.)).a;a*=1.+(M.g-.5)*.34+(F.g-.5)*.30*kn+(G.g-.5)*.26*kg;a=mix(a,a*vec3(.62,.57,.52),smoothstep(.50,.72,s1*.6+M.b*.4)*wl*.7);
+    float y=vLoc.y/1.4,l=abs(fract(y)-.5)*1.4;a*=1.-.34*wl*(1.-smoothstep(.03,.03+max(px,.03),l))*(1.-smoothstep(.15,.5,px));
+    if(d<300.){float c=texture(uN2,t/19.+.13).r;a*=1.-.55*(1.-smoothstep(.012,.012+max(px*.05,.022),c))*(1.-smoothstep(120.,300.,d));}float z=F.b*.6+M.g*.4+(G.b-.5)*.16*kg;a=mix(a,a*vec3(.55,.50,.46),smoothstep(.60,.66,z)*wl*.42);
+    dn=vec3(F.r-.5,0.,F.b-.5)*.5*kn+vec3(G.r-.5,0.,G.b-.5)*.6*kg;return a;}
+  vec3 p=vLoc-uVgC;float s=dot(p,uVgA);vec3 r=p-uVgA*s;float th=atan(dot(r,uVgU),dot(r,cross(uVgA,uVgU)));vec2 q=vec2(s,th*118.);bool lo=vTx.x>.5;
+  // 大きな板（1枚ごとに色が違う）と、中の小さな板。遠くでは線を画面の1点より細くしない
+  vec2 g1,g2=vec2(0.);float wv=(M.r-.5)*5.;vec4 b1=wlPan(q+vec2(0.,wv*.4),lo?26.:41.,lo?14.:97.,0.,g1),b2=vec4(0.,.5,9.,.5);if(px<1.5)b2=wlPan(q+vec2(9.,4.),12.,31.,0.,g2);float k2=1.-smoothstep(.35,1.5,px),kl=.35+.65*smoothstep(.40,.62,M.b*.6+M.g*.4);
+  a*=1.+(b1.y-.5)*.13+(b2.y-.5)*.10*k2;a=mix(a,a*vec3(1.12,.95,.80),step(.80,b1.w)*.4);a=mix(a,a*vec3(.84,.80,.88),step(b1.w,.16)*.4);a=mix(a,a*vec3(.66,.62,.63),step(.95,b2.w)*.6*k2);
+  // むら・すす・上から下への錆だれ
+  float s1=texture(uN2,h/vec2(23.,170.)).a,s2=texture(uN2,h/vec2(6.1,47.)+.3).a;a*=1.+(M.a-.5)*.44+(F.g-.5)*.30*kn+(G.g-.5)*.24*kg;a=mix(a,a*vec3(.50,.44,.46),smoothstep(.52,.74,s1*.55+M.b*.45)*.62);a=mix(a,vec3(.62,.30,.15)*(.35+1.25*lum),smoothstep(.55,.72,s2*.5+M.g*.5)*.42);
+  // 継ぎ目：暗い線と、上のふちの明るいすれ
+  float l1=(1.-smoothstep(.26,.26+max(px*.9,.10),b1.z))*min(1.,.9/max(px,.01)),l2=(1.-smoothstep(.09,.09+max(px*.9,.06),b2.z))*k2*min(1.,.5/max(px,.01));float ew=smoothstep(.35,.7,b1.z)*(1.-smoothstep(.9,1.7+1.5*F.r,b1.z));a=mix(a,a*vec3(1.55,1.36,1.18)+.015,ew*.45*smoothstep(.40,.60,M.r*.6+F.a*.4)*min(1.,1.4/max(px,.01)));a*=1.-.62*l1*kl-.40*l2*(1.-l1)*kl;
+  // 短い刻み目（絵の、船体いちめんの細かい線）
+  float cl=smoothstep(.36,.58,M.g*.5+M.a*.5),k=0.;if(px<3.5)k=vgTick(q,vec2(7.3,12.),.37,lo?.62:mix(.56,.22,cl),px);if(px<2.2)k=max(k,.8*vgTick(q+vec2(2.,7.),vec2(17.,23.),.5,.55,px));if(px<3.)k=max(k,vgTick(q+3.7,vec2(4.1,6.3),.24,mix(.80,.42,cl),px)*(1.-smoothstep(1.1,3.,px)));if(px<1.6)k=max(k,.9*vgTick(q.yx+vec2(11.,5.),vec2(9.1,17.),.28,.72,px));a*=1.-.70*k;
+  float kr=1.-smoothstep(.08,.28,px);if(kr>0.){float o=smoothstep(.45,.55,b2.z)*(1.-smoothstep(1.0,1.15,b2.z));vec2 v=fract(q/.95)-.5;float e=length(v);a*=1.+kr*o*((1.-smoothstep(.14,.20,e))*.42-(1.-smoothstep(.20,.33,e))*.30);}
+  float ch=smoothstep(.62,.66,F.b*.62+G.r*.2+M.r*.2);a=mix(a,a*vec3(1.5,1.28,1.1),ch*.4*kn);
+  vec3 T=uVgA,B=normalize(cross(nl,uVgA)+1e-4);dn=(T*g1.x+B*g1.y)*l1*.5+(T*g2.x+B*g2.y)*l2*.35+vec3(F.r-.5,0.,F.b-.5)*.55*kn+vec3(G.r-.5,0.,G.b-.5)*.6*kg;return max(a,vec3(0.));}
 uniform vec3 uShC,uShA,uShD,uShB; // ハルシャの船の軸：C・A＝曲がる前の点と向き、D・B＝曲がった後
 vec3 shipMat(vec3 a,int m,vec3 nl,float d,out vec3 dn){dn=vec3(0.);float up=nl.y,wl=1.-smoothstep(.5,.9,abs(up)),lum=dot(a,vec3(.333));vec3 w=abs(nl);
   vec2 q;if(m==9){float s=dot(vLoc-uShC,uShA);s=mix(s,270.+dot(vLoc-uShD,uShB),smoothstep(0.,270.,s));q=vec2(s,(vTx.x-256.)*1.6);}else q=w.y>.7?vLoc.xz-uOrg:w.x>w.z?vLoc.zy-vec2(uOrg.y,0.):vLoc.xy-vec2(uOrg.x,0.);

@@ -225,7 +225,7 @@ function ldCast(v,tgt,cas){const P=LAND.PD,u=P.u,top=cas==='top',g0=LAND.G[0].li
   gl.uniform3fv(u.uC,v.C);const R=cas===1?1500:330,dr=(m,X)=>{if(!m||!m.tri.count)return;gl.uniformMatrix4fv(u.uModel,false,X||MODEL_ID);gl.bindVertexArray(m.tri.vao);if(m.rg&&!X)m.rs=rgDraw(m,v.m,v.C,1);else gl.drawArrays(gl.TRIANGLES,0,m.tri.count);};
   if(landTC()){dr(GM.rocks);dr(GM.marks);if(AR.on)dr(AR.mesh,arWM());}else{for(const c of RCM.values())if(c.d<R)dr(c.m);}if(!landTC()) for(const o of marksAll())if(o._m&&Math.hypot(o.x-VEH.x,o.z-VEH.z)<R+o.ext+200)dr(o._m);
   if(!landTC()){for(const o of marksAll())if(o.t&&Math.hypot(o.x-VEH.x,o.z-VEH.z)<R+o.ext){const m=RKM.get(o.k);if(!m||m.st!==3)continue;const S=M4.id();S[0]=S[5]=S[10]=o.sc;const X=M4.mul(M4.mul(M4.tr(o.x,o.gy,o.z),M4.ry(-o.th)),S);for(const g of m.ms)dr(g,X);}
-    (MAP.draws||MAP.cities).forEach((c,n)=>{const m=GM.city&&GM.city[n];if(m&&Math.hypot(c.x-VEH.x,c.z-VEH.z)<c.r*1.6+R){dr(m);if(m.dt&&cas!==1)dr(m.dt);}});
+    (MAP.draws||MAP.cities).forEach((c,n)=>{const m=GM.city&&GM.city[n];if(m&&Math.hypot(c.x-VEH.x,c.z-VEH.z)<c.r*1.6+R){dr(m);if(m.dt&&cas!==1&&!c.vega)dr(m.dt);}});
     if(GM.site)for(const[id,m]of GM.site){const s=MAP.sites[id];if(Math.hypot(s.x-VEH.x,s.z-VEH.z)<s.r+R)dr(m);}hsShadow(v,cas,R);gl.useProgram(P.p);/* 家の影は別の描き方を使うので戻す（戻さないと、標識の影が出ない） */signsCast(dr,R);rvCast(dr,R);}
   gl.bindVertexArray(null);gl.enable(gl.BLEND);gl.polygonOffset(1,1);gl.bindFramebuffer(gl.FRAMEBUFFER,null);}
 // 車両の影：車両を原点にした向きのまま描く。向きや日の角度が変わったときだけ描き直す
@@ -247,7 +247,7 @@ function bilInit(){BIL.cv=[512,256,1024].map(w=>{const c=document.createElement(
 // 板にする物の一覧：k＝名前、x・z・y＝場所と地面の高さ、W＝半分の幅、H0・H1＝下と上、f＝描く関数、o＝目印
 function bilList(){if(BIL.L)return BIL.L;const L=[],add=(c,w,H0,H1,f)=>{if(c)L.push({k:c.name,x:c.x,z:c.z,y:c.h,W:w,H0,H1,big:1,f});},T=n=>MAP.cities.find(c=>c.name===n);
   add(T('ハルシャ'),1700,-160,690,hshSky);add(VAL&&VAL.c,2700,-60,1290,valSky);add(CHL.c,1500,-60,690,chkSky);add(KLZ.c,1100,-90,460,klzSky);add(DRN.c,900,-60,500,drnSky);add(LUM.c,1500,-60,690,lumSky);add(TAL.c,900,-330,570,talSky);
-  if(SKL.c&&SKL.W!=null){const p=kelW(SLZ.CU,0,0);add({name:'セレスの塔',x:p[0],z:p[2],h:SKL.W},1600,-60,740,kelSky);}add(SKP.c,1700,-60,790,skpSky);add(VGA.c,1100,-60,490,vgaSky);add(ARC.c,1000,-60,440,arcSky);add(TRS.c,900,-40,410,trsSky);
+  if(SKL.c&&SKL.W!=null){const p=kelW(SLZ.CU,0,0);add({name:'セレスの塔',x:p[0],z:p[2],h:SKL.W},1600,-60,740,kelSky);}add(SKP.c,1700,-60,790,skpSky);add(VGA.c,1100,-60,608,vgaSky);add(ARC.c,1000,-60,440,arcSky);add(TRS.c,900,-40,410,trsSky);
   for(const o of marksAll()){const H=o.t?Math.max(...RKD[o.k].s.map(s=>Math.max(...s)))*o.sc:o.h*1.12,w=Math.max(o.ext*1.35+12,H+30);L.push({k:'m'+Math.round(o.x)+'_'+Math.round(o.z),x:o.x,z:o.z,y:o.gy,W:w,H0:-26,H1:H+8,o,big:w>170});}
   return BIL.L=farSet(L);}
 function bilDraw(sky){if(!BIL.t)bilInit();const[ex,ez]=toWorld(eye[0],eye[2]),ey=eye[1]+VEH.y,wk=WX.fk||0,lt=(sky.light[0]+sky.light[1]+sky.light[2])/3,now=performance.now(),use=new Set(),hk=HAZE.map(v=>Math.round(v/10)).join()+'/'+Math.round(lt*14);let bud=4;const L=[],Q=[];
