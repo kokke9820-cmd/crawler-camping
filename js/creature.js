@@ -122,7 +122,7 @@ function crStep(O,dt,me,MD,om){const C=O.cr,K=C.K;if(dt<=0)return;C.t-=dt;C.cd-=
     case'threat':crAll(C,'threat',7);px=.13;ts=C.side*K.walk*.4;if(!act)crSet(C,'watch',0);else if(C.t<=0)crSet(C,'chase',0);break;
     // 追う：遠いときは体を斜めにして横へ走り、近づくと正面を向く
     case'chase':{C.arms.forEach((o,n)=>{C.T[n]=[g<24?'threat':'rest',5];});if(!act){crSet(C,'watch',0);break;}
-      if(g>38){const off=C.side*1.05;hd=hdW+off;tf=Math.cos(off)*K.run;ts=-Math.sin(off)*K.run;}
+      if(g>38){const off=C.side*(AR.on?.6:1.05)/* 戦闘試験では、もっとまっすぐ近づく */;hd=hdW+off;tf=Math.cos(off)*K.run;ts=-Math.sin(off)*K.run;}
       else{const k=clamp((g-K.near)/5,-1,1);tf=k*K.run*(k>0?.85:.45);ts=C.side*K.run*(g<16?.3:.45);}
       if(!hands.length){tf=g<30?-K.run*.6:0;ts=C.side*K.run*.5;C.arms.forEach((o,n)=>{C.T[n]=['guard',4];});break;}
       if(aimed<.5&&C.cd<=0){if(g<K.reach){C.n=hands.length>1?1-(C.n||0):hands[0];C.kd=Math.random()<.55?'S':'P';C.hit=false;crSet(C,'wind',.42);}

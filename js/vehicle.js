@@ -1538,7 +1538,9 @@ function bkTap(x,y){if(!editable()){toast('改造は都市の中でだけでき�
   else if(tool==='blkPaint'){ks.forEach(k=>{if(BKS.k!=='plain')CFG.bk[k].k=BKS.k;else delete CFG.bk[k].k;if(BKS.wr&&BKS.wr.some(v=>v))CFG.bk[k].wr=BKS.wr.slice();else delete CFG.bk[k].wr;if(BKS.d.length)CFG.bk[k].d=BKS.d.slice();else delete CFG.bk[k].d;});toast('ブロックの見た目・細部を変えました');}
   else if(tool==='blkSize'){ks.forEach(k=>Object.assign(CFG.bk[k],{s:BKS.s,a:BKS.a,b:BKS.b,h:BKS.h}));toast('選んでいる形と大きさに変えました');}
   changed(true);}
+const drawVehBody0=drawVehBody;// 運転手の視点（js/cam-eye.js）は、自分の車両だけをこれで描く
 function drawVehBody(sky,t,main){
+  if(main&&window.EYV&&window.EYV.on&&!CBREC)return;// 運転手の視点のときは、風景のあとで運転席と一緒に描く
   // ---- 足回り ----
   PERF.cat='足回り';
   useMain(sky.light,false);
@@ -1616,7 +1618,7 @@ function drawVehBody(sky,t,main){
     if(main&&extTool()&&!(typeof GHO!=='undefined'&&GHO.on)){const ws=extBox?boxTargets():[epaint&&epaint.last||hoverWall].filter(Boolean);const hp=[];for(const w of ws){const A=armGeo(w.k,w.i+','+w.j+','+w.d);if(A){const ok=edgeTargets(w).ok;const E=EDGET[tool];const col=ok?(E.st&&E.st!=='none'||E.paint||E.body||E.wshape!=null||E.warm?'#70e070':'#f0a040'):'#ff3020';const y0=lvY(w.k);
       const mk=toolMask();if(A.room&&mk.includes('r'))hp.push(edgeBox(A.g,0.15,0.2,y0,y0+CABH,col,{em:1}));if(A.deck&&mk.includes('d'))hp.push(edgeBox(A.g,0.01,0.06,y0,y0+1.05,col,{em:1}));if(A.hull&&mk.includes('h'))hp.push(edgeBox(A.g,A.hoff+0.01,A.hoff+0.06,effClear(),FY,col,{em:1}));}}
       if(hp.length){gl.depthMask(false);drawMesh(dynMesh('whl',hp),VM,{alpha:0.45,noLines:true});gl.depthMask(true);}}
-    const mkc=makeOn();for(const c of crew){if(mkc){c._head=null;continue;}const [k,i,j]=decN(crewNode(c));
+    const mkc=makeOn();for(const c of crew){if(mkc||window.EYV&&window.EYV.dr&&c===window.EYV.drv){c._head=null;continue;}const [k,i,j]=decN(crewNode(c));
       if(c.pose==='climb'&&!c.path.length&&!c.final){const lk=items.find(o=>o.t==='lookout'&&o.lv===k&&o.i===i&&o.j===j);
         if(lk&&surf(k+1,i,j)===3){crewParts(Object.assign({},c,{px:lk.i+0.5,pz:lk.j+0.5,wy:(k+1)*LH+2.5,py:0,pose:'stand',face:[1,0]}),dyn);continue;}}
       if(k===0&&bgOn()||isOut(k,i,j)||c.path.length&&c.path[0][3]!=='walk')crewParts(c,dyn);else c._head=null;}
@@ -1730,7 +1732,7 @@ function drawOverlay(){
         const g=ctx.createRadialGradient(s[0],s[1],0,s[0],s[1],r);const gc=p.gc||'255,190,110';g.addColorStop(0,`rgba(${gc},${Math.min(1,0.3*TN.glwK*NIGHT*p.glow)})`);g.addColorStop(1,`rgba(${gc},0)`);ctx.fillStyle=g;ctx.fillRect(s[0]-r,s[1]-r,r*2,r*2);}
       ctx.globalCompositeOperation='source-over';}
     drawLabels();
-  }else if(NIGHT>0.25&&!cineUse()){ // 映画の風景では、灯りは js/cine.js が奥行きを見て照らす
+  }else if(NIGHT>0.25&&!cineUse()&&!(window.EYV&&window.EYV.on)){ // 映画の風景では、灯りは js/cine.js が奥行きを見て照らす
     ctx.globalCompositeOperation='lighter';
     for(const o of lampTop(8)){const a=projPt(vtx(o.p)),hb=Math.hypot(o.n[0],o.n[2]);if(!a||hb<.2)continue;let b=null;for(const d of[7,5,3.4,2.2]){const q=[o.p[0]+o.n[0]/hb*d,0,o.p[2]+o.n[2]/hb*d];if(camPt(...vtx(q))[2]>1.5){b=projPt(vtx(q));break;}}if(!b)continue;/* 照らす先がカメラの後ろなら、手前を照らす */const R=Math.max(8,Math.hypot(b[0]-a[0],b[1]-a[1])*.85),gc=o.c.join(',');// 灯りの部品の今の場所と向きから（js/lamp.js）
       const g=ctx.createRadialGradient(b[0],b[1],0,b[0],b[1],R);g.addColorStop(0,`rgba(${gc},${.2*o.w*TN.glwK*NIGHT})`);g.addColorStop(1,`rgba(${gc},0)`);ctx.fillStyle=g;ctx.beginPath();ctx.arc(b[0],b[1],R,0,7);ctx.fill();}
@@ -4184,7 +4186,7 @@ const SAMPLEV={
   // 漠族の車両3台の下書き（作者が改造する）。組み立ては js/bakuzoku.js
   vl_six:{n:'ヴァラの六脚戦車',sm:'7×4・鋳物の砲塔と小さな誘導弾2つ、前後へ開いた六本の盾の脚',f:null},ck_two:{n:'チャルカムの二脚車両',sm:'4×2・大きな二本足と、腹の下の箱形の武器・屋根の連装機関銃',f:null}, // js/town-legs.js
   vl_eight:{n:'ヴァラの重駆逐八脚戦車',sm:'9×8・8本の太い脚、ハサミとドリル、大きな鋳物の主砲と大箱砲塔',f:null}, // js/town-legs.js（作者の機体）
-  vl_quad:{n:'ヴァラの軽四脚戦車',sm:'5×2・長いくさびの機首と細長い機関砲、機首の下に破城槌2つ',f:null},ht_four:{n:'ハルシャの四輪中型戦車',sm:'7×3・溶接の鉄板と青い当て板、箱形の砲塔',f:null},ck_four:{n:'チャルカムの四履帯貨物戦車',sm:'14×6・荷の甲板と2門の長い砲、4つの履帯',f:null}, // js/town-cars.js
+  vl_quad:{n:'ヴァラの軽四脚戦車',sm:'5×2・長いくさびの機首と細長い機関砲、機首の下に破城槌2つ',f:null},ht_four:{n:'ハルシャの四輪中型戦車',sm:'7×3・溶接の鉄板と青い当て板、箱形の砲塔、鼻先に鋼の守り',f:null},ck_four:{n:'チャルカムの四履帯貨物戦車',sm:'14×6・荷の甲板と2門の長い砲、4つの履帯',f:null}, // js/town-cars.js
   bkz_sea:{n:'死海漠族のバギー',sm:'5×2・塩で白い車体と細い旗',f:null},bkz_black:{n:'黒漠族の装甲車',sm:'10×4・履帯と長い大砲、くさびの衝角',f:null},bkz_spider:{n:'土蜘蛛漠族のトラック',sm:'10×4・くず鉄とトゲで囲んだ荷台',f:null},bkz_quad:{n:'土蜘蛛漠族の軽四脚',sm:'4×2・カニの甲羅と柄の先の目',f:null},bkz_four:{n:'黒漠族の四輪戦車',sm:'8×4・骸骨の砲塔と、車輪をつかむ骨の手',f:null},bkz_ten:{n:'死海漠族の十脚戦車',sm:'14×4・白い舟と塩の結晶、10本の脚',f:null},
   rv6wd:{n:'6輪オフロードRV',sm:'11×4・鉄板と守りの格子の6輪の家',f(){setSize('S',false);svReset();restore(JSON.parse(RV6WD));rebuildOcc();}},
   tk4x4:{n:'4輪の居住トラック',sm:'11×4・装甲の運転台と居住の箱',f(){setSize('S',false);svReset();restore(JSON.parse(TK4X4));rebuildOcc();}},
@@ -5030,7 +5032,7 @@ function cbMe(){if(CB.meVer!==CB.ver||!CB.me){try{CB.me=cbAnalyze();}catch(e){CB
 const CBFAR=[30,60],cbFarK=d=>1-.5*clamp((d-CBFAR[0])/(CBFAR[1]-CBFAR[0]),0,1);
 function cbCtrl(V,D,bonusIn){const seats=V.comps.filter(c=>c.kind==='seat'&&!cbBroken(D,c)).length;const ok=V.weaps.filter(w=>!cbBroken(D,w));
   const srt=ok.slice().sort((a,b)=>wkPow(b)-wkPow(a));const n=Math.min(srt.length,seats*2);
-  const bonus=bonusIn!=null?bonusIn:(seats?Math.min(40,(seats-1)*10)+(n>=srt.length&&n?5:0):0);return{seats,list:srt,man:srt.slice(0,n),all:V.weaps.length,alive:ok.length,bonus};}
+  const bonus=bonusIn!=null?bonusIn:(seats?Math.min(40,(seats-1)*10)+(n>=srt.length&&n?5:0)+(typeof AR!=='undefined'&&AR.on?10:0)/* 戦闘試験では、席に砲手がついて働いている物とする */:0);return{seats,list:srt,man:srt.slice(0,n),all:V.weaps.length,alive:ok.length,bonus};}
 function cbFreeOpp(o){if(!o||!o.GM)return;const seen=new Set();const fr=m=>{if(m&&m.tri&&m.lin&&!seen.has(m)){seen.add(m);freeMesh(m);}};
   const walk=v=>{if(!v||typeof v!=='object')return;if(v.tri&&v.lin){fr(v);return;}if(v instanceof Map){v.forEach(walk);return;}if(Array.isArray(v))v.forEach(walk);else for(const k in v)if(k!=='parts')walk(v[k]);};
   walk(o.GM);if(o.VS){freePanels(o.VS.dpan);for(const e of o.VS.rot||[])fr(e.mesh);}if(o.LEGM)walk(o.LEGM);o.GM=null;o.ops=[];o.frames=null;}
