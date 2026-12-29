@@ -117,8 +117,8 @@ refine:{out:{hi:{fuel:.45,heavy:.5},own:{fuel:.38,heavy:.5},town:{fuel:.36,heavy
    lend ダルマンが貸す物：i 必ず貸す・w この中から武器1つ・buy 調査のあと買い取る値段の割合。ore 約束のあと、大空洞で1日に掘れるレアメタルの鉱石(t)。water 約束のあとの、街の水の値段の割合 */
 klazo:{job:{g1:{res:'coal',a:6,to:'鉄塔市ヴァラ',cr:1500},g2:{res:'mat',a:4,cr:1500},n1:{res:'veg',a:100,cr:1800},n2:{res:'elec',a:3,cr:2000}},survey:12000,near:16000,lend:{i:['exdrill','searchlight'],w:['w_twin','gatling','turret2'],buy:.5},ore:.5,water:.85}, // クラーゾの章
  // チャルカムの章：pay 報酬・rep 3つの街の信用・tell 伝え方で動く信用。raid 襲われて払うときの割合（積荷・所持金）、loot 襲ってきた車両1台から回収できる物、owner 雇い主調べの報酬、gift 土蜘蛛漠族へ届ける物、yona 部品集めの報酬、guard 運び屋を護衛に雇うお金（次の街まで）
- // low 協定のあとに安くなる物の割合・water チャルカムからヴァラへ水を運ぶ依頼。毎日この量(kL)で1つずつ出る。運び賃は毎日同じで、ふつうの運び賃の mul 倍より下がらない（作者の決定 2026-12-29。ヴァラの水の値段と売る量は変えない）・vital 重要資源の運送（1日に出る見込みと、運び賃の倍率）
- chalkam:{pay:15000,rep:12,tell:4,raid:[.3,.1],loot:{mat:.4,iron:.6,spare:.15,elec:.05,fuel:.05},owner:4000,gift:{drink:60,food:40},yona:8000,guard:400,low:{'ハルシャ':{food:.85,veg:.85,jerky:.85,dish:.85}},water:{amt:[.5,1.5],mul:1.6},vital:{day:.6,mul:1.6}},
+ // run 協定のあと、チャルカムから毎日出る運送の依頼（ハルシャへ湖の収穫物、ヴァラへ水）。この量（小口は t、液体は kL）で1つずつ出る。運び賃は毎日同じで、ふつうの運び賃の mul 倍より下がらない（作者の決定 2026-12-29。2つの街の売り値は変えない）・vital 重要資源の運送（1日に出る見込みと、運び賃の倍率）
+ chalkam:{pay:15000,rep:12,tell:4,raid:[.3,.1],loot:{mat:.4,iron:.6,spare:.15,elec:.05,fuel:.05},owner:4000,gift:{drink:60,food:40},yona:8000,guard:400,run:{'鉄塔市ヴァラ':{id:'mizu',size:'liquid',what:'飲み水',amt:[.5,1.5],mul:1.6},'ハルシャ':{id:'sachi',size:'small',what:'湖の収穫物',amt:[1,2],mul:1.6}},vital:{day:.6,mul:1.6}},
 fix:{hp:3,part:40},
 /* パワードスーツ（作者の決定 2026-12-26）：g 守り・p 力・s 速さ（1〜5）・h 動ける時間・c 中心部（0 使えない・1 短い間だけ・2 使える）・cr 値段。番号と形は js/suit.js
    suitX 働き：range 外の人が作業を続けられる、車両が動いた距離m・sell 売るときの値段（元の何倍）・hurt 危険な地域で1時間に下がる体調 [なし,黒い空,灰の嵐]・low 下がるのはここまで（死なない）・back これより下がると戻る・ride 乗っている間の電気の減り（車両から分けてもらう）・charge 安全な所で1時間にたまる電気（時間）
