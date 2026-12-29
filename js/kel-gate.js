@@ -3,7 +3,7 @@
    「山からケルへの切り通しの道を村の基準の建築で装飾して門をつける」。家（js/kel-house.js）と同じ部品の作り方・同じ色で作る。
    kel-house.js のすぐ後に読む。HSTY.kelg：0 門、1 切り通しのはしの小さな丸屋根の塔、2 道しるべの短い柱。
    門の座標：x＝道の向き（＋が山の側）、z＝道の横、y＝道の高さから。KGZ：g 切り通しの番号（kpGrid().GT）、z0 塔の面までの半分の幅、sp アーチの付け根、cr アーチのいちばん高い所、dk 渡り廊下の床 */
-const KGZ={g:2,z0:10.95,sp:10.5,cr:17.8,dk:19.6};
+const KGZ={g:1,z0:10.95,sp:10.5,cr:17.8,dk:19.6};
 HSDEF.kelg=[[22,66,8.4],[5.4,5.4,2.6],[1.6,1.6,.9]];HSMAT.kelg=HSMAT.kelh;
 HSTY.kelg=(K,sp,i)=>HSTY.kelh(K,sp,100+i);
 function kgPart(i,K,h){const{q,R,D}=K,{bx,cs,drip,eye,door,drum,dome,shell,lid,vent,tank,pipe,run,rail,mast,life,RU,DK,IN,ST,S2,CN}=h,Z=KGZ;
