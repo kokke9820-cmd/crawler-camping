@@ -1538,7 +1538,9 @@ function bkTap(x,y){if(!editable()){toast('改造は都市の中でだけでき�
   else if(tool==='blkPaint'){ks.forEach(k=>{if(BKS.k!=='plain')CFG.bk[k].k=BKS.k;else delete CFG.bk[k].k;if(BKS.wr&&BKS.wr.some(v=>v))CFG.bk[k].wr=BKS.wr.slice();else delete CFG.bk[k].wr;if(BKS.d.length)CFG.bk[k].d=BKS.d.slice();else delete CFG.bk[k].d;});toast('ブロックの見た目・細部を変えました');}
   else if(tool==='blkSize'){ks.forEach(k=>Object.assign(CFG.bk[k],{s:BKS.s,a:BKS.a,b:BKS.b,h:BKS.h}));toast('選んでいる形と大きさに変えました');}
   changed(true);}
+const drawVehBody0=drawVehBody;// 運転手の視点（js/cam-eye.js）は、自分の車両だけをこれで描く
 function drawVehBody(sky,t,main){
+  if(main&&typeof EYV==='object'&&EYV.on&&!CBREC)return;// 運転手の視点のときは、風景のあとで運転席と一緒に描く
   // ---- 足回り ----
   PERF.cat='足回り';
   useMain(sky.light,false);
@@ -1616,7 +1618,7 @@ function drawVehBody(sky,t,main){
     if(main&&extTool()&&!(typeof GHO!=='undefined'&&GHO.on)){const ws=extBox?boxTargets():[epaint&&epaint.last||hoverWall].filter(Boolean);const hp=[];for(const w of ws){const A=armGeo(w.k,w.i+','+w.j+','+w.d);if(A){const ok=edgeTargets(w).ok;const E=EDGET[tool];const col=ok?(E.st&&E.st!=='none'||E.paint||E.body||E.wshape!=null||E.warm?'#70e070':'#f0a040'):'#ff3020';const y0=lvY(w.k);
       const mk=toolMask();if(A.room&&mk.includes('r'))hp.push(edgeBox(A.g,0.15,0.2,y0,y0+CABH,col,{em:1}));if(A.deck&&mk.includes('d'))hp.push(edgeBox(A.g,0.01,0.06,y0,y0+1.05,col,{em:1}));if(A.hull&&mk.includes('h'))hp.push(edgeBox(A.g,A.hoff+0.01,A.hoff+0.06,effClear(),FY,col,{em:1}));}}
       if(hp.length){gl.depthMask(false);drawMesh(dynMesh('whl',hp),VM,{alpha:0.45,noLines:true});gl.depthMask(true);}}
-    const mkc=makeOn();for(const c of crew){if(mkc){c._head=null;continue;}const [k,i,j]=decN(crewNode(c));
+    const mkc=makeOn();for(const c of crew){if(mkc||typeof EYV==='object'&&EYV.dr&&c===EYV.drv){c._head=null;continue;}const [k,i,j]=decN(crewNode(c));
       if(c.pose==='climb'&&!c.path.length&&!c.final){const lk=items.find(o=>o.t==='lookout'&&o.lv===k&&o.i===i&&o.j===j);
         if(lk&&surf(k+1,i,j)===3){crewParts(Object.assign({},c,{px:lk.i+0.5,pz:lk.j+0.5,wy:(k+1)*LH+2.5,py:0,pose:'stand',face:[1,0]}),dyn);continue;}}
       if(k===0&&bgOn()||isOut(k,i,j)||c.path.length&&c.path[0][3]!=='walk')crewParts(c,dyn);else c._head=null;}
@@ -1730,7 +1732,7 @@ function drawOverlay(){
         const g=ctx.createRadialGradient(s[0],s[1],0,s[0],s[1],r);const gc=p.gc||'255,190,110';g.addColorStop(0,`rgba(${gc},${Math.min(1,0.3*TN.glwK*NIGHT*p.glow)})`);g.addColorStop(1,`rgba(${gc},0)`);ctx.fillStyle=g;ctx.fillRect(s[0]-r,s[1]-r,r*2,r*2);}
       ctx.globalCompositeOperation='source-over';}
     drawLabels();
-  }else if(NIGHT>0.25&&!cineUse()){ // 映画の風景では、灯りは js/cine.js が奥行きを見て照らす
+  }else if(NIGHT>0.25&&!cineUse()&&!EYV.on){ // 映画の風景では、灯りは js/cine.js が奥行きを見て照らす
     ctx.globalCompositeOperation='lighter';
     for(const o of lampTop(8)){const a=projPt(vtx(o.p)),hb=Math.hypot(o.n[0],o.n[2]);if(!a||hb<.2)continue;let b=null;for(const d of[7,5,3.4,2.2]){const q=[o.p[0]+o.n[0]/hb*d,0,o.p[2]+o.n[2]/hb*d];if(camPt(...vtx(q))[2]>1.5){b=projPt(vtx(q));break;}}if(!b)continue;/* 照らす先がカメラの後ろなら、手前を照らす */const R=Math.max(8,Math.hypot(b[0]-a[0],b[1]-a[1])*.85),gc=o.c.join(',');// 灯りの部品の今の場所と向きから（js/lamp.js）
       const g=ctx.createRadialGradient(b[0],b[1],0,b[0],b[1],R);g.addColorStop(0,`rgba(${gc},${.2*o.w*TN.glwK*NIGHT})`);g.addColorStop(1,`rgba(${gc},0)`);ctx.fillStyle=g;ctx.beginPath();ctx.arc(b[0],b[1],R,0,7);ctx.fill();}

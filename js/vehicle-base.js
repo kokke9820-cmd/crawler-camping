@@ -1167,7 +1167,7 @@ function calcBridgeWin(){
     const face=n?sum/n:0,side=fx===0;const score=face*(side?0.55:1)*(1+0.12*o.lv);
     if(!best||score>best.score)best={o,score,fx,side,face,cells};}
   FRONT=best&&best.fx<0&&best.face>0?-1:1;
-  CKF={v:best?clamp(best.score,0,1):0};}
+  CKF={v:best?clamp(best.score,0,1):0,id:best?best.o.id:null};}
 function winAt(k,i,j,ni,nj){const key=ekey(i,j,ni,nj);const e=EDG[k]&&EDG[k].get(key);if(e&&e.t==='window')return e.st;
   {const [a,b,d]=parseKey(key);if(isGlacisEdge(k,a,b,d))return ARM[0]&&ARM[0].has(key)?null:'glacis';}return null;}
 // 以前の「窓の形」設定（外壁に自動で並ぶ窓）を、置かれた窓に置き換える

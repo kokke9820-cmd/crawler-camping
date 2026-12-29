@@ -1468,7 +1468,7 @@ const dcamMid=()=>(L*1.55+14)*TN.camD;
 const CFO={on:(()=>{try{return localStorage.getItem('crawlerCamF')==='1';}catch(e){return false;}})(),a:0,d:0,h:null,t:0};
 // カメラの種類：follow 追従・free 自由・side 横・front 前・top 真上（作者の選択 2026-12-23）。覚えるのは追従か自由かだけ（f）。横・前・真上は、向きが決まったカメラ
 //  横・前・真上のときに自分で視点を回す・ずらすと「自由」になる。寄る・離れるだけなら、そのまま。「視点を戻す」で、追従か自由へ戻って後ろから
-const CMODE={k:CFO.on?'follow':'free',f:CFO.on,s:1};
+const CMODE={k:CFO.on?'follow':'free',f:CFO.on,s:1,w:(()=>{try{return{2:'view',3:'eye'}[localStorage.getItem('crawlerCamF')]||'';}catch(e){return'';}})()};// w＝前が見える「風景」「運転手の視点」を選んだとき。次に運転を始めたときも同じ画角にする
 // 車両の角度に追従するか（作者の指示 2026-12-26「車両の角度に追従するかしないかオン・オフで選べるようにする」）。
 //  オン＝今までどおり、車両が曲がるとカメラも一緒に回る。オフ＝カメラは同じ方角を向いたままで、画面の中の車両が向きを変える。どちらも車両の場所には付いていく
 //  「追従」は後ろへ回り込むカメラなので、選ぶとオンに、オフにすると「自由」になる
@@ -1476,12 +1476,12 @@ const CFA={on:(()=>{try{return localStorage.getItem('crawlerCamT')!=='0';}catch(
 function camAngle(on){CFA.on=on;try{localStorage.setItem('crawlerCamT',on?'1':'0');}catch(e){}if(!on&&CFO.on)camFollow(false);camFUi();}
 // 車両が dh 回った分だけカメラを回し戻す（描くときの前後左右は、車両が基準のため）。ずらした分も同じだけ回す
 function cfaTick(dh){if(CFA.on||!DRIVE.on||!dh)return;const c=Math.cos(dh),n=Math.sin(dh);for(const g of[cam,camGoal]){if(!g)continue;if(g.yaw!=null)g.yaw+=dh;if(g.tx!=null&&g.tz!=null){const x=g.tx,z=g.tz;g.tx=x*c+z*n;g.tz=z*c-x*n;}}}
-function camSet(k){CMODE.k=k;CFO.on=k==='follow';CFO.t=0;camFUi();}
-function camFollow(on){CMODE.f=on;try{localStorage.setItem('crawlerCamF',on?'1':'0');}catch(e){}camSet(on?'follow':'free');if(on&&DRIVE.on)setDriveCam();}
-function camMode(k){if(k==='follow'||k==='free'){if(k==='follow'&&!CFA.on)camAngle(true);camFollow(k==='follow');return;}CMODE.s=k==='side'&&CMODE.k==='side'?-CMODE.s:1;camSet(k);dcamApply();
+function camSet(k){CMODE.k=k;CFO.on=k==='follow'||k==='view';CFO.t=0;camFUi();}
+function camFollow(on){CMODE.f=on;CMODE.w='';try{localStorage.setItem('crawlerCamF',on?'1':'0');}catch(e){}camSet(on?'follow':'free');if(on&&DRIVE.on)setDriveCam();}
+function camMode(k){if(k==='view'||k==='eye'){CMODE.w=k;try{localStorage.setItem('crawlerCamF',k==='view'?'2':'3');}catch(e){}if(k==='view'&&!CFA.on){CFA.on=true;try{localStorage.setItem('crawlerCamT','1');}catch(e){}}setDriveCam();return;}if(k==='follow'||k==='free'){if(k==='follow'&&!CFA.on)camAngle(true);camFollow(k==='follow');return;}CMODE.s=k==='side'&&CMODE.k==='side'?-CMODE.s:1;camSet(k);dcamApply();
   const y=k==='side'?-Math.PI/2*CMODE.s:k==='front'?Math.PI:0,fit=n=>n*focal/CW,d=k==='side'?Math.max(dcamMid(),fit(L*1.12)+W/2):k==='top'?dcamMid()*1.25:dcamMid();
   const b=-Math.PI/2*FRONT+y;camGoal={yaw:b+Math.round((cam.yaw-b)/(2*Math.PI))*2*Math.PI,pitch:k==='top'?camPMax():k==='side'?.16:.2,dist:Math.min(d,(L*3.2+34)*TN.camD),tx:0,tz:0};}
-const camFree=()=>{if(DRIVE.on&&CMODE.k!=='follow'&&CMODE.k!=='free')camSet('free');};
+const camFree=()=>{if(DRIVE.on&&!CMODE.w&&CMODE.k!=='follow'&&CMODE.k!=='free')camSet('free');};
 let camFUi=()=>{}; // 絵のボタンに出す（js/cam-ui.js が入れ替える）
 function cfoTick(dt){let dh=CFO.h==null?0:VEH.h-CFO.h;CFO.h=VEH.h;dh=Math.atan2(Math.sin(dh),Math.cos(dh));cfaTick(dh);const on=CFO.on&&DRIVE.on;
   if(!on){CFO.a*=Math.exp(-dt*5);CFO.d*=Math.exp(-dt*5);if(Math.abs(CFO.a)<1e-4&&Math.abs(CFO.d)<.01)CFO.a=CFO.d=0;}
@@ -1503,7 +1503,7 @@ function camTick(dt){if(CAMHOLD)camRun(CAMHOLD.h,dt);if(!DRIVE.on)CFO.a=CFO.d=0;
   const g=camGoal;if(g){const k=1-Math.exp(-dt*(g.k||TN.camS));let on=false;for(const n of['yaw','pitch','dist','tx','tz']){if(g[n]==null)continue;const d=g[n]-cam[n],e=n==='dist'?0.02:n[0]==='t'?0.01:0.001;if(Math.abs(d)<e)cam[n]=g[n];else{cam[n]+=d*k;on=true;}}if(!on&&!CAMHOLD)camGoal=null;}
   cfoTick(dt);}
 function dcamApply(){cam.ty=FY+1.6+TN.camH;}
-function setDriveCam(){dcamApply();camSet(CMODE.f?'follow':'free');const b=-Math.PI/2*FRONT;camGoal={yaw:b+Math.round((cam.yaw-b)/(2*Math.PI))*2*Math.PI,pitch:TN.camP1,dist:dcamMid(),tx:0,tz:0};}
+function setDriveCam(){dcamApply();camSet(CMODE.w||(CMODE.f?'follow':'free'));if(CMODE.w==='eye'){EYV.yaw=EYV.pit=0;EYV.z=1;}const b=-Math.PI/2*FRONT;camGoal={yaw:b+Math.round((cam.yaw-b)/(2*Math.PI))*2*Math.PI,pitch:CMODE.w==='view'?.02:TN.camP1,dist:dcamMid(),tx:0,tz:0};}
 // 画面の表示（速度・地面・近くの場所・小地図）
 function updateHud(st){const el=document.getElementById('hudTxt');if(!el)return;warnTick();DRIVE.hudT=(DRIVE.hudT||0)+1;if(DRIVE.hudT%6)return;cityBtnTick();
   const [p,d]=nearestPlace();const kmh=Math.round(Math.hypot(VEH.v,VEH.vs||0)/3/DRIVE_TEST*3.6*10)/10;const [fx,fz]=fwdW();const deg=(Math.atan2(fx,-fz)*180/Math.PI+360)%360;const dir=['北','北東','東','南東','南','南西','西','北西'][Math.round(deg/45)%8];
