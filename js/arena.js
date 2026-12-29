@@ -79,7 +79,7 @@ function arPick(O,A){let b=null,m=1e9;if(O.K&&O.K.mk&&!O.side){/* 野生のム�
 /* ---------- 近づくかどうか ----------（作者の指示 2026-12-29「近接武器がある機体は一定近づくと使用しようと接近します。近接のみの機体、近接のダメージのほうが期待値が大きい機体、生物は積極的に近づくように」）
    近接＝腕の武器（U.mel）とラム（U.rams）。近接しかない・近接の期待値が撃つ武器より大きい → どこからでも近づく。ほかは、ARN1[0] m まで近づいたら打ちに行き、ARN1[1] m より離されたらあきらめて、また撃つ距離へ戻る
    期待値＝1秒の威力×相手の守りを貫ける割合×当たる割合（数字は仮） */
-const ARN1=[60,90];
+const ARN1=[70,95];
 function arEV(U,T,mel,R){const mm=[];for(const z of['F','L','R','B'])if(T.zones&&T.zones[z])mm.push(cbPlate(T,T.dmg,z).mm);const pen=p=>mm.length?mm.reduce((a,m)=>a+(p>=m?1:p>=m*.6?.35:.04),0)/mm.length:1;
   const C=cbCtrl(U,U.dmg,null),D=clamp(.42*(U.maxR||200),26,85),hit=(q,man)=>(q.k==='missile'?.7*(1+2*WKB.k)/* 爆風で、近い2つの面も傷む */:q.k==='mortar'?.7:clamp(Math.min(T.hl,(T.H||3)*.5)/(D*q.s*3.2+.01)*.6,.12,.9))*(man?1:cbFarK(D));let g=0;
   for(const w of C.list){const m=C.man.includes(w),W=cbW(w);g+=W.d*W.f*pen(W.p)*hit(W,m);for(const q of w.st.sub||[])g+=q.d*q.f*w.sk*pen(q.p)*hit(q,m);}
