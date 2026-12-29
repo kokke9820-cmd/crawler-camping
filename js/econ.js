@@ -1,7 +1,7 @@
 /* ==== 仕事とお金と腕前（設計の段階4。作者が選択 2026-12-20：働きのある物だけ有料・機材を買えば仕事が開く・借金は約1時間・仕事で使った腕前が伸びる） ====
    値段・報酬・費用の数字は、全部 js/price.js の表にある。旅のときだけ効く（自由に車両を作る画面と試験モードでは無料）。いちばん最後に読む。
    工房の買い物：変えている間は払わない。「走らせる」で出発するときに、前に払った姿と比べて、増えた物は値段どおり、減った物は半額で計算する。 */
-const EC={job:PX.job,back:PX.deal.back,rank:PX.rank,mul:PX.mul,near:PX.near,rankUp:PX.rankUp,skill:PX.skill,hull:PX.hull,room:PX.room,deck:PX.deck,bed:PX.bed,item:PX.item,gun:PX.gun,gear:PX.gear,gearT:PX.gearT,wall:PX.wall,arm:PX.arm,ram:PX.ram,cargo:PX.cargo,gunX:PX.gunX,
+const EC={job:PX.job,back:PX.deal.back,rank:PX.rank,mul:PX.mul,near:PX.near,rankUp:PX.rankUp,skill:PX.skill,hull:PX.hull,room:PX.room,deck:PX.deck,bed:PX.bed,item:PX.item,gun:PX.gun,gear:PX.gear,gearT:PX.gearT,wall:PX.wall,arm:PX.varm,ram:PX.ram,cargo:PX.cargo,gunX:PX.gunX,
   full:Object.fromEntries(Object.entries(PX.goods).filter(([k,g])=>g.full!=null).map(([k,g])=>[k,g.full]))};
 GRANKN.splice(0,5,...EC.rank);
 /* ---- 掘った金属の売値は街で大きく違う（作者の指示 2026-12-24。倍率は js/price.js）。ここは交易の画面に出す街の説明 ---- */
@@ -135,7 +135,7 @@ function ecCount(o,gear){const R={},add=(k,n,p,nm)=>{if(!n||!p)return;const e=R[
   for(const e of C.engines||[]){const D=ENGINES[e.t];if(D)add('e:'+e.t,1,D.price,D.name);}
   for(const s of C.bs||[])if(typeof isWpnS==='function'&&isWpnS(s)){const t=EDGET[s.e].w,z=s.sz||1;add('i:'+t+':'+z,1,ecItem(t,z),ITEMS[t].name+(z>1?'（'+['','小','中','大'][z]+'）':''));}
   for(const s of C.bs||[]){const m=/^tAtt_rm_(\w+)$/.exec(s&&s.e||''),k=m&&m[1];if(k&&EC.ram[k]){const z=s.sc||1;const w=rmWf(s);add('r:'+k+':'+z+(w!==1?':'+w:''),1,Math.round(EC.ram[k]*Math.max(.1,z*z)*w/100)*100,RMK[k].n+(z!==1?'（'+z+'倍）':'')+(w!==1?'（幅広）':''));}}
-  for(const B of bgGuns(C.bk)){const [nm,t]=BGWN[B.s];add('i:'+t+':bg',1,ecItem(t,1),nm);}R._bg=[0,0,''];// バギーの部品に付いた武器（js/buggy-gun.js）
+  for(const B of bgGuns(C.bk)){const [nm,t]=BGWN[B.s];add('i:'+t+':bg',1,ecItem(t,1),nm);}R._bg=R._ar=[0,0,''];// バギーの部品に付いた武器（js/buggy-gun.js）
   for(const p of C.arms&&C.arms.P||[])if(EC.arm[p.k])add('a:'+p.k,1,EC.arm[p.k],'腕の武装');
   (o.A||[]).forEach(m=>m.forEach(([,v])=>{const p=v&&EC.wall[v.st];if(p){const z=v.sz||1;add('w:'+v.st+':'+z,1,p*z*z,'側面の砲');}}));
   if(gear){const p=Math.round((EC.gear[gear[0]]||1500)+Math.max(0,gear[1]-350)*EC.gearT);R['g:'+gear[0]]=[1,Math.round(p/100)*100,'足回り'];}
@@ -144,7 +144,7 @@ const ecGear=()=>{const g=STATS.gear||mvGear();return[wlOn()?'leg':mvKind(),g.ca
 const ecNow=()=>ecCount({items,L,W,LV,HM:HMASK,A:ARM.map(m=>[...m]),S:SKIN.map(m=>[...m]),CFG},ecGear());
 const ecTotal=R=>Object.values(R).reduce((a,e)=>a+e[0]*e[1],0);
 // 前に払った姿との差：[{名前,数（減った物はマイナス）,お金（払うのがプラス）}]
-function ecDiff(now){const b=ECO&&ECO.base||{},G=ECO&&ECO.guild&&JOBST.loan>0?ECO.guild:{},L=[];now=now||ecNow();if(ECO&&ECO.base&&!b._bg){b._bg=[0,0,''];for(const k in now)if(k.endsWith(':bg')&&!b[k])b[k]=now[k];}/* 武器になる前から載せていた物の代金は取らない */ // G＝借金を返すまではギルドの物（下取りに出せない）
+function ecDiff(now){const b=ECO&&ECO.base||{},G=ECO&&ECO.guild&&JOBST.loan>0?ECO.guild:{},L=[];now=now||ecNow();if(ECO&&ECO.base&&!b._bg){b._bg=[0,0,''];for(const k in now)if(k.endsWith(':bg')&&!b[k])b[k]=now[k];}if(ECO&&ECO.base&&!b._ar){b._ar=[0,0,''];for(const k in now)if(k.startsWith('a:')&&!b[k])b[k]=now[k];}/* 腕の武装が無料になっていた間（2026-12-26〜29）に載せた物の代金も取らない。武器になる前から載せていた物の代金は取らない */ // G＝借金を返すまではギルドの物（下取りに出せない）
   for(const k of new Set([...Object.keys(b),...Object.keys(now)])){const p=b[k]||[0,0,''],q=now[k]||[0,0,''],nm=q[2]||p[2];
     if(k.startsWith('g:')){if(p[0]&&q[0]){const d=q[1]-p[1];if(d)L.push({nm:nm+(d>0?'（強くする）':'（小さくする）'),n:d>0?1:-1,c:d>0?d:G[k]?0:d/2,k});}else L.push({nm:nm+'（'+({track:'履帯',tire:'大型タイヤ',two:'二輪',three:'トライク',tri:'三角の履帯'}[k.slice(2)]||'脚')+'）',n:q[0]?1:-1,c:q[0]?q[1]:G[k]?0:-p[1]/2,k});continue;}
     const n=q[0]-p[0];if(Math.abs(n)<1e-6)continue;const own=n<0&&G[k]?Math.min(-n,Math.max(0,p[0]-G[k])):-n;L.push({nm,n,c:n>0?n*q[1]:-own*p[1]/2,k});}

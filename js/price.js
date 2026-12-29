@@ -89,7 +89,7 @@ itemName:{"gcrane": "爪付きクレーン", "kcrane": "折れ腕クレーン", 
 eng:{apu:['補助発電機',300],batt:['蓄電池',500],i4:['直列4気筒ディーゼル',900],i6:['直列6気筒ディーゼル',1600],boxer:['水平対向8気筒',2000],v8:['V型8気筒ディーゼル',2800],radial:['星型9気筒',2400],v12:['V型12気筒ディーゼル',5200],marine:['重油2ストローク機関',6000],turbine:['ガスタービン',7000],x24:['X型24気筒',11000],motor:['蓄電モーター',2200],reactor:['小型原子炉',30000],cy1:['単気筒エンジン',250],cy2:['V型2気筒エンジン',500],cyE:['小型モーター',700]},
 gun:{mg:3000,ac:4000,he:5000,mortar:3000,missile:8000,rail:12000,laser:12000},gear:{track:1500,tire:1500,two:500,three:700,tri:2500,leg:4000,biped:4000,bipedT:4000},gearT:3,
 sto:{t:200,food:.5,kL:500}, // 収納の部品：荷物1tあたり・食べ物1食あたり・液体や燃料1kLあたり（荷物棚・コンテナと同じ割合）
-wall:{sponson:3000}/* 壁の荷物棚・ケースの棚は、入る量で決まる（上の sto） */,arm:{gatling:3000,cannon:5000,missile:8000,tubes:8000,twin:5000,pods:5500,mortar:3500,rail:12000,laser:12000,fork:12000,talon:5500,pile:6000,pilel:9000},
+wall:{sponson:3000}/* 壁の荷物棚・ケースの棚は、入る量で決まる（上の sto） */,varm:{gatling:3000,cannon:5000,missile:8000,tubes:8000,twin:5000,pods:5500,mortar:3500,rail:12000,laser:12000,fork:12000,talon:5500,pile:6000,pilel:9000,tsclaw:4500,tsspike:4500}/* 車両の腕の武装。arm（人の武器）と同じ名前にすると、後ろの表に消されて全部無料になる */,
 // ラム（前に付けてぶつかる武器）。倍率を変えると、値段は倍率の2乗
 ram:{tusk:4000,horn:5000,fang:5500,batter:5000,drill:7500,beak:4500,lance:6000,roll:6500,thorn:1800,spine:2800},
 tier:{0:10,1:30,2:100,3:250},
