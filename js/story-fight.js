@@ -4,7 +4,7 @@
    ・使い方：sfStart({cars:[見本の車両の名札,…], name:相手の呼び名, say:札に出す言葉, opts:()=>[[印,文字,働き],…], end:結果を受け取る働き})。結果は 'pay' 'flee' 'win' 'talk'
    ・相手の車両は、闘技場（js/arena.js）と同じ作り方の AR.M と arUnit。1台ずつ動かし、いまねらっている1台だけを CB.opp に置く。撃つ・当たる・傷む仕組みは、荒野と同じ物
    ・戦いの間は、旅の保存を止める（tsFight）。前の姿に戻してやり直せるようにするため */
-const SFR={far:300,hold:1.5,rate:.55}; // 逃げ切る距離・離れている秒数・相手の撃つ速さ
+const SFR={far:300,hold:1.5,rate:.25,hp:.4}; // 逃げ切る距離・離れている秒数・相手の撃つ速さと丈夫さ（3台を1台で相手にするので、見本の車両より弱くする）
 const SF={on:0,st:'',U:[],o:null,t:0,ft:0,pt:0,ids:0};
 const sfLive=()=>SF.U.filter(arLive),sfD=U=>Math.hypot(U.x-VEH.x,U.z-VEH.z);
 // 前の方で、3台が並べる平らな所。見つからなければ null。near＝条件をゆるめる
@@ -16,7 +16,7 @@ async function sfLoad(cars,ok){const N=[...new Set(cars)].filter(k=>!AR.M.has(k)
 const sfDrop=k=>{if(SFA.k!==k&&AR.M.has(k)&&!AR.on){cbFreeOpp(AR.M.get(k));AR.M.delete(k);}};
 async function sfStart(o){if(SF.on)return false;const id=++SF.ids;Object.assign(SF,{on:1,st:'load',o,U:[],t:0,ft:0,pt:0});huClear();DPAD.clear();toast('前の方に、砂ぼこりが上がっています');await arWait(900);
   const ok=await sfLoad(o.cars,()=>SF.ids===id&&DRIVE.on);if(!ok||SF.ids!==id||!DRIVE.on){sfEnd();return false;}
-  const s=sfSpot()||sfSpot(1)||sfSpot(2);if(!s){sfEnd();return false;}o.cars.forEach((k,i)=>{const U=arUnit(AR.M.get(k),2),[x,z]=s.P[i];Object.assign(U,{sf:1,x,z,y:groundH(x,z),rm:null,jam:0});const a=Math.atan2(VEH.z-z,VEH.x-x);U.h=U.front>0?a:cbWrap(a+Math.PI);SF.U.push(U);});SF.st='stop';sfCam();DRIVE.hudT=5;return true;}
+  const s=sfSpot()||sfSpot(1)||sfSpot(2);if(!s){sfEnd();return false;}o.cars.forEach((k,i)=>{const U=arUnit(AR.M.get(k),2),[x,z]=s.P[i];Object.assign(U,{sf:1,x,z,y:groundH(x,z),rm:null,jam:0});const a=Math.atan2(VEH.z-z,VEH.x-x);U.h=U.front>0?a:cbWrap(a+Math.PI);U.zones=Object.fromEntries(Object.entries(U.zones).map(([z,v])=>[z,Object.assign({},v,{hp:v.hp*SFR.hp,ar:v.ar*SFR.hp})]));SF.U.push(U);});SF.st='stop';sfCam();DRIVE.hudT=5;return true;}
 // 相手が見えるように、カメラを引く。終わったら、いつものカメラへ戻す
 function sfCam(){setDriveCam();const g=camG();g.pitch=TN.camP1;g.dist=clamp(dcamMid()*1.75,38,80);}
 function sfEnd(){const K=SF.o?SF.o.cars:[];if(CB.opp&&CB.opp.sf){CB.opp=null;CB.shots=[];cbFire(false);}SF.ids++;SF.on=0;SF.st='';SF.U=[];SF.o=null;if(DRIVE.on&&!TSV.over)setDriveCam();for(const k of new Set(K))sfDrop(k);DRIVE.hudT=5;}
