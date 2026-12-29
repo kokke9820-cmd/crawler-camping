@@ -28,3 +28,27 @@ BGEX.salt=function(){const d=bgDim(),D=bgFormD(bgFormQ()),V=(x,y,z)=>[x*FRONT+L/
   CFG.bs=Array.isArray(CFG.bs)?CFG.bs:[];CFG.bs.push({wl:1,P:[d.xn*FRONT,D.U*.6,0].map(r3),N:[FRONT,0,0],e:'tAtt_rm_spine'});};
 // 名前と並ぶ場所は js/vehicle.js の SAMPLEV
 SAMPLEV.bkz_sea.f=()=>bgSample('bkz_sea');SAMPLEV.bkz_black.f=()=>BKZ.black();SAMPLEV.bkz_spider.f=()=>BKZ.spider();
+/* ---- 2組目の3台（作者の指示 2026-12-29「さらに全て同じデザインの性質と講評を繰り返して、土蜘蛛の軽四脚車両と、黒の四輪戦車と、死海の十脚大型戦車を作って」） ----
+   部品の形は js/clan-form2.js。どれも貼る部品を並べただけの物 */
+Object.assign(BKZ,{
+  // 直前に置いた部品を、根元を動かさずに k 倍にする（dx＝前へずらす量）
+  sc(B,k,dx){const g=B[B.length-1];for(const q of['a','b','h'])g[q]=r3(g[q]*k);g.o[0]=r3(g.o[0]+(dx||0));},
+  end(){buildTrack();FY=isUnder()?effClear()+.9:Math.max(effClear()+.9,TK.top+.12);rebuildOcc();},
+  off(){CFG['endT']={N:{off:1},R:{off:1}};CFG.nose='none';},
+  // 真ん中の点（x は後ろの壁から）に、上向きの部品
+  pt:(k,x,y,z,a,b,h,c)=>BKZ.top(k,x-L/2,y,z,a,b,h,c),
+  // 土蜘蛛の軽四脚：小さな胴に、甲羅の殻を前後2枚。腹は機械がむき出し
+  quad(){svArt({L:4,W:2,col:CNC.S,rm:[[0,0,3,1,1]],nn:1,it:[['bridge2',3,0,1],['bed',0,0,0]]});BKZ.off();const B=[],a=(k,s,q,c)=>twAt(B,k,W/2,s||1,q,c);
+    a('cn_cpf');a('cn_cpb');a('cn_bly');a('cn_hed');a('cn_stk');a('cn_lgn');CFG.bk=B;BKZ.pt('bg_m_fl_spider',.1,2.6,-.95,1.2,.14,2.2);
+    CFG.legs={on:true,t:'ua_tsulit',sz:2,at:'side',P:[[0,-1,-38],[0,2,-38],[3,-1,38],[3,2,38]].map(([i,j,a])=>({i,j,a}))};BKZ.end();},
+  // 黒の四輪戦車：くさびの低い車体に、骸骨の砲塔。前の2輪を骨の手がつかむ
+  four(){svArt({L:8,W:4,col:'#3b3c3e',rm:[[0,0,7,3,2]],nn:1,ti:{t:'military',ac:'#3b3c3e',lift:-1.0,P:[[6,3.1,1.25,-.4],[1,3.1,1.25,-.4]]},it:[['bridge4',7,0,1],['bed',4,0,0],['gunner',3,2,1],['lamp',2,3]].filter(q=>ITEMS[q[0]])});BKZ.off();const B=[],K=CNC.K,a=(k,s,q,c)=>twAt(B,k,W/2,s||1,q,c);
+    a('cn_gla',1,{d:[7.98,0,0]});a('cn_tail',1,{d:[0,-.05,0]},K);for(let i=0;i<5;i++)a('cn_dek',1,{d:[.02+i*1.6,0,0]});for(const s of[1,-1]){for(let i=0;i<5;i++)a('cn_rib',s,{d:[.0+i*1.59,0,-.12]},'#666966');
+      a('cn_skt',s,{d:[3.2,-.1,-.2]});for(const[k,x]of[['cn_fnh',6.5],['cn_fen',1.5]]){a(k,s,{d:[x,1.55-FY,.08]});const g=B[B.length-1],y=g.o[1]-(1.55-FY);g.a=r3(g.a*1.14);g.b=r3(g.b*1.14);g.o[1]=r3(1.55-FY+y*1.14);}a('vl_exh',s,{d:[.4,-.1,.1]},K);}
+    for(let i=0;i<3;i++){a('cn_kel',1,{d:[.35+i*2.33,-.02,0]},K);B[B.length-1].b=r3(B[B.length-1].b*.6);}a('cn_skg',1,{d:[4.3,.12,0]});for(const q of CFG.tires.P){delete q.fa;q.pc='#6a6c69';}BKZ.sc(B,1.18,.36);CFG.bk=B;BKZ.pt('bg_m_fl_black',.35,2.6,1.35,1.5,.17,2.7);BKZ.end();},
+  // 死海の十脚：反り上がる白い舟。左の後ろにだけ、塩の結晶が帆のように立つ
+  ten(){svArt({L:14,W:4,col:CNC.W,rm:[[0,0,13,3,2]],nn:1,en:[{t:'v8',i:2,j:1,r:0},{t:'v8',i:9,j:1,r:0}],it:[['bridge4',13,0,1],['gunner',9,2,1],['bed',5,0,0],['bed',7,0,0],['lamp',4,3]].filter(q=>ITEMS[q[0]])});BKZ.off();const B=[],a=(k,s,q,c)=>twAt(B,k,W/2,s||1,q,c);
+    for(let i=0;i<6;i++){for(const s of[1,-1]){a(s>0&&(i===1||i===2)||s<0&&i===4?'cn_hsw':'cn_hsd',s,{d:[2.334*i,0,0]});}a('cn_kel',1,{d:[2.334*i,-.02,0]});a('cn_ddk',1,{d:[2.334*i,0,0]});}
+    a('cn_prw',1,{d:[14,0,0]});a('cn_strn');a('cn_lok',1,{d:[12.3,.06,1.05]});BKZ.sc(B,.82);a('cn_sgn',1,{d:[7.4,.02,-.1]});BKZ.sc(B,1.16,.4);a('cn_cry',1,{d:[3.4,-.1,-.9]});BKZ.sc(B,1.3,-.1);a('cn_cry',1,{d:[1.5,-.2,-1.2]});BKZ.sc(B,.66);
+    CFG.bk=B;BKZ.pt('bg_m_fl_sea',.5,2.8,1.1,2.0,.22,3.6);const X=[13,10,7,4,1],A=[34,16,0,-16,-34];CFG.legs={on:true,t:'ua_shio',sz:2,at:'side',P:X.flatMap((i,k)=>[-1,4].map(j=>({i,j,a:A[k]})))};BKZ.end();}});
+SAMPLEV.bkz_quad.f=()=>BKZ.quad();SAMPLEV.bkz_four.f=()=>BKZ.four();SAMPLEV.bkz_ten.f=()=>BKZ.ten();

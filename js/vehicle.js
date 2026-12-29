@@ -33,7 +33,7 @@ const okPaint=v=>typeof v==='string'?/^#[0-9a-f]{6}$/i.test(v):!!(v&&typeof v===
 function gearKeep(p){const r={};for(const k of['pc','ac'])if(okPaint(p[k]))r[k]=p[k];if(GEARC.FA[p.fa])r.fa=p.fa;if(GEARC.LA[p.la])r.la=p.la;if(Array.isArray(p.ls)){const a=[0,1,2,3].map(i=>GEARC.LA[p.ls[i]]?p.ls[i]:'');if(a.some(v=>v)){r.ls=a;delete r.la;}}if(+p.o)r.o=clamp(+p.o,-9,4);if(p.m==='fork'||p.m==='arm'){r.m=p.m;if(p.c)r.c=1;}if(p._0&&typeof p._0==='object')r._0=p._0;if(TIRET[p.t])r.t=p.t;if(typeof p.hb==='string'&&p.hb.length<9)r.hb=p.hb;/* 1本ずつの種類とホイール（バギーの前後） */if(p.fx&&typeof p.fx==='object')r.fx=p.fx;if(p.pz&&typeof p.pz==='object')r.pz=p.pz;if(p.pm&&typeof p.pm==='object')r.pm=p.pm;/* 脚の部分ごとの動き（js/leg-part.js） */return r;}
 // 横のタイヤを車体の下へ寄せられる下限（タイヤの外の面が車体の縁にそろうまで）
 const tireOMin=p=>-Math.round((0.25+clamp(+p.w||1,0.15,9))*4)/4;
-function legCfg(){const g=CFG.legs||{};return{t:LEGT[g.t]?g.t:'spider',sz:clamp(g.sz==null?2:g.sz|0,0,6),n:[4,6,8].includes(g.n)?g.n:6,L:Array.isArray(g.L)?g.L.map(v=>clamp(v|0,0,4)):[2,2,2],at:g.at==='under'?'under':'side',wh:clamp(g.wh|0,-2,2),fold:!!g.fold,lh:clamp(g.lh==null?3:g.lh|0,1,5),rh:clamp(Math.round((+g.rh||0)*4)/4,-3,6),rl:clamp(Math.round((+g.rl||0)*4)/4,0,4),ro:clamp(Math.round((+g.ro||0)*4)/4,0,4),P:Array.isArray(g.P)?g.P.filter(p=>p&&isFinite(p.i)&&isFinite(p.j)).map(p=>Object.assign({i:p.i|0,j:p.j|0,a:clamp(Math.round(+p.a||0),-75,75),t:clamp(Math.round(+p.t||0),-40,40)},gearKeep(p))).slice(0,16):null};}
+function legCfg(){const g=CFG.legs||{};return{t:LEGT[g.t]?g.t:'spider',sz:clamp(g.sz==null?2:g.sz|0,0,6),n:[4,6,8,10].includes(g.n)?g.n:6,L:Array.isArray(g.L)?g.L.map(v=>clamp(v|0,0,4)):[2,2,2],at:g.at==='under'?'under':'side',wh:clamp(g.wh|0,-2,2),fold:!!g.fold,lh:clamp(g.lh==null?3:g.lh|0,1,5),rh:clamp(Math.round((+g.rh||0)*4)/4,-3,6),rl:clamp(Math.round((+g.rl||0)*4)/4,0,4),ro:clamp(Math.round((+g.ro||0)*4)/4,0,4),P:Array.isArray(g.P)?g.P.filter(p=>p&&isFinite(p.i)&&isFinite(p.j)).map(p=>Object.assign({i:p.i|0,j:p.j|0,a:clamp(Math.round(+p.a||0),-75,75),t:clamp(Math.round(+p.t||0),-40,40)},gearKeep(p))).slice(0,16):null};}
 function legGeom(){const c=legCfg(),T=LEGT[c.t],f=LEGSZ[c.sz]/2.3,D=Math.PI/180;
   const len=T.len.map((v,i)=>v*f*LEGLEN[c.L[i]]),w=T.w.map(v=>v*f);
   const a0=T.ang[0]*D,a1=a0+T.ang[1]*D,a2=a1+T.ang[2]*D;
@@ -2380,7 +2380,7 @@ const EXTTABS={
     if(legMode()){const g=legCfg(),B=(a,v,on,n,sm)=>`<button class="it${on?' on':''}" data-${a}="${v}">${n}${sm?`<small>${sm}</small>`:''}</button>`;
       let h=gsel+SEP('脚の形')+Object.entries(LEGT).map(([k,d])=>B('legt',k,g.t===k,d.n,d.sm)).join('');
       h+=SEP('大きさ')+LEGSZ.map((v,k)=>B('legsz',k,g.sz===k,String(k+1),['小','','中','','特大','巨大','超巨大'][k])).join('');
-      h+=SEP('本数')+[4,6,8].map(n=>B('legn',n,!g.P&&g.n===n,n+'本')).join('');
+      h+=SEP('本数')+[4,6,8,10].map(n=>B('legn',n,!g.P&&g.n===n,n+'本')).join('');
       h+=SEP('付け根')+B('legat','side',g.at==='side','車体の横','横の面に付ける')+B('legat','under',g.at==='under','車体の下','底から吊り下げる');
       h+=SEP('置き場所')+`<div style="padding:4px 8px;font-size:13px;line-height:1.5;min-width:92px">${g.P?'<b style="color:var(--ac)">自由配置</b>':'標準の配置'}<br>脚 ${legGeom().pts.length}本</div>`
         +'<button class="it" data-tool="legAdd"><div style="font-size:15px;line-height:18px;margin-bottom:2px">＋</div>脚を置く<small>マスをタップ</small></button><button class="it" data-tool="legDel"><div style="font-size:15px;line-height:18px;margin-bottom:2px">✕</div>脚を消す<small>タップ・囲む</small></button>'
@@ -2938,7 +2938,7 @@ EXTTABS['足装甲']=()=>{const md=gearKind(),g=GARMG[md],what={track:'履帯',t
      return h+HELP('「タイヤを置く」で真上の図のマスをタップすると、車軸1本ずつ置けます（車体の下のマスなら下に、車体の外のマスなら横に付きます）。置く大きさは「大きさ・車高」で選びます。「見る」で置いたタイヤをつかんでドラッグすると動かせます。');}
    if(legMode()){const g=legCfg();
      h+=SEP('置く')+ST(g.P?'<b style="color:var(--ac)">自由配置</b>':'標準の配置','脚 '+legGeom().pts.length+'本')+T('legAdd','＋','脚を置く','マスをタップ')+DEL()+B('legsym',LEGSYM?0:1,LEGSYM,'左右対称',LEGSYM?'オン':'オフ')+(g.P?B('legstd',1,false,'標準に戻す','本数で並べる'):'');
-     h+=SEP('標準の配置')+[4,6,8].map(n=>B('legn',n,!g.P&&g.n===n,n+'本','並べ直す')).join('');
+     h+=SEP('標準の配置')+[4,6,8,10].map(n=>B('legn',n,!g.P&&g.n===n,n+'本','並べ直す')).join('');
      h+=SEP('付け根')+B('legat','side',g.at==='side','車体の横','横の面に付ける')+B('legat','under',g.at==='under','車体の下','底から吊り下げる');
      h+=SEP('脚の向き')+T('legAng','↗','向きを変える','付け根をタップ')+LEGANGS.map(a=>B('legangv',a,LEGANG===a,bipT()?(a===0?'前':a>0?'外'+a+'°':'内'+(-a)+'°'):a===0?'横':a>0?'前'+a+'°':'後'+(-a)+'°')).join('')+(bipT()?'':B('legpose',40,false,'カニ・クモ','前脚を斜め前へ')+B('legpose',0,false,'まっすぐ','全部を横へ'));
      h+=SEP(bipT()?'付け根の傾き（太ももの前後）':'付け根の傾き（上下）')+T('legTilt','⤴','傾きを変える','付け根をタップ')+LEGTILTS.map(t=>B('legtiltv',t,LEGTILT===t,bipT()?(t===0?'最初':t>0?'前'+t+'°':'後'+(-t)+'°'):t===0?'水平':t>0?'上'+t+'°':'下'+(-t)+'°')).join('')+B('legtiltall',1,false,'全部に','選んだ傾きで');
@@ -4182,7 +4182,7 @@ const SAMPLEV={
   // 漠族の車両3台の下書き（作者が改造する）。組み立ては js/bakuzoku.js
   vl_six:{n:'ヴァラの六脚戦車',sm:'8×4・張り出す装甲と鋳物の砲塔、六本の盾の脚',f:null},ck_two:{n:'チャルカムの二脚車両',sm:'5×2・船底の殻と丸い殻の二本足',f:null}, // js/town-legs.js
   vl_quad:{n:'ヴァラの軽四脚戦車',sm:'5×2・長いくさびの機首と細長い機関砲',f:null},ht_four:{n:'ハルシャの四輪中型戦車',sm:'7×3・溶接の鉄板と青い当て板、箱形の砲塔',f:null},ck_four:{n:'チャルカムの四履帯貨物戦車',sm:'14×6・荷の甲板と2門の長い砲、4つの履帯',f:null}, // js/town-cars.js
-  bkz_sea:{n:'死海漠族のバギー',sm:'5×2・塩で白い車体と細い旗',f:null},bkz_black:{n:'黒漠族の装甲車',sm:'10×4・履帯と長い大砲、くさびの衝角',f:null},bkz_spider:{n:'土蜘蛛漠族のトラック',sm:'10×4・くず鉄とトゲで囲んだ荷台',f:null},
+  bkz_sea:{n:'死海漠族のバギー',sm:'5×2・塩で白い車体と細い旗',f:null},bkz_black:{n:'黒漠族の装甲車',sm:'10×4・履帯と長い大砲、くさびの衝角',f:null},bkz_spider:{n:'土蜘蛛漠族のトラック',sm:'10×4・くず鉄とトゲで囲んだ荷台',f:null},bkz_quad:{n:'土蜘蛛漠族の軽四脚',sm:'4×2・カニの甲羅と柄の先の目',f:null},bkz_four:{n:'黒漠族の四輪戦車',sm:'8×4・骸骨の砲塔と、車輪をつかむ骨の手',f:null},bkz_ten:{n:'死海漠族の十脚戦車',sm:'14×4・白い舟と塩の結晶、10本の脚',f:null},
   rv6wd:{n:'6輪オフロードRV',sm:'11×4・鉄板と守りの格子の6輪の家',f(){setSize('S',false);svReset();restore(JSON.parse(RV6WD));rebuildOcc();}},
   tk4x4:{n:'4輪の居住トラック',sm:'11×4・装甲の運転台と居住の箱',f(){setSize('S',false);svReset();restore(JSON.parse(TK4X4));rebuildOcc();}},
   moto:{n:'荷台付きの二輪',sm:'2×1・1人乗り・単気筒',f(){cySample('moto');}},
