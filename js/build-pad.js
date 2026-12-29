@@ -19,6 +19,15 @@ afterLoad(()=>{
   /* ---- 選んだ物を動かす・回す・大きさ ---- */
   // 今までの小窓のボタンと同じ処理を、番号（data-sx など）で呼ぶ
   const press=(a,v)=>{const b=mk('div'),e=mk('button');e.setAttribute(a,v);b.append(e);selWinBind(b);if(e.onclick)e.click();};
+  /* 「細かく」を、選んである全部に効かせる（作者の指示 2026-12-29「複数選択で全てのタイヤに影響を与えようとしてるのに個別に選べと出るのをやめて全てに効くようにしろ」）。
+     出すのは最後に選んだ1つの設定で、押したボタンと同じ物（data- の印が同じ）を、選んである1つずつの設定の中から探して押す。無い物はそのまま。「戻す」は1回分 */
+  const multi=()=>!MSEL.in&&(MSEL.on()||cenKind()==='item'&&selSet.size>1);
+  function all(f){if(!multi())return f();const g=()=>{if(cenKind()!=='item'||selSet.size<2)return f();const S=[...selSet],D=new Set();try{for(const id of S){const o=items.find(o=>o.id===id);if(!o||D.has(id))continue;/* 左右の組は片方だけ */for(const m of symMates([o]))D.add(m.id);selSet=new Set([id]);f();}}finally{selSet=new Set(S);}};
+    (MSEL.on()?MSEL.run:MSEL.only)(g);selWinRender();}
+  const lead1=f=>{if(cenKind()!=='item'||selSet.size<2)return f();const S=selSet;selSet=new Set([[...S].pop()]);try{return f();}finally{selSet=S;}};
+  const bsig=b=>b.id?'#'+b.id:[...b.attributes].filter(a=>/^data-(?!keep)/.test(a.name)).map(a=>a.name+'='+a.value).join('|');
+  const again=(s,v)=>()=>{const d=mk('div',null,selWinHtml());selWinBind(d);const b=[...d.querySelectorAll('button,input,select')].find(e=>bsig(e)===s);if(!b||b.disabled)return;if(v==null){b.click();return;}if(b.type==='checkbox')b.checked=v;else b.value=v;for(const t of['input','change'])b.dispatchEvent(new Event(t,{bubbles:true}));};
+  {const _h=selWinHtml;selWinHtml=function(){return BPAD.on&&BPAD.fi&&!MSEL.in?lead1(()=>_h.apply(this,arguments)):_h.apply(this,arguments);};}
   const withStep=(d,f)=>{const s=SELSTEP;SELSTEP=d;try{return f();}finally{SELSTEP=s;}};
   const its=()=>items.filter(o=>selSet.has(o.id));
   const one=()=>{const a=its();return a.length===1?a[0]:null;};
@@ -63,7 +72,7 @@ afterLoad(()=>{
     else if(k==='bs'){if(SELS&&SELS.wall){if(!selsConvert())return;history.pop();changed(true);}const q=bsQ(),s=CFG.bs[q],w=BSW.find(x=>x.q===q);if(!s||!w)return;const A=bsAxes(w.N),Q=M4.mul(T,bsC(s,A)),E=[A.N,A.a1,A.a2],m=(i,j)=>v3.dot(E[i],m4dir(Q,E[j])),gl=Math.abs(m(2,0))>.99999,b=Math.asin(clamp(-m(2,0),-1,1)),a=gl?0:Math.atan2(m(2,1),m(2,2)),c=gl?Math.atan2(-m(0,1),m(1,1)):Math.atan2(m(1,0),m(0,0)),nr=[deg(a),deg(c),deg(b)];
       bsFineEdit(q,(t,sg)=>{if(sg<0)return;const v=nr.slice();if(isWpnS(t)){if(v[0])t.a=v[0];else delete t.a;v[0]=0;}t.rt=v;});showSel();}}
   // 回転は3つ（作者の指示 2026-12-26）：水平回転＝上から見て回す、縦回転＝前後へ起こす・倒す、横回転＝左右へ倒す。向きは、部品のある所から見た車両の前後左右。d：0＝縦回転 1＝水平回転 2＝横回転。a＝度（正＝前へ・右回り・右へ）
-  function rot(d,a){if(MSEL.on())return MSEL.run(()=>rot(d,a));const k=cenKind();if(!k)return;const A=its();
+  function rot(d,a){if(MSEL.on())return MSEL.run(()=>rot(d,a));const k=cenKind();if(!k)return;const A=its();if(k==='item'&&A.length>1&&d!==1)return all(()=>rot(d,a));
     if(k==='item'&&d===1){if(Math.abs(a)===90)return press('data-sx',A.every(o=>ITEMS[o.t].turn)?'ya:'+(a>0?18:6):'rot:'+(a>0?1:-1));
       if(A.some(o=>ITEMS[o.t].turn))return press('data-sx','ya:'+((24-Math.sign(a)*Math.max(1,Math.round(Math.abs(a)/15)))%24));if(A.length>1)return press('data-sx','ry:'+(-a));}
     if(k==='item'&&A.length===1&&ITEMS[A[0].t].turn){toast('この装置は、水平回転だけできます');return;}
@@ -110,19 +119,19 @@ afterLoad(()=>{
   function miDraw(){const b=$('bpMi'),ok=symTabOk(),on=ok&&symOn(),h=on?'1':'0';b.classList.toggle('on',on);b.classList.toggle('off',!ok);b.setAttribute('aria-pressed',on);if(b.dataset.h!==h){b.dataset.h=h;b.innerHTML=MI(on);}}
   document.body.append(mk('div',{id:'bpFw'},'<div class="bpfh"><button data-f="back" aria-label="一覧に戻る">◀ 一覧</button><b></b><button data-f="x" aria-label="閉じる">✕</button></div><div class="bpfb"></div>'));
   $('bpFw').querySelector('[data-f=back]').onclick=()=>{if(!cenKind()){BPAD.cf='menu';catDraw();return;}BPAD.fi='menu';selWinRender();};$('bpFw').querySelector('[data-f=x]').onclick=()=>{if(!cenKind()){ADJ.open=ADJ.auto=false;adjSave();buildPalette();return;}fiSet('');selWinRender();draw();};
-  $('bpFi').onclick=()=>{if(MSEL.on()){toast('細かく直すときは、1つずつ選んでください');return;}if(!cenKind()){if(!catOpen()&&!catList().length){need();return;}const o=!catOpen();BPAD.cf='menu';BPAD.al=false;ADJ.open=o;ADJ.auto=false;adjSave();buildPalette();return;}fiSet(BPAD.fi?'':'menu');selWinRender();draw();};
-  function alList(){if(MSEL.on()||!cenKind())return[];const d=mk('div',null,cenHtml());return[...d.querySelectorAll('[data-cen],[data-al],[data-sx^="fa:"]')].map(b=>{const c=b.dataset,sm=(b.querySelector('small')||{}).textContent||'';
+  $('bpFi').onclick=()=>{if(!cenKind()){if(!catOpen()&&!catList().length){need();return;}const o=!catOpen();BPAD.cf='menu';BPAD.al=false;ADJ.open=o;ADJ.auto=false;adjSave();buildPalette();return;}fiSet(BPAD.fi?'':'menu');selWinRender();draw();};
+  function alList(){if(!cenKind())return[];const d=mk('div',null,cenHtml());return[...d.querySelectorAll('[data-cen],[data-al],[data-sx^="fa:"]')].map(b=>{const c=b.dataset,sm=(b.querySelector('small')||{}).textContent||'';if(c.cen&&MSEL.on())return null;/* 中央は、全部が1か所に重なるので、1つのときだけ */
     if(c.cen){const z=c.cen.slice(-1)==='z',w=z?'左右':'前後',p=/屋根/.test(sm)?'屋根の':c.cen[0]==='r'?/部屋/.test(sm)?'部屋の':'床の':'';return{a:'data-cen',v:c.cen,i:z?'z':'x',n:p?p+w:w+'の中央',t:(p||'車両の')+w+'の中央へ動かす'};}
-    const v=c.al||c.sx.slice(3);return{a:c.al?'data-al':'data-sx',v:c.al||c.sx,i:v,n:v==='v'?'垂直':'水平',t:v==='v'?'地面に垂直に、まっすぐ立てる':'地面に平行に、まっすぐ寝かせる'};});}
+    const v=c.al||c.sx.slice(3);return{a:c.al?'data-al':'data-sx',v:c.al||c.sx,i:v,n:v==='v'?'垂直':'水平',t:v==='v'?'地面に垂直に、まっすぐ立てる':'地面に平行に、まっすぐ寝かせる'};}).filter(Boolean);}
   let alk='';function alDraw(){const L=BPAD.on&&BPAD.al&&!document.body.classList.contains('dmed')?alList():[],k=L.map(q=>q.v+q.n).join();$('bpAl').classList.toggle('on',!!BPAD.al);
-    if(k!==alk){alk=k;AW.innerHTML='';for(const q of L){const b=mk('button',{title:q.t},ALS(q.i)+`<span>${q.n}</span>`);b.setAttribute('aria-label',q.t);b.dataset.k=q.v;b.onclick=e=>{e.stopPropagation();press(q.a,q.v);draw();};AW.append(b);}}
+    if(k!==alk){alk=k;AW.innerHTML='';for(const q of L){const b=mk('button',{title:q.t},ALS(q.i)+`<span>${q.n}</span>`);b.setAttribute('aria-label',q.t);b.dataset.k=q.v;b.onclick=e=>{e.stopPropagation();MSEL.on()?all(()=>press(q.a,q.v)):press(q.a,q.v);draw();};AW.append(b);}}
     AW.style.display=L.length?'grid':'none';alPlace(L.length);}
   // 場所：名前の場所（「動かす」の帯のすぐ上）。ほかのボタンに重なるとき（縦長の画面・配置を変えたとき）は、重なりのいちばん少ない所へ
   function alPlace(n){const H=$('bpH');if(!n){H.style.visibility='';return;}const bx=e=>{e=$(e);if(!e||getComputedStyle(e).display==='none')return null;const r=e.getBoundingClientRect();if(e.id==='pal'||e.id==='adjWin')r.pl=1;return r.width&&r.height?r:null;},m=bx('bpM'),h=bx('bpH');if(!m)return;const K=winK('bpL');
     const O=['bpX','bpU','bpM','bpUndo','bpRedo','bpSel','bpSm','bpDup','bpDel','bpLook','bpLv','bpVw','bpHide','pal','adjWin','lvbar','viewbar','top'].map(bx).filter(Boolean);let best=null;
     for(const [bw,bh,g]of[[88,56,8],[68,46,5]])for(const c of new Set([n,Math.ceil(n/2),2,1])){const w=(c*(bw+g)-g)*K,ht=(Math.ceil(n/c)*(bh+g)-g)*K;for(const [x,y]of[...(h?[[h.left,h.bottom-ht]]:[]),[m.left,m.top-ht-8],[m.right+8,m.top],[m.left,m.bottom+8],[m.left-w-8,m.top]]){const X=clamp(x,8,Math.max(8,innerWidth-w-8)),Y=clamp(y,8,Math.max(8,innerHeight-ht-8));let v=Math.abs(X-x)+Math.abs(Y-y)+(n/c-1)*30+(bw<88?60:0)+Math.max(0,w+16-innerWidth)*999;for(const r of O)v+=(r.pl?.25:1)*Math.max(0,Math.min(r.right,X+w)-Math.max(r.left,X))*Math.max(0,Math.min(r.bottom,Y+ht)-Math.max(r.top,Y));if(!best||v<best.v-.5)best={v,X,Y,c,w,ht,bw};}}
     AW.classList.toggle('sm',best.bw<88);AW.style.gridTemplateColumns=`repeat(${best.c},${best.bw}px)`;AW.style.left=best.X+'px';AW.style.top=best.Y+'px';AW.style.transform=K===1?'':`scale(${K})`;H.style.visibility=h&&Math.min(h.right,best.X+best.w)>Math.max(h.left,best.X)&&Math.min(h.bottom,best.Y+best.ht)>Math.max(h.top,best.Y)?'hidden':'';}
-  $('bpAl').onclick=()=>{if(MSEL.on()){toast('そろえるときは、1つずつ選んでください');return;}if(!BPAD.al&&!need())return;if(BPAD.fi){fiSet('');selWinRender();}BPAD.al=!BPAD.al;if(BPAD.al&&!alList().length)toast('この部品には、そろえる操作がありません');save_();draw();};
+  $('bpAl').onclick=()=>{if(!BPAD.al&&!need())return;if(BPAD.fi){fiSet('');selWinRender();}BPAD.al=!BPAD.al;if(BPAD.al&&!alList().length)toast('この部品には、そろえる操作がありません');save_();draw();};
   const uB=ic('bpUndo','M9 5 4 10l5 5M4 10h10a5 5 0 0 1 0 10h-4','戻す'),rB=ic('bpRedo','M15 5l5 5-5 5M20 10H10a5 5 0 0 0 0 10h4','やり直す');
   // 戻しても、選んでいた家具は選んだまま（続けて動かせるように）
   const keep=f=>()=>{const I=[...selSet];f();if(I.length&&!cenKind()&&editMode==='int'){const L=I.filter(i=>items.some(o=>o.id===i));if(L.length){selSet=new Set(L);showSel();}}};uB.onclick=keep(()=>undo());rB.onclick=keep(()=>redo());
@@ -162,7 +171,7 @@ afterLoad(()=>{
   E_.querySelectorAll('[data-rmv]').forEach(b=>b.onclick=()=>{BPAD.ask=false;rmDo(b.dataset.rmv==='both');draw();});
   // 複製：部品の種類ごとの写し方は js/dup.js
   $('bpDup').onclick=()=>{DUP.sel();draw();};
-  $('bpLook').onclick=()=>{if(MSEL.on()){toast('まとめて選んでいるときは、動かす・回す・大きさ・撤去ができます。形と色は、1つずつ選んで変えます');return;}if(cenKind()){/* 選んだ部品の形と色は「細かく」の中にある。ここは近道 */if(BPAD.fi==='look')fiSet('');else{fiSet('look');selWinRender();if(BPAD.fi!=='look'){fiSet('');toast('この部品に、変えられる形と色はありません。塗るときは、棚の「塗装」を使います');}}selWinRender();}else{const n=$('adjBody').querySelectorAll('button,label,input').length;if(!n&&!ADJ.open){toast('この分類には、変えられる所がありません。部品を選ぶと変えられます');return;}ADJ.open=!(catOpen()&&BPAD.cf==='all');BPAD.cf='all';ADJ.auto=false;adjSave();buildPalette();}draw();};
+  $('bpLook').onclick=()=>{if(cenKind()){/* 選んだ部品の形と色は「細かく」の中にある。ここは近道 */if(BPAD.fi==='look')fiSet('');else{fiSet('look');selWinRender();if(BPAD.fi!=='look'){fiSet('');toast('この部品に、変えられる形と色はありません。塗るときは、棚の「塗装」を使います');}}selWinRender();}else{const n=$('adjBody').querySelectorAll('button,label,input').length;if(!n&&!ADJ.open){toast('この分類には、変えられる所がありません。部品を選ぶと変えられます');return;}ADJ.open=!(catOpen()&&BPAD.cf==='all');BPAD.cf='all';ADJ.auto=false;adjSave();buildPalette();}draw();};
   $('bpLv').onclick=()=>{BPAD.lv=!BPAD.lv;save_();draw();};$('bpVw').onclick=()=>{BPAD.vw=!BPAD.vw;save_();draw();};
   $('bpHide').onclick=()=>{BPAD.hide=!BPAD.hide;draw();};
   const save_=()=>{try{localStorage.setItem('crawlerBuildPad',JSON.stringify({st:BPAD.st,rot:BPAD.rot,sc:BPAD.sc,lv:BPAD.lv,vw:BPAD.vw,al:BPAD.al}));}catch(e){}};
@@ -235,28 +244,28 @@ afterLoad(()=>{
   const DROP={item:/^(g:|gu$|gd$|g0$|st:|f:|f0$|fx0$|fz0$|hy|t[fs][:0]|sc:|s[+1-]$|rot|ry|ya)/,fx:/^(f[frs]:|f0:|st:)/,gear:/^(f[frs]:|f0:|st:|gm:|g0m|gdel|gx)/,edge:/^(f[frs]:|f0:|st:|d:|du$|dd$|do|dy)/,bk:/^(zx|zs:|b0z|r[xy+-]|b0r|fv:|b0o|bdel|bdup|bx|st:|m[tv])/,bs:/^(zs:|st:)/};
   const NUMK='[data-sx^="mn"],[data-sx^="dn"]';// 中央・垂直・平行は「そろえる」のアイコンの中だけに置く
   const F1=(v,u)=>v==null?'':u==='%'?Math.round(v*100):u==='°'?Math.round(v*10)/10:Math.round(v*100)/100;
-  function numHtml(){const P=getP(),R=getR(),r=R&&mR(R),s=getS(),k=cenKind();const row=(id,n,v,u,a,b)=>`<div class="bpn" data-n="${id}"><span>${n}</span><button data-g="-1" aria-label="${a}">${a}</button><label><input inputmode="decimal" value="${F1(v,u)}" aria-label="${n.replace('<br>',' ')}"${v==null?' disabled':''}><i>${u}</i></label><button data-g="1" aria-label="${b}">${b}</button></div>`;let h='';
+  const numHtml=()=>lead1(numHtml1);function numHtml1(){const P=getP(),R=getR(),r=R&&mR(R),s=getS(),k=cenKind();const row=(id,n,v,u,a,b)=>`<div class="bpn" data-n="${id}"><span>${n}</span><button data-g="-1" aria-label="${a}">${a}</button><label><input inputmode="decimal" value="${F1(v,u)}" aria-label="${n.replace('<br>',' ')}"${v==null?' disabled':''}><i>${u}</i></label><button data-g="1" aria-label="${b}">${b}</button></div>`;let h='';
         if(P)h+=`<p>場所（${P.n}）</p>`+[['p0','前後',0,'後ろ','前'],['p2','左右',2,'左','右'],['p1','高さ',1,'下','上']].filter(q=>P.v[q[2]]!=null).map(q=>row(q[0],q[1],P.v[q[2]],'m',q[3],q[4])).join('');
     if(r)h+='<p>回転</p>'+row('r1','水平回転',-r[0]||0,'°','左回り','右回り')+row('r0','縦回転',r[1],'°','後ろ','前')+row('r2','横回転',r[2],'°','左','右');
     if(s!=null)h+='<p>大きさ</p>'+row('s','全体',s,'%','小さく','大きく');
     return h;}
   const zeroHtml=()=>'<div class="bpz0"><button data-z0="p">場所を最初に戻す</button>'+(getR()?'<button data-z0="r">回転を最初に戻す</button>':'')+(getS()!=null?'<button data-z0="s">大きさを最初に戻す</button>':'')+'</div>';
-  function numBind(b){b.querySelectorAll('.bpn').forEach(e=>{const id=e.dataset.n,i=e.querySelector('input');e.querySelectorAll('[data-g]').forEach(q=>hold(q,()=>{const g=+q.dataset.g;if(id[0]==='j')jntPut(id,g);else if(id==='lv')press('data-sx',cenKind()==='item'?(g>0?'gu':'gd'):g>0?'du':'dd');else if(id[0]==='p'){const v=stepOf();move(+id[1],g,v==='c'?.05:v);}else if(id==='s')size(g*BPAD.sc);else rot(+id[1],g*BPAD.rot);}));
+  function numBind(b){b.querySelectorAll('.bpn').forEach(e=>{const id=e.dataset.n,i=e.querySelector('input');e.querySelectorAll('[data-g]').forEach(q=>hold(q,()=>{const g=+q.dataset.g;if(id[0]==='j')all(()=>jntPut(id,g));else if(id==='lv'){const f=()=>press('data-sx',cenKind()==='item'?(g>0?'gu':'gd'):g>0?'du':'dd');MSEL.on()?MSEL.run(f):f();}else if(id[0]==='p'){const v=stepOf();move(+id[1],g,v==='c'?.05:v);}else if(id==='s')size(g*BPAD.sc);else rot(+id[1],g*BPAD.rot);}));
       if(i){i.onkeydown=x=>{x.stopPropagation();if(x.key==='Enter')i.blur();};i.onfocus=()=>i.select();i.onchange=()=>typed(id,i.value);}});
-    b.querySelectorAll('[data-z0]').forEach(q=>q.onclick=()=>q.dataset.z0==='j'?lpjSet():zero(q.dataset.z0));}
+    b.querySelectorAll('[data-z0]').forEach(q=>q.onclick=()=>all(()=>q.dataset.z0==='j'?lpjSet():zero(q.dataset.z0)));}
   // 脚の節の角度（js/leg-part-ui.js の lpjRows）。−＋は5°ずつ、細かい角度は数字を打つ
   function jntHtml(){const R=lpjRows();if(!R)return'';const row=(id,n,v,[a,b])=>`<div class="bpn" data-n="${id}"><span>${n}</span><button data-g="-1" aria-label="${n}を${a}">${a}</button><label><input inputmode="decimal" value="${F1(v,'°')}" aria-label="${n}"><i>°</i></label><button data-g="1" aria-label="${n}を${b}">${b}</button></div>`;
     return'<p>曲げる（0°＝水平、−90°＝真下）</p>'+R.A.map(q=>row('jb'+q.k,q.n,q.b,q.bl)).join('')+'<p>水平回転（0°＝もとの向き）</p>'+R.A.map(q=>row('jy'+q.k,q.n,q.y,q.yl)).join('')+'<div class="bpz0"><button data-z0="j">節の角度を最初に戻す</button></div>';}
   function jntPut(id,g,v){const R=lpjRows(),q=R&&R.A.find(q=>q.k===id.slice(2));if(!q)return;if(!editable()){toast(NOED);return;}lpjSet(q.k,id[1],v==null?Math.round((q[id[1]]+g*5)*10)/10:v);}
-  function typed(id,t){const v=parseFloat(String(t).replace(/[０-９．－]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/[ー−]/g,'-'));if(!isFinite(v)){selWinRender();return;}if(id[0]==='j'){jntPut(id,0,v);return;}
-    if(id[0]==='p'){const d=+id[1],g=v-getP().v[d];if(Math.abs(g)>.0005)move(d,g>0?1:-1,Math.abs(g));}else if(id==='s')sizeTo(v/100);
-    else{const R=getR(),r=mR(R),i=id==='r1'?0:id==='r0'?1:2;r[i]=i?v:-v;turn(M4.mul(rM(r),inv(R)));}selWinRender();}
+  function typed(id,t){const v=parseFloat(String(t).replace(/[０-９．－]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/[ー−]/g,'-'));if(!isFinite(v)){selWinRender();return;}if(id[0]==='j'){all(()=>jntPut(id,0,v));return;}
+    if(id[0]==='p'){const d=+id[1],g=v-lead1(getP).v[d];if(Math.abs(g)>.0005)move(d,g>0?1:-1,Math.abs(g));}else if(id==='s')all(()=>sizeTo(v/100));
+    else all(()=>{const R=getR();if(!R)return;const r=mR(R),i=id==='r1'?0:id==='r0'?1:2;r[i]=i?v:-v;turn(M4.mul(rM(r),inv(R)));});selWinRender();}
   // 倍率を打ったとき：いくつ選んでいても、全部をその倍率にする。そこまで変えられないときは理由を出す
   function sizeTo(v){const a=its();if(cenKind()==='item'&&a.length>1){if(!editable()){toast(NOED);return;}if(a.every(o=>Math.abs((o.sc||1)-v)<.0005))return;pushHist();for(const o of a){o.nc=1;const s=r3(clamp(v,.05,50));if(s===1)delete o.sc;else o.sc=s;}changed(true);}
     else{const g=v-getS();if(Math.abs(g)>.0005)size(g);}
     const s=getS();if(s!=null&&Math.abs(s-v)>.0055)toast(v<.1?'いちばん小さいのは10%です':v>5&&s>=4.995?'いちばん大きいのは500%です':v>s?'天井に当たるので、ここまでしか大きくできません':'これより小さくできません');}
   // 場所・向き・大きさを最初に戻す（1回の「戻す」で取り消せる）
-  function zero(w){while(history.length>54)history.shift();const k=cenKind(),n0=history.length,box=$('adjSel'),hit=s=>{const b=box&&box.querySelector(s);if(b)b.click();return!!b;};const run=A=>A.forEach(c=>press('data-sx',c));
+  function zero(w){while(history.length>54)history.shift();const k=cenKind(),n0=history.length,box=MSEL.in?(d=>{d.innerHTML=selWinHtml();selWinBind(d);return d;})(mk('div')):$('adjSel'),hit=s=>{const b=box&&box.querySelector(s);if(b)b.click();return!!b;};const run=A=>A.forEach(c=>press('data-sx',c));
     if(w==='s')size(null);
     else if(w==='r'){if(k==='item')run(one()&&one()._0?['rot0','ry0','tf0','ts0']:['ry0','tf0','ts0']);else if(k==='bk')run(['b0r']);else{const R=getR();if(R)turn(inv(R));}}
     else if(k==='item')run([...(its().some(o=>o._0)?['g0']:[]),'f0']);else if(k==='bk')run(['b0o']);else if(k==='bs'){if(!hit('[data-at0]'))toast('もう最初の場所です');}else if(k==='edge'&&isWin())run(['do0','dy0',...(seldV().on?['dn0']:[])]);else run([...(k==='gear'&&SELG.kind==='tire'?(S=>{const p=S&&S.P[S.k];return p&&p._0&&(p._0.o||0)!==(p.o||0)?['g0o']:[];})(selgP()):[]),...[...(k==='gear'&&box.querySelector('[data-sx="g0m"]')?['g0m']:[]),'f0:o0','f0:o1','f0:o2']]);
@@ -289,7 +298,7 @@ afterLoad(()=>{
   function lvHtml(){const l=cenKind()==='item'?its()[0].lv||0:SELD.k;return`<div class="bpn" data-n="lv"><span>階</span><button data-g="-1">下の階</button><label><b>${LVNAME(l)}</b></label><button data-g="1">上の階</button></div>`;}
   let fsig='';function fiDraw(S){const on=!!S&&BPAD.fi&&!!cenKind();if(!on){if(!cenKind()){catQ();return;}FI.style.display='none';fsig='';return;}const k=cenKind(),L=fiList(S);if(BPAD.fi!=='menu'&&!L.some(q=>q[0]===BPAD.fi))BPAD.fi='menu';
     const c=BPAD.fi,R=rmInfo(),B=FI.lastElementChild,sc=B.scrollTop,sg=c+(R?R.n:'');FI.style.display='flex';txt(FI.querySelector('b'),(R?R.n:'')+(c==='menu'?'':'：'+L.find(q=>q[0]===c)[1]));FI.querySelector('[data-f=back]').style.display=c==='menu'?'none':'';
-    const N=[];if(c==='menu'){const g=mk('div',{className:'bpg'});for(const [i,n]of L){const b=mk('button',null,fic(i)+`<span>${n}</span>`);b.dataset.fi=i;b.onclick=e=>{e.stopPropagation();if(i==='up'){lpUp();return;}BPAD.fi=i;selWinRender();draw();};g.append(b);}N.push(g);}
+    const N=[];if(c==='menu'){const g=mk('div',{className:'bpg'});for(const [i,n]of L){const b=mk('button',null,fic(i)+`<span>${n}</span>`);b.dataset.fi=i;b.onclick=e=>{e.stopPropagation();if(i==='up'){all(lpUp);return;}BPAD.fi=i;selWinRender();draw();};g.append(b);}N.push(g);}
     else if(c==='num')N.push(kept(numHtml()));else if(c==='jnt')N.push(kept(jntHtml()));else if(c==='zero')N.push(kept(zeroHtml()));else if(c==='lv')N.push(kept(lvHtml()));else if(c==='hf')N.push(hfBox());
     else{const w=mk('div',{className:'bpk'});for(const g of S)if(c==='look'?!g.c&&g.n:g.c===c&&g.n)w.append(...(g.h?[g.h]:[]),...g.E);clean(w);words(w);BWORD.rows(w);if(w.firstChild)N.push(w);}
     if(!(B.children.length===N.length&&N.every((e,n)=>e===B.children[n])))B.replaceChildren(...N);B.scrollTop=sg===fsig?sc:0;fsig=sg;fiPlace();}
@@ -312,6 +321,10 @@ afterLoad(()=>{
     if(c==='menu'||c==='hf'){const k=c+L.map(q=>q[1]).join()+(c==='hf'?effClear():'');if(!(in_===false&&catS===k&&B.firstChild)){catHome();catS=k;if(c==='hf')N.push(hfBox());else{const g=mk('div',{className:'bpg'});for(const [i,n,ic]of L){const b=mk('button',null,fic(ic)+`<span>${n}</span>`);b.dataset.fi=i;b.onclick=e=>{e.stopPropagation();BPAD.cf=i;catDraw();};g.append(b);}N.push(g);}B.replaceChildren(...N);B.scrollTop=sg===fsig?y:0;}}
     else{const S=catSec();for(const e of ab.children)e.classList.toggle('bpy',c!=='all'&&!S.some(g=>'s:'+g.t===c&&g.E.includes(e)));ab.classList.add('bpk');if(!in_){B.replaceChildren(ab);B.scrollTop=sg===fsig?y:0;}catS='';}
     fsig=sg;$('bpFi').classList.add('on');fiPlace();}
+  // いくつも選んでいるとき：押したボタン・変えた値を、選んである全部に当てる。何も変わらない物（部分を選ぶ・刻みを変えるなど、画面だけのボタン）は、ふつうに押したことにする
+  {const B=FI.lastElementChild;let nat=false;const hit=e=>{const b=!nat&&multi()&&e.target.closest&&e.target.closest('button,input,select');return b&&b.closest('.bpk')&&!b.closest('#adjBody')&&b.dataset.hfs==null&&bsig(b)?b:null;};
+    B.addEventListener('click',e=>{const b=hit(e);if(!b||b.tagName!=='BUTTON')return;e.preventDefault();e.stopImmediatePropagation();const s=snapshot();all(again(bsig(b)));if(snapshot()===s){nat=true;try{b.click();}finally{nat=false;}}},true);
+    for(const t of['input','change'])B.addEventListener(t,e=>{const b=hit(e);if(!b||b.tagName==='BUTTON')return;e.stopImmediatePropagation();if(t==='change')all(again(bsig(b),b.type==='checkbox'?b.checked:b.value));},true);}
   // 開く・閉じる。縦長の画面でも棚はしまわない：しまうと十字と帯が下へ動いて、一覧が下に開き、続けて押す所もずれるため（作者の指示 2026-12-26「下方向にタブが開くのを上方向にする」）
   function fiSet(v){BPAD.fi=v;if(v){BPAD.win=false;BPAD.al=false;}else FI.style.display='none';}
   // 場所：名前の場所から上へ。左のふちの「戻す・撤去」などに重ねない。スマホの横は、棚の上に重ねる
