@@ -3,7 +3,7 @@
    前は、別の見出しに分けて、押した所に貼る部品にしていた。いまは「バンパー」の一覧で押すと、ほかのバンパーと同じように車体の前に付き、付いていた物と入れ替わる。
    動かす・回す・大きさ・塗装・撤去・最初に戻すは、CFG.nose を使う今までの仕組みがそのまま効く。形は貼る部品の物（BKT）を使う。
    前に貼って付けた物は、消さずに残す（選ぶ・動かすもできる）。バンパーを選び直すと、前に貼ってあるバンパーと入れ替わる */
-const BMKEY=['v_bump','v_bump_c','v_bump_g','v_bump_x','bg_bar','bg_hoop','bg_bull','bg_b_roll','bg_b_claw','bg_b_cage','bg_winch','bg_skid'].filter(k=>BKT[k]),BMSET=new Set(BMKEY);
+const BMKEY=['hs_bump','v_bump','v_bump_c','v_bump_g','v_bump_x','bg_bar','bg_hoop','bg_bull','bg_b_roll','bg_b_claw','bg_b_cage','bg_winch','bg_skid'].filter(k=>BKT[k]),BMSET=new Set(BMKEY);
 for(const k of BMKEY){const T=BKT[k],id='bp_'+k;
   const f=(K,w,c)=>{const [A,b,h]=T.def,q=clamp(w*2*(A<.8?.62:.98)/A,.6,A<.8?1.9:2.1),a=A<1?A:w*2*.98/q,M=bkMesh({s:k,a,b,h}),Y=k==='bg_skid'?.72:1.0,x0=k[0]==='v'?-.34*q:.02/* バスの物は奥行きが深いので、後ろを車台へ入れる */,G=new Map();
     // 受け：車台の前の梁と、部品の付け根の板
