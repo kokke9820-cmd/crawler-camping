@@ -1503,7 +1503,7 @@ function camTick(dt){if(CAMHOLD)camRun(CAMHOLD.h,dt);if(!DRIVE.on)CFO.a=CFO.d=0;
   const g=camGoal;if(g){const k=1-Math.exp(-dt*(g.k||TN.camS));let on=false;for(const n of['yaw','pitch','dist','tx','tz']){if(g[n]==null)continue;const d=g[n]-cam[n],e=n==='dist'?0.02:n[0]==='t'?0.01:0.001;if(Math.abs(d)<e)cam[n]=g[n];else{cam[n]+=d*k;on=true;}}if(!on&&!CAMHOLD)camGoal=null;}
   cfoTick(dt);}
 function dcamApply(){cam.ty=FY+1.6+TN.camH;}
-function setDriveCam(){dcamApply();camSet(CMODE.w||(CMODE.f?'follow':'free'));if(CMODE.w==='eye'){EYV.yaw=EYV.pit=0;EYV.z=1;}const b=-Math.PI/2*FRONT;camGoal={yaw:b+Math.round((cam.yaw-b)/(2*Math.PI))*2*Math.PI,pitch:CMODE.w==='view'?.02:TN.camP1,dist:dcamMid(),tx:0,tz:0};}
+function setDriveCam(){dcamApply();camSet(CMODE.w||(CMODE.f?'follow':'free'));if(CMODE.w==='eye'&&window.EYV){window.EYV.yaw=window.EYV.pit=0;window.EYV.z=1;}const b=-Math.PI/2*FRONT;camGoal={yaw:b+Math.round((cam.yaw-b)/(2*Math.PI))*2*Math.PI,pitch:CMODE.w==='view'?.02:TN.camP1,dist:dcamMid(),tx:0,tz:0};}
 // 画面の表示（速度・地面・近くの場所・小地図）
 function updateHud(st){const el=document.getElementById('hudTxt');if(!el)return;warnTick();DRIVE.hudT=(DRIVE.hudT||0)+1;if(DRIVE.hudT%6)return;cityBtnTick();
   const [p,d]=nearestPlace();const kmh=Math.round(Math.hypot(VEH.v,VEH.vs||0)/3/DRIVE_TEST*3.6*10)/10;const [fx,fz]=fwdW();const deg=(Math.atan2(fx,-fz)*180/Math.PI+360)%360;const dir=['北','北東','東','南東','南','南西','西','北西'][Math.round(deg/45)%8];

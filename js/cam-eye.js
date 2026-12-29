@@ -8,13 +8,14 @@
 const EYV={on:false,dr:false,drv:-1,k:null,yaw:0,pit:0,z:1,S:null,M:null,err:0,sw:[0,0],
  // 運転席の種類ごとの色と、操る物（wheel＝丸ハンドル、stick＝2本の操縦かん、ship＝舵輪）
  ST:{bridge:{c:'#6d7060',d:'#2b2d2a',a:'#c9762c',h:'wheel'},bridge_ex:{c:'#8b7443',d:'#2a2a27',a:'#d8a02a',h:'stick'},bridge_dump:{c:'#8a7a5e',d:'#2f2b26',a:'#c8702a',h:'wheel'},bridge_tank:{c:'#66705c',d:'#23282a',a:'#b8482c',h:'stick'},bridge_ship:{c:'#74583c',d:'#33261b',a:'#b98a3c',h:'ship'},bridge_bus:{c:'#8f8878',d:'#35332f',a:'#b5562f',h:'wheel'}}};
+window.EYV=EYV; // 先に読むファイル（game.js・vehicle.js）は、window.EYV があるかを見て使う
 {const E=EYV,V3=v3,crs=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],rgb=c=>hx(c).map(v=>v/255);
 // 絵から作った戦車の、厚ガラスの細窓（iaEyeQ で描いた窓）も、ガラスとみなす。自分で少し光る面（ek）のうち、くすんだ青緑の物。灯り（黄・赤・明るい白）は入れない
-const GLX=(f,e)=>{const c=f.c;return !!(e||f.ek)&&!!c&&c[1]-c[0]>8&&c[1]>70&&c[1]<160&&c[2]>c[0]-4&&c[2]<c[1]+14;};
-const isGl=(p,f)=>{if(GLX(f,p.em))return true;if(p.em)return false;if(p.win||f.win)return true;return ENGL.has(String(f.c));};
+ const GLX=(f,e)=>{const c=f.c;return !!(e||f.ek)&&!!c&&c[1]-c[0]>8&&c[1]>70&&c[1]<160&&c[2]>c[0]-4&&c[2]<c[1]+14;};
+ const isGl=(p,f)=>{if(GLX(f,p.em))return true;if(p.em)return false;if(p.win||f.win)return true;return ENGL.has(String(f.c));};
 E.isGl=isGl;
-const bbox=f=>{const a=[1e9,1e9,1e9],b=[-1e9,-1e9,-1e9];for(const v of f.v)for(let q=0;q<3;q++){if(v[q]<a[q])a[q]=v[q];if(v[q]>b[q])b[q]=v[q];}return[a,b];};
-const fArea=v=>{let s=0;for(let i=1;i+1<v.length;i++)s+=Math.hypot(...crs(V3.sub(v[i],v[0]),V3.sub(v[i+1],v[0])))/2;return s;};
+ const bbox=f=>{const a=[1e9,1e9,1e9],b=[-1e9,-1e9,-1e9];for(const v of f.v)for(let q=0;q<3;q++){if(v[q]<a[q])a[q]=v[q];if(v[q]>b[q])b[q]=v[q];}return[a,b];};
+ const fArea=v=>{let s=0;for(let i=1;i+1<v.length;i++)s+=Math.hypot(...crs(V3.sub(v[i],v[0]),V3.sub(v[i+1],v[0])))/2;return s;};
 /* ---- 席を探して、窓を調べる ---- */
 E.seat=()=>{const ck=items.filter(o=>ITEMS[o.t].cockpit),bg=items.find(o=>o.t==='bgseat'),rd=items.find(o=>ITEMS[o.t].ride&&!ITEMS[o.t].pil);let o=CKF.id!=null&&ck.find(q=>q.id===CKF.id);
   if(!o)o=ck[0];if(bg&&(!o||CKF.v<.8))return{o:bg,open:1};if(!o&&rd)return{o:rd,open:1};return o?{o}:null;};
@@ -53,7 +54,7 @@ E.scan=()=>{const st=E.seat(),FR=FRONT,S={FR,key:VS,FY,o:st&&st.o,open:!!(st&&st
 // モニターの映像のカメラ：車両のいちばん前
 E.monCam=S=>{const FR=S.FR;let u=FR*S.e[0];const y=S.y0+1.35;for(const A of[VS.base,...VS.lv.flatMap(g=>[g.nw,g.wf,g.pf]),VS.bk||[]])for(const q of A)for(const f of q.faces||[])for(const v of f.v||[])if(v[1]>y-.8&&v[1]<y+1&&Math.abs(v[2]-S.e[2])<1.6)u=Math.max(u,FR*v[0]);S.c3=[FR*(u+.15),y,S.e[2]*.4];S.dw=.98;S.pane=[];S.side=[];S.yb=S.e[1]-.30;S.yt=S.e[1]+.36;return S;};
 /* ---- 形を作る（目を原点に、u＝前・y＝上・w＝右） ---- */
-const Kit=S=>{const T=[],FR=S.FR,P=(u,y,w)=>[S.e[0]+FR*u,S.e[1]+y,S.e[2]+FR*w],N=(u,y,w)=>[FR*u,y,FR*w];const K={T,P,N,ao:1};
+ const Kit=S=>{const T=[],FR=S.FR,P=(u,y,w)=>[S.e[0]+FR*u,S.e[1]+y,S.e[2]+FR*w],N=(u,y,w)=>[FR*u,y,FR*w];const K={T,P,N,ao:1};
   const vt=(p,n,c,m,uv)=>{const q=P(...p),r=N(...n);T.push(q[0],q[1],q[2],r[0],r[1],r[2],c[0]*K.ao,c[1]*K.ao,c[2]*K.ao,m[0],m[1],m[2],uv?uv[0]:p[2],uv?uv[1]:p[1]);};
   const C=c=>typeof c==='string'?rgb(c):c;
   K.tri=(a,b,c,na,nb,nc,col,m)=>{col=C(col);vt(a,na,col,m);vt(b,nb,col,m);vt(c,nc,col,m);};
@@ -71,10 +72,10 @@ const Kit=S=>{const T=[],FR=S.FR,P=(u,y,w)=>[S.e[0]+FR*u,S.e[1]+y,S.e[2]+FR*w],N
     for(let i=0;i<Q.length-1;i++){const a=Q[i],b=Q[i+1],dl=Math.hypot(b[0]-a[0],b[1]-a[1])||1,nr=(b[0]-a[0])/dl,na=-(b[1]-a[1])/dl;for(let j=0;j<n;j++){const h=j/n*2*Math.PI,g=(j+1)/n*2*Math.PI,nn=t=>u.map((x,q)=>(x*Math.cos(t)+v[q]*Math.sin(t))*nr+ax[q]*na);K.tri(pt(a,h),pt(b,h),pt(b,g),nn(h),nn(h),nn(g),col,m);K.tri(pt(a,h),pt(b,g),pt(a,g),nn(h),nn(g),nn(g),col,m);}}};
   K.bolt=(u,y,w,ax,r,col)=>K.lathe([u,y,w],ax,[[0,r],[r*.55,r*.92],[r*.62,r*.7],[r*.62,0]],col||'#8d8a80',[0,.7,2],7);
   return K;};
-const MET=[0,.35,0],RUB=[0,.12,1],CHR=[0,1,2],GLO=[1,0,3],SKN=[0,.2,4],WAL=[0,.18,5];
-const ring=(c,ax,r,n,a0,a1)=>{ax=norm(ax);const u=norm(crs(ax,[0,1,0])),v=crs(u,ax);return[...Array(n).keys()].map(i=>{const h=a0==null?i/n*2*Math.PI:a0+(a1-a0)*i/(n-1);return c.map((x,q)=>x+u[q]*Math.cos(h)*r+v[q]*Math.sin(h)*r);});};
+ const MET=[0,.35,0],RUB=[0,.12,1],CHR=[0,1,2],GLO=[1,0,3],SKN=[0,.2,4],WAL=[0,.18,5];
+ const ring=(c,ax,r,n,a0,a1)=>{ax=norm(ax);const u=norm(crs(ax,[0,1,0])),v=crs(u,ax);return[...Array(n).keys()].map(i=>{const h=a0==null?i/n*2*Math.PI:a0+(a1-a0)*i/(n-1);return c.map((x,q)=>x+u[q]*Math.cos(h)*r+v[q]*Math.sin(h)*r);});};
 // 計器：枠・文字盤・目盛り。針は別に回す
-function gauge(K,c,ax,r,o){ax=norm(ax);const u=norm(crs(ax,[0,1,0])).map(x=>-x),v=[0,1,2].map(i=>0),q=crs(u,ax).map(x=>-x),A=(h,d,k)=>c.map((x,i)=>x+(u[i]*Math.sin(h)+q[i]*Math.cos(h))*d+ax[i]*k);const up=q[1]<0?-1:1,at=(h,d,k)=>c.map((x,i)=>x+u[i]*Math.sin(h)*d+q[i]*up*Math.cos(h)*d+ax[i]*k);
+ function eyGauge(K,c,ax,r,o){ax=norm(ax);const u=norm(crs(ax,[0,1,0])).map(x=>-x),v=[0,1,2].map(i=>0),q=crs(u,ax).map(x=>-x),A=(h,d,k)=>c.map((x,i)=>x+(u[i]*Math.sin(h)+q[i]*Math.cos(h))*d+ax[i]*k);const up=q[1]<0?-1:1,at=(h,d,k)=>c.map((x,i)=>x+u[i]*Math.sin(h)*d+q[i]*up*Math.cos(h)*d+ax[i]*k);
   K.lathe(c,ax,[[0,r*1.16],[r*.22,r*1.13],[r*.27,r*1.05],[r*.2,r]],'#6f6a60',CHR,28);K.lathe(c,ax,[[.004,r],[.004,0]],'#141412',[.02,.3,1],28);
   const n=o.n||8,a0=-2.25,a1=2.25;for(let i=0;i<=n*4;i++){const h=a0+(a1-a0)*i/(n*4),b=i%4===0,w=(b?.028:.014)*r/.05*.05*1.1,s=[Math.cos(h),-Math.sin(h)],p=(d,e)=>{const m=at(h,d,.007);return m.map((x,k)=>x+(u[k]*s[0]+q[k]*up*s[1])*e);};const l0=r*(b?.72:.8),l1=r*.92;K.quad(p(l0,-w),p(l0,w),p(l1,w),p(l1,-w),i>=n*4*(o.red||.86)?'#e0552e':'#efe3c4',[.75,0,3],null,ax);}
   K.lathe(at(0,0,.004),ax,[[0,r*.12],[.012,r*.11],[.014,0]],'#33302b',MET,12);return{c:K.P(...at(0,0,.012)),ax:K.N(...ax),u:K.N(...u),q:K.N(...q.map(x=>x*up)),r,a0,a1};}
@@ -113,7 +114,7 @@ E.build=S=>{const M=E.M||(E.M={});for(const k of['shell','pane','dash','wheel','
     // 運転者の前の計器の山
     {const c=.0,hw=.235,u0=ud-.015,yh=yd+.115,ax=norm([-1,.42,0]);for(let i=0;i<14;i++){const a=i/14*Math.PI,b=(i+1)/14*Math.PI,p=(h,u,k)=>[u,yd-.03+Math.pow(Math.sin(h),.55)*(yh-yd+.03)*k,c-Math.cos(h)*hw*k],na=[0,Math.sin(a),-Math.cos(a)],nb=[0,Math.sin(b),-Math.cos(b)];K.tri(p(a,u0-.05,1),p(b,u0-.05,1),p(b,u0+.2,.9),na,nb,nb,dk,SKN);K.tri(p(a,u0-.05,1),p(b,u0+.2,.9),p(a,u0+.2,.9),na,nb,na,dk,SKN);
         K.quad(p(a,u0-.05,1),p(b,u0-.05,1),p(b,u0-.05,.93),p(a,u0-.05,.93),sh(dk,1.35),SKN,null,[-1,0,0]);K.quad(p(a,u0-.05,.93),p(b,u0-.05,.93),p(b,u0+.03,.9),p(a,u0+.03,.9),sh(dk,.6),RUB,null,[-1,-1,0]);K.quad(p(a,u0+.03,.9),p(b,u0+.03,.9),[u0-.05,yd-.10,c-Math.cos(b)*hw*.9],[u0-.05,yd-.10,c-Math.cos(a)*hw*.9],sh(dk,.8),MET,null,[-1,.4,0]);}
-      const gx=[-1,.40,0],gc=w=>[u0-.012,yd+.028,w];S.G.push(gauge(K,gc(-.115),gx,.052,{n:8}),gauge(K,gc(.115),gx,.052,{n:6,red:.8}));S.G.push(gauge(K,[u0-.004,yd+.046,0],gx,.03,{n:4,red:2}));for(let i=0;i<4;i++)K.lathe([u0-.026,yd-.008,-.033+i*.022],gx,[[0,.0075],[.004,.0065],[.005,0]],['#5ee08a','#ffb040','#5ec8f0','#d8482c'][i],[i===3?.12:.85,0,3],10);}
+      const gx=[-1,.40,0],gc=w=>[u0-.012,yd+.028,w];S.G.push(eyGauge(K,gc(-.115),gx,.052,{n:8}),eyGauge(K,gc(.115),gx,.052,{n:6,red:.8}));S.G.push(eyGauge(K,[u0-.004,yd+.046,0],gx,.03,{n:4,red:2}));for(let i=0;i<4;i++)K.lathe([u0-.026,yd-.008,-.033+i*.022],gx,[[0,.0075],[.004,.0065],[.005,0]],['#5ee08a','#ffb040','#5ec8f0','#d8482c'][i],[i===3?.12:.85,0,3],10);}
     // 盤の上の小物：羅針儀・無線機・切り替えのつまみ
     {const w=.36,u=ud+.12;K.box(u-.03,yd-.002,w-.05,u+.05,yd+.012,w+.05,'#2a2a28',MET,.004);K.lathe([u+.01,yd+.045,w],[-1,.35,0],[[-.03,.02],[-.01,.036],[.012,.038],[.02,.034],[.018,.029]],'#7a5a32',CHR,20);K.lathe([u+.01-.017,yd+.051,w],[-1,.35,0],[[0,.029],[.004,0]],'#e8dcc0',[.35,.6,1],20);
       if(w1>.95||mon){const a=.62;K.box(u-.06,yd,a-.13,u+.09,yd+.085,a+.13,sh(wc,.62),MET,.007);K.box(u-.063,yd+.036,a-.118,u-.058,yd+.074,a+.02,'#0f1a16',[.1,.5,1],.002);for(let i=0;i<9;i++)K.box(u-.066,yd+.045,a-.108+i*.013,u-.062,yd+.05+.018*Math.abs(Math.sin(i*1.9+1)),a-.10+i*.013,'#6be89a',GLO,0);for(const [x,r]of[[.055,.017],[.1,.013]])K.lathe([u-.06,yd+.055,a+x],[-1,0,0],[[0,r],[.018,r*.88],[.02,0]],'#1b1a18',RUB,14);for(let i=0;i<6;i++)K.box(u-.066,yd+.012,a-.11+i*.036,u-.06,yd+.026,a-.084+i*.036,['#d8c8a0','#d8c8a0','#b8482c','#d8c8a0','#5a6a5a','#5a6a5a'][i],MET,.003);
@@ -145,7 +146,7 @@ E.ext=S=>{const FR=S.FR,out=[];let gu=S.fu;if(!S.open&&S.pane.length)gu=Math.max
   for(let k=0;k<NLV;k++)for(const A of[VS.lv[k].nw,VS.lv[k].wf,VS.lv[k].pf])put(A);put(VS.bk||[],bkStill);if(!S.open)put(VS.base);else if(VS.base.some(p=>(p.faces||[]).some(f=>isGl(p,f)))){const o2=out.splice(0);put(VS.base);E.B=fillMesh(E.B||mkMesh(),out,{});S.B=E.B;out.length=0;for(const p of o2)out.push(p);}
   E.X=fillMesh(E.X||mkMesh(),out,{});};
 /* ---- 描く ---- */
-const VSH=`#version 300 es
+ const VSH=`#version 300 es
 layout(location=0) in vec3 p;layout(location=1) in vec3 n;layout(location=2) in vec3 c;layout(location=3) in vec3 m;layout(location=4) in vec2 t;uniform mat4 uVP,uM;out vec3 vp,vn,vc,vm;out vec2 vt;
 void main(){vec4 w=uM*vec4(p,1.);vp=w.xyz;vn=mat3(uM)*n;vc=c;vm=m;vt=t;gl_Position=uVP*w;}`,FSH=`#version 300 es
 precision highp float;in vec3 vp,vn,vc,vm;in vec2 vt;uniform vec3 uE,uW,uL,uS,uFw;uniform vec4 uP;out vec4 o; // uP＝夜・モニターか・時刻・種類
@@ -175,7 +176,7 @@ E.ready=()=>{const S=E.S;if(S&&S.key===VS&&S.FY===FY&&S.FR===FRONT)return true;t
 E.cam=()=>{const S=E.S,c=S.mon?S.c3:S.e,on=VT.on;VT.on=true;eye=vtx(c);VT.on=on;const k=S.mon?1:.82,ps=-(EYV.pit)-(S.open?.10:.07),y=E.yaw,cp=Math.cos(ps);
   let f=[S.FR*cp*Math.cos(y),Math.sin(ps),S.FR*cp*Math.sin(y)],u=[0,1,0];const rx=VT.rx*k,rz=VT.rz*k,R=p=>{const cr=Math.cos(rx),sr=Math.sin(rx),y1=p[1]*cr-p[2]*sr,z1=p[1]*sr+p[2]*cr,cz=Math.cos(rz),sz=Math.sin(rz);return[p[0]*cz-y1*sz,p[0]*sz+y1*cz,z1];};
   FW=norm(R(f));u=R(u);RT=norm(crs(FW,u));UP=crs(RT,FW);focal=Math.max(CH*.72,Math.min(CW*.50,CH))*E.z;SCX=0;};
-const mat=()=>{const n=.045,fa=600,f=2*focal/CH,D=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],P=new Float32Array([f/(CW/CH),0,0,0,0,f,0,0,0,0,(fa+n)/(n-fa),-1,0,0,2*fa*n/(n-fa),0]);return[P,new Float32Array([RT[0],UP[0],-FW[0],0,RT[1],UP[1],-FW[1],0,RT[2],UP[2],-FW[2],0,-D(RT,eye),-D(UP,eye),D(FW,eye),1])];};
+ const mat=()=>{const n=.045,fa=600,f=2*focal/CH,D=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],P=new Float32Array([f/(CW/CH),0,0,0,0,f,0,0,0,0,(fa+n)/(n-fa),-1,0,0,2*fa*n/(n-fa),0]);return[P,new Float32Array([RT[0],UP[0],-FW[0],0,RT[1],UP[1],-FW[1],0,RT[2],UP[2],-FW[2],0,-D(RT,eye),-D(UP,eye),D(FW,eye),1])];};
 E.draw=sky=>{const S=E.S,M=E.M;if(!S||!drvReady())return;if(!E.p){E.p=mkProg(VSH,FSH);}const v0=VPm,[P]=mat(),VM=vehMatrix();let [,V]=mat();
   // 運転席は、モニターのときも席の目から描く
   const e0=eye;if(S.mon){VT.on=true;eye=vtx(S.e);VT.on=false;V=mat()[1];}const VP=M4.mul(P,V);
