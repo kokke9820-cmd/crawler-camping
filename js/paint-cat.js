@@ -131,7 +131,7 @@ EXTTABS['塗装']=()=>{ptSync();const t=PB.tgt,I=editMode==='int',B=(attr,v,on,n
   if(!I)h+=SEP('① 何を塗る')+B('ptms',1,!!PB.ms,'いくつも選ぶ',PB.ms?PB.ms.length+'か所を選択中':'まとめて同じ色に','<svg viewBox="0 0 36 24" style="width:36px;height:24px;display:block;margin:0 auto 2px" aria-hidden="true"><path d="M2 3h20v13H2z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 9h22v13H12z" fill="currentColor"/></svg>')+Object.entries(PTGT).map(([k,[n,sm]])=>{const c=pcatCount(k);const on=PB.ms?PB.ms.includes(k):t===k;return B('ptgt',k,on,n,c===0?'まだない':c>0?c+'個':sm,(PB.ms&&on?'<i class="ptck" aria-hidden="true">✓</i>':'')+pcSw(k===t?paintCols:pcatOf(k).c),c===0?'opacity:.55':'');}).join('');
   h+=SEP((I?'① ':'② ')+'色')+['主色','副色','差し色'].map((n,q)=>B('pslot',q,paintSlot===q,n,paintSlot===q?'選択中':'タップ',`<div class="sw" style="background:${paintCols[q]};width:26px"></div>`,'min-width:46px')).join('');
   h+=`<div class="it" style="display:grid;grid-template-columns:repeat(15,20px);grid-auto-rows:20px;gap:2px;padding:4px;cursor:default;width:auto;max-width:none;min-width:0">`+PCOLS.map(([c,n])=>`<button data-pcol="${c}" title="${n}" style="width:20px;height:20px;min-width:0;min-height:0;padding:0;border-radius:4px;background:${c};border:${paintCols[paintSlot]===c?'2px solid #ffd36a':'1px solid rgba(0,0,0,.45)'}"></button>`).join('')+`</div>`;
-  h+=`<label class="it" style="min-width:46px"><input type="color" id="pColIn" value="${paintCols[paintSlot]}" style="width:30px;height:20px;border:0;padding:0;background:none">ほか</label>`;
+  h+=`<label class="it" style="min-width:46px"><input type="color" id="pColIn" value="${paintCols[paintSlot]}" style="width:30px;height:20px;border:0;padding:0;background:none">ほか</label>`;h+=pcuShelf();
   const T=(n,sm)=>`<button class="it${tool===ptTool()&&tool!=='select'?' on':''}" data-ptdo="1">${em('🖌')}${n}<small>${sm}</small></button>`,ER=B('perase',1,PB.erase,'元の色',PB.erase?'戻す道具を使用中':'塗りを消す','<div class="sw" style="background:linear-gradient(135deg,#6a6c48 50%,#c89a2a 50%)"></div>');
   h+=SEP((I?'② ':'③ ')+'塗る');const vb=PB.erase?'元に戻す':'塗る';
   if(M)h+=B('pcdo','one',false,`選んだ${M.length}か所を${vb}`,M.map(k=>PTGT[k][0].split('・')[0]).join('・'),PB.erase?em('↺'):cur,'min-width:132px;max-width:190px');
@@ -166,3 +166,30 @@ if(!TABS.int.includes('塗装'))TABS.int.splice(TABS.int.indexOf('型'),0,'塗�
 
 /* ---- 簡単な形のバンパー・後部も塗れるようにする（前は車体の色のままだった） ---- */
 for(const [g,X] of [['N',NOSEX],['R',REARX]])for(const k in X){const f=X[k];if(/endsPost/.test(String(f)))continue;X[k]=function(c){const n0=c.base.length,r=f.apply(this,arguments);endsPost(g,c.base,n0);return r;};}
+
+/* ---- カスタムの色（作者の指示 2026-12-29「カスタムで作った色は全て保存されるようにする。新規に描いたパーツの色は全て、その車両を選んだ時にカスタムの色に保存されているようにする」） ----
+   1. 自分で作った色：「ほか」や操縦室の色の四角で作った色を、全部この端末に覚える（crawlerMyColors。新しい順）。車両を替えても、新しい旅を始めても残る。
+   2. その車両の部品の色：車両を開いたときに、付いている部品の色を集めて CFG.pcu に入れる。塗り替えても元の色が残り、車両と一緒に保存される。別の車両には引き継がない（cfgClear で消える）。 */
+const PCU={K:'crawlerMyColors',L:[],el:null,t:0,rx:/^#[0-9a-f]{6}$/i};
+try{const a=JSON.parse(localStorage.getItem(PCU.K)||'[]');if(Array.isArray(a))PCU.L=[...new Set(a.filter(c=>typeof c==='string'&&PCU.rx.test(c)).map(c=>c.toLowerCase()))];}catch(e){}
+function pcuMake(c,el){if(!PCU.rx.test(c||''))return;c=c.toLowerCase();const now=Date.now();
+  if(el&&PCU.el===el&&now-PCU.t<1500&&PCU.nw)PCU.L=PCU.L.filter(x=>x!==PCU.nw);/* 色の窓をなぞっている途中の色は残さない */
+  PCU.nw=PCU.L.includes(c)?null:c;PCU.el=el||null;PCU.t=now;PCU.L=[c,...PCU.L.filter(x=>x!==c)];
+  try{localStorage.setItem(PCU.K,JSON.stringify(PCU.L));}catch(e){toast('色を保存できませんでした（端末の保存場所がいっぱいです）');}}
+document.addEventListener('change',e=>{const t=e.target;if(t&&t.matches&&t.matches('#pColIn,#afcIn,[data-czin]'))pcuMake(t.value,t);},true);
+// 車両のデータに書いてある色（多い順）。カテゴリごとの覚え（pcat）は、塗っていない色も入っているので数えない
+function pcuData(){const n=new Map(),w=x=>{if(typeof x==='string'){if(PCU.rx.test(x)){x=x.toLowerCase();n.set(x,(n.get(x)||0)+1);}}else if(x&&typeof x==='object')for(const k in x)if(k!=='pcat'&&k!=='pcu')w(x[k]);};w(items);w(CFG);return[...n].sort((a,b)=>b[1]-a[1]).map(q=>q[0]);}
+// 組み立てた部品の面の色（広い順）。同じ色の濃い薄いは1つにまとめる
+function pcuFaces(A){const C=new Map();let T=0;const go=(x,d)=>{if(!x||d>7||typeof x!=='object'||ArrayBuffer.isView(x))return;if(Array.isArray(x)){for(const q of x)go(q,d+1);return;}
+    if(x.faces){if((x.item==null&&x.bk==null&&x.bsq==null)||x.em||x.glow||x.win||x.glass)return;for(const f of x.faces){if(!Array.isArray(f.c)||!f.v)continue;const k=(Math.round(f.c[0])<<16)|(Math.round(f.c[1])<<8)|Math.round(f.c[2]),a=ptArea(f.v);T+=a;C.set(k,(C.get(k)||0)+a);}return;}
+    for(const k in x)go(x[k],d+1);};if(VS)for(const k of['base','lv','rot','bk'])go(VS[k],0);
+  const rgb=h=>[h>>16&255,h>>8&255,h&255],out=A.map(c=>rgb(parseInt(c.slice(1),16))),R=[];
+  for(const[k,a]of[...C].sort((p,q)=>q[1]-p[1])){if(a<T*.003||R.length>=12)break;const c=rgb(k),l=Math.max(...c)||1;
+    if(out.some(o=>{const m=Math.max(...o)||1,r=l/m;return Math.hypot(c[0]-o[0],c[1]-o[1],c[2]-o[2])<40||r>.55&&r<1.5&&Math.hypot(c[0]/l-o[0]/m,c[1]/l-o[1]/m,c[2]/l-o[2]/m)<.07;}))continue;out.push(c);R.push('#'+(k|1<<24).toString(16).slice(1));}
+  return R;}
+function pcuTake(){try{if(!Array.isArray(CFG.pcu)){const D=pcuData();CFG.pcu=[...new Set(D.concat(pcuFaces(D)))];}
+    else{const S=new Set(CFG.pcu),P=new Set(PCOLS.map(q=>q[0].toLowerCase()));for(const c of pcuData())if(!S.has(c)&&!P.has(c)){S.add(c);CFG.pcu.push(c);}}/* あとから付けた部品の色を足す */}catch(e){console.warn(e);}}
+{let w=0;const _b=buildVehicle0;buildVehicle0=function(){const r=_b.apply(this,arguments);if(!CFG.pcu&&!w)w=setTimeout(()=>{w=0;if(!CFG.pcu&&VS)pcuTake();},0);return r;};}
+{const st=document.createElement('style');st.textContent='.pcu{display:grid;grid-template-columns:repeat(auto-fill,44px);gap:4px;flex:1 0 100%;width:100%;box-sizing:border-box;padding:2px 0}.pcu button{width:44px;height:44px;min-width:0;min-height:0;padding:0;border-radius:6px;border:1px solid rgba(0,0,0,.45)}.pcu button.on{border:3px solid #ffd36a}.pcu i{grid-column:1/-1;font-style:normal;font-size:12px;color:var(--dim);line-height:1.3}';document.head.appendChild(st);}
+function pcuShelf(){pcuTake();const M=PCU.L,V=(CFG.pcu||[]).filter(c=>PCU.rx.test(c)&&!M.includes(c.toLowerCase())),cur=String(paintCols[paintSlot]).toLowerCase(),B=c=>`<button data-pcol="${c}" class="${cur===c?'on':''}" aria-label="色 ${c}" style="background:${c}"></button>`;
+  return SEP('カスタムの色')+`<div class="pcu"><i>${M.length?'自分で作った色':'「ほか」で作った色は、ここに全部残ります'}</i>${M.map(B).join('')}${V.length?'<i>この車両の部品の色</i>'+V.map(B).join(''):''}</div>`;}
