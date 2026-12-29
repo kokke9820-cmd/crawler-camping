@@ -417,6 +417,22 @@ const RMART={
       X.cbox(-.01,-.085,-.056,.032,.085,.056,.007,lo?RMC.sd:RMC.sl);for(const e of[-.066,.066])X.tube([.03,e,0],[.047,e,0],.0135,RMC.sl,6);
       X.rings([rmOct(-.0,0,.078,.05,.5),rmOct(.05,0,.066,.046,.5),rmOct(.07,.0,.05,.038,.5)],RMC.st);X.rings([rmStar(.06,.052*v,.72,4),rmStar(.1,.054*v,.62,4),rmStar(l*.56,.037*v,.6,4)],RMC.sl);X.rings([rmOct(l*.53,0,.036*v,.036*v,.45),rmOct(l*.55,0,.046*v,.046*v,.45),rmOct(l*.61,0,.046*v,.046*v,.45)],RMC.st);X.rings([rmStar(l*.6,.041*v,.8,4),rmStar(l*.7,.036*v,.66,4),rmStar(l+.012,.002,.8,4)],RMC.ed);if(!lo)for(const e of[-1,1])X.pl([[.03,e*.03],[.125,e*.03],[.125,e*.05],[.03,e*.084]],-.013,.013,RMC.st,.003,.003);}}});
   return[1.46,hw+.48,-.62,.5];},
+ // 長い棘のバンパー：塩の結晶のように、角のある長く鋭い棘が前へ放射状に伸びる。長さも向きもばらばらで、左右はそろえない（作者の指示 2026-12-29「死海の鋭く長い棘のバンパー」）。広げると棘の数が増える
+ spine(E,mv,g){const C=E.C,hw=.72+g,xb=.26,W0=mixHex(C.c,'#ffffff',.42),W1=mixHex(C.c,'#ffffff',.75),zs=Math.min(.22,hw*.42),bx=z=>xb-.2*Math.pow(Math.abs(z)/hw,3);
+  // 車体から出る2本の角管と控え
+  for(const s of[-1,1]){E.cbox(-.3,-.06,s*zs-.04,xb-.02,.05,s*zs+.04,.01,RMC.st);E.cbox(-.02,-.14,s*zs-.08,.03,.13,s*zs+.08,.008,RMC.sd);for(const y of[-.1,.09])for(const z of[-.05,.05])rmBo(E,[.03,y,s*zs+z],[1,0,0],.013);E.tube([-.02,0,s*zs],[bx(hw*.82)-.02,0,s*hw*.82],.026,RMC.st,8);}
+  // 梁：角ばった結晶の母岩のような、面の荒い太い桁
+  let sd=11;const rn=()=>{const v=Math.sin(++sd*91.7+5.3)*24634.6345;return v-Math.floor(v);},m=Math.max(5,Math.round(hw*2/.2)),R=[];for(let i=0;i<=m;i++){const z=-hw+hw*2*i/m,e=i===0||i===m?.45:1,x=bx(z);R.push([...Array(6)].map((_,k)=>{const a=k*TAU/6+.3,r=(.085+rn()*.035)*e;return[x-.02+Math.cos(a)*r*.8,Math.sin(a)*r*1.25,z];}));}E.rings(R,C.c);
+  // 棘1本：不ぞろいな5角の結晶。根元は太く、途中の稜で折れて、先は針のように細い。根元に短い結晶が寄りそう
+  const cry=(P,d,l,r,sub)=>{const X=rmAim(E,P,d),n=5,a0=rn()*6,q=[...Array(n)].map(()=>.72+rn()*.5),ring=(x,k,oy,oz)=>[...Array(n)].map((_,i)=>{const a=a0+i*TAU/n;return[x,Math.cos(a)*r*k*q[i]+(oy||0),Math.sin(a)*r*k*q[i]+(oz||0)];}),b=(rn()-.5)*r*.5;
+   X.rings([ring(-.06,.95),ring(l*.1,1.12),ring(l*.42,.8,b*.4)],C.c);X.rings([ring(l*.42,.8,b*.4),ring(l*.74,.44,b*.8)],W0);X.rings([ring(l*.74,.44,b*.8),ring(l,.012,b)],W1);
+   if(!sub)for(let i=0;i<3;i++){const a=rn()*TAU,e=.35+rn()*.35;cry([0,1,2].map(k=>P[k]+(k?[0,Math.cos(a),Math.sin(a)][k]*r*.7:0)),[1,d[1]/d[0]+Math.cos(a)*e,d[2]/d[0]+Math.sin(a)*e],l*(.16+rn()*.16),r*(.45+rn()*.2),1);}};
+  const n=Math.max(5,Math.round(hw*2/.29)|1);let far=0;for(let i=0;i<n;i++){const u=i/(n-1)*2-1,z=u*(hw-.08),big=i%2===0,l=(big?1.05:.72)*(.86+rn()*.38)*(1-.22*Math.abs(u)),dy=(rn()-.42)*.34,dz=u*.5+(rn()-.5)*.16;cry([bx(z)+.02,(rn()-.5)*.05,z],[1,dy,dz],l,(big?.062:.05)*(.9+rn()*.25));far=Math.max(far,l/Math.hypot(1,dy,dz));}
+  // 上と下の列：少し短い棘
+  for(let i=0;i<n-1;i++){const z=((i+.5)/(n-1)*2-1)*(hw-.1);for(const s of[-1,1]){if(s<0&&i%2)continue;cry([bx(z)-.03,s*.07,z+(rn()-.5)*.06],[1,s*(.42+rn()*.4),z/hw*.45+(rn()-.5)*.3],.42+rn()*.34,.036+rn()*.014,1);}}
+  // 両わき：横へ張り出す棘
+  for(const s of[-1,1]){cry([bx(hw*.96)-.02,.01,s*(hw-.04)],[.75,(rn()-.3)*.3,s],.5+rn()*.16,.045);cry([bx(hw*.96)-.05,-.03,s*(hw-.05)],[.2,-.2-rn()*.2,s],.3,.036,1);}
+  return[xb+far,hw+.3,-.3,.42];},
  // とげの前枠：軽い車両の鼻に付ける、鋼管の枠と太いとげ。広げると、枠が横へ伸びてとげの数が増える（作者の指示 2026-12-28）
  thorn(E,mv,g){const C=E.C,hw=.7+g,xb=.36,xe=.2,Z=hw*.72,bx=z=>{const a=Math.abs(z);return a<Z?xb:lerp(xb,xe,(a-Z)/(hw-Z));},bow=(y,r,c,b)=>wmTb(E,[-hw,-Z-.04,-Z+.04,0,Z-.04,Z+.04,hw].map(z=>[bx(z)-b,y,z]),()=>r,c,12);
   // 車体から出る2本の角管と、斜めの控え
