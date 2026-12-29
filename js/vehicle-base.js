@@ -2370,7 +2370,8 @@ const PAT_ALIAS={camo:'woodland',band:'belt'};
 // 配色セット（主色・副色・差し色）：ミリタリーモデルの作例やRV車の色分けを参考に
 const SCHEMES=[['NATO三色','#4a5a3a','#3a2e22','#1e1e1c'],['砂漠','#c8b082','#8a6a48','#5a4a34'],['冬季','#e4e4de','#8a8a84','#3a3a36'],['都市','#8a8e90','#5a5e62','#2a2c2e'],
   ['RV','#e8e4d8','#4a5a6a','#d8702a'],['警備','#2a2c34','#e8e4d8','#d03a2a'],['錆と真鍮','#7a5030','#4a3a2a','#c8a070'],['海軍灰','#6e7276','#4a4e52','#c8c4b4'],
-  ['オリーブ×黄','#6a6a40','#3a3a28','#e0b020'],['赤錆の荒野','#9a5a3a','#5a3a2a','#e0d0a0']];
+  ['オリーブ×黄','#6a6a40','#3a3a28','#e0b020'],['赤錆の荒野','#9a5a3a','#5a3a2a','#e0d0a0'],
+  ['ハルシャ','#b39d6e','#6f8890','#4b5357'],['ヴァラ','#866a5b','#b9a88a','#4b5357'],['チャルカム','#6f8584','#b0a68d','#4b5357']];/* 三都市の基調の色（作者の指示 2026-12-29）。街の車両の色 HSC・VLC・CKH と同じにする */
 function skinCols(sk){if(sk.cols&&sk.cols.length===3)return sk.cols;const c=sk.col||CFG.col;return[c,shadeHex(c,0.62),mixHex(c,'#b09a6a',0.5)];}
 // 多角形を長方形 [u0,u1]×[y0,y1] で切り抜く
 function clipRect(pts,u0,u1,y0,y1){let P=pts;

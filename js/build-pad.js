@@ -2,12 +2,13 @@
 /* ==== 車両と家の組み立て画面（作者の選択 2026-12-25：配置案2「両手の親指で動かす」） ====
    ・左の親指：十字。矢印は、いま見えている向きへ回る＝押した方へ動く。高さだけは縦の2つに分ける。「動かす・回す・大きさ」を切り替える
    ・「大きさ」の右の小さいアイコン（#bpAl）：そろえる。左右・前後の中央、垂直、水平を、名前の場所に横一列で出す（作者の選択 2026-12-26「案1」）
+   ・十字の上の左端（#bpMi）：左右対称に置くかの切り替え（作者の指示 2026-12-29）。棚の下のボタンと同じ物
    ・右の親指：形と色。何も選んでいないとき、形と色＝これから付ける物の設定
    ・左のふちの小窓（#bpE）：戻す・やり直す・選択・複製・撤去。いつも出しておく（作者の選択 2026-12-26「案3」）。何も選んでいないとき、撤去＝押した物を外す
    ・右端：部品の棚（#pal）。分類の列の中に、開いている分類の小さい分類が並ぶ。縦長の画面では、いちばん下に出る引き出しで、十字はその上（作者の指示 2026-12-26）
    ・上：≡・名前・外側と室内・走らせる。ほかの物は「≡」の中。階と視点は左上の2つのボタンから開く
    動かす・回す・大きさは、新しく作らず、今までの小窓のボタンと同じ処理（selWinBind・freeMove・freeScale など）を呼ぶ＝左右対称・元に戻す・置けない理由がそのまま効く。
-   小窓（#adjWin）は「形と色」だけ。細かい直し（数字で・幅や高さ・各部の回転・最初に戻す など）は、十字の上の「細かく」（#bpFi）を押すと開く一覧（#bpFw）にまとめる（作者の選択 2026-12-26「案3」）。
+   小窓（#adjWin）は、何も選んでいないときの「これから付ける物・分類の設定」だけ。選んだ部品の設定は、形と色も含めて全部「細かく」の中（作者の指示 2026-12-29）。細かい直し（数字で・幅や高さ・各部の回転・最初に戻す など）は、十字の上の「細かく」（#bpFi）を押すと開く一覧（#bpFw）にまとめる（作者の選択 2026-12-26「案3」）。
    画面の言葉は build-words.js（BWORD）でそろえる。
    種類を足すとき：cenKind() の答え（item・fx・gear・edge・bk・bs）のどれかに入れば、そのまま動く。 ==== */
 const BPAD={on:false,md:'move',win:false,fi:'',st:{item:'c',gear:'c',edge:'c',part:.25,fx:.25,bs:.25,bk:.25},rot:15,sc:.05,lv:false,vw:false,al:false,hide:false,ask:false,k:''};
@@ -86,7 +87,7 @@ afterLoad(()=>{
   // 倒す向きの矢印は曲げて、動かす矢印と見分けられるようにする
   const ARC='<svg viewBox="-14 -14 28 28" aria-hidden="true"><path d="M-11 9C-10-3-3-8 3-6L4-12 13-1 2 6 2 0C-2-1-5 3-5 10Z"/></svg>';
   /* ---- 部品 ---- */
-  const L_=mk('div',{id:'bpL',className:'panel'},`<div id="bpH"><b></b><span></span><div id="bpA"><button data-a="turn">向きを変える</button><button data-a="area">囲んで選ぶ</button><button data-a="stop">やめる</button></div></div>
+  const L_=mk('div',{id:'bpL',className:'panel'},`<div id="bpT"><button id="bpMi" aria-label="左右対称に置く" title="左右対称に置く"></button><div id="bpH"><b></b><span></span><div id="bpA"><button data-a="turn">向きを変える</button><button data-a="area">囲んで選ぶ</button><button data-a="stop">やめる</button></div></div></div>
 <div id="bpM"><span class="bps"><button data-md="move">動かす</button><button data-md="rot">回転</button><button data-md="size">大きさ</button></span><button id="bpAl" aria-label="中央・垂直・水平にそろえる" title="中央・垂直・水平にそろえる"></button><button id="bpFi" aria-label="細かい直し" title="細かい直し"></button><button id="bpPal">部品</button></div>
 <div id="bpP"><div id="bpX">${DR.map((d,n)=>`<button class="bpd" data-d="${n}" aria-label="${d[0]}へ"><i></i><b>${d[0]}</b></button>`).join('')}<button id="bpC" title="押すたびに、1回に動く長さが変わります"></button><button class="bpz" data-z="1">＋<small>大きく</small></button><button class="bpz" data-z="-1">－<small>小さく</small></button></div>
 <div id="bpU"><button data-u="1"></button><button data-u="-1"></button></div></div>`);
@@ -102,6 +103,10 @@ afterLoad(()=>{
   $('bpAl').innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true">${ALC}<path class="k" d="M12 0v24M1 12h22"/><path class="c" d="M9 9h6v6H9z"/></svg><small>そろえる</small>`;
   // 「細かく」：スパナ。押すと、選んだ部品の細かい直しが名前付きで開く
   $('bpFi').innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3a6 6 0 0 0-6.6 7.8L3 16.2V21h4.8l5.4-5.4A6 6 0 0 0 21 9l-3.6 2.6-3.4-1.6-.6-3.6z"/></svg><small>細かく</small>';
+  // 左右対称：十字の上の左端。棚の下の「左右対称」と同じ切り替え（symSet・symOn）。絵は、真ん中の線の両側に同じ部品（オフは反対側が線だけ）
+  const MI=on=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path class="k" d="M12 1v22"/><path class="c" d="M9 5v14H2v-6l4-8z"/><path class="${on?'c':'e'}" d="M15 5v14h7v-6l-4-8z"/></svg><small>左右対称</small>`;
+  $('bpMi').onclick=()=>{if(!symTabOk()){toast(symKey()?'この分類の部品は、車両に1つだけ、または初めから左右に付きます':'ここでは使えません');return;}symSet(!symOn());draw();};
+  function miDraw(){const b=$('bpMi'),ok=symTabOk(),on=ok&&symOn(),h=on?'1':'0';b.classList.toggle('on',on);b.classList.toggle('off',!ok);b.setAttribute('aria-pressed',on);if(b.dataset.h!==h){b.dataset.h=h;b.innerHTML=MI(on);}}
   document.body.append(mk('div',{id:'bpFw'},'<div class="bpfh"><button data-f="back" aria-label="一覧に戻る">◀ 一覧</button><b></b><button data-f="x" aria-label="閉じる">✕</button></div><div class="bpfb"></div>'));
   $('bpFw').querySelector('[data-f=back]').onclick=()=>{BPAD.fi='menu';selWinRender();};$('bpFw').querySelector('[data-f=x]').onclick=()=>{fiSet('');selWinRender();draw();};
   $('bpFi').onclick=()=>{if(MSEL.on()){toast('細かく直すときは、1つずつ選んでください');return;}if(!BPAD.fi&&!need())return;fiSet(BPAD.fi?'':'menu');selWinRender();draw();};
@@ -152,7 +157,7 @@ afterLoad(()=>{
   E_.querySelectorAll('[data-rmv]').forEach(b=>b.onclick=()=>{BPAD.ask=false;rmDo(b.dataset.rmv==='both');draw();});
   // 複製：部品の種類ごとの写し方は js/dup.js
   $('bpDup').onclick=()=>{DUP.sel();draw();};
-  $('bpLook').onclick=()=>{if(MSEL.on()){toast('まとめて選んでいるときは、動かす・回す・大きさ・撤去ができます。形と色は、1つずつ選んで変えます');return;}if(cenKind()){if(BPAD.fi)fiSet('');if(WF.on.has('adjWin')&&winOn())winFold('adjWin',false);else BPAD.win=!BPAD.win;selWinRender();}else{const n=$('adjBody').querySelectorAll('button,label,input').length;if(!n&&!ADJ.open){toast('この分類には、変えられる所がありません。部品を選ぶと変えられます');return;}if(WF.on.has('adjWin')&&winOn())winFold('adjWin',false);else ADJ.open=!ADJ.open;ADJ.auto=false;adjSave();buildPalette();}draw();};
+  $('bpLook').onclick=()=>{if(MSEL.on()){toast('まとめて選んでいるときは、動かす・回す・大きさ・撤去ができます。形と色は、1つずつ選んで変えます');return;}if(cenKind()){/* 選んだ部品の形と色は「細かく」の中にある。ここは近道 */if(BPAD.fi==='look')fiSet('');else{fiSet('look');selWinRender();if(BPAD.fi!=='look'){fiSet('');toast('この部品に、変えられる形と色はありません。塗るときは、棚の「塗装」を使います');}}selWinRender();}else{const n=$('adjBody').querySelectorAll('button,label,input').length;if(!n&&!ADJ.open){toast('この分類には、変えられる所がありません。部品を選ぶと変えられます');return;}if(WF.on.has('adjWin')&&winOn())winFold('adjWin',false);else ADJ.open=!ADJ.open;ADJ.auto=false;adjSave();buildPalette();}draw();};
   $('bpLv').onclick=()=>{BPAD.lv=!BPAD.lv;save_();draw();};$('bpVw').onclick=()=>{BPAD.vw=!BPAD.vw;save_();draw();};
   $('bpHide').onclick=()=>{BPAD.hide=!BPAD.hide;draw();};
   const save_=()=>{try{localStorage.setItem('crawlerBuildPad',JSON.stringify({st:BPAD.st,rot:BPAD.rot,sc:BPAD.sc,lv:BPAD.lv,vw:BPAD.vw,al:BPAD.al}));}catch(e){}};
@@ -179,9 +184,9 @@ afterLoad(()=>{
     L_.querySelectorAll('.bpd i').forEach(e=>{if(e.dataset.h!==(ro?'1':'0')){e.dataset.h=ro?'1':'0';e.innerHTML=ro?ARC:ARW;const p=e.parentNode,m=DR[+p.dataset.d][0],w=/^[前後]/.test(m)?'縦回転':'横回転';p.lastElementChild.innerHTML=ro?`<small>${w}</small>${m}`:m;p.setAttribute('aria-label',ro?w+' '+m+'へ':m+'へ');}});
     L_.classList.toggle('off',!k);
     const w=winOn(),o=!pal.classList.contains('collapsed')&&!w&&!BPAD.hide;C.toggle('bpslot',!UIL.on&&(o||w));C.toggle('bpwin',!UIL.on&&w);$('bpPal').classList.toggle('fold',!o);txt($('bpPal'),o?'部品 ▼':'部品 ▲');$('bpPal').classList.toggle('on',o);
-    $('bpDel').classList.toggle('on',a==='del'&&!k||BPAD.ask);$('bpSel').classList.toggle('on',!a);$('bpQ').style.display=BPAD.ask&&R&&R.both?'':'none';$('bpDup').classList.toggle('off',!k);$('bpLook').classList.toggle('on',$('adjWin').style.display!=='none');
+    $('bpDel').classList.toggle('on',a==='del'&&!k||BPAD.ask);$('bpSel').classList.toggle('on',!a);$('bpQ').style.display=BPAD.ask&&R&&R.both?'':'none';$('bpDup').classList.toggle('off',!k);$('bpLook').classList.toggle('on',k?BPAD.fi==='look':$('adjWin').style.display!=='none');
     txt($('bpLv'),baseOn()?'基礎':LVNAME(curLv));$('bpLv').classList.toggle('on',BPAD.lv);$('bpVw').classList.toggle('on',BPAD.vw);txt($('bpHide'),BPAD.hide?'ボタンを出す':'隠す');$('bpHide').classList.toggle('fold',BPAD.hide);
-    if(BPAD.md!=='size')mc=mid();aim();place();alDraw();$('bpFi').classList.toggle('on',!!BPAD.fi);if(!k&&FI.style.display!=='none')fiDraw(null);fiPlace();}
+    if(BPAD.md!=='size')mc=mid();aim();place();miDraw();alDraw();$('bpFi').classList.toggle('on',!!BPAD.fi);if(!k&&FI.style.display!=='none')fiDraw(null);fiPlace();}
   let ak='',mc=[0,0,0];/* 真ん中は大きい車両だと求めるのが重いので、1秒に5回だけ求め直す */function aim(){if(!BPAD.on||BPAD.md==='size')return;const c=[cam.yaw,cam.pitch,cam.dist,cam.tx,cam.ty,cam.tz,CW,CH,BPAD.md,SELSTEP,...mc].map(v=>typeof v==='number'?v.toFixed(3):v).join();if(c===ak)return;const q=angles(mc);if(!q)return;ak=c;
     L_.querySelectorAll('.bpd').forEach((b,n)=>{const w=q.B[n]*D2R;b.style.transform=`translate(${(Math.cos(w)*62).toFixed(1)}px,${(Math.sin(w)*62).toFixed(1)}px)`;const fl=BPAD.md==='rot'&&Math.cos(w)<0;b.firstElementChild.style.transform=`rotate(${q.B[n].toFixed(1)}deg) translateX(33px)${fl?' scaleY(-1)':''}`;b.dataset.ang=q.A[n].toFixed(1);});}
   BPAD.angles=angles;BPAD.draw=draw;BPAD.do={move,rot,size,getP,getR:()=>{const R=getR();return R&&mR(R);},getS};
@@ -231,10 +236,14 @@ afterLoad(()=>{
     if(s!=null)h+='<p>大きさ</p>'+row('s','全体',s,'%','小さく','大きく');
     return h;}
   const zeroHtml=()=>'<div class="bpz0"><button data-z0="p">場所を最初に戻す</button>'+(getR()?'<button data-z0="r">回転を最初に戻す</button>':'')+(getS()!=null?'<button data-z0="s">大きさを最初に戻す</button>':'')+'</div>';
-  function numBind(b){b.querySelectorAll('.bpn').forEach(e=>{const id=e.dataset.n,i=e.querySelector('input');e.querySelectorAll('[data-g]').forEach(q=>hold(q,()=>{const g=+q.dataset.g;if(id==='lv')press('data-sx',cenKind()==='item'?(g>0?'gu':'gd'):g>0?'du':'dd');else if(id[0]==='p'){const v=stepOf();move(+id[1],g,v==='c'?.05:v);}else if(id==='s')size(g*BPAD.sc);else rot(+id[1],g*BPAD.rot);}));
+  function numBind(b){b.querySelectorAll('.bpn').forEach(e=>{const id=e.dataset.n,i=e.querySelector('input');e.querySelectorAll('[data-g]').forEach(q=>hold(q,()=>{const g=+q.dataset.g;if(id[0]==='j')jntPut(id,g);else if(id==='lv')press('data-sx',cenKind()==='item'?(g>0?'gu':'gd'):g>0?'du':'dd');else if(id[0]==='p'){const v=stepOf();move(+id[1],g,v==='c'?.05:v);}else if(id==='s')size(g*BPAD.sc);else rot(+id[1],g*BPAD.rot);}));
       if(i){i.onkeydown=x=>{x.stopPropagation();if(x.key==='Enter')i.blur();};i.onfocus=()=>i.select();i.onchange=()=>typed(id,i.value);}});
-    b.querySelectorAll('[data-z0]').forEach(q=>q.onclick=()=>zero(q.dataset.z0));}
-  function typed(id,t){const v=parseFloat(String(t).replace(/[０-９．－]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/[ー−]/g,'-'));if(!isFinite(v)){selWinRender();return;}
+    b.querySelectorAll('[data-z0]').forEach(q=>q.onclick=()=>q.dataset.z0==='j'?lpjSet():zero(q.dataset.z0));}
+  // 脚の節の角度（js/leg-part-ui.js の lpjRows）。−＋は5°ずつ、細かい角度は数字を打つ
+  function jntHtml(){const R=lpjRows();if(!R)return'';const row=(id,n,v,[a,b])=>`<div class="bpn" data-n="${id}"><span>${n}</span><button data-g="-1" aria-label="${n}を${a}">${a}</button><label><input inputmode="decimal" value="${F1(v,'°')}" aria-label="${n}"><i>°</i></label><button data-g="1" aria-label="${n}を${b}">${b}</button></div>`;
+    return'<p>曲げる（0°＝水平、−90°＝真下）</p>'+R.A.map(q=>row('jb'+q.k,q.n,q.b,q.bl)).join('')+'<p>水平回転（0°＝もとの向き）</p>'+R.A.map(q=>row('jy'+q.k,q.n,q.y,q.yl)).join('')+'<div class="bpz0"><button data-z0="j">節の角度を最初に戻す</button></div>';}
+  function jntPut(id,g,v){const R=lpjRows(),q=R&&R.A.find(q=>q.k===id.slice(2));if(!q)return;if(!editable()){toast(NOED);return;}lpjSet(q.k,id[1],v==null?Math.round((q[id[1]]+g*5)*10)/10:v);}
+  function typed(id,t){const v=parseFloat(String(t).replace(/[０-９．－]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/[ー−]/g,'-'));if(!isFinite(v)){selWinRender();return;}if(id[0]==='j'){jntPut(id,0,v);return;}
     if(id[0]==='p'){const d=+id[1],g=v-getP().v[d];if(Math.abs(g)>.0005)move(d,g>0?1:-1,Math.abs(g));}else if(id==='s')sizeTo(v/100);
     else{const R=getR(),r=mR(R),i=id==='r1'?0:id==='r0'?1:2;r[i]=i?v:-v;turn(M4.mul(rM(r),inv(R)));}selWinRender();}
   // 倍率を打ったとき：いくつ選んでいても、全部をその倍率にする。そこまで変えられないときは理由を出す
@@ -250,12 +259,12 @@ afterLoad(()=>{
     if(history.length>n0+1)history.length=n0+1;if(history.length>n0&&history[n0]===snapshot()){history.length=n0;draw();}selWinRender();}
   const NUM={d:null,sig:''};
   /* ---- 細かい直し（「細かく」のアイコン。作者の選択 2026-12-26「案3」） ----
-     小窓の中身（selWinHtml の並び）を、見出しの言葉で仕分ける。FCAT に当たる見出しは「細かく」の一覧へ、ほかは「形と色」の小窓へ出る＝同じ操作は1か所だけ。
+     小窓の中身（selWinHtml の並び）を、見出しの言葉で仕分ける。FCAT に当たる見出しはそれぞれの項目へ、ほかは「形と色」の項目へ出る（どれも「細かく」の中）＝同じ操作は1か所だけ。
      no に当たる見出し（車体からの距離、浮かせる・沈める、面の上で回す）は、どこにも出さない＝十字の「動かす」「回転」で同じことができるため（作者の指示 2026-12-26「浮かせる沈めるを無くします。離す近づけるをなくします」）。
      新しい部品に細かい直しの行を足すときは、見出しを FCAT のどれかに当たる言葉にする */
   const FCAT=[['leg','脚の部分',/^脚の部分/],['cor','角の形',/^①|^②|^③|(^|[^四])角を|角の丸み|自由な変形/],['seat','席の場所',/^席の場所/],['no','',/距離|^細かく動かす|^向き（面の上で/],
     ['sz','幅・高さ・長さ',/^大きさ|^付け根の高さ|別々に|高さと幅|左右の幅|パーツごとの大きさ|の大きさと席|長さ(（|$)|^高さ/],['ang','各部の回転',/向き|角度|傾き|ねじり|回転|^肩|^肘|^手首|反転|^構え/]];
-  const FIC={leg:'<path d="M3 6h6l6 5v7M12 21h8"/><circle class="s" cx="9" cy="6" r="2.4"/><circle class="s" cx="15" cy="11.5" r="2.4"/>',up:'<path d="M12 2v11M4 20h16M7 20v-4h10v4"/><circle class="s" cx="12" cy="14" r="2.6"/>',num:'<path d="M2 8h20v8H2zM6 8v4M10 8v3M14 8v4M18 8v3"/>',sz:'<path d="M5 9l7-4 7 4v7l-7 4-7-4zM5 9l7 4 7-4M12 13v7"/>',ang:'<circle class="s" cx="6" cy="18" r="2.6"/><path d="M8 16 19 5M19 14A13 13 0 0 0 10 5"/>',
+  const FIC={jnt:'<path d="M3 20 9 7l10 5"/><path d="M13 15a7 7 0 0 0 1-5"/><circle class="s" cx="9" cy="7" r="2.4"/>',leg:'<path d="M3 6h6l6 5v7M12 21h8"/><circle class="s" cx="9" cy="6" r="2.4"/><circle class="s" cx="15" cy="11.5" r="2.4"/>',up:'<path d="M12 2v11M4 20h16M7 20v-4h10v4"/><circle class="s" cx="12" cy="14" r="2.6"/>',num:'<path d="M2 8h20v8H2zM6 8v4M10 8v3M14 8v4M18 8v3"/>',sz:'<path d="M5 9l7-4 7 4v7l-7 4-7-4zM5 9l7 4 7-4M12 13v7"/>',ang:'<circle class="s" cx="6" cy="18" r="2.6"/><path d="M8 16 19 5M19 14A13 13 0 0 0 10 5"/>',
     cor:'<path d="M4 20V11a7 7 0 0 1 7-7h9M4 20h16V4"/><circle class="s" cx="6.6" cy="6.6" r="2.4"/>',seat:'<path d="M7 3v10h9v5M7 13v8M16 18v3"/>',lv:'<path d="M3 21h5v-5h5v-5h5V6h4"/>',zero:'<path d="M5 9a8 8 0 1 1-1 5M5 3v6h6"/>',look:'<path d="M4 20 13 11M11 5l8 8-3 3-8-8zM13 3l8 8"/>'};
   const FI=$('bpFw'),fic=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${FIC[k]}</svg>`;
   // 小窓の中身を見出しごとに分ける。十字・右下と同じ意味のボタンは隠す
@@ -267,22 +276,17 @@ afterLoad(()=>{
     for(const e of box.children)if(e.tagName==='DIV'&&!e.firstChild&&(!e.nextElementSibling||e.nextElementSibling.matches('.bpx,.ahd')))hid(e);else if(k==='fx'&&/^つかんで/.test(e.textContent))hid(e);return S;}
   function split(){const aw=$('adjWin'),box=$('adjSel');if(!aw||!BPAD.on)return;const k=cenKind();
     if(!k||!box){const g=TABL[palTab[editMode]]||palTab[editMode];txt(aw.querySelector('.at'),armed()==='put'&&toolName()!==g?'これから付ける：'+toolName():g+'の設定');fiDraw(null);return;}
-    if(BPAD.fi)BPAD.win=false;aw.style.display=BPAD.win?'flex':'none';{const r=rmInfo();if(r)txt(aw.querySelector('.at'),r.n);}
-    if(!BPAD.win&&!BPAD.fi){fiDraw(null);return;}const S=sects(box,k);
-    if(BPAD.fi){fiDraw(S);return;}
-    let n=0;for(const g of S)if(g.c)for(const e of[g.h,...g.E])e.classList.add('bpx');else n+=g.n;
-    if(!n&&!box.querySelector(':scope>:not(.bpx)'))box.append(mk('div',{className:'bpe',textContent:'この部品に、変えられる形と色はありません。塗るときは、棚の「塗装」を使います'}));
-    clean(box);words(box);BWORD.rows(box);}
+    aw.style.display='none';if(!BPAD.fi){fiDraw(null);return;}fiDraw(sects(box,k));}
   // 一覧に出す物（選んだ部品で使える物だけ）
-  function fiList(S){const k=cenKind(),has=new Set(S.filter(g=>g.c&&g.n).map(g=>g.c)),L=has.has('leg')?[['leg','脚の部分'],...(bipT()?[['up','足首を垂直に']]:[]),['num','数字で']]:[['num','数字で']];for(const c of['sz','ang','cor','seat'])if(has.has(c))L.push([c,FCAT.find(q=>q[0]===c)[1]]);if(k==='item'||k==='edge')L.push(['lv','階を移す']);L.push(['zero','最初に戻す'],['look','形と色']);return L;}
+  function fiList(S){const k=cenKind(),has=new Set(S.filter(g=>g.c&&g.n).map(g=>g.c)),L=has.has('leg')?[...(lpjRows()?[['jnt','節の角度']]:[]),['leg','脚の部分'],...(bipT()?[['up','足首を垂直に']]:[]),['num','数字で']]:[['num','数字で']];for(const c of['sz','ang','cor','seat'])if(has.has(c))L.push([c,FCAT.find(q=>q[0]===c)[1]]);if(k==='item'||k==='edge')L.push(['lv','階を移す']);if(S.some(g=>!g.c&&g.n))L.push(['look','形と色']);L.push(['zero','最初に戻す']);return L;}
   // 押し続けるボタンは作り直さない（指を離した知らせが届かなくなるため）。並びが同じなら前の物を使う
   function kept(h){const sig=cenKind()+BPAD.fi+h.replace(/value="[^"]*"/g,'');if(NUM.d&&NUM.sig===sig){const v=[...h.matchAll(/value="([^"]*)"/g)].map(m=>m[1]);NUM.d.querySelectorAll('input').forEach((e,n)=>{e.value=v[n];});}else{const d=mk('div',{id:'bpN'},h);NUM.d=d;NUM.sig=sig;numBind(d);}return NUM.d;}
   function lvHtml(){const l=cenKind()==='item'?its()[0].lv||0:SELD.k;return`<div class="bpn" data-n="lv"><span>階</span><button data-g="-1">下の階</button><label><b>${LVNAME(l)}</b></label><button data-g="1">上の階</button></div>`;}
   let fsig='';function fiDraw(S){const on=!!S&&BPAD.fi&&!!cenKind();if(!on){FI.style.display='none';fsig='';return;}const k=cenKind(),L=fiList(S);if(BPAD.fi!=='menu'&&!L.some(q=>q[0]===BPAD.fi))BPAD.fi='menu';
     const c=BPAD.fi,R=rmInfo(),B=FI.lastElementChild,sc=B.scrollTop,sg=c+(R?R.n:'');FI.style.display='flex';txt(FI.querySelector('b'),(R?R.n:'')+(c==='menu'?'':'：'+L.find(q=>q[0]===c)[1]));FI.querySelector('[data-f=back]').style.display=c==='menu'?'none':'';
-    const N=[];if(c==='menu'){const g=mk('div',{className:'bpg'});for(const [i,n]of L){const b=mk('button',null,fic(i)+`<span>${n}</span>`);b.dataset.fi=i;b.onclick=e=>{e.stopPropagation();if(i==='up'){lpUp();return;}if(i==='look'){fiSet('');BPAD.win=true;}else BPAD.fi=i;selWinRender();draw();};g.append(b);}N.push(g);}
-    else if(c==='num')N.push(kept(numHtml()));else if(c==='zero')N.push(kept(zeroHtml()));else if(c==='lv')N.push(kept(lvHtml()));
-    else{const w=mk('div',{className:'bpk'});for(const g of S)if(g.c===c&&g.n)w.append(g.h,...g.E);clean(w);words(w);BWORD.rows(w);if(w.firstChild)N.push(w);}
+    const N=[];if(c==='menu'){const g=mk('div',{className:'bpg'});for(const [i,n]of L){const b=mk('button',null,fic(i)+`<span>${n}</span>`);b.dataset.fi=i;b.onclick=e=>{e.stopPropagation();if(i==='up'){lpUp();return;}BPAD.fi=i;selWinRender();draw();};g.append(b);}N.push(g);}
+    else if(c==='num')N.push(kept(numHtml()));else if(c==='jnt')N.push(kept(jntHtml()));else if(c==='zero')N.push(kept(zeroHtml()));else if(c==='lv')N.push(kept(lvHtml()));
+    else{const w=mk('div',{className:'bpk'});for(const g of S)if(c==='look'?!g.c&&g.n:g.c===c&&g.n)w.append(...(g.h?[g.h]:[]),...g.E);clean(w);words(w);BWORD.rows(w);if(w.firstChild)N.push(w);}
     if(!(B.children.length===N.length&&N.every((e,n)=>e===B.children[n])))B.replaceChildren(...N);B.scrollTop=sg===fsig?sc:0;fsig=sg;fiPlace();}
   // 開く・閉じる。縦長の画面でも棚はしまわない：しまうと十字と帯が下へ動いて、一覧が下に開き、続けて押す所もずれるため（作者の指示 2026-12-26「下方向にタブが開くのを上方向にする」）
   function fiSet(v){BPAD.fi=v;if(v){BPAD.win=false;BPAD.al=false;}else FI.style.display='none';}
@@ -298,7 +302,7 @@ afterLoad(()=>{
   $('adjWin').querySelector('.ax').onclick=e=>{e.stopPropagation();if(BPAD.on&&cenKind()){BPAD.win=false;selWinRender();return;}if(!BPAD.on&&selActive()){clear();return;}ADJ.open=false;adjSave();buildPalette();};
   const loop=()=>{aim();requestAnimationFrame(loop);};requestAnimationFrame(loop);
   // 見回り：前と同じ状態なら何もしない（大きい車両で draw が重く、1秒に5回コマが落ちたため）
-  let tk='';setInterval(()=>{const D=document.body.classList,p=pending,c=[editMode,mode,tool,DRIVE.on,D.contains('titling'),D.contains('basing'),D.contains('dmed'),BPAD.on&&(BPAD.al||BPAD.fi)?Object.values($('bpM').getBoundingClientRect().toJSON()).map(Math.round):'',pal.className,UIL.on,CW,CH,curLv,palTab[editMode],history.length,redoStack.length,p&&p.kind,cenKind(),SELE&&SELE.K,SELB&&SELB.k,bsQ(),SELG&&[SELG.kind,SELG.i,SELG.j,SELG.pt],SELD&&SELD.key,[...selSet].join(),$('adjWin').style.display,$('side').className,!!CFG.tb,!!CFG.bldg].join('|');if(c===tk)return;tk=c;draw();},200);
+  let tk='';setInterval(()=>{const D=document.body.classList,p=pending,c=[editMode,mode,tool,DRIVE.on,D.contains('titling'),D.contains('basing'),D.contains('dmed'),BPAD.on&&(BPAD.al||BPAD.fi)?Object.values($('bpM').getBoundingClientRect().toJSON()).map(Math.round):'',pal.className,UIL.on,CW,CH,curLv,palTab[editMode],history.length,redoStack.length,symTabOk(),symOn(),p&&p.kind,cenKind(),SELE&&SELE.K,SELB&&SELB.k,bsQ(),SELG&&[SELG.kind,SELG.i,SELG.j,SELG.pt],SELD&&SELD.key,[...selSet].join(),$('adjWin').style.display,$('side').className,!!CFG.tb,!!CFG.bldg].join('|');if(c===tk)return;tk=c;draw();},200);
   {const _d=stopDrive;stopDrive=function(){const on=DRIVE.on,r=_d.apply(this,arguments);if(on&&BUILDMODE&&editMode==='view'&&cityAt(VEH.x,VEH.z)){setEditMode('ext');setView('iso');}draw();return r;};}
   {const _d=startDrive;startDrive=function(){const r=_d.apply(this,arguments);draw();return r;};}
   /* ---- 見た目（感覚重視：飾らない。だいだい＝いま選んでいる物だけ） ---- */
@@ -319,7 +323,7 @@ body.bp #bpS:not(#x){display:flex;flex-direction:column;gap:6px;position:fixed;l
 body.bp #bpL,body.bp #bpR{background:none;border:0;border-radius:0;z-index:4;pointer-events:none;padding-top:16px}body.bp #bpL>*,body.bp #bpR>*{pointer-events:auto}
 body.bp #bpL{display:flex;flex-direction:column;gap:8px;left:8px;bottom:8px;width:max-content}
 #bpH{display:flex;align-items:center;gap:8px;min-height:48px;background:#24211e;border:1px solid #5b5145;border-radius:6px;padding:0 0 0 12px;font-size:14px;width:max-content;max-width:min(520px,calc(100vw - 16px))}#bpH b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:220px}#bpH b:empty{display:none}#bpH span{color:#d9ccb6}#bpH span:empty{display:none}#bpA{display:flex;gap:8px;margin-left:auto}#bpL #bpA button{border-width:0 0 0 1px;border-radius:0 6px 6px 0;min-height:46px;white-space:nowrap;padding:4px 14px}
-#bpM{display:flex;gap:8px}.bps{display:flex;gap:8px}#bpM button{min-width:84px}#bpPal{display:none}
+#bpT{display:flex;gap:8px;width:max-content;max-width:calc(100vw - 16px)}#bpT #bpH{max-width:min(520px,calc(100vw - 88px))}#bpL #bpMi{flex:none;width:64px;min-height:48px;padding:2px 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}#bpL #bpMi.off{color:#94897a}#bpMi small{font-size:12px;line-height:1.1;white-space:nowrap}#bpMi svg{width:28px;height:24px;fill:none;stroke:currentColor;stroke-width:1.5;display:block;pointer-events:none}#bpMi .c{fill:currentColor}#bpMi .k{stroke-dasharray:3 2}#bpM{display:flex;gap:8px}.bps{display:flex;gap:8px}#bpM button{min-width:84px}#bpPal{display:none}
 #bpM #bpAl,#bpM #bpFi{min-width:0;width:60px;padding:2px 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;flex:none!important}#bpAl small,#bpFi small{font-size:12px;line-height:1.1}#bpAl svg,#bpFi svg{width:24px;height:24px}#bpL.off #bpAl,#bpL.off #bpFi{color:#94897a}
 #bpAw{display:none;position:fixed;z-index:5;gap:8px;transform-origin:0 0}body:not(.bp) #bpAw,body.dmed #bpAw{display:none!important}#bpAw button{width:100%;height:56px;padding:3px 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:6px;font-size:14px;line-height:1.15;background:#24211e;border:1px solid #5b5145;color:var(--tx);touch-action:manipulation}#bpAw button:active{background:#f6d9a8;color:#2a1a08}#bpAw svg{width:28px;height:28px}#bpAw.sm{gap:5px}#bpAw.sm button{height:46px;font-size:13px;gap:1px;padding:2px 0}#bpAw.sm svg{width:24px;height:24px}
 #bpAl svg,#bpFi svg,#bpAw svg,#bpFw svg{fill:none;stroke:currentColor;stroke-width:2;display:block}#bpAl .f,#bpAw .f{fill:currentColor;fill-opacity:.28;stroke:none}#bpAl .c,#bpAw .c,#bpAw .s,#bpFw .s{fill:currentColor;stroke:none}#bpAl .k,#bpAw .k{stroke-width:1.5}
@@ -362,7 +366,7 @@ body.bp #adjWin .ax{min-width:48px;min-height:44px}body.bp #adjWin .at{color:var
 /* 縦長：いちばん下に、棚か小窓のどちらか1つ。その上に「動かす・回す・大きさ・部品」の帯、さらに上に十字と形と色（作者の指示 2026-12-26）。
    棚と小窓は同じ高さにする＝入れ替わっても十字の場所が動かない */
 body.bp:not(.land){--bz:232px;--sz:320px;--lo:0px}body.bpslot:not(.land):not(.bphide){--lo:var(--sz)}
-body.bp:not(.land) #bpL{left:0;right:0;bottom:var(--lo);width:auto;padding:0;gap:8px;height:auto}body.bp:not(.land) #bpH{margin-left:8px}body.bp:not(.land) #bpM{order:3;background:#1e1b18;border-top:1px solid #5b5145;padding:8px;justify-content:space-between}body.bp:not(.land) #bpPal{display:block}body.bp:not(.land) .bps{flex:1}body.bp:not(.land) #bpM button{min-width:0;flex:1}body.bp:not(.land) #bpPal{flex:0 0 22%!important}
+body.bp:not(.land) #bpL{left:0;right:0;bottom:var(--lo);width:auto;padding:0;gap:8px;height:auto}body.bp:not(.land) #bpT{margin-left:8px}body.bp:not(.land) #bpM{order:3;background:#1e1b18;border-top:1px solid #5b5145;padding:8px;justify-content:space-between}body.bp:not(.land) #bpPal{display:block}body.bp:not(.land) .bps{flex:1}body.bp:not(.land) #bpM button{min-width:0;flex:1}body.bp:not(.land) #bpPal{flex:0 0 22%!important}
 body.bp:not(.land) #bpP{height:calc(var(--bz) - 8px);padding:0 0 0 8px;gap:10px;pointer-events:none}body.bp:not(.land) #bpP>*{pointer-events:auto}
 body.bp:not(.land) #bpR{right:8px;bottom:calc(var(--lo) + 65px);height:var(--bz);padding:0 0 8px;justify-content:flex-end;width:104px}
 body.bp:not(.land) #pal{left:0;right:0;bottom:0;width:auto;height:var(--sz);max-height:none;border-radius:0;border-width:0;padding:0 8px 8px;z-index:6;gap:8px}body.bp:not(.land) #pal.collapsed{background:none;border-color:transparent;pointer-events:none}body.bp:not(.land) #pal.collapsed>:not(#adjWin){display:none!important}body.bp:not(.land) #pal>.pgrip{display:none}
@@ -371,14 +375,14 @@ body.bp:not(.land) #palB{flex:1;min-height:0}body.bp:not(.land) #palR{min-height
 body.bp:not(.land) #adjWin{left:0;right:0;top:0;bottom:0;width:auto;max-height:none!important;border-radius:0;pointer-events:auto;transform:none!important;translate:none!important}
 body.bp:not(.land) #bpL,body.bp:not(.land) #bpR,body.bp:not(.land) #pal{translate:none!important}body.bp:not(.land) #bpL>.pgrip,body.bp:not(.land) #bpR>.pgrip,body.bp:not(.land) #adjWin .ag{display:none}
 /* 幅のせまいスマホ：左のふちは階・視点・隠すで埋まるので、4つの小窓は右のふち（形と色の上）に出す */
-@media (max-width:560px){body.bp:not(.land){--bz:212px;--sz:244px}body.bpt:not(.land) #bpE:not(#x){left:auto;right:8px;top:104px;translate:none!important}body.bpt:not(.land) #bpE>.pgrip{display:none}body.bpt #bpE button{min-height:44px}#bpQ{left:auto;right:calc(100% + 8px)}body.bpt #top{flex-wrap:wrap}body.bpt #top #vehName{order:9;margin:0 0 0 72px;min-height:44px;padding:0 10px;font-size:14px;max-width:calc(100vw - 100px)}body.bpt:not(.bp) #top #vehName{display:none!important}body.bpt:not(.bp) #top>*{flex:0 0 auto}body.bpt:not(.bp) #lvbar{top:116px!important}body.bp #bpS button{min-height:44px}body.bp:not(.land) #lvbar,body.bp:not(.land) #viewbar,body.bp:not(.land) #side{top:116px!important}body.bpt #modeSeg button{min-width:0;padding:4px 7px}body.bpt #top{gap:6px}body.bpt #bDrive,body.bpt #bTmX{padding:4px 8px!important}body.bpt #top #modeSeg{gap:6px}body.bpt #top button{font-size:14px}body.bp:not(.land) #bpM,body.bp:not(.land) .bps{gap:5px}body.bp:not(.land) #bpM button{padding:4px 1px}#bpM #bpAl,#bpM #bpFi{width:50px}body.bp:not(.land) #bpPal{flex:0 0 66px!important;font-size:14px}#bpX{transform:scale(.9);margin:0 -10px}#bpU button{width:58px}body.bp:not(.land) #bpR{width:92px}body.bp:not(.land) #lvbar,body.bp:not(.land) #viewbar,body.bp:not(.land) #side{max-height:calc(100vh - var(--bz) - var(--sz) - 189px)!important}body.bplv:not(.land) #bpH,body.bpvw:not(.land) #bpH{display:none}#bpH{max-width:calc(100vw - 88px)}}
+@media (max-width:560px){body.bp:not(.land){--bz:212px;--sz:244px}body.bpt:not(.land) #bpE:not(#x){left:auto;right:8px;top:104px;translate:none!important}body.bpt:not(.land) #bpE>.pgrip{display:none}body.bpt #bpE button{min-height:44px}#bpQ{left:auto;right:calc(100% + 8px)}body.bpt #top{flex-wrap:wrap}body.bpt #top #vehName{order:9;margin:0 0 0 72px;min-height:44px;padding:0 10px;font-size:14px;max-width:calc(100vw - 100px)}body.bpt:not(.bp) #top #vehName{display:none!important}body.bpt:not(.bp) #top>*{flex:0 0 auto}body.bpt:not(.bp) #lvbar{top:116px!important}body.bp #bpS button{min-height:44px}body.bp:not(.land) #lvbar,body.bp:not(.land) #viewbar,body.bp:not(.land) #side{top:116px!important}body.bpt #modeSeg button{min-width:0;padding:4px 7px}body.bpt #top{gap:6px}body.bpt #bDrive,body.bpt #bTmX{padding:4px 8px!important}body.bpt #top #modeSeg{gap:6px}body.bpt #top button{font-size:14px}body.bp:not(.land) #bpM,body.bp:not(.land) .bps{gap:5px}body.bp:not(.land) #bpM button{padding:4px 1px}#bpM #bpAl,#bpM #bpFi{width:50px}body.bp:not(.land) #bpPal{flex:0 0 66px!important;font-size:14px}#bpX{transform:scale(.9);margin:0 -10px}#bpU button{width:58px}body.bp:not(.land) #bpR{width:92px}body.bp:not(.land) #lvbar,body.bp:not(.land) #viewbar,body.bp:not(.land) #side{max-height:calc(100vh - var(--bz) - var(--sz) - 189px)!important}body.bplv:not(.land) #bpT,body.bpvw:not(.land) #bpT{display:none}#bpT #bpH{max-width:calc(100vw - 160px)}}
 /* 低い横長（1024×768 など）：左のふちに全部が収まるよう、少しつめる */
 @media (max-height:800px) and (min-height:560px){body.land.bp #bpS button,body.land.bpt #bpE button{min-height:40px}body.land.bp #bpS:not(#x),body.land.bpt #bpE:not(#x){gap:5px}body.land.bpt #bpE:not(#x){top:192px}body.land.bp #bpX{transform:scale(.92);margin:-8px}}
 /* スマホの横 */
 body.short #bpS #bpHide.fold{width:64px;min-width:0;padding:2px 4px;font-size:13px;line-height:1.25}
 body.short.bp #toast{top:54px!important;bottom:auto!important;left:calc((100vw - var(--pw))/2)!important;max-width:calc(100vw - var(--pw) - 180px)!important}
 body.short.bp #pal{top:56px}body.short.bpt #top{top:4px;padding:0}body.short.bpt #top button,body.short.bpt #vehName{min-height:44px}body.short.bp #bpS{top:54px!important}body.short.bp #bpS button{min-height:44px}body.short.bp #lvbar,body.short.bp #viewbar,body.short.bp #side{top:54px!important;max-height:calc(100vh - 62px)!important;width:auto;z-index:7}
-body.short.bpt #bpE:not(#x){left:auto;right:calc(var(--pw,0px) + 16px);top:52px;gap:6px}body.short.bpt #bpE button{min-height:44px}body.short #bpQ{left:auto;right:calc(100% + 8px)}body.short.bp #bpL{left:80px}body.short.bp #bpH{position:absolute;bottom:100%;left:0}body.short.bp #bpX{transform:scale(.88);margin:-12px}body.short.bp #bpU button{height:70px}body.short.bp #bpR button{min-height:48px}body.short.bp #adjWin:not(#x):not(#y){right:0!important;top:0;bottom:0;width:auto;left:0;height:100%;max-height:none!important;z-index:8}body.short.bp #adjWin.pfold:not(#x):not(#y){bottom:auto;height:auto}body.short.bp .bpn{grid-template-columns:44px 46px minmax(0,1fr) 46px;gap:5px}body.short.bp #bpN .bpn button{font-size:12px;padding:0}
+body.short.bpt #bpE:not(#x){left:auto;right:calc(var(--pw,0px) + 16px);top:52px;gap:6px}body.short.bpt #bpE button{min-height:44px}body.short #bpQ{left:auto;right:calc(100% + 8px)}body.short.bp #bpL{left:80px}body.short.bp #bpT{position:absolute;bottom:100%;left:0}body.short.bp #bpT #bpH{max-width:calc(100vw - var(--pw,0px) - 240px)}body.short.bp #bpX{transform:scale(.88);margin:-12px}body.short.bp #bpU button{height:70px}body.short.bp #bpR button{min-height:48px}body.short.bp #adjWin:not(#x):not(#y){right:0!important;top:0;bottom:0;width:auto;left:0;height:100%;max-height:none!important;z-index:8}body.short.bp #adjWin.pfold:not(#x):not(#y){bottom:auto;height:auto}body.short.bp .bpn{grid-template-columns:44px 46px minmax(0,1fr) 46px;gap:5px}body.short.bp #bpN .bpn button{font-size:12px;padding:0}
 `}));
   draw();
 });

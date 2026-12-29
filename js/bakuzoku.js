@@ -18,7 +18,7 @@ const BKZ={
     for(let i=0;i<4;i++)twAt(B,'cn_roof',W/2,1,{d:[-.2+i*2.3,.02,0]});twAt(B,'cn_tail',W/2,1,{d:[-.85,0,0]});twAt(B,'vl_jaw',W/2,1,{d:[2.0,-.1,0]},CNC.S);for(const s of[1,-1])twAt(B,'vl_rail',W/2,s,{d:[3.4,.12,1.3]});twWa(['plates','plates','scrap']);
     CFG.bk=B;BKZ.top('bg_k_mg',1.3,2.92,0,2.1,1.4,1.2,CNC.S);BKZ.top('bg_k_mg',-2.6,2.92,0,2.1,1.4,1.2,CNC.S);BKZ.top('bg_m_fl_spider',-4.2,2.85,1.1,1.8,.2,3.0);for(const s of[1,-1])BKZ.side('bg_m_pl_spider',-1.25,1.45,s,1.2,1.2,.1,null,.76);
     // 足回りは「高く長い脚」。前の8輪の配置は残さない（床の高さが変わるので、前枠は脚に替えてから付ける）
-    CFG.legs={on:true,t:'ua_tsuchi',sz:2,n:8,at:'side'};CFG.tires&&(CFG.tires.on=false);buildTrack();FY=isUnder()?effClear()+.9:Math.max(effClear()+.9,TK.top+.12);rebuildOcc();}};
+    CFG.legs={on:true,t:'ua_tsuchi',sz:2,n:8,at:'side',P:[[8,44],[5,25],[3,-25],[0,-44]].flatMap(([i,a])=>[-1,4].map(j=>({i,j,a})))};/* 幅広の盾が、歩いても隣と重ならない間隔と向き */CFG.tires&&(CFG.tires.on=false);buildTrack();FY=isUnder()?effClear()+.9:Math.max(effClear()+.9,TK.top+.12);rebuildOcc();}};
 // 死海漠族：塩の湖を走る白い鋳物の舟。車体は fc_salt・b_salt（js/clan-face.js）
 BGSMP.bkz_sea={L:4,W:2,b:'tub',rm:[1,2],col:'#cfc8b6',s:[['bgseat',2,0],['bgseat2',2,1]],e:['boxer',0,0,0],T:[[3,1.0,.36,.14,'bk_vee','bk_ring'],[0,1.12,.46,.1,'bk_vee','bk_ring']],o:{bgh:'low',bgd:'slim'},li:0,pk:['fc_salt','b_salt'],ex:'salt'};
 BGEX.salt=function(){const d=bgDim(),D=bgFormD(bgFormQ()),V=(x,y,z)=>[x*FRONT+L/2,y-FY,W/2+z].map(r3),F=(s,x,y,z,a,b,h,c)=>CFG.bk.push(Object.assign({s,o:V(x,y,z),n:[0,1,0],t:[FRONT,0,0],a,b,h,f:FRONT<0},c?{c}:{})),y=Math.max(D.top,D.U*1.95)+.05;
@@ -50,5 +50,5 @@ Object.assign(BKZ,{
   ten(){svArt({L:14,W:4,col:CNC.W,rm:[[0,0,13,3,2]],nn:1,en:[{t:'v8',i:2,j:1,r:0},{t:'v8',i:9,j:1,r:0}],it:[['bridge4',13,0,1],['gunner',9,2,1],['bed',5,0,0],['bed',7,0,0],['lamp',4,3]].filter(q=>ITEMS[q[0]])});BKZ.off();const B=[],a=(k,s,q,c)=>twAt(B,k,W/2,s||1,q,c);
     for(let i=0;i<6;i++){for(const s of[1,-1]){a(s>0&&(i===1||i===2)||s<0&&i===4?'cn_hsw':'cn_hsd',s,{d:[2.334*i,0,0]});}a('cn_kel',1,{d:[2.334*i,-.02,0]});a('cn_ddk',1,{d:[2.334*i,0,0]});}
     a('cn_prw',1,{d:[14,0,0]});a('cn_strn');a('cn_lok',1,{d:[12.3,.06,1.05]});BKZ.sc(B,.82);a('cn_sgn',1,{d:[7.4,.02,-.1]});BKZ.sc(B,1.16,.4);a('cn_cry',1,{d:[3.4,-.1,-.9]});BKZ.sc(B,1.3,-.1);a('cn_cry',1,{d:[1.5,-.2,-1.2]});BKZ.sc(B,.66);
-    CFG.bk=B;BKZ.pt('bg_m_fl_sea',.5,2.8,1.1,2.0,.22,3.6);const X=[13,10,7,4,1],A=[34,16,0,-16,-34];CFG.legs={on:true,t:'ua_shio',sz:2,at:'side',P:X.flatMap((i,k)=>[-1,4].map(j=>({i,j,a:A[k]})))};BKZ.end();}});
+    CFG.bk=B;BKZ.pt('bg_m_fl_sea',.5,2.8,1.1,2.0,.22,3.6);const X=[13,10,7,4,1],A=[42,21,0,-21,-42];CFG.legs={on:true,t:'ua_shio',sz:2,at:'side',P:X.flatMap((i,k)=>[-1,4].map(j=>({i,j,a:A[k]})))};BKZ.end();}});
 SAMPLEV.bkz_quad.f=()=>BKZ.quad();SAMPLEV.bkz_four.f=()=>BKZ.four();SAMPLEV.bkz_ten.f=()=>BKZ.ten();

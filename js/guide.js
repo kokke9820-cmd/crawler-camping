@@ -92,7 +92,7 @@ const GDE=(()=>{
  let cur='',key='',at='';
  const hide=()=>{if(at){at='';key='';R.style.display=B.style.display='none';}};
  // 吹き出しの下に隠したくない物。指す物の上・下・左・右のうち、いちばん重ならない所へ出す
- const AV=['#suMark','#smMark','#oreMark','#omPin','#baBack','#baLay','#baMen','#baBar','#baPick','#baGo','#baH','#baMs','#baCrew','#tpInfo','#tpTo','#tpCr','#cityui .panel','#pal','#cyBody','#cyFoot','#bpS','#bpE','#bpM','#bpX','#bpH','#plW','#top','#hudCards'];
+ const AV=['#suMark','#smMark','#oreMark','#omPin','#baBack','#baLay','#baMen','#baBar','#baPick','#baGo','#baH','#baMs','#baCrew','#tpInfo','#tpTo','#tpCr','#cityui .panel','#pal','#cyBody','#cyFoot','#bpS','#bpE','#bpM','#bpX','#bpH','#bpMi','#plW','#top','#hudCards'];
  function place(q,p0){B.style.maxWidth='';const pn=p0&&p0.closest('#baCrew,#pal')||(CITYUI.open&&!BU.on?$('#cyBody').parentElement:null);if(pn){const x=pn.getBoundingClientRect().x-24;if(x>=230)B.style.maxWidth=x+'px';}
   const W=innerWidth,H=innerHeight,w=B.offsetWidth,h=B.offsetHeight,L=[],A=(DRIVE.on&&!BU.on?AV.concat(Object.keys(DMENU.L).map(i=>'#'+i)):AV).map($).filter(vis).map(e=>e.getBoundingClientRect()).filter(r=>r.width*r.height<W*H*.7),ov=(x,y)=>A.reduce((a,r)=>a+Math.max(0,Math.min(x+w,r.right)-Math.max(x,r.left))*Math.max(0,Math.min(y+h,r.bottom)-Math.max(y,r.top)),0),cl=(v,a,b)=>Math.max(a,Math.min(v,b));
   if(q){const cx=q.x+q.w/2,cy=q.y+q.h/2,g=28;L.push(['u',cl(cx-w/2,10,W-w-10),q.y-h-g],['d',cl(cx-w/2,10,W-w-10),q.y+q.h+g],['l',q.x-w-g,cl(cy-h/2,10,H-h-10)],['r',q.x+q.w+g,cl(cy-h/2,10,H-h-10)]);

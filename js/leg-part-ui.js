@@ -48,10 +48,40 @@ function lpUp(){const pt=SELG.pt;delete SELG.pt;
     for(const k of['ankle','end','toe']){const Q=wd(p,k).Q,W=M4.mul(Q,lpAng(p.pm&&p.pm[k]&&p.pm[k].r||[0,0,0])),r=lpDeg(M4.mul(lpInv(Q,1),lpUpR(W))).map(lpR3);put(k,T=>{if(r.some(v=>Math.abs(v)>.01))T.r=r;else delete T.r;if(k==='toe'&&T.o)delete T.o;});}
     for(let i=0;i<3;i++){save();const e=y0-lpLow(p);if(!(Math.abs(e)>.004&&Math.abs(e)<9))break;const{Q,s}=wd(p,'toe'),d=m4dir(lpInv(Q,1),[0,e/s,0]);put('toe',T=>{T.o=(T.o||[0,0,0]).map((v,j)=>lpR3(v+d[j]));});}},'足首を垂直に戻しました');
   if(pt){SELG.pt=pt;selWinRender();}}
+/* 節の角度（作者の指示 2026-12-29「細かく、で戦車の各脚の節の角度を変えられるようにする」）：脚を選んだまま、太もも・すね・足先などの角度を1つの画面で変える。
+   ・b＝曲げる：いま描いている節の本当の角度（0＝水平、−90＝真下。つま先は0＝平ら）。y＝水平回転（0＝もとの向き。＋が前、二脚は外）。左右の組は鏡の向きに動く
+   ・足の裏は地面に着いたままなので、節が2つの脚は、太ももを変えるとすねが、すねを変えると太ももが付いて動く。足が届かない角度にはしない
+   ・値の置き場所は「脚の部分」の回転と同じ pm の r */
+let LPJB=0;/* 角度を探している間は、すき間の棒を作らない（重い） */
+const LPJ=['thigh','thigh2','shin','end','toe'];
+function lpjFrame(p){const s=p.j+.5<W/2?-1:1,a=(p.a||0)*Math.PI/180,b=bipT(),d=b?[FRONT*Math.cos(a),0,s*Math.sin(a)]:[FRONT*Math.sin(a),0,s*Math.cos(a)],f=!b&&Math.abs(d[0])<.8,to=f?[FRONT,0,0]:[0,0,s];
+  const t=Math.atan2(d[2],d[0])-(FRONT>0?0:Math.PI);let C=M4.ry(t);if(m4dir(C,d)[0]*FRONT<.99)C=M4.ry(-t);const Ci=lpInv(C,1),dr=r=>v3.dot(m4dir(M4.mul(Ci,M4.mul(lpAng(r),C)),d),r[1]?[0,1,0]:to);
+  return{C,Ci,d,f,b,sy:dr([5,0,0])<0?-1:1,sb:dr([0,5,0])<0?-1:1};}
+const lpjR=(p,k,F)=>lpDeg(M4.mul(F.C,M4.mul(lpAng(p.pm&&p.pm[k]&&p.pm[k].r||[0,0,0]),F.Ci)));
+// いま描いている節の角度（部分:度）
+function lpjNow(p,F){const o={};for(const q of GEARHIT.rec('leg',p))if(/^(s0|sm|s1|s2)$/.test(q.m.lz)&&o[q.pt]==null){const M=q.M||M4.id(),h=Math.hypot(M[0],M[2]);o[q.pt]=Math.atan2(M[1],M[0]*F.d[0]+M[2]*F.d[2]<0?-h:h)*180/Math.PI;}o.toe=lpjR(p,'toe',F)[1]*F.sb||0;return o;}
+function lpjRows(){const S=selgP();if(!S)return null;const p=S.P[S.k],F=lpjFrame(p),N=lpjNow(p,F),A=lpList().filter(k=>LPJ.includes(k)&&N[k]!=null).sort((a,b)=>LPJ.indexOf(a)-LPJ.indexOf(b));if(!A.length)return null;
+  return{A:A.map(k=>({k,n:lpName(k),b:N[k],y:lpjR(p,k,F)[0]*F.sy||0,bl:F.b&&k!=='toe'?['後ろへ','前へ']:/^(shin|end)$/.test(k)?['内へ','外へ']:['下へ','上へ'],yl:F.f?['後ろへ','前へ']:['内へ','外へ']}))};}
+// w＝'b'（曲げる）か 'y'（水平回転）。v＝新しい角度。k がなければ、この脚の節の角度を全部、最初に戻す
+function lpjSet(k,w,v){const pt=SELG.pt,n0=history.length;delete SELG.pt;let ng=0;const D=Math.PI/180,near=(a,b)=>((a-b+540)%360+360)%360-180;
+  selgSet(p=>{const put=(k,T)=>{const pm=Object.assign({},p.pm);if(Object.keys(T).length)pm[k]=T;else delete pm[k];if(Object.keys(pm).length)p.pm=pm;else delete p.pm;};
+    if(!k){for(const n of LPJ)if(p.pm&&p.pm[n]){const T=Object.assign({},p.pm[n]);delete T.r;put(n,T);}return;}
+    const F=lpjFrame(p),bend=(k,i,q)=>{const r=lpjR(p,k,F);r[i]=clamp(q,i?-85:-170,i?85:170)*(i?F.sb:F.sy);if(Math.abs(q)>(i?85:170))ng=1;const T=Object.assign({},p.pm&&p.pm[k]),o=lpDeg(M4.mul(F.Ci,M4.mul(lpAng(r),F.C))).map(lpR3);if(o.some(x=>Math.abs(x)>.005))T.r=o;else delete T.r;put(k,T);};
+    if(w==='y'){bend(k,0,v);return;}if(k==='toe'){bend(k,1,v);return;}
+    if(!legCfg().P)selgSave('leg',selgP().P);
+    const save=()=>{const g=legCfg();CFG.legs=Object.assign({on:true},g,{P:(g.P||[]).map(q=>q.i===p.i&&q.j===p.j?p:q)});},old=p.pm,N=lpjNow(p,F);
+    // 節が2つの脚は、足首の高さが変わらないように動く。すねの角度は、太ももを動かして作る（J＝すね1°に要る太ももの角度）
+    const q=k==='shin'&&!F.b&&N.thigh2==null?'thigh':k,[a,b]=legGeom().len,J=N=>q===k?1:clamp(-b*Math.cos(N.shin*D)/(a*(Math.cos(N.thigh*D)||1e-3)),-4,4),to=clamp(v,-178,178),sg=Math.sign(near(to,N[k]));
+    // 近づいた形だけを受け入れ、離れたら（足が届かないと、逆へ動く）1つ前の形へ戻って、歩みを半分にする。頼まれた角度は通り越さない
+    let best=1e9,keep=old,st=0;LPJB=1;try{for(let i=0;i<9;i++){save();const M=lpjNow(p,F),e=near(to,M[k]);if(Math.abs(e)<best&&(!sg||e*sg>-1)){best=Math.abs(e);keep=p.pm;st=clamp(e*J(M),-40,40);}else{st/=2;if(keep)p.pm=keep;else delete p.pm;}if(best<.1||Math.abs(st)<.4)break;bend(q,1,lpjR(p,q,F)[1]*F.sb+st);}}finally{LPJB=0;}
+    ng=0;if(keep)p.pm=keep;else delete p.pm;if(best>1)ng=1;save();
+    // 足先の短い節は、もとの角度のままにする（一緒に傾くと、足首が折れて見える）
+    if(q!=='end'&&N.end!=null){bend('end',1,lpjR(p,'end',F)[1]*F.sb+near(N.end,lpjNow(p,F).end));save();}},k?'':'この脚の節の角度を、最初に戻しました');
+  if(history.length>n0&&history[history.length-1]===snapshot())history.pop();if(ng)toast('足が地面に届かなくなるので、ここまでしか変えられません');if(pt&&SELG)SELG.pt=pt;selWinRender();if(k)lpFlash(k);}
 // 部分を選ぶ。'' で脚全体
 function lpPick(k){if(!SELG||SELG.kind!=='leg')return;if(k)SELG.pt=k;else delete SELG.pt;showSel();selWinRender();lpFlash();}
 // 選んだ部分を、少しの間、線で囲む
-function lpFlash(){const k=lpPt();if(!k||typeof PLIST==='undefined'||!PLIST.flashPts)return;const S=selgP();if(!S)return;const V=[];for(const n of[S.k,S.m])if(n===S.k)for(const o of GEARHIT.rec('leg',S.P[n]))if(o.pt===k){const b=GEARHIT.T(o.m).b;for(let i=0;i<8;i++)V.push(lgPt(o.M||M4.id(),[b[i&1?3:0],b[i&2?4:1],b[i&4?5:2]]));}if(V.length)PLIST.flashPts(V);}
+function lpFlash(k0){const k=k0||lpPt();if(!k||typeof PLIST==='undefined'||!PLIST.flashPts)return;const S=selgP();if(!S)return;const V=[];for(const n of[S.k,S.m])if(n===S.k)for(const o of GEARHIT.rec('leg',S.P[n]))if(o.pt===k){const b=GEARHIT.T(o.m).b;for(let i=0;i<8;i++)V.push(lgPt(o.M||M4.id(),[b[i&1?3:0],b[i&2?4:1],b[i&4?5:2]]));}if(V.length)PLIST.flashPts(V);}
 let lpTold=0;
 afterLoad(()=>{
   const flat=(x,y,h)=>{const [O,D]=bkRay(x,y);if(Math.abs(D[1])<.02)return null;const t=(h-O[1])/D[1];return t>0&&t<300?[O[0]+D[0]*t,O[2]+D[2]*t]:null;};

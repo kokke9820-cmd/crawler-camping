@@ -116,7 +116,7 @@ function lgJoint(P,r,w,lv,acc,col){P.push(lgCyl('z',0,0,0,r,-w*.55,w*.55,16,LGC.
   for(const s of[-1,1]){P.push(lgCyl('z',0,0,0,r*1.08,s>0?w*.55:-w*.67,s>0?w*.67:-w*.55,16,shadeHex(col,.85)));P.push(lgCyl('z',0,0,0,r*.5,s>0?w*.67:-w*.77,s>0?w*.77:-w*.67,10,acc?LGC.org:'#8a8a80'));
     const nb=8+lv*2;for(let i=0;i<nb;i++){const a=i/nb*Math.PI*2,x=Math.cos(a)*r*.82,y=Math.sin(a)*r*.82,q=r*.06;P.push(boxPart(x-q,y-q,s>0?w*.67:-w*.7,x+q,y+q,s>0?w*.7:-w*.67,LGC.bolt));}}}
 let LEGM=null;
-function buildLegMeshes(){const G=legGeom(),{T,f,len,w}=G,lv=G.c.sz,key=JSON.stringify([G.c,LEGSTD,ARLITE,G.under?[W,G.drop]:0]);if(LEGM&&LEGM.key===key)return LEGM;
+function buildLegMeshes(){const G=legGeom(),{T,f,len,w}=G,lv=G.c.sz,key=JSON.stringify([G.c,LEGSTD,ARLITE,G.under?[W,G.drop]:0],(k,v)=>k==='pm'?undefined:v/* 部分の動きは描くときに掛けるので、形は作り直さない */);if(LEGM&&LEGM.key===key)return LEGM;
   if(LEGM)for(const k in LEGM)if(LEGM[k]&&LEGM[k].tri)freeMesh(LEGM[k]);
   const M={key},mk=fn=>{const P=[];fn(P);return fillMesh(mkMesh(),ARLITE?lgLite(P,w[0]*.16):P,{});},NS=legNew(),NL=NS&&!T.tl&&!T.ua&&!T.bip,SA=i=>c0.S?c0.S[i]==='armor':true,c0=G.c,WF=T.foot==='wheel'&&(c0.toe||'std')==='std';
   if(G.under&&NS)M.mount=mk(P=>legUnderP(P,f,G.drop,T.col,lv));else if(G.under){// 車体の下：底に留めた台座→旋回輪→下がった首→玉の関節（Sculta の見本 legs_mount_under）
@@ -4180,7 +4180,7 @@ const SAMPLEV={
   guard:{n:'ドゥルガル二脚哨戒戦車',sm:'3×2・ドゥルガルの見回りと同じ機体',f:null}, // 組み立ては js/guard-legs.js が入れる
   guardl:{n:'ドゥルガル軽二脚遊撃戦車',sm:'3×1・護衛に付く機体。連装砲塔と大きな爪',f:null}, // これも js/guard-legs.js
   // 漠族の車両3台の下書き（作者が改造する）。組み立ては js/bakuzoku.js
-  vl_six:{n:'ヴァラの六脚戦車',sm:'8×4・張り出す装甲と鋳物の砲塔、六本の盾の脚',f:null},ck_two:{n:'チャルカムの二脚車両',sm:'5×2・船底の殻と丸い殻の二本足',f:null}, // js/town-legs.js
+  vl_six:{n:'ヴァラの六脚戦車',sm:'7×4・鋳物の砲塔と小さな誘導弾2つ、前後へ開いた六本の盾の脚',f:null},ck_two:{n:'チャルカムの二脚車両',sm:'4×2・大きな二本足と、腹の下の箱形の武器・屋根の連装機関銃',f:null}, // js/town-legs.js
   vl_quad:{n:'ヴァラの軽四脚戦車',sm:'5×2・長いくさびの機首と細長い機関砲',f:null},ht_four:{n:'ハルシャの四輪中型戦車',sm:'7×3・溶接の鉄板と青い当て板、箱形の砲塔',f:null},ck_four:{n:'チャルカムの四履帯貨物戦車',sm:'14×6・荷の甲板と2門の長い砲、4つの履帯',f:null}, // js/town-cars.js
   bkz_sea:{n:'死海漠族のバギー',sm:'5×2・塩で白い車体と細い旗',f:null},bkz_black:{n:'黒漠族の装甲車',sm:'10×4・履帯と長い大砲、くさびの衝角',f:null},bkz_spider:{n:'土蜘蛛漠族のトラック',sm:'10×4・くず鉄とトゲで囲んだ荷台',f:null},bkz_quad:{n:'土蜘蛛漠族の軽四脚',sm:'4×2・カニの甲羅と柄の先の目',f:null},bkz_four:{n:'黒漠族の四輪戦車',sm:'8×4・骸骨の砲塔と、車輪をつかむ骨の手',f:null},bkz_ten:{n:'死海漠族の十脚戦車',sm:'14×4・白い舟と塩の結晶、10本の脚',f:null},
   rv6wd:{n:'6輪オフロードRV',sm:'11×4・鉄板と守りの格子の6輪の家',f(){setSize('S',false);svReset();restore(JSON.parse(RV6WD));rebuildOcc();}},
