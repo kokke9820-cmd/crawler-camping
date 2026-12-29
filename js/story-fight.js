@@ -41,9 +41,9 @@ function sfCar(U,dt,me,MD,MS){const D=U.dmg,om=cbSpeedMul(U,D),dx=VEH.x-U.x,dz=V
 function sfStep(dt){HU.next=Math.max(HU.next,.4);if(HU.L.some(O=>!O.K.gi))HU.L=HU.L.filter(O=>O.K.gi);SF.t+=dt;const me=cbMe();if(!me)return;
   if(SF.st==='stop'||SF.st==='arm'){for(const U of SF.U)sfPose(U,dt);return;}
   if(SF.st==='fight'){CB.back=false;const MD=cbD(CFG.dmg||(CFG.dmg={z:{},c:{}})),MS=cbMeS();for(const U of SF.U)arLive(U)?sfCar(U,dt,me,MD,MS):sfGo(U,0,0,0,0,dt);
-    if(/wreck|gear|over/.test(faNeed())){SF.st='lost';cbFire(false);tsOver();return;}
+    const nd=faNeed();/* 足回りが壊れても、武器が残っていれば戦い続けられる */if(/wreck|over/.test(nd)||nd==='gear'&&!cbCtrl(me,MD).list.length){SF.st='lost';cbFire(false);tsOver();return;}
     const L=sfLive().filter(U=>cbSpeedMul(U,U.dmg)>0||arGuns(U).length);if(!L.length)return sfOver('win');
-    if((SF.pt-=dt)<0||!L.includes(CB.opp)){SF.pt=1.2;sfPick();}
+    if(!L.includes(CB.opp)){SF.pt=1.5;SF.no=0;sfPick();}else if((SF.pt-=dt)<0){SF.pt=1.5;/* 同じ相手をねらい続ける（毎回いちばん近い相手に替えると、傷が散って倒せない）。どの武器も届かない間が続いたら、次の相手へ */if(me.weaps.some(w=>!w._why&&ANIMT-(w._wt||-9)<1))SF.no=0;else if(++SF.no>1){SF.no=0;sfPick(1);SF.pt=2;}}
     if(L.every(U=>sfD(U)>SFR.far)){if((SF.ft+=dt)>SFR.hold)return sfOver('flee');}else SF.ft=0;return;}
   if(SF.st==='leave'){for(const U of SF.U)sfGo(U,U.x-VEH.x,U.z-VEH.z,60,cbSpeedMul(U,U.dmg),dt);if(SF.t>9||SF.U.every(U=>sfD(U)>300))sfEnd();return;}
   if(SF.st==='won'){for(const U of SF.U)sfGo(U,0,0,0,0,dt);if(SF.got||SF.U.every(U=>sfD(U)>260))sfEnd();SF.got=0;}}
