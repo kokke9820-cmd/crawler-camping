@@ -4988,6 +4988,7 @@ function cbAnalyze(){
   for(let k=0;k<MAXLV;k++)for(let j=0;j<W;j++)for(let i=0;i<L;i++)if(AFD[k]&&AFD[k][j*L+i]&&surf(k,i,j)){const f=[0.6,1,1.8][AFR[k][j*L+i]]||1;add('T',0.6*f,1,0);}
   const BKARM=new Set(['bolt','bolted','era','slat','patch','hex','tile','tire','cage','mech','scrap','spike']);
   if(Array.isArray(CFG.bk))for(const b of CFG.bk){if(!b||!BKARM.has(b.k)||!b.n)continue;const n=b.n,a=Math.abs((b.a||1)*(b.b||1));let z;
+    if(n[1]<-.7&&Math.abs(n[2])<.2){for(const g of['GL','GR'])add(g,a*.1,a/2,.3);continue;}/* 真下の装甲は、左右の足回りに半分ずつ（前は全部が左に数えられていた） */
     if(Math.abs(n[1])>0.7)z=n[1]>0?'T':'G'+cbSide(n[2],fr);else z=Math.abs(n[0])>=Math.abs(n[2])?(Math.sign(n[0])*fr>0?'F':'B'):cbSide(n[2],fr);add(z,a*0.2,a,0.3);}
   if(CFG.glacis)add('F',0.8,2*hw*0.8,1);if(CFG.nose&&/wedge|slope|prow|plow|glacis/.test(CFG.nose))Z.F.slope+=Z.F.mass*0.3+0.2;
   {let n=0,c=0;for(const R of (TK.rows||[]))if(R.T){n++;if(R.T.cv)c++;}const T=(CFG.tracks||[]);T.forEach(t=>{n++;if(t.cv)c++;});
