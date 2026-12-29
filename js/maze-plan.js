@@ -77,8 +77,12 @@ function mzPlan(H,R){MZ.H=H;MZ.HO=null;MZNT.NET=MZNT.NM=MZNT.NE=null;const net=m
   const SS=[...M.S].sort((a,b)=>b.w-a.w);for(const pass of[0,1])for(const s of SS)for(const sd of[-1,1])row(s,sd,pass);
   // 庭：家も道もない所の木と暮らしの物
   H.YD=[];for(let t=0;t<3600&&H.YD.length<230;t++){const a=rr(0,6.2832),r=Math.sqrt(R())*385,b=[Math.cos(a)*r,Math.sin(a)*r,0,2.4,2.4];if(r>mzRE(a)-30||road(b,.5)||wall(b,.6)||sp(b,1)||near(HG,b[0],b[1],1).some(q=>ftHit(q,b,1))||H.YD.some(q=>Math.hypot(q[0]-b[0],q[1]-b[1])<6))continue;H.YD.push([b[0],b[1],R(),R()]);}
-  // 畑：まわりの区画の空いた所（12.4m四方のます。家・道・塀から離す）
-  H.FD=[];for(let i=-32;i<=32;i++)for(let j=-32;j<=32;j++){const p=i*12.6+3,q=j*12.6+2,b=[p,q,0,13,13],n=fbm(p/60,q/60,611,2);if(mzIn(p,q,MZRG)||q>215||n<-.12||Math.hypot(p,q)>395||road(b,.6)||wall(b,.4)||near(HG,p,q,1).some(o=>ftHit(o,b,1.2)))continue;H.FD.push([p,q,n<.03?0:n<.16?1:2,R()]);}H.YD=H.YD.filter(y=>!H.FD.some(f=>Math.abs(f[0]-y[0])<8&&Math.abs(f[1]-y[1])<8));
+  // 畑：道に面した家の後ろの空いた所を、褐色の作物でうめる（作者の指示 2026-12-29）。[p,q,向き,奥行き,幅,種]。
+  // まず家の背中から壁のほうへ、家と同じ向きに1枚ずつ。残ったすき間は、となりの畑と同じ向きの小さな畑でうめる。家・道・塀・塔・畑どうしは重ねない
+  // 数が多いので、開くときには作らず、街を作る段で少しずつ決める（mzYard が呼ぶ）
+  H.FD=null;H.fdG=function*(){if(H.FD)return;H.FD=[];const FG=new Map();MZ.FG=FG;const put1=b=>{b.push(R());H.FD.push(b);put(FG,ky(b[0],b[1]),b);},okF=b=>!near(FG,b[0],b[1],1).some(o=>ftHit(o,b,.7))&&!near(HG,b[0],b[1],1).some(o=>ftHit(o,b,.9))&&!road(b,.4)&&!wall(b,-.6)&&!sp(b,.8);
+    let cn=0;for(const h of B.slice()){if(cn++%25===0)yield;const c=-Math.cos(h[2]),s=-Math.sin(h[2]);let d=h[3]/2+1;for(let k=0;k<14;k++){let hit=0;for(const[l,w]of[[7.2,h[4]],[7.2,h[4]*.7],[4.6,h[4]*.8],[3.4,h[4]*.6]]){const b=[h[0]+c*(d+l/2),h[1]+s*(d+l/2),h[2],l,w];if(okF(b)){put1(b);d+=l+.8;hit=1;break;}}if(!hit)break;}}
+    for(const st of[6.4,3.6])for(let p=-396;p<=396;p+=st*.62){yield;for(let q=-396;q<=330;q+=st*.62){const r=Math.hypot(p,q);if(r>mzRE(Math.atan2(q,p))-19-st/2)continue;let o=null,m=1e9;for(const f of near(FG,p,q,1)){const d=Math.hypot(f[0]-p,f[1]-q);if(d<m){m=d;o=f;}}if(m<st*.62+1||st<5&&m>7)continue;const b=[p,q,o?o[2]:Math.atan2(q,p),st,st];if(near(HG,p,q,0).some(h=>ftCir(h,p,q,st*.5))||!okF(b))continue;put1(b);}}H.YD=H.YD.filter(y=>!near(FG,y[0],y[1],1).some(f=>ftCir(f,y[0],y[1],1.4)));};
   // 確かめ：家どうし・家と道・家と塀の重なりの数（どれも 0 のまま）
   H.CHK={house:B.length,hit:0,road:0,wall:0};B.forEach((b,i)=>{for(const q of near(HG,b[0],b[1],1))if(q!==b&&ftHit(b,q,0))H.CHK.hit++;if(road(b,0))H.CHK.road++;if(wall(b,0))H.CHK.wall++;});
   // 当たり
