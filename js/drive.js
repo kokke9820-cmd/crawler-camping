@@ -141,7 +141,7 @@ const mvPivot=()=>(MVG[mvKind()]||MVG.track).pv>0;
 // 四輪が、前にも後ろにも進めない所にはまったときだけ、切り返しの代わりにゆっくり向きを変えられるようにする（動けなくなるのを防ぐ）
 function mvJam(dir){const [fx,fz]=fwdW(),d=-dir*.4;if(!mvPivot()&&mobBlock(VEH.x+fx*d,VEH.z+fz*d,-dir))VEH.jam=performance.now();}
 // 凹凸の高さ(m)：前後2.5mの地面をつないだ線から、地面がどれだけ出っぱる・へこむか。車体の下の6か所（f が 1・−1 のときは、その端の2か所だけ）のいちばん大きい所
-function mvRough(x,z,f){const c=Math.cos(VEH.h),s=Math.sin(VEH.h),B=2.5;let m=0;for(const a of f?[f*.45]:[-.45,0,.45])for(const q of[-.4,.4]){const u=a*L,v=q*W,X=x+c*u-s*v,Z=z+s*u+c*v;
+function mvRough(x,z,f){const c=Math.cos(VEH.h),s=Math.sin(VEH.h),B=2.5;let m=0;for(const a of f?[f*FRONT*.45]:[-.45,0,.45])for(const q of[-.4,.4]){const u=a*L,v=q*W,X=x+c*u-s*v,Z=z+s*u+c*v;
   m=Math.max(m,Math.abs(groundH(X,Z)-(groundH(X+c*B,Z+s*B)+groundH(X-c*B,Z-s*B))/2));}return m;}
 /* 勢いと、壁沿いに流れる動き（作者の指示 2026-12-25「崖や段差に突っ込んで動けなくなることが頻発」「操縦を爽快で楽しく、テクニカルな楽しみも」）
    ・勢い：速いほど、いつもの限界より少し高い段差・急な坂・大きな凹凸を越えられる。その分、登った高さだけ速さを失う（高い崖は登りきれない）
@@ -155,7 +155,7 @@ const mvFree=(x,z,h,dir)=>{const h0=VEH.h;VEH.h=h;try{return !mobBlock(x,z,dir);
 const mvLevel=(x,z,h)=>{const w=Math.max(W/2,mobHalf()),s=Math.sin(h)*w,c=Math.cos(h)*w;return Math.abs(Math.atan((groundH(x-s,z+c)-groundH(x+s,z-c))/(2*w)))*180/Math.PI<mobLimits().tip*.72-Math.abs(STATS.roll||0)*57.3;};
 // 進めないときに呼ぶ。流せたら true（場所・向き・速さを変える）
 function mvSlide(dt,nh,s,dir,k,n){const V=Math.abs(VEH.v)/MVW,now=performance.now(),old=now-(VEH.slT||0)<700?VEH.slS:0;
-  const sd=old||Math.sign(s)||(VEH.slS||1),R=Math.PI/180,go=(a,q)=>{const h=nh+a*q*R,ca=Math.cos(a*R),d=Math.max(Math.abs(VEH.v)*ca,8*MVW)*dt;let x=VEH.x+Math.cos(h)*dir*d,z=VEH.z+Math.sin(h)*dir*d;
+  const sd=old||Math.sign(s)||(VEH.slS||1),R=Math.PI/180,go=(a,q)=>{const h=nh+a*q*R,ca=Math.cos(a*R),d=Math.max(Math.abs(VEH.v)*ca,8*MVW)*dt;let x=VEH.x+Math.cos(h)*dir*FRONT*d,z=VEH.z+Math.sin(h)*dir*FRONT*d;
     if(!mvFree(x,z,h,dir)||!mvLevel(x,z,h))return false;
     const t=clamp(.6+V/18,.6,2.6)*dt,hs=[nh+q*Math.min(a*R,t),VEH.h,VEH.h-q*t],ok=(X,Z)=>hs.find(b=>!hitRock(X,Z,b)&&mvLevel(X,Z,b)&&(k!=='step'||mvFree(X,Z,b,dir)));let h2=ok(x,z);
     if(h2==null&&k!=='step')return false;if(h2==null){/* 段差で鼻先がまだつかえている：先に向きだけ変え、空いてから進む（段差に乗り上げないように） */x=VEH.x;z=VEH.z;h2=hs[0];if(hitRock(x,z,h2)||!mvLevel(x,z,h2))return false;}
@@ -165,20 +165,21 @@ function mvSlide(dt,nh,s,dir,k,n){const V=Math.abs(VEH.v)/MVW,now=performance.no
   // 行き止まり：進む向きを押したままでも、少し下がりながら鼻先を振る（自動の切り返し）
   if(mvBack(dir)){faHit(V,dir,0,k,n);VEH.rbN=now-(VEH.rbT||0)<4000?Math.min(4,(VEH.rbN||0)+1):0;VEH.rbT=now;/* 続けて行き止まりなら、くり返すほど大きく切り返す */VEH.rb=.7+.35*VEH.rbN;VEH.rbD=dir;VEH.rbS=Math.sign(s)||(VEH.rbN?VEH.rbS:old||mvSide1(dir));VEH.rf=0;VEH.v=-dir*Math.min(V*.15,4)*MVW;return true;}
   return false;}
-const mvBack=dir=>{const x=VEH.x-Math.cos(VEH.h)*dir*.5,z=VEH.z-Math.sin(VEH.h)*dir*.5;return !hitRock(x,z,VEH.h)&&!mobBlock(x,z,-dir);};
+const mvBack=dir=>{const [fx,fz]=fwdW(),x=VEH.x-fx*dir*.5,z=VEH.z-fz*dir*.5;return !hitRock(x,z,VEH.h)&&!mobBlock(x,z,-dir);};
 // 鼻先を振る側：左右のななめ前の、低い方
-const mvSide1=dir=>{const f=q=>groundH(VEH.x+Math.cos(VEH.h+q*.9)*dir*(L/2+6),VEH.z+Math.sin(VEH.h+q*.9)*dir*(L/2+6));return f(1)<f(-1)?1:-1;};
+const mvSide1=dir=>{const D=dir*FRONT*(L/2+6),f=q=>groundH(VEH.x+Math.cos(VEH.h+q*.9)*D,VEH.z+Math.sin(VEH.h+q*.9)*D);return f(1)<f(-1)?1:-1;};
 // 切り返しの間の操作（t＝前後、s＝左右）を返す。指を離すか反対へ押すと、すぐ終わる
 function mvBackInput(dt,t,s){if(!(VEH.rb>0)){/* 下がったあと、ハンドルを切っていなければ、振った側へ少しの間だけ曲がりながら進む */if(VEH.rf>0){VEH.rf-=dt;if(t*VEH.rbD>0&&!s&&mvLevel(VEH.x,VEH.z,VEH.h+VEH.rbS*.35))return[t,VEH.rbS*VEH.rbD];if(!t||s)VEH.rf=0;}return[t,s];}if(!t||t*VEH.rbD<0){VEH.rb=0;return[t,s];}
   const steep=Math.abs(VEH.pitch)*180/Math.PI>mobLimits().slope*.75;VEH.rb-=steep?dt*.4:dt;VEH.rf=.5+.2*VEH.rbN;VEH.rbT=performance.now();if(!mvBack(VEH.rbD)){VEH.rb=0;return[t,s];}
-  const q=Math.sign(s)||VEH.rbS,x=VEH.x-Math.cos(VEH.h)*VEH.rbD*2,z=VEH.z-Math.sin(VEH.h)*VEH.rbD*2,g=[q,0,-q].find(a=>mvLevel(x,z,VEH.h+a*.35))||0;
+  const q=Math.sign(s)||VEH.rbS,x=VEH.x-Math.cos(VEH.h)*VEH.rbD*FRONT*2,z=VEH.z-Math.sin(VEH.h)*VEH.rbD*FRONT*2,g=[q,0,-q].find(a=>mvLevel(x,z,VEH.h+a*.35))||0;
   MOBT.grace=Math.max(MOBT.grace||0,performance.now()+400);/* 自分で操作していない間は倒れない */return[-VEH.rbD*.6,-g*(steep?.3:1)];}
 // 鼻先が崖や段の縁から出ていく所（先が落ちている）。縁に引っかけず、前へ出す
-const mvEdge=(x,z,dir)=>{const c=Math.cos(VEH.h)*dir,s=Math.sin(VEH.h)*dir,u=L*.45,g=a=>groundH(x+c*a,z+s*a),m=g(u),p=g(u+2.5);return p<m&&p+g(u-2.5)<2*m;};
+const mvEdge=(x,z,dir)=>{const c=Math.cos(VEH.h)*dir*FRONT,s=Math.sin(VEH.h)*dir*FRONT,u=L*.45,g=a=>groundH(x+c*a,z+s*a),m=g(u),p=g(u+2.5);return p<m&&p+g(u-2.5)<2*m;};
 // 勢いでいつもの限界を超えている間は、登った高さの分だけ速さを失う
 function mvClimb(h0,h1){const o=VEH._ov;if(!o||!VEH.v)return;const v=Math.abs(VEH.v)/MVW;let q=v*v;if(o==='slope')q-=MVSL.up*Math.max(0,h1-h0);else if(v>22)q*=.985;VEH.v=Math.sign(VEH.v)*Math.sqrt(Math.max(0,q))*MVW;}
 // 進む先を調べる：段差が高すぎる・坂が急すぎる・凹凸が大きすぎる・重すぎるとスタック。下りと、凹凸が小さくなる向きへは動ける
-mobBlock=function(nx,nz,dir){if(!dir)return null;const ex=Math.cos(VEH.h)*dir,ez=Math.sin(VEH.h)*dir,hl=L/2+.3,dd=.6;const M=mvState(),s=mvSurf(surfAt(nx,nz)),u=MVU||0;VEH._ov=null;
+/* dir は運転席から見た向き（1＝前・-1＝後ろ）。操縦室が後ろ向きの車両（FRONT=-1）では、車体の向き VEH.h と前が逆になる */
+mobBlock=function(nx,nz,dir){if(!dir)return null;const ex=Math.cos(VEH.h)*dir*FRONT,ez=Math.sin(VEH.h)*dir*FRONT,hl=L/2+.3,dd=.6;const M=mvState(),s=mvSurf(surfAt(nx,nz)),u=MVU||0;VEH._ov=null;
   const a=groundH(nx+ex*hl,nz+ez*hl),b=groundH(nx+ex*(hl-dd),nz+ez*(hl-dd)),back=groundH(nx-ex*(L/2),nz-ez*(L/2));
   let grade=Math.atan((a-back)/(L+.3))*180/Math.PI;let up=a-b;/* 速いと1コマで段差を飛び越して見落とすので、進んだ分もさかのぼって見る */for(let q=1,n=Math.min(5,Math.floor(Math.hypot(nx-VEH.x,nz-VEH.z)/dd)),p=b;q<=n;q++){const g=groundH(nx+ex*(hl-dd*(q+1)),nz+ez*(hl-dd*(q+1)));up=Math.max(up,p-g);p=g;}
   const step=up-dd*Math.tan(Math.max(0,grade)*Math.PI/180);

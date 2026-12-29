@@ -39,7 +39,7 @@ function bjLook(){const v=Math.abs(VEH.v),kmh=v/MVW;if(BJ.cd>0||kmh<BJK.min||VEH
   const g=t=>groundH(VEH.x+fx*v*t,VEH.z+fz*v*t),g0=g(0),vy=clamp((g0-g(-.1))/.1,-30,12),y=t=>g0+vy*t-BJK.g*t*t/2;if(g(.3)<y(.3)-1.2&&g(.5)<y(.5)-1.2&&bjPlan(v,vy,g0))bjGo(vy,1);}
 const mobBlock0=mobBlock;
 mobBlock=function(nx,nz,dir){const b=mobBlock0(nx,nz,dir);if(!BJ.drv)return b;
-  if(BJ.air){const [fx,fz]=[Math.cos(VEH.h)*dir,Math.sin(VEH.h)*dir],a=groundH(nx+fx*L/2,nz+fz*L/2);return a>BJ.y+mvState().step?{k:'step',step:a-BJ.y}:null;}
+  if(BJ.air){const [fx,fz]=[Math.cos(VEH.h)*dir*FRONT,Math.sin(VEH.h)*dir*FRONT],a=groundH(nx+fx*L/2,nz+fz*L/2);return a>BJ.y+mvState().step?{k:'step',step:a-BJ.y}:null;}
   if(!b||b.k==='over'||dir<0||Math.abs(VEH.v)/MVW<BJK.min)return b;
   if(BJ.cd<=0){const v0=bjV0();if(bjPlan(VEH.v,v0,VEH.y)){bjGo(v0);return null;}}
   const up=1+.6*BJ.mo; // 勢いで駆け上がる

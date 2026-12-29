@@ -4646,7 +4646,7 @@ function mobRough(){const ex=Math.cos(VEH.h),ez=Math.sin(VEH.h),hl=L/2,hw=W/2;le
   const f=groundH(VEH.x+ex*hl,VEH.z+ez*hl),b=groundH(VEH.x-ex*hl,VEH.z-ez*hl);
   for(const [a,c] of[[0.5,0],[-0.5,0],[0,0.5],[0,-0.5],[0.25,0],[-0.25,0]]){const x=a*L,z=c*W,h=groundH(VEH.x+ex*x-ez*z,VEH.z+ez*x+ex*z),pl=g0+(f-b)*x/L;mx=Math.max(mx,Math.abs(h-pl));}return mx;}
 // 進む先を調べる：段差が高すぎる・坂が急すぎるとスタック
-function mobBlock(nx,nz,dir){if(!dir)return null;const ex=Math.cos(VEH.h)*dir,ez=Math.sin(VEH.h)*dir,hl=L/2+0.3,d=0.6;
+function mobBlock(nx,nz,dir){if(!dir)return null;const ex=Math.cos(VEH.h)*dir*FRONT,ez=Math.sin(VEH.h)*dir*FRONT,hl=L/2+0.3,d=0.6;
   const a=groundH(nx+ex*hl,nz+ez*hl),b=groundH(nx+ex*(hl-d),nz+ez*(hl-d)),back=groundH(nx-ex*(L/2),nz-ez*(L/2));
   const grade=Math.atan((a-back)/(L+0.3))*180/Math.PI,step=(a-b)-d*Math.tan(Math.max(0,grade)*Math.PI/180),lim=mobLimits();
   if(TC.loc&&TC.kind==='run'&&tcIn(nx,nz)&&tcZone(nx-TC.loc.x0,nz-TC.loc.z0)==='mud'&&mobKind()==='tire'&&grade>lim.slope*0.6)return{k:'mud',grade};
@@ -4654,7 +4654,7 @@ function mobBlock(nx,nz,dir){if(!dir)return null;const ex=Math.cos(VEH.h)*dir,ez
 // 自分の車両に傷みを足す（場所 z、量 a）
 function mobHurt(z,a){if(a<=0)return;try{const me=cbMe(),D=cbD(CFG.dmg||(CFG.dmg={z:{},c:{}})),Q=me&&me.zones[z];if(!Q)return;cbHurt(me,D,z,a);CB.ver=(CB.ver||0)+1;changed(false);}catch(e){}}
 function mobStuck(b,spd,dir){const now=performance.now();VEH.stuck={k:b.k,t:now};
-  if(b.k==='step'&&spd>2.5){const a=(spd-2.5)*5;mobHurt(dir>0===(FRONT>0)?'F':'B',a);mobHurt('GL',a*0.6);mobHurt('GR',a*0.6);if(now-(MOBT.hit||0)>1500){MOBT.hit=now;toast(`段差にぶつかりました（前と足回りが傷みました）`);}}
+  if(b.k==='step'&&spd>2.5){const a=(spd-2.5)*5;mobHurt(dir>0?'F':'B',a);mobHurt('GL',a*0.6);mobHurt('GR',a*0.6);if(now-(MOBT.hit||0)>1500){MOBT.hit=now;toast(`段差にぶつかりました（前と足回りが傷みました）`);}}
   if(now-(MOBT.msg||0)>3000){MOBT.msg=now;toast(b.k==='step'?`段差が高すぎて越えられません（${MOB[mobKind()].n}で越えられるのは約${mobStepCap().toFixed(1)}mまで）`:b.k==='mud'?'タイヤが泥にはまって登れません':`坂が急すぎて登れません（約${Math.round(b.grade)}°。${MOB[mobKind()].n}で登れるのは約${Math.round(mobLimits().slope)}°まで）`);}}
 const MOBT={};
 // 転倒：傾きが限界を超えると横倒しになり、動けない。「起こす」で起こす（傷みが増える）

@@ -18,7 +18,7 @@ const rcMass=w=>Math.max(.6,(STATS.weight||1)-rcWt(w));
 const rcGrip=()=>legMode()?.7:1; // 脚は踏んばる
 // 押されて下がる動き（s＝速さ。約0.35秒で止まる）。走る速さ VEH.v に足すと、ブレーキがすぐ打ち消すので別に動かす
 function rcSlide(R,dt,o){if(!R||Math.abs(R.s)<.02)return;const d=R.s*dt,c=Math.cos(o.h),z=Math.sin(o.h),nx=o.x+c*d,nz=o.z+z*d;R.s*=Math.exp(-dt/.35);
-  if(o===VEH&&(VEH.tip||hitRock(nx,nz,VEH.h)||mobBlock(nx,nz,Math.sign(d)))){R.s=0;return;}o.x=nx;o.z=nz;}
+  if(o===VEH&&(VEH.tip||hitRock(nx,nz,VEH.h)||mobBlock(nx,nz,Math.sign(d)*FRONT))){R.s=0;return;}o.x=nx;o.z=nz;}
 function rcStep(R,dt){if(!R)return;for(let t=dt;t>1e-6;t-=.01){const s=Math.min(t,.01);for(const [a,v] of[['p','vp'],['r','vr']]){R[v]+=(-RCO*RCO*R[a]-2*RCZ*RCO*R[v])*s;R[a]+=R[v]*s;}}}
 const rcShow=R=>[clamp(R.p,-.21,.21),clamp(R.r,-.21,.21)];
 rcTilt=()=>DRIVE.on&&!CBREC&&!VEH.tip?rcShow(RC):[0,0];
