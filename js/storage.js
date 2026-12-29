@@ -28,7 +28,7 @@ const STO={
  // 壁や屋根の面に付ける小物（ATTS）。大きさ（小・中・大）のある物（sp_）は stoVol が大きさごとに決める
  a:{box:[.04],jerry:[0,0,0,.02],tools:[.02],...Object.fromEntries(['lk_three','lk_wide','lk_drop','gb_small','gb_big','bp_slab','uz_keg','ib_cube','ib_rear','ib_under','ia_bulge'].map(k=>['sp_'+k,stoVol(k,'l')]))},
  // 大型ブロック・バス・バギーの部品（BKT）：[種類, 部品の中で入れ物が占める割合（省くと全部）]。大きさは BKT の def
- b:{hs_nich:['o'],hs_load:['c'],ck_load:['c'],v_skir_c:['o'],v_skib_c:['c'],v_skib_g:['c'],v_skib_x:['c'],v_skir_x:['w'],v_load_c:['c'],v_load_x:['w',.1],bg_tank:['f'],bg_r_rack:['c'],bg_t_shelf:['o',3.3],bg_c_can:['g'],bg_c_box:['c'],bg_c_bag:['c'],
+ b:{hs_nich:['o',.1],hs_skir:['c',.06],hs_load:['c'],vl_tow:['c',.3],ck_load:['c'],v_skir_c:['o'],v_skib_c:['c'],v_skib_g:['c'],v_skib_x:['c'],v_skir_x:['w'],v_load_c:['c'],v_load_x:['w',.1],bg_tank:['f'],bg_r_rack:['c'],bg_t_shelf:['o',3.3],bg_c_can:['g'],bg_c_box:['c'],bg_c_bag:['c'],
   bg_x_cyl:['f'],bg_x_door:['c'],bg_x_rib:['c'],bg_x_box:['c'],bg_t_pods:['c',.5],bg_t_tub:['c'],bg_t_rail:['c'],bg_t_boat:['c'],bg_b_tall:['c',.07],bg_b_box:['c',.07],bg_b_line:['c',.07],bg_b_step:['c',.07],bg_b_pick:['c',.07],bg_fc_tank:['f',.35]},
  // 屋根の収納箱・荷物・荷台（CFG.horo）：囲んだ広さ × 高さ × 0.3t × この割合（寝袋は軽いので半分）。むき出しの荷台も、屋根の上は高く積めないので0.3t
  h:{sb_lamp:1,sb_sleek:1,sb_twin:1,lg_long:1,lg_tall:1,lg_roll:.5,lg_mix:1,rk_cage:1,rk_two:1,rk_truss:1,rl_bed:1},

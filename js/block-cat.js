@@ -15,7 +15,7 @@ const BKH={
   'バンパー':['バンパー',BKX('hs_bump','v_bump','v_bump_*','bg_bar','bg_hoop','bg_bull','bg_b_roll','bg_b_claw','bg_b_cage','bg_winch','bg_skid')],
   '後部の形':['後部',BKX('hs_gate','vl_stair','ck_stern','v_glassb','v_gate','v_back_*','bg_t_cowl','bg_h_back','v_bumpr','v_tail_*','bg_t_tow')],
   '羽根と背の荷台':['後部',BKX('bg_t_wlo','bg_t_whi','bg_t_tub','bg_t_rail','bg_t_boat','bg_t_pods','bg_t_tower','bg_b_tail')],
-  '吸気・排気・冷やす物':['配管・排気',BKX('hs_pipe','vl_stack','vl_pipe','gd_eng','bg_pipe','bg_x_muf','bg_t_twin','bg_t_int','bg_t_snk','bg_pod','bg_t_rad')],
+  '吸気・排気・冷やす物':['配管・排気',BKX('hs_pipe','hs_fin','vl_stack','vl_pipe','gd_eng','bg_pipe','bg_x_muf','bg_t_twin','bg_t_int','bg_t_snk','bg_pod','bg_t_rad')],
   '電池':['エンジン',['bg_batt']],
   '胴まるごと':['胴体',BKX('gd_hull','gd_front','gd_hip','bg_b_hull','bg_b_farm','bg_b_beet','bg_b_tall','bg_b_box','bg_b_line','bg_b_bar','bg_b_step','bg_b_pick')],
   '横の板':['車体の板',BKX('hs_side','vl_slope','ck_side','ck_net','hs_nich','hs_rim','gd_side','v_side_*','bg_p_pl','bg_p_lou','bg_p_num','bg_p_bead','bg_p_door','bg_p_pat','bg_p_cl','bg_p_net','bg_h_side')],
@@ -27,7 +27,7 @@ const BKH={
   '壁や面に付ける灯り':['灯り',BKX('v_head','v_tail','v_sig','bg_lamp','bg_lpost','bg_lrow','bg_t_lamp','bg_k_twin','bg_k_orb','bg_x_nine')],
   '旗':['付属品',['bg_c_flag',...['sea','black','spider'].flatMap(k=>['bg_m_fl_'+k,'bg_m_pl_'+k])]],
   '鏡':['鏡・アンテナ・見張り',BKX('v_mir','v_mirr_*','bg_c_mir','bg_k_flap')],
-  'アンテナ':['鏡・アンテナ・見張り',BKX('hs_fin','ck_spire','ck_light','gd_ant','bg_c_ant','bg_k_dish')],
+  'アンテナ':['鏡・アンテナ・見張り',BKX('ck_spire','ck_light','gd_ant','bg_c_ant','bg_k_dish')],
   'カメラと見張り':['鏡・アンテナ・見張り',BKX('gd_eye','bg_k_scp','bg_k_bot')],
   '車体の横や面に付ける武器':['武装',BKX('vl_gun','ck_gun','bg_k_mg','gd_gunr','gd_gunl','gd_mis','gd_smoke')], // 警備の二脚車両（js/guard-parts.js）
   '車体にくくる荷物':['くくる荷物',BKX('gd_can','gd_roll','bg_tank','bg_t_spare','bg_t_shelf','bg_c_can','bg_c_box','bg_c_roll','bg_c_bag','bg_c_rope','bg_c_shov','bg_c_lad','bg_x_cyl','bg_x_box','bg_x_door','bg_x_rib')]};
