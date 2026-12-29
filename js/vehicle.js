@@ -5083,7 +5083,7 @@ function cbDodgeInput(){const O=CB.opp;if(!CB.on||!CB.dodge||!O||!DRIVE.on)retur
 function cbStep(dt){const O=CB.opp;if(!O||!DRIVE.on)return;const me=cbMe();if(!me)return;const MD=cbD(CFG.dmg||(CFG.dmg={z:{},c:{}}));
   // 相手の動き：武装の射程の半分ほどの距離を保ち、まわりを回る
   const OD=O.dmg,om=cbSpeedMul(O,OD),dx=VEH.x-O.x,dz=VEH.z-O.z,dist=Math.hypot(dx,dz)||1;
-  if(O.cr)crStep(O,dt,me,MD,om);else if(!O.an){/* an＝狩りの獲物。動きは js/hunt.js */
+  if(O.cr)crStep(O,dt,me,MD,om);else if(!O.an&&!O.sf){/* an＝狩りの獲物。動きは js/hunt.js。sf＝物語の戦いの相手。動きは js/story-fight.js */
   if(om>0&&O.spd>0){const des=Math.max(clamp(0.5*(O.maxR||200),30,65),waKeep(O,me));let mx,mz;const ux=dx/dist,uz=dz/dist;
     if(dist>des+8){mx=ux;mz=uz;}else if(dist<des-8){mx=-ux;mz=-uz;}else{mx=-uz*O.orbit;mz=ux*O.orbit;}
     const L0=TC.loc;if(L0){const cx=L0.x0+TC.LEN/2,cz=L0.z0+TC.WID/2,e=Math.max(Math.abs(O.x-cx),Math.abs(O.z-cz))/(TC.LEN/2);if(e>0.7){mx+=(cx-O.x)/TC.LEN*4*(e-0.7)*3;mz+=(cz-O.z)/TC.LEN*4*(e-0.7)*3;}}
