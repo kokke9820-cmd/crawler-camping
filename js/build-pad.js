@@ -252,7 +252,7 @@ afterLoad(()=>{
     if(id[0]==='p'){const d=+id[1],g=v-getP().v[d];if(Math.abs(g)>.0005)move(d,g>0?1:-1,Math.abs(g));}else if(id==='s')sizeTo(v/100);
     else{const R=getR(),r=mR(R),i=id==='r1'?0:id==='r0'?1:2;r[i]=i?v:-v;turn(M4.mul(rM(r),inv(R)));}selWinRender();}
   // 倍率を打ったとき：いくつ選んでいても、全部をその倍率にする。そこまで変えられないときは理由を出す
-  function sizeTo(v){const a=its();if(cenKind()==='item'&&a.length>1){if(!editable()){toast(NOED);return;}if(a.every(o=>Math.abs((o.sc||1)-v)<.0005))return;pushHist();for(const o of a){const s=r3(clamp(v,.1,5));if(s===1)delete o.sc;else o.sc=s;}changed(true);}
+  function sizeTo(v){const a=its();if(cenKind()==='item'&&a.length>1){if(!editable()){toast(NOED);return;}if(a.every(o=>Math.abs((o.sc||1)-v)<.0005))return;pushHist();for(const o of a){o.nc=1;const s=r3(clamp(v,.05,50));if(s===1)delete o.sc;else o.sc=s;}changed(true);}
     else{const g=v-getS();if(Math.abs(g)>.0005)size(g);}
     const s=getS();if(s!=null&&Math.abs(s-v)>.0055)toast(v<.1?'いちばん小さいのは10%です':v>5&&s>=4.995?'いちばん大きいのは500%です':v>s?'天井に当たるので、ここまでしか大きくできません':'これより小さくできません');}
   // 場所・向き・大きさを最初に戻す（1回の「戻す」で取り消せる）

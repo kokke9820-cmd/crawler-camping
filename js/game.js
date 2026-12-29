@@ -1370,8 +1370,8 @@ const TRW=[0.6,0.9,1.2,1.6,2.0,2.6,3.2,3.8];
 const TRR=[0.2,0.28,0.36,0.45,0.55,0.65,0.75];
 function trackEdit(kind,i0,i1,j0,j1){setTimeout(()=>{if(isTrackTab(palTab.ext))buildPalette();},0);if(/^g(paint|arm|armdel|far|near)$/.test(kind))return gearEdit(kind,i0,i1,j0,j1);if(kind==='legadd'||kind==='legdel'||kind==='legang'||kind==='legtilt')return legEdit(kind,i0,i1,j0,j1);if(/^tire/.test(kind))return tireEdit(kind,i0,i1,j0,j1);const X0=i0-L/2,X1=i1+1-L/2,Z0=j0-W/2,Z1=j1+1-W/2;const hit=T=>Math.min(T.x0,T.x1)<X1&&Math.max(T.x0,T.x1)>X0&&T.z0<Z1&&T.z1>Z0;
   if(kind==='add'){if(i1-i0+1<2){toast('履帯は前後に2マス以上の長さで囲んでください');return false;}tracksToCustom();
-    const T={x0:X0,x1:X1,z0:Z0+0.05,z1:Z1-0.05,u:1};if((T.z1-T.z0)>3.8){const c=(T.z0+T.z1)/2;T.z0=c-1.9;T.z1=c+1.9;}
-    if(CFG.tracks.some(hit)){toast('ほかの履帯と重なっています。先に「履帯を消す」で消してください');return false;}
+    const T={x0:X0,x1:X1,z0:Z0+0.05,z1:Z1-0.05,u:1};if((T.z1-T.z0)>16){const c=(T.z0+T.z1)/2;T.z0=c-8;T.z1=c+8;}
+    
     CFG.tracks.push(T);toast(`履帯を置きました（長さ${(X1-X0).toFixed(0)}マス・幅${(T.z1-T.z0).toFixed(1)}m）`);return true;}
   tracksToCustom();const hs=CFG.tracks.filter(hit);if(!hs.length){toast('囲んだ所（タップした所）に履帯がありません');return false;}
   if(kind==='del'){CFG.tracks=CFG.tracks.filter(T=>!hit(T));if(!CFG.tracks.length)toast('履帯がすべて無くなりました。「履帯を置く」で置いてください');else toast(`履帯を${hs.length}本消しました`);return true;}

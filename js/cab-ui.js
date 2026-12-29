@@ -156,6 +156,6 @@ pcatCab=v=>{const A=items.filter(o=>ckOf(o.t));if(A.length)czPut(A,CZT,v);return
 afterLoad(()=>{
 {const _h=selWinHtml;selWinHtml=function(){const h=_h.apply(this,arguments);if(!SELE||!/^[NRBG]/.test(SELE.K))return h;const k=(fpT(SELE.K)||{}).k||[1,1,1];
   return h+'<div class="ahd">大きさを別々に（幅・高さ・長さ）</div>'+[[2,'幅','せまく','広く'],[1,'高さ','低く','高く'],[0,'長さ','短く','長く']].map(([i,n,a,b])=>SV(n,pct(k[i]))+[-.25,-.05,.05,.25].map(v=>SB(`ek:${i},${v}`,v<0?'－':'＋',v<0?a:b,Math.abs(v)*100+'%')).join('')+SB(`ek:${i},0`,'↺','最初に','×1')).join('');};}
-{const _b=selWinBind;selWinBind=function(ab){_b.apply(this,arguments);if(!SELE)return;ab.querySelectorAll('[data-sx^="ek:"]').forEach(b=>b.onclick=e=>{e.stopPropagation();if(!editable()){toast('改造は都市の中でだけできます');return;}const [i,v]=b.dataset.sx.slice(3).split(',').map(Number);pushHist();const T=JSON.parse(JSON.stringify(fpT(SELE.K)||{}));T.k=T.k||[1,1,1];T.k[i]=v?r3(clamp(T.k[i]+v,.2,5)):1;fpSet(SELE.K,T);changed(true);selWinRender();});};}
+{const _b=selWinBind;selWinBind=function(ab){_b.apply(this,arguments);if(!SELE)return;ab.querySelectorAll('[data-sx^="ek:"]').forEach(b=>b.onclick=e=>{e.stopPropagation();if(!editable()){toast('改造は都市の中でだけできます');return;}const [i,v]=b.dataset.sx.slice(3).split(',').map(Number);pushHist();const T=JSON.parse(JSON.stringify(fpT(SELE.K)||{}));T.k=T.k||[1,1,1];T.k[i]=v?r3(clamp(T.k[i]+v,.05,50)):1;fpSet(SELE.K,T);changed(true);selWinRender();});};}
 {const _c=fpCode;fpCode=function(v,T){const r=_c.apply(this,arguments);if(v==='f0:all'&&r)delete r.k;return r;};}
 });

@@ -117,9 +117,9 @@ TABL['装甲の色']='装甲・灯り・装置';
   pal.querySelectorAll('[data-apall]').forEach(b=>b.onclick=()=>apAll(b.dataset.apall));};}
 
 // ハサミの大きさのスライダー（作者の希望 2026-12-16）：動かすとすぐ反映。'pre'＝これから付ける腕、'sel'＝選んだ腕
-{let cszHist=false;const lab=(w,v)=>document.querySelectorAll('[data-cszv="'+w+'"]').forEach(e=>e.textContent='×'+(+v).toFixed(2)+'（0.5〜2倍）');
+{let cszHist=false;const lab=(w,v)=>document.querySelectorAll('[data-cszv="'+w+'"]').forEach(e=>e.textContent='×'+(+v).toFixed(2)+'（0.1〜8倍）');
  document.addEventListener('pointerdown',e=>{const t=e.target.closest&&e.target.closest('[data-cszr]');if(t){e.stopPropagation();cszHist=false;}},true);
- document.addEventListener('input',e=>{const t=e.target;if(!t||!t.dataset||!t.dataset.cszr)return;const v=clamp(+t.value,0.5,2),w=t.dataset.cszr;lab(w,v);
+ document.addEventListener('input',e=>{const t=e.target;if(!t||!t.dataset||!t.dataset.cszr)return;const v=clamp(+t.value,0.1,8),w=t.dataset.cszr;lab(w,v);
    if(w==='pre'){ARMSEL.csz=v;return;}
    const S=selgP();if(!S)return;if(!cszHist){pushHist();cszHist=true;}for(const n of[S.k,S.m])if(n>=0)S.P[n].csz=v;selgSave(SELG.kind,S.P);});
  document.addEventListener('change',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.cszr){cszHist=false;if(t.dataset.cszr==='sel')changed(true);toast('ハサミの大きさを ×'+(+t.value).toFixed(2)+' にしました');}});}
@@ -513,7 +513,7 @@ function trkMerge(hs){if(hs.length<2){toast('2本以上の履帯を囲んでく�
   N.mg=hs.flatMap(T=>T.mg?T.mg:[Object.fromEntries(Object.entries(T).filter(([k])=>k!=='mg'&&k!=='_0'))]);
   CFG.tracks=CFG.tracks.filter(T=>!hs.includes(T));CFG.tracks.push(N);return N;}
 function trkUnmerge(T){const back=T.mg.map(o=>JSON.parse(JSON.stringify(o)));const rest=CFG.tracks.filter(U=>U!==T);
-  if(back.some(B=>rest.some(U=>trkHit(U,B)))){toast('元の場所にほかの履帯があるので分けられません');return false;}CFG.tracks=rest.concat(back);return true;}
+  CFG.tracks=rest.concat(back);return true;}
 let CVG=0;const cvNewG=()=>Math.max(0,...(CFG.tracks||[]).map(T=>T.cg||0))+1;
 {const _te=trackEdit;trackEdit=function(kind,i0,i1,j0,j1){
   if(!/^(merge|unmerge|cgroup|ceach|cnone)$/.test(kind))return _te(kind,i0,i1,j0,j1);
@@ -720,7 +720,7 @@ function endEdit(fn,msg){if(!editable()){toast('改造は都市の中でだけ�
 {const _b=selWinBind;selWinBind=function(ab){if(!SELE)return _b(ab);ab.querySelectorAll('[data-sx]').forEach(b=>b.onclick=e=>{e.stopPropagation();const v=b.dataset.sx;
   if(v.startsWith('st:')){SELSTEP=+v.slice(3);selWinRender();return;}
   if(v.startsWith('ef:')){const [a,d]=v.slice(3).split(',').map(Number);endEdit(T=>{const o=(T.o||[0,0,0]).slice();o[a]=r3(clamp(o[a]+d*(a===1?1:FRONT)*SELSTEP,-6,a===1?8:6));T.o=o;});return;}
-  if(v.startsWith('eh:')){const d=+v.slice(3);endEdit(T=>{const o=(T.o||[0,0,0]).slice();o[1]=r3(clamp(o[1]+d,-6,8));T.o=o;});return;}
+  if(v.startsWith('eh:')){const d=+v.slice(3);endEdit(T=>{const o=(T.o||[0,0,0]).slice();o[1]=r3(clamp(o[1]+d,-200,200));T.o=o;});return;}
   if(v.startsWith('er:')){const [a,d]=v.slice(3).split(',').map(Number);endEdit(T=>{const r=(T.r||[0,0,0]).slice();r[a]=a===0?((r[a]+d+540)%360)-180:clamp(r[a]+d,-90,90);T.r=r;});return;}
   if(v.startsWith('es:')){const d=+v.slice(3);endEdit(T=>{let i=SELSC.indexOf(T.s||1);if(i<0)i=4;T.s=SELSC[clamp(i+d,0,SELSC.length-1)];});return;}
   if(v.startsWith('e0:')){const w=v.slice(3);endEdit(T=>{if(w==='all'){delete T.o;delete T.r;delete T.s;return;}if(w==='s'){delete T.s;return;}const a=+w[1];const A=(w[0]==='o'?T.o:T.r);if(A){const B=A.slice();B[a]=0;if(w[0]==='o')T.o=B;else T.r=B;}},'最初に戻しました');return;}});};}
@@ -737,7 +737,7 @@ function endEdit(fn,msg){if(!editable()){toast('改造は都市の中でだけ�
   const T=endT(e.K)||{};sgrab={kind:'end',K:e.K,y:e.P[1],P0:e.P.slice(),o0:(T.o||[0,0,0]).slice(),snap:snapshot(),moved:false};SELE={K:e.K};SELS=null;SELW=null;SELB=null;selSet.clear();showSel();
   toast(`「${ENDN[e.K]}」をつかみました。ドラッグで動かします`);return true;};}
 {const _m=sgrabMove;sgrabMove=function(x,y){const g=sgrab;if(!g||g.kind!=='end')return _m(x,y);const [O,D]=bkRay(x,y);if(Math.abs(D[1])<1e-4)return;const t=(g.y-O[1])/D[1];if(!(t>0))return;
-  const P=v3.add(O,v3.mul(D,t)),st=SNSTEP(),G=v=>Math.round(v/st)*st;const o=[G(g.o0[0]+P[0]-g.P0[0]),g.o0[1],G(g.o0[2]+P[2]-g.P0[2])].map(v=>r3(clamp(v,-6,8)));
+  const P=v3.add(O,v3.mul(D,t)),st=SNSTEP(),G=v=>Math.round(v/st)*st;const o=[G(g.o0[0]+P[0]-g.P0[0]),g.o0[1],G(g.o0[2]+P[2]-g.P0[2])].map(v=>r3(clamp(v,-200,200)));
   CFG.endT=CFG.endT||{};const T=CFG.endT[g.K]=CFG.endT[g.K]||{};if(T.o&&T.o[0]===o[0]&&T.o[2]===o[2])return;T.o=o;g.moved=true;changed(true);};}
 {const _v=vehUiReset;vehUiReset=function(){SELE=null;return _v.apply(this,arguments);};}
 /* ==== 降車ハッチ・昇降部を部屋の境やブロックにも（製造面の更新リストの16個目 2026-12-18。作者が1A・2B・3Bを選択）
@@ -1195,7 +1195,7 @@ function ntoe(P,t,q,fh,col,lv,op){q*=1.55;const B=(x0,y0,z0,x1,y1,z1,c,o)=>P.pus
 {const _t=lgToe;lgToe=function(P,t,q,fh,col,lv,op){if(LEGSTD&&LGT[t])return legToeP(P,t,q,fh,col,op);if(LTOE[t]&&(t in NTOEK))return ntoe(P,t,q,fh,col,lv,op==null?1:op);return _t.apply(this,arguments);};}
 const NTOEK={pile:1,elephant:1,cat:1,dino:1,cloven:1,magnet:1,anchor:1,piston:1,mech:1,insect:1};
 // 足先だけの大きさ（×0.5〜×2）：足首から同じ倍率で大きくし、車高はそのぶん上がる
-const toeSc=()=>{const g=CFG.legs||{};return clamp(+g.ts||1,0.5,2);};
+const toeSc=()=>{const g=CFG.legs||{};return clamp(+g.ts||1,0.1,10);};
 let TOE_RAW=0;
 {const _lg=legGeom;legGeom=function(){const G=_lg(),s=TOE_RAW?1:toeSc();if(s!==1){G.hip+=G.fh*(s-1);G.fh*=s;G.toeS=s;}return G;};}
 // ネコ・恐竜の指：開いた形（最初の M.foot）のほかに、半分と閉じた形も作っておく
@@ -1504,7 +1504,7 @@ function wmOne(){if(typeof selbB==='function'&&selbB())return null;if(typeof sel
    甲板・屋根・デッキの上なら「搭載スペース」（外から見える）、部屋の中なら「格納庫」（2C）。載せた車両は見た目どおりに描き、重さを車両の重さに数える（1B）。
    載せると輪止め・床のレール・固定の鎖と締め付け金具が自動で付く（3A。作者の選択で、この場合だけ自動）。
    データ：CFG.carry=[{id,k:階,i0,j0,i1,j1,h:格納庫なら1,v:{name,sample|data},d:{x0,x1,z0,z1,top,front,wt},r:90°回すなら1}]。別の車両に切り替えると引き継がない（CFG に入れるので cfgClear で消える）。 */
-const CARRYMAX=6,CARRYC=new Map();
+const CARRYMAX=40,CARRYC=new Map();
 const carryList=()=>Array.isArray(CFG.carry)?CFG.carry.filter(c=>c&&isFinite(c.i0)):[];
 PAINT.carryAdd={name:'搭載スペース',col:'#e0b030',v:'add',floor:1,cargo:1,carry:1};
 PAINT.carryLoad={name:'車両を載せる',col:'#e0b030',v:'load',floor:1,cargo:1,carry:1};
@@ -1773,12 +1773,12 @@ const bipWalk=()=>{const T=bipT();return!!T&&T.foot!=='track'&&!T.quad;};
 /* 二足の脚の角度（作者の指示 2026-12-19「全て足して」）：脚の向き（P の a。外へが正）・付け根の傾き（P の t。太ももを前へが正）・
    ひざの曲がり（CFG.legs.kb 度。深く曲げるのが正）・足を開く幅（CFG.legs.sw 脚の長さの%）。車体の高さは足先が地面に着くよう自動で変わる */
 const BIPSP={k:.3,d:.16,l:.12,t:0};
-const bipKbLim=T=>{const b=Math.abs(T.ang[1]);return[Math.ceil((8-b)/5)*5,Math.floor((115-b)/5)*5];};
+const bipKbLim=T=>{const b=Math.abs(T.ang[1]);return[Math.ceil((8-b)/5)*5,Math.floor((150-b)/5)*5];};
 const bipKb=()=>{const T=bipT(),[a,b]=bipKbLim(T);return clamp(+(CFG.legs||{}).kb||0,a,b);};
 const bipSw=()=>{const T=bipT(),v=(CFG.legs||{}).sw;return v==null?Math.round(BIPSP[T.bip]*100):clamp(+v||0,0,60);};
 /* もう1つの関節（作者の指示 2026-12-19「関節を増やす」「二足すべてに関節を増やしてイラストを再現する」）：LEGT の mid＝{l:真ん中の節の長さ,b:2つ目の関節の曲がり}。
    太ももは前へ、真ん中の節は後ろへ、すねは前へ折れる。2つ目の関節の曲がりは CFG.legs.hb（度。深く曲げるのが正） */
-const bipHbLim=T=>[Math.ceil((8-T.mid.b)/5)*5,Math.floor((130-T.mid.b)/5)*5];
+const bipHbLim=T=>[Math.ceil((8-T.mid.b)/5)*5,Math.floor((150-T.mid.b)/5)*5];
 const bipHb=()=>{const T=bipT();if(!T||!T.mid)return 0;const [a,b]=bipHbLim(T);return clamp(+(CFG.legs||{}).hb||0,a,b);};
 // 太ももを x 軸に置いたときの、ひざ・2つ目の関節・足首（b＝ひざの曲がり、h＝2つ目の曲がり。ラジアン）
 const bipChain=(l0,lm,l1,b,h)=>{const x=l0+lm*Math.cos(b),y=lm*Math.sin(b);return[[l0,0],[x,y],[x+l1*Math.cos(b+h),y+l1*Math.sin(b+h)]];};
@@ -1787,7 +1787,7 @@ function bipPoseMid(G){const T=G.T,D=Math.PI/180,[l0,l1,l2]=G.len,lm=G.lm=T.mid.
   const dir=(b,h)=>{const p=bipChain(l0,lm,l1,b,h)[2];return Math.atan2(p[1],p[0]);},n0=a0+dir(b0,h0)-dir(b1,h1),nm=n0+b1,n1=nm+h1,a2=a0+b0+h0+T.ang[2]*D,aB=a0+b0+T.ang[2]*D;
   const tm=G.pts.length?G.pts.reduce((r,q)=>r+(q.t||0),0)/G.pts.length*D:0;
   G.bang=[n0,n1,a2,nm];G.bend=[b1,h1];const V0=-(l0*Math.sin(a0)+l1*Math.sin(a0+b0)+l2*Math.sin(aB))+l2*Math.sin(a2),X=l0*Math.cos(n0+tm)+lm*Math.cos(nm)+l1*Math.cos(n1);let V=-(l0*Math.sin(n0+tm)+lm*Math.sin(nm)+l1*Math.sin(n1));
-  const R=.985*(l0+lm+l1),sp=(G.c.sw==null?BIPSP[T.bip]:clamp(+G.c.sw||0,0,60)/100)*(l0+lm+l1);G.spr=Math.min(sp,Math.sqrt(Math.max(0,R*R-X*X-(.3*R)**2)));
+  const R=.985*(l0+lm+l1),sp=(G.c.sw==null?BIPSP[T.bip]:clamp(+G.c.sw||0,0,95)/100)*(l0+lm+l1);G.spr=Math.min(sp,Math.sqrt(Math.max(0,R*R-X*X-(.3*R)**2)));
   V=Math.min(V,Math.sqrt(Math.max(0,R*R-X*X-G.spr*G.spr)));G.hip+=V-V0;G.footY-=V-V0;G.offMax=Math.max(0,Math.sqrt(Math.max(0,R*R-X*X-G.spr*G.spr))-V);G.reach=X+l2*Math.cos(a2);}
 function bipPose(G){if(G.T.mid)return bipPoseMid(G);G.lm=0;const T=G.T,D=Math.PI/180,[l0,l1,l2]=G.len,a0=T.ang[0]*D,b0=T.ang[1]*D,a2=a0+b0+T.ang[2]*D;
   // ひざ：付け根から足首への向きは変えずに、曲がりだけを変える
@@ -1796,7 +1796,7 @@ function bipPose(G){if(G.T.mid)return bipPoseMid(G);G.lm=0;const T=G.T,D=Math.PI
   const tm=G.pts.length?G.pts.reduce((r,q)=>r+(q.t||0),0)/G.pts.length*D:0;
   G.bang=[n0,n1,a2];const V0=-(l0*Math.sin(a0)+l1*Math.sin(a0+b0)),X=l0*Math.cos(n0+tm)+l1*Math.cos(n1);let V=-(l0*Math.sin(n0+tm)+l1*Math.sin(n1));
   // 足を開いた分だけ腰が下がる（足が届くように）
-  const R=.995*(l0+l1),sp=(G.c.sw==null?BIPSP[T.bip]:clamp(+G.c.sw||0,0,60)/100)*(l0+l1);G.spr=Math.min(sp,Math.sqrt(Math.max(0,R*R-X*X-(.3*R)**2)));
+  const R=.995*(l0+l1),sp=(G.c.sw==null?BIPSP[T.bip]:clamp(+G.c.sw||0,0,95)/100)*(l0+l1);G.spr=Math.min(sp,Math.sqrt(Math.max(0,R*R-X*X-(.3*R)**2)));
   V=Math.min(V,Math.sqrt(Math.max(0,R*R-X*X-G.spr*G.spr)));
   G.hip+=V-V0;G.footY-=V-V0;G.offMax=Math.max(0,Math.sqrt(Math.max(0,(.995*(l0+l1))**2-X*X-G.spr*G.spr))-V);// 脚が届く高さまで
   G.reach=X+l2*Math.cos(a2);}
@@ -2062,9 +2062,9 @@ function bipRows(){const c=legCfg(),P=c.P||legStdCells(),T=bipT();const all=(k,n
 {const _o=EXTTABS['脚の数・長さ'];EXTTABS['脚の数・長さ']=function(){const h=_o.apply(this,arguments);if(!bipT())return h;const i=h.indexOf(SEP('脚の大きさ'));return i<0?h+bipRows():h.slice(0,i)+bipRows()+h.slice(i);};}
 {const _bp=buildPalette;buildPalette=function(){_bp.apply(this,arguments);
   document.querySelectorAll('[data-bipj]').forEach(e=>e.onclick=ev=>{ev.stopPropagation();if(!editable()){toast('改造は都市の中でだけできます');return;}const T=bipT();if(!T)return;const [k,d]=e.dataset.bipj.split(':'),c=legCfg();let msg;
-    if(k==='a'||k==='t'){const m=k==='a'?60:30,P=(c.P||legStdCells()).map(p=>{const q=Object.assign({},p),v=d==='r'?0:clamp((p[k]||0)+(+d),-m,m);if(v)q[k]=v;else delete q[k];return q;});
+    if(k==='a'||k==='t'){const m=180,P=(c.P||legStdCells()).map(p=>{const q=Object.assign({},p),v=d==='r'?0:clamp((p[k]||0)+(+d),-m,m);if(v)q[k]=v;else delete q[k];return q;});
       pushHist();CFG.legs=Object.assign({on:true},c,{P});msg=k==='a'?'脚の向きを変えました':'付け根の傾きを変えました';}
-    else{const L2=k==='kb'?bipKbLim(T):k==='hb'?bipHbLim(T):[0,60],v=d==='r'?null:clamp((k==='kb'?bipKb():k==='hb'?bipHb():bipSw())+(+d),L2[0],L2[1]);pushHist();CFG.legs=Object.assign({on:true},c);if(v==null)delete CFG.legs[k];else CFG.legs[k]=v;msg=k==='kb'?'ひざの曲がりを変えました':k==='hb'?'もう1つの関節の曲がりを変えました':'足を開く幅を変えました';}
+    else{const L2=k==='kb'?bipKbLim(T):k==='hb'?bipHbLim(T):[0,95],v=d==='r'?null:clamp((k==='kb'?bipKb():k==='hb'?bipHb():bipSw())+(+d),L2[0],L2[1]);pushHist();CFG.legs=Object.assign({on:true},c);if(v==null)delete CFG.legs[k];else CFG.legs[k]=v;msg=k==='kb'?'ひざの曲がりを変えました':k==='hb'?'もう1つの関節の曲がりを変えました':'足を開く幅を変えました';}
     changed(true);buildPalette();toast(msg);});
   // 脚の形を変えたら、形ごとに決まる角度（足した関節・ひざ・足を開く幅）は最初に戻す
   document.querySelectorAll('[data-legt]').forEach(b=>{const f=b.onclick;if(!f||b.dataset.bipw)return;b.dataset.bipw=1;b.onclick=function(ev){const t0=legCfg().t;f.call(this,ev);const g=CFG.legs;if(g&&legCfg().t!==t0&&['mj','kb','sw','hb'].some(k=>g[k]!=null)){for(const k of['mj','kb','sw','hb'])delete g[k];changed(true);buildPalette();}};});};}
@@ -2357,7 +2357,7 @@ function rkBuild(r,out){const {GY,DK,CH}=W4,i0=Math.min(r.i0,r.i1),i1=Math.max(r
   if(!P.rack){if(P.v!=='del'&&P.v!=='fit')return _e.apply(this,arguments);const rk=horoList().filter(isRk);CFG.horo=horoList().filter(r=>!isRk(r));const ok=_e.apply(this,arguments);CFG.horo=horoList().concat(rk);return ok;}
   const L0=horoList();if(P.v==='del'){const R=L0.filter(r=>!(isRk(r)&&hit(r)));if(R.length===L0.length){toast('囲んだ所に屋根の荷台がありません');return false;}CFG.horo=R;toast(`屋根の荷台を${L0.length-R.length}つ外しました`);return true;}
   if(P.v==='fit'){let n=0;for(const r of L0)if(isRk(r)&&hit(r)){r.hm=RKSEL.hm;n++;}if(!n){toast('囲んだ所に屋根の荷台がありません');return false;}CFG.horo=L0;toast(`屋根の荷台${n}つを高さ${RKSEL.hm}mにしました`);return true;}
-  if(L0.length>=40){toast('屋根の荷台と幌は、合わせて40までです');return false;}if(i1-i0<1||j1-j0<1&&W>2){toast('2×2マス以上を囲んでください');return false;}
+  if(L0.length>=400){toast('屋根の荷台と幌は、合わせて400までです');return false;}if(i1-i0<1||j1-j0<1&&W>2){toast('2×2マス以上を囲んでください');return false;}
   L0.push({k,i0,j0,i1,j1,s:P.v,hm:RKSEL.hm,t:1});CFG.horo=L0;toast(`「${RKN[P.v]}」を付けました（${i1-i0+1}×${j1-j0+1}マス・高さ${RKSEL.hm}m）。中に積荷も置けます`);return true;};}
 {const th=k=>{const key='rack_'+k;if(THUMB[key])return THUMB[key];try{const P=[];rkBuild({k:0,i0:0,j0:0,i1:2,j1:1,s:k,hm:0.8},P);let a=[0,0,0],n=0;for(const p of P)for(const f of p.faces)for(const v of f.v){a[0]+=v[0];a[1]+=v[1];a[2]+=v[2];n++;}return THUMB[key]=thumbFromParts(P,a[0]/n,a[1]/n,a[2]/n);}catch(e){console.error(e);return'';}};
  const _w=EXTTABS['付属品'];EXTTABS['付属品']=function(){const h=_w.apply(this,arguments),B=(d,ic,n,sm)=>`<button class="it" ${d}>${ic?`<div style="font-size:15px;line-height:18px;margin-bottom:2px">${ic}</div>`:''}${n}${sm?`<small>${sm}</small>`:''}</button>`;
@@ -2496,7 +2496,7 @@ function rlBuild8(r,out,P,A,B,H){const {GY,DK,CH}=W4,mc=r.c||'#a4acb4',dk=shadeH
   const L0=horoList(),g=P.fg,G=FGK[g],mine=r=>isFg(r)&&FGOF[r.s]===g&&hit(r),hm=FGSEL[g];
   if(P.v==='del'){const R=L0.filter(r=>!mine(r));if(R.length===L0.length){toast('囲んだ所に'+G.n+'がありません');return false;}CFG.horo=R;toast(`${G.n}を${L0.length-R.length}つ外しました`);return true;}
   if(P.v==='fit'){let n=0;for(const r of L0)if(mine(r)){r.hm=hm;n++;}if(!n){toast('囲んだ所に'+G.n+'がありません');return false;}CFG.horo=L0;toast(`${G.n}${n}つを高さ${hm}mにしました`);return true;}
-  if(L0.length>=40){toast('囲んで付ける物（幌・荷台・箱・荷物・ロールバー）は、合わせて40までです');return false;}if(g!=='bag'&&(i1-i0<1||j1-j0<1&&W>2)){toast('2×2マス以上を囲んでください');return false;}
+  if(L0.length>=400){toast('囲んで付ける物（幌・荷台・箱・荷物・ロールバー）は、合わせて400までです');return false;}if(g!=='bag'&&(i1-i0<1||j1-j0<1&&W>2)){toast('2×2マス以上を囲んでください');return false;}
   L0.push({k,i0,j0,i1,j1,s:P.v,hm,t:1});CFG.horo=L0;toast(`「${FGN[P.v]}」を付けました（${i1-i0+1}×${j1-j0+1}マス・高さ${hm}m）`);return true;};}
 {const th=k=>{const key='fg_'+k;if(THUMB[key])return THUMB[key];try{const P=[];fgBuild({k:0,i0:0,j0:0,i1:2,j1:1,s:k,hm:FGK[FGOF[k]].d},P);let a=[0,0,0],n=0;for(const p of P)for(const f of p.faces)for(const v of f.v){a[0]+=v[0];a[1]+=v[1];a[2]+=v[2];n++;}return THUMB[key]=thumbFromParts(P,a[0]/n,a[1]/n,a[2]/n);}catch(e){console.error(e);return'';}};
  const _w=EXTTABS['付属品'];EXTTABS['付属品']=function(){const h=_w.apply(this,arguments),B=(d,ic,n,sm)=>`<button class="it" ${d}>${ic?`<div style="font-size:15px;line-height:18px;margin-bottom:2px">${ic}</div>`:''}${n}${sm?`<small>${sm}</small>`:''}</button>`;let add='';
@@ -5273,7 +5273,7 @@ afterLoad(()=>{
     if(Math.hypot(...d)<.001)return false;bk0(B);B.o=B.o.map((v,a)=>r3(v+d[a]));if(SELB.m!=null&&CFG.bk[SELB.m]){const id=CFG.bk[SELB.m].id;CFG.bk[SELB.m]=bkMirror(B);CFG.bk[SELB.m].id=id;}return true;}
   // 自由に動かす物（バンパー・荷台・柵・幌・エンジンなど）と足回り
   function cellFx(){const K=SELE.K,S=runOn(K)?fenceRun(K):[K],B=S.map(cenBox).filter(Boolean);if(!B.length)return false;const c=[0,2].map(a=>(Math.min(...B.map(b=>b[a]))+Math.max(...B.map(b=>b[a+3])))/2),d=[near(c[0]+L/2)-c[0]-L/2,near(c[1]+W/2)-c[1]-W/2];
-    if(Math.hypot(...d)<.001)return false;const did=new Set(S);const mv=(k,sg)=>{const T=Object.assign({},fpT(k)||{}),o=(T.o||[0,0,0]).slice();o[0]=r3(clamp(o[0]+d[0],-24,24));o[2]=r3(clamp(o[2]+d[1]*sg,-24,24));T.o=o;fpSet(k,T);};
+    if(Math.hypot(...d)<.001)return false;const did=new Set(S);const mv=(k,sg)=>{const T=Object.assign({},fpT(k)||{}),o=(T.o||[0,0,0]).slice();o[0]=r3(clamp(o[0]+d[0],-200,200));o[2]=r3(clamp(o[2]+d[1]*sg,-200,200));T.o=o;fpSet(k,T);};
     const M=S.map(fpMate).filter(m=>m&&!did.has(m));for(const k of S)mv(k,1);for(const k of new Set(M))mv(k,-1);return true;}
   // つかんで動かし終えたとき
   {const _e=sgrabEnd;sgrabEnd=function(){const g=sgrab,r=_e.apply(this,arguments);if(r&&g&&g.moved&&cellOn()&&!SNP.free&&editable()){const f=g.kind==='end'&&SELE?cellFx:g.kind==='bk'&&selbB()?cellBlk:null;if(f&&f()===true){changed(true);showSel();}}return r;};}
@@ -5362,12 +5362,12 @@ afterLoad(()=>{
   const mateOf=q=>{let m=bsMate(q);if(m==null&&SELS&&SELS.mq0!=null)m=SELS.mq0;return m;};
   // 選んだ面の部品を、車両の向き（ax 0＝前後x・1＝高さ・2＝左右z）へ d 動かす
   window.freeMove=function(ax,d,solo){if(!editable()){toast('改造は都市の中でだけできます');return false;}let conv=false;if(SELS&&SELS.wall){if(!selsConvert())return false;conv=true;changed(true);}
-    const q=q0();if(q==null)return false;const m=solo?null:mateOf(q);if(!conv)pushHist();if(SELS)delete SELS.mq0;if(!loose(q))return false;if(m!=null)loose(m);const P=CFG.bs[q].P.slice();P[ax]=clamp(P[ax]+d,-60,60);put(q,m,P);changed(true);showSel();return true;};
+    const q=q0();if(q==null)return false;const m=solo?null:mateOf(q);if(!conv)pushHist();if(SELS)delete SELS.mq0;if(!loose(q))return false;if(m!=null)loose(m);const P=CFG.bs[q].P.slice();P[ax]=clamp(P[ax]+d,-200,200);put(q,m,P);changed(true);showSel();return true;};
   /* ---- つかんで動かす ---- */
   const AX=[[1,0,0],[0,1,0],[0,0,1]];
   function plane(g,x,y,C,N){const [,D0]=bkRay(x,y),D=norm(D0);let a=[0,1,2].sort((p,q)=>Math.abs(N[q])-Math.abs(N[p]))[0];if(Math.abs(D[a])<.45)a=[0,1,2].sort((p,q)=>Math.abs(D[q])-Math.abs(D[p]))[0];g.fa=a;g.fc=C[a];g.fh=hitP(g,x,y);}
   function hitP(g,x,y){const [O,D]=bkRay(x,y),a=g.fa;if(Math.abs(D[a])<1e-4)return null;const t=(g.fc-O[a])/D[a];return t>0&&t<400?v3.add(O,v3.mul(D,t)):null;}
-  const delta=(g,x,y)=>{const H=g.fh&&hitP(g,x,y);if(!H)return null;return[0,1,2].map(a=>a===g.fa?0:rnd(clamp(H[a]-g.fh[a],-40,40)));};
+  const delta=(g,x,y)=>{const H=g.fh&&hitP(g,x,y);if(!H)return null;return[0,1,2].map(a=>a===g.fa?0:rnd(clamp(H[a]-g.fh[a],-200,200)));};
   {const _s=sgrabStart;sgrabStart=function(x,y){const r=_s.apply(this,arguments);if(r&&sgrab){sgrab.fx0=x;sgrab.fy0=y;}return r;};}
   {const _m=sgrabMove;sgrabMove=function(x,y){const g=sgrab;if(!g||RAYX||!isFree()||!editable()||!['bs','bk','end'].includes(g.kind)||g.fx0==null)return _m.apply(this,arguments);
     if(!g.fgo){if(Math.hypot(x-g.fx0,y-g.fy0)<6)return;g.fgo=true;
@@ -5377,10 +5377,10 @@ afterLoad(()=>{
     const d=delta(g,x,y);if(!d)return;const key=d.join();if(key===(g.fl||'0,0,0'))return;g.fl=key;
     if(g.kind==='bs')put(g.q,g.mq,v3.add(g.p0,d));
     else if(g.kind==='bk'){const B=CFG.bk[g.k];B.o=v3.add(g.p0,d).map(r3);if(g.m!=null&&CFG.bk[g.m]){const id=CFG.bk[g.m].id;CFG.bk[g.m]=bkMirror(B);CFG.bk[g.m].id=id;}}
-    else for(const [k,o,sg] of g.S){const T=Object.assign({},fpT(k)||{});T.o=[o[0]+d[0],o[1]+d[1],o[2]+d[2]*sg].map(v=>r3(clamp(v,-24,24)));fpSet(k,T);}
+    else for(const [k,o,sg] of g.S){const T=Object.assign({},fpT(k)||{});T.o=[o[0]+d[0],o[1]+d[1],o[2]+d[2]*sg].map(v=>r3(clamp(v,-200,200)));fpSet(k,T);}
     g.moved=true;changed(true);};}
   /* ---- 倍率 ---- */
-  const scNew=(s,d)=>d==null?1:r3(clamp((s||1)+d,.1,5));
+  const scNew=(s,d)=>d==null?1:r3(clamp((s||1)+d,.05,50));
   window.freeScale=function(d){const k=cenKind();if(k==='bs'){bsFineEdit(q0(),s=>{const v=scNew(s.sc,d);if(v===1)delete s.sc;else s.sc=v;});showSel();}
     else if(k==='bk')selbEdit(B=>{const a=B.zr||1,v=scNew(a,d),f=v/a,c=v3.add(B.o,v3.mul(norm(B.n),B.h/2));for(const n of['a','b','h','su','sv','rr'])if(B[n])B[n]=Math.round(B[n]*f*1e4)/1e4;if(B.pc)B.pc=B.pc.map(x=>Math.round(x*f*1e4)/1e4);if(B.cp)B.cp=B.cp.map(c=>c&&c.map(x=>Math.round(x*f*1e4)/1e4));if(B.re)B.re=B.re.map(x=>Math.round(x*f*1e4)/1e4);if(!(BKT[B.s]||{}).bg)B.o=v3.sub(c,v3.mul(norm(B.n),B.h/2)).map(r3);if(v===1)delete B.zr;else B.zr=v;});};
   const cut=(h,t,add)=>{const i=h.indexOf('<div class="ahd">'+t);if(i<0)return h;const j=h.indexOf('<div class="ahd"',i+5);return h.slice(0,i)+(add||'')+(j<0?'':h.slice(j));};

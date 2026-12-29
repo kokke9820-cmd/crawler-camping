@@ -7,7 +7,7 @@
    ・足の裏がいつも地面に着く：つま先や履帯の本当の底の深さ（G.sink）だけ車高を上げ、車高が変わったら太ももも使って足を届かせる（lzKnee） */
 const LZN={hip:'付け根',thigh:'太もも',knee2:'足した関節',thigh2:'太ももの先',knee:'ひざの関節',shin:'すね',ankle:'足首の関節',end:'足先の節',toe:'つま先',la:'装甲',ram:'油圧の筒',strut:'車体とのつなぎ'};
 const LZM={mount:'hip',house:'hip',hip:'hip',neck:'hip',collar:'hip',s0:'thigh',sm:'thigh2',j1:'knee',jk:'knee',s1:'shin',tside:'shin',j2:'ankle',s2:'end',barrel:'ram',rod:'ram',pad:'strut',beam:'strut',stripe:'strut'};
-const lzV=v=>clamp(+v||1,.5,2),lzTxt=v=>'×'+v.toFixed(2);
+const lzV=v=>clamp(+v||1,.1,10),lzTxt=v=>'×'+v.toFixed(2);
 const lzMid=()=>{const T=LEGT[legCfg().t]||{};return!!T.mid;},lzBelt=c=>{const T=LEGT[c.t]||{};return!!T.belt&&c.toe==='std'&&(!Array.isArray(c.S)||c.S[1]==='armor');};
 // 今の脚にあるパーツの一覧（one＝選んだ脚だけのとき）
 function lzList(one){const c=legCfg(),T=LEGT[c.t]||{},mid=!!T.mid,two=mid||legMJ()!=null,r=['hip','thigh'];if(two)r.push('knee2','thigh2');r.push('knee','shin','ankle','end');if(!(one&&lzBelt(c)))r.push('toe');r.push('la','ram');if(c.ro>.01||Math.abs(c.rh)>.01)r.push('strut');return r;}
@@ -98,7 +98,7 @@ function lzRows(){const k=lzNow(),v=lzAll(k);return SEP('パーツごとの大�
   +`<div style="padding:4px 10px;color:var(--dim);font-size:12px;max-width:270px">${lzName(k)}：${lzHow(k)}。1本ずつ変えるときは「見る」で脚を押します</div>`;}
 {const _o=EXTTABS['脚の数・長さ'];EXTTABS['脚の数・長さ']=function(){const h=_o.apply(this,arguments);if(!legMode())return h;const i=h.indexOf(SEP('脚の大きさ'));return i<0?h+lzRows():h.slice(0,i)+lzRows()+h.slice(i);};}
 const lzPut=(o,k,v)=>{const z=Object.assign({},o.pz||{});if(v==null)delete z[k];else z[k]=v;if(Object.keys(z).length)o.pz=z;else delete o.pz;};
-const lzStep=(v,d)=>Math.round(clamp(v+d,.5,2)*100)/100;
+const lzStep=(v,d)=>Math.round(clamp(v+d,.1,10)*100)/100;
 {const _b=buildPalette;buildPalette=function(){const r=_b.apply(this,arguments);
   document.querySelectorAll('[data-lzs]').forEach(b=>b.onclick=e=>{e.stopPropagation();LZSEL=b.dataset.lzs;buildPalette();});
   document.querySelectorAll('[data-lzd]').forEach(b=>b.onclick=e=>{e.stopPropagation();if(!editable()){toast('改造は都市の中でだけできます');return;}const d=b.dataset.lzd,k=lzNow(),c=legCfg();pushHist();

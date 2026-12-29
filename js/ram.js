@@ -57,7 +57,7 @@ function rmPut(P,e,keep){const s=Object.assign({wl:1,P:P.map(r3),N:[FRONT,0,0],e
 // 新しく付ける：そこが大型ブロックなら、ブロックに付ける（ブロックと一緒に動く・消える）
 let rmEnt0=null;
 function rmNew(P,e){if(rmEnt0)for(const p of VS_BK){if(p.bk==null||!CFG.bk||!CFG.bk[p.bk])continue;const h=rayHit([p],[P[0]+FRONT*.06,P[1],P[2]],[-FRONT,0,0]);if(h&&h.t<.12){const s=rmEnt0('bk',{k:p.bk,P,n:[FRONT,0,0]},{e});if(s)return s;}}return rmPut(P,e);}
-function rmPlace(P){CFG.bs=Array.isArray(CFG.bs)?CFG.bs:[];if(CFG.bs.length>=400){toast('表面の部品は400までです');return false;}
+function rmPlace(P){CFG.bs=Array.isArray(CFG.bs)?CFG.bs:[];if(CFG.bs.length>=4000){toast('表面の部品は4000までです');return false;}
   const snap=snapshot(),k=rmTool();if(Math.abs(P[2])<.18)P=[P[0],P[1],0];CFG.bs.push(rmNew(P,tool));const two=symOn()&&P[2]!==0;if(two)CFG.bs.push(Object.assign(rmNew([P[0],P[1],-P[2]],tool),{mx:1}));
   history.push(snap);if(history.length>60)history.shift();redoStack=[];changed(true);const q=CFG.bs.length-(two?2:1);pickTool('select');SELS={q};showSel();buildPalette();toast(rmOn(CFG.bs[q])===false?`「${RMK[k].n}」を付けましたが、先が車体より前に出ていないので働きません。もっと前へ動かしてください`:`「${RMK[k].n}」を${two?'左右に':''}付けました。運転して相手にぶつかると攻撃します`);return true;}
 // 車両のいちばん前の、真ん中の面
