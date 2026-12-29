@@ -4180,7 +4180,7 @@ const SAMPLEV={
   guard:{n:'ドゥルガル二脚哨戒戦車',sm:'3×2・ドゥルガルの見回りと同じ機体',f:null}, // 組み立ては js/guard-legs.js が入れる
   guardl:{n:'ドゥルガル軽二脚遊撃戦車',sm:'3×1・護衛に付く機体。連装砲塔と大きな爪',f:null}, // これも js/guard-legs.js
   // 漠族の車両3台の下書き（作者が改造する）。組み立ては js/bakuzoku.js
-  vl_six:{n:'ヴァラの六脚戦車',sm:'8×4・張り出す装甲と鋳物の砲塔、六本の盾の脚',f:null},ck_two:{n:'チャルカムの二脚車両',sm:'4×2・大きな二本足と、腹の下の箱形の武器・屋根の連装機関銃',f:null}, // js/town-legs.js
+  vl_six:{n:'ヴァラの六脚戦車',sm:'7×4・鋳物の砲塔と小さな誘導弾2つ、前後へ開いた六本の盾の脚',f:null},ck_two:{n:'チャルカムの二脚車両',sm:'4×2・大きな二本足と、腹の下の箱形の武器・屋根の連装機関銃',f:null}, // js/town-legs.js
   vl_quad:{n:'ヴァラの軽四脚戦車',sm:'5×2・長いくさびの機首と細長い機関砲',f:null},ht_four:{n:'ハルシャの四輪中型戦車',sm:'7×3・溶接の鉄板と青い当て板、箱形の砲塔',f:null},ck_four:{n:'チャルカムの四履帯貨物戦車',sm:'14×6・荷の甲板と2門の長い砲、4つの履帯',f:null}, // js/town-cars.js
   bkz_sea:{n:'死海漠族のバギー',sm:'5×2・塩で白い車体と細い旗',f:null},bkz_black:{n:'黒漠族の装甲車',sm:'10×4・履帯と長い大砲、くさびの衝角',f:null},bkz_spider:{n:'土蜘蛛漠族のトラック',sm:'10×4・くず鉄とトゲで囲んだ荷台',f:null},bkz_quad:{n:'土蜘蛛漠族の軽四脚',sm:'4×2・カニの甲羅と柄の先の目',f:null},bkz_four:{n:'黒漠族の四輪戦車',sm:'8×4・骸骨の砲塔と、車輪をつかむ骨の手',f:null},bkz_ten:{n:'死海漠族の十脚戦車',sm:'14×4・白い舟と塩の結晶、10本の脚',f:null},
   rv6wd:{n:'6輪オフロードRV',sm:'11×4・鉄板と守りの格子の6輪の家',f(){setSize('S',false);svReset();restore(JSON.parse(RV6WD));rebuildOcc();}},
