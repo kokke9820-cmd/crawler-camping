@@ -1768,7 +1768,7 @@ function calcStats(){
   let wsW=0;SKIN.forEach(m=>m.forEach((v,key)=>{const w=wsMass(v.ws);if(!w)return;const [i,j,d]=parseKey(key);const x=(d===0?i+1:i+0.5)-L/2,z=(d===1?j+1:j+0.5)-W/2;wt+=w;mx+=w*x;mz+=w*z;wsW+=w;}));
   let waW=0;SKIN.forEach(m=>m.forEach((v,key)=>{const w=wsArmMass(v.wa);if(!w)return;const [i,j,d]=parseKey(key);const x=(d===0?i+1:i+0.5)-L/2,z=(d===1?j+1:j+0.5)-W/2;wt+=w;mx+=w*x;mz+=w*z;waW+=wsArmMass(v.wa,'arm');}));
   if(Array.isArray(CFG.bs))for(const s of CFG.bs){if(!isWpnS(s))continue;const d=ITEMS[EDGET[s.e].w],z=s.sz||1,w=d.wt*z*z,P=s.P||[0,0,0];wt+=w;wIt+=w;mx+=w*P[0];mz+=w*P[2];}   // 面に付けた武装の重さ
-  const defense=Math.round(armW*10+armF*4+wsW*6+waW*10);
+  const defense=Math.round(armW*10+armF*4+wsW*6+waW*10+(Array.isArray(CFG.bk)?CFG.bk.reduce((a,b)=>a+(b?bkMass(b):0),0)*10:0));
   const cx=mx/wt,cz=mz/wt;const nx=cx/(L/2),nz=cz/(W/2);
   // 行けない階
   const unreach=[];
@@ -1832,7 +1832,7 @@ function renderSide(){
   if(bldOn())warns.splice(0,warns.length,...s.unreach.map(k=>`${LVNAME(k)}へ行く手段がありません（階段・昇降機・扉・ハッチ）`)); // 建物に、運転や燃料の知らせは出さない
   const SEC={'概要':`  <div class="row"><span>重量</span><b>${s.weight.toFixed(1)} t</b></div>
   <div class="row"><span>うち車体の大きさの分</span><b>${s.wSz.toFixed(1)} t（${Math.round(s.wSz/Math.max(.01,s.weight)*100)}%）</b></div>
-  <div class="row"><span>防護力（装甲・装甲床・外壁）</span><b>${s.defense}</b></div>
+  <div class="row"><span>防護力（装甲・装甲床・外壁・ブロック）</span><b>${s.defense}</b></div>
   <div class="row"><span>部屋／バルコニー</span><b>${s.rooms}／${s.balc} マス</b></div>
   <div class="row"><span>最高速度の目安</span><b>${spd} km/h</b></div>
   <div class="row"><span>エンジン</span><b>${E.n}基・${E.hp}馬力（1tあたり${(E.hp/Math.max(1,s.weight)).toFixed(1)}）</b></div>
@@ -4181,6 +4181,7 @@ const SAMPLEV={
   guardl:{n:'ドゥルガル軽二脚遊撃戦車',sm:'3×1・護衛に付く機体。連装砲塔と大きな爪',f:null}, // これも js/guard-legs.js
   // 漠族の車両3台の下書き（作者が改造する）。組み立ては js/bakuzoku.js
   vl_six:{n:'ヴァラの六脚戦車',sm:'7×4・鋳物の砲塔と小さな誘導弾2つ、前後へ開いた六本の盾の脚',f:null},ck_two:{n:'チャルカムの二脚車両',sm:'4×2・大きな二本足と、腹の下の箱形の武器・屋根の連装機関銃',f:null}, // js/town-legs.js
+  vl_eight:{n:'ヴァラの重駆逐八脚戦車',sm:'9×8・8本の太い脚、ハサミとドリル、鋳物の主砲と大箱砲塔',f:null}, // js/town-legs.js（作者の機体）
   vl_quad:{n:'ヴァラの軽四脚戦車',sm:'5×2・長いくさびの機首と細長い機関砲',f:null},ht_four:{n:'ハルシャの四輪中型戦車',sm:'7×3・溶接の鉄板と青い当て板、箱形の砲塔',f:null},ck_four:{n:'チャルカムの四履帯貨物戦車',sm:'14×6・荷の甲板と2門の長い砲、4つの履帯',f:null}, // js/town-cars.js
   bkz_sea:{n:'死海漠族のバギー',sm:'5×2・塩で白い車体と細い旗',f:null},bkz_black:{n:'黒漠族の装甲車',sm:'10×4・履帯と長い大砲、くさびの衝角',f:null},bkz_spider:{n:'土蜘蛛漠族のトラック',sm:'10×4・くず鉄とトゲで囲んだ荷台',f:null},bkz_quad:{n:'土蜘蛛漠族の軽四脚',sm:'4×2・カニの甲羅と柄の先の目',f:null},bkz_four:{n:'黒漠族の四輪戦車',sm:'8×4・骸骨の砲塔と、車輪をつかむ骨の手',f:null},bkz_ten:{n:'死海漠族の十脚戦車',sm:'14×4・白い舟と塩の結晶、10本の脚',f:null},
   rv6wd:{n:'6輪オフロードRV',sm:'11×4・鉄板と守りの格子の6輪の家',f(){setSize('S',false);svReset();restore(JSON.parse(RV6WD));rebuildOcc();}},
@@ -4646,7 +4647,7 @@ function mobRough(){const ex=Math.cos(VEH.h),ez=Math.sin(VEH.h),hl=L/2,hw=W/2;le
   const f=groundH(VEH.x+ex*hl,VEH.z+ez*hl),b=groundH(VEH.x-ex*hl,VEH.z-ez*hl);
   for(const [a,c] of[[0.5,0],[-0.5,0],[0,0.5],[0,-0.5],[0.25,0],[-0.25,0]]){const x=a*L,z=c*W,h=groundH(VEH.x+ex*x-ez*z,VEH.z+ez*x+ex*z),pl=g0+(f-b)*x/L;mx=Math.max(mx,Math.abs(h-pl));}return mx;}
 // 進む先を調べる：段差が高すぎる・坂が急すぎるとスタック
-function mobBlock(nx,nz,dir){if(!dir)return null;const ex=Math.cos(VEH.h)*dir,ez=Math.sin(VEH.h)*dir,hl=L/2+0.3,d=0.6;
+function mobBlock(nx,nz,dir){if(!dir)return null;const ex=Math.cos(VEH.h)*dir*FRONT,ez=Math.sin(VEH.h)*dir*FRONT,hl=L/2+0.3,d=0.6;
   const a=groundH(nx+ex*hl,nz+ez*hl),b=groundH(nx+ex*(hl-d),nz+ez*(hl-d)),back=groundH(nx-ex*(L/2),nz-ez*(L/2));
   const grade=Math.atan((a-back)/(L+0.3))*180/Math.PI,step=(a-b)-d*Math.tan(Math.max(0,grade)*Math.PI/180),lim=mobLimits();
   if(TC.loc&&TC.kind==='run'&&tcIn(nx,nz)&&tcZone(nx-TC.loc.x0,nz-TC.loc.z0)==='mud'&&mobKind()==='tire'&&grade>lim.slope*0.6)return{k:'mud',grade};
@@ -4654,7 +4655,7 @@ function mobBlock(nx,nz,dir){if(!dir)return null;const ex=Math.cos(VEH.h)*dir,ez
 // 自分の車両に傷みを足す（場所 z、量 a）
 function mobHurt(z,a){if(a<=0)return;try{const me=cbMe(),D=cbD(CFG.dmg||(CFG.dmg={z:{},c:{}})),Q=me&&me.zones[z];if(!Q)return;cbHurt(me,D,z,a);CB.ver=(CB.ver||0)+1;changed(false);}catch(e){}}
 function mobStuck(b,spd,dir){const now=performance.now();VEH.stuck={k:b.k,t:now};
-  if(b.k==='step'&&spd>2.5){const a=(spd-2.5)*5;mobHurt(dir>0===(FRONT>0)?'F':'B',a);mobHurt('GL',a*0.6);mobHurt('GR',a*0.6);if(now-(MOBT.hit||0)>1500){MOBT.hit=now;toast(`段差にぶつかりました（前と足回りが傷みました）`);}}
+  if(b.k==='step'&&spd>2.5){const a=(spd-2.5)*5;mobHurt(dir>0?'F':'B',a);mobHurt('GL',a*0.6);mobHurt('GR',a*0.6);if(now-(MOBT.hit||0)>1500){MOBT.hit=now;toast(`段差にぶつかりました（前と足回りが傷みました）`);}}
   if(now-(MOBT.msg||0)>3000){MOBT.msg=now;toast(b.k==='step'?`段差が高すぎて越えられません（${MOB[mobKind()].n}で越えられるのは約${mobStepCap().toFixed(1)}mまで）`:b.k==='mud'?'タイヤが泥にはまって登れません':`坂が急すぎて登れません（約${Math.round(b.grade)}°。${MOB[mobKind()].n}で登れるのは約${Math.round(mobLimits().slope)}°まで）`);}}
 const MOBT={};
 // 転倒：傾きが限界を超えると横倒しになり、動けない。「起こす」で起こす（傷みが増える）
@@ -4970,33 +4971,32 @@ function palmArmorMesh(ks,palm,out){const N=palm.length,seg=[0];for(let i=1;i<N;
   if(out){out.push(...P);return null;}return fillMesh(mkMesh(),P,{});}
 // 試験場の地面・道・始め方は js/course.js
 // ---- 今の車両（大域の値）を調べて、5か所の装甲・耐久と武装・部品の一覧を作る ----
+// 貼った物（大型ブロック・部品）の重さ t：見た目に関係なく、大きさ（横×縦×厚み）1㎥につき 0.1t。もとから重さの決まっている部品（BGKG）はその重さ
+function bkMass(b){const v=Math.abs((b.a||0)*(b.b||0)*(b.h||0)),k=bgIs(b.s)&&b.s.slice(3);if(k&&BGKG[k]){const D=BGP[k][2];return BGKG[k]/1000*v/(D[0]*D[1]*D[2]);}return v*.1;}
 function cbAnalyze(){
   let top=0;for(let k=0;k<NLV;k++)if(LV[k].some(v=>v===1||v===2))top=k;
   const cl=effClear(),H=top===0&&bgOn()?bgDim().top+0.1:lvY(top)+LH*0.95;/* バギーは籠の高さまで（空の所に弾が当たらない） */let hw=W/2+0.1;for(const R of (TK.rows||[]))hw=Math.max(hw,Math.abs(R.zc||0)+(R.tw||CFG.tw||0.7)/2);
   if(tireMode&&tireMode())hw=Math.max(hw,W/2+1.2);if(legMode&&legMode())hw=Math.max(hw,W/2+1.5);
   const hl=L/2+0.5,Hb=Math.max(1,H-cl),fr=FRONT;
   const Z={};const area={F:2*hw*Hb,L:2*hl*Hb,R:2*hl*Hb,B:2*hw*Hb,T:4*hl*hw,GL:2*hl*Math.max(0.6,FY),GR:2*hl*Math.max(0.6,FY)};
-  for(const z of ZK)Z[z]={area:area[z],mass:0,arm:0,slope:0,cov:0,mm:0,base:z[0]==='G'?15:8,hp:0};
+  for(const z of ZK)Z[z]={area:area[z],mass:0,slope:0,cov:0,mm:0,base:z[0]==='G'?15:8,hp:0};
   const zoneOf=(x,y,z)=>{if(y<FY-0.1)return'G'+cbSide(z,fr);const nx=Math.abs(x)/hl,nz=Math.abs(z)/hw;if(Math.max(nx,nz)<0.55)return'T';return nx>=nz?(Math.sign(x)*fr>0?'F':'B'):cbSide(z,fr);};
   const edgeZ=(i,j,d)=>{const x=(d===0?i+1:i+0.5)-L/2,z=(d===1?j+1:j+0.5)-W/2;return d===0?(Math.sign(x)*fr>0?'F':'B'):cbSide(z,fr);};
-  const add=(z,m,a,sl)=>{const Q=Z[z];Q.mass+=m;Q.arm+=a;Q.slope+=m*(sl||0);};
-  const SLOPED=new Set(['wedge','slope','slopeDown','slopeBoth','glacis','prow','prow2']);
+  const add=(z,m)=>{Z[z].mass+=m;};/* 守りは、その面に付いた物の重さの合計だけで決まる。材質・形・重なり・置いた場所は見ない（作者の指示 2026-12-29） */
   ARM.forEach((m,k)=>m.forEach((v,key)=>{const a=ARMSTYLES[v.st];if(!a||a.cargo||v.st==='sponson')return;const [i,j,d]=parseKey(key);
-    add(edgeZ(i,j,d),a.wt*armMul(v),LH*Math.min(1,ARMHF[v.h==null?1:v.h]||1),SLOPED.has(v.st)||/傾斜|くの字|裾/.test(a.name)?1:0);}));
+    add(edgeZ(i,j,d),a.wt*armMul(v));}));
   SKIN.forEach(m=>m.forEach((v,key)=>{const [i,j,d]=parseKey(key);const z=edgeZ(i,j,d);
-    let wa=0;try{wa=wsArmMass(v.wa,'arm')||0;}catch(e){}if(wa){const n=(v.wa||[]).filter(b=>b&&b.length).length||1;add(z,wa,LH*Math.min(1,n/3),(v.wa||[]).some(b=>b&&b.some(id=>/slope|wedge/.test(id)))?0.6:0);}
-    let ws=0;try{ws=wsMass(v.ws)||0;}catch(e){}if(ws)add(z,ws,LH*0.6,0.5);}));
-  for(let k=0;k<MAXLV;k++)for(let j=0;j<W;j++)for(let i=0;i<L;i++)if(AFD[k]&&AFD[k][j*L+i]&&surf(k,i,j)){const f=[0.6,1,1.8][AFR[k][j*L+i]]||1;add('T',0.6*f,1,0);}
-  const BKARM=new Set(['bolt','bolted','era','slat','patch','hex','tile','tire','cage','mech','scrap','spike']);
-  if(Array.isArray(CFG.bk))for(const b of CFG.bk){if(!b||!BKARM.has(b.k)||!b.n)continue;const n=b.n,a=Math.abs((b.a||1)*(b.b||1));let z;
-    if(n[1]<-.7&&Math.abs(n[2])<.2){for(const g of['GL','GR'])add(g,a*.1,a/2,.3);continue;}/* 真下の装甲は、左右の足回りに半分ずつ（前は全部が左に数えられていた） */
-    if(Math.abs(n[1])>0.7)z=n[1]>0?'T':'G'+cbSide(n[2],fr);else z=Math.abs(n[0])>=Math.abs(n[2])?(Math.sign(n[0])*fr>0?'F':'B'):cbSide(n[2],fr);add(z,a*0.2,a,0.3);}
-  if(CFG.glacis)add('F',0.8,2*hw*0.8,1);if(CFG.nose&&/wedge|slope|prow|plow|glacis/.test(CFG.nose))Z.F.slope+=Z.F.mass*0.3+0.2;
+    let wa=0;try{wa=wsArmMass(v.wa,'arm')||0;}catch(e){}let ws=0;try{ws=wsMass(v.ws)||0;}catch(e){}if(wa+ws)add(z,wa+ws);}));
+  for(let k=0;k<MAXLV;k++)for(let j=0;j<W;j++)for(let i=0;i<L;i++)if(AFD[k]&&AFD[k][j*L+i]&&surf(k,i,j)){const f=[0.6,1,1.8][AFR[k][j*L+i]]||1;add('T',0.6*f);}
+  if(Array.isArray(CFG.bk))for(const b of CFG.bk){if(!b||!b.n)continue;const n=b.n,m=bkMass(b);
+    if(n[1]<-.7&&Math.abs(n[2])<.2){add('GL',m/2);add('GR',m/2);continue;}/* 真下の物は、左右の足回りに半分ずつ */
+    add(Math.abs(n[1])>.7?(n[1]>0?'T':'G'+cbSide(n[2],fr)):Math.abs(n[0])>=Math.abs(n[2])?(Math.sign(n[0])*fr>0?'F':'B'):cbSide(n[2],fr),m);}
+  if(CFG.glacis)add('F',0.8);let gc=0;/* 足回りの装甲の付いた割合 */
   {let n=0,c=0;for(const R of (TK.rows||[]))if(R.T){n++;if(R.T.cv)c++;}const T=(CFG.tracks||[]);T.forEach(t=>{n++;if(t.cv)c++;});
     const tp=CFG.tires&&CFG.tires.P;if(Array.isArray(tp))tp.forEach(t=>{n++;if(t.fa)c++;});const lp=CFG.legs&&CFG.legs.P;if(Array.isArray(lp))lp.forEach(t=>{n++;if(t.la)c++;});
-    if(n&&c)for(const g of['GL','GR']){Z[g].cov=c/n;Z[g].mm=30;Z[g].slope=0;}}
-  for(const z of ZK){const Q=Z[z];if(z[0]!=='G'||!Q.mm){if(Q.arm>0){Q.cov=Math.min(1,Q.arm/Q.area);Q.mm=Q.base+127*Q.mass/Q.arm;Q.slope=Math.min(1,Q.slope/Math.max(0.01,Q.mass));}else{Q.cov=0;Q.mm=Q.base;Q.slope=0;}}
-    Q.hp=Math.round(60+6*Q.area+25*Q.mass);Q.ar=Q.mass>0?Math.min(Q.hp*.7,Math.round(25*Q.mass)):Q.cov>0?Math.round(Q.hp*.2*Q.cov):0;/* hp のうち、装甲が受ける分（js/damage.js） */}
+    if(n)gc=c/n;}
+  for(const z of ZK){const Q=Z[z],g=z[0]==='G'?gc:0;Q.mm=Q.base+15*g+127*Q.mass/Q.area;/* 面の全体に均した厚さ（1㎡に1tの鉄で127mm） */Q.cov=Q.mass>0||g?1:0;
+    Q.hp=Math.round(60+6*Q.area+25*Q.mass);Q.ar=Math.min(Q.hp*.7,Math.max(Math.round(25*Q.mass),Math.round(Q.hp*.2*g)));/* hp のうち、装甲が受ける分（js/damage.js） */}
   // 部品：武装・エンジン・操縦室・火器管制席
   const comps=[],weaps=[];const rot=new Map((VS.rot||[]).map(e=>[e.id,e]));
   const mk=(key,name,kind,pos,hp,x)=>{const c=Object.assign({key,name,kind,pos,hp,zone:zoneOf(pos[0],pos[1],pos[2])},x||{});comps.push(c);return c;};
@@ -5290,7 +5290,7 @@ function dmgFxStep(dt){if(!dt)return;for(const f of DMG.fx){f.life-=dt;if(f.g)f.
 // ---- 車両の傷みの表（修理の画面） ----
 function cbBarsHTML(V,D,title){const C=cbCtrl(V,D,V===cbMe()&&STATS.fire?STATS.fire.bonus:null),sm=cbSpeedMul(V,D),wr=cbWreck(V,D);
   const bar=z=>{const f=cbZf(V,D,z),Q=V.zones[z];const col=f>0.6?'#7ac070':f>0.3?'#e0b040':'#e05a40';
-    return`<div style="display:flex;align-items:center;gap:5px;font-size:12px"><span style="width:4.6em;white-space:nowrap">${V.cr&&V.cr.K.zn[z]||V.an&&V.K.zn&&V.K.zn[z]||ZN[z]}</span><span style="flex:1;height:7px;background:#3a332a;border-radius:4px;overflow:hidden"><i style="display:block;height:100%;width:${Math.round(f*100)}%;background:${col}"></i></span><span style="width:11em;text-align:right;opacity:.85;white-space:nowrap;font-size:12px" title="耐久 ${Math.round(f*(Q.hp-(Q.ar||0)))}/${Math.round(Q.hp-(Q.ar||0))}・装甲 ${Math.round(cbArL(V,D,z))}/${Math.round(Q.ar||0)}・厚さ ${Math.round(Q.mm)}mm（覆う所 ${Math.round(Q.cov*100)}%）">耐久${Math.round(f*100)}%・装甲${Q.ar?Math.round(cbArL(V,D,z)/Q.ar*100)+'%':'なし'}</span></div>`;};
+    return`<div style="display:flex;align-items:center;gap:5px;font-size:12px"><span style="width:4.6em;white-space:nowrap">${V.cr&&V.cr.K.zn[z]||V.an&&V.K.zn&&V.K.zn[z]||ZN[z]}</span><span style="flex:1;height:7px;background:#3a332a;border-radius:4px;overflow:hidden"><i style="display:block;height:100%;width:${Math.round(f*100)}%;background:${col}"></i></span><span style="width:11em;text-align:right;opacity:.85;white-space:nowrap;font-size:12px" title="耐久 ${Math.round(f*(Q.hp-(Q.ar||0)))}/${Math.round(Q.hp-(Q.ar||0))}・装甲 ${Math.round(cbArL(V,D,z))}/${Math.round(Q.ar||0)}・厚さ ${Math.round(Q.mm)}mm${Q.cov>0&&Q.cov<1?`（覆う所 ${Math.round(Q.cov*100)}%）`:''}">耐久${Math.round(f*100)}%・装甲${Q.ar?Math.round(cbArL(V,D,z)/Q.ar*100)+'%':'なし'}</span></div>`;};
   const br=V.comps.filter(c=>cbBroken(D,c)).map(c=>c.name);
   return`<div style="margin:4px 0 2px"><b>${title}</b>${wr?' <span style="color:#ff7050">大破</span>':sm<=0?' <span style="color:#ff7050">動けない</span>':sm<0.99?` <span style="color:#e0b040">速さ${Math.round(sm*100)}%</span>`:''}</div>${ZK.map(bar).join('')}
     <div style="font-size:12px;opacity:.85;margin-top:2px">${V.cr?crLine(V,D):V.an?'弱ると動きがにぶります':`火器管制席 ${C.seats}・撃てる火器 ${C.list.length}/${C.all}門・席の受け持ち ${C.man.length}門${C.bonus?'・命中の補正+'+C.bonus+'%':''}`}${br.length?'<br><span style="color:#ff9070">壊れた部品：'+br.join('・')+'</span>':''}</div>`;}

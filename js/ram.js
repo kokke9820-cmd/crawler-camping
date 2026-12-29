@@ -101,7 +101,7 @@ function rmOn(s){const e=(VS.rot||[]).find(o=>o.rm&&o.rm.I&&o.rm.I.s===s);return
   const F=V.zones.F;V.rams.push({k:I.k,K,z,b,c,st:e.rm.st,g:rmG(K,z),a:clamp((I.w*2*z)*(I.y1-I.y0)*z/F.area,0,.8),mm:K.arm*z*Math.min(1,z)*.6});F.mass+=K.wt*z*z*rmWf(I.s);{const h=Math.round(25*K.wt*z*z);F.hp+=h;F.ar=(F.ar||0)+h;}}
   if(V.rams.length)V.rmF={cov:V.zones.F.cov,mm:V.zones.F.mm};rmArm(V,V===CB.opp?null:cbD(CFG.dmg||{}));return V;};}
 // 前の装甲に足す分：壊れたラムは数えない。いくつ付けても、足す厚さは一番厚い1つの1.5倍まで
-function rmArm(V,D){if(!V||!V.rmF)return;const F=V.zones.F,A=V.rams.filter(r=>!D||!cbBroken(D,r.c)),mx=Math.max(0,...A.map(r=>r.mm));F.cov=1-A.reduce((a,r)=>a*(1-r.a),1-V.rmF.cov);F.mm=V.rmF.mm+Math.min(mx*1.5,A.reduce((a,r)=>a+r.mm,0));}
+function rmArm(V,D){if(!V||!V.rmF)return;const F=V.zones.F,A=V.rams.filter(r=>!D||!cbBroken(D,r.c)),mx=Math.max(0,...A.map(r=>r.mm*r.a));/* ラムの厚さも、前の面の全体に均して足す */F.cov=A.length?1:V.rmF.cov;F.mm=V.rmF.mm+Math.min(mx*1.5,A.reduce((a,r)=>a+r.mm*r.a,0));}
 const rmLive=(V,D)=>(V&&V.rams||[]).filter(r=>!cbBroken(D,r.c));
 /* ---- 箱どうしの当たり（上から見た形） ---- */
 const rmQuad=(S,b)=>[[b[0],b[2]],[b[3],b[2]],[b[3],b[5]],[b[0],b[5]]].map(([x,z])=>{const w=cbToW(S,[x,0,z]);return[w[0],w[2]];});
