@@ -8,7 +8,7 @@
      左右対称がオンのときは、組の片方だけに当てる（両方に当てると2倍動くため）。ほかの物を選ぶと、まとまりは解ける。置いた物だけのときは、前からある selSet をそのまま使う ==== */
 // 棚に出ている分類の名前（絵文字なし）
 const catName=t=>{const g=grpOf(editMode,t);return g?g[0].replace(/^[^\p{L}\p{N}]+/u,''):'';};
-const MSEL={A:[],s:'',in:false,t:0};let BOXR=null;
+const MSEL={A:[],s:'',in:false,t:0,mode:false/* 「選択」の横が「範囲」になっている間（build-pad.js） */};let BOXR=null;
 {
   // いま選んでいる物を、あとで選び直せる形にする
   const gc=g=>({t:'gear',g:Object.assign({},g),id:g.kind==='track'?'getrack'+g.k:'ge'+g.kind+g.i+','+g.j});// 足回り（脚・タイヤ・履帯・腕）
@@ -86,10 +86,10 @@ const MSEL={A:[],s:'',in:false,t:0};let BOXR=null;
     if(n&&n!==catName(palTab[editMode]))toast(`この部品は、「${n}」を開くと${er?'外せます':'動かせます'}`);return r;};});
   let el=null;const show=()=>{if(!el){el=document.createElement('div');el.id='boxR';el.style.cssText='position:fixed;z-index:5;pointer-events:none;border:2px dashed #ffe080;background:rgba(255,224,128,.12);display:none';document.body.append(el);}
     const b=BOXR;el.style.display=b?'':'none';if(b)Object.assign(el.style,{left:Math.min(b.x0,b.x1)+'px',top:Math.min(b.y0,b.y1)+'px',width:Math.abs(b.x1-b.x0)+'px',height:Math.abs(b.y1-b.y0)+'px'});};
-  MSEL.start=(x,y)=>{if(catTmpl()||!/^(ext|int)$/.test(editMode))return false;BOXR={x0:x,y0:y,x1:x,y1:y};show();return true;};
+  MSEL.start=(x,y,ty)=>{if(catTmpl()||!/^(ext|int)$/.test(editMode))return false;BOXR={x0:x,y0:y,x1:x,y1:y,ty};show();return true;};
   MSEL.move=(x,y)=>{if(!BOXR)return;BOXR.x1=x;BOXR.y1=y;show();};
   MSEL.cancel=()=>{BOXR=null;show();};
-  MSEL.end=()=>{const b=BOXR;MSEL.cancel();if(!b)return;const x0=Math.min(b.x0,b.x1),x1=Math.max(b.x0,b.x1),y0=Math.min(b.y0,b.y1),y1=Math.max(b.y0,b.y1);if(x1-x0<8&&y1-y0<8){toast('選びたい部品のまわりを、指で引いて四角く囲んでください');return;}
+  MSEL.end=()=>{const b=BOXR;MSEL.cancel();if(!b)return;const x0=Math.min(b.x0,b.x1),x1=Math.max(b.x0,b.x1),y0=Math.min(b.y0,b.y1),y1=Math.max(b.y0,b.y1);if(x1-x0<8&&y1-y0<8){if(MSEL.mode){tap(b.x1,b.y1,b.ty);return;}/* 引かずに押しただけなら、その1つを選ぶ */toast('選びたい部品のまわりを、指で引いて四角く囲んでください');return;}
     const [G1,G2]=gears(x0,y0,x1,y1);const A0=scan(x0,y0,x1,y1);let A=A0.filter(a=>a.t!=='gear').concat(G1);if(!A.length)A=gearCaps(G2);const g=catName(palTab[editMode]),I=A.filter(a=>a.t==='item').flatMap(a=>a.I),R=A.filter(a=>a.t!=='item');
     if(palTab[editMode]==='塗装'){toast('「塗装」では、塗る場所を1つずつ押して選びます。続けて選ぶときは「いくつも選ぶ」を押してください');return;}
     if(!A.length){MSEL.A=[];toast(`この中に「${g}」の部品がありません。棚で分類を替えると、その分類の部品を選べます`);return;}

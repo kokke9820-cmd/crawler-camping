@@ -3991,7 +3991,7 @@ cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptrs.set
     else if(PAINT[tool]&&PAINT[tool].hull){const t=pickHullTile(e.clientX,e.clientY);if(t)paint={lv:0,tool,snap:snapshot(),a:t,b:t};}
     else if(PAINT[tool]&&PAINT[tool].deck){const t=pickDeckTile(e.clientX,e.clientY,curLv);if(t)paint={lv:curLv,tool,snap:snapshot(),a:t,b:t};}
     else if(PAINT[tool]){const t=pickTile(e.clientX,e.clientY);if(t)paint={lv:curLv,tool,snap:snapshot(),a:t,b:t};}
-    else if(tool==='boxsel'){if(!MSEL.start(e.clientX,e.clientY)){let t=pickTile(e.clientX,e.clientY);if(!t){const g=pickFloor(e.clientX,e.clientY);t=g&&clampTile(g);}/* 車両の外から引き始めてもよい */if(t)boxs={a:t,b:t};}}
+    else if(tool==='boxsel'||MSEL.mode&&tool==='select'){if(!MSEL.start(e.clientX,e.clientY,e.pointerType)){let t=pickTile(e.clientX,e.clientY);if(!t){const g=pickFloor(e.clientX,e.clientY);t=g&&clampTile(g);}/* 車両の外から引き始めてもよい */if(t)boxs={a:t,b:t};}}
     else if(tool==='select'&&gearGrabStart(e.clientX,e.clientY)){}
     else if(tool==='select'&&sgrabStart(e.clientX,e.clientY)){}
     else if(tool==='select'){const io=mode==='in'?pickItemRay(e.clientX,e.clientY):null,iv=io&&(io.lv||0)===curLv?ftItem(io):null;let t=pickTile(e.clientX,e.clientY);if(!t&&iv){const g=pickFloor(e.clientX,e.clientY);t=g&&clampTile(g);}const it=t&&(iv||ftItem(itemSee(e.clientX,e.clientY)));/* 車内でも、見えている形で選ぶ */
