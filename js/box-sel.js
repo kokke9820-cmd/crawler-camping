@@ -34,12 +34,14 @@ const MSEL={A:[],s:'',in:false,t:0,mode:false/* 「選択」の横が「範囲�
   const half=A=>{const S=new Set(),R=[];for(const a of A){if(S.has(a.id))continue;let m=null;if(a.t==='gear')m=gsel(a.g,()=>{const p=gP();if(!p)return null;if(a.g.kind==='track'){const t=trkMate(p);return t?'getrack'+CFG.tracks.indexOf(t):null;}return p.m>=0?gc({kind:a.g.kind,i:p.P[p.m].i,j:p.P[p.m].j}).id:null;});else if(a.t==='fx'){const K=fpMate(a.K);m=K&&'fx'+K;}else if(a.t==='bs'){const q=a.mq!=null?a.mq:bsMate(CFG.bs.indexOf(a.s));m=q!=null?'bs'+q:null;}else if(a.t==='bk'){const n=bkM(a.k);m=n>=0?'bk'+n:null;}else if(a.t==='edge'){const k=seldMate(a.D.k,a.D.key);m=k?'ed'+a.D.k+'|'+k:null;}if(m)S.add(m);S.add(a.id);R.push(a);}return R;};
   const done=()=>{const L=MSEL.A.filter(ok);MSEL.A=L;if(L.length)pick(L[L.length-1]);else rmClear();const c=cap();MSEL.s=c?c.id:'';if(L.length)L[L.length-1]=c;};
   // 選んである全部に、f を1つずつ
-  MSEL.run=f=>{if(!editable()){toast('改造は都市の中でだけできます');return;}const snap=snapshot();busy=true;try{conv();let m='';const M=quiet(()=>{let Q=half(MSEL.A);const gs=()=>JSON.stringify([CFG.tires,CFG.legs,CFG.tracks,CFG.arms]);
+  MSEL.run=f0=>{if(!editable()){toast('改造は都市の中でだけできます');return;}const pt=SELG&&SELG.pt,sp=()=>{if(SELG&&SELG.kind==='leg'){if(pt)SELG.pt=pt;else delete SELG.pt;}},f=()=>{sp();f0();};/* 脚の部分を選んでいるときは、どの脚もその部分に当てる */const snap=snapshot();busy=true;try{conv();let m='';const M=quiet(()=>{let Q=half(MSEL.A);const gs=()=>JSON.stringify([CFG.tires,CFG.legs,CFG.tracks,CFG.arms]);
       // 左右の相手は、動かしたあとの場所で覚え直す
       const mt=a=>a.t!=='gear'||a.g.kind==='track'?null:gsel(a.g,()=>{const p=gP();return p&&p.m>=0?gc({kind:a.g.kind,i:p.P[p.m].i,j:p.P[p.m].j}):null;});
       while(Q.length){const N=[];let mv=false;for(const a of Q){if(!pick(a))continue;const g=a.t==='gear',s=g&&gs(),b=mt(a);f();if(g&&gs()===s){N.push(a);continue;}mv=true;const c=cap();if(c&&c.t===a.t){const n=MSEL.A.indexOf(a);if(n>=0)MSEL.A[n]=c;if(b){const e=mt(c),q=MSEL.A.findIndex(o=>o.id===b.id&&o!==c);if(e&&q>=0)MSEL.A[q]=e;}}}
         /* となりの物が先に動くと空く場所があるので、動けなかった物は、もう1度 */if(!N.length||!mv)break;Q=N;}});m=M;
-    done();if(snapshot()!==snap){history.push(snap);if(history.length>60)history.shift();redoStack=[];changed(true);}else if(m)toast(m);done();}finally{busy=false;}showSel();selWinRender();PLIST.flashAll();};
+    done();if(snapshot()!==snap){history.push(snap);if(history.length>60)history.shift();redoStack=[];changed(true);}else if(m)toast(m);done();sp();}finally{busy=false;}showSel();selWinRender();PLIST.flashAll();};
+  // 置いた物だけを、いくつも選んでいるとき（selSet）にも、同じように当てる
+  MSEL.only=f=>{const a=cap();if(!a)return;MSEL.A=[a];MSEL.m=editMode;MSEL.s=a.id;try{MSEL.run(f);}finally{MSEL.A=[];}};
   let _i=rmInfo;
   MSEL.rm=()=>{const fr=FRUN,wr=WRUN;FRUN=WRUN=false;const A=half(MSEL.A),I=A.map(a=>{pick(a);return[a,_i()];}).filter(q=>q[1]),two=I.some(q=>q[1].both),all=MSEL.A.slice();done();FRUN=fr;WRUN=wr;
     const go=both=>()=>{const fr=FRUN,wr=WRUN;FRUN=WRUN=false;const L=both?I.map(q=>q[0]):all,bs=new Set(),bk=new Set(),rest=[];for(const a of L){if(a.t==='bk'){bk.add(CFG.bk[a.k]);if(both){const m=bkM(a.k);if(m>=0)bk.add(CFG.bk[m]);}continue;}if(a.t==='bs'){bs.add(a.s);if(both){const m=bsMate(CFG.bs.indexOf(a.s));if(m!=null)bs.add(CFG.bs[m]);}}else rest.push(a);}
