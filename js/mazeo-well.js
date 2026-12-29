@@ -1,0 +1,54 @@
+/* ================= ウリガリの、地下水のくみ上げ設備（2026-12-29） =================
+   作者の決定「農作物が重要産出品で、地下から組み上げる水で暮らします」。今の門の前にくみ上げの塔、耕地に小さな井戸、街の中に水の塔、それらを結ぶ水路。
+   壁・門・塔と同じ土と同じ作り（重なる殻・ひれ・錆びた太い管）。場所・水路の線・当たりは js/mazeo-plan.js の MZO.PW・MZO.CN（家と畑は、先にここをよける） */
+const MZWC=['#3b6a69','#44746f','#345f61'];
+/* 丸い水ため：外の縁 r1、内の縁 r0（0 なら円い池）。y＝ふちの高さ */
+function mzoPool(T,p,q,r0,r1,y,yb,th,n){const{f,Q,mul,rr}=T,c=MZC.col,P=(a,r,z)=>Q(p+Math.cos(a)*r,q+Math.sin(a)*r,z),wy=y-.4;wlm(MZK,()=>{for(let i=0;i<n;i++){const a=i/n*6.2832,b=(i+1)/n*6.2832,m=(a+b)/2,k=mul(c[(i*5)%4],rr(.95,1.05)),O=P(m,r1-th/2,(y+yb)/2);f([P(a,r1+(y-yb)*.12,yb),P(b,r1+(y-yb)*.12,yb),P(b,r1,y),P(a,r1,y)],k,O);f([P(a,r1,y),P(b,r1,y),P(b,r1-th,y),P(a,r1-th,y)],mul(k,1.12),P(m,r1,y-9));f([P(a,r1-th,y),P(b,r1-th,y),P(b,r1-th,wy-.1),P(a,r1-th,wy-.1)],mul(k,.6),O);
+      if(r0){f([P(a,r0+th,y),P(b,r0+th,y),P(b,r0+th,wy-.1),P(a,r0+th,wy-.1)],mul(k,.7),P(m,r0,y-.5));f([P(a,r0,y),P(b,r0,y),P(b,r0+th,y),P(a,r0+th,y)],mul(k,1.12),P(m,r0,y-9));f([P(a,r0,yb),P(b,r0,yb),P(b,r0,y),P(a,r0,y)],mul(k,.7),P(m,r0+th,(y+yb)/2));}
+      wlm(0,()=>f([P(a,r1-th,wy),P(b,r1-th,wy),P(b,r0?r0+th:0,wy),P(a,r0?r0+th:0,wy)],MZWC[i%3===1?1:0],P(m,r1/2,wy-20)));}});}
+/* 水をためる、ふくらんだ桶：太い足に乗り、殻が重なる */
+function mzoTank(T,p,q,r,h,a){const{gh,rr}=T,g=gh(p,q),c=MZC.col,b=h*.44;wlm(MZK,()=>{for(let i=0;i<4;i++){const e=a+i*1.5708+.4,x=Math.cos(e),y=Math.sin(e),P=[[p+x*r*1.12,q+y*r*1.12,g-1.6],[p+x*r*.98,q+y*r*.98,g+b*.4],[p+x*r*.62,q+y*r*.62,g+b*.8],[p+x*r*.42,q+y*r*.42,g+b*1.12]];ftPipe(T,P,[-y,x,0],[r*.24,r*.17,r*.17,r*.24],{n:7,col:c});}
+    const L=ftLoft(T,p,q,g,[[b*.94,r*.36],[b*1.12,r*.82],[h*.64,r*1.02],[h*.8,r*.96],[h*.92,r*.66],[h,r*.34]],{a,n:16,st:2,bot:1,sh:ftRib(8,.08,-a)});for(let j=0;j<3;j++)mzV.shell(T,L,h*(.52+.14*j),h*(.52+.14*j)+h*.17,r*.12,{a,n:16,w:j%2?2.5:3.5,ph:j*1.3+a,sc:.6,gap:j===1?2:0});for(let j=0;j<3;j++)mzV.fin(T,L,g,a+j*2.1,[[b*1.1,r*.5,r*.98,.8],[h*.7,r*.7,r*1.22,.8],[h*.92,r*.4,r*.94,.7],[h*(1.08+.09*j),r*.3,r*.5,.4]],c[j]);});
+  wlm(5,()=>{const x=Math.cos(a+2.8),y=Math.sin(a+2.8);ftPipe(T,[[p,q,g-1],[p,q,g+b*1.05]],[1,0,0],r*.13,{n:8,ring:0});ftPipe(T,[[p+x*r*.7,q+y*r*.7,g+h*.6],[p+x*r*1.3,q+y*r*1.3,g+h*.58],[p+x*r*1.42,q+y*r*1.42,g+h*.4],[p+x*r*1.42,q+y*r*1.42,g-1]],[-y,x,0],r*.09,{n:7,ring:1});});return g;}
+/* 腕の上下するくみ上げ機：土の支え2枚の間に、錆びた長い腕。頭の下の管が井戸へ下りる。a＝腕の向き（頭の側）、s＝大きさ */
+function mzoBeam(T,p,q,a,s,g,tilt){const{Q,bar,mul,rr,f}=T,c=MZC.col,x=Math.cos(a),y=Math.sin(a),R=MZC.rust,V=(u,v,z)=>[p+x*u-y*v,q+y*u+x*v,g+z],B=(A,D,w,k)=>bar(Q(...A),Q(...D),w,k),H=8*s,t=tilt||0,Z=u=>H+u*t;
+  wlm(MZK,()=>{for(const v of[-1,1]){const o=V(0,v*1.35*s,0);const w=(u0,u1,z0,z1,b0,b1)=>{const m=v*1.35*s,k=.42*s,C=(u,z,e)=>Q(...V(u,m+e*k,z)),rf=Q(...V((u0+u1+b0+b1)/4,m,(z0+z1)/2));for(const e of[-1,1])f([C(u0,z0,e),C(u1,z0,e),C(b1,z1,e),C(b0,z1,e)],mul(c[e>0?0:2],rr(.95,1.04)),rf);for(const[A,D]of[[u0,b0],[u1,b1]])f([C(A,z0,-1),C(A,z0,1),C(D,z1,1),C(D,z1,-1)],mul(c[1],1.05),rf);f([C(b0,z1,-1),C(b1,z1,-1),C(b1,z1,1),C(b0,z1,1)],mul(c[2],1.1),Q(...V(0,m,-9)));};w(-3.6*s,3*s,-1.5,2.4*s,-2.1*s,1.7*s);w(-2.1*s,1.7*s,2.4*s,6*s,-1.1*s,.9*s);w(-1.1*s,.9*s,6*s,H+1.1*s,-.7*s,.5*s);}});
+  B(V(0,-2*s,H),V(0,2*s,H),.55*s,R[2]);for(const e of[-.45,.45]){B(V(-6.4*s,e*s,Z(-6.4*s)),V(6.6*s,e*s*.6,Z(6.6*s)),.42*s,R[0]);B(V(-6.2*s,e*s,Z(-6.2*s)),V(0,e*s,H+1.7*s),.16*s,R[1]);B(V(0,e*s,H+1.7*s),V(6.4*s,e*s*.6,Z(6.4*s)),.16*s,R[1]);B(V(0,e*s,H),V(0,e*s,H+1.8*s),.24*s,R[2]);}for(const u of[-5,-3,3,5])B(V(u*s,-.5*s,Z(u*s)),V(u*s,.5*s,Z(u*s)),.22*s,R[2]);
+  // 重り（土のかたまり）と、つるす頭
+  wlm(MZK,()=>{for(let k=0;k<2;k++){const u=-(6+k*1.1)*s,o=V(u,0,0),z=g+Z(u);picFrus(T,o[0],o[1],a,1*s,(2.7-k*.5)*s,.9*s,(2.2-k*.5)*s,z-(1.9-k*.4)*s,z+1.3*s,c[k+1]);}});
+  const h=Z(6.6*s);for(let k=0;k<4;k++){const e=k/4*1.5,d=(k+1)/4*1.5,r=1.9*s;B(V(6.6*s-r+Math.cos(e-.75)*r+.5*s,0,h+Math.sin(e-.75)*r),V(6.6*s-r+Math.cos(d-.75)*r+.5*s,0,h+Math.sin(d-.75)*r),.5*s,R[1]);}
+  B(V(7.05*s,0,h-.6*s),V(7.05*s,0,-1),.2*s,MZC.iron);const o=V(7.05*s,0,0);wlm(5,()=>ftPipe(T,[[o[0],o[1],g-1],[o[0],o[1],g+2.4*s]],[1,0,0],.55*s,{n:9,end:MZC.dark}));return V;}
+/* くみ上げの塔：深い縦穴を5本の太い足がまたぎ、ふくらんだ頭まで管で水を上げ、まわりの丸い水ためへ落とす */
+function* mzoTower(H,T){const{gh,Q,f,rr,mul,cyl,R}=T,[p,q]=MZO.PW.M,c=MZC.col,g=Math.max(...[0,1,2,3,4,5,6,7].map(i=>gh(p+Math.cos(i*.785)*26,q+Math.sin(i*.785)*26))),gl=g-2.6,yw=g+1.5,A=.5,S=(x)=>wlm(MZK,x);
+  mzoPool(T,p,q,17.4,26.5,yw,gl,1.3,40);yield;
+  // 縦穴：低い石の輪と暗い底、中の格子
+  S(()=>{const n=28,P=(a,r,z)=>Q(p+Math.cos(a)*r,q+Math.sin(a)*r,z);for(let i=0;i<n;i++){const a=i/n*6.2832,b=(i+1)/n*6.2832,m=(a+b)/2,k=mul(c[(i*3)%4],rr(.94,1.05)),rf=P(m,8.4,g);f([P(a,9.9,gl),P(b,9.9,gl),P(b,9.3,g+1.9),P(a,9.3,g+1.9)],k,rf);f([P(a,9.3,g+1.9),P(b,9.3,g+1.9),P(b,7.7,g+1.9),P(a,7.7,g+1.9)],mul(k,1.12),P(m,8,g-9));f([P(a,7.7,g+1.9),P(b,7.7,g+1.9),P(b,7.4,g+.2),P(a,7.4,g+.2)],mul(k,.42),P(m,9,g+1));wlm(0,()=>f([P(a,7.4,g+.2),P(b,7.4,g+.2),Q(p,q,g+.2)],'#120f0d',P(m,4,g-9)));f([P(a,17.4,g+.25),P(b,17.4,g+.25),P(b,9.6,g+.25),P(a,9.6,g+.25)],mul(c[2],.9+.05*(i%3)),P(m,12,g-20));}});yield;
+  // 足：下は水ためをまたいで外へふんばり、上で首に集まる
+  for(let i=0;i<5;i++){const e=A+i/5*6.2832+.12*Math.sin(i*2.7),x=Math.cos(e),y=Math.sin(e),o=1+.07*Math.sin(i*3.1),K=[[31,-4,4.6],[29.6,3,3.7],[26,14,3],[20.4,26,2.8],[13.4,37,3.2],[7.4,46,4],[4.4,52,4.4]].map(k=>[k[0]*(k[0]>10?o:1),k[1],k[2]]);S(()=>{ftPipe(T,K.map(k=>[p+x*k[0],q+y*k[0],g+k[1]]),[-y,x,0],K.map(k=>k[2]),{n:10,col:c});
+      // 足の背のひれ
+      for(let k=0;k+1<K.length-1;k++){const u=K[k],v=K[k+1],w=.75,W=(s,b,d,l)=>Q(p+x*(b[0]+d)-y*s*w,q+y*(b[0]+d)+x*s*w,g+b[1]+(l||0)),d0=[2.6,3,3.6,4.6,3.8,2][k],d1=[3,3.6,4.6,3.8,2,1][k],rf=Q(p+x*(u[0]+v[0])/2,q+y*(u[0]+v[0])/2,g+(u[1]+v[1])/2);for(const s of[-1,1])f([W(s,u,0),W(s,u,u[2]+d0*.6),W(s,v,v[2]+d1*.6),W(s,v,0)],mul(c[i%4],.96),Q(p+x*(u[0]+v[0])/2+y*s*-4*-1,q+y*(u[0]+v[0])/2-x*s*-4*-1,g+(u[1]+v[1])/2));f([W(-1,u,u[2]+d0*.6),W(1,u,u[2]+d0*.6),W(1,v,v[2]+d1*.6),W(-1,v,v[2]+d1*.6)],mul(c[i%4],1.1),rf);}});yield;}
+  // 頭：下の細い首・大きくふくらんだ水だめ・もう一段の小さな頭
+  let L;S(()=>{L=ftLoft(T,p,q,g,[[36,3.4],[42,5.6],[49,9.6],[55,14],[61,15.6],[67,13.6],[72,9.2],[76,6.6],[80,7.6],[84,7],[88,3.4]],{a:A,n:28,st:2.8,bot:1,sh:ftRib(14,.09,-A*7)});});yield;
+  S(()=>{for(let j=0;j<6;j++)mzV.shell(T,L,49+j*4.1,49+j*4.1+6.2,1.9-.12*j,{a:A,n:28,w:j%2?4.5:3.5,ph:j*1.4,sc:1.5,gap:j===1||j===3?3:0});mzV.shell(T,L,78,83.6,1.1,{a:A,n:20,w:3.5,ph:1,sc:1,gap:1});});yield;
+  S(()=>{for(let j=0;j<8;j++){const e=A+.35+j/8*6.2832,u=[14,4,8,3,18,6,3,10][j];mzV.fin(T,L,g,e,[[45,3,8.6,1.6],[52,7,14.6,1.6],[60,12,19,1.5],[67,11,17.4,1.4],[73,8,13,1.2],[73+u*.6,8,11.4,.9],[73+u,8.8,9.8,.5]],c[j%4]);}for(const[e,y,s]of[[1.1,60,2.4],[1.5,55.5,1.2],[-2,62,1.7]])mzV.port(T,L,A+e,y,s,{d:2.2,t:e});for(let j=0;j<9;j++)mzV.slot(T,L,A+.2+j*.7,53+(j%3)*3,.7,4.6);});yield;
+  // 縦穴から頭へ上がる管と、水ためへ落とす管
+  wlm(5,()=>{for(let i=0;i<4;i++){const e=A+.6+i*1.5708,r=4.6,x=Math.cos(e)*r,y=Math.sin(e)*r;ftPipe(T,[[p+x,q+y,g-1],[p+x,q+y,g+12],[p+x,q+y,g+24],[p+x*.9,q+y*.9,g+36],[p+x*.75,q+y*.75,g+48]],[-Math.sin(e),Math.cos(e),0],[1.25,1.05,1.3,.95][i],{n:10,ring:1});}ftPipe(T,[[p,q,g-1],[p,q,g+20],[p,q,g+38]],[1,0,0],2.1,{n:12,ring:1});
+    for(let i=0;i<3;i++){const e=A+.63+i*2*1.2566,x=Math.cos(e),y=Math.sin(e);ftPipe(T,[[p+x*8,q+y*8,g+50],[p+x*15.6,q+y*15.6,g+47.6],[p+x*18.8,q+y*18.8,g+42],[p+x*20.6,q+y*20.6,g+24],[p+x*21.8,q+y*21.8,g+4]],[-y,x,0],1.15,{n:9,ring:1,end:MZC.dark});wlm(0,()=>{for(let k=0;k<5;k++){const a=k/5*6.2832,b=(k+1)/5*6.2832,P=(t,r,z)=>Q(p+x*21.8+Math.cos(t)*r,q+y*21.8+Math.sin(t)*r,g+z);f([P(a,.8,4),P(b,.8,4),P(b,1.2,1.1),P(a,1.2,1.1)],'#b9d6d2',P(0,0,2.5));}});}});yield;
+  // 管の束のまわりの、錆びた鉄の見回り台とはしご
+  {const{bar}=T,P=(a,r,z)=>Q(p+Math.cos(a)*r,q+Math.sin(a)*r,g+z),n=14,C=MZC.rust;for(const h of[21,34]){for(let i=0;i<n;i++){const a=i/n*6.2832,b=(i+1)/n*6.2832;f([P(a,5.6,h),P(b,5.6,h),P(b,8.2,h),P(a,8.2,h)],mul(C[i%3],1.05),P(a,7,h-9));f([P(a,5.6,h-.25),P(b,5.6,h-.25),P(b,8.2,h-.25),P(a,8.2,h-.25)],mul(C[2],.6),P(a,7,h+9));f([P(a,8.2,h-.25),P(b,8.2,h-.25),P(b,8.2,h),P(a,8.2,h)],C[0],P(a,0,h));bar(P(a,8.1,h),P(a,8.1,h+1.2),.12,C[1]);bar(P(a,8.1,h+1.2),P(b,8.1,h+1.2),.1,C[1]);if(i%2===0)bar(P(a,2,h-1.6),P(a,8,h-.2),.3,C[2]);}}
+    const a=A+1.35;for(const s of[-.05,.05])bar(P(a+s,8.5,1.6),P(a+s,8.5,35.2),.13,C[0]);for(let h=2.2;h<35;h+=.9)bar(P(a-.05,8.5,h),P(a+.05,8.5,h),.09,C[1]);for(let h=5;h<35;h+=8)bar(P(a,8.5,h),P(a,5,h),.14,C[2]);}yield;
+  // 足もとの、腕の上下するくみ上げ機2つと、わきの水の塔3つ。太い管で頭とつなぐ
+  for(const[x,y,a,s,t]of MZO.PW.A)mzoBeam(T,x,y,a,s,gh(x,y),t);yield;
+  let k=0;for(const[x,y,r,h]of MZO.PW.K){const g2=mzoTank(T,x,y,r,h,k*1.7+.4),e=Math.atan2(y-q,x-p),l=Math.hypot(x-p,y-q),V=(d,z)=>[p+Math.cos(e)*d,q+Math.sin(e)*d,z],top=g2+h*.78;k++;wlm(5,()=>ftPipe(T,[V(12.6,g+57),V(19,g+56),V(24,g+50),V(l-r*.4-9,top+13),V(l-r*.4-3,top+4),V(l-r*.4,top-1)],[-Math.sin(e),Math.cos(e),0],1.25,{n:9,ring:1}));yield;}
+  // 街へ送る管：低い土の台に乗って、今の城壁へ入る
+  {const P=MZO.PW.P,n=P.length;wlm(5,()=>ftPipe(T,P.map(([x,y,z])=>[x,y,g+z]),[1,0,0],1.9,{n:11,ring:1}));S(()=>{for(let i=1;i+1<n;i++){const[x,y,z]=P[i];if(z<7)continue;picFrus(T,x,y,.2*i,4.6,3.6,2.8,2.6,gh(x,y)-1.5,g+z-1.2,c[i%4]);}});}}
+/* 畑の井戸：低い土の輪の池・腕のくみ上げ機・小さな水の桶 */
+function mzoWell(T,[p,q,a,i]){const{gh}=T,g=gh(p,q),x=Math.cos(a),y=Math.sin(a),V=(u,v)=>[p+x*u-y*v,q+y*u+x*v];const o=V(-2.2,0);mzoBeam(T,o[0],o[1],a,.72,g,[.1,-.12,.05,-.06][i%4]);const w=V(3,0);mzoPool(T,w[0],w[1],0,3.1,g+.95,g-1.2,.55,14);if(i%2===0){const t=V(-1,6.2*(i%4?1:-1));mzoTank(T,t[0],t[1],2.5,8.6+i%3,i*1.3);}}
+/* 水路：土の縁の間を流れる細い水。道は下をくぐり、口に石の枠。分かれ目は丸い桝 */
+function* mzoCanal(H,T){const{gh,Q,f,mul,rr,box,R}=T,c=MZC.col;let n=0;for(const P of MZO.CN){const N=picNor(P),G=P.map((p,i)=>Math.max(gh(p[0]+N[i][0]*1.8,p[1]+N[i][1]*1.8),gh(p[0]-N[i][0]*1.8,p[1]-N[i][1]*1.8)));for(let i=0;i+1<P.length;i++){if(n++%30===0)yield;const V=(k,o,z)=>Q(P[k][0]+N[k][0]*o,P[k][1]+N[k][1]*o,G[k]+z),j=i+1,k=mul(c[(i*3+n)%4],rr(.95,1.04));wlm(0,()=>f([V(i,-1.05,.42),V(j,-1.05,.42),V(j,1.05,.42),V(i,1.05,.42)],MZWC[i%4===1?1:0],V(i,0,-20)));
+      wlm(MZK,()=>{for(const s of[-1,1]){f([V(i,s*1.05,.72),V(j,s*1.05,.72),V(j,s*1.65,.72),V(i,s*1.65,.72)],mul(k,1.12),V(i,s*1.3,-20));f([V(i,s*1.65,.72),V(j,s*1.65,.72),V(j,s*2,-.9),V(i,s*2,-.9)],k,V(i,0,0));f([V(i,s*1.05,.72),V(j,s*1.05,.72),V(j,s*1.05,.38),V(i,s*1.05,.38)],mul(k,.6),V(i,s*3,.5));}});}
+    for(const e of[0,P.length-1]){if(P.e[e?1:0])continue;const o=P[e],d=P[e?e-1:1],a=Math.atan2(o[1]-d[1],o[0]-d[0]);wlm(MZK,()=>{picFrus(T,o[0]+Math.cos(a)*.5,o[1]+Math.sin(a)*.5,a,1.5,4.6,1.1,4,G[e]-1.2,G[e]+1.25,c[(n+e)%4]);});}}
+  for(const[p,q]of MZO.CJ){const g=gh(p,q);mzoPool(T,p,q,0,3.5,g+.95,g-1.2,.6,14);}
+  // 水ぎわの草と、なつめやし
+  for(const[p,q,k,s,z]of MZO.CG){if(n++%40===0)yield;const m=picW(H,p,q);hsTree(H,k,m[0],m[1],s,z);}}
+function* mzoWater(H,T){yield*mzSwapG(mzoTower(H,T));for(const w of MZO.PW.W){mzSwap(()=>mzoWell(T,w));yield;}yield*mzoCanal(H,T);}

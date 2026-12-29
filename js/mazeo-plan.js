@@ -44,6 +44,17 @@ const mzoNear=(x,z)=>{const dx=x-MZOC[0],dz=z-MZOC[1];if(dx<-1300||dx>1150||dz<-
 const MZON={pal:{a:'#a8977a',b:'#bca985',walk:'#b4a283',curb:'#cbb994',rise:'#8f7f63',skirt:'#877759',plain:1},W:p=>picW(MZO.H,p[0],p[1])};
 MZON.src=add=>{const R=MZO.RD,Z=mzCr(MZO.AP.map(([x,z],i)=>mzoL(i?x:x+6,i?z:z-5)).slice(0,-1).concat([[MZO.ZZ.L[MZO.ZZ.L.length-1][0],MZO.ZZ.L[MZO.ZZ.L.length-1][1]]]),0,6).slice(0,-1).concat(MZO.ZZ.L.map(p=>[p[0],p[1]]).reverse());/* 街道から門まで、ひと続きの舗装 */add(10,Z.concat(mzCr(R[0][1]).slice(1)),{main:1,rad:1,ramp:2});add(R[1][0],mzCr(R[1][1],1,5),{main:1});for(const r of R.slice(2))add(r[0],mzCr(r[1]),{main:r[0]>5?1:0});};
 const mzoNet=()=>lhUse(MZON,lhNet);
+/* ---- くみ上げの設備と水路（2026-12-29。形は js/mazeo-well.js） ----
+   M 塔の真ん中／A くみ上げ機 [p,q,向き,大きさ,かたむき]／K 水の塔 [p,q,半径,高さ]／P 今の城壁へ入る管 [p,q,高さ]／W 畑の井戸 [p,q,向き,番号]（mzoCanals が水路のそばに置く） */
+MZO.PW={M:[78,-82],A:[[50,-116,2.5,1.15,.1],[118,-112,.5,1.15,-.1]],K:[[128,-66,7,25],[146,-90,8.4,30],[38,-52,5.8,20]],P:[[88,-57,-2],[92,-50,4],[95,-44,9],[98,-36,11],[100,-20,12],[103,-4,13],[105,12,14],[107,30,14],[108,44,14]],W:[]};
+// 水路の線：塔から門のほうへ下る幹と、区画の真ん中を横に走る枝。道に当たる所は切って、下をくぐらせる
+MZO.CL=[[[80,-108],[92,-122],[126,-170],[134,-232],[130,-393],[136,-556],[130,-718],[136,-776]],...[-232,-393,-556,-718].map(q=>[[-420,q-4],[-200,q+4],[-60,q-3],[60,q+3],[130,q],[330,q-5],[600,q+3]]),
+  [[51,-84],[20,-92],[-60,-90],[-200,-80],[-300,-74],[-420,-60]],[[156,-78],[200,-78],[330,-66],[440,-60],[600,-52]],[[330,-66],[338,20],[352,110],[384,220]],[[-330,-71],[-338,-10],[-346,60]]];
+MZO.CX=[[134,-232],[130,-393],[136,-556],[130,-718],[330,-66],[-330,-71]];/* 分かれ目の桝 */
+function mzoCanals(R){const C=[],G=[],J=MZO.CJ=MZO.CX.filter(([p,q])=>mzoM(p,q)===0),W=MZO.PW.W=[];MZO.CL.forEach((L0,li)=>{const L=picStep(mzCr(L0,0,6),6);let c=[];const end=()=>{if(c.length>3){/* 桝や塔の池のそばの端は、そのふちまでのばしてつなぐ */c.e=[0,0];for(const k of[0,1]){const o=k?c[c.length-1]:c[0];for(const[x,y,r]of[[...MZO.PW.M,26.4],...J.map(j=>[...j,3.4])]){const d=Math.hypot(o[0]-x,o[1]-y);if(d<r+.3||d>r+9)continue;const n=[x+(o[0]-x)/d*r,y+(o[1]-y)/d*r];k?c.push(n):c.unshift(n);c.e[k]=1;}}C.push(c);}c=[];};for(const[x,y]of L){const p=x+(li>0&&li<5?0:0),q=y+(li>0&&li<5?2.2*Math.sin(x/47+li*2)*Math.min(1,Math.abs(x-130)/40):0);const bad=mzoM(p,q)>0||mzoE(p,q)>-62||Math.hypot(p,q-430)<462||J.some(j=>Math.hypot(j[0]-p,j[1]-q)<3.4)||Math.hypot(p-78,q+82)<26;if(bad)end();else c.push([p,q]);}end();});MZO.CN=C;
+  // 井戸：枝の水路のわき
+  let i=0;for(const[p,q]of[[320,-232],[-310,-232],[-120,-393],[350,-393],[330,-556],[-320,-556],[-110,-718],[330,-718],[-250,-76],[470,-58],[352,110]]){let b=null,m=1e9;for(const c of C)for(let k=2;k+2<c.length;k++){const d=Math.hypot(c[k][0]-p,c[k][1]-q);if(d<m){m=d;b=[c[k],c[k+1]];}}if(m>45)continue;const l=Math.hypot(b[1][0]-b[0][0],b[1][1]-b[0][1])||1,s=i%2?1:-1,x=-(b[1][1]-b[0][1])/l*s,y=(b[1][0]-b[0][0])/l*s;W.push([b[0][0]+x*9.4,b[0][1]+y*9.4,Math.atan2(-y,-x),i++]);}
+  for(const c of C)for(let k=1;k+1<c.length;k++){const x=c[k+1][0]-c[k][0],y=c[k+1][1]-c[k][1],l=Math.hypot(x,y)||1;for(const s of[-1,1]){const z=R();if(z>.42)continue;const d=2.7+R()*.9;G.push([c[k][0]-y/l*s*d+x*R(),c[k][1]+x/l*s*d+y*R(),z<.022?2:z<.3?4:6,z<.022?.8+R()*.3:.55+R()*.6,R()]);}}MZO.CG=G.filter(([p,q])=>!W.some(w=>Math.hypot(w[0]-p,w[1]-q)<10));}
 /* ---- 家・畑・当たり ---- */
 /* 4mのますの下敷き：1＝道（と縁）・2＝家・3＝今の街と壁のきわ。畑の番号は MZO.FM */
 const MZOM={S:3,N:620,A:null};
@@ -53,6 +64,9 @@ function mzoPlan(H,R){MZO.H=H;MZON.NET=MZON.NM=MZON.NE=null;const net=mzoNet(),M
   for(const s of net)for(let i=0;i+1<s.p.length;i++){const a=s.p[i],b=s.p[i+1],n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/3));for(let k=0;k<n;k++)dot(a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n,s.w/2+2,1);}for(const j of M.J)for(const l of j.L)for(const p of l.O)dot(p[0],p[1],1.5,1);
   for(let j=0;j<620;j++)for(let i=0;i<620;i++){const p=(i-309.5)*S,q=(j-309.5)*S;if(!A[j*620+i]&&(mzoE(p,q)>-31||Math.hypot(p,q-430)<430))A[j*620+i]=3;}
   const rect=(b,m,fn)=>{const c=Math.cos(b[2]),s=Math.sin(b[2]),d=b[3]/2+m,w=b[4]/2+m,n=Math.ceil(d*2/2.4),k=Math.ceil(w*2/2.4);for(let i=0;i<=n;i++)for(let j=0;j<=k;j++){const x=-d+2*d*i/n,y=-w+2*w*j/k;if(fn(b[0]+c*x-s*y,b[1]+s*x+c*y))return true;}return false;},hit=(b,m)=>rect(b,m,(p,q)=>mzoM(p,q)>0),stamp=(b,m,v)=>rect(b,m,(p,q)=>{dot(p,q,.1,v);return false;});
+  // くみ上げの設備と水路の場所を、家と畑より先に取る
+  mzoCanals(R);{const W=MZO.PW;for(const c of MZO.CN)for(const p of c)dot(p[0],p[1],2.4,4);for(const j of MZO.CJ)dot(j[0],j[1],5.5,4);dot(...W.M,40,4);for(const a of W.A)dot(a[0],a[1],12,4);for(const k of W.K)dot(k[0],k[1],k[2]*1.5+3,4);for(const w of W.W)dot(w[0],w[1],10,4);for(const p of W.P)dot(p[0],p[1],4,4);
+    picCol(H,...W.M,31);for(const a of W.A)picCol(H,a[0],a[1],8);for(const k of W.K)picCol(H,k[0],k[1],k[2]*1.3);for(const w of W.W)picCol(H,w[0],w[1],5);}
   // 家：道に正面を向けて、まばらに。1軒ごとに前と横に庭をとる
   H.YD=[];const LO=[];for(const s of [...M.S].sort((a,b)=>b.w-a.w)){const P=s.p;let D=0;const nx=()=>R()<.3?rr(26,40):rr(s.w>8?70:90,s.w>8?150:230);for(const sd of[-1,1]){let d=rr(16,60);D=0;for(let i=0;i+1<P.length;i++){const a=P[i],b=P[i+1],l=Math.hypot(b[0]-a[0],b[1]-a[1]);while(D+l>d){const t=(d-D)/l,n=s.n[i],w=rr(14.5,21),dp=rr(11,14.5),g=s.w/2+s.sw+rr(3,7)+dp/2,x=a[0]+(b[0]-a[0])*t+n[0]*sd*g,y=a[1]+(b[1]-a[1])*t+n[1]*sd*g,h=[x,y,Math.atan2(-n[1]*sd,-n[0]*sd),dp,w];if(a[1]+(b[1]-a[1])*t<-895||hit(h,1.2)||mzoE(x,y)>-44||LO.some(o=>Math.hypot(o[0]-x,o[1]-y)<25)){d+=7;continue;}h.push(1,R(),'mzf');B.push(h);LO.push(h);d+=nx();}D+=l;}}}
   for(const h of B)stamp(h,2.6,2);

@@ -36,4 +36,4 @@ function* mzoYard(H,T){const{rr}=T,CL=['#a34f3a','#4d7a80','#bd9448','#cdbf9f'];
   for(const[p,q,a,b,an]of H.YD){if(n++%5===0)yield;const w=yaw(p,q,an);if(a<.34)hsTree(H,a<.12?2:a<.2?3:4,w[0],w[1],a<.2?rr(.7,1.05):rr(.8,1.2),b);else ydPut(H,['jars','bags','bench','shade','junk','line','rack','jars'][Math.floor(b*8)],w[0],w[1],w[2]+(b<.4?0:1.5708),b*8>=5&&b*8<6?3.4:0,'#a08a68',CL[Math.floor(a*97)%4],b);}}
 const MZOHI={t:new Float32Array(1440),re:a=>mzoRE(a),c:10,top:19,gw:17};/* 外壁の低いふちは台地から約19m */
 PIC.mazo={mat:MZK,NT:MZON,r:1000,dist:900,far:3000,pad:1,rE:mzoRE,net:()=>mzoNet(),fld:mzoFld,ns:mzoNs,plan(H,R){mzoPlan(H,R);H.dpf=picW(H,0,0);H.hid=()=>mzHid(H,MZOHI);},wall:['#c9c0b0','#bdb09c','#d3cab8','#c4a888','#b89a7c','#c0b096'],acc:['#c4683c','#b4523c','#5f7a8a','#c39a50','#7d8468','#a86a58'],
-  *parts(H,T){yield*mzoWall(H,T);yield*mzSwapG(mzoGate(H,T));mzoPosts(T);yield*mzoYard(H,T);}};
+  *parts(H,T){yield*mzoWall(H,T);yield*mzSwapG(mzoGate(H,T));mzoPosts(T);yield*mzoWater(H,T);yield*mzoYard(H,T);}};

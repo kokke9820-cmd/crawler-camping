@@ -66,6 +66,7 @@ function mzPlan(H,R){MZ.H=H;MZ.HO=null;MZNT.NET=MZNT.NM=MZNT.NE=null;const net=m
   for(const[p,q,r,h]of[[-206,-66,8.4,36],[212,-70,10,42],[-228,74,6.6,31],[240,78,6.4,33],[-118,30,7,34]])near0(p,q,r,h,8);
   {const[x,y,r]=MZ.PZ;for(let i=0;i<13;i++){const a=.35+i/13*6.2832,d=r+16+8*Math.sin(i*2.7);near0(x+Math.cos(a)*d*(1+.35*Math.abs(Math.cos(a))),y+Math.sin(a)*d*.95,3.6+1.7*Math.abs(Math.sin(i*1.9)),44+40*Math.abs(Math.sin(i*2.3+1)),i%4);}}
   for(let i=0;i<9;i++){const a=i*2.4,d=70+i*16;near0(Math.cos(a)*d*1.2,20+Math.sin(a)*d*.8,2.8+.9*(i%3)/2,27+9*(i%4),i%4);}
+  for(const[p,q]of[[-120,-70],[110,-30],[-60,96],[150,90]])near0(p,q,5.4,21,7);/* 水の塔（地下からくみ上げた水を配る。形は js/mazeo-well.js） */
   const sp=(b,m)=>H.SP.some(s=>ftCir(b,s[0],s[1],s[2]*1.12+m));
   const ok=b=>!near(HG,b[0],b[1],1).some(q=>ftHit(q,b,.5))&&!road(b,.3)&&!wall(b,.8)&&!sp(b,1);
   // 1本の道の片側に、家を並べる
