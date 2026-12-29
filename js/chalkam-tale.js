@@ -25,7 +25,7 @@ const CHFT={
  h1:[['','船の残骸の中の、天井の高い部屋。高齢の女性が親書を読み終え、紙の端で数字を書き足している。'],
   ['kiri','「話は分かりました。では、いくらになるの？ ……その前に、そこのあなた。襟を直しなさい」'],
   ['kiri','「値を保証しろとは、高いまま買い続けろという意味ね。こちらは新しい機械を湖で一度試すのに、書類が山ほど要るのよ。まず、それを減らしなさい」'],
-  ['kiri','「それから、魚。あの値では、うちの職人が食べていけません」'],
+  ['kiri','「それから、魚。今の量では、うちの職人に行き渡りません」'],
   ['','帰りぎわ、停めた車両の下から若い女性が顔を出した。部品を指で叩いて、音を確かめている。'],
   ['yona','「いい足回り！ この継ぎ手、うちの船のだよね？ もう出ないんだよ、これ。船の中、奥のほうまで空っぽでさ……あ。今の、聞かなかったことにして！」']],
  v1:[['','炉の熱が残る、鉄張りの部屋。壮健な男が、親書を受け取る前に、窓の下の車両をじっと見ている。'],
@@ -41,12 +41,12 @@ const CHFT={
   ['','ほかにも止まりそうな炉があるのかと聞くと、ガドは一度だけうなずいた。']],
  c2:[['','2度目の会議。ゲーティアが、向かいの椅子をあなたに勧める。'],
   ['goet','「よく戻ってくれた。まず、ハルシャの返事を聞かせてほしい」'],
-  ['','キリエリの求めは、手続きを減らすことと、魚の値を下げること。船の部品が残り少ないことは、ヨナスがもらした話で、キリエリは言わなかった。']],
+  ['','キリエリの求めは、手続きを減らすことと、魚をもっと多く届けてもらうこと。船の部品が残り少ないことは、ヨナスがもらした話で、キリエリは言わなかった。']],
  ha:[['','「高いまま買い続けろという意味ね」。キリエリの言葉を、あなたは一言も変えずに伝えた。'],
   ['','反対の代表が、椅子を鳴らして立ち上がる。「買う側が、値に口を出すのか！」'],
   ['goet','「座ってくれ。向こうの言葉を、そのまま聞きたいと言ったのは私だ」']],
  hb:[['','強い言い方を除いて、求めだけを伝えた。反対の代表たちは、だまって聞いている。'],
-  ['goet','「手続きと、魚の値か。それなら話ができる」']],
+  ['goet','「手続きと、魚の量か。それなら話ができる」']],
  hc:[['','ハルシャの船の部品が残り少ないことを、あなたは話した。'],
   ['goet','「そうか。それなら急いだほうがいい。手続きは、すぐに減らそう」'],
   ['','「困っているなら、なおさら値を上げろ！」反対の席から声が飛ぶ。'],
@@ -69,7 +69,7 @@ const CHFT={
   ['kiri','「私の言ったことが、そのまま書いてあるわね。使者を替えずに済みそうです」',chfIs('h','a')],
   ['kiri','「私は、もっと強く言ったはずですよ。次からは、言ったとおりに伝えなさい」',chfIs('h','b')],
   ['kiri','「船の部品のことを、話したのね。……ヨナスには、あとで言って聞かせます」',chfIs('h','c')],
-  ['kiri','「書類は三枚まで。魚の値も下がる。……いいでしょう。書く物を貸して」'],
+  ['kiri','「書類は三枚まで。魚も毎日届く。……いいでしょう。書く物を貸して」'],
   ['','署名の前に、キリエリは自分の袖口を直した。親書に、1つ目の署名が入った。']],
  v2:[['','オルヴァは立ったまま親書を読む。指が、水の量を書いた行で止まった。'],
   ['orva','「俺の言葉を、曲げずに運んだようだな」',chfIs('v','a')],
@@ -83,7 +83,7 @@ const CHFT={
   ['goet','「二つの街が署名した。反対の者は、今ここで名乗ってくれ」'],
   ['','だれも立たない。'],
   ['goet','「……いないな。では、成立だ」'],
-  ['','ハルシャは、新しい機械を試す手続きが軽くなり、湖の収穫物を安く買える。ヴァラは、水の供給量と工房への投資を約束された。チャルカムからヴァラへ水を運ぶ仕事が、決まった運び賃で毎日出るようになる。チャルカムは、レアメタルの値段の約束を2つの街へ広げた。'],
+  ['','ハルシャは、新しい機械を試す手続きが軽くなり、湖の収穫物が毎日届く。ヴァラは、水の供給量と工房への投資を約束された。チャルカムから、ハルシャへ湖の収穫物を、ヴァラへ水を運ぶ仕事が、決まった運び賃で毎日出るようになる。チャルカムは、レアメタルの値段の約束を2つの街へ広げた。'],
   ['goet','「君の働きだ。三つの街の間で重要な品を運ぶ料金も、今日から上げる」']],
  out:[['','ドームの外。人のいない岸まで歩いてから、ティリアンが足を止めた。'],
   ['tiri','「あの襲撃は、漠族ではありません。装甲は、漠族の残骸から取った物でした。乗っていたのは、あなたと同じ運び屋です」'],
@@ -140,9 +140,8 @@ let chfSubs=()=>[]; // サブクエストの欄（js/chalkam-sub.js）
 function chfHtml(c){if(!chfOn()||JOBST.tut===1)return'';return[chfMain(c),...chfSubs(c)].filter(Boolean).map(h=>h[0]==='>'?`<div class="note" style="margin-bottom:8px">📖 話の続き：${h.slice(1)}</div>`:h).join('');}
 {const r0=renderJobs;renderJobs=function(body,foot,c){const r=r0.apply(this,arguments),h=chfHtml(c);if(h){const d=document.createElement('div');d.innerHTML=h;const at=[...body.children].find(e=>/^📖/.test(e.textContent.trim()));body.insertBefore(d,at||body.firstChild);d.querySelectorAll('[data-ck]').forEach(b=>b.onclick=()=>{const f=CHFA[b.dataset.ck];if(f)f();});}
  return r;};}
-/* ---- 協定のあと ---- 湖の収穫物はハルシャで安くなる。チャルカムでは、ヴァラへ水を運ぶ依頼が毎日出る。三つの街の間では、運び賃の高い「重要資源」の仕事が出る */
-{const p0=priceAt;priceAt=function(city,k){const p=p0.apply(this,arguments),q=PX.chalkam.low[city];return p!=null&&q&&q[k]&&chfDone()?Math.max(1,Math.round(p*q[k])):p;};
- const CHFG={[CHFC]:['レアメタルの箱','封をした鉱石の見本'],[CHFH]:['新しい機械の部品','試作の計器'],[CHFV]:['鋳物の部品','合金の軸受け']};
+/* ---- 協定のあと ---- チャルカムでは、ヴァラへ水を、ハルシャへ湖の収穫物を運ぶ依頼が毎日出る。三つの街の間では、運び賃の高い「重要資源」の仕事が出る */
+{const CHFG={[CHFC]:['レアメタルの箱','封をした鉱石の見本'],[CHFH]:['新しい機械の部品','試作の計器'],[CHFV]:['鋳物の部品','合金の軸受け']};
  const o0=offers;offers=function(city){const L=o0.apply(this,arguments);if(!CHFG[city.name]||!chfDone())return L;const P=PX.chalkam.vital,day=Math.floor(dayNow()),R=rng(((day*9973+city.name.length*131+(city.x|0))%2147483646+2147483646)%2147483646+1),D=Object.keys(CHFG).filter(n=>n!==city.name);
   D.slice().reverse().forEach((n,i)=>{const key=city.name+':'+day+':vital'+i;if(R()>P.day||JOBST.taken[key])return;const to=cityByName(n);if(!to)return;const a=1+((R()*4)|0)/2,km=Math.hypot(to.x-city.x,to.z-city.z)/1000,G=CHFG[city.name];L.unshift({type:'deliver',size:'small',amt:a,to:n,what:'重要資源：'+G[(R()*G.length)|0],urg:false,days:0,reward:Math.round((PX.job.small[0]+km*PX.job.small[1]*a)*P.mul*EC.mul[guildRank()]*(1+repOf(city.name)/200)/10)*10,key,from:city.name});});
-  if(city.name===CHFC){const to=cityByName(CHFV),W=PX.chalkam.water;if(to)W.amt.slice().reverse().forEach((a,i)=>{const key=city.name+':'+day+':mizu'+i,km=Math.hypot(to.x-city.x,to.z-city.z)/1000;if(!JOBST.taken[key])L.unshift({type:'deliver',size:'liquid',amt:a,to:CHFV,what:'飲み水',urg:false,days:0,reward:Math.round((PX.job.liquid[0]+km*PX.job.liquid[1]*a)*Math.max(W.mul,EC.mul[guildRank()]*(1+repOf(city.name)/200))/10)*10,key,from:city.name});});}return L;};}
+  if(city.name===CHFC)for(const [n,W] of Object.entries(PX.chalkam.run)){const to=cityByName(n);if(to)W.amt.slice().reverse().forEach((a,i)=>{const key=city.name+':'+day+':'+W.id+i,km=Math.hypot(to.x-city.x,to.z-city.z)/1000,J=PX.job[W.size];if(!JOBST.taken[key])L.unshift({type:'deliver',size:W.size,amt:a,to:n,what:W.what,urg:false,days:0,reward:Math.round((J[0]+km*J[1]*a)*Math.max(W.mul,EC.mul[guildRank()]*(1+repOf(city.name)/200))/10)*10,key,from:city.name});});}return L;};}
