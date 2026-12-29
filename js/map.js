@@ -236,7 +236,7 @@ function rawH0(x,z){let n=noiseH(x,z);if(TAL.on){const w=talK(x,z)[0];if(w>0)n*=
 // 道の区間 s に s[4]・s[5]＝両はしの高さ、s[6]・s[7]＝効きめ（街が自分で道を作る所では0）、s[8]＝道の番号
 function roadGradeInit(){MAP.rg=false;const G=Math.tan(9*Math.PI/180);MAP.roads.forEach((rd,ri)=>{if(!rd.length)return;
     const P=[[rd[0][0],rd[0][1]]];for(const s of rd)P.push([s[2],s[3]]);const n=P.length,D=[0];for(let i=1;i<n;i++)D.push(D[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]));
-    const base=P.map(p=>groundH(p[0],p[1])),own=P.map(([x,z])=>(KLZ.c&&klzNear(x,z))||talNear(x,z)||lumNear(x,z)||kelNear(x,z)||skpNear(x,z)||MAP.cities.some(c=>c!==GRN.c&&Math.hypot(x-c.x,z-c.z)<(c===HSH.c&&HSH.rE?HSH.rE(Math.atan2(z-c.z,x-c.x)):c.r)+30)?0:1);
+    const base=P.map(p=>groundH(p[0],p[1])),own=P.map(([x,z])=>(KLZ.c&&klzNear(x,z))||talNear(x,z)||lumNear(x,z)||kelNear(x,z)||skpNear(x,z)||mzoNear(x,z)||MAP.cities.some(c=>c!==GRN.c&&Math.hypot(x-c.x,z-c.z)<(c===HSH.c&&HSH.rE?HSH.rE(Math.atan2(z-c.z,x-c.x)):c.r)+30)?0:1);
     const W=own.slice();for(let i=0;i<n;i++)if(own[i])for(let k=1;k<=5;k++)if(own[i-k]===0||own[i+k]===0){W[i]=(k-1)/5;break;}
     let H=base.slice();for(let t=0;t<3;t++){const Q=H.slice();for(let i=0;i<n;i++){if(!W[i])continue;let a=0,b=0;for(let k=-3;k<=3;k++){const q=Q[clamp(i+k,0,n-1)],w=4-Math.abs(k);a+=q*w;b+=w;}H[i]=a/b;}}
     for(let t=0;t<60;t++){let m=0;for(let i=1;i<n;i++){const l=(D[i]-D[i-1])*G,e=H[i]-H[i-1],o=Math.abs(e)-l;if(o>0.01){m=Math.max(m,o);const g=Math.sign(e)*o,a=W[i-1]?1:0,b=W[i]?1:0;if(a+b){H[i-1]+=g*a/(a+b);H[i]-=g*b/(a+b);}}}if(m<0.05)break;}
@@ -262,7 +262,7 @@ function groundH(x,z){let h=rawH(x,z);
   if(ARC.s)h=arcGround(x,z,h); // アルコの渦と大穴
   if(VGA.s)h=vgaGround(x,z,h); // ヴェガのまわりの焦土と砂の丘
   if(MAP.mkg)h=rkPad(x,z,h); // 大きな残骸と埋もれた街の足元（ruins.js）
-  if(HAM.L.length){h=hamPad(x,z,h);h=rntGround(x,z,h);} // 街道の集落の足元（js/hamlets.js）
+  if(HAM.L.length){h=hamPad(x,z,h);h=rntGround(x,z,h);h=mzoGround(x,z,h);} // 街道の集落の足元（js/hamlets.js）
   h=siteH(x,z,h);
   if(HSH.c)h-=hshDrop(x,z);if(MAP.rg)h=roadGrade(x,z,h); /* 道の勾配 */if(GRN.c&&MAP.rg)h=garRiver(x,z,h); /* ガルナの川 */if(MAP.rg&&!(GNQ&&GNQ.busy)){h=rvGround(x,z,h);h=dgnH(x,z,h);/* 西の谷の地域（js/valley.js） */h=dtnH(x,z,h);/* 谷底の2つの街（js/dangai-plan.js） */if(!TERDRAW&&RVST.BR.length){const y=rvDeck(x,z);if(y>h)h=y;}} /* 荒野の川と橋（js/river.js） */ // ハルシャのまわりの砂は壁のすそで低い
   if(TAL.on&&!TERDRAW){const dk=talDeck(x,z);if(dk>h&&!(DGNO&&DGNO.y<dk-20)/* 橋の下を歩く生き物 */)h=dk;} // タリアリの橋の上
@@ -981,8 +981,8 @@ function siteHud(){const s=SITE.cur;if(!s)return'';const st=siteSt(s);const u=RE
 const BIGMAP={G:256,H:null,B:null,img:null,busy:false,o:{pic:1,col:1,cont:1,block:1,road:1,site:1},ft:false,open:false};
 // 地図の絵：ゲームの土地と街を真上から写した物（作者の指示 2026-12-24「最新の土地にマップを更新」。地形・街・道を変えたら voxel-tools/map_bake で写し直す）。st：0＝まだ・1＝読んでいる・2＝ある・3＝読めない（高さの色の地図で代わりにする）
 const MAPPIC={img:null,st:0,cb:[]};
-function mapPic(done){const P=MAPPIC;if(P.st>1){done();return;}P.cb.push(done);if(P.st)return;P.st=1;const i=new Image(),e=k=>()=>{P.st=k;const L=P.cb;P.cb=[];for(const f of L)f();};i.onload=()=>{P.img=i;e(2)();};i.onerror=e(3);i.src='img/map/land.webp?20261229f';}
-const HAMNM={fort:'サッリ',den:'敵の根拠地',babel:'ドゥルガル',rings:'ルディナ',maze:'迷路の都市',mech:'敵の根拠地',rift:'裂け目の都市',gorge:'谷の都市',spire:'青い塔'}; // 絵の街の仮の呼び名（形から。名前は作者が決める）
+function mapPic(done){const P=MAPPIC;if(P.st>1){done();return;}P.cb.push(done);if(P.st)return;P.st=1;const i=new Image(),e=k=>()=>{P.st=k;const L=P.cb;P.cb=[];for(const f of L)f();};i.onload=()=>{P.img=i;e(2)();};i.onerror=e(3);i.src='img/map/land.webp?20261229t';}
+const HAMNM={fort:'サッリ',den:'敵の根拠地',babel:'ドゥルガル',rings:'ルディナ',maze:'ウリガリ',mazo:'ウリガリ',mech:'敵の根拠地',rift:'裂け目の都市',gorge:'谷の都市',spire:'青い塔'}; // 絵の街の仮の呼び名（形から。名前は作者が決める）
 try{const s=JSON.parse(localStorage.getItem('crawlerBigMap')||'{}');if(s.o)Object.assign(BIGMAP.o,s.o);if(BIGMAP.o.pic)BIGMAP.o.col=0;BIGMAP.ft=!!s.ft;}catch(e){}
 function bmSave(){try{localStorage.setItem('crawlerBigMap',JSON.stringify({o:BIGMAP.o,ft:BIGMAP.ft}));}catch(e){}}
 // 通れない所：1＝山稜の急な斜面・2＝崖・3＝不可侵地域（閉じているとき）
@@ -1030,7 +1030,7 @@ function bmDraw(){const cv=document.getElementById('bmCanvas');if(!cv||!BIGMAP.H
     if(!b){if(!must)return;const t=ts[ts.length-1],w=g.measureText(t).width,lx=clamp(x+r+3,2,S-w-2);b=[t,lx,z,[lx,z-f/2,lx+w,z+f/2]];}
     LB.push(b[3]);g.lineWidth=4;g.strokeStyle='rgba(250,245,235,.95)';g.strokeText(b[0],b[1],b[2]+f*0.35);g.fillStyle=cl;g.fillText(b[0],b[1],b[2]+f*0.35);};
   for(const p of TOWNS())nmPut(p,[`${p.name} ${Math.round(p.h)}m`,p.name],fs,fs*0.45,'#1e140c',1);
-  for(const p of HAM.L)if(p!==OLM.c&&p!==SAR.c&&p!==BBL.c)nmPut(p,[HAMNM[p.ham]||'集落'],f2,fs*0.3,'#3a2a1a',0);
+  for(const p of HAM.L)if(p!==OLM.c&&p!==SAR.c&&p!==BBL.c&&p.ham!=='mazo')nmPut(p,[HAMNM[p.ham]||'集落'],f2,fs*0.3,'#3a2a1a',0);
   const [fx,fz]=fwdW(),x=VEH.x*k,z=VEH.z*k,a=fs*0.9;g.fillStyle='#7aff8a';g.strokeStyle='#0a280e';g.lineWidth=2;g.beginPath();g.moveTo(x+fx*a,z+fz*a);g.lineTo(x-fx*a*0.6-fz*a*0.5,z-fz*a*0.6+fx*a*0.5);g.lineTo(x-fx*a*0.6+fz*a*0.5,z-fz*a*0.6-fx*a*0.5);g.closePath();g.fill();g.stroke();
   if(BIGMAP.pick){const [px,pz]=BIGMAP.pick;g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.arc(px*k,pz*k,8,0,7);g.stroke();}}
 function bmUi(){const ft=BIGMAP.ft,o=BIGMAP.o,b=(k,n)=>`<button data-o="${k}" class="${o[k]?'on':''}">${o[k]?'☑':'☐'} ${n}</button>`;
