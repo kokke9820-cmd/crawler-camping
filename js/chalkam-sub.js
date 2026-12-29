@@ -9,13 +9,16 @@ Object.assign(CHFT,{
   ['roza','「それでね、聞きに来たのは運び屋のことでしょう。船着場の裏に、急に金払いのよくなった運び屋がいるわ。ひと月前は、お茶代も払えなかったのに」'],
   ['roza','「名前？ 言わないわよ。わたし、口は軽いけれど、そこは言わないの。行けば分かるわ」']],
  k1b:[['','船着場の裏。装甲をはがした跡のある車両の横で、男が荷箱に腰かけている。あなたの車両を見て、立ち上がった。'],
-  ['','「……あんたか」'],
-  ['','運び屋は逃げなかった。「荷が来なくなって、三月だ。断れなかった。……あんただと知っていたら、受けなかった」']],
+  ['masi','「……あんたか」'],
+  ['','マシルは逃げなかった。'],
+  ['masi','「荷が来なくなって、三月だ。断れなかった。……あんただと知っていたら、受けなかった」']],
  k1c:[['','なぜ荷を狙った、死人が出てもおかしくなかったと、あなたは責めた。'],
-  ['','運び屋は、言い返さなかった。「返す言葉がない。これを持っていけ」'],
+  ['','マシルは、言い返さなかった。'],
+  ['masi','「返す言葉がない。これを持っていけ」'],
   ['','渡されたのは、支払いの控え。金の出どころに、三つの街の代表たちの名前が並んでいる。どれも、協定に反対した者だ。ゲーティアの名前はない。']],
  k1d:[['','仕事がなかったのだろう、もういいと、あなたは言った。'],
-  ['','運び屋は、しばらく黙っていた。「……借りができた。護衛が要るときは、声をかけてくれ」'],
+  ['','マシルは、しばらく黙っていた。'],
+  ['masi','「……借りができた。護衛が要るときは、声をかけてくれ」'],
   ['','渡されたのは、支払いの控え。金の出どころに、三つの街の代表たちの名前が並んでいる。どれも、協定に反対した者だ。ゲーティアの名前はない。']],
  k1g:[['','ゲーティアは支払いの控えを、最後の行まで読んだ。'],
   ['goet','「……毎日、同じ部屋で顔を合わせている者たちだ」'],
@@ -59,7 +62,7 @@ chfSubs=c=>{if(!chfDone())return[];const n=c.name,A=[],K=chfS(),a=chfK1(),b=chfK
  if(b.s===0){if(n===CHFH)A.push(chfFrame('ヨナスの大仕事',chfRow('yona','修理場「錆鉄」で、大きな声を出している',chfBtn('y1','話を聞く'))));}
  else if(b.s<4)A.push('>'+(b.s===1?'ヨナスを乗せて、荒野の巨大輸送船の残骸へ行きましょう':b.s===2?`輸送船の残骸へ届ける物：${chfGift()}`:'輸送船の残骸で、部品を探しましょう'));
  else if(b.s===4)A.push(n===CHFH?chfFrame('ヨナスの大仕事',chfRow('kiri','部品の数を確かめる用意をしている',chfBtn('y3','部品を渡す'))):'>見つけた部品を、ハルシャのキリエリへ持ち帰りましょう');
- if(a.sp&&n===CHFC&&a.s>=3){const v=PX.chalkam.guard,w=K.guard?'頼んであります':CR<v?'お金が足りません':'';A.push(chfFrame('護衛',`<div style="display:flex;gap:10px;align-items:center;margin-top:6px"><div style="flex:1"><b>運び屋</b><div class="note" style="color:var(--tx)">次の街に着くまで、戦車で斜め後ろを走る${w?'<br>'+w:''}</div></div>${chfBtn('grd',`頼む ${v}Cr`,!!w)}</div>`));}
+ if(a.sp&&n===CHFC&&a.s>=3){const v=PX.chalkam.guard,w=K.guard?'頼んであります':CR<v?'お金が足りません':'';A.push(chfFrame('護衛',chfRow('masi','次の街に着くまで、戦車で斜め後ろを走る'+(w?'<br>'+w:''),chfBtn('grd',`頼む ${v}Cr`,!!w))));}
  return A;};
 Object.assign(CHFA,{
  k1a:()=>chfTalk('k1a',()=>{chfK1().s=2;}),
@@ -67,7 +70,7 @@ Object.assign(CHFA,{
  k1r:()=>chfTalk(chfS().ask?'k1g':'k1t',()=>{chfK1().s=4;const v=PX.chalkam.owner;CR+=v;saveCr();addRep(CHFC,6);toast(`報酬 ${v.toLocaleString()}Cr を受け取りました`);}),
  y1:()=>chfTalk('y1',()=>{chfK2().s=1;const a=Math.min(.2,Math.max(0,capLeft('spare')));if(a>=.01){INV.spare=(INV.spare||0)+a;saveInv();}toast(`${a>=.01?`予備部品を${huKg(a)}受け取りました。`:''}ヨナスが車両に乗りました`);}),
  y3:()=>chfTalk('y3',()=>{chfK2().s=5;const v=PX.chalkam.yona;CR+=v;saveCr();addRep(CHFH,10);toast(`報酬 ${v.toLocaleString()}Cr を受け取りました`);}),
- grd:()=>{const v=PX.chalkam.guard,K=chfS();if(K.guard||CR<v)return;CR-=v;saveCr();K.guard={from:CHFC};saveJobs();toast('運び屋を雇いました。街を出ると、戦車で斜め後ろを走ります');renderCity();}});
+ grd:()=>{const v=PX.chalkam.guard,K=chfS();if(K.guard||CR<v)return;CR-=v;saveCr();K.guard={from:CHFC};saveJobs();toast('マシルを雇いました。街を出ると、戦車で斜め後ろを走ります');renderCity();}});
 /* ---- 荒野での会話 ---- */
 const CHFW={on:0,el:null};
 {const s=document.createElement('style');s.textContent=`#ckw{position:fixed;inset:0;z-index:41;display:none;background:linear-gradient(90deg,rgba(12,9,7,.2),rgba(12,9,7,.6));color:var(--tx);font-family:inherit}#ckw .cpanel{position:absolute;right:14px;top:14px;bottom:14px;width:min(430px,46vw);box-sizing:border-box;background:rgba(22,19,16,.94);border:1px solid var(--bd);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px}#ckw .cbody{flex:1;overflow:auto;font-size:14px}#ckw .cfoot{display:flex}#ckw .cfoot button{padding:11px;font-size:14px;border-radius:10px;border:1px solid var(--bd);background:var(--ac);color:#2a1a08;font-weight:700}#ckw .note{font-size:12px;color:var(--dim)}@media (max-width:760px){#ckw .cpanel{left:10px;right:10px;top:auto;height:58%;width:auto}}`;document.head.appendChild(s);}

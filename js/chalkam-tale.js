@@ -5,7 +5,7 @@
    ・帰り道の戦いは js/story-fight.js。数字は js/price.js の chalkam
    ・せりふは CHFT。人の名前と役目は CHFP */
 const CHFC='チャルカム',CHFH='ハルシャ',CHFV='鉄塔市ヴァラ';
-const CHFP={tiri:{n:'ティリアン',r:'チャルカムの駐在官',i:'klazo/tiri'},goet:{n:'ゲーティア',r:'チャルカムの代表'},kiri:{n:'キリエリ',r:'ハルシャの代表'},orva:{n:'オルヴァ',r:'ヴァラの代表'},yona:{n:'ヨナス',r:'ハルシャのギルドの補佐'},tani:{n:'タンイン',r:'錆鉄の長'},ryuk:{n:'リュクナ',r:'ヴァラのギルドの長'},gado:{n:'ガド',r:'灰集め'},roza:{n:'ロザリ',r:'茶店「湖灯」の主人'},zain:{n:'ザイン',r:'土蜘蛛漠族の頭'}};
+const CHFP={tiri:{n:'ティリアン',r:'チャルカムの駐在官',i:'klazo/tiri'},goet:{n:'ゲーティア',r:'チャルカムの代表'},kiri:{n:'キリエリ',r:'ハルシャの代表'},orva:{n:'オルヴァ',r:'ヴァラの代表'},yona:{n:'ヨナス',r:'ハルシャのギルドの補佐'},tani:{n:'タンイン',r:'錆鉄の長'},ryuk:{n:'リュクナ',r:'ヴァラのギルドの長'},gado:{n:'ガド',r:'灰集め'},roza:{n:'ロザリ',r:'茶店「湖灯」の主人'},zain:{n:'ザイン',r:'土蜘蛛漠族の頭'},masi:{n:'マシル',r:'運び屋'}};
 function chfS(){const k=JOBST.chk=JOBST.chk||{s:0};k.t=k.t||{};k.tell=k.tell||{};return k;}
 const chfOn=()=>!!(JOBST.klz&&JOBST.klz.s>=8),chfDone=()=>chfOn()&&!!JOBST.chk&&JOBST.chk.s>=7;
 /* せりふ：[人, 文, 出す条件]。人が '' のときは、場面の説明 */
