@@ -83,7 +83,7 @@ const CHFT={
   ['goet','「二つの街が署名した。反対の者は、今ここで名乗ってくれ」'],
   ['','だれも立たない。'],
   ['goet','「……いないな。では、成立だ」'],
-  ['','ハルシャは、新しい機械を試す手続きが軽くなり、湖の収穫物を安く買える。ヴァラは、水の供給量と工房への投資を約束された。チャルカムは、レアメタルの値段の約束を2つの街へ広げた。'],
+  ['','ハルシャは、新しい機械を試す手続きが軽くなり、湖の収穫物を安く買える。ヴァラは、水の供給量と工房への投資を約束された。チャルカムからヴァラへ水を運ぶ仕事が、決まった運び賃で毎日出るようになる。チャルカムは、レアメタルの値段の約束を2つの街へ広げた。'],
   ['goet','「君の働きだ。三つの街の間で重要な品を運ぶ料金も、今日から上げる」']],
  out:[['','ドームの外。人のいない岸まで歩いてから、ティリアンが足を止めた。'],
   ['tiri','「あの襲撃は、漠族ではありません。装甲は、漠族の残骸から取った物でした。乗っていたのは、あなたと同じ運び屋です」'],
@@ -140,9 +140,9 @@ let chfSubs=()=>[]; // サブクエストの欄（js/chalkam-sub.js）
 function chfHtml(c){if(!chfOn()||JOBST.tut===1)return'';return[chfMain(c),...chfSubs(c)].filter(Boolean).map(h=>h[0]==='>'?`<div class="note" style="margin-bottom:8px">📖 話の続き：${h.slice(1)}</div>`:h).join('');}
 {const r0=renderJobs;renderJobs=function(body,foot,c){const r=r0.apply(this,arguments),h=chfHtml(c);if(h){const d=document.createElement('div');d.innerHTML=h;const at=[...body.children].find(e=>/^📖/.test(e.textContent.trim()));body.insertBefore(d,at||body.firstChild);d.querySelectorAll('[data-ck]').forEach(b=>b.onclick=()=>{const f=CHFA[b.dataset.ck];if(f)f();});}
  return r;};}
-/* ---- 協定のあと ---- 湖の収穫物はハルシャで、水はヴァラで安くなる。三つの街の間では、運び賃の高い「重要資源」の仕事が出る */
+/* ---- 協定のあと ---- 湖の収穫物はハルシャで安くなる。チャルカムでは、ヴァラへ水を運ぶ依頼が毎日出る。三つの街の間では、運び賃の高い「重要資源」の仕事が出る */
 {const p0=priceAt;priceAt=function(city,k){const p=p0.apply(this,arguments),q=PX.chalkam.low[city];return p!=null&&q&&q[k]&&chfDone()?Math.max(1,Math.round(p*q[k])):p;};
- const w0=ecWaterLeft;ecWaterLeft=function(city){const v=w0.apply(this,arguments);if(city!==CHFV||!chfDone())return v;const b=ECO&&ECO.wb&&ECO.wb[city];return Math.max(v,EC_WATER[city][2]*20*PX.chalkam.water-(b&&b[0]===Math.floor(dayNow())?b[1]:0));};
  const CHFG={[CHFC]:['レアメタルの箱','封をした鉱石の見本'],[CHFH]:['新しい機械の部品','試作の計器'],[CHFV]:['鋳物の部品','合金の軸受け']};
  const o0=offers;offers=function(city){const L=o0.apply(this,arguments);if(!CHFG[city.name]||!chfDone())return L;const P=PX.chalkam.vital,day=Math.floor(dayNow()),R=rng(((day*9973+city.name.length*131+(city.x|0))%2147483646+2147483646)%2147483646+1),D=Object.keys(CHFG).filter(n=>n!==city.name);
-  D.slice().reverse().forEach((n,i)=>{const key=city.name+':'+day+':vital'+i;if(R()>P.day||JOBST.taken[key])return;const to=cityByName(n);if(!to)return;const a=1+((R()*4)|0)/2,km=Math.hypot(to.x-city.x,to.z-city.z)/1000,G=CHFG[city.name];L.unshift({type:'deliver',size:'small',amt:a,to:n,what:'重要資源：'+G[(R()*G.length)|0],urg:false,days:0,reward:Math.round((PX.job.small[0]+km*PX.job.small[1]*a)*P.mul*EC.mul[guildRank()]*(1+repOf(city.name)/200)/10)*10,key,from:city.name});});return L;};}
+  D.slice().reverse().forEach((n,i)=>{const key=city.name+':'+day+':vital'+i;if(R()>P.day||JOBST.taken[key])return;const to=cityByName(n);if(!to)return;const a=1+((R()*4)|0)/2,km=Math.hypot(to.x-city.x,to.z-city.z)/1000,G=CHFG[city.name];L.unshift({type:'deliver',size:'small',amt:a,to:n,what:'重要資源：'+G[(R()*G.length)|0],urg:false,days:0,reward:Math.round((PX.job.small[0]+km*PX.job.small[1]*a)*P.mul*EC.mul[guildRank()]*(1+repOf(city.name)/200)/10)*10,key,from:city.name});});
+  if(city.name===CHFC){const to=cityByName(CHFV),W=PX.chalkam.water;if(to)W.amt.slice().reverse().forEach((a,i)=>{const key=city.name+':'+day+':mizu'+i,km=Math.hypot(to.x-city.x,to.z-city.z)/1000;if(!JOBST.taken[key])L.unshift({type:'deliver',size:'liquid',amt:a,to:CHFV,what:'飲み水',urg:false,days:0,reward:Math.round((PX.job.liquid[0]+km*PX.job.liquid[1]*a)*Math.max(W.mul,EC.mul[guildRank()]*(1+repOf(city.name)/200))/10)*10,key,from:city.name});});}return L;};}
