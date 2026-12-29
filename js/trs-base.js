@@ -42,11 +42,31 @@ function tgsFlag(T,p,q,y,H,w,an){const{Q}=T,c=Math.cos(an),s=Math.sin(an),h=w*.8
   tgsLeg(T,[Q(p,q,y-1.2),Q(p-c*.25,q-s*.25,y+H*.4),Q(p+c*.12,q+s*.12,y+H*.74),Q(p-c*.3,q-s*.3,y+H+1.2)],Math.max(.16,H*.017));T.bar(Q(p-c*.2,q-s*.2,y+H-.45),at(w*1.04,h+.15,0),.16,CLMK.spider.leg[2]);tgsCloth(T,at,w,h,h*.45,[0,.2,.4,.6,.8,1].map(v=>v*w));}
 // 紋章：カニの形だけを切り抜いた、厚みのある鉄板（作者の指示 2026-12-30「硬い船体などに直接つけるのはマークだけを抜き出したエンブレムにしてください」）。地の布は付けない
 // at(x,y,e)＝面の上の点（中心から横 x・縦 y、e＝面からの高さ）。面が丸くても沿うよう、縦も横も細かく切って貼る（長い面のままだと、下の板が突き抜ける）。r＝大きさの半分、e0＝表の高さ
-function tgsMark(T,at,r,e0){const{f,mul}=T,M=CLMK.spider,N=14,X=Array.from({length:N+1},(_,i)=>-1.13+2.26*i/N),put=(A,e,c)=>{for(const P of A)for(let i=0;i<N;i++){const S=clCut(P,X[i],X[i+1]),W=S&&S.map(p=>[p[1],p[0]]);if(W)for(let j=0;j<N;j++){const D=clCut(W,X[j],X[j+1]),C=D&&D.map(p=>[p[1],p[0]]);if(!C)continue;const m=[0,1].map(k=>C.reduce((a,p)=>a+p[k],0)/C.length);f(C.map(p=>at(p[0]*r,p[1]*r,e)),c,at(m[0]*r,m[1]*r,e-9));}}};
-  put(M.back,e0,'#3a2c25');M.L.forEach(([c,A],l)=>put(A,e0+r*.022*(l+1),mul(c,l?1.35:1.3)));
-  const n0=e0-r*.09;for(const P of M.rim)for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length],l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(l<1e-4)continue;const m=[(a[0]+b[0])/2,(a[1]+b[1])/2],nx=(b[1]-a[1])/l*.05,ny=-(b[0]-a[0])/l*.05;f([at(a[0]*r,a[1]*r,e0),at(b[0]*r,b[1]*r,e0),at(b[0]*r,b[1]*r,n0),at(a[0]*r,a[1]*r,n0)],i%3?'#5a4334':'#4a372c',at((m[0]-nx)*r,(m[1]-ny)*r,(e0+n0)/2));}
-  // 外板へ留める足と、ねじの頭
-  for(const[x,y]of CLFT.spider){T.bar(at(x*r,y*r,e0-.2),at(x*r,y*r,-3),r*.05,'#4a372c');T.bar(at(x*r,y*r,e0+r*.03),at(x*r,y*r,e0+r*.055),r*.045,'#6b5a48');}}
+// 錆と欠け（作者の指示 2026-12-30「質感で錆と欠けを加えてください」）：ふちは本当にかじり取り、塗装ははがれて下の鉄と錆が出て、錆は下へたれる。sd＝乱数の種
+function tgsMark(T,at,r,e0,sd){const{f,mul}=T,M=CLMK.spider,N=14,X=Array.from({length:N+1},(_,i)=>-1.13+2.26*i/N),R=rng(sd),rr=(a,b)=>a+(b-a)*R(),pick=A=>A[Math.floor(R()*A.length)];
+  // 半平面で切る：線 a→b の左（sg=1）か右（−1）を残す
+  const hp=(P,a,b,sg)=>{const O=[],d=p=>((b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0]))*sg;for(let i=0;i<P.length;i++){const p=P[i],q=P[(i+1)%P.length],u=d(p),v=d(q);if(u>=0)O.push(p);if(u*v<0){const t=u/(u-v);O.push([p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t]);}}return O.length>2?O:null;},ar=P=>P.reduce((s,p,i)=>{const q=P[(i+1)%P.length];return s+p[0]*q[1]-q[0]*p[1];},0)/2,ccw=P=>ar(P)<0?P.slice().reverse():P;
+  const cut=(P,K)=>{const O=[];let I=P;for(let i=0;i<K.length&&I;i++){const a=K[i],b=K[(i+1)%K.length],o=hp(I,a,b,-1);if(o&&Math.abs(ar(o))>2e-6)O.push(o);I=hp(I,a,b,1);}return I?O:[P];},isc=(P,K)=>{let I=P;for(let i=0;i<K.length&&I;i++)I=hp(I,K[i],K[(i+1)%K.length],1);return I&&Math.abs(ar(I))>2e-6?I:null;};
+  const blob=(x,y,w,h)=>{const n=5+Math.floor(R()*3),o=R()*6;return Array.from({length:n},(_,i)=>{const t=o+(i+rr(-.28,.28))/n*6.283,k=rr(.72,1.1);return[x+Math.cos(t)*w*k,y+Math.sin(t)*h*k];});},hull=P=>{const S=P.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]),H=L=>{const o=[];for(const p of L){while(o.length>1&&(o[o.length-1][0]-o[o.length-2][0])*(p[1]-o[o.length-2][1])-(o[o.length-1][1]-o[o.length-2][1])*(p[0]-o[o.length-2][0])<=0)o.pop();o.push(p);}o.pop();return o;};return H(S).concat(H(S.reverse()));};
+  // ふちの欠け
+  const E=[];for(const P of M.rim)for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length];E.push([a,b,Math.hypot(b[0]-a[0],b[1]-a[1])]);}
+  const TL=E.reduce((s,e)=>s+e[2],0),rim=()=>{let t=R()*TL;for(const e of E){if(t<e[2]){const k=t/e[2];return[e[0][0]+(e[1][0]-e[0][0])*k,e[0][1]+(e[1][1]-e[0][1])*k];}t-=e[2];}return E[0][0];};
+  const NK=[];for(let i=0;i<40;i++){const c=rim(),w=i<13?rr(.06,.1):rr(.02,.042);NK.push(hull(blob(c[0],c[1],w,w*rr(.7,1.2))));}
+  const bite=A=>A.flatMap(P0=>{let L=[ccw(P0)];for(const K of NK)L=L.flatMap(P=>cut(P,K));return L;});
+  const put=(A,e,c)=>{for(const P of A)for(let i=0;i<N;i++){const S=clCut(P,X[i],X[i+1]),W=S&&S.map(p=>[p[1],p[0]]);if(W)for(let j=0;j<N;j++){const D=clCut(W,X[j],X[j+1]),C=D&&D.map(p=>[p[1],p[0]]);if(!C||Math.abs(ar(C))<4e-6)continue;const m=[0,1].map(k=>C.reduce((a,p)=>a+p[k],0)/C.length);f(C.map(p=>at(p[0]*r,p[1]*r,e)),c,at(m[0]*r,m[1]*r,e-9));}}};
+  const BK=bite(M.back);put(BK,e0,'#4b3022');M.L.forEach(([c,A],l)=>put(bite(A),e0+r*.022*(l+1),mul(c,l?1.35:1.3)));
+  // はがれと錆：ふちの近くに多く。外から 焦げ茶の錆 → 橙の錆 → むき出しの鉄。下へたれる筋
+  const RS=['#5e2f19','#6e3a1f','#4d2a1a'],RO=['#c4702f','#b4602a','#a5552a','#d08a45'],FE=['#a89a86','#8f8372'],top=e0+r*.022*M.L.length,on=(K,e,c)=>{const H=hull(K),A=[];for(const P of BK){const I=isc(P,H);if(I)A.push(I);}put(A,e,c);};
+  for(let i=0;i<112;i++){const sk=i>=98,c=sk||R()>.7?(P=>[0,1].map(k=>P.reduce((a,p)=>a+p[k],0)/P.length))(pick(sk?M.L[1][1]:M.back)):rim(),big=i<30,w=big?rr(.06,.11):rr(.016,.045),h=w*rr(.8,1.5);on(blob(c[0],c[1],w,h),top+r*.012,pick(RS));if(big||R()<.6)on(blob(c[0]+w*rr(-.2,.2),c[1]+h*rr(-.1,.25),w*.74,h*.72),top+r*.02,pick(RO));if(big&&R()<.7)on(blob(c[0]+w*rr(-.15,.15),c[1]+h*.15,w*.36,h*.34),top+r*.028,pick(FE));
+    if(sk||R()<.6){const l=rr(.1,.34),q=w*rr(.12,.3),x=c[0]+w*rr(-.5,.5);on([[x-q,c[1]],[x+q,c[1]],[x+q*.25,c[1]-l],[x-q*.25,c[1]-l]],top+r*.008,pick(R()<.5?RS:RO));}}
+  // 厚みの側面（欠けた所は、かじり跡の壁）
+  const n0=e0-r*.09,side=(a,b,m,c)=>f([at(a[0]*r,a[1]*r,e0+r*.022),at(b[0]*r,b[1]*r,e0+r*.022),at(b[0]*r,b[1]*r,n0),at(a[0]*r,a[1]*r,n0)],c,at(m[0]*r,m[1]*r,(e0+n0)/2)),inK=(p,K)=>K.every((a,i)=>{const b=K[(i+1)%K.length];return(b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0])>=0;}),inB=p=>M.back.some(P=>inK(p,ccw(P)));
+  const seg=(a,b,ok,c,sg)=>{const l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(l<1e-4)return;const n=Math.max(1,Math.ceil(l/.02)),q=t=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t],nx=(b[1]-a[1])/l*.05*sg,ny=-(b[0]-a[0])/l*.05*sg;let s0=-1;for(let i=0;i<=n;i++){const g=i<n&&ok(q((i+.5)/n));if(g&&s0<0)s0=i;if(!g&&s0>=0){const u=q(s0/n),v=q(i/n),m=q((s0+i)/2/n);side(u,v,[m[0]-nx,m[1]-ny],c);s0=-1;}}};
+  for(const[a,b]of E)seg(a,b,p=>!NK.some(K=>inK(p,K)),pick(['#5a4334','#4a372c','#6b3d24']),1);
+  NK.forEach((K,k)=>K.forEach((a,i)=>seg(a,K[(i+1)%K.length],p=>inB(p)&&!NK.some((Q,z)=>z!==k&&inK(p,Q)),pick(['#7a4124','#5c3220']),-1)));
+  // 外板へ留める足と、ねじの頭。欠けで切れた脚の先も浮かないよう、裏の細い足をかけら全体に散らす
+  {const G=[];for(const P of BK){if(Math.abs(ar(P))<2e-4)continue;const m=[0,1].map(k=>P.reduce((t,p)=>t+p[k],0)/P.length);if(G.some(q=>Math.hypot(q[0]-m[0],q[1]-m[1])<.13))continue;G.push(m);T.bar(at(m[0]*r,m[1]*r,n0+.1),at(m[0]*r,m[1]*r,-3),r*.022,'#4a372c');}}
+  for(const[x,y]of CLFT.spider){T.bar(at(x*r,y*r,e0-.2),at(x*r,y*r,-3),r*.05,'#4a372c');T.bar(at(x*r,y*r,top+r*.01),at(x*r,y*r,top+r*.045),r*.045,'#6b4a34');}}
 // 垂れ幕：上の横木から下がる布。V の o の向きが表
 function tgsHang(T,V,u0,o,y,w,h,o2){const W=x=>Math.sin(x/w*9)*.22,at=(x,yy,e)=>V(u0+x,o+(o2||0)*(1-yy/h)+W(x)*(1-yy/h)+e,y+yy);T.bar(V(u0-1.2,o,y+h+.2),V(u0+w+1.2,o,y+h+.2),.5,'#4a4039');for(let i=0;i<=6;i++)T.bar(V(u0+w*i/6,o,y+h+.35),V(u0+w*i/6,o,y+h-.4),.16,'#6b5a40');tgsCloth(T,at,w,h,Math.min(w,h)*.47,[0,.25,.5,.75,1].map(v=>v*w));}
 /* ---- 家 ---- V(u,o,y)：o＝0 が奥、d が正面 */
@@ -133,4 +153,4 @@ function* tgsBase(K){const R=rng(8863),rr=(a,b)=>a+(b-a)*R(),pick=A=>A[Math.floo
   {const b=trsAC(TRTC[0]+trsTw(398)[2]-6,TRTC[1]);tgsFlag(T,b[0],b[1],392,52,19,1.05);}
   // 塔の紋章2つ：[高さ, 向き（度）, 大きさの半分]。塔の丸みに沿わせる
   for(const[y,dg,r]of[[224,97,27],[277,182,18]]){yield;const f0=dg*.01745,b=trsAC(TRTC[0]+trsTw(y)[2],TRTC[1]),o=tgsTp(y,f0,0),an=Math.atan2(o[1]-b[1],o[0]-b[0]),tx=-Math.sin(an),tz=Math.cos(an),pr=(yy,f,e)=>{const q=tgsTp(yy,f,e);return[q,(q[0]-o[0])*tx+(q[1]-o[1])*tz];},sg=Math.sign(pr(y,f0+.1,0)[1])||1;
-    tgsMark(T,(x,dy,e)=>{const yy=y+dy;let a=-1.15,c=1.15;for(let i=0;i<22;i++){const m=(a+c)/2;pr(yy,f0+m*sg,e)[1]<x?a=m:c=m;}const q=pr(yy,f0+(a+c)/2*sg,e)[0];return T.Q(q[0],q[1],yy);},r,5);}}
+    tgsMark(T,(x,dy,e)=>{const yy=y+dy;let a=-1.15,c=1.15;for(let i=0;i<22;i++){const m=(a+c)/2;pr(yy,f0+m*sg,e)[1]<x?a=m:c=m;}const q=pr(yy,f0+(a+c)/2*sg,e)[0];return T.Q(q[0],q[1],yy);},r,5,y*7+dg);}}
