@@ -21,8 +21,13 @@ function sgAdd(k,n,st,wt,D){const fn=k;SGD[k]=D;SGK.push(k);
   ITEMS[k]={tab:'武装',name:n,cat:'屋外',w:1,d:1,col:'#7d8a5c',wt,pw:1,cf:0,wsz:1,turn:{fn,anim:'turret',side:D.r0||0}};WSTAT[k]=st;ELEVOK.add(fn);
   EDGET[WPN_PRE+k]=Object.assign({},EDGET[WPN_PRE+'rws']||EDGET[WPN_PRE+'cannon'],{name:n,w:k});if(JOBS.gunner&&!JOBS.gunner.furn.includes(k))JOBS.gunner.furn.push(k);}
 // 甲板に置くときの受け台：回る円盤・背中を支える三角の板
-function sgCradle(G,C,x0,h,D){const K=IAC,w=.3;wpL(G,[0,0,0],'y',[[.06,.36,K.G],[.1,.4,C.dk],[h-.05,.4,C.lo],[h-.02,.37,C.lo]],26);for(let i=0;i<12;i++){const a=i*.5236;G.tube([Math.cos(a)*.34,h-.03,Math.sin(a)*.34],[Math.cos(a)*.34,h-.004,Math.sin(a)*.34],.018,K.S,6);}
-  G.cbox(x0-.02,h-.07,-w,.36,h+.005,w,.015,C.dk);G.cbox(x0-.05,h-.05,-w-.04,x0+.0,h+.34,w+.04,.012,C.lo);for(const s of[-1,1]){G.pl([[x0-.24,h-.05],[x0-.03,h-.05],[x0-.03,h+.3],[x0-.07,h+.3]],s*w*.8-.018,s*w*.8+.018,C.c,.03,.006);G.cbox(x0-.26,h-.08,s*w*.8-.05,x0-.02,h-.04,s*w*.8+.05,.008,K.G);}
+function sgCradle(G,C,x0,h,D){const K=IAC,w=.3;wpL(G,[0,0,0],'y',[[-.01,.33,K.G],[.055,.33,K.G],[.06,.36,K.G],[.1,.4,C.dk],[h-.05,.4,C.lo],[h-.02,.37,C.lo]],26);for(let i=0;i<12;i++){const a=i*.5236;G.tube([Math.cos(a)*.34,h-.03,Math.sin(a)*.34],[Math.cos(a)*.34,h-.004,Math.sin(a)*.34],.018,K.S,6);}
+  G.cbox(x0-.02,h-.07,-w,.36,h+.005,w,.015,C.dk);G.cbox(x0-.05,h-.05,-w-.04,x0+.0,h+.34,w+.04,.012,C.lo);
+  // 台の板：滑り止めの細い筋・縁の鋲・当て板・吊り輪（作者の「細部を」の指示。前は無地だった）
+  {const U=G.at(0,h+.005,0);for(let i=0;i<7;i++){const x=x0+.09+i*(.3-x0)/7.5;for(const s of[1,-1])U.cbox(x-.009,-.004,s*w*.5-w*.36,x+.009,.007,s*w*.5+w*.36,.003,C.lo);}
+   for(const s of[1,-1]){U.cbox(x0+.04,-.004,s*(w-.03)-.018,.34,.012,s*(w-.03)+.018,.004,K.G2);for(let i=0;i<6;i++){const x=x0+.08+i*(.24-x0)/5;U.tube([x,.008,s*(w-.03)],[x,.02,s*(w-.03)],.011,K.S,6);}
+    for(const x of[x0+.12,.24])G.path([[x-.035,h-.04,s*(w-.005)],[x-.03,h-.045,s*(w+.03)],[x+.03,h-.045,s*(w+.03)],[x+.035,h-.04,s*(w-.005)]],.009,K.G,5,3);}
+   U.cbox(.325,-.05,-.2,.372,.004,.2,.006,K.G2);for(const z of[-.15,-.05,.05,.15])U.tube([.37,-.024,z],[.382,-.024,z],.012,K.S,6);}for(const s of[-1,1]){G.pl([[x0-.24,h-.05],[x0-.03,h-.05],[x0-.03,h+.3],[x0-.07,h+.3]],s*w*.8-.018,s*w*.8+.018,C.c,.03,.006);G.cbox(x0-.26,h-.08,s*w*.8-.05,x0-.02,h-.04,s*w*.8+.05,.008,K.G);}
   {const F=G.back(x0-.05);iaRiv(F,[[h+.02,-w],[h+.02,w],[h+.29,-w],[h+.29,w],[h+.02,0],[h+.29,0]],0,.016,K.S);F.panel(h+.06,h+.25,-.12,.12,.02,K.G2,.006,.02);F.hose([[.02,h+.1,.05],[.1,h+.02,.1],[.1,h-.08,.02],[.0,h-.1,-.05]],.018);}}
 /* ---- 付けた後の計算（js/vehicle.js の wpnBuild・cbAnalyze から呼ばれる） ---- */
 // 回る側は「y が上」の座標で作ってある。軸を砲の所へ移し、面の座標へ直す行列を付ける
