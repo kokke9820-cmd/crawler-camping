@@ -199,7 +199,7 @@ function stRail(K){const wd='#7a5c3e',ir='#4a4038';for(const z of[-0.55,0.55])K.
 const OREKN=['地表の鉱石','岩肌の鉱脈','地下の鉱脈'],ORETOOL=['ショベルか爪付きクレーン','ブレーカーか削岩ドリル','掘削ドリル塔とアウトリガー'];
 const oreId=o=>Math.round(o.x)+'_'+Math.round(o.z);
 function oreKind(s){if(!s.res||RES[s.res].liquid)return-1;if(s.rock)return 1;if(s.kind==='crater')return 0;if(s.kind!=='vein')return-1;const p=stMineP(s);return p&&p.pit?2:1;}
-const oreClaw=()=>items.some(o=>o.t==='gcrane'),oreHeld=()=>JOBST.active.reduce((a,j)=>a+(j.type==='deliver'&&j.size==='ore'?j.amt:0),0)/* 預かった鉱石の荷 */,oreCap=()=>STATS.cargo.bulk+STATS.cargo.bag-oreHeld()-(INV.reac||0)*(ENGINES.reactor.wt-1)/* 炉は1基で12t。数の1は積荷の合計の方で数える */;
+const oreClaw=()=>items.some(o=>o.t==='gcrane'),oreHeld=()=>JOBST.active.reduce((a,j)=>a+(j.type==='deliver'&&j.size==='ore'?j.amt:0),0)/* 預かった鉱石の荷 */,oreCap=()=>STATS.cargo.bulk+STATS.cargo.bag-oreHeld()-Object.keys(REACI).reduce((a,k)=>a+(INV[k]||0)*(ENGINES[REACI[k]].wt-1),0)/* 炉は1基で3tか12t。数の1は積荷の合計の方で数える */;
 // 機械で1時間に掘れる量(t)。arm 腕を動かしているか・drill ドリル塔を動かしているか
 function oreRate(k,arm,drill){let r=0,n=0,g=0;for(const o of items){const m=PX.mine[o.t];if(!m)continue;if(o.t==='drill'){if(drill){r+=m[k];n++;}}else if(arm)r+=m[k]*(PX.mineX.z[wszOf(o)-1]||1);}
   if(n){for(const o of items)if(o.t==='outrig')g++;const m=PX.mine.drill[k]*n;r-=m*.5*(1-Math.min(1,g/(2*n)));}return r;}

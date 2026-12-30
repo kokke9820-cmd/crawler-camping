@@ -2681,7 +2681,11 @@ const ENGINES={
   turbine:{name:'ガスタービン',w:4,d:1,hp:1800,lim:200,low:0.8,up:0.8,gen:14,fuel:'fuel',burn:0.25,spin:0.25,idle:0.002,tank:0.6,wt:1.2,price:7000,h:0.6,kind:'turbine',col:'#b8bcc0',desc:'細くて軽く大出力。ただし、ゆっくり走っても燃料を大量に使う'},
   x24:{name:'X型24気筒',w:4,d:3,hp:3000,lim:120,low:1.3,up:0.8,gen:40,fuel:'fuel',burn:0.175,spin:0.1,idle:0.0012,tank:1.2,wt:5.5,price:11000,h:0.95,kind:'vee',cyl:6,x4:1,col:'#3a3a40',desc:'巨大車両用。4列の気筒を持つ怪物。小さな車両では燃料の無駄が多い'},
   motor:{name:'蓄電モーター',w:2,d:1,hp:260,lim:150,low:1.4,up:1.5,gen:-8,fuel:'none',burn:0,spin:0,idle:0,tank:0,wt:0.9,price:2200,h:0.55,kind:'motor',col:'#c87a3a',desc:'燃料が要らず、出足が鋭い。代わりに電力を8使い、足りない分だけ力が落ちる'},
-  reactor:{name:'小型核融合炉',w:4,d:3,hp:4000,lim:200,low:1.6,up:1.5,gen:60,fuel:'none',burn:0,spin:0,idle:0,tank:0,wt:12,price:30000,h:1.0,kind:'reactor',col:'#6a7a80',desc:'一番強いエンジン。燃料が要らず、莫大な力と電気を生む。店では売っておらず、遺跡で見つけた炉だけを載せられる'}};
+  reactor:{name:'小型核融合炉',w:4,d:3,hp:4000,lim:200,low:1.6,up:1.5,gen:60,fuel:'none',burn:0,spin:0,idle:0,tank:0,wt:12,price:30000,h:1.0,kind:'reactor',col:'#6a7a80',desc:'一番強いエンジン。燃料が要らず、莫大な力と電気を生む。店では売っておらず、遺跡で見つけた炉だけを載せられる'},
+  /* 力は小型核融合炉と同じで、大きさだけが小さい（作者が了承 2026-12-30） */
+  reactorS:{name:'超小型核融合炉',w:2,d:1,hp:4000,lim:200,low:1.6,up:1.5,gen:60,fuel:'none',burn:0,spin:0,idle:0,tank:0,wt:3,price:30000,h:0.75,kind:'reactorS',col:'#6a7a80',desc:'一番強いエンジン。極めて小さいのに、燃料が要らず、莫大な力と電気を生む。店では売っておらず、遺跡で見つけた炉だけを載せられる'}};
+// 積んで運べる炉（遺跡で見つける。js/ruin-reac.js）：荷の名札→エンジンの名札。1基ずつ数え、重さはエンジンと同じ
+const REACI={reac:'reactor',reacS:'reactorS'};
 RES.fuel={name:'燃料',tier:1,unit:'kL',fuelres:1,col:'#d0a040'};PRICE.fuel=45;
 Object.assign(CITYMUL['鉄塔市ヴァラ'],{fuel:0.85});Object.assign(CITYMUL['南の検問所'],{fuel:1.3});
 if(INV.fuel==null)INV.fuel=.3;
@@ -2751,7 +2755,7 @@ const FUELN={fuel:'燃料',heavy:'重油（なければ原油）',oil:'原油',n
 EXTTABS['エンジン']=()=>{const S=STATS.eng||{n:0,hp:0,gen:0,wt:0,tow:0};const cur=PAINT[tool]&&ENGINES[PAINT[tool].eng]?ENGINES[PAINT[tool].eng]:null;
   let h=`<div style="padding:4px 8px;font-size:13px;line-height:1.55;min-width:120px">エンジン <b style="color:var(--ac)">${S.n}基</b><br>出力 ${S.hp}馬力<br>発電 ${S.gen}・重さ ${Math.round(S.wt*10)/10}t</div>`;
   h+=`<button class="it" data-tool="engMove"><div style="font-size:15px;line-height:18px;margin-bottom:2px">✥</div>動かす<small>引く／タップで向き</small></button><button class="it" data-tool="engDel"><div class="sw" style="background:#c44"></div>外す<small>タップ・囲む</small></button>`;
-  for(const [k,d] of Object.entries(ENGINES))if(d.kind!=='cy')h+=`<button class="it" data-tool="eng_${k}"><svg width="34" height="20" viewBox="0 0 34 20"><rect x="${17-d.w*3.6}" y="${10-d.d*2.6}" width="${d.w*7.2}" height="${d.d*5.2}" rx="1.5" fill="${d.col}" stroke="#111"/>${d.kind==='reactor'?'<circle cx="13" cy="10" r="4" fill="#9affea"/>':d.kind==='turbine'?'<circle cx="28" cy="10" r="2.4" fill="#222"/>':d.kind==='radial'?'<circle cx="17" cy="10" r="3.4" fill="none" stroke="#222"/>':''}</svg>${d.name}<small>${d.hp?d.hp+'馬力':d.bat?'ためる'+PX.refine.bat.cap:'発電'+d.gen}・${d.w}×${d.d}</small></button>`;
+  for(const [k,d] of Object.entries(ENGINES))if(d.kind!=='cy')h+=`<button class="it" data-tool="eng_${k}"><svg width="34" height="20" viewBox="0 0 34 20"><rect x="${17-d.w*3.6}" y="${10-d.d*2.6}" width="${d.w*7.2}" height="${d.d*5.2}" rx="1.5" fill="${d.col}" stroke="#111"/>${/^reactor/.test(d.kind)?'<circle cx="13" cy="10" r="4" fill="#9affea"/>':d.kind==='turbine'?'<circle cx="28" cy="10" r="2.4" fill="#222"/>':d.kind==='radial'?'<circle cx="17" cy="10" r="3.4" fill="none" stroke="#222"/>':''}</svg>${d.name}<small>${d.hp?d.hp+'馬力':d.bat?'ためる'+PX.refine.bat.cap:'発電'+d.gen}・${d.w}×${d.d}</small></button>`;
   h+=`<div style="padding:4px 10px;color:var(--dim);font-size:12px;max-width:330px;line-height:1.5">${cur?`<b style="color:var(--tx)">${cur.name}</b>：${cur.desc}<br>${cur.bat?`ためる量${PX.refine.bat.cap}`:`出力${cur.hp}馬力${cur.hp?`（粘り×${cur.low}・吹け上がり×${cur.up}）・速さの限界${cur.lim||150}km/h`:''}・発電${cur.gen}`}・重さ${cur.wt}t・${cur.price.toLocaleString()}Cr<br>燃料：${FUELN[cur.fuel]}${cur.burn?`（全力で1時間に${qtyS('fuel',engBurn(cur,1))}）`:''}${cur.tank?`・内蔵タンク${qtyS('fuel',cur.tank)}`:''}`:
     '真上の視点になります。種類を選び、車台の下（履帯の間）をタップすると置けます。エンジンの上をタップすると載せ替え、「動かす」で引っ張ると移動、タップで向きが変わります。↻向き で置く向きを選べます'}</div>`;return h;};
 const isTrackTab=n=>n==='腕'||n==='履帯'||n==='エンジン'||n==='脚の数・長さ'||n==='置き場所'||n==='足装甲'||n==='足回りの色';

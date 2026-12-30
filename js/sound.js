@@ -76,7 +76,7 @@ function sndState(){const on=DRIVE.on&&!CITYUI.open,S={on,run:false,sp:0,ld:0,kn
   let hp=0,el=0;for(const e of engList()){const d=ENGINES[e.t];if(!d||d.bat||!engFueled(e))continue;const p=d.hp||20;hp+=p;if(SNDEL.test(d.kind))el+=p;}
   const M=mvState();S.run=hp>0;S.hp=Math.max(60,hp);S.el=hp?el/hp:0;S.kn=M.k;S.top=Math.max(6,M.v(1));S.sp=speedNow/MVW;S.sf=mvSurf(surfAt(VEH.x,VEH.z)).c;
   const [a,b]=driveInput(),q=lwInput(),busy=DEP.busy||VEH.tip;S.ld=busy?0:clamp(Math.max(Math.abs(a),Math.abs(b)*.6,Math.abs(q)*.7)*(.45+.45*(1-Math.min(1,S.sp/S.top)))+Math.max(0,(VEH._mv?VEH._mv.d:0)/30)*.5*(S.sp>.3?1:0),0,1);return S;}
-const SNDEL=/^(motor|turbine|reactor)$/; // 爆発の音でなく、うなる音の機関
+const SNDEL=/^(motor|turbine|reactorS?)$/; // 爆発の音でなく、うなる音の機関
 function sndHit(b,to,v,r){const N=SND.N,s=N.ac.createBufferSource(),g=N.ac.createGain();s.buffer=b;s.playbackRate.value=r||1;g.gain.value=v;s.connect(g);g.connect(to);s.start();}
 let sndLeg=0;
 function sndTick(now){const N=SND.N;if(!N||N.ac.state!=='running'||now-SND.t<80)return;const dt=Math.min(.3,(now-SND.t)/1000);SND.t=now;try{sndSwap(N);const S=sndState();sndMix(N,S);
