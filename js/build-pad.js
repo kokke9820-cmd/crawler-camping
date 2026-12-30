@@ -147,11 +147,13 @@ afterLoad(()=>{
   document.addEventListener('pointerdown',e=>{if(BPAD.ask&&!e.target.closest('#bpQ,#bpDel')){BPAD.ask=false;draw();}},true);
   const stK=()=>{const k=cenKind();return k==='gear'&&SELG.pt?'part':k;}/* 脚の部分は小さいので、幅を別に覚える */,stepOf=()=>BPAD.st[stK()]||.25;
   // 十字はいつも出しておく。何も選んでいないときは、押すと理由を出す
+  // 置く前の家具（js/place-adj.js）は、十字で場所と向きを変えられる
+  const pn=()=>PADJ.on()&&!cenKind(),pnDo=(d,s)=>{if(!pn())return false;const t=BPAD.md==='rot';if(BPAD.md==='size'||t!==(d===1)&&(t||d===1))toast(t?'傾きは、置いたあとに変えられます':d===1?'高さは、置いたあとに変えられます':'大きさは、置いたあとに変えられます');else if(t)PADJ.turn(-s);else PADJ.move(d,s);draw();return true;};
   const need=()=>{if(cenKind())return true;toast('動かす部品を、先に押して選んでください');return false;};
-  L_.querySelectorAll('.bpd').forEach((b,n)=>hold(b,()=>{if(!need())return;const [,d,s]=DR[n];if(BPAD.md==='rot')rot(d,s*Math.min(45,BPAD.rot));else{const v=stepOf();move(d,s,v);}},()=>BPAD.md==='move'));
-  L_.querySelectorAll('[data-u]').forEach(b=>hold(b,()=>{if(!need())return;const s=+b.dataset.u;if(BPAD.md==='rot')rot(1,-s*BPAD.rot);else move(1,s,stepOf());},()=>BPAD.md==='move'&&cenKind()!=='gear'));
-  L_.querySelectorAll('[data-z]').forEach(b=>hold(b,()=>{if(need())size(+b.dataset.z*BPAD.sc);}));
-  $('bpC').onclick=()=>{const nx=(A,v)=>A[(A.indexOf(v)+1)%A.length];if(BPAD.md==='rot')BPAD.rot=nx([90,45,15,5,1],BPAD.rot);else if(BPAD.md==='size')BPAD.sc=nx([.25,.05,.01],BPAD.sc);else{const k=stK();if(k)BPAD.st[k]=nx(['item','gear','edge'].includes(k)?['c',.25,.05,.01]:[1,.25,.05,.01],BPAD.st[k]);}save_();draw();};
+  L_.querySelectorAll('.bpd').forEach((b,n)=>hold(b,()=>{const [,d,s]=DR[n];if(pnDo(d,s)||!need())return;if(BPAD.md==='rot')rot(d,s*Math.min(45,BPAD.rot));else{const v=stepOf();move(d,s,v);}},()=>BPAD.md==='move'));
+  L_.querySelectorAll('[data-u]').forEach(b=>hold(b,()=>{const s=+b.dataset.u;if(pnDo(1,s)||!need())return;if(BPAD.md==='rot')rot(1,-s*BPAD.rot);else move(1,s,stepOf());},()=>BPAD.md==='move'&&cenKind()!=='gear'));
+  L_.querySelectorAll('[data-z]').forEach(b=>hold(b,()=>{if(!pnDo(3,1)&&need())size(+b.dataset.z*BPAD.sc);}));
+  $('bpC').onclick=()=>{if(pn()){if(BPAD.md==='move')PADJ.st=PADJ.st===1?.5:1;draw();return;}const nx=(A,v)=>A[(A.indexOf(v)+1)%A.length];if(BPAD.md==='rot')BPAD.rot=nx([90,45,15,5,1],BPAD.rot);else if(BPAD.md==='size')BPAD.sc=nx([.25,.05,.01],BPAD.sc);else{const k=stK();if(k)BPAD.st[k]=nx(['item','gear','edge'].includes(k)?['c',.25,.05,.01]:[1,.25,.05,.01],BPAD.st[k]);}save_();draw();};
   cpHint=()=>BPAD.on&&BPAD.md==='size';// 大きさを変えている間は、ブロックの8つの角につまみを出す
   L_.querySelectorAll('[data-md]').forEach(b=>b.onclick=()=>{if(b.dataset.md!=='move'&&cenKind()==='edge'&&isWin()){toast(b.dataset.md==='size'?'窓の大きさは、棚から別の窓を選んで変えます':'窓は、壁の向きに合わせて付くので、回せません');return;}BPAD.md=b.dataset.md;draw();selWinRender();});
   $('bpPal').onclick=()=>{if(BPAD.fi)fiSet('');const w=winOn(),o=BPAD.hide||w||pal.classList.contains('collapsed');BPAD.hide=false;if(w){BPAD.win=false;ADJ.open=false;}shelf(o);selWinRender();draw();};
@@ -191,12 +193,12 @@ afterLoad(()=>{
     L_.dataset.md=BPAD.md;for(const b of L_.querySelectorAll('[data-md]')){const q=b.dataset.md,no=q!=='move'&&k==='edge'&&isWin();b.classList.toggle('on',q===BPAD.md);b.classList.toggle('off',no);}if(k==='edge'&&isWin()&&BPAD.md!=='move')BPAD.md='move';
     const H=$('bpH'),R=k?rmInfo():null,hb=H.firstElementChild,hs=hb.nextElementSibling;let t='',s='';
     if(k){t=R?R.n:'';if(R&&R.both&&(k!=='item'||symMates(its()).length)&&!(k==='fx'&&(fpT(fpMate(SELE.K))||{}).off))s='反対側も動きます';}
-    else if(a==='put'){t=toolName();s='付けたい所を押す';}else if(a==='del'){t='撤去';s='撤去したい物を押す';}else if(a==='box'||MSEL.mode){t='範囲';s='選びたい物を指で囲む';}else s=(n=>n?`「${n}」の部品を押すと、動かせます`:'部品を押すと、動かせます')(catName(palTab[editMode]));
-    txt(hb,t);txt(hs,s);H.querySelector('[data-a=stop]').style.display=st==='idle'?'none':'';H.querySelector('[data-a=turn]').style.display=a==='put'&&!k&&(ITEMS[tool]||(tool==='blkAdd'||palTab.ext==='ブロック')&&editMode==='ext')?'':'none';
-    const v=stepOf(),ro=BPAD.md==='rot';txt($('bpC'),ro?BPAD.rot+'°':BPAD.md==='size'?Math.round(BPAD.sc*100)+'%':len(v));
+    else if(a==='put'){t=toolName();s=pn()?innerWidth<=560?'':'場所と向きを直して「置く」':'付けたい所を押す';}else if(a==='del'){t='撤去';s='撤去したい物を押す';}else if(a==='box'||MSEL.mode){t='範囲';s='選びたい物を指で囲む';}else s=(n=>n?`「${n}」の部品を押すと、動かせます`:'部品を押すと、動かせます')(catName(palTab[editMode]));
+    txt(hb,t);txt(hs,s);H.querySelector('[data-a=stop]').style.display=st==='idle'?'none':'';H.querySelector('[data-a=turn]').style.display=a==='put'&&!k&&!(pn()&&innerWidth<=560)&&(ITEMS[tool]||(tool==='blkAdd'||palTab.ext==='ブロック')&&editMode==='ext')?'':'none';
+    const v=stepOf(),ro=BPAD.md==='rot';txt($('bpC'),pn()&&BPAD.md!=='size'?ro?ITEMS[pending.t].turn?'15°':'90°':PADJ.step()===1?'1マス':'半マス':ro?BPAD.rot+'°':BPAD.md==='size'?Math.round(BPAD.sc*100)+'%':len(v));
     const U=L_.querySelectorAll('[data-u]'),uv=len(v==='c'?.25:v);[['▲','上',uv],['▼','下',uv]].forEach((w,n)=>{const h=ro?['<small>水平回転</small><span>↺</span>左回り','<small>水平回転</small><span>↻</span>右回り'][n]:n?`下<small>${uv}</small><span>▼</span>`:`<span>▲</span>上<small>${uv}</small>`;if(U[n].dataset.h!==h){U[n].dataset.h=h;U[n].innerHTML=h;}});
     L_.querySelectorAll('.bpd i').forEach(e=>{if(e.dataset.h!==(ro?'1':'0')){e.dataset.h=ro?'1':'0';e.innerHTML=ro?ARC:ARW;const p=e.parentNode,m=DR[+p.dataset.d][0],w=/^[前後]/.test(m)?'縦回転':'横回転';p.lastElementChild.innerHTML=ro?`<small>${w}</small>${m}`:m;p.setAttribute('aria-label',ro?w+' '+m+'へ':m+'へ');}});
-    L_.classList.toggle('off',!k);
+    L_.classList.toggle('off',!k&&!pn());
     const w=winOn(),o=!pal.classList.contains('collapsed')&&!w&&!BPAD.hide;C.toggle('bpslot',!UIL.on&&(o||w));C.toggle('bpwin',!UIL.on&&w);$('bpPal').classList.toggle('fold',!o);txt($('bpPal'),o?'部品 ▼':'部品 ▲');$('bpPal').classList.toggle('on',o);
     $('bpDel').classList.toggle('on',a==='del'&&!k||BPAD.ask);$('bpSel').classList.toggle('on',!a);$('bpQ').style.display=BPAD.ask&&R&&R.both?'':'none';$('bpDup').classList.toggle('off',!k);$('bpLook').classList.toggle('on',k?BPAD.fi==='look':catOpen()&&BPAD.cf==='all');
     txt($('bpLv'),baseOn()?'基礎':LVNAME(curLv));$('bpLv').classList.toggle('on',BPAD.lv);$('bpVw').classList.toggle('on',BPAD.vw);txt($('bpHide'),BPAD.hide?'ボタンを出す':'隠す');$('bpHide').classList.toggle('fold',BPAD.hide);

@@ -96,7 +96,7 @@ afterLoad(()=>{
     try{
       // マスに置く物：置く前の確認が出ている間と、面に付かない武装
       const pend=pending&&pending.kind==='item'&&pending.i!=null;
-      if(pend||k==='item'){const pv=previewItem();show(pv&&item(pv),'item');return;}
+      if(pend||k==='item'){const pv=previewItem();show(pv&&item(pv),'item');if(pend&&GHO.on){const P=pendingInfo();if(P&&!P.w.ok)GHO.ok=false;}return;}
       if(paint&&PAINT[paint.tool]){if(!adds(PAINT[paint.tool])){clear();return;}const key='p'+J([paint.a,paint.b,paint.lv,tool,symOn()]);if(key===GHO.key)return;show(area(Object.assign({},paint)),k);GHO.key=key;return;}
       const p=GHO.p;if(!p||epaint||!GHO.aim&&ptrs.size||sgrab||grab||ggrab){if(p&&k==='wpn'&&!ptrs.size){}else{clear();GHO.key='';return;}}
       if(!p){clear();GHO.key='';return;}

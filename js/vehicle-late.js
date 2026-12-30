@@ -4954,6 +4954,7 @@ afterLoad(()=>{
   {const _a=preApply;preApply=function(it){const r=_a.apply(this,arguments);if(!it||!cellOn()||!free(it.t))return r;const A=pending&&pending.kind==='item'?pending.aim:AIM;if(!A||!A.c||A.t!==it.t)return r;
     const [fw,fd]=fp(it),x=A.c[0]-fw/2-it.i,z=A.c[1]-fd/2-it.j;if(Math.abs(x)>1||Math.abs(z)>1)return r;
     const s0=!SNP.edge&&A.i===it.i&&A.j===it.j?[A.ox,A.oz]:[0,0];for(const [k,v] of[['ox',(it.ox||0)-s0[0]+x],['oz',(it.oz||0)-s0[1]+z]])if(Math.abs(v)>.0005)it[k]=r3(v);else delete it[k];return r;};}
+  window.CELLA={free,fit:cellFit,stops};// 置く前に動かすとき用（js/place-adj.js）
   // つかんで動かす：半マスずつ。扉や操縦室・壁掛け・荷を載せたコンテナは、今までどおりマスずつ（false を返す）
   window.grabHalf=function(x,y){const G=grab,FR=SNP.free&&editMode==='ext';if(!cellOn()&&!FR||G.group.some(o=>!free(o.t)||o.on!=null||items.some(q=>q.on===o.id)))return false;
     if(!G.g0){G.g0=pickFloor(drag.sx,drag.sy);G.oo=G.group.map(o=>[o.i,o.j,o.ox||0,o.oz||0]);if(!G.g0)return false;}
