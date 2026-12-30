@@ -100,7 +100,8 @@ afterLoad(()=>{
       if(paint&&PAINT[paint.tool]){if(!adds(PAINT[paint.tool])){clear();return;}const key='p'+J([paint.a,paint.b,paint.lv,tool,symOn()]);if(key===GHO.key)return;show(area(Object.assign({},paint)),k);GHO.key=key;return;}
       const p=GHO.p;if(!p||epaint||!GHO.aim&&ptrs.size||sgrab||grab||ggrab){if(p&&k==='wpn'&&!ptrs.size){}else{clear();GHO.key='';return;}}
       if(!p){clear();GHO.key='';return;}
-      const key=J([p.x|0,p.y|0,tool,cam.yaw,cam.pitch,cam.dist,cam.tx,cam.ty,cam.tz,CB.ver,curLv,rotNext,GHO.aim&&GHO.aim.L]);
+      const ln=GHO.aim&&GHO.aim.k==='edge'&&GHO.aim.L;   // なぞっている間は、線が変わったときだけ調べ直す（指が動くたびに調べない）
+      const key=J([ln?0:p.x|0,ln?0:p.y|0,tool,cam.yaw,cam.pitch,cam.dist,cam.tx,cam.ty,cam.tz,CB.ver,curLv,rotNext,GHO.aim&&GHO.aim.L]);
       if(key===GHO.key&&!GHO.dirty)return;if(now-GHO.at<Math.min(400,GHO.ms*2))return;   // 重い車両では、調べる回数を自動で減らす
       GHO.dirty=false;const q=find(p.x,p.y);
       if(!q&&k==='wpn'){GHO.surf=false;if(GHO.aim)hoverTile=pickTile(p.x,p.y);const pv=previewItem();show(pv&&item(pv),'item');GHO.key='';}else{show(q,k);GHO.key=key;}
