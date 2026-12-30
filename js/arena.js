@@ -164,13 +164,13 @@ function arPlace(L,side){let col=0,row=0,x=0;const X0=side===1?-1:1,put=[];L=L.s
   const dp=rows.map(R=>Math.max(...R.map(q=>q[0].hl*2))+6),al=dp.reduce((a,q)=>a+q,0),ks=Math.min(1,155/al);cx=clamp(185-al,30,108);
   for(const R of rows){let s=-R.reduce((a,q)=>a+q[1],0)/2,d=Math.max(...R.map(q=>q[0].hl*2));for(const[O,w]of R){O.x=TC.loc.x0+ARE.c+X0*(cx+d/2);O.z=TC.loc.z0+ARE.c+s+w/2;s+=w;O.h=side===1?(O.front>0?0:Math.PI):(O.front>0?Math.PI:0);if(O.sz)O.h=side===1?0:Math.PI;}cx+=(d+6)*ks;}}
 const arWait=ms=>new Promise(r=>setTimeout(r,ms));
-// S＝[野生, 勢力1, 勢力2]。それぞれ [{src か wl, n},…]
+// S＝[野生, 勢力1, 勢力2]。それぞれ [{src か wl, n, s:戦い方, r:役目},…]
 async function arLoad(S,say){const id=AR.id=(AR.id||0)+1,C=[],kinds=[...new Set(S.flat().filter(q=>q.wl).map(q=>q.wl))],cars=[...new Map(S.flat().filter(q=>!q.wl).map(q=>[q.src.sample||q.src.data,q])).values()],all=kinds.length+cars.length;let k=0;arWipe();AR.st='load';HU.tc=kinds.map(k=>[k,1]);/* 使う種類の形を、途中で捨てない */
   for(const q of AR.M.keys())if(!cars.some(c=>(c.src.sample||'d:'+c.src.data)===q)){cbFreeOpp(AR.M.get(q));AR.M.delete(q);}
   if(cars.some(q=>!AR.M.has(q.src.sample||'d:'+q.src.data))){for(const q of cars){say(++k,all,q.name);await arWait(40);if(AR.id!==id)return false;CB.hold=1;try{arModel(q.src);}finally{CB.hold=0;}}buildVehicle();calcStats();GLdirty=true;GLtrackKey='';VEH.y=groundH(VEH.x,VEH.z);}else k=cars.length;
   HU.wait=1;for(const w of kinds){say(++k,all,WLDK[w].n);const t0=performance.now();while(!arReady(w)){await arWait(30);if(AR.id!==id){HU.wait=0;return false;}if(performance.now()-t0>120000){HU.wait=0;toast(`${WLDK[w].n}を読み込めませんでした`);break;}}}HU.wait=0;
   const W=[];for(let s=0;s<3;s++){const A=[];for(const q of S[s])if(q.wl){if(!arReady(q.wl))continue;if(WLDK[q.wl].mk){if(!W.some(O=>O.K.mk)){const O=mkArSpawn(q.wl,s);O.side=s;O.T=null;W.push(O);}continue;}HU.L=[];wldSpawn(q.wl,'試験場',TC.loc.x0+ARE.c,TC.loc.z0+ARE.c,[q.n,q.n]);let L=HU.L.slice(0,q.n);while(L.length<q.n){const O=WLDK[q.wl].bug?dgMk(q.wl,0,0,1):huMake(q.wl,0,0);if(L[0]&&L[0].mx)O.mx=L[0].mx.slice();else if(WLDK[q.wl].bug&&!WLDK[q.wl].atk)O.mx=dgMix(q.wl,TC.loc.x0,TC.loc.z0);L.push(O);}for(const O of L){O.side=s;O.T=null;O.h=Math.random()*6.28;O.ma=null;O.gi=null;W.push(O);A.push(O);}}
-    else{const R=AR.M.get(q.src.sample||'d:'+q.src.data);if(R)for(let i=0;i<q.n;i++){const U=arUnit(R,s);AR.U.push(U);A.push(U);}}arPlace(A,s);}
+    else{const R=AR.M.get(q.src.sample||'d:'+q.src.data);if(R)for(let i=0;i<q.n;i++){const U=arUnit(R,s);U.sty=q.s||'auto';U.role=q.r||'';AR.U.push(U);A.push(U);}}arPlace(A,s);}
   HU.L=W;AR.W0=W.slice();WILD.hx=null;DGE.on=false;for(const O of arAll())if(!(O.K&&O.K.mk)){O.y=groundH(O.x,O.z);if(O.K&&O.side)O.md='walk';}AR.n0=arCount();return true;}
 const arReady=k=>WLDK[k].mk?mkReady(k):wldReady(k);
 function arWipe(){if(MKG.A)mkEnd(0);AR.U=[];HU.L=[];AR.W0=[];CB.shots=[];CB.fx=[];CB.txt=[];CB.log=[];ARRM.clear();AR.t=0;AR.win=null;AR.look=-1;AR.see=null;AR.pause=false;AR.auto=true;}
