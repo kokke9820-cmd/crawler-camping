@@ -14,7 +14,7 @@ const aiTop=U=>arGuns(U).reduce((b,w)=>!b||wkPow(w)>wkPow(b)?w:b,null);
 /* ---------- 戦い方を決める ---------- */
 function aiAuto(U,T,mel,R,g){if(!g)return mel.length?'mel':'ram';const e=T?arEV(U,T,mel,R):{g:1,a:0,r:0};if(R.length&&e.r>e.g&&e.r>e.a)return'ram';if(mel.length){if(e.a>e.g*1.3)return'mel';if(e.a>e.g*.4)return'cqc';}
   const k=aiTop(U).st.k;if(k==='mortar'||k==='missile'||k==='rail')return'far';return fitSmall(U)>.5&&U.spd>14?'run':'gun';}
-function aiSty(U,T,mel,R,dt){const g=U.guns,s=U.sty||'auto';if((U.aiT=(U.aiT||0)-dt)<=0||U.aiF!==T){U.aiT=1;U.aiF=T;const ok=s==='mel'?mel.length:s==='cqc'?mel.length||g:s==='ram'?1:s==='auto'?0:g;U.now=ok?s:aiAuto(U,T,mel,R,g);}return U.now||'gun';}
+function aiSty(U,T,mel,R,dt){const g=U.guns,s=U.sty||'auto';if((U.aiT=(U.aiT||0)-dt)<=0||U.aiF!==T||!g!==U.aiG){U.aiT=1;U.aiF=T;U.aiG=!g;/* 武器が全部壊れたら、すぐ選び直す */const ok=s==='mel'?mel.length:s==='cqc'?mel.length||g:s==='ram'?1:s==='auto'?0:g;U.now=ok?s:aiAuto(U,T,mel,R,g);}return U.now||'gun';}
 /* ---------- 役目 ---------- 1つの勢力で、毎コマ1回だけ数える */
 const AITT=[null,null,null];
 const aiMid=L=>{let x=0,z=0;for(const q of L){x+=q.x;z+=q.z;}return{x:x/L.length,z:z/L.length};};

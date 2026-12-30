@@ -42,7 +42,7 @@ function tcLoc(){if(TC.loc)return TC.loc;const c0=MAPS/2,h=TC.LEN/2+TC.M;let bes
 function tcRocks(){if(TC.crs){TC.rk=TC.crs.K.map(o=>({u:o.u,v:o.v,x:TC.loc.x0+o.u,z:TC.loc.z0+o.v,r:o.r,h:o.r*(.75+o.s*.5),big:false,s:o.s,b:'rock',rot:o.rot}));return;}
   const R=rng(977),[ci,cj]=TCZ.rock.c;TC.rk=[];for(let q=0;q<90;q++){const u=ci*TCG+16+R()*(TCG-32),v=cj*TCG+16+R()*(TCG-32),r=1.6+R()*3.4,s=R(),rot=R()*6.28;if(tcRoad(u,v)<r+15||TC.rk.some(o=>Math.hypot(o.u-u,o.v-v)<o.r+r+7))continue;TC.rk.push({u,v,x:TC.loc.x0+u,z:TC.loc.z0+v,r,h:r*(.7+R()*.6),big:false,s,b:'rock',rot});}}
 // 今のコースの名札（形を替えたら、地面の板と地図を作り直すため）と、走ってよい幅の半分
-const tcKey=()=>TC.kind+(TC.crs?TC.crs.id+'/'+TC.crs.ver:''),tcHalf=()=>TC.crs?Math.max(6,TC.crs.w/2):13;
+let tcKey=()=>TC.kind+(TC.crs?TC.crs.id+'/'+TC.crs.ver:''),tcHalf=()=>TC.crs?Math.max(6,TC.crs.w/2):13;
 /* ---------- 描く ---------- */
 const TCT={L:50,M:new Map(),k:''};
 function tcCol(u,v,ny,h){let c;if(TC.kind==='arena')c=arenaCol(u,v);
