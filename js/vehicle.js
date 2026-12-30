@@ -1628,7 +1628,7 @@ function drawVehBody(sky,t,main){
     {const gls=[];drawPanels(VS.dpan,VM,fe?P=>lvOfKey(P.key)<=curLv:null,gls);drawGlass(gls);}
     GHOSTA=1;PERF.cat='乗組員・動く物';if(fe&&main){drawGrid(VM);drawFloorEdit(VM);}
     // 外観で装甲・窓を付けるときの印
-    if(main&&extTool()&&!(typeof GHO!=='undefined'&&GHO.on)){const ws=extBox?boxTargets():[epaint&&epaint.last||hoverWall].filter(Boolean);const hp=[];for(const w of ws){const A=armGeo(w.k,w.i+','+w.j+','+w.d);if(A){const ok=edgeTargets(w).ok;const E=EDGET[tool];const col=ok?(E.st&&E.st!=='none'||E.paint||E.body||E.wshape!=null||E.warm?'#70e070':'#f0a040'):'#ff3020';const y0=lvY(w.k);
+    if(main&&extTool()&&!(typeof GHO!=='undefined'&&GHO.on)){const pd=epaint&&epaint.pend||[],ws=extBox?boxTargets():[...pd,pd.includes(epaint&&epaint.last)?null:epaint&&epaint.last||hoverWall].filter(Boolean);const hp=[];for(const w of ws){const A=armGeo(w.k,w.i+','+w.j+','+w.d);if(A){const ok=pd.includes(w)||edgeTargets(w).ok;const E=EDGET[tool];const col=ok?(E.st&&E.st!=='none'||E.paint||E.body||E.wshape!=null||E.warm?'#70e070':'#f0a040'):'#ff3020';const y0=lvY(w.k);
       const mk=toolMask();if(A.room&&mk.includes('r'))hp.push(edgeBox(A.g,0.15,0.2,y0,y0+CABH,col,{em:1}));if(A.deck&&mk.includes('d'))hp.push(edgeBox(A.g,0.01,0.06,y0,y0+1.05,col,{em:1}));if(A.hull&&mk.includes('h'))hp.push(edgeBox(A.g,A.hoff+0.01,A.hoff+0.06,effClear(),FY,col,{em:1}));}}
       if(hp.length){gl.depthMask(false);drawMesh(dynMesh('whl',hp),VM,{alpha:0.45,noLines:true});gl.depthMask(true);}}
     const mkc=makeOn();for(const c of crew){if(mkc||window.EYV&&window.EYV.dr&&c===window.EYV.drv){c._head=null;continue;}const [k,i,j]=decN(crewNode(c));
@@ -1726,7 +1726,7 @@ function floorMarkParts(){
     else{q(Math.max(0,pv.i),Math.max(0,pv.j),Math.min(L,pv.i+fw),Math.min(W,pv.j+fd),'#f0a040');w.bad.forEach(([a,b])=>q(a,b,a+1,b+1,'#ff3020'));}}
   if(pending&&pending.kind==='tmpl'&&pending.i!=null)q(pending.i,pending.j,pending.i+pending.tm.w,pending.j+pending.tm.d,'#70c0f0');
   const R=(r,col)=>{const i0=Math.min(r.a[0],r.b[0]),i1=Math.max(r.a[0],r.b[0]),j0=Math.min(r.a[1],r.b[1]),j1=Math.max(r.a[1],r.b[1]);q(i0,j0,i1+1,j1+1,col);};
-  {const e=epaint?epaint.last:hoverEdge;if(e&&EDGET[tool]){const pv=edgePreview(e);const col=pv.ok?(EDGET[tool].t||EDGET[tool].st?'#70e070':'#f05040'):'#ff3020';
+  for(const e of new Set([...(epaint&&epaint.pend||[]),epaint?epaint.last:hoverEdge])){if(e&&EDGET[tool]){const pv=edgePreview(e);const col=pv.ok||epaint&&epaint.pend&&epaint.pend.includes(e)?(EDGET[tool].t||EDGET[tool].st?'#70e070':'#f05040'):'#ff3020';
     for(const [i,j,d] of pv.segs){const x0=i-L/2,z0=j-W/2;if(d===0)out.push(boxPart(x0+0.9,fy+0.004,z0+0.02,x0+1.1,fy+0.05,z0+0.98,col,{em:1}));else out.push(boxPart(x0+0.02,fy+0.004,z0+0.9,x0+0.98,fy+0.05,z0+1.1,col,{em:1}));}}}
   if(paint&&(PAINT[paint.tool].hull||PAINT[paint.tool].track)){}
   else if(paint)R(paint,(paint.tool==='paintErase'||paint.tool==='afloorErase')?'#f05040':PAINT[paint.tool].floor?'#f0d070':'#70c0f0');
@@ -3823,8 +3823,10 @@ function edgeApply(e){if(!e||!epaint)return;const key=e.i+','+e.j+','+e.d;const 
       EDG[k].set(key,E.st?{t:E.t,st:E.st}:{t:E.t});epaint.changed=true;}}
 }
 // 1か所ごとに車両を組み直すと、囲んだとき・左右対称のときに何度も組み直して固まる（2026-12-30）。ここでは「組み直しが要る」印（db）だけを付け、まとめて edgeFlush で1回だけ組む。透けた姿（js/ghost.js）では組まない
-{const _e=edgeApply;edgeApply=function(e){const p=epaint;if(!p)return _e(e);const c=p.changed;p.changed=false;try{return _e(e);}finally{if(p.changed){p.db=1;rebuildOcc();}p.changed=p.changed||c;}};}
-function edgeFlush(){if(epaint&&epaint.db){epaint.db=0;buildVehicle();rebuildOcc();}}
+{const _e=edgeApply;edgeApply=function(e){const p=epaint;if(!p)return _e(e);const c=p.changed;p.changed=false;try{return _e(e);}finally{if(p.changed){p.db=1;(p.pend=p.pend||[]).push(e);rebuildOcc();}p.changed=p.changed||c;}};}
+function edgeFlush(){if(epaint&&epaint.db){epaint.db=0;epaint.pend=null;buildVehicle();rebuildOcc();}}
+// なぞっている間：付けた所は緑の印だけ先に出し、指が止まってから（離したときは endPtr で）まとめて1回組む。前は1か所ごとに組み直して、指に付いてこなかった（2026-12-30）
+let EDFT=0;function edgeLater(){const p=epaint;if(!p||p.db!==1)return;p.db=2;clearTimeout(EDFT);EDFT=setTimeout(()=>{if(epaint===p)edgeFlush();},160);}
 // 扉をタップして開け閉め
 function tapDoor(x,y){const e=pickEdge(x,y);if(!e||e.dist>0.24)return false;const v=EDG[curLv]&&EDG[curLv].get(e.i+','+e.j+','+e.d);if(!v||v.t!=='door')return false;
   const m=v.m||0;const dk=curLv+':'+(e.d===1?e.i-m:e.i)+','+(e.d===0?e.j-m:e.j)+','+e.d;const o=DOPEN.get(dk)||{v:0,hold:false};o.hold=!o.hold;if(!timeScale)o.v=o.hold?1:0;DOPEN.set(dk,o);
@@ -4029,7 +4031,7 @@ cv.addEventListener('pointermove',e=>{
     const mx=(a.x+b.x)/2,my=(a.y+b.y)/2;panBy(mx-pinch.mx,my-pinch.my);pinch.mx=mx;pinch.my=my;
     const an=Math.atan2(b.y-a.y,b.x-a.x);let da=an-pinch.ang;if(da>Math.PI)da-=2*Math.PI;if(da<-Math.PI)da+=2*Math.PI;cam.yaw-=da;camGoal=null;pinch.ang=an;return;}
   if(extBox){extBox.x1=e.clientX;extBox.y1=e.clientY;return;}
-  if(epaint){edgeApply(extTool()?wallPick(e.clientX,e.clientY):pickEdge(e.clientX,e.clientY));edgeFlush();return;}
+  if(epaint){edgeApply(extTool()?wallPick(e.clientX,e.clientY):pickEdge(e.clientX,e.clientY));edgeLater();return;}
   if(paint&&PAINT[paint.tool].track){const t=pickTrackTile(e.clientX,e.clientY);if(t)paint.b=t;return;}
   if(paint&&PAINT[paint.tool].hull){const t=pickHullTile(e.clientX,e.clientY);if(t)paint.b=t;return;}
   if(paint&&PAINT[paint.tool].deck){const t=pickDeckTile(e.clientX,e.clientY,paint.lv);if(t)paint.b=t;return;}

@@ -140,16 +140,16 @@ afterLoad(()=>{
   /* ---- 押す（長押しで続けて動く。続けた分は、1回の「戻す」で戻る） ---- */
   // 指を離したことは、ボタンではなく画面全体で受け取る。押すたびに小窓を作り直すので、ボタンが画面から外れると、離した知らせがボタンに届かず動き続けたため（作者の指摘 2026-12-26）
   let holdStop=null;
-  function hold(b,f){let t=0,on=false,id=null;const UP=['pointerup','pointercancel'],TU=['touchend','touchcancel'],ups=e=>{if(e.pointerId===id)stop();},mv=e=>{if(e.pointerId===id&&e.pointerType==='mouse'&&!e.buttons)stop();};
-    const stop=()=>{if(!on)return;on=false;holdStop=null;clearTimeout(t);b.classList.remove('hit');for(const v of UP)removeEventListener(v,ups,true);removeEventListener('pointermove',mv,true);for(const v of TU)b.removeEventListener(v,stop);removeEventListener('blur',stop);document.removeEventListener('visibilitychange',stop);},later=n=>{t=setTimeout(()=>requestAnimationFrame(()=>{t=setTimeout(rep,0);}),n);},rep=()=>{if(!on)return;const l=history[history.length-1];f();if(history[history.length-1]!==l)history.pop();if(on)later(125);};
+  function hold(b,f,mv_){let t=0,on=false,id=null;const UP=['pointerup','pointercancel'],TU=['touchend','touchcancel'],ups=e=>{if(e.pointerId===id)stop();},mv=e=>{if(e.pointerId===id&&e.pointerType==='mouse'&&!e.buttons)stop();};
+    const stop=()=>{if(!on)return;on=false;holdStop=null;clearTimeout(t);LITEH.hold(false);b.classList.remove('hit');for(const v of UP)removeEventListener(v,ups,true);removeEventListener('pointermove',mv,true);for(const v of TU)b.removeEventListener(v,stop);removeEventListener('blur',stop);document.removeEventListener('visibilitychange',stop);},later=n=>{t=setTimeout(()=>requestAnimationFrame(()=>{t=setTimeout(rep,0);}),n);},rep=()=>{if(!on)return;const l=history[history.length-1];if(mv_&&mv_())LITEH.hold(true);/* 続けて動く間は、選んだ物だけずらして描く（js/light.js） */f();if(history[history.length-1]!==l)history.pop();if(on)later(125);};
     b.addEventListener('pointerdown',e=>{if(e.button)return;e.preventDefault();if(holdStop)holdStop();on=true;id=e.pointerId;holdStop=stop;b.classList.add('hit');for(const v of UP)addEventListener(v,ups,true);addEventListener('pointermove',mv,true);for(const v of TU)b.addEventListener(v,stop);addEventListener('blur',stop);document.addEventListener('visibilitychange',stop);f();if(on)later(465);});
     b.addEventListener('contextmenu',e=>e.preventDefault());b.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();f();}});}
   document.addEventListener('pointerdown',e=>{if(BPAD.ask&&!e.target.closest('#bpQ,#bpDel')){BPAD.ask=false;draw();}},true);
   const stK=()=>{const k=cenKind();return k==='gear'&&SELG.pt?'part':k;}/* 脚の部分は小さいので、幅を別に覚える */,stepOf=()=>BPAD.st[stK()]||.25;
   // 十字はいつも出しておく。何も選んでいないときは、押すと理由を出す
   const need=()=>{if(cenKind())return true;toast('動かす部品を、先に押して選んでください');return false;};
-  L_.querySelectorAll('.bpd').forEach((b,n)=>hold(b,()=>{if(!need())return;const [,d,s]=DR[n];if(BPAD.md==='rot')rot(d,s*Math.min(45,BPAD.rot));else{const v=stepOf();move(d,s,v);}}));
-  L_.querySelectorAll('[data-u]').forEach(b=>hold(b,()=>{if(!need())return;const s=+b.dataset.u;if(BPAD.md==='rot')rot(1,-s*BPAD.rot);else move(1,s,stepOf());}));
+  L_.querySelectorAll('.bpd').forEach((b,n)=>hold(b,()=>{if(!need())return;const [,d,s]=DR[n];if(BPAD.md==='rot')rot(d,s*Math.min(45,BPAD.rot));else{const v=stepOf();move(d,s,v);}},()=>BPAD.md==='move'));
+  L_.querySelectorAll('[data-u]').forEach(b=>hold(b,()=>{if(!need())return;const s=+b.dataset.u;if(BPAD.md==='rot')rot(1,-s*BPAD.rot);else move(1,s,stepOf());},()=>BPAD.md==='move'&&cenKind()!=='gear'));
   L_.querySelectorAll('[data-z]').forEach(b=>hold(b,()=>{if(need())size(+b.dataset.z*BPAD.sc);}));
   $('bpC').onclick=()=>{const nx=(A,v)=>A[(A.indexOf(v)+1)%A.length];if(BPAD.md==='rot')BPAD.rot=nx([90,45,15,5,1],BPAD.rot);else if(BPAD.md==='size')BPAD.sc=nx([.25,.05,.01],BPAD.sc);else{const k=stK();if(k)BPAD.st[k]=nx(['item','gear','edge'].includes(k)?['c',.25,.05,.01]:[1,.25,.05,.01],BPAD.st[k]);}save_();draw();};
   cpHint=()=>BPAD.on&&BPAD.md==='size';// 大きさを変えている間は、ブロックの8つの角につまみを出す

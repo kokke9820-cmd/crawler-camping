@@ -121,6 +121,19 @@ afterLoad(()=>{let K='',KB='',W0=null,END=0;
       for(const [P,m] of C){for(const a of A){const Q=own(P,a.S);if(Q.length)a.M.push({at:m,m:mesh(Q)});}fillMesh(m,not(P,S),{inc:1});}GM.base.root=null;}
     for(const a of PV.A)a.d=['ox','oy','oz'].map((k,i)=>(a.o[k]||0)-a.b[i]);return true;}
   {const _c=changed;changed=function(){if(sgrab&&sgrab.moved&&LITEH.part!==0&&!RAYX&&(sgrab.kind==='end'?pvFx(sgrab):sgrab.kind==='cab'&&pvCab(sgrab)))return;return _c.apply(this,arguments);};}
+  /* 足回りを引いている間（2026-12-30）：前は1マスごとに車両を全部組み直していた（歩行戦車で1マス約3秒）。タイヤ・脚・腕は毎コマ設定から描くので、組み直さなくても動いて見える。
+     履帯は、履帯の形だけ作り直す。時間のかかる車両（移動要塞など）では、指が止まってから作る。離したとき・途中でやめたときに、いつもどおり1回だけ全部組み直す */
+  let GI=0,GT=0,GMS=0;const gTrk=()=>{GT=0;if(!ggrab||!ready())return;buildTrack();CB.ver++;};// 形は、次に描くときに buildRunningGear が作る
+  {const _r=buildRunningGear;buildRunningGear=function(){const t=performance.now();try{return _r.apply(this,arguments);}finally{GMS=performance.now()-t;}};}
+  {const _g=gearGrabMove;gearGrabMove=function(){GI++;try{return _g.apply(this,arguments);}finally{GI--;}};}
+  {const _c=changed;changed=function(){if(!GI||!ggrab||!ggrab.moved||LITEH.part===0||RAYX||!ready())return _c.apply(this,arguments);if(ggrab.kind!=='track'){CB.ver++;return;}clearTimeout(GT);if(GMS>60)GT=setTimeout(gTrk,140);else gTrk();};}
+  /* 十字の長押し（js/build-pad.js）で続けて動かす間（2026-12-30）：前は1歩ごとに車両を全部組み直していた。指で引くときと同じ仕組みを使い、離したときに1回だけ組み直す。対象は、前後の部品・操縦席の正面・足回り */
+  let H=null;LITEH.hold=on=>{if(on){if(H||sgrab||ggrab||LITEH.part===0||!ready()||mode!=='out')return;const k=cenKind(),C=FCAB.sel();
+      if(SELE&&SELE.K[0]!=='y'){const K=SELE.K,m=symOn()&&fpMate(K)||null,lt={};for(const q of[K,m])if(q)lt[q]=((fpT(q)||{}).o||[0,0,0]).slice();sgrab=H={kind:'end',K,m,lt,snap:snapshot(),moved:true};}
+      else if(C){sgrab=H={kind:'cab',A:[...new Set([...C,...symMates(C)])].map(o=>[o,[o.ox||0,o.oy||0,o.oz||0],1]),snap:snapshot(),moved:true};}
+      else if(k==='gear'){ggrab=H={kind:SELG.kind,snap:snapshot(),moved:true};GI++;}return;}
+    if(!H)return;const h=H;H=null;if(h===ggrab)ggrab=null;if(h===sgrab)sgrab=null;if(!h.K&&!h.A)GI--;clearTimeout(GT);changed(true);};
+  cv.addEventListener('pointerdown',()=>LITEH.hold(false),true);
   /* つかんで動かす間：指の動きは1コマに1回だけ使い、端末への保存は離したときに1回だけにする */
   let P=null,rq=0;const run=()=>{const p=P;P=null;rq=0;if(p&&sgrab===p.g)_m(p.x,p.y);},_m=sgrabMove,_e=sgrabEnd,_s=save;
   sgrabMove=function(x,y){if(LITEH.part===0||RAYX)return _m.apply(this,arguments);P={g:sgrab,x,y};if(sgrab&&sgrab.kind==='end'&&!sgrab.lt){sgrab.lt={};for(const k of[sgrab.K,sgrab.m,...(sgrab.S||[]).map(q=>q[0])])if(k)sgrab.lt[k]=((fpT(k)||{}).o||[0,0,0]).slice();}if(!rq)rq=requestAnimationFrame(run);};
