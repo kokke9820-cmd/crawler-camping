@@ -8,7 +8,7 @@ const WFN={k:'',vs:null,ver:-1,t:0,M:null,T:[],on:false,ms:0,H:1.9}; // H＝近�
 {
  // いま選んでいる武器の名前（cbAnalyze の key）
  const key=()=>{if(DRIVE.on||mode!=='out'||editMode!=='ext'||CB.building||typeof BU!=='undefined'&&BU.on)return'';if(selwS())return'w'+SELW.q;if(SELS&&SELS.wall){const q=SELS.wall,a=ARM[q.k]&&ARM[q.k].get(q.key);return a&&a.st==='sponson'?'sp'+q.k+':'+q.key:'';}if(SELE||SELS)return'';
-   if(selbB()){const B=selbB();return BGWN[B.s]?'bg'+(B.id!=null?B.id:'k'+(300000+SELB.k)):'';}if(SELG)return SELG.kind==='arm'?'a'+((CFG.arms&&CFG.arms.P)||[]).findIndex(p=>p.i===SELG.i&&p.j===SELG.j):'';return selSet.size===1?'i'+[...selSet][0]:'';};
+   if(selbB()){const B=selbB();return BGWN[B.s]||cwBg(B)?'bg'+(B.id!=null?B.id:'k'+(300000+SELB.k)):'';}if(SELG)return SELG.kind==='arm'?'a'+((CFG.arms&&CFG.arms.P)||[]).findIndex(p=>p.i===SELG.i&&p.j===SELG.j):'';if(selSet.size!==1)return'';const id=[...selSet][0],o=items.find(q=>q.id===id);return(o&&ITEMS[o.t].cockpit?'cf':'i')+id;};
  const D=Math.PI/180;
  // 向き a で届き始める距離。Infinity＝その向きには撃てない
  function near(V,w,a){const d=[Math.cos(a),0,-Math.sin(a)],k=w.st.k;if(w.nrm){if(Math.abs(w.nrm[1])<.97&&v3.dot(d,w.nrm)<-.05)return Infinity;}else if(w.arc<Math.PI&&Math.abs(cbWrap(a-cbAng(w.base)))>w.arc)return Infinity;
