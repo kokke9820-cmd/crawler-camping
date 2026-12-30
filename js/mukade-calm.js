@@ -4,7 +4,7 @@
    ・4つそろうと、ドレンの学者セナが読み解く。信号そのものは、別の重要な物として手に入れる（作者の決定 2026-12-28。入手の方法は作者が設定する。それまでは手に入らない）。持っていれば（mkMem().tx）、音がしている間か、追われている間に「信号を送る」と、ムカデは止まって頭を下げ、地面へもどる。その種類は、そのあとずっと襲わない
    ・脱皮殻：山の上と中心のふちに、ときどき1つずつ落ちている。人が降りて、1つの殻から3tまで切り出せる。売れるのは5つの街だけ（値段は js/price.js の slough）
    覚える物：JOBST.mk＝{r 見つけた記録, s 音を聞いた, tx 信号を持っている, ok 鎮めた種類}、ECO.sh[種類]＝{x,z,h 場所と向き, d 落ちた日, g 切り出した量, s 見つけた} か {n 次に落ちる日} */
-const MKC={ruin:['アルコ','セレス','ヴェガ','輸送船'],dig:5,max:3,stay:8,gap:[3,7],seg:6,sink:-15,see:1300,far:2600,r:22,towns:['ドレン交易所','鉄塔市ヴァラ','ガルナ','タリアリ','ルーメ']};
+const MKC={ruin:['アルコ','セレス','ヴェガ','輸送船'],dig:5,max:3,stay:8,gap:{beni:[25,40],yoi:[3,7]}/* なくなってから次が落ちるまでの日数。ベニオニの殻は貴重にする（作者の指示 2026-12-30） */,first:{beni:[10,25],yoi:[0,0]}/* 新しい旅で、最初の1つが落ちるまで */,seg:6,sink:-15,see:1300,far:2600,r:22,towns:['ドレン交易所','鉄塔市ヴァラ','ガルナ','タリアリ','ルーメ']};
 const mkMem=()=>JOBST.mk||(JOBST.mk={r:{},ok:{}}),mkOk=k=>!!(JOBST.mk&&JOBST.mk.ok[k]),mkRn=()=>MKC.ruin.filter(n=>mkMem().r[n]).length;
 /* ---- 遺跡の記録 ---- */
 function mkRec(say){const M=mkMem(),N=[];for(const n of MKC.ruin){if(M.r[n])continue;const s=MAP.ruins.find(r=>r.name.includes(n));if(s&&(JOBST.story.dig[s.id]||0)>=MKC.dig){M.r[n]=1;N.push(n);}}
@@ -41,7 +41,7 @@ const shPark=(x,z)=>{let n=0;for(let q=0;q<8;q++){const X=x+Math.cos(q*.785)*45,
 function shSpot(k){for(let i=0;i<(k==='beni'?400:90);i++){const a=Math.random()*6.283,c=Math.cos(a),s=Math.sin(a),r=k==='yoi'?5580+Math.random()*230:mtTop(CRT.cx+c*22000,CRT.cz+s*22000)[0]-Math.random()*500,x=CRT.cx+c*r,z=CRT.cz+s*r,h=a+Math.PI/2+cbRnd(-.35,.35);
   if(Math.hypot(x-VEH.x,z-VEH.z)<700||(k==='yoi')===(mkZone(k,x,z)===2)||talPass(x,z)||roadDist(x,z)<160||trailDist(x,z)<120||MAP.cities.some(q=>Math.hypot(q.x-x,q.z-z)<q.r+700)||MAP.ruins.some(q=>Math.hypot(q.x-x,q.z-z)<(q.r||200)+400)||BA.L.some(b=>Math.hypot(b.x-x,b.z-z)<400)||obstNear(x,z,60).length)continue;
   const g=groundH(x,z);let ok=true;for(const[u,v]of[[0,0],[45,0],[-45,0],[0,34],[0,-34],[60,20],[-60,-20]]){const X=x+Math.cos(h)*u-Math.sin(h)*v,Z=z+Math.sin(h)*u+Math.cos(h)*v;if(!huOk(X,Z)||Math.abs(groundH(X,Z)-g)>(k==='beni'?18:13)){ok=false;break;}}if(ok&&(k!=='beni'||shPark(x,z)))return{x:Math.round(x),z:Math.round(z),h:Math.round(h*100)/100,d:dayNow()};}return null;}
-function shDay(){const S=shSt(),t=dayNow();let c=0;for(const k in MKD){const q=S[k]||(S[k]={n:0});if(q.n!=null){if(q.n-t>12)q.n=t+MKC.gap[0];/* 開き直して日付が戻ったとき */if(t>=q.n){const p=shSpot(k);if(p){S[k]=p;c=1;}}}else{if(t<q.d)q.d=t;if(t-q.d>MKC.stay&&Math.hypot(q.x-VEH.x,q.z-VEH.z)>MKC.far){S[k]={n:t+cbRnd(...MKC.gap)};c=1;delete SHD.V[k];}}}if(c)ecSave();}
+function shDay(){const S=shSt(),t=dayNow();let c=0;for(const k in MKD){const q=S[k]||(S[k]={n:t+cbRnd(...MKC.first[k])});if(q.n!=null){if(q.n-t>MKC.gap[k][1]+5)q.n=t+MKC.gap[k][0];/* 開き直して日付が戻ったとき */if(t>=q.n){const p=shSpot(k);if(p){S[k]=p;c=1;}}}else{if(t<q.d)q.d=t;if(t-q.d>MKC.stay&&Math.hypot(q.x-VEH.x,q.z-VEH.z)>MKC.far){S[k]={n:t+cbRnd(...MKC.gap[k])};c=1;delete SHD.V[k];}}}if(c)ecSave();}
 // 背骨の節点。地形に沿わせ、半分ほど砂に沈める。少し曲げる
 function shedG(k){const q=shSt()[k];if(!q||q.n!=null)return null;const V=SHD.V[k];if(V&&V.x===q.x&&V.z===q.z)return V;const D=MKD[k],p=D.p,N=MKC.seg,G=[];let x=q.x,z=q.z,h=q.h;for(let i=0;i<N/2;i++){x-=Math.cos(h)*p;z-=Math.sin(h)*p;}
  for(let i=0;i<=N+1;i++){const g=(groundH(x,z)*2+groundH(x+Math.cos(h)*p,z+Math.sin(h)*p)+groundH(x-Math.cos(h)*p,z-Math.sin(h)*p))/4;G.push({x,z,g,h});h+=.07;x+=Math.cos(h)*p;z+=Math.sin(h)*p;}
