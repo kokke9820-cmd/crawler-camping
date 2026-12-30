@@ -80,18 +80,20 @@ afterLoad(()=>{let K='',KB='',W0=null,END=0;
   const js=v=>JSON.stringify(v||0),key=()=>{const bt=bmTip()/* ブロックに合わせてバンパーの付け根が動いたら、車体から組み直す */,h=['bs','bk','nbt'].map(k=>[k,k in CFG,CFG[k]]);CFG.bs=CFG.bk=CFG.nbt=0;try{return snapshot()+[FRONT,curLv,mode,editMode,planView,FY,bt];}finally{for(const [k,q,v] of h)if(q)CFG[k]=v;else delete CFG[k];}},keyB=()=>js(CFG.bs)+js(CFG.bk);
   /* 変わっていないブロック・面の部品は、前に作った形をそのまま使う（車体が同じ間だけ。IN＝部分だけの組み直しの最中） */
   let IN=0,MS=new WeakMap(),MB=new WeakMap(),EP='';
+  /* 「戻す」「やり直す」では中身が同じでも別の物になり、全部作り直していた（2026-12-30）。中身の文字（k）でも引けるように覚え、前の持ち主がもう車両にないときだけ、その形をゆずる */
+  const KS=new Map(),KB2=new Map(),heir=(T,k,L,M,s)=>{const o=T.get(k);if(!o||o===s||L.includes(o))return null;const h=M.get(o);if(!h||h.k!==k)return null;M.delete(o);T.set(k,s);M.set(s,h);return h;},keep=(T,k,s)=>{if(T.size>3000)T.clear();T.set(k,s);};
   const epoch=()=>{const i0=items,h=['bs','bk','nbt'].map(k=>[k,k in CFG,CFG[k]]);items=[];CFG.bs=CFG.bk=CFG.nbt=0;try{return snapshot()+FRONT;}finally{items=i0;for(const [k,q,v] of h)if(q)CFG[k]=v;else delete CFG[k];}};// 家具だけが変わったときは、ブロックの形も使い回せる
   let RB=null,RK='';const rk=()=>{if(RB!==ROOMBOX){RB=ROOMBOX;RK=js(RB);}return RK+(typeof bgLK==='function'?bgLK():'');};// 部屋の形が変わったら、ブロックの切り抜きもやり直す
   {const _s=bsBuild,_k=bkPart,_c=bkClipPart;
-    bsBuild=function(s,P,N,B){if(!IN||!s||typeof s!=='object')return _s.apply(this,arguments);const w=isWpnS(s),k=()=>js(s)+js([P,N,B,w?CFG.bs.indexOf(s):0]),h=MS.get(s);if(h&&h.k===k()){WPNROT.push(...h.R);WPNINFO.push(...h.I);return h.o;}
-      const a=WPNROT.length,b=WPNINFO.length,o=_s.apply(this,arguments);MS.set(s,{k:k(),o,R:WPNROT.slice(a),I:WPNINFO.slice(b)});return o;};
-    bkPart=function(B,k){if(!IN||!B)return _k.apply(this,arguments);const q=js(B)+k+rk(),h=MB.get(B);if(h&&h.k===q)return h.p;const p=_k.apply(this,arguments);_c(p);p.clipd=1;MB.set(B,{k:js(B)+k+rk(),p});return p;};
+    bsBuild=function(s,P,N,B){if(!IN||!s||typeof s!=='object')return _s.apply(this,arguments);const w=isWpnS(s),k=()=>js(s)+js([P,N,B,w?CFG.bs.indexOf(s):0]),k1=k();let h=MS.get(s);if(!h||h.k!==k1)h=heir(KS,k1,CFG.bs,MS,s);if(h){WPNROT.push(...h.R);WPNINFO.push(...h.I);return h.o;}
+      const a=WPNROT.length,b=WPNINFO.length,o=_s.apply(this,arguments);{const k2=k();MS.set(s,{k:k2,o,R:WPNROT.slice(a),I:WPNINFO.slice(b)});keep(KS,k2,s);}return o;};
+    bkPart=function(B,k){if(!IN||!B)return _k.apply(this,arguments);const q=js(B)+k+rk();let h=MB.get(B);if(!h||h.k!==q)h=heir(KB2,q,CFG.bk,MB,B);if(h)return h.p;const p=_k.apply(this,arguments);_c(p);p.clipd=1;{const q2=js(B)+k+rk();MB.set(B,{k:q2,p});keep(KB2,q2,B);}return p;};
     bkClipPart=function(p){if(p.clipd)return;return _c.apply(this,arguments);};}
   function part(){const v0=VS,rt=v0.root||v0;const go=()=>{WPNROT=[];WPNINFO=[];FPX.build=true;IN=1;const b=[];try{blocksAll(b);}finally{FPX.build=false;IN=0;}VS=Object.assign({},v0,{root:rt,bk:VS_BK,rot:rt.rot0.concat(WPNROT)});return!b.length;};
     CB.ver++;CYM.chk=true;let ok=go();if(ok&&bsMxFix())ok=go();if(!ok){VS=v0;return false;}markGL();return true;}
   const _b=buildVehicle;buildVehicle=function(){const t=performance.now();if(LITEH.same&&VS&&VS===W0&&!CB.building&&key()===K&&keyB()===KB)return;
     if(VS&&VS===W0&&!CB.building&&!DRIVE.on&&LITEH.part!==0){const kb=keyB();if((kb!==KB||END)&&key()===K){let ok=false;try{ok=part();}catch(e){console.warn(e);VS=W0;}if(ok){W0=VS;KB=keyB();PERF.buildMs=performance.now()-t;LITEH.np=(LITEH.np||0)+1;return;}}}
-    {const e=epoch();if(e!==EP){EP=e;MS=new WeakMap();MB=new WeakMap();}}pvEnd();let r;IN=LITEH.part===0?0:1;try{r=_b.apply(this,arguments);}finally{IN=0;}LITEH.nf=(LITEH.nf||0)+1;POS=new Map(items.map(o=>[o.id,[o.i+(o.ox||0),o.j+(o.oz||0)]]));if(sgrab&&sgrab.kind==='end'){sgrab.bo={};for(const k of ends(sgrab))sgrab.bo[k]=((fpT(k)||{}).o||[0,0,0]).slice();}W0=null;if(VS&&VS.rot&&!CB.building){const n=VS.rot.length-WPNROT.length;VS.rot0=VS.rot.slice(0,n);if(WPNROT.every((e,i)=>VS.rot[n+i]===e)){W0=VS;K=key();KB=keyB();}}return r;};
+    {const e=epoch();if(e!==EP){EP=e;MS=new WeakMap();MB=new WeakMap();KS.clear();KB2.clear();}}pvEnd();let r;IN=LITEH.part===0?0:1;try{r=_b.apply(this,arguments);}finally{IN=0;}LITEH.nf=(LITEH.nf||0)+1;POS=new Map(items.map(o=>[o.id,[o.i+(o.ox||0),o.j+(o.oz||0)]]));if(sgrab&&sgrab.kind==='end'){sgrab.bo={};for(const k of ends(sgrab))sgrab.bo[k]=((fpT(k)||{}).o||[0,0,0]).slice();}W0=null;if(VS&&VS.rot&&!CB.building){const n=VS.rot.length-WPNROT.length;VS.rot0=VS.rot.slice(0,n);if(WPNROT.every((e,i)=>VS.rot[n+i]===e)){W0=VS;K=key();KB=keyB();}}return r;};
   /* 家具・設備・武装・積荷と、前後の部品・箱・灯りなど（印 fpK）を動かしている間：つかんだ物だけを別の形に分け、ずらして描く。離したときに、いつもどおり全部組み直す
      LITEH.pv＝{g:つかんでいる物の印, A:[{o,x0,z0,lv,ms,rots}]}。組み直すと消える */
   const own=(P,S)=>P.filter(p=>S.has(p)),not=(P,S)=>P.filter(p=>!S.has(p));let PV=null,POS=new Map();// POS＝組み立てたときの場所
@@ -113,7 +115,12 @@ afterLoad(()=>{let K='',KB='',W0=null,END=0;
   {const _d=drawMesh;drawMesh=function(m,M,o){const r=_d.apply(this,arguments);if(PV&&m&&M)for(const a of PV.A)if(a.d)for(const q of a.M)if(q.at===m)_d(q.m,M4.mul(M,M4.tr(...a.d)),o);return r;};}
   {const _r=rotMat;rotMat=function(e){const R=_r.apply(this,arguments);return e.dv?M4.mul(M4.tr(...e.dv),R):R;};}
   {const _k=LITEH.skip;LITEH.skip=function(){if(PV&&grab!==PV.g&&sgrab!==PV.g){rebuildOcc();buildVehicle();rebuildOcc();}return _k.apply(this,arguments);};}// 途中でやめたとき（2本目の指など）
-  {const _c=changed;changed=function(){if(sgrab&&sgrab.kind==='end'&&sgrab.moved&&LITEH.part!==0&&!RAYX&&pvFx(sgrab))return;return _c.apply(this,arguments);};}
+  // 操縦席の正面（js/front-part.js）：引いている間は、正面だけをずらして描く（前は1歩ごとに車両を全部組み直していた。2026-12-30）
+  function pvCab(g){if(!PV||PV.g!==g){if(PV||!ready())return false;const A=g.A.map(([o,b])=>({o,b,S:new Set(FCAB.parts(o)),R:[],M:[]}));if(A.some(a=>!a.S.size))return false;const S=new Set(A.flatMap(a=>[...a.S])),C=[];
+      for(const [P,m] of[[VS.base,GM.base],...VS.lv.flatMap((l,k)=>['nw','wf','pf'].map(n=>[l[n],GM.lv[k][n]]))])if(P.some(p=>S.has(p)))C.push([P,m]);if(!C.length)return false;PV=LITEH.pv={g,A};
+      for(const [P,m] of C){for(const a of A){const Q=own(P,a.S);if(Q.length)a.M.push({at:m,m:mesh(Q)});}fillMesh(m,not(P,S),{inc:1});}GM.base.root=null;}
+    for(const a of PV.A)a.d=['ox','oy','oz'].map((k,i)=>(a.o[k]||0)-a.b[i]);return true;}
+  {const _c=changed;changed=function(){if(sgrab&&sgrab.moved&&LITEH.part!==0&&!RAYX&&(sgrab.kind==='end'?pvFx(sgrab):sgrab.kind==='cab'&&pvCab(sgrab)))return;return _c.apply(this,arguments);};}
   /* つかんで動かす間：指の動きは1コマに1回だけ使い、端末への保存は離したときに1回だけにする */
   let P=null,rq=0;const run=()=>{const p=P;P=null;rq=0;if(p&&sgrab===p.g)_m(p.x,p.y);},_m=sgrabMove,_e=sgrabEnd,_s=save;
   sgrabMove=function(x,y){if(LITEH.part===0||RAYX)return _m.apply(this,arguments);P={g:sgrab,x,y};if(sgrab&&sgrab.kind==='end'&&!sgrab.lt){sgrab.lt={};for(const k of[sgrab.K,sgrab.m,...(sgrab.S||[]).map(q=>q[0])])if(k)sgrab.lt[k]=((fpT(k)||{}).o||[0,0,0]).slice();}if(!rq)rq=requestAnimationFrame(run);};

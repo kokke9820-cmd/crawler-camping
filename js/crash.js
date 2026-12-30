@@ -10,7 +10,7 @@ const FAK={hold:50,up:14,look:.35,min:14,v0:14,hk:.22,he:1.4,free:1.5,lk:.005,le
 const FA={on:false,y:0,vx:0,vy:0,vz:0,wp:0,wr:0,t:0,still:0,n:0,cd:0,hT:0,hF:0,st:0,ax:null,az:0,stuck:false,ask:false,last:null,msg:0};
 function faReset(){Object.assign(FA,{on:false,vx:0,vy:0,vz:0,wp:0,wr:0,t:0,still:0,cd:0,hT:0,hF:0,st:0,ax:null,stuck:false,ask:false});}
 // 傷みを場所ごとの割合（0〜1）で足す。前のラムは、受けた分を減らす
-function faHurt(o){try{const me=cbMe();if(!me)return;const D=cbD(CFG.dmg||(CFG.dmg={z:{},c:{}}));{const k=o.F?rmSave(me,D,me.zones.F.hp*o.F):1;for(const z in o){const Q=me.zones[z];if(Q&&o[z]>0)cbHurt(me,D,z,Q.hp*o[z]*(z==='F'?k:1));}}CB.ver=(CB.ver||0)+1;changed(false);}catch(e){console.error(e);}}
+function faHurt(o){try{const me=cbMe();if(!me)return;const D=cbD(CFG.dmg||(CFG.dmg={z:{},c:{}}));{const k=o.F?rmSave(me,D,me.zones.F.hp*o.F):1;for(const z in o){const Q=me.zones[z];if(Q&&o[z]>0)cbHurt(me,D,z,Q.hp*o[z]*(z==='F'?k:1));}}dmgDone();}catch(e){console.error(e);}}
 const FAHK={step:.8,slope:.35,bump:.3,over:0},FANO=/端|不可侵|水の中|急な斜面/;
 // 当たった。V＝当たった向きの速さ(km/h)、dir＝進む向き、q＝当たった側（−1・0・1）、k＝mobBlock の種類、n＝当たった物の名前
 function faHit(V,dir,q,k,n){const now=performance.now();if(now-FA.hT>700)FA.hF=0;FA.hT=now;if(n&&FANO.test(n))return;
