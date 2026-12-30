@@ -73,7 +73,7 @@ const faTipY=()=>{let H=4;try{const m=cbMe();H=m?m.H:4;}catch(e){}return Math.ma
 /* ---- 動けない車両と、レッカー車・救助隊 ---- */
 // 押しているのに、6秒のあいだ車体の長さほども動けない
 function faStuckTick(dt,t){if(FA.ax==null||Math.hypot(VEH.x-FA.ax,VEH.z-FA.az)>Math.max(4,L*.8)){FA.ax=VEH.x;FA.az=VEH.z;FA.st=0;if(FA.stuck){FA.stuck=false;FA.ask=false;}return;}if(t&&!DEP.busy&&!VEH.tip&&!FA.on&&!CITYUI.open&&(FA.st+=dt)>6)FA.stuck=true;}
-function faNeed(){if(!DRIVE.on||TC.on||FA.on)return'';if(VEH.tip&&VEH.tip.over)return'over';if(CFG.dmg&&cbHasDmg(CFG.dmg)){const V=cbMe(),D=cbD(CFG.dmg);if(V){if(cbWreck(V,D))return'wreck';if(cbSpeedMul(V,D)<=0)return'gear';}}return FA.stuck&&!VEH.tip?'stuck':'';}
+function faNeed(){if(!DRIVE.on||TC.on||FA.on)return'';if(VEH.tip&&VEH.tip.over)return'over';if(CFG.dmg&&cbHasDmg(CFG.dmg)){const V=cbMe(),D=cbD(CFG.dmg);if(V){if(cbWreck(V,D))return'wreck';if(cbSpeedMul(V,D)<=0&&!(cbStall(D)>0))return'gear';}}return FA.stuck&&!VEH.tip?'stuck':'';}
 const FANM={over:'完全にひっくり返って動けません',wreck:'大破して動けません',gear:'足回りが壊れて動けません',stuck:'はまって動けません'};
 const faCity=()=>TOWNS().slice().sort((a,b)=>Math.hypot(a.x-VEH.x,a.z-VEH.z)-Math.hypot(b.x-VEH.x,b.z-VEH.z))[0];
 // k＝tow レッカー車・team 救助隊
