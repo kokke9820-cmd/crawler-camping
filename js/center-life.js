@@ -41,6 +41,7 @@ function clWalk(O,dt){const K=O.K;O.t-=dt;O.fd=(O.fd+dt/5)%1;if(O.t<=0){O.md=O.m
 function clTour(sky,WM){if(!DRIVE.on||ctR(VEH.x,VEH.z)>4200||CTZ.A==null&&!ctInit()){CLF.at=ANIMT;return;}const dt=clamp(ANIMT-CLF.at,0,.1);CLF.at=ANIMT;
  const T=CLF.T||(CLF.T=[]);for(const s of clS())if(!s.O&&wldReady(s.k)){s.O=clMake(s);T.push(s.O);}if(!CLF.y&&mkReady('yoi'))CLF.y=clYo();
  WILD.sky=sky;WILD.fr=null;setMainCommon(sky);useMain(sky.light,true);const g=GHOSTA;GHOSTA=1;
- for(const O of T){wldReady(O.an);if(dt>0)clWalk(O,dt);if(Math.hypot(O.x-VEH.x,O.z-VEH.z)<O.K.far)huOne(O,WM);}
+ for(const O of T){wldReady(O.an);if(dt>0)clWalk(O,dt);}
+ if(dt>0)bhTour(T,CLF.y,dt);for(const O of T)if(Math.hypot(O.x-VEH.x,O.z-VEH.z)<O.K.far)huOne(O,WM);
  if(CLF.y){if(dt>0)clYoStep(CLF.y,dt);huOne(CLF.y,WM);}GHOSTA=g;setMainCommon(sky);}
 if(typeof TOURMODE!=='undefined'&&TOURMODE){const h=hsDraw;hsDraw=function(sky,WM){const r=h.apply(this,arguments);try{clTour(sky,WM);}catch(e){if(!CLF.bad){CLF.bad=1;console.error('中心の生き物',e);}gl.useProgram(PM.p);}return r;};}

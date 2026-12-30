@@ -68,9 +68,8 @@ function rcCar(U,dt){const R=U.rv,LN=U.ln,L0=TC.loc,u=U.x-L0.x0,v=U.z-L0.z0,fr=U
 function rcPose(U,dt){const ex=Math.cos(U.h),ez=Math.sin(U.h),hl=U.hl,hw=U.hw,g=(a,b)=>groundH(U.x+a,U.z+b),f=g(ex*hl,ez*hl),b=g(-ex*hl,-ez*hl),p=g(-ez*hw,ex*hw),n=g(ez*hw,-ex*hw),gc=g(0,0),ty=Math.max(gc,(f+b+p+n)/4),k=Math.min(1,dt*8),l=U.lg?1-(U.lev||0):1;
   if(U.y<=ty+.02){const r=ty-U.y;U.vy=Math.max(0,Math.min(12,r/Math.max(dt,.004)));U.y=ty;}else{U.vy-=26*dt;U.y=Math.max(ty,U.y+U.vy*dt);}
   let pt=Math.atan((f-b)/(2*hl))*l,rl=-Math.atan((p-n)/(2*hw))*l;if(U.rv.k==='two')rl=clamp(Math.atan(U.v*U.front/MVW/3.6*CYLN*U.om/9.8*TN.cyL),-.7,.7);U.pt+=(pt-U.pt)*k;U.rl+=(rl-U.rl)*k;}
-// ぶつかった車両どうしを離す。重い方は動きにくい
-function rcBump(dt){const A=RCE.U,P=[-1,0,1];for(let i=0;i<A.length;i++)for(let j=i+1;j<A.length;j++){const a=A[i],b=A[j];if(Math.hypot(a.x-b.x,a.z-b.z)>a.hl+b.hl+1)continue;let D=0,nx=0,nz=0;for(const s of P)for(const t of P){const p=Math.max(0,a.hl-a.hw)*s,q=Math.max(0,b.hl-b.hw)*t,x=a.x+Math.cos(a.h)*p-b.x-Math.cos(b.h)*q,z=a.z+Math.sin(a.h)*p-b.z-Math.sin(b.h)*q,d=Math.hypot(x,z)||.01,e=a.hw+b.hw+.2-d;if(e>D){D=e;nx=x/d;nz=z/d;}}
-    if(!D)continue;D=Math.min(D,6*dt+.02);const w=(b.wt||20)/((a.wt||20)+(b.wt||20)),go=(o,x,z)=>{if(o.hand){if(!hitRock(VEH.x+x,VEH.z+z,VEH.h)){VEH.x+=x;VEH.z+=z;}}else{o.x+=x;o.z+=z;}};go(a,nx*D*w,nz*D*w);go(b,-nx*D*(1-w),-nz*D*(1-w));}}
+// ぶつかった車両どうしを、向きの付いた箱で押し離す。重い方は動きにくい（js/body-hit.js）
+function rcBump(dt){bhRace(dt);}
 /* ---------- 進みと順位 ---------- */
 function rcProg(U,dt){const u=U.x-TC.loc.x0,v=U.z-TC.loc.z0,n=RCE.n,[i,d]=tcNear(RCE.ref,u,v,U.qi);U.off=d>70;if(U.off)return;let q=i-U.qi;if(q>n/2)q-=n;if(q<-n/2)q+=n;if(Math.abs(q)>62)return;U.qi=i;U.pr+=q;if(U.fin)return;
   for(let k=Math.min(U.pr,RCE.n*RCE.laps);k>=0&&RCE.TL[k]<0;k--)RCE.TL[k]=RCE.t;const lp=Math.max(0,Math.floor(U.pr/n));if(lp>U.lap){const t=RCE.t-U.lt;U.lt=RCE.t;U.lap=lp;if(!U.best||t<U.best)U.best=t;if(lp>=RCE.laps){U.fin=RCE.t;U.gap=RCE.t-RCE.TL[n*RCE.laps];if(U===RCE.me||!RCE.me&&!RCE.U.some(o=>!o.fin))RCE.end=RCE.t;rcUi();}}}

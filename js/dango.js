@@ -165,7 +165,7 @@ function dgHerb(O,dt,d,nt,mv,calm){const K=O.K,P=O.ps;let T=null,td=1e9;if(O.hd)
  if(T){O.al=5;O.tx=T;}
  if(O.md==='tire'){P.cu=dgTo(P.cu,0,dt*.8);dgGo(O,dt,0,1,6);if(!T||td>K.see){O.se+=dt/40;if(O.se>.6){O.md='eat';O.t=4;}}dgArm(O);return;}
  if(O.al>0){O.al-=dt;const X=O.tx||VEH;if(O.md!=='roll'){O.md='roll';O.dl=Math.random()*.5;}if((O.dl-=dt)<0)P.cu=dgTo(P.cu,1,dt*2.2);
-  const e=dgDist(X,O);if(e<K.see*1.5)O.se-=dt/(K.ti*(dgKid(O)?.7:1));if(O.se<=0){O.se=0;O.md='tire';if(!O.by&&performance.now()-(WILD.tt||0)>9000){WILD.tt=performance.now();toast(`${O.name}が疲れて動けなくなりました。そばで止まると、生け捕りにできます`);}return;}
+  const e=dgDist(X,O)||.01/* 包まれて同じ所にいたあとは0。0で割ると場所が壊れる */;if(e<K.see*1.5)O.se-=dt/(K.ti*(dgKid(O)?.7:1));if(O.se<=0){O.se=0;O.md='tire';if(!O.by&&performance.now()-(WILD.tt||0)>9000){WILD.tt=performance.now();toast(`${O.name}が疲れて動けなくなりました。そばで止まると、生け捕りにできます`);}return;}
   // 群れはだいたい同じ向きへ、少しずつ散って逃げる
   {const C=dgMid(O),n=clamp((e-6)/14,0,1),fx=(O.x-X.x)/e*(1-n)+(C[0]-X.x)/Math.max(1,Math.hypot(C[0]-X.x,C[1]-X.z))*n,fz=(O.z-X.z)/e*(1-n)+(C[1]-X.z)/Math.max(1,Math.hypot(C[0]-X.x,C[1]-X.z))*n,g=clamp((C[2]-C[3])/C[3],0,1.2)*n;O.th=Math.atan2(fz+(C[1]-O.z)/C[2]*g,fx+(C[0]-O.x)/C[2]*g)+Math.sin(ANIMT*.6+O.jt*40)*.3+(O.jt-1)*1.6;}dgGo(O,dt,P.cu>.9?K.run*O.jt*(.45+.55*Math.sqrt(O.se)):0,2.6,7);}
  else{if(P.cu>.05)dgGo(O,dt,0,1,5);if(O.v<.4)P.cu=dgTo(P.cu,0,dt*(P.ro?0:1.3));if(P.cu>.75&&O.v<.4){const w=Math.round(P.ro/6.2832)*6.2832;P.ro=dgTo(P.ro,w,dt*4);if(Math.abs(P.ro-w)<.001)P.ro=0;}
