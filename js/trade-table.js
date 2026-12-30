@@ -31,7 +31,7 @@ function tdDo(){if(!tdAny()||tdWhy())return;const c=TRD.c,D=TRD.d,S=tdSum();TRD.
   CR=Math.max(0,S.left);if(S.sell>0)ecTrade(c,S.sell);saveInv();saveCr();const v=Math.round(S.sell-S.buy);toast(v>=0?`${v.toLocaleString()} Cr 受け取りました`:`${(-v).toLocaleString()} Cr 払いました`);renderCity();}
 /* ---- 画面 ---- */
 const TDO=['food','drink','dish','veg','meat','jerky','shio','fuel','heavy','coal','oil'];
-function tdDraw(body,foot,c){if(TRD.c!==c.name){TRD.c=c.name;TRD.d={};}const q=k=>TDO.includes(k)?TDO.indexOf(k):99,ks=Object.keys(PRICE).filter(k=>!RES[k].ing||(INV[k]||0)>=.001).sort((a,b)=>q(a)-q(b)),S=STATS.cargo,z=v=>Math.max(0,v);
+tdDraw=function(body,foot,c){if(TRD.c!==c.name){TRD.c=c.name;TRD.d={};}const q=k=>TDO.includes(k)?TDO.indexOf(k):99,ks=Object.keys(PRICE).filter(k=>!RES[k].ing||(INV[k]||0)>=.001).sort((a,b)=>q(a)-q(b)),S=STATS.cargo,z=v=>Math.max(0,v);
   let h=(PXE.on?'<div class="note" style="color:#f0c060">値段の試し中（値段の管理表で変えた数字で動いています）</div>':'')+(EC_TOWN[c.name]?`<div class="note" style="margin-bottom:6px;color:var(--tx)">${EC_TOWN[c.name]}。${ecWaterNote(c.name)}</div>`:'')+'<div id="tdT">';
   for(const k of ks){const r=RES[k],sp=sellPrice(c.name,k),bp=buyPrice(c.name,k),nm=r.name,u=r.unit==='kL'?'100L':'1'+r.unit;
     h+=`<div class="tdR" data-k="${k}"><div class="nm"><b><i style="background:${r.col}"></i>${nm}</b><small>${sp==null?r.only?'買取なし':'<span style="color:var(--red)">持ち込み禁止</span>':'売値 '+sp+ecMark(c.name,k).replace('<br>',' ')}　${bp==null?'':'買値 '+bp}</small><small class="ex"></small></div>
@@ -43,7 +43,7 @@ function tdDraw(body,foot,c){if(TRD.c!==c.name){TRD.c=c.name;TRD.d={};}const q=k
   const T=document.getElementById('tdT'),hit=e=>{const b=e.target.closest('[data-t]');return b&&!b.disabled?[b.closest('.tdR').dataset.k,isNaN(+b.dataset.t)?b.dataset.t:+b.dataset.t]:null;};
   T.onclick=e=>{if(TRD.held){TRD.held=0;return;}const a=hit(e);if(a){tdMove(...a);tdShow();}};
   T.onpointerdown=e=>{tdStop();TRD.held=0;const a=hit(e);if(!a||typeof a[1]!=='number')return;let n=0;const go=()=>{TRD.held=1;const m=tdMove(a[0],a[1]*(++n>12?10:1))||n>12&&tdMove(a[0],a[1]);tdShow();if(m&&CITYUI.open)TRD.h=setTimeout(go,n>12?120:90);};TRD.h=setTimeout(go,420);};
-  T.oncontextmenu=e=>{if(e.target.closest('[data-t]'))e.preventDefault();};tdShow();}
+  T.oncontextmenu=e=>{if(e.target.closest('[data-t]'))e.preventDefault();};tdShow();};
 const tdStop=()=>{clearTimeout(TRD.h);TRD.h=0;};addEventListener('pointerup',tdStop);addEventListener('pointercancel',tdStop);
 // 数字とボタンだけを書き直す（押している途中のボタンを作り直さない）
 function tdShow(){const T=document.getElementById('tdT');if(!T)return;const c=TRD.c,cr=v=>Math.round(v).toLocaleString();

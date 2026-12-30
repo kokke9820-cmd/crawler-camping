@@ -1620,6 +1620,7 @@ const capName=k=>{const r=RES[k];if(k==='drink')return'水タンク';if(k==='shi
 // 値引きが重なっても、同じ街で買って売るだけではもうからないよう、買う値段は売値より下げない
 const buyPrice=(city,k)=>{const p=ecBuyBase(city,k);return p==null||ecWant(city,k)?null:PXF.buy(p,priceAt(city,k),jobE('acct'),repOf(city));};
 const sellPrice=(city,k)=>PXF.sell(priceAt(city,k),jobE('acct')); // 計算と数字は js/price.js
+let tdDraw=()=>{}; // 交易の表（中身は js/trade-table.js）
 function renderCity(){const c=CITYUI.city,pg=CITYUI.page;document.getElementById('cyTitle').textContent=c.name;document.getElementById('cyDesc').textContent=CITYDESC[c.name]||c.desc;
   document.getElementById('cyMoney').innerHTML=`所持金 <b>${Math.floor(CR).toLocaleString()}</b> Cr`;const body=document.getElementById('cyBody'),foot=document.getElementById('cyFoot');body.parentElement.classList.toggle('td',pg==='trade');
   if(pg==='top'){body.innerHTML=`<div class="cmenu"><button data-p="trade">⚖ 交易<small>資源を売る・買う</small></button><button data-p="mod">🔧 改造<small>工房で車両を作り変える</small></button><button data-p="crew">👥 人員<small>雇う・解雇・休む</small></button><button data-p="job">📜 依頼<small>運送の仕事・街の話</small></button></div>
