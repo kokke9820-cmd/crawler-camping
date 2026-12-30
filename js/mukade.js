@@ -116,8 +116,9 @@ function mkSync(O){const D=MKD[O.an];O.x=O.hx+Math.cos(O.h)*14;O.z=O.hz+Math.sin
    中心へ向かう車両だけを、車両より速く追い、前へ回り込む。振り切られて霧の向こうになったら、車両の前の地面から、体で弧を描いて出る。外へ引き返す車両は、深追いしない */
 const MKB={min:18,in:1800,R:190,far:320,ac:70,top:240,gap:3.5};
 const mkIn=()=>{const f=fwdW(),x=CRT.cx-VEH.x,z=CRT.cz-VEH.z;return(VEH.v||0)*(f[0]*x+f[1]*z)/(Math.hypot(x,z)||1);}; // 中心へ近づく速さ(m/s)
-const mkBar=O=>O.an==='yoi'&&!AR.on&&!TC.on&&!O.calm,mkGoIn=O=>mkBar(O)&&mkIn()>MKB.min&&crtR(VEH.x,VEH.z)>MKB.in;
-function mkSpd(O,D){if(!mkBar(O))return D.run;const v=Math.abs(VEH.v||0);return mkIn()<-.35*v?clamp(v*.7,D.run,60):clamp(v*1.15+10,D.run*1.6,MKB.top);}
+const mkFst=O=>!AR.on&&!TC.on&&!O.calm,mkBar=O=>O.an==='yoi'&&mkFst(O),mkGoIn=O=>mkBar(O)&&mkIn()>MKB.min&&crtR(VEH.x,VEH.z)>MKB.in;
+/* 追う速さ。ヨイオニは中心へ、ベニオニは山の上へ向かうか横へ走る車両より少し速い。引き返す・山を下りる車両には追いつけない */
+function mkSpd(O,D){if(!mkFst(O))return D.run;const v=Math.abs(VEH.v||0);return(O.an==='yoi'?mkIn():-mkIn())<-.35*v?clamp(v*.7,D.run,60):clamp(v*1.15+10,D.run*1.6,MKB.top);}
 // 体の全部が、霧で見えない所か地面の中にあるか
 const mkGone=O=>!O.G||O.G.every(q=>q.dep<-30||Math.hypot(q.x-VEH.x,q.z-VEH.z)>MKB.far);
 // 車両の行く手に、車両を抱えこむ向きの弧で並べる
@@ -127,21 +128,21 @@ function mkWallUp(O){const D=MKD[O.an],f=fwdW(),g=Math.sign(VEH.v||1),v=Math.abs
 /* ---- 1コマ ---- */
 // ひるむまでの量。闘技場では、撃ってくる相手の数だけ増やす（何台もで撃つと、ひるんでばかりで何もできない）
 const mkFlin=O=>(MKG.hold?MKV.hold:MKV.flin)*(AR.on?Math.max(1,arAll().filter(q=>q!==O&&q.T===O&&!q.dead).length*.9):1);
-function mkStep(O,dt){const D=MKD[O.an];O.t+=dt;O.gap-=dt;const dx=VEH.x-O.hx,dz=VEH.z-O.hz,d=Math.hypot(dx,dz)||1,br=cbWrap(Math.atan2(dz,dx)-O.h),me=cbMe(),spd=Math.min(MKB.top,mkSpd(O,D)*(1+.13*O.rage));O.wg=(O.wg||0)-dt;let tv=spd,tr=0,up=O.st==='leave'?0:3,mo=.12+.1*Math.sin(ANIMT*1.7),dep=0,nod=0,tm0=0;
+function mkStep(O,dt){const D=MKD[O.an];O.t+=dt;O.gap-=dt;const dx=VEH.x-O.hx,dz=VEH.z-O.hz,d=Math.hypot(dx,dz)||1,br=cbWrap(Math.atan2(dz,dx)-O.h),me=cbMe();let spd=Math.min(MKB.top,mkSpd(O,D)*(1+.13*O.rage));O.wg=(O.wg||0)-dt;const bf=O.an==='beni'&&mkFst(O),dn=bf&&mkIn()>.35*Math.abs(VEH.v||0);/* ベニオニは道をふさがないので、離れた分だけ足を速めて追いつき、走る車両の先をねらって噛む。山を下りる車両には急がない */if(bf&&!dn)spd+=clamp((d-130)*.14,0,60);let tv=spd,tr=0,up=O.st==='leave'?0:3,mo=.12+.1*Math.sin(ANIMT*1.7),dep=0,nod=0,tm0=0;
  // 撃たれた分：倒れない。たまるとひるみ、怒って少し速くなる
  {let s=0;for(const z in O.dmg.z)s+=O.dmg.z[z]||0;if(s>0){O.dmg.z={};O.dmg.c={};O.fl+=s;if(O.fl>mkFlin(O)&&/hunt|wind|away|lift|coil|crush/.test(O.st)){O.fl=0;if(MKG.hold)mkDrop(O,0);mkRasp(O.an,.8,1.2);O.st='flin';O.t=0;mkShake(.8);mkSnd(1,.42);if(O.rage<3){O.rage++;toast(O.rage===1?`${O.name}がひるみました。でも、怒って速くなります。倒せる相手ではありません`:`${O.name}がひるみ、さらに怒っています`);}}}O.fl=Math.max(0,O.fl-dt*8);}
  if(/hunt|away|cut/.test(O.st)&&me&&!MKG.hold&&!FA.on&&O.wg<0&&mkGoIn(O)){if(mkGone(O)){mkWallUp(O);return;}if(O.st!=='cut'&&d<260&&O.gap<0&&Math.random()<dt*1.5){O.st='cut';O.t=0;const f=fwdW();O.cs=(O.hz-VEH.z)*f[0]-(O.hx-VEH.x)*f[1]>=0?1:-1;}}
- if(O.st==='rise'){dep=0;tr=br;up=O.t<3.5?14:3;mo=.6;tv=D.run*1.5;if(O.t>7){O.st=O.calm?'greet':'hunt';O.t=0;}}
+ if(O.st==='rise'){dep=0;tr=br;up=O.t<3.5?14:3;mo=.6;tv=bf&&O.t>2.5?spd:D.run*1.5;if(O.t>(bf?4:7)){O.st=O.calm?'greet':'hunt';O.t=0;}}
  // 地面から弧の形で出て、道をふさぐ
  else if(O.st==='wall'){const k=mkS(0,1.4,O.t);O.dep=dep=-75*(1-k);for(const a of O.tr)a.dep=O.dep;tv=0;up=O.t<1?0:24;mo=.8+.2*Math.sin(O.t*13);tr=0;if(O.t<1.5){mkShake(1);if(Math.random()<dt*30){const q=O.G[Math.random()*D.ns|0];mkDust(q.x,q.z,4,22,1.4);}}if(O.t>5||O.t>1.6&&mkGone(O)){O.st='hunt';O.t=0;O.gap=.4;O.wg=mkGone(O)?.2:MKB.gap;}}
  // 横を追いこし、前を横切る。長い体が、そのまま道をふさぐ
  else if(O.st==='cut'){const f=fwdW(),a=-dx*f[0]-dz*f[1],b=(-dz*f[0]+dx*f[1])*O.cs,w=a<95?[150,48]:[60,-150];tv=Math.min(MKB.top,Math.abs(VEH.v||0)*(a<95?1.5:1.1)+25);tr=cbWrap(Math.atan2(dz+f[1]*w[0]+f[0]*O.cs*w[1],dx+f[0]*w[0]-f[1]*O.cs*w[1])-O.h);if(a>40&&b<-70||O.t>9||!me||!mkGoIn(O)){O.st='hunt';O.t=0;O.gap=.6;O.wg=2;}}
  else if(O.st==='greet')[tv,tr,up,mo,nod]=mkGreet(O,dt,d,br,D.run);
- else if(O.st==='hunt'){tr=br;if(d<120)tv*=.8;/* 間合いに入ったら、離れる前に振りおろす */if(O.gap<0&&(!O.nx||O.t>6)&&me&&d<98&&d>6&&Math.abs(br)<(d<30?1:AR.on?.8:.6)){O.st='wind';O.last='bite';O.nx=0;O.t=0;mkSnd(1,.5);}
+ else if(O.st==='hunt'){tr=br;if(d<120)tv=bf&&!dn?Math.max(tv*.8,Math.abs(VEH.v||0)*1.06+6):tv*.8;/* 間合いに入ったら、離れる前に振りおろす */if(O.gap<0&&(!O.nx||O.t>6)&&me&&d<98&&d>6&&Math.abs(br)<(d<30?1:AR.on?.8:.6)){O.st='wind';O.last='bite';O.nx=0;O.t=0;mkSnd(1,.5);}
   else if(d<(AR.on?70:130)&&Math.abs(br)>1.5||d<(AR.on?24:36)){O.st='away';O.t=0;}
   else if(me&&(O.nx==='coil'||O.gap<0&&!O.nx&&O.last!=='coil'&&(AR.on||Math.abs(VEH.v||0)<20*MVW)&&Math.random()<dt*1.6)&&(!AR.on||mkWall(VEH.x,VEH.z)>38)&&d<125&&d>(AR.on?30:50)&&Math.abs(br)<(AR.on?1.4:.9)){O.st=O.last='coil';O.t=0;O.nx=0;O.C=[VEH.x,VEH.z];O.Rf=D.W*D.K(.2)*.98+Math.max(me.hl*.9,me.hw)+(AR.on?15:8);O.R1=O.Rf*1.2+4;O.sg=br>0?1:-1;O.sw=0;O.ph=null;mkRasp(O.an,.7,1.1);}}
  else if(O.st==='away'){tr=0;if(O.t>(AR.on?4:7)||d>(AR.on?80:165)||Math.abs(br)<(AR.on?.9:.5)&&d>(AR.on?40:60)){O.st='hunt';O.t=0;}}
- else if(O.st==='wind'){tr=br;tv*=Math.abs(VEH.v||0)>8&&d>45?.85:.25;up=MKV.up;mo=1;/* 走っている相手には、間合いに入るところで早めに振りおろす。後ろへ抜けられたら、やめて追い直す */const fw=fwdW(),nd=Math.hypot(dx+fw[0]*(VEH.v||0)*.5,dz+fw[1]*(VEH.v||0)*.5);if(Math.abs(br)>1.4){O.st='hunt';O.t=0;O.gap=.6;}else if(O.t>1.7||O.t>.6&&nd<MKV.reach+22&&Math.abs(br)<.5&&Math.abs(VEH.v||0)>8){O.st='bite';O.t=0;const f=fwdW(),k=clamp((VEH.v||0)*.5,-24,24);O.aim=[VEH.x+f[0]*k,VEH.z+f[1]*k];O.v0=clamp((Math.hypot(O.aim[0]-O.hx,O.aim[1]-O.hz)-(O.re=clamp(d,12,MKV.reach)))/.5,0,150);O.done=0;}}
+ else if(O.st==='wind'){tr=br;tv*=Math.abs(VEH.v||0)>8&&d>45?.85:.25;up=MKV.up;mo=1;/* 走っている相手には、間合いに入るところで早めに振りおろす。後ろへ抜けられたら、やめて追い直す */const fw=fwdW(),nd=Math.hypot(dx+fw[0]*(VEH.v||0)*.5,dz+fw[1]*(VEH.v||0)*.5);if(Math.abs(br)>1.4){O.st='hunt';O.t=0;O.gap=.6;}else if(O.t>1.7||O.t>.6&&nd<MKV.reach+22&&Math.abs(br)<.5&&Math.abs(VEH.v||0)>8){O.st='bite';O.t=0;const f=fwdW(),q=bf&&!dn?120:24,k=clamp((VEH.v||0)*.5,-q,q);O.aim=[VEH.x+f[0]*k,VEH.z+f[1]*k];O.v0=clamp((Math.hypot(O.aim[0]-O.hx,O.aim[1]-O.hz)-(O.re=clamp(d,12,MKV.reach)))/.5,0,bf&&!dn?380:150);O.done=0;}}
  else if(O.st==='bite'){tr=cbWrap(Math.atan2(O.aim[1]-O.hz,O.aim[0]-O.hx)-O.h);tv=O.v=O.t<.5?O.v0:4;up=0;mo=O.t<.42?1:0;if(O.t>.5&&!O.done){O.done=1;mkBite(O,me);}if(O.t>2){if(!O.nx&&(AR.on||Math.abs(VEH.v||0)<20*MVW)&&Math.random()<.35)O.nx='coil';/* 次は巻きつく */O.st=Math.random()<.5?'away':'hunt';O.t=0;O.gap=(2+Math.random()*1.8)/(1+.15*O.rage);}}
  // 掴んで持ち上げる → 振る → 落とす
  else if(O.st==='lift'){tv=0;up=O.t<.35?0:MKV.lift;nod=.42+(O.t>1.5?.16*Math.sin(O.t*9):0);mo=.28+.12*Math.sin(O.t*11);if(!MKG.hold){O.st='away';O.t=0;}else{if((O.ch=(O.ch||0)-dt)<0){O.ch=.9;if(me)wldDmg(O,me,Math.random()<.5?'L':'R',MKV.chew[0]*.4,MKV.chew[1],'顎');mkSnd(.7,.6);mkShake(.6);}if(O.t>3.6){mkDrop(O,1);O.st='away';O.t=0;O.gap=6;}}}
@@ -164,7 +165,7 @@ function mkStep(O,dt){const D=MKD[O.an];O.t+=dt;O.gap-=dt;const dx=VEH.x-O.hx,dz
  if(O.st==='away'&&me&&CFG.dmg&&cbWreck(me,cbD(CFG.dmg))&&!O.test){O.st='leave';O.t=0;toast(`${O.name}は動かなくなった車両から離れ、地面の中へもどっていきます`);}
  // 闘技場では、壁の手前で中へ向きを変える
  if(AR.on&&!/coil|crush|lift|bite/.test(O.st)&&mkWall(O.hx+Math.cos(O.h)*46,O.hz+Math.sin(O.h)*46)<36)tr=cbWrap(Math.atan2(TC.loc.z0+ARE.c-O.hz,TC.loc.x0+ARE.c-O.hx)-O.h);
- if(O.st!=='bite')O.v+=clamp(tv-O.v,-(mkBar(O)?MKB.ac:26)*dt,(mkBar(O)?MKB.ac:9)*dt);const tm=(tm0?tm0:O.st==='bite'?.9:O.st==='wind'?(AR.on?1.5:.9):Math.max(.12,O.v/62)*(AR.on?1.9:1)/* 闘技場は狭いので、小回りにする */)*dt;O.h=cbWrap(O.h+clamp(tr,-tm,tm));O.nod=(O.nod||0)+(nod-(O.nod||0))*Math.min(1,dt*(O.st==='crush'&&O.nc?7:3));O.up+=(up-O.up)*Math.min(1,dt*(O.st==='bite'?9:1.9));O.mo+=(mo-O.mo)*Math.min(1,dt*(O.st==='bite'?14:3.2));O.wk+=((O.v>1?1:0)-O.wk)*Math.min(1,dt*3);O.dep+=clamp(dep-O.dep,-O.v*.55*dt,O.v*(dep>0?1.1:.75)*dt);
+ if(O.st!=='bite')O.v+=clamp(tv-O.v,-(mkFst(O)?MKB.ac:26)*dt,(mkFst(O)?MKB.ac:9)*dt);const tm=(tm0?tm0:O.st==='bite'?.9:O.st==='wind'?(AR.on?1.5:.9):Math.max(.12,O.v/62)*(AR.on?1.9:1)/* 闘技場は狭いので、小回りにする */)*dt;O.h=cbWrap(O.h+clamp(tr,-tm,tm));O.nod=(O.nod||0)+(nod-(O.nod||0))*Math.min(1,dt*(O.st==='crush'&&O.nc?7:3));O.up+=(up-O.up)*Math.min(1,dt*(O.st==='bite'?9:1.9));O.mo+=(mo-O.mo)*Math.min(1,dt*(O.st==='bite'?14:3.2));O.wk+=((O.v>1?1:0)-O.wk)*Math.min(1,dt*3);O.dep+=clamp(dep-O.dep,-O.v*.55*dt,O.v*(dep>0?1.1:.75)*dt);
  // 進む
  let go=O.v*dt;O.way+=go;while(go>0){const m=Math.min(go,MKV.trail-O.fr);O.hx+=Math.cos(O.h)*m;O.hz+=Math.sin(O.h)*m;O.fr+=m;go-=m;if(O.fr>=MKV.trail-1e-6){O.fr=0;O.tr.push(mkPt(O,O.hx,O.hz,O.h,O.dep));if(O.st==='coil'&&O.sw>0)O.tr[O.tr.length-1].c=1;else if(O.st==='away'&&O.t<.1)for(const a of O.tr)a.c=0;const mx=(D.ns+D.tl+4)*D.p/MKV.trail|0;if(O.tr.length>mx+40)O.tr.splice(0,O.tr.length-mx);}}
  if(O.st==='leave'&&(O.G.every(q=>q.dep<-55)||O.t>90)){mkEnd(mkBar(O)&&mkZone(O.an,VEH.x,VEH.z)===2?15:90);return;}
@@ -213,7 +214,7 @@ function mkTick(dt){MKG.sk=Math.max(0,MKG.sk-dt*1.5);MKG.rest-=dt;if(MKG.A){if(!
  if(!huWild()||HU.tc||dt<=0){MKG.w=null;return;}const T=MKG.w;
  if(!T){if((MKG.ck=(MKG.ck||0)-dt)>0)return;MKG.ck=.5;const r=crtR(VEH.x,VEH.z);if(r>6800&&r<CRT.foot-900)return;const k=r<9000?'yoi':'beni';if(r<6800||r>CRT.foot-500&&r>ridgeFoot(VEH.x,VEH.z)-400){mkReady(k);mkRaspPre(k);}/* 近くまで来たら、形と音を先に用意しておく */if(MKG.rest>0||mkOk(k)/* 鎮めた種類は、もう出てこない（js/mukade-calm.js） */||!mkZone(k,VEH.x,VEH.z)||mkSafe())return;MKG.w={k,t:0,n:0};return;}
  if(T.sig){/* 信号に応えて、静かに出てくる */if(mkReady(T.k)){const O=mkSpawn(T.k);O.calm=1;MKG.w=null;mkSnd(.8,.3);mkShake(1.2);}return;}
- const z=mkZone(T.k,VEH.x,VEH.z);if(!z||mkSafe()){if((T.out=(T.out||0)+dt)>3){if(T.n)toast('甲殻を擦る音が、遠ざかっていきました');MKG.w=null;MKG.rest=8;}return;}T.out=0;T.t+=dt*(z===2?1:.35)*(T.k==='yoi'?clamp(1+mkIn()/25,1,3):1);/* 中心へ急ぐ車両には、早く気づく */
+ const z=mkZone(T.k,VEH.x,VEH.z);if(!z||mkSafe()){if((T.out=(T.out||0)+dt)>3){if(T.n)toast('甲殻を擦る音が、遠ざかっていきました');MKG.w=null;MKG.rest=8;}return;}T.out=0;T.t+=dt*(z===2?1:.35)*clamp(1+(T.k==='yoi'?mkIn():-mkIn())/25,1,3);/* 中心へ・山の上へ急ぐ車両には、早く気づく */
  const u=T.t/MKV.warn;if((T.s=(T.s||0)-dt)<0){T.s=2.4-1.5*Math.min(1,u);if(u>.35){mkSnd(.35+.5*u,.34);mkShake(.25+.7*u);}const a=Math.random()*6.283,r=25+Math.random()*50;mkDust(VEH.x+Math.cos(a)*r,VEH.z+Math.sin(a)*r,3,8,.7);}
  if((T.r=(T.r||0)-dt)<0){T.r=mkRasp(T.k,Math.min(1,.42+.6*u),.94+.1*u)?4.3-.6*Math.min(1,u):.3;}
  if(T.n===0){T.n=1;if(!mkMem().s){mkMem().s=1;saveJobs();}toast('ギギギギギギ……　甲殻を擦り合わせるような音が、響いてきます');}
