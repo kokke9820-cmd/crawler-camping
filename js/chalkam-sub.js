@@ -78,6 +78,8 @@ function chfWild(k,end){if(!CHFW.el){const e=CHFW.el=document.createElement('div
  const e=CHFW.el,b0=chfBox,k0=chfBack;CHFW.on=1;DPAD.clear();VEH.v=0;e.style.display='block';document.getElementById('drivehud').style.display='none';chfBox=()=>[e.querySelector('.cbody'),e.querySelector('.cfoot')];chfBack=()=>{chfBox=b0;chfBack=k0;CHFW.on=0;e.style.display='none';e.querySelector('.cfoot').innerHTML='';if(DRIVE.on)document.getElementById('drivehud').style.display='block';};chfTalk(k,()=>{end&&end();});}
 {const i0=driveInput;driveInput=function(){return CHFW.on?[0,0]:i0.apply(this,arguments);};}
 /* ---- 輸送船の残骸 ---- */
+// 部品がそろったあとの話は、車両を止めたときに出す（js/talk-when.js）。街に入ったら、話を出さずに先へ進める
+const chfY2=()=>{const go=()=>{if(chfK2().s===3){chfK2().s=4;chfS().tsu=1;saveJobs();}};chfCalm({k:'y2',who:'ヨナス',ok:()=>DRIVE.on&&!CITYUI.open&&chfK2().s===3,end:go,no:go});};
 const CHFSP=[['船首の下',-70,330],['船腹',110,40],['船尾',60,-370]]; // 部品のある所 [名前, 遺跡の中の u, v]
 const chfAt=()=>{if(!TRS.s)return 1e9;const l=trsL(VEH.x,VEH.z);return Math.hypot(l[0],l[1]);};
 const chfGiftLeft=()=>Object.entries(PX.chalkam.gift).map(([k,n])=>[k,Math.max(0,Math.round((n-(chfK2().g[k]||0))*10)/10)]).filter(x=>x[1]>0);
@@ -88,7 +90,7 @@ function chfStop(){let n=0;const go=()=>{/* 話が付いたら、すぐに車両
   opts:()=>[['talk',n?'部品のことを話す':'話す',()=>{if(!n){n=1;return;}go();chfZain();}],['pay',`払う（積荷の約3割と${sfCr().toLocaleString()}Cr）`,sfPay],['fight','戦う',sfFight]],
   end:r=>{if(r==='flee')return toast('振り切りました。残骸へ近づくと、また止められます');setTimeout(chfZain,r==='win'?1500:300);}});}
 let CHFST=0,chfGap=0;
-chfTicks.push(dt=>{if((CHFST-=dt*Math.max(1,timeScale)/* 時間を速めて走っても、通りすぎないように */)>0)return;CHFST=.5;const b=JOBST.chk&&JOBST.chk.k2;if(!b)return;if(b.s===1){const d=chfAt();if(chfGap&&d>1900)chfGap=0;if(d>1500||!sfFree()||CHFW.on)return;if(Math.abs(VEH.v||0)>1){if(!chfGap&&sfSpot(d<900?2:d<1200?1:0)){chfGap=1;chfStop();}}else if(d<700){/* 止められないまま残骸に着いたときと、逃げ切ってから着いたとき。止まると、ザインの方から来る */chfZain();}}});
+chfTicks.push(dt=>{if((CHFST-=dt*Math.max(1,timeScale)/* 時間を速めて走っても、通りすぎないように */)>0)return;CHFST=.5;const b=JOBST.chk&&JOBST.chk.k2;if(!b)return;if(b.s===3&&b.p&&CHFSP.every((s,i)=>b.p[i])&&!SUJ)return chfY2();if(b.s===1){const d=chfAt();if(chfGap&&d>1900)chfGap=0;if(d>1500||!sfFree()||CHFW.on)return;if(Math.abs(VEH.v||0)>1){if(!chfGap&&sfSpot(d<900?2:d<1200?1:0)){chfGap=1;chfStop();}}else if(d<700){/* 止められないまま残骸に着いたときと、逃げ切ってから着いたとき。止まると、ザインの方から来る */chfZain();}}});
 {const h0=siteHud;siteHud=function(){const h=h0.apply(this,arguments),b=!BUILDMODE&&JOBST.chk&&JOBST.chk.k2;if(!b||SF.on||TC.on||b.s!==2&&b.s!==3||chfAt()>900)return h;chfK2();const mv=Math.abs(VEH.v||0)>.5;let t='';
   if(b.s===2){const ok=chfGiftLeft().some(([k])=>(INV[k]||0)>=qtyMin(k));t=`土蜘蛛漠族へ届ける物　${chfGift()}<br><button data-ckg="1" ${mv||!ok?'disabled':''} style="pointer-events:auto;min-height:44px;padding:6px 16px;margin:6px 8px 0 0;font-size:15px">${ok?mv?'止まると渡せます':'積んでいる分を渡す':'まだ積んでいません'}</button>`;}
   else{const L=CHFSP.map((s,i)=>[s,i,chfPos(s)]).filter(([s,i])=>!b.p[i]).map(([s,i,p])=>[s[0],Math.hypot(p[0]-VEH.x,p[1]-VEH.z),p]).sort((a,c)=>a[1]-c[1]);if(L.length)t=`船の部品　${3-L.length}／3<br>`+L.map(([n,d,p])=>`${n} ${Math.round(d)}m（${dmDir({x:p[0],z:p[1]})}）`).join('<br>');}
@@ -99,4 +101,4 @@ const chfPos=s=>{const p=trsW(s[1],0,s[2]);return[p[0],p[2]];};
 SUJN.part='部品探し';{const n=SUJN.look;Object.defineProperty(SUJN,'look',{get:()=>SUJ&&SUJ.ck!=null?SUJN.part:n,enumerable:true});}SUMK.part=SUMK.look;
 {const d0=dnDropJob;dnDropJob=()=>{const q=d0();if(q)return q;const b=!BUILDMODE&&JOBST.chk&&JOBST.chk.k2;if(!b||b.s!==3)return null;chfK2();let m=PX.suitX.far,T=null,n=-1;CHFSP.forEach((s,i)=>{if(b.p[i])return;const p=chfPos(s),d=Math.hypot(p[0]-VEH.x,p[1]-VEH.z);if(d<m){m=d;T=p;n=i;}});if(n<0)return null;const P=owPick('haul',2),why=P.length?'':'外へ出られる人がいません';return{k:'part',P,T,ck:n,on:0,ok:!why,why};};
  const g0=suGo;suGo=function(q){g0.apply(this,arguments);if(SUJ&&q.k==='part'&&SUJ.ck==null){SUJ.k='look';SUJ.ck=q.ck;SUJ.need=.5;}};
- const e0=suDone;suDone=function(){const J=SUJ;if(!J||J.ck==null)return e0.apply(this,arguments);J.st='back';const b=chfK2();b.p[J.ck]=1;saveJobs();const n=CHFSP.filter((s,i)=>!b.p[i]).length;toast(`${CHFSP[J.ck][0]}で、使える部品を見つけました${n?`。あと${n}か所`:''}`);if(!n)setTimeout(()=>{if(DRIVE.on)chfWild('y2',()=>{chfK2().s=4;chfS().tsu=1;});else chfK2().s=4;},2500);};}
+ const e0=suDone;suDone=function(){const J=SUJ;if(!J||J.ck==null)return e0.apply(this,arguments);J.st='back';const b=chfK2();b.p[J.ck]=1;saveJobs();const n=CHFSP.filter((s,i)=>!b.p[i]).length;toast(`${CHFSP[J.ck][0]}で、使える部品を見つけました${n?`。あと${n}か所`:''}`);if(!n)setTimeout(chfY2,2500);};}

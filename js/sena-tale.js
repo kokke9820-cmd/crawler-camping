@@ -76,7 +76,7 @@ Object.assign(CHFA,{
  n4:()=>{if(!snOre())return;rtCome();chfTalk('n4',()=>{if(snS().s!==2)return;INV.rare-=PX.sena.ore;if(INV.rare<qtyMin('rare'))delete INV.rare;saveInv();snS().s=3;mkRec(0);});},
  n6:()=>{rtCome();chfTalk('n6',()=>{if(snS().s!==3)return;snS().s=4;addRep(SND_,PX.sena.rep);toast('ドレン交易所の信用が上がりました');});}});
 /* ---- 大空洞で掘る ---- */
-{const d0=dpNote;dpNote=function(k){const S=JOBST.sen,a=INV.rare||0,r=d0.apply(this,arguments);if(BUILDMODE||k!=='ore'||!S||S.s!==2)return r;const n=(INV.rare||0)-a;if(n>0){const f=!S.ore;S.ore=(S.ore||0)+n;saveJobs();if(f)setTimeout(()=>{if(DPZ.on&&DRIVE.on&&!CHFW.on&&!CITYUI.open){rtCome();chfWild('n3');}},4500);}return r;};}
+{const d0=dpNote;dpNote=function(k){const S=JOBST.sen,a=INV.rare||0,r=d0.apply(this,arguments);if(BUILDMODE||k!=='ore'||!S||S.s!==2)return r;const n=(INV.rare||0)-a;if(n>0){const f=!S.ore;S.ore=(S.ore||0)+n;saveJobs();if(f)setTimeout(()=>{if(DPZ.on){rtCome();chfCalm({k:'n3',who:'リタ',ok:()=>DPZ.on&&DRIVE.on});}},4500);}return r;};}
 /* ================= セレス ================= */
 const snC=()=>MAP.ruins.find(r=>r.name.includes('セレス')),snAt=()=>{const c=snC();return c?Math.hypot(c.x-VEH.x,c.z-VEH.z):1e9;},snOn=()=>!BUILDMODE&&chfDone()&&!!JOBST.sen&&JOBST.sen.s===3;
 const SNW={U:null,K:[],go:0,t:0,gap:0};
@@ -102,4 +102,4 @@ SUJN.rec='記録探し';SUMK.rec=SUMK.look;{const D=Object.getOwnPropertyDescrip
   if(!T)return null;return{k:'rec',P,T,on:0,ok:!why,why};};
  const g0=suGo;suGo=function(q){g0.apply(this,arguments);if(SUJ&&q.k==='rec'){SUJ.k='look';SUJ.sn=1;SUJ.need=.5;}};
  const e0=suDone;suDone=function(){const J=SUJ;if(!J||!J.sn)return e0.apply(this,arguments);J.st='back';const S=snS();S.ser=2;mkMem().r['セレス']=1;saveJobs();toast(`セレスで、信号の記録を見つけました（${mkRn()}/4）。${snAll()?'ドレン交易所のセナに見せましょう':'残りの遺跡も回りましょう'}`);
-  setTimeout(()=>{if(SNW.U){if(DRIVE.on&&!CHFW.on)chfWild('n5b');SNW.go=1;SNW.t=0;}},3000);};}
+  setTimeout(()=>{const go=()=>{SNW.go=1;SNW.t=0;};if(SNW.U)chfCalm({k:'n5b',who:'見張りの頭',ok:()=>!!SNW.U&&DRIVE.on&&!CITYUI.open&&snAt()<2600,end:go,no:go});},3000);};}
