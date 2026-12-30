@@ -64,12 +64,13 @@ const mealNote=c=>{const k=mealOf(c);return`<br><span class="note" style="displa
 /* ---- 食事の小窓 ---- */
 const foBox=document.createElement('div');foBox.id='foodBox';foBox.className='modal';foBox.style.zIndex=60;document.body.appendChild(foBox);let foDown=0,foHtml='';
 function foJerky(){const J=FOODT.jerky,M=INV.meat||0,own=foKit()&&(INV.shio||0)>0,n=own?Math.min(M,INV.shio/J.salt):CITYUI.open?Math.min(M,CR/J.fee):0;return{own,n,cr:own?0:n*J.fee};}
+let foPend=0; // 街に頼む干し肉の量（食）。「決める」まで、お金は動かない（作者の決定 2026-12-30）
 function foDraw(){const P=foSt();foMix(P);const r=foRot(P),K=foKit(),B=(a,t,dis,on)=>`<button data-fa="${a}" class="${on?'on':''}" style="min-height:40px;padding:4px 12px" ${dis?'disabled':''}>${t}</button>`,row=t=>`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">${t}</div>`,sm=t=>`<div style="color:var(--dim);font-size:13px">${t}</div>`,N=k=>Math.round((INV[k]||0)*10)/10,left=(f,q)=>q>0?Math.max(0,f/q):0,dd=x=>x<1?Math.round(x*24)+'時間':Math.floor(x)+'日';
   const J=foJerky(),bed=items.some(o=>o.t==='rack'||o.t==='greenhouse'),hen=items.some(o=>o.t==='coop'),day=Math.floor(dayNow());
   let h=`<div class="box" style="line-height:1.6"><h2>🍴 食事</h2><div>食べ物 <b>${Math.round(foEat())}</b>／${foodCap()}食（${crew.length}人で、${foDays()>99?'足りている':'あと約'+Math.floor(foDays())+'日'}）</div>
     <div class="kg" style="margin-top:8px">入っている物</div><div>保存食 <b>${N('food')}食</b>（傷まない）</div><div>作物 <b>${N('veg')}食</b>${N('veg')?`（あと約${dd(left(P.v,r.v))}）`:''}</div><div>生肉 <b>${N('meat')}食</b>${N('meat')?`（あと約${dd(left(P.m,r.m))}）`:''}</div><div>合わせ料理 <b>${N('dish')}食</b>${N('dish')?`（あと約${dd(left(P.d,r.d))}）`:''}</div><div>干し肉 <b>${N('jerky')}食</b>（傷まない）・塩 <b>${N('shio')}kg</b></div>
     ${sm(`冷蔵できる量 ${r.cold}食・冷凍できる量 ${r.fz}食${!foOn()?'<b style="color:#f08a6a">（燃料切れで止まっています）</b>':r.cr>=.05?`（いま1日に燃料${Math.round(r.cr*10)/10}Cr分）`:''}。生肉は料理か干し肉にしないと食べられません。`)}
-    ${row(B('jerky',J.own?`塩で干し肉にする（${Math.floor(J.n)}食分）`:CITYUI.open?`街で干し肉にする（${ecCr(J.cr)}）`:'干し肉にする（台所と塩が要ります）',J.n<.5))}
+    ${foPend&&!J.own&&CITYUI.open?(foPend=Math.min(foPend,J.n),`街で干し肉にする生肉の量（1食につき${FOODT.jerky.fee}Cr。干し肉${Math.round(foPend*FOODT.jerky.keep*10)/10}食分になります）`+payRow(B,'y',Math.round(foPend*10)/10+'食',foPend*FOODT.jerky.fee,foPend<J.n-.05,foPend>1)):row(B('jerky',J.own?`塩で干し肉にする（${Math.floor(J.n)}食分）`:CITYUI.open?`街で干し肉にする（${ecCr(J.cr)}）`:'干し肉にする（台所と塩が要ります）',J.n<.5))}
     <div class="kg" style="margin-top:10px">料理（台所 ${K}）</div>${sm(!K?'キッチンかコンロ台があると、作物と肉を料理できます。':!foWat()?'料理に使う、ただの水がありません。':'作物の料理は体調、肉の料理は気分によく効きます。肉と作物が両方あると合わせ料理になり、1食で両方に効きます。')}
     ${row(B('use:1','料理を食べる',0,P.use)+B('use:0','保存食を先に食べる',0,!P.use))}${row(B('slow:1','肉にしっかり火を通す（ほぼ安全）',0,P.slow)+B('slow:0','急いで作る（2倍作れる・危険）',0,!P.slow))}
     ${row(B('mk:'+(P.mk?0:1),P.mk?'合わせ料理を作り置き中（押すとやめる）':'合わせ料理を作り置きする',!K&&!P.mk,P.mk))}${sm('台所の空いた手で、肉と作物を半分ずつ使って作ります。街で売れます。作り置き中は、乗組員はこれを後回しにします。')}`;
@@ -78,11 +79,12 @@ function foDraw(){const P=foSt();foMix(P);const r=foRot(P),K=foKit(),B=(a,t,dis,
   if(!CITYUI.open&&Object.keys(HUK).length)h+=`<div class="kg" style="margin-top:10px">狩り</div>${sm('荒野を走っていると、ときどき獲物の群れに出会います。武器で倒し、残骸のそばで止まると肉を回収できます。砲弾やミサイルで倒すと、肉が減ります。')}`;
   const w=crew.filter(c=>mealOf(c)!=='any');if(w.length)h+=`<div class="kg" style="margin-top:10px">食事の条件</div>`+w.map(c=>`<div>${c.name}：${MEALS[mealOf(c)][0]}${(c.mw||0)>FOODT.want.days?' <span style="color:#f08a6a">（不満。気分が下がります）</span>':''}</div>`).join('');
   h+=`<div style="margin-top:12px">${B('x','閉じる')}</div></div>`;if(h!==foHtml){foHtml=h;const b=foBox.querySelector('.box'),y=b?b.scrollTop:0;foBox.innerHTML=h;foBox.querySelector('.box').scrollTop=y;}}
-function openFood(){foHtml='';foDraw();foBox.style.display='flex';}
+function openFood(){foHtml='';foPend=0;foDraw();foBox.style.display='flex';}
 function foAct(a){const P=foSt(),[t,k]=a.split(':');
   if(t==='x'){foBox.style.display='none';if(CITYUI.open)renderCity();if(document.getElementById('crewp').style.display==='flex')renderCrewP();return;}
   if(t==='use'||t==='slow'||t==='hen'||t==='mk')P[t]=+k;if(t==='crop')P.crop=k;
-  if(t==='jerky'){const J=foJerky();if(J.n>=.5){if(J.own){INV.shio-=J.n*FOODT.jerky.salt;if(INV.shio<1e-6)delete INV.shio;}else CR-=J.cr;INV.meat-=J.n;if(INV.meat<1e-6)delete INV.meat;INV.jerky=(INV.jerky||0)+J.n*FOODT.jerky.keep;foMix(P);toast(`干し肉を${Math.round(J.n*FOODT.jerky.keep*10)/10}食分作りました`);}}
+  if(t==='jerky'&&!foJerky().own&&CITYUI.open){foPend=foJerky().n;return foDraw();}if(t==='y'&&k!=='ok'){foPend=k==='no'?0:k==='m'?1e9:k==='+'?foPend+1:Math.max(1,Math.ceil(foPend-1e-6)-1);return foDraw();}
+  if(t==='jerky'||t==='y'&&foPend){const J=foJerky();if(!J.own){J.n=Math.min(J.n,foPend);J.cr=J.n*FOODT.jerky.fee;}foPend=0;if(J.n>=.5){if(J.own){INV.shio-=J.n*FOODT.jerky.salt;if(INV.shio<1e-6)delete INV.shio;}else CR-=J.cr;INV.meat-=J.n;if(INV.meat<1e-6)delete INV.meat;INV.jerky=(INV.jerky||0)+J.n*FOODT.jerky.keep;foMix(P);toast(`干し肉を${Math.round(J.n*FOODT.jerky.keep*10)/10}食分作りました`);}}
   saveInv();saveCr();ecSave();foDraw();}
 foBox.addEventListener('pointerdown',()=>{foDown=1;});addEventListener('pointerup',()=>setTimeout(()=>{foDown=0;},60));addEventListener('pointercancel',()=>{foDown=0;});
 foBox.addEventListener('click',e=>{const b=e.target.closest('[data-fa]');if(b&&!b.disabled)foAct(b.dataset.fa);else if(e.target===foBox)foAct('x');});

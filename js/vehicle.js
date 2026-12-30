@@ -2486,12 +2486,11 @@ function updateConfirm(){placeSelp();
   const tn=pending.kind==='item'&&ITEMS[pending.t].turn;document.getElementById('cfRot').style.display=pending.kind==='item'?'':'none';document.getElementById('cfRot').textContent=tn?'⟳15°':'↻';document.getElementById('cfRotL').style.display=tn?'':'none';
 }
 const TIERPRICE={0:10,1:30,2:100,3:250};// 1マスあたりの値段（使い古し→ありあわせ、→ふつう、→上等、→特注）
-function tierCost(o,from,to){const d=ITEMS[o.t];let c=0;for(let t=from+1;t<=to;t++)c+=TIERPRICE[t]*d.w*d.d;return c;}
+function tierCost(o,from,to){const d=ITEMS[o.t];let c=0;for(let t=Math.max(1,from)+1;t<=to;t++)c+=TIERPRICE[t]*d.w*d.d;return c;}
 function setTier(o,t){if(!o)return;const cur=tierOf(o);if(t===cur)return;
-  if(t>cur&&!TESTMODE){const cost=tierCost(o,cur,t),city=cityAt(VEH.x,VEH.z);
+  if(t>cur&&t>1&&!TESTMODE){const cost=tierCost(o,cur,t),city=cityAt(VEH.x,VEH.z);
     if(!city){toast(`見た目を上げられるのは都市の中だけです（${cost}Cr）。試験モードなら自由に選べます`);return;}
-    if(CR<cost){toast(`お金が足りません（${cost}Cr 必要、手持ち ${Math.floor(CR)}Cr）`);return;}
-    CR-=cost;saveCr();toast(`「${ITEMS[o.t].name}」を${FTIERN[t]}にしました（${city.name}で −${cost}Cr）`);}
+    toast(`「${ITEMS[o.t].name}」を${FTIERN[t]}にしました。代金${cost}Crは「買う」で払います`);}
   pushHist();o.tier=t;changed();}
 function showSel(){const p=document.getElementById('selp');const its=items.filter(o=>selSet.has(o.id));
   if(!its.length||(mode!=='in'&&editMode!=='ext')||editMode==='view'){p.style.display='none';return}p.style.display='flex';
@@ -3786,8 +3785,8 @@ function edgeApply(e){if(!e||!epaint)return;const key=e.i+','+e.j+','+e.d;const 
     const wa=c.wa?c.wa.map(b=>(b||[]).slice()):[[],[],[]];const bs=wsBand==='all'?[0,1,2]:[+wsBand];
     const wid=E.warm&&WARM[E.warm].tiers&&accTier!==1?E.warm+'_'+accTier:E.warm,bse=id=>WARM[id]&&WARM[id].base||id;let paid=0;
     const bs2=E.warm&&WARM[E.warm].full?[0,1,2]:bs;for(const b of bs2){if(E.waErase)wa[b]=wa[b].filter(id=>(WARM[id]&&WARM[id].cat||'arm')!==E.cat);else if(wa[b].length<30){const i0=wa[b].findIndex(id=>bse(id)===E.warm);if(i0>=0&&wa[b][i0]===wid)continue;
-      if(accTier===2&&!TESTMODE&&WARM[E.warm].tiers&&!(i0>=0&&wa[b][i0]===E.warm+'_2')){const city=cityAt(VEH.x,VEH.z);if(!city){warn('上等の見た目は都市の中でだけ付けられます（1つ100Cr）。試験モードなら自由です');continue;}if(CR<100){warn(`お金が足りません（100Cr 必要、手持ち ${Math.floor(CR)}Cr）`);continue;}CR-=100;paid+=100;}
-      if(i0>=0)wa[b][i0]=wid;else wa[b].push(wid);}}if(paid){saveCr();toast(`上等の見た目にしました（−${paid}Cr）`);}
+      if(accTier===2&&!TESTMODE&&WARM[E.warm].tiers&&!(i0>=0&&wa[b][i0]===E.warm+'_2')){const city=cityAt(VEH.x,VEH.z);if(!city){warn('上等の見た目は都市の中でだけ付けられます（1つ100Cr）。試験モードなら自由です');continue;}paid+=100;}
+      if(i0>=0)wa[b][i0]=wid;else wa[b].push(wid);}}if(paid)toast(`上等の見た目にしました。代金${paid}Crは「買う」で払います`);
     if(wa.every(b=>!b.length))delete c.wa;else c.wa=wa;if(Object.keys(c).length)SKIN[k].set(key,c);else SKIN[k].delete(key);if(before!==JSON.stringify(c))epaint.changed=true;}
   else if(E.layer==='skin'&&(E.wshape!=null||E.wErase)){epaint.done.add(dk);if(!T.ok){if(!E.wErase)warn(T.why);return;}const c=Object.assign({},SKIN[k].get(key)||{});
     const ws=c.ws?{s:c.ws.s.slice(),l:c.ws.l.slice(),sm:c.ws.sm}:{s:['','',''],l:[0,0,0],sm:0};const bs=wsBand==='all'?[0,1,2]:[+wsBand];

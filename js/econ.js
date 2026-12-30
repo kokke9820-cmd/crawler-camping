@@ -74,27 +74,34 @@ function purify(h){const P=wEco(),k=P.k,w=WSRC[k],n=wPur();P.on=0;if(typeof POW!
   if(w.sick&&crew.length&&Math.random()<a/(w.sick*(slow?10:1))){const c=crew[(Math.random()*crew.length)|0];c.health=Math.max(5,c.health-20);toast(`${c.name}が、汚れの残った水で体調をくずしました`);}}
 {const l0=lifeTick;lifeTick=function(h){if(!BUILDMODE&&h>0)purify(h);l0(h);};}
 // 水の小窓
+document.head.appendChild(Object.assign(document.createElement('style'),{textContent:'.payR button{min-width:46px!important;min-height:44px!important}'}));
 const wBox=document.createElement('div');wBox.id='waterBox';wBox.className='modal';wBox.style.zIndex=60;document.body.appendChild(wBox);let wDown=0,wHtml='';
 const wFee=(c,k)=>Math.round((sellPrice(c.name,'drink')||0)*PX.cost.purify[k]*10)/10;
+let wPend=null; // 街で払う前の確認：{t:'filt'} か {t:'t',k 水の種類,n L}。「決める」まで、お金は動かない（作者の決定 2026-12-30）
+const wMax=(c,k)=>{const f=wFee(c,k);return Math.max(0,Math.floor(Math.min(capLeft('drink'),(INV[k]||0)*1000,f?CR/f:1e9)*10)/10);};
+// 量を増減して、合計を見て決める欄（水と干し肉で使う）。B＝ボタンを作る関数、p＝名札の頭
+const payRow=(B,p,q,cr,up,dn)=>`<div class="payR" style="border:2px solid var(--ac);padding:8px 10px;margin-top:6px"><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">${q==null?'':B(p+':-','−',!dn)+`<b style="min-width:76px;text-align:center">${q}</b>`+B(p+':+','＋',!up)+B(p+':m','最大',!up)}<b style="flex:1;min-width:170px;color:#ffe08a">${ecCr(cr)} → 残り ${ecCr(Math.floor(CR-cr))}</b></div><div style="display:flex;gap:6px;margin-top:6px">${B(p+':no','やめる')+B(p+':ok','決める',CR<cr,1)}</div></div>`;
 function wDraw(){const P=wEco(),n=wPur(),c=CITYUI.open?CITYUI.city:null,here=c?null:wHere(),B=(a,t,dis,on)=>`<button data-wa="${a}" class="${on?'on':''}" style="min-height:40px;padding:4px 12px" ${dis?'disabled':''}>${t}</button>`,room=capLeft('drink');
   let h=`<div class="box" style="line-height:1.6"><h2>💧 水</h2><div>飲料水 <b style="color:#bfe8ff">${ecL(INV.drink||0)}</b>／${ecL(drinkCap())}（1日に${ecL(drinkUse())}、あと約${Math.floor((INV.drink||0)/Math.max(.001,drinkUse()))}日）</div>
     <div>浄水器 <b>${n?n+'台':'なし'}</b>${n?`・ろ材 残り${Math.ceil(P.f*100)}%`:'<span style="color:var(--dim)">（工房の「水と食料」で付けられます。なければ街で浄化してもらいます）</span>'}</div>
-    ${n&&c?B('filt',`ろ材を新しくする（${FILTER}Cr）`,P.f>.99||CR<FILTER):''}`;
+    ${n&&c?wPend&&wPend.t==='filt'?'ろ材を新しくする'+payRow(B,'y',null,FILTER):B('filt',`ろ材を新しくする（${FILTER}Cr）`,P.f>.99||CR<FILTER):''}`;
   if(!c)h+=`<div style="margin-top:8px">${here?`ここでくめる水：<b>${RES[here].name}</b><br><span style="color:var(--dim);font-size:13px">${WSRC[here].n}</span><br>${B('draw',HAUL.go?'くむのを止める':'くむ',!HAUL.go&&(wRoom()<=.0005||Math.abs(VEH.v||0)>.5),HAUL.go)}`:'<span style="color:var(--dim)">湧き水・廃井戸・湖のほとりで止まると、水をくめます。</span>'}</div>`;
   const ks=WKEYS.filter(k=>(INV[k]||0)>=.0005);h+=`<div class="kg" style="margin-top:10px">くんだ水（空き${Math.round(wRoom()*1000)}L）</div>${ks.length?'':'<div style="color:var(--dim)">ありません</div>'}`;
   for(const k of ks){const w=WSRC[k],act=P.k===k;h+=`<div style="padding:8px 0;border-bottom:1px solid rgba(255,255,255,.07)"><b>${RES[k].name}</b> ${Math.round(INV[k]*1000).toLocaleString()}L${act?`　<span style="color:#8fe08a">${room<=.05?'飲料水が満タン':P.f<=0?'ろ材切れ':'浄化中'}</span>`:''}<br><span style="color:var(--dim);font-size:13px">${w.n}</span><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">`;
     if(w.rate&&n)h+=k==='dirty'?B('p:dirty:1','ていねいに浄化（倍の時間・ほぼ安全）',P.f<=0,act&&P.slow)+B('p:dirty:0','急いで浄化（危険）',P.f<=0,act&&!P.slow):B('p:'+k,'浄化する',P.f<=0,act);
     if(act)h+=B('stop','止める');
-    if(c&&(k!=='salt'||c.name==='塩湖のケル')){const f=wFee(c,k),a=Math.min(room,INV[k]*1000,f?CR/f:1e9);h+=B('t:'+k,`${k==='salt'?'工房':'街'}で浄化 ${ecL(Math.max(0,a))}（${ecCr(Math.max(0,a)*f)}）`,a<.1);}
+    if(c&&(k!=='salt'||c.name==='塩湖のケル')){const f=wFee(c,k),a=wMax(c,k),on=wPend&&wPend.k===k;if(on){wPend.n=Math.min(wPend.n,a);h+=`</div>${k==='salt'?'工房':'街'}で浄化する量（1Lにつき${f}Cr）`+payRow(B,'y',ecL(wPend.n),wPend.n*f,wPend.n<a-.05,wPend.n>10)+'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">';}else h+=B('t:'+k,`${k==='salt'?'工房':'街'}で浄化 ${ecL(Math.max(0,a))}（${ecCr(Math.max(0,a)*f)}）`,a<.1);}
     h+=B('dump:'+k,'捨てる')+'</div></div>';}
   h+=`<div style="margin-top:12px">${B('x','閉じる')}</div></div>`;if(h!==wHtml){wHtml=h;wBox.innerHTML=h;}}
-function openWater(){wHtml='';wDraw();wBox.style.display='flex';}
+function openWater(){wHtml='';wPend=null;wDraw();wBox.style.display='flex';}
 function wAct(a){const P=wEco(),c=CITYUI.open?CITYUI.city:null,[t,k,m]=a.split(':');
   if(t==='x'){wBox.style.display='none';if(CITYUI.open)renderCity();return;}
   if(t==='draw')HAUL.go=HAUL.go?0:1;if(t==='stop')P.k='';if(t==='p'){P.k=k;if(m!=null)P.slow=+m;}
   if(t==='dump'){if(P.k===k)P.k='';delete INV[k];toast(RES[k].name+'を捨てました');}
-  if(t==='filt'&&c&&CR>=FILTER){CR-=FILTER;P.f=1;}
-  if(t==='t'&&c&&(k!=='salt'||c.name==='塩湖のケル')){const f=wFee(c,k),n=Math.min(capLeft('drink'),(INV[k]||0)*1000,f?CR/f:1e9);if(n>0){CR-=n*f;INV[k]-=n/1000;if(INV[k]<1e-6)delete INV[k];INV.drink=(INV.drink||0)+n;}}
+  if(t==='filt'&&c)wPend={t};if(t==='t'&&c)wPend={t,k,n:wMax(c,k)};else if(t!=='y'&&t!=='filt')wPend=null;
+  if(t==='y'&&wPend&&k!=='ok'){if(k==='no')wPend=null;else wPend.n=k==='m'?1e9:k==='+'?wPend.n+10:Math.max(10,(Math.ceil(wPend.n/10-1e-6)-1)*10);}
+  const G=t==='y'&&k==='ok'?wPend:null;if(G)wPend=null;if(G&&G.t==='filt'&&c&&CR>=FILTER){CR-=FILTER;P.f=1;}
+  if(G&&G.t==='t'&&c&&(G.k!=='salt'||c.name==='塩湖のケル')){const k=G.k,f=wFee(c,k),n=Math.min(G.n,wMax(c,k));if(n>0){CR-=n*f;INV[k]-=n/1000;if(INV[k]<1e-6)delete INV[k];INV.drink=(INV.drink||0)+n;}}
   LIFE.waterDays=(INV.drink||0)/Math.max(.001,drinkUse());saveInv();saveCr();ecSave();wDraw();}
 wBox.addEventListener('pointerdown',()=>{wDown=1;});addEventListener('pointerup',()=>setTimeout(()=>{wDown=0;},60));addEventListener('pointercancel',()=>{wDown=0;});
 wBox.addEventListener('click',e=>{const b=e.target.closest('[data-wa]');if(b&&!b.disabled)wAct(b.dataset.wa);else if(e.target===wBox)wAct('x');});
@@ -138,13 +145,17 @@ function ecCount(o,gear){const R={},add=(k,n,p,nm)=>{if(!n||!p)return;const e=R[
   for(const B of bgGuns(C.bk)){const [nm,t]=BGWN[B.s];add('i:'+t+':bg',1,ecItem(t,1),nm);}R._bg=R._ar=[0,0,''];// バギーの部品に付いた武器（js/buggy-gun.js）
   for(const p of C.arms&&C.arms.P||[])if(EC.arm[p.k])add('a:'+p.k,1,EC.arm[p.k],'腕の武装');
   (o.A||[]).forEach(m=>m.forEach(([,v])=>{const p=v&&EC.wall[v.st];if(p){const z=v.sz||1;add('w:'+v.st+':'+z,1,p*z*z,'側面の砲');}}));
+  /* 見た目の段階（上等・特注）：1マスごと。部品と一緒に「買う」で払う（作者の決定 2026-12-30） */
+  let q2=0,q3=0,qa=0;for(const it of o.items||[]){const D=ITEMS[it.t];if(D&&D.tiers&&it.tier>1){q2+=D.w*D.d;if(it.tier>2)q3+=D.w*D.d;}}
+  (o.S||[]).forEach(m=>m.forEach(([,v])=>{for(const b of v&&v.wa||[])for(const id of b||[]){const e=/^(.+)_2$/.exec(id);if(e&&WARM[e[1]]&&WARM[e[1]].tiers)qa++;}}));for(const s of C.bs||[])if(s&&/^wArm_x_(flag|sign|laundry|plant)_2$/.test(s.e))qa++;
+  add('q:2',q2,TIERPRICE[2],'見た目を上等に（マス）');add('q:3',q3,TIERPRICE[3],'見た目を特注に（マス）');add('q:a',qa,100,'付属品の見た目を上等に');R._q=[0,0,''];
   if(gear){const p=Math.round((EC.gear[gear[0]]||1500)+Math.max(0,gear[1]-350)*EC.gearT);R['g:'+gear[0]]=[1,Math.round(p/100)*100,'足回り'];}
   return R;}
 const ecGear=()=>{const g=STATS.gear||mvGear();return[wlOn()?'leg':mvKind(),g.cap];};
 const ecNow=()=>ecCount({items,L,W,LV,HM:HMASK,A:ARM.map(m=>[...m]),S:SKIN.map(m=>[...m]),CFG},ecGear());
 const ecTotal=R=>Object.values(R).reduce((a,e)=>a+e[0]*e[1],0);
 // 前に払った姿との差：[{名前,数（減った物はマイナス）,お金（払うのがプラス）}]
-function ecDiff(now){const b=ECO&&ECO.base||{},G=ECO&&ECO.guild&&JOBST.loan>0?ECO.guild:{},L=[];now=now||ecNow();if(ECO&&ECO.base&&!b._bg){b._bg=[0,0,''];for(const k in now)if(k.endsWith(':bg')&&!b[k])b[k]=now[k];}if(ECO&&ECO.base&&!b._ar){b._ar=[0,0,''];for(const k in now)if(k.startsWith('a:')&&!b[k])b[k]=now[k];}/* 腕の武装が無料になっていた間（2026-12-26〜29）に載せた物の代金も取らない。武器になる前から載せていた物の代金は取らない */ // G＝借金を返すまではギルドの物（下取りに出せない）
+function ecDiff(now){const b=ECO&&ECO.base||{},G=ECO&&ECO.guild&&JOBST.loan>0?ECO.guild:{},L=[];now=now||ecNow();if(ECO&&ECO.base&&!b._q){b._q=[0,0,''];for(const k in now)if(k.startsWith('q:')&&!b[k])b[k]=now[k];}/* 前にその場で払った見た目の分は、もう一度取らない */if(ECO&&ECO.base&&!b._bg){b._bg=[0,0,''];for(const k in now)if(k.endsWith(':bg')&&!b[k])b[k]=now[k];}if(ECO&&ECO.base&&!b._ar){b._ar=[0,0,''];for(const k in now)if(k.startsWith('a:')&&!b[k])b[k]=now[k];}/* 腕の武装が無料になっていた間（2026-12-26〜29）に載せた物の代金も取らない。武器になる前から載せていた物の代金は取らない */ // G＝借金を返すまではギルドの物（下取りに出せない）
   for(const k of new Set([...Object.keys(b),...Object.keys(now)])){const p=b[k]||[0,0,''],q=now[k]||[0,0,''],nm=q[2]||p[2];
     if(k.startsWith('g:')){if(p[0]&&q[0]){const d=q[1]-p[1];if(d)L.push({nm:nm+(d>0?'（強くする）':'（小さくする）'),n:d>0?1:-1,c:d>0?d:G[k]?0:d/2,k});}else L.push({nm:nm+'（'+({track:'履帯',tire:'大型タイヤ',two:'二輪',three:'トライク',tri:'三角の履帯'}[k.slice(2)]||'脚')+'）',n:q[0]?1:-1,c:q[0]?q[1]:G[k]?0:-p[1]/2,k});continue;}
     const n=q[0]-p[0];if(Math.abs(n)<1e-6)continue;const own=n<0&&G[k]?Math.min(-n,Math.max(0,p[0]-G[k])):-n;L.push({nm,n,c:n>0?n*q[1]:-own*p[1]/2,k});}
@@ -175,8 +186,8 @@ function ecBill(go){ecGo=go||null;const L=ecDiff(),s=ecSum(L),buy=L.filter(x=>x.
     ${L.length?`<div style="display:flex;gap:8px;margin-top:10px;font-size:16px"><span style="flex:1">${s>=0?'払うお金':'受け取るお金'}</span><b style="color:${ok?'#ffe08a':'#f08a6a'}">${ecCr(Math.abs(s1))}</b></div>`:''}
     <div style="display:flex;gap:8px"><span style="flex:1">所持金</span><b>${ecCr(Math.floor(CR))}</b></div>
     ${ok?'':`<div style="color:#f08a6a;margin-top:4px">あと${ecCr(s1-Math.floor(CR))}足りません。買う物を減らすか、前の姿に戻してください。</div>`}
-    ${!go?'<div style="color:var(--dim);font-size:13px;margin-top:6px">お金は「走らせる」で出発するときに払います。色と見た目の物、装甲は無料です。</div>':''}
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">${go?`<button data-ec="pay" class="on" style="flex:1;min-height:42px" ${ok?'':'disabled'}>${s1>0?'払って出発する':'出発する'}</button>`:''}<button data-ec="back" style="flex:1;min-height:42px">${go?'工房に戻る':'閉じる'}</button>${L.length&&old?'<button data-ec="undo" style="flex:1;min-height:42px">前の姿に戻す</button>':''}</div></div>`;
+    ${!go?`<div style="color:var(--dim);font-size:13px;margin-top:6px">${L.length?'「買う」を押すまで、お金は動きません。いらない物は、撤去するか「戻す」で取り消せます。':'部品を付け外しすると、ここに出ます。'}色と形だけの物、装甲は無料です。</div>`:''}
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">${go||L.length?`<button data-ec="pay" class="on" style="flex:1;min-height:42px" ${ok?'':'disabled'}>${go?s1>0?'買って出発する':'出発する':s1>0?'買う':s1<0?'下取りに出す':'決める'}</button>`:''}<button data-ec="back" style="flex:1;min-height:42px">${go?'工房に戻る':'閉じる'}</button>${L.length&&old?'<button data-ec="undo" style="flex:1;min-height:42px">全部やめて前の姿に戻す</button>':''}</div></div>`;
   ecBox.style.display='flex';
   const mb=ecBox.querySelector('[data-mat]');if(mb)mb.onclick=()=>{const y=ecBox.firstChild.scrollTop;ECO.mat=!ECO.mat;ecSave();ecBill(ecGo);ecBox.firstChild.scrollTop=y;};
   ecBox.querySelectorAll('[data-ec]').forEach(b=>b.onclick=()=>{const k=b.dataset.ec;
@@ -185,9 +196,9 @@ function ecBill(go){ecGo=go||null;const L=ecDiff(),s=ecSum(L),buy=L.filter(x=>x.
 ecBox.addEventListener('pointerdown',e=>{if(e.target===ecBox)ecBox.style.display='none';});
 {const s0=startDrive;startDrive=function(){if(DRIVE.on||BUILDMODE||TC.P)return s0();if(TESTMODE||!ECO||!ECO.base){ecSettle();return s0();}
   if(ecDiff().length){ecBill(()=>s0());return;}return s0();};}
-// 上のバーの「🧾」：工房で変えている間、出発のときに払うお金を出す
-const ecB=document.createElement('button');ecB.id='bBill';ecB.title='工房の会計（出発するときに払うお金）';ecB.style.cssText='display:none;white-space:nowrap';document.getElementById('bDrive').after(ecB);ecB.onclick=()=>ecBill(null);
-function ecBtn(){const on=ecOn()&&ECO&&ECO.base&&!DRIVE.on;let t='';if(on){const L=ecDiff(),s=ecSum(L);if(L.length||editMode!=='view')t=`🧾 ${s<0?'＋':''}${ecCr(Math.abs(s))}`;ecB.style.color=s>CR?'#f08a6a':'';}ecB.style.display=t?'':'none';if(t&&ecB.textContent!==t)ecB.textContent=t;}
+// 上のバーの「🧾 買う」：工房で変えている間、まだ払っていない合計を出す。押すと一覧と「買う」（作者の決定 2026-12-30。出発のときにも同じ一覧が出る）
+const ecB=document.createElement('button');ecB.id='bBill';ecB.title='買う物を見て、決める';ecB.style.cssText='display:none;white-space:nowrap';document.getElementById('bDrive').after(ecB);ecB.onclick=()=>ecBill(null);
+function ecBtn(){const on=ecOn()&&ECO&&ECO.base&&!DRIVE.on;let t='';if(on){const L=ecDiff(),s=ecSum(L);if(L.length||editMode!=='view')t=L.length?`🧾 ${s<0?'下取り ＋':'買う '}${ecCr(Math.abs(s))}`:'🧾 買う物なし';ecB.style.color=s>CR?'#f08a6a':'';}ecB.style.display=t?'':'none';if(t&&ecB.textContent!==t)ecB.textContent=t;}
 {const c0=changed;changed=function(){const r=c0.apply(this,arguments);ecBtn();return r;};}
 {const e0=setEditMode;setEditMode=function(){const r=e0.apply(this,arguments);ecBtn();return r;};}
 {const s0=stopDrive;stopDrive=function(){const r=s0.apply(this,arguments);ecBtn();return r;};}
