@@ -235,7 +235,7 @@ offers=function(city){const day=Math.floor(dayNow()),R=rng((city.name.length*790
   const n=5+(rp>=20?1:0)+(rp>=50?1:0),pay=(k,km,a,urg)=>Math.round((J[k][0]+km*J[k][1]*a)*mul*(urg?J.urg:1)/10)*10;
   for(let q=0;q<n;q++){const key=city.name+':'+day+':'+q,r=q?R():(R(),0),to=to_[(R()*to_.length)|0],km=D(to)/1000,sr=R(),ar=R(),ur=R()<.3&&q>0,wr=R();let o=null;
     const days=ur?Math.ceil(km*J.day*1.05)+1:0;
-    if(r<JP[0]||!q){const size=!q?'small':rk>=3&&sr>.88?'rad':sr<JP[3]?'big':sr<JP[4]?'small':'liquid';
+    if(r<JP[0]||!q){const size=!q?'small':rk>=3&&sr>.88&&to.name!=='南の検問所'/* 放射性物質を通さない街 */?'rad':sr<JP[3]?'big':sr<JP[4]?'small':'liquid';
       const a=size==='big'?1+((ar*(rk>=2?3:2))|0):size==='small'?1+((ar*(q?4:3))|0)/2:size==='rad'?[.3,.6,1][(ar*3)|0]:(5+((ar*12)|0))/10;
       o={type:'deliver',size,amt:a,to:to.name,what:(N=>N[(wr*N.length)|0])((CARGOT[to.name]||CARGOC[city.name]||CARGON)[size]||CARGON[size]),urg:ur,days,reward:pay(size,km,a,ur)};}
     else if(r<JP[1]){const a=1+((ar*3)|0);o={type:'pass',amt:a,to:to.name,who:['行商人','巡礼者','技師','家族連れ','記者','学生'][(wr*6)|0],urg:ur,days,reward:pay('pass',km,a,ur)};}
