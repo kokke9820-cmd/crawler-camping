@@ -1924,6 +1924,7 @@ const GRANK=['見習い','駆け出し','一人前','腕利き','名うて'],GRA
 // 小型運搬車の代金（ギルドへの借金）と最初の所持金は js/price.js の start
 const GUILDC=['ハルシャ','鉄塔市ヴァラ','チャルカム']; // ギルドの本部と支部：借金を返せる街
 const TUTTO='ドレン交易所';
+let fstMail=()=>false,fstRadio=()=>''; // 中身は js/first-tale.js（行きの郵便を届けたか・無線の言葉）
 function guildSt(){if(!JOBST.guild)JOBST.guild={pts:0};return JOBST.guild;}
 function guildRank(){const p=guildSt().pts;let r=0;GRANKN.forEach((n,k)=>{if(p>=n)r=k;});return r;}
 function guildBox(c){const g=guildSt(),r=guildRank(),nx=GRANKN[r+1];

@@ -39,7 +39,7 @@ const FSRP={guild:()=>fstRun(['fg1','fg2','fg3','fm'],'▶ 出発する',fstGo),
  const o0=openCity;openCity=function(c){const r=o0.apply(this,arguments);let p='';if(JOBST.tut===2)p='tutdone';else if(JOBST.tut===1){if(fstS().s===1){if(c.name===TUTTO)p='fstold';}else if(!JOBST.active.some(j=>j.tut)&&c===MAP.cities[0]&&!NEWGAME){JOBST.active.push(tutJob());saveJobs();}/* 前の版で、最初の仕事をやめて進めなくなった旅 */}
   if(p){CITYUI.page=p;renderCity();}return r;};}
 // 行きの郵便を届けたとき：まだ終わりにしない（js/game.js の finishJob が聞く）。往復で1件と数える
-function fstMail(j){if(j.tut!==1)return false;Object.assign(fstS(),{s:1});guildSt().pts--;return true;}
+fstMail=function(j){if(j.tut!==1)return false;Object.assign(fstS(),{s:1});guildSt().pts--;return true;};
 /* ---- 半額の浄水器 ---- */
 {const d0=ecDiff;ecDiff=function(){const L=d0.apply(this,arguments);if(!BUILDMODE&&JOBST.fst&&JOBST.fst.pur===1){const x=L.find(x=>/^i:purifier:/.test(x.k)&&x.n>0&&x.c>0);if(x){x.c-=x.c/x.n*(1-PX.first.cut);x.nm+='（1台は半額）';}}return L;};
  const n=()=>{const b=ECO&&ECO.base||{};let a=0;for(const k in b)if(/^i:purifier:/.test(k))a+=b[k][0];return a;},s0=ecSettle;ecSettle=function(){const a=n(),r=s0.apply(this,arguments);if(!BUILDMODE&&JOBST.fst&&JOBST.fst.pur===1&&n()>a){JOBST.fst.pur=2;saveJobs();}return r;};}
@@ -65,6 +65,6 @@ const fstHud=()=>{const F=JOBST.fst;if(!FSR.U||!F||SF.on||fstD()>140||F.r==='pas
  const s0=stopDrive;stopDrive=function(){fstDrop();return s0.apply(this,arguments);};const o0=openCity;openCity=function(){fstDrop();FSR.t=0;return o0.apply(this,arguments);};}
 document.addEventListener('pointerdown',e=>{const b=e.target.closest&&e.target.closest('[data-fst]');if(!b||b.disabled)return;e.preventDefault();e.stopPropagation();fstPick(b.dataset.fst);},true);
 /* ---- リタの無線 ---- 運転中の上の札（js/game.js の tutHint）に出す言葉。'' なら出さない */
-function fstRadio(){if(fstHud())return'';if(FSR.t>0)return FSR.say;const j=JOBST.active.find(j=>j.tut),T=cityByName(j?j.to:TUTTO);if(!T)return'';const d=fstD();if(d<700&&!fstS().r)return'「前に止まってる車がいる。運び屋みたい。どうするかは、あんたが決めて」';
+fstRadio=function(){if(fstHud())return'';if(FSR.t>0)return FSR.say;const j=JOBST.active.find(j=>j.tut),T=cityByName(j?j.to:TUTTO);if(!T)return'';const d=fstD();if(d<700&&!fstS().r)return'「前に止まってる車がいる。運び屋みたい。どうするかは、あんたが決めて」';
  const dx=T.x-VEH.x,dz=T.z-VEH.z,D=Math.hypot(dx,dz),dir=['北','北東','東','南東','南','南西','西','北西'][Math.round(((Math.atan2(dx,-dz)*180/Math.PI+360)%360)/45)%8],home=j&&j.tut===2;
- return D<T.r||cityAt(VEH.x,VEH.z)===T?`「${home?'見えたよ、おかえり':'着いたね'}。止まって『入る』を押して、${T.name}に入って」`:`「${T.name}は${dir}へ約${(D/1000).toFixed(1)}km。右下の小地図を見て、道に沿って進んで」`;}
+ return D<T.r||cityAt(VEH.x,VEH.z)===T?`「${home?'見えたよ、おかえり':'着いたね'}。止まって『入る』を押して、${T.name}に入って」`:`「${T.name}は${dir}へ約${(D/1000).toFixed(1)}km。右下の小地図を見て、道に沿って進んで」`;};
