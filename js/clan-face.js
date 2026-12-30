@@ -64,7 +64,7 @@ ENX.C.a_kani=(K,w,c)=>tfLite(()=>{const P=[],E=tgE(P),C=TFC(c.M),I=TGI,A=IAC,q=c
   {iaMach(E.face(1.0,-.02,1.5,.14),.03,.48,-w*.45,w*.45,957,I,{t:.17,h:.08});for(const s of ss)E.at(1.6,.2,s*w*.4).shackle(0,0,1.5*q,I.hi);}
   // ハサミは付けない（作者の指示 2026-12-29「土蜘蛛の小さいハサミのパーツをすべて消す」）
   tfWear(P,0,991,c.M,.55,.9);cfOut(K,P);});
-CABFS.a_skull='骨の手の骸骨';CABFS.a_kani='カニの甲羅の顔';CABFIC.a_skull=CABFIC.a_kani='▱';
+CABFS.a_skull='骨の手の骸骨';CABFS.a_kani='八脚の甲羅の顔';CABFIC.a_skull=CABFIC.a_kani='▱';
 
 /* ---- 死海漠族：塩の結晶にのまれたバギーの鼻。座標は車両の中（x 前・y 地面から・z 横） ---- */
 // 結晶1本：六角で、途中に成長の段。太い根元ほど濁り、先は白い

@@ -132,7 +132,7 @@ let ROOMTEX=null,ROOMD=null,ROOMW=0;// ROOMD・ROOMW＝いま入っている部�
 // ---- 袖だけの装甲（作者の希望 2026-12-16）：ハサミの袖（手首からハサミまでの筒）に合わせて形を作る。x＝袖の長さ方向、r＝筒の半径 ----
 const SLVC={b:'#5a5c3c',d:'#3e402c',l:'#6c6e4a',bolt:'#8a8c86',y:'#d8a020',k:'#262624',chr:'#b8bab4',cl:'#8a7a58',st:'#4a3a28',br:'#a08040'};
 const SLV={
-  sv_ring:{n:'節の輪の殻',sm:'カニの脚の節',f(P,L,r,C){const n=Math.max(3,Math.round(L/(r*0.95))),g=L/n;
+  sv_ring:{n:'節の輪の殻',sm:'八脚の足の節',f(P,L,r,C){const n=Math.max(3,Math.round(L/(r*0.95))),g=L/n;
     for(let i=0;i<n;i++){const x=i*g;P.push(lgCyl('x',0,0,0,r*1.16,x+g*0.04,x+g*0.8,14,i%2?C.b:C.l));P.push(lgCyl('x',0,0,0,r*1.24,x+g*0.8,x+g*0.94,14,C.d));
       for(const a of[-0.35,0.35])P.push(boxPart(x+g*0.4-r*0.05,r*1.13*Math.cos(a)-r*0.05,r*1.13*Math.sin(a)-r*0.05,x+g*0.4+r*0.05,r*1.13*Math.cos(a)+r*0.07,r*1.13*Math.sin(a)+r*0.05,C.bolt));}}},
   sv_scale:{n:'重ねうろこ板',sm:'先へ重なる板',f(P,L,r,C){const n=Math.max(2,Math.round(L/(r*0.8))),g=L/n,m=8;P.push(lgCyl('x',0,0,0,r*1.06,0,L,m*2,C.d));
