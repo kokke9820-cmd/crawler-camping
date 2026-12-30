@@ -18,18 +18,22 @@ const ruRcWt=k=>REACI[k]?ENGINES[REACI[k]].wt:RUR.part,ruRcRoom=k=>REACI[k]?capL
 function ruRcList(){const Q=vgReac();if(RUR.R!==Q){RUR.R=Q;RUR.L=new Map();const G=ruRcGot();for(const q of Q)q[4]=G[ruRcKey(q)]?1:0;}const O=[];Q.forEach((q,i)=>{if(!i||q[4]||Math.hypot(q[0]-VEH.x,q[1]-VEH.z)>q[2]+RUR.far+150)return;if(!RUR.L.has(i))RUR.L.set(i,ruRcSpot(q,i));const s=RUR.L.get(i);if(s)O.push(s);});return O;}
 const ruRcOn=()=>DRIVE.on&&!TC.on&&!landTC()&&crtR(VEH.x,VEH.z)<11500&&!!MAP.draws&&!!VGA.s;
 const ruRcNear=()=>{if(!ruRcOn()||!ecOn())return null;const m=Math.max(L,W)/2+13;return ruRcList().find(s=>Math.hypot(s.x-VEH.x,s.z-VEH.z)<m)||null;};
-/* ---- 描く ---- 極めて小さい炉は、車両に載せる物と同じ形。部品は、割れた容器・巻いた線の輪・外れた胴と管。地面の傾きに合わせて置く */
-function ruRcParts(E){const c='#6a7a80',cd=ckD(c),K=EGC;
- E.cbox(-1.05,0,-.75,1.05,.07,.75,.012,K.G);for(const x of[-.8,0,.8])E.cbox(x-.07,.06,-.72,x+.07,.12,.72,.01,K.G2);
- // 割れた容器：半分だけ残った筒
- {const X=-.42,R=.5,n=15,a0=.5,a1=4.5;for(let i=0;i<n;i++){const a=a0+(a1-a0)*i/n,b=a0+(a1-a0)*(i+1.02)/n,h=.5+.2*Math.sin(i*2.1)+(i%3)*.05,m=(a+b)/2,F=E.sub(p=>[X+Math.cos(m)*p[0]-Math.sin(m)*p[2],p[1],Math.sin(m)*p[0]+Math.cos(m)*p[2]]),z=R*Math.tan((b-a)/2);F.box(R-.05,.1,-z,R,h,z,i%4===2?K.RU:c);F.box(R,.12,-z,R+.05,.19,z,K.G2);if(h>.62)F.box(R,.5,-z,R+.03,.55,z,cd);F.tube([R+.055,.155,0],[R+.07,.155,0],.018,K.S,6);}
-  E.lathe([X,0,0],'y',[[.1,.42],[.14,.4],[.15,.24],[.3,.2],[.32,.12],[.33,.02]],i=>i<2?K.G2:i<4?K.S2:K.HOT,20);}
- // 外れて傾いた、線を巻いた輪
- {const F=E.sub(p=>[.5+p[0]*.92-p[1]*.38,.3+p[0]*.38+p[1]*.92,.28+p[2]]);egRing(F,0,0,0,.34,.05,K.G2,22,'y');for(let k=0;k<14;k++){if(k===3||k===4||k===9)continue;const a=k*.4488,x=Math.cos(a),z=Math.sin(a);F.tube([x*.34-z*.045,0,z*.34+x*.045],[x*.34+z*.045,0,z*.34-x*.045],.072,K.CU,10);}}
- // 転がった発電の胴と、折れた管・線
- {const F=E.sub(p=>[.42+p[0]*.9+p[2]*.43,p[1]+.27,-.42-p[0]*.43+p[2]*.9]);F.lathe([0,0,0],'x',[[-.34,.05],[-.33,.13],[-.28,.16],[.2,.16],[.24,.13],[.25,.05]],i=>i===2?K.RU:K.G2,18);for(let k=0;k<12;k++){const G=egTilt(F,0,k*30,1);G.box(-.26,.156,-.005,.18,.172,.005,'#8a4a22');}}
- E.path([[-.05,.3,.45],[.1,.42,.6],[.36,.3,.66],[.5,.1,.62]],.045,K.RU,10,4);E.path([[-.7,.3,-.45],[-.86,.42,-.6],[-.94,.1,-.66]],.038,K.BL,10,4);for(let i=0;i<3;i++)E.path([[.0,.2,-.1+i*.05],[.15,.24+i*.03,-.05+i*.05],[.3,.135,i*.06],[.86,.135,-.1+i*.09]],.014,[K.OR,K.K,K.K][i],6,4);for(const[x,z,a]of[[.88,.5,.3],[-.95,.55,.9],[.9,-.62,2]])E.sub(p=>[x+p[0]*Math.cos(a)-p[2]*Math.sin(a),p[1]+.07,z+p[0]*Math.sin(a)+p[2]*Math.cos(a)]).cbox(-.12,0,-.07,.12,.05,.07,.01,K.S2);}
-function ruRcMesh(k){if(!RUR.M[k]){let P=[];if(REACI[k]){const D=ENGINES[REACI[k]];P=egBuild({t:REACI[k],i:0,j:0,r:0},D,0,0,0,D.h);}else ruRcParts(ckOn(p=>{P.push(p);return 0;},p=>p,1));RUR.M[k]=fillMesh(mkMesh(),P,{});}return RUR.M[k];}
+/* ---- 描く ---- 極めて小さい炉は、車両に載せる物と同じ形。部品は、同じ形（js/reac-std.js）の壊れた姿：割れた容器・2本だけ残った柱・切れた太い管・外へ倒れた殻。地面の傾きに合わせて置く */
+function ruRcParts(put){const D=ENGINES.reactorS,g=mk=>({l:D.w/2-.08,w:D.d/2-.05,H:D.h,mk}),C=RSC,
+  take=(T,f)=>{const Q=[];let k=0;rsMake(ckOn(p=>{Q.push([k,p]);return 0;},T,1),g(i=>k=i),D);for(const[k,p]of Q){const b=[9,9,9,-9,-9,-9];for(const f of p.faces)for(const v of f.v||[])for(let i=0;i<3;i++){b[i]=Math.min(b[i],v[i]);b[i+3]=Math.max(b[i+3],v[i]);}if(f(k,b,p))put(p);}};
+ RSC.k=.4;try{
+  // 台・柱2本・箱と管（輪になった管は1本だけ残す。灯りは消えている）
+  take(p=>p,(k,b)=>k===0?!(b[4]>.3&&(b[0]>0)!==(b[2]>0))&&!(b[1]>.085&&b[4]<.16):k===2&&!(b[4]>.46&&b[0]>-.1&&b[3]<.25)&&!(b[4]>.46&&b[0]>.28)&&!(b[4]<.62&&b[4]>.55&&b[0]<-.15));
+  // 外へ倒れた発電機の殻
+  const c=Math.cos(1.42),s=Math.sin(1.42),q=Math.cos(.35),r=Math.sin(.35);take(p=>{const y=p[1]-.05,z=p[2]-.28,Y=.03+y*c-z*s,Z=y*s+z*c,x=p[0]-.65;return[.62+x*q-Z*r,Y,.52+x*r+Z*q];},(k,b)=>k===3&&b[3]-b[0]<.7);
+ }finally{RSC.k=0;}
+ // 割れた容器：高さのそろわない板が、半分だけ立つ
+ const E=ckOn(p=>{put(p);return 0;},p=>p,1),X=-.47,Z=-.045,R=.252,at=(a,r,y)=>[X+Math.cos(a)*r,y,Z+Math.sin(a)*r];E.lathe([X,0,Z],'y',[[.05,.215],[.07,.22],[.085,.2],[.09,.1]],C.DD,18);E.lathe([X,0,Z],'y',[[.08,.12],[.13,.1],[.14,.05],[.19,.045],[.2,.01]],i=>i<2?C.ST2:C.CP,12);
+ for(let i=0;i<13;i++){const a=1.45+i*.31,b=a+.312,h=[.3,.36,.33,.44,.4,.27,.46,.41,.5,.36,.42,.25,.2][i],h2=h+[.05,-.04,.07,.03,-.06,.08,-.03,.05,-.05,.04,-.07,.03,-.05][i],P=[];for(const[y,q]of[[.08,.21],[.13,.236],[.2,R]])P.push([at(a,q,y),at(b,q,y),at(b,q-.016,y),at(a,q-.016,y)]);P.push([at(a,R,h),at(b,R,h2),at(b,R-.016,h2),at(a,R-.016,h)]);E.rings(P,i%5===3?'#6b4636':i%2?C.T:'#3d4c58');}
+ // 落ちたふたのかけら・切れた線・管
+ {const F=E.sub(p=>[-.52+p[0]*.93-p[1]*.36,.085+p[0]*.36+p[1]*.93,.53+p[2]]);F.lathe([0,0,0],'y',[[-.03,.2],[-.012,.2],[.012,.16],[.022,.09],[.03,.06],[.075,.055],[.08,.03]],C.T,18);}
+ E.path([[.08,.17,-.3],[.12,.3,-.42],[.3,.2,-.56],[.5,.03,-.6]],.028,C.IV,10,4);for(let i=0;i<3;i++)E.path([[.46,.1,-.1+i*.07],[.55,.17,-.02+i*.08],[.68,.075,.06+i*.07],[.78,.07,.1+i*.05]],.011,[C.D,'#7a3a34',C.CP][i],6,4);}
+function ruRcMesh(k){if(!RUR.M[k]){let P=[];if(REACI[k]){const D=ENGINES[REACI[k]];P=egBuild({t:REACI[k],i:0,j:0,r:0},D,0,0,0,D.h);}else ruRcParts(p=>P.push(p));RUR.M[k]=fillMesh(mkMesh(),P,{});}return RUR.M[k];}
 {const d0=vgKuda;vgKuda=function(sky,WM){d0(sky,WM);if(!ruRcOn())return;const e=eyeWorld();for(const s of ruRcList()){const d=Math.hypot(s.x-e[0],s.z-e[1]);if(d>RUR.far)continue;const T=M4.mul(WM,M4.tr(s.x,s.y,s.z));gl.useProgram(PM.p);if(HU.sh)drawMesh(HU.sh,M4.mul(T,M4.mul(M4.tr(0,.05,0),huSc(1.5,1,1.1))),{alpha:.3,noLines:1});const M=M4.mul(T,M4.mul(M4.ry(-s.h),M4.mul(M4.rz(Math.atan(s.sx)),M4.rx(-Math.atan(s.sz)))));drawMesh(ruRcMesh(s.t),M,{dirt:.55,noLines:d>60});if(NIGHT>.12&&REACI[s.t])/* 部品だけの炉は光らない */vgHalo([M[12]+M[4]*.4,M[13]+M[5]*.4,M[14]+M[6]*.4],2*(1+d/450),.5*NIGHT);}};}
 {const o=obstNear;obstNear=function(x,z,r){const out=o(x,z,r);if(RUR.L&&ruRcOn())for(const s of RUR.L.values())if(s&&!s.q[4]&&Math.abs(s.x-x)<r+1.3&&Math.abs(s.z-z)<r+1.3)out.push({x:s.x,z:s.z,r:1.3,m:'炉'});return out;};}
 /* ---- 積む ---- */

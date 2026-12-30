@@ -2683,7 +2683,7 @@ const ENGINES={
   motor:{name:'蓄電モーター',w:2,d:1,hp:260,lim:150,low:1.4,up:1.5,gen:-8,fuel:'none',burn:0,spin:0,idle:0,tank:0,wt:0.9,price:2200,h:0.55,kind:'motor',col:'#c87a3a',desc:'燃料が要らず、出足が鋭い。代わりに電力を8使い、足りない分だけ力が落ちる'},
   reactor:{name:'小型核融合炉',w:4,d:3,hp:4000,lim:200,low:1.6,up:1.5,gen:60,fuel:'none',burn:0,spin:0,idle:0,tank:0,wt:12,price:30000,h:1.0,kind:'reactor',col:'#6a7a80',desc:'一番強いエンジン。燃料が要らず、莫大な力と電気を生む。店では売っておらず、遺跡で見つけた炉だけを載せられる'},
   /* 力は小型核融合炉と同じで、大きさだけが小さい（作者が了承 2026-12-30） */
-  reactorS:{name:'超小型核融合炉',w:2,d:1,hp:4000,lim:200,low:1.6,up:1.5,gen:60,fuel:'none',burn:0,spin:0,idle:0,tank:0,wt:3,price:30000,h:0.75,kind:'reactorS',col:'#6a7a80',desc:'一番強いエンジン。極めて小さいのに、燃料が要らず、莫大な力と電気を生む。店では売っておらず、遺跡で見つけた炉だけを載せられる'}};
+  reactorS:{name:'超小型核融合炉',w:2,d:1,hp:4000,lim:200,low:1.6,up:1.5,gen:60,fuel:'none',burn:0,spin:0,idle:0,tank:0,wt:3,price:30000,h:0.75,kind:'reactorS',col:'#566b79',desc:'一番強いエンジン。極めて小さいのに、燃料が要らず、莫大な力と電気を生む。店では売っておらず、遺跡で見つけた炉だけを載せられる'}};
 // 積んで運べる炉（遺跡で見つける。js/ruin-reac.js）：荷の名札→エンジンの名札。1基ずつ数え、重さはエンジンと同じ
 const REACI={reac:'reactor',reacS:'reactorS'};
 RES.fuel={name:'燃料',tier:1,unit:'kL',fuelres:1,col:'#d0a040'};PRICE.fuel=45;
