@@ -35,10 +35,12 @@ function mkGreet(O,dt,d,br,run){const t=O.t;if(!O.gb){if(d<=120||t>16){O.gb=1;O.
  O.st='leave';O.t=0;toast(`${O.name}は、静かに地面の中へもどっていきます。もう、襲ってくることはありません`);return[run*.6,0,6,0,0];}
 /* ---- 脱皮殻 ---- */
 const SHD={P:null,V:{},e:null,t:0},shSt=()=>(ECO=ECO||{v:1}).sh||(ECO.sh={});
-// 落ちる場所：ベニオニは山のすそ野（襲われるのは最上部だけなので、ここでは安全。上から落ちてきた物）、ヨイオニは襲われる範囲のすぐ外。道・街・遺跡・基地から離れた、平らな所
-function shSpot(k){for(let i=0;i<90;i++){const a=Math.random()*6.283,c=Math.cos(a),s=Math.sin(a),r=k==='yoi'?5580+Math.random()*230:ridgeFoot(CRT.cx+c*22000,CRT.cz+s*22000)+80+Math.random()*90/* どの車両でも行ける、ふもとのすそ野 */,x=CRT.cx+c*r,z=CRT.cz+s*r,h=a+Math.PI/2+cbRnd(-.35,.35);
-  if(Math.hypot(x-VEH.x,z-VEH.z)<700||k==='yoi'&&mkZone(k,x,z)===2||talPass(x,z)||roadDist(x,z)<160||trailDist(x,z)<120||MAP.cities.some(q=>Math.hypot(q.x-x,q.z-z)<q.r+700)||MAP.ruins.some(q=>Math.hypot(q.x-x,q.z-z)<(q.r||200)+400)||BA.L.some(b=>Math.hypot(b.x-x,b.z-z)<400)||obstNear(x,z,60).length)continue;
-  const g=groundH(x,z);let ok=true;for(const[u,v]of[[0,0],[45,0],[-45,0],[0,34],[0,-34],[60,20],[-60,-20]]){const X=x+Math.cos(h)*u-Math.sin(h)*v,Z=z+Math.sin(h)*u+Math.cos(h)*v;if(!huOk(X,Z)||Math.abs(groundH(X,Z)-g)>(k==='beni'?18:13)){ok=false;break;}}if(ok)return{x:Math.round(x),z:Math.round(z),h:Math.round(h*100)/100,d:dayNow()};}return null;}
+// 落ちる場所：ベニオニは山の最上部（襲われる範囲の中。危険をおかして登った人が取れる）、ヨイオニは襲われる範囲のすぐ外。道・街・遺跡・基地から離れた、平らな所
+// そばに車両を停められるか：まわり45mの8方向のうち、坂がゆるく岩のない所が2つ以上
+const shPark=(x,z)=>{let n=0;for(let q=0;q<8;q++){const X=x+Math.cos(q*.785)*45,Z=z+Math.sin(q*.785)*45;if(Math.hypot(groundH(X+6,Z)-groundH(X-6,Z),groundH(X,Z+6)-groundH(X,Z-6))/12<.25&&!hitRock(X,Z,0))n++;}return n>1;};
+function shSpot(k){for(let i=0;i<(k==='beni'?400:90);i++){const a=Math.random()*6.283,c=Math.cos(a),s=Math.sin(a),r=k==='yoi'?5580+Math.random()*230:mtTop(CRT.cx+c*22000,CRT.cz+s*22000)[0]-Math.random()*500,x=CRT.cx+c*r,z=CRT.cz+s*r,h=a+Math.PI/2+cbRnd(-.35,.35);
+  if(Math.hypot(x-VEH.x,z-VEH.z)<700||(k==='yoi')===(mkZone(k,x,z)===2)||talPass(x,z)||roadDist(x,z)<160||trailDist(x,z)<120||MAP.cities.some(q=>Math.hypot(q.x-x,q.z-z)<q.r+700)||MAP.ruins.some(q=>Math.hypot(q.x-x,q.z-z)<(q.r||200)+400)||BA.L.some(b=>Math.hypot(b.x-x,b.z-z)<400)||obstNear(x,z,60).length)continue;
+  const g=groundH(x,z);let ok=true;for(const[u,v]of[[0,0],[45,0],[-45,0],[0,34],[0,-34],[60,20],[-60,-20]]){const X=x+Math.cos(h)*u-Math.sin(h)*v,Z=z+Math.sin(h)*u+Math.cos(h)*v;if(!huOk(X,Z)||Math.abs(groundH(X,Z)-g)>(k==='beni'?18:13)){ok=false;break;}}if(ok&&(k!=='beni'||shPark(x,z)))return{x:Math.round(x),z:Math.round(z),h:Math.round(h*100)/100,d:dayNow()};}return null;}
 function shDay(){const S=shSt(),t=dayNow();let c=0;for(const k in MKD){const q=S[k]||(S[k]={n:0});if(q.n!=null){if(q.n-t>12)q.n=t+MKC.gap[0];/* 開き直して日付が戻ったとき */if(t>=q.n){const p=shSpot(k);if(p){S[k]=p;c=1;}}}else{if(t<q.d)q.d=t;if(t-q.d>MKC.stay&&Math.hypot(q.x-VEH.x,q.z-VEH.z)>MKC.far){S[k]={n:t+cbRnd(...MKC.gap)};c=1;delete SHD.V[k];}}}if(c)ecSave();}
 // 背骨の節点。地形に沿わせ、半分ほど砂に沈める。少し曲げる
 function shedG(k){const q=shSt()[k];if(!q||q.n!=null)return null;const V=SHD.V[k];if(V&&V.x===q.x&&V.z===q.z)return V;const D=MKD[k],p=D.p,N=MKC.seg,G=[];let x=q.x,z=q.z,h=q.h;for(let i=0;i<N/2;i++){x-=Math.cos(h)*p;z-=Math.sin(h)*p;}
