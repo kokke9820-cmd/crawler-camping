@@ -1,7 +1,8 @@
 'use strict';
 /* ==== 中心と、その次の層にすむ生き物3種類 ==== 作者の指示 2026-12-30「特殊な生息動物をデザインします」「３つ入れます」（三面図のA・B・C。名前は仮）、
    「クダバナは遺跡の壁面に取り付く生態として、ランダムに中心と次の層の遺跡や廃墟の壁に付くようにする。同様にロバミ、ホネアシも中心とその次の層でうろつきます。ホネアシは大きな群れになります」
-   ・ロバミ hami：炉からもれる光の結晶をなめ取って食べる。おとなしい群れ。船の外板にも張りつく。食べるほど明るく、おびえると群れの光が一斉に消える
+   ・3種類とも、ふだんは光らない。炉のある遺跡のまわりでだけ光る（vgGlow）
+   ・ロバミ hami：炉からもれる光の結晶をなめ取って食べる。おとなしい群れ。船の外板にも張りつく。炉のそばでは食べるほど明るく、おびえると群れの光が一斉に消える
    ・ホネアシ ashi：大きな群れで歩き回る、いちばん大きな生き物。休むときは脚をたたみ、光を消す。卵に近づく物を前の脚で突く。ロバミを捕って食べる
    ・クダバナ kuda：遺跡と廃墟の壁に生え、羽の冠を開く。車両が近づくと一瞬で引っこみ、ふたを閉じる。夜は遠くからも見える。撃つ相手にはしない（場所は js/vega-wall.js の表）
    形は img/wild/vg_名札.bin（近く用・中ほど用・遠く用。道具は voxel-tools\\wild_life\\vega の sg.js・pk.js）。色は点に付け、絵は使わない。1頭を1回で描く。クダバナは全部を2回で描く。
@@ -12,8 +13,8 @@ const VGK={
 for(const k in VGK){const K=Object.assign(VGK[k],{vg:1,wl:1,gi:1,low:1,sc:1,A:1,num:[1,1],cap:1,rate:0,rare:0,cyc:4,w:0,far:950,lost:1500});K.hl=K.B[0];K.hw=K.B[1];K.H=K.B[2];
  // 荒野の群れや試験の一覧には出さない（数え上げに入らない形で足す）
  for(const T of[WLDK,HUK,WLDH,WLDP])Object.defineProperty(T,k,{value:T===WLDH?()=>0:T===WLDP?WLDP.oobasami:K,enumerable:false});}
-// 決まった値：reac ヴェガの炉の前のロバミの数・hull そのうち外板にいる数・herd 群れの数と1つの群れの頭数・back 減った1頭が戻る日数・hunt ホネアシの群れがロバミをねらうまでの秒・kd クダバナが引っこむ距離と、また開く距離・zone すむ範囲（中心からm。中心の5000mと、次の層）・junk かけらに生える割合（中心・次の層）
-const VGV={reac:14,hull:5,herd:{hami:[26,6,10],ashi:[16,10,15]},back:{hami:1,ashi:5},hunt:[150,320],kd:[15,24],zone:[5000,9000],junk:[.55,.22],gap:{hami:11,ashi:23},ver:2};
+// 決まった値：reac ヴェガの炉の前のロバミの数・hull そのうち外板にいる数・herd 群れの数と1つの群れの頭数・back 減った1頭が戻る日数・hunt ホネアシの群れがロバミをねらうまでの秒・kd クダバナが引っこむ距離と、また開く距離・zone すむ範囲（中心からm。中心の5000mと、次の層）・reacs 炉のある遺跡の数（大きな遺跡・大きな廃墟・小さな残骸。ヴェガは別に必ず）・lit 遺跡のふちから光の届く幅（同じ順、m）・junk かけらに生える割合（中心・次の層）
+const VGV={reac:14,hull:5,herd:{hami:[26,6,10],ashi:[16,10,15]},back:{hami:1,ashi:5},hunt:[150,320],kd:[15,24],zone:[5000,9000],junk:[.55,.22],reacs:[1,2,7],lit:[600,450,320],gap:{hami:11,ashi:23},ver:2};
 const VGL={H:null,G:{},fr:null,k:[],hal:[],bo:new Float32Array(28*12),t:0,said:0};
 /* ---- 描き方 ---- */
 const VS_VG=`#version 300 es
@@ -24,7 +25,7 @@ void main(){vec3 p=aPos*uR,n=aNor.xyz;int b=int(aB.x+.5);float ex=aB.y/255.;vLoc
  if(uK==0){int j=b*3;vec4 q=vec4(p,1.);p=vec3(dot(uBo[j],q),dot(uBo[j+1],q),dot(uBo[j+2],q));n=vec3(dot(uBo[j].xyz,n),dot(uBo[j+1].xyz,n),dot(uBo[j+2].xyz,n));}
  else if(uK==1){float a=uA.x*1.15+p.x*1.9,s=sign(p.z);p+=ex*vec3(sin(a)*.16,cos(a*.8+p.z)*.07,sin(a*.7+s)*.13);p.y-=ex*ex*.62*uA.z*step(.3,p.y);p.z*=1.-.2*ex*uA.z;p.x-=ex*.3*uA.z;
   float w=p.x*1.7-uA.y;p.y+=max(0.,sin(w))*.07*smoothstep(1.4,.2,p.y);p.x+=cos(w)*.05;p.z+=uW.x*p.x*p.x*.035;}
- else{float o=aJ.x,l=aJ.y;vL=o*uA.w;
+ else{float o=aJ.x,q0=floor(aJ.y*.5),l=aJ.y-q0*2.;vL=o*q0/64.;/* aJ.y＝ふたの閉じ具合＋2×光の強さ（0〜64） */
   if(b==1){vec2 c=vec2(.19,.21),r=p.xz-c;float m=length(r),k=mix(.15,1.,smoothstep(0.,1.,o)),h=p.y-4.9;p.xz=c+r*k;p.y+=m*(1.-k)*.55-(1.-o)*(2.1+max(0.,h)*.75);float a=uA.x*.9+aI.w*3.+atan(r.y,r.x)*2.;p.y+=sin(a)*.05*m*o;p.xz+=vec2(sin(uA.x*.6+aI.w),cos(uA.x*.5+aI.w))*.05*max(0.,h)*o;}
   else if(b==2){vec3 a=uLn.xyz,c=normalize(mix(a,vec3(0.,1.,0.),l)),v=cross(a,c),d=p-uLd.xyz;float e=dot(a,c),k=1./(1.+e);d=d*e+cross(v,d)+v*dot(v,d)*k;n=n*e+cross(v,n)+v*dot(v,n)*k;d.xz*=1.+.42*l;p=mix(uLd.xyz,vec3(.15,4.84,.17),l)+vec3(0.,.5*sin(3.14159*l),0.)+d;}
   else if(b==3)p=mix(p,vec3(.15,4.4,.17),smoothstep(0.,.8,l));
@@ -63,8 +64,14 @@ function vgUse(sky){const P=PVG,u=P.u;setCommon1(P,sky);gl.uniform3fv(u.uLight,s
 const vgHalo=(p,r,a)=>{VGL.hal.push(p[0],p[1],p[2],r,a);};
 function vgDraw(L,n){gl.bindVertexArray(L.va);if(n!=null)gl.drawElementsInstanced(gl.TRIANGLES,L.n,gl.UNSIGNED_SHORT,0,n);else gl.drawElements(gl.TRIANGLES,L.n,gl.UNSIGNED_SHORT,0);const t=L.n/3*(n==null?1:n);WILD.tri=(WILD.tri||0)+t;VGL.tri=(VGL.tri||0)+t;}
 /* ---- クダバナ：風景と一緒に描く（観光モードでも見える） ---- 近くの遺跡・廃墟・残骸・かけらの壁の表から、今いるまわりの分だけ集める。土台の形がまだできていない間は出さない */
+/* ---- 炉のある遺跡 ---- 作者の指示 2026-12-30「この3種は通常時は発光せず、炉のある遺跡周辺で発光するようにする。ランダムな遺跡の炉の存在に気付けるように」
+   ヴェガには必ずあり、ほかは旅ごとにランダムに決まる（ECO.vg.s を元に、旅の間は変わらない）。[x,z,遺跡の広さ,光の届く幅] */
+function vgReac(){const s=ECO||DRIVE.on?vgEco().s:4421;if(VGL.R&&VGL.rs===s)return VGL.R;VGL.rs=s;VGL.P=(VGL.P||[]).filter(g=>g.L);VGL.pd=null;const R=rng(s),N=VGV.reacs,O=[[VGA.s.x,VGA.s.z,VGA.s.r,VGV.lit[0]]],pick=(L,n,f)=>{L=L.slice();for(let i=0;i<n&&L.length;i++)O.push(f(L.splice(Math.floor(R()*L.length),1)[0]));};
+ pick([ARC.s,TRS.s,MAP.ruins.find(q=>q.name.includes('セレス'))].filter(Boolean),N[0],q=>[q.x,q.z,q.r,VGV.lit[0]]);pick(MAP.marks.filter(o=>o.t&&VGWALL['m:'+o.k]&&crtR(o.x,o.z)<9300),N[1],o=>[o.x,o.z,o.ext,VGV.lit[1]]);pick(MAP.sites.filter(q=>q.kind==='wreck'&&VGWALL['w:'+q.id]),N[2],q=>[q.x,q.z,q.r,VGV.lit[2]]);return VGL.R=O;}
+// その場所の光の強さ：遺跡のそばで1、離れるほど弱くなり、届く幅の外で0
+const vgGlow=(x,z)=>{let m=0;for(const[a,b,r,w]of vgReac()){const d=Math.hypot(x-a,z-b)-r;if(d<w)m=Math.max(m,d<w*.3?1:1-(d-w*.3)/(w*.7));}return m*m*(3-2*m);};
 const VGQ=k=>VGWALL[k]||[];
-function vgWalls(){const O=VGL.st||(VGL.st=new Map()),N=[],px=VEH.x,pz=VEH.z,add=(id,A,f,R)=>{for(let i=0;i<A.length;i+=6){const q=f?f(A,i):[A[i],A[i+1],A[i+2],A[i+3],A[i+5]];if(Math.hypot(q[0]-px,q[2]-pz)>R)continue;const k=id+i;let e=O.get(k);if(!e)O.set(k,e={k,x:q[0],y:q[1],z:q[2],a:q[3],t:A[i+4],s:q[4],o:1,l:0,w:0});e.on=VGL.gen;N.push(e);}},turn=(x,y,z,th,m)=>{const c=Math.cos(th),s=Math.sin(th);return(A,i)=>[x+(A[i]*c-A[i+2]*s)*m,y+A[i+1]*m,z+(A[i]*s+A[i+2]*c)*m,A[i+3]+th,A[i+5]*m];};VGL.gen=(VGL.gen||0)+1;
+function vgWalls(){const O=VGL.st||(VGL.st=new Map()),N=[],px=VEH.x,pz=VEH.z,add=(id,A,f,R)=>{for(let i=0;i<A.length;i+=6){const q=f?f(A,i):[A[i],A[i+1],A[i+2],A[i+3],A[i+5]];if(Math.hypot(q[0]-px,q[2]-pz)>R)continue;const k=id+i;let e=O.get(k);if(!e)O.set(k,e={k,x:q[0],y:q[1],z:q[2],a:q[3],t:A[i+4],s:q[4],o:1,l:0,w:0});e.on=VGL.gen;e.g=vgGlow(e.x,e.z);N.push(e);}},turn=(x,y,z,th,m)=>{const c=Math.cos(th),s=Math.sin(th);return(A,i)=>[x+(A[i]*c-A[i+2]*s)*m,y+A[i+1]*m,z+(A[i]*s+A[i+2]*c)*m,A[i+3]+th,A[i+5]*m];};VGL.gen=(VGL.gen||0)+1;
  for(const[k,n]of VGL.big||(VGL.big=[['arc','アルコ'],['vga','ヴェガ'],['trs','輸送船'],['cer','ケル']].map(q=>[q[0],MAP.draws.findIndex(c=>c.name&&c.name.includes(q[1]))])))if(n>=0&&GM.city&&GM.city[n])add(k,VGQ(k),null,1500);
  for(const o of marksAll())if(o.t&&VGWALL['m:'+o.k]&&crtR(o.x,o.z)<9300){const m=RKM.get(o.k);if(m&&m.st===3&&Math.hypot(o.x-px,o.z-pz)<1500+o.ext)add('m'+(o.x|0)+':',VGQ('m:'+o.k),turn(o.x,o.gy,o.z,o.th,o.sc),1500);}
  for(const s of sitesNear(px,pz,460))if(s.kind==='wreck'&&VGWALL['w:'+s.id]&&GM.site&&GM.site.has(s.id))add('w'+s.id+':',VGQ('w:'+s.id),null,480);
@@ -76,7 +83,7 @@ function vgKuda(sky,WM){if(landTC()||!MAP.draws)return;const cr=crtR(VEH.x,VEH.z
  for(const k of K){if(!tr){const d=Math.hypot(k.x-VEH.x,k.z-VEH.z);if(d<R+VGV.kd[0]||CB.fire&&d<R+45)k.w=5+k.s*4;else if(d>R+VGV.kd[1]&&k.w>0)k.w-=dt;}
   if(k.w>0){k.o=Math.max(0,k.o-dt*5.5);if(k.o<.25)k.l=Math.min(1,k.l+dt*4);}else{k.l=Math.max(0,k.l-dt*.8);if(k.l<.2)k.o=Math.min(1,k.o+dt*.4);}
   const p=[WM[0]*k.x+WM[4]*k.y+WM[8]*k.z+WM[12],WM[1]*k.x+WM[5]*k.y+WM[9]*k.z+WM[13],WM[2]*k.x+WM[6]*k.y+WM[10]*k.z+WM[14]],e=Math.hypot(p[0]-eye[0],p[1]-eye[1],p[2]-eye[2]);if(e>1500||VPm[3]*p[0]+VPm[7]*p[1]+VPm[11]*p[2]+VPm[15]<-8)continue;
-  const a=k.a+wr;q[e<(LITEH.ms>34?34:80)*Math.max(.7,k.s)?0:1].push(p[0],p[1],p[2],a,k.o,k.l,k.s,k.t);if(NIGHT>.12&&k.o>.05){const h=3.4*k.s;vgHalo([p[0]+Math.cos(a)*h,p[1]+2*k.s,p[2]+Math.sin(a)*h],5.4*k.s*(1+e/380),.42*NIGHT*k.o*Math.exp(-e/1100));}}
+  const a=k.a+wr;q[e<(LITEH.ms>34?34:80)*Math.max(.7,k.s)?0:1].push(p[0],p[1],p[2],a,k.o,k.l+2*Math.round(64*k.g),k.s,k.t);if(NIGHT>.12&&k.o*k.g>.05){const h=3.4*k.s;vgHalo([p[0]+Math.cos(a)*h,p[1]+2*k.s,p[2]+Math.sin(a)*h],5.4*k.s*(1+e/380),.42*NIGHT*k.o*k.g*Math.exp(-e/1100));}}
  VGL.near=q[0].length/8;if(!q[0].length&&!q[1].length)return;const u=vgUse(sky);gl.uniform1i(u.uK,2);gl.uniform1f(u.uR,G.R);gl.uniformMatrix4fv(u.uModel,false,MODEL_ID);gl.uniform4f(u.uA,ANIMT,0,0,1);const c=G.J.lid,n=norm(G.J.lt);gl.uniform4f(u.uLd,c[0],c[1],c[2],0);gl.uniform4f(u.uLn,n[0],n[1],n[2],0);gl.disable(gl.BLEND);
  q.forEach((A,i)=>{if(!A.length)return;const L=G.lv[i];gl.bindBuffer(gl.ARRAY_BUFFER,L.b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(A),gl.DYNAMIC_DRAW);vgDraw(L,A.length/8);});gl.enable(gl.BLEND);gl.bindVertexArray(null);gl.useProgram(PM.p);}
 {const h=hsDraw;hsDraw=function(sky,WM){const r=h.apply(this,arguments);VGL.tri=0;vgKuda(sky,WM);if(typeof TOURMODE!=='undefined'&&TOURMODE)vgHalos();return r;};}
@@ -125,22 +132,22 @@ const vgAok=(x,z)=>{const[u,v]=vgaL(x,z),d=Math.hypot(u,v);if(d>900)return vgFre
 // 体の下にある残骸の、いちばん高い所（地面から）
 const vgRoof=(x,z,r)=>{let m=0;for(let i=0;i<9;i++){const a=i*.785,q=i?r:0;m=Math.max(m,vgTop(x+Math.cos(a)*q,z+Math.sin(a)*q)[1]);}return m;};
 /* ---- 出す ---- */
-const vgEco=()=>{const E=ECO=ECO||{v:1};if(!E.vg||!E.vg.d)E.vg={d:{}};return E.vg;};
-const vgIni=O=>Object.assign(O,{lm:.55,fu:Math.random(),sc:0,sw:0,md:'eat',t:Math.random()*8,mn:[['iron',O.K.iron]]});
+const vgEco=()=>{const E=ECO=ECO||{v:1};if(!E.vg||!E.vg.d)E.vg={d:{}};if(!E.vg.s){E.vg.s=1+Math.floor(Math.random()*1e6);if(DRIVE.on)ecSave();}return E.vg;};
+const vgIni=O=>Object.assign(O,{lm:0,fu:Math.random(),sc:0,sw:0,md:'eat',t:Math.random()*8,mn:[['iron',O.K.iron]]});
 // ヴェガの炉の前と、外板の上のロバミ
 function vgHami(hull){for(let t=0;t<200;t++){if(hull){const s=.13+Math.random()*.32,a=vgaE(s,1)+.15+Math.random()*.55;if(!vgHok(s,a))continue;const O=huMake('hami',0,0);O.hs=[s,a];O.hd=Math.random()*6.28;vgStick(O);return vgIni(O);}
   const u=-65+Math.random()*110,v=-290+Math.random()*215,w=vgaW(u,0,v);if(!vgGok(w[0],w[2])||VGL.H.some(o=>!o.hs&&Math.hypot(o.x-w[0],o.z-w[2])<9))continue;return vgIni(huMake('hami',w[0],w[2]));}return null;}
-/* 群れの場所：日ごとに決まったルールで、すむ範囲の中に置く（開き直しても同じ日なら同じ所から）。4つはアルコ・ヴェガ・輸送船・ヴェガと、遺跡のそば */
-function vgPlan(){const d=Math.floor(dayNow());if(VGL.P&&VGL.pd===d)return VGL.P;const P=(VGL.P||[]).filter(g=>g.L),R=rng(4421+d*37),A=[ARC.s,VGA.s,TRS.s];VGL.pd=d;
+/* 群れの場所：日ごとに決まったルールで、すむ範囲の中に置く（開き直しても同じ日なら同じ所から）。ロバミは炉のある遺跡ごとに1つ、ホネアシは3つをアルコ・ヴェガ・輸送船、3つを炉のある遺跡のそばに置き、光で炉に気付けるようにする */
+function vgPlan(){const d=Math.floor(dayNow()),Q=vgReac();if(VGL.P&&VGL.pd===d)return VGL.P;const P=(VGL.P||[]).filter(g=>g.L),R=rng(4421+d*37),A=[ARC.s,VGA.s,TRS.s];VGL.pd=d;
  if(!P.some(g=>g.id==='V'))P.push({id:'V',k:'hami',x:VGA.s.x,z:VGA.s.z,n:VGV.reac,v:1});
- for(const k in VGV.herd){const[n,a,b]=VGV.herd[k];for(let i=0;i<n;i++){const id=k[0]+i,m=a+Math.floor(R()*(b-a+1));let x,z,ok=false;for(let t=0;t<80&&!ok;t++){const c=R()*6.2832,s=k==='ashi'&&i<3?A[i]:null,r=s?620+R()*420:700+Math.sqrt(R())*(VGV.zone[1]-1000);x=(s?s.x:CRT.cx)+Math.cos(c)*r;z=(s?s.z:CRT.cz)+Math.sin(c)*r;ok=vgGrd(x,z)&&P.every(g=>g.k!==k||Math.hypot(g.x-x,g.z-z)>900);}if(ok&&!P.some(g=>g.id===id))P.push({id,k,x,z,n:m,h:R()*6.28});}}
+ for(const k in VGV.herd){const[n,a,b]=VGV.herd[k];for(let i=0;i<n;i++){const id=k[0]+i,m=a+Math.floor(R()*(b-a+1));let x,z,ok=false;for(let t=0;t<80&&!ok;t++){const c=R()*6.2832,s=t>55?null:k==='ashi'?(i<3?A[i]:i<6?{x:Q[i-1][0],z:Q[i-1][1],q:Q[i-1]}:null):Q[i+1]&&{x:Q[i+1][0],z:Q[i+1][1],q:Q[i+1]},r=s?(s.q?s.q[2]+(k==='ashi'?70:35)+R()*s.q[3]*(.12+t*.01):620+R()*420):700+Math.sqrt(R())*(VGV.zone[1]-1000);x=(s?s.x:CRT.cx)+Math.cos(c)*r;z=(s?s.z:CRT.cz)+Math.sin(c)*r;ok=vgGrd(x,z)&&P.every(g=>g.k!==k||Math.hypot(g.x-x,g.z-z)>900);}if(ok&&!P.some(g=>g.id===id))P.push({id,k,x,z,n:m,h:R()*6.28});}}
  return VGL.P=P;}
 // 群れの真ん中を置ける所：道からも離す
 const vgGrd=(x,z)=>crtR(x,z)<VGV.zone[1]-250&&huOk(x,z)&&huOk(x+30,z)&&huOk(x-30,z)&&huOk(x,z+30)&&huOk(x,z-30)&&Math.min(roadDist(x,z),trailDist(x,z))>90&&!obstNear(x,z,22).length&&vgAok(x,z);
 function vgBorn(g){const E=vgEco(),t=dayNow(),D=E.d[g.id],lost=D&&t>=D[1]-.01?Math.max(0,D[0]-Math.floor((t-D[1])/VGV.back[g.k])):0,n=g.n-lost;g.L=[];g.h=g.h||0;g.md='rest';g.t=25+Math.random()*50;g.ht=VGV.hunt[0]*(.3+Math.random());g.tx=g.x;g.tz=g.z;g.v=0;
  if(g.v===undefined||g.id==='V'){for(let i=0;i<n;i++){const O=vgHami(i<VGV.hull);if(O){O.g=g;g.L.push(O);VGL.H.push(O);}}return;}
  const s=VGV.gap[g.k];for(let i=0;i<n;i++){let O=null;for(let q=0;q<40&&!O;q++){const c=i*2.4+Math.random()*.7,r=s*Math.sqrt(i+.3)*.95+q*1.5,a=Math.cos(c)*r,b=Math.sin(c)*r,x=g.x+a,z=g.z+b;if(!(g.k==='ashi'?vgAok(x,z)&&vgRoof(x,z,2.6)<.6:vgGok(x,z))||g.L.some(o=>Math.hypot(o.x-x,o.z-z)<s*.75))continue;O=huMake(g.k,x,z);O.of=[Math.hypot(a,b),Math.atan2(b,a)-g.h];}if(!O)continue;
-  if(g.k==='hami')vgIni(O);else Object.assign(O,{bh:3.9,lm:.1,md:'rest',t:g.t+Math.random()*9,pr:0,cd:0,mad:0});O.g=g;O.h=g.h+cbRnd(-.6,.6);O.th=O.h;g.L.push(O);VGL.H.push(O);}}
+  if(g.k==='hami')vgIni(O);else Object.assign(O,{bh:3.9,lm:0,md:'rest',t:g.t+Math.random()*9,pr:0,cd:0,mad:0});O.g=g;O.h=g.h+cbRnd(-.6,.6);O.th=O.h;g.L.push(O);VGL.H.push(O);}}
 // 群れの真ん中の動き：休む・歩くをくり返し、少し先の行き先へ向かう
 function vgHerd(g,dt){if(g.id==='V')return;g.t-=dt;g.ht-=dt;const as=g.k==='ashi';if(g.t<=0){if(g.md==='rest'){g.md='walk';g.t=as?60+Math.random()*60:35+Math.random()*40;for(const o of g.L)if(o.md==='rest')o.t=Math.min(o.t,Math.random()*5);for(let i=0;i<12;i++){const a=g.h+cbRnd(-1,1)*(1+i*.2),r=as?160:55,x=g.x+Math.cos(a)*r,z=g.z+Math.sin(a)*r;if(vgGrd(x,z)){g.tx=x;g.tz=z;break;}}}else{g.md='rest';g.t=as?45+Math.random()*50:25+Math.random()*40;}}
  if(g.md!=='walk')return;const d=Math.hypot(g.tx-g.x,g.tz-g.z);if(d<3){g.t=Math.min(g.t,as?4:1);return;}g.h=cbWrap(g.h+clamp(cbWrap(Math.atan2(g.tz-g.z,g.tx-g.x)-g.h),-.09*dt,.09*dt));const v=(as?1.5:.26)*dt;g.x+=Math.cos(g.h)*v;g.z+=Math.sin(g.h)*v;}
@@ -150,7 +157,7 @@ function vgLive(dt){if(!VGA.s||VGA.W==null||!DRIVE.on||TC.on||typeof TOURMODE!==
   if(d>1450){const S=new Set(g.L);g.L=null;VGL.H=VGL.H.filter(o=>!S.has(o));HU.L=HU.L.filter(o=>!S.has(o));continue;}vgHerd(g,dt);
   // 食べられた分は、しばらくして戻る
   if(g.id==='V'&&VGL.bk>0&&(VGL.bk-=dt)<=0){const O=d>150&&vgHami(false);if(O){O.g=g;g.L.push(O);VGL.H.push(O);}else VGL.bk=20;}
-  if(g.k==='ashi'&&d<330&&!(g.said>ANIMT)){const n=g.L.filter(o=>!o.dead&&!o.gone).length;if(n){g.said=ANIMT+240;toast(`${n>1?`${VGK.ashi.n}の群れ（${n}頭）`:VGK.ashi.n}がいます。青く光る卵に近づくと、脚で突いてきます`);}}}
+  if(g.k==='ashi'&&d<330&&!(g.said>ANIMT)){const n=g.L.filter(o=>!o.dead&&!o.gone).length;if(n){g.said=ANIMT+240;toast(`${n>1?`${VGK.ashi.n}の群れ（${n}頭）`:VGK.ashi.n}がいます。腹の下の卵に近づくと、脚で突いてきます`);}}}
  VGL.H=VGL.H.filter(O=>!O.gone&&!(O.dead&&O.left<=0));for(const O of VGL.H)if(HU.L.indexOf(O)<0&&Math.hypot(O.x-VEH.x,O.z-VEH.z)<O.K.lost-30)HU.L.push(O);}
 /* ---- 1コマの動き ---- */
 function vgDead(O){O.dead=true;O.at=0;O.sk=null;O.left=HUR.keep;O.q=1-.5*clamp(O.boom/Math.max(1,O.all),0,1);cbLog(`${O.name}を倒しました`);toast(`${O.name}を倒しました。そばで止まると、残骸から回収できます`);{const E=vgEco().d,g=O.g,t=dayNow(),D=E[g.id]||[0,t],b=Math.max(0,Math.floor((t-D[1])/VGV.back[g.k]));E[g.id]=[Math.min(g.n,Math.max(0,D[0]-b)+1),Math.round((D[0]>b?D[1]+b*VGV.back[g.k]:t)*100)/100];for(const k in E)if(t-E[k][1]>90||t<E[k][1]-1)delete E[k];}ecSave();huPick();
@@ -163,7 +170,7 @@ function vgStep(O,dt){let s=0;for(const z in O.dmg.z)s+=O.dmg.z[z]||0;const hurt
  if(!O.dead&&!O.gone&&cbWreck(O,O.dmg))vgDead(O);}
 function vgHamiS(O,dt,d,hurt){const K=O.K,mv=Math.abs(VEH.v||0)>1.2;
  if(O.dead){O.sc=Math.min(1,O.sc+dt);if(O.dr){const g=groundH(O.x,O.z);O.vy-=9.8*dt;O.y+=O.vy*dt;if(O.y<=g){O.y=g;O.dr=0;wldPuff(O,12,3);}}else vgLay(O,dt);return;}
- if(hurt||mv&&d<K.see+L/2||CB.fire&&d<70)vgScare(O,hurt?14:8);if(O.sw>0){O.sw-=dt;O.lm=Math.max(0,O.lm-dt*4);O.sc=Math.min(1,O.sc+dt*3);}else{O.sc=Math.max(0,O.sc-dt*.35);const w=.45+.55*O.fu;O.lm+=clamp(w-O.lm,-dt*.2,dt*.22);}
+ if(hurt||mv&&d<K.see+L/2||CB.fire&&d<70)vgScare(O,hurt?14:8);if(O.sw>0){O.sw-=dt;O.lm=Math.max(0,O.lm-dt*4);O.sc=Math.min(1,O.sc+dt*3);}else{O.sc=Math.max(0,O.sc-dt*.35);const w=(.45+.55*O.fu)*vgGlow(O.x,O.z);O.lm+=clamp(w-O.lm,-dt*.2,dt*.22);}
  // 食べている間は光がたまり、歩くと少しずつ減る
  if(O.sw<=0)O.fu=clamp(O.fu+dt*(O.md==='eat'?1/45:-1/70),0,1);
  if(O.t<=0){O.md=O.md==='eat'?'walk':'eat';O.t=O.md==='eat'?14+Math.random()*22:6+Math.random()*9;if(O.md==='walk'){O.th=O.h+cbRnd(-1.1,1.1);O.td=O.hd+cbRnd(-1.2,1.2);}}
@@ -190,7 +197,7 @@ function vgAshiS(O,dt,d,hurt){const K=O.K,G=VGL.G.ashi;if(!G||!G.ok)return;if(!O
   if(O.t<=0){O.t=2+Math.random()*3;const w=g.md==='walk'||e>14||vgRoof(O.x,O.z,2.4)>=.6;O.md=w?'walk':'rest';
    if(g.ht<=0){let b=null,m=330;for(const q of VGL.H)if(q.an==='hami'&&!q.hs&&!q.dead&&!q.gone){const e=Math.hypot(q.x-O.x,q.z-O.z);if(e<m){m=e;b=q;}}g.ht=b?400:40;if(b){O.md='prey';O.tg=b;O.ea=0;}}}
   if(O.md==='rest'){bh=3.9;lm=.08;pr=-.1;if(d<75&&Math.abs(VEH.v||0)>1){O.md='walk';O.t=20;}}else if(O.md==='walk'){O.th=e>4?Math.atan2(p[1]-O.z,p[0]-O.x):g.h;tv=e>4?Math.min(K.walk*1.9,.5+e*.16):g.md==='walk'?1.5:0;}}
- O.lm=to(O.lm,lm,dt*(lm>O.lm?.9:.35));O.bh=to(O.bh,bh,dt*2.4);O.pr=to(O.pr,pr,dt*.7);if(O.bh<6&&O.md!=='prey')tv=Math.min(tv,0);if(cbSpeedMul(O,O.dmg)<=0)tv=0;
+ O.lm=to(O.lm,lm*vgGlow(O.x,O.z),dt*(lm>O.lm?.9:.35));O.bh=to(O.bh,bh,dt*2.4);O.pr=to(O.pr,pr,dt*.7);if(O.bh<6&&O.md!=='prey')tv=Math.min(tv,0);if(cbSpeedMul(O,O.dmg)<=0)tv=0;
  if(tv>0){const pv=O.md==='prey';let ok=false;for(const a of[0,.5,-.5,1,-1,1.7,-1.7,2.5,-2.5]){const h=O.th+a*O.side,g=12,x=O.x+Math.cos(h)*g,z=O.z+Math.sin(h)*g;if((pv?vgaShipD(...vgaL(x,z))>60:vgAok(x,z))&&Math.abs(groundH(x,z)-O.y)<9){O.th=h;ok=true;break;}}if(!ok)tv*=.3;}
  const tr=O.md==='warn'?.75:.35;O.h=cbWrap(O.h+clamp(cbWrap(O.th-O.h),-tr*dt,tr*dt));if(Math.abs(cbWrap(O.th-O.h))>1)tv=Math.min(tv,.4);O.v+=clamp(tv-O.v,-3*dt,1.6*dt);O.x+=Math.cos(O.h)*O.v*dt;O.z+=Math.sin(O.h)*O.v*dt;vgFeet(O,dt,G);}
 // 突く：前の脚を高く上げ（1.1秒）、狙いを決めてから、まっすぐ突きおろす
