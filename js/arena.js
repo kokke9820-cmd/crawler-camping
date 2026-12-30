@@ -88,10 +88,11 @@ function arCar(U,dt){if(U.cr){if(mkArHeld(U,dt))return;/* 機械のハマガニ�
   const D=U.dmg,om=cbSpeedMul(U,D),T=U.T,hd=mkArHeld(U,dt);U.guns=arGuns(U).length;const mel=U.mel.filter(m=>!cbBroken(D,m.c)),M=T||AR.t>0&&U.rnow?aiMove(U,T,mel,dt):null,nr=!!(M&&M.nr),ram=!!(M&&M.ram);let tv=0,rev=1;
   if(!hd){if(om>0&&U.spd>0&&(M||U.v)){const[u,v]=arC(U),e=arOct(u,v)[0]/ARE.R;let mx=M?M.mx:0,mz=M?M.mz:0,sp=M?M.sp:0;const stay=!mx&&!mz;
     if(e>.8){const w=(e-.8)*7,l=Math.hypot(u,v)||1;mx-=u/l*w;mz-=v/l*w;}
-    // 味方の車両とは間をあける
-    for(const q of AR.U)if(q!==U&&!(nr&&q===T)){const a=U.x-q.x,b=U.z-q.z,d=Math.hypot(a,b)||1,r=U.hl+q.hl+5;if(d<r){mx+=a/d*(1-d/r)*1.6;mz+=b/d*(1-d/r)*1.6;}}
+    // 動いているときは、味方・残骸・ほかの車両をよける向きを選ぶ（js/arena-ai.js の aiAvoid）。止まっているときは、近すぎる物から離れる
+    if(!stay){let k;[mx,mz,k]=aiAvoid(U,T,M,mx,mz,sp,dt);sp*=k;}
+    else for(const q of AR.U)if(q!==U&&!(nr&&q===T)){const a=U.x-q.x,b=U.z-q.z,d=Math.hypot(a,b)||1,r=U.hl+q.hl+5;if(d<r){mx+=a/d*(1-d/r)*1.6;mz+=b/d*(1-d/r)*1.6;}}
     if(stay&&M&&M.face!=null&&Math.hypot(mx,mz)<.25){const tr=clamp(11/(U.hl*2+3),.4,1.5)*(.45+.55*om);U.h=cbWrap(U.h+clamp(cbWrap(M.face-U.h),-tr*dt,tr*dt));}/* 止まって、硬い面を向ける */
-    else if(mx||mz){let dh=cbWrap(Math.atan2(mz*U.front,mx*U.front)-U.h);if(Math.abs(dh)>1.95&&(!nr||U.bk>0)){dh=cbWrap(dh+Math.PI);rev=-1;}const tr=clamp(11/(U.hl*2+3),.4,1.5)*(.45+.55*om);U.h=cbWrap(U.h+clamp(dh,-tr*dt,tr*dt));tv=sp*om*rev*(Math.abs(dh)<.6?1:Math.abs(dh)<1.2?.5:.2)*(rev<0?.7:1);}}
+    else if(mx||mz){let dh=cbWrap(Math.atan2(mz*U.front,mx*U.front)-U.h);/* 後ろ向きに走るのは、前を相手に向けたまま下がるときと、短い間だけ。長くなるときは向きを変えて前へ走る。前と後ろを細かく切り替えない */const bk=ram&&U.bk>0||T&&Math.hypot(mx,mz)>0&&arD(U,T)<75&&(mx*(T.x-U.x)+mz*(T.z-U.z))/(Math.hypot(mx,mz)*(arD(U,T)||1))<(U.rv?-.2:-.55);if(Math.abs(dh)>(U.rv?1.4:2.05)&&(!nr||U.bk>0)&&(bk||!(U.rn>0)&&(U.rt||0)<2)){dh=cbWrap(dh+Math.PI);rev=-1;U.rt=bk?0:(U.rt||0)+dt;if(U.rt>=2)U.rn=4;}else{U.rn=Math.max(0,(U.rn||0)-dt);if(!(U.rn>0))U.rt=0;}U.rv=rev<0;const tr=clamp(11/(U.hl*2+3),.4,1.5)*(.45+.55*om);U.h=cbWrap(U.h+clamp(dh,-tr*dt,tr*dt));tv=sp*om*rev*(Math.abs(dh)<.6?1:Math.abs(dh)<1.2?.5:.2)*(rev<0?.7:1);}}
   U.v+=clamp(tv-U.v,-(om>0?14:6)*dt,(ram&&!U.bk?15:8)*dt);U.x+=U.front*Math.cos(U.h)*U.v*dt;U.z+=U.front*Math.sin(U.h)*U.v*dt;arKeep(U,U.hl+2);
   if(U.frames){const dh=U._h0==null?0:cbWrap(U.h-U._h0);U._h0=U.h;const mv=U.v*dt,tn=Math.abs(dh)*U.W*.5;U.trav+=mv*U.front;if(U.lg){U.ph+=(Math.abs(mv)+tn)/U.cyc*(mv<-1e-4?-1:1);U.still=Math.abs(mv)+tn>.06*dt?0:U.still+dt;}
     const k=U.lg?(U.still>.4?U.N:Math.floor(((U.ph%1)+1)%1*U.N)%U.N):Math.floor((((U.trav/U.P)%1)+1)%1*U.N)%U.N;U.ops=U.frames[k];}
