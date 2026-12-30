@@ -1610,7 +1610,7 @@ const CITYUI={open:false,city:null,page:'top'};
   const b=document.createElement('button');b.id='bCity';b.style.display='none';document.getElementById('hudTop').appendChild(b);b.onclick=()=>{const c=cityAt(VEH.x,VEH.z);if(c&&!FA.on)openCity(c);};
   window.addEventListener('resize',()=>{if(CITYUI.open)paintCity();});})();
 // 都市の範囲の中では、どこでも、走っている間も「入る」ボタンを出す（作者の指示 2026-12-25・12-27。範囲は js/town-area.js）。走ったまま押すと、止まって入る
-function cityBtnTick(){const b=document.getElementById('bCity');if(!b)return;const c=DRIVE.on&&!CITYUI.open?cityAt(VEH.x,VEH.z):null;const show=!!c;b.style.display=show?'':'none';if(show){b.textContent=`🏙 ${c.name}に入る`;cartLoad(c.name);}}
+function cityBtnTick(){const b=document.getElementById('bCity');if(!b)return;const c=DRIVE.on&&!CITYUI.open?cityAt(VEH.x,VEH.z):null;const show=!!c;b.style.display=show?'':'none';b.classList.toggle('on',show);/* カードを畳んでいても出す（js/win-ui.js） */if(show){b.textContent=`🏙 ${c.name}に入る`;cartLoad(c.name);}}
 function openCity(c){for(const q of quitters()){dismissCrew(q);toast(`${q.name}は気分が悪く、車両を降りてしまいました`);}CITYUI.open=true;CITYUI.city=c;arriveJobs(c);CITYUI.page='top';DPAD.clear();VEH.v=0;document.getElementById('cityui').style.display='block';document.getElementById('drivehud').style.display='none';saveWorld();paintCity();renderCity();}
 function closeCity(){CITYUI.open=false;document.getElementById('cityui').style.display='none';if(DRIVE.on)document.getElementById('drivehud').style.display='block';saveInv();saveCr();}
 // ---- 積める量の残り（種類ごと） ----
