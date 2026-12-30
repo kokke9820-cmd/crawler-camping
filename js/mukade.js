@@ -58,6 +58,7 @@ function mkUp(d){// 読めた形をGPUへ
   const at=(i,s,t,f)=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,s,t,true,0,f);};at(0,3,gl.SHORT,p);at(1,4,gl.BYTE,a);at(2,4,gl.UNSIGNED_BYTE,c);at(3,4,gl.UNSIGNED_BYTE,e);if(mr)at(4,3,gl.SHORT,m);o+=z;gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(b,o,ni),gl.STATIC_DRAW);o+=al(ni*2);gl.bindVertexArray(null);return{va,vb,ib,n:ni,R,mr};});d.b=null;d.ok=1;}
 /* 出てくる前に、見えない三角を1回だけ描いておく。描き方の用意は、初めて描いた瞬間に端末がするので、出現の瞬間に画面が止まる（作者の報告 2026-12-30） */
 function mkWarm(sh){for(const k in MKG.D){const D=MKG.D[k];if(D.ok&&PMK&&!((D.wm||0)&(sh?2:1))){D.wm=(D.wm||0)|(sh?2:1);mkWarm1(D);}}}
+{const d=drawVehBody;drawVehBody=function(sky,t,main){const r=d.apply(this,arguments);if(DRIVE.on&&(main||LAND.inV))mkWarm(main?0:1);return r;};}
 function mkWarm1(D){const u=PMK.u;gl.useProgram(PMK.p);try{if(LAND.M)ldUni(PMK,2);}catch(e){}gl.uniform4fv(u['uNP[0]'],new Float32Array(48));gl.uniform1i(u.uNn,2);gl.vertexAttrib3f(4,0,0,0);gl.disable(gl.BLEND);for(const k in D.P)for(const g of D.P[k]){gl.bindVertexArray(g.va);gl.drawElements(gl.TRIANGLES,3,gl.UNSIGNED_SHORT,0);}gl.enable(gl.BLEND);gl.bindVertexArray(null);gl.useProgram(PM.p);}
 function mkReady(k){mkGo();const D=MKG.D[k];if(D&&D.b)mkUp(D);return mkLoad(k)&&PMK?MKG.D[k]:null;}
 function mkFree(k){const D=MKG.D[k];if(!D||!D.ok)return;for(const n in D.P)for(const g of D.P[n]){gl.deleteBuffer(g.vb);gl.deleteBuffer(g.ib);gl.deleteVertexArray(g.va);}delete MKG.D[k];}

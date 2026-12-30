@@ -11,8 +11,6 @@ const FA={on:false,y:0,vx:0,vy:0,vz:0,wp:0,wr:0,t:0,still:0,n:0,cd:0,hT:0,hF:0,s
 function faReset(){Object.assign(FA,{on:false,vx:0,vy:0,vz:0,wp:0,wr:0,t:0,still:0,cd:0,hT:0,hF:0,st:0,ax:null,stuck:false,ask:false});}
 // 傷みを場所ごとの割合（0〜1）で足す。前のラムは、受けた分を減らす
 function faHurt(o){try{const me=cbMe();if(!me)return;const D=cbD(CFG.dmg||(CFG.dmg={z:{},c:{}}));{const k=o.F?rmSave(me,D,me.zones.F.hp*o.F):1;for(const z in o){const Q=me.zones[z];if(Q&&o[z]>0)cbHurt(me,D,z,Q.hp*o[z]*(z==='F'?k:1));}}faKeep();}catch(e){console.error(e);}}
-/* 傷みだけが変わったあと。車両の形は変わらないので、組み立て直さない（組み立て直すと、着地のたびに iPad で1秒以上止まり、記憶を一気に使って落ちる原因になる。作者の報告 2026-12-30）。書き残すのは少し後に1回だけ。左の一覧は、運転を終えたときに直す */
-function faKeep(){FA.sd=1;if(!FA.sv)FA.sv=setTimeout(()=>{FA.sv=0;try{save();}catch(e){}},1500);}
 const FAHK={step:.8,slope:.35,bump:.3,over:0},FANO=/端|不可侵|水の中|急な斜面/;
 // 当たった。V＝当たった向きの速さ(km/h)、dir＝進む向き、q＝当たった側（−1・0・1）、k＝mobBlock の種類、n＝当たった物の名前
 function faHit(V,dir,q,k,n){const now=performance.now();if(now-FA.hT>700)FA.hF=0;FA.hT=now;if(n&&FANO.test(n))return;
@@ -97,7 +95,7 @@ function faCall(k){const q=faQuote(k),near=TOWNS().slice().sort((a,b)=>Math.hypo
 {const _r=mobRight;mobRight=function(){if(VEH.tip&&VEH.tip.over&&!TC.on)return;return _r.apply(this,arguments);};}
 document.getElementById('drivehud').addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-resc]');if(!b||!faNeed())return;const k=b.dataset.resc;if(k==='ask')FA.ask=true;else if(k==='no')FA.ask=false;else faCall(k);DRIVE.hudT=5;});
 {const _s=startDrive;startDrive=function(){if(!DRIVE.on)faReset();return _s.apply(this,arguments);};}
-{const _s=stopDrive;stopDrive=function(){if(FA.on){VEH.y=groundH(VEH.x,VEH.z);VEH.pitch=VEH.roll=0;}faReset();const r=_s.apply(this,arguments);if(FA.sd){FA.sd=0;try{calcStats();renderSide();}catch(e){}}return r;};}
+{const _s=stopDrive;stopDrive=function(){if(FA.on){VEH.y=groundH(VEH.x,VEH.z);VEH.pitch=VEH.roll=0;}faReset();const r=_s.apply(this,arguments);if(DKP.sd){DKP.sd=0;try{calcStats();renderSide();renderLvBar();}catch(e){}}return r;};}
 {const _v=vehUiReset;vehUiReset=function(){faReset();if(VEH.tip&&VEH.tip.over)VEH.tip=null;return _v.apply(this,arguments);};}
 /* スマホの横画面では、救助の札をコントローラーの右へよける */
 {const st=document.createElement('style');st.textContent='body.short.fahelp:not(.tst) #hudCards{left:calc(228px + env(safe-area-inset-left));right:auto;transform:none;max-width:calc(100vw - 350px)}';document.head.appendChild(st);}
