@@ -162,6 +162,7 @@ const DGCN={t:-1,m:{}};
 function dgMid(O){if(DGCN.t!==ANIMT||!DGCN.m[O.an]){if(DGCN.t!==ANIMT)DGCN.m={};DGCN.t=ANIMT;let x=0,z=0,n=0;for(const q of HU.L)if(q.an===O.an&&!q.dead&&q.md!=='tire'){x+=q.x;z+=q.z;n++;}DGCN.m[O.an]=n?[x/n,z/n,n]:[O.x,O.z,1];}const M=DGCN.m[O.an];return[M[0],M[1],Math.hypot(M[0]-O.x,M[1]-O.z)||.01,O.K.B[0]*(3+Math.sqrt(M[2])*2.2)+3];}
 function dgHerb(O,dt,d,nt,mv,calm){const K=O.K,P=O.ps;let T=null,td=1e9;if(O.hd){/* 包まれている */if(HU.L.indexOf(O.hd)<0||O.hd.dead||!O.hd.pa||O.hd.pa.T!==O)O.hd=null;else{O.v=0;P.cu=dgTo(P.cu,1,dt*2);dgArm(O);return;}}
  if(mv&&d<K.see*(1+.2*nt)){T=VEH;td=d;}for(const q of HU.L)if((q.K.bug?q.K.atk:q.hn&&WLDHN[q.an].eat.includes(O.an))&&!q.dead&&!(q.dg>.3)&&(q.md==='prey'||q.md==='hunt')){const e=dgDist(q,O)-q.hl;if(e<48&&e<td){T=q;td=e;}}
+ if(!T&&O.sh&&MKG.A&&MKG.A.dep>-30){const e=Math.hypot(MKG.A.hx-O.x,MKG.A.hz-O.z);if(e<170){T={x:MKG.A.hx,z:MKG.A.hz};td=e;}}/* 殻のまわりの群れは、ベニオニが出ると逃げる */
  if(T){O.al=5;O.tx=T;}
  if(O.md==='tire'){P.cu=dgTo(P.cu,0,dt*.8);dgGo(O,dt,0,1,6);if(!T||td>K.see){O.se+=dt/40;if(O.se>.6){O.md='eat';O.t=4;}}dgArm(O);return;}
  if(O.al>0){O.al-=dt;const X=O.tx||VEH;if(O.md!=='roll'){O.md='roll';O.dl=Math.random()*.5;}if((O.dl-=dt)<0)P.cu=dgTo(P.cu,1,dt*2.2);
@@ -171,7 +172,7 @@ function dgHerb(O,dt,d,nt,mv,calm){const K=O.K,P=O.ps;let T=null,td=1e9;if(O.hd)
  else{if(P.cu>.05)dgGo(O,dt,0,1,5);if(O.v<.4)P.cu=dgTo(P.cu,0,dt*(P.ro?0:1.3));if(P.cu>.75&&O.v<.4){const w=Math.round(P.ro/6.2832)*6.2832;P.ro=dgTo(P.ro,w,dt*4);if(Math.abs(P.ro-w)<.001)P.ro=0;}
   O.se=Math.min(1,O.se+dt/60);if(O.md==='roll'){O.md='eat';O.t=3+Math.random()*4;}
   if(P.cu<.05){if(O.t<=0){O.md=O.md==='eat'?'walk':'eat';O.t=(O.md==='eat'?6+Math.random()*9:4+Math.random()*6)*(O.md==='eat'?1-.5*nt:1+nt);HU.dir=HU.dir==null?Math.random()*6.28:HU.dir+cbRnd(-.15,.15);O.th=HU.dir+cbRnd(-.5,.5);}
-   let tv=O.md==='walk'?K.walk*(1+.6*nt):0;const M=O.ma;if(M&&!M.dead&&!M.gone){const e=dgDist(M,O);if(e>K.B[0]*4.5){O.th=Math.atan2(M.z-O.z,M.x-O.x);tv=K.walk*2.2;}}if(!M||M.gone||M.dead){const C=dgMid(O);if(C[2]>C[3]*1.3){O.th=Math.atan2(C[1]-O.z,C[0]-O.x);tv=K.walk*2.6;}}/* はぐれたら、群れへ戻る */dgGo(O,dt,tv,1.3,3);}}
+   let tv=O.md==='walk'?K.walk*(1+.6*nt):0;const M=O.ma;if(M&&!M.dead&&!M.gone){const e=dgDist(M,O);if(e>K.B[0]*4.5){O.th=Math.atan2(M.z-O.z,M.x-O.x);tv=K.walk*2.2;}}if(!M||M.gone||M.dead){const C=dgMid(O);if(C[2]>C[3]*1.3){O.th=Math.atan2(C[1]-O.z,C[0]-O.x);tv=K.walk*2.6;}}/* はぐれたら、群れへ戻る */if(O.sh){const g=shPull(O);if(g){O.th=g[0];tv=g[1];}}/* 脱皮殻に寄って食べる（js/mukade-calm.js） */dgGo(O,dt,tv,1.3,3);}}
  dgArm(O);}
 // 丸まっている間は、殻が厚くなる（ふつうの機銃では通らない）
 function dgArm(O){const b=O.ps.cu>.6;if(b===!!O.bm)return;O.bm=b;const m=(b?O.K.ba:O.K.mm)*(dgKid(O)?.6:1);for(const z in O.zones)O.zones[z].mm=O.zones[z].base=m;}
@@ -193,12 +194,12 @@ function dgPred(O,dt,d,nt,mv,calm){const K=O.K,P=O.ps,A=K.atk,tc=TC.on,rest=k=>{
  let R=K.run;if(K.slow){const T=O.md==='prey'&&O.tg,e=O.md==='hunt'?d:T?dgDist(T,O):1e9;if(O.dg>.6)O.bu=0;else if(O.bu>0||e<45)O.bu=(O.bu||0)+dt;if(O.bu>28)O.bu=0;R=O.bu>0&&O.bu<=3?K.run:K.slow;}
  if(O.md==='flee'){O.th=Math.atan2(O.z-VEH.z,O.x-VEH.x);tv=R*.8;if(O.t<=0)O.md='walk';}
  else if(O.md==='hunt'){if(!tc)O.st-=dt;const q=wldBox(O),r=A.r+O.hl*.9;if(q.me){const p=dgSlot(O,q,dt),P1=dgOut(p.l),n=dgOut(p.n,1),bk=O.hl+A.r*.6,X=P1[0]-n[0]*bk,Z=P1[1]-n[1]*bk,e=Math.hypot(X-O.x,Z-O.z),nr=e<O.hl*.7+1.2;/* まず、かぶさる面の正面へ回りこむ */
-   const side=(q.l[0]-p.l[0])*p.n[0]+(q.l[2]-p.l[1])*p.n[1]<0;O.th=nr?Math.atan2(VEH.z-O.z,VEH.x-O.x):Math.atan2(Z-O.z,X-O.x);tv=nr?0:e>8?R*(1+.1*nt):Math.max(K.walk*2.5,Math.min(R,Math.abs(VEH.v)+3));
+   const side=(q.l[0]-p.l[0])*p.n[0]+(q.l[2]-p.l[1])*p.n[1]<0;O.th=nr?Math.atan2(VEH.z-O.z,VEH.x-O.x):shAround(O,X,Z);tv=nr?0:e>8?R*(1+.1*nt):Math.max(K.walk*2.5,Math.min(R,Math.abs(VEH.v)+3));
    if(O.cd<=0&&side&&(nr||q.d<r&&Math.hypot(P1[0]-O.x,P1[1]-O.z)<bk*1.7+1)){O.pa={car:1,s:0,t:0};}}}
  else{// 獲物をさがす
   if(O.md!=='prey'&&!(O.fu>0)&&(O.lk=(O.lk||0)-dt)<0){O.lk=1;let b=null,m=140;for(const q of HU.L)if(q.K.bug&&!q.dead&&!q.gone&&!q.hd&&K.eat.indexOf(q.an)>=0){const e=dgDist(q,O)*(q.md==='tire'?.5:1);if(e<m){m=e;b=q;}}if(b){O.md='prey';O.tg=b;}}
   if(O.md==='prey'){let T=O.tg;if(!T||T.dead||T.gone||T.hd||HU.L.indexOf(T)<0){T=O.tg=null;let m=140;for(const q of HU.L)if(q.K.bug&&!q.dead&&!q.gone&&!q.hd&&K.eat.indexOf(q.an)>=0&&dgDist(q,O)<m){m=dgDist(q,O);O.tg=q;}if(!O.tg){O.md='walk';O.t=6;}}
-   else{const e=dgDist(T,O);O.th=Math.atan2(T.z-O.z,T.x-O.x);tv=R;if(e<O.hl+T.hw+A.r*.6&&O.cd<=0){O.pa={T,s:0,t:0};T.hd=null;}}}
+   else{const e=dgDist(T,O);O.th=shAround(O,T.x,T.z);tv=R;if(e<O.hl+T.hw+A.r*.6&&O.cd<=0){O.pa={T,s:0,t:0};T.hd=null;}}}
   else{if(O.t<=0){O.md=O.md==='walk'?'eat':'walk';O.t=5+Math.random()*7;O.th=O.h+cbRnd(-1,1);}tv=O.md==='walk'&&!(O.dg>.2)?K.walk*(1+.6*nt):0;if(O.mz)tv=O.md==='walk'?K.walk:0;}}
  dgGo(O,dt,tv,O.md==='hunt'||O.md==='prey'?3.2/Math.max(1,K.u*3.4):1.2,K.slow&&R===K.run?24:8);}
 // かぶさる動き。s 0 起き上がる・1 倒れこむ・2 包んで刺す・3 離れる

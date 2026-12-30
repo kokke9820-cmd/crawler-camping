@@ -20,7 +20,7 @@ function wldBite(O,T){const f=T.K.bug&&T.ps.cu>.6?.55:1.02;T.hb=(T.hb||0)+f;for(
 function wldHunt(O,dt,d,mv,hurt,go){const H=WLDHN[O.an],K=O.K,A=K.atk,T=O.tg;
  if(hurt||mv&&d<(H.see?K.see:WLDHC.car)){wldHq(O);go();return 0;}
  if(!T||T.gone||T.hd||T.md==='dig'&&!T.dead||HU.L.indexOf(T)<0){wldHq(O);O.lk=.3;return 0;}
- const e=wldDs(T,O),near=O.hl+T.hl*.7;O.th=Math.atan2(T.z-O.z,T.x-O.x);O.hn=!(O.dg>.3)&&!T.dead;
+ const e=wldDs(T,O),near=O.hl+T.hl*.7;O.th=shAround(O,T.x,T.z);O.hn=!(O.dg>.3)&&!T.dead;
  if(T.dead){// 食べる。食べ終わると残骸はなくなる
   O.at=0;O.sx=O.sx||1;if(e>near+.4)return K.walk*1.8;if(O.eT!==T){O.eT=T;O.eq=T.q;}T.left=Math.max(T.left,1);T.q-=dt*O.eq/clamp(T.K.meat*O.eq*1.3,5,45);
   if(Math.random()<dt*2)wldPuff(T,1,.3);if(T.q<=O.eq*.05){T.q=0;T.left=0;T.gone=1;O.ate=(O.ate||0)+T.K.meat*O.eq;if(O.ate>=H.need){O.ate=0;wldHq(O,WLDHC.rest);O.md='eat';O.t=14;}else{wldHq(O);O.lk=.2;}}return 0;}
