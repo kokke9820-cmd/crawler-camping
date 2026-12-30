@@ -33,7 +33,7 @@ const ctKeep=(x,z,m)=>ctSD(x,z)<m+10;
 // いる所の水面の高さ（水の外は null）
 function ctW(x,z){const r=ctR(x,z);if(r>CTZ.R||!CTZ.A&&!ctInit())return null;if(r<ctPondR(x,z)&&r>CTZ.isl-75)return CTD.P-(r<CTZ.isl+90&&r<CTZ.isl+(ctN(x/90+8,z/90)-.5)*150?99:0);const q=ctNear(x,z);return q&&q[1]<0?q[2]:null;}
 const ctDep=(x,z)=>{const w=ctW(x,z);return w==null?0:Math.max(0,w-groundH(x,z));};
-// 汚れ（0＝塩湖と同じ〜1＝心臓の足元）。水面が低いほど進む
+// 汚れ（0＝塩湖と同じ〜1＝真ん中の池）。水面が低いほど進む
 const ctPolW=w=>clamp(((CTZ.top||-368)-w)/((CTZ.top||-368)-CTD.P),0,1),ctPol=(x,z)=>{const w=ctW(x,z);return w==null?0:ctPolW(w);};
 // ゆがんだ「中心からの遠さ」。段のふちも砂丘もこれにそうので、まん丸にならない
 const ctRl=(x,z,r)=>r*(1+smooth01((r-250)/1200)*(ctN(x/2300+3,z/2300+8)-.5)*.42);

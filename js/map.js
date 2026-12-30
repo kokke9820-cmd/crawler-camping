@@ -445,7 +445,7 @@ function cityGround(c){const g=cityGroundG(c);let r;do r=g.next();while(!r.done)
 // 街の粗い地面のうち、崖をまたいで本当の地面より上に飛び出す面は描かない（そこは本物の遠い地面が見える）
 function* trimGround(P,c){const TM=c?(c.TRM=c.TRM||[]):[];/* 外した面。この近くでは遠い地面を沈めない（js/land.js の ldTownMask） */if(GST.off||typeof landOn!=='function'||!landOn())return 0;let n=0;
   // 壁や土手から離れた砂は、本当の遠い地面にまかせる（粗い面が上にかぶさると、街道が約450m先で消えて見えるため。2026-12-23）
-  const ap=c&&(c===HSH.c?(x,z)=>Math.hypot(x-c.x,z-c.z)-HSH.rE(Math.atan2(z-c.z,x-c.x))-110:c===DRN.c?(x,z)=>Math.hypot(x-c.x,z-c.z)-c.r*1.3:c===SKP.c?(x,z)=>{const l=skpL(x,z);return skpTown(l[0],l[1])<0.02&&skpWallD(l[0],l[1])>330&&Math.hypot(l[0]-SKZ.H[0],l[1]-SKZ.H[1])>SKZ.H[2]*1.25?1:-1;}:null);
+  const ap=c&&(c===HSH.c?(x,z)=>Math.hypot(x-c.x,z-c.z)-HSH.rE(Math.atan2(z-c.z,x-c.x))-110:c===DRN.c?(x,z)=>Math.hypot(x-c.x,z-c.z)-c.r*1.3:c===SKP.c?(x,z)=>{const l=skpL(x,z);return skpTown(l[0],l[1])<0.02&&skpWallD(l[0],l[1])>330&&Math.hypot(l[0]-SKZ.H[0],l[1]-SKZ.H[1])>SKZ.H[2]*1.25?1:-1;}:c===VGA.c?()=>1/* ヴェガは粗い面を全部外す（中心部の黒い砂と川岸を、砂色の四角い板が隠した。2026-12-30） */:null);
   if(ap)for(const p of P)if(!p.em)p.faces=(yield*gFilter(p.faces,f=>{if(!f.gd)return true;for(const q of f.v)if(ap(q[0],q[2])<0||Math.abs(groundH(q[0],q[2])-q[1])>6)return true;n++;TM.push(f.v);return false;}));
 const o=TERDRAW;TERDRAW=true;const S=[[0.34,0.33],[0.5,0.45],[0.5,0.05],[0.05,0.5]];
   for(const p of P){if(p.em||p.air)continue;const K=(yield*gFilter(p.faces,f=>{if(f.nl)return false;const v=f.v;let L=0;for(let i=0;i<v.length;i++){const a=v[i],b=v[(i+1)%v.length];L=Math.max(L,Math.hypot(a[0]-b[0],a[2]-b[2]));}let y0=1e9,y1=-1e9;for(const q of v){y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1]);}const lw=CHL.W!=null&&y0<CHL.W-0.6&&y1>CHL.W-0.05&&y1-y0>0.8;/* 水面そのもの（平らな面）は外さない */if(L<(lw?18:34)||!lw&&y1-y0<Math.max(16,L*0.22)||f.air)return true;/* 平らな面は調べない（重いため） */
@@ -984,7 +984,7 @@ function siteHud(){const s=SITE.cur;if(!s)return'';const st=siteSt(s);const u=RE
 const BIGMAP={G:256,H:null,B:null,img:null,busy:false,o:{pic:1,col:1,cont:1,block:1,road:1,site:1},ft:false,open:false};
 // 地図の絵：ゲームの土地と街を真上から写した物（作者の指示 2026-12-24「最新の土地にマップを更新」。地形・街・道を変えたら voxel-tools/map_bake で写し直す）。st：0＝まだ・1＝読んでいる・2＝ある・3＝読めない（高さの色の地図で代わりにする）
 const MAPPIC={img:null,st:0,cb:[]};
-function mapPic(done){const P=MAPPIC;if(P.st>1){done();return;}P.cb.push(done);if(P.st)return;P.st=1;const i=new Image(),e=k=>()=>{P.st=k;const L=P.cb;P.cb=[];for(const f of L)f();};i.onload=()=>{P.img=i;e(2)();};i.onerror=e(3);i.src='img/map/land.webp?20261230n';}
+function mapPic(done){const P=MAPPIC;if(P.st>1){done();return;}P.cb.push(done);if(P.st)return;P.st=1;const i=new Image(),e=k=>()=>{P.st=k;const L=P.cb;P.cb=[];for(const f of L)f();};i.onload=()=>{P.img=i;e(2)();};i.onerror=e(3);i.src='img/map/land.webp?20261230zg';}
 const HAMNM={fort:'サッリ',den:'敵の根拠地',babel:'ドゥルガル',rings:'ルディナ',maze:'ウリガリ',mazo:'ウリガリ',mech:'敵の根拠地',rift:'ビダラ',gorge:'カンダラ',spire:'青い塔'}; // 絵の街の仮の呼び名（形から。名前は作者が決める）
 try{const s=JSON.parse(localStorage.getItem('crawlerBigMap')||'{}');if(s.o)Object.assign(BIGMAP.o,s.o);if(BIGMAP.o.pic)BIGMAP.o.col=0;BIGMAP.ft=!!s.ft;}catch(e){}
 function bmSave(){try{localStorage.setItem('crawlerBigMap',JSON.stringify({o:BIGMAP.o,ft:BIGMAP.ft}));}catch(e){}}
