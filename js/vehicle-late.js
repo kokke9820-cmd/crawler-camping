@@ -69,7 +69,7 @@ const afFaceParts=k=>(typeof AFPARTS!=='undefined'?AFPARTS:[]).filter(p=>p.af===
 {const _t=bsTap;bsTap=function(sx,sy){const E=EDGET[tool],kind=bsKind(E),ek=bsEraseKind(E),rc=E&&E.layer==='att'&&E.recolor;if(!kind&&!ek&&!rc)return null;
   const a=afPick(sx,sy);if(!a)return _t(sx,sy);const b=bkPick(sx,sy);if(b&&b.t<a.t)return _t(sx,sy);const xw=wallPick(sx,sy);if(xw&&xw.t<a.t-0.05)return null;
   const snap=snapshot();let ok=false;
-  if(kind){ok=afAddAt(a,E);const sym=BKS&&BKS.mir;if(ok&&sym&&Math.abs(a.P[2])>0.2){const m=afMirrorHit(a);if(m)afAddAt(m,E);}if(ok)toast(`装甲床に「${E.name}」を付けました${sym?'（左右対称）':''}`);}
+  if(kind){const h1=snapHit(a,afFaceParts(a.k));ok=afAddAt(a,E);if(ok)toast(`装甲床に「${E.name}」を付けました${symAddTwin('af',h1,E)}`);}
   else{const near=[],pts=[a.P];if(BKS&&BKS.mir)pts.push([a.P[0],a.P[1],-a.P[2]]);
     for(const w of BSW){const s=CFG.bs[w.q];if(!s)continue;const k2=bsKindC(EDGET[s.e]);if(rc?k2!=='att'||!(ATTS[EDGET[s.e].st]||{}).light:k2!==ek)continue;if(pts.some(p=>Math.hypot(p[0]-w.P[0],p[1]-w.P[1],p[2]-w.P[2])<0.75))near.push(w.q);}
     if(!near.length){toast(rc?'その近くに灯りがありません':'その近くに外せる部品がありません');return true;}
@@ -79,7 +79,7 @@ const afFaceParts=k=>(typeof AFPARTS!=='undefined'?AFPARTS:[]).filter(p=>p.af===
 {const _t=bsTap;bsTap=function(sx,sy){const E=EDGET[tool],kind=bsKind(E),ek=bsEraseKind(E),rc=E&&E.layer==='att'&&E.recolor;if(!kind&&!ek&&!rc)return null;
   const w=bodyHit(sx,sy);if(!w)return _t(sx,sy);const a=afPick(sx,sy),b=bkPick(sx,sy);if((a&&a.t<w.t-0.02)||(b&&b.t<w.t-0.02))return _t(sx,sy);
   const snap=snapshot();let ok=false;
-  if(kind){ok=wlAddAt(w,E);const sym=BKS&&BKS.mir;if(ok&&sym&&Math.abs(w.P[2])>0.2){const m=wlMirrorHit(w);if(m)wlAddAt(m,E);}if(ok)toast(`「${E.name}」を付けました${sym?'（左右対称）':''}`);}
+  if(kind){const h1=snapHit(w,bodyParts());ok=wlAddAt(w,E);if(ok)toast(`「${E.name}」を付けました${symAddTwin('wl',h1,E)}`);}
   else{const near=[],pts=[w.P];if(BKS&&BKS.mir)pts.push([w.P[0],w.P[1],-w.P[2]]);
     for(const q2 of BSW){const s=CFG.bs[q2.q];if(!s)continue;const k2=bsKindC(EDGET[s.e]);if(rc?k2!=='att'||!(ATTS[EDGET[s.e].st]||{}).light:k2!==ek)continue;if(pts.some(p=>Math.hypot(p[0]-q2.P[0],p[1]-q2.P[1],p[2]-q2.P[2])<0.75))near.push(q2.q);}
     if(!near.length){const xw=wallPick(sx,sy);if(xw)return null;toast(rc?'その近くに灯りがありません':'その近くに外せる部品がありません');return true;}

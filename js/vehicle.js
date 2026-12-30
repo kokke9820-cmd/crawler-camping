@@ -1476,16 +1476,29 @@ function bsAll(){BSW=[];if(!Array.isArray(CFG.bs)||!CFG.bs.length||!Array.isArra
 {const _b=blocksAll;blocksAll=function(base){bkIds();_b(base);try{bsAll();}catch(e){console.warn(e);}};}
 {const _p=bkPick;bkPick=function(sx,sy){const [O,D]=bkRay(sx,sy);let best=null;for(const p of VS_BK){if(p.bk==null)continue;const h=rayHit([p],O,D);if(h&&(!best||h.t<best.t)){best=h;best.k=p.bk;}}return best;};}
 // ブロックの面をタップした所に付ける（左右対称なら反対側の面にも）
-function bsAddAt(h,E){h=snapHit(h,bkFaceParts(h.k));const B=CFG.bk[h.k];if(!B)return false;bkIds();const A=bkAxes(B),d=v3.sub(h.P,A.o),x=v3.dot(d,A.t),y=v3.dot(d,A.v),z=v3.dot(d,A.n);
+function bsAddAt(h,E){h=h.sx?h:snapHit(h,bkFaceParts(h.k));const B=CFG.bk[h.k];if(!B)return false;bkIds();const A=bkAxes(B),d=v3.sub(h.P,A.o),x=v3.dot(d,A.t),y=v3.dot(d,A.v),z=v3.dot(d,A.n);
   const N=norm(h.n),nl=[v3.dot(N,A.t),v3.dot(N,A.v)*(B.f?-1:1),v3.dot(N,A.n)];let yy=y/B.b+0.5;if(B.f)yy=1-yy;
   const s={id:B.id,u:r3(x/B.a+0.5),v:r3(yy),w:r3(z/B.h),nl:nl.map(r3),e:tool};if(E.layer==='att'&&ATTS[E.st].light)s.lc=lampCol;if(E.layer==='arm'){s.hl=armHl;if(E.st==='sponson')s.sz=SPSZ;}
   CFG.bs=Array.isArray(CFG.bs)?CFG.bs:[];if(CFG.bs.length>=4000){toast('ブロックの表面の部品は4000までです');return false;}CFG.bs.push(s);return true;}
+// 左右対称の相手を付ける所（2026-12-30）：鏡写しの位置と向きをそのまま使い、反対側の面へ吸い付け直さない（装甲などで面の形が左右で違うと、高さや前後がずれたため）。
+// 反対側の面が12cmより出ている・引っ込んでいる所だけ、面までの深さを合わせる。h＝吸い付いた後の点。any＝反対側に面がなくても返す
+function symTwin(typ,h,any){const F={bk:bsMirrorHit,af:afMirrorHit,wl:wlMirrorHit},P=[h.P[0],h.P[1],-h.P[2]],N=norm([h.n[0],h.n[1],-h.n[2]]),U=norm(Math.abs(N[1])>.9?[1,0,0]:v3.cross([0,1,0],N)),V=v3.cross(N,U),
+    at=(t,a,b)=>{const o=v3.add(v3.mul(U,a),v3.mul(V,b));return F[t]({P:[h.P[0]+o[0],h.P[1]+o[1],h.P[2]-o[2]],n:h.n});},dp=q=>v3.dot(v3.sub(q.P,P),N);let C=[];
+  for(const [a,b] of[[0,0],[.06,0],[-.06,0],[0,.06],[0,-.06],[.15,0],[-.15,0],[0,.15],[0,-.15]]){C=Object.keys(F).map(t=>[t,at(t,a,b)]).filter(c=>c[1]);if(C.length)break;}/* 板の継ぎ目に当たったときは、すぐ横の面を使う */
+  if(!C.length)return any?{typ:'wl',h:{P,n:N,sx:1}}:null;C.sort((a,b)=>(a[0]===typ?-1:0)-(b[0]===typ?-1:0)||a[1].t-b[1].t);const [t,m]=C[0];let d=dp(m);
+  if(d<-.12)for(const [a,b] of[[.15,0],[-.15,0],[0,.15],[0,-.15]]){const r=at(t,a,b);if(r)d=Math.max(d,dp(r));}/* 板のすき間を突き抜けたときのため、まわりのいちばん手前を見る */
+  return{typ:t,h:{P:Math.abs(d)<=.12?P:v3.add(P,v3.mul(N,d)),n:N,k:m.k,t:m.t,sx:1}};}
+// ブロックに付けた物は、描くときに面の場所を決め直す（bsSpot）。その本当の場所を返す
+function symReal(s,h){if(!s||s.id==null)return h;const k=CFG.bk.findIndex(b=>b&&b.id===s.id);if(k<0)return h;let p=null;for(const q of VS_BK)if(q.bk===k)p=q;const r=bsSpot(s,CFG.bk[k],p);return Object.assign({},h,{P:r.P,n:r.N});}
+// 左右対称がオンなら、付けたばかりの物（一覧の最後）の相手を付ける。返り値はお知らせの続きの言葉
+function symAddTwin(typ,h,E){if(!BKS||!BKS.mir)return'';h=symReal(CFG.bs[CFG.bs.length-1],h);if(Math.abs(h.P[2])<=.2)return'（真ん中なので1つだけ）';const M=symTwin(typ,h);
+  return M&&({bk:bsAddAt,af:afAddAt,wl:wlAddAt})[M.typ](M.h,E)?'（左右対称）':'（反対側に付ける面がないので片側だけ）';}
 function bsMirrorHit(h){const O=[h.P[0]+0,h.P[1],-h.P[2]],N=[h.n[0],h.n[1],-h.n[2]],o=v3.add(O,v3.mul(N,0.6)),D=N.map(x=>-x);let best=null;
   for(const p of VS_BK){if(p.bk==null)continue;const r=rayHit([p],o,D);if(r&&(!best||r.t<best.t)){best=r;best.k=p.bk;}}return best&&best.t<1.2?best:null;}
 function bsTap(sx,sy){const E=EDGET[tool],kind=bsKind(E),ek=bsEraseKind(E),rc=E&&E.layer==='att'&&E.recolor;if(!kind&&!ek&&!rc)return null;
   const h=bkPick(sx,sy);if(!h)return null;const xw=wallPick(sx,sy);if(xw&&xw.t<h.t-0.05)return null;
   const snap=snapshot();let ok=false;
-  if(kind){ok=bsAddAt(h,E);const sym=BKS&&BKS.mir;if(ok&&sym&&Math.abs(h.P[2])>0.2){const m=bsMirrorHit(h);if(m)bsAddAt(m,E);}if(ok)toast(`ブロックの面に「${E.name}」を付けました${sym?'（左右対称）':''}`);}
+  if(kind){const h1=snapHit(h,bkFaceParts(h.k));ok=bsAddAt(h,E);if(ok)toast(`ブロックの面に「${E.name}」を付けました${symAddTwin('bk',h1,E)}`);}
   else{const near=[];const pts=[h.P];if(BKS&&BKS.mir)pts.push([h.P[0],h.P[1],-h.P[2]]);
     for(const w of BSW){const s=CFG.bs[w.q];if(!s)continue;const k2=bsKindC(EDGET[s.e]);if(rc?k2!=='att'||!(ATTS[EDGET[s.e].st]||{}).light:k2!==ek)continue;if(pts.some(p=>Math.hypot(p[0]-w.P[0],p[1]-w.P[1],p[2]-w.P[2])<0.75))near.push(w.q);}
     if(!near.length){toast(rc?'その近くに灯りがありません':'その近くに外せる部品がありません');return true;}
@@ -3859,7 +3872,7 @@ function sgConv(w,bh2){
     const keep={e:ek};if(c.kind==='att'&&c.v.lc)keep.lc=c.v.lc;if(c.kind==='arm'){keep.hl=c.v.h!=null?c.v.h:armHl;if(c.v.sz)keep.sz=c.v.sz;}const pc=wpcFor(k,key,wcIsArm(c));if(pc){keep.pc=pc;if(!apHas(k,key))delete CFG.wpc[k+'|'+key];}
     CFG.bs=Array.isArray(CFG.bs)?CFG.bs:[];CFG.bs.push(wlNew(bh2,null,keep));let mq=null;
     {const mk=mirKey(key),c2=mk!==key&&SKIN[k]?sgWallItem(k,mk,c.kind==='wa'?c.b:SBANDN.indexOf(c.bd)):null;
-      const same2=c2&&c2.kind===c.kind&&(c.kind==='wa'?c2.id===c.id&&c2.b===c.b:c.kind==='att'?c2.bd===c.bd&&c2.v.t===c.v.t:c2.v.st===c.v.st);const mh=same2&&wlMirrorHit(bh2);
+      const same2=c2&&c2.kind===c.kind&&(c.kind==='wa'?c2.id===c.id&&c2.b===c.b:c.kind==='att'?c2.bd===c.bd&&c2.v.t===c.v.t:c2.v.st===c.v.st);const mt=same2&&symTwin('wl',bh2),mh=mt&&mt.typ==='wl'?mt.h:null;
       if(mh){if(c.kind==='wa'){const v=Object.assign({},SKIN[k].get(mk)||{}),wa=(v.wa||[[],[],[]]).map(b=>(b||[]).slice());for(const b of(c2.full?[0,1,2]:[c2.b])){const n=wa[b].lastIndexOf(c2.id);if(n>=0)wa[b].splice(n,1);}if(wa.every(b=>!b.length))delete v.wa;else v.wa=wa;if(Object.keys(v).length)SKIN[k].set(mk,v);else SKIN[k].delete(mk);}
         else if(c.kind==='att'){const v=Object.assign({},ATT[k].get(mk)||{});delete v[c2.bd];if(Object.keys(v).length)ATT[k].set(mk,v);else ATT[k].delete(mk);}else ARM[k].delete(mk);
         const k2=Object.assign({},keep);delete k2.pc;const pc2=wpcFor(k,mk,wcIsArm(c));if(pc2){k2.pc=pc2;if(!apHas(k,mk))delete CFG.wpc[k+'|'+mk];}CFG.bs.push(wlNew(mh,null,k2));mq=CFG.bs.length-1;}}
@@ -3881,7 +3894,9 @@ function bsEntry(typ,h,keep){if(typ==='bk'){const B=CFG.bk[h.k];if(!B)return nul
   if(typ==='wl')return wlNew(h,null,keep);return Object.assign({af:1,k:h.k,P:h.P.map(r3),N:norm(h.n).map(r3)},keep);}
 // 左右対称の相手（反対側の同じ所にある同じ部品）
 function bsMate(q){const w=BSW.find(x=>x.q===q),s0=CFG.bs[q];if(!w||!s0||Math.abs(w.P[2])<0.12)return null;let best=null,bd=0.2;
-  for(const x of BSW){if(x.q===q)continue;const s1=CFG.bs[x.q];if(!s1||s1.e!==s0.e)continue;const d=Math.hypot(x.P[0]-w.P[0],x.P[1]-w.P[1],x.P[2]+w.P[2]);if(d<bd){bd=d;best=x.q;}}return best;}
+  for(const x of BSW){if(x.q===q)continue;const s1=CFG.bs[x.q];if(!s1||s1.e!==s0.e)continue;const d=Math.hypot(x.P[0]-w.P[0],x.P[1]-w.P[1],x.P[2]+w.P[2]);if(d<bd){bd=d;best=x.q;}}if(best!=null)return best;
+  // 左右で面の深さが違う所：面に沿った位置が同じで、深さだけが違う物も相手とみなす
+  const n=[w.N[0],w.N[1],-w.N[2]];bd=4;for(const x of BSW){if(x.q===q||x.P[2]*w.P[2]>=0||v3.dot(x.N,n)<.6)continue;const s1=CFG.bs[x.q];if(!s1||s1.e!==s0.e)continue;const D=[x.P[0]-w.P[0],x.P[1]-w.P[1],x.P[2]+w.P[2]],a=v3.dot(D,n);if(Math.abs(a)<bd&&Math.hypot(...v3.sub(D,v3.mul(n,a)))<.06){bd=Math.abs(a);best=x.q;}}return best;}
 const mirKey=key=>{const [i,j,d]=parseKey(key);return d===0?i+','+(W-1-j)+',0':i+','+(W-2-j)+',1';};
 function sgEdgeKey(c){const ks=Object.keys(EDGET);if(c.kind==='wa'){const base=(WARM[c.id]||{}).base;return ks.find(k=>EDGET[k].warm===c.id&&!EDGET[k].waErase)||(base&&ks.find(k=>EDGET[k].warm===base))||null;}
   if(c.kind==='att')return ks.find(k=>EDGET[k].layer==='att'&&EDGET[k].st===c.v.t&&!EDGET[k].recolor)||null;
@@ -3910,10 +3925,8 @@ function sgrabMove(x,y){const g=sgrab;if(!g)return;
     const typ=h0===bh?'bk':h0===wh0?'wl':'af';ns=bsEntry(typ,h,keep);if(!ns)return;
     if(g.last&&Math.hypot(...v3.sub(h.P,g.last))<0.12)return;g.last=h.P.slice();CFG.bs[g.q]=ns;
     // 左右対称の相手も、反対側の同じ所へ（作者の指示 2026-12-18）
-    if(g.mq!=null&&CFG.bs[g.mq]&&Math.abs(h.P[2])>0.12){const s1=CFG.bs[g.mq],k1={e:s1.e};for(const f of['lc','hl','sz','pc','a','el','_0'])if(s1[f]!=null)k1[f]=s1[f];
-      const cand=[['bk',bsMirrorHit(h)],['af',afMirrorHit(h)],['wl',wlMirrorHit(h)]].filter(c=>c[1]);cand.sort((a,b)=>(a[0]===typ?-1:0)-(b[0]===typ?-1:0)||a[1].t-b[1].t);
-      if(cand.length){const m=cand[0][1];const mh={P:[h.P[0],h.P[1],-h.P[2]],n:m.n,k:m.k,t:m.t};const e2=bsEntry(cand[0][0],cand[0][0]==='wl'?Object.assign({},mh,{n:[h.n[0],h.n[1],-h.n[2]]}):mh,k1);if(e2)CFG.bs[g.mq]=e2;}
-      else CFG.bs[g.mq]=wlNew({P:[h.P[0],h.P[1],-h.P[2]],n:[h.n[0],h.n[1],-h.n[2]]},null,k1);}
+    const hR=symReal(ns,h);if(g.mq!=null&&CFG.bs[g.mq]&&Math.abs(hR.P[2])>0.12){const s1=CFG.bs[g.mq],k1={e:s1.e};for(const f of['lc','hl','sz','pc','a','el','_0'])if(s1[f]!=null)k1[f]=s1[f];
+      const M=symTwin(typ,hR,true),e2=bsEntry(M.typ,M.h,k1);if(e2)CFG.bs[g.mq]=e2;}
     g.moved=true;changed(true);return;}
   const wh=pickWall(x,y,'rdh');if(!wh)return;const key=wh.i+','+wh.j+','+wh.d,b=sgBand(wh);
   const same=wh.k===g.k&&key===g.key;if(same&&(g.c.kind==='arm'||g.c.full||(g.c.kind==='wa'?g.c.b===b:g.c.bd===SBANDN[b])))return;
@@ -4911,10 +4924,10 @@ function bodyParts(){const ps=VS.base.concat(VS.hpx||[]);for(const g of VS.lv)ps
 function bodyHit(sx,sy){const [O,D]=bkRay(sx,sy);return rayHit(bodyParts(),O,D);}
 function wlLv(P){return clamp(Math.floor((P[1]-FY+0.05)/LH),-1,NLV-1);}
 function wlNew(h,E,keep){const s=Object.assign({wl:1,P:h.P.map(r3),N:norm(h.n).map(r3),e:keep&&keep.e||tool},keep||{});if(!keep){if(E.layer==='att'&&ATTS[E.st].light)s.lc=lampCol;if(E.layer==='arm'){s.hl=armHl;if(E.st==='sponson')s.sz=SPSZ;}}return s;}
-function wlAddAt(h,E){h=snapHit(h,bodyParts());CFG.bs=Array.isArray(CFG.bs)?CFG.bs:[];if(CFG.bs.length>=4000){toast('表面の部品は4000までです');return false;}CFG.bs.push(wlNew(h,E));return true;}
+function wlAddAt(h,E){h=h.sx?h:snapHit(h,bodyParts());CFG.bs=Array.isArray(CFG.bs)?CFG.bs:[];if(CFG.bs.length>=4000){toast('表面の部品は4000までです');return false;}CFG.bs.push(wlNew(h,E));return true;}
 function wlMirrorHit(h){const O=[h.P[0],h.P[1],-h.P[2]],N=[h.n[0],h.n[1],-h.n[2]],o=v3.add(O,v3.mul(N,0.6)),D=N.map(x=>-x);const r=rayHit(bodyParts(),o,D);return r&&r.t<1.2?r:null;}
 function wlsAll(){if(!Array.isArray(CFG.bs))return;CFG.bs.forEach((s,q)=>{if(!s.wl||!s.P||!s.N)return;const ps=bsBuild(s,s.P,norm(s.N),null);const lvk=wlLv(s.P);for(const p of ps){p.lvk=lvk;p.bsq=q;VS_BK.push(p);}BSW.push({q,P:s.P,N:norm(s.N)});});}
-function afAddAt(h,E){h=snapHit(h,afFaceParts(h.k));const s={af:1,k:h.k,P:h.P.map(r3),N:norm(h.n).map(r3),e:tool};if(E.layer==='att'&&ATTS[E.st].light)s.lc=lampCol;if(E.layer==='arm'){s.hl=armHl;if(E.st==='sponson')s.sz=SPSZ;}
+function afAddAt(h,E){h=h.sx?h:snapHit(h,afFaceParts(h.k));const s={af:1,k:h.k,P:h.P.map(r3),N:norm(h.n).map(r3),e:tool};if(E.layer==='att'&&ATTS[E.st].light)s.lc=lampCol;if(E.layer==='arm'){s.hl=armHl;if(E.st==='sponson')s.sz=SPSZ;}
   CFG.bs=Array.isArray(CFG.bs)?CFG.bs:[];if(CFG.bs.length>=4000){toast('表面の部品は4000までです');return false;}CFG.bs.push(s);return true;}
 function afMirrorHit(h){const O=[h.P[0],h.P[1],-h.P[2]],N=[h.n[0],h.n[1],-h.n[2]],o=v3.add(O,v3.mul(N,0.6)),D=N.map(x=>-x);let best=null;
   for(const p of AFPARTS){const r=rayHit([p],o,D);if(r&&(!best||r.t<best.t)){best=r;best.k=p.af;}}return best&&best.t<1.2?best:null;}
@@ -5345,8 +5358,6 @@ function wpnOpenDeg(w){let n=0;for(let b=0;b<WBIN;b++){const a=(b+0.5)/WBIN*Math
 function bkPickB(x,y){const [O,D]=bkRay(x,y);let best=null;for(const p of VS_BK){if(p.bk==null)continue;const h=rayHit([p],O,D);if(h&&(!best||h.t<best.t)){best=h;best.k=p.bk;}}return best;}
 function wpnSurfHit(x,y){const bh=bkPickB(x,y),ah=afPick(x,y),wh=bodyHit(x,y);let typ=null,h=null;
   for(const [t,v] of[['bk',bh],['af',ah],['wl',wh]])if(v&&(!h||v.t<h.t-0.02)){h=v;typ=t;}return h?{typ,h}:null;}
-function wpnMirror(typ,h){const m=typ==='bk'?bsMirrorHit(h):typ==='af'?afMirrorHit(h):wlMirrorHit(h);if(m)return{typ,h:m};
-  for(const [t,f] of[['bk',bsMirrorHit],['af',afMirrorHit],['wl',wlMirrorHit]]){const r=f(h);if(r)return{typ:t,h:r};}return null;}
 function wpnPlace(x,y){const S=wpnSurfHit(x,y);if(!S)return false;const it=pickItemRay(x,y);if(it&&PIRT<S.h.t-0.05)return false;
   const N=norm(S.h.n);if(S.typ==='wl'&&N[1]>0.97&&!CFG.tb/* 街の建物（js/town-mod.js）は床のマスがないので、屋根にも面に沿って付ける */)return false;   // 平らな屋根・甲板はマスに置く（今までどおり）。傾いた面・横・下の面は面に沿って付ける
   if(!editable()){toast('改造は都市の中でだけできます');return true;}
@@ -5354,9 +5365,7 @@ function wpnPlace(x,y){const S=wpnSurfHit(x,y);if(!S)return false;const it=pickI
   const keep={e:WPN_PRE+tool};if(ITEMS[tool].wsz&&WEAPSZ>1)keep.sz=WEAPSZ;if(PRE&&PRE.el)keep.el=PRE.el;
   const h=snapHit(S.h,wpnParts(S.typ,S.h)),e1=bsEntry(S.typ,h,Object.assign({},keep));if(!e1)return true;
   e1._0={sz:e1.sz||1,a:0,el:e1.el||0};pushHist();CFG.bs.push(e1);const q=CFG.bs.length-1;let sym=false;
-  if(BKS&&BKS.mir&&Math.abs(h.P[2])>0.2){const M=wpnMirror(S.typ,h);let e2=null;
-    if(M){const mh=snapHit(Object.assign({},M.h,{P:[h.P[0],h.P[1],-h.P[2]]}),wpnParts(M.typ,M.h));e2=bsEntry(M.typ,mh,Object.assign({},keep));}
-    else e2=wlNew({P:[h.P[0],h.P[1],-h.P[2]],n:[h.n[0],h.n[1],-h.n[2]]},null,Object.assign({},keep));
+  const hR=symReal(e1,h);if(BKS&&BKS.mir&&Math.abs(hR.P[2])>0.2){const M=symTwin(S.typ,hR,true),e2=bsEntry(M.typ,M.h,Object.assign({},keep));
     if(e2){e2._0=Object.assign({},e1._0);CFG.bs.push(e2);sym=true;}}
   changed(true);SELW={q};selSet.clear();selRect=null;SELB=null;showSel();
   toast(`「${ITEMS[tool].name}」を${S.typ==='bk'?'ブロックの面':S.typ==='af'?'装甲床':'側面'}に付けました${sym?'（左右対称）':''}`);return true;}
