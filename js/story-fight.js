@@ -5,6 +5,7 @@
    ・相手の車両は、闘技場（js/arena.js）と同じ作り方の AR.M と arUnit。1台ずつ動かし、いまねらっている1台だけを CB.opp に置く。撃つ・当たる・傷む仕組みは、荒野と同じ物
    ・戦いの間は、旅の保存を止める（tsFight）。前の姿に戻してやり直せるようにするため */
 const SFR={far:300,hold:1.5,rate:.25,hp:.4}; // 逃げ切る距離・離れている秒数・相手の撃つ速さと丈夫さ（3台を1台で相手にするので、見本の車両より弱くする）
+const SFX=[]; // 戦わない、道ばたの車両（js/first-tale.js）。描くだけ
 const SF={on:0,st:'',U:[],o:null,t:0,ft:0,pt:0,ids:0};
 const sfLive=()=>SF.U.filter(arLive),sfD=U=>Math.hypot(U.x-VEH.x,U.z-VEH.z);
 // 前の方で、3台が並べる平らな所。見つからなければ null。near＝条件をゆるめる
@@ -55,8 +56,8 @@ function sfStep(dt){HU.next=Math.max(HU.next,.4);if(HU.L.some(O=>!O.K.gi))HU.L=H
  const s0=stopDrive;stopDrive=function(){if(SF.on&&!TSV.over&&/load|stop|arm|fight/.test(SF.st)&&DRIVE.on){toast('道をふさがれている間は、運転をやめられません');return;}if(SF.on)sfEnd();if(SFA.U)sfaEnd();return s0.apply(this,arguments);};
  const o0=openCity;openCity=function(){if(SF.on)sfEnd();return o0.apply(this,arguments);};}
 /* ---- 描く ---- */
-{const v0=drawVehBody;drawVehBody=function(sky,t,main){const r=v0.apply(this,arguments);if(!main||!DRIVE.on||CBREC||CB.building||!SF.U.length&&!SFA.U)return r;const o=CB.opp,sp=cbSprites,PV=M4.mul(VPm,worldMatrix());cbSprites=()=>{};
-  try{for(const U of SFA.U?SF.U.concat(SFA.U):SF.U){if(U===o||!U.ops||!arSee(U,PV))continue;CB.opp=U;cbDraw(sky);}}finally{CB.opp=o;cbSprites=sp;}if(!o&&!HU.L.length){setMainCommon(sky);cbSprites(worldMatrix());}return r;};}
+{const v0=drawVehBody;drawVehBody=function(sky,t,main){const r=v0.apply(this,arguments);if(!main||!DRIVE.on||CBREC||CB.building||!SF.U.length&&!SFA.U&&!SFX.length)return r;const o=CB.opp,sp=cbSprites,PV=M4.mul(VPm,worldMatrix());cbSprites=()=>{};
+  try{for(const U of SF.U.concat(SFA.U||[],SFX)){if(U===o||!U.ops||!arSee(U,PV))continue;CB.opp=U;cbDraw(sky);}}finally{CB.opp=o;cbSprites=sp;}if(!o&&!HU.L.length){setMainCommon(sky);cbSprites(worldMatrix());}return r;};}
 /* ---- 札 ---- 運転中の、上の札の所に出す */
 const sfB=(k,t,on,off)=>`<button data-sf="${k}" class="${on?'on':''}" ${off?'disabled':''} style="pointer-events:auto;min-height:44px;padding:6px 16px;margin:6px 8px 0 0;font-size:15px">${t}</button>`;
 const sfNear=()=>SF.U.find(U=>sfD(U)<U.hl+Math.max(L,W)/2+14);
