@@ -750,11 +750,13 @@ vec3 riverCol(vec3 n,vec3 nl,float vk,float d){float s=vTx.x,u=(vTx.y-.24)/.08,a
   // 水の色：浅い所は底の砂が透け、深いほど赤から先に消える。底の模様は動かさず、波でゆらす
   float sh=clamp(max(vCol.x*.6,smoothstep(.25,.95,abs(u-(Q.y-.5)*1.3)))+(Z-.5)*.5,0.,1.),B=texture(uN1,(vec2(s,cr)+r*4.)/9.).b,H=(W.b-.5)+(X.b-.5)*.5*k0;
   vec3 a=mix(vec3(.045,.185,.20)*(.55+.6*M.a+.6*L.g),vec3(.47,.37,.25)*(.55+.9*B),exp(-(1.-sh)*2.6*vec3(1.75,.62,.70)));a*=1.+H*.7;a+=vec3(.05,.13,.11)*smoothstep(.12,.5,H)*(.4+.6*rf);
-  a=mix(a,(vCol.z<0.?vec3(.36,.55,.55):vec3(.25,.66,.57))*(.9+.2*M.a),abs(vCol.z));
+  float po=vCol.z-1.01; // 中心部の川の汚れ：0＝塩湖の色 → 緑の濁り → 1＝黒茶（js/center.js）
+  if(po>-.005){vec3 pc=po<.3?mix(vec3(.34,.60,.62),vec3(.33,.54,.38),po/.3):po<.6?mix(vec3(.33,.54,.38),vec3(.38,.43,.17),(po-.3)/.3):mix(vec3(.38,.43,.17),vec3(.27,.20,.08),(po-.6)/.4);a=mix(a,pc*(1.05+.7*M.a+.35*L.g),mix(.8,.97,po));}
+  else a=mix(a,(vCol.z<0.?vec3(.36,.55,.55):vec3(.25,.66,.57))*(.9+.2*M.a),abs(vCol.z));
   // 泡：急な所と瀬は多く、岸ぎわは寄せては引く細い筋、静かな所は流れにのびる薄い筋
   float lc=W.a*.6+X.a*.4,lap=1.-smoothstep(.02,.10,abs(au-.86+(M.r-.5)*.22)),fa=clamp(rf*.30+rp*.35+lap*.34+smoothstep(.50,.72,L.g)*.26+(M.g-.5)*.5,0.,.85),fm=smoothstep(.95-fa*.8,1.25-fa*.8,lc+(L.a-.5)*.4+H*.25)*mix(.6,.92,rp);
   if(sf>0.){vec4 E=texture(uN1,vec2((s-t*3.)/96.,cr/9.)),G=texture(uN1,vec2((s-t*4.)/32.,cr/3.3+.3));fm=mix(fm,.12+.86*smoothstep(.36,.66,E.g*.45+G.r*.38+X.a*.17),sf);} // 急な流れと滝は、落ちる向きにのびた白い筋
-  vec3 c=landLit(mix(a,vec3(.88,.93,.93)*(.82+.18*X.a),fm),n,q,vWorld,d,1.),V=normalize(uEye-vWorld),R=reflect(-V,q);
+  if(po>0.)fm*=1.-.45*po;vec3 c=landLit(mix(a,mix(vec3(.88,.93,.93),vec3(.58,.54,.36),clamp(po,0.,1.))*(.82+.18*X.a),fm),n,q,vWorld,d,1.),V=normalize(uEye-vWorld),R=reflect(-V,q);
   float fr=.03+.97*pow(1.-clamp(dot(V,q),0.,1.),4.),lit=landSh(vWorld,n)*step(.001,dot(n,uSun)),rs=max(dot(R,uSun),0.);
   vec3 sky=mix(uFog*.82,vec3(.30,.49,.76)*min(uLight,vec3(1.1)),smoothstep(-.04,.38,R.y)*.9);c=mix(c,sky,clamp(fr,0.,.86)*(1.-fm*.85)*(1.-sf*.6));
   return c+uSC*(pow(rs,260.)*1.5+pow(rs,36.)*.10)*(1.-fm)*lit;}

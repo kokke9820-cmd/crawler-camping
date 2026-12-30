@@ -25,9 +25,10 @@ kelDeep=(x,z)=>wdDep(x,z)>wdLim()+.4;chkDeep=(x,z)=>wdChk(x,z)>wdLim()+.4;
    ・泥の底：陸の泥の速さに WDK.mud を掛ける。履帯は沈みにくく、車輪は太く大きいほどよい */
 const wdRiv=(x,z)=>{if(typeof rvSD!=='function'||rvSD(x,z)>=0||rvDeck(x,z)>-1e8||kpDike(x,z)>-1e8)return 0;const r=rvQ(x,z).reduce((a,b)=>a[1]-rvP(a,'hw')<b[1]-rvP(b,'hw')?a:b);return Math.max(0,rvP(r,'w')-groundH(x,z));};
 // いる所の水の深さ（塩湖・チャルカムの湖・川の浅瀬）
-const wdAt=(x,z)=>wdLk(x,z)||wdRiv(x,z);
+const wdAt=(x,z)=>wdLk(x,z)||wdRiv(x,z)||ctDep(x,z);
 // 底が泥か（0＝固い、1＝泥）。塩湖は1.5mより深いくぼ地、チャルカムは川の口と水田のそば。川の浅瀬は固い石
-const wdMud=(x,z)=>{if(wdDep(x,z))return wdDep(x,z)>KLD.mud?1:0;if(wdChk(x,z)){const l=chkL(x,z);return chkMudK(l[0],l[1])>.5?1:0;}return 0;};wdMud.on=true;
+// 2＝中心部の川（脚をとられる。js/center.js）
+const wdMud=(x,z)=>{if(ctW(x,z)!=null)return 2;if(wdDep(x,z))return wdDep(x,z)>KLD.mud?1:0;if(wdChk(x,z)){const l=chkL(x,z);return chkMudK(l[0],l[1])>.5?1:0;}return 0;};wdMud.on=true;
 // 水を押す広さ(㎡)を、深さから出す関数。車両ごとに1回だけ形を調べる
 function wdArea(M){if(M.wdA)return M.wdA;const k=M.k,cl=Math.max(.1,effClear()),P=[];let mud=WDK.mud[k];
   if(mvWheel(k)&&k!=='tri'){const T=tirePts(),fx=Math.max(...T.map(q=>q.x*FRONT));let s=0;for(const q of T){P.push([q.w*(q.x*FRONT>fx-q.R?1:WDK.back),q.R*2]);s+=q.w*q.R*2;}if(mud==null)mud=clamp(.45+.42*s/Math.max(1,T.length),.5,.9);}
@@ -36,7 +37,7 @@ function wdArea(M){if(M.wdA)return M.wdA;const k=M.k,cl=Math.max(.1,effClear()),
   else{const G=legGeom(),n=G.pts.length;for(let i=0;i<n;i++)P.push([(G.w[1]+G.w[2])*.35*(i<2?1:WDK.back),cl,0,Math.max(.25,cl*.28)]);if(mud==null)mud=.6;}
   const f=h=>{let a=Math.max(0,h-cl)*W;for(const[w,H,tr,up]of P){const d=Math.min(h,H);a+=w*d*(tr&&h>H*.6?1+.7*clamp((h-H*.6)/(H*.4),0,1):1)*(up?.35+.95*smooth01((h-up*.5)/up):1);}return a;};f.mud=mud==null?.6:mud;return M.wdA=f;}
 // 深さ h(m)・底の泥の濃さ m の水の中で出せる速さ(km/h)。d＝坂(°) b＝でこぼこ
-function wdV(M,h,m,d,b){const v0=M.v(m>.5?4:1,d||0,b||0)*(m>.5?wdArea(M).mud:1);if(h<=.05||M.crawl)return v0;const vw=Math.cbrt(M.P(Math.max(0,d||0))*M.w/(WDK.K*wdArea(M)(h)))*Math.min(1,M.om);
+function wdV(M,h,m,d,b){if(m>1.5){/* 中心部の川：足回りによらず陸の半分より上げず、重い車両ほど遅い */const t=M.w,k=CTZ.slow*clamp(1-CTZ.hv*Math.log10(Math.max(2,t)/2),.5,1);return Math.min(CTZ.vmax*k/CTZ.slow,M.v(1,d||0,b||0)*k);}const v0=M.v(m>.5?4:1,d||0,b||0)*(m>.5?wdArea(M).mud:1);if(h<=.05||M.crawl)return v0;const vw=Math.cbrt(M.P(Math.max(0,d||0))*M.w/(WDK.K*wdArea(M)(h)))*Math.min(1,M.om);
   return Math.max(Math.min(v0,WDK.min2*M.om),v0/Math.cbrt(1+(v0/vw)**3));}
 // いま、水のせいで何倍の速さになっているか（陸の固い地面との比）
 const wdMul=()=>{const h=wdAt(VEH.x,VEH.z);if(h<=.05)return 1;const M=mvState();return clamp(wdV(M,h,wdMud(VEH.x,VEH.z))/Math.max(1,M.v(1)),.05,1);};
@@ -58,3 +59,10 @@ wdSpray=dt=>{const d=wdAt(VEH.x,VEH.z);if(d<=.05)return false;const y=groundH(VE
 {const _l=lwStrafe;lwStrafe=function(dt,q){return _l(dt,q*wdMul());};}
 // 大きな滝の水煙（js/kel-fall.js）
 {const h=huDraw;huDraw=function(sky){h(sky);if(!TC.on)kflMist(sky,worldMatrix());};}
+/* ---------- 汚れた水の害 ----------
+   外に出ている人と、バギー・二輪のように体が外に出る車両の乗組員は、汚れた水の中で体調が下がる。部屋のある車両の中は安全。倒れるまでは下げない */
+let CTT=0;
+function ctHurt(h){if(h<=0||typeof crew==='undefined'||typeof VEH==='undefined'||BUILDMODE||ctR(VEH.x,VEH.z)>CTZ.R)return;const J=typeof SUJ!=='undefined'?SUJ:null,op=ltFrame(),at=(x,z)=>ctDep(x,z)>.12?clamp((ctPol(x,z)-CTZ.safe)/(1-CTZ.safe),0,1):0;let hit=0;
+  const pv=op?at(VEH.x,VEH.z):0;for(const c of crew){const o=J&&J.P.find(p=>p.c===c),p=o?o.s&&suE(o.s)>0?0:at(o.x,o.z):pv;if(p>0&&c.health>10){c.health=Math.max(10,c.health-p*CTZ.hurt*h);hit=1;}}
+  if(hit&&performance.now()-CTT>9000){CTT=performance.now();toast('汚れた水をあびて、体調が下がっています。早く川から出ましょう');}}
+{const _l=lifeTick;lifeTick=function(h){ctHurt(h);return _l.apply(this,arguments);};}
