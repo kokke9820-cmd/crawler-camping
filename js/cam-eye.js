@@ -9,6 +9,7 @@ const EYV={on:false,dr:false,drv:-1,k:null,yaw:0,pit:0,z:1,S:null,M:null,err:0,s
  // 運転席の種類ごとの色と、操る物（wheel＝丸ハンドル、stick＝2本の操縦かん、ship＝舵輪）
  ST:{bridge:{c:'#6d7060',d:'#2b2d2a',a:'#c9762c',h:'wheel'},bridge_ex:{c:'#8b7443',d:'#2a2a27',a:'#d8a02a',h:'stick'},bridge_dump:{c:'#8a7a5e',d:'#2f2b26',a:'#c8702a',h:'wheel'},bridge_tank:{c:'#66705c',d:'#23282a',a:'#b8482c',h:'stick'},bridge_ship:{c:'#74583c',d:'#33261b',a:'#b98a3c',h:'ship'},bridge_bus:{c:'#8f8878',d:'#35332f',a:'#b5562f',h:'wheel'}}};
 window.EYV=EYV; // 先に読むファイル（game.js・vehicle.js）は、window.EYV があるかを見て使う
+// 窓越しかモニター越しかは、作者が選んだ方（CFG.eyeM。'w'＝窓、'm'＝モニター）を先にし、選んでいなければ自動で決める。車両ごとに残る（作者の指示 2026-12-30）
 {const E=EYV,V3=v3,crs=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],rgb=c=>hx(c).map(v=>v/255);
 // 絵から作った戦車の、厚ガラスの細窓（iaEyeQ で描いた窓）も、ガラスとみなす。自分で少し光る面（ek）のうち、くすんだ青緑の物。灯り（黄・赤・明るい白）は入れない
  const GLX=(f,e)=>{const c=f.c;return !!(e||f.ek)&&!!c&&c[1]-c[0]>8&&c[1]>70&&c[1]<160&&c[2]>c[0]-4&&c[2]<c[1]+14;};
@@ -19,7 +20,7 @@ E.isGl=isGl;
 /* ---- 席を探して、窓を調べる ---- */
 E.seat=()=>{const ck=items.filter(o=>ITEMS[o.t].cockpit),bg=items.find(o=>o.t==='bgseat'),rd=items.find(o=>ITEMS[o.t].ride&&!ITEMS[o.t].pil);let o=CKF.id!=null&&ck.find(q=>q.id===CKF.id);
   if(!o)o=ck[0];if(bg&&(!o||CKF.v<.8))return{o:bg,open:1};if(!o&&rd)return{o:rd,open:1};return o?{o}:null;};
-E.scan=()=>{const st=E.seat(),FR=FRONT,S={FR,key:VS,FY,o:st&&st.o,open:!!(st&&st.open),pane:[],side:[]};
+E.scan=()=>{const st=E.seat(),FR=FRONT,S={FR,key:VS,FY,o:st&&st.o,open:!!(st&&st.open),md:CFG.eyeM,pane:[],side:[]};
   if(!st){S.mon=1;S.lv=0;S.y0=lvY(0);S.e=[FR*(L/2-1),S.y0+1.4,0];S.w=[-1.2,1.2];S.dw=.95;S.c='bridge';return E.monCam(S);}
   const o=st.o,d=ITEMS[o.t],sl=(d.use&&d.use.slots&&d.use.slots[0])||[d.w/2,d.d/2,.46],p=l2g(o,sl[0],sl[1]),lv=o.lv||0,y0=S.y0=lvY(lv);S.lv=lv;S.sx=p[0]-L/2;S.sz=p[1]-W/2;S.c=(d.cockpit&&d.cockpit.st)||'bridge';
   if(S.open){const k=o.sc||1;S.e=[S.sx+(o.ox||0)+FR*.1,y0+(o.oy||0)+(d.ride?sl[2]+.80:.175+.78)*k,S.sz+(o.oz||0)];S.w=[-.6,.6];
@@ -47,10 +48,19 @@ E.scan=()=>{const st=E.seat(),FR=FRONT,S={FR,key:VS,FY,o:st&&st.o,open:!!(st&&st
   // ガラスの外が見えるか：目からガラスの上の点へ線を出し、その先3mまでに自分の車両の物があるかを調べる。外側に同じくらいのガラスがもう1枚あれば、そちらを使う
   const occ=[],R=[fu-1.8,fu+4.5,S.e[2]-3,S.e[2]+3],GC=new Map();for(const q of S.pane.concat(S.side))GC.set(q.f,q.c);for(const A of src)for(const q of A){for(const f of q.faces||[]){if(!f.n||!f.v||q.em&&!GLX(f,1))continue;const [a,b]=bbox(f);if(Math.max(FR*a[0],FR*b[0])<R[0]||Math.min(FR*a[0],FR*b[0])>R[1]||b[1]<y0+.2||a[1]>y0+3.2||b[2]<R[2]||a[2]>R[3])continue;const g=isGl(q,f);if(!g||GC.has(f))occ.push([f,a,b,g?GC.get(f):null]);}}
   const hit=(P,D,me)=>{const e=P.map((x,i)=>x+D[i]*3),lo=P.map((x,i)=>Math.min(x,e[i])),hi=P.map((x,i)=>Math.max(x,e[i])),F=[],Gx=[];for(const [f,a,b,g]of occ){if(g===me||a[0]>hi[0]||b[0]<lo[0]||a[1]>hi[1]||b[1]<lo[1]||a[2]>hi[2]||b[2]<lo[2])continue;if(!g)F.push(f);else if(g.A>me.A*.5)Gx.push(f);}const y=rayHit([{faces:Gx}],P,D);if(y&&y.t>.03&&y.t<3)return 2;const x=rayHit([{faces:F}],P,D);return x&&x.t<3?1:0;};
-  let see=0,sum=0;const keep=c=>{let ok=0,al=0,sw=0;const F=c.F.slice().sort((a,b)=>b.A-a.A).slice(0,40);for(const q of F){const v=q.f.v,m=v.reduce((s,p)=>V3.add(s,p),[0,0,0]).map(x=>x/v.length),T=q.A>.05?[m,...v.slice(0,6).map(p=>p.map((x,i)=>x*.62+m[i]*.38))]:[m];
-      for(const t of T){const D=V3.sub(t,S.e),l=Math.hypot(...D),dr=D.map(x=>x/l),w=q.A/T.length*Math.abs(V3.dot(dr,q.f.n||[1,0,0]))/(l*l),h=hit(V3.add(t,V3.mul(dr,.05)),dr,c);al+=w;if(dr[0]*FR>.35&&h!==2)sum+=w;if(!h){ok+=w;if(dr[0]*FR>.35)sw+=w;}}}
-    const y=al>0&&ok>=al*.3;if(y)see+=sw;return y;};
-  S.pane=C1.filter(keep).flatMap(c=>c.F);S.side=C2.filter(keep).flatMap(c=>c.F);S.sum=sum;S.see=see;S.mon=see<.05?1:0;if(S.mon)return E.monCam(S);place();return S;};
+  let see=0,sum=0;const keep=c=>{let ok=0,al=0,sw=0,g2=0;const F=c.F.slice().sort((a,b)=>b.A-a.A).slice(0,40);for(const q of F){const v=q.f.v,m=v.reduce((s,p)=>V3.add(s,p),[0,0,0]).map(x=>x/v.length),T=q.A>.05?[m,...v.slice(0,6).map(p=>p.map((x,i)=>x*.62+m[i]*.38))]:[m];
+      for(const t of T){const D=V3.sub(t,S.e),l=Math.hypot(...D),dr=D.map(x=>x/l),w=q.A/T.length*Math.abs(V3.dot(dr,q.f.n||[1,0,0]))/(l*l),h=hit(V3.add(t,V3.mul(dr,.05)),dr,c);al+=w;if(h===2)g2+=w;if(dr[0]*FR>.35&&h!==2)sum+=w;if(!h){ok+=w;if(dr[0]*FR>.35)sw+=w;}}}
+    c.in=al>0&&g2>al*.5;const y=al>0&&ok>=al*.3;if(y)see+=sw;return y;};
+  S.pane=C1.filter(keep).flatMap(c=>c.F);S.side=C2.filter(keep).flatMap(c=>c.F);S.sum=sum;S.see=see;S.au=see<.05?1:0;S.mon=S.md==='m'?1:S.md==='w'?0:S.au;if(S.mon)return E.monCam(S);
+  // 自動ならモニターになる車両で窓を選んだとき：ふさがれたガラスがあればその形の窓、無ければ決まった形の窓を開ける。窓の外に自分の車両は描かない（装甲で真っ暗になる・低い物だけ残すと切れ端が宙に浮くため）
+  if(S.au){S.fw=1;S.pane=S.side=[];if(sum>=.05){const ok=C1.filter(c=>!c.in);S.pane=ok.flatMap(c=>c.F);S.side=C2.filter(c=>!c.in).flatMap(c=>c.F);}if(!S.pane.length){S.side=[];S.pane=E.mkWin(S,fu,z0,z1);}}
+  place();return S;};
+// 決まった形の窓：角を落とした横長の1枚と、壁に幅があれば左右に小さい窓
+E.mkWin=(S,fu,z0,z1)=>{const FR=S.FR,u=fu+.3,y0=S.y0+1.12,y1=S.y0+1.66,O=[],add=(a,b,k)=>{const v=[[a+k,y0],[b-k,y0],[b,y0+k],[b,y1-k],[b-k,y1],[a+k,y1],[a,y1-k],[a,y0+k]].map(p=>[FR*u,p[1],p[0]]),f={v,n:[FR,0,0],c:'#000000'},A=fArea(v),[lo,hi]=bbox(f),q={f,A,a:lo,b:hi,u0:u,u1:u};q.c={A,F:[q],a:lo,b:hi};O.push(q);};
+  const c=clamp(S.sz,z0+.62,Math.max(z0+.62,z1-.62));add(c-.56,c+.56,.09);if(c-.68-z0>.42)add(Math.max(z0+.08,c-1.25),c-.68,.07);if(z1-c-.68>.42)add(c+.68,Math.min(z1-.08,c+1.25),.07);return O;};
+// 切り替え：自動と同じ方を選んだら、選んだ記録を消して自動に戻す（あとで正面を替えたとき、また自動で決まるように）。囲いの無い車両では選べない
+E.can=()=>{const S=E.S;return CMODE.k==='eye'&&S&&!S.open&&S.o?{mon:S.mon}:null;};
+E.flip=()=>{const S=E.S;if(!E.can())return;const m=S.mon?0:1;if(m===S.au)delete CFG.eyeM;else CFG.eyeM=m?'m':'w';try{save();}catch(e){}};
 // モニターの映像のカメラ：車両のいちばん前
 E.monCam=S=>{const FR=S.FR;let u=FR*S.e[0];const y=S.y0+1.35;for(const A of[VS.base,...VS.lv.flatMap(g=>[g.nw,g.wf,g.pf]),VS.bk||[]])for(const q of A)for(const f of q.faces||[])for(const v of f.v||[])if(v[1]>y-.8&&v[1]<y+1&&Math.abs(v[2]-S.e[2])<1.6)u=Math.max(u,FR*v[0]);S.c3=[FR*(u+.15),y,S.e[2]*.4];S.dw=.98;S.pane=[];S.side=[];S.yb=S.e[1]-.30;S.yt=S.e[1]+.36;return S;};
 /* ---- 形を作る（目を原点に、u＝前・y＝上・w＝右） ---- */
@@ -138,7 +148,7 @@ E.build=S=>{const M=E.M||(E.M={});for(const k of['shell','pane','dash','wheel','
   if(!mon)E.ext(S);else if(S.x){freeMesh(S.x);S.x=null;}};
 // 窓の外に見える自分の車両：窓より前にある面だけ。囲いの無い車両は、ガラスを除いた全部
 E.ext=S=>{const FR=S.FR,out=[];let gu=S.fu;if(!S.open&&S.pane.length)gu=Math.max(...S.pane.map(q=>q.u1));S.gu=gu;const WN=[...new Set(S.pane.map(q=>q.c))].filter(Boolean);for(const c of WN){c.u0=Math.min(FR*c.a[0],FR*c.b[0]);c.u1=Math.max(FR*c.a[0],FR*c.b[0]);}
-  const put=(A,g)=>{for(const p0 of A){const p=g?g(p0):p0;if(!p.faces)continue;const F=p.faces.filter(f=>{if(!f.v||isGl(p,f))return false;if(S.open)return true;const [a,b]=bbox(f),m=Math.min(FR*a[0],FR*b[0]),M=Math.max(FR*a[0],FR*b[0]);// 窓に描いてある光の筋は、内側からは板に見えるので外す
+  const put=(A,g)=>{if(S.fw)return;for(const p0 of A){const p=g?g(p0):p0;if(!p.faces)continue;const F=p.faces.filter(f=>{if(!f.v||isGl(p,f))return false;if(S.open)return true;const [a,b]=bbox(f),m=Math.min(FR*a[0],FR*b[0]),M=Math.max(FR*a[0],FR*b[0]);// 窓に描いてある光の筋は、内側からは板に見えるので外す
       if((f.ek||p.em||b[1]-a[1]>.03&&b[2]-a[2]>.03)&&WN.some(q=>m>q.u0-.03&&m<q.u1+.07&&M<q.u1+.09&&a[1]>q.a[1]-.05&&b[1]<q.b[1]+.05&&a[2]>q.a[2]-.05&&b[2]<q.b[2]+.05))return false;
       if(m>=gu-.004)return true;if(M<S.fu+.03)return false;
       // 同じ所にあるガラスより前の面だけ（格子・よろい戸・ボンネットなど）
@@ -171,7 +181,7 @@ void main(){float k=vm.z;
 E.up=(m,T)=>{if(!m.vao){m.vao=gl.createVertexArray();m.buf=gl.createBuffer();gl.bindVertexArray(m.vao);gl.bindBuffer(gl.ARRAY_BUFFER,m.buf);let o=0;for(const [i,n]of[[0,3],[1,3],[2,3],[3,3],[4,2]]){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,56,o*4);o+=n;}gl.bindVertexArray(null);}gl.bindBuffer(gl.ARRAY_BUFFER,m.buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(T),gl.STATIC_DRAW);m.n=T.length/14;};
 // 今、この視点で描くか（運転中だけ。写真・観光・別の画面では使わない）
 E.act=()=>CMODE.k==='eye'&&DRIVE.on&&!THUMBING&&!(window.TOUR&&document.body.classList.contains('touring'))&&!(typeof RCE!=='undefined'&&RCE.on)&&!!VS&&!!gl;
-E.ready=()=>{const S=E.S;if(S&&S.key===VS&&S.FY===FY&&S.FR===FRONT)return true;try{const t=performance.now();E.S=E.scan();E.build(E.S);E.ms=performance.now()-t;gl.bindVertexArray(null);}catch(e){console.warn('運転手の視点',e);E.S=null;return false;}return true;};
+E.ready=()=>{const S=E.S;if(S&&S.key===VS&&S.FY===FY&&S.FR===FRONT&&S.md===CFG.eyeM)return true;try{const t=performance.now();E.S=E.scan();E.build(E.S);E.ms=performance.now()-t;gl.bindVertexArray(null);camFUi();}catch(e){console.warn('運転手の視点',e);E.S=null;return false;}return true;};
 // 目の場所と向き：車体の傾きは、首で少しだけ打ち消す
 E.cam=()=>{const S=E.S,c=S.mon?S.c3:S.e,on=VT.on;VT.on=true;eye=vtx(c);VT.on=on;const k=S.mon?1:.82,ps=-(EYV.pit)-(S.open?.10:.07),y=E.yaw,cp=Math.cos(ps);
   let f=[S.FR*cp*Math.cos(y),Math.sin(ps),S.FR*cp*Math.sin(y)],u=[0,1,0];const rx=VT.rx*k,rz=VT.rz*k,R=p=>{const cr=Math.cos(rx),sr=Math.sin(rx),y1=p[1]*cr-p[2]*sr,z1=p[1]*sr+p[2]*cr,cz=Math.cos(rz),sz=Math.sin(rz);return[p[0]*cz-y1*sz,p[0]*sz+y1*cz,z1];};
@@ -187,7 +197,7 @@ E.draw=sky=>{const S=E.S,M=E.M;if(!S||!drvReady())return;if(!E.p){E.p=mkProg(VSH
   const col=v=>gl.colorMask(v,v,v,v),wall=(c,lock)=>{use();gl.disable(gl.BLEND);col(false);gl.depthRange(0,0);dr('pane');col(c);gl.depthRange(0,1);dr('shell');col(false);gl.depthFunc(gl.ALWAYS);if(lock){gl.depthRange(0,0);dr('shell');}gl.depthRange(1,1);dr('pane');gl.depthFunc(gl.LEQUAL);gl.depthRange(0,1);col(true);gl.enable(gl.BLEND);gl.bindVertexArray(null);};
   if(!S.open)wall(true,true);
   if(!S.mon){/* 自分の車両：部屋の形だけを、窓の外に見える面に替えて描く */const lv=GM.lv,rt=GM.rot,bs=GM.base,b1=GM.bk,b2=GM.bkS;E.nil=E.nil||mkMesh();VPm=VP;setMainCommon(sky);E.dr=true;E.drv=S.o?E.who(S):null;
-    GM.lv=lv.map((_,i)=>({nw:i?E.nil:E.X,wf:E.nil,pf:E.nil}));if(!S.open)GM.rot=(rt||[]).filter(e=>!e.pivot||S.FR*(e.pivot[0]-S.e[0])>.5);GM.base=S.open?S.B||bs:E.nil;GM.bk=[];GM.bkS=[];const dp=VS.dpan;if(!S.open)VS.dpan=[];try{EYV.raw(sky,ANIMT,false);}finally{GM.lv=lv;GM.rot=rt;GM.base=bs;GM.bk=b1;GM.bkS=b2;VS.dpan=dp;E.dr=false;VPm=v0;}}
+    GM.lv=lv.map((_,i)=>({nw:i?E.nil:E.X,wf:E.nil,pf:E.nil}));if(!S.open)GM.rot=S.fw?[]:(rt||[]).filter(e=>!e.pivot||S.FR*(e.pivot[0]-S.e[0])>.5);GM.base=S.open?S.B||bs:E.nil;GM.bk=[];GM.bkS=[];const dp=VS.dpan;if(!S.open)VS.dpan=[];try{EYV.raw(sky,ANIMT,false);}finally{GM.lv=lv;GM.rot=rt;GM.base=bs;GM.bk=b1;GM.bkS=b2;VS.dpan=dp;E.dr=false;VPm=v0;}}
   if(!S.open){use();gl.enable(gl.BLEND);gl.depthMask(false);gl.depthFunc(gl.LESS);gl.depthRange(0,0);dr('pane');gl.depthRange(0,1);gl.depthFunc(gl.LEQUAL);gl.depthMask(true);gl.clear(gl.DEPTH_BUFFER_BIT);wall(false);use();gl.disable(gl.BLEND);dr('dash');
     const sp=Math.hypot(VEH.v||0,VEH.vs||0)/3/DRIVE_TEST*3.6,st=E.sw;st[0]+=(clamp(Math.abs(VEH.v)>.02?(VEH.om||0)*2.2:0,-1.5,1.5)-st[0])*.18;
     const T=(c,X)=>M4.mul(VM,M4.mul(M4.tr(...c),M4.mul(X,M4.tr(-c[0],-c[1],-c[2])))),w=S.wh;dr('wheel',w.h==='stick'?T(w.c,axisRot([0,0,1],clamp((VEH.v||0)*.004,-.12,.12)*-S.FR)):T(w.c,axisRot(norm(w.ax),-st[0]*1.4*1)));
