@@ -89,7 +89,7 @@ afterLoad(()=>{let K='',KB='',W0=null,END=0;
     bkClipPart=function(p){if(p.clipd)return;return _c.apply(this,arguments);};}
   function part(){const v0=VS,rt=v0.root||v0;const go=()=>{WPNROT=[];WPNINFO=[];FPX.build=true;IN=1;const b=[];try{blocksAll(b);}finally{FPX.build=false;IN=0;}VS=Object.assign({},v0,{root:rt,bk:VS_BK,rot:rt.rot0.concat(WPNROT)});return!b.length;};
     CB.ver++;CYM.chk=true;let ok=go();if(ok&&bsMxFix())ok=go();if(!ok){VS=v0;return false;}markGL();return true;}
-  const _b=buildVehicle;buildVehicle=function(){const t=performance.now();
+  const _b=buildVehicle;buildVehicle=function(){const t=performance.now();if(LITEH.same&&VS&&VS===W0&&!CB.building&&key()===K&&keyB()===KB)return;
     if(VS&&VS===W0&&!CB.building&&!DRIVE.on&&LITEH.part!==0){const kb=keyB();if((kb!==KB||END)&&key()===K){let ok=false;try{ok=part();}catch(e){console.warn(e);VS=W0;}if(ok){W0=VS;KB=keyB();PERF.buildMs=performance.now()-t;LITEH.np=(LITEH.np||0)+1;return;}}}
     {const e=epoch();if(e!==EP){EP=e;MS=new WeakMap();MB=new WeakMap();}}pvEnd();let r;IN=LITEH.part===0?0:1;try{r=_b.apply(this,arguments);}finally{IN=0;}LITEH.nf=(LITEH.nf||0)+1;POS=new Map(items.map(o=>[o.id,[o.i+(o.ox||0),o.j+(o.oz||0)]]));if(sgrab&&sgrab.kind==='end'){sgrab.bo={};for(const k of ends(sgrab))sgrab.bo[k]=((fpT(k)||{}).o||[0,0,0]).slice();}W0=null;if(VS&&VS.rot&&!CB.building){const n=VS.rot.length-WPNROT.length;VS.rot0=VS.rot.slice(0,n);if(WPNROT.every((e,i)=>VS.rot[n+i]===e)){W0=VS;K=key();KB=keyB();}}return r;};
   /* 家具・設備・武装・積荷と、前後の部品・箱・灯りなど（印 fpK）を動かしている間：つかんだ物だけを別の形に分け、ずらして描く。離したときに、いつもどおり全部組み直す

@@ -3821,7 +3821,10 @@ function edgeApply(e){if(!e||!epaint)return;const key=e.i+','+e.j+','+e.d;const 
       T.segs.forEach(q=>epaint.done.add(k+'|'+q.join(',')));}
     else{epaint.done.add(dk);const cur=EDG[k].get(key);if(cur&&cur.t===E.t&&cur.st===E.st)return;removeEdgeGroup(k,key);
       EDG[k].set(key,E.st?{t:E.t,st:E.st}:{t:E.t});epaint.changed=true;}}
-  if(epaint.changed){rebuildOcc();buildVehicle();rebuildOcc();}}
+}
+// 1か所ごとに車両を組み直すと、囲んだとき・左右対称のときに何度も組み直して固まる（2026-12-30）。ここでは「組み直しが要る」印（db）だけを付け、まとめて edgeFlush で1回だけ組む。透けた姿（js/ghost.js）では組まない
+{const _e=edgeApply;edgeApply=function(e){const p=epaint;if(!p)return _e(e);const c=p.changed;p.changed=false;try{return _e(e);}finally{if(p.changed){p.db=1;rebuildOcc();}p.changed=p.changed||c;}};}
+function edgeFlush(){if(epaint&&epaint.db){epaint.db=0;buildVehicle();rebuildOcc();}}
 // 扉をタップして開け閉め
 function tapDoor(x,y){const e=pickEdge(x,y);if(!e||e.dist>0.24)return false;const v=EDG[curLv]&&EDG[curLv].get(e.i+','+e.j+','+e.d);if(!v||v.t!=='door')return false;
   const m=v.m||0;const dk=curLv+':'+(e.d===1?e.i-m:e.i)+','+(e.d===0?e.j-m:e.j)+','+e.d;const o=DOPEN.get(dk)||{v:0,hold:false};o.hold=!o.hold;if(!timeScale)o.v=o.hold?1:0;DOPEN.set(dk,o);
@@ -4005,8 +4008,8 @@ cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptrs.set
     if(!editable())return;
     if(extTool()&&bsTap(e.clientX,e.clientY)){}
     else if(extTool()&&extBoxMode){extBox={x0:e.clientX,y0:e.clientY,x1:e.clientX,y1:e.clientY};}
-    else if(extTool()){if(xw){epaint={snap:snapshot(),done:new Set(),changed:false,last:null};edgeApply(xw);}}
-    else if(EDGET[tool]){epaint={snap:snapshot(),done:new Set(),changed:false,last:null};edgeApply(pickEdge(e.clientX,e.clientY));}
+    else if(extTool()){if(xw){epaint={snap:snapshot(),done:new Set(),changed:false,last:null};edgeApply(xw);edgeFlush();}}
+    else if(EDGET[tool]){epaint={snap:snapshot(),done:new Set(),changed:false,last:null};edgeApply(pickEdge(e.clientX,e.clientY));edgeFlush();}
     else if(PAINT[tool]&&PAINT[tool].track){const t=pickTrackTile(e.clientX,e.clientY);if(t)paint={lv:0,tool,snap:snapshot(),a:t,b:t};}
     else if(PAINT[tool]&&PAINT[tool].hull){const t=pickHullTile(e.clientX,e.clientY);if(t)paint={lv:0,tool,snap:snapshot(),a:t,b:t};}
     else if(PAINT[tool]&&PAINT[tool].deck){const t=pickDeckTile(e.clientX,e.clientY,curLv);if(t)paint={lv:curLv,tool,snap:snapshot(),a:t,b:t};}
@@ -4026,7 +4029,7 @@ cv.addEventListener('pointermove',e=>{
     const mx=(a.x+b.x)/2,my=(a.y+b.y)/2;panBy(mx-pinch.mx,my-pinch.my);pinch.mx=mx;pinch.my=my;
     const an=Math.atan2(b.y-a.y,b.x-a.x);let da=an-pinch.ang;if(da>Math.PI)da-=2*Math.PI;if(da<-Math.PI)da+=2*Math.PI;cam.yaw-=da;camGoal=null;pinch.ang=an;return;}
   if(extBox){extBox.x1=e.clientX;extBox.y1=e.clientY;return;}
-  if(epaint){edgeApply(extTool()?wallPick(e.clientX,e.clientY):pickEdge(e.clientX,e.clientY));return;}
+  if(epaint){edgeApply(extTool()?wallPick(e.clientX,e.clientY):pickEdge(e.clientX,e.clientY));edgeFlush();return;}
   if(paint&&PAINT[paint.tool].track){const t=pickTrackTile(e.clientX,e.clientY);if(t)paint.b=t;return;}
   if(paint&&PAINT[paint.tool].hull){const t=pickHullTile(e.clientX,e.clientY);if(t)paint.b=t;return;}
   if(paint&&PAINT[paint.tool].deck){const t=pickDeckTile(e.clientX,e.clientY,paint.lv);if(t)paint.b=t;return;}
@@ -4062,7 +4065,7 @@ function showSelRect(){showSel();if(!selSet.size&&selRect){const p=document.getE
   document.getElementById('sX2').onclick=()=>{selRect=null;showSel();};}}
 function endPtr(e){const was=drag;ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;
   if(extBox){applyBox();if(ptrs.size===0)drag=null;return;}
-  if(epaint){const ep=epaint;epaint=null;if(ep.changed){history.push(ep.snap);if(history.length>60)history.shift();redoStack=[];changed(true);edPlaced(ep);}if(ptrs.size===0)drag=null;return;}
+  if(epaint){const ep=epaint;epaint=null;if(ep.changed){history.push(ep.snap);if(history.length>60)history.shift();redoStack=[];LITEH.same=!ep.db;try{changed(true);}finally{LITEH.same=false;}/* なぞっている間に組んだ形のままなら、もう一度は組まない */edPlaced(ep);}if(ptrs.size===0)drag=null;return;}
   if(paint){finishPaint();if(ptrs.size===0)drag=null;return;}
   if(BOXR){MSEL.end();if(ptrs.size===0)drag=null;return;}
   if(boxs){finishBox();if(ptrs.size===0)drag=null;return;}
@@ -5359,7 +5362,7 @@ function bkPickB(x,y){const [O,D]=bkRay(x,y);let best=null;for(const p of VS_BK)
 function wpnSurfHit(x,y){const bh=bkPickB(x,y),ah=afPick(x,y),wh=bodyHit(x,y);let typ=null,h=null;
   for(const [t,v] of[['bk',bh],['af',ah],['wl',wh]])if(v&&(!h||v.t<h.t-0.02)){h=v;typ=t;}return h?{typ,h}:null;}
 function wpnPlace(x,y){const S=wpnSurfHit(x,y);if(!S)return false;const it=pickItemRay(x,y);if(it&&PIRT<S.h.t-0.05)return false;
-  const N=norm(S.h.n);if(S.typ==='wl'&&N[1]>0.97&&!CFG.tb/* 街の建物（js/town-mod.js）は床のマスがないので、屋根にも面に沿って付ける */)return false;   // 平らな屋根・甲板はマスに置く（今までどおり）。傾いた面・横・下の面は面に沿って付ける
+  const N=norm(S.h.n);if(S.typ==='wl'&&N[1]>0.97&&pickTile(x,y)/* 今の階にマスがない屋根は、面に付ける（前は何も起きず、知らせも出なかった。2026-12-30） */&&!CFG.tb/* 街の建物（js/town-mod.js）は床のマスがないので、屋根にも面に沿って付ける */)return false;   // 平らな屋根・甲板はマスに置く（今までどおり）。傾いた面・横・下の面は面に沿って付ける
   if(!editable()){toast('改造は都市の中でだけできます');return true;}
   CFG.bs=Array.isArray(CFG.bs)?CFG.bs:[];if(CFG.bs.length>=399){toast('表面の部品は400までです');return true;}
   const keep={e:WPN_PRE+tool};if(ITEMS[tool].wsz&&WEAPSZ>1)keep.sz=WEAPSZ;if(PRE&&PRE.el)keep.el=PRE.el;
@@ -5541,7 +5544,7 @@ afterLoad(()=>{
   /* ---- 選ぶ・つかむ ---- */
   const engTab=()=>editMode==='ext'&&palTab.ext==='エンジン';
   endHit=function(x,y){if(!VS||gearView())return null;const [O,D]=bkRay(x,y),ft=frontTab();let best=null;const hit=(P,K)=>{const h=rayHit(P,O,D);if(h&&(!best||h.t<best.t)){best=h;best.K=K;}};
-    const ok=K=>(!CATG.on||catFx(K))&&(!ft||fpFront(K))&&(!FPX.grab||fpFront(K)&&K!=='S'||SELE&&SELE.K===K);
+    const okM=new Map()/* 同じ印の部品は何百個もあるので、答えを覚えておく */,ok=K=>{let v=okM.get(K);if(v===undefined)okM.set(K,v=!!((!CATG.on||catFx(K))&&(!ft||fpFront(K))&&(!FPX.grab||fpFront(K)&&K!=='S'||SELE&&SELE.K===K)));return v;};
     if(engTab()){engList().forEach((e,n)=>{const K='e'+n;if(ok(K))hit(partsOf(K),K);});}
     else{const B=bodyParts();for(const p of B)if(p.endK&&ok(p.endK))hit([p],p.endK);
       if(maskFull()&&accOn('pipes'))for(const K of['P+','P-'])if(ok(K))hit(partsOf(K),K);
