@@ -103,7 +103,7 @@ function rvRail(x,z,h,hx,hz){const r=rvOn(x,z,RVHW);if(!r||r[3].hi&&dgnLow(r[3])
 function rvHit(x,z,h,hx,hz){if(!RVST.B&&!rvInit())return null;if(!rvQ(x,z)&&!RVST.BR.some(b=>Math.hypot(b.x-x,b.z-z)<b.L))return null;const a=rvIn(x,z,h,hx);if(a&&a>rvIn(VEH.x,VEH.z,VEH.h||0,hx))return'川（深くて入れません。街道の橋か、白いくいの並ぶ浅瀬を渡れます）';
   {const p=dgnHit(x,z,h,hx,hz);if(p)return p;}const r=rvRail(x,z,h,hx,hz);if(r!==null&&r>0){const o=rvRail(VEH.x,VEH.z,VEH.h||0,hx,hz);if(o!==null&&r>Math.max(0,o)+.005)return'橋の欄干';if(o===null&&VEH.y<rvDeck(x,z)-3)return'橋の下（低くて通れません）';}return null;}
 // 地図に描く線 [x0,z0,x1,z1]
-function rvLines(){if(!RVST.B&&!rvInit())return[];return RVST.LN||(RVST.LN=RVST.B.map(P=>{const L=[];for(let i=0;i+5<P.length;i+=5){const a=P[i],b=P[Math.min(P.length-1,i+5)];L.push([a.x,a.z,b.x,b.z]);}return L;}));}
+function rvLines(){if(!RVST.B&&!rvInit())return[];return RVST.LN||(RVST.LN=RVST.B.map(P=>{const L=[];for(let i=0;i+5<P.length;i+=5){const a=P[i],b=P[Math.min(P.length-1,i+5)];L.push([a.x,a.z,b.x,b.z]);}return L;}).concat(ctLines()));}
 function rvFords(){if(!RVST.B&&!rvInit())return[];return RVST.FL||(RVST.FL=['A','S'].flatMap((k,b)=>RIVD[k].F.map(i=>RVST.B[b][i])));}
 
 /* ---------- 形 ---------- */
@@ -204,6 +204,6 @@ function rvDraw(WM){if(TC.on||!rvInit())return;/* 試験場では、荒野の川
       if(m.d&&d<420*LQ)drawMesh(m.d,WM);}}
   NW.sort((a,b)=>a[0]-b[0]);for(const[d,b,k,id]of NW){if(bud<=0&&d>900)break;bud--;const q=rvWaterMesh(b,k),m={w:q?fillMesh(mkMesh(),[q],{}):null};RVST.M.set(id,m);if(m.w)WL.push(m.w);}
   for(const P of RVST.B)for(const f of P.F){const d=Math.hypot(f.x-VEH.x,f.zz-VEH.z);if(d>(f.H>16?3400:2300)*LQ){if(f.m&&d>4000){freeMesh(f.m);f.m=null;}continue;}if(!f.m){if(!job&&d>500)continue;job=0;f.m=fillMesh(mkMesh(),rvFallMesh(f),{});}drawMesh(f.m,WM);}
-  kflDraw(WM,WL);rvWaterDraw(WL,WM);
+  kflDraw(WM,WL);ctDraw(WL);rvWaterDraw(WL,WM);
   for(const o of RVST.BR){const d=Math.hypot(o.x-VEH.x,o.z-VEH.z);const fr=o.hi&&d>o.L/2+(o.fr?260:340)?1:0;/* 谷の高い橋は、離れたら軽い形（js/valley.js） */if(d>4200||o.m&&o.hi&&o.fr!==fr&&bud>0){if(o.m){freeMesh(o.m);o.m=null;}if(d>4200)continue;}if(d<4000){if(!o.m){if(bud<=0)continue;bud=0;o.fr=fr;o.m=fillMesh(mkMesh(),rvBridgeMesh(o,fr),{});LAND.dirty=1;}drawMesh(o.m,WM);}}}
 function rvCast(dr,R){if(RVST.B)for(const P of RVST.B)for(const f of P.F)if(f.m&&Math.hypot(f.x-VEH.x,f.zz-VEH.z)<R+40)dr(f.m);for(const o of RVST.BR)if(o.m&&Math.hypot(o.x-VEH.x,o.z-VEH.z)<R+o.L)dr(o.m);}
