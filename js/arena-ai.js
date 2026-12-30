@@ -45,14 +45,38 @@ function aiPost(U,T,s,dt){const G=AITT[U.side],r=U.rnow;if(!r||!G||!G.ec)return 
   return null;}
 // いちばん硬い面を相手へ向けるときの、車体の向き
 function aiFace(U,ux,uz){let b='F',m=-1;for(const z of['F','L','R','B']){const v=cbArL(U,U.dmg,z)*2+U.zones[z].hp-(U.dmg.z[z]||0);if(v>m*(z===U.hd?1:1.1)){m=v;b=z;}}U.hd=b;const a=Math.atan2(uz*U.front,ux*U.front);/* 前を相手へ */return cbWrap(a+(b==='B'?Math.PI:b==='R'?-Math.PI/2:b==='L'?Math.PI/2:0));}
+/* ---------- よける ---------- 作者の指摘 2026-12-31「味方の機体や残骸にぶつかったり邪魔したりしないように判断できていない」
+   行きたい向きのまわりの13の向きについて、2.4秒先までに、ほかの車両・残骸・生き物とどれだけ近づくかを見て、いちばん無理のない向きを選ぶ。
+   触れてよいのは、殴る・ぶつかる相手だけ（M.nr）。どの向きもふさがっているときは、速さを落として待つ。1台につき0.1秒ごとに考える */
+const AIV={T:[.35,.8,1.3,1.8,2.4],W:[1.5,1.2,.9,.6,.4],A:[0,.3,-.3,.6,-.6,.95,-.95,1.35,-1.35,1.8,-1.8,2.4,Math.PI],m:2.5/* あけておく間 m */,k:2.2,lat:32/* 射線をあけるために、立つ場所を横へずらす上限 m */};
+const aiLeg=(U,i)=>{const h=i?U.hw:U.hl;return h+(U.vh?Math.max(0,U.vh[i]-h)*BHK.leg:0);};
+// 物の、いまの箱と速さ
+function aiBox(q){const f=q.front||1,v=q.car&&!arLive(q)?0:q.v||0,c=Math.cos(q.h),s=Math.sin(q.h);return{q,x:q.x,z:q.z,c,s,l:aiLeg(q,0),w:aiLeg(q,1),vx:f*c*v,vz:f*s*v};}
+const aiSd=(b,x,z)=>{const p=x-b.x,q=z-b.z,a=Math.abs(p*b.c+q*b.s)-b.l,d=Math.abs(q*b.c-p*b.s)-b.w;return a>0&&d>0?Math.hypot(a,d):Math.max(a,d);};
+function aiNear(U,T,nr,R){const L=[];for(const q of arAll())if(q!==U&&!(nr&&q===T)&&!q.gone&&!(q.dg>.3)&&!(q.K&&(q.K.gi||q.K.mk))&&arD(U,q)<R+q.hl+U.hl)L.push(aiBox(q));return L;}
+function aiAvoid(U,T,M,mx,mz,sp,dt){const S=U.av||(U.av={t:Math.random()*.1,a:0,k:1});if((S.t-=dt)<=0){S.t=.1;const L=aiNear(U,T,M.nr,sp*2.4+6);if(!L.length){S.a=0;S.k=1;}else{
+    const g=Math.atan2(mz,mx),r=aiLeg(U,1)+AIV.m,n=U.hl*.85,h0=Math.atan2(Math.sin(U.h)*U.front*(U.v<-1?-1:1),Math.cos(U.h)*U.front*(U.v<-1?-1:1)),v=Math.max(4,Math.min(sp,Math.abs(U.v)+7)),[u0,w0]=arC(U);let bc=1e9,ba=0,bh=0;
+    for(const a of AIV.A){let c=Math.abs(a)*.55+(a<0?.04:0)/* 向かい合ったときに、同じ側へよける */+Math.abs(cbWrap(a-S.a))*.12+Math.abs(cbWrap(g+a-h0))*(Math.abs(U.v)>3?.12:0)+(a&&Math.abs(U.v)>5&&Math.cos(g+a-h0)<-.4?.5:0)/* 走っている途中で逆向きに切り返すのは、最後の手段 */,hit=0;const x=Math.cos(g+a),z=Math.sin(g+a);if(c>=bc)continue;
+      for(const b of L){let p=0;for(let i=0;i<5;i++){const t=AIV.T[i],X=U.x+x*v*t-b.vx*t,Z=U.z+z*v*t-b.vz*t,d=Math.min(aiSd(b,X,Z),aiSd(b,X+x*n,Z+z*n))-r;if(d<0){const e=Math.min(1.6,-d/(AIV.m+1.5))*AIV.W[i];p+=e;if(i<2&&d<-AIV.m)hit=Math.max(hit,i?.5:.75);}}c+=p*AIV.k*.5;if(c>=bc)break;}
+      {const[o]=arOct(u0+x*v*1.3,w0+z*v*1.3);if(o>ARE.R-U.hl-3)c+=.8+(o-ARE.R+U.hl+3)*.05;}
+      if(c<bc){bc=c;ba=a;bh=hit;}}
+    S.a=ba;S.k=1-bh;}}
+  if(!S.a)return[mx,mz,S.k];const c=Math.cos(S.a),s=Math.sin(S.a);return[mx*c-mz*s,mz*c+mx*s,S.k];}
+// 撃つ先との間に、味方や残骸があるか。戻り値＝横へどちらに動けばあくか（0＝あいている）
+function aiLane(U,T){const w=aiTop(U);if(!w||/mortar|missile/.test(w.st.k))return 0;const[ux,uz,d]=aiVec(U,T);let m=0,o=0;for(const q of AR.U){if(q===U||q===T||arLive(q)&&q.side!==U.side||q.H+q.y<U.y+w.pos[1]*.6)continue;const a=(q.x-U.x)*ux+(q.z-U.z)*uz;if(a<2||a>d-T.hl)continue;const n=-(q.x-U.x)*uz+(q.z-U.z)*ux,f=q.hw+1.5-Math.abs(n);if(f>m){m=f;o=n>0?-1:1;}}return o;}
+// 立つ場所に、ほかの車両や残骸があるときは、すぐ横へずらす
+function aiFree(U,p){const r=U.hw+3;for(let k=0;k<2;k++)for(const q of AR.U){if(q===U||arLive(q)&&Math.abs(q.v)>3||Math.hypot(q.x-p.x,q.z-p.z)>q.hl+r+4)continue;const b=aiBox(q),d=aiSd(b,p.x,p.z);if(d>=r)continue;const[x,z]=aiVec(q,Math.hypot(p.x-q.x,p.z-q.z)<.5?U:p),n=aiIn(p.x+x*(r-d),p.z+z*(r-d));p.x=n.x;p.z=n.z;}return p;}
 /* ---------- 動く向きと速さ ----------
    戻り値：mx,mz 行きたい向き／sp 速さ／nr 相手に触れてよい（後ろ向きに進まない）／face 止まっているときに向ける向き／ram */
 function aiMove(U,T,mel,dt){const R=U.rams&&U.rams.length?rmLive(U,U.dmg):[],s=aiSty(U,T,mel,R,dt),M={mx:0,mz:0,sp:Math.min(U.spd,AITN.sp[s]),nr:false,ram:false,face:null},P=aiPost(U,T,s,dt);U.aim=s==='run'?'gear':null;if(s!=='ram')U.bk=0;
-  if((U.jt-=dt)<0){U.jt=3+Math.random()*4;if(Math.random()<.45)U.orbit*=-1;}
+  if((U.jt-=dt)<0){U.jt=5+Math.random()*5;if(Math.random()<.45&&!U.ln)U.orbit*=-1;}
   const[ux,uz,d]=T?aiVec(U,T):[0,0,1e3],gap=T?aiGap(U,T,d):1e3,tf=T?[(T.front||1)*Math.cos(T.h),(T.front||1)*Math.sin(T.h)]:[1,0];
   // 相手の後ろへ回る向き（まわりを回る左右）。後ろにいるほど小さい
   const sd=ux*tf[1]-uz*tf[0]>0?1:-1,bh=ux*tf[0]+uz*tf[1],/* 1＝真後ろ */ tan=(o,k)=>{M.mx+=-uz*o*k;M.mz+=ux*o*k;},rad=k=>{M.mx+=ux*k;M.mz+=uz*k;};
-  if(P){/* 小さい車両は、弾を避けるために、場所のまわりを小さく回り続ける。大きい車両は、止まってねらいを安定させる */const cr=P.wait||P.fast||fitSmall(U)<=.3?0:s==='run'?18:15,a=Math.atan2(U.z-P.z,U.x-P.x)+U.orbit*.9,x=P.x+Math.cos(a)*cr-U.x,z=P.z+Math.sin(a)*cr-U.z,e=Math.hypot(x,z)||1,k=clamp(e/(U.hl+6),0,1);if(P.fast)M.sp=Math.min(U.spd,30);else if(e>40)M.sp=Math.min(U.spd,Math.max(M.sp,20));if(k>.3){M.mx=x/e*k;M.mz=z/e*k;if(!cr)M.sp*=k;}
+  // 味方や残骸が射線をふさいでいるときは、横へ動く
+  if((U.lt=(U.lt||0)-dt)<=0){U.lt=.5;U.ln=T&&U.guns&&s!=='mel'&&s!=='ram'?aiLane(U,T):0;}
+  if(P){U.lo=clamp((U.lo||0)+(U.ln?U.ln*8:-(U.lo||0)*.12)*dt,-AIV.lat,AIV.lat);if(!P.fast&&!P.wait){if(T&&Math.abs(U.lo)>1){const q=aiIn(P.x-uz*U.lo,P.z+ux*U.lo);P.x=q.x;P.z=q.z;}aiFree(U,P);}
+    /* 小さい車両は、弾を避けるために、場所のまわりを小さく回り続ける。大きい車両は、止まってねらいを安定させる */const cr=P.wait||P.fast||fitSmall(U)<=.3?0:s==='run'?18:15,a=Math.atan2(U.z-P.z,U.x-P.x)+U.orbit*.9,x=P.x+Math.cos(a)*cr-U.x,z=P.z+Math.sin(a)*cr-U.z,e=Math.hypot(x,z)||1,k=clamp(e/(U.hl+6),0,1);if(P.fast)M.sp=Math.min(U.spd,30);else if(e>40)M.sp=Math.min(U.spd,Math.max(M.sp,20));if(k>.3){M.mx=x/e*k;M.mz=z/e*k;if(!cr)M.sp*=k;}
     // 役目の場所からは、相手が武器の届く先にいるときだけ少し前へ出る
     if(T&&U.guns&&!P.fast&&d>Math.max(...arGuns(U).map(w=>cbW(w).r))*.95){M.mx+=ux;M.mz+=uz;}
     if(T&&Math.hypot(M.mx,M.mz)<.3){M.mx=M.mz=0;M.face=aiFace(U,ux,uz);}return M;}
@@ -62,7 +86,8 @@ function aiMove(U,T,mel,dt){const R=U.rams&&U.rams.length?rmLive(U,U.dmg):[],s=a
   const keep=waKeep(U,T);
   if(s==='cqc'){const r=mel.length?clamp(Math.max(...mel.map(m=>m.r))*.7,...AITN.cqc):16,w=Math.min(Math.max(r,keep-T.hl-U.hl),30),k=clamp((gap-w)/10,-1,1);M.nr=gap>w;tan(bh<.3?-sd:U.orbit,1-Math.abs(k)*.7);rad(k);return M;}
   const rm=Math.max(...arGuns(U).map(w=>cbW(w).r));
-  if(s==='far'){const w=aiTop(U),des=clamp(cbW(w).r*.8,80,300);if(d>des||w._why==='far'||w._why==='hill')rad(1);else if(d<Math.max(75,keep)){const[u,v]=arC(U),[o]=arOct(u,v);if(o>ARE.R*.78)tan(U.orbit,1);rad(-1);M.sp=Math.min(U.spd,17);}else M.face=aiFace(U,ux,uz);return M;}
+  if(s==='far'){const w=aiTop(U),des=clamp(cbW(w).r*.8,80,300);if(d>des||w._why==='far'||w._why==='hill')rad(1);else if(d<Math.max(75,keep)){const[u,v]=arC(U),[o]=arOct(u,v);if(o>ARE.R*.78)tan(U.orbit,1);rad(-1);M.sp=Math.min(U.spd,17);}else if(U.ln){tan(U.ln,1);M.sp=Math.min(U.spd,12);}else M.face=aiFace(U,ux,uz);return M;}
+  if(U.ln)U.orbit=U.ln;
   if(s==='run'){const des=Math.max(clamp(.42*rm,...AITN.run),keep),k=clamp((d-des)/22,-1,1);tan(bh<.6?-sd:U.orbit,1-Math.abs(k)*.6);rad(k);return M;}
   // 射撃主体：離れて撃つ。近くへ来た相手には、腕が使えれば打ち、また離れる
   if(mel.length&&gap<AITN.hit&&mel.some(m=>m.cd<=.3)){M.nr=true;if(gap>mel[0].r*.6)rad(1);return M;}
