@@ -19,7 +19,7 @@ const tkwGo=q=>{if(q.kz)kzAct(q.k);else if(CHFA[q.k])CHFA[q.k]();};
   if(TKW.top&&CITYUI.page==='job'){TKW.top=0;CITYUI.page='top';} // 札や自動で始まった会話のあとは、街のメニューへ戻る
   const r=r0.apply(this,arguments),pg=CITYUI.page;if(BUILDMODE||pg!=='top'&&pg!=='job')return r;const L=tkwList(CITYUI.city);TKW.mt=0;
   const a=L.find(q=>TKW.auto.has(q.k)&&(!TKW.vis||TKW.next.has(q.k)));
-  if(a)setTimeout(()=>{if(TLK.on||!CITYUI.open||CITYUI.page!=='top'&&CITYUI.page!=='job'||!tkwList(CITYUI.city).some(q=>q.k===a.k))return;TKW.vis=1;TKW.top=CITYUI.page==='top'?1:0;tkwGo(a);},350);
+  if(a)setTimeout(()=>{if(TLK.on||NT.on||!CITYUI.open||CITYUI.page!=='top'&&CITYUI.page!=='job'||!tkwList(CITYUI.city).some(q=>q.k===a.k))return;TKW.vis=1;TKW.top=CITYUI.page==='top'?1:0;tkwGo(a);},350);
   if(pg==='top'){const seen=new Set(),C=L.filter(q=>q!==a&&!(q.n&&seen.has(q.n))&&(seen.add(q.n),true)),m=document.querySelector('#cyBody .cmenu');/* 同じ人の札は1枚。聞き終えると次の札が出る */
    if(C.length&&m){const d=document.createElement('div');d.id='tkw';d.innerHTML=C.map((q,i)=>`<button type="button" data-tkw="${i}">${q.im?`<img src="${q.im}" alt="">`:'<span class="q" aria-hidden="true">…</span>'}<span>${q.n?q.n+'が待っています':q.t}<small>${q.b}</small></span></button>`).join('');m.before(d);d.querySelectorAll('[data-tkw]').forEach(b=>b.onclick=()=>{TKW.top=1;tkwGo(C[+b.dataset.tkw]);});}}
   return r;};
