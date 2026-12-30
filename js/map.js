@@ -2249,7 +2249,7 @@ function vgaKeep(x,z,m){return !!VGA.s&&Math.hypot(x-VGA.s.x,z-VGA.s.z)<900+m;}
 function vgaObs(){const O=[],put=(u,v,r)=>{const w=vgaW(u,0,v);O.push({x:w[0],z:w[2],r});};
   for(let s=0;s<0.5;s+=0.02){const c=vgaC(s),r=vgaR(s),q=c[1]-18;if(q>0&&q>r*0.9)continue;const h=q>0?Math.sqrt(Math.max(0,r*r-q*q/0.7)):r;if(h>6)put(c[0],c[2],h);}
   for(const[u,v,r]of[[...VGZ.LEG,13],[40,120,15],[70,215,15],[-40,70,13],[-25,-330,13],[130,330,15]])put(u,v,r);
-  for(const q of vgaRuinObs())put(...q);for(const k of vgaKuda())put(k[0],k[1],1.3*k[3]);return O;}
+  for(const q of vgaRuinObs())put(...q);return O;}
 function vgaGround(x,z,h){if(VGA.W==null)return h;const l=vgaL(x,z),u=l[0],v=l[1],d=Math.hypot(u,v);if(d>1300)return h;const k=1-smooth01((d-850)/450);let t=VGA.W+fbm(x/110,z/110,2721,2)*3.2*smooth01((d-40)/160);
   // 手前の砂の丘
   const f=smooth01((-330-u)/160)*(1-smooth01((-900-u)/250)),n=fbm(u/190,v/230,2723,3);t+=f*(Math.max(0,n+0.12)*52*(0.35+0.65*smooth01((Math.abs(v+40)-170)/120)));

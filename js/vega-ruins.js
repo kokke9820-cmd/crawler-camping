@@ -52,7 +52,3 @@ function*vgaRuinForm(K){const{R,F,DT,rr,pick,mix,mul,add,lp,crs,box,bar,ub,win,g
   // 散らばった白いかけら
   for(let k=0;k<3600;k++){yield;const a=R()*6.2832,d=120+Math.sqrt(R())*720,u=Math.cos(a)*d,v=Math.sin(a)*d,e=vgaDens(u,v);if(vgaShipD(u,v)<150||R()>0.16+e*1.2)continue;const s=0.5+R()*R()*2.6,g=gh(u,v);ub(u,v,R()*3,s*1.7,s*1.1,g-0.6,g+s*rr(0.3,0.8),R()<0.75?WC():mix('#6a4632','#a87a4c',R()),null,s>2.3?null:DT,2);}
 }
-// 管にすむ生き物クダバナの場所（js/vega-life.js が描く）：残骸の中に、3〜6本ずつまとまって生える。道と船と、背の高い壁の上は空ける。VGA.KD＝[u,v,向き,大きさ]
-function vgaKuda(){if(VGA.KD)return VGA.KD;vgaRuins();const R=rng(9109),K=[],SG=VGA.SL.map(q=>[q[0],q[2],q[3],q[5],q[6]/2+3]),ok=(u,v)=>{if(vgaDens(u,v)<0.2||vgaLane(u,v)<19||vgaTrail(u,v)<30||vgaShipD(u,v)<172)return false;for(const b of VGA.RB){const x=u-b[0],y=v-b[1];if(x*x+y*y>400)continue;const c=Math.cos(b[4]),s=Math.sin(b[4]);if(Math.abs(x*c+y*s)<b[2]/2+1.3&&Math.abs(y*c-x*s)<b[3]/2+1.3)return false;}for(const q of SG){const x=q[2]-q[0],y=q[3]-q[1],t=clamp(((u-q[0])*x+(v-q[1])*y)/(x*x+y*y||1),0,1);if(Math.hypot(u-q[0]-x*t,v-q[1]-y*t)<q[4])return false;}return !K.some(k=>Math.hypot(k[0]-u,k[1]-v)<4.6);};
-  for(let t=0,g=0;t<900&&g<15;t++){const a=R()*6.2832,d=190+R()*560,u=Math.cos(a)*d,v=Math.sin(a)*d,l=vgaLane(u,v);if(l<24||l>62||K.some(k=>Math.hypot(k[0]-u,k[1]-v)<85)||!ok(u,v))continue;g++;const n=3+Math.floor(R()*4);let m=0;for(let j=0;j<60&&m<n;j++){const b=R()*6.2832,e=j?3+R()*17:0,x=u+Math.cos(b)*e,y=v+Math.sin(b)*e;if(ok(x,y)){K.push([x,y,R()*6.2832,0.78+R()*0.4]);m++;}}}
-  return VGA.KD=K;}
