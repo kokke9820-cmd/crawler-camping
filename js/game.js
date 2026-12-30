@@ -1272,7 +1272,8 @@ function glFrame(sky){if(BAYH.on())sky=Object.assign({},sky,{light:BAYH.light(sk
 function renderCrewList(){const el=document.getElementById('crewList');if(!el)return;
   const h=crew.map(c=>`<div class="crew"><i style="background:${c.col}"></i>${c.name}<span>${c.job?JOBS[c.job].name:'休み'}・${LVNAME(crewLv(c))}・${c.label||'…'}</span></div>`).join('')+`<button style="margin-top:6px;width:100%" onclick="openCrewP(CITYUI.open?CITYUI.city:null)">👥 仕事を振り分ける</button>`;if(el._h!==h){el._h=h;el.innerHTML=h;}/* 変わったときだけ書き直す */}
 /* ================= UI ================= */
-function toastTop(){/* 運転中は、上のカードと警告の下に出す */const t=document.getElementById('toast'),h=DRIVE.on&&Math.max(...['hudTop','hudCards'].map(i=>{const r=document.getElementById(i).getBoundingClientRect();return r.height&&r.top<innerHeight*.4?r.bottom:0;}));t.style.top=h?Math.round(h+8)+'px':'';}
+const hudBot=()=>Math.max(...['hudTop','bCity'].map(i=>{const e=document.getElementById(i),r=e&&e.getBoundingClientRect();return r&&r.height?r.bottom:0;}));/* 運転のカードの下のはし（畳んだときに下に出る「入る」も数える） */
+function toastTop(){/* 運転中は、上のカードと警告の下に出す */const t=document.getElementById('toast'),h=DRIVE.on&&Math.max(...['hudTop','hudCards'].map(i=>{const r=document.getElementById(i).getBoundingClientRect();return r.height&&r.top<innerHeight*.4?i==='hudTop'?hudBot():r.bottom:0;}));t.style.top=h?Math.round(h+8)+'px':'';}
 function toast(m){const t=document.getElementById('toast');t.textContent=m;toastTop();t.style.opacity=1;clearTimeout(toast._t);toast._t=setTimeout(()=>t.style.opacity=0,TN.uiT*1000);}
 const DIRS=['↓','→','↑','←'];
 /* ---- 選択パネル ---- */
@@ -1513,7 +1514,7 @@ function setDriveCam(){dcamApply();camSet(CMODE.w||(CMODE.f?'follow':'free'));if
 function updateHud(st){const el=document.getElementById('hudTxt');if(!el)return;warnTick();DRIVE.hudT=(DRIVE.hudT||0)+1;if(DRIVE.hudT%6)return;cityBtnTick();
   const [p,d]=nearestPlace();const kmh=Math.round(Math.hypot(VEH.v,VEH.vs||0)/3/DRIVE_TEST*3.6*10)/10;const [fx,fz]=fwdW();const deg=(Math.atan2(fx,-fz)*180/Math.PI+360)%360;const dir=['北','北東','東','南東','南','南西','西','北西'][Math.round(deg/45)%8];
   const inCity=cityAt(VEH.x,VEH.z);
-  el.innerHTML=`<div class="hs"><b>${kmh.toFixed(1)}</b><div class="sp2"><span><span class="kmu">km/h　</span>${dir}　<span style="color:var(--dim)">${st.name}</span></span><small>${inCity?'🏙 '+inCity.name+(typeof HSH!=='undefined'&&inCity===HSH.c?hshIn(VEH.x,VEH.z,0)?'の中':hshGate(VEH.x,VEH.z)!==null?'の門の前':'の前':inCity.edge?'の前':'の中'):p?p.name+' まで '+(d>=1000?(d/1000).toFixed(1)+' km':Math.round(d)+' m'):''}</small></div></div>`;
+  el.innerHTML=`<div class="hs"><b>${kmh.toFixed(1)}</b><div class="sp2"><span><span class="kmu">km/h　</span>${dir}　<span style="color:var(--dim)">${st.name}</span></span><small>${inCity?'🏙 '+inCity.name+(typeof HSH!=='undefined'&&inCity===HSH.c?hshIn(VEH.x,VEH.z,0)?'の中':hshGate(VEH.x,VEH.z)!==null?'の門の前':'の前':inCity.edge?'の前':cityIn(VEH.x,VEH.z)?'の中':'のそば'):p?p.name+' まで '+(d>=1000?(d/1000).toFixed(1)+' km':Math.round(d)+' m'):''}</small></div></div>`;
   const hc=document.getElementById('hudCards');if(hc){const cards=[];const sh=siteHud();if(sh)cards.push(sh);const jh=jobHud();if(jh)cards.push(jh);
     if(DEP.has&&DEP.v>0.01)cards.push(`<span style="color:#f0c060">${DEP.busy?'⚙ 装置を格納中…（格納すると動けます）':'⚙ '+Object.entries(DEP.g).filter(([k,G])=>G.v>0.01).map(([k,G])=>FUNCN[k]+(G.v>0.99?'：展開':G.on?'：展開中':'：格納中')).join('・')}</span>`);
     {const mh=mobHud();if(mh)cards.unshift(mh);}
