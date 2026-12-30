@@ -5310,18 +5310,20 @@ function xfPartM(p,M){for(const f of p.faces||[]){f.v=f.v.map(q=>m4pt(M,q));if(f
 // 面に対する置き方：武装の「上」を面の向きにそろえる。前（砲身の向き）は車両の前を面に写した向き（前後の面では面に沿った上向き）。a で面の上で回す
 function wpnFrame(P,N,s){const d=ITEMS[EDGET[s.e].w],sz=clamp(s.sz||1,1,3),fw=d.w*sz,fd=d.d*sz,r=Math.max(fw,fd)/2;N=norm(N);
   const prj=v=>{const k=v3.dot(v,N);return[v[0]-N[0]*k,v[1]-N[1]*k,v[2]-N[2]*k];};let f=prj([FRONT>0?1:-1,0,0]);if(Math.hypot(...f)<0.3)f=prj([0,1,0]);if(Math.hypot(...f)<0.3)f=prj([0,0,1]);f=norm(f);
+  // 横付けの武器（js/side-gun.js）を壁に付けるとき：f は面に沿った上向き。m＝形の「前」（E の +z）が、車両の前（前後の面では外側）を向く印。r0＝休みの向き（壁の外向きから前へ何度）
+  let wall=null;const sd=ITEMS[EDGET[s.e].w].turn;if(sd&&sd.side&&Math.abs(N[1])<=.7){f=norm(prj([0,1,0]));const Z1=v3.cross(f,N),k=Z1[0]*(FRONT>0?1:-1);wall=Math.abs(k)<.3?{m:P[2]*Z1[2]<-.01?-1:1,r0:0}:{m:k>0?1:-1,r0:sd.side};}
   const a=(s.a||0)*Math.PI/180,Z0=norm(v3.cross(f,N));f=norm([f[0]*Math.cos(a)-Z0[0]*Math.sin(a),f[1]*Math.cos(a)-Z0[1]*Math.sin(a),f[2]*Math.cos(a)-Z0[2]*Math.sin(a)]);const Z=norm(v3.cross(f,N));
-  const top=N[1]>0.97;return{top,N,f,Z,Q:P.slice(),r,fw,fd,sz};}
+  const top=N[1]>0.97;return{top,N,f,Z,Q:P.slice(),r,fw,fd,sz,wall};}
 // 1つの武装を作る（静かな部品は out、回る部分は WPNROT へ）
 function wpnBuild(s,P,N,q){const E=EDGET[s.e],k=E&&E.w,d=ITEMS[k];if(!d)return[];const F=wpnFrame(P,N,s);if(!F)return[];
-  const it={id:WPNID0-q,t:k,i:-60,j:-60,lv:0,r:0};if(F.sz>1)it.sz=F.sz;if(s.el)it.el=s.el;if(s.pc)it.pc=s.pc;
+  const it={id:WPNID0-q,t:k,i:-60,j:-60,lv:0,r:0};if(F.sz>1)it.sz=F.sz;if(s.el)it.el=s.el;if(s.pc)it.pc=s.pc;if(F.wall)it.wall=F.wall;
   const out=[],RS=[],old=ROTSINK;ROTSINK=RS;try{buildItemParts(it,out);}finally{ROTSINK=old;}
   const c=[it.i+F.fw/2-L/2,lvY(0),it.j+F.fd/2-W/2],RF=M4.id();RF[0]=F.f[0];RF[1]=F.f[1];RF[2]=F.f[2];RF[4]=F.N[0];RF[5]=F.N[1];RF[6]=F.N[2];RF[8]=F.Z[0];RF[9]=F.Z[1];RF[10]=F.Z[2];
   const XM=M4.mul(M4.tr(F.Q[0],F.Q[1],F.Q[2]),M4.mul(RF,M4.tr(-c[0],-c[1],-c[2])));
   for(const p of out)xfPartM(p,XM);const lvk=Math.max(0,wlLv(F.Q));
-  let ht=0.5*F.sz;for(const e of RS){let y=-1e9;for(const p of e.parts||[])for(const f of p.faces||[])for(const v of f.v||[])if(v[1]>y)y=v[1];if(y>-1e8)ht=Math.max(ht,y-c[1]);e.xf=e.xf?M4.mul(XM,e.xf):XM;e.lv=lvk;e.wq=q;WPNROT.push(e);}
+  let ht=0.5*F.sz;for(const e of RS){let y=-1e9;for(const p of e.parts||[])for(const f of p.faces||[])for(const v of f.v||[])if(v[1]>y)y=v[1];if(y>-1e8)ht=Math.max(ht,y-c[1]);if(F.wall)sgRot(e,k,F,c);e.xf=e.xf?M4.mul(XM,e.xf):XM;e.lv=lvk;e.wq=q;WPNROT.push(e);}
   const mh=0.8*ht,pos=[F.Q[0]+F.N[0]*mh,F.Q[1]+F.N[1]*mh,F.Q[2]+F.N[2]*mh];
-  WPNINFO.push({q,k,id:it.id,sz:F.sz,top:F.top,N:F.N,f:F.f,Z:F.Z,ht,pos,reach:d.w*F.sz*0.7,hasRot:RS.length>0,Q:F.Q});
+  WPNINFO.push({q,k,id:it.id,sz:F.sz,top:F.top,N:F.N,f:F.f,Z:F.Z,ht,pos,reach:d.w*F.sz*0.7,hasRot:RS.length>0,Q:F.Q});if(d.turn.side!=null)sgInfo(WPNINFO[WPNINFO.length-1],F);
   for(const p of out)p.item=it.id;return out;}
 function wpnBB(p){if(p._bb)return p._bb;const b=[1e9,1e9,1e9,-1e9,-1e9,-1e9];for(const f of p.faces||[])for(const v of f.v||[])for(let i=0;i<3;i++){if(v[i]<b[i])b[i]=v[i];if(v[i]>b[i+3])b[i+3]=v[i];}return p._bb=b;}
 // 撃つ高さ：回る部分のいちばん上と付け根の間（8割の高さ）。低い柵の上から撃てる
@@ -5978,7 +5980,7 @@ afterLoad(()=>{
     const o=_b.call(this,q,[P[0],P[1],-P[2]],[N[0],N[1],-N[2]],B?bkMirror(B):B);
     // 面に付けた武装：回る部分と、狙いの向きも裏返す
     if(wp){const S=M4.mz(),V=v=>[v[0],v[1],-v[2]],U=[];for(let i=r0;i<WPNROT.length;i++){const e=WPNROT[i];mirParts((e.parts||[]).filter(p=>!U.includes(p)&&U.push(p)));if(e.pivot)e.pivot=V(e.pivot);if(e.xf)e.xf=M4.mul(S,M4.mul(e.xf,S));}
-      for(let i=i0;i<WPNINFO.length;i++){const I=WPNINFO[i];for(const k of['Q','pos','N','f'])if(I[k])I[k]=V(I[k]);if(I.Z)I.Z=V(I.Z).map(v=>-v);}}
+      for(let i=i0;i<WPNINFO.length;i++){const I=WPNINFO[i];for(const k of['Q','pos','N','f','fw'])if(I[k])I[k]=V(I[k]);if(I.Z)I.Z=V(I.Z).map(v=>-v);}}
     return mirParts(o);};}
   // 大型ブロック：裏返し（f）の物は、見た目（つぎはぎ・配管・木目など）と細部も鏡写しにする
   {const _b=bkPart;bkPart=function(B,k){return B&&B.f?mirParts([_b(bkMirror(B),k)])[0]:_b.apply(this,arguments);};}

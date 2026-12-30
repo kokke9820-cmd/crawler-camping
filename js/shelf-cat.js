@@ -19,7 +19,7 @@ const SHX={
   'ケースの棚':[['張り出した荷台とケース',['aArm_overhang','aArm_cases']],['甲板や屋上に置く荷物',SHA('','ir_roll ir_case ir_can ir_trio dv_tubes')]],
   '昇降部':[['手すり・足掛け・取っ手',['tAtt_handle','tAtt_step',...SHA('tAtt_sp_','hr_grip hr_eye hr_fold ib_truss')]],['甲板や屋上に置く物',['ladder','roofhatch','floorhatch']]],
   '屋外の設備':[['くつろぐ・風呂',['bench','tub_out','drumbath']],['機械',SHA('','dv_pump dv_drums dv_pod dv_box dv_tower dv_claw ir_cube d_dronepad d_jammer')],['塔',['bridgetower']]],
-  '武装':[['車体の横や面に付ける武器',['aArm_sponson','tAtt_smoke','tAtt_sp_gr_ten']]]};
+  '武装':[['車体の横や面に付ける武器',[...SGK,'tAtt_smoke','tAtt_sp_gr_ten']]]};
 const SHI={
   '壁・扉':[['床に置く仕切り',['wall']]],
   '居間・仕事':[['本棚',['bookshelf','book_low','book_tall','book_wide','book_wall']]],
@@ -78,7 +78,7 @@ const shExt=k=>{for(let s=String(k||'');s;){if(SHTAB.ext[s])return SHTAB.ext[s];
   E['配管・排気']=function(){return band()+rows('ext','配管・排気')+ppAdj()+O['配管・排気'].apply(this,arguments);};
   E['くくる荷物']=function(){return band()+rows('ext','くくる荷物')+O['くくる荷物'].apply(this,arguments);};
   for(const t of['屋外の設備'])E[t]=()=>rows(editMode==='int'?'int':'ext',t)+(editMode==='ext'?'<div style="padding:4px 10px;color:var(--dim);font-size:12px;max-width:220px">左の「階」で置く階を選び、甲板やバルコニーをタップします</div>':'');
-  E['武装']=function(){const h=O['武装'].apply(this,arguments),i=h.indexOf(SEP('大きさ')),a=rows('ext','武装')+(tool==='aArm_sponson'?SEP('側面の砲の大きさ')+[1,2,3].map(z=>`<button class="it${SPSZ===z?' on':''}" data-spsz="${z}">${WSZN[z]}<small>${['ふつう','大きく張り出す','もっと大きい'][z-1]}</small></button>`).join(''):'');return i<0?h+a:h.slice(0,i)+a+h.slice(i);};
+  E['武装']=function(){const h=drop(O['武装'].apply(this,arguments),'ext'),i=h.indexOf(SEP('大きさ')),a=rows('ext','武装');return i<0?h+a:h.slice(0,i)+a+h.slice(i);};
   E['バンパー']=function(){const h=O['バンパー'].apply(this,arguments);return h+O['簡単な形'].apply(this,arguments);};
   const af=()=>seg(AFTAB(),/^幌/);E['屋根']=function(){const h=O['屋根'].apply(this,arguments);return h+af();};
   shAf=h=>editMode==='int'?h:sepSplit(h).filter(([n])=>!/^幌/.test(n)).map(x=>x[1]).join('');

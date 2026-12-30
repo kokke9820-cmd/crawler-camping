@@ -328,9 +328,9 @@ Object.assign(WPX,{
     if(S>=3){wpBsk(E,-1.42,-1.05,.2,.38,.4,1);for(const s of[-1,1])E.sub(p=>[p[0],p[1],s*p[2]]).cbox(1.14,gy-.14,.09,1.95,gy+.14,.135,.015,c);wpEye(E,-.68,t-.01,0,.22,.16,.2,c);E.work(.2,t+.02,.08,.05,4);}}
 });
 /* ================= 今までの形と入れ替える ================= */
-// 砲身の無い武装は、角度を形の中で付ける（支えの腕と台は動かさない）。部品を組み替えたときは今までの仕組みで本体ごと傾ける
+// 砲身の無い武装は、角度を形の中で付ける（支えの腕と台は動かさない）
 const WPOWN=new Set(['mortar','missile','w_mpod','w_laser']);
-const wpOwn=it=>WPOWN.has(it.t)&&!!WPX[it.t]&&!it.mb&&!it.mh&&!it.mg&&!(it.ma&&it.ma.length);
+const wpOwn=it=>WPOWN.has(it.t)&&!!WPX[it.t];
 // 砲身を起こすとき、ボルトや発煙弾の筒などの小さい部品は、付いている相手（触れている中でいちばん小さい、自分の3倍より大きい部品）と同じ側に入れる。
 // 場所だけで分けると、胴体の前の角に付いた小物が砲身と一緒に動いて宙に浮く（2026-12-23 に見つけて直した）
 function wpHold(U,bs,vol,G){const V=bs.map(vol),S=new Set(G),O=U.map((_,i)=>i).sort((a,b)=>V[b]-V[a]),e=.015,B=bs[O[0]],lim=Math.min(.45,(B[3]-B[0])*.3);

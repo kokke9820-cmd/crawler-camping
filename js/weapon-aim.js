@@ -17,7 +17,7 @@ const waUp=V=>{const p=V===CB.me?VEH.pitch||0:V.pt||0,r=V===CB.me?VEH.roll||0:V.
 /* ---- 回る ---- 車体が曲がった分は砲塔が打ち消すので、残りの角度だけを、決まった速さで回る */
 const waSg=cbAng(rotVec([1,0,0],.1))>0?1:-1,WAH=new WeakMap();
 function waHull(yaw,S){const o=WAH.get(yaw),t=ANIMT;WAH.set(yaw,{h:S.h,t});return o&&t-o.t<.3?cbWrap(S.h-o.h)*waSg:0;}
-function waTurn(y,al,w,dh,dt){if(!w.nrm||Math.abs(w.nrm[1])>.5)y+=dh*(w.nrm&&w.nrm[1]<0?-1:1);const v=waSpd(w)*waR*dt;return cbWrap(y+clamp(cbWrap(al-y),-v,v));}
+function waTurn(y,al,w,dh,dt){if(w.side){const v=waSpd(w)*waR*dt,a=cbWrap(y+w.r0),b=cbWrap(al+w.r0);return a+clamp(b-a,-v,v)-w.r0;}/* 横付け：壁の中を通らず、いつも外側を回る */if(!w.nrm||Math.abs(w.nrm[1])>.5)y+=dh*(w.nrm&&w.nrm[1]<0?-1:1);const v=waSpd(w)*waR*dt;return cbWrap(y+clamp(cbWrap(al-y),-v,v));}
 /* ---- 見通し ---- 撃つ所から相手の真ん中と上へ線を引き、地面にさえぎられるかを見る。0.4秒ごと
    vis 2＝真ん中が見える 1＝上だけ見える 0＝見えない。need＝迫撃砲が越えるのに要る高さ。top＝いちばんじゃまな所（ミサイルが越える） */
 const WAL=new WeakMap();
