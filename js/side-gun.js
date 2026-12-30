@@ -9,7 +9,7 @@
      B＝動かない側（壁の板・張り出し）、R＝左右に振れる側、E＝R のうち上げ下げもする側。後ろ側は、軸から ax[0] より長くすると、振ったとき壁に刺さる */
 const SGD={},SGK=[]; // 名前→形、棚に並べる順
 const sgSt=(r,d,p,f,v,s,k)=>k?{r,d,p,f,v,s,k}:{r,d,p,f,v,s};
-function sgAdd(k,n,st,wt,D){const fn=k;SGD[k]=D;SGK.push(k);
+function sgReg(k,n,st,wt,D){const fn=k;SGD[k]=D;SGK.push(k);
   TURNFN[fn]=function(cx,cz,top,B,U,it){const S=wszOf(it),W=it&&it.wall||(it&&it.id===-9?{m:1,r0:D.th==null?35:D.th,pic:1}:null),el=clamp(+(it&&it.el)||0,-30,60)*Math.PI/180,ce=Math.cos(el),se=Math.sin(el),[px,py]=D.ax,nb=B.length,nu=U.length,C=iaCol(),
       tilt=p=>[px+(p[0]-px)*ce-(p[1]-py)*se,py+(p[0]-px)*se+(p[1]-py)*ce,p[2]];
     if(W){const r=W.r0*Math.PI/180,cr=Math.cos(r),sr=Math.sin(r),m=W.m,TB=W.pic?p=>[cx+p[0]*S,top+p[1]*S,cz-p[2]*S]:p=>[cx+p[1]*S,top+p[0]*S,cz+m*p[2]*S],TN=p=>[cx+p[0]*S,top+p[1]*S,cz-m*p[2]*S],yw=p=>[px+(p[0]-px)*cr-p[2]*sr,p[1],(p[0]-px)*sr+p[2]*cr],TU=p=>TN(yw(p));
@@ -103,4 +103,4 @@ function sgAmmo(E,x0,y0,z0,x1,y1,z1,c){const K=IAC;E.cbox(x0,y0,z0,x1,y1,z1,.012
 // 手回しの輪
 function sgWheel(E,x,y,z,r,s){const P=[...Array(17)].map((_,i)=>[x+Math.cos(i*.3927)*r,y+Math.sin(i*.3927)*r,z]);wmTb(E,P,()=>.011,IAC.G2,6);for(let i=0;i<3;i++){const a=i*2.094+.4;E.tube([x,y,z],[x+Math.cos(a)*r,y+Math.sin(a)*r,z],.008,IAC.G2,6);}E.tube([x,y,z-s*.06],[x,y,z+s*.012],.018,IAC.S,10);E.tube([x+r*.9,y,z],[x+r*.9,y,z+s*.05],.011,'#6b4c34',8);}
 // 棚に並べる：側面の砲（今までの形のまま。砲が振れるようになる）
-sgAdd('sg_spon','側面の砲',sgSt(450,30,70,.4,550,.007,'he'),1.6,{ax:[.58,0],L:1.62,ht:1.1,yb:-.64,r0:50,xc:.3,f(B,R,E,C){spnGun(B,C.c,null,E);}});
+sgReg('sg_spon','側面の砲',sgSt(450,30,70,.4,550,.007,'he'),1.6,{ax:[.58,0],L:1.62,ht:1.1,yb:-.64,r0:50,xc:.3,f(B,R,E,C){spnGun(B,C.c,null,E);}});

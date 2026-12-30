@@ -246,6 +246,8 @@
  "vehicle.js → selsOn（vehicle-late.js）",
  "vehicle.js → selsS（vehicle-late.js）",
  "vehicle.js → selwS（vehicle-late.js）",
+ "vehicle.js → sgInfo（side-gun.js）",
+ "vehicle.js → sgRot（side-gun.js）",
  "vehicle.js → snpSave（vehicle-late.js）",
  "vehicle.js → spParse（vehicle-late.js）",
  "vehicle.js → stoAll（storage.js）",
