@@ -79,7 +79,7 @@ function kzTalk(k,next,btn){const body=document.getElementById('cyBody'),foot=do
 function kzOffer(id){const q=PX.klazo.job[id],o={kz:id,key:'kz:'+id,from:KZH,urg:false,days:0},l=kzLeft(id);
  if(q.to){const a=Math.min(l,Math.floor(Math.max(0,capLeft(q.res))*2+.001)/2);return Object.assign(o,{type:'deliver',size:'ore',amt:a,to:q.to,what:RES[q.res].name,reward:Math.round(q.cr*a/q.a)});}
  return Object.assign(o,{type:'supply',res:q.res,amt:l,reward:q.cr});}
-function kzWhy(id){const o=kzOffer(id);if(JOBST.tut===1)return'最初の配送を届けてから';if(JOBST.active.length>=3)return'受けられるのは3つまで';if(o.size==='ore'&&o.amt<Math.min(1,kzLeft(id)))return'鉱石箱の空きが足りません';return'';}
+function kzWhy(id){const o=kzOffer(id);if(JOBST.tut===1)return'最初の仕事を終えてから';if(JOBST.active.length>=3)return'受けられるのは3つまで';if(o.size==='ore'&&o.amt<Math.min(1,kzLeft(id)))return'鉱石箱の空きが足りません';return'';}
 {const f0=finishJob;finishJob=function(j,ok){const r=f0.apply(this,arguments);if(j.kz&&ok){const K=kzS(),q=PX.klazo.job[j.kz];K.g[j.kz]=(K.g[j.kz]||0)+j.amt;if(K.g[j.kz]>=q.a-.01)K.d[j.kz]=1;saveJobs();}return r;};}
 {const t0=jobTitle;jobTitle=function(j){return j.type==='deliver'&&j.size==='ore'?`${j.to}へ ${j.what}（鉱石箱に${j.amt}t）`:t0.apply(this,arguments);};}
 {const u0=jobUse;jobUse=function(){const u=u0.apply(this,arguments);u.ore=u.ore||0;return u;};}

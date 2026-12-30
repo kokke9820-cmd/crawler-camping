@@ -34,12 +34,9 @@ function chPose(r,p){const br=p.br||0,f=(k,o)=>hmLimb(r,k,Object.assign({sh:-3+b
    受付のリタの姿は、作者が「人物とポーズづくり」のページで決めた物（2026-12-30）。絵は img/harsha/rita.webp。
    前の姿「赤い髪の流れ者」は、見た目の編集では選べない（前に選んだ乗組員はそのまま）。
    ギルドの会話・最初の配送の無線・ハルシャの「依頼」の画面に顔が出る */
-const NPCR={name:'受付のリタ',src:'img/harsha/rita.webp'};
+const NPCR={name:'リタ',src:'img/harsha/rita.webp'};
 const npcImg=(w,st)=>`<img data-rita="1" alt="${NPCR.name}" src="${NPCR.src}" style="width:${w}px;height:${w}px;flex:none;border-radius:10px;border:1px solid rgba(240,162,74,.55);object-fit:cover;${st||''}">`;
-{const _r=renderCity;renderCity=function(){const r=_r.apply(this,arguments),pg=CITYUI.page,b=document.getElementById('cyBody');if(!b||!CITYUI.city)return r;
- if(pg==='guild'||pg==='tutdone'){const w=innerWidth<600?104:150,y=b.scrollTop,d=document.createElement('div');d.style.cssText='display:flex;gap:12px;align-items:flex-start';d.innerHTML=npcImg(w,'position:sticky;top:0;');const m=document.createElement('div');m.style.cssText='flex:1;min-width:0';while(b.firstChild)m.appendChild(b.firstChild);d.appendChild(m);b.appendChild(d);b.scrollTop=pg==='guild'?1e9:y;}
- return r;};}
 {const _g=guildBox;guildBox=function(c){const h=_g.apply(this,arguments);if(c.name!=='ハルシャ')return h;const n=(crew.find(x=>x.hero)||{}).name||'あんた',k=guildRank();
- return`<div style="display:flex;gap:10px;align-items:center;margin-bottom:10px">${npcImg(84)}<div style="line-height:1.6"><span style="color:var(--ac);font-weight:700">${NPCR.name}</span><br>${JOBST.loan>0?`「おかえり、${n}。借金の返済もここで受け付けてるよ。仕事は下の掲示板から選びな」`:k>=3?`「${GRANK[k]}の${n}か。頼りにしてるよ。いい仕事を取っておいた」`:`「おかえり、${n}。仕事は下の掲示板から選びな」`}</div></div>`+h;};}
+ return`<div style="display:flex;gap:10px;align-items:center;margin-bottom:10px">${npcImg(84)}<div style="line-height:1.6"><span style="color:var(--ac);font-weight:700">${NPCR.name}</span><br>${JOBST.loan>0?`「おかえり、${n}。借金の返済もここで受け付けてる。仕事は下の掲示板から選んで」`:k>=3?`「${GRANK[k]}の${n}だね。頼りにしてるよ。いい仕事を取っておいた」`:`「おかえり、${n}。仕事は下の掲示板から選んで」`}</div></div>`+h;};}
 {const o=new MutationObserver(()=>{const d=document.getElementById('tutHint');if(!d||d.style.display==='none'||d.querySelector('[data-rita]')||!d.innerHTML)return;o.disconnect();d.style.display='block';d.innerHTML=`<div style="display:flex;gap:10px;align-items:center">${npcImg(52)}<div>${d.innerHTML}</div></div>`;w();}),w=()=>{const d=document.getElementById('tutHint');if(d)o.observe(d,{childList:true});};w();}
 {const _p=lookPortrait;lookPortrait=function(cv,cr){const r=_p.apply(this,arguments);if(!lookOf(cr).chara){const e=document.querySelector('#crewBox [data-lk="chara"]'),n=document.querySelector('#crewBox [data-chn]');if(e)e.parentElement.style.display='none';if(n)n.style.display='none';}return r;};}

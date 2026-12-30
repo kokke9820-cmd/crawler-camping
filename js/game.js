@@ -1838,7 +1838,7 @@ function jobTitle(j){if(j.type==='deliver')return`${j.to}へ ${j.what}（${j.siz
   return`${j.who}${j.amt}人を${j.to}へ`;}
 const JTYPE={deliver:'運送',supply:'納品',survey:'調査',pass:'人を運ぶ'};
 // 受けられるか
-function canTake(o){if(JOBST.tut===1)return'最初の配送を届けてから';if(JOBST.active.length>=3)return'受けられるのは3つまで';const S=STATS.cargo,u=jobUse();
+function canTake(o){if(JOBST.tut===1)return'最初の仕事を終えてから';if(JOBST.active.length>=3)return'受けられるのは3つまで';const S=STATS.cargo,u=jobUse();
   if(o.type==='deliver'){if(o.size==='big'){if(!S.cranes)return'クレーンが要ります';if(S.big-u.big<o.amt)return'空いたコンテナが足りません';}
     if(o.size==='small'&&S.small*CAPX.small-u.small-invSum(r=>r.parts)<o.amt)return'小口の荷台が足りません';if(o.size==='liquid'&&S.liquid+waterExtra()-u.liquid-liqSum()<o.amt)return'液体タンクが足りません';}
   if(o.type==='pass'&&STATS.beds-crew.length-u.pass<o.amt)return'空いた寝床が足りません';return'';}
@@ -1902,7 +1902,7 @@ function renderJobs(body,foot,c){const rp=repOf(c.name);let h=guildBox(c)+`<div 
   if(!JOBST.active.length)h+='<div class="note">なし</div>';
   for(const j of JOBST.active){const left=j.due?Math.max(0,j.due-dayNow()):null;const sup=j.type==='supply'&&j.from===c.name,rep=(j.type==='survey'||j.type==='hunt')&&j.done&&j.from===c.name;const have=j.type==='supply'?(INV[j.res]||0):0;
     h+=`<div style="padding:5px 0;border-bottom:1px solid rgba(255,220,170,.1)">［${JTYPE[j.type]}］${jobTitle(j)}<span class="note">　${j.from}から・報酬${j.reward}Cr${left!=null?`・<span style="color:${left<0.5?'#f08a6a':'inherit'}">期限あと${ecDays(left)}</span>`:''}${j.type==='supply'?`・いま${qtyS(j.res,have)}`:''}${j.type==='survey'?(j.done?'・調査済み':'・未調査'):''}${j.type==='hunt'?(j.done?'・倒した':'・場所は地図の印'):''}</span>
-      ${sup?`<button data-sup="${JOBST.active.indexOf(j)}" ${have>=j.amt?'':'disabled'} style="padding:3px 8px">納品</button>`:''}${rep?`<button data-rep="${JOBST.active.indexOf(j)}" style="padding:3px 8px">報告</button>`:''}<button data-quit="${JOBST.active.indexOf(j)}" style="padding:3px 8px;opacity:.7">やめる</button></div>`;}
+      ${sup?`<button data-sup="${JOBST.active.indexOf(j)}" ${have>=j.amt?'':'disabled'} style="padding:3px 8px">納品</button>`:''}${rep?`<button data-rep="${JOBST.active.indexOf(j)}" style="padding:3px 8px">報告</button>`:''}${j.tut?'':`<button data-quit="${JOBST.active.indexOf(j)}" style="padding:3px 8px;opacity:.7">やめる</button>`}</div>`;}
   // 掲示板
   h+=`<div style="font-weight:700;margin:12px 0 4px">掲示板</div>`;const of=offers(c);if(!of.length)h+='<div class="note">今日の依頼はもうありません（明日入れ替わります）</div>';
   for(const o of of){const why=canTake(o);h+=`<div style="padding:5px 0;border-bottom:1px solid rgba(255,220,170,.1)">［${JTYPE[o.type]}${o.urg?'・<span style="color:#f08a6a">急ぎ'+ecDays(o.days)+'</span>':''}］${jobTitle(o)}<span class="note">　報酬 <b style="color:#ffe08a">${o.reward}Cr</b>${why?'・'+why:''}</span>
@@ -1924,6 +1924,7 @@ const GRANK=['見習い','駆け出し','一人前','腕利き','名うて'],GRA
 // 小型運搬車の代金（ギルドへの借金）と最初の所持金は js/price.js の start
 const GUILDC=['ハルシャ','鉄塔市ヴァラ','チャルカム']; // ギルドの本部と支部：借金を返せる街
 const TUTTO='ドレン交易所';
+let fstMail=()=>false,fstRadio=()=>''; // 中身は js/first-tale.js（行きの郵便を届けたか・無線の言葉）
 function guildSt(){if(!JOBST.guild)JOBST.guild={pts:0};return JOBST.guild;}
 function guildRank(){const p=guildSt().pts;let r=0;GRANKN.forEach((n,k)=>{if(p>=n)r=k;});return r;}
 function guildBox(c){const g=guildSt(),r=guildRank(),nx=GRANKN[r+1];
@@ -1931,40 +1932,21 @@ function guildBox(c){const g=guildSt(),r=guildRank(),nx=GRANKN[r+1];
   if(JOBST.loan>0){const here=GUILDC.includes(c.name);h+=`<div style="margin-bottom:8px">💰 ギルドへの借金（小型運搬車の代金）：<b style="color:#f0b08a">${Math.round(JOBST.loan).toLocaleString()}Cr</b>`+
     (here?` <button data-loan="500" ${CR<1?'disabled':''} style="padding:3px 8px">500Cr返す</button> <button data-loan="all" ${CR<1?'disabled':''} style="padding:3px 8px">返せるだけ返す</button>`:'<span class="note">　ギルドのある街（ハルシャ・鉄塔市ヴァラ・チャルカム）で返せます</span>')+'</div>';}
   if(JOBST.resc>0)h+=`<div style="margin-bottom:8px">救助の立て替え：<b style="color:#f0b08a">${Math.round(JOBST.resc).toLocaleString()}Cr</b> <button data-loan="r500" ${CR<1?'disabled':''} style="padding:3px 8px">500Cr返す</button> <button data-loan="rall" ${CR<1?'disabled':''} style="padding:3px 8px">返せるだけ返す</button></div>`;
-  if(JOBST.tut===1)h+=`<div class="note" style="margin-bottom:8px">📻 最初の配送（${TUTTO}への郵便）を届けるまで、掲示板の仕事は受けられません。</div>`;
+  if(JOBST.tut===1)h+=`<div class="note" style="margin-bottom:8px">📻 最初の仕事（${TUTTO}との往復）を終えるまで、掲示板の仕事は受けられません。</div>`;
   return h;}
 function payLoan(k){if(k[0]==='r'){const v=Math.min(JOBST.resc||0,Math.floor(CR),k==='rall'?1e9:500);if(v<=0)return;CR-=v;JOBST.resc-=v;saveCr();saveJobs();toast(JOBST.resc>0?`救助の立て替えを${v}Cr返しました（のこり${Math.round(JOBST.resc)}Cr）`:'救助の立て替えを返し終えました');return;}
   const v=Math.min(JOBST.loan||0,Math.floor(CR),k==='all'?1e9:500);if(v<=0)return;CR-=v;JOBST.loan-=v;saveCr();saveJobs();
   toast(JOBST.loan>0?`借金を${v}Cr返しました（のこり${Math.round(JOBST.loan)}Cr）`:'借金を返し終えました！ 小型運搬車は、これであなたの物です');}
-// 依頼を果たすとランクの点が増える。最初の配送を果たしたら付き添いは終わり
-{const f0=finishJob;finishJob=function(j,ok){const r0=guildRank();f0(j,ok);if(!ok)return;guildSt().pts++;if(j.tut)JOBST.tut=2;saveJobs();
+// 依頼を果たすとランクの点が増える。往復の最初の仕事を果たしたら付き添いは終わり
+{const f0=finishJob;finishJob=function(j,ok){const r0=guildRank();f0(j,ok);if(!ok)return;guildSt().pts++;if(j.tut&&!fstMail(j))JOBST.tut=2;saveJobs();
   const r1=guildRank();if(r1>r0&&!j.tut)setTimeout(()=>toast(`ギルドのランクが「${GRANK[r1]}」に上がりました。受けられる仕事が増えていきます`),1800);};}
-{const o0=openCity;openCity=function(c){o0(c);if(JOBST.tut===2){JOBST.tut=3;saveJobs();CITYUI.page='tutdone';renderCity();}};}
-// ギルドの場面と、最初の配送を果たした場面（街の画面のページ）
-const RITA='受付のリタ';
+// 最初の仕事。場面とせりふは js/first-tale.js（街の画面のページ guild・fstold・tutdone）
+const RITA='リタ';
 function tutJob(){const H=MAP.cities[0],T=cityByName(TUTTO),d=Math.hypot(T.x-H.x,T.z-H.z);
   return{type:'deliver',size:'small',amt:1,to:TUTTO,from:H.name,what:'郵便',urg:false,days:0,reward:Math.round(d/100*2.4),key:'tut',tut:1};}
-{const rc0=renderCity;renderCity=function(){const pg=CITYUI.page,c=CITYUI.city;if(pg!=='guild'&&pg!=='tutdone')return rc0();
-  document.getElementById('cyTitle').textContent=pg==='guild'?c.name+'　流れ者ギルド本部':c.name;document.getElementById('cyDesc').textContent=CITYDESC[c.name]||c.desc;
-  document.getElementById('cyMoney').innerHTML=`所持金 <b>${Math.floor(CR).toLocaleString()}</b> Cr`;const body=document.getElementById('cyBody'),foot=document.getElementById('cyFoot');
-  const say=t=>`<div style="margin:0 0 10px;line-height:1.75"><span style="color:var(--ac);font-weight:700">${RITA}</span><br>${t}</div>`;
-  if(pg==='tutdone'){body.innerHTML=say(`（無線）「届いたって連絡が来たよ。よくやったね、${crew.find(x=>x.hero)?.name||'あんた'}。これであんたは『駆け出し』だ。<br>今日からは、どの街の掲示板でも仕事を受けられる。仕事は3つまで抱えられるから、行き先の近い仕事をまとめて受けると稼ぎやすいよ。<br>稼いだら、街の『改造』で機材を買うといい。寝床を買えば人を、クレーンを買えばコンテナを運べるようになる。ショベルと鉱石箱があれば、資源を掘って売れるよ。鉄や銅は、大きな炉のある鉄塔市ヴァラがいちばん高く買う。鉱山のクラーゾじゃ捨て値さ。<br>借金はギルドのある街（ハルシャ・鉄塔市ヴァラ・チャルカム）の『依頼』の画面で返せる。……じゃあ、いい旅を」`);
-    foot.innerHTML='<button class="go" id="ngTop">街のメニューへ</button>';foot.querySelector('#ngTop').onclick=()=>{CITYUI.page='top';renderCity();};return;}
-  const hero=crew.find(x=>x.hero)||crew[0],tj=tutJob(),k=CITYUI.gk||0;
-  const L=[`「流れ者ギルド、ハルシャ本部へようこそ。……見ない顔だね。登録に来たのかい？」`,
-    `「名前は${hero.name}、得意な仕事は${JOBS[hero.best].name}、と。……よし、登録した。今日からあんたは『見習い』だ。依頼を果たすほどランクが上がって、受けられる仕事と行ける所が増えていくよ」`,
-    `「車がないんじゃ仕事にならないね。ギルドの小型運搬車を譲ってあげる。代金の${PX.start.loan.toLocaleString()}Crは、ギルドへの借金にしておくよ。稼いだら、ギルドのある街（ハルシャ・鉄塔市ヴァラ・チャルカム）で、いつでも返せる。利子はなし。まずはそれが目標だね」`,
-    `「最初の仕事は、あたしが無線で付き添う。${TUTTO}まで郵便を1つ届けておくれ。報酬は${tj.reward}Cr。右下の小地図を見ながら道に沿って進んで、着いたら止まって『入る』を押すんだよ」`];
-  body.innerHTML=L.slice(0,k+1).map(say).join('');body.scrollTop=1e9;
-  if(k<L.length-1){foot.innerHTML='<button class="go" id="ngNext">次へ ▶</button>';foot.querySelector('#ngNext').onclick=()=>{CITYUI.gk=k+1;renderCity();};}
-  else{foot.innerHTML='<button class="go" id="ngGo">▶ 出発する</button>';foot.querySelector('#ngGo').onclick=()=>{
-    if(!JOBST.active.some(j=>j.tut)){JOBST.active.push(tutJob());JOBST.taken.tut=1;}JOBST.tut=1;if(JOBST.loan==null)JOBST.loan=PX.start.loan;saveJobs();
-    try{sessionStorage.removeItem('crawlerNewGame');}catch(e){}NEWGAME=false;closeCity();toast(`${TUTTO}へ出発します`);};}};}
-// 最初の配送のあいだ、受付が無線で行き先を教える
+// 最初の仕事のあいだ、リタが無線で行き先を教える（言葉は js/first-tale.js の fstRadio）
 {const d=document.createElement('div');d.id='tutHint';d.style.cssText='position:fixed;left:50%;top:140px;transform:translateX(-50%);max-width:min(560px,92vw);padding:7px 12px;border-radius:10px;background:rgba(30,22,14,.82);border:1px solid rgba(240,162,74,.6);color:#f3e6cf;font-size:14px;line-height:1.5;z-index:40;pointer-events:none;display:none';document.body.appendChild(d);
-  setInterval(()=>{const on=JOBST.tut===1&&DRIVE.on&&!(CITYUI&&CITYUI.open)&&!BUILDMODE;d.style.display=on?'block':'none';if(!on)return;
-    const T=cityByName(TUTTO);if(!T)return;const dx=T.x-VEH.x,dz=T.z-VEH.z,dist=Math.hypot(dx,dz);const dir=['北','北東','東','南東','南','南西','西','北西'][Math.round(((Math.atan2(dx,-dz)*180/Math.PI+360)%360)/45)%8];
-    d.innerHTML=`📻 <b style="color:var(--ac)">${RITA}</b>：`+(dist<T.r||cityAt(VEH.x,VEH.z)===T?`「着いたね。止まって『入る』を押して、${TUTTO}に入るんだよ」`:`「${TUTTO}は${dir}へ約${(dist/1000).toFixed(1)}km。右下の小地図を見て、道に沿って進むんだよ」`);},500);}
+  setInterval(()=>{const t=JOBST.tut===1&&DRIVE.on&&!(CITYUI&&CITYUI.open)&&!BUILDMODE?fstRadio():'';d.style.display=t?'block':'none';if(t)d.innerHTML=`📻 <b style="color:var(--ac)">${RITA}</b>：${t}`;},500);}
 // キャラ作成：名前・見た目（乗組員の編集）→ 得意な仕事。出自と最初の仲間はなし
 function ngCreate(){window.__ngLock=true;const box=document.getElementById('crewBox');document.getElementById('crewp').style.display='flex';const h=crew[0];
   box.innerHTML=`<h3>🧭 流れ者の旅立ち</h3><div style="line-height:1.8;margin:6px 0 12px">巨大なクレーターの底に、オアシス都市ハルシャがある。墜落した宇宙船の残骸に根付いたこの街の、流れ者ギルドで、あなたの旅が始まる。<br>まずは、あなたの名前と見た目を決めましょう。</div><div class="row2"><button id="ngLook" style="background:var(--ac);color:#2a1a08;font-weight:700">決める ▶</button></div>`;
