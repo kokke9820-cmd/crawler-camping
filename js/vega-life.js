@@ -3,7 +3,7 @@
    「クダバナは遺跡の壁面に取り付く生態として、ランダムに中心と次の層の遺跡や廃墟の壁に付くようにする。同様にロバミ、ホネアシも中心とその次の層でうろつきます。ホネアシは大きな群れになります」
    ・3種類とも、ふだんは光らない。炉のある遺跡のまわりでだけ光る（vgGlow）
    ・ロバミ hami：炉からもれる光の結晶をなめ取って食べる。おとなしい群れ。船の外板にも張りつく。炉のそばでは食べるほど明るく、おびえると群れの光が一斉に消える
-   ・ホネアシ ashi：大きな群れで歩き回る、いちばん大きな生き物。休むときは脚をたたみ、光を消す。近づく物を前の脚で突く。ロバミを捕って食べる
+   ・ホネアシ ashi：大きな群れで歩き回る、いちばん大きな生き物。休むときは脚をたたむ。近づく物を前の脚で突く。ロバミを捕って食べる
    ・クダバナ kuda：遺跡と廃墟の壁に生え、羽の冠を開く。車両が近づくと一瞬で引っこみ、ふたを閉じる。夜は遠くからも見える。撃つ相手にはしない（場所は js/vega-wall.js の表）
    形は img/wild/vg_名札.bin（近く用・中ほど用・遠く用。道具は voxel-tools\\wild_life\\vega の sg.js・sg3.js・pk.js。ホネアシとロバミは、作者が 2026-12-30 に描いた絵から作った）。色は点に付け、絵は使わない。1頭を1回で描く。クダバナは全部を2回で描く。
    狩り・残骸・札は js/hunt.js の仕組みに乗る。中の座標：x＝前、y＝上、z＝右、m */
@@ -14,7 +14,7 @@ for(const k in VGK){const K=Object.assign(VGK[k],{vg:1,wl:1,gi:1,low:1,sc:1,A:1,
  // 荒野の群れや試験の一覧には出さない（数え上げに入らない形で足す）
  for(const T of[WLDK,HUK,WLDH,WLDP])Object.defineProperty(T,k,{value:T===WLDH?()=>0:T===WLDP?WLDP.oobasami:K,enumerable:false});}
 // 決まった値：reac ヴェガの炉の前のロバミの数・hull そのうち外板にいる数・herd 群れの数と1つの群れの頭数・back 減った1頭が戻る日数・hunt ホネアシの群れがロバミをねらうまでの秒・kd クダバナが引っこむ距離と、また開く距離・zone すむ範囲（中心からm。中心の5000mと、次の層）・reacs 炉のある遺跡の数（大きな遺跡・大きな廃墟・小さな残骸。ヴェガは別に必ず）・lit 遺跡のふちから光の届く幅（同じ順、m）・junk かけらに生える割合（中心・次の層）
-const VGV={reac:14,hull:5,herd:{hami:[26,6,10],ashi:[16,10,15]},back:{hami:1,ashi:5},hunt:[150,320],kd:[15,24],zone:[5000,9000],junk:[.55,.22],reacs:[1,2,7],lit:[600,450,320],gap:{hami:11,ashi:23},ver:3};
+const VGV={reac:14,hull:5,herd:{hami:[26,6,10],ashi:[16,10,15]},back:{hami:1,ashi:5},hunt:[150,320],kd:[15,24],zone:[5000,9000],junk:[.55,.22],reacs:[1,2,7],lit:[600,450,320],gap:{hami:11,ashi:23},ver:4};
 const VGL={H:null,G:{},fr:null,k:[],hal:[],bo:new Float32Array(28*12),t:0,said:0};
 /* ---- 描き方 ---- */
 const VS_VG=`#version 300 es
@@ -102,7 +102,7 @@ function vgOne(O,WM){const G=vgGeo(O.an);if(!G)return;const hm=O.an==='hami';let
  // 影：日の向きに倒した形を地面へ（外板の上の物と、夜は描かない）
  if(!O.hs&&e<200&&NIGHT<.7){const G2=M4.mul(WM,hm?M:M4.mul(M4.tr(O.x,O.y,O.z),M4.ry(-O.h))),l=[0,4,8].map(c=>G2[c]*LDC[0]+G2[c+1]*LDC[1]+G2[c+2]*LDC[2]),y=Math.max(.3,Math.abs(l[1]))*Math.sign(l[1]||1),q=M4.id();q[4]=-l[0]/y;q[5]=.01;q[6]=-l[2]/y;const S=M4.mul(G2,M4.mul(M4.tr(0,.14,0),q));gl.uniform1f(u.uFlat,1);gl.uniform4f(u.uTint,.05,.035,.03,1);gl.uniform1f(u.uAlpha,.4*(1-NIGHT));gl.uniformMatrix4fv(u.uModel,false,S);const V=G.lv[2];gl.colorMask(false,false,false,false);vgDraw(V);gl.colorMask(true,true,true,true);gl.enable(gl.BLEND);gl.depthFunc(gl.EQUAL);vgDraw(V);gl.depthFunc(gl.LEQUAL);gl.uniform1f(u.uFlat,0);gl.uniform1f(u.uAlpha,1);}
  gl.uniformMatrix4fv(u.uModel,false,g);gl.disable(gl.BLEND);vgDraw(L);gl.enable(gl.BLEND);gl.bindVertexArray(null);gl.useProgram(PM.p);
- if(NIGHT>.12&&O.lm>.05){const q=hm?[0,1.5,0]:[.5,O.bh-2.4,0];vgHalo([0,1,2].map(i=>g[i]*q[0]+g[4+i]*q[1]+g[8+i]*q[2]+g[12+i]),(hm?3.6:4.6)*(1+e/450),.36*NIGHT*O.lm*Math.exp(-e/900));}}
+ if(NIGHT>.12&&O.lm>.05){const q=hm?[0,1.5,0]:[-4.6,O.bh+1.9,0];vgHalo([0,1,2].map(i=>g[i]*q[0]+g[4+i]*q[1]+g[8+i]*q[2]+g[12+i]),(hm?3.6:6.4)*(1+e/450),.36*NIGHT*O.lm*Math.exp(-e/900));}}
 {const h=huDraw;huDraw=function(sky){VGL.nn=[0,0];/* 近い順に、いちばん細かい形を使う数を限る */if(VGL.H&&VGL.H.length)HU.L.sort((a,b)=>(a.K.vg?a.dv||0:0)-(b.K.vg?b.dv||0:0));return h(sky);};}
 {const h=huOne;huOne=function(O,WM){return O.K.vg?vgOne(O,WM):h(O,WM);};}
 /* ---- ホネアシの関節 ---- 足先を地面に留め、ひざは上へ曲げる。長さの決まった2本の棒として解く */
@@ -200,7 +200,7 @@ function vgAshiS(O,dt,d,hurt){const K=O.K,G=VGL.G.ashi;if(!G||!G.ok)return;if(!O
  else{const g=O.g,p=vgSlot(O),e=Math.hypot(p[0]-O.x,p[1]-O.z);if(O.md==='warn'){O.md='walk';O.t=4;}
   if(O.t<=0){O.t=2+Math.random()*3;const w=g.md==='walk'||e>14||vgRoof(O.x,O.z,2.4)>=.6;O.md=w?'walk':'rest';
    if(g.ht<=0){let b=null,m=330;for(const q of VGL.H)if(q.an==='hami'&&!q.hs&&!q.dead&&!q.gone){const e=Math.hypot(q.x-O.x,q.z-O.z);if(e<m){m=e;b=q;}}g.ht=b?400:40;if(b){O.md='prey';O.tg=b;O.ea=0;}}}
-  if(O.md==='rest'){bh=3.9;lm=.08;pr=.62;if(d<75&&Math.abs(VEH.v||0)>1){O.md='walk';O.t=20;}}else if(O.md==='walk'){O.th=e>4?Math.atan2(p[1]-O.z,p[0]-O.x):g.h;tv=e>4?Math.min(K.walk*1.9,.5+e*.16):g.md==='walk'?1.5:0;}}
+  if(O.md==='rest'){bh=3.9;lm=.72+.2*Math.sin(ANIMT*.8+O.jt*9);/* 休むときも腹の粒は、ゆっくり明るさを変えて光る */pr=.62;if(d<75&&Math.abs(VEH.v||0)>1){O.md='walk';O.t=20;}}else if(O.md==='walk'){O.th=e>4?Math.atan2(p[1]-O.z,p[0]-O.x):g.h;tv=e>4?Math.min(K.walk*1.9,.5+e*.16):g.md==='walk'?1.5:0;}}
  O.lm=to(O.lm,lm*vgGlow(O.x,O.z),dt*(lm>O.lm?.9:.35));O.bh=to(O.bh,bh,dt*2.4);O.pr=to(O.pr,pr,dt*.7);if(O.bh<6&&O.md!=='prey')tv=Math.min(tv,0);if(cbSpeedMul(O,O.dmg)<=0)tv=0;
  if(tv>0){const pv=O.md==='prey';let ok=false;for(const a of[0,.5,-.5,1,-1,1.7,-1.7,2.5,-2.5]){const h=O.th+a*O.side,g=12,x=O.x+Math.cos(h)*g,z=O.z+Math.sin(h)*g;if((pv?vgaShipD(...vgaL(x,z))>60:vgAok(x,z))&&Math.abs(groundH(x,z)-O.y)<9){O.th=h;ok=true;break;}}if(!ok)tv*=.3;}
  const tr=O.md==='warn'?.75:.35;O.h=cbWrap(O.h+clamp(cbWrap(O.th-O.h),-tr*dt,tr*dt));if(Math.abs(cbWrap(O.th-O.h))>1)tv=Math.min(tv,.4);O.v+=clamp(tv-O.v,-3*dt,1.6*dt);O.x+=Math.cos(O.h)*O.v*dt;O.z+=Math.sin(O.h)*O.v*dt;vgFeet(O,dt,G);}
