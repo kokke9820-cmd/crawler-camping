@@ -102,7 +102,7 @@ void main(){vec2 v=gl_FragCoord.xy/uRes;vec4 C=textureLod(uC,v,0.);float z=lin(t
  k+=n*(uG.z*(.6+.8*(1.-lum(k)))+1./255.);o=vec4(k,B);}`;
 // 夜の灯り：車両に付いている灯りの部品から6つまで。[場所と強さ]・[向きと広がり]
 function cineLamps(){const A=new Float32Array(24),B=new Float32Array(24);let n=0;const on=VT.on,k=smooth01((NIGHT-.25)/.3);if(k<=0)return{n,A,B};VT.on=true;
-  const put=(p,d,c,s)=>{if(n>5)return;const a=vtx(p),b=vtx(p.map((v,i)=>v+d[i])),q=norm(b.map((v,i)=>v-a[i]));A.set([...a,s*k],n*4);B.set([...q,c],n*4);n++;};
+  const put=(p,d,c,s)=>{if(n>5)return;const a=vtx(p),b=vtx(p.map((v,i)=>v+d[i])),q=norm(b.map((v,i)=>v-a[i]));A.set([...a,s*k*(1+1.8*(WX.mk||0))/* 中心部の暗い霧の中では、前照灯を頼りに走る */],n*4);B.set([...q,c],n*4);n++;};
   for(const o of lampTop(6))put(o.p,[o.n[0],o.n[1]-.075,o.n[2]],o.m>1||o.w>.8?.84:.87,o.w);// 場所と向きは灯りの部品から（js/lamp.js）
   VT.on=on;return{n,A,B};}
 function cineProg(fs){const p=mkProg(PEN_VS,fs);return p;}

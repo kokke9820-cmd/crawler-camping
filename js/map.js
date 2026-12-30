@@ -666,11 +666,13 @@ let wxLabel=()=>{}; // 天気のボタンの絵（js/cam-ui.js が入れ替え�
 function wxZone(x,z){const d=crtR(x,z);return{wm:smooth01((d-16800)/3600),wd:1-smooth01((d-7700)/3500),ash:1-smooth01((d-4600)/3600)};}
 // 中原の砂嵐の強さ（0＝青空、1＝強い砂嵐）。ゲームの時刻で決まる
 function wxSand(h){const n=fbm(h/4.2,11.5,3001,2);return{s:smooth01((n+0.2)/0.22),g:smooth01((n-0.2)/0.16)};}
+// 中心部の暗い霧（作者の案 2026-12-30「視界をすごく短くし、暗くし」）：中心から5.2kmで濃くなりきり、1.1kmより内では晴れて、心臓が見える
+const wxMurk=()=>{const r=crtR(VEH.x,VEH.z);return smooth01((6100-r)/900)*smooth01((r-1100)/800);};
 function wxOff(){return !DRIVE.on||(typeof TC!=='undefined'&&TC.on);}
 function wxTick(dt){const off=wxOff(),Z=off?{wm:0,wd:0,ash:0}:wxZone(VEH.x,VEH.z);const go=(k,g,s)=>{WX[k]+=clamp(g-WX[k],-dt/s,dt/s);};
   WX.wm=Z.wm;WX.wd=Z.wd;const m=WX.mode;go('ash',m===0?Z.ash:0,3);
   const w=(1-Z.wm)*(1-Z.wd),S=m===0&&!off?wxSand(gameMin/60):{s:0,g:0};
-  go('k',m===2?1:w*(S.s*0.62+S.g*0.38),3);go('fk',m===2?1:Math.max(w*(S.s*0.3+S.g*0.32),WX.ash*0.42),3);WX.gust+=dt;wxWork(5);if(DRIVE.on)wxLabel();}
+  go('k',m===2?1:w*(S.s*0.62+S.g*0.38),3);go('fk',m===2?1:Math.max(w*(S.s*0.3+S.g*0.32),WX.ash*0.42),3);WX.mk=off||typeof TOURMODE!=='undefined'&&TOURMODE/* 観光では見渡せるまま */?0:wxMurk();if(WX.mk>0)WX.fk=Math.max(WX.fk,WX.mk*.86);WX.gust+=dt;wxWork(5);if(DRIVE.on)wxLabel();}
 // 場所の空の色（昼の値と夜の値を、今の明るさで混ぜる）
 function wxSky(sky){WX.nt=NIGHT;if(wxOff()){WX.fl=0;return wxDust(sky);}
   const n=1-NIGHT,dq=WX.dq=smooth01((sky.light[2]-0.62)/0.26),{wm,wd}=WX,mx=(a,b)=>lerp3(a,b,n),mid=(1-wm)*(1-wd);let o=Object.assign({},sky);
@@ -688,8 +690,9 @@ function wxSky(sky){WX.nt=NIGHT;if(wxOff()){WX.fl=0;return wxDust(sky);}
   const ar=WX.ar=arcNear();if(ar>0){o.top=lerp3(o.top,[4,3,3],ar);o.hor=lerp3(o.hor,[15,8,5],ar);const g=mx([60,36,26],[206,132,76]);o.hz=o.hz?lerp3(o.hz,g,ar):g;o.hzk=Math.max(o.hzk||0,0.92*ar);o.light=lerp3(o.light,mx([0.42,0.38,0.41],[0.95,0.88,0.82]),ar);}
   {const fl=Math.hypot(FW[0],FW[2])||1,ch=Math.cos(VEH.h),sh=Math.sin(VEH.h),ex=CRT.cx-VEH.x,ez=CRT.cz-VEH.z,d=Math.hypot(ex,ez)||1,co=((ch*FW[0]-sh*FW[2])*ex+(sh*FW[0]+ch*FW[2])*ez)/fl/d;
     const lk=smooth01((co-0.15)/0.75)*(1-wd)*(0.5+0.5*(1-smooth01((d-13000)/12000)))*(1-0.45*WX.k);if(lk>0.01){const q=lerp3(mx([14,13,20],[74,67,72]),mx([20,12,16],[96,58,54]),wm);const b=o.hz?lerp3(lerp3(o.hor,o.gnd,0.12),o.hz,o.hzk):lerp3(o.hor,o.gnd,0.12);o.hz=lerp3(b,q,lk*0.8);o.hzk=1;o.light=o.light.map((v,i)=>v*(1-lk*[0.2,0.17,0.13][i]));}}
+  const mk=WX.mk||0;if(mk>0){const c=mx([5,6,8],[15,16,20]);o.top=lerp3(o.top,c,mk);o.hor=lerp3(o.hor,c,mk);o.gnd=lerp3(o.gnd,c,mk);o.hz=o.hz?lerp3(o.hz,c,mk):c;o.hzk=Math.max(o.hzk||0,mk);o.light=o.light.map(v=>v*(1-.36*mk));}
   wxBolts();const f=WX.fl*(0.25+0.75*wd);if(f>0.01){o.hor=o.hor.map((v,i)=>Math.min(255,v+f*[34,40,50][i]));o.top=o.top.map((v,i)=>Math.min(255,v+f*[16,19,26][i]));o.light=o.light.map(v=>v+f*0.2);}
-  NIGHT=Math.max(NIGHT*(1-0.35*ar),0.5*wd*(1-0.7*ar));WX.hor=o.hor;return o;}
+  NIGHT=Math.max(NIGHT*(1-0.35*ar),Math.max(0.5*wd*(1-0.7*ar),.8*mk));WX.hor=o.hor;return o;}
 function wxDust(sky){if(!(DRIVE.on&&WX.k>0.001))return sky;const k=WX.k,lt=Math.min(1,0.3+(1-NIGHT)*0.8),sc=tnC('sndC').map(v=>v*lt);
   const o=Object.assign({},sky,{top:lerp3(sky.top,sc.map(v=>v*0.88),k*0.92),hor:lerp3(sky.hor,sc,k),gnd:lerp3(sky.gnd,sc,k*0.75),light:sky.light.map(v=>v*(1-0.3*k))});NIGHT=Math.max(NIGHT,0.18*k);return o;}
 // ---- 雷：世界の場所に落ちる。まぶしすぎないよう、光る間は1.5秒より短くしない ----
