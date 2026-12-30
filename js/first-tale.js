@@ -4,7 +4,7 @@
    ・進み具合：JOBST.tut（1 往復の間・2 戻った・3 終わり）と JOBST.fst：s（1 郵便を届けた・2 帰りの荷を預かった）、r（運び屋に 'help' 分けた・'pass' 通り過ぎた）、pur（1 浄水器が半額・2 使った）
    ・依頼の印 j.tut は、行きが 1、帰りが 2。どちらかを抱えている間は、襲う生き物や次の話が出ない
    ・話の画面はチャルカムの章と同じ物（js/chalkam-tale.js の chfTalk）、道ばたの車両は js/story-fight.js の SFX。数字は js/price.js の first */
-Object.assign(CHFP,{rita:{n:'リタ',r:'流れ者ギルドの受付',i:'harsha/rita'},daru:{n:'ダルマン',r:'ハルシャの技師',i:'klazo/daru'},hako:{n:'運び屋',r:'',i:''},rojin:{n:'老人',r:'',i:''}});
+Object.assign(CHFP,{rita:{n:'リタ',r:'流れ者ギルドの受付',i:'harsha/rita'},daru:{n:'ダルマン',r:'ハルシャの技師',i:'klazo/daru'},hako:{n:'運び屋',r:'',i:''},rojin:{n:'老人',r:'',i:'dren/rojin'}});
 const fstS=()=>JOBST.fst=JOBST.fst||{},fstHero=()=>crew.find(x=>x.hero)||crew[0],fstOut=()=>JOBST.tut===1&&JOBST.active.some(j=>j.tut===1);
 Object.assign(CHFTT,{fg1:'流れ者ギルド本部',fg2:'流れ者ギルド本部',fg3:'流れ者ギルド本部',fm:'整備場',fh:'市場の入口で',fd:'郵便の届け先',fe:'ハルシャへ戻って',ft:'駆け出しの仕事',fz:'ダルマンの整備場'});
 const FSRT={
