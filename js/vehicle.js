@@ -5196,6 +5196,7 @@ function cbShotStep(s,dt){s.life-=dt;if(s.life<=0)return false;const W_=s.W;
   if(s.y<groundH(s.x,s.z)){const he=/he|mortar|missile/.test(W_.k);CB.fx.push({x:s.x,y:s.y+0.2,z:s.z,r:he?1.2:0.35,gr:he?2.5:0.8,col:[0.7,0.6,0.45],a:0.7,life:he?1.4:0.6,max:he?1.4:0.6,vy:0.6});return false;}
   return true;}
 // 当たったとき：当たった場所の装甲と傾き、武装の貫く力で結果を決める（3C）
+let fitMul=()=>1; // 武器と車両の得意・不得意で、傷みを何倍にするか（中身は js/weapon-kinds.js が入れる）
 function cbResolve(s,hit){const T=s.to,TD=T===CB.opp?T.dmg:cbD(CFG.dmg||(CFG.dmg={z:{},c:{}})),W_=s.W;
   let z;const pl=hit.pl;const gs='G'+cbSide(pl[2],T.front);if(W_.k==='mortar'||hit.ax===1)z=pl[1]<T.FY-0.1?gs:'T';else if(pl[1]<T.FY-0.1)z=gs;else if(hit.ax===0)z=Math.sign(pl[0])*T.front>0?'F':'B';else z=cbSide(pl[2],T.front);z=faceZone(T,z,hit,W_);
   const {mm,sl}=cbPlate(T,TD,z),arm=cbArL(T,TD,z)>0;
@@ -5205,13 +5206,13 @@ function cbResolve(s,hit){const T=s.to,TD=T===CB.opp?T.dmg:cbD(CFG.dmg||(CFG.dmg
   else if(W_.p>=eff){res='貫通';dmg=W_.d;if(!arm&&Math.random()<0.45){const cs=T.comps.filter(c=>(c.zone===z||(c.zone==='G'&&z[0]==='G'))&&!cbBroken(TD,c));if(cs.length){comp=cs[(Math.random()*cs.length)|0];}}}
   else if(W_.p>=eff*0.6){res='傷めた';dmg=W_.d*0.35;}
   else{res=/he|missile/.test(W_.k)?'装甲で止まった（爆風）':'装甲で止まった';dmg=W_.d*(/he|missile/.test(W_.k)?0.12:0.04);}
-  const wasW=cbWreck(T,TD);dmg=cbHurt(T,TD,z,dmg)||0;const more=W_.k==='missile'?wkBlast(T,TD,z,pl,W_):'';
+  const wasW=cbWreck(T,TD),fit=fitMul(T,TD,z,W_.k);dmg=cbHurt(T,TD,z,dmg*fit)||0;const more=W_.k==='missile'?wkBlast(T,TD,z,pl,W_):'';
   if(comp){const was=cbBroken(TD,comp);TD.c[comp.key]=Math.min(comp.hp,(TD.c[comp.key]||0)+W_.d*0.8);if(!was&&cbBroken(TD,comp)){cbLog(`${T===CB.opp?'相手':'自分'}の${comp.name}が壊れた`);dmgBurst(cbToW(hit.TS,comp.pos),1);}}
   try{dmgAddHit(TD,hit,W_,res,z,T);}catch(e){}
   const he=/he|mortar|missile/.test(W_.k),P=hit.p;
   CB.fx.push({x:P[0],y:P[1],z:P[2],r:res==='はじいた'?0.4:he?1.4:0.6,gr:he?3:1.2,col:res==='はじいた'?[1,0.95,0.7]:[1,0.55,0.2],a:1,life:he?0.5:0.25,max:he?0.5:0.25,add:1});
   if(he||res==='貫通')CB.fx.push({x:P[0],y:P[1],z:P[2],r:0.8,gr:2,col:[0.3,0.28,0.26],a:0.6,life:2,max:2,vy:1.2});
-  if(W_.d>=10||res!=='はじいた'||Math.random()<0.2)CB.txt.push({p:P,s:res==='貫通'?`${ZN[z]} 貫通 −${Math.round(dmg)}`:res==='傷めた'?`${ZN[z]} −${Math.round(dmg)}`:res,c:res==='貫通'?'#ff7050':res==='はじいた'?'#fff0b0':'#ffc080',life:1.3});
+  if(W_.d>=10||res!=='はじいた'||Math.random()<0.2)CB.txt.push({p:P,s:res==='貫通'?`${fit>1.2?'弱点 ':''}${ZN[z]} 貫通 −${Math.round(dmg)}`:res==='傷めた'?`${ZN[z]} −${Math.round(dmg)}`:res,c:res==='貫通'?'#ff7050':res==='はじいた'?'#fff0b0':'#ffc080',life:1.3});
   if(W_.d>=20||comp)cbLog(`${s.mine?'自分':'相手'}の${s.w.name}→${s.mine?'相手':'自分'}の${ZN[z]}：${res}${dmg>=1?' −'+Math.round(dmg):''}${more}${comp?'（'+comp.name+'に被害）':''}`);
   if(!wasW&&!T.an&&cbWreck(T,TD)){cbLog(T.cr?`${T.name}を倒しました`:T===CB.opp?'相手は大破しました（動けず、撃てません）':'自分の車両が大破しました（動けず、撃てません）');toast(T.cr?`${T.name}を倒しました`:T===CB.opp?'相手を大破させました':'自分の車両が大破しました。「全部直す」で直せます');}}
 
