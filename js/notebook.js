@@ -5,7 +5,7 @@
    ・覚えておくのは JOBST.note：h＝見終えた話 [時刻, 場所]、s＝もう読んだ話。この仕組みができる前に見た話は、進み具合から補う（ntBack。日と場所は出さない）
    ・まだ聞いていない話や、会っていない人は出さない
    ・開いている間は、旅の時間を止める */
-const NT={on:0,v:'t',t:'',p:'',d:0,el:null,back:null},NTP={rit2:'rita',rojin:'seng'},ntId=p=>NTP[p]||p; // 同じ人の別の印を1人にまとめる
+const NOTEB={on:0,v:'t',t:'',p:'',d:0,el:null,back:null},NTP={rit2:'rita',rojin:'seng'},ntId=p=>NTP[p]||p; // 同じ人の別の印を1人にまとめる
 const NTE={
  fg3:{t:'first',e:[['q','rita','「道は、あたしが無線で']]},
  fm:{t:'first',e:[['q','daru','「戻ったら、走っていて'],['a','daru','貸し出す車のエンジンと足回りを組み直した']]},
@@ -122,29 +122,29 @@ const ntName=p=>p==='seng'&&!ntS().h.n2?ntWho('rojin'):ntWho(p); // 名乗るま
 const ntPic=(p,n)=>{const i=ntImg(p);return i?`<img class="nim" src="${i}" alt="">`:`<span class="nim">${n[0]}</span>`;},ntDay=q=>q.m?`${Math.floor(q.m/1440)+1}日目・${q.w}`:'',ntNew=b=>b?'<span class="nw">新</span>':'';
 // 1つの話の、1人分の言葉と行い
 const ntSay=L=>L.map(e=>`<p${e.y==='a'?' class="ac"':''}>${e.x.replace('{pay}',PX.klazo.survey.toLocaleString()+'Cr')}</p>`).join('');
-function ntDraw(keep){const e=NT.el,L=ntList(),T=Object.keys(NTT).filter(t=>L.some(q=>q.t===t)).map(t=>({t,q:L.filter(q=>q.t===t),s:NTT[t].s()})).sort((a,b)=>!!b.s-!!a.s||L.indexOf(a.q[0])-L.indexOf(b.q[0])),P=[];for(const q of L)for(const x of q.e)if(x.p&&!P.includes(x.p))P.push(x.p);
- if(!T.some(q=>q.t===NT.t))NT.t=T[0]?T[0].t:'';if(!P.includes(NT.p))NT.p=P[0]||'';const tp=NT.v==='t',l=e.querySelector('.l'),r=e.querySelector('.r'),y=l.scrollTop;
- e.querySelectorAll('[data-nv]').forEach(b=>{const on=b.dataset.nv===NT.v;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);});e.querySelector('.bk').classList.toggle('d',!!NT.d);
+function ntDraw(keep){const e=NOTEB.el,L=ntList(),T=Object.keys(NTT).filter(t=>L.some(q=>q.t===t)).map(t=>({t,q:L.filter(q=>q.t===t),s:NTT[t].s()})).sort((a,b)=>!!b.s-!!a.s||L.indexOf(a.q[0])-L.indexOf(b.q[0])),P=[];for(const q of L)for(const x of q.e)if(x.p&&!P.includes(x.p))P.push(x.p);
+ if(!T.some(q=>q.t===NOTEB.t))NOTEB.t=T[0]?T[0].t:'';if(!P.includes(NOTEB.p))NOTEB.p=P[0]||'';const tp=NOTEB.v==='t',l=e.querySelector('.l'),r=e.querySelector('.r'),y=l.scrollTop;
+ e.querySelectorAll('[data-nv]').forEach(b=>{const on=b.dataset.nv===NOTEB.v;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);});e.querySelector('.bk').classList.toggle('d',!!NOTEB.d);
  const nq=q=>q.nw&&q.e.length,seen=new Set();
- l.innerHTML=!L.length?'<p class="em">大事な話を聞くと、ここに書き込まれます</p>':tp?T.map(q=>`<button class="nit${q.t===NT.t?' on':''}" data-nt="${q.t}"><b>${NTT[q.t].n}${ntNew(q.q.some(nq))}</b><small>${q.s?'続いている':'済んだ'}</small></button>`).join(''):`<div class="fs">${P.map(p=>{const n=ntName(p).n;return`<button class="nit${p===NT.p?' on':''}" data-np="${p}">${ntPic(p,n)}<b>${n}</b>${ntNew(L.some(q=>nq(q)&&q.e.some(x=>x.p===p)))}</button>`;}).join('')}</div>`;
+ l.innerHTML=!L.length?'<p class="em">大事な話を聞くと、ここに書き込まれます</p>':tp?T.map(q=>`<button class="nit${q.t===NOTEB.t?' on':''}" data-nt="${q.t}"><b>${NTT[q.t].n}${ntNew(q.q.some(nq))}</b><small>${q.s?'続いている':'済んだ'}</small></button>`).join(''):`<div class="fs">${P.map(p=>{const n=ntName(p).n;return`<button class="nit${p===NOTEB.p?' on':''}" data-np="${p}">${ntPic(p,n)}<b>${n}</b>${ntNew(L.some(q=>nq(q)&&q.e.some(x=>x.p===p)))}</button>`;}).join('')}</div>`;
  let h='<button class="bb" data-nb="1">一覧へ</button>';
- if(tp&&NT.t){const D=NTT[NT.t],q=T.find(q=>q.t===NT.t),F=q.q.flatMap(q=>q.e.filter(x=>x.y==='f'));
+ if(tp&&NOTEB.t){const D=NTT[NOTEB.t],q=T.find(q=>q.t===NOTEB.t),F=q.q.flatMap(q=>q.e.filter(x=>x.y==='f'));
   h+=`<h2>${D.n}</h2><p class="ag">${D.a}</p>`+(q.s?`<div class="go"><i>今すること</i><b>${q.s[0]}</b>${q.s[1]?`<span>${q.s[1].name?q.s[1].name+'　':''}${dmDir(q.s[1])}</span>`:''}</div>`:'<div class="go"><b>この話は済みました</b></div>');
   if(F.length)h+=`<h3>分かったこと</h3><ul class="fc">${F.map(x=>`<li>${x.x}</li>`).join('')}</ul>`;
   const S=q.q.filter(q=>q.e.some(x=>x.p));if(S.length)h+='<h3>言葉と行い（新しい順）</h3>'+S.map(q=>`<div class="tk"><div class="dt">${CHFTT[q.k]||KZTT[q.k]||(KZJ[q.k.slice(0,2)]||{}).b||''}　${ntDay(q)}${ntNew(q.nw)}</div>${[...new Set(q.e.filter(x=>x.p).map(x=>x.p))].map(p=>{const n=ntName(p).n;return`<div class="sy"><button data-np="${p}" aria-label="${n}のページ">${ntPic(p,n)}</button><div><button class="nnm" data-np="${p}">${n}</button>${ntSay(q.e.filter(x=>x.p===p))}</div></div>`;}).join('')}</div>`).join('');
   q.q.forEach(q=>seen.add(q.k));}
- else if(!tp&&NT.p){const p=NT.p,I=ntName(p),M=L.filter(q=>q.e.some(x=>x.p===p));h+=`<div class="wh">${ntPic(p,I.n)}<div><h2>${I.n}</h2>${I.r||''}</div></div>`+T.filter(t=>M.some(q=>q.t===t.t)).map(t=>`<button class="tp" data-nt="${t.t}"><b>${NTT[t.t].n}</b><small>${NTT[t.t].a}</small></button>`+M.filter(q=>q.t===t.t).map(q=>`<div class="tk li"><div class="dt">${CHFTT[q.k]||KZTT[q.k]||(KZJ[q.k.slice(0,2)]||{}).b||''}　${ntDay(q)}${ntNew(q.nw)}</div>${ntSay(q.e.filter(x=>x.p===p))}</div>`).join('')).join('');M.forEach(q=>seen.add(q.k));}
- r.innerHTML=h;if(!keep)r.scrollTop=0;l.scrollTop=y;NT.seen=seen;}
+ else if(!tp&&NOTEB.p){const p=NOTEB.p,I=ntName(p),M=L.filter(q=>q.e.some(x=>x.p===p));h+=`<div class="wh">${ntPic(p,I.n)}<div><h2>${I.n}</h2>${I.r||''}</div></div>`+T.filter(t=>M.some(q=>q.t===t.t)).map(t=>`<button class="tp" data-nt="${t.t}"><b>${NTT[t.t].n}</b><small>${NTT[t.t].a}</small></button>`+M.filter(q=>q.t===t.t).map(q=>`<div class="tk li"><div class="dt">${CHFTT[q.k]||KZTT[q.k]||(KZJ[q.k.slice(0,2)]||{}).b||''}　${ntDay(q)}${ntNew(q.nw)}</div>${ntSay(q.e.filter(x=>x.p===p))}</div>`).join('')).join('');M.forEach(q=>seen.add(q.k));}
+ r.innerHTML=h;if(!keep)r.scrollTop=0;l.scrollTop=y;NOTEB.seen=seen;}
 // 開いたページの「新」は、次のページへ移るか閉じるときに消す
-function ntRead(){if(!NT.seen||innerWidth<=700&&!NT.d)return;const n=ntS();for(const k of NT.seen)n.s[k]=1;NT.seen=null;}
-function ntOpen(){if(BUILDMODE||TLK.on)return;ntBack();let e=NT.el;if(!e){e=NT.el=document.createElement('div');e.id='nt';e.tabIndex=-1;e.setAttribute('role','dialog');e.setAttribute('aria-label','ノート');e.innerHTML='<div class="bk"><div class="hd"><button data-nv="t">話ごと</button><button data-nv="p">人ごと</button><span class="sp"></span><button class="cl" data-nx="1">閉じる</button></div><div class="pg l"></div><div class="pg r"></div></div>';document.body.appendChild(e);
+function ntRead(){if(!NOTEB.seen||innerWidth<=700&&!NOTEB.d)return;const n=ntS();for(const k of NOTEB.seen)n.s[k]=1;NOTEB.seen=null;}
+function ntOpen(){if(BUILDMODE||TLK.on)return;ntBack();let e=NOTEB.el;if(!e){e=NOTEB.el=document.createElement('div');e.id='nt';e.tabIndex=-1;e.setAttribute('role','dialog');e.setAttribute('aria-label','ノート');e.innerHTML='<div class="bk"><div class="hd"><button data-nv="t">話ごと</button><button data-nv="p">人ごと</button><span class="sp"></span><button class="cl" data-nx="1">閉じる</button></div><div class="pg l"></div><div class="pg r"></div></div>';document.body.appendChild(e);
   for(const v of['pointerdown','wheel','touchstart'])e.addEventListener(v,x=>x.stopPropagation(),{passive:true});
-  e.addEventListener('click',v=>{v.stopPropagation();const b=v.target.closest('button');if(!b)return;const d=b.dataset;if(d.nx)return ntClose();ntRead();if(d.nb)NT.d=0;else if(d.nv){NT.v=d.nv;NT.d=0;}else if(d.nt){NT.v='t';NT.t=d.nt;NT.d=1;}else if(d.np){NT.v='p';NT.p=d.np;NT.d=1;}ntDraw();const o=e.querySelector('.l .on');if(o&&(d.nt||d.np))o.scrollIntoView({block:'nearest'});});
-  addEventListener('keydown',v=>{if(!NT.on||v.key==='Tab'||v.ctrlKey||v.metaKey||v.altKey)return;v.stopImmediatePropagation();if(v.key==='Escape')ntClose();},true);}
- NT.on=1;NT.d=0;DPAD.clear();NT.back=document.activeElement;e.style.display='block';ntDraw();e.focus({preventScroll:true});}
-function ntClose(){if(!NT.on)return;ntRead();NT.on=0;NT.el.style.display='none';saveJobs();if(NT.back&&NT.back.isConnected)NT.back.focus({preventScroll:true});if(CITYUI.open&&CITYUI.page==='top')renderCity();}
+  e.addEventListener('click',v=>{v.stopPropagation();const b=v.target.closest('button');if(!b)return;const d=b.dataset;if(d.nx)return ntClose();ntRead();if(d.nb)NOTEB.d=0;else if(d.nv){NOTEB.v=d.nv;NOTEB.d=0;}else if(d.nt){NOTEB.v='t';NOTEB.t=d.nt;NOTEB.d=1;}else if(d.np){NOTEB.v='p';NOTEB.p=d.np;NOTEB.d=1;}ntDraw();const o=e.querySelector('.l .on');if(o&&(d.nt||d.np))o.scrollIntoView({block:'nearest'});});
+  addEventListener('keydown',v=>{if(!NOTEB.on||v.key==='Tab'||v.ctrlKey||v.metaKey||v.altKey)return;v.stopImmediatePropagation();if(v.key==='Escape')ntClose();},true);}
+ NOTEB.on=window.noteOn=1;NOTEB.d=0;DPAD.clear();NOTEB.back=document.activeElement;e.style.display='block';ntDraw();e.focus({preventScroll:true});}
+function ntClose(){if(!NOTEB.on)return;ntRead();NOTEB.on=window.noteOn=0;NOTEB.el.style.display='none';saveJobs();if(NOTEB.back&&NOTEB.back.isConnected)NOTEB.back.focus({preventScroll:true});if(CITYUI.open&&CITYUI.page==='top')renderCity();}
 // 読んでいる間は、旅を進めない
-{const d0=driveUpdate;driveUpdate=function(){if(!NT.on)return d0.apply(this,arguments);};const l0=lifeTick;lifeTick=function(){if(!NT.on)return l0.apply(this,arguments);};const b0=burnFuel;burnFuel=function(){if(!NT.on)return b0.apply(this,arguments);};}
+{const d0=driveUpdate;driveUpdate=function(){if(!NOTEB.on)return d0.apply(this,arguments);};const l0=lifeTick;lifeTick=function(){if(!NOTEB.on)return l0.apply(this,arguments);};const b0=burnFuel;burnFuel=function(){if(!NOTEB.on)return b0.apply(this,arguments);};}
 /* ---- 開く所 ---- 運転中は「旅の手帳」の「セーブする」のすぐ下、街ではメニュー */
 const ntNews=()=>{const n=ntS();return Object.keys(n.h).filter(k=>NTE[k]&&!n.s[k]).length;};
 {const n0=DMR.diNote;DMR.diNote=function(){const R=n0.apply(this,arguments);if(!BUILDMODE){const n=ntNews();R.splice(R[0]&&R[0].c==='go'?1:0,0,{k:'nt',n:'ノートを開く',v:n?`新しい話 ${n}`:'',go:ntOpen});}return R;};
