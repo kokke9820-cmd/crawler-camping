@@ -2,7 +2,7 @@
 /* ==== 遺跡で見つける炉 ==== 作者の決定 2026-12-30「１で。」（見つけた炉は、持ち帰って売るか、車両の動力にする）
    作者の設定 2026-12-30「普通は極めて小さいか部品だけの炉が、そのまま残っているのがヴェガです。」に合わせ、ヴェガを除く10か所を2種類に分ける
    ・極めて小さい炉（超小型核融合炉、1基3t。力はエンジンの中で一番。作者が了承 2026-12-30）：RUR.small か所（仮の数）。売るか、工房でエンジンとして載せる。載せるときは、積んでいる炉を使うので代金がかからない（js/econ.js の ecDiff）
-   ・部品だけ（核融合炉の部品、RUR.part t）：残り（仮の数）。売れるが、そのままでは動力にできない（集めてルーメで建造する仕組みは、これから作る。作者の決定 2026-12-30「炉の部品は集めてルーメで完全な形に建造できます。」）
+   ・部品だけ（核融合炉の部品、RUR.part t）：残り（仮の数）。売れるが、そのままでは動力にできない（集めてルーメで炉を建造する。js/reac-build.js。作者の決定 2026-12-30「炉の部品は集めてルーメで完全な形に建造できます。」）
    ・ヴェガの炉は持ち出せない（物語で使う）
    ・そばで止まると札にボタンが出て、鉱石箱に積める。取った遺跡のまわりでは、生き物が光らなくなる。1つの旅で、取った場所にはもう出ない
    ・どちらが出るかと置く場所は、旅の種（ECO.vg.s）から決まるので、同じ旅の間は変わらない。取った場所は ECO.vg.rc に残す
@@ -34,6 +34,6 @@ function ruRcMesh(k){if(!RUR.M[k]){let P=[];if(REACI[k]){const D=ENGINES[REACI[k
 {const o=obstNear;obstNear=function(x,z,r){const out=o(x,z,r);if(RUR.L&&ruRcOn())for(const s of RUR.L.values())if(s&&!s.q[4]&&Math.abs(s.x-x)<r+1.3&&Math.abs(s.z-z)<r+1.3)out.push({x:s.x,z:s.z,r:1.3,m:'炉'});return out;};}
 /* ---- 積む ---- */
 {const h0=siteHud;siteHud=function(){const h=h0.apply(this,arguments);if(SF.on)return h;const s=ruRcNear();if(!s)return h;const r=ruRcRoom(s.t),mv=Math.abs(VEH.v||0)>.5,w=ruRcWt(s.t),e=!!REACI[s.t];
- return h+(h?'<br>':'')+`<b>${RES[s.t].name}</b>があります。${e?'街で売るか、車両の動力にできます':'このままでは動力になりませんが、街で売れます'}<br><button data-rc="1" ${mv||!r?'disabled':''} style="pointer-events:auto;min-height:44px;padding:4px 16px;margin:4px 6px 0 0;font-size:16px">${e?'炉':'部品'}を積む（${w}t）</button>`+(!r?`<span style="color:#f0b080;font-size:14px">鉱石箱・ホッパーの空きが足りません（あと${Math.ceil((w-Math.max(0,capLeft('iron')))*10)/10}t）</span>`:mv?'<span style="color:var(--dim);font-size:14px">止まると積めます</span>':'');};}
-function ruRcTake(){const s=ruRcNear();if(!s||Math.abs(VEH.v||0)>.5||!ruRcRoom(s.t))return false;const e=!!REACI[s.t];ruRcGot()[s.k]=1;s.q[4]=1;INV[s.t]=(INV[s.t]||0)+(e?1:RUR.part);VGL.at=null;VGL.K=null;saveInv();ecSave();toast(e?`${RES[s.t].name}を積みました。街の「交易」で売るか、工房の「エンジン」で車両に載せられます`:`${RES[s.t].name}を積みました。街の「交易」で売れます`);return true;}
+ return h+(h?'<br>':'')+`<b>${RES[s.t].name}</b>があります。${e?'街で売るか、車両の動力にできます':'ルーメに集めると、炉を建造できます。街でも売れます'}<br><button data-rc="1" ${mv||!r?'disabled':''} style="pointer-events:auto;min-height:44px;padding:4px 16px;margin:4px 6px 0 0;font-size:16px">${e?'炉':'部品'}を積む（${w}t）</button>`+(!r?`<span style="color:#f0b080;font-size:14px">鉱石箱・ホッパーの空きが足りません（あと${Math.ceil((w-Math.max(0,capLeft('iron')))*10)/10}t）</span>`:mv?'<span style="color:var(--dim);font-size:14px">止まると積めます</span>':'');};}
+function ruRcTake(){const s=ruRcNear();if(!s||Math.abs(VEH.v||0)>.5||!ruRcRoom(s.t))return false;const e=!!REACI[s.t];ruRcGot()[s.k]=1;s.q[4]=1;INV[s.t]=(INV[s.t]||0)+(e?1:RUR.part);VGL.at=null;VGL.K=null;saveInv();ecSave();toast(e?`${RES[s.t].name}を積みました。街の「交易」で売るか、工房の「エンジン」で車両に載せられます`:`${RES[s.t].name}を積みました。ルーメに預けて炉を建造するか、街の「交易」で売れます`);return true;}
 document.addEventListener('pointerdown',e=>{const b=e.target.closest&&e.target.closest('[data-rc]');if(!b||b.disabled)return;e.preventDefault();e.stopPropagation();ruRcTake();},true);

@@ -64,6 +64,7 @@ van:{up:1.25,day:400,max:4,keep:3},
 dry:{len:8,mul:2,food:1.3,cut:.25}, // 水不足：続く日数・水の値段・食べ物の値段・売ってくれる飲料水の量
 /* 費用：wage 担当の人の日給・farm 栽培係1人が育てる1日の食数・cook 調理師1人が作る1日の食数・cold 冷蔵 と freeze 冷凍の1食1日の費用（燃料で払う）
    filter ろ材1枚・purify 街の浄化の料金（飲料水の売値の何倍か）・dry 街に干し肉を頼む料金・trip 食べ物を運ぶ日数のめやす・hunt 狩り1回にかかる燃料と手間の費用と、肉の食数のめやす */
+reac:{t:8,cr:8000}, // ルーメで核融合炉を建造する（js/reac-build.js）：要る部品（t。遺跡1か所で2t）とお金。仮の数
 cost:{wage:22,farm:7,cook:9,water:.0033,cold:.04,freeze:.08,filter:100,purify:{water:1,lake:1.1,dirty:1.5,salt:1},dry:8,trip:4,hunt:[60,20]},
 /* 作る物の材料（1食分）：keep は、できる割合 */
 make:{jerky:{use:{meat:1,shio:.1},keep:.75,cook:1},dish:{use:{veg:.5,meat:.5},keep:1,cook:1}},
