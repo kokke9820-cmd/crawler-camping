@@ -2682,7 +2682,7 @@ const ENGINES={
   turbine:{name:'ガスタービン',w:4,d:1,hp:1800,lim:200,low:0.8,up:0.8,gen:14,fuel:'fuel',burn:0.25,spin:0.25,idle:0.002,tank:0.6,wt:1.2,price:7000,h:0.6,kind:'turbine',col:'#b8bcc0',desc:'細くて軽く大出力。ただし、ゆっくり走っても燃料を大量に使う'},
   x24:{name:'X型24気筒',w:4,d:3,hp:3000,lim:120,low:1.3,up:0.8,gen:40,fuel:'fuel',burn:0.175,spin:0.1,idle:0.0012,tank:1.2,wt:5.5,price:11000,h:0.95,kind:'vee',cyl:6,x4:1,col:'#3a3a40',desc:'巨大車両用。4列の気筒を持つ怪物。小さな車両では燃料の無駄が多い'},
   motor:{name:'蓄電モーター',w:2,d:1,hp:260,lim:150,low:1.4,up:1.5,gen:-8,fuel:'none',burn:0,spin:0,idle:0,tank:0,wt:0.9,price:2200,h:0.55,kind:'motor',col:'#c87a3a',desc:'燃料が要らず、出足が鋭い。代わりに電力を8使い、足りない分だけ力が落ちる'},
-  reactor:{name:'小型核融合炉',w:4,d:3,hp:4000,lim:130,low:1.2,up:0.8,gen:60,fuel:'none',burn:0,spin:0,idle:0,tank:0,wt:12,price:30000,h:1.0,kind:'reactor',col:'#6a7a80',desc:'燃料が要らず、莫大な力と電気を生む'}};
+  reactor:{name:'小型核融合炉',w:4,d:3,hp:4000,lim:200,low:1.6,up:1.5,gen:60,fuel:'none',burn:0,spin:0,idle:0,tank:0,wt:12,price:30000,h:1.0,kind:'reactor',col:'#6a7a80',desc:'一番強いエンジン。燃料が要らず、莫大な力と電気を生む。店では売っておらず、遺跡で見つけた炉だけを載せられる'}};
 RES.fuel={name:'燃料',tier:1,unit:'kL',fuelres:1,col:'#d0a040'};PRICE.fuel=45;
 Object.assign(CITYMUL['鉄塔市ヴァラ'],{fuel:0.85});Object.assign(CITYMUL['南の検問所'],{fuel:1.3});
 if(INV.fuel==null)INV.fuel=.3;
