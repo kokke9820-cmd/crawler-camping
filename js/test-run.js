@@ -60,4 +60,6 @@ body.short.tst #trMap{width:150px}body.short.tst #trInf{font-size:14px;padding:4
   /* ---- 戻る ---- */
   {const _s=stopDrive;stopDrive=function(){const r=_s.apply(this,arguments);if(TRUN.go&&TRUN.title&&!TRUN.busy)trialBack();else if(TRUN.v&&!TRUN.busy)trView();ui();return r;};}
   {const _u=vnUpdate;vnUpdate=function(){const r=_u.apply(this,arguments);ui();return r;};}ui();
-  let t=null;try{t=sessionStorage.getItem('crawlerTrial');}catch(e){}if(t==='run'||t==='fight'){TRUN.title=true;GAMEREADY.then(()=>trialGo(t));}});
+  let t=null;try{t=sessionStorage.getItem('crawlerTrial');}catch(e){}if(t==='run'||t==='fight'){let b=null;try{b=sessionStorage.getItem('crawlerTrialB');if(b)for(const k of['crawlerTrial','crawlerTrialB'])sessionStorage.removeItem(k);}catch(e){}/* 組み立てから来ていて、描く部品が止まって開き直したとき（js/game.js の glLost）は、「戻る」で組み立てへ戻る */TRUN.title=!b;GAMEREADY.then(()=>trialGo(t));}});
+// 描く部品が止まったときの、戻る場所と保存（js/game.js の glLost）。試験場の中では save は何もしないので、試している車両で上書きしない
+afterLoad(()=>{lostKind=()=>{if(!BUILDMODE)return'';if(TC.on&&TC.kind==='arena'||document.querySelector('#arW.on'))return'fight';return TC.on&&TC.kind==='run'||RCE.on||RCE.d0||document.querySelector('.rcW.on')?'run':'';};lostSave=()=>{save();saveWorld();};});

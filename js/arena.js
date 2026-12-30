@@ -144,8 +144,25 @@ function arSee(U,M){const x=U.x,y=U.y+(U.H||4)/2,z=U.z,r=U.hl*1.5+U.hw+4,w=M[3]*
 function arDraw(sky,t,main){const PV=main?M4.mul(VPm,worldMatrix()):null,vis=main?1e9:AR.shR*1.25,sp=cbSprites;cbSprites=()=>{};const o=CB.opp;try{for(const U of AR.U){if(!U.ops||arD(U,VEH)>vis||PV&&!arSee(U,PV))continue;CB.opp=U;cbDraw(sky);}}finally{CB.opp=o;cbSprites=sp;}
   if(main){if(HU.L.length)huDraw(sky);setMainCommon(sky);cbSprites(worldMatrix());}}
 /* ---------- 用意する ---------- */
+/* 組み立てた形を小さく詰める（2026-12-30。作者の報告「戦闘やレースの画面で読み込みが止まり、映像が黒や白で止まる」）。
+   そのままだと1台で最大180MB、8種類で約770MB になり、描く部品の記憶が足りなくなると画面が空のまま止まる。
+   1つの点を48バイトから32バイトにし（向きと色は小さい数で持つ）、同じ点は1回だけ持って番号で呼ぶ。見た目は変わらない。
+   決まり：詰めたあとの形は、点の列を読んだり書き換えたりできない。塗装の基準（ptGpu）は詰める前に入れる。自分の車両とも共用する形（腕など、R.GM の外の物）は詰めない */
+function arPack(R){const S=new Set(),walk=v=>{if(!v||typeof v!=='object'||ArrayBuffer.isView(v))return;if(v.tri&&v.lin){S.add(v);return;}if(v instanceof Map){v.forEach(walk);return;}for(const k in v)if(k!=='parts')walk(v[k]);};
+  walk(R.GM);walk(R.LEGM);for(const e of R.VS.rot||[])walk(e.mesh);for(const e of R.VS.dpan||[]){walk(e.mesh);walk(e.gmesh);}
+  for(const F of[...(R.frames||[]),R.ops,...(R.strike||[]),...(R.cr?Object.values(R.cr.sets).flat():[])])for(const o of F||[])if(o.m&&o.o&&o.o.paint&&o.m.pr===undefined&&S.has(o.m))ptGpu(o.m);
+  let n=0;for(const m of S)if(!m.tri.ib)n=Math.max(n,m.tri.count);let sz=1024;while(sz<n*1.6)sz*=2;const W={A:new Float32Array(n*STRIDE),O:new Uint32Array(n*8),X:new Uint32Array(n),H:new Int32Array(sz)};/* 作業の場所は、いちばん大きい形の分を1回だけ用意して使い回す */
+  for(const m of S)try{packMesh(m,W);}catch(e){console.warn('形を詰められません',e);}}
+function packMesh(m,W){const t=m.tri,n=t.count;if(!n||t.ib||m.rg)return;const A=W.A.subarray(0,n*STRIDE);gl.bindBuffer(gl.ARRAY_BUFFER,t.buf);gl.getBufferSubData(gl.ARRAY_BUFFER,0,A);
+  const I=new Uint32Array(A.buffer),O=W.O,X=W.X.subarray(0,n),c8=v=>v<=0?0:v>=1?255:v*255+.5|0,n8=v=>Math.round((v<-1?-1:v>1?1:v)*511)&1023;let sz=1024;while(sz<n*1.6)sz*=2;const H=W.H.fill(-1,0,sz),mk=sz-1;let q=0;
+  for(let i=0,a=0;i<n;i++,a+=STRIDE){const o=q*8;O[o]=I[a];O[o+1]=I[a+1];O[o+2]=I[a+2];O[o+3]=n8(A[a+3])|n8(A[a+4])<<10|n8(A[a+5])<<20;O[o+4]=c8(A[a+6])|c8(A[a+7])<<8|c8(A[a+8])<<16|0xff000000;O[o+5]=I[a+9];O[o+6]=I[a+10];O[o+7]=I[a+11];
+    let h=0;for(let k=0;k<8;k++)h=Math.imul(h^O[o+k],0x9E3779B1)^(h>>>15);h=(h^h>>>16)&mk;
+    for(;;){const e=H[h];if(e<0){H[h]=q;X[i]=q++;break;}const p=e*8;if(O[p]===O[o]&&O[p+1]===O[o+1]&&O[p+2]===O[o+2]&&O[p+3]===O[o+3]&&O[p+4]===O[o+4]&&O[p+5]===O[o+5]&&O[p+6]===O[o+6]&&O[p+7]===O[o+7]){X[i]=e;break;}h=h+1&mk;}}
+  const vb=gl.createBuffer(),ib=gl.createBuffer(),sm=q<65536;gl.bindVertexArray(t.vao);gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,O.subarray(0,q*8),gl.STATIC_DRAW);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,sm?new Uint16Array(X):X,gl.STATIC_DRAW);
+  gl.vertexAttribPointer(VLOC.aPos,3,gl.FLOAT,false,32,0);gl.vertexAttribPointer(VLOC.aNor,4,gl.INT_2_10_10_10_REV,true,32,12);gl.vertexAttribPointer(VLOC.aCol,4,gl.UNSIGNED_BYTE,true,32,16);gl.vertexAttribPointer(VLOC.aKind,1,gl.FLOAT,false,32,20);gl.vertexAttribPointer(VLOC.aWrap,2,gl.FLOAT,false,32,24);
+  gl.bindVertexArray(null);gl.deleteBuffer(t.buf);t.buf=vb;t.ib=ib;t.it=sm?gl.UNSIGNED_SHORT:gl.UNSIGNED_INT;t.hh=null;}
 // 車両：同じ車両は1回だけ組み立てて、形を使い回す。傷み・武器の向き・足の運びは1台ずつ
-function arModel(src){const k=src.sample||'d:'+src.data;let R=AR.M.get(k);if(R)return R;AR.build=1;try{R=cbBuildOpp(src);}finally{AR.build=0;}if(R){/* 描くのに要る物だけを残す（面の元の一覧は大きく、何台も持つと iPad の記憶が足りなくなる） */for(const e of R.VS.rot||[])e.parts=null;R.VS={dpan:R.VS.dpan,rot:R.VS.rot};AR.M.set(k,R);}return R;}
+function arModel(src){const k=src.sample||'d:'+src.data;let R=AR.M.get(k);if(R)return R;AR.build=1;try{R=cbBuildOpp(src);}finally{AR.build=0;}if(R){/* 描くのに要る物だけを残す（面の元の一覧は大きく、何台も持つと iPad の記憶が足りなくなる） */for(const e of R.VS.rot||[])e.parts=null;R.VS={dpan:R.VS.dpan,rot:R.VS.rot};arPack(R);AR.M.set(k,R);}return R;}
 const arKey=src=>src.sample||'d:'+src.data;
 let arId=0;
 function arUnit(R,side){const st=new Map(),C=R.comps.map(c=>{const q=Object.assign({},c);delete q._st;st.set(c,q);return q;}),U=Object.assign({},R,{car:1,side,id:++arId,comps:C,weaps:R.weaps.map(w=>st.get(w)||Object.assign({},w)),dmg:{z:{},c:{}},wst:{},v:0,h:0,pt:0,rl:0,x:0,y:0,z:0,trav:Math.random()*9,ph:Math.random(),still:9,jt:Math.random()*3,orbit:Math.random()<.5?1:-1,rc:null,_h0:null,bk:0});

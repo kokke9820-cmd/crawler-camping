@@ -547,6 +547,17 @@ const bgc=document.getElementById('bg'),bctx=bgc.getContext('2d');
 const glc=document.getElementById('gl');
 const gl=glc.getContext('webgl2',{antialias:true,alpha:true,premultipliedAlpha:false});
 if(!gl)setTimeout(()=>toast('この端末ではWebGL2が使えないため、表示できません'),500);
+/* ---- 描く部品が止まったとき（2026-12-30。作者の報告「読み込みが止まり、映像が黒や白で止まる」） ----
+   端末の記憶が足りなくなると、描く部品が止まって画面が空になり、自分では戻らない。前はそのまま待ち続けていた。
+   気づいたら知らせて、ページを開き直す。試験場にいたときは、選んだ車両のまま、その最初の画面へ戻る（js/test-run.js の lostKind・lostSave）。
+   3分のうちにまた止まったときは、くり返さないように自動では開き直さず、押してもらう */
+let lostKind=()=>'',lostSave=()=>{};
+if(gl)glc.addEventListener('webglcontextlost',()=>{const S=(k,v)=>{try{if(v===undefined)return sessionStorage.getItem(k);v===null?sessionStorage.removeItem(k):sessionStorage.setItem(k,v);}catch(e){}return null;};if(document.getElementById('glLost'))return;
+  let k='';try{k=lostKind();}catch(e){}try{lostSave();}catch(e){}const n=Date.now(),again=n-(+S('crawlerLostT')||0)<180000;S('crawlerLostT',String(n));
+  const go=()=>{S('crawlerNoTitle','1');if(k){if(S('crawlerTrial')!==k||S('crawlerTrialB'))S('crawlerTrialB','1');S('crawlerTrial',k);}location.reload();};
+  const e=document.createElement('div');e.id='glLost';e.setAttribute('role','alert');e.style.cssText='position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:24px;box-sizing:border-box;text-align:center;background:rgba(28,22,17,.94);color:#fff1d6;font-size:18px;line-height:1.7';
+  e.innerHTML=`<div style="max-width:520px">画面を描く仕組みが止まりました。<br>端末の記憶が足りないときに起きます。<br>${again?(k?'選んだ車両は残っています。車両の種類を減らすと、止まりにくくなります。':'ほかのページやアプリを閉じてから、開き直してください。'):(k?'選んだ車両のまま、':'')+'開き直しています…'}</div>`+(again?'<button type="button" style="min-height:52px;min-width:160px;padding:0 24px;border:2px solid rgba(255,240,214,.75);border-radius:10px;background:#1c1611;color:#fff1d6;font:inherit;font-weight:700;cursor:pointer">開き直す</button>':'');
+  document.body.append(e);if(again){const b=e.querySelector('button');b.onclick=go;b.focus();}else setTimeout(go,1800);});
 /* ---- 重さ（処理の負荷）を測る（作者の希望 2026-12-16） ----
    「≡」→「📊 重さを測る」で小窓を出す。1コマにかかる時間・1秒のコマ数・描く回数・三角形の数を出し、
    同じ車両を1・5・10台並べて描く試験ができる（並べた車両は見た目だけで、動き・当たりはない）。 */
@@ -1018,6 +1029,8 @@ function mkVAO(prog,layout,stride){
 }
 const LAY_MAIN=[['aPos',3,0],['aNor',3,3],['aCol',3,6],['aKind',1,9],['aWrap',2,10]];
 const LAY_LINE=[['aPos',3,0],['aCol',4,3]];
+// 三角形を描く。小さく詰めた形（js/arena.js の arPack。m.tri.ib がある物）は、点の番号の表を使う
+function triGo(t){if(t.ib)gl.drawElements(gl.TRIANGLES,t.count,t.it,0);else gl.drawArrays(gl.TRIANGLES,0,t.count);}
 function mkMesh(){return{tri:mkVAO(PM,LAY_MAIN,STRIDE),lin:mkVAO(PL,LAY_LINE,7)}}
 // 大きな形を、描く順のまま約1500三角形ずつの区画に分け、区画ごとの箱を覚える。rgDraw は、画面（影なら影の範囲）に入る区画だけを、手前から順に描く（奥の壁を塗ってから手前で隠す無駄をなくす。2026-12-23）
 // 大きな街の面を、およそ65m角のますごとに並べ直す。まとまりごとに、画面の外を描かず、手前から描けるようになる（ヴァラのそばで1コマの時間が半分になった）
@@ -1066,7 +1079,7 @@ function*fillMeshG(parts,opt){const L=[],N=1500;let n=0;for(const p of parts){co
   const m=mkMesh();m.pr=undefined;m.tri.count=n/STRIDE;m.rg=rg?yield*meshRgG(T,opt.cz):null;gl.bindBuffer(gl.ARRAY_BUFFER,m.tri.buf);gl.bufferData(gl.ARRAY_BUFFER,T.byteLength,gl.STATIC_DRAW);yield'次のコマ';const Q=524288;for(let i=0;i<n;i+=Q){gl.bindBuffer(gl.ARRAY_BUFFER,m.tri.buf);gl.bufferSubData(gl.ARRAY_BUFFER,i*4,T.subarray(i,Math.min(n,i+Q)));yield i/Q%4===3?'次のコマ':0;}/* 送るのは1コマに約8MBまで（まとめて送ると、描く側が止まる） */
   return m;}
 const GM={};
-function freeMesh(m){if(!m)return;for(const k of['dt','fine','far'])if(m[k]){freeMesh(m[k]);m[k]=null;}for(const q of[m.tri,m.lin]){gl.deleteBuffer(q.buf);gl.deleteVertexArray(q.vao);}}
+function freeMesh(m){if(!m)return;for(const k of['dt','fine','far'])if(m[k]){freeMesh(m[k]);m[k]=null;}for(const q of[m.tri,m.lin]){gl.deleteBuffer(q.buf);if(q.ib)gl.deleteBuffer(q.ib);gl.deleteVertexArray(q.vao);}}
 /* ---- 動く扉の板 ---- */
 const DOPEN=new Map(); // 扉ごとの開き具合 {v:0〜1, hold:手で開けたか}
 function panelMeshes(list){for(const P of list){P.mesh=fillMesh(mkMesh(),P.parts,{});P.gmesh=P.gparts.length?fillMesh(mkMesh(),P.gparts,{}):null;}}
@@ -1188,12 +1201,12 @@ let CURFOG=0;
 function useMain(light,fogOn){CURFOG=fogAmt(fogOn);for(const P of[PH,PU,PM])if(P){gl.useProgram(P.p);const u=P.u;gl.uniformMatrix4fv(u.uVP,false,VPm);gl.uniform3fv(u.uLight,light);gl.uniform1f(u.uFogOn,CURFOG);}}
 // 重なりの多い形（南の検問所の門）は、先に奥行きだけを描く。隠れて見えない面の色を計算しないので軽くなる（2026-12-26。汚れの描き方で門の前が重くなったため）
 let DPF=1;function depthFirst(m,M){const P=LAND.PD;if(!DPF||!P||!m.tri.count||GHOSTA<1)return;const u=P.u;gl.useProgram(P.p);gl.uniformMatrix4fv(u.uVP,false,VPm);gl.uniformMatrix4fv(u.uModel,false,M);gl.uniform3f(u.uC,0,0,0);gl.uniform4f(u.uHole,0,0,1e9,0);/* 地面の面は下げて、隠す側にしない */
-  gl.colorMask(false,false,false,false);gl.polygonOffset(1.8,5);const X=M4.mul(VPm,M);gl.bindVertexArray(m.tri.vao);if(m.rg)rgDraw(m,X,[0,0,0]);else gl.drawArrays(gl.TRIANGLES,0,m.tri.count);/* 細かい物（m.dt）は隠す側にならないので描かない */
+  gl.colorMask(false,false,false,false);gl.polygonOffset(1.8,5);const X=M4.mul(VPm,M);gl.bindVertexArray(m.tri.vao);if(m.rg)rgDraw(m,X,[0,0,0]);else triGo(m.tri);/* 細かい物（m.dt）は隠す側にならないので描かない */
   gl.polygonOffset(1,1);gl.colorMask(true,true,true,true);gl.bindVertexArray(null);gl.useProgram(PM.p);}
 function drawMesh(m,model,opt){
   opt=opt||{};model=model||MODEL_ID;
   if(m.tri.count){gl.useProgram(PM.p);gl.uniformMatrix4fv(PM.u.uModel,false,model);gl.uniform1f(PM.u.uAlpha,opt.alpha!=null?opt.alpha:GHOSTA);gl.uniform4fv(PM.u.uTint,opt.tint||[0,0,0,0]);gl.uniform4fv(PM.u.uPaint,opt.paint||[0,0,0,0]);if(opt.paint&&m.pr===undefined&&typeof ptGpu==='function')ptGpu(m);gl.uniform1f(PM.u.uPRef,m.pr||0);gl.uniform1f(PM.u.uDirt,(opt.paint&&opt.paint.dirt)||opt.dirt||0);{const pp=opt.paint&&opt.paint.pat;gl.uniform1f(PM.u.uPat,pp||0);if(pp){gl.uniform3fv(PM.u.uPc2,opt.paint.c2);gl.uniform3fv(PM.u.uPc3,opt.paint.c3);}}
-    gl.bindVertexArray(m.tri.vao);const op=(opt.alpha!=null?opt.alpha:GHOSTA)>=1;if(op)gl.disable(gl.BLEND);/* 透けない物は、後ろの色と混ぜる計算をしない（絵は同じ。iPad・iPhone は混ぜる物の裏も全部塗るため） */if(m.rg)m.rt=rgDraw(m,M4.mul(VPm,model),[0,0,0]);else gl.drawArrays(gl.TRIANGLES,0,m.tri.count);if(op)gl.enable(gl.BLEND);}
+    gl.bindVertexArray(m.tri.vao);const op=(opt.alpha!=null?opt.alpha:GHOSTA)>=1;if(op)gl.disable(gl.BLEND);/* 透けない物は、後ろの色と混ぜる計算をしない（絵は同じ。iPad・iPhone は混ぜる物の裏も全部塗るため） */if(m.rg)m.rt=rgDraw(m,M4.mul(VPm,model),[0,0,0]);else triGo(m.tri);if(op)gl.enable(gl.BLEND);}
   if(m.lin.count&&!opt.noLines){gl.useProgram(PL.p);gl.uniformMatrix4fv(PL.u.uVP,false,VPm);gl.uniformMatrix4fv(PL.u.uModel,false,model);gl.uniform1f(PL.u.uAlpha,opt.alpha!=null?opt.alpha:1);if(PL.u.uLFog){const d=fogD();gl.uniform3fv(PL.u.uLEye,eye);gl.uniform3f(PL.u.uLFog,d[0],d[1],CURFOG>1.5?Math.min(1,CURFOG-2):0);}
     gl.bindVertexArray(m.lin.vao);gl.drawArrays(gl.LINES,0,m.lin.count);}
 }
