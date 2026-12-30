@@ -1,7 +1,7 @@
 /* ==== 置く前に、透けた姿で場所がわかる（作者の指示 2026-12-20「設置前に透過した絵でどこに置かれるかわかるようにする」） ====
    決まり：透けた姿は、本当に置く処理を「ためし」に動かして（dry）、できた物をそのまま描く。だから、見えた所と置かれる所は必ず同じになる。
      面の部品・面の武装・大型ブロック＝surf ／ 窓・扉・ハッチ・柵・壁・外壁の材質＝edge ／ 家具・設備・武装・積荷など＝item ／ 囲む物（部屋・幌・荷台・装甲床・エンジンなど）＝area ／ 履帯・タイヤ・脚・腕＝gear ／ 正面操縦席＝cab
-   マウス：乗せた所に出る。指：押している間出て、指をずらすと指の少し上に動き、離した所に置く。2本目の指を置くか、車体の外で離すとやめる。家具などマスに置く物は、今までどおり押すと透けた姿と「置く」が出る
+   マウス：乗せた所に出る。指：押している間出て、指をずらすと指の少し上に動き、離した所に置く。2本目の指を置くか、車体の外で離すとやめる。窓・扉・壁・柵などの縁に付く物は、指でもマウスでも、なぞるとまっすぐな線で並び、離すと付く（lineAt）。家具などマスに置く物は、今までどおり押すと透けた姿と「置く」が出る
    左右対称がオンなら反対側にも出る。置けない所では赤くなるか、出ない。
    新しく足す物も、今ある置き方（CFG.bs・CFG.bk・EDG など・ITEMS・PAINT・trackEdit）に入れれば、そのまま出る ==== */
 const GHO={on:false,key:'',sig:'',M:null,R:[],draw:null,ok:true,front:false,p:null,aim:null,at:0,ms:0,dirty:true,err:0,kind:''};
@@ -85,7 +85,7 @@ afterLoad(()=>{
   const atEdge=(x,y)=>extTool()?wallPick(x,y):pickEdge(x,y);
   // 押すと、付いている物が選ばれる所（vehicle-late.js の placing）では、透けた姿を出さない
   const over=(x,y)=>{if(mode!=='out'||editMode!=='ext'||gearView()||!catMode()||!(CFG.bs||[]).length||!(EDGET[tool]||PAINT[tool]||ITEMS[tool]))return false;CATG.on++;let q=null;try{q=sgRay(x,y);}finally{CATG.on--;}if(!q)return false;const b=bodyHit(x,y);return!b||b.t>q.t-.03;};
-  function find(x,y){const k=ekind();if(over(x,y))return null;if(k==='cab')return cab(x,y);if(k==='blk')return put2(()=>bkTap(x,y));
+  function find(x,y){const k=ekind();if(!(GHO.aim&&GHO.aim.k==='edge')&&over(x,y))return null;if(k==='cab')return cab(x,y);if(k==='blk')return put2(()=>bkTap(x,y));
     if(k==='wpn')return put2(()=>wpnPlace(x,y));if(k==='bs')return put2(()=>bsTap(x,y));
     if(k==='edge'){if(extBox)return null;const L0=GHO.aim&&GHO.aim.L||[atEdge(x,y)].filter(Boolean);return L0.length?edge(L0):null;}
     if(k==='area'){const t=tileOf(PAINT[tool],x,y);return t?area({lv:PAINT[tool].hull||PAINT[tool].track?0:curLv,tool,snap:'',a:t,b:t}):null;}return null;}
@@ -100,7 +100,7 @@ afterLoad(()=>{
       if(paint&&PAINT[paint.tool]){if(!adds(PAINT[paint.tool])){clear();return;}const key='p'+J([paint.a,paint.b,paint.lv,tool,symOn()]);if(key===GHO.key)return;show(area(Object.assign({},paint)),k);GHO.key=key;return;}
       const p=GHO.p;if(!p||epaint||!GHO.aim&&ptrs.size||sgrab||grab||ggrab){if(p&&k==='wpn'&&!ptrs.size){}else{clear();GHO.key='';return;}}
       if(!p){clear();GHO.key='';return;}
-      const key=J([p.x|0,p.y|0,tool,cam.yaw,cam.pitch,cam.dist,cam.tx,cam.ty,cam.tz,CB.ver,curLv,rotNext,GHO.aim&&GHO.aim.L&&GHO.aim.L.length]);
+      const key=J([p.x|0,p.y|0,tool,cam.yaw,cam.pitch,cam.dist,cam.tx,cam.ty,cam.tz,CB.ver,curLv,rotNext,GHO.aim&&GHO.aim.L]);
       if(key===GHO.key&&!GHO.dirty)return;if(now-GHO.at<Math.min(400,GHO.ms*2))return;   // 重い車両では、調べる回数を自動で減らす
       GHO.dirty=false;const q=find(p.x,p.y);
       if(!q&&k==='wpn'){GHO.surf=false;if(GHO.aim)hoverTile=pickTile(p.x,p.y);const pv=previewItem();show(pv&&item(pv),'item');GHO.key='';}else{show(q,k);GHO.key=key;}
@@ -121,18 +121,31 @@ afterLoad(()=>{
   const C=cv;C.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&!ptrs.size)GHO.p={x:e.clientX,y:e.clientY};},true);
   C.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'&&!ptrs.size){GHO.p=null;hoverTile=null;hoverEdge=null;hoverWall=null;}});
   addEventListener('keydown',()=>{GHO.dirty=true;});addEventListener('click',()=>{GHO.dirty=true;});
+  /* 窓・扉・壁・柵などを、なぞって続けて付ける（作者の指示 2026-12-30「はじめの引いた角度のまま直線で進む。途中で直角に付いたりしない。離すまで透過の仮の姿で結果を示す」）
+     押した所から12ドット動いたときの向きで、線の向きを決める。あとは指がそれても、その線の上だけを伸び縮みする。内装は床の前後か左右、外観は押した壁の横か縦（階をまたぐ） */
+  function lineAt(x,y){const a=GHO.aim;if(!a.s){const w=atEdge(x,y);if(!w)return;a.s=w;a.sx=x;a.sy=y;a.L=[w];const ext=a.ext=extTool();
+        if(ext){const [O,D]=bkRay(x,y);a.P=v3.add(O,v3.mul(D,w.t));}else{const g=pickFloor(x,y);a.P=[g[0]-L/2,lvY(curLv),g[1]-W/2];}return;}
+    const s=a.s,E=EDGET[tool],lim=(v,n)=>clamp(Math.floor(v),0,n-1);
+    if(!a.ax){const dx=x-a.sx,dy=y-a.sy;if(Math.hypot(dx,dy)<12){a.L=[s];return;}setupCam();const o=projPt(a.P);let b=-1;for(const c of a.ext?[s.d===1?0:2,1]:[0,2]){const Q=a.P.slice();Q[c]+=.2;const q=projPt(Q);if(!o||!q)continue;const u=q[0]-o[0],v=q[1]-o[1],l=Math.hypot(u,v);if(l<.3)continue;const m=Math.abs(u*dx+v*dy)/l;if(m>b){b=m;a.ax='xyz'[c];}}if(!a.ax)return;
+      if(!a.ext){const d=a.ax==='x'?1:0;if(s.d!==d)a.s=d?{i:lim(a.P[0]+L/2,L),j:clamp(Math.round(a.P[2]+W/2)-1,-1,W-1),d}:{i:clamp(Math.round(a.P[0]+L/2)-1,-1,L-1),j:lim(a.P[2]+W/2,W),d};}}
+    let P;if(a.ext){const [O,D]=bkRay(x,y),n=s.d===1?2:0;if(Math.abs(D[n])<1e-3)return;const t=(a.P[n]-O[n])/D[n];if(!(t>0))return;P=v3.add(O,v3.mul(D,t));}else{const g=pickFloor(x,y);if(!g)return;P=[g[0]-L/2,0,g[1]-W/2];}
+    const e=a.s,out=[];if(a.ax==='y'){const k1=clamp(Math.floor((P[1]-lvY(0))/LH),0,NLV-1),u=k1<e.k?-1:1;for(let k=e.k;;k+=u){out.push(Object.assign({},e,{k}));if(k===k1)break;}}
+    else{const f=a.ax==='x'?'i':'j',c=a.ax==='x'?lim(P[0]+L/2,L):lim(P[2]+W/2,W),w=E.t==='door'&&E.st?doorW:1,c0=e[f],u=c<c0?-1:1,n=Math.floor((u>0?c-c0:c0+w-1-c)/w);for(let q=0;q<=Math.max(0,n);q++)out.push(Object.assign({},e,{[f]:c0+u*q*w}));}
+    a.L=out;}
   const LIFT=58,at=(a,e)=>{const m=a.mv||Math.hypot(e.clientX-a.sx,e.clientY-a.sy)>12;if(m&&!a.mv){a.mv=true;toast('指の少し上に付きます。離すと決まり、車体の外で離すとやめます');}return{x:e.clientX,y:e.clientY-(a.mv?LIFT:0)};};
   C.addEventListener('pointerdown',e=>{
     const a=GHO.aim;if(a){/* 2本目の指：やめて、カメラを動かす */GHO.aim=null;GHO.p=null;clear();ptrs.set(a.id,{x:a.x,y:a.y});return;}
-    if(e.pointerType==='mouse'||!e.isPrimary||ptrs.size||!live()||extTool()&&extBoxMode)return;const k=ekind();if(!['bs','wpn','blk','edge','cab'].includes(k))return;
-    const x=e.clientX,y=e.clientY;let q=null;GHO.aim={id:e.pointerId,sx:x,sy:y,x,y,k,L:null};try{if(k==='edge'){const w=atEdge(x,y);if(w){GHO.aim.L=[w];q=edge([w]);}}else q=find(x,y);}catch(err){console.warn(err);}
+    if(e.button||!e.isPrimary||ptrs.size||!live()||extTool()&&extBoxMode)return;const k=ekind();if(e.pointerType==='mouse'&&k!=='edge')return;if(!['bs','wpn','blk','edge','cab'].includes(k))return;
+    const x=e.clientX,y=e.clientY;
+    if(k==='edge'){const w=atEdge(x,y);if(!w&&extTool())return;/* 外壁でない所は、カメラを回す */e.stopImmediatePropagation();try{C.setPointerCapture(e.pointerId);}catch(_){}GHO.aim={id:e.pointerId,ms:e.pointerType==='mouse',k,x,y,L:[]};lineAt(x,y);GHO.p={x,y};GHO.key='';hoverEdge=hoverWall=null;return;}
+    let q=null;GHO.aim={id:e.pointerId,sx:x,sy:y,x,y,k,L:null};try{q=find(x,y);}catch(err){console.warn(err);}
     if(!q){GHO.aim=null;return;}
     e.stopImmediatePropagation();try{C.setPointerCapture(e.pointerId);}catch(_){}GHO.p={x,y};GHO.key='';try{show(q,k);}catch(err){}},true);
-  C.addEventListener('pointermove',e=>{const a=GHO.aim;if(!a||e.pointerId!==a.id)return;e.stopImmediatePropagation();a.x=e.clientX;a.y=e.clientY;const p=at(a,e);GHO.p=p;
-    if(a.k==='edge'){const w=atEdge(p.x,p.y);if(EDGET[tool].t==='door'||EDGET[tool].t==='window')a.L=w?[w]:[];else if(a.mv0||a.mv){if(!a.mv0){a.mv0=1;a.L=[];}if(w&&!a.L.some(q=>q.i===w.i&&q.j===w.j&&q.d===w.d&&q.k===w.k))a.L.push(w);}}},true);
-  C.addEventListener('pointerup',e=>{const a=GHO.aim;if(!a||e.pointerId!==a.id)return;const p=at(a,e);GHO.aim=null;GHO.p=null;GHO.key='';clear();ptrs.delete(e.pointerId);
+  C.addEventListener('pointermove',e=>{const a=GHO.aim;if(!a||e.pointerId!==a.id)return;e.stopImmediatePropagation();a.x=e.clientX;a.y=e.clientY;if(a.k==='edge'){lineAt(a.x,a.y);GHO.p={x:a.x,y:a.y};return;}const p=at(a,e);GHO.p=p;
+    },true);
+  C.addEventListener('pointerup',e=>{const a=GHO.aim;if(!a||e.pointerId!==a.id)return;if(a.k==='edge')lineAt(e.clientX,e.clientY);const p=a.k==='edge'?{x:e.clientX,y:e.clientY}:at(a,e);GHO.aim=null;GHO.p=a.ms?p:null;GHO.key='';GHO.dirty=true;clear();ptrs.delete(e.pointerId);
     hoverTile=null;if(a.mv&&a.k!=='edge'&&!find(p.x,p.y)&&!(a.k==='wpn'&&pickTile(p.x,p.y))||a.k==='edge'&&!a.L.length){e.stopImmediatePropagation();toast('そこには付けられないので、置いていません');return;}
-    if(a.k==='edge'){epaint={snap:snapshot(),done:new Set(),changed:false,last:null};for(const w of a.L)edgeApply(w);}
+    if(a.k==='edge'){epaint={snap:snapshot(),done:new Set(),changed:false,last:null,warned:a.L.length>1?1:0};for(const w of a.L)edgeApply(w);if(a.L.length>1&&!epaint.changed)toast('この線の上には、新しく付けられる所がありません');}
     else if(a.k==='bs')bsTap(p.x,p.y);else tap(p.x,p.y,e.pointerType);},true);
   C.addEventListener('pointercancel',e=>{if(GHO.aim&&e.pointerId===GHO.aim.id){GHO.aim=null;GHO.p=null;clear();}},true);
 });
