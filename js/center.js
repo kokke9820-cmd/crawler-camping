@@ -29,7 +29,7 @@ const ctR=(x,z)=>Math.hypot(x-CRT.cx,z-CRT.cz);
 const ctPondR=(x,z)=>CTZ.pond+(ctN(x/140+3,z/140)-.5)*150;
 // 岸までの距離（川と真ん中の池。−は水の中）
 function ctSD(x,z){const r=ctR(x,z);if(r>CTZ.R||!CTZ.A&&!ctInit())return 1e9;const q=ctNear(x,z);let d=q?q[1]:1e9;if(r<900)d=Math.min(d,Math.max(r-ctPondR(x,z),CTZ.isl-r));return d;}
-const ctKeep=(x,z,m)=>ctSD(x,z)<m+10;
+const ctKeep=(x,z,m)=>ctSD(x,z)<m+10||ctR(x,z)<720;/* 真ん中の島には、岩や残骸を置かない */
 // いる所の水面の高さ（水の外は null）
 function ctW(x,z){const r=ctR(x,z);if(r>CTZ.R||!CTZ.A&&!ctInit())return null;if(r<ctPondR(x,z)&&r>CTZ.isl-75)return CTD.P-(r<CTZ.isl+90&&r<CTZ.isl+(ctN(x/90+8,z/90)-.5)*150?99:0);const q=ctNear(x,z);return q&&q[1]<0?q[2]:null;}
 const ctDep=(x,z)=>{const w=ctW(x,z);return w==null?0:Math.max(0,w-groundH(x,z));};
@@ -54,7 +54,7 @@ function ctH(x,z,h){const r=ctR(x,z);if(r>CTZ.R||!CTZ.A&&!ctInit())return h;if(x
     const m=31*an+(l+(ctN(x/420+7,z/420)-.5)*150)/80,mp=m-Math.floor(m),rp=mp<.65?smooth01(mp/.65):1-smooth01((mp-.65)/.35),cl=smooth01((dm-120)/420);
     v=lerp(g,tp+38*sg*(.15+.85*ne)*cl*smooth01((r-900)/1800)*cr+rp*3*(.3+.7*cl)*smooth01((r-400)/400)+ctN(x/50,z/50)*1.2,f);}
   if(cv<v)v=lerp(v,cv,dm<110?1:Math.max(cm,1-smooth01((dm-110)/60)));
-  if(r<1100){const pr=ctPondR(x,z),P=CTD.P;if(r<pr)v=P-Math.min(CTZ.dep*(.8+.4*n2),(pr-r)*.12,Math.max(.1,r-CTZ.isl+75)*.1);/* 中の島 */else if(r<pr+170)v=lerp(Math.min(v,P+.9),v,smooth01((r-pr)/170));if(r<CTZ.isl+90){const q=CTZ.isl+(ctN(x/90+8,z/90)-.5)*150;if(r<q)v=P+Math.min(5,(q-r)*.1)+ctN(x/60,z/60)*1.5*smooth01((q-r)/60);}}
+  if(r<1100){const pr=ctPondR(x,z),P=CTD.P;if(r<pr)v=P-Math.min(CTZ.dep*(.8+.4*n2),(pr-r)*.12,Math.max(.1,r-CTZ.isl+75)*.1);/* 中の島 */else if(r<pr+170)v=lerp(Math.min(v,P+.9),v,smooth01((r-pr)/170));if(r<CTZ.isl+90){const q=CTZ.isl+(ctN(x/90+8,z/90)-.5)*150;if(r<q)v=P+Math.min(5,(q-r)*.1)+ctN(x/60,z/60)*1.5*smooth01((q-r)/60);}v+=hrtUp(x,z,r);}
   CTX=x;CTY=z;CTI=h;CTKV=f;return CTO=v;}
 // 粗い地面は、水面より下に敷く（点が川の幅より粗いと、水がかくれる）
 function ctLow(x,z,S,h){const r=ctR(x,z);if(r>CTZ.R||!CTZ.A)return h;if(S>100){for(const P of CTZ.A)for(let i=0;i<P.length;i+=2){const p=P[i];if(Math.abs(p.x-x)<S*1.5&&Math.abs(p.z-z)<S*1.5)h=Math.min(h,p.w-1.4);}}else{const q=ctNear(x,z);if(q)for(const L of CTL)if(L[5]<CTZ.NR&&L[1]<S*1.5)h=Math.min(h,L[2]-1.4-Math.min(30,S*.6*Math.max(0,CTZ.A[L[0]][L[3]].sl)));}if(r<ctPondR(x,z)+S*1.2&&r>CTZ.isl-S*.3&&!(S<90&&r<CTZ.isl))h=Math.min(h,CTD.P-1.4);return h;}
@@ -62,7 +62,7 @@ function ctLow(x,z,S,h){const r=ctR(x,z);if(r>CTZ.R||!CTZ.A)return h;if(S>100){f
 function ctCol(x,z,c,h,ny){const r=ctR(x,z);if(r>CTZ.R||!CTZ.A)return c;const k=ctK(x,z,r,Math.min(h,ctBase(r)));if(k<=0)return c;const q=ctNear(x,z),lw=q?1-smooth01((q[1]-10-ctN(x/38,z/38)*40)/70):0,dp=clamp((CTZ.top-h)/(CTZ.top-CTD.P),0,1),n=ctN(x/210,z/210)-.5,m=ctN(x/33,z/33)-.5;
   let b=lerp3([70,64,71],[86,76,77],dp).map(v=>v*(1+n*.28+m*.14));if(lw>0)b=lerp3(b,lerp3([138,132,124],[122,108,80],q?ctPolW(q[2]):0),lw*.6);
   if(q&&q[1]<5)b=lerp3(b,lerp3([84,94,90],[60,50,34],ctPolW(q[2])),1-smooth01((q[1]-1)/4));/* ぬれた岸 */
-  let st=smooth01((.965-ny)/.05);if(st>0){const w=ctRw(x,z,r);let e=1e9;for(const[a]of CTZ.SR)e=Math.min(e,Math.abs(w-a));st*=Math.max(q?1-smooth01((q[1]-110)/60):0,1-smooth01((e-120)/90));}/* 地層は段の崖と川岸だけ。砂丘の急な面は黒い砂のまま */if(st>0){const y=h*.62+ctN(x/90,z/90)*5,L=Math.sin(y)+.6*Math.sin(y*.37+1);b=lerp3(b,L>.25?[150,116,98]:L>-.5?[100,78,72]:[58,50,55],st*.8);}
+  let st=r<600?0:smooth01((.965-ny)/.05);if(st>0){const w=ctRw(x,z,r);let e=1e9;for(const[a]of CTZ.SR)e=Math.min(e,Math.abs(w-a));st*=Math.max(q?1-smooth01((q[1]-110)/60):0,1-smooth01((e-120)/90));}/* 地層は段の崖と川岸だけ。砂丘の急な面は黒い砂のまま */if(st>0){const y=h*.62+ctN(x/90,z/90)*5,L=Math.sin(y)+.6*Math.sin(y*.37+1);b=lerp3(b,L>.25?[150,116,98]:L>-.5?[100,78,72]:[58,50,55],st*.8);}
   return lerp3(c,b,smooth01(k*1.6));}
 // 風紋・岩などの模様の割合 [砂, 岩, ひび, 塩, 効きめ]。黒い砂に橙の砂をかぶせない
 // 中心部の岩と残骸：黒い砂をかぶった色にする（鉱石の岩は中身の色が分かるよう弱く）

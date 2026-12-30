@@ -916,6 +916,7 @@ function nearestPlace(){let best=null,bd=1e9;for(const p of TOWNS().concat(MAP.r
 function hitRock(x,z,h){const c=Math.cos(h),s=Math.sin(h);const [hx_,hz_]=vehHalf();
   if(x<10||z<10||x>MAPS-10||z>MAPS-10)return'マップの端';
   {const cr=crtR(x,z),c0=crtR(VEH.x,VEH.z);if(cr>ridgeFoot(x,z)+260&&cr>c0+0.01&&!talPass(x,z))return'山稜の急な斜面';if(cr<CRT.zone&&cr<c0-0.01&&!zoneOpen())return'不可侵地域の境界（物語を進めると入れます）';}
+  if(hrtHit(x,z,hz_)&&!hrtHit(VEH.x,VEH.z,hz_))return'巨大な管の根元';
   if(hshHit(x,z,Math.max(hx_,hz_))&&!hshHit(VEH.x,VEH.z,0))return'宇宙船の残骸';if(hshWall(x,z)&&!hshWall(VEH.x,VEH.z)&&!hshIn(VEH.x,VEH.z,-40))return hshGateAt(x,z)?'ハルシャの門の柱（真ん中を通ってください）':'街の壁';{const g=hsgHit(x,z,h,hx_,hz_);if(g)return g;}
   if(valWallHit(x,z,hz_,hx_)&&!valWallHit(VEH.x,VEH.z,hz_,hx_))return'ヴァラの城壁や山の街（門から入り、道の先の赤いピラミッドの穴の中で止まると街に入れます）';
   {const b=garBlk(x,z,hz_);if(b&&!garBlk(VEH.x,VEH.z,hz_))return b===2?'ガルナの崖':b===3?'講堂の船（広場で「入る」を押すと街に入れます）':b===4?'ガルナの段々畑（中央の道は走れます）':'ガルナの家並み（「入る」を押すと街に入れます）';}
