@@ -28,7 +28,7 @@ afterLoad(()=>{
   function edge(L0){const E=EDGET[tool],S=[EDG,RAIL,SKIN,ARM,ATT],g0=CFG.glacis,w0=CFG.wpc,cl=m=>m.map(x=>new Map(x));let N=[];
     const put=T=>{[EDG,RAIL,SKIN,ARM,ATT]=T;},T=S.map(cl);
     try{put(T);dry(()=>{for(const e of L0){epaint={snap:'',done:new Set(),changed:false,last:null};edgeApply(e);}});
-      for(const n of[0,1,2])T[n].forEach((m,k)=>m.forEach((v,key)=>{const o=S[n][k].get(key);if(o!==v&&J(o)!==J(v))N.push([k,key,n,v]);}));}finally{put(S);CFG.glacis=g0;CFG.wpc=w0;}
+      for(const n of[0,1,2])T[n].forEach((m,k)=>m.forEach((v,key)=>{const o=S[n][k].get(key);if(o!==v&&J(o)!==J(v))N.push([k,key,n,v]);}));}finally{put(S);CFG.glacis=g0;CFG.wpc=w0;rebuildOcc();}
     if(E.layer==='rail'&&E.st==='none')N=[];if(!N.length)return null;
     return{sig:'e'+J(N),make(){const o=[],DP=[];try{put(T);for(const [k,key] of N)edgePut(k,key,o,DP);}finally{put(S);}for(const p of DP)o.push(...p.parts,...p.gparts);return{P:o,R:[]};}};}
   /* ---- マスに置く物 ---- */

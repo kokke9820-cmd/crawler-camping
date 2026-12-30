@@ -5026,7 +5026,7 @@ afterLoad(()=>{
   {const _r=rayHit;rayHit=function(P,O,D){return _r(FAST?P.filter(p=>{const b=box(p);return b&&cross(b,O,D);}):P,O,D);};}
   const fast=f=>function(){if(FAST)return f.apply(this,arguments);if(VB!==VS){VB=VS;BB=new WeakMap();}FAST=true;try{return f.apply(this,arguments);}finally{FAST=false;}};
   {const _b=buildVehicle;buildVehicle=function(){const r=_b.apply(this,arguments);VB=null;return r;};}
-  endHit=fast(endHit);sgRay=fast(sgRay);bodyHit=fast(bodyHit);bkPick=fast(bkPick);
+  endHit=fast(endHit);sgRay=fast(sgRay);bodyHit=fast(bodyHit);bkPick=fast(bkPick);bkPickB=fast(bkPickB);afPick=fast(afPick);symTwin=fast(symTwin);snapHit=fast(snapHit);
   cv.addEventListener('pointerup',e=>{const q=E;E=null;if(!q||tool!==q.tool||Math.hypot(e.clientX-q.x,e.clientY-q.y)>8||snapshot()!==q.s)return;
     const T=toast;let m='';toast=s=>{m=s;};let ok=false;try{pickTool('select');tap(q.x,q.y,e.pointerType);if(cenKind()&&rmInfo()){m='';ok=rmDo(BKS.mir);}const keep=m;pickTool(q.tool);m=keep;}finally{toast=T;}if(ok&&m)toast(m);});
 });
