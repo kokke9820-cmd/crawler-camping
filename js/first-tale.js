@@ -28,7 +28,7 @@ for(const k in FSRT)Object.defineProperty(CHFT,k,{get:FSRT[k],enumerable:true});
 function fstRun(L,b,end){const go=i=>chfTalk(L[i],()=>{if(i+1<L.length)go(i+1);else end();return true;},i+1<L.length?0:[['',b]]);go(0);}
 const fstTop=()=>{CITYUI.page='top';renderCity();};
 function fstGo(){if(!JOBST.active.some(j=>j.tut)){JOBST.active.push(tutJob());JOBST.taken.tut=1;}JOBST.fst={};JOBST.tut=1;if(JOBST.loan==null)JOBST.loan=PX.start.loan;saveJobs();
- try{sessionStorage.removeItem('crawlerNewGame');}catch(e){}NEWGAME=false;closeCity();toast(`${TUTTO}へ出発します`);}
+ try{sessionStorage.removeItem('crawlerNewGame');}catch(e){}NEWGAME=false;CITYUI.page='exit';renderCity();/* 出る門を選ぶ（js/town-exit.js） */toast(`行き先は${TUTTO}です。出る門を選びましょう`);}
 function fstThanks(){const n=Math.min(PX.first.food,Math.max(0,Math.floor(capLeft('food'))));if(n>0){INV.food=(INV.food||0)+n;saveInv();}toast(n>0?`保存食を${n}食もらいました`:'食べ物を入れる所がいっぱいで、受け取れませんでした');fstS().th=1;saveJobs();}
 const fstOld=()=>chfTalk('fd',()=>{const F=fstS();if(F.s!==2){F.s=2;JOBST.active.push(Object.assign(tutJob(),{to:MAP.cities[0].name,from:TUTTO,what:'返事の手紙と部品の箱',key:'tut2',tut:2}));saveJobs();}toast('荷を預かりました。ハルシャへ戻りましょう');fstTop();return true;},[['','引き受ける']]);
 const FSRP={guild:()=>fstRun(['fg1','fg2','fg3','fm'],'▶ 出発する',fstGo),
