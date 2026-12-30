@@ -6,7 +6,7 @@
    ・守ること：通路がつながったまま。どの家具も使う側が空いている。階段・出入り口・元からある持ち場をふさがない。空きマスを22%以上残す
    ・区切り（作者の指示「トイレは壁と扉で区切るようにする。寝室も可能なら区切る」）：トイレは必ず個室。個室にできないときはトイレを置かない。寝室は20マス以上の広さで区切る。足した壁には印（au）を付け、組み直すときに外す
    wall-face.js（wfTouch・WFDESK）と build-pad.js・shelf-cat.js のあとに読む */
-const AIRN='自動で組む',AIR={use:'',room:false,pick:false,sel:null,res:null,key:''};
+const AIRN='自動で組む',AIR={use:'',fl:true,room:false,pick:false,sel:null,res:null,key:''};
 const AIRU=[['war','戦闘','持ち場・通信・弾薬の備え'],['carry','配送','荷の置き場と交易の窓口'],['live','居住','寝台・台所・水まわり'],['mix','複合型','少しずつ全部']];
 /* 置く物の並び。群れ：C 指揮・戦い　S 備え　M 整備・機械　L 暮らし　K 荷。/ は「入らなければ次」。数字は、その広さ（マス）から置く物 */
 const AIRZ={C:.85,S:.5,M:.45,L:.1,K:.35};
@@ -97,20 +97,40 @@ function airTry(use,cells,tf,lead){
   calcStats();for(let q=0;q<3&&STATS.dem>STATS.sup;q++){if(!place('M generator'))break;calcStats();}
   return{use,N,free:free(),put,miss:[...new Set(miss)],bed,out:old.length};}
 
+/* ---- 床 ---- （作者の指示 2026-12-30「床も適したものにできますか？」）
+   壁と扉で区切られた小さな部屋は、中の物で1種類に決める。広い部屋は、前後に2マス以上の帯に分け、その帯で一番場所を取っている物に合わせる（1マスずつ変えると、まだらに見えるため）。
+   水まわりと台所＝タイル、寝床とくつろぐ所＝木、区切った寝室＝カーペット（戦闘と配送では木）、荷・弾薬・整備＝縞鋼板（配送の荷の間の通り道は通路ライン）、操縦席と持ち場＝滑り止め */
+const AIRF={W:3,B:2,L:2,K:1,S:1,M:1,C:5},AIRWET=/^(toilet|c?shower|tub_|bathtub|jacuzzi|bigbath|sink|wash|dry|boiler|tk(shw|wash)|kitchen|prep|cook|range|aio_|counter|fridge|freezer|cooler|watercooler|watertank|tanks?$|tkgal)/;
+const airKind=o=>{const d=ITEMS[o.t],k=o.t;if(d.cockpit||d.station==='運転'||WFDESK.has(k)||k==='periscope'||k==='lookout')return'C';if(AIRWET.test(k))return'W';if(d.cargo||/^(cargo|crates|boxes|rack\d|shelf|tradeterm)/.test(k))return'K';if(AIRBED.has(k))return'B';
+  if(['ammo','ckf_shell','armory','repair','toolchest','partsshelf','battery','generator','airscrub','drum','workbench','mechbench'].includes(k)||d.cat==='施設')return'M';return['寝室','台所・食事','居間・仕事','内装'].includes(d.cat)?'L':'M';};
+function airFloor(use,cells){const inS=(l,i,j)=>surf(l,i,j)===1&&(!cells||cells.has(NID(l,i,j)));
+  for(let l=0;l<NLV;l++){const R=airReg(l,true,true),G=new Map();const own=new Array(L*W).fill('');for(const o of items){if(o.lv!==l||airHang(o.t)||mountOf(ITEMS[o.t])==='walk'||ITEMS[o.t].place)continue;const k=airKind(o);for(const[a,b]of tilesOf(o))if(inB(a,b)&&inS(l,a,b))own[b*L+a]=k;}
+    for(let c=0;c<L*W;c++)if(inS(l,c%L,c/L|0)){const n=R.S[c];if(!G.has(n))G.set(n,[]);G.get(n).push(c);}
+    const top=C=>{const t={};for(const c of C)if(own[c])t[own[c]]=(t[own[c]]||0)+1;return Object.keys(t).sort((a,b)=>t[b]-t[a])[0]||'';},put=(C,k)=>{for(const c of C)FM[l][c]=AIRF[k||'K'];};
+    for(const C of G.values()){
+      if(C.length<=9){const K=new Set(C.map(c=>own[c]));const k=C.some(c=>own[c]==='B')?'B':K.has('W')&&!K.has('C')?'W':top(C);if(k==='B'&&(use==='live'||use==='mix'))for(const c of C)FM[l][c]=4;else put(C,k||(use==='live'||use==='mix'?'L':'K'));continue;}
+      const X=[];for(const c of C)(X[c%L]=X[c%L]||[]).push(c);const N=[];X.forEach((q,x)=>N.push({x0:x,C:q}));for(const q of N)q.k=top(q.C);
+      for(let n=1;n<N.length;n++)if(!N[n].k)N[n].k=N[n-1].k;for(let n=N.length-2;n>=0;n--)if(!N[n].k)N[n].k=N[n+1].k;
+      let B=[];for(const q of N){const m=AIRF[q.k||'K'],e=B[B.length-1];if(e&&e.m===m){e.C.push(...q.C);e.n++;}else B.push({m,k:q.k,C:q.C.slice(),n:1});}
+      // 1マスの帯は、となりの広い帯に合わせる（操縦席と持ち場は、そのまま）
+      for(let n=0;n<B.length&&B.length>1;){if(B[n].n>1||B[n].k==='C'){n++;continue;}const a=B[n-1],b=B[n+1],t=!a||b&&b.n>a.n?b:a;t.C.push(...B[n].C);t.n+=B[n].n;B.splice(n,1);if(B[n]&&B[n-1]&&B[n].m===B[n-1].m){B[n-1].C.push(...B[n].C);B[n-1].n+=B[n].n;B.splice(n,1);}n=0;}
+      for(const q of B){for(const c of q.C)FM[l][c]=q.m;if(use==='carry'&&q.m===1){const w={};for(const c of q.C)if(walkable(l,c%L,c/L|0))w[c/L|0]=(w[c/L|0]||0)+1;const j=Object.keys(w).sort((a,b)=>w[b]-w[a])[0];if(w[j]>=2)for(const c of q.C)if((c/L|0)===+j)FM[l][c]=6;}}}}}
+
 /* ---- 画面 ---- */
-const airSame=()=>AIR.res&&AIR.key===snapshot();
+/* pcu（使った色の控え）は組んだ少し後に書き足されるので、見比べるときは外す */
+const airKey=()=>snapshot().replace(/,?"pcu":\[[^\]]*\]/,''),airSame=()=>AIR.res&&AIR.key===airKey();
 function airGo(use){if(!editable()){toast('改造は都市の中でだけできます');return;}if(AIR.room&&!AIR.sel){AIR.pick=true;toast('先に、組みたい部屋の床を押してください');return;}
   if(airSame()&&history.length&&AIR.res.top===history[history.length-1])undo();else AIR.res=null;
-  pushHist();const top=history[history.length-1];selSet.clear();selRect=null;pending=null;tool='select';let r=null;try{r=airBuild(use,AIR.room?AIR.sel:null);}catch(e){restore(JSON.parse(history.pop()));changed(true);AIR.res=null;console.error(e);toast('組み立てられませんでした。前の姿に戻しました');buildPalette();return;}
+  pushHist();const top=history[history.length-1];selSet.clear();selRect=null;pending=null;tool='select';let r=null;try{r=airBuild(use,AIR.room?AIR.sel:null);if(r&&AIR.fl)airFloor(use,AIR.room?AIR.sel:null);}catch(e){restore(JSON.parse(history.pop()));changed(true);AIR.res=null;console.error(e);toast('組み立てられませんでした。前の姿に戻しました');buildPalette();return;}
   if(!r){history.pop();changed(true);AIR.res=null;toast('部屋がありません。先に「部屋」で部屋を作ってください');buildPalette();return;}
-  changed(true);AIR.use=use;AIR.res=Object.assign(r,{top,ids:new Set(r.put.filter(q=>q.nw).map(q=>q.o.id))});AIR.key=snapshot();AIR.pick=false;buildPalette();airDraw();}
+  changed(true);AIR.use=use;AIR.res=Object.assign(r,{top,ids:new Set(r.put.filter(q=>q.nw).map(q=>q.o.id))});AIR.key=airKey();AIR.pick=false;buildPalette();airDraw();}
 function airStop(){const r=AIR.res;if(!r)return;if(airSame()&&history[history.length-1]===r.top)undo();else{pushHist();restore(JSON.parse(r.top));selSet.clear();changed(true);}AIR.res=null;AIR.use='';buildPalette();airDraw();toast('組む前の姿に戻しました');}
 EXTTABS[AIRN]=()=>AIRU.map(([k,n,s])=>`<button class="it${AIR.res&&AIR.use===k?' on':''}" data-keep="1" data-au="${k}" aria-pressed="${!!(AIR.res&&AIR.use===k)}">${n}<small>${s}</small></button>`).join('')
-  +`<button class="it${AIR.room?'':' on'}" data-keep="1" data-au="all" aria-pressed="${!AIR.room}">車両まるごと</button><button class="it${AIR.room?' on':''}" data-keep="1" data-au="room" aria-pressed="${AIR.room}">選んだ部屋だけ<small>${AIR.room&&AIR.sel?AIR.sel.size+'マスの部屋':'床を押して選ぶ'}</small></button>`
-  +'<div style="padding:4px 10px;color:var(--dim);font-size:12px;max-width:240px">使い道を押すと、家具と設備を置き直します。操縦席・機械・施設・階段・もとからの壁は残ります。並んだ物は、ふつうの部品と同じように動かしたり撤去したりできます。「戻す」1回で、組む前の姿に戻ります。<br>「選んだ部屋だけ」にすると、壁と扉で区切られた部屋を1つ選んで、そこだけ組めます。部屋ごとに違う使い道にもできます。</div>';
+  +`<button class="it${AIR.room?'':' on'}" data-keep="1" data-au="all" aria-pressed="${!AIR.room}">車両まるごと</button><button class="it${AIR.room?' on':''}" data-keep="1" data-au="room" aria-pressed="${AIR.room}">選んだ部屋だけ<small>${AIR.room&&AIR.sel?AIR.sel.size+'マスの部屋':'床を押して選ぶ'}</small></button><button class="it${AIR.fl?' on':''}" data-keep="1" data-au="floor" aria-pressed="${AIR.fl}">床も張り替える<small>${AIR.fl?'オン':'オフ（今の床のまま）'}</small></button>`
+  +'<div style="padding:4px 10px;color:var(--dim);font-size:12px;max-width:240px">使い道を押すと、家具と設備を置き直します。操縦席・機械・施設・階段・もとからの壁は残ります。並んだ物は、ふつうの部品と同じように動かしたり撤去したりできます。「戻す」1回で、組む前の姿に戻ります。<br>「選んだ部屋だけ」にすると、壁と扉で区切られた部屋を1つ選んで、そこだけ組めます。部屋ごとに違う使い道にもできます。<br>床は、水まわりがタイル、寝床が木やカーペット、荷と弾薬の所が縞鋼板、持ち場が滑り止めになります。</div>';
 {const G=PGROUPS.int.find(g=>g[1].includes('床材'));G[1].unshift(AIRN);TABS.int.unshift(AIRN);}
 {const _i=catItemT;catItemT=function(o){const T=_i.apply(this,arguments);return airTab()&&!AIR.pick?Object.assign({},T,{int:[...(T.int||[]),AIRN]}):T;};}
-document.getElementById('pal').addEventListener('click',e=>{const b=e.target.closest('[data-au]');if(!b)return;const k=b.dataset.au;if(k==='all'){AIR.room=AIR.pick=false;AIR.sel=null;}else if(k==='room'){AIR.room=AIR.pick=true;AIR.sel=null;selSet.clear();showSel();toast('組みたい部屋の床を押してください');}else{if(!AIR.room&&LV.reduce((a,m)=>{for(const v of m)if(v===1)a++;return a;},0)>300){toast('広い車両なので、数秒かかります');setTimeout(()=>airGo(k),80);}else airGo(k);return;}buildPalette();});
+document.getElementById('pal').addEventListener('click',e=>{const b=e.target.closest('[data-au]');if(!b)return;const k=b.dataset.au;if(k==='floor'){AIR.fl=!AIR.fl;if(airSame()&&AIR.use){airGo(AIR.use);return;}}else if(k==='all'){AIR.room=AIR.pick=false;AIR.sel=null;}else if(k==='room'){AIR.room=AIR.pick=true;AIR.sel=null;selSet.clear();showSel();toast('組みたい部屋の床を押してください');}else{if(!AIR.room&&LV.reduce((a,m)=>{for(const v of m)if(v===1)a++;return a;},0)>300){toast('広い車両なので、数秒かかります');setTimeout(()=>airGo(k),80);}else airGo(k);return;}buildPalette();});
 // 部屋を選ぶ
 {const _t=tap;tap=function(x,y){if(!(airTab()&&AIR.pick))return _t.apply(this,arguments);const t=pickTile(x,y);if(!t||surf(curLv,t[0],t[1])!==1){toast('部屋の床を押してください');return;}const R=airReg(curLv,true,true),n=R.S[t[1]*L+t[0]];AIR.sel=new Set();for(let c=0;c<L*W;c++)if(R.S[c]===n)AIR.sel.add(NID(curLv,c%L,c/L|0));AIR.pick=false;toast(`${AIR.sel.size}マスの部屋を選びました。使い道を押してください`);buildPalette();};}
 {const _s=switchTab;switchTab=function(n){if(n!==AIRN){AIR.pick=false;AIR.room=false;AIR.sel=null;}return _s.apply(this,arguments);};}
