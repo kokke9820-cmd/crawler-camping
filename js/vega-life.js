@@ -73,7 +73,7 @@ function vgDraw(L,n){gl.bindVertexArray(L.va);if(n!=null)gl.drawElementsInstance
 function vgReac(){const s=ECO||DRIVE.on?vgEco().s:4421;if(VGL.R&&VGL.rs===s)return VGL.R;VGL.rs=s;VGL.P=(VGL.P||[]).filter(g=>g.L);VGL.pd=null;const R=rng(s),N=VGV.reacs,O=[[VGA.s.x,VGA.s.z,VGA.s.r,VGV.lit[0]]],pick=(L,n,f)=>{L=L.slice();for(let i=0;i<n&&L.length;i++)O.push(f(L.splice(Math.floor(R()*L.length),1)[0]));};
  pick([ARC.s,TRS.s,MAP.ruins.find(q=>q.name.includes('セレス'))].filter(Boolean),N[0],q=>[q.x,q.z,q.r,VGV.lit[0]]);pick(MAP.marks.filter(o=>o.t&&VGWALL['m:'+o.k]&&crtR(o.x,o.z)<9300),N[1],o=>[o.x,o.z,o.ext,VGV.lit[1]]);pick(MAP.sites.filter(q=>q.kind==='wreck'&&VGWALL['w:'+q.id]),N[2],q=>[q.x,q.z,q.r,VGV.lit[2]]);return VGL.R=O;}
 // その場所の光の強さ：遺跡のそばで1、離れるほど弱くなり、届く幅の外で0
-const vgGlow=(x,z)=>{let m=0;for(const[a,b,r,w]of vgReac()){const d=Math.hypot(x-a,z-b)-r;if(d<w)m=Math.max(m,d<w*.3?1:1-(d-w*.3)/(w*.7));}return m*m*(3-2*m);};
+const vgGlow=(x,z)=>{let m=0;for(const[a,b,r,w,got]of vgReac()){if(got)continue;/* 炉を持ち出した遺跡（js/ruin-reac.js） */const d=Math.hypot(x-a,z-b)-r;if(d<w)m=Math.max(m,d<w*.3?1:1-(d-w*.3)/(w*.7));}return m*m*(3-2*m);};
 const VGQ=k=>VGWALL[k]||[];
 function vgWalls(){const O=VGL.st||(VGL.st=new Map()),N=[],px=VEH.x,pz=VEH.z,add=(id,A,f,R)=>{for(let i=0;i<A.length;i+=7){const q=f?f(A,i):[A[i],A[i+1],A[i+2],A[i+3],A[i+5]];if(Math.hypot(q[0]-px,q[2]-pz)>R)continue;const k=id+i;let e=O.get(k);if(!e)O.set(k,e={k,x:q[0],y:q[1],z:q[2],a:q[3],t:A[i+4],s:q[4],c:[A[i+6]>>16,A[i+6]>>8&255,A[i+6]&255].map(v=>v/255),o:1,l:0,w:0});e.on=VGL.gen;e.g=vgGlow(e.x,e.z);N.push(e);}},turn=(x,y,z,th,m)=>{const c=Math.cos(th),s=Math.sin(th);return(A,i)=>[x+(A[i]*c-A[i+2]*s)*m,y+A[i+1]*m,z+(A[i]*s+A[i+2]*c)*m,A[i+3]+th,A[i+5]*m];};VGL.gen=(VGL.gen||0)+1;
  for(const[k,n]of VGL.big||(VGL.big=[['arc','アルコ'],['vga','ヴェガ'],['trs','輸送船'],['cer','ケル']].map(q=>[q[0],MAP.draws.findIndex(c=>c.name&&c.name.includes(q[1]))])))if(n>=0&&GM.city&&GM.city[n])add(k,VGQ(k),null,1500);
@@ -82,7 +82,7 @@ function vgWalls(){const O=VGL.st||(VGL.st=new Map()),N=[],px=VEH.x,pz=VEH.z,add
  if(crtR(px,pz)<9600)for(const o of rocksNear(px,pz,400)){if(o.st!=='junk')continue;const r=crtR(o.x,o.z);if(r>VGV.zone[1])continue;const q=o.s*911.7%1;if(q>VGV.junk[r<VGV.zone[0]?0:1])continue;const A=VGQ('j:'+Math.floor(o.s*RKJ.length)%RKJ.length);if(A.length)add('j'+(o.x|0)+','+(o.z|0)+':',A,turn(o.x,gsRockY(o,1)+1.2,o.z,o.rot,o.r/5),430);}
  for(const[k,e]of O)if(e.on!==VGL.gen)O.delete(k);return N;}
 function vgKuda(sky,WM){if(landTC()||!MAP.draws)return;const cr=crtR(VEH.x,VEH.z);if(cr>11200){if(cr>12500&&VGL.G.kuda)vgFree();return;}const G=vgGeo('kuda');if(!G)return;
- const tr=typeof TOURMODE!=='undefined'&&TOURMODE,V=VGL.at;if(!VGL.K||Math.hypot(VEH.x-V[0],VEH.z-V[1])>35||ANIMT-V[2]>1.5||ANIMT<V[2]){VGL.at=[VEH.x,VEH.z,ANIMT];VGL.K=vgWalls();}
+ const tr=typeof TOURMODE!=='undefined'&&TOURMODE,V=VGL.at;if(!VGL.K||!V||Math.hypot(VEH.x-V[0],VEH.z-V[1])>35||ANIMT-V[2]>1.5||ANIMT<V[2]){VGL.at=[VEH.x,VEH.z,ANIMT];VGL.K=vgWalls();}
  const K=VGL.K,q=[[],[]],wr=Math.atan2(WM[2],WM[0]),dt=VGL.kt?Math.min(.1,Math.max(0,ANIMT-VGL.kt)):0,R=Math.max(L,W)/2;VGL.kt=ANIMT;
  for(const k of K){if(!tr){const d=Math.hypot(k.x-VEH.x,k.z-VEH.z);if(d<R+VGV.kd[0]||CB.fire&&d<R+45)k.w=5+k.s*4;else if(d>R+VGV.kd[1]&&k.w>0)k.w-=dt;}
   if(k.w>0){k.o=Math.max(0,k.o-dt*5.5);if(k.o<.25)k.l=Math.min(1,k.l+dt*4);}else{k.l=Math.max(0,k.l-dt*.8);if(k.l<.2)k.o=Math.min(1,k.o+dt*.4);}

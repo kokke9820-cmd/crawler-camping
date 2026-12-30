@@ -148,6 +148,7 @@ function ecDiff(now){const b=ECO&&ECO.base||{},G=ECO&&ECO.guild&&JOBST.loan>0?EC
   for(const k of new Set([...Object.keys(b),...Object.keys(now)])){const p=b[k]||[0,0,''],q=now[k]||[0,0,''],nm=q[2]||p[2];
     if(k.startsWith('g:')){if(p[0]&&q[0]){const d=q[1]-p[1];if(d)L.push({nm:nm+(d>0?'（強くする）':'（小さくする）'),n:d>0?1:-1,c:d>0?d:G[k]?0:d/2,k});}else L.push({nm:nm+'（'+({track:'履帯',tire:'大型タイヤ',two:'二輪',three:'トライク',tri:'三角の履帯'}[k.slice(2)]||'脚')+'）',n:q[0]?1:-1,c:q[0]?q[1]:G[k]?0:-p[1]/2,k});continue;}
     const n=q[0]-p[0];if(Math.abs(n)<1e-6)continue;const own=n<0&&G[k]?Math.min(-n,Math.max(0,p[0]-G[k])):-n;L.push({nm,n,c:n>0?n*q[1]:-own*p[1]/2,k});}
+  const e=L.find(x=>x.k==='e:reactor'&&x.n>0),f=e?Math.min(e.n,INV.reac||0):0;if(f){e.f=f;e.c=(e.n-f)*ENGINES.reactor.price;e.nm+='（積んでいる炉を使う）';}/* 遺跡で見つけた炉（js/ruin-reac.js） */
   return L.sort((x,y)=>y.c-x.c);}
 const ecSum=L=>Math.round(L.reduce((a,x)=>a+x.c,0));
 /* ---- 素材払い（作者の指示 2026-12-24「素材として車両制作などに使えるものとしても扱えるように」） ----
@@ -166,7 +167,7 @@ function ecSettle(){if(BUILDMODE)return;ECO=ECO||{v:1};ECO.base=ecNow();if(NEWGA
 /* ---- 会計の画面 ---- */
 const ecBox=document.createElement('div');ecBox.id='ecBill';ecBox.className='modal';document.body.appendChild(ecBox);
 let ecGo=null;
-function ecBill(go){ecGo=go||null;const L=ecDiff(),s=ecSum(L),buy=L.filter(x=>x.c>0),sell=L.filter(x=>x.c<0),lost=L.filter(x=>!x.c),mats=ecMats(L,s),mOn=mats.length&&ECO&&ECO.mat,s1=mOn?Math.max(0,Math.round(s-ecMatSum(mats))):s,ok=CR>=s1;let old=false;try{old=!!localStorage.getItem('crawlerEcoVeh');}catch(e){}
+function ecBill(go){ecGo=go||null;const L=ecDiff(),s=ecSum(L),buy=L.filter(x=>x.c>0||x.f),sell=L.filter(x=>x.c<0),lost=L.filter(x=>!x.c&&!x.f),mats=ecMats(L,s),mOn=mats.length&&ECO&&ECO.mat,s1=mOn?Math.max(0,Math.round(s-ecMatSum(mats))):s,ok=CR>=s1;let old=false;try{old=!!localStorage.getItem('crawlerEcoVeh');}catch(e){}
   const row=x=>`<div style="display:flex;gap:8px;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.07)"><span style="flex:1">${x.nm}</span><span style="color:var(--dim)">${Math.abs(Math.round(x.n*10)/10)}</span><b style="min-width:92px;text-align:right">${x.c<0?'＋':''}${ecCr(Math.abs(x.c))}</b></div>`;
   ecBox.innerHTML=`<div class="box" style="line-height:1.6"><h2>🧾 工房の会計</h2>${!L.length?'<div>払う物はありません。</div>':''}
     ${buy.length?'<div class="kg">買う物</div>'+buy.map(row).join(''):''}${sell.length?'<div class="kg">下取りに出す物（半額で戻る）</div>'+sell.map(row).join(''):''}${lost.length?'<div class="kg">外した物（お金は戻りません）</div>'+lost.map(row).join('')+'<div style="color:var(--dim);font-size:13px">ギルドの車両に初めから付いていた物は、借金を返し終えるまで下取りに出せません。</div>':''}
@@ -180,7 +181,7 @@ function ecBill(go){ecGo=go||null;const L=ecDiff(),s=ecSum(L),buy=L.filter(x=>x.
   const mb=ecBox.querySelector('[data-mat]');if(mb)mb.onclick=()=>{const y=ecBox.firstChild.scrollTop;ECO.mat=!ECO.mat;ecSave();ecBill(ecGo);ecBox.firstChild.scrollTop=y;};
   ecBox.querySelectorAll('[data-ec]').forEach(b=>b.onclick=()=>{const k=b.dataset.ec;
     if(k==='undo'){let o=null;try{o=JSON.parse(localStorage.getItem('crawlerEcoVeh'));}catch(e){}if(!o)return;pushHist();restore(o);selSet.clear();changed(true);ecBox.style.display='none';toast('前に払った姿に戻しました（「戻す」で取り消せます）');return;}
-    ecBox.style.display='none';if(k!=='pay')return;const D=ecDiff(),s0=ecSum(D),M=ECO&&ECO.mat?ecMats(D,s0):[],s2=M.length?Math.max(0,Math.round(s0-ecMatSum(M))):s0;if(CR<s2)return;CR-=s2;for(const x of M){INV[x.k]-=x.t;if(INV[x.k]<.001)delete INV[x.k];}if(M.length)saveInv();saveCr();ecSettle();if(s2)toast(s2>0?`工房に${ecCr(s2)}払いました`:`下取りで${ecCr(-s2)}受け取りました`);const f=ecGo;ecGo=null;if(f)f();});}
+    ecBox.style.display='none';if(k!=='pay')return;const D=ecDiff(),s0=ecSum(D),M=ECO&&ECO.mat?ecMats(D,s0):[],s2=M.length?Math.max(0,Math.round(s0-ecMatSum(M))):s0;if(CR<s2)return;CR-=s2;{const e=D.find(x=>x.f);if(e){INV.reac-=e.f;if(INV.reac<.5)delete INV.reac;saveInv();}}for(const x of M){INV[x.k]-=x.t;if(INV[x.k]<.001)delete INV[x.k];}if(M.length)saveInv();saveCr();ecSettle();if(s2)toast(s2>0?`工房に${ecCr(s2)}払いました`:`下取りで${ecCr(-s2)}受け取りました`);const f=ecGo;ecGo=null;if(f)f();});}
 ecBox.addEventListener('pointerdown',e=>{if(e.target===ecBox)ecBox.style.display='none';});
 {const s0=startDrive;startDrive=function(){if(DRIVE.on||BUILDMODE||TC.P)return s0();if(TESTMODE||!ECO||!ECO.base){ecSettle();return s0();}
   if(ecDiff().length){ecBill(()=>s0());return;}return s0();};}
@@ -192,7 +193,7 @@ function ecBtn(){const on=ecOn()&&ECO&&ECO.base&&!DRIVE.on;let t='';if(on){const
 {const s0=stopDrive;stopDrive=function(){const r=s0.apply(this,arguments);ecBtn();return r;};}
 // 部品のボタンに値段を出す
 const ecTool=t=>{if(typeof kzLent==='function'&&kzLent(t))return'借り物';if(t==='paintRoom')return ecCr(EC.room)+'/マス';if(t==='hullAdd')return ecCr(EC.hull)+'/マス';const v=ITEMS[t]?ecItem(t,ITEMS[t].wsz?WEAPSZ:1):EC.ram[rmK({e:t})]||0;return v?ecCr(v):'';};
-{const b0=buildPalette;buildPalette=function(){const r=b0.apply(this,arguments);if(ecOn())document.querySelectorAll('#items button[data-tool]').forEach(b=>{const t=b.dataset.tool,v=t.startsWith('eng_')&&ENGINES[t.slice(4)]?ecCr(ENGINES[t.slice(4)].price):ecTool(t);if(!v||b.querySelector('.ecp'))return;const s=document.createElement('small');s.className='ecp';s.style.color='#ffe08a';s.textContent=v;b.appendChild(s);});return r;};}
+{const b0=buildPalette;buildPalette=function(){const r=b0.apply(this,arguments);if(ecOn())document.querySelectorAll('#items button[data-tool]').forEach(b=>{const t=b.dataset.tool,v=t==='eng_reactor'&&INV.reac?'積んでいる炉':t.startsWith('eng_')&&ENGINES[t.slice(4)]?ecCr(ENGINES[t.slice(4)].price):ecTool(t);if(!v||b.querySelector('.ecp'))return;const s=document.createElement('small');s.className='ecp';s.style.color='#ffe08a';s.textContent=v;b.appendChild(s);});return r;};}
 bpCost=function(data){try{const o=JSON.parse(data),C=o.CFG||{},k=C.legs&&C.legs.on?'leg':C.tires&&C.tires.on?'tire':'track';return Math.round(ecTotal(ecCount(o,[k,(o.L||8)*(o.W||4)*10]))/10)*10;}catch(e){return 0;}};
 
 /* ---- 掲示板の仕事 ---- */

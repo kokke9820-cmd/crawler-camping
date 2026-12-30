@@ -17,7 +17,7 @@ const bwSum=(b,f,no)=>b.A.reduce((a,s)=>a+(s!==no&&s.k==='house'&&s.b&&s.p>=1?f(
 const bwRooms=(b,no)=>b.tp?tpBeds(b):bwSum(b,s=>bwBeds(s.b),no),bwCap=(b,no)=>b.tp?tpCap(b):PX.base.pile+bwSum(b,s=>s.b==='s_store'?s.l*s.w*PX.base.store:0,no);
 const bwPlot=b=>bwSum(b,s=>s.b.startsWith('w_farm')?s.l*s.w:0),bwFur=b=>bwSum(b,s=>s.b==='w_fur'?1:0);
 // 1つ分の重さ(t)：食べ物は1食0.6kg、飲み水は1L1kg
-const bwWt=k=>k==='drink'||k==='shio'?.001:RES[k]&&RES[k].food?.0006:1;
+const bwWt=k=>k==='reac'?ENGINES.reactor.wt:k==='drink'||k==='shio'?.001:RES[k]&&RES[k].food?.0006:1;
 const bwUse=b=>Object.keys(b.S||{}).reduce((a,k)=>a+b.S[k]*bwWt(k),0),bwRoom=b=>Math.max(0,bwCap(b)-bwUse(b));
 // 置けない物：すぐ傷む肉と合わせ料理、遮蔽の要る放射性物質
 const bwCan=k=>!!RES[k]&&!['meat','dish','rad'].includes(k);
@@ -25,7 +25,7 @@ const bwHas=(b,k)=>k==='mat'?b.st||0:b.S&&b.S[k]||0;
 const bwAdd=(b,k,n)=>{if(k==='mat'){b.st=Math.max(0,(b.st||0)+n);return;}b.S=b.S||{};b.S[k]=(b.S[k]||0)+n;if(b.S[k]<1e-6)delete b.S[k];};
 /* ---- 積み下ろし ---- */
 // n＞0 は車両から倉庫へ、n＜0 は倉庫から車両へ。動かした量を返す
-function bwMove(b,k,n){if(!bwCan(k))return 0;const up=n<0;let a=up?Math.min(-n,bwHas(b,k),Math.max(0,capLeft(k))):Math.min(n,INV[k]||0,k==='mat'?1e9:bwRoom(b)/bwWt(k));if(!(a>1e-9))return 0;if(up)a=-a;
+function bwMove(b,k,n){if(!bwCan(k))return 0;const up=n<0;let a=up?Math.min(-n,bwHas(b,k),Math.max(0,capLeft(k))):Math.min(n,INV[k]||0,k==='mat'?1e9:bwRoom(b)/bwWt(k));if(k==='reac')a=Math.floor(a+1e-6);if(!(a>1e-9))return 0;if(up)a=-a;
   const S0=JSON.stringify(b.S||{}),st=b.st||0,I0=INV;const go=()=>{INV=Object.assign({},I0);INV[k]=(INV[k]||0)-a;if(INV[k]<1e-6){if(['food','drink','water','fuel'].includes(k))INV[k]=0;else delete INV[k];}bwAdd(b,k,a);const i=JSON.stringify(INV),j=baJson();localStorage.setItem('crawlerInv',i);localStorage.setItem('crawlerBase',j);go.want={crawlerInv:i,crawlerBase:j};};
   if(!pvCommit(go,()=>{INV=I0;b.S=JSON.parse(S0);b.st=st;}))return 0;return a;}
 /* ---- 人を残す・乗せる ---- */

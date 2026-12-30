@@ -7,10 +7,10 @@
    急いで触る画面なので、飾らず、形と長さで分かる作り（感覚重視） */
 const LTW={el:null,O:null,s:null,T:{},X:{},sig:'',drag:null,tm:0};
 /* ---- 数と入れ物 ---- */
-const ltMin=k=>RES[k].unit==='食'?.5:RES[k].unit==='L'?.05:.0005;
-const ltQ=(k,v)=>{const u=RES[k].unit;return u==='食'?Math.round(v)+'食':u==='t'?v<.9995?Math.round(v*1000)+'kg':(v<9.95?Math.round(v*100)/100:Math.round(v*10)/10)+'t':qtyS(k,v);};
+const ltMin=k=>RES[k].unit==='食'||RES[k].unit==='基'?.5:RES[k].unit==='L'?.05:.0005;
+const ltQ=(k,v)=>{const u=RES[k].unit;return u==='食'||u==='基'?Math.round(v)+u:u==='t'?v<.9995?Math.round(v*1000)+'kg':(v<9.95?Math.round(v*100)/100:Math.round(v*10)/10)+'t':qtyS(k,v);};
 // 1回押したときに動く量：全体の約10分の1を、切りのよい数にする
-const ltStep=(k,a)=>{if(RES[k].unit==='食')return Math.max(1,Math.round(a/10));const e=Math.pow(10,Math.floor(Math.log10(Math.max(1e-4,a/10)))),m=a/10/e;return e*(m<1.5?1:m<3.5?2:m<7.5?5:10);};
+const ltStep=(k,a)=>{if(RES[k].unit==='食'||RES[k].unit==='基')return Math.max(1,Math.round(a/10));const e=Math.pow(10,Math.floor(Math.log10(Math.max(1e-4,a/10)))),m=a/10/e;return e*(m<1.5?1:m<3.5?2:m<7.5?5:10);};
 const LTG={ore:'鉱石箱',parts:'小口の荷台',liquid:'液体タンク',rad:'遮蔽コンテナ',food:'食べ物',drink:'飲み水',fuel:'燃料',shio:'塩'};
 const ltG=k=>{const r=RES[k];return k==='drink'||k==='shio'?k:r.food?'food':r.fuelres?'fuel':r.liquid?'liquid':r.parts?'parts':r.rad?'rad':'ore';};
 const ltCap=g=>{const S=STATS.cargo;return g==='ore'?oreCap():g==='parts'?S.small*CAPX.small:g==='liquid'?S.liquid+waterExtra():g==='rad'?S.radCap||0:g==='food'?foodCap():g==='drink'?drinkCap():g==='fuel'?fuelCap():50;};
@@ -28,7 +28,7 @@ function ltSet(k,v){const a=(ltSrc().find(q=>q[0]===k)||[0,0])[1],o=LTW.T[k]||0;
 const ltNeed=k=>JOBST.active.reduce((a,j)=>a+(j.type==='supply'&&j.res===k?j.amt:0),0);
 const LTO=['ore','parts','rad','liquid','food','drink','fuel','shio'];
 const ltBag=()=>Object.entries(INV).filter(([k,v])=>RES[k]&&v>=ltMin(k)).sort((a,b)=>LTO.indexOf(ltG(a[0]))-LTO.indexOf(ltG(b[0]))||b[1]-a[1]);
-const ltMark=(k,v)=>{v=clamp(v,0,INV[k]||0);if(RES[k].unit==='食'&&v<(INV[k]||0)-1)v=Math.round(v);if(v<ltMin(k))delete LTW.X[k];else LTW.X[k]=v;};
+const ltMark=(k,v)=>{v=clamp(v,0,INV[k]||0);if(RES[k].unit==='基')v=Math.round(v);else if(RES[k].unit==='食'&&v<(INV[k]||0)-1)v=Math.round(v);if(v<ltMin(k))delete LTW.X[k];else LTW.X[k]=v;};
 function ltDump(){const G=[];for(const k in LTW.X){const a=Math.min(LTW.X[k],INV[k]||0);if(a<=0)continue;INV[k]-=a;if(INV[k]<ltMin(k)){delete INV[k];if(typeof wEco==='function'&&wEco().k===k)wEco().k='';}G.push(`${RES[k].name} ${ltQ(k,a)}`);}LTW.X={};foMix(foSt());saveInv();ecSave();if(G.length)toast(`捨てました：${G.join('・')}`);}
 /* ---- 絵 ---- その物の形と色 */
 const LTI={ore:'M5 33L13 15L26 7L42 17L45 32L33 43L14 42ZM13 15L22 24L33 43M22 24L42 17',ing:'M4 38L10 20H38L46 38ZM10 20L15 13H33L38 20M10 20H38',liquid:'M25 4L38 25Q42 45 25 45Q8 45 12 25ZM18 30Q18 38 25 39',parts:'M8 8H42V42H8ZM16 16H34V34H16ZM2 15H8M2 25H8M2 35H8M42 15H48M42 25H48M42 35H48',rad:'M13 10H37V44H13ZM10 6H40V12H10ZM25 20L33 35H17Z',food:'M12 9H38V43H12ZM12 9Q25 3 38 9Q25 15 12 9M12 19H38M12 34H38',meat:'M8 32Q3 14 20 8Q40 3 44 18Q45 34 27 40Q13 44 8 32ZM18 20A5 5 0 1 0 28 20A5 5 0 1 0 18 20',jerky:'M8 10L20 6L22 38L12 44ZM28 8L40 10L42 40L31 43ZM13 16L18 15M33 18L37 19',veg:'M25 46Q8 38 14 22Q25 14 36 22Q42 38 25 46ZM25 18Q20 6 10 5Q12 16 25 18Q38 16 40 5Q29 6 25 18',dish:'M4 22H46Q44 42 32 44H18Q6 42 4 22ZM15 15Q12 11 16 6M25 15Q22 11 26 6M35 15Q32 11 36 6',drink:'M19 4H31V11Q38 16 38 23V46H12V23Q12 16 19 11ZM12 28H38',fuel:'M9 12H30L41 20V45H9ZM16 5H28V12H16ZM16 21L33 39M33 21L16 39',shio:'M14 14Q25 8 36 14L42 44H8ZM16 6H34L36 14H14Z',slough:'M4 34Q6 14 20 10L23 18L26 9Q42 12 46 34L39 40L35 32L29 41L24 33L18 41L13 32L9 40ZM16 18L14 30M33 17L36 29',kara:'M4 36Q6 8 25 6Q44 8 46 36L38 30L32 39L25 31L18 39L12 30ZM25 6V31M14 12L18 34M36 12L32 34',big:'M4 12H46V40H4ZM11 12V40M18 12V40M25 12V40M32 12V40M39 12V40',job:'M10 4H40V46H10ZM16 14H34M16 23H34M16 32H27'};
