@@ -2425,7 +2425,11 @@ function patGen(sk,alongX,nx,nz,u0,u1,ya,yb,emit){let pat=PAT_ALIAS[sk.pat]||sk.
 // 模様の色を、点ごとに調べる関数を作る（装甲などの立体に塗るため）
 function makeSampler(sk,alongX,nx,nz,u0,u1,ya,yb){const cols=skinCols(sk);const polys=[];patGen(sk,alongX,nx,nz,u0,u1,ya,yb,(pts,col)=>polys.push({pts,col}));
   const inside=(pts,u,y)=>{let c=false;for(let i=0,j=pts.length-1;i<pts.length;j=i++){const a=pts[i],b=pts[j];if((a[1]>y)!==(b[1]>y)&&u<(b[0]-a[0])*(y-a[1])/(b[1]-a[1]+1e-12)+a[0])c=!c;}return c;};
-  return(u,y)=>{for(let q=polys.length-1;q>=0;q--)if(inside(polys[q].pts,u,y))return polys[q].col;return cols[0];};}
+  if(polys.length<9)return(u,y)=>{for(let q=polys.length-1;q>=0;q--)if(inside(polys[q].pts,u,y))return polys[q].col;return cols[0];};
+  // 多角形が多いとき：0.5mのますごとに、かかる多角形だけを調べる（答えは同じ。迷彩を塗った武装の多い車両で、1か所置くたびに2秒以上止まっていた。2026-12-30）
+  const S=.5,X=Math.max(1,Math.ceil((u1-u0)/S)),Y=Math.max(1,Math.ceil((yb-ya)/S));if(!(X*Y<4e5))return(u,y)=>{for(let q=polys.length-1;q>=0;q--)if(inside(polys[q].pts,u,y))return polys[q].col;return cols[0];};const G=new Array(X*Y),e=1e-6;
+  for(let q=polys.length-1;q>=0;q--){let a=1e9,b=-1e9,c=1e9,d=-1e9;for(const [u,y] of polys[q].pts){if(u<a)a=u;if(u>b)b=u;if(y<c)c=y;if(y>d)d=y;}const x0=Math.max(0,Math.floor((a-e-u0)/S)),x1=Math.min(X-1,Math.floor((b+e-u0)/S)),y0=Math.max(0,Math.floor((c-e-ya)/S)),y1=Math.min(Y-1,Math.floor((d+e-ya)/S));for(let j=y0;j<=y1;j++)for(let i=x0;i<=x1;i++)(G[j*X+i]||(G[j*X+i]=[])).push(polys[q]);}
+  return(u,y)=>{const i=Math.floor((u-u0)/S),j=Math.floor((y-ya)/S);if(i<0||j<0||i>=X||j>=Y){for(let q=polys.length-1;q>=0;q--)if(inside(polys[q].pts,u,y))return polys[q].col;return cols[0];}const g=G[j*X+i];if(g)for(const p of g)if(inside(p.pts,u,y))return p.col;return cols[0];};}
 // 模様を塗る面を、色が変わる所だけ細かく分ける。分けた先が全部同じ色なら、分ける前の1枚に戻す（前は同じ色でも分けたままで、迷彩の車両の面の数が何倍にもなっていた。見た目は変わらない。2026-12-27）
 // at(点,向き)＝その場所の色、k＝明るさの比、fine＝角を丸めた細長い面（長い辺だけを半分にして、模様のふちがとげとげしないようにする）
 function patSplit(f,nf,k,at,fine){const L2=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]),m=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2],mid=t=>[(t[0][0]+t[1][0]+t[2][0])/3,(t[0][1]+t[1][1]+t[2][1])/3,(t[0][2]+t[1][2]+t[2][2])/3];

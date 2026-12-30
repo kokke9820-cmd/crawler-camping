@@ -1614,7 +1614,7 @@ function drawVehBody(sky,t,main){
     const vl=vehLight();
     for(let k=0;k<NLV;k++){if(k>curLv)break;useMain(k===curLv?vl:sky.light,false);drawMesh(GM.lv[k].nw,VM);if(k<curLv){drawMesh(GM.lv[k].wf,VM);drawMesh(GM.lv[k].pf,VM);}}
     useMain(vl,false);
-    const ck=cutKeyNow();if(VS.cutKey!==ck)buildCutWalls(ck);if(GLwallKey!==VS.cutKey){GM.cut=fillMesh(GM.cut||mkMesh(),VS.cut,{});freePanels(GM.cutPan);panelMeshes(VS.cutPan);GM.cutPan=VS.cutPan;GLwallKey=VS.cutKey;}
+    const ck=cutKeyNow();if(VS.cutKey!==ck)buildCutWalls(ck);if(GLwallKey!==VS.cutKey){GM.cut=fillMesh(GM.cut||mkMesh(),VS.cut,{inc:1});freePanels(GM.cutPan);panelMeshes(VS.cutPan);GM.cutPan=VS.cutPan;GLwallKey=VS.cutKey;}
     drawMesh(GM.cut,VM);
     PERF.cat='設置物・扉・窓';{const gls=[];useMain(sky.light,false);inCut(VM,1,()=>drawRot(VM,e=>e.lv<=curLv));drawPanels(VS.dpan,VM,P=>lvOfKey(P.key)<curLv,gls);useMain(vl,false);drawPanels(VS.cutPan,VM,null,gls);drawGlass(gls);}
     PERF.cat='乗組員・動く物';if(main)drawGrid(VM);
@@ -1651,7 +1651,9 @@ function bkSplit(P){const C=[],F=[],G=[],eq=(a,b)=>Math.abs(a[0]-b[0])+Math.abs(
     const c=[],d=[],g=[];for(const f of p.faces){if(f.lv){d.push(f);/* 形を動かしたあとに、代わりの面だけ古い場所に残っていないか */const ok=f.lv.length===f.v.length&&f.v.every((v,i)=>eq(v,f.lv[i]));g.push(ok?Object.assign({},f,{v:f.lv},f.lf&&{n:f.lf.n,s:f.lf.s},f.lc&&{c:f.lc}):f);}else(f.fi?d:c).push(f);}
     C.push(Object.assign({},p,{faces:c}));F.push(Object.assign({},p,{faces:d,lines:null}));if(g.length)G.push(Object.assign({},p,{faces:g,lines:null}));BKFAR.box.push([...a,...b]);}
   return[C,F,G];}
-function bkFill(m,P,opt){if(m===GM.bk[0])BKFAR.box=[];const [C,F,G]=bkSplit(P);fillMesh(m,C,opt);m.src=F.length?F:null;m.fok=false;if(BKFAR.on&&m.fine){freeMesh(m.fine);m.fine=null;}
+// 前と同じ部品（同じ物・同じ面の並び）なら、調べ直さず前の形のまま（2026-12-30）
+function bkFill(m,P,opt){if(m===GM.bk[0])BKFAR.box=[];if(opt.inc&&m.bp&&m.sg!=null&&m.bp.length===P.length&&P.every((p,i)=>p===m.bp[i]&&p.faces===m.bf[i])){for(const b of m.bx)BKFAR.box.push(b);return m;}
+  const n0=BKFAR.box.length,[C,F,G]=bkSplit(P);m.bp=P;m.bf=P.map(p=>p.faces);m.bx=BKFAR.box.slice(n0);fillMesh(m,C,opt);m.src=F.length?F:null;m.fok=false;if(BKFAR.on&&m.fine){freeMesh(m.fine);m.fine=null;}
   if(G.length)m.far=fillMesh(m.far||mkMesh(),G,opt);else if(m.far){freeMesh(m.far);m.far=null;}return m;}
 function bkNear(){let m=1e9;for(const b of BKFAR.box){let s=0;for(let q=0;q<3;q++){const d=Math.max(b[q]-eye[q],0,eye[q]-b[q+3]);s+=d*d;}if(s<m)m=s;}const r=BKFAR.D*(BKFAR.on?.96:1.04);BKFAR.on=m>r*r;}
 function bkDraw(m,VM,o){drawMesh(m,VM,o);if(!m.src)return;if(BKFAR.on){if(m.far)drawMesh(m.far,VM,o);return;}if(!m.fok){m.fine=fillMesh(m.fine||mkMesh(),m.src,{});m.fok=true;}drawMesh(m.fine,VM,o);}

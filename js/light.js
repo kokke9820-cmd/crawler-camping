@@ -76,13 +76,15 @@
    前は、部品を1歩動かすたびに車両を全部組み直し、全部の形を送り直していた。
    大型ブロック（CFG.bk）と面の部品（CFG.bs）だけが変わったときは、前に組んだ車体・部屋・家具をそのまま使い、ブロックと面の部品だけを作り直す（VS.root＝使い回す元の組み立て）。
    ほかの物が1つでも変わったとき、何も変わっていないのに組み直しを頼まれたとき（端末の設定が変わったときなど）は、今までどおり全部組む */
+// 部屋どうしの間（壁・扉・窓を置いても、外の部品に関係しない所）か
+const edgeIn=(k,q)=>{const a=q.split(','),x=+a[0],y=+a[1];return isRoom(k,x,y)&&isRoom(k,x+(a[2]==='0'?1:0),y+(a[2]==='1'?1:0));};
 afterLoad(()=>{let K='',KB='',W0=null,END=0;
   const js=v=>JSON.stringify(v||0),key=()=>{const bt=bmTip()/* ブロックに合わせてバンパーの付け根が動いたら、車体から組み直す */,h=['bs','bk','nbt'].map(k=>[k,k in CFG,CFG[k]]);CFG.bs=CFG.bk=CFG.nbt=0;try{return snapshot()+[FRONT,curLv,mode,editMode,planView,FY,bt];}finally{for(const [k,q,v] of h)if(q)CFG[k]=v;else delete CFG[k];}},keyB=()=>js(CFG.bs)+js(CFG.bk);
   /* 変わっていないブロック・面の部品は、前に作った形をそのまま使う（車体が同じ間だけ。IN＝部分だけの組み直しの最中） */
   let IN=0,MS=new WeakMap(),MB=new WeakMap(),EP='';
   /* 「戻す」「やり直す」では中身が同じでも別の物になり、全部作り直していた（2026-12-30）。中身の文字（k）でも引けるように覚え、前の持ち主がもう車両にないときだけ、その形をゆずる */
   const KS=new Map(),KB2=new Map(),heir=(T,k,L,M,s)=>{const o=T.get(k);if(!o||o===s||L.includes(o))return null;const h=M.get(o);if(!h||h.k!==k)return null;M.delete(o);T.set(k,s);M.set(s,h);return h;},keep=(T,k,s)=>{if(T.size>3000)T.clear();T.set(k,s);};
-  const epoch=()=>{const i0=items,h=['bs','bk','nbt'].map(k=>[k,k in CFG,CFG[k]]);items=[];CFG.bs=CFG.bk=CFG.nbt=0;try{return snapshot()+FRONT;}finally{items=i0;for(const [k,q,v] of h)if(q)CFG[k]=v;else delete CFG[k];}};// 家具だけが変わったときは、ブロックの形も使い回せる
+  const epoch=()=>{const f0=FM,e0=EDG,i0=items,h=['bs','bk','nbt'].map(k=>[k,k in CFG,CFG[k]]);items=[];FM=[];EDG=e0.map((M,k)=>new Map([...M].filter(([q])=>!edgeIn(k,q))));CFG.bs=CFG.bk=CFG.nbt=0;try{return snapshot()+FRONT;}finally{items=i0;FM=f0;EDG=e0;for(const [k,q,v] of h)if(q)CFG[k]=v;else delete CFG[k];}};// 家具・床・部屋どうしの間の壁だけが変わったときは、ブロックの形も使い回せる
   let RB=null,RK='';const rk=()=>{if(RB!==ROOMBOX){RB=ROOMBOX;RK=js(RB);}return RK+(typeof bgLK==='function'?bgLK():'');};// 部屋の形が変わったら、ブロックの切り抜きもやり直す
   {const _s=bsBuild,_k=bkPart,_c=bkClipPart;
     bsBuild=function(s,P,N,B){if(!IN||!s||typeof s!=='object')return _s.apply(this,arguments);const w=isWpnS(s),k=()=>js(s)+js([P,N,B,w?CFG.bs.indexOf(s):0]),k1=k();let h=MS.get(s);if(!h||h.k!==k1)h=heir(KS,k1,CFG.bs,MS,s);if(h){WPNROT.push(...h.R);WPNINFO.push(...h.I);return h.o;}
@@ -139,6 +141,39 @@ afterLoad(()=>{let K='',KB='',W0=null,END=0;
   sgrabMove=function(x,y){if(LITEH.part===0||RAYX)return _m.apply(this,arguments);P={g:sgrab,x,y};if(sgrab&&sgrab.kind==='end'&&!sgrab.lt){sgrab.lt={};for(const k of[sgrab.K,sgrab.m,...(sgrab.S||[]).map(q=>q[0])])if(k)sgrab.lt[k]=((fpT(k)||{}).o||[0,0,0]).slice();}if(!rq)rq=requestAnimationFrame(run);};
   sgrabEnd=function(){if(rq)cancelAnimationFrame(rq);run();END++;try{return _e.apply(this,arguments);}finally{END--;}};
   save=function(){if(sgrab&&sgrab.moved&&LITEH.part!==0)return;return _s.apply(this,arguments);};
+});
+
+/* ---- 作った形を覚えておく（作者の指示 2026-12-30「壁や床など設置後に長時間止まるものを修正」） ----
+   前は、壁を1枚置くだけで、外壁の飾り・装甲・コンテナなど時間のかかる部品も全部作り直していた（移動要塞で約0.4秒、コンテナの多い車両では約0.9秒）。
+   全体の設定と、その部品のまわり4マスが同じ間は、前に作った部品をそのまま使う。組み立ての途中で形を書き換えられる部品（動かした物・縮めた物など）は使い回さない：
+   作った直後の印と、組み立てが終わって送るときの印（js/game.js の partSig）が同じだった物だけを使う。確かめる前にもう一度組むときも、作り直す */
+LITEH.memo=1;
+afterLoad(()=>{const R=new Map();let EP='',G=0,on=0,C1=null,C2=null,ALL='',IL=null,PC='';
+  // 全体の設定（変わったら全部忘れる）。床・壁・窓・装甲・塗装・家具は、その部品のまわり4マスの分だけを見る（loc）
+  // 画面の見せ方（外・中・真上・階）では形が変わらないことを、15台で確かめた（2026-12-30）
+  const epoch=()=>{const h=[items,EDG,FM,LV,ARM,RAIL,SKIN,ATT,AFD,AFT,AFS,AFR,AFG,HMASK],mf=maskFull();AFD=[];AFT=[];AFS=[];AFR=[];AFG=[];HMASK=[];items=[];EDG=[];FM=[];LV=[];ARM=[];RAIL=[];SKIN=[];ATT=[];try{return snapshot()+[mf,FRONT,FY,LATEIT.length,typeof TESTMODE==='undefined'?0:TESTMODE,JSON.stringify(PAL)];}finally{[items,EDG,FM,LV,ARM,RAIL,SKIN,ATT,AFD,AFT,AFS,AFR,AFG,HMASK]=h;}};
+  const hs=(s,q)=>{let a=C1[q]|0,b=C2[q]|0;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a^c,0x9E3779B1);a^=a>>>15;b=Math.imul(b^c,0x85EBCA6B)+0x3C6EF372|0;b^=b>>>13;}C1[q]=a;C2[q]=b;};
+  // 1マスずつの印を作る
+  const cells=()=>{const X=L+2;C1=new Int32Array(X*(W+2));C2=new Int32Array(X*(W+2));for(let j=0;j<W;j++)for(let i=0;i<L;i++){const o=j*L+i;let s=HMASK[o]+':';for(let k=0;k<NLV;k++)s+=LV[k][o]+','+(AFD[k][o]?[AFD[k][o],AFT[k][o],AFS[k][o],AFR[k][o],AFG[k][o]]:'')+';';hs(s,(j+1)*X+i+1);}
+    [EDG,ARM,RAIL,SKIN,ATT].forEach((A,n)=>A.forEach((M,k)=>M.forEach((v,q)=>{const a=q.split(','),x=+a[0],y=+a[1];if(!n&&edgeIn(k,q))return;const i=clamp(x+1,0,L+1),j=clamp(y+1,0,W+1);hs(n+':'+k+':'+q+JSON.stringify(v),j*X+i);})));
+    let a=7,b=9;for(let q=0;q<C1.length;q++){a=Math.imul(a^C1[q],0x9E3779B1)+b|0;b=Math.imul(b^C2[q],0x85EBCA6B)^(a>>>13);}ALL='|'+a+','+b;};
+  const loc=(i0,j0,w,d)=>{let a=7,b=9;const X=L+2,x0=Math.max(0,i0-3),x1=Math.min(L+1,i0+(w||1)+4),y0=Math.max(0,j0-3),y1=Math.min(W+1,j0+(d||1)+4);for(let j=y0;j<=y1;j++)for(let i=x0;i<=x1;i++){const q=j*X+i;a=Math.imul(a^C1[q],0x9E3779B1)+b|0;b=Math.imul(b^C2[q],0x85EBCA6B)^(a>>>13);}return'|'+a+','+b;};
+  const near=it=>{let s='';for(const o of IL)if(o[0]!==it&&(Math.abs(o[1]-it.i)<7&&Math.abs(o[2]-it.j)<7||o[0].id===it.on||o[0].on===it.id))s+=o[3];return s;};
+  function use(key,L,run,bad){key+=PC||(PC='|'+JSON.stringify(PAINTCTX)+[CEN.win,CAB,HULL]);let e=R.get(key);if(e&&e.ok){e.g=G;for(let q=0;q<L.length;q++)for(const p of e.P[q])L[q].push(p);LITEH.nm=(LITEH.nm||0)+1;return;}
+    if(e&&!e.bad&&e.g!==G&&e.m!==PSGM)e.bad=1;if(e&&e.bad){e.g=G;e.P=null;return run();}
+    const n=L.map(l=>l.length),r=run();e={g:G,m:PSGM,n:0,ok:0,bad:bad&&bad()?1:0,P:null};R.set(key,e);if(e.bad)return r;e.P=L.map((l,q)=>l.slice(n[q]));for(const P of e.P)for(const p of P){if(p._e||p._o===p){e.bad=1;continue;}sgKeep(p);p._e=e;e.n++;}if(!e.n&&!e.bad)e.ok=1;return r;}
+  {const _b=buildVehicle0;buildVehicle0=function(){if(CB.building||DRIVE.on||LITEH.part===0||!LITEH.memo)return _b.apply(this,arguments);
+    const k=epoch();if(k!==EP){if(LITEH.dbg)LITEH.dbg(EP,k);EP=k;R.clear();}G++;PC='';cells();IL=items.map(o=>[o,o.i,o.j,JSON.stringify(o)]);
+    on=1;try{const r=_b.apply(this,arguments);if(VS)VS.memoG=G;return r;}finally{on=0;for(const [q,e] of R)if(e.g<G-(q[0]==='c'?1:0))R.delete(q);}};}
+  // 手前を切り取った壁（室内の編集）の、奥の壁の装甲。組んだあとの次のコマで作るので、1回前の物まで残す
+  {const _c=buildCutWalls;buildCutWalls=function(){if(on||!C1||CB.building||DRIVE.on||LITEH.part===0||!LITEH.memo||!VS||VS.memoG!==G)return _c.apply(this,arguments);on=2;try{return _c.apply(this,arguments);}finally{on=0;}};}
+  {const _w=wallShapeAt;wallShapeAt=function(out,k,i,j,dx,dz,g,sk){if(!on||!sk||!(sk.ws||sk.wa))return _w.apply(this,arguments);return use('w'+[k,i,j,dx,dz]+loc(i,j),[out],()=>_w.apply(this,arguments));};}
+  {const _a=armorAt;armorAt=function(k,key,v,wf,nw,base,cut){if(!on||cut)return _a.apply(this,arguments);const a=key.split(',');return use((on>1?'c':'a')+k+':'+key+loc(+a[0],+a[1]),[wf,nw,base],()=>_a.apply(this,arguments));};}
+  {const _h=horoParts;horoParts=function(k,out){if(!on||carryList().length)return _h.apply(this,arguments);return use('h'+k+ALL,[out],()=>_h.apply(this,arguments));};}
+  {const _t=attachAll;attachAll=function(lv,base){if(!on)return _t.apply(this,arguments);return use('t'+ALL,[base,...lv.flatMap(l=>[l.nw,l.wf,l.pf])],()=>_t.apply(this,arguments));};}
+  {const _i=buildItemParts;buildItemParts=function(it,out){const d=ITEMS[it.t];if(!on||!d||!(d.tab==='積荷'||d.ride||d.cockpit))return _i.apply(this,arguments);const r=ROTSINK?ROTSINK.length:0,c=CRANES.length;
+    return use('i'+JSON.stringify(it)+'|'+near(it)+loc(it.i,it.j,...fp(it)),[out],()=>_i.apply(this,arguments),()=>(ROTSINK?ROTSINK.length:0)!==r||CRANES.length!==c);};}
+  LITEH.memoN=()=>{let ok=0,bad=0;for(const e of R.values())e.ok?ok++:e.bad?bad++:0;return[R.size,ok,bad];};
 });
 
 /* ---- 運転中に何が重いか調べる（「📊 重さを測る」のボタン） ----

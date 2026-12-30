@@ -1031,9 +1031,30 @@ const INCN=16384;
 function incUp(v,D,full){const n=D.length,U=new Uint32Array(D.buffer,D.byteOffset,n),H=[];for(let i=0;i<n;i+=INCN){let h=n<i+INCN?n-i:7;const e=Math.min(n,i+INCN);for(let j=i;j<e;j++)h=Math.imul(h^U[j],0x9E3779B1)^(h>>>15);H.push(h);}
   const O=v.hh;v.hh=H;if(full||!O||n>v.cap||n<v.cap*.5){v.cap=Math.ceil(n*1.15);gl.bufferData(gl.ARRAY_BUFFER,v.cap*4,gl.DYNAMIC_DRAW);if(n)gl.bufferSubData(gl.ARRAY_BUFFER,0,D);return;}
   for(let k=0;k<H.length;k++){if(H[k]===O[k])continue;let e=k+1;while(e<H.length&&H[e]!==O[e])e++;gl.bufferSubData(gl.ARRAY_BUFFER,k*INCN*4,D.subarray(k*INCN,Math.min(n,e*INCN)));k=e;}}
+// 部品の並びの印（中身が同じなら同じ数になる）。geomFromParts が見る物を全部読む。形を作る計算の約5分の1の時間で済むので、変わっていない束は作り直さない（1か所置くたびに全部の形を作り直し、移動要塞で0.6秒止まっていた。2026-12-30）
+// 注意：geomFromParts が見る値を増やしたら、ここにも足す
+let PSGA=0,PSGB=0;// 2つの数を交互にかき混ぜる。長さは1/65536m（0.015mm）より細かい違いを見ない
+function sgN(x){const u=x*65536|0;PSGA=Math.imul(PSGA^u,0x9E3779B1)+PSGB|0;PSGB=Math.imul(PSGB^(PSGA>>>13),0x85EBCA6B)+(x|0)|0;}
+function sgAny(x){if(typeof x==='number')sgN(x);else if(x==null||x===false)sgN(-7.125);else if(x===true)sgN(1);else if(typeof x==='string'){sgN(x.length+.375);for(let i=0;i<x.length;i++)sgN(x.charCodeAt(i));}else if(x.length!=null){sgN(x.length+.625);for(let i=0;i<x.length;i++)sgAny(x[i]);}else sgAny(JSON.stringify(x));}
+// 使い回す部品（js/light.js の「作った形を覚えておく」）：p._o＝自分・p._f＝面の並び・p._pa/_pb＝作った直後の印。組み立てのあとも同じと確かめた物（p._e が空）は、読み直さずに印だけを使う
+let PSGM=0;// 形を送り直した回数
+function sgKeep(p){sgPart([p]);p._pa=PSGA;p._pb=PSGB;p._f=p.faces;p._o=p;}
+function partSig(parts){let A=0x1234567,B=0x7654321,s=0;const mix=(a,b)=>{A=Math.imul(A^a,0x9E3779B1);A^=A>>>15;B=Math.imul(B^b,0x85EBCA6B)+0x3C6EF372|0;B^=B>>>13;};
+  for(let i=0;i<parts.length;i++){const p=parts[i];if(p._o!==p||p._f!==p.faces&&!p._e)continue;if(i>s){sgPart(parts,s,i);mix(PSGA,PSGB);}s=i+1;const e=p._e;
+    if(e){p._e=null;sgPart(parts,i,i+1);if(PSGA===p._pa&&PSGB===p._pb){p._f=p.faces;if(!--e.n&&!e.bad)e.ok=1;}else{e.bad=1;p._o=null;}mix(PSGA,PSGB);}else mix(p._pa,p._pb);}
+  if(parts.length>s){sgPart(parts,s,parts.length);mix(PSGA,PSGB);}return A+'_'+B+'_'+parts.length;}
+function sgPart(parts,i0,i1){let a=0x1234567,b=0x7654321;if(i1==null){i0=0;i1=parts.length;}const any=x=>{PSGA=a;PSGB=b;sgAny(x);a=PSGA;b=PSGB;};
+  for(let i=i0;i<i1;i++){const p=parts[i],fs=p.faces;a=Math.imul(a^fs.length,0x9E3779B1)+b|0;b=Math.imul(b^(p.em?1:0)^(p.sun?2:0)^(p.win?4:0)^(p.glass?8:0)^(p.sm?16:0)^(p.gl?32:0)^(p.wl?64:0)^(p.lines?128:0)^(p.wrapX!=null?256:0),0x85EBCA6B)^(a>>>13);if(p.wrapX!=null)any(p.wrapX);if(p.dirt)any(p.dirt);if(p.lines)for(const g of p.lines){any(g.col);any(g.segs);}
+    for(let q=0;q<fs.length;q++){const f=fs[q];if(f.rv){any(f.rv);continue;}const v=f.v,c=f.c,n=f.n,L=v.length;a=Math.imul(a^(c[0]*65536|0),0x9E3779B1)+b|0;b=Math.imul(b^(c[1]*65536|0),0x85EBCA6B)^(a>>>13);a=Math.imul(a^(c[2]*65536|0)^(L<<26)^(f.hd?5:0)^(f.noInk?9:0),0x9E3779B1)+b|0;b=Math.imul(b^(n[0]*1048576|0),0x85EBCA6B)^(a>>>13);a=Math.imul(a^(n[1]*1048576|0),0x9E3779B1)+b|0;b=Math.imul(b^(n[2]*1048576|0),0x85EBCA6B)^(a>>>13);
+      for(let k=0;k<L;k++){const w=v[k];a=Math.imul(a^(w[0]*65536|0),0x9E3779B1)+b|0;b=Math.imul(b^(w[1]*65536|0),0x85EBCA6B)^(a>>>13);a=Math.imul(a^(w[2]*65536|0),0x9E3779B1)+b|0;}
+      const x=(f.dt!=null?1:0)+(f.ek?2:0)+(f.wk?4:0)+(f.gd?8:0)+(f.dc?16:0)+(f.mt?32:0)+(f.nq?64:0)+(f.nw?128:0)+(f.pm?256:0)+(f.pc?512:0)+(f.ot?1024:0)+(f.vn?2048:0);if(x){any(x);if(x&255){any(f.dt);any(f.ek);any(f.wk);any(f.gd);any(f.dc);any(f.mt);any(f.nq);any(f.nw);}if(x>255){any(f.pm);any(f.pc);any(f.pn);any(f.pu);any(f.ot);any(f.vn);any(f.od);}}}}
+  PSGA=a;PSGB=b;}
+// 前に作った形のうち、中身が同じ物は使い回す（回る物・動く扉）。L＝[持ち主,形の名前,部品] の並び。old＝前の形
+function meshPool(old){const M=new Map();for(const m of old)if(m){if(m.sg==null)freeMesh(m);else{const a=M.get(m.sg);if(a)a.push(m);else M.set(m.sg,[m]);}}
+  return{get(P){const k=partSig(P),a=M.get(k);if(a&&a.length)return a.pop();const m=fillMesh(mkMesh(),P,{});m.sg=k;return m;},end(){for(const a of M.values())for(const m of a)freeMesh(m);}};}
 function fillMesh(m,parts,opt){if(!opt||!opt.ink&&!opt.dyn&&!opt.srt&&!opt.rg)opt=Object.assign({hid:1},opt);
-  if(opt&&opt.inc){const g=geomFromParts(parts,opt),F=m.pr!==undefined;m.pr=undefined;m.gs=g.gs;gl.bindBuffer(gl.ARRAY_BUFFER,m.tri.buf);incUp(m.tri,g.T,F);m.tri.count=g.T.length/STRIDE;m.rg=null;gl.bindBuffer(gl.ARRAY_BUFFER,m.lin.buf);incUp(m.lin,g.Lv,F);m.lin.count=g.Lv.length/7;return m;}
-  const g=geomFromParts(parts,opt);if(opt&&opt.srt&&g.T.length>STRIDE*300000){g.T=meshSort(g.T);opt.rg=1;}m.pr=undefined;m.gs=g.gs; // 塗るときの明るさの基準（js/paint-cat.js の ptGpu が、初めて塗るときに測る）
+  if(opt&&opt.inc){const k=partSig(parts);if(m.sg===k)return m;const g=geomFromParts(parts,opt),F=m.pr!==undefined;m.sg=k;m.pr=undefined;m.gs=g.gs;gl.bindBuffer(gl.ARRAY_BUFFER,m.tri.buf);incUp(m.tri,g.T,F);m.tri.count=g.T.length/STRIDE;m.rg=null;gl.bindBuffer(gl.ARRAY_BUFFER,m.lin.buf);incUp(m.lin,g.Lv,F);m.lin.count=g.Lv.length/7;return m;}
+  m.sg=null;const g=geomFromParts(parts,opt);if(opt&&opt.srt&&g.T.length>STRIDE*300000){g.T=meshSort(g.T);opt.rg=1;}m.pr=undefined;m.gs=g.gs; // 塗るときの明るさの基準（js/paint-cat.js の ptGpu が、初めて塗るときに測る）
   gl.bindBuffer(gl.ARRAY_BUFFER,m.tri.buf);gl.bufferData(gl.ARRAY_BUFFER,g.T,opt&&opt.dyn?gl.DYNAMIC_DRAW:gl.STATIC_DRAW);m.tri.count=g.T.length/STRIDE;m.rg=opt&&opt.rg?meshRg(g.T):null;
   gl.bindBuffer(gl.ARRAY_BUFFER,m.lin.buf);gl.bufferData(gl.ARRAY_BUFFER,g.Lv,opt&&opt.dyn?gl.DYNAMIC_DRAW:gl.STATIC_DRAW);m.lin.count=g.Lv.length/7;
   return m;
@@ -1233,11 +1254,11 @@ function glFrame(sky){if(BAYH.on())sky=Object.assign({},sky,{light:BAYH.light(sk
   const tk=[L,W,accOn('pipes'),maskFull(),cutEnds(-1)+'|'+cutEnds(1),CFG.tw,CFG.wr,CFG.wheel,CFG.trk,CFG.units,CFG.clear,FY,isUnder(),TK.key,JSON.stringify(CFG.engines||0),engShow(),CFG.cyac,CFG.cyex,CFG.cybd,JSON.stringify(CFG.cypt||0)].join(',');if(GLtrackKey!==tk){buildRunningGear();GLtrackKey=tk;}
   if(GLdirty){const _t0=performance.now(),inc={inc:1},pt=!!(VS.root&&GM.base&&GM.base.root===VS.root);/* pt＝ブロックと面の部品だけが変わった（js/light.js） */if(!pt){GM.base=fillMesh(GM.base||mkMesh(),VS.base,inc);GM.base.root=VS.root||VS;}
     GM.bk=GM.bk||[];for(let q=0;q<=NLV;q++){GM.bk[q]=bkFill(GM.bk[q]||mkMesh(),(VS.bk||[]).filter(p=>p.lvk+1===q&&!p.sd).map(bkStill),inc);}
-    {for(const q of GM.bkS||[])freeMesh(q.m);GM.bkS=[];const g=new Map();for(const p of VS.bk||[])if(p.sd){const k=p.lvk+':'+p.sd;(g.get(k)||g.set(k,[]).get(k)).push(p);}for(const [k,ps] of g){const [a,b]=k.split(':');GM.bkS.push({k:+a,sd:+b,m:bkFill(mkMesh(),ps.map(bkStill),{})});}}
+    {const old=new Map((GM.bkS||[]).map(q=>[q.k+':'+q.sd,q.m]));GM.bkS=[];const g=new Map();for(const p of VS.bk||[])if(p.sd){const k=p.lvk+':'+p.sd;(g.get(k)||g.set(k,[]).get(k)).push(p);}for(const [k,ps] of g){const [a,b]=k.split(':');GM.bkS.push({k:+a,sd:+b,m:bkFill(old.get(k)||mkMesh(),ps.map(bkStill),inc)});old.delete(k);}for(const m of old.values())freeMesh(m);}
     GM.lv=GM.lv||[];if(!pt){for(let k=0;k<NLV;k++){GM.lv[k]=GM.lv[k]||{nw:mkMesh(),wf:mkMesh(),pf:mkMesh()};fillMesh(GM.lv[k].nw,VS.lv[k].nw,inc);fillMesh(GM.lv[k].wf,VS.lv[k].wf,inc);fillMesh(GM.lv[k].pf,VS.lv[k].pf,inc);}
-    freePanels(GM.dpan);panelMeshes(VS.dpan);GM.dpan=VS.dpan;}
-    if(GM.rot)for(const e of GM.rot){if(pt&&VS.rot.includes(e))continue;freeMesh(e.mesh);e.mesh=null;}for(const e of VS.rot||[])if(!e.mesh)e.mesh=fillMesh(mkMesh(),e.parts,{});GM.rot=VS.rot||[];
-    GLdirty=false;if(!pt)GLwallKey='';PERF.meshMs=performance.now()-_t0;}
+    {const D=meshPool((GM.dpan||[]).flatMap(P=>{const r=[P.mesh,P.gmesh];P.mesh=P.gmesh=null;return r;}));for(const P of VS.dpan){P.mesh=D.get(P.parts);P.gmesh=P.gparts.length?D.get(P.gparts):null;}D.end();GM.dpan=VS.dpan;}}
+    {const o=[];if(GM.rot)for(const e of GM.rot){if(pt&&VS.rot.includes(e))continue;o.push(e.mesh);e.mesh=null;}const D=meshPool(o);for(const e of VS.rot||[])if(!e.mesh)e.mesh=D.get(e.parts);D.end();GM.rot=VS.rot||[];}
+    GLdirty=false;if(!pt){GLwallKey='';PSGM++;}PERF.meshMs=performance.now()-_t0;}
   landBegin(sky,t); // 地面・日の光・影の用意（js/land.js）
   // 共通の値
   setMainCommon(sky);

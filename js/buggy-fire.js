@@ -2,7 +2,7 @@
 /* ==== バギーの大砲と機銃の後半：回る部分を分ける所と、戦いに加える所。説明と武器の表は js/buggy-gun.js ==== */
 {const _b=blocksAll;blocksAll=function(){const r=_b.apply(this,arguments);WPNROT=WPNROT.filter(e=>!e.bgw);
   for(const p of VS_BK){const B=p.bk!=null&&CFG.bk[p.bk];if(!B||!BGWN[B.s])continue;const g=(bkMesh(B).guns||[])[0],mv=[],st=[];for(const f of p.faces)(f.gw?mv:st).push(f);if(!g||!g.m||!mv.length)continue;
-    p.gst=Object.assign({},p,{faces:st});delete p.gst._bb;const q=Object.assign({},p,{faces:mv});delete q._bb;delete q.gst;const P=bgGunW(B,g.p);
+    if(!(p.gst&&p.gst.faces.length===st.length&&st.every((f,i)=>f===p.gst.faces[i]))){p.gst=null;p.gst=Object.assign({},p,{faces:st});delete p.gst._bb;delete p.gst.gst;}/* 使い回した部品では、前に分けた物をそのまま使う（前は組むたびに1段ずつ重なってたまっていた。2026-12-30） */const q=Object.assign({},p,{faces:mv});delete q._bb;delete q.gst;const P=bgGunW(B,g.p);
     WPNROT.push({id:-300000-p.bk,lv:Math.max(0,p.lvk),parts:[q],pivot:P,anim:BGWN[B.s][1]==='rws'?'rws':'turret',ph:p.bk*1.37%6.28,cur:0,bgw:{B,P,M:bgGunW(B,g.m)}});}
   return r;};}
 /* ---- 戦い ---- */
