@@ -910,7 +910,21 @@ function cityDoor(x,z){if(olmAt(x,z))return OLM.c;if(sarAt(x,z))return SAR.c;if(
 function hshGate(x,z){const c=HSH.c;const dx=x-c.x,dz=z-c.z,d=Math.hypot(dx,dz),a=Math.atan2(dz,dx),re=HSH.rE?HSH.rE(a):c.r;if(d<re-30||d>re+220)return null;for(const g of HSH.gates)if(Math.cos(a-g)>0&&Math.abs(Math.sin(a-g))*d<70)return g;return null;}
 // 車両が街の中（壁の内側）にいたら、門の前へ出す（前のセーブ・地図で飛んだとき）
 // 山稜の中（無くした谷など）に車両がいたら、ふもとへ出す（前の旅のセーブで閉じこめられないように。2026-12-22）
-function ridgeOut(){if(typeof VEH==='undefined')return;const r=crtR(VEH.x,VEH.z),f=ridgeFoot(VEH.x,VEH.z);if(r<f+330||talPass(VEH.x,VEH.z))return;const k=(f-250)/r;VEH.x=CRT.cx+(VEH.x-CRT.cx)*k;VEH.z=CRT.cz+(VEH.z-CRT.cz)*k;VEH.v=0;VEH.tip=null;VEH.stuck=null;VEH.y=groundH(VEH.x,VEH.z);if(typeof recenterTerrain==='function')recenterTerrain();}
+/* ---- 山登り（作者の指示 2026-12-30「まずは山に登ること自体が困難で失敗することだとプレイヤーに学ばせて」） ----
+   ふもとから先も、尾根まで車両で入れる。見えない壁で止めず、坂の急さと足もとのもろさで失敗させる（すべり落ちる動きは js/crash.js の mtSlip）。
+   尾根の先（クレーターの外）と、ガルナの切り通し・タリアリのまわりの山は、今までどおり入れない */
+const MTN={foot:260,out:120,top:.8,warn:.62,off:.55,T:new Map()};
+const mtOld=(x,z)=>Math.hypot(x-TAL.c.x,z-TAL.c.z)<3200||gougeK(Math.atan2(z-CRT.cz,x-CRT.cx),crtR(x,z))>0||GRN.c&&garIn(x,z,500);
+// その向きの尾根：[中心からの距離, 尾根の高さ, ふもとの高さ]。0.5度ごとに1回だけ測って覚える
+function mtTop0(i){const n=720;i=(i%n+n)%n;let q=MTN.T.get(i);if(q)return q;const a=i/n*Math.PI*2,c=Math.cos(a),s=Math.sin(a),f=ridgeFoot(CRT.cx+c*22000,CRT.cz+s*22000),g=r=>rawH(CRT.cx+c*r,CRT.cz+s*r);let m=-1e9,k=f;for(let r=f+800;r<Math.min(f+3400,CRT.cx-400);r+=50){const h=g(r);if(h>m){m=h;k=r;}}q=[k,m,g(f+200)];MTN.T.set(i,q);return q;}
+function mtTop(x,z){const u=((Math.atan2(z-CRT.cz,x-CRT.cx)/(Math.PI*2)+1)%1)*720,i=Math.floor(u),k=u-i,a=mtTop0(i),b=mtTop0(i+1);return[Math.max(a[0],b[0]),a[1]+(b[1]-a[1])*k,a[2]+(b[2]-a[2])*k];}
+// 山の中にいるか（すそ野より上）
+const mtOn=(x,z)=>{const r=crtR(x,z);return r>CRT.foot+MTN.foot&&r>ridgeFoot(x,z)+MTN.foot&&!talPass(x,z)&&!mtOld(x,z);};
+// 登った高さ：0＝ふもと、1＝尾根
+function mtU(x,z){if(!mtOn(x,z))return 0;const t=mtTop(x,z);return crtR(x,z)>=t[0]?1:clamp((groundH(x,z)-t[2])/Math.max(80,t[1]-t[2]),0,1);}
+// 入れない所
+function mtBlk(x,z){const r=crtR(x,z);if(r<=CRT.foot+MTN.foot||r<=ridgeFoot(x,z)+MTN.foot||talPass(x,z))return'';return mtOld(x,z)?'山稜の急な斜面':r>mtTop(x,z)[0]+MTN.out?'尾根の先の急な斜面（クレーターの外）':'';}
+function ridgeOut(){if(typeof VEH==='undefined')return;const r=crtR(VEH.x,VEH.z),f=ridgeFoot(VEH.x,VEH.z);if(r<f+330||!mtBlk(VEH.x,VEH.z)||!mtOld(VEH.x,VEH.z)&&r<mtTop(VEH.x,VEH.z)[0]+MTN.out+80)return;const k=(f-250)/r;VEH.x=CRT.cx+(VEH.x-CRT.cx)*k;VEH.z=CRT.cz+(VEH.z-CRT.cz)*k;VEH.v=0;VEH.tip=null;VEH.stuck=null;VEH.y=groundH(VEH.x,VEH.z);if(typeof recenterTerrain==='function')recenterTerrain();}
 function hshOut(gate){ridgeOut();valOut();garOut();chkOut();klzOut();talOut();drnOut();lumOut();kelOut();rvOut();skpOut();arcOut();trsOut();rkOut();const c=HSH&&HSH.c;if(!c||!HSH.gates||!HSH.gates.length||typeof VEH==='undefined')return false;if(!hshIn(VEH.x,VEH.z,-40)||gate!==1&&typeof hsgOpen==='function'&&hsgOpen(VEH.x,VEH.z))return false; // 通りと昇降台にいるなら、そのまま
   let g=HSH.gates[0],bd=9;for(const q of HSH.gates){const a=Math.atan2(VEH.z-c.z,VEH.x-c.x),e=Math.abs(Math.atan2(Math.sin(a-q),Math.cos(a-q)));if(e<bd){bd=e;g=q;}}
   VEH.x=c.x+Math.cos(g)*(HSH.rE(g)+95);VEH.z=c.z+Math.sin(g)*(HSH.rE(g)+95);VEH.h=g+Math.PI;VEH.v=0;VEH.y=groundH(VEH.x,VEH.z);if(typeof recenterTerrain==='function')try{recenterTerrain();}catch(e){}return true;}
@@ -918,7 +932,7 @@ afterLoad(()=>{hshOut();setInterval(()=>{try{if(!(typeof TC!=='undefined'&&TC.lo
 function nearestPlace(){let best=null,bd=1e9;for(const p of TOWNS().concat(MAP.ruins.filter(u=>siteSt(u).f))){const d=Math.hypot(p.x-VEH.x,p.z-VEH.z);if(d<bd){bd=d;best=p;}}return[best,bd];}
 function hitRock(x,z,h){const c=Math.cos(h),s=Math.sin(h);const [hx_,hz_]=vehHalf();
   if(x<10||z<10||x>MAPS-10||z>MAPS-10)return'マップの端';
-  {const cr=crtR(x,z),c0=crtR(VEH.x,VEH.z);if(cr>ridgeFoot(x,z)+260&&cr>c0+0.01&&!talPass(x,z))return'山稜の急な斜面';if(cr<CRT.zone&&cr<c0-0.01&&!zoneOpen())return'不可侵地域の境界（物語を進めると入れます）';}
+  {const cr=crtR(x,z),c0=crtR(VEH.x,VEH.z);if(cr>CRT.foot&&cr>c0+0.01){const m=mtBlk(x,z);if(m)return m;}if(cr<CRT.zone&&cr<c0-0.01&&!zoneOpen())return'不可侵地域の境界（物語を進めると入れます）';}
   if(hrtHit(x,z,hz_)&&!hrtHit(VEH.x,VEH.z,hz_))return'巨大な管';
   if(hshHit(x,z,Math.max(hx_,hz_))&&!hshHit(VEH.x,VEH.z,0))return'宇宙船の残骸';if(hshWall(x,z)&&!hshWall(VEH.x,VEH.z)&&!hshIn(VEH.x,VEH.z,-40))return hshGateAt(x,z)?'ハルシャの門の柱（真ん中を通ってください）':'街の壁';{const g=hsgHit(x,z,h,hx_,hz_);if(g)return g;}
   if(valWallHit(x,z,hz_,hx_)&&!valWallHit(VEH.x,VEH.z,hz_,hx_))return'ヴァラの城壁や山の街（門から入り、道の先の赤いピラミッドの穴の中で止まると街に入れます）';
@@ -1043,10 +1057,10 @@ function bmDraw(){const cv=document.getElementById('bmCanvas');if(!cv||!BIGMAP.H
 function bmUi(){const ft=BIGMAP.ft,o=BIGMAP.o,b=(k,n)=>`<button data-o="${k}" class="${o[k]?'on':''}">${o[k]?'☑':'☐'} ${n}</button>`;
   document.getElementById('bmBar').innerHTML=`<b>🗺 地図</b>${b('pic','土地の絵')}${b('col','高さの色')}${b('cont','等高線')}${b('block','通れない所')}${b('road','道と坂')}${b('site','見つけた場所')}
     <button id="bmFt" class="${ft?'on':''}">✈ ファストトラベル：${ft?'オン':'オフ'}</button><button id="bmClose">✕ 閉じる</button>`;}
-function bmInfo(x,z){const b=bmBlock(x,z),h=Math.round(rawH(x,z)),c=cityAt(x,z);return `${c?c.name+'　':''}高さ ${h}m　${['通れる','山稜の急な斜面（通れない）','崖（通れない）','不可侵地域（物語を進めると入れる）',kelWater(x,z)?'塩湖（車両の高さによって通れる）':'湖（岸の浅い所だけ、車両の高さによって通れる）'][b]}`;}
+function bmInfo(x,z){const b=bmBlock(x,z),h=Math.round(rawH(x,z)),c=cityAt(x,z);return `${c?c.name+'　':''}高さ ${h}m　${['通れる','山の急な斜面（登るのは難しい）','崖（通れない）','不可侵地域（物語を進めると入れる）',kelWater(x,z)?'塩湖（車両の高さによって通れる）':'湖（岸の浅い所だけ、車両の高さによって通れる）'][b]}`;}
 function bmOpen(){let w=document.getElementById('bigMap');
   if(!w){w=document.createElement('div');w.id='bigMap';w.innerHTML=`<div id="bmBar"></div><div id="bmWrap"><canvas id="bmCanvas"></canvas><div id="bmMsg"></div></div>
-      <div id="bmLeg"><span><i style="background:linear-gradient(90deg,${BMCOL.map(q=>`rgb(${q[1].join()})`).join()})"></i>−400m〜1500m</span><span><i class="rd"></i>道（崖を横切る所はゆるい坂）</span><span><i class="ps"></i>自然の坂</span><span><i class="cl"></i>崖（通れない）</span><span><i class="rg"></i>山稜の急な斜面（通れない）</span></div><div id="bmInfo"></div>`;
+      <div id="bmLeg"><span><i style="background:linear-gradient(90deg,${BMCOL.map(q=>`rgb(${q[1].join()})`).join()})"></i>−400m〜1500m</span><span><i class="rd"></i>道（崖を横切る所はゆるい坂）</span><span><i class="ps"></i>自然の坂</span><span><i class="cl"></i>崖（通れない）</span><span><i class="rg"></i>山の急な斜面（登るのは難しい）</span></div><div id="bmInfo"></div>`;
     document.body.appendChild(w);const st=document.createElement('style');st.textContent=`#bigMap{position:fixed;inset:0;z-index:60;background:rgba(20,16,12,.88);display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px;box-sizing:border-box;color:#f1e6d4;font-size:14px}
 #bmBar{display:flex;flex-wrap:wrap;gap:5px;align-items:center;justify-content:center}#bmBar b{margin-right:6px}#bmBar button{background:#3a2e24;color:#f1e6d4;border:1px solid #6a5440;border-radius:7px;padding:6px 9px;min-height:40px;font-size:14px}#bmBar button.on{background:#f0a24a;color:#201810;border-color:#f0a24a}
 #bmWrap{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;width:100%}#bmCanvas{touch-action:none;border-radius:8px;max-width:100%;max-height:100%}#bmMsg{position:absolute;font-size:16px}

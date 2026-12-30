@@ -25,8 +25,23 @@ const faHold=()=>{const M=mvState();return Math.max(FAK.hold,Math.min(mvLeg4(M.k
 // 多脚は、登れる急な坂では、足で岩をつかんで止まっていられる（作者の指示 2026-12-28 登坂能力）。返すのは、足でつかまれる急さ(°)。ほかの足回りは0
 const faGrip=()=>{const M=mvState();return mvLeg4(M.k)?M.climb(1):0;};
 const faDeg=G=>Math.atan(Math.hypot(G.gx,G.gz))*57.3;
+/* ---- 山の斜面ですべり落ちる（作者の指示 2026-12-30） ----
+   足もとは崩れやすく、上ほどもろい。足回りで登れる坂を超えた所にいると、少しの間だけ持ちこたえ、そのあと低い方へすべり落ちる。ゆるい所まで落ちて止まる。
+   坂のゆるい道筋を選べば、どの足回りでも登れる向きがある */
+const MTS={lose:.3,side:5,hold:1.7,leg:2.4,v0:7,drag:.35,max:62,end:.72,to:.66,hurt:[.0006,.22]},MTSL={t:0,msg:0,n:0};
+const mtGrip=(x,z)=>{const u=mtU(x,z);return u>0?1-MTS.lose*u:1;};
+const mtLim=(x,z)=>{const M=mvState();return M.climb(mvSurf(surfAt(x,z)).c)*mtGrip(x,z);}; // ここで足もとが持つ坂(°)
+function mtDown(G){const c=Math.cos(VEH.h),s=Math.sin(VEH.h),n=Math.hypot(G.gx,G.gz)||1;return[-(c*G.gx-s*G.gz)/n,-(s*G.gx+c*G.gz)/n];}
+// 山のふもとへ向かう、いちばん下りのきつい向き（尾根の上の平らな所でも、クレーターの内側へ落とすため）
+function mtInner(){const a=Math.atan2(CRT.cz-VEH.z,CRT.cx-VEH.x),g=groundH(VEH.x,VEH.z);let b=1e9,D=[Math.cos(a),Math.sin(a)];for(let i=-3;i<=3;i++){const c=Math.cos(a+i*.35),s=Math.sin(a+i*.35),h=groundH(VEH.x+c*90,VEH.z+s*90)-g+Math.abs(i)*5;if(h<b){b=h;D=[c,s];}}return D;}
+// すべり落ちはじめる。v＝低い方への速さ、push＝ベニオニに突き落とされた（尾根からはじき出し、ゆるい坂でも長く落ちる）
+function mtFall(v,push){const G=faG(VEH.x,VEH.z),d=push?mtInner():mtDown(G),n=Math.hypot(G.gx,G.gz)||1;Object.assign(FA,{on:true,y:VEH.y,vx:d[0]*v,vy:push?9:0,vz:d[1]*v,wp:G.gx/n*.12,wr:-G.gz/n*.3,t:0,still:0,free:1,mt:push?2:1,my:VEH.y});FA.n++;MTSL.n++;MTSL.t=0;VEH.rb=VEH.rf=0;VEH.stuck=null;faPuff(18);bjSound(.6);}
+function mtSlip(){const now=performance.now(),dt=clamp((now-(MTSL.at||now))/1000,0,.1)*(timeScale||1);MTSL.at=now;if(TC.on||!mtOn(VEH.x,VEH.z)){MTSL.t=0;return false;}
+  const M=mvState(),G=faG(VEH.x,VEH.z),dg=faDeg(G),lim=mtLim(VEH.x,VEH.z),k=VEH.stuck&&VEH.stuck.k==='slope'&&now-VEH.stuck.t<300?1:0,e=dg-lim-MTS.side;
+  if(e<=0&&!(k&&dg>lim*.7)){MTSL.t=Math.max(0,MTSL.t-dt*1.5);return false;}MTSL.t+=dt*(1+clamp(e/8,0,1.5));if(MTSL.t>.25){if(Math.random()<dt*14)faPuff(2);if(now-MTSL.msg>7000){MTSL.msg=now;toast('足もとが崩れはじめました。坂のゆるい方へ逃げないと、すべり落ちます');}}
+  if(MTSL.t<(mvLeg4(M.k)?MTS.leg:MTS.hold))return false;mtFall(MTS.v0);toast('足もとが崩れて、すべり落ちています');return true;}
 // 宙に出るか。game.js の driveStep が、動いたあとに毎回呼ぶ
-function faLook(){if(FA.on||VEH.tip||BJ.air||performance.now()<FA.cd)return false;const now=surfAt(VEH.x,VEH.z);if(mvSurf(now).c===0&&!TC.on)return false;
+function faLook(){if(FA.on||VEH.tip||BJ.air||performance.now()<FA.cd)return false;FA.mt=0;if(mtSlip())return true;const now=surfAt(VEH.x,VEH.z);if(mvSurf(now).c===0&&!TC.on)return false;
   const [fx,fz]=fwdW(),v=VEH.v,G=faG(VEH.x,VEH.z),go=(vx,vy,vz)=>{Object.assign(FA,{on:true,y:VEH.y,vx,vy,vz,wp:0,wr:0,t:0,still:0});FA.n++;VEH.rb=VEH.rf=0;return true;};
   // 崖の縁：車体が乗っていられない急な斜面。低い方へすべり出し、遅いほど大きく回りながら落ちる
   const dg=faDeg(G),hd=Math.max(38,Math.min(faHold(),mobLimits().slope+21));let fall=dg>hd;const c=Math.cos(VEH.h),s=Math.sin(VEH.h),n=Math.hypot(G.gx,G.gz)||1,dx=-(c*G.gx-s*G.gz)/n,dz=-(s*G.gx+c*G.gz)/n;
@@ -38,7 +53,7 @@ function faLook(){if(FA.on||VEH.tip||BJ.air||performance.now()<FA.cd)return fals
   const g=t=>groundH(VEH.x+fx*v*t,VEH.z+fz*v*t),g0=g(0),vy=clamp((g0-g(-.12))/.12,-40,14);
   for(const t of[.1,.2,.3])if(g(t)<g0+vy*t-BJK.g*t*t/2-FAK.look)return go(fx*v,vy,fz*v);return false;}
 // 宙にいる間の動き。地面に着いたら終わり
-function faStep(dt){const N=Math.max(1,Math.ceil(dt/.02));for(let i=0;i<N&&FA.on;i++)faSub(dt/N);
+function faStep(dt){const N=Math.max(1,Math.ceil(dt/.02));for(let i=0;i<N&&FA.on;i++)faSub(dt/N);if(!FA.on&&FA.mt){/* すべり落ちた高さの分だけ、下と横が傷む */const f=Math.min(MTS.hurt[1],Math.max(0,FA.my-VEH.y)*MTS.hurt[0]);FA.mt=0;if(f>.004)faHurt({GL:f,GR:f,[VEH.roll<0?'L':'R']:f*.6});}
   const [fx,fz]=fwdW();VEH.v=FA.on?FA.vx*fx+FA.vz*fz:VEH.v;VEH.om=0;VEH.y=Math.max(FA.y,-1e5);VEH._vp=VEH.pitch;VEH._vr=VEH.roll;VEH._sp=VEH.pitch;VEH._sr=VEH.roll;speedNow=Math.hypot(FA.vx,FA.vz);travel+=VEH.v*dt*FRONT;driving=true;}
 function faSub(dt){FA.t+=dt;FA.vy-=BJK.g*dt;const nx=VEH.x+FA.vx*dt,nz=VEH.z+FA.vz*dt,G0=faG(VEH.x,VEH.z);let G=faG(nx,nz),hit;const sp=Math.hypot(FA.vx,FA.vz),[fx,fz]=fwdW();
   const f0=BJ.flt;BJ.flt=FA.y+.3;try{hit=hitRock(nx,nz,VEH.h);if(hit&&FA.y>G0.y+12&&/^(岩|残骸|残骸や岩|岩肌|崖|標識)$/.test(hit))hit=null;/* 高い所では、下の岩に当たらない */if(hit&&hitRock(VEH.x,VEH.z,VEH.h))hit=null;}finally{BJ.flt=f0;}
@@ -54,7 +69,10 @@ function faSub(dt){FA.t+=dt;FA.vy-=BJK.g*dt;const nx=VEH.x+FA.vx*dt,nz=VEH.z+FA.
   const rock=!hit&&hitRock(VEH.x,VEH.z,VEH.h);FA.y=G.y;
   // 飛び出す前：縁を車体が離れるまでは、向きを保ったまま地面の上を走る
   if(!rock&&(vn<=0&&FA.t<3||!FA.free&&FA.t<FAK.roll&&vn<9&&dg<38)){if(vn>0){FA.vx+=n[0]*vn;FA.vy+=n[1]*vn;FA.vz+=n[2]*vn;}return;}
-  if(FA.t<14&&dg>Math.min(faHold(),Math.max(48,faGrip()))&&(FA.still<.5)){ // 急な斜面：止まらずに、そのまますべり落ちる
+  const psh=FA.mt===2&&(FA.t<3||FA.t<16&&mtU(VEH.x,VEH.z)>MTS.to);if(psh){/* 突き落とされたら、最上部を出るまでは、平らな所でも下へ流れ続ける */const d=mtInner(),k=Math.min(1,dt*3);FA.vx+=(d[0]*42-FA.vx)*k;FA.vz+=(d[1]*42-FA.vz)*k;}
+  if(FA.mt&&!rock){const v=Math.hypot(FA.vx,FA.vy,FA.vz),q=Math.max(1-MTS.drag*dt,0)*(v>MTS.max?MTS.max/v:1);FA.vx*=q;FA.vz*=q;if(FA.vy<0)FA.vy*=q;if(Math.random()<dt*20)faPuff(2);}
+  const mtE=FA.mt&&mtOn(VEH.x,VEH.z)?FA.mt===2?psh?-1:13:Math.max(9,mtLim(VEH.x,VEH.z)*MTS.end):99;
+  if(FA.t<(FA.mt?26:14)&&dg>Math.min(faHold(),Math.max(48,faGrip()),mtE)&&(FA.still<.5||psh)){ // 急な斜面：止まらずに、そのまますべり落ちる
     if(vn>0){if(vn>16)faLand(vn*.7,{nose:VEH.pitch<0});FA.vx+=n[0]*vn;FA.vy+=n[1]*vn;FA.vz+=n[2]*vn;}FA.still=Math.hypot(FA.vx,FA.vy,FA.vz)<2.5?FA.still+dt:0;
     if(th<70){const e=Math.min(1,dt*4);VEH.pitch+=(Math.atan(G.gx)-VEH.pitch)*e;VEH.roll+=(-Math.atan(G.gz)-VEH.roll)*e;FA.wp*=1-e;FA.wr*=1-e;}return;}
   if(rock&&FA.t<14&&!FANO.test(rock)&&/^(岩|残骸|残骸や岩|岩肌|崖|標識)$/.test(rock)){ // 岩の上に落ちた：はねて、岩の外へ出る
