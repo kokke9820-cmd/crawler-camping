@@ -2136,7 +2136,7 @@ function buildPalette(){
     h+=SEP('部屋の高さ')+RHS.map((v,n)=>`<button class="it${RHSEL===n?' on':''}" data-rh="${n}"><div class="sw" style="background:#b09050;height:${Math.round(8+v*8)}px"></div>${n?v.toFixed(1)+'m':'ふつう'}<small>${['2.4m','少し低い','かがむ','かがむ','はう'][n]}</small></button>`).join('');
     h+='<div style="padding:4px 10px;color:var(--dim);font-size:12px;max-width:260px">左の「階」で編集する階を選び、床をドラッグして囲みます。上の階は半透明になります。<br>「角を斜めに切る」「角を丸める」は、外に出っぱった角のある部屋のマスを囲むと切れます（「角を元に戻す」で戻ります。「全部の角」でまとめて）。「屋根の形」は、真上が屋根の部屋を囲むと、その範囲に屋根（平ら・片流れ・切妻・かまぼこ・寄せ棟）を張ります。付属品（ひさし・雨どいなど）は自動では付かず、⚙で選びます。張った屋根は「屋根を合わせる」で囲むと、今の形・傾き・向き・付属品に変わります。<br>「細かく」で高さ（ふつう2.4・2.1・1.8・1.5・1.2m）を選んでから「部屋」で囲むと、その高さの部屋が一度にできます。今ある部屋の高さを変えるときは「部屋の高さ」で囲みます。上が屋根なら屋根ごと下がり、上に部屋があれば上の階はそのままで、すき間は車体で埋まります。乗組員は低いほどかがんで（1.2mははって）ゆっくり進みます。天井に入らない家具は置けません</div>';}
   else if(cur==='装甲床'){h+=shAf(AFTAB());}
-  else if(cur==='床材'){for(const [k,d] of Object.entries(PAINT))if(d.floor&&!d.afloor&&!d.horo&&!d.cargo&&!d.hull&&!d.paintAF&&!d.track)h+=`<button class="it" data-tool="${k}"><div class="sw" style="background:${d.col}"></div>${d.name}<small>範囲</small></button>`;}
+  else if(cur==='床材')h+=flmShelf(); // js/floors.js
   else if(cur==='構造'){for(const [k,d] of Object.entries(ITEMS))if(d.cat==='構造')h+=itemBtn(k,d);}
   else if(cur==='壁・扉')h+=edgeBtns(cur)+shInt(cur);
   else if(cur==='型'){h+=TEMPLATES.map((tm,n)=>`<button class="it tm" data-tmpl="${n}"><div class="sw" style="background:#8a7a5a"></div>${tm.name}<small>${tm.w}×${tm.d}</small><span class="del" data-del="${n}">✕</span></button>`).join('')||'<div style="padding:10px;color:var(--dim);font-size:13px">「範囲選択」で選んでから「型に保存」を押すと、ここに並びます</div>';}
@@ -2431,7 +2431,7 @@ function pickTool(k){tool=k;selSet.clear();selRect=null;pending=null;showSel();u
   else if(PAINT[k]&&PAINT[k].cargo)toast(`甲板や屋上をドラッグして囲むと、${ITEMS[cargoSz].name}を最大${cargoMax}段（${CARGOSHAPES[cargoShape]}）で積みます`);
   else if(PAINT[k]&&PAINT[k].shape)toast(`敷いてある装甲床をドラッグで囲むと、いま選んでいる形「${AFSHAPES[afShape]}」と高さに置き換えます（デザインはそのまま）`);
   else if(PAINT[k]&&PAINT[k].horo)toast(PAINT[k].v==='del'?'ドラッグで囲んだ所の幌を外します':PAINT[k].v==='paint'?'ドラッグで囲んだ所の幌を主色で塗ります':PAINT[k].v==='reset'?'ドラッグで囲んだ所の幌を元の色に戻します':`床をドラッグして囲むと「${PAINT[k].name}」を張ります（下に床がなくても張れます。高さと見た目は「細かく」で）`);
-  else if(PAINT[k])toast(PAINT[k].afloor?(PAINT[k].v?`床をドラッグして囲むと「${PAINT[k].name}」の装甲床を敷きます（歩けなくなります）`:'床をドラッグして囲んだ装甲床を外します'):'床をドラッグして範囲を選ぶと、'+PAINT[k].name+(PAINT[k].floor?'の床を貼ります':'を置きます'));
+  else if(PAINT[k])toast(PAINT[k].afloor?(PAINT[k].v?`床をドラッグして囲むと「${PAINT[k].name}」の装甲床を敷きます（歩けなくなります）`:'床をドラッグして囲んだ装甲床を外します'):'床をドラッグして範囲を選ぶと、'+(PAINT[k].floor?'「'+PAINT[k].name+'」を貼ります':PAINT[k].name+'を置きます'));
   if(k==='boxsel')toast(editMode==='ext'&&!catTmpl()?'引いて囲んだ部品を、まとめて選びます':'床を引いて囲んだ物を、まとめて選びます');
   if(EDGET[k]){const E=EDGET[k];toast(E.layer==='arm'?(E.st?'外壁や車台の縁をタップすると付けられます。なぞると続けて付きます':'外す装甲の辺をタップします'):E.t==='window'?'部屋の壁（境）をタップすると窓を置けます。外壁に置くと外からも見えます':E.t==='door'?`マスの境をタップすると幅${doorW}マスの扉を置けます`:E.t?'マスの境をタップすると置けます。境をなぞると続けて置けます':'消したい境をタップします');}}
 function updPal(){document.querySelectorAll('#pal [data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool===tool&&(b.dataset.cutt==null||+b.dataset.cutt===CUTSEL)));}
