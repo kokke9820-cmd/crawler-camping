@@ -1,5 +1,5 @@
-// 火星の地形（作者の指示 2026-12-22「地形の元のモデルを火星の地表を元にして作って」「これを全体に適応して」）。
-// voxel-tools\mars_terrain で計算した高さの表（js/mars-data.js）を読み、map.js の rawH などから使う。map.js のすぐ前に読む。
+// 実際の地形の資料をもとにした地形（作者の指示 2026-12-22。荒野の全体に使う）。
+// voxel-tools の地形の道具で計算した高さの表（js/mars-data.js）を読み、map.js の rawH などから使う。map.js のすぐ前に読む。
 // 荒野全体（C・D・E）と周辺の山脈の一周。表のない所（街のまわり・中心）は今までの計算のまま
 // 高さは24mごとの表が全体にあり、崖や岩の所だけ12mごとの差を足す。使う所から192m四方ずつ、12mごとの表に直して覚える
 const MG=(()=>{const D=typeof MGDATA==='undefined'?null:MGDATA;if(!D)return null;const N=D.N,n=N/2,un=t=>{const s=atob(t),b=new Uint8Array(s.length);for(let i=0;i<s.length;i++)b[i]=s.charCodeAt(i);return b;};

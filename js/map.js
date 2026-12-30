@@ -97,7 +97,7 @@ function bioW0(x,z){const w={dune:0,rock:0,crack:0,salt:0};if(typeof CRT==='unde
   const o=1-w.salt,f=flatK(x,z);w.dune=sm(fbm(x/3800,z/3800,223,2),BIOT.dune-0.17*f)*o; // D と E では砂丘と荒れた平地を広く、赤い岩場を狭く
   w.rock=sm(fbm(x/3000,z/3000,227,2),BIOT.rock+0.2*f)*o*(1-w.dune);
   w.crack=sm(fbm(x/2600,z/2600,229,2),BIOT.crack-0.22*f)*o*(1-w.dune)*(1-w.rock);
-  if(MG){const m=mgW(x,z);if(m>0){const d=mgA(2,x,z),ne=x-CRT.cx>Math.abs(z-CRT.cz)*0.35&&z<CRT.cz-(x-CRT.cx)*0.34,q=1-m*(1-(1-d)*(ne?0.6:1));w.rock*=q;w.crack=w.crack*(1-m)+m*(1-d)*Math.max(w.crack,w.dune*0.8);w.salt*=1-m*d;w.dune=w.dune*(1-m)+m*d;const k=smooth01(mgA(4,x,z)*2.2);if(k>0){w.dune*=1-k;w.crack*=1-k;w.salt*=1-k;w.rock+=(1-w.rock)*k;}}} // 火星の形の所：砂丘の所は砂、ほかはひび割れた荒地を多く
+  if(MG){const m=mgW(x,z);if(m>0){const d=mgA(2,x,z),ne=x-CRT.cx>Math.abs(z-CRT.cz)*0.35&&z<CRT.cz-(x-CRT.cx)*0.34,q=1-m*(1-(1-d)*(ne?0.6:1));w.rock*=q;w.crack=w.crack*(1-m)+m*(1-d)*Math.max(w.crack,w.dune*0.8);w.salt*=1-m*d;w.dune=w.dune*(1-m)+m*d;const k=smooth01(mgA(4,x,z)*2.2);if(k>0){w.dune*=1-k;w.crack*=1-k;w.salt*=1-k;w.rock+=(1-w.rock)*k;}}} // 資料の形の所：砂丘の所は砂、ほかはひび割れた荒地を多く
   const e=Math.max(0,Math.min(1,(CRT.foot-r)/400));for(const k in w)w[k]*=e;return w;}
 function bioMain(x,z){const w=bioW(x,z);let b='',m=0.5;for(const k in w)if(w[k]>m){m=w[k];b=k;}return b;}
 // 砂丘の尾根（0〜1）。風の向きにそろった、片側がなだらかで片側が急な砂の山
@@ -153,7 +153,7 @@ function bowlStep(x,z,r,a,s){const d=r-bowlR(s,a);if(s.soft)return[smooth01(d/s.
 function bowlH(x,z,r,a){let h=bowlG(r);if(!BOWL.ready)return h;for(const s of BOWL.S){const t=bowlStep(x,z,r,a,s)[0];h+=s.D*t;}return h;}
 function mgCliff(x,z){const r=crtR(x,z),a=Math.atan2(z-CRT.cz,x-CRT.cx);for(const s of BOWL.S){if(s.soft)continue;if(Math.abs(r-bowlR(s,a))<560)return bowlStep(x,z,r,a,s)[1]<0.5&&Math.hypot(rawH(x+7,z)-rawH(x-7,z),rawH(x,z+7)-rawH(x,z-7))/14>0.7;}return false;}
 // 崖のそば（m 以内）か。坂の所は崖に数えない
-function bowlCliff(x,z,m){if(!BOWL.ready)return false;const mg=!m&&MG&&mgW(x,z)>0.5; // 火星の形の崖は線からのずれが大きいので、本当の急さで決める
+function bowlCliff(x,z,m){if(!BOWL.ready)return false;const mg=!m&&MG&&mgW(x,z)>0.5; // 資料の形の崖は線からのずれが大きいので、本当の急さで決める
   if(mg)return mgCliff(x,z);const r=crtR(x,z),a=Math.atan2(z-CRT.cz,x-CRT.cx);for(const s of BOWL.S){const d=r-bowlR(s,a);if(Math.abs(d)<m+120&&bowlStep(x,z,r,a,s)[1]<0.5)return true;}return false;}
 const bowlTop=()=>bowlG(0)+BOWL.S.reduce((v,s)=>v+s.D,0); // 外側の高原（段をすべて上った後）の高さの土台
 // クレーターの形の高さ：底はすり鉢型、ふもとから外は山稜（約1500m）。切り通しの底は中腹まで上る
@@ -229,7 +229,7 @@ function liftH0(x,z){const r=crtR(x,z),a=Math.atan2(z-CRT.cz,x-CRT.cx);if(r<CRT.
   const base=r<f?bowlH(x,z,r,a):wall(r),g=gougeK(a,r);if(g<=0)return base;
   // 切り通しの底：まわりの山の半分ほどの高さで上り、ガルナの所（中腹）で平らになる
   const floor=P+(wall(Math.min(r,24300))-P)*0.55+garBench(x,z);return base+(Math.min(base,floor)-base)*g;}
-// 火星の形の表がある所（js/mars.js）は表の高さを使い、ふちでは今までの計算と混ぜる
+// 資料の形の表がある所（js/mars.js）は表の高さを使い、ふちでは今までの計算と混ぜる
 function rawH(x,z){const w=MG?mgW(x,z):0;if(w>0){let m=mgH(x,z);if(m===m){m=mgRock(x,z,m);return w>=1?m:m*w+rawH0(x,z)*(1-w);}}return rawH0(x,z);}
 function rawH0(x,z){let n=noiseH(x,z);if(TAL.on){const w=talK(x,z)[0];if(w>0)n*=1-0.8*w;}return n+liftH(x,z);} // タリアリの山道と棚は細かい凸凹を弱める
 // 道の勾配：道にそって地面の高さを測り、なだらかにして（最大約9°）、道の両側を切り通しと土手でなじませる（2026-12-19。前は40mごとに段ができて、道の途中でつかえた）
@@ -363,7 +363,7 @@ function rockParts(x0,z0,rad){return rkRocks(x0,z0,rad);} // 形は ruins.js
 const MARKFOG=[40,6500];
 // 目印の場所は決まった表（js/place-data.js の MARK0）。D と E では通りやすいよう約半分に減らした（2026-12-22）。足元の高さは今の地形から測る
 function marksAll(){if(MAP.marks)return MAP.marks;const M=[];
-  for(const [k,tt,sc,x,z,r,h,ext,th,s] of MARK0){if(!tt&&MG&&mgW(x,z)>0.5&&(k==='butte'||k==='spire'&&x>31000&&z<21500))continue; /* 火星の形の所の岩山は、地面そのものの隆起で作る */const t=tt?RKT[k]:null,b=bioMain(x,z);let gy=1e9;
+  for(const [k,tt,sc,x,z,r,h,ext,th,s] of MARK0){if(!tt&&MG&&mgW(x,z)>0.5&&(k==='butte'||k==='spire'&&x>31000&&z<21500))continue; /* 資料の形の所の岩山は、地面そのものの隆起で作る */const t=tt?RKT[k]:null,b=bioMain(x,z);let gy=1e9;
     if(t){let a=0;for(let i=0;i<13;i++){const q=i*2.4,d=i?ext*(i%3===0?1:i%3===1?0.7:0.4):0;a+=groundH(x+Math.cos(q)*d,z+Math.sin(q)*d)/13;}M.push({k,t,sc,x,z,r,h,ext,th,s,b,gy:a});continue;}
     for(const [u,v] of[[0,0],[1,0],[-1,0],[0,1],[0,-1]])gy=Math.min(gy,groundH(x+u*ext*0.8,z+v*ext*0.8));M.push({k,x,z,r,h,ext,th,s,b,gy:gy-3});}
   for(const o of M){o.cols=[];const c=Math.cos(o.th),sn=Math.sin(o.th);
