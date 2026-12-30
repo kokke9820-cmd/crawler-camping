@@ -25,7 +25,20 @@ const wkRate=(V,L)=>{const n=L.reduce((a,w)=>a+wkNeed(w),0),r=n?clamp(wkFree(V)/
 function wkLas(V,C,mine,on,w,dt){const[r,n]=wkRate(V,C.list);if(!on)return r;if(mine&&V===CB.me&&!(typeof AR!=='undefined'&&AR.on)){POW.lt=ANIMT;POW.las=n*r;}else if(V.bat>0&&n)V.bat-=wkNeed(w)*Math.max(0,1-Math.max(0,V.pwr||0)/n)*dt*.1/* 1秒＝0.1時間 */;return r;}
 {const _a=cbAnalyze;cbAnalyze=function(){const R=_a.apply(this,arguments);if(R){R.pwr=STATS.sup-STATS.dem;R.bat=batCap();}return R;};}
 {const _p=powWarn;powWarn=function(s){const t=_p(s);if(t)return t;const V=!CB.building&&cbMe();if(!V)return'';const L=V.weaps.filter(w=>!wpOff(w)),[r,n]=wkRate(V,L);return n&&r<1?`レーザーを撃つ電力が足りません（要る ${n}・余り ${Math.max(0,Math.floor(wkFree(V)))}）。蓄電池を足すと、ためた分だけ撃てます。${r?`撃つ速さが${Math.round(r*100)}%に落ちます`:'撃てません'}`:'';};}
+/* ---- 得意・不得意 ---- （作者の決定 2026-12-30 案B「武器と車両に得意・不得意を付ける」）車両が相手のときだけ。生物には付けない
+   ・大砲・レール砲・機関砲は、小さく速い車両に当たりにくい（dg＝いちばん外れやすいときの割合）。弾の大きい物ほど外れる
+   ・機関銃は、厚い装甲に効きにくい（mg＝いちばん効かないときに引く割合。装甲がなくなった面には、そのまま効く）
+   ・重い車両は、足回りと後ろに当たった傷みが増える（wk）。体が大きいので、席のない武器の遠くの撃ち損じも減る。ねらう側は、おまかせのとき、足回りを多くねらう（am） */
+const FIT={dg:{he:.85,rail:.8,ac:.65},len:[5,12],v:[2,9],mg:.7,mm:[15,45],wt:[60,400],wk:2.5,am:.5};
+const fitK=(x,q)=>clamp((x-q[0])/(q[1]-q[0]),0,1),fitWt=V=>V===CB.me&&V.wt==null?STATS.weight||0:V.wt||0;
+const fitBig=V=>cbLive(V)?0:fitK(fitWt(V),FIT.wt); // 重い車両：0〜1
+const fitSmall=V=>cbLive(V)?0:1-fitK((V.hl*2+V.hw*2+V.H)/3,FIT.len); // 小さい車両：0〜1
+const fitDodge=(k,V,v)=>(FIT.dg[k]||0)*fitSmall(V)*fitK(Math.abs(v),FIT.v);
+fitMul=(V,D,z,k)=>{if(cbLive(V))return 1;const Q=V.zones[z];return(k==='mg'&&cbArL(V,D,z)>0?1-FIT.mg*fitK(Q.mm,FIT.mm):1)*(z==='B'||z[0]==='G'?1+(FIT.wk-1)*fitBig(V):1);};
+{const _f=cbFireShot;cbFireShot=function(w,W_,V,S,yw,TV,TS,mine,bonus,dist,off){if(off&&Math.random()<fitBig(TV))off=false;if(!off&&Math.random()<fitDodge(W_.k,TV,mine?CB.opp.v||0:VEH.v))off=true;return _f.call(this,w,W_,V,S,yw,TV,TS,mine,bonus,dist,off);};
+ const _a=cbAimPt;cbAimPt=function(TV,TD,md){return _a(TV,TD,md==='auto'&&Math.random()<FIT.am*fitBig(TV)?'gear':md);};}
+const fitTxt=k=>({he:'小さく速い車両には当たりにくい',rail:'小さく速い車両には当たりにくい',ac:'小さく速い車両には少し当たりにくい',mg:'厚い装甲には効きにくい'})[k]||'';
 /* ---- 工房での案内 ---- */
 const wkTxt=(st,z)=>[st.sub?'複合：'+[WKN[st.k]==='砲弾'?'大砲':WKN[st.k]==='レール弾'?'レール砲':WKN[st.k],...st.sub.map(q=>q.n)].join('＋'):'',st.k==='laser'?`撃つ電力 ${wkNeed({st,sk:z||1})}`:'',st.k==='rail'?`電力 ${RAILPW}`:'',st.k==='missile'?'3つの面を傷める':'',st.k==='mortar'?`射程 ${st.r}m`:''].filter(Boolean).join('・');
-{const _n=rcNote;rcNote=function(w){const t=wkTxt(w.st,w.sk);return _n(w)+(t?`<br>${t}`:'');};}
+{const _n=rcNote;rcNote=function(w){const t=[wkTxt(w.st,w.sk),fitTxt(w.st.k)].filter(Boolean).join('<br>');return _n(w)+(t?`<br>${t}`:'');};}
 {const _b=buildPalette;buildPalette=function(){const r=_b.apply(this,arguments);try{document.querySelectorAll('#items button[data-tool]').forEach(b=>{const st=WSTAT[b.dataset.tool.replace(WPN_PRE,'')];if(!st||b.querySelector('.wkq'))return;const t=wkTxt(st);if(!t)return;const e=document.createElement('small');e.className='wkq';e.textContent=t;b.appendChild(e);});}catch(e){console.warn(e);}return r;};}

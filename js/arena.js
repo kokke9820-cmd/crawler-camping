@@ -123,7 +123,7 @@ function arHit(dt){const U=AR.U;for(let i=0;i<U.length;i++)for(let j=i+1;j<U.len
       const l=cbToL(a,[O.x,0,O.z]),ex=Math.max(0,Math.abs(l[0])-a.hl),ez=Math.max(0,Math.abs(l[2])-a.hw),g=Math.hypot(ex,ez),m=Math.max(O.hl,O.hw)*1.1;
       if(ok&&!R.length&&!a.guns&&O.side!==a.side&&g<m+.6&&Math.abs(a.v)>12&&!(a.cd>0)){a.cd=1.2;const e=rmPow(rmWt(Object.assign({an:0},a)),Math.abs(a.v)/MVW);arBlow(a,O,'体当たり',13*Math.min(6,e),50*rmPen(e));a.v*=.45;}}a.cd=(a.cd||0)-dt;}}
 /* ---------- 1コマ ---------- */
-function arTick(dt){AR.t+=dt;const A=arAll(),me=O=>{if((O.tt=(O.tt||0)-dt)>0&&O.T&&arLive(O.T)&&A.indexOf(O.T)>=0)return;O.tt=.7+Math.random()*.4;O.T=arPick(O,A);};
+function arTick(dt){AR.t+=dt;eydTick(dt);const A=arAll(),me=O=>{if((O.tt=(O.tt||0)-dt)>0&&O.T&&arLive(O.T)&&A.indexOf(O.T)>=0)return;O.tt=.7+Math.random()*.4;O.T=arPick(O,A);};
   for(const U of AR.U){if(arLive(U))me(U);else U.T=null;arCar(U,dt);}arHit(dt);
   for(const O of HU.L.slice()){if(O.K.mk){me(O);mkArStep(O,A,dt);continue;}if(mkArHeld(O,dt)){if(cbWreck(O,O.dmg))arAs(null,O,()=>huStep(O,0));continue;}if(!O.dead){me(O);
       // 勢力の生き物も、近くに獲物がいて敵が遠ければ、食べに行く

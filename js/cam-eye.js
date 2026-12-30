@@ -162,12 +162,18 @@ void main(){vec4 w=uM*vec4(p,1.);vp=w.xyz;vn=mat3(uM)*n;vc=c;vm=m;vt=t;gl_Positi
 precision highp float;in vec3 vp,vn,vc,vm;in vec2 vt;uniform vec3 uE,uW,uL,uS,uFw;uniform vec4 uP;out vec4 o; // uP＝夜・モニターか・時刻・種類
 float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
 void main(){float k=vm.z;
- if(k>5.5&&k<6.5){vec2 q=vp.zy;float d=ns(q*9.)*.6+ns(q*31.)*.4,s=smoothstep(.62,.95,d),st=smoothstep(.975,1.,sin((q.x*1.3+q.y)*7.+.6))*.05;float e=.030+.10*s+st;o=vec4(uS*1.05,e*(.35+.65*(1.-uP.x)));return;}
+ if(k>5.5&&k<6.5){vec2 q=vp.zy;float d=ns(q*9.)*.6+ns(q*31.)*.4,s=smoothstep(.62,.95,d),st=smoothstep(.975,1.,sin((q.x*1.3+q.y)*7.+.6))*.05;float e=.030+.10*s+st;o=vec4(uS*1.05,e*(.35+.65*(1.-uP.x)));
+  if(uP.w>.5){/* 前が大破：弾の当たった所から広がるひび */float cr=0.,ha=0.;for(int i=0;i<3;i++){vec2 c=i==0?vec2(.16,.07):i==1?vec2(-.34,-.05):vec2(.62,.02);float R=i==0?.55:.34;vec2 d=vt-c;float r=length(d),A=atan(d.y,d.x)*1.5915*1.4,j0=h(vec2(float(i),7.)),f=floor(A+(.10*abs(fract(r*9.+j0)-.5)+.03*sin(r*70.))),j=h(vec2(f,float(i)+3.)),x=abs(fract(A+(.10*abs(fract(r*9.+j0)-.5)+.03*sin(r*70.)))-.15-.7*j)*r*.63;float len=R*(.35+.65*h(vec2(f,float(i)+9.)));cr=max(cr,(1.-smoothstep(.0008,.0030,x))*step(r,len)*step(.012,r));
+    float ro=r+.012*ns(vec2(A*1.3,float(i))*3.),q1=abs(ro-.045-.02*float(i)),q2=abs(ro-.12);cr=max(cr,(1.-smoothstep(.0008,.0028,q1))*step(.35,h(vec2(f,1.))));cr=max(cr,(1.-smoothstep(.0008,.0024,q2))*step(.6,h(vec2(f,2.))));ha=max(ha,1.-smoothstep(.012,.075,r));}
+   vec3 k0=mix(vec3(.93,.95,.94)*(1.-.75*uP.x),o.rgb,.25);o=mix(o,vec4(k0,.86),cr);o.rgb=mix(o.rgb,k0,ha*.6*(1.-cr));o.a=max(o.a,ha*.62*(.7+.3*ns(vt*160.)));}
+  return;}
  if(k>6.5){vec2 a=abs(vt);float ln=.5+.5*sin(gl_FragCoord.y*2.0944),v=dot(vt*vt,vt*vt),ro=fract(vt.y*.5-uP.z*.11);float dk=.10*ln+.34*smoothstep(.45,1.9,v)+.05*h(gl_FragCoord.xy+uP.z)+.05*smoothstep(.93,1.,ro);vec3 c=vec3(.01,.05,.05);
   // 画面のしるし：四すみの角・中央の十字・左右の目盛り
   float g=0.;vec2 w=fwidth(vt)*1.4;vec2 e=abs(a-vec2(.93,.90));if((e.x<w.x&&a.y>.74&&a.y<.90)||(e.y<w.y&&a.x>.85&&a.x<.93))g=1.;if(uP.w>.5){}else{}
   if(abs(vt.y)<w.y&&a.x>.03&&a.x<.09)g=1.;if(abs(vt.x)<w.x&&a.y>.05&&a.y<.12)g=1.;if(a.x>.80&&a.x<.80+(mod(floor((vt.y+1.)*20.),5.)<.5?.045:.02)&&fract((vt.y+1.)*20.)<w.y*22.&&a.y<.55)g=1.;
-  o=mix(vec4(c,dk+.07),vec4(.55,1.,.80,.62),g);return;}
+  o=mix(vec4(c,dk+.07),vec4(.55,1.,.80,.62),g);
+  if(uP.w>.5){/* 前が大破：砂の嵐と、横に流れる乱れ。切り替え中は、ほとんど見えない */float t=floor(uP.z*18.),n=h(floor(gl_FragCoord.xy/2.)+t*7.3),b=step(.80,ns(vec2(vt.y*7.+uP.z*1.7,t*.37))),wv=smoothstep(.62,.9,ns(vec2(vt.y*2.2-uP.z*.8,3.))),m=uP.w>1.5?.93:clamp(.20+.42*b+.30*wv,0.,.8);o=mix(o,vec4(vec3(n*.62+.05)*vec3(.86,1.,.96),.95),m);}
+  return;}
  vec3 N=normalize(vn),V=normalize(uE-vp);if(dot(N,V)<0.&&k<4.5&&k>5.5)N=-N;vec3 tw=uW-vp;float d2=dot(tw,tw);vec3 L=normalize(tw+vec3(0.,.25,0.));
  vec3 c=vc;float g=vm.y;
  if(k<.5||k>4.5&&k<5.5){vec2 q=abs(N.y)>.6?vp.xz:abs(N.x)>.6?vp.zy:vp.xy;float s=ns(q*vec2(26.,4.))*.5+ns(q*90.)*.3+ns(q*3.)*.2;c*=.80+.36*s;float sc=smoothstep(.80,.9,ns(q*vec2(6.,60.)))*smoothstep(.6,.75,ns(q*5.));c=mix(c,vec3(.42,.40,.36),sc*.35);
@@ -191,7 +197,7 @@ E.draw=sky=>{const S=E.S,M=E.M;if(!S||!drvReady())return;if(!E.p){E.p=mkProg(VSH
   // 運転席は、モニターのときも席の目から描く
   const e0=eye;if(S.mon){VT.on=true;eye=vtx(S.e);VT.on=false;V=mat()[1];}const VP=M4.mul(P,V);
   gl.clear(gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
-  const u=E.p.u,lt=sky.light,use=()=>{gl.useProgram(E.p.p);gl.uniformMatrix4fv(u.uVP,false,VP);gl.uniform3fv(u.uE,eye);VT.on=true;const w=vtx([S.e[0]+S.FR*(S.dw+.25),S.e[1]+.15,S.e[2]]);VT.on=false;gl.uniform3fv(u.uW,w);const sm=S.mon?.42:1;gl.uniform3fv(u.uL,S.mon?[.34+lt[0]*.16,.44+lt[1]*.18,.46+lt[2]*.18]:[lt[0]*1.02,lt[1]*.99,lt[2]*.95]);gl.uniform3fv(u.uS,HAZE.map(x=>x/255));gl.uniform3fv(u.uFw,FW);gl.uniform4f(u.uP,NIGHT,S.mon,ANIMT%1000,0);};
+  const mv_=cbMe(),bl=mv_&&CFG.dmg&&cbBlind(mv_,cbD(CFG.dmg))?cbStall(CFG.dmg)>0?2:1:0;/* 前が大破＝1、操縦の切り替え中＝2 */const u=E.p.u,lt=sky.light,use=()=>{gl.useProgram(E.p.p);gl.uniformMatrix4fv(u.uVP,false,VP);gl.uniform3fv(u.uE,eye);VT.on=true;const w=vtx([S.e[0]+S.FR*(S.dw+.25),S.e[1]+.15,S.e[2]]);VT.on=false;gl.uniform3fv(u.uW,w);const sm=S.mon?.42:1;gl.uniform3fv(u.uL,S.mon?[.34+lt[0]*.16,.44+lt[1]*.18,.46+lt[2]*.18]:[lt[0]*1.02,lt[1]*.99,lt[2]*.95]);gl.uniform3fv(u.uS,HAZE.map(x=>x/255));gl.uniform3fv(u.uFw,FW);gl.uniform4f(u.uP,NIGHT,S.mon,ANIMT%1000,bl);};
   const dr=(k,X)=>{const m=M[k];if(!m.n)return;gl.uniformMatrix4fv(u.uM,false,X||VM);gl.bindVertexArray(m.vao);gl.drawArrays(gl.TRIANGLES,0,m.n);};
   // 壁を描き、窓の所だけを奥まで空ける。lock＝壁の所をいちばん手前にして、窓の外の車両が壁の内側に出ないようにする
   const col=v=>gl.colorMask(v,v,v,v),wall=(c,lock)=>{use();gl.disable(gl.BLEND);col(false);gl.depthRange(0,0);dr('pane');col(c);gl.depthRange(0,1);dr('shell');col(false);gl.depthFunc(gl.ALWAYS);if(lock){gl.depthRange(0,0);dr('shell');}gl.depthRange(1,1);dr('pane');gl.depthFunc(gl.LEQUAL);gl.depthRange(0,1);col(true);gl.enable(gl.BLEND);gl.bindVertexArray(null);};

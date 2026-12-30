@@ -2,23 +2,26 @@
 /* ==== 傷みの決まり（作者の指示 2026-12-28） ====
    ・耐久の前に装甲を失い、装甲がなくなった面は、攻撃をそのまま耐久で受ける。
    ・D.z[場所] は「装甲と耐久を合わせて減った量」。はじめの Q.ar までが装甲の分、残り（Q.hp−Q.ar）が耐久の分。保存の形は前と同じ。
-   ・車両の前・生物の顔は、そこだけで破壊。ほかは、左・右・後ろ・上・左右の足回りのうち3か所で破壊（cbWreck）。
+   ・車両は、前・左・右・後ろ・上・左右の足回りの7か所のうち3か所で破壊。生物は、顔ならそこだけで、ほかは3か所で倒れる（cbWreck）。
+   ・車両の前は「目」（作者の決定 2026-12-30）：大破しても戦えるが、EYD.stall 秒は操縦が止まり、そのあとは予備の操縦で走る。速さは EYD.spd 倍、弾は散り、EYD.miss の割合で大きく外れる。運転手の視点では、窓にひび・モニターに砂の嵐。
    ・大破した面にさらに当たると、余った傷みの半分が、残っている中でいちばん弱い面へ抜ける。前と顔へは抜けない（3か所の決まりが2か所で終わらないように）。
    ・大破した面の武装・火器管制席・操縦室は止まり、近い貨物の置き場の中身を半分失う（試験場では失わない）。
    傷みを足すときは、必ず cbHurt を通す。 */
 const DMX={face:[.28,.17],mel:.3,side:.3,leg:.5,ar:.35,bare:.3};
 // 当たった所の厚さと傾き。装甲がなくなっていれば、地の板だけ（生物は殻の中の薄い所）
 function cbPlate(V,D,z){const Q=V.zones[z];if(Q.ar>0&&cbArL(V,D,z)<=0)return{mm:V.an||V.cr?Math.min(Q.mm,Q.base)*DMX.bare:Q.base,sl:0};const c=Math.random()<Q.cov;return{mm:c?Q.mm:Q.base,sl:c?Q.slope:0};}
-// 倒れるまでの残り（0〜1）：顔（前）か、弱い方から3か所の平均の、低い方
-const cbLife=(V,D)=>Math.min(cbZf(V,D,'F'),DMK3.map(z=>cbZf(V,D,z)).sort((a,b)=>a-b).slice(0,3).reduce((a,v)=>a+v,0)/3);
+function eydTick(dt){for(const [D,t] of EYD.M)if(t>dt)EYD.M.set(D,t-dt);else{EYD.M.delete(D);if(D===CFG.dmg&&DRIVE.on){const V=cbMe();if(V&&!cbWreck(V,D)&&cbSpeedMul(V,D)>0)toast('予備の操縦に切り替わりました。走れます');}}}
+{const _r=cbRepairStep;cbRepairStep=function(dt){if(!(typeof AR!=='undefined'&&AR.on))eydTick(dt);return _r.apply(this,arguments);};} // 戦闘試験では arTick が呼ぶ
+// 倒れるまでの残り（0〜1）：弱い方から3か所の平均。生物は、顔とくらべて低い方
+const cbLife=(V,D)=>Math.min(cbLive(V)?cbZf(V,D,'F'):1,(cbLive(V)?DMK3:ZK).map(z=>cbZf(V,D,z)).sort((a,b)=>a-b).slice(0,3).reduce((a,v)=>a+v,0)/3);
 const cbMine=(V,D)=>V!==CB.opp&&!V.an&&!V.car&&D===CFG.dmg&&!(TC.on&&TC.kind==='arena');
 // 傷みを足す。戻り値は、本当に減った量
 function cbHurt(V,D,z,a){let sum=0;for(let n=0;n<4&&z&&a>.01;n++){const Q=V.zones[z];if(!Q)break;const t=D.z[z]||0,u=Math.min(a,Math.max(0,Q.hp-t));if(u>0){D.z[z]=t+u;sum+=u;if(D.z[z]>=Q.hp-1e-6){D.z[z]=Q.hp;cbFell(V,D,z);}}
     a=(a-u)*.5;if(a<=.01||cbWreck(V,D))break;z=DMK3.filter(k=>cbZf0(V,D,k)>0).sort((p,q)=>cbZf0(V,D,p)-cbZf0(V,D,q)||V.zones[p].hp-V.zones[q].hp)[0];}return sum;}
 // 1つの面が大破した
-function cbFell(V,D,z){const C=V.comps.filter(c=>c.zone===z&&/^(weap|seat|cab)$/.test(c.kind)&&!cbBroken(D,c));for(const c of C)D.c[c.key]=c.hp;if(!cbMine(V,D))return;
+function cbFell(V,D,z){const C=V.comps.filter(c=>c.zone===z&&/^(weap|seat|cab)$/.test(c.kind)&&!cbBroken(D,c));for(const c of C)D.c[c.key]=c.hp;const eye=z==='F'&&!cbLive(V)&&!cbWreck(V,D);if(eye)EYD.M.set(D,EYD.stall);if(!cbMine(V,D))return;
   const L_=TC.on?'':cargoLose(z),dead=cbWreck(V,D),n=3-cbDown(V,D);cbLog(`自分の${ZN[z]}が大破した`);
-  toast(`${ZN[z]}${/^G/.test(z)?'':'の面'}が大破しました。`+(dead?'車両は動けません。':/^G/.test(z)?'足回りが壊れて走れません。':`あと${n}か所で車両が壊れます。`)+(C.length?`${[...new Set(C.map(c=>c.name))].slice(0,3).join('・')}が止まりました。`:'')+L_);}
+  toast(`${ZN[z]}${/^G/.test(z)?'':'の面'}が大破しました。`+(dead?'車両は動けません。':/^G/.test(z)?'足回りが壊れて走れません。':(eye?`目を失い、${EYD.stall}秒ほど操縦できません。そのあとは予備の操縦で走れますが、速さと命中が下がります。`:'')+`あと${n}か所で車両が壊れます。`)+(C.length?`${[...new Set(C.map(c=>c.name))].slice(0,3).join('・')}が止まりました。`:'')+L_);}
 /* ---- 生物の顔 ---- 頭の小さな範囲だけが顔。弾の通り道がそこを横切ったときだけ当たる（後ろからは当たらない） */
 const faceBox=T=>{const K=T.K||{},y=T.H*(K.gi?.8:T.cr?.5:.55),r=Math.max(.16,T.hw*DMX.face[0]),h=Math.max(.16,T.H*DMX.face[1]*(K.gi?.6:1));return[T.hl*.66,y-h,-r,T.hl*1.02,y+h,r];};
 function faceHit(T,pl,d){if(d[0]>.3)return false;const B=faceBox(T);let a=-.05,b=1e9;for(let i=0;i<3;i++){if(Math.abs(d[i])<1e-6){if(pl[i]<B[i]||pl[i]>B[i+3])return false;continue;}let u=(B[i]-pl[i])/d[i],v=(B[i+3]-pl[i])/d[i];if(u>v)[u,v]=[v,u];a=Math.max(a,u);b=Math.min(b,v);if(a>b)return false;}return true;}
@@ -28,7 +31,7 @@ function faceZone(T,z,hit,W_){if(!(T.an||T.cr)||W_.k==='mortar')return z==='F'&&
 // 顔をねらった1発が、顔へまっすぐ向かう割合：ばらつき（s）の小さい武器・近い相手・止まっているとき・火器管制席があるほど高い。外れた弾は顔のわきへ
 const faceP=(W_,d,mv,bn)=>clamp((.85-40*W_.s)*(1-.5*clamp((d-40)/160,0,1))*(mv?.75:1)*(1+(bn||0)/100),.05,.9);
 let FSH=null;
-{const _f=cbFireShot;cbFireShot=function(w,W_,V,S,yw,TV,TS,mine,bonus,dist){FSH={p:faceP(W_,dist,Math.abs(V===TV?0:mine?VEH.v:V.v||0)>.5,bonus)};try{return _f.apply(this,arguments);}finally{FSH=null;}};
+{const _f=cbFireShot;cbFireShot=function(w,W_,V,S,yw,TV,TS,mine,bonus,dist,off){const D=V===TV||w.fw?null:mine?CFG.dmg:V.dmg;if(D&&cbBlind(V,D)){bonus=(bonus||0)-EYD.spr;off=off||Math.random()<EYD.miss;}FSH={p:faceP(W_,dist,Math.abs(V===TV?0:mine?VEH.v:V.v||0)>.5,bonus)};try{return _f.call(this,w,W_,V,S,yw,TV,TS,mine,bonus,dist,off);}finally{FSH=null;}};
  const _a=cbAimPt;cbAimPt=function(TV,TD,md){if(md!=='face'||!(TV.an||TV.cr)||TV.K&&(TV.K.deep||TV.K.mk))return _a(TV,TD,md==='face'?'auto':md);const B=faceBox(TV),r=()=>(Math.random()*2-1)*.3,q=[0,1,2].map(i=>(B[i]+B[i+3])/2+(B[i+3]-B[i])/2*r());
   if(FSH&&Math.random()>FSH.p){const a=Math.random()*6.283,k=1.7+Math.random()*2;q[1]=clamp(q[1]+Math.sin(a)*k*(B[4]-B[1])/2,.3,TV.H*1.15);q[2]+=(Math.cos(a)<0?-1:1)*Math.max(.9,Math.abs(Math.cos(a))*k)*(B[5]-B[2])/2*1.3;}return q;};}
 /* ---- 貨物 ---- 積荷は車両全体の合計で数えているので、その面に近い置き場の容量の割合で分け、その半分を失う */
