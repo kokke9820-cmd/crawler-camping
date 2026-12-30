@@ -4676,7 +4676,7 @@ function mobBlock(nx,nz,dir){if(!dir)return null;const ex=Math.cos(VEH.h)*dir*FR
   if(TC.loc&&TC.kind==='run'&&tcIn(nx,nz)&&tcZone(nx-TC.loc.x0,nz-TC.loc.z0)==='mud'&&mobKind()==='tire'&&grade>lim.slope*0.6)return{k:'mud',grade};
   if(step>mobStepCap())return{k:'step',step};if(grade>lim.slope)return{k:'slope',grade};return null;}
 // 自分の車両に傷みを足す（場所 z、量 a）
-function mobHurt(z,a){if(a<=0)return;try{const me=cbMe(),D=cbD(CFG.dmg||(CFG.dmg={z:{},c:{}})),Q=me&&me.zones[z];if(!Q)return;cbHurt(me,D,z,a);CB.ver=(CB.ver||0)+1;changed(false);}catch(e){}}
+function mobHurt(z,a){if(a<=0)return;try{const me=cbMe(),D=cbD(CFG.dmg||(CFG.dmg={z:{},c:{}})),Q=me&&me.zones[z];if(!Q)return;cbHurt(me,D,z,a);faKeep();/* 組み立て直さない（js/crash.js） */}catch(e){}}
 function mobStuck(b,spd,dir){const now=performance.now();VEH.stuck={k:b.k,t:now};
   if(b.k==='step'&&spd>2.5){const a=(spd-2.5)*5;mobHurt(dir>0?'F':'B',a);mobHurt('GL',a*0.6);mobHurt('GR',a*0.6);if(now-(MOBT.hit||0)>1500){MOBT.hit=now;toast(`段差にぶつかりました（前と足回りが傷みました）`);}}
   if(now-(MOBT.msg||0)>3000){MOBT.msg=now;toast(b.k==='step'?`段差が高すぎて越えられません（${MOB[mobKind()].n}で越えられるのは約${mobStepCap().toFixed(1)}mまで）`:b.k==='mud'?'タイヤが泥にはまって登れません':`坂が急すぎて登れません（約${Math.round(b.grade)}°。${MOB[mobKind()].n}で登れるのは約${Math.round(mobLimits().slope)}°まで）`);}}

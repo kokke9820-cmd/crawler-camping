@@ -38,7 +38,7 @@ function huOne(O,WM){const G=huMesh(O.an),K=O.K,dead=O.dead,p=O.ph*Math.PI*2,A=O
     drawMesh(l.U,M4.mul(VM,U));drawMesh(l.D,M4.mul(VM,D));}}
 const huSc=(x,y,z)=>{const m=M4.id();m[0]=x;m[5]=y;m[10]=z;return m;};
 function huDraw(sky){if(!HU.L.length)return;const WM=worldMatrix();setMainCommon(sky);useMain(sky.light,true);const g0=GHOSTA;GHOSTA=1;for(const O of HU.L)if(Math.hypot(O.x-VEH.x,O.z-VEH.z)<(O.K.far||520))huOne(O,WM);GHOSTA=g0;}
-{const _v=drawVehBody;drawVehBody=function(sky,t,main){_v(sky,t,main);if(main&&DRIVE.on&&!CBREC&&HU.L.length)huDraw(sky);};}
+{const _v=drawVehBody;drawVehBody=function(sky,t,main){_v(sky,t,main);if(main&&DRIVE.on&&!CBREC){mkWarm(0);if(HU.L.length)huDraw(sky);}};}
 /* ---- 群れを出す・片付ける ---- */
 const huWild=()=>DRIVE.on&&(!!HU.tc&&TC.on&&CB.on||!TC.on&&!CB.on)&&!CITYUI.open&&!(typeof TOUR!=='undefined'&&TOUR.on);
 let huOk=(x,z)=>{if(chkWater(x,z)||rvSD(x,z)<4||MAP.cities.some(c=>Math.hypot(x-c.x,z-c.z)<c.r+260))return false;const h=groundH(x,z);return Math.max(Math.abs(groundH(x+6,z)-h),Math.abs(groundH(x-6,z)-h),Math.abs(groundH(x,z+6)-h),Math.abs(groundH(x,z-6)-h))<3;};
