@@ -3,10 +3,11 @@
    ・4つの章の chfTalk（js/chalkam-tale.js）と kzTalk（js/klazo-tale.js）を、この画面に差し替える。せりふの書き方 [人, 文, 出す条件] と、呼び方は前のまま。新しい章も chfTalk を呼べば、この見せ方になる
    ・背景：街では街の絵（昼と夜）、荒野では運転中の景色。場面ごとの絵は TLKBG に [話の名前]:'img/talk/…'（.webp と、夜の _n.webp の2枚）と足す
    ・乗組員のリタは、いつも下の窓。ほかの人は、同じ話の間は同じ窓にとどまる
+   ・「戻る」（作者 2026-12-31「戻って会話を遡れるようにする」）：見せた画面を TLK.H に1つずつ取っておき、前の姿を見せるだけ。話の進み具合には触らないので、選んだ後に戻っても選び直しにはならない。押すと1つずつ今の所へ進む
    ・いつも、話の終わりの処理（next）は、最後のせりふを見終えるか、選んだときに1回だけ動く */
 const TLKBG={};
 for(const k of['c1','c1b','c1z','c2','ha','hb','hc','c2v','va','vb','vc','c2z','c3','ask','mum','sena'])TLKBG[k]='img/talk/kaigi'; // チャルカムのドームの最上部の会議場（作者 2026-12-31）
-const TLK={on:0,n:0,el:null,pos:{},log:[],T:null,at:0};
+const TLK={on:0,n:0,el:null,pos:{},log:[],H:[],v:-1,T:null,at:0};
 {const s=document.createElement('style');s.textContent=`
 #tlk{position:fixed;inset:0;z-index:45;display:none;flex-direction:column;align-items:center;gap:12px;box-sizing:border-box;padding:max(28px,env(safe-area-inset-top)) max(28px,env(safe-area-inset-right)) max(28px,env(safe-area-inset-bottom)) max(28px,env(safe-area-inset-left));color:var(--tx);font-size:20px;line-height:1.7;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;overflow:hidden;outline:none}
 body.tlk #toast{top:4px!important;bottom:auto!important;z-index:46}
@@ -17,27 +18,28 @@ body.tlk>:not(#tlk):not(#cityui):not(#toast):not(.tlkv),body.tlk #cityui .cpanel
 #tlk .w.off{filter:brightness(.6);border-left-color:#80694a}#tlk .w.no{display:none}
 #tlk .w img{width:160px;height:160px;flex:none;object-fit:cover;background:#4a4743;border:2px solid #80694a}
 #tlk .x{flex:1;min-width:0;overflow-wrap:anywhere}#tlk .nm{font-weight:700;color:var(--ac);line-height:1.4;margin-bottom:4px}#tlk .nm small{font-size:15px;font-weight:400;color:var(--dim);margin-left:12px}
-#tlk .w .go{position:absolute;right:16px;bottom:12px;border:9px solid transparent;border-top:13px solid var(--ac);border-bottom:0}#tlk .w.off .go,#tlk.ask .go{display:none}
+#tlk .w .go{position:absolute;right:16px;bottom:12px;border:9px solid transparent;border-top:13px solid var(--ac);border-bottom:0}#tlk .w.off .go,#tlk.ask:not(.rev) .go{display:none}
 #tlk .t{order:1}#tlk .m{order:2;flex:1 1 0;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:12px;overflow:auto}#tlk .r{order:3;display:flex;gap:10px;align-items:center}#tlk .b{order:4}
 #tlk .na{background:rgba(20,17,14,.9);border-top:2px solid #80694a;border-bottom:2px solid #80694a;padding:14px 24px;text-align:center}#tlk .na:empty{display:none}
-#tlk .c{display:grid;gap:10px;width:min(560px,100%);margin:0 auto}#tlk .c:empty{display:none}
+#tlk .c{display:grid;gap:10px;width:min(560px,100%);margin:0 auto}#tlk .c:empty,#tlk.rev .c{display:none}
 #tlk button{min-height:48px;margin:0;padding:8px 18px;border:2px solid #80694a;border-radius:0;background:#2a231c;color:var(--tx);font-family:inherit;font-size:16px;cursor:pointer}#tlk button:active{background:#5a3d1d}#tlk button:focus-visible{outline:3px solid #ffe08a;outline-offset:1px}
 #tlk .c button{min-height:56px;font-size:19px;font-weight:700;border-left:8px solid var(--ac)}
-#tlk .tt{margin-right:auto;padding:4px 14px;background:rgba(20,17,14,.9);font-size:16px;color:var(--tx)}
+#tlk button:disabled{opacity:.45}
+#tlk .tt{margin-right:auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:4px 14px;background:rgba(20,17,14,.9);font-size:16px;color:var(--tx)}
 #tlk .lg{position:absolute;inset:0;z-index:1;display:none;flex-direction:column;align-items:center;gap:12px;box-sizing:border-box;padding:inherit;background:#16120f;cursor:default}#tlk .lg.on{display:flex}#tlk .lg>div{width:100%;max-width:900px;flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch}#tlk .lg p{margin:0 0 16px}#tlk .lg p b{display:block;color:var(--ac)}#tlk .lg p.n{color:var(--dim)}#tlk .lg button{width:min(360px,100%)}
-@media (max-width:760px){#tlk{font-size:16px;gap:8px;padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}#tlk .r{order:0}#tlk .w{min-height:168px;gap:12px;padding:10px 12px 26px 10px;border-left-width:6px}#tlk .w img{width:88px;height:88px}#tlk .nm small{font-size:13px;margin-left:8px}#tlk .na{padding:10px 14px}}
-@media (max-height:560px){#tlk{font-size:15px;line-height:1.5;gap:6px;padding-top:8px;padding-bottom:8px}#tlk .w{min-height:96px;gap:12px;padding:6px 40px 6px 10px}#tlk .w img{width:76px;height:76px}#tlk .na{padding:6px 14px}#tlk .m{flex-basis:40px}#tlk .c{grid-auto-flow:column;grid-auto-columns:1fr;width:100%;gap:8px}#tlk .c button{min-height:44px;font-size:15px;padding:4px 10px}#tlk .r{order:0}#tlk button{min-height:44px}#tlk.ask .w.off{display:none}}
+@media (max-width:760px){#tlk{font-size:16px;gap:8px;padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}#tlk .r{order:0;gap:8px}body.tlk #toast{top:246px!important}#tlk .r button{padding:8px;flex:none}#tlk .tt{padding:4px 6px;font-size:14px}#tlk .w{min-height:168px;gap:12px;padding:10px 12px 26px 10px;border-left-width:6px}#tlk .w img{width:88px;height:88px}#tlk .nm small{font-size:13px;margin-left:8px}#tlk .na{padding:10px 14px}}
+@media (max-height:560px){#tlk{font-size:15px;line-height:1.5;gap:6px;padding-top:8px;padding-bottom:8px}#tlk .w{min-height:96px;gap:12px;padding:6px 40px 6px 10px}#tlk .w img{width:76px;height:76px}#tlk .na{padding:6px 14px}#tlk .m{flex-basis:40px}#tlk .c{grid-auto-flow:column;grid-auto-columns:1fr;width:100%;gap:8px}#tlk .c button{min-height:44px;font-size:15px;padding:4px 10px}#tlk .r{order:0}#tlk button{min-height:44px}#tlk.ask:not(.rev) .w.off{display:none}}
 `;document.head.appendChild(s);}
 function tlkMake(){if(TLK.el)return TLK.el;const e=TLK.el=document.createElement('div');e.id='tlk';e.tabIndex=-1;e.setAttribute('role','dialog');e.setAttribute('aria-label','会話');
  const w=c=>`<div class="w ${c} no"><span class="f"></span><div class="x"><div class="nm"></div><div class="s" aria-live="polite"></div></div><span class="go"></span></div>`;
- e.innerHTML=`<div class="bg"></div>${w('t')}<div class="m"><div class="na" aria-live="polite"></div><div class="c"></div></div><div class="r"><span class="tt"></span><button data-tlk="log">読み返す</button><button data-tlk="skip">とばす</button></div>${w('b')}<div class="lg"><div></div><button data-tlk="back">会話に戻る</button></div>`;
+ e.innerHTML=`<div class="bg"></div>${w('t')}<div class="m"><div class="na" aria-live="polite"></div><div class="c"></div></div><div class="r"><span class="tt"></span><button data-tlk="prev">戻る</button><button data-tlk="log">読み返す</button><button data-tlk="skip">とばす</button></div>${w('b')}<div class="lg"><div></div><button data-tlk="back">会話に戻る</button></div>`;
  document.body.appendChild(e);for(const c of document.body.children)if(c.id!=='tlk'&&(c.tagName==='CANVAS'||c.querySelector('#gl')))c.classList.add('tlkv'); // 景色の画面だけ残し、ほかのボタンや計器は会話の間だけ隠す
  e.addEventListener('click',v=>{const b=v.target.closest('button'),lg=e.querySelector('.lg');v.stopPropagation();
-  if(b){const k=b.dataset.tlk;if(k==='log')tlkLog(1);else if(k==='back')tlkLog(0);else if(k==='skip')tlkSkip();else if(b.dataset.tlkv!=null)tlkEnd(b.dataset.tlkv);return;}
+  if(b){const k=b.dataset.tlk;if(k==='prev')tlkPrev();else if(k==='log')tlkLog(1);else if(k==='back')tlkLog(0);else if(k==='skip')tlkSkip();else if(b.dataset.tlkv!=null)tlkEnd(b.dataset.tlkv);return;}
   if(!lg.classList.contains('on'))tlkNext();});
  // 会話の間は、鍵盤の操作を車両やカメラへ渡さない
  addEventListener('keydown',v=>{if(!TLK.on||v.ctrlKey||v.metaKey||v.altKey)return;if(v.key==='Tab')return;v.stopImmediatePropagation();const lg=e.querySelector('.lg').classList.contains('on');
-  if(v.key==='Escape'&&lg)tlkLog(0);else if(v.key==='Enter'||v.key===' '){if(e.contains(document.activeElement)&&document.activeElement.tagName==='BUTTON')return;v.preventDefault();if(!v.repeat&&!lg)tlkNext();}},true);
+  if(v.key==='Escape'&&lg)tlkLog(0);else if((v.key==='ArrowLeft'||v.key==='Backspace')&&!lg){v.preventDefault();tlkPrev();}else if(v.key==='ArrowRight'&&!lg)tlkNext();else if(v.key==='Enter'||v.key===' '){if(e.contains(document.activeElement)&&document.activeElement.tagName==='BUTTON')return;v.preventDefault();if(!v.repeat&&!lg)tlkNext();}},true);
  return e;}
 /* ---- 背景 ---- */
 function tlkBack(k){const g=TLK.el.querySelector('.bg');if(TLKBG[k]){const h=hour();g.innerHTML=`<i style="background-image:url(${TLKBG[k]+(h<5.4||h>=18.6?'_n':'')}.webp);background-position:center"></i>`;return;}
@@ -46,18 +48,22 @@ function tlkBack(k){const g=TLK.el.querySelector('.bg');if(TLKBG[k]){const h=hou
  g.innerHTML=`<i style="${u('')}"></i>`+(n>.01?`<i style="mix-blend-mode:multiply;background:linear-gradient(${m([46,54,98],n*dk)},${m([66,70,112],n*dk)})"></i><i style="mix-blend-mode:screen;opacity:${n.toFixed(2)};${u('_n')}"></i>`:'');}
 /* ---- 進める ---- */
 // o：k 話の名前、title 見出し、L せりふ、P 人の一覧、img 人の絵の場所、B 選ぶ物 [[印, 文字],…]（なければ押して進む）、next 終わりの処理（true を返すと、次の画面は自分で出したことにする）、back 元の画面へ戻す
-function tlkRun(o){const e=tlkMake();TLK.n++;TLK.T=o;o.i=-1;o.done=0;o.who=[...new Set(o.L.map(l=>l[0]).filter(Boolean))];o.last='';if(!TLK.on){TLK.on=1;TLK.pos={};TLK.log=[];document.body.classList.add('tlk');e.style.display='flex';}
- e.querySelector('.tt').textContent=o.title;for(const w of e.querySelectorAll('.w'))w.classList.add('no');e.querySelector('.na').textContent='';e.querySelector('.c').innerHTML='';e.classList.remove('ask');tlkLog(0);tlkBack(o.k);e.focus({preventScroll:true});tlkShow();}
+function tlkRun(o){const e=tlkMake();TLK.n++;TLK.T=o;o.i=-1;o.done=0;o.who=[...new Set(o.L.map(l=>l[0]).filter(Boolean))];o.last='';if(!TLK.on){TLK.on=1;TLK.pos={};TLK.log=[];TLK.H=[];document.body.classList.add('tlk');e.style.display='flex';}
+ e.querySelector('.tt').textContent=o.title;for(const w of e.querySelectorAll('.w'))w.classList.add('no');e.querySelector('.na').textContent='';e.querySelector('.c').innerHTML='';e.classList.remove('ask');TLK.v=-1;e.classList.remove('rev');tlkLog(0);tlkBack(o.k);e.focus({preventScroll:true});tlkShow();}
 function tlkSide(p){const o=TLK.T,S=TLK.pos,at=q=>Object.keys(S).find(n=>S[n]===q);let q=p==='rit2'?'b':S[p];if(!q)q=o.who.includes('rit2')?'t':o.who.length<2?'b':!at('t')?'t':!at('b')?'b':S[o.last]==='t'?'b':'t';const x=at(q);if(x&&x!==p)delete S[x];S[p]=q;return q;}
 function tlkShow(){const o=TLK.T,e=TLK.el;o.i++;const l=o.L[o.i];if(!l){if(o.B)tlkAsk();else tlkEnd('');return;}
  const[p,t]=l,na=e.querySelector('.na'),W={t:e.querySelector('.w.t'),b:e.querySelector('.w.b')};for(const w of[W.t,W.b])w.classList.add('off');
  if(!p){na.innerHTML=t+(o.B&&o.i>=o.L.length-1?'':'<span style="color:var(--ac);margin-left:10px">▼</span>');TLK.log.push(['',t]);}
  else{na.textContent='';const q=tlkSide(p),w=W[q],I=o.P[p],im=o.img(p);w.classList.remove('off','no');w.querySelector('.f').innerHTML=im?`<img src="${im}" alt="${I.n}">`:'';w.querySelector('.nm').innerHTML=I.n+(I.r?`<small>${I.r}</small>`:'');w.querySelector('.s').innerHTML=t;o.last=p;TLK.log.push([I.n,t]);}
- TLK.at=performance.now();if(o.B&&o.i>=o.L.length-1)tlkAsk();}
+ TLK.H.push({o,t:[W.t.className,W.t.innerHTML],b:[W.b.className,W.b.innerHTML],n:na.innerHTML});tlkPb();TLK.at=performance.now();if(o.B&&o.i>=o.L.length-1)tlkAsk();}
+/* ---- 戻る ---- */
+function tlkPb(){TLK.el.querySelector('[data-tlk=prev]').disabled=(TLK.v<0?TLK.H.length-1:TLK.v)<1;}
+function tlkView(i){const e=TLK.el,H=TLK.H,h=H[i],bk=(TLK.v<0?H[H.length-1]:H[TLK.v]).o.k;for(const q of['t','b']){const w=e.querySelector('.w.'+q);w.className=h[q][0];w.innerHTML=h[q][1];}e.querySelector('.na').innerHTML=h.n;e.querySelector('.tt').textContent=h.o.title;if(bk!==h.o.k)tlkBack(h.o.k);TLK.v=i<H.length-1?i:-1;e.classList.toggle('rev',TLK.v>=0);TLK.at=performance.now();tlkPb();}
+function tlkPrev(){const i=TLK.v<0?TLK.H.length-1:TLK.v;if(TLK.T&&i>0)tlkView(i-1);}
 function tlkAsk(){const o=TLK.T,e=TLK.el;if(e.classList.contains('ask'))return;e.classList.add('ask');e.querySelector('.c').innerHTML=o.B.map(([v,t])=>`<button data-tlkv="${v}">${t}</button>`).join('');}
-function tlkNext(){const o=TLK.T;if(!o||o.done||TLK.el.classList.contains('ask')||performance.now()-TLK.at<160)return;tlkShow();}
+function tlkNext(){const o=TLK.T;if(o&&TLK.v>=0){if(performance.now()-TLK.at>=160)tlkView(TLK.v+1);return;}if(!o||o.done||TLK.el.classList.contains('ask')||performance.now()-TLK.at<160)return;tlkShow();}
 // とばす：残りを読み返しに入れて、選ぶ所か終わりまで進める
-function tlkSkip(){const o=TLK.T;if(!o||o.done||TLK.el.classList.contains('ask'))return;const n=TLK.n;while(TLK.n===n&&!o.done&&!TLK.el.classList.contains('ask'))tlkShow();}
+function tlkSkip(){const o=TLK.T;if(o&&TLK.v>=0)tlkView(TLK.H.length-1);if(!o||o.done||TLK.el.classList.contains('ask'))return;const n=TLK.n;while(TLK.n===n&&!o.done&&!TLK.el.classList.contains('ask'))tlkShow();}
 function tlkEnd(v){const o=TLK.T,n=TLK.n;if(!o||o.done)return;o.done=1;let r=false;try{r=o.next&&o.next(v);saveJobs();if(!r)o.back();}finally{if(TLK.n===n)tlkShut();}}
 function tlkShut(){TLK.on=0;TLK.T=null;document.body.classList.remove('tlk');TLK.el.style.display='none';TLK.el.querySelector('.bg').innerHTML='';}
 function tlkLog(on){const g=TLK.el.querySelector('.lg');g.classList.toggle('on',!!on);if(on){const d=g.firstElementChild;d.innerHTML=TLK.log.map(([n,t])=>n?`<p><b>${n}</b>${t}</p>`:`<p class="n">${t}</p>`).join('');d.scrollTop=d.scrollHeight;}}
