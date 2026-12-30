@@ -36,7 +36,7 @@ function baBuild(h){if(!DRIVE.on||Math.abs(VEH.v||0)>.5)return;for(const b of BA
 {const l0=lifeTick;lifeTick=function(h){if(!BUILDMODE&&!TESTMODE&&h>0&&BA.L.length)baBuild(h);l0(h);};}
 // 街の交易の「建材」の下に、基地の予定と建てかけに、あと何t要るかを出す（作者の指示 2026-12-27「一度予定を立てて資材を購入して」）
 const baPlanMat=()=>BA.L.reduce((a,b)=>a+Math.max(0,b.A.concat(b.D||[]).reduce((n,s)=>n+(s.k==='house'&&s.b&&bahOf(s.b)?Math.max(0,bahNeed(s.b)-(s.m||0)):0),0)-(b.st||0)),0);
-{const r0=renderCity;renderCity=function(){const r=r0.apply(this,arguments);if(CITYUI.page!=='trade'||!BA.L.length)return r;const b=document.querySelector('#cyBody [data-s="mat"]'),t=b&&b.closest('tr'),n=t?baPlanMat():0;if(n>.05)t.cells[0].insertAdjacentHTML('beforeend',`<br><span class="note" style="font-size:12px;white-space:nowrap">基地の予定に ${Math.ceil(n*10)/10}t</span>`);return r;};}
+{const r0=renderCity;renderCity=function(){const r=r0.apply(this,arguments);if(CITYUI.page!=='trade'||!BA.L.length)return r;const t=document.querySelector('#cyBody .tdR[data-k="mat"] .nm'),n=t?baPlanMat():0;if(n>.05)t.insertAdjacentHTML('beforeend',`<span class="note" style="font-size:12px;white-space:nowrap">基地の予定に ${Math.ceil(n*10)/10}t</span>`);return r;};}
 /* ---- 描く ---- */
 const baHs=function*(){for(const b of BA.L)for(const s of b.A)if(s.k==='house'&&s.b&&(s.p||0)>0&&!'dl'.includes(s.b[0])/* 建っている壁は js/base-wall.js がまとめて描く */)yield s;if(typeof BU!=='undefined'&&BU.on)for(const s of BU.b?BU.D.concat(BU.b.A.filter(s=>s.k==='house'&&s.b&&!(s.p>0))):[])if(s.k==='house'&&s.b)yield s;};
 // 建てている途中の形：低い三角形から順に並べ、できた割合だけ描く。同じ高さ（40cmごと）の中は端から順に並べる＝屋根が縞にならず、片側から葺かれていく

@@ -5155,7 +5155,7 @@ afterLoad(()=>{
   const again=()=>{const e=selwS()?EDGET[selwS().e].w:selsS()?selsS().e:SELS&&SELS.wall&&sgEdgeKey(SELS.wall.c);if(!e)return;rmClear();pickTool(e);tool=e;buildPalette();toast('付けたい所を押してください');};
   {const _b=selWinBind;selWinBind=function(ab){const r=_b.apply(this,arguments),on=(s,f)=>ab.querySelectorAll(s).forEach(b=>b.onclick=e=>{e.stopPropagation();f(b);});
     on('[data-atm]',b=>{const [a,g]=b.dataset.atm.split(',').map(Number);atMove(a,g);});on('[data-atr]',b=>{ATROT=+b.dataset.atr;selWinRender();});on('[data-at0]',home);on('[data-atn]',again);
-    on('[data-att]',b=>{const v=+b.dataset.att,q=selQ(),s=CFG.bs[q],T=s&&atTier(s.e);if(!T||T.t===v)return;const n=bsMate(q)!=null?2:1;if(v===2&&!TESTMODE){if(!cityAt(VEH.x,VEH.z)){toast('「上等」は都市の中でだけ選べます（1つ100Cr）');return;}if(CR<100*n){toast(`お金が足りません（${100*n}Cr）`);return;}CR-=100*n;saveCr();}
+    on('[data-att]',b=>{const v=+b.dataset.att,q=selQ(),s=CFG.bs[q],T=s&&atTier(s.e);if(!T||T.t===v)return;const n=bsMate(q)!=null?2:1;if(v===2&&!TESTMODE){if(!cityAt(VEH.x,VEH.z)){toast('「上等」は都市の中でだけ選べます（1つ100Cr）');return;}toast(`代金${100*n}Crは「買う」で払います`);}
       bsFineEdit(q,s=>{s.e=T.b+(v===1?'':'_'+v);},'見た目を変えました');});
     atArrows();return r;};}
   // 矢印は、いまのカメラから見た向きに合わせる
