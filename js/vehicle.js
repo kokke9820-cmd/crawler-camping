@@ -1782,7 +1782,7 @@ function calcStats(){
   ARM.forEach(m=>m.forEach((v,key)=>{const a=ARMSTYLES[v.st];if(!a)return;const [i,j,d]=parseKey(key);const x=(d===0?i+1:i+0.5)-L/2,z=(d===1?j+1:j+0.5)-W/2;const aw=a.wt*armMul(v);wt+=aw;mx+=aw*x;mz+=aw*z;}));
   // 装甲床（重いが防護になる）と防護力
   let armF=0;for(let k=0;k<MAXLV;k++)for(let j=0;j<W;j++)for(let i=0;i<L;i++){if(AFD[k][j*L+i]&&surf(k,i,j)){const f=[0.6,1,1.8][AFR[k][j*L+i]]||1;armF+=f;const w=g2w(i+0.5,j+0.5);wt+=0.6*f;mx+=0.6*f*w[0];mz+=0.6*f*w[1];}}
-  let armW=0;ARM.forEach(m=>m.forEach(v=>{const a=ARMSTYLES[v.st];if(a)armW+=a.wt*armMul(v);}));
+  let armW=0;ARM.forEach(m=>m.forEach(v=>{const a=ARMSTYLES[v.st];if(a)armW+=a.wt*armMul(v);}));for(const [m,x,z,a] of cwMass()){wt+=m;mx+=m*x;mz+=m*z;armW+=a;}/* 正面の装甲と砲（js/cab-work.js） */
   // 外壁の形：中まで詰まった塊なので、出っぱりの量に合わせて重さと防護力が増える
   let wsW=0;SKIN.forEach(m=>m.forEach((v,key)=>{const w=wsMass(v.ws);if(!w)return;const [i,j,d]=parseKey(key);const x=(d===0?i+1:i+0.5)-L/2,z=(d===1?j+1:j+0.5)-W/2;wt+=w;mx+=w*x;mz+=w*z;wsW+=w;}));
   let waW=0;SKIN.forEach(m=>m.forEach((v,key)=>{const w=wsArmMass(v.wa);if(!w)return;const [i,j,d]=parseKey(key);const x=(d===0?i+1:i+0.5)-L/2,z=(d===1?j+1:j+0.5)-W/2;wt+=w;mx+=w*x;mz+=w*z;waW+=wsArmMass(v.wa,'arm');}));
@@ -1798,7 +1798,7 @@ function calcStats(){
      for(let k=0;k<NLV;k++){let has_=false,ok=false;for(let j=0;j<W;j++)for(let i=0;i<L;i++){if(!walkable(k,i,j))continue;if(k>0&&surf(k,i,j)===3&&!items.some(o=>o.lv===k))continue;has_=true;if(seen[NID(k,i,j)])ok=true;}
        if(has_&&!ok)unreach.push(k);}}}
   // 火器管制：火器は席がなくても撃てる。火器管制席は1席で2門まで受け持ち、遠くの命中率を保つ。席が多いほど補正が付く
-  const WEAP=Object.keys(ITEMS).filter(k=>ITEMS[k].tab==='武装');let weapons=items.filter(o=>WEAP.includes(o.t)).length;ARM.forEach(m=>m.forEach(v=>{if(v.st==='sponson')weapons++;}));if(CFG.arms&&Array.isArray(CFG.arms.P))weapons+=CFG.arms.P.filter(p=>['gatling','cannon','missile'].includes(p.k)).length;if(Array.isArray(CFG.bs))weapons+=CFG.bs.filter(isWpnS).length;weapons+=bgGuns(CFG.bk).length;
+  const WEAP=Object.keys(ITEMS).filter(k=>ITEMS[k].tab==='武装');let weapons=items.filter(o=>WEAP.includes(o.t)).length;ARM.forEach(m=>m.forEach(v=>{if(v.st==='sponson')weapons++;}));if(CFG.arms&&Array.isArray(CFG.arms.P))weapons+=CFG.arms.P.filter(p=>['gatling','cannon','missile'].includes(p.k)).length;if(Array.isArray(CFG.bs))weapons+=CFG.bs.filter(isWpnS).length;weapons+=bgGuns(CFG.bk).length+cwN();
   const seats=items.filter(o=>o.t==='gunner').length,ctrl=Math.min(weapons,seats*2);
   const fire={seats,weapons,ctrl,bonus:seats?Math.min(40,(seats-1)*10)+(weapons&&ctrl>=weapons?5:0)+Math.round(10*jobE('gunner')):0,rate:weapons?ctrl/weapons:0};
   // 積載：コンテナの数が積める量。大型（コンテナ級）はクレーンが無いと積めない
@@ -5021,7 +5021,7 @@ function cbAnalyze(){
   if(Array.isArray(CFG.bk))for(const b of CFG.bk){if(!b||!b.n)continue;const n=b.n,m=bkMass(b);
     if(n[1]<-.7&&Math.abs(n[2])<.2){add('GL',m/2);add('GR',m/2);continue;}/* 真下の物は、左右の足回りに半分ずつ */
     add(Math.abs(n[1])>.7?(n[1]>0?'T':'G'+cbSide(n[2],fr)):Math.abs(n[0])>=Math.abs(n[2])?(Math.sign(n[0])*fr>0?'F':'B'):cbSide(n[2],fr),m);}
-  if(CFG.glacis)add('F',0.8);let gc=0;/* 足回りの装甲の付いた割合 */
+  if(CFG.glacis)add('F',0.8);CABW.arm(add,fr);/* 装甲の正面の守り */let gc=0;/* 足回りの装甲の付いた割合 */
   {let n=0,c=0;for(const R of (TK.rows||[]))if(R.T){n++;if(R.T.cv)c++;}const T=(CFG.tracks||[]);T.forEach(t=>{n++;if(t.cv)c++;});
     const tp=CFG.tires&&CFG.tires.P;if(Array.isArray(tp))tp.forEach(t=>{n++;if(t.fa)c++;});const lp=CFG.legs&&CFG.legs.P;if(Array.isArray(lp))lp.forEach(t=>{n++;if(t.la)c++;});
     if(n)gc=c/n;}
@@ -5035,13 +5035,14 @@ function cbAnalyze(){
       if(e)pos=[e.pivot[0],e.pivot[1]+0.45*sk,e.pivot[2]];else{const w0=l2g(o,d.w*sk/2,d.d*sk/2),w=g2w(w0[0],w0[1]);pos=[w[0],lvY(o.lv||0)+0.6,w[1]];}
       const base=rotVec([1,0,0],yawOf(o));const c=mk('i'+o.id,d.name,'weap',pos,Math.round(40*sk*sk));
       weaps.push(Object.assign(c,{st:WSTAT[o.t],sk,base,rotId:e?o.id:null,reach:d.w*sk*0.7,arc:Math.PI}));}
-    else if(isStation(o,'運転'))mk('i'+o.id,d.name||'操縦室','cab',(()=>{const w=g2w(o.i+0.5,o.j+0.5);return[w[0],lvY(o.lv||0)+1,w[1]];})(),60);
+    else if(isStation(o,'運転'))mk('i'+o.id,d.name||'操縦室','cab',(()=>{const w=g2w(...l2g(o,d.w/2,d.d/2));return[w[0],lvY(o.lv||0)+1,w[1]];})(),60);
     else if(o.t==='gunner')mk('i'+o.id,'火器管制席','seat',(()=>{const w=g2w(o.i+0.5,o.j+0.5);return[w[0],lvY(o.lv||0)+1,w[1]];})(),40);}
   ARM.forEach((m,k)=>m.forEach((v,key)=>{if(v.st!=='sponson')return;const [i,j,d]=parseKey(key);const x=(d===0?i+1:i+0.5)-L/2,z=(d===1?j+1:j+0.5)-W/2;
     const sk=v.sz||1,face=d===0?[Math.sign(x)||1,0,0]:[0,0,Math.sign(z)||1];const c=mk('sp'+k+':'+key,'側面の砲','weap',[x+face[0]*0.4,lvY(k)+1.2,z+face[2]*0.4],Math.round(40*sk*sk));
     weaps.push(Object.assign(c,{st:WSTAT.sponson,sk,base:face,rotId:null,reach:0.6*sk,arc:Math.PI/3}));}));
   const ap=CFG.arms&&CFG.arms.P;if(Array.isArray(ap))ap.forEach((p,n)=>{const st=WSTAT['arm_'+p.k];if(!st)return;const w=g2w(p.i+0.5,p.j+0.5),sk=1+(p.sz||0)*0.5;
     const c=mk('a'+n,(ARMK[p.k]||{}).n||'腕の武装','weap',[w[0],FY+1+(p.mh||0),w[1]],Math.round(40*sk*sk));weaps.push(Object.assign(c,{st,sk,base:[fr,0,0],rotId:null,reach:1,arc:Math.PI}));});
+  CABW.gun(mk,weaps,fr); // 正面に付いた砲（js/cab-fight.js）
   engList().forEach((e,n)=>mk('e'+n,(ENGINES[e.t]||{}).name||'エンジン','eng',[0,Math.max(0.3,FY-0.4),0],80,{nohp:!((ENGINES[e.t]||{}).hp>0)}));
   for(const c of comps)if(c.kind==='eng')c.zone='G'; // エンジンは左右どちらの足回りに当たっても巻き込まれる
   const seats=comps.filter(c=>c.kind==='seat').length;

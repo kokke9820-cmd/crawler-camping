@@ -40,7 +40,7 @@ const SHD={P:null,V:{},e:null,t:0},shSt=()=>(ECO=ECO||{v:1}).sh||(ECO.sh={});
 const shPark=(x,z)=>{let n=0;for(let q=0;q<8;q++){const X=x+Math.cos(q*.785)*45,Z=z+Math.sin(q*.785)*45;if(Math.hypot(groundH(X+6,Z)-groundH(X-6,Z),groundH(X,Z+6)-groundH(X,Z-6))/12<.25&&!hitRock(X,Z,0))n++;}return n>1;};
 function shSpot(k){for(let i=0;i<(k==='beni'?400:90);i++){const a=Math.random()*6.283,c=Math.cos(a),s=Math.sin(a),r=k==='yoi'?5580+Math.random()*230:mtTop(CRT.cx+c*22000,CRT.cz+s*22000)[0]-Math.random()*500,x=CRT.cx+c*r,z=CRT.cz+s*r,h=a+Math.PI/2+cbRnd(-.35,.35);
   if(Math.hypot(x-VEH.x,z-VEH.z)<700||(k==='yoi')===(mkZone(k,x,z)===2)||talPass(x,z)||roadDist(x,z)<160||trailDist(x,z)<120||MAP.cities.some(q=>Math.hypot(q.x-x,q.z-z)<q.r+700)||MAP.ruins.some(q=>Math.hypot(q.x-x,q.z-z)<(q.r||200)+400)||BA.L.some(b=>Math.hypot(b.x-x,b.z-z)<400)||obstNear(x,z,60).length)continue;
-  const g=groundH(x,z);let ok=true;for(const[u,v]of[[0,0],[45,0],[-45,0],[0,34],[0,-34],[60,20],[-60,-20]]){const X=x+Math.cos(h)*u-Math.sin(h)*v,Z=z+Math.sin(h)*u+Math.cos(h)*v;if(!huOk(X,Z)||Math.abs(groundH(X,Z)-g)>(k==='beni'?18:13)){ok=false;break;}}if(ok&&(k!=='beni'||shPark(x,z)))return{x:Math.round(x),z:Math.round(z),h:Math.round(h*100)/100,d:dayNow()};}return null;}
+  const g=groundH(x,z);let ok=true;for(const[u,v]of[[0,0],[45,0],[-45,0],[0,34],[0,-34],[60,20],[-60,-20]]){const X=x+Math.cos(h)*u-Math.sin(h)*v,Z=z+Math.sin(h)*u+Math.cos(h)*v;if(!huOk(X,Z)||Math.abs(groundH(X,Z)-g)>(k==='beni'?10:13)){ok=false;break;}}if(ok&&(k!=='beni'||shPark(x,z)))return{x:Math.round(x),z:Math.round(z),h:Math.round(h*100)/100,d:dayNow()};}return null;}
 function shDay(){const S=shSt(),t=dayNow();let c=0;for(const k in MKD){const q=S[k]||(S[k]={n:t+cbRnd(...MKC.first[k])});if(q.n!=null){if(q.n-t>MKC.gap[k][1]+5)q.n=t+MKC.gap[k][0];/* 開き直して日付が戻ったとき */if(t>=q.n){const p=shSpot(k);if(p){S[k]=p;c=1;}}}else{if(t<q.d)q.d=t;if(t-q.d>MKC.stay&&Math.hypot(q.x-VEH.x,q.z-VEH.z)>MKC.far){S[k]={n:t+cbRnd(...MKC.gap[k])};c=1;delete SHD.V[k];}}}if(c)ecSave();}
 // 背骨の節点。地形に沿わせ、半分ほど砂に沈める。少し曲げる
 function shedG(k){const q=shSt()[k];if(!q||q.n!=null)return null;const V=SHD.V[k];if(V&&V.x===q.x&&V.z===q.z)return V;const D=MKD[k],p=D.p,N=MKC.seg,G=[];let x=q.x,z=q.z,h=q.h;for(let i=0;i<N/2;i++){x-=Math.cos(h)*p;z-=Math.sin(h)*p;}
@@ -71,7 +71,35 @@ function shTick(dt){const e=SHD.e;if(e&&e.got&&e.got.slough){e.sq.g=(e.sq.g||0)+
  if(near&&(near.q.g||0)<MKC.max-.0005){let O=SHD.e;if(!O||O.sq!==near.q){if(O)HU.L=HU.L.filter(q=>q!==O);O=SHD.e=huMake('shed',near.s[0],near.s[1]);Object.assign(O,{dead:true,sq:near.q,q:1,left:1e9,name:'脱皮殻'});}
   if(HU.L.indexOf(O)<0)HU.L.push(O);if(!(SUJ&&SUJ.O===O)){O.x=near.s[0];O.z=near.s[1];O.y=groundH(O.x,O.z);}}
  else if(SHD.e){const O=SHD.e;HU.L=HU.L.filter(q=>q!==O);SHD.e=null;}}
-{const s=cbStep;cbStep=function(dt){shTick(dt);return s(dt);};}
+/* ---- 殻のまわりの生き物 ---- ベニオニの殻には、殻の鉱物を食べる物と、それをねらう捕食者が集まる（作者の指示 2026-12-30）
+   殻から near(m) 以内に車両が来ると、草食の群れが殻に着いていて、少したつと捕食者が来る。群れがいなくなっても、少したつと次が来る。
+   倒した分は数が減り、1日に5%ずつ戻る（ほかの荒野と同じ wldPop） */
+const SHL={t:0,rest:0,k:null,f:null,near:480,gap:[45,80],foe:[18,45],num:{kana:[7,11],tsuchi:[12,18]},prey:{kana:3,tsuchi:2},eat:{kana:{mure:3,hari:2,oobasami:2},tsuchi:{mure:1}}};
+const shRnd=W=>{let t=0;for(const k in W)t+=W[k];if(!(t>0))return null;let r=Math.random()*t;for(const k in W)if((r-=W[k])<=0)return k;return null;};
+// 殻の胴のいちばん近い所：[その向き, 殻の表面までの距離]
+function shSkin(O){const W=O.sh&&SHD.V.beni;if(!W||W.x!==O.sh.x||W.z!==O.sh.z)return null;let m=1e9,b=null;for(const n of W.G){const d=Math.hypot(n.x-O.x,n.z-O.z);if(d<m){m=d;b=n;}}return[Math.atan2(b.z-O.z,b.x-O.x),m-MKC.r-(O.hl||1),b,m];}
+function shPull(O){const s=shSkin(O);if(!s||s[3]>420)return null;return s[1]>1.5?[s[0]+(O.jt?(O.jt-1)*1.5:0),O.K.walk*(s[1]>12?3:1.4)]:[s[0],0];}
+// (x,z) へ行く向き。間に殻があれば、近い方の端を回る
+function shAround(O,x,z){const W=SHD.V.beni,to=Math.atan2(z-O.z,x-O.x);if(!W||!W.G||Math.hypot(W.x-O.x,W.z-O.z)>220)return to;const G=W.G,a=G[0],b=G[G.length-1],cx=(a.x+b.x)/2,cz=(a.z+b.z)/2,L=Math.hypot(b.x-a.x,b.z-a.z)/2||1,ux=(b.x-a.x)/L/2,uz=(b.z-a.z)/L/2,r=MKC.r+O.hl*.6,E=L+r,
+ lo=(X,Z)=>[(X-cx)*ux+(Z-cz)*uz,(Z-cz)*ux-(X-cx)*uz],p=lo(O.x,O.z),q=lo(x,z);let hit=0;for(let i=1;i<12;i++){const t=i/12;if(Math.abs(p[0]+(q[0]-p[0])*t)<E-1&&Math.abs(p[1]+(q[1]-p[1])*t)<r-1){hit=1;break;}}if(!hit)return to;
+ let w;if(Math.abs(p[0])<E)w=[(p[0]+q[0]>0?1:-1)*(E+4),(p[1]>0?1:-1)*(r+2)];else w=[(p[0]>0?1:-1)*(E+4),(q[1]>0?1:-1)*(r+2)];
+ return Math.atan2(cz+w[0]*uz+w[1]*ux-O.z,cx+w[0]*ux-w[1]*uz-O.x);}
+function shLife(dt){const q=ECO&&ECO.sh&&ECO.sh.beni;if(!q||q.n!=null||!shedOn()||!huWild()||HU.tc||SITE.cur){SHL.f=null;return;}
+ // 殻の中へは入れない
+ for(const O of HU.L)if(!O.dead&&!O.K.gi&&!O.K.shed&&Math.hypot(O.x-q.x,O.z-q.z)<75){const s=shSkin({x:O.x,z:O.z,hl:O.hl*.6,sh:q});if(s&&s[1]<0){const e=Math.min(-s[1],dt*30);O.x-=Math.cos(s[0])*e;O.z-=Math.sin(s[0])*e;if(O.v>2){/* 走って当たったら、殻に沿って流れる */const g=Math.sin(O.h-s[0])>=0?1:-1;O.x-=Math.sin(s[0])*g*O.v*dt*.7;O.z+=Math.cos(s[0])*g*O.v*dt*.7;}}}
+ if((SHL.t-=dt)>0)return;SHL.t=.5;const d=Math.hypot(q.x-VEH.x,q.z-VEH.z);if(d>SHL.near||MKG.A||JOBST.active.some(j=>j.tut)||!SHD.V.beni)return;
+ const L=HU.L.filter(O=>!O.dead&&!O.K.gi&&!O.K.shed),P=L.filter(O=>O.sh===q),reg=wldReg(q.x,q.z);
+ if(!P.length){SHL.f=null;if((SHL.rest-=.5)>0||L.length>4)return;
+  if(!SHL.k){const W={};for(const k in SHL.prey)W[k]=SHL.prey[k]*wldPop(reg,k);SHL.k=shRnd(W);if(!SHL.k)return;}
+  const k=SHL.k;if(!wldReady(k))return;const S=HU.L,G=SHD.V.beni.G,k0=HU.k;
+  for(let i=0;i<14;i++){const n=G[1+Math.random()*(G.length-2)|0],a=n.h+(Math.random()<.5?1:-1)*Math.PI/2+cbRnd(-.5,.5),r=MKC.r+9+Math.random()*8,x=n.x+Math.cos(a)*r,z=n.z+Math.sin(a)*r;if(!huOk(x,z)||i<9&&Math.hypot(x-VEH.x,z-VEH.z)<45)continue;
+   wldSpawn(k,reg,x,z,SHL.num[k]);const N=HU.L.filter(O=>!O.K.gi&&S.indexOf(O)<0);for(const O of N){O.sh=q;O.md='eat';O.t=9;}HU.L=S.concat(N);HU.k=k0;DGE.on=false;WILD.hx=null;SHL.k=null;SHL.rest=cbRnd(...SHL.gap);
+   const W={};for(const f in SHL.eat[k])W[f]=SHL.eat[k][f]*wldPop(reg,f);SHL.f={k:shRnd(W),t:cbRnd(...SHL.foe)};huPick();toast(`脱皮殻に、${WLDK[k].n}の群れが集まって、殻を食べています`);return;}
+  return;}
+ const F=SHL.f;if(!F||!F.k||(F.t-=.5)>0||!wldReady(F.k))return;const M=P[0],K=WLDK[F.k],a0=Math.atan2(M.z-VEH.z,M.x-VEH.x);
+ for(let i=0;i<12;i++){const a=a0+cbRnd(-1.6,1.6),x=M.x+Math.cos(a)*92,z=M.z+Math.sin(a)*92,s=shSkin({x,z,hl:6,sh:q});if(!huOk(x,z)||s&&s[1]<8||Math.hypot(x-VEH.x,z-VEH.z)<60)continue;
+  const n=F.k==='mure'?3+(Math.random()*3|0):1;WILD.reg=reg;for(let j=0;j<n;j++){const u=x+(j?cbRnd(-6,6):0),w=z+(j?cbRnd(-6,6):0),O=K.bug?dgMk(F.k,u,w,.9+Math.random()*.2):huMake(F.k,u,w);O.h=a+Math.PI;if(K.bug)O.md='prey';O.lk=.2*j;HU.L.push(O);}WILD.reg=null;SHL.f=null;huPick();toast(`${K.n}が、脱皮殻に集まった${WLDK[M.an].n}をねらっています`);return;}}
+{const s=cbStep;cbStep=function(dt){shTick(dt);shLife(dt);return s(dt);};}
 /* ---- 噂と旅の手帳 ---- */
 {const r=rumorFor;rumorFor=function(c){const k=c.name+':'+Math.floor(dayNow()),old=JOBST.rum[k];if(old)return old;const t=r(c),D=Math.floor(dayNow()),H=rng((D*4337+(c.x|0)+19)%2147483646+1);H();
   if(MKC.towns.includes(c.name)){shDay();const L=Object.keys(MKD).filter(q=>{const s=shSt()[q];return s&&s.n==null&&!s.s;});if(L.length&&H()<.6){const q=L[H()*L.length|0],s=shSt()[q],d=Math.hypot(s.x-c.x,s.z-c.z);return JOBST.rum[k]={sh:q,text:`「ここから${DIRN(s.x-c.x,s.z-c.z)}へ${Math.round(d/1000)}kmほどの${q==='beni'?'山の上':'荒野の真ん中の近く'}に、家より大きな虫の抜け殻が落ちてるそうだ。かけらでも、いい値で買うよ」`};}}

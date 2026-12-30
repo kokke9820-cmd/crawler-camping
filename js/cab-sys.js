@@ -105,3 +105,5 @@ function ckHold(g){const e=.004,bx=g.map(p=>{const b=[1e9,1e9,1e9,-1e9,-1e9,-1e9
     else{const a=bx[m.i],b=bx[m.j],p=[0,1,2].map(q=>(Math.max(a[q],Math.min(b[q],a[q+3]))+Math.min(a[q+3],Math.max(b[q+3],a[q])))/2),r=p.map((v,q)=>v+m.d[q]+Math.sign(m.d[q])*.01);g.push({f:fdTube([p,r],.012,8,'#3a3e42'),sm:1});}
     for(const i of C)ok[i]=1;}}
 {const _h=fdHold;fdHold=function(g,t,k){if(CKRX.test(t)||CKOUT.has(t)){try{ckHold(g);}catch(e){console.warn('操縦室の浮き止めに失敗：'+t,e);}return;}return _h.apply(this,arguments);};}
+// 座る順番：はじめの席＝ハンドルの前（元からの大きさの物は、左端がはじめになっていた。2026-12-30 の食い違い探しで直した）
+for(const [k,c] of Object.entries(CKDEF)){const n=c.st==='bridge_bus'?1:(CKDRV[c.st]||[])[c.n]||0,S=ITEMS[k].use.slots;if(n&&S[n])S.unshift(S.splice(n,1)[0]);}

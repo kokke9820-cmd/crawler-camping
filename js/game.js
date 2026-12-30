@@ -188,7 +188,7 @@ const toMorning=()=>{const h=hour();const left=(h>=22?(24-h)+6:6-h);return left*
 const GAMESPEED=()=>6*timeScale;
 function decide(cr){
   if(battle)return;
-  if(driving&&cr.job==='driver'){const dv=items.find(o=>isStation(o,'運転'));if(dv&&tryUse(cr,dv,'運転中',9999))return;}
+  if(driving&&drvMan(cr))for(const dv of drvSeats())if(tryUse(cr,dv,'運転中',9999))return;
   if(isNight()){
     for(const b of nearestFirst(cr,byKind('sleep')))if(tryUse(cr,b,'睡眠中',toMorning()+Math.random()*3))return;
     for(const b of nearestFirst(cr,byKind('sit')))if(tryUse(cr,b,'うたた寝',toMorning()))return;
@@ -196,6 +196,7 @@ function decide(cr){
   }
   // 仕事の持ち場へ（家具があれば）
   if(cr.job&&Math.random()<0.5){const fs=items.filter(o=>JOBS[cr.job].furn.includes(o.t)&&ITEMS[o.t].use);for(const o of shuffle(fs))if(tryUse(cr,o,JOBS[cr.job].doing,(5+Math.random()*8)/Math.sqrt(timeScale||1)))return;}
+  if(driving&&!isNight()&&Math.random()<0.4&&cwSit(cr,'操縦室の席に座っている',(8+Math.random()*14)/Math.sqrt(timeScale||1)))return; // 昼に運転している間は、空いた席に座る（js/cab-work.js）
   const h=hour();const meal=(h>=6.5&&h<8)||(h>=11.5&&h<13)||(h>=17.5&&h<19.5);
   const opts=[['cook',meal?7:0.6,'料理中'],['sit',3,'くつろぎ中'],['look',1.5,'植物の世話'],['work',2,'整備中'],['lookout',1,'見張り中'],['wander',1.2,'散歩中'],['outside',1.6,'外の空気'],['wash',h<9||h>20?2.5:0.6,'身支度'],['nap',h>13&&h<15?1.5:0.2,'昼寝中']];
   let sum=0;opts.forEach(o=>sum+=o[1]);let r=Math.random()*sum,pick=opts[0];for(const o of opts){r-=o[1];if(r<=0){pick=o;break}}
@@ -217,11 +218,12 @@ function rescueCrew(){
 function assignBattle(){
   crew.forEach(release);
   const st=items.filter(o=>ITEMS[o.t].station);const order=['運転','砲手','修理','見張り'];
-  st.sort((a,b)=>order.indexOf(ITEMS[a.t].station)-order.indexOf(ITEMS[b.t].station));
+  st.sort((a,b)=>order.indexOf(ITEMS[a.t].station)-order.indexOf(ITEMS[b.t].station)||(b.id===CKF.id)-(a.id===CKF.id));
   const free=new Set(crew);
   for(const s of st){if(!free.size)break;
     const cand=[...free].sort((a,b)=>(Math.hypot(a.px-s.i,a.pz-s.j)+Math.abs(crewLv(a)-s.lv)*6)-(Math.hypot(b.px-s.i,b.pz-s.j)+Math.abs(crewLv(b)-s.lv)*6));
     for(const c of cand){if(tryUse(c,s,'配置：'+ITEMS[s.t].station,9999)){free.delete(c);break}}}
+  for(const c of [...free])if(cwSit(c,'操縦室の席で待機',9999))free.delete(c);
   free.forEach(c=>{c.path=[];c.final=null;c.after=null;c.pose='stand';c.py=0;c.label='待機';c.timer=9999;});
 }
 function updateCrew(dt){
@@ -249,7 +251,7 @@ function updateCrew(dt){
     cr.timer-=dt;
     if(!battle){
       const sleeping=/睡眠|うたた寝|ごろ寝/.test(cr.label);
-      if(isNight()&&!sleeping&&!(driving&&cr.job==='driver')&&cr.timer>1.5)cr.timer=Math.min(cr.timer,0.3+Math.random()*1.5);
+      if(isNight()&&!sleeping&&!(driving&&drvMan(cr))&&cr.timer>1.5)cr.timer=Math.min(cr.timer,0.3+Math.random()*1.5);
       if(!isNight()&&sleeping)cr.timer=Math.min(cr.timer,Math.random()*2);
     }
     if(cr.timer<=0)decide(cr);
