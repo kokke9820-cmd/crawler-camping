@@ -1,11 +1,11 @@
 'use strict';
 /* ==== 街の中では武器を使えない（作者の指示 2026-12-27「街の中では武器を使えないという縛りを加えることで、街の範囲での狩りはできないようにする」） ====
-   街＝都市・交易所・集落の10か所とルディナ（TOWNS）。範囲は「入る」が出る所と同じ（cityAt。js/town-area.js）。
+   街＝都市・交易所・集落の10か所とルディナ（TOWNS）。範囲は街の中だけ（cityIn。js/town-area.js）。「入る」はそのまわりでも出る。
    ・車両が街の中：撃てない・腕の武器も打たない・外の人の武器も使わない。撃っている途中で入ったら、止める
    ・相手が街の中：外からねらえない（街の範囲での狩りをふせぐため）
    ・襲ってくる生き物は、車両が街に入ると追うのをやめて離れる（撃ち返せないまま襲われ続けないため）。試験場には効かない
    js/hunt.js・js/wild.js・js/melee.js・js/out-arm.js のあとに読む */
-const twnIn=(x,z)=>cityAt(x,z);
+const twnIn=(x,z)=>cityIn(x,z);
 const twnOn=()=>DRIVE.on&&!TC.on&&!CB.on,twnMe=()=>twnOn()?twnIn(VEH.x,VEH.z):null;
 const TWN={t:-1e9,say(c){const n=performance.now();if(n-TWN.t<4000)return;TWN.t=n;toast(`${c.name}の中では、武器を使えません`);}};
 {const f0=cbFire;cbFire=function(on){if(on){const c=twnMe();if(c){TWN.say(c);return;}}return f0(on);};}

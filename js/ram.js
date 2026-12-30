@@ -196,7 +196,7 @@ function rmWild(O,dt,me,MS,MD,R){const T=O.rmT||(O.rmT={arm:true,cd:0,tk:0,kx:0,
 // 生き物を動かす。水の中や急な段へは押し込まない。大きい物は、足もいっしょに動かす
 function rmShift(O,x,z){const X=O.x+x,Z=O.z+z,l=Math.hypot(x,z);if(l<1e-6)return;if(!TC.on){const q=groundH(X+x/l*1.5,Z+z/l*1.5)-groundH(O.x,O.z);if(Math.abs(q)>(l+1.5)*1.2||!O.K.salt&&chkWater(X,Z)&&!chkWater(O.x,O.z)){if(O.rmT)O.rmT.kx=O.rmT.kz=0;return;}}
   O.x=X;O.z=Z;if(O.ft)for(const f of O.ft){f.p[0]+=x;f.p[2]+=z;f.p[1]=groundH(f.p[0],f.p[2]);if(f.o){f.o[0]+=x;f.o[2]+=z;}}}
-{const _s=cbStep;cbStep=function(dt){_s.apply(this,arguments);if(dt<=0||!DRIVE.on||!HU.L.length||!(VS.rot||[]).some(e=>e.rm))return;const me=cbMe();if(!me||!me.rams||!me.rams.length||!TC.on&&!CB.on&&typeof cityAt==='function'&&cityAt(VEH.x,VEH.z)/* 街の中では使えない */)return;
+{const _s=cbStep;cbStep=function(dt){_s.apply(this,arguments);if(dt<=0||!DRIVE.on||!HU.L.length||!(VS.rot||[]).some(e=>e.rm))return;const me=cbMe();if(!me||!me.rams||!me.rams.length||!TC.on&&!CB.on&&typeof cityIn==='function'&&cityIn(VEH.x,VEH.z)/* 街の中では使えない */)return;
   const MD=cbD(CFG.dmg||(CFG.dmg={z:{},c:{}})),R=rmLive(me,MD);for(const r of me.rams)r.st.brk=cbBroken(MD,r.c);if(!R.length||cbWreck(me,MD))return;const MS=cbMeS();
   for(const O of HU.L.slice())if(O.K.wl&&!O.dead&&!O.gone&&O.md!=='dig'&&!(O.dg>.3))rmWild(O,dt,me,MS,MD,R);};}
 // 壊れたラムは、回らず、あごも閉じたまま
