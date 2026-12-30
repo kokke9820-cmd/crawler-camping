@@ -75,7 +75,7 @@ const mvBal=k=>{const b=mobLimits().slope/MOB[mobKind()].slope;return k==='biped
 // 多脚は胴体を水平に保てるので、減る分は MVLG.bal だけ（試験場の自動運転・競争・標識も、この数字で道を選ぶ）
 {const _l=mobLimits;mobLimits=function(){const r=_l.apply(this,arguments);if(mobKind()==='leg'){const m=MOB.leg.slope;r.slope=m-(m-r.slope)*MVLG.bal;}return r;};}
 // その場所で足回りが登れる坂(°)。grade＝今の坂（ゆるいときは場所を調べない）
-const mvHill=(M,c,grade,x,z)=>(mvLeg4(M.k)&&grade>MVLG.old[c]*.8&&mvOldHill(x,z)?MVLG.old[c]*.92:M.G.cs[c]*mvBal(M.k))*TN.drvC;
+const mvHill=(M,c,grade,x,z)=>(mvLeg4(M.k)&&grade>MVLG.old[c]*.8&&mvOldHill(x,z)?MVLG.old[c]*.92:M.G.cs[c]*mvBal(M.k))*TN.drvC*(grade>8?mtGrip(x,z):1);
 // 今の車両の走りの値。load＝荷の重さ(t)。同じ1コマの中では使い回す
 let MVC=null;
 // 積める荷の目安：車両の重さの何倍か（実物の鉱山用ダンプで約1.4倍）。足回りが強くても、これを超えると遅くなる。二輪・トライクは足回りだけで決まる

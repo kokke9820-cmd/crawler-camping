@@ -99,8 +99,8 @@ function mkLegs(O){const D=MKD[O.an],st=D.step,du=.68;if(!O.lg)O.lg=Array.from({
 function mkG0(O,i){const q=O.G[i];if(!q.gs){const D=MKD[O.an],A=mkAt(O,(i+.5)*D.p),e=v=>clamp(v,-9,9),y=q.rl*D.lat;q.gs=[e(A[4]-A[1]-y),e(A[5]-A[1]+y)];}return q;}
 /* ---- 出る範囲 ---- 0＝外、1＝前ぶれ、2＝襲う */
 const mkRoad=(x,z)=>Math.min(roadDist(x,z),trailDist(x,z))<70; // 昔からの道の上では襲われない（配送の道が危険な所に触れているため）
-function mkZone(k,x,z){const r=crtR(x,z);let v=0;if(k==='yoi')v=r<5500?2:r<5850?1:0;else if(r>CRT.foot-200){const f=ridgeFoot(x,z);v=talPass(x,z)?0:r>f+60?2:r>f-60?1:0;}return v&&mkRoad(x,z)?0:v;}
-const mkOut=(k,x,z)=>{const r=crtR(x,z);return k==='yoi'?r>6350:r<ridgeFoot(x,z)-420;};
+function mkZone(k,x,z){const r=crtR(x,z);let v=0;if(k==='yoi')v=r<5500?2:r<5850?1:0;else if(r>CRT.foot-200){const u=mtU(x,z);/* 山の最上部だけ（作者の指示 2026-12-30） */v=u>MTN.top?2:u>MTN.warn?1:0;}return v&&mkRoad(x,z)?0:v;}
+const mkOut=(k,x,z)=>{const r=crtR(x,z);return k==='yoi'?r>6350:mtU(x,z)<MTN.off;};
 const mkSafe=()=>TC.on||SITE.cur||HU.tc||JOBST.active.some(j=>j.tut)||MAP.cities.some(c=>Math.hypot(VEH.x-c.x,VEH.z-c.z)<c.r+500)||BA.L.some(b=>Math.hypot(VEH.x-b.x,VEH.z-b.z)<900)||GRN.c&&garIn(VEH.x,VEH.z,400);
 const mkShake=k=>{MKG.sk=Math.max(MKG.sk,k);};
 function mkSnd(v,r){try{const N=SND.N;if(SND.on&&N&&N.ac.state==='running'&&N.B.step)sndHit(N.B.step,N.eng,v,r);}catch(e){}}
@@ -155,7 +155,7 @@ function mkStep(O,dt){const D=MKD[O.an];O.t+=dt;O.gap-=dt;const dx=VEH.x-O.hx,dz
   if(O.t<1.6){const k=1-(1-O.Rf/O.R1)*dt/1.6,q=O.C;for(const a of O.tr)if(a.c){a.x=q[0]+(a.x-q[0])*k;a.z=q[1]+(a.z-q[1])*k;a.y=groundH(a.x,a.z);}O.hx=q[0]+(O.hx-q[0])*k;O.hz=q[1]+(O.hz-q[1])*k;}
   if(!MKG.hold||!me){O.st='away';O.t=0;}else{if(O.t>.9&&(O.ch-=dt)<0){O.ch=.55;O.cs=!O.cs;wldDmg(O,me,O.cs?'L':'R',MKV.crush[0],MKV.crush[1],'胴');mkSnd(.5,.75);mkShake(.5);dmgBurst([VEH.x+cbRnd(-2,2),VEH.y+me.H*.5,VEH.z+cbRnd(-2,2)],1);}
    const n=O.t<3?0:Math.floor((O.t-3)/.75)+1;if(n!==O.nc){O.nc=n;if(n%2){wldDmg(O,me,'T',MKV.chew[0],MKV.chew[1],'大あご');mkShake(1.3);mkSnd(1,.4);for(let i=0;i<3;i++)dmgBurst([VEH.x+cbRnd(-2,2),VEH.y+me.H,VEH.z+cbRnd(-2,2)],1);wldSayMk(O);}}
-   if(O.t>6){mkDrop(O,0);O.st='away';O.t=0;O.gap=8;}}}
+   if(O.t>6){mkDrop(O,0);mkPush(O);O.st='away';O.t=0;O.gap=8;}}}
  else if(O.st==='flin'){tv=0;up=22;mo=.8+.2*Math.sin(O.t*14);if(O.t>2.2){O.st='hunt';O.t=0;O.gap=Math.max(O.gap,1.5);}}
  else if(O.st==='leave'){tr=Math.abs(br)<2.2&&O.dep>-20?-Math.sign(br||1):0;dep=O.t<4?0:-105;tv=D.run*(O.dep<-30?2.2:1.35);mo=0;}
  if(!AR.on&&!MKG.hold&&!/leave|greet/.test(O.st)&&(mkOut(O.an,VEH.x,VEH.z)&&!O.test||mkSafe()&&!O.test||O.t0>240)){O.st='leave';O.t=0;toast(`${O.name}は追うのをやめて、地面の中へもどっていきます`);}
@@ -177,12 +177,14 @@ function mkStep(O,dt){const D=MKD[O.an];O.t+=dt;O.gap-=dt;const dx=VEH.x-O.hx,dz
  if(O.v>3){const n=Math.floor(O.way/D.step*3);if(n!==O.sn_&&!(performance.now()-(O.sq||0)<110)){O.sn_=n;O.sq=performance.now();let m=1e9;for(const q of O.G)if(q.dep>-20)m=Math.min(m,Math.hypot(q.x-VEH.x,q.z-VEH.z));if(m<260){mkSnd(.9*(1-m/300),.4+Math.random()*.08);mkShake(.35*(1-m/260));}const i=Math.random()*D.ns|0,q=O.G[i];if(q.dep>-10&&q.up<4)mkDust(q.x+q.S[0]*D.lat*(n%2?1:-1)*q.k,q.z+q.S[2]*D.lat*(n%2?1:-1)*q.k,2,5,.8);}}
  if(!AR.on)mkBody(O,me,dt,O.calm);}
 // 振りおろした頭が当たる
+// ベニオニに噛まれた・落とされた車両は、山の下へすべり落ちる
+const mkPush=O=>{if(O&&O.an==='beni'&&mkFst(O)&&!MKG.hold&&mtOn(VEH.x,VEH.z)){mtFall(30,1);toast('ベニオニに、山から突き落とされました');return true;}return false;};
 function mkBite(O,me){const R=O.re||MKV.reach/* 近い相手には、手前へ振りおろす */,x=O.hx+Math.cos(O.h)*R,z=O.hz+Math.sin(O.h)*R;mkShake(1.6);mkSnd(1,.36);mkDust(x,z,16,14,1.5);if(!me)return;const l=cbToL(cbMeS(),[x,VEH.y,z]),e=Math.hypot(Math.max(0,Math.abs(l[0])-me.hl),Math.max(0,Math.abs(l[2])-me.hw));if(e>8)return;
  O.hit++;const Z=e<2?'T':wldZone({l,hl:me.hl,hw:me.hw,me});wldDmg(O,me,Z,MKV.bite[0],MKV.bite[1],'大あご');wldDmg(O,me,'T',MKV.bite[0]*.4,MKV.bite[1],'大あご');VEH.v*=.35;for(let i=0;i<4;i++)dmgBurst([VEH.x+cbRnd(-2,2),VEH.y+me.H*(.4+.5*Math.random()),VEH.z+cbRnd(-2,2)],1);wldSayMk(O);
- if(me.hl<=MKV.maxL&&e<4&&(O.nx==='lift'||!O.nx&&Math.random()<.65)&&!FA.on){O.nx=0;O.last='lift';O.st='lift';O.t=0;O.ch=.7;mkHold(O,'lift');toast(`${O.name}の顎に掴まれました。撃ってひるませると、放します`);}}
+ if(me.hl<=MKV.maxL&&e<4&&(O.nx==='lift'||!O.nx&&Math.random()<.65)&&!FA.on){O.nx=0;O.last='lift';O.st='lift';O.t=0;O.ch=.7;mkHold(O,'lift');toast(`${O.name}の顎に掴まれました。撃ってひるませると、放します`);}else if(!FA.on)mkPush(O);}
 /* ---- 捕まえる・放す ---- hold：m＝lift 顎・crush 胴 */
 function mkHold(O,m){if(!AR.on){bjReset();FA.on=true;FA.free=0;}if(m==='lift')VEH.tip=null;MKG.hold={m,t:0,T:AR.on?O.T:null,o:mkInv(O,[VEH.x,VEH.y,VEH.z]),p:VEH.pitch,r:VEH.roll,y:VEH.y,x:VEH.x,z:VEH.z};VEH.v=0;VEH.om=0;}
-function mkDrop(O,fling){const H=MKG.hold;MKG.hold=null;if(!H)return;if(H.T){/* 闘技場 */const T=H.T,c=Math.cos(O?O.h:0),s=Math.sin(O?O.h:0);T.mkF=H.m==='lift'?{vx:fling?c*9-s*7:0,vy:fling?3:0,vz:fling?s*9+c*7:0,wp:-T.pt*.9,wr:-T.rl*.9}:null;return;}FA.on=false;Object.assign(VEH,{_vp:VEH.pitch,_vr:VEH.roll,_sp:VEH.pitch,_sr:VEH.roll,v:0,om:0});MOBT.grace=performance.now()+1500;if(H.m!=='lift'||!O)return;const c=Math.cos(O.h),s=Math.sin(O.h);Object.assign(FA,{on:true,y:VEH.y,vx:fling?c*9-s*7:0,vy:fling?3:0,vz:fling?s*9+c*7:0,wp:-VEH.pitch*.9,wr:-VEH.roll*.9,t:0,still:0,free:1});FA.n++;}
+function mkDrop(O,fling){const H=MKG.hold;MKG.hold=null;if(!H)return;if(H.T){/* 闘技場 */const T=H.T,c=Math.cos(O?O.h:0),s=Math.sin(O?O.h:0);T.mkF=H.m==='lift'?{vx:fling?c*9-s*7:0,vy:fling?3:0,vz:fling?s*9+c*7:0,wp:-T.pt*.9,wr:-T.rl*.9}:null;return;}FA.on=false;Object.assign(VEH,{_vp:VEH.pitch,_vr:VEH.roll,_sp:VEH.pitch,_sr:VEH.roll,v:0,om:0});MOBT.grace=performance.now()+1500;if(H.m!=='lift'||!O)return;const c=Math.cos(O.h),s=Math.sin(O.h);Object.assign(FA,{on:true,y:VEH.y,vx:fling?c*9-s*7:0,vy:fling?3:0,vz:fling?s*9+c*7:0,wp:-VEH.pitch*.9,wr:-VEH.roll*.9,t:0,still:0,free:1});FA.n++;if(O.an==='beni'&&mkFst(O)&&mtOn(VEH.x,VEH.z)){/* 山の下の方へ投げ落とす */const d=mtInner();FA.vx=d[0]*34;FA.vz=d[1]*34;FA.mt=2;FA.my=VEH.y;toast('ベニオニに、山から突き落とされました');}}
 const mkJ={beni:[21,-16,0],yoi:[33,-12,0]}; // 顎でくわえる場所（頭の付け根から。前・上・横）
 function mkCarry(dt){const H=MKG.hold,O=MKG.A,me=cbMe();H.t+=dt;VEH.v=0;VEH.om=0;VEH.vs=0;
  if(H.m==='lift'){const k=mkS(0,.5,H.t),J=mkJ[O.an],o=H.o.map((v,i)=>lerp(v,J[i]-(i===1&&me?me.H*.5:0),k)),p=mkJaw(O,o);VEH.x=p[0];VEH.z=p[2];VEH.y=Math.max(p[1],groundH(p[0],p[2]));const w=mkS(.3,1.4,H.t);VEH.roll=H.r*(1-w)+w*(.16+.13*Math.sin(H.t*7.3));VEH.pitch=H.p*(1-w)+w*(-.12+.12*Math.sin(H.t*5.1+1));}
@@ -212,9 +214,9 @@ function mkRasp(k,v,r){try{const N=SND.N;if(!SND.on||!N||N.ac.state!=='running')
 function mkTick(dt){MKG.sk=Math.max(0,MKG.sk-dt*1.5);MKG.rest-=dt;if(MKG.A){if(!huWild()){mkEnd(20);return;}if(HU.L.indexOf(MKG.A)<0)HU.L.push(MKG.A);return;}
  if(MKG.fk&&performance.now()-MKG.fk[1]>6e4){mkFree(MKG.fk[0]);MKG.fk=null;}
  if(!huWild()||HU.tc||dt<=0){MKG.w=null;return;}const T=MKG.w;
- if(!T){if((MKG.ck=(MKG.ck||0)-dt)>0)return;MKG.ck=.5;const r=crtR(VEH.x,VEH.z);if(r>6800&&r<CRT.foot-900)return;const k=r<9000?'yoi':'beni';if(r<6800||r>CRT.foot-500&&r>ridgeFoot(VEH.x,VEH.z)-400){mkReady(k);mkRaspPre(k);}/* 近くまで来たら、形と音を先に用意しておく */if(MKG.rest>0||mkOk(k)/* 鎮めた種類は、もう出てこない（js/mukade-calm.js） */||!mkZone(k,VEH.x,VEH.z)||mkSafe())return;MKG.w={k,t:0,n:0};return;}
+ if(!T){if((MKG.ck=(MKG.ck||0)-dt)>0)return;MKG.ck=.5;const r=crtR(VEH.x,VEH.z);if(r>6800&&r<CRT.foot-900)return;const k=r<9000?'yoi':'beni';if(r<6800||r>CRT.foot&&mtU(VEH.x,VEH.z)>.45){mkReady(k);mkRaspPre(k);}/* 近くまで来たら、形と音を先に用意しておく */if(MKG.rest>0||mkOk(k)/* 鎮めた種類は、もう出てこない（js/mukade-calm.js） */||!mkZone(k,VEH.x,VEH.z)||mkSafe())return;MKG.w={k,t:0,n:0};return;}
  if(T.sig){/* 信号に応えて、静かに出てくる */if(mkReady(T.k)){const O=mkSpawn(T.k);O.calm=1;MKG.w=null;mkSnd(.8,.3);mkShake(1.2);}return;}
- const z=mkZone(T.k,VEH.x,VEH.z);if(!z||mkSafe()){if((T.out=(T.out||0)+dt)>3){if(T.n)toast('甲殻を擦る音が、遠ざかっていきました');MKG.w=null;MKG.rest=8;}return;}T.out=0;T.t+=dt*(z===2?1:.35)*clamp(1+(T.k==='yoi'?mkIn():-mkIn())/25,1,3);/* 中心へ・山の上へ急ぐ車両には、早く気づく */
+ const z=mkZone(T.k,VEH.x,VEH.z);if(!z||mkSafe()){if((T.out=(T.out||0)+dt)>3){if(T.n)toast('甲殻を擦る音が、遠ざかっていきました');MKG.w=null;MKG.rest=8;}return;}T.out=0;T.t+=dt*(z===2?1:T.k==='beni'?.6:.35)*clamp(1+(T.k==='yoi'?mkIn():-mkIn())/25,1,3);/* 中心へ・山の上へ急ぐ車両には、早く気づく */
  const u=T.t/MKV.warn;if((T.s=(T.s||0)-dt)<0){T.s=2.4-1.5*Math.min(1,u);if(u>.35){mkSnd(.35+.5*u,.34);mkShake(.25+.7*u);}const a=Math.random()*6.283,r=25+Math.random()*50;mkDust(VEH.x+Math.cos(a)*r,VEH.z+Math.sin(a)*r,3,8,.7);}
  if((T.r=(T.r||0)-dt)<0){T.r=mkRasp(T.k,Math.min(1,.42+.6*u),.94+.1*u)?4.3-.6*Math.min(1,u):.3;}
  if(T.n===0){T.n=1;if(!mkMem().s){mkMem().s=1;saveJobs();}toast('ギギギギギギ……　甲殻を擦り合わせるような音が、響いてきます');}
