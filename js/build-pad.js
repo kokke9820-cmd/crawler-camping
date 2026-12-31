@@ -231,7 +231,7 @@ afterLoad(()=>{
   for(const ev of['wheel','touchmove'])pal.addEventListener(ev,()=>{hit=null;},{passive:true,capture:true});
   {const _b=buildPalette;buildPalette=function(){catHome();const g0=document.querySelector('#tabs .tg');if(g0)gs=g0.scrollTop;const r=_b.apply(this,arguments);if(!BPAD.on)return r;const nk=editMode+':'+palTab[editMode],nw=nk!==gk;gk=nk;if(nw)BPAD.cf='all';
     const tg=document.querySelector('#tabs .tg'),ts=document.querySelector('#tabs .ts'),on=tg&&tg.querySelector('button.on');if(tg&&ts&&on&&UIL.on){on.after(ts);}if(tg){tg.scrollTop=gs;if(on&&UIL.on&&nw){const e=ts&&ts.querySelector('.on')||on,y=e.offsetTop-tg.offsetTop;if(y<tg.scrollTop||y+e.offsetHeight>tg.scrollTop+tg.clientHeight)tg.scrollTop=Math.max(0,on.offsetTop-tg.offsetTop-52);}}
-    how();draw();back();return r;};}
+    how();if(typeof shfApply==='function')shfApply();draw();back();return r;};}
   // 置き方の切り替え（左右対称・マス・自由に動かす・使い方）は棚の下。左右対称のほかは「細かく」の中
   const F_=mk('div',{id:'bpF'});pal.append(F_);
   function how(){F_.innerHTML='';{const t=document.querySelector('#tabs .ts');if(!UIL.on&&t)t.append(F_);else pal.append(F_);}const op=$('opts');if(!op)return;const m=op.querySelector('[data-snp="mir"]'),q=op.querySelector('.qh');if(m)F_.append(m);if(q){q.innerHTML='使い方';F_.append(q);}

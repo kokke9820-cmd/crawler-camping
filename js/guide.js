@@ -59,7 +59,7 @@ const GDE=(()=>{
   {n:'売り上げを受け取る',ack:1,s:'売り上げは店にたまり、次に街へ入ったときに受け取ります。売れる量は、街が満額で買う分までです',ok:g=>!!g.ack,at:c=>c==='town'||c==='city'||c==='drive'?T('時間がたつと売れます。次に街へ入ったときに、売り上げを受け取ります',null,'わかった'):null}];
  /* ---- 移動販売 ---- */
  const vis=e=>{if(!e||!e.getClientRects().length)return false;const r=e.getBoundingClientRect();return r.width>2&&r.height>2&&getComputedStyle(e).visibility!=='hidden';},byT=t=>[...document.querySelectorAll('button')].find(b=>vis(b)&&b.textContent.replace(/\s/g,'').endsWith(t)&&b.textContent.length<t.length+5);
- const shelf=(L,t)=>{for(const k of L){const e=document.querySelector(`[data-tool="${k}"]`);if(vis(e))return T(t,e);}const e=byT('店の設備')||byT('積荷・作業')||byT('外側');return T(e?t:'棚の「積荷・作業」の「店の設備」にあります',e);};
+ const shelf=(L,t)=>{for(const k of L){const e=document.querySelector(`[data-tool="${k}"]`);if(e&&typeof shfShow==='function')shfShow(e);if(vis(e))return T(t,e);}const e=byT('店の設備')||byT('積荷・作業')||byT('外側');return T(e?t:'棚の「積荷・作業」の「店の設備」にあります',e);};
  const KS=()=>Object.keys(vanKinds()).flatMap(s=>VANG[s]),GOODS=Object.keys(SHPK).filter(k=>SHPK[k]!=='all');
  const van=[
   {n:'店の設備を載せる',hard:1,s:'街の「改造」で、品物の設備と会計台を1つずつ載せます。棚の「積荷・作業」の「店の設備」にあります',ok:()=>Object.keys(vanKinds()).length>0&&vanDesk(),
