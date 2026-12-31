@@ -102,7 +102,7 @@ function faSpot(c){if(c===BBL.c){const p=picW(c,0,-400);c=Object.assign(Object.c
   finally{VEH.h=h0;VEH.x=o[0];VEH.z=o[1];}return best;}
 function faCall(k){const q=faQuote(k),near=TOWNS().slice().sort((a,b)=>Math.hypot(a.x-VEH.x,a.z-VEH.z)-Math.hypot(b.x-VEH.x,b.z-VEH.z));let p=null,c=null;for(const a of near){p=faSpot(a);if(p){c=a;break;}}if(!p)return toast('救助の車が近づける街が見つかりませんでした');
   const pay=Math.min(Math.floor(CR),q.cost),owe=q.cost-pay;if(q.cost){CR-=pay;saveCr();if(owe){JOBST.resc=(JOBST.resc||0)+owe;saveJobs();}}
-  if(CFG.dmg){const V=cbMe(),D=cbD(CFG.dmg);if(V)for(const z of ZK){const m=V.zones[z].hp*(1-(BUILDMODE?1:q.fix));if((D.z[z]||0)>m)D.z[z]=m;if(D.z[z]<.01)delete D.z[z];}CB.ver=(CB.ver||0)+1;}
+  if(CFG.dmg){const V=cbMe(),D=cbD(CFG.dmg);if(V)for(const z of ZK){const m=V.zones[z].hp*Math.min(DMW.lim-.1/* 大破したままにしない */,1-(BUILDMODE?1:q.fix));if((D.z[z]||0)>m)D.z[z]=m;if(D.z[z]<.01)delete D.z[z];}if(V)for(const c of V.comps)if(/^(eng|cab)$/.test(c.kind)&&cbBroken(D,c))D.c[c.key]=c.hp*(1-q.fix)*.99;/* エンジンと操縦室も、動く所まで */delete D.bk;CB.ver=(CB.ver||0)+1;}
   if(CB.opp)try{cbClear();}catch(e){}
   if(!BUILDMODE)for(let i=0;i<q.h;i++){gameMin+=60;lifeTick(1);}
   faReset();DPAD.clear();Object.assign(VEH,{x:p.x,z:p.z,h:p.h,v:0,om:0,pitch:0,roll:0,tip:null,stuck:null,rb:0,rf:0,_sp:0,_sr:0,_vp:0,_vr:0});VEH.y=groundH(p.x,p.z);MOBT.grace=performance.now()+3000;recenterTerrain();setDriveCam();changed(false);save();crewSave();saveInv();openCity(c);

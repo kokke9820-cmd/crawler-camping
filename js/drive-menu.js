@@ -34,7 +34,7 @@ const DMR={
     R.push({k:'go',n:'仕事を変える',v:'',go:()=>openCrewP(null)});return R;},
   diCar(){const M=mvState(),s=STATS,R=[],E=engList(),kmh=c=>Math.round(M.v(c))+' km/h';let V=null,D=null;try{if(CFG.dmg&&cbHasDmg(CFG.dmg)){V=cbMe();D=cbD(CFG.dmg);}}catch(e){}
     let a=0,b=0;const Z=ZK.map(z=>{const f=V?clamp(cbZf(V,D,z),0,1):1;let t='';if(V){const Q=V.zones[z];a+=Math.max(0,Q.hp-(D.z[z]||0));b+=Q.hp;if(Q.ar)t='・装甲 '+Math.round(cbArL(V,D,z)/Q.ar*100)+'%';}return[ZN[z],Math.round(f*100)+'%'+t,f<.36];}),all=b?a/b:1;
-    R.push({k:'hp',n:'車体の装甲と耐久',v:Math.round(all*100)+'%',f:all,w:Z.some(z=>z[2]),s:Z});
+    R.push({k:'hp',n:'車体の装甲と耐久',v:Math.round(all*100)+'%',f:all,w:Z.some(z=>z[2]),s:[...Z,['大破する残り',Math.round((1-DMW.lim)*100)+'%']]});
     R.push({k:'wt',n:'総重量',v:dmT(M.w)+' ／ '+dmT(M.w/M.over),f:M.over,w:M.over>1,s:[['車体',dmT(M.W0)],['荷',dmT(M.load)]]});
     R.push({k:'sp',n:'最高の速さ',v:kmh(0),s:MVSF.map((n,c)=>[n,kmh(c)])});
     R.push({k:'cl',n:'登れる坂',v:Math.round(M.climb(1))+'°',s:MVSF.map((n,c)=>[n,Math.round(M.climb(c))+'°'])});

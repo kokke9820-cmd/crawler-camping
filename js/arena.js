@@ -118,9 +118,7 @@ const ARRM=new Map();
 function arHit(dt){const U=AR.U;for(let i=0;i<U.length;i++)for(let j=i+1;j<U.length;j++){let a=U[i],b=U[j];if(arD(a,b)>a.hl+a.hw+b.hl+b.hw+14)continue;if(Math.abs(b.v)>Math.abs(a.v))[a,b]=[b,a];if(a.side===b.side||!arLive(a)||b.gone)continue;/* 味方どうしと残骸は、下の bhArena が押し離す */
     const k=a.id*1e5+b.id,S=ARRM.get(k)||{opp:b,arm:true,tk:0,kx:0,kz:0,gap:99,cd:0};Object.assign(RMC0,S);arAs(a,b,()=>rmTouch(b,dt));ARRM.set(k,Object.assign({},RMC0));}
   for(const a of U){const R=rmLive(a,a.dmg),ok=arLive(a);for(const O of HU.L){if(O.dead||O.gone||O.dg>.3)continue;const d=arD(a,O),gi=O.K.gi;if(d>a.hl+a.hw+(gi?80*(O.K.sc||1):O.hl+O.hw)+12)continue;
-      if(ok&&R.length&&(O.side!==a.side||!a.side))arAs(a,O,()=>{const MS=cbMeS();rmWild(O,dt,a,MS,a.dmg,R);});if(gi)continue;
-      const l=cbToL(a,[O.x,0,O.z]),ex=Math.max(0,Math.abs(l[0])-a.hl),ez=Math.max(0,Math.abs(l[2])-a.hw),g=Math.hypot(ex,ez),m=Math.max(O.hl,O.hw)*1.1;
-      if(ok&&!R.length&&!a.guns&&O.side!==a.side&&g<m+.6&&Math.abs(a.v)>12&&!(a.cd>0)){a.cd=1.2;const e=rmPow(rmWt(Object.assign({an:0},a)),Math.abs(a.v)/MVW);arBlow(a,O,'体当たり',13*Math.min(6,e),50*rmPen(e));a.v*=.45;}}a.cd=(a.cd||0)-dt;}}
+      if(ok&&(O.side!==a.side||!a.side))arAs(a,O,()=>{const MS=cbMeS();rmWild(O,dt,a,MS,a.dmg,R.length?R:rmBare(a));});/* ラムがなければ車体でぶつかる（自分も傷む） */}}}
 /* ---------- 1コマ ---------- */
 function arTick(dt){AR.t+=dt;eydTick(dt);aiTeams();const A=arAll(),me=O=>{if((O.tt=(O.tt||0)-dt)>0&&O.T&&arLive(O.T)&&A.indexOf(O.T)>=0)return;O.tt=.7+Math.random()*.4;O.T=arPick(O,A);};
   for(const U of AR.U){if(arLive(U))me(U);else U.T=null;if(!U.gone)arCar(U,dt);}arHit(dt);

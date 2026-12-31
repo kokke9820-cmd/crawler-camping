@@ -268,7 +268,7 @@ function wldRush(O,dt){const U=O.K.rush,{w,g,h}=WLDRU,b=O.rs,sc=O.K.sc||1;O.rs+=
   if(O.rs>=w){O.rd=0;wldPuff(O,10,2.2*sc);bjSound(.7);}return;}
  if(b<w+g){const m=Math.min(U.go*1.35-O.rd,U.go*1.35/g*dt),n=Math.max(1,Math.ceil(m/(1.2*sc)));for(let i=0;i<n&&wldBox(O).d>U.st;i++){fw(m/n);O.rd+=m/n;}if(Math.random()<dt*50)wldPuff(O,2,1.8*sc);
   if(O.rs>=w+g){const q=wldBox(O),a=Math.abs(cbWrap(Math.atan2(VEH.z-O.z,VEH.x-O.x)-O.h));O.rk=!!q.me&&q.d<U.st+1.6*sc&&a<.55;
-   if(O.rk){const z=wldZone(q),E=z==='F'||z==='B'?['L','R']:['F','B'];/* 向かって両側から挟む */for(const e of E)wldDmg(O,q.me,e,U.d*.5,U.p,'挟みつけ');wldDmg(O,q.me,z,U.d*.4,U.p,'突撃');const c=cbMeS();for(let i=0;i<3;i++)dmgBurst([c.x+cbRnd(-1,1)*q.hw,c.y+q.me.H*.5+cbRnd(-.5,.5),c.z+cbRnd(-1,1)*q.hw],1);bjSound(1);wldSay(O);}else wldPuff(O,8,2*sc);}return;}
+   if(O.rk){const z=wldZone(q),E=z==='F'||z==='B'?['L','R']:['F','B'];/* 向かって両側から挟む */const b0=dmSum(CFG.dmg);for(const e of E)wldDmg(O,q.me,e,U.d*.5,U.p,'挟みつけ');wldDmg(O,q.me,z,U.d*.4,U.p,'突撃');dmBack(O,dmSum(CFG.dmg)-b0);/* 突撃の返り */const c=cbMeS();for(let i=0;i<3;i++)dmgBurst([c.x+cbRnd(-1,1)*q.hw,c.y+q.me.H*.5+cbRnd(-.5,.5),c.z+cbRnd(-1,1)*q.hw],1);bjSound(1);wldSay(O);}else wldPuff(O,8,2*sc);}return;}
  if(b<w+g+h&&O.rk){const k=clamp(70/Math.max(20,STATS.weight||40),.12,1)*Math.min(1.6,sc);VEH.v*=Math.max(0,1-dt*4*k);/* 重い車両ほど止められない */if(wldBox(O).d>U.st+3*sc)O.rk=false;}
  if(O.rs>=WLDRT){O.rs=0;O.rk=false;O.rc=U.cd*(.7+Math.random()*.7);O.cd=.5;}}
 /* ---- 怒り（ソコヌシ。作者の指示 2026-12-26「攻撃されたら怒りで周辺個体全てが攻撃してくる。脚とハサミで主に上部を攻撃する感じ」） ----

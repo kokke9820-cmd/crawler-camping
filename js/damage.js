@@ -2,11 +2,21 @@
 /* ==== 傷みの決まり（作者の指示 2026-12-28） ====
    ・耐久の前に装甲を失い、装甲がなくなった面は、攻撃をそのまま耐久で受ける。
    ・D.z[場所] は「装甲と耐久を合わせて減った量」。はじめの Q.ar までが装甲の分、残り（Q.hp−Q.ar）が耐久の分。保存の形は前と同じ。
-   ・車両は、前・左・右・後ろ・上・左右の足回りの7か所のうち3か所で破壊。生物は、顔ならそこだけで、ほかは3か所で倒れる（cbWreck）。
+   ・車両は、全体の7割を失うか、働きを失うと破壊（下の DMW と js/func-loss.js）。生物は、顔ならそこだけで、ほかは3か所で倒れる（cbWreck）。
    ・車両の前は「目」（作者の決定 2026-12-30）：大破しても戦えるが、EYD.stall 秒は操縦が止まり、そのあとは予備の操縦で走る。速さは EYD.spd 倍、弾は散り、EYD.miss の割合で大きく外れる。運転手の視点では、窓にひび・モニターに砂の嵐。
    ・大破した面にさらに当たると、余った傷みの半分が、残っている中でいちばん弱い面へ抜ける。前と顔へは抜けない（3か所の決まりが2か所で終わらないように）。
    ・大破した面の武装・火器管制席・操縦室は止まり、近い貨物の置き場の中身を半分失う（試験場では失わない）。
    傷みを足すときは、必ず cbHurt を通す。 */
+/* ==== 全体の何割を失うと大破するか・突撃の返り（作者の決定 2026-12-31。数字は仮） ====
+   ・車両は、7か所の装甲と耐久を合わせた量の DMW.lim（7割）を失うと大破する。戦闘試験でも旅の中でも同じ。生き物とハマガニは前のまま（顔か、3か所）
+   ・突撃した側には、相手に与えた傷みの一部が返る。生き物は DMW.back（1割5分）、ラムは形ごと（js/ram.js の rmRet） */
+const DMW={lim:.7,back:.15};
+const dmSum=D=>{let s=0;for(const z of ZK)s+=(D&&D.z||{})[z]||0;return s;};
+// 失った割合（0〜1）
+const dmLost=(V,D)=>{let a=0,b=0;for(const z of ZK){const h=V.zones[z].hp;a+=Math.min(h,(D&&D.z||{})[z]||0);b+=h;}return b?a/b:0;};
+const dmLeft=(V,D)=>`全体の残りは${Math.max(0,Math.ceil((1-dmLost(V,D))*100))}%です（${Math.round((1-DMW.lim)*100)}%になると大破します）。`;
+// 突撃した生き物に返る傷み。顔には返さない（顔は1か所で倒れるため）。自分の突撃でついた傷は、襲われたとは数えない
+function dmBack(O,a){a*=DMW.back;if(!(a>0)||!O.dmg||!O.zones)return;const b=dmSum(O.dmg);cbHurt(O,O.dmg,'L',a/2);cbHurt(O,O.dmg,'R',a/2);if(O.last!=null)O.last+=dmSum(O.dmg)-b;}
 const DMX={face:[.28,.17],mel:.3,side:.3,leg:.5,ar:.35,bare:.3};
 // 当たった所の厚さと傾き。装甲がなくなっていれば、地の板だけ（生物は殻の中の薄い所）
 function cbPlate(V,D,z){const Q=V.zones[z];if(Q.ar>0&&cbArL(V,D,z)<=0)return{mm:V.an||V.cr?Math.min(Q.mm,Q.base)*DMX.bare:Q.base,sl:0};const c=Math.random()<Q.cov;return{mm:c?Q.mm:Q.base,sl:c?Q.slope:0};}
@@ -17,12 +27,14 @@ let cbLife=(V,D)=>Math.min(cbLive(V)?cbZf(V,D,'F'):1,(cbLive(V)?DMK3:ZK).map(z=>
 const cbMine=(V,D)=>V!==CB.opp&&!V.an&&!V.car&&D===CFG.dmg&&!(TC.on&&TC.kind==='arena');
 // 傷みを足す。戻り値は、本当に減った量
 let cbInside=()=>0; // 大破した面から車内へ抜けた傷み（戦闘試験だけ。js/func-loss.js）
-function cbHurt(V,D,z,a){let sum=0;for(let n=0;n<4&&z&&a>.01;n++){const Q=V.zones[z];if(!Q)break;const t=D.z[z]||0,u=Math.min(a,Math.max(0,Q.hp-t));if(u>0){D.z[z]=t+u;sum+=u;if(D.z[z]>=Q.hp-1e-6){D.z[z]=Q.hp;cbFell(V,D,z);}}
-    a=(a-u)*.5;if(!n&&a>.01)sum+=cbInside(V,D,z,a);if(a<=.01||cbWreck(V,D))break;z=DMK3.filter(k=>cbZf0(V,D,k)>0).sort((p,q)=>cbZf0(V,D,p)-cbZf0(V,D,q)||V.zones[p].hp-V.zones[q].hp)[0];}return sum;}
+let DMF=0;/* この1発で、面が大破したお知らせを出した */
+function cbHurt(V,D,z,a){let sum=0;const was=cbWreck(V,D),mine=cbMine(V,D);DMF=0;for(let n=0;n<4&&z&&a>.01;n++){const Q=V.zones[z];if(!Q)break;const t=D.z[z]||0,u=Math.min(a,Math.max(0,Q.hp-t));if(u>0){D.z[z]=t+u;sum+=u;if(D.z[z]>=Q.hp-1e-6){D.z[z]=Q.hp;cbFell(V,D,z);}}
+    a=(a-u)*.5;if(!n&&a>.01)sum+=cbInside(V,D,z,a);if(a<=.01||cbWreck(V,D))break;z=DMK3.filter(k=>cbZf0(V,D,k)>0).sort((p,q)=>cbZf0(V,D,p)-cbZf0(V,D,q)||V.zones[p].hp-V.zones[q].hp)[0];}
+  if(mine&&!was&&!DMF&&cbWreck(V,D)){cbLog('自分の車両が大破した');toast(dmLost(V,D)>=DMW.lim?`車体の装甲と耐久の${Math.round(DMW.lim*100)}%を失い、大破しました。動けず、撃てません`:'車両が大破しました。動けず、撃てません');}return sum;}
 // 1つの面が大破した
-function cbFell(V,D,z){const C=V.comps.filter(c=>c.zone===z&&/^(weap|seat|cab)$/.test(c.kind)&&!cbBroken(D,c));for(const c of C)D.c[c.key]=c.hp;const eye=z==='F'&&!cbLive(V)&&!cbWreck(V,D);if(eye)EYD.M.set(D,EYD.stall);if(!cbMine(V,D))return;
-  const L_=TC.on?'':cargoLose(z),dead=cbWreck(V,D),n=3-cbDown(V,D);cbLog(`自分の${ZN[z]}が大破した`);
-  toast(`${ZN[z]}${/^G/.test(z)?'':'の面'}が大破しました。`+(dead?'車両は動けません。':/^G/.test(z)?'足回りが壊れて走れません。':(eye?`目を失い、${EYD.stall}秒ほど操縦できません。そのあとは予備の操縦で走れますが、速さと命中が下がります。`:'')+`あと${n}か所で車両が壊れます。`)+(C.length?`${[...new Set(C.map(c=>c.name))].slice(0,3).join('・')}が止まりました。`:'')+L_);}
+function cbFell(V,D,z){const C=V.comps.filter(c=>c.zone===z&&/^(weap|seat|cab)$/.test(c.kind)&&!cbBroken(D,c));for(const c of C)D.c[c.key]=c.hp;const eye=z==='F'&&!cbLive(V)&&!cbWreck(V,D);if(eye)EYD.M.set(D,EYD.stall);if(!cbMine(V,D))return;DMF=1;
+  const L_=TC.on?'':cargoLose(z),dead=cbWreck(V,D);cbLog(`自分の${ZN[z]}が大破した`);
+  toast(`${ZN[z]}${/^G/.test(z)?'':'の面'}が大破しました。`+(dead?'車両は動けません。':/^G/.test(z)?'足回りが壊れて走れません。':(eye?`目を失い、${EYD.stall}秒ほど操縦できません。そのあとは予備の操縦で走れますが、速さと命中が下がります。`:'')+dmLeft(V,D))+(C.length?`${[...new Set(C.map(c=>c.name))].slice(0,3).join('・')}が止まりました。`:'')+L_);}
 /* ---- 生物の顔 ---- 頭の小さな範囲だけが顔。弾の通り道がそこを横切ったときだけ当たる（後ろからは当たらない） */
 const faceBox=T=>{const K=T.K||{},y=T.H*(K.gi?.8:T.cr?.5:.55),r=Math.max(.16,T.hw*DMX.face[0]),h=Math.max(.16,T.H*DMX.face[1]*(K.gi?.6:1));return[T.hl*.66,y-h,-r,T.hl*1.02,y+h,r];};
 function faceHit(T,pl,d){if(d[0]>.3)return false;const B=faceBox(T);let a=-.05,b=1e9;for(let i=0;i<3;i++){if(Math.abs(d[i])<1e-6){if(pl[i]<B[i]||pl[i]>B[i+3])return false;continue;}let u=(B[i]-pl[i])/d[i],v=(B[i+3]-pl[i])/d[i];if(u>v)[u,v]=[v,u];a=Math.max(a,u);b=Math.min(b,v);if(a>b)return false;}return true;}

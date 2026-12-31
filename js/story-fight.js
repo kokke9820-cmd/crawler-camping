@@ -17,7 +17,7 @@ async function sfLoad(cars,ok){const N=[...new Set(cars)].filter(k=>!AR.M.has(k)
 const sfDrop=k=>{if(SFA.k!==k&&AR.M.has(k)&&!AR.on){cbFreeOpp(AR.M.get(k));AR.M.delete(k);}};
 async function sfStart(o){if(SF.on)return false;const id=++SF.ids;Object.assign(SF,{on:1,st:'load',o,U:[],t:0,ft:0,pt:0});huClear();DPAD.clear();toast('前の方に、砂ぼこりが上がっています');await arWait(900);
   const ok=await sfLoad(o.cars,()=>SF.ids===id&&DRIVE.on);if(!ok||SF.ids!==id||!DRIVE.on){sfEnd();return false;}
-  const s=sfSpot()||sfSpot(1)||sfSpot(2);if(!s){sfEnd();return false;}o.cars.forEach((k,i)=>{const U=arUnit(AR.M.get(k),2),[x,z]=s.P[i];Object.assign(U,{sf:1,x,z,y:groundH(x,z),rm:null,jam:0});const a=Math.atan2(VEH.z-z,VEH.x-x);U.h=U.front>0?a:cbWrap(a+Math.PI);U.zones=Object.fromEntries(Object.entries(U.zones).map(([z,v])=>[z,Object.assign({},v,{hp:v.hp*SFR.hp,ar:v.ar*SFR.hp})]));SF.U.push(U);});SF.st='stop';sfCam();DRIVE.hudT=5;return true;}
+  const s=sfSpot()||sfSpot(1)||sfSpot(2);if(!s){sfEnd();return false;}o.cars.forEach((k,i)=>{const U=arUnit(AR.M.get(k),2),[x,z]=s.P[i];Object.assign(U,{sf:1,_fl:null,x,z,y:groundH(x,z),rm:null,jam:0});const a=Math.atan2(VEH.z-z,VEH.x-x);U.h=U.front>0?a:cbWrap(a+Math.PI);U.zones=Object.fromEntries(Object.entries(U.zones).map(([z,v])=>[z,Object.assign({},v,{hp:v.hp*SFR.hp,ar:v.ar*SFR.hp})]));SF.U.push(U);});SF.st='stop';sfCam();DRIVE.hudT=5;return true;}
 // 相手が見えるように、カメラを引く。終わったら、いつものカメラへ戻す
 function sfCam(){setDriveCam();const g=camG();g.pitch=TN.camP1;g.dist=clamp(dcamMid()*1.75,38,80);}
 function sfEnd(){const K=SF.o?SF.o.cars:[];if(CB.opp&&CB.opp.sf){CB.opp=null;CB.shots=[];cbFire(false);}SF.ids++;SF.on=0;SF.st='';SF.U=[];SF.o=null;if(DRIVE.on&&!TSV.over)setDriveCam();for(const k of new Set(K))sfDrop(k);DRIVE.hudT=5;}

@@ -103,7 +103,7 @@ function crSnd(k,v,r,lp){try{const N=SND.N;if(!N)return;const d=Math.hypot(CB.op
 function crStrike(O,me,MD,n,A,name){const C=O.cr;crTips(O);const t=C.tip[n];if(!t)return false;const S=cbMeS(),l=cbToL(S,t),m=1.5;if(Math.abs(l[0])>me.hl+m||Math.abs(l[2])>me.hw+m||l[1]>me.H+1.2)return false;
   const pl=[clamp(l[0],-me.hl,me.hl),clamp(l[1],.3,me.H),clamp(l[2],-me.hw,me.hw)],o=cbToL(S,[O.x,O.y,O.z]),q=[Math.abs(o[0])/me.hl,0,Math.abs(o[2])/me.hw],ax=l[1]>me.H*.92?1:q[0]>q[2]?0:2,dl=[0,0,0];
   if(ax===1)dl[1]=-1;else{const s=Math.sign(o[ax])||1;pl[ax]=s*(ax?me.hw:me.hl);dl[ax]=-s;}
-  cbResolve({w:{name},W:{k:'claw',d:A.d,p:A.p},mine:false,from:O,to:me},{pl,ax,dl,p:cbToW(S,pl),TS:S});C.hitN++;
+  const b=name==='突進'?dmSum(MD):0;cbResolve({w:{name},W:{k:'claw',d:A.d,p:A.p},mine:false,from:O,to:me},{pl,ax,dl,p:cbToW(S,pl),TS:S});if(name==='突進')dmBack(O,dmSum(MD)-b);/* 突進の返り */C.hitN++;
   VEH.v*=.45;/* 音は js/melee-fx.js */
   const P=cbToW(S,pl);if(!GF.on())for(let i=0;i<7;i++)CB.fx.push({x:P[0]+cbRnd(-.6,.6),y:P[1]+cbRnd(-.4,.6),z:P[2]+cbRnd(-.6,.6),r:.12,gr:.3,col:[1,.8,.4],a:1,life:.3,max:.3,vy:cbRnd(-1,3),add:1});return true;}
 function crStep(O,dt,me,MD,om){const C=O.cr,K=C.K;if(dt<=0)return;C.t-=dt;C.cd-=dt;C.dashCd-=dt;C.guardCd-=dt;C.turnT-=dt;
