@@ -2,7 +2,7 @@
    絵から拾った物：すき間なく並ぶ白い箱の家（暗い縦長のアーチのくぼみ・屋上の小部屋・所々の赤）、縦のひだの厚い土の城壁と草の通路、
    高い土手の円い畑と段の塚、壁囲いの段の菜園、壁の足元の茂み、外へ放射状に落ちる赤い土の雨の溝。
    場所・城壁の線・水は js/ring-plan.js。円い畑 [p,q,半径,塚の有無] */
-const PICF=[[112,-46,76,1],[-222,34,76,1],[6,214,70,1],[158,196,52,0],[-128,262,38,0],[-20,322,44,0]];
+const PICF=[[112,-46,76,1],[-222,34,67,1,76]/* 西の畑は、城壁の内がわの道を土手がふさがないよう少し小さい。5つ目は家をよける半径 */,[6,214,70,1],[158,196,52,0],[-128,262,38,0],[-20,322,44,0]];
 const RNG={p:-206,q:160,a:0.16,l:74,w:42};/* 段の菜園 */
 const rngIn=(p,q,m)=>{const c=Math.cos(RNG.a),s=Math.sin(RNG.a),u=p-RNG.p,v=q-RNG.q;return Math.abs(c*u+s*v)<RNG.l/2+m&&Math.abs(-s*u+c*v)<RNG.w/2+m;};
 /* 区画：家並みの向きは区画ごとに変える [p,q,向き] */
@@ -23,16 +23,18 @@ PIC.rings={mat:8,r:470,dist:350,far:2300,rE:rntRE,pad:1,W:{n:40,h:11,th:9,bu:0.8
     ST(5,'earth',[22,400],[-30,392],[-92,350],[-136,318]);ST(5,'earth',[44,352],[110,352],[170,318]);
     ST(5,'earth',[-10,-30],[-70,-22],[-124,-18]);ST(5,'earth',[8,60],[70,66],[150,66],[214,40],[300,20]);ST(5,'earth',[-20,-155],[-96,-140],[-170,-110],[-262,-94]);ST(5,'earth',[8,-155],[90,-150],[170,-134],[250,-110]);ST(5,'earth',[-2,122],[-80,126],[-150,140]);
     if(typeof RNT!=='undefined')H.ST.push({q:RNT.RD.slice().reverse().map(p=>rntL(p[0],p[1])).concat([[0,-H.dist+1]]),w:10,k:'earth',out:1});
-    const fr=(p,q,m)=>!rngIn(p,q,m*.85+2)&&PICF.every(([x,y,r])=>Math.hypot(p-x,q-y)>r*1.04+7+m*.85),inn=(p,q,m)=>Math.hypot(p,q)<rE(Math.atan2(q,p))-15-m*.8&&fr(p,q,m);
+    const fr=(p,q,m)=>!rngIn(p,q,m*.85+2)&&PICF.every(([x,y,r,,e])=>Math.hypot(p-x,q-y)>(e||r)*1.04+7+m*.85),inn=(p,q,m)=>Math.hypot(p,q)<rE(Math.atan2(q,p))-15-m*.8&&fr(p,q,m);
     picSpire(H,R,{n:4,R:260,gap:130,h:[15,21],r:3.2,in:(p,q,m)=>inn(p,q,m)&&Math.hypot(p,q-60)>16});
     RND.forEach((D,i)=>picFill(H,R,{cx:D[0],cz:D[1],R:190,an:D[2],wv:0.9,lane:2.9,cw:8.2,dep:8.4,st:['rin'],den:0.965,in:(p,q,m)=>{const d=Math.hypot(p-D[0],q-D[1]);if(d>190||!inn(p,q,m)||!picFree(H,p,q,m))return false;return RND.every((E,j)=>j===i||d+m*1.45<Math.hypot(p-E[0],q-E[1]));},hh:(p,q,r)=>r<0.12?1:r<0.52?2:r<0.88?3:4}));
-    picWallCol(H,rE,PIC.rings.W);rnGateCol(H,rE(-Math.PI/2));for(const[x,y,r]of PICF){const n=Math.round(r*0.6);for(let i=0;i<n;i++)picCol(H,x+Math.cos(i/n*6.2832)*r*1.07,y+Math.sin(i/n*6.2832)*r*1.07,r*0.1+1);}
+    // 道へ出ている家の角は、道の外へ下げる（作者 2026-12-31「全て直して」）
+    for(const b of H.B)for(let k=0;k<3;k++){let m=0,n=null;const e=Math.max(b[3],b[4])*.52;for(const S of H.ST){if(S.out||S.q.length<2)continue;const Q=stCurve(S.q);for(let i=0;i+1<Q.length;i++){const u=Q[i],v=Q[i+1],x=v[0]-u[0],y=v[1]-u[1],t=clamp(((b[0]-u[0])*x+(b[1]-u[1])*y)/(x*x+y*y||1),0,1),X=b[0]-u[0]-x*t,Y=b[1]-u[1]-y*t,d=Math.hypot(X,Y)||1,o=S.w/2+.3+e-d;if(o>m){m=o;n=[X/d,Y/d];}}}if(!n)break;b[0]+=n[0]*m;b[1]+=n[1]*m;}
+    picWallCol(H,rE,PIC.rings.W);rnGateCol(H,rE(-Math.PI/2));for(const[x,y,r]of PICF){const n=Math.round(r*1.2);/* 当たりは見える土手の幅に合わせる。前は大きすぎて、わきの道の上で止まった（2026-12-31） */for(let i=0;i<n;i++)picCol(H,x+Math.cos(i/n*6.2832)*r*1.07,y+Math.sin(i/n*6.2832)*r*1.07,r*0.04+2.2);}
     for(let i=-3;i<=3;i++)for(let j=-1;j<=1;j++){const c=Math.cos(RNG.a),s=Math.sin(RNG.a),u=i*RNG.l/7,v=j*RNG.w/3.4;picCol(H,RNG.p+c*u-s*v,RNG.q+s*u+c*v,7);}picCol(H,-8,-152,3.4);picCol(H,22,404,3);},
   wall:['#fff8e8','#f8eedb','#fffaf0','#f0e2c8','#fbf2e0','#ead9ba'],acc:['#b5482f','#cdbf9f','#8a9a5a','#d8c8a4','#c9a878'],
   *parts(H,T){const W=PIC.rings.W,rE=rntRE,{R,rr,gh,pick,f,Q,mul,box,bar,cyl}=T;
     {const n=620,g=W.gate/2+5.5,L=[],e=g/rE(-Math.PI/2);for(let i=0;i<=n;i++){const a=-Math.PI/2+e+(6.2832-2*e)*i/n,r=rE(a)-W.th/2-2+.8*Math.sin(i*.21+1.3*Math.sin(i*.05));L.push([Math.cos(a)*r,Math.sin(a)*r]);}picEarth(T,L,W.h,W.th-3,{step:0,rib:1,lean:2.6,er:2.5,col:[hx('#eccb9c'),hx('#8fa250')],grass:[82,116,44],sd:3});rnGate(H,T,rE(-Math.PI/2));yield;picDress(H,T,rE,{...W,gate:42},0.1);}yield;
     picSpires(H,T,['#efe4cf','#e2d3b4','#cdb08a']);
-    for(const[x,y,r]of PICF){picDisc(H,T,x,y,r*0.97,r*0.97,PIC.rings.fld,{in:x===6||r===76?.3:.1,soil:'#c2a868',pal:['#a9bf58','#bccb68','#98b24c','#c6cf78','#b2c25c']});yield;}
+    for(const[x,y,r]of PICF){picDisc(H,T,x,y,r*0.97,r*0.97,PIC.rings.fld,{in:x===6||r>60?.3:.1,soil:'#c2a868',pal:['#a9bf58','#bccb68','#98b24c','#c6cf78','#b2c25c']});yield;}
     for(const[x,y,r,hub]of PICF){picRing(H,T,x,y,r,{h:r>60?8:6.5,col:'#cfa277',top:'#c2a572',grass:[96,122,52],rail:0,rib:1,res:2.1});if(hub)rnHub(H,T,x,y,r);yield;}
     rnGarden(H,T);rnSquare(H,T);yield;
     // 茂み：城壁の内がわの足元に続く帯・家のすき間・円い畑の土手の外
