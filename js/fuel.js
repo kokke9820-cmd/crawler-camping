@@ -11,7 +11,7 @@ const engDead=n=>(CFG.dmg&&CFG.dmg.c&&CFG.dmg.c['e'+n]||0)>=80; // 80＝cbAnalyz
 function powSum(){const s=STATS,g=s.pw0||{sup:s.sup,dem:s.dem};let ge=0;for(const o of items)if(o.t==='generator')ge+=8;let free=g.sup-ge,fuel=ge,mot=0,dead=0;
   engList().forEach((e,n)=>{const d=ENGINES[e.t],v=d.gen||0;if(!v)return;if(engDead(n)){if(v>0)dead+=v;return;}if(v<0)mot-=v;else if(d.fuel==='fuel')fuel+=v;else if(engFueled(e))free+=v;});return{free:Math.max(0,free),fuel,mot,life:g.dem,dead};}
 /* ---- 蓄電池：余った電気をため、足りないときに出す。ためた量は CFG.chg（電力×時間）。書いていなければ満タン ---- */
-const batN=()=>items.reduce((a,o)=>a+(ITEMS[o.t]&&ITEMS[o.t].bat?1:0),0)+engList().reduce((a,e,n)=>a+(ENGINES[e.t].bat&&!engDead(n)?1:0),0),batCap=()=>batN()*PX.refine.bat.cap;
+const batN=()=>items.reduce((a,o)=>a+(ITEMS[o.t]&&ITEMS[o.t].bat?1:0),0)+engList().reduce((a,e,n)=>a+(ENGINES[e.t].bat&&!engDead(n)?1:0),0),batCap=()=>items.reduce((a,o)=>a+(ITEMS[o.t]&&ITEMS[o.t].bat?PX.refine.bat.cap:0),0)+engList().reduce((a,e,n)=>a+(ENGINES[e.t].bat&&!engDead(n)?batCapOf(e.t):0),0);
 // 工房では満タンのまま。試験場の間だけ、試験用の分（POW.tc）が減る。旅の分は減らない
 const batGet=()=>{const c=batCap(),v=BUILDMODE?(TC.on?POW.tc:null):CFG.chg;return v==null?c:Math.min(v,c);},batSet=v=>{if(BUILDMODE)POW.tc=v;else CFG.chg=Math.round(v*1000)/1000;};
 const batUse=()=>{const b=batGet();return b>.01&&!(POW.dry&&b<batCap()*PX.refine.bat.back);}; // 使い切ったら、半分たまるまで機器とモーターには出さない（止まる・動くをくり返さないように）
@@ -31,7 +31,7 @@ function powTick(h){const P=powSum(),R=PX.refine,low=powLow(),F=low?0:P.fuel,cap
   if(d>1e-6&&(POW.dry||!cap))for(const[k,,is]of POWCUT){if(d<=1e-6)break;const w=items.reduce((a,o)=>a+(is(o)?Math.max(0,ITEMS[o.t].pw||0):0),0);if(!w)continue;off[k]=1;d-=w;}
   const cut=POWCUT.reduce((a,[k,,is])=>a+(off[k]?items.reduce((b,o)=>b+(is(o)?Math.max(0,ITEMS[o.t].pw||0):0),0):0),0);let out=Math.max(0,need+las-cut);
   // 余りをためる。燃料で作った分も、ためた分だけ燃料が減る
-  if(cap&&bat<cap){const c=Math.min(P.free+F-out,batN()*R.bat.inp,(cap-bat)/Math.max(h,1e-9));if(c>1e-9){bat+=c*h;out+=c;}}
+  if(cap&&bat<cap){const c=Math.min(P.free+F-out,cap/R.bat.cap*R.bat.inp,(cap-bat)/Math.max(h,1e-9));if(c>1e-9){bat+=c*h;out+=c;}}
   if(cap)batSet(bat);else{POW.dry=false;if(!BUILDMODE&&CFG.chg!=null)delete CFG.chg;}
   POW.off=BUILDMODE?{}:off;if(BUILDMODE)return;const use=clamp(out-P.free,0,F);POW.fuel=low&&P.fuel>0&&need>P.free&&!batUse();POW.use=use;const a=use*R.power*h;if(a>0)INV.fuel=Math.max(Math.min(INV.fuel,fuelCap()*R.low),INV.fuel-a);}
 // 街に着いたら、電池は満タンになる（燃料のいらない車両が、荒野で電気を使い切ったままにならないように）

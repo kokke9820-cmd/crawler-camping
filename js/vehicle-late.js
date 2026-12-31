@@ -1318,7 +1318,7 @@ function carryOps(ops,M,sky){for(const op of ops){
       gl.uniform3fv(PN.u.uRust,C_RUST.map(v=>v/255));gl.uniform1f(PN.u.uNight,NIGHT);gl.uniform3fv(PN.u.uGlass,GLASS.map(v=>v/255));gl.uniform3fv(PN.u.uEye,eye);gl.uniform3fv(PN.u.uFog,HAZE.map(v=>v/255));
       gl.bindBuffer(gl.ARRAY_BUFFER,op.link.ib);gl.bufferData(gl.ARRAY_BUFFER,op.inst,gl.DYNAMIC_DRAW);gl.bindVertexArray(op.link.vao);gl.drawArraysInstanced(gl.TRIANGLES,0,op.c,op.n);useMain(sky.light,false);continue;}
     drawMesh(op.m,M4.mul(M,op.M||MODEL_ID),op.o);}}
-{const _v=drawVehBody;drawVehBody=function(sky,t,main){_v(sky,t,main);if(CBREC||CB.building||!carryList().length)return;carryEnsure();
+{const _v=drawVehBody;drawVehBody=function(sky,t,main){_v(sky,t,main);if(CBREC||CB.building||!carryList().length||main&&ENGS.on())return;carryEnsure();
   const VM=vehMatrix();let on=false;for(const c of carryList()){if(!c.v)continue;const q=CARRYC.get(c.id);if(!q||!q.R||!q.R.ops)continue;if(mode==='in'&&(c.k|0)>curLv)continue;
     if(!on){setMainCommon(sky);useMain(sky.light,false);on=true;}const pg=GHOSTA;GHOSTA=1;try{carryOps(q.R.ops,M4.mul(VM,carryPlace(c)),sky);}finally{GHOSTA=pg;}}
   if(on)useMain(sky.light,false);};}

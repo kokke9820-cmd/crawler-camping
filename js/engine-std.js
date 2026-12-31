@@ -196,6 +196,20 @@ const EGX={
     E.cbox(-l*.735-.07,H-.075,-.075,-l*.735+.07,H,.075,.01,EGC.G2);
     for(const s of[-1,1]){E.box(-.018,.07,s*w-.012,.018,H-.01,s*w+.012,EGC.G2);E.box(-.05,H-.016,s*(w-.03)-.04,.05,H,s*(w-.03)+.04,EGC.G);for(const x of[-l+.03,l-.03])E.tube([x,.07,s*(w-.03)],[x,H,s*(w-.03)],.012,EGC.G2,8);}E.box(-.018,yt-.002,-w,.018,yt+.008,w,EGC.G2);
     {const S=E.side(1,w);S.cbox(0,.2,l*.3,.018,.32,l*.75,.005,EGC.K);for(let i=0;i<4;i++)cyGlow(S.panel(.235,.285,l*.36+i*l*.08,l*.41+i*l*.08,.0195,'#6dff9a',.001,.003));}},
+  // 大きい蓄電池：鋼の受け皿に、電池の箱を1マスに2×2でならべ、帯で押さえる。端に、電気を整える箱と残りを見せる灯り
+  battB(E,g,d){const {l,w,H}=g,c=d.col,cd=ckD(c),yt=H*.76,nx=d.w*2,nz=d.d*2,cb=.2,x0=-l+.03,x1=l-cb-.03,sx=(x1-x0)/nx,sz=(w*2-.08)/nz,Z=k=>-w+.04+sz*(k+.5),X=k=>x0+sx*(k+.5);
+    E.cbox(-l,.03,-w,l,.08,w,.014,EGC.G);for(const e of[-1,1]){E.box(-l,.07,e*w-(e>0?.025:0),l,.15,e*w+(e>0?0:.025),EGC.G2);E.box(e*l-(e>0?.025:0),.07,-w,e*l+(e>0?0:.025),.15,w,EGC.G2);}
+    for(let a=0;a<nx;a++)for(let b=0;b<nz;b++){const x=X(a),z=Z(b),p=sx*.46,q=sz*.46;E.cbox(x-p,.08,z-q,x+p,yt-.035,z+q,.014,c);E.cbox(x-p-.005,yt-.04,z-q-.005,x+p+.005,yt,z+q+.005,.01,cd);
+      for(const e of[-1,1])if(b===(e>0?nz-1:0))for(let i=0;i<4;i++){const u=x-p+.05+(p*2-.1)*i/3;E.box(u-.007,.17,z+e*q-(e>0?.002:.01),u+.007,yt-.07,z+e*q+(e>0?.01:.002),cd);}
+      for(const s of[-1,1]){E.tube([x+s*p*.55,yt-.004,z],[x+s*p*.55,yt+.018,z],.02,EGC.BR,8);E.tube([x+s*p*.55,yt+.016,z],[x+s*p*.55,yt+.026,z],.011,EGC.S,6);}
+      if(a+1<nx)E.box(x+p*.55-.014,yt+.017,z-.018,X(a+1)-p*.55+.014,yt+.024,z+.018,EGC.CU);}
+    for(let b=0;b+1<nz;b++){const x=b%2?X(0)-sx*.253:X(nx-1)+sx*.253;E.box(x-.018,yt+.024,Z(b),x+.018,yt+.03,Z(b+1),EGC.CU);}
+    for(let a=1;a<nx;a+=2){const x=x0+sx*(a+(nx>4?1:0));if(x>x1-.05)continue;E.box(x-.02,yt+.001,-w,x+.02,yt+.01,w,EGC.G2);for(const s of[-1,1])E.box(x-.02,.07,s*w-.012,x+.02,yt+.01,s*w+.012,EGC.G2);}
+    // 端の箱と、太い線
+    E.cbox(x1+.02,.08,-w+.03,l-.02,H-.05,w-.03,.02,EGC.G2);const n=Math.max(8,Math.round(w*14));for(let i=0;i<n;i++){const z=-w+.09+(w*2-.18)*i/(n-1);E.box(x1+.04,H-.055,z-.008,l-.04,H-.012,z+.008,EGC.S);}
+    for(const s of[-1,1]){const z=Z(s>0?nz-1:0);E.path([[X(nx-1)+sx*.25,yt+.02,z],[X(nx-1)+sx*.3,yt+.06,z],[x1+.0,H-.1,z*.96],[x1+.04,H-.12,z*.95]],.017,s>0?EGC.OR:EGC.K,8,4);}
+    {const S=E.at(l-.02,0,0),k=Math.max(4,d.d*4);S.panel(H*.45,H*.75,-w*.55,w*.55,.012,EGC.K,.003,.01);for(let i=0;i<k;i++){const z=-w*.5+w*(i+.12)/k,v=-w*.5+w*(i+.82)/k;cyGlow(S.panel(H*.53,H*.67,z,v,.0165,'#6dff9a',.001,.003));}}
+    for(const a of[-1,1])for(const b of[-1,1]){const x=a*(l-.07),z=b*(w-.05);E.tube([x,.07,z],[x,H,z],.016,EGC.G,8);E.box(x-.045,H-.018,z-.04,x+.045,H,z+.04,EGC.G);}},
   // 補助発電機：管の枠・ひだの付いた小さな機関・丸い発電機・上のタンク・操作の板・消音器
   apu(E,g,d){const {l,w,H}=g,c=d.col,cd=ckD(c),r=.017,X=l-.03,Z=w-.04;for(const e of[-1,1]){E.path([[-X,.03,e*Z],[-X,H*.5,e*Z],[-X+.03,H-.05,e*Z],[-X+.09,H-.022,e*Z],[X-.09,H-.022,e*Z],[X-.03,H-.05,e*Z],[X,H*.5,e*Z],[X,.03,e*Z]],r,EGC.K,8,3);E.tube([-X,.045,e*Z],[X,.045,e*Z],r,EGC.K,8);E.box(-X+.12,H-.03,e*Z-.03,X-.12,H,e*Z+.03,EGC.G);}for(const x of[-X,X])for(const y of[.045,H*.5])E.tube([x,y,-Z],[x,y,Z],r,EGC.K,8);for(const x of[-.2,.2])E.box(x-.025,.03,-Z,x+.025,.06,Z,EGC.G);
     // 機関（左）

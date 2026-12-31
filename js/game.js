@@ -1266,7 +1266,7 @@ function glFrame(sky){if(BAYH.on())sky=Object.assign({},sky,{light:BAYH.light(sk
   VPm=M4.mul(P,V);MODEL_ID=M4.id();
   // 作り直しが必要なメッシュ
   if(!GM.world)buildWorldMesh();
-  const tk=[L,W,accOn('pipes'),maskFull(),cutEnds(-1)+'|'+cutEnds(1),CFG.tw,CFG.wr,CFG.wheel,CFG.trk,CFG.units,CFG.clear,FY,isUnder(),TK.key,JSON.stringify(CFG.engines||0),engShow(),CFG.cyac,CFG.cyex,CFG.cybd,JSON.stringify(CFG.cypt||0)].join(',');if(GLtrackKey!==tk){buildRunningGear();GLtrackKey=tk;}
+  const tk=[L,W,accOn('pipes'),maskFull(),cutEnds(-1)+'|'+cutEnds(1),CFG.tw,CFG.wr,CFG.wheel,CFG.trk,CFG.units,CFG.clear,FY,isUnder(),TK.key,engShow()?JSON.stringify(CFG.engines||0):0,CFG.cyac,CFG.cyex,CFG.cybd,JSON.stringify(CFG.cypt||0)].join(',');if(GLtrackKey!==tk){buildRunningGear();GLtrackKey=tk;}
   if(GLdirty){const _t0=performance.now(),inc={inc:1},pt=!!(VS.root&&GM.base&&GM.base.root===VS.root);/* pt＝ブロックと面の部品だけが変わった（js/light.js） */if(!pt){GM.base=fillMesh(GM.base||mkMesh(),VS.base,inc);GM.base.root=VS.root||VS;}
     GM.bk=GM.bk||[];for(let q=0;q<=NLV;q++){GM.bk[q]=bkFill(GM.bk[q]||mkMesh(),(VS.bk||[]).filter(p=>p.lvk+1===q&&!p.sd).map(bkStill),inc);}
     {const old=new Map((GM.bkS||[]).map(q=>[q.k+':'+q.sd,q.m]));GM.bkS=[];const g=new Map();for(const p of VS.bk||[])if(p.sd){const k=p.lvk+':'+p.sd;(g.get(k)||g.set(k,[]).get(k)).push(p);}for(const [k,ps] of g){const [a,b]=k.split(':');GM.bkS.push({k:+a,sd:+b,m:bkFill(old.get(k)||mkMesh(),ps.map(bkStill),inc)});old.delete(k);}for(const m of old.values())freeMesh(m);}
@@ -1406,7 +1406,7 @@ document.getElementById('bKeys').onclick=openKeys;
 
 // 履帯の配置：真上から四角で置く・消す・分割や幅を変える
 function pickTrackTile(sx,sy){setupCam();const dx=(sx-CW/2+SCX)/focal,dy=-(sy-CH/2)/focal;
-  const d=norm([FW[0]+RT[0]*dx+UP[0]*dy,FW[1]+RT[1]*dx+UP[1]*dy,FW[2]+RT[2]*dx+UP[2]*dy]);if(Math.abs(d[1])<1e-4)return null;const t=(FY+(DRIVE.on?0:VT.bob||0)-eye[1])/d[1];if(t<0)return null;
+  const d=norm([FW[0]+RT[0]*dx+UP[0]*dy,FW[1]+RT[1]*dx+UP[1]*dy,FW[2]+RT[2]*dx+UP[2]*dy]);if(Math.abs(d[1])<1e-4)return null;const t=(plY()+(DRIVE.on?0:VT.bob||0)-eye[1])/d[1];if(t<0)return null;
   return[clamp(Math.floor(eye[0]+d[0]*t+L/2),-3,L+2),clamp(Math.floor(eye[2]+d[2]*t+W/2),-4,W+3)];}
 function tracksToCustom(){if(customTracks())return;CFG.trackCustom=true;CFG.tracks=TK.rows.map(R=>{const us=R.units;return{x0:Math.min(...us.map(u=>u.idl.x)),x1:Math.max(...us.map(u=>u.spr.x)),z0:R.zc-R.tw/2,z1:R.zc+R.tw/2,u:us.length};});}
 const TRW=[0.6,0.9,1.2,1.6,2.0,2.6,3.2,3.8];

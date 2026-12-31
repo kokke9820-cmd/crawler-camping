@@ -80,7 +80,7 @@ body.bp:not(.bphide) #plW{display:flex}body.dmed #plW{display:none!important}
   B.addEventListener('pointerdown',()=>{press=performance.now()+700;});// 指が触れている間は行を作り直さない（作り直すと、押したことが消える）
   B.onclick=e=>{press=0;const g=e.target.closest('[data-g]'),r=e.target.closest('[data-id]');if(g){const k=g.dataset.g;PLIST.g[k]=!PLIST.g[k];save();draw();}else if(r){PLIST.pick(r.dataset.id);if(CW<700||UIL.short){PLIST.open=false;save();}/* スマホは、選んだら一覧をたたんで部品を見せる */draw();}};
   // 車両が変わったときだけ集め直す。画面で選んだ物も、一覧の行に映す
-  let vs=null,hl='';function tick(){if(!BPAD.on)return;const s=[history.length,items.length,(CFG.bs||[]).length,(CFG.bk||[]).length,L,W].join();if(PLIST.open&&(vs!==VS||hl!==s||!sig)){vs=VS;hl=s;sig=1;A=PLIST.all();}draw();}
+  let vs=null,hl='';function tick(){if(!BPAD.on)return;const s=[history.length,items.length,(CFG.bs||[]).length,(CFG.bk||[]).length,L,W,JSON.stringify(CFG.engines||0)].join();if(PLIST.open&&(vs!==VS||hl!==s||!sig)){vs=VS;hl=s;sig=1;A=PLIST.all();}draw();}
   PLIST.draw=()=>{sig=null;tick();};setInterval(tick,400);
   /* 棚で押すだけで付く物（正面・ボンネット・バンパー・後部）と、押した所に付くエンジン・タイヤ・脚・腕・履帯も、付けた直後に選ぶ（作者の指示 2026-12-26「バギーに取り付けると選択されない」）。
      面の部品・ブロック・家具は、前から付けた直後に選ばれる。道具（続けて置く）はそのまま */

@@ -1,15 +1,19 @@
 'use strict';
 /* ==== 弾薬庫の置き場所を選ぶ画面（作者の選択 2026-12-31：配置案1「車両の上の印を押して選ぶ」） ====
-   ・入口は「細かく」の中の「弾薬庫」（何も選んでいないとき）。一覧に出すのは js/build-pad.js の catList、枠の中身はここの ammoBox
+   ・入口は「エンジン」のタブのボタン（作者の指示 2026-12-31）。同じタブの「細かく」の一覧からも開ける。一覧に出すのは js/build-pad.js の catList、枠の中身はここの ammoBox
    ・開いている間、車両の上に置き場所の印が出る。押すと、いちばん多い所から弾薬庫が1つそこへ移る。もう移す物が無いときは、そこの説明だけを見せる
    ・押した所の「弾が入る面」を、車両の上に赤く重ねて見せる
    ・部品の形は変わらないので、車両を組み立て直さない（CB.ver だけ進める）
    感覚重視：何度も触る組み立て画面なので、飾らない */
 const AMU={box:null,k:'top',mk:null,s:'',n:null};
 const AMUT={top:[3,1,'上の武器を失う','正面のほかから当たる'],rear:[2,2,'傷みと、エンジンの故障','後ろと、横の後ろ寄りから当たる'],mid:[2,2,'傷みと、上下の持ち場の故障','横の、階の境の高さで当たる'],low:[1,3,'全部をここに積むと大破','横の低い所から当たる']};
-const ammoMenu=()=>{if(CFG.tb||CFG.bldg||BASEM_())return false;const V=cbMe();return!!V&&!!V.am&&ammoNum(V)>0;},BASEM_=()=>document.body.classList.contains('basing');
+const ammoMenu=()=>{if(editMode!=='ext'||palTab.ext!=='エンジン'||CFG.tb||CFG.bldg||BASEM_())return false;const V=cbMe();return!!V&&!!V.am&&ammoNum(V)>0;},BASEM_=()=>document.body.classList.contains('basing');
 const ammoShown=()=>!!AMU.box&&AMU.box.isConnected&&document.body.classList.contains('bp')&&!DRIVE.on&&AMU.box.getClientRects().length>0;
 const AMSH='<svg viewBox="-12 -20 24 42" aria-hidden="true"><path d="M-7 14V-4C-7-11-3-16 0-19C3-16 7-11 7-4V14ZM-8 17H8V21H-8Z"/></svg>';
+// エンジンのタブのボタン。押すと、選んでいる物を外して、置き場所の画面を開く
+ammoBtn=()=>{if(CFG.tb||CFG.bldg)return'';const V=cbMe(),n=V&&V.am?ammoNum(V):0;return`<button class="it" data-keep="1" data-ammo="1"${n?'':' disabled style="opacity:.5"'}><svg width="20" height="26" viewBox="-12 -20 24 42"><path fill="currentColor" d="M-7 14V-4C-7-11-3-16 0-19C3-16 7-11 7-4V14ZM-8 17H8V21H-8Z"/></svg>弾薬庫<small>${n?`${n}つ・置き場所`:'弾を撃つ武器を積むと選べる'}</small></button>`;};
+function ammoOpen(){if(tool!=='select')pickTool('select');selSet.clear();selRect=null;switchTab('エンジン');showSel();BPAD.cf='am';ADJ.open=true;ADJ.auto=false;adjSave();buildPalette();}
+addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-ammo]')){e.stopPropagation();ammoOpen();}},true);
 // 押した所へ、いちばん多い所から1つ移す
 function ammoMove(k){const V=cbMe();if(!V)return;AMU.k=k;const o=ammoSet(V),N=ammoNum(V);if(o[k]<N){if(!editable()){toast('改造は都市の中でだけできます');ammoDraw();return;}
     const f=Object.keys(o).filter(q=>q!==k&&o[q]>0).sort((a,b)=>o[b]-o[a]||(a===AMMO.def?-1:b===AMMO.def?1:0))[0];pushHist();o[f]--;o[k]++;const A=[];for(const q in o)for(let i=0;i<o[q];i++)A.push(q);
@@ -40,7 +44,10 @@ function ammoPlace(){const on=ammoShown(),B=AMU.mk;if(!B)return;document.body.cl
   const W=68,H=76,bad=(x,y,m)=>hit.some(q=>x+W/2>q.left&&x-W/2<q.right&&y+H-28>q.top&&y-28<q.bottom)||M.some(q=>q.ok&&q!==m&&Math.abs(q.x-x)<W&&Math.abs(q.y-y)<H);
   for(const m of M){let b=null;for(let d=0;d<700&&!b;d+=12)for(let a=0;a<(d?16:1);a++){const x=m.x+Math.cos(a*Math.PI/8)*d,y=m.y+Math.sin(a*Math.PI/8)*d;if(x<x0||x>x1||y<y0||y>y1||bad(x,y,m))continue;b=[x,y];break;}if(b){m.x=b[0];m.y=b[1];}m.ok=1;const e=B[m.k];e.style.display='flex';e.style.transform=`translate(${Math.round(m.x-30)}px,${Math.round(m.y-26)}px)`;}
   AMU.M=M;}
-function ammoRed(){if(!ammoShown())return;const V=cbMe();if(!V||!V.am)return;ctx.save();for(const[P,n]of ammoFaces(V,AMU.k)){const c=[0,1,2].map(i=>(P[0][i]+P[2][i])/2),v=vtx(c);if((eye[0]-v[0])*n[0]+(eye[1]-v[1])*n[1]+(eye[2]-v[2])*n[2]<=0)continue;const S=P.map(p=>projPt(vtx(p)));if(S.some(s=>!s))continue;
+// 車台だけの場面なので、車体の大きさと階の境を線で見せる
+function ammoWire(V){const h=V.hl,w=V.hw,ys=[V.FY,...V.am.fl,V.H],q=(a,b)=>{const p=projPt(vtx(a)),r=projPt(vtx(b));if(!p||!r)return;ctx.beginPath();ctx.moveTo(...p);ctx.lineTo(...r);ctx.stroke();};ctx.lineWidth=1.5;ctx.strokeStyle='rgba(241,230,212,.45)';
+  for(const y of ys){const P=[[-h,y,-w],[h,y,-w],[h,y,w],[-h,y,w]];P.forEach((p,i)=>q(p,P[(i+1)%4]));}for(const x of[-h,h])for(const z of[-w,w])q([x,V.FY,z],[x,V.H,z]);}
+function ammoRed(){if(!ammoShown())return;const V=cbMe();if(!V||!V.am)return;ctx.save();ammoWire(V);for(const[P,n]of ammoFaces(V,AMU.k)){const c=[0,1,2].map(i=>(P[0][i]+P[2][i])/2),v=vtx(c);if((eye[0]-v[0])*n[0]+(eye[1]-v[1])*n[1]+(eye[2]-v[2])*n[2]<=0)continue;const S=P.map(p=>projPt(vtx(p)));if(S.some(s=>!s))continue;
     ctx.beginPath();S.forEach((s,i)=>i?ctx.lineTo(s[0],s[1]):ctx.moveTo(s[0],s[1]));ctx.closePath();ctx.fillStyle='rgba(255,70,40,.24)';ctx.fill();ctx.lineWidth=2;ctx.setLineDash([8,6]);ctx.strokeStyle='rgba(255,110,80,.9)';ctx.stroke();}
   ctx.setLineDash([]);for(const m of AMU.M||[]){if(Math.hypot(m.x-m.ax,m.y-m.ay)<24)continue;const p=[m.x,m.y],q=[m.ax,m.ay];for(const[c,w]of[['#12100e',5],['#f1e6d4',2]]){ctx.strokeStyle=ctx.fillStyle=c;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(...p);ctx.lineTo(...q);ctx.stroke();ctx.beginPath();ctx.arc(q[0],q[1],w+2,0,7);ctx.fill();}}
   ctx.restore();}

@@ -1553,7 +1553,12 @@ function bkTap(x,y){if(!editable()){toast('改造は都市の中でだけでき�
   else if(tool==='blkSize'){ks.forEach(k=>Object.assign(CFG.bk[k],{s:BKS.s,a:BKS.a,b:BKS.b,h:BKS.h}));toast('選んでいる形と大きさに変えました');}
   changed(true);}
 const drawVehBody0=drawVehBody;// 運転手の視点（js/cam-eye.js）は、自分の車両だけをこれで描く
+let engSc={on:()=>false,draw(){}}; // エンジンのタブの場面（中身は js/eng-scene.js が入れる）
+let ammoBtn=()=>''; // 弾薬庫のボタン（中身は js/ammo-ui.js が入れる）
+const batCapOf=t=>PX.refine.bat.big[t]||PX.refine.bat.cap; // 蓄電池1つでためる量
+let plY=()=>FY; // 足回り・エンジンを置く図の高さ（エンジンのタブでは車台の底。js/eng-scene.js）
 function drawVehBody(sky,t,main){
+  if(main&&!CBREC&&engSc.on()){engSc.draw(sky);return;}// エンジンのタブ：車台だけの軽い場面
   if(main&&window.EYV&&window.EYV.on&&!CBREC)return;// 運転手の視点のときは、風景のあとで運転席と一緒に描く
   // ---- 足回り ----
   PERF.cat='足回り';
@@ -1681,12 +1686,12 @@ function drawFloorEdit(VM){GHOSTA=1;
     gl.depthMask(false);
     if(editMode==='ext'&&(planView||baseOn())&&isTrackTab(palTab.ext))drawPlaceGrid(VM);
     const marks=floorMarkParts();if(marks.length)drawMesh(dynMesh('marks',marks),VM,{alpha:0.35});
-    if(PAINT[tool]&&PAINT[tool].track||gearView()&&!legMode()&&!tireMode()){const ps=[];TK.rows.forEach((R,n)=>{const us=R.units;const x0=Math.min(...us.map(u=>u.idl.x-u.idl.r)),x1=Math.max(...us.map(u=>u.spr.x+u.spr.rp));
+    if(PAINT[tool]&&PAINT[tool].track||(gearView()||engSc.on())&&!legMode()&&!tireMode()){const ps=[],FY=plY();TK.rows.forEach((R,n)=>{const us=R.units;const x0=Math.min(...us.map(u=>u.idl.x-u.idl.r)),x1=Math.max(...us.map(u=>u.spr.x+u.spr.rp));
         ps.push(boxPart(x0,FY+0.1,R.zc-R.tw/2,x1,FY+0.14,R.zc+R.tw/2,'#ffc040',{em:1}));for(let u=1;u<us.length;u++){const x=(us[u-1].spr.x+us[u].idl.x)/2;ps.push(boxPart(x-0.04,FY+0.12,R.zc-R.tw/2,x+0.04,FY+0.18,R.zc+R.tw/2,'#202020',{em:1}));}});
       if(ps.length){gl.disable(gl.DEPTH_TEST);drawMesh(dynMesh('trk',ps),VM,{alpha:0.45});gl.enable(gl.DEPTH_TEST);}}
     if((PAINT[tool]&&PAINT[tool].track||palTab.ext==='エンジン')&&editMode==='ext'&&mode!=='in'){const ps=engineOverlay();if(ps.length){gl.disable(gl.DEPTH_TEST);drawMesh(dynMesh('engov',ps),VM,{alpha:0.85});gl.enable(gl.DEPTH_TEST);}}
     if(paint&&PAINT[paint.tool]&&PAINT[paint.tool].track&&!(PAINT[paint.tool].eng&&PAINT[paint.tool].eng!=='del')){const r=paint,i0=Math.min(r.a[0],r.b[0]),i1=Math.max(r.a[0],r.b[0])+1,j0=Math.min(r.a[1],r.b[1]),j1=Math.max(r.a[1],r.b[1])+1;
-      const col=paint.tool==='trackDel'||paint.tool==='legDel'||paint.tool==='tireDel'?'#ff4a30':paint.tool==='trackAdd'||paint.tool==='legAdd'||paint.tool==='tireAdd'?'#5aff6a':'#60d8ff';gl.disable(gl.DEPTH_TEST);drawMesh(dynMesh('trkpv',[boxPart(i0-L/2,FY+0.15,j0-W/2,i1-L/2,FY+0.2,j1-W/2,col,{em:1})]),VM,{alpha:0.45});gl.enable(gl.DEPTH_TEST);}
+      const col=paint.tool==='trackDel'||paint.tool==='legDel'||paint.tool==='tireDel'?'#ff4a30':paint.tool==='trackAdd'||paint.tool==='legAdd'||paint.tool==='tireAdd'?'#5aff6a':'#60d8ff';gl.disable(gl.DEPTH_TEST);drawMesh(dynMesh('trkpv',[boxPart(i0-L/2,plY()+0.15,j0-W/2,i1-L/2,plY()+0.2,j1-W/2,col,{em:1})]),VM,{alpha:0.45});gl.enable(gl.DEPTH_TEST);}
     if(paint&&PAINT[paint.tool]&&PAINT[paint.tool].hull){const r=paint,i0=Math.min(r.a[0],r.b[0]),i1=Math.max(r.a[0],r.b[0])+1,j0=Math.min(r.a[1],r.b[1]),j1=Math.max(r.a[1],r.b[1])+1;
       const col=paint.tool==='hullCut'?'#ff4a30':'#5aff6a';const p=boxPart(i0-L/2,effClear(),j0-W/2,i1-L/2,FY+0.06,j1-W/2,col,{em:1});drawMesh(dynMesh('hullpv',[p]),VM,{alpha:0.5});}
     {const pv=previewItem();const gp=[];
@@ -1698,7 +1703,7 @@ function drawFloorEdit(VM){GHOSTA=1;
     gl.depthMask(true);
 }
 // 履帯・脚・エンジンを置く真上の図：はっきりしたマス目、車体の輪郭（黄色）、脚の付け根の印
-function drawPlaceGrid(VM){const y=FY+0.09,t=0.022,g=[],o=[],m=[],X=i=>i-L/2,Z=j=>j-W/2,i0=-2,i1=L+2,j0=-2,j1=W+2;
+function drawPlaceGrid(VM){const y=plY()+0.09,t=0.022,g=[],o=[],m=[],X=i=>i-L/2,Z=j=>j-W/2,i0=-2,i1=L+2,j0=-2,j1=W+2;
   for(let i=i0;i<=i1;i++)g.push(boxPart(X(i)-t,y,Z(j0),X(i)+t,y+0.02,Z(j1),'#ffffff',{em:1}));
   for(let j=j0;j<=j1;j++)g.push(boxPart(X(i0),y,Z(j)-t,X(i1),y+0.02,Z(j)+t,'#ffffff',{em:1}));
   const e=0.06;for(let j=0;j<W;j++)for(let i=0;i<L;i++){if(!hullAt(i,j))continue;
@@ -2686,7 +2691,12 @@ document.querySelectorAll('#cFree button').forEach(b=>b.onclick=()=>{CFG.freeEdi
 // burn=1馬力を1時間使うのに要る量（L）、spin=空回しの分（全部の馬力の何割ぶんを、いつも燃やすか）。使い方は js/drive.js の M.burn、tank=内蔵タンク（kL。燃料だけ）、wt=重さ(t)、price=値段(Cr)
 const ENGINES={
   apu:{name:'補助発電機',w:1,d:1,hp:0,gen:8,fuel:'fuel',burn:0,spin:0,idle:0.0004,tank:0.05,wt:0.3,price:300,h:0.5,kind:'apu',col:'#c8a030',desc:'走る力は無いが、小さくて電気を作れる'},
-  batt:{name:'蓄電池',w:1,d:1,hp:0,gen:0,bat:1,fuel:'none',burn:0,spin:0,idle:0,tank:0,wt:0.9,price:500,h:0.5,kind:'batt',col:'#3a4a54',desc:'余った電気をため、足りないときに出す。小さなレーザーなら、1つで約60秒撃てる'},
+  batt:{name:'蓄電池',w:1,d:1,hp:0,gen:0,bat:1,fuel:'none',burn:0,spin:0,idle:0,tank:0,wt:0.9,price:500,h:0.5,kind:'batt',col:'#3a4a54',desc:'余った電気をため、足りないときに出す。小さなレーザーなら、1つで約60秒撃てる。小さく分けて置くと、1つ壊れても残りが使える'},
+  /* 大きい蓄電池（作者の指示 2026-12-31「大きさを変えると蓄電量は効率化するが一度で失うリスクになる」）：ためる量は js/price.js の refine.bat.big。壊れるまでの耐久は、大きさによらず同じ */
+  batt2:{name:'蓄電池（2×1）',w:2,d:1,hp:0,gen:0,bat:1,fuel:'none',burn:0,spin:0,idle:0,tank:0,wt:1.7,price:1000,h:0.5,kind:'battB',col:'#3a4a54',desc:'同じ広さの小さい蓄電池より1.25倍ためる。壊れると、ためた分を一度に失う'},
+  batt4:{name:'蓄電池（2×2）',w:2,d:2,hp:0,gen:0,bat:1,fuel:'none',burn:0,spin:0,idle:0,tank:0,wt:3.2,price:2000,h:0.55,kind:'battB',col:'#3a4a54',desc:'同じ広さの小さい蓄電池より1.5倍ためる。壊れると、ためた分を一度に失う'},
+  batt6:{name:'蓄電池（3×2）',w:3,d:2,hp:0,gen:0,bat:1,fuel:'none',burn:0,spin:0,idle:0,tank:0,wt:4.6,price:3000,h:0.55,kind:'battB',col:'#3a4a54',desc:'同じ広さの小さい蓄電池より1.75倍ためる。壊れると、ためた分を一度に失う'},
+  batt12:{name:'蓄電池（4×3）',w:4,d:3,hp:0,gen:0,bat:1,fuel:'none',burn:0,spin:0,idle:0,tank:0,wt:8.8,price:6000,h:0.6,kind:'battB',col:'#3a4a54',desc:'同じ広さの小さい蓄電池より2倍ためる。壊れると、ためた分を一度に失う'},
   i4:{name:'直列4気筒ディーゼル',w:2,d:1,hp:320,lim:140,low:1,up:1.1,gen:6,fuel:'fuel',burn:0.18,spin:0.05,idle:0.0003,tank:0.2,wt:0.6,price:900,h:0.7,kind:'inline',cyl:4,col:'#4a6a8a',desc:'小さな車両向け。軽くて燃費が良い'},
   i6:{name:'直列6気筒ディーゼル',w:3,d:1,hp:520,lim:130,low:1.25,up:1,gen:10,fuel:'fuel',burn:0.172,spin:0.05,idle:0.0004,tank:0.3,wt:0.9,price:1600,h:0.75,kind:'inline',cyl:6,col:'#4a7a5a',desc:'粘り強く、荷運びの標準。履帯の間に収めやすい'},
   boxer:{name:'水平対向8気筒',w:2,d:2,hp:600,lim:160,low:0.95,up:1.25,gen:10,fuel:'fuel',burn:0.19,spin:0.06,idle:0.0005,tank:0.3,wt:1,price:2000,h:0.5,kind:'boxer',cyl:4,col:'#8a8a84',desc:'背が低く、加速が良い。車高の低い車両でも地面に当たらない'},
@@ -2761,7 +2771,7 @@ function engineFaces(out){const cl=effClear();const push=ps=>{for(const p of ps)
     // 履帯へ力を伝える軸
     if(d.hp>0&&TK.rows.length){const ys=yb-dy+(y1-yb)*0.42;const zs=TK.rows.map(R=>R.zc).filter(z=>Math.abs(z)<=W/2+1.2);if(zs.length)push(egShaft(e.r?xc:xc-d.w/2-0.12,ys,zc,Math.min(...zs),Math.max(...zs),e.r?null:xc-d.w/2+0.08));}}}
 // エンジンは外観に出さない（作者の希望 2026-12-16）。足回り・エンジンの画面（車体基礎）にいるときだけ描く
-const engShow=()=>{try{return ltFrame()||editMode==='ext'&&isTrackTab(palTab.ext);}catch(e){return false;}};
+const engShow=()=>{try{return ltFrame()||editMode==='ext'&&isTrackTab(palTab.ext)&&palTab.ext!=='エンジン'/* エンジンのタブは js/eng-scene.js が描く */;}catch(e){return false;}};
 {const _bi=buildInner;buildInner=function(){_bi();try{if(engShow())engineFaces(TK.inner.all);}catch(err){console.error(err);}};}
 // ---- 編集の道具とタブ ----
 for(const [k,d] of Object.entries(ENGINES))PAINT['eng_'+k]={name:d.name,col:d.col,v:1,floor:1,track:'eng',eng:k};
@@ -2770,15 +2780,15 @@ PGROUPS.ext[0][1].splice(3,0,'エンジン');TABS.ext.splice(3,0,'エンジン')
 const FUELN={fuel:'燃料',heavy:'重油（なければ原油）',oil:'原油',none:'不要'};
 EXTTABS['エンジン']=()=>{const S=STATS.eng||{n:0,hp:0,gen:0,wt:0,tow:0};const cur=PAINT[tool]&&ENGINES[PAINT[tool].eng]?ENGINES[PAINT[tool].eng]:null;
   let h=`<div style="padding:4px 8px;font-size:13px;line-height:1.55;min-width:120px">エンジン <b style="color:var(--ac)">${S.n}基</b><br>出力 ${S.hp}馬力<br>発電 ${S.gen}・重さ ${Math.round(S.wt*10)/10}t</div>`;
-  h+=`<button class="it" data-tool="engMove"><div style="font-size:15px;line-height:18px;margin-bottom:2px">✥</div>動かす<small>引く／タップで向き</small></button><button class="it" data-tool="engDel"><div class="sw" style="background:#c44"></div>外す<small>タップ・囲む</small></button>`;
-  for(const [k,d] of Object.entries(ENGINES))if(d.kind!=='cy')h+=`<button class="it" data-tool="eng_${k}"><svg width="34" height="20" viewBox="0 0 34 20"><rect x="${17-d.w*3.6}" y="${10-d.d*2.6}" width="${d.w*7.2}" height="${d.d*5.2}" rx="1.5" fill="${d.col}" stroke="#111"/>${/^reactor/.test(d.kind)?'<circle cx="13" cy="10" r="4" fill="#9affea"/>':d.kind==='turbine'?'<circle cx="28" cy="10" r="2.4" fill="#222"/>':d.kind==='radial'?'<circle cx="17" cy="10" r="3.4" fill="none" stroke="#222"/>':''}</svg>${d.name}<small>${d.hp?d.hp+'馬力':d.bat?'ためる'+PX.refine.bat.cap:'発電'+d.gen}・${d.w}×${d.d}</small></button>`;
-  h+=`<div style="padding:4px 10px;color:var(--dim);font-size:12px;max-width:330px;line-height:1.5">${cur?`<b style="color:var(--tx)">${cur.name}</b>：${cur.desc}<br>${cur.bat?`ためる量${PX.refine.bat.cap}`:`出力${cur.hp}馬力${cur.hp?`（粘り×${cur.low}・吹け上がり×${cur.up}）・速さの限界${cur.lim||150}km/h`:''}・発電${cur.gen}`}・重さ${cur.wt}t・${cur.price.toLocaleString()}Cr<br>燃料：${FUELN[cur.fuel]}${cur.burn?`（全力で1時間に${qtyS('fuel',engBurn(cur,1))}）`:''}${cur.tank?`・内蔵タンク${qtyS('fuel',cur.tank)}`:''}`:
+  h+=ammoBtn();/* js/ammo-ui.js */h+=`<button class="it" data-tool="engMove"><div style="font-size:15px;line-height:18px;margin-bottom:2px">✥</div>動かす<small>引く／タップで向き</small></button><button class="it" data-tool="engDel"><div class="sw" style="background:#c44"></div>外す<small>タップ・囲む</small></button>`;
+  for(const [k,d] of Object.entries(ENGINES))if(d.kind!=='cy')h+=`<button class="it" data-tool="eng_${k}"><svg width="34" height="20" viewBox="0 0 34 20"><rect x="${17-d.w*3.6}" y="${10-d.d*2.6}" width="${d.w*7.2}" height="${d.d*5.2}" rx="1.5" fill="${d.col}" stroke="#111"/>${/^reactor/.test(d.kind)?'<circle cx="13" cy="10" r="4" fill="#9affea"/>':d.kind==='turbine'?'<circle cx="28" cy="10" r="2.4" fill="#222"/>':d.kind==='radial'?'<circle cx="17" cy="10" r="3.4" fill="none" stroke="#222"/>':''}</svg>${d.name}<small>${d.hp?d.hp+'馬力':d.bat?'ためる'+batCapOf(k):'発電'+d.gen}・${d.w}×${d.d}</small></button>`;
+  h+=`<div style="padding:4px 10px;color:var(--dim);font-size:12px;max-width:330px;line-height:1.5">${cur?`<b style="color:var(--tx)">${cur.name}</b>：${cur.desc}<br>${cur.bat?`ためる量${batCapOf(PAINT[tool].eng)}`:`出力${cur.hp}馬力${cur.hp?`（粘り×${cur.low}・吹け上がり×${cur.up}）・速さの限界${cur.lim||150}km/h`:''}・発電${cur.gen}`}・重さ${cur.wt}t・${cur.price.toLocaleString()}Cr<br>燃料：${FUELN[cur.fuel]}${cur.burn?`（全力で1時間に${qtyS('fuel',engBurn(cur,1))}）`:''}${cur.tank?`・内蔵タンク${qtyS('fuel',cur.tank)}`:''}`:
     '真上の視点になります。種類を選び、車台の下（履帯の間）をタップすると置けます。エンジンの上をタップすると載せ替え、「動かす」で引っ張ると移動、タップで向きが変わります。↻向き で置く向きを選べます'}</div>`;return h;};
 const isTrackTab=n=>n==='腕'||n==='履帯'||n==='エンジン'||n==='脚の数・長さ'||n==='置き場所'||n==='足装甲'||n==='足回りの色';
 // 真上の図に重ねて見せる
-function engineOverlay(){const ps=[];const add=(e,c,y)=>{y=Math.min(y,0.1);const [fw,fd]=engFp(e);ps.push(boxPart(e.i-L/2+0.06,FY+y,e.j-W/2+0.06,e.i+fw-L/2-0.06,FY+y+0.012,e.j+fd-W/2-0.06,c,{em:1}));
+function engineOverlay(){const ps=[],FY=plY();const add=(e,c,y)=>{y=Math.min(y,0.1);const [fw,fd]=engFp(e);ps.push(boxPart(e.i-L/2+0.06,FY+y,e.j-W/2+0.06,e.i+fw-L/2-0.06,FY+y+0.012,e.j+fd-W/2-0.06,c,{em:1}));
     const xc=e.i+fw/2-L/2,zc=e.j+fd/2-W/2;if(e.r)ps.push(boxPart(xc-0.08,FY+y+0.05,e.j-W/2+0.2,xc+0.08,FY+y+0.08,e.j+fd-W/2-0.2,'#202020',{em:1}));else ps.push(boxPart(e.i-L/2+0.2,FY+y+0.05,zc-0.08,e.i+fw-L/2-0.2,FY+y+0.08,zc+0.08,'#202020',{em:1}));};
-  for(const e of engList())add(e,ENGINES[e.t].col,0.2);
+  if(!engSc.on())for(const e of engList())add(e,ENGINES[e.t].col,0.2);
   if(paint&&PAINT[paint.tool]&&PAINT[paint.tool].eng){const P=PAINT[paint.tool],p=paint;
     if(P.eng==='move'){const e=engAt(p.a[0],p.a[1]);if(e){const n={t:e.t,i:e.i+p.b[0]-p.a[0],j:e.j+p.b[1]-p.a[1],r:e.r};add(n,engWhy(n,e)?'#ff4a30':'#5aff6a',0.32);}}
     else if(ENGINES[P.eng]){const d=ENGINES[P.eng],r=rotNext&1,fw=r?d.d:d.w,fd=r?d.w:d.d;const old=engAt(p.b[0],p.b[1]);const n=old?{t:P.eng,i:old.i,j:old.j,r:old.r}:{t:P.eng,i:p.b[0]-Math.floor(fw/2),j:p.b[1]-Math.floor(fd/2),r};add(n,engWhy(n,old)?'#ff4a30':'#5aff6a',0.32);}}
@@ -5501,7 +5511,7 @@ function fpClean(T){if(T.o&&!T.o.some(v=>v))delete T.o;if(T.r&&!T.r.some(v=>v))d
 function fpSet(K,T0){const T=fpClean(T0);if(/^[faw]/.test(K)){fpSet2(K,T);return;}if(fpOwn(K)){const o=fpHold(K);if(!o)return;if(T)o.fx=T;else delete o.fx;return;}
   CFG.endT=CFG.endT||{};if(T)CFG.endT[K]=T;else delete CFG.endT[K];}
 function fpName(K){const o=fpOwn(K)?fpHold(K):null;if(K[0]==='h')return String((HOROS[o&&o.s]||{}).n||(typeof HOROS[o&&o.s]==='string'?HOROS[o.s]:'')||'幌・荷台').replace(/<.*$/,'');
-  if(K[0]==='e')return o&&(ENGINES[o.t]||{}).bat?'蓄電池':'エンジン'+(o&&ENGINES[o.t]?'：'+String(ENGINES[o.t].name||ENGINES[o.t].n||''):'');if(K[0]==='c')return o&&!o.v?(o.h?'格納庫（空）':'搭載スペース（空）'):'載せた車両：'+(o&&o.v&&o.v.name||'');if(K[0]==='f')return(RAILSTYLES[o&&o.st]||'')+'の柵';if(K[0]==='a')return'装甲床';if(K[0]==='w')return o&&o.s&&o.s!=='flat'?'外壁の'+WSHAPES[o.s]:'外壁の出っぱり';if(K[0]==='r')return'屋根';
+  if(K[0]==='e')return o&&(ENGINES[o.t]||{}).bat?ENGINES[o.t].name:'エンジン'+(o&&ENGINES[o.t]?'：'+String(ENGINES[o.t].name||ENGINES[o.t].n||''):'');if(K[0]==='c')return o&&!o.v?(o.h?'格納庫（空）':'搭載スペース（空）'):'載せた車両：'+(o&&o.v&&o.v.name||'');if(K[0]==='f')return(RAILSTYLES[o&&o.st]||'')+'の柵';if(K[0]==='a')return'装甲床';if(K[0]==='w')return o&&o.s&&o.s!=='flat'?'外壁の'+WSHAPES[o.s]:'外壁の出っぱり';if(K[0]==='r')return'屋根';
   return (FPN[K]||FPN[K[0]]||'部品')+(K[1]==='+'?'（右）':K[1]==='-'?'（左）':'');}
 // 左右対称の相手（反対側の同じ所にある同じ物）
 function fpMate(K){if(K[1]==='+'||K[1]==='-'){if(!fpOwn(K))return K[0]+(K[1]==='+'?'-':'+');}const o=fpOwn(K)?fpHold(K):null;if(!o)return null;if(/^[faw]/.test(K))return fpMate2(K,o);

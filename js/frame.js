@@ -36,6 +36,8 @@ function lfParts(base,cl){const H=FY-cl;if(H<.12)return;
   const zOf=(v,d)=>rv?d*hh:v+d*.2;
   for(const d of[-1,1])for(let j=0;j<W;j++)for(const [i,e] of split(runs(L,i=>hm(i,j)&&!hm(i,j+d)),i=>hc(i,j)))outer(0,i-L/2-(hm(i-1,j)?0:MX),e+1-L/2+(hm(e+1,j)?0:MX),zOf((d>0?j+1:j)-W/2,d)-d*s/2,d,GX);
   for(const d of[-1,1])for(let i=0;i<L;i++)for(const [j,e] of split(runs(W,j=>hm(i,j)&&!hm(i+d,j)),j=>hc(i,j))){const z0=hm(i,j-1)?j-W/2:zOf(j-W/2,-1),z1=hm(i,e+1)?e+1-W/2:zOf(e+1-W/2,1);outer(1,z0+(hm(i,j-1)?0:s),z1-(hm(i,e+1)?0:s),(d>0?i+1:i)-L/2+d*MX-d*s/2,d,GZ);}
+  // エンジンのタブ（js/eng-scene.js）：上から中のエンジンが見えるよう、外側の組と、少ない横のはりだけにする
+  if(lfParts.nd){const k=Math.max(2,Math.round(L/4));for(let q=1;q<k;q++){const x=Math.round(L*q/k)-L/2,i=x+L/2;for(const [j,e] of runs(W,j=>hm(i,j)&&hm(i-1,j)))beam(1,zOf(j-W/2,-1)+s*.6,zOf(e+1-W/2,1)-s*.6,yT-hy*.7,hy*.6,x,s*.5,c3);}return;}
   // 中の縦のはり（幅が広いほど増える）
   const inH=(x,z)=>hm(Math.floor(x+L/2),Math.floor(z+W/2)),w2=s*.8;
   for(const z of GZ)for(const [i,e] of runs(L,i=>inH(i+.5-L/2,z-.02)&&inH(i+.5-L/2,z+.02))){const a=i-L/2-(hm(i-1,Math.floor(z+W/2))?0:MX-s),b=e+1-L/2+(hm(e+1,Math.floor(z+W/2))?0:MX-s);beam(0,a,b,yB,hy*.9,z,w2,c3);beam(0,a,b,yT-hy*.9,hy*.9,z,w2,c3);
