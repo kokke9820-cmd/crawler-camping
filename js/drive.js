@@ -44,6 +44,9 @@ const MVAIR=.35e-5;
    （二足だけは、平らな所で四輪より遅く、でこぼこ・泥・坂で速い性格を残すため、頭打ちのまま。頭打ちの高さが馬力と重心で動く） */
 const MVK={ref:{tire:24,tri:14,track:13,leg:14,biped:35,bipedT:35,lroll:24,lwalk:14,two:130,three:62},hi:.4,lo:.25,top:1.35,sc:[.3,.3,.2,.2,.2],pw:{tire:1.4,lroll:1.4,tri:1.15,track:1.15,leg:1.2,lwalk:1.2,biped:1.2,bipedT:1.2},air:3.2,air2:1.15,form:1.6,
   r:{tire:.72,tri:.65,track:.65,leg:1,lroll:1,lwalk:1,biped:.14,bipedT:.14},be:.6,bcap:92,fu:.82,dz:.06,dx:{leg:.4,lroll:.4,lwalk:.4,biped:.55,bipedT:.55,two:.55,three:.8},off:[1.6,.7]};
+/* 重さと速さ（作者の決定 2026-12-31「案Cを入れます」。数字は仮）：総重量（積んだ荷も入る）が重いほど、最高の速さと加速に同じ割合を掛ける。全部の車両に同じ1つの式で、境目はない。
+   MVHV.w＝効き方が変わっていくまん中の重さ(t)、p＝強さ。33tで0.98・100tで0.85・334tで0.56・1060tで0.34。登れる坂・止まる強さには掛けない */
+const MVHV={w:100,p:.23},mvHv=w=>Math.pow(1+(w/MVHV.w)**2,-MVHV.p);
 const mvPw=(k,h)=>{const x=h/(MVK.ref[k]||20);return clamp(Math.pow(x,x>1?MVK.hi:MVK.lo),.7,MVK.top);};
 const mvAir=(P,x,k)=>{let v=Math.min(P/x,Math.cbrt(P/k));for(let i=0;i<7;i++)v-=(x*v+k*v*v*v-P)/(x+3*k*v*v);return v;};
 const MVMAN=.08; // またがって乗る人1人の重さ(t)
@@ -85,7 +88,7 @@ function mvState(load){if(load==null)load=invWeight()+mvJobWt();const hp=engineP
   const k=mvKind(),G=MVG[k]||MVG.track,q=STATS.gear||mvGear(),w=W0+load;let low=1,up=1;
   if(hp>0){low=up=0;for(const e of engList()){const d=ENGINES[e.t];if(!engFueled(e)||!d.hp)continue;low+=(d.low||1)*d.hp/hp;up+=(d.up||1)*d.hp/hp;}}
   const hpt=mvHpt(hp/w),pr=w/q.area,cap=k==='two'||k==='three'?q.cap:Math.min(q.cap,W0*(1+MVLOAD)),over=w/cap,om=over<=1?1:Math.max(BUILDMODE?0:.15,1-(over-1)*2),step=Math.max(.1,mobStepCap());
-  const F=mvFast(G),cg=mvCG(),pw=mvPw(k,hpt),frm=sh?Math.pow(sh.c/SHPC0,MVK.form):1,gr=mvGearSet(),M={cg,pw,gr,rev:mvEngLim()*gr.lim,key,st:STATS,k,G,w,W0,load,hp,hpt,pr,over,om,low,up,step,crawl:hp<=0,sh,
+  const F=mvFast(G),cg=mvCG(),pw=mvPw(k,hpt),frm=sh?Math.pow(sh.c/SHPC0,MVK.form):1,gr=mvGearSet(),hv=mvHv(w),M={hv,cg,pw,gr,rev:mvEngLim()*gr.lim,key,st:STATS,k,G,w,W0,load,hp,hpt,pr,over,om,low,up,step,crawl:hp<=0,sh,
     // 風：二輪・トライクは、またがる人の分(0.5㎡)を足した広さで決まった値を増減する
     D:G.D?G.D*MVK.air2*(sh?clamp((sh.S*frm+.5)/(k==='two'?.85:1.3),.6,2.5):1):MVAIR*MVK.air*(sh?sh.S*frm:W*(Math.max(1,STATS.floors||0)*LH+Math.min(FY,1.5))),
     bal:mvBalV(k,cg),cap2:k==='biped'||k==='bipedT'?MVK.bcap*mvBalV(k,cg)*Math.pow(pw,.6):0,off:mvOff(k,cg),tall:mvTall(k,sh)};
@@ -98,10 +101,10 @@ function mvState(load){if(load==null)load=invWeight()+mvJobWt();const hp=engineP
   M.bump=h=>h<=0?1:1-G.bl*Math.pow(Math.min(1,h/step),.8);
   // o＝画面で「風で」「背の高さで」遅くなる分を出すときだけ使う（1＝風の抵抗が半分で安定なし、2＝安定なし）
   M.v=(c,d,h,m,o)=>{if(!engList().length)return 0;if(M.crawl)return 3*om;d=d||0;const up_=Math.max(0,d),P=M.P(up_),r=M.R(c,m),x=Math.max(r*.7,r+G.sp*Math.sin(d*Math.PI/180));
-    let v=mvAir(P,x,(o===1?.5:1)*M.D/w);if(G.sc[c])v=mvTop(v,G.sc[c]*Math.pow(pw,MVK.sc[c])*(d<0?1.1:1));if(!o)v=(M.cap2?mvStab(v,M.cap2):v*M.bal)*M.tall*M.off;v=mvRev(v*gr.top,M.rev)*(G.sk||1);
+    let v=mvAir(P,x,(o===1?.5:1)*M.D/w);if(G.sc[c])v=mvTop(v,G.sc[c]*Math.pow(pw,MVK.sc[c])*(d<0?1.1:1));if(!o)v=(M.cap2?mvStab(v,M.cap2):v*M.bal)*M.tall*M.off;v=mvRev(v*gr.top,M.rev)*(G.sk||1)*M.hv;
     return Math.max(om>0?1:0,v*(1-G.slip*Math.min(1,up_/G.cs[c])**2)*M.bump(h||0)*om);};
   // 加速と止まる強さ（km/h毎秒）。重い車両ほど、力があってもゆっくり
-  M.pull=(v,top)=>gr.pull*clamp(3.4*Math.pow(pw,.6)*Math.sqrt(hpt*low)*Math.pow(up,.4),6,55)*(G.D?1.1:1.45/G.T/(1+w/500))*(1.05-Math.pow(clamp(v/Math.max(1,top),0,1),1.5));
+  M.pull=(v,top)=>M.hv*gr.pull*clamp(3.4*Math.pow(pw,.6)*Math.sqrt(hpt*low)*Math.pow(up,.4),6,55)*(G.D?1.1:1.45/G.T/(1+w/500))*(1.05-Math.pow(clamp(v/Math.max(1,top),0,1),1.5));
   M.brk=G.D?80:62/(1+w/140);
   {const top=M.v(1);let t=0,v=0;while(top>1&&v<top*.95&&t<60){v+=M.pull(v,top)*.05;t+=.05;}M.acc=Math.max(.1,t);M.stop=Math.max(.1,top/M.brk);} // 最高の速さの95%までの秒
   // 曲がる速さ(rad/秒)。v＝今の時速、e＝端まで引いた分(0〜1)、c＝地面。車体が長いほど小回りが利かない（作者の指示 2026-12-25）
@@ -211,7 +214,7 @@ function mvShapeRows(M){const s=M.sh;if(!s||M.crawl)return'';const a=M.v(1,0,0,1
   if(M.off<.985)T.push(g.z-MVK.dz[0]>(g.x-MVK.dz[1])*.4?'重さが左右に偏っています。反対側へ物を移すと速くなります':'重さが前後に偏っています。まん中へ物を移すと速くなります');
   if(M.tall<1)T.push('重心が高く、バランスが悪くなっています。上の物を減らすか、低く積むと速くなります');else if(M.bal<.92)T.push('足回りの幅のわりに重心が高く、ふらつきます。重い物を低く置くか、足回りの幅を広げると速くなります');
   const u=M.v(1),w0=M.rev;M.rev=0;const fr=M.v(1);M.rev=w0;if(fr-u>=5)T.push(`エンジンの回転の限界で、${Math.round(fr-u)} km/h 抑えられています。余った力は加速と坂に効きます。速く回るエンジンに替えると、もっと速くなります`);
-  return row('エンジンの限界',Math.round(w0)+' km/h')+row('馬力の強さ（同じ装置のふつうを100%）',Math.round(M.hpt/(MVK.ref[M.k]||20)*100)+'%')+row('風で遅くなる分',n(a-b))+row('重心の良し悪しで',Math.abs(c-b)<.5?'影響なし':(c>b?'＋':'−')+Math.round(Math.abs(c-b))+' km/h')+row('重心の高さ',g.h.toFixed(1)+' m')+row('正面の広さ',`${s.A<10?s.A.toFixed(1):Math.round(s.A)} ㎡`)+row('風の受けやすさ',Math.round(s.c*100)+'%')+[...T,'「風で」は、風の抵抗が半分の形と比べた差です'].map(t=>`<div style="color:var(--dim);font-size:12px;margin:2px 0">・${t}</div>`).join('');}
+  return row('エンジンの限界',Math.round(w0)+' km/h')+row('馬力の強さ（同じ装置のふつうを100%）',Math.round(M.hpt/(MVK.ref[M.k]||20)*100)+'%')+row('風で遅くなる分',n(a-b))+row('重心の良し悪しで',Math.abs(c-b)<.5?'影響なし':(c>b?'＋':'−')+Math.round(Math.abs(c-b))+' km/h')+row('重さで遅くなる分','−'+Math.round((1-M.hv)*100)+'%')+row('重心の高さ',g.h.toFixed(1)+' m')+row('正面の広さ',`${s.A<10?s.A.toFixed(1):Math.round(s.A)} ㎡`)+row('風の受けやすさ',Math.round(s.c*100)+'%')+[...T,'「風で」は、風の抵抗が半分の形と比べた差です'].map(t=>`<div style="color:var(--dim);font-size:12px;margin:2px 0">・${t}</div>`).join('');}
 function mvSide(){const M=mvState(),f=STATS.cargo?STATS.cargo.fullWt:0,F=M.load,N=mvState(f),kmh=v=>Math.round(v*10)/10,row=(a,b)=>`<div class="row"><span>${a}</span><b>${b}</b></div>`,g=STATS.gear;MVC=null;
   const td='style="text-align:right;padding:3px 4px"';
   return row('移動装置',M.G.n)+row('総重量（積んだ荷）',`${M.w<10?M.w.toFixed(1):Math.round(M.w)} t（${Math.round(F*10)/10} t）`)+row('うち足回り',g.wt.toFixed(1)+' t')+(STATS.men?row('うち乗る人',STATS.men.toFixed(2)+' t'):'')
