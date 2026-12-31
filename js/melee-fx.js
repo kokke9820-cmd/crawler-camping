@@ -76,10 +76,10 @@ const mfFix=V=>!!(V.K&&(V.K.gi||V.K.mk||V.K.deep)||V.dead||V.gone||V.pa||V.hd||V
 // 走れなくなった車両は、揺れるだけですべらない（届かない所まで離れて、どちらも手が出せなくなるのを防ぐ）
 const mfStop=V=>{if(V.an)return false;const D=mfSelf(V)?CFG.dmg:V.dmg;return!!D&&cbSpeedMul(V,D)<=0;};
 // V を、地図の向き (x,z) へ速さ v で押す。TS＝V の場所と向き
-function mfPush(V,TS,x,z,v){const l=Math.hypot(x,z);if(l<1e-3||v<.2)return;x/=l;z/=l;const me=mfSelf(V);if(me){v=Math.min(v,4.5);if(VEH.tip||typeof FA!=='undefined'&&FA.on||typeof MKG!=='undefined'&&MKG.hold)return;}
+function mfPush(V,TS,x,z,v,all){const l=Math.hypot(x,z);if(l<1e-3||v<.2)return;x/=l;z/=l;const me=mfSelf(V);if(me){v=Math.min(v,4.5);if(VEH.tip||typeof FA!=='undefined'&&FA.on||typeof MKG!=='undefined'&&MKG.hold)return;}
   // 車体の傾き：押された向きへ、上が持っていかれる
   if(!V.an&&!V.cr){const q=rmDir(TS,[x,z]),R=me?RC:V.rc=V.rc||rcNew(),a=Math.min(1.5,.35+v*.13)*(me?.6:1);R.vp=clamp(R.vp-q[0]*a,-1.7,1.7);R.vr=clamp(R.vr+q[2]*a,-1.7,1.7);}
-  if(mfFix(V)||mfStop(V))return;const M=MFP.get(V)||{x:0,z:0,h:0,u:0,t:0};M.x+=x*v;M.z+=z*v;const s=Math.hypot(M.x,M.z),mx=me?5:13;if(s>mx){M.x*=mx/s;M.z*=mx/s;}if(!me&&v>3.2&&M.h<=0)M.u=Math.min(3.4,v*.42);/* 強い一撃では、一瞬浮く */MFP.set(V,M);}
+  if(mfFix(V)||!all&&mfStop(V))return;const M=MFP.get(V)||{x:0,z:0,h:0,u:0,t:0};M.x+=x*v;M.z+=z*v;const s=Math.hypot(M.x,M.z),mx=me?5:13;if(s>mx){M.x*=mx/s;M.z*=mx/s;}if(!me&&v>3.2&&M.h<=0)M.u=Math.min(3.4,v*.42);/* 強い一撃では、一瞬浮く */MFP.set(V,M);}
 function mfTick(dt){if(!MFP.size||!(dt>0))return;for(const[V,M]of MFP){if(mfFix(V)&&!V.dead||mfSelf(V)&&(V!==CB.me||!DRIVE.on||VEH.tip)){MFP.delete(V);continue;}
   const me=mfSelf(V),O=me?VEH:V,b=bhBox(O,me?'v':V.an?'c':'a',O.x,O.z,O.h,V.hl,V.hw,0,1,1);
   if(!bhMove(b,M.x*dt,M.z*dt)){M.x=M.z=0;}else if(!me&&TC.on){if(AR.on)arKeep(V,V.hl+2);else if(TC.loc){const L0=TC.loc;V.x=clamp(V.x,L0.x0+6,L0.x0+TC.LEN-6);V.z=clamp(V.z,L0.z0+6,L0.z0+TC.WID-6);}}
@@ -98,7 +98,7 @@ function mfBlow(F,T,h,nm,d,ric){if(!T||!h||!h.p)return;const now=performance.now
   const k=mfKind(nm,T),K=MFK[k],sf=!!T.an,S0=K.s*1.25*clamp(Math.pow(d/34,.33),.6,1.6)*(ric?.8:1);
   GF.mel(h,T,(t,p,n,gy,V)=>MFX[k](t,p,n,S0*V,gy,sf));mfSound(k,h.p,d,sf);
   if(K.v&&h.TS){let x=-0,z=0;const o=F&&F.x!=null?F:F&&F!==T?VEH:null;/* 攻撃した側から離れる向き。重なっているときは、当たった面の向き */if(o){x=h.TS.x-o.x;z=h.TS.z-o.z;}if(Math.hypot(x,z)<.5){const c=cbToW(h.TS,h.dl||[1,0,0]);x=c[0]-h.TS.x;z=c[2]-h.TS.z;}
-    const wt=V=>{const w=V?rmWt(V):30;return isFinite(w)&&w>0?w:30;},m1=wt(F),m2=wt(T);const v=Math.min(12,K.v*Math.sqrt(clamp(d,4,160)/40)*clamp(2*m1/(m1+m2),.15,1.7)*(ric?.6:1));mfPush(T,h.TS,x,z,v);
+    const wt=V=>{const w=V?rmWt(V):30;return isFinite(w)&&w>0?w:30;},m1=wt(F),m2=wt(T);const v=Math.min(12,K.v*Math.sqrt(clamp(d,4,160)/40)*clamp(2*m1/(m1+m2),.15,1.7)*(ric?.6:1));mfPush(T,h.TS,x,z,v,k==='charge'/* 突撃は、その一撃で足回りが壊れても飛ばす */);
     /* 攻撃した側は、押した分だけ踏み込む（間合いが開いて手数が減り、近接が弱くなるのを防ぐ）。自分の車両は運転に任せる */const P=MFP.get(T);if(P&&F&&F!==T&&!mfSelf(F)&&!/charge|grind|stomp/.test(k)&&!mfFix(F)&&!mfStop(F)){const l=Math.hypot(x,z)||1,w=Math.min(v,mfSelf(T)?4.5:12)*.9,A=MFP.get(F)||{x:0,z:0,h:0,u:0,t:0};A.x+=x/l*w;A.z+=z/l*w;const q=Math.hypot(A.x,A.z);if(q>9){A.x*=9/q;A.z*=9/q;}MFP.set(F,A);}}}
 {const _h=GF.hit;GF.hit=(s,h,ric)=>{if(!s.W||s.W.k!=='claw')return _h(s,h,ric);try{mfBlow(s.from,s.to,h,s.w&&s.w.name||'',s.W.d,ric);}catch(e){if(!MFD.er){MFD.er=1;console.warn('近接の見せ方',e);}}return GF.on();};}
 // 野生の生物の攻撃（傷みは wldDmg が決める）
