@@ -6,7 +6,8 @@
    ・「戻る」（作者 2026-12-31「戻って会話を遡れるようにする」）：見せた画面を TLK.H に1つずつ取っておき、前の姿を見せるだけ。話の進み具合には触らないので、選んだ後に戻っても選び直しにはならない。押すと1つずつ今の所へ進む
    ・いつも、話の終わりの処理（next）は、最後のせりふを見終えるか、選んだときに1回だけ動く */
 const TLKBG={};
-for(const k of['c1','c1b','c1z','c2','ha','hb','hc','c2v','va','vb','vc','c2z','c3','ask','mum','sena'])TLKBG[k]='img/talk/kaigi'; // チャルカムのドームの最上部の会議場（作者 2026-12-31）
+for(const k of['c1','c1b','c1z','c2','ha','hb','hc','c2v','va','vb','vc','c2z','c3','ask','mum','sena','k1g'])TLKBG[k]='img/talk/kaigi'; // チャルカムのドームの最上部の会議場（作者 2026-12-31）
+for(const k of['find','meet','meet2'])TLKBG[k]='img/talk/hiroba';TLKBG.pact='img/talk/hiroba_n';TLKBG.stone='img/talk/ishibumi'; // クラーゾの広場と円盤・石の碑（作者 2026-12-31）。約束の話は夜まで続くので、いつも夜の絵
 // 人ごとの文字の色（作者 2026-12-31「文字の色はキャラごとに変える」「通常画面では前のまま同じ色、ログだけ色つけます」）。「読み返す」の一覧だけで使う。髪や服の色から選んだ、暗い窓で読める明るい色。新しい人はここに足す。足していない人は、名前から決まる色になる
 const TLKC={rita:'#ff8fa8',rit2:'#ff8fa8',tiri:'#ffe066',goet:'#a9c4ea',kiri:'#f6f2ea',orva:'#ff9d5e',yona:'#6fbcff',ryuk:'#86e3cd',gado:'#dcb489',roza:'#d6ec9a',zain:'#cfa6ff',masi:'#8fd68a',tani:'#d9bf62',seng:'#c4ecf7',rojin:'#c4ecf7',shik:'#ff7f6e',grem:'#b3cc6e',nadi:'#eeaeea',daru:'#5fd9ea',hako:'#cfc7b8'};
 const tlkCol=(p,n)=>TLKC[p]||`hsl(${[...n].reduce((a,c)=>(a*31+c.charCodeAt(0))%360,7)},75%,78%)`;
@@ -45,7 +46,7 @@ function tlkMake(){if(TLK.el)return TLK.el;const e=TLK.el=document.createElement
   if(v.key==='Escape'&&lg)tlkLog(0);else if((v.key==='ArrowLeft'||v.key==='Backspace')&&!lg){v.preventDefault();tlkPrev();}else if(v.key==='ArrowRight'&&!lg)tlkNext();else if(v.key==='Enter'||v.key===' '){if(e.contains(document.activeElement)&&document.activeElement.tagName==='BUTTON')return;v.preventDefault();if(!v.repeat&&!lg)tlkNext();}},true);
  return e;}
 /* ---- 背景 ---- */
-function tlkBack(k){const g=TLK.el.querySelector('.bg');if(TLKBG[k]){const h=hour();g.innerHTML=`<i style="background-image:url(${TLKBG[k]+(h<5.4||h>=18.6?'_n':'')}.webp);background-position:center"></i>`;return;}
+function tlkBack(k){const g=TLK.el.querySelector('.bg');if(TLKBG[k]){const h=hour();g.innerHTML=`<i style="background-image:url(${TLKBG[k]+((h<5.4||h>=18.6)&&!TLKBG[k].endsWith('_n')?'_n':'')}.webp);background-position:center"></i>`;return;}
  const c=CITYUI.open&&CITYUI.city,K=c&&CARTK[c.name],o=K&&cartLoad(c.name);if(!K||o.bad){g.innerHTML='';return;} // 荒野では運転中の景色がそのまま見える
  const h=hour(),n=Math.max(smooth01((h-18.3)/1.4),1-smooth01((h-4.6)/1.5)),dk=K[3]||1,m=(a,q)=>`rgb(${a.map(v=>Math.round(255+(v-255)*q)).join(',')})`,P=`background-position:${K[2]*100}% 45%`,u=s=>`background-image:url(img/city/${K[0]+s}.webp);${P}`;
  g.innerHTML=`<i style="${u('')}"></i>`+(n>.01?`<i style="mix-blend-mode:multiply;background:linear-gradient(${m([46,54,98],n*dk)},${m([66,70,112],n*dk)})"></i><i style="mix-blend-mode:screen;opacity:${n.toFixed(2)};${u('_n')}"></i>`:'');}
