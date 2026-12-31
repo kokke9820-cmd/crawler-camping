@@ -204,7 +204,11 @@ const cbToL=(S,p)=>rotVec([p[0]-S.x,p[1]-S.y,p[2]-S.z],S.h);
 const cbDirL=(S,d)=>rotVec(d,S.h),cbDirW=(S,d)=>rotVec(d,-S.h);
 let _cbVehSpeed=null;
 // 武装の数字を大きさで変える。威力は大きさの倍率そのまま（中2倍・大3倍。反動も同じ。作者の指示 2026-12-25）。撃つ間隔は少し長い
-const cbW=w=>{const s=w.sk-1,t=w.st;return{r:t.r*(1+0.2*s),d:t.d*w.sk,p:t.p*(1+0.4*s),f:t.f*(1-0.1*Math.min(3,s)),v:t.v,s:t.s,k:t.k};};
+/* 重い砲の威力（作者の了承 2026-12-31）：大砲とレール砲は、砲の重さが HVY.t トンを超えると、重いほど1発の威力が上がる（重さの比の HVY.p 乗、HVY.m 倍まで）。
+   大きさ3倍で重さは9倍なのに威力は3倍で、大きい砲ほど損だったため。反動（js/recoil.js）とレール砲の電気（js/weapon-kinds.js）も同じ割合で増える */
+const HVY={t:4,p:.25,m:2,w:null},hvyK=(st,sk)=>{if(st.k!=='he'&&st.k!=='rail')return 1;if(!HVY.w){HVY.w=new Map();for(const k in WSTAT)if(ITEMS[k]&&ITEMS[k].wt)HVY.w.set(WSTAT[k],ITEMS[k].wt);}
+  return clamp(Math.pow((HVY.w.get(st)||0)*sk*sk/HVY.t,HVY.p),1,HVY.m);};
+const cbW=w=>{const s=w.sk-1,t=w.st;return{r:t.r*(1+0.2*s),d:t.d*w.sk*hvyK(t,w.sk),p:t.p*(1+0.4*s),f:t.f*(1-0.1*Math.min(3,s)),v:t.v,s:t.s,k:t.k};};
 // 傷みの状態
 const cbD=D=>{D.z=D.z||{};D.c=D.c||{};for(const [o,a,b] of[['S','L','R'],['G','GL','GR']])if(D.z[o]){D.z[a]=(D.z[a]||0)+D.z[o]/2;D.z[b]=(D.z[b]||0)+D.z[o]/2;delete D.z[o];}return D;};
 const cbZf0=(V,D,z)=>{const Q=V.zones[z],r=Q.ar||0;return clamp(1-(((D.z||{})[z]||0)-r)/(Q.hp-r),0,1);}; // 耐久の残り。はじめの Q.ar は装甲が受ける（js/damage.js）

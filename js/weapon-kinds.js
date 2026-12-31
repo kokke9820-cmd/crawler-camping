@@ -12,7 +12,9 @@ const wkPow=w=>{const a=cbW(w);return a.d*a.f+(w.st.sub||[]).reduce((s,q)=>s+q.d
 function wkSub(w,st,dt,dist,yw,fire){const c=st.c||(st.c=w.st.sub.map(q=>Math.random()/q.f));w.st.sub.forEach((q,i)=>{c[i]-=dt;if(c[i]>0)return;const u=Object.assign({},w,{st:q,name:w.name+'の'+q.n}),Q=cbW(u);if(dist>Q.r)return;c[i]=1/Q.f*(.85+.3*Math.random());
   const d=w.nrm?w.fwd.map((v,j)=>v*Math.cos(yw)-w.zax[j]*Math.sin(yw)):rotVec(w.base,yw),n=w.nrm||[0,1,0],z=v3.cross(d,n),s=w.sk,e=q.k==='missile'&&Math.random()<.5?-1:1;u.reach=w.reach*q.at[0];u.pos=w.pos.map((v,j)=>v+n[j]*q.at[1]*s+z[j]*q.at[2]*s*e);fire(u,Q);});}
 /* ---- ミサイル ---- 当たった面のほかに、近い2つの面も爆風で傷める。生物の顔は小さいので、爆風では傷まない */
-const WKB={k:.4,arm:.3};
+const WKB={k:.2,arm:.3}; // 爆風は 2026-12-31 に .4 から .2 へ（作者の了承）
+/* 誘導の弱まり（作者の了承 2026-12-31）：砂と磁気の乱れで、弾が相手を見失う。near m までは必ず追い、射程の端で lose の割合まで見失う。砂嵐では、見える距離が st 倍まで縮む。見失った弾は、相手の横の地面へそれる */
+const WKG={near:40,lose:.7,st:.5},wkStorm=()=>DRIVE.on?clamp(WX.k||0,0,1):0,wkLose=(W,d)=>{const k=1-(1-WKG.st)*wkStorm(),n=WKG.near*k;return WKG.lose*clamp((d-n)/Math.max(1,W.r*k-n),0,1);};
 function wkBlast(T,TD,z,pl,W_){if(T.K&&T.K.mk||cbWreck(T,TD))return'';const x=pl[0]*T.front,s=cbSide(pl[2],T.front),o=s==='L'?'R':'L',a=Math.abs(pl[2]),up=Math.max(0,pl[1]-T.FY),R={F:T.hl-x,B:T.hl+x,[s]:T.hw-a,[o]:T.hw+a,T:T.H-pl[1],['G'+s]:up+T.hw-a,['G'+o]:up+T.hw+a};if(T.an||T.cr)delete R.F;delete R[z];
   const L=Object.keys(R).filter(k=>T.zones[k]&&cbZf0(T,TD,k)>0).sort((p,q)=>R[p]-R[q]).slice(0,2),N=[];for(const k of L){if(cbWreck(T,TD))break;const d=cbHurt(T,TD,k,W_.d*WKB.k*(W_.p>=cbPlate(T,TD,k).mm?1:WKB.arm));if(d>=1)N.push((T.cr&&T.cr.K.zn[k]||T.an&&T.K.zn&&T.K.zn[k]||ZN[k])+' −'+Math.round(d));}
   if(N.length)CB.txt.push({p:cbToW(T===CB.opp?{x:T.x,y:T.y,z:T.z,h:T.h}:cbMeS(),[pl[0],pl[1]+1,pl[2]]),s:'爆風 '+N.join('・'),c:'#ffc080',life:1.3});return N.length?`、爆風で${N.join('・')}`:'';}
@@ -20,9 +22,9 @@ function wkBlast(T,TD,z,pl,W_){if(T.K&&T.K.mk||cbWreck(T,TD))return'';const x=pl
 const wkPw=()=>{if(batGet()>.01)return 1e9;const P=powSum();return powGen(P)-P.life-P.mot*motDrv();};
 /* ---- レーザー ---- 撃つ間、とても大きな電力を使う（要る電力＝1秒の威力。冷蔵庫の約20台分）。余った電力が足りない分だけ、撃つ間かくがのび、1割もないと撃てない */
 /* ---- レール砲 ---- （作者の決定 2026-12-31「お願いします」）1発ごとに、威力の RAILE 倍の電気をためて放つ。次の1発の電気をためる間だけ使い、足りないと、たまるのが遅くなる（撃つ間かくがのびる） */
-const RAILE=.5,railE=(st,sk)=>Math.round((st.d0||st.d)*(sk||1)*RAILE); // 1発の電気
+const RAILE=.5,railE=(st,sk)=>Math.round((st.d0||st.d)*(sk||1)*hvyK(st,sk||1)*RAILE); // 1発の電気
 /* ---- レーザーの弱まり ---- 遠いほど（射程の端で fa 倍）、砂嵐が強いほど（st 倍まで）、貫く力が落ちる */
-const WKF={fa:.4,st:.5},wkFade=(W,d)=>Object.assign({},W,{p:W.p*(1-(1-WKF.fa)*clamp(d/W.r,0,1))*(1-(1-WKF.st)*(DRIVE.on?clamp(WX.k||0,0,1):0))});
+const WKF={fa:.4,st:.5},wkFade=(W,d)=>Object.assign({},W,{p:W.p*(1-(1-WKF.fa)*clamp(d/W.r,0,1))*(1-(1-WKF.st)*wkStorm())});
 const wkNeed=w=>w.st.k==='laser'?Math.round((w.st.d0||w.st.d)*w.st.f*w.sk):w.st.k==='rail'?railE(w.st,w.sk)*cbW(w).f*10/* 1秒＝0.1時間 */:0,wkFree=V=>V===CB.me&&!(typeof AR!=='undefined'&&AR.on)?wkPw():V.bat>0?1e9:V.pwr==null?1e9:V.pwr;
 // 電気を使っている武器（レーザーと、次の1発をためているレール砲）の合計と、足りている割合。al＝レール砲を全部数える（注意の文のため）
 const wkRate=(V,L,al)=>{const n=L.reduce((a,w)=>a+(w.st.k==='rail'&&!al&&!(w._st&&w._st.cd>0)?0:wkNeed(w)),0);return[n?clamp(wkFree(V)/n,0,1):1,n];};
@@ -43,10 +45,10 @@ const fitBig=V=>cbLive(V)?0:fitK(fitWt(V),FIT.wt); // 重い車両：0〜1
 const fitSmall=V=>cbLive(V)?0:1-fitK((V.hl*2+V.hw*2+V.H)/3,FIT.len); // 小さい車両：0〜1
 const fitDodge=(k,V,v)=>(FIT.dg[k]||0)*fitSmall(V)*fitK(Math.abs(v),FIT.v);
 fitMul=(V,D,z,k)=>{if(cbLive(V))return 1;const Q=V.zones[z];return(k==='mg'&&cbArL(V,D,z)>0?1-FIT.mg*fitK(Q.mm,FIT.mm):1)*(z==='B'||z[0]==='G'?1+(FIT.wk-1)*fitBig(V):1);};
-{const _f=cbFireShot;cbFireShot=function(w,W_,V,S,yw,TV,TS,mine,bonus,dist,off){if(off&&Math.random()<fitBig(TV))off=false;if(!off&&Math.random()<fitDodge(W_.k,TV,mine?CB.opp.v||0:VEH.v))off=true;return _f.call(this,w,W_,V,S,yw,TV,TS,mine,bonus,dist,off);};
+{const _f=cbFireShot;cbFireShot=function(w,W_,V,S,yw,TV,TS,mine,bonus,dist,off){if(off&&Math.random()<fitBig(TV))off=false;if(!off&&Math.random()<fitDodge(W_.k,TV,mine?CB.opp.v||0:VEH.v))off=true;if(!off&&W_.k==='missile'&&Math.random()<wkLose(W_,dist))off=true;return _f.call(this,w,W_,V,S,yw,TV,TS,mine,bonus,dist,off);};
  const _a=cbAimPt;cbAimPt=function(TV,TD,md){return _a(TV,TD,md==='auto'&&Math.random()<FIT.am*fitBig(TV)?'gear':md);};}
-const fitTxt=k=>({he:'小さく速い車両には当たりにくい',rail:'小さく速い車両には当たりにくい',ac:'小さく速い車両には少し当たりにくい',mg:'厚い装甲には効きにくい'})[k]||'';
+const fitTxt=k=>({he:'小さく速い車両には当たりにくい',rail:'小さく速い車両には当たりにくい',ac:'小さく速い車両には少し当たりにくい',mg:'厚い装甲には効きにくい',missile:'遠いほど、砂嵐ほど外れやすい'})[k]||'';
 /* ---- 工房での案内 ---- */
-const wkTxt=(st,z)=>[st.sub?'複合：'+[WKN[st.k]==='砲弾'?'大砲':WKN[st.k]==='レール弾'?'レール砲':WKN[st.k],...st.sub.map(q=>q.n)].join('＋'):'',st.k==='laser'?`撃つ電力 ${wkNeed({st,sk:z||1})}`:'',st.k==='rail'?`1発の電気 ${railE(st,z||1)}`:'',st.k==='laser'?'遠いほど弱い':'',st.k==='missile'?'3つの面を傷める':'',st.k==='mortar'?`射程 ${st.r}m`:''].filter(Boolean).join('・');
+const wkTxt=(st,z)=>[st.sub?'複合：'+[WKN[st.k]==='砲弾'?'大砲':WKN[st.k]==='レール弾'?'レール砲':WKN[st.k],...st.sub.map(q=>q.n)].join('＋'):'',st.k==='laser'?`撃つ電力 ${wkNeed({st,sk:z||1})}`:'',st.k==='rail'?`1発の電気 ${railE(st,z||1)}`:'',st.k==='laser'?'遠いほど弱い':'',st.k==='missile'?'3つの面を傷める':'',st.k==='mortar'?`射程 ${st.r}m`:'',hvyK(st,z||1)>1.04?`砲の重さで威力${hvyK(st,z||1).toFixed(1)}倍`:''].filter(Boolean).join('・');
 {const _n=rcNote;rcNote=function(w){const t=[wkTxt(w.st,w.sk),fitTxt(w.st.k)].filter(Boolean).join('<br>');return _n(w)+(t?`<br>${t}`:'');};}
 {const _b=buildPalette;buildPalette=function(){const r=_b.apply(this,arguments);try{document.querySelectorAll('#items button[data-tool]').forEach(b=>{const st=WSTAT[b.dataset.tool.replace(WPN_PRE,'')];if(!st||b.querySelector('.wkq'))return;const t=wkTxt(st);if(!t)return;const e=document.createElement('small');e.className='wkq';e.textContent=t;b.appendChild(e);});}catch(e){console.warn(e);}return r;};}

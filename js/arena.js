@@ -85,7 +85,7 @@ function arPick(O,A){if(O.car&&O.rnow){const q=aiPick(O);if(q)return q;}let b=nu
 /* ---------- 近接と射撃の期待値 ---------- 「おまかせ」が戦い方を選ぶのに使う（js/arena-ai.js）
    1秒の威力×相手の守りを貫ける割合×当たる割合（数字は仮） */
 function arEV(U,T,mel,R){const mm=[];for(const z of['F','L','R','B'])if(T.zones&&T.zones[z])mm.push(cbPlate(T,T.dmg,z).mm);const pen=p=>mm.length?mm.reduce((a,m)=>a+(p>=m?1:p>=m*.6?.35:.04),0)/mm.length:1;
-  const C=cbCtrl(U,U.dmg,null),D=clamp(.42*(U.maxR||200),26,85),hit=(q,man)=>(q.k==='missile'?.7*(1+2*WKB.k)/* 爆風で、近い2つの面も傷む */:q.k==='mortar'?.7:clamp(Math.min(T.hl,(T.H||3)*.5)/(D*q.s*3.2+.01)*.6,.12,.9))*(man?1:cbFarK(D));let g=0;
+  const C=cbCtrl(U,U.dmg,null),D=clamp(.42*(U.maxR||200),26,85),hit=(q,man)=>(q.k==='missile'?.7*(1-wkLose(q,D))*(1+2*WKB.k)/* 爆風で、近い2つの面も傷む */:q.k==='mortar'?.7:clamp(Math.min(T.hl,(T.H||3)*.5)/(D*q.s*3.2+.01)*.6,.12,.9))*(man?1:cbFarK(D));let g=0;
   for(const w of C.list){const m=C.man.includes(w),W=cbW(w);g+=W.d*W.f*pen(W.p)*hit(W,m);for(const q of w.st.sub||[])g+=q.d*q.f*w.sk*pen(q.p)*hit(q,m);}
   const a=mel.reduce((s,m)=>s+m.d*pen(m.p)/(m.t*1.05+1),0);let r=0;for(const q of R){const e=Math.min(6,rmPow(U.wt||20,Math.min(U.spd,48)*.7/MVW));r=Math.max(r,(q.K.d*rmZ(q.z)*e*pen(q.K.p*(.7+.3*q.z)*rmPen(e)))/8);}return{g,a,r};}
 /* ---------- 車両の動き ---------- */
