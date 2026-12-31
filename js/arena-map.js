@@ -41,7 +41,7 @@ function amIn(c,x,y,z){const e=(y-c.y)/c.H;if(e>=1)return false;const k=e<=0?1:M
    if(s._am){if(!AMAP.C.some(c=>amIn(c,...p)))s._am=0;return _s.apply(this,arguments);}
    const q=[p[0]+s.vx*dt,p[1]+(s.vy-(s.g||0)*dt)*dt,p[2]+s.vz*dt],t=amRay(p,q);if(t>1)return _s.apply(this,arguments);
    const e=[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t,p[2]+(q[2]-p[2])*t];if(cbRay(s,e))return _s.apply(this,arguments);/* 岩の手前で相手に当たる */
-   const he=/he|mortar|missile/.test(s.W.k);CB.fx.push({x:e[0],y:e[1],z:e[2],r:he?1.2:.4,gr:he?2.8:1,col:[.66,.58,.48],a:.75,life:he?1.3:.6,max:he?1.3:.6,vy:.6});if(he)CB.fx.push({x:e[0],y:e[1],z:e[2],r:1.1,gr:3,col:[1,.55,.2],a:1,life:.35,max:.35,add:1});return false;};
+   if(GF.wall(s,e))return false;const he=/he|mortar|missile/.test(s.W.k);CB.fx.push({x:e[0],y:e[1],z:e[2],r:he?1.2:.4,gr:he?2.8:1,col:[.66,.58,.48],a:.75,life:he?1.3:.6,max:he?1.3:.6,vy:.6});if(he)CB.fx.push({x:e[0],y:e[1],z:e[2],r:1.1,gr:3,col:[1,.55,.2],a:1,life:.35,max:.35,add:1});return false;};
  /* ---------- 見通し ---------- 地面と同じ考え方（js/weapon-aim.js の waLos）に、岩とがれきを足す */
  const _w=waLos;waLos=function(own,m,TV,TS,hl){const o=_w.apply(this,arguments);if(!AR.on||!AMAP.C.length||o._am===o.t)return o;o._am=o.t;const c=TS.y+(TV.H+TV.cl)/2,tp=TS.y+TV.H*.95,dx=TS.x-m[0],dz=TS.z-m[2],d=Math.hypot(dx,dz)||1;
    for(const q of AMAP.C){const u=((q.x-m[0])*dx+(q.z-m[2])*dz)/d/d;if(u<.01||u>.99||Math.abs((q.x-m[0])*dz-(q.z-m[2])*dx)/d>q.r+.5)continue;let hc=false,ht=false;const r=q.r/d;for(let i=-4;i<=4;i++){const t=u+r*i/4;if(t<=0||t>=1)continue;const x=m[0]+dx*t,z=m[2]+dz*t;if(!hc)hc=amIn(q,x,m[1]+(c-m[1])*t,z);if(!ht)ht=amIn(q,x,m[1]+(tp-m[1])*t,z);}

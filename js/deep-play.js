@@ -49,7 +49,7 @@ const DPC={k:1,y:1};
 /* ---- 弾：岩・柱・扉で止まる ---- */
 let dpBang=()=>{};
 {const _s=cbShotStep;cbShotStep=function(s,dt){if(!DPZ.on)return _s(s,dt);const p=[s.x,s.y,s.z];if(!_s(s,dt))return false;const d=wldV([s.x,s.y,s.z],p),m=Math.hypot(...d);if(m<1e-4)return true;const q=dpRay(p,d.map(v=>v/m),m,1.2);if(!q)return true;
-  const he=/he|mortar|missile/.test(s.W.k);CB.fx.push({x:q[0],y:q[1],z:q[2],r:he?1.2:.3,gr:he?3:1,col:[.42,.39,.38],a:.7,life:he?1.6:.6,max:he?1.6:.6,vy:.2});if(he)CB.fx.push({x:q[0],y:q[1],z:q[2],r:1,gr:4,col:[1,.6,.25],a:1,life:.3,max:.3,add:1});dpBang(s,q);return false;};
+  const he=/he|mortar|missile/.test(s.W.k);if(GF.wall(s,q)){dpBang(s,q);return false;}CB.fx.push({x:q[0],y:q[1],z:q[2],r:he?1.2:.3,gr:he?3:1,col:[.42,.39,.38],a:.7,life:he?1.6:.6,max:he?1.6:.6,vy:.2});if(he)CB.fx.push({x:q[0],y:q[1],z:q[2],r:1,gr:4,col:[1,.6,.25],a:1,life:.3,max:.3,add:1});dpBang(s,q);return false;};
  // 岩にさえぎられて見えない相手へは撃たない（柱をむだに傷めない）
  const _c=cbShoot;cbShoot=function(V,D,S,yaw,TV,TD,TS,dt,mine){if(DPZ.on&&mine){const a=[VEH.x,VEH.y+(V.H||4)*.8,VEH.z],b=TV.c||[TS.x,TS.y+2,TS.z],d=wldV(b,a),m=Math.hypot(...d);DPZ.seen=!dpRay(a,d.map(v=>v/m),Math.max(1,m-5),1.2);if(!DPZ.seen)return;}return _c.apply(this,arguments);};}
 /* ---- 右下の地図：空洞の間取り ---- */

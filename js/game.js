@@ -1292,6 +1292,7 @@ function glFrame(sky){if(BAYH.on())sky=Object.assign({},sky,{light:BAYH.light(sk
   {const VP0=VPm,offs=perfOffsets();penVehBegin(fa);for(let q=0;q<offs.length;q++){const o=offs[q],main=q===offs.length-1;PERF.main=main;
     VPm=o?M4.mul(VP0,M4.tr(o[0],0,o[1])):VP0;setMainCommon(sky);drawVehBody(sky,t,main);}
     VPm=VP0;penVehEnd(sky);setMainCommon(sky);if(BY)BAYH.draw(1,sky);PERF.main=true;PERF.cat='その他';}
+  GF.draw(sky);// 砲の火・煙・飛んでいる弾（js/gun-fx.js）
   // ---- 粉じん（ビルボード） ----
   if(dust.length){
     if(!sprVAO){const vao=gl.createVertexArray();gl.bindVertexArray(vao);const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);

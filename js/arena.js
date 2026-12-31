@@ -129,7 +129,7 @@ function arTick(dt){AR.t+=dt;eydTick(dt);aiTeams();const A=arAll(),me=O=>{if((O.
   bhArena(dt);// 体どうしの当たり（js/body-hit.js）
   HU.L=HU.L.filter(O=>!O.gone&&!(O.dead&&O.left<=0));
   // 弾
-  const nx=[];for(const s of CB.shots){const go=arAs(s.to,s.from,()=>cbShotStep(s,dt));if(!go)continue;const[u,v]=arC(s),d=arOct(u,v)[0];if(d>ARE.R+(s.y>ARE.wall?30:0)&&s.y<ARE.wall+24){CB.fx.push({x:s.x,y:s.y,z:s.z,r:.6,gr:1.6,col:[.72,.64,.52],a:.6,life:.9,max:.9,vy:.3});continue;}nx.push(s);}CB.shots=nx;
+  const nx=[];for(const s of CB.shots){const go=arAs(s.to,s.from,()=>cbShotStep(s,dt));if(!go)continue;const[u,v]=arC(s),d=arOct(u,v)[0];if(d>ARE.R+(s.y>ARE.wall?30:0)&&s.y<ARE.wall+24){if(!GF.wall(s,[s.x,s.y,s.z]))CB.fx.push({x:s.x,y:s.y,z:s.z,r:.6,gr:1.6,col:[.72,.64,.52],a:.6,life:.9,max:.9,vy:.3});continue;}nx.push(s);}CB.shots=nx;
   for(const f of CB.fx){f.life-=dt;f.y+=(f.vy||0)*dt;f.r+=(f.gr||0)*dt;}CB.fx=CB.fx.filter(f=>f.life>0);if(CB.fx.length>500)CB.fx.splice(0,CB.fx.length-500);for(const t of CB.txt)t.life-=dt;CB.txt=CB.txt.filter(t=>t.life>0).slice(-8);
   if(!AR.win){const n=arCount();if(AR.n0[1]&&AR.n0[2]&&(!n[1]||!n[2])){AR.win=!n[1]&&!n[2]?'draw':n[1]?1:2;AR.winT=AR.t;arUi();}}}
 const arCount=()=>{const n=[0,0,0];for(const O of arAll())if(arLive(O))n[O.side]++;return n;};
@@ -191,7 +191,7 @@ async function arLoad(S,say){const id=AR.id=(AR.id||0)+1,C=[],kinds=[...new Set(
     else{const R=AR.M.get(q.src.sample||'d:'+q.src.data);if(R)for(let i=0;i<q.n;i++){const U=arUnit(R,s);U.sty=q.s||'auto';U.role=q.r||'';AR.U.push(U);A.push(U);}}arPlace(A,s);}
   HU.L=W;AR.W0=W.slice();WILD.hx=null;DGE.on=false;for(const O of arAll())if(!(O.K&&O.K.mk)){O.y=groundH(O.x,O.z);if(O.K&&O.side)O.md='walk';}AR.n0=arCount();return true;}
 const arReady=k=>WLDK[k].mk?mkReady(k):wldReady(k);
-function arWipe(){if(MKG.A)mkEnd(0);AR.U=[];HU.L=[];AR.W0=[];CB.shots=[];CB.fx=[];CB.txt=[];CB.log=[];ARRM.clear();AR.t=0;AR.win=null;AR.look=-1;AR.see=null;AR.pause=false;AR.auto=true;}
+function arWipe(){if(MKG.A)mkEnd(0);AR.U=[];HU.L=[];AR.W0=[];CB.shots=[];CB.fx=[];GF.clear();CB.txt=[];CB.log=[];ARRM.clear();AR.t=0;AR.win=null;AR.look=-1;AR.see=null;AR.pause=false;AR.auto=true;}
 /* ---------- 出入り ---------- 荒野の仕組みのうち、自分の車両に関わる物を、闘技場にいる間だけ止める */
 function arEnter(){if(AR.on)return;AR.on=true;TC.kind='arena';tcLoc();CB.on=false;cbClear();const P={x:VEH.x,z:VEH.z,h:VEH.h,y:VEH.y,cam:Object.assign({},cam),gm:gameMin,wx:WX.mode};
   VEH.x=TC.loc.x0+ARE.c;VEH.z=TC.loc.z0+ARE.c;VEH.h=0;TC.mv=null;startDrive();TC.on=true;TER.dirty=true;AR.f=[VEH.x,VEH.z];camSet('free');camGoal=null;Object.assign(cam,{yaw:.5,pitch:.42,dist:170,tx:0,tz:0,ty:3});AR.shR=60;gameMin=Math.floor(gameMin/1440)*1440+9.4*60;WX.mode=1;wxTick(30);
