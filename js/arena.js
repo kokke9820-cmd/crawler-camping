@@ -86,7 +86,7 @@ function arPick(O,A){if(O.car&&O.rnow){const q=aiPick(O);if(q)return q;}let b=nu
    1秒の威力×相手の守りを貫ける割合×当たる割合（数字は仮） */
 function arEV(U,T,mel,R){const mm=[];for(const z of['F','L','R','B'])if(T.zones&&T.zones[z])mm.push(cbPlate(T,T.dmg,z).mm);const pen=p=>mm.length?mm.reduce((a,m)=>a+(p>=m?1:p>=m*.6?.35:.04),0)/mm.length:1;
   const C=cbCtrl(U,U.dmg,null),D=clamp(.42*(U.maxR||200),26,85),hit=(q,man)=>(q.k==='missile'?.7*(1-wkLose(q,D))*(1+2*WKB.k)/* 爆風で、近い2つの面も傷む */:q.k==='mortar'?.7:clamp(Math.min(T.hl,(T.H||3)*.5)/(D*q.s*3.2+.01)*.6,.12,.9))*(man?1:cbFarK(D));let g=0;
-  for(const w of C.list){const m=C.man.includes(w),W=cbW(w);g+=W.d*W.f*pen(W.p)*hit(W,m);for(const q of w.st.sub||[])g+=q.d*q.f*w.sk*pen(q.p)*hit(q,m);}
+  for(const w of C.list){const m=C.man.includes(w),W=cbW(w);g+=W.d*W.f*pen(W.p)*hit(W,m);for(const q of w.st.sub||[])g+=q.d*q.f*w.sk*pen(q.p)*hit(q,m);}g/=wkShr(C.list);
   const a=mel.reduce((s,m)=>s+m.d*pen(m.p)/(m.t*1.05+1),0);let r=0;for(const q of R){const e=Math.min(6,rmPow(U.wt||20,Math.min(U.spd,48)*.7/MVW));r=Math.max(r,(q.K.d*rmZ(q.z)*e*pen(q.K.p*(.7+.3*q.z)*rmPen(e)))/8);}return{g,a,r};}
 /* ---------- 車両の動き ---------- */
 const arGuns=U=>U.weaps.filter(w=>!cbBroken(U.dmg,w)),arBoxD=(U,T)=>{const l=cbToL(U,[T.x,T.y,T.z]);return Math.hypot(Math.max(0,Math.abs(l[0])-U.hl),Math.max(0,Math.abs(l[2])-U.hw))-Math.min(T.hl,T.hw);};
@@ -167,6 +167,11 @@ function packMesh(m,W){const t=m.tri,n=t.count;if(!n||t.ib||m.rg)return;const A=
   gl.vertexAttribPointer(VLOC.aPos,3,gl.FLOAT,false,32,0);gl.vertexAttribPointer(VLOC.aNor,4,gl.INT_2_10_10_10_REV,true,32,12);gl.vertexAttribPointer(VLOC.aCol,4,gl.UNSIGNED_BYTE,true,32,16);gl.vertexAttribPointer(VLOC.aKind,1,gl.FLOAT,false,32,20);gl.vertexAttribPointer(VLOC.aWrap,2,gl.FLOAT,false,32,24);
   gl.bindVertexArray(null);gl.deleteBuffer(t.buf);t.buf=vb;t.ib=ib;t.it=sm?gl.UNSIGNED_SHORT:gl.UNSIGNED_INT;t.hh=null;}
 // 車両：同じ車両は1回だけ組み立てて、形を使い回す。傷み・武器の向き・足の運びは1台ずつ
+/* 選ぶ画面に出す、車両の重さ（t）。絵は組み立てず、設定だけを順に入れて重さを数え、いまの車両へ戻す。同じ車両は1度だけ数える */
+const ARWT=new Map(),arWk=s=>s.sample||'d:'+s.data;
+function arWts(L){L=L.filter(s=>!ARWT.has(arWk(s)));if(!L.length)return;const snap=snapshot(),pVS=VS,pL=LEGM,pM=mode,pE=editMode,pC=curLv,pU=vehUiReset,pS=STATS;LEGM=null;CB.building=true;
+  try{vehUiReset=()=>{};for(const s of L)try{if(s.sample)SAMPLEV[s.sample].f();else restore(JSON.parse(s.data));rebuildOcc();buildTrack();fyFit();if(bgOn()){bgToParts();rebuildOcc();}calcStats();ARWT.set(arWk(s),STATS.weight);}catch(e){console.warn(e);ARWT.set(arWk(s),0);}}
+  finally{VS=pVS;LEGM=pL;vehUiReset=pU;restore(JSON.parse(snap));rebuildOcc();buildTrack();fyFit();STATS=pS;GLtrackKey='';mode=pM;editMode=pE;curLv=pC;CB.building=false;try{renderSide();}catch(e){}}}
 function arModel(src){const k=src.sample||'d:'+src.data;let R=AR.M.get(k);if(R)return R;AR.build=1;try{R=cbBuildOpp(src);}finally{AR.build=0;}if(R){/* 描くのに要る物だけを残す（面の元の一覧は大きく、何台も持つと iPad の記憶が足りなくなる） */for(const e of R.VS.rot||[])e.parts=null;R.VS={dpan:R.VS.dpan,rot:R.VS.rot};arPack(R);AR.M.set(k,R);}return R;}
 const arKey=src=>src.sample||'d:'+src.data;
 let arId=0;

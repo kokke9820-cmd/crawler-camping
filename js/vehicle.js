@@ -5170,7 +5170,7 @@ function cbStep(dt){const O=CB.opp;if(!O||!DRIVE.on)return;const me=cbMe();if(!m
   for(const t of CB.txt)t.life-=dt;CB.txt=CB.txt.filter(t=>t.life>0).slice(-5);
   const now=performance.now();
   if(now-CB.saveT>4000&&cbHasDmg(CFG.dmg)){CB.saveT=now;try{save();}catch(e){}}}
-function cbShoot(V,D,S,yaw,TV,TD,TS,dt,mine,bonusIn){const C=cbCtrl(V,D,bonusIn);if(cbWreck(V,D))return;
+function cbShoot(V,D,S,yaw,TV,TD,TS,dt,mine,bonusIn){const C=cbCtrl(V,D,bonusIn),dc=dt/wkShr(C.list)/* 武器が多いほど、次を撃つまでが長い（js/weapon-kinds.js） */;if(cbWreck(V,D))return;
   const tc=cbToW(TS,[0,(TV.H+TV.cl)/2,0]),dh=waHull(yaw,S);
   for(const w of V.weaps){const k=w.key;if(yaw[k]==null)yaw[k]=0;w._why='';w._wt=ANIMT;if(!C.list.includes(w)){continue;}
     const W_=cbW(w),mw=cbToW(S,w.pos),dW=[tc[0]-mw[0],tc[1]-mw[1],tc[2]-mw[2]],dist=Math.hypot(dW[0],dW[2]);
@@ -5178,8 +5178,8 @@ function cbShoot(V,D,S,yaw,TV,TD,TS,dt,mine,bonusIn){const C=cbCtrl(V,D,bonusIn)
     if(w.arc<Math.PI&&Math.abs(al)>w.arc){w._why='side';continue;}if(w.blk&&w.blk[cbBin(cbAng(dl))]){w._why='body';continue;}
     const why=dist>W_.r?'far':waWhy(V,S,w,W_.k,mw,TV,TS,dist),los=WAI.los;w._why=why;/* 上下の角度・近すぎる・地形（js/weapon-aim.js） */
     yaw[k]=waTurn(yaw[k],al,w,dh,dt);
-    const st=(w._st=w._st||{cd:Math.random()/W_.f});st.cd-=W_.k==='laser'?dt*wkLas(V,C,mine,!why,w,dt):W_.k==='rail'&&st.cd>0?dt*wkLas(V,C,mine,true,w,dt):dt;
-    if(w.st.sub&&Math.abs(cbWrap(al-yaw[k]))<=.12)wkSub(w,st,dt,dist,yaw[k],(q,Q)=>{if(waWhy(V,S,q,Q.k,mw,TV,TS,dist))return;const mn=C.man.includes(w);waFire(Q.k,dist,()=>cbFireShot(q,Q,V,S,yaw[k],TV,TS,mine,mn?C.bonus:0,dist,!mn&&Math.random()>cbFarK(dist)));});
+    const st=(w._st=w._st||{cd:Math.random()/W_.f});st.cd-=W_.k==='laser'?dc*wkLas(V,C,mine,!why,w,dt):W_.k==='rail'&&st.cd>0?dc*wkLas(V,C,mine,true,w,dt):dc;
+    if(w.st.sub&&Math.abs(cbWrap(al-yaw[k]))<=.12)wkSub(w,st,dc,dist,yaw[k],(q,Q)=>{if(waWhy(V,S,q,Q.k,mw,TV,TS,dist))return;const mn=C.man.includes(w);waFire(Q.k,dist,()=>cbFireShot(q,Q,V,S,yaw[k],TV,TS,mine,mn?C.bonus:0,dist,!mn&&Math.random()>cbFarK(dist)));});
     if(why||Math.abs(cbWrap(al-yaw[k]))>0.12||st.cd>0)continue;WAI.los=los;
     st.cd=1/W_.f*(0.85+0.3*Math.random());const mn=C.man.includes(w);waFire(W_.k,dist,()=>cbFireShot(w,W_,V,S,yaw[k],TV,TS,mine,mn?C.bonus:0,dist,!mn&&Math.random()>cbFarK(dist)));}}
 // 弾が車内で当たる部品を選ぶ。操縦室は小さい的なので、CBCAB の割合でしか当たらない（作者の指示 2026-12-31「操縦席への命中率を下げる」）。それた弾は、近くのほかの部品に当たるか、何にも当たらずに抜ける

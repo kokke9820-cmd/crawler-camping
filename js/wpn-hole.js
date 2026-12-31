@@ -14,4 +14,4 @@ function whoSet(V){if(!V||cbLive(V)||!V.zones)return V;const H={};for(const w of
 afterLoad(()=>{const _a=cbAnalyze;cbAnalyze=function(){return whoSet(_a.apply(this,arguments));};});
 // 工房での案内：その武器を付けた面が、どれだけ薄くなっているか
 const whoTxt=key=>{const V=cbMe(),w=V&&V.weaps.find(q=>q.key===key),h=w&&V.zones[w.zone]&&V.zones[w.zone].hole;return h?`「${ZN[w.zone]}」の守りは、付けた武器の分だけ${Math.max(1,Math.round(h*100))}%低い`:'';};
-{const _n=rcNote;rcNote=function(w){const t=whoTxt(w.key);return _n(w)+(t?'<br>'+t:'');};}
+{const _n=rcNote;rcNote=function(w){return _n(w)+[whoTxt(w.key),shrTxt()].filter(Boolean).map(t=>'<br>'+t).join('');};}

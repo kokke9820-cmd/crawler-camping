@@ -8,6 +8,12 @@ const WKC={w_t8dual:'a',w_t8fat:'a',w_t8rail:'m',w_t8slim:'r',w_t9tile:'m',w_t9b
 for(const[k,q]of Object.entries(WKC)){const w=WSTAT[k],x=WKDV[q.length];if(!w||w.sub)continue;w.d0=w.d;w.d*=x;w.sub=[...q].map(c=>Object.assign({},WKP[c],{d:WKP[c].d*x}));}
 // 強さの順番（火器管制席が受け持つ順）に使う、1秒の威力
 const wkPow=w=>{const a=cbW(w);return a.d*a.f+(w.st.sub||[]).reduce((s,q)=>s+q.d*q.f*w.sk,0);};
+/* ---- 武器が多いほど、撃つ間隔がのびる ---- （作者の決定 2027-01-01「0.3でお願いします」）
+   実質の門数＝撃てる遠距離武器の毎秒の威力の合計÷いちばん強い武器の毎秒の威力。撃つ間隔＝元の間隔×実質の門数の WKS.e 乗。
+   区切りも例外もなく、火器管制席では打ち消せない。武器が壊れる・撃たない設定にすると、残りの間隔は短くなる */
+const WKS={e:.3},wkGuns=L=>{let s=0,m=0;for(const w of L){const p=wkPow(w);s+=p;if(p>m)m=p;}return m>0?s/m:1;},wkShr=L=>L.length<2?1:wkGuns(L)**WKS.e;
+// 工房での案内
+const shrTxt=()=>{const V=cbMe(),L=V?V.weaps.filter(w=>!wpOff(w)):[],k=wkShr(L);return k<1.005?'':`武器${L.length}個（いちばん強い武器で${wkGuns(L).toFixed(1)}門分）なので、撃つ間隔は${k.toFixed(2)}倍`;};
 // 主砲のほかに付いている武器を撃つ。st＝撃つ間かくの控え、fire(武器,性能)
 function wkSub(w,st,dt,dist,yw,fire){const c=st.c||(st.c=w.st.sub.map(q=>Math.random()/q.f));w.st.sub.forEach((q,i)=>{c[i]-=dt;if(c[i]>0)return;const u=Object.assign({},w,{st:q,name:w.name+'の'+q.n}),Q=cbW(u);if(dist>Q.r)return;c[i]=1/Q.f*(.85+.3*Math.random());
   const d=w.nrm?w.fwd.map((v,j)=>v*Math.cos(yw)-w.zax[j]*Math.sin(yw)):rotVec(w.base,yw),n=w.nrm||[0,1,0],z=v3.cross(d,n),s=w.sk,e=q.k==='missile'&&Math.random()<.5?-1:1;u.reach=w.reach*q.at[0];u.pos=w.pos.map((v,j)=>v+n[j]*q.at[1]*s+z[j]*q.at[2]*s*e);fire(u,Q);});}
@@ -27,9 +33,9 @@ const RAILE=.5,railE=(st,sk)=>Math.round((st.d0||st.d)*(sk||1)*hvyK(st,sk||1)*RA
 const WKF={fa:.4,st:.5},wkFade=(W,d)=>Object.assign({},W,{p:W.p*(1-(1-WKF.fa)*clamp(d/W.r,0,1))*(1-(1-WKF.st)*wkStorm())});
 const wkNeed=w=>w.st.k==='laser'?Math.round((w.st.d0||w.st.d)*w.st.f*w.sk):w.st.k==='rail'?railE(w.st,w.sk)*cbW(w).f*10/* 1秒＝0.1時間 */:0,wkFree=V=>V===CB.me&&!(typeof AR!=='undefined'&&AR.on)?wkPw():V.bat>0?1e9:V.pwr==null?1e9:V.pwr;
 // 電気を使っている武器（レーザーと、次の1発をためているレール砲）の合計と、足りている割合。al＝レール砲を全部数える（注意の文のため）
-const wkRate=(V,L,al)=>{const n=L.reduce((a,w)=>a+(w.st.k==='rail'&&!al&&!(w._st&&w._st.cd>0)?0:wkNeed(w)),0);return[n?clamp(wkFree(V)/n,0,1):1,n];};
+const wkRate=(V,L,al)=>{const n=L.reduce((a,w)=>a+(w.st.k==='rail'&&!al&&!(w._st&&w._st.cd>0)?0:wkNeed(w)),0)/wkShr(L);return[n?clamp(wkFree(V)/n,0,1):1,n];};
 // 自分の車両は js/fuel.js の powTick が電池を減らす。戦闘試験と相手の車両は、1台ずつの電池（V.bat）をここで減らす
-function wkLas(V,C,mine,on,w,dt){let[r,n]=wkRate(V,C.list);if(w.st.k==='laser'&&r<.1)r=0;/* 1割もないとレーザーは撃てない。レール砲は、少しずつでもたまる */if(!on)return r;if(mine&&V===CB.me&&!(typeof AR!=='undefined'&&AR.on)){if(POW.lt!==ANIMT){POW.lt=ANIMT;POW.las=0;}POW.las+=wkNeed(w)*r;}else if(V.bat>0&&n)V.bat-=wkNeed(w)*Math.max(0,1-Math.max(0,V.pwr||0)/n)*dt*.1/* 1秒＝0.1時間 */;return r;}
+function wkLas(V,C,mine,on,w,dt){let[r,n]=wkRate(V,C.list);if(w.st.k==='laser'&&r<.1)r=0;/* 1割もないとレーザーは撃てない。レール砲は、少しずつでもたまる */if(!on)return r;if(mine&&V===CB.me&&!(typeof AR!=='undefined'&&AR.on)){if(POW.lt!==ANIMT){POW.lt=ANIMT;POW.las=0;}POW.las+=wkNeed(w)/wkShr(C.list)*r;}else if(V.bat>0&&n)V.bat-=wkNeed(w)/wkShr(C.list)*Math.max(0,1-Math.max(0,V.pwr||0)/n)*dt*.1/* 1秒＝0.1時間 */;return r;}
 // 戦闘試験と相手の車両：電気を使っていない間は、余りを電池へためる（速さは js/fuel.js の powTick と同じ）
 {const _s=cbShoot;cbShoot=function(V,D,S,yaw,TV,TD,TS,dt,mine){const r=_s.apply(this,arguments);if(V&&V.pwr>0&&V.bat!=null&&!(mine&&V===CB.me&&!(typeof AR!=='undefined'&&AR.on))){const c=V.comps.reduce((a,q)=>a+(q.bcap&&!cbBroken(D,q)?q.bcap:0),0)+(V.broom||0);
   if(V.bat<c&&!V.weaps.some(w=>w.st.k==='laser'&&w._why===''||w.st.k==='rail'&&w._st&&w._st.cd>0))V.bat=Math.min(c,V.bat+Math.min(V.pwr,c/PX.refine.bat.cap*PX.refine.bat.inp)*dt*.1);}return r;};}
