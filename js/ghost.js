@@ -9,8 +9,8 @@ afterLoad(()=>{
   const J=o=>JSON.stringify(o),copy=o=>o==null?o:JSON.parse(J(o));
   // 置く処理を、画面・履歴・お金・保存を変えずに動かす
   function dry(f){const S={toast,changed,pushHist,showSel,buildPalette,updPal,selWinRender,pickTool,snapshot,noteRecent},V=[history,redoStack,SELS,SELW,SELD,SELE,SELB,SELG,selSet,selRect,PLQ,BKLAST,SYMPRE,CR,nextId,epaint,paint,SGUIDE],st=window.setTimeout,cr=CR;let m='';
-    const no=()=>{};toast=s=>{m=String(s);};changed=no;pushHist=no;showSel=no;buildPalette=no;updPal=no;selWinRender=no;pickTool=no;noteRecent=no;snapshot=()=>'';window.setTimeout=()=>0;history=[];redoStack=[];selSet=new Set(selSet);
-    try{return{r:f(),m};}finally{const paid=CR!==cr;window.setTimeout=st;({toast,changed,pushHist,showSel,buildPalette,updPal,selWinRender,pickTool,snapshot,noteRecent}=S);[history,redoStack,SELS,SELW,SELD,SELE,SELB,SELG,selSet,selRect,PLQ,BKLAST,SYMPRE,CR,nextId,epaint,paint,SGUIDE]=V;if(paid)saveCr();}}
+    const no=()=>{};toast=s=>{m=String(s);};changed=no;pushHist=no;showSel=no;buildPalette=no;updPal=no;selWinRender=no;pickTool=no;noteRecent=no;snapshot=()=>'';GHO.dry=(GHO.dry||0)+1;window.setTimeout=()=>0;history=[];redoStack=[];selSet=new Set(selSet);
+    try{return{r:f(),m};}finally{GHO.dry--;const paid=CR!==cr;window.setTimeout=st;({toast,changed,pushHist,showSel,buildPalette,updPal,selWinRender,pickTool,snapshot,noteRecent}=S);[history,redoStack,SELS,SELW,SELD,SELE,SELB,SELG,selSet,selRect,PLQ,BKLAST,SYMPRE,CR,nextId,epaint,paint,SGUIDE]=V;if(paid)saveCr();}}
   /* ---- 面に付ける物・ブロック ---- */
   function put2(f){const b0=CFG.bs,k0=CFG.bk;bkIds();const B=Array.isArray(b0)?b0:[],K=Array.isArray(k0)?k0:[];CFG.bs=B.slice();CFG.bk=K.slice();let nb,nk;
     try{dry(f);const h=new Set(B),g=new Set(K);nb=CFG.bs.filter(s=>!h.has(s));nk=CFG.bk.filter(s=>!g.has(s));}finally{CFG.bs=b0;CFG.bk=k0;}

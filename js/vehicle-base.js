@@ -1024,7 +1024,7 @@ function resizeHull(nL,nW,di,dj,fillNew){if(di||dj||nL!==L||nW!==W)clear0();
   const oL=L,oW=W,old={LV,FM,AFD,AFT,AFS,AFR,AFG,EDG,ARM,RAIL,SKIN,ATT,RHT,HM:HMASK};const oItems=items;
   if(Array.isArray(CFG.engines))CFG.engines.forEach(e=>{e.i+=di;e.j+=dj;});
   for(const wq of['wpc','wpt'])if(CFG[wq]){const nm={};for(const [kk,c] of Object.entries(CFG[wq])){const [lv,key]=kk.split('|');const [i,j,d]=key.split(',').map(Number);nm[lv+'|'+(i+di)+','+(j+dj)+','+d]=c;}CFG[wq]=nm;}
-  if(Array.isArray(CFG.bs))CFG.bs.forEach(b=>{if(b.af&&b.P){b.P[0]=r3(b.P[0]+oL/2+di-nL/2);b.P[2]=r3(b.P[2]+oW/2+dj-nW/2);}});
+  if(Array.isArray(CFG.bs))CFG.bs.forEach(b=>{if((b.af||b.wl)&&b.P){b.P[0]=r3(b.P[0]+oL/2+di-nL/2);b.P[2]=r3(b.P[2]+oW/2+dj-nW/2);}});
   if(Array.isArray(CFG.tracks))CFG.tracks=CFG.tracks.map(T=>{const dx=oL/2+di-nL/2,dz=oW/2+dj-nW/2;return Object.assign({},T,{x0:T.x0+dx,x1:T.x1+dx,z0:T.z0+dz,z1:T.z1+dz},Array.isArray(T.cuts)?{cuts:T.cuts.map(c=>c+dx)}:{});});
   L=nL;W=nW;sizeKey='C';SIZES.C={name:'自由',L,W,base:Math.round(L*W*0.17)};const keepAFP=AFP;newLevels();AFP=keepAFP;
   const inN=(i,j)=>i>=0&&j>=0&&i<L&&j<W;
