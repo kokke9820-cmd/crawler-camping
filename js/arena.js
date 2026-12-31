@@ -109,7 +109,7 @@ function arCar(U,dt){if(U.cr){if(mkArHeld(U,dt))return;/* 機械のハマガニ�
 function arBlow(U,T,nm,d,p){arAs(T,U,()=>{const TS={x:T.x,y:T.y,z:T.z,h:T.h},l=arD(U,T)||1,H=rmHit(TS,T,[U.x,T.y+Math.min((T.H||3)*.55,U.H*.7),U.z],[(U.x-T.x)/l,(U.z-T.z)/l]);const go=(k,h)=>cbResolve({w:{name:nm},W:{k:'claw',d:d*k,p},mine:false,from:U,to:T},h);if(T.an&&H.pl[1]<T.FY){const pl=H.pl.slice();pl[1]=Math.min(T.H*.85,T.FY+.5);go(.6,Object.assign({},H,{pl}));go(.4,H);}else go(1,H);rmSpark(H.p,6,.8);bjSound(.6);});}
 // 車両どうし・車両と生き物の当たり
 const ARRM=new Map();
-function arHit(dt){const U=AR.U;for(let i=0;i<U.length;i++)for(let j=i+1;j<U.length;j++){let a=U[i],b=U[j];if(arD(a,b)>a.hl+a.hw+b.hl+b.hw+14)continue;if(Math.abs(b.v)>Math.abs(a.v))[a,b]=[b,a];if(a.side===b.side||!arLive(a))continue;/* 味方どうしと残骸は、下の bhArena が押し離す */
+function arHit(dt){const U=AR.U;for(let i=0;i<U.length;i++)for(let j=i+1;j<U.length;j++){let a=U[i],b=U[j];if(arD(a,b)>a.hl+a.hw+b.hl+b.hw+14)continue;if(Math.abs(b.v)>Math.abs(a.v))[a,b]=[b,a];if(a.side===b.side||!arLive(a)||b.gone)continue;/* 味方どうしと残骸は、下の bhArena が押し離す */
     const k=a.id*1e5+b.id,S=ARRM.get(k)||{opp:b,arm:true,tk:0,kx:0,kz:0,gap:99,cd:0};Object.assign(RMC0,S);arAs(a,b,()=>rmTouch(b,dt));ARRM.set(k,Object.assign({},RMC0));}
   for(const a of U){const R=rmLive(a,a.dmg),ok=arLive(a);for(const O of HU.L){if(O.dead||O.gone||O.dg>.3)continue;const d=arD(a,O),gi=O.K.gi;if(d>a.hl+a.hw+(gi?80*(O.K.sc||1):O.hl+O.hw)+12)continue;
       if(ok&&R.length&&(O.side!==a.side||!a.side))arAs(a,O,()=>{const MS=cbMeS();rmWild(O,dt,a,MS,a.dmg,R);});if(gi)continue;
@@ -117,7 +117,7 @@ function arHit(dt){const U=AR.U;for(let i=0;i<U.length;i++)for(let j=i+1;j<U.len
       if(ok&&!R.length&&!a.guns&&O.side!==a.side&&g<m+.6&&Math.abs(a.v)>12&&!(a.cd>0)){a.cd=1.2;const e=rmPow(rmWt(Object.assign({an:0},a)),Math.abs(a.v)/MVW);arBlow(a,O,'体当たり',13*Math.min(6,e),50*rmPen(e));a.v*=.45;}}a.cd=(a.cd||0)-dt;}}
 /* ---------- 1コマ ---------- */
 function arTick(dt){AR.t+=dt;eydTick(dt);aiTeams();const A=arAll(),me=O=>{if((O.tt=(O.tt||0)-dt)>0&&O.T&&arLive(O.T)&&A.indexOf(O.T)>=0)return;O.tt=.7+Math.random()*.4;O.T=arPick(O,A);};
-  for(const U of AR.U){if(arLive(U))me(U);else U.T=null;arCar(U,dt);}arHit(dt);
+  for(const U of AR.U){if(arLive(U))me(U);else U.T=null;if(!U.gone)arCar(U,dt);}arHit(dt);
   for(const O of HU.L.slice()){if(O.K.mk){me(O);mkArStep(O,A,dt);continue;}if(mkArHeld(O,dt)){if(cbWreck(O,O.dmg))arAs(null,O,()=>huStep(O,0));continue;}if(!O.dead){me(O);
       // 勢力の生き物も、近くに獲物がいて敵が遠ければ、食べに行く
       let T=O.T;const E=WLDHN[O.an]?WLDHN[O.an].eat:O.K.bug&&O.K.atk?O.K.eat:null;if(E&&T&&O.side){const d=arD(T,O);if(O.md==='prey'?d>26:d>45&&!(O.fu>0)&&HU.L.some(q=>!q.dead&&!q.gone&&q.side!==O.side&&E.includes(q.an)&&arD(q,O)<70))T=null;}
@@ -142,7 +142,7 @@ function arFrame(dt){if(AR.st==='fight'&&!AR.pause){const n=Math.max(1,Math.ceil
 /* ---------- 描く ---------- */
 // 画面の外にいる車両は描かない
 function arSee(U,M){const x=U.x,y=U.y+(U.H||4)/2,z=U.z,r=U.hl*1.5+U.hw+4,w=M[3]*x+M[7]*y+M[11]*z+M[15];if(w<-r)return false;const X=M[0]*x+M[4]*y+M[8]*z+M[12],Y=M[1]*x+M[5]*y+M[9]*z+M[13],q=Math.max(w,.1),e=r*2.6;return Math.abs(X)<q+e&&Math.abs(Y)<q+e;}
-function arDraw(sky,t,main){const PV=main?M4.mul(VPm,worldMatrix()):null,vis=main?1e9:AR.shR*1.25,sp=cbSprites;cbSprites=()=>{};const o=CB.opp;try{for(const U of AR.U){if(!U.ops||arD(U,VEH)>vis||PV&&!arSee(U,PV))continue;CB.opp=U;cbDraw(sky);}}finally{CB.opp=o;cbSprites=sp;}
+function arDraw(sky,t,main){const PV=main?M4.mul(VPm,worldMatrix()):null,vis=main?1e9:AR.shR*1.25,sp=cbSprites;cbSprites=()=>{};const o=CB.opp;try{for(const U of AR.U){if(!U.ops||U.gone||arD(U,VEH)>vis||PV&&!arSee(U,PV))continue;CB.opp=U;cbDraw(sky);}}finally{CB.opp=o;cbSprites=sp;}
   if(main){if(HU.L.length)huDraw(sky);setMainCommon(sky);cbSprites(worldMatrix());}}
 /* ---------- 用意する ---------- */
 /* 組み立てた形を小さく詰める（2026-12-30。作者の報告「戦闘やレースの画面で読み込みが止まり、映像が黒や白で止まる」）。

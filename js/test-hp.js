@@ -9,7 +9,7 @@ const HPNC={F:'顔',B:'後ろ',L:'左の側面',R:'右の側面',T:'背中',GL:'
 // 1つ分：f＝場所ごとの残り(0〜1)、one＝1本だけで表す物（倒れないムカデ・大空洞の主）
 function hpOf(O){if(O.K&&O.K.mk)return{O,n:O.name,one:clamp(1-O.fl/mkFlin(O),0,1),on:'ひるむまで',ex:'倒れない相手です。撃ってひるませると、つかんだ物を放します'};
   if(O.K&&O.K.deep)return{O,n:O.name,one:clamp(O.hp/O.K.hp,0,1),on:'体力',max:O.K.hp,dead:O.dead};
-  const D=O.dmg,f={};for(const z of ZK)f[z]=cbZf(O,D,z);return{O,n:O.car?O.name:O.name||O.K.n,f,D,dead:O.dead||cbWreck(O,D)};}
+  const D=O.dmg,f={};for(const z of ZK)f[z]=cbZf(O,D,z);return{O,n:O.car?O.name:O.name||O.K.n,f,D,dead:O.dead||O.gone||cbWreck(O,D)};}
 function hpAll(){if(!BUILDMODE||!TC.on)return[];if(TC.kind==='arena')return AR.st==='fight'?arAll().map(hpOf):[];
   const me=cbMe(),A=[];if(me){const D=cbD(CFG.dmg||(CFG.dmg={z:{},c:{}})),f={};for(const z of ZK)f[z]=cbZf(me,D,z);A.push({O:me,self:1,n:'自分の車両',f,D,dead:cbWreck(me,D)});}
   if(RCE.on){/* 競争：自分の車両がないときは、出ている車両だけ */const m=A[0];if(m&&RCE.me){m.O=Object.assign(Object.create(m.O),{});m.n=RCE.me.name+'（自分）';}else A.length=0;for(const U of RCE.U)if(U!==RCE.me)A.push(hpOf(U));}
@@ -47,11 +47,11 @@ if(BUILDMODE)afterLoad(()=>{const css=document.createElement('style');css.textCo
   try{HPT.on=localStorage.getItem('crawlerTestHp');}catch(e){}HPT.on=HPT.on==null?Math.min(innerWidth,innerHeight)>=700:HPT.on==='1';
   H.onclick=()=>{testHeal();draw();};B.onclick=()=>{HPT.on=!HPT.on;try{localStorage.setItem('crawlerTestHp',HPT.on?'1':'0');}catch(e){}draw();};
   const bar=(n,f,t,c='')=>`<div class="tsZ ${c}"><span>${esc(n)}</span><i><b style="width:${(f*100).toFixed(0)}%;background:${hpC(f)}"></b></i><em>${t}</em></div>`;
-  const body=(A,q)=>{const O=q.O;let h=`<h4>${TC.kind==='arena'?['●','■','▲'][O.side]+' ':''}${esc(q.n)}${q.dead?`<span style="color:#ff9a78">　${O.car||q.self?'大破':'倒れた'}</span>`:''}</h4>`;
-    if(q.f){const N=O.an?Object.assign({},HPNC,O.K.zn):O.cr&&O.cr.K&&O.cr.K.zn?Object.assign({},ZN,O.cr.K.zn):ZN;for(const z of ZK){const Q=O.zones[z],r=Q.ar||0,m=Q.hp-r,al=r?cbArL(O,q.D,z):0;h+=bar(N[z],q.f[z],(r?`<u>${Math.ceil(al)}</u>＋`:'')+`${Math.ceil(m*q.f[z])}`).replace('<i>',`<i style="box-shadow:inset 0 -${r?3:0}px #120d09"><s style="width:${r?al/r*100:0}%"></s>`);}if(ZK.some(z=>O.zones[z].ar))h+='<div style="margin-top:5px;font-size:12px"><u>青い数字と細い線</u>は残りの装甲、右の数字は残りの耐久</div>';
+  const body=(A,q)=>{const O=q.O;let h=`<h4>${TC.kind==='arena'?['●','■','▲'][O.side]+' ':''}${esc(q.n)}${q.dead?`<span style="color:#ff9a78">　${O.car&&O.gone?'抜けた':O.car||q.self?'大破':'倒れた'}</span>`:''}</h4>`;
+    if(q.f){const N=O.an?Object.assign({},HPNC,O.K.zn):O.cr&&O.cr.K&&O.cr.K.zn?Object.assign({},ZN,O.cr.K.zn):ZN;for(const z of ZK){const Q=O.zones[z],r=Q.ar||0,m=Q.hp-r,al=r?cbArL(O,q.D,z):0;h+=bar(N[z],q.f[z],(r?`<u>${Math.ceil(al)}</u>＋`:'')+`${Math.ceil(m*q.f[z])}`).replace('<i>',`<i style="box-shadow:inset 0 -${r?3:0}px #120d09"><s style="width:${r?al/r*100:0}%"></s>`);}if(O.car&&!cbLive(O)&&TC.kind==='arena')h+='<h5>残った働き</h5>'+flRows(O,q.D).map(r=>bar(...r)).join('');if(ZK.some(z=>O.zones[z].ar))h+='<div style="margin-top:5px;font-size:12px"><u>青い数字と細い線</u>は残りの装甲、右の数字は残りの耐久</div>';
       const C=(O.comps||[]).map(c=>[c.name,clamp(1-((q.D.c||{})[c.key]||0)/c.hp,0,1)]).sort((a,b)=>a[1]-b[1]);if(C.length)h+=`<h5>部品（傷んだ順）</h5>`+C.map(([n,f])=>bar(n,f,f>0?Math.ceil(f*100)+'%':'壊れた','c')).join('');}
     else h+=bar(q.on,q.one,q.max?`${Math.ceil(q.max*q.one)}／${q.max}`:Math.ceil(q.one*100)+'%')+(q.ex?`<div style="margin-top:6px">${q.ex}</div>`:'');
-    if(A.length>1)h+=`<h5>出ている全部（押すと見る）</h5>`+A.map((a,i)=>`<button type="button" data-i="${i}" class="${a===q?'on':''}">${hpSvg(a)}<span>${TC.kind==='arena'?['●','■','▲'][a.O.side]+' ':''}${esc(a.n)}</span>${a.dead?`<em>${a.O.car||a.self?'大破':'倒れた'}</em>`:''}</button>`).join('');return h;};
+    if(A.length>1)h+=`<h5>出ている全部（押すと見る）</h5>`+A.map((a,i)=>`<button type="button" data-i="${i}" class="${a===q?'on':''}">${hpSvg(a)}<span>${TC.kind==='arena'?['●','■','▲'][a.O.side]+' ':''}${esc(a.n)}</span>${a.dead?`<em>${a.O.car&&a.O.gone?'抜けた':a.O.car||a.self?'大破':'倒れた'}</em>`:''}</button>`).join('');return h;};
   let last=[];
   // 小窓の置き場所：「耐久」の下・右・左のうち、ほかのボタンや操作に重ならずに、いちばん縦に長く取れる所
   const OB=['tsHeal','trEnd','trFix','trAuto','trMap','dpad','spdL','gearL','gaugeHit','minimap','bCamV','bSky','diWeap','tcPanel','cbPanel','rcN','rcLk','arN','arPs','arSp','arLk'],PW=268;
