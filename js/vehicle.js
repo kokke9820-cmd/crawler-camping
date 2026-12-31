@@ -2693,10 +2693,10 @@ const ENGINES={
   apu:{name:'補助発電機',w:1,d:1,hp:0,gen:8,fuel:'fuel',burn:0,spin:0,idle:0.0004,tank:0.05,wt:0.3,price:300,h:0.5,kind:'apu',col:'#c8a030',desc:'走る力は無いが、小さくて電気を作れる'},
   batt:{name:'蓄電池',w:1,d:1,hp:0,gen:0,bat:1,fuel:'none',burn:0,spin:0,idle:0,tank:0,wt:0.9,price:500,h:0.5,kind:'batt',col:'#3a4a54',desc:'余った電気をため、足りないときに出す。小さなレーザーなら、1つで約60秒撃てる。小さく分けて置くと、1つ壊れても残りが使える'},
   /* 大きい蓄電池（作者の指示 2026-12-31「大きさを変えると蓄電量は効率化するが一度で失うリスクになる」）：ためる量は js/price.js の refine.bat.big。壊れるまでの耐久は、大きさによらず同じ */
-  batt2:{name:'蓄電池（2×1）',w:2,d:1,hp:0,gen:0,bat:1,fuel:'none',burn:0,spin:0,idle:0,tank:0,wt:1.7,price:1000,h:0.5,kind:'battB',col:'#3a4a54',desc:'同じ広さの小さい蓄電池より1.25倍ためる。壊れると、ためた分を一度に失う'},
-  batt4:{name:'蓄電池（2×2）',w:2,d:2,hp:0,gen:0,bat:1,fuel:'none',burn:0,spin:0,idle:0,tank:0,wt:3.2,price:2000,h:0.55,kind:'battB',col:'#3a4a54',desc:'同じ広さの小さい蓄電池より1.5倍ためる。壊れると、ためた分を一度に失う'},
-  batt6:{name:'蓄電池（3×2）',w:3,d:2,hp:0,gen:0,bat:1,fuel:'none',burn:0,spin:0,idle:0,tank:0,wt:4.6,price:3000,h:0.55,kind:'battB',col:'#3a4a54',desc:'同じ広さの小さい蓄電池より1.75倍ためる。壊れると、ためた分を一度に失う'},
-  batt12:{name:'蓄電池（4×3）',w:4,d:3,hp:0,gen:0,bat:1,fuel:'none',burn:0,spin:0,idle:0,tank:0,wt:8.8,price:6000,h:0.6,kind:'battB',col:'#3a4a54',desc:'同じ広さの小さい蓄電池より2倍ためる。壊れると、ためた分を一度に失う'},
+  batt2:{name:'蓄電池（2×1）',w:2,d:1,hp:0,gen:0,bat:1,fuel:'none',burn:0,spin:0,idle:0,tank:0,wt:1.9,price:1000,h:0.5,kind:'battB',col:'#3a4a54',desc:'同じ広さの小さい蓄電池より1.25倍ためる。壊れると、ためた分を一度に失う'},
+  batt4:{name:'蓄電池（2×2）',w:2,d:2,hp:0,gen:0,bat:1,fuel:'none',burn:0,spin:0,idle:0,tank:0,wt:4.2,price:2000,h:0.55,kind:'battB',col:'#3a4a54',desc:'同じ広さの小さい蓄電池より1.5倍ためる。壊れると、ためた分を一度に失う'},
+  batt6:{name:'蓄電池（3×2）',w:3,d:2,hp:0,gen:0,bat:1,fuel:'none',burn:0,spin:0,idle:0,tank:0,wt:6.6,price:3000,h:0.55,kind:'battB',col:'#3a4a54',desc:'同じ広さの小さい蓄電池より1.75倍ためる。壊れると、ためた分を一度に失う'},
+  batt12:{name:'蓄電池（4×3）',w:4,d:3,hp:0,gen:0,bat:1,fuel:'none',burn:0,spin:0,idle:0,tank:0,wt:14.4,price:6000,h:0.6,kind:'battB',col:'#3a4a54',desc:'同じ広さの小さい蓄電池より2倍ためる。壊れると、ためた分を一度に失う'},
   i4:{name:'直列4気筒ディーゼル',w:2,d:1,hp:320,lim:140,low:1,up:1.1,gen:6,fuel:'fuel',burn:0.18,spin:0.05,idle:0.0003,tank:0.2,wt:0.6,price:900,h:0.7,kind:'inline',cyl:4,col:'#4a6a8a',desc:'小さな車両向け。軽くて燃費が良い'},
   i6:{name:'直列6気筒ディーゼル',w:3,d:1,hp:520,lim:130,low:1.25,up:1,gen:10,fuel:'fuel',burn:0.172,spin:0.05,idle:0.0004,tank:0.3,wt:0.9,price:1600,h:0.75,kind:'inline',cyl:6,col:'#4a7a5a',desc:'粘り強く、荷運びの標準。履帯の間に収めやすい'},
   boxer:{name:'水平対向8気筒',w:2,d:2,hp:600,lim:160,low:0.95,up:1.25,gen:10,fuel:'fuel',burn:0.19,spin:0.06,idle:0.0005,tank:0.3,wt:1,price:2000,h:0.5,kind:'boxer',cyl:4,col:'#8a8a84',desc:'背が低く、加速が良い。車高の低い車両でも地面に当たらない'},
@@ -2739,9 +2739,8 @@ function engineMigrate(){let ch=false;if(!Array.isArray(CFG.engines)){CFG.engine
   return ch;}
 ITEMS.engine.hide=1;
 // レール砲の電力（作者の指示 2026-12-28「少し上げる」。前は種類によって1か4、腕は0）
-const RAILPW=5;
-{const _cs=calcStats;calcStats=function(){if(!calcStats.rl){calcStats.rl=1;for(const k in WSTAT)if(WSTAT[k].k==='rail'&&ITEMS[k])ITEMS[k].pw=RAILPW;}const mig=engineMigrate();_cs();const E=engList();let wt=0,gen=0;for(const e of E){const d=ENGINES[e.t];wt+=d.wt;gen+=d.gen;}
-    STATS.weight+=wt;for(const p of CFG.arms&&Array.isArray(CFG.arms.P)?CFG.arms.P:[])if(WSTAT['arm_'+p.k]&&WSTAT['arm_'+p.k].k==='rail')STATS.dem+=RAILPW;STATS.pw0={sup:STATS.sup,dem:STATS.dem};/* エンジンを除いた分（js/fuel.js の powSum） */for(const e of E){const g=ENGINES[e.t].gen;if(g>=0)STATS.sup+=g;else STATS.dem-=g;}
+{const _cs=calcStats;calcStats=function(){if(!calcStats.rl){calcStats.rl=1;for(const k in WSTAT)if(WSTAT[k].k==='rail'&&ITEMS[k])ITEMS[k].pw=0;}/* レール砲は、いつも使う電力でなく、1発ごとの電気で数える（js/weapon-kinds.js） */const mig=engineMigrate();_cs();const E=engList();let wt=0,gen=0;for(const e of E){const d=ENGINES[e.t];wt+=d.wt;gen+=d.gen;}
+    STATS.weight+=wt;STATS.pw0={sup:STATS.sup,dem:STATS.dem};/* エンジンを除いた分（js/fuel.js の powSum） */for(const e of E){const g=ENGINES[e.t].gen;if(g>=0)STATS.sup+=g;else STATS.dem-=g;}
     STATS.eng={n:E.filter(e=>!ENGINES[e.t].bat).length,hp:engineHpAll(),hpNow:enginePower(),gen,wt,tow:Math.round(engineHpAll()*0.6),price:E.reduce((a,e)=>a+ENGINES[e.t].price,0)};
     if(mig){GLdirty=true;GLtrackKey='';}};}
 {const _hf=hasFurn;hasFurn=job=>job==='mech'?(_hf(job)||engList().length>0):_hf(job);}
@@ -5171,7 +5170,7 @@ function cbShoot(V,D,S,yaw,TV,TD,TS,dt,mine,bonusIn){const C=cbCtrl(V,D,bonusIn)
     if(w.arc<Math.PI&&Math.abs(al)>w.arc){w._why='side';continue;}if(w.blk&&w.blk[cbBin(cbAng(dl))]){w._why='body';continue;}
     const why=dist>W_.r?'far':waWhy(V,S,w,W_.k,mw,TV,TS,dist),los=WAI.los;w._why=why;/* 上下の角度・近すぎる・地形（js/weapon-aim.js） */
     yaw[k]=waTurn(yaw[k],al,w,dh,dt);
-    const st=(w._st=w._st||{cd:Math.random()/W_.f});st.cd-=W_.k==='laser'?dt*wkLas(V,C,mine,!why,w,dt):dt;
+    const st=(w._st=w._st||{cd:Math.random()/W_.f});st.cd-=W_.k==='laser'?dt*wkLas(V,C,mine,!why,w,dt):W_.k==='rail'&&st.cd>0?dt*wkLas(V,C,mine,true,w,dt):dt;
     if(w.st.sub&&Math.abs(cbWrap(al-yaw[k]))<=.12)wkSub(w,st,dt,dist,yaw[k],(q,Q)=>{if(waWhy(V,S,q,Q.k,mw,TV,TS,dist))return;const mn=C.man.includes(w);waFire(Q.k,dist,()=>cbFireShot(q,Q,V,S,yaw[k],TV,TS,mine,mn?C.bonus:0,dist,!mn&&Math.random()>cbFarK(dist)));});
     if(why||Math.abs(cbWrap(al-yaw[k]))>0.12||st.cd>0)continue;WAI.los=los;
     st.cd=1/W_.f*(0.85+0.3*Math.random());const mn=C.man.includes(w);waFire(W_.k,dist,()=>cbFireShot(w,W_,V,S,yaw[k],TV,TS,mine,mn?C.bonus:0,dist,!mn&&Math.random()>cbFarK(dist)));}}
@@ -5193,7 +5192,7 @@ function cbFireShot(w,W_,V,S,yw,TV,TS,mine,bonus,dist,off){ // off＝席のな�
   if(spr>0){const u=cbNorm([-d[2],0,d[0]]);const a=cbG()*spr*2,b=cbG()*spr*2;d=cbNorm([d[0]+u[0]*a,d[1]+b,d[2]+u[2]*a]);}
   if(!GF.muz(W_,mu,d))CB.fx.push({x:mu[0],y:mu[1],z:mu[2],r:0.35*Math.sqrt(w.sk),col:W_.k==='laser'?[0.5,0.8,1]:[1,0.8,0.4],a:1,life:0.08,max:0.08,add:1});
   const s={x:mu[0],y:mu[1],z:mu[2],w,W:W_,mine,from:V,to:TV,life:W_.r/Math.max(1,W_.v||1)*1.4+0.5,sm:0};
-  if(W_.k==='laser'){const hit=cbRay(s,[mu[0]+d[0]*W_.r,mu[1]+d[1]*W_.r,mu[2]+d[2]*W_.r]);if(hit)cbResolve(s,hit);const e=hit?hit.p:[mu[0]+d[0]*W_.r,mu[1]+d[1]*W_.r,mu[2]+d[2]*W_.r];
+  if(W_.k==='laser'){const hit=cbRay(s,[mu[0]+d[0]*W_.r,mu[1]+d[1]*W_.r,mu[2]+d[2]*W_.r]);if(hit){s.W=wkFade(W_,Math.hypot(hit.p[0]-mu[0],hit.p[1]-mu[1],hit.p[2]-mu[2]));cbResolve(s,hit);}const e=hit?hit.p:[mu[0]+d[0]*W_.r,mu[1]+d[1]*W_.r,mu[2]+d[2]*W_.r];
     if(!GF.beam(W_,mu,e))CB.fx.push({beam:[mu,e],col:[0.45,0.8,1],a:1,life:0.14,max:0.14,add:1,r:0.12*Math.sqrt(w.sk)});return;}
   if(W_.k==='mortar'){const g=9.8,tf=waTf(dist);s.vx=(aim[0]-mu[0])/tf+cbG()*spr*20;s.vz=(aim[2]-mu[2])/tf+cbG()*spr*20;s.vy=(aim[1]-mu[1]+0.5*g*tf*tf)/tf;s.g=g;s.life=tf+2;}
   else if(W_.k==='missile'){const up=cbNorm([d[0],d[1]+0.5,d[2]]);s.vx=up[0]*W_.v*0.6;s.vy=up[1]*W_.v*0.6;s.vz=up[2]*W_.v*0.6;s.home=1;s.tgt=off?aim:null;}

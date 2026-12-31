@@ -19,12 +19,20 @@ function wkBlast(T,TD,z,pl,W_){if(T.K&&T.K.mk||cbWreck(T,TD))return'';const x=pl
 /* 自分の車両が撃つのに使える電気：蓄電池に残りがあれば足りる。なければ、作る電気の余り */
 const wkPw=()=>{if(batGet()>.01)return 1e9;const P=powSum();return powGen(P)-P.life-P.mot*motDrv();};
 /* ---- レーザー ---- 撃つ間、とても大きな電力を使う（要る電力＝1秒の威力。冷蔵庫の約20台分）。余った電力が足りない分だけ、撃つ間かくがのび、1割もないと撃てない */
-const wkNeed=w=>w.st.k==='laser'?Math.round((w.st.d0||w.st.d)*w.st.f*w.sk):0,wkFree=V=>V===CB.me&&!(typeof AR!=='undefined'&&AR.on)?wkPw():V.bat>0?1e9:V.pwr==null?1e9:V.pwr;
-const wkRate=(V,L)=>{const n=L.reduce((a,w)=>a+wkNeed(w),0),r=n?clamp(wkFree(V)/n,0,1):1;return[r<.1?0:r,n];};
+/* ---- レール砲 ---- （作者の決定 2026-12-31「お願いします」）1発ごとに、威力の RAILE 倍の電気をためて放つ。次の1発の電気をためる間だけ使い、足りないと、たまるのが遅くなる（撃つ間かくがのびる） */
+const RAILE=.5,railE=(st,sk)=>Math.round((st.d0||st.d)*(sk||1)*RAILE); // 1発の電気
+/* ---- レーザーの弱まり ---- 遠いほど（射程の端で fa 倍）、砂嵐が強いほど（st 倍まで）、貫く力が落ちる */
+const WKF={fa:.4,st:.5},wkFade=(W,d)=>Object.assign({},W,{p:W.p*(1-(1-WKF.fa)*clamp(d/W.r,0,1))*(1-(1-WKF.st)*(DRIVE.on?clamp(WX.k||0,0,1):0))});
+const wkNeed=w=>w.st.k==='laser'?Math.round((w.st.d0||w.st.d)*w.st.f*w.sk):w.st.k==='rail'?railE(w.st,w.sk)*cbW(w).f*10/* 1秒＝0.1時間 */:0,wkFree=V=>V===CB.me&&!(typeof AR!=='undefined'&&AR.on)?wkPw():V.bat>0?1e9:V.pwr==null?1e9:V.pwr;
+// 電気を使っている武器（レーザーと、次の1発をためているレール砲）の合計と、足りている割合。al＝レール砲を全部数える（注意の文のため）
+const wkRate=(V,L,al)=>{const n=L.reduce((a,w)=>a+(w.st.k==='rail'&&!al&&!(w._st&&w._st.cd>0)?0:wkNeed(w)),0);return[n?clamp(wkFree(V)/n,0,1):1,n];};
 // 自分の車両は js/fuel.js の powTick が電池を減らす。戦闘試験と相手の車両は、1台ずつの電池（V.bat）をここで減らす
-function wkLas(V,C,mine,on,w,dt){const[r,n]=wkRate(V,C.list);if(!on)return r;if(mine&&V===CB.me&&!(typeof AR!=='undefined'&&AR.on)){POW.lt=ANIMT;POW.las=n*r;}else if(V.bat>0&&n)V.bat-=wkNeed(w)*Math.max(0,1-Math.max(0,V.pwr||0)/n)*dt*.1/* 1秒＝0.1時間 */;return r;}
+function wkLas(V,C,mine,on,w,dt){let[r,n]=wkRate(V,C.list);if(w.st.k==='laser'&&r<.1)r=0;/* 1割もないとレーザーは撃てない。レール砲は、少しずつでもたまる */if(!on)return r;if(mine&&V===CB.me&&!(typeof AR!=='undefined'&&AR.on)){if(POW.lt!==ANIMT){POW.lt=ANIMT;POW.las=0;}POW.las+=wkNeed(w)*r;}else if(V.bat>0&&n)V.bat-=wkNeed(w)*Math.max(0,1-Math.max(0,V.pwr||0)/n)*dt*.1/* 1秒＝0.1時間 */;return r;}
+// 戦闘試験と相手の車両：電気を使っていない間は、余りを電池へためる（速さは js/fuel.js の powTick と同じ）
+{const _s=cbShoot;cbShoot=function(V,D,S,yaw,TV,TD,TS,dt,mine){const r=_s.apply(this,arguments);if(V&&V.pwr>0&&V.bat!=null&&!(mine&&V===CB.me&&!(typeof AR!=='undefined'&&AR.on))){const c=V.comps.reduce((a,q)=>a+(q.bcap&&!cbBroken(D,q)?q.bcap:0),0)+(V.broom||0);
+  if(V.bat<c&&!V.weaps.some(w=>w.st.k==='laser'&&w._why===''||w.st.k==='rail'&&w._st&&w._st.cd>0))V.bat=Math.min(c,V.bat+Math.min(V.pwr,c/PX.refine.bat.cap*PX.refine.bat.inp)*dt*.1);}return r;};}
 {const _a=cbAnalyze;cbAnalyze=function(){const R=_a.apply(this,arguments);if(R){R.pwr=STATS.sup-STATS.dem;R.bat=batCap();}return R;};}
-{const _p=powWarn;powWarn=function(s){const t=_p(s);if(t)return t;const V=!CB.building&&cbMe();if(!V)return'';const L=V.weaps.filter(w=>!wpOff(w)),[r,n]=wkRate(V,L);return n&&r<1?`レーザーを撃つ電力が足りません（要る ${n}・余り ${Math.max(0,Math.floor(wkFree(V)))}）。蓄電池を足すと、ためた分だけ撃てます。${r?`撃つ速さが${Math.round(r*100)}%に落ちます`:'撃てません'}`:'';};}
+{const _p=powWarn;powWarn=function(s){const t=_p(s);if(t)return t;const V=!CB.building&&cbMe();if(!V)return'';const L=V.weaps.filter(w=>!wpOff(w)),[r0,n]=wkRate(V,L,1),la=L.some(w=>w.st.k==='laser'),ra=L.some(w=>w.st.k==='rail'),r=la&&!ra&&r0<.1?0:r0;return n&&r<1?`${[la&&'レーザー',ra&&'レール砲'].filter(Boolean).join('と')}を撃つ電力が足りません（要る ${Math.round(n)}・余り ${Math.max(0,Math.floor(wkFree(V)))}）。蓄電池を足すと、ためた分だけ撃てます。${r?`撃つ速さが${Math.round(r*100)}%に落ちます`:'撃てません'}`:'';};}
 /* ---- 得意・不得意 ---- （作者の決定 2026-12-30 案B「武器と車両に得意・不得意を付ける」）車両が相手のときだけ。生物には付けない
    ・大砲・レール砲・機関砲は、小さく速い車両に当たりにくい（dg＝いちばん外れやすいときの割合）。弾の大きい物ほど外れる
    ・機関銃は、厚い装甲に効きにくい（mg＝いちばん効かないときに引く割合。装甲がなくなった面には、そのまま効く）
@@ -39,6 +47,6 @@ fitMul=(V,D,z,k)=>{if(cbLive(V))return 1;const Q=V.zones[z];return(k==='mg'&&cbA
  const _a=cbAimPt;cbAimPt=function(TV,TD,md){return _a(TV,TD,md==='auto'&&Math.random()<FIT.am*fitBig(TV)?'gear':md);};}
 const fitTxt=k=>({he:'小さく速い車両には当たりにくい',rail:'小さく速い車両には当たりにくい',ac:'小さく速い車両には少し当たりにくい',mg:'厚い装甲には効きにくい'})[k]||'';
 /* ---- 工房での案内 ---- */
-const wkTxt=(st,z)=>[st.sub?'複合：'+[WKN[st.k]==='砲弾'?'大砲':WKN[st.k]==='レール弾'?'レール砲':WKN[st.k],...st.sub.map(q=>q.n)].join('＋'):'',st.k==='laser'?`撃つ電力 ${wkNeed({st,sk:z||1})}`:'',st.k==='rail'?`電力 ${RAILPW}`:'',st.k==='missile'?'3つの面を傷める':'',st.k==='mortar'?`射程 ${st.r}m`:''].filter(Boolean).join('・');
+const wkTxt=(st,z)=>[st.sub?'複合：'+[WKN[st.k]==='砲弾'?'大砲':WKN[st.k]==='レール弾'?'レール砲':WKN[st.k],...st.sub.map(q=>q.n)].join('＋'):'',st.k==='laser'?`撃つ電力 ${wkNeed({st,sk:z||1})}`:'',st.k==='rail'?`1発の電気 ${railE(st,z||1)}`:'',st.k==='laser'?'遠いほど弱い':'',st.k==='missile'?'3つの面を傷める':'',st.k==='mortar'?`射程 ${st.r}m`:''].filter(Boolean).join('・');
 {const _n=rcNote;rcNote=function(w){const t=[wkTxt(w.st,w.sk),fitTxt(w.st.k)].filter(Boolean).join('<br>');return _n(w)+(t?`<br>${t}`:'');};}
 {const _b=buildPalette;buildPalette=function(){const r=_b.apply(this,arguments);try{document.querySelectorAll('#items button[data-tool]').forEach(b=>{const st=WSTAT[b.dataset.tool.replace(WPN_PRE,'')];if(!st||b.querySelector('.wkq'))return;const t=wkTxt(st);if(!t)return;const e=document.createElement('small');e.className='wkq';e.textContent=t;b.appendChild(e);});}catch(e){console.warn(e);}return r;};}
