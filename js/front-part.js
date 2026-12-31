@@ -15,9 +15,8 @@ const FCAB={LIM:12,at:null,m:new Map(),is:o=>!!(o&&ITEMS[o.t]&&ITEMS[o.t].cockpi
 {const _c=catItemT;catItemT=function(o){const T=_c.apply(this,arguments);return FCAB.is(o)&&o.id!=null&&!FCAB.parts(o).length?{int:T.int}:T;};}
 // 外観の操縦室は、見えている正面だけで選ぶ（窓の奥や屋根の下の席を押しても、正面は選ばれない）
 {const _g=itemGeoT;itemGeoT=function(o,O,D){const F=editMode==='ext'&&mode==='out'&&FCAB.is(o)?FCAB.parts(o):null;if(!F||!F.length)return _g.apply(this,arguments);if(!F.b)F.b=fpBox(F)||[0,0,0,0,0,0];if(!rayBox(F.b,O,D))return 1e9;const h=rayHit(F,O,D);return h?h.t:1e9;};}
-// 前の形（CFG.bon）：車台の幅いっぱいの物は「正面」、ほかは「ボンネット」。名前も、付いている形の名前にする
-{const full=()=>!!(CFG.bon&&bmFull(CFG.bon.k)),_c=catFxT,_n=fpName;catFxT=function(K){return K==='B'&&full()?{ext:['正面操縦席']}:_c.apply(this,arguments);};
-  fpName=function(K){const o=K==='B'&&CFG.bon?BONK[CFG.bon.k]:null;return o?(full()?'正面：':'ボンネット：')+o[0]:_n.apply(this,arguments);};}
+// 前の形（CFG.bon）：名前は、付いている形の名前にする。分類は、車台の幅いっぱいの物も「ボンネット」（作者の指示 2026-12-31）
+{const _n=fpName;fpName=function(K){const o=K==='B'&&CFG.bon?BONK[CFG.bon.k]:null;return o?'ボンネット：'+o[0]:_n.apply(this,arguments);};}
 // 1マスずつ：外観では、マスではなく正面を1m動かす
 {const _s=selMove;selMove=function(di,dj,dl){const A=!dl&&FCAB.sel();if(!A)return _s.apply(this,arguments);if(!editable()){toast('改造は都市の中でだけできます');return;}
   const M=symMates(A);pushHist();for(const o of A)FCAB.put(o,(o.ox||0)+di,o.oy||0,(o.oz||0)+dj);for(const o of M)FCAB.put(o,(o.ox||0)+di,o.oy||0,(o.oz||0)-dj);changed(true);showSel();};}
