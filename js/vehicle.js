@@ -4763,7 +4763,7 @@ function patOver(P,v,fine){const pat=PAT_ALIAS[v.p]||v.p;if(!pat||pat==='solid'|
   let ua=1e9,ub=-1e9,ya=1e9,yb=-1e9,any=false;for(const p of P)if(p&&p.faces)for(const f of p.faces)if(f.pk)for(const q of f.v){const [u,y]=co(q,f.n);ua=Math.min(ua,u);ub=Math.max(ub,u);ya=Math.min(ya,y);yb=Math.max(yb,y);any=true;}
   if(!any)return;let smp;try{smp=makeSampler(sk,true,0,1,ua-0.5,ub+0.5,ya-0.5,yb+0.5);}catch(e){return;}
   for(const p of P){if(!p||!p.faces)continue;const nf=[];for(const f of p.faces){if(!f.pk){nf.push(f);continue;}const k=f.pk;
-    if(f.v.length>14){f.c=hx(v.c[0]).map(x=>clamp(x*k,0,255));nf.push(f);continue;}patSplit(f,nf,k,(c,n)=>{const q=co(c,n);return smp(q[0],q[1]);},fine);}p.faces=nf;}}
+    if(f.v.length>14){f.c=hx(v.c[0]).map(x=>clamp(x*k,0,255));nf.push(f);continue;}const n0=nf.length;patSplit(f,nf,k,(c,n)=>{const q=co(c,n);return smp(q[0],q[1]);},fine);if(f.gw)for(let q=n0;q<nf.length;q++)nf[q].gw=1;/* 車体と一体の砲の、回る面の印。これを引き継がないと、模様を塗った砲身が止まり、小物だけが回る（作者の報告 2026-12-31） */}p.faces=nf;}}
 // 部品に塗りをかける（色・材質・模様・汚れ）。opt.furn＝家具（色と汚れだけ）
 function paintApply(P,v,opt){if(!v||!P)return;opt=opt||{};const h=ptHex(v);if(!h)return;ptTint(P,h);if(typeof v!=='object')return;
   if(!opt.furn){if(v.m&&v.m!=='plain')for(const p of P)matOnPart(p,v.m,h);if(v.p&&v.p!=='solid')patOver(P,v);}
