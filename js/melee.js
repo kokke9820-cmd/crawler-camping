@@ -29,8 +29,7 @@ function mlStrike(o,O,OS,MS){const t=mlTip(o,o.X),l=cbToL(OS,cbToW(MS,t)),m=.5+.
   const pl=[clamp(l[0],-O.hl,O.hl),clamp(l[1],.3,H),clamp(l[2],-O.hw,O.hw)],s=cbToL(OS,[MS.x,MS.y,MS.z]),ax=l[1]>H*.92?1:Math.abs(s[0])/O.hl>Math.abs(s[2])/O.hw?0:2,dl=[0,0,0];
   if(ax===1)dl[1]=-1;else{const g=Math.sign(s[ax])||1;pl[ax]=g*(ax?O.hw:O.hl);dl[ax]=-g;}
   const P=cbToW(OS,pl),W_=mlHit(o.p);cbResolve({w:{name:ARMK[o.p.k].n},W:{k:'claw',d:W_.d,p:W_.p},mine:true,from:cbMe(),to:O},{pl,ax,dl,p:P,TS:OS});
-  try{const N=SND.N;if(N){sndFx('hatch',N.eng,.9,.7,0);sndFx('cannon',N.eng,.25,1.6,0,900);}}catch(e){}
-  for(let i=0;i<6;i++)CB.fx.push({x:P[0]+cbRnd(-.5,.5),y:P[1]+cbRnd(-.4,.5),z:P[2]+cbRnd(-.5,.5),r:.1,gr:.3,col:[1,.8,.4],a:1,life:.3,max:.3,vy:cbRnd(-1,3),add:1});return true;}
+  /* 音と押され方は js/melee-fx.js（cbResolve から） */if(!GF.on())for(let i=0;i<6;i++)CB.fx.push({x:P[0]+cbRnd(-.5,.5),y:P[1]+cbRnd(-.4,.5),z:P[2]+cbRnd(-.5,.5),r:.1,gr:.3,col:[1,.8,.4],a:1,life:.3,max:.3,vy:cbRnd(-1,3),add:1});return true;}
 function mlSync(){const O=CB.opp;if(ML.opp===O&&ML.ver===CB.ver)return;ML.opp=O;ML.ver=CB.ver;ML.A=[];ARMRN={};if(!O)return;
   armCfg().P.forEach((p,n)=>{if(!MLK[p.k])return;const q=armPose(p);if(!q)return;const M=armMeshes(p);
     ML.A.push({n,p,q,M,st:'idle',t:0,cd:.3+Math.random()*.5,X:null,G:null,sp:6,reach:p.o+.42*M.f+M.nl+M.len[0]+M.len[1]+(M.tip||M.f*2)*(p.k==='claw'?p.csz||1:1)});});}

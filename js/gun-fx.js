@@ -146,7 +146,7 @@ const GFX=(()=>{let gl,P,AT,VAO,BUF,head=0,used=0,Q=1;const N=2800,F=24,D=new Fl
  function beam(t,a,b,kind,S,ln=.34){const e=b.map((x,i)=>x-a[i]),l=Math.hypot(...e),d=mul(e,1/l);
   if(kind==='laser'){beamQ(t,a,d,l,.16*S,ln,BLUE,.75);beamQ(t,a,d,l,.05*S,ln,[.9,.97,1],1.3);}else{beamQ(t,a,d,l,.3*S,.22,BLUE,.6);beamQ(t,a,d,l,.07*S,.3,[.85,.94,1],1.2);rep(26,i=>{const x=Math.pow(R(),1.6)*Math.min(l,26);add({tl:wsp(),p:plus(plus(a,d,x),cone(d,1),.12),v:mul(cone(d,1),.9),t:t+.02,dr:2,g:-.15,s:.07*S,e:rr(.3,.55)*S,l:rr(.6,1.3),c:[.74,.82,.92],a:.3});});}}
  const beamQ=(t,a,d,l,w,lf,c,al)=>{add({k:8,m:3,p:a,v:d,t,s:w,st:l/w,l:lf,c,a:al,fi:.01});};
- return{init,mark,pop,add,draw,clear,MZ,HT,beam,SAND,set ns(v){NS=v;},get N(){return N;},get n(){return used;},set q(v){Q=v;},get q(){return Q;},get live(){return live;},at:()=>AT};})();
+ return{T:{add,rep,spark,chunk,glow,gglow,ring,cone,mul,plus,crs,nrm,rr,pf,SAND}/* 近接の見せ方（js/melee-fx.js）が使う道具 */,init,mark,pop,add,draw,clear,MZ,HT,beam,SAND,set ns(v){NS=v;},get N(){return N;},get n(){return used;},set q(v){Q=v;},get q(){return Q;},get live(){return live;},at:()=>AT};})();
 /* ---------- ゲームとのつなぎ ---------- */
 {let ok=0,T=0,last=0,ld=0;/* 生まれる時刻は、次に描く時刻の少し前にする（コマ数が少なくても、撃った瞬間の光が見えるように） */const B=()=>T+ld*.8;let O=[0,0,0];let VK=1;const N=v=>{const l=Math.hypot(...v)||1;return v.map(x=>x/l);},K=k=>ok>0&&!!GFX.MZ[k];
  // 弾の威力から、見せる大きさを決める
@@ -162,11 +162,14 @@ const GFX=(()=>{let gl,P,AT,VAO,BUF,head=0,used=0,Q=1;const N=2800,F=24,D=new Fl
  GF.beam=(W,a,b)=>{if(!K(W.k))return false;if(set(a,0))GFX.beam(B(),L(a),L(b),W.k,sz(W),.2);return true;};
  GF.trail=(s,dt)=>{if(!K('missile'))return false;const v=Math.hypot(s.vx,s.vy,s.vz)||1,p=[s.x,s.y,s.z];if(!set(p,0))return true;const d=[s.vx/v,s.vy/v,s.vz/v],S=sz(s.W),st=1.5/GFX.q,q=L(p),r=()=>(Math.random()-.5)*1.4;s.gt=(s.gt||0)+v*dt;for(let n=0;s.gt>st&&n<12;n++){s.gt-=st;const b=s.gt+.7;GFX.add({tl:Math.floor(Math.random()*6),p:q.map((x,j)=>x-d[j]*b),v:d.map(x=>-x*6+r()),t:B(),dr:3,g:-.1,s:.13*S*1.1,e:(.6+.35*Math.random())*S,l:1.4+Math.random(),c:[.82,.79,.74],a:.5,h:1.2,co:16,gy:gy(p),rv:r()});}return true;};
  // 相手に当たった。当たった箱は履帯まで含む大きめの箱なので、車体の箱まで進めてから出す
- GF.hit=(s,h,ric)=>{const k=s.W.k,V=s.to;if(!K(k))return false;if(!set(h.p,1))return true;let p=h.p,d,n;
+ const face=(h,V)=>{let p=h.p,d=null,n=null;
   if(h.pl&&h.dl&&h.TS){let q=h.pl.slice(),ax=h.ax;const e=h.dl;if(V&&V.L&&V.W&&q[1]>V.cl){const lo=[-V.L/2,V.cl,-V.W/2],hi=[V.L/2,V.H,V.W/2];let a=0,b=4,x=-1,o=1;for(let i=0;i<3&&o;i++){if(Math.abs(e[i])<1e-6){if(q[i]<lo[i]||q[i]>hi[i])o=0;continue;}let u=(lo[i]-q[i])/e[i],v=(hi[i]-q[i])/e[i];if(u>v)[u,v]=[v,u];if(u>a){a=u;x=i;}b=Math.min(b,v);if(a>b)o=0;}if(o){q=q.map((v,i)=>v+e[i]*a);if(x>=0)ax=x;}}
-   const m=[0,0,0];m[ax]=e[ax]>0?-1:1;q=q.map((v,i)=>v+m[i]*.12);const c=cbToW(h.TS,q),w=v=>N(cbToW(h.TS,q.map((x,i)=>x+v[i])).map((x,i)=>x-c[i]));p=c;n=w(m);d=w(e);}
-  else{d=N([s.vx||0,s.vy||-.01,s.vz||0]);n=d.map(v=>-v);}
+   const m=[0,0,0];m[ax]=e[ax]>0?-1:1;q=q.map((v,i)=>v+m[i]*.12);const c=cbToW(h.TS,q),w=v=>N(cbToW(h.TS,q.map((x,i)=>x+v[i])).map((x,i)=>x-c[i]));p=c;n=w(m);d=w(e);}return[p,n,d];};
+ GF.hit=(s,h,ric)=>{const k=s.W.k;if(!K(k))return false;if(!set(h.p,1))return true;let[p,n,d]=face(h,s.to);if(!n){d=N([s.vx||0,s.vy||-.01,s.vz||0]);n=d.map(v=>-v);}
   GFX.HT[k](B(),L(p),n,d,sz(s.W,1),gy(p),ric&&!/laser|mortar|missile/.test(k)?'ric':'arm',.2);return true;};
+ // 近接（js/melee-fx.js）：f(時刻, 場所, 面の向き, 地面の高さ, 遠さの倍率)。at は面のない所
+ GF.eye=()=>E;GF.at=(p,ns,f)=>{if(ok<=0)return false;if(set(p,ns))f(B(),L(p),gy(p),VK);return true;};
+ GF.mel=(h,V,f)=>{if(ok<=0)return false;if(set(h.p,1)){const[p,n]=face(h,V);f(B(),L(p),n||[0,1,0],gy(p),VK);}return true;};
  // 地面に当たった
  GF.gnd=(s,p)=>{const k=s.W.k;if(!K(k))return false;if(set(p,0)){const y=Math.max(groundH(p[0],p[2]),p[1]-.6);GFX.HT[k](B(),L([p[0],y+.05,p[2]]),[0,1,0],N([s.vx,s.vy,s.vz]),sz(s.W,1),y-O[1],'gnd',.2);}return true;};
  // 岩や壁に当たった

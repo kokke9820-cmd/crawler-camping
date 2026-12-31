@@ -115,8 +115,7 @@ const rmSide=(V,l)=>Math.abs(l[0])>=Math.abs(l[2])?(l[0]*V.front>0?'F':'B'):cbSi
 // 自分に傷みを足す（場所 z）。戻り値＝実際の量
 function rmHurt(V,D,z,a){const Q=V.zones[z];if(!Q||a<=0)return 0;const w=cbWreck(V,D);cbHurt(V,D,z,a);if(!w&&cbWreck(V,D)&&V!==CB.opp){cbLog('自分の車両が大破しました（動けず、撃てません）');toast('自分の車両が大破しました。「全部直す」で直せます');}return a;}
 function rmWear(V,D,r,a,TS){const was=cbBroken(D,r.c);D.c[r.c.key]=Math.min(r.c.hp,(D.c[r.c.key]||0)+a);if(!was&&cbBroken(D,r.c)){cbLog(`${V===CB.opp?'相手':'自分'}の${r.c.name}が壊れた`);dmgBurst(cbToW(TS,r.c.pos),1);}}
-function rmSpark(P,n,s){for(let i=0;i<n;i++)CB.fx.push({x:P[0]+cbRnd(-.6,.6)*s,y:P[1]+cbRnd(-.4,.6)*s,z:P[2]+cbRnd(-.6,.6)*s,r:.1*s,gr:.35,col:[1,.78,.38],a:1,life:.35,max:.35,vy:cbRnd(-1,4),add:1});}
-const rmSnd=(k,v,r,lp)=>{try{if(SND.N)sndFx(k,SND.N.eng,v,r,0,lp);}catch(e){}};
+function rmSpark(P,n,s){if(GF.on())return;/* js/melee-fx.js が出す */for(let i=0;i<n;i++)CB.fx.push({x:P[0]+cbRnd(-.6,.6)*s,y:P[1]+cbRnd(-.4,.6)*s,z:P[2]+cbRnd(-.6,.6)*s,r:.1*s,gr:.35,col:[1,.78,.38],a:1,life:.35,max:.35,vy:cbRnd(-1,4),add:1});}
 /* 威力の倍率（作者の指示 2026-12-27「威力の計算は速度と重量で計算して差を出す」）：ぶつかる勢い＝重さ×速さの2乗。重さ36t（ミニRV）・時速35kmで1倍。
    速さが2倍なら4倍、重さが2倍なら2倍。貫く力は、勢いの4乗根で増える */
 const RMP={t:36,v:35},rmPow=(t,k)=>Math.max(0,t)/RMP.t*Math.pow(Math.max(0,k)/RMP.v,2),rmPen=e=>clamp(Math.pow(e,.25),.4,2.4);
@@ -160,11 +159,11 @@ function rmTouch(O,dt){const me=cbMe();if(!me||!O||dt<=0)return;const T=RMC0;T.c
     // 勢い：相手ははね飛び、自分は遅くなる
     const kv=Math.min(34,vc*mr*1.05*(K?K.kb:.8));T.kx+=n[0]*kv;T.kz+=n[1]*kv;O.v*=.25;if(O.cr){O.cr.vf*=.25;O.cr.vs*=.25;}VEH.v*=clamp(mr*(K?1-.25*K.kb/2:.45),.08,.7);
     const s=clamp(e,.5,1.8);rmSpark(H.p,Math.round(8+14*s),.8+.5*s);for(let i=0;i<5;i++)CB.fx.push({x:H.p[0]+cbRnd(-1,1),y:O.y+.3,z:H.p[2]+cbRnd(-1,1),r:.7,gr:2.2,col:[.68,.58,.44],a:.5,life:1.1,max:1.1,vy:.7});
-    rmSnd('cannon',.35+.4*s,.7,900);rmSnd('hatch',.6+.4*s,.55);if(K)rmSnd('hatch',.5,1.25);T.tk=.25;return;}
+    T.tk=.25;/* 音は js/melee-fx.js */return;}
   // ドリル・ローラー：当てたまま前へ押している間、削り続ける
   if(r&&r.K.tk&&!dead&&VEH.v>.2&&(f[0]*n[0]+f[1]*n[1])>.5){r.st.sp=Math.max(r.st.sp,17);if(T.tk<=0){T.tk=.35;const tx=CB.txt.slice(),lg=CB.log.slice();rmBlow(O,me,r.K.n,r.K.tk*rmZ(r.z)*rmPress(m1),r.K.tp*(.7+.3*r.z),H);
       // 削っている間の文字と記録は、重ならないように最後の1つだけ残す
-      {const nt=CB.txt.filter(x=>!tx.includes(x)),nl=CB.log.filter(x=>!lg.includes(x));CB.txt=tx.filter(x=>!(T.tt||[]).includes(x)).concat(nt);T.tt=nt;if(T.tl)CB.log=CB.log.filter(x=>nl.includes(x)||!T.tl.includes(x));T.tl=nl.slice(0,1);if(CB.log[0]===CB.log[1])CB.log.splice(1,1);}rmWear(me,MD,r,.5,MS);rmSpark(H.p,6,.8);rmSnd('hatch',.3,1.7+Math.random()*.3);}}
+      {const nt=CB.txt.filter(x=>!tx.includes(x)),nl=CB.log.filter(x=>!lg.includes(x));CB.txt=tx.filter(x=>!(T.tt||[]).includes(x)).concat(nt);T.tt=nt;if(T.tl)CB.log=CB.log.filter(x=>nl.includes(x)||!T.tl.includes(x));T.tl=nl.slice(0,1);if(CB.log[0]===CB.log[1])CB.log.splice(1,1);}rmWear(me,MD,r,.5,MS);rmSpark(H.p,6,.8);}}
   // 押している間は、重い相手ほど進めない
   const lim=6*MVW*(.3+mr);if(VEH.v*(f[0]*n[0]+f[1]*n[1])>lim)VEH.v+=(Math.sign(VEH.v)*lim-VEH.v)*(1-Math.exp(-dt*8));}
 /* ---- 野生の生物に当たる（作者の指示 2026-12-27「効くようにして」） ----
@@ -189,8 +188,8 @@ function rmWild(O,dt,me,MS,MD,R){const T=O.rmT||(O.rmT={arm:true,cd:0,tk:0,kx:0,
     // はね飛ばす。飛ばされた生き物は、攻撃が途切れる
     if(!gi){const kv=Math.min(26,v*mr*1.05*K.kb);T.kx+=n[0]*kv;T.kz+=n[1]*kv;O.v*=.25;if(kv>3){O.at=0;O.rs=0;O.rk=false;O.cd=Math.max(O.cd||0,.7);}}
     VEH.v*=clamp(1-(1-mr)*.95,.08,1);const s=clamp(Math.sqrt(e),.5,1.8);rmSpark(H.p,Math.round(6+10*s),.7+.4*s);for(let i=0;i<5;i++)CB.fx.push({x:H.p[0]+cbRnd(-1,1),y:O.y+.3,z:H.p[2]+cbRnd(-1,1),r:.7,gr:2.2,col:[.68,.58,.44],a:.5,life:1.1,max:1.1,vy:.7});
-    rmSnd('cannon',.3+.35*s,.7,900);rmSnd('hatch',.5+.4*s,.6);T.tk=.25;return;}
-  if(K.tk&&al>.5){r.st.sp=Math.max(r.st.sp,17);if(T.tk<=0){T.tk=.35;const n0=CB.txt.length;hit(K.tk*rmZ(r.z)*rmPress(m1),K.tp*(.7+.3*r.z));CB.txt=CB.txt.filter((x,i)=>i>=n0||x!==T.tt);T.tt=CB.txt.length>n0-1?CB.txt[CB.txt.length-1]:null;rmWear(me,MD,r,.5,MS);rmSpark(H.p,6,.8);rmSnd('hatch',.3,1.7+Math.random()*.3);}}
+    T.tk=.25;return;}
+  if(K.tk&&al>.5){r.st.sp=Math.max(r.st.sp,17);if(T.tk<=0){T.tk=.35;const n0=CB.txt.length;hit(K.tk*rmZ(r.z)*rmPress(m1),K.tp*(.7+.3*r.z));CB.txt=CB.txt.filter((x,i)=>i>=n0||x!==T.tt);T.tt=CB.txt.length>n0-1?CB.txt[CB.txt.length-1]:null;rmWear(me,MD,r,.5,MS);rmSpark(H.p,6,.8);}}
   // 重い相手は、押しても少しずつしか進まない
   const lim=6*MVW*(.3+mr)/Math.max(.05,1-mr*.9);if(v>lim)VEH.v+=(Math.sign(VEH.v)*lim-VEH.v)*(1-Math.exp(-dt*8*(1-mr)));}
 // 生き物を動かす。水の中や急な段へは押し込まない。大きい物は、足もいっしょに動かす

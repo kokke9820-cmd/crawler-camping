@@ -258,7 +258,7 @@ function wldDmg(O,me,z,d,p,nm){const Z=me.zones[z];if(!Z)return;const D=cbD(CFG.
 const wldSay=O=>{if(performance.now()-(WILD.wt||0)>6000){WILD.wt=performance.now();toast(`${O.name}に襲われています。撃つか、速度を上げて振り切ってください`);}};
 const wldZone=q=>Math.abs(q.l[0])/q.hl>Math.abs(q.l[2])/q.hw?(q.l[0]*q.me.front>0?'F':'B'):cbSide(q.l[2],q.me.front);
 function wldHit(O,q){const K=O.K.atk,me=q.me;if(!me)return;wldDmg(O,me,Math.random()<.3?'G'+cbSide(q.l[2]||.01,me.front):wldZone(q),K.d,K.p,O.an.startsWith('kamaashi')?'カマ':'ハサミ');
- const p=[O.x+Math.cos(O.h)*O.hl*1.3,O.y+O.H*.7,O.z+Math.sin(O.h)*O.hl*1.3];CB.fx.push({x:p[0],y:p[1],z:p[2],r:.5,gr:1.6,col:[1,.8,.45],a:1,life:.25,max:.25,add:1});wldSay(O);}
+ const p=[O.x+Math.cos(O.h)*O.hl*1.3,O.y+O.H*.7,O.z+Math.sin(O.h)*O.hl*1.3];if(!GF.on())CB.fx.push({x:p[0],y:p[1],z:p[2],r:.5,gr:1.6,col:[1,.8,.45],a:1,life:.25,max:.25,add:1});wldSay(O);}
 /* ---- 突撃（オオバサミ。作者の指示 2026-12-26「一瞬でさらに早く距離を詰めて腕で強く挟みつく。突撃は身体一つくらいの距離で一瞬で」）：
    かがんで狙う → 体1つ分（rush.go）を0.16秒で飛び出す → 両側から挟む。挟まれている間は車両が遅くなる。飛び出す向きは始めに決まるので、横へよけられる ---- */
 function wldRush(O,dt){const U=O.K.rush,{w,g,h}=WLDRU,b=O.rs,sc=O.K.sc||1;O.rs+=dt;O.v=0;
