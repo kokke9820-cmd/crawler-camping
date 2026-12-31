@@ -33,7 +33,7 @@ function aiPick(U){const T=AITT[U.side],r=U.rnow;if(!r||!T||!T.ec||!T.E.length)r
   if(r==='flank')return min(q=>near(q,U)*.35+(q.car?cbLife(q,q.dmg)*70:60)-(q.rnow==='rear'||q.now==='far'?70:0));
   if(r==='guard'&&T.ward&&T.ward!==U)return min(q=>near(q,T.ward)-(q.T===T.ward?40:0));return null;}
 // 闘技場の中に収まる場所
-const aiIn=(x,z)=>{const cx=TC.loc.x0+ARE.c,cz=TC.loc.z0+ARE.c,[d]=arOct(x-cx,z-cz),k=d>168?168/d:1;return{x:cx+(x-cx)*k,z:cz+(z-cz)*k};};
+const aiIn=(x,z)=>{const cx=TC.loc.x0+ARE.c,cz=TC.loc.z0+ARE.c,[d]=arOct(x-cx,z-cz);if(d<=168)return{x,z};if(ARF.tall)return{x:cx+clamp(x-cx,32-ARF.W,ARF.W-32),z:cz+clamp(z-cz,32-ARF.H,ARF.H-32)};const k=168/d;return{x:cx+(x-cx)*k,z:cz+(z-cz)*k};};
 // 列の中での横の位置
 const aiRow=(L,U)=>{const i=L.indexOf(U),w=Math.max(...L.map(q=>q.hw*2))+10;return(i-(L.length-1)/2)*w;};
 // 立つ場所。null＝決まった場所はない（戦い方のとおりに動く）

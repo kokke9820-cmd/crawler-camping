@@ -5162,6 +5162,9 @@ function cbShoot(V,D,S,yaw,TV,TD,TS,dt,mine,bonusIn){const C=cbCtrl(V,D,bonusIn)
     if(w.st.sub&&Math.abs(cbWrap(al-yaw[k]))<=.12)wkSub(w,st,dt,dist,yaw[k],(q,Q)=>{if(waWhy(V,S,q,Q.k,mw,TV,TS,dist))return;const mn=C.man.includes(w);waFire(Q.k,dist,()=>cbFireShot(q,Q,V,S,yaw[k],TV,TS,mine,mn?C.bonus:0,dist,!mn&&Math.random()>cbFarK(dist)));});
     if(why||Math.abs(cbWrap(al-yaw[k]))>0.12||st.cd>0)continue;WAI.los=los;
     st.cd=1/W_.f*(0.85+0.3*Math.random());const mn=C.man.includes(w);waFire(W_.k,dist,()=>cbFireShot(w,W_,V,S,yaw[k],TV,TS,mine,mn?C.bonus:0,dist,!mn&&Math.random()>cbFarK(dist)));}}
+// 弾が車内で当たる部品を選ぶ。操縦室は小さい的なので、CBCAB の割合でしか当たらない（作者の指示 2026-12-31「操縦席への命中率を下げる」）。それた弾は、近くのほかの部品に当たるか、何にも当たらずに抜ける
+const CBCAB={k:.3};
+function cbPickC(L){const c=L[(Math.random()*L.length)|0];if(!c||c.kind!=='cab'||Math.random()<CBCAB.k)return c||null;const M=L.filter(q=>q.kind!=='cab');return M.length?M[(Math.random()*M.length)|0]:null;}
 function cbAimPt(TV,TD,mode){const r=()=>Math.random()*2-1;
   if(mode==='gear')return[r()*TV.hl*0.8,cbRnd(0.3,Math.max(0.4,TV.FY-0.2)),(Math.random()<0.5?-1:1)*TV.hw*0.9];
   if(mode==='weap'){const a=(TV.cr?TV.comps:TV.weaps).filter(w=>!cbBroken(TD,w));if(a.length){const p=a[(Math.random()*a.length)|0].pos;return[p[0]+r()*0.5,p[1]+r()*0.3,p[2]+r()*0.5];}}
@@ -5208,7 +5211,7 @@ function cbResolve(s,hit){const T=s.to,TD=T===CB.opp?T.dmg:cbD(CFG.dmg||(CFG.dmg
   const cosI=W_.k==='mortar'?1:Math.max(0.05,Math.abs(hit.dl[hit.ax]));const eff=mm/Math.max(0.3,cosI)*(1+0.3*sl);
   const ang=Math.acos(Math.min(1,cosI))*180/Math.PI;let res,dmg=0,comp=null;
   if(W_.k!=='laser'&&W_.k!=='mortar'&&ang>70-sl*15&&W_.p<eff*2){res='はじいた';}
-  else if(W_.p>=eff){res='貫通';dmg=W_.d;if(!arm&&Math.random()<0.45){const cs=T.comps.filter(c=>(c.zone===z||(c.zone==='G'&&z[0]==='G'))&&!cbBroken(TD,c));if(cs.length){comp=cs[(Math.random()*cs.length)|0];}}}
+  else if(W_.p>=eff){res='貫通';dmg=W_.d;if(!arm&&Math.random()<0.45){const cs=T.comps.filter(c=>(c.zone===z||(c.zone==='G'&&z[0]==='G'))&&!cbBroken(TD,c));if(cs.length){comp=cbPickC(cs);}}}
   else if(W_.p>=eff*0.6){res='傷めた';dmg=W_.d*0.35;}
   else{res=/he|missile/.test(W_.k)?'装甲で止まった（爆風）':'装甲で止まった';dmg=W_.d*(/he|missile/.test(W_.k)?0.12:0.04);}
   const wasW=cbWreck(T,TD),fit=fitMul(T,TD,z,W_.k);dmg=cbHurt(T,TD,z,dmg*fit)||0;const more=W_.k==='missile'?wkBlast(T,TD,z,pl,W_):'';

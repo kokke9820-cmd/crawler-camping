@@ -38,7 +38,18 @@ function roadFix(){const N=n=>MAP.cities.find(c=>c.name===n),A=Math.PI/180;
   {const S=ROADX.findIndex(q=>q[0]==='チャルカム南')+13,E=ROADX.findIndex(q=>q[0]==='チャルカム東')+13,P=rfPts(MAP.roads[S]),j=MAP.roads[E][0],D=rfCum(P),u=rfAt(D,D[D.length-1]-450),W=rfPts(MAP.roads[8]),k=rfNear(W,j[0],j[1]);rfSet(S,P.slice(0,u+1).concat(rfCurve(P[u],rfDir(P,u),[j[0],j[1]],rfDir(W,k)-90*A),[[j[0],j[1]]]));}
   /* 7 ケルの東の門の外：行き過ぎて戻る点を取り、まっすぐつなぐ */
   rfRound(4,36061,33528,20,270);
+  /* 8 ビダラ：谷の道が橋の下をくぐる所で、橋の脚から離す（作者 2026-12-31「全て直して」） */
+  {const P=rfPts(MAP.roads[23]),k=rfNear(P,8146,22493);let a=k,b=k;while(a>0&&Math.hypot(P[a][0]-8146,P[a][1]-22493)<110)a--;while(b<P.length-1&&Math.hypot(P[b][0]-8146,P[b][1]-22493)<110)b++;rfSet(23,P.slice(0,a).concat(stDodge(P.slice(a,b+1),[[8156.6,22503.2,12.5]],9).filter((q,i,A)=>i%4===0||i===A.length-1),P.slice(b+1)));}
 }
+// 点の並びをなめらかな曲線にする（streets.js と、街の配置を決める ring-town.js が使う）
+function stCurve(P){const o=[];for(let k=0;k<P.length-1;k++){const a=P[Math.max(0,k-1)],b=P[k],c=P[k+1],d=P[Math.min(P.length-1,k+2)],n=Math.max(3,Math.round(Math.hypot(c[0]-b[0],c[1]-b[1])/9));for(let s=0;s<n;s++){const t=s/n,f=i=>0.5*(2*b[i]+(c[i]-a[i])*t+(2*a[i]-5*b[i]+4*c[i]-d[i])*t*t+(3*b[i]-a[i]-3*c[i]+d[i])*t*t*t);o.push([f(0),f(1)]);}}o.push(P[P.length-1]);return o;}
+/* ---- 街の通りを、柱・塔・建物の足元からよける（作者の指示 2026-12-31「全て直して」） ----
+   P＝通りの点の並び、O＝よける丸 [x, z, 半径]、hw＝通りの真ん中から丸までの空き。当たる所だけを横へふくらませ、前後はなめらかに元の線へ戻す。両はしは動かさない（ほかの道とのつなぎ目のため） */
+function stDodge(P,O,hw){if(P.length<2)return P;const hit=o=>{const n=o[2]+hw;for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i],x=b[0]-a[0],z=b[1]-a[1],t=clamp(((o[0]-a[0])*x+(o[1]-a[1])*z)/(x*x+z*z||1),0,1);if(Math.hypot(o[0]-a[0]-x*t,o[1]-a[1]-z*t)<n)return true;}return false;};if(!O.some(hit))return P;
+  let Q=[P[0]];for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i],n=Math.max(1,Math.round(Math.hypot(b[0]-a[0],b[1]-a[1])/3));for(let k=1;k<=n;k++)Q.push([a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n]);}const N=Q.length;
+  for(let it=0;it<5;it++){let mv=false;for(const o of O){const need=o[2]+hw,S=rfCum(Q);let b=0,m=1e9;for(let i=0;i<N;i++){const d=Math.hypot(Q[i][0]-o[0],Q[i][1]-o[1]);if(d<m){m=d;b=i;}}if(m>=need-.05)continue;mv=true;const h=rfDir(Q,b);let nx=-Math.sin(h),nz=Math.cos(h);if((Q[b][0]-o[0])*nx+(Q[b][1]-o[1])*nz<0){nx=-nx;nz=-nz;}const e=need-m+.1,L=need*.8,F=need*1.6+12,end=S[N-1];
+      Q=Q.map((q,i)=>{const w=(1-smooth01((Math.abs(S[i]-S[b])-L)/F))*smooth01(Math.min(S[i],end-S[i])/9);return[q[0]+nx*e*w,q[1]+nz*e*w];});}if(!mv)break;}
+  return Q;}
 // わだちの道：街道に重なる所・同じ所を行って戻る所をはぶく。[始めの点 x, z, 残す点の番号の始め, 終わり]
 const RFTR=[[18991,40670,0,109],[19969,18556,0,191],[41686,31552,0,50]];
 function rfTrail(P){for(const[x,z,a,b]of RFTR)if(P[0]===x&&P[1]===z)return P.slice(a*2,(b+1)*2);return P;}
