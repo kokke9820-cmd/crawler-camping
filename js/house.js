@@ -313,13 +313,14 @@ function hsGather(H,slot,vis,lod){const L=H[slot]||(H[slot]={});const out=new Ma
 // 家の多い街（ヴァラなど）では、細かい形で描く距離を縮めて、三角形の数を決めた量に収める
 function hsBudget(H,vis,N,F,max){const L=[];for(const q of H.C.values()){const z=vis(q);if(z<0)continue;let n=0;const x=[0,0,0,0];for(const[ai,l]of q.L){const a=H.A[ai];if(a.sty!=='tree'&&a.sty!=='yd'){const k=l.length/HSI;n+=k;if(a.mx)for(let j=0;j<4;j++)x[j]+=k*a.mx[j];}}if(n)L.push([z,n,x]);}
   for(const g of[1,0.85,0.72,0.6,0.5,0.42]){let t=0;for(const[z,n,x]of L)t+=n*(z<N*g?2300:z<F*g?490:z<F*2.4?143:26)+x[z<N*g?0:z<F*g?1:z<F*2.4?2:3];/* x＝作り込んだ建物（js/town-mod.js）に足した分 */if(t<max)return g;}return 0.35;}
-function hsEach(f){for(const c of(MAP.draws||MAP.cities)){if(c.HI&&c.HI.ok&&GM.city&&GM.city[(MAP.draws||MAP.cities).indexOf(c)])f(c);}}
+const HSX={c:null}; // 戦闘試験の戦場の街（js/arena-land-form.js）。入っている間は、荒野の街の代わりにこれだけを描く
+function hsEach(f){if(HSX.c){if(HSX.c.HI&&HSX.c.HI.ok)f(HSX.c);return;}for(const c of(MAP.draws||MAP.cities)){if(c.HI&&c.HI.ok&&GM.city&&GM.city[(MAP.draws||MAP.cities).indexOf(c)])f(c);}}
 const HSTF=[2600,2600,2200,2600,900,1300,260,520]; // 木・草を描く距離
 let HSB=0;// 1コマに新しく作る形の数の上限
 // 壁の素材（js/wall-gl.js）を付ける家：ヴァラと、絵を手本にした街だけ。値は素材の番号
 const HSMAT={vala:3.34,kel:3,skp:3,skf:3.3,tal:3,chal:3};
 function hsRun(D,P,key,mt){for(const[a,q,ib,n]of D){if(P.u.uHm)gl.uniform1f(P.u.uHm,mt&&q<3?HSMAT[a.sty]||0:0);let m=a.m[q];if(!m){if(HSB<=0){m=a.m[3]||a.m[2]||a.m[1]||a.m[0];if(!m)m=hsMesh(a,3);}else{HSB--;m=hsMesh(a,q);}}const l=hsVao(m,P,key+(ib._i||(ib._i=++HSD.id||(HSD.id=1))),ib);gl.bindVertexArray(l);gl.drawArraysInstanced(gl.TRIANGLES,0,m.n,n);}gl.bindVertexArray(null);}
-function hsDraw(sky,WM){if(HSD.bad||(typeof landTC==='function'&&landTC()))return;let any=0;hsEach(()=>any++);if(!any)return;if(!HSD.P){if(!glBgK(VS_HS,FS_LOB)||!glBgK(VS_HS,FS_SHD))return;try{hsInit();}catch(e){console.warn('hs',e);HSD.bad=true;return;}}HSB=3;
+function hsDraw(sky,WM){if(HSD.bad||(typeof landTC==='function'&&landTC()&&!HSX.c))return;let any=0;hsEach(()=>any++);if(!any)return;if(!HSD.P){if(!glBgK(VS_HS,FS_LOB)||!glBgK(VS_HS,FS_SHD))return;try{hsInit();}catch(e){console.warn('hs',e);HSD.bad=true;return;}}HSB=3;
   const P=HSD.P,u=P.u,ew=eyeWorld(),on=landOn()&&!!LAND.M,q=(LAND.q!=null?LAND.q:2),N=([70,105,150][q]||150)*TN.hsD,F=([260,400,560][q]||560)*TN.hsD;ldUni(P,on?1:0);gl.uniformMatrix4fv(u.uVP,false,VPm);gl.uniformMatrix4fv(u.uModel,false,WM);gl.uniform3fv(u.uLight,sky.light);gl.uniform3fv(u.uEye,eye);gl.uniform3fv(u.uFog,HAZE.map(v=>v/255));gl.uniform1f(u.uAlpha,1);gl.uniform4fv(u.uTint,[0,0,0,0]);gl.uniform1f(u.uNight,NIGHT);if(u.uFogOn)gl.uniform1f(u.uFogOn,CURFOG);if(u.uLD)gl.uniform3fv(u.uLD,LD);if(u.uHs)gl.uniform1f(u.uHs,1);if(u.uSh)gl.uniform1f(u.uSh,0);if(u.uC)gl.uniform3f(u.uC,0,0,0);
   const M=M4.mul(VPm,WM);
   hsEach(c=>{const dd=Math.hypot(c.x-VEH.x,c.z-VEH.z);if(dd>c.r+(c.far||1500)+300)return;if(u.uFogD)gl.uniform2fv(u.uFogD,fogD());
@@ -327,7 +328,7 @@ function hsDraw(sky,WM){if(HSD.bad||(typeof landTC==='function'&&landTC()))retur
     const k=[VPm[0],VPm[2],VPm[4],VPm[6],VPm[8],VPm[10],VPm[12],VPm[14]].map(v=>v.toFixed(3)).join()+Math.round(VEH.x/3)+','+Math.round(VEH.z/3)+','+(VEH.h||0).toFixed(2)+q+TN.hsD;const H=c.HI;if(k!==H.k){H.k=k;const g=hsBudget(H,vis,N,F,typeof GRN!=='undefined'&&c===GRN.c||c.ham==='rings'?[5e5,6.5e5,8e5][q]||8e5/* 家が約4400軒ぎっしり並ぶので、遠くの家は早めに簡単な形にする */:[6e5,9e5,1e9][q]||1e9);hsGather(H,'v',vis,d=>d<N*g?0:d<F*g?1:d<F*2.4?2:3);}gl.useProgram(P.p);hsRun(H.v.D,P,'m',c.pic||c===SKP.c||(typeof VAL!=='undefined'&&VAL&&c===VAL.c));});
   gl.useProgram(PM.p);}
 // 影を落とす（land.js の ldCast から）
-function hsShadow(v,cas,R){if(HSD.bad||!HSD.PS||landTC())return;const P=HSD.PS,u=P.u;gl.useProgram(P.p);gl.uniformMatrix4fv(u.uVP,false,new Float32Array(v.m));gl.uniformMatrix4fv(u.uModel,false,MODEL_ID);gl.uniform1f(u.uSh,1);gl.uniform3fv(u.uC,v.C);if(u.uNight)gl.uniform1f(u.uNight,0);if(u.uEye)gl.uniform3f(u.uEye,0,0,0);
+function hsShadow(v,cas,R){if(HSD.bad||!HSD.PS||landTC()&&!HSX.c)return;const P=HSD.PS,u=P.u;gl.useProgram(P.p);gl.uniformMatrix4fv(u.uVP,false,new Float32Array(v.m));gl.uniformMatrix4fv(u.uModel,false,MODEL_ID);gl.uniform1f(u.uSh,1);gl.uniform3fv(u.uC,v.C);if(u.uNight)gl.uniform1f(u.uNight,0);if(u.uEye)gl.uniform3f(u.uEye,0,0,0);
   hsEach(c=>{if(Math.hypot(c.x-VEH.x,c.z-VEH.z)>c.r*2.2+R)return;const s='s'+cas,D=hsGather(c.HI,s,p=>{const d=Math.hypot(p.x-VEH.x,p.z-VEH.z);return d>R+70?-1:d;},d=>cas===1?3:cas==='top'?2:d<160?1:2);HSB=2;hsRun(D,P,'s');});}
 // 地面に座らせて置く：四すみの地面の高さを調べ、床は高いすみに、土台は低いすみの下まで伸ばす（坂でも浮かない）
 const HSTEP={tal:1,talt:1,talg:1,klz:1,chal:1,gar:1,kel:1};

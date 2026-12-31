@@ -93,7 +93,7 @@ const arGuns=U=>U.weaps.filter(w=>!cbBroken(U.dmg,w)),arBoxD=(U,T)=>{const l=cbT
 function arCar(U,dt){if(U.cr){if(mkArHeld(U,dt))return;/* 機械のハマガニは、動きも攻撃も js/creature.js */const T=U.T;if(T)U.hurtT=1;/* 闘技場では、遠くの相手にも向かっていく */U.y+=(groundH(U.x,U.z)-U.y)*Math.min(1,dt*8);arAs(T,U,me=>crStep(U,dt,me,me.dmg,cbSpeedMul(U,U.dmg)));{/* 背の低い相手には、ハサミの先が上を通ってしまう。届く近さなら当てる */const C=U.cr,K=C.K;if(T&&arLive(T)&&C.st==='hit'&&!C.hit&&C.t<.08&&Math.max(0,arD(U,T)-Math.min(T.hl,T.K&&T.K.gi?30:99))<K.reach+1){C.hit=true;const q=C.kd==='S'?K.slam:K.pinch;arBlow(U,T,C.arms[C.n].s>0?'右のハサミ':'左のハサミ',q.d,q.p);}}arKeep(U,U.hl+2);return;}
   const D=U.dmg,om=cbSpeedMul(U,D),T=U.T,hd=mkArHeld(U,dt);U.guns=arGuns(U).length;const mel=U.mel.filter(m=>!cbBroken(D,m.c)),M=T||AR.t>0&&U.rnow?aiMove(U,T,mel,dt):null,nr=!!(M&&M.nr),ram=!!(M&&M.ram);let tv=0,rev=1;
   if(!hd){if(om>0&&U.spd>0&&(M||U.v)){const[u,v]=arC(U),e=arOct(u,v)[0]/ARE.R;let mx=M?M.mx:0,mz=M?M.mz:0,sp=M?M.sp:0;const stay=!mx&&!mz;
-    if(e>.8){const w=(e-.8)*7,m=arMid(u,v),a=u-m[0],b=v-m[1],l=Math.hypot(a,b)||1;mx-=a/l*w;mz-=b/l*w;}
+    if(e>.8&&!LND.on){const w=(e-.8)*7,m=arMid(u,v),a=u-m[0],b=v-m[1],l=Math.hypot(a,b)||1;mx-=a/l*w;mz-=b/l*w;}
     // 動いているときは、味方・残骸・ほかの車両をよける向きを選ぶ（js/arena-ai.js の aiAvoid）。止まっているときは、近すぎる物から離れる
     if(!stay){let k;[mx,mz,k]=aiAvoid(U,T,M,mx,mz,sp,dt);sp*=k;}
     else for(const q of AR.U)if(q!==U&&!(nr&&q===T)){const a=U.x-q.x,b=U.z-q.z,d=Math.hypot(a,b)||1,r=U.hl+q.hl+5;if(d<r){mx+=a/d*(1-d/r)*1.6;mz+=b/d*(1-d/r)*1.6;}}
@@ -127,7 +127,7 @@ function arTick(dt){AR.t+=dt;eydTick(dt);aiTeams();const A=arAll(),me=O=>{if((O.
       let T=O.T;const E=WLDHN[O.an]?WLDHN[O.an].eat:O.K.bug&&O.K.atk?O.K.eat:null;if(E&&T&&O.side){const d=arD(T,O);if(O.md==='prey'?d>26:d>45&&!(O.fu>0)&&HU.L.some(q=>!q.dead&&!q.gone&&q.side!==O.side&&E.includes(q.an)&&arD(q,O)<70))T=null;}
       if(T&&O.K.md==='amb'&&O.md!=='hunt'&&(O.side||AR.t>22)/* 勢力の生き物は、待ちぶせしないで最初から向かう */){O.md='hunt';O.mad=1;}if(T)O.st=24;
       if(O.K.gi&&!O.K.rage){const[u,v]=arC(O);const m=arMid(u,v);if(arOct(u,v)[0]>120)O.h=cbWrap(O.h+clamp(cbWrap(Math.atan2(m[1]-v,m[0]-u)-O.h),-.12*dt,.12*dt));}
-      arAs(T,O,()=>huStep(O,dt));}
+      arAs(LND.on?lndLure(O,T,dt):T,O,()=>huStep(O,dt));}
     else arAs(null,O,()=>huStep(O,dt));
     arKeep(O,O.K.gi?34*(O.K.sc||1):O.hl+1.5);}
   bhArena(dt);// 体どうしの当たり（js/body-hit.js）

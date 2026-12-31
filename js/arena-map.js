@@ -38,8 +38,10 @@ function amRay(p,q){let m=2;for(const c of AMAP.C){const dx=q[0]-p[0],dz=q[2]-p[
     const L=Math.hypot(dx,dz,q[1]-p[1]),n=clamp(Math.ceil(L/.7),1,60);for(let i=1;i<=n;i++){const t=i/n;if(t>=m)break;if(amIn(c,p[0]+dx*t,p[1]+(q[1]-p[1])*t,p[2]+dz*t)){m=t;break;}}}return m;}
 // 上へ行くほど細くなる形で見る
 function amIn(c,x,y,z){const e=(y-c.y)/c.H;if(e>=1)return false;const k=e<=0?1:Math.sqrt(1-e*e*.8);const a=x-c.x,b=z-c.z,p=(a*c.c+b*c.s)/(c.l*k),q=(b*c.c-a*c.s)/(c.w*k);return c.rk?p*p+q*q<1.1:Math.abs(p)<1&&Math.abs(q)<1;}
-{const _s=cbShotStep;cbShotStep=function(s,dt){if(!AR.on||!AMAP.C.length)return _s.apply(this,arguments);const p=[s.x,s.y,s.z];if(s._am==null)s._am=AMAP.C.some(c=>amIn(c,...p))?1:0;/* 岩に寄せた砲口から出た弾は、岩の外へ出るまで止めない */
-   if(s._am){if(!AMAP.C.some(c=>amIn(c,...p)))s._am=0;return _s.apply(this,arguments);}
+// 弾が当たる物があるか・その点が物の中か（4つの戦場では js/arena-land.js が、場所の表で見る）
+let amAny=()=>AMAP.C.length>0,amAt=(x,y,z)=>AMAP.C.some(c=>amIn(c,x,y,z));
+{const _s=cbShotStep;cbShotStep=function(s,dt){if(!AR.on||!amAny())return _s.apply(this,arguments);const p=[s.x,s.y,s.z];if(s._am==null)s._am=amAt(...p)?1:0;/* 岩に寄せた砲口から出た弾は、岩の外へ出るまで止めない */
+   if(s._am){if(!amAt(...p))s._am=0;return _s.apply(this,arguments);}
    const q=[p[0]+s.vx*dt,p[1]+(s.vy-(s.g||0)*dt)*dt,p[2]+s.vz*dt],t=amRay(p,q);if(t>1)return _s.apply(this,arguments);
    const e=[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t,p[2]+(q[2]-p[2])*t];if(cbRay(s,e))return _s.apply(this,arguments);/* 岩の手前で相手に当たる */
    if(GF.wall(s,e))return false;const he=/he|mortar|missile/.test(s.W.k);CB.fx.push({x:e[0],y:e[1],z:e[2],r:he?1.2:.4,gr:he?2.8:1,col:[.66,.58,.48],a:.75,life:he?1.3:.6,max:he?1.3:.6,vy:.6});if(he)CB.fx.push({x:e[0],y:e[1],z:e[2],r:1.1,gr:3,col:[1,.55,.2],a:1,life:.35,max:.35,add:1});return false;};

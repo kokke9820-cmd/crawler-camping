@@ -107,7 +107,7 @@ function ldUpload(g,re){/* 外の輪が変わったら、内の輪のふちも�
 // 新しく調べた点のとなりは、向きと色も作り直す
 function ldMark(g,P,part){for(let k=0;k<P.length;k+=2)for(let a=-LDM;a<=LDM;a++)for(let b=-LDM;b<=LDM;b++){const i=P[k]+a,j=P[k+1]+b,q=ldIx(g,i,j);if(g.st[q]===3&&g.KX[q]===i&&g.KZ[q]===j)g.st[q]=2;}if(!part)g.P=null;}
 function landWork(){const fast=timeScale>=10?2:timeScale>=3?1:0,tc=landTC();
-  {const k=tc?TC.kind+(TC.loc?TC.loc.x0:''):'';if(LAND.tk!==k){LAND.tk=k;LAND.tc=null;}}if(LAND.tc!==tc){LAND.tc=tc;LAND.first=true;for(const g of LAND.G)ldAlloc(g);}
+  {const k=tc?TC.kind+(TC.loc?TC.loc.x0:'')+(TC.dk||'')/* 戦闘試験の戦場（js/arena-land.js）。場所を替えたら地面を作り直す */:'';if(LAND.tk!==k){LAND.tk=k;LAND.tc=null;}}if(LAND.tc!==tc){LAND.tc=tc;LAND.first=true;for(const g of LAND.G)ldAlloc(g);}
   if((LAND.fast||0)!==fast){LAND.fast=fast;const g=LAND.G[0];g.S=[4,8,12][fast];g.R=fast===2?648:448;ldAlloc(g);}
   const G=tc?[LAND.G[0]]:LAND.q>1?LAND.G:LAND.G.slice(0,4); /* 5つ目（遠くの山の線を細かくする輪）は、力のある端末だけ。ひまなときに少しずつ調べ、そろったら4つ目と入れ替わる */
   if(LAND.G[4].up&&!G.some(q=>q.pend)){LAND.G[4].up=0;ldUpload(LAND.G[4]);}

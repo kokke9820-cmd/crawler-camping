@@ -66,7 +66,7 @@ function courseDraw(WM){if(!BUILDMODE||!TC.loc||!TC.on)return;const L0=TC.loc,cu
   if(TCT.k!==tcKey()){for(const t of TCT.M.values())freeMesh(t.m);TCT.M.clear();TCT.k=tcKey();}
   let jobs=[],ew=eyeWorld(),c=Math.cos(VEH.h),s=Math.sin(VEH.h),fx=c*FW[0]-s*FW[2],fz=s*FW[0]+c*FW[2];
   for(let j=0;j<n;j++)for(let i=0;i<n;i++){const u=(i+.5)*TCT.L-TC.M,v=(j+.5)*TCT.L-TC.M,d=Math.hypot(u-cu,v-cv),id=i*64+j;let t=TCT.M.get(id);if(d>(TC.far||560)||TC.out&&TC.out(u,v)){if(t&&d>(TC.far||560)+60){freeMesh(t.m);TCT.M.delete(id);}continue;}
-    const k=tcZone(u,v),rough=TC.kind==='run'&&(TC.crs||k==='fine'||k==='rock'||k==='big'||k==='steep'||k==='slope'),q=d<95?(rough?0:1):d<(t&&t.q<2?215:190)?(rough?1:2):3;if(!t||(t.q!==q&&!(t.q<q&&d<t.d+25)))jobs.push([(t?1e4:0)+d,i,j,q,id]);
+    const k=tcZone(u,v),rough=TC.kind==='run'&&(TC.crs||k==='fine'||k==='rock'||k==='big'||k==='steep'||k==='slope'),ln=LND.on&&TC.kind==='arena'/* 4つの戦場は、遠くも細かめに（岸や道の形がくずれるため） */,q=d<95?(rough?0:1):d<(t&&t.q<2?215:190)?(rough||ln?1:2):ln?2:3;if(!t||(t.q!==q&&!(t.q<q&&d<t.d+25)))jobs.push([(t?1e4:0)+d,i,j,q,id]);
     if(t){const x=L0.x0+u-ew[0],z=L0.z0+v-ew[1];if(x*fx+z*fz>-60)drawMesh(t.m,WM);}}
   jobs.sort((a,b)=>a[0]-b[0]);const t0=performance.now(),lim=TCT.M.size<30?400:5;
   for(const[d,i,j,q,id]of jobs){let t=TCT.M.get(id);const T=tcTile(i,j,[1.25,2.5,5,10][q]);if(!t)TCT.M.set(id,t={m:mkMesh()});gl.bindBuffer(gl.ARRAY_BUFFER,t.m.tri.buf);gl.bufferData(gl.ARRAY_BUFFER,T,gl.STATIC_DRAW);t.m.tri.count=T.length/STRIDE;t.q=q;t.d=d%1e4;if(performance.now()-t0>lim)break;}}

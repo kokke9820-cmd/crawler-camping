@@ -7,6 +7,7 @@
 const AITS={auto:'おまかせ',mel:'格闘',cqc:'近射と格闘',gun:'射撃主体',far:'遠距離砲撃',run:'機動射撃',ram:'体当たり'};
 const AITR={'':'なし',van:'前衛',rear:'後衛',flank:'遊撃',guard:'護衛'};
 const AITN={gun:[80,140],gunT:[120,200]/* 縦長の場所 */,arm:2/* 「おまかせ」が接近戦を選ぶ、腕の強さ÷射撃の強さ */,run:[50,90],cqc:[8,24],hit:15/* 射撃主体が殴り返す近さ */,back:45/* 後衛が前衛から下がる距離 */,lead:45/* 殴らない前衛が、味方との間に立って相手へ詰める距離 */,ward:30,sp:{mel:30,cqc:20,gun:17,far:14,run:26,ram:48}};
+const aiGun=()=>LND.on?LNDD[LND.k].gun:ARF.tall?AITN.gunT:AITN.gun; // 「射撃主体」が取る距離。場所ごとに違う
 const aiGap=(U,T,d)=>d-U.hl*.7-Math.min(T.hl,T.K&&T.K.gi?30:99);
 const aiVec=(a,b)=>{const x=b.x-a.x,z=b.z-a.z,d=Math.hypot(x,z)||1;return[x/d,z/d,d];};
 // いちばん強い武器
@@ -33,7 +34,7 @@ function aiPick(U){const T=AITT[U.side],r=U.rnow;if(!r||!T||!T.ec||!T.E.length)r
   if(r==='flank')return min(q=>near(q,U)*.35+(q.car?cbLife(q,q.dmg)*70:60)-(q.rnow==='rear'||q.now==='far'?70:0));
   if(r==='guard'&&T.ward&&T.ward!==U)return min(q=>near(q,T.ward)-(q.T===T.ward?40:0));return null;}
 // 闘技場の中に収まる場所
-const aiIn=(x,z)=>{const cx=TC.loc.x0+ARE.c,cz=TC.loc.z0+ARE.c,[d]=arOct(x-cx,z-cz);if(d<=168)return{x,z};if(ARF.tall)return{x:cx+clamp(x-cx,32-ARF.W,ARF.W-32),z:cz+clamp(z-cz,32-ARF.H,ARF.H-32)};const k=168/d;return{x:cx+(x-cx)*k,z:cz+(z-cz)*k};};
+const aiIn=(x,z)=>{if(LND.on)return lndIn(x,z);/* js/arena-path.js */const cx=TC.loc.x0+ARE.c,cz=TC.loc.z0+ARE.c,[d]=arOct(x-cx,z-cz);if(d<=168)return{x,z};if(ARF.tall)return{x:cx+clamp(x-cx,32-ARF.W,ARF.W-32),z:cz+clamp(z-cz,32-ARF.H,ARF.H-32)};const k=168/d;return{x:cx+(x-cx)*k,z:cz+(z-cz)*k};};
 // 列の中での横の位置
 const aiRow=(L,U)=>{const i=L.indexOf(U),w=Math.max(...L.map(q=>q.hw*2))+10;return(i-(L.length-1)/2)*w;};
 // 立つ場所。null＝決まった場所はない（戦い方のとおりに動く）
@@ -54,10 +55,11 @@ const aiLeg=(U,i)=>{const h=i?U.hw:U.hl;return h+(U.vh?Math.max(0,U.vh[i]-h)*BHK
 function aiBox(q){const f=q.front||1,v=q.car&&!arLive(q)?0:q.v||0,c=Math.cos(q.h),s=Math.sin(q.h);return{q,x:q.x,z:q.z,c,s,l:aiLeg(q,0),w:aiLeg(q,1),vx:f*c*v,vz:f*s*v};}
 const aiSd=(b,x,z)=>{const p=x-b.x,q=z-b.z,a=Math.abs(p*b.c+q*b.s)-b.l,d=Math.abs(q*b.c-p*b.s)-b.w;return a>0&&d>0?Math.hypot(a,d):Math.max(a,d);};
 function aiNear(U,T,nr,R){const L=[];for(const q of arAll())if(q!==U&&!(nr&&q===T)&&!q.gone&&!(q.dg>.3)&&!(q.K&&(q.K.gi||q.K.mk))&&arD(U,q)<R+q.hl+U.hl)L.push(aiBox(q));return L;}
-function aiAvoid(U,T,M,mx,mz,sp,dt){const S=U.av||(U.av={t:Math.random()*.1,a:0,k:1});if((S.t-=dt)<=0){S.t=.1;const L=aiNear(U,T,M.nr,sp*2.4+6);if(!L.length){S.a=0;S.k=1;}else{
+function aiAvoid(U,T,M,mx,mz,sp,dt){const S=U.av||(U.av={t:Math.random()*.1,a:0,k:1});if((S.t-=dt)<=0){S.t=.1;const L=aiNear(U,T,M.nr,sp*2.4+6);if(!L.length&&!LND.on){S.a=0;S.k=1;}else{
     const g=Math.atan2(mz,mx),r=aiLeg(U,1)+AIV.m,n=U.hl*.85,h0=Math.atan2(Math.sin(U.h)*U.front*(U.v<-1?-1:1),Math.cos(U.h)*U.front*(U.v<-1?-1:1)),v=Math.max(4,Math.min(sp,Math.abs(U.v)+7)),[u0,w0]=arC(U);let bc=1e9,ba=0,bh=0;
     for(const a of AIV.A){let c=Math.abs(a)*.55+(a<0?.04:0)/* 向かい合ったときに、同じ側へよける */+Math.abs(cbWrap(a-S.a))*.12+Math.abs(cbWrap(g+a-h0))*(Math.abs(U.v)>3?.12:0)+(a&&Math.abs(U.v)>5&&Math.cos(g+a-h0)<-.4?.5:0)/* 走っている途中で逆向きに切り返すのは、最後の手段 */,hit=0;const x=Math.cos(g+a),z=Math.sin(g+a);if(c>=bc)continue;
       for(const b of L){let p=0;for(let i=0;i<5;i++){const t=AIV.T[i],X=U.x+x*v*t-b.vx*t,Z=U.z+z*v*t-b.vz*t,d=Math.min(aiSd(b,X,Z),aiSd(b,X+x*n,Z+z*n))-r;if(d<0){const e=Math.min(1.6,-d/(AIV.m+1.5))*AIV.W[i];p+=e;if(i<2&&d<-AIV.m)hit=Math.max(hit,i?.5:.75);}}c+=p*AIV.k*.5;if(c>=bc)break;}
+      if(LND.on){/* 建物・岩・急な斜面・深い水 */const nd=Math.min(aiLeg(U,1)+.8,lndCl(u0,w0)+.4);let p=0;for(let i=0;i<5;i++){const t=AIV.T[i],q=nd-Math.min(lndCl(u0+x*v*t,w0+z*v*t),lndCl(u0+x*(v*t+n),w0+z*(v*t+n))+.6);if(q>0){const e=Math.min(1.8,q/2.2)*AIV.W[i];p+=e;if(i<2&&q>1.6&&!M.np)hit=Math.max(hit,i?.45:.7);}}c+=p*AIV.k*(M.np?.15:.6)/* 道にそっている間は、道の方を信じる */;if(c>=bc)continue;}
       {const[o]=arOct(u0+x*v*1.3,w0+z*v*1.3);if(o>ARE.R-U.hl-3)c+=.8+(o-ARE.R+U.hl+3)*.05;}
       if(c<bc){bc=c;ba=a;bh=hit;}}
     S.a=ba;S.k=1-bh;}}
@@ -68,7 +70,7 @@ function aiLane(U,T){const w=aiTop(U);if(!w||/mortar|missile/.test(w.st.k))retur
 function aiFree(U,p){const r=U.hw+3;for(let k=0;k<2;k++)for(const q of AR.U){if(q===U||arLive(q)&&Math.abs(q.v)>3||Math.hypot(q.x-p.x,q.z-p.z)>q.hl+r+4)continue;const b=aiBox(q),d=aiSd(b,p.x,p.z);if(d>=r)continue;const[x,z]=aiVec(q,Math.hypot(p.x-q.x,p.z-q.z)<.5?U:p),n=aiIn(p.x+x*(r-d),p.z+z*(r-d));p.x=n.x;p.z=n.z;}return p;}
 /* ---------- 動く向きと速さ ----------
    戻り値：mx,mz 行きたい向き／sp 速さ／nr 相手に触れてよい（後ろ向きに進まない）／face 止まっているときに向ける向き／ram */
-function aiMove(U,T,mel,dt){const R=U.rams&&U.rams.length?rmLive(U,U.dmg):[],s=aiSty(U,T,mel,R,dt),M={mx:0,mz:0,sp:Math.min(U.spd,AITN.sp[s]),nr:false,ram:false,face:null},P=aiPost(U,T,s,dt);U.aim=s==='run'?'gear':null;if(s!=='ram')U.bk=0;
+function aiMove(U,T,mel,dt){const R=U.rams&&U.rams.length?rmLive(U,U.dmg):[],s=aiSty(U,T,mel,R,dt),M={mx:0,mz:0,sp:Math.min(U.spd,AITN.sp[s]),nr:false,ram:false,face:null},P=aiPost(U,T,s,dt);U.pgo=P;U.aim=s==='run'?'gear':null;if(s!=='ram')U.bk=0;
   if((U.jt-=dt)<0){U.jt=5+Math.random()*5;if(Math.random()<.45&&!U.ln)U.orbit*=-1;}
   const[ux,uz,d]=T?aiVec(U,T):[0,0,1e3],gap=T?aiGap(U,T,d):1e3,tf=T?[(T.front||1)*Math.cos(T.h),(T.front||1)*Math.sin(T.h)]:[1,0];
   // 相手の後ろへ回る向き（まわりを回る左右）。後ろにいるほど小さい
@@ -92,4 +94,4 @@ function aiMove(U,T,mel,dt){const R=U.rams&&U.rams.length?rmLive(U,U.dmg):[],s=a
   if(U.ln)U.orbit=U.ln;
   if(s==='run'){const des=Math.max(clamp(.42*rm,...AITN.run),keep),k=clamp((d-des)/22,-1,1);tan(bh<.6?-sd:U.orbit,1-Math.abs(k)*.6);rad(k);return M;}
   // 射撃主体：離れて撃つ。武器の届く先より遠くへは下がらない
-  const des=Math.max(Math.min(clamp(.42*rm,...(ARF.tall?AITN.gunT:AITN.gun)),rm*.8),keep)+(T.K&&T.K.gi?25:0),k=clamp((d-des)/22,-1,1);tan(U.orbit,1-Math.abs(k)*.7);rad(k);return M;}
+  const des=Math.max(Math.min(clamp(.42*rm,...aiGun()),rm*.8),keep)+(T.K&&T.K.gi?25:0),k=clamp((d-des)/22,-1,1);tan(U.orbit,1-Math.abs(k)*.7);rad(k);return M;}

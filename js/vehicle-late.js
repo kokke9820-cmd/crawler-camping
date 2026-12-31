@@ -165,7 +165,7 @@ const SLVM={};
 const TC={LEN:800,WID:800,M:50,E:12,loc:null,hb:0,low:false,kind:'run',mv:null,on:false,rk:[]};
 {const _g=groundH;groundH=function(x,z){const L0=TC.loc;if(!L0||!BUILDMODE)return _g(x,z);const u=x-L0.x0,v=z-L0.z0;
   if(u<-TC.M||v<-TC.M||u>TC.LEN+TC.M||v>TC.WID+TC.M)return _g(x,z);const d=Math.max(-u,-v,u-TC.LEN,v-TC.WID,0);
-  if(!d)return TC.hb+tcH(u,v)-(TC.low?4:0); // 粗い地面は試験場の下へ下げる（細かい板で覆う）
+  if(!d)return TC.hb+tcH(u,v)-(TC.low?TC.dn||4:0); // 粗い地面は試験場の下へ下げる（細かい板で覆う）
   const h=_g(x,z);return h+(TC.hb-h)*smooth01(1-d/TC.M)-(TC.low&&d<TC.M-5?.9:0);};}
 // 泥地：遅くなり、車体が沈んで脚や履帯が泥に埋まる
 const MUDI=SURF.push({name:'泥地',spd:0.35,col:[96,72,50]})-1;
