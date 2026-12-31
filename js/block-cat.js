@@ -53,9 +53,9 @@ EXTTABS['ブロック']=(f=>function(){// 大型ブロックには、ここに�
 {const cut=h=>{const m=SEP('車体を包む殻'),i=h.indexOf(m);return i<0?[h,'']:[h.slice(0,i),h.slice(i)];},_b=EXTTABS['ボンネット'],_p=EXTTABS['胴体'];let keep='';
   EXTTABS['ボンネット']=function(){const h=_b.apply(this,arguments),i=h.lastIndexOf(SEP('ボンネットの形'))/* 貼る部品の方（あとに続く） */,s=SEP('車体を包む殻'),j=h.indexOf(s);if(j<0)return h;const e=i>j?i:h.length;keep=h.slice(j,e);return h.slice(0,j)+h.slice(e);};
   EXTTABS['胴体']=function(){EXTTABS['ボンネット']();const p=_p.apply(this,arguments);return bgOn()?p:keep+p;};}
-// 棚の置き場所を、使い道に合わせる：車台の幅いっぱいの前の形（顔や舳先）は「正面操縦席」、前面の傾斜装甲は「バンパー」、後部グリルは「後部」
-{const but=(h,at,ok)=>{const O=[],r=h.replace(new RegExp('<button class="it"[^>]*data-'+at+'="([^"]*)"[\\s\\S]*?<\\/button>','g'),(m,k)=>ok(k)?(O.push(m),''):m);return[r,O.join('')];},E=EXTTABS,_b=E['ボンネット'],_o=E['小物'],_f=E['正面操縦席'],_n=E['バンパー'],_r=E['後部'];
-  E['ボンネット']=function(){return but(_b.apply(this,arguments),'bon',bmFull)[0];};E['正面操縦席']=function(){return _f.apply(this,arguments)+SEP('車体の前の形（車台の幅いっぱい）')+but(_b(),'bon',k=>!k||bmFull(k))[1].replace(/>なし</,'>前の形を外す<');};
+// 棚の置き場所を、使い道に合わせる：車台の幅いっぱいの前の形（顔や舳先）は「ボンネット」の中の見出しにまとめる（作者の指示 2026-12-31。前は「正面操縦席」に置いていた）、前面の傾斜装甲は「バンパー」、後部グリルは「後部」
+{const but=(h,at,ok)=>{const O=[],r=h.replace(new RegExp('<button class="it"[^>]*data-'+at+'="([^"]*)"[\\s\\S]*?<\\/button>','g'),(m,k)=>ok(k)?(O.push(m),''):m);return[r,O.join('')];},E=EXTTABS,_b=E['ボンネット'],_o=E['小物'],_n=E['バンパー'],_r=E['後部'];
+  E['ボンネット']=function(){const [h,f]=but(_b.apply(this,arguments),'bon',bmFull),i=h.indexOf(SEP('ボンネットの長さ')),a=f?SEP('車体の前の形（車台の幅いっぱい）')+f:'';return i<0?h+a:h.slice(0,i)+a+h.slice(i);};
   const fr=k=>k==='glacis',re=k=>k==='grille';E['小物']=function(){return but(_o.apply(this,arguments),'acc',k=>fr(k)||re(k))[0];};
   E['バンパー']=function(){return _n.apply(this,arguments)+SEP('バンパー（車台の正面）')+but(_o(),'acc',fr)[1];};E['後部']=function(){return _r.apply(this,arguments)+SEP('後部の形')+but(_o(),'acc',re)[1];};}
 /* ---- 塗装：貼った部品も、並んでいる分類と同じ場所として塗る（作者の指示 2026-12-26「正面のパーツとして配置されているのに扱いが正面パーツとは違うものを修整」）。前は、正面に貼った顔やバンパーも全部「ブロック」で、「前後」を塗っても色が変わらなかった ----

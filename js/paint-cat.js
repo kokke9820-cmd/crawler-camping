@@ -141,7 +141,7 @@ EXTTABS['塗装']=()=>{ptSync();const t=PB.tgt,I=editMode==='int',B=(attr,v,on,n
   else if(t==='ap'||t==='at')h+=boxBtn()+T('1つずつ'+vb,'壁はなぞる・ほかはタップ');
   else if(t==='gear'||t==='gac')h+=T('1つずつ'+vb,'タップ・囲む');
   else if(t==='arm')h+=T('1つずつ'+vb,'タップ・囲む')+B('agpt','pc',AGPT==='pc','本体を塗る','1つずつのとき')+B('agpt','ac',AGPT==='ac','装甲を塗る','1つずつのとき');
-  else if(t==='ends')h+=B('epaint','N',false,'バンパー','前')+B('epaint','C',false,'正面操縦席','全部の操縦室')+B('epaint','R',false,'後部','後ろ')+T('操縦席を1つ','タップした操縦室');
+  else if(t==='ends')h+=B('epaint','N',false,'バンパー','前')+B('epaint','C',false,'前面','全部の操縦室')+B('epaint','R',false,'後部','後ろ')+T('操縦席を1つ','タップした操縦室');
   else if(t==='af')h+=T(PB.erase?'装甲床を元に':'装甲床を塗る','ドラッグで囲む')+`<button class="it${tool==='horoPaint'||tool==='horoReset'?' on':''}" data-phoro="1">${em('⛺')}${PB.erase?'幌・荷台を元に':'幌・荷台を塗る'}<small>ドラッグで囲む</small></button>`;
   else if(t!=='etc')h+=T('1つずつ'+vb,I?'家具をタップ':'タップした物');
   h+=ER;
