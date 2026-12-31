@@ -10,7 +10,8 @@ const AMK={hill:{n:'丘',r:[15,26,38],h:[4.5,8.5,13]},dip:{n:'くぼみ',r:[13,2
 const AMAP={L:[],G:[],C:[],P:[],ver:0,cv:-1,mesh:null,mv:-1,max:60};
 const AMJ=[0,1,2,3,5]; // がれきに使うかけら（WKJ の番号）。すき間だらけの鉄塔・窓枠・小屋は、弾を止める物に見えないので使わない
 // 一覧を入れ替える。置いた物は、壁から離れた中だけに入れる
-function amSet(L){AMAP.L=(L||[]).filter(o=>o&&AMK[o.k]&&isFinite(o.u)&&isFinite(o.v)).slice(0,AMAP.max).map(o=>{const s=clamp(o.s|0,0,2),r=AMK[o.k].r[s],m=ARE.R-8-(o.k==='rock'||o.k==='rub'?r:r*.5);let u=+o.u,v=+o.v;for(let i=0;i<3;i++){const[d,n]=arOct(u,v);if(d>m){u-=n[0]*(d-m);v-=n[1]*(d-m);}}return{k:o.k,u,v,s,a:+o.a||0,q:clamp(+o.q||0,0,.999)};});
+function amClean(L){return (L||[]).filter(o=>o&&AMK[o.k]&&isFinite(o.u)&&isFinite(o.v)).slice(0,AMAP.max).map(o=>{const s=clamp(o.s|0,0,2),r=AMK[o.k].r[s],m=ARE.R-8-(o.k==='rock'||o.k==='rub'?r:r*.5);let u=+o.u,v=+o.v;for(let i=0;i<3;i++){const[d,n]=arOct(u,v);if(d>m){u-=n[0]*(d-m);v-=n[1]*(d-m);}}return{k:o.k,u,v,s,a:+o.a||0,q:clamp(+o.q||0,0,.999)};});}
+function amSet(L){AMAP.L=amClean(L);
   AMAP.G=AMAP.L.filter(o=>o.k==='hill'||o.k==='dip').map(o=>({u:o.u,v:o.v,r:AMK[o.k].r[o.s],h:AMK[o.k].h[o.s],q:o.q}));AMAP.ver++;AMAP.C=[];AMAP.cv=-1;TER.dirty=true;LAND.dirty=1;}
 // 岩とがれきの形を作り、当たる形を、その形の本当の大きさから決める。l・w＝前後と左右の半分、H＝高さ、r＝弾を見るときの外まわり
 function amCov(){if(!TC.loc||AMAP.cv===AMAP.ver)return;AMAP.cv=AMAP.ver;AMAP.C=[];AMAP.P=[];const X=TC.loc.x0+ARE.c,Z=TC.loc.z0+ARE.c;for(const o of AMAP.L){if(o.k!=='rock'&&o.k!=='rub')continue;const K=AMK[o.k],x=X+o.u,z=Z+o.v,rk=o.k==='rock',c=Math.cos(o.a),s=Math.sin(o.a),y0=groundH(x,z),q={x,z,r:K.r[o.s],h:K.h[o.s],s:o.q,rot:o.a,b:rk?'dune':'',big:false,ore:null/* 鉱石の筋は付けない（掘れる岩と間違えないように） */};let F;

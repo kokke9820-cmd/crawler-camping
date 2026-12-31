@@ -40,7 +40,7 @@ const aiRow=(L,U)=>{const i=L.indexOf(U),w=Math.max(...L.map(q=>q.hw*2))+10;retu
 function aiPost(U,T,s,dt){const G=AITT[U.side],r=U.rnow;if(!r||!G||!G.ec)return null;
   if(r==='van'){if(s==='mel'||s==='cqc'||s==='ram')return null;const b=G.bc,t=T||G.ec;if(!b)return null;const[x,z,d]=aiVec(b,t),l=Math.max(d-AITN.lead-(t.hl||0),Math.min(d*.5,20)),w=aiRow(G.van,U)*.8;return aiIn(b.x+x*l-z*w,b.z+z*l+x*w);}
   if(r==='rear'){const v=G.vc;if(!v)return null;if((s==='mel'||s==='cqc'||s==='ram')&&T&&arD(U,T)<50)return null;const[x,z]=aiVec(v,G.ec),w=aiRow(G.rear,U),l=arD(U,T||U)<35?15/* 詰められたら、前衛の方へ */:AITN.back;/* 始まってすぐは、下がらずに前衛が出るのを待つ */if((U.x-v.x)*x+(U.z-v.z)*z>-l&&T&&arD(U,T)>110)return{x:U.x,z:U.z,wait:1};return aiIn(v.x-x*l-z*w,v.z-z*l+x*w);}
-  if(r==='flank'){if(U.fk==null){U.fk=0;U.ft=0;const F=G.L.filter(q=>q.rnow==='flank');U.fs=F.indexOf(U)%2?1:-1;}if(U.fk===0){U.ft+=dt;const m=G.bc||G.vc||U,[x,z]=aiVec(m,G.ec),p=aiIn(G.ec.x-z*U.fs*85-x*20,G.ec.z+x*U.fs*85-z*20);if(U.ft>11||Math.hypot(p.x-U.x,p.z-U.z)<30||T&&arD(U,T)<45)U.fk=1;else return Object.assign(p,{fast:1});}return null;}
+  if(r==='flank'){if(U.fk==null){U.fk=0;U.fkt=0;const F=G.L.filter(q=>q.rnow==='flank');U.fs=F.indexOf(U)%2?1:-1;}if(U.fk===0){U.fkt+=dt;const m=G.bc||G.vc||U,[x,z]=aiVec(m,G.ec),p=aiIn(G.ec.x-z*U.fs*85-x*20,G.ec.z+x*U.fs*85-z*20);if(U.fkt>11||Math.hypot(p.x-U.x,p.z-U.z)<30||T&&arD(U,T)<45)U.fk=1;else return Object.assign(p,{fast:1});}return null;}
   if(r==='guard'&&G.ward&&G.ward!==U){const w=G.ward,t=T||G.ec,[x,z]=aiVec(w,t),l=w.hl+U.hl+6;if(arD(U,w)-w.hl>AITN.ward||!(s==='mel'||s==='cqc'||s==='ram')||!T||arD(T,w)-w.hl>AITN.ward+15)return aiIn(w.x+x*l,w.z+z*l);}
   return null;}
 // いちばん硬い面を相手へ向けるときの、車体の向き
