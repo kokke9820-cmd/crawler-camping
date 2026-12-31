@@ -9,6 +9,8 @@ const hszPW=(s,t)=>[HSZ.PC[0]+HSZ.ux*s-HSZ.uz*t,HSZ.PC[1]+HSZ.uz*s+HSZ.ux*t]; //
 // 街道と枝の中心線：[点の列, 幅の半分の列]
 function hszTk(){if(HSZ.TK)return HSZ.TK;return HSZ.TK=HSZ_S.filter(q=>q[0]<2).map(q=>{const p=[];for(let i=2;i<q.length;i+=2)p.push([q[i]/10,q[i+1]/10]);const P=stSample(p,3.2,1),n=P.length-1;return{k:q[0],P,W:P.map((_,i)=>q[0]?(14+32*Math.pow(i/n,2.2))/2:q[1]/20)};});}
 // 街道・枝・広場のふちまでの距離（中は負）。通りはここで止まる
+// 船の下に立つ黒い機械のかたまりまでの距離（作者 2026-12-31「全て直して」：残骸はそのままにし、通りをその手前で終わらせる）
+const hszScr=(x,z)=>{let m=99;for(const q of HSH.SCR||[])m=Math.min(m,Math.hypot(x-q[0],z-q[1])-q[2]);return m;};
 function hszOpen(x,z){let m=(hszPl(x,z)-1.0)*78;for(const T of hszTk())for(let i=1;i<T.P.length;i++){const a=T.P[i-1],b=T.P[i];if(Math.abs(a[0]-x)+Math.abs(a[1]-z)>90)continue;m=Math.min(m,stSegD([x,z],a,b)-T.W[i]-2.6);}return m;}
 // 船の腹の高さ（街の床から）。船の下でなければ 1e9
 function hszBelly(x,z){const c=HSH.c,dx=c.x+x-HSH.O[0],dz=c.z+z-HSH.O[2],s=dx*HSH.u[0]+dz*HSH.u[1],l=-dx*HSH.u[1]+dz*HSH.u[0],{X}=hszAx(s);if(X<-200||X>HSH.L)return 1e9;const r=hshRad(X);if(Math.abs(l)>=r)return 1e9;return hshW(X,0,0)[1]-Math.sqrt(r*r-l*l)/Math.cos(HSH.T+hshBendA(X))-c.h;}
