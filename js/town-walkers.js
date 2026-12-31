@@ -55,6 +55,11 @@ const TWF={},TWM=new Map(),TWP={
  ht_sil:['車輪の間の道具箱と踏み段','s',[-0.003,-1.193,1.497],[1.903,0.023,2.573]],
  ht_rear:['機関の後部（青い扉と格子）','r',[-1.335,-0.923,-2.134],[-0.02,2.723,2.134]],
  ht_gun:['箱形の溶接砲塔と中くらいの砲','t',[0.962,2.7,-1.66],[8.648,5.832,1.64]],
+ /* 重戦車（hh_）の4つ。形は js/harsha-heavy.js */
+ hh_gun:['大きな箱形の砲塔と2門の長砲','t',[-3.955,-0.023,-2.385],[9.201,4.255,2.385]],
+ hh_prw:['左右いっぱいの厚い舳先','f',[-0.003,-0.964,-3.704],[3.053,1.689,3.704]],
+ hh_trk:['履帯の上の角ばった装甲（真ん中）','s',[-0.006,-0.944,3.194],[2.006,0.508,5.304]],
+ hh_tre:['履帯の上の角ばった装甲（端）','s',[-0.006,-0.943,3.194],[1.604,0.525,5.26]],
  ht_slat:['格子の守り','s',[0.02,0.24,2.097],[1.73,1.76,2.674]],
  ht_tyr:['予備の車輪','s',[0.025,0.23,2.04],[1.575,1.77,2.628]],
  ht_muf:['大きな横の消音器','s',[-0.371,1.242,1.987],[1.699,2.022,2.664]],
@@ -116,4 +121,4 @@ function twNew(A){if(!Array.isArray(A)||!A.some(B=>B&&TWOLD[B.s]))return A;let i
       return{s,o:M(c.o.map((v,i)=>v-p.o[i])).map((v,i)=>r3(v+B.o[i])),n:nn,t:tt,a:r3(c.a*l(T)),b:r3(c.b*l(V)),h:r3(c.h*l(N)),f:v3.dot(v3.cross(nn,tt),V)<0,c:own?B.c:BKT[s].dc,id:++id};});});}
 {const _r=restore;restore=function(o){if(o&&o.CFG&&Array.isArray(o.CFG.bk)&&o.CFG.bk.some(B=>B&&TWOLD[B.s]))o=Object.assign({},o,{CFG:Object.assign({},o.CFG,{bk:twNew(o.CFG.bk)})});return _r.call(this,o);};}
 bmAdd('hs_bpc',['hs_bpe','hs_bpc','hs_bpe']);bmAdd('hs_bpe',['hs_bpe','hs_bpe','hs_bpe']);
-Object.assign(BGWN,{vl_gun:['張り出す鋳物の砲塔と太い長砲','cannon'],ck_gun:['殻の盾の連装機関銃','rws'],vq_gun:['低い頭と細長い機関砲','w_twin'],ht_gun:['箱形の溶接砲塔と中くらいの砲','turret2'],cf_gun:['丸い殻の砲塔と2門の長い砲','cannon']});
+Object.assign(BGWN,{vl_gun:['張り出す鋳物の砲塔と太い長砲','cannon'],ck_gun:['殻の盾の連装機関銃','rws'],vq_gun:['低い頭と細長い機関砲','w_twin'],ht_gun:['箱形の溶接砲塔と中くらいの砲','turret2'],hh_gun:['大きな箱形の砲塔と2門の長砲','cannon'],cf_gun:['丸い殻の砲塔と2門の長い砲','cannon']});
