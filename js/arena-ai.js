@@ -6,13 +6,13 @@
    ・動きの向きと速さだけを決める。曲がる・進む・撃つ・殴るのは js/arena.js の arCar */
 const AITS={auto:'おまかせ',mel:'格闘',cqc:'近射と格闘',gun:'射撃主体',far:'遠距離砲撃',run:'機動射撃',ram:'体当たり'};
 const AITR={'':'なし',van:'前衛',rear:'後衛',flank:'遊撃',guard:'護衛'};
-const AITN={gun:[40,70],run:[30,60],cqc:[8,24],hit:15/* 射撃主体が殴り返す近さ */,back:45/* 後衛が前衛から下がる距離 */,lead:45/* 殴らない前衛が、味方との間に立って相手へ詰める距離 */,ward:30,sp:{mel:30,cqc:20,gun:17,far:14,run:26,ram:48}};
+const AITN={gun:[80,140],gunT:[120,200]/* 縦長の場所 */,arm:2/* 「おまかせ」が接近戦を選ぶ、腕の強さ÷射撃の強さ */,run:[50,90],cqc:[8,24],hit:15/* 射撃主体が殴り返す近さ */,back:45/* 後衛が前衛から下がる距離 */,lead:45/* 殴らない前衛が、味方との間に立って相手へ詰める距離 */,ward:30,sp:{mel:30,cqc:20,gun:17,far:14,run:26,ram:48}};
 const aiGap=(U,T,d)=>d-U.hl*.7-Math.min(T.hl,T.K&&T.K.gi?30:99);
 const aiVec=(a,b)=>{const x=b.x-a.x,z=b.z-a.z,d=Math.hypot(x,z)||1;return[x/d,z/d,d];};
 // いちばん強い武器
 const aiTop=U=>arGuns(U).reduce((b,w)=>!b||wkPow(w)>wkPow(b)?w:b,null);
 /* ---------- 戦い方を決める ---------- */
-function aiAuto(U,T,mel,R,g){if(!g)return mel.length?'mel':'ram';const e=T?arEV(U,T,mel,R):{g:1,a:0,r:0};if(R.length&&e.r>e.g&&e.r>e.a)return'ram';if(mel.length){if(e.a>e.g*1.3)return'mel';if(e.a>e.g*.4)return'cqc';}
+function aiAuto(U,T,mel,R,g){if(!g)return mel.length?'mel':'ram';const e=T?arEV(U,T,mel,R):{g:1,a:0,r:0};if(R.length&&e.r>e.g&&e.r>e.a)return'ram';if(mel.length){/* 射撃の方が強い車両は、腕があっても近づかない（作者の了承 2026-12-31。団子になるのを防ぐ） */if(e.a>e.g*AITN.arm)return'mel';}
   const k=aiTop(U).st.k;if(k==='mortar'||k==='missile'||k==='rail')return'far';return fitSmall(U)>.5&&U.spd>14?'run':'gun';}
 function aiSty(U,T,mel,R,dt){const g=U.guns,s=U.sty||'auto';if((U.aiT=(U.aiT||0)-dt)<=0||U.aiF!==T||!g!==U.aiG){U.aiT=1;U.aiF=T;U.aiG=!g;/* 武器が全部壊れたら、すぐ選び直す */const ok=s==='mel'?mel.length:s==='cqc'?mel.length||g:s==='ram'?1:s==='auto'?0:g;U.now=ok?s:aiAuto(U,T,mel,R,g);}return U.now||'gun';}
 /* ---------- 役目 ---------- 1つの勢力で、毎コマ1回だけ数える */
@@ -86,9 +86,10 @@ function aiMove(U,T,mel,dt){const R=U.rams&&U.rams.length?rmLive(U,U.dmg):[],s=a
   const keep=waKeep(U,T);
   if(s==='cqc'){const r=mel.length?clamp(Math.max(...mel.map(m=>m.r))*.7,...AITN.cqc):16,w=Math.min(Math.max(r,keep-T.hl-U.hl),30),k=clamp((gap-w)/10,-1,1);M.nr=gap>w;tan(bh<.3?-sd:U.orbit,1-Math.abs(k)*.7);rad(k);return M;}
   const rm=Math.max(...arGuns(U).map(w=>cbW(w).r));
+  // 撃つ戦い方：近くへ来た相手には、腕が使えれば打ち、また離れる
+  if(mel.length&&gap<AITN.hit&&mel.some(m=>m.cd<=.3)){M.nr=true;if(gap>mel[0].r*.6)rad(1);return M;}
   if(s==='far'){const w=aiTop(U),des=clamp(cbW(w).r*.8,80,300);if(d>des||w._why==='far'||w._why==='hill')rad(1);else if(d<Math.max(75,keep)){const[u,v]=arC(U),[o]=arOct(u,v);if(o>ARE.R*.78)tan(U.orbit,1);rad(-1);M.sp=Math.min(U.spd,17);}else if(U.ln){tan(U.ln,1);M.sp=Math.min(U.spd,12);}else M.face=aiFace(U,ux,uz);return M;}
   if(U.ln)U.orbit=U.ln;
   if(s==='run'){const des=Math.max(clamp(.42*rm,...AITN.run),keep),k=clamp((d-des)/22,-1,1);tan(bh<.6?-sd:U.orbit,1-Math.abs(k)*.6);rad(k);return M;}
-  // 射撃主体：離れて撃つ。近くへ来た相手には、腕が使えれば打ち、また離れる
-  if(mel.length&&gap<AITN.hit&&mel.some(m=>m.cd<=.3)){M.nr=true;if(gap>mel[0].r*.6)rad(1);return M;}
-  const des=Math.max(clamp(.42*rm,...AITN.gun),keep)+(T.K&&T.K.gi?25:0),k=clamp((d-des)/22,-1,1);tan(U.orbit,1-Math.abs(k)*.7);rad(k);return M;}
+  // 射撃主体：離れて撃つ。武器の届く先より遠くへは下がらない
+  const des=Math.max(Math.min(clamp(.42*rm,...(ARF.tall?AITN.gunT:AITN.gun)),rm*.8),keep)+(T.K&&T.K.gi?25:0),k=clamp((d-des)/22,-1,1);tan(U.orbit,1-Math.abs(k)*.7);rad(k);return M;}
