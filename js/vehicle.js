@@ -5004,6 +5004,8 @@ function palmArmorMesh(ks,palm,out){const N=palm.length,seg=[0];for(let i=1;i<N;
 // ---- 今の車両（大域の値）を調べて、5か所の装甲・耐久と武装・部品の一覧を作る ----
 // 貼った物（大型ブロック・部品）の重さ t：見た目に関係なく、大きさ（横×縦×厚み）1㎥につき 0.1t。もとから重さの決まっている部品（BGKG）はその重さ
 function bkMass(b){const v=Math.abs((b.a||0)*(b.b||0)*(b.h||0)),k=bgIs(b.s)&&b.s.slice(3);if(k&&BGKG[k]){const D=BGP[k][2];return BGKG[k]/1000*v/(D[0]*D[1]*D[2]);}return v*.1;}
+// 装甲の重さの効き目：境目のない1つの式で、重いほど1tの得が減る（作者の決定 2026-12-31「上昇率に鈍りを加える」）。必ず増え続ける。k＝鈍り始める重さの目安（t。面ごと）
+const ARME={k:10},armEf=m=>m>0?2*ARME.k*(Math.sqrt(1+m/ARME.k)-1):0;
 function cbAnalyze(){
   let top=0;for(let k=0;k<NLV;k++)if(LV[k].some(v=>v===1||v===2))top=k;
   const cl=effClear(),H=top===0&&bgOn()?bgDim().top+0.1:lvY(top)+LH*0.95;/* バギーは籠の高さまで（空の所に弾が当たらない） */let hw=W/2+0.1;for(const R of (TK.rows||[]))hw=Math.max(hw,Math.abs(R.zc||0)+(R.tw||CFG.tw||0.7)/2);
@@ -5026,8 +5028,8 @@ function cbAnalyze(){
   {let n=0,c=0;for(const R of (TK.rows||[]))if(R.T){n++;if(R.T.cv)c++;}const T=(CFG.tracks||[]);T.forEach(t=>{n++;if(t.cv)c++;});
     const tp=CFG.tires&&CFG.tires.P;if(Array.isArray(tp))tp.forEach(t=>{n++;if(t.fa)c++;});const lp=CFG.legs&&CFG.legs.P;if(Array.isArray(lp))lp.forEach(t=>{n++;if(t.la)c++;});
     if(n)gc=c/n;}
-  for(const z of ZK){const Q=Z[z],g=z[0]==='G'?gc:0;Q.mm=Q.base+15*g+127*Q.mass/Q.area;/* 面の全体に均した厚さ（1㎡に1tの鉄で127mm） */Q.cov=Q.mass>0||g?1:0;
-    Q.hp=Math.round(60+6*Q.area+25*Q.mass);Q.ar=Math.min(Q.hp*.7,Math.max(Math.round(25*Q.mass),Math.round(Q.hp*.2*g)));/* hp のうち、装甲が受ける分（js/damage.js） */}
+  for(const z of ZK){const Q=Z[z],g=z[0]==='G'?gc:0;const m=armEf(Q.mass);/* 積むほど、1tの効き目が減る */Q.mm=Q.base+15*g+127*m/Q.area;/* 面の全体に均した厚さ（1㎡に1tの鉄で127mm） */Q.cov=Q.mass>0||g?1:0;
+    Q.hp=Math.round(60+6*Q.area+25*m);Q.ar=Math.min(Q.hp*.7,Math.max(Math.round(25*m),Math.round(Q.hp*.2*g)));/* hp のうち、装甲が受ける分（js/damage.js） */}
   // 部品：武装・エンジン・操縦室・火器管制席
   const comps=[],weaps=[];const rot=new Map((VS.rot||[]).map(e=>[e.id,e]));
   const mk=(key,name,kind,pos,hp,x)=>{const c=Object.assign({key,name,kind,pos,hp,zone:zoneOf(pos[0],pos[1],pos[2])},x||{});comps.push(c);return c;};

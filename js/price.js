@@ -83,7 +83,7 @@ item:{gcrane:2300,kcrane:2500,dcrane:2600,tcrane:2700,crane:2900,tower:3100,luff
     aframe:4000,fcrane:3000,ncrane:2900,swan:3100,mastbox:3200,ganarm:2600,tri:2500,bigmast:3900,drumhead:3300,
     cbeam:3100,drill:2400,smelter:20000,smelter2:80000,outrig:400,hopper:1500,exbucket:1600,exbreaker:1600,excrusher:1600,exdrill:1600,engine:1000,
     medbay:2000,greenhouse:2000,coldroom:2000,garage:3000,orelab:2000,workshop:2500,commroom:2000,refinery:3000,gunner:1000,
-    repair:1000,lookout:800,radarcon:1500,enginemon:1000,tradeterm:1000,weather:1000,cctv:1000,mechbench:1000,periscope:600,
+    repair:1000,wf_mag:1000,wf_fire:800,lookout:800,radarcon:1500,enginemon:1000,tradeterm:1000,weather:1000,cctv:1000,mechbench:1000,periscope:600,
     commseat:1000,craneseat:1000,mineseat:1000,safe:800,saddle:200,bgseat:220,bgseat2:140,saddle2:300,pillion:120,tank:500,generator:800,
     rack:500,purifier:800,battery:500,coop:500,cargo:500,crates:100,shelf:500,freezer:500,toolchest:500,
     welder:500,compressor:500,partsshelf:500,radar:1500,mast:800,shipmast:800,bridgetower:1500,
