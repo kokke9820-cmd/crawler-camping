@@ -81,7 +81,7 @@ function rvLift(run,a,e){const N=run.length,nr=q=>{const o=run[Math.max(0,q-1)],
   const Y=run.map((p,q)=>Math.max(GH[q][0]+.05,W[q]>-1e8?W[q]+3.6:-1e9)),S=.56/* 4mで下がる量 */;for(let q=1;q<N;q++)Y[q]=Math.max(Y[q],Y[q-1]-S);for(let q=N-2;q>=0;q--)Y[q]=Math.max(Y[q],Y[q+1]-S);
   const T=Y.map((_,q)=>{let s=0,k=0;for(let d=-3;d<=3;d++){const w=4-Math.abs(d);s+=Y[clamp(q+d,0,N-1)]*w;k+=w;}return s/k;});let A=run.findIndex((_,q)=>W[q]>-1e8),E=N-1;while(E>0&&W[E]<-1e8)E--;
   const at=q=>T[q]-GH[q][0]<.14&&W[q]<-1e8;while(A>0&&!at(A))A--;while(E<N-1&&!at(E))E++;for(let q=A;q<=E;q++)run[q][2]=Math.max(T[q],GH[q][0]+.04);run.up=[A,E];}
-function rvBridges(){RVST.BR=[];const o=TERDRAW;TERDRAW=true;['A','S'].forEach((k,b)=>{for(const[i,ri,si]of RIVD[k].X){const R=MAP.roads[ri],P=RVST.B[b],c=P[i],run=[],F=[];
+function rvBridges(){RVST.BR=[];const o=TERDRAW;TERDRAW=true;['A','S'].forEach((k,b)=>{for(const[i,ri]of RIVD[k].X){const R=MAP.roads[ri],P=RVST.B[b],c=P[i],run=[],F=[];let si=0;{let m=1e9;R.forEach((s,q)=>{const d=Math.hypot(s[0]-c.x,s[1]-c.z);if(d<m){m=d;si=q;}});}/* 道の区間の番号は、道を直すとずれるので、川の点にいちばん近い所を探す */
     // 道にそって、川の両がわへ約110mずつたどる
     const walk=(j,d)=>{let l=0;const L=[];while(l<130&&R[j]){const s=R[j];L.push(d>0?[s[2],s[3],s[5]]:[s[0],s[1],s[4]]);l+=Math.hypot(s[2]-s[0],s[3]-s[1]);j+=d;}return L;};const Q=walk(si-1,-1).reverse();Q.push([R[si][0],R[si][1],R[si][4]]);Q.push(...walk(si,1));
     for(let q=0;q+1<Q.length;q++){const a=Q[q],e=Q[q+1],n=Math.max(1,Math.round(Math.hypot(e[0]-a[0],e[1]-a[1])/4));for(let u=0;u<n;u++)run.push([0,1,2].map(m=>a[m]+(e[m]-a[m])*u/n));}
