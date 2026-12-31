@@ -13,11 +13,12 @@ function cbPlate(V,D,z){const Q=V.zones[z];if(Q.ar>0&&cbArL(V,D,z)<=0)return{mm:
 function eydTick(dt){for(const [D,t] of EYD.M)if(t>dt)EYD.M.set(D,t-dt);else{EYD.M.delete(D);if(D===CFG.dmg&&DRIVE.on){const V=cbMe();if(V&&!cbWreck(V,D)&&cbSpeedMul(V,D)>0)toast('予備の操縦に切り替わりました。走れます');}}}
 {const _r=cbRepairStep;cbRepairStep=function(dt){if(!(typeof AR!=='undefined'&&AR.on))eydTick(dt);return _r.apply(this,arguments);};} // 戦闘試験では arTick が呼ぶ
 // 倒れるまでの残り（0〜1）：弱い方から3か所の平均。生物は、顔とくらべて低い方
-const cbLife=(V,D)=>Math.min(cbLive(V)?cbZf(V,D,'F'):1,(cbLive(V)?DMK3:ZK).map(z=>cbZf(V,D,z)).sort((a,b)=>a-b).slice(0,3).reduce((a,v)=>a+v,0)/3);
+let cbLife=(V,D)=>Math.min(cbLive(V)?cbZf(V,D,'F'):1,(cbLive(V)?DMK3:ZK).map(z=>cbZf(V,D,z)).sort((a,b)=>a-b).slice(0,3).reduce((a,v)=>a+v,0)/3);
 const cbMine=(V,D)=>V!==CB.opp&&!V.an&&!V.car&&D===CFG.dmg&&!(TC.on&&TC.kind==='arena');
 // 傷みを足す。戻り値は、本当に減った量
+let cbInside=()=>0; // 大破した面から車内へ抜けた傷み（戦闘試験だけ。js/func-loss.js）
 function cbHurt(V,D,z,a){let sum=0;for(let n=0;n<4&&z&&a>.01;n++){const Q=V.zones[z];if(!Q)break;const t=D.z[z]||0,u=Math.min(a,Math.max(0,Q.hp-t));if(u>0){D.z[z]=t+u;sum+=u;if(D.z[z]>=Q.hp-1e-6){D.z[z]=Q.hp;cbFell(V,D,z);}}
-    a=(a-u)*.5;if(a<=.01||cbWreck(V,D))break;z=DMK3.filter(k=>cbZf0(V,D,k)>0).sort((p,q)=>cbZf0(V,D,p)-cbZf0(V,D,q)||V.zones[p].hp-V.zones[q].hp)[0];}return sum;}
+    a=(a-u)*.5;if(!n&&a>.01)sum+=cbInside(V,D,z,a);if(a<=.01||cbWreck(V,D))break;z=DMK3.filter(k=>cbZf0(V,D,k)>0).sort((p,q)=>cbZf0(V,D,p)-cbZf0(V,D,q)||V.zones[p].hp-V.zones[q].hp)[0];}return sum;}
 // 1つの面が大破した
 function cbFell(V,D,z){const C=V.comps.filter(c=>c.zone===z&&/^(weap|seat|cab)$/.test(c.kind)&&!cbBroken(D,c));for(const c of C)D.c[c.key]=c.hp;const eye=z==='F'&&!cbLive(V)&&!cbWreck(V,D);if(eye)EYD.M.set(D,EYD.stall);if(!cbMine(V,D))return;
   const L_=TC.on?'':cargoLose(z),dead=cbWreck(V,D),n=3-cbDown(V,D);cbLog(`自分の${ZN[z]}が大破した`);

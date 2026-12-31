@@ -4,8 +4,8 @@
    ・腕の付き方と向きは車両ごとに違うので、打つ姿勢は決めておかず、先が相手に届く角度（a・t・b・e）をその場で探す（mlSolve）
    ・当たるのは、腕の先が本当に相手へ届いたときだけ。傷みは弾と同じ決まり（vehicle.js の cbResolve）
    ・腕は1本ずつ壊れ、壊れた腕は垂れて動かない。相手がいないときは、前と同じ動き
-   数字（d 威力・p 貫く力 mm・cd 次までの秒）は全部仮。腕の大きさで変わる */
-const MLK={claw:{d:16,p:90,cd:.7},hookarm:{d:14,p:80,cd:.6},hand5:{d:12,p:55,cd:.5},fist:{d:22,p:60,cd:.8},sword:{d:20,p:70,cd:.6},saw:{d:18,p:75,cd:.7},drill:{d:14,p:130,cd:.9},talon:{d:28,p:125,cd:.8},pile:{d:34,p:230,cd:2.2},pilel:{d:40,p:270,cd:2.8}};
+   数字（d 威力・p 貫く力 mm・cd 次までの秒）は全部仮。腕の大きさで変わる。威力 d は 2026-12-31 に全部2倍にした（作者の指示「近接の基礎の威力を上げてください」） */
+const MLK={claw:{d:32,p:90,cd:.7},hookarm:{d:28,p:80,cd:.6},hand5:{d:24,p:55,cd:.5},fist:{d:44,p:60,cd:.8},sword:{d:40,p:70,cd:.6},saw:{d:36,p:75,cd:.7},drill:{d:28,p:130,cd:.9},talon:{d:56,p:125,cd:.8},pile:{d:68,p:230,cd:2.2},pilel:{d:80,p:270,cd:2.8}};
 const MLQ=['a','t','b','e'],ML={ver:-1,opp:null,A:[]};
 const mlSc=p=>ARMSZF[p.sz]*(p.k==='claw'?p.csz||1:1),mlHit=p=>{const K=MLK[p.k],s=mlSc(p);return{d:K.d*(.5+.5*s),p:K.p*(.7+.2*s)};};
 const mlY=()=>effClear()+(FY-effClear())*.78;

@@ -87,7 +87,7 @@ Object.assign(arPalm,{tsclaw:[[[.34,.04,.56,.56],[.66,.06,.64,.68],[1.0,.06,.62,
 /* ---- 名前（仮）・並び・強さ。値段は js/price.js の arm ---- */
 Object.assign(ARMK,{tsclaw:{n:'鋳物の大バサミ',sm:'近接・はさむ'},tsspike:{n:'鋳物の突き爪',sm:'近接・突く'}});
 {const o=Object.assign({},ARMK),ks=[];for(const k in o){if(TSA.k[k])continue;ks.push(k);if(k==='claw')ks.push('tsclaw','tsspike');}for(const k in o)delete ARMK[k];for(const k of ks)ARMK[k]=o[k];}
-Object.assign(MLK,{tsclaw:{d:24,p:110,cd:.9},tsspike:{d:22,p:170,cd:1}});
+Object.assign(MLK,{tsclaw:{d:48,p:110,cd:.9},tsspike:{d:44,p:170,cd:1}});
 /* ---- 腕の画面 ---- 節の形のボタンを、今ある節の形の最後に足す */
 {const add=(h,re,b)=>{let i=-1,m;const r=new RegExp(re,'g');while(m=r.exec(h))i=m.index;if(i<0)return h;const j=h.indexOf('</button>',i)+9;return h.slice(0,j)+b+h.slice(j);},D=LSEG.tsuchi;
  const _e=EXTTABS['腕'];EXTTABS['腕']=function(){return add(_e.apply(this,arguments),'data-armst="',`<button class="it${ARMSEL.st==='tsuchi'?' on':''}" data-armst="tsuchi">${D.n}<small>${D.sm}</small></button>`);};
