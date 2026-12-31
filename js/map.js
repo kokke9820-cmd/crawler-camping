@@ -76,7 +76,7 @@ function roadDist(x,z){const g=MAP.grid;if(!g)return 1e9;if(x===RDX&&z===RDZ&&g=
 // わだちの残る道（街道ではない、通りやすい所。崖を越えられる坂や大きな遺跡へ向かう。js/trail-data.js）からの距離
 let TRG=null,TRC=null,TRX=NaN,TRZ=NaN,TRB=1e9,TRS1=1;
 const TRL=[];
-function trailInit(){TRG=new Map();TRC=new Map();TRX=NaN;TRL.length=0;if(typeof TRAILS==='undefined')return;for(const P0 of TRAILS){if(dgnTrail(P0))continue;const P=kfTrail(P0),L=[];for(let i=0;i+3<P.length;i+=2)L.push([P[i],P[i+1],P[i+2],P[i+3]]);TRL.push(L);for(const s of L)for(let gx=Math.floor(Math.min(s[0],s[2])/100);gx<=Math.floor(Math.max(s[0],s[2])/100);gx++)for(let gz=Math.floor(Math.min(s[1],s[3])/100);gz<=Math.floor(Math.max(s[1],s[3])/100);gz++){const k=gx*65536+gz;let l=TRG.get(k);if(!l)TRG.set(k,l=[]);l.push(s);}}}
+function trailInit(){TRG=new Map();TRC=new Map();TRX=NaN;TRL.length=0;if(typeof TRAILS==='undefined')return;for(const P0 of TRAILS){if(dgnTrail(P0))continue;const P=rfTrail(kfTrail(P0)),L=[];for(let i=0;i+3<P.length;i+=2)L.push([P[i],P[i+1],P[i+2],P[i+3]]);TRL.push(L);for(const s of L)for(let gx=Math.floor(Math.min(s[0],s[2])/100);gx<=Math.floor(Math.max(s[0],s[2])/100);gx++)for(let gz=Math.floor(Math.min(s[1],s[3])/100);gz<=Math.floor(Math.max(s[1],s[3])/100);gz++){const k=gx*65536+gz;let l=TRG.get(k);if(!l)TRG.set(k,l=[]);l.push(s);}}}
 function trailDist(x,z){if(!TRG)trailInit();if(x===TRX&&z===TRZ)return TRB;const cx=Math.floor(x/100),cz=Math.floor(z/100),k=cx*65536+cz;let L=TRC.get(k);
   if(L===undefined){L=[];for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const l=TRG.get((cx+a)*65536+cz+b);if(l)for(const s of l)if(!L.includes(s))L.push(s);}if(!L.length)L=null;if(TRC.size>60000)TRC.clear();TRC.set(k,L);}
   let best=1e9;if(L)for(const s of L){const vx=s[2]-s[0],vz=s[3]-s[1],t=clamp(((x-s[0])*vx+(z-s[1])*vz)/(vx*vx+vz*vz||1),0,1),px=x-s[0]-vx*t,pz=z-s[1]-vz*t,d=Math.hypot(px,pz);if(d<best){best=d;TRS1=vx*pz-vz*px<0?-1:1;}}
@@ -99,7 +99,7 @@ function bioW0(x,z){const w={dune:0,rock:0,crack:0,salt:0};if(typeof CRT==='unde
   w.crack=sm(fbm(x/2600,z/2600,229,2),BIOT.crack-0.22*f)*o*(1-w.dune)*(1-w.rock);
   if(MG){const m=mgW(x,z);if(m>0){const d=mgA(2,x,z),ne=x-CRT.cx>Math.abs(z-CRT.cz)*0.35&&z<CRT.cz-(x-CRT.cx)*0.34,q=1-m*(1-(1-d)*(ne?0.6:1));w.rock*=q;w.crack=w.crack*(1-m)+m*(1-d)*Math.max(w.crack,w.dune*0.8);w.salt*=1-m*d;w.dune=w.dune*(1-m)+m*d;const k=smooth01(mgA(4,x,z)*2.2);if(k>0){w.dune*=1-k;w.crack*=1-k;w.salt*=1-k;w.rock+=(1-w.rock)*k;}}} // 資料の形の所：砂丘の所は砂、ほかはひび割れた荒地を多く
   const e=Math.max(0,Math.min(1,(CRT.foot-r)/400));for(const k in w)w[k]*=e;return w;}
-function bioMain(x,z){const w=bioW(x,z);let b='',m=0.5;for(const k in w)if(w[k]>m){m=w[k];b=k;}return b;}
+function bioMain(x,z){const w=bioW(x,z);let b='',m=0.5;for(const k in w)if(w[k]>m){m=w[k];b=k;}if((!b||b==='crack')&&x<28345&&(x>28180&&z>40440&&z<42800||x>24650&&z>42710&&z<42820))return'dune';/* 南の検問所の東と南：街道の横に、道に見えるひび割れた地面の細い帯があった（作者の指示 2026-12-31「直して」）。色と種類だけ砂丘にし、高さは変えない */return b;}
 // 砂丘の尾根（0〜1）。風の向きにそろった、片側がなだらかで片側が急な砂の山
 function duneRidge(x,z){const c=0.8,s=0.6,u=x*c+z*s;let p=u/160+fbm(x/520,z/520,233,2)*2.2;p-=Math.floor(p);const Y=p=>{p-=Math.floor(p);return p<0.78?Math.pow(p/0.78,1.4):Math.pow((1-p)/0.22,0.9);},y=Y(p-0.028)*0.25+Y(p)*0.5+Y(p+0.028)*0.25;let q=u/41+fbm(x/170,z/170,243,2)*1.5;q-=Math.floor(q);q=q<0.74?q/0.74:(1-q)/0.26; // 尾根はとがらせ、間に小さな砂丘を重ねる（2026-12-19）
   return y*(0.74+0.36*fbm(x/600,z/600,235,2))+q*0.085*(1-y*0.6);}
@@ -319,6 +319,7 @@ function surfAt(x,z){if(!TERDRAW&&dtRoadAt(x,z))return 4;if(roadDist(x,z)<(RDK?8
   dtRoads(); // 谷底の2つの街をつなぐ道（js/dangai-plan.js）
   // 2本の道が重なる所は1本分だけ入れる（向きが逆の道が重なると、わだちの左右が入れ替わって模様が乱れる）
   drnRoads(); // ドレンのまわりの街道を引き直す（js/dren-plan.js）
+  roadFix(); // 並走・重なり・不自然な合流を直す（js/road-fix.js）
   // 道の大きさ：街と街を結ぶ太い街道（1）と、山や穴の町へ行く小さな道（0）。s[10]・s[11]＝道にそった長さ
   MAP.roads.forEach((rd,i)=>{const big=[1,1,1,1,1,0,0,1,0,0,0,0,0][i]??rd.big;let a=0;for(const s of rd){const l=Math.hypot(s[2]-s[0],s[3]-s[1]);s[9]=big&&Math.hypot((s[0]+s[2])/2-CRT.cx,(s[1]+s[3])/2-CRT.cz)<21600?1:0;s[10]=a;s[11]=l;a+=l;}});
   MAP.grid=new Map();const RK=new Set(),rk=(a,b)=>Math.round(a/2)+','+Math.round(b/2);for(const road of MAP.roads)for(const s of road){const ka=rk(s[0],s[1]),kb=rk(s[2],s[3]);if(RK.has(ka+'/'+kb)||RK.has(kb+'/'+ka))continue;RK.add(ka+'/'+kb);const x0=Math.floor(Math.min(s[0],s[2])/100),x1=Math.floor(Math.max(s[0],s[2])/100),z0=Math.floor(Math.min(s[1],s[3])/100),z1=Math.floor(Math.max(s[1],s[3])/100);
