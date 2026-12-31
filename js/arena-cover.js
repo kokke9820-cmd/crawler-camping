@@ -1,13 +1,13 @@
 'use strict';
 /* ==== 遮蔽に隠れて撃つ（作者の指示 2026-12-31「遮蔽に隠れて攻撃するよう一部の距離を取るAIに付け足して」） ====
-   ・使うのは、離れて撃つ「射撃主体」と「遠距離砲撃」の車両だけ（おまかせがこの2つを選んだときも）。走り続ける「機動射撃」、詰める戦い方、前に立つ前衛、そばを離れない護衛は使わない
-   ・その中でも、主砲の装填に3秒より長くかかる車両だけ（AIC.per）
+   ・使うのは、離れて撃つ「射撃主体」「遠距離砲撃」と、「おまかせ」で距離を取って戦うとき。作者が選んだ「機動射撃」、詰める戦い方、前に立つ前衛、そばを離れない護衛は使わない
+   ・その中でも、装填に3秒より長くかかる砲が主な車両だけ（AIC.per・AIC.sl）
    ・岩・がれき・丘の、相手から見えない側に「隠れる所」を、そこからすぐ出られて相手が見える所に「撃つ所」を決める。撃ったら隠れて装填し、撃てるようになる前に出る
    ・砲が高くて、隠れたまま物の上から撃てる所では、出たり入ったりしない。迫撃砲とミサイルは、位置を知る装置（見張り台など）があれば隠れたまま撃つ
    ・相手が近くへ来たとき・しばらく撃てないときは、隠れるのをやめて前からの動きに戻る（にらみ合いで戦いが止まらないように）
    ・1つの物に隠れるのは、味方の中で1台だけ。闘技場に物がないときは何もしない
    数字は仮 */
-const AIC={near:26/* 相手がこれより近いと、隠れない m */,far:65/* 探しに行く遠さ m */,idle:9/* 撃てないまま隠れている上限 秒 */,rest:7/* やめたあと、次に隠れるまで 秒 */,out:.6,loss:.05/* 撃つ所にいる間にこれだけ傷んだら、いったん隠れる（耐久の割合） */,tm:2.6,per:3/* 主砲の装填がこの秒より長い車両だけが隠れる。続けて撃てる車両は、隠れると撃つ数が減って損をした（試した結果 2026-12-31） */,hill:1/* 丘は、砲が下を向ききれないことがあるので、岩より選びにくくする */,exp:.8/* ほかの相手1台から見えている所の、選びにくさ */,burst:99/* 続けて撃てる武器が、撃つ所にいる秒 */,run:26/* 歩く距離の重み（小さいほど近くの物を選ぶ） */,stick:2/* いまの物を使い続けたがる強さ */,see:.7/* 撃つ所から、武器の力のこの割合が相手に届くこと */,big:13/* これより長い車両（半分の長さ m）は、隠れられる物がないので使わない */,on:s=>s==='gun'||s==='far'};
+const AIC={fd:130/* 遠距離砲撃が、隠れる所を選ぶときの相手との距離の上限 m（遠い壁ぎわには隠れる物が少ないので、少し前へ出てよい） */,near:26/* 相手がこれより近いと、隠れない m */,far:65/* 探しに行く遠さ m */,idle:9/* 撃てないまま隠れている上限 秒 */,rest:7/* やめたあと、次に隠れるまで 秒 */,out:.6,loss:.05/* 撃つ所にいる間にこれだけ傷んだら、いったん隠れる（耐久の割合） */,tm:2.6,au:1/* おまかせが機動射撃を選んだときも、隠れる物があれば隠れる */,per:3/* 装填がこの秒より長い武器を「装填の長い砲」と数える */,sl:.4/* その砲が、武器の力のこの割合より多い車両だけが隠れる */,hill:1/* 丘は、砲が下を向ききれないことがあるので、岩より選びにくくする */,exp:.8/* ほかの相手1台から見えている所の、選びにくさ */,burst:99/* 続けて撃てる武器が、撃つ所にいる秒 */,run:26/* 歩く距離の重み（小さいほど近くの物を選ぶ） */,stick:2/* いまの物を使い続けたがる強さ */,see:.7/* 撃つ所から、武器の力のこの割合が相手に届くこと */,big:13/* これより長い車両（半分の長さ m）は、隠れられる物がないので使わない */,on:s=>s==='gun'||s==='far'};
 // 2つの点の間が見えるか。場所は闘技場の真ん中から m、高さはその地面から m
 function acSee(a,ha,b,hb){const X=TC.loc.x0+ARE.c,Z=TC.loc.z0+ARE.c,dx=b[0]-a[0],dz=b[1]-a[1],d=Math.hypot(dx,dz)||1,g=AMAP.G.length?amH:()=>0,ya=g(a[0],a[1])+ha,yb=g(b[0],b[1])+hb;
   for(const o of AMAP.G){if(o.h<=0)continue;const t=((o.u-a[0])*dx+(o.v-a[1])*dz)/d/d,p=clamp(t,0,1);if(Math.hypot(a[0]+dx*p-o.u,a[1]+dz*p-o.v)>o.r*1.2)continue;for(let i=-3;i<=3;i++){const s=t+o.r*i*.28/d;if(s<=.02||s>=.98)continue;if(g(a[0]+dx*s,a[1]+dz*s)>ya+(yb-ya)*s)return false;}}
@@ -26,19 +26,21 @@ function acSpot(U,T,o,hill,I){const cu=hill?o.u:o.x-TC.loc.x0-ARE.c,cv=hill?o.v:
   return b?{H,F:b[0],w:wd*(all(H)?1:.7)}:null;}
 const acArc=U=>{let a=0,b=0;for(const w of arGuns(U)){const p=wkPow(w);b+=p;if(/mortar|missile/.test(w.st.k))a+=p;}return b?a/b:0;};/* 越えて撃てる武器の力の割合 */
 const acLim=U=>{let a=0,b=0;for(const w of arGuns(U)){const p=wkPow(w);b+=p;if(w.arc<Math.PI*.95||w.side)a+=p;}return b?a/b:0;};/* 横を撃てない武器の力の割合 */
-function acFind(U,T){const w=aiTop(U);if(!w)return null;const I={u:arC(U),t:arC(T),hm:acHl(U),mid:acMid(U),tm:acHm(T),tc:acMid(T),side:aiLeg(U,1),arc:!!U.scout&&acArc(U)>=AIC.see},rg=cbW(w).r,G=AITT[U.side],E=G?G.E:[],old=U.cv,des=U.now==='far'?clamp(rg*.8,80,300):clamp(rg*.42,...AITN.gun),mn=Math.max(AIC.near+12,waKeep(U,T));let b=null;
+// 隠れて装填する砲＝装填の長い砲のうち、いちばん強い物。続けて撃てる武器が主な車両は null（隠れると撃つ数が減って損をした。試した結果 2026-12-31）
+function acMain(U){let a=0,b=0,m=null,k=0;for(const w of arGuns(U)){const p=wkPow(w);b+=p;if(1/cbW(w).f<AIC.per)continue;a+=p;if(p>k){k=p;m=w;}}return b&&a/b>=AIC.sl?m:null;}
+function acFind(U,T){const w=aiTop(U);if(!w)return null;const I={u:arC(U),t:arC(T),hm:acHl(U),mid:acMid(U),tm:acHm(T),tc:acMid(T),side:aiLeg(U,1),arc:!!U.scout&&acArc(U)>=AIC.see},rg=cbW(w).r,G=AITT[U.side],E=G?G.E:[],old=U.cv,fr=U.now==='far',des=fr?clamp(rg*.8,80,AIC.fd):clamp(rg*.42,...AITN.gun),mn=Math.max(AIC.near+12,waKeep(U,T));let b=null;
   const used=new Set();for(const q of AR.U)if(q!==U&&q.side===U.side&&q.cv&&arLive(q))used.add(q.cv.o);
-  const go=(o,hill)=>{const src=hill?o:o.o;if(used.has(src))return;const cu=hill?o.u:o.x-TC.loc.x0-ARE.c,cv=hill?o.v:o.z-TC.loc.z0-ARE.c,du=Math.hypot(cu-I.u[0],cv-I.u[1]);if(du>AIC.far||Math.hypot(cu-I.t[0],cv-I.t[1])<mn-6)return;const s=acSpot(U,T,o,hill,I);if(!s)return;const D=Math.hypot(s.F[0]-I.t[0],s.F[1]-I.t[1]);if(D>rg*.95||D<mn)return;
+  const go=(o,hill)=>{const src=hill?o:o.o;if(used.has(src))return;const cu=hill?o.u:o.x-TC.loc.x0-ARE.c,cv=hill?o.v:o.z-TC.loc.z0-ARE.c,du=Math.hypot(cu-I.u[0],cv-I.u[1]);if(du>AIC.far*(fr?1.6:1)||Math.hypot(cu-I.t[0],cv-I.t[1])<mn-6)return;const s=acSpot(U,T,o,hill,I);if(!s)return;const D=Math.hypot(s.F[0]-I.t[0],s.F[1]-I.t[1]);if(D>rg*.95||D<mn)return;
     // 後衛は、前衛より前に出る所を使わない
     if(U.rnow==='rear'&&G&&G.vc&&G.ec){const v=arC(G.vc),e=arC(G.ec),x=e[0]-v[0],z=e[1]-v[1],l=Math.hypot(x,z)||1;if(((s.H[0]-v[0])*x+(s.H[1]-v[1])*z)/l>-12)return;}
     let n=0;for(const q of E)if(q!==T&&arLive(q)&&(q.guns||q.K)&&arD(q,U)<170&&acSee(arC(q),acHm(q),s.H,I.mid))n++;
-    const f=Math.hypot(s.H[0]-I.u[0],s.H[1]-I.u[1]),pk=Math.hypot(s.H[0]-s.F[0],s.H[1]-s.F[1]);let v=f/AIC.run+n*AIC.exp+(1-s.w)*1.2+Math.abs(D-des)/90+pk/22+(hill?AIC.hill:0);if(old&&old.o===src)v-=AIC.stick;if(!b||v<b.v)b=Object.assign(s,{v,o:src,hill});};
+    const f=Math.hypot(s.H[0]-I.u[0],s.H[1]-I.u[1]),pk=Math.hypot(s.H[0]-s.F[0],s.H[1]-s.F[1]);let v=f/AIC.run/(fr?1.8:1)+n*AIC.exp+(1-s.w)*1.2+Math.abs(D-des)/90+pk/22+(hill?AIC.hill:0);if(old&&old.o===src)v-=AIC.stick;if(!b||v<b.v)b=Object.assign(s,{v,o:src,hill});};
   for(const c of AMAP.C)go(c,false);for(const o of AMAP.G)go(o,true);return b&&b.v<3?b:null;}
 const acHurt=U=>{let a=0,b=0;for(const z of ZK){b+=U.zones[z].hp;a+=Math.min(U.zones[z].hp,U.dmg.z[z]||0);}return b?a/b:0;};
 /* 戻り値＝隠れて撃つ動き。null＝前からの動きのまま */
 function aiCover(U,T,M,dt){U.cvn=Math.max(0,(U.cvn||0)-dt);const no=()=>{U.cv=null;return null;};
-  if(!AMAP.L.length||!T||!U.guns||!(U.spd>4)||U.hl>AIC.big||!AIC.on(U.now)||U.rnow==='van'||U.rnow==='guard'||U.rnow==='flank'&&U.fk===0||U.cvn>0||M.nr)return no();
-  if(aiGap(U,T,arD(U,T))<AIC.near)return no();const w=aiTop(U);if(!w||1/cbW(w).f<AIC.per)return no();
+  if(!AMAP.L.length||!T||!U.guns||!(U.spd>4)||U.hl>AIC.big||!(AIC.on(U.now)||AIC.au&&U.now==='run'&&(U.sty||'auto')==='auto')||U.rnow==='van'||U.rnow==='guard'||U.rnow==='flank'&&U.fk===0||U.cvn>0||M.nr)return no();
+  if(aiGap(U,T,arD(U,T))<AIC.near)return no();const w=acMain(U);if(!w)return no();
   const cd=w._st?w._st.cd:0;if(U.cvc!=null&&cd>U.cvc+.05)U.cvs=0;/* 撃った */else U.cvs=(U.cvs||0)+dt;U.cvc=cd;
   if((U.cvt=(U.cvt||0)-dt)<=0||U.cv&&U.cv.T!==T){U.cvt=.7+Math.random()*.3;const s=acFind(U,T),o=U.cv;if(!s)return no();U.cv=Object.assign(s,{T,lim:acLim(U)>.3,ph:o&&o.o===s.o?o.ph:'hide',pt:o&&o.o===s.o?o.pt:0,h0:o&&o.o===s.o?o.h0:0,at:!!(o&&o.o===s.o&&o.at),ex:o&&o.o===s.o?o.ex:1});if(!o||o.o!==s.o)U.cvs=Math.min(U.cvs,0);}
   const C=U.cv;if(!C)return null;const p=arC(U),pk=Math.hypot(C.H[0]-C.F[0],C.H[1]-C.F[1]),tt=pk/Math.min(U.spd,11)+AIC.out,k=C.ph==='out'&&pk>1&&!C.hill?C.ex/pk:0,g=C.ph==='out'?C.F:C.H,dx=g[0]+(C.F[0]-C.H[0])*k-p[0],dz=g[1]+(C.F[1]-C.H[1])*k-p[1],e=Math.hypot(dx,dz);C.pt+=dt;if(e<4)C.at=true;
