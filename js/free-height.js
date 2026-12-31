@@ -13,10 +13,10 @@ function hfBend(G){const [l0,l1,l2]=G.len;
   const X=l0*Math.cos(n[0])+(lm?lm*Math.cos(n[3]):0)+l1*Math.cos(n[1]),V=l2*Math.sin(n[2])-G.footY;
   return[Math.min(0,Math.sqrt(Math.max(0,dm*dm*1.02-X*X-G.spr*G.spr))-V),Math.max(0,G.offMax||0)];}
 {const _g=legGeom;legGeom=function(){const G=_g.apply(this,arguments),h=G.c.ch;if(!h)return G;const [a,b]=hfBend(G),e=h-clamp(h,a,b);if(Math.abs(e)>1e-6){G.rh-=e;G.hip+=e;}G.hb=h-e;return G;};}
-{const _c=legClear;legClear=function(){const h=(CFG.legs||{}).ch;if(!+h)return _c.apply(this,arguments);const G=legGeom();return Math.max(0,(G.under?G.hip+G.drop:G.hip-.5*G.f)+(G.hb||0));};}
+{const _c=legClear;legClear=function(){const h=(CFG.legs||{}).ch;if(!+h)return _c.apply(this,arguments);const G=legGeom();return Math.max(Math.min(0,GND.lo),(G.under?G.hip+G.drop:G.hip-.5*G.f)+(G.hb||0));};}
 const hfAuto=()=>{const g=CFG.legs,h=g.ch;delete g.ch;try{const G=legGeom();return G.under?G.hip+G.drop:G.hip-.5*G.f;}finally{if(h!=null)g.ch=h;}};
 // 車高を v（m）にする。null＝自動（最初の高さ）に戻す
-function hfSet(v){if(v!=null)v=hf2(clamp(v,0,HFMAX));
+function hfSet(v){if(v!=null)v=hf2(clamp(v,0,HFMAX)+gndOff());// 足回りを上下に動かした分（js/ground-gear.js）を足して、車台の底が v になるようにする
   if(legMode()){const g=CFG.legs=Object.assign({on:true},legCfg());if(v==null)delete g.ch;else{const d=v-hfAuto();if(Math.abs(d)<.005)delete g.ch;else g.ch=d;}LEGST.pv=null;return;}
   if(tireMode()){const c=tireCfg();CFG.tires=Object.assign({},CFG.tires,{on:true,lift:0});if(!CFG.hf1)CFG.hf1={lift:c.lift};CFG.hf0=1;const a=tireClear();if(v==null){delete CFG.hf0;CFG.tires.lift=CFG.hf1.lift||0;delete CFG.hf1;}else CFG.tires.lift=r3(v-a);CFG.tires.t=c.t;return;}
   if(v==null){const o=CFG.hf1;delete CFG.hfd;delete CFG.hf1;if(o){CFG.clear=o.clear==null?.5:o.clear;if(o.low)CFG.clearLow=true;else delete CFG.clearLow;}return;}

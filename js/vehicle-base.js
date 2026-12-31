@@ -2624,7 +2624,7 @@ function bldBase(base){const c='#8f887b',t='#a39c8e',e=0.12,cell=(i,j)=>i>=0&&j>
   for(let j=0;j<W;j++)for(let i=0;i<L;i++){if(!cell(i,j)||cell(i-1,j))continue;let n=i;while(cell(n+1,j))n++;const x0=i-L/2-e,x1=n+1-L/2+e,z0=j-W/2-(cell(i,j-1)?0:e),z1=j+1-W/2+(cell(i,j+1)?0:e);base.push(boxPart(x0,0,z0,x1,BLDY-0.02,z1,c,{top:t}));}}
 function buildVehicle0(){
   buildTrack();setPalette();
-  FY=bldOn()?BLDY:CFG.hfd&&!legMode()&&!tireMode()?effClear()+CFG.hfd:cyFrame()?effClear()+0.35:bgOn()?(tireMode()?effClear()+BGF:Math.max(effClear()+BGF,TK.top*.5+.12)):isUnder()?effClear()+0.9:Math.max(effClear()+0.9,CFG.clearLow?TK.top*0.5+0.12:TK.top+0.12);
+  gndFit();GND.raw=1;FY=bldOn()?BLDY:CFG.hfd&&!legMode()&&!tireMode()?effClear()+CFG.hfd:cyFrame()?effClear()+0.35:bgOn()?(tireMode()?effClear()+BGF:Math.max(effClear()+BGF,TK.top*.5+.12)):isUnder()?effClear()+0.9:Math.max(effClear()+0.9,CFG.clearLow?TK.top*0.5+0.12:TK.top+0.12);GND.raw=0;FY-=gndOff();
   const R=rng(L*31+W*7);CRANES=[];calcBridgeWin();const DP=[];const RT_=[];
   {let top=0;for(let k=0;k<MAXLV;k++)if(LV[k].some(v=>v===1))top=k;PAINTCTX={yBot:effClear(),yTop:lvY(top)+CABH,FY};}
   const base=[];const hl=L/2+0.25,hw=W/2+0.2,cl=effClear(),rvS=hshRV(),frm=cyFrame()||bgOn(),bg=bgOn();if(frm&&!bg)cyFrameParts(base,cl);else if(bg)bgParts(base,cl);const bld=bldOn();if(bld){if(CFG.tb){if(typeof tmBase==='function')tmBase(base);/* 街の建物を作り込む（js/town-mod.js） */}else bldBase(base);}

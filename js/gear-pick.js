@@ -28,6 +28,11 @@ const GEARHIT={tri:new WeakMap(),
   // 押した所にある足回りの物。near＝指の太さの分、まわりも探す
   at(x,y,near=true,only){let A=GEARHIT.list();if(only)A=A.filter(q=>only.includes(q.kind));if(!A.length)return null;for(const R of near?[0,7,14]:[0])for(let a=0;a<(R?8:1);a++){const [O,D]=bkRay(x+Math.cos(a*Math.PI/4)*R,y+Math.sin(a*Math.PI/4)*R);let best=null;
       for(const q of A){const t=q.b?GEARHIT.inBox(q.b,...(q.M?rayBack(q.M,O,D):[O,D])):GEARHIT.ray(q.ops,O,D);if(t>=0&&t<1e8&&(!best||t<best.t))best=Object.assign({t,P:v3.add(O,v3.mul(D,t)),op:q.b?null:GEARHIT.op},q);}if(best)return GEARHIT.last=best;}return GEARHIT.last=null;}};
+// 傾けた・大きさを変えた脚：止まった姿を描かずに記録して（js/legs-late.js の LZREC）、足の形のいちばん低い点を測る
+gndFeet=function(){const S=Object.assign({},LEGST),g0=GGF,b0=VT.bob,r0=LZREC,o=(legCfg().wh||0)*.12*legClear(),A=LZREC=[];let lo=1e9;
+  try{Object.assign(LEGST,{amp:0,off:o,ff:0,gd:{}});GGF=null;VT.bob=0;drawLegs(M4.id());}finally{LZREC=r0;for(const k in LEGST)if(!(k in S))delete LEGST[k];Object.assign(LEGST,S);GGF=g0;VT.bob=b0;}
+  for(const q of A)if(/^foot/.test(q.id)&&q.m.tri&&q.m.tri.count){const M=q.Y||q.X,V=GEARHIT.T(q.m).V;for(let i=0;i<V.length;i+=3)lo=Math.min(lo,gndY(M,V[i],V[i+1],V[i+2]));}
+  return lo>1e8?0:lo+o;};
 afterLoad(()=>{
   // つかんだ高さの水平な面での場所
   const flat=(x,y,h)=>{const [O,D]=bkRay(x,y);if(Math.abs(D[1])<.02)return null;const t=(h-O[1])/D[1];return t>0&&t<300?[O[0]+D[0]*t,O[2]+D[2]*t]:null;};

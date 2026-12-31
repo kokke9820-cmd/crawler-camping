@@ -76,7 +76,7 @@ function cyFrameParts0(base,cl){const hm=(i,j)=>i>=0&&j>=0&&i<L&&j<W&&HMASK[j*L+
   if(cySrc('arm')==='std'&&!CYFRM[cyBase()]&&!bd)for(const q of M)if(q.mnt==='arm'){const D=q.D*(FRONT<0?-1:1),x=(q.x*(FRONT<0?-1:1))-D*(q.R+.05),y=Math.max(FY+.13,cl+.42),g=q.w/2+.072+q.R*.05,z=q.zc,e=D*(L/2-.16);T([x,y,z-g-.03],[x,y,z+g+.03],.021,c2);for(const s of[-1,1]){T([x,y,z+s*g],[x-D*.02,yT,z+s*.25],.024);T([x-D*.02,yT+.05,z+s*(g+(.25-g)*.65)],[e-D*.2,yT+.02,z+s*.245],.019,c2);}}
   }
 // 停まっている二輪のスタンド（車輪を自由に動かしても、車体に付いたまま）
-{const _d=drawTires;drawTires=function(VM){_d.apply(this,arguments);cyStand(VM,tireUnit());};}
+{const _d=drawTires;drawTires=function(VM){_d.apply(this,arguments);const g=GND.fn;cyStand(g?M4.mul(VM,M4.tr(0,-g,0)):VM,tireUnit());/* スタンドは、車輪を上下に動かしても地面に立つ */};}
 function cyStand(VM,U){if(cyKind()!=='two'||!CYM.plain&&DRIVE.on&&(speedNow>.1||VEH.tip))return;if(cySlotOn())VM=cySk(VM,'peg');{const k=cySrc('peg');if(cyDef(k)){ybStand(k,VM);return;}}cyStandStd(VM);}
 
 /* ---- またがる席 ---- a＝左右、b＝前から後ろ */

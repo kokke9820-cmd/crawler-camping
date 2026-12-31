@@ -26,7 +26,7 @@ function lwPose(){const F=lwFeet(),R=lwRange(),f=lwForce(),up=R.up*f,dn=R.dn*f,s
   if(!F.length)return null;const g=F.map(p=>gh(p[0],p[1]));
   // 車体の底（エンジンも）が地面に当たらない高さ
   let eh=0;try{for(const e of engList()){const d=ENGINES[e.t];if(d)eh=Math.max(eh,d.h);}}catch(e){}
-  const clr=legClear()+(LEGST.off||0),bot=Math.max(.1,clr-Math.min(eh,Math.max(0,clr-.4))-.15),B=[];for(const u of[-.5,-.17,.17,.5])for(const v of[-.5,0,.5])B.push([u*L,v*W]);const bg=B.map(p=>gh(p[0],p[1]));
+  const clr=effClear()+(LEGST.off||0),bot=Math.max(.1,clr-Math.min(eh,Math.max(0,clr-.4))-.15),B=[];for(const u of[-.5,-.17,.17,.5])for(const v of[-.5,0,.5])B.push([u*L,v*W]);const bg=B.map(p=>gh(p[0],p[1]));
   // 足先の地面にいちばん近い平らな面（前後・左右の坂）
   let mx=0,mz=0,mg=0;const n=F.length;F.forEach((p,i)=>{mx+=p[0]/n;mz+=p[1]/n;mg+=g[i]/n;});
   let xx=0,zz=0,xz=0,xg=0,zg=0;F.forEach((p,i)=>{const x=p[0]-mx,z=p[1]-mz,q=g[i]-mg;xx+=x*x;zz+=z*z;xz+=x*z;xg+=x*q;zg+=z*q;});
