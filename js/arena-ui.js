@@ -82,9 +82,9 @@ body.arr #trMap,body.arr #dpad,body.arr #hudCam,body.arr #hudSky,body.arr #spdL,
     AR.marks=marks();const vw=arVw();$('arO').innerHTML=`<svg viewBox="${vw.join(' ')}" role="img" aria-label="戦う場所の図">${arGround()}${amPics(AMAP.L)}${AR.marks.map(m=>arMark(m,ARF.tall?1.5:1)).join('')}</svg>`;$('arTe').textContent='場所：'+(ARF.k?LNDD[ARF.k].s:ARF.tall?'縦長':'八角形');}
   // 図の印：どこに何がいくつ並ぶか。q＝行、i＝行の中で何番目
   function marks(){const M=[];for(let f=0;f<3;f++){const c=cnt(f);let n=0;for(const q of S[f])for(let i=0;i<q.n;i++,n++){const p=q.p&&(q.p[arFk()]||[])[i]||arSlot(f,n,c);M.push({f,q,i,car:isCar(q.k),name:item(q.k).name,u:p[0],v:p[1]});}}return M;}
-  const nums=()=>{for(const e of $('arS').children){const k=e.dataset.k,f=dest(k),n=num(f,k),full=!room(k,f);e.querySelector('span').textContent=n;e.querySelector('[data-d="-1"]').disabled=!n;e.querySelector('[data-d="1"]').disabled=full;}};
-  function shelf(){for(const b of $('arT').querySelectorAll('[data-t]')){b.classList.toggle('on',b.dataset.t===tab);b.setAttribute('aria-pressed',b.dataset.t===tab);}
-    $('arS').innerHTML=Object.entries(B[tab]).map(([k,q])=>`<div class="arC" data-k="${esc(k)}"><button type="button" data-d="1" aria-label="${esc(q.name)}を1つふやす">${pic(q,1)}<b>${esc(q.name)}</b></button><div><button type="button" data-d="-1" aria-label="${esc(q.name)}を1つへらす">−</button><span>0</span><button type="button" data-d="1" aria-label="${esc(q.name)}を1つふやす">＋</button></div></div>`).join('');$('arS').scrollLeft=0;nums();}
+  const nums=()=>{svMark($('arS'),k=>num(dest(k),k)>0);for(const e of $('arS').querySelectorAll(':scope>.arC')){const k=e.dataset.k,f=dest(k),n=num(f,k),full=!room(k,f);e.querySelector('span').textContent=n;e.querySelector('[data-d="-1"]').disabled=!n;e.querySelector('[data-d="1"]').disabled=full;}};
+  function shelf(stay){for(const b of $('arT').querySelectorAll('[data-t]')){b.classList.toggle('on',b.dataset.t===tab);b.setAttribute('aria-pressed',b.dataset.t===tab);}
+    $('arS').innerHTML=svStrip(Object.entries(B[tab]),(k,q)=>`<div class="arC" data-k="${esc(k)}"><button type="button" data-d="1" aria-label="${esc(q.name)}を1つふやす">${pic(q,1)}<b>${esc(q.name)}</b></button><div><button type="button" data-d="-1" aria-label="${esc(q.name)}を1つへらす">−</button><span>0</span><button type="button" data-d="1" aria-label="${esc(q.name)}を1つふやす">＋</button></div></div>`,k=>num(dest(k),k)>0);if(!stay)$('arS').scrollLeft=0;nums();}
   const draw=()=>{frames();nums();};
   const step=(f,i,d)=>{const q=S[f][i];if(!q||d>0&&!room(q.k,f))return;q.n+=d;wk[f]=i;if(q.n<1){S[f].splice(i,1);wk[f]=Math.max(0,i-1);}bak=null;keep();draw();};
   // 棚から：最後に触った行が同じ車両ならその行、違えば同じ車両の一番下の行を変える
@@ -98,7 +98,7 @@ body.arr #trMap,body.arr #dpad,body.arr #hudCam,body.arr #hudSky,body.arr #spdL,
     const b=$('arF'+f).querySelector(`.arR[data-i="${i}"] [data-o="${t}"]`);b.closest('.arR').scrollIntoView({block:'nearest'});const B=b.getBoundingClientRect(),F=$('arF'+f).getBoundingClientRect(),w=Q.offsetWidth,h=Q.offsetHeight,y=Math.max(12,Math.min(innerHeight-h-12,B.top-40)),x=f===1?F.right+8:F.left-w-8;Q.style.left=Math.max(12,Math.min(innerWidth-w-12,x))+'px';Q.style.top=y+'px';};
   Q.onclick=e=>{const b=e.target.closest('[data-v]');if(!b||!op)return;const q=S[op.f][op.i];if(q)q[op.t]=b.dataset.v;bak=null;keep();shut();};
   W.addEventListener('pointerdown',e=>{if(op&&!e.target.closest('#arQ,[data-o]'))shut();},true);W.addEventListener('keydown',e=>{if(e.key==='Escape'&&shut())e.stopPropagation();});
-  $('arS').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const k=b.closest('.arC').dataset.k;add(k,+b.dataset.d,dest(k));});
+  $('arS').addEventListener('click',e=>{if(svStripTap(e,$('arS'),()=>shelf(1)))return;const b=e.target.closest('button');if(!b||b.disabled)return;const k=b.closest('.arC').dataset.k;add(k,+b.dataset.d,dest(k));});
   $('arCl').onclick=()=>{if([0,1,2].some(cnt)){bak=S;S=[[],[],[]];wk=[0,0,0];}else if(bak){S=bak;bak=null;}else return;keep();draw();};
   // 画像がまだない物は、下地だけにする
   $('arS').addEventListener('error',e=>{if(e.target.tagName==='IMG')e.target.replaceWith(document.createElement('i'));},true);
