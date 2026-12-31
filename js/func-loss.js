@@ -20,7 +20,7 @@ const flCtl=(V,D)=>flCab(V,D)||(D.bk||0)<flK(V).bk;
  const _s=cbSpeedMul;cbSpeedMul=function(V,D){return D&&flOn(V)&&!flGo(V,D)?0:_s(V,D);};}
 // 大破した面から車内へ抜けた傷み。戻り値＝受けた量
 cbInside=function(V,D,z,a){if(!flOn(V))return 0;const Q=flK(V),L=(z[0]==='G'?Q.eng:Q.eng.concat(Q.seat,Q.cab)).filter(c=>!cbBroken(D,c)),bk=z[0]!=='G'&&!flCab(V,D)&&(D.bk||0)<Q.bk;if(!L.length&&!bk)return 0;
-  const c=bk&&(z==='F'||Math.random()*(L.length+1)<1)?null:L[Math.random()*L.length|0];if(!c){D.bk=Math.min(Q.bk,(D.bk||0)+a);return a;}
+  const n=bk&&(z==='F'||Math.random()*(L.length+1)<1);let c=null;if(!n||Math.random()>=CBCAB.k){c=cbPickC(L);if(!c)return 0;/* 操縦席をそれて、車内を抜けた */}if(!c){D.bk=Math.min(Q.bk,(D.bk||0)+a);return a;}
   D.c[c.key]=Math.min(c.hp,(D.c[c.key]||0)+a);if(cbBroken(D,c))cbLog(`${V.name}の${c.name}が、車内まで抜けた弾で壊れた`);return a;};
 // 武器を全部失った車両は、敵から遠い壁へ逃げる
 function flRun(U,T,mel){if(!flOn(U)||U.sty==='ram'||U.guns||mel.length||!(U.weaps.length||U.mel.length)||U.rams&&U.rams.length&&rmLive(U,U.dmg).length)return null;

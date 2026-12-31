@@ -65,7 +65,7 @@ function tcTile(i,j,S){const L0=TC.loc,N=TCT.L/S,u0=i*TCT.L-TC.M,v0=j*TCT.L-TC.M
 function courseDraw(WM){if(!BUILDMODE||!TC.loc||!TC.on)return;const L0=TC.loc,cu=VEH.x-L0.x0,cv=VEH.z-L0.z0,n=(TC.LEN+TC.M*2)/TCT.L;
   if(TCT.k!==tcKey()){for(const t of TCT.M.values())freeMesh(t.m);TCT.M.clear();TCT.k=tcKey();}
   let jobs=[],ew=eyeWorld(),c=Math.cos(VEH.h),s=Math.sin(VEH.h),fx=c*FW[0]-s*FW[2],fz=s*FW[0]+c*FW[2];
-  for(let j=0;j<n;j++)for(let i=0;i<n;i++){const u=(i+.5)*TCT.L-TC.M,v=(j+.5)*TCT.L-TC.M,d=Math.hypot(u-cu,v-cv),id=i*64+j;let t=TCT.M.get(id);if(d>560){if(t&&d>620){freeMesh(t.m);TCT.M.delete(id);}continue;}
+  for(let j=0;j<n;j++)for(let i=0;i<n;i++){const u=(i+.5)*TCT.L-TC.M,v=(j+.5)*TCT.L-TC.M,d=Math.hypot(u-cu,v-cv),id=i*64+j;let t=TCT.M.get(id);if(d>(TC.far||560)||TC.out&&TC.out(u,v)){if(t&&d>(TC.far||560)+60){freeMesh(t.m);TCT.M.delete(id);}continue;}
     const k=tcZone(u,v),rough=TC.kind==='run'&&(TC.crs||k==='fine'||k==='rock'||k==='big'||k==='steep'||k==='slope'),q=d<95?(rough?0:1):d<(t&&t.q<2?215:190)?(rough?1:2):3;if(!t||(t.q!==q&&!(t.q<q&&d<t.d+25)))jobs.push([(t?1e4:0)+d,i,j,q,id]);
     if(t){const x=L0.x0+u-ew[0],z=L0.z0+v-ew[1];if(x*fx+z*fz>-60)drawMesh(t.m,WM);}}
   jobs.sort((a,b)=>a[0]-b[0]);const t0=performance.now(),lim=TCT.M.size<30?400:5;

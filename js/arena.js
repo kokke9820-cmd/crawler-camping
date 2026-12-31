@@ -9,16 +9,22 @@
 const ARE={c:400,R:200,wall:11,tm:20,wl:30}; // 真ん中の場所（試験場の角から m）・壁までの距離・石壁の高さ・1つの勢力の上限（車両と生き物を合わせて。作者の指示 2026-12-29「各チーム20まで」）・野生の上限
 const AR={on:false,st:'',U:[],M:new Map(),t:0,sp:1,pause:false,win:null,look:-1,f:null,mesh:null,n0:[0,0,0],keep:null};
 const ARNX=[0,1,2,3,4,5,6,7].map(i=>[Math.cos(i*Math.PI/4),Math.sin(i*Math.PI/4)]);
-// 八角形の壁まで：[真ん中からの距離, いちばん近い壁の向き]。u,v は真ん中からの場所
-const arOct=(u,v)=>{let b=-1e9,n=ARNX[0];for(const q of ARNX){const d=u*q[0]+v*q[1];if(d>b){b=d;n=q;}}return[b,n];};
+// 縦長の場所（作者の指示 2026-12-31「縦長長方形の1000mのフィールドを足します」）。tall＝今どちらで戦うか、W・H＝縦長の幅と長さの半分 m
+const ARF={tall:false,W:150,H:500};
+// 壁まで：[壁からの近さ, いちばん近い壁の向き]。どちらの場所でも、壁の所がちょうど ARE.R になる（八角形では真ん中からの距離、縦長では ARE.R−壁までの距離）。u,v は真ん中からの場所
+const arOct=(u,v)=>{if(ARF.tall){const a=Math.abs(u)-ARF.W,b=Math.abs(v)-ARF.H;return a>b?[ARE.R+a,[u<0?-1:1,0]]:[ARE.R+b,[0,v<0?-1:1]];}let b=-1e9,n=ARNX[0];for(const q of ARNX){const d=u*q[0]+v*q[1];if(d>b){b=d;n=q;}}return[b,n];};
+// 中へ戻るときに向かう所。八角形は真ん中、縦長は、真ん中を縦に通る線の上のいちばん近い所
+const arMid=(u,v)=>ARF.tall?[0,clamp(v,ARF.W-ARF.H,ARF.H-ARF.W)]:[0,0];
 // 地面：ゆるい砂の波。壁ぎわは吹き寄せられた砂が高くなる
 function arenaH(u,v){const[d]=arOct(u-ARE.c,v-ARE.c),R=ARE.R;if(d>R+3)return -.6;const k=1-smooth01((d-R+26)/22);return(fbm(u/46,v/60,131,2)-.5)*2.6*(.35+.65*k)+Math.sin(u*.34+v*.12+fbm(u/20,v/20,133,1)*5)*.07+1.5*smooth01((d-R+15)/15)*(.5+.5*vnoise(u/17,v/17,5));}
 function arenaCol(u,v){const[d]=arOct(u-ARE.c,v-ARE.c),n=vnoise(u*.11,v*.11,7),m=vnoise(u*.9,v*.9,3),w=.5+.5*Math.sin(u*.34+v*.12+fbm(u/20,v/20,133,1)*5);if(d>ARE.R+3)return[126,104,80];
   const c=[206+n*14+m*6,170+n*11+m*5,122+n*8+m*4],k=.93+.07*w;return c.map(q=>q*k);}
 /* ---------- 石の形 ---------- */
-function arBuild(){const V=[],R=rng(5150),H=Math.tan(Math.PI/8)*ARE.R,NS=8;let n=null,t=null;
+// 壁の辺：n＝外の向き、r＝真ん中からの距離、h＝長さの半分、g＝門、a＝となりの辺との角の開き
+const arSides=()=>ARF.tall?[[1,0],[0,1],[-1,0],[0,-1]].map((n,i)=>({n,r:i%2?ARF.H:ARF.W,h:i%2?ARF.W:ARF.H,g:i%2===1,a:1})):ARNX.map((n,i)=>({n,r:ARE.R,h:Math.tan(Math.PI/8)*ARE.R,g:i%4===0,a:Math.tan(Math.PI/8)}));
+function arBuild(){const V=[],R=rng(5150),SD=arSides();let n=null,t=null,H=0,RR=0,AK=0;
   // 辺の中の座標（s＝辺にそって, y＝上, r＝外へ）を、試験場の場所に直す
-  const P=(s,y,r)=>[ARE.c+n[0]*(ARE.R+r)+t[0]*s,y,ARE.c+n[1]*(ARE.R+r)+t[1]*s];
+  const P=(s,y,r)=>[ARE.c+n[0]*(RR+r)+t[0]*s,y,ARE.c+n[1]*(RR+r)+t[1]*s];
   const q4=(a,b,c,d,nl,col,k)=>{const N=[n[0]*nl[2]+t[0]*nl[0],nl[1],n[1]*nl[2]+t[1]*nl[0]],p=[a,b,c,d].map(e=>P(...e));for(const i of[0,1,2,0,2,3]){const y=p[i][1],s=(k||1)*(.8+.2*smooth01((y+1)/7));V.push(p[i][0],y,p[i][2],N[0],N[1],N[2],col[0]*s/255,col[1]*s/255,col[2]*s/255,0,0,0);}};
   const ST=[[176,150,118],[188,163,130],[165,139,108],[182,154,116],[158,136,110]],pick=f=>{const c=ST[(R()*ST.length)|0],k=(f||1)*(.92+R()*.16);return c.map(v=>v*k);};
   // 箱：s0..s1, y0..y1, r0..r1。見える面だけ（m：前1 上2 左右4 後ろ8）
@@ -33,29 +39,29 @@ function arBuild(){const V=[],R=rng(5150),H=Math.tan(Math.PI/8)*ARE.R,NS=8;let n
       const g=.05,p=R()<.1?.25+R()*.2:R()*.09,c=pick(f);if(R()<.07)for(let i=0;i<3;i++)c[i]*=.8;box(a+g,y+g,r+p,b-g,yb-g,r+.5,c,7);}}
     // 目地（石のすき間の暗い所）
     const H1=(holes||[]).slice().sort((a,b)=>a[0]-b[0]);let s=s0;const jt=(a,b,ya,yb)=>{if(b>a&&yb>ya)q4([a,ya,r+.46],[b,ya,r+.46],[b,yb,r+.46],[a,yb,r+.46],[0,0,-1],[92,74,56]);};if(!ru){for(const h of H1){jt(s,h[0]-h[1]/2,y0,y1);jt(h[0]-h[1]/2,h[0]+h[1]/2,h[3],y1);jt(h[0]-h[1]/2,h[0]+h[1]/2,y0,h[2]);s=h[0]+h[1]/2;}jt(s,s1,y0,y1);}};
-  for(let i=0;i<NS;i++){n=ARNX[i];t=[-n[1],n[0]];const gate=i===0||i===4,yw=ARE.wall,dark=[44,34,28];
+  for(let i=0;i<SD.length;i++){const q=SD[i];n=q.n;RR=q.r;H=q.h;AK=q.a;t=[-n[1],n[0]];const LN=H>200/* 長い辺は、石を大きめにして面を減らす */,gate=q.g,yw=ARE.wall,dark=[44,34,28];
     /* 石壁：門は東と西の2つ。ほかの辺は、小さな口が2つ */
-    const G=gate?[[0,15,0,17.5]]:[[-38,5,0,7.5],[38,5,0,7.5]];wallF(-H,H,0,gate?yw:yw,0,3.2,1.22,G.map(h=>[h[0],h[1],h[2],Math.min(h[3],yw)]),1);
+    const G=gate?[[0,15,0,17.5]]:LN?Array.from({length:Math.round(H/38)},(_,k,m=Math.round(H/38))=>[(k-(m-1)/2)*76,5,0,7.5]):[[-38,5,0,7.5],[38,5,0,7.5]];wallF(-H,H,0,yw,0,LN?5.2:3.2,LN?1.84:1.22,G.map(h=>[h[0],h[1],h[2],Math.min(h[3],yw)]),1);
     if(!gate)for(const h of G)arch(h[0],0,5,4,0,3.4,dark);
     // 壁の上のふち石と、角柱
     for(let s=-H;s<H;s+=4){if(gate&&Math.abs(s+2)<12)continue;box(s+.05,yw,-.7,Math.min(H,s+4)-.05,yw+.75,2.4,pick(1.1),15);}
-    for(let k=-4;k<=4;k++){const s=k*H/4.5;if(gate&&!k)continue;const w=1.25;box(s-w-.35,-1,-1.5,s+w+.35,1.5,.6,pick(1.02));for(let y=1.5;y<yw-1.2;y+=1.8)box(s-w+R()*.06,y,-1.05-R()*.08,s+w-R()*.06,Math.min(yw-1.2,y+1.77),.6,pick(.98));box(s-w-.3,yw-1.2,-1.4,s+w+.3,yw,.6,pick(1.08));}
+    const NC=Math.max(4,Math.round(H/18.4-.5));for(let k=-NC;k<=NC;k++){const s=k*H/(NC+.5);if(gate&&!k)continue;const w=1.25;box(s-w-.35,-1,-1.5,s+w+.35,1.5,.6,pick(1.02));for(let y=1.5;y<yw-1.2;y+=1.8)box(s-w+R()*.06,y,-1.05-R()*.08,s+w-R()*.06,Math.min(yw-1.2,y+1.77),.6,pick(.98));box(s-w-.3,yw-1.2,-1.4,s+w+.3,yw,.6,pick(1.08));}
     // 大きな門：両わきの塔と、鉄の格子
     if(gate){arch(0,0,13,8,-1.2,7,[30,24,20]);for(const e of[-1,1]){for(let y=-1;y<21;y+=1.6)box(e*12-4.6+R()*.1,y,-3.4-R()*.12,e*12+4.6-R()*.1,y+1.56,5,pick(1),7);box(e*12-5.2,21,-4,e*12+5.2,22.2,5.6,pick(1.12));for(const a of[-3.6,0,3.6])box(e*12+a-1.1,22.2,-3.8,e*12+a+1.1,24.2,-1.8,pick(1.05),15);box(e*12-.9,11,-3.62,e*12+.9,15.5,-3.3,[26,20,17],1);}
       for(let y=16.4;y<20;y+=1.2)for(let s=-7.4;s<7.4;s+=2.5)box(s+.05,y+.04,-1.9,Math.min(7.4,s+2.5)-.05,y+1.16,3,pick(1),7);box(-7.6,20,-2.6,7.6,21,3.4,pick(1.12));
       for(let s=-6;s<=6;s+=1.2)box(s-.16,0,2.2,s+.16,14.5,2.5,[62,54,50],5);for(let y=1.4;y<14;y+=1.8)box(-6.4,y,2.1,6.4,y+.3,2.45,[70,60,54],3);}
     // 観客席：段。ところどころ石が欠け、階段の通路がある
-    const NR=15,dr=1.9,dy=1.02,r0=2.4;for(let k=0;k<NR;k++){const y=yw-.2+k*dy,r=r0+k*dr,h=H+r*Math.tan(Math.PI/8);let s=-h;while(s<h){const w=5+R()*4,a=s,b=Math.min(h,s+w);s+=w;if(gate&&a<17&&b>-17&&r<6.5)continue;const ai=Math.round(((a+b)/2)/(H/2.25)),nr=Math.abs((a+b)/2-ai*H/2.25)<1.4,dn=R()<.05?.55:0;box(a+.03,y-1.2,r,b-.03,y+dy-.12-dn,r+dr+.5,pick(k%2?.93:1),nr?3:7);}
+    const NW=Math.max(2,Math.round(H/36.8-.25)),AW=H/(NW+.25);const NR=15,dr=1.9,dy=1.02,r0=2.4;for(let k=0;k<NR;k++){const y=yw-.2+k*dy,r=r0+k*dr,h=H+r*AK;let s=-h;while(s<h){const w=(LN?9:5)+R()*4,a=s,b=Math.min(h,s+w);s+=w;if(gate&&a<17&&b>-17&&r<6.5)continue;const ai=Math.round(((a+b)/2)/AW),nr=Math.abs((a+b)/2-ai*AW)<1.4,dn=R()<.05?.55:0;box(a+.03,y-1.2,r,b-.03,y+dy-.12-dn,r+dr+.5,pick(k%2?.93:1),nr?3:7);}
       // 通路の階段
-      for(let c=-2;c<=2;c++){const s=c*H/2.25+H/4.5*0;if(gate&&!c)continue;for(let e=0;e<2;e++)box(s-1.3,y-.5,r-.02+e*dr/2,s+1.3,y+dy*(e+1)/2-.06,r+dr*(e+1)/2+.1,pick(.8),7);}}
+      for(let c=-NW;c<=NW;c++){const s=c*AW;if(gate&&!c)continue;for(let e=0;e<2;e++)box(s-1.3,y-.5,r-.02+e*dr/2,s+1.3,y+dy*(e+1)/2-.06,r+dr*(e+1)/2+.1,pick(.8),7);}}
     // 上の回廊：アーチの並ぶ壁。上は崩れて高さが不ぞろい
-    const rb=r0+NR*dr+1,yb=yw+NR*dy-.4,hb=H+rb*Math.tan(Math.PI/8),nb=16,bw=2*hb/nb,seed=i*7.3,top=s=>yb+13.2+(fbm((s+500)/26,seed,141,2)-.55)*17,AH=[];for(let k=0;k<nb;k++){const s=-hb+(k+.5)*bw;if(top(s)>yb+9.5&&top(s-4)>yb+9&&top(s+4)>yb+9)AH.push([s,5.2,yb,yb+7.9]);}
+    const rb=r0+NR*dr+1,yb=yw+NR*dy-.4,hb=H+rb*AK,nb=Math.max(16,Math.round(hb/6.2)),bw=2*hb/nb,seed=i*7.3,top=s=>yb+13.2+(fbm((s+500)/26,seed,141,2)-.55)*17,AH=[];for(let k=0;k<nb;k++){const s=-hb+(k+.5)*bw;if(top(s)>yb+9.5&&top(s-4)>yb+9&&top(s+4)>yb+9)AH.push([s,5.2,yb,yb+7.9]);}
     box(-hb,yb-1.4,rb-1,hb,yb,rb+.4,pick(.95),3);wallF(-hb,hb,yb,yb+15.5,rb,3.4,1.5,AH,.97,s=>top(s));for(const h of AH)arch(h[0],yb,5.2,4.4,rb,2.6,[150,140,126]);
     for(let s=-hb;s<hb;s+=3.4){const y=Math.min(yb+15.5,top(s+1.7));if(y>yb+.5){q4([s,yb-26,rb+3],[s+3.4,yb-26,rb+3],[s+3.4,y,rb+3],[s,y,rb+3],[0,0,1],pick(.85));q4([s,y,rb+.4],[s+3.4,y,rb+.4],[s+3.4,y,rb+3],[s,y,rb+3],[0,1,0],pick(1.05));}else q4([s,yb-26,rb+3],[s+3.4,yb-26,rb+3],[s+3.4,yb,rb+3],[s,yb,rb+3],[0,0,1],pick(.85));}
     // 壁ぎわに落ちた石
-    for(let k=0;k<9;k++){const s=(R()*2-1)*H*.95,r=-1-R()*4.5,z=.5+R()*1.1;if(gate&&Math.abs(s)<14)continue;box(s-z,-.4,r-z*.7,s+z*R(),.3+z*.8,r+z*.6,pick(.95),15);}}
-  // 八つの角の柱
-  for(let i=0;i<NS;i++){n=ARNX[i];t=[-n[1],n[0]];for(let y=-1;y<yw_();y+=1.7)box(H-1.9+R()*.1,y,-1.7,H+1.9-R()*.1,y+1.66,3,pick(1),7);box(H-2.4,yw_(),-2.3,H+2.4,yw_()+1.1,3.4,pick(1.1),15);}
+    for(let k=0;k<Math.round(H/9.2);k++){const s=(R()*2-1)*H*.95,r=-1-R()*4.5,z=.5+R()*1.1;if(gate&&Math.abs(s)<14)continue;box(s-z,-.4,r-z*.7,s+z*R(),.3+z*.8,r+z*.6,pick(.95),15);}}
+  // 角の柱
+  for(const q of SD){n=q.n;RR=q.r;H=q.h;t=[-n[1],n[0]];for(let y=-1;y<yw_();y+=1.7)box(H-1.9+R()*.1,y,-1.7,H+1.9-R()*.1,y+1.66,3,pick(1),7);box(H-2.4,yw_(),-2.3,H+2.4,yw_()+1.1,3.4,pick(1.1),15);}
   function yw_(){return ARE.wall+4.6;}
   const m=mkMesh(),T=new Float32Array(V);gl.bindBuffer(gl.ARRAY_BUFFER,m.tri.buf);gl.bufferData(gl.ARRAY_BUFFER,T,gl.STATIC_DRAW);m.tri.count=T.length/STRIDE;return m;}
 const arWM=()=>M4.tr(TC.loc.x0,TC.loc.hb,TC.loc.z0);
@@ -87,7 +93,7 @@ const arGuns=U=>U.weaps.filter(w=>!cbBroken(U.dmg,w)),arBoxD=(U,T)=>{const l=cbT
 function arCar(U,dt){if(U.cr){if(mkArHeld(U,dt))return;/* 機械のハマガニは、動きも攻撃も js/creature.js */const T=U.T;if(T)U.hurtT=1;/* 闘技場では、遠くの相手にも向かっていく */U.y+=(groundH(U.x,U.z)-U.y)*Math.min(1,dt*8);arAs(T,U,me=>crStep(U,dt,me,me.dmg,cbSpeedMul(U,U.dmg)));{/* 背の低い相手には、ハサミの先が上を通ってしまう。届く近さなら当てる */const C=U.cr,K=C.K;if(T&&arLive(T)&&C.st==='hit'&&!C.hit&&C.t<.08&&Math.max(0,arD(U,T)-Math.min(T.hl,T.K&&T.K.gi?30:99))<K.reach+1){C.hit=true;const q=C.kd==='S'?K.slam:K.pinch;arBlow(U,T,C.arms[C.n].s>0?'右のハサミ':'左のハサミ',q.d,q.p);}}arKeep(U,U.hl+2);return;}
   const D=U.dmg,om=cbSpeedMul(U,D),T=U.T,hd=mkArHeld(U,dt);U.guns=arGuns(U).length;const mel=U.mel.filter(m=>!cbBroken(D,m.c)),M=T||AR.t>0&&U.rnow?aiMove(U,T,mel,dt):null,nr=!!(M&&M.nr),ram=!!(M&&M.ram);let tv=0,rev=1;
   if(!hd){if(om>0&&U.spd>0&&(M||U.v)){const[u,v]=arC(U),e=arOct(u,v)[0]/ARE.R;let mx=M?M.mx:0,mz=M?M.mz:0,sp=M?M.sp:0;const stay=!mx&&!mz;
-    if(e>.8){const w=(e-.8)*7,l=Math.hypot(u,v)||1;mx-=u/l*w;mz-=v/l*w;}
+    if(e>.8){const w=(e-.8)*7,m=arMid(u,v),a=u-m[0],b=v-m[1],l=Math.hypot(a,b)||1;mx-=a/l*w;mz-=b/l*w;}
     // 動いているときは、味方・残骸・ほかの車両をよける向きを選ぶ（js/arena-ai.js の aiAvoid）。止まっているときは、近すぎる物から離れる
     if(!stay){let k;[mx,mz,k]=aiAvoid(U,T,M,mx,mz,sp,dt);sp*=k;}
     else for(const q of AR.U)if(q!==U&&!(nr&&q===T)){const a=U.x-q.x,b=U.z-q.z,d=Math.hypot(a,b)||1,r=U.hl+q.hl+5;if(d<r){mx+=a/d*(1-d/r)*1.6;mz+=b/d*(1-d/r)*1.6;}}
@@ -122,7 +128,7 @@ function arTick(dt){AR.t+=dt;eydTick(dt);aiTeams();const A=arAll(),me=O=>{if((O.
       // 勢力の生き物も、近くに獲物がいて敵が遠ければ、食べに行く
       let T=O.T;const E=WLDHN[O.an]?WLDHN[O.an].eat:O.K.bug&&O.K.atk?O.K.eat:null;if(E&&T&&O.side){const d=arD(T,O);if(O.md==='prey'?d>26:d>45&&!(O.fu>0)&&HU.L.some(q=>!q.dead&&!q.gone&&q.side!==O.side&&E.includes(q.an)&&arD(q,O)<70))T=null;}
       if(T&&O.K.md==='amb'&&O.md!=='hunt'&&(O.side||AR.t>22)/* 勢力の生き物は、待ちぶせしないで最初から向かう */){O.md='hunt';O.mad=1;}if(T)O.st=24;
-      if(O.K.gi&&!O.K.rage){const[u,v]=arC(O);if(arOct(u,v)[0]>120)O.h=cbWrap(O.h+clamp(cbWrap(Math.atan2(-v,-u)-O.h),-.12*dt,.12*dt));}
+      if(O.K.gi&&!O.K.rage){const[u,v]=arC(O);const m=arMid(u,v);if(arOct(u,v)[0]>120)O.h=cbWrap(O.h+clamp(cbWrap(Math.atan2(m[1]-v,m[0]-u)-O.h),-.12*dt,.12*dt));}
       arAs(T,O,()=>huStep(O,dt));}
     else arAs(null,O,()=>huStep(O,dt));
     arKeep(O,O.K.gi?34*(O.K.sc||1):O.hl+1.5);}
@@ -136,7 +142,7 @@ const arCount=()=>{const n=[0,0,0];for(const O of arAll())if(arLive(O))n[O.side]
 /* ---------- 見る所 ---------- VEH は、見ている所に置く目印として使う（地面や影は VEH のまわりを細かく描くため） */
 function arFocus(dt){const L=arAll().filter(arLive),w=AR.look>=0?AR.see:null;if(w&&(!arLive(w)||arAll().indexOf(w)<0)&&(AR.seeT=(AR.seeT||0)+dt)>2.5){AR.look=-1;AR.see=null;AR.seeT=0;arUi();}
   let x=0,z=0,n=0;if(AR.see){x=AR.see.x;z=AR.see.z;n=1;}else{for(const O of L)if(O.side||!AR.n0[1]&&!AR.n0[2]){x+=O.x;z+=O.z;n++;}}if(!n){const q=AR.f;x=q[0];z=q[1];n=1;}x/=n;z/=n;const k=dt?1-Math.exp(-dt*(AR.see?5:.9)):1;AR.f[0]+=(x-AR.f[0])*k;AR.f[1]+=(z-AR.f[1])*k;
-  VEH.x=AR.f[0];VEH.z=AR.f[1];VEH.h=0;VEH.v=0;VEH.pitch=VEH.roll=0;VEH.y=groundH(VEH.x,VEH.z);if(!AR.see&&AR.auto&&dt){/* 全体を見ている間は、散らばりに合わせて寄り引きする。自分で寄り引きしたら、まかせる */let q=0;for(const O of L)if(O.side||!AR.n0[1]&&!AR.n0[2])q=Math.max(q,arD(O,VEH)+O.hl);const mk=HU.L.some(O=>O.K.mk);cam.dist+=(clamp(q*1.35+22,mk?190:40,mk?270:210)-cam.dist)*(1-Math.exp(-dt*.8));}
+  VEH.x=AR.f[0];VEH.z=AR.f[1];VEH.h=0;VEH.v=0;VEH.pitch=VEH.roll=0;VEH.y=groundH(VEH.x,VEH.z);if(!AR.see&&AR.auto&&dt){/* 全体を見ている間は、散らばりに合わせて寄り引きする。自分で寄り引きしたら、まかせる */let q=0;for(const O of L)if(O.side||!AR.n0[1]&&!AR.n0[2])q=Math.max(q,arD(O,VEH)+O.hl);const mk=HU.L.some(O=>O.K.mk);cam.dist+=(clamp(q*1.35+22,mk?190:40,ARF.tall?640:mk?270:210)-cam.dist)*(1-Math.exp(-dt*.8));}
   cam.ty=AR.see?clamp((AR.see.H||3)*.55,1.2,40):3;if(TER.cx==null||Math.hypot(VEH.x-TER.cx,VEH.z-TER.cz)>100)recenterTerrain();}
 function arFrame(dt){if(AR.st==='fight'&&!AR.pause){const n=Math.max(1,Math.ceil(dt*AR.sp/.034));for(let q=0;q<n;q++)try{arTick(dt*AR.sp/n);}catch(e){/* 1コマの間違いで、画面ごと止まらないように */console.error(e);break;}}arFocus(dt);}
 /* ---------- 描く ---------- */
@@ -187,8 +193,8 @@ async function arLoad(S,say){const id=AR.id=(AR.id||0)+1,C=[],kinds=[...new Set(
   for(const q of AR.M.keys())if(!cars.some(c=>(c.src.sample||'d:'+c.src.data)===q)){cbFreeOpp(AR.M.get(q));AR.M.delete(q);}
   if(cars.some(q=>!AR.M.has(q.src.sample||'d:'+q.src.data))){for(const q of cars){say(++k,all,q.name);await arWait(40);if(AR.id!==id)return false;CB.hold=1;try{arModel(q.src);}finally{CB.hold=0;}}buildVehicle();calcStats();GLdirty=true;GLtrackKey='';VEH.y=groundH(VEH.x,VEH.z);}else k=cars.length;
   HU.wait=1;for(const w of kinds){say(++k,all,WLDK[w].n);const t0=performance.now();while(!arReady(w)){await arWait(30);if(AR.id!==id){HU.wait=0;return false;}if(performance.now()-t0>120000){HU.wait=0;toast(`${WLDK[w].n}を読み込めませんでした`);break;}}}HU.wait=0;
-  const W=[];for(let s=0;s<3;s++){const A=[];for(const q of S[s])if(q.wl){if(!arReady(q.wl))continue;if(WLDK[q.wl].mk){if(!W.some(O=>O.K.mk)){const O=mkArSpawn(q.wl,s);O.side=s;O.T=null;W.push(O);}continue;}HU.L=[];wldSpawn(q.wl,'試験場',TC.loc.x0+ARE.c,TC.loc.z0+ARE.c,[q.n,q.n]);let L=HU.L.slice(0,q.n);while(L.length<q.n){const O=WLDK[q.wl].bug?dgMk(q.wl,0,0,1):huMake(q.wl,0,0);if(L[0]&&L[0].mx)O.mx=L[0].mx.slice();else if(WLDK[q.wl].bug&&!WLDK[q.wl].atk)O.mx=dgMix(q.wl,TC.loc.x0,TC.loc.z0);L.push(O);}for(const O of L){O.side=s;O.T=null;O.h=Math.random()*6.28;O.ma=null;O.gi=null;W.push(O);A.push(O);}}
-    else{const R=AR.M.get(q.src.sample||'d:'+q.src.data);if(R)for(let i=0;i<q.n;i++){const U=arUnit(R,s);U.sty=q.s||'auto';U.role=q.r||'';AR.U.push(U);A.push(U);}}arPlace(A,s);}
+  const W=[];for(let s=0;s<3;s++){const A=[];for(const q of S[s])if(q.wl){if(!arReady(q.wl))continue;if(WLDK[q.wl].mk){if(!W.some(O=>O.K.mk)){const O=mkArSpawn(q.wl,s,q.p&&q.p[0]);O.side=s;O.T=null;W.push(O);}continue;}HU.L=[];wldSpawn(q.wl,'試験場',TC.loc.x0+ARE.c,TC.loc.z0+ARE.c,[q.n,q.n]);let L=HU.L.slice(0,q.n);while(L.length<q.n){const O=WLDK[q.wl].bug?dgMk(q.wl,0,0,1):huMake(q.wl,0,0);if(L[0]&&L[0].mx)O.mx=L[0].mx.slice();else if(WLDK[q.wl].bug&&!WLDK[q.wl].atk)O.mx=dgMix(q.wl,TC.loc.x0,TC.loc.z0);L.push(O);}for(const O of L){O.pp=q.p&&q.p[L.indexOf(O)];O.side=s;O.T=null;O.h=Math.random()*6.28;O.ma=null;O.gi=null;W.push(O);A.push(O);}}
+    else{const R=AR.M.get(q.src.sample||'d:'+q.src.data);if(R)for(let i=0;i<q.n;i++){const U=arUnit(R,s);U.sty=q.s||'auto';U.role=q.r||'';U.pp=q.p&&q.p[i];AR.U.push(U);A.push(U);}}arPlace(A,s);}
   HU.L=W;AR.W0=W.slice();WILD.hx=null;DGE.on=false;for(const O of arAll())if(!(O.K&&O.K.mk)){O.y=groundH(O.x,O.z);if(O.K&&O.side)O.md='walk';}AR.n0=arCount();return true;}
 const arReady=k=>WLDK[k].mk?mkReady(k):wldReady(k);
 function arWipe(){if(MKG.A)mkEnd(0);AR.U=[];HU.L=[];AR.W0=[];CB.shots=[];CB.fx=[];GF.clear();CB.txt=[];CB.log=[];ARRM.clear();AR.t=0;AR.win=null;AR.look=-1;AR.see=null;AR.pause=false;AR.auto=true;}
@@ -198,7 +204,7 @@ function arEnter(){if(AR.on)return;AR.on=true;TC.kind='arena';tcLoc();CB.on=fals
   const K={P,driveUpdate,drawVehBody,crShadow,crShadowDraw,camZoom,huPick,toast,save,saveWorld,sndState,ldUni,dcamApply,huOk,bjSound,setDriveCam,fogD};AR.keep=K;
   driveUpdate=dt=>arFrame(dt);drawVehBody=(sky,t,main)=>{if(CBREC||CB.building)return K.drawVehBody(sky,t,main);arDraw(sky,t,main);};
   crShadow=()=>{AR.shR=clamp(cam.dist*.9,28,95);return AR.U.length?{c:[0,3,0],q:AR.shR,k:(ANIMT*20|0)+''/* 影は1秒に20回まで描き直す */}:null;};crShadowDraw=()=>{};
-  fogD=()=>[150,900];camZoom=m=>{AR.auto=false;const g=camG();g.dist=clamp(g.dist*m,AR.see?clamp(AR.see.hl*1.6,3,60):12,330);};huPick=()=>null;toast=()=>{};save=()=>{};saveWorld=()=>{};dcamApply=()=>{};setDriveCam=()=>{};bjSound=v=>{const n=performance.now();if(n-(AR.bj||0)>90){AR.bj=n;K.bjSound(v*.7);}};
+  fogD=()=>ARF.tall?[420,1500]:[150,900];camZoom=m=>{AR.auto=false;const g=camG();g.dist=clamp(g.dist*m,AR.see?clamp(AR.see.hl*1.6,3,60):12,ARF.tall?760:330);};huPick=()=>null;toast=()=>{};save=()=>{};saveWorld=()=>{};dcamApply=()=>{};setDriveCam=()=>{};bjSound=v=>{const n=performance.now();if(n-(AR.bj||0)>90){AR.bj=n;K.bjSound(v*.7);}};
   sndState=function(){return Object.assign(K.sndState.apply(this,arguments),{run:false,sp:0,ld:0});};ldUni=function(p,l){K.ldUni(p,l);if(p.u.uVB)gl.uniform2f(p.u.uVB,-60,-60);};LAND.dirty=1;}
 function arLeave(){if(!AR.on)return;HU.tc=null;HU.wait=0;AR.id=(AR.id||0)+1;arWipe();mkFree('beni');mkFree('yoi');for(const R of AR.M.values())cbFreeOpp(R);AR.M.clear();const K=AR.keep;
   driveUpdate=K.driveUpdate;drawVehBody=K.drawVehBody;crShadow=K.crShadow;crShadowDraw=K.crShadowDraw;camZoom=K.camZoom;huPick=K.huPick;toast=K.toast;save=K.save;saveWorld=K.saveWorld;sndState=K.sndState;ldUni=K.ldUni;dcamApply=K.dcamApply;bjSound=K.bjSound;setDriveCam=K.setDriveCam;fogD=K.fogD;

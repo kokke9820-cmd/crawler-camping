@@ -147,7 +147,7 @@ function mkStep(O,dt){const D=MKD[O.an];O.t+=dt;O.gap-=dt;const dx=VEH.x-O.hx,dz
  // 掴んで持ち上げる → 振る → 落とす
  else if(O.st==='lift'){tv=0;up=O.t<.35?0:MKV.lift;nod=.42+(O.t>1.5?.16*Math.sin(O.t*9):0);mo=.28+.12*Math.sin(O.t*11);if(!MKG.hold){O.st='away';O.t=0;}else{if((O.ch=(O.ch||0)-dt)<0){O.ch=.9;if(me)wldDmg(O,me,Math.random()<.5?'L':'R',MKV.chew[0]*.4,MKV.chew[1],'顎');mkSnd(.7,.6);mkShake(.6);}if(O.t>3.6){mkDrop(O,1);O.st='away';O.t=0;O.gap=6;}}}
  // 胴で巻く：まわりを回って輪を作る。輪が閉じる前に外へ走れば抜けられる
- else if(O.st==='coil'){if(AR.on){/* 闘技場の車両は動き続けるので、輪の中心を寄せていく */const u=VEH.x-O.C[0],w=VEH.z-O.C[1],m=Math.hypot(u,w)||1,k=Math.min(m,9*dt)/m;O.C[0]+=u*k;O.C[1]+=w*k;for(let i=0;i<20&&mkWall(...O.C)<58;i++){/* 輪が壁にめり込まないように、中心は壁から離す */O.C[0]+=(TC.loc.x0+ARE.c-O.C[0])*.03;O.C[1]+=(TC.loc.z0+ARE.c-O.C[1])*.03;}}const f=Math.atan2(O.hz-O.C[1],O.hx-O.C[0]),R=Math.hypot(O.hx-O.C[0],O.hz-O.C[1]);if(O.ph!=null&&R<O.R1*1.4)O.sw+=cbWrap(f-O.ph)*O.sg;O.ph=f;tr=cbWrap(f+O.sg*(Math.PI/2+clamp((R-O.R1)/26,-1,1)*1.2)-O.h);tm0=1.5;tv=Math.min(44,spd*1.9);up=4;mo=.3;
+ else if(O.st==='coil'){if(AR.on){/* 闘技場の車両は動き続けるので、輪の中心を寄せていく */const u=VEH.x-O.C[0],w=VEH.z-O.C[1],m=Math.hypot(u,w)||1,k=Math.min(m,9*dt)/m;O.C[0]+=u*k;O.C[1]+=w*k;for(let i=0;i<20&&mkWall(...O.C)<58;i++){/* 輪が壁にめり込まないように、中心は壁から離す */const m=mkMid(...O.C);O.C[0]+=(m[0]-O.C[0])*.03;O.C[1]+=(m[1]-O.C[1])*.03;}}const f=Math.atan2(O.hz-O.C[1],O.hx-O.C[0]),R=Math.hypot(O.hx-O.C[0],O.hz-O.C[1]);if(O.ph!=null&&R<O.R1*1.4)O.sw+=cbWrap(f-O.ph)*O.sg;O.ph=f;tr=cbWrap(f+O.sg*(Math.PI/2+clamp((R-O.R1)/26,-1,1)*1.2)-O.h);tm0=1.5;tv=Math.min(44,spd*1.9);up=4;mo=.3;
   if(Math.hypot(VEH.x-O.C[0],VEH.z-O.C[1])>O.R1*(AR.on?1.25:.8)||O.t>(AR.on?11:16)||!me){/* 巻きそこねたら、すぐに大あごでねらい直す */O.st='hunt';O.t=0;O.nx=0;O.gap=.8;}
   else if(O.sw>(AR.on?5.6:4.9)){O.st='crush';O.t=0;if(AR.on){/* 中心を寄せながら回ったので、できた輪の実際のまん中と大きさを測り直す */const Q=O.tr.filter(a=>a.c),n=Q.length;if(n>8){let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const a of Q){x0=Math.min(x0,a.x);x1=Math.max(x1,a.x);z0=Math.min(z0,a.z);z1=Math.max(z1,a.z);}O.C=[(x0+x1)/2,(z0+z1)/2];O.R1=Math.max(O.Rf,(x1-x0+z1-z0)/4);}}O.nc=0;O.ch=0;mkHold(O,'crush');toast(`${O.name}の胴に巻き取られました。撃ってひるませると、ゆるみます`);}}
  // 締める → 上から噛む
@@ -164,7 +164,7 @@ function mkStep(O,dt){const D=MKD[O.an];O.t+=dt;O.gap-=dt;const dx=VEH.x-O.hx,dz
  // 車両が大破したら、それ以上は襲わない
  if(O.st==='away'&&me&&CFG.dmg&&cbWreck(me,cbD(CFG.dmg))&&!O.test){O.st='leave';O.t=0;toast(`${O.name}は動かなくなった車両から離れ、地面の中へもどっていきます`);}
  // 闘技場では、壁の手前で中へ向きを変える
- if(AR.on&&!/coil|crush|lift|bite/.test(O.st)&&mkWall(O.hx+Math.cos(O.h)*46,O.hz+Math.sin(O.h)*46)<36)tr=cbWrap(Math.atan2(TC.loc.z0+ARE.c-O.hz,TC.loc.x0+ARE.c-O.hx)-O.h);
+ if(AR.on&&!/coil|crush|lift|bite/.test(O.st)&&mkWall(O.hx+Math.cos(O.h)*46,O.hz+Math.sin(O.h)*46)<36){const m=mkMid(O.hx,O.hz);tr=cbWrap(Math.atan2(m[1]-O.hz,m[0]-O.hx)-O.h);}
  if(O.st!=='bite')O.v+=clamp(tv-O.v,-(mkFst(O)?MKB.ac:26)*dt,(mkFst(O)?MKB.ac:9)*dt);const tm=(tm0?tm0:O.st==='bite'?.9:O.st==='wind'?(AR.on?1.5:.9):Math.max(.12,O.v/62)*(AR.on?1.9:1)/* 闘技場は狭いので、小回りにする */)*dt;O.h=cbWrap(O.h+clamp(tr,-tm,tm));O.nod=(O.nod||0)+(nod-(O.nod||0))*Math.min(1,dt*(O.st==='crush'&&O.nc?7:3));O.up+=(up-O.up)*Math.min(1,dt*(O.st==='bite'?9:1.9));O.mo+=(mo-O.mo)*Math.min(1,dt*(O.st==='bite'?14:3.2));O.wk+=((O.v>1?1:0)-O.wk)*Math.min(1,dt*3);O.dep+=clamp(dep-O.dep,-O.v*.55*dt,O.v*(dep>0?1.1:.75)*dt);
  // 進む
  let go=O.v*dt;O.way+=go;while(go>0){const m=Math.min(go,MKV.trail-O.fr);O.hx+=Math.cos(O.h)*m;O.hz+=Math.sin(O.h)*m;O.fr+=m;go-=m;if(O.fr>=MKV.trail-1e-6){O.fr=0;O.tr.push(mkPt(O,O.hx,O.hz,O.h,O.dep));if(O.st==='coil'&&O.sw>0)O.tr[O.tr.length-1].c=1;else if(O.st==='away'&&O.t<.1)for(const a of O.tr)a.c=0;const mx=(D.ns+D.tl+4)*D.p/MKV.trail|0;if(O.tr.length>mx+40)O.tr.splice(0,O.tr.length-mx);}}
@@ -246,8 +246,9 @@ function mkCamIn(O){const D=MKD[O.an],t=[cam.tx,cam.ty,cam.tz],e=eye,B=[];for(co
 // ためす：いる場所ですぐに出す（test＝範囲の外でも追い続ける）
 function mkTest(k){if(!mkReady(k))return false;if(MKG.A)mkEnd(0);const O=mkSpawn(k);O.test=1;return true;}
 /* ---- 闘技場（js/arena.js） ---- 倒れないので、ひるませて放させるだけ。1回に1頭まで */
-const mkWall=(x,z)=>ARE.R-arOct(x-TC.loc.x0-ARE.c,z-TC.loc.z0-ARE.c)[0]; // 壁までの距離
-function mkArSpawn(k,side){const w=side===2?1:-1,O=mkSpawn(k,[[TC.loc.x0+ARE.c+w*(ARE.R-12),TC.loc.z0+ARE.c+(side?0:-50)],w>0?Math.PI:0]);O.test=1;mkRaspPre(k);return O;}
+const mkWall=(x,z)=>ARE.R-arOct(x-TC.loc.x0-ARE.c,z-TC.loc.z0-ARE.c)[0], // 壁までの距離
+  mkMid=(x,z)=>{const X=TC.loc.x0+ARE.c,Z=TC.loc.z0+ARE.c,m=arMid(x-X,z-Z);return[X+m[0],Z+m[1]];};
+function mkArSpawn(k,side,p){const w=side===2?1:-1,O=mkSpawn(k,p?[[TC.loc.x0+ARE.c+p[0],TC.loc.z0+ARE.c+p[1]],Math.atan2(-p[1],-p[0])]:ARF.tall?[[TC.loc.x0+ARE.c+(side?0:-50),TC.loc.z0+ARE.c-w*(ARF.H-12)],w*Math.PI/2]:[[TC.loc.x0+ARE.c+w*(ARE.R-12),TC.loc.z0+ARE.c+(side?0:-50)],w>0?Math.PI:0]);O.test=1;mkRaspPre(k);return O;}
 function mkArStep(O,A,dt){const H=MKG.hold;if(H&&A.indexOf(H.T)<0)MKG.hold=null;const T=MKG.hold?MKG.hold.T:O.T;if((O.rs=(O.rs??.2)-dt)<0)O.rs=mkRasp(O.an,.75,1)?14:.4;arAs(T||null,O,()=>mkStep(O,dt));
  for(const q of A)if(q!==O&&!q.dead&&!(q.dg>.5)&&Math.abs(q.y-groundH(q.x,q.z))<4)arAs(q,O,()=>mkBody(O,q,dt,O.side&&q.side===O.side||q.car&&!arLive(q)));}
 // 捕まっている・落ちている間。true のあいだは、自分では動けない
