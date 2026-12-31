@@ -39,8 +39,11 @@ function rcTip(R){if(VEH.tip||!DRIVE.on||performance.now()<(MOBT.grace||0))retur
 {const _v=vehUiReset;vehUiReset=function(){RC=rcNew();return _v.apply(this,arguments);};}
 // 工房での案内：選んだ武装の威力と、横へ撃ったときの傾き
 function rcNote(w){const V=cbMe();if(!V)return'';const W_=cbW(w),deg=Math.round(rcPeak(rcKick(V,w,[0,0,1],rcMass(w)).wr*rcGrip())*180/Math.PI*10)/10,L_=rcLim(),big=deg+Math.abs(STATS.roll||0)*57.3>L_;
-  return`威力 ${Math.round(W_.d)}・反動 ${rcJ(w)?Math.max(.1,rcJ(w)).toFixed(1):'なし'}`+(rcJ(w)?`<br>横へ撃つと、車体が${deg<.5?'ほとんど傾きません':big?`<b style="color:#ff9070">倒れます</b>`:`約${deg<1?'1':Math.round(deg)}°傾きます`}`:'');}
+  return`${hvyT(w.st,w.sk)?wtTxt(hvyT(w.st,w.sk))+'<br>':''}威力 ${Math.round(W_.d)}・反動 ${rcJ(w)?Math.max(.1,rcJ(w)).toFixed(1):'なし'}`+(rcJ(w)?`<br>横へ撃つと、車体が${deg<.5?'ほとんど傾きません':big?`<b style="color:#ff9070">倒れます</b>`:`約${deg<1?'1':Math.round(deg)}°傾きます`}`:'');}
 const rcSelNote=o=>{const V=o&&cbMe(),w=V&&V.weaps.find(q=>q.key==='i'+o.id);return w?`<div style="flex-basis:100%;font-size:13px;line-height:1.5;margin:2px 2px 4px">${rcNote(w)}</div>`:'';};
+// 選んだ武器の、倍率を入れた威力と重さ（o＝置いた武器か、面の武器）
+const szTxt=o=>{const t=o&&(o.t||o.e&&EDGET[o.e]&&EDGET[o.e].w),st=t&&WSTAT[t];if(!st)return'';const sk=o.t?wefI(o):wefS(o),w=hvyT(st,sk);return`威力 ${Math.round(cbW({st,sk}).d)}${w?'・'+wtTxt(w):''}`;};
+{const _h=selWinHtml;selWinHtml=function(){const h=_h.apply(this,arguments),s=selwS();if(!s)return h;const k='<div class="ahd">大きさ</div>',i=h.indexOf(k);return i<0?h:h.slice(0,i+k.length)+`<div class="mlN" style="flex-basis:100%;font-size:14px;line-height:1.5;margin:2px 2px 4px">${szTxt(s)}</div>`+h.slice(i+k.length);};}
 const rcWorst=()=>{const V=cbMe();if(!V||!V.weaps.length)return null;return V.weaps.slice().sort((a,b)=>rcPeak(rcKick(V,b,[0,0,1],rcMass(b)).wr)-rcPeak(rcKick(V,a,[0,0,1],rcMass(a)).wr))[0];};
 Object.assign(RCX,{opp:O=>O.rc?rcShow(O.rc):[0,0],step(O,dt){rcStep(O.rc,dt);rcSlide(O.rc,dt,O);},sel:o=>WSTAT[o.t]?rcSelNote(o):'',
   side:s=>{const w=s.fire.weapons&&rcWorst();return w?`<div style="font-size:13px;line-height:1.5;margin:2px 0 4px">反動がいちばん効く武器：${w.name}<br>${rcNote(w)}</div>`:'';}});

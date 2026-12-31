@@ -7,13 +7,17 @@
    数字（d 威力・p 貫く力 mm・cd 次までの秒）は全部仮。腕の大きさで変わる。威力 d は 2026-12-31 に全部2倍にした（作者の指示「近接の基礎の威力を上げてください」） */
 const MLK={claw:{d:32,p:90,cd:.7},hookarm:{d:28,p:80,cd:.6},hand5:{d:24,p:55,cd:.5},fist:{d:44,p:60,cd:.8},sword:{d:40,p:70,cd:.6},saw:{d:36,p:75,cd:.7},drill:{d:28,p:130,cd:.9},talon:{d:56,p:125,cd:.8},pile:{d:68,p:230,cd:2.2},pilel:{d:80,p:270,cd:2.8}};
 const MLQ=['a','t','b','e'],ML={ver:-1,opp:null,A:[]};
-const mlSc=p=>ARMSZF[p.sz]*(p.k==='claw'?p.csz||1:1),mlHit=p=>{const K=MLK[p.k],s=mlSc(p);return{d:K.d*(.5+.5*s),p:K.p*(.7+.2*s)};};
+// 大きさは、小〜超特大×腕の倍率×ハサミの倍率（js/vehicle.js の limbEf）。「中」より大きい腕は、大きさに比例して威力が上がる（作者の決定 2026-12-31。前は半分しか上がらず、腕に重さもなかった）
+const mlSc=p=>Math.min(WEF.arm,limbEf(p)*armTs(p)),mlHit=p=>{const K=MLK[p.k],s=mlSc(p);return{d:K.d*Math.max(.5+.5*s,s*(.5+.5*ARMSZF[2])/ARMSZF[2]),p:K.p*(.7+.2*s)};};
+const mlTxt=p=>{if(!p)return'';const t='腕の'+wtTxt(armWt(p));if(!MLK[p.k])return t;const H=mlHit(p);return`1回の威力 ${Math.round(H.d)}・貫く力 ${Math.round(H.p)}mm・${t}`;};
 const mlY=()=>effClear()+(FY-effClear())*.78;
 // 近接の腕も、壊れる部品として数える
 {const _a=cbAnalyze;cbAnalyze=function(){const V=_a.apply(this,arguments);if(V&&V.comps)armCfg().P.forEach((p,n)=>{if(!MLK[p.k])return;const q=armPose(p);if(!q)return;
   V.comps.push({key:'m'+n,name:ARMK[p.k].n+'の腕',kind:'claw',arm:n,pos:[q.mx,mlY()+(p.mh||0),q.mz],hp:Math.round(45*Math.max(.6,mlSc(p))),zone:q.d[0]!==0?(q.d[0]*FRONT>0?'F':'B'):cbSide(q.mz,FRONT)});});return V;};}
 // 腕の先の位置（車両の中の座標）。描かずに求める
-function mlTip(o,P){const r=CBREC;CBREC=[];try{return armDraw(M4.id(),Object.assign({},o.p,P),o.q,o.nr?Object.assign({},o.M,{tip:o.M.tip-o.nr}):o.M,mlY(),null,0);}finally{CBREC=r;}}
+// 腕を動かした分・回した分・倍率（fx）を足した土台。描く所と当てる所で同じ物を使う（前は、打つ間だけ fx が外れ、倍率を変えた腕は見た目の先と当たる所がずれていた）
+const armFxM=(p,q,VM)=>{const M=fpM(p.fx,[q.mx,mlY()+(p.mh||0),q.mz]);return M?VM?M4.mul(VM,M):M:VM||M4.id();};
+function mlTip(o,P){const r=CBREC;CBREC=[];try{return armDraw(armFxM(o.p,o.q),Object.assign({},o.p,P),o.q,o.nr?Object.assign({},o.M,{tip:o.M.tip-o.nr}):o.M,mlY(),null,0);}finally{CBREC=r;}}
 // 先が点 g に届く角度を探す。今の構えから離れすぎない物を選ぶ
 function mlSolve(o,g){const b=o.p,P={a:b.a,t:b.t,b:b.b,e:b.e},cost=()=>{const t=mlTip(o,P);let c=(t[0]-g[0])**2+(t[1]-g[1])**2+(t[2]-g[2])**2;o.gap=Math.sqrt(c);for(const k of MLQ)c+=((P[k]-b[k])/90)**2*.12;return c;};
   let c=cost(),gap=o.gap;for(const s of[40,20,10,5])for(let r=0;r<3;r++){let mv=false;for(const k of MLQ)for(const e of[s,-s]){const v=P[k];if(Math.abs(v+e-b[k])>130)continue;P[k]=v+e;const n=cost();if(n<c){c=n;gap=o.gap;mv=true;break;}P[k]=v;}if(!mv)break;}
@@ -32,7 +36,7 @@ function mlStrike(o,O,OS,MS){const t=mlTip(o,o.X),l=cbToL(OS,cbToW(MS,t)),m=.5+.
   /* 音と押され方は js/melee-fx.js（cbResolve から） */if(!GF.on())for(let i=0;i<6;i++)CB.fx.push({x:P[0]+cbRnd(-.5,.5),y:P[1]+cbRnd(-.4,.5),z:P[2]+cbRnd(-.5,.5),r:.1,gr:.3,col:[1,.8,.4],a:1,life:.3,max:.3,vy:cbRnd(-1,3),add:1});return true;}
 function mlSync(){const O=CB.opp;if(ML.opp===O&&ML.ver===CB.ver)return;ML.opp=O;ML.ver=CB.ver;ML.A=[];ARMRN={};if(!O)return;
   armCfg().P.forEach((p,n)=>{if(!MLK[p.k])return;const q=armPose(p);if(!q)return;const M=armMeshes(p);
-    ML.A.push({n,p,q,M,st:'idle',t:0,cd:.3+Math.random()*.5,X:null,G:null,sp:6,reach:p.o+.42*M.f+M.nl+M.len[0]+M.len[1]+(M.tip||M.f*2)*(p.k==='claw'?p.csz||1:1)});});}
+    ML.A.push({n,p,q,M,st:'idle',t:0,cd:.3+Math.random()*.5,X:null,G:null,sp:6,reach:(p.o+.42*M.f+M.nl+M.len[0]+M.len[1]+(M.tip||M.f*2)*armTs(p))*armFs(p)+Math.hypot(...(p.fx&&p.fx.o||[0]))});});}
 const mlRest=p=>({a:p.a,t:p.t,b:p.b,e:p.e,w:p.w,jw:15});
 function mlStep(dt){mlSync();const O=CB.opp;if(!O||!ML.A.length||dt<=0)return;const me=cbMe();if(!me)return;const MD=cbD(CFG.dmg||(CFG.dmg={z:{},c:{}})),OS={x:O.x,y:O.y,z:O.z,h:O.h},MS=cbMeS();
   const live=!cbWreck(me,MD)&&!cbWreck(O,O.dmg)&&!VEH.tip;let solved=false;
@@ -47,8 +51,10 @@ function mlStep(dt){mlSync();const O=CB.opp;if(!O||!ML.A.length||dt<=0)return;co
     if(o.X){const e=1-Math.exp(-dt*o.sp),G=o.G||R;for(const k in o.X)if(G[k]!=null)o.X[k]+=(G[k]-o.X[k])*e;if(o.st==='idle'&&o.cd<-1.5)o.X=null;}}}
 {const _s=cbStep;cbStep=function(dt){_s(dt);if(CB.opp&&DRIVE.on){mlStep(dt);/* 腕の機関砲は、撃っている間だけ回す */if(CB.fire&&dt>0)armCfg().P.forEach((p,n)=>{if(p.k==='gatling'&&CB.yaw['a'+n]!=null)ARMRN[n]=(ARMRN[n]||0)+dt*20;});}};}
 {const _d=drawArms;drawArms=function(VM){const A=CB.opp&&DRIVE.on&&!CB.building&&!CBREC&&ML.opp===CB.opp&&ML.ver===CB.ver?ML.A.filter(o=>o.X):[];if(!A.length)return _d(VM);
-  const c=armCfg(),y=mlY();c.P.forEach((p,n)=>{const q=armPose(p);if(!q)return;const o=A.find(o=>o.n===n);armDraw(VM,o?Object.assign({},p,{a:o.X.a,t:o.X.t,b:o.X.b,e:o.X.e,w:o.X.w}):p,q,armMeshes(p),y,null,o?o.X.jw:undefined,ARMRN[n]);});};}
+  const c=armCfg(),y=mlY();c.P.forEach((p,n)=>{const q=armPose(p);if(!q)return;const o=A.find(o=>o.n===n);armDraw(armFxM(p,q,VM),o?Object.assign({},p,{a:o.X.a,t:o.X.t,b:o.X.b,e:o.X.e,w:o.X.w}):p,q,armMeshes(p),y,null,o?o.X.jw:undefined,ARMRN[n]);});};}
 // 「自動で動く」：撃てる火器がなく、近接の腕だけのときは、離れて回らず、腕が届く所まで近づく
 {const _i=cbDodgeInput;cbDodgeInput=function(){const r=_i();if(!r||!CB.opp)return r;const me=cbMe(),D=cbD(CFG.dmg||{});if(!me||me.weaps.some(w=>!cbBroken(D,w)))return r;const A=ML.A.filter(o=>o.st!=='broken');if(!A.length||cbSpeedMul(me,D)<=0)return r;
   const O=CB.opp,l=cbToL(cbMeS(),[O.x,O.y,O.z]),gap=Math.hypot(Math.max(0,Math.abs(l[0])-me.hl),Math.max(0,Math.abs(l[2])-me.hw))-Math.min(O.hl,O.hw),[fx,fz]=fwdW(),dx=O.x-VEH.x,dz=O.z-VEH.z,er=Math.atan2(fx*dz-fz*dx,fx*dx+fz*dz),R=Math.max(...A.map(o=>o.reach));
   return[Math.abs(er)>1.1||gap<R*.5?0:gap<R?.4:1,clamp(er*CB_STEER*1.6,-1,1)];};}
+// 選んだ腕の小窓に、威力と重さを出す
+{const _h=selgHtml;selgHtml=function(){const h=_h.apply(this,arguments),i=SELG&&SELG.kind==='arm'?h.indexOf('<div class="ahd">1マスずつ動かす'):-1;return i<0?h:h.slice(0,i)+`<div class="mlN" style="flex-basis:100%;font-size:14px;line-height:1.5;margin:2px 2px 4px">${mlTxt(armCfg().P.find(p=>p.i===SELG.i&&p.j===SELG.j))}</div>`+h.slice(i);};}

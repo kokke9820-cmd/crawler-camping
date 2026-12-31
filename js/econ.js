@@ -135,14 +135,15 @@ function ecItem(t,sz,n){const d=ITEMS[t];if(!d)return 0;const z=sz||1;n=n||1;
   const w=typeof WSTAT!=='undefined'&&WSTAT[t];if(w)return(t==='rws'?EC.gunX.rws:w.k==='he'&&(w.d0||w.d)>=100?EC.gunX.he100:w.k==='he'&&(w.d0||w.d)>=70?EC.gunX.he70:EC.gun[w.k]||3000)*z*z;
   return 0;}
 // 車両の働きのある物を数える。o＝保存の形（snapshot）、gear＝[足回りの種類,支えられる重さ]。{名札:[数,1つの値段,名前]}
+const ecSzN=(z,g)=>z>1||g?'（'+['','小','中','大'][z]+(g?'×'+g:'')+'）':'';
 function ecCount(o,gear){const R={},add=(k,n,p,nm)=>{if(!n||!p)return;const e=R[k]||(R[k]=[0,p,nm]);e[0]+=n;};const C=o.CFG||{};
   const hm=o.HM&&o.HM.length===o.L*o.W?o.HM:null;add('hull',hm?hm.reduce((a,v)=>a+(v?1:0),0):o.L*o.W,EC.hull,'車台のマス');
   let r=0,d=0;(o.LV||[]).forEach(a=>{for(const v of a){if(v===1)r++;else if(v===2)d++;}});add('room',r,EC.room,'部屋のマス');add('deck',d,EC.deck,'デッキ・バルコニーのマス');
-  for(const it of o.items||[]){const D=ITEMS[it.t];if(!D)continue;const z=it.sz||1,p=ecItem(it.t,z);if(p)add('i:'+it.t+':'+z,D.cargo?cargoN(it):1,p,D.name+(z>1?'（'+['','小','中','大'][z]+'）':''));}
+  for(const it of o.items||[]){const D=ITEMS[it.t];if(!D)continue;const z=it.sz||1,g=WSTAT[it.t]&&it.sc,p=ecItem(it.t,g?wefI(it):z);if(p)add('i:'+it.t+':'+z+(g?'×'+g:''),D.cargo?cargoN(it):1,g?Math.round(p/10)*10:p,D.name+ecSzN(z,g));}
   for(const e of C.engines||[]){const D=ENGINES[e.t];if(D)add('e:'+e.t,1,D.price,D.name);}
-  for(const s of C.bs||[])if(typeof isWpnS==='function'&&isWpnS(s)){const t=EDGET[s.e].w,z=s.sz||1;add('i:'+t+':'+z,1,ecItem(t,z),ITEMS[t].name+(z>1?'（'+['','小','中','大'][z]+'）':''));}
+  for(const s of C.bs||[])if(typeof isWpnS==='function'&&isWpnS(s)){const t=EDGET[s.e].w,z=s.sz||1,g=WSTAT[t]&&s.sc;add('i:'+t+':'+z+(g?'×'+g:''),1,g?Math.round(ecItem(t,wefS(s))/10)*10:ecItem(t,z),ITEMS[t].name+ecSzN(z,g));}R._ef=[0,0,''];
   for(const s of C.bs||[]){const m=/^tAtt_rm_(\w+)$/.exec(s&&s.e||''),k=m&&m[1];if(k&&EC.ram[k]){const z=s.sc||1;const w=rmWf(s);add('r:'+k+':'+z+(w!==1?':'+w:''),1,Math.round(EC.ram[k]*Math.max(.1,z*z)*w/100)*100,RMK[k].n+(z!==1?'（'+z+'倍）':'')+(w!==1?'（幅広）':''));}}
-  for(const B of bgGuns(C.bk)){const [nm,t]=BGWN[B.s];add('i:'+t+':bg',1,ecItem(t,1),nm);}for(const [t,nm] of cwBuy(o))add('i:'+t+':cf',1,t==='sponson'?EC.wall.sponson:ecItem(t,1),nm);R._bg=R._ar=R._cf=[0,0,''];// バギーの部品に付いた武器（js/buggy-gun.js）
+  for(const B of bgGuns(C.bk)){const [nm,t]=BGWN[B.s];add('i:'+t+':bg',1,ecItem(t,1),nm);}/* ブロックの銃の倍率は、値段には入れない */for(const [t,nm] of cwBuy(o))add('i:'+t+':cf',1,t==='sponson'?EC.wall.sponson:ecItem(t,1),nm);R._bg=R._ar=R._cf=[0,0,''];// バギーの部品に付いた武器（js/buggy-gun.js）
   for(const p of C.arms&&C.arms.P||[])if(EC.arm[p.k])add('a:'+p.k,1,EC.arm[p.k],'腕の武装');
   (o.A||[]).forEach(m=>m.forEach(([,v])=>{const p=v&&EC.wall[v.st];if(p){const z=v.sz||1;add('w:'+v.st+':'+z,1,p*z*z,'側面の砲');}}));
   /* 見た目の段階（上等・特注）：1マスごと。部品と一緒に「買う」で払う（作者の決定 2026-12-30） */
@@ -155,7 +156,7 @@ const ecGear=()=>{const g=STATS.gear||mvGear();return[wlOn()?'leg':mvKind(),g.ca
 const ecNow=()=>ecCount({items,L,W,LV,HM:HMASK,A:ARM.map(m=>[...m]),S:SKIN.map(m=>[...m]),CFG},ecGear());
 const ecTotal=R=>Object.values(R).reduce((a,e)=>a+e[0]*e[1],0);
 // 前に払った姿との差：[{名前,数（減った物はマイナス）,お金（払うのがプラス）}]
-function ecDiff(now){const b=ECO&&ECO.base||{},G=ECO&&ECO.guild&&JOBST.loan>0?ECO.guild:{},L=[];now=now||ecNow();if(ECO&&ECO.base&&!b._q){b._q=[0,0,''];for(const k in now)if(k.startsWith('q:')&&!b[k])b[k]=now[k];}/* 前にその場で払った見た目の分は、もう一度取らない */if(ECO&&ECO.base&&!b._bg){b._bg=[0,0,''];for(const k in now)if(k.endsWith(':bg')&&!b[k])b[k]=now[k];}if(ECO&&ECO.base&&!b._cf){b._cf=[0,0,''];for(const k in now)if(k.endsWith(':cf')&&!b[k])b[k]=now[k];}/* 正面の砲が飾りだった間に付けた物の代金は取らない */if(ECO&&ECO.base&&!b._ar){b._ar=[0,0,''];for(const k in now)if(k.startsWith('a:')&&!b[k])b[k]=now[k];}/* 腕の武装が無料になっていた間（2026-12-26〜29）に載せた物の代金も取らない。武器になる前から載せていた物の代金は取らない */ // G＝借金を返すまではギルドの物（下取りに出せない）
+function ecDiff(now){const b=ECO&&ECO.base||{},G=ECO&&ECO.guild&&JOBST.loan>0?ECO.guild:{},L=[];now=now||ecNow();if(ECO&&ECO.base&&!b._q){b._q=[0,0,''];for(const k in now)if(k.startsWith('q:')&&!b[k])b[k]=now[k];}/* 前にその場で払った見た目の分は、もう一度取らない *//* 武器の細かい倍率を値段に入れた 2026-12-31：前から載せていた物は、1度だけ名札を付け替える（代金も下取りも無し） */if(ECO&&ECO.base&&!b._ef){b._ef=[0,0,''];const g=ECO.guild||{};for(const k in now){const q=k.indexOf('×');if(q<0||!k.startsWith('i:')||b[k])continue;const u=k.slice(0,q),n=Math.min(now[k][0],b[u]?b[u][0]:0);if(!n)continue;b[k]=[n,now[k][1],now[k][2]];b[u][0]-=n;if(!b[u][0])delete b[u];const m=Math.min(n,g[u]||0);if(m){g[k]=(g[k]||0)+m;g[u]-=m;}}}if(ECO&&ECO.base&&!b._bg){b._bg=[0,0,''];for(const k in now)if(k.endsWith(':bg')&&!b[k])b[k]=now[k];}if(ECO&&ECO.base&&!b._cf){b._cf=[0,0,''];for(const k in now)if(k.endsWith(':cf')&&!b[k])b[k]=now[k];}/* 正面の砲が飾りだった間に付けた物の代金は取らない */if(ECO&&ECO.base&&!b._ar){b._ar=[0,0,''];for(const k in now)if(k.startsWith('a:')&&!b[k])b[k]=now[k];}/* 腕の武装が無料になっていた間（2026-12-26〜29）に載せた物の代金も取らない。武器になる前から載せていた物の代金は取らない */ // G＝借金を返すまではギルドの物（下取りに出せない）
   for(const k of new Set([...Object.keys(b),...Object.keys(now)])){const p=b[k]||[0,0,''],q=now[k]||[0,0,''],nm=q[2]||p[2];
     if(k.startsWith('g:')){if(p[0]&&q[0]){const d=q[1]-p[1];if(d)L.push({nm:nm+(d>0?'（強くする）':'（小さくする）'),n:d>0?1:-1,c:d>0?d:G[k]?0:d/2,k});}else L.push({nm:nm+'（'+({track:'履帯',tire:'大型タイヤ',two:'二輪',three:'トライク',tri:'三角の履帯'}[k.slice(2)]||'脚')+'）',n:q[0]?1:-1,c:q[0]?q[1]:G[k]?0:-p[1]/2,k});continue;}
     const n=q[0]-p[0];if(Math.abs(n)<1e-6)continue;const own=n<0&&G[k]?Math.min(-n,Math.max(0,p[0]-G[k])):-n;L.push({nm,n,c:n>0?n*q[1]:-own*p[1]/2,k});}

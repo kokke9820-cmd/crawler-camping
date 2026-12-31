@@ -206,8 +206,8 @@ let _cbVehSpeed=null;
 // 武装の数字を大きさで変える。威力は大きさの倍率そのまま（中2倍・大3倍。反動も同じ。作者の指示 2026-12-25）。撃つ間隔は少し長い
 /* 重い砲の威力（作者の了承 2026-12-31）：大砲とレール砲は、砲の重さが HVY.t トンを超えると、重いほど1発の威力が上がる（重さの比の HVY.p 乗、HVY.m 倍まで）。
    大きさ3倍で重さは9倍なのに威力は3倍で、大きい砲ほど損だったため。反動（js/recoil.js）とレール砲の電気（js/weapon-kinds.js）も同じ割合で増える */
-const HVY={t:4,p:.25,m:2,w:null},hvyK=(st,sk)=>{if(st.k!=='he'&&st.k!=='rail')return 1;if(!HVY.w){HVY.w=new Map();for(const k in WSTAT)if(ITEMS[k]&&ITEMS[k].wt)HVY.w.set(WSTAT[k],ITEMS[k].wt);}
-  return clamp(Math.pow((HVY.w.get(st)||0)*sk*sk/HVY.t,HVY.p),1,HVY.m);};
+const HVY={t:4,p:.25,m:2,w:null},hvyT=(st,sk)=>{if(!HVY.w){HVY.w=new Map();for(const k in WSTAT)if(ITEMS[k]&&ITEMS[k].wt)HVY.w.set(WSTAT[k],ITEMS[k].wt);}return(HVY.w.get(st)||0)*sk*sk;}/* 武器1つの重さ(t) */,hvyK=(st,sk)=>{if(st.k!=='he'&&st.k!=='rail')return 1;
+  return clamp(Math.pow(hvyT(st,sk)/HVY.t,HVY.p),1,HVY.m);};
 const cbW=w=>{const s=w.sk-1,t=w.st;return{r:t.r*(1+0.2*s),d:t.d*w.sk*hvyK(t,w.sk),p:t.p*(1+0.4*s),f:t.f*(1-0.1*Math.min(3,s)),v:t.v,s:t.s,k:t.k};};
 // 傷みの状態
 const cbD=D=>{D.z=D.z||{};D.c=D.c||{};for(const [o,a,b] of[['S','L','R'],['G','GL','GR']])if(D.z[o]){D.z[a]=(D.z[a]||0)+D.z[o]/2;D.z[b]=(D.z[b]||0)+D.z[o]/2;delete D.z[o];}return D;};
@@ -318,9 +318,9 @@ const WLOW=0.6;
   const zoneOf=(x,y,z)=>{if(y<FY-0.1)return'G'+cbSide(z,fr);const nx=Math.abs(x)/V.hl,nz=Math.abs(z)/V.hw;if(Math.max(nx,nz)<0.55)return'T';return nx>=nz?(Math.sign(x)*fr>0?'F':'B'):cbSide(z,fr);};
   for(const w of V.weaps)if(w.key[0]==='i')w.pid=+w.key.slice(1);
   for(const I of WPNINFO){const s=CFG.bs&&CFG.bs[I.q];if(!isWpnS(s)||!WSTAT[I.k])continue;const d=ITEMS[I.k];
-    const fh=[I.f[0],0,I.f[2]],fl=Math.hypot(fh[0],fh[2]);
-    const c={key:'w'+I.q,name:d.name,kind:'weap',pos:I.pos,hp:Math.round(40*I.sz*I.sz),zone:zoneOf(I.pos[0],I.pos[1],I.pos[2]),st:WSTAT[I.k],sk:I.sz,base:fl>0.2?[fh[0]/fl,0,fh[2]/fl]:[I.N[0],0,I.N[2]].every(v=>Math.abs(v)<0.01)?[fr,0,0]:norm([I.N[0],0,I.N[2]]),
-      rotId:I.hasRot?I.id:null,reach:I.reach,arc:Math.PI,nrm:I.N,fwd:I.f,zax:I.Z,pid:I.id,bq:I.q,surf:1};if(I.fw)sgAim(c,I);
+    const sk=wefS(s),fh=[I.f[0],0,I.f[2]],fl=Math.hypot(fh[0],fh[2]);
+    const c={key:'w'+I.q,name:d.name,kind:'weap',pos:I.pos,hp:Math.max(8,Math.round(40*sk*sk)),zone:zoneOf(I.pos[0],I.pos[1],I.pos[2]),st:WSTAT[I.k],sk,base:fl>0.2?[fh[0]/fl,0,fh[2]/fl]:[I.N[0],0,I.N[2]].every(v=>Math.abs(v)<0.01)?[fr,0,0]:norm([I.N[0],0,I.N[2]]),
+      rotId:I.hasRot?I.id:null,reach:I.reach*sk/I.sz,arc:Math.PI,nrm:I.N,fwd:I.f,zax:I.Z,pid:I.id,bq:I.q,surf:1};if(I.fw)sgAim(c,I);
     V.comps.push(c);V.weaps.push(c);V.maxR=Math.max(V.maxR,c.st.r);}
   try{wpnOcclude(V);}catch(e){console.warn(e);}return V;};}
 const wpnParts=(typ,h)=>typ==='bk'?bkFaceParts(h.k):typ==='af'?afFaceParts(h.k):bodyParts();

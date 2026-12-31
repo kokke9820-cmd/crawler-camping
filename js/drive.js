@@ -236,11 +236,12 @@ function mvCG(){if(MVCG&&MVCG.st===STATS&&MVCG.y0===FY)return MVCG;let h=1,x=0,z
   const cl=effClear();if(ltFrame())h=smallCG();else{let w=0,m=0;const add=(t,y)=>{w+=t;m+=t*y;},g=STATS.gear;
     if(g)add(g.wt,legMode()?cl*.8:tireMode()?Math.max(.2,...tirePts().map(q=>q.R)):TK.top*.5);for(const e of engList())add(ENGINES[e.t].wt,cl);
     let n=L*W*.5,q=n*(cl+FY)/2;for(let k=0;k<MAXLV;k++)for(const v of LV[k])if(v){const u=v===1?1:.3;n+=u;q+=u*(lvY(k)+(v===1?1:0));}add(STATS.wSz||0,q/n);
-    for(const o of items)add(ITEMS[o.t].wt*WTK.item*cargoN(o)*wszOf(o)**2,lvY(o.lv)+(o.oy||0)+.5);
+    for(const o of items)add(ITEMS[o.t].wt*WTK.item*cargoN(o)*wefI(o)**2,lvY(o.lv)+(o.oy||0)+.5);
     ARM.forEach((M,k)=>M.forEach(v=>{const a=ARMSTYLES[v.st];if(a)add(a.wt*armMul(v)*WTK.arm,lvY(k)+1);}));
     SKIN.forEach((M,k)=>M.forEach(v=>add((wsMass(v.ws)+wsArmMass(v.wa))*WTK.arm,lvY(k)+1)));
     for(let k=0;k<MAXLV;k++)for(let i=0;i<L*W;i++)if(AFD[k][i]&&LV[k][i])add(.6*([.6,1,1.8][AFR[k][i]]||1)*WTK.arm,lvY(k));
-    if(Array.isArray(CFG.bs))for(const s of CFG.bs)if(isWpnS(s))add(ITEMS[EDGET[s.e].w].wt*(s.sz||1)**2*WTK.item,(s.P||[0,FY])[1]);
+    if(Array.isArray(CFG.bs))for(const s of CFG.bs)if(isWpnS(s))add(ITEMS[EDGET[s.e].w].wt*wefS(s)**2*WTK.item,(s.P||[0,FY])[1]);
+    for(const p of armWs())add(armWt(p)*WTK.item,FY+(p.mh||0));
     h=w>0?m/w:1;}
   // 偏り（0＝まん中、1＝足回りの端）。前後は、足回りの着いている所のまん中から数える（トライクや、前後にずらした足回りのため）
   const P=mobFeet();if(P.length){const X=P.map(p=>p[0]),a=Math.min(...X),b=Math.max(...X);x=bipT()?(STATS.cx||0)/(L/2):((STATS.cx||0)-(a+b)/2)/Math.max(L*.35,(b-a)/2);}z=(STATS.cz||0)/Math.max(.5,mobHalf());

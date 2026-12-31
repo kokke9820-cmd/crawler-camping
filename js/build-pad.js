@@ -77,7 +77,9 @@ afterLoad(()=>{
       if(A.some(o=>ITEMS[o.t].turn))return press('data-sx','ya:'+((24-Math.sign(a)*Math.max(1,Math.round(Math.abs(a)/15)))%24));if(A.length>1)return press('data-sx','ry:'+(-a));}
     if(k==='item'&&A.length===1&&ITEMS[A[0].t].turn){toast('この装置は、水平回転だけできます');return;}
     turn(d===0?M4.rz(-FRONT*a*D2R):d===2?M4.rx(FRONT*a*D2R):M4.ry(-a*D2R));}
-  function size(d){if(MSEL.on())return MSEL.run(()=>size(d));const k=cenKind();if(!k)return;if(k==='bs'||k==='bk')return freeScale(d);if(isWin()){toast('窓の大きさは、棚から別の窓を選んで変えます');return;}press('data-sx',k==='item'?'sc:'+(d==null?'r':d):d==null?'f0:s':'fs:'+d);}
+  // 武器と腕は、倍率で威力と重さが変わる。変えたらその場で知らせる（作者の決定 2026-12-31。文は js/recoil.js の szTxt）
+  function size(d){size0(d);if(MSEL.on())return;const k=cenKind(),t=k==='bs'?szTxt(selwS()):k==='item'?szTxt(its()[0]):k==='gear'&&SELG.kind==='arm'?mlTxt(armCfg().P.find(p=>p.i===SELG.i&&p.j===SELG.j)):'';if(t)toast(t);}
+  function size0(d){if(MSEL.on())return MSEL.run(()=>size0(d));const k=cenKind();if(!k)return;if(k==='bs'||k==='bk')return freeScale(d);if(isWin()){toast('窓の大きさは、棚から別の窓を選んで変えます');return;}press('data-sx',k==='item'?'sc:'+(d==null?'r':d):d==null?'f0:s':'fs:'+d);}
   function getS(){const k=cenKind();if(k==='item'){const a=its();return a.length?a[0].sc||1:null;}if(k==='bk')return selbB().zr||1;if(k==='bs'){const q=bsQ();return q!=null&&CFG.bs[q]?CFG.bs[q].sc||1:1;}const T=k==='fx'?fpT(SELE.K):k==='gear'?gearT():k==='edge'&&!isWin()?seldV().fx:null;return k==='edge'&&isWin()?null:(T||{}).s||1;}
   // 場所 [前後,高さ,左右]。abs＝車体の真ん中と地面から、そうでなければ最初の場所から
   function getP(){const k=cenKind();if(k==='item'){const o=its()[0];return o&&{v:[(o.ox||0)*FRONT,o.oy||0,(o.oz||0)*FRONT],n:'マスからのずれ'};}

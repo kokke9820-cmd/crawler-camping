@@ -1779,11 +1779,17 @@ function drawLabels(){
 /* ================= 統計 ================= */
 const armMul=v=>ARMHF[v.h==null?1:v.h]*ARMTH[v.t==null?1:v.t]*(v.sz?v.sz*v.sz:1);
 let STATS={weight:0,pitch:0,roll:0};
+/* ---- 武器と腕の本当の大きさ ---- （作者の決定 2026-12-31「砲と腕の両方でお願いします」）小・中・大に、細かい倍率（家具 sc・面の部品 sc・ブロックの銃 zr・腕 fx.s）を掛けた値を、重さ・威力・反動・電気・射程・貫く力・耐久・値段に使う。
+   前は、細かい倍率は見た目だけだった。武器でない家具・設備の倍率は、今も見た目だけ。数えるのは「大」の3倍（WEF.m）まで */
+const WEF={m:9,arm:8.4,wt:1.5},wefK=(z,s)=>clamp(z*(+s||1),.1,WEF.m),wefI=o=>WSTAT[o.t]?wefK(wszOf(o),o.sc):wszOf(o),wefS=s=>wefK(s.sz||1,s.sc);
+// 腕の大きさ（「中」が .95）と重さ。重さは大きさの2乗で、「中」が WEF.wt トン。ハサミだけの倍率（csz）は、腕の重さの半分に効く
+const armFs=p=>p.fx&&+p.fx.s||1,limbEf=p=>Math.min(WEF.arm,ARMSZF[p.sz]*armFs(p)),armTs=p=>p.k==='claw'?p.csz||1:1,armWt=p=>{const e=limbEf(p),t=Math.min(WEF.arm,e*armTs(p));return WEF.wt*(e*e+t*t)/2/ARMSZF[2]**2;},armWs=()=>armCfg().P.filter(p=>armPose(p))/* 車体の内側に入って描かれない腕は、当たりもしないので数えない */,
+  wtTxt=t=>`重さ ${Math.round(t*10)/10}t${ltFrame()?'':`（車両の重さには ${Math.round(t*WTK.item*10)/10}t分）`}`; // 載せた物は、車両の重さには WTK.item の割合で入る
 function calcStats(){
   let wt=(SIZES[sizeKey]&&sizeKey!=='C'?SIZES[sizeKey].base:ltFrame()?L*W*0.04:Math.round(L*W*0.17)),wBase=wt,wRm=0,wDk=0,wIt=0,mx=0,mz=0,sup=2,dem=0,cf=0,beds=0,rooms=0,balc=0,floors=0;lampCount=0;
   const has={};
   for(let k=0;k<MAXLV;k++){let any=false;for(let j=0;j<W;j++)for(let i=0;i<L;i++){const c=LV[k][j*L+i];if(!c)continue;const w=g2w(i+0.5,j+0.5);const m=c===1?(k===0&&bgOn()?0.1:0.8):ltFrame()&&k===0?0.04:0.3;wt+=m;if(c===1)wRm+=m;else wDk+=m;mx+=m*w[0];mz+=m*w[1];if(c===1){rooms++;any=true;}else balc++;}if(any)floors++;}
-  for(const o of items){const d=ITEMS[o.t];const zk=wszOf(o),c=l2g(o,d.w*zk/2,d.d*zk/2),w=g2w(c[0],c[1]);const iw=d.wt*cargoN(o)*zk*zk;wt+=iw;wIt+=iw;mx+=iw*w[0];mz+=iw*w[1];
+  for(const o of items){const d=ITEMS[o.t];const zk=wszOf(o),c=l2g(o,d.w*zk/2,d.d*zk/2),w=g2w(c[0],c[1]);const iw=d.wt*cargoN(o)*wefI(o)**2;wt+=iw;wIt+=iw;mx+=iw*w[0];mz+=iw*w[1];
     if(d.pw<0)sup+=-d.pw;else dem+=d.pw;cf+=d.cf;if(d.lamp&&o.lv===curLv)lampCount++;if(d.use&&d.use.kind==='sleep')beds+=d.use.slots.length;has[o.t]=(has[o.t]||0)+1;}
   ARM.forEach(m=>m.forEach((v,key)=>{const a=ARMSTYLES[v.st];if(!a)return;const [i,j,d]=parseKey(key);const x=(d===0?i+1:i+0.5)-L/2,z=(d===1?j+1:j+0.5)-W/2;const aw=a.wt*armMul(v);wt+=aw;mx+=aw*x;mz+=aw*z;}));
   // 装甲床（重いが防護になる）と防護力
@@ -1792,7 +1798,9 @@ function calcStats(){
   // 外壁の形：中まで詰まった塊なので、出っぱりの量に合わせて重さと防護力が増える
   let wsW=0;SKIN.forEach(m=>m.forEach((v,key)=>{const w=wsMass(v.ws);if(!w)return;const [i,j,d]=parseKey(key);const x=(d===0?i+1:i+0.5)-L/2,z=(d===1?j+1:j+0.5)-W/2;wt+=w;mx+=w*x;mz+=w*z;wsW+=w;}));
   let waW=0;SKIN.forEach(m=>m.forEach((v,key)=>{const w=wsArmMass(v.wa);if(!w)return;const [i,j,d]=parseKey(key);const x=(d===0?i+1:i+0.5)-L/2,z=(d===1?j+1:j+0.5)-W/2;wt+=w;mx+=w*x;mz+=w*z;waW+=wsArmMass(v.wa,'arm');}));
-  if(Array.isArray(CFG.bs))for(const s of CFG.bs){if(!isWpnS(s))continue;const d=ITEMS[EDGET[s.e].w],z=s.sz||1,w=d.wt*z*z,P=s.P||[0,0,0];wt+=w;wIt+=w;mx+=w*P[0];mz+=w*P[2];}   // 面に付けた武装の重さ
+  if(Array.isArray(CFG.bs))for(const s of CFG.bs){if(!isWpnS(s))continue;const d=ITEMS[EDGET[s.e].w],z=wefS(s),w=d.wt*z*z,P=s.P||[0,0,0];wt+=w;wIt+=w;mx+=w*P[0];mz+=w*P[2];}
+  for(const p of armWs()){const w=armWt(p);wt+=w;wIt+=w;} // 腕の重さ。前後左右のかたよりには数えない（かたよりの計算に足回りの重さが入っていないので、前に大きいハサミがあるだけで3割近く遅くなったため）
+   // 面に付けた武装の重さ
   const defense=Math.round(armW*10+armF*4+wsW*6+waW*10+(Array.isArray(CFG.bk)?CFG.bk.reduce((a,b)=>a+(b?bkMass(b):0),0)*10:0));
   const cx=mx/wt,cz=mz/wt;const nx=cx/(L/2),nz=cz/(W/2);
   // 行けない階
@@ -3190,7 +3198,7 @@ function placeViewBar(){const el=document.getElementById('lvbar'),vb=document.ge
 addEventListener('resize',()=>setTimeout(placeViewBar,50));
 document.addEventListener('pointerdown',e=>{const hb=document.getElementById('palHelp');if(hb&&hb.classList.contains('show')&&!hb.contains(e.target)&&!(e.target.closest&&e.target.closest('.qh')))hb.classList.remove('show');},true);
 /* ---- 「見る」で選んだ物を小窓で調整する（作者の指示。家具・装備・武装・積荷・大型ブロック・足回り）：1マスずつ・細かく動かす、回す、倍率、形 ---- */
-// 家具・装備の細かい位置と倍率（見た目だけ。置いたマスはそのまま）：o.ox・o.oz（前後・左右 m）、o.oy（高さ m）、o.sc（倍率）
+// 家具・装備の細かい位置と倍率（置いたマスはそのまま。見た目だけ。ただし武器の倍率は重さと威力に効く＝wefI）：o.ox・o.oz（前後・左右 m）、o.oy（高さ m）、o.sc（倍率）
 // 倍率の行（0.1〜5倍。1%・5%・25%ずつ。作者の指示 2026-12-20）。id：'zs' 面の部品とブロック・'sc' 家具と設備・'fs' 自由に動かす物・'psc' 置く前
 function SCROW(id,s){return'<div class="ahd">大きさ（倍率）</div>'+SV('倍率','×'+r3(s||1))+[-.25,-.05,-.01,.01,.05,.25].map(d=>SB(id+':'+d,d<0?'－':'＋',d<0?'小さく':'大きく',Math.round(Math.abs(d)*100)+'%')).join('')+SB(id==='fs'?'f0:s':id+':r','↺','元の大きさ','×1');}
 const SELSC=[0.5,0.6,0.75,0.9,1,1.1,1.25,1.5,1.75,2,2.5,3],SELSTEP0=0.125;let SELSTEP=0.25;   // 細かく動かす刻み（作者の指示 2026-12-18：細かく。0.05m・0.25m を選べる）
@@ -4673,7 +4681,7 @@ function feetHalf(P,cx,cz){let lo=Infinity,hi=-Infinity;if(P.length<3)return 0;c
 // 幅1〜2マスの小さい車両の重心の高さ：足回り・エンジン・車台・部屋・載せた物の重さから
 function smallCG(){const cl=effClear();let w=0,m=0;const add=(t,y)=>{w+=t;m+=t*y;};const g=STATS.gear;if(g)add(g.wt,legMode()?cl*0.8:tireMode()?Math.max(0.2,...tirePts().map(q=>q.R)):TK.top*0.5);
   const K=ltFrame()?{base:1,room:1,deck:1,item:1}:WTK;for(const e of engList())add(ENGINES[e.t].wt,cl);add(L*W*0.35*K.base,(cl+FY)/2);for(let k=0;k<MAXLV;k++)for(const v of LV[k])if(v)add(v===1?(k===0&&bgOn()?.1:0.8)*K.room:0.3*K.deck,lvY(k)+(v===1?1:0));
-  for(const o of items)add(ITEMS[o.t].wt*K.item*cargoN(o)*wszOf(o)**2+(/^(saddle|pillion)/.test(o.t)?0.1:0),lvY(o.lv)+(o.oy||0)+0.5);return w>0?m/w:1;}
+  for(const o of items)add(ITEMS[o.t].wt*K.item*cargoN(o)*wefI(o)**2+(/^(saddle|pillion)/.test(o.t)?0.1:0),lvY(o.lv)+(o.oy||0)+0.5);for(const p of armWs())add(armWt(p)*K.item,FY+(p.mh||0));return w>0?m/w:1;}
 let MHC=null;function mobHalf(){if(MHC&&MHC.st===STATS&&MHC.W===W)return MHC.v;const f=feetHalf(mobFeet(),STATS.cx||0,STATS.cz||0),v=typeof cyKind==='function'&&cyKind()==='three'?f:Math.max(W*0.5,f);MHC={st:STATS,W,v};return v;}
 // 重心の高さと幅・長さから、どこまで傾いても倒れないか（度）と、登れる坂（度）
 function mobLimits(){const M=MOB[mobKind()];let hc=FY+LH*0.6;try{const me=W<3?null:cbMe();hc=me?(me.FY+me.H)/2*0.85:W<3?smallCG():hc;}catch(e){}
@@ -5043,16 +5051,16 @@ function cbAnalyze(){
   const comps=[],weaps=[];const rot=new Map((VS.rot||[]).map(e=>[e.id,e]));
   const mk=(key,name,kind,pos,hp,x)=>{const c=Object.assign({key,name,kind,pos,hp,zone:zoneOf(pos[0],pos[1],pos[2])},x||{});comps.push(c);return c;};
   for(const o of items){const d=ITEMS[o.t];if(!d)continue;
-    if(WSTAT[o.t]){const sk=wszOf(o)||1,e=rot.get(o.id);let pos;
+    if(WSTAT[o.t]){const sk=wefI(o)||1,e=rot.get(o.id);let pos;
       if(e)pos=[e.pivot[0],e.pivot[1]+0.45*sk,e.pivot[2]];else{const w0=l2g(o,d.w*sk/2,d.d*sk/2),w=g2w(w0[0],w0[1]);pos=[w[0],lvY(o.lv||0)+0.6,w[1]];}
-      const base=rotVec([1,0,0],yawOf(o));const c=mk('i'+o.id,d.name,'weap',pos,Math.round(40*sk*sk));
+      const base=rotVec([1,0,0],yawOf(o));const c=mk('i'+o.id,d.name,'weap',pos,Math.max(8,Math.round(40*sk*sk)));
       weaps.push(Object.assign(c,{st:WSTAT[o.t],sk,base,rotId:e?o.id:null,reach:d.w*sk*0.7,arc:Math.PI}));}
     else if(isStation(o,'運転'))mk('i'+o.id,d.name||'操縦室','cab',(()=>{const w=g2w(...l2g(o,d.w/2,d.d/2));return[w[0],lvY(o.lv||0)+1,w[1]];})(),60);
     else if(o.t==='gunner')mk('i'+o.id,'火器管制席','seat',(()=>{const w=g2w(o.i+0.5,o.j+0.5);return[w[0],lvY(o.lv||0)+1,w[1]];})(),40);}
   ARM.forEach((m,k)=>m.forEach((v,key)=>{if(v.st!=='sponson')return;const [i,j,d]=parseKey(key);const x=(d===0?i+1:i+0.5)-L/2,z=(d===1?j+1:j+0.5)-W/2;
     const sk=v.sz||1,face=d===0?[Math.sign(x)||1,0,0]:[0,0,Math.sign(z)||1];const c=mk('sp'+k+':'+key,'側面の砲','weap',[x+face[0]*0.4,lvY(k)+1.2,z+face[2]*0.4],Math.round(40*sk*sk));
     weaps.push(Object.assign(c,{st:WSTAT.sponson,sk,base:face,rotId:null,reach:0.6*sk,arc:Math.PI/3}));}));
-  const ap=CFG.arms&&CFG.arms.P;if(Array.isArray(ap))ap.forEach((p,n)=>{const st=WSTAT['arm_'+p.k];if(!st)return;const w=g2w(p.i+0.5,p.j+0.5),sk=1+(p.sz||0)*0.5;
+  const ap=CFG.arms&&CFG.arms.P;if(Array.isArray(ap))ap.forEach((p,n)=>{const st=WSTAT['arm_'+p.k];if(!st)return;const w=g2w(p.i+0.5,p.j+0.5),sk=wefK(1+(p.sz||0)*.5,armFs(p));
     const c=mk('a'+n,(ARMK[p.k]||{}).n||'腕の武装','weap',[w[0],FY+1+(p.mh||0),w[1]],Math.round(40*sk*sk));weaps.push(Object.assign(c,{st,sk,base:[fr,0,0],rotId:null,reach:1,arc:Math.PI}));});
   CABW.gun(mk,weaps,fr); // 正面に付いた砲（js/cab-fight.js）
   engList().forEach((e,n)=>mk('e'+n,(ENGINES[e.t]||{}).name||'エンジン','eng',[0,Math.max(0.3,FY-0.4),0],80,{nohp:!((ENGINES[e.t]||{}).hp>0)}));
@@ -5603,7 +5611,7 @@ afterLoad(()=>{
     for(const y of[y0,y1]){for(const z of[z0,z1])B(x0,y-w,z-w,x1,y+w,z+w);for(const x of[x0,x1])B(x-w,y-w,z0,x+w,y+w,z1);}for(const x of[x0,x1])for(const z of[z0,z1])B(x-w,y0,z-w,x+w,y1,z+w);return out;};}
   /* ---- 足回り（履帯・タイヤ・脚・腕）：小窓に同じ行を足し、1本ずつ動かして描く ---- */
   const gearT=()=>{if(SELG.kind==='track')return(selgT()||{}).fx;const S=selgP();return S&&S.P[S.k].fx;};
-  {const _h=selgHtml;selgHtml=function(){const h=_h.apply(this,arguments);return h+'<div class="ahd" style="color:var(--ac)">自由に動かす・回す（見た目だけ）</div>'+fpRows(gearT(),true);};}
+  {const _h=selgHtml;selgHtml=function(){const h=_h.apply(this,arguments);return h+`<div class="ahd" style="color:var(--ac)">自由に動かす・回す（${SELG&&SELG.kind==='arm'?'大きさは重さと威力に効く':'見た目だけ'}）</div>`+fpRows(gearT(),true);};}
   {const _b=selgBind;selgBind=function(box){_b(box);box.querySelectorAll('[data-sx]').forEach(b=>{const v=b.dataset.sx;if(v.startsWith('st:')){b.onclick=e=>{e.stopPropagation();SELSTEP=+v.slice(3);selWinRender();};return;}if(!fpIs(v))return;
     b.onclick=e=>{e.stopPropagation();const one=(p,mir)=>{const T=fpClean(fpCode(v,JSON.parse(JSON.stringify(p.fx||{})),mir));if(T)p.fx=T;else delete p.fx;};
       if(SELG.kind==='track'){const T=selgT(),m=T&&trkMate(T);if(T)selgEdit(()=>{one(T,false);if(m)one(m,true);},v.startsWith('f0:')?'最初に戻しました':'');}
