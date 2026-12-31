@@ -214,7 +214,7 @@ const cbBroken=(D,c)=>((D.c||{})[c.key]||0)>=c.hp;
 const DMK3=['L','R','B','T','GL','GR'];
 const cbArL=(V,D,z)=>Math.max(0,(V.zones[z].ar||0)-((D&&D.z||{})[z]||0)); // 残っている装甲
 const cbDown=(V,D)=>(cbLive(V)?DMK3:ZK).filter(z=>cbZf(V,D,z)<=0).length;
-const cbWreck=(V,D)=>cbDown(V,D)>=3||cbLive(V)&&cbZf(V,D,'F')<=0; // 車両は前も入れた7か所のうち3か所で破壊（作者の決定 2026-12-30）。生き物は、顔だけなら1か所（2026-12-28）
+let cbWreck=(V,D)=>cbDown(V,D)>=3||cbLive(V)&&cbZf(V,D,'F')<=0; // 車両は前も入れた7か所のうち3か所で破壊（作者の決定 2026-12-30）。生き物は、顔だけなら1か所（2026-12-28）
 {const _b=buildVehicle;buildVehicle=function(){CB.ver++;return _b.apply(this,arguments);};}
 {_cbVehSpeed=vehSpeed;vehSpeed=function(x){const v=_cbVehSpeed(x);if(!CFG.dmg||CB.building)return v;const V=cbMe();if(!V)return v;return v*cbSpeedMul(V,cbD(CFG.dmg));};}
 

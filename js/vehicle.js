@@ -5099,7 +5099,9 @@ function cbBuildOpp(src){
     try{renderSide();}catch(e){}}
   if(err){if(R)cbFreeOpp(R);toast('相手を組み立てられませんでした');return null;}
   return R;}
-function cbClear(){if(CB.opp)cbFreeOpp(CB.opp);CB.opp=null;CB.shots=[];CB.fx=[];CB.txt=[];cbFire(false);}
+/* 砲の発射と着弾の見せ方（中身は js/gun-fx.js が入れる）。false＝まだ使えないので、前の丸い粒で見せる */
+const GF={on:()=>false,muz:()=>false,beam:()=>false,trail:()=>false,hit:()=>false,gnd:()=>false,wall:()=>false,clear(){},draw(){}};
+function cbClear(){GF.clear();if(CB.opp)cbFreeOpp(CB.opp);CB.opp=null;CB.shots=[];CB.fx=[];CB.txt=[];cbFire(false);}
 function cbLog(s){CB.log.unshift(s);if(CB.log.length>6)CB.log.length=6;}
 
 
@@ -5173,13 +5175,13 @@ function cbFireShot(w,W_,V,S,yw,TV,TS,mine,bonus,dist,off){ // off＝席のな�
   let d=cbNorm([aim[0]-mu[0],aim[1]-mu[1],aim[2]-mu[2]]);
   const moving=Math.abs(mine?VEH.v:(CB.opp.v||0))>0.5?1.6:1,spr=W_.s*(1-(bonus||0)/100)*moving;
   if(spr>0){const u=cbNorm([-d[2],0,d[0]]);const a=cbG()*spr*2,b=cbG()*spr*2;d=cbNorm([d[0]+u[0]*a,d[1]+b,d[2]+u[2]*a]);}
-  CB.fx.push({x:mu[0],y:mu[1],z:mu[2],r:0.35*Math.sqrt(w.sk),col:W_.k==='laser'?[0.5,0.8,1]:[1,0.8,0.4],a:1,life:0.08,max:0.08,add:1});
+  if(!GF.muz(W_,mu,d))CB.fx.push({x:mu[0],y:mu[1],z:mu[2],r:0.35*Math.sqrt(w.sk),col:W_.k==='laser'?[0.5,0.8,1]:[1,0.8,0.4],a:1,life:0.08,max:0.08,add:1});
   const s={x:mu[0],y:mu[1],z:mu[2],w,W:W_,mine,from:V,to:TV,life:W_.r/Math.max(1,W_.v||1)*1.4+0.5,sm:0};
   if(W_.k==='laser'){const hit=cbRay(s,[mu[0]+d[0]*W_.r,mu[1]+d[1]*W_.r,mu[2]+d[2]*W_.r]);if(hit)cbResolve(s,hit);const e=hit?hit.p:[mu[0]+d[0]*W_.r,mu[1]+d[1]*W_.r,mu[2]+d[2]*W_.r];
-    CB.fx.push({beam:[mu,e],col:[0.45,0.8,1],a:1,life:0.14,max:0.14,add:1,r:0.12*Math.sqrt(w.sk)});return;}
+    if(!GF.beam(W_,mu,e))CB.fx.push({beam:[mu,e],col:[0.45,0.8,1],a:1,life:0.14,max:0.14,add:1,r:0.12*Math.sqrt(w.sk)});return;}
   if(W_.k==='mortar'){const g=9.8,tf=waTf(dist);s.vx=(aim[0]-mu[0])/tf+cbG()*spr*20;s.vz=(aim[2]-mu[2])/tf+cbG()*spr*20;s.vy=(aim[1]-mu[1]+0.5*g*tf*tf)/tf;s.g=g;s.life=tf+2;}
   else if(W_.k==='missile'){const up=cbNorm([d[0],d[1]+0.5,d[2]]);s.vx=up[0]*W_.v*0.6;s.vy=up[1]*W_.v*0.6;s.vz=up[2]*W_.v*0.6;s.home=1;s.tgt=off?aim:null;}
-  else{s.vx=d[0]*W_.v;s.vy=d[1]*W_.v;s.vz=d[2]*W_.v;}
+  else{s.vx=d[0]*W_.v;s.vy=d[1]*W_.v;s.vz=d[2]*W_.v;if(W_.k==='rail'){const l=Math.min(W_.r,Math.hypot(aim[0]-mu[0],aim[1]-mu[1],aim[2]-mu[2]));GF.beam(W_,mu,[mu[0]+d[0]*l,mu[1]+d[1]*l,mu[2]+d[2]*l]);}}
   CB.shots.push(s);if(CB.shots.length>400)CB.shots.shift();}
 // 線分と相手の車両の箱：入った面と位置を返す
 function cbRay(s,p1){const T=s.to,TS=T===CB.opp?{x:T.x,y:T.y,z:T.z,h:T.h}:cbMeS();const a=cbToL(TS,[s.x,s.y,s.z]),b=cbToL(TS,p1);
@@ -5191,12 +5193,12 @@ function cbRay(s,p1){const T=s.to,TS=T===CB.opp?{x:T.x,y:T.y,z:T.z,h:T.h}:cbMeS(
 function cbShotStep(s,dt){s.life-=dt;if(s.life<=0)return false;const W_=s.W;
   if(s.home){const T=s.to,TS=T===CB.opp?{x:T.x,y:T.y,z:T.z,h:T.h}:cbMeS(),c=s.tgt||cbToW(TS,[0,(T.H+T.cl)/2,0]);const v=Math.hypot(s.vx,s.vy,s.vz)||1,want=cbNorm([c[0]-s.x,c[1]-s.y,c[2]-s.z]);
     const cur=[s.vx/v,s.vy/v,s.vz/v],k=Math.min(1,dt*Math.max(1.6,3*v/Math.max(1,Math.hypot(c[0]-s.x,c[1]-s.y,c[2]-s.z)))),nd=cbNorm([cur[0]+(want[0]-cur[0])*k,cur[1]+(want[1]-cur[1])*k,cur[2]+(want[2]-cur[2])*k]),nv=Math.min(W_.v,v+W_.v*dt);
-    s.vx=nd[0]*nv;s.vy=nd[1]*nv;s.vz=nd[2]*nv;s.sm-=dt;if(s.sm<=0){s.sm=0.04;CB.fx.push({x:s.x,y:s.y,z:s.z,r:0.35,gr:1.2,col:[0.72,0.7,0.66],a:0.55,life:1.2,max:1.2,vy:0.4});}}
+    s.vx=nd[0]*nv;s.vy=nd[1]*nv;s.vz=nd[2]*nv;if(!GF.trail(s,dt)&&(s.sm-=dt)<=0){s.sm=0.04;CB.fx.push({x:s.x,y:s.y,z:s.z,r:0.35,gr:1.2,col:[0.72,0.7,0.66],a:0.55,life:1.2,max:1.2,vy:0.4});}}
   if(s.g)s.vy-=s.g*dt;
   const p1=[s.x+s.vx*dt,s.y+s.vy*dt,s.z+s.vz*dt];const hit=cbRay(s,p1);
   if(hit){cbResolve(s,hit);return false;}
   s.x=p1[0];s.y=p1[1];s.z=p1[2];
-  if(s.y<groundH(s.x,s.z)){const he=/he|mortar|missile/.test(W_.k);CB.fx.push({x:s.x,y:s.y+0.2,z:s.z,r:he?1.2:0.35,gr:he?2.5:0.8,col:[0.7,0.6,0.45],a:0.7,life:he?1.4:0.6,max:he?1.4:0.6,vy:0.6});return false;}
+  if(s.y<groundH(s.x,s.z)){const he=/he|mortar|missile/.test(W_.k);if(!GF.gnd(s,[s.x,s.y,s.z]))CB.fx.push({x:s.x,y:s.y+0.2,z:s.z,r:he?1.2:0.35,gr:he?2.5:0.8,col:[0.7,0.6,0.45],a:0.7,life:he?1.4:0.6,max:he?1.4:0.6,vy:0.6});return false;}
   return true;}
 // 当たったとき：当たった場所の装甲と傾き、武装の貫く力で結果を決める（3C）
 let fitMul=()=>1; // 武器と車両の得意・不得意で、傷みを何倍にするか（中身は js/weapon-kinds.js が入れる）
@@ -5213,8 +5215,8 @@ function cbResolve(s,hit){const T=s.to,TD=T===CB.opp?T.dmg:cbD(CFG.dmg||(CFG.dmg
   if(comp){const was=cbBroken(TD,comp);TD.c[comp.key]=Math.min(comp.hp,(TD.c[comp.key]||0)+W_.d*0.8);if(!was&&cbBroken(TD,comp)){cbLog(`${T===CB.opp?'相手':'自分'}の${comp.name}が壊れた`);dmgBurst(cbToW(hit.TS,comp.pos),1);}}
   try{dmgAddHit(TD,hit,W_,res,z,T);}catch(e){}
   const he=/he|mortar|missile/.test(W_.k),P=hit.p;
-  CB.fx.push({x:P[0],y:P[1],z:P[2],r:res==='はじいた'?0.4:he?1.4:0.6,gr:he?3:1.2,col:res==='はじいた'?[1,0.95,0.7]:[1,0.55,0.2],a:1,life:he?0.5:0.25,max:he?0.5:0.25,add:1});
-  if(he||res==='貫通')CB.fx.push({x:P[0],y:P[1],z:P[2],r:0.8,gr:2,col:[0.3,0.28,0.26],a:0.6,life:2,max:2,vy:1.2});
+  if(!GF.hit(s,hit,res==='はじいた')){CB.fx.push({x:P[0],y:P[1],z:P[2],r:res==='はじいた'?0.4:he?1.4:0.6,gr:he?3:1.2,col:res==='はじいた'?[1,0.95,0.7]:[1,0.55,0.2],a:1,life:he?0.5:0.25,max:he?0.5:0.25,add:1});
+  if(he||res==='貫通')CB.fx.push({x:P[0],y:P[1],z:P[2],r:0.8,gr:2,col:[0.3,0.28,0.26],a:0.6,life:2,max:2,vy:1.2});}
   if(W_.d>=10||res!=='はじいた'||Math.random()<0.2)CB.txt.push({p:P,s:res==='貫通'?`${fit>1.2?'弱点 ':''}${ZN[z]} 貫通 −${Math.round(dmg)}`:res==='傷めた'?`${ZN[z]} −${Math.round(dmg)}`:res,c:res==='貫通'?'#ff7050':res==='はじいた'?'#fff0b0':'#ffc080',life:1.3});
   if(W_.d>=20||comp)cbLog(`${s.mine?'自分':'相手'}の${s.w.name}→${s.mine?'相手':'自分'}の${ZN[z]}：${res}${dmg>=1?' −'+Math.round(dmg):''}${more}${comp?'（'+comp.name+'に被害）':''}`);
   if(!wasW&&!T.an&&cbWreck(T,TD)){cbLog(T.cr?`${T.name}を倒しました`:T===CB.opp?'相手は大破しました（動けず、撃てません）':'自分の車両が大破しました（動けず、撃てません）');toast(T.cr?`${T.name}を倒しました`:T===CB.opp?'相手を大破させました':'自分の車両が大破しました。「全部直す」で直せます');}}
@@ -5245,7 +5247,7 @@ function cbDraw(sky){const O=CB.opp;if(!O||!O.ops)return;const WM=worldMatrix();
   cbSprites(WM);}
 function cbSprites(WM,SH,FX){if(penHold(()=>cbSprites(WM,SH,FX)))return;SH=SH||CB.shots;FX=FX||CB.fx;const A=[],B=[];const P=p=>{const x=p[0],y=p[1],z=p[2];return[WM[0]*x+WM[4]*y+WM[8]*z+WM[12],WM[1]*x+WM[5]*y+WM[9]*z+WM[13],WM[2]*x+WM[6]*y+WM[10]*z+WM[14]];};
   const ey=window.EYV&&window.EYV.on;const put=(arr,p,col,a,r)=>{const q=P(p);if(ey){/* 運転手の視点：目の前の煙や火は、窓いっぱいの丸に見えるので薄くする */a*=clamp((Math.hypot(q[0]-eye[0],q[1]-eye[1],q[2]-eye[2])-r-1.5)/3,0,1);if(a<=0)return;}for(const [u,v] of[[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]])arr.push(q[0],q[1],q[2],u,v,col[0],col[1],col[2],a,r);};
-  for(const s of SH){const k=s.W.k,v=Math.hypot(s.vx,s.vy,s.vz)||1,d=[s.vx/v,s.vy/v,s.vz/v];
+  for(const s of GF.on()?[]/* 飛んでいる弾は js/gun-fx.js が描く */:SH){const k=s.W.k,v=Math.hypot(s.vx,s.vy,s.vz)||1,d=[s.vx/v,s.vy/v,s.vz/v];
     const col=k==='rail'?[0.5,0.8,1]:k==='mg'?[1,0.75,0.3]:k==='mortar'?[0.35,0.33,0.3]:[1,0.9,0.6],len=k==='rail'?6:k==='mg'?2:k==='mortar'?0.1:1.2,n=k==='mortar'?1:4,r=k==='mg'?0.07:k==='mortar'?0.18:0.12;
     for(let q=0;q<n;q++){const t=q/n*len;put(k==='mortar'?B:A,[s.x-d[0]*t,s.y-d[1]*t,s.z-d[2]*t],col,1-q/n*0.7,r*(1-q/n*0.5));}
     if(k==='missile')put(A,[s.x,s.y,s.z],[1,0.6,0.2],1,0.3);}

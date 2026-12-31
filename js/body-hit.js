@@ -59,7 +59,7 @@ function bhWild(dt){const L=BHB;L.length=0;for(const O of HU.L)bhAdd(L,O);let G=
  bhStep(L,dt);if(TC.on&&TC.loc){const q=TC.loc;for(const b of L)if(b.mv&&b.k==='c'){b.O.x=clamp(b.O.x,q.x0+4,q.x0+TC.LEN-4);b.O.z=clamp(b.O.z,q.z0+4,q.z0+TC.WID-4);}}}
 {const s=cbStep;cbStep=function(dt){const r=s.apply(this,arguments);if(dt>0&&DRIVE.on&&!AR.on&&!RCE.on&&(HU.L.length||SF.on||gwAll().length))bhWild(Math.min(dt,.05));return r;};}
 /* ---- 戦闘試験 ---- js/arena.js の arTick から */
-function bhArena(dt){const L=BHB;L.length=0;for(const U of AR.U)if(!U.cr||arLive(U))bhCar(L,U);for(const O of HU.L)bhAdd(L,O);bhStep(L,dt);for(const b of L)if(b.mv)arKeep(b.O,b.k==='a'?b.O.hl+2:b.O.K.gi?34*(b.O.K.sc||1):b.O.hl+1.5);}
+function bhArena(dt){const L=BHB;L.length=0;for(const U of AR.U)if(!U.gone&&(!U.cr||arLive(U)))bhCar(L,U);for(const O of HU.L)bhAdd(L,O);bhStep(L,dt);for(const b of L)if(b.mv)arKeep(b.O,b.k==='a'?b.O.hl+2:b.O.K.gi?34*(b.O.K.sc||1):b.O.hl+1.5);}
 /* ---- 競争 ---- js/race.js の rcBump から。速さは落とさない（競争の釣り合いを変えないため） */
 function bhRace(dt){const L=BHR;L.length=0;for(const U of RCE.U)if(U.hand)L.push(bhBox(VEH,'v',VEH.x,VEH.z,VEH.h,U.hl,U.hw,-1e9,1e9,U.wt||20));else L.push(bhBox(U,'a',U.x,U.z,U.h,U.hl,U.hw,-1e9,1e9,U.wt||20));bhStep(L,dt);}
 /* ---- マップ観光 ---- js/center-life.js の clTour から */
