@@ -39,7 +39,7 @@ function mmNear(){const c=document.getElementById('minimap');if(!c)return;const 
       if(nm){g.font=`700 ${12*f}px "Hiragino Sans","Noto Sans JP",sans-serif`;const t=g.measureText(nm).width,tx=clamp(x-t/2,3,S-t-3),ty=z>S/2?z-e-3*f:z+e+12*f;g.lineJoin='round';g.lineWidth=3*f;g.strokeStyle='rgba(30,22,16,.9)';g.strokeText(nm,tx,ty);g.fillStyle='#f1e6d4';g.fillText(nm,tx,ty);}return;}
     const a=Math.atan2(p.z-vz,p.x-vx),q=(S/2-m)/Math.max(Math.abs(Math.cos(a)),Math.abs(Math.sin(a)));x=S/2+Math.cos(a)*q;z=S/2+Math.sin(a)*q;g.save();g.translate(x,z);g.rotate(a);g.beginPath();g.moveTo(e*1.1,0);g.lineTo(-e*.8,e);g.lineTo(-e*.8,-e);g.closePath();g.fillStyle=cl;g.strokeStyle='#1c130d';g.lineWidth=1.6*f;g.stroke();g.fill();g.restore();};
   let C=null,cd=1e9;for(const p of TOWNS()){const d=Math.hypot(p.x-vx,p.z-vz);if(d<cd){cd=d;C=p;}}if(C&&!(R<200&&cd<C.r))mk(C,'#f0a24a',R>200?C.name:'');
-  for(const j of JOBST.active)if(j.to)mk(cityByName(j.to),'#7aff8a','');
+  for(const j of JOBST.active)if(j.to)mk(cityByName(j.to),'#7aff8a','');else if(j.x!=null)mk(j.done?cityByName(j.from):j,'#7aff8a','');
   // 車両：実際の大きさの四角と、向きの矢印
   const[fx,fz]=fwdW(),[hl,hw]=vehHalf(),a=Math.atan2(fz,fx);g.save();g.translate(S/2,S/2);g.rotate(a);g.lineJoin='round';const bl=hl*k,bw=hw*k;if(bl>7*f){g.fillStyle='rgba(122,255,138,.4)';g.strokeStyle='#0a280e';g.lineWidth=3*f;g.strokeRect(-bl,-bw,bl*2,bw*2);g.fillRect(-bl,-bw,bl*2,bw*2);g.strokeStyle='#7aff8a';g.lineWidth=1.4*f;g.strokeRect(-bl,-bw,bl*2,bw*2);}
   const e=Math.min(8*f,Math.max(5*f,bw*1.1));g.beginPath();g.moveTo(e,0);g.lineTo(-e*.7,e*.65);g.lineTo(-e*.35,0);g.lineTo(-e*.7,-e*.65);g.closePath();g.strokeStyle='#0a280e';g.lineWidth=2.4*f;g.stroke();g.fillStyle='#7aff8a';g.fill();g.restore();MMAP.ms=performance.now()-T0;}

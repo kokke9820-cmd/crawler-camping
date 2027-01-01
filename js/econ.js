@@ -236,7 +236,7 @@ offers=function(city){const day=Math.floor(dayNow()),R=rng((city.name.length*790
   const n=5+(rp>=20?1:0)+(rp>=50?1:0),pay=(k,km,a,urg)=>Math.round((J[k][0]+km*J[k][1]*a)*mul*(urg?J.urg:1)/10)*10;
   for(let q=0;q<n;q++){const key=city.name+':'+day+':'+q,r=q?R():(R(),0),to=to_[(R()*to_.length)|0],km=D(to)/1000,sr=R(),ar=R(),ur=R()<.3&&q>0,wr=R();let o=null;
     const days=ur?Math.ceil(km*J.day*1.05)+1:0;
-    if(r<JP[0]||!q){const size=!q?'small':rk>=3&&sr>.88&&to.name!=='南の検問所'/* 放射性物質を通さない街 */?'rad':sr<JP[3]?'big':sr<JP[4]?'small':'liquid';
+    if(r<JP[0]||!q||r<JP[1]&&rp<J.man/* 人の移送は「信頼」から（作者の指示 2027-01-02）。足りない間は運送に替える */){const size=!q?'small':rk>=3&&sr>.88&&to.name!=='南の検問所'/* 放射性物質を通さない街 */?'rad':sr<JP[3]?'big':sr<JP[4]?'small':'liquid';
       const a=size==='big'?1+((ar*(rk>=2?3:2))|0):size==='small'?1+((ar*(q?4:3))|0)/2:size==='rad'?[.3,.6,1][(ar*3)|0]:(5+((ar*12)|0))/10;
       o={type:'deliver',size,amt:a,to:to.name,what:(N=>N[(wr*N.length)|0])((CARGOT[to.name]||CARGOC[city.name]||CARGON)[size]||CARGON[size]),urg:ur,days,reward:pay(size,km,a,ur)};}
     else if(r<JP[1]){const a=1+((ar*3)|0);o={type:'pass',amt:a,to:to.name,who:['行商人','巡礼者','技師','家族連れ','記者','学生'][(wr*6)|0],urg:ur,days,reward:pay('pass',km,a,ur)};}
@@ -267,7 +267,7 @@ invValue=function(city){let v=0;for(const [k,a] of Object.entries(INV)){if(RES[k
 skillLv=function(c,job){const x=(c.xp&&c.xp[job])||0;let l=0;while(l<5&&x>=EC.skill[l+1])l++;return Math.min(5,(c.best===job?2:0)+l);};
 function ecNext(c,job){if(skillLv(c,job)>=5)return 0;const x=(c.xp&&c.xp[job])||0;const n=EC.skill.find(v=>v>x);return n?n-x:0;}
 function ecLearn(jobs){if(BUILDMODE)return;for(const j of jobs){let A=crew.filter(c=>c.job===j);if(!A.length)A=crew.filter(c=>c.hero);for(const c of A){const l=skillLv(c,j);c.xp=c.xp||{};c.xp[j]=(c.xp[j]||0)+1;const m=skillLv(c,j);if(m>l)setTimeout(()=>toast(`${c.name}の「${JOBS[j].name}」の腕前が${m}に上がりました`),2600);}}crewSave();}
-{const f0=finishJob;finishJob=function(j,ok){f0(j,ok);if(ok)ecLearn(j.type==='deliver'?j.size==='big'?['driver','crane']:['driver']:j.type==='pass'?['driver','cook']:j.type==='supply'?['miner']:['scout']);};}
+{const f0=finishJob;finishJob=function(j,ok){f0(j,ok);if(ok)ecLearn(j.lrn?j.lrn:j.type==='deliver'?j.size==='big'?['driver','crane']:['driver']:j.type==='pass'?['driver','cook']:j.type==='supply'?['miner']:['scout']);};}
 {const g0=guildBox;guildBox=function(c){const r=guildRank();return g0(c)+(r<4?`<div class="note" style="margin:-4px 0 8px">「${GRANK[r+1]}」で増えること：${EC.rankUp[r+1]}</div>`:'');};}
 
 /* ---- 始まり：小型運搬車はクレーンなし・寝床1人分（作者が選択 2026-12-20） ---- */
