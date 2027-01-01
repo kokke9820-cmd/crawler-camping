@@ -1933,14 +1933,14 @@ function renderJobs(body,foot,c){const rp=repOf(c.name);let h=guildBox(c)+`<div 
   // 受けている依頼
   h+=`<div style="font-weight:700;margin:6px 0 4px">受けている依頼（${JOBST.active.length}/3）</div>`;
   if(!JOBST.active.length)h+='<div class="note">なし</div>';
-  for(const j of JOBST.active){const left=j.due?Math.max(0,j.due-dayNow()):null;const sup=j.type==='supply'&&j.from===c.name,rep=(j.type==='survey'||j.type==='hunt')&&j.done&&j.from===c.name;const have=j.type==='supply'?(INV[j.res]||0):0;
-    h+=`<div style="padding:5px 0;border-bottom:1px solid rgba(255,220,170,.1)">［${JTYPE[j.type]}］${jobTitle(j)}<span class="note">　${j.from}から・報酬${j.reward}Cr${left!=null?`・<span style="color:${left<0.5?'#f08a6a':'inherit'}">期限あと${ecDays(left)}</span>`:''}${j.type==='supply'?`・いま${qtyS(j.res,have)}`:''}${j.type==='survey'?(j.done?'・調査済み':'・未調査'):''}${j.type==='hunt'?(j.done?'・倒した':'・場所は地図の印'):''}</span>
+  for(const j of JOBST.active){const left=j.due?Math.max(0,j.due-dayNow()):null;const sup=j.type==='supply'&&j.from===c.name,rep=['survey','hunt','obs'].includes(j.type)&&j.done&&j.from===c.name;const have=j.type==='supply'?(INV[j.res]||0):0;
+    h+=`<div style="padding:5px 0;border-bottom:1px solid rgba(255,220,170,.1)">［${JTYPE[j.fk||j.type]}］${jobTitle(j)}<span class="note">　${j.from}から・報酬${j.reward}Cr${left!=null?`・<span style="color:${left<0.5?'#f08a6a':'inherit'}">期限あと${ecDays(left)}</span>`:''}${j.type==='supply'?`・いま${qtyS(j.res,have)}`:''}${j.type==='survey'?(j.done?'・調査済み':'・未調査'):''}${j.type==='hunt'?(j.done?'・倒した':'・場所は地図の印'):j.type==='obs'&&j.done?'・済み':j.x!=null?'・場所は地図の印':''}</span>
       ${sup?`<button data-sup="${JOBST.active.indexOf(j)}" ${have>=j.amt?'':'disabled'} style="padding:3px 8px">納品</button>`:''}${rep?`<button data-rep="${JOBST.active.indexOf(j)}" style="padding:3px 8px">報告</button>`:''}${j.tut?'':`<button data-quit="${JOBST.active.indexOf(j)}" style="padding:3px 8px;opacity:.7">やめる</button>`}</div>`;}
   // 掲示板
   h+=`<div style="font-weight:700;margin:12px 0 4px">掲示板</div>`;const of=offers(c);if(!of.length)h+='<div class="note">今日の依頼はもうありません（明日入れ替わります）</div>';
-  for(const o of of){const why=canTake(o);h+=`<div style="padding:5px 0;border-bottom:1px solid rgba(255,220,170,.1)">［${JTYPE[o.type]}${o.urg?'・<span style="color:#f08a6a">急ぎ'+ecDays(o.days)+'</span>':''}］${jobTitle(o)}<span class="note">　報酬 <b style="color:#ffe08a">${o.reward}Cr</b>${why?'・'+why:''}</span>
+  for(const o of of){const why=canTake(o);h+=`<div style="padding:5px 0;border-bottom:1px solid rgba(255,220,170,.1)">［${JTYPE[o.fk||o.type]}${o.urg?'・<span style="color:#f08a6a">急ぎ'+ecDays(o.days)+'</span>':''}］${jobTitle(o)}<span class="note">　報酬 <b style="color:#ffe08a">${o.reward}Cr</b>${why?'・'+why:''}</span>
       <button data-take="${o.key}" ${why?'disabled':''} style="padding:3px 8px">受ける</button></div>`;}
-  h+='<div class="note" style="margin-top:8px">運送の荷は大きさで積む所が決まります（コンテナはクレーンが要る・小口は荷台・液体はタンク）。人を運ぶには空いた寝床が要ります。納品は、持ってくる資源の入れ物（鉱石箱・液体タンク・小口の荷台）が要ります。必要な機材は街の「改造」で買えます。急ぎの依頼の期限が切れると、その都市の信用が下がります。</div>';
+  h+='<div class="note" style="margin-top:8px">運送の荷は大きさで積む所が決まります（コンテナはクレーンが要る・小口は荷台・液体はタンク）。人を運ぶ依頼は、街の信用が「信頼」（50）になると出て、空いた寝床が要ります。家具があると増える依頼もあります。納品は、持ってくる資源の入れ物（鉱石箱・液体タンク・小口の荷台）が要ります。必要な機材は街の「改造」で買えます。急ぎの依頼の期限が切れると、その都市の信用が下がります。</div>';
   body.innerHTML=h;foot.innerHTML='<button data-p="top">◀ 戻る</button>';
   const R=()=>{renderCity();};
   body.querySelectorAll('[data-take]').forEach(b=>b.onclick=()=>{const o=offers(c).find(x=>x.key===b.dataset.take);if(o&&!canTake(o)){takeJob(o);toast('依頼を受けました：'+jobTitle(o));}R();});

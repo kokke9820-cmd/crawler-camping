@@ -23,7 +23,8 @@ function foMix(P){const V=INV.veg||0,M=INV.meat||0,D=INV.dish||0;if(D>P.pd+1e-6)
 // 冷やすには燃料を使う（値段は js/price.js の cost.cold・freeze）。燃料のエンジンがない車両は、蓄電池や核融合炉の電気で冷やす
 const foPow=()=>engList().some(e=>ENGINES[e.t]&&ENGINES[e.t].fuel==='fuel'),foOn=()=>(!foPow()||(INV.fuel||0)>0)&&!(typeof POW!=='undefined'&&POW.off.cold); // POW＝電気不足（js/fuel.js）
 // 肉・合わせ料理は冷凍庫・冷蔵庫の順に入れ、残りの冷蔵庫に作物を入れる。1日に傷む割合と、冷やす費用（1日のCr）を返す
-function foRot(P){const V=INV.veg||0,M=INV.meat||0,Q=INV.dish||0,D=FOODT.meatDays,E=FOODT.dishDays,on=foOn(),F=on?foSum(FOODT.freeze):0,C=on?foSum(FOODT.cold):0;
+let jfCold=()=>0; // 依頼の冷やす荷物がふさいでいる分(kg。js/furn-jobs.js)
+function foRot(P){const V=INV.veg||0,M=INV.meat||0,Q=INV.dish||0,D=FOODT.meatDays,E=FOODT.dishDays,on=foOn(),F0=on?foSum(FOODT.freeze):0,jc=jfCold(),F=Math.max(0,F0-jc),C=Math.max(0,(on?foSum(FOODT.cold):0)-Math.max(0,jc-F0));
   const fm=Math.min(M,F),fq=Math.min(Q,F-fm),cm=Math.min(M-fm,C),cq=Math.min(Q-fq,C-cm),cv=Math.min(V,C-cm-cq);
   return{m:M?(fm/D[2]+cm/D[1]+(M-fm-cm)/D[0])/M:0,d:Q?(fq/E[2]+cq/E[1]+(Q-fq-cq)/E[0])/Q:0,v:V?(cv/3+(V-cv))/V/P.vd:0,cold:C,fz:F,cr:(cm+cq+cv)*PX.cost.cold+(fm+fq)*PX.cost.freeze};}
 const foBed=()=>items.reduce((a,o)=>a+(o.t==='rack'?1:o.t==='greenhouse'?FOODT.house:0),0),foHens=()=>items.filter(o=>o.t==='coop').length,foFarm=()=>{const e=jobE('farm');return e>0?.6*Math.max(.6,e):.2;};
