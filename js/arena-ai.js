@@ -6,14 +6,18 @@
    ・動きの向きと速さだけを決める。曲がる・進む・撃つ・殴るのは js/arena.js の arCar */
 const AITS={auto:'おまかせ',mel:'格闘',cqc:'近射と格闘',gun:'射撃主体',far:'遠距離砲撃',run:'機動射撃',ram:'体当たり'};
 const AITR={'':'なし',van:'前衛',rear:'後衛',flank:'遊撃',guard:'護衛'};
-const AITN={gun:[80,140],gunT:[120,200]/* 縦長の場所 */,arm:2/* 「おまかせ」が接近戦を選ぶ、腕の強さ÷射撃の強さ */,run:[50,90],cqc:[8,24],hit:15/* 射撃主体が殴り返す近さ */,back:45/* 後衛が前衛から下がる距離 */,lead:45/* 殴らない前衛が、味方との間に立って相手へ詰める距離 */,ward:30,sp:{mel:30,cqc:20,gun:17,far:14,run:26,ram:48}};
+const AITN={gun:[80,140],gunT:[120,200]/* 縦長の場所 */,arm:2/* 「おまかせ」が接近戦を選ぶ、腕の強さ÷射撃の強さ */,arm1:1.5/* 残りの敵が1台のときの、その割合 */,near:20,nearOut:32/* 「おまかせ」は、敵がここまで近づくと格闘を始め、ここまで離れるとやめる */,run:[50,90],cqc:[8,24],hit:15/* 射撃主体が殴り返す近さ */,back:45/* 後衛が前衛から下がる距離 */,lead:45/* 殴らない前衛が、味方との間に立って相手へ詰める距離 */,ward:30,sp:{mel:30,cqc:20,gun:17,far:14,run:26,ram:48}};
 const aiGun=()=>LND.on?LNDD[LND.k].gun:ARF.tall?AITN.gunT:AITN.gun; // 「射撃主体」が取る距離。場所ごとに違う
 const aiGap=(U,T,d)=>d-U.hl*.7-Math.min(T.hl,T.K&&T.K.gi?30:99);
 const aiVec=(a,b)=>{const x=b.x-a.x,z=b.z-a.z,d=Math.hypot(x,z)||1;return[x/d,z/d,d];};
 // いちばん強い武器
 const aiTop=U=>arGuns(U).reduce((b,w)=>!b||wkPow(w)>wkPow(b)?w:b,null);
 /* ---------- 戦い方を決める ---------- */
-function aiAuto(U,T,mel,R,g){if(!g)return mel.length?'mel':'ram';const e=T?arEV(U,T,mel,R):{g:1,a:0,r:0};if(R.length&&e.r>e.g&&e.r>e.a)return'ram';if(mel.length){/* 射撃の方が強い車両は、腕があっても近づかない（作者の了承 2026-12-31。団子になるのを防ぐ） */if(e.a>e.g*AITN.arm)return'mel';}
+// 残りの敵が1台か
+const aiLast=U=>{const t=AITT[U.side];return!!t&&!!t.E&&t.E.length===1;};
+// すぐ近くまで来た敵（作者の指示 2027-01-01「かなり近距離に敵が接近してきたときに近接を使う」）。いま殴っている相手は、少し離れるまで続ける
+function aiHug(U){const t=AITT[U.side];if(!t||!t.E||!U.mel||!U.mel.some(m=>!cbBroken(U.dmg,m.c)))return null;let b=null,n=1e9;for(const q of t.E){if(!arLive(q))continue;const g=aiGap(U,q,arD(U,q));if(g<(q===U.T&&U.now==='mel'?AITN.nearOut:AITN.near)&&g<n){n=g;b=q;}}return b;}
+function aiAuto(U,T,mel,R,g){if(!g)return mel.length?'mel':'ram';const e=T?arEV(U,T,mel,R):{g:1,a:0,r:0};if(R.length&&e.r>e.g&&e.r>e.a)return'ram';if(mel.length){/* 射撃の方が強い車両は、腕があっても近づかない（作者の了承 2026-12-31。団子になるのを防ぐ） */if(e.a>e.g*(aiLast(U)?AITN.arm1:AITN.arm)||T&&aiHug(U)===T)return'mel';}
   const k=aiTop(U).st.k;if(k==='mortar'||k==='missile'||k==='rail')return'far';return fitSmall(U)>.5&&U.spd>14?'run':'gun';}
 function aiSty(U,T,mel,R,dt){const g=U.guns,s=U.sty||'auto';if((U.aiT=(U.aiT||0)-dt)<=0||U.aiF!==T||!g!==U.aiG){U.aiT=1;U.aiF=T;U.aiG=!g;/* 武器が全部壊れたら、すぐ選び直す */const ok=s==='mel'?mel.length:s==='cqc'?mel.length||g:s==='ram'?1:s==='auto'?0:g;U.now=ok?s:aiAuto(U,T,mel,R,g);}return U.now||'gun';}
 /* ---------- 役目 ---------- 1つの勢力で、毎コマ1回だけ数える */

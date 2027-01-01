@@ -66,7 +66,7 @@ function mndPick(U,A){if(!mndOn(U,'foc')||!U.car||U.rnow||!U.guns||U.now==='mel'
     v*=(.5+Math.min(1.5,(q.car?H.p:60)/(S.p+1)))/H.hp;v/=(1+far/50)/(1+d/260);if(bar&&d<220&&!acSee(p,acHm(U),c,acMid(q)))v*=.35;
     let n=0;for(const o of AR.U)if(o!==U&&o.side===U.side&&o.T===q&&arLive(o))n++;v*=1+MND.team*Math.min(3,n);if(d-q.hl<32)v*=1.6;if(q.T&&q.T!==U&&q.T.side===U.side&&q.T.guns&&arD(q,q.T)-q.hl<30)v*=MND.help;v/=1+(Math.max(0,d-q.hl-nr-MND.deep)/25)**2;/* 手前の敵をこえて、奥の相手を追わない */if(q===U.T)v*=MND.stay;if(ch&&TH.has(q)&&d-q.hl-nr<MND.dch){const h=TH.get(q).v*(q===U.T?1.15:1);if(h>cm){cm=h;cb=q;}}if(d-q.hl<32||q.car&&H.hp<S.p*MND.fin)sv=1;/* すぐそばの敵と、あと少しで倒せる敵は、強さより先 */if(v>m){m=v;b=q;bs=sv;}sv=0;}
   /* チャンスのある敵の中で、いちばん危ない敵をねらう。こちらの撃つ力に見合う危なさ（MND.thr 以上）の敵だけ */U.mch=cb;return cb&&!bs&&cm>=MND.thr?cb:b;}
-{const _p=arPick;arPick=function(O,A){return(O.car&&O.side&&mndPick(O,A))||_p.apply(this,arguments);};}
+{const _p=arPick;arPick=function(O,A){return(O.car&&O.side&&((O.sty||'auto')==='auto'&&aiHug(O)/* すぐ近くの敵は、先に殴る */||mndPick(O,A)))||_p.apply(this,arguments);};}
 /* ---------- 弱点をねらう ---------- */
 let MNF=null;
 // 見えている所の候補から、武器 W で撃つといちばん得な所。戻り値は車両の中の箱 [x0,x1,y0,y1,z0,z1] か 'gear'
