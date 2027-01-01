@@ -18,6 +18,7 @@ function amCov(){if(!TC.loc||AMAP.cv===AMAP.ver)return;AMAP.cv=AMAP.ver;AMAP.C=[
     if(rk){q.st=o.q<.7?'boulder':'slab';F=rkStone(q,gsRockY(q,1),1);}else{q.s=(AMJ[Math.floor(o.q*AMJ.length)]+.5)/RKJ.length;F=rkJunk(q,gsRockY(q,1));}
     AMAP.P.push(partOf(F));const A=[],B=[],Y=[];for(const f of F)for(const v of f.v)Y.push(v[1]-y0);const pc=(L,k)=>{L.sort((a,b)=>a-b);return L[Math.min(L.length-1,L.length*k|0)];},H=Math.max(1.5,pc(Y,.985));
     for(const f of F)for(const v of f.v)if(v[1]-y0>Math.min(1.2,H*.25)){const a=v[0]-x,b=v[2]-z;A.push(a*c+b*s);B.push(b*c-a*s);}
+    if(!A.length)continue;/* とても低いがれき：かげにならず、乗り越えられる（当たりの大きさが出せず、近くの車両の位置が壊れて消えていた） */
     const e=rk?.02:.04,a0=pc(A,e),a1=pc(A,1-e),b0=pc(B,e),b1=pc(B,1-e),l=(a1-a0)/2,w=(b1-b0)/2,ma=(a0+a1)/2,mb=(b0+b1)/2;
     AMAP.C.push({am:1,o,x:x+ma*c-mb*s,z:z+ma*s+mb*c,h:o.a,c,s,l,w,H,y:y0,rk,r:Math.hypot(l,w)*(rk?.75:.95),hl:Math.max(l,w),hw:Math.min(l,w),v:0,vx:0,vz:0,K:{cl:0}});}}
 /* ---------- 地面 ---------- */
