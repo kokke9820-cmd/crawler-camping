@@ -7,7 +7,7 @@
    役目（前衛・後衛など）で立つ場所が決まっている車両と、隠れて撃っている車両の場所は変えない。数字は仮
    読む順番は js/ammo-face.js の後（弾薬庫の当たる所と、aiCover・cbFireShot を使うため） */
 const MND={on:1,pos:1,aim:1,foc:1,wait:0,flank:1,turn:.2,dt:.8/* 場所を考え直す間 秒 */,hit:.85/* 弱点をねらう割合（残りは前と同じ所） */,
-  A:[.3,-.3,.65,-.65,1.15,-1.15],D:[.78,1,1.25],loss:1/* 受ける傷みを、与える傷みの何倍に数えるか */,blind:.3/* 向けられない武器も、車体を回せば撃てるので、これだけ数える */,oth:.45/* こちらをねらっていない敵が、撃ってくる割合 */,cross:.18/* 味方とはさむ側の足し分 */,keep:.5/* いま向かっている側の足し分 */,lat:.5/* 走りながら撃つ車両が、相手から見て横へ動く足し分（横に動くほど弾が当たりにくい） */,team:.3/* 味方が1台ねらっているごとの足し分 */,stay:1.25,help:1.5,gap:30/* 殴る車両が、味方より先に出てよい長さ m */,wt:10/* 味方を待つ上限 秒 */};
+  A:[.3,-.3,.65,-.65,1.15,-1.15],D:[.78,1,1.25],loss:1/* 受ける傷みを、与える傷みの何倍に数えるか */,blind:.3/* 向けられない武器も、車体を回せば撃てるので、これだけ数える */,oth:.45/* こちらをねらっていない敵が、撃ってくる割合 */,cross:.18/* 味方とはさむ側の足し分 */,keep:.5/* いま向かっている側の足し分 */,lat:.5/* 走りながら撃つ車両が、相手から見て横へ動く足し分（横に動くほど弾が当たりにくい） */,team:.3/* 味方が1台ねらっているごとの足し分 */,stay:1.25,help:1.5,room:5/* 敵に近づきすぎる所を避ける強さ */,deep:5/* いちばん近い敵より、これだけ遠い相手までは気にせずねらう m */,gap:30/* 殴る車両が、味方より先に出てよい長さ m */,wt:10/* 味方を待つ上限 秒 */};
 const mndOn=(U,k)=>MND.on&&MND[k]&&!(MND.only&&MND.only!==U.side);
 /* ---------- 数え方 ---------- */
 const mndPen=(p,mm)=>p>=mm?1:p>=mm*.6?.35:.06;
@@ -27,13 +27,15 @@ function mndOut(U,P,T,Q,bear){const S=mndG(U);if(!S.L.length)return 0;const dx=Q
   for(const{w,W,p}of S.L){if(d>W.r||W.k==='mortar'&&d<WAX.near)continue;let e=0;if(V&&W.k!=='mortar')for(const[z,k]of V){if(k<.12)continue;e+=k*mndPen(W.p,F[z][0]/Math.max(.35,k))*F[z][1];}else e=.7;s+=p*e*mndHit(W,T,d)*(bear&&!mndBear(U,w,dx,dz)?MND.blind:1);}return s;}
 // 生き物・腕のある車両が、近くで与える傷み
 const mndNear=(E,T,d)=>{const r=(E.hl||3)+(T.hl||3)+(E.K?16:10);if(d>r+14)return 0;const k=clamp((r+14-d)/14,0,1),p=E.K?(E.K.d||E.K.dm||60)*.3:(E.mel||[]).reduce((a,m)=>a+(cbBroken(E.dmg,m.c)?0:m.d/(m.t+1)),0);return p*k;};
+// p から q へ向かう初めの25mで、敵に近づきすぎる度合い（敵1台ごとに、r より内側へ入った割合の2乗を足す）。入り乱れないため
+function mndCrowd(p,q,E,r){const x=q[0]-p[0],z=q[1]-p[1],l=Math.hypot(x,z)||1,m=Math.min(l,25);let s=0;for(const e of E){const c=arC(e),k=clamp(((c[0]-p[0])*x+(c[1]-p[1])*z)/l,0,m),d=Math.hypot(p[0]+x/l*k-c[0],p[1]+z/l*k-c[1])-(e.hl||2);if(d<r)s+=(1-Math.max(0,d)/r)**2;}return s;}
 /* ---------- 場所を選ぶ ---------- */
-function mndSpot(U,T,M){const S=mndG(U),p=arC(U),t=arC(T),d0=Math.hypot(p[0]-t[0],p[1]-t[1]),a0=Math.atan2(p[1]-t[1],p[0]-t[0]),G=AITT[U.side],E=(G&&G.E||[]).filter(q=>arLive(q)&&arD(q,U)<260),bar=LND.on||AMAP.L.length>0,hm=acHm(U),mid=acMid(U),old=U.mp,keep=waKeep(U,T),thp=mndG(T).hp,r1=U.now==='run'?[AITN.run[0]*.8,AITN.run[1]*1.35]:[aiGun()[0]*.75,aiGun()[1]*1.25],lo=Math.max(keep,Math.min(r1[0],S.r*.5),T.hl+U.hl+18),hi=Math.max(lo+5,Math.min(r1[1],S.r*.92));
+function mndSpot(U,T,M){const S=mndG(U),p=arC(U),t=arC(T),d0=Math.hypot(p[0]-t[0],p[1]-t[1]),a0=Math.atan2(p[1]-t[1],p[0]-t[0]),G=AITT[U.side],E=(G&&G.E||[]).filter(q=>arLive(q)&&arD(q,U)<260),bar=LND.on||AMAP.L.length>0,hm=acHm(U),mid=acMid(U),old=U.mp,keep=waKeep(U,T),thp=mndG(T).hp,r1=U.now==='run'?[AITN.run[0]*.6+AITN.run[1]*.4,AITN.run[1]*1.35]:[aiGun()[0]*.4+aiGun()[1]*.6,aiGun()[1]*1.3]/* 近いほど当たるので、下の限りを決めないと、少しずつ詰めて入り乱れる */,lo=Math.max(keep,Math.min(r1[0],S.r*.5),T.hl+U.hl+18),hi=Math.max(lo+5,Math.min(r1[1],S.r*.92));
   const AL=AR.U.filter(q=>q!==U&&q.side===U.side&&arLive(q)),X=AL.filter(q=>q.T===T&&arD(q,T)<220&&q.guns).map(q=>{const c=arC(q);return Math.atan2(c[1]-t[1],c[0]-t[0]);}),C=[];
   let sg=0,sl=0;for(const a of MND.A)for(const k of MND.D){const d=clamp(d0*k,lo,hi),an=a0+a*clamp(80/Math.max(40,d),.5,1.3),q=[t[0]+Math.cos(an)*d,t[1]+Math.sin(an)*d];if(arOct(q[0],q[1])[0]>ARE.R*.86||LND.on&&lndCl(q[0],q[1])<aiLeg(U,1)+1)continue;
       let g=mndOut(U,q,T,t,false);if(bar&&!acSee(q,hm-.3,t,acMid(T)))g*=.12;let l=0;
       for(const e of E){const c=arC(e),de=Math.hypot(c[0]-q[0],c[1]-q[1]);let v=e.car?mndOut(e,c,U,q,true)*(e.T===U?1:MND.oth):0;if(v&&bar&&e!==T&&!acSee(c,acHm(e),q,mid))v*=.1;v+=mndNear(e,U,de);l+=v;}
-      let b=0;if(X.length){let m=9;for(const x of X)m=Math.min(m,Math.abs(cbWrap(an-x)));b+=MND.cross*clamp(m/1.2,0,1);}
+      let b=-mndCrowd(p,q,E,lo+U.hl)*MND.room;if(X.length){let m=9;for(const x of X)m=Math.min(m,Math.abs(cbWrap(an-x)));b+=MND.cross*clamp(m/1.2,0,1);}
       for(const o of AL){const c=arC(o),e=Math.hypot(c[0]-q[0],c[1]-q[1])-o.hl-U.hl;if(e<9)b-=(9-e)*.04;}
       if(old&&Math.sign(a)===old.s)b+=MND.keep;{const x=q[0]-p[0],z=q[1]-p[1],l=Math.hypot(x,z)||1;b-=l/700;if(U.now==='run')b+=MND.lat*Math.abs(x*(t[1]-p[1])-z*(t[0]-p[0]))/(l*Math.max(1,d0));}
       g/=thp;l/=S.hp;sg+=g;sl+=l;C.push({a:an,d,s:Math.sign(a),g,l,b});}
@@ -52,10 +54,10 @@ function mndWait(U,T,M,dt){if(!mndOn(U,'wait')||!M||!T||!(M.nr||U.now==='cqc')||
   U.mw=(U.mw||0)+dt;M.sp=Math.min(M.sp,5);return M;}
 {const _c=aiCover;aiCover=function(U,T,M,dt){return _c.apply(this,arguments)||mndMove(U,T,M,dt)||mndWait(U,T,M,dt)||mndFlank(U,T,M,dt);};}
 /* ---------- ねらう相手 ---------- 役目のない車両だけ。倒すまでの時間が短く、危ない相手を、味方と一緒にねらう */
-function mndPick(U,A){if(!mndOn(U,'foc')||!U.car||U.rnow||!U.guns||U.now==='mel'||U.now==='ram')return null;const S=mndG(U),p=arC(U),bar=LND.on||AMAP.L.length>0;let b=null,m=0;if(!S.L.length)return null;
+function mndPick(U,A){if(!mndOn(U,'foc')||!U.car||U.rnow||!U.guns||U.now==='mel'||U.now==='ram')return null;const S=mndG(U),p=arC(U),bar=LND.on||AMAP.L.length>0;let b=null,m=0,nr=1e9;if(!S.L.length)return null;for(const q of A)if(q.side===3-U.side&&arLive(q)&&!q.gone)nr=Math.min(nr,arD(q,U)-q.hl);
   for(const q of A){if(q.side!==3-U.side||!arLive(q)||q.dg>.5||q.gone||q.K&&!q.K.atk&&!q.K.rage&&!q.K.mk)continue;const c=arC(q),d=Math.hypot(c[0]-p[0],c[1]-p[1]),far=Math.max(0,d-Math.min(S.r*.9,160)),H=mndG(q),k=d>S.r*.9?(S.r*.85)/d:0;
     let v=mndOut(U,k?[c[0]-(c[0]-p[0])*k,c[1]-(c[1]-p[1])*k]:p,q,c,false)/H.hp;v*=(.5+Math.min(1.5,(q.car?H.p:60)/(S.p+1)))/(1+far/50)/(1+d/260);if(bar&&d<220&&!acSee(p,acHm(U),c,acMid(q)))v*=.35;
-    let n=0;for(const o of AR.U)if(o!==U&&o.side===U.side&&o.T===q&&arLive(o))n++;v*=1+MND.team*Math.min(3,n);if(d-q.hl<32)v*=1.6;if(q.T&&q.T!==U&&q.T.side===U.side&&q.T.guns&&arD(q,q.T)-q.hl<30)v*=MND.help;if(q===U.T)v*=MND.stay;if(v>m){m=v;b=q;}}return b;}
+    let n=0;for(const o of AR.U)if(o!==U&&o.side===U.side&&o.T===q&&arLive(o))n++;v*=1+MND.team*Math.min(3,n);if(d-q.hl<32)v*=1.6;if(q.T&&q.T!==U&&q.T.side===U.side&&q.T.guns&&arD(q,q.T)-q.hl<30)v*=MND.help;v/=1+(Math.max(0,d-q.hl-nr-MND.deep)/25)**2;/* 手前の敵をこえて、奥の相手を追わない */if(q===U.T)v*=MND.stay;if(v>m){m=v;b=q;}}return b;}
 {const _p=arPick;arPick=function(O,A){return(O.car&&O.side&&mndPick(O,A))||_p.apply(this,arguments);};}
 /* ---------- 弱点をねらう ---------- */
 let MNF=null;
