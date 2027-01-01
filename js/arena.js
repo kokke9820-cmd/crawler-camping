@@ -146,7 +146,7 @@ function arFrame(dt){if(AR.st==='fight'&&!AR.pause){const n=Math.max(1,Math.ceil
 /* ---------- 描く ---------- */
 // 画面の外にいる車両は描かない
 function arSee(U,M){const x=U.x,y=U.y+(U.H||4)/2,z=U.z,r=U.hl*1.5+U.hw+4,w=M[3]*x+M[7]*y+M[11]*z+M[15];if(w<-r)return false;const X=M[0]*x+M[4]*y+M[8]*z+M[12],Y=M[1]*x+M[5]*y+M[9]*z+M[13],q=Math.max(w,.1),e=r*2.6;return Math.abs(X)<q+e&&Math.abs(Y)<q+e;}
-function arDraw(sky,t,main){const PV=main?M4.mul(VPm,worldMatrix()):null,vis=main?1e9:AR.shR*1.25,sp=cbSprites;cbSprites=()=>{};const o=CB.opp;try{for(const U of AR.U){if(!U.ops||U.gone||arD(U,VEH)>vis||PV&&!arSee(U,PV))continue;CB.opp=U;cbDraw(sky);}}finally{CB.opp=o;cbSprites=sp;}
+function arDraw(sky,t,main){const PV=main?M4.mul(VPm,worldMatrix()):null,vis=main?1e9:AR.shR*1.25,sp=cbSprites;cbSprites=()=>{};const o=CB.opp;try{for(const U of AR.U){if(!U.ops||U.gone||arD(U,VEH)>vis||PV&&!arSee(U,PV))continue;CB.opp=U;FARL=main?farLv(U):1;cbDraw(sky);}}finally{FARL=0;CB.opp=o;cbSprites=sp;}
   if(main){if(HU.L.length)huDraw(sky);setMainCommon(sky);cbSprites(worldMatrix());}}
 /* ---------- 用意する ---------- */
 /* 組み立てた形を小さく詰める（2026-12-30。作者の報告「戦闘やレースの画面で読み込みが止まり、映像が黒や白で止まる」）。
@@ -158,12 +158,23 @@ function arPack(R){const S=new Set(),walk=v=>{if(!v||typeof v!=='object'||ArrayB
   for(const F of[...(R.frames||[]),R.ops,...(R.strike||[]),...(R.cr?Object.values(R.cr.sets).flat():[])])for(const o of F||[])if(o.m&&o.o&&o.o.paint&&o.m.pr===undefined&&S.has(o.m))ptGpu(o.m);
   let n=0;for(const m of S)if(!m.tri.ib)n=Math.max(n,m.tri.count);let sz=1024;while(sz<n*1.6)sz*=2;const W={A:new Float32Array(n*STRIDE),O:new Uint32Array(n*8),X:new Uint32Array(n),H:new Int32Array(sz)};/* 作業の場所は、いちばん大きい形の分を1回だけ用意して使い回す */
   for(const m of S)try{packMesh(m,W);}catch(e){console.warn('形を詰められません',e);}}
+/* 遠い車両の軽い形（作者の指摘 2027-01-01「戦闘試験の画面がカクつく」。10台で1コマに約1500万の三角形を描いていた）。
+   小さいます（FARC の広さ。m）の中で、向きと色の近い点を1つにまとめ、つぶれた三角形を捨てた番号の表を、元の表の後ろに足す。点は増えない。
+   決まり：使うのは、ます1つが画面の約1点より小さく見える距離だけ（farLv）。目に見える形・段・凹凸は減らさない。影は、影の絵の1点（約0.16m）より細かい形が写らないので、いつも1つ目の軽い形で描く */
+const FARC=[.05,.12];let FARL=0;
+function farIdx(O,X,n,q,W){const fl=new Float32Array(O.buffer),out=[],H=W.H,Y=new Uint32Array(q),K=new Int32Array(q*4);let pv=X;
+  for(const c of FARC){let sz=1024;while(sz<q*1.6)sz*=2;H.fill(-1,0,sz);const mk=sz-1,s10=v=>(v&1023)<<22>>22,g=v=>v>220?2:v<-220?0:1;
+    for(let i=0;i<q;i++){const o=i*8,N=O[o+3],C=O[o+4],a=Math.floor(fl[o]/c),b=Math.floor(fl[o+1]/c),d=Math.floor(fl[o+2]/c),e=g(s10(N))|g(s10(N>>>10))<<2|g(s10(N>>>20))<<4|(C>>>5&7)<<6|(C>>>13&7)<<9|(C>>>21&7)<<12|(Math.round(fl[o+5]*8)&65535)<<15,p=i*4;K[p]=a;K[p+1]=b;K[p+2]=d;K[p+3]=e;
+      let h=Math.imul(a,73856093)^Math.imul(b,19349663)^Math.imul(d,83492791)^Math.imul(e,0x9E3779B1);h=(h^h>>>15)&mk;for(;;){const r=H[h];if(r<0){H[h]=i;Y[i]=i;break;}const k=r*4;if(K[k]===a&&K[k+1]===b&&K[k+2]===d&&K[k+3]===e){Y[i]=r;break;}h=h+1&mk;}}
+    const A=[];for(let i=0;i<n;i+=3){const a=Y[X[i]],b=Y[X[i+1]],d=Y[X[i+2]];if(a!==b&&b!==d&&a!==d)A.push(a,b,d);}out.push(A);}
+  return out;}
+function farLv(U){const W=worldMatrix(),y=U.y||0,d=Math.hypot(...[0,1,2].map(i=>W[i]*U.x+W[4+i]*y+W[8+i]*U.z+W[12+i]-eye[i]))-Math.hypot(U.hl||0,U.hw||0),p=d>0?focal*(glc.height/CH)/d:1e9;return p*FARC[1]<1.1?2:p*FARC[0]<1.1?1:0;}
 function packMesh(m,W){const t=m.tri,n=t.count;if(!n||t.ib||m.rg)return;const A=W.A.subarray(0,n*STRIDE);gl.bindBuffer(gl.ARRAY_BUFFER,t.buf);gl.getBufferSubData(gl.ARRAY_BUFFER,0,A);
   const I=new Uint32Array(A.buffer),O=W.O,X=W.X.subarray(0,n),c8=v=>v<=0?0:v>=1?255:v*255+.5|0,n8=v=>Math.round((v<-1?-1:v>1?1:v)*511)&1023;let sz=1024;while(sz<n*1.6)sz*=2;const H=W.H.fill(-1,0,sz),mk=sz-1;let q=0;
   for(let i=0,a=0;i<n;i++,a+=STRIDE){const o=q*8;O[o]=I[a];O[o+1]=I[a+1];O[o+2]=I[a+2];O[o+3]=n8(A[a+3])|n8(A[a+4])<<10|n8(A[a+5])<<20;O[o+4]=c8(A[a+6])|c8(A[a+7])<<8|c8(A[a+8])<<16|0xff000000;O[o+5]=I[a+9];O[o+6]=I[a+10];O[o+7]=I[a+11];
     let h=0;for(let k=0;k<8;k++)h=Math.imul(h^O[o+k],0x9E3779B1)^(h>>>15);h=(h^h>>>16)&mk;
     for(;;){const e=H[h];if(e<0){H[h]=q;X[i]=q++;break;}const p=e*8;if(O[p]===O[o]&&O[p+1]===O[o+1]&&O[p+2]===O[o+2]&&O[p+3]===O[o+3]&&O[p+4]===O[o+4]&&O[p+5]===O[o+5]&&O[p+6]===O[o+6]&&O[p+7]===O[o+7]){X[i]=e;break;}h=h+1&mk;}}
-  const vb=gl.createBuffer(),ib=gl.createBuffer(),sm=q<65536;gl.bindVertexArray(t.vao);gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,O.subarray(0,q*8),gl.STATIC_DRAW);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,sm?new Uint16Array(X):X,gl.STATIC_DRAW);
+  const vb=gl.createBuffer(),ib=gl.createBuffer(),sm=q<65536,F=farIdx(O,X,n,q,W);gl.bindVertexArray(t.vao);gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,O.subarray(0,q*8),gl.STATIC_DRAW);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);{const sz=sm?2:4,T=sm?Uint16Array:Uint32Array;let a=n;for(const f of F)a+=f.length;const D=new T(a);D.set(X);a=n;t.fr=F.map(f=>{D.set(f,a);const r=[f.length,a*sz];a+=f.length;return r;});gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,D,gl.STATIC_DRAW);}
   gl.vertexAttribPointer(VLOC.aPos,3,gl.FLOAT,false,32,0);gl.vertexAttribPointer(VLOC.aNor,4,gl.INT_2_10_10_10_REV,true,32,12);gl.vertexAttribPointer(VLOC.aCol,4,gl.UNSIGNED_BYTE,true,32,16);gl.vertexAttribPointer(VLOC.aKind,1,gl.FLOAT,false,32,20);gl.vertexAttribPointer(VLOC.aWrap,2,gl.FLOAT,false,32,24);
   gl.bindVertexArray(null);gl.deleteBuffer(t.buf);t.buf=vb;t.ib=ib;t.it=sm?gl.UNSIGNED_SHORT:gl.UNSIGNED_INT;t.hh=null;}
 // 車両：同じ車両は1回だけ組み立てて、形を使い回す。傷み・武器の向き・足の運びは1台ずつ

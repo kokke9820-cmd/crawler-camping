@@ -547,7 +547,7 @@ function openLookEditor(cr,done){const box=document.getElementById('crewBox');do
 let lampCount=0;
 const bgc=document.getElementById('bg'),bctx=bgc.getContext('2d');
 const glc=document.getElementById('gl');
-const gl=glc.getContext('webgl2',{antialias:true,alpha:true,premultipliedAlpha:false});
+const gl=glc.getContext('webgl2',{antialias:true,alpha:true,premultipliedAlpha:false});if(gl)glSave(gl);/* 同じ値を送り直さない（js/gl-save.js） */
 if(!gl)setTimeout(()=>toast('この端末ではWebGL2が使えないため、表示できません'),500);
 /* ---- 描く部品が止まったとき（2026-12-30。作者の報告「読み込みが止まり、映像が黒や白で止まる」） ----
    端末の記憶が足りなくなると、描く部品が止まって画面が空になり、自分では戻らない。前はそのまま待ち続けていた。
@@ -1032,7 +1032,7 @@ function mkVAO(prog,layout,stride){
 const LAY_MAIN=[['aPos',3,0],['aNor',3,3],['aCol',3,6],['aKind',1,9],['aWrap',2,10]];
 const LAY_LINE=[['aPos',3,0],['aCol',4,3]];
 // 三角形を描く。小さく詰めた形（js/arena.js の arPack。m.tri.ib がある物）は、点の番号の表を使う
-function triGo(t){if(t.ib)gl.drawElements(gl.TRIANGLES,t.count,t.it,0);else gl.drawArrays(gl.TRIANGLES,0,t.count);}
+function triGo(t){const f=t.fr&&FARL?t.fr[FARL-1]:null;/* 遠い車両の軽い形（js/arena.js の farIdx） */if(f){if(f[0])gl.drawElements(gl.TRIANGLES,f[0],t.it,f[1]);}else if(t.ib)gl.drawElements(gl.TRIANGLES,t.count,t.it,0);else gl.drawArrays(gl.TRIANGLES,0,t.count);}
 function mkMesh(){return{tri:mkVAO(PM,LAY_MAIN,STRIDE),lin:mkVAO(PL,LAY_LINE,7)}}
 // 大きな形を、描く順のまま約1500三角形ずつの区画に分け、区画ごとの箱を覚える。rgDraw は、画面（影なら影の範囲）に入る区画だけを、手前から順に描く（奥の壁を塗ってから手前で隠す無駄をなくす。2026-12-23）
 // 大きな街の面を、およそ65m角のますごとに並べ直す。まとまりごとに、画面の外を描かず、手前から描けるようになる（ヴァラのそばで1コマの時間が半分になった）
@@ -1067,11 +1067,9 @@ function sgPart(parts,i0,i1){let a=0x1234567,b=0x7654321;if(i1==null){i0=0;i1=pa
 // 前に作った形のうち、中身が同じ物は使い回す（回る物・動く扉）。L＝[持ち主,形の名前,部品] の並び。old＝前の形
 function meshPool(old){const M=new Map();for(const m of old)if(m){if(m.sg==null)freeMesh(m);else{const a=M.get(m.sg);if(a)a.push(m);else M.set(m.sg,[m]);}}
   return{get(P){const k=partSig(P),a=M.get(k);if(a&&a.length)return a.pop();const m=fillMesh(mkMesh(),P,{});m.sg=k;return m;},end(){for(const a of M.values())for(const m of a)freeMesh(m);}};}
-// 形を作り直したとき：版の番号と、囲む箱を覚え、見えない面を省いた表（js/drive-trim.js）を捨てる
-let MFV=0;const meshTrim={of:m=>m.tri,drop(){}};/* 中身は js/drive-trim.js が入れる */function meshNew(m,T){m.fv=++MFV;if(m.tx)meshTrim.drop(m);const b=[1e9,1e9,1e9,-1e9,-1e9,-1e9];for(let i=0;i<T.length;i+=STRIDE)for(let k=0;k<3;k++){const v=T[i+k];if(v<b[k])b[k]=v;if(v>b[k+3])b[k+3]=v;}m.bb=b;}
 function fillMesh(m,parts,opt){if(!opt||!opt.ink&&!opt.dyn&&!opt.srt&&!opt.rg)opt=Object.assign({hid:1},opt);
-  if(opt&&opt.inc){const k=partSig(parts);if(m.sg===k)return m;const g=geomFromParts(parts,opt),F=m.pr!==undefined;m.sg=k;meshNew(m,g.T);m.pr=undefined;m.gs=g.gs;gl.bindBuffer(gl.ARRAY_BUFFER,m.tri.buf);incUp(m.tri,g.T,F);m.tri.count=g.T.length/STRIDE;m.rg=null;gl.bindBuffer(gl.ARRAY_BUFFER,m.lin.buf);incUp(m.lin,g.Lv,F);m.lin.count=g.Lv.length/7;return m;}
-  m.sg=null;const g=geomFromParts(parts,opt);if(opt&&opt.srt&&g.T.length>STRIDE*300000){g.T=meshSort(g.T);opt.rg=1;}if(!opt||!opt.dyn)meshNew(m,g.T);m.pr=undefined;m.gs=g.gs; // 塗るときの明るさの基準（js/paint-cat.js の ptGpu が、初めて塗るときに測る）
+  if(opt&&opt.inc){const k=partSig(parts);if(m.sg===k)return m;const g=geomFromParts(parts,opt),F=m.pr!==undefined;m.sg=k;m.pr=undefined;m.gs=g.gs;gl.bindBuffer(gl.ARRAY_BUFFER,m.tri.buf);incUp(m.tri,g.T,F);m.tri.count=g.T.length/STRIDE;m.rg=null;gl.bindBuffer(gl.ARRAY_BUFFER,m.lin.buf);incUp(m.lin,g.Lv,F);m.lin.count=g.Lv.length/7;return m;}
+  m.sg=null;const g=geomFromParts(parts,opt);if(opt&&opt.srt&&g.T.length>STRIDE*300000){g.T=meshSort(g.T);opt.rg=1;}m.pr=undefined;m.gs=g.gs; // 塗るときの明るさの基準（js/paint-cat.js の ptGpu が、初めて塗るときに測る）
   gl.bindBuffer(gl.ARRAY_BUFFER,m.tri.buf);gl.bufferData(gl.ARRAY_BUFFER,g.T,opt&&opt.dyn?gl.DYNAMIC_DRAW:gl.STATIC_DRAW);m.tri.count=g.T.length/STRIDE;m.rg=opt&&opt.rg?meshRg(g.T):null;
   gl.bindBuffer(gl.ARRAY_BUFFER,m.lin.buf);gl.bufferData(gl.ARRAY_BUFFER,g.Lv,opt&&opt.dyn?gl.DYNAMIC_DRAW:gl.STATIC_DRAW);m.lin.count=g.Lv.length/7;
   return m;
@@ -1083,7 +1081,7 @@ function*fillMeshG(parts,opt){const L=[],N=1500;let n=0;for(const p of parts){co
   const m=mkMesh();m.pr=undefined;m.tri.count=n/STRIDE;m.rg=rg?yield*meshRgG(T,opt.cz):null;gl.bindBuffer(gl.ARRAY_BUFFER,m.tri.buf);gl.bufferData(gl.ARRAY_BUFFER,T.byteLength,gl.STATIC_DRAW);yield'次のコマ';const Q=524288;for(let i=0;i<n;i+=Q){gl.bindBuffer(gl.ARRAY_BUFFER,m.tri.buf);gl.bufferSubData(gl.ARRAY_BUFFER,i*4,T.subarray(i,Math.min(n,i+Q)));yield i/Q%4===3?'次のコマ':0;}/* 送るのは1コマに約8MBまで（まとめて送ると、描く側が止まる） */
   return m;}
 const GM={};
-function freeMesh(m){if(!m)return;if(m.tx)meshTrim.drop(m);for(const k of['dt','fine','far'])if(m[k]){freeMesh(m[k]);m[k]=null;}for(const q of[m.tri,m.lin]){gl.deleteBuffer(q.buf);if(q.ib)gl.deleteBuffer(q.ib);gl.deleteVertexArray(q.vao);}}
+function freeMesh(m){if(!m)return;for(const k of['dt','fine','far'])if(m[k]){freeMesh(m[k]);m[k]=null;}for(const q of[m.tri,m.lin]){gl.deleteBuffer(q.buf);if(q.ib)gl.deleteBuffer(q.ib);gl.deleteVertexArray(q.vao);}}
 /* ---- 動く扉の板 ---- */
 const DOPEN=new Map(); // 扉ごとの開き具合 {v:0〜1, hold:手で開けたか}
 function panelMeshes(list){for(const P of list){P.mesh=fillMesh(mkMesh(),P.parts,{});P.gmesh=P.gparts.length?fillMesh(mkMesh(),P.gparts,{}):null;}}
@@ -1210,7 +1208,7 @@ let DPF=1;function depthFirst(m,M){const P=LAND.PD;if(!DPF||!P||!m.tri.count||GH
 function drawMesh(m,model,opt){
   opt=opt||{};model=model||MODEL_ID;
   if(m.tri.count){gl.useProgram(PM.p);gl.uniformMatrix4fv(PM.u.uModel,false,model);gl.uniform1f(PM.u.uAlpha,opt.alpha!=null?opt.alpha:GHOSTA);gl.uniform4fv(PM.u.uTint,opt.tint||[0,0,0,0]);gl.uniform4fv(PM.u.uPaint,opt.paint||[0,0,0,0]);if(opt.paint&&m.pr===undefined&&typeof ptGpu==='function')ptGpu(m);gl.uniform1f(PM.u.uPRef,m.pr||0);gl.uniform1f(PM.u.uDirt,(opt.paint&&opt.paint.dirt)||opt.dirt||0);{const pp=opt.paint&&opt.paint.pat;gl.uniform1f(PM.u.uPat,pp||0);if(pp){gl.uniform3fv(PM.u.uPc2,opt.paint.c2);gl.uniform3fv(PM.u.uPc3,opt.paint.c3);}}
-    const T=m.tx?meshTrim.of(m):m.tri;/* 運転中は、見えない面を省いた番号の表で描く（js/drive-trim.js） */gl.bindVertexArray(T.vao);const op=(opt.alpha!=null?opt.alpha:GHOSTA)>=1;if(op)gl.disable(gl.BLEND);/* 透けない物は、後ろの色と混ぜる計算をしない（絵は同じ。iPad・iPhone は混ぜる物の裏も全部塗るため） */if(m.rg)m.rt=rgDraw(m,M4.mul(VPm,model),[0,0,0]);else triGo(T);if(op)gl.enable(gl.BLEND);}
+    gl.bindVertexArray(m.tri.vao);const op=(opt.alpha!=null?opt.alpha:GHOSTA)>=1;if(op)gl.disable(gl.BLEND);/* 透けない物は、後ろの色と混ぜる計算をしない（絵は同じ。iPad・iPhone は混ぜる物の裏も全部塗るため） */if(m.rg)m.rt=rgDraw(m,M4.mul(VPm,model),[0,0,0]);else triGo(m.tri);if(op)gl.enable(gl.BLEND);}
   if(m.lin.count&&!opt.noLines){gl.useProgram(PL.p);gl.uniformMatrix4fv(PL.u.uVP,false,VPm);gl.uniformMatrix4fv(PL.u.uModel,false,model);gl.uniform1f(PL.u.uAlpha,opt.alpha!=null?opt.alpha:1);if(PL.u.uLFog){const d=fogD();gl.uniform3fv(PL.u.uLEye,eye);gl.uniform3f(PL.u.uLFog,d[0],d[1],CURFOG>1.5?Math.min(1,CURFOG-2):0);}
     gl.bindVertexArray(m.lin.vao);gl.drawArrays(gl.LINES,0,m.lin.count);}
 }
@@ -2052,7 +2050,10 @@ function winFit(id){const el=document.getElementById(id);if(!el||!el.offsetParen
 // 小窓の場所は、開いた直後・画面の大きさが変わったとき・動かしたときに合わせる。3Dの物に付いて動く小窓は毎コマ
 function winFitAll(list){for(let n=0;n<3;n++){let ch=false;for(const id of list||WINS){try{if(winFit(id))ch=true;}catch(e){}}if(!ch)return;pdApply();}}
 afterLoad(()=>{const soon=()=>requestAnimationFrame(()=>winFitAll());for(const ev of['click','pointerup','keyup'])addEventListener(ev,soon,true);addEventListener('resize',()=>{soon();setTimeout(winFitAll,120);});
-  if(window.visualViewport)visualViewport.addEventListener('resize',soon);setInterval(()=>winFitAll(),250);
+  if(window.visualViewport)visualViewport.addEventListener('resize',soon);
+  // 見回り：小窓の場所と大きさが前と同じなら何もしない。前は1秒に4回、全部の小窓を測り直していて、そのたびにコマが落ちた（作者の指摘 2027-01-01「製造の画面、戦闘試験の画面がカクつく」）
+  const sig=()=>{let s=innerWidth+','+innerHeight;for(const id of[...WINS,'top']){const e=document.getElementById(id);if(!e)continue;const r=e.getBoundingClientRect();if(r.width)s+='|'+id+[r.left,r.top,r.width,r.height].map(Math.round)+(e.dataset.fitH?','+e.scrollHeight:'');}return s;};
+  let w0='';setInterval(()=>{if(document.hidden||sig()===w0)return;winFitAll();w0=sig();},250);
   const FOL=['confirm','bkConf','selp'],tick=()=>{const l=FOL.filter(id=>{const e=document.getElementById(id);return e&&e.style.display==='flex';});if(l.length)winFitAll(l);requestAnimationFrame(tick);};tick();});
 /* ---- 小窓の端（四方のふち）をつかんでも動かせる（作者の指示 2026-12-19） ----
    ふちの内側（ボタンなどの無い所）と、すぐ外側の少しの幅。マウスを乗せるとふちが光る。「⚙ 調整」もふちで動く。スクロールの棒の上では動かさない。 */
