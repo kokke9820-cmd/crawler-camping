@@ -7,7 +7,8 @@ const POW={off:{},fuel:false,use:0,tc:null,dry:false};
 const POWCUT=[['shop','店の設備',o=>/^shp_/.test(o.t)&&ITEMS[o.t].pw>0],['ref','精製装置',o=>o.t==='refinery'],['cold','冷蔵庫と冷凍庫',o=>!!(FOODT.cold[o.t]||FOODT.freeze[o.t])],['water','浄水器',o=>o.t==='purifier']];
 /* 作る電気と使う電気を数える（作者の指示 2026-12-28「蓄電池を実際に電力を貯めるようにする」「エンジンが壊れれば電力は発生させません」）
    free＝燃料のいらない電気（重油の機関・核融合炉・車体の分）、fuel＝燃料で作れる電気（エンジンと、置く発電機）、life＝機器が使う分、mot＝モーターが全力で使う分。壊れたエンジンは数えない */
-const engDead=n=>(CFG.dmg&&CFG.dmg.c&&CFG.dmg.c['e'+n]||0)>=80; // 80＝cbAnalyze のエンジンの耐久
+const EHP={hp:80,t:2.6,min:.3},engHpOf=e=>{const d=ENGINES[e&&e.t]||{};return d.bat?EHP.hp:Math.round(EHP.hp*Math.cbrt(Math.max(EHP.min,d.wt||EHP.t)/EHP.t));}; // エンジンの耐久：重いほど少しだけ頑丈（js/part-hp.js）
+const engDead=n=>{const d=CFG.dmg&&CFG.dmg.c&&CFG.dmg.c['e'+n]||0;return d>0&&d>=engHpOf(engList()[n])-1e-6;};
 function powSum(){const s=STATS,g=s.pw0||{sup:s.sup,dem:s.dem};let ge=0;for(const o of items)if(o.t==='generator')ge+=8;let free=g.sup-ge,fuel=ge,mot=0,dead=0;
   engList().forEach((e,n)=>{const d=ENGINES[e.t],v=d.gen||0;if(!v)return;if(engDead(n)){if(v>0)dead+=v;return;}if(v<0)mot-=v;else if(d.fuel==='fuel')fuel+=v;else if(engFueled(e))free+=v;});return{free:Math.max(0,free),fuel,mot,life:g.dem,dead};}
 /* ---- 蓄電池：余った電気をため、足りないときに出す。ためた量は CFG.chg（電力×時間）。書いていなければ満タン ---- */
