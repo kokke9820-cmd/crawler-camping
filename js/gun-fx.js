@@ -86,6 +86,37 @@ const GFX=(()=>{let gl,P,AT,VAO,BUF,head=0,used=0,Q=1;const N=2800,F=24,D=new Fl
  const arc=(t,a,b,w,l,S,k=1)=>{const n=6,e=plus(b,a,-1);let p=a;for(let i=1;i<=n;i++){const f=i/n,q=i<n?plus(plus(a,e,f),cone([0,0,0],1),w*Math.sin(f*3.14)*rr(.5,1.1)):b,v=plus(q,p,-1),L=Math.hypot(...v)||.01;for(const[s,c,al]of[[.1*S,[.36,.6,1],.55],[.024*S,[.9,.95,1],1.5]])add({k:8,m:3,p,v,t,s,st:L*1.04/s,l,c,a:al*k,fi:.01});p=q;}};
  // 地面をはう砂ぼこりの輪
  const ring=(t,p,gy,S,n,o={})=>{const a0=R()*6;rep(n,(i,m)=>{const a=a0+i/m*6.283+rr(-.2,.2),c=Math.cos(a),s=Math.sin(a);add(Object.assign({tl:pf(),p:[p[0]+c*S*.5,gy+.12*S,p[2]+s*S*.5],v:[c*rr(5,9)*S,rr(.3,1.2),s*rr(5,9)*S],t,dr:3.2,g:-.12,s:.35*S,e:rr(1.3,2.2)*S,l:rr(2.2,4),c:SAND,a:.7,gy,rv:rr(-.6,.6),fi:.06},o));});add({m:2,tl:14,p:[p[0],gy+.06,p[2]],v:UP,t,s:.6*S,e:5*S,l:.32,c:SAND,a:.35,gp:1.6});};
+ /* ---- 実体弾（大砲・機関砲・機関銃・迫撃砲）の強い見せ方 ---- 作者の指示 2027-01-01「レール砲以外の砲塔で実体弾を撃ち出すエフェクトを強化する。また、命中した時の演出も派手にする」 */
+ // 空気を押しのける輪。n の向きを軸に広がる
+ const shock=(t,p,n,S,l=.16,a=.55,c=[1,.93,.82])=>{add({m:2,tl:14,p,v:n,t,s:.3*S,e:2.6*S,l,c,a:a*.5,gp:2.2});};
+ // 火の玉：明るい橙から黒い煙へ冷める
+ const fire=(t,p,d,n,w,v0,v1,S,o={})=>rep(n,()=>add(Object.assign({tl:pf(),p:plus(p,cone([0,0,0],1),.12*S),v:mul(cone(d,w),rr(v0,v1)*S),t:t+rr(0,.03),dr:5,g:-1.4,s:.34*S,e:rr(1,1.7)*S,l:rr(.8,1.5),c:[.17,.15,.14],a:1,h:2.4,co:4.6,rv:rr(-2,2)},o)));
+ // 燃えながら飛ぶかけら。通る道を先に計算して、煙を置いておく（毎コマの計算をしないため）
+ const streak=(t,p,d,n,w,v0,v1,S,gy,o={})=>rep(n,()=>{const v=mul(cone(d,w),rr(v0,v1)),k=.5,g=9.8,L=rr(.8,1.5),at=x=>{const e=(1-Math.exp(-k*x))/k;return[p[0]+v[0]*e,p[1]+v[1]*e-g*(x-e)/k,p[2]+v[2]*e];};
+   add({k:2,m:1,p,v,t,dr:k,g,s:.05*S,st:.022,l:L,c:[1,.66,.26],a:1.5,fi:.01});add({k:1,m:1,tl:15,p,v,t,dr:k,g,s:.2*S,st:.01,l:L*.8,c:[1,.55,.2],a:.8,fi:.01});
+   const m=Math.max(3,Math.round(8*Math.min(1,Q*1.3)));for(let i=1;i<=m;i++){const x=L*.85*i/m,q=at(x);if(q[1]<gy)break;add(Object.assign({tl:pf(),p:q,v:mul(v,.05),t:t+x,dr:2,g:-.25,s:.1*S,e:rr(.32,.55)*S,l:rr(.8,1.5)*(1.2-.5*i/m),c:[.34,.31,.28],a:.62*(1-.5*i/m),h:1.3,co:11,gy,rv:rr(-1,1)},o));}});
+ // 舞う火の粉
+ const ember=(t,p,n,S)=>rep(n,()=>add({k:2,m:1,p:plus(p,cone([0,0,0],1),.5*S),v:plus(mul(cone([0,0,0],1),rr(1,5)*S),UP,rr(1,4)),t:t+rr(0,.15),dr:1.6,g:rr(.5,2.5),s:rr(.018,.032)*S,st:.03,l:rr(1,2.2),c:[1,.55,.18],a:1.3,fi:.01}));
+ // 撃った風で、砲の前の地面から左右へ砂が走る
+ const wash=(t,p,d,S,gy,n)=>{const h=p[1]-gy,k=clamp(1.2-h/(6*S),0,1);if(k<.08)return;const f=nrm([d[0],0,d[2]]),sd=[-f[2],0,f[0]];rep(n*k,()=>{const x=rr(.6,6)*S,q=R()<.5?-1:1;add({tl:pf(),p:[p[0]+f[0]*x,gy+.12*S,p[2]+f[2]*x],v:plus(mul(sd,q*rr(3,9)*S),plus(mul(f,rr(1,5)*S),UP,rr(.4,1.8))),t:t+.02+x*.006,dr:2.8,g:-.1,s:.35*S,e:rr(1.2,2.2)*S,l:rr(1.8,3.6),c:SAND,a:.62*k,gy,rv:rr(-.7,.7),fi:.05});});};
+ const XM={
+  he(t,p,d,S,gy){glow(t,plus(p,d,1.5*S),4.6*S,.13,[1,.58,.22],.8);glow(t+.05,plus(p,d,2*S),3*S,.24,[1,.42,.12],.55);jet(t,p,d,.62*S,7.5,.07,[1,.84,.55]);jet(t+.02,plus(p,d,.6*S),d,1.7*S,3.1,.15,[1,.44,.12],.95);
+   fire(t,plus(p,d,.9*S),d,12,.3,10,42,S,{gy,dr:7.5});shock(t,plus(p,d,.5*S),d,1.25*S,.2);shock(t+.025,plus(p,d,2.2*S),d,.8*S,.16,.4);spark(t,p,d,30,.34,26,95,{l:.6,s:.03*S,st:.02,dr:2.4});spark(t,p,d,12,.8,6,22,{l:.9,s:.02*S,dr:1});ember(t+.05,plus(p,d,2*S),10,S);wash(t,p,d,S,gy,16);},
+  ac(t,p,d,S,gy){glow(t,plus(p,d,.9*S),2.9*S,.07,[1,.6,.24],.7);jet(t,p,d,.34*S,7.5,.05,[1,.84,.55]);jet(t+.012,plus(p,d,.3*S),d,.8*S,3,.075,[1,.46,.14],.9);for(const q of[-1,1])jet(t,p,nrm(plus(d,mul(nrm(crs(d,UP)),q),.9)),.28*S,2.6,.05,FIRE,.8);
+   fire(t,plus(p,d,.4*S),d,3,.25,8,26,.6*S,{gy,dr:8,l:.5});shock(t,plus(p,d,.3*S),d,.55*S,.1,.4);spark(t,p,d,8,.25,24,70,{l:.3,s:.022,st:.02});},
+  mg(t,p,d,S){const f=rr(.8,1.3);glow(t,plus(p,d,.35*S),1.5*S*f,.04,[1,.6,.25],.6);jet(t,p,d,.2*S*f,rr(5,8),.035,[1,.82,.5]);if(R()<.5)for(const q of[-1,1])jet(t,p,nrm(plus(d,mul(nrm(crs(d,UP)),q),.8)),.16*S,2.2,.03,FIRE,.7);spark(t,p,d,2,.2,20,55,{l:.2,s:.014});},
+  mortar(t,p,d,S,gy){glow(t,plus(p,d,1.2*S),3.4*S,.12,[1,.56,.22],.8);jet(t,p,d,.5*S,6,.09,[1,.82,.5]);jet(t+.02,p,d,1.1*S,3,.14,[1,.44,.12],.9);fire(t,plus(p,d,.5*S),d,8,.22,8,28,.85*S,{gy,dr:6.5});shock(t,plus(p,d,.4*S),d,S,.18);spark(t,p,d,20,.3,14,48,{l:.7,s:.026*S});ember(t+.05,plus(p,d,1.5*S),8,S);ring(t+.02,p,gy,1.2*S,10,{a:.5});}};
+ // 命中。g＝地面
+ const XH={
+  he(t,p,n,S,gy,g){const u=nrm(plus(n,UP,g?0:.35));glow(t,plus(p,n,.6*S),5.6*S,.16,[1,.6,.22],.9);glow(t+.06,plus(p,n,.9*S),3.6*S,.42,[1,.4,.1],.6);gglow(t,p,gy,6*S,.3,[1,.5,.16],.45);add({k:1,tl:13,p:plus(p,n,.3*S),t,s:1.2*S,e:3.4*S,l:.1,c:[1,.86,.6],a:1,gp:2,fi:.01});
+   fire(t,plus(p,n,.3*S),u,18,.85,4,17,1.15*S,{gy});fire(t+.07,plus(p,n,.9*S),UP,9,.5,2,8,1.3*S,{gy,dr:3.4,l:rr(1.4,2.2),h:2.1,co:3});shock(t,plus(p,n,.25*S),n,1.9*S,.2,.6);
+   streak(t,plus(p,n,.2*S),u,9,.85,11*Math.sqrt(S),27*Math.sqrt(S),S,gy);spark(t,plus(p,n,.1),n,46,1,14,62,{l:1,s:.036*S,st:.024,dr:1.6});ember(t+.08,plus(p,n,.8*S),26,S);},
+  ac(t,p,n,S,gy,g){glow(t,plus(p,n,.3*S),2.7*S,.11,[1,.6,.24],.8);add({k:1,tl:13,p:plus(p,n,.12*S),t,s:.5*S,e:1.5*S,l:.07,c:[1,.86,.6],gp:2,fi:.01});fire(t,plus(p,n,.15*S),n,5,.7,3,12,.62*S,{gy,l:.8});shock(t,plus(p,n,.12*S),n,.75*S,.13,.45);
+   spark(t,plus(p,n,.05),n,20,.95,12,48,{l:.7,s:.028,st:.024});if(R()<.5)streak(t,plus(p,n,.1),nrm(plus(n,UP,.4)),1.4,.8,9,20,.6*S,gy);ember(t,plus(p,n,.3*S),4,.7*S);},
+  mg(t,p,n,S,gy){glow(t,plus(p,n,.1),1.1*S,.055,[1,.66,.28],.8);add({k:1,tl:13,p:plus(p,n,.05),t,s:.2*S,e:.6*S,l:.05,c:[1,.9,.66],fi:.01});spark(t,plus(p,n,.03),n,11,.95,12,42,{l:.55,s:.026,st:.026});fire(t,plus(p,n,.1*S),n,1.4,.5,3,8,.3*S,{gy,l:.45});},
+  mortar(t,p,n,S,gy,g){XH.he(t,p,UP,1.05*S,gy,g);ring(t+.03,p,gy,2*S,10,{a:.5});}};
+ // 実体弾が通った所に残る、細い煙と空気の筋
+ const wake=(t,p,d,k,S)=>{const b=k!=='ac',L=(b?4.2:5)*rr(.8,1.3);/* 進む向きに伸ばした煙を重ねて、切れ目のない筋にする */add({k:4,m:1,tl:pf(),p,v:mul(cone(d,.015),.02),t,dr:0,g:0,s:(b?.13:.06)*S,e:(b?.5:.2)*S,st:L/.02,l:b?rr(.8,1.4):rr(.3,.55),c:b?[2.5,2.1,1.6]:[2.7,2.3,1.8],a:b?.5:.35});};
  // ---- 発射。t時刻 p砲口 d向き S大きさ gy地面の高さ ----
  const MZ={
   he(t,p,d,S,gy){const sd=nrm(crs(d,UP)),up=nrm(crs(sd,d));glow(t,plus(p,d,.6*S),2.6*S,.1,[1,.66,.3],.85);gglow(t,p,gy,5.5*S,.11,[1,.6,.25],.6);
@@ -151,6 +182,9 @@ const GFX=(()=>{let gl,P,AT,VAO,BUF,head=0,used=0,Q=1;const N=2800,F=24,D=new Fl
    rep(7,()=>add({tl:wsp(),p:plus(p,n,.08),v:plus(mul(cone(n,.4),rr(.5,2)),UP,.6),t:t+rr(.03,ln+.3),dr:1.6,g:-1,s:.09*S,e:rr(.55,1)*S,l:rr(1.6,3.2),c:[.6,.6,.6],a:.75,gy,rv:rr(-1,1)}));}};
  function RIC(t,p,n,d,S,gy,bl){const r=refl(d,n);glow(t,plus(p,n,.15),1.6*S,.08,bl?BLUE:[1,.8,.45],.9);add({k:1,tl:10,p:plus(p,n,.1),t,s:.7*S,l:.055,c:[1,.86,.6],fi:.01});spark(t,plus(p,n,.06),r,34,.22,18,66,{l:.75,s:.024,dr:1.5});spark(t,plus(p,n,.06),n,10,1,5,18,{l:.5});
   add({k:2,m:1,p:plus(p,n,.1),v:mul(cone(r,.06),150),t,dr:.2,g:9.8,s:.07*S,st:.02,l:.6,c:[1,.7,.35],a:1.2});rep(3,()=>add({tl:pf(),p:plus(p,n,.1),v:mul(cone(r,.3),rr(2,9)*S),t,dr:4.5,g:-.4,s:.14*S,e:rr(.5,.8)*S,l:rr(.6,1.1),c:GREY,a:.42,gy,rv:rr(-1,1)}));scar(t,p,n,.28*S,.9);}
+ for(const k in XM){const a=MZ[k],b=HT[k];MZ[k]=(t,p,d,S,gy,x)=>{a(t,p,d,S,gy,x);XM[k](t,p,d,S,gy);};
+  HT[k]=(t,p,n,d,S,gy,w,x)=>{b(t,p,n,d,S,gy,w,x);const g=w==='gnd';if(w==='ric'){if(k!=='mg'){const r=refl(d,n),z=k==='ac'?.6*S:S;shock(t,plus(p,n,.15*S),n,1.1*z,.15,.5);glow(t,plus(p,n,.3*S),3*z,.1,[1,.72,.36],.7);spark(t,plus(p,n,.06),r,26,.35,24,85,{l:.8,s:.032*z,st:.024});}return;}
+   if(g&&k==='mg'){glow(t,plus(p,UP,.1),.7*S,.05,[1,.7,.32],.6);spark(t,plus(p,UP,.05),UP,4,.7,6,20,{l:.4,s:.018});rep(3,()=>add({tl:pf(),p,v:mul(cone(UP,.14),rr(5,10)),t,dr:2.6,g:5,s:.1*S,e:rr(.4,.7)*S,l:rr(.7,1.2),c:SAND,a:.8,gy}));return;}const z=S*{he:1.3,ac:1.65,mg:1.7,mortar:1.15}[k]*(g?.75:1);XH[k](t,g?p:plus(p,n,.12*z),g?UP:n,z,gy,g);};}
  /* レールの弾・レーザーの光の筋。a から b まで */
  function beam(t,a,b,kind,S,ln=.34,gy=null){const e=b.map((x,i)=>x-a[i]),l=Math.hypot(...e),d=mul(e,1/l);
   if(kind==='laser'){beamQ(t,a,d,l,.16*S,ln,BLUE,.75);beamQ(t,a,d,l,.05*S,ln,[.9,.97,1],1.3);}else{
@@ -161,7 +195,7 @@ const GFX=(()=>{let gl,P,AT,VAO,BUF,head=0,used=0,Q=1;const N=2800,F=24,D=new Fl
    for(let x=3*S,i=0;x<m&&i<7;i++,x*=1.7)add({m:2,tl:14,p:plus(a,d,x),v:d,t:t+T*x/l,s:.1*S,e:rr(.8,1.2)*S,l:.3,c:[.9,.89,.87],a:.3,gp:2.5});
    if(gy!=null)rep(12,()=>{const x=rr(2,m),p=plus(a,d,x);if(p[1]-gy<5)add({tl:pf(),p:[p[0]+rr(-.6,.6),gy+.1,p[2]+rr(-.6,.6)],v:[rr(-2,2),rr(1,3.5),rr(-2,2)],t:t+T*x/l,dr:2.6,g:.4,s:.3*S,e:rr(1,1.9)*S,l:rr(1,2.2),c:SAND,a:.5*(1-(p[1]-gy)/5),gy,rv:rr(-1,1),fi:.05});});}}
  const beamQ=(t,a,d,l,w,lf,c,al)=>{add({k:8,m:3,p:a,v:d,t,s:w,st:l/w,l:lf,c,a:al,fi:.01});};
- return{T:{add,rep,spark,chunk,glow,gglow,ring,cone,mul,plus,crs,nrm,rr,pf,arc,jet,SAND}/* 近接の見せ方（js/melee-fx.js）が使う道具 */,init,mark,pop,add,draw,clear,MZ,HT,beam,SAND,set ns(v){NS=v;},get N(){return N;},get n(){return used;},set q(v){Q=v;},get q(){return Q;},get live(){return live;},at:()=>AT};})();
+ return{T:{add,rep,spark,chunk,glow,gglow,ring,cone,mul,plus,crs,nrm,rr,pf,arc,jet,SAND}/* 近接の見せ方（js/melee-fx.js）が使う道具 */,init,mark,pop,wake,add,draw,clear,MZ,HT,beam,SAND,set ns(v){NS=v;},get N(){return N;},get n(){return used;},set q(v){Q=v;},get q(){return Q;},get live(){return live;},at:()=>AT};})();
 /* ---------- ゲームとのつなぎ ---------- */
 {let ok=0,T=0,last=0,ld=0;/* 生まれる時刻は、次に描く時刻の少し前にする（コマ数が少なくても、撃った瞬間の光が見えるように） */const B=()=>T+ld*.8;let O=[0,0,0];let VK=1;const N=v=>{const l=Math.hypot(...v)||1;return v.map(x=>x/l);},K=k=>ok>0&&!!GFX.MZ[k];
  // 弾の威力から、見せる大きさを決める
@@ -191,9 +225,9 @@ const GFX=(()=>{let gl,P,AT,VAO,BUF,head=0,used=0,Q=1;const N=2800,F=24,D=new Fl
  GF.wall=(s,p)=>{const k=s.W.k;if(!K(k))return false;if(set(p,1)){const d=N([s.vx,s.vy,s.vz]);GFX.HT[k](B(),L(p),d.map(v=>-v),d,sz(s.W,1),gy(p),'arm',.2);}return true;};
  // 飛んでいる弾：毎コマの位置に置き、描いたあとに取り消す
  const fly=s=>{const k=s.W.k;if(!GFX.MZ[k]||k==='rail')return;const v=Math.hypot(s.vx,s.vy,s.vz)||1,d=[s.vx/v,s.vy/v,s.vz/v],w=[s.x,s.y,s.z],D=far(w);if(D>2500)return;base(w);const p=L(w),S=sz(s.W),t=T-.05,A=o=>GFX.add(Object.assign({p,t,l:1,fi:.01},o)),z=Math.max(1,D/55);/* 遠くでも筋が消えない太さ */
-  if(k==='mortar')A({k:3,tl:11,s:.11*z,c:[.16,.15,.14]});
+  if(k==='mortar'){A({k:3,tl:11,s:.13*z,c:[.16,.15,.14],h:1,co:0});A({k:1,tl:15,s:.5*S*z,c:[1,.5,.18],a:.7});}
   else if(k==='missile'){A({k:3,m:1,tl:15,p:p.map((x,i)=>x+d[i]*.5),v:d.map(x=>x*.02),s:.17*S,st:60,c:[.7,.66,.6]});A({k:1,m:3,tl:8,p:p.map((x,i)=>x-d[i]*.3),v:d.map(x=>-x),s:.34*S,st:3.6,c:[1,.62,.25]});A({k:1,tl:15,p:p.map((x,i)=>x-d[i]*.6),s:.9*S,c:[1,.6,.25],a:.8});}
-  else{const o=s.o0||(s.o0=w),l=Math.min({mg:3.5,ac:5,he:4.5}[k],Math.hypot(w[0]-o[0],w[1]-o[1],w[2]-o[2]));A({k:2,m:1,v:d.map(x=>x*.02),s:{mg:.03,ac:.05,he:.1}[k]*S*z,st:l*50,c:[1,.72,.32],a:1.2});}};
+  else{const o=s.o0||(s.o0=w),l=Math.min({mg:3.5,ac:5,he:4.5}[k],Math.hypot(w[0]-o[0],w[1]-o[1],w[2]-o[2]));const r={mg:.045,ac:.085,he:.16}[k]*S*z,v=d.map(x=>x*.02);A({k:2,m:1,v,s:r,st:l*75,c:[1,.56,.18],a:1.3});A({k:2,m:1,v,s:r*.42,st:l*40,c:[1,.93,.74],a:1.9});A({k:1,tl:15,s:r*(k==='he'?6.5:5),c:[1,.6,.24],a:.85});}};
  /* 撃ったあとのレール砲：赤く焼けたレール・はい回る放電・こぼれる火花・煙。砲と一緒に動くので、放電と赤い光は1コマごとに置き直す（mark と pop の間）。火花と煙は、生まれたら置いていく */
  let RL=[];const RLT=4.2;GF.rail=(V,w,yaw)=>{if(ok<=0)return;RL=RL.filter(r=>r.w!==w);RL.push({V,w,yaw,t:T,e:0,s:w._rs||1});if(RL.length>24)RL.shift();};
  const rlS=V=>V.x!=null?{x:V.x,y:V.y,z:V.z,h:V.h}:cbMeS(),rlP=r=>{const w=r.w,y=r.yaw[w.key]||0,d=w.nrm?w.fwd.map((v,i)=>v*Math.cos(y)-w.zax[i]*Math.sin(y)):rotVec(w.base,y),S=rlS(r.V),o=w._rs;w._rs=r.s;const X=railAx(w,d);w._rs=o;if(X)return X.map(p=>cbToW(S,p));const at=k=>cbToW(S,w.pos.map((v,i)=>v+(i===1&&!w.nrm?0:d[i])*w.reach*k));return[at(.3),at(1)];};
@@ -211,6 +245,7 @@ const GFX=(()=>{let gl,P,AT,VAO,BUF,head=0,used=0,Q=1;const N=2800,F=24,D=new Fl
   const S=CB.shots.concat(typeof GWT!=='undefined'?GWT.S:[],typeof FWGN!=='undefined'?FWGN.S:[]);
   // 基準からの差のまま、描く位置へ直す行列
   {const c=worldMatrix(),g=[0,1,2].map(i=>eye[i]-c[12+i]);E=[0,1,2].map(j=>c[j*4]*g[0]+c[j*4+1]*g[1]+c[j*4+2]*g[2]);}
-  if(RL.length)rlEmit();if(!GFX.n&&!S.length&&!RL.length)return;GFX.mark();for(const s of S)fly(s);if(RL.length)rlDraw();
+  if(RL.length)rlEmit();if(!GFX.n&&!S.length&&!RL.length)return;for(const s of S){const k=s.W.k;if(!/^(he|ac|mortar)$/.test(k))continue;const p=[s.x,s.y,s.z],o=s._wk;s._wk=p;if(!o)continue;/* 前のコマの所から、決めた間をあけて煙を置く */const l=Math.hypot(p[0]-o[0],p[1]-o[1],p[2]-o[2]),D=far(p);if(l<.01||D>350)continue;set(p,0);const st=(k==='ac'?2.6:1.8)/GFX.q,d=[0,1,2].map(i=>(p[i]-o[i])/l),z=sz(s.W);s._wd=(s._wd||0)+l;for(let n=0;s._wd>st&&n<20;n++){s._wd-=st;GFX.wake(B(),L(p.map((v,i)=>v-d[i]*(s._wd+1))),d,k,z);}}
+  GFX.mark();for(const s of S)fly(s);if(RL.length)rlDraw();
   const M=M4.mul(M4.tr(0,-VEH.y,0),M4.mul(M4.ry(VEH.h),M4.tr(O[0]-VEH.x,O[1],O[2]-VEH.z))),R=v=>[0,1,2].map(j=>M[j*4]*v[0]+M[j*4+1]*v[1]+M[j*4+2]*v[2]),dt=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],lt=sky.light,ln=landOn();
   GFX.draw({vp:M4.mul(VPm,M),e:R([eye[0]-M[12],eye[1]-M[13],eye[2]-M[14]]),r:R(RT),u:R(UP),wind:[.5,0,-.9],t:T,far:lerp(6000,110,clamp(WX.fk||0,0,1)),sv:[dt(LDC,RT),dt(LDC,UP),-dt(LDC,FW)],sun:lt.map((v,i)=>v*(ln?LAND.sc[i]:.8)),amb:lt.map((v,i)=>v*(ln?LAND.amb[i]:.5))});GFX.pop();};}
