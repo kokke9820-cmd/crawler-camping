@@ -5277,7 +5277,7 @@ function cbDraw(sky){const O=CB.opp;if(!O||!O.ops)return;const WM=worldMatrix();
   if(gls.length){gl.depthMask(false);for(const op of gls)drawMesh(op.m,M4.mul(OM,op.M||MODEL_ID),op.o);gl.depthMask(true);}
   dmgOff();if(dOn)try{dmgEmit(O,O.dmg,{x:O.x,y:O.y,z:O.z,h:O.h},DMG.dt);}catch(e){console.error(e);}
   // 大破した相手は煙を上げる
-  if(timeScale&&cbWreck(O,O.dmg)&&Math.random()<0.3){const p=cbToW({x:O.x,y:O.y,z:O.z,h:O.h},[cbRnd(-O.hl,O.hl)*0.5,O.H,cbRnd(-O.hw,O.hw)*0.5]);CB.fx.push({x:p[0],y:p[1],z:p[2],r:1,gr:1.5,col:[0.2,0.19,0.18],a:0.5,life:3,max:3,vy:1.6});}
+  if(timeScale&&!GF.on()/* 動くときは js/break-fx.js が出す */&&cbWreck(O,O.dmg)&&Math.random()<0.3){const p=cbToW({x:O.x,y:O.y,z:O.z,h:O.h},[cbRnd(-O.hl,O.hl)*0.5,O.H,cbRnd(-O.hw,O.hw)*0.5]);CB.fx.push({x:p[0],y:p[1],z:p[2],r:1,gr:1.5,col:[0.2,0.19,0.18],a:0.5,life:3,max:3,vy:1.6});}
   cbSprites(WM);}
 function cbSprites(WM,SH,FX){if(penHold(()=>cbSprites(WM,SH,FX)))return;SH=SH||CB.shots;FX=FX||CB.fx;const A=[],B=[];const P=p=>{const x=p[0],y=p[1],z=p[2];return[WM[0]*x+WM[4]*y+WM[8]*z+WM[12],WM[1]*x+WM[5]*y+WM[9]*z+WM[13],WM[2]*x+WM[6]*y+WM[10]*z+WM[14]];};
   const ey=window.EYV&&window.EYV.on;const put=(arr,p,col,a,r)=>{const q=P(p);if(ey){/* 運転手の視点：目の前の煙や火は、窓いっぱいの丸に見えるので薄くする */a*=clamp((Math.hypot(q[0]-eye[0],q[1]-eye[1],q[2]-eye[2])-r-1.5)/3,0,1);if(a<=0)return;}for(const [u,v] of[[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]])arr.push(q[0],q[1],q[2],u,v,col[0],col[1],col[2],a,r);};

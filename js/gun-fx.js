@@ -26,15 +26,15 @@ const GFX=(()=>{let gl,P,AT,VAO,BUF,head=0,used=0,Q=1;const N=2800,F=24,D=new Fl
  void main(){float t=uT-i0.w,life=i2.z;vK=c;vRo=vec2(1,0);vH=1.;if(t<0.||t>=life){gl_Position=vec4(2.,2.,2.,1.);return;}
   float u=t/life,m=mod(i5.x,10.),kd=floor(i5.x/10.),k=i1.w,ek=exp(-k*t),e=k>.01?(1.-ek)/k:t,s=mix(i2.x,i2.y,1.-pow(1.-u,i5.z)),g=i2.w;
   vec3 p=i0.xyz,v=vec3(0);if(m<1.5){v=i1.xyz*ek+uWind*(1.-ek);v.y-=g*e;p+=i1.xyz*e+uWind*(t-e);p.y-=g*(k>.01?(t-e)/k:.5*t*t);
-   if(kd>1.5&&kd<3.5&&p.y<i5.w+s*.4){p.y=i5.w+s*.4;v.y=0.;}}
+   if((kd>1.5&&kd<3.5||kd>8.5)&&p.y<i5.w+s*.4){p.y=i5.w+s*.4;v.y=0.;}}
   vec3 w;float ro=i4.y+i4.z*(1.-exp(-1.5*t))/1.5;
-  if(m<.5){vRo=vec2(cos(ro),sin(ro));vec2 q=vec2(c.x*vRo.x-c.y*vRo.y,c.x*vRo.y+c.y*vRo.x)*s;w=p+uR*q.x+uU*q.y;}
+  if(m<.5){vRo=vec2(cos(ro),sin(ro));float fl=kd>8.5?cos(ro*1.7+i4.y*3.):1.;vH=kd>8.5?fl:1.;vec2 e=vec2(c.x,c.y*(kd>8.5?max(.1,abs(fl)):1.)),q=vec2(e.x*vRo.x-e.y*vRo.y,e.x*vRo.y+e.y*vRo.x)*s;w=p+uR*q.x+uU*q.y;}
   else if(m<1.5){float l=length(v);vec3 a=l>.01?v/l:vec3(0,1,0),b=cross(a,uE-p);b/=max(length(b),1e-4);w=p-a*(c.x*.5+.5)*(s+l*i4.w)+b*c.y*s;}
   else if(m<2.5){vec3 n=normalize(i1.xyz),a=normalize(abs(n.y)>.9?cross(n,vec3(0,0,1)):cross(vec3(0,1,0),n)),b=cross(n,a);w=p+(a*(c.x*cos(ro)-c.y*sin(ro))+b*(c.x*sin(ro)+c.y*cos(ro)))*s;}
   else{vec3 a=normalize(i1.xyz),b=cross(a,uE-p);b/=max(length(b),1e-4);w=p+a*(c.x*.5+.5)*s*i4.w+b*c.y*s;}
   float al=i3.a*smoothstep(0.,1.,min(1.,u/max(.001,fract(i5.y)))) ;
-  vC=vec4(i3.rgb,al);float hc=floor(i5.y);vP=vec4(kd,u,(i4.x-floor(i4.x))*10.*exp(-hc*.1*t),0.);
-  float id=floor(i4.x);vUV=(vec2(mod(id,4.),floor(id/4.))+(c*.98*.5+.5))*.25;vH=kd<.5?clamp((w.y-i5.w)/(s*.55),0.,1.):1.;
+  vC=vec4(i3.rgb,al);float hc=floor(i5.y);vP=vec4(kd,u,(i4.x-floor(i4.x))*10.*exp(-hc*.1*t),fract(i4.y*.731));
+  float id=floor(i4.x);vUV=(vec2(mod(id,4.),floor(id/4.))+(c*.98*.5+.5))*.25;vH=kd<.5?clamp((w.y-i5.w)/(s*.55),0.,1.):vH;
   // 目のすぐ前の煙は薄くする（画面いっぱいの塗りを防ぐ）
   vC.a*=m>1.5?1.:clamp((distance(p,uE)-s*.7)/(s*1.2+.5),0.,1.);vC.a*=exp(-pow(distance(p,uE)/uFar,2.));gl_Position=uVP*vec4(w,1.);}`;
  const FS=`#version 300 es
@@ -48,6 +48,7 @@ const GFX=(()=>{let gl,P,AT,VAO,BUF,head=0,used=0,Q=1;const N=2800,F=24,D=new Fl
   if(k<3.5){vec4 x=texture(uA,vUV);float a=smoothstep(.3,.7,x.r)*vC.a*min(1.,fo*4.);if(a<.02)discard;vec2 q=x.gb*2.-1.;q=vec2(q.x*vRo.x-q.y*vRo.y,q.x*vRo.y+q.y*vRo.x);float l=clamp(dot(vec3(q,.6),uSV)*.9+.25,0.,1.);vec3 c=vC.rgb*(uAmb+uSun*l)*(.6+.8*x.a);float T=vP.z;c=mix(c,bb(T),smoothstep(.15,.5,T));o=vec4(c*a,a);return;}
   if(k<4.5){vec4 x=texture(uA,vUV);float a=x.r*vC.a*min(1.,fo*3.);o=vec4(vC.rgb*uAmb*a,a);return;}
   if(k<5.5){vec4 x=texture(uA,vUV);float T=vP.z*(.25+.9*x.r);float a=smoothstep(.1,.5,x.r)*smoothstep(.1,.35,T)*vC.a;o=vec4(bb(T)*a,a*.3);return;}
+  if(k>8.5){/* はがれた鉄板：角の欠けた四角。回って見える向きで明るさが変わる */vec2 q=vK,z=fract(vec2(vP.w*7.31,vP.w*3.77));if(abs(q.x)>.96||abs(q.y)>.55+.35*z.x||q.x+q.y*.8>.85+.5*z.y||q.x-q.y>1.05+.5*z.x||-q.x+q.y*1.3>1.3)discard;float n=texture(uA,(q*.45+.5)*.25+vec2(.25*floor(z.x*4.),0.)).a,g=step(.86,abs(q.x))*.35;vec2 rv=abs(fract(q*3.)-.5);float l=.35+.65*abs(vH)*(vH>0.?1.:.45);vec3 c=vC.rgb*(uAmb+uSun*l)*(.7+.6*n+g)*(length(rv)<.12?1.35:1.);float T=vP.z*(.5+n);c=mix(c,bb(T),smoothstep(.15,.5,T));float a=vC.a*min(1.,fo*5.);o=vec4(c*a,a);return;}
   if(k>7.5){float y=1.-abs(vK.y),r=y*y*vC.a*min(1.,fo*2.)*smoothstep(1.,.985,abs(vK.x));o=vec4(vC.rgb*r*1.4,r*.1);return;}
   float d=length(vK);if(d>1.)discard;float a=vC.a*fo*(1.-smoothstep(.35,1.,d));o=vec4(vC.rgb*a,k<6.5?0.:a);}`;
  const L=['i0','i1','i2','i3','i4','i5'];
@@ -59,9 +60,9 @@ const GFX=(()=>{let gl,P,AT,VAO,BUF,head=0,used=0,Q=1;const N=2800,F=24,D=new Fl
   gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAX_LOD,4);
   P=prog(VS,FS);VAO=gl.createVertexArray();gl.bindVertexArray(VAO);const q=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,q);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);let a=gl.getAttribLocation(P.p,'c');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);
   BUF=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,BUF);gl.bufferData(gl.ARRAY_BUFFER,D.byteLength,gl.DYNAMIC_DRAW);P.l=L.map(n=>gl.getAttribLocation(P.p,n));P.l.forEach(l=>{gl.enableVertexAttribArray(l);gl.vertexAttribDivisor(l,1);});gl.bindVertexArray(null);}
- let d0=-1,d1=0;
+ let d0=-1,d1=0,BV=null;/* 走っている車両から出た粒に足す勢い [x,z] */
  /* 粒を1つ足す。k＝種類（0煙と火 1光 2火花 3破片 4焦げ 5赤熱 6・7今のゲームの丸） m＝向き方（0正面 1進む向きに伸ばす 2面に貼る 3筒先から伸ばす） */
- function add(o){const z=o.k||Q>=1?1:1/Math.sqrt(Q);/* 数を減らした分、煙の粒を大きくする */const i=head,b=i*F,p=o.p,v=o.v||[0,0,0],c=o.c||[1,1,1];D.set([p[0],p[1],p[2],o.t,v[0],v[1],v[2],o.dr||0,o.s*z,(o.e==null?o.s:o.e)*z,o.l,o.g||0,c[0],c[1],c[2],o.a==null?1:o.a,(o.tl||0)+Math.min(.999,(o.h||0)*.1),o.r==null?R()*6.283:o.r,o.rv||0,o.st||0,(o.m||0)+10*(o.k||0),Math.floor((o.co||0)*10)+Math.min(.99,o.fi==null?.02:o.fi),o.gp||2.2,o.gy==null?-1e4:o.gy],b);END[i]=o.t+o.l;
+ function add(o){const z=o.k||Q>=1?1:1/Math.sqrt(Q);/* 数を減らした分、煙の粒を大きくする */const i=head,b=i*F,p=o.p,c=o.c||[1,1,1];let v=o.v||[0,0,0];if(BV&&!(o.m>1))v=[v[0]+BV[0],v[1],v[2]+BV[1]];D.set([p[0],p[1],p[2],o.t,v[0],v[1],v[2],o.dr||0,o.s*z,(o.e==null?o.s:o.e)*z,o.l,o.g||0,c[0],c[1],c[2],o.a==null?1:o.a,(o.tl||0)+Math.min(.999,(o.h||0)*.1),o.r==null?R()*6.283:o.r,o.rv||0,o.st||0,(o.m||0)+10*(o.k||0),Math.floor((o.co||0)*10)+Math.min(.99,o.fi==null?.02:o.fi),o.gp||2.2,o.gy==null?-1e4:o.gy],b);END[i]=o.t+o.l;
   if(d0<0)d0=i;d1++;head=(head+1)%N;if(used<N)used++;}
  function up(){if(d1){gl.bindBuffer(gl.ARRAY_BUFFER,BUF);const n=Math.min(d1,N),a=Math.min(n,N-d0);gl.bufferSubData(gl.ARRAY_BUFFER,d0*F*4,D,d0*F,a*F);if(n>a)gl.bufferSubData(gl.ARRAY_BUFFER,0,D,0,(n-a)*F);d0=-1;d1=0;}}
  let live=0;
@@ -195,7 +196,7 @@ const GFX=(()=>{let gl,P,AT,VAO,BUF,head=0,used=0,Q=1;const N=2800,F=24,D=new Fl
    for(let x=3*S,i=0;x<m&&i<7;i++,x*=1.7)add({m:2,tl:14,p:plus(a,d,x),v:d,t:t+T*x/l,s:.1*S,e:rr(.8,1.2)*S,l:.3,c:[.9,.89,.87],a:.3,gp:2.5});
    if(gy!=null)rep(12,()=>{const x=rr(2,m),p=plus(a,d,x);if(p[1]-gy<5)add({tl:pf(),p:[p[0]+rr(-.6,.6),gy+.1,p[2]+rr(-.6,.6)],v:[rr(-2,2),rr(1,3.5),rr(-2,2)],t:t+T*x/l,dr:2.6,g:.4,s:.3*S,e:rr(1,1.9)*S,l:rr(1,2.2),c:SAND,a:.5*(1-(p[1]-gy)/5),gy,rv:rr(-1,1),fi:.05});});}}
  const beamQ=(t,a,d,l,w,lf,c,al)=>{add({k:8,m:3,p:a,v:d,t,s:w,st:l/w,l:lf,c,a:al,fi:.01});};
- return{T:{add,rep,spark,chunk,glow,gglow,ring,cone,mul,plus,crs,nrm,rr,pf,arc,jet,SAND}/* 近接の見せ方（js/melee-fx.js）が使う道具 */,init,mark,pop,wake,add,draw,clear,MZ,HT,beam,SAND,set ns(v){NS=v;},get N(){return N;},get n(){return used;},set q(v){Q=v;},get q(){return Q;},get live(){return live;},at:()=>AT};})();
+ return{T:{add,rep,spark,chunk,glow,gglow,ring,cone,mul,plus,crs,nrm,rr,pf,arc,jet,SAND,shock,fire,streak,ember}/* 近接（js/melee-fx.js）と壊れる演出（js/break-fx.js）が使う道具 */,init,mark,pop,wake,add,draw,clear,MZ,HT,beam,SAND,set ns(v){NS=v;},set bv(v){BV=v;},get N(){return N;},get n(){return used;},set q(v){Q=v;},get q(){return Q;},get live(){return live;},at:()=>AT};})();
 /* ---------- ゲームとのつなぎ ---------- */
 {let ok=0,T=0,last=0,ld=0;/* 生まれる時刻は、次に描く時刻の少し前にする（コマ数が少なくても、撃った瞬間の光が見えるように） */const B=()=>T+ld*.8;let O=[0,0,0];let VK=1;const N=v=>{const l=Math.hypot(...v)||1;return v.map(x=>x/l);},K=k=>ok>0&&!!GFX.MZ[k];
  // 弾の威力から、見せる大きさを決める
@@ -217,7 +218,7 @@ const GFX=(()=>{let gl,P,AT,VAO,BUF,head=0,used=0,Q=1;const N=2800,F=24,D=new Fl
  GF.hit=(s,h,ric)=>{const k=s.W.k;if(!K(k))return false;if(!set(h.p,1))return true;let[p,n,d]=face(h,s.to);if(!n){d=N([s.vx||0,s.vy||-.01,s.vz||0]);n=d.map(v=>-v);}
   GFX.HT[k](B(),L(p),n,d,sz(s.W,1),gy(p),ric&&!/laser|mortar|missile/.test(k)?'ric':'arm',.2);if(h.out&&!ric){const q=h.out.p;GFX.HT.railo(B(),L(q),d,sz(s.W,1),gy(q));}return true;};
  // 近接（js/melee-fx.js）：f(時刻, 場所, 面の向き, 地面の高さ, 遠さの倍率)。at は面のない所
- GF.eye=()=>E;GF.at=(p,ns,f)=>{if(ok<=0)return false;if(set(p,ns))f(B(),L(p),gy(p),VK);return true;};
+ GF.eye=()=>E;GF.dt=()=>ld;/* いちばん新しいコマで進んだ秒 */GF.at=(p,ns,f)=>{if(ok<=0)return false;if(set(p,ns))f(B(),L(p),gy(p),VK);return true;};
  GF.mel=(h,V,f)=>{if(ok<=0)return false;if(set(h.p,1)){const[p,n]=face(h,V);f(B(),L(p),n||[0,1,0],gy(p),VK);}return true;};
  // 地面に当たった
  GF.gnd=(s,p)=>{const k=s.W.k;if(!K(k))return false;if(set(p,0)){const y=Math.max(groundH(p[0],p[2]),p[1]-.6);GFX.HT[k](B(),L([p[0],y+.05,p[2]]),[0,1,0],N([s.vx,s.vy,s.vz]),sz(s.W,1),y-O[1],'gnd',.2);}return true;};
