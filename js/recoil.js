@@ -8,7 +8,7 @@ const RCK={mg:.012,ac:.012,he:.05,rail:.05,mortar:.05,missile:.008,laser:0},RCV=
 // 重い車両ほど揺れにくいが、差をゆるめる（そのままだと30tのRVでも大砲で1°も揺れない）
 const rcM=m=>m<=2?Math.max(.6,m):2*Math.pow(m/2,.45);
 const rcNew=()=>({p:0,r:0,vp:0,vr:0,s:0});let RC=rcNew();
-const rcJ=w=>cbW(w).d*(RCK[w.st.k]||0); // 反動の強さ（t・m/s）
+const rcJ=w=>cbW(w).d/tuK(w)/* 砲塔の上乗せ分では、反動は増やさない（代わりに回る速さが遅い） */*(RCK[w.st.k]||0); // 反動の強さ（t・m/s）
 const rcWt=(w)=>{const o=w.key[0]==='i'&&items.find(q=>'i'+q.id===w.key);return o?ITEMS[o.t].wt*w.sk*w.sk:0;};
 // 撃ったときに、向き u（車両の中の向き）へ受ける反動：{dv 前後の速さ, wp・wr 傾きの速さ}
 function rcKick(V,w,u,mass){const J=rcJ(w)*(RCV[w.st.k]||1),l=Math.hypot(u[0],u[2])||1,x=u[0]/l,z=u[2]/l,m=rcM(mass),h=Math.max(.6,w.pos[1]),hc=V.H*.45;
