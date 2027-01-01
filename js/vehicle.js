@@ -5073,7 +5073,10 @@ const cbLive=V=>!!(V.an||V.cr); // 生き物（顔がある物）
 const cbBlind=(V,D)=>!cbLive(V)&&cbZf(V,D,'F')<=0;
 const EYD={stall:4,spd:.6,spr:60,miss:.25,M:new Map()};
 const cbStall=D=>D&&EYD.M.get(D)||0; // 操縦が止まっている残りの秒
-function cbSpeedMul(V,D){if(!D)return 1;if(cbWreck(V,D))return 0;const g=Math.min(cbZf(V,D,'GL'),cbZf(V,D,'GR'));if(g<=0||cbStall(D)>0)return 0;let m=0.25+0.75*g;
+let cbGearK=()=>0; // 片側の足回りが壊れても残る速さ（車輪や脚の多い車両だけ。js/limp.js）
+// 足回りの傷みでの速さの割合。0＝走れない
+const cbGearF=(V,D)=>{const a=cbZf(V,D,'GL'),b=cbZf(V,D,'GR'),g=Math.min(a,b),k=cbGearK(V);return k&&Math.max(a,b)>0?k+(1-k)*g:g>0?.25+.75*g:0;};
+function cbSpeedMul(V,D){if(!D)return 1;if(cbWreck(V,D))return 0;let m=cbGearF(V,D);if(m<=0||cbStall(D)>0)return 0;
   const E=V.comps.filter(c=>c.kind==='eng'&&!c.nohp);if(E.length){const b=E.filter(c=>cbBroken(D,c)).length;m*=b>=E.length?0.15:1-0.6*b/E.length;}
   if(cbBlind(V,D))return m*EYD.spd;/* 予備の操縦：前の操縦室が止まった分は、ここに入っている */const C=V.comps.filter(c=>c.kind==='cab');if(C.length&&C.every(c=>cbBroken(D,c)))m*=0.5;return m;}
 function cbHasDmg(D){if(!D)return false;return Object.values(D.z||{}).some(v=>v>0.01)||Object.values(D.c||{}).some(v=>v>0.01);}
