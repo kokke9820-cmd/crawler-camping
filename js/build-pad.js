@@ -181,18 +181,20 @@ afterLoad(()=>{
   $('bpLook').onclick=()=>{if(cenKind()){/* 選んだ部品の形と色は「細かく」の中にある。ここは近道 */if(BPAD.fi==='look')fiSet('');else{fiSet('look');selWinRender();if(BPAD.fi!=='look'){fiSet('');toast('この部品に、変えられる形と色はありません。塗るときは、棚の「塗装」を使います');}}selWinRender();}else{const n=$('adjBody').querySelectorAll('button,label,input').length;if(!n&&!ADJ.open){toast('この分類には、変えられる所がありません。部品を選ぶと変えられます');return;}ADJ.open=!(catOpen()&&BPAD.cf==='all');BPAD.cf='all';ADJ.auto=false;adjSave();buildPalette();}draw();};
   $('bpLv').onclick=()=>{BPAD.lv=!BPAD.lv;save_();draw();};$('bpVw').onclick=()=>{BPAD.vw=!BPAD.vw;save_();draw();};
   $('bpHide').onclick=()=>{BPAD.hide=!BPAD.hide;draw();};
-  const save_=()=>{try{localStorage.setItem('crawlerBuildPad',JSON.stringify({st:BPAD.st,rot:BPAD.rot,sc:BPAD.sc,lv:BPAD.lv,vw:BPAD.vw,al:BPAD.al}));}catch(e){}};
-  try{const o=JSON.parse(localStorage.getItem('crawlerBuildPad')||'null');if(o){Object.assign(BPAD.st,o.st);for(const k of['rot','sc','lv','vw','al'])if(o[k]!=null)BPAD[k]=o[k];}}catch(e){}
+  const save_=()=>{try{localStorage.setItem('crawlerBuildPad',JSON.stringify({st:BPAD.st,rot:BPAD.rot,sc:BPAD.sc}));}catch(e){}};
+  try{const o=JSON.parse(localStorage.getItem('crawlerBuildPad')||'null');if(o){Object.assign(BPAD.st,o.st);/* 開いていた一覧（階・視点・そろえる）は引き継がない */for(const k of['rot','sc'])if(o[k]!=null)BPAD[k]=o[k];}}catch(e){}
   // いま手に持っている道具：''＝選ぶだけ／del＝外す／box＝囲んで選ぶ／put＝付ける
   const armed=()=>!tool||tool==='select'?'':tool==='boxsel'?'box':tool==='erase'||ERASERS.includes(tool)?'del':'put';
   const toolName=()=>{if(tool==='template'&&pending&&pending.tm)return pending.tm.name||'型';const b=document.querySelector(`#pal [data-tool="${CSS.escape(tool)}"]`),t=(ITEMS[tool]||EDGET[tool]||PAINT[tool]||{}).name;if(t)return String(t).replace(/<.*$/,'');if(!b)return TABL[palTab[editMode]]||palTab[editMode]||'部品';const c=b.cloneNode(true);c.querySelectorAll('small').forEach(x=>x.remove());return c.textContent.trim();};
   const len=v=>v==='c'?'1マス':v>=1?'1m':Math.round(v*100)+'cm',txt=(e,t)=>{if(e.textContent!==t)e.textContent=t;};
   /* ---- 画面の状態を合わせる ---- */
   function draw(){const bt=!DRIVE.on&&!document.body.classList.contains('titling')&&!document.body.classList.contains('basing'),on=bt&&editMode!=='view'&&!pal.classList.contains('hidden'),C=document.body.classList;
+    /* 前に開いた小窓を、別の場面へ持ち越さない（作者の指摘 2027-01-01「関係のないウィンドウが出てくる」）：組み立てを離れたら全部閉じる */if(BPAD.on&&!on){ADJ.open=ADJ.auto=BPAD.lv=BPAD.vw=BPAD.al=false;if(BPAD.fi)fiSet('');FI.style.display='none';}
     if(BPAD.on!==on||UIL.bp!==on){BPAD.on=UIL.bp=on;if(on&&!BPAD.s1){BPAD.s1=1;ADJ.open=false;}if(on&&!UIL.on&&!BPAD.st0){BPAD.st0=1;pal.classList.remove('collapsed');if(CW<1100)$('side').classList.add('hide');}dispatchEvent(new Event('resize'));buildPalette();}
     if(on&&UIL.on&&pal.classList.contains('collapsed')){pal.classList.remove('collapsed');buildPalette();return;}
     if(on&&!UIL.on)for(const i of['pal','adjWin'])if(WF.on.has(i))winFold(i,false);C.toggle('bplf',on&&WF.on.has('bpL'));
-    C.toggle('bpt',bt);C.toggle('bp',on);const k=on?cenKind():'',a=on?armed():'';if(k!==BPAD.k){BPAD.k=k;BPAD.ask=false;}
+    C.toggle('bpt',bt);C.toggle('bp',on);const k=on?cenKind():'',a=on?armed():'';if(k!==BPAD.k){/* 部品を選んだら、分類の「細かく」は閉じる。残すと、選ぶのをやめただけでまた出る（部品のない分類で自動に開いた物は、その分類の中身なので残す） */if(k&&!BPAD.k&&ADJ.open&&!ADJ.auto){ADJ.open=false;adjSave();}BPAD.k=k;BPAD.ask=false;}
+    /* 「細かく」「そろえる」を開いたら、「階」「視点」の一覧は閉じる。下に隠すだけだと、閉じたときに勝手に戻って見える */{const o=on&&(BPAD.fi||BPAD.al||catOpen())?1:0;if(o&&!BPAD.o1&&(BPAD.lv||BPAD.vw))BPAD.lv=BPAD.vw=false;BPAD.o1=o;}
     const st=k?'sel':a?'arm':'idle';C.toggle('bphide',on&&BPAD.hide);for(const s of['sel','arm','idle'])C.toggle('bp-'+s,on&&s===st);C.toggle('bplv',on&&BPAD.lv&&!BPAD.hide);C.toggle('bpvw',on&&BPAD.vw&&!BPAD.hide);
     smDraw(on,a);if(!bt)return;const u=history.length,r=redoStack.length;uB.disabled=!u;rB.disabled=!r;menu();if(!on)return;
     L_.dataset.md=BPAD.md;for(const b of L_.querySelectorAll('[data-md]')){const q=b.dataset.md,no=q!=='move'&&k==='edge'&&isWin();b.classList.toggle('on',q===BPAD.md);b.classList.toggle('off',no);}if(k==='edge'&&isWin()&&BPAD.md!=='move')BPAD.md='move';

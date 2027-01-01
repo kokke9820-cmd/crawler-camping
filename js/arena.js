@@ -146,7 +146,7 @@ function arFrame(dt){if(AR.st==='fight'&&!AR.pause){const n=Math.max(1,Math.ceil
 /* ---------- 描く ---------- */
 // 画面の外にいる車両は描かない
 function arSee(U,M){const x=U.x,y=U.y+(U.H||4)/2,z=U.z,r=U.hl*1.5+U.hw+4,w=M[3]*x+M[7]*y+M[11]*z+M[15];if(w<-r)return false;const X=M[0]*x+M[4]*y+M[8]*z+M[12],Y=M[1]*x+M[5]*y+M[9]*z+M[13],q=Math.max(w,.1),e=r*2.6;return Math.abs(X)<q+e&&Math.abs(Y)<q+e;}
-function arDraw(sky,t,main){const PV=main?M4.mul(VPm,worldMatrix()):null,vis=main?1e9:AR.shR*1.25,sp=cbSprites;cbSprites=()=>{};const o=CB.opp;try{for(const U of AR.U){if(!U.ops||U.gone||arD(U,VEH)>vis||PV&&!arSee(U,PV))continue;CB.opp=U;FARL=main?farLv(U):1;cbDraw(sky);}}finally{FARL=0;CB.opp=o;cbSprites=sp;}
+function arDraw(sky,t,main){const PV=main?M4.mul(VPm,worldMatrix()):null,vis=main?1e9:AR.shR*1.25,sp=cbSprites;cbSprites=()=>{};const o=CB.opp;try{for(const U of AR.U){if(!U.ops||U.gone||arD(U,VEH)>vis||PV&&!arSee(U,PV))continue;CB.opp=U;FARL=main?farLv(U):Math.max(1,farLv(U));cbDraw(sky);}}finally{FARL=0;CB.opp=o;cbSprites=sp;}
   if(main){if(HU.L.length)huDraw(sky);setMainCommon(sky);cbSprites(worldMatrix());}}
 /* ---------- 用意する ---------- */
 /* 組み立てた形を小さく詰める（2026-12-30。作者の報告「戦闘やレースの画面で読み込みが止まり、映像が黒や白で止まる」）。
