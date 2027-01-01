@@ -5179,7 +5179,7 @@ function cbShoot(V,D,S,yaw,TV,TD,TS,dt,mine,bonusIn){const C=cbCtrl(V,D,bonusIn)
     const W_=cbW(w),mw=cbToW(S,w.pos),dW=[tc[0]-mw[0],tc[1]-mw[1],tc[2]-mw[2]],dist=Math.hypot(dW[0],dW[2]);
     const dl=cbDirL(S,dW);let al=cbWrap(cbAng(dl)-cbAng(w.base));if(w.nrm){const n_=cbNorm(dl);if(Math.abs(w.nrm[1])<0.97&&v3.dot(n_,w.nrm)<-0.05){w._why='side';continue;}al=Math.atan2(-v3.dot(n_,w.zax),v3.dot(n_,w.fwd));}
     if(w.arc<Math.PI&&Math.abs(al)>w.arc){w._why='side';continue;}if(w.blk&&w.blk[cbBin(cbAng(dl))]){w._why='body';continue;}
-    const why=dist>W_.r?'far':waWhy(V,S,w,W_.k,mw,TV,TS,dist),los=WAI.los;w._why=why;/* 上下の角度・近すぎる・地形（js/weapon-aim.js） */
+    const why=dist>W_.r?'far':waWhy(V,S,w,W_.k,mw,TV,TS,dist)||tuGate(w,W_,S,al,TV,TS,mine),los=WAI.los;w._why=why;/* 上下の角度・近すぎる・地形（js/weapon-aim.js） */
     yaw[k]=waTurn(yaw[k],al,w,dh,dt);
     const st=(w._st=w._st||{cd:Math.random()/W_.f});st.cd-=W_.k==='laser'?dc*wkLas(V,C,mine,!why,w,dt):W_.k==='rail'&&st.cd>0?dc*wkLas(V,C,mine,true,w,dt):dc;
     if(w.st.sub&&Math.abs(cbWrap(al-yaw[k]))<=.12)wkSub(w,st,dc,dist,yaw[k],(q,Q)=>{if(waWhy(V,S,q,Q.k,mw,TV,TS,dist))return;const mn=C.man.includes(w);waFire(Q.k,dist,()=>cbFireShot(q,Q,V,S,yaw[k],TV,TS,mine,mn?C.bonus:0,dist,!mn&&Math.random()>cbFarK(dist)));});
@@ -5228,6 +5228,7 @@ function cbShotStep(s,dt){s.life-=dt;if(s.life<=0)return false;const W_=s.W;
   return true;}
 // 当たったとき：当たった場所の装甲と傾き、武装の貫く力で結果を決める（3C）
 const RAILX={p:1.5,keep:1,thru:.3,in:.7,wear:.02};let railOut=()=>null,railShot=()=>{},railAx=()=>null; // レール砲の貫く力・突き抜けた先の傷み・中の部品に届く割合・1発ごとの砲の傷み（中身は js/rail-gun.js）
+let tuGate=()=>''; // 大砲とレール砲の弾が、相手の手前で岩や建物に当たるか（中身は js/turret-aim.js）
 let fitMul=()=>1; // 武器と車両の得意・不得意で、傷みを何倍にするか（中身は js/weapon-kinds.js が入れる）
 function cbResolve(s,hit){const T=s.to,TD=T===CB.opp?T.dmg:cbD(CFG.dmg||(CFG.dmg={z:{},c:{}})),W_=s.W;
   let z;const pl=hit.pl;const gs='G'+cbSide(pl[2],T.front);if(W_.k==='mortar'||hit.ax===1)z=pl[1]<T.FY-0.1?gs:'T';else if(pl[1]<T.FY-0.1)z=gs;else if(hit.ax===0)z=Math.sign(pl[0])*T.front>0?'F':'B';else z=cbSide(pl[2],T.front);z=faceZone(T,z,hit,W_);

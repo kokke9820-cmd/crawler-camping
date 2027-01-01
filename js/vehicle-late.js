@@ -208,7 +208,11 @@ let _cbVehSpeed=null;
    大きさ3倍で重さは9倍なのに威力は3倍で、大きい砲ほど損だったため。反動（js/recoil.js）とレール砲の電気（js/weapon-kinds.js）も同じ割合で増える */
 const HVY={t:4,p:.25,m:2,w:null},hvyT=(st,sk)=>{if(!HVY.w){HVY.w=new Map();for(const k in WSTAT)if(ITEMS[k]&&ITEMS[k].wt)HVY.w.set(WSTAT[k],ITEMS[k].wt);}return(HVY.w.get(st)||0)*sk*sk;}/* 武器1つの重さ(t) */,hvyK=(st,sk)=>{if(st.k!=='he'&&st.k!=='rail')return 1;
   return clamp(Math.pow(hvyT(st,sk)/HVY.t,HVY.p),1,HVY.m);};
-const cbW=w=>{const s=w.sk-1,t=w.st;return{r:t.r*(1+0.2*s),d:t.d*w.sk*hvyK(t,w.sk),p:t.p*(1+0.4*s),f:t.f*(1-0.1*Math.min(3,s)),v:t.v,s:t.s,k:t.k};};
+/* 砲塔（作者の指示 2027-01-01「旋回速度を制限する代わりに威力を大きく上げ」）：ぐるりと回る大砲とレール砲。威力は TUR.d 倍、回る速さは TUR.v 倍（js/weapon-aim.js の waSpd）。
+   側面の砲・正面の砲・腕の砲と、機関砲・機関銃・レーザーの砲塔は入れない */
+const TUR={d:2,v:.4,S:null},tuOn=w=>{if(!TUR.S){TUR.S=new Set();for(const k in WSTAT)if(ITEMS[k]&&!k.startsWith('sg_')&&(WSTAT[k].k==='he'||WSTAT[k].k==='rail'))TUR.S.add(WSTAT[k]);}
+  return TUR.S.has(w.st)&&!w.side&&!(w.arc<Math.PI*.95)&&!(w.key&&w.key[0]==='a');},tuK=w=>tuOn(w)?TUR.d:1;
+const cbW=w=>{const s=w.sk-1,t=w.st;return{r:t.r*(1+0.2*s),d:t.d*w.sk*hvyK(t,w.sk)*tuK(w),p:t.p*(1+0.4*s),f:t.f*(1-0.1*Math.min(3,s)),v:t.v,s:t.s,k:t.k};};
 // 傷みの状態
 const cbD=D=>{D.z=D.z||{};D.c=D.c||{};for(const [o,a,b] of[['S','L','R'],['G','GL','GR']])if(D.z[o]){D.z[a]=(D.z[a]||0)+D.z[o]/2;D.z[b]=(D.z[b]||0)+D.z[o]/2;delete D.z[o];}return D;};
 const cbZf0=(V,D,z)=>{const Q=V.zones[z],r=Q.ar||0;return clamp(1-(((D.z||{})[z]||0)-r)/(Q.hp-r),0,1);}; // 耐久の残り。はじめの Q.ar は装甲が受ける（js/damage.js）
