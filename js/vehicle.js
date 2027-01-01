@@ -3152,7 +3152,7 @@ function palPost(){const pal=document.getElementById('pal'),its=document.getElem
    if(!its.querySelector(':scope>:not(div)')){const m=document.createElement('div');m.className='amsg';m.textContent=UIL.bp?(palTab[editMode]==='最近'?'使った家具が、ここに並びます':'ここは「細かく」で変えます'):'このタブは「細かく」で設定します';its.prepend(m);}}
   const nAdj=ab.querySelectorAll('button,label,input').length;
   // 部品がなく調整だけのタブ（大きさ・車高など）に移ったときは、小窓を自動で開く
-  if(nAdj&&PALSCR.key!==editMode+':'+palTab[editMode]&&(UIL.bp?!its.querySelector('button,label'):!its.querySelector(':scope>button:not([data-tool]),:scope>label')))ADJ.auto=!ADJ.open||!!ADJ.auto,ADJ.open=true;
+  if(nAdj&&!(UIL.bp&&(palTab[editMode]==='塗装'))/* 塗装の中身は棚に出る（js/paint-shelf.js） */&&PALSCR.key!==editMode+':'+palTab[editMode]&&(UIL.bp?!its.querySelector('button,label'):!its.querySelector(':scope>button:not([data-tool]),:scope>label')))ADJ.auto=!ADJ.open||!!ADJ.auto,ADJ.open=true;
   else if(UIL.bp&&ADJ.auto&&PALSCR.key!==editMode+':'+palTab[editMode])ADJ.open=ADJ.auto=false;// 組み立て画面：棚に部品のない分類だけ自動で開き、ほかの分類へ移ったら閉じる（自分で開いた物は閉じない）
   if(nAdj){const t=document.createElement('button');t.className='it qa'+(ADJ.open?' on':'');t.innerHTML=`⚙ 調整<small>${ADJ.open?'小窓を閉じる':'小窓を開く'}</small>`;t.onclick=e=>{e.stopPropagation();ADJ.open=!ADJ.open;adjSave();buildPalette();};op.appendChild(t);}
   aw.querySelector('.at').textContent='⚙ 調整：'+((TABL[palTab[editMode]]||palTab[editMode])||'');

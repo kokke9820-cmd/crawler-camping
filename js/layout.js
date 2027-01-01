@@ -20,7 +20,7 @@ const LAYU={
   town:[['teSh','#teSh','建物の棚','wh'],['teFo','#teFo','棚を畳むつまみ',''],['teTo','#teTo','書き出す・閉じる','','#teTo'],['teMp','#teMp','上から見た街','wh']],
   base:[['baBack','#baBack','戻る',''],['baLay','#baLay','配置のボタン',''],['baBar','#baBar','道具','w'],['baPick','#baPick','建物の一覧','w'],['baMs','#baMs','知らせ','']]};
 LAYU.town2=LAYU.town;
-const LAYN={bMenu:'≡',vehName:'車両の名前',modeSeg:'外側と室内',bDrive:'走らせる',bCourse:'試験場',bTmX:'やめる',clock:'時計',bStop:'止める',bSpeed:'速さ',bView:'視点'};
+const LAYN={bMenu:'≡',vehName:'車両の名前',bSave:'保存',modeSeg:'外側と室内',bDrive:'走らせる',bCourse:'試験場',bTmX:'やめる',clock:'時計',bStop:'止める',bSpeed:'速さ',bView:'視点'};
 const layEl=u=>{let e=LAY.el.get(u[1]);if(!e||!e.isConnected){e=document.querySelector(u[1]);if(e)LAY.el.set(u[1],e);}return e;};
 const layBox=e=>{if(!e||!e.getClientRects().length)return null;const r=e.getBoundingClientRect();return r.width>2&&r.height>2&&getComputedStyle(e).visibility!=='hidden'?r:null;};
 function layUnits(){const k=LAY.key();if(!k)return[];const s=k.slice(0,-1);let U=(LAYU[s]||[]).slice();
