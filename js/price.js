@@ -69,7 +69,7 @@ cost:{wage:22,farm:7,cook:9,water:.0033,cold:.04,freeze:.08,filter:100,purify:{w
 /* 作る物の材料（1食分）：keep は、できる割合 */
 make:{jerky:{use:{meat:1,shio:.1},keep:.75,cook:1},dish:{use:{veg:.5,meat:.5},keep:1,cook:1}},
 // 仕事の報酬＝（基本＋1kmごと×量）×信用×ランク×急ぎ
-job:{small:[150,30],big:[300,60],liquid:[200,70],rad:[600,450],pass:[150,45],survey:[300,60],hunt:6000,supply:1.4,supplyX:{water:6},urg:1.4,day:1},
+job:{small:[150,30],big:[300,60],liquid:[200,70],rad:[600,450],pass:[150,45],survey:[300,60],hunt:6000,supply:1.4,supplyX:{water:6},urg:1.4,day:.15},
 jobName:{small:'小口の荷物',big:'大きな荷物',liquid:'液体',rad:'危険物',pass:'人を乗せる',survey:'調査',hunt:'討伐（マチクイ1頭）',supply:'納品（資源の値段の何倍か）',supplyX:'納品の上乗せ（何倍か）',urg:'急ぎの倍率',day:'期限（1kmの日数）'},
 repSlow:{'サッリ':1/3}, // 信用が上がりにくい街：依頼を1つ果たしたときに上がる量の倍率（作者の指示 2026-12-27）
 /* 護送（作者の指示 2026-12-28「信用が上がると貨物輸送での護送を依頼できます」）：town 頼める街・rep 要る信用・base 基本の料金・km 1kmごと */
