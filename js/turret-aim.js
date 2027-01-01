@@ -1,10 +1,10 @@
 'use strict';
 /* ==== 大砲とレール砲は、弾が遮蔽に当たるときは撃たず、撃てる所へ動く（作者の指示 2027-01-01「遮蔽にぶつかったりする際に撃たないよう移動するようにしたい」） ====
-   ・前からの見通し（js/weapon-aim.js の waLos）は、砲の根元から相手の真ん中と上への線だけを見る。砲口の場所・ねらう所の低さ・横の広がりを見ないので、遺跡では大砲の弾の3割が建物に当たっていた
+   ・前からの見通し（js/weapon-aim.js の waLos）は、砲の根元から相手の真ん中と上への線だけを見る。砲口の場所・ねらう所の低さ・横の広がりを見ないので、遺跡では、大砲の弾の17%が手前の建物に当たっていた
    ・ここでは、砲口から相手の見えている所（9か所）へ、弾が通る線を引いて調べる。1つも通らなければ撃たない（撃てない理由は「地形に隠れている」と同じ hill）。通る所があれば、そこだけをねらう
    ・自動の車両は、どちらへ動けば先に弾が通るかを調べて、その横へ動く。装填している間も調べるので、撃てるようになる前に動き始める
    弾の線をさえぎる物は tuRay だけで決める。遮蔽になる物を増やすときは、そこへ足す。数字は仮 */
-const TUA={cell:.3/* 調べ直す間 秒 */,P:[[0,.55],[0,.85],[.6,.6],[-.6,.6],[0,.3],[.6,.85],[-.6,.85],[.6,.3],[-.6,.3]]/* ねらう所：[相手の体の横の位置, 高さの割合] */,S:[5,10,17,26]/* 横へ動いて見る長さ m */,tries:5,need:.25/* 9か所のうち、この割合が通れば撃つ */};
+const TUA={cell:.3/* 調べ直す間 秒 */,now:.06/* 装填がすんで、いまにも撃つとき */,P:[[0,.55],[0,.85],[.6,.6],[-.6,.6],[0,.3],[.6,.85],[-.6,.85],[.6,.3],[-.6,.3]]/* ねらう所：[相手の体の横の位置, 高さの割合] */,S:[5,10,17,26]/* 横へ動いて見る長さ m */,tries:5,need:.25/* 9か所のうち、この割合が通れば撃つ */};
 const tuHv=k=>k==='he'||k==='rail';
 // p から q まで、弾が何にも当たらずに進めるか。砲口が岩の中にあるときは、外へ出た所から見る（弾の決まりと同じ）
 function tuRay(p,q){const dx=q[0]-p[0],dy=q[1]-p[1],dz=q[2]-p[2],L=Math.hypot(dx,dy,dz)||1;
@@ -19,9 +19,9 @@ function tuPts(m,TV,TS){const x=TS.x-m[0],z=TS.z-m[2],l=Math.hypot(x,z)||1,a=cbD
 const tuSkip=TV=>TV.K&&(TV.K.gi||TV.K.mk||TV.K.deep)||typeof DPZ!=='undefined'&&DPZ.on;/* とても大きな生き物と大空洞は、前からの見通しのまま */
 // 通る割合 0〜1
 function tuSee(m,TV,TS){let n=0;const P=tuPts(m,TV,TS);for(const p of P)if(tuRay(m,p))n++;return n/P.length;}
-tuGate=(w,W_,S,al,TV,TS)=>{if(!tuHv(W_.k)||tuSkip(TV))return'';const c=w._tu;if(!c||c.T!==TV||ANIMT-c.t>TUA.cell||ANIMT<c.t)w._tu={T:TV,t:ANIMT-(c?0:Math.random()*TUA.cell),k:tuSee(tuMuz(w,S,al),TV,TS)};return w._tu.k<TUA.need?'hill':'';};
+tuGate=(w,W_,S,al,TV,TS)=>{if(!tuHv(W_.k)||tuSkip(TV))return'';const c=w._tu;if(!c||c.T!==TV||ANIMT-c.t>(w._st&&w._st.cd<=.05?TUA.now:TUA.cell)||ANIMT<c.t)w._tu={T:TV,t:ANIMT-(c?0:Math.random()*TUA.cell),k:tuSee(tuMuz(w,S,al),TV,TS)};return w._tu.k<TUA.need?'hill':'';};
 /* ---------- ねらう所 ---------- 前からの選び方で何回か選び、弾が通る所を使う。通る所が出なければ、上の9か所から選ぶ */
-{let Q=null;const _f=cbFireShot;cbFireShot=function(w,W_,V,S,yw,TV,TS){const o=Q;Q=tuHv(W_.k)&&!tuSkip(TV)?{m:tuMuz(w,S,yw),TS,TV}:null;try{return _f.apply(this,arguments);}finally{Q=o;}};
+{let Q=null;const _f=cbFireShot;cbFireShot=function(w,W_,V,S,yw,TV,TS,mine,bonus,dist){const o=Q;if(tuHv(W_.k)&&!tuSkip(TV)){/* 弾が着くまでに相手が動く先で調べる（cbFireShot の先読みと同じ） */const O=CB.opp,f=mine?[O.front*Math.cos(O.h),O.front*Math.sin(O.h)]:fwdW(),t=(mine?O.v||0:VEH.v||0)*dist/(W_.v||1e9);Q={m:tuMuz(w,S,yw),TS:{x:TS.x+f[0]*t,y:TS.y,z:TS.z+f[1]*t,h:TS.h},TV};}else Q=null;try{return _f.apply(this,arguments);}finally{Q=o;}};
  const _a=cbAimPt;cbAimPt=function(TV){const q=Q;if(!q||q.TV!==TV)return _a.apply(this,arguments);let r=null;const nr=p=>{const d=[p[0]-q.m[0],p[1]-q.m[1],p[2]-q.m[2]],l=Math.hypot(...d)||1,k=Math.max(0,1-TV.hw*.9/l);return[q.m[0]+d[0]*k,q.m[1]+d[1]*k,q.m[2]+d[2]*k];};
    for(let i=0;i<TUA.tries;i++){const p=_a.apply(this,arguments);r=r||p;if(tuRay(q.m,nr(cbToW(q.TS,p))))return p;}
    const L=tuPts(q.m,TV,q.TS).filter(p=>tuRay(q.m,p));return L.length?cbToL(q.TS,L[(Math.random()*L.length)|0]):r;};}
