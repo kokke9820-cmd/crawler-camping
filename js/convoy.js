@@ -57,7 +57,7 @@ function cvNear(U){const T=CV.T;let b=1e9,s=0;const go=(lo,hi)=>{for(let i=0;i<T
 /* ---------- どこを走るか ---------- */
 const cvF=()=>{const[x,z]=fwdW();return Math.atan2(z,x);};
 // そこに立てるか：段差・急な坂・岩・水・街
-function cvOk(U,x,z){const h=groundH(x,z);if(Math.abs(h-VEH.y)>7||chkWater(x,z)||cityAt(x,z)||suIn(x,z))return false;const r=Math.max(3,U.hl*.7);if(Math.max(Math.abs(groundH(x+r,z)-groundH(x-r,z)),Math.abs(groundH(x,z+r)-groundH(x,z-r)))/(2*r)>Math.tan(Math.min(28,U.rv.lim*.7)*Math.PI/180))return false;return!obstNear(x,z,U.hw+1.5).some(o=>Math.hypot(o.x-x,o.z-z)<o.r+U.hw+1);}
+function cvOk(U,x,z){const h=groundH(x,z);if(Math.abs(h-VEH.y)>7||chkWater(x,z)||wdAt(x,z)>.5||cityAt(x,z)||suIn(x,z))return false;const r=Math.max(3,U.hl*.7);if(Math.max(Math.abs(groundH(x+r,z)-groundH(x-r,z)),Math.abs(groundH(x,z+r)-groundH(x,z-r)))/(2*r)>Math.tan(Math.min(28,U.rv.lim*.7)*Math.PI/180))return false;return!obstNear(x,z,U.hw+1.5).some(o=>Math.hypot(o.x-x,o.z-z)<o.r+U.hw+1);}
 // 役割ごとの場所。並べないときは null（＝跡をたどる）
 function cvSlot(U,i,v){const[hl,hw]=CV.hf,a=CV.h,c=Math.cos(a),s=Math.sin(a),at=(f,r)=>[VEH.x+c*f-s*r,VEH.z+s*f+c*r];
  if(U.e.rl==='g'){const sd=U.e.sd||(i%2?-1:1),n=U.e.sd?CV.U.filter(q=>q.e.rl==='g'&&q.e.sd===sd).indexOf(U):i>>1,p=at(-n*(U.hl*2+6),sd*(hw+U.hw+4+v*.03)),m=at(-n*(U.hl*2+6),sd*(hw+U.hw+4)*.6);return cvOk(U,...p)&&Math.abs(groundH(...m)-VEH.y)<6?p:null;}
@@ -111,7 +111,7 @@ function cvPut(U,dt){if((U.ht-=dt)>0)return;U.ht=.4;const H=cvHead(),g=U.gap||CV
  if(!p)return;U.x=p[0];U.z=p[1];U.h=U.front>0?a:cbWrap(a+Math.PI);U.y=groundH(...p);U.v=U.e.rl==='w'?0:Math.max(0,VEH.v||0)*.8;Object.assign(U,{om:0,vy:0,pt:0,rl:0,hid:0,s:null,st:0,bn:0,back:0,go:0,sx:p[0],sz:p[1],fr:false,ok:0,_h0:null,ob:null,nc:0});}
 /* ---------- 燃料 ---------- */
 function cvBurn(U,m,d,bp,surf){const M=U.rv.mu,q=U.e.q,v=Math.max(.05,Math.abs(U.v)/MVW);if(!M||!q)return;const s=mvSurf(surf),f=M.use(s.c,d,bp,s.k,v),h=m/1000/v*M.F;let run=0,any=0;
- for(const E of U.rv.en){if(!E.k||E.d.fuel==='rad'){run=1;continue;}any=1;const k=E.k==='heavy'&&!(q.heavy>.0005)?'oil':E.k;if(!(q[k]>.0005))continue;run=1;q[k]=Math.max(0,q[k]-engBurn(E.d,f)*h);}
+ for(const E of U.rv.en){if(!E.k||E.d.fuel==='rad'){if(E.d.hp>0)run=1;/* 蓄電池は走る力にならない */continue;}any=1;const k=E.k==='heavy'&&!(q.heavy>.0005)?'oil':E.k;if(!(q[k]>.0005))continue;run=1;q[k]=Math.max(0,q[k]-engBurn(E.d,f)*h);}
  if(any&&!run){U.dry=1;toast(`${U.name}の燃料がなくなり、止まりました。そばに止まると、燃料を分けられます`);baSave();}}
 // その車両が主に使う燃料［種類, 入る量, 今の量］。重油の車両は液体の入れ物、石炭の車両は小口の荷台に積む。燃料の要らない車両は null
 function cvFk(e){const M=CV.M.get(e.id);if(!M)return null;const r=(BAB.U.get(e.id)||{}).r,c=r&&r.cap||{},q=e.q||{},K=M.rv.en.map(x=>x.k);return K.includes('fuel')&&M.rv.fc>0?['fuel',M.rv.fc,q.fuel||0]:K.includes('heavy')&&c.liquid>0?['heavy',c.liquid,(q.heavy||0)+(q.oil||0)]:K.includes('coal')&&c.small>0?['coal',c.small,q.coal||0]:null;}
@@ -121,11 +121,13 @@ function cvShare(dt){if(Math.abs(VEH.v||0)>.5)return;const G={};for(const U of C
  for(const k in G){const A=G[k],c0=cvMy(k);if(c0>0)A.push({a:INV[k]||0,c:c0,put:n=>INV[k]=Math.max(0,(INV[k]||0)+n),n:'主人公の車両'});
  for(const o of A){if(o.a/o.c>=.25)continue;const g=A.filter(q=>q!==o&&q.a/q.c>.4).sort((a,b)=>b.a/b.c-a.a/a.c)[0];if(!g)continue;const n=Math.min(o.c*.25-o.a,g.a-g.c*.4,.02*dt+o.c*.02*dt);if(!(n>0))continue;g.a-=n;o.a+=n;g.put(-n);o.put(n);CV.sv=Math.max(CV.sv,20);
   if(o.U&&o.U.dry&&o.a>o.c*.03){o.U.dry=0;toast(`${g.n}から${o.n}へ、燃料を分けています`);}}}}
+// 先行の車両は、主人公より先に生き物を見つけて知らせる。同じ群れは1回だけ
+function cvScout(dt){if((CV.sc=(CV.sc||0)-dt)>0)return;CV.sc=1;for(const U of CV.U){if(U.e.rl!=='l'||U.hid||U.dry)continue;const A=HU.L.filter(O=>!O.dead&&!O.cvs&&O.K&&O.K.n&&Math.hypot(O.x-U.x,O.z-U.z)<260);if(!A.length)continue;let b=null,bd=1e9;for(const O of A){O.cvs=1;const d=Math.hypot(O.x-VEH.x,O.z-VEH.z);if(d<bd){bd=d;b=O;}}if(bd<90)continue;const n=A.filter(O=>O.K===b.K).length,a=Math.abs(cbWrap(Math.atan2(b.z-VEH.z,b.x-VEH.x)-cvF())),s=Math.sin(Math.atan2(b.z-VEH.z,b.x-VEH.x)-cvF())>0?'右':'左';toast(`先行の${U.name}が${a<.5?'前方':a<2.2?s:'後方'} 約${Math.round(bd/10)*10}mに${b.K.n}${n>1?n+'頭':''}を見つけました`);CV.sc=8;return;}}
 /* ---------- 1コマ ---------- */
 const cvWant=()=>BAB.ok&&!CV.busy&&cvIn().some(e=>!CV.M.has(e.id)&&!e.bad&&cvDrv(e.id)&&BAB.U.has(e.id)); // まだ形のない車両がある
 function cvTick(dt){if(!cvIn().length){if(CV.U.length)CV.U=[];return;}if((CV.t-=dt)<=0){CV.t=1;if(cvWant())cvLoad();else cvSync();}
  if(!CV.U.length)return;cvTrail();cvPlan(dt);for(const U of CV.U){if(U.e.rl==='w'&&U.e.p&&Math.hypot(U.e.p[0]-VEH.x,U.e.p[1]-VEH.z)>1200){U.hid=1;continue;}if(U.hid)cvPut(U,dt);else cvCar(U,dt);}
- cvShare(dt);if((CV.sv+=dt)>25){CV.sv=0;baSave();}}
+ cvShare(dt);cvScout(dt);if((CV.sv+=dt)>25){CV.sv=0;baSave();}}
 {const d0=driveUpdate;driveUpdate=function(dt){const r=d0.apply(this,arguments);if(CV.L.length&&cvOn()){const t=dt*(typeof timeScale!=='undefined'?timeScale:1),n=clamp(Math.ceil(t/.035),1,14);if(t>0)try{for(let q=0;q<n;q++)cvTick(t/n);}catch(e){if(!CV.er){CV.er=1;console.error('隊',e);}}}return r;};
  const s0=stopDrive;stopDrive=function(){const on=DRIVE.on,r=s0.apply(this,arguments);if(on&&!DRIVE.on){for(const U of CV.U){U.hid=1;U.s=null;}CV.T=[];if(CV.L.length)baSave();}return r;};
  // 隊の速さは、いちばん遅い車両に合わせる。少しだけ下げて、遅れた車両が追い付けるようにする
