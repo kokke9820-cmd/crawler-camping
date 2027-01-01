@@ -1,11 +1,11 @@
 'use strict';
 /* ==== 街の窓の並べ方（作者が案1「今の窓を整える」を選択 2027-01-02） ====
-   入口：よく使う4つと酒場が大きいボタン、ほかは小さいボタン。依頼：掲示板・受けた・ギルドを上の見出しで切り替える。人員：乗っている人・雇える人を切り替え、1人1枚の札（中身は js/game.js の renderCrewP）。交易：積んでいる物が上、買える物が下（js/trade-table.js）
-   依頼の中身は renderJobs と、章のファイルが足す箱の全部を描いてから、見出しに当たる物だけを見せる。印 data-s：b 掲示板・a 受けた・なし ギルド（街の話もここ） */
+   入口：よく使う4つと酒場が大きいボタン、ほかは小さいボタン。依頼：募集中・請負済・ギルドを上の見出しで切り替える。人員：乗っている人・雇える人を切り替え、1人1枚の札（中身は js/game.js の renderCrewP）。交易：積んでいる物が上、買える物が下（js/trade-table.js）
+   依頼の中身は renderJobs と、章のファイルが足す箱の全部を描いてから、見出しに当たる物だけを見せる。印 data-s：b 募集中・a 請負済・なし ギルド（街の話もここ） */
 const JLT={t:'b'};
 {const r0=renderJobs;renderJobs=function(body,foot,c){const r=r0.apply(this,arguments),n=offers(c).length,a=JOBST.active.length,E=[...body.children];if(!E.some(e=>e.dataset.s))return r;
   const go=E.some(e=>!e.dataset.s&&[...e.querySelectorAll('[data-story],[data-ck],[data-kz],#mkSena button')].some(b=>!b.disabled)),h=document.createElement('div');h.className='tb';
-  h.innerHTML=[['b','掲示板 '+n],['a','受けた '+a],['g','ギルド'+(go?'<i>話がある</i>':'')]].map(([k,t])=>`<button data-jl="${k}">${t}</button>`).join('');
+  h.innerHTML=[['b','募集中 '+n],['a','請負済 '+a],['g','ギルド'+(go?'<i>話がある</i>':'')]].map(([k,t])=>`<button data-jl="${k}">${t}</button>`).join('');
   const show=()=>{for(const e of E)e.hidden=(e.dataset.s||'g')!==JLT.t;h.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.jl===JLT.t));};
   h.onclick=e=>{const b=e.target.closest('[data-jl]');if(!b)return;JLT.t=b.dataset.jl;show();body.scrollTop=0;};body.prepend(h);show();return r;};
  const o0=openCity;openCity=function(){JLT.t='b';return o0.apply(this,arguments);};}
