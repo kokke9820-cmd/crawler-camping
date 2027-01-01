@@ -5043,7 +5043,7 @@ function cbAnalyze(){
     add(Math.abs(n[1])>.7?(n[1]>0?'T':'G'+cbSide(n[2],fr)):Math.abs(n[0])>=Math.abs(n[2])?(Math.sign(n[0])*fr>0?'F':'B'):cbSide(n[2],fr),m);}
   if(CFG.glacis)add('F',0.8);CABW.arm(add,fr);/* 装甲の正面の守り */let gc=0;/* 足回りの装甲の付いた割合 */
   {let n=0,c=0;for(const R of (TK.rows||[]))if(R.T){n++;if(R.T.cv)c++;}const T=(CFG.tracks||[]);T.forEach(t=>{n++;if(t.cv)c++;});
-    const tp=CFG.tires&&CFG.tires.P;if(Array.isArray(tp))tp.forEach(t=>{n++;if(t.fa)c++;});const lp=CFG.legs&&CFG.legs.P;if(Array.isArray(lp))lp.forEach(t=>{n++;if(t.la)c++;});
+    const tp=CFG.tires&&CFG.tires.P;if(Array.isArray(tp))tp.forEach(t=>{n++;if(t.fa)c++;});const lp=CFG.legs&&CFG.legs.P;if(Array.isArray(lp))lp.forEach(t=>{n++;c+=Array.isArray(t.ls)?t.ls.slice(0,3).filter(Boolean).length/3:t.la?1:0;});/* 節ごとに選んだ装甲（ls）も、付いた節の割合で数える */
     if(n)gc=c/n;}
   for(const z of ZK){const Q=Z[z],g=z[0]==='G'?gc:0;const m=armEf(Q.mass);/* 積むほど、1tの効き目が減る */Q.mm=Q.base+15*g+127*m/Q.area;/* 面の全体に均した厚さ（1㎡に1tの鉄で127mm） */Q.cov=Q.mass>0||g?1:0;
     Q.hp=Math.round(60+6*Q.area+25*m);Q.ar=Math.min(Q.hp*.7,Math.max(Math.round(25*m),Math.round(Q.hp*.2*g)));/* hp のうち、装甲が受ける分（js/damage.js） */}
