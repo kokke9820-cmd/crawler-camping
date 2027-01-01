@@ -13,6 +13,7 @@ function acSee(a,ha,b,hb){const X=TC.loc.x0+ARE.c,Z=TC.loc.z0+ARE.c,dx=b[0]-a[0]
   for(const o of AMAP.G){if(o.h<=0)continue;const t=((o.u-a[0])*dx+(o.v-a[1])*dz)/d/d,p=clamp(t,0,1);if(Math.hypot(a[0]+dx*p-o.u,a[1]+dz*p-o.v)>o.r*1.2)continue;for(let i=-3;i<=3;i++){const s=t+o.r*i*.28/d;if(s<=.02||s>=.98)continue;if(g(a[0]+dx*s,a[1]+dz*s)>ya+(yb-ya)*s)return false;}}
   for(const c of AMAP.C){const u=c.x-X-a[0],v=c.z-Z-a[1],t=(u*dx+v*dz)/d/d;if(t<-.05||t>1.05||Math.abs(u*dz-v*dx)/d>c.r+.5)continue;const y0=c.y-TC.loc.hb;for(let i=-3;i<=3;i++){const s=t+c.r*i/3/d;if(s<=0||s>=1)continue;if(amIn(c,X+a[0]+dx*s,TC.loc.hb+ya+(yb-ya)*s,Z+a[1]+dz*s))return false;}}
   return true;}
+/* 大破した車両も、隠れる物に数える（作者の指示 2027-01-01「残骸…遮蔽物として扱ったり」）。止まっているだけの車両は、動き出すと隠れられなくなるので数えない。中身は js/turret-aim.js */let acWk=()=>[];
 const acHm=U=>{const w=U.guns!==0&&U.weaps?aiTop(U):null;return w?w.pos[1]:(U.H||3)*.7;}/* いちばん強い武器の高さ */,acHl=U=>{const L=arGuns(U).map(w=>[w.pos[1],wkPow(w)]).sort((a,b)=>b[0]-a[0]),m=L.reduce((a,q)=>a+q[1],0)*AIC.see;let a=0;for(const q of L)if((a+=q[1])>=m)return q[0];return acHm(U);}/* 武器の力の7割が、この高さより上にある */,acMid=U=>((U.H||3)+(U.cl||0))/2;
 // 物の、ある向きに見た半分の幅
 const acW=(c,x,z)=>{const p=Math.abs(x*c.c+z*c.s),q=Math.abs(z*c.c-x*c.s);return c.rk?Math.hypot(c.l*p,c.w*q):c.l*p+c.w*q;};
@@ -35,11 +36,11 @@ function acFind(U,T){const w=aiTop(U);if(!w)return null;const I={u:arC(U),t:arC(
     if(U.rnow==='rear'&&G&&G.vc&&G.ec){const v=arC(G.vc),e=arC(G.ec),x=e[0]-v[0],z=e[1]-v[1],l=Math.hypot(x,z)||1;if(((s.H[0]-v[0])*x+(s.H[1]-v[1])*z)/l>-12)return;}
     let n=0;for(const q of E)if(q!==T&&arLive(q)&&(q.guns||q.K)&&arD(q,U)<170&&acSee(arC(q),acHm(q),s.H,I.mid))n++;
     const f=Math.hypot(s.H[0]-I.u[0],s.H[1]-I.u[1]),pk=Math.hypot(s.H[0]-s.F[0],s.H[1]-s.F[1]);let v=f/AIC.run/(fr?1.8:1)+n*AIC.exp+(1-s.w)*1.2+Math.abs(D-des)/90+pk/22+(hill?AIC.hill:0);if(old&&old.o===src)v-=AIC.stick;if(!b||v<b.v)b=Object.assign(s,{v,o:src,hill});};
-  for(const c of LND.on?lndNear(I.u[0],I.u[1],AIC.far*(fr?1.6:1)):AMAP.C)if(!(c.H<U.H*.6))go(c,false);for(const o of AMAP.G)go(o,true);return b&&b.v<3?b:null;}
+  for(const c of LND.on?lndNear(I.u[0],I.u[1],AIC.far*(fr?1.6:1)):AMAP.C)if(!(c.H<U.H*.6))go(c,false);for(const c of acWk())if(!(c.H<U.H*.6))go(c,false);for(const o of AMAP.G)go(o,true);return b&&b.v<3?b:null;}
 const acHurt=U=>{let a=0,b=0;for(const z of ZK){b+=U.zones[z].hp;a+=Math.min(U.zones[z].hp,U.dmg.z[z]||0);}return b?a/b:0;};
 /* 戻り値＝隠れて撃つ動き。null＝前からの動きのまま */
 function aiCover(U,T,M,dt){U.cvn=Math.max(0,(U.cvn||0)-dt);const no=()=>{U.cv=null;return null;};
-  if(!(AMAP.L.length||LND.on)||!T||!U.guns||!(U.spd>4)||U.hl>AIC.big||!(AIC.on(U.now)||AIC.au&&U.now==='run'&&(U.sty||'auto')==='auto')||U.rnow==='van'||U.rnow==='guard'||U.rnow==='flank'&&U.fk===0||U.cvn>0||M.nr)return no();
+  if(!(AMAP.L.length||LND.on||acWk().length)||!T||!U.guns||!(U.spd>4)||U.hl>AIC.big||!(AIC.on(U.now)||AIC.au&&U.now==='run'&&(U.sty||'auto')==='auto')||U.rnow==='van'||U.rnow==='guard'||U.rnow==='flank'&&U.fk===0||U.cvn>0||M.nr)return no();
   if(aiGap(U,T,arD(U,T))<AIC.near)return no();const w=acMain(U);if(!w)return no();
   const cd=w._st?w._st.cd:0;if(U.cvc!=null&&cd>U.cvc+.05)U.cvs=0;/* 撃った */else U.cvs=(U.cvs||0)+dt;U.cvc=cd;
   if((U.cvt=(U.cvt||0)-dt)<=0||U.cv&&U.cv.T!==T){U.cvt=.7+Math.random()*.3;const s=acFind(U,T),o=U.cv;if(!s)return no();U.cv=Object.assign(s,{T,lim:acLim(U)>.3,ph:o&&o.o===s.o?o.ph:'hide',pt:o&&o.o===s.o?o.pt:0,h0:o&&o.o===s.o?o.h0:0,at:!!(o&&o.o===s.o&&o.at),ex:o&&o.o===s.o?o.ex:1});if(!o||o.o!==s.o)U.cvs=Math.min(U.cvs,0);}

@@ -5179,7 +5179,7 @@ function cbShoot(V,D,S,yaw,TV,TD,TS,dt,mine,bonusIn){const C=cbCtrl(V,D,bonusIn)
     const W_=cbW(w),mw=cbToW(S,w.pos),dW=[tc[0]-mw[0],tc[1]-mw[1],tc[2]-mw[2]],dist=Math.hypot(dW[0],dW[2]);
     const dl=cbDirL(S,dW);let al=cbWrap(cbAng(dl)-cbAng(w.base));if(w.nrm){const n_=cbNorm(dl);if(Math.abs(w.nrm[1])<0.97&&v3.dot(n_,w.nrm)<-0.05){w._why='side';continue;}al=Math.atan2(-v3.dot(n_,w.zax),v3.dot(n_,w.fwd));}
     if(w.arc<Math.PI&&Math.abs(al)>w.arc){w._why='side';continue;}if(w.blk&&w.blk[cbBin(cbAng(dl))]){w._why='body';continue;}
-    const why=dist>W_.r?'far':waWhy(V,S,w,W_.k,mw,TV,TS,dist)||tuGate(w,W_,S,al,TV,TS,mine),los=WAI.los;w._why=why;/* 上下の角度・近すぎる・地形（js/weapon-aim.js） */
+    const why=dist>W_.r?'far':waWhy(V,S,w,W_.k,mw,TV,TS,dist)||tuGate(w,W_,S,al,TV,TS,V),los=WAI.los;w._why=why;/* 上下の角度・近すぎる・地形（js/weapon-aim.js） */
     yaw[k]=waTurn(yaw[k],al,w,dh,dt);
     const st=(w._st=w._st||{cd:Math.random()/W_.f});st.cd-=W_.k==='laser'?dc*wkLas(V,C,mine,!why,w,dt):W_.k==='rail'&&st.cd>0?dc*wkLas(V,C,mine,true,w,dt):dc;
     if(w.st.sub&&Math.abs(cbWrap(al-yaw[k]))<=.12)wkSub(w,st,dc,dist,yaw[k],(q,Q)=>{if(waWhy(V,S,q,Q.k,mw,TV,TS,dist))return;const mn=C.man.includes(w);waFire(Q.k,dist,()=>cbFireShot(q,Q,V,S,yaw[k],TV,TS,mine,mn?C.bonus:0,dist,!mn&&Math.random()>cbFarK(dist)));});
