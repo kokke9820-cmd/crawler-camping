@@ -24,10 +24,10 @@ const SHI={
   '壁・扉':[['床に置く仕切り',['wall']]],
   '居間・仕事':[['本棚',['bookshelf','book_low','book_tall','book_wide','book_wall']]],
   '照明':[['卓上・つり下げ',['lamp','paperlamp']]],
-  '座席':[['椅子・ソファ',SHA('','chair stool sofa armchair recliner beanbag hamchair tkben')],['車の座席',SHA('','bsseat1 bsseat2 bsseat2w bsrear bspole')]],
+  '座席':[['椅子・ソファ',SHA('','chair stool sofa armchair recliner beanbag hamchair tkben sfn_reed sfn_sling sfn_plank sfn_gear sfn_spring sfn_turned')],['車の座席',SHA('','bsseat1 bsseat2 bsseat2w bsrear bspole')]],
   '収納':[['棚',SHA('','shelf rack1 rack2 rack3 partsshelf tkent')],['天井ぎわの棚',['tkcab','bsrack']],['箱',['cargo']]],
   '水と食料':[['水',SHA('','watertank tank tanks purifier watercooler')],['冷やして保存',['freezer','tkfri']],['育てる',SHA('','rack hydro1 hydro2 hydro3 garden_s garden_l coop')]],
-  '仕事場':[['作業台と道具',SHA('','workbench toolchest ckf_tool welder compressor')],['通信と地図',SHA('','commdesk radio ckf_map ckf_chart')]],
+  '仕事場':[['作業台と道具',SHA('','workbench toolchest ckf_tool welder compressor')],['通信と地図',SHA('','commdesk radio ckf_map ckf_chart sfn_radio')]],
   '設備':[['火を消す物',['fireext','ckf_ext','w_ext','wf_fire']]]};
 const SHTAB={ext:{},int:{}};
 for(const [m,T] of [['ext',SHX],['int',SHI]])for(const [t,S] of Object.entries(T))for(const [h,A] of S)for(let i=A.length-1;i>=0;i--){const k=A[i];if(!(k.startsWith('acc:')||ITEMS[k]||EDGET[k]||/^tAtt_sp_/.test(k)&&SPN[k.slice(8)])){console.warn('分類の表にない部品：'+k);A.splice(i,1);continue;}SHTAB[m][k]=t;}
