@@ -30,6 +30,7 @@ function tdDo(){if(!tdAny()||tdWhy())return;const c=TRD.c,D=TRD.d,S=tdSum();TRD.
   for(const k in D)if(D[k]>0){INV[k]=(INV[k]||0)+D[k];ecBought(c,k,D[k]);}
   CR=Math.max(0,S.left);if(S.sell>0)ecTrade(c,S.sell);saveInv();saveCr();const v=Math.round(S.sell-S.buy);toast(v>=0?`${v.toLocaleString()} Cr 受け取りました`:`${(-v).toLocaleString()} Cr 払いました`);renderCity();}
 /* ---- 画面 ---- */
+const TDKEEP=['fuel','water','lake']; // 「積荷を全部売る」で売らない物：燃料と水（食べ物も売らない。作者の了承 2027-01-02）
 const TDO=['food','drink','dish','veg','meat','jerky','shio','fuel','heavy','coal','oil'];
 tdDraw=function(body,foot,c){if(TRD.c!==c.name){TRD.c=c.name;TRD.d={};}const q=k=>TDO.includes(k)?TDO.indexOf(k):99,ks=Object.keys(PRICE).filter(k=>!RES[k].ing||(INV[k]||0)>=.001).sort((a,b)=>q(a)-q(b)),S=STATS.cargo,z=v=>Math.max(0,v);
   let h=(PXE.on?'<div class="note" style="color:#f0c060">値段の試し中（値段の管理表で変えた数字で動いています）</div>':'')+(EC_TOWN[c.name]?`<div class="note" style="margin-bottom:6px;color:var(--tx)">${EC_TOWN[c.name]}。${ecWaterNote(c.name)}</div>`:'')+'<div id="tdT">';
@@ -39,7 +40,7 @@ tdDraw=function(body,foot,c){if(TRD.c!==c.name){TRD.c=c.name;TRD.d={};}const q=k
   h+=`</div><div class="cap" id="tdC"></div><div class="note">− で売り、＋ で買います。押し続けると速く変わります。値段は1tか1kL（食べ物は1食、飲料水は1L、塩は1kg）あたりのCrです。「満額あと」を超えた分は半値になり、約10日で元に戻ります。この街が納品を頼んでいる資源は、ここでは買えません。<br>買った物は種類ごとの入れ物に入ります（鉱物とインゴットは鉱石箱・ホッパー、液体と、エンジンのタンクに入りきらない燃料は液体タンク、電子部品は小口の荷台、放射性物質は遮蔽コンテナ）。</div>`;
   body.innerHTML=h;foot.innerHTML='<div id="tdS" aria-live="polite"></div><button data-p="top">◀ 戻る</button><button id="tdAll">積荷を全部売る</button><button id="tdNo">元に戻す</button><button id="tdGo" class="go">決める</button>';
   document.getElementById('tdNo').onclick=()=>{TRD.d={};tdShow();};document.getElementById('tdGo').onclick=tdDo;
-  document.getElementById('tdAll').onclick=()=>{for(const k of Object.keys(INV))if(!RES[k].food&&k!=='fuel'&&sellPrice(c.name,k)!=null&&INV[k]>=qtyMin(k))tdSet(k,-INV[k]);tdShow();};
+  document.getElementById('tdAll').onclick=()=>{for(const k of Object.keys(INV))if(!RES[k].food&&!TDKEEP.includes(k)&&sellPrice(c.name,k)!=null&&INV[k]>=qtyMin(k))tdSet(k,-INV[k]);tdShow();};
   const T=document.getElementById('tdT'),hit=e=>{const b=e.target.closest('[data-t]');return b&&!b.disabled?[b.closest('.tdR').dataset.k,isNaN(+b.dataset.t)?b.dataset.t:+b.dataset.t]:null;};
   T.onclick=e=>{if(TRD.held){TRD.held=0;return;}const a=hit(e);if(a){tdMove(...a);tdShow();}};
   T.onpointerdown=e=>{tdStop();TRD.held=0;const a=hit(e);if(!a||typeof a[1]!=='number')return;let n=0;const go=()=>{TRD.held=1;const m=tdMove(a[0],a[1]*(++n>12?10:1))||n>12&&tdMove(a[0],a[1]);tdShow();if(m&&CITYUI.open)TRD.h=setTimeout(go,n>12?120:90);};TRD.h=setTimeout(go,420);};
@@ -54,7 +55,7 @@ function tdShow(){const T=document.getElementById('tdT');if(!T)return;const c=TR
     B('-1').disabled=dn<qtyMin(k);B('all').disabled=sp==null||have<qtyMin(k)||n<=-have+1e-9;B('1').disabled=n<0?up<qtyMin(k):up<st-1e-9;B('max').disabled=bp==null||(n<0?false:up<(RES[k].unit==='kL'||k==='drink'?.01:st)-1e-9);}
   const g=tdSum(),y=tdWhy(),v=g.sell-g.buy,a=tdAny(),z=x=>Math.max(0,x);
   document.getElementById('tdS').innerHTML=a?`<span>売る ${cr(g.sell)} − 買う ${cr(g.buy)}</span><b>${v>=0?'受け取る':'払う'} ${cr(Math.abs(v))} → 残り ${cr(g.left)} Cr</b>${y?`<span style="color:#f0a080">${y}</span>`:''}`:'<span>増やすか減らすと、ここに合計が出ます。決めるまで、お金も荷物も動きません</span>';
-  document.getElementById('tdNo').disabled=!a;document.getElementById('tdGo').disabled=!a||!!y;document.getElementById('tdAll').disabled=!Object.keys(INV).some(k=>!RES[k].food&&k!=='fuel'&&sellPrice(c,k)!=null&&INV[k]>=qtyMin(k)&&(TRD.d[k]||0)>-INV[k]+1e-9);
+  document.getElementById('tdNo').disabled=!a;document.getElementById('tdGo').disabled=!a||!!y;document.getElementById('tdAll').disabled=!Object.keys(INV).some(k=>!RES[k].food&&!TDKEEP.includes(k)&&sellPrice(c,k)!=null&&INV[k]>=qtyMin(k)&&(TRD.d[k]||0)>-INV[k]+1e-9);
   document.getElementById('tdC').textContent=tdSim(()=>`空き：飲料水 ${z(Math.round(capLeft('drink')))}L／燃料 ${qtyS('fuel',z(capLeft('fuel')))}（液体タンクの分も入れて）／食べ物 ${z(Math.round(capLeft('food')))}食／鉱石 ${z(Math.round(capLeft('iron')*10)/10)}t／液体 ${qtyS('water',z(capLeft('water')))}／小口 ${z(Math.round(capLeft('elec')*10)/10)}t／遮蔽 ${z(Math.round(capLeft('rad')*10)/10)}t`);}
 {const o0=openCity;openCity=function(){TRD.c='';TRD.d={};return o0.apply(this,arguments);};}
 document.head.appendChild(Object.assign(document.createElement('style'),{textContent:`

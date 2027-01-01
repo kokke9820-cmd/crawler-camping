@@ -55,6 +55,6 @@ function texDraw(){const c=CITYUI.city,L=townExits(c),M=document.getElementById(
   if(!on){const r=r0.apply(this,arguments);if(CITYUI.page==='top'){texImg(c);/* 先に読んでおく */const b=document.querySelector('#cyFoot [data-p="leave"]');if(b)b.onclick=()=>{if(!townExits(c).length)return texGo(c,null);CITYUI.page='exit';renderCity();};}return r;}
   const L=townExits(c);pn.classList.remove('td');$('cyTitle').textContent=c.name;$('cyDesc').textContent='どこから出ますか？ 地図の上が北です';$('cyMoney').innerHTML=`<span style="color:#7aff8a">▲</span> 今の車両の場所`;
   $('cyBody').innerHTML=`<div id="texM"><canvas aria-hidden="true"></canvas>${L.map((e,i)=>`<button type="button" data-tex="${i}">${e.n}<small>${e.to.length?e.to[0]+(e.to.length>1?'など':'')+'へ':'荒野へ'}</small></button>`).join('')}</div>`;
-  $('cyFoot').innerHTML='<button data-tx="back">戻る</button><button data-tx="stay">元の場所から出る</button>';$('cyBody').scrollTop=0;
+  $('cyFoot').innerHTML='<button data-tx="back">◀ 戻る</button><button data-tx="stay">元の場所から出る</button>';$('cyBody').scrollTop=0;
   $('cyBody').querySelectorAll('[data-tex]').forEach(b=>b.onclick=()=>texGo(c,L[+b.dataset.tex]));$('cyFoot').querySelector('[data-tx="back"]').onclick=()=>{CITYUI.page='top';renderCity();};$('cyFoot').querySelector('[data-tx="stay"]').onclick=()=>texGo(c,null);texDraw();};
  window.addEventListener('resize',()=>{if(CITYUI.open&&CITYUI.page==='exit')texDraw();});}

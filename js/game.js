@@ -184,8 +184,10 @@ const byKind=k=>items.filter(o=>{const u=ITEMS[o.t].use;if(!u)return false;
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=(Math.random()*(i+1))|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 function nearestFirst(cr,arr){const ck=crewLv(cr);return arr.map(o=>{const t=fp(o);return[o,Math.hypot(o.i+t[0]/2-cr.px,o.j+t[1]/2-cr.pz)+Math.abs(o.lv-ck)*6]}).sort((a,b)=>a[1]-b[1]).map(x=>x[0])}
 const isNight=()=>{const h=hour();return h>=22||h<6};
-const toMorning=()=>{const h=hour();const left=(h>=22?(24-h)+6:6-h);return left*60/GAMESPEED()};
-const GAMESPEED=()=>6*timeScale;
+const toMorning=()=>{const h=hour();const left=(h>=22?(24-h)+6:6-h);return left*60/(6*(timeScale||1))};
+let jpNote=()=>'';// 掲示板の2行目：道のりと走る時間（中身は js/job-paper.js）
+let townHold=()=>false; // 街の画面を開いている間は、旅の時刻を止める（中身は js/job-paper.js）
+const GAMESPEED=()=>townHold()?0:6*timeScale;
 function decide(cr){
   if(battle)return;
   if(driving&&drvMan(cr))for(const dv of drvSeats())if(tryUse(cr,dv,'運転中',9999))return;
@@ -402,7 +404,7 @@ function renderCrewP(){const city=CREWP.city;const box=document.getElementById('
       `<div style="font-size:12px;color:var(--dim);margin-top:6px">雇うには空いた寝床（ベッド）が1人に1つ要ります。候補は毎日入れ替わります。食事の条件（🍴）がかなわないと、気分が下がります。条件がゆるい人ほど日給が高めです。</div>`;}
   else if(BUILDMODE)h+=`<div class="row2"><button id="cpAdd" ${crew.length>=40?'disabled':''}>＋ 1人増やす</button><button id="cpDel" ${crew.length<1?'disabled':''}>− 最後の1人を外す</button></div><div style="font-size:12px;color:var(--dim);margin-top:6px">自由に車両を作る画面では、お金や寝床なしで乗組員を自由に増やしたり減らしたりできます（40人まで）。見た目は「見た目」で変えられます。</div>`;
   else h+='<div style="font-size:12px;color:var(--dim);margin-top:8px">仕事はいつでも振り分けられます。雇う・解雇・給料・休むは、都市の画面の「人員」でできます。</div>';
-  h+='<div class="row2"><button id="cpClose">閉じる</button></div>';box.innerHTML=h;
+  h+=`<div class="row2${city?' cpft':''}"><button id="cpClose">${city?'◀ 戻る':'閉じる'}</button></div>`;box.innerHTML=h;
   box.querySelectorAll('[data-look]').forEach(b=>b.onclick=()=>openLookEditor(crew.find(x=>x.id==b.dataset.look)));
   box.querySelectorAll('[data-job]').forEach(s=>s.onchange=()=>{const c=crew.find(x=>x.id==s.dataset.job);c.job=s.value||null;crewSave();redecideAll();renderCrewP();});
   box.querySelectorAll('[data-fire]').forEach(b=>b.onclick=()=>{const c=crew.find(x=>x.id==b.dataset.fire);if(b.dataset.ok!=='1'){b.dataset.ok='1';b.textContent='本当に？';return;}
@@ -1934,16 +1936,14 @@ function renderJobs(body,foot,c){const rp=repOf(c.name);let h=guildBox(c)+`<div 
   h+=`<div style="font-weight:700;margin:6px 0 4px">受けている依頼（${JOBST.active.length}/3）</div>`;
   if(!JOBST.active.length)h+='<div class="note">なし</div>';
   for(const j of JOBST.active){const left=j.due?Math.max(0,j.due-dayNow()):null;const sup=j.type==='supply'&&j.from===c.name,rep=['survey','hunt','obs'].includes(j.type)&&j.done&&j.from===c.name;const have=j.type==='supply'?(INV[j.res]||0):0;
-    h+=`<div style="padding:5px 0;border-bottom:1px solid rgba(255,220,170,.1)">［${JTYPE[j.fk||j.type]}］${jobTitle(j)}<span class="note">　${j.from}から・報酬${j.reward}Cr${left!=null?`・<span style="color:${left<0.5?'#f08a6a':'inherit'}">期限あと${ecDays(left)}</span>`:''}${j.type==='supply'?`・いま${qtyS(j.res,have)}`:''}${j.type==='survey'?(j.done?'・調査済み':'・未調査'):''}${j.type==='hunt'?(j.done?'・倒した':'・場所は地図の印'):j.type==='obs'&&j.done?'・済み':j.x!=null?'・場所は地図の印':''}</span>
-      ${sup?`<button data-sup="${JOBST.active.indexOf(j)}" ${have>=j.amt?'':'disabled'} style="padding:3px 8px">納品</button>`:''}${rep?`<button data-rep="${JOBST.active.indexOf(j)}" style="padding:3px 8px">報告</button>`:''}${j.tut?'':`<button data-quit="${JOBST.active.indexOf(j)}" style="padding:3px 8px;opacity:.7">やめる</button>`}</div>`;}
+    h+=`<div class="jr"><button class="jt" data-jp="@${JOBST.active.indexOf(j)}">［${JTYPE[j.fk||j.type]}］${jobTitle(j)}<small>${j.from}から・報酬 <b>${j.reward.toLocaleString()}Cr</b>${left!=null?`・<span style="color:${left<0.5?'#f08a6a':'inherit'}">期限あと${ecDays(left)}</span>`:''}${j.type==='supply'?`・いま${qtyS(j.res,have)}`:''}${j.type==='survey'?(j.done?'・調査済み':'・未調査'):''}${j.type==='hunt'?(j.done?'・倒した':'・場所は地図の印'):j.type==='obs'&&j.done?'・済み':j.x!=null?'・場所は地図の印':''}</small></button><div>
+      ${sup?`<button data-sup="${JOBST.active.indexOf(j)}" ${have>=j.amt?'':'disabled'} style="padding:3px 8px">納品</button>`:''}${rep?`<button data-rep="${JOBST.active.indexOf(j)}" style="padding:3px 8px">報告</button>`:''}${j.tut?'':`<button data-quit="${JOBST.active.indexOf(j)}" style="padding:3px 8px;opacity:.7">やめる</button>`}</div></div>`;}
   // 掲示板
   h+=`<div style="font-weight:700;margin:12px 0 4px">掲示板</div>`;const of=offers(c);if(!of.length)h+='<div class="note">今日の依頼はもうありません（明日入れ替わります）</div>';
-  for(const o of of){const why=canTake(o);h+=`<div style="padding:5px 0;border-bottom:1px solid rgba(255,220,170,.1)">［${JTYPE[o.fk||o.type]}${o.urg?'・<span style="color:#f08a6a">急ぎ'+ecDays(o.days)+'</span>':''}］${jobTitle(o)}<span class="note">　報酬 <b style="color:#ffe08a">${o.reward}Cr</b>${why?'・'+why:''}</span>
-      <button data-take="${o.key}" ${why?'disabled':''} style="padding:3px 8px">受ける</button></div>`;}
+  for(const o of of){const why=canTake(o),sh=jpNote(o,c);h+=`<div class="jr"><button class="jt${why?' no':''}" data-jp="${o.key}">［${JTYPE[o.fk||o.type]}${o.urg?'・<span style="color:#f08a6a">急ぎ'+ecDays(o.days)+'</span>':''}］${jobTitle(o)}<small>報酬 <b>${o.reward.toLocaleString()}Cr</b>${sh?'　'+sh:''}${why?'<br>'+why:''}</small></button></div>`;}
   h+='<div class="note" style="margin-top:8px">運送の荷は大きさで積む所が決まります（コンテナはクレーンが要る・小口は荷台・液体はタンク）。人を運ぶ依頼は、街の信用が「信頼」（50）になると出て、空いた寝床が要ります。家具があると増える依頼もあります。納品は、持ってくる資源の入れ物（鉱石箱・液体タンク・小口の荷台）が要ります。必要な機材は街の「改造」で買えます。急ぎの依頼の期限が切れると、その都市の信用が下がります。</div>';
   body.innerHTML=h;foot.innerHTML='<button data-p="top">◀ 戻る</button>';
   const R=()=>{renderCity();};
-  body.querySelectorAll('[data-take]').forEach(b=>b.onclick=()=>{const o=offers(c).find(x=>x.key===b.dataset.take);if(o&&!canTake(o)){takeJob(o);toast('依頼を受けました：'+jobTitle(o));}R();});
   body.querySelectorAll('[data-quit]').forEach(b=>b.onclick=()=>{if(b.dataset.ok!=='1'){b.dataset.ok='1';b.textContent='本当に？（信用−3）';return;}const j=JOBST.active[+b.dataset.quit];JOBST.active.splice(+b.dataset.quit,1);addRep(j.from,-3);saveJobs();R();});
   body.querySelectorAll('[data-sup]').forEach(b=>b.onclick=()=>{const j=JOBST.active[+b.dataset.sup];if((INV[j.res]||0)<j.amt)return;INV[j.res]-=j.amt;if(INV[j.res]<qtyMin(j.res))delete INV[j.res];saveInv();finishJob(j,true);toast(`納品しました：${j.reward}Cr`);R();});
   body.querySelectorAll('[data-rep]').forEach(b=>b.onclick=()=>{const j=JOBST.active[+b.dataset.rep];finishJob(j,true);toast(`報告しました：${j.reward}Cr`);R();});
@@ -1963,12 +1963,14 @@ function guildRank(){const p=guildSt().pts;let r=0;GRANKN.forEach((n,k)=>{if(p>=
 function guildBox(c){const g=guildSt(),r=guildRank(),nx=GRANKN[r+1];
   let h=`<div style="margin-bottom:8px">🏷 流れ者ギルドのランク：<b style="color:#ffe08a">${GRANK[r]}</b>${nx!=null?`<span class="note">　あと${nx-g.pts}件の依頼で「${GRANK[r+1]}」</span>`:''}</div>`;
   if(JOBST.loan>0){const here=GUILDC.includes(c.name);h+=`<div style="margin-bottom:8px">💰 ギルドへの借金（小型運搬車の代金）：<b style="color:#f0b08a">${Math.round(JOBST.loan).toLocaleString()}Cr</b>`+
-    (here?` <button data-loan="500" ${CR<1?'disabled':''} style="padding:3px 8px">500Cr返す</button> <button data-loan="all" ${CR<1?'disabled':''} style="padding:3px 8px">返せるだけ返す</button>`:'<span class="note">　ギルドのある街（ハルシャ・鉄塔市ヴァラ・チャルカム）で返せます</span>')+'</div>';}
-  if(JOBST.resc>0)h+=`<div style="margin-bottom:8px">救助の立て替え：<b style="color:#f0b08a">${Math.round(JOBST.resc).toLocaleString()}Cr</b> <button data-loan="r500" ${CR<1?'disabled':''} style="padding:3px 8px">500Cr返す</button> <button data-loan="rall" ${CR<1?'disabled':''} style="padding:3px 8px">返せるだけ返す</button></div>`;
+    (here?` ${loanBtn('loan')}`:'<span class="note">　ギルドのある街（ハルシャ・鉄塔市ヴァラ・チャルカム）で返せます</span>')+'</div>';}
+  if(JOBST.resc>0)h+=`<div style="margin-bottom:8px">救助の立て替え：<b style="color:#f0b08a">${Math.round(JOBST.resc).toLocaleString()}Cr</b> ${loanBtn('resc')}</div>`;
   if(JOBST.tut===1)h+=`<div class="note" style="margin-bottom:8px">📻 最初の仕事（${TUTTO}との往復）を終えるまで、掲示板の仕事は受けられません。</div>`;
   return h;}
-function payLoan(k){if(k[0]==='r'){const v=Math.min(JOBST.resc||0,Math.floor(CR),k==='rall'?1e9:500);if(v<=0)return;CR-=v;JOBST.resc-=v;saveCr();saveJobs();toast(JOBST.resc>0?`救助の立て替えを${v}Cr返しました（のこり${Math.round(JOBST.resc)}Cr）`:'救助の立て替えを返し終えました');return;}
-  const v=Math.min(JOBST.loan||0,Math.floor(CR),k==='all'?1e9:500);if(v<=0)return;CR-=v;JOBST.loan-=v;saveCr();saveJobs();
+// 借金は1,000Crずつ返す。最後は残りの端数（作者の決定 2027-01-02「返せるだけ返すをなくし、1000c刻みで返す。最後は端数で」）
+const loanV=k=>Math.min(Math.ceil(JOBST[k]||0),1000),loanBtn=k=>{const v=loanV(k);return`<button data-loan="${k}" ${CR<v?'disabled':''} style="padding:3px 10px">${v<1000?'残りの':''}${v.toLocaleString()}Cr返す</button>`;};
+function payLoan(k){const v=loanV(k);if(v<=0||CR<v)return;if(k==='resc'){CR-=v;JOBST.resc=Math.max(0,JOBST.resc-v);saveCr();saveJobs();toast(JOBST.resc>0?`救助の立て替えを${v}Cr返しました（のこり${Math.round(JOBST.resc)}Cr）`:'救助の立て替えを返し終えました');return;}
+  CR-=v;JOBST.loan=Math.max(0,JOBST.loan-v);saveCr();saveJobs();
   toast(JOBST.loan>0?`借金を${v}Cr返しました（のこり${Math.round(JOBST.loan)}Cr）`:'借金を返し終えました！ 小型運搬車は、これであなたの物です');}
 // 依頼を果たすとランクの点が増える。往復の最初の仕事を果たしたら付き添いは終わり
 {const f0=finishJob;finishJob=function(j,ok){const r0=guildRank();f0(j,ok);if(!ok)return;guildSt().pts++;if(j.tut&&!fstMail(j))JOBST.tut=2;saveJobs();
