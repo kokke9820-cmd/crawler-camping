@@ -9,7 +9,7 @@ const TLKBG={};
 for(const k of['c1','c1b','c1z','c2','ha','hb','hc','c2v','va','vb','vc','c2z','c3','ask','mum','sena','k1g'])TLKBG[k]='img/talk/kaigi'; // チャルカムのドームの最上部の会議場（作者 2026-12-31）
 for(const k of['find','meet','meet2'])TLKBG[k]='img/talk/hiroba';TLKBG.pact='img/talk/hiroba_n';TLKBG.stone='img/talk/ishibumi'; // クラーゾの広場と円盤・石の碑（作者 2026-12-31）。約束の話は夜まで続くので、いつも夜の絵
 // 部屋の絵（作者「1から進めて」2026-12-31）：ハルシャの船の中・ギルドの受付、ドレンのセナの机、クラーゾの坑夫長屋・鉱山の事務所
-for(const[g,K]of Object.entries({fune:'h1 h2 y3',guild:'fg1 fg2 fg3 fe ft',sena:'fd n2 n4 n6',nagaya:'nadi n1a n1b n2a n2b',kozan:'grem g1a g1b g2a g2b'}))for(const k of K.split(' '))TLKBG[k]='img/talk/'+g;
+for(const[g,K]of Object.entries({fune:'h1 h2 y3',guild:'fg1 fg2 fg3 fe ft',sena:'fd n2 n4 n6',nagaya:'nadi n1a n1b n2a n2b',kozan:'grem g1a g1b g2a g2b',orva:'v1 v2',daru:'fm fz daru'}))for(const k of K.split(' '))TLKBG[k]='img/talk/'+g;
 // 人ごとの文字の色（作者 2026-12-31「文字の色はキャラごとに変える」「通常画面では前のまま同じ色、ログだけ色つけます」）。「読み返す」の一覧だけで使う。髪や服の色から選んだ、暗い窓で読める明るい色。新しい人はここに足す。足していない人は、名前から決まる色になる
 const TLKC={rita:'#ff8fa8',rit2:'#ff8fa8',tiri:'#ffe066',goet:'#a9c4ea',kiri:'#f6f2ea',orva:'#ff9d5e',yona:'#6fbcff',ryuk:'#86e3cd',gado:'#dcb489',roza:'#d6ec9a',zain:'#cfa6ff',masi:'#8fd68a',tani:'#d9bf62',seng:'#c4ecf7',rojin:'#c4ecf7',shik:'#ff7f6e',grem:'#b3cc6e',nadi:'#eeaeea',daru:'#5fd9ea',hako:'#cfc7b8'};
 const tlkCol=(p,n)=>TLKC[p]||`hsl(${[...n].reduce((a,c)=>(a*31+c.charCodeAt(0))%360,7)},75%,78%)`;
