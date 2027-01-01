@@ -4,7 +4,7 @@
    ①走れず、撃つ物も殴る腕もない  ②操縦する所が全部（操縦室と、車内の予備の操縦）壊れた
    ③全体の7割を失った（js/damage.js の DMW）
    ・走れない＝左右どちらかの足回りが大破（片側に車輪や脚が3本以上ある車両は、左右の両方が大破。js/limp.js）。戦闘試験では、エンジンが全部壊れたときも（旅の中では、前と同じくのろのろ走れる。街へたどり着けるように）。走れなくても、武器が残っていればその場で戦う
-   ・大破した面に当たった弾は、車内まで抜けて、エンジン・火器管制席・操縦室・予備の操縦のどれかを傷める（余った傷みの半分。もう半分は、前と同じく弱い面へ抜ける）
+   ・大破した面（足回りを除く）に当たった弾は、車内まで抜けて、エンジン・火器管制席・操縦室・予備の操縦のどれかを傷める（余った傷みの半分。もう半分は、前と同じく弱い面へ抜ける）
    ・撃つ物も殴る腕もラムも失って、まだ走れる車両は、壁まで逃げて戦いから抜ける（戦い方に「体当たり」を選んだ車両と、初めから武器のない車両は、逃げずにぶつかりに行く）
    ・生き物とハマガニは前のまま（顔か、3か所）
    決まり：前の面だけの大破では負けない（作者の決定 2026-12-30）。前が大破すると予備の操縦に替わり、そこを壊されて初めて動かなくなる */
@@ -21,7 +21,7 @@ const flCtl=(V,D)=>flCab(V,D)||(D.bk||0)<flK(V).bk;
    return Math.min(1-dmLost(V,D)/DMW.lim,(go+at)/(A.length?2:1),flCab(V,D)?1:clamp(1-(D.bk||0)/Q.bk,0,1));};
  const _s=cbSpeedMul;cbSpeedMul=function(V,D){return D&&flOn(V)&&!flGo(V,D)?0:_s(V,D);};}
 // 大破した面から車内へ抜けた傷み。戻り値＝受けた量
-cbInside=function(V,D,z,a){if(!flOn(V))return 0;const Q=flK(V),L=(z[0]==='G'?Q.eng:Q.eng.concat(Q.seat,Q.cab)).filter(c=>!cbBroken(D,c)),bk=z[0]!=='G'&&!flCab(V,D)&&(D.bk||0)<Q.bk;if(!L.length&&!bk)return 0;
+cbInside=function(V,D,z,a){if(!flOn(V))return 0;const Q=flK(V),E=engHit(V,z)?Q.eng:[]/* 後ろと左右だけ。足回りからは車内へ届かない */,L=(z[0]==='G'?E:E.concat(Q.seat,Q.cab)).filter(c=>!cbBroken(D,c)),bk=z[0]!=='G'&&!flCab(V,D)&&(D.bk||0)<Q.bk;if(!L.length&&!bk)return 0;
   const n=bk&&(z==='F'||Math.random()*(L.length+1)<1);let c=null;if(!n||Math.random()>=CBCAB.k){c=cbPickC(L);if(!c)return 0;/* 操縦席をそれて、車内を抜けた */}if(!c){D.bk=Math.min(Q.bk,(D.bk||0)+a);return a;}
   D.c[c.key]=Math.min(c.hp,(D.c[c.key]||0)+a);if(cbBroken(D,c))cbLog(`${V.name}の${c.name}が、車内まで抜けた弾で壊れた`);return a;};
 // 武器を全部失った車両は、敵から遠い壁へ逃げる

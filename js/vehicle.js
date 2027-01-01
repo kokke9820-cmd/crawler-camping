@@ -5064,7 +5064,7 @@ function cbAnalyze(){
     const c=mk('a'+n,(ARMK[p.k]||{}).n||'腕の武装','weap',[w[0],FY+1+(p.mh||0),w[1]],Math.round(40*sk*sk));weaps.push(Object.assign(c,{st,sk,base:[fr,0,0],rotId:null,reach:1,arc:Math.PI}));});
   CABW.gun(mk,weaps,fr); // 正面に付いた砲（js/cab-fight.js）
   engList().forEach((e,n)=>mk('e'+n,(ENGINES[e.t]||{}).name||'エンジン','eng',[0,Math.max(0.3,FY-0.4),0],80,{nohp:!((ENGINES[e.t]||{}).hp>0)}));
-  for(const c of comps)if(c.kind==='eng')c.zone='G'; // エンジンは左右どちらの足回りに当たっても巻き込まれる
+  for(const c of comps)if(c.kind==='eng')c.zone='E'; // エンジンと車体の下の蓄電池は、車体の奥。届く面は engHit
   const seats=comps.filter(c=>c.kind==='seat').length;
   let spd=0;try{spd=(_cbVehSpeed||vehSpeed)(0)/3.6*3*DRIVE_TEST;}catch(e){}
   return{L,W,FY,hl,hw,H,cl,front:fr,zones:Z,comps,weaps,seats,spd,maxR:weaps.reduce((a,w)=>Math.max(a,w.st.r),0)};}
@@ -5229,6 +5229,8 @@ function cbShotStep(s,dt){s.life-=dt;if(s.life<=0)return false;const W_=s.W;
 // 当たったとき：当たった場所の装甲と傾き、武装の貫く力で結果を決める（3C）
 const RAILX={p:1.5,keep:1,thru:.3,in:.7,wear:.02};let railOut=()=>null,railShot=()=>{},railAx=()=>null; // レール砲の貫く力・突き抜けた先の傷み・中の部品に届く割合・1発ごとの砲の傷み（中身は js/rail-gun.js）
 let tuGate=()=>''; // 大砲とレール砲の弾が、相手の手前で岩や建物に当たるか（中身は js/turret-aim.js）
+// エンジンと車体の下の蓄電池に届く面：後ろと左右の車体だけ。足回りに当たった弾は届かない（作者の了承 2027-01-01「お願いします」）
+let engHit=(V,z)=>z==='B'||z==='L'||z==='R';
 let fitMul=()=>1; // 武器と車両の得意・不得意で、傷みを何倍にするか（中身は js/weapon-kinds.js が入れる）
 function cbResolve(s,hit){const T=s.to,TD=T===CB.opp?T.dmg:cbD(CFG.dmg||(CFG.dmg={z:{},c:{}})),W_=s.W;
   let z;const pl=hit.pl;const gs='G'+cbSide(pl[2],T.front);if(W_.k==='mortar'||hit.ax===1)z=pl[1]<T.FY-0.1?gs:'T';else if(pl[1]<T.FY-0.1)z=gs;else if(hit.ax===0)z=Math.sign(pl[0])*T.front>0?'F':'B';else z=cbSide(pl[2],T.front);z=faceZone(T,z,hit,W_);
@@ -5236,7 +5238,7 @@ function cbResolve(s,hit){const T=s.to,TD=T===CB.opp?T.dmg:cbD(CFG.dmg||(CFG.dmg
   const cosI=W_.k==='mortar'?1:Math.max(0.05,Math.abs(hit.dl[hit.ax]));const eff=mm/Math.max(0.3,cosI)*(1+0.3*sl);
   const ang=Math.acos(Math.min(1,cosI))*180/Math.PI;let res,dmg=0,comp=null;
   if(W_.k!=='laser'&&W_.k!=='mortar'&&ang>70-sl*15&&W_.p<eff*2){res='はじいた';}
-  else if(W_.p>=eff){res='貫通';dmg=W_.d;const ra=W_.k==='rail',ro=ra?hit.out=railOut(T,hit):null;/* レール砲は突き抜ける（js/rail-gun.js） */if((ra||!arm)&&Math.random()<(ra?RAILX.in:0.45)){const cs=T.comps.filter(c=>(c.zone===z||ro&&c.zone===ro.z||(c.zone==='G'&&z[0]==='G'))&&!cbBroken(TD,c));if(cs.length){comp=cbPickC(cs);}}}
+  else if(W_.p>=eff){res='貫通';dmg=W_.d;const ra=W_.k==='rail',ro=ra?hit.out=railOut(T,hit):null;/* レール砲は突き抜ける（js/rail-gun.js） */if((ra||!arm)&&Math.random()<(ra?RAILX.in:0.45)){const cs=T.comps.filter(c=>(c.zone===z||ro&&c.zone===ro.z||c.zone==='E'&&engHit(T,z))&&!cbBroken(TD,c));if(cs.length){comp=cbPickC(cs);}}}
   else if(W_.p>=eff*0.6){res='傷めた';dmg=W_.d*0.35;}
   else{res=/he|missile/.test(W_.k)?'装甲で止まった（爆風）':'装甲で止まった';dmg=W_.d*(/he|missile/.test(W_.k)?0.12:0.04);}
   const wasW=cbWreck(T,TD),fit=fitMul(T,TD,z,W_.k);const oz=hit.out&&!cbLive(T)&&hit.out.z!==z&&T.zones[hit.out.z]?hit.out.z:'';dmg=cbHurt(T,TD,z,dmg*fit*(oz?RAILX.keep:1))||0;const od=oz&&!cbWreck(T,TD)?cbHurt(T,TD,oz,W_.d*RAILX.thru)||0:0;const more=W_.k==='missile'?wkBlast(T,TD,z,pl,W_):'';
