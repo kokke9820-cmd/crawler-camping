@@ -4,11 +4,11 @@
    ・進み具合：JOBST.tut（1 往復の間・2 戻った・3 終わり）と JOBST.fst：s（1 郵便を届けた・2 帰りの荷を預かった）、r（運び屋に 'help' 分けた・'pass' 通り過ぎた）、pur（1 浄水器が半額・2 使った）
    ・依頼の印 j.tut は、行きが 1、帰りが 2。どちらかを抱えている間は、襲う生き物や次の話が出ない
    ・話の画面はチャルカムの章と同じ物（js/chalkam-tale.js の chfTalk）、道ばたの車両は js/story-fight.js の SFX。数字は js/price.js の first */
-Object.assign(CHFP,{rita:{n:'リタ',r:'流れ者ギルドの受付',i:'harsha/rita'},daru:{n:'ダルマン',r:'ハルシャの技師',i:'klazo/daru'},hako:{n:'ユリアス',r:'運び屋',i:'kao/yuri'},rojin:{n:'老人',r:'',i:'dren/rojin'}});
+Object.assign(CHFP,{rita:{n:'リタ',r:'配送ギルドの受付',i:'harsha/rita'},daru:{n:'ダルマン',r:'ハルシャの技師',i:'klazo/daru'},hako:{n:'ユリアス',r:'運び屋',i:'kao/yuri'},rojin:{n:'老人',r:'',i:'dren/rojin'}});
 const fstS=()=>JOBST.fst=JOBST.fst||{},fstHero=()=>crew.find(x=>x.hero)||crew[0],fstOut=()=>JOBST.tut===1&&JOBST.active.some(j=>j.tut===1);
-Object.assign(CHFTT,{fg1:'流れ者ギルド本部',fg2:'流れ者ギルド本部',fg3:'流れ者ギルド本部',fm:'整備場',fh:'市場の入口で',fd:'郵便の届け先',fe:'ハルシャへ戻って',ft:'駆け出しの仕事',fz:'ダルマンの整備場'});
+Object.assign(CHFTT,{fg1:'配送ギルド本部',fg2:'配送ギルド本部',fg3:'配送ギルド本部',fm:'整備場',fh:'市場の入口で',fd:'郵便の届け先',fe:'ハルシャへ戻って',ft:'駆け出しの仕事',fz:'ダルマンの整備場'});
 const FSRT={
- fg1:()=>[['rita','「流れ者ギルドへようこそ。登録？ じゃあ、名前と得意な仕事を教えて」']],
+ fg1:()=>[['rita','「配送ギルドへようこそ。登録？ じゃあ、名前と得意な仕事を教えて」']],
  fg2:()=>[['rita',`「名前は${fstHero().name}、得意な仕事は${JOBS[fstHero().best].name}。……よし、登録した。今日から見習いね。依頼を果たすとランクが上がって、受けられる仕事が増えるよ」`],
   ['rita',`「車はギルドが出す。代金${PX.start.loan.toLocaleString()}Crは借金で、利子はなし。ギルドのある街なら、いつでも返せる。${GUILDC.join('と')}ね」`]],
  fg3:()=>[['rita',`「最初の仕事は、${TUTTO}まで郵便を1つ。届けたら、ここまで戻ってきて。報酬は${tutJob().reward}Cr」`],
