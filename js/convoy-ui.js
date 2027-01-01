@@ -30,7 +30,7 @@ const CVU={on:false,sel:null,buy:false,pick:'',busy:'',drv:{}};
  let html={},msg='',mt=0,my='';const say=t=>{msg=t;clearTimeout(mt);mt=setTimeout(()=>{msg='';paint();},5000);};
  const face=c=>`<span class="fc">${BU.face?BU.face(c):'<i></i>'}</span>`,img=(r,k)=>r&&r.img?`<img alt="" ${k?'class="'+k+'" ':''}src="${r.img}">`:'<div style="height:50px"></div>',ride=n=>stars(skillLv(n,'driver'));
  // 停めてある車両：基地の枠・街に預けた物・その街の自分の土地
- function parked(){const h=cvHere();if(!h)return[];if(h.b)return pvAll(h.b).map(([s,v])=>({id:v.id,o:{s,v},n:v.n,r:pvR(v)}));return CV.L.filter(e=>e.c===h.c).map(e=>({id:e.id,o:{e},n:e.n,r:cvRec(e)})).concat(...BA.T.filter(p=>p.c===h.c&&p.v).map(p=>p.v.map(v=>({id:v.id,o:{s:p,v},n:v.n,r:pvR(v)}))));}
+ function parked(){const h=cvHere();if(!h)return[];if(h.b)return pvAll(h.b).map(([s,v])=>({id:v.id,o:{s,v},n:v.n,r:pvR(v)}));return CVY.L.filter(e=>e.c===h.c).map(e=>({id:e.id,o:{e},n:e.n,r:cvRec(e)})).concat(...BA.T.filter(p=>p.c===h.c&&p.v).map(p=>p.v.map(v=>({id:v.id,o:{s:p,v},n:v.n,r:pvR(v)}))));}
  const free=()=>crew.filter(c=>!cvManWhy(c)).sort((a,b)=>skillLv(b,'driver')-skillLv(a,'driver')),drvOf=id=>{const F=free();return F.find(c=>c===U.drv[id])||F[0];};
  const cur=()=>{const s=U.sel;if(!s)return null;if(s.k==='me')return{k:'me'};if(s.k==='g'){const v=garageList().find(v=>v.id===s.id);return v?{k:'g',id:s.id,n:v.name,r:v}:null;}const e=cvE(s.id);if(e&&!e.c)return{k:'e',id:e.id,e,n:e.n,r:cvRec(e)};const p=parked().find(p=>p.id===s.id);return p?Object.assign({k:'v'},p):null;};
  const fuel=e=>{const f=cvFk(e);return f?clamp(f[2]/f[1],0,1):null;};
@@ -45,13 +45,13 @@ const CVU={on:false,sel:null,buy:false,pick:'',busy:'',drv:{}};
  function right(s){if(!s)return'<small>車両を押して選びます</small>';if(s.k==='me')return`<h4>${esc(vname())}</h4>${my?`<img class="im" alt="" src="${my}">`:''}<small>乗っている人</small>${men(crew,false)}`;let h=`<h4>${esc(s.n||'車両')}</h4>${img(s.r,'im')}`;
   if(s.k==='g'){const q=BAV.Q.get(s.id);return h+(!q?'<small>値段を調べています</small>':`<div>値段 <b>${ecCr(q.price)}</b></div><small>所持金 ${ecCr(Math.floor(CR))}</small>${CR<q.price?`<span class="bad">あと${ecCr(q.price-Math.floor(CR))}足りません</span>`:''}<button class="go" data-k="pay" ${CR<q.price?'disabled':''}>買う</button>`);}
   const e=s.e,d=e?cvDrv(e.id):drvOf(s.id),seats=cvSeats(s.r);
-  if(U.pick){const all=e?crew.concat(CV.C):crew.slice();h=`<button data-k="un">もどる</button><h4>${U.pick==='drv'?'操縦者':'いっしょに乗る人'}</h4>${U.pick==='men'?`<small>乗れる人数 ${cvMan(e.id).length}／${seats}人</small>`:''}`;
+  if(U.pick){const all=e?crew.concat(CVY.C):crew.slice();h=`<button data-k="un">もどる</button><h4>${U.pick==='drv'?'操縦者':'いっしょに乗る人'}</h4>${U.pick==='men'?`<small>乗れる人数 ${cvMan(e.id).length}／${seats}人</small>`:''}`;
    return h+all.filter(c=>U.pick==='drv'||!c.cd).map(c=>{const on=U.pick==='drv'?c===d:c.cv===s.id,w=c.cv?'':cvManWhy(c);return`<button class="w" data-m="${all.indexOf(c)}" aria-pressed="${on}" ${w&&!on?'disabled':''}>${face(c)}<span><b>${esc(c.name)}</b><small>${w&&!on?w:esc(where(c)||'')}</small></span><small>${U.pick==='drv'?ride(c):on?'降りる':'乗る'}</small></button>`;}).join('');}
   if(e){const f=fuel(e),t=cvTank(e);if(f!=null)h+=`<small>${RES[cvFk(e)[0]].name} ${Math.round(f*100)}%</small><div class="fu ${f<.25?'lo':''}"><i style="width:${f*100}%"></i></div>`;if(t&&t[0]>.005)h+=`<button data-k="fill" ${CR<1?'disabled':''}>${RES[t[2]].name}を入れる　${ecCr(Math.min(t[1],Math.floor(CR)))}</button>`;else if(!t&&f!=null&&f<.5&&cvHere()&&cvHere().c)h+=`<small>${RES[cvFk(e)[0]].name}は、この街では売っていません</small>`;}
   h+=`<small>操縦者</small>${d?`<button class="w" data-k="drv">${face(d)}<span><b>${esc(d.name)}</b><small>運転 ${ride(d)}</small></span><small>替える</small></button>`:'<span class="bad">操縦できる人がいません</span>'}`;
   if(e){const H=cvHere();h+=`<small>いっしょに乗る人（${cvMan(e.id).length}／${seats}人）</small>${men(cvMan(e.id).filter(c=>!c.cd),true)}<button data-k="out" ${H?'':'disabled'}>隊から外す<br><small>${H?H.c?esc(H.c)+'に預ける':'駐車場に停める':'街か自分の基地で外せます'}</small></button>`;}
   else if(d)h+='<small>真ん中の図で、置く場所を押します</small>';return h;}
- function foot(){const n=cvIn().length+1,[v,w]=cvSpd(),wait=cvIn().some(e=>!CV.M.has(e.id)&&!e.bad);return`<span><b>${n}台</b>／${CV.max}台</span><span>隊の速さ ${wait?'…':v>1e6?'—':`<b>時速${Math.round(v)}km</b>${w?`（いちばん遅い：${esc(w)}）`:''}`}</span><span>乗る人 <b>${crew.length+CV.C.length}人</b></span><span class="m" role="status">${U.busy||msg}</span>`;}
+ function foot(){const n=cvIn().length+1,[v,w]=cvSpd(),wait=cvIn().some(e=>!CVY.M.has(e.id)&&!e.bad);return`<span><b>${n}台</b>／${CVY.max}台</span><span>隊の速さ ${wait?'…':v>1e6?'—':`<b>時速${Math.round(v)}km</b>${w?`（いちばん遅い：${esc(w)}）`:''}`}</span><span>乗る人 <b>${crew.length+CVY.C.length}人</b></span><span class="m" role="status">${U.busy||msg}</span>`;}
  function put(k,h){const q=box.querySelector('.'+k);if(html[k]!==h){const t=q.scrollTop,l=q.scrollLeft;html[k]=h;q.innerHTML=h;q.scrollTop=t;q.scrollLeft=l;}}
  function paint(){if(!U.on)return;const s=cur(),h=cvHere();if(!s)U.sel=null;put('h',`${ICON(26)}<b>隊を組む</b><span>${h?h.c?esc(h.c):'自分の基地':''}</span><button data-k="x">閉じる</button>`);put('p',left());put('f',field(s));put('d',right(s));put('b',foot());}
  async function run(t,f){U.busy=t;paint();await new Promise(r=>setTimeout(r,60));let w='';try{w=await f();}catch(e){console.error(e);w='うまくいきませんでした';}U.busy='';if(w)say(w);paint();return w;}
@@ -59,11 +59,11 @@ const CVU={on:false,sel:null,buy:false,pick:'',busy:'',drv:{}};
  box.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled||U.busy)return;const d=b.dataset,s=cur();let w='';
   if(d.k==='x')return cvUiClose();if(d.s){U.sel={k:'e',id:d.s};U.pick='';}else if(d.me){U.sel={k:'me'};U.pick='';}else if(d.g){U.sel={k:'g',id:d.g};U.pick='';quote(d.g);}
   else if(d.to&&s){const r=d.to[0],sd=+d.to.slice(1)||0;if(s.k==='e')w=cvRole(s.e,r,sd);else{const c=drvOf(s.id);w=c?cvJoin(s.o,c,r,sd):'操縦できる人がいません';}}
-  else if(d.m!=null&&s){const e=s.e,c=(e?crew.concat(CV.C):crew.slice())[d.m];if(!e){U.drv[s.id]=c;U.pick='';}else if(U.pick==='drv'){w=cvMove(c,e,1);if(!w)U.pick='';}else w=cvMove(c,c.cv===e.id?null:e);}
+  else if(d.m!=null&&s){const e=s.e,c=(e?crew.concat(CVY.C):crew.slice())[d.m];if(!e){U.drv[s.id]=c;U.pick='';}else if(U.pick==='drv'){w=cvMove(c,e,1);if(!w)U.pick='';}else w=cvMove(c,c.cv===e.id?null:e);}
   else if(d.k==='buy'){U.buy=true;U.sel=null;}else if(d.k==='back'){U.buy=false;U.sel=null;}else if(d.k==='drv'||d.k==='men')U.pick=d.k;else if(d.k==='un')U.pick='';
   else if(d.k==='fill'&&s)w=cvFill(s.e);
   else if(d.k==='out'&&s){run('外しています',()=>cvLeave(s.e));return;}
-  else if(d.k==='pay'&&s){run('届けています',async()=>{const n=new Set(CV.L),w=await cvBuy(s.id,null);if(!w){const e=CV.L.find(e=>!n.has(e));U.buy=false;U.sel=e?{k:'e',id:e.id}:null;}return w;});return;}
+  else if(d.k==='pay'&&s){run('届けています',async()=>{const n=new Set(CVY.L),w=await cvBuy(s.id,null);if(!w){const e=CVY.L.find(e=>!n.has(e));U.buy=false;U.sel=e?{k:'e',id:e.id}:null;}return w;});return;}
   if(w)say(w);paint();});
  window.cvUiOpen=()=>{U.on=true;U.sel=null;U.buy=false;U.pick='';U.busy='';msg='';html={};my='';box.innerHTML=['h','p','f','d','b'].map(k=>`<div class="${k}"></div>`).join('');box.style.display='grid';paint();setTimeout(()=>{if(!U.on)return;try{my=vehThumb()||'';}catch(e){}paint();},60);};
  window.cvUiClose=()=>{U.on=false;box.style.display='none';box.innerHTML='';html={};if(CITYUI.open)renderCity();if(document.getElementById('crewp').style.display==='flex')renderCrewP();};
