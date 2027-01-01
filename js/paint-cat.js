@@ -110,7 +110,7 @@ let pcatCab=()=>0;  // 操縦席を塗る（中身は cab-ui.js）
 /* ---- 1つずつ塗る道具：いまのカテゴリの物だけに効く ---- */
 {const _p=PTAB;PTAB=function(){return editMode==='int'?palTab.int==='塗装':_p();};}
 {const _t=ptTool;ptTool=function(){const t=PB.tgt;return pcatMs()?'select':editMode==='int'?'itemPaint':t==='at'?'apPaint':t==='gac'?'gearPaint':t==='etc'?'select':['wpn','crane','cargo','out','furn'].includes(t)?'itemPaint':_t();};}
-{const _s=ptSync;ptSync=function(){if(editMode==='int'&&PTAB())PB.tgt='furn';else if(PB.ms&&!PB.ms.includes(PB.tgt))PB.tgt=PB.ms[0];if(!PTGT[PB.tgt])PB.tgt='wall';if(PB.now!==PB.tgt||!PB.C)pcatLoad();if(pcatMs()){if(PB.trk){PB.trk=false;leaveTrackView();}EPC=ptBrush();return;}if(PB.tgt==='gear')GPT='pc';if(PB.tgt==='gac')GPT='ac';
+{const _s=ptSync;ptSync=function(){if(PTAB()){/* 室内で塗ったあと外へ戻ったら、外で最後に選んでいた所にする */if(editMode==='ext'){if(PB.em==='int'){PB.tgt=PB.ex||'wall';queueMicrotask(()=>{if(PTAB()&&/Paint$/.test(tool)&&tool!==ptTool())pickTool(ptTool());});}PB.ex=PB.tgt;}PB.em=editMode;}if(editMode==='int'&&PTAB())PB.tgt='furn';else if(PB.ms&&!PB.ms.includes(PB.tgt))PB.tgt=PB.ms[0];if(!PTGT[PB.tgt])PB.tgt='wall';if(PB.now!==PB.tgt||!PB.C)pcatLoad();if(pcatMs()){if(PB.trk){PB.trk=false;leaveTrackView();}EPC=ptBrush();return;}if(PB.tgt==='gear')GPT='pc';if(PB.tgt==='gac')GPT='ac';
   if(editMode==='int'){EPC=ptBrush();return;}const g=PB.tgt;if(g==='gac')PB.tgt='gear';try{return _s.apply(this,arguments);}finally{PB.tgt=g;}};}
 let PCTAP=null;   // タップで塗っている間、ほかのカテゴリの物を素通りする
 {const _p=pickItemRay;pickItemRay=function(){if(!PCTAP)return _p.apply(this,arguments);const all=items;items=all.filter(o=>pcatItem(o)===PCTAP);try{return _p.apply(this,arguments);}finally{items=all;}};}
