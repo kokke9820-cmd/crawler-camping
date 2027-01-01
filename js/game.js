@@ -1888,23 +1888,25 @@ function arriveJobs(city){const msg=[];for(const j of [...JOBST.active]){if((j.t
 /* ---- 物語：滅んだ未来都市の終わり ---- */
 const ruinBy=n=>MAP.ruins.find(r=>r.name.includes(n))||MAP.ruins[0];
 const STORY=[
-  {at:'ハルシャ',who:'老人ドル',title:'白い塔の昔話',intro:'「わしの婆さんの、そのまた婆さんの頃の話だ。東の果てに、白い塔が雲まで伸びる都市があったそうな。夜でも青い光が消えん都市だ……。若いの、見てきてくれんか」',
+  {at:'ハルシャ',who:'老人ドル',i:'kao/doru',title:'白い塔の昔話',intro:'「わしの婆さんの、そのまた婆さんの頃の話だ。東の果てに、白い塔が雲まで伸びる都市があったそうな。夜でも青い光が消えん都市だ……。若いの、見てきてくれんか」',
     task:()=>'滅びた未来都市アルコを見つける',need:()=>siteSt(ruinBy('アルコ')).f,
     done:'「本当にあったのか……。あそこの瓦礫の下には、昔の記録が眠っておるはずだ。掘り出せたなら、ドレン交易所の学者セナを訪ねるといい」'},
-  {at:'ドレン交易所',who:'学者セナ',title:'記録片',get intro(){return(JOBST.fst&&JOBST.fst.s?'「また会ったな。郵便のときは名乗らなかった。わしはセナ。遺跡の記録を読んでおる」\n':'「わしはセナ。遺跡の記録を読んでおる」\n')+this.in0;},in0:'「アルコの記録だと？ 本物なら、ぜひ読みたい。遺跡を掘れば、金属の板に刻まれた記録片が出てくるはずだ。この歳になって、まだそんな楽しみが残っているとはな」',
+  {at:'ドレン交易所',who:'学者セナ',i:'dren/rojin',title:'記録片',get intro(){return(JOBST.fst&&JOBST.fst.s?'「また会ったな。郵便のときは名乗らなかった。わしはセナ。遺跡の記録を読んでおる」\n':'「わしはセナ。遺跡の記録を読んでおる」\n')+this.in0;},in0:'「アルコの記録だと？ 本物なら、ぜひ読みたい。遺跡を掘れば、金属の板に刻まれた記録片が出てくるはずだ。この歳になって、まだそんな楽しみが残っているとはな」',
     task:()=>`アルコを発掘して記録片を見つける（遺跡で5t以上掘る：いま${Math.floor(JOBST.story.dig[ruinBy('アルコ').id]||0)}t）`,need:()=>JOBST.story.f.rec1,
     done:'記録片の文字：「……第七区画。軌道塔からの補給、三十日途絶。配給を半分に……」\nセナ「補給？ あの都市は、空から何かを受け取って生きていたのか。続きを読むには、読み取り機が要るな」'},
-  {at:'ドレン交易所',who:'学者セナ',title:'読み取り機',intro:'「記録片を全部読むには、古い型の読み取り機を組まねばならん。電子部品が7tあれば作れる。なに、手はまだ動くさ」',
+  {at:'ドレン交易所',who:'学者セナ',i:'dren/rojin',title:'読み取り機',intro:'「記録片を全部読むには、古い型の読み取り機を組まねばならん。電子部品が7tあれば作れる。なに、手はまだ動くさ」',
     task:()=>`電子部品を7t届ける（いま${Math.floor(INV.elec||0)}t）`,need:()=>(INV.elec||0)>=7,use:()=>{INV.elec-=7;if(INV.elec<0.05)delete INV.elec;saveInv();},
     done:'読み取り機が記録を再生した。「市民の皆さんへ。軌道塔の停止により、都市の維持はできません。セレスへの移動を開始してください……」\nセナ「……待て。この板は、ドルの婆さんの話より、ずっと古い。あの街には、あとから人が住み着いたのだな。……それに、セレス。もう一つの都市だ。鉄塔市ヴァラの技師が、あの辺りの古い鉄骨に詳しいと聞いている」'},
-  {at:'鉄塔市ヴァラ',who:'技師ボルド',rep:10,title:'塔の骨組み',intro:'「セレスだと？ あそこの塔の鉄骨は、うちの鉄塔とまったく同じ造りだ。……何か知ってるなら、記録を持ってきな」',
+  {at:'鉄塔市ヴァラ',who:'技師ボルド',i:'kao/bord',rep:10,title:'塔の骨組み',intro:'「セレスだと？ あそこの塔の鉄骨は、うちの鉄塔とまったく同じ造りだ。……何か知ってるなら、記録を持ってきな」',
     task:()=>`沈んだ塔の都市セレスで記録片を見つける（5t以上掘る：いま${Math.floor(JOBST.story.dig[ruinBy('セレス').id]||0)}t）`,need:()=>JOBST.story.f.rec2,
     done:'記録片：「……避難は終わらない。最後の船〈ヴェガ〉が墜ちた。もう誰も、空へは上がれない……」\nボルド「ヴァラの塔はな、じいさんたちがセレスから運んだ骨組みで建てたんだ。俺たちは、あの都市の残りで生きてる。……ヴェガの名は、塩湖の長老が知ってるかもしれん」'},
-  {at:'塩湖のケル',who:'ケルの長老',rep:10,title:'最後の船',intro:'「ヴェガの名を、どこで聞いた？……墜ちた船の中に航海記録が残っておれば、すべて話そう」',
+  {at:'塩湖のケル',who:'ケルの長老シティン',i:'kao/siti',rep:10,title:'最後の船',intro:'「ヴェガの名を、どこで聞いた？……墜ちた船の中に航海記録が残っておれば、すべて話そう」',
     task:()=>`墜落した宇宙船〈ヴェガ〉で航海記録を見つける（5t以上掘る：いま${Math.floor(JOBST.story.dig[ruinBy('ヴェガ').id]||0)}t）`,need:()=>JOBST.story.f.rec3,
-    done:'航海記録：「兵員、予定の数に届かず。参加を拒んだ者は、水と塩の地に拘留した。残りの者で塔より発進する……。補助炉に異常。高度が下がる……」\n長老「兵員……。街の者には、避難の船と伝えておったはずだ。あれは、戦に行く船だったのか。先祖は、それを拒んで捕らわれたのだな。わしらは、船に乗らずに残ったとしか聞いておらなんだ。……あの船の炉は、まだ青く燃えている。いつか誰かが、それをどうするか決めねばならん」'},
-  {at:'ハルシャ',who:'老人ドル',title:'荒野の人々',intro:'「おお、戻ったか。顔を見ればわかる。何か、大きなことを知ったんだな」',task:()=>'ハルシャの老人ドルに話す',need:()=>true,
+    done:'航海記録：「兵員、予定の数に届かず。参加を拒んだ者は、水と塩の地に拘留した。残りの者で塔より発進する……。補助炉に異常。高度が下がる……」\nシティン「兵員……。街の者には、避難の船と伝えておったはずだ。あれは、戦に行く船だったのか。先祖は、それを拒んで捕らわれたのだな。わしらは、船に乗らずに残ったとしか聞いておらなんだ。……あの船の炉は、まだ青く燃えている。いつか誰かが、それをどうするか決めねばならん」'},
+  {at:'ハルシャ',who:'老人ドル',i:'kao/doru',title:'荒野の人々',intro:'「おお、戻ったか。顔を見ればわかる。何か、大きなことを知ったんだな」',task:()=>'ハルシャの老人ドルに話す',need:()=>true,
     done:'あなたは、白い塔の都市と、墜ちた船と、残った人々の話をした。\nドル「そうか……。わしらは皆、あの都市の子どもだったんだな」\n――第一部 おわり。荒野の物語は、まだ続く。'}];
+// 話す人の顔（i＝img の中の場所）を、文の左に出す
+const storyFace=(s,t)=>`<div style="display:flex;gap:12px;align-items:flex-start"><img src="img/${s.i}.webp" alt="${s.who}" style="width:88px;height:88px;flex:none;border-radius:10px;border:1px solid rgba(240,162,74,.45);object-fit:cover"><div style="flex:1;min-width:0">${t}</div></div>`;
 function storyNow(){return STORY[JOBST.story.ch]||null;}
 // 遺跡の発掘量を記録（記録片が出る）
 function storyDig(s,amt){const D=JOBST.story.dig;D[s.id]=(D[s.id]||0)+amt;const ch=JOBST.story.ch,f=JOBST.story.f;
@@ -1925,8 +1927,8 @@ function hearRumor(city){const t=rumorFor(city);if(t.site!=null){const st=siteSt
 function renderJobs(body,foot,c){const rp=repOf(c.name);let h=guildBox(c)+`<div style="margin-bottom:8px">${c.name}での信用：<b style="color:#ffe08a">${Math.round(rp)}</b>（${REPN(rp)}）<span class="note">　依頼を果たすと上がり、良い仕事と値引きが増えます</span></div>`;
   // 物語
   const s=storyNow();if(s&&s.at===c.name&&repOf(c.name)>=(s.rep||0)){const ok=s.need();h+=`<div style="border:1px solid rgba(240,162,74,.5);border-radius:10px;padding:8px 10px;margin-bottom:10px;background:rgba(240,162,74,.08)">
-      <div style="color:var(--ac);font-weight:700">📖 街の話：${s.title}（${s.who}）</div><div class="note" style="color:var(--tx);white-space:pre-wrap;margin:4px 0">${s.intro}</div>
-      <div class="note">目的：${s.task()}</div>${ok?'<button data-story="1" style="margin-top:6px;padding:6px 12px">話す・報告する</button>':''}</div>`;}
+      <div style="color:var(--ac);font-weight:700">📖 街の話：${s.title}（${s.who}）</div>${storyFace(s,`<div class="note" style="color:var(--tx);white-space:pre-wrap;margin:4px 0">${s.intro}</div>
+      <div class="note">目的：${s.task()}</div>${ok?'<button data-story="1" style="margin-top:6px;padding:6px 12px">話す・報告する</button>':''}`)}</div>`;}
   else if(s&&s.at!==c.name)h+=`<div class="note" style="margin-bottom:8px">📖 物語の続き：${s.at}の${s.who}が待っています（${s.task()}）</div>`;
   else if(s)h+=`<div class="note" style="margin-bottom:8px">📖 ${s.who}は、もう少し信用してくれたら話してくれそうです（信用${s.rep}以上）</div>`;
   else h+='<div class="note" style="margin-bottom:8px">📖 第一部はおわりました。物語は、またいつか続きます。</div>';
@@ -1950,7 +1952,7 @@ function renderJobs(body,foot,c){const rp=repOf(c.name);let h=guildBox(c)+`<div 
   body.querySelectorAll('[data-rumor]').forEach(b=>b.onclick=()=>{hearRumor(c);R();});
   body.querySelectorAll('[data-loan]').forEach(b=>b.onclick=()=>{payLoan(b.dataset.loan);R();});
   body.querySelectorAll('[data-story]').forEach(b=>b.onclick=()=>{const s=storyNow();if(!s||!s.need())return;if(s.use)s.use();JOBST.story.ch++;addRep(c.name,8);saveJobs();
-    body.innerHTML=`<div style="color:var(--ac);font-weight:700;margin-bottom:6px">📖 ${s.title}</div><div style="white-space:pre-wrap;line-height:1.7">${s.done}</div>`;foot.innerHTML='<button data-p="jobpage">続ける</button>';
+    body.innerHTML=`<div style="color:var(--ac);font-weight:700;margin-bottom:6px">📖 ${s.title}</div>${storyFace(s,`<div style="white-space:pre-wrap;line-height:1.7">${s.done}</div>`)}`;foot.innerHTML='<button data-p="jobpage">続ける</button>';
     foot.querySelector('button').onclick=()=>{CITYUI.page='job';renderCity();};});}
 /* ================= 始まり：キャラ作成 → ハルシャのギルド → 付き添いの配送（作者が選択 2026-12-16。数字は仮） ================= */
 const GRANK=['見習い','駆け出し','一人前','腕利き','名うて'],GRANKN=[0,1,4,10,20]; // ランク：果たした依頼の数（仮）

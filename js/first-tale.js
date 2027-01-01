@@ -4,7 +4,7 @@
    ・進み具合：JOBST.tut（1 往復の間・2 戻った・3 終わり）と JOBST.fst：s（1 郵便を届けた・2 帰りの荷を預かった）、r（運び屋に 'help' 分けた・'pass' 通り過ぎた）、pur（1 浄水器が半額・2 使った）
    ・依頼の印 j.tut は、行きが 1、帰りが 2。どちらかを抱えている間は、襲う生き物や次の話が出ない
    ・話の画面はチャルカムの章と同じ物（js/chalkam-tale.js の chfTalk）、道ばたの車両は js/story-fight.js の SFX。数字は js/price.js の first */
-Object.assign(CHFP,{rita:{n:'リタ',r:'流れ者ギルドの受付',i:'harsha/rita'},daru:{n:'ダルマン',r:'ハルシャの技師',i:'klazo/daru'},hako:{n:'運び屋',r:'',i:''},rojin:{n:'老人',r:'',i:'dren/rojin'}});
+Object.assign(CHFP,{rita:{n:'リタ',r:'流れ者ギルドの受付',i:'harsha/rita'},daru:{n:'ダルマン',r:'ハルシャの技師',i:'klazo/daru'},hako:{n:'ユリアス',r:'運び屋',i:'kao/yuri'},rojin:{n:'老人',r:'',i:'dren/rojin'}});
 const fstS=()=>JOBST.fst=JOBST.fst||{},fstHero=()=>crew.find(x=>x.hero)||crew[0],fstOut=()=>JOBST.tut===1&&JOBST.active.some(j=>j.tut===1);
 Object.assign(CHFTT,{fg1:'流れ者ギルド本部',fg2:'流れ者ギルド本部',fg3:'流れ者ギルド本部',fm:'整備場',fh:'市場の入口で',fd:'郵便の届け先',fe:'ハルシャへ戻って',ft:'駆け出しの仕事',fz:'ダルマンの整備場'});
 const FSRT={
@@ -58,9 +58,9 @@ function fstPick(k){const F=fstS();if(!FSR.U||F.r)return;if(k==='help'){if((INV.
  else fstTell('「わかった。救助隊には、あたしから知らせておく」');F.r=k;saveJobs();DRIVE.hudT=5;}
 function fstTick(dt){if(FSR.t>0)FSR.t-=dt;if(!FSR.U){if(!FSR.w&&fstOut()&&!fstS().r&&!fstS().s&&!CITYUI.open&&!TC.on&&!CB.on&&!SF.on&&!AR.on)fstLoad();return;}
  sfPose(FSR.U,dt);const d=fstD();if(!fstOut()||fstS().r&&d>500)return fstDrop();if(d<140)FSR.near=1;else if(FSR.near&&d>260&&!fstS().r)fstPick('pass');}
-const fstHud=()=>{const F=JOBST.fst;if(!FSR.U||!F||SF.on||fstD()>140||F.r==='pass')return'';const n=x=>`<span style="font-size:15px;line-height:1.6">${x}</span><br>`;if(F.r==='help')return n('<b>運び屋</b>　「助かった！ ドレンに着いたら、礼をさせてくれ」');
+const fstHud=()=>{const F=JOBST.fst;if(!FSR.U||!F||SF.on||fstD()>140||F.r==='pass')return'';const n=x=>`<span style="font-size:15px;line-height:1.6">${x}</span><br>`;if(F.r==='help')return n('<b>ユリアス</b><small>（運び屋）</small>　「助かった！ ドレンに着いたら、礼をさせてくれ」');
  const mv=Math.abs(VEH.v||0)>.5,L=Math.round(PX.first.fuel*1000),no=(INV.fuel||0)<PX.first.fuel*2,B=(k,t,off)=>`<button data-fst="${k}" ${off?'disabled':''} style="pointer-events:auto;min-height:44px;padding:6px 16px;margin:6px 8px 0 0;font-size:15px">${t}</button>`;
- return n('<b>運び屋</b>　「燃料が切れて動けないんだ。少し分けてもらえないか」')+B('help',mv?'止まると分けられます':no?'燃料が足りません':`燃料を${L}L分ける`,mv||no)+B('pass','通り過ぎる');};
+ return n('<b>ユリアス</b><small>（運び屋）</small>　「燃料が切れて動けないんだ。少し分けてもらえないか」')+B('help',mv?'止まると分けられます':no?'燃料が足りません':`燃料を${L}L分ける`,mv||no)+B('pass','通り過ぎる');};
 {const h0=siteHud;siteHud=function(){return fstHud()||h0.apply(this,arguments);};const u0=driveUpdate;driveUpdate=function(dt){const r=u0.apply(this,arguments);if(DRIVE.on&&!BUILDMODE&&!TOURMODE&&(JOBST.tut===1||FSR.U))fstTick(dt);return r;};
  const s0=stopDrive;stopDrive=function(){fstDrop();return s0.apply(this,arguments);};const o0=openCity;openCity=function(){fstDrop();FSR.t=0;return o0.apply(this,arguments);};}
 document.addEventListener('pointerdown',e=>{const b=e.target.closest&&e.target.closest('[data-fst]');if(!b||b.disabled)return;e.preventDefault();e.stopPropagation();fstPick(b.dataset.fst);},true);

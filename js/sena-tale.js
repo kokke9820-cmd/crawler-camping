@@ -5,7 +5,7 @@
      街のほか、荒野の基地と街の店にも、ほかの人と同じように残せる。話で要る所では、どこにいても車両に合流する（rtCome）
    ・乗っている間は、命中とレーダーが良くなる。量は js/price.js の PX.sena
    ・荒野の車両は js/story-fight.js、会話は js/chalkam-tale.js・js/chalkam-sub.js、記録の数え方は js/mukade-calm.js。これらのあとに読む */
-Object.assign(CHFP,{rit2:{n:'リタ',r:'乗組員',i:'harsha/rita'},seng:{n:'セナ',r:'学者',i:'dren/rojin'},shik:{n:'見張りの頭',r:'死海漠族',i:''},grem:{n:'グレム',r:'鉱山の経営者',i:'klazo/grem'},nadi:{n:'ナディ',r:'新しい住人の代表',i:'klazo/nadi'}});
+Object.assign(CHFP,{rit2:{n:'リタ',r:'乗組員',i:'harsha/rita'},seng:{n:'セナ',r:'学者',i:'dren/rojin'},shik:{n:'ピアズ',r:'死海漠族の見張りの頭',i:'kao/piaz'},grem:{n:'グレム',r:'鉱山の経営者',i:'klazo/grem'},nadi:{n:'ナディ',r:'新しい住人の代表',i:'klazo/nadi'}});
 const SNT='セナとの協力',SND_='ドレン交易所',SNK='クラーゾ',snS=()=>JOBST.sen||(JOBST.sen={s:0});
 Object.assign(CHFTT,{n1:SNT,n2:SNT,n3:SNT,n4:SNT,n5a:SNT,n5b:SNT,n6:SNT});
 Object.assign(CHFT,{
@@ -102,4 +102,4 @@ SUJN.rec='記録探し';SUMK.rec=SUMK.look;{const D=Object.getOwnPropertyDescrip
   if(!T)return null;return{k:'rec',P,T,on:0,ok:!why,why};};
  const g0=suGo;suGo=function(q){g0.apply(this,arguments);if(SUJ&&q.k==='rec'){SUJ.k='look';SUJ.sn=1;SUJ.need=.5;}};
  const e0=suDone;suDone=function(){const J=SUJ;if(!J||!J.sn)return e0.apply(this,arguments);J.st='back';const S=snS();S.ser=2;mkMem().r['セレス']=1;saveJobs();toast(`セレスで、信号の記録を見つけました（${mkRn()}/4）。${snAll()?'ドレン交易所のセナに見せましょう':'残りの遺跡も回りましょう'}`);
-  setTimeout(()=>{const go=()=>{SNW.go=1;SNW.t=0;};if(SNW.U)chfCalm({k:'n5b',who:'見張りの頭',ok:()=>!!SNW.U&&DRIVE.on&&!CITYUI.open&&snAt()<2600,end:go,no:go});},3000);};}
+  setTimeout(()=>{const go=()=>{SNW.go=1;SNW.t=0;};if(SNW.U)chfCalm({k:'n5b',who:'ピアズ',ok:()=>!!SNW.U&&DRIVE.on&&!CITYUI.open&&snAt()<2600,end:go,no:go});},3000);};}
