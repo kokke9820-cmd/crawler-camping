@@ -1680,7 +1680,7 @@ function renderCity(){const c=CITYUI.city,pg=CITYUI.page;document.getElementById
     if(p==='crew'){openCrewP(c);return;}
     if(p==='mod'){closeCity();stopDrive();setEditMode('ext');toast(`${c.name}の工房です。終わったら「走らせる」で出発します`);return;}
     CITYUI.page=p;renderCity();});}
-const CITYDESC={'ハルシャ':'墜落した巨大な宇宙船の残骸に根付いた街。バラックと雑多な階層ビルが並び、流れ者ギルドの本部がある','ドレン交易所':'古い塔の遺跡を中心に、荒れ谷に栄えた大きな交易所。遺物と産物、学者と商人が集まる',
+const CITYDESC={'ハルシャ':'墜落した巨大な宇宙船の残骸に根付いた街。バラックと雑多な階層ビルが並び、配送ギルドの本部がある','ドレン交易所':'古い塔の遺跡を中心に、荒れ谷に栄えた大きな交易所。遺物と産物、学者と商人が集まる',
   '塩湖のケル':'白い塩の湖のほとりの村。昔、船に乗らずに残った人々の子孫が、古い言い伝えを守って暮らす','鉄塔市ヴァラ':'巨大な遺跡を蝕むように建つ、黒煙に包まれた鉄塊の街。ピラミッド城の下にスラムが広がる','南の検問所':'昔の防壁の門に住みついた、半分兵隊・半分商人の町。放射性物質の持ち込みは禁止',
   'チャルカム':'大きな湖のまわりに栄えたオアシス都市。人が集まり商売が盛んだが、陰謀と策謀の街でもある','ガルナ':'古代の兵器にえぐられた山脈の中腹に、こびりつくように暮らす人々の交易所。山脈を敬う信仰の土地',
   'タリアリ':'風の強い高台にある、見張りと通信の村。荒野の様子がここに集まる','クラーゾ':'大きな古い坑道が崩れてできた崖の町。採掘の熱で、古い住人と新しい住人の揉め事が絶えない','ルーメ':'中心の領域を見張り続ける厳格な街。クレーターの影に地下施設を築き、古代の遺物や珍しい資源を扱う',
@@ -1959,7 +1959,7 @@ let fstMail=()=>false,fstRadio=()=>''; // 中身は js/first-tale.js（行きの
 function guildSt(){if(!JOBST.guild)JOBST.guild={pts:0};return JOBST.guild;}
 function guildRank(){const p=guildSt().pts;let r=0;GRANKN.forEach((n,k)=>{if(p>=n)r=k;});return r;}
 function guildBox(c){const g=guildSt(),r=guildRank(),nx=GRANKN[r+1];
-  let h=`<div style="margin-bottom:8px">🏷 流れ者ギルドのランク：<b style="color:#ffe08a">${GRANK[r]}</b>${nx!=null?`<span class="note">　あと${nx-g.pts}件の依頼で「${GRANK[r+1]}」</span>`:''}</div>`;
+  let h=`<div style="margin-bottom:8px">🏷 配送ギルドのランク：<b style="color:#ffe08a">${GRANK[r]}</b>${nx!=null?`<span class="note">　あと${nx-g.pts}件の依頼で「${GRANK[r+1]}」</span>`:''}</div>`;
   if(JOBST.loan>0){const here=GUILDC.includes(c.name);h+=`<div style="margin-bottom:8px">💰 ギルドへの借金（小型運搬車の代金）：<b style="color:#f0b08a">${Math.round(JOBST.loan).toLocaleString()}Cr</b>`+
     (here?` ${loanBtn('loan')}`:'<span class="note">　ギルドのある街（ハルシャ・鉄塔市ヴァラ・チャルカム）で返せます</span>')+'</div>';}
   if(JOBST.resc>0)h+=`<div style="margin-bottom:8px">救助の立て替え：<b style="color:#f0b08a">${Math.round(JOBST.resc).toLocaleString()}Cr</b> ${loanBtn('resc')}</div>`;
@@ -1982,7 +1982,7 @@ function tutJob(){const H=MAP.cities[0],T=cityByName(TUTTO),d=Math.hypot(T.x-H.x
   setInterval(()=>{const t=JOBST.tut===1&&DRIVE.on&&!(CITYUI&&CITYUI.open)&&!BUILDMODE?fstRadio():'';d.style.display=t?'block':'none';if(t)d.innerHTML=`📻 <b style="color:var(--ac)">${RITA}</b>：${t}`;},500);}
 // キャラ作成：名前・見た目（乗組員の編集）→ 得意な仕事。出自と最初の仲間はなし
 function ngCreate(){window.__ngLock=true;const box=document.getElementById('crewBox');document.getElementById('crewp').style.display='flex';const h=crew[0];
-  box.innerHTML=`<h3>🧭 流れ者の旅立ち</h3><div style="line-height:1.8;margin:6px 0 12px">巨大なクレーターの底に、オアシス都市ハルシャがある。墜落した宇宙船の残骸に根付いたこの街の、流れ者ギルドで、あなたの旅が始まる。<br>まずは、あなたの名前と見た目を決めましょう。</div><div class="row2"><button id="ngLook" style="background:var(--ac);color:#2a1a08;font-weight:700">決める ▶</button></div>`;
+  box.innerHTML=`<h3>🧭 流れ者の旅立ち</h3><div style="line-height:1.8;margin:6px 0 12px">巨大なクレーターの底に、オアシス都市ハルシャがある。墜落した宇宙船の残骸に根付いたこの街の、配送ギルドで、あなたの旅が始まる。<br>まずは、あなたの名前と見た目を決めましょう。</div><div class="row2"><button id="ngLook" style="background:var(--ac);color:#2a1a08;font-weight:700">決める ▶</button></div>`;
   box.querySelector('#ngLook').onclick=()=>openLookEditor(h,ngJob);}
 function ngJob(){const box=document.getElementById('crewBox'),h=crew[0];
   box.innerHTML=`<h3>🛠 ${h.name}の得意な仕事</h3><div class="note" style="margin-bottom:10px">得意な仕事は、最初から腕前が★2つ上です（ほかの仕事も、続けると伸びます）。あとから変えることはできません。</div>

@@ -60,7 +60,7 @@ function rtLeave(city){const c=rtCar();if(!c||crew.length<2)return;JOBST.rita={a
 /* ================= 「依頼」の画面 ================= */
 const snOre=()=>(snS().ore||0)>=PX.sena.ore-.01&&(INV.rare||0)>=PX.sena.ore-.01,snAll=()=>mkRn()>=MKC.ruin.length&&snS().ser===2;
 function snBox(c){const S=snS(),n=c.name,F=h=>chfFrame(SNT,h),need=PX.sena.ore;
- if(S.s===0)return n===CHFH?F(chfRow('rita','ギルドの前で、荷物をまとめている',chfBtn('n1','話を聞く'))):'>ハルシャの流れ者ギルドの前で、リタが待っています';
+ if(S.s===0)return n===CHFH?F(chfRow('rita','ギルドの前で、荷物をまとめている',chfBtn('n1','話を聞く'))):'>ハルシャの配送ギルドの前で、リタが待っています';
  if(S.s===1)return n===SND_?F(chfRow('seng','机いっぱいに、古い機械を広げている',chfBtn('n2','紹介状を渡す'))):'>ゲーティアの紹介状を、ドレン交易所の学者セナに渡しましょう';
  if(S.s===2){if(n===SND_&&snOre())return F(chfRow('seng','組みかけの機械の前にいる',chfBtn('n4',`レアメタルを${need}t渡す`)));
   if(n===SNK)return F(chfRow('grem',`「掘るのは1日に${qtyS('rare',PX.klazo.ore)}までだ。${Math.ceil(need/PX.klazo.ore)}日かかる。約束だからな、誰が頼んでも変えん」`)+chfRow('nadi','「空気の機械、1台新しくなったよ。咳をする人が減った」')+`<div style="margin-top:8px">大空洞で掘ったレアメタル　${qtyS('rare',Math.min(need,S.ore||0))} ／ ${need}t${snOre()?'。ドレンのセナに届けましょう':''}</div>`);
