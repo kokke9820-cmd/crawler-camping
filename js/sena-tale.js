@@ -50,7 +50,7 @@ function rtLeave(city){const c=rtCar();if(!c||crew.length<2)return;JOBST.rita={a
  const l0=dnLose;dnLose=function(d){const c=dnC(d);if(!rtIs(c))return l0.apply(this,arguments);dnSaved(d,1);if(!d.b)toast('リタは、自分で歩いて車両へ戻りました');};
  // 乗っている間の効き目
  const j0=jobE;jobE=function(k){const e=j0.apply(this,arguments);return k==='scout'&&rtOn()?Math.min(2.5,e+PX.sena.sen):e;};
- const f0=cbFireShot;cbFireShot=function(){if(arguments[8]&&DRIVE.on&&rtOn())arguments[9]=Math.min(90,(arguments[9]||0)+PX.sena.aim);return f0.apply(this,arguments);};
+ const f0=cbFireShot;cbFireShot=function(){if(arguments[7]/* 自分が撃つとき */&&DRIVE.on&&rtOn())arguments[8]=Math.min(90,(arguments[8]||0)+PX.sena.aim);return f0.apply(this,arguments);};
  // 乗組員の画面
  const r0=renderCrewP;renderCrewP=function(){const r=r0.apply(this,arguments);if(BUILDMODE)return r;const box=document.getElementById('crewBox'),city=CREWP.city,c=rtCar(),h3=box.querySelector('h3'),row=(t,b)=>{const d=document.createElement('div');d.id='rtRow';d.style.cssText='display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:4px 0 8px;font-size:14px';d.innerHTML=`<span>${t}</span>${b||''}`;h3.after(d);return d.querySelector('button');};
   if(c){const l=box.querySelector(`[data-look="${c.id}"]`),f=box.querySelector(`[data-fire="${c.id}"]`);if(l)l.remove();if(f){const b=f.cloneNode();b.removeAttribute('data-fire');b.id='rtOff';b.textContent='街に残す';b.disabled=crew.length<2;b.style.minHeight='40px';f.replaceWith(b);b.onclick=()=>{rtLeave(city);renderCrewP();};}

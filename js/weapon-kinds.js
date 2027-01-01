@@ -53,7 +53,7 @@ const fitDodge=(k,V,v)=>(FIT.dg[k]||0)*fitSmall(V)*fitK(Math.abs(v),FIT.v);
 fitMul=(V,D,z,k)=>{if(cbLive(V))return 1;const Q=V.zones[z];return(k==='mg'&&cbArL(V,D,z)>0?1-FIT.mg*fitK(Q.mm,FIT.mm):1)*(z==='B'||z[0]==='G'?1+(FIT.wk-1)*fitBig(V):1);};
 {const _f=cbFireShot;cbFireShot=function(w,W_,V,S,yw,TV,TS,mine,bonus,dist,off){if(off&&Math.random()<fitBig(TV))off=false;if(!off&&Math.random()<fitDodge(W_.k,TV,mine?CB.opp.v||0:VEH.v))off=true;if(!off&&W_.k==='missile'&&Math.random()<wkLose(W_,dist))off=true;return _f.call(this,w,W_,V,S,yw,TV,TS,mine,bonus,dist,off);};
  const _a=cbAimPt;cbAimPt=function(TV,TD,md){return _a(TV,TD,md==='auto'&&Math.random()<FIT.am*fitBig(TV)?'gear':md);};}
-const fitTxt=k=>({he:'小さく速い車両には当たりにくい',rail:'小さく速い車両には当たりにくい',ac:'小さく速い車両には少し当たりにくい',mg:'厚い装甲には効きにくい',missile:'遠いほど、砂嵐ほど外れやすい'})[k]||'';
+const fitTxt=k=>({he:'小さく速い車両には当たりにくい・夜と砂嵐は遠くに当たりにくい',rail:'小さく速い車両には当たりにくい・夜と砂嵐は遠くに当たりにくい',ac:'小さく速い車両には少し当たりにくい・夜と砂嵐は遠くに当たりにくい',mg:'厚い装甲には効きにくい・夜と砂嵐は遠くに当たりにくい',mortar:'夜と砂嵐は遠くに当たりにくい',laser:'夜は遠くに当たりにくい',missile:'遠いほど、砂嵐ほど外れやすい'})[k]||'';
 /* ---- 工房での案内 ---- */
 const wkTxt=(st,z)=>[st.sub?'複合：'+[WKN[st.k]==='砲弾'?'大砲':WKN[st.k]==='レール弾'?'レール砲':WKN[st.k],...st.sub.map(q=>q.n)].join('＋'):'',st.k==='laser'?`撃つ電力 ${wkNeed({st,sk:z||1})}`:'',st.k==='rail'?`1発の電気 ${railE(st,z||1)}`:'',st.k==='laser'?'遠いほど弱い':'',st.k==='missile'?'3つの面を傷める':'',st.k==='mortar'?`射程 ${st.r}m`:'',hvyK(st,z||1)>1.04?`砲の重さで威力${hvyK(st,z||1).toFixed(1)}倍`:''].filter(Boolean).join('・');
 {const _n=rcNote;rcNote=function(w){const t=[wkTxt(w.st,w.sk),fitTxt(w.st.k)].filter(Boolean).join('<br>');return _n(w)+(t?`<br>${t}`:'');};}
