@@ -251,7 +251,7 @@ let cbSprV=null;
   try{cbStep(dt);}catch(e){console.error(e);}try{cbRepairStep(dt);}catch(e){console.error(e);}};}
 
 // ---- 直す（5）：走りながら（修理台と整備士と予備部品）・都市でお金・試験場のボタン ----
-RES.spare={name:'予備部品',tier:0,unit:'t',parts:1,col:'#c8a060'};PRICE.spare=60;
+RES.spare={name:'予備部品',tier:0,unit:'t',parts:1,col:'#c8a060'};PRICE.spare=60;RES.sake={name:'酒',tier:0,unit:'t',parts:1,st:.1,col:'#a8483c'};PRICE.sake=5000;/* 小口の荷台に積む。値段は js/price.js、酒場と運ぶ仕事は js/town-bar.js（作者の決定 2027-01-02） */
 const CB_FIXT=['repair','mechbench','workshop','garage'];
 let cbFixWarn=0;
 /* ==== 破損の表現（製造面の更新リストの6つ目 2026-12-18。作者が 1B・2B・3C・4C を選択） ====

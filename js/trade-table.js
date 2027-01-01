@@ -3,7 +3,7 @@
    ・決めるまで、お金も荷物も動かない。TRD.d＝品物ごとの増減（買う＝＋、売る＝−）。街を出ると消える
    ・積める量と残りのお金は、増減したあとの姿で数える（売って空いた所に買った物を積める）
    値段・満額・水の残りの計算は js/econ.js と game.js。画面の枠は game.js の renderCity（trade） */
-const TRD={c:'',d:{},h:0,held:0};
+const TRD={c:'',d:{},h:0,held:0,g:'',z:0}; // g 絞っている種類・z 買えない物を開いているか
 const tdBuyable=(c,k)=>buyPrice(c,k),tdStep=k=>qtyStep(k),tdAny=()=>Object.keys(TRD.d).length>0;
 // 増減したあとの積荷で f を計算する
 function tdSim(f){const o={};for(const k in TRD.d){o[k]=INV[k];INV[k]=Math.max(0,(INV[k]||0)+TRD.d[k]);}try{return f();}finally{for(const k in o)if(o[k]===undefined)delete INV[k];else INV[k]=o[k];}}
@@ -31,16 +31,20 @@ function tdDo(){if(!tdAny()||tdWhy())return;const c=TRD.c,D=TRD.d,S=tdSum();TRD.
   CR=Math.max(0,S.left);if(S.sell>0)ecTrade(c,S.sell);saveInv();saveCr();const v=Math.round(S.sell-S.buy);toast(v>=0?`${v.toLocaleString()} Cr 受け取りました`:`${(-v).toLocaleString()} Cr 払いました`);renderCity();}
 /* ---- 画面 ---- */
 const TDKEEP=['fuel','water','lake']; // 「積荷を全部売る」で売らない物：燃料と水（食べ物も売らない。作者の了承 2027-01-02）
-const TDO=['food','drink','dish','veg','meat','jerky','shio','fuel','heavy','coal','oil'];
+const TDO=['food','drink','sake','dish','veg','meat','jerky','shio','fuel','heavy','coal','oil'];
 tdDraw=function(body,foot,c){if(TRD.c!==c.name){TRD.c=c.name;TRD.d={};}const q=k=>TDO.includes(k)?TDO.indexOf(k):99,ks=Object.keys(PRICE).filter(k=>!RES[k].ing||(INV[k]||0)>=.001).sort((a,b)=>q(a)-q(b)),S=STATS.cargo,z=v=>Math.max(0,v);
-  let h=(PXE.on?'<div class="note" style="color:#f0c060">値段の試し中（値段の管理表で変えた数字で動いています）</div>':'')+(EC_TOWN[c.name]?`<div class="note" style="margin-bottom:6px;color:var(--tx)">${EC_TOWN[c.name]}。${ecWaterNote(c.name)}</div>`:'')+'<div id="tdT">';
-  for(const k of ks){const r=RES[k],sp=sellPrice(c.name,k),bp=buyPrice(c.name,k),nm=r.name,u=r.unit==='kL'?'100L':'1'+r.unit;
-    h+=`<div class="tdR" data-k="${k}"><div class="nm"><b><i style="background:${r.col}"></i>${nm}</b><small>${sp==null?r.only?'買取なし':'<span style="color:var(--red)">持ち込み禁止</span>':'売値 '+sp+ecMark(c.name,k).replace('<br>',' ')}　${bp==null?'':'買値 '+bp}</small><small class="ex"></small></div>
-      <div class="ct"><button data-t="all" aria-label="${nm}を全部売る">全部<br>売る</button><button data-t="-1" class="pm" aria-label="${nm}を${u}減らす">−</button><span class="q"></span><button data-t="1" class="pm" aria-label="${nm}を${u}増やす">＋</button><button data-t="max" aria-label="${nm}を入るだけ買う">最大<br>買う</button></div><b class="mo"></b></div>`;}
-  h+=`</div><div class="cap" id="tdC"></div><div class="note">− で売り、＋ で買います。押し続けると速く変わります。値段は1tか1kL（食べ物は1食、飲料水は1L、塩は1kg）あたりのCrです。「満額あと」を超えた分は半値になり、約10日で元に戻ります。この街が納品を頼んでいる資源は、ここでは買えません。<br>買った物は種類ごとの入れ物に入ります（鉱物とインゴットは鉱石箱・ホッパー、液体と、エンジンのタンクに入りきらない燃料は液体タンク、電子部品は小口の荷台、放射性物質は遮蔽コンテナ）。</div>`;
+  let h=(PXE.on?'<div class="note" style="color:#f0c060">値段の試し中（値段の管理表で変えた数字で動いています）</div>':'')+(EC_TOWN[c.name]?`<div class="note" style="margin-bottom:6px;color:var(--tx)">${EC_TOWN[c.name]}。${ecWaterNote(c.name)}</div>`:'')+`<div class="tb tbs" role="group" aria-label="種類で絞る">${[['','すべて'],...[...new Set(ks.map(k=>(PX.goods[k]||{}).g))].filter(Boolean).map(g=>[g,g.split('・')[0].split('（')[0]])].map(([g,n])=>`<button data-tg="${g}" aria-pressed="${(TRD.g||'')===g}">${n}</button>`).join('')}</div><div id="tdT">`;
+  const row=k=>{const r=RES[k],sp=sellPrice(c.name,k),bp=buyPrice(c.name,k),nm=r.name,u=r.unit==='kL'?'100L':qtyStep(k)+r.unit;
+    return`<div class="tdR" data-k="${k}"><div class="nm"><b><i style="background:${r.col}"></i>${nm}</b><small>${sp==null?r.only?'買取なし':'<span style="color:var(--red)">持ち込み禁止</span>':'売値 '+sp+ecMark(c.name,k).replace('<br>',' ')}　${bp==null?'':'買値 '+bp}</small><small class="ex"></small></div>
+      <div class="ct"><button data-t="all" aria-label="${nm}を全部売る">全部<br>売る</button><button data-t="-1" class="pm" aria-label="${nm}を${u}減らす">−</button><span class="q"></span><button data-t="1" class="pm" aria-label="${nm}を${u}増やす">＋</button><button data-t="max" aria-label="${nm}を入るだけ買う">最大<br>買う</button></div><b class="mo"></b></div>`;};
+  // 積んでいる物が上、買える物が下。どちらでもない物は畳む（作者が案1を選択 2027-01-02）。数を入れてある物は、それぞれの一番上
+  const has=k=>(INV[k]||0)>=qtyMin(k),up=L=>L.sort((a,b)=>(TRD.d[b]?1:0)-(TRD.d[a]?1:0)).map(row).join(''),G=k=>(PX.goods[k]||{}).g||'',K=ks.filter(k=>!TRD.g||G(k)===TRD.g),A=K.filter(has),B=K.filter(k=>!has(k)&&buyPrice(c.name,k)!=null),Z=K.filter(k=>!has(k)&&buyPrice(c.name,k)==null);
+  if(A.length)h+='<h4>積んでいる物</h4>'+up(A);if(B.length)h+='<h4>買える物</h4>'+up(B);if(Z.length)h+=`<details class="tdz"${TRD.z?' open':''}><summary>この街では買えない物 ${Z.length}種類</summary>${up(Z)}</details>`;
+  h+=`</div><div class="cap" id="tdC"></div><div class="note">− で売り、＋ で買います。押し続けると速く変わります。値段は1tか1kL（食べ物は1食、飲料水は1L、塩は1kg）あたりのCrです。「満額あと」を超えた分は半値になり、約10日で元に戻ります。この街が納品を頼んでいる資源は、ここでは買えません。<br>買った物は種類ごとの入れ物に入ります（鉱物とインゴットは鉱石箱・ホッパー、液体と、エンジンのタンクに入りきらない燃料は液体タンク、電子部品と酒は小口の荷台、放射性物質は遮蔽コンテナ）。</div>`;
   body.innerHTML=h;foot.innerHTML='<div id="tdS" aria-live="polite"></div><button data-p="top">◀ 戻る</button><button id="tdAll">積荷を全部売る</button><button id="tdNo">元に戻す</button><button id="tdGo" class="go">決める</button>';
   document.getElementById('tdNo').onclick=()=>{TRD.d={};tdShow();};document.getElementById('tdGo').onclick=tdDo;
   document.getElementById('tdAll').onclick=()=>{for(const k of Object.keys(INV))if(!RES[k].food&&!TDKEEP.includes(k)&&sellPrice(c.name,k)!=null&&INV[k]>=qtyMin(k))tdSet(k,-INV[k]);tdShow();};
+  body.querySelectorAll('[data-tg]').forEach(b=>b.onclick=()=>{TRD.g=b.dataset.tg;renderCity();body.scrollTop=0;});{const z=body.querySelector('.tdz');if(z)z.ontoggle=()=>{TRD.z=z.open;};}
   const T=document.getElementById('tdT'),hit=e=>{const b=e.target.closest('[data-t]');return b&&!b.disabled?[b.closest('.tdR').dataset.k,isNaN(+b.dataset.t)?b.dataset.t:+b.dataset.t]:null;};
   T.onclick=e=>{if(TRD.held){TRD.held=0;return;}const a=hit(e);if(a){tdMove(...a);tdShow();}};
   T.onpointerdown=e=>{tdStop();TRD.held=0;const a=hit(e);if(!a||typeof a[1]!=='number')return;let n=0;const go=()=>{TRD.held=1;const m=tdMove(a[0],a[1]*(++n>12?10:1))||n>12&&tdMove(a[0],a[1]);tdShow();if(m&&CITYUI.open)TRD.h=setTimeout(go,n>12?120:90);};TRD.h=setTimeout(go,420);};
@@ -48,16 +52,16 @@ tdDraw=function(body,foot,c){if(TRD.c!==c.name){TRD.c=c.name;TRD.d={};}const q=k
 const tdStop=()=>{clearTimeout(TRD.h);TRD.h=0;};addEventListener('pointerup',tdStop);addEventListener('pointercancel',tdStop);
 // 数字とボタンだけを書き直す（押している途中のボタンを作り直さない）
 function tdShow(){const T=document.getElementById('tdT');if(!T)return;const c=TRD.c,cr=v=>Math.round(v).toLocaleString();
-  for(const R of T.children){const k=R.dataset.k,n=TRD.d[k]||0,have=INV[k]||0,sp=sellPrice(c,k),bp=buyPrice(c,k),st=tdStep(k),B=t=>R.querySelector(`[data-t="${t}"]`),w=v=>v>=qtyMin(k)?qtyS(k,v):'0',f=ecFull(c,k),up=tdUp(k),dn=tdDown(k);
+  for(const R of T.querySelectorAll('.tdR')){const k=R.dataset.k,n=TRD.d[k]||0,have=INV[k]||0,sp=sellPrice(c,k),bp=buyPrice(c,k),st=tdStep(k),B=t=>R.querySelector(`[data-t="${t}"]`),w=v=>v>=qtyMin(k)?qtyS(k,v):'0',f=ecFull(c,k),up=tdUp(k),dn=tdDown(k);
     R.classList.toggle('ch',!!n);R.querySelector('.q').innerHTML=n?`${w(have)}<br><b>→ ${w(have+n)}</b>`:have>=qtyMin(k)?w(have):'—';
     const m=tdMoney(k);R.querySelector('.mo').innerHTML=n?(m>=0?'＋':'−')+cr(Math.abs(m)):'';
     const x=[];if(sp!=null&&EC.full[k]!=null)x.push(`満額あと${qtyS(k,Math.max(0,f+Math.min(0,n)))}${-n>f+1e-6?'<span style="color:#f0a080">（超えた分は半値）</span>':''}`);if(k==='drink'&&bp!=null&&ecWaterLeft(c)<1e9)x.push(`今日買える残り${Math.floor(Math.max(0,ecWaterLeft(c)-Math.max(0,n)))}L`);R.querySelector('.ex').innerHTML=x.join('　');
     B('-1').disabled=dn<qtyMin(k);B('all').disabled=sp==null||have<qtyMin(k)||n<=-have+1e-9;B('1').disabled=n<0?up<qtyMin(k):up<st-1e-9;B('max').disabled=bp==null||(n<0?false:up<(RES[k].unit==='kL'||k==='drink'?.01:st)-1e-9);}
   const g=tdSum(),y=tdWhy(),v=g.sell-g.buy,a=tdAny(),z=x=>Math.max(0,x);
-  document.getElementById('tdS').innerHTML=a?`<span>売る ${cr(g.sell)} − 買う ${cr(g.buy)}</span><b>${v>=0?'受け取る':'払う'} ${cr(Math.abs(v))} → 残り ${cr(g.left)} Cr</b>${y?`<span style="color:#f0a080">${y}</span>`:''}`:'<span>増やすか減らすと、ここに合計が出ます。決めるまで、お金も荷物も動きません</span>';
-  document.getElementById('tdNo').disabled=!a;document.getElementById('tdGo').disabled=!a||!!y;document.getElementById('tdAll').disabled=!Object.keys(INV).some(k=>!RES[k].food&&!TDKEEP.includes(k)&&sellPrice(c,k)!=null&&INV[k]>=qtyMin(k)&&(TRD.d[k]||0)>-INV[k]+1e-9);
+  document.getElementById('tdS').innerHTML=a?`<span>売る ${cr(g.sell)} − 買う ${cr(g.buy)}</span><b>残り ${cr(g.left)} Cr</b>${y?`<span style="color:#f0a080">${y}</span>`:''}`:'<span>増やすか減らすと、ここに合計が出ます。決めるまで、お金も荷物も動きません</span>';
+  document.getElementById('tdNo').disabled=!a;{const b=document.getElementById('tdGo');b.disabled=!a||!!y;b.textContent=a?`${v>=0?'受け取る':'払う'} ${cr(Math.abs(v))} で決める`:'決める';}document.getElementById('tdAll').disabled=!Object.keys(INV).some(k=>!RES[k].food&&!TDKEEP.includes(k)&&sellPrice(c,k)!=null&&INV[k]>=qtyMin(k)&&(TRD.d[k]||0)>-INV[k]+1e-9);
   document.getElementById('tdC').textContent=tdSim(()=>`空き：飲料水 ${z(Math.round(capLeft('drink')))}L／燃料 ${qtyS('fuel',z(capLeft('fuel')))}（液体タンクの分も入れて）／食べ物 ${z(Math.round(capLeft('food')))}食／鉱石 ${z(Math.round(capLeft('iron')*10)/10)}t／液体 ${qtyS('water',z(capLeft('water')))}／小口 ${z(Math.round(capLeft('elec')*10)/10)}t／遮蔽 ${z(Math.round(capLeft('rad')*10)/10)}t`);}
-{const o0=openCity;openCity=function(){TRD.c='';TRD.d={};return o0.apply(this,arguments);};}
+{const o0=openCity;openCity=function(){TRD.c='';TRD.d={};TRD.g='';return o0.apply(this,arguments);};}
 document.head.appendChild(Object.assign(document.createElement('style'),{textContent:`
 #cityui .cpanel.td{width:min(620px,62vw)}#tdT{container-type:inline-size}
 .tdR{display:grid;grid-template-columns:minmax(0,1fr) auto 78px;align-items:center;gap:6px 8px;padding:5px 6px;border-bottom:1px solid rgba(255,220,170,.12);border-left:4px solid transparent}.tdR.ch{background:rgba(240,162,74,.16);border-left-color:var(--ac)}

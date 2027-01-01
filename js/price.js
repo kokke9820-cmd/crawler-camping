@@ -12,6 +12,8 @@ goods:{
   jerky:{n:'干し肉',u:'食',g:'食べ物と水',base:30,full:60,m:[1,1,1.2,1.5,1,.9,.8,.8,1.5,1.4,1,1.4,1.4,1.3,1.3,1.3]},
   dish:{n:'合わせ料理',u:'食',g:'食べ物と水',base:20,full:60,m:[1.1,1,1,1.6,1.1,.8,1.2,.95,1.7,1.4,.8,1.5,1.4,1.1,1.4,1.4]},
   shio:{n:'塩',u:'kg',g:'食べ物と水',base:6,full:40,m:[1,1,.3,1,.8,1.2,1.5,1.4,1.4,1.2,1.3,1.2,1.2,1.2,1.2,1.3]},
+  // 酒（2027-01-02）：麦や米のとれるルディナ・ウリガリ・チャルカムが安く、掘る人と炉の人が多いクラーゾとヴァラが高い。1つの街が満額で買う量を少なくして、小口の配送よりもうかりすぎないようにする
+  sake:{n:'酒',u:'t',g:'食べ物と水',base:5000,full:.2,m:[1.2,1,.9,1.5,1.3,.65,1.2,1.2,1.5,1.1,.55,1.1,1.3,.6,1.3,1.3]},
   drink:{n:'飲料水',u:'L',g:'食べ物と水',base:3,full:40,m:[1.3,.9,.45,1.6,1.1,.35,1.9,1.7,2,.9,.55,.8,1.3,1,.9,1.6]},
   water:{n:'ただの水',u:'kL',g:'食べ物と水',base:100,full:2,m:[1.3,.9,.45,1.6,1.1,.35,1.9,1.7,2,.9,.55,.8,1.3,1,.9,1.6]},
   // 燃料と部品
@@ -69,6 +71,8 @@ cost:{wage:22,farm:7,cook:9,water:.0033,cold:.04,freeze:.08,filter:100,purify:{w
 /* 作る物の材料（1食分）：keep は、できる割合 */
 make:{jerky:{use:{meat:1,shio:.1},keep:.75,cook:1},dish:{use:{veg:.5,meat:.5},keep:1,cook:1}},
 // 仕事の報酬＝（基本＋1kmごと×量）×信用×ランク×急ぎ
+/* 酒の仕事：run 運ぶ仕事が1日に出る見込み（酒を作る街・ほかの街）、ask 酒場が納品を頼む見込み、amt 納品の量(t) */
+bar:{made:['ルディナ','ウリガリ','チャルカム'],run:[.85,.35],ask:.5,amt:[.2,.3,.4,.5]},
 job:{small:[150,30],big:[300,60],liquid:[200,70],rad:[600,450],pass:[150,45],survey:[300,60],hunt:6000,sick:[250,70],vip:[220,65],cold:[200,35],fix:[300,50],obs:[500,60],man:50,supply:1.4,supplyX:{water:6},urg:1.4,day:.15},
 jobName:{small:'小口の荷物',big:'大きな荷物',liquid:'液体',rad:'危険物',pass:'人を乗せる',survey:'調査',hunt:'討伐（マチクイ1頭）',sick:'患者を運ぶ',vip:'上客を運ぶ',cold:'冷やす荷物',fix:'出張修理',obs:'観測と中継',man:'人の移送が出る信用',supply:'納品（資源の値段の何倍か）',supplyX:'納品の上乗せ（何倍か）',urg:'急ぎの倍率',day:'期限（1kmの日数）'},
 /* 家具で増える依頼（作者の了承 2027-01-02。js/furn-jobs.js）：p 家具があるとき1日に出る割合・two 家具がない依頼を2件見せる日の割合・doc 医者が乗っているときの倍率・miss 途中で家具を外したときの倍率・tier 見た目の段階1つで増える割合・rot 全部解けた荷の報酬・thaw 全部解けるまでの時間
@@ -204,6 +208,7 @@ const PXF={
    ok(T.every(c=>PXF.buyAt(c,'oil')==null),'精製：精製所のある街では、原油を買えない（その場で精製して売る、かせぎ方を防ぐ）');
    const g=k=>{let b=null;for(const x of PX.towns)for(const y of PX.towns){const p=PXF.buyAt(x,k),s=PXF.sell(PXF.at(y,k));if(p!=null&&s!=null&&(!b||s-p>b[2]))b=[x,y,s-p];}return b;};
    const j=PX.job.small[0]+PX.job.small[1]*2*12.3,F=[['fuel',1.6],['heavy',1.6],['coal',8]].map(([k,n])=>[...g(k),k,n]);ok(F.every(b=>b[2]>0&&b[2]*b[4]<j),'燃料を街で買って運ぶともうかり、小口の配送1件よりは少ない（'+F.map(b=>`${nm(b[3])} ${b[0]}→${b[1]} ${b[4]}${PX.goods[b[3]].u}で+${Math.round(b[2]*b[4])}Cr`).join('・')+'）');}
+  {const q=PXF.route('sake',0),n=PX.goods.sake.full,j=PX.job.small[0]+PX.job.small[1]*2*12.3;ok(q&&q.g>0&&q.g*n<j,`酒：運ぶともうかり、1つの街が満額で買う分のもうけは、小口の配送1件より少ない（${q.from}→${q.to} ${n}tで+${Math.round(q.g*n)}Cr、配送は約${Math.round(j)}Cr）`);}
   ok(PX.goods.water.base/1000*20<PX.goods.drink.base,'ただの水は、同じ量の飲料水の20分の1より安い');
   const v=[];(function f(o,p){for(const k in o){const x=o[k];if(typeof x==='number'){if(!(x>=0&&isFinite(x)))v.push(p+k);}else if(x&&typeof x==='object')f(x,p+k+'.');}})(PX,'');ok(!v.length,'数字でない物や、マイナスの数がない'+(v.length?'：'+v.join('・'):''));
   {const Z=Object.values(PX.prop.size);ok(Z.every(z=>z[1]<z[2]),'街の物件：廃屋は、すぐ使える家より安い');ok(PX.prop.back<=.5,'街の物件：買ってすぐ手放しても、もうからない');}
