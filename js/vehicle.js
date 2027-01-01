@@ -2134,6 +2134,8 @@ function autoDoors(k){
 const NOSEIC={slope:'◣',wedge:'◀',upright:'▐',plow:'⊂',bull:'◖',ship:'◁',twin:'⋘',step:'▙'},REARIC={grille:'▦',slope:'◢',flat:'▌',deck:'┳'};Object.assign(NOSEIC,NOSEICX);Object.assign(REARIC,REARICX);
 const ACCS=[['lights','前照灯'],['grille','後部グリル'],['ant','後ろの柱'],['boxes','泥よけの荷物'],['pipes','側面の配管'],['marker','マーカー灯'],['glacis','前面の傾斜装甲']];
 const ERASERS=['blkDel','gearArmDel','paintErase','afloorErase','wHatchErase','eErase','eWinErase','aErase','wShapeErase','wArmErase','wPartErase','wLiftErase','wRackErase','wAccErase','dhErase','trackDel','legDel','tireDel','engDel','tAttErase'];
+// 操縦室がないときの知らせ。置く場所まで書く（作者の了承 2027-01-02）
+const NOCAB='操縦室がありません。「室内」→「設備」→「操縦室」から置いてください';
 const TABS={ext:['形','前後','履帯','ハッチ','小物','部屋','装甲','後付け','装甲床','窓','塗装','外壁','壁の形','壁の装甲','壁のパーツ','壁のハッチ','昇降部','ケースの棚','付属品','外壁の見本','柵','積荷','クレーン','採掘','武装','装備','支え','型'],int:['最近','床材','装甲床','構造','壁・扉','操縦室','施設','持ち場','寝室','台所・食事','水まわり','居間・仕事','設備','内装','照明','壁掛け','型']};
 // 大分類→小分類
 const PGROUPS={ext:[['🚚 車体',['形','前後','履帯','ハッチ','部屋','支え']],['🛡 装甲・外装',['壁の形','壁の装甲','壁のパーツ','壁のハッチ','昇降部','ケースの棚','付属品','外壁の見本','装甲','後付け','装甲床','窓','外壁','柵','小物','塗装']],['📦 積荷・作業',['積荷','クレーン','採掘']],['🔫 武装',['武装','装備']],['⭐ 型',['型']]],
@@ -2224,7 +2226,7 @@ function buildPalette(){
     pal.querySelectorAll('[data-legl]').forEach(b=>b.onclick=()=>{const [i,k]=b.dataset.legl.split(':').map(Number);setLeg(g=>{g.L=g.L.slice();g.L[i]=k;},`${['太もも','すね','足先'][i]}を「${LEGLENL[k]}」にしました`);});}
   pal.querySelectorAll('[data-trk]').forEach(b=>b.onclick=()=>{if((CFG.trk||'std')===b.dataset.trk)return;pushHist();CFG.trk=b.dataset.trk;changed(true);buildPalette();toast(`履帯を「${TRK[CFG.trk].n}」の形にしました（見た目だけの違いです）`);});
   pal.querySelectorAll('[data-nose]').forEach(b=>b.onclick=()=>{pushHist();offClear('N');CFG.nose=b.dataset.nose;CFG.nb=1;const bgx=bgOn()?bgSwap('N'):bmSwapBk();changed(true);buildPalette();toast(`バンパーを「${NOSES[CFG.nose]}」にしました${bgx?`。重なる部品${bgx}個を外しました（「戻す」で戻せます）`:''}`);});
-  pal.querySelectorAll('[data-cabf]').forEach(b=>b.onclick=()=>{CABFSEL=b.dataset.cabf;pickTool('cabfSet');buildPalette();toast(`「${CABFS[CABFSEL]}」を選びました。付けたい操縦室をタップしてください（操縦室ごとに別の形にできます）`);});
+  pal.querySelectorAll('[data-cabf]').forEach(b=>b.onclick=()=>{if(!items.some(o=>ITEMS[o.t]&&ITEMS[o.t].cockpit)){toast(NOCAB);return;}CABFSEL=b.dataset.cabf;pickTool('cabfSet');buildPalette();toast(`「${CABFS[CABFSEL]}」を選びました。付けたい操縦室をタップしてください（操縦室ごとに別の形にできます）`);});
   pal.querySelectorAll('[data-cabfall]').forEach(b=>b.onclick=()=>{const cs=items.filter(o=>ITEMS[o.t]&&ITEMS[o.t].cockpit);pushHist();CFG.cabf=CABFSEL;cs.forEach(o=>delete o.cf);changed(true);buildPalette();toast(`すべての操縦室（${cs.length}室）の正面を「${CABFS[CABFSEL]}」にしました`);});
   pal.querySelectorAll('[data-rear]').forEach(b=>b.onclick=()=>{pushHist();CFG.rear=b.dataset.rear;const bgx=bgOn()?bgSwap('R'):0;if(!accOn('grille')){CFG.acc=Object.assign({},CFG.acc);CFG.acc.grille=true;}changed(true);buildPalette();toast(`後部を「${REARS[CFG.rear]}」にしました${bgx?`。重なる後ろの部品${bgx}個を外しました（「戻す」で戻せます）`:''}`);});
   {const e=document.getElementById('bDW2');if(e)e.onclick=()=>{doorW=doorW%3+1;buildPalette();toast(`降車ハッチの幅を ${doorW}マスにしました`);};}
@@ -2394,7 +2396,7 @@ const EXTTABS={
   '前後':()=>{let h='';
     const NB=(k,n)=>`<button class="it" data-nose="${k}"${(CFG.nose||'slope')===k?' style="outline:2px solid var(--ac)"':''}><div style="font-size:15px;line-height:18px;margin-bottom:2px">${NOSEIC[k]||'◣'}</div>${n}</button>`;
     {const cs=items.filter(o=>ITEMS[o.t]&&ITEMS[o.t].cockpit),sel=tool==='cabfSet'?CABFSEL:null;
-     h+=SEP('正面操縦席（操縦室ごと）')+`<div style="padding:4px 8px;font-size:13px;line-height:1.5;max-width:150px">${bgOn()&&!cs.length?'形を押すと、バギーの正面に付きます':'形を選んで、操縦室をタップ<br>操縦室 '+cs.length+'室'}${cs.length?'：'+[...new Set(cs.map(o=>CABFS[o.cf!=null?o.cf:(CFG.cabf||'none')]||'なし'))].join('・'):''}</div>`+(sel?`<button class="it" data-cabfall="1"><div style="font-size:15px;line-height:18px;margin-bottom:2px">⇶</div>全部の操縦室に<small>「${CABFS[sel]}」</small></button>`:'');}
+     h+=SEP('正面操縦席（操縦室ごと）')+`<div style="padding:4px 8px;font-size:13px;line-height:1.5;max-width:150px">${bgOn()&&!cs.length?'形を押すと、バギーの正面に付きます':!cs.length?NOCAB:'形を選んで、操縦室をタップ<br>操縦室 '+cs.length+'室'}${cs.length?'：'+[...new Set(cs.map(o=>CABFS[o.cf!=null?o.cf:(CFG.cabf||'none')]||'なし'))].join('・'):''}</div>`+(sel?`<button class="it" data-cabfall="1"><div style="font-size:15px;line-height:18px;margin-bottom:2px">⇶</div>全部の操縦室に<small>「${CABFS[sel]}」</small></button>`:'');}
     h+=Object.entries(CABFS).map(([k,n])=>`<button class="it${(tool==='cabfSet'&&CABFSEL===k)?' on':''}" data-cabf="${k}"><div style="font-size:15px;line-height:18px;margin-bottom:2px">${CABFIC[k]}</div>${n}</button>`).join('');
     h+=SEP('バンパー（車台の正面）')+ENDSN.map(k=>NB(k,NOSES[k])).join('');
     h+=SEP('簡単な形（前からある物）')+Object.entries(NOSES).filter(([k])=>!ENDSC.N[k]&&!ENDSN.includes(k)).map(([k,n])=>NB(k,n)).join('');
@@ -2632,7 +2634,7 @@ function renderViewBar(){const vb=document.getElementById('viewbar');
   placeViewBar();}
 document.getElementById('bView').onclick=()=>setMode(mode==='in'?'out':'in');
 document.getElementById('bDrive').onclick=e=>{if(DRIVE.on){stopDrive();return;}
-  if(!items.some(o=>isStation(o,'運転'))){toast('操縦室（運転席）がないので運転できません');return;}startDrive();
+  if(!items.some(o=>isStation(o,'運転'))){toast('運転できません。'+NOCAB);return;}startDrive();
   const c0=crew.find(c=>c.job==='driver')||crew[0];if(c0){release(c0);c0.path=[];c0.final=null;c0.after=null;c0.timer=0;if(c0.pose!=='walk'){c0.pose='stand';c0.py=0;}}};
 document.getElementById('bBattle').onclick=e=>{battle=!battle;e.target.classList.toggle('on',battle);e.target.textContent=battle?'⚠ 配置解除':'⚠ 戦闘配置';
   redecideAll();if(battle&&!items.some(o=>ITEMS[o.t].station))toast('持ち場の家具がありません');};let tsLast=1;
@@ -4115,10 +4117,10 @@ function tap(x,y,type){
     if(!o){toast('塗りたい設置物をタップしてください');return;}
     pushHist();if(EPC)o.pc=ptKeep(EPC,o.pc);else delete o.pc;changed(true);buildPalette();toast(`「${ITEMS[o.t].name}」を${EPC?'塗りました':'元の色に戻しました'}`);return;}
   // 前後の色：タップした操縦室の正面操縦席だけを塗る
-  if(tool==='cabPaint'&&editMode==='ext'){if(!editable()){toast('改造は都市の中でだけできます');return;}const o=pickItemRay(x,y);if(!o||!ITEMS[o.t].cockpit){toast('操縦室をタップしてください');return;}
+  if(tool==='cabPaint'&&editMode==='ext'){if(!editable()){toast('改造は都市の中でだけできます');return;}const o=pickItemRay(x,y);if(!o||!ITEMS[o.t].cockpit){toast(items.some(q=>ITEMS[q.t]&&ITEMS[q.t].cockpit)?'操縦室をタップしてください':NOCAB);return;}
     pushHist();if(EPC)o.cpc=ptKeep(EPC,o.cpc);else delete o.cpc;changed(true);buildPalette();toast(EPC?'この操縦室の正面操縦席を塗りました':'この操縦室の正面操縦席を元の色に戻しました');return;}
   // 正面操縦席：選んだ形をタップした操縦室に付ける
-  if(tool==='cabfSet'&&editMode==='ext'){if(!editable()){toast('改造は都市の中でだけできます');return;}const o=pickItemRay(x,y);if(!o||!ITEMS[o.t].cockpit){toast('操縦室をタップしてください');return;}
+  if(tool==='cabfSet'&&editMode==='ext'){if(!editable()){toast('改造は都市の中でだけできます');return;}const o=pickItemRay(x,y);if(!o||!ITEMS[o.t].cockpit){toast(items.some(q=>ITEMS[q.t]&&ITEMS[q.t].cockpit)?'操縦室をタップしてください':NOCAB);return;}
     pushHist();o.cf=CABFSEL;changed(true);buildPalette();toast(`この操縦室（${LVNAME(o.lv)}）の正面を「${CABFS[CABFSEL]}」にしました`+(CABFSEL!=='none'?'。前が外に面していないときは付きません':''));return;}
   if(mode!=='in'&&editMode!=='ext'){if(editMode==='view')tapDoor(x,y);return}
   if((editMode==='view'||tool==='select')&&tapDoor(x,y))return;
@@ -4437,7 +4439,7 @@ document.querySelectorAll('[data-gsam]').forEach(b=>b.onclick=()=>{if(!confirmBt
 gsBuild();
 {const r=document.getElementById('gBlankRow');if(r&&!BUILDMODE)r.style.display='none';}
 document.querySelectorAll('[data-gblank]').forEach(b=>b.onclick=()=>{if(!confirmBtn(b,'もう一度押す（今の車両は控えに残ります）'))return;asBeforeSwitch();{const m=/^(\d+)x(\d+)$/.exec(b.dataset.gblank);if(m)SIZES.C={name:'自由',L:+m[1],W:+m[2],base:Math.round(m[1]*m[2]*0.17)};setSize(m?'C':b.dataset.gblank,false);}svReset();items=[];newLevels();CFG.engines=[];CFG.cabf=null;CFG.nose='slope';CFG.rear='flat';CFG.railOn=false;CFG.marker=false;CFG.acc={ant:false,boxes:false,grille:false,lights:false,pipes:false};
-  rebuildOcc();setCurSlot(null);curLv=0;changed(true);setMode(mode);buildPalette();closeGarage();toast(`白紙の車台（${L}×${W}）にしました。外観の「部屋」で部屋を作り、「形」で車台の形を変えられます`);});
+  rebuildOcc();setCurSlot(null);curLv=0;changed(true);setMode(mode);buildPalette();closeGarage();toast(`白紙の車台（${L}×${W}）にしました。「外側」→「車台」→「部屋」で部屋を作ります。操縦室は「室内」→「設備」→「操縦室」にあります`);});
 document.querySelectorAll('[data-gnew]').forEach(b=>b.onclick=()=>{if(!confirmBtn(b,'もう一度押す（今の車両は控えに残ります）'))return;asBeforeSwitch();setSize(b.dataset.gnew,false);svReset();preset();setCurSlot(null);curLv=0;changed(true);setMode(mode);buildPalette();closeGarage();toast(`新しい車両（${SIZES[b.dataset.gnew].name}の見本）を作りました`);});
 /* ---- ファイルの書き出し（作者の指示 2026-12-26「Androidでも書き出すと車両が保存されるように」）----
    Android では、押しただけの書き出しは保存されたか分からず、アプリの中の画面では何も起きない。そこで保存のしかたを選ぶ小窓を出し、

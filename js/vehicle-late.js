@@ -4918,7 +4918,9 @@ afterLoad(()=>{
     const q=document.getElementById('toast');W={k:tool,x,y,s:snapshot(),m:q?q.innerText:''};},true);
   cv.addEventListener('pointerup',e=>{const w=W;W=null;if(!w||tool!==w.k||pending||Math.hypot(e.clientX-w.x,e.clientY-w.y)>6||snapshot()!==w.s)return;
     const q=document.getElementById('toast'),m=q&&q.innerText!==w.m?q.innerText:'';   // 付けられなかった訳は残して知らせる
-    pickTool('select');tap(w.x,w.y,e.pointerType);if(selActive()||selSet.size||cenKind()){buildPalette();showSel();toast((m?m+'。':'')+'付いている物を選びました');}else pickTool(w.k);});
+    // 当たったのが別の分類の物なら、分類を替えず、部品も持ったままにする（js/build-keep.js。作者の了承 2027-01-02）
+    let away=false;BKEEP.hold=true;BKEEP.away=false;try{pickTool('select');tap(w.x,w.y,e.pointerType);}finally{BKEEP.hold=false;away=BKEEP.away;}
+    if(selActive()||selSet.size||cenKind()){buildPalette();showSel();toast((m?m+'。':'')+'付いている物を選びました');}else{pickTool(w.k);if(away||m)toast((m||'ここには付けられません')+'。部品は持ったままです');}});
 });
 
 /* ==== マスぴったりか、マスをまたいだ中間に置く（作者の指示 2026-12-19「ボタンじゃなく、設置するときからマス目ぴったりとちょうどマス目にまたいで中間に置けるようにしろ」） ====
