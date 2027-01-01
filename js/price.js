@@ -127,6 +127,8 @@ klazo:{job:{g1:{res:'coal',a:6,to:'鉄塔市ヴァラ',cr:1500},g2:{res:'mat',a:
  first:{fuel:.02,food:10,cut:.5}, // 最初の章：運び屋に分ける燃料(kL)・礼の保存食(食)・ダルマンの浄水器の割引
  chalkam:{pay:15000,rep:12,tell:4,raid:[.3,.1],loot:{mat:.4,iron:.6,spare:.15,elec:.05,fuel:.05},owner:4000,gift:{drink:60,food:40},yona:8000,guard:400,run:{'鉄塔市ヴァラ':{id:'mizu',size:'liquid',what:'飲み水',amt:[.5,1.5],mul:1.6},'ハルシャ':{id:'sachi',size:'small',what:'湖の収穫物',amt:[1,2],mul:1.6}},vital:{day:.6,mul:1.6}},
 fix:{hp:3,part:40},
+// 弾代（作者の了承 2027-01-02）：弾の威力1あたりのCr。大砲（威力60）1発1.5、ミサイル（威力80）1発12。街の「修理」の画面で払う（js/ammo-fee.js）
+ammo:{mg:.003,ac:.015,he:.025,mortar:.02,missile:.15,rail:.025,laser:0},
 /* パワードスーツ（作者の決定 2026-12-26）：g 守り・p 力・s 速さ（1〜5）・h 動ける時間・c 中心部（0 使えない・1 短い間だけ・2 使える）・cr 値段。番号と形は js/suit.js
    suitX 働き：range 外の人が作業を続けられる、車両が動いた距離m・sell 売るときの値段（元の何倍）・hurt 危険な地域で1時間に下がる体調 [なし,黒い空,灰の嵐]・low 下がるのはここまで（死なない）・back これより下がると戻る・ride 乗っている間の電気の減り（車両から分けてもらう）・charge 安全な所で1時間にたまる電気（時間）
    far 人だけで行ける距離(m)・scout look 偵察と調査の時間（速さ3のとき）・see 偵察で見つかる距離 [基本, 速さ1ごと]・find 調査で持ち帰る量（t、力1ごと）・dig 力1ごとの手掘りの速さの上乗せ */

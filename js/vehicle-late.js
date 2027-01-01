@@ -286,16 +286,18 @@ const dmgRate=(r,dt)=>{const x=r*dt;return Math.floor(x)+(Math.random()<x%1?1:0)
   try{_v(sky,t,main);}finally{dmgOff();DMG.self=null;}
   try{if(on)dmgEmit(V,D,cbMeS(),DMG.dt);dmgFxStep(DMG.dt);}catch(e){console.error(e);}
   if(DMG.fx.length&&mode!=='in'){try{cbSprites(worldMatrix(),[],DMG.fx);}catch(e){}}};}
+let afDue=()=>0,afPay=()=>{}; // まだ払っていない弾代と、払うとき（中身は js/ammo-fee.js）
 // 都市の「🛠 修理」
 {const _r=renderCity;renderCity=function(){const c=CITYUI.city;if(CITYUI.page!=='fix'){_r();if(CITYUI.page==='top'){const m=document.querySelector('#cyBody .cmenu');if(m&&!m.querySelector('[data-cbfix]')){const b=document.createElement('button');b.dataset.cbfix=1;
-      const V=cbMe(),D=cbD(CFG.dmg||{}),L_=V?cbLost(V,D):{hp:0};b.innerHTML=`🛠 修理<small>${L_.hp>0.5?'傷み '+Math.round(L_.hp)+'・'+L_.cost+'Cr':'傷みはありません'}</small>`;b.onclick=()=>{CITYUI.page='fix';renderCity();};m.appendChild(b);}}return;}
+      const V=cbMe(),D=cbD(CFG.dmg||{}),L_=V?cbLost(V,D):{hp:0},a=afDue();b.innerHTML=`🛠 修理<small>${[L_.hp>0.5?'傷み '+Math.round(L_.hp)+'・'+L_.cost+'Cr':'',a?'弾代 '+a+'Cr':''].filter(Boolean).join('・')||'傷みはありません'}</small>`;b.onclick=()=>{CITYUI.page='fix';renderCity();};m.appendChild(b);}}return;}
     const body=document.getElementById('cyBody'),foot=document.getElementById('cyFoot');document.getElementById('cyMoney').innerHTML=`所持金 <b>${Math.floor(CR).toLocaleString()}</b> Cr`;
-    const V=cbMe(),D=cbD(CFG.dmg||(CFG.dmg={z:{},c:{}}));if(!V){body.innerHTML='車両を調べられませんでした';return;}const Ls=cbLost(V,D);
-    body.innerHTML=`<div style="font-size:18px;margin-bottom:8px">🛠 修理</div>${cbBarsHTML(V,D,'自分の車両')}<div class="note" style="margin-top:8px">${Ls.hp>0.5?`直す費用：<b>${Ls.cost} Cr</b>（耐久1につき3Cr、壊れた部品1つにつき40Cr）`:'傷みはありません。'}<br>修理台と整備士がいれば、走っている間に予備部品（交易で買えます）を使って少しずつ直ります。</div>`;
-    foot.innerHTML=`<button data-p="top">◀ 戻る</button><button class="go" data-cbpay="1" ${Ls.hp>0.5&&CR>=Ls.cost?'':'disabled'}>全部直す（${Ls.cost} Cr）</button><button data-cbpart="1" ${Ls.hp>0.5&&CR>=3&&CR<Ls.cost?'':'disabled'}>所持金の分だけ直す</button>`;
+    const V=cbMe(),D=cbD(CFG.dmg||(CFG.dmg={z:{},c:{}}));if(!V){body.innerHTML='車両を調べられませんでした';return;}const Ls=cbLost(V,D),A=afDue(),hurt=Ls.hp>0.5,all=(hurt?Ls.cost:0)+A;
+    body.innerHTML=`<div style="font-size:18px;margin-bottom:8px">🛠 修理</div>${cbBarsHTML(V,D,'自分の車両')}<div class="note" style="margin-top:8px">${Ls.hp>0.5?`直す費用：<b>${Ls.cost} Cr</b>（耐久1につき3Cr、壊れた部品1つにつき40Cr）`:'傷みはありません。'}<br>${A?`撃った分の弾代：<b>${A} Cr</b>（直すときに、先に払います）<br>`:''}修理台と整備士がいれば、走っている間に予備部品（交易で買えます）を使って少しずつ直ります。</div>`;
+    foot.style.flexWrap='wrap';/* 細い画面では、ボタンを折り返す */
+    foot.innerHTML=`<button data-p="top">◀ 戻る</button><button class="go" data-cbpay="1" ${all>0&&CR>=all?'':'disabled'}>${hurt||!A?`全部直す（${all} Cr）`:`弾代を払う（${A} Cr）`}</button><button data-cbpart="1" ${all>0&&CR>=(hurt&&!A?3:1)&&CR<all?'':'disabled'}>所持金の分だけ${hurt?'直す':'払う'}</button>`;
     foot.querySelector('[data-p="top"]').onclick=()=>{CITYUI.page='top';renderCity();};
-    foot.querySelector('[data-cbpay]').onclick=()=>{CR-=Ls.cost;saveCr();CFG.dmg={z:{},c:{}};save();toast(`${c.name}の工房で全部直しました（${Ls.cost} Cr）`);renderCity();};
-    foot.querySelector('[data-cbpart]').onclick=()=>{const hp=Math.floor(CR/3);const got=cbFixAmt(V,D,hp);CR-=Math.ceil(got*3);saveCr();save();toast(`耐久を${Math.round(got)}直しました`);renderCity();};};}
+    foot.querySelector('[data-cbpay]').onclick=()=>{CR-=all;afPay(A);saveCr();if(hurt){CFG.dmg={z:{},c:{}};save();}toast(hurt?`${c.name}の工房で全部直しました（${all} Cr${A?`。うち弾代 ${A} Cr`:''}）`:`弾代を払いました（${A} Cr）`);renderCity();};
+    foot.querySelector('[data-cbpart]').onclick=()=>{const a=Math.min(A,Math.floor(CR));CR-=a;afPay(a);const hp=hurt?Math.floor(CR/3):0,got=hp>0?cbFixAmt(V,D,hp):0;CR-=Math.ceil(got*3);saveCr();save();toast([a?`弾代を${a} Cr払いました`:'',hurt?`耐久を${Math.round(got)}直しました`:''].filter(Boolean).join('。'));renderCity();};};}
 // 塗装の大分類は「塗装」1つだけ（あとから足された小分類も外す）
 {const g=PGROUPS.ext.find(x=>x[0]==='🎨 塗装');if(g)g[1]=['塗装'];}
 /* ==== 武装を側面・ブロック・装甲床にも置く（製造面の更新リストの10個目 2026-12-18。作者が 1A・2A・3B を選択） ====
