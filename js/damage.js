@@ -29,12 +29,12 @@ const cbMine=(V,D)=>V!==CB.opp&&!V.an&&!V.car&&D===CFG.dmg&&!(TC.on&&TC.kind==='
 let cbInside=()=>0; // 大破した面から車内へ抜けた傷み（戦闘試験だけ。js/func-loss.js）
 let DMF=0;/* この1発で、面が大破したお知らせを出した */
 function cbHurt(V,D,z,a){let sum=0;const was=cbWreck(V,D),mine=cbMine(V,D);DMF=0;for(let n=0;n<4&&z&&a>.01;n++){const Q=V.zones[z];if(!Q)break;const t=D.z[z]||0,u=Math.min(a,Math.max(0,Q.hp-t));if(u>0){D.z[z]=t+u;sum+=u;if(D.z[z]>=Q.hp-1e-6){D.z[z]=Q.hp;cbFell(V,D,z);}}
-    a=(a-u)*.5;if(!n&&a>.01)sum+=cbInside(V,D,z,a);if(a<=.01||cbWreck(V,D))break;z=DMK3.filter(k=>cbZf0(V,D,k)>0).sort((p,q)=>cbZf0(V,D,p)-cbZf0(V,D,q)||V.zones[p].hp-V.zones[q].hp)[0];}
+    a=(a-u)*.5;if(!n&&a>.01)sum+=cbInside(V,D,z,a);if(a<=.01||cbWreck(V,D))break;const gk=cbGearK(V)>0;z=DMK3.filter(k=>cbZf0(V,D,k)>0&&!(gk&&k[0]==='G')/* 車輪や脚の多い車両は、壊れた所に当たった弾の余りで、反対側の足回りまで壊れない */).sort((p,q)=>cbZf0(V,D,p)-cbZf0(V,D,q)||V.zones[p].hp-V.zones[q].hp)[0];}
   if(mine&&!was&&!DMF&&cbWreck(V,D)){cbLog('自分の車両が大破した');toast(dmLost(V,D)>=DMW.lim?`車体の装甲と耐久の${Math.round(DMW.lim*100)}%を失い、大破しました。動けず、撃てません`:'車両が大破しました。動けず、撃てません');}return sum;}
 // 1つの面が大破した
 function cbFell(V,D,z){const C=V.comps.filter(c=>c.zone===z&&/^(weap|seat|cab)$/.test(c.kind)&&!cbBroken(D,c));for(const c of C)D.c[c.key]=c.hp;const eye=z==='F'&&!cbLive(V)&&!cbWreck(V,D);if(eye)EYD.M.set(D,EYD.stall);if(!cbMine(V,D))return;DMF=1;
   const L_=TC.on?'':cargoLose(z),dead=cbWreck(V,D);cbLog(`自分の${ZN[z]}が大破した`);
-  toast(`${ZN[z]}${/^G/.test(z)?'':'の面'}が大破しました。`+(dead?'車両は動けません。':/^G/.test(z)?'足回りが壊れて走れません。':(eye?`目を失い、${EYD.stall}秒ほど操縦できません。そのあとは予備の操縦で走れますが、速さと命中が下がります。`:'')+dmLeft(V,D))+(C.length?`${[...new Set(C.map(c=>c.name))].slice(0,3).join('・')}が止まりました。`:'')+L_);}
+  toast(`${ZN[z]}${/^G/.test(z)?'':'の面'}が大破しました。`+(dead?'車両は動けません。':/^G/.test(z)?cbGearF(V,D)>0?`残った${lmpWord()}で、遅くなりながら走れます。${dmLeft(V,D)}`:'足回りが壊れて走れません。':(eye?`目を失い、${EYD.stall}秒ほど操縦できません。そのあとは予備の操縦で走れますが、速さと命中が下がります。`:'')+dmLeft(V,D))+(C.length?`${[...new Set(C.map(c=>c.name))].slice(0,3).join('・')}が止まりました。`:'')+L_);}
 /* ---- 生物の顔 ---- 頭の小さな範囲だけが顔。弾の通り道がそこを横切ったときだけ当たる（後ろからは当たらない） */
 const faceBox=T=>{const K=T.K||{},y=T.H*(K.gi?.8:T.cr?.5:.55),r=Math.max(.16,T.hw*DMX.face[0]),h=Math.max(.16,T.H*DMX.face[1]*(K.gi?.6:1));return[T.hl*.66,y-h,-r,T.hl*1.02,y+h,r];};
 function faceHit(T,pl,d){if(d[0]>.3)return false;const B=faceBox(T);let a=-.05,b=1e9;for(let i=0;i<3;i++){if(Math.abs(d[i])<1e-6){if(pl[i]<B[i]||pl[i]>B[i+3])return false;continue;}let u=(B[i]-pl[i])/d[i],v=(B[i+3]-pl[i])/d[i];if(u>v)[u,v]=[v,u];a=Math.max(a,u);b=Math.min(b,v);if(a>b)return false;}return true;}
