@@ -3,7 +3,7 @@
    車両は、大破した面の数ではなく、残った働きで勝ち負けが決まる。どれかになったら大破：
    ①走れず、撃つ物も殴る腕もない  ②操縦する所が全部（操縦室と、車内の予備の操縦）壊れた
    ③全体の7割を失った（js/damage.js の DMW）
-   ・走れない＝左右どちらかの足回りが大破。戦闘試験では、エンジンが全部壊れたときも（旅の中では、前と同じくのろのろ走れる。街へたどり着けるように）。走れなくても、武器が残っていればその場で戦う
+   ・走れない＝左右どちらかの足回りが大破（片側に車輪や脚が3本以上ある車両は、左右の両方が大破。js/limp.js）。戦闘試験では、エンジンが全部壊れたときも（旅の中では、前と同じくのろのろ走れる。街へたどり着けるように）。走れなくても、武器が残っていればその場で戦う
    ・大破した面に当たった弾は、車内まで抜けて、エンジン・火器管制席・操縦室・予備の操縦のどれかを傷める（余った傷みの半分。もう半分は、前と同じく弱い面へ抜ける）
    ・撃つ物も殴る腕もラムも失って、まだ走れる車両は、壁まで逃げて戦いから抜ける（戦い方に「体当たり」を選んだ車両と、初めから武器のない車両は、逃げずにぶつかりに行く）
    ・生き物とハマガニは前のまま（顔か、3か所）
@@ -12,12 +12,12 @@ const FLS={on:1/* 0 で、前の決まり（7か所のうち3か所）に戻る 
 const flAr=V=>typeof AR!=='undefined'&&AR.on&&!!V.car;
 const flOn=V=>FLS.on&&!cbLive(V)&&!!V.comps&&!!V.weaps&&!!V.zones;
 const flK=V=>V._fl||(V._fl={eng:V.comps.filter(c=>c.kind==='eng'&&!c.nohp),cab:V.comps.filter(c=>c.kind==='cab'),seat:V.comps.filter(c=>c.kind==='seat'),arm:V.comps.filter(c=>c.kind==='claw'),bk:Math.round(ZK.reduce((a,z)=>a+V.zones[z].hp-(V.zones[z].ar||0),0)/ZK.length*FLS.bk)});
-const flGo=(V,D)=>{const E=flK(V).eng;return cbZf0(V,D,'GL')>0&&cbZf0(V,D,'GR')>0&&!(flAr(V)&&E.length&&E.every(c=>cbBroken(D,c)));};
+const flGo=(V,D)=>{const E=flK(V).eng;return cbGearF(V,D)>0&&!(flAr(V)&&E.length&&E.every(c=>cbBroken(D,c)));};
 const flHit=(V,D)=>V.weaps.some(w=>!cbBroken(D,w))||flK(V).arm.some(c=>!cbBroken(D,c));
 const flCab=(V,D)=>{const C=flK(V).cab;return C.length?C.some(c=>!cbBroken(D,c)):cbZf0(V,D,'F')>0;};
 const flCtl=(V,D)=>flCab(V,D)||(D.bk||0)<flK(V).bk;
 {const _w=cbWreck;cbWreck=(V,D)=>flOn(V)?dmLost(V,D)>=DMW.lim||!flCtl(V,D)||!flGo(V,D)&&!flHit(V,D):_w(V,D);
- const _l=cbLife;cbLife=(V,D)=>{if(!flOn(V))return _l(V,D);const Q=flK(V),f=c=>clamp(1-((D.c||{})[c.key]||0)/c.hp,0,1),A=V.weaps.concat(Q.arm),go=flGo(V,D)?Math.min(cbZf0(V,D,'GL'),cbZf0(V,D,'GR')):0,at=A.length?A.reduce((a,c)=>a+f(c),0)/A.length:0;
+ const _l=cbLife;cbLife=(V,D)=>{if(!flOn(V))return _l(V,D);const Q=flK(V),f=c=>clamp(1-((D.c||{})[c.key]||0)/c.hp,0,1),A=V.weaps.concat(Q.arm),go=flGo(V,D)?Math.max(Math.min(cbZf0(V,D,'GL'),cbZf0(V,D,'GR')),cbGearK(V)):0,at=A.length?A.reduce((a,c)=>a+f(c),0)/A.length:0;
    return Math.min(1-dmLost(V,D)/DMW.lim,(go+at)/(A.length?2:1),flCab(V,D)?1:clamp(1-(D.bk||0)/Q.bk,0,1));};
  const _s=cbSpeedMul;cbSpeedMul=function(V,D){return D&&flOn(V)&&!flGo(V,D)?0:_s(V,D);};}
 // 大破した面から車内へ抜けた傷み。戻り値＝受けた量
@@ -35,7 +35,7 @@ function flRun(U,T,mel){if(!flOn(U)||!flAr(U)||U.sty==='ram'||U.guns||mel.length
    if(mv||s!==AR.flS){AR.flS=s;AR.flN=0;}else if(++AR.flN>=FLS.still){AR.win='draw';AR.winT=AR.t;cbLog('どちらも動けず、弾も届かないので引き分けです');arUi();}};
  const _h=arHeal;arHeal=function(){for(const U of AR.U)if(U.gone){U.gone=false;U.fl=null;U.y=groundH(U.x,U.z);}return _h.apply(this,arguments);};}
 // 「耐久」の小窓に出す、残った働き
-const flRows=(V,D)=>{const Q=flK(V),n=V.weaps.concat(Q.arm),k=n.filter(c=>!cbBroken(D,c)).length;const all=Math.max(0,1-dmLost(V,D));return[['全体',all,Math.ceil(all*100)+'%'],['走る',flGo(V,D)?1:0,flGo(V,D)?'走れる':'走れない'],['武器と腕',n.length?k/n.length:0,`${k}／${n.length}`],['操縦',flCab(V,D)?1:clamp(1-(D.bk||0)/Q.bk,0,1),flCab(V,D)?'働く':flCtl(V,D)?'予備で働く':'壊れた']];};
+const flRows=(V,D)=>{const Q=flK(V),n=V.weaps.concat(Q.arm),k=n.filter(c=>!cbBroken(D,c)).length;const all=Math.max(0,1-dmLost(V,D));return[['全体',all,Math.ceil(all*100)+'%'],['走る',flGo(V,D)?1:0,flGo(V,D)?Math.min(cbZf0(V,D,'GL'),cbZf0(V,D,'GR'))>0?'走れる':'遅く走れる':'走れない'],['武器と腕',n.length?k/n.length:0,`${k}／${n.length}`],['操縦',flCab(V,D)?1:clamp(1-(D.bk||0)/Q.bk,0,1),flCab(V,D)?'働く':flCtl(V,D)?'予備で働く':'壊れた']];};
 // 予備の操縦の傷みは、車体を直すと一緒に直る（別の値段は取らない）。ほかに傷みがなければ消す
 {const _f=cbFixAmt;cbFixAmt=function(V,D,hp){const g=_f.apply(this,arguments);if(D.bk){D.bk=Math.max(0,D.bk-g);if(!D.bk||!cbHasDmg(D))delete D.bk;}return g;};}
 // 修理の画面などの一覧の題の下に、全体の残りを出す

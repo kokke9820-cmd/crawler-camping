@@ -1067,9 +1067,11 @@ function sgPart(parts,i0,i1){let a=0x1234567,b=0x7654321;if(i1==null){i0=0;i1=pa
 // 前に作った形のうち、中身が同じ物は使い回す（回る物・動く扉）。L＝[持ち主,形の名前,部品] の並び。old＝前の形
 function meshPool(old){const M=new Map();for(const m of old)if(m){if(m.sg==null)freeMesh(m);else{const a=M.get(m.sg);if(a)a.push(m);else M.set(m.sg,[m]);}}
   return{get(P){const k=partSig(P),a=M.get(k);if(a&&a.length)return a.pop();const m=fillMesh(mkMesh(),P,{});m.sg=k;return m;},end(){for(const a of M.values())for(const m of a)freeMesh(m);}};}
+// 形を作り直したとき：版の番号と、囲む箱を覚え、見えない面を省いた表（js/drive-trim.js）を捨てる
+let MFV=0;const meshTrim={of:m=>m.tri,drop(){}};/* 中身は js/drive-trim.js が入れる */function meshNew(m,T){m.fv=++MFV;if(m.tx)meshTrim.drop(m);const b=[1e9,1e9,1e9,-1e9,-1e9,-1e9];for(let i=0;i<T.length;i+=STRIDE)for(let k=0;k<3;k++){const v=T[i+k];if(v<b[k])b[k]=v;if(v>b[k+3])b[k+3]=v;}m.bb=b;}
 function fillMesh(m,parts,opt){if(!opt||!opt.ink&&!opt.dyn&&!opt.srt&&!opt.rg)opt=Object.assign({hid:1},opt);
-  if(opt&&opt.inc){const k=partSig(parts);if(m.sg===k)return m;const g=geomFromParts(parts,opt),F=m.pr!==undefined;m.sg=k;m.pr=undefined;m.gs=g.gs;gl.bindBuffer(gl.ARRAY_BUFFER,m.tri.buf);incUp(m.tri,g.T,F);m.tri.count=g.T.length/STRIDE;m.rg=null;gl.bindBuffer(gl.ARRAY_BUFFER,m.lin.buf);incUp(m.lin,g.Lv,F);m.lin.count=g.Lv.length/7;return m;}
-  m.sg=null;const g=geomFromParts(parts,opt);if(opt&&opt.srt&&g.T.length>STRIDE*300000){g.T=meshSort(g.T);opt.rg=1;}m.pr=undefined;m.gs=g.gs; // 塗るときの明るさの基準（js/paint-cat.js の ptGpu が、初めて塗るときに測る）
+  if(opt&&opt.inc){const k=partSig(parts);if(m.sg===k)return m;const g=geomFromParts(parts,opt),F=m.pr!==undefined;m.sg=k;meshNew(m,g.T);m.pr=undefined;m.gs=g.gs;gl.bindBuffer(gl.ARRAY_BUFFER,m.tri.buf);incUp(m.tri,g.T,F);m.tri.count=g.T.length/STRIDE;m.rg=null;gl.bindBuffer(gl.ARRAY_BUFFER,m.lin.buf);incUp(m.lin,g.Lv,F);m.lin.count=g.Lv.length/7;return m;}
+  m.sg=null;const g=geomFromParts(parts,opt);if(opt&&opt.srt&&g.T.length>STRIDE*300000){g.T=meshSort(g.T);opt.rg=1;}if(!opt||!opt.dyn)meshNew(m,g.T);m.pr=undefined;m.gs=g.gs; // 塗るときの明るさの基準（js/paint-cat.js の ptGpu が、初めて塗るときに測る）
   gl.bindBuffer(gl.ARRAY_BUFFER,m.tri.buf);gl.bufferData(gl.ARRAY_BUFFER,g.T,opt&&opt.dyn?gl.DYNAMIC_DRAW:gl.STATIC_DRAW);m.tri.count=g.T.length/STRIDE;m.rg=opt&&opt.rg?meshRg(g.T):null;
   gl.bindBuffer(gl.ARRAY_BUFFER,m.lin.buf);gl.bufferData(gl.ARRAY_BUFFER,g.Lv,opt&&opt.dyn?gl.DYNAMIC_DRAW:gl.STATIC_DRAW);m.lin.count=g.Lv.length/7;
   return m;
@@ -1081,7 +1083,7 @@ function*fillMeshG(parts,opt){const L=[],N=1500;let n=0;for(const p of parts){co
   const m=mkMesh();m.pr=undefined;m.tri.count=n/STRIDE;m.rg=rg?yield*meshRgG(T,opt.cz):null;gl.bindBuffer(gl.ARRAY_BUFFER,m.tri.buf);gl.bufferData(gl.ARRAY_BUFFER,T.byteLength,gl.STATIC_DRAW);yield'次のコマ';const Q=524288;for(let i=0;i<n;i+=Q){gl.bindBuffer(gl.ARRAY_BUFFER,m.tri.buf);gl.bufferSubData(gl.ARRAY_BUFFER,i*4,T.subarray(i,Math.min(n,i+Q)));yield i/Q%4===3?'次のコマ':0;}/* 送るのは1コマに約8MBまで（まとめて送ると、描く側が止まる） */
   return m;}
 const GM={};
-function freeMesh(m){if(!m)return;for(const k of['dt','fine','far'])if(m[k]){freeMesh(m[k]);m[k]=null;}for(const q of[m.tri,m.lin]){gl.deleteBuffer(q.buf);if(q.ib)gl.deleteBuffer(q.ib);gl.deleteVertexArray(q.vao);}}
+function freeMesh(m){if(!m)return;if(m.tx)meshTrim.drop(m);for(const k of['dt','fine','far'])if(m[k]){freeMesh(m[k]);m[k]=null;}for(const q of[m.tri,m.lin]){gl.deleteBuffer(q.buf);if(q.ib)gl.deleteBuffer(q.ib);gl.deleteVertexArray(q.vao);}}
 /* ---- 動く扉の板 ---- */
 const DOPEN=new Map(); // 扉ごとの開き具合 {v:0〜1, hold:手で開けたか}
 function panelMeshes(list){for(const P of list){P.mesh=fillMesh(mkMesh(),P.parts,{});P.gmesh=P.gparts.length?fillMesh(mkMesh(),P.gparts,{}):null;}}
@@ -1208,7 +1210,7 @@ let DPF=1;function depthFirst(m,M){const P=LAND.PD;if(!DPF||!P||!m.tri.count||GH
 function drawMesh(m,model,opt){
   opt=opt||{};model=model||MODEL_ID;
   if(m.tri.count){gl.useProgram(PM.p);gl.uniformMatrix4fv(PM.u.uModel,false,model);gl.uniform1f(PM.u.uAlpha,opt.alpha!=null?opt.alpha:GHOSTA);gl.uniform4fv(PM.u.uTint,opt.tint||[0,0,0,0]);gl.uniform4fv(PM.u.uPaint,opt.paint||[0,0,0,0]);if(opt.paint&&m.pr===undefined&&typeof ptGpu==='function')ptGpu(m);gl.uniform1f(PM.u.uPRef,m.pr||0);gl.uniform1f(PM.u.uDirt,(opt.paint&&opt.paint.dirt)||opt.dirt||0);{const pp=opt.paint&&opt.paint.pat;gl.uniform1f(PM.u.uPat,pp||0);if(pp){gl.uniform3fv(PM.u.uPc2,opt.paint.c2);gl.uniform3fv(PM.u.uPc3,opt.paint.c3);}}
-    gl.bindVertexArray(m.tri.vao);const op=(opt.alpha!=null?opt.alpha:GHOSTA)>=1;if(op)gl.disable(gl.BLEND);/* 透けない物は、後ろの色と混ぜる計算をしない（絵は同じ。iPad・iPhone は混ぜる物の裏も全部塗るため） */if(m.rg)m.rt=rgDraw(m,M4.mul(VPm,model),[0,0,0]);else triGo(m.tri);if(op)gl.enable(gl.BLEND);}
+    const T=m.tx?meshTrim.of(m):m.tri;/* 運転中は、見えない面を省いた番号の表で描く（js/drive-trim.js） */gl.bindVertexArray(T.vao);const op=(opt.alpha!=null?opt.alpha:GHOSTA)>=1;if(op)gl.disable(gl.BLEND);/* 透けない物は、後ろの色と混ぜる計算をしない（絵は同じ。iPad・iPhone は混ぜる物の裏も全部塗るため） */if(m.rg)m.rt=rgDraw(m,M4.mul(VPm,model),[0,0,0]);else triGo(T);if(op)gl.enable(gl.BLEND);}
   if(m.lin.count&&!opt.noLines){gl.useProgram(PL.p);gl.uniformMatrix4fv(PL.u.uVP,false,VPm);gl.uniformMatrix4fv(PL.u.uModel,false,model);gl.uniform1f(PL.u.uAlpha,opt.alpha!=null?opt.alpha:1);if(PL.u.uLFog){const d=fogD();gl.uniform3fv(PL.u.uLEye,eye);gl.uniform3f(PL.u.uLFog,d[0],d[1],CURFOG>1.5?Math.min(1,CURFOG-2):0);}
     gl.bindVertexArray(m.lin.vao);gl.drawArrays(gl.LINES,0,m.lin.count);}
 }
