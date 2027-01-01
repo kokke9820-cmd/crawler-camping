@@ -33,7 +33,7 @@ const POPP={L:[],g:6,
     run(true,false);if(!B)run(false,true);return B;},
   // 開いている物ごとの覚え：key＝押したボタンと画面の大きさ、con＝中身の大きさ
   st:new Map(),
-  hide(o,L){for(const e of o.hid||[])if(!L.includes(e))e.classList.remove('poppH');for(const e of L)e.classList.add('poppH');o.hid=L;},
+  hide(o,L){for(const e of o.hid||[])if(!L.includes(e))e.removeAttribute('data-popph');for(const e of L)e.setAttribute('data-popph','');o.hid=L;},
   put(o,e){const s=e.style,set=(k,v)=>s.setProperty(k,v,'important'),src=POPP.src(o),t0=e.scrollTop,old=POPP.st.get(o);
     if(typeof PD!=='undefined'&&PD.fix[o.id]){delete PD.fix[o.id];pdApply();}
     POPP.hide(o,[]);for(const k of['width','max-height','height'])s.removeProperty(k);if(o.maxW)set('max-width',o.maxW+'px');set('max-height','none');
@@ -55,13 +55,13 @@ const POPP={L:[],g:6,
   // o.root：画面いっぱいの板の中で開く物は、その板の中だけを測る。o.pref：重なってもよい飾りの絵
   root:o=>o.root?document.querySelector(o.root):null,
   con:e=>e.offsetWidth+'/'+e.scrollHeight,
-  hits(o,e,O){const r=e.getBoundingClientRect();return(O||POPP.units(POPP.root(o)).filter(u=>u.e!==e&&!e.contains(u.e)&&!u.e.contains(e))).filter(u=>!u.e.classList.contains('poppH')&&POPP.hit(r.left,r.top,r.width,r.height,u.r,-2)).length;},
+  hits(o,e,O){const r=e.getBoundingClientRect();return(O||POPP.units(POPP.root(o)).filter(u=>u.e!==e&&!e.contains(u.e)&&!u.e.contains(e))).filter(u=>!u.e.hasAttribute('data-popph')&&POPP.hit(r.left,r.top,r.width,r.height,u.r,-2)).length;},
   clear(o,e){POPP.hide(o,[]);POPP.st.delete(o);if(e)for(const k of['left','top','right','bottom','margin','width','max-width','max-height','overflow-y'])if(e.style.getPropertyPriority(k)==='important')e.style.removeProperty(k);},
   // 人が動かした小窓・畳んだ小窓は、そのまま
   own:o=>{const e=document.getElementById(o.id);return typeof PD!=='undefined'&&!!PD.off[o.id]||LAY.has(o.id)||WF.on.has(o.id)||!!(e&&e.dataset.lay)||typeof PDR!=='undefined'&&PDR&&PDR.el===e;},
   // 自分の決まりで場所を決める物（o.over）：場所は変えず、下に重なる物を、開いている間だけ隠す
-  over(o,e){const r=e.getBoundingClientRect();for(const x of o.hid||[])x.classList.remove('poppH');const L=POPP.units().filter(u=>u.e!==e&&!e.contains(u.e)&&!u.e.contains(e)&&POPP.hit(r.left,r.top,r.width,r.height,u.r,-3)).map(u=>u.e);o.hid=L;for(const x of L)x.classList.add('poppH');},
-  tick(full){for(const o of POPP.L){const e=document.getElementById(o.id),on=e&&!e.hidden&&POPP.box(e)&&!(o.off&&o.off());if(o.over){if(on&&!POPP.own(o))POPP.over(o,e);else if(o.hid&&o.hid.length)POPP.hide(o,[]);continue;}if(!on){if(POPP.st.has(o))POPP.clear(o,e);continue;}if(POPP.own(o)){if(POPP.st.has(o))POPP.clear(o,e);continue;}
+  over(o,e){const r=e.getBoundingClientRect();for(const x of o.hid||[])x.removeAttribute('data-popph');const L=POPP.units().filter(u=>u.e!==e&&!e.contains(u.e)&&!u.e.contains(e)&&POPP.hit(r.left,r.top,r.width,r.height,u.r,-3)).map(u=>u.e);o.hid=L;for(const x of L)x.setAttribute('data-popph','');},
+  tick(full){for(const o of POPP.L){const e=document.getElementById(o.id),on=e&&!e.hidden&&POPP.box(e)&&!(o.off&&o.off());if(o.over){if(e&&e.hasAttribute('data-popph'))continue;/* ほかの一覧の下で隠れている間は、自分が隠した物もそのまま */if(on&&!POPP.own(o))POPP.over(o,e);else if(o.hid&&o.hid.length)POPP.hide(o,[]);continue;}if(!on){if(POPP.st.has(o))POPP.clear(o,e);continue;}if(POPP.own(o)){if(POPP.st.has(o))POPP.clear(o,e);continue;}
       const c=POPP.st.get(o);if(!c){POPP.put(o,e);continue;}const src=POPP.src(o),b=src&&src.getBoundingClientRect(),key=src?[b.left,b.top,innerWidth,innerHeight].map(Math.round).join():[innerWidth,innerHeight].join();
       if(c.key!==key||c.con!==POPP.con(e)||full&&POPP.hits(o,e)>c.n)POPP.put(o,e);}
     POPP.toast();},
@@ -73,7 +73,7 @@ POPP.add({id:'topMenu',src:'#bMenu',maxW:360,minW:250},{id:'funcp',src:'#bFunc',
   {id:'lvbar',src:'#bpLv',fixW:1,minH:150,off:()=>!document.body.classList.contains('bp')},{id:'viewbar',src:'#bpVw',fixW:1,minH:150,off:()=>!document.body.classList.contains('bp')},
   // 「そろえる」「細かく」は自分で場所を選び、入りきらない小さい画面でだけ、下の物を隠す。スマホの横では、部品一覧と「細かく」が部品の棚と入れ替わりに出る
   {id:'bpAw',over:1},{id:'bpFw',over:1},{id:'plW',over:1,off:()=>!UIL.short||!PLIST.open});
-afterLoad(()=>{const st=document.createElement('style');st.textContent='.poppH{visibility:hidden!important}.poppH *{visibility:hidden!important}';document.head.append(st);
+afterLoad(()=>{const st=document.createElement('style');st.textContent='[data-popph]{visibility:hidden!important}[data-popph] *{visibility:hidden!important}';document.head.append(st);
   // 押した直後（画面に出る前）に場所を決める。あとは、中身や画面の大きさが変わったときと、新しく何かが重なったときだけ決め直す
   const now=()=>setTimeout(()=>POPP.tick(),0);for(const ev of['click','keyup'])addEventListener(ev,now,true);addEventListener('resize',()=>{POPP.tick();setTimeout(()=>POPP.tick(true),180);});
   let n=0;setInterval(()=>{if(!document.hidden)POPP.tick(++n%3===0);},250);
