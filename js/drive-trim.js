@@ -43,7 +43,7 @@ const DTR={use:true,on:0,J:null,key:'',wait:0,P:null,err:0,Q:1024,done:0,nb:8,pn
     if(DTR.n%15||performance.now()<DTR.wait||GLdirty)return;const L=DTR.list(),k=DTR.keyOf(L);if(!L.length||k===DTR.key)return;DTR.start(L,k);},
   // このコマで省いてよいか
   ok(){if(!DTR.use||!DRIVE.on||mode!=='out'||THUMBING||CBREC||CB.building||window.EYV&&EYV.on)return false;const b=DTR.bb,e=.6;return!(b&&eye[0]>b[0]-e&&eye[0]<b[3]+e&&eye[1]>b[1]-e&&eye[1]<b[4]+e&&eye[2]>b[2]-e&&eye[2]<b[5]+e);}};
-{const _g=glFrame;glFrame=function(){if(!DTR.err&&DTR.use&&gl&&DRIVE.on&&!THUMBING&&!CBREC&&!CB.building&&!document.hidden)try{DTR.step();}catch(e){DTR.err=1;DTR.use=false;DTR.free();console.warn('見えない面を省けません',e);}
+{const _g=glFrame;glFrame=function(){if(GLDRV/* 運転の画面の準備が終わってから調べ始める。同時にすると、初めて開いたときの待ちが延びる */&&!DTR.err&&DTR.use&&gl&&DRIVE.on&&!THUMBING&&!CBREC&&!CB.building&&!document.hidden)try{DTR.step();}catch(e){DTR.err=1;DTR.use=false;DTR.free();console.warn('見えない面を省けません',e);}
     DTR.on=DTR.ok()?1:0;try{return _g.apply(this,arguments);}finally{DTR.on=0;}};
   const _s=stopDrive;stopDrive=function(){const r=_s.apply(this,arguments);if(!DRIVE.on)DTR.free();return r;};}
 Object.assign(meshTrim,{of:DTR.of,drop:DTR.drop});
