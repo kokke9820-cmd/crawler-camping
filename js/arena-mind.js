@@ -3,11 +3,12 @@
    前からの戦い方と役目の上に足す。js/arena-ai.js が決めた動きを、離れて撃つ車両だけ、次の考えで直す
    ・場所：まわりの候補の場所ごとに「そこから与える傷み」と「そこで受ける傷み」を比べ、いちばん得な所へ動く。相手の武器が向かない側・薄い面が見える側・ほかの敵から岩のかげになる所・味方とはさむ側が選ばれる
    ・弱点：武器ごとに、見えている面の中で、抜けて、残りが少なく、弾薬庫や足回りに当たる所をねらう
+   ・脅威度：敵ごとの危なさに順位を付け、チャンスのある敵の中では、いちばん危ない敵をねらう（作者の指示 2027-01-01）
    ・協力：倒しやすい相手に味方と一緒に撃ちこむ。味方のそばまで来た敵を先に撃つ。殴る車両は、1台だけ先に飛びこまない
    役目（前衛・後衛など）で立つ場所が決まっている車両と、隠れて撃っている車両の場所は変えない。数字は仮
    読む順番は js/ammo-face.js の後（弾薬庫の当たる所と、aiCover・cbFireShot を使うため） */
 const MND={on:1,pos:1,aim:1,foc:1,wait:0,flank:1,turn:.2,dt:.8/* 場所を考え直す間 秒 */,hit:.85/* 弱点をねらう割合（残りは前と同じ所） */,
-  A:[.3,-.3,.65,-.65,1.15,-1.15],D:[.78,1,1.25],loss:1/* 受ける傷みを、与える傷みの何倍に数えるか */,blind:.3/* 向けられない武器も、車体を回せば撃てるので、これだけ数える */,oth:.45/* こちらをねらっていない敵が、撃ってくる割合 */,cross:.18/* 味方とはさむ側の足し分 */,keep:.5/* いま向かっている側の足し分 */,lat:.5/* 走りながら撃つ車両が、相手から見て横へ動く足し分（横に動くほど弾が当たりにくい） */,team:.3/* 味方が1台ねらっているごとの足し分 */,stay:1.25,help:1.5,room:5/* 敵に近づきすぎる所を避ける強さ */,deep:5/* いちばん近い敵より、これだけ遠い相手までは気にせずねらう m */,gap:30/* 殴る車両が、味方より先に出てよい長さ m */,wt:10/* 味方を待つ上限 秒 */};
+  A:[.3,-.3,.65,-.65,1.15,-1.15],D:[.78,1,1.25],loss:1/* 受ける傷みを、与える傷みの何倍に数えるか */,blind:.3/* 向けられない武器も、車体を回せば撃てるので、これだけ数える */,oth:.45/* こちらをねらっていない敵が、撃ってくる割合 */,cross:.18/* 味方とはさむ側の足し分 */,keep:.5/* いま向かっている側の足し分 */,lat:.5/* 走りながら撃つ車両が、相手から見て横へ動く足し分（横に動くほど弾が当たりにくい） */,team:.3/* 味方が1台ねらっているごとの足し分 */,stay:1.25,help:1.5,thr:.35/* いちばん危ない敵を1として、これより弱い敵は、わざわざ先にねらわない（0で、強い敵を先にする考えを止める） */,fin:4/* あと何秒の射撃で倒せる敵を、先に片づけるか */,dch:35/* いちばん近い敵より、これだけ奥の強い敵までねらう m */,opn:1,chk:.3/* 撃つ力の、これだけが通ればチャンスと見る */,room:5/* 敵に近づきすぎる所を避ける強さ */,deep:5/* いちばん近い敵より、これだけ遠い相手までは気にせずねらう m */,gap:30/* 殴る車両が、味方より先に出てよい長さ m */,wt:10/* 味方を待つ上限 秒 */};
 const mndOn=(U,k)=>MND.on&&MND[k]&&!(MND.only&&MND.only!==U.side);
 /* ---------- 数え方 ---------- */
 const mndPen=(p,mm)=>p>=mm?1:p>=mm*.6?.35:.06;
@@ -53,11 +54,18 @@ function mndWait(U,T,M,dt){if(!mndOn(U,'wait')||!M||!T||!(M.nr||U.now==='cqc')||
   const A=AR.U.filter(q=>q!==U&&q.side===U.side&&arLive(q)&&q.spd>4&&cbSpeedMul(q,q.dmg)>.3&&!q.rnow);if(!A.length)return null;const E=AITT[U.side]&&AITT[U.side].ec;if(!E)return null;const mine=Math.hypot(U.x-E.x,U.z-E.z),L=A.map(q=>Math.hypot(q.x-E.x,q.z-E.z)).sort((a,b)=>a-b),f=L[(L.length-1)>>1];if(f-mine<MND.gap)return null;
   U.mw=(U.mw||0)+dt;M.sp=Math.min(M.sp,5);return M;}
 {const _c=aiCover;aiCover=function(U,T,M,dt){return _c.apply(this,arguments)||mndMove(U,T,M,dt)||mndWait(U,T,M,dt)||mndFlank(U,T,M,dt);};}
+/* ---------- 脅威度 ---------- 敵1台が、こちらの車両へ1秒に与えられる傷み（撃つ力×抜ける割合＋近くでの殴る力）。いちばん危ない敵を1として、順位 rk（0が最上位）も付ける。1秒ごと */
+const MNT={};
+function mndThreat(side){const o=MNT[side];if(o&&AR.t>=o.t&&AR.t-o.t<1&&o.id===AR.id)return o.M;const M=new Map(),W=AR.U.filter(q=>q.side===side&&arLive(q)),L=[];let m=1e-6;
+  for(const q of arAll()){if(q.side!==3-side||!arLive(q)||q.gone)continue;let v=0;if(q.car&&W.length){for(const{w,W:G,p}of mndG(q).L){let e=0;for(const u of W){const F=mndG(u).f;for(const z in F)e+=mndPen(G.p,F[z][0])/4;}v+=p*e/W.length;}for(const a of q.mel||[])if(!cbBroken(q.dmg,a.c))v+=a.d/(a.t+1)*.5;if(!(cbSpeedMul(q,q.dmg)>0))v*=.7;/* 動けない敵は、後でもよい */}else if(q.K)v=(q.K.d||q.K.dm||60)*.15;L.push([q,v]);m=Math.max(m,v);}
+  L.sort((a,b)=>b[1]-a[1]).forEach(([q,v],i)=>M.set(q,{v:v/m,rk:i}));MNT[side]={t:AR.t,id:AR.id,M};return M;}
 /* ---------- ねらう相手 ---------- 役目のない車両だけ。倒すまでの時間が短く、危ない相手を、味方と一緒にねらう */
-function mndPick(U,A){if(!mndOn(U,'foc')||!U.car||U.rnow||!U.guns||U.now==='mel'||U.now==='ram')return null;const S=mndG(U),p=arC(U),bar=LND.on||AMAP.L.length>0;let b=null,m=0,nr=1e9;if(!S.L.length)return null;for(const q of A)if(q.side===3-U.side&&arLive(q)&&!q.gone)nr=Math.min(nr,arD(q,U)-q.hl);
+function mndPick(U,A){if(!mndOn(U,'foc')||!U.car||U.rnow||!U.guns||U.now==='mel'||U.now==='ram')return null;const S=mndG(U),p=arC(U),bar=LND.on||AMAP.L.length>0;let b=null,m=0,nr=1e9,cb=null,cm=0,sv=0,bs=0;if(!S.L.length)return null;const TH=mndThreat(U.side),pw=MND.thr>0&&TH.size>1;for(const q of A)if(q.side===3-U.side&&arLive(q)&&!q.gone)nr=Math.min(nr,arD(q,U)-q.hl);
   for(const q of A){if(q.side!==3-U.side||!arLive(q)||q.dg>.5||q.gone||q.K&&!q.K.atk&&!q.K.rage&&!q.K.mk)continue;const c=arC(q),d=Math.hypot(c[0]-p[0],c[1]-p[1]),far=Math.max(0,d-Math.min(S.r*.9,160)),H=mndG(q),k=d>S.r*.9?(S.r*.85)/d:0;
-    let v=mndOut(U,k?[c[0]-(c[0]-p[0])*k,c[1]-(c[1]-p[1])*k]:p,q,c,false)/H.hp;v*=(.5+Math.min(1.5,(q.car?H.p:60)/(S.p+1)))/(1+far/50)/(1+d/260);if(bar&&d<220&&!acSee(p,acHm(U),c,acMid(q)))v*=.35;
-    let n=0;for(const o of AR.U)if(o!==U&&o.side===U.side&&o.T===q&&arLive(o))n++;v*=1+MND.team*Math.min(3,n);if(d-q.hl<32)v*=1.6;if(q.T&&q.T!==U&&q.T.side===U.side&&q.T.guns&&arD(q,q.T)-q.hl<30)v*=MND.help;v/=1+(Math.max(0,d-q.hl-nr-MND.deep)/25)**2;/* 手前の敵をこえて、奥の相手を追わない */if(q===U.T)v*=MND.stay;if(v>m){m=v;b=q;}}return b;}
+    let v=mndOut(U,k?[c[0]-(c[0]-p[0])*k,c[1]-(c[1]-p[1])*k]:p,q,c,false);const ch=pw&&!far&&v>S.p*MND.chk&&(!bar||acSee(p,acHm(U),c,acMid(q)))&&(!MND.opn||q.T!==U||q.car&&dmLost(q,q.dmg)>.3||AR.U.some(o=>o!==U&&o.side===U.side&&o.T===q&&arLive(o)));/* チャンス：届いて、見えて、十分に抜けて、しかも、よそ見をしている・傷んでいる・味方も撃っている、のどれか */
+    v*=(.5+Math.min(1.5,(q.car?H.p:60)/(S.p+1)))/H.hp;v/=(1+far/50)/(1+d/260);if(bar&&d<220&&!acSee(p,acHm(U),c,acMid(q)))v*=.35;
+    let n=0;for(const o of AR.U)if(o!==U&&o.side===U.side&&o.T===q&&arLive(o))n++;v*=1+MND.team*Math.min(3,n);if(d-q.hl<32)v*=1.6;if(q.T&&q.T!==U&&q.T.side===U.side&&q.T.guns&&arD(q,q.T)-q.hl<30)v*=MND.help;v/=1+(Math.max(0,d-q.hl-nr-MND.deep)/25)**2;/* 手前の敵をこえて、奥の相手を追わない */if(q===U.T)v*=MND.stay;if(ch&&TH.has(q)&&d-q.hl-nr<MND.dch){const h=TH.get(q).v*(q===U.T?1.15:1);if(h>cm){cm=h;cb=q;}}if(d-q.hl<32||q.car&&H.hp<S.p*MND.fin)sv=1;/* すぐそばの敵と、あと少しで倒せる敵は、強さより先 */if(v>m){m=v;b=q;bs=sv;}sv=0;}
+  /* チャンスのある敵の中で、いちばん危ない敵をねらう。こちらの撃つ力に見合う危なさ（MND.thr 以上）の敵だけ */U.mch=cb;return cb&&!bs&&cm>=MND.thr?cb:b;}
 {const _p=arPick;arPick=function(O,A){return(O.car&&O.side&&mndPick(O,A))||_p.apply(this,arguments);};}
 /* ---------- 弱点をねらう ---------- */
 let MNF=null;
