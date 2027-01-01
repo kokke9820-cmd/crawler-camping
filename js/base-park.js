@@ -79,9 +79,11 @@ function pvFit(s,box,no){if(s.tp){if(!baPk(s)&&box[4]>tpHgt(s))return'高さが�
 // 停めた車両が見える所：基地と、駐車場にした街の物件
 const pvSp=()=>BA.T.length?BA.L.concat(BA.T.filter(p=>baPk(p)&&p.v&&p.v.length).map(p=>({x:p.x,z:p.z,A:[p]}))):BA.L;
 function pvDraw(WM){if(!BA.L.length&&!BA.T.length||landTC())return;const e=eyeWorld(),V=[];for(const b of pvSp())if(Math.hypot(b.x-e[0],b.z-e[1])<3200)for(const[s,v]of pvAll(b)){const p=pkAt(s,v);if(p)V.push([Math.hypot(p.x-e[0],p.z-e[1],eye[1]),p,BAB.U.get(v.id)]);}if(!V.length)return;V.sort((a,b)=>a[0]-b[0]);const lm=[.6,.85,1][LAND.q!=null?LAND.q:2]||1;let n0=0,made=0;
-  for(const[d,p,B]of V){if(d>2600)continue;let q=d<48*lm&&n0<2?(n0++,0):d<240*lm?1:2;if(!B.m[q]){if(made++){const h=B.m.findIndex(m=>m);if(h<0)continue;q=h;}else mtMesh(B,q);}const m=B.m[q],N=m.tri.count,X=M4.mul(WM,M4.mul(M4.tr(p.x,p.y,p.z),M4.ry(-p.h)));gl.useProgram(PM.p);let o=0;const u=PM.u;gl.uniformMatrix4fv(u.uModel,false,X);gl.uniform1f(u.uAlpha,1);gl.uniform4fv(u.uTint,[0,0,0,0]);gl.bindVertexArray(m.tri.vao);gl.disable(gl.BLEND);
+  for(const[d,p,B]of V){if(d>2600)continue;let q=d<48*lm&&n0<2?(n0++,0):d<240*lm?1:2;if(!B.m[q]){if(made++){const h=B.m.findIndex(m=>m);if(h<0)continue;q=h;}else mtMesh(B,q);}pvMesh(B,q,M4.mul(WM,M4.mul(M4.tr(p.x,p.y,p.z),M4.ry(-p.h))));}}
+// 停めた車両の形を1つ描く。q＝細かさ（0〜2）。隊の遠い車両（js/convoy.js）も使う
+function pvMesh(B,q,X){const m=B.m[q],N=m.tri.count;gl.useProgram(PM.p);let o=0;const u=PM.u;gl.uniformMatrix4fv(u.uModel,false,X);gl.uniform1f(u.uAlpha,1);gl.uniform4fv(u.uTint,[0,0,0,0]);gl.bindVertexArray(m.tri.vao);gl.disable(gl.BLEND);
    for(const g of B.r.sg[q]){const c=g.p;gl.uniform4fv(u.uPaint,c?c.c:[0,0,0,0]);gl.uniform1f(u.uPRef,g.pr||0);gl.uniform1f(u.uDirt,c?c.dirt:0);gl.uniform1f(u.uPat,c?c.pat:0);if(c&&c.pat&&c.c2){gl.uniform3fv(u.uPc2,c.c2);gl.uniform3fv(u.uPc3,c.c3||c.c2);}gl.drawArrays(gl.TRIANGLES,o,Math.min(g.n,N-o));o+=g.n;}
-   gl.enable(gl.BLEND);gl.uniform4fv(u.uPaint,[0,0,0,0]);gl.uniform1f(u.uPat,0);gl.uniform1f(u.uDirt,0);}}
+   gl.enable(gl.BLEND);gl.uniform4fv(u.uPaint,[0,0,0,0]);gl.uniform1f(u.uPat,0);gl.uniform1f(u.uDirt,0);}
 {const _h=hsDraw;hsDraw=function(sky,WM){_h(sky,WM);pvDraw(WM);};
  const _s=hsShadow;hsShadow=function(v,cas,R){_s(v,cas,R);if(!BA.L.length&&!BA.T.length||landTC())return;const P=LAND.PD;gl.useProgram(P.p);for(const b of pvSp())for(const[s,v]of pvAll(b)){const p=pkAt(s,v);if(!p||Math.hypot(p.x-VEH.x,p.z-VEH.z)>R+60)continue;const m=BAB.U.get(v.id).m,g=cas===1?m[2]||m[1]||m[0]:m[1]||m[0]||m[2];if(!g)continue;gl.uniformMatrix4fv(P.u.uModel,false,M4.mul(M4.tr(p.x,p.y,p.z),M4.ry(-p.h)));gl.bindVertexArray(g.tri.vao);gl.drawArrays(gl.TRIANGLES,0,g.tri.count);}};}
 // 当たり：駐車場は停めた車両だけ、格納庫は奥と両わきの壁も。返すのは当たる物の高さ（0＝当たらない）

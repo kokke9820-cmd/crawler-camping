@@ -30,7 +30,7 @@ function bwMove(b,k,n){if(!bwCan(k))return 0;const up=n<0;let a=up?Math.min(-n,b
   if(!pvCommit(go,()=>{INV=I0;b.S=JSON.parse(S0);b.st=st;}))return 0;return a;}
 /* ---- 人を残す・乗せる ---- */
 const bwRec=c=>{const o={};for(const k of BW.KEEP)if(c[k]!==undefined)o[k]=JSON.parse(JSON.stringify(c[k]));return o;};
-const bwCrewOk=()=>{crewSave();const o=JSON.parse(localStorage.getItem('crawlerCrew'));if(!o||o.list.length!==crew.length||crew.some((c,i)=>o.list[i].name!==c.name))throw new Error('crew');};
+const bwCrewOk=()=>{crewSave();const o=JSON.parse(localStorage.getItem('crawlerCrew'));if(!o||o.list.length!==crew.length+cvMen().length||crew.some((c,i)=>o.list[i].name!==c.name))throw new Error('crew');};
 const bwCrewUi=()=>{if(typeof rescueCrew==='function')rescueCrew();redecideAll();calcStats();renderSide();};
 function bwStayWhy(b,c){if(c.hero)return'主人公は残れません';if(crew.length<2)return'車両に1人は要ります';if((b.C||[]).length>=bwRooms(b))return bwRooms(b)?'寝床がいっぱいです':'寝床のある建物が要ります';return'';}
 function bwStay(b,c,pr){const y=bwStayWhy(b,c);if(y)return y;const C0=b.C,i=crew.indexOf(c),r=Object.assign(bwRec(c),{pr:pr||b.P&&b.P[c.name]||bwPr(c),w:null});const go=()=>{release(c);crew.splice(i,1);b.C=(C0||[]).concat(r);const j=baJson();localStorage.setItem('crawlerBase',j);bwCrewOk();go.want={crawlerBase:j};};

@@ -317,7 +317,8 @@ const NAMES=['アキ','ボルド','カイ','ダリア','エン','フェイ','ガ
 // 乗組員の初期値と、歩き回るための値
 function crewMotion(c,k){Object.assign(c,{px:clamp(L/2+k*1.2-1.5,0.5,L-0.5),pz:clamp(W/2-0.5+(k%2),0.5,W-0.5),wy:0,py:0,pose:'stand',path:[],final:null,after:null,timer:0.5+k*0.3,label:'',res:null,stand:null,phase:Math.random()*6,face:[1,0],headW:null,mv:'walk'});return c;}
 const START_CREW=[['ミナ','driver',40],['ゴウ','mech',38],['テツ','miner',42],['ユイ','cook',36]];
-const crewSave=()=>{try{localStorage.setItem('crawlerCrew',JSON.stringify({v:1,list:crew.map(c=>({id:c.id,name:c.name,col:c.col,look:c.look,hero:c.hero||undefined,job:c.job,best:c.best,xp:c.xp,pay:c.pay,owed:c.owed,health:c.health,mood:c.mood,meal:c.meal,mw:c.mw}))}));}catch(e){}};
+let cvMen=()=>[],cvOut=()=>0/* 名簿をまとめて見ている間の、ほかの車両の人数。寝床の数には入れない */; // 隊のほかの車両に乗っている人（js/convoy.js が入れる）
+const crewSave=()=>{try{localStorage.setItem('crawlerCrew',JSON.stringify({v:1,list:crew.concat(cvMen()).map(c=>({id:c.id,cv:c.cv||undefined,cd:c.cv&&c.cd||undefined,name:c.name,col:c.col,look:c.look,hero:c.hero||undefined,job:c.job,best:c.best,xp:c.xp,pay:c.pay,owed:c.owed,health:c.health,mood:c.mood,meal:c.meal,mw:c.mw}))}));}catch(e){}};
 (function initCrew(){let d=null;try{d=JSON.parse(localStorage.getItem('crawlerCrew')||'null');}catch(e){}
   if(d&&d.v===1&&d.list&&d.list.length){crew.length=0;d.list.forEach((s,k)=>crew.push(crewMotion(Object.assign({},s),k)));}
   else{crew.forEach((c,k)=>{const s=START_CREW[k]||['?','driver',35];Object.assign(c,{job:s[1],best:s[1],xp:{},pay:s[2],owed:0,health:100,mood:80});});
@@ -384,7 +385,7 @@ const effText=job=>{const e=jobE(job);if(!e)return'担当なし';const p=v=>'+'+
 function renderCrewP(){const city=CREWP.city;const box=document.getElementById('crewBox');const S=STATS;const owed=crew.reduce((a,c)=>a+c.owed,0),pay=crew.reduce((a,c)=>a+c.pay,0);
   const bar=(v,c)=>`<span class="bar"><i style="width:${v}%;background:${c}"></i></span>`;
   let h=`<h3>👥 乗組員（${crew.length}人）${city?' — '+city.name:''}</h3><div class="sum">
-    <span>寝床 <b>${S.beds}/${crew.length}</b>${S.beds<crew.length?' <span class="warn2">足りない</span>':''}</span><span>食べ物 <b>${Math.round(foEat())}食</b>（${foDays()>99?'足りている':'あと約'+Math.max(0,Math.floor(foDays()))+'日'}・入れ物${foodCap()}）${BUILDMODE?'':' <button data-fd="1" style="min-height:40px;padding:4px 12px">🍴 食事</button>'}</span>
+    <span>寝床 <b>${S.beds}/${crew.length-cvOut()}</b>${S.beds<crew.length-cvOut()?' <span class="warn2">足りない</span>':''}</span><span>食べ物 <b>${Math.round(foEat())}食</b>（${foDays()>99?'足りている':'あと約'+Math.max(0,Math.floor(foDays()))+'日'}・入れ物${foodCap()}）${BUILDMODE?'':' <button data-fd="1" style="min-height:40px;padding:4px 12px">🍴 食事</button>'}</span>
     <span>飲料水 <b>${Math.round((INV.drink||0)*10)/10}L</b>（あと約${Math.floor((INV.drink||0)/Math.max(.001,drinkUse()))}日）${BUILDMODE?'':' <button data-w="1" style="min-height:40px;padding:4px 12px">💧 水をくむ・浄化する</button>'}</span><span>日給の合計 <b>${pay}Cr</b></span><span>未払い <b ${owed>pay*3?'class="warn2"':''}>${Math.round(owed)}Cr</b></span><span>所持金 <b>${Math.floor(CR).toLocaleString()}Cr</b></span></div>
     <table><tr><th>名前</th><th>得意</th><th>仕事</th><th>腕前</th><th>体調</th><th>気分</th><th>日給</th><th>未払い</th><th></th>${city||BUILDMODE?'<th></th>':''}</tr>`;
   for(const c of crew){const lv=c.job?skillLv(c,c.job):0;const furn=c.job&&!hasFurn(c.job);
@@ -394,7 +395,7 @@ function renderCrewP(){const city=CREWP.city;const box=document.getElementById('
       ${city||BUILDMODE?`<td>${c.hero&&!BUILDMODE?'<span class="note">主人公</span>':`<button data-fire="${c.id}">${city?'解雇':'外す'}</button>`}</td>`:''}</tr>`;}
   h+='</table><div class="eff">'+JOBK.map(k=>`<div>${JOBS[k].name}：<b>${effText(k)}</b></div>`).join('')+'</div>';
   if(city){h+=`<div class="row2"><button id="cpPay" ${owed<1||CR<1?'disabled':''}>💰 給料を払う（${Math.round(Math.min(owed,CR))}Cr）</button><button id="cpRest" ${CR<crew.length*15?'disabled':''}>🛏 宿で休む（${crew.length*15}Cr・8時間）</button></div>`;
-    const cands=hireCands(city).filter(x=>!(CREWP.hired||new Set()).has(x.key));const free=S.beds-crew.length,PK=CREWP.pick=new Set([...(CREWP.pick||[])].filter(k=>cands.some(x=>x.key===k))),pc=cands.reduce((a,x)=>a+(PK.has(x.key)?x.pay*2:0),0); // PK＝雇うと選んだ人。「決める」まで、お金は動かない（作者の決定 2026-12-30）
+    const cands=hireCands(city).filter(x=>!(CREWP.hired||new Set()).has(x.key));const free=S.beds-crew.length+cvOut(),PK=CREWP.pick=new Set([...(CREWP.pick||[])].filter(k=>cands.some(x=>x.key===k))),pc=cands.reduce((a,x)=>a+(PK.has(x.key)?x.pay*2:0),0); // PK＝雇うと選んだ人。「決める」まで、お金は動かない（作者の決定 2026-12-30）
     h+=`<h3 style="margin-top:14px;font-size:15px">雇える人（寝床の空き ${Math.max(0,free)}）</h3><table><tr><th>名前</th><th>得意</th><th>日給</th><th>契約金</th><th></th></tr>`+
       cands.map(x=>`<tr><td>${x.name}</td><td>${JOBS[x.best].name}${mealNote(x)}</td><td>${x.pay}Cr</td><td>${x.pay*2}Cr</td><td><button data-hire="${x.key}" aria-pressed="${PK.has(x.key)}" class="${PK.has(x.key)?'on':''}" style="min-height:40px;min-width:76px" ${!PK.has(x.key)&&(free<=PK.size||CR<pc+x.pay*2)?'disabled':''}>${PK.has(x.key)?'✓ 選択中':'選ぶ'}</button></td></tr>`).join('')+'</table>'+
       (PK.size?`<div class="row2" style="align-items:center;flex-wrap:wrap"><b style="flex:1 1 220px">${PK.size}人　契約金 ${pc.toLocaleString()}Cr → 残り ${Math.floor(CR-pc).toLocaleString()}Cr</b><button id="cpHNo" style="min-height:44px">やめる</button><button id="cpHGo" class="on" style="min-height:44px;min-width:120px" ${CR<pc||free<PK.size?'disabled':''}>雇うと決める</button></div>`:'')+
@@ -414,7 +415,7 @@ function renderCrewP(){const city=CREWP.city;const box=document.getElementById('
   if(q('cpRest'))q('cpRest').onclick=()=>{CR-=crew.length*15;gameMin+=8*60;for(const c of crew){c.health=100;c.mood=Math.min(100,c.mood+25);c.owed+=c.pay/3;}saveCr();crewSave();toast('宿で一晩休みました');renderCrewP();};
   box.querySelectorAll('[data-hire]').forEach(b=>b.onclick=()=>{const k=b.dataset.hire;if(!CREWP.pick.delete(k))CREWP.pick.add(k);renderCrewP();});
   if(q('cpHNo'))q('cpHNo').onclick=()=>{CREWP.pick.clear();renderCrewP();};
-  if(q('cpHGo'))q('cpHGo').onclick=()=>{const X=hireCands(city).filter(x=>CREWP.pick.has(x.key)),pc=X.reduce((a,x)=>a+x.pay*2,0);if(!X.length||CR<pc||STATS.beds-crew.length<X.length)return;CREWP.pick.clear();CR-=pc;for(const x of X){hireCrew(x);(CREWP.hired=CREWP.hired||new Set()).add(x.key);}saveCr();calcStats();renderSide();toast(`${X.map(x=>`${x.name}（${JOBS[x.best].name}）`).join('・')}を雇いました`);renderCrewP();};}
+  if(q('cpHGo'))q('cpHGo').onclick=()=>{const X=hireCands(city).filter(x=>CREWP.pick.has(x.key)),pc=X.reduce((a,x)=>a+x.pay*2,0);if(!X.length||CR<pc||STATS.beds-crew.length+cvOut()<X.length)return;CREWP.pick.clear();CR-=pc;for(const x of X){hireCrew(x);(CREWP.hired=CREWP.hired||new Set()).add(x.key);}saveCr();calcStats();renderSide();toast(`${X.map(x=>`${x.name}（${JOBS[x.best].name}）`).join('・')}を雇いました`);renderCrewP();};}
 if(INV.food==null)INV.food=20;if(INV.drink==null)INV.drink=Math.min(56,Math.round((INV.water==null?.6:INV.water)*240)/10);/* 前の水は、もつ日数が同じ量の飲料水に */if(INV.water==null)INV.water=0.6;
 /* ================= 人物の造形（体・服・顔）と、見た目の編集 ================= */
 const LOOKOPT={

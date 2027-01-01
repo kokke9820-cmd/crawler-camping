@@ -6,6 +6,7 @@
    ・当てない組：つかんでいる・包んでいる・車両に張り付いている・砂にもぐっている物どうし。食べている相手は、口が届くように箱を小さくする
    ・体当たりの傷みは js/ram.js が先に決める。ここは押し離すだけで、傷みは付けない
    生き物の動き（huStep・cbStep）を包むファイルの後、js/tour.js より前に読む */
+let cvCars=()=>[]; // 隊の車両（js/convoy.js が入れる）
 const BHK={c:1.3/* 生き物どうし：胴の箱より広げ、脚の付け根までを体とみなす */,v:1.1/* 車両と生き物 */,eat:.6,leg:.5/* 脚の車両：胴から足先までの、この割合までを体とみなす */};
 const BHS=[0,0,0],BHB=[],BHR=[];BHR.ns=1;
 // 1つの物を箱にする。k＝種類（c 生き物・a 車両・v 自分の車両・g 見回りの二脚・f 巨大な物の足と胴・m ムカデ）
@@ -54,10 +55,10 @@ function bhStep(L,dt){const n=L.length;let any=0;for(const b of L){/* 前のコ�
 /* ---- 荒野 ---- */
 function bhWild(dt){const L=BHB;L.length=0;for(const O of HU.L)bhAdd(L,O);let G=0;
  if(!TC.on&&BBL.c)for(const g of gwAll())if(Math.hypot(g.x-VEH.x,g.z-VEH.z)<900){const w=g.J.hip[2]+.9;L.push(bhBox(g,'g',g.x,g.z,g.h,w,w,g.y-1,g.y+g.J.wst[1]+2,35));G=1;}
- if(SF.on)for(const U of SF.U)bhCar(L,U);if(!L.length||L.length===1&&G)return;
+ if(SF.on)for(const U of SF.U)bhCar(L,U);for(const U of cvCars()){bhCar(L,U);L[L.length-1].live=0;/* 隊の車両。自分の車両とも、ここで押し離す */}if(!L.length||L.length===1&&G)return;
  const me=cbMe();if(me&&!FA.on&&!MKG.hold){const b=bhBox(VEH,'v',VEH.x,VEH.z,VEH.h,me.hl,me.hw,VEH.y-1,VEH.y+me.H,Math.max(1,(STATS.weight||20)+invWeight()));b.rm=me.rams&&me.rams.length?rmLive(me,cbD(CFG.dmg||(CFG.dmg={z:{},c:{}}))).length:0;L.push(b);}
  bhStep(L,dt);if(TC.on&&TC.loc){const q=TC.loc;for(const b of L)if(b.mv&&b.k==='c'){b.O.x=clamp(b.O.x,q.x0+4,q.x0+TC.LEN-4);b.O.z=clamp(b.O.z,q.z0+4,q.z0+TC.WID-4);}}}
-{const s=cbStep;cbStep=function(dt){const r=s.apply(this,arguments);if(dt>0&&DRIVE.on&&!AR.on&&!RCE.on&&(HU.L.length||SF.on||gwAll().length))bhWild(Math.min(dt,.05));return r;};}
+{const s=cbStep;cbStep=function(dt){const r=s.apply(this,arguments);if(dt>0&&DRIVE.on&&!AR.on&&!RCE.on&&(HU.L.length||SF.on||cvCars().length||gwAll().length))bhWild(Math.min(dt,.05));return r;};}
 /* ---- 戦闘試験 ---- js/arena.js の arTick から */
 function bhArena(dt){const L=BHB;L.length=0;for(const U of AR.U)if(!U.gone&&(!U.cr||arLive(U)))bhCar(L,U);for(const O of HU.L)bhAdd(L,O);bhStep(L,dt);for(const b of L)if(b.mv)arKeep(b.O,b.k==='a'?b.O.hl+2:b.O.K.gi?34*(b.O.K.sc||1):b.O.hl+1.5);}
 /* ---- 競争 ---- js/race.js の rcBump から。速さは落とさない（競争の釣り合いを変えないため） */
