@@ -104,11 +104,15 @@ document.getElementById('diTree').addEventListener('click',e=>{const b=e.target.
 for(const ev of['pointerdown','wheel','touchstart'])document.getElementById('diTree').addEventListener(ev,e=>e.stopPropagation(),{passive:true});
 /* ---- 一覧を出す向きと場所 ---- */
 const dmBox=id=>{const e=document.getElementById(id);if(!e||!e.getClientRects().length)return null;const r=e.getBoundingClientRect();return r.width>2&&r.height>2&&getComputedStyle(e).visibility!=='hidden'?r:null;};
-function diPlace(b,w,h){const W=innerWidth,H=innerHeight,m=8,g=17,O=Object.keys(DMENU.L).filter(i=>i!==DMENU.open).map(i=>[dmBox(i),i==='dpad'?30:9]).concat([[dmBox('gearL'),30]]).filter(q=>q[0]),cw=clamp(W*.2,200,300),car={left:(W-cw)/2,right:(W+cw)/2,top:H*.41,bottom:H*.69},cx=(b.left+b.right)/2,cy=(b.top+b.bottom)/2;let B=null;
+// 一覧に無い物（上のカード・階と視点の札・速さのスライドなど）も、よける（作者の指示 2027-01-01。数え方は js/pop-place.js）
+const dmMoreO=()=>{if(typeof POPP==='undefined')return[];const T=document.getElementById('diTree');return POPP.units().filter(u=>!T.contains(u.e)&&!/^dln[AB]$/.test(u.e.id)&&!Object.keys(DMENU.L).some(i=>{const e=document.getElementById(i);return e&&i!=='hudTop'&&(e===u.e||e.contains(u.e));})).map(u=>u.r);};
+function diPlace(b,w,h){const W=innerWidth,H=innerHeight,m=8,g=17,O=Object.keys(DMENU.L).filter(i=>i!==DMENU.open).map(i=>[dmBox(i),i==='dpad'?90:60]).concat([[dmBox('gearL'),90]]).concat(dmMoreO().map(r=>[r,60])).filter(q=>q[0]),cw=clamp(W*.2,200,300),car={left:(W-cw)/2,right:(W+cw)/2,top:H*.41,bottom:H*.69},cx=(b.left+b.right)/2,cy=(b.top+b.bottom)/2;let B=null;
   const ov=(x,y,q,r)=>Math.max(0,Math.min(x+w,r.right)-Math.max(x,r.left))*Math.max(0,Math.min(y+q,r.bottom)-Math.max(y,r.top));
   const tryP=(d,x,y,q,sd,far)=>{if(x<m-1||x+w>W-m+1||y<m-1||y+q>H-m+1)return;const s=O.reduce((a,r)=>a+ov(x,y,q,r[0])*r[1],0)+ov(x,y,q,car)+(h-q)*w*.35+far*40;if(!B||s<B.s-1)B={s,d,x,y,h:q,sd};};
-  for(const d of['l','r']){const x=d==='l'?b.left-g-w:b.right+g;for(let q=h;q===h||q>=130;q-=16)for(let y=m;y<=H-m-q+.5;y+=Math.max(4,Math.min(12,H-m-q-y||4)))tryP(d,x,y,q,d==='l'?'tr':'tl',Math.max(0,y+22-cy,cy-(y+q-22)));}
+  for(const d of['l','r'])for(let gx=g;gx<=g+220;gx+=gx<g+8?8:20){/* すぐ横がふさがっていたら、線をのばして少し離す */const x=d==='l'?b.left-gx-w:b.right+gx;for(let q=h;q===h||q>=130;q-=16)for(let y=m;y<=H-m-q+.5;y+=Math.max(4,Math.min(12,H-m-q-y||4)))tryP(d,x,y,q,d==='l'?'tr':'tl',Math.max(0,y+22-cy,cy-(y+q-22))+(gx-g)*.5+(gx>g&&O.some(r=>r[0].top<cy&&r[0].bottom>cy&&(d==='l'?r[0].right>x+w&&r[0].left<b.left-2:r[0].left<x&&r[0].right>b.right+2))?200:0/* 線が、となりのボタンを横切るとき */));}
   for(const d of['u','d']){const room=d==='u'?b.top-g-m:H-m-b.bottom-g;for(const k of[1,.75,.5]){const q=Math.min(h,room*k);if(q<Math.min(h,130))continue;const y=d==='u'?b.top-g-q:b.bottom+g;tryP(d,cx-2.5,y,q,'tl',0);tryP(d,cx+2.5-w,y,q,'tr',0);}}
+  // 上に出すとき、まっすぐ上がふさがっていたら、横へずらす・少し離す（スマホの横向きで、上のカードや天気のボタンに重ねない）
+  for(let gx=g;gx<=g+88;gx+=8)for(let q=Math.min(h,b.top-gx-m);q>=130;q-=16)for(let x=Math.max(m,cx-w+6);x<=Math.min(W-m-w,cx-6);x+=10)tryP('u',x,b.top-gx-q,q,cx-x<w/2?'tl':'tr',Math.min(cx-x,x+w-cx)*.5+(gx-g)*.5+1);
   return B||{d:'u',x:clamp(cx-w/2,m,Math.max(m,W-m-w)),y:m,h:Math.min(h,H-2*m),sd:'tl'};}
 // 一覧が重なっている物の数。開いたあとに「街に入る」などが出て新しく重なったら、場所を決め直す（押せなくなるため）
 const dmHits=(p,w)=>Object.keys(DMENU.L).filter(i=>{const r=i!==DMENU.open&&dmBox(i);return r&&Math.min(r.right,p.x+w)-Math.max(r.left,p.x)>2&&Math.min(r.bottom,p.y+p.h)-Math.max(r.top,p.y)>2;}).length;
@@ -116,14 +120,14 @@ function dmFit(){const T=document.getElementById('diTree'),b=DMENU.open&&dmBox(D
   const key=[DMENU.open,Math.round(b.left),Math.round(b.top),innerWidth,innerHeight].join();let p=DMENU.pl;
   // 向きは開いたときに決め、行を開け閉めしただけでは変えない。伸びる分は、空いている側へ伸ばす
   if(!p||p.key!==key){p=DMENU.pl=diPlace(b,w,h);p.key=key;p.n=dmHits(p,w);p.top=p.y;p.bot=p.y+p.h;}
-  else{const O=Object.keys(DMENU.L).filter(i=>i!==DMENU.open).map(dmBox).filter(r=>r&&r.right>p.x&&r.left<p.x+w),hi=Math.max(8,...O.filter(r=>r.bottom<=p.top+1).map(r=>r.bottom+6)),lo=Math.min(innerHeight-8,...O.filter(r=>r.top>=p.bot-1).map(r=>r.top-6));
+  else{const O=Object.keys(DMENU.L).filter(i=>i!==DMENU.open).map(dmBox).concat(dmMoreO()).filter(r=>r&&r.right>p.x&&r.left<p.x+w),hi=Math.max(8,...O.filter(r=>r.bottom<=p.top+1).map(r=>r.bottom+6)),lo=Math.min(innerHeight-8,...O.filter(r=>r.top>=p.bot-1).map(r=>r.top-6));
     if(p.d==='u'){p.h=Math.min(h,Math.max(130,p.bot-hi));p.y=p.bot-p.h;}else{p.h=Math.min(h,Math.max(130,lo-p.top));p.y=p.top;if(p.d!=='d'&&p.h<h){p.h=Math.min(h,Math.max(130,lo-hi));p.y=lo-p.h;}}}
   T.className=p.sd;T.style.left=p.x+'px';T.style.top=p.y+'px';T.style.maxHeight=p.h+'px';dmMore();dmLine(b,p,w);}
 // まだ下に続きがあるときは、下の端をうすくする
 function dmMore(){const T=document.getElementById('diTree');T.classList.toggle('mo',T.scrollHeight-T.scrollTop-T.clientHeight>6);}document.getElementById('diTree').addEventListener('scroll',dmMore,{passive:true});
 function dmLine(b,p,w){const A=document.getElementById('dlnA'),B=document.getElementById('dlnB'),s=(e,x,y,q,h)=>{e.style.cssText=q>0&&h>0?`display:block;left:${x}px;top:${y}px;width:${q}px;height:${h}px`:'';};if(!b){s(A);s(B);return;}
   const cx=(b.left+b.right)/2,cy=(b.top+b.bottom)/2,tx=p.sd==='tl'?p.x+1:p.x+w-4;
-  if(p.d==='u')s(A,tx,p.y+p.h-2,3,b.top-p.y-p.h+2),s(B);else if(p.d==='d')s(A,tx,b.bottom,3,p.y+24-b.bottom),s(B);
+  if(p.d==='u'){const z=Math.abs(tx+1.5-cx)>5,x=z?cx-1.5:tx;s(A,x,p.y+p.h-2,3,b.top-p.y-p.h+2);if(z)s(B,Math.min(tx,x),p.y+p.h-2,Math.abs(tx-x)+3,3);else s(B);}else if(p.d==='d')s(A,tx,b.bottom,3,p.y+24-b.bottom),s(B);
   else{const e=clamp(cy,p.y+22,p.y+p.h-22);if(p.d==='l')s(A,tx,cy-1.5,b.left-tx,3);else s(A,b.right,cy-1.5,tx+3-b.right,3);s(B,tx,Math.min(cy,e)-1.5,3,Math.abs(cy-e)>1?Math.abs(cy-e)+3:0);}}
 afterLoad(()=>{let n=0;setInterval(()=>{if(!DRIVE.on||DMENU.ed||document.hidden||!dmBox('diBag'))return;if(DMENU.open){dmShow();const b=dmBox(DMENU.open),p=DMENU.pl;if(b&&(!p||p.key!==[DMENU.open,Math.round(b.left),Math.round(b.top),innerWidth,innerHeight].join()))dmFit();else if(b&&dmHits(p,document.getElementById('diTree').offsetWidth)>p.n){DMENU.pl=null;dmFit();}}
     const id=DMENU.I[n++%DMENU.I.length],w=DMENU.V[id]?!!(DMENU.V[id].warn&&DMENU.V[id].warn()):dmRows(id).some(r=>r.w);document.getElementById(id).classList.toggle('wr',w);document.getElementById(id).setAttribute('aria-label',DMENU.L[id]+(w?'（気をつける事があります）':''));},500);
