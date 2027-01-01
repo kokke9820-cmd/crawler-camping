@@ -993,7 +993,7 @@ let ANIMT=0; // 動きの時計（秒）。「⏸ 停止」の間は進まない
 let tool='select',rotNext=0,selId=null,hoverTile=null;
 let travel=0,speedNow=0;
 // 向きを変えた角度の合計。左右の履帯・車輪は、外側ほど余計に、内側ほど少なく（その場では逆に）回る。z＝車両の中の左右の位置。録画（CBREC）のときは入れない
-let travelH=0;const trvAt=z=>typeof CBREC!=='undefined'&&CBREC?travel:travel-travelH*z;
+let travelH=0,gaSl=0;/* 空転とブレーキのすべりの分（js/gear-fx.js） */const trvAt=z=>typeof CBREC!=='undefined'&&CBREC?travel:travel-travelH*z+gaSl;
 let history=[];
 let curLv=0;              // 編集・表示している階（0=1F … 3=4F、4=屋上）
 let LV=[];RHT=[];       // 階ごとのマス：0=なし 1=部屋 2=バルコニー

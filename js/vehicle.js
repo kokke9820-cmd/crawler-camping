@@ -184,8 +184,8 @@ function drawLegs(VM){const G=legGeom(),M=buildLegMeshes(),{T,len,w,f}=G,D=Math.
   LEGST.amp+=((mv/Math.max(dt,1e-3)>.05?1:0)-LEGST.amp)*Math.min(1,dt*5);
   const amp=LEGST.amp*wk,y=G.under?legClear()-G.drop:legClear()+.5*f;
   for(const q of G.pts){const s=q.s,x=q.x,pp=q.p||{},po={paint:pv(pp.pc)},ao={paint:pv(pp.ac)},kz=n=>lzK(q,n);LQ=q;LQ2=0;
-    const u=((LEGST.ph+((q.r+(s>0?0:1))%2)*.5)%1+1)%1;let sw,lift;
-    if(u<duty){sw=SW*(1-2*u/duty);lift=0;}else{const k=(u-duty)/(1-duty);sw=SW*(-1+2*k*k*(3-2*k));lift=Math.sin(Math.PI*k);}
+    const u=((LEGST.ph+gaPh(G,q))%1+1)%1;let sw,lift;
+    if(u<duty){sw=SW*(1-2*u/duty);lift=0;}else{/* すばやく上げ、高いまま前へ運び、先に前へ届いてから踏み下ろす */const k=(u-duty)/(1-duty),j=Math.min(1,k*1.14);sw=SW*(-1+2*j*j*(3-2*j));lift=(1-Math.pow(1-Math.sin(Math.PI*k),2.2))*(1+.3*(LEGST.run||0));}
     const rt=lwRot(x,q.z+s*(G.ro+G.rl+G.reach)),dzf=sw/SW*SA*amp*clamp(kl+rt[1],-1,1);sw*=amp*clamp(LEGST.dir*kf+rt[0]*FRONT,-1,1);lift*=amp;LEGST.lf=lift; // dzf＝横歩きで足を出す量（車両の中の z）
     const dm=s<0?(m,X,o)=>drawMesh(m,M4.mul(X,M4.mz()),o):drawMesh; // 左の脚は鏡に映した形にする（装甲や灯りの前後をそろえる）
     const base=M4.mul(VM,M4.mul(M4.tr(x,y+G.rh,q.z+s*G.ro+(G.under?0:s*G.out)),M4.ry(-s*Math.PI/2)));
@@ -209,7 +209,7 @@ function drawLegs(VM){const G=legGeom(),M=buildLegMeshes(),{T,len,w,f}=G,D=Math.
     const Mt=tw?M4.mul(Ma,M4.rx(-tw)):Ma;dm(M.s2,Mt,po);
     // 脚の装甲は節ごと（0 太もも・1 すね・2 足先・3 関節を足した脚の太ももの先）
     {const k0=laSeg(pp,0),k1=laSeg(pp,1),k2=laSeg(pp,2),k3=Mh1?laSeg(pp,3,1):null;if(k0)dm(laFit(M.s0,k0,0,len[0],w[0]),Mh1?M4.mul(Mh1,mjS):Mh,ao);if(k3){LQ2=1;dm(laFit(M.s0,k3,0,len[0],w[0]),M4.mul(Mh2,mjS),ao);LQ2=0;}if(k1)dm(laFit(M.s1,k1,1,len[1],w[1]),Mk,ao);if(k2)dm(laFit(M.s2,k2,2,len[2],w[2]),Mt,ao);}
-    const Mf0=M4.mul(Ma,M4.mul(M4.tr(len[2],0,0),M4.rz(-(A0+A1+A2)))),Mf=tw?M4.mul(Mf0,M4.ry(tw)):Mf0;let Ms=Mf;{const ts=lzTs(G,q),fk=u<duty||amp<.3?-1:(u-duty)/(1-duty),fm=!M.footC||fk<0||fk>.9?M.foot:(fk<.14||fk>.72)?M.footH:M.footC;if(ts!==1){const S=M4.id();S[0]=S[5]=S[10]=ts;Ms=M4.mul(Mf,S);}dm(fm,Ms,po);} // 足先の大きさ・ネコと恐竜の指の開き（着く前に開き、上げると閉じる）
+    const Mf0=M4.mul(Ma,M4.mul(M4.tr(len[2],0,0),M4.rz(-(A0+A1+A2)+lift*.28))),Mf=tw?M4.mul(Mf0,M4.ry(tw)):Mf0;let Ms=Mf;{const ts=lzTs(G,q),fk=u<duty||amp<.3?-1:(u-duty)/(1-duty),fm=!M.footC||fk<0||fk>.9?M.foot:(fk<.14||fk>.72)?M.footH:M.footC;if(ts!==1){const S=M4.id();S[0]=S[5]=S[10]=ts;Ms=M4.mul(Mf,S);}dm(fm,Ms,po);} // 足先の大きさ・ネコと恐竜の指の開き（着く前に開き、上げると閉じる）
     if(wheel)drawMesh(M.wheel,M4.mul(Ms,M4.rx(s*LEGST.wr)));
     if(M.nl){const kh=kz('hip'),l1=Mh1?len[0]/(2*Math.cos(((mjA+lift*20)*D)/2)):0;for(const e of[-s,s])lgRam(M,lqP('hip',lgPt(base,[0,.9*f*kh,e*.24*f*kh])),lqP('thigh',lgPt(Mh1||Mh,[(Mh1?l1:len[0])*.6,w[0]*.62*kz('thigh'),e*w[0]*.25*kz('thigh')])));lgRam(M,lqP(Mh2?'thigh2':'thigh',lgPt(Mh2||Mh,[(Mh2?l1:len[0])*.45,-w[0]*.58*kz(Mh2?'thigh2':'thigh'),0])),lqP('shin',lgPt(Mk,[len[1]*.42,-w[1]*.55*kz('shin'),0])));}
     else{lgRam(M,lqP('hip',lgPt(My,[0,.9*f*kz('hip'),0])),lqP('thigh',Mh1?lgPt(Mh1,[len[0]*.35,w[0]*.62*kz('thigh'),0]):lgPt(Mh,[len[0]*.7,w[0]*.62*kz('thigh'),0])));
@@ -898,7 +898,7 @@ function drawTires(VM){const c=tireCfg(),U=tireUnit(),cl=effClear();
   const TPS=tirePts(),LG=typeof mvLong==='function'?mvLong()/.75:0; // 長い腕の車輪は、越えられる凹凸の計算と同じ mvLong の分だけ余計に動く
   for(const q of TPS){const {x,zc,s,w}=q,sp=trvAt(zc)*FRONT,R=q.R,pp=q.p||{},tt=TIRET[pp.t]?pp.t:c.t,M=typeof cySymQ!=='undefined'&&cySymQ(q)?cySymMesh(tt,R,w,q):tireMesh(tt,R,w,pp.hb),po={paint:pv(pp.pc)};
     // 凹凸の追従：タイヤ1本ずつ、地面に合わせて上下する（上へ半径の0.4倍・下へ0.35倍まで。ばねのかたさで変わる）
-    const dy=GGF?clamp(Math.max(GGF(x,zc-w*0.3),GGF(x,zc+w*0.3))-VT.bob,-R*0.35*suspK()-LG*.35,R*0.4*suspK()+LG*.4):0,Y=R+dy;
+    const dy=GGF?clamp(Math.max(GGF(x,zc-w*0.3),GGF(x,zc+w*0.3))-VT.bob,-R*0.35*suspK()-LG*.35,R*0.4*suspK()+LG*.4)+gaJit(null,x,zc,R):0,Y=R+dy;
     const SM=q.mnt?cyMat(VM,q):bgOn()&&!q.under?bgMat(VM,q):strMat(VM,q,TPS),base=M4.mul(cyWM(SM,q),M4.mul(M4.tr(x,Y,zc),s<0?M4.mz():M4.id())); // 左側は鏡に映して描く（半回転だと灯りや模様が後ろを向く）
     if(M.tri)triDraw(VM,base,po,sp,R,w,{x,z:zc,w,R,k:suspK()});else drawMesh(M.wheel,M4.mul(base,M4.rz(-sp/R)),po);if(CBREC&&CBREC.length)CBREC[CBREC.length-1].gt={x,z:zc,w,R,k:suspK()};
     const fa=GEARC.FA[pp.fa]?pp.fa:null;if(fa&&fdOn(fa))fdDraw(VM,q,TPS,pv(pp.ac),dy);else if(fa){drawMesh(faMesh(fa,R,w,q.under?0.3:Math.abs(zc-s*w/2-q.edge)),base,{paint:pv(pp.ac)});if(CBREC&&CBREC.length)CBREC[CBREC.length-1].gt={x,z:zc,w,R,k:suspK()};}
@@ -1564,8 +1564,8 @@ function drawVehBody(sky,t,main){
   PERF.cat='足回り';
   useMain(sky.light,false);
   // 運転中は、履帯も車体と一緒に地面の傾きに合わせる（凹凸の追従 2026-12-18）
-  const GT=DRIVE.on&&!CBREC?M4.mul(M4.rz(VEH.pitch),M4.rx(VEH.roll)):MODEL_ID;const GTR=R=>{const X=fpTrackM(R);return X?M4.mul(GT,X):GT;}; // 1本ずつ自由に動かした履帯
-  GGF=DRIVE.on&&!CBREC?ggMake(VEH,VEH.pitch,VEH.roll,typeof mudSink==='function'?mudSink():0):null;
+  gaTick();const gaQ=DRIVE.on&&!CBREC?rcTilt():null,gaY=gaQ?gaBob(t):0;/* 車台は、ばねの上で車体と一緒に沈む・傾く。転輪は地面に残る */const GT=gaQ?M4.mul(M4.tr(0,gaY,0),M4.mul(M4.rz(VEH.pitch+gaQ[0]),M4.rx(VEH.roll+gaQ[1]))):MODEL_ID;const GTR=R=>{const X=fpTrackM(R);return X?M4.mul(GT,X):GT;}; // 1本ずつ自由に動かした履帯
+  GGF=gaQ?ggMake({x:VEH.x,y:VEH.y+gaY,z:VEH.z,h:VEH.h},VEH.pitch+gaQ[0],VEH.roll+gaQ[1],typeof mudSink==='function'?mudSink():0):null;
   if(!legMode())drawMesh(GM.inner,GT);
   const SZ=k=>{const m=M4.id();m[10]=k;return m};
   TK.rows.forEach((R,k)=>{const T=R.T||{},GT=GTR(R);if(GM.innerR&&GM.innerR[k]&&!T.hid)drawMesh((!CBREC&&trkRowFar(R,k)?GM.innerF:GM.innerR)[k],GT,{paint:pv(T.pc)});if(GM.coverR&&GM.coverR[k])drawMesh(GM.coverR[k],GT,{paint:pv(T.ac)});});
@@ -1581,7 +1581,7 @@ function drawVehBody(sky,t,main){
   const inst=new Float32Array(NI*8),FI=[];let k8=0;const phases=[],LG=[]; // LG：同じ動かし方の履板のまとまり {X,o:始まり,n}
   for(const R of TKV)for(const U of R.units){const sp=U.spr;let sprPhase=null;const lod=!CBREC&&trkLod(R),k0=k8,X=fpTrackM(R);
     {const zc=R.zc,s=R.s,wo=GGF&&R._wo?R._wo.get(U):null;
-      for(let k=0,tv=trvAt(zc);k<U.N;k++){let sv=(k*U.pitch-tv)%U.Lt;if(sv<0)sv+=U.Lt;const q=trackAt(U,sv);if(wo)trkBend(U,q,wo);
+      for(let k=0,tv=trvAt(zc);k<U.N;k++){let sv=(k*U.pitch-tv)%U.Lt;if(sv<0)sv+=U.Lt;const q=trackAt(U,sv);if(wo)trkBend(U,q,wo);if(gaSag&&!lod)gaSag(U,q,zc,null);
         if(lod&&trkFar(q[0],q[1],zc))FI.push(q[0],q[1],q[2],q[3],zc,s*(R.tw||CFG.tw)/CFG.tw,hash(k),hash(k+7)); // 遠い履板は軽い形で
         else{inst[k8++]=q[0];inst[k8++]=q[1];inst[k8++]=q[2];inst[k8++]=q[3];inst[k8++]=zc;inst[k8++]=s*(R.tw||CFG.tw)/CFG.tw;inst[k8++]=hash(k);inst[k8++]=hash(k+7);}
         if(sprPhase===null&&q[0]>sp.x+0.05){const dx=q[0]-sp.x,dy=q[1]-sp.y;if(Math.abs(Math.hypot(dx,dy)-sp.rp)<0.03)sprPhase=Math.atan2(dy,dx)+(U.pitch/2)/sp.rp;}}}
@@ -1596,9 +1596,9 @@ function drawVehBody(sky,t,main){
   useMain(sky.light,false);
   {let ui=0;for(const R of TKV)for(const U of R.units){const GX=GTR(R),GTm=m=>GX===MODEL_ID?m:M4.mul(GX,m),sp=U.spr;drawMesh(GM['spr'+(!CBREC&&trkLod(R)&&trkFar(sp.x,sp.y,R.zc)?'F':'')+R.s],GTm(M4.mul(M4.tr(sp.x,sp.y,R.zc),M4.mul(SZ((R.tw||CFG.tw)/CFG.tw),M4.rz(phases[ui++])))),{paint:pv(R.T&&R.T.pc)});}}
   // ---- 車体 ----
-  VT.on=true;VT.bob=driving?(Math.sin(t*9)*0.025+Math.sin(t*3.1)*0.02)*TN.drvH:0;if(legMode())VT.bob+=legOffUpdate();
+  VT.on=true;VT.bob=gaBob(t);if(legMode())VT.bob+=legOffUpdate();
   if(DRIVE.on){const q=rcTilt();VT.rx=STATS.roll+VEH.roll+q[1];VT.rz=STATS.pitch+VEH.pitch+bjNose()+q[0];}else if(mode==='out'&&editMode==='view'&&!legMode()){VT.rx=STATS.roll;VT.rz=STATS.pitch;}else{VT.rx=0;VT.rz=0;}
-  if(legMode()&&GGF)GGF=ggMake(VEH,VT.rz,VT.rx,typeof mudSink==='function'?mudSink():0); // 荷の偏りの傾きも入れた面から測る
+  if((legMode()||tireMode())&&GGF)GGF=ggMake(VEH,VT.rz,VT.rx,typeof mudSink==='function'?mudSink():0); // 荷の偏りの傾きも入れた面から測る
   const VM=vehMatrix();
   // 降着（作者の希望）：脚のときはエンジンなど車体の下の物も車体と一緒に上下させる
   if(legMode()){drawMesh(GM.inner,VM);drawLegs(VM);}
@@ -4648,6 +4648,8 @@ function asRenderKeeps(){const el=document.getElementById('gKeeps');if(!el)retur
 // ---- 凹凸の追従（製造面の更新リストの7つ目 2026-12-18。作者が1B・2B・3Bを選択）----
 // GGF(x,z)：足回りの面（車体と一緒に傾いた地面の面）から見た、車両の中の位置 x,z の地面の高さ。運転中でなければ null
 let bodyFit=()=>{}; // 車体の高さと傾きを地面に合わせる（js/drive.js が入れる）
+/* 足回りごとの動き（中身は js/gear-fx.js）：gaTick 1コマ進める・gaBob 車体の上下・gaJit 車輪の細かい跳ね・gaPh 脚ごとの踏み出しのずれ・gaInfo 相手の車両の足回りの記録・gaSag 履帯の上側のたるみ・gaDust 土ぼこり */
+let gaTick=()=>{},gaBob=t=>driving?(Math.sin(t*9)*0.025+Math.sin(t*3.1)*0.02)*TN.drvH:0,gaJit=()=>0,gaPh=(G,q)=>((q.r+(q.s>0?0:1))%2)*.5,gaInfo=()=>null,gaSag=null,gaDust=()=>false;
 let GGF=null,bjNose=()=>0,rcTilt=()=>[0,0];const RCX={opp:()=>[0,0],step(){},sel:()=>'',side:()=>''}; // rcTilt・RCX＝砲の反動の揺れと案内（中身は js/recoil.js が入れる）。 bjNose＝二脚が跳ぶときの、車体の前の上げ下げ（js/biped-jump.js が入れる）
 const SUSP={soft:{n:'柔らかい',k:1.45,r:2.4},std:{n:'ふつう',k:1,r:4},hard:{n:'固い',k:0.6,r:6.5}};
 function suspK(){return(SUSP[CFG.susp]||SUSP.std).k;}
@@ -5109,7 +5111,7 @@ function cbBuildOpp(src){
     const lg=legMode(),tr=!lg&&tireMode(),N=12,sTr=travel,sLS=Object.assign({},LEGST),sDr=driving;let P=TK.p||0.19,cyc=1;
     if(tr){let d=9;for(const q of (tireCfg().P||[]))d=Math.min(d,q.d||d);P=Math.PI*Math.min(d,9);}
     if(lg){try{const G=legGeom();cyc=Math.max(.5,2*(22*Math.PI/180)*Math.max(1,G.reach+W*.25)/.5);}catch(e){}}
-    const frames=[];if(src.cr)R.cr=crRec(src.cr,R);
+    R.ga=src.cr?null:gaInfo();const frames=[];if(src.cr)R.cr=crRec(src.cr,R);
     else try{for(let k=0;k<=N;k++){const idle=k===N;travel=idle?0:k*P/N;driving=!idle;
         if(lg){LEGST.ph=idle?0:k/N;LEGST.amp=idle?0:1;LEGST.tr=travel;LEGST.t=ANIMT;LEGST.ot=performance.now()/1000;LEGST.off=null;LEGST.h=null;LEGST.dir=1;}
         const ops=[];CBREC=ops;try{drawVehBody(CB.sky||skyAt(13),ANIMT,false);}finally{CBREC=null;}frames.push(ops);}}
@@ -5253,19 +5255,19 @@ function cbResolve(s,hit){const T=s.to,TD=T===CB.opp?T.dmg:cbD(CFG.dmg||(CFG.dmg
 
 // ---- 描く：相手の車両・弾・火花・煙 ----
 function cbDraw(sky){const O=CB.opp;if(!O||!O.ops)return;const WM=worldMatrix();
-  const OM=M4.mul(WM,M4.mul(M4.tr(O.x,O.y,O.z),M4.mul(M4.ry(-O.h),M4.mul(M4.rz((O.pt||0)+(O.cr?O.cr.px:0)+RCX.opp(O)[0]),M4.rx((O.rl||0)+RCX.opp(O)[1])))));
+  const tl=RCX.opp(O),ty=tl[2]||0,OM=M4.mul(WM,M4.mul(M4.tr(O.x,O.y+ty,O.z),M4.mul(M4.ry(-O.h),M4.mul(M4.rz((O.pt||0)+(O.cr?O.cr.px:0)+tl[0]),M4.rx((O.rl||0)+tl[1])))));
   setMainCommon(sky);useMain(sky.light,true);GHOSTA=1;const gls=[];const dOn=dmgSet(O,cbD(O.dmg),OM);
   // 凹凸の追従：相手の転輪・履帯の下側・タイヤも地面に沿わせる
-  const pGG=GGF,gg=ggMake(O,O.pt||0,O.rl||0,0);GGF=gg;
+  const pGG=GGF,gg=ggMake({x:O.x,y:O.y+ty,z:O.z,h:O.h},(O.pt||0)+tl[0],(O.rl||0)+tl[1],0);GGF=gg;
   for(const op of O.ops)if(op.tk)for(const t of op.tk){const WO=t.R._wo||(t.R._wo=new Map());WO.set(t.U,trkWheelOff(t.U,t.z,t.tw,O.sk||1,WO.get(t.U)));}
   GGF=pGG;
-  const gyM=op=>{if(op.gw&&op.gw.R&&op.gw.R._wo){const wo=op.gw.R._wo.get(op.gw.U);return M4.mul(M4.tr(0,wo&&wo[op.gw.k]||0,0),op.M||MODEL_ID);}if(op.gt){const t=op.gt,dy=clamp(Math.max(gg(t.x,t.z-t.w*0.3),gg(t.x,t.z+t.w*0.3)),-t.R*0.35*t.k,t.R*0.4*t.k);return M4.mul(M4.tr(0,dy,0),op.M||MODEL_ID);}return op.M||MODEL_ID;};
+  const gyM=op=>{if(op.gw&&op.gw.R&&op.gw.R._wo){const wo=op.gw.R._wo.get(op.gw.U);return M4.mul(M4.tr(0,wo&&wo[op.gw.k]||0,0),op.M||MODEL_ID);}if(op.gt){const t=op.gt,dy=clamp(Math.max(gg(t.x,t.z-t.w*0.3),gg(t.x,t.z+t.w*0.3)),-t.R*0.35*t.k,t.R*0.4*t.k)+gaJit(O,t.x,t.z,t.R);return M4.mul(M4.tr(0,dy,0),op.M||MODEL_ID);}return op.M||MODEL_ID;};
   for(const op of O.ops){
     if(op.rot){const e=op.rot;if(!e.mesh)continue;const w=O.weaps.find(q=>q.rotId===e.id),yw=w&&O.wst[w.key]!=null?O.wst[w.key]:op.cur;
       const [px,py,pz]=e.pivot;let R=M4.mul(M4.tr(px,py,pz),M4.mul(M4.ry(yw),M4.tr(-px,-py,-pz)));if(e.mf)R=rotMat(e);else if(e.xf)R=M4.mul(e.xf,R);if(dOn)R=dmgTilt(e,R,O,O.dmg);drawMesh(e.mesh,M4.mul(OM,M4.mul(op.VM,R)));continue;}
     if(op.link){if(!op.inst||!op.link||!op.link.vao)continue;gl.useProgram(PN.p);gl.uniformMatrix4fv(PN.u.uVP,false,M4.mul(VPm,OM));gl.uniform3fv(PN.u.uLight,sky.light);gl.uniform3fv(PN.u.uLD,LDC);gl.uniform1f(PN.u.uFogOn,fogAmt(true));if(PN.u.uFogD)gl.uniform2fv(PN.u.uFogD,fogD());gl.uniform1f(PN.u.uAlpha,1);gl.uniform4fv(PN.u.uTint,[0,0,0,0]);
       gl.uniform3fv(PN.u.uRust,C_RUST.map(v=>v/255));gl.uniform1f(PN.u.uNight,NIGHT);gl.uniform3fv(PN.u.uGlass,GLASS.map(v=>v/255));gl.uniform3fv(PN.u.uEye,eye);gl.uniform3fv(PN.u.uFog,HAZE.map(v=>v/255));
-      let ins=op.inst;if(op.tk){ins=op.inst.slice();let o=0;const q=[0,0,0,0];for(const t of op.tk){const U=t.U;const wo=t.R._wo&&t.R._wo.get(U);for(let k=0;k<U.N;k++,o+=8){if(!wo)continue;q[0]=ins[o];q[1]=ins[o+1];q[2]=ins[o+2];q[3]=ins[o+3];trkBend(U,q,wo);ins[o+1]=q[1];ins[o+2]=q[2];ins[o+3]=q[3];}}}
+      let ins=op.inst;if(op.tk){ins=op.inst.slice();let o=0;const q=[0,0,0,0];for(const t of op.tk){const U=t.U;const wo=t.R._wo&&t.R._wo.get(U);for(let k=0;k<U.N;k++,o+=8){if(!wo)continue;q[0]=ins[o];q[1]=ins[o+1];q[2]=ins[o+2];q[3]=ins[o+3];trkBend(U,q,wo);if(gaSag)gaSag(U,q,t.z,O);ins[o+1]=q[1];ins[o+2]=q[2];ins[o+3]=q[3];}}}
       gl.bindBuffer(gl.ARRAY_BUFFER,op.link.ib);gl.bufferData(gl.ARRAY_BUFFER,ins,gl.DYNAMIC_DRAW);gl.bindVertexArray(op.link.vao);gl.drawArraysInstanced(gl.TRIANGLES,0,op.c,op.n);useMain(sky.light,true);continue;}
     if(op.o&&op.o.alpha!=null&&op.o.alpha<1){gls.push(op);continue;}
     drawMesh(op.m,M4.mul(OM,gyM(op)),op.o);}

@@ -1550,8 +1550,8 @@ function bipPose(G){if(G.T.mid)return bipPoseMid(G);G.lm=0;const T=G.T,D=Math.PI
   LEGST.dip=a*0.035*(G.len[0]+G.len[1]+G.lm)*(0.5-0.5*Math.cos(4*Math.PI*(LEGST.ph||0)));return r-LEGST.dip;};}
 // 胴体の左右の揺れ（踏んでいる足の側へ傾く）。地面の真ん中を軸に回す
 function bipSway(){if(typeof CBREC!=='undefined'&&CBREC||!bipWalk())return null;const a=LEGST.amp||0;if(a<.02)return null;
-  const r=a*2.6*Math.PI/180*Math.sin(2*Math.PI*(LEGST.ph||0)),py=-(VT.bob||0);
-  return{S:M4.mul(M4.tr(0,py,0),M4.mul(M4.rx(r),M4.tr(0,-py,0))),Si:M4.mul(M4.tr(0,py,0),M4.mul(M4.rx(-r),M4.tr(0,-py,0)))};}
+  const w=2*Math.PI*(LEGST.ph||0),r=a*2.9*Math.PI/180*Math.sin(w),py=-(VT.bob||0),dz=a*.035*legGeom().spr*Math.sin(w),yw=a*(1-.5*Math.min(1,Math.abs(LEGST.kr||0)))*2.6*Math.PI/180*Math.cos(w);/* 腰：踏んでいる足の上へ寄り（dz）、前へ出す足の側がひねられて前へ出る（yw） */
+  return{S:M4.mul(M4.tr(0,py,dz),M4.mul(M4.ry(yw),M4.mul(M4.rx(r),M4.tr(0,-py,0)))),Si:M4.mul(M4.tr(0,py,0),M4.mul(M4.rx(-r),M4.mul(M4.ry(-yw),M4.tr(0,-py,-dz))))};}
 {const _vm=vehMatrix;vehMatrix=function(){const M=_vm();const w=bipSway();return w?M4.mul(M,w.S):M;};}
 // 倒れやすさ：二足は脚より倒れやすく、坂にも少し弱い（数字は仮）
 MOB.biped={n:'二足',slope:40,tip:34,flat:0.9,rough:0.2};MOB.bipedT={n:'履帯の足の二足',slope:34,tip:36,flat:1.0,rough:0.3};
@@ -1732,16 +1732,18 @@ function drawBiped(VM){const G=legGeom(),BM=bipMeshes(G),M=buildLegMeshes(),{T,l
     if(ps&&sw0){const hx0=H[0]-Hl[0],hz0=H[2]-Hl[2];H=[Hl[0]+hx0*cp+hz0*sp,H[1],Hl[2]-hx0*sp+hz0*cp];}
     // 交互に踏み出す：踏んでいる間は足が後ろへ、上げている間は前へ戻す
     const u=((LEGST.ph+((q.r+(s>0?0:1))%2)*.5)%1+1)%1;let dx,lift;
-    if(u<duty){dx=S*(1-2*u/duty);lift=0;}else{const k=(u-duty)/(1-duty);dx=S*(-1+2*k*k*(3-2*k));lift=Math.sin(Math.PI*k)*(lm?0.16:0.22)*(len[0]+len[1]+lm);}
+    if(u<duty){dx=S*(1-2*u/duty);lift=0;}else{const k=(u-duty)/(1-duty);dx=S*(-1+2*k*k*(3-2*k));lift=(1-Math.pow(1-Math.sin(Math.PI*Math.pow(k,.9)),1.6))*(lm?0.16:0.22)*(1+.35*(LEGST.run||0))*(len[0]+len[1]+lm);}
     const rt=lwRot(q.x,Hl[2]+s*G.spr),dz=dx*amp*clamp(kl+rt[1]*.6,-1,1)*.7;dx*=amp*clamp(LEGST.dir*F*kf+rt[0]*.6,-1,1);lift*=amp*(1-.35*Math.min(1,Math.abs(LEGST.kr||0))); // dz＝横歩きで足を出す量
     const kick=!!J&&u>.2&&u<=.62; // 踏み切る側の脚
+    // ふつうの歩き：踏み終わりはかかとから上げてつま先で押し、前へ出す間につま先を起こし、かかとから着く（作者の指示 2027-01-01「各足回りごとのアニメーションをより強化」）
+    let tu=0;if(!J&&!trk){const e=x=>x*x*(3-2*x),K=.5+.18*(LEGST.run||0);if(u>duty*.62&&u<duty)tu=K*e((u-duty*.62)/(duty*.38));else if(u>=duty){const k=(u-duty)/(1-duty);tu=k<.5?K*(1-e(k/.5)):-.3*Math.sin(Math.PI*(k-.5)/.5*.72);}else if(u<.09)tu=-.3*Math.sin(Math.PI*.72)*(1-e(u/.09));tu*=amp*clamp(LEGST.dir*F*kf,-1,1);}
     if(J){dx*=J.wide;lift*=1-J.k;} // 空中：前の足と後ろの足を大きく開く
     const fx=Hl[0]+F*(A0x+ex)+dx*cp+dz*sp,fz=Hl[2]+s*G.spr-dx*sp+dz*cp;
     let gd=0;if(GGF){const lx=fx-Hl[0],lz=fz-Hl[2];gd=GGF(Hl[0]+lx*cp-lz*sp,Hl[2]+lx*sp+lz*cp);if(J)gd=Math.max(gd,kick?J.yr:J.yf);gd=clamp(gd,-ry.dnD,ry.upD);LEGST.gd=LEGST.gd||{};const kk='b'+q.x+','+q.z;gd=LEGST.gd[kk]=(LEGST.gd[kk]==null?gd:LEGST.gd[kk]+(gd-LEGST.gd[kk])*(timeScale?Math.min(1,dt*35):0));}
     const fy=gd-(VT.bob||0)+G.fh+(G.sink||0)+dts+lift,Ft=[fx,fy,fz],At=[fx-F*ex,fy-ey,fz];
     // 蹴り出し：つま先を地面に残して、かかとを上げる
-    const fa=J?-F*(kick?J.toe:-J.toe*.25):0,fc=Math.cos(fa),fs=Math.sin(fa),ox=F*(ex*fc)-ey*fs,oy=F*ex*fs+ey*fc;
-    if(fa){const tl=w[2]*ts*1.1*(kick?1:-.6)*F,tx=fx+tl,ty=fy-G.fh;Ft[0]=tx-tl*fc-G.fh*fs;Ft[1]=ty-tl*fs+G.fh*fc;At[0]=Ft[0]-ox;At[1]=Ft[1]-oy;}
+    const fa=J?-F*(kick?J.toe:-J.toe*.25):-F*tu,fc=Math.cos(fa),fs=Math.sin(fa),ox=F*(ex*fc)-ey*fs,oy=F*ex*fs+ey*fc;
+    if(fa){const tl=w[2]*ts*1.1*(J?kick?1:-.6:tu>0?1:-.6)*F,tx=fx+tl,ty=fy-G.fh;Ft[0]=tx-tl*fc-G.fh*fs;Ft[1]=ty-tl*fs+G.fh*fc;At[0]=Ft[0]-ox;At[1]=Ft[1]-oy;}
     // 2つの節で付け根から足首へ届かせる（ひざは前、逆関節は後ろ）
     let d=v3s(At,H),Dd=Math.hypot(...d);const u3=v3n(d),Dm=lm?0:clamp(Dd,Math.abs(len[0]-len[1])*1.02+.01,(len[0]+len[1])*.999);
     const aa=(len[0]*len[0]-len[1]*len[1]+Dm*Dm)/(2*Dm),hk=Math.sqrt(Math.max(0,len[0]*len[0]-aa*aa));

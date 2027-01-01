@@ -1435,7 +1435,7 @@ function trackEdit(kind,i0,i1,j0,j1){setTimeout(()=>{if(isTrackTab(palTab.ext))b
 /* ================= 走行・粉じん ================= */
 function updateWorld(dt){
   if(!DRIVE.on){speedNow+=(0-speedNow)*Math.min(1,dt*0.8);travel+=speedNow*dt*FRONT;}
-  if(speedNow>0.3&&wdSpray(dt)){}else if(speedNow>0.3&&TN.dstK>0){for(const R of TK.rows)if(Math.random()<dt*speedNow*2.2*2/TK.rows.length*TN.dstK)dust.push({x:-FRONT*(L/2+0.9),y:0.3,z:R.zc+(Math.random()-0.5)*0.5,r:(0.3+Math.random()*0.4)*TN.dstR,a:TN.dstA,life:1.6});
+  if(speedNow>0.3&&wdSpray(dt)){}else if(speedNow>0.3&&TN.dstK>0){if(!gaDust())for(const R of TK.rows)if(Math.random()<dt*speedNow*2.2*2/TK.rows.length*TN.dstK)dust.push({x:-FRONT*(L/2+0.9),y:0.3,z:R.zc+(Math.random()-0.5)*0.5,r:(0.3+Math.random()*0.4)*TN.dstR,a:TN.dstA,life:1.6});
     const g=items.find(o=>o.t==='generator'&&surf(o.lv+1,o.i,o.j)===3);if(g&&mode==='out'&&Math.random()<dt*4){const w=g2w(g.i+0.5,g.j+0.5);dust.push({x:w[0],y:lvY(g.lv+1)+1.4,z:w[1],r:0.18,a:0.4,life:1.4,smoke:1});}}
   for(const d of dust){d.life-=dt*0.6;d.x-=(d.smoke?speedNow*0.6:speedNow*0.85)*dt*FRONT;if(d.wet){d.vy-=dt*7;d.y=Math.max(d.wet,d.y+d.vy*dt);d.r+=dt*0.25;continue;}d.y+=dt*(d.smoke?0.9:0.35);d.r+=dt*(d.smoke?0.5:0.9);}
   dust=dust.filter(d=>d.life>0);if(dust.length>220)dust.splice(0,dust.length-220);

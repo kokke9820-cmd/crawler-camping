@@ -81,7 +81,7 @@ function sndHit(b,to,v,r){const N=SND.N,s=N.ac.createBufferSource(),g=N.ac.creat
 let sndLeg=0;
 function sndTick(now){const N=SND.N;if(!N||N.ac.state!=='running'||now-SND.t<80)return;const dt=Math.min(.3,(now-SND.t)/1000);SND.t=now;try{sndSwap(N);const S=sndState();sndMix(N,S);
     // 脚の足音：進んだ分だけ踏む（速くても1秒に5回まで）
-    if(S.on&&!S.stop&&(S.kn==='leg'||S.kn==='lwalk'||S.kn==='biped')&&S.sp>.3){sndLeg+=dt*Math.min(5,1+S.sp*.22);if(sndLeg>=1){sndLeg%=1;const soft=S.sf>=3;sndHit(N.B.step,N.eng,(soft?.3:.45)*(.85+Math.random()*.3),clamp(1.15-.05*Math.log2(1+(STATS.weight||10)/10),.6,1.1)*(.95+Math.random()*.1));}}
+    if(S.on&&!S.stop&&(S.kn==='leg'||S.kn==='lwalk'||S.kn==='biped')&&S.sp>.3&&!gaDust(1)/* 足が着いた瞬間に鳴らすのは js/gear-fx.js */){sndLeg+=dt*Math.min(5,1+S.sp*.22);if(sndLeg>=1){sndLeg%=1;const soft=S.sf>=3;sndHit(N.B.step,N.eng,(soft?.3:.45)*(.85+Math.random()*.3),clamp(1.15-.05*Math.log2(1+(STATS.weight||10)/10),.6,1.1)*(.95+Math.random()*.1));}}
   }catch(e){if(!SND.err){SND.err=e;console.error('音',e);}}}
 /* ---- 始める：最初に押したとき。ほかの画面へ移ったら止める ---- */
 function sndWake(){if(!SND.on)return;try{if(!SND.ac){const A=window.AudioContext||window.webkitAudioContext;if(!A)return;SND.ac=new A();}if(!SND.N&&SNDA)SND.N=sndBuild(SND.ac);if(SND.ac.state!=='running'&&!document.hidden)SND.ac.resume().catch(()=>{});}catch(e){SND.err=e;}}
