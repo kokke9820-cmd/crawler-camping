@@ -45,7 +45,7 @@ function wkLas(V,C,mine,on,w,dt){let[r,n]=wkRate(V,C.list);if(w.st.k==='laser'&&
    ・大砲・レール砲・機関砲は、小さく速い車両に当たりにくい（dg＝いちばん外れやすいときの割合）。弾の大きい物ほど外れる
    ・機関銃は、厚い装甲に効きにくい（mg＝いちばん効かないときに引く割合。装甲がなくなった面には、そのまま効く）
    ・重い車両は、足回りと後ろに当たった傷みが増える（wk）。体が大きいので、席のない武器の遠くの撃ち損じも減る。ねらう側は、おまかせのとき、足回りを多くねらう（am） */
-const FIT={dg:{he:.85,rail:.8,ac:.65},len:[5,12],v:[2,9],mg:.7,mm:[15,45],wt:[60,400],wk:2.5,am:.5};
+const FIT={dg:{he:.85,rail:.8,ac:.65},len:[5,12],v:[2,9],mg:.9,mm:[12,35],wt:[60,400],wk:2.5,am:.5};
 const fitK=(x,q)=>clamp((x-q[0])/(q[1]-q[0]),0,1),fitWt=V=>V===CB.me&&V.wt==null?STATS.weight||0:V.wt||0;
 const fitBig=V=>cbLive(V)?0:fitK(fitWt(V),FIT.wt); // 重い車両：0〜1
 const fitSmall=V=>cbLive(V)?0:1-fitK((V.hl*2+V.hw*2+V.H)/3,FIT.len); // 小さい車両：0〜1
