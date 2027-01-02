@@ -26,11 +26,11 @@ function jfSpot(c,R,lo,hi,off){const P=[];for(const r of MAP.roads)for(const s o
     for(const q of[off,-off,off*1.3,-off*1.3]){const x=s[2]-uz*q,z=s[3]+ux*q,h=groundH(x,z);if(!huOk(x,z)||suIn(x,z)||cityAt(x,z)||Math.abs(h-h0)>off*.12||Math.abs(groundH(x+3,z)-groundH(x-3,z))>1.4||Math.abs(groundH(x,z+3)-groundH(x,z-3))>1.4)continue;return{x:Math.round(x*10)/10,z:Math.round(z*10)/10,a:Math.round((Math.atan2(uz,ux)+.5)*100)/100};}}
   return null;}
 /* ---- 掲示板に足す ---- その日・その街で決まる。同じ日に家具を買うと、その種類がすぐ出る */
-const JFC={k:'',L:[]};
-function jfOffers(c){const day=Math.floor(dayNow()),rp=repOf(c.name),rk=guildRank(),J=EC.job,F=PX.jobF,own=Object.keys(JFK).filter(k=>!JFK[k].need()),ob=['weather','commroom'].filter(jfN),cap=jfCap(),key=[c.name,day,rp,rk,own,ob,cap,jfN('workshop')].join('|');if(JFC.k===key&&JFC.m===MAP.roads)return JFC.L;
-  const mul=(1+rp/200)*EC.mul[rk],D=t=>Math.hypot(t.x-c.x,t.z-c.z);let T=TOWNS().filter(t=>t!==c&&(rk>=3||t.name!=='ガルナ')).sort((a,b)=>D(a)-D(b));if(rk<2)T=T.filter((t,q)=>q<2||D(t)<EC.near);
+const JFC={k:'',L:[]},JFGL={sick:'pass',vip:'pass',cold:'del',fix:'fix',obs:'scout'};// 受け持つギルド
+function jfOffers(c){const day=Math.floor(dayNow()),rp=repOf(c.name),J=EC.job,F=PX.jobF,own=Object.keys(JFK).filter(k=>!JFK[k].need()),ob=['weather','commroom'].filter(jfN),cap=jfCap(),key=[c.name,day,rp,Object.keys(GLD).map(guildMul),Object.keys(GLD).map(guildRank),own,ob,cap,jfN('workshop')].join('|');if(JFC.k===key&&JFC.m===MAP.roads)return JFC.L;
+  let mul=1,T=[];const D=t=>Math.hypot(t.x-c.x,t.z-c.z);const T0=TOWNS().filter(t=>t!==c).sort((a,b)=>D(a)-D(b));
   const out=[],lock=[],pick=(A,r)=>A[(r*A.length)|0],P=v=>Math.round(v*mul/10)*10,lim=km=>Math.ceil(km*J.day*1.05)+1;
-  for(const[i,k]of Object.keys(JFK).entries()){const K=JFK[k],have=own.includes(k);if(K.man&&rp<J.man)continue;
+  for(const[i,k]of Object.keys(JFK).entries()){const K=JFK[k],have=own.includes(k);if(K.man&&rp<J.man)continue;const rk=guildRank(JFGL[k]);mul=(1+rp/200)*guildMul(JFGL[k]);T=T0.filter(t=>rk>=2||t.name!=='ガルナ');if(rk<1)T=T.filter((t,q)=>q<2||D(t)<EC.near);
     const R=rng((c.name.length*6007+day*15731+i*7717+(c.x|0))%2147483646+1);for(let q=0;q<4;q++)R();const r0=R(),r1=R(),r2=R(),r3=R(),r4=R();if(have&&r0>F.p)continue;if(!T.length)continue;
     const to=pick(T,r1),km=D(to)/1000;let o=null;
     if(k==='sick')o={type:'pass',amt:1,to:to.name,who:pick(['けがをした採掘人','高い熱の続く患者','手術を待つ患者','骨を折った運び屋'],r2),urg:true,days:lim(km),reward:P(J.sick[0]+km*J.sick[1]),lrn:['driver','doc']};

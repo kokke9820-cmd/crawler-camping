@@ -42,7 +42,7 @@ const dnThing=D=>[D.s?'スーツ':'',D.a?PX.arm[D.a.t].n:''].filter(Boolean).joi
 function dnLose(d){const c=dnC(d);ECO.dn=dnL().filter(q=>q!==d);if(!c)return;const S=suD(),s=suOf(c),a=oaOf(c);if(s||a){if(s)S.L=S.L.filter(q=>q!==s);if(a)S.A=S.A.filter(q=>q!==a);(ECO.drop=ECO.drop||[]).push({n:c.name,x:d.x,z:d.z,h:d.h,s:s||undefined,a:a||undefined});}
   if(d.b)bsLose(d,c);else dismissCrew(c);suSave();ecSave();toast(`${c.name}を助けられませんでした${s||a?`。${dnThing({s,a})}は、倒れた場所に残っています`:''}`);}
 // 救助隊：倒れている人を全員乗せて、車両ごと近くの街へ
-function dnTeam(){const q=faQuote('team'),N=dnL().filter(d=>!d.b).map(dnC).filter(Boolean);if(SUJ)suEnd();ECO.dn=dnL().filter(d=>d.b);for(const c of N)dnUp(c);DNW.t=0;ecSave();crewSave();faCall('team');toast(`${suNames(N)}が倒れたので、救助隊が街まで運びました（${q.cost.toLocaleString()} Cr${CITYUI.open&&JOBST.resc>0?'。足りない分は、ギルドが立て替えています':''}）`);}
+function dnTeam(){const q=faQuote('team'),N=dnL().filter(d=>!d.b).map(dnC).filter(Boolean);if(SUJ)suEnd();ECO.dn=dnL().filter(d=>d.b);for(const c of N)dnUp(c);DNW.t=0;ecSave();crewSave();faCall('team');toast(`${suNames(N)}が倒れたので、救助隊が街まで運びました（${q.cost.toLocaleString()} Cr${CITYUI.open&&JOBST.resc>0?'。足りない分は、配送ギルドが立て替えています':''}）`);}
 const DNW={t:0};
 function dnTick(h,dt){if(SUJ)for(const p of SUJ.P.slice())if(p.c.health<1&&SUJ)dnFall(p);const L=dnL();if(!L.length)return;
   for(const d of L.slice()){const c=dnC(d);if(!c){ECO.dn=dnL().filter(q=>q!==d);continue;}c.health=0;if(!d.b){c.path=[];c.timer=1e9;}else if(!bsNear(d))continue;/* 基地の人の時計は、車両が基地のそばにいる間だけ */if(dnCar(d))continue;d.left-=h;if(d.left<=0){if(c.hero){dnTeam();return;}dnLose(d);}}

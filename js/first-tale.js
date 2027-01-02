@@ -9,7 +9,7 @@ const fstS=()=>JOBST.fst=JOBST.fst||{},fstHero=()=>crew.find(x=>x.hero)||crew[0]
 Object.assign(CHFTT,{fg1:'配送ギルド本部',fg2:'配送ギルド本部',fg3:'配送ギルド本部',fm:'整備場',fh:'市場の入口で',fd:'郵便の届け先',fe:'ハルシャへ戻って',ft:'駆け出しの仕事',fz:'ダルマンの整備場'});
 const FSRT={
  fg1:()=>[['rita','「配送ギルドへようこそ。登録？ じゃあ、名前と得意な仕事を教えて」']],
- fg2:()=>[['rita',`「名前は${fstHero().name}、得意な仕事は${JOBS[fstHero().best].name}。……よし、登録した。今日から見習いね。依頼を果たすとランクが上がって、受けられる仕事が増えるよ」`],
+ fg2:()=>[['rita',`「名前は${fstHero().name}、得意な仕事は${JOBS[fstHero().best].name}。……よし、登録した。ランクは初等からね。依頼を果たすとランクが上がって、受けられる仕事が増えるよ」`],
   ['rita',`「車はギルドが出す。代金${PX.start.loan.toLocaleString()}Crは借金で、利子はなし。ギルドのある街なら、いつでも返せる。${GUILDC.join('と')}ね」`]],
  fg3:()=>[['rita',`「最初の仕事は、${TUTTO}まで郵便を1つ。届けたら、ここまで戻ってきて。報酬は${tutJob().reward}Cr」`],
   ['rita','「道は、あたしが無線で付き添う。出ていったきり戻らなかった人を、何人も見てきたから。……行って、帰ってくる。そこまでが仕事だよ」']],
@@ -18,7 +18,7 @@ const FSRT={
  fh:()=>[['hako','「来たか！ さっきは本当に助かった。約束の礼だ、持っていってくれ」']],
  fd:()=>[['','市場の奥に、古い機械を積んだ机がある。白いローブの老人が顔を上げ、肩当てから伸びた細い機械の腕が、郵便を受け取った。'],['rojin','「ハルシャからの郵便か。待っておったよ。……うむ、確かに受け取った」'],
   ['rojin',`「すまんが、返事とこの箱をハルシャへ頼めるかね。中は古い機械の部品だ。運び賃は${tutJob().reward}Cr払おう」`]],
- fe:()=>[['rita',`「おかえり、${fstHero().name}。ちゃんと帰ってきたね。はい、報酬。これで駆け出しだよ。掲示板の仕事も、もう受けられる」`]],
+ fe:()=>[['rita',`「おかえり、${fstHero().name}。ちゃんと帰ってきたね。はい、報酬。これで、あんたも運び屋だよ。掲示板の仕事も、もう受けられる」`]],
  ft:()=>[['rita','「仕事は3つまで抱えられる。行き先の近い物をまとめると稼ぎやすいよ」'],['rita','「稼いだら、街の『改造』で機材を買うといい。寝床があれば人を、クレーンがあればコンテナを運べる。ショベルと鉱石箱があれば、掘って売れる。鉄と銅は、鉄塔市ヴァラがいちばん高く買うよ」'],
   ['rita','「借金は、ここの『依頼』の画面で返せる。急がなくていいからね」']],
  fz:()=>[['daru','「どうだった、気になる所はあったか？ ……なるほど、直しておく」'],['daru',`「礼に、新しい浄水器を半額の${Math.round(ecItem('purifier',1)*PX.first.cut).toLocaleString()}Crで譲ろう。くんだ水を、走りながら飲めるようにできる」`],
@@ -39,7 +39,7 @@ const FSRP={guild:()=>fstRun(['fg1','fg2','fg3','fm'],'▶ 出発する',fstGo),
  const o0=openCity;openCity=function(c){const r=o0.apply(this,arguments);let p='';if(JOBST.tut===2)p='tutdone';else if(JOBST.tut===1){if(fstS().s===1){if(c.name===TUTTO)p='fstold';}else if(!JOBST.active.some(j=>j.tut)&&c===MAP.cities[0]&&!NEWGAME){JOBST.active.push(tutJob());saveJobs();}/* 前の版で、最初の仕事をやめて進めなくなった旅 */}
   if(p){CITYUI.page=p;renderCity();}return r;};}
 // 行きの郵便を届けたとき：まだ終わりにしない（js/game.js の finishJob が聞く）。往復で1件と数える
-fstMail=function(j){if(j.tut!==1)return false;Object.assign(fstS(),{s:1});guildSt().pts--;return true;};
+fstMail=function(j){if(j.tut!==1)return false;Object.assign(fstS(),{s:1});guildAdd('del',-1);return true;};
 /* ---- 半額の浄水器 ---- */
 {const d0=ecDiff;ecDiff=function(){const L=d0.apply(this,arguments);if(!BUILDMODE&&JOBST.fst&&JOBST.fst.pur===1){const x=L.find(x=>/^i:purifier:/.test(x.k)&&x.n>0&&x.c>0);if(x){x.c-=x.c/x.n*(1-PX.first.cut);x.nm+='（1台は半額）';}}return L;};
  const n=()=>{const b=ECO&&ECO.base||{};let a=0;for(const k in b)if(/^i:purifier:/.test(k))a+=b[k][0];return a;},s0=ecSettle;ecSettle=function(){const a=n(),r=s0.apply(this,arguments);if(!BUILDMODE&&JOBST.fst&&JOBST.fst.pur===1&&n()>a){JOBST.fst.pur=2;saveJobs();}return r;};}

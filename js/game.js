@@ -394,7 +394,7 @@ function renderCrewP(){const city=CREWP.city;const box=document.getElementById('
       <div class="r"><select data-job="${c.id}" aria-label="${c.name}の仕事"><option value="">休み</option>${JOBK.map(k=>`<option value="${k}" ${c.job===k?'selected':''}>${JOBS[k].name}${c.best===k?' ★':''}</option>`).join('')}</select>${c.job?`<small><span class="star">${stars(lv)}</span>${nx?` あと${nx}回`:''}</small>`:''}${furn?'<small class="warn2">持ち場の家具がなく、効き目は半分</small>':''}
       <div><button data-look="${c.id}">見た目</button>${city||BUILDMODE?c.hero&&!BUILDMODE?'':`<button data-fire="${c.id}">${city?'解雇':'外す'}</button>`:''}</div></div></div>`;}
   const no=JOBK.filter(k=>!crew.some(c=>c.job===k));h+=(no.length?`<div class="nj">いない仕事：${no.map(k=>JOBS[k].name).join('・')}</div>`:'')+`<details class="ef"${CREWP.ef?' open':''}><summary>仕事の効き目</summary><div class="eff">${JOBK.filter(k=>!no.includes(k)).map(k=>`<div>${JOBS[k].name}：<b>${effText(k)}</b></div>`).join('')||'<div>仕事に就いている人がいません</div>'}</div></details>`;}
-  if(city&&!tab)h+=`<div class="row2"><button id="cpPay" ${owed<1||CR<1?'disabled':''}>給料を払う ${Math.round(Math.min(owed,CR)).toLocaleString()}Cr<small>${owed<1?'未払いはありません':`未払いの合計 ${Math.round(owed).toLocaleString()}Cr`}</small></button><button id="cpRest" ${CR<crew.length*15?'disabled':''}>宿で休む ${crew.length*15}Cr<small>8時間・体調が治る</small></button></div>`;
+  if(city&&!tab)h+=`<div class="row2"><button id="cpPay" ${owed<1||CR<1?'disabled':''}>給料を払う ${Math.round(Math.min(owed,CR)).toLocaleString()}Cr<small>${owed<1?'未払いはありません':`未払いの合計 ${Math.round(owed).toLocaleString()}Cr`}</small></button><button id="cpRest" ${CR<innCost()?'disabled':''}>宿で休む ${innCost()}Cr<small>8時間・体調が治る</small></button></div>`;
   else if(city){
     const free=S.beds-crew.length+cvOut(),PK=CREWP.pick=new Set([...(CREWP.pick||[])].filter(k=>cands.some(x=>x.key===k))),pc=cands.reduce((a,x)=>a+(PK.has(x.key)?x.pay*2:0),0); // PK＝雇うと選んだ人。「決める」まで、お金は動かない（作者の決定 2026-12-30）
     h+=`<div class="sum"><span>寝床の空き <b${free>0?'':' class="warn2"'}>${Math.max(0,free)}</b></span><span>所持金 <b>${Math.floor(CR).toLocaleString()}Cr</b></span></div>`+
@@ -414,7 +414,7 @@ function renderCrewP(){const city=CREWP.city;const box=document.getElementById('
     hireCrew({name:nm,best,pay:35});calcStats();renderSide();toast(`${nm}（${JOBS[best].name}）が乗りました`);renderCrewP();};
   if(q('cpDel'))q('cpDel').onclick=()=>{const c=crew[crew.length-1];if(!c)return;dismissCrew(c);calcStats();renderSide();toast(`${c.name}が降りました`);renderCrewP();};
   if(q('cpPay'))q('cpPay').onclick=()=>{let m=CR;for(const c of crew){const p=Math.min(m,c.owed);m-=p;c.owed-=p;if(p>0)c.mood=Math.min(100,c.mood+20);}CR=m;saveCr();crewSave();renderCrewP();};
-  if(q('cpRest'))q('cpRest').onclick=()=>{CR-=crew.length*15;gameMin+=8*60;for(const c of crew){c.health=100;c.mood=Math.min(100,c.mood+25);c.owed+=c.pay/3;}saveCr();crewSave();toast('宿で一晩休みました');renderCrewP();};
+  if(q('cpRest'))q('cpRest').onclick=()=>{CR-=innCost();gameMin+=8*60;for(const c of crew){c.health=100;c.mood=Math.min(100,c.mood+25);c.owed+=c.pay/3;}saveCr();crewSave();toast('宿で一晩休みました');renderCrewP();};
   box.querySelectorAll('[data-hire]').forEach(b=>b.onclick=()=>{const k=b.dataset.hire;if(!CREWP.pick.delete(k))CREWP.pick.add(k);renderCrewP();});
   if(q('cpHNo'))q('cpHNo').onclick=()=>{CREWP.pick.clear();renderCrewP();};
   if(q('cpHGo'))q('cpHGo').onclick=()=>{const X=hireCands(city).filter(x=>CREWP.pick.has(x.key)),pc=X.reduce((a,x)=>a+x.pay*2,0);if(!X.length||CR<pc||STATS.beds-crew.length+cvOut()<X.length)return;CREWP.pick.clear();CR-=pc;for(const x of X){hireCrew(x);(CREWP.hired=CREWP.hired||new Set()).add(x.key);}saveCr();calcStats();renderSide();toast(`${X.map(x=>`${x.name}（${JOBS[x.best].name}）`).join('・')}を雇いました`);renderCrewP();};}
@@ -1933,14 +1933,15 @@ function renderJobs(body,foot,c){const rp=repOf(c.name);let h=guildBox(c)+`<div 
   else if(s&&s.at!==c.name)h+=`<div class="note" style="margin-bottom:8px">📖 物語の続き：${s.at}の${s.who}が待っています（${s.task()}）</div>`;
   else if(s)h+=`<div class="note" style="margin-bottom:8px">📖 ${s.who}は、もう少し信用してくれたら話してくれそうです（信用${s.rep}以上）</div>`;
   else h+='<div class="note" style="margin-bottom:8px">📖 第一部はおわりました。物語は、またいつか続きます。</div>';
+  h+=guildList();
   // 受けている依頼
   if(!JOBST.active.length)h+='<div class="note" data-s="a">請け負っている依頼はありません。3つまで請け負えます</div>';
   for(const j of JOBST.active){const left=j.due?Math.max(0,j.due-dayNow()):null;const sup=j.type==='supply'&&j.from===c.name,rep=['survey','hunt','obs'].includes(j.type)&&j.done&&j.from===c.name;const have=j.type==='supply'?(INV[j.res]||0):0;
-    h+=`<div class="jr" data-s="a"><button class="jt" data-jp="@${JOBST.active.indexOf(j)}">［${JTYPE[j.fk||j.type]}］${jobTitle(j)}<small>${j.from}から・報酬 <b>${j.reward.toLocaleString()}Cr</b>${left!=null?`・<span style="color:${left<0.5?'#f08a6a':'inherit'}">期限あと${ecDays(left)}</span>`:''}${j.type==='supply'?`・いま${qtyS(j.res,have)}`:''}${j.type==='survey'?(j.done?'・調査済み':'・未調査'):''}${j.type==='hunt'?(j.done?'・倒した':'・場所は地図の印'):j.type==='obs'&&j.done?'・済み':j.x!=null?'・場所は地図の印':''}</small></button><div>
+    h+=`<div class="jr" data-s="a"><button class="jt" data-jp="@${JOBST.active.indexOf(j)}">［${GLD[guildOf(j)][0]}］${jobTitle(j)}<small>${j.from}から・報酬 <b>${j.reward.toLocaleString()}Cr</b>${left!=null?`・<span style="color:${left<0.5?'#f08a6a':'inherit'}">期限あと${ecDays(left)}</span>`:''}${j.type==='supply'?`・いま${qtyS(j.res,have)}`:''}${j.type==='survey'?(j.done?'・調査済み':'・未調査'):''}${j.type==='hunt'?(j.done?'・倒した':'・場所は地図の印'):j.type==='obs'&&j.done?'・済み':j.x!=null?'・場所は地図の印':''}</small></button><div>
       ${sup?`<button data-sup="${JOBST.active.indexOf(j)}" ${have>=j.amt?'':'disabled'} style="padding:3px 8px">納品</button>`:''}${rep?`<button data-rep="${JOBST.active.indexOf(j)}" style="padding:3px 8px">報告</button>`:''}${j.tut?'':`<button data-quit="${JOBST.active.indexOf(j)}" style="padding:3px 8px;opacity:.7">やめる</button>`}</div></div>`;}
   // 掲示板：受けられる物が先。受けられない物は下にまとめる
-  const of=offers(c).map(o=>[o,canTake(o)]),okL=of.filter(x=>!x[1]),ngL=of.filter(x=>x[1]),row=([o,why])=>{const sh=jpNote(o,c);return`<div class="jr"><button class="jt jb${why?' no':''}" data-jp="${o.key}"><span>${jobTitle(o)}<small>${JTYPE[o.fk||o.type]}${sh?'・'+sh:''}${o.urg?'・<i>急ぎ '+ecDays(o.days)+'</i>':''}${why?'<br>'+why:''}</small></span><b>${o.reward.toLocaleString()}</b></button></div>`;};
-  h+=`<div data-s="b">${of.length?'':'<div class="note">今日の依頼はもうありません（明日入れ替わります）</div>'}${okL.map(row).join('')}${ngL.length?`<details class="jng"${okL.length?'':' open'}><summary>${JOBST.tut===1?'最初の仕事のあとで受けられる依頼':JOBST.active.length>=3?'今は受けられない依頼':'必需品不足の依頼'} ${ngL.length}件</summary>${ngL.map(row).join('')}</details>`:''}<div class="note" style="margin-top:8px">急ぎの依頼は、期限が切れると街の信用が下がります。人を運ぶ依頼は、街の信用が50になると出ます。家具があると増える依頼もあります。</div></div>`;
+  const of=offers(c).map(o=>[o,canTake(o)]),okL=of.filter(x=>!x[1]),ngL=of.filter(x=>x[1]),row=([o,why],g)=>{const sh=jpNote(o,c);return`<div class="jr"><button class="jt jb${why?' no':''}" data-jp="${o.key}"><span>${jobTitle(o)}<small>${g?GLD[guildOf(o)][0]:JTYPE[o.fk||o.type]}${sh?'・'+sh:''}${o.urg?'・<i>急ぎ '+ecDays(o.days)+'</i>':''}${why?'<br>'+why:''}</small></span><b>${o.reward.toLocaleString()}</b></button></div>`;};
+  h+=`<div data-s="b">${of.length?'':'<div class="note">今日の依頼はもうありません（明日入れ替わります）</div>'}${Object.keys(GLD).map(k=>{const L=okL.filter(x=>guildOf(x[0])===k);return L.length?`<h4>${guildN(k)}<small>${GRANK[guildRank(k)]}</small></h4>`+L.map(x=>row(x)).join(''):'';}).join('')}${ngL.length?`<details class="jng"${okL.length?'':' open'}><summary>${JOBST.tut===1?'最初の仕事のあとで受けられる依頼':JOBST.active.length>=3?'今は受けられない依頼':'必需品不足の依頼'} ${ngL.length}件</summary>${ngL.map(x=>row(x,1)).join('')}</details>`:''}<div class="note" style="margin-top:8px">急ぎの依頼は、期限が切れると街の信用が下がります。人を運ぶ依頼は、街の信用が50になると出ます。家具があると増える依頼もあります。</div></div>`;
   body.innerHTML=h;foot.innerHTML='<button data-p="top">◀ 戻る</button>';
   const R=()=>{renderCity();};
   body.querySelectorAll('[data-quit]').forEach(b=>b.onclick=()=>{if(b.dataset.ok!=='1'){b.dataset.ok='1';b.textContent='本当に？（信用−3）';return;}const j=JOBST.active[+b.dataset.quit];JOBST.active.splice(+b.dataset.quit,1);addRep(j.from,-3);saveJobs();R();});
@@ -1951,16 +1952,32 @@ function renderJobs(body,foot,c){const rp=repOf(c.name);let h=guildBox(c)+`<div 
     body.innerHTML=`<div style="color:var(--ac);font-weight:700;margin-bottom:6px">📖 ${s.title}</div>${storyFace(s,`<div style="white-space:pre-wrap;line-height:1.7">${s.done}</div>`)}`;foot.innerHTML='<button data-p="jobpage">続ける</button>';
     foot.querySelector('button').onclick=()=>{CITYUI.page='job';renderCity();};});}
 /* ================= 始まり：キャラ作成 → ハルシャのギルド → 付き添いの配送（作者が選択 2026-12-16。数字は仮） ================= */
-const GRANK=['見習い','駆け出し','一人前','腕利き','名うて'],GRANKN=[0,1,4,10,20]; // ランク：果たした依頼の数（仮）
+/* ギルドは6つ（作者の決定 2027-01-02「配送ギルド、にします。その他の依頼を、性質ごとに別のギルドにします」「調達→採掘ギルド、鉱石以外は配送ギルドに移す」）。[名前, 安くなる物, 高等で増える仕事, 特級で増える仕事]
+   ランクはギルドごと・全部の街で共通（作者の決定「初等→高等→特級→最高位。最高位には特定イベントをクリアする必要がある」）。果たした数・報酬・割引の数字は js/price.js の guild・mul・gcut */
+const GRANK=['初等','高等','特級','最高位'],GLD={
+  del:['配送','荷台・コンテナ・クレーンの代金、レッカー車と救助隊の料金','遠い街への運送、コンテナ3個の運送','ガルナへの運送'],
+  pass:['旅客','寝床と医務室の代金、宿代','遠い街への移送','ガルナへの移送'],
+  mine:['採掘','採掘の道具・鉱石の入れ物・炉の代金、街の炉と精製所の料金','珍しい鉱石の納品','もっと珍しい鉱石の納品'],
+  scout:['探査','レーダー・通信・見張り・観測の設備の代金','遠くの場所の調査',''],
+  fix:['整備','エンジン・足回り・修理の設備の代金、修理代','遠い街での修理','ガルナでの修理'],
+  guard:['警護','武器と危険物の入れ物の代金、弾代、護送の料金','危険物の運送','']},GORE=['iron','copper','silver','alloy','rare','rad','coal'];
+// 依頼 j を受け持つギルド。納品は、鉱石なら採掘、ほかは配送
+const guildOf=j=>j.type==='deliver'?j.size==='rad'?'guard':'del':j.type==='supply'?GORE.includes(j.res)?'mine':'del':({pass:'pass',survey:'scout',obs:'scout',fix:'fix',hunt:'guard'})[j.type]||'del',guildN=k=>GLD[k][0]+'ギルド';
 // 小型運搬車の代金（ギルドへの借金）と最初の所持金は js/price.js の start
 const GUILDC=['ハルシャ','鉄塔市ヴァラ','チャルカム']; // ギルドの本部と支部：借金を返せる街
 const TUTTO='ドレン交易所';
 let fstMail=()=>false,fstRadio=()=>''; // 中身は js/first-tale.js（行きの郵便を届けたか・無線の言葉）
-function guildSt(){if(!JOBST.guild)JOBST.guild={pts:0};return JOBST.guild;}
-function guildRank(){const p=guildSt().pts;let r=0;GRANKN.forEach((n,k)=>{if(p>=n)r=k;});return r;}
-function guildBox(c){const g=guildSt(),r=guildRank(),nx=GRANKN[r+1];
-  let h=`<div style="margin-bottom:8px">🏷 配送ギルドのランク：<b style="color:#ffe08a">${GRANK[r]}</b>${nx!=null?`<span class="note">　あと${nx-g.pts}件の依頼で「${GRANK[r+1]}」</span>`:''}</div>`;
-  if(JOBST.loan>0){const here=GUILDC.includes(c.name);h+=`<div style="margin-bottom:8px">💰 ギルドへの借金（小型運搬車の代金）：<b style="color:#f0b08a">${Math.round(JOBST.loan).toLocaleString()}Cr</b>`+
+// g ギルドごとの果たした数・top 最高位のイベントを終えたギルド・pts 全部の数。ランクが1つだった前の旅は、その段を全部のギルドに引き継ぐ（old＝前の一番上の段。報酬の倍率を下げない）
+function guildSt(){const s=JOBST.guild||(JOBST.guild={pts:0});if(!s.g){const p=s.pts||0,r=p>=15?2:p>=5?1:0;s.g={};s.top={};for(const k in GLD)s.g[k]=r?PX.guild[k][r]:0;s.g.del=Math.max(s.g.del,p);if(p>=35)s.old=1;}return s;}
+function guildRank(k='del'){const s=guildSt(),p=s.g[k]||0;let r=0;PX.guild[k].forEach((n,i)=>{if(p>=n)r=i;});return r>2&&!s.top[k]?2:r;}
+const guildMul=k=>Math.max(PX.mul[guildRank(k)],guildSt().old?PX.mul[3]:0),guildOff=k=>BUILDMODE?0:PX.gcut[guildRank(k)];
+function guildAdd(k,n){const s=guildSt();s.pts+=n;s.g[k]=Math.max(0,(s.g[k]||0)+n);}
+const innCost=()=>Math.round(crew.length*15*(1-guildOff('pass')));
+// ギルドごとのランクの一覧（「依頼」の「ギルド」の見出し。物語の話と借金の下に置く）
+function guildList(){const g=guildSt(),pc=v=>Math.round(v*100)+'%引き';return'<div class="gds">'+Object.keys(GLD).map(k=>{const r=guildRank(k),T=PX.guild[k],nx=T[r+1],n=g.g[k]||0,left=nx-n,a=nx==null?1:clamp((n-T[r])/(nx-T[r]),0,1);
+    return`<div class="gd"><div><b>${guildN(k)}</b><span>${GRANK[r]}${r?'・'+pc(PX.gcut[r]):''}</span></div><i><u style="width:${Math.round(a*100)}%"></u></i><small>${nx==null?'いちばん上のランクです':(left>0?`あと${left}件の依頼で「${GRANK[r+1]}」`:`「${GRANK[r+1]}」になるには、特定のイベントを終える必要があります（準備中）`)+(r<2?`：${GLD[k][r+2]?GLD[k][r+2]+'、':''}報酬${PX.mul[r+1]}倍、${pc(PX.gcut[r+1])}`:r===2&&left>0?'（特定のイベントも要ります）':'')}</small><small>割引になる物：${GLD[k][1]}</small></div>`;}).join('')+'</div>';}
+function guildBox(c){let h='';
+  if(JOBST.loan>0){const here=GUILDC.includes(c.name);h+=`<div style="margin-bottom:8px">💰 配送ギルドへの借金（小型運搬車の代金）：<b style="color:#f0b08a">${Math.round(JOBST.loan).toLocaleString()}Cr</b>`+
     (here?` ${loanBtn('loan')}`:'<span class="note">　ギルドのある街（ハルシャ・鉄塔市ヴァラ・チャルカム）で返せます</span>')+'</div>';}
   if(JOBST.resc>0)h+=`<div style="margin-bottom:8px">救助の立て替え：<b style="color:#f0b08a">${Math.round(JOBST.resc).toLocaleString()}Cr</b> ${loanBtn('resc')}</div>`;
   if(JOBST.tut===1)h+=`<div class="note" style="margin-bottom:8px">📻 最初の仕事（${TUTTO}との往復）を終えるまで、掲示板の仕事は受けられません。</div>`;
@@ -1971,8 +1988,8 @@ function payLoan(k){const v=loanV(k);if(v<=0||CR<v)return;if(k==='resc'){CR-=v;J
   CR-=v;JOBST.loan=Math.max(0,JOBST.loan-v);saveCr();saveJobs();
   toast(JOBST.loan>0?`借金を${v}Cr返しました（のこり${Math.round(JOBST.loan)}Cr）`:'借金を返し終えました！ 小型運搬車は、これであなたの物です');}
 // 依頼を果たすとランクの点が増える。往復の最初の仕事を果たしたら付き添いは終わり
-{const f0=finishJob;finishJob=function(j,ok){const r0=guildRank();f0(j,ok);if(!ok)return;guildSt().pts++;if(j.tut&&!fstMail(j))JOBST.tut=2;saveJobs();
-  const r1=guildRank();if(r1>r0&&!j.tut)setTimeout(()=>toast(`ギルドのランクが「${GRANK[r1]}」に上がりました。受けられる仕事が増えていきます`),1800);};}
+{const f0=finishJob;finishJob=function(j,ok){const k=guildOf(j),r0=guildRank(k);f0(j,ok);if(!ok)return;guildAdd(k,1);if(j.tut&&!fstMail(j))JOBST.tut=2;saveJobs();
+  const r1=guildRank(k);if(r1>r0&&!j.tut)setTimeout(()=>toast(`${guildN(k)}のランクが「${GRANK[r1]}」に上がりました。報酬が${PX.mul[r1]}倍、${GLD[k][1]}が${Math.round(PX.gcut[r1]*100)}%引きになります`),1800);};}
 // 最初の仕事。場面とせりふは js/first-tale.js（街の画面のページ guild・fstold・tutdone）
 const RITA='リタ';
 function tutJob(){const H=MAP.cities[0],T=cityByName(TUTTO),d=Math.hypot(T.x-H.x,T.z-H.z);

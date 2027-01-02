@@ -5,7 +5,7 @@ const RFU={t:0,go:0,done:null,el:null,v:null};
 const rfKind=c=>c&&PXF.refKind(c.name);
 const rfOil=()=>RFU.go?RFU.v:INV.oil||0;
 // 今の数：入れる量・できる量・料金・お金の比べ
-function rfCalc(){const c=CITYUI.city,o=PX.refine.out[rfKind(c)],have=rfOil(),t=clamp(RFU.t,0,have),cost=Math.round(PX.refine.fee*t),fuel=t*o.fuel,heavy=t*o.heavy;
+function rfCalc(){const c=CITYUI.city,o=PX.refine.out[rfKind(c)],have=rfOil(),t=clamp(RFU.t,0,have),cost=Math.round(PX.refine.fee*(1-guildOff('mine'))*t),fuel=t*o.fuel,heavy=t*o.heavy;
   return{have,t,cost,fuel,heavy,ok:t>=.01&&CR>=cost,raw:ecSell(c.name,'oil',t),here:ecSell(c.name,'fuel',fuel)+ecSell(c.name,'heavy',heavy)-cost};}
 /* ---- 絵 ---- */
 // 鋼のタンク。f＝満ち具合、g＝そのうち使わずに残る分（うすく見せる）

@@ -24,9 +24,9 @@ const BARS={
  'カンダラ':{d:'遺跡の工場の、制御室だった店。動かない計器の前に長い机を置き、採掘人と修理工が並んで飲む。',t:['「掘り出した機械の半分は、まだ動く。直せる者が足りないだけだ」','「谷の底に畑は無い。食べ物も酒も、全部外から来る」','「崖の上の方は崩れやすい。車両は壁から離して止めておけ」']},
  'ビダラ':{d:'研究所の待合室だった店。椅子が床に留めてあり、研究者が書き物をしながら飲んでいる。',t:['「あの人たちは、店を閉める時間になっても気づかない。毎晩、声をかけて帰すんだ」','「掘った物には、さわる前に札を付ける。何か分からない物が、いちばん高く売れるからね」','「夜中に、止まっているはずの機械が鳴ることがある。……どこから鳴るのか、まだ分かっていない」']}};
 /* ---- 酒の仕事 ---- 街と日で決まる。sk＝酒の仕事の印 */
-function bsOffers(c){const day=Math.floor(dayNow()),B=PX.bar,rk=guildRank(),mul=(1+repOf(c.name)/200)*EC.mul[rk],J=EC.job,mk=B.made.includes(c.name),R=rng((c.name.length*4409+day*22307+(c.x|0)*3+(c.z|0))%2147483646+1),out=[];for(let i=0;i<4;i++)R();
-  const D=t=>Math.hypot(t.x-c.x,t.z-c.z);let T=TOWNS().filter(t=>t!==c&&!B.made.includes(t.name)&&(rk>=3||t.name!=='ガルナ')).sort((a,b)=>D(a)-D(b));if(rk<2)T=T.filter((t,q)=>q<2||D(t)<EC.near);
-  const r=[R(),R(),R(),R(),R(),R()];if(r[0]<B.run[mk?0:1]&&T.length){const t=T[(r[1]*T.length)|0],km=D(t)/1000,a=1+((r[2]*(rk>=2?4:3))|0)/2,urg=r[3]<.25;
+function bsOffers(c){const day=Math.floor(dayNow()),B=PX.bar,rk=guildRank('del'),mul=(1+repOf(c.name)/200)*guildMul('del'),J=EC.job,mk=B.made.includes(c.name),R=rng((c.name.length*4409+day*22307+(c.x|0)*3+(c.z|0))%2147483646+1),out=[];for(let i=0;i<4;i++)R();
+  const D=t=>Math.hypot(t.x-c.x,t.z-c.z);let T=TOWNS().filter(t=>t!==c&&!B.made.includes(t.name)&&(rk>=2||t.name!=='ガルナ')).sort((a,b)=>D(a)-D(b));if(rk<1)T=T.filter((t,q)=>q<2||D(t)<EC.near);
+  const r=[R(),R(),R(),R(),R(),R()];if(r[0]<B.run[mk?0:1]&&T.length){const t=T[(r[1]*T.length)|0],km=D(t)/1000,a=1+((r[2]*(rk>=1?4:3))|0)/2,urg=r[3]<.25;
     out.push({type:'deliver',size:'small',amt:a,to:t.name,what:'酒',urg,days:urg?Math.ceil(km*J.day*1.05)+1:0,reward:Math.round((J.small[0]+km*J.small[1]*a)*mul*(urg?J.urg:1)/10)*10,sk:1,key:c.name+':'+day+':s1',from:c.name});}
   if(!mk&&r[4]<B.ask){const a=B.amt[(r[5]*B.amt.length)|0];out.push({type:'supply',res:'sake',amt:a,reward:Math.round(Math.max(PRICE.sake,priceAt(c.name,'sake')||0)*a*J.supply*mul/10)*10,sk:1,key:c.name+':'+day+':s2',from:c.name});}
   return out;}

@@ -1,9 +1,8 @@
 /* ==== 仕事とお金と腕前（設計の段階4。作者が選択 2026-12-20：働きのある物だけ有料・機材を買えば仕事が開く・借金は約1時間・仕事で使った腕前が伸びる） ====
    値段・報酬・費用の数字は、全部 js/price.js の表にある。旅のときだけ効く（自由に車両を作る画面と試験モードでは無料）。いちばん最後に読む。
    工房の買い物：変えている間は払わない。「走らせる」で出発するときに、前に払った姿と比べて、増えた物は値段どおり、減った物は半額で計算する。 */
-const EC={job:PX.job,back:PX.deal.back,rank:PX.rank,mul:PX.mul,near:PX.near,rankUp:PX.rankUp,skill:PX.skill,hull:PX.hull,room:PX.room,deck:PX.deck,bed:PX.bed,item:PX.item,gun:PX.gun,gear:PX.gear,gearT:PX.gearT,wall:PX.wall,arm:PX.varm,ram:PX.ram,cargo:PX.cargo,gunX:PX.gunX,
+const EC={job:PX.job,back:PX.deal.back,near:PX.near,skill:PX.skill,hull:PX.hull,room:PX.room,deck:PX.deck,bed:PX.bed,item:PX.item,gun:PX.gun,gear:PX.gear,gearT:PX.gearT,wall:PX.wall,arm:PX.varm,ram:PX.ram,cargo:PX.cargo,gunX:PX.gunX,
   full:Object.fromEntries(Object.entries(PX.goods).filter(([k,g])=>g.full!=null).map(([k,g])=>[k,g.full]))};
-GRANKN.splice(0,5,...EC.rank);
 /* ---- 掘った金属の売値は街で大きく違う（作者の指示 2026-12-24。倍率は js/price.js）。ここは交易の画面に出す街の説明 ---- */
 const EC_METAL=PXF.metal;
 const EC_TOWN={
@@ -162,7 +161,11 @@ function ecDiff(now){const b=ECO&&ECO.base||{},G=ECO&&ECO.guild&&JOBST.loan>0?EC
     const n=q[0]-p[0];if(Math.abs(n)<1e-6)continue;const own=n<0&&G[k]?Math.min(-n,Math.max(0,p[0]-G[k])):-n;L.push({nm,n,c:n>0?n*q[1]:-own*p[1]/2,k});}
   /* 小型核融合炉は店で買えない（作者の決定 2026-12-30「小型核融合エンジンは遺跡からしか出てこない、一番性能の高いエンジンにします」）。積んでいる炉（js/ruin-reac.js）を使い、足りない分（no）があると出発できない */
   for(const r in REACI){const e=L.find(x=>x.k==='e:'+REACI[r]);if(e&&e.n>0){const f=Math.min(e.n,Math.floor(INV[r]||0));e.c=0;e.f=f;e.fr=r;e.no=e.n-f;if(f)e.nm+='（積んでいる炉を使う）';}else if(e)e.nm+='（手放すと、店では買い戻せません）';}
+  for(const x of L){const g=x.c>0&&ecGld(x.k),o=g?guildOff(g):0;if(o){x.c*=1-o;x.nm+=`（${guildN(g)} ${Math.round(o*100)}%引き）`;}}
   return L.sort((x,y)=>y.c-x.c);}
+/* ギルドのランクで安くなる物（作者の指示 2027-01-02「それぞれのギルドで信用を上げると関連する品やサービスの割引など得がある」）。k＝会計の名札。どのギルドにも当たらない物は null（値引きなし） */
+const EC_GL={scout:['radar','radarcon','commroom','commseat','weather','cctv','periscope','mast','shipmast','bridgetower','lookout'],fix:['repair','mechbench','workshop','garage','enginemon','toolchest','welder','compressor','partsshelf','generator'],mine:['drill','smelter','smelter2','hopper','orelab','mineseat'],guard:['gunner','sponson'],pass:['medbay'],del:['craneseat']};
+const ecGld=k=>{const [a,t]=String(k).split(':'),D=ITEMS[t];if(a==='st')return'del';if(a==='g'||a==='e')return'fix';if(a==='a'||a==='r'||a==='w')return'guard';if(a!=='i')return null;for(const g in EC_GL)if(EC_GL[g].includes(t))return g;if(!D)return null;if(WSTAT[t])return'guard';if(D.tab==='採掘')return'mine';if(D.tab==='クレーン')return'del';if(D.cargo)return D.cargo.kind==='rad'?'guard':D.cargo.kind==='bulk'?'mine':'del';return D.use&&D.use.kind==='sleep'?'pass':null;},ecOffP=(k,v)=>{const g=ecGld(k);return g?Math.round(v*(1-guildOff(g))):v;};
 // 旅で、あと何基の核融合炉を載せられるか（r＝荷の名札）
 const ecReacLeft=r=>{const b=ECO&&ECO.base,t=REACI[r];return(b?(b['e:'+t]||[0])[0]:99)+Math.floor(INV[r]||0)-(CFG.engines||[]).filter(e=>e.t===t).length;},ecReacOf=t=>Object.keys(REACI).find(r=>REACI[r]===t);
 {const e0=engEdit;engEdit=function(P,p){if(ecReacOf(P.eng)&&ecOn()&&ecReacLeft(ecReacOf(P.eng))<1){const o=engAt(p.b[0],p.b[1]);if(!o||o.t!==P.eng){toast(ENGINES[P.eng].name+'は店で売っていません。遺跡で見つけた炉を積んでくると、載せられます');return false;}}return e0.apply(this,arguments);};}
@@ -209,8 +212,8 @@ function ecBtn(){const on=ecOn()&&ECO&&ECO.base&&!DRIVE.on;let t='';if(on){const
 {const e0=setEditMode;setEditMode=function(){const r=e0.apply(this,arguments);ecBtn();return r;};}
 {const s0=stopDrive;stopDrive=function(){const r=s0.apply(this,arguments);ecBtn();return r;};}
 // 部品のボタンに値段を出す
-const ecTool=t=>{if(typeof kzLent==='function'&&kzLent(t))return'借り物';if(t==='paintRoom')return ecCr(EC.room)+'/マス';if(t==='hullAdd')return ecCr(EC.hull)+'/マス';const v=ITEMS[t]?ecItem(t,ITEMS[t].wsz?WEAPSZ:1):EC.ram[rmK({e:t})]||0;return v?ecCr(v):'';};
-{const b0=buildPalette;buildPalette=function(){const r=b0.apply(this,arguments);if(ecOn())document.querySelectorAll('#items button[data-tool]').forEach(b=>{const t=b.dataset.tool,rc=t.startsWith('eng_')&&ecReacOf(t.slice(4));if(t==='eng_reactor'&&!INV.reac&&!(CFG.engines||[]).some(e=>e.t==='reactor')){b.style.display='none';return;}/* 大きい方は、前の旅で積んだ人だけに出す */const v=rc?(INV[rc]?'積んでいる炉':'遺跡でだけ見つかる'):t.startsWith('eng_')&&ENGINES[t.slice(4)]?ecCr(ENGINES[t.slice(4)].price):ecTool(t);if(!v||b.querySelector('.ecp'))return;const s=document.createElement('small');s.className='ecp';s.style.color='#ffe08a';s.textContent=v;b.appendChild(s);});return r;};}
+const ecTool=t=>{if(typeof kzLent==='function'&&kzLent(t))return'借り物';if(t==='paintRoom')return ecCr(EC.room)+'/マス';if(t==='hullAdd')return ecCr(EC.hull)+'/マス';const v=ITEMS[t]?ecOffP('i:'+t,ecItem(t,ITEMS[t].wsz?WEAPSZ:1)):ecOffP('r:',EC.ram[rmK({e:t})]||0);return v?ecCr(v):'';};
+{const b0=buildPalette;buildPalette=function(){const r=b0.apply(this,arguments);if(ecOn())document.querySelectorAll('#items button[data-tool]').forEach(b=>{const t=b.dataset.tool,rc=t.startsWith('eng_')&&ecReacOf(t.slice(4));if(t==='eng_reactor'&&!INV.reac&&!(CFG.engines||[]).some(e=>e.t==='reactor')){b.style.display='none';return;}/* 大きい方は、前の旅で積んだ人だけに出す */const v=rc?(INV[rc]?'積んでいる炉':'遺跡でだけ見つかる'):t.startsWith('eng_')&&ENGINES[t.slice(4)]?ecCr(ecOffP('e:',ENGINES[t.slice(4)].price)):ecTool(t);if(!v||b.querySelector('.ecp'))return;const s=document.createElement('small');s.className='ecp';s.style.color='#ffe08a';s.textContent=v;b.appendChild(s);});return r;};}
 bpCost=function(data){try{const o=JSON.parse(data),C=o.CFG||{},k=C.legs&&C.legs.on?'leg':C.tires&&C.tires.on?'tire':'track';return Math.round(ecTotal(ecCount(o,[k,(o.L||8)*(o.W||4)*10]))/10)*10;}catch(e){return 0;}};
 
 /* ---- 掲示板の仕事 ---- */
@@ -231,23 +234,23 @@ const JOBP={'ルディナ':[.56,.68,.83,.36,.78],'サッリ':[.2,.25,.95,.25,.5]
 const SUPPLYC={'ルディナ':['elec','elec','iron','copper','coal','spare','mat'],'サッリ':['veg','jerky','dish','meat','heavy','heavy','coal','coal']/* 燃料と保存食は頼まない：頼んでいる物は街で買えなくなり、水から遠いこの街で動けなくなるため。燃料と保存食は、ほかの街からの運送で届ける */,'ドゥルガル':['spare','spare','mat','mat','iron','alloy','jerky','veg','coal']/* 燃料は同じ理由で頼まない */,'ウリガリ':['mat','mat','spare','spare','jerky','coal']/* 燃料は同じ理由で頼まない */,'カンダラ':['veg','jerky','dish','coal','elec'],'ビダラ':['veg','jerky','dish','coal','spare','mat','alloy']/* 水も同じ理由で頼まない（水不足のときは別） */}; // 納品も、農具と機械に使う物を頼む
 CARGON.rad=['封をした燃料棒','古い炉の部品','遮蔽した標本'];
 const ecHold=k=>{const r=RES[k],S=STATS.cargo;return r.food?foodCap():r.liquid?S.liquid+waterExtra():r.parts?S.small*CAPX.small:r.rad?S.radCap:oreCap();};
-offers=function(city){const day=Math.floor(dayNow()),R=rng((city.name.length*7907+day*104729+city.x|0)%2147483646+1),rp=repOf(city.name),rk=guildRank(),mul=(1+rp/200)*EC.mul[rk],J=EC.job,out=[],JP=JOBP[city.name]||[.46,.64,.83,.36,.78];
-  const D=c=>Math.hypot(c.x-city.x,c.z-city.z);let to_=TOWNS().filter(c=>c!==city&&(rk>=3||c.name!=='ガルナ')&&!(city.name==='ウリガリ'&&c.name==='ルディナ')/* 穀倉へ作物は運ばない */).sort((a,b)=>D(a)-D(b));if(rk<2)to_=to_.filter((c,q)=>q<2||D(c)<EC.near);
-  const n=5+(rp>=20?1:0)+(rp>=50?1:0),pay=(k,km,a,urg)=>Math.round((J[k][0]+km*J[k][1]*a)*mul*(urg?J.urg:1)/10)*10;
-  for(let q=0;q<n;q++){const key=city.name+':'+day+':'+q,r=q?R():(R(),0),to=to_[(R()*to_.length)|0],km=D(to)/1000,sr=R(),ar=R(),ur=R()<.3&&q>0,wr=R();let o=null;
+offers=function(city){const day=Math.floor(dayNow()),R=rng((city.name.length*7907+day*104729+city.x|0)%2147483646+1),rp=repOf(city.name),mulG=k=>(1+rp/200)*guildMul(k),rkD=guildRank('del'),J=EC.job,out=[],JP=JOBP[city.name]||[.46,.64,.83,.36,.78];
+  const D=c=>Math.hypot(c.x-city.x,c.z-city.z);const toL={},toA=rk=>{if(toL[rk])return toL[rk];let to_=TOWNS().filter(c=>c!==city&&(rk>=2||c.name!=='ガルナ')&&!(city.name==='ウリガリ'&&c.name==='ルディナ')/* 穀倉へ作物は運ばない */).sort((a,b)=>D(a)-D(b));if(rk<1)to_=to_.filter((c,q)=>q<2||D(c)<EC.near);return toL[rk]=to_;};
+  const n=5+(rp>=20?1:0)+(rp>=50?1:0),pay=(k,km,a,urg,g)=>Math.round((J[k][0]+km*J[k][1]*a)*mulG(g)*(urg?J.urg:1)/10)*10;
+  for(let q=0;q<n;q++){const key=city.name+':'+day+':'+q,r=q?R():(R(),0),gk=r<JP[0]||!q||r<JP[1]&&rp<J.man?'del':r<JP[1]?'pass':r<JP[2]?'mine':'scout',rk=guildRank(gk),to_=toA(rk),to=to_[(R()*to_.length)|0],km=D(to)/1000,sr=R(),ar=R(),ur=R()<.3&&q>0,wr=R();let o=null;
     const days=ur?Math.ceil(km*J.day*1.05)+1:0;
-    if(r<JP[0]||!q||r<JP[1]&&rp<J.man/* 人の移送は「信頼」から（作者の指示 2027-01-02）。足りない間は運送に替える */){const size=!q?'small':rk>=3&&sr>.88&&to.name!=='南の検問所'/* 放射性物質を通さない街 */?'rad':sr<JP[3]?'big':sr<JP[4]?'small':'liquid';
-      const a=size==='big'?1+((ar*(rk>=2?3:2))|0):size==='small'?1+((ar*(q?4:3))|0)/2:size==='rad'?[.3,.6,1][(ar*3)|0]:(5+((ar*12)|0))/10;
-      o={type:'deliver',size,amt:a,to:to.name,what:(N=>N[(wr*N.length)|0])((CARGOT[to.name]||CARGOC[city.name]||CARGON)[size]||CARGON[size]),urg:ur,days,reward:pay(size,km,a,ur)};}
-    else if(r<JP[1]){const a=1+((ar*3)|0);o={type:'pass',amt:a,to:to.name,who:['行商人','巡礼者','技師','家族連れ','記者','学生'][(wr*6)|0],urg:ur,days,reward:pay('pass',km,a,ur)};}
-    else if(r<JP[2]){const dry=ecDry(city.name),want=dry&&sr<.45?['water']:Object.entries(CITYMUL[city.name]||{}).filter(([k,v])=>v&&v>1&&RES[k]&&k!=='sake'/* 酒の納品は js/town-bar.js が、少ない量で頼む */&&!RES[k].fuelres&&!RES[k].ing&&(!RES[k].food||PXF.food.includes(k))).map(([k])=>k);let pool=dry&&sr<.45&&want||SUPPLYC[city.name]||want.length&&sr<.6&&want||['iron','copper','water','silver','oil','alloy','elec'];
-      pool=pool.filter(k=>RES[k].tier<=1+(rk>=2?1:0)+(rk>=3?1:0)&&priceAt(city.name,k)!=null&&!(EC_METAL.includes(k)&&priceAt(city.name,k)<PRICE[k]*.3)/* 捨て値の街は、その金属の納品を頼まない */);if(!pool.length)pool=city.name==='クラーゾ'?['water']:['iron','copper','oil'];const k=pool[(wr*pool.length)|0],a=RES[k].food?10+5*Math.round(ar*4):RES[k].liquid?Math.round(4+ar*8)/10:RES[k].rad?Math.round(6+ar*4)/10:RES[k].parts?1+Math.round(ar*4)/2:Math.round(RES[k].tier>=2?2+ar*3:4+ar*8);
-      o={type:'supply',res:k,amt:a,reward:Math.round(Math.max(PRICE[k],priceAt(city.name,k)||0)*a*J.supply*(J.supplyX[k]||1)*mul/10)*10};}
-    else{const near=MAP.sites.filter(s=>(s.kind==='ruin'||s.kind==='crater'||(s.kind==='vein'&&s.res==='silver'))&&!(SITEST[s.id]&&SITEST[s.id].f)).map(s=>[s,D(s)]).filter(x=>x[1]<(rk>=2?9000:6000)).sort((a,b)=>a[1]-b[1]);
-      if(!near.length)continue;const [s,d]=near[(ar*Math.min(6,near.length))|0];if(out.some(x=>x.site===s.id))continue;o={type:'survey',site:s.id,reward:pay('survey',d/1000,1,false)};}
+    if(gk==='del'/* 人の移送は「信頼」から（作者の指示 2027-01-02）。足りない間は運送に替える */){const size=!q?'small':(rk>=2||guildRank('guard')>=1)/* 危険物は警護ギルドの仕事。配送で特級になっても、初めの1件を受けられる */&&sr>.88&&to.name!=='南の検問所'/* 放射性物質を通さない街 */?'rad':sr<JP[3]?'big':sr<JP[4]?'small':'liquid';
+      const a=size==='big'?1+((ar*(rk>=1?3:2))|0):size==='small'?1+((ar*(q?4:3))|0)/2:size==='rad'?[.3,.6,1][(ar*3)|0]:(5+((ar*12)|0))/10;
+      o={type:'deliver',size,amt:a,to:to.name,what:(N=>N[(wr*N.length)|0])((CARGOT[to.name]||CARGOC[city.name]||CARGON)[size]||CARGON[size]),urg:ur,days,reward:pay(size,km,a,ur,size==='rad'?'guard':'del')};}
+    else if(gk==='pass'){const a=1+((ar*3)|0);o={type:'pass',amt:a,to:to.name,who:['行商人','巡礼者','技師','家族連れ','記者','学生'][(wr*6)|0],urg:ur,days,reward:pay('pass',km,a,ur,'pass')};}
+    else if(gk==='mine'){const dry=ecDry(city.name),want=dry&&sr<.45?['water']:Object.entries(CITYMUL[city.name]||{}).filter(([k,v])=>v&&v>1&&RES[k]&&k!=='sake'/* 酒の納品は js/town-bar.js が、少ない量で頼む */&&!RES[k].fuelres&&!RES[k].ing&&(!RES[k].food||PXF.food.includes(k))).map(([k])=>k);let pool=dry&&sr<.45&&want||SUPPLYC[city.name]||want.length&&sr<.6&&want||['iron','copper','water','silver','oil','alloy','elec'];
+      pool=pool.filter(k=>RES[k].tier<=1+guildRank(guildOf({type:'supply',res:k}))&&priceAt(city.name,k)!=null&&!(EC_METAL.includes(k)&&priceAt(city.name,k)<PRICE[k]*.3)/* 捨て値の街は、その金属の納品を頼まない */);if(!pool.length)pool=city.name==='クラーゾ'?['water']:['iron','copper','oil'];const k=pool[(wr*pool.length)|0],a=RES[k].food?10+5*Math.round(ar*4):RES[k].liquid?Math.round(4+ar*8)/10:RES[k].rad?Math.round(6+ar*4)/10:RES[k].parts?1+Math.round(ar*4)/2:Math.round(RES[k].tier>=2?2+ar*3:4+ar*8);
+      o={type:'supply',res:k,amt:a,reward:Math.round(Math.max(PRICE[k],priceAt(city.name,k)||0)*a*J.supply*(J.supplyX[k]||1)*mulG(guildOf({type:'supply',res:k}))/10)*10};}
+    else{const near=MAP.sites.filter(s=>(s.kind==='ruin'||s.kind==='crater'||(s.kind==='vein'&&s.res==='silver'))&&!(SITEST[s.id]&&SITEST[s.id].f)).map(s=>[s,D(s)]).filter(x=>x[1]<(rk>=1?9000:6000)).sort((a,b)=>a[1]-b[1]);
+      if(!near.length)continue;const [s,d]=near[(ar*Math.min(6,near.length))|0];if(out.some(x=>x.site===s.id))continue;o={type:'survey',site:s.id,reward:pay('survey',d/1000,1,false,'scout')};}
     o.key=key;o.from=city.name;out.push(o);}
   // サッリとドゥルガルから頼まれた物を届ける運送を、届く範囲の街に1日おきくらいで1つ足す
-  for(const to of to_)if(CARGOT[to.name]&&R()<.6){const km=D(to)/1000,size=R()<.5?'small':'liquid',a=size==='small'?1+((R()*4)|0)/2:(5+((R()*8)|0))/10,N=CARGOT[to.name][size];out.push({type:'deliver',size,amt:a,to:to.name,what:N[(R()*N.length)|0],urg:false,days:0,reward:pay(size,km,a,false),key:city.name+':'+day+':t'+(to.name==='サッリ'?'':to.name),from:city.name});}
+  for(const to of toA(rkD))if(CARGOT[to.name]&&R()<.6){const km=D(to)/1000,size=R()<.5?'small':'liquid',a=size==='small'?1+((R()*4)|0)/2:(5+((R()*8)|0))/10,N=CARGOT[to.name][size];out.push({type:'deliver',size,amt:a,to:to.name,what:N[(R()*N.length)|0],urg:false,days:0,reward:pay(size,km,a,false,'del'),key:city.name+':'+day+':t'+(to.name==='サッリ'?'':to.name),from:city.name});}
   return out.filter(o=>!JOBST.taken[o.key]);};
 {const t0=jobTitle;jobTitle=function(j){return j.type==='deliver'&&j.size==='rad'?`${j.to}へ ${j.what}（危険物${j.amt}t）`:t0(j);};}
 {const u0=jobUse;jobUse=function(){const u=u0();u.rad=u.rad||0;return u;};}
@@ -268,12 +271,11 @@ skillLv=function(c,job){const x=(c.xp&&c.xp[job])||0;let l=0;while(l<5&&x>=EC.sk
 function ecNext(c,job){if(skillLv(c,job)>=5)return 0;const x=(c.xp&&c.xp[job])||0;const n=EC.skill.find(v=>v>x);return n?n-x:0;}
 function ecLearn(jobs){if(BUILDMODE)return;for(const j of jobs){let A=crew.filter(c=>c.job===j);if(!A.length)A=crew.filter(c=>c.hero);for(const c of A){const l=skillLv(c,j);c.xp=c.xp||{};c.xp[j]=(c.xp[j]||0)+1;const m=skillLv(c,j);if(m>l)setTimeout(()=>toast(`${c.name}の「${JOBS[j].name}」の腕前が${m}に上がりました`),2600);}}crewSave();}
 {const f0=finishJob;finishJob=function(j,ok){f0(j,ok);if(ok)ecLearn(j.lrn?j.lrn:j.type==='deliver'?j.size==='big'?['driver','crane']:['driver']:j.type==='pass'?['driver','cook']:j.type==='supply'?['miner']:['scout']);};}
-{const g0=guildBox;guildBox=function(c){const r=guildRank();return g0(c)+(r<4?`<div class="note" style="margin:-4px 0 8px">「${GRANK[r+1]}」で増えること：${EC.rankUp[r+1]}</div>`:'');};}
 
 /* ---- 始まり：小型運搬車はクレーンなし・寝床1人分（作者が選択 2026-12-20） ---- */
 function ecStart(){const b=items.find(o=>o.t==='bunk');items=items.filter(o=>!['kcrane','bunk'].includes(o.t));if(b){b.t='bed';items.push(b);}rebuildOcc();}
 /* ---- 今までの旅：今の車両は払い終わった物とし、ランクと腕前の段は下げない。日給は新しい水準に ---- */
 afterLoad(()=>{if(BUILDMODE)return;try{ECO=JSON.parse(localStorage.getItem('crawlerEco')||'null');}catch(e){}
-  if(!ECO){ECO={v:1};if(!NEWGAME){const g=guildSt(),old=[0,1,4,10,20];let r=0;old.forEach((n,k)=>{if(g.pts>=n)r=k;});g.pts=Math.max(g.pts,EC.rank[r]);saveJobs();
+  if(!ECO){ECO={v:1};if(!NEWGAME){const g=JOBST.guild;if(g&&!g.g){const old=[0,1,4,10,20];let r=0;old.forEach((n,k)=>{if(g.pts>=n)r=k;});g.pts=Math.max(g.pts,[0,1,5,15,35][r]);}guildSt();saveJobs();
       for(const c of crew){for(const k in c.xp||{})c.xp[k]=EC.skill[Math.min(5,Math.floor(c.xp[k]/72))];if(!c.hero)c.pay=Math.round(c.pay*.55);}crewSave();ecSettle();}}
   ecBtn();if(typeof buildPalette==='function'&&editMode!=='view')buildPalette();});

@@ -9,4 +9,4 @@
 const AFE={t:0};
 afDue=()=>BUILDMODE?0:Math.round(ECO&&ECO.af||0);
 afPay=a=>{if(!ECO||!(a>0))return;const r=(ECO.af||0)-a;if(r<.5)delete ECO.af;else ECO.af=r;ecSave();};
-{const _f=cbFireShot;cbFireShot=function(w,W_,V,S,yw,TV,TS,mine){if(mine&&V&&V===CB.me&&W_&&!(w&&w.fw)&&!BUILDMODE&&!TESTMODE&&!TOURMODE&&!TC.on&&!AR.on){const c=(W_.d||0)*(PX.ammo[W_.k]||0);if(c>0){ECO=ECO||{v:1};ECO.af=(ECO.af||0)+c;if(!AFE.t)AFE.t=setTimeout(()=>{AFE.t=0;ecSave();},3000);}}return _f.apply(this,arguments);};}
+{const _f=cbFireShot;cbFireShot=function(w,W_,V,S,yw,TV,TS,mine){if(mine&&V&&V===CB.me&&W_&&!(w&&w.fw)&&!BUILDMODE&&!TESTMODE&&!TOURMODE&&!TC.on&&!AR.on){const c=(W_.d||0)*(PX.ammo[W_.k]||0)*(1-guildOff('guard'));if(c>0){ECO=ECO||{v:1};ECO.af=(ECO.af||0)+c;if(!AFE.t)AFE.t=setTimeout(()=>{AFE.t=0;ecSave();},3000);}}return _f.apply(this,arguments);};}

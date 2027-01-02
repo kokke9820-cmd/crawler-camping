@@ -68,7 +68,7 @@ function gwWalk(G,dt){const F=gwFoe(G,false),end=G.D[G.D.length-1],p=gwOn(G,G.d)
   const loop=G.k==='loop',e=Math.hypot(p[0]-G.x,p[1]-G.z);if(e<9)G.d+=G.dir*G.v0*dt*(e<6?1.15:.6);if(loop)G.d=(G.d+end)%end;else if(G.d<=0||G.d>=end){G.d=clamp(G.d,0,end);G.dir*=-1;}
   let a=G.d+G.dir*5;if(loop)a=(a+end)%end;const q=gwOn(G,clamp(a,0,end));gwMove(G,Math.atan2(q[1]-G.z,q[0]-G.x),G.v0,dt,.8);gwIdle(G,dt,.35,.22);}
 /* ---- 護送 ---- */
-const gwRep=()=>repOf(PX.escort.town),gwCost=to=>{const c=cityByName(to),a=cityByName(PX.escort.town);return c&&a?Math.round((PX.escort.base+PX.escort.km*Math.hypot(c.x-a.x,c.z-a.z)/1000)/10)*10:0;};
+const gwRep=()=>repOf(PX.escort.town),gwCost=to=>{const c=cityByName(to),a=cityByName(PX.escort.town);return c&&a?Math.round((PX.escort.base+PX.escort.km*Math.hypot(c.x-a.x,c.z-a.z)/1000)*(1-guildOff('guard'))/10)*10:0;};
 // 頼めない理由（頼めるなら ''）
 function gwWhy(j){const P=PX.escort;if(!j||j.type!=='deliver')return'荷物の運送だけに付けられます';if(JOBST.esc)return JOBST.esc.to===j.to?'頼んであります':'護送は、一度に1つの行き先までです';if(gwRep()<P.rep)return`信用${P.rep}から`;if(CR<gwCost(j.to))return'お金が足りません';return'';}
 // 掲示板の「受けている依頼」に足すボタン。頼めるのはドゥルガルだけ。付いている依頼には、どの街でも「護送つき」と出す

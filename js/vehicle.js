@@ -5303,7 +5303,7 @@ function cbRepairStep(dt){if(!cbHasDmg(CFG.dmg)||timeScale<=0)return;const V=cbM
   if((INV.spare||0)<0.01){const now=performance.now();if(now-cbFixWarn>20000){cbFixWarn=now;toast('予備部品が無いので、走りながらの修理ができません（都市の交易で買えます）');}return;}
   const hp=Math.min(0.6*e*dt,(INV.spare||0)*100);const got=cbFixAmt(V,D,hp);INV.spare=Math.max(0,(INV.spare||0)-got/100);
   if(!cbHasDmg(D)){toast('走りながらの修理が終わりました');try{save();saveInv();}catch(e){}}}
-function cbLost(V,D){let hp=0,nb=0;for(const z of ZK)hp+=D.z[z]||0;for(const c of V.comps){hp+=Math.min(c.hp,D.c[c.key]||0);if(cbBroken(D,c))nb++;}return{hp,nb,cost:Math.ceil(hp*PX.fix.hp+nb*PX.fix.part)};}
+function cbLost(V,D){let hp=0,nb=0;for(const z of ZK)hp+=D.z[z]||0;for(const c of V.comps){hp+=Math.min(c.hp,D.c[c.key]||0);if(cbBroken(D,c))nb++;}return{hp,nb,cost:Math.ceil((hp*PX.fix.hp+nb*PX.fix.part)*(1-guildOff('fix')))};}
 
 function dmgAddHit(D,hit,W_,res,z,T){D.h=D.h||[];const ty=DMGT[res]!=null?DMGT[res]:1,he=/he|mortar|missile/.test(W_.k);
   const s=clamp(0.22+W_.d/45,0.22,2.4)*(he?1.35:1),d=hit.dl,r2=v=>Math.round(v*100)/100;let p=hit.pl;

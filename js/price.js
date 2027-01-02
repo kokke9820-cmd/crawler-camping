@@ -81,8 +81,8 @@ jobF:{p:.6,two:.4,doc:1.25,miss:.5,tier:.2,rot:.3,thaw:12,cold:{freezer:.12,cold
 repSlow:{'サッリ':1/3}, // 信用が上がりにくい街：依頼を1つ果たしたときに上がる量の倍率（作者の指示 2026-12-27）
 /* 護送（作者の指示 2026-12-28「信用が上がると貨物輸送での護送を依頼できます」）：town 頼める街・rep 要る信用・base 基本の料金・km 1kmごと */
 escort:{town:'ドゥルガル',rep:30,base:100,km:15},
-rank:[0,1,5,15,35],mul:[1,1,1.15,1.3,1.5],near:20000,
-rankUp:['','約20kmまでの仕事','遠い街への仕事・コンテナ3個の仕事・報酬1.15倍','危険物の運送・ガルナ行き・報酬1.3倍','報酬1.5倍'],
+/* ギルドごとのランク（作者の決定 2027-01-02。初等・高等・特級・最高位）：guild 果たした依頼の数・mul 報酬の倍率・gcut 関連する品とサービスの割引・near 初等のうちに行く仕事の遠さ(m) */
+guild:{del:[0,5,15,35],pass:[0,3,8,18],mine:[0,2,5,10],scout:[0,3,8,18],fix:[0,2,5,10],guard:[0,2,5,10]},mul:[1,1.15,1.3,1.5],gcut:[0,.05,.1,.15],near:20000,
 skill:[0,2,6,14,28,50],
 // 車体（1マス）と寝床、置く機材、エンジン、武器・足回り・壁・腕の武装、家具の見た目の段階を1つ上げる値段（1マス）
 hull:20,room:40,deck:20,bed:400,
@@ -210,6 +210,7 @@ const PXF={
    const j=PX.job.small[0]+PX.job.small[1]*2*12.3,F=[['fuel',1.6],['heavy',1.6],['coal',8]].map(([k,n])=>[...g(k),k,n]);ok(F.every(b=>b[2]>0&&b[2]*b[4]<j),'燃料を街で買って運ぶともうかり、小口の配送1件よりは少ない（'+F.map(b=>`${nm(b[3])} ${b[0]}→${b[1]} ${b[4]}${PX.goods[b[3]].u}で+${Math.round(b[2]*b[4])}Cr`).join('・')+'）');}
   {const q=PXF.route('sake',0),n=PX.goods.sake.full,j=PX.job.small[0]+PX.job.small[1]*2*12.3;ok(q&&q.g>0&&q.g*n<j,`酒：運ぶともうかり、1つの街が満額で買う分のもうけは、小口の配送1件より少ない（${q.from}→${q.to} ${n}tで+${Math.round(q.g*n)}Cr、配送は約${Math.round(j)}Cr）`);}
   ok(PX.goods.water.base/1000*20<PX.goods.drink.base,'ただの水は、同じ量の飲料水の20分の1より安い');
+  ok(PX.gcut.every((v,i)=>!i||v>=PX.gcut[i-1])&&1-Math.max(...PX.gcut)>.5,'ギルドの割引：ランクが上がるほど大きく、安く買って下取りに出しても、もうからない');
   const v=[];(function f(o,p){for(const k in o){const x=o[k];if(typeof x==='number'){if(!(x>=0&&isFinite(x)))v.push(p+k);}else if(x&&typeof x==='object')f(x,p+k+'.');}})(PX,'');ok(!v.length,'数字でない物や、マイナスの数がない'+(v.length?'：'+v.join('・'):''));
   {const Z=Object.values(PX.prop.size);ok(Z.every(z=>z[1]<z[2]),'街の物件：廃屋は、すぐ使える家より安い');ok(PX.prop.back<=.5,'街の物件：買ってすぐ手放しても、もうからない');}
   return R;}};

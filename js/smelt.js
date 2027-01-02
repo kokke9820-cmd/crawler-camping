@@ -66,7 +66,7 @@ function smClose(){if(SMU.go)return;SMU.el.style.display='none';if(CITYUI.open)r
 // 今の数：量・できる量・料金・お金の比べ
 // 溶けている間は、前の量で見せる（お金と積荷は、押したときにもう変わっている）
 const smHv=k=>SMU.go&&k in SMU.v?SMU.v[k]:INV[k]||0;
-function smCalc(){const c=CITYUI.city,k=SMU.k;if(!k)return null;const have=smHv(k),fee=smOre[k].fee,max=Math.min(have,Math.max(0,Math.floor(CR/fee*100)/100)),t=clamp(SMU.t,0,have),n=t*PXF.melt(k,'town'),g=smIng(k),cost=Math.round(fee*t);
+function smCalc(){const c=CITYUI.city,k=SMU.k;if(!k)return null;const have=smHv(k),fee=Math.round(smOre[k].fee*(1-guildOff('mine'))*10)/10,max=Math.min(have,Math.max(0,Math.floor(CR/fee*100)/100)),t=clamp(SMU.t,0,have),n=t*PXF.melt(k,'town'),g=smIng(k),cost=Math.round(fee*t);
   const best=PX.towns.map(x=>[x,sellPrice(x,g)]).sort((a,b)=>b[1]-a[1])[0];return{k,g,have,max,t,n,cost,fee,ok:t>=.05&&CR>=cost,raw:ecSell(c.name,k,t),here:ecSell(c.name,g,n)-cost,best:best[0].replace(/^鉄塔市|^塩湖の/,''),far:ecSell(best[0],g,n)-cost};}
 // 画面の見た目。街の精製所（js/refine.js）も、名前を替えて同じ物を使う
 const SM_CSS=`
