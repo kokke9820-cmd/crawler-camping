@@ -37,7 +37,7 @@ function ammoPlace(){const on=ammoShown(),B=AMU.mk;if(!B)return;document.body.cl
   const V=cbMe();if(!V)return;const R=q=>{const e=typeof q==='string'?document.getElementById(q):q;const c=e&&e.getClientRects().length?e.getBoundingClientRect():null;return c&&c.width>4&&getComputedStyle(e).visibility!=='hidden'?c:null;};
   const fw=R('bpFw'),pal=R('pal'),land=document.body.classList.contains('land')||document.body.classList.contains('short'),M=[];
   const x0=((R('bpS')||{right:0}).right<innerWidth/2?(R('bpS')||{right:0}).right:0)+34,x1=(land&&pal&&pal.width<innerWidth*.7&&pal.left>innerWidth/3?pal.left:innerWidth)-40,y0=(R('top')||{bottom:56}).bottom+32,y1=innerHeight-(land?40:Math.max(40,innerHeight-(R('bpM')||{top:innerHeight}).top+60));
-  const hit=['bpFw','bpX','bpU','bpM','bpMi','bpH','bpE','bpR','plW','toast'].map(R).filter(Boolean);
+  const hit=['bpFw','bpX','bpU','bpM','bpMi','bpH','bpE','bpR','plW','vpW','toast'].map(R).filter(Boolean);
   for(const k in B){if(!ammoCan(V,k)){B[k].style.display='none';continue;}const s=projPt(vtx(ammoAt(V,k)));if(!s){B[k].style.display='none';continue;}M.push({k,ax:s[0],ay:s[1]});}
   for(const m of M){m.x=clamp(m.ax,x0,x1);m.y=clamp(m.ay,y0,y1);}
   // 印どうし・ほかの小窓に重ならない所まで離す（印は 60×72）

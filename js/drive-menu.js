@@ -5,7 +5,7 @@
    ・気をつける事があると、アイコンの角に「!」が付く。中身は 0.5秒ごとに、変わった字だけを書きかえる（押している最中に行が作り直されないように）
    ・置き場所と大きさを変える画面は js/layout.js（2026-12-26 にこのファイルから移し、全部の画面で使えるようにした）
    ・運転画面に新しい物を足したら、DMENU.L に id と名前を足す。運転中だけ動かす物（DMENU.S）は、車両を作る画面では元の場所のまま */
-const DMENU={V:{},open:null,ex:{},pl:null,h:'',sig:'',t:0,ed:null,
+const DMENU={mn:130/* 一覧をこれより低くはしない。戦闘能力の札があるときは高くする（js/power-card.js） */,V:{},open:null,ex:{},pl:null,h:'',sig:'',t:0,ed:null,
   L:{top:'上のバー',hudTop:'運転のカード',hudCards:'知らせ',lvbar:'階',viewbar:'視点',diBag:'荷物',diCrew:'乗組員',diCar:'車体',diNote:'旅の手帳',bJump:'ジャンプ',hudSky:'天気と時間',hudCam:'カメラ',minimap:'地図',dpad:'運転席の盤',ckInfo:'時刻と場所',ckFire:'撃つ',ckCity:'街に入る'},
   I:['diBag','diCrew','diCar','diNote'],S:new Set(['top','hudCards','diBag','diCrew','diCar','diNote','bJump','minimap','dpad','ckInfo','ckFire','ckCity']),
   set:Object.assign({snap:1,grp:0},(()=>{try{return JSON.parse(localStorage.getItem('crawlerDrvMenu')||'{}');}catch(e){return{};}})())};
@@ -109,10 +109,10 @@ const dmMoreO=()=>{if(typeof POPP==='undefined')return[];const T=document.getEle
 function diPlace(b,w,h){const W=innerWidth,H=innerHeight,m=8,g=17,O=Object.keys(DMENU.L).filter(i=>i!==DMENU.open).map(i=>[dmBox(i),i==='dpad'?90:60]).concat([[dmBox('gearL'),90]]).concat(dmMoreO().map(r=>[r,60])).filter(q=>q[0]),cw=clamp(W*.2,200,300),car={left:(W-cw)/2,right:(W+cw)/2,top:H*.41,bottom:H*.69},cx=(b.left+b.right)/2,cy=(b.top+b.bottom)/2;let B=null;
   const ov=(x,y,q,r)=>Math.max(0,Math.min(x+w,r.right)-Math.max(x,r.left))*Math.max(0,Math.min(y+q,r.bottom)-Math.max(y,r.top));
   const tryP=(d,x,y,q,sd,far)=>{if(x<m-1||x+w>W-m+1||y<m-1||y+q>H-m+1)return;const s=O.reduce((a,r)=>a+ov(x,y,q,r[0])*r[1],0)+ov(x,y,q,car)+(h-q)*w*.35+far*40;if(!B||s<B.s-1)B={s,d,x,y,h:q,sd};};
-  for(const d of['l','r'])for(let gx=g;gx<=g+220;gx+=gx<g+8?8:20){/* すぐ横がふさがっていたら、線をのばして少し離す */const x=d==='l'?b.left-gx-w:b.right+gx;for(let q=h;q===h||q>=130;q-=16)for(let y=m;y<=H-m-q+.5;y+=Math.max(4,Math.min(12,H-m-q-y||4)))tryP(d,x,y,q,d==='l'?'tr':'tl',Math.max(0,y+22-cy,cy-(y+q-22))+(gx-g)*.5+(gx>g&&O.some(r=>r[0].top<cy&&r[0].bottom>cy&&(d==='l'?r[0].right>x+w&&r[0].left<b.left-2:r[0].left<x&&r[0].right>b.right+2))?200:0/* 線が、となりのボタンを横切るとき */));}
-  for(const d of['u','d']){const room=d==='u'?b.top-g-m:H-m-b.bottom-g;for(const k of[1,.75,.5]){const q=Math.min(h,room*k);if(q<Math.min(h,130))continue;const y=d==='u'?b.top-g-q:b.bottom+g;tryP(d,cx-2.5,y,q,'tl',0);tryP(d,cx+2.5-w,y,q,'tr',0);}}
+  for(const d of['l','r'])for(let gx=g;gx<=g+220;gx+=gx<g+8?8:20){/* すぐ横がふさがっていたら、線をのばして少し離す */const x=d==='l'?b.left-gx-w:b.right+gx;for(let q=h;q===h||q>=DMENU.mn;q-=16)for(let y=m;y<=H-m-q+.5;y+=Math.max(4,Math.min(12,H-m-q-y||4)))tryP(d,x,y,q,d==='l'?'tr':'tl',Math.max(0,y+22-cy,cy-(y+q-22))+(gx-g)*.5+(gx>g&&O.some(r=>r[0].top<cy&&r[0].bottom>cy&&(d==='l'?r[0].right>x+w&&r[0].left<b.left-2:r[0].left<x&&r[0].right>b.right+2))?200:0/* 線が、となりのボタンを横切るとき */));}
+  for(const d of['u','d']){const room=d==='u'?b.top-g-m:H-m-b.bottom-g;for(const k of[1,.75,.5]){const q=Math.min(h,room*k);if(q<Math.min(h,DMENU.mn))continue;const y=d==='u'?b.top-g-q:b.bottom+g;tryP(d,cx-2.5,y,q,'tl',0);tryP(d,cx+2.5-w,y,q,'tr',0);}}
   // 上に出すとき、まっすぐ上がふさがっていたら、横へずらす・少し離す（スマホの横向きで、上のカードや天気のボタンに重ねない）
-  for(let gx=g;gx<=g+88;gx+=8)for(let q=Math.min(h,b.top-gx-m);q>=130;q-=16)for(let x=Math.max(m,cx-w+6);x<=Math.min(W-m-w,cx-6);x+=10)tryP('u',x,b.top-gx-q,q,cx-x<w/2?'tl':'tr',Math.min(cx-x,x+w-cx)*.5+(gx-g)*.5+1);
+  for(let gx=g;gx<=g+88;gx+=8)for(let q=Math.min(h,b.top-gx-m);q>=DMENU.mn;q-=16)for(let x=Math.max(m,cx-w+6);x<=Math.min(W-m-w,cx-6);x+=10)tryP('u',x,b.top-gx-q,q,cx-x<w/2?'tl':'tr',Math.min(cx-x,x+w-cx)*.5+(gx-g)*.5+1);
   return B||{d:'u',x:clamp(cx-w/2,m,Math.max(m,W-m-w)),y:m,h:Math.min(h,H-2*m),sd:'tl'};}
 // 一覧が重なっている物の数。開いたあとに「街に入る」などが出て新しく重なったら、場所を決め直す（押せなくなるため）
 const dmHits=(p,w)=>Object.keys(DMENU.L).filter(i=>{const r=i!==DMENU.open&&dmBox(i);return r&&Math.min(r.right,p.x+w)-Math.max(r.left,p.x)>2&&Math.min(r.bottom,p.y+p.h)-Math.max(r.top,p.y)>2;}).length;
@@ -121,7 +121,7 @@ function dmFit(){const T=document.getElementById('diTree'),b=DMENU.open&&dmBox(D
   // 向きは開いたときに決め、行を開け閉めしただけでは変えない。伸びる分は、空いている側へ伸ばす
   if(!p||p.key!==key){p=DMENU.pl=diPlace(b,w,h);p.key=key;p.n=dmHits(p,w);p.top=p.y;p.bot=p.y+p.h;}
   else{const O=Object.keys(DMENU.L).filter(i=>i!==DMENU.open).map(dmBox).concat(dmMoreO()).filter(r=>r&&r.right>p.x&&r.left<p.x+w),hi=Math.max(8,...O.filter(r=>r.bottom<=p.top+1).map(r=>r.bottom+6)),lo=Math.min(innerHeight-8,...O.filter(r=>r.top>=p.bot-1).map(r=>r.top-6));
-    if(p.d==='u'){p.h=Math.min(h,Math.max(130,p.bot-hi));p.y=p.bot-p.h;}else{p.h=Math.min(h,Math.max(130,lo-p.top));p.y=p.top;if(p.d!=='d'&&p.h<h){p.h=Math.min(h,Math.max(130,lo-hi));p.y=lo-p.h;}}}
+    if(p.d==='u'){p.h=Math.min(h,Math.max(DMENU.mn,p.bot-hi));p.y=p.bot-p.h;}else{p.h=Math.min(h,Math.max(DMENU.mn,lo-p.top));p.y=p.top;if(p.d!=='d'&&p.h<h){p.h=Math.min(h,Math.max(DMENU.mn,lo-hi));p.y=lo-p.h;}}}
   T.className=p.sd;T.style.left=p.x+'px';T.style.top=p.y+'px';T.style.maxHeight=p.h+'px';dmMore();dmLine(b,p,w);}
 // まだ下に続きがあるときは、下の端をうすくする
 function dmMore(){const T=document.getElementById('diTree');T.classList.toggle('mo',T.scrollHeight-T.scrollTop-T.clientHeight>6);}document.getElementById('diTree').addEventListener('scroll',dmMore,{passive:true});

@@ -4,7 +4,7 @@
    ・ボタンの大きさ：棚と小窓は、枠の大きさはそのままで、中身だけが小さくなる＝たくさん見える。ほかのボタンは形のまま小さくなる
    ・文字の大きさ：ボタンの大きさは変えずに、字だけを変える。字の大きさの決まり（font-size の px）に、倍率 --ft を掛ける。使う人だけに掛け、標準のままなら何も書きかえない
    データは WK（js/game.js）。端末に覚える（crawlerUiSize） */
-const UIS={V:[1,.9,.8,.7,.6],R:'#pal,#adjWin,#bpS,#bpE,#bpL,#bpR,#bpFw,#bpAw,#plW,#top,#lvbar,#viewbar,#side,#selp,#confirm',on:false,done:new WeakSet(),css:document.head.appendChild(document.createElement('style')),tx:document.head.appendChild(document.createElement('style')),
+const UIS={V:[1,.9,.8,.7,.6],R:'#pal,#adjWin,#bpS,#bpE,#bpL,#bpR,#bpFw,#bpAw,#plW,#vpW,#top,#lvbar,#viewbar,#side,#selp,#confirm',on:false,done:new WeakSet(),css:document.head.appendChild(document.createElement('style')),tx:document.head.appendChild(document.createElement('style')),
   t:()=>document.body.classList.contains('bpt')?+WK.bt||1:1};
 {
   // 字の大きさに倍率を掛ける。--ft のない所では1倍のまま
