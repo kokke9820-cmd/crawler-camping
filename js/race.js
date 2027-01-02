@@ -61,7 +61,7 @@ function rcCar(U,dt){const R=U.rv,LN=U.ln,L0=TC.loc,u=U.x-L0.x0,v=U.z-L0.z0,fr=U
   for(const o of TC.rk){const a=U.x-o.x,b=U.z-o.z,e=Math.hypot(a,b)||1,r=o.r+U.hw+.2;if(e<r+U.hl)for(const t of[-1,0,1]){const c=Math.max(0,U.hl-U.hw)*t,A=a+fx*c,B=b+fz*c,E=Math.hypot(A,B)||1;if(E<r){U.x+=A/E*(r-E);U.z+=B/E*(r-E);U.v*=1-Math.min(1,dt*3);}}}
   const m=TC.E;U.x=clamp(U.x,L0.x0+m,L0.x0+TC.LEN-m);U.z=clamp(U.z,L0.z0+m,L0.z0+TC.WID-m);
   // 足の動き・高さ・傾き
-  if(U.frames){const dh=U._h0==null?0:cbWrap(U.h-U._h0);U._h0=U.h;const mv=U.v*dt,tn=Math.abs(dh)*U.W*.5;U.trav+=mv*fr;if(U.lg){U.ph+=(Math.abs(mv)+tn)/U.cyc;U.still=Math.abs(mv)+tn>.06*dt?0:U.still+dt;}const k=U.lg?(U.still>.4?U.N:Math.floor(((U.ph%1)+1)%1*U.N)%U.N):Math.floor((((U.trav/U.P)%1)+1)%1*U.N)%U.N;U.ops=U.frames[k];}
+  if(U.frames){const dh=U._h0==null?0:cbWrap(U.h-U._h0);U._h0=U.h;const mv=U.v*dt,tn=Math.abs(dh)*U.W*.5;U.trav+=mv*fr;if(U.lg){U.ph+=legAdv(U,Math.abs(mv)+tn,dt);U.still=Math.abs(mv)+tn>.06*dt?0:U.still+dt;}const k=U.lg?(U.still>.4?U.N:Math.floor(((U.ph%1)+1)%1*U.N)%U.N):Math.floor((((U.trav/U.P)%1)+1)%1*U.N)%U.N;U.ops=legOp(U,k);}
   rcPose(U,dt);
   // 進めないまま8秒たったら、道の少し先へ移す
   if(U.fin||R.dead)return;if(Math.hypot(U.x-U.sx,U.z-U.sz)>5){U.sx=U.x;U.sz=U.z;U.st=0;}else if((U.st+=dt)>8){U.st=0;U.bad++;const a=LN.P[(U.i+20)%LN.n],b=LN.P[(U.i+23)%LN.n];U.x=U.sx=L0.x0+a[0];U.z=U.sz=L0.z0+a[1];U.h=Math.atan2(b[1]-a[1],b[0]-a[0])+(fr>0?0:Math.PI);U.v=0;U.om=0;U.y=groundH(U.x,U.z);U.i=null;}}
@@ -76,7 +76,7 @@ function rcProg(U,dt){const u=U.x-TC.loc.x0,v=U.z-TC.loc.z0,n=RCE.n,[i,d]=tcNear
 const rcOrder=()=>RCE.U.slice().sort((a,b)=>a.fin&&b.fin?a.fin-b.fin:a.fin?-1:b.fin?1:b.pr-a.pr||a.race-b.race);
 const rcGap=U=>U.fin?U.gap:U.pr<=0?0:Math.max(0,RCE.t-RCE.TL[Math.min(U.pr,RCE.n*RCE.laps)]);
 function rcTick(dt){if(RCE.st==='count'){RCE.cd-=dt;if(RCE.cd<=0){RCE.st='run';rcUi();}return;}if(RCE.st!=='run')return;RCE.t+=dt;if(cbHasDmg(CFG.dmg)){CFG.dmg={z:{},c:{}};CB.ver=(CB.ver||0)+1;}const m=RCE.me;
-  if(m){m.x=VEH.x;m.z=VEH.z;m.h=VEH.h;m.y=VEH.y;m.v=VEH.v;}for(const U of RCE.U)if(U!==m)rcCar(U,dt);rcBump(dt);if(m){m.x=VEH.x;m.z=VEH.z;if(m.frames&&RCE.see&&RCE.see!==m){m.trav+=VEH.v*dt*m.front;m.ph+=Math.abs(VEH.v)*dt/(m.cyc||1);m.pt=VEH.pitch||0;m.rl=VEH.roll||0;m.ops=m.frames[m.lg?(Math.abs(VEH.v)<.05?m.N:Math.floor(m.ph%1*m.N)):Math.floor((((m.trav/m.P)%1)+1)%1*m.N)%m.N];}}
+  if(m){m.x=VEH.x;m.z=VEH.z;m.h=VEH.h;m.y=VEH.y;m.v=VEH.v;}for(const U of RCE.U)if(U!==m)rcCar(U,dt);rcBump(dt);if(m){m.x=VEH.x;m.z=VEH.z;if(m.frames&&RCE.see&&RCE.see!==m){m.trav+=VEH.v*dt*m.front;m.ph+=legAdv(m,Math.abs(VEH.v)*dt,dt);m.pt=VEH.pitch||0;m.rl=VEH.roll||0;m.still=Math.abs(VEH.v)<.05?1:0,m.ops=legOp(m,m.lg?(m.still?m.N:Math.floor(m.ph%1*m.N)):Math.floor((((m.trav/m.P)%1)+1)%1*m.N)%m.N);}}
   for(const U of RCE.U)rcProg(U,dt);}
 {const _d=driveUpdate;driveUpdate=function(dt){const r=_d.apply(this,arguments);if(RCE.on&&DRIVE.on&&TC.on){const t=dt*(typeof timeScale!=='undefined'?timeScale:1),n=Math.max(1,Math.ceil(t/.034));if(t>0)try{for(let q=0;q<n;q++)rcTick(t/n);}catch(e){if(!RCE.er){RCE.er=1;console.error('競争',e);}}}return r;};
  const _i=driveInput;driveInput=function(){if(RCE.on&&(RCE.st!=='run'||!RCE.me))return[0,0];return _i.apply(this,arguments);};

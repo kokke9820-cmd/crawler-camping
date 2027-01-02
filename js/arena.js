@@ -100,8 +100,8 @@ function arCar(U,dt){if(U.cr){if(mkArHeld(U,dt))return;/* 機械のハマガニ�
     if(stay&&M&&M.face!=null&&Math.hypot(mx,mz)<.25){const tr=clamp(11/(U.hl*2+3),.4,1.5)*(.45+.55*om);U.h=cbWrap(U.h+clamp(cbWrap(M.face-U.h),-tr*dt,tr*dt));}/* 止まって、硬い面を向ける */
     else if(mx||mz){let dh=cbWrap(Math.atan2(mz*U.front,mx*U.front)-U.h);/* 後ろ向きに走るのは、前を相手に向けたまま下がるときと、短い間だけ。長くなるときは向きを変えて前へ走る。前と後ろを細かく切り替えない */const bk=ram&&U.bk>0||U.abk/* 弾薬庫のある面を見せないため。js/ammo-face.js */||T&&Math.hypot(mx,mz)>0&&arD(U,T)<75&&(mx*(T.x-U.x)+mz*(T.z-U.z))/(Math.hypot(mx,mz)*(arD(U,T)||1))<(U.rv?-.2:-.55);if(Math.abs(dh)>(U.rv?1.4:U.abk?1.6:2.05)&&(!nr||U.bk>0)&&(bk||!(U.rn>0)&&(U.rt||0)<2)){dh=cbWrap(dh+Math.PI);rev=-1;U.rt=bk?0:(U.rt||0)+dt;if(U.rt>=2)U.rn=4;}else{U.rn=Math.max(0,(U.rn||0)-dt);if(!(U.rn>0))U.rt=0;}U.rv=rev<0;const tr=clamp(11/(U.hl*2+3),.4,1.5)*(.45+.55*om);U.h=cbWrap(U.h+clamp(dh,-tr*dt,tr*dt));tv=sp*om*rev*(Math.abs(dh)<.6?1:Math.abs(dh)<1.2?.5:.2)*(rev<0?.7:1);}}
   U.v+=clamp(tv-U.v,-(om>0?14:6)*dt,(ram&&!U.bk?15:8)*dt);U.x+=U.front*Math.cos(U.h)*U.v*dt;U.z+=U.front*Math.sin(U.h)*U.v*dt;arKeep(U,U.hl+2);
-  if(U.frames){const dh=U._h0==null?0:cbWrap(U.h-U._h0);U._h0=U.h;const mv=U.v*dt,tn=Math.abs(dh)*U.W*.5;U.trav+=mv*U.front;if(U.lg){U.ph+=(Math.abs(mv)+tn)/U.cyc*(mv<-1e-4?-1:1);U.still=Math.abs(mv)+tn>.06*dt?0:U.still+dt;}
-    const k=U.lg?(U.still>.4?U.N:Math.floor(((U.ph%1)+1)%1*U.N)%U.N):Math.floor((((U.trav/U.P)%1)+1)%1*U.N)%U.N;U.ops=U.frames[k];}
+  if(U.frames){const dh=U._h0==null?0:cbWrap(U.h-U._h0);U._h0=U.h;const mv=U.v*dt,tn=Math.abs(dh)*U.W*.5;U.trav+=mv*U.front;if(U.lg){U.ph+=legAdv(U,Math.abs(mv)+tn,dt)*(mv<-1e-4?-1:1);U.still=Math.abs(mv)+tn>.06*dt?0:U.still+dt;}
+    const k=U.lg?(U.still>.4?U.N:Math.floor(((U.ph%1)+1)%1*U.N)%U.N):Math.floor((((U.trav/U.P)%1)+1)%1*U.N)%U.N;U.ops=legOp(U,k);}
   U.y+=(groundH(U.x,U.z)-U.y)*Math.min(1,dt*8);{const ex=Math.cos(U.h),ez=Math.sin(U.h),hl=U.hl,hw=U.hw,k=Math.min(1,dt*4),l=U.lg?1-(U.lev||0):1,g=(a,b)=>groundH(U.x+a,U.z+b);U.pt+=(Math.atan((g(ex*hl,ez*hl)-g(-ex*hl,-ez*hl))/(2*hl))*l-U.pt)*k;U.rl+=(-Math.atan((g(-ez*hw,ex*hw)-g(ez*hw,-ex*hw))/(2*hw))*l-U.rl)*k;}}
   RCX.step(U,dt);
   if(om<=0&&cbWreck(U,D))return;
@@ -154,7 +154,7 @@ function arDraw(sky,t,main){const PV=main?M4.mul(VPm,worldMatrix()):null,vis=mai
    1つの点を48バイトから32バイトにし（向きと色は小さい数で持つ）、同じ点は1回だけ持って番号で呼ぶ。見た目は変わらない。
    決まり：詰めたあとの形は、点の列を読んだり書き換えたりできない。塗装の基準（ptGpu）は詰める前に入れる。自分の車両とも共用する形（腕など、R.GM の外の物）は詰めない */
 function arPack(R){const S=new Set(),walk=v=>{if(!v||typeof v!=='object'||ArrayBuffer.isView(v))return;if(v.tri&&v.lin){S.add(v);return;}if(v instanceof Map){v.forEach(walk);return;}for(const k in v)if(k!=='parts')walk(v[k]);};
-  walk(R.GM);walk(R.LEGM);for(const e of R.VS.rot||[])walk(e.mesh);for(const e of R.VS.dpan||[]){walk(e.mesh);walk(e.gmesh);}
+  walk(R.GM);walk(R.LEGM);walk(R.BIPM);for(const e of R.VS.rot||[])walk(e.mesh);for(const e of R.VS.dpan||[]){walk(e.mesh);walk(e.gmesh);}
   for(const F of[...(R.frames||[]),R.ops,...(R.strike||[]),...(R.cr?Object.values(R.cr.sets).flat():[])])for(const o of F||[])if(o.m&&o.o&&o.o.paint&&o.m.pr===undefined&&S.has(o.m))ptGpu(o.m);
   let n=0;for(const m of S)if(!m.tri.ib)n=Math.max(n,m.tri.count);let sz=1024;while(sz<n*1.6)sz*=2;const W={A:new Float32Array(n*STRIDE),O:new Uint32Array(n*8),X:new Uint32Array(n),H:new Int32Array(sz)};/* 作業の場所は、いちばん大きい形の分を1回だけ用意して使い回す */
   for(const m of S)try{packMesh(m,W);}catch(e){console.warn('形を詰められません',e);}}

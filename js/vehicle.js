@@ -152,7 +152,7 @@ function buildLegMeshes(){const G=legGeom(),{T,f,len,w}=G,lv=G.c.sz,key=JSON.str
   M.pad=mk(P=>{if(NS){const l=[],E=arMk(l),A=[],o=h=>[[-h,-h+.2],[-h+.2,-h],[h-.2,-h],[h,-h+.2],[h,h-.2],[h-.2,h],[-h+.2,h],[-h,h-.2]];E.rings([[-.1,.84],[.09,.84],[.105,.82]].map(([z,q])=>o(q).map(([x,y])=>[x,y,z])),shadeHex('#5e5c42',.8));E.rings([[.1,.66],[.14,.66],[.15,.645]].map(([z,q])=>o(q).map(([x,y])=>[x,y,z])),shadeHex('#5e5c42',.95));for(const s of[-1,1])for(let i=0;i<5;i++){const t=-.52+.26*i;A.push([[t,s*.75,.1],[0,0,1],.03,.026,CWC.S],[[s*.75,t,.1],[0,0,1],.03,.026,CWC.S]);}arRiv(l,A);P.push(...clawScale(l,f));return;}P.push(boxPart(-.8*f,-.85*f,-.1*f,.8*f,.85*f,.1*f,shadeHex('#5e5c42',.8)));for(const a of[-.6,.6])for(const b of[-.65,.65])P.push(boxPart(a*f-.05*f,b*f-.05*f,-.16*f,a*f+.05*f,b*f+.05*f,-.1*f,LGC.bolt));});M.rod=mk(P=>P.push(lgCyl('x',0,0,0,.07*f,0,1,8,LGC.hyd)));if(NS){freeMesh(M.barrel);freeMesh(M.rod);armRamMeshes(M,(NL?w[0]/.68:1.45*f),mk);freeMesh(M.hose);freeMesh(M.barrel2);delete M.hose;delete M.barrel2;}M.nl=NL;
   LEGM=M;return M;}
 /* ---- 歩く動き ---- */
-const LEGST={ph:0,amp:0,tr:null,h:null,t:0,dir:1,spin:0};
+const LEGST={ph:0,amp:0,rb:0,kp:0,run:0,tr:null,h:null,t:0,dir:1,spin:0};
 // 足先が車輪の脚（js/wheel-leg.js が中身を入れる）。wlOn＝その脚か、wlSet＝1コマ分の車輪の向き・回り・歩く割合、wlYaw＝その脚の車輪の向きと回り
 let wlOn=()=>false,wlSet=()=>0,wlYaw=()=>[0,0];
 let LQ=null,LQ2=0;// いま描いている脚と、足した関節より先か（パーツごとの大きさ。js/legs-late.js）
@@ -172,6 +172,14 @@ function legOffUpdate(){const c=legCfg(),base=legClear(),now=performance.now()/1
 // 降着でいちばん下げたときの車台の底の高さ：車体の下のエンジンが地面にめりこまない所まで（エンジンも車体と一緒に下がる）
 function legFloor(base){let h=0;try{for(const e of engList()){const d=ENGINES[e.t];if(d)h=Math.max(h,Math.min(d.h,base-0.2));}}catch(err){}return Math.max(0.15,h>0?h+0.22:0);}
 // 足の運びの速さ（1秒の周の数）に上限 c をつける。速く走っても足がちらつかず、大股で走って見えるように（作者の指示 2026-12-23 で脚が速くなったため）
+/* ---- 二脚の走り ---- 作者の指示 2027-01-02「速度を上げた二脚車の足が高速で稼働しすぎる。回転力ではなく強い蹴りだしと推進力で加速と速度を表現して」
+   速くなるほど、足を回す速さは上げずに、歩幅・地面を蹴る長さ・両足が浮く時間・体の上下・前への傾きを大きくする。rb＝走りの割合（0 歩き〜1 走り）
+   cad 1秒に足が一巡する回数の上限［歩き, 走り］（脚の長さ5mのとき）・du 走りで足が地面に着いている割合・fr bk 着く所と蹴り終わる所（歩きの歩幅の何倍か）・hop 体の上下（脚の長さの割合）・lean 前への傾き（度）・sg 蹴った瞬間に体が前へ出る量（同じ） */
+const BRK={cad:[1.3,1.1],du:.34,fr:.95,bk:2.1,hop:.075,lean:6,sg:.035,v:[8,27]};
+const brGo=v=>clamp((Math.abs(v)-BRK.v[0])/BRK.v[1],0,1),brCad=(len,rb)=>(BRK.cad[0]+(BRK.cad[1]-BRK.cad[0])*rb)*clamp(Math.sqrt(5/len),.75,1.3);
+// 相手の車両の足の運び：d 進んだ量 → 足の一巡の割合。op は今のコマ
+const legAdv=(U,d,dt)=>{if(!U.bw)return d/U.cyc;const v=dt>1e-4?d/dt:0;U.rb=(U.rb||0)+(brGo(v)-(U.rb||0))*Math.min(1,dt*3);U.rs=U.rb>(U.rs?.35:.55);return legCad(d/(U.bw*(1+.6*U.rb)),dt,brCad(U.bl,U.rb));};
+const legOp=(U,k)=>U.rs&&U.rf&&!(U.still>.4)?U.rf[Math.floor(((U.ph%1)+1)%1*U.rf.length)%U.rf.length]:U.frames[k];
 const legCad=(n,dt,c)=>{if(!(dt>1e-4))return n;const r=n/dt/c;return n/Math.pow(1+r*r*r*r,.25);};
 function drawLegs(VM){const G=legGeom(),M=buildLegMeshes(),{T,len,w,f}=G,D=Math.PI/180,c=G.c;
   const now=ANIMT,dt=Math.min(.1,LEGST.t?now-LEGST.t:0);LEGST.t=now;
@@ -5094,10 +5102,10 @@ function cbCtrl(V,D,bonusIn){const seats=V.comps.filter(c=>c.kind==='seat'&&!cbB
   const bonus=bonusIn!=null?bonusIn:(seats?Math.min(40,(seats-1)*10)+(n>=srt.length&&n?5:0)+(typeof AR!=='undefined'&&AR.on?10:0)/* 戦闘試験では、席に砲手がついて働いている物とする */:0);return{seats,list:srt,man:srt.slice(0,n),all:V.weaps.length,alive:ok.length,bonus};}
 function cbFreeOpp(o){if(!o||!o.GM)return;const seen=new Set();const fr=m=>{if(m&&m.tri&&m.lin&&!seen.has(m)){seen.add(m);freeMesh(m);}};
   const walk=v=>{if(!v||typeof v!=='object')return;if(v.tri&&v.lin){fr(v);return;}if(v instanceof Map){v.forEach(walk);return;}if(Array.isArray(v))v.forEach(walk);else for(const k in v)if(k!=='parts')walk(v[k]);};
-  walk(o.GM);if(o.VS){freePanels(o.VS.dpan);for(const e of o.VS.rot||[])fr(e.mesh);}if(o.LEGM)walk(o.LEGM);o.GM=null;o.ops=[];o.frames=null;}
+  walk(o.GM);if(o.VS){freePanels(o.VS.dpan);for(const e of o.VS.rot||[])fr(e.mesh);}if(o.LEGM)walk(o.LEGM);if(o.BIPM)walk(o.BIPM);o.GM=null;o.ops=[];o.frames=o.rf=null;}
 function cbBuildOpp(src){
-  const pSnap=snapshot(),keep={},pVS=VS,pLEGM=LEGM,pMode=mode,pEdit=editMode,pLv=curLv,pFront=FRONT,pUi=typeof vehUiReset==='function'?vehUiReset:null;
-  for(const k of Object.keys(GM)){keep[k]=GM[k];delete GM[k];}LEGM=null;CB.building=true;let R=null,err=null;
+  const pSnap=snapshot(),keep={},pVS=VS,pLEGM=LEGM,pBIPM=BIPM,pMode=mode,pEdit=editMode,pLv=curLv,pFront=FRONT,pUi=typeof vehUiReset==='function'?vehUiReset:null;
+  for(const k of Object.keys(GM)){keep[k]=GM[k];delete GM[k];}LEGM=null;BIPM=null;/* 二脚の脚の形も1台ずつ持つ。分けないと、次の二脚を組んだときに前の車両の脚が消える（2027-01-02） */CB.building=true;let R=null,err=null;
   try{
     if(pUi)vehUiReset=()=>{};
     if(src.sample)SAMPLEV[src.sample].f();else restore(JSON.parse(src.data));
@@ -5110,18 +5118,18 @@ function cbBuildOpp(src){
     R=cbAnalyze();R.wt=STATS.weight;R.name=src.name;R.dmg={z:{},c:{}};
     // 履帯・タイヤ・脚が動いて見えるよう、動きの途中を何コマか記録しておき、相手が進んだ分だけコマを進めて描く（作者の指示 2026-12-18）
     const pVP=VPm;if(!VPm)VPm=M4.id();if(!MODEL_ID)MODEL_ID=M4.id();
-    const lg=legMode(),tr=!lg&&tireMode(),N=12,sTr=travel,sLS=Object.assign({},LEGST),sDr=driving;let P=TK.p||0.19,cyc=1;
+    const lg=legMode(),tr=!lg&&tireMode(),BW=lg&&bipWalk(),N=BW?20:12,NR=BW?24:0,sTr=travel,sLS=Object.assign({},LEGST),sDr=driving;let P=TK.p||0.19,cyc=1;
     if(tr){let d=9;for(const q of (tireCfg().P||[]))d=Math.min(d,q.d||d);P=Math.PI*Math.min(d,9);}
     if(lg){try{const G=legGeom();cyc=Math.max(.5,2*(22*Math.PI/180)*Math.max(1,G.reach+W*.25)/.5);}catch(e){}}
-    R.ga=src.cr?null:gaInfo();const frames=[];if(src.cr)R.cr=crRec(src.cr,R);
-    else try{for(let k=0;k<=N;k++){const idle=k===N;travel=idle?0:k*P/N;driving=!idle;
-        if(lg){LEGST.ph=idle?0:k/N;LEGST.amp=idle?0:1;LEGST.tr=travel;LEGST.t=ANIMT;LEGST.ot=performance.now()/1000;LEGST.off=null;LEGST.h=null;LEGST.dir=1;}
-        const ops=[];CBREC=ops;try{drawVehBody(CB.sky||skyAt(13),ANIMT,false);}finally{CBREC=null;}frames.push(ops);}}
+    R.ga=src.cr?null:gaInfo();const frames=[],rf=[];if(src.cr)R.cr=crRec(src.cr,R);
+    else try{for(let k=0;k<=N+NR;k++){const idle=k===N,rn=k>N;/* 二脚は、走る姿も取っておく */travel=idle||rn?0:k*P/N;driving=!idle;
+        if(lg){LEGST.rb=rn?1:0;LEGST.run=rn?.3:0;LEGST.kp=0;LEGST.ph=idle?0:rn?(k-N-1)/NR:k/N;LEGST.amp=idle?0:1;LEGST.tr=travel;LEGST.t=ANIMT;LEGST.ot=performance.now()/1000;LEGST.off=null;LEGST.h=null;LEGST.dir=1;}
+        const ops=[];CBREC=ops;try{drawVehBody(CB.sky||skyAt(13),ANIMT,false);}finally{CBREC=null;}(rn?rf:frames).push(ops);}}
     finally{VPm=pVP;travel=sTr;driving=sDr;Object.assign(LEGST,sLS);}
-    R.frames=R.cr?null:frames;R.ops=R.cr?R.cr.sets.idle[0]:frames[lg?N:0];if(AR.build)try{/* 闘技場では、近接の腕の打つ姿も取っておく（js/arena.js） */const pV=VPm;VPm=M4.id();try{arBuilt(R,()=>{const ops=[];CBREC=ops;try{drawVehBody(CB.sky||skyAt(13),ANIMT,false);}finally{CBREC=null;}return ops;});}finally{VPm=pV;}}catch(e){console.error(e);}R.lev=legLevel();R.ry=legReachY();R.sr=suspR();R.sk=suspK();R.N=N;R.P=P;R.cyc=cyc;R.lg=lg;R.trav=0;R.ph=0;R.still=0;R.GM=Object.assign({},GM);R.VS=VS;R.LEGM=LEGM;
+    R.frames=R.cr?null:frames;if(BW&&!R.cr){const G=legGeom();R.bl=G.len[0]+G.len[1]+(G.lm||0);R.bw=(G.lm?.24:.3)*R.bl*2/.6;R.rf=rf;}R.ops=R.cr?R.cr.sets.idle[0]:frames[lg?N:0];if(AR.build)try{/* 闘技場では、近接の腕の打つ姿も取っておく（js/arena.js） */const pV=VPm;VPm=M4.id();try{arBuilt(R,()=>{const ops=[];CBREC=ops;try{drawVehBody(CB.sky||skyAt(13),ANIMT,false);}finally{CBREC=null;}return ops;});}finally{VPm=pV;}}catch(e){console.error(e);}R.lev=legLevel();R.ry=legReachY();R.sr=suspR();R.sk=suspK();R.N=N;R.P=P;R.cyc=cyc;R.lg=lg;R.trav=0;R.ph=0;R.still=0;R.GM=Object.assign({},GM);R.VS=VS;R.LEGM=LEGM;R.BIPM=BIPM&&Object.fromEntries(Object.entries(BIPM).filter(e=>e[1]&&e[1].tri));
   }catch(e){err=e;console.error(e);}
   finally{
-    for(const k of Object.keys(GM))delete GM[k];Object.assign(GM,keep);VS=pVS;LEGM=pLEGM;if(pUi)vehUiReset=pUi;
+    for(const k of Object.keys(GM))delete GM[k];Object.assign(GM,keep);VS=pVS;LEGM=pLEGM;BIPM=pBIPM;if(pUi)vehUiReset=pUi;
     restore(JSON.parse(pSnap));rebuildOcc();if(!CB.hold){/* 何台も続けて作るとき（js/arena.js）は、自分の車両の組み立て直しを最後の1回にまとめる */buildVehicle();calcStats();}GLdirty=true;GLtrackKey='';mode=pMode;editMode=pEdit;curLv=pLv;CB.building=false;
     try{renderSide();}catch(e){}}
   if(err){if(R)cbFreeOpp(R);toast('相手を組み立てられませんでした');return null;}
@@ -5156,8 +5164,8 @@ function cbStep(dt){const O=CB.opp;if(!O||!DRIVE.on)return;const me=cbMe();if(!m
     const tv=Math.min(O.spd,9)*om*(Math.abs(dh)<0.6?1:0.3);O.v+=clamp(tv-O.v,-3*dt,1.5*dt);}else O.v+=clamp(-O.v,-4*dt,4*dt);
   O.x+=O.front*Math.cos(O.h)*O.v*dt;O.z+=O.front*Math.sin(O.h)*O.v*dt;
   if(O.frames){const dh=O._h0==null?0:cbWrap(O.h-O._h0);O._h0=O.h;const mv=O.v*dt,turn=Math.abs(dh)*O.W*0.5;O.trav+=mv*O.front;
-    if(O.lg){O.ph+=(Math.abs(mv)+turn)/O.cyc*(mv<-1e-4?-1:1);O.still=Math.abs(mv)+turn>1e-3*dt*60?0:O.still+dt;}
-    const k=O.lg?(O.still>0.4?O.N:Math.floor(((O.ph%1)+1)%1*O.N)%O.N):Math.floor((((O.trav/O.P)%1)+1)%1*O.N)%O.N;O.ops=O.frames[k];}
+    if(O.lg){O.ph+=legAdv(O,Math.abs(mv)+turn,dt)*(mv<-1e-4?-1:1);O.still=Math.abs(mv)+turn>1e-3*dt*60?0:O.still+dt;}
+    const k=O.lg?(O.still>0.4?O.N:Math.floor(((O.ph%1)+1)%1*O.N)%O.N):Math.floor((((O.trav/O.P)%1)+1)%1*O.N)%O.N;O.ops=legOp(O,k);}
   if(TC.loc){const L0=TC.loc;O.x=clamp(O.x,L0.x0+6,L0.x0+TC.LEN-6);O.z=clamp(O.z,L0.z0+6,L0.z0+TC.WID-6);}
   rmTouch(O,dt); // 車両どうしの当たり・体当たりの傷み（js/ram.js）
   O.y+=(groundH(O.x,O.z)-O.y)*Math.min(1,dt*6);

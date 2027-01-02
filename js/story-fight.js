@@ -26,8 +26,8 @@ function sfOver(r){tsFightEnd();const f=SF.o.end;if(r==='win'){SF.st='won';CB.op
 function sfPick(next){const L=sfLive().sort((a,b)=>sfD(a)-sfD(b));if(!L.length)return;const i=L.indexOf(CB.opp);CB.opp=next?L[(i+1)%L.length]:L[0];if(next)SF.pt=6;}
 /* ---- 相手の動き ---- */
 function sfPose(U,dt){U.y+=(groundH(U.x,U.z)-U.y)*Math.min(1,dt*9);const ex=Math.cos(U.h),ez=Math.sin(U.h),hl=U.hl,hw=U.hw,k=Math.min(1,dt*4),l=U.lg?1-(U.lev||0):1,g=(a,b)=>groundH(U.x+a,U.z+b);U.pt+=(Math.atan((g(ex*hl,ez*hl)-g(-ex*hl,-ez*hl))/(2*hl))*l-U.pt)*k;U.rl+=(-Math.atan((g(-ez*hw,ex*hw)-g(ez*hw,-ex*hw))/(2*hw))*l-U.rl)*k;
-  if(U.frames){const dh=U._h0==null?0:cbWrap(U.h-U._h0);U._h0=U.h;const mv=U.v*dt,tn=Math.abs(dh)*U.W*.5;U.trav+=mv*U.front;if(U.lg){U.ph+=(Math.abs(mv)+tn)/U.cyc*(mv<-1e-4?-1:1);U.still=Math.abs(mv)+tn>.06*dt?0:U.still+dt;}
-    const q=U.lg?(U.still>.4?U.N:Math.floor(((U.ph%1)+1)%1*U.N)%U.N):Math.floor((((U.trav/U.P)%1)+1)%1*U.N)%U.N;U.ops=U.frames[q];}}
+  if(U.frames){const dh=U._h0==null?0:cbWrap(U.h-U._h0);U._h0=U.h;const mv=U.v*dt,tn=Math.abs(dh)*U.W*.5;U.trav+=mv*U.front;if(U.lg){U.ph+=legAdv(U,Math.abs(mv)+tn,dt)*(mv<-1e-4?-1:1);U.still=Math.abs(mv)+tn>.06*dt?0:U.still+dt;}
+    const q=U.lg?(U.still>.4?U.N:Math.floor(((U.ph%1)+1)%1*U.N)%U.N):Math.floor((((U.trav/U.P)%1)+1)%1*U.N)%U.N;U.ops=legOp(U,q);}}
 // (mx,mz) へ速さ sp で進む。水と街には入らない
 function sfGo(U,mx,mz,sp,om,dt,acc){let rev=1,tv=0;if((mx||mz)&&om>0&&sp>0){let dh=cbWrap(Math.atan2(mz*U.front,mx*U.front)-U.h);const tr=clamp(11/(U.hl*2+3),.5,1.5)*(.45+.55*om)*(sp>30?1.7:1);U.h=cbWrap(U.h+clamp(dh,-tr*dt,tr*dt));tv=sp*om*(Math.abs(dh)<.6?1:Math.abs(dh)<1.2?.5:.2)*rev;}
   U.v+=clamp(tv-U.v,-(om>0?40:12)*dt,(acc||30)*dt);const x=U.x+U.front*Math.cos(U.h)*U.v*dt,z=U.z+U.front*Math.sin(U.h)*U.v*dt;if(chkWater(x,z)||cityAt(x,z))U.v*=.5;else{U.x=x;U.z=z;}suPush(U,U.hw+.6);

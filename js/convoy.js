@@ -98,7 +98,7 @@ function cvCar(U,dt){const R=U.rv,fr=U.front,V=Math.abs(U.v)/MVW,hl=U.hl,s=surfA
  cvAnim(U,dt);rcPose(U,dt);
  if(Math.abs(U.v)>7&&Math.random()<dt*9)CB.fx.push({x:U.x-fx*hl,y:U.y+.3,z:U.z-fz*hl,r:.6,gr:2,col:[.74,.62,.46],a:.32,life:1,max:1,vy:.5});
  cvStuck(U,dt,tv,e);}
-function cvAnim(U,dt){if(!U.frames)return;const dh=U._h0==null?0:cbWrap(U.h-U._h0);U._h0=U.h;const mv=U.v*dt,tn=Math.abs(dh)*U.W*.5;U.trav+=mv*U.front;if(U.lg){U.ph+=(Math.abs(mv)+tn)/U.cyc;U.still=Math.abs(mv)+tn>.06*dt?0:U.still+dt;}const k=U.lg?(U.still>.4?U.N:Math.floor(((U.ph%1)+1)%1*U.N)%U.N):Math.floor((((U.trav/U.P)%1)+1)%1*U.N)%U.N;U.ops=U.frames[k];}
+function cvAnim(U,dt){if(!U.frames)return;const dh=U._h0==null?0:cbWrap(U.h-U._h0);U._h0=U.h;const mv=U.v*dt,tn=Math.abs(dh)*U.W*.5;U.trav+=mv*U.front;if(U.lg){U.ph+=legAdv(U,Math.abs(mv)+tn,dt);U.still=Math.abs(mv)+tn>.06*dt?0:U.still+dt;}const k=U.lg?(U.still>.4?U.N:Math.floor(((U.ph%1)+1)%1*U.N)%U.N):Math.floor((((U.trav/U.P)%1)+1)%1*U.N)%U.N;U.ops=legOp(U,k);}
 // 動けないとき：3秒で少し下がり、それでもだめで、画面の外にいるか大きく離れたら、跡の上に出直す
 const cvSeen=U=>{try{return arSee(U,M4.mul(VPm,worldMatrix()))&&Math.hypot(U.x-VEH.x,U.z-VEH.z)<350;}catch(e){return false;}};
 function cvStuck(U,dt,tv,e){if(U.e.rl==='w'||U.dry)return;const d=Math.hypot(U.x-VEH.x,U.z-VEH.z);if(Math.abs(tv)<1){U.st=0;U.sx=U.x;U.sz=U.z;}else if(Math.hypot(U.x-U.sx,U.z-U.sz)>3){U.sx=U.x;U.sz=U.z;U.st=0;U.bn=0;}else{U.st+=dt;if(U.st>3+(U.bn||0)*3&&(U.bn||0)<2){U.bn=(U.bn||0)+1;U.back=1.6;}}
