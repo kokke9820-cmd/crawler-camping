@@ -201,6 +201,8 @@ const GFX=(()=>{let gl,P,AT,VAO,BUF,head=0,used=0,Q=1;const N=2800,F=24,D=new Fl
 {let ok=0,T=0,last=0,ld=0;/* 生まれる時刻は、次に描く時刻の少し前にする（コマ数が少なくても、撃った瞬間の光が見えるように） */const B=()=>T+ld*.8;let O=[0,0,0];let VK=1;const N=v=>{const l=Math.hypot(...v)||1;return v.map(x=>x/l);},K=k=>ok>0&&!!GFX.MZ[k];
  // 弾の威力から、見せる大きさを決める
  const SZ={he:[60,1,.4],ac:[12,1,.3],mg:[5,1,.35],mortar:[50,.8,.4],missile:[80,.9,.4],rail:[70,1,.4],laser:[10,1,.35]},sz=(W,h)=>{const q=SZ[W.k];return clamp(q[1]*Math.pow(W.d/q[0],q[2]),.55,2)*(/he|mortar|missile|rail/.test(W.k)?h?1.6:1.35:W.k==='laser'?1:1.25)*VK;};/* h＝着弾。ふだんの視点（20〜50m 離れる）で見える大きさにする */
+ // 炎・爆風・煙の控えめさ（作者の指示 2027-01-02「砲撃の爆風エフェクトが大きすぎるので控えめにして」）。[発射, 着弾] の倍率。弾の筋は sz のまま。遠くで大きくして見せるのも far 倍まで
+ const CUT=GF.cut={he:[.65,.55],mortar:[.65,.55],missile:[.7,.55],ac:[.8,.7],mg:[.9,.85],rail:[.8,.7],laser:[1,1],far:1.5},zb=(W,h)=>sz(W,h)*CUT[W.k][h?1:0]*Math.min(1,CUT.far/VK);
  // 粒の位置は、近くの基準からの差で持つ（遠い土地でも細かく動く）。粒が1つもないときに、基準と時計を戻す
  const base=p=>{if(!GFX.n){O=[Math.round(p[0]),Math.round(p[1]),Math.round(p[2])];T=0;}},L=p=>[p[0]-O[0],p[1]-O[1],p[2]-O[2]];
  let E=[0,0,0];/* 目の場所（荒野の座標） */const far=p=>Math.hypot(p[0]-E[0],p[1]-E[1],p[2]-E[2]);
@@ -208,7 +210,7 @@ const GFX=(()=>{let gl,P,AT,VAO,BUF,head=0,used=0,Q=1;const N=2800,F=24,D=new Fl
  const set=(p,ns)=>{base(p);const d=far(p);if(d>1500)return false;const u=GFX.live/1500;GFX.q=clamp(80/Math.max(d,1),.25,1)*clamp(1.25-u*1.15,.25,1);VK=clamp(Math.pow(d/35,.65),1,2.4);/* 遠くは、少ない粒を大きく出して見せる */GFX.ns=ns;return true;};
  const gy=p=>groundH(p[0],p[2])-O[1];
  GF.on=()=>ok>0;GF.clear=()=>{RL=[];if(ok>0)GFX.clear();};
- GF.muz=(W,p,d)=>{if(!K(W.k))return false;if(!set(p,0))return true;if(W.k==='mg'&&GFX.q<.4&&Math.random()<.5)return true;const S=sz(W),q=L(p);GFX.MZ[W.k](B(),q,d,S,gy(p),W.k==='laser'?.2:q.map((v,i)=>v-d[i]*1.5*S));return true;};
+ GF.muz=(W,p,d)=>{if(!K(W.k))return false;if(!set(p,0))return true;if(W.k==='mg'&&GFX.q<.4&&Math.random()<.5)return true;const S=zb(W),q=L(p);GFX.MZ[W.k](B(),q,d,S,gy(p),W.k==='laser'?.2:q.map((v,i)=>v-d[i]*1.5*S));return true;};
  GF.beam=(W,a,b)=>{if(!K(W.k))return false;if(set(a,0))GFX.beam(B(),L(a),L(b),W.k,sz(W),.2,gy(a));return true;};
  GF.trail=(s,dt)=>{if(!K('missile'))return false;const v=Math.hypot(s.vx,s.vy,s.vz)||1,p=[s.x,s.y,s.z];if(!set(p,0))return true;const d=[s.vx/v,s.vy/v,s.vz/v],S=sz(s.W),st=1.5/GFX.q,q=L(p),r=()=>(Math.random()-.5)*1.4;s.gt=(s.gt||0)+v*dt;for(let n=0;s.gt>st&&n<12;n++){s.gt-=st;const b=s.gt+.7;GFX.add({tl:Math.floor(Math.random()*6),p:q.map((x,j)=>x-d[j]*b),v:d.map(x=>-x*6+r()),t:B(),dr:3,g:-.1,s:.13*S*1.1,e:(.6+.35*Math.random())*S,l:1.4+Math.random(),c:[.82,.79,.74],a:.5,h:1.2,co:16,gy:gy(p),rv:r()});}return true;};
  // 相手に当たった。当たった箱は履帯まで含む大きめの箱なので、車体の箱まで進めてから出す
@@ -216,14 +218,14 @@ const GFX=(()=>{let gl,P,AT,VAO,BUF,head=0,used=0,Q=1;const N=2800,F=24,D=new Fl
   if(h.pl&&h.dl&&h.TS){let q=h.pl.slice(),ax=h.ax;const e=h.dl;if(V&&V.L&&V.W&&q[1]>V.cl){const lo=[-V.L/2,V.cl,-V.W/2],hi=[V.L/2,V.H,V.W/2];let a=0,b=4,x=-1,o=1;for(let i=0;i<3&&o;i++){if(Math.abs(e[i])<1e-6){if(q[i]<lo[i]||q[i]>hi[i])o=0;continue;}let u=(lo[i]-q[i])/e[i],v=(hi[i]-q[i])/e[i];if(u>v)[u,v]=[v,u];if(u>a){a=u;x=i;}b=Math.min(b,v);if(a>b)o=0;}if(o){q=q.map((v,i)=>v+e[i]*a);if(x>=0)ax=x;}}
    const m=[0,0,0];m[ax]=e[ax]>0?-1:1;q=q.map((v,i)=>v+m[i]*.12);const c=cbToW(h.TS,q),w=v=>N(cbToW(h.TS,q.map((x,i)=>x+v[i])).map((x,i)=>x-c[i]));p=c;n=w(m);d=w(e);}return[p,n,d];};
  GF.hit=(s,h,ric)=>{const k=s.W.k;if(!K(k))return false;if(!set(h.p,1))return true;let[p,n,d]=face(h,s.to);if(!n){d=N([s.vx||0,s.vy||-.01,s.vz||0]);n=d.map(v=>-v);}
-  GFX.HT[k](B(),L(p),n,d,sz(s.W,1),gy(p),ric&&!/laser|mortar|missile/.test(k)?'ric':'arm',.2);if(h.out&&!ric){const q=h.out.p;GFX.HT.railo(B(),L(q),d,sz(s.W,1),gy(q));}return true;};
+  GFX.HT[k](B(),L(p),n,d,zb(s.W,1),gy(p),ric&&!/laser|mortar|missile/.test(k)?'ric':'arm',.2);if(h.out&&!ric){const q=h.out.p;GFX.HT.railo(B(),L(q),d,zb(s.W,1),gy(q));}return true;};
  // 近接（js/melee-fx.js）：f(時刻, 場所, 面の向き, 地面の高さ, 遠さの倍率)。at は面のない所
  GF.eye=()=>E;GF.dt=()=>ld;/* いちばん新しいコマで進んだ秒 */GF.at=(p,ns,f)=>{if(ok<=0)return false;if(set(p,ns))f(B(),L(p),gy(p),VK);return true;};
  GF.mel=(h,V,f)=>{if(ok<=0)return false;if(set(h.p,1)){const[p,n]=face(h,V);f(B(),L(p),n||[0,1,0],gy(p),VK);}return true;};
  // 地面に当たった
- GF.gnd=(s,p)=>{const k=s.W.k;if(!K(k))return false;if(set(p,0)){const y=Math.max(groundH(p[0],p[2]),p[1]-.6);GFX.HT[k](B(),L([p[0],y+.05,p[2]]),[0,1,0],N([s.vx,s.vy,s.vz]),sz(s.W,1),y-O[1],'gnd',.2);}return true;};
+ GF.gnd=(s,p)=>{const k=s.W.k;if(!K(k))return false;if(set(p,0)){const y=Math.max(groundH(p[0],p[2]),p[1]-.6);GFX.HT[k](B(),L([p[0],y+.05,p[2]]),[0,1,0],N([s.vx,s.vy,s.vz]),zb(s.W,1),y-O[1],'gnd',.2);}return true;};
  // 岩や壁に当たった
- GF.wall=(s,p)=>{const k=s.W.k;if(!K(k))return false;if(set(p,1)){const d=N([s.vx,s.vy,s.vz]);GFX.HT[k](B(),L(p),d.map(v=>-v),d,sz(s.W,1),gy(p),'arm',.2);}return true;};
+ GF.wall=(s,p)=>{const k=s.W.k;if(!K(k))return false;if(set(p,1)){const d=N([s.vx,s.vy,s.vz]);GFX.HT[k](B(),L(p),d.map(v=>-v),d,zb(s.W,1),gy(p),'arm',.2);}return true;};
  // 飛んでいる弾：毎コマの位置に置き、描いたあとに取り消す
  const fly=s=>{const k=s.W.k;if(!GFX.MZ[k]||k==='rail')return;const v=Math.hypot(s.vx,s.vy,s.vz)||1,d=[s.vx/v,s.vy/v,s.vz/v],w=[s.x,s.y,s.z],D=far(w);if(D>2500)return;base(w);const p=L(w),S=sz(s.W),t=T-.05,A=o=>GFX.add(Object.assign({p,t,l:1,fi:.01},o)),z=Math.max(1,D/55);/* 遠くでも筋が消えない太さ */
   if(k==='mortar'){A({k:3,tl:11,s:.13*z,c:[.16,.15,.14],h:1,co:0});A({k:1,tl:15,s:.5*S*z,c:[1,.5,.18],a:.7});}
