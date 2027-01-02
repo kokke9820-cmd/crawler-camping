@@ -15,4 +15,4 @@ const TWN={t:-1e9,say(c){const n=performance.now();if(n-TWN.t<4000)return;TWN.t=
 {const m0=mlStep;mlStep=function(dt){if(twnMe()){if(ML.A.length){ML.A=[];ML.ver=null;}return;}return m0(dt);};}
 {const o0=oaFoe;oaFoe=function(p,A,O){if(twnOn()&&twnIn(p.x,p.z))return null;const F=o0(p,A,O);return F&&twnOn()&&twnIn(F.x,F.z)?null:F;};}
 {const w0=wldStep;wldStep=function(O,dt){if(O.K.atk&&!O.dead&&twnMe()){O.st=Math.min(O.st,8);/* 8以下なら襲い始めない */if(O.md==='hunt'){O.md='run';O.t=9;O.at=0;O.rs=0;O.mad=0;}}return w0(O,dt);};}
-{const h0=siteHud;siteHud=function(){const h=h0();return h.includes('data-hn="fire"')&&twnMe()?h.replace(/<button data-hn="fire"[^>]*>[^<]*<\/button>/,'<span style="color:var(--dim);font-size:13px">街の中では、武器を使えません</span>'):h;};}
+{const h0=siteHud;siteHud=function(){const h=h0();return h.includes('data-hn="fire"')&&twnMe()?h.replace(/<button data-hn="fire"[^>]*>[\s\S]*?<\/button>/,'<span style="color:var(--dim);font-size:13px">街の中では、武器を使えません</span>'):h;};}

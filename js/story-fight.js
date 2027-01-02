@@ -64,7 +64,7 @@ const sfNear=()=>SF.U.find(U=>sfD(U)<U.hl+Math.max(L,W)/2+14);
 function sfHud(){const o=SF.o,n=x=>`<span style="font-size:15px;line-height:1.6">${x}</span><br>`;if(SF.st==='load')return n('砂ぼこりの中から、車両が近づいてきます');
   if(SF.st==='stop')return n(`<b>${o.name}</b>が、道をふさいでいます<br>${o.say}`)+o.opts().map(([k,t])=>sfB(k,t)).join('');
   if(SF.st==='fight'){const O=CB.opp,L=sfLive();if(!O||!O.sf)return n('相手をさがしています');const me=cbMe(),C=me?cbCtrl(me,cbD(CFG.dmg||(CFG.dmg={z:{},c:{}}))):{list:[]},far=Math.min(...L.map(sfD));
-    return n(`<b>${o.name}</b>　残り${L.length}台　ねらっている相手 ${Math.round(sfD(O))}m・耐久${Math.round(cbLife(O,O.dmg)*100)}%<br>逃げ切るまで あと${Math.max(0,Math.round(SFR.far-far))}m`)+(C.list.length?sfB('fire',CB.fire?'撃つのをやめる':'撃つ',CB.fire):'<span style="font-size:14px;color:var(--dim)">撃てる武器がありません。</span>')+(L.length>1?sfB('next','別の相手をねらう'):'');}
+    return n(`<b>${o.name}</b>　残り${L.length}台　ねらっている相手 ${Math.round(sfD(O))}m・耐久${Math.round(cbLife(O,O.dmg)*100)}%<br>逃げ切るまで あと${Math.max(0,Math.round(SFR.far-far))}m`)+(C.list.length?fireBtn('data-sf="fire"'):'<span style="font-size:14px;color:var(--dim)">撃てる武器がありません。</span>')+(L.length>1?sfB('next','別の相手をねらう'):'');}
   if(SF.st==='won'){const U=sfNear(),mv=Math.abs(VEH.v||0)>.5;return n('乗り手たちは、岩かげへ逃げていきました')+(U?sfB('loot',mv?'止まると回収できます':'残骸から回収する',0,mv):n('残骸のそばで止まると、使える物を回収できます'));}
   return'';}
 {const h0=siteHud;siteHud=function(){return SF.on&&SF.st!=='leave'?sfHud():h0.apply(this,arguments);};const m0=mobHud;mobHud=function(){return SF.on&&SF.st!=='won'||TSV.over?'':m0.apply(this,arguments);};}

@@ -17,7 +17,7 @@ function ckDanger(){if(SF.on&&/load|stop|fight/.test(SF.st))return'車両が道�
   for(const n of['pointerdown','wheel'])bg.addEventListener(n,e=>e.stopPropagation(),{passive:true});
   /* ---- 左上の札・右の親指の丸・時間の一覧 ---- */
   const mk=(t,id,h)=>{const e=document.createElement(t);e.id=id;if(t==='button')e.type='button';e.innerHTML=h||'';hud.append(e);return e;};
-  const info=mk('div','ckInfo','<b></b><span></span><div></div>'),/* 照準の中の砲弾（作者の指示 2027-01-02「射撃のイメージが伝わるマークにする」） */fire=mk('button','ckFire','<svg viewBox="0 0 112 112" aria-hidden="true"><path fill-rule="evenodd" d="M56 14a42 42 0 1 0 .1 0zM56 23a33 33 0 1 1-.1 0z"/><path d="M51 2h10v24H51zM51 86h10v24H51zM2 51h24v10H2zM86 51h24v10H86z"/><path class="sh" d="M56 32c9 8 11 16 11 24v16H45V56c0-8 2-16 11-24zM45 75h22v6H45z"/></svg>'),city=mk('button','ckCity','<small></small>街に入る'),ts=mk('div','ckTs');
+  const info=mk('div','ckInfo','<b></b><span></span><div></div>'),/* 照準の中の砲弾（作者の指示 2027-01-02「射撃のイメージが伝わるマークにする」） */fire=mk('button','ckFire',FIREMK),city=mk('button','ckCity','<small></small>街に入る'),ts=mk('div','ckTs');
   ts.hidden=true;ts.setAttribute('role','group');ts.setAttribute('aria-label','時間の速さ');ts.innerHTML=TSTEPS.map(v=>`<button type="button" data-v="${v}">×${v}</button>`).join('');document.body.append(ts);
   const q=s=>document.querySelector('#hudCards '+s),fb=()=>q('[data-hn="fire"],[data-sf="fire"]');
   fire.onclick=()=>{cbFire(!CB.fire);DRIVE.hudT=5;tick();};city.onclick=()=>$('bCity').click();
