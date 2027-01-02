@@ -19,7 +19,7 @@ function ckDanger(){if(SF.on&&/load|stop|fight/.test(SF.st))return'車両が道�
   const mk=(t,id,h)=>{const e=document.createElement(t);e.id=id;if(t==='button')e.type='button';e.innerHTML=h||'';hud.append(e);return e;};
   const info=mk('div','ckInfo','<b></b><span></span><div></div>'),/* 照準の中の砲弾（作者の指示 2027-01-02「射撃のイメージが伝わるマークにする」） */fire=mk('button','ckFire',FIREMK),city=mk('button','ckCity','<small></small>街に入る'),ts=mk('div','ckTs');
   ts.hidden=true;ts.setAttribute('role','group');ts.setAttribute('aria-label','時間の速さ');ts.innerHTML=TSTEPS.map(v=>`<button type="button" data-v="${v}">×${v}</button>`).join('');document.body.append(ts);
-  const q=s=>document.querySelector('#hudCards '+s),fb=()=>q('[data-hn="fire"],[data-sf="fire"]');
+  const q0=s=>document.querySelector(s),q=s=>q0('#hudCards '+s),fb=()=>q('[data-hn="fire"],[data-sf="fire"]')||q0('#cbPanel [data-dpc="fire"]');
   fire.onclick=()=>{cbFire(!CB.fire);DRIVE.hudT=5;tick();};city.onclick=()=>$('bCity').click();
   const sp=$('bSpeed'),stp=$('bStop');
   const tsShut=()=>{ts.hidden=true;sp.setAttribute('aria-expanded','false');};
@@ -44,9 +44,11 @@ function ckDanger(){if(SF.on&&/load|stop|fight/.test(SF.st))return'車両が道�
   const put=(e,v)=>{if(e.textContent!==v)e.textContent=v;},show=(e,v)=>{if(e.hidden===v)e.hidden=!v;};
   function tick(){const on=ckTrip(),k=on+'/'+CKPT.dev;if(k!==CKPT.k){CKPT.k=k;CKPT.on=on;document.body.classList.toggle('ck',on);document.body.classList.toggle('ckd',on&&CKPT.dev);tsShut();
       if(on&&!CKPT.dev)time();else{stp.removeAttribute('aria-label');sp.removeAttribute('aria-label');sp.classList.remove('fast');setTS(timeScale);}DMENU.pl=null;}
-    if(!on||document.hidden)return;const m=Math.floor(gameMin)%1440,T=$('hudTxt').querySelector('small'),D=$('hudTxt').querySelector('.sp2>span');
+    if(document.hidden||!DRIVE.on)return;
+    {/* 「撃つ」は、自由に作る画面の運転・大空洞でも、右下のこの丸1つ（作者の指示 2027-01-02「真ん中に置かない」） */const f=fb();show(fire,!!f);if(f){fire.disabled=!!f.disabled;const n=CB.fire?'撃つのをやめる':'撃つ';if(fire.title!==n){fire.title=n;fire.setAttribute('aria-label',n);}fire.classList.toggle('on',!!CB.fire);}}
+    if(!on)return;const m=Math.floor(gameMin)%1440,T=$('hudTxt').querySelector('small'),D=$('hudTxt').querySelector('.sp2>span');
     put(info.children[0],String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0'));put(info.children[1],D?D.textContent.replace('km/h','').trim().split('　')[0]:'');put(info.children[2],T?T.textContent.replace('🏙','').trim():'');
-    const f=fb(),c=$('bCity');show(fire,!!f);if(f){const n=CB.fire?'撃つのをやめる':'撃つ';if(fire.title!==n){fire.title=n;fire.setAttribute('aria-label',n);}fire.classList.toggle('on',!!CB.fire);}
+    const f=fb(),c=$('bCity');
     const C=c&&c.classList.contains('on')&&!CITYUI.open?cityAt(VEH.x,VEH.z):null;show(city,!!C);if(C)put(city.firstChild,C.name);city.classList.toggle('up',!!f);
     // 早送りを1倍に戻す
     const n=performance.now();if(n-CKPT.t>400){CKPT.t=n;let w='';try{w=ckDanger();}catch(e){if(!CKPT.er){CKPT.er=1;console.warn('危険の見張り',e);}}if(w){if(timeScale>1&&!CKPT.dz){setTS(1);toast(w+'ので、時間を1倍に戻しました');}CKPT.dz=n;}else if(CKPT.dz&&n-CKPT.dz>8000)CKPT.dz=0;}}
@@ -63,16 +65,16 @@ body.ck:not(.ckd) .ckx,body.ck:not(.ckd) #garage :is([data-gt="new"],[data-gp="n
 /* ---- 旅の運転画面 ---- */
 body.ck #hudTop,body.ck #hudSky,body.ck #lvbar,body.ck #viewbar{display:none!important}
 body.ck:not(.ckd) #top{left:auto;right:calc(10px + env(safe-area-inset-right,0px));top:10px;width:auto;padding:0;gap:8px;background:none;border:0;box-shadow:none;backdrop-filter:none;overflow:visible;display:flex!important}
-body.ck:not(.ckd) #top>*:not(#bSpeed):not(#bStop):not(#bMenu){display:none!important}
+body.ck:not(.ckd) #top>*:not(#bSpeed):not(#bStop):not(#bMenu):not(#layB){display:none!important}
 body.ck:not(.ckd) #top button{position:static;min-height:46px;min-width:48px;height:46px;margin:0;padding:0 12px;border-radius:12px;background:rgba(24,20,17,.88);border:1px solid rgba(255,220,170,.3);color:#f6e8cf;font-size:18px;font-weight:700;box-shadow:none!important}
 body.ck:not(.ckd) #top #bSpeed{order:1;min-width:58px}body.ck:not(.ckd) #top #bStop{order:2;padding:0 11px}body.ck:not(.ckd) #top #bMenu{order:3}body.ck:not(.ckd) #top svg{display:block;width:24px;height:24px;fill:currentColor}
 body.ck:not(.ckd) #top #bSpeed.fast,body.ck:not(.ckd) #top #bStop.paused{background:var(--ac);color:#2a1a08}
 body.ck #ckInfo{display:block;position:fixed;left:calc(12px + env(safe-area-inset-left,0px));top:10px;z-index:4;max-width:min(300px,calc(100vw - 210px));padding:7px 12px;border-radius:10px;background:rgba(26,18,11,.66);color:#f6e8cf;font-size:14px;line-height:1.5;pointer-events:none}#ckInfo b{font-size:16px;margin-right:12px}#ckInfo div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#ckInfo div:empty{display:none}
 body.ckd #ckInfo{top:64px}body.ckd:not(.short) #hudSky{display:block!important}
 body.ck #hudCards{left:50%;top:10px;transform:translateX(-50%);max-width:min(440px,calc(100vw - 560px));width:max-content}body.ckd #hudCards{top:64px}
-body.ck #hudCards [data-hn="fire"],body.ck #hudCards [data-sf="fire"]{display:none}
+body.drv :is(#hudCards [data-hn="fire"],#hudCards [data-sf="fire"],#cbPanel [data-dpc="fire"]){display:none!important}#ckFire:disabled{opacity:.5}
 #ckTs{position:fixed;z-index:20;grid-template-columns:repeat(4,52px);gap:6px;padding:8px;border-radius:14px;background:rgba(24,20,17,.94);border:1px solid rgba(255,220,170,.3)}#ckTs:not([hidden]){display:grid}#ckTs button{min-height:46px;padding:0;border-radius:10px;background:rgba(255,235,205,.1);color:#f6e8cf;border:0;font-size:16px;font-weight:700}#ckTs button.on{background:var(--ac);color:#2a1a08}
-body.ck #ckFire:not([hidden]),body.ck #ckCity:not([hidden]){display:flex;flex-direction:column;align-items:center;justify-content:center;position:fixed;z-index:5;right:204px;bottom:14px;width:112px;height:112px;min-height:0;padding:0;border-radius:50%;border:4px solid #2a1f14;background:radial-gradient(circle at 40% 30%,#ffcf85,#f0a24a 60%,#b56a1c);color:#2a1706;font-weight:800;font-size:25px;line-height:1.25;box-shadow:0 0 0 2px #c9b48c,0 3px 8px rgba(0,0,0,.5);touch-action:manipulation}
+body.drv #ckFire:not([hidden]),body.ck #ckCity:not([hidden]){display:flex;flex-direction:column;align-items:center;justify-content:center;position:fixed;z-index:5;right:204px;bottom:14px;width:112px;height:112px;min-height:0;padding:0;border-radius:50%;border:4px solid #2a1f14;background:radial-gradient(circle at 40% 30%,#ffcf85,#f0a24a 60%,#b56a1c);color:#2a1706;font-weight:800;font-size:25px;line-height:1.25;box-shadow:0 0 0 2px #c9b48c,0 3px 8px rgba(0,0,0,.5);touch-action:manipulation}
 #ckFire svg{display:block;width:84%;height:84%;fill:currentColor;pointer-events:none}#ckFire.on .sh{animation:ckSh .5s ease-out infinite}@keyframes ckSh{0%{transform:translateY(5px)}25%{transform:translateY(-9px)}100%{transform:translateY(5px)}}@media (prefers-reduced-motion:reduce){#ckFire.on .sh{animation:none}}
 #ckFire.on{background:radial-gradient(circle at 40% 30%,#ff9d7a,#d8492e 60%,#8a2413)!important;color:#fff3e4!important}#ckFire:active,#ckCity:active{transform:translateY(2px)}
 body.ck #ckCity:not([hidden]){font-size:20px}#ckCity small{font-size:13px;font-weight:700;white-space:nowrap}body.ck #ckCity.up:not([hidden]){bottom:140px}
@@ -85,12 +87,12 @@ body.ckd #hudSky{right:150px;bottom:204px}
 /* スマホの横 */
 body.ck.short #minimap{right:8px;bottom:6px}body.ck.short .dic{width:52px;height:45px;right:8px;bottom:auto;top:calc(62px + (var(--dn) - 1 - var(--i))*48px)}body.ck.short #diWeap{right:66px;top:62px}
 body.ck.short #hudCam{right:66px;bottom:auto;top:110px}body.ck.short #hudCam #bCamV{width:52px;height:45px}body.ck.short #bmMapBtn{right:66px!important;bottom:auto!important;top:158px;width:52px;height:45px}
-body.ck.short #ckFire:not([hidden]),body.ck.short #ckCity:not([hidden]){width:92px;height:92px;right:124px;bottom:10px;font-size:21px}body.ck.short #ckCity:not([hidden]){font-size:17px}body.ck.short #ckCity small{font-size:12px}body.ck.short #ckCity.up:not([hidden]){bottom:10px;right:228px}
+body.drv.short #ckFire:not([hidden]),body.ck.short #ckCity:not([hidden]){width:92px;height:92px;right:124px;bottom:10px;font-size:21px}body.ck.short #ckCity:not([hidden]){font-size:17px}body.ck.short #ckCity small{font-size:12px}body.ck.short #ckCity.up:not([hidden]){bottom:10px;right:228px}
 body.ck.short #bJump{right:228px;bottom:12px;width:64px;height:64px}body.ck.short:has(#ckCity.up:not([hidden])) #bJump{bottom:110px}
 body.ck.short #hudCards{left:calc(50% + 20px);max-width:calc(100vw - 440px);top:8px}body.ck.short #ckInfo{max-width:190px}
 /* スマホの縦 */
 @media (max-width:560px){body.ck:not(.short) #minimap{right:8px;bottom:8px;width:104px;height:104px}
- body.ck:not(.short) #ckFire:not([hidden]),body.ck:not(.short) #ckCity:not([hidden]){width:90px;height:90px;right:14px;bottom:120px;font-size:21px}body.ck:not(.short) #ckCity:not([hidden]){font-size:16px}body.ck:not(.short) #ckCity small{font-size:12px}body.ck:not(.short) #ckCity.up:not([hidden]){width:74px;height:74px;font-size:14px;right:70px;bottom:284px}
+ body.drv:not(.short) #ckFire:not([hidden]),body.ck:not(.short) #ckCity:not([hidden]){width:90px;height:90px;right:14px;bottom:120px;font-size:21px}body.ck:not(.short) #ckCity:not([hidden]){font-size:16px}body.ck:not(.short) #ckCity small{font-size:12px}body.ck:not(.short) #ckCity.up:not([hidden]){width:74px;height:74px;font-size:14px;right:70px;bottom:284px}
  body.ck:not(.short) #bJump{right:10px;bottom:216px;width:56px;height:56px}
  body.ck:not(.short) #hudCam{right:10px;bottom:282px}body.ck:not(.short) #bmMapBtn{right:10px!important;bottom:336px!important;width:54px;height:48px}body.ck:not(.short) .dic{width:54px;height:48px;right:10px;bottom:calc(390px + var(--i)*54px)}
  body.ck:not(.short) #hudCards{left:12px;top:76px;transform:none;max-width:calc(100vw - 92px)}body.ckd:not(.short) #hudCards{top:122px}body.ckd:not(.short) #hudSky{right:72px;bottom:282px}}
