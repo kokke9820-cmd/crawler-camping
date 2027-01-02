@@ -18,7 +18,7 @@ const bspDep=(x,z)=>{const s=bspAt(x,z);return s?bspDp(s,x,z,bspD(s,x,z)):0;};
 function bspH(s,x,z,h){const e=bspD(s,x,z);if(e<0)return s.Y-bspDp(s,x,z,e);if(e>OIZ.bank)return h;return lerp(s.Y+e*.06,Math.max(h,s.Y+.4-e*.02),smooth01(e/OIZ.bank));}
 /* ---- わく所をさがす ---- */
 function bspOk(x,z,R,tr){const r=crtR(x,z),m=R+45;if(r<CRT.zone+900||r>CRT.foot-700||x<400||z<400||x>MAPS-400||z>MAPS-400||talPass(x,z))return null;
- if(roadDist(x,z)<m+12||!tr&&trailDist(x,z)<m||MAP.cities.some(c=>Math.hypot(x-c.x,z-c.z)<c.r+R+450)||MAP.ruins.some(c=>Math.hypot(x-c.x,z-c.z)<(c.r||200)+R+300))return null;
+ if(roadDist(x,z)<m+12||!tr&&trailDist(x,z)<m||MAP.cities.some(c=>Math.hypot(x-c.x,z-c.z)<Math.max(c.r+450,TWA[c.name]?TWA[c.name][0]+150:0)+R)||MAP.ruins.some(c=>Math.hypot(x-c.x,z-c.z)<(c.r||200)+R+300))return null;
  if(lakeSDw(x,z)<m+80||rvKeep(x,z,m+20)||ctKeep(x,z,m)||garKeep(x,z,m)||skpKeep(x,z,m)||kpKeep(x,z,m)||vgaKeep(x,z,m)||arcKeep(x,z,m)||trsKeep(x,z,m)||rvSal(x,z)>.05)return null;
  {const q=rkAt(x,z);if(q&&q[1]<q[0].ext+m)return null;}if(sitesNear(x,z,m+30).length||OIZ.L.some(q=>Math.hypot(q.x-x,q.z-z)<1100)||(typeof BA!=="undefined"?BA.L:[]).some(b=>Math.hypot(b.x-x,b.z-z)<900))return null;
  let a=1e9,b=-1e9,g=0;const o=TERDRAW;TERDRAW=true;const h0=groundH(x,z);for(const k of[.5,1,1.35])for(let i=0;i<12&&b-a<4;i++){const u=i*.5236+k,h=groundH(x+Math.cos(u)*(R*k+(k>1?30:0)),z+Math.sin(u)*(R*k+(k>1?30:0)));a=Math.min(a,h);b=Math.max(b,h);}TERDRAW=o;
