@@ -2,7 +2,7 @@
 /* ==== 戦闘試験の4つの戦場：遺跡・家・岩・橋・水の形（作者の了承 2026-12-31。配置は下書きの地図のとおり） ====
    形を作るときに、当たる形（LND.C）も一緒に入れる。見える形と当たる形がずれないようにするため
    場所は真ん中から m、高さは試験場の基準から m。描く前に、試験場の角を基準にした場所へずらす（影も js/arena.js と同じ形で落ちる）
-   街の家は js/house.js の仕組みで描く（同じ形をまとめて描くので軽い） */
+   街の家は js/house.js の仕組みで描く（同じ形をまとめて描くので軽い）。街並みの形は js/arena-town.js */
 const lnR=s=>()=>(s=Math.imul(s^s>>>15,1|s),s=s+Math.imul(s^s>>>7,61|s)^s,((s^s>>>14)>>>0)/4294967296);
 const LNC={w:['#cfc6b2','#bdb39e','#ddd5c3'],dk:'#3a332b',md:'#8f846f',gl:'#5fb0a6'};
 function lndForm(k){const K=LND.K=rkKit(900+LNK.indexOf(k));K.sync=true;const g=(u,v)=>lndAt(LND.T.h,u,v),lo=(u,v,l,w,a)=>{let m=1e9;const c=Math.cos(a||0),s=Math.sin(a||0);for(const[p,q]of[[-1,-1],[1,-1],[1,1],[-1,1],[0,0]])m=Math.min(m,g(u+p*l*c-q*w*s,v+p*l*s+q*w*c));return m;};

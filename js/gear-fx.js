@@ -40,9 +40,9 @@ function gaStep(S,I,P,dt){const K=GAK[I.k],D=Math.PI/180,v=P.v,kmh=Math.abs(v)/M
   gaFeet(S,I,P,dt,kmh);if(TN.dstK>0&&(kmh>1.5||Math.abs(S.om)>.12||Math.abs(S.sv)>.4))gaSpray(S,I,P,dt,kmh);}
 const gaW=(P,x,z)=>{const c=Math.cos(P.h),s=Math.sin(P.h);return[P.x+c*x-s*z,P.z+s*x+c*z];};
 // 足が着いた・離れた
-function gaFeet(S,I,P,dt,kmh){if(!(I.k==='leg'||I.k==='bip')||P.ph==null)return;const o=S.ph;S.ph=P.ph;if(o==null||P.amp<.45||P.air)return;const d=P.ph-o;if(d<=0||d>.6)return;const cad=d/dt,n=I.n,b=I.k==='bip',rb=b?P.rb||0:0,du=I.du-(I.du-BRK.du)*rb;let snd=0;
+function gaFeet(S,I,P,dt,kmh){if(!(I.k==='leg'||I.k==='bip')||P.ph==null)return;const o=S.ph;S.ph=P.ph;if(o==null||P.amp<.45||P.air)return;const d=P.ph-o;if(d<=0||d>.6)return;const cad=d/dt,n=I.n,b=I.k==='bip',rb=b?P.rb||0:0,du=b&&P.du||I.du;let snd=0;
   for(const f of I.F){const on=Math.floor(P.ph+f[2])>Math.floor(o+f[2]),off=Math.floor(P.ph+f[2]-du)>Math.floor(o+f[2]-du);if(!on&&!off)continue;
-    const dir=Math.sign(P.v||1)*I.f*Math.min(1,kmh*.5),[x,z]=gaW(P,f[0]+dir*I.st*(on?.9+(BRK.fr-.9)*rb:-.9-(BRK.bk-.9)*rb),f[1]),wd=wdAt(x,z)>.05,y=groundH(x,z)+(wd?wdAt(x,z):0);
+    const dir=Math.sign(P.v||1)*I.f*Math.min(1,kmh*.5),[x,z]=gaW(P,f[0]+dir*I.st*(on?.9+(BRK.fr-.9)*rb:-.9-(BRK.bk*.8-.9)*rb),f[1]),wd=wdAt(x,z)>.05,y=groundH(x,z)+(wd?wdAt(x,z):0);
     if(on){const k=I.S/Math.max(1,Math.sqrt(cad));S.vy-=(b?.75:.9/Math.sqrt(n))*k*Math.min(1,I.tr.dn*3);if(!b)S.vr+=Math.sign(f[1])*.07*k/Math.sqrt(n);else S.vp-=I.f*.05*k;snd=Math.max(snd,1);}
     if(!(TN.dstK>0))continue;const G=wd?{d:1,c:[.86,.92,.95]}:gaGnd(x,z),u=gaW({x:0,z:0,h:P.h},-dir,0),bg=b?1.35:1.1,iv=[Math.cos(P.h)*P.v*I.f*.55,Math.sin(P.h)*P.v*I.f*.55];
     GF.at([x,y+.05,z],0,(t,p,gy,VK)=>{const X=GFX.T,rr=X.rr,s=I.S*bg*Math.min(1.5,VK),few=Math.max(.3,1/(1+cad*.3));gy=p[1]-.05;
@@ -54,6 +54,10 @@ function gaFeet(S,I,P,dt,kmh){if(!(I.k==='leg'||I.k==='bip')||P.ph==null)return;
         X.chunk(t,[p[0],gy+.1,p[2]],X.nrm([u[0],.75,u[1]]),12*q,.45,4,11*Math.sqrt(s),.02*s,.07*s,{l:rr(.6,1.1),c:wd?[.85,.9,.93]:G.c.map(v=>v*.6)});}
        X.chunk(t,[p[0],gy+.08,p[2]],X.nrm([u[0]*.8,.9,u[1]*.8]),(b?6:2)*few*Math.min(1.2,G.d)+.5,.5,2.2,3+Math.min(7,kmh*.12),.015*s,.045*s,{l:rr(.45,.8),c:wd?[.85,.9,.93]:G.c.map(v=>v*.66)});}});}
   if(snd&&P.me)gaSound(I);}
+// 踏ん張って止まる足が、前へ押し出す土
+let GASK=0;function gaSkid(I,dt,sv){GASK+=dt*40*GFX.q;if(GASK<1)return;const m=Math.min(3,Math.floor(GASK));GASK%=1;const P={x:VEH.x,z:VEH.z,h:VEH.h},G=gaGnd(VEH.x,VEH.z),c=Math.cos(P.h)*I.f*sv,s=Math.sin(P.h)*I.f*sv,v=Math.abs(VEH.v);
+  for(const f of I.F){const[x,z]=gaW(P,f[0]+I.f*sv*I.st*.9,f[1]),y=groundH(x,z);GF.at([x,y+.05,z],0,(t,p,gy,VK)=>{const X=GFX.T,rr=X.rr,w=I.S*1.3*Math.min(1.5,VK);for(let i=0;i<m;i++){const q=rr(-.6,.6),e=rr(2,6);GFX.add({tl:X.pf(),p:[p[0]+rr(-.3,.3)*w,gy+.1*w,p[2]+rr(-.3,.3)*w],v:[c*(e+v*.5)-s*q*e,rr(.8,3),s*(e+v*.5)+c*q*e],t,dr:2,g:.3,s:.3*w*TN.dstR,e:rr(1.2,2.4)*w*TN.dstR,l:rr(.9,1.8),c:G.c,a:.75,gy,rv:rr(-.8,.8),fi:.04});}
+    X.chunk(t,[p[0],gy+.1,p[2]],X.nrm([c,.7,s]),3*m,.5,3,9*Math.sqrt(w),.02*w,.06*w,{l:rr(.5,.9),c:G.c.map(v=>v*.6)});});}}
 let GAT=0;function gaSound(I){try{const N=SND.N,now=performance.now();if(now-GAT<130||!SND.on||!N||N.ac.state!=='running'||!N.B.step)return;GAT=now;const sf=surfAt(VEH.x,VEH.z);sndHit(N.B.step,N.eng,(mvSurf(sf).c>=3?.3:.45)*(.85+Math.random()*.3)*(I.k==='bip'?1.25:1),clamp(1.15-.05*Math.log2(1+I.wt/10),.6,1.1)*(I.k==='bip'?.85:1)*(.95+Math.random()*.1));}catch(e){}}
 // 走っている間の土ぼこりと、はね上げる土
 function gaSpray(S,I,P,dt,kmh){const T=I.T;if(!T.length||P.air)return;if(wdAt(P.x,P.z)>.05)return;const tu=I.k==='track'?Math.max(0,Math.abs(S.om)-.12)*I.L*.5:0,sl=Math.abs(S.sv);
@@ -68,12 +72,14 @@ function gaSpray(S,I,P,dt,kmh){const T=I.T;if(!T.length||P.air)return;if(wdAt(P.
         if(Math.random()<(tr?.9:.75)*Math.min(1,.3+G.d*.7)*Math.min(1,.25+kmh/35+sl*.5))X.rep(2/Math.max(.3,GFX.q),()=>GFX.add({k:3,tl:11+(Math.random()<.5?0:1),p:[px,gy+.1+(tr&&Math.random()<.3?q[3]*1.3:0),pz],v:[c*iv*.93+bx*bk*rr(.35,.9)+sx+rr(-.8,.8),up*rr(.35,1),s*iv*.93+bz*bk*rr(.35,.9)+sz+rr(-.8,.8)],t,dr:.25,g:9.8,s:rr(.02,tr?.08:.06)*w,rv:rr(-14,14),l:rr(.45,.95),c:G.c.map(v=>v*rr(.45,.7)),fi:.01}));}});}
 }
 /* ---- 自分の車両 ---- */
-gaTick=()=>{if(!DRIVE.on)LEGST.rb=LEGST.kp=0;if(!DRIVE.on||CBREC||THUMBING||CB.building)return;const S=GAS,now=ANIMT,d=S.t==null?0:now-S.t;S.t=now;if(!(d>1e-4))return;if(d>.6){S.gy=S.gv=null;S.v=VEH.v;return;}
+gaTick=()=>{if(!DRIVE.on){LEGST.rb=LEGST.kp=LEGST.sk=LEGST.go=0;LEGST.ft=null;LEGST.du=.6;}if(!DRIVE.on||CBREC||THUMBING||CB.building)return;const S=GAS,now=ANIMT,d=S.t==null?0:now-S.t;S.t=now;if(!(d>1e-4))return;if(d>.6){S.gy=S.gv=null;S.v=VEH.v;return;}
   const I=gaMine();if(!I)return;if(VEH.tip){GAS=gaNew();return;}const dt=Math.min(d,.06);LEGST.run=(LEGST.run||0)+(clamp(Math.abs(VEH.v)/MVW/75,0,1)-(LEGST.run||0))*Math.min(1,dt*3);
   const air=typeof BJ!=='undefined'&&BJ.air||FA.on;
-  {const j=air||BJ.w>0,b=I.k==='bip'&&!j,f=x=>Math.min(1,dt*(j?14:x));/* 二脚の走り。跳ぶ間は js/biped-jump.js の姿にまかせる */LEGST.rb+=((b?brGo(VEH.v):0)-LEGST.rb)*f(3);LEGST.kp+=((b?clamp(S.a*Math.sign(VEH.v||1)/45,0,1):0)-LEGST.kp)*f(5);}
+  {const j=air||BJ.w>0,b=I.k==='bip'&&!j,f=x=>Math.min(1,dt*(j?14:x));/* 二脚の走り。跳ぶ間は js/biped-jump.js の姿にまかせる */LEGST.rb+=((b?brGo(VEH.v):0)-LEGST.rb)*f(3);LEGST.kp+=((b?clamp(S.a*Math.sign(VEH.v||1)/45,0,1):0)-LEGST.kp)*f(5);
+    const sv=Math.sign(VEH.v||1),av=Math.abs(VEH.v);/* 発進：止まった所から動き出すとき、腰を沈めて溜めてから踏み切る */if(av<.4)LEGST.gw=(LEGST.gw||0)+dt;else{if(LEGST.gw>.15&&b)LEGST.go=.001;LEGST.gw=0;}if(LEGST.go>0&&(LEGST.go+=dt/.55)>=1||!b)LEGST.go=0;
+    /* 停止：強く減速する間は、両足を前へ突っ張る */const k=b&&av>2&&S.a*sv<-45?1:0;LEGST.sk=(LEGST.sk||0)+(k-(LEGST.sk||0))*f(k?16:5);if(k&&TN.dstK>0&&gaGnd(VEH.x,VEH.z).d>.2)gaSkid(I,dt,sv);}
   if(AR.on)return;/* 試験場では、自分の車両も相手と同じ形で描く */
-  try{gaStep(S,I,{x:VEH.x,y:VEH.y,z:VEH.z,h:VEH.h,v:VEH.v,om:VEH.om||0,ph:I.k==='leg'||I.k==='bip'?LEGST.ph:null,amp:LEGST.amp||0,rb:LEGST.rb,kp:LEGST.kp,me:1,air,gd:gaGnd(VEH.x,VEH.z).d},dt);}catch(e){if(!GAE){GAE=1;console.warn('足回りの動き',e);}}
+  try{gaStep(S,I,{x:VEH.x,y:VEH.y,z:VEH.z,h:VEH.h,v:VEH.v,om:VEH.om||0,ph:I.k==='leg'||I.k==='bip'?LEGST.ph:null,amp:LEGST.amp||0,rb:LEGST.rb,du:LEGST.du,kp:LEGST.kp,me:1,air,gd:gaGnd(VEH.x,VEH.z).d},dt);}catch(e){if(!GAE){GAE=1;console.warn('足回りの動き',e);}}
   gaSl+=S.sv*dt*FRONT*(Math.sign(VEH.v)||1);};
 let GAE=0;
 {const _r=rcTilt;rcTilt=()=>{const r=_r();return DRIVE.on&&!CBREC&&!VEH.tip?[r[0]+GAS.p,r[1]+GAS.r]:r;};}
@@ -83,7 +89,7 @@ let GAE=0;
 /* ---- 相手の車両 ---- 速さは、動いた分から測る（動かす仕組みがいくつもあるため） */
 {const _o=RCX.opp;RCX.opp=O=>{const r=_o(O),I=O.ga;if(!I||O.an||O.cr)return r;const S=O._ga||(O._ga=gaNew()),d=S.t==null?0:ANIMT-S.t;
   if(d>1e-4||S.t==null){S.t=ANIMT;const c=Math.cos(O.h),s=Math.sin(O.h);if(S.x!=null&&d<.5&&d>0){const dt=Math.min(d,.06),mx=O.x-S.x,mz=O.z-S.z,v=(mx*c+mz*s)/d*I.f,om=Math.atan2(Math.sin(O.h-S.h),Math.cos(O.h-S.h))/d;
-      if(Math.hypot(mx,mz)<12)try{S.mv=(S.mv||0)+(v-(S.mv||0))*Math.min(1,dt*12);gaStep(S,I,{x:O.x,y:O.y,z:O.z,h:O.h,v:S.mv,om:clamp(om,-4,4),ph:O.lg&&(I.k==='leg'||I.k==='bip')?O.ph:null,amp:O.still>.3?0:1,rb:O.rs?O.rb:0,gd:gaGnd(O.x,O.z).d},dt);}catch(e){if(!GAE){GAE=1;console.warn('足回りの動き',e);}}}
+      if(Math.hypot(mx,mz)<12)try{S.mv=(S.mv||0)+(v-(S.mv||0))*Math.min(1,dt*12);gaStep(S,I,{x:O.x,y:O.y,z:O.z,h:O.h,v:S.mv,om:clamp(om,-4,4),ph:O.lg&&(I.k==='leg'||I.k==='bip')?O.ph:null,amp:O.still>.3?0:1,rb:O.rs?O.rb:0,du:O.rs?O.du:0,gd:gaGnd(O.x,O.z).d},dt);}catch(e){if(!GAE){GAE=1;console.warn('足回りの動き',e);}}}
     S.x=O.x;S.z=O.z;S.h=O.h;}
   return[r[0]+S.p,r[1]+S.r,S.y];};}
 /* ---- 車輪・履帯の細かい動き ---- O がなければ自分の車両 */

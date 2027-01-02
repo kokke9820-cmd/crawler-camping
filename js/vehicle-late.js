@@ -1549,13 +1549,13 @@ function bipPose(G){if(G.T.mid)return bipPoseMid(G);G.lm=0;const T=G.T,D=Math.PI
 {const _lc=legCfg;legCfg=function(){const r=_lc(),g=CFG.legs||{};for(const k of['ts','mj','kb','sw','hb'])if(g[k]!=null)r[k]=g[k];return r;};}
 // 歩くときの上下（両足が着いたときに少し沈む）
 {const _o=legOffUpdate;legOffUpdate=function(){let r=_o();if(bipT()){const mx=legGeom().offMax;if(r>mx)r=LEGST.off=mx;}if(!bipWalk()){LEGST.dip=0;return r;}const G=legGeom(),a=LEGST.amp||0;
-  const len=G.len[0]+G.len[1]+(G.lm||0),rb=LEGST.rb||0,du=.6-(.6-BRK.du)*rb;/* 走り：踏んだ足の上で深く沈み、蹴って浮く。いちばん高いのは両足が浮いている真ん中 */
-  LEGST.dip=a*len*(.035*(1-rb)*(.5-.5*Math.cos(4*Math.PI*(LEGST.ph||0)))+rb*BRK.hop*(.75+.35*(LEGST.run||0)+.3*(LEGST.kp||0))*(Math.cos(4*Math.PI*((LEGST.ph||0)-du/2))-.1));return r-LEGST.dip;};}
+  const len=G.len[0]+G.len[1]+(G.lm||0),rb=LEGST.rb||0;
+  LEGST.dip=a*len*.035*(1-rb)*(.5-.5*Math.cos(4*Math.PI*(LEGST.ph||0)))-a*brBob(LEGST.ph||0,LEGST.du||.6,LEGST.cf||1,len,rb,LEGST.zk||0)+len*(.07*Math.sin(Math.PI*Math.pow(LEGST.go||0,.7))+.06*(LEGST.sk||0));return r-LEGST.dip;};}/* go 発進の溜め・sk 停止の踏ん張り（js/gear-fx.js） */
 // 胴体の左右の揺れ（踏んでいる足の側へ傾く）。地面の真ん中を軸に回す
-function bipSway(){if(typeof CBREC!=='undefined'&&CBREC||!bipWalk())return null;const a=LEGST.amp||0;if(a<.02)return null;
-  const w=2*Math.PI*(LEGST.ph||0),r=a*2.9*Math.PI/180*Math.sin(w),py=-(VT.bob||0),dz=a*.035*legGeom().spr*Math.sin(w),yw=a*(1-.5*Math.min(1,Math.abs(LEGST.kr||0)))*2.6*Math.PI/180*Math.cos(w);/* 腰：踏んでいる足の上へ寄り（dz）、前へ出す足の側がひねられて前へ出る（yw） */
+function bipSway(){if(typeof CBREC!=='undefined'&&CBREC||!bipWalk())return null;const a=Math.max(LEGST.amp||0,LEGST.sk||0);if(a<.02)return null;
+  const w=2*Math.PI*(LEGST.ph||0),r=a*(2.9+1.2*(LEGST.rb||0))*Math.PI/180*Math.sin(w),py=-(VT.bob||0),dz=a*.035*legGeom().spr*Math.sin(w),yw=a*(1-.5*Math.min(1,Math.abs(LEGST.kr||0)))*(2.6+4.4*(LEGST.rb||0))*Math.PI/180*Math.cos(w);/* 腰：踏んでいる足の上へ寄り（dz）、前へ出す足の側がひねられて前へ出る（yw） */
   // 走り：前へ傾き、蹴る間に体が前へ押し出される。足は地面の側に残る
-  const rb=(LEGST.rb||0)*a,G=legGeom(),du=.6-(.6-BRK.du)*(LEGST.rb||0),gd=(LEGST.dir||1),q=4*Math.PI*((LEGST.ph||0)-du),dx=gd*rb*BRK.sg*(G.len[0]+G.len[1]+(G.lm||0))*(1+(LEGST.kp||0))*Math.sin(q),pt=-gd*rb*Math.PI/180*(BRK.lean*(.6+.4*(LEGST.run||0)+.6*(LEGST.kp||0))-1.3*Math.cos(q));
+  const rb=(LEGST.rb||0)*a,G=legGeom(),du=LEGST.du||.6,go=LEGST.go||0,gd=(LEGST.dir||1),q=4*Math.PI*((LEGST.ph||0)-du),dx=gd*rb*BRK.sg*(G.len[0]+G.len[1]+(G.lm||0))*(1+(LEGST.kp||0))*Math.sin(q),pt=-gd*Math.PI/180*(rb*(BRK.lean*(.6+.4*(LEGST.run||0)+.6*(LEGST.kp||0))-BRK.rk*Math.cos(q))-7*(LEGST.sk||0)+6*Math.sin(Math.PI*go));
   return{S:M4.mul(M4.tr(dx,py,dz),M4.mul(M4.ry(yw),M4.mul(M4.rx(r),M4.mul(M4.rz(pt),M4.tr(0,-py,0))))),Si:M4.mul(M4.tr(0,py,0),M4.mul(M4.rz(-pt),M4.mul(M4.rx(-r),M4.mul(M4.ry(-yw),M4.tr(-dx,-py,-dz)))))};}
 {const _vm=vehMatrix;vehMatrix=function(){const M=_vm();const w=bipSway();return w?M4.mul(M,w.S):M;};}
 // 倒れやすさ：二足は脚より倒れやすく、坂にも少し弱い（数字は仮）
@@ -1717,10 +1717,15 @@ function drawBiped(VM){const G=legGeom(),BM=bipMeshes(G),M=buildLegMeshes(),{T,l
   const now=ANIMT,dt=Math.min(.1,LEGST.t?now-LEGST.t:0);LEGST.t=now;
   const dTr=LEGST.tr==null?0:travel-LEGST.tr;LEGST.tr=travel;
   const hh=DRIVE.on?VEH.h:0,dH=LEGST.h==null?0:Math.atan2(Math.sin(hh-LEGST.h),Math.cos(hh-LEGST.h));LEGST.h=hh;
-  const trk=T.foot==='track',lm=G.lm||0,S=(lm?0.24:0.3)*(len[0]+len[1]+lm),rb=trk?0:LEGST.rb||0,rn=LEGST.run||0,duty=.6-(.6-BRK.du)*rb,bF=BRK.fr*S,bB=BRK.bk*(1+.12*rn)*S;
+  const trk=T.foot==='track',lm=G.lm||0,S=(lm?0.24:0.3)*(len[0]+len[1]+lm),rb=trk?0:LEGST.rb||0,rn=LEGST.run||0,rec=typeof CBREC!=='undefined'&&!!CBREC;
   const mv=Math.hypot(Math.abs(dTr)+Math.abs(dH)*Math.max(W*.4,S*2.6)/* その場で回るときは、小さく速く足踏みする */,lwGait(dTr,dH,dt)),kf=LEGST.kf==null?1:LEGST.kf,kl=LEGST.kl||0;if(Math.abs(dTr)>1e-5)LEGST.dir=Math.sign(dTr)*FRONT;
-  LEGST.ph+=trk?0:legCad(mv/(2*S/.6*(1+.6*rb)),dt,brCad(len[0]+len[1]+lm,rb));LEGST.tsp=(LEGST.tsp||0)+dTr*FRONT;
-  LEGST.amp+=((mv/Math.max(dt,1e-3)>.05?1:0)-LEGST.amp)*Math.min(1,dt*5);const amp=trk?0:LEGST.amp;
+  // 脚の届く所（進む向きに、付け根の下の足の位置から前へ lF・後ろへ lB）
+  if(!rec&&dt>0)LEGST.zk=brK(mv/dt);const zk=LEGST.zk||0,L0=len[0]+len[1]+lm,ax=len[0]*Math.cos(G.bang[0])+len[1]*Math.cos(G.bang[1])+(lm?lm*Math.cos(G.bang[3]):0),dg=Math.sign((LEGST.dir||1)*F)||1,hv=(G.under?legClear()-G.drop:legClear()+.5*f)+G.rh+(LEGST.off||0)-rb*brCr(zk)*L0-G.fh-(G.sink||0)+len[2]*Math.sin(G.bang[2]),RX=Math.sqrt(Math.max(.04,(.985*L0)**2-G.spr*G.spr-hv*hv)),lF=Math.max(.2*S,RX-dg*ax),lB=Math.max(.2*S,RX+dg*ax);
+  const ea=.35+.65*(rec?1:LEGST.amp),bF=Math.min(S+(BRK.fr-1)*S*rb,lF*(.9-.2*rb))*ea,bB=Math.min(S+(BRK.bk-1)*S*rb,lB+w[2]*.5*rb)*ea,C=LEGST.C=bF+bB,FS=LEGST.ft||(LEGST.ft={}),sk=!rec&&LEGST.sk>.3&&mv>1e-4;
+  // 止まったあと、足が元の位置から離れていれば、踏み直す
+  let st=0;const off=!rec&&!trk&&DRIVE.on&&Object.values(FS).some(o=>Math.abs(o.x)>.06*S);if(!rec&&!trk&&dt>0){if(mv/dt>.05){if(!sk){const n=legCad(mv*.6/C,dt,brCad(L0,rb,zk));LEGST.ph+=n;LEGST.du=brDu(C,n,mv);LEGST.cf=(LEGST.cf||1)+(n/dt-(LEGST.cf||1))*Math.min(1,dt*6);}}else{LEGST.du=.6;if(off){LEGST.ph+=dt*1.3;st=1;}}LEGST.st=st;}else st=LEGST.st||0;
+  const duty=LEGST.du||.6;LEGST.tsp=(LEGST.tsp||0)+dTr*FRONT;
+  LEGST.amp+=((mv/Math.max(dt,1e-3)>.05?1:st?.6:0)-LEGST.amp)*Math.min(1,dt*5);const amp=trk?0:LEGST.amp;
   const [a0,a1,a2]=G.bang,kd=T.ang[1]<0?1:-1,ts=G.toeS||1,VMS=VM0;
   const ex=len[2]*Math.cos(a2),ey=len[2]*Math.sin(a2);
   const y=G.under?legClear()-G.drop:legClear()+.5*f,ry=lwRange();
@@ -1736,12 +1741,22 @@ function drawBiped(VM){const G=legGeom(),BM=bipMeshes(G),M=buildLegMeshes(),{T,l
     const VM0=ps?M4.mul(VMS,M4.mul(M4.tr(Hl[0],0,Hl[2]),M4.mul(M4.ry(-ps),M4.tr(-Hl[0],0,-Hl[2])))):VMS;
     if(ps&&sw0){const hx0=H[0]-Hl[0],hz0=H[2]-Hl[2];H=[Hl[0]+hx0*cp+hz0*sp,H[1],Hl[2]-hx0*sp+hz0*cp];}
     // 交互に踏み出す：踏んでいる間は足が後ろへ、上げている間は前へ戻す
-    const u=((LEGST.ph+((q.r+(s>0?0:1))%2)*.5)%1+1)%1;let dx,lift;
-    if(u<duty){const k=u/duty;dx=S*(1-2*k);/* 走りでは、着いてからだんだん速く後ろへ蹴り抜く */if(rb)dx+=(bF-(bF+bB)*Math.pow(k,1.5)-dx)*rb;lift=0;}else{const k=(u-duty)/(1-duty),e=x=>x*x*(3-2*x);dx=S*(-1+2*e(k));if(rb)dx+=(-bB+(bF+bB)*e(Math.pow(k,1.15))+.3*S*k*Math.sin(Math.PI*k)-dx)*rb;lift=(1-Math.pow(1-Math.sin(Math.PI*Math.pow(k,.9)),1.6))*(lm?0.16:0.22)*(1+.35*rn+.45*rb)*(len[0]+len[1]+lm);}
-    const rt=lwRot(q.x,Hl[2]+s*G.spr),dz=dx*amp*clamp(kl+rt[1]*.6,-1,1)*.7;dx*=amp*clamp(LEGST.dir*F*kf+rt[0]*.6,-1,1);lift*=amp*(1-.35*Math.min(1,Math.abs(LEGST.kr||0))); // dz＝横歩きで足を出す量
+    const u=((LEGST.ph+((q.r+(s>0?0:1))%2)*.5)%1+1)%1;let dx,lift;const e3=x=>x*x*(3-2*x),sw=k=>{const a=e3(Math.pow(k,1.1)),b=e3(clamp((k-.1)/.55,0,1));return a+(b-a)*rb;};/* 走りでは、蹴った脚は後ろに残り、反対の脚は早めに前へ出る（宙で前後に大きく開く） */
+    // 足1つずつに、進む向きの位置 x を覚える。着いている間は車両が進んだ分だけ後ろへ下がる（＝地面に固定）。離れたら、次に着く所へ運ぶ
+    const fk=q.x+','+q.z;let o=FS[fk],on=u<duty,kw;if(rec||!o)o={x:0,u,c:on?1:0,uL:duty,x0:0,dg};if(!rec)FS[fk]=o;
+    if(rec){kw=on?0:(u-duty)/(1-duty);o.x=on?bF-C*u/duty:-bB+C*sw(kw);}
+    else if(J){const k=(u-.6)/.4;on=u<.6;kw=on?0:k;o.x=(on?S*(1-2*u/.6):S*(-1+2*e3(k)))*amp;o.c=0;o.uL=Math.min(u,.98);o.x0=o.x;}
+    else{if(o.dg!==dg){o.x=-o.x;o.x0=-o.x0;o.dg=dg;}const T=st?0:bF,wr=u<o.u-.5;
+      if(sk){const e=1-Math.exp(-dt*14);o.x+=((s>0?.85*Math.min(lF,1.6*S):.3*S)-o.x)*e;o.c=1;}/* 踏ん張り：両足を前へ突っ張って、地面を削りながら止まる */
+      else if(o.c){if(wr||u<duty)o.x-=mv;else{o.c=0;o.uL=Math.max(duty,o.u);o.x-=mv*clamp((duty-o.u)/Math.max(1e-6,u-o.u),0,1);o.x0=o.x;}o.x=o.x0=Math.max(o.x,-lB-w[2]*.5);}
+      else if(wr){o.c=1;o.x=T-(st?0:Math.min(mv,C*Math.min(1,u/duty)));}
+      on=!!o.c;kw=on?0:clamp((u-o.uL)/(1-o.uL),0,1);if(!on)o.x=o.x0+(T-o.x0)*sw(kw);o.u=u;}
+    const uc=clamp(u/duty,0,1);dx=(amp||sk||off)&&(DRIVE.on||rec)?o.x:0;/* 制作の画面では動かさない */
+    lift=on?0:(1-Math.pow(1-Math.sin(Math.PI*Math.pow(kw,.9)),1.6))*(lm?0.16:0.22)*(1+.35*rn+.45*rb)*(len[0]+len[1]+lm);
+    const rt=lwRot(q.x,Hl[2]+s*G.spr),dz=dx*clamp(kl+rt[1]*.6,-1,1)*.7;dx*=clamp(LEGST.dir*F*kf+rt[0]*.6,-1,1);lift*=amp*(1-.35*Math.min(1,Math.abs(LEGST.kr||0))); // dz＝横歩きで足を出す量
     const kick=!!J&&u>.2&&u<=.62; // 踏み切る側の脚
     // ふつうの歩き：踏み終わりはかかとから上げてつま先で押し、前へ出す間につま先を起こし、かかとから着く（作者の指示 2027-01-01「各足回りごとのアニメーションをより強化」）
-    let tu=0;if(!J&&!trk){const e=x=>x*x*(3-2*x),K=.5+.18*rn+.3*rb;if(u>duty*.62&&u<duty)tu=K*e((u-duty*.62)/(duty*.38));else if(u>=duty){const k=(u-duty)/(1-duty);tu=k<.5?K*(1-e(k/.5)):-.3*Math.sin(Math.PI*(k-.5)/.5*.72);}else if(u<.09)tu=-.3*Math.sin(Math.PI*.72)*(1-e(u/.09));tu*=amp*clamp(LEGST.dir*F*kf,-1,1);}
+    let tu=0;if(!J&&!trk){const e=x=>x*x*(3-2*x),K=.5+.18*rn+.3*rb;if(sk)tu=0;else if(on&&uc>.62)tu=st?0:K*e((uc-.62)/.38);else if(!on){const k=kw;tu=st?0:k<.5?K*(1-e(k/.5)):-.3*Math.sin(Math.PI*(k-.5)/.5*.72);}else if(uc<.15)tu=-.3*Math.sin(Math.PI*.72)*(1-e(uc/.15));tu*=amp*clamp(LEGST.dir*F*kf,-1,1);}
     if(J){dx*=J.wide;lift*=1-J.k;} // 空中：前の足と後ろの足を大きく開く
     const fx=Hl[0]+F*(A0x+ex)+dx*cp+dz*sp,fz=Hl[2]+s*G.spr-dx*sp+dz*cp;
     let gd=0;if(GGF){const lx=fx-Hl[0],lz=fz-Hl[2];gd=GGF(Hl[0]+lx*cp-lz*sp,Hl[2]+lx*sp+lz*cp);if(J)gd=Math.max(gd,kick?J.yr:J.yf);gd=clamp(gd,-ry.dnD,ry.upD);LEGST.gd=LEGST.gd||{};const kk='b'+q.x+','+q.z;gd=LEGST.gd[kk]=(LEGST.gd[kk]==null?gd:LEGST.gd[kk]+(gd-LEGST.gd[kk])*(timeScale?Math.min(1,dt*35):0));}
@@ -1758,7 +1773,7 @@ function drawBiped(VM){const G=legGeom(),BM=bipMeshes(G),M=buildLegMeshes(),{T,l
       const [b,h]=G.bend,far=k=>Math.hypot(...bipChain(len[0],lm,len[1],b*k,h*k)[2]);let lo=0,hi=2.6/Math.max(Math.abs(b),h);for(let i=0;i<18;i++){const m=(lo+hi)/2;if(far(m)>Dd)lo=m;else hi=m;}
       const C=bipChain(len[0],lm,len[1],b*lo,h*lo),e=Math.atan2(C[2][1],C[2][0]),ce=Math.cos(e),se=Math.sin(e),at=p=>v3a(v3a(H,u3,p[0]*ce+p[1]*se),pv3,p[1]*ce-p[0]*se);K=at(C[0]);N=at(C[1]);A=at(C[2]);}
     else{K=v3a(v3a(H,u3,aa),pv3,hk);A=v3a(H,u3,Dm);N=K;}
-    const FT=[A[0]+ox,A[1]+oy,A[2]];LEGST.sh=Ft[1]-FT[1];LEGST.lf=u<duty?0:Math.sin(Math.PI*(u-duty)/(1-duty))*amp;LEGST.lm=lift;/* 脚が届かず、足が足りない高さ（部分を動かした脚の足を地面に着ける。js/leg-part.js） */
+    const FT=[A[0]+ox,A[1]+oy,A[2]];LEGST.sh=Ft[1]-FT[1];LEGST.lf=on?0:Math.sin(Math.PI*kw)*amp;LEGST.lm=lift;/* 脚が届かず、足が足りない高さ（部分を動かした脚の足を地面に着ける。js/leg-part.js） */
     const x0=v3n(v3s(K,H)),x1=v3n(v3s(A,N)),x2=v3n(v3s(FT,A)),M0=bipFrame(H,x0,sF),M1=bipFrame(N,x1,sF),M2=bipFrame(A,x2,sF);
     const W0=M4.mul(VM0,M0),W1=M4.mul(VM0,M1),W2=M4.mul(VM0,M2);
     drawMesh(BM.hip,W0,po);drawMesh(c.S[0]!=='armor'?M.s0:BM.s0,W0,po);
