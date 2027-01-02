@@ -237,7 +237,7 @@ const GFX=(()=>{let gl,P,AT,VAO,BUF,head=0,used=0,Q=1;const N=2800,F=24,D=new Fl
    if(s.tr==null){W._tc=(W._tc==null?Math.floor(Math.random()*q.n):W._tc+1)%q.n;s.tr=W._tc===0;}
    const vv=d.map(x=>x*.02),line=(at,l,r,c,a)=>A({k:2,m:1,p:p.map((x,i)=>x-d[i]*at),v:vv,s:r,st:l*50,c,a}),zz=Math.pow(z,.8),r=q.r*Math.sqrt(S)*zz;
    if(q.b)A({k:3,m:1,tl:15,p:p.map((x,i)=>x+d[i]*q.b*.5),v:vv,s:q.r*1.5*S*zz,st:q.b*50,c:[.17,.15,.13],a:.9});// 砲弾の黒い弾体
-   if(s.tr){const l=Math.min(q.l,go);A({k:4,m:1,tl:15,p:p.map((x,i)=>x+d[i]*l*.35),v:vv,s:r*2.6,st:l*1.35*50,c:[3.2,.75,.2],a:1});/* 明るい砂の上でも赤く見えるように、下に色を敷く */line(0,l,r,[1,.3,.1],q.a);line(0,l*.45,r*.5,[1,.6,.3],q.a*.6);}// 弾の底で燃える赤い火と、目に残る細い筋
+   if(s.tr){const l=Math.min(q.l,go);A({k:4,m:1,tl:15,p:p.map((x,i)=>x+d[i]*l*.35),v:vv,s:r*2.6,st:l*1.35*50,c:[1.5,1.12,.8],a:.75});/* 明るい砂の上でも筋が見えるように、下に砂より暗い色を敷く */line(0,l,r,[.86,.68,.5],q.a*.7);line(0,l*.45,r*.5,[1,.9,.76],q.a*.6);}// 弾の底で燃える火（赤みを落とした、くすんだ淡い色）と、目に残る細い筋
    else A({k:4,m:1,tl:5,v:vv,s:r*1.1,st:Math.min(q.l*.6,go)*50,c:[2,1.8,1.5],a:.4});}};// 光らない弾：空気のゆらぎだけが一瞬見える
  /* 撃ったあとのレール砲：赤く焼けたレール・はい回る放電・こぼれる火花・煙。砲と一緒に動くので、放電と赤い光は1コマごとに置き直す（mark と pop の間）。火花と煙は、生まれたら置いていく */
  let RL=[];const RLT=4.2;GF.rail=(V,w,yaw)=>{if(ok<=0)return;RL=RL.filter(r=>r.w!==w);RL.push({V,w,yaw,t:T,e:0,s:w._rs||1});if(RL.length>24)RL.shift();};
