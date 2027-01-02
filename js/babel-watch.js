@@ -50,8 +50,8 @@ function gwMove(G,th,tv,dt,turn){const dh=clamp(cbWrap(th-G.h),-turn*dt,turn*dt)
 // 車両とぶつかったら、よける
 function gwDodge(G,dt){const q=cbToL(cbMeS(),[G.x,0,G.z]),bx=L/2+.4,bz=W/2+.4,m=G.k==='esc'?G.J.hip[2]+1.6:2.4,dx=q[0]-clamp(q[0],-bx,bx),dz=q[2]-clamp(q[2],-bz,bz),e=Math.hypot(dx,dz);if(e>=m||Math.abs(VEH.y-G.y)>9)return;const k=(m-e)*Math.min(1,dt*6)*2,r=cbDirW(cbMeS(),e<.05?[0,0,q[2]<0?-k:k]:[dx/e*k,0,dz/e*k]);G.x+=r[0];G.z+=r[2];}
 // 足の運び：v 速さ・dr 進む向き（体から見た右への角）・dh 体の回った角。速いときは、足の回る速さに上限を付けて大またで走る
-function gwFeet(G,dt,v,dr,dh){const J=G.J,e=Math.min(1,dt*7);G.kf=(G.kf==null?1:G.kf)+(Math.cos(dr)-(G.kf==null?1:G.kf))*e;G.kl=(G.kl||0)+(Math.sin(dr)-(G.kl||0))*e;G.run=(G.run||0)+(clamp((v-14)/30,0,1)-(G.run||0))*Math.min(1,dt*3);
-  G.st=clamp((1.05+v*.17)*J.st/1.7,.65*J.st,J.sm*(1+.3*G.run));const cyc=2*G.st/.58,cad=(1.3-.35*G.run)*clamp(Math.sqrt(1.7/J.st),1,1.25),o=G.ph;G.amp+=clamp((v>.15||Math.abs(dh)>.002?1:0)-G.amp,-1.6*dt,1.6*dt);G.ph=(G.ph+Math.min(cad,(v+Math.abs(dh)/Math.max(dt,.001)*1.6)/cyc)*dt)%1;
+function gwFeet(G,dt,v,dr,dh){const J=G.J,e=Math.min(1,dt*7);G.kf=(G.kf==null?1:G.kf)+(Math.cos(dr)-(G.kf==null?1:G.kf))*e;G.kl=(G.kl||0)+(Math.sin(dr)-(G.kl||0))*e;G.run=(G.run||0)+(clamp((v-5)/12,0,1)-(G.run||0))*Math.min(1,dt*3);
+  G.st=clamp((1.05+v*.17)*J.st/1.7,.65*J.st,J.sm*(1+.3*G.run));const cyc=2*G.st/.58,cad=(1.3-.35*G.run)*clamp(Math.sqrt(1.7/J.st),1,1.25),o=G.ph;G.amp+=clamp((v>.15||Math.abs(dh)>.002?1:0)-G.amp,-1.6*dt,1.6*dt);const gv=v+Math.abs(dh)/Math.max(dt,.001)*1.6,gc=legCad(gv/cyc*dt,dt,cad);G.ph=(G.ph+gc)%1;if(dt>1e-4){G.du=Math.min(.58,brDu(2*G.st*G.amp,gc,gv*dt));G.cf=(G.cf||1)+(gc/dt-(G.cf||1))*Math.min(1,dt*6);}
   // 足音と砂ぼこり：足が着いたとき
   const at=s=>{const[a,,,b]=gdLeg(G,s),z=s*J.hip[2]+b;return[G.x+Math.cos(G.h)*a-Math.sin(G.h)*z,G.z+Math.sin(G.h)*a+Math.cos(G.h)*z];},big=J.st/1.7;
   const lit=u=>(G.ph+u)%1<(o+u)%1;for(const[u,s]of[[0,1],[.5,-1]])if(G.amp>.6&&lit(u)){const[x,z]=at(s),d=Math.hypot(x-VEH.x,z-VEH.z);if(d<120)for(let i=0;i<3;i++)CB.fx.push({x:x+cbRnd(-.8,.8),y:groundH(x,z)+.2,z:z+cbRnd(-.8,.8),r:.45*big,gr:1.3,col:[.76,.64,.48],a:.32,life:.9,max:.9,vy:.35});if(d<60)bjSound(.55*big*(1-d/60));}
