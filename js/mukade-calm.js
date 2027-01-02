@@ -10,18 +10,19 @@ const mkMem=()=>JOBST.mk||(JOBST.mk={r:{},ok:{}}),mkOk=k=>!!(JOBST.mk&&JOBST.mk.
 function mkRec(say){const M=mkMem(),N=[];for(const n of MKC.ruin){if(M.r[n])continue;const s=MAP.ruins.find(r=>r.name.includes(n));if(s&&(JOBST.story.dig[s.id]||0)>=MKC.dig){M.r[n]=1;N.push(n);}}
  if(!N.length)return;saveJobs();if(!say)return;const c=mkRn();setTimeout(()=>toast(`${N.join('・')}で、古い信号の記録を見つけました（${c}/4）。${c<4?'同じ物が、ほかの大きな遺跡にもありそうです':'4つそろいました。ドレン交易所の学者セナに見せましょう'}`),JOBST.story.ch>0?3800:0);/* 物語の記録片の知らせと重ならないように */}
 {const d=storyDig;storyDig=function(){const r=d.apply(this,arguments);mkRec(1);return r;};}
-/* ---- 学者セナ（ドレンの「依頼」のページ） ---- */
+/* ---- 学者セナ（ドレンの酒場） ---- */
 // 学者セナは、高齢の男性（作者の設定 2026-12-28）
 const MKSN={
  ask:'「山の上と、荒野の真ん中で、ギギギという音を聞いた者がおる。あれの正体は、体の長さが600mもあるムカデだ。撃っても倒せん。\nだがな、大昔の人々は、あれに襲われずに暮らしていたらしい。大きな遺跡には、そのころ使われた信号の記録が残っているはずだ。4つ全部そろえば、何か分かるかもしれん」',
  got:'「4つともそろえたのか！ ……ふむ。ここにあるのは、信号の送り方の記録だな。肝心の信号そのものは、どこにも入っておらん。\nよほど大事な物だったんだろう。別の所に、しまわれているのかもしれん」',
  tx:'「信号の具合はどうだね」',
  end:'「2匹とも応えたか。頭を下げた、だと……。長生きはしてみるものだな」'};
-{const j=renderJobs;renderJobs=function(body,foot,c){j.apply(this,arguments);if(c.name!=='ドレン交易所')return;mkRec(0);const M=mkMem(),n=mkRn(),B=(t,x)=>`<div id="mkSena" style="border:1px solid rgba(240,162,74,.5);border-radius:10px;padding:8px 10px;margin-bottom:10px;background:rgba(240,162,74,.08)"><div style="color:var(--ac);font-weight:700">📖 街の話：ギギギと鳴く音（学者セナ）</div><div class="note" style="color:var(--tx);white-space:pre-wrap;margin:4px 0">${t}</div>${x}</div>`;
+const mkPh=()=>{const M=mkMem();return M.tx?mkOk('beni')&&mkOk('yoi')?3:2:mkRn()>=4?1:0;}; // セナの話の段。変わると「！」が出る（js/town-news.js）
+{const j=talkDraw;talkDraw=function(body,c){j.apply(this,arguments);if(c.name!=='ドレン交易所')return;mkRec(0);const M=mkMem(),n=mkRn(),B=(t,x)=>`<div id="mkSena" style="border:1px solid rgba(240,162,74,.5);border-radius:10px;padding:8px 10px;margin-bottom:10px;background:rgba(240,162,74,.08)"><div style="color:var(--ac);font-weight:700">📖 街の話：ギギギと鳴く音（学者セナ）</div><div class="note" style="color:var(--tx);white-space:pre-wrap;margin:4px 0">${t}</div>${x}</div>`;
   const h=M.tx?mkOk('beni')&&mkOk('yoi')?B(MKSN.end,''):B(MKSN.tx,`<div class="note">目的：音が聞こえたら、画面の上の「信号を送る」を押す（山の上：${mkOk('beni')?'済み':'まだ'}　中心部：${mkOk('yoi')?'済み':'まだ'}）</div>`)
    :n>=4?B(MKSN.got,'')
    :B(MKSN.ask,`<div class="note">目的：4つの大きな遺跡で、信号の記録を見つける（それぞれ${MKC.dig}t以上掘る）<br>${MKC.ruin.map(r=>{const s=MAP.ruins.find(q=>q.name.includes(r));return M.r[r]?`${r}：見つけた`:`${r}：${Math.floor(s&&JOBST.story.dig[s.id]||0)}t`;}).join('　')}</div>`);
-  const at=[...body.children].find(e=>e.textContent.startsWith('👂'));if(at)at.insertAdjacentHTML('beforebegin',h);else body.insertAdjacentHTML('beforeend',h);};}
+  body.insertAdjacentHTML('beforeend',h);};}
 /* ---- 信号を送る ---- */
 const mkFoe=()=>!TC.on&&!AR.on&&DRIVE.on?MKG.A&&!MKG.A.calm&&MKG.A.st!=='leave'?MKG.A.an:MKG.w&&!MKG.w.sig&&MKG.w.n?MKG.w.k:null:null;
 function mkSend(){const k=mkFoe(),M=mkMem();if(!k||!M.tx)return;M.ok[k]=1;saveJobs();mkSigSnd();if(CB.fire)cbFire(false);const O=MKG.A;if(O){O.calm=1;if(MKG.hold)mkDrop(O,0);if(O.st!=='rise'){O.st='greet';O.t=0;O.gb=0;}}else MKG.w.sig=1;toast('信号を送りました……');}

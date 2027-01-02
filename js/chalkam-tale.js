@@ -1,6 +1,6 @@
 'use strict';
 /* ==== チャルカムの章：ドームの会議と、2つの街を回る使者の仕事（作者の決定 2026-12-29） ====
-   ・出る所は、クラーゾの章と同じ、街の「依頼」の画面の「街の話」。クラーゾの章を終えると始まる
+   ・出る所は、クラーゾの章と同じ、街の酒場の「街の話」。クラーゾの章を終えると始まる
    ・進み具合は JOBST.chk：s 場面（0 呼ばれている・1 1周目・2 会議2回目・3 2周目・4 帰り道・5 会議3回目・7 終わり）、t 済んだ話、tell 伝え方 {h,v}、amb 帰り道の結果、ask 尋ねたか、k1・k2 サブクエスト（js/chalkam-sub.js）
    ・帰り道の戦いは js/story-fight.js。数字は js/price.js の chalkam
    ・せりふは CHFT。人の名前と役目は CHFP */
@@ -103,8 +103,8 @@ const CHFTT={c1:'ドームの会議',c1b:'ドームの会議',c1z:'2通の親書
 const chfImg=(p,w)=>{const i=CHFP[p].i;return i===''?'':`<img src="img/${i||'chalkam/'+p}.webp" alt="${CHFP[p].n}" style="width:${w}px;height:${w}px;flex:none;border-radius:10px;border:1px solid rgba(240,162,74,.45);object-fit:cover;background:#4a4743">`;};
 function chfText(k){const w=innerWidth<600?56:84;let last='',h=`<div style="color:var(--ac);font-weight:700;margin-bottom:8px">📖 ${CHFTT[k]}</div>`;
  for(const[p,t,when]of CHFT[k]){if(when&&!when())continue;const g=p&&chfImg(p,w);if(!p)h+=`<div style="color:var(--dim);line-height:1.8;margin:0 0 12px">${t}</div>`;else h+=`<div style="display:flex;gap:12px;align-items:flex-start;margin-bottom:12px">${!g?'':p===last?`<div style="width:${w}px;flex:none"></div>`:g}<div style="flex:1;min-width:0;line-height:1.8">${p===last?'':`<div style="color:var(--ac);font-weight:700">${CHFP[p].n}<span class="note">　${CHFP[p].r}</span></div>`}${t}</div></div>`;last=p;}return h;}
-// 話を出す所。街では「依頼」の画面、荒野では CHFW（js/chalkam-sub.js）
-let chfBox=()=>[document.getElementById('cyBody'),document.getElementById('cyFoot')],chfBack=()=>{CITYUI.page='job';renderCity();};
+// 話を出す所。街では酒場のページ、荒野では CHFW（js/chalkam-sub.js）
+let chfBox=()=>[document.getElementById('cyBody'),document.getElementById('cyFoot')],chfBack=()=>{CITYUI.page='bar';renderCity();};
 // next(選んだ印) が true を返すと、次の話を自分で出したことにする。B＝[[印, ボタンの文字],…]
 function chfTalk(k,next,B){const[body,foot]=chfBox();B=B||[['','続ける']];if(k)body.innerHTML=chfText(k);body.scrollTop=0;foot.innerHTML=`<div style="display:grid;gap:8px;flex:1">${B.map(([v,t])=>`<button data-ckn="${v}" style="min-height:44px;margin:0">${t}</button>`).join('')}</div>`;
  foot.querySelectorAll('[data-ckn]').forEach(b=>b.onclick=()=>{const r=next&&next(b.dataset.ckn);saveJobs();if(!r)chfBack();});}
@@ -122,7 +122,7 @@ const CHFA={
  h2:()=>chfTalk('h2',()=>{chfS().t.h2=1;}),v2:()=>chfTalk('v2',()=>{chfS().t.v2=1;chfTalk('vr2',()=>{chfS().s=4;});return true;}),
  c3:()=>chfTalk('c3',()=>{chfTalk('out',v=>{chfS().ask=v==='y'?1:0;return chfChain([[v==='y'?'ask':'mum'],['sena']],()=>{const K=chfS();K.s=7;K.day=Math.floor(dayNow());K.k1={s:1};chfPay();});},[['y','ゲーティアに尋ねる'],['n','何も言わない']]);return true;})};
 function chfTurn(){const K=chfS();if(K.s===1&&K.t.h1&&K.t.vg)K.s=2;}
-/* ---- 「依頼」の画面に足す ---- */
+/* ---- 酒場の「街の話」に足す ---- */
 const chfRow=(p,t,b)=>`<div style="display:flex;gap:10px;align-items:center;margin-top:8px">${chfImg(p,56)}<div style="flex:1;min-width:0"><b>${CHFP[p].n}</b><span class="note">　${CHFP[p].r}</span><div class="note" style="color:var(--tx)">${t}</div></div>${b||''}</div>`;
 const chfBtn=(k,t,off)=>`<button data-ck="${k}" ${off?'disabled':''} style="padding:6px 12px;min-height:44px;flex:none">${t}</button>`;
 const chfFrame=(t,h)=>`<div style="border:1px solid rgba(240,162,74,.5);border-radius:10px;padding:8px 10px;margin-bottom:10px;background:rgba(240,162,74,.08)"><div style="color:var(--ac);font-weight:700">📖 街の話：${t}</div>${h}</div>`;
@@ -138,7 +138,7 @@ function chfMain(c){const K=chfS(),n=c.name,T=K.t,talk='話を聞く';
  return'';}
 let chfSubs=()=>[]; // サブクエストの欄（js/chalkam-sub.js）
 function chfHtml(c){if(!chfOn()||JOBST.tut===1)return'';return[chfMain(c),...chfSubs(c)].filter(Boolean).map(h=>h[0]==='>'?`<div class="note" style="margin-bottom:8px">📖 話の続き：${h.slice(1)}</div>`:h).join('');}
-{const r0=renderJobs;renderJobs=function(body,foot,c){const r=r0.apply(this,arguments),h=chfHtml(c);if(h){const d=document.createElement('div');d.innerHTML=h;const at=[...body.children].find(e=>/^📖/.test(e.textContent.trim()));body.insertBefore(d,at||body.firstChild);d.querySelectorAll('[data-ck]').forEach(b=>b.onclick=()=>{const f=CHFA[b.dataset.ck];if(f)f();});}
+{const r0=talkDraw;talkDraw=function(body,c){const r=r0.apply(this,arguments),h=chfHtml(c);if(h){const d=document.createElement('div');d.innerHTML=h;const at=[...body.children].find(e=>/^📖/.test(e.textContent.trim()));body.insertBefore(d,at||body.firstChild);d.querySelectorAll('[data-ck]').forEach(b=>b.onclick=()=>{const f=CHFA[b.dataset.ck];if(f)f();});}
  return r;};}
 /* ---- 協定のあと ---- チャルカムでは、ヴァラへ水を、ハルシャへ湖の収穫物を運ぶ依頼が毎日出る。三つの街の間では、運び賃の高い「重要資源」の仕事が出る */
 {const CHFG={[CHFC]:['レアメタルの箱','封をした鉱石の見本'],[CHFH]:['新しい機械の部品','試作の計器'],[CHFV]:['鋳物の部品','合金の軸受け']};

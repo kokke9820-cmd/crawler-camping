@@ -57,7 +57,7 @@ function rtLeave(city){const c=rtCar();if(!c||crew.length<2)return;JOBST.rita={a
    if(rtOn())row(`リタがセンサーを見ています：命中の補正 +${PX.sena.aim}%・レーダー +${Math.round(35*PX.sena.sen)}%`);}
   else{const f=rtFind();if(f){const here=city&&JOBST.rita&&JOBST.rita.at===city.name,b=row(`リタは${f[0]||'街'}にいます`,here?'<button style="min-height:40px;padding:4px 12px">車両に乗せる</button>':'');if(b)b.onclick=()=>{if(f[1]()){rtUi();toast('リタが車両に乗りました');}renderCrewP();};}}
   return r;};}
-/* ================= 「依頼」の画面 ================= */
+/* ================= 酒場の「街の話」 ================= */
 const snOre=()=>(snS().ore||0)>=PX.sena.ore-.01&&(INV.rare||0)>=PX.sena.ore-.01,snAll=()=>mkRn()>=MKC.ruin.length&&snS().ser===2;
 function snBox(c){const S=snS(),n=c.name,F=h=>chfFrame(SNT,h),need=PX.sena.ore;
  if(S.s===0)return n===CHFH?F(chfRow('rita','ギルドの前で、荷物をまとめている',chfBtn('n1','話を聞く'))):'>ハルシャの配送ギルドの前で、リタが待っています';

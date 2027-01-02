@@ -1924,15 +1924,20 @@ function rumorFor(city){const day=Math.floor(dayNow());const k=city.name+':'+day
   {const S=PX.suitShop,H=rng((day*6151+(city.x|0)+77)%2147483646+1),me=city.name===S.town;H();if(repOf(S.town)<Math.max(...Object.values(S.rep))&&H()<(me?.5:.2)){const L=me?['「鍛冶場の音？……気のせいだろう。よそ者に見せる物は無いよ」','「あの鍛冶場に通されるのは、長いあいだ荷を運び続けた者だけさ」','「水の番が着ている鎧か。……聞かないでくれ。よその者に話すと叱られる」']:['「サッリの鍛冶場には、よその街に無いスーツがあるらしい。よそ者には、無いと言い張るそうだがな」','「見たこともないスーツを着た奴とすれ違った。どこで買ったか聞いたら、サッリの方を見て笑うだけだった」','「サッリの連中は、荷を運び続けた相手にだけ、奥の鍛冶場を見せるんだとさ」'];t={text:L[(H()*L.length)|0]};}}
   JOBST.rum[k]=t;return t;}
 function hearRumor(city){const t=rumorFor(city);if(t.site!=null){const st=siteSt(MAP.sites[t.site]);st.rum=1;saveSites();}t.heard=1;saveJobs();}
-/* ---- 都市の「依頼」ページ ---- */
-function renderJobs(body,foot,c){const rp=repOf(c.name);let h=guildBox(c)+`<div style="margin-bottom:8px">${c.name}での信用：<b style="color:#ffe08a">${Math.round(rp)}</b>（${REPN(rp)}）<span class="note">　依頼を果たすと上がり、良い仕事と値引きが増えます</span></div>`;
-  // 物語
+/* ---- 街の話 ---- 酒場のページの上のほう（作者の指示 2027-01-02「酒場に移してください」）。章のファイルは talkDraw を包んで、自分の欄を足す */
+function talkDraw(el,c){let h='';
   const s=storyNow();if(s&&s.at===c.name&&repOf(c.name)>=(s.rep||0)){const ok=s.need();h+=`<div style="border:1px solid rgba(240,162,74,.5);border-radius:10px;padding:8px 10px;margin-bottom:10px;background:rgba(240,162,74,.08)">
-      <div style="color:var(--ac);font-weight:700">📖 街の話：${s.title}（${s.who}）</div>${storyFace(s,`<div class="note" style="color:var(--tx);white-space:pre-wrap;margin:4px 0">${s.intro}</div>
+      <div data-tale="1" style="color:var(--ac);font-weight:700">📖 街の話：${s.title}（${s.who}）</div>${storyFace(s,`<div class="note" style="color:var(--tx);white-space:pre-wrap;margin:4px 0">${s.intro}</div>
       <div class="note">目的：${s.task()}</div>${ok?'<button data-story="1" style="margin-top:6px;padding:6px 12px">話す・報告する</button>':''}`)}</div>`;}
   else if(s&&s.at!==c.name)h+=`<div class="note" style="margin-bottom:8px">📖 物語の続き：${s.at}の${s.who}が待っています（${s.task()}）</div>`;
   else if(s)h+=`<div class="note" style="margin-bottom:8px">📖 ${s.who}は、もう少し信用してくれたら話してくれそうです（信用${s.rep}以上）</div>`;
   else h+='<div class="note" style="margin-bottom:8px">📖 第一部はおわりました。物語は、またいつか続きます。</div>';
+  el.innerHTML=h;
+  el.querySelectorAll('[data-story]').forEach(b=>b.onclick=()=>{const s=storyNow();if(!s||!s.need())return;if(s.use)s.use();JOBST.story.ch++;addRep(c.name,8);saveJobs();
+    const body=document.getElementById('cyBody'),foot=document.getElementById('cyFoot');body.innerHTML=`<div style="color:var(--ac);font-weight:700;margin-bottom:6px">📖 ${s.title}</div>${storyFace(s,`<div style="white-space:pre-wrap;line-height:1.7">${s.done}</div>`)}`;foot.innerHTML='<button data-p="bar">続ける</button>';
+    foot.querySelector('button').onclick=()=>{CITYUI.page='bar';renderCity();};});}
+/* ---- 都市の「依頼」ページ ---- */
+function renderJobs(body,foot,c){const rp=repOf(c.name);let h=guildBox(c)+`<div style="margin-bottom:8px">${c.name}での信用：<b style="color:#ffe08a">${Math.round(rp)}</b>（${REPN(rp)}）<span class="note">　依頼を果たすと上がり、良い仕事と値引きが増えます</span></div>`;
   h+=guildList();
   // 受けている依頼
   if(!JOBST.active.length)h+='<div class="note" data-s="a">請け負っている依頼はありません。3つまで請け負えます</div>';
@@ -1947,10 +1952,7 @@ function renderJobs(body,foot,c){const rp=repOf(c.name);let h=guildBox(c)+`<div 
   body.querySelectorAll('[data-quit]').forEach(b=>b.onclick=()=>{if(b.dataset.ok!=='1'){b.dataset.ok='1';b.textContent='本当に？（信用−3）';return;}const j=JOBST.active[+b.dataset.quit];JOBST.active.splice(+b.dataset.quit,1);addRep(j.from,-3);saveJobs();R();});
   body.querySelectorAll('[data-sup]').forEach(b=>b.onclick=()=>{const j=JOBST.active[+b.dataset.sup];if((INV[j.res]||0)<j.amt)return;INV[j.res]-=j.amt;if(INV[j.res]<qtyMin(j.res))delete INV[j.res];saveInv();finishJob(j,true);toast(`納品しました：${j.reward}Cr`);R();});
   body.querySelectorAll('[data-rep]').forEach(b=>b.onclick=()=>{const j=JOBST.active[+b.dataset.rep];finishJob(j,true);toast(`報告しました：${j.reward}Cr`);R();});
-  body.querySelectorAll('[data-loan]').forEach(b=>b.onclick=()=>{payLoan(b.dataset.loan);R();});
-  body.querySelectorAll('[data-story]').forEach(b=>b.onclick=()=>{const s=storyNow();if(!s||!s.need())return;if(s.use)s.use();JOBST.story.ch++;addRep(c.name,8);saveJobs();
-    body.innerHTML=`<div style="color:var(--ac);font-weight:700;margin-bottom:6px">📖 ${s.title}</div>${storyFace(s,`<div style="white-space:pre-wrap;line-height:1.7">${s.done}</div>`)}`;foot.innerHTML='<button data-p="jobpage">続ける</button>';
-    foot.querySelector('button').onclick=()=>{CITYUI.page='job';renderCity();};});}
+  body.querySelectorAll('[data-loan]').forEach(b=>b.onclick=()=>{payLoan(b.dataset.loan);R();});}
 /* ================= 始まり：キャラ作成 → ハルシャのギルド → 付き添いの配送（作者が選択 2026-12-16。数字は仮） ================= */
 /* ギルドは6つ（作者の決定 2027-01-02「配送ギルド、にします。その他の依頼を、性質ごとに別のギルドにします」「調達→採掘ギルド、鉱石以外は配送ギルドに移す」）。[名前, 安くなる物, 高等で増える仕事, 特級で増える仕事]
    ランクはギルドごと・全部の街で共通（作者の決定「初等→高等→特級→最高位。最高位には特定イベントをクリアする必要がある」）。果たした数・報酬・割引の数字は js/price.js の guild・mul・gcut */
@@ -1975,7 +1977,7 @@ function guildAdd(k,n){const s=guildSt();s.pts+=n;s.g[k]=Math.max(0,(s.g[k]||0)+
 const innCost=()=>Math.round(crew.length*15*(1-guildOff('pass')));
 // ギルドごとのランクの一覧（「依頼」の「ギルド」の見出し。物語の話と借金の下に置く）
 function guildList(){const g=guildSt(),pc=v=>Math.round(v*100)+'%引き';return'<div class="gds">'+Object.keys(GLD).map(k=>{const r=guildRank(k),T=PX.guild[k],nx=T[r+1],n=g.g[k]||0,left=nx-n,a=nx==null?1:clamp((n-T[r])/(nx-T[r]),0,1);
-    return`<div class="gd"><div><b>${guildN(k)}</b><span>${GRANK[r]}${r?'・'+pc(PX.gcut[r]):''}</span></div><i><u style="width:${Math.round(a*100)}%"></u></i><small>${nx==null?'いちばん上のランクです':(left>0?`あと${left}件の依頼で「${GRANK[r+1]}」`:`「${GRANK[r+1]}」になるには、特定のイベントを終える必要があります（準備中）`)+(r<2?`：${GLD[k][r+2]?GLD[k][r+2]+'、':''}報酬${PX.mul[r+1]}倍、${pc(PX.gcut[r+1])}`:r===2&&left>0?'（特定のイベントも要ります）':'')}</small><small>割引になる物：${GLD[k][1]}</small></div>`;}).join('')+'</div>';}
+    return`<div class="gd" data-g="${k}"><div><b>${guildN(k)}</b><span>${GRANK[r]}${r?'・'+pc(PX.gcut[r]):''}</span></div><i><u style="width:${Math.round(a*100)}%"></u></i><small>${nx==null?'いちばん上のランクです':(left>0?`あと${left}件の依頼で「${GRANK[r+1]}」`:`「${GRANK[r+1]}」になるには、特定のイベントを終える必要があります（準備中）`)+(r<2?`：${GLD[k][r+2]?GLD[k][r+2]+'、':''}報酬${PX.mul[r+1]}倍、${pc(PX.gcut[r+1])}`:r===2&&left>0?'（特定のイベントも要ります）':'')}</small><small>割引になる物：${GLD[k][1]}</small></div>`;}).join('')+'</div>';}
 function guildBox(c){let h='';
   if(JOBST.loan>0){const here=GUILDC.includes(c.name);h+=`<div style="margin-bottom:8px">💰 配送ギルドへの借金（小型運搬車の代金）：<b style="color:#f0b08a">${Math.round(JOBST.loan).toLocaleString()}Cr</b>`+
     (here?` ${loanBtn('loan')}`:'<span class="note">　ギルドのある街（ハルシャ・鉄塔市ヴァラ・チャルカム）で返せます</span>')+'</div>';}
@@ -2010,7 +2012,7 @@ function ngGuild(){const H=MAP.cities[0];if(!DRIVE.on)startDrive();openCity(H);C
 function ngBoot(){if(!NEWGAME)return;
   SAMPLEV.hauler.f();ecStart();setCurSlot(null);curLv=0;changed(true);if(typeof buildPalette==='function')buildPalette();if(!DRIVE.on)startDrive();
   crew.length=1;const h=crew[0];Object.assign(h,{name:'ナガレ',hero:true,job:'driver',best:'driver',xp:{},pay:0,owed:0,health:100,mood:80});h.look=randomLook((Math.random()*1e6)|0);h.col=LOOKOPT.top[h.look.top];crewSave();
-  CR=PX.start.cr;saveCr();JOBST.guild={pts:0};JOBST.loan=PX.start.loan;JOBST.resc=0;VEH.tip=null;JOBST.tut=0;saveJobs();
+  CR=PX.start.cr;saveCr();JOBST.guild={pts:0};JOBST.nw=null;JOBST.loan=PX.start.loan;JOBST.resc=0;VEH.tip=null;JOBST.tut=0;saveJobs();
   ngCreate();}
 afterLoad(()=>setTimeout(ngBoot,300));
 

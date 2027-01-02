@@ -4,7 +4,7 @@
      TKW.auto の話は、街に入るとすぐ始まる（1回の訪問で1つ。TKW.next の話だけは、前の話に続けて始まる）。ほかの話は、街のメニューの一番上に顔の札を出し、押すと始まる
    ・荒野：「Aで。」止められる・襲われる場面（chfWild をそのまま呼ぶ）は走行中でも始まり、車両が止まる。ほかの会話は chfCalm に入れておき、車両を止めたときに始まる
    ・地図：「立ち止まって会話のきっかけになるようなものがあるときは！や？マップに出ます。」！＝話の続き、？＝寄り道や、まだ知らない話
-   ・札と印は、「依頼」の画面の欄（kzBox・chfHtml）のボタンから作る。新しい章も、欄に会話のボタンを足せば、札と印は自動で出る。会話でないボタンは TKW.not に足す */
+   ・札と印は、酒場の「街の話」の欄（kzBox・chfHtml）のボタンから作る。新しい章も、欄に会話のボタンを足せば、札と印は自動で出る。会話でないボタンは TKW.not に足す */
 const TKW={auto:new Set(['n1','t:find','t:meet','t:tiri2']),next:new Set(['t:meet']),not:new Set(['grd','t:stone']),side:/^(k1|y\d|a:|t:(grem|nadi|tiri|tiri2|told)$)/,vis:0,top:0,q:[],M:null,mt:0};
 /* ---- 今、その街で始められる会話 ---- [{k:印, kz:クラーゾの話か, n:人の名前, im:顔, t:題, b:ボタンの文字}] */
 function tkwList(c){if(BUILDMODE||!c)return[];const h=kzBox(c)+chfHtml(c);if(!/data-(ck|kz)=/.test(h))return[];const e=document.createElement('template');e.innerHTML=h;const K=kzS(),L=[];
@@ -16,10 +16,10 @@ const tkwGo=q=>{if(q.kz)kzAct(q.k);else if(CHFA[q.k])CHFA[q.k]();};
 /* ---- 街 ---- */
 {const s=document.createElement('style');s.textContent=`#tkw{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:8px;margin-bottom:12px}#cityui #tkw button{display:flex;gap:12px;align-items:center;min-height:72px;margin:0;padding:6px 12px 6px 6px;border:2px solid #80694a;border-left:8px solid var(--ac);border-radius:0;background:#1e1a16;color:var(--tx);font-family:inherit;font-size:16px;font-weight:700;line-height:1.4;text-align:left;cursor:pointer}#cityui #tkw button:active{background:#5a3d1d}#cityui #tkw button:focus-visible{outline:3px solid #ffe08a;outline-offset:1px}#tkw img{width:60px;height:60px;flex:none;object-fit:cover;background:#4a4743}#tkw small{display:block;font-size:14px;font-weight:400;color:var(--ac)}#tkw .q{width:60px;flex:none;text-align:center;font-size:32px;color:var(--ac)}`;document.head.appendChild(s);
  const r0=renderCity;renderCity=function(){
-  if(TKW.top&&CITYUI.page==='job'){TKW.top=0;CITYUI.page='top';} // 札や自動で始まった会話のあとは、街のメニューへ戻る
-  const r=r0.apply(this,arguments),pg=CITYUI.page;if(BUILDMODE||pg!=='top'&&pg!=='job')return r;const L=tkwList(CITYUI.city);TKW.mt=0;
+  if(TKW.top&&CITYUI.page==='bar'){TKW.top=0;CITYUI.page='top';} // 札や自動で始まった会話のあとは、街のメニューへ戻る
+  const r=r0.apply(this,arguments),pg=CITYUI.page;if(BUILDMODE||pg!=='top'&&pg!=='bar')return r;const L=tkwList(CITYUI.city);TKW.mt=0;
   const a=L.find(q=>TKW.auto.has(q.k)&&(!TKW.vis||TKW.next.has(q.k)));
-  if(a)setTimeout(()=>{if(TLK.on||window.noteOn||!CITYUI.open||CITYUI.page!=='top'&&CITYUI.page!=='job'||!tkwList(CITYUI.city).some(q=>q.k===a.k))return;TKW.vis=1;TKW.top=CITYUI.page==='top'?1:0;tkwGo(a);},350);
+  if(a)setTimeout(()=>{if(TLK.on||window.noteOn||!CITYUI.open||CITYUI.page!=='top'&&CITYUI.page!=='bar'||!tkwList(CITYUI.city).some(q=>q.k===a.k))return;TKW.vis=1;TKW.top=CITYUI.page==='top'?1:0;tkwGo(a);},350);
   if(pg==='top'){const seen=new Set(),C=L.filter(q=>q!==a&&!(q.n&&seen.has(q.n))&&(seen.add(q.n),true)),m=document.querySelector('#cyBody .cmenu');/* 同じ人の札は1枚。聞き終えると次の札が出る */
    if(C.length&&m){const d=document.createElement('div');d.id='tkw';d.innerHTML=C.map((q,i)=>`<button type="button" data-tkw="${i}">${q.im?`<img src="${q.im}" alt="">`:'<span class="q" aria-hidden="true">…</span>'}<span>${q.n?q.n+'が待っています':q.t}<small>${q.b}</small></span></button>`).join('');m.before(d);d.querySelectorAll('[data-tkw]').forEach(b=>b.onclick=()=>{TKW.top=1;tkwGo(C[+b.dataset.tkw]);});}}
   return r;};

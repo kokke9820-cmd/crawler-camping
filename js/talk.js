@@ -77,4 +77,4 @@ function tlkLog(on){const g=TLK.el.querySelector('.lg');g.classList.toggle('on',
 /* ---- 4つの章をつなぐ ---- */
 const tlkLines=L=>L.filter(l=>!l[2]||l[2]());
 chfTalk=function(k,next,B){tlkRun({k,title:CHFTT[k]||'',L:tlkLines(CHFT[k]),P:CHFP,img:p=>{const i=CHFP[p].i;return i===''?'':`img/${i||'chalkam/'+p}.webp`;},B:B||null,next,back:()=>chfBack()});};
-kzTalk=function(k,next,btn){tlkRun({k,title:KZTT[k]||KZJ[k.slice(0,2)].b,L:tlkLines(KZT[k]).map(l=>[l[0],l[1].replace('{pay}',PX.klazo.survey.toLocaleString()+'Cr')]),P:KZP,img:p=>`img/klazo/${p}.webp`,B:btn?[['',btn]]:null,next:()=>{next&&next();return false;},back:()=>{CITYUI.page='job';renderCity();}});};
+kzTalk=function(k,next,btn){tlkRun({k,title:KZTT[k]||KZJ[k.slice(0,2)].b,L:tlkLines(KZT[k]).map(l=>[l[0],l[1].replace('{pay}',PX.klazo.survey.toLocaleString()+'Cr')]),P:KZP,img:p=>`img/klazo/${p}.webp`,B:btn?[['',btn]]:null,next:()=>{next&&next();return false;},back:()=>{CITYUI.page='bar';renderCity();}});};

@@ -1,6 +1,6 @@
 'use strict';
 /* ==== クラーゾの章：4人の会話と頼みごと4つ（作者の決定 2026-12-28。決まりは 決まり/旅と仕事と乗組員と音.md の「クラーゾの章」） ====
-   ・出る所は、街の「依頼」の画面の「街の話」。新しい画面は作らない
+   ・出る所は、街の酒場の「街の話」。新しい画面は作らない
    ・進み具合は JOBST.klz：s 場面（0 話を聞く・1 頼みごと・2 空洞の知らせ・3 集会・4 ハルシャへ・5 装備の支度。6〜8 は js/klazo-deep.js）、t 聞いた話、d 終えた頼みごと、g 渡した量
    ・頼みごとは、ふつうの依頼と同じ JOBST.active に入れる（印は kz）。量と報酬は js/price.js の klazo
    ・せりふは KZT。人の名前と役目は KZP
@@ -74,7 +74,7 @@ const kzImg=(p,w)=>`<img src="img/klazo/${p}.webp" alt="${KZP[p].n}" style="widt
 /* ---- 話の画面 ---- */
 function kzTalk(k,next,btn){const body=document.getElementById('cyBody'),foot=document.getElementById('cyFoot'),w=innerWidth<600?56:84;let last='',h=`<div style="color:var(--ac);font-weight:700;margin-bottom:8px">📖 ${KZTT[k]||KZJ[k.slice(0,2)].b}</div>`;
  for(const[p,t0,when]of KZT[k]){if(when&&!when())continue;const t=t0.replace('{pay}',PX.klazo.survey.toLocaleString()+'Cr');if(!p)h+=`<div style="color:var(--dim);line-height:1.8;margin:0 0 12px">${t}</div>`;else h+=`<div style="display:flex;gap:12px;align-items:flex-start;margin-bottom:12px">${p===last?`<div style="width:${w}px;flex:none"></div>`:kzImg(p,w)}<div style="flex:1;min-width:0;line-height:1.8">${p===last?'':`<div style="color:var(--ac);font-weight:700">${KZP[p].n}<span class="note">　${KZP[p].r}</span></div>`}${t}</div></div>`;last=p;}
- body.innerHTML=h;body.scrollTop=0;foot.innerHTML=`<button data-kzn="1">${btn||'続ける'}</button>`;foot.querySelector('[data-kzn]').onclick=()=>{next&&next();saveJobs();CITYUI.page='job';renderCity();};}
+ body.innerHTML=h;body.scrollTop=0;foot.innerHTML=`<button data-kzn="1">${btn||'続ける'}</button>`;foot.querySelector('[data-kzn]').onclick=()=>{next&&next();saveJobs();CITYUI.page='bar';renderCity();};}
 /* ---- 頼みごと ---- */
 function kzOffer(id){const q=PX.klazo.job[id],o={kz:id,key:'kz:'+id,from:KZH,urg:false,days:0},l=kzLeft(id);
  if(q.to){const a=Math.min(l,Math.floor(Math.max(0,capLeft(q.res))*2+.001)/2);return Object.assign(o,{type:'deliver',size:'ore',amt:a,to:q.to,what:RES[q.res].name,reward:Math.round(q.cr*a/q.a)});}
@@ -90,7 +90,7 @@ function kzWhy(id){const o=kzOffer(id);if(JOBST.tut===1)return'最初の仕事�
 {const r0=rumorFor;rumorFor=function(city){const k=city.name+':'+Math.floor(dayNow());if(JOBST.rum[k]||kzS().s>0&&kzS().s<3)return r0.apply(this,arguments);const h=cityByName(KZH),d=h?Math.hypot(h.x-city.x,h.z-city.z):1e9,q=((Math.floor(dayNow())*37+city.name.length*11+(city.x|0))%10+10)%10;
  if(d<PX.klazo.near&&(city.name===KZH?q<6:q<3)){const L=kzS().s>=8?['「クラーゾの白い手な、あれは迷信じゃなくて、先祖の警告だったんだとさ」','「クラーゾは、危ないと言われたら掘るのを止めるそうだ。買い手が何と言ってもな」']:kzS().s?['「クラーゾの下に、でかい空洞が見つかったそうだ。白い手の住みかだって、年寄りはふるえてるよ」']:['「クラーゾの鉱山じゃ、深く掘りすぎると白い手に掴まれるんだとさ」','「クラーゾの若いのは、白い手なんて作り話だと言ってる。年寄りは、その名を聞くだけで黙るがな」'];return JOBST.rum[k]={text:L[q%L.length]};}
  return r0.apply(this,arguments);};}
-/* ---- 「依頼」の画面に足す ---- */
+/* ---- 酒場の「街の話」に足す ---- */
 const kzRow=(p,t,b)=>`<div style="display:flex;gap:10px;align-items:center;margin-top:8px">${kzImg(p,56)}<div style="flex:1;min-width:0"><b>${KZP[p].n}</b><span class="note">　${KZP[p].r}</span><div class="note" style="color:var(--tx)">${t}</div></div>${b||''}</div>`;
 const kzBtn=(k,t,off)=>`<button data-kz="${k}" ${off?'disabled':''} style="padding:6px 12px;min-height:40px;flex:none">${t}</button>`;
 function kzBox(c){const K=kzS(),here=c.name===KZH;let t='',h='';if(JOBST.tut===1)return'';
@@ -115,5 +115,5 @@ function kzAct(v){const K=kzS(),[a,k]=v.split(':');
  else if(a==='b')kzTalk(k+'b',()=>{K.t[k+'b']=1;if(K.s===1&&Object.keys(KZJ).every(i=>K.d[i]&&K.t[i+'b']))K.s=2;});
  else if(a==='k'){if(!kzWhy(k)){const o=kzOffer(k);takeJob(o);delete JOBST.taken[o.key];saveJobs();toast('依頼を受けました：'+jobTitle(o));}renderCity();}
  else if(a==='g'){const j=kzJob(k),h=j?INV[j.res]||0:0;if(j&&h>0){const n=Math.min(h,j.amt);INV[j.res]-=n;if(INV[j.res]<qtyMin(j.res))delete INV[j.res];saveInv();if(n>=j.amt-.001){finishJob(j,true);toast(`届けました：${j.reward.toLocaleString()}Cr`);}else{K.g[k]=(K.g[k]||0)+n;j.amt=kzLeft(k);saveJobs();toast(`${RES[j.res].name}を${qtyS(j.res,n)}渡しました（あと${qtyS(j.res,j.amt)}）`);}}renderCity();}}
-{const r0=renderJobs;renderJobs=function(body,foot,c){const r=r0.apply(this,arguments),h=kzBox(c);if(h){const d=document.createElement('div');d.innerHTML=h;const at=[...body.children].find(e=>/^📖/.test(e.textContent.trim()));body.insertBefore(d,at||body.firstChild);d.querySelectorAll('[data-kz]').forEach(b=>b.onclick=()=>kzAct(b.dataset.kz));}
+{const r0=talkDraw;talkDraw=function(body,c){const r=r0.apply(this,arguments),h=kzBox(c);if(h){const d=document.createElement('div');d.innerHTML=h;const at=[...body.children].find(e=>/^📖/.test(e.textContent.trim()));body.insertBefore(d,at||body.firstChild);d.querySelectorAll('[data-kz]').forEach(b=>b.onclick=()=>kzAct(b.dataset.kz));}
  return r;};}

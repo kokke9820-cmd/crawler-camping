@@ -56,7 +56,7 @@ function kzBuy(){const c=kzBuyCost();if(CR<c)return false;const now=ecNow(),m=kz
 const kzVein=()=>!!DPZ.st&&(!DPZ.st.ore||kzS().s>=8&&kzS().od!==Math.floor(dayNow()));
 const kzDone=()=>{const v=kzS().v||{};return!!(v.box&&v.crack&&v.won&&v.ore);};
 function kzDown(){if(!DRIVE.on)return;const K=kzS();K.v=K.v||{};DPZ.st=K.v;DPZ.box=K.v.box?1:0;dpEnter('start');}
-function kzUp(){if(!DPZ.on||BUILDMODE)return;stopDrive();startDrive();const c=cityByName(KZH);if(c){openCity(c);CITYUI.page='job';renderCity();}toast('円盤で、街へ戻りました');}
+function kzUp(){if(!DPZ.on||BUILDMODE)return;stopDrive();startDrive();const c=cityByName(KZH);if(c){openCity(c);CITYUI.page='bar';renderCity();}toast('円盤で、街へ戻りました');}
 {const l0=dpLeave;dpLeave=function(){const on=DPZ.on,r=l0.apply(this,arguments);if(on)DPZ.st=null;return r;};
  const p0=tcPanel;tcPanel=function(){if(!BUILDMODE)document.body.classList.toggle('trd',TC.on&&TC.kind==='deep');return p0.apply(this,arguments);};
  // 大空洞にいる間は、旅の時間が進まず、燃料・水・食べ物も減らない（時計は js/game.js の loop）

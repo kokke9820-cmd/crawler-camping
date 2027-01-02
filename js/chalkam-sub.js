@@ -54,7 +54,7 @@ Object.assign(CHFT,{
   ['kiri','「部品がもうないことを、街の者には言っていませんでした。これで、しばらくは言わずに済みます。……よく無事に帰してくれました」']]});
 Object.assign(CHFTT,{k1a:'茶店「湖灯」',k1b:'船着場の裏',k1c:'支払いの控え',k1d:'支払いの控え',k1g:'雇い主の名前',k1t:'雇い主の名前',y1:'ヨナスの大仕事',z1:'土蜘蛛漠族の頭',z2:'届いた水と食べ物',y2:'見つけた部品',y3:'持ち帰った部品'});
 const chfK1=()=>chfS().k1||{s:0},chfK2=()=>{const K=chfS(),k=K.k2=K.k2||{s:0};k.g=k.g||{};k.p=k.p||{};return k;};
-/* ---- 「依頼」の画面の欄 ---- */
+/* ---- 酒場の「街の話」の欄 ---- */
 chfSubs=c=>{if(!chfDone())return[];const n=c.name,A=[],K=chfS(),a=chfK1(),b=chfK2(),who=K.ask?'goet':'tiri';
  if(a.s===1)A.push(n===CHFC?chfFrame('襲撃の雇い主を調べる',chfRow('roza','船着場の角で、茶店「湖灯」を開いている',chfBtn('k1a','話を聞く'))):'>襲撃の雇い主を調べましょう。チャルカムの茶店「湖灯」に、話を知っている人がいます');
  else if(a.s===2)A.push(n===CHFC?chfFrame('襲撃の雇い主を調べる',`<div style="margin:6px 0">船着場の裏に、運び屋がいます。</div>`+chfBtn('k1b','会いに行く')):'>チャルカムの船着場の裏で、運び屋に会いましょう');

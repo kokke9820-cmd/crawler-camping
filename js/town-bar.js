@@ -33,10 +33,10 @@ function bsOffers(c){const day=Math.floor(dayNow()),B=PX.bar,rk=guildRank('del')
 {const o0=offers;offers=function(c){const L=o0.apply(this,arguments);return BUILDMODE||JOBST.tut===1?L:L.concat(bsOffers(c).filter(o=>!JOBST.taken[o.key]));};}
 /* ---- 酒場のページ ---- */
 barDraw=function(body,foot,c){const B=BARS[c.name]||{d:'',t:[]},day=Math.floor(dayNow()),ru=rumorFor(c),L=offers(c).filter(o=>o.what==='酒'||o.res==='sake'),sp=sellPrice(c.name,'sake'),bp=buyPrice(c.name,'sake'),n=INV.sake||0,say=B.t.length?B.t[(day+c.name.length)%B.t.length]:'';
-  body.innerHTML=`<p class="brd">${B.d}</p><div class="brs">${say?`<p><small>店の客</small>${say}</p>`:''}<p><small>街の人</small>${cityTalk(c.name)}</p></div>
-    <h4>噂</h4>${ru.heard?`<div class="brs"><p>${ru.text}${ru.site!=null?'<small>地図に印を付けました</small>':''}</p></div>`:'<button class="brb" data-rumor="1">噂を聞く</button>'}
+  body.innerHTML=`<p class="brd">${B.d}</p><div id="brT"></div><div class="brs">${say?`<p><small>店の客</small>${say}</p>`:''}<p data-nw="say"><small>街の人</small>${cityTalk(c.name)}</p></div>
+    <h4 data-nw="rum">噂</h4>${ru.heard?`<div class="brs"><p>${ru.text}${ru.site!=null?'<small>地図に印を付けました</small>':''}</p></div>`:'<button class="brb" data-rumor="1">噂を聞く</button>'}
     <h4>酒の仕事</h4>${L.length?L.map(o=>{const w=canTake(o),s=jpNote(o,c);return`<div class="jr"><button class="jt jb${w?' no':''}" data-jp="${o.key}"><span>${jobTitle(o)}<small>${JTYPE[o.type]}${s?'・'+s:''}${o.urg?'・<i>急ぎ '+ecDays(o.days)+'</i>':''}${w?'<br>'+w:''}</small></span><b>${o.reward.toLocaleString()}</b></button></div>`;}).join(''):'<div class="note">今日はありません</div>'}
     <h4>酒の値段</h4><div class="brp"><span>売値 <b>${sp==null?'—':sp.toLocaleString()}</b>　買値 <b>${bp==null?'—':bp.toLocaleString()}</b><small>1tあたりのCr${n>=.05?'・積んでいる酒 '+qtyS('sake',n):''}${bp==null?'・納品を頼んでいるので、今は売っていません':''}</small></span><button data-bs="1">売り買いする</button></div>`;
-  foot.innerHTML='<button data-p="top">◀ 戻る</button>';
+  foot.innerHTML='<button data-p="top">◀ 戻る</button>';talkDraw(document.getElementById('brT'),c);
   const q=s=>body.querySelector(s);if(q('[data-rumor]'))q('[data-rumor]').onclick=()=>{hearRumor(c);renderCity();};body.querySelectorAll('[data-jp]').forEach(b=>b.onclick=()=>jpOpen(b.dataset.jp));
   q('[data-bs]').onclick=()=>{TRD.g=PX.goods.sake.g;CITYUI.page='trade';renderCity();const r=document.querySelector('#tdT .tdR[data-k="sake"]');if(r){const d=r.closest('details');if(d)d.open=true;r.scrollIntoView({block:'center'});}};};
