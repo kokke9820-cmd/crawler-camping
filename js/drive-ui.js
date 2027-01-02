@@ -70,7 +70,7 @@ body.short.drv #hudTxt{flex-basis:150px;width:150px}@media (max-width:560px){bod
 /* スマホの縦：運転中は、上のバーの「外観・内部・見る」を出さない（押しても運転をやめるだけなので）。空いた所に「戦闘配置」が入る */
 @media (max-width:560px){body.drv #top #modeSeg{display:none}#toast{width:max-content;max-width:calc(100vw - 32px)}}
 /* 幅の狭いスマホ：「地図」が十字キーの右に重なるので、カメラのバーの上へ */
-@media (max-width:385px){body.drv:not(.tst) #bmMapBtn{right:10px!important;left:auto!important;bottom:184px!important}}
+@media (max-width:385px){}
 /* 運転中に開いた階と視点の小窓は、計器の上まで（足りないときは中を送る） */
 body.drv:not(.short) #lvbar:not(.pfold),body.drv:not(.short) #viewbar:not(.pfold){max-height:calc(100vh - 400px)!important;overflow-y:auto}`;document.head.appendChild(st);})();
 /* ---- 運転中の小窓：最初は、階と視点をバーだけに畳んで、景色と車両を広く見せる。

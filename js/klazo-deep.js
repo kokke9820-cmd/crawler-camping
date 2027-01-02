@@ -65,7 +65,7 @@ function kzUp(){if(!DPZ.on||BUILDMODE)return;stopDrive();startDrive();const c=ci
  const s=siteTick;siteTick=function(){if(!in_())return s.apply(this,arguments);SITE.cur=null;SITE.msg='';};
  // 途中で閉じても、車両は入る前の傷みのまま残る
  const n=snapshot;snapshot=function(){if(!in_()||!TC.P)return n.apply(this,arguments);const d=CFG.dmg,p=JSON.parse(TC.P.dmg);if(p)CFG.dmg=p;else delete CFG.dmg;try{return n.apply(this,arguments);}finally{if(d)CFG.dmg=d;else delete CFG.dmg;}};}
-if(!BUILDMODE){const st=document.createElement('style');st.textContent='body.trd #top,body.trd #hudTop,body.trd #lvbar,body.trd #viewbar,body.trd #bmMapBtn{display:none!important}@media (min-width:900px){body.trd #toast{top:150px}}';document.head.appendChild(st);}
+if(!BUILDMODE){const st=document.createElement('style');st.textContent='body.trd #top,body.trd #hudTop,body.trd #lvbar,body.trd #viewbar{display:none!important}@media (min-width:900px){body.trd #toast{top:150px}}';document.head.appendChild(st);}
 /* ---- その後の街：空気と水の設備が新しくなり、水が少し安く、水不足も減る ---- */
 {const p0=priceAt;priceAt=function(city,k){const p=p0.apply(this,arguments);return p!=null&&city===KZH&&(k==='drink'||k==='water')&&kzS().s>=8?Math.max(1,Math.round(p*PX.klazo.water)):p;};}
 const kzWell=()=>{if(kzS().s>=8)EC_WATER[KZH]=['新しい設備でこした湧き水',.3,10];};
