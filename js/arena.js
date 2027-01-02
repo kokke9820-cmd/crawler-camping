@@ -97,7 +97,7 @@ function arCar(U,dt){if(U.cr){if(mkArHeld(U,dt))return;/* 機械のハマガニ�
     // 動いているときは、味方・残骸・ほかの車両をよける向きを選ぶ（js/arena-ai.js の aiAvoid）。止まっているときは、近すぎる物から離れる
     if(!stay){let k;[mx,mz,k]=aiAvoid(U,T,M,mx,mz,sp,dt);sp*=k;}
     else for(const q of AR.U)if(q!==U&&!(nr&&q===T)){const a=U.x-q.x,b=U.z-q.z,d=Math.hypot(a,b)||1,r=U.hl+q.hl+5;if(d<r){mx+=a/d*(1-d/r)*1.6;mz+=b/d*(1-d/r)*1.6;}}
-    if(stay&&M&&M.face!=null&&Math.hypot(mx,mz)<.25){const tr=clamp(11/(U.hl*2+3),.4,1.5)*(.45+.55*om);U.h=cbWrap(U.h+clamp(cbWrap(M.face-U.h),-tr*dt,tr*dt));}/* 止まって、硬い面を向ける */
+    if(stay&&M&&M.face!=null&&Math.hypot(mx,mz)<.25){const tr=clamp(11/(U.hl*2+3),.4,1.5)*(.45+.55*om),e=cbWrap(M.face-U.h);/* 脚の車両は、8度ずれるまで立って待ち、足踏みして一度に向き直る。少しずつ回し続けると、足を上げたまま固まって見える */U.tng=!U.lg||Math.abs(e)>(U.tng?.02:.14);if(U.tng)U.h=cbWrap(U.h+clamp(e,-tr*dt,tr*dt));}/* 止まって、硬い面を向ける */
     else if(mx||mz){let dh=cbWrap(Math.atan2(mz*U.front,mx*U.front)-U.h);/* 後ろ向きに走るのは、前を相手に向けたまま下がるときと、短い間だけ。長くなるときは向きを変えて前へ走る。前と後ろを細かく切り替えない */const bk=ram&&U.bk>0||U.abk/* 弾薬庫のある面を見せないため。js/ammo-face.js */||T&&Math.hypot(mx,mz)>0&&arD(U,T)<75&&(mx*(T.x-U.x)+mz*(T.z-U.z))/(Math.hypot(mx,mz)*(arD(U,T)||1))<(U.rv?-.2:-.55);if(Math.abs(dh)>(U.rv?1.4:U.abk?1.6:2.05)&&(!nr||U.bk>0)&&(bk||!(U.rn>0)&&(U.rt||0)<2)){dh=cbWrap(dh+Math.PI);rev=-1;U.rt=bk?0:(U.rt||0)+dt;if(U.rt>=2)U.rn=4;}else{const q=U.rn>0&&Math.abs(dh)>1/* 向きを変えると決めたら、変え終わるまで続ける。途中でやめて後ろ向きに走り出すと、街の狭い道で向きを変えられず、行ったり来たりした（2027-01-02） */;U.rn=Math.max(q?.1:0,(U.rn||0)-dt);if(!(U.rn>0))U.rt=0;}U.rv=rev<0;const tr=clamp(11/(U.hl*2+3),.4,1.5)*(.45+.55*om);U.h=cbWrap(U.h+clamp(dh,-tr*dt,tr*dt));tv=sp*om*rev*(Math.abs(dh)<.6?1:Math.abs(dh)<1.2?.5:.2)*(rev<0?.7:1);}}
   U.v+=clamp(tv-U.v,-(om>0?14:6)*dt,(ram&&!U.bk?15:8)*dt);U.x+=U.front*Math.cos(U.h)*U.v*dt;U.z+=U.front*Math.sin(U.h)*U.v*dt;arKeep(U,U.hl+2);
   if(U.frames){const dh=U._h0==null?0:cbWrap(U.h-U._h0);U._h0=U.h;const mv=U.v*dt,tn=Math.abs(dh)*U.W*.5;U.trav+=mv*U.front;if(U.lg){U.ph+=legAdv(U,Math.abs(mv)+tn,dt)*(mv<-1e-4?-1:1);U.still=Math.abs(mv)+tn>.06*dt?0:U.still+dt;}
@@ -108,7 +108,7 @@ function arCar(U,dt){if(U.cr){if(mkArHeld(U,dt))return;/* 機械のハマガニ�
   // 撃つ
   if(T&&U.guns)arAs(T,U,()=>cbShoot(U,D,{x:U.x,y:U.y,z:U.z,h:U.h},U.wst,T,T.dmg,{x:T.x,y:T.y,z:T.z,h:T.h},dt,false,null));
   // 腕でなぐる・はさむ
-  U.act=Math.max(0,(U.act||0)-dt);if(U.act>0&&U.strike)U.ops=U.strike[U.act>.42?0:1];
+  U.act=Math.max(0,(U.act||0)-dt);if(U.act>0&&U.strike)U.ops=arStrike(U,U.act>.42?0:1);
   if(T)for(const m of mel){m.cd-=dt;const o=cbToW(U,m.c.pos),g=Math.max(0,Math.hypot(T.x-o[0],T.z-o[2])-(T.K&&T.K.gi?22*(T.K.sc||1):Math.min(T.hl,T.hw)));if(m.hit>0){m.hit-=dt;if(m.hit<=0&&g<m.r+1.5){arBlow(U,T,ARMK[m.k].n,m.d,m.p);U.v*=.4;}continue;}if(m.cd<=0&&g<m.r){m.cd=m.t*(.8+Math.random()*.5)+.7;m.hit=.32;U.act=.74;}}
 }
 // 1回なぐる・ぶつける
@@ -190,10 +190,15 @@ function arUnit(R,side){const st=new Map(),C=R.comps.map(c=>{const q=Object.assi
   if(R.rams)U.rams=R.rams.map(r=>Object.assign({},r,{c:st.get(r.c)||r.c}));if(R.rmF){U.zones=Object.assign({},R.zones,{F:Object.assign({},R.zones.F)});}
   if(R.cr){U.cr=Object.assign({},R.cr);U.mel=[];crStart(U);return U;}
   U.mel=C.filter(c=>c.kind==='claw'&&c.ml).map(c=>Object.assign({c,cd:Math.random(),hit:0},c.ml));return U;}
+/* 近接の腕で打つ間は、腕だけを打つ姿に替え、脚・履帯・タイヤは走っているコマのままにする（作者の指示 2027-01-02「装飾だけ動かして脚が動かない二脚を修整」。
+   前は車両ごと、立ち止まって打つ姿に替えていたので、走りながら打つと脚が固まったまま滑っていた）。腕の描く物には、記録のときに am の印を付ける */
+{const _d=drawArms;drawArms=function(){const L=CBREC,n=L?L.length:0;try{return _d.apply(this,arguments);}finally{for(let i=n;L&&i<L.length;i++)L[i].am=1;}};}
+const ARSTK=new WeakMap();
+function arStrike(U,i){const b=U.ops&&U.ops._b||U.ops,S=U.strike[i];if(!b||!S.length)return b;let c=ARSTK.get(b);if(!c)ARSTK.set(b,c=[]);if(!c[i]){const at=b.findIndex(o=>o.am),o=b.filter(o=>!o.am);o.splice(at<0?o.length:at,0,...S);o._b=b;c[i]=o;}return c[i];}
 // 組み立ての中で、近接の腕の届く長さと、打つ姿（引く・打つ）の形も取っておく（cbBuildOpp から呼ばれる）
 function arBuilt(R,rec){if(legMode())R.vh=vehHalf();/* 足先までの大きさ（体どうしの当たりに使う） */if(typeof rcCapture==='function')R.rv=rcCapture();/* 走行試験の競争で使う、走りの表（js/race.js） */const A=armCfg().P,ps=[];A.forEach((p,n)=>{const K=MLK[p.k],c=R.comps.find(c=>c.kind==='claw'&&c.arm===n);if(!K||!c)return;const q=armPose(p);if(!q)return;const M=armMeshes(p),h=mlHit(p),o={n,p,q,M};o.r=Math.min(24,(p.o+.42*M.f+M.nl+M.len[0]+M.len[1]+Math.min(M.tip||9,M.f*3))*armFs(p));c.ml={k:p.k,d:h.d,p:h.p,t:K.cd,r:o.r*.85};
     const s=mlSolveN(o,[c.pos[0]+FRONT*o.r*.78,Math.max(1,c.pos[1]*.7),c.pos[2]*.8]).P,r={};for(const k of MLQ)r[k]=p[k]+clamp((p[k]-s[k])*.45,-35,35);ps.push({n,wd:Object.assign({},p,r,{jw:34}),ht:Object.assign({},p,s,{jw:4})});});
-  if(!ps.length)return;const _d=drawArms;try{R.strike=['wd','ht'].map(k=>{drawArms=function(VM){const y=mlY();armCfg().P.forEach((p,n)=>{const q=armPose(p);if(!q)return;const o=ps.find(o=>o.n===n);armDraw(armFxM(p,q,VM),o?o[k]:p,q,armMeshes(p),y,null,o?o[k].jw:undefined,0);});};return rec();});}finally{drawArms=_d;}}
+  if(!ps.length)return;const _d=drawArms;try{R.strike=['wd','ht'].map(k=>{drawArms=function(VM){const y=mlY(),L=CBREC,n0=L?L.length:0;armCfg().P.forEach((p,n)=>{const q=armPose(p);if(!q)return;const o=ps.find(o=>o.n===n);armDraw(armFxM(p,q,VM),o?o[k]:p,q,armMeshes(p),y,null,o?o[k].jw:undefined,0);});for(let i=n0;L&&i<L.length;i++)L[i].am=1;};return rec().filter(o=>o.am);});}finally{drawArms=_d;}}
 // 出す場所：勢力1は西、勢力2は東の半分に、列を作って並べる。野生は真ん中
 function arPlace(L,side){let col=0,row=0,x=0;const X0=side===1?-1:1,put=[];L=L.slice().sort((a,b)=>b.hw-a.hw);let z=-1e9,cx=side?108:0,wd=0;const line=[];
   if(!side){let k=0;for(const O of L){const r=O.hw*2.2+3;let u=0,v=0;for(let q=0;q<80;q++){const a=k*2.4,d=Math.sqrt(k)*9;u=Math.cos(a)*d;v=Math.sin(a)*d*1.5;k++;if(!put.some(p=>Math.hypot(p[0]-u,p[1]-v)<p[2]+r)&&Math.hypot(u,v)<95)break;}put.push([u,v,r]);O.x=TC.loc.x0+ARE.c+u;O.z=TC.loc.z0+ARE.c+v;}return;}
