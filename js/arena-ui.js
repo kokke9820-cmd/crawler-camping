@@ -122,7 +122,7 @@ body.arr #trMap,body.arr #dpad,body.arr #hudCam,body.arr #hudSky,body.arr #spdL,
     let ok=false;try{ok=await arLoad(S.map((s,f)=>{const A=marks().filter(m=>m.f===f),mv=s.some(q=>q.p&&(q.p[arFk()]||[]).some(Boolean));return s.map(q=>Object.assign({n:q.n,s:q.s,r:q.r,p:mv?A.filter(m=>m.q===q).map(m=>[m.u,m.v]):null},item(q.k)));}),(a,b,n)=>{Y.innerHTML=`用意しています　${a}／${b}<br><b>${esc(n)}</b>`;});}catch(e){console.error(e);}
     if(!ok){if(AR.on&&AR.st==='load')pick();return;}
     // 開いてすぐは、地面の描き方の用意に少しかかる。できてから始める
-    {const id=AR.id,t0=performance.now();while($('drvWait')&&performance.now()-t0<90000){Y.innerHTML='用意しています<br><b>闘技場</b>';await new Promise(r=>setTimeout(r,100));if(AR.id!==id)return;}}Y.classList.remove('on');AR.st='fight';const one=arAll().length===1;Object.assign(cam,{yaw:ARF.tall?0:Math.PI/2,pitch:LND.on?.8:MKG.A?.78:.33,dist:LND.on&&!one?560:MKG.A?230:one?60:AR.n0[1]&&AR.n0[2]?ARF.tall?560:150:90});arFocus(0);arUi();}
+    {const id=AR.id,t0=performance.now();while($('drvWait')&&performance.now()-t0<90000){Y.innerHTML='用意しています<br><b>闘技場</b>';await new Promise(r=>setTimeout(r,100));if(AR.id!==id)return;}}Y.classList.remove('on');AR.st='fight';const one=arAll().length===1;Object.assign(cam,{yaw:ARF.tall?0:Math.PI/2,pitch:LND.on?(LND.k==='town'?1.08/* 高い建物の間の道が見える角度 */:.8):MKG.A?.78:.33,dist:LND.on&&!one?560:MKG.A?230:one?60:AR.n0[1]&&AR.n0[2]?ARF.tall?560:150:90});arFocus(0);arUi();}
   $('arGo').onclick=go;$('arEnd').onclick=pick;$('arPs').onclick=()=>{if(AR.win)return go();AR.pause=!AR.pause;arUi();};$('arSp').onclick=()=>{AR.sp=AR.sp===1?2:AR.sp===2?4:1;arUi();};
   /* ---- 戦いの間 ---- */
   const nm=O=>O.car?O.name:O.K.n;let lk='';
