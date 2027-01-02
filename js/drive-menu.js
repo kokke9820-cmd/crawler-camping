@@ -106,7 +106,9 @@ for(const ev of['pointerdown','wheel','touchstart'])document.getElementById('diT
 const dmBox=id=>{const e=document.getElementById(id);if(!e||!e.getClientRects().length)return null;const r=e.getBoundingClientRect();return r.width>2&&r.height>2&&getComputedStyle(e).visibility!=='hidden'?r:null;};
 // 一覧に無い物（上のカード・階と視点の札・速さのスライドなど）も、よける（作者の指示 2027-01-01。数え方は js/pop-place.js）
 const dmMoreO=()=>{if(typeof POPP==='undefined')return[];const T=document.getElementById('diTree');return POPP.units().filter(u=>!T.contains(u.e)&&!/^dln[AB]$/.test(u.e.id)&&!Object.keys(DMENU.L).some(i=>{const e=document.getElementById(i);return e&&i!=='hudTop'&&(e===u.e||e.contains(u.e));})).map(u=>u.r);};
-function diPlace(b,w,h){const W=innerWidth,H=innerHeight,m=8,g=17,O=Object.keys(DMENU.L).filter(i=>i!==DMENU.open).map(i=>[dmBox(i),i==='dpad'?90:60]).concat([[dmBox('gearL'),90]]).concat(dmMoreO().map(r=>[r,60])).filter(q=>q[0]),cw=clamp(W*.2,200,300),car={left:(W-cw)/2,right:(W+cw)/2,top:H*.41,bottom:H*.69},cx=(b.left+b.right)/2,cy=(b.top+b.bottom)/2;let B=null;
+// よける物。一覧そのものは数えない（数えると、場所を決め直すたびに今いる場所から逃げて、ほかのボタンに重なる）
+const dmOth=()=>Object.keys(DMENU.L).filter(i=>i!==DMENU.open&&i!=='diTree');
+function diPlace(b,w,h){const W=innerWidth,H=innerHeight,m=8,g=17,O=dmOth().map(i=>[dmBox(i),i==='dpad'?90:60]).concat([[dmBox('gearL'),90]]).concat(dmMoreO().map(r=>[r,60])).filter(q=>q[0]),cw=clamp(W*.2,200,300),car={left:(W-cw)/2,right:(W+cw)/2,top:H*.41,bottom:H*.69},cx=(b.left+b.right)/2,cy=(b.top+b.bottom)/2;let B=null;
   const ov=(x,y,q,r)=>Math.max(0,Math.min(x+w,r.right)-Math.max(x,r.left))*Math.max(0,Math.min(y+q,r.bottom)-Math.max(y,r.top));
   const tryP=(d,x,y,q,sd,far)=>{if(x<m-1||x+w>W-m+1||y<m-1||y+q>H-m+1)return;const s=O.reduce((a,r)=>a+ov(x,y,q,r[0])*r[1],0)+ov(x,y,q,car)+(h-q)*w*.35+far*40;if(!B||s<B.s-1)B={s,d,x,y,h:q,sd};};
   for(const d of['l','r'])for(let gx=g;gx<=g+220;gx+=gx<g+8?8:20){/* すぐ横がふさがっていたら、線をのばして少し離す */const x=d==='l'?b.left-gx-w:b.right+gx;for(let q=h;q===h||q>=DMENU.mn;q-=16)for(let y=m;y<=H-m-q+.5;y+=Math.max(4,Math.min(12,H-m-q-y||4)))tryP(d,x,y,q,d==='l'?'tr':'tl',Math.max(0,y+22-cy,cy-(y+q-22))+(gx-g)*.5+(gx>g&&O.some(r=>r[0].top<cy&&r[0].bottom>cy&&(d==='l'?r[0].right>x+w&&r[0].left<b.left-2:r[0].left<x&&r[0].right>b.right+2))?200:0/* 線が、となりのボタンを横切るとき */));}
@@ -115,12 +117,12 @@ function diPlace(b,w,h){const W=innerWidth,H=innerHeight,m=8,g=17,O=Object.keys(
   for(let gx=g;gx<=g+88;gx+=8)for(let q=Math.min(h,b.top-gx-m);q>=DMENU.mn;q-=16)for(let x=Math.max(m,cx-w+6);x<=Math.min(W-m-w,cx-6);x+=10)tryP('u',x,b.top-gx-q,q,cx-x<w/2?'tl':'tr',Math.min(cx-x,x+w-cx)*.5+(gx-g)*.5+1);
   return B||{d:'u',x:clamp(cx-w/2,m,Math.max(m,W-m-w)),y:m,h:Math.min(h,H-2*m),sd:'tl'};}
 // 一覧が重なっている物の数。開いたあとに「街に入る」などが出て新しく重なったら、場所を決め直す（押せなくなるため）
-const dmHits=(p,w)=>Object.keys(DMENU.L).filter(i=>{const r=i!==DMENU.open&&dmBox(i);return r&&Math.min(r.right,p.x+w)-Math.max(r.left,p.x)>2&&Math.min(r.bottom,p.y+p.h)-Math.max(r.top,p.y)>2;}).length;
+const dmHits=(p,w)=>dmOth().filter(i=>{const r=dmBox(i);return r&&Math.min(r.right,p.x+w)-Math.max(r.left,p.x)>2&&Math.min(r.bottom,p.y+p.h)-Math.max(r.top,p.y)>2;}).length;
 function dmFit(){const T=document.getElementById('diTree'),b=DMENU.open&&dmBox(DMENU.open);if(!b||T.hidden)return;const w=Math.min(DMENU.V[DMENU.open]&&DMENU.V[DMENU.open].w||272,innerWidth-24);T.style.width=w+'px';T.style.maxHeight='none';const h=Math.ceil(T.firstChild.offsetHeight);
   const key=[DMENU.open,Math.round(b.left),Math.round(b.top),innerWidth,innerHeight].join();let p=DMENU.pl;
   // 向きは開いたときに決め、行を開け閉めしただけでは変えない。伸びる分は、空いている側へ伸ばす
   if(!p||p.key!==key){p=DMENU.pl=diPlace(b,w,h);p.key=key;p.n=dmHits(p,w);p.top=p.y;p.bot=p.y+p.h;}
-  else{const O=Object.keys(DMENU.L).filter(i=>i!==DMENU.open).map(dmBox).concat(dmMoreO()).filter(r=>r&&r.right>p.x&&r.left<p.x+w),hi=Math.max(8,...O.filter(r=>r.bottom<=p.top+1).map(r=>r.bottom+6)),lo=Math.min(innerHeight-8,...O.filter(r=>r.top>=p.bot-1).map(r=>r.top-6));
+  else{const O=dmOth().map(dmBox).concat(dmMoreO()).filter(r=>r&&r.right>p.x&&r.left<p.x+w),hi=Math.max(8,...O.filter(r=>r.bottom<=p.top+1).map(r=>r.bottom+6)),lo=Math.min(innerHeight-8,...O.filter(r=>r.top>=p.bot-1).map(r=>r.top-6));
     if(p.d==='u'){p.h=Math.min(h,Math.max(DMENU.mn,p.bot-hi));p.y=p.bot-p.h;}else{p.h=Math.min(h,Math.max(DMENU.mn,lo-p.top));p.y=p.top;if(p.d!=='d'&&p.h<h){p.h=Math.min(h,Math.max(DMENU.mn,lo-hi));p.y=lo-p.h;}}}
   T.className=p.sd;T.style.left=p.x+'px';T.style.top=p.y+'px';T.style.maxHeight=p.h+'px';dmMore();dmLine(b,p,w);}
 // まだ下に続きがあるときは、下の端をうすくする
