@@ -7,7 +7,7 @@ const wdLim=()=>Math.max(WDK.min,lvY(0)+WDK.up);
 const wdDep=(x,z)=>SKL.c&&SKL.W!=null&&kelSDw(x,z)<0?Math.max(0,SKL.W-groundH(x,z)):0;
 // チャルカムの湖の岸ぞいの浅瀬（作者が A を選択 2026-12-30）
 const wdChk=(x,z)=>CHL.c&&CHL.W!=null&&chkSDw(x,z)<5?Math.max(0,CHL.W-groundH(x,z)):0;
-const wdLk=(x,z)=>wdDep(x,z)||wdChk(x,z),wdNear=(x,z)=>SKL.c&&SKL.W!=null&&kelSDw(x,z)<60||CHL.c&&CHL.W!=null&&chkSDw(x,z)<60;
+const wdLk=(x,z)=>wdDep(x,z)||wdChk(x,z)||bspDep(x,z)/* 大きな泉（js/big-spring.js） */,wdNear=(x,z)=>bspSD(x,z)<60||SKL.c&&SKL.W!=null&&kelSDw(x,z)<60||CHL.c&&CHL.W!=null&&chkSDw(x,z)<60;
 // 車両の前・真ん中・後ろのうち、いちばん深い所
 const wdMax=(x,z,h)=>{const m=wdLk(x,z);if(!m&&!wdNear(x,z))return 0;const q=vehHalf()[0]*.8,c=Math.cos(h)*q,s=Math.sin(h)*q;return Math.max(m,wdLk(x+c,z+s),wdLk(x-c,z-s));};
 // 水の中の物：残骸・杭・小舟と、塔から沈んでいく白い壁
@@ -15,7 +15,7 @@ function wdObs(x,z){if(CHL.c&&chkSDw(x,z)<-20){const B=typeof CTW!=='undefined'&
   if(q>0&&q<610)for(let i=1;i<CERS.length;i++)if(q<=CERS[i][0]){const a=CERS[i-1],b=CERS[i],t=(q-a[0])/(b[0]-a[0]);return a[2]+(b[2]-a[2])*t>.9&&Math.abs(v-a[1]-(b[1]-a[1])*t)<a[3];}return false;}
 const wdObsV=(x,z,h)=>{if(!wdNear(x,z))return 0;const[a,b]=vehHalf(),c=Math.cos(h),s=Math.sin(h);let n=0;for(let i=-a;;i=Math.min(i+2.5,a)){for(const j of[-b,0,b])if(wdObs(x+c*i-s*j,z+s*i+c*j))n++;if(i>=a)break;}return n;};
 {const _h=hitRock;hitRock=function(x,z,h){const r=_h.apply(this,arguments);if(r)return r;if(!wdNear(x,z))return r;const a=h==null?VEH.h||0:h,d=wdMax(x,z,a),L=wdLim();
-  if(d>L&&d>wdMax(VEH.x,VEH.z,VEH.h||0)+1e-4)return`${chkSDw(x,z)<60?'湖':'塩湖'}の深い所（この車両が水の中を進めるのは、深さ${L.toFixed(1)}mまで）`;
+  if(d>L&&d>wdMax(VEH.x,VEH.z,VEH.h||0)+1e-4)return`${bspSD(x,z)<60?'泉':chkSDw(x,z)<60?'湖':'塩湖'}の深い所（この車両が水の中を進めるのは、深さ${L.toFixed(1)}mまで）`;
   const n=wdObsV(x,z,a);return n&&n>wdObsV(VEH.x,VEH.z,VEH.h||0)?chkSDw(x,z)<60?'湖の船と、いけす':'水の中の残骸':r;};}
 kelDeep=(x,z)=>wdDep(x,z)>wdLim()+.4;chkDeep=(x,z)=>wdChk(x,z)>wdLim()+.4;
 /* ---- 水の中の速さ（作者の指示 2026-12-30「その形でお願いします」：ごく浅い所は車輪、泥の底は履帯、深い所は長い脚が速い） ----

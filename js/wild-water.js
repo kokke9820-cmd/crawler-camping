@@ -7,13 +7,13 @@
 const WWC={rate:[.7,.2,.7,.5],w:{ashinaga:1,tsuchi:1,kana:1,iwa:.25},foe:{ashinaga:['oobasami'],kana:['mure','hari','oobasami'],tsuchi:['mure','kamaashi'],iwa:['hari']},near:340,stay:[50,95],gap:[60,120],hunt:.6,gi:.35},
  WW={t:0,rest:0,want:null,V:null,m:new Map(),o:null};
 const wwSlot=()=>{const h=hour();return h<4.5?3:h<9?0:h<16?1:h<19.5?2:3;},wwId=()=>Math.floor(dayNow()-(hour()<4.5?1:0))*4+wwSlot();
-const wwF=(x,z)=>Math.min(rvSD(x,z),chkSDw(x,z));// 真水の岸までの距離（水の中はマイナス）
+const wwF=(x,z)=>Math.min(rvSD(x,z),chkSDw(x,z),bspSD(x,z));// 真水の岸までの距離（水の中はマイナス）
 const wwGrad=(x,z)=>{const e=1.5,a=wwF(x+e,z)-wwF(x-e,z),b=wwF(x,z+e)-wwF(x,z-e),l=Math.hypot(a,b);return l>.3&&l<50?[a/l,b/l]:null;};
 // (x,z) から、岸まで f m の所へ寄せる
 function wwTo(x,z,f){for(let i=0;i<9;i++){const d=wwF(x,z)-f;if(Math.abs(d)<.25)return[x,z];const g=wwGrad(x,z);if(!g)return null;x-=g[0]*clamp(d,-30,30);z-=g[1]*clamp(d,-30,30);}return Math.abs(wwF(x,z)-f)<.8?[x,z]:null;}
 const wwTown=(x,z)=>MAP.cities.some(c=>Math.hypot(x-c.x,z-c.z)<c.r+260);
 // 近くの水場。泉を先に、なければ岸。同じ水場は、時間帯ごとに1回だけ決める
-function wwSpots(){const id=wwId(),R=[];for(const s of sitesNear(VEH.x,VEH.z,WWC.near))if(s.kind==='spring'&&!stIsPump(s)&&!/塩湖/.test(s.name)&&WW.m.get('s'+s.id)!==id&&!wwTown(s.x,s.z))R.push({key:'s'+s.id,x:s.x,z:s.z,s,n:'水場'});if(R.length||WW.rest>0)return R;
+function wwSpots(){const id=wwId(),R=[];for(const s of sitesNear(VEH.x,VEH.z,WWC.near))if(s.big){if(WW.m.get('s'+s.id)===id)continue;const a=Math.random()*6.283,p=wwTo(s.x+Math.cos(a)*(s.R+5),s.z+Math.sin(a)*(s.R+5),5),g=p&&wwGrad(...p);if(g)R.push({key:'s'+s.id,x:p[0],z:p[1],g,n:'大きな泉'});}else if(s.kind==='spring'&&!stIsPump(s)&&!/塩湖/.test(s.name)&&WW.m.get('s'+s.id)!==id&&!wwTown(s.x,s.z))R.push({key:'s'+s.id,x:s.x,z:s.z,s,n:'水場'});if(R.length||WW.rest>0)return R;
  for(let i=0;i<4;i++){const a=Math.random()*6.28,r=130+Math.random()*190,x=VEH.x+Math.cos(a)*r,z=VEH.z+Math.sin(a)*r,f=wwF(x,z);if(f>140||f<-40)continue;const p=wwTo(x,z,5);if(!p)continue;const key='r'+Math.round(p[0]/500)+','+Math.round(p[1]/500),g=wwGrad(...p);if(!g||WW.m.get(key)===id||wwTown(...p)||roadFar(...p)<25)continue;
   const b=[p[0]+g[0]*26,p[1]+g[1]*26];if(!huOk(...b)||Math.abs(groundH(...b)-groundH(...p))>7)continue;R.push({key,x:p[0],z:p[1],g,n:rvSD(...p)<chkSDw(...p)?'川の岸':'湖の岸'});break;}return R;}
 // 飲む場所 [x,z,水の方の向き]。重ならないように1頭ずつ決める
@@ -52,6 +52,6 @@ function wwTick(dt){if(!huWild()||HU.tc||TC.on){WW.V=WW.want=null;return;}WW.res
  const p=shPull;shPull=function(O){if(!O.ww)return O.sh&&O.sh.key?null:p(O);const e=Math.hypot(O.wp[0]-O.x,O.wp[1]-O.z);return e>.8?[Math.atan2(O.wp[1]-O.z,O.wp[0]-O.x),O.K.walk*(e>20?3:1.5)]:[O.wp[2],0];};
  // ヤマセオイは、歩く道の近くに水場があると、ときどき立ち寄って水を飲む
  const g=wldGiTo;wldGiTo=function(O){if(O.an!=='yamaseoi'||O.ma)return g(O);if(O.wy===undefined){O.wy=null;O.wq=0;}const Y=O.wy;
-  if(!Y){if(O.last>0||ANIMT<O.wq)return g(O);O.wq=ANIMT+20;const id=wwId();if(O.wid===id)return g(O);let p=null;const s=sitesNear(O.x,O.z,380).find(s=>s.kind==='spring'&&!stIsPump(s)&&!/塩湖/.test(s.name)&&!wwTown(s.x,s.z));if(s)p=[s.x,s.z];else if(wwF(O.x,O.z)<250)p=wwTo(O.x,O.z,2);/* 自分のいる側の岸 */
+  if(!Y){if(O.last>0||ANIMT<O.wq)return g(O);O.wq=ANIMT+20;const id=wwId();if(O.wid===id)return g(O);let p=null;const s=sitesNear(O.x,O.z,380).find(s=>s.kind==='spring'&&!s.big/* 岸へ寄せる方で扱う */&&!stIsPump(s)&&!/塩湖/.test(s.name)&&!wwTown(s.x,s.z));if(s)p=[s.x,s.z];else if(wwF(O.x,O.z)<250)p=wwTo(O.x,O.z,2);/* 自分のいる側の岸 */
    if(p&&!wwTown(...p)){O.wid=id;if(Math.random()<WWC.gi)O.wy={x:p[0],z:p[1],s:ANIMT,a:0};}return g(O);}
   const e=Math.hypot(Y.x-O.x,Y.z-O.z);if(O.last>0||ANIMT-Y.s>420){O.wy=null;return g(O);}if(e>O.hl+4)return[Math.atan2(Y.z-O.z,Y.x-O.x),O.K.walk*1.2];if(!Y.a)Y.a=ANIMT;if(ANIMT-Y.a>60)O.wy=null;return[Math.atan2(Y.z-O.z,Y.x-O.x),0];};}

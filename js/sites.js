@@ -2,7 +2,7 @@
    原油と水場は、丸い池ではなく「地面からしみ出す」形にする：割れ目や岩の根元からにじみ、低い方へ筋になって流れ、浅いたまりを作り、先は砂に吸われて消える。
    水場は木を置かず、砂漠の低い草と低木をまばらに生やす。井戸はポンプ式で、まわりに水も植物も置かない。採掘場は js/mine.js。形はどれも近づいたときに作る。 */
 const stHash=(s,k)=>{const v=Math.sin(s.x*12.9898+s.z*78.233+k*37.719)*43758.5453;return v-Math.floor(v);};
-const stIsPump=s=>s.kind==='spring'&&!/塩湖/.test(s.name)&&stHash(s,1)<0.42; // ポンプの井戸にする水場（場所で決まる）
+const stIsPump=s=>s.kind==='spring'&&!s.big&&!/塩湖/.test(s.name)&&stHash(s,1)<0.42; // ポンプの井戸にする水場（場所で決まる）
 // ---- 浅いたまりの場所と、油が盛り上がって固まった湧き口（どちらも地面の高さを使わずに決める。高さの計算から呼ばれるため） ----
 function stPools(s){const R=rng(s.id*53+11),L=[],put=(d,r)=>{for(let q=0;q<12;q++){const a=R()*6.283,p=[s.x+Math.cos(a)*d,s.z+Math.sin(a)*d,r];if(L.every(o=>Math.hypot(o[0]-p[0],o[1]-p[1])>(o[2]+r)*1.5)){L.push(p);return;}}};
   if(s.kind==='spring'){if(stIsPump(s))return L;put(s.r*0.06,2.6+s.r*0.025);put(s.r*0.22,1.7+R()*1.2);if(R()<0.75)put(s.r*0.3,1.5+R()*1.0);}
