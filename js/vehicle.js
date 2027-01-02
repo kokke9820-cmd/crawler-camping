@@ -176,7 +176,7 @@ function legFloor(base){let h=0;try{for(const e of engList()){const d=ENGINES[e.
    決まり：着いた足は地面に固定し、地面と同じ速さで後ろへ流す。だから、足の回る速さ（cad）と脚の届く長さ C が決まれば、着いている割合 du は du＝C×cad÷速さ で決まる（速いほど一瞬だけ着く）。
    du を先に決めたり、着いている足の動きに緩急を付けたりすると、足が地面を滑って見える（前の版は時速30kmで74%滑っていた）。
    rb＝走りの割合（0 歩き〜1 走り）。cad 1秒に足が一巡する回数の上限［歩き, 走り］（脚の長さ5mのとき）・fr bk 着く所と離れる所（歩きの歩幅の何倍か。脚の届く所まで）・g 跳ぶ間の重力（体の弧の高さが決まる）・sink 着地で腰が沈む量・up 速いときに歩数を増やす割合（vk の速さの間で少しずつ。歩数・歩幅・浮く時間を一緒に増やし、回転だけで速さを出さない）・cr 走るときの腰の低さ［走り, 最も速いとき］（sink とどちらも脚の長さの割合）・lean 前への傾き（度。作者の指示「もう少し上体をまっすぐに」で小さくした）・rk 1歩ごとの前後の揺れ（度）・sg 蹴りで体が前へ出る量（脚の長さの割合） */
-const BRK={cad:[1.45,1.42],up:.52,fr:1.5,bk:3,g:16,sink:.06,cr:[.085,.13],lean:2.5,rk:1.2,sg:.06,v:[6,18],vk:[28,52]};
+const BRK={cad:[1.5,1.6],up:.56,fr:1.5,bk:3,g:16,sink:.06,cr:[.085,.13],lean:2.5,rk:1.2,sg:.06,v:[6,18],vk:[28,52]};
 const brGo=v=>clamp((Math.abs(v)-BRK.v[0])/BRK.v[1],0,1),brK=v=>{const x=clamp((Math.abs(v)-BRK.vk[0])/BRK.vk[1],0,1);return x*x*(3-2*x);},brCr=z=>BRK.cr[0]+(BRK.cr[1]-BRK.cr[0])*z,brCad=(len,rb,z)=>(1+BRK.up*z)*(BRK.cad[0]+(BRK.cad[1]-BRK.cad[0])*rb)*clamp(Math.sqrt(5/len),.75,1.3);
 const brDu=(C,dph,d)=>d>1e-6&&dph>0?clamp(C*dph/d,.045,.6):.6;
 // 体の上下（m）：着いた瞬間に沈み、受け止めて、離れたら投げ上げた物と同じ弧で飛ぶ。c 1秒に足が一巡する回数
