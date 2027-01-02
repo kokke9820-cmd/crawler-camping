@@ -988,7 +988,7 @@ function siteTick(hours,dt){jobTick();RADAR.t-=dt;if(RADAR.t<=0){RADAR.t=1;RADAR
     else if((dep&&!S.drills&&!S.arms)||(!dep&&!S.drills&&!S.cranes&&!S.arms))SITE.msg=dep?Math.abs(VEH.v||0)>.5?'掘るには掘削ドリル塔が要ります':'':'発掘するにはクレーン・掘削ドリル塔・建設機械のどれかが要ります';
     else if(dep&&!drillOn&&!armOn)SITE.msg=DEP.g.drill.on?'ドリルを展開中…':S.drills&&Math.abs(VEH.v||0)>.5?'止まると掘れます':'';
     else if(dep&&!drillOn&&RES[cur.res].liquid)SITE.msg=RES[cur.res].name+'は建設機械では掘れません（掘削ドリル塔が要ります）';
-    else if(!dep&&!DEP.dig&&!(S.drills&&DEP.g.drill.v>0.99))SITE.msg='「⚙ 機能」で発掘を始めると掘り出せます';
+    else if(!dep&&!DEP.dig&&!(S.drills&&DEP.g.drill.v>0.99))SITE.msg='止まって、出てくる発掘の印を押すと掘り出せます';
     else if(st.rem<0.05)SITE.msg='掘り尽くしました（毎日少しずつ戻ります）';
     else{const outF=DEP.g.outrig.v>0.99?Math.min(1,S.outr/(2*Math.max(1,S.drills))):0;const rate=dep?((drillOn?S.drills*6*(0.5+0.5*outF)*(RES[cur.res].liquid?.15:1):0)+0)*(1+0.25*jobE('miner')):(S.cranes*1.2+S.drills*0.8+S.armDig)*(1+0.3*jobE('crane'));const ys=dep?{[cur.res]:1}:cur.yields;let got=0,full=false;
       const JU=jobUse();const cap={rad:S.radCap-JU.rad-invSum(r=>r.rad),solid:oreCap()-invSum(r=>!r.liquid&&!r.parts&&!r.rad&&!r.food&&!r.fuelres),parts:S.small*CAPX.small-JU.small-invSum(r=>r.parts),liquid:capLeft(dep&&RES[cur.res].liquid?cur.res:'water')};

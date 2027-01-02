@@ -8,7 +8,7 @@
 const LAY={D:(()=>{try{return JSON.parse(localStorage.getItem('crawlerLay')||'{}')||{};}catch(e){return{};}})(),ed:null,undo:[],sel:null,g:10,k:null,el:new Map(),
   key(){const C=document.body.classList;let s=null;if(C.contains('titling'))return null;
     if(C.contains('touring')){const t=document.getElementById('tour');s=!t?null:t.classList.contains('town')?t.classList.contains('fine')?'town2':'town':'tour';}
-    else if(C.contains('basing'))s='base';else if(DRIVE.on)s=C.contains('tst')?'tst':'drv';else if(C.contains('bpt'))s='bld';
+    else if(C.contains('basing'))s='base';else if(DRIVE.on)s=C.contains('tst')?'tst':C.contains('ck')?'dck':'drv';/* dck＝旅の運転画面（js/cockpit.js） */else if(C.contains('bpt'))s='bld';
     return s&&s+(UIL.on?'L':'P');},
   has(id){const o=LAY.D[LAY.key()];return!!(o&&o[id]&&o[id].p);}};
 const layLoad=()=>{try{LAY.D=JSON.parse(localStorage.getItem('crawlerLay')||'{}')||{};}catch(e){LAY.D={};}},laySave=()=>{try{if(Object.keys(LAY.D).length)localStorage.setItem('crawlerLay',JSON.stringify(LAY.D));else localStorage.removeItem('crawlerLay');}catch(e){}};
@@ -24,7 +24,7 @@ const LAYN={bMenu:'≡',vehName:'車両の名前',bSave:'保存',modeSeg:'外側
 const layEl=u=>{let e=LAY.el.get(u[1]);if(!e||!e.isConnected){e=document.querySelector(u[1]);if(e)LAY.el.set(u[1],e);}return e;};
 const layBox=e=>{if(!e||!e.getClientRects().length)return null;const r=e.getBoundingClientRect();return r.width>2&&r.height>2&&getComputedStyle(e).visibility!=='hidden'?r:null;};
 function layUnits(){const k=LAY.key();if(!k)return[];const s=k.slice(0,-1);let U=(LAYU[s]||[]).slice();
-  if(s==='drv'||s==='tst')for(const id in DMENU.L)if(!U.some(u=>u[0]===id))U.push([id,'#'+id,DMENU.L[id],id==='top'?'w':'']);
+  if(s==='drv'||s==='dck'||s==='tst')for(const id in DMENU.L)if(!U.some(u=>u[0]===id))U.push([id,'#'+id,DMENU.L[id],id==='top'?'w':'']);
   if(s==='bld'){if(k==='bldP'||UIL.short)U=U.filter(u=>u[0]!=='adjWin');for(const e of document.getElementById('top').children)if(e.id&&e.id!=='bDay')U.push([e.id,'#'+e.id,LAYN[e.id]||e.textContent.trim().slice(0,12)||'上のボタン','']);}
   return U;}
 /* ---- 覚えた場所と大きさを、実物に付ける ---- */

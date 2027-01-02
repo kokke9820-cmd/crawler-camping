@@ -6,8 +6,8 @@
    ・置き場所と大きさを変える画面は js/layout.js（2026-12-26 にこのファイルから移し、全部の画面で使えるようにした）
    ・運転画面に新しい物を足したら、DMENU.L に id と名前を足す。運転中だけ動かす物（DMENU.S）は、車両を作る画面では元の場所のまま */
 const DMENU={V:{},open:null,ex:{},pl:null,h:'',sig:'',t:0,ed:null,
-  L:{top:'上のバー',hudTop:'運転のカード',hudCards:'知らせ',lvbar:'階',viewbar:'視点',diBag:'荷物',diCrew:'乗組員',diCar:'車体',diNote:'旅の手帳',bJump:'ジャンプ',hudSky:'天気と時間',hudCam:'カメラ',bmMapBtn:'地図を開く',minimap:'地図',dpad:'移動・速さ・計器'},
-  I:['diBag','diCrew','diCar','diNote'],S:new Set(['top','hudCards','diBag','diCrew','diCar','diNote','bJump','bmMapBtn','minimap','dpad']),
+  L:{top:'上のバー',hudTop:'運転のカード',hudCards:'知らせ',lvbar:'階',viewbar:'視点',diBag:'荷物',diCrew:'乗組員',diCar:'車体',diNote:'旅の手帳',bJump:'ジャンプ',hudSky:'天気と時間',hudCam:'カメラ',bmMapBtn:'地図を開く',minimap:'地図',dpad:'運転席の盤',ckInfo:'時刻と場所',ckFire:'撃つ',ckFace:'顔をねらう',ckCity:'街に入る'},
+  I:['diBag','diCrew','diCar','diNote'],S:new Set(['top','hudCards','diBag','diCrew','diCar','diNote','bJump','bmMapBtn','minimap','dpad','ckInfo','ckFire','ckFace','ckCity']),
   set:Object.assign({snap:1,grp:0},(()=>{try{return JSON.parse(localStorage.getItem('crawlerDrvMenu')||'{}');}catch(e){return{};}})())};
 DMENU.open=DMENU.I.includes(DMENU.set.open)?DMENU.set.open:null;DMENU.ex=DMENU.set.ex||{};
 const dmSave=()=>{DMENU.set.open=DMENU.open;DMENU.set.ex=DMENU.ex;try{localStorage.setItem('crawlerDrvMenu',JSON.stringify(DMENU.set));}catch(e){}};
@@ -18,7 +18,7 @@ const dmDir=p=>{const d=Math.hypot(p.x-VEH.x,p.z-VEH.z),a=(Math.atan2(p.x-VEH.x,
 const DMR={
   diBag(){const S=STATS.cargo||{},R=[],load=invWeight()+mvJobWt(),full=S.fullWt||0,U=jobUse(),live=!BUILDMODE&&crew.length>0;
     const kids=f=>Object.entries(INV).filter(([k,v])=>RES[k]&&f(RES[k],k)&&v>=qtyMin(k)).sort((a,b)=>b[1]-a[1]).map(([k,v])=>[RES[k].name,qtyS(k,v)]);
-    const box=(k,n,used,cap,u,s,job)=>{if(job>0)s.push(['依頼の荷の分',u(job)]);if(cap>0||used>0||s.length)R.push({k,n,v:u(used)+' ／ '+u(cap),f:cap>0?used/cap:1,w:used>cap+.01,s});};
+    const box=(k,n,used,cap,u,s,job)=>{if(job>0)s.push(['依頼の荷の分',u(job)]);if(used>cap+.01)s.unshift(['入りきらない分',u(used-cap),1],['直し方','街で売るか、入れ物を増やす']);if(cap>0||used>0||s.length)R.push({k,n,v:u(used)+' ／ '+u(cap),f:cap>0?used/cap:1,w:used>cap+.01,s});};
     R.push({k:'all',n:'積んだ重さ',v:dmT(load)+(full?' ／ '+dmT(full):''),f:full?load/full:0});
     {const c=fuelCap(),v=INV.fuel||0;R.push({k:'fuel',n:'燃料',v:qtyS('fuel',v)+' ／ '+qtyS('fuel',c),f:c?v/c:0,w:c>0&&v<c*.15});}
     R.push({k:'drink',n:'飲料水',v:Math.round((INV.drink||0)*10)/10+'L・'+dmDay((INV.drink||0)/Math.max(.001,drinkUse())),f:(INV.drink||0)/Math.max(1,drinkCap()),w:live&&LIFE.waterDays<3});
@@ -35,19 +35,19 @@ const DMR={
   diCar(){const M=mvState(),s=STATS,R=[],E=engList(),kmh=c=>Math.round(M.v(c))+' km/h';let V=null,D=null;try{if(CFG.dmg&&cbHasDmg(CFG.dmg)){V=cbMe();D=cbD(CFG.dmg);}}catch(e){}
     let a=0,b=0;const Z=ZK.map(z=>{const f=V?clamp(cbZf(V,D,z),0,1):1;let t='';if(V){const Q=V.zones[z];a+=Math.max(0,Q.hp-(D.z[z]||0));b+=Q.hp;if(Q.ar)t='・装甲 '+Math.round(cbArL(V,D,z)/Q.ar*100)+'%';}return[ZN[z],Math.round(f*100)+'%'+t,f<.36];}),all=b?a/b:1;
     R.push({k:'hp',n:'車体の装甲と耐久',v:Math.round(all*100)+'%',f:all,w:Z.some(z=>z[2]),s:[...Z,['大破する残り',Math.round((1-DMW.lim)*100)+'%']]});
+    {const p=M.crawl?0:M.perKm(1);if(p>0)R.push({k:'km',n:'燃料で走れる',v:'約 '+Math.round((INV.fuel||0)*1000/p)+' km',s:[['1 kmに使う燃料',(p<10?p.toFixed(1):Math.round(p))+' L']]});}
+    R.push({k:'cl',n:'登れる坂',v:Math.round(M.climb(1))+'°',s:MVSF.map((n,c)=>[n,Math.round(M.climb(c))+'°'])});
     R.push({k:'wt',n:'総重量',v:dmT(M.w)+' ／ '+dmT(M.w/M.over),f:M.over,w:M.over>1,s:[['車体',dmT(M.W0)],['荷',dmT(M.load)]]});
     R.push({k:'sp',n:'最高の速さ',v:kmh(0),s:MVSF.map((n,c)=>[n,kmh(c)])});
-    R.push({k:'cl',n:'登れる坂',v:Math.round(M.climb(1))+'°',s:MVSF.map((n,c)=>[n,Math.round(M.climb(c))+'°'])});
     R.push({k:'en',n:'エンジン',v:Math.round(M.hp)+' 馬力',w:E.length>0&&M.hp<=0,s:E.length?[['数',E.length+' 基'],['移動装置',M.G.n]]:[['数','なし']]});
-    {const p=M.crawl?0:M.perKm(1);if(p>0)R.push({k:'km',n:'燃料で走れる',v:'約 '+Math.round((INV.fuel||0)*1000/p)+' km',s:[['1 kmに使う燃料',(p<10?p.toFixed(1):Math.round(p))+' L']]});}
     {const p=powView();R.push({k:'pw',n:'電力',v:p.dem+' ／ '+p.sup,f:p.sup?p.dem/p.sup:p.dem?1:0,w:p.dem>p.sup,s:[['使う電力',p.dem],['作る電力',p.sup],...(p.dead?[['壊れて止まった発電',p.dead,1]]:[])]});if(p.cap)R.push({k:'bt',n:'蓄電池',v:Math.round(p.bat/p.cap*100)+'%',f:p.bat/p.cap,w:p.bat<p.cap*.1,s:[['たまった電気',p.bat+' ／ '+p.cap]]});}
     if(s.fire&&s.fire.weapons)R.push({k:'fi',n:'武装',v:s.fire.weapons+' 門',s:[['火器管制席の受け持ち',s.fire.ctrl+' 門'],['防護力',s.defense]]});else R.push({k:'df',n:'防護力',v:s.defense});
     return R;},
   diNote(){const R=[],c=cityAt(VEH.x,VEH.z),[p]=nearestPlace(),m=Math.floor(gameMin)%1440,A=JOBST.active;
-    R.push({k:'near',n:c?'いまいる街':'いちばん近い所',v:c?c.name:p?p.name:'—',s:c||!p?null:[['方角と距離',dmDir(p)]]});
     A.forEach((j,i)=>{const left=j.due?j.due-dayNow():null,to=j.type==='survey'?MAP.sites.find(q=>q.id===j.site):j.x!=null?(j.done?cityByName(j.from):j):cityByName(j.to||j.from);
       R.push({k:'j'+i,n:'依頼：'+(j.fk?JTYPE[j.fk]:j.type==='hunt'?'討伐':j.type==='survey'?'調査':j.type==='supply'?'納品':j.type==='pass'?'送迎':'運送'),v:left!=null?'あと'+ecDays(left):['survey','hunt','obs'].includes(j.type)&&j.done?j.from+'へ報告':j.to||j.from||'',w:left!=null&&left<.5,s:[['内容',jobTitle(j)],...(to?[['届け先まで',dmDir(j.type==='survey'&&j.done?cityByName(j.from)||to:to)]]:[]),...(j.type==='supply'?[['いま',qtyS(j.res,INV[j.res]||0)+' ／ '+qtyS(j.res,j.amt)]]:[]),['報酬',j.reward+' Cr']]});});
     if(!A.length)R.push({k:'j',n:'受けた依頼',v:'なし'});
+    R.push({k:'near',n:c?'いまいる街':'いちばん近い所',v:c?c.name:p?p.name:'—',s:c||!p?null:[['方角と距離',dmDir(p)]]});
     if(!BUILDMODE)R.push(...mkNote());/* 脱皮殻の場所と、信号の記録（js/mukade-calm.js） */
     if(!BUILDMODE){const ow=crew.reduce((a,q)=>a+q.owed,0);R.push({k:'cr',n:'所持金',v:Math.floor(CR).toLocaleString()+' Cr',s:[['給料の未払い',Math.round(ow)+' Cr'],...(JOBST.loan>0?[['配送ギルドへの借金',Math.round(JOBST.loan).toLocaleString()+' Cr']]:[]),...(JOBST.resc>0?[['救助の立て替え',Math.round(JOBST.resc).toLocaleString()+' Cr']]:[])]});R.push({k:'gr',n:'ギルドのランク',v:'',s:Object.keys(GLD).map(k=>[guildN(k),GRANK[guildRank(k)]])});}
     R.push({k:'tm',n:'時刻',v:Math.floor(dayNow())+1+'日目 '+String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')});R.push({k:'wx',n:'空',v:wxName()});return R;}};
@@ -66,7 +66,7 @@ let dmAdd;
     行の代わりに自前の絵を出すときは、rows の代わりに view:{w:幅, make(箱){…}, tick(箱){…}, warn(){…}} を渡す。make＝開いたときに1回（中身と、押したときの働きを入れる）、tick＝開いている間 0.5秒ごと（変わった所だけ書きかえる）、warn＝「!」を出すとき true（どの画面でも2〜3秒ごと）。w・tick・warn はなくてよい。大きさが変わったら dmFit() を呼ぶ */
  dmAdd=o=>{if(DMENU.I.includes(o.id))return;const L=Object.entries(DMENU.L),k=L.findIndex(e=>e[0]===DMENU.I[DMENU.I.length-1])+1;L.splice(k,0,[o.id,o.name]);DMENU.L=Object.fromEntries(L);DMENU.I.push(o.id);DMENU.S.add(o.id);DMR[o.id]=o.rows||(()=>[]);if(o.view)DMENU.V[o.id]=o.view;WINS.push(o.id);icon(o.id,o.svg);col();if(DMENU.set.open===o.id)DMENU.open=o.id;pdApply();};
  hud.insertAdjacentHTML('beforeend','<i class="dln" id="dlnA"></i><i class="dln" id="dlnB"></i><div id="diTree" hidden></div>');
- const at=(b,s)=>`bottom:calc(${b}px + var(--i)*${s}px)`,J='body:has(#bJump:not([hidden])) .dic';
+ const at=(b,s)=>`bottom:calc(${b}px + var(--i)*${s}px)`,J='body:not(.ck):has(#bJump:not([hidden])) .dic';
  const st=document.createElement('style');st.textContent=`
 .dic{position:fixed;right:10px;width:60px;height:52px;min-height:0;padding:5px;border-radius:12px;z-index:5;background:rgba(24,20,17,.88);border:1px solid rgba(255,220,170,.3);touch-action:manipulation}
 .dic svg{display:block;width:100%;height:100%;fill:#f6e8cf;pointer-events:none}.dic.on{background:var(--ac)}.dic.on svg{fill:#2a1a08}.dic:focus-visible{outline:3px solid #ffd24a}
@@ -135,6 +135,6 @@ afterLoad(()=>{let n=0;setInterval(()=>{if(!DRIVE.on||DMENU.ed||document.hidden|
 /* ---- 置き場所：運転中だけ動かす物は、運転の画面のときだけずらす ---- */
 WINS.push(...[...DMENU.S].filter(i=>!WINS.includes(i)));
 {const _p=pdApply;pdApply=function(){const k={};for(const id of DMENU.S)if(PD.off[id]){k[id]=PD.off[id];delete PD.off[id];}try{_p();}finally{Object.assign(PD.off,k);}
-  let s='';for(const id in k){const f=PD.fix[id]||[0,0];s+=`\nbody.drv:not(.tst) #${id}{translate:${Math.round(k[id][0]+f[0])}px ${Math.round(k[id][1]+f[1])}px !important}`;}if(s)PD.css.textContent+=s;};pdApply();}
+  let s='';for(const id in k){const f=PD.fix[id]||[0,0];s+=`\nbody.drv:not(.tst):not(.ck) #${id}{translate:${Math.round(k[id][0]+f[0])}px ${Math.round(k[id][1]+f[1])}px !important}`;}if(s)PD.css.textContent+=s;};pdApply();}
 /* 動かした先が画面の端でも、カメラ・天気の一覧が画面の中に出るようにする */
 {for(const[b,p]of[['bCamV','camPop'],['bSky','skyPop']]){const e=document.getElementById(p),f=()=>{e.style.translate='';if(e.hidden)return;const r=e.getBoundingClientRect(),x=r.left<8?8-r.left:r.right>innerWidth-8?innerWidth-8-r.right:0;if(x)e.style.translate=Math.round(x/winK(b==='bSky'?'hudSky':'hudCam'))+'px 0';};document.getElementById(b).addEventListener('click',f);e.addEventListener('click',()=>setTimeout(f,0));}}
