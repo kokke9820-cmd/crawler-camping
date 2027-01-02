@@ -118,7 +118,7 @@ function layEdit(on){if(on===!!LAY.ed)return;const C=document.body.classList;
     const G2=LAY.sel?grp(LAY.sel):[];L.forEach((u,i)=>{const id=u[0],r=R[i];if(!r)return;let h=F[id];if(!h){h=F[id]=document.createElement('button');h.type='button';h.className='h';h.dataset.i=id;h.setAttribute('aria-label',u[2]);h.innerHTML='<span></span><i class="c"></i>';el.append(h);}
       const hit=R.some((o,j)=>j!==i&&o&&Math.min(o.right,r.right)-Math.max(o.left,r.left)>3&&Math.min(o.bottom,r.bottom)-Math.max(o.top,r.top)>3),[fx,fy]=corner(r),on=LAY.sel===id,s=`left:${r.left-3}px;top:${r.top-3}px;width:${r.width+6}px;height:${r.height+6}px;z-index:${on?1:0};--ox:${Math.round(clamp((fx?r.left:innerWidth-r.right)-1,-3,30))}px;--oy:${Math.round(clamp((fy?r.top:innerHeight-r.bottom)-1,-3,30))}px`;if(h._s!==s){h._s=s;h.style.cssText=s;}
       const c='h'+(hit?' hit':'')+(G2.includes(id)?' on':'')+(on?' me':'')+(fx?' cl':' cr')+(fy?' ct':' cb');if(h.className!==c)h.className=c;const x=id==='hudCards'&&!layEl(u).firstChild?u[2]:'';if(h.firstChild.textContent!==x)h.firstChild.textContent=x;});requestAnimationFrame(tick);};
-  fold(innerWidth<=560||innerHeight<=480);ui();tick();q('ok').focus({preventScroll:true});}
+  fold(true);/* はじめは小さく開く。大きさのボタンは畳んでも残る */ui();tick();q('ok').focus({preventScroll:true});}
 {const _s=stopDrive;stopDrive=function(){layEdit(false);return _s.apply(this,arguments);};}
 {const b=document.createElement('button');b.id='bDrvLay';b.textContent='▦ 画面の配置と大きさを変える';b.onclick=()=>layEdit(true);const k=document.getElementById('wkBox');if(k)k.after(b);else document.getElementById('topMenu').prepend(b);}
 /* 「≡」を動かした先でも、一覧がそのそばの、画面の中に出るようにする */
