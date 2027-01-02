@@ -172,14 +172,21 @@ function legOffUpdate(){const c=legCfg(),base=legClear(),now=performance.now()/1
 // 降着でいちばん下げたときの車台の底の高さ：車体の下のエンジンが地面にめりこまない所まで（エンジンも車体と一緒に下がる）
 function legFloor(base){let h=0;try{for(const e of engList()){const d=ENGINES[e.t];if(d)h=Math.max(h,Math.min(d.h,base-0.2));}}catch(err){}return Math.max(0.15,h>0?h+0.22:0);}
 // 足の運びの速さ（1秒の周の数）に上限 c をつける。速く走っても足がちらつかず、大股で走って見えるように（作者の指示 2026-12-23 で脚が速くなったため）
-/* ---- 二脚の走り ---- 作者の指示 2027-01-02「速度を上げた二脚車の足が高速で稼働しすぎる。回転力ではなく強い蹴りだしと推進力で加速と速度を表現して」
-   速くなるほど、足を回す速さは上げずに、歩幅・地面を蹴る長さ・両足が浮く時間・体の上下・前への傾きを大きくする。rb＝走りの割合（0 歩き〜1 走り）
-   cad 1秒に足が一巡する回数の上限［歩き, 走り］（脚の長さ5mのとき）・du 走りで足が地面に着いている割合・fr bk 着く所と蹴り終わる所（歩きの歩幅の何倍か）・hop 体の上下（脚の長さの割合）・lean 前への傾き（度）・sg 蹴った瞬間に体が前へ出る量（同じ） */
-const BRK={cad:[1.3,1.1],du:.34,fr:.95,bk:2.1,hop:.075,lean:6,sg:.035,v:[8,27]};
-const brGo=v=>clamp((Math.abs(v)-BRK.v[0])/BRK.v[1],0,1),brCad=(len,rb)=>(BRK.cad[0]+(BRK.cad[1]-BRK.cad[0])*rb)*clamp(Math.sqrt(5/len),.75,1.3);
-// 相手の車両の足の運び：d 進んだ量 → 足の一巡の割合。op は今のコマ
-const legAdv=(U,d,dt)=>{if(!U.bw)return d/U.cyc;const v=dt>1e-4?d/dt:0;U.rb=(U.rb||0)+(brGo(v)-(U.rb||0))*Math.min(1,dt*3);U.rs=U.rb>(U.rs?.35:.55);return legCad(d/(U.bw*(1+.6*U.rb)),dt,brCad(U.bl,U.rb));};
-const legOp=(U,k)=>U.rs&&U.rf&&!(U.still>.4)?U.rf[Math.floor(((U.ph%1)+1)%1*U.rf.length)%U.rf.length]:U.frames[k];
+/* ---- 二脚の走り ---- 作者の指示 2027-01-02「回転力ではなく強い蹴りだしと推進力で加速と速度を表現して」「まだ滑るように動いて見える」→「低く長く跳ぶ動き」で了承
+   決まり：着いた足は地面に固定し、地面と同じ速さで後ろへ流す。だから、足の回る速さ（cad）と脚の届く長さ C が決まれば、着いている割合 du は du＝C×cad÷速さ で決まる（速いほど一瞬だけ着く）。
+   du を先に決めたり、着いている足の動きに緩急を付けたりすると、足が地面を滑って見える（前の版は時速30kmで74%滑っていた）。
+   rb＝走りの割合（0 歩き〜1 走り）。cad 1秒に足が一巡する回数の上限［歩き, 走り］（脚の長さ5mのとき）・fr bk 着く所と離れる所（歩きの歩幅の何倍か。脚の届く所まで）・g 跳ぶ間の重力（体の弧の高さが決まる）・sink 着地で腰が沈む量・up 速いときに歩数を増やす割合（vk の速さの間で少しずつ。歩数・歩幅・浮く時間を一緒に増やし、回転だけで速さを出さない）・cr 走るときの腰の低さ［走り, 最も速いとき］（sink とどちらも脚の長さの割合）・lean 前への傾き（度。作者の指示「もう少し上体をまっすぐに」で小さくした）・rk 1歩ごとの前後の揺れ（度）・sg 蹴りで体が前へ出る量（脚の長さの割合） */
+const BRK={cad:[1.45,1.42],up:.52,fr:1.5,bk:3,g:16,sink:.06,cr:[.085,.13],lean:2.5,rk:1.2,sg:.06,v:[6,18],vk:[28,52]};
+const brGo=v=>clamp((Math.abs(v)-BRK.v[0])/BRK.v[1],0,1),brK=v=>{const x=clamp((Math.abs(v)-BRK.vk[0])/BRK.vk[1],0,1);return x*x*(3-2*x);},brCr=z=>BRK.cr[0]+(BRK.cr[1]-BRK.cr[0])*z,brCad=(len,rb,z)=>(1+BRK.up*z)*(BRK.cad[0]+(BRK.cad[1]-BRK.cad[0])*rb)*clamp(Math.sqrt(5/len),.75,1.3);
+const brDu=(C,dph,d)=>d>1e-6&&dph>0?clamp(C*dph/d,.045,.6):.6;
+// 体の上下（m）：着いた瞬間に沈み、受け止めて、離れたら投げ上げた物と同じ弧で飛ぶ。c 1秒に足が一巡する回数
+const brBob=(ph,du,c,len,rb,z)=>{const s=((ph*2)%1+1)%1,a=Math.min(.98,du*2),T=(1-a)/(2*Math.max(.3,c)),H=Math.min(.14*len,BRK.g*T*T/8)*(du<.5?1:0),D=Math.min(H*a/(1-a),.05*len),p=(s-a)/(1-a),q=s/.16;
+  return rb*((s>a?4*H*p*(1-p):-4*D*(s/a)*(1-s/a))-BRK.sink*(1-.35*z)*len*q*Math.exp(1-q)-brCr(z)*len);};
+// 相手の車両の足の運び：d 進んだ量 → 足の一巡の割合
+const legAdv=(U,d,dt)=>{if(!U.bw)return d/U.cyc;const v=dt>1e-4?d/dt:0;U.rb=(U.rb||0)+(brGo(v)-(U.rb||0))*Math.min(1,dt*4);U.rs=U.rb>(U.rs?.2:.35);const C=U.bw+(U.bR-U.bw)*U.rb,n=legCad(d*.6/C,dt,brCad(U.bl,U.rb,brK(v)));if(n>0)U.du=Math.min(.45,brDu(C,n,d));return n;};
+// 走る姿のコマは、着いている割合 BRF で取ってある。今の割合 du に合わせて、着いている間と浮いている間の長さを読み替える
+const BRF=.2;
+const legOp=(U,k)=>{if(!(U.rs&&U.rf&&!(U.still>.4)))return U.frames[k];const h=((U.ph%1)+1)%1*2,o=Math.floor(h),s=h-o,a=2*(U.du||BRF),b=2*BRF,t=s<a?s/a*b:b+(s-a)/(1-a)*(1-b),N=U.rf.length;return U.rf[Math.floor((o+t)/2*N)%N];};
 const legCad=(n,dt,c)=>{if(!(dt>1e-4))return n;const r=n/dt/c;return n/Math.pow(1+r*r*r*r,.25);};
 function drawLegs(VM){const G=legGeom(),M=buildLegMeshes(),{T,len,w,f}=G,D=Math.PI/180,c=G.c;
   const now=ANIMT,dt=Math.min(.1,LEGST.t?now-LEGST.t:0);LEGST.t=now;
@@ -5122,11 +5129,11 @@ function cbBuildOpp(src){
     if(tr){let d=9;for(const q of (tireCfg().P||[]))d=Math.min(d,q.d||d);P=Math.PI*Math.min(d,9);}
     if(lg){try{const G=legGeom();cyc=Math.max(.5,2*(22*Math.PI/180)*Math.max(1,G.reach+W*.25)/.5);}catch(e){}}
     R.ga=src.cr?null:gaInfo();const frames=[],rf=[];if(src.cr)R.cr=crRec(src.cr,R);
-    else try{for(let k=0;k<=N+NR;k++){const idle=k===N,rn=k>N;/* 二脚は、走る姿も取っておく */travel=idle||rn?0:k*P/N;driving=!idle;
-        if(lg){LEGST.rb=rn?1:0;LEGST.run=rn?.3:0;LEGST.kp=0;LEGST.ph=idle?0:rn?(k-N-1)/NR:k/N;LEGST.amp=idle?0:1;LEGST.tr=travel;LEGST.t=ANIMT;LEGST.ot=performance.now()/1000;LEGST.off=null;LEGST.h=null;LEGST.dir=1;}
+    else try{for(let k=0;k<=N+NR;k++){const idle=k===N,rn=k>N;/* 二脚は、走る姿も取っておく */travel=idle||rn?0:k*P/N;driving=!idle;if(bpW&&k===N)R.bw=LEGST.C;
+        if(lg){LEGST.du=rn?BRF:.6;LEGST.cf=1.4;LEGST.zk=rn?.5:0;LEGST.sk=LEGST.go=0;LEGST.rb=rn?1:0;LEGST.run=rn?.3:0;LEGST.kp=0;LEGST.ph=idle?0:rn?(k-N-1)/NR:k/N;LEGST.amp=idle?0:1;LEGST.tr=travel;LEGST.t=ANIMT;LEGST.ot=performance.now()/1000;LEGST.off=null;LEGST.h=null;LEGST.dir=1;}
         const ops=[];CBREC=ops;try{drawVehBody(CB.sky||skyAt(13),ANIMT,false);}finally{CBREC=null;}(rn?rf:frames).push(ops);}}
     finally{VPm=pVP;travel=sTr;driving=sDr;Object.assign(LEGST,sLS);}
-    R.frames=R.cr?null:frames;if(bpW&&!R.cr){const G=legGeom();R.bl=G.len[0]+G.len[1]+(G.lm||0);R.bw=(G.lm?.24:.3)*R.bl*2/.6;R.rf=rf;}R.ops=R.cr?R.cr.sets.idle[0]:frames[lg?N:0];if(AR.build)try{/* 闘技場では、近接の腕の打つ姿も取っておく（js/arena.js） */const pV=VPm;VPm=M4.id();try{arBuilt(R,()=>{const ops=[];CBREC=ops;try{drawVehBody(CB.sky||skyAt(13),ANIMT,false);}finally{CBREC=null;}return ops;});}finally{VPm=pV;}}catch(e){console.error(e);}R.lev=legLevel();R.ry=legReachY();R.sr=suspR();R.sk=suspK();R.N=N;R.P=P;R.cyc=cyc;R.lg=lg;R.trav=0;R.ph=0;R.still=0;R.GM=Object.assign({},GM);R.VS=VS;R.LEGM=LEGM;R.BIPM=BIPM&&Object.fromEntries(Object.entries(BIPM).filter(e=>e[1]&&e[1].tri));
+    R.frames=R.cr?null:frames;if(bpW&&!R.cr){const G=legGeom();R.bl=G.len[0]+G.len[1]+(G.lm||0);R.bR=LEGST.C;R.rf=rf;}R.ops=R.cr?R.cr.sets.idle[0]:frames[lg?N:0];if(AR.build)try{/* 闘技場では、近接の腕の打つ姿も取っておく（js/arena.js） */const pV=VPm;VPm=M4.id();try{arBuilt(R,()=>{const ops=[];CBREC=ops;try{drawVehBody(CB.sky||skyAt(13),ANIMT,false);}finally{CBREC=null;}return ops;});}finally{VPm=pV;}}catch(e){console.error(e);}R.lev=legLevel();R.ry=legReachY();R.sr=suspR();R.sk=suspK();R.N=N;R.P=P;R.cyc=cyc;R.lg=lg;R.trav=0;R.ph=0;R.still=0;R.GM=Object.assign({},GM);R.VS=VS;R.LEGM=LEGM;R.BIPM=BIPM&&Object.fromEntries(Object.entries(BIPM).filter(e=>e[1]&&e[1].tri));
   }catch(e){err=e;console.error(e);}
   finally{
     for(const k of Object.keys(GM))delete GM[k];Object.assign(GM,keep);VS=pVS;LEGM=pLEGM;BIPM=pBIPM;if(pUi)vehUiReset=pUi;

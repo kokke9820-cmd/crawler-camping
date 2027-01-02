@@ -31,10 +31,10 @@ let GDMF=0;
 function gdMesh(lite,J){J=J||GWJ;const D=GDM[J.f];if(D.st!==2){if(!D.st||D.st===3&&Date.now()-D.t>8000){D.st=1;gdLoad(D,J.f).catch(e=>{console.warn('二脚の形を読めませんでした',e);D.st=3;D.t=Date.now();});}return null;}
   const l=lite?1:0;if(D['ok'+l])return D.L[l];const t=performance.now();if(!(t-GDMF<5)){const i=D.Q.findIndex(q=>q.l===l);if(i>=0){gdMake(D,D.Q.splice(i,1)[0]);GDMF=t;}if(!D.Q.some(q=>q.l===l))D['ok'+l]=1;}return D['ok'+l]?D.L[l]:null;}
 /* ---- 歩き ---- G＝{J 機体（GWJ か GWL）, x,y,z,h, ph 歩きの周期0〜1, amp 歩いている度合い, kf・kl 進む向き（体から見た前・右の割合）, run 走っている度合い, ty 武器の左右の向き（哨戒戦車。車体から。±arc まで）, yw 砲塔2つの向き（遊撃戦車）, el 武器の上下, rc 右の反動, cl 左右の爪の振り上げ} */
-// 走るほど、足が地面に着いている割合を減らして、蹴って浮く（作者の指示 2027-01-02。車両の二脚は js/vehicle.js の BRK）
-const gdDu=r=>.58-.23*r;
-const gdLeg=(G,s)=>{const J=G.J,u=(G.ph+(s>0?0:.5))%1,A=G.amp,r=G.run||0,D=gdDu(r),sw=u<D?0:(u-D)/(1-D),st=G.st||J.st,e=sw*sw*(3-2*sw),f=st*(1-.2*r),b=st*(1+.25*r),x=(u<D?f-(f+b)*Math.pow(u/D,1+.5*r):-b+(f+b)*e)*A,y=Math.sin(Math.PI*sw)*J.lift*(1+.5*r)*A;return[x*(G.kf==null?1:G.kf)+.12*(1-A)*s,y,sw,x*(G.kl||0)];};
-function gdPose(G){const J=G.J,q=J.hip[1]/6.363,run=G.run||0,bob=((Math.cos(G.ph*Math.PI*4)*.09*(1-run)-run*.3*(Math.cos((G.ph-gdDu(run)/2)*Math.PI*4)+.3)-.13*(1-run))*G.amp-.1)*q,sway=Math.sin(G.ph*Math.PI*2)*.14*G.amp*q,o={bob,sway,L:{}};
+// 着いた足は地面に固定する。着いている割合 G.du は、速さと歩幅から js/babel-watch.js の gwFeet が決める（作者の指示 2027-01-02。決まりは js/vehicle.js の BRK）
+const gdDu=G=>G.du||.58;
+const gdLeg=(G,s)=>{const J=G.J,u=(G.ph+(s>0?0:.5))%1,A=G.amp,r=G.run||0,D=gdDu(G),sw=u<D?0:(u-D)/(1-D),st=G.st||J.st,e=sw*sw*(3-2*sw),f=st*(1-.15*r),b=st*(1+.15*r),x=(u<D?f-(f+b)*u/D:-b+(f+b)*e)*A,y=Math.sin(Math.PI*sw)*J.lift*(1+.5*r)*A;return[x*(G.kf==null?1:G.kf)+.12*(1-A)*s,y,sw,x*(G.kl||0)];};
+function gdPose(G){const J=G.J,q=J.hip[1]/6.363,run=G.run||0,bob=((Math.cos(G.ph*Math.PI*4)*.09*(1-run)-.13*(1-run))*G.amp-.1)*q+G.amp*brBob(G.ph,gdDu(G),G.cf||1,J.hip[1],run,.3*run),sway=Math.sin(G.ph*Math.PI*2)*.14*G.amp*q,o={bob,sway,L:{}};
   for(const s of[1,-1]){const[x,fy,sw,zz]=gdLeg(G,s),gy=(G.fy&&G.fy[s>0?0:1])||0,ax=x+J.ax,ay=J.ank+fy+gy,lo=Math.abs(J.l1-J.l2)+.08;let u=J.a0+G.amp*(.13*x/J.st+.3*Math.sin(Math.PI*sw))/* 大腿部は、足を出すときに前へ振れる */,hx,hy,dx,dy,D;
     for(let n=0;n<9;n++){hx=J.l0*Math.sin(u);hy=J.hip[1]+bob-J.l0*Math.cos(u);dx=ax-hx;dy=ay-hy;D=Math.hypot(dx,dy);if(D>=lo)break;u-=.12;/* 足が高いときは、膝を後ろ上へ逃がす */}
     D=clamp(D,lo,J.l1+J.l2-.02);const b=Math.atan2(dx,-dy)/* 下からの前への角 */,k1=Math.acos(clamp((J.l1*J.l1+D*D-J.l2*J.l2)/(2*J.l1*D),-1,1)),k2=Math.acos(clamp((J.l2*J.l2+D*D-J.l1*J.l1)/(2*J.l2*D),-1,1));
