@@ -36,7 +36,6 @@ function ckDanger(){if(SF.on&&/load|stop|fight/.test(SF.st))return'車両が道�
   /* ---- 「≡」：旅で要らない物をしまい、いちばん下に「確認用のボタン」 ---- */
   const db=document.createElement('button'),dl=()=>{db.textContent='確認用のボタン：'+(CKPT.dev?'オン（しまったボタンも出す）':'オフ');};db.id='ckDev';db.onclick=()=>{CKPT.dev=!CKPT.dev;try{localStorage.setItem('crawlerCkDev',CKPT.dev?'1':'0');}catch(e){}dl();CKPT.k='';tick();toast(CKPT.dev?'確認用のボタンを出しました':'確認用のボタンをしまいました');};dl();
   afterLoad(()=>{const m=$('topMenu');m.append(db);const no=/試験モード|どこでも改造|重さを測る/;let day=0;for(const e of[...m.children]){if(e.id==='bDay')day=1;else if(day===1&&e.tagName==='DIV'){e.classList.add('ckx');day=2;}if(['bDay','bStats'].includes(e.id)||no.test(e.textContent)||e.tagName==='DIV'&&e.textContent==='昼と夜')e.classList.add('ckx');}
-    const mp=$('bmMapBtn');if(mp){mp.setAttribute('aria-label','大きな地図を開く');mp.title='大きな地図を開く';mp.insertAdjacentHTML('beforeend','');const t=mp.textContent;mp.innerHTML=`<span>${t}</span><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M5 11l11-5v31L5 42zM19 6l10 5v31l-10-5zM32 11l11-5v31l-11 5z"/></svg>`;}
     document.body.style.setProperty('--dn',DMENU.I.length);tick();setInterval(tick,200);});
   {const _o=openGarage;openGarage=function(t){if(CKPT.on&&!CKPT.dev&&(t==='new'||t==null&&gTab==='new'))t='car';return _o.call(this,t);};}
   {const _s=startDrive,_e=stopDrive;startDrive=function(){const r=_s.apply(this,arguments);tick();return r;};stopDrive=function(){const r=_e.apply(this,arguments);tick();return r;};}
@@ -47,7 +46,7 @@ function ckDanger(){if(SF.on&&/load|stop|fight/.test(SF.st))return'車両が道�
     if(document.hidden||!DRIVE.on)return;
     {/* 「撃つ」は、自由に作る画面の運転・大空洞でも、右下のこの丸1つ（作者の指示 2027-01-02「真ん中に置かない」） */const f=fb();show(fire,!!f);if(f){fire.disabled=!!f.disabled;const n=CB.fire?'撃つのをやめる':'撃つ';if(fire.title!==n){fire.title=n;fire.setAttribute('aria-label',n);}fire.classList.toggle('on',!!CB.fire);}}
     if(!on)return;const m=Math.floor(gameMin)%1440,T=$('hudTxt').querySelector('small'),D=$('hudTxt').querySelector('.sp2>span');
-    put(info.children[0],String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0'));put(info.children[1],D?D.textContent.replace('km/h','').trim().split('　')[0]:'');put(info.children[2],T?T.textContent.replace('🏙','').trim():'');
+    put(info.children[0],String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0'));put(info.children[1],D?D.textContent.replace('km/h','').trim().split('　')[0]:'');put(info.children[2],typeof RTE!=='undefined'&&RTE.P&&!cityIn(VEH.x,VEH.z)?RTE.d.n+' まで 約'+mpvKm(RTE.P.km):T?T.textContent.replace('🏙','').trim():'');
     const f=fb(),c=$('bCity');
     const C=c&&c.classList.contains('on')&&!CITYUI.open?cityAt(VEH.x,VEH.z):null;show(city,!!C);if(C)put(city.firstChild,C.name);city.classList.toggle('up',!!f);
     // 早送りを1倍に戻す
@@ -59,7 +58,7 @@ body.short #dpad{--fu:.66}@media (max-width:560px){body:not(.short) #dpad{--fu:.
 #dpad .ckp::before{content:'';position:absolute;left:0;right:0;top:20%;bottom:0;pointer-events:auto}/* 盤の上では、景色を回さない */
 #dpad .ckp::after{content:'';position:absolute;right:calc(100% - 1px);top:16.2%;bottom:0;width:env(safe-area-inset-left,0px);background:#8a7350}/* 画面の左がへこんだスマホ：すき間を盤の色でうめる */
 #dpad.shut{left:calc(12px + env(safe-area-inset-left,0px));bottom:8px;width:calc(208px*var(--fu));height:calc(218px*var(--fu) + 38px)}#dpad.shut .ckp{display:none}
-#ckInfo,#ckFire,#ckCity,#ckTs{display:none}#bmMapBtn svg{display:none}
+#ckInfo,#ckFire,#ckCity,#ckTs{display:none}
 #camList [data-ck]{display:none}body.ck #camList [data-ck]{display:block}
 body.ck:not(.ckd) .ckx,body.ck:not(.ckd) #garage :is([data-gt="new"],[data-gp="new"],[data-gl]){display:none!important}/* 走っている間は、車庫で車両を替えたり作ったりできない（保存・受け渡し・控え・書き出しは使える） */body:not(.ck) #ckDev{display:none}
 /* ---- 旅の運転画面 ---- */
@@ -82,11 +81,11 @@ body.ck #bJump{right:332px;bottom:14px;width:72px;height:72px}
 body.ck #hudCam{right:10px;bottom:204px;translate:none!important}
 body.ck .dic{top:auto;right:10px;bottom:calc(262px + var(--i)*60px)}
 body.ck #minimap{right:10px;bottom:12px}
-body.ck #bmMapBtn{right:80px!important;bottom:204px!important;width:60px;height:48px;min-height:0;padding:8px!important;border-radius:12px!important;border:1px solid rgba(255,220,170,.3)!important;background:rgba(24,20,17,.88)!important}body.ck #bmMapBtn span{display:none}body.ck #bmMapBtn svg{display:block;width:100%;height:100%;fill:#f6e8cf;pointer-events:none}
+
 body.ckd #hudSky{right:150px;bottom:204px}
 /* スマホの横 */
 body.ck.short #minimap{right:8px;bottom:6px}body.ck.short .dic{width:52px;height:45px;right:8px;bottom:auto;top:calc(62px + (var(--dn) - 1 - var(--i))*48px)}body.ck.short #diWeap{right:66px;top:62px}
-body.ck.short #hudCam{right:66px;bottom:auto;top:110px}body.ck.short #hudCam #bCamV{width:52px;height:45px}body.ck.short #bmMapBtn{right:66px!important;bottom:auto!important;top:158px;width:52px;height:45px}
+body.ck.short #hudCam{right:66px;bottom:auto;top:110px}body.ck.short #hudCam #bCamV{width:52px;height:45px}
 body.drv.short #ckFire:not([hidden]),body.ck.short #ckCity:not([hidden]){width:92px;height:92px;right:124px;bottom:10px;font-size:21px}body.ck.short #ckCity:not([hidden]){font-size:17px}body.ck.short #ckCity small{font-size:12px}body.ck.short #ckCity.up:not([hidden]){bottom:10px;right:228px}
 body.ck.short #bJump{right:228px;bottom:12px;width:64px;height:64px}body.ck.short:has(#ckCity.up:not([hidden])) #bJump{bottom:110px}
 body.ck.short #hudCards{left:calc(50% + 20px);max-width:calc(100vw - 440px);top:8px}body.ck.short #ckInfo{max-width:190px}
@@ -94,9 +93,9 @@ body.ck.short #hudCards{left:calc(50% + 20px);max-width:calc(100vw - 440px);top:
 @media (max-width:560px){body.ck:not(.short) #minimap{right:8px;bottom:8px;width:104px;height:104px}
  body.drv:not(.short) #ckFire:not([hidden]),body.ck:not(.short) #ckCity:not([hidden]){width:90px;height:90px;right:14px;bottom:120px;font-size:21px}body.ck:not(.short) #ckCity:not([hidden]){font-size:16px}body.ck:not(.short) #ckCity small{font-size:12px}body.ck:not(.short) #ckCity.up:not([hidden]){width:74px;height:74px;font-size:14px;right:70px;bottom:284px}
  body.ck:not(.short) #bJump{right:10px;bottom:216px;width:56px;height:56px}
- body.ck:not(.short) #hudCam{right:10px;bottom:282px}body.ck:not(.short) #bmMapBtn{right:10px!important;bottom:336px!important;width:54px;height:48px}body.ck:not(.short) .dic{width:54px;height:48px;right:10px;bottom:calc(390px + var(--i)*54px)}
+ body.ck:not(.short) #hudCam{right:10px;bottom:282px}body.ck:not(.short) .dic{width:54px;height:48px;right:10px;bottom:calc(336px + var(--i)*54px)}
  body.ck:not(.short) #hudCards{left:12px;top:76px;transform:none;max-width:calc(100vw - 92px)}body.ckd:not(.short) #hudCards{top:122px}body.ckd:not(.short) #hudSky{right:72px;bottom:282px}}
-@media (max-width:560px) and (max-height:760px){body.ck:not(.short) #hudCam{bottom:226px}body.ck:not(.short) #bmMapBtn{bottom:226px!important;right:67px!important}body.ck:not(.short) .dic{height:45px;bottom:calc(278px + var(--i)*48px)}body.ck:not(.short) #bJump{right:70px;bottom:280px}}
-body.ck:has(#hudCam.op) :is(#ckFire,#ckCity,#bmMapBtn,#bJump){visibility:hidden}
+@media (max-width:560px) and (max-height:760px){body.ck:not(.short) #hudCam{bottom:226px}body.ck:not(.short) .dic{height:45px;bottom:calc(278px + var(--i)*48px)}body.ck:not(.short) #bJump{right:70px;bottom:280px}}
+body.ck:has(#hudCam.op) :is(#ckFire,#ckCity,#bJump){visibility:hidden}
 body.basing :is(#ckInfo,#ckFire,#ckCity){display:none!important}
 #ckFire:focus-visible,#ckCity:focus-visible,#ckTs button:focus-visible{outline:3px solid #ffd24a}`;document.head.append(st);})();

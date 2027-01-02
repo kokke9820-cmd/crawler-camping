@@ -17,7 +17,7 @@ function trialBack(){ // やめる
 let trUi=()=>{};
 if(BUILDMODE)afterLoad(()=>{const $=id=>document.getElementById(id),mk=(t,id,h)=>{const e=document.createElement(t);e.id=id;e.innerHTML=h||'';document.body.append(e);return e;};
   const css=document.createElement('style');css.textContent=`#bCourse{white-space:nowrap}
-body.tst #top,body.tst #hudTop,body.tst #buildBadge,body.tst:not(.trd) #minimap,body.tst #bmMapBtn,body.tst #lvbar,body.tst #viewbar{display:none!important}
+body.tst #top,body.tst #hudTop,body.tst #buildBadge,body.tst:not(.trd) #minimap,body.tst #lvbar,body.tst #viewbar{display:none!important}
 .trb{position:fixed;z-index:6;box-sizing:border-box;min-width:96px;height:52px;padding:0 18px;border:2px solid rgba(255,240,214,.75);border-radius:10px;background:rgba(28,22,17,.88);color:#fff1d6;font:700 18px/1 inherit;font-family:inherit;white-space:nowrap;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none;display:none}
 .trb:active{background:#5a4630}.trb:focus-visible,#trMap:focus-visible{outline:3px solid #ffd24a}.trb.on{background:#ffb04a;border-color:#fff1d6;color:#2a1a08}
 body.trr .trb,body.trd #trEnd{display:block}#trEnd{left:max(12px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top))}#trFix{right:max(12px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom))}

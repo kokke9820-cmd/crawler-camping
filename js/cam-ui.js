@@ -77,4 +77,4 @@ body.short #hudCam,body.short #hudSky{bottom:118px}body.short #wxRow button{heig
 @media (max-width:560px){body.drv #hudCam,body.drv #hudSky{bottom:130px}#hudCam button{width:54px}#hudSky button{width:54px}#hudSky{right:67px}#camFine,#camList{grid-template-columns:54px 54px}#hudSky .cpop{right:-57px}#hudSky #tsRow{grid-template-columns:repeat(4,40px);gap:4px}#hudSky #tsRow button{width:40px;padding:0}#wxRow{grid-template-columns:repeat(3,54px)}}
 /* 小さいスマホ：一覧が上のカードに届かない高さにし（7つあるので2列）、開いている間は下に来る「地図」を隠す */
 @media (max-width:560px) and (max-height:720px){#hudCam:not(.fine) #camList{grid-template-columns:54px 54px}#camList .mo{height:41px!important}#camList,#camFine{gap:3px}#hudCam .cpop button{height:41px}#hudCam .cpop .mo{height:40px}}
-@media (max-width:385px){#hudSky .cpop{right:-61px;padding:6px 3px}#hudSky #tsRow{gap:2px}body:has(#hudCam.op,#hudSky.op) #bmMapBtn{visibility:hidden}}`;document.head.appendChild(st);}
+@media (max-width:385px){#hudSky .cpop{right:-61px;padding:6px 3px}#hudSky #tsRow{gap:2px}}`;document.head.appendChild(st);}
