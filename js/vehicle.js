@@ -115,7 +115,7 @@ function lgSeg(P,len,w,col,lv,top){const B=(x0,y0,z0,x1,y1,z1,c,o)=>P.push(boxPa
 function lgJoint(P,r,w,lv,acc,col){P.push(lgCyl('z',0,0,0,r,-w*.55,w*.55,16,LGC.iron));
   for(const s of[-1,1]){P.push(lgCyl('z',0,0,0,r*1.08,s>0?w*.55:-w*.67,s>0?w*.67:-w*.55,16,shadeHex(col,.85)));P.push(lgCyl('z',0,0,0,r*.5,s>0?w*.67:-w*.77,s>0?w*.77:-w*.67,10,acc?LGC.org:'#8a8a80'));
     const nb=8+lv*2;for(let i=0;i<nb;i++){const a=i/nb*Math.PI*2,x=Math.cos(a)*r*.82,y=Math.sin(a)*r*.82,q=r*.06;P.push(boxPart(x-q,y-q,s>0?w*.67:-w*.7,x+q,y+q,s>0?w*.7:-w*.67,LGC.bolt));}}}
-let LEGM=null;
+let LEGM=null,BIPM=null;/* BIPM は二脚の脚の形（js/vehicle-late.js の bipMeshes） */
 function buildLegMeshes(){const G=legGeom(),{T,f,len,w}=G,lv=G.c.sz,key=JSON.stringify([G.c,LEGSTD,ARLITE,G.under?[W,G.drop]:0],(k,v)=>k==='pm'?undefined:v/* 部分の動きは描くときに掛けるので、形は作り直さない */);if(LEGM&&LEGM.key===key)return LEGM;
   if(LEGM)for(const k in LEGM)if(LEGM[k]&&LEGM[k].tri)freeMesh(LEGM[k]);
   const M={key},mk=fn=>{const P=[];fn(P);return fillMesh(mkMesh(),ARLITE?lgLite(P,w[0]*.16):P,{});},NS=legNew(),NL=NS&&!T.tl&&!T.ua&&!T.bip,SA=i=>c0.S?c0.S[i]==='armor':true,c0=G.c,WF=T.foot==='wheel'&&(c0.toe||'std')==='std';
@@ -5118,7 +5118,7 @@ function cbBuildOpp(src){
     R=cbAnalyze();R.wt=STATS.weight;R.name=src.name;R.dmg={z:{},c:{}};
     // 履帯・タイヤ・脚が動いて見えるよう、動きの途中を何コマか記録しておき、相手が進んだ分だけコマを進めて描く（作者の指示 2026-12-18）
     const pVP=VPm;if(!VPm)VPm=M4.id();if(!MODEL_ID)MODEL_ID=M4.id();
-    const lg=legMode(),tr=!lg&&tireMode(),BW=lg&&bipWalk(),N=BW?20:12,NR=BW?24:0,sTr=travel,sLS=Object.assign({},LEGST),sDr=driving;let P=TK.p||0.19,cyc=1;
+    const lg=legMode(),tr=!lg&&tireMode(),bpW=lg&&bipWalk(),N=bpW?20:12,NR=bpW?24:0,sTr=travel,sLS=Object.assign({},LEGST),sDr=driving;let P=TK.p||0.19,cyc=1;
     if(tr){let d=9;for(const q of (tireCfg().P||[]))d=Math.min(d,q.d||d);P=Math.PI*Math.min(d,9);}
     if(lg){try{const G=legGeom();cyc=Math.max(.5,2*(22*Math.PI/180)*Math.max(1,G.reach+W*.25)/.5);}catch(e){}}
     R.ga=src.cr?null:gaInfo();const frames=[],rf=[];if(src.cr)R.cr=crRec(src.cr,R);
@@ -5126,7 +5126,7 @@ function cbBuildOpp(src){
         if(lg){LEGST.rb=rn?1:0;LEGST.run=rn?.3:0;LEGST.kp=0;LEGST.ph=idle?0:rn?(k-N-1)/NR:k/N;LEGST.amp=idle?0:1;LEGST.tr=travel;LEGST.t=ANIMT;LEGST.ot=performance.now()/1000;LEGST.off=null;LEGST.h=null;LEGST.dir=1;}
         const ops=[];CBREC=ops;try{drawVehBody(CB.sky||skyAt(13),ANIMT,false);}finally{CBREC=null;}(rn?rf:frames).push(ops);}}
     finally{VPm=pVP;travel=sTr;driving=sDr;Object.assign(LEGST,sLS);}
-    R.frames=R.cr?null:frames;if(BW&&!R.cr){const G=legGeom();R.bl=G.len[0]+G.len[1]+(G.lm||0);R.bw=(G.lm?.24:.3)*R.bl*2/.6;R.rf=rf;}R.ops=R.cr?R.cr.sets.idle[0]:frames[lg?N:0];if(AR.build)try{/* 闘技場では、近接の腕の打つ姿も取っておく（js/arena.js） */const pV=VPm;VPm=M4.id();try{arBuilt(R,()=>{const ops=[];CBREC=ops;try{drawVehBody(CB.sky||skyAt(13),ANIMT,false);}finally{CBREC=null;}return ops;});}finally{VPm=pV;}}catch(e){console.error(e);}R.lev=legLevel();R.ry=legReachY();R.sr=suspR();R.sk=suspK();R.N=N;R.P=P;R.cyc=cyc;R.lg=lg;R.trav=0;R.ph=0;R.still=0;R.GM=Object.assign({},GM);R.VS=VS;R.LEGM=LEGM;R.BIPM=BIPM&&Object.fromEntries(Object.entries(BIPM).filter(e=>e[1]&&e[1].tri));
+    R.frames=R.cr?null:frames;if(bpW&&!R.cr){const G=legGeom();R.bl=G.len[0]+G.len[1]+(G.lm||0);R.bw=(G.lm?.24:.3)*R.bl*2/.6;R.rf=rf;}R.ops=R.cr?R.cr.sets.idle[0]:frames[lg?N:0];if(AR.build)try{/* 闘技場では、近接の腕の打つ姿も取っておく（js/arena.js） */const pV=VPm;VPm=M4.id();try{arBuilt(R,()=>{const ops=[];CBREC=ops;try{drawVehBody(CB.sky||skyAt(13),ANIMT,false);}finally{CBREC=null;}return ops;});}finally{VPm=pV;}}catch(e){console.error(e);}R.lev=legLevel();R.ry=legReachY();R.sr=suspR();R.sk=suspK();R.N=N;R.P=P;R.cyc=cyc;R.lg=lg;R.trav=0;R.ph=0;R.still=0;R.GM=Object.assign({},GM);R.VS=VS;R.LEGM=LEGM;R.BIPM=BIPM&&Object.fromEntries(Object.entries(BIPM).filter(e=>e[1]&&e[1].tri));
   }catch(e){err=e;console.error(e);}
   finally{
     for(const k of Object.keys(GM))delete GM[k];Object.assign(GM,keep);VS=pVS;LEGM=pLEGM;BIPM=pBIPM;if(pUi)vehUiReset=pUi;

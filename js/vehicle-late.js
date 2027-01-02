@@ -1307,7 +1307,7 @@ function carryLoad(id,src0){if(!carryList().some(q=>q.id===id))return;const src=
   else{cbFreeOpp(R);toast(`「${src.name}」（長さ${vl.toFixed(1)}m×幅${vw.toFixed(1)}m）は、このスペース（${A.aL}×${A.aW}マス）に入りません`);return;}
   let hn=0;if(c.h){const mx=carryStack(c);while(hn<=mx&&carryCeil(c,hn)<E.top+0.05)hn++;if(hn>mx){cbFreeOpp(R);toast(`「${src.name}」は高さ${E.top.toFixed(1)}mで、格納庫の天井（いちばん高くして${carryCeil(c,mx).toFixed(1)}m）に入りません。上の階も同じ所を部屋にすると吹き抜けで高くできます。甲板・屋根の搭載スペースなら載せられます`);return;}}
   pushHist();carryFree(c.id);c.v=src;c.d={x0:E.x0,x1:E.x1,z0:E.z0,z1:E.z1,top:E.top,front:R.front,wt:Math.round((R.wt||0)*10)/10,w2:1,hl:R.hl,hw:R.hw,fy:R.FY,cl:R.cl};if(r)c.r=1;else delete c.r;if(hn)c.hn=hn;else delete c.hn;
-  R.frames=null;CARRYC.set(c.id,{R,key:carryKey(c)});rebuildOcc();changed(true);toast(`「${src.name}」を載せました（重さ${c.d.wt}t・輪止めと固定の鎖が付きました${hn?'。上の'+hn+'階の床を抜いて吹き抜けにしました':''}）`);}
+  R.frames=R.rf=null;CARRYC.set(c.id,{R,key:carryKey(c)});rebuildOcc();changed(true);toast(`「${src.name}」を載せました（重さ${c.d.wt}t・輪止めと固定の鎖が付きました${hn?'。上の'+hn+'階の床を抜いて吹き抜けにしました':''}）`);}
 const carryKey=c=>c.v?(c.v.sample||'')+'|'+(c.v.data?c.v.data.length+':'+c.v.data.slice(0,64)+c.v.data.slice(-64):''):'';
 function carryFree(id){const q=CARRYC.get(id);if(q){try{cbFreeOpp(q.R);}catch(e){}CARRYC.delete(id);}}
 // 組み立ての控え：読み込んだあと・戻したあとは、描くときに足りない物を1台ずつ組み立てる
@@ -1315,7 +1315,7 @@ let CARRYBUSY=false;
 function carryEnsure(){if(CARRYBUSY||CB.building||CBREC)return;const L0=carryList();
   for(const [id] of [...CARRYC])if(!L0.some(c=>c.id===id&&c.v))carryFree(id);
   const c=L0.find(c=>c.v&&(!CARRYC.has(c.id)||CARRYC.get(c.id).key!==carryKey(c)));if(!c)return;
-  CARRYBUSY=true;setTimeout(()=>{try{carryFree(c.id);const id=c.id,key=carryKey(c),R=cbBuildOpp(c.v);if(R){R.frames=null;CARRYC.set(id,{R,key});GLdirty=true;}else{CARRYC.set(id,{R:null,key});}}catch(e){console.error(e);}finally{CARRYBUSY=false;}},40);}
+  CARRYBUSY=true;setTimeout(()=>{try{carryFree(c.id);const id=c.id,key=carryKey(c),R=cbBuildOpp(c.v);if(R){R.frames=R.rf=null;CARRYC.set(id,{R,key});GLdirty=true;}else{CARRYC.set(id,{R:null,key});}}catch(e){console.error(e);}finally{CARRYBUSY=false;}},40);}
 // 置き方：スペースの真ん中、車両の前を自分の車両の前にそろえる（入らないときは90°回す）
 function carryPlace(c){const A=carryArea(c),d=c.d||{x0:-1,x1:1,z0:-1,z1:1},rev=(d.front||1)!==FRONT;const th=(rev?Math.PI:0)+(c.r?Math.PI/2:0);
   const mx=(d.x0+d.x1)/2,mz=(d.z0+d.z1)/2;return M4.mul(M4.tr(A.cx,A.y,A.cz),M4.mul(M4.ry(th),M4.tr(-mx,0,-mz)));}
@@ -1670,7 +1670,7 @@ function bipTrackBody(P,q,fh,col,lv){const B=(x0,y0,z0,x1,y1,z1,c,o)=>P.push(box
   if(lv>=3)B(a*1.0,cy+rr*.5,-q*.2,a*1.08,cy+rr*.8,q*.2,LGC.lamp,{glow:1});}
 function bipPlate(P,q,fh){if(legNew())return blPlate(P,q,fh);const {rr}=bipTrkDim(q,fh),pl=rr*.5,th=rr*.12;P.push(boxPart(-pl/2,0,-q*.56,pl/2,th,q*.56,'#2c2e30'));P.push(boxPart(-pl*.14,th,-q*.56,pl*.14,th*1.9,q*.56,'#3c3e40'));
   for(const z of[-q*.3,q*.3])P.push(boxPart(-pl*.45,-th*.6,z-q*.05,pl*.45,0,z+q*.05,'#4a4c4e'));}
-let BIPM=null;
+
 // 履帯の足：足首の箱
 function bipTrkAnkle(P,q,col,lv){if(legNew())return blTrkAnkle(P,q,col);const B=(x0,y0,z0,x1,y1,z1,c)=>P.push(boxPart(x0,y0,z0,x1,y1,z1,c));B(-q*.45,-q*.35,-q*.38,q*.45,q*.1,q*.38,BIPC.gray);B(-q*.5,q*.1,-q*.44,q*.5,q*.3,q*.44,col);
   P.push(lgCyl('z',0,-q*.1,0,q*.28,-q*.5,q*.5,12,'#5a6470'));}
