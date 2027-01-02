@@ -41,12 +41,7 @@ function faceHit(T,pl,d){if(d[0]>.3)return false;const B=faceBox(T);let a=-.05,b
 // 当たった場所 z を、顔に当たったかどうかで直す
 function faceZone(T,z,hit,W_){if(!(T.an||T.cr)||W_.k==='mortar')return z==='F'&&(T.an||T.cr)?'T':z;const near=()=>cbSide(hit.pl[2]||Math.random()-.5,T.front);
   if(W_.k==='claw')return z==='F'&&Math.random()>DMX.mel?near():z;if(faceHit(T,hit.pl,hit.dl)&&(W_.k!=='missile'||Math.random()<.15/* 体の真ん中へ飛ぶので、顔には当たりにくい */))return'F';return z==='F'?hit.pl[1]>T.H*.78?'T':near():z;}
-// 顔をねらった1発が、顔へまっすぐ向かう割合：ばらつき（s）の小さい武器・近い相手・止まっているとき・火器管制席があるほど高い。外れた弾は顔のわきへ
-const faceP=(W_,d,mv,bn)=>clamp((.85-40*W_.s)*(1-.5*clamp((d-40)/160,0,1))*(mv?.75:1)*(1+(bn||0)/100),.05,.9);
-let FSH=null;
-{const _f=cbFireShot;cbFireShot=function(w,W_,V,S,yw,TV,TS,mine,bonus,dist,off){const D=V===TV||w.fw?null:mine?CFG.dmg:V.dmg;if(D&&cbBlind(V,D)){bonus=(bonus||0)-EYD.spr;off=off||Math.random()<EYD.miss;}FSH={p:faceP(W_,dist,Math.abs(V===TV?0:mine?VEH.v:V.v||0)>.5,bonus)};try{return _f.call(this,w,W_,V,S,yw,TV,TS,mine,bonus,dist,off);}finally{FSH=null;}};
- const _a=cbAimPt;cbAimPt=function(TV,TD,md){if(md!=='face'||!(TV.an||TV.cr)||TV.K&&(TV.K.deep||TV.K.mk))return _a(TV,TD,md==='face'?'auto':md);const B=faceBox(TV),r=()=>(Math.random()*2-1)*.3,q=[0,1,2].map(i=>(B[i]+B[i+3])/2+(B[i+3]-B[i])/2*r());
-  if(FSH&&Math.random()>FSH.p){const a=Math.random()*6.283,k=1.7+Math.random()*2;q[1]=clamp(q[1]+Math.sin(a)*k*(B[4]-B[1])/2,.3,TV.H*1.15);q[2]+=(Math.cos(a)<0?-1:1)*Math.max(.9,Math.abs(Math.cos(a))*k)*(B[5]-B[2])/2*1.3;}return q;};}
+{const _f=cbFireShot;cbFireShot=function(w,W_,V,S,yw,TV,TS,mine,bonus,dist,off){const D=V===TV||w.fw?null:mine?CFG.dmg:V.dmg;if(D&&cbBlind(V,D)){bonus=(bonus||0)-EYD.spr;off=off||Math.random()<EYD.miss;}return _f.call(this,w,W_,V,S,yw,TV,TS,mine,bonus,dist,off);};}
 /* ---- 貨物 ---- 積荷は車両全体の合計で数えているので、その面に近い置き場の容量の割合で分け、その半分を失う */
 function cargoNear(z){const N={big:0,small:0,bulk:0,liquid:0,rad:0,food:0,fuel:0,drink:0},fr=FRONT,
     at=(x,y)=>{const nx=Math.abs(x)/(L/2),nz=Math.abs(y)/(W/2);return Math.max(nx,nz)<.55?'T':nx>=nz?(Math.sign(x)*fr>0?'F':'B'):cbSide(y,fr);},

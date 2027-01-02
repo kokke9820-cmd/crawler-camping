@@ -6,8 +6,8 @@
    ・置き場所と大きさを変える画面は js/layout.js（2026-12-26 にこのファイルから移し、全部の画面で使えるようにした）
    ・運転画面に新しい物を足したら、DMENU.L に id と名前を足す。運転中だけ動かす物（DMENU.S）は、車両を作る画面では元の場所のまま */
 const DMENU={V:{},open:null,ex:{},pl:null,h:'',sig:'',t:0,ed:null,
-  L:{top:'上のバー',hudTop:'運転のカード',hudCards:'知らせ',lvbar:'階',viewbar:'視点',diBag:'荷物',diCrew:'乗組員',diCar:'車体',diNote:'旅の手帳',bJump:'ジャンプ',hudSky:'天気と時間',hudCam:'カメラ',bmMapBtn:'地図を開く',minimap:'地図',dpad:'運転席の盤',ckInfo:'時刻と場所',ckFire:'撃つ',ckFace:'顔をねらう',ckCity:'街に入る'},
-  I:['diBag','diCrew','diCar','diNote'],S:new Set(['top','hudCards','diBag','diCrew','diCar','diNote','bJump','bmMapBtn','minimap','dpad','ckInfo','ckFire','ckFace','ckCity']),
+  L:{top:'上のバー',hudTop:'運転のカード',hudCards:'知らせ',lvbar:'階',viewbar:'視点',diBag:'荷物',diCrew:'乗組員',diCar:'車体',diNote:'旅の手帳',bJump:'ジャンプ',hudSky:'天気と時間',hudCam:'カメラ',bmMapBtn:'地図を開く',minimap:'地図',dpad:'運転席の盤',ckInfo:'時刻と場所',ckFire:'撃つ',ckCity:'街に入る'},
+  I:['diBag','diCrew','diCar','diNote'],S:new Set(['top','hudCards','diBag','diCrew','diCar','diNote','bJump','bmMapBtn','minimap','dpad','ckInfo','ckFire','ckCity']),
   set:Object.assign({snap:1,grp:0},(()=>{try{return JSON.parse(localStorage.getItem('crawlerDrvMenu')||'{}');}catch(e){return{};}})())};
 DMENU.open=DMENU.I.includes(DMENU.set.open)?DMENU.set.open:null;DMENU.ex=DMENU.set.ex||{};
 const dmSave=()=>{DMENU.set.open=DMENU.open;DMENU.set.ex=DMENU.ex;try{localStorage.setItem('crawlerDrvMenu',JSON.stringify(DMENU.set));}catch(e){}};
