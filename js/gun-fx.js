@@ -117,7 +117,7 @@ const GFX=(()=>{let gl,P,AT,VAO,BUF,head=0,used=0,Q=1;const N=2800,F=24,D=new Fl
   mg(t,p,n,S,gy){glow(t,plus(p,n,.1),1.1*S,.055,[1,.66,.28],.8);add({k:1,tl:13,p:plus(p,n,.05),t,s:.2*S,e:.6*S,l:.05,c:[1,.9,.66],fi:.01});spark(t,plus(p,n,.03),n,11,.95,12,42,{l:.55,s:.026,st:.026});fire(t,plus(p,n,.1*S),n,1.4,.5,3,8,.3*S,{gy,l:.45});},
   mortar(t,p,n,S,gy,g){XH.he(t,p,UP,1.05*S,gy,g);ring(t+.03,p,gy,2*S,10,{a:.5});}};
  // 実体弾が通った所に残る、細い煙と空気の筋
- const wake=(t,p,d,k,S)=>{const b=k!=='ac',L=(b?4.2:5)*rr(.8,1.3);/* 進む向きに伸ばした煙を重ねて、切れ目のない筋にする */add({k:4,m:1,tl:pf(),p,v:mul(cone(d,.015),.02),t,dr:0,g:0,s:(b?.13:.06)*S,e:(b?.5:.2)*S,st:L/.02,l:b?rr(.8,1.4):rr(.3,.55),c:b?[2.5,2.1,1.6]:[2.7,2.3,1.8],a:b?.5:.35});};
+ const wake=(t,p,d,k,S)=>{const b=k!=='ac',L=(b?4.2:5)*rr(.8,1.3);/* 進む向きに伸ばした煙を重ねて、切れ目のない筋にする */add({k:4,m:1,tl:pf(),p,v:mul(cone(d,.015),.02),t,dr:0,g:0,s:(b?.13:.06)*S,e:(b?.5:.2)*S,st:L/.02,l:b?rr(.8,1.4):rr(.3,.55),c:b?[2.5,2.1,1.6]:[2.7,2.3,1.8],a:b?.34:.2});};
  // ---- 発射。t時刻 p砲口 d向き S大きさ gy地面の高さ ----
  const MZ={
   he(t,p,d,S,gy){const sd=nrm(crs(d,UP)),up=nrm(crs(sd,d));glow(t,plus(p,d,.6*S),2.6*S,.1,[1,.66,.3],.85);gglow(t,p,gy,5.5*S,.11,[1,.6,.25],.6);
@@ -227,10 +227,18 @@ const GFX=(()=>{let gl,P,AT,VAO,BUF,head=0,used=0,Q=1;const N=2800,F=24,D=new Fl
  // 岩や壁に当たった
  GF.wall=(s,p)=>{const k=s.W.k;if(!K(k))return false;if(set(p,1)){const d=N([s.vx,s.vy,s.vz]);GFX.HT[k](B(),L(p),d.map(v=>-v),d,zb(s.W,1),gy(p),'arm',.2);}return true;};
  // 飛んでいる弾：毎コマの位置に置き、描いたあとに取り消す
+ /* 実体弾の軌跡（作者の指示 2027-01-02「光過ぎて光弾のようになっている。もっと実際のリアルな射撃武器の光跡のように」）。n＝何発に1発が曳光弾か l＝筋の長さm r＝筋の太さm a＝明るさ b＝黒い弾体の長さm（0＝見えない） */
+ const TRC=GF.trc={mg:{n:4,l:7,r:.05,a:1.3,b:0},ac:{n:2,l:8,r:.07,a:1.4,b:0},he:{n:1,l:3.6,r:.13,a:1.3,b:3}};
  const fly=s=>{const k=s.W.k;if(!GFX.MZ[k]||k==='rail')return;const v=Math.hypot(s.vx,s.vy,s.vz)||1,d=[s.vx/v,s.vy/v,s.vz/v],w=[s.x,s.y,s.z],D=far(w);if(D>2500)return;base(w);const p=L(w),S=sz(s.W),t=T-.05,A=o=>GFX.add(Object.assign({p,t,l:1,fi:.01},o)),z=Math.max(1,D/55);/* 遠くでも筋が消えない太さ */
-  if(k==='mortar'){A({k:3,tl:11,s:.13*z,c:[.16,.15,.14],h:1,co:0});A({k:1,tl:15,s:.5*S*z,c:[1,.5,.18],a:.7});}
+  if(k==='mortar'){A({k:3,tl:11,s:.13*z,c:[.16,.15,.14],h:1,co:0});}
   else if(k==='missile'){A({k:3,m:1,tl:15,p:p.map((x,i)=>x+d[i]*.5),v:d.map(x=>x*.02),s:.17*S,st:60,c:[.7,.66,.6]});A({k:1,m:3,tl:8,p:p.map((x,i)=>x-d[i]*.3),v:d.map(x=>-x),s:.34*S,st:3.6,c:[1,.62,.25]});A({k:1,tl:15,p:p.map((x,i)=>x-d[i]*.6),s:.9*S,c:[1,.6,.25],a:.8});}
-  else{const o=s.o0||(s.o0=w),l=Math.min({mg:3.5,ac:5,he:4.5}[k],Math.hypot(w[0]-o[0],w[1]-o[1],w[2]-o[2]));const r={mg:.045,ac:.085,he:.16}[k]*S*z,v=d.map(x=>x*.02);A({k:2,m:1,v,s:r,st:l*75,c:[1,.56,.18],a:1.3});A({k:2,m:1,v,s:r*.42,st:l*40,c:[1,.93,.74],a:1.9});A({k:1,tl:15,s:r*(k==='he'?6.5:5),c:[1,.6,.24],a:.85});}};
+  else{const o=s.o0||(s.o0=w),go=Math.hypot(w[0]-o[0],w[1]-o[1],w[2]-o[2]),W=s.w||s,q=TRC[k];
+   // 曳光弾は何発かに1発だけ。武器ごとに数える
+   if(s.tr==null){W._tc=(W._tc==null?Math.floor(Math.random()*q.n):W._tc+1)%q.n;s.tr=W._tc===0;}
+   const vv=d.map(x=>x*.02),line=(at,l,r,c,a)=>A({k:2,m:1,p:p.map((x,i)=>x-d[i]*at),v:vv,s:r,st:l*50,c,a}),zz=Math.pow(z,.8),r=q.r*Math.sqrt(S)*zz;
+   if(q.b)A({k:3,m:1,tl:15,p:p.map((x,i)=>x+d[i]*q.b*.5),v:vv,s:q.r*1.5*S*zz,st:q.b*50,c:[.17,.15,.13],a:.9});// 砲弾の黒い弾体
+   if(s.tr){const l=Math.min(q.l,go);A({k:4,m:1,tl:15,p:p.map((x,i)=>x+d[i]*l*.35),v:vv,s:r*2.6,st:l*1.35*50,c:[3.2,.75,.2],a:1});/* 明るい砂の上でも赤く見えるように、下に色を敷く */line(0,l,r,[1,.3,.1],q.a);line(0,l*.45,r*.5,[1,.6,.3],q.a*.6);}// 弾の底で燃える赤い火と、目に残る細い筋
+   else A({k:4,m:1,tl:5,v:vv,s:r*1.1,st:Math.min(q.l*.6,go)*50,c:[2,1.8,1.5],a:.4});}};// 光らない弾：空気のゆらぎだけが一瞬見える
  /* 撃ったあとのレール砲：赤く焼けたレール・はい回る放電・こぼれる火花・煙。砲と一緒に動くので、放電と赤い光は1コマごとに置き直す（mark と pop の間）。火花と煙は、生まれたら置いていく */
  let RL=[];const RLT=4.2;GF.rail=(V,w,yaw)=>{if(ok<=0)return;RL=RL.filter(r=>r.w!==w);RL.push({V,w,yaw,t:T,e:0,s:w._rs||1});if(RL.length>24)RL.shift();};
  const rlS=V=>V.x!=null?{x:V.x,y:V.y,z:V.z,h:V.h}:cbMeS(),rlP=r=>{const w=r.w,y=r.yaw[w.key]||0,d=w.nrm?w.fwd.map((v,i)=>v*Math.cos(y)-w.zax[i]*Math.sin(y)):rotVec(w.base,y),S=rlS(r.V),o=w._rs;w._rs=r.s;const X=railAx(w,d);w._rs=o;if(X)return X.map(p=>cbToW(S,p));const at=k=>cbToW(S,w.pos.map((v,i)=>v+(i===1&&!w.nrm?0:d[i])*w.reach*k));return[at(.3),at(1)];};
