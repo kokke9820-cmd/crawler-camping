@@ -14,16 +14,16 @@ const bspAt=(x,z)=>{for(const s of sitesAt(x,z))if(s.big)return s;return null;},
 function bspDp(s,x,z,e){if(e>=0)return 0;let d=OIZ.sh*smooth01(-e/5);for(const h of bspSh(s).H){const q=Math.hypot(x-s.x-h[0],z-s.z-h[1]);if(q<h[2])d=Math.max(d,lerp(OIZ.sh,OIZ.dp,smooth01((h[2]-q)/3.4))*smooth01(-e/5));}return d;}
 // 水の深さ(m)
 const bspDep=(x,z)=>{const s=bspAt(x,z);return s?bspDp(s,x,z,bspD(s,x,z)):0;};
-// 地面の高さ（map.js の siteH から）：底・岸・まわりの地面へのつなぎ
+// 地面の高さ（map.js の siteH から s.bh で呼ぶ）：底・岸・まわりの地面へのつなぎ
 function bspH(s,x,z,h){const e=bspD(s,x,z);if(e<0)return s.Y-bspDp(s,x,z,e);if(e>OIZ.bank)return h;return lerp(s.Y+e*.06,Math.max(h,s.Y+.4-e*.02),smooth01(e/OIZ.bank));}
 /* ---- わく所をさがす ---- */
 function bspOk(x,z,R,tr){const r=crtR(x,z),m=R+45;if(r<CRT.zone+900||r>CRT.foot-700||x<400||z<400||x>MAPS-400||z>MAPS-400||talPass(x,z))return null;
  if(roadDist(x,z)<m+12||!tr&&trailDist(x,z)<m||MAP.cities.some(c=>Math.hypot(x-c.x,z-c.z)<Math.max(c.r+450,TWA[c.name]?TWA[c.name][0]+150:0)+R)||MAP.ruins.some(c=>Math.hypot(x-c.x,z-c.z)<(c.r||200)+R+300))return null;
  if(lakeSDw(x,z)<m+80||rvKeep(x,z,m+20)||ctKeep(x,z,m)||garKeep(x,z,m)||skpKeep(x,z,m)||kpKeep(x,z,m)||vgaKeep(x,z,m)||arcKeep(x,z,m)||trsKeep(x,z,m)||rvSal(x,z)>.05)return null;
- {const q=rkAt(x,z);if(q&&q[1]<q[0].ext+m)return null;}if(sitesNear(x,z,m+30).length||OIZ.L.some(q=>Math.hypot(q.x-x,q.z-z)<1100)||(typeof BA!=="undefined"?BA.L:[]).some(b=>Math.hypot(b.x-x,b.z-z)<900))return null;
+ {const q=rkAt(x,z);if(q&&q[1]<q[0].ext*1.6+m+60)return null;}if(sitesNear(x,z,m+30).length||OIZ.L.some(q=>Math.hypot(q.x-x,q.z-z)<1100)||(typeof BA!=="undefined"?BA.L:[]).some(b=>Math.hypot(b.x-x,b.z-z)<900))return null;
  let a=1e9,b=-1e9,g=0;const o=TERDRAW;TERDRAW=true;const h0=groundH(x,z);for(const k of[.5,1,1.35])for(let i=0;i<12&&b-a<4;i++){const u=i*.5236+k,h=groundH(x+Math.cos(u)*(R*k+(k>1?30:0)),z+Math.sin(u)*(R*k+(k>1?30:0)));a=Math.min(a,h);b=Math.max(b,h);}TERDRAW=o;
  if(Math.max(b,h0)-Math.min(a,h0)>3.6)return null;
- if(rocksNear(x,z,R+30).some(q=>Math.hypot(q.x-x,q.z-z)<q.r+R+12))return null;return Math.min(a,h0)-.15;}
+ if(rocksNear(x,z,R+90).some(q=>Math.hypot(q.x-x,q.z-z)<q.r*(q.r>14?1.6:1)+R+12))return null;return Math.min(a,h0)-.15;}
 // 道のわき（または、わだちの道の上）を1か所えらぶ。だめなら null
 function bspTry(near){if(!TRG)trailInit();const R=lerp(...OIZ.R,Math.random()),tr=Math.random()<OIZ.trail,pick=L=>L[Math.random()*L.length|0],L=tr||Math.random()<.4?TRL:MAP.roads,g=L.length&&pick(L);if(!g||!g.length)return null;const q=pick(g),t=Math.random();let x=lerp(q[0],q[2],t),z=lerp(q[1],q[3],t);
  const a=Math.random()*6.28,d=tr?R*.35*Math.random():R+60+Math.random()*Math.random()*420;x=Math.round(x+Math.cos(a)*d);z=Math.round(z+Math.sin(a)*d);if(near&&Math.hypot(x-VEH.x,z-VEH.z)<OIZ.far)return null;const Y=bspOk(x,z,R,tr);if(Y==null)return null;const g0=wldReg(x,z);return OIZ.L.filter(s=>wldReg(s.x,s.z)===g0).length>=7/* 1つの領域にかたまらない */?null:{x,z,R:Math.round(R*10)/10,Y:Math.round(Y*100)/100,tr:tr?1:0};}
@@ -31,7 +31,7 @@ function bspCells(s,on){const m=s.r+s.reach;for(let i=Math.floor((s.x-m)/SGC);i<
  for(let i=Math.floor((s.x-120)/RCELL);i<=Math.floor((s.x+120)/RCELL);i++)for(let j=Math.floor((s.z-120)/RCELL);j<=Math.floor((s.z+120)/RCELL);j++)MAP.rockCells.delete(i+','+j);/* 小さな岩も並べ直す */}
 // 泉 k を、記録 p の所に置く
 function bspPut(k,p){const id=OIZ.id0+k;let s=OIZ.L[k];if(s){bspCells(s,0);bspFree(s);}else{s=OIZ.L[k]={};MAP.sites[id]=s;}
- for(const e in s)delete s[e];Object.assign(s,{id,kind:'spring',res:'water',name:'大きな泉',big:1,lake:1,tier:0,q:.9,amt:9000,x:p.x,z:p.z,R:p.R,Y:p.Y,tr:p.tr,r:p.R*1.2+12,reach:75});s.pools=[[s.x,s.z,s.R*.9]];bspCells(s,1);SITEST[id]=p;}
+ for(const e in s)delete s[e];Object.assign(s,{id,kind:'spring',res:'water',name:'大きな泉',big:1,lake:1,tier:0,q:.9,amt:9000,x:p.x,z:p.z,R:p.R,Y:p.Y,tr:p.tr,r:p.R*1.2+12,reach:75,bh:(x,z,h)=>bspH(s,x,z,h),bd:(x,z)=>bspD(s,x,z)});/* map.js から呼ぶ */s.pools=[[s.x,s.z,s.R*.9]];bspCells(s,1);SITEST[id]=p;}
 function bspNew(k,p,day){bspPut(k,Object.assign(p,{rem:900,f:0,k:0,day,e:Math.round((day+lerp(...OIZ.life,Math.random()))*100)/100}));}
 function bspInit(){OIZ.id0=MAP.sites.length;const day=gameMin/1440;let n=0;for(let k=0;k<OIZ.N;k++){const p=SITEST[OIZ.id0+k];if(p&&p.R&&isFinite(p.Y)){bspPut(k,p);continue;}let q=null;for(let i=0;i<400&&!q;i++)q=bspTry(0);if(!q)q={x:-9e5-k*999,z:-9e5,R:30,Y:0,tr:0};/* 見つからないときは地図の外に置き、あとでわき直す */bspNew(k,q,q.x<0?-99:day-(Math.random()*4));n++;}if(n)saveSites();return n;}
 bspInit();

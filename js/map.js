@@ -522,7 +522,7 @@ const sprPush=(x,z,r)=>{const X=12850,Z=30230,d=Math.hypot(x-X,z-Z)||1;if(d>560+
 // 中の段と外の台地のクレーターは、浅くふちをなだらかにする（バイクやタイヤで上り下りできるように。作者の指示 2026-12-22）
 function siteFlat(s){if(s.fk!=null)return s.fk;const f=flatK(s.x,s.z);if(BOWL.ready)s.fk=f;return f;}
 function siteH(x,z,h){for(const s of sitesAt(x,z)){const d=Math.hypot(x-s.x,z-s.z);
-    if(s.big){h=bspH(s,x,z,h);continue;}/* 大きな泉（js/big-spring.js） */if(s.lake||s.own)continue;if(s.kind==='crater'){const t=d/s.r;if(t<1.7){const f=siteFlat(s),D=Math.min(s.r*0.13,15)*(1-0.42*f);h+=-D*Math.max(0,1-t*t)+D*(0.5-0.2*f)*Math.exp(-(((t-1)/(0.18+0.12*f))**2))+(t<0.18?D*0.35*(1-t/0.18):0);}}
+    if(s.big){h=s.bh(x,z,h);continue;}/* 大きな泉（js/big-spring.js） */if(s.lake||s.own)continue;if(s.kind==='crater'){const t=d/s.r;if(t<1.7){const f=siteFlat(s),D=Math.min(s.r*0.13,15)*(1-0.42*f);h+=-D*Math.max(0,1-t*t)+D*(0.5-0.2*f)*Math.exp(-(((t-1)/(0.18+0.12*f))**2))+(t<0.18?D*0.35*(1-t/0.18):0);}}
     else if(s.kind==='basin'){if(d<s.r*1.3){h-=2.2*smooth01(1-d/(s.r*1.3));h=stPoolH(s,x,z,h);}}
     else if(s.kind==='vein')h=stMineH(s,x,z,h);
     else if(s.kind==='spring'){if(d<s.r*1.4&&!stIsPump(s)){h-=1.8*smooth01(1-d/(s.r*1.4));h=stPoolH(s,x,z,h);}}
@@ -542,7 +542,7 @@ const SURF_RIVER=SI('涸れ川');SURF_TRAIL=SURF.push({name:'わだちの残る�
 function siteSurf(x,z){const ms=stMineSurf(x,z);if(ms>=0)return ms;const ks=kelSurf(x,z);if(ks>=0)return ks;const gs=vgaSurf(x,z);if(gs>=0)return gs;const as=arcSurf(x,z);if(as>=0)return as;const ts=trsSurf(x,z);if(ts>=0)return ts;const ps=skpSurf(x,z);if(ps>=0)return ps;for(const s of sitesAt(x,z)){const d=Math.hypot(x-s.x,z-s.z);const w=1+0.18*vnoise(x/14,z/14,91),w2=0.62+0.75*fbm(x/19,z/19,4071,3)*2;
     if(s.kind==='vein'&&d<(s.mp||s).r*0.68*w2)return SURF_RES[s.res];
     if(s.kind==='crater'&&d<s.r*0.92*w)return SURF_CR[s.res];
-    if(s.kind==='basin'){if(d<s.r&&stU(stSeep(s),x,z)<2.2)return SURF_SITE.basin;continue;}if(s.big){if(bspD(s,x,z)<3)return SURF_SITE.spring;continue;}if(s.kind==='spring'){if(!stIsPump(s)&&d<s.r&&stU(stSeep(s),x,z)<2)return SURF_SITE.spring;continue;}
+    if(s.kind==='basin'){if(d<s.r&&stU(stSeep(s),x,z)<2.2)return SURF_SITE.basin;continue;}if(s.big){if(s.bd(x,z)<3)return SURF_SITE.spring;continue;}if(s.kind==='spring'){if(!stIsPump(s)&&d<s.r&&stU(stSeep(s),x,z)<2)return SURF_SITE.spring;continue;}
     if(s.kind==='ruin'&&d<s.r*w)return SURF_SITE.ruin;if(s.kind==='wreck'&&d<s.r*0.8*w2)return SURF_SITE.wreck;}
   return -1;}
 // ---- 並べ方（見た目と、ぶつかる所を同じにするため一度だけ決める） ----
